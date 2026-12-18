@@ -21776,17 +21776,22 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
+   "count": 6,
+   "dst": "LOADER_POOL_ALIGN",
+   "src": "kernel/duneos_loader/src/loader.c"
+  },
+  {
    "count": 3,
    "dst": "MANIFEST_TREE_BYTES",
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 4,
+   "count": 3,
    "dst": "OSAL_MEM_EXTERNAL",
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 4,
+   "count": 3,
    "dst": "OSAL_MEM_INTERNAL",
    "src": "kernel/duneos_loader/src/loader.c"
   },
@@ -21938,6 +21943,11 @@
   {
    "count": 2,
    "dst": "duneos_loader_unload",
+   "src": "kernel/duneos_loader/src/loader.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_arena_aligned_alloc",
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
@@ -48176,11 +48186,6 @@
    "src": "tools/dbt/tests/test_magic_literals.py"
   },
   {
-   "count": 19,
-   "dst": "analyse_fixture",
-   "src": "tools/dbt/tests/test_magic_literals.py"
-  },
-  {
    "count": 3,
    "dst": "harvest_vocabulary",
    "src": "tools/dbt/tests/test_magic_literals.py"
@@ -58955,6 +58960,7 @@
    "LM_DRAIN_MAX_READS",
    "LOADER_EXPECT_MACHINE",
    "LOADER_MAX_SECTION_BYTES",
+   "LOADER_POOL_ALIGN",
    "LOADER_REFUSED_LABEL",
    "LOGIC_MAX_CHANNELS",
    "LOGIC_SET_CONFIG",
@@ -59480,7 +59486,6 @@
    "add_alpha_items",
    "add_target_args",
    "admin_busy_probe",
-   "analyse_fixture",
    "api_loader_get_manifest",
    "api_loader_run_captured",
    "api_loader_unload",

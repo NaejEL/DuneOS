@@ -9,7 +9,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Fixed
 
-- PROC-01: `kill usb_shell` (or any shell above the `kill`) now answers `is this shell` instead of stopping the shell: since commands run as foreground children the caller's own task never matched the target, so the check walks up the chain of parents. No ABI change.
+- PROC-01: `kill usb_shell` (or any shell above the `kill`) now answers `is this shell` instead of stopping the shell: since commands run as foreground children the caller's own task never matched the target, so the check walks up the chain of parents. The RISC-V loader now honours section alignment (up to 16 B), which a double constant needs. No ABI change.
 - `radar` no longer resets a T-Embed by task watchdog when no LD2450 is attached: the main loop waits at least one tick in `select()` even when a frame outlasts its 40 ms period, so the idle task runs. No ABI change.
 - A service with `after:` could be left unstarted (the T-Embed launcher and `battery_daemon` after a fast `splash`): `duneos_init_run` queued the dependents and registered the exit observer only after launching the earlier services, so a predecessor that exited meanwhile was missed. It now registers first, and a predecessor that fails to launch releases its dependents. No ABI change.
 - PURELIBC-DUP-01: an app that names `setenv` and also needs a libc member reaching `getenv` (`mktime`, `tzset`) no longer fails its link with `multiple definition of 'environ'`. Pass 1 now keeps the libdune function the libc member needs (`--undefined`) instead of pass 2 taking `libdune_env.o` a second time; CI builds every app with `dbt buildall` per board, so an app no profile ships is no longer unbuilt. No ABI change.

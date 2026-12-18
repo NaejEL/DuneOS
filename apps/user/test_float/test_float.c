@@ -40,6 +40,13 @@ uint32_t tf_bits(float f)
     return u;
 }
 
+uint32_t tf_dhi(double d)
+{
+    uint64_t u;
+    memcpy(&u, &d, sizeof u);
+    return (uint32_t)(u >> 32);
+}
+
 void tf_check(int ok, const char *name, uint32_t got, uint32_t want)
 {
     s_checks++;

@@ -105,7 +105,7 @@ Nothing has shipped for the P4 yet (PORT-P4-01, `ROADMAP.md:2051`).
   - `ROADMAP.md` has a PORT-P4-08 row and a §6 "Pending board runs" row, and `CHANGELOG.md` has an entry.
   - `tools/dbt/tests/test_wiki_is_product_docs.py` passes.
 - [ ] AC15 — **Gates.** `python3 tools/dbt.py test` exits 0, and `make -C tests/host test` passes.
-- [ ] AC16 — **Board run, Guition JC4880P443C, USB 3-1, jtag_shell**, from a kernel and sysbin built at the branch with `test_float` in the default profile:
+- [x] AC16 — **Board run, Guition JC4880P443C, USB 3-1, jtag_shell**, from a kernel and sysbin built at the branch with `test_float` in the default profile:
   - R1: `dbt flash kernel` and `dbt system flash` exit 0. The boot reaches the prompt with the `DuneOS ... (ABI v...)` banner, and the boot capture has no panic.
   - R2: `test_float libm` ends `0 failed`. Checks:
     - exact results: `powf(2,10)==1024`, `sqrtf(4)==2`, `floorf(-1.5f)==-2`, `strtof("3.25")==3.25f`;
@@ -117,6 +117,8 @@ Nothing has shipped for the P4 yet (PORT-P4-01, `ROADMAP.md:2051`).
   - R7: `klog` after R1-R6 contains none of: `Guru Meditation`, `Stack overflow while saving coprocessor context`, `Coprocessor used in ISR` / `vPortCoprocUsedInISR`, stack canary, end-of-stack watchpoint, `alloc failed`, `float ABI`, `relocation type`.
   - R8: a soft-float `.dap` built for `esp32c3-devkitc` is put in a one-off sysbin as `/bin/c3_hello.dap`. Running it prints the `float ABI` refusal and `cannot start (Not supported)`, the prompt comes back, and there is no reset. The default sysbin is restored afterwards.
   - R9: three `reboot`s reach the prompt with no `previous reset` line.
+  - Result 2026-12-18, all nine passed: R1 prompt, no panic; R2 10 checks 0 failed, `sinf` x1000 475-490 us (1508-1514 us on some runs); R3 7 checks 0 failed; R4 21 checks 0 failed, `jtag_shell` stack 4176/20480; R5 `$?` = 7, captured 2 checks 0 failed; R6 ten identical outputs, INTERNAL free unchanged; R7 klog clean; R8 `float ABI mismatch: image 'soft', kernel 'single'` then `cannot start (Not supported)`, default sysbin restored; R9 three reboots clean.
+  - Found by R3: the loader laid sections out on 4 bytes, so a `.rodata.cst8` double constant whose first word ended at 0x7fc had its second `lw` cross the `lui` window and read the wrong word. RISC-V sections now honour `sh_addralign` (up to 16) and the data pool is 16-aligned; Xtensa placement is unchanged.
 
 ## Out of scope
 

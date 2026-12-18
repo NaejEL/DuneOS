@@ -9,6 +9,7 @@ int  tf_failed(void);
 int  tf_checks(void);
 
 uint32_t tf_bits(float f);
+uint32_t tf_dhi(double d);
 
 int  tf_libm(void);
 int  tf_calls(void);

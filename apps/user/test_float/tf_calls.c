@@ -24,14 +24,15 @@ int tf_calls(void)
     tf_check(r.x == 4.75f && r.y == -2.0f, "struct of two floats by value", tf_bits(r.x), tf_bits(4.75f));
 
     double m = tf_mixed(n, 0.5f, 5, 0.25f, 1.5, 7);
-    tf_check(m == 3.0 + 1.0 + 20.0 + 2.0 + 24.0 + 224.0, "mixed int, float, double, long long", 0, 0);
+    tf_check(m == 274.0, "mixed int, float, double, long long", tf_dhi(m), tf_dhi(274.0));
 
     float via = tf_apply(tf_mul, 1.5f * (float)n, 2.0f);
     tf_check(via == 9.0f, "float through a function pointer", tf_bits(via), tf_bits(9.0f));
 
     float fv = 0.1f * (float)n;
     double vs = tf_vsum(3, 1.5, 2.25, (double)fv);
-    tf_check(vs == 1.5 + 2.25 + (double)fv, "double and promoted float through a variadic", 0, 0);
+    const double vs_want = 1.5 + 2.25 + (double)fv;
+    tf_check(vs == vs_want, "double and promoted float through a variadic", tf_dhi(vs), tf_dhi(vs_want));
 
     volatile float seed = 1.0f / 7.0f;
     float keep = seed * (float)n;
