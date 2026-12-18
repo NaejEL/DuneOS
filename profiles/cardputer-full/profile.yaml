@@ -107,5 +107,7 @@ apps_sd:
 - execbench
 # SHOTS-01: kept off flash, the sysbin margin is the limit.
 - shot
+# EDIT-01: the text editor, on SD; the launcher does not list it (it needs a file).
+- edit
 
 init_sd: []

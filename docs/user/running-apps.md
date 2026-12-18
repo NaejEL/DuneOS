@@ -42,7 +42,8 @@ reads the kernel log (the last 7.5 KB or so; on the S3 boards it survives a rebo
 checks or formats the SD card ([The SD card](sd-card.md)). You start an app and a `/bin`
 command the same way; the shell looks in `/bin`, `/sd/bin` and `/sd/apps` for any name
 that is not a built-in. A script (`NAME.sh`) is found the same way and runs in the shell
-([Shell scripting](shell-scripting.md)).
+([Shell scripting](shell-scripting.md)). `edit <file>` opens a text file in the
+small text editor ([Editing text](editing-text.md)).
 
 The built-in `run` does the same lookup: `run test_crash` (or `run test_crash.dap`)
 searches `/bin`, then `/sd/bin`, then `/sd/apps`, and runs the first match. With a
