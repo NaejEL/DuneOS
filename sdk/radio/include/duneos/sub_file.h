@@ -32,6 +32,7 @@ typedef enum {
     SUB_PRESET_OOK_650,       /* FuriHalSubGhzPresetOok650Async  */
     SUB_PRESET_2FSK_238,      /* FuriHalSubGhzPreset2FSKDev238Async */
     SUB_PRESET_2FSK_476,      /* FuriHalSubGhzPreset2FSKDev476Async */
+    SUB_PRESET_COUNT,
 } sub_preset_t;
 
 #define SUB_PRESET_NAME_MAX 40

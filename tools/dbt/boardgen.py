@@ -307,6 +307,9 @@ def _check_taper_agrees_with_charger(board: dict) -> None:
 
 RADIO_DEFAULT_XOSC_HZ = 26_000_000
 RADIO_RF_SWITCH_BANDS = (315, 433, 868, 915)
+# The kernel's sub-GHz capture node (drv_subghz_rx.c), present where the board
+# wires the chip's GDO2 pin (ADR 071).
+RADIO_CAPTURE_NODE = "/dev/lirc1"
 
 
 def _radio_block(board: dict, lines: list[str]) -> None:
@@ -331,6 +334,8 @@ def _radio_block(board: dict, lines: list[str]) -> None:
                        ("sw2_pin", "SW2_PIN")):
         if radio.get(key) is not None:
             lines.append(f"#define DUNEOS_RADIO_{macro:<16} {int(radio[key])}")
+    if rtype == "cc1101" and radio.get("gdo2_pin") is not None:
+        lines.append(f'#define DUNEOS_RADIO_CAPTURE_DEV     "{RADIO_CAPTURE_NODE}"')
 
     xosc = int(radio.get("xosc_hz", RADIO_DEFAULT_XOSC_HZ))
     if not 26_000_000 <= xosc <= 27_000_000:

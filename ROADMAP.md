@@ -1308,8 +1308,11 @@ The order is deliberate: each step reuses a bus the one before it proved.
   host-tested in `tests/host/test_sub_file`); and the side-loaded `apps/user/subghz_replay`
   that browses `.sub` files under `/sd/subghz` and replays a RAW capture once. No kernel
   change, no ABI bump (ADR 009, userspace-linked).
-  **Open:** RX capture-to-file (still needs the GDO interrupt path, overlaps Phase 31), and
-  the hardware runs. CC1101-01 AC12 (PARTNUM `0x00` / VERSION `0x14` read on the T-Embed) and
+  **RX capture-to-file is code-complete** (SUBGHZ-03, ADR 071,
+  `specs/SPEC-subghz-03-raw-capture.md`): RMT on GDO2 read as `/dev/lirc1`; `subghz_replay`
+  records `raw_NNN.sub`; headless `selftest`. Its AC12/AC13 board runs gate merge; AC14 (own
+  remote recorded, replayed) is pending.
+  **Open:** the hardware runs. CC1101-01 AC12 (PARTNUM `0x00` / VERSION `0x14` read on the T-Embed) and
   AC13 (a 433.92 MHz remote peaks the `subghz_scan` sweep; rotary cursor; BACK exits), and
   SUBGHZ-02 AC11 (replaying an operator-captured RAW triggers the original receiver, once per
   activation, on the frequency shown) have not been run on a board.
