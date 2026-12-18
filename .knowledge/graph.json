@@ -12126,11 +12126,6 @@
    "src": "kernel/duneos_kernel/include/duneos/shot_format.h"
   },
   {
-   "count": 5,
-   "dst": "SHOT_MAX_INDEX",
-   "src": "kernel/duneos_kernel/include/duneos/shot_format.h"
-  },
-  {
    "count": 3,
    "dst": "SHOT_QUIET_MAX_MS",
    "src": "kernel/duneos_kernel/include/duneos/shot_format.h"
@@ -12184,11 +12179,6 @@
    "count": 2,
    "dst": "shot_stem_valid",
    "src": "kernel/duneos_kernel/include/duneos/shot_format.h"
-  },
-  {
-   "count": 2,
-   "dst": "SHOT_GET_STATE",
-   "src": "kernel/duneos_kernel/include/duneos/shot_ioctl.h"
   },
   {
    "count": 1,
@@ -15058,11 +15048,6 @@
   {
    "count": 1,
    "dst": "SHOT_FLAG_MIRROR",
-   "src": "kernel/duneos_kernel/src/drivers/display/drv_shot.c"
-  },
-  {
-   "count": 1,
-   "dst": "SHOT_GET_STATE",
    "src": "kernel/duneos_kernel/src/drivers/display/drv_shot.c"
   },
   {
@@ -24751,11 +24736,6 @@
    "src": "sdk/display/include/duneos/gfx_blend.h"
   },
   {
-   "count": 1,
-   "dst": "SHOT_GET_STATE",
-   "src": "sdk/display/libdisp.c"
-  },
-  {
    "count": 3,
    "dst": "DUNEOS_DISPLAY_SPI_DEV",
    "src": "sdk/display/libst7789.c"
@@ -25793,11 +25773,6 @@
   {
    "count": 2,
    "dst": "RESET_SETTLE_MS",
-   "src": "sdk/nfc/libpn532.c"
-  },
-  {
-   "count": 3,
-   "dst": "SMALL_RESP_CAP",
    "src": "sdk/nfc/libpn532.c"
   },
   {
@@ -36527,11 +36502,6 @@
   },
   {
    "count": 1,
-   "dst": "SHOT_GET_STATE",
-   "src": "tests/host/test_libdisp.c"
-  },
-  {
-   "count": 1,
    "dst": "INET_ADDRSTRLEN",
    "src": "tests/host/test_libdune_net.c"
   },
@@ -43166,7 +43136,7 @@
    "src": "tools/dbt/builder.py"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "defined_symbols",
    "src": "tools/dbt/builder.py"
   },
@@ -43196,7 +43166,7 @@
    "src": "tools/dbt/builder.py"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "undefined_symbols",
    "src": "tools/dbt/builder.py"
   },
@@ -45153,11 +45123,6 @@
   {
    "count": 3,
    "dst": "SHOT_TAKE_TIMEOUT_S",
-   "src": "tools/dbt/screenshot.py"
-  },
-  {
-   "count": 3,
-   "dst": "SHOT_TIMEOUT_S",
    "src": "tools/dbt/screenshot.py"
   },
   {
@@ -47998,6 +47963,11 @@
   {
    "count": 4,
    "dst": "script_sections",
+   "src": "tools/dbt/tests/test_dap_section_gc.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_libc_member_needing_a_collected_libdune_function_still_links",
    "src": "tools/dbt/tests/test_dap_section_gc.py"
   },
   {
@@ -51951,6 +51921,11 @@
    "src": "tools/dbt/tests/test_pure_logic.py"
   },
   {
+   "count": 3,
+   "dst": "PARTIAL_DUNE_NM",
+   "src": "tools/dbt/tests/test_purelibc.py"
+  },
+  {
    "count": 4,
    "dst": "__retarget_lock_acquire_recursive",
    "src": "tools/dbt/tests/test_purelibc.py"
@@ -51993,6 +51968,11 @@
   {
    "count": 1,
    "dst": "test_a_libc_member_that_needs_getenv_and_the_locks_takes_libdunes",
+   "src": "tools/dbt/tests/test_purelibc.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_member_the_first_link_holds_in_part_is_kept_not_linked_twice",
    "src": "tools/dbt/tests/test_purelibc.py"
   },
   {
@@ -52043,6 +52023,11 @@
   {
    "count": 1,
    "dst": "test_the_policy_never_allows_what_touches_kernel_state",
+   "src": "tools/dbt/tests/test_purelibc.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_same_member_is_taken_when_the_first_link_has_none_of_it",
    "src": "tools/dbt/tests/test_purelibc.py"
   },
   {
@@ -60764,6 +60749,7 @@
    "P3_IDENTIFIERS",
    "PANIC_PATTERNS",
    "PARENT_ROOT_ALL",
+   "PARTIAL_DUNE_NM",
    "PCF8574_SLOT_MAX",
    "PCM_BYTES_PER_SAMPLE",
    "PCM_CHANNELS_MAX",
@@ -60916,17 +60902,13 @@
    "SHOT_FLAG_MIRROR",
    "SHOT_FLUSH_WAIT_MS",
    "SHOT_FMT_RGB565",
-   "SHOT_GET_STATE",
    "SHOT_HEADER_SIZE",
-   "SHOT_MAX_INDEX",
    "SHOT_QUIET_MAX_MS",
    "SHOT_TAKE_TIMEOUT_S",
-   "SHOT_TIMEOUT_S",
    "SHOT_USED_WORDS",
    "SINGLE_DIGIT_EXPECTED",
    "SIRC_END_GAP_US",
    "SLOT_POOL_BYTES",
-   "SMALL_RESP_CAP",
    "SM_WALL_NAME_MAX",
    "SNAKE_TURN_QUEUE",
    "SNDCTL_DSP_CHANNELS",
@@ -62485,6 +62467,7 @@
    "test_a_launcher_that_buffers_on_every_board_is_caught",
    "test_a_launcher_that_loads_or_buffers_is_caught",
    "test_a_legacy_display_alone_on_the_sd_host_shares_the_bus",
+   "test_a_libc_member_needing_a_collected_libdune_function_still_links",
    "test_a_libc_member_that_needs_getenv_and_the_locks_takes_libdunes",
    "test_a_libdune_definition_resolves_with_source_libdune",
    "test_a_libdune_name_exported_or_a_kernel_name_defined_twice_is_caught",
@@ -62508,6 +62491,7 @@
    "test_a_matching_build_directory_passes",
    "test_a_measured_boot_under_the_wifi_floor_fails_by_the_exact_shortfall",
    "test_a_measured_wifi_stack_that_leaves_room_passes",
+   "test_a_member_the_first_link_holds_in_part_is_kept_not_linked_twice",
    "test_a_mic_alone_enables_nothing",
    "test_a_mic_alone_is_not_a_speaker",
    "test_a_mic_pin_on_another_section_is_refused",
@@ -64697,6 +64681,7 @@
    "test_the_runnable_set_is_not_vacuous",
    "test_the_s3_arch_cmake_also_serves_a_dbt_plain_esp32_build",
    "test_the_same_launcher_fits_with_the_bounded_chunk",
+   "test_the_same_member_is_taken_when_the_first_link_has_none_of_it",
    "test_the_scan_finds_the_known_entry_points",
    "test_the_scan_finds_the_rows",
    "test_the_scan_finds_the_socket_rows",

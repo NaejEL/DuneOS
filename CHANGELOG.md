@@ -7,6 +7,10 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Fixed
+
+- PURELIBC-DUP-01: an app that names `setenv` and also needs a libc member reaching `getenv` (`mktime`, `tzset`) no longer fails its link with `multiple definition of 'environ'`. Pass 1 now keeps the libdune function the libc member needs (`--undefined`) instead of pass 2 taking `libdune_env.o` a second time; CI builds every app with `dbt buildall` per board, so an app no profile ships is no longer unbuilt. No ABI change.
+
 ### Changed
 
 - LAUNCHER-03: the home screen is split into a front-end-neutral core and its front. The catalogue, the saved selection, the requires check, the launch and the icon-cache trigger live in `apps/user/launcher_core/` and take an app index; the carousel (`launcher`) is the front that ships, unchanged to the eye, and a grid or touch front can be added over the same core ([writing a launcher front](docs/dev/writing-a-launcher-front.md)). No ABI change; the launcher takes no more RAM than before.
