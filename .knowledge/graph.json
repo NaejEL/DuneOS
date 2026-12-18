@@ -801,6 +801,11 @@
    "src": "ROADMAP.md"
   },
   {
+   "count": 1,
+   "dst": "exec_in_data_pool",
+   "src": "ROADMAP.md"
+  },
+  {
    "count": 4,
    "dst": "find_toolchain_root",
    "src": "ROADMAP.md"
@@ -4656,18 +4661,8 @@
    "src": "apps/user/tone/tone.c"
   },
   {
-   "count": 1,
-   "dst": "tone_pitch_step",
-   "src": "apps/user/tone/tone.c"
-  },
-  {
    "count": 2,
    "dst": "duneos_input_has_keyboard",
-   "src": "apps/user/tone/tone_ui.h"
-  },
-  {
-   "count": 1,
-   "dst": "tone_pitch_step",
    "src": "apps/user/tone/tone_ui.h"
   },
   {
@@ -5033,11 +5028,6 @@
   {
    "count": 1,
    "dst": "duneos_supervisor_list_slots",
-   "src": "apps/user/wifiscan/wifiscan.c"
-  },
-  {
-   "count": 3,
-   "dst": "toggle_channels",
    "src": "apps/user/wifiscan/wifiscan.c"
   },
   {
@@ -12768,11 +12758,6 @@
   {
    "count": 3,
    "dst": "tmpfs_file_clear",
-   "src": "kernel/duneos_kernel/include/duneos/tmpfs_store.h"
-  },
-  {
-   "count": 1,
-   "dst": "tmpfs_file_read",
    "src": "kernel/duneos_kernel/include/duneos/tmpfs_store.h"
   },
   {
@@ -22092,11 +22077,6 @@
   },
   {
    "count": 1,
-   "dst": "tmpfs_file_read",
-   "src": "kernel/duneos_kernel/src/vfs_tmp.c"
-  },
-  {
-   "count": 1,
    "dst": "tmpfs_file_reset",
    "src": "kernel/duneos_kernel/src/vfs_tmp.c"
   },
@@ -26101,11 +26081,6 @@
    "src": "sdk/ui/include/duneos/ui_carousel.h"
   },
   {
-   "count": 2,
-   "dst": "ui_carousel_key",
-   "src": "sdk/ui/include/duneos/ui_carousel.h"
-  },
-  {
    "count": 1,
    "dst": "ui_carousel_redraw",
    "src": "sdk/ui/include/duneos/ui_carousel.h"
@@ -26413,11 +26388,6 @@
   {
    "count": 1,
    "dst": "ui_carousel_intent",
-   "src": "sdk/ui/ui_carousel.c"
-  },
-  {
-   "count": 5,
-   "dst": "ui_carousel_key",
    "src": "sdk/ui/ui_carousel.c"
   },
   {
@@ -27793,11 +27763,6 @@
   {
    "count": 1,
    "dst": "INPUT_VAL_REPEAT",
-   "src": "specs/SPEC-input-portability.md"
-  },
-  {
-   "count": 1,
-   "dst": "ui_carousel_key",
    "src": "specs/SPEC-input-portability.md"
   },
   {
@@ -38046,11 +38011,6 @@
    "src": "tests/host/test_settings_model.c"
   },
   {
-   "count": 1,
-   "dst": "theme_model_set",
-   "src": "tests/host/test_settings_model.c"
-  },
-  {
    "count": 2,
    "dst": "theme_model_use_table",
    "src": "tests/host/test_settings_model.c"
@@ -39696,11 +39656,6 @@
    "src": "tests/host/test_tmpfs_store.c"
   },
   {
-   "count": 14,
-   "dst": "tmpfs_file_read",
-   "src": "tests/host/test_tmpfs_store.c"
-  },
-  {
    "count": 5,
    "dst": "tmpfs_file_reset",
    "src": "tests/host/test_tmpfs_store.c"
@@ -39753,11 +39708,6 @@
   {
    "count": 2,
    "dst": "test_rotary_clockwise_raises",
-   "src": "tests/host/test_tone_ui.c"
-  },
-  {
-   "count": 9,
-   "dst": "tone_pitch_step",
    "src": "tests/host/test_tone_ui.c"
   },
   {
@@ -40478,11 +40428,6 @@
   {
    "count": 4,
    "dst": "theme_model_image",
-   "src": "tests/host/test_ui_theme_pref.c"
-  },
-  {
-   "count": 4,
-   "dst": "theme_model_set",
    "src": "tests/host/test_ui_theme_pref.c"
   },
   {
@@ -42321,11 +42266,6 @@
    "src": "tests/host/theme_model.c"
   },
   {
-   "count": 2,
-   "dst": "theme_model_set",
-   "src": "tests/host/theme_model.c"
-  },
-  {
    "count": 1,
    "dst": "theme_model_use_table",
    "src": "tests/host/theme_model.c"
@@ -42338,11 +42278,6 @@
   {
    "count": 1,
    "dst": "theme_model_image",
-   "src": "tests/host/theme_model.h"
-  },
-  {
-   "count": 1,
-   "dst": "theme_model_set",
    "src": "tests/host/theme_model.h"
   },
   {
@@ -43511,11 +43446,6 @@
    "src": "tools/dbt/magic.py"
   },
   {
-   "count": 2,
-   "dst": "tracked_sources",
-   "src": "tools/dbt/magic.py"
-  },
-  {
    "count": 1,
    "dst": "unreasoned_exclusions",
    "src": "tools/dbt/magic.py"
@@ -44266,6 +44196,16 @@
    "src": "tools/dbt/qemu.py"
   },
   {
+   "count": 3,
+   "dst": "CODE_IN_DATA_POOL",
+   "src": "tools/dbt/rambudget.py"
+  },
+  {
+   "count": 1,
+   "dst": "CONFIG_DUNEOS_EXEC_POOL_KB",
+   "src": "tools/dbt/rambudget.py"
+  },
+  {
    "count": 2,
    "dst": "DEFAULT_MARGINS",
    "src": "tools/dbt/rambudget.py"
@@ -44343,6 +44283,11 @@
   {
    "count": 3,
    "dst": "duneos_wifi_init",
+   "src": "tools/dbt/rambudget.py"
+  },
+  {
+   "count": 4,
+   "dst": "exec_in_data_pool",
    "src": "tools/dbt/rambudget.py"
   },
   {
@@ -49641,11 +49586,6 @@
    "src": "tools/dbt/tests/test_magic_literals.py"
   },
   {
-   "count": 5,
-   "dst": "tracked_sources",
-   "src": "tools/dbt/tests/test_magic_literals.py"
-  },
-  {
    "count": 2,
    "dst": "unreasoned_exclusions",
    "src": "tools/dbt/tests/test_magic_literals.py"
@@ -52281,7 +52221,7 @@
    "src": "tools/dbt/tests/test_ram03_restart_no.py"
   },
   {
-   "count": 15,
+   "count": 16,
    "dst": "CARDPUTER_CAPACITY",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
@@ -52293,6 +52233,11 @@
   {
    "count": 1,
    "dst": "MANIFEST_TREE_BYTES",
+   "src": "tools/dbt/tests/test_rambudget.py"
+  },
+  {
+   "count": 2,
+   "dst": "PSRAM_NO_EXEC_POOL",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
   {
@@ -52318,6 +52263,11 @@
   {
    "count": 1,
    "dst": "duneos_wifi_init",
+   "src": "tools/dbt/tests/test_rambudget.py"
+  },
+  {
+   "count": 3,
+   "dst": "exec_in_data_pool",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
   {
@@ -52382,6 +52332,11 @@
   },
   {
    "count": 1,
+   "dst": "test_a_riscv_board_reports_code_in_the_data_pool_not_an_unmeasured_exec_pool",
+   "src": "tools/dbt/tests/test_rambudget.py"
+  },
+  {
+   "count": 1,
    "dst": "test_a_wifi_stack_that_leaves_no_room_for_the_launcher_fails",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
@@ -52442,6 +52397,11 @@
   },
   {
    "count": 1,
+   "dst": "test_an_xtensa_board_with_a_null_exec_pool_still_prints_not_measured",
+   "src": "tools/dbt/tests/test_rambudget.py"
+  },
+  {
+   "count": 1,
    "dst": "test_elfs_built_for_another_board_are_refused",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
@@ -52453,6 +52413,11 @@
   {
    "count": 1,
    "dst": "test_one_heap_block_over_the_largest_free_block_fails",
+   "src": "tools/dbt/tests/test_rambudget.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_only_the_tracked_non_xtensa_boards_lose_the_exec_pool_row",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
   {
@@ -59651,6 +59616,7 @@
    "CHILD_PROTOTYPES",
    "CHILD_REALLOC_NULL_SERVED",
    "CLOCK_RESOLUTION_NSEC",
+   "CODE_IN_DATA_POOL",
    "CONFIG_DUNEOS_APP_ARENA_KB",
    "CONFIG_DUNEOS_CAPTURED_POOL_KB",
    "CONFIG_DUNEOS_EXEC_POOL_KB",
@@ -60157,6 +60123,7 @@
    "PROBE_SETTLE_MS",
    "PROBE_STACK_BYTES",
    "PROGRESS_MARKERS",
+   "PSRAM_NO_EXEC_POOL",
    "PSRAM_POOL_BASE",
    "PSRAM_POOL_SIZE",
    "ProbeUnavailable",
@@ -61161,6 +61128,7 @@
    "errno_through_function",
    "esp_task_wdt_isr_user_handler",
    "every_third_is_bad",
+   "exec_in_data_pool",
    "exec_psram_ibus_addr",
    "exec_psram_place",
    "exec_psram_publish",
@@ -62012,6 +61980,7 @@
    "test_a_reworded_esp_psram_line_is_reported_rather_than_ignored",
    "test_a_rewritten_board_file_exits_config",
    "test_a_riscv_app_keeps_the_plain_flags",
+   "test_a_riscv_board_reports_code_in_the_data_pool_not_an_unmeasured_exec_pool",
    "test_a_riscv_jal_is_refused_at_build_time",
    "test_a_riscv_object_holds_no_small_data_section",
    "test_a_rotary_and_two_buttons_emit_the_expected_map",
@@ -62228,6 +62197,7 @@
    "test_an_unused_function_and_datum_are_collected",
    "test_an_unwired_pin_collides_with_nothing",
    "test_an_xtensa_app_is_compiled_for_size",
+   "test_an_xtensa_board_with_a_null_exec_pool_still_prints_not_measured",
    "test_another_architecture_is_left_alone",
    "test_another_architecture_is_not_checked",
    "test_another_theme_is_a_miss",
@@ -63292,6 +63262,7 @@
    "test_only_the_runner_is_captured",
    "test_only_the_st7789_driver_names_the_shared_unit",
    "test_only_the_t_embed_declares_a_buttons_list",
+   "test_only_the_tracked_non_xtensa_boards_lose_the_exec_pool_row",
    "test_open_begun_before_the_check_is_counted",
    "test_open_during_an_operation_is_refused",
    "test_open_enospc",
@@ -64442,19 +64413,14 @@
    "tetris_canvas_bytes",
    "theme_already_cached",
    "theme_model_image",
-   "theme_model_set",
    "theme_model_use_table",
    "thread_owner_release",
    "timer_trampoline",
    "timespec_from_us",
    "tmpfs_file_clear",
-   "tmpfs_file_read",
    "tmpfs_file_reset",
    "tmpfs_name_is_control",
-   "toggle_channels",
-   "tone_pitch_step",
    "tracked_board_yamls",
-   "tracked_sources",
    "tvbgone_carrier_hz",
    "tvbgone_duty_pct",
    "tvbgone_sweep_advance",
@@ -64474,7 +64440,6 @@
    "ui_carousel_draw",
    "ui_carousel_init",
    "ui_carousel_intent",
-   "ui_carousel_key",
    "ui_carousel_redraw",
    "ui_hexview_intent",
    "ui_icon_cache_alpha",

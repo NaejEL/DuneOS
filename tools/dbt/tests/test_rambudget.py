@@ -497,3 +497,46 @@ def test_an_acknowledgement_without_its_tracking_id_is_refused(tmp_path):
     bad = SHORTFALL.replace("    tracked_by: SHELL-SPAWN-01\n", "") % "p"
     with pytest.raises(ValueError, match="tracked_by"):
         _s3_short(tmp_path, bad)
+
+
+# --- PORT-P4-01 AC10: no exec pool on a cpu that carves none ------------------
+
+PSRAM_NO_EXEC_POOL = (CARDPUTER_CAPACITY
+                      .replace("exec_pool: {value: 65536,", "exec_pool: {value: null,")
+                      .replace("arena: {value: 65536,", "arena: {value: null,")
+                      .replace("psram: {value: 0,", "psram: {value: 33554432,"))
+
+
+def _with_cpu(tmp_path, cpu):
+    root = tmp_path / "root"
+    write_board(root, PSRAM_NO_EXEC_POOL)
+    if cpu is not None:
+        (root / "boards" / "b" / "board.yaml").write_text(
+            f"board:\n  name: b\n  cpu: {cpu}\n", encoding="utf-8")
+    return run(tmp_path, profile(["a"]), {"a": app_elf(text=2000)})
+
+
+def test_a_riscv_board_reports_code_in_the_data_pool_not_an_unmeasured_exec_pool(tmp_path):
+    rc, out = _with_cpu(tmp_path, "esp32p4")
+    exec_lines = [line for line in out.splitlines() if "exec pool" in line]
+    assert exec_lines and all("not measured" not in line for line in exec_lines)
+    assert all("code is in the data pool (PSRAM)" in line for line in exec_lines)
+    assert rc == 0
+
+
+def test_an_xtensa_board_with_a_null_exec_pool_still_prints_not_measured(tmp_path):
+    rc, out = _with_cpu(tmp_path, "esp32s3")
+    rc_none, out_none = _with_cpu(tmp_path / "none", None)
+    assert out == out_none and rc == rc_none
+    exec_lines = [line for line in out.splitlines() if "exec pool" in line]
+    assert exec_lines and all("not measured" in line for line in exec_lines)
+
+
+def test_only_the_tracked_non_xtensa_boards_lose_the_exec_pool_row():
+    from dbt.constants import XTENSA_CPUS
+    import yaml
+    for board_yaml in sorted((REPO_ROOT / "boards").glob("*/board.yaml")):
+        cpu = (yaml.safe_load(board_yaml.read_text(encoding="utf-8"))["board"]).get("cpu")
+        assert rambudget.exec_in_data_pool(board_yaml) == (cpu not in XTENSA_CPUS), board_yaml
+    assert rambudget.exec_in_data_pool(REPO_ROOT / "boards/guition-jc4880p443c/board.yaml")
+    assert not rambudget.exec_in_data_pool(REPO_ROOT / "boards/lilygo-t-embed-cc1101/board.yaml")

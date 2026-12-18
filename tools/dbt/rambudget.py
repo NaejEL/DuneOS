@@ -17,7 +17,7 @@ import struct
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .constants import DUNEOS_ROOT
+from .constants import DUNEOS_ROOT, XTENSA_CPUS
 
 SHT_SYMTAB = 2
 SHT_NOBITS = 8
@@ -275,6 +275,22 @@ def _wifi_rows(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | None, int
     return rows
 
 
+CODE_IN_DATA_POOL = object()
+
+
+def exec_in_data_pool(board_yaml: Path) -> bool:
+    """True when the board's cpu carves no exec pool: CONFIG_DUNEOS_EXEC_POOL_KB
+    depends on IDF_TARGET_ARCH_XTENSA (kernel/duneos_loader/Kconfig), so on any
+    other cpu the loader puts code in the data pool, PSRAM first. The cpu is the
+    one bspgen classifies with the same XTENSA_CPUS; no board.yaml reads as Xtensa."""
+    import yaml
+    if not board_yaml.exists():
+        return False
+    cpu = ((yaml.safe_load(board_yaml.read_text(encoding="utf-8")) or {})
+           .get("board") or {}).get("cpu")
+    return cpu is not None and cpu not in XTENSA_CPUS
+
+
 def _top(apps: list[AppRam], pick) -> str:
     rows = sorted(((pick(a), a.name) for a in apps), reverse=True)[:3]
     return ", ".join(f"{n} {v} B" for v, n in rows)
@@ -288,8 +304,11 @@ def _scenario_checks(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | Non
     rows = []
 
     exec_need = sum(a.exec for a in apps)
-    exec_have = None if cap["exec_pool"] is None else cap["exec_pool"] - m["exec"]
-    rows.append(("exec pool", exec_need, exec_have, _top(apps, lambda a: a.exec)))
+    if cap.get("exec_in_data_pool"):
+        rows.append(("exec pool", exec_need, CODE_IN_DATA_POOL, _top(apps, lambda a: a.exec)))
+    else:
+        exec_have = None if cap["exec_pool"] is None else cap["exec_pool"] - m["exec"]
+        rows.append(("exec pool", exec_need, exec_have, _top(apps, lambda a: a.exec)))
 
     peak = max((a.transient for a in apps), default=0)
     peak_app = max(apps, key=lambda a: a.transient, default=None)
@@ -365,6 +384,9 @@ def check_scenarios(profile: dict, cap: dict, built: dict, unbuilt: list[str],
         if label == "S1 boot" and boots_wifi(profile):
             rows += _wifi_rows(cap, apps)
         for resource, need, have, contributors in rows:
+            if have is CODE_IN_DATA_POOL:
+                out(f"    {resource:<40} need {need:>7} B   none on this cpu: code is in the data pool (PSRAM)")
+                continue
             if have is None:
                 out(f"    {resource:<40} need {need:>7} B   not measured")
                 continue
@@ -419,6 +441,7 @@ def check_profile(profile: dict, *, root: Path | None = None, locate=None,
     if cap is None:
         out("  RAM budget: board not measured")
         return 0
+    cap["exec_in_data_pool"] = exec_in_data_pool(Path(root) / "boards" / board / "board.yaml")
 
     board_file = Path(root) / ".duneos_board"
     active = board_file.read_text().strip() if board_file.exists() else None
