@@ -1,0 +1,8 @@
+name: test_float
+version: "0.1.0"
+required_abi_version: 3
+# FS_READ (32) for the argument file, FS_WRITE (64) for the mode file the captured run reads.
+permissions: 96
+# The captured subcommand loads this very file again on the host task, and `threads` holds
+# four float series; both want more than the computed size of a leaf app.
+stack_size: 12288

@@ -159,3 +159,91 @@ def test_submodule_pin_is_declared_and_matches_the_layout_record():
     assert staged[0] == "160000"
     assert staged[1] == record["commit"]
     assert applibc.pinned_version() == record["picolibc"]
+
+
+P4_FLAGS = ["-mno-relax", "-msmall-data-limit=0", "-mabi=ilp32f",
+            "-march=rv32imafc_zicsr_zifencei"]
+C3_FLAGS = ["-mno-relax", "-msmall-data-limit=0", "-mabi=ilp32",
+            "-march=rv32imc_zicsr_zifencei"]
+
+
+def test_the_app_libc_of_a_hard_float_cpu_is_built_for_that_abi():
+    assert "-mabi=ilp32f" in applibc.machine_flags(P4_FLAGS + ["-Os", "-isystem/x"])
+    assert "-mabi=ilp32" in applibc.machine_flags(C3_FLAGS)
+
+
+def test_the_cache_key_differs_between_the_float_abis():
+    p4 = applibc.cache_key("1.8.10", "gcc 15", P4_FLAGS)
+    c3 = applibc.cache_key("1.8.10", "gcc 15", C3_FLAGS)
+    assert p4 != c3
+    assert p4 != applibc.cache_key("1.8.10", "gcc 15",
+                                   [f.replace("ilp32f", "ilp32") for f in P4_FLAGS])
+
+
+def test_only_a_single_precision_cpu_takes_the_float_only_math_code():
+    assert applibc.float_only_math(P4_FLAGS)
+    assert not applibc.float_only_math(C3_FLAGS)
+    assert not applibc.float_only_math(["-mlongcalls"])
+
+
+def test_xtensa_cache_keys_do_not_move():
+    flags = ["-mlongcalls"]
+    plain = applibc.cache_key("1.8.10", "gcc 15", flags)
+    assert plain == applibc.cache_key("1.8.10", "gcc 15", flags)
+    assert applibc.FLOAT_ONLY_MATH_KEY not in "\n".join(
+        [*sorted(flags), *(f"{k}={v}" for k, v in sorted(applibc.CMAKE_OPTIONS.items()))])
+
+
+def fake_build(tmp_path, header_line, flags_line):
+    include = tmp_path / "b" / applibc.INCLUDE_SUBDIR
+    include.mkdir(parents=True)
+    (include / applibc.CONFIG_HEADER).write_text(f"{header_line}\n#define __OBSOLETE_MATH_DOUBLE ON\n")
+    (tmp_path / "b" / "build.ninja").write_text(f"  FLAGS = -Os {flags_line} -fno-builtin\n")
+    return tmp_path / "b"
+
+
+def test_the_float_only_selection_rewrites_the_header_and_drops_rounding_math(tmp_path):
+    build = fake_build(tmp_path, "#define __OBSOLETE_MATH_FLOAT ON",
+                       "-Wold-style-definition -frounding-math -fsignaling-nans")
+    applibc.select_float_only_math(build)
+    header = (build / applibc.INCLUDE_SUBDIR / applibc.CONFIG_HEADER).read_text()
+    assert "#define __OBSOLETE_MATH_FLOAT 1\n" in header
+    assert "#define __OBSOLETE_MATH_DOUBLE ON" in header
+    assert "frounding-math" not in (build / "build.ninja").read_text()
+    assert "-fsignaling-nans -fno-builtin" in (build / "build.ninja").read_text()
+
+
+def test_the_float_only_selection_fails_loudly_when_picolibc_changes(tmp_path):
+    with pytest.raises(applibc.AppLibcError, match="__OBSOLETE_MATH_FLOAT"):
+        applibc.select_float_only_math(
+            fake_build(tmp_path / "a", "#define __OBSOLETE_MATH_FLOAT 1", "-frounding-math"))
+    with pytest.raises(applibc.AppLibcError, match="frounding-math"):
+        applibc.select_float_only_math(
+            fake_build(tmp_path / "b", "#define __OBSOLETE_MATH_FLOAT ON", "-fno-builtin"))
+
+
+SOFT_DOUBLE = re.compile(r"^__(?:mul|add|sub|div|extend|trunc|float|fix|eq|ne|lt|le|gt|ge)"
+                         r"\w*[sd][fi]\w*$")
+FLOAT_MATH = ("sinf", "cosf", "tanf", "sqrtf", "expf", "logf", "log10f", "powf", "atan2f",
+              "atanf", "asinf", "acosf", "floorf", "ceilf", "fmodf", "hypotf", "fabsf", "fmaf",
+              "strtof")
+
+
+def test_the_p4_app_libc_float_math_needs_no_software_double(tmp_path, monkeypatch):
+    """Built for real: sinf and its siblings reference no libgcc double helper (Q8)."""
+    from dbt.toolchain import esp_idf
+    cfg = {"board": {"arch": "riscv32", "cpu": "esp32p4", "name": "fixture"}}
+    try:
+        tc = esp_idf.find_compiler("riscv32", "esp32p4")
+    except SystemExit:
+        pytest.skip("riscv32-esp-elf-gcc not found")
+    if not (applibc.PICOLIBC_DIR / "CMakeLists.txt").is_file():
+        pytest.skip("the PicoLibc submodule is not checked out")
+    monkeypatch.setattr(applibc, "CACHE_DIR", tmp_path)
+    flags = esp_idf.cflags(cfg)
+    archive = applibc.ensure(tc, flags).archive
+    index = purelibc.index_archive(tc, archive)
+    for name in FLOAT_MATH:
+        member = index.defs[name]
+        assert not {r for r in index.refs[member] if SOFT_DOUBLE.match(r)}, \
+            f"{name} ({member}) calls software double arithmetic"

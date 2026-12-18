@@ -314,7 +314,7 @@ static size_t pool_cache_span(size_t bytes, size_t line)
 static void *pool_alloc_cache_aligned(size_t bytes, bool external)
 {
     size_t line = pool_cache_line(external);
-    if (!line) return osal_mem_alloc(bytes, external ? OSAL_MEM_EXTERNAL : OSAL_MEM_INTERNAL);
+    if (line < RISCV_POOL_ALIGN) line = RISCV_POOL_ALIGN;
     return osal_mem_aligned_alloc(line, pool_cache_span(bytes, line),
                                   external ? OSAL_MEM_EXTERNAL : OSAL_MEM_INTERNAL);
 }
@@ -561,11 +561,16 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
             continue;
         }
 #endif
-        if (data_total > SIZE_MAX - rounded) {
+#ifdef CONFIG_IDF_TARGET_ARCH_RISCV
+        size_t pad = riscv_place_offset(data_total, sh->sh_addralign) - data_total;
+#else
+        size_t pad = 0;
+#endif
+        if (data_total > SIZE_MAX - rounded - pad) {
             klog_e(TAG, "section '%s': data total overflows size_t", name);
             return ESP_ERR_INVALID_ARG;
         }
-        data_total += rounded;
+        data_total += pad + rounded;
     }
 
     /* --- Allocate exec block from static DRAM pool (Xtensa IRAM alias) --- */
@@ -658,7 +663,11 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
          * contiguous DRAM block reserved at boot and isolated from WiFi/system
          * heap fragmentation (ADR 008/025). Falls back to the general heap
          * inside arena_alloc when the arena is absent/exhausted. */
+#ifdef CONFIG_IDF_TARGET_ARCH_RISCV
+        app->data_pool = duneos_supervisor_arena_aligned_alloc(RISCV_POOL_ALIGN, data_total);
+#else
         app->data_pool = duneos_supervisor_arena_alloc(data_total);
+#endif
 #endif
         if (!app->data_pool) {
 #ifdef CONFIG_SPIRAM
@@ -708,6 +717,9 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
 #endif
         {
             /* Place in data pool at current offset */
+#ifdef CONFIG_IDF_TARGET_ARCH_RISCV
+            data_offset = riscv_place_offset(data_offset, sh->sh_addralign);
+#endif
             mem = app->data_pool + data_offset;
             data_offset += (sh->sh_size + 3u) & ~3u;
         }
@@ -927,6 +939,11 @@ static esp_err_t apply_riscv_reloc(riscv_reloc_ctx_t *ctx, uint32_t *insn, uint3
         klog_e(TAG, "RISCV: PCREL_LO12 type %u at 0x%08lx: no cached HI20 for key 0x%08lx",
                type, (unsigned long)pc, (unsigned long)target);
         return ESP_ERR_INVALID_STATE;
+    }
+    if (rc == -ERANGE) {
+        klog_e(TAG, "RISCV: relocation type %u at pc=0x%08lx: target out of range — refusing the image",
+               type, (unsigned long)pc);
+        return ESP_ERR_INVALID_SIZE;
     }
     if (rc != 0) {
         klog_e(TAG, "RISCV: unsupported relocation type %u at pc=0x%08lx — refusing the image",
@@ -1666,6 +1683,20 @@ static int load_check_compat(const duneos_app_manifest_t *m)
     return 0;
 }
 
+#ifdef CONFIG_IDF_TARGET_ARCH_RISCV
+/* An image built for another float ABI would read its float arguments from registers the
+ * kernel does not fill: refused here rather than run (PORT-P4-08). */
+static int load_check_float_abi(const elf32_hdr_t *hdr)
+{
+    const uint32_t kernel = riscv_kernel_elf_flags();
+    if (riscv_elf_abi_check(hdr->e_flags, kernel) == 0) return 0;
+    klog_e(TAG, "float ABI mismatch: image '%s'%s, kernel '%s'%s",
+           riscv_float_abi_name(hdr->e_flags), (hdr->e_flags & RISCV_EF_RVE) ? " RVE" : "",
+           riscv_float_abi_name(kernel), (kernel & RISCV_EF_RVE) ? " RVE" : "");
+    return -ENOTSUP;
+}
+#endif
+
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
 /*
  * With a malloc'd scratch (plain ESP32), copy the relocated image into the
@@ -1917,6 +1948,10 @@ int duneos_loader_load(const char *path, duneos_app_t **out_app)
     /* The ABI and ISA the manifest declares */
     rc = load_check_compat(&st.app->manifest);
     if (rc != 0) { err = rc; goto out; }
+#ifdef CONFIG_IDF_TARGET_ARCH_RISCV
+    rc = load_check_float_abi(&st.img.hdr);
+    if (rc != 0) { err = rc; goto out; }
+#endif
 
     rc = duneos_load_check_imports(st.symtab, st.symcount, st.strtab,
                                    st.strtab_size,

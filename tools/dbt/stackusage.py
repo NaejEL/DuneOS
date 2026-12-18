@@ -109,9 +109,10 @@ STACK_MARGIN  = 0.20
 STACK_FLOOR   = 3072
 
 
-def recommend(analysis):
+def recommend(analysis, fpu_save=0):
     """
-    Compute a safe task stack from the static worst-case.
+    Compute a safe task stack from the static worst-case, plus `fpu_save` bytes for the FPU
+    context FreeRTOS carves from the bottom of the stack (RISC-V cpu with F; 0 elsewhere).
     Returns (bytes, "computed") or (None, reason) when it can't size safely
     (no entry point, or unbounded recursion → caller keeps a manual value).
     """
@@ -119,7 +120,7 @@ def recommend(analysis):
         return None, "no app_main in call graph"
     if analysis["recursive"]:
         return None, f"recursion via {analysis['recursive'][0]} (unbounded)"
-    raw = (analysis["worst"] + STACK_RESERVE) * (1.0 + STACK_MARGIN)
+    raw = (analysis["worst"] + STACK_RESERVE + fpu_save) * (1.0 + STACK_MARGIN)
     size = max(STACK_FLOOR, int(raw))
     size = (size + 15) & ~15          # 16-byte align (Xtensa CALL ABI)
     return size, "computed"
