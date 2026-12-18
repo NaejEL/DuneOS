@@ -208,7 +208,7 @@ def _nothing_to_do(res: SP.Resolution) -> str:
 
 def cmd_reboot(args, seams: Seams | None = None) -> None:
     """`dbt reboot [--download] [--port P]` for a running DuneOS CDC board."""
-    res = SP.resolve(getattr(args, "port", None))
+    res = SP.resolve(getattr(args, "port", None), getattr(args, "usb", None))
     if res.refusal:
         sys.exit(res.refusal)
     if res.cls != SP.CLASS_CDC or res.record is None:
@@ -224,3 +224,11 @@ def cmd_reboot(args, seams: Seams | None = None) -> None:
     except ResetError as exc:
         sys.exit(str(exc))
     seams.say(f"  Board rebooted; CDC port: {back.device}")
+    if getattr(args, "wait_prompt", False):
+        from . import shell
+        try:
+            device = shell.wait_after_reboot(back, seams)
+        except shell.ShellError as exc:
+            print(str(exc), file=sys.stderr)
+            sys.exit(exc.code)
+        seams.say(f"  Shell prompt answered on {device}")

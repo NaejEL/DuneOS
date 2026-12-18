@@ -31,7 +31,7 @@ from .manifest import find_apps
 from .toolchain import get_board_plugin
 from .builder import build_single
 from .deploy import deploy_single
-from . import requires
+from . import board_record, requires
 
 _LFS_BLOCK_SIZE = 4096
 _LFS_READ_SIZE  = 256
@@ -455,6 +455,10 @@ def _stage_safe_init(staging_dir: Path, board_name: str, board_cfg: dict,
                      f"'{board_name}', but it is not built ({elf}).\n"
                      f"  Build it: python tools/dbt.py build "
                      f"(from {app_dir}).")
+        found = board_record.mismatches([(app, app_dir)], board_name)
+        if found:
+            sys.exit(board_record.refusal(
+                found, board_name, f"dbt build, from {app_dir}"))
         shutil.copy2(elf, dest)
         print(f"  staged → /bin/{app}.dap  (added for /init.yaml.safe)")
         added = 1
@@ -487,6 +491,12 @@ def _stage(staging_dir: Path, board_name: str, profile: dict,
 
     flash_set = set(profile.get("apps_flash", []))
     board_cfg = requires.load_board_cfg(board_name, DUNEOS_ROOT) if board_name else {}
+    found = board_record.mismatches(
+        [(n, manifests[n][0]) for n in sorted(flash_set) if n in manifests],
+        board_name)
+    if found:
+        sys.exit(board_record.refusal(
+            found, board_name, f"dbt system build --profile {profile['name']}"))
 
     for app_name, (app_dir, manifest) in manifests.items():
         if app_name in flash_set:

@@ -129,6 +129,50 @@ enforced rather than reviewed:
     revert when done. The pytest CI job does exactly this with a deliberately
     failing scratch test on every run.
 
+## Board test scripts
+
+A test that needs a board (a boot, a reboot, a klog check) is a YAML file
+under `tests/board/`, run with `dbt shell script FILE --usb <path>`. `--check`
+validates it without a port, and a pytest case validates every tracked script, so
+a malformed one fails CI even though CI has no board. The pytest tests of
+`dbt shell` use an in-memory board (`tools/dbt/tests/shell_fakes.py`) and a fake
+clock: no serial port, no `pyserial` import.
+
+```yaml
+description: free text
+steps:
+  - kind: wait_prompt
+    timeout: 60            # seconds, default 60
+  - kind: run
+    command: echo hi       # one line
+    timeout: 30            # default 30
+    interrupt_after: 18    # optional: Ctrl-C after this many seconds
+    status: 0              # an integer, nonzero or any (default 0)
+    expect: ['^hi$']       # regexes that must each match an output line
+    expect_not: ['panic']  # regexes that must match no line
+  - kind: reboot           # plain reboot; waits for the port and the prompt (timeout 120)
+  - kind: klog
+    this_boot: true        # only the lines after the last previous-boot marker
+    save: klog-after.txt   # written next to --log (or the working directory)
+    alerts: none           # fail on an alert word after the last marker
+    alerts_pattern: 'foo'  # replaces the default pattern
+  - kind: sleep
+    seconds: 2
+  - kind: repeat
+    count: 3
+    steps: []              # any steps, repeat included
+```
+
+Unknown keys and unknown kinds are errors that name the step (`step 2.1`). The
+default alert pattern, case-insensitive: `backtrace`, `canary`, `watchpoint`,
+`guru`, `panic`, `abort`, `corrupt`, `starved`, `liveness`, `stack overflow`,
+`task watchdog`. Each step prints one `PASS` or `FAIL` line (a failure says which
+expectation or status was wrong) and the run ends with `N passed, M failed`; it
+exits 0 only when every step passed, continues after a failure unless
+`--fail-fast`, and exits 125 when the port is lost or does not come back after a
+`reboot` step. `tests/board/smoke.yaml` uses only commands every profile's shell
+has.
+
 ## Fuzzing (`fuzz-elf`)
 
 The `--fuzz` gate runs a time-bounded libFuzzer session against the ELF

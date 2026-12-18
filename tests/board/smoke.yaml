@@ -1,0 +1,31 @@
+# Board smoke run: `dbt shell script tests/board/smoke.yaml --usb <path>`.
+# Uses only commands every profile's shell has, so it runs on any board.
+description: Prompt, one command, a clean klog, a reboot, a clean klog of the new boot.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: echo smoke-ok
+    status: 0
+    expect:
+      - '^smoke-ok$'
+  - kind: run
+    command: ps
+    status: 0
+  - kind: run
+    command: free
+    status: 0
+  - kind: klog
+    alerts: none
+    save: smoke-klog-before.txt
+  - kind: reboot
+    timeout: 120
+  - kind: run
+    command: echo after-reboot
+    status: 0
+    expect:
+      - '^after-reboot$'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: smoke-klog-after.txt

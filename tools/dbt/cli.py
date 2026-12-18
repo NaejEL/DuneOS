@@ -35,9 +35,11 @@ from .toolchain import get_board_plugin
 from .builder import build_single, clean_single, run
 from .elfinfo import section_footprint
 from .deploy import deploy_single
+from . import board_record, requires
 from .sdtarget import DeployError, add_target_args, finish_target, open_target
 from .setup import cmd_setup
 from .board_reset import cmd_reboot
+from . import shell as shell_cmds
 from .screenshot import cmd_screenshot, DEFAULT_DELAY_S
 from .kernel import cmd_flash_kernel
 from .bspgen import cmd_bspgen
@@ -48,6 +50,24 @@ from .testing import cmd_test
 from .release import cmd_release
 from .libclayout import cmd_libc_layout
 from .posix_inventory import cmd_posix
+
+
+def _add_board_selection(parser) -> None:
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument(
+        "--port", help="Serial port of the board (overrides .duneos_port)")
+    group.add_argument(
+        "--usb", metavar="PATH",
+        help="USB port the board is plugged into (for example 3-2): the one "
+             "stable selector between two attached DuneOS boards")
+
+
+def _add_shell_port_args(parser) -> None:
+    _add_board_selection(parser)
+    parser.add_argument(
+        "--prompt-timeout", type=float, default=shell_cmds.DEFAULT_PROMPT_S,
+        help="Seconds to wait for the shell prompt before sending "
+             f"(default {shell_cmds.DEFAULT_PROMPT_S:g})")
 
 
 def _print_skipped(skip_list) -> None:
@@ -174,6 +194,13 @@ def cmd_deploy(args) -> None:
     elf = app_dir / APP_BUILD_DIR / APP_ELF_NAME
     if not elf.exists():
         sys.exit("ERROR: app.elf not found — run 'dbt build' first")
+
+    active = requires.active_board(DUNEOS_ROOT)
+    if active:
+        found = board_record.mismatches([(app_dir.name, app_dir)], active)
+        if found:
+            sys.exit(board_record.refusal(found, active,
+                                          f"dbt build, from {app_dir}"))
 
     target = open_target(args, auto=True, must_exist=False)
     try:
@@ -493,6 +520,13 @@ def cmd_system_deploy(args) -> None:
     from .flashimg import stage_sd_tree
     name, profile = resolve_profile(getattr(args, "profile", None))
     target = open_target(args, auto=True)
+    app_map = _app_map()
+    found = board_record.mismatches(
+        [(n, app_map[n]) for n in profile.get("apps_sd", []) if n in app_map],
+        profile["board"])
+    if found:
+        sys.exit(board_record.refusal(
+            found, profile["board"], f"dbt system build --profile {name}"))
 
     def abort(msg: str) -> None:
         # Record what was already sent, so a rerun resends only the rest.
@@ -502,7 +536,6 @@ def cmd_system_deploy(args) -> None:
             pass
         sys.exit(f"ERROR: {msg}")
 
-    app_map = _app_map()
     targets = profile.get("apps_sd", [])
     print(f"Deploying {len(targets)} app(s) from profile '{name}' → {target.describe()}\n")
     counts = {"ok": 0, "fail": 0}
@@ -689,9 +722,58 @@ def main(argv=None) -> None:
     p_reboot.add_argument(
         "--download", action="store_true",
         help="Reboot into ROM download mode so it can be flashed")
+    _add_board_selection(p_reboot)
     p_reboot.add_argument(
-        "--port", help="Serial port of the board (overrides .duneos_port)")
+        "--wait-prompt", action="store_true",
+        help="After a plain reboot, wait until the shell prompt answers again "
+             "(exit 124 when it does not)")
     p_reboot.set_defaults(func=cmd_reboot)
+
+    # --- shell ---
+    p_shell = sub.add_parser(
+        "shell", help="Drive a running board's serial shell without a person")
+    shell_sub = p_shell.add_subparsers(dest="shell_command", required=True)
+
+    p_srun = shell_sub.add_parser(
+        "run", help="Run one command on the board, print its output, exit with its status")
+    p_srun.add_argument("command", help="One shell line (no newline)")
+    p_srun.add_argument("--timeout", type=float, default=shell_cmds.DEFAULT_TIMEOUT_S,
+                        help="Seconds before Ctrl-C and exit 124 "
+                             f"(default {shell_cmds.DEFAULT_TIMEOUT_S:g})")
+    p_srun.add_argument("--interrupt-after", type=float, default=None, metavar="S",
+                        help="Send Ctrl-C after S seconds, then report the status "
+                             "the shell gives")
+    _add_shell_port_args(p_srun)
+    p_srun.set_defaults(func=shell_cmds.cmd_run)
+
+    p_swait = shell_sub.add_parser("wait", help="Block until the shell prompt answers")
+    p_swait.add_argument("--timeout", type=float, default=shell_cmds.DEFAULT_PROMPT_S,
+                         help="Seconds to wait for the port and the prompt "
+                              f"(default {shell_cmds.DEFAULT_PROMPT_S:g})")
+    _add_board_selection(p_swait)
+    p_swait.set_defaults(func=shell_cmds.cmd_wait)
+
+    p_sklog = shell_sub.add_parser("klog", help="Print the board's klog dump")
+    p_sklog.add_argument("--this-boot", action="store_true",
+                         help="Only the lines after the last 'ring kept from "
+                              "previous boot' marker")
+    p_sklog.add_argument("--out", metavar="FILE",
+                         help="Write the text to FILE instead of stdout")
+    p_sklog.add_argument("--timeout", type=float, default=shell_cmds.DEFAULT_TIMEOUT_S)
+    _add_shell_port_args(p_sklog)
+    p_sklog.set_defaults(func=shell_cmds.cmd_klog)
+
+    p_sscript = shell_sub.add_parser(
+        "script", help="Run a checked-in board-run script (tests/board/*.yaml)")
+    p_sscript.add_argument("file", help="Script file")
+    p_sscript.add_argument("--check", action="store_true",
+                           help="Validate the script only; no port is opened")
+    p_sscript.add_argument("--log", metavar="FILE",
+                           help="Write the full transcript to FILE (saved klogs go next to it)")
+    p_sscript.add_argument("--fail-fast", action="store_true",
+                           help="Stop at the first failed step")
+    _add_shell_port_args(p_sscript)
+    p_sscript.set_defaults(func=shell_cmds.cmd_script)
 
     # --- screenshot ---
     p_shot = sub.add_parser(

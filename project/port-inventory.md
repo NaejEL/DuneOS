@@ -49,6 +49,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_kernel/src/drivers/input/enc_quadrature.c` | cfg, inc, rtos | none | keep | picks PCNT or GPIO fallback by Kconfig; PCNT exists on the P4 |
 | `kernel/duneos_kernel/src/drivers/input/hal_encoder_fallback.c` | inc, rtos | HAL | keep | GPIO polling fallback, no ISA code |
 | `kernel/duneos_kernel/src/drivers/ir/drv_ir.c` | inc, rtos | none | keep | |
+| `kernel/duneos_kernel/src/drivers/ir/drv_subghz_rx.c` | inc, rtos | none | keep | |
 | `kernel/duneos_kernel/src/drivers/net/wifi_netif.c` | inc | none | keep | lwIP `struct netif` glue over `hal_wifi.h`, no esp_* type; host-tested |
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb.c` | api, cfg, inc | none | port | `RTC_CNTL_OPTION1/STORE6` writes for download-boot flag; P4 register map differs |
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc.c` | api, inc, rtos | none | keep | esp_tinyusb; P4 has OTG HS |

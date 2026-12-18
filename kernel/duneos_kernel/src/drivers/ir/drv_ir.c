@@ -117,9 +117,9 @@ static int ir_open(duneos_devfd_t *fd, int flags)
         portEXIT_CRITICAL(&s_mux);
 
         /* Releases a channel an earlier close() failed to free. */
-        rc = duneos_hal_ir_rx_stop();
+        rc = duneos_hal_ir_rx_stop(DUNEOS_HAL_IR_RX_REMOTE);
         if (rc == 0)
-            rc = duneos_hal_ir_rx_start(DUNEOS_IR_RX_PIN, s_timeout_us, &s_ops, NULL);
+            rc = duneos_hal_ir_rx_start(DUNEOS_HAL_IR_RX_REMOTE, DUNEOS_IR_RX_PIN, s_timeout_us, &s_ops, NULL);
         if (rc < 0) {
             s_open = false;
             errno = -rc;
@@ -134,7 +134,7 @@ static int ir_open(duneos_devfd_t *fd, int flags)
         rc = duneos_hal_ir_tx_release();
         if (rc == 0) rc = duneos_hal_ir_tx_claim(DUNEOS_IR_TX_PIN);
         if (rc < 0) {
-            (void)duneos_hal_ir_rx_stop();
+            (void)duneos_hal_ir_rx_stop(DUNEOS_HAL_IR_RX_REMOTE);
             s_open = false;
             errno = -rc;
             return -1;
@@ -147,7 +147,7 @@ static int ir_open(duneos_devfd_t *fd, int flags)
 static int ir_close(duneos_devfd_t *fd)
 {
     (void)fd;
-    int rc = duneos_hal_ir_rx_stop();
+    int rc = duneos_hal_ir_rx_stop(DUNEOS_HAL_IR_RX_REMOTE);
 #ifdef DUNEOS_IR_TX_PIN
     int tc = duneos_hal_ir_tx_release();
     if (rc == 0) rc = tc;
@@ -262,7 +262,7 @@ static int ir_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
             errno = EINVAL;
             return -1;
         }
-        int rc = duneos_hal_ir_rx_set_timeout(v);
+        int rc = duneos_hal_ir_rx_set_timeout(DUNEOS_HAL_IR_RX_REMOTE, v);
         if (rc < 0) { errno = -rc; return -1; }
         s_timeout_us = v;
         return 0;
