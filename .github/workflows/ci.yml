@@ -106,7 +106,8 @@ jobs:
           # PURELIBC-DUP-01 added 3 (a member the first link holds in part is kept there, not linked twice; the unchanged case; a real build of an app that needs setenv and mktime) and raised it by 3; the build one skips where the cross toolchain is absent.
           # SDK-SLIM-01 added 2 (the Xtensa size flags on an Xtensa app, absent on a RISC-V one) and raised it by 2; its new host suite (the status bar's pixels) has no CI floor.
           # SUBGHZ-03 added 12 (the lora.gdo2_pin board key: kernel symbols on both boards, a bad pin refused, the capture node) and raised it by 12; its capture and receive-config suites are host C suites, which have no CI floor.
-          FLOOR=1928
+          # SUBGHZ-03 board run added 2 (the devfs table holds every registration site, and the gate is red one short) and raised it by 2.
+          FLOOR=1930
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
