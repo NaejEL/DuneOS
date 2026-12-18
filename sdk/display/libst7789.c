@@ -31,6 +31,8 @@
 /* PicoLibc hides usleep() by default; the kernel exports it. */
 extern int usleep(unsigned int useconds);
 
+#define ST_LINE_PX 320   /* widest ST7789 variant: the line buffer of a write */
+
 struct disp_ctx_s {
     int      spi_fd;
     int      gpio_fd;
@@ -114,6 +116,9 @@ static void st_set_window(disp_ctx_t *c, uint16_t x, uint16_t y, uint16_t w, uin
 
 /* ---- backend ops (disp_backend_ops_t) ---------------------------------- */
 
+static int st7789_backend_fill_area(disp_ctx_t *c, uint16_t x, uint16_t y,
+                                    uint16_t w, uint16_t h, uint16_t color);
+
 static disp_ctx_t *st7789_backend_open(void)
 {
     disp_ctx_t *c = calloc(1, sizeof(*c));
@@ -155,13 +160,7 @@ static disp_ctx_t *st7789_backend_open(void)
     }
 
     /* Clear panel to black so we don't ship random RAM contents. */
-    {
-        uint16_t row[320] = { 0 };
-        if (c->width <= sizeof(row) / sizeof(row[0])) {
-            st_set_window(c, 0, 0, c->width, c->height);
-            for (uint16_t y = 0; y < c->height; y++) io_data(c, row, (size_t)c->width * 2);
-        }
-    }
+    st7789_backend_fill_area(c, 0, 0, c->width, c->height, 0);
 
     /* Backlight on. */
     if (c->bl >= 0) gpio_write(c->gpio_fd, c->bl, 1);
@@ -186,22 +185,39 @@ static uint16_t st7789_backend_height(const disp_ctx_t *c) { return c ? c->heigh
 
 #ifdef DUNEOS_DISPLAY_SPI_DEV
 
-/* ST7789 expects big-endian RGB565 on the wire. We byte-swap into a small
- * line buffer; callers can pass native-endian uint16_t. */
+/* One window for the rectangle, then as many whole rows per write as the line
+ * buffer holds: each write is one SPI transaction, whose fixed cost dwarfs a
+ * short row on the wire. ST7789 expects big-endian RGB565, so the pixels are
+ * byte-swapped into the line; without pixels the line is one colour. */
+static void st_push(disp_ctx_t *c, uint16_t x, uint16_t y, uint16_t w, uint16_t h,
+                    const uint16_t *pixels, uint16_t color)
+{
+    uint16_t line[ST_LINE_PX];
+    if (!c || !w || !h || w > ST_LINE_PX) return;
+    if (!pixels)
+        for (int i = 0; i < ST_LINE_PX; i++) line[i] = (uint16_t)(color << 8 | color >> 8);
+    st_set_window(c, x, y, w, h);
+    uint16_t per = (uint16_t)(ST_LINE_PX / w);
+    for (uint16_t row = 0; row < h; row += per) {
+        uint16_t k = h - row < per ? h - row : per;
+        if (pixels) st7789_swap565(line, pixels + (size_t)row * w, (size_t)w * k);
+        io_data(c, line, (size_t)w * k * 2);
+    }
+}
+
 static void st7789_backend_write_area(disp_ctx_t *c,
                                        uint16_t x, uint16_t y,
                                        uint16_t w, uint16_t h,
                                        const uint16_t *pixels)
 {
-    if (!c || !pixels || !w || !h) return;
-    st_set_window(c, x, y, w, h);
+    if (pixels) st_push(c, x, y, w, h, pixels, 0);
+}
 
-    uint16_t line[320];           /* widest ST7789 variant */
-    if (w > sizeof(line) / sizeof(line[0])) return;
-    for (uint16_t row = 0; row < h; row++) {
-        st7789_swap565(line, pixels + (size_t)row * w, w);
-        io_data(c, line, (size_t)w * 2);
-    }
+static int st7789_backend_fill_area(disp_ctx_t *c, uint16_t x, uint16_t y,
+                                    uint16_t w, uint16_t h, uint16_t color)
+{
+    st_push(c, x, y, w, h, NULL, color);
+    return 0;
 }
 
 #else
@@ -240,4 +256,7 @@ const disp_backend_ops_t duneos_disp_ops = {
     .height     = st7789_backend_height,
     .write_area = st7789_backend_write_area,
     .close      = st7789_backend_close,
+#ifdef DUNEOS_DISPLAY_SPI_DEV
+    .fill_area  = st7789_backend_fill_area,
+#endif
 };

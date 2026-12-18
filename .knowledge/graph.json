@@ -107,6 +107,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_image_blit_dr",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
    "dst": "duneos_input_open",
    "src": "CHANGELOG.md"
   },
@@ -1691,6 +1696,161 @@
    "src": "apps/system/execbench/execbench.c"
   },
   {
+   "count": 1,
+   "dst": "appmeta_read_icon_svg",
+   "src": "apps/system/iconcache/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_elf_image_close",
+   "src": "apps/system/iconcache/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "ic_category_icon",
+   "src": "apps/system/iconcache/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "ui_theme_def_find",
+   "src": "apps/system/iconcache/app.fns"
+  },
+  {
+   "count": 2,
+   "dst": "appmeta_board_fact",
+   "src": "apps/system/iconcache/app.map"
+  },
+  {
+   "count": 1,
+   "dst": "appmeta_keyboard_check",
+   "src": "apps/system/iconcache/app.map"
+  },
+  {
+   "count": 4,
+   "dst": "appmeta_read_icon_svg",
+   "src": "apps/system/iconcache/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "appmeta_requires_check",
+   "src": "apps/system/iconcache/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_config_path",
+   "src": "apps/system/iconcache/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_elf_classify_section",
+   "src": "apps/system/iconcache/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_elf_image_close",
+   "src": "apps/system/iconcache/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_loader_get_manifest",
+   "src": "apps/system/iconcache/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_loader_load",
+   "src": "apps/system/iconcache/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_loader_run",
+   "src": "apps/system/iconcache/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_loader_run_captured",
+   "src": "apps/system/iconcache/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_loader_unload",
+   "src": "apps/system/iconcache/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_service_ready",
+   "src": "apps/system/iconcache/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_supervisor_launch",
+   "src": "apps/system/iconcache/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_supervisor_list_slots",
+   "src": "apps/system/iconcache/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_supervisor_restart_by_name",
+   "src": "apps/system/iconcache/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_supervisor_running_count",
+   "src": "apps/system/iconcache/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_sys_free_heap",
+   "src": "apps/system/iconcache/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_sys_restart",
+   "src": "apps/system/iconcache/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_vfs_flash_available",
+   "src": "apps/system/iconcache/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_vfs_list_mounts",
+   "src": "apps/system/iconcache/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_vfs_sd_available",
+   "src": "apps/system/iconcache/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_wdt_reset",
+   "src": "apps/system/iconcache/app.map"
+  },
+  {
+   "count": 4,
+   "dst": "ic_category_icon",
+   "src": "apps/system/iconcache/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "icon_svg_strerror",
+   "src": "apps/system/iconcache/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "ui_icon_theme_set",
+   "src": "apps/system/iconcache/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "ui_theme_def_find",
+   "src": "apps/system/iconcache/app.map"
+  },
+  {
    "count": 4,
    "dst": "ICON_ALPHA_STRIDE",
    "src": "apps/system/iconcache/iconcache.c"
@@ -2269,6 +2429,181 @@
    "count": 1,
    "dst": "shell_open_above_stdio",
    "src": "apps/system/uart_shell/uart_shell.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_globmatch",
+   "src": "apps/system/usb_shell/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_loader_get_manifest",
+   "src": "apps/system/usb_shell/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_loader_load",
+   "src": "apps/system/usb_shell/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_loader_unload",
+   "src": "apps/system/usb_shell/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_launch",
+   "src": "apps/system/usb_shell/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_list_slots",
+   "src": "apps/system/usb_shell/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "shell_close_paren",
+   "src": "apps/system/usb_shell/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "shell_input_check",
+   "src": "apps/system/usb_shell/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "shell_is_script_name",
+   "src": "apps/system/usb_shell/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "shell_join_lines",
+   "src": "apps/system/usb_shell/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "shell_open_above_stdio",
+   "src": "apps/system/usb_shell/app.fns"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_config_path",
+   "src": "apps/system/usb_shell/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_globmatch",
+   "src": "apps/system/usb_shell/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_loader_get_manifest",
+   "src": "apps/system/usb_shell/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_loader_load",
+   "src": "apps/system/usb_shell/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_loader_run",
+   "src": "apps/system/usb_shell/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_loader_run_captured",
+   "src": "apps/system/usb_shell/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_loader_unload",
+   "src": "apps/system/usb_shell/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_service_ready",
+   "src": "apps/system/usb_shell/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_supervisor_launch",
+   "src": "apps/system/usb_shell/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_supervisor_list_slots",
+   "src": "apps/system/usb_shell/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_supervisor_restart_by_name",
+   "src": "apps/system/usb_shell/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_supervisor_running_count",
+   "src": "apps/system/usb_shell/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_sys_free_heap",
+   "src": "apps/system/usb_shell/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_sys_restart",
+   "src": "apps/system/usb_shell/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_vfs_flash_available",
+   "src": "apps/system/usb_shell/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_vfs_list_mounts",
+   "src": "apps/system/usb_shell/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_vfs_sd_available",
+   "src": "apps/system/usb_shell/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_wdt_reset",
+   "src": "apps/system/usb_shell/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "redir_truncate_fd",
+   "src": "apps/system/usb_shell/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "shell_close_paren",
+   "src": "apps/system/usb_shell/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "shell_input_check",
+   "src": "apps/system/usb_shell/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "shell_is_script_name",
+   "src": "apps/system/usb_shell/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "shell_join_lines",
+   "src": "apps/system/usb_shell/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "shell_open_above_stdio",
+   "src": "apps/system/usb_shell/app.map"
   },
   {
    "count": 1,
@@ -2992,7 +3327,507 @@
   },
   {
    "count": 1,
+   "dst": "appmeta_board_fact",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "appmeta_keyboard_check",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "appmeta_requires_check",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_elf_image_close",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_image_blit_dr_over",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_close",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_has_keyboard",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_has_long_key",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_open",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_read",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_select",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_launch",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_list_slots",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "icon_cache_reset",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "lc_iconcache_finished",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "lc_iconcache_handoff",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "lc_iconcache_miss",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "lm_cat_icon_name",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "st7789_backend_close",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "st7789_backend_open",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "ui_carousel_draw",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "ui_carousel_init",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "ui_carousel_redraw",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "ui_statusbar_top",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "ui_statusbar_top_poll",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "ui_theme_def_find",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "ui_theme_default",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "ui_theme_from_def",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "ui_wallpaper_draw",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "ui_wallpaper_name",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "ui_wallpaper_name_valid",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 1,
+   "dst": "ui_wallpaper_path",
+   "src": "apps/user/launcher/app.fns"
+  },
+  {
+   "count": 3,
+   "dst": "appmeta_board_fact",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "appmeta_keyboard_check",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "appmeta_read_icon_svg",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 4,
+   "dst": "appmeta_requires_check",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_config_path",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_elf_classify_section",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_elf_image_close",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_image_blit_dr",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_image_blit_dr_over",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_image_free",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_image_info_dr",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_image_load_dr",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_input_board_topology",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_input_close",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_input_has_keyboard",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_input_has_long_key",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 4,
+   "dst": "duneos_input_open",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_input_read",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_input_select",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_loader_get_manifest",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_loader_load",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_loader_run",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_loader_run_captured",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_loader_unload",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_service_ready",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_supervisor_launch",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_supervisor_list_slots",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_supervisor_restart_by_name",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_supervisor_running_count",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_sys_free_heap",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_sys_restart",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_vfs_flash_available",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_vfs_list_mounts",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_vfs_sd_available",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_wdt_reset",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "gfx_canvas_present",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_effective_mode",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 1,
+   "dst": "gfx_first_frame_us",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "gfx_set_band_height",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "icon_cache_reset",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "lc_iconcache_finished",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 4,
+   "dst": "lc_iconcache_handoff",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 4,
+   "dst": "lc_iconcache_miss",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "lm_cat_icon_name",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "st7789_backend_close",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "st7789_backend_open",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "st7789_seq_sleep_in",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "st7789_seq_sleep_out",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "ui_carousel_draw",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "ui_carousel_init",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "ui_carousel_intent",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "ui_carousel_redraw",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "ui_icon_theme_set",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 1,
+   "dst": "ui_list_set_items",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 4,
+   "dst": "ui_statusbar_top",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "ui_statusbar_top_poll",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 1,
+   "dst": "ui_textview_clear",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 2,
+   "dst": "ui_textview_draw",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 1,
+   "dst": "ui_textview_push",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "ui_theme_def_find",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "ui_theme_default",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "ui_theme_from_def",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "ui_wallpaper_draw",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 4,
+   "dst": "ui_wallpaper_name",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 4,
+   "dst": "ui_wallpaper_name_valid",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 4,
+   "dst": "ui_wallpaper_path",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 3,
+   "dst": "ui_wallpaper_save",
+   "src": "apps/user/launcher/app.map"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_POOL_EXTERNAL_MIN",
+   "src": "apps/user/launcher/duneos.yaml"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_image_blit_dr",
    "src": "apps/user/launcher/duneos.yaml"
   },
   {
@@ -23346,6 +24181,11 @@
    "src": "sdk/display/gfx_alpha.c"
   },
   {
+   "count": 3,
+   "dst": "DUNEOS_DISPLAY_SPI_DEV",
+   "src": "sdk/display/gfx_backends.h"
+  },
+  {
    "count": 1,
    "dst": "BACKLIGHT_PREF_KEY",
    "src": "sdk/display/include/duneos/backlight.h"
@@ -23431,7 +24271,7 @@
    "src": "sdk/display/include/duneos/gfx_blend.h"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "DUNEOS_DISPLAY_SPI_DEV",
    "src": "sdk/display/libst7789.c"
   },
@@ -33446,6 +34286,11 @@
    "src": "tests/host/test_gfx_alpha.c"
   },
   {
+   "count": 1,
+   "dst": "DUNEOS_DISPLAY_SPI_DEV",
+   "src": "tests/host/test_gfx_backends.c"
+  },
+  {
    "count": 5,
    "dst": "gfx_effective_mode",
    "src": "tests/host/test_gfx_band.c"
@@ -33458,6 +34303,11 @@
   {
    "count": 4,
    "dst": "gfx_set_band_height",
+   "src": "tests/host/test_gfx_band.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_stream_rect_is_one_fill_when_the_backend_has_one",
    "src": "tests/host/test_gfx_band.c"
   },
   {
@@ -33616,12 +34466,12 @@
    "src": "tests/host/test_image_dr.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "duneos_image_blit_dr",
    "src": "tests/host/test_image_dr.c"
   },
   {
-   "count": 3,
+   "count": 5,
    "dst": "duneos_image_blit_dr_over",
    "src": "tests/host/test_image_dr.c"
   },
@@ -33647,7 +34497,12 @@
   },
   {
    "count": 2,
-   "dst": "test_blit_of_format_0_is_unchanged",
+   "dst": "test_a_tall_picture_is_sent_in_buffer_sized_runs",
+   "src": "tests/host/test_image_dr.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_blit_of_format_0_sends_the_rows_in_one_blit",
    "src": "tests/host/test_image_dr.c"
   },
   {
@@ -33657,7 +34512,7 @@
   },
   {
    "count": 2,
-   "dst": "test_blit_refuses_a_row_that_does_not_fit_the_buffer",
+   "dst": "test_blit_refuses_a_row_wider_than_480",
    "src": "tests/host/test_image_dr.c"
   },
   {
@@ -33673,6 +34528,11 @@
   {
    "count": 2,
    "dst": "test_info_reads_either_format",
+   "src": "tests/host/test_image_dr.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_the_file_is_read_in_blocks_from_the_heap",
    "src": "tests/host/test_image_dr.c"
   },
   {
@@ -39311,12 +40171,17 @@
    "src": "tests/host/test_ui_statusbar.c"
   },
   {
+   "count": 2,
+   "dst": "test_the_clock_is_centred",
+   "src": "tests/host/test_ui_statusbar.c"
+  },
+  {
    "count": 1,
    "dst": "theme_model_use_table",
    "src": "tests/host/test_ui_statusbar.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "ui_statusbar_top",
    "src": "tests/host/test_ui_statusbar.c"
   },
@@ -41847,11 +42712,6 @@
   },
   {
    "count": 2,
-   "dst": "_safe_init_yaml",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
-   "count": 2,
    "dst": "_stage_safe_init",
    "src": "tools/dbt/flashimg.py"
   },
@@ -43452,11 +44312,6 @@
   },
   {
    "count": 2,
-   "dst": "_read_sdkconfig",
-   "src": "tools/dbt/system.py"
-  },
-  {
-   "count": 2,
    "dst": "active_profile_name",
    "src": "tools/dbt/system.py"
   },
@@ -43771,6 +44626,16 @@
    "src": "tools/dbt/tests/test_applibc.py"
   },
   {
+   "count": 1,
+   "dst": "test_every_drawing_app_presents",
+   "src": "tools/dbt/tests/test_apps_present_frames.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_scan_finds_drawing_apps",
+   "src": "tools/dbt/tests/test_apps_present_frames.py"
+  },
+  {
    "count": 2,
    "dst": "PRE_CHANGE_XTENSA_ESP32",
    "src": "tools/dbt/tests/test_arch_hal_single_list.py"
@@ -43783,11 +44648,6 @@
   {
    "count": 5,
    "dst": "SHARED_HAL_BORROWERS",
-   "src": "tools/dbt/tests/test_arch_hal_single_list.py"
-  },
-  {
-   "count": 4,
-   "dst": "_strip_comments",
    "src": "tools/dbt/tests/test_arch_hal_single_list.py"
   },
   {
@@ -43853,11 +44713,6 @@
   {
    "count": 2,
    "dst": "_manifests_by_name",
-   "src": "tools/dbt/tests/test_assets_sd.py"
-  },
-  {
-   "count": 1,
-   "dst": "_read_sdkconfig",
    "src": "tools/dbt/tests/test_assets_sd.py"
   },
   {
@@ -46862,11 +47717,6 @@
   },
   {
    "count": 1,
-   "dst": "_read_sdkconfig",
-   "src": "tools/dbt/tests/test_flashimg_profile.py"
-  },
-  {
-   "count": 1,
    "dst": "cmd_system_flash",
    "src": "tools/dbt/tests/test_flashimg_profile.py"
   },
@@ -49746,11 +50596,6 @@
    "src": "tools/dbt/tests/test_pref_writers_need_fs_write.py"
   },
   {
-   "count": 2,
-   "dst": "_read_sdkconfig",
-   "src": "tools/dbt/tests/test_process_tools.py"
-  },
-  {
    "count": 1,
    "dst": "process_tools_error",
    "src": "tools/dbt/tests/test_process_tools.py"
@@ -51352,11 +52197,6 @@
   },
   {
    "count": 1,
-   "dst": "_read_sdkconfig",
-   "src": "tools/dbt/tests/test_recovery_path.py"
-  },
-  {
-   "count": 1,
    "dst": "cmd_system_build",
    "src": "tools/dbt/tests/test_recovery_path.py"
   },
@@ -52642,11 +53482,6 @@
   },
   {
    "count": 3,
-   "dst": "_read_sdkconfig",
-   "src": "tools/dbt/tests/test_safe_init.py"
-  },
-  {
-   "count": 3,
    "dst": "_stage_tracked_counted",
    "src": "tools/dbt/tests/test_safe_init.py"
   },
@@ -52988,16 +53823,6 @@
   {
    "count": 3,
    "dst": "_brings_bus_up_before_the_card",
-   "src": "tools/dbt/tests/test_sd_admin_source.py"
-  },
-  {
-   "count": 2,
-   "dst": "_sd_bin_sources",
-   "src": "tools/dbt/tests/test_sd_admin_source.py"
-  },
-  {
-   "count": 6,
-   "dst": "_static_objects",
    "src": "tools/dbt/tests/test_sd_admin_source.py"
   },
   {
@@ -55606,11 +56431,6 @@
    "src": "tools/dbt/tests/test_tui_sdkconfig_guard.py"
   },
   {
-   "count": 4,
-   "dst": "_seed_build_dir",
-   "src": "tools/dbt/tests/test_tui_sdkconfig_guard.py"
-  },
-  {
    "count": 1,
    "dst": "call_from_thread",
    "src": "tools/dbt/tests/test_tui_sdkconfig_guard.py"
@@ -55734,6 +56554,31 @@
    "count": 1,
    "dst": "write_board_file",
    "src": "tools/dbt/tests/test_tui_tests_menu.py"
+  },
+  {
+   "count": 1,
+   "dst": "generate_sdkconfig_board",
+   "src": "tools/dbt/tests/test_usb_cdc_ep_size.py"
+  },
+  {
+   "count": 3,
+   "dst": "regenerated_root",
+   "src": "tools/dbt/tests/test_usb_cdc_ep_size.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_bench_boards_get_a_one_packet_cdc_transfer",
+   "src": "tools/dbt/tests/test_usb_cdc_ep_size.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_full_speed_chip_gets_64",
+   "src": "tools/dbt/tests/test_usb_cdc_ep_size.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_high_speed_chip_keeps_the_default",
+   "src": "tools/dbt/tests/test_usb_cdc_ep_size.py"
   },
   {
    "count": 1,
@@ -56256,11 +57101,6 @@
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
   {
-   "count": 4,
-   "dst": "_sdkconfig_args",
-   "src": "tools/dbt/toolchain/esp_idf.py"
-  },
-  {
    "count": 2,
    "dst": "_write_flash_cmd",
    "src": "tools/dbt/toolchain/esp_idf.py"
@@ -56387,22 +57227,7 @@
   },
   {
    "count": 2,
-   "dst": "_read_sdkconfig",
-   "src": "tools/dbt/tui.py"
-  },
-  {
-   "count": 4,
-   "dst": "_refresh_status",
-   "src": "tools/dbt/tui.py"
-  },
-  {
-   "count": 2,
    "dst": "_report_build_single",
-   "src": "tools/dbt/tui.py"
-  },
-  {
-   "count": 2,
-   "dst": "_run_board_pick",
    "src": "tools/dbt/tui.py"
   },
   {
@@ -56431,18 +57256,8 @@
    "src": "tools/dbt/tui.py"
   },
   {
-   "count": 2,
-   "dst": "_run_tests_full",
-   "src": "tools/dbt/tui.py"
-  },
-  {
    "count": 6,
    "dst": "_toolchain_label",
-   "src": "tools/dbt/tui.py"
-  },
-  {
-   "count": 7,
-   "dst": "_toolchain_root",
    "src": "tools/dbt/tui.py"
   },
   {
@@ -56648,6 +57463,16 @@
   {
    "count": 2,
    "dst": "SECONDARY_CONSOLE_CPUS",
+   "src": "tools/duneos-bspgen.py"
+  },
+  {
+   "count": 2,
+   "dst": "USB_FS_MAX_PACKET",
+   "src": "tools/duneos-bspgen.py"
+  },
+  {
+   "count": 2,
+   "dst": "USB_FULL_SPEED_CPUS",
    "src": "tools/duneos-bspgen.py"
   },
   {
@@ -57120,6 +57945,8 @@
    "apps/system/execbench/execbench.c",
    "apps/system/execbench/nanosvg.h",
    "apps/system/execbench/nanosvgrast.h",
+   "apps/system/iconcache/app.fns",
+   "apps/system/iconcache/app.map",
    "apps/system/iconcache/duneos.yaml",
    "apps/system/iconcache/iconcache.c",
    "apps/system/iconcache/iconcache_scan.c",
@@ -57146,6 +57973,8 @@
    "apps/system/telnet_shell/telnet_shell.c",
    "apps/system/uart_shell/duneos.yaml",
    "apps/system/uart_shell/uart_shell.c",
+   "apps/system/usb_shell/app.fns",
+   "apps/system/usb_shell/app.map",
    "apps/system/usb_shell/duneos.yaml",
    "apps/system/usb_shell/usb_shell.c",
    "apps/system/wifi_daemon/duneos.yaml",
@@ -57188,6 +58017,8 @@
    "apps/user/ir_remote/duneos.yaml",
    "apps/user/ir_remote/icon.svg",
    "apps/user/ir_remote/ir_remote.c",
+   "apps/user/launcher/app.fns",
+   "apps/user/launcher/app.map",
    "apps/user/launcher/duneos.yaml",
    "apps/user/launcher/icons/cat_games.svg",
    "apps/user/launcher/icons/cat_nfc.svg",
@@ -57219,6 +58050,7 @@
    "apps/user/radar/duneos.yaml",
    "apps/user/radar/icon.svg",
    "apps/user/radar/radar.c",
+   "apps/user/radar/radar_hint.h",
    "apps/user/radar/radar_pace.h",
    "apps/user/settings/duneos.yaml",
    "apps/user/settings/icon.svg",
@@ -57780,6 +58612,7 @@
    "sdk/display/backlight.c",
    "sdk/display/gfx.c",
    "sdk/display/gfx_alpha.c",
+   "sdk/display/gfx_backends.h",
    "sdk/display/gfx_priv.h",
    "sdk/display/include/duneos/backlight.h",
    "sdk/display/include/duneos/disp.h",
@@ -58109,6 +58942,7 @@
    "tests/host/test_fs_perm.c",
    "tests/host/test_game_intents.c",
    "tests/host/test_gfx_alpha.c",
+   "tests/host/test_gfx_backends.c",
    "tests/host/test_gfx_band.c",
    "tests/host/test_gfx_font_pin.c",
    "tests/host/test_glob.c",
@@ -58150,6 +58984,7 @@
    "tests/host/test_posix_signal.c",
    "tests/host/test_posix_time.c",
    "tests/host/test_prefs.c",
+   "tests/host/test_radar_hint.c",
    "tests/host/test_radar_pace.c",
    "tests/host/test_raw80211.c",
    "tests/host/test_re.c",
@@ -58279,6 +59114,7 @@
    "tools/dbt/tests/shell_fakes.py",
    "tools/dbt/tests/test_app_icon_glyphs.py",
    "tools/dbt/tests/test_applibc.py",
+   "tools/dbt/tests/test_apps_present_frames.py",
    "tools/dbt/tests/test_arch_hal_single_list.py",
    "tools/dbt/tests/test_assets_sd.py",
    "tools/dbt/tests/test_audio_bspgen.py",
@@ -58431,6 +59267,7 @@
    "tools/dbt/tests/test_tui_build_status.py",
    "tools/dbt/tests/test_tui_sdkconfig_guard.py",
    "tools/dbt/tests/test_tui_tests_menu.py",
+   "tools/dbt/tests/test_usb_cdc_ep_size.py",
    "tools/dbt/tests/test_usb_mtp_default.py",
    "tools/dbt/tests/test_vfs_single_dispatch.py",
    "tools/dbt/tests/test_wallpaper_streamed.py",
@@ -59335,6 +60172,8 @@
    "UI_THEME_NAME_MAX",
    "UI_WALLPAPER_DIR",
    "UI_WALLPAPER_NAME_MAX",
+   "USB_FS_MAX_PACKET",
+   "USB_FULL_SPEED_CPUS",
    "USB_SHELL_CEILING",
    "VADDR_EXHAUSTED_LOG",
    "WATCHDOG_POLICY_ALLOWED",
@@ -59446,40 +60285,29 @@
    "_progress_markers",
    "_read_board_file",
    "_read_board_yaml",
-   "_read_sdkconfig",
    "_real_release_profiles",
    "_reap_live_idf_procs",
-   "_refresh_status",
    "_refuse_deleted_verb",
    "_refuse_if_unusable",
    "_refuse_unrecoverable",
    "_report_build_single",
    "_requires_entries",
    "_resolve_flash_port",
-   "_run_board_pick",
    "_run_flash_kernel",
    "_run_flash_sysbin",
    "_run_profile_edit",
    "_run_profile_pick",
    "_run_system_check",
-   "_run_tests_full",
-   "_safe_init_yaml",
    "_scenario_checks",
-   "_sd_bin_sources",
    "_sd_sibling_cs_pins",
-   "_sdkconfig_args",
-   "_seed_build_dir",
    "_sets_the_symbol_by_hand",
    "_shell_profiles_that_are_not_recovery",
    "_stage_safe_init",
    "_stage_tracked_counted",
    "_stage_wallpapers",
-   "_static_objects",
-   "_strip_comments",
    "_submodule_prefixes",
    "_system_app_names",
    "_toolchain_label",
-   "_toolchain_root",
    "_tracked_apps_sources",
    "_tracked_board_scripts",
    "_tracked_manifests",
@@ -60912,12 +61740,14 @@
    "test_a_stop_wake_ends_a_native_select_with_eintr",
    "test_a_stop_wake_only_touches_its_own_task",
    "test_a_stray_lwip_include_is_caught",
+   "test_a_stream_rect_is_one_fill_when_the_backend_has_one",
    "test_a_string_description_is_accepted",
    "test_a_symbol_absent_from_the_build_is_not_a_conflict",
    "test_a_synthetic_export_of_a_pure_name_is_caught",
    "test_a_table_with_no_app_row_yields_none",
    "test_a_table_without_userdata_is_refused",
    "test_a_tag_that_is_not_v_plus_the_version_is_refused_naming_both",
+   "test_a_tall_picture_is_sent_in_buffer_sized_runs",
    "test_a_taper_above_the_cutoff_is_accepted",
    "test_a_taper_at_or_below_the_cutoff_is_refused",
    "test_a_task_notify_wakes_a_select",
@@ -61125,6 +61955,7 @@
    "test_battery_info_t_is_typedefed_in_exactly_one_header",
    "test_below_the_floor_is_refused",
    "test_below_the_margin_is_a_failure_though_it_fits",
+   "test_bench_boards_get_a_one_packet_cdc_transfer",
    "test_big_file_odd_pieces",
    "test_bin_args_app_declares_fs_read",
    "test_bin_input_declares_no_requirement",
@@ -61134,9 +61965,9 @@
    "test_blit_alpha_blends_over_the_back_buffer",
    "test_blit_alpha_clips_at_the_edges",
    "test_blit_alpha_on_a_stream_context_lays_the_image_over_the_colour",
-   "test_blit_of_format_0_is_unchanged",
+   "test_blit_of_format_0_sends_the_rows_in_one_blit",
    "test_blit_of_format_1_lays_transparent_pixels_over_the_colour",
-   "test_blit_refuses_a_row_that_does_not_fit_the_buffer",
+   "test_blit_refuses_a_row_wider_than_480",
    "test_blob_override_lives_under_the_arch_hal",
    "test_block_accumulator",
    "test_block_crossing_window_end_refused",
@@ -61553,6 +62384,7 @@
    "test_every_declared_prefix_resolves_inside_the_repository",
    "test_every_declaring_board_has_a_recorded_peak",
    "test_every_declaring_board_keeps_the_floor",
+   "test_every_drawing_app_presents",
    "test_every_emitted_driver_symbol_is_declared_in_kconfig",
    "test_every_exclusion_carries_a_reason",
    "test_every_file_listed_once",
@@ -61741,6 +62573,7 @@
    "test_full_profile_ships_nothing_that_cannot_run",
    "test_full_ring_reports_one_overflow",
    "test_full_run_in_order",
+   "test_full_speed_chip_gets_64",
    "test_full_table_refuses_without_blocking",
    "test_full_with_reader_would_block",
    "test_function_pointer_member_is_an_api_touchpoint",
@@ -61785,6 +62618,7 @@
    "test_help_lists_the_syntax",
    "test_helpers_and_cross_archive_names_follow_the_root",
    "test_hi20_ring_evicts_oldest",
+   "test_high_speed_chip_keeps_the_default",
    "test_hint_fits_both_panels",
    "test_hint_labels_exist",
    "test_hints_and_refusals",
@@ -62829,6 +63663,7 @@
    "test_the_checker_reports_the_pre_change_xtensa_esp32_file",
    "test_the_chip_note_is_not_emitted",
    "test_the_cli_refuses_a_wrong_tag_before_any_build",
+   "test_the_clock_is_centred",
    "test_the_closed_rows_are_marked_done",
    "test_the_cmake_parse_drops_no_source",
    "test_the_command_removes_each_named_section_and_unneeded_symbols",
@@ -62869,6 +63704,7 @@
    "test_the_fat_window_keeps_the_complete_temp_file",
    "test_the_fd_calls_reach_lwip",
    "test_the_file_has_one_record_per_row_in_table_order",
+   "test_the_file_is_read_in_blocks_from_the_heap",
    "test_the_file_lists_the_table_in_order_dune_first",
    "test_the_five_dbt_files_carry_no_tool_kind",
    "test_the_flag_changes_nothing_else_in_the_fragment",
@@ -63079,6 +63915,7 @@
    "test_the_s3_psram_branch_is_what_it_was",
    "test_the_same_launcher_fits_with_the_bounded_chunk",
    "test_the_same_member_is_taken_when_the_first_link_has_none_of_it",
+   "test_the_scan_finds_drawing_apps",
    "test_the_scan_finds_the_known_entry_points",
    "test_the_scan_finds_the_rows",
    "test_the_scan_finds_the_socket_rows",

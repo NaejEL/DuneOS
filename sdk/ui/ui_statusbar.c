@@ -53,6 +53,7 @@ static void draw_wifi(gfx_ctx_t *g, int x, int y, int level, uint16_t on, uint16
 }
 
 #define BATT_W  (14 + 2)   /* body + terminal nub */
+#define CLOCK_W (5 * 8)    /* "HH:MM" */
 
 /* Over a wallpaper the cell's inside is left alone (a frame of four lines): filling
  * it with the bar colour would put a box in the translucent bar. */
@@ -114,13 +115,6 @@ void ui_statusbar_top(ui_t *ui, const char *title)
 
     int x = W - pad;   /* right cursor, items placed right-to-left */
 
-    char clk[6];
-    if (clock_hhmm(clk)) {
-        x -= 5 * 8;
-        ui_text(ui, x, y, clk, th->bar_fg, th->bar_bg);
-        x -= pad;
-    }
-
     battery_info_t b;
     if (read_blob(AMBIENT_BATTERY_PATH, &b, sizeof(b)) == 0) {
         char pc[5];
@@ -161,6 +155,16 @@ void ui_statusbar_top(ui_t *ui, const char *title)
             ui_text(ui, x, y, mods[i].tag, fg, th->bar_bg);
             x -= pad;
         }
+    }
+
+    /* The clock sits in the middle unless the right-hand items reach it; then
+     * it joins them on their left. */
+    char clk[6];
+    if (clock_hhmm(clk)) {
+        int cx = (W - CLOCK_W) / 2;
+        if (x < cx + CLOCK_W + pad) cx = x - CLOCK_W;
+        ui_text(ui, cx, y, clk, th->bar_fg, th->bar_bg);
+        x = cx - pad;
     }
 
     if (title && title[0] && x > pad)

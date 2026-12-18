@@ -27,19 +27,13 @@ int dlog_on_sd;
 static char s_app[32];
 static char s_path[96];
 
-static void resolve_base(char *out, size_t osz)
-{
-    struct stat st;
-    dlog_on_sd = stat("/sd", &st) == 0 && S_ISDIR(st.st_mode);
-    snprintf(out, osz, dlog_on_sd ? "/sd/log" : "/log");
-}
-
 int dlog_open(const char *app_name)
 {
     if (!app_name || !app_name[0]) return -1;
 
-    char base[64];
-    resolve_base(base, sizeof(base));
+    struct stat st;
+    dlog_on_sd = stat("/sd", &st) == 0 && S_ISDIR(st.st_mode);
+    const char *base = dlog_on_sd ? "/sd/log" : "/log";
     mkdir(base, 0755);                       /* idempotent; ignore EEXIST */
 
     snprintf(s_app,  sizeof(s_app),  "%s", app_name);
@@ -63,8 +57,7 @@ void dlog(dlog_level_t level, const char *fmt, ...)
                      (unsigned long)ts.tv_sec,
                      (unsigned long)(ts.tv_nsec / 1000000),
                      LC[level], s_app);
-    if (n < 0) return;
-    if (n > (int)sizeof(line) - 2) n = sizeof(line) - 2;
+    if (n < 0) return;                       /* the prefix is at most 52 bytes */
 
     int rem = (int)sizeof(line) - n - 1;     /* leave room for '\n' */
     va_list ap; va_start(ap, fmt);
