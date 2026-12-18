@@ -26421,16 +26421,6 @@
    "src": "sdk/sensor/libbq25896.c"
   },
   {
-   "count": 3,
-   "dst": "VREG_MAX_FIELD",
-   "src": "sdk/sensor/libbq25896.c"
-  },
-  {
-   "count": 3,
-   "dst": "VREG_OFFSET_MV",
-   "src": "sdk/sensor/libbq25896.c"
-  },
-  {
    "count": 2,
    "dst": "bq25896_op_close",
    "src": "sdk/sensor/libbq25896.c"
@@ -42971,7 +42961,7 @@
    "src": "tools/dbt/builder.py"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "defined_symbols",
    "src": "tools/dbt/builder.py"
   },
@@ -43001,7 +42991,7 @@
    "src": "tools/dbt/builder.py"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "undefined_symbols",
    "src": "tools/dbt/builder.py"
   },
@@ -45471,11 +45461,6 @@
    "src": "tools/dbt/tests/test_assets_sd.py"
   },
   {
-   "count": 3,
-   "dst": "USBMODE_EXEMPT",
-   "src": "tools/dbt/tests/test_assets_sd.py"
-  },
-  {
    "count": 2,
    "dst": "_manifests_by_name",
    "src": "tools/dbt/tests/test_assets_sd.py"
@@ -47823,6 +47808,11 @@
   {
    "count": 4,
    "dst": "script_sections",
+   "src": "tools/dbt/tests/test_dap_section_gc.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_libc_member_needing_a_collected_libdune_function_still_links",
    "src": "tools/dbt/tests/test_dap_section_gc.py"
   },
   {
@@ -51792,6 +51782,11 @@
   },
   {
    "count": 1,
+   "dst": "test_a_member_the_first_link_holds_in_part_is_kept_not_linked_twice",
+   "src": "tools/dbt/tests/test_purelibc.py"
+  },
+  {
+   "count": 1,
    "dst": "test_a_name_the_app_defines_is_not_pulled_again",
    "src": "tools/dbt/tests/test_purelibc.py"
   },
@@ -51838,6 +51833,11 @@
   {
    "count": 1,
    "dst": "test_the_policy_never_allows_what_touches_kernel_state",
+   "src": "tools/dbt/tests/test_purelibc.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_same_member_is_taken_when_the_first_link_has_none_of_it",
    "src": "tools/dbt/tests/test_purelibc.py"
   },
   {
@@ -60834,10 +60834,7 @@
    "UI_WALLPAPER_NAME_MAX",
    "UNAVAILABLE_RC",
    "UNCHANGED_ROWS",
-   "USBMODE_EXEMPT",
    "VADDR_EXHAUSTED_LOG",
-   "VREG_MAX_FIELD",
-   "VREG_OFFSET_MV",
    "WATCHDOG_POLICY_ALLOWED",
    "WATCHDOG_POLICY_PREFIXES",
    "WIDENED_ESCAPES",
@@ -62318,6 +62315,7 @@
    "test_a_launcher_that_buffers_on_every_board_is_caught",
    "test_a_launcher_that_loads_or_buffers_is_caught",
    "test_a_legacy_display_alone_on_the_sd_host_shares_the_bus",
+   "test_a_libc_member_needing_a_collected_libdune_function_still_links",
    "test_a_libc_member_that_needs_getenv_and_the_locks_takes_libdunes",
    "test_a_libdune_definition_resolves_with_source_libdune",
    "test_a_libdune_name_exported_or_a_kernel_name_defined_twice_is_caught",
@@ -62341,6 +62339,7 @@
    "test_a_matching_build_directory_passes",
    "test_a_measured_boot_under_the_wifi_floor_fails_by_the_exact_shortfall",
    "test_a_measured_wifi_stack_that_leaves_room_passes",
+   "test_a_member_the_first_link_holds_in_part_is_kept_not_linked_twice",
    "test_a_mic_alone_enables_nothing",
    "test_a_mic_alone_is_not_a_speaker",
    "test_a_mic_pin_on_another_section_is_refused",
@@ -64512,6 +64511,7 @@
    "test_the_runnable_set_is_not_vacuous",
    "test_the_s3_arch_cmake_also_serves_a_dbt_plain_esp32_build",
    "test_the_same_launcher_fits_with_the_bounded_chunk",
+   "test_the_same_member_is_taken_when_the_first_link_has_none_of_it",
    "test_the_scan_finds_the_known_entry_points",
    "test_the_scan_finds_the_rows",
    "test_the_scan_finds_the_socket_rows",
