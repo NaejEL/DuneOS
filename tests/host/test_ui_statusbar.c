@@ -136,8 +136,9 @@ static uint32_t paint(const char *title, bool over)
     return h;
 }
 
-/* Checksums of the 240x135 canvas, taken from the bar as it was drawn before
- * SDK-SLIM-01 touched it (FNV-1a over the RGB565 pixels). */
+/* Checksums of the 240x135 canvas (FNV-1a over the RGB565 pixels): the states
+ * without a clock as drawn before SDK-SLIM-01, those with one since the clock
+ * moved to the middle of the bar. */
 static void test_the_bar_per_state(void)
 {
     clear_all();
@@ -171,12 +172,37 @@ static void test_the_bar_per_state(void)
 
     CHECK_INT(empty,     0xb8a1c934u);
     CHECK_INT(batt,      0xc49979edu);
-    CHECK_INT(clk,       0xdd45e144u);
-    CHECK_INT(full,      0xad95d7aeu);
-    CHECK_INT(full_over, 0x76a523afu);
-    CHECK_INT(low,       0xa6985e64u);
-    CHECK_INT(low_over,  0xc1e93cdcu);
-    CHECK_INT(topped,    0xc7159421u);
+    CHECK_INT(clk,       0x8dd328e4u);
+    CHECK_INT(full,      0xe8a4342eu);
+    CHECK_INT(full_over, 0x30a5a6bbu);
+    CHECK_INT(low,       0x11d83810u);
+    CHECK_INT(low_over,  0x8f2a65f8u);
+    CHECK_INT(topped,    0xf4addbc5u);
+}
+
+/* The clock alone: its glyphs lie inside the 40 px box centred on the bar. */
+static void test_the_clock_is_centred(void)
+{
+    clear_all();
+    s_now = 1700000000 + 13 * 3600 + 7 * 60;
+    gfx_ctx_t *cv = gfx_canvas_new(SCREEN_W, SCREEN_H);
+    ui_t *ui = ui_create(cv);
+    ui_statusbar_top(ui, NULL);
+    int bar_h = ui_theme(ui)->pad * 2 + 8;
+    uint16_t bg = cv->buf[0];
+    int lo = SCREEN_W, hi = -1;
+    for (int y = 0; y < bar_h; y++)
+        for (int x = 0; x < SCREEN_W; x++)
+            if (cv->buf[y * SCREEN_W + x] != bg) {
+                if (x < lo) lo = x;
+                if (x > hi) hi = x;
+            }
+    CHECK(hi >= 0);
+    CHECK(lo >= (SCREEN_W - 40) / 2);
+    CHECK(hi < (SCREEN_W + 40) / 2);
+    CHECK(lo + hi >= SCREEN_W - 8 && lo + hi <= SCREEN_W + 8);
+    ui_destroy(ui);
+    gfx_canvas_free(cv);
 }
 
 static void test_poll_repaints_only_on_change(void)
@@ -204,6 +230,7 @@ int main(void)
 {
     theme_model_use_table();
     test_the_bar_per_state();
+    test_the_clock_is_centred();
     test_poll_repaints_only_on_change();
     return t_report("test_ui_statusbar");
 }
