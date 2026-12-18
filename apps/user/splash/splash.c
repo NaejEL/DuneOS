@@ -86,20 +86,19 @@ static void splash_mark_geom(int w, int h, splash_mark_t *m)
 /* Fill the screen with a vertical gradient, composed one row at a time on the
  * stack in pieces of GFX_ROW_PIECE_PX and pushed via gfx_blit (a few transactions
  * a row, not W*H pixel writes). */
-static void fill_gradient(gfx_ctx_t *ctx, int w, int h,
+__attribute__((noinline)) static void fill_gradient(gfx_ctx_t *ctx, int w, int h,
                           uint8_t r0, uint8_t g0, uint8_t b0,
                           uint8_t r1, uint8_t g1, uint8_t b1)
 {
     uint16_t row[GFX_ROW_PIECE_PX];
-    int piece = w < GFX_ROW_PIECE_PX ? w : GFX_ROW_PIECE_PX;
     for (int y = 0; y < h; y++) {
         uint8_t r = (uint8_t)(r0 + (y * (r1 - r0)) / h);
         uint8_t g = (uint8_t)(g0 + (y * (g1 - g0)) / h);
         uint8_t b = (uint8_t)(b0 + (y * (b1 - b0)) / h);
         uint16_t c = GFX_RGB(r, g, b);
-        for (int x = 0; x < piece; x++) row[x] = c;
-        for (int x = 0; x < w; x += piece)
-            gfx_blit(ctx, x, y, w - x < piece ? w - x : piece, 1, row);
+        for (int x = 0; x < GFX_ROW_PIECE_PX && x < w; x++) row[x] = c;
+        for (int x = 0; x < w; x += GFX_ROW_PIECE_PX)
+            gfx_blit(ctx, x, y, w - x < GFX_ROW_PIECE_PX ? w - x : GFX_ROW_PIECE_PX, 1, row);
     }
 }
 
@@ -120,7 +119,7 @@ static int isqrt_i(int v)
  * blitted (one transaction per piece), never gfx_pixel — STREAM mode makes per-pixel
  * writes one transaction each.
  */
-static void draw_procedural(gfx_ctx_t *ctx, int w, int h)
+__attribute__((noinline)) static void draw_procedural(gfx_ctx_t *ctx, int w, int h)
 {
     const uint16_t bg   = GFX_RGB(12, 10, 14);
     const uint16_t sun  = GFX_RGB(255, 233, 166);   /* #FFE9A6 cream          */

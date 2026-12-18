@@ -3991,7 +3991,7 @@
    "src": "apps/user/splash/splash.c"
   },
   {
-   "count": 9,
+   "count": 11,
    "dst": "GFX_ROW_PIECE_PX",
    "src": "apps/user/splash/splash.c"
   },
@@ -23331,7 +23331,7 @@
    "src": "sdk/display/backlight.c"
   },
   {
-   "count": 3,
+   "count": 5,
    "dst": "GFX_ROW_PIECE_PX",
    "src": "sdk/display/gfx.c"
   },

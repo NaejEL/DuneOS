@@ -361,11 +361,11 @@ void gfx_rect(gfx_ctx_t *ctx, int x, int y, int w, int h, uint16_t color)
     }
     /* STREAM: compose one piece of the colour, write it across each row. */
     uint16_t row[GFX_ROW_PIECE_PX];
-    int piece = rw < GFX_ROW_PIECE_PX ? rw : GFX_ROW_PIECE_PX;
-    for (int i = 0; i < piece; i++) row[i] = color;
+    for (int i = 0; i < GFX_ROW_PIECE_PX && i < rw; i++) row[i] = color;
     for (int yy = y1; yy < y2; yy++)
-        for (int xx = 0; xx < rw; xx += piece)
-            stream_write_area(ctx, x1 + xx, yy, rw - xx < piece ? rw - xx : piece, 1, row);
+        for (int xx = x1; xx < x2; xx += GFX_ROW_PIECE_PX)
+            stream_write_area(ctx, xx, yy,
+                              x2 - xx < GFX_ROW_PIECE_PX ? x2 - xx : GFX_ROW_PIECE_PX, 1, row);
 }
 
 void gfx_fill(gfx_ctx_t *ctx, uint16_t color)

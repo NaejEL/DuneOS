@@ -208,7 +208,7 @@
 {"lang": "cpp", "lines": 158, "path": "apps/user/sock_smoke/sock_smoke.c", "sha256": "507cfc11013af7c03f2ebed1234620145a4f424522fa64c1d0d174cfc9b5b564", "size": 4704}
 {"lang": "yaml", "lines": 21, "path": "apps/user/splash/duneos.yaml", "sha256": "4c5a7cb4a40470d34b5d9275a5d191ed0e37c7cf45248dfa31aede4e202b3d88", "size": 765}
 {"lang": "other", "lines": 0, "path": "apps/user/splash/icon.svg", "sha256": "69953a47086d9aa2bca23ec730e23e5cb222b846e7987c792cb3126918f9ebdd", "size": 191}
-{"lang": "cpp", "lines": 306, "path": "apps/user/splash/splash.c", "sha256": "ff8b9daf339445060f11acfaaf4a4af24eb7c9ddec42e41fe424016918d3c533", "size": 11801}
+{"lang": "cpp", "lines": 305, "path": "apps/user/splash/splash.c", "sha256": "04bb383cfe15ecf8fe5337f4a3f091c3876fc44bfaeee3bd223a94b2c428537e", "size": 11845}
 {"lang": "yaml", "lines": 31, "path": "apps/user/subghz_replay/duneos.yaml", "sha256": "4e2792dd5d4e7bf865b6d9e54e24cf5152587f16c0b3b00c84866e61ab72c031", "size": 1204}
 {"lang": "other", "lines": 0, "path": "apps/user/subghz_replay/icon.svg", "sha256": "1ac819dbaadefabbead1413008bc313b455b361adf455f2ca09b4436636b3d14", "size": 518}
 {"lang": "cpp", "lines": 771, "path": "apps/user/subghz_replay/subghz_replay.c", "sha256": "470c085d3457b8b761d014ef2e6e9fd46dbe03b7c30ca3508a3d8cda8c4f6d81", "size": 24637}
@@ -756,7 +756,7 @@
 {"lang": "cpp", "lines": 68, "path": "sdk/audio/libtone.c", "sha256": "0de56ac7f48db8852c4674eacf22252a6d7d739fd115deb398ce8088f7c2cbc9", "size": 2049}
 {"lang": "cpp", "lines": 177, "path": "sdk/audio/libwav.c", "sha256": "0e59e2251ae33f4e92d9696e500ad07fe0751a237e2065259a42449c962539e8", "size": 5830}
 {"lang": "cpp", "lines": 72, "path": "sdk/display/backlight.c", "sha256": "bb9f57faab1eadd8eac9be98af9864918518597fd82d5686dd352a9579f3837d", "size": 1533}
-{"lang": "cpp", "lines": 614, "path": "sdk/display/gfx.c", "sha256": "09b2898100c71b727d9e2eef8e9c66383f3af40c0253ef7f0956a429daea82f8", "size": 24949}
+{"lang": "cpp", "lines": 614, "path": "sdk/display/gfx.c", "sha256": "6c4d4ee4cdb0d52f5a42d828d881ebe056e95f90e7092c105559ee891a4b527d", "size": 24966}
 {"lang": "cpp", "lines": 124, "path": "sdk/display/gfx_alpha.c", "sha256": "bf4dfb636bdb9ea389dcbc2367b3ef5659d8350b64e93266df9afd9d3ab7bbe1", "size": 4194}
 {"lang": "cpp", "lines": 62, "path": "sdk/display/gfx_priv.h", "sha256": "4a4dd0a2a8025faf0ce66623bf1aa492569b3ef8083dd47a602209f9a4e03190", "size": 1875}
 {"lang": "cpp", "lines": 33, "path": "sdk/display/include/duneos/backlight.h", "sha256": "4631cd8d711d82f52c73335c86cd81fbcf84c75400226e9dbfd6e0974e0cccc8", "size": 1112}
