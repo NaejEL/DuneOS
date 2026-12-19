@@ -21366,11 +21366,6 @@
    "src": "sdk/ir/include/duneos/ir_file.h"
   },
   {
-   "count": 3,
-   "dst": "IR_FILE_PROTO_MAX",
-   "src": "sdk/ir/include/duneos/ir_file.h"
-  },
-  {
    "count": 1,
    "dst": "ir_edit_delete_remote",
    "src": "sdk/ir/include/duneos/ir_file.h"
@@ -37871,7 +37866,7 @@
    "src": "tests/host/test_wifi_ap.c"
   },
   {
-   "count": 6,
+   "count": 7,
    "dst": "duneos_wifi_ap_reap",
    "src": "tests/host/test_wifi_ap.c"
   },
@@ -38023,6 +38018,11 @@
   {
    "count": 2,
    "dst": "test_radio_after_stop",
+   "src": "tests/host/test_wifi_ap.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_reap_after_netif_add",
    "src": "tests/host/test_wifi_ap.c"
   },
   {
@@ -52751,7 +52751,7 @@
    "src": "tools/dbt/tests/test_wifi_ap_structure.py"
   },
   {
-   "count": 7,
+   "count": 9,
    "dst": "duneos_wifi_ap_reap",
    "src": "tools/dbt/tests/test_wifi_ap_structure.py"
   },
@@ -55926,7 +55926,6 @@
    "IR_ENCODE_MAX_WORDS",
    "IR_FILE_CARRIER_MAX",
    "IR_FILE_CARRIER_MIN",
-   "IR_FILE_PROTO_MAX",
    "IR_MODE2_RING_WORDS",
    "IR_MODE2_WAKE_WORDS",
    "ImageOverlapsUserdata",
@@ -59232,6 +59231,7 @@
    "test_real_tree_is_complete",
    "test_real_tree_matrix",
    "test_realloc_keeps_content",
+   "test_reap_after_netif_add",
    "test_reap_drops_the_dead_task_code",
    "test_reap_during_start",
    "test_reap_frees_everything",

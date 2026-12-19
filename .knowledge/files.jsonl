@@ -531,7 +531,7 @@
 {"lang": "markdown", "lines": 333, "path": "docs/dev/sdk/input-intents.md", "sha256": "ef41f75849db0315f8b1a69e08d2b023f043ed154ae2e134bf504e1c5359fbe5", "size": 16285}
 {"lang": "markdown", "lines": 330, "path": "docs/dev/sdk/sensors-battery.md", "sha256": "bbe9e39fe1b539e0fae5de9b0adbc7b55b8ac738c7309e263809a5e7c1b820f3", "size": 15200}
 {"lang": "markdown", "lines": 463, "path": "docs/dev/sdk/ui-toolkit.md", "sha256": "a975fbf919ac0c91de4c8a24a4fc7909d1f2ff34dae9362c380b8e13d7742fe2", "size": 25484}
-{"lang": "markdown", "lines": 438, "path": "docs/dev/the-sdk.md", "sha256": "6276ed9f6ebea6db667be673eb99fb6eaf4d7976b3201d362d8b80770d89670e", "size": 29378}
+{"lang": "markdown", "lines": 439, "path": "docs/dev/the-sdk.md", "sha256": "e3b9f406a2191f59a26c8d7ff41f846792437025955367c6161a81223aafea65", "size": 29717}
 {"lang": "markdown", "lines": 192, "path": "docs/dev/usb-msc-shared-spi.md", "sha256": "b859f77554a6a315485d8d46ccfb4bde661e4b8ed2d9636158d82df6e1aa8a62", "size": 12526}
 {"lang": "markdown", "lines": 246, "path": "docs/dev/usb-mtp.md", "sha256": "5af11132f05e40e7c3254417d81f36d7f1388086ae6174b7f025a3e9215df1dc", "size": 16929}
 {"lang": "markdown", "lines": 92, "path": "docs/dev/writing-a-launcher-front.md", "sha256": "16343777f923b737bdc2c83576a02857a40b8d4cface3b3aa6f7605e8bb2c76f", "size": 5103}
@@ -729,7 +729,7 @@
 {"lang": "cpp", "lines": 103, "path": "kernel/duneos_kernel/src/drivers/net/drv_raw80211.c", "sha256": "e65a15aa1641e990ef98d81f72dbeb87ce2e79e035622b812c0d4b06d6b94c45", "size": 3193}
 {"lang": "cpp", "lines": 560, "path": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c", "sha256": "bbf568962f59e21a8f26ad50b5fb8c24cb41c04dfd89f0f805a814b973ea7bc6", "size": 18320}
 {"lang": "cpp", "lines": 170, "path": "kernel/duneos_kernel/src/drivers/net/socket_abi_freeze.c", "sha256": "99d7365b57b29246e4fc16834154c156af149150a19f416b5bbcaacd5d070c07", "size": 8958}
-{"lang": "cpp", "lines": 127, "path": "kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c", "sha256": "e73a406ad5187543b9c4a07164b72e6370a72a0765a407cd423c112c962e561f", "size": 3630}
+{"lang": "cpp", "lines": 130, "path": "kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c", "sha256": "a2f27a1c2bb590e2cc3de810bdf22ceb737056350810aa3c33ee18df70f63292", "size": 3805}
 {"lang": "cpp", "lines": 37, "path": "kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.h", "sha256": "cdac6f47c44146275b1fccb0fdbd6db500b051e129e1366165f9db1f29f4cec9", "size": 1579}
 {"lang": "cpp", "lines": 285, "path": "kernel/duneos_kernel/src/drivers/net/wifi_netif.c", "sha256": "9e54a4878305e5141b52f11284e265c28dd71674f74a5767b5c037558b90fe22", "size": 8987}
 {"lang": "cpp", "lines": 46, "path": "kernel/duneos_kernel/src/drivers/net/wifi_netif.h", "sha256": "ce7aa06180c13222c22fa1e605c32487197185d0a8c498f092479678e228b8ac", "size": 1823}
@@ -769,7 +769,7 @@
 {"lang": "cpp", "lines": 204, "path": "kernel/duneos_kernel/src/spawn_core.c", "sha256": "6655d1e4bb9ac1af30ba1ab6f4760ce326adb3b9938a309d13d20dc8515bd980", "size": 5992}
 {"lang": "cpp", "lines": 26, "path": "kernel/duneos_kernel/src/stack_stash.c", "sha256": "f44b639be29904041c3b26645d29e99f7843d3faaea44f8643b029c9ad760f3f", "size": 545}
 {"lang": "cpp", "lines": 47, "path": "kernel/duneos_kernel/src/stdout_relay.c", "sha256": "bf5b26de522b402e31238084aa6afe8ab78e9a899ad2d41200ce2f98a4e099fa", "size": 1354}
-{"lang": "cpp", "lines": 3604, "path": "kernel/duneos_kernel/src/supervisor.c", "sha256": "980edace1cfadf05e0a41a95331ab1258c4790cd013a3ec6e20aaa44b64e0011", "size": 141287}
+{"lang": "cpp", "lines": 3608, "path": "kernel/duneos_kernel/src/supervisor.c", "sha256": "420e83af0327afe7433dd9f8746828dc0ef3df233a5cdd3c4f1fbd7f78417e05", "size": 141368}
 {"lang": "cpp", "lines": 99, "path": "kernel/duneos_kernel/src/supervisor_policy.c", "sha256": "6aac550f01c59b4f6ea1533a66a6a08f83e3993e701b3f937b374f36d4b5d209", "size": 3670}
 {"lang": "cpp", "lines": 1031, "path": "kernel/duneos_kernel/src/symbols.c", "sha256": "6c977bdff828e56e26855dd8055eee57f2256d3b85726387926d8e0ecfbe374d", "size": 42385}
 {"lang": "cpp", "lines": 57, "path": "kernel/duneos_kernel/src/task.c", "sha256": "7172fd0ed660ee0b756d7a054e24d6fe999ab93868ac1b14c6680a4235cac540", "size": 1598}
@@ -1192,7 +1192,7 @@
 {"lang": "markdown", "lines": 51, "path": "specs/SPEC-usb-03-tembed-usb-drive.md", "sha256": "db39f61ffc78aab5ee2d5b4c58c9ecd0c6248db981b23dc5f1d46c5fcbcade7d", "size": 4464}
 {"lang": "markdown", "lines": 169, "path": "specs/SPEC-usb-04-tembed-usb-drive-safe.md", "sha256": "7ba62f27a3471937b68f2cfc9573c8a1a78cc072d86bf36e497e6411e200a7dc", "size": 15034}
 {"lang": "markdown", "lines": 244, "path": "specs/SPEC-vfs-native-01.md", "sha256": "79a278ad863b545fad4d263797f24db616f9513c231bac55656116624df6f905", "size": 31085}
-{"lang": "markdown", "lines": 342, "path": "specs/SPEC-wifi-ap-01-soft-ap.md", "sha256": "64c4b7b8ee30614f7b13662caed2e0ab704d68db3ba0b519f1b9b673256dff93", "size": 25694}
+{"lang": "markdown", "lines": 343, "path": "specs/SPEC-wifi-ap-01-soft-ap.md", "sha256": "230f1508f05ea6924ce9e25290dfa1be47ab8b0ce26f6f69267b08246db90a9a", "size": 25732}
 {"lang": "markdown", "lines": 117, "path": "specs/SPEC-wifiscan-01-wifi-analyser-app.md", "sha256": "7ee33f02c7209cc8d4515a38202576c68bdd8eb77fd8958b4e5f88f18fb64781", "size": 19731}
 {"lang": "yaml", "lines": 111, "path": "tests/board/guition-audio.yaml", "sha256": "3f8e5c9f125763438378a3035e93476e0c13a64645ebde0f4f7f2832434a99db", "size": 2682}
 {"lang": "yaml", "lines": 70, "path": "tests/board/posix-05-06.yaml", "sha256": "688636bd56fbe52aff8b282c8acd262dd1d7b275f9ad6aea322f525709a87147", "size": 1938}
@@ -1445,7 +1445,7 @@
 {"lang": "cpp", "lines": 1149, "path": "tests/host/test_vfs_socket.c", "sha256": "7cd95394b0da64f64db92e57d9611e24d0016d07a8afd7e34250e3088fa2f5d8", "size": 37508}
 {"lang": "cpp", "lines": 341, "path": "tests/host/test_vfs_wait.c", "sha256": "8108facf7cbc45ad00294734dcca2b6c6aa1bb6e4e117961b3a4f27a59f88b70", "size": 11866}
 {"lang": "cpp", "lines": 314, "path": "tests/host/test_wav.c", "sha256": "01de9ac70c3772790be9125122a8c4a0a77f59d04bec5d77f19deb1f6642cab4", "size": 10334}
-{"lang": "cpp", "lines": 934, "path": "tests/host/test_wifi_ap.c", "sha256": "9b0e592e451dd4b4f95ea61c63aecf312209d17138ff57f2dce9c0f3322d8bb5", "size": 26036}
+{"lang": "cpp", "lines": 954, "path": "tests/host/test_wifi_ap.c", "sha256": "1f9e39b6256b994d5e0ff1ce8d2be32d42fa31cac2f4135a148a4b4dfc065919", "size": 26542}
 {"lang": "cpp", "lines": 569, "path": "tests/host/test_wifi_hosted.c", "sha256": "effe064aed07f7e2517d4a4b2b1a56d8d911e9dc19d34ade2230e43147c2dd7d", "size": 17725}
 {"lang": "cpp", "lines": 520, "path": "tests/host/test_wifi_netif.c", "sha256": "fedd5dc5ecb94d9f551b94405a6b3be8867b04a0cdf695fc6df195b2461d774f", "size": 14056}
 {"lang": "cpp", "lines": 135, "path": "tests/host/test_wifi_survey.c", "sha256": "67a74d1e6ff064acdabbad8cb51a941455067eea974e8b816984f193b21c3e07", "size": 3318}
@@ -1710,7 +1710,7 @@
 {"lang": "python", "lines": 163, "path": "tools/dbt/tests/test_vfs_single_dispatch.py", "sha256": "b5b8104bd132e2c45d8a9a443008a497c17ac395e877806ad3a62379eca0ff86", "size": 6650}
 {"lang": "python", "lines": 115, "path": "tools/dbt/tests/test_wallpaper_streamed.py", "sha256": "dcb41fb0ef7d87456405e2606c1a98480c9acf3f5af75994ca63f6cd51cc2fe8", "size": 4614}
 {"lang": "python", "lines": 162, "path": "tools/dbt/tests/test_watchdog_policy.py", "sha256": "a69d7ebe590abdb10c32985ff70bf7b3ebca7fdb4faeec1db9175637701886d6", "size": 5965}
-{"lang": "python", "lines": 210, "path": "tools/dbt/tests/test_wifi_ap_structure.py", "sha256": "09b55990b80b1ccd5e7f59eb141beefe460e589514e3334c519991dd4ed69fb3", "size": 7977}
+{"lang": "python", "lines": 217, "path": "tools/dbt/tests/test_wifi_ap_structure.py", "sha256": "492f7ba74a549618439f4299236331dd87ef6e07aa474bd125658bceaffcb436", "size": 8403}
 {"lang": "python", "lines": 58, "path": "tools/dbt/tests/test_wifi_capability.py", "sha256": "b224a2068697308f3733c6a0395ae8ccefe66f294befea61a201c6c4dbbea8ef", "size": 1756}
 {"lang": "python", "lines": 189, "path": "tools/dbt/tests/test_wifi_driver_portable.py", "sha256": "6b453541ce316261ef9427021ddad49553ff0fcd1f2dfd5b660db7b661eedafc", "size": 8438}
 {"lang": "python", "lines": 178, "path": "tools/dbt/tests/test_wifi_hosted_policy.py", "sha256": "60d61d999fa40a2fee62f3fd7e08f8c47e96e4440a78c4a6fb61c0a7f1ea8bdc", "size": 6882}

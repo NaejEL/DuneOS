@@ -96,6 +96,8 @@ def reap_violations(text):
     call = code.find("duneos_wifi_ap_reap", guarded.start())
     if call < kill or _enclosing_function(code, call) != _enclosing_function(code, kill):
         return ["duneos_wifi_ap_reap is not in the slot-reap function, after the task delete"]
+    if "osal_mutex_unlock(s_lock)" not in code[kill:call]:
+        return ["duneos_wifi_ap_reap runs with the supervisor lock held"]
     return []
 
 
@@ -176,7 +178,12 @@ def test_a_reap_outside_the_slot_teardown_function_is_caught():
                "#ifdef CONFIG_DUNEOS_DRV_WIFI\n"
                "void other(void) {\n  duneos_wifi_ap_reap(1);\n}\n#endif\n")
     assert reap_violations(crafted) != []
+    locked = ("void teardown(void) {\n  osal_task_delete(msg.task);\n"
+              "#ifdef CONFIG_DUNEOS_DRV_WIFI\n  duneos_wifi_ap_reap(1);\n#endif\n"
+              "  osal_mutex_unlock(s_lock);\n}\n")
+    assert reap_violations(locked) != []
     inside = ("void teardown(void) {\n  osal_task_delete(msg.task);\n"
+              "  osal_mutex_unlock(s_lock);\n"
               "#ifdef CONFIG_DUNEOS_DRV_WIFI\n  duneos_wifi_ap_reap(1);\n#endif\n}\n")
     assert reap_violations(inside) == []
 

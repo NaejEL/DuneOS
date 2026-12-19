@@ -62,6 +62,7 @@ static struct {
     int    ap_tx_calls, sta_tx_calls;
     int    stop_calls;
     int    reap_pid_in_start;
+    int    reap_pid_in_add;
 
     int    dhcps_starts, dhcps_stops;
     uint32_t dhcps_ip, dhcps_mask, dhcps_first, dhcps_last;
@@ -207,6 +208,7 @@ err_t netifapi_netif_add(struct netif *n, const ip4_addr_t *ip, const ip4_addr_t
     n->netmask.addr = mask->addr;
     n->gw.addr = gw->addr;
     fire(n, LWIP_NSC_NETIF_ADDED);
+    if (n->name[0] == 'a' && g.reap_pid_in_add) duneos_wifi_ap_reap(g.reap_pid_in_add);
     return rc;
 }
 err_t netifapi_netif_set_default(struct netif *n)
@@ -409,6 +411,7 @@ static void fresh_ap(void)
     g.pid = 7;
     g.mode_rc = g.start_rc = g.mac_rc = g.dhcps_rc = 0;
     g.reap_pid_in_start = 0;
+    g.reap_pid_in_add = 0;
     g.ap_channel_live = 0;
     g.nstations = 0;
     g.nleases = 0;
@@ -619,6 +622,22 @@ static void test_reap_during_start(void)
     CHECK(count_steps(S_STOP_AP) >= 2);
     CHECK_INT(g.mode, HAL_WIFI_MODE_STA);
     CHECK(g.ap_rx_cb == NULL);
+
+    CHECK_INT(start_wpa2(1), 0);
+    down();
+}
+
+static void test_reap_after_netif_add(void)
+{
+    fresh_ap();
+    g.reap_pid_in_add = 7;
+    int adds = g.adds, removes = g.removes;
+
+    CHECK_INT(start_wpa2(1), -ECANCELED);
+    g.reap_pid_in_add = 0;
+
+    CHECK(g.adds > adds);
+    CHECK_INT(g.adds - adds, g.removes - removes);
 
     CHECK_INT(start_wpa2(1), 0);
     down();
@@ -922,6 +941,7 @@ int main(void)
     test_ownership();
     test_reap();
     test_reap_during_start();
+    test_reap_after_netif_add();
     test_radio_after_stop();
     test_sta_independence();
     test_overlap();

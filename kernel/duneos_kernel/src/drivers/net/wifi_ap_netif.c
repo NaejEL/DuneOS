@@ -83,14 +83,17 @@ int wifi_ap_netif_start(const uint8_t mac[6])
 
     ip4_addr_t ip   = { .addr = WIFI_AP_IP };
     ip4_addr_t mask = { .addr = WIFI_AP_NETMASK };
+    /* Set before the add: a forced kill of the owner anywhere after it must
+     * still find the netif linked and have the teardown remove it. */
+    s_started = true;
     if (netifapi_netif_add(&s_ap_netif, &ip, &mask, IP4_ADDR_ANY4, NULL,
                            ap_netif_init, tcpip_input) != ERR_OK) {
+        s_started = false;
         klog_e(TAG, "netif_add failed");
         return -EIO;
     }
     netifapi_netif_set_up(&s_ap_netif);
     netifapi_netif_set_link_up(&s_ap_netif);
-    s_started = true;
 
     int rc = hal_wifi_set_ap_rx_cb(ap_rx_cb, NULL);
     if (rc == 0)

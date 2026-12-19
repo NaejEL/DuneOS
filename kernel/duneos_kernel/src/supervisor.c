@@ -1214,7 +1214,7 @@ static void supervisor_task(void *arg)
         const int reaped = duneos_vfs_task_reap(msg.task);
 #ifdef CONFIG_DUNEOS_DRV_WIFI
         duneos_sock_task_reap(msg.task);
-        duneos_wifi_ap_reap(slot->pid);
+        const int reaped_pid = slot->pid;
 #endif
         captured_reap(msg.task);
 
@@ -1259,6 +1259,10 @@ static void supervisor_task(void *arg)
         }
 
         osal_mutex_unlock(s_lock);
+
+#ifdef CONFIG_DUNEOS_DRV_WIFI
+        duneos_wifi_ap_reap(reaped_pid);
+#endif
 
         for (int i = 0; i < n_gone; i++) {
             if (gone[i].stop && gone_task[i]) {
