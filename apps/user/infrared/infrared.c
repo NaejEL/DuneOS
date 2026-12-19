@@ -14,14 +14,24 @@
  * straight to /sd/infrared/.learning.ir and renames it to the user's name at
  * the end, so a power cut loses at most the button being learned.
  *
+ * Universal Remotes sweeps every record of one named button in Flipper's
+ * universal files (/sd/infrared/assets/{tv,ac,audio,projector}.ir, fetched by
+ * `dbt ir library fetch`), with a k/N counter and BACK to stop.
+ *
+ * `run infrared send <file.ir> <button>` and `run infrared learn <seconds>` are
+ * the headless forms a board run drives without a person.
+ *
  * Portable-input only: every control is an INPUT_INTENT_*, hint labels come from
  * duneos_input_intent_label().
  */
 
 #include <dirent.h>
+#include <duneos/bin_args.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <stdarg.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/select.h>
 #include <sys/stat.h>
@@ -50,7 +60,12 @@ extern void duneos_exit(int code);
 #define ENT_NAME     (IR_FILE_NAME_MAX + 1)
 #define TICK_US      100000
 #define SIRC_GAP_US  30000
-#define TX_MAX_US    32767u
+#define ASSETS_DIR   ROOT_DIR "/assets"
+#define SWEEP_GAP_US 120000
+#define ARGV_MAX     4
+#ifndef DUNEOS_IR_HAS_RX
+#define DUNEOS_IR_HAS_RX 1
+#endif
 
 typedef enum {
     MODE_MENU,      /* an action menu over a screen */
@@ -59,10 +74,11 @@ typedef enum {
     MODE_BUTTONS,
     MODE_NAME,
     MODE_MSG,
+    MODE_UNI,       /* the button names of one universal file */
 } mode_t_;
 
 typedef enum {
-    MC_MAIN, MC_GOT, MC_BUTTON, MC_CONFIRM,
+    MC_MAIN, MC_GOT, MC_BUTTON, MC_CONFIRM, MC_UNI,
 } menu_ctx_t;
 
 enum {
@@ -70,6 +86,7 @@ enum {
     A_SAVE, A_RETRY, A_TEST, A_DONE,
     A_SEND, A_RENAME, A_DELETE, A_ADD, A_RENAME_REMOTE, A_DELETE_REMOTE,
     A_YES, A_NO,
+    A_U_TV, A_U_AC, A_U_AUDIO, A_U_PROJECTOR,
 };
 
 typedef enum { NAME_BUTTON, NAME_REMOTE_NEW, NAME_RENAME_BUTTON, NAME_RENAME_REMOTE } name_for_t;
@@ -113,7 +130,10 @@ static uint32_t s_dur[IR_FILE_RAW_MAX];
 static char s_iobuf[IR_EDIT_BUF_MIN];
 static char s_edbuf[IR_EDIT_BUF_MIN];
 static char s_note[56];
-static char s_msg_title[24], s_msg_body[96];
+static char s_msg_title[24], s_msg_body[112];
+
+static int s_txfd = -1;
+static const char *s_uni_title;
 
 /* the capture */
 static int s_irfd = -1;
@@ -260,10 +280,11 @@ static void main_menu(void)
 {
     ui_clear(ui);
     ui_statusbar_top(ui, "Infrared");
-    s_acts[0] = (ui_action_t){ A_LEARN, "Learn New Remote" };
-    s_acts[1] = (ui_action_t){ A_SAVED, "Saved Remotes" };
-    s_acts[2] = (ui_action_t){ A_UNIVERSAL, "Universal Remotes" };
-    open_menu(MC_MAIN, "Infrared", 3);
+    int n = 0;
+    if (DUNEOS_IR_HAS_RX) s_acts[n++] = (ui_action_t){ A_LEARN, "Learn New Remote" };
+    s_acts[n++] = (ui_action_t){ A_SAVED, "Saved Remotes" };
+    s_acts[n++] = (ui_action_t){ A_UNIVERSAL, "Universal Remotes" };
+    open_menu(MC_MAIN, "Infrared", n);
 }
 
 static void confirm(confirm_t what, const char *question)
@@ -311,7 +332,7 @@ static void ask_name(name_for_t what, const char *prompt, const char *prefill)
 static void send_words(const uint32_t *w, int n, uint32_t carrier, uint32_t duty,
                        unsigned repeats, char *why, size_t whycap)
 {
-    int fd = open(DUNEOS_IR_DEV, O_WRONLY);
+    int fd = s_txfd >= 0 ? s_txfd : open(DUNEOS_IR_DEV, O_WRONLY);
     if (fd < 0) {
         snprintf(why, whycap, errno == ENODEV || errno == EACCES
                  ? "This board has no IR transmitter" : "Cannot open the transmitter (%d)", errno);
@@ -330,7 +351,7 @@ static void send_words(const uint32_t *w, int n, uint32_t carrier, uint32_t duty
             select(0, NULL, NULL, NULL, &gap);
         }
     }
-    close(fd);
+    if (fd != s_txfd) close(fd);
 }
 
 /* Returns "" when sent, else the reason it was not. */
@@ -350,11 +371,6 @@ static void send_record(const ir_file_record_t *r, char *why, size_t whycap)
     int n;
     unsigned repeats = 1;
     if (r->type == IR_FILE_RAW) {
-        for (size_t i = 0; i < r->raw_n; i++)
-            if (r->raw[i] > TX_MAX_US) {
-                snprintf(why, whycap, "A gap is longer than\n%u us", (unsigned)TX_MAX_US);
-                return;
-            }
         n = ir_encode_raw(r->raw, r->raw_n, s_words, IR_FILE_RAW_MAX);
     } else {
         n = ir_encode(&r->frame, s_words, IR_FILE_RAW_MAX);
@@ -465,20 +481,16 @@ static int buttons_cur(void) { return s_bstart + s_list.sel; }
 
 static void button_menu(void)
 {
-    if (s_btotal == 0) {
-        s_acts[0] = (ui_action_t){ A_ADD, "Add button" };
-        s_acts[1] = (ui_action_t){ A_RENAME_REMOTE, "Rename remote" };
-        s_acts[2] = (ui_action_t){ A_DELETE_REMOTE, "Delete remote" };
-        open_menu(MC_BUTTON, "Remote", 3);
-        return;
+    int n = 0;
+    if (s_btotal > 0) {
+        s_acts[n++] = (ui_action_t){ A_SEND, "Send" };
+        s_acts[n++] = (ui_action_t){ A_RENAME, "Rename button" };
+        s_acts[n++] = (ui_action_t){ A_DELETE, "Delete button" };
     }
-    s_acts[0] = (ui_action_t){ A_SEND, "Send" };
-    s_acts[1] = (ui_action_t){ A_RENAME, "Rename button" };
-    s_acts[2] = (ui_action_t){ A_DELETE, "Delete button" };
-    s_acts[3] = (ui_action_t){ A_ADD, "Add button" };
-    s_acts[4] = (ui_action_t){ A_RENAME_REMOTE, "Rename remote" };
-    s_acts[5] = (ui_action_t){ A_DELETE_REMOTE, "Delete remote" };
-    open_menu(MC_BUTTON, s_bname[s_list.sel], 6);
+    if (DUNEOS_IR_HAS_RX) s_acts[n++] = (ui_action_t){ A_ADD, "Add button" };
+    s_acts[n++] = (ui_action_t){ A_RENAME_REMOTE, "Rename remote" };
+    s_acts[n++] = (ui_action_t){ A_DELETE_REMOTE, "Delete remote" };
+    open_menu(MC_BUTTON, s_btotal > 0 ? s_bname[s_list.sel] : "Remote", n);
 }
 
 static void do_send_current(void)
@@ -512,6 +524,191 @@ static void after_edit(int rc, const char *what, int sel)
     }
     int start = s_bstart;
     buttons_show(start, sel);
+}
+
+/* ----- universal remotes -------------------------------------------------------- */
+
+static const struct { int id; const char *label, *file; } s_uni[] = {
+    { A_U_TV, "TVs", "tv" },
+    { A_U_AC, "Air conditioners", "ac" },
+    { A_U_AUDIO, "Audio players", "audio" },
+    { A_U_PROJECTOR, "Projectors", "projector" },
+};
+
+static void universal_menu(void)
+{
+    ui_clear(ui);
+    ui_statusbar_top(ui, "Universal Remotes");
+    for (int i = 0; i < 4; i++) s_acts[i] = (ui_action_t){ s_uni[i].id, s_uni[i].label };
+    open_menu(MC_UNI, "Universal Remotes", 4);
+}
+
+static void uni_draw(void)
+{
+    ui_clear(ui);
+    ui_statusbar_top(ui, s_uni_title);
+    ui_list_draw(ui, &s_list);
+    char h[48];
+    snprintf(h, sizeof(h), "%s=sweep  %s=back", ctl(INPUT_INTENT_VALIDATE),
+             ctl(INPUT_INTENT_BACK));
+    hint(h);
+    ui_flush(ui);
+}
+
+/* The first WIN distinct button names of the file, in file order. */
+static int uni_names(void)
+{
+    ir_reader_t rd;
+    int fd;
+    int rc = open_reader(&rd, &fd, s_remote);
+    if (rc < 0) return rc;
+    s_bcount = 0;
+    for (;;) {
+        ir_file_record_t rec;
+        rc = ir_reader_next(&rd, &rec);
+        if (rc <= 0) break;
+        bool seen = false;
+        for (int i = 0; i < s_bcount && !seen; i++) seen = strcmp(s_bname[i], rec.name) == 0;
+        if (!seen && s_bcount < WIN) {
+            snprintf(s_bname[s_bcount], ENT_NAME, "%s", rec.name);
+            s_bcount++;
+        }
+    }
+    close(fd);
+    return rc;
+}
+
+static void uni_open(int which)
+{
+    s_uni_title = s_uni[which].label;
+    snprintf(s_remote, sizeof(s_remote), "%s/%s.ir", ASSETS_DIR, s_uni[which].file);
+    int fd = open(s_remote, O_RDONLY);
+    if (fd < 0) {
+        char b[112];
+        snprintf(b, sizeof(b), "Missing file:\n%s\nGet it: dbt ir library fetch\n--with-flipper-universal", s_remote);
+        show_msg("No assets", b, MODE_MENU);
+        return;
+    }
+    close(fd);
+    int rc = uni_names();
+    if (rc < 0 || s_bcount == 0) {
+        if (rc < 0) err_msg("Cannot read the file", rc, MODE_MENU);
+        else show_msg("Empty", "No buttons in this file", MODE_MENU);
+        return;
+    }
+    for (int i = 0; i < s_bcount; i++) s_ptr[i] = s_bname[i];
+    ui_list_init(&s_list, 0, s_bar_h + 14, s_sw, s_sh - (s_bar_h + 14) - s_bar_h);
+    ui_list_set_items(&s_list, s_ptr, s_bcount);
+    s_mode = MODE_UNI;
+    uni_draw();
+}
+
+static int sweep_count(const char *name)
+{
+    ir_reader_t rd;
+    int fd;
+    if (open_reader(&rd, &fd, s_remote) < 0) return -1;
+    int n = 0;
+    for (;;) {
+        ir_file_record_t rec;
+        int rc = ir_reader_next(&rd, &rec);
+        if (rc <= 0) break;
+        if (strcmp(rec.name, name) == 0) n++;
+    }
+    close(fd);
+    return n;
+}
+
+static void sweep_draw(const char *name, int k, int n)
+{
+    ui_clear(ui);
+    ui_statusbar_top(ui, s_uni_title);
+    char l[40];
+    snprintf(l, sizeof(l), "%s", name);
+    ui_label(ui, 2, s_bar_h + 8, s_sw - 4, l, UI_ALIGN_LEFT, ui_theme(ui)->accent,
+             ui_theme(ui)->bg);
+    snprintf(l, sizeof(l), "%d/%d", k, n);
+    ui_label(ui, 2, s_bar_h + 24, s_sw - 4, l, UI_ALIGN_LEFT, ui_theme(ui)->accent,
+             ui_theme(ui)->bg);
+    char h[48];
+    snprintf(h, sizeof(h), "%s=stop", ctl(INPUT_INTENT_BACK));
+    hint(h);
+    ui_flush(ui);
+}
+
+/* True when BACK arrived during `us`. */
+static bool back_within(unsigned us)
+{
+    int ifd = duneos_input_fd(&s_in);
+    fd_set rf;
+    FD_ZERO(&rf);
+    FD_SET(ifd, &rf);
+    struct timeval tv = { 0, (int)us };
+    if (duneos_input_select(ifd + 1, &rf, &tv) <= 0 || !FD_ISSET(ifd, &rf)) return false;
+    duneos_intent_t it[INPUT_INTENT_BATCH_MAX];
+    int n = duneos_input_read(&s_in, it, INPUT_INTENT_BATCH_MAX);
+    for (int i = 0; i < n; i++)
+        if (it[i].kind == INPUT_INTENT_BACK) return true;
+    return false;
+}
+
+static void sweep(const char *name)
+{
+    int total = sweep_count(name);
+    if (total <= 0) {
+        show_msg("Nothing to send", "No record of this button", MODE_UNI);
+        return;
+    }
+    s_txfd = open(DUNEOS_IR_DEV, O_WRONLY);
+    if (s_txfd < 0) {
+        show_msg("No transmitter", "This board has no IR\ntransmitter", MODE_UNI);
+        return;
+    }
+    ir_reader_t rd;
+    int fd;
+    if (open_reader(&rd, &fd, s_remote) < 0) {
+        close(s_txfd);
+        s_txfd = -1;
+        show_msg("Error", "Cannot read the file", MODE_UNI);
+        return;
+    }
+    int k = 0;
+    bool stopped = false;
+    char why[96] = "";
+    for (;;) {
+        ir_file_record_t rec;
+        if (ir_reader_next(&rd, &rec) <= 0) break;
+        if (strcmp(rec.name, name) != 0) continue;
+        k++;
+        sweep_draw(name, k, total);
+        send_record(&rec, why, sizeof(why));
+        if (why[0] && !rec.sendable) why[0] = '\0';
+        if (why[0]) break;
+        if (back_within(SWEEP_GAP_US)) { stopped = true; break; }
+    }
+    close(fd);
+    close(s_txfd);
+    s_txfd = -1;
+    if (why[0]) show_msg("Not sent", why, MODE_UNI);
+    else if (stopped) show_msg("Stopped", "Sweep stopped", MODE_UNI);
+    else show_msg("Done", "Sweep finished", MODE_UNI);
+}
+
+static void uni_intent(const duneos_intent_t *it)
+{
+    switch (ui_list_intent(&s_list, it)) {
+    case UI_LIST_MOVED:
+        uni_draw();
+        break;
+    case UI_LIST_SELECT:
+        sweep(s_bname[s_list.sel]);
+        break;
+    case UI_LIST_CANCEL:
+        universal_menu();
+        break;
+    case UI_LIST_NONE:
+        break;
+    }
 }
 
 /* ----- the folder window ---------------------------------------------------------- */
@@ -918,7 +1115,13 @@ static void menu_pick(int id)
         files_open_dir(ROOT_DIR);
         break;
     case A_UNIVERSAL:
-        show_msg("Universal Remotes", "Not available yet.", MODE_MENU);
+        universal_menu();
+        break;
+    case A_U_TV:
+    case A_U_AC:
+    case A_U_AUDIO:
+    case A_U_PROJECTOR:
+        uni_open(id - A_U_TV);
         break;
     case A_SAVE:
         ask_name(NAME_BUTTON, "Name this button", NULL);
@@ -997,6 +1200,9 @@ static void menu_intent(const duneos_intent_t *it)
         case MC_BUTTON:
         case MC_CONFIRM:
             buttons_show(s_bstart, s_list.sel);
+            return;
+        case MC_UNI:
+            main_menu();
             return;
         }
         return;
@@ -1090,6 +1296,9 @@ static void on_intent(const duneos_intent_t *it)
     case MODE_BUTTONS:
         buttons_intent(it);
         break;
+    case MODE_UNI:
+        uni_intent(it);
+        break;
     case MODE_LEARN:
         if (it->kind == INPUT_INTENT_BACK) learn_finish();
         break;
@@ -1102,6 +1311,7 @@ static void on_intent(const duneos_intent_t *it)
             case MODE_FILES: files_open_dir(s_dir[0] ? s_dir : ROOT_DIR); break;
             case MODE_BUTTONS: buttons_show(s_bstart, s_list.sel); break;
             case MODE_NAME: draw_name(s_prompt); break;
+            case MODE_UNI: uni_draw(); break;
             default: break;
             }
         }
@@ -1109,8 +1319,124 @@ static void on_intent(const duneos_intent_t *it)
     }
 }
 
+/* ----- headless: `run infrared send|learn` ----------------------------------- */
+
+static void say(const char *fmt, ...)
+{
+    char buf[96];
+    va_list ap;
+    va_start(ap, fmt);
+    int n = vsnprintf(buf, sizeof(buf), fmt, ap);
+    va_end(ap);
+    if (n > 0) write(STDOUT_FILENO, buf, (size_t)n);
+}
+
+static int headless_send(const char *file, const char *button)
+{
+    char path[IR_PATH_MAX];
+    if (file[0] == '/') snprintf(path, sizeof(path), "%s", file);
+    else snprintf(path, sizeof(path), "%s/%s", ROOT_DIR, file);
+    snprintf(s_remote, sizeof(s_remote), "%s", path);
+    ir_edit_recover(&s_ed, path);
+    ir_reader_t rd;
+    int fd;
+    int rc = open_reader(&rd, &fd, path);
+    if (rc < 0) { say("error: cannot read %s (%d)\r\n", path, -rc); return 1; }
+    ir_file_record_t rec;
+    for (;;) {
+        rc = ir_reader_next(&rd, &rec);
+        if (rc < 0) { close(fd); say("error: bad file (%d)\r\n", -rc); return 1; }
+        if (rc == 0) { close(fd); say("error: no button %s\r\n", button); return 1; }
+        if (strcmp(rec.name, button) == 0) break;
+    }
+    char why[96];
+    send_record(&rec, why, sizeof(why));
+    close(fd);
+    if (why[0]) {
+        for (char *c = why; *c; c++) if (*c == '\n') *c = ' ';
+        say("error: %s\r\n", why);
+        return 1;
+    }
+    unsigned frames = 1;
+    if (rec.type == IR_FILE_PARSED) {
+        frames = ir_proto_repeats(rec.frame.proto);
+        if (frames == 0) frames = 1;
+    }
+    say("sent %s %u frames\r\n", rec.type == IR_FILE_PARSED ? rec.protocol : "raw", frames);
+    return 0;
+}
+
+static int headless_learn(int seconds)
+{
+    int fd = open(DUNEOS_IR_DEV, O_RDONLY | O_NONBLOCK);
+    if (fd < 0) {
+        say("error: no receiver (%d)\r\n", errno);
+        return 1;
+    }
+    uint32_t to = LIRC_DUNEOS_TIMEOUT_MAX_US;
+    ioctl(fd, LIRC_SET_REC_TIMEOUT, &to);
+    size_t n = 0;
+    bool over = false;
+    int rc = 1;
+    for (int ticks = seconds * 10; ticks > 0; ticks--) {
+        fd_set rf;
+        FD_ZERO(&rf);
+        FD_SET(fd, &rf);
+        struct timeval tv = { 0, TICK_US };
+        if (duneos_input_select(fd + 1, &rf, &tv) <= 0) continue;
+        uint32_t buf[32];
+        ssize_t got;
+        bool frame = false;
+        while (!frame && (got = read(fd, buf, sizeof(buf))) > 0) {
+            for (size_t i = 0; i < (size_t)got / sizeof(buf[0]); i++) {
+                uint32_t w = buf[i];
+                if (LIRC_IS_OVERFLOW(w)) { over = true; continue; }
+                if (LIRC_IS_TIMEOUT(w)) { frame = true; break; }
+                if (n < IR_FILE_RAW_MAX) s_words[n++] = w;
+                else over = true;
+            }
+        }
+        if (!frame) continue;
+        size_t first = n > 0 && LIRC_IS_PULSE(s_words[0]) ? 0 : 1;
+        ir_frame_t f;
+        if (over) {
+            say("error: overflow\r\n");
+        } else if (n >= 4 && n - first >= 3 && ir_decode(s_words + first, n - first, &f) == 0) {
+            say("%s %X %X\r\n", ir_proto_name(f.proto), (unsigned)f.address, (unsigned)f.command);
+            rc = 0;
+        } else {
+            say("raw %u\r\n", (unsigned)(n > first ? n - first : 0));
+            rc = 0;
+        }
+        close(fd);
+        return rc;
+    }
+    close(fd);
+    say("timeout\r\n");
+    return 1;
+}
+
+static int headless(int argc, char **argv)
+{
+    if (strcmp(argv[1], "send") == 0 && argc == 4) return headless_send(argv[2], argv[3]);
+    if (strcmp(argv[1], "learn") == 0 && argc == 3) {
+        int sec = atoi(argv[2]);
+        if (sec < 1 || sec > 120) sec = 10;
+        return headless_learn(sec);
+    }
+    say("usage: infrared [send <file.ir> <button> | learn <seconds>]\r\n");
+    return 2;
+}
+
 void app_main(void)
 {
+    char abuf[DUNEOS_EXEC_ARGS_BUF_SIZE];
+    char *argv[ARGV_MAX];
+    char *cwd;
+    int argc = duneos_bin_args(abuf, sizeof(abuf), &cwd, argv, ARGV_MAX);
+    (void)cwd;
+    if (argc > 1) duneos_exit(headless(argc, argv));
+
     g = gfx_open_mode(GFX_MODE_STREAM);
     if (!g) duneos_exit(10);
     if (duneos_input_open(&s_in) != 0) { gfx_close(g); duneos_exit(11); }

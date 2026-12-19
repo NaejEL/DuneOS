@@ -9,13 +9,17 @@ permissions: 865          # GPIO | FS_READ | FS_WRITE | INPUT | FB
 # at a time, whatever the card holds.
 heap_size: 16384
 # Learn, save and send Flipper-format remotes (ROADMAP 6bis.4). GPIO is what
-# /dev/lirc0 asks for. The ir capability gates it to boards with an ir: section;
-# a board whose ir: declares no tx_pin builds it, and sending says so at run time.
+# /dev/lirc0 asks for. ir_tx gates it to boards whose ir: declares a tx_pin;
+# ir_rx is optional: a transmit-only board (the CardPuter) builds it without
+# Learn New Remote.
 requires:
-  ir: true
+  ir_tx: true
 capabilities:
   - display
-  - ir
+  - ir_tx
+  - ir_rx
+optional_capabilities:
+  - ir_rx
 sources:
   - $SDK/display/gfx.c
   - $SDK/input/libinput.c

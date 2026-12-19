@@ -76,10 +76,13 @@ def test_ir_is_presence_tested():
     assert "CONFIG_DUNEOS_DRV_IR" in _emitted(declared)
 
 
-def test_exactly_one_tracked_board_enables_ir():
+def test_both_tracked_boards_enable_ir_and_only_the_t_embed_its_receiver():
     with_ir = {p.parent.name for p in _tracked_boards()
                if "CONFIG_DUNEOS_DRV_IR" in _emitted(_board_dict(p))}
-    assert with_ir == {"lilygo-t-embed-cc1101"}
+    assert with_ir == {"lilygo-t-embed-cc1101", "m5stack-cardputer"}
+    with_rx = {p.parent.name for p in _tracked_boards()
+               if "CONFIG_DUNEOS_DRV_IR_RX" in _emitted(_board_dict(p))}
+    assert with_rx == {"lilygo-t-embed-cc1101"}
 
 
 def test_only_four_driver_symbols_are_emitted_for_every_board():

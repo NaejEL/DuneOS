@@ -47,6 +47,7 @@ from .bspgen import cmd_bspgen
 from .qemu import (cmd_qemu, DEFAULT_TIMEOUT_S as DEFAULT_QEMU_TIMEOUT_S,
                    PAYLOADS as QEMU_PAYLOADS)
 from .img import cmd_img_convert, cmd_img_splash
+from .irlibrary import cmd_ir_library_fetch
 from .testing import cmd_test
 from .release import cmd_release
 from .libclayout import cmd_libc_layout
@@ -1028,6 +1029,32 @@ def main(argv=None) -> None:
     p_release.set_defaults(func=cmd_release)
 
     # --- img <verb> (Phase 25.5 — image asset converter) ---
+    p_ir = sub.add_parser("ir", help="Infrared helpers")
+    ir_sub = p_ir.add_subparsers(dest="ir_cmd", required=True)
+    p_ir_lib = ir_sub.add_parser("library", help="Flipper infrared libraries for the SD card")
+    ir_lib_sub = p_ir_lib.add_subparsers(dest="ir_lib_cmd", required=True)
+    p_ir_fetch = ir_lib_sub.add_parser(
+        "fetch",
+        help="Download Flipper-IRDB (CC0) onto the SD card; never part of a release image",
+    )
+    p_ir_fetch.add_argument(
+        "--ref", default=None, metavar="R",
+        help="Flipper-IRDB commit or branch (default: the commit pinned in "
+             "tools/dbt/ir_library.yaml, whose archive digest is checked)")
+    p_ir_fetch.add_argument(
+        "--with-flipper-universal", action="store_true",
+        help="Also fetch Flipper's universal remote files (GPL-3.0) for the "
+             "Universal Remotes menu")
+    sd_group = p_ir_fetch.add_mutually_exclusive_group()
+    sd_group.add_argument("--sd", "--to", dest="to", metavar="TARGET", default=None,
+                          help="SD card directory (default: auto-detected)")
+    sd_group.add_argument("--mtp", nargs="?", const="", default=None,
+                          metavar="BUS:DEVNUM|SERIAL",
+                          help="Write the board over MTP (libmtp)")
+    p_ir_fetch.add_argument("--force", action="store_true",
+                            help="Send every file, ignoring the deploy manifest on the card")
+    p_ir_fetch.set_defaults(func=cmd_ir_library_fetch)
+
     p_img = sub.add_parser(
         "img",
         help="Image asset utilities (PNG/JPEG → .dr RGB565 raster)",

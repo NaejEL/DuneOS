@@ -109,15 +109,18 @@ if(CONFIG_DUNEOS_DRV_LOGIC)
 endif()
 
 if(CONFIG_DUNEOS_DRV_IR)
-    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/ir/drv_ir.c")
-endif()
-
-if(CONFIG_DUNEOS_DRV_SUBGHZ_RX)
-    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/ir/drv_subghz_rx.c"
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/ir/drv_ir.c"
                                    "src/drivers/ir/rf_tx_pack.c")
 endif()
 
-if(CONFIG_DUNEOS_DRV_IR OR CONFIG_DUNEOS_DRV_SUBGHZ_RX)
+if(CONFIG_DUNEOS_DRV_SUBGHZ_RX)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/ir/drv_subghz_rx.c")
+    if(NOT CONFIG_DUNEOS_DRV_IR)
+        list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/ir/rf_tx_pack.c")
+    endif()
+endif()
+
+if(CONFIG_DUNEOS_DRV_IR_RX OR CONFIG_DUNEOS_DRV_SUBGHZ_RX)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/ir/ir_mode2.c")
 endif()
 

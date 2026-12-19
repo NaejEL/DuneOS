@@ -116,6 +116,16 @@ def board_has_usb_cdc(board_cfg: dict) -> bool:
     return bool(board_get(board_cfg, ["usb", "cdc", "enabled"]))
 
 
+def board_has_ir_rx(board_cfg: dict) -> bool:
+    """/dev/lirc0 reads only on a board whose ir: declares rx_pin (pin 0 counts)."""
+    return board_get(board_cfg, ["ir", "rx_pin"]) is not None
+
+
+def board_has_ir_tx(board_cfg: dict) -> bool:
+    """/dev/lirc0 writes only on a board whose ir: declares tx_pin."""
+    return board_get(board_cfg, ["ir", "tx_pin"]) is not None
+
+
 def board_has_companion(board_cfg: dict) -> bool:
     """`fwupd` talks to /dev/companion<N>, which exists only for a board that declares one."""
     from . import board_facts
@@ -268,7 +278,21 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         # app links the decoders it wants ($SDK/ir/ir_decode.c) itself.
         "board_key": ["ir"],
         "sources": [],
-        "description": "Infrared receiver, LIRC mode2 samples on /dev/lirc0",
+        "description": "Infrared node /dev/lirc0 (receiver, emitter or both)",
+    },
+    "ir_rx": {
+        # Receive side of `ir`: a board whose ir: declares only tx_pin lacks it.
+        "board_check": board_has_ir_rx,
+        "requires": "board.yaml ir.rx_pin",
+        "sources": [],
+        "description": "Infrared receiver, LIRC mode2 samples read from /dev/lirc0",
+    },
+    "ir_tx": {
+        # Transmit side of `ir`: keyed on ir.tx_pin.
+        "board_check": board_has_ir_tx,
+        "requires": "board.yaml ir.tx_pin",
+        "sources": [],
+        "description": "Infrared emitter, LIRC mode2 words written to /dev/lirc0",
     },
     "nfc": {
         # board.yaml names the section `rfid:`; its chip selects

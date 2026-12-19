@@ -11,15 +11,15 @@ heap_size: 8192
 # to switch nearby TVs/monitors off, with no SD file (infrared replays user .ir
 # captures; this ships the database). GPIO is what /dev/lirc0 asks for; FS_READ is
 # only for the input prefs libinput_fd.c reads at open (SETTINGS-07), the app reads
-# no file of its own. The ir capability gates it to boards with an ir: section — the
-# CardPuter has no IR part and is excluded; a #ifndef DUNEOS_IR_DEV #error in the
-# source is the belt-and-suspenders for a direct build. Side-loaded with
-# `dbt deploy`, in no profile.
+# no file of its own. The ir_tx capability gates it to boards whose ir: declares a
+# tx_pin (both boards); a #ifndef DUNEOS_IR_DEV #error in the source is the
+# belt-and-suspenders for a direct build. Side-loaded with `dbt deploy`, in no
+# profile.
 requires:
-  ir: true
+  ir_tx: true
 capabilities:
   - display
-  - ir
+  - ir_tx
 sources:
   - $SDK/display/gfx.c
   - $SDK/input/libinput.c

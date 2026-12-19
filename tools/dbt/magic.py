@@ -342,15 +342,6 @@ WAIVERS = (
     ),
     Waiver(
         "arch/xtensa_esp32s3/hal/hal_ir.c",
-        "IR_TX_MAX_SYMBOLS", "512",
-        "False positive (IR-02): the RMT symbol budget a transmitted frame may "
-        "not exceed — a RAM capacity of the TX buffer, matched through the TX "
-        "segment the lexicon carries for tx_pin. It is not a board quantity: "
-        "the pin is DUNEOS_IR_TX_PIN, the frame length is the app's. Same class "
-        "as CDC_RX_BUF_SIZE / DEFAULT_RX_BUF_SIZE above.",
-    ),
-    Waiver(
-        "arch/xtensa_esp32s3/hal/hal_ir.c",
         "IR_TX_MAX_DURATION", "32767",
         "False positive (IR-02): the 15-bit width of the RMT duration field, a "
         "hardware register limit used to clamp a run, not a board value. Matched "

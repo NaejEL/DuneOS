@@ -128,6 +128,14 @@ board:
       clk_pin: 43
       data_pin: 46
 
+  # IR emitter only (the CardPuter has no receiver): /dev/lirc0 sends, and an
+  # open that asks for read access fails with ENODEV (IR-03). GPIO44 is the IR_TX
+  # of M5Stack's published pinout for the ESP32-S3FN8 CardPuter (docs.m5stack.com
+  # Cardputer, "IR" row, G44); it is free since AUDIO-01 dropped UART0. Unverified
+  # on this board until the first run puts a signal on it (SPEC-ir-03 Q3, AC30).
+  ir:
+    tx_pin: 44
+
   wifi: true
 
   # Screen off after this many seconds without input; any input wakes it
