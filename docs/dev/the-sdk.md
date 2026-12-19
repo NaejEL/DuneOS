@@ -315,6 +315,7 @@ Userspace, pure C, no allocation, linked by the app that wants it:
 | `ir_decode.c` | `<duneos/ir_decode.h>` | `ir_decode()` and `ir_decode_proto()` turn LIRC mode2 samples from `/dev/lirc0` into a frame for one of 14 protocols (NEC, NECext, NEC42, NEC42ext, Samsung32, RC5, RC5X, RC6, SIRC, SIRC15, SIRC20, Kaseikyo, RCA, Pioneer); `ir_proto_*` give names, field widths, carrier, duty and repeats |
 | `ir_encode.c` | `<duneos/ir_encode.h>` | the inverse, `ir_encode()`, plus `ir_encode_raw()` for a raw waveform; the words go to `write()` on `/dev/lirc0` |
 | `ir_file.c` | `<duneos/ir_file.h>` | the Flipper `.ir` format: a streaming reader (`ir_reader_next`, one record per call from a fixed buffer, a `data:` line of any length), an exact serializer, and crash-safe edits (`ir_edit_*`: write `<path>.tmp`, unlink, rename; `ir_edit_recover` completes an interrupted one) over a file-system table the app supplies |
+| `ir_learn.c` | `<duneos/ir_learn.h>` | Learn: `ir_learn_raw_append` joins the frames of one signal into a raw record (the silence between two frames kept as a space duration, 1024-duration bound), `ir_learn_gap_us` measures that silence from the receive timeout and the app's own clock |
 
 The kernel side, `/dev/lirc0`, follows the board's `ir:` block: `rx_pin` adds the receiver
 (`CONFIG_DUNEOS_DRV_IR_RX`), `tx_pin` the emitter, either alone is enough. On a transmit-only board
