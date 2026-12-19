@@ -946,7 +946,7 @@
 {"lang": "cpp", "lines": 137, "path": "sdk/ui/ui_wave.c", "sha256": "c1589e0e8da7c0458d2971f8ad0f86bbc8398cb9b39d769ae7f035ac06f3be0e", "size": 5214}
 {"lang": "other", "lines": 2, "path": "sdkconfig.audio-hold-off", "sha256": "a458205348474868123ed1ea1e59cf948581fea3cbae898548060bbfcf805ee1", "size": 121}
 {"lang": "other", "lines": 21, "path": "sdkconfig.ble-probe", "sha256": "157c8970e089fc929889b62c54a3f39004f894bbd2e91db5d02533b642f3bbb9", "size": 833}
-{"lang": "other", "lines": 146, "path": "sdkconfig.defaults", "sha256": "ed8cd0ffde58198adf4c1357b4b88a4ded26532947866f63dd22446aeb63e2f7", "size": 8071}
+{"lang": "other", "lines": 152, "path": "sdkconfig.defaults", "sha256": "671f207a1c4b861f9aa4aec4714834a0b5e9ba0d584d117edfa0b84d27850861", "size": 8416}
 {"lang": "other", "lines": 7, "path": "sdkconfig.no-psram-exec", "sha256": "aaed747f17e7e6e3527500c639704e8044c13318c6d214e0485cb098e62cbf46", "size": 501}
 {"lang": "markdown", "lines": 231, "path": "specs/SPEC-24-12-spidev-termios.md", "sha256": "c3aab8bf4c2b63db210fdc4cb50d0f7284a7fc34b88ca15992c3a159f12ce47b", "size": 28399}
 {"lang": "markdown", "lines": 244, "path": "specs/SPEC-25-7-dbt-shell-run.md", "sha256": "b1f7ce61684efa979e9d8bdf1ae0f11de97025d70bcfed2b4985e340d146073c", "size": 23343}
