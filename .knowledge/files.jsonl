@@ -476,7 +476,7 @@
 {"lang": "cpp", "lines": 225, "path": "kernel/duneos_boot/duneos_boot.c", "sha256": "b8c9107ef430c1cc4840bef1f29265e48f09a0bddf89f18de8e0ffca04ed39f0", "size": 8018}
 {"lang": "cpp", "lines": 12, "path": "kernel/duneos_boot/include/duneos/boot.h", "sha256": "42e4f42b5c72ea3b7c2aea80560e193190ca1c3d327063a274cca4217efe22bc", "size": 484}
 {"lang": "other", "lines": 201, "path": "kernel/duneos_kernel/CMakeLists.txt", "sha256": "0472c71061fc367235aa6a7f0bceecff3e77b38fefc1d1dfb17f8581cce994e2", "size": 10274}
-{"lang": "other", "lines": 457, "path": "kernel/duneos_kernel/Kconfig", "sha256": "2803026427c33d0ac2fa9dd299ab0eb356fca616f588a75aaa77614e4357dd7a", "size": 21017}
+{"lang": "other", "lines": 474, "path": "kernel/duneos_kernel/Kconfig", "sha256": "521857284fcc6e594afb55378a82b22f413a3993ee52e798b906ccd8520a4757", "size": 21643}
 {"lang": "yaml", "lines": 52, "path": "kernel/duneos_kernel/idf_component.yml", "sha256": "f054f2418e756af444712ab13ab46b068a981ec9f79ea3555ed2edb8d15768d5", "size": 2527}
 {"lang": "cpp", "lines": 155, "path": "kernel/duneos_kernel/include/duneos/abi.h", "sha256": "4aa2eb5c962d7d7b61912d857d0f5f68cbe80d542036e8911bc84e2c3c63d09c", "size": 8387}
 {"lang": "cpp", "lines": 66, "path": "kernel/duneos_kernel/include/duneos/ambient.h", "sha256": "50356a65414eb3862448e1444dc01dbc4330c74905b469a063f9dea9435eb010", "size": 2735}
@@ -1479,7 +1479,7 @@
 {"lang": "python", "lines": 162, "path": "tools/dbt/tests/test_watchdog_policy.py", "sha256": "a69d7ebe590abdb10c32985ff70bf7b3ebca7fdb4faeec1db9175637701886d6", "size": 5965}
 {"lang": "python", "lines": 58, "path": "tools/dbt/tests/test_wifi_capability.py", "sha256": "b224a2068697308f3733c6a0395ae8ccefe66f294befea61a201c6c4dbbea8ef", "size": 1756}
 {"lang": "python", "lines": 175, "path": "tools/dbt/tests/test_wifi_driver_portable.py", "sha256": "4e7a97e9ffcd9e278a754f8e34066f5f167122ef61661e85780e090ba17db57c", "size": 7536}
-{"lang": "python", "lines": 171, "path": "tools/dbt/tests/test_wifi_hosted_policy.py", "sha256": "fd1bd37bb89bad7dcced7a00adb6f9c5699594491198b1cabf535b7c2abcee45", "size": 6509}
+{"lang": "python", "lines": 177, "path": "tools/dbt/tests/test_wifi_hosted_policy.py", "sha256": "f9d72e163ed00c5ec33fc6a3be7a5773e6993b8632f52f029428aa51219b44b1", "size": 6792}
 {"lang": "python", "lines": 148, "path": "tools/dbt/tests/test_wiki_is_product_docs.py", "sha256": "73d2b615fb4dfe85d2056665aa4486dc4860d4ed2d2f3b828354fabbfa32e506", "size": 5226}
 {"lang": "python", "lines": 29, "path": "tools/dbt/tests/test_xtensa_size_flags.py", "sha256": "50320bf31516f41bed1ba65d11075db7b8ca30181a5a2cb919e52a3f2233ea6c", "size": 986}
 {"lang": "python", "lines": 39, "path": "tools/dbt/tlsgate.py", "sha256": "fc9f54092806277fa72aab2e99017f9a598aeec4e5f941c181f6f1fa3b4e54d2", "size": 1507}

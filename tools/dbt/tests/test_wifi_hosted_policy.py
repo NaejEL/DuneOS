@@ -169,3 +169,9 @@ def test_the_raw_frame_calls_say_not_supported_on_the_companion():
     code = backend_code()
     assert re.search(r"int hal_wifi_raw_ready\(void\)\s*\{\s*return -ENOTSUP;", code)
     assert re.search(r"int hal_wifi_raw_tx\([^)]*\)\s*\{[^}]*return -ENOTSUP;", code)
+
+
+def test_the_usb_manifest_options_esp_hosted_rules_on_are_defined_here():
+    kconfig = blob("kernel/duneos_kernel/Kconfig")
+    for name in ("CDC_ACM", "CHERRYUSB", "RNDIS"):
+        assert re.search(rf"config ESP_HOSTED_HOST_USB_{name}_MANIFEST\n\s+bool\n\s+default n", kconfig)

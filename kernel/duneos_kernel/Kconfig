@@ -238,6 +238,23 @@ config DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO
         `wifi.transport: esp_hosted_sdio` in board.yaml; the other `wifi`
         symbols are emitted with it.
 
+# esp_hosted's manifest adds its USB-transport dependencies under
+# `if: $CONFIG{ESP_HOSTED_HOST_USB_*_MANIFEST}` rules and defines none of the three options in
+# its own Kconfig. The component manager of ESP-IDF's container image counts an option no Kconfig
+# defines as missing and ends the configure with "Missing required kconfig option after retry";
+# defining them here (never set) makes the rules false everywhere.
+config ESP_HOSTED_HOST_USB_CDC_ACM_MANIFEST
+    bool
+    default n
+
+config ESP_HOSTED_HOST_USB_CHERRYUSB_MANIFEST
+    bool
+    default n
+
+config ESP_HOSTED_HOST_USB_RNDIS_MANIFEST
+    bool
+    default n
+
 config DUNEOS_DRV_RAW80211
     bool "Raw 802.11 frame injection (/dev/raw80211)"
     default n

@@ -352,11 +352,6 @@
   },
   {
    "count": 1,
-   "dst": "osal_panic_print",
-   "src": "CLAUDE.md"
-  },
-  {
-   "count": 1,
    "dst": "read_kernel_version",
    "src": "CLAUDE.md"
   },
@@ -773,11 +768,6 @@
   {
    "count": 1,
    "dst": "osal_mem_aligned_alloc",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 2,
-   "dst": "osal_panic_print",
    "src": "ROADMAP.md"
   },
   {
@@ -5846,11 +5836,6 @@
    "src": "docs/adr/002-osal-api.md"
   },
   {
-   "count": 2,
-   "dst": "osal_panic_print",
-   "src": "docs/adr/002-osal-api.md"
-  },
-  {
    "count": 1,
    "dst": "osal_set_stack_overflow_handler",
    "src": "docs/adr/002-osal-api.md"
@@ -6538,11 +6523,6 @@
   {
    "count": 1,
    "dst": "ieee80211_raw_frame_sanity_check",
-   "src": "docs/adr/050-osal-boundary.md"
-  },
-  {
-   "count": 2,
-   "dst": "osal_panic_print",
    "src": "docs/adr/050-osal-boundary.md"
   },
   {
@@ -7853,11 +7833,6 @@
   {
    "count": 1,
    "dst": "launch_from_init_yaml",
-   "src": "docs/dev/kernel-internals.md"
-  },
-  {
-   "count": 1,
-   "dst": "osal_panic_print",
    "src": "docs/dev/kernel-internals.md"
   },
   {
@@ -11088,11 +11063,6 @@
   {
    "count": 1,
    "dst": "osal_mutex_unlock",
-   "src": "kernel/duneos_kernel/include/duneos/osal.h"
-  },
-  {
-   "count": 3,
-   "dst": "osal_panic_print",
    "src": "kernel/duneos_kernel/include/duneos/osal.h"
   },
   {
@@ -17162,11 +17132,6 @@
   },
   {
    "count": 1,
-   "dst": "osal_panic_print",
-   "src": "kernel/duneos_kernel/src/liveness_guard.c"
-  },
-  {
-   "count": 1,
    "dst": "OSAL_MEM_EXTERNAL",
    "src": "kernel/duneos_kernel/src/osal_freertos.c"
   },
@@ -17353,11 +17318,6 @@
   {
    "count": 1,
    "dst": "osal_mutex_unlock",
-   "src": "kernel/duneos_kernel/src/osal_pthread.c"
-  },
-  {
-   "count": 2,
-   "dst": "osal_panic_print",
    "src": "kernel/duneos_kernel/src/osal_pthread.c"
   },
   {
@@ -18643,11 +18603,6 @@
   {
    "count": 42,
    "dst": "osal_mutex_unlock",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
-   "count": 6,
-   "dst": "osal_panic_print",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -27056,11 +27011,6 @@
    "src": "specs/SPEC-osal-02-core-purge.md"
   },
   {
-   "count": 2,
-   "dst": "osal_panic_print",
-   "src": "specs/SPEC-osal-02-core-purge.md"
-  },
-  {
    "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "specs/SPEC-osal-03-picolibc.md"
@@ -27173,11 +27123,6 @@
   {
    "count": 1,
    "dst": "osal_mutex_create",
-   "src": "specs/SPEC-osal-s1-seam.md"
-  },
-  {
-   "count": 3,
-   "dst": "osal_panic_print",
    "src": "specs/SPEC-osal-s1-seam.md"
   },
   {
@@ -27958,11 +27903,6 @@
   {
    "count": 1,
    "dst": "osal_critical_exit",
-   "src": "specs/SPEC-ram-02-cardputer-wifi-ram.md"
-  },
-  {
-   "count": 1,
-   "dst": "osal_panic_print",
    "src": "specs/SPEC-ram-02-cardputer-wifi-ram.md"
   },
   {
@@ -29043,11 +28983,6 @@
   {
    "count": 2,
    "dst": "duneos_supervisor_wait_for_completion",
-   "src": "specs/SPEC-shell-bg-01.md"
-  },
-  {
-   "count": 2,
-   "dst": "osal_panic_print",
    "src": "specs/SPEC-shell-bg-01.md"
   },
   {
@@ -55442,6 +55377,11 @@
   },
   {
    "count": 1,
+   "dst": "test_the_usb_manifest_options_esp_hosted_rules_on_are_defined_here",
+   "src": "tools/dbt/tests/test_wifi_hosted_policy.py"
+  },
+  {
+   "count": 1,
    "dst": "test_every_nav_entry_is_a_published_page",
    "src": "tools/dbt/tests/test_wiki_is_product_docs.py"
   },
@@ -59636,7 +59576,6 @@
    "osal_mutex_destroy",
    "osal_mutex_trylock",
    "osal_mutex_unlock",
-   "osal_panic_print",
    "osal_queue_create",
    "osal_queue_destroy",
    "osal_queue_receive",
@@ -62619,6 +62558,7 @@
    "test_the_unit_reports_errors_as_int_errno",
    "test_the_units_follow_the_public_profile_tables",
    "test_the_unresolvable_allowlist_still_names_something_real",
+   "test_the_usb_manifest_options_esp_hosted_rules_on_are_defined_here",
    "test_the_usbmode_exemption_is_a_plain_esp32_with_no_usb",
    "test_the_user_doc_covers_the_three_desktops",
    "test_the_venv_dbt_bootstraps_can_run_the_pytest_gate",
