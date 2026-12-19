@@ -65,7 +65,7 @@ Kernel ABI 11.
 
 ### Changed
 
-- SMALL-FIXES-01: the shell has `true` and `false` builtins (`cmd && true`, `false || echo x`); `free` prints a `PSRAM` row on a board with PSRAM (`duneos_meminfo_t` gains three fields: **ABI 11**, apps that call `duneos_meminfo` must be rebuilt); `iconcache` no longer runs out of heap rendering large icons; `DUNEOS_SD_FREQ_KHZ` from `board.yaml` is applied to the SD host (every board keeps its current clock).
+- SMALL-FIXES-01: the shell has `true` and `false` builtins (`cmd && true`, `false || echo x`); `free` prints a `PSRAM` row on a board with PSRAM (`duneos_meminfo_t` gains three fields: **ABI 11**, apps that call `duneos_meminfo` must be rebuilt); `iconcache` no longer runs out of heap rendering large icons; `DUNEOS_SD_FREQ_KHZ` from `board.yaml` is applied to the SD host (every board keeps its current clock); `dbt system flash` packs the sysbin in sorted order, so one tree always gives the same image bytes.
 
 ## [0.10.0]
 

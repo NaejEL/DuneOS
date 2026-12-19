@@ -302,7 +302,8 @@ def _pack(staging_dir: Path, capacity: int):
         prog_size=_LFS_PROG_SIZE,
     )
 
-    for root, _dirs, files in os.walk(staging_dir):
+    for root, dirs, files in os.walk(staging_dir):
+        dirs.sort()
         rel_root = Path(root).relative_to(staging_dir)
         lfs_dir = "/" + str(rel_root).replace("\\", "/") if str(rel_root) != "." else ""
         if lfs_dir:
@@ -311,7 +312,7 @@ def _pack(staging_dir: Path, capacity: int):
             except LittleFSError as exc:
                 if exc.code != LittleFSError.Error.LFS_ERR_EXIST:
                     raise
-        for fname in files:
+        for fname in sorted(files):
             src = Path(root) / fname
             lfs_path = (lfs_dir + "/" + fname) if lfs_dir else ("/" + fname)
             data = src.read_bytes()

@@ -3611,11 +3611,6 @@
    "src": "apps/user/subghz_replay/subghz_replay.c"
   },
   {
-   "count": 3,
-   "dst": "draw_record_menu",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
    "count": 2,
    "dst": "duneos_input_close",
    "src": "apps/user/subghz_replay/subghz_replay.c"
@@ -50307,11 +50302,6 @@
   },
   {
    "count": 2,
-   "dst": "drop_after_first",
-   "src": "tools/dbt/tests/test_release_sd_tree.py"
-  },
-  {
-   "count": 2,
    "dst": "icon_sizes_for_screen",
    "src": "tools/dbt/tests/test_release_sd_tree.py"
   },
@@ -53389,6 +53379,16 @@
    "count": 3,
    "dst": "undefined_symbols",
    "src": "tools/dbt/tests/test_symcheck.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_walk_is_sorted_even_when_the_filesystem_is_not",
+   "src": "tools/dbt/tests/test_sysbin_pack_deterministic.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_two_creation_orders_give_the_same_image_bytes",
+   "src": "tools/dbt/tests/test_sysbin_pack_deterministic.py"
   },
   {
    "count": 1,
@@ -56992,6 +56992,7 @@
    "tools/dbt/tests/test_strip_app_elf.py",
    "tools/dbt/tests/test_subghz_rx_board.py",
    "tools/dbt/tests/test_symcheck.py",
+   "tools/dbt/tests/test_sysbin_pack_deterministic.py",
    "tools/dbt/tests/test_tembed_ui_02_heap.py",
    "tools/dbt/tests/test_tembed_ui_02_launcher.py",
    "tools/dbt/tests/test_tembed_usb_otg.py",
@@ -58144,8 +58145,6 @@
    "display_row_offset",
    "double_click_validate",
    "draw_panel_lines",
-   "draw_record_menu",
-   "drop_after_first",
    "drv_backlight_register",
    "drv_battery_adc_simple_register",
    "drv_fb_dsi_register",
@@ -61757,6 +61756,7 @@
    "test_the_verb_reference_lists_posix",
    "test_the_view_follows_the_cursor_both_ways",
    "test_the_vkbd_derivation_is_what_makes_text_reachable_without_a_keyboard",
+   "test_the_walk_is_sorted_even_when_the_filesystem_is_not",
    "test_the_wallpaper_source_keeps_the_streamed_path",
    "test_the_weight_is_monotonic_and_pinned_at_both_ends",
    "test_the_width_bound_is_derived_from_the_stride_type",
@@ -61809,6 +61809,7 @@
    "test_two_buttons_with_the_same_intent_are_refused",
    "test_two_cdc_devices_with_nothing_configured_are_refused_and_both_listed",
    "test_two_clicks_too_far_apart_do_not_latch",
+   "test_two_creation_orders_give_the_same_image_bytes",
    "test_two_duneos_devices_are_refused_and_listed",
    "test_two_expiring_at_once_each_fire_once",
    "test_two_instances_do_not_interact",

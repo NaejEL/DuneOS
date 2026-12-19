@@ -35,6 +35,10 @@ The pool is `heap_size: 28672`, sized for 64 px. A 480x800 panel (Guition) shows
 - AC4.3: no board declares `sd_card.freq_khz`, so every board's effective clock stays 20 MHz (SDMMC Guition 20000 too; its 40000 in `board.yaml` is the WiFi companion's SDIO clock). A faster card clock is a per-board opt-in, gated on a board run.
 - AC4.4: `BL-SD-FREQ-UNAPPLIED` is removed from `docs/backlog.md`; `docs/dev/adding-a-board.md` documents the key.
 
+## 5. Deterministic sysbin packing
+
+- AC5.1: `flashimg._pack` walks the staging tree in sorted directory and file order, so the same tree always gives byte-identical image bytes (the bytes change once against main). Pytest `test_sysbin_pack_deterministic.py` builds one tree in two creation orders and with a scrambled walk and compares the images.
+
 ## Gates and board checks
 
 Host + pytest + `dbt test` green; CI FLOOR raised by the new pytest count. LEG-37 board run on the CardPuter and the T-Embed: 3 boots to the launcher, `true; echo $?`, `false; echo $?`, `free`, SD read, app load, `run test_crash` back to the prompt, no canary or watchdog report.

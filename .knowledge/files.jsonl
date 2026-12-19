@@ -1,4 +1,4 @@
-{"lang": "markdown", "lines": 518, "path": "CHANGELOG.md", "sha256": "b96adb7adf51be59c746d8ae86babafea019f2797283b2c2aede6cb5113c3f92", "size": 56523}
+{"lang": "markdown", "lines": 518, "path": "CHANGELOG.md", "sha256": "0c6f0575f4a87a68a74cc4225a24b443d8706181010da00ec1e8e2771548ba76", "size": 56623}
 {"lang": "markdown", "lines": 355, "path": "CLAUDE.md", "sha256": "35ab35b163356efca890bb9720d805ef75a5b3143f951fc6f4a2e400ecf1219e", "size": 61516}
 {"lang": "other", "lines": 71, "path": "CMakeLists.txt", "sha256": "03c882dbb6fe5a590f06a6340177daa8ed1d74141dc460da2355d575bd2654d9", "size": 3042}
 {"lang": "markdown", "lines": 83, "path": "CONTRIBUTING.md", "sha256": "f74312c7795e2a26248539e3896bdc65cbd25752cb9280241bbd1b60d0b1ac5c", "size": 3868}
@@ -1034,7 +1034,7 @@
 {"lang": "markdown", "lines": 142, "path": "specs/SPEC-shell-bg-01.md", "sha256": "be29c8761c26607a8f5296754d71bca8883e9c506b912b6a674949bce6d673cc", "size": 17512}
 {"lang": "markdown", "lines": 230, "path": "specs/SPEC-shell-spawn-01.md", "sha256": "e56af4e0c386b46ed030b314101cd0c176b78cc042122c50ee6bff4236e09907", "size": 35044}
 {"lang": "markdown", "lines": 116, "path": "specs/SPEC-shots-01.md", "sha256": "1b1aa3e135df06d2977672290b1e2a37c008df8d95276629f709f16f449323a4", "size": 14059}
-{"lang": "markdown", "lines": 40, "path": "specs/SPEC-small-fixes-01.md", "sha256": "bb49126a5452a1dba7eed0efc89fc4b12aa7c6867275a50269f8daeee1868129", "size": 3497}
+{"lang": "markdown", "lines": 44, "path": "specs/SPEC-small-fixes-01.md", "sha256": "ffd3769ab148942f837975e03a47d900d0217114edb5155afea44661fecffa74", "size": 3847}
 {"lang": "markdown", "lines": 123, "path": "specs/SPEC-splash-01-procedural-mark.md", "sha256": "e6afebd891cd2fc2a202e1085c302e10ad9cb08548ffb389e64fd4904769fa05", "size": 8414}
 {"lang": "markdown", "lines": 52, "path": "specs/SPEC-st7789-01-warnings.md", "sha256": "6c861524c720cc855c4186f4ec601c50a01219c6f1363c740a4fb3082c730b4a", "size": 8052}
 {"lang": "markdown", "lines": 70, "path": "specs/SPEC-stack-01-main-task-stack.md", "sha256": "6f035606756bea6a6ca2d56051dc7303192636f097b732d55245ceee6f81f0f6", "size": 9013}
@@ -1285,7 +1285,7 @@
 {"lang": "python", "lines": 143, "path": "tools/dbt/constants.py", "sha256": "6726608e3aa44a3e1875704c922d8984931a3a2340752cf5deea864e26846fe7", "size": 6301}
 {"lang": "python", "lines": 97, "path": "tools/dbt/deploy.py", "sha256": "d97d2b457910de38c38eb3f1ea9ff1b2bfc747f286d1924bfe25586a4b02f3c9", "size": 3569}
 {"lang": "python", "lines": 40, "path": "tools/dbt/elfinfo.py", "sha256": "23bc6b577670fc5c5c560b47b827f02b431cbdcb97de4a47bebb875319814fc7", "size": 1194}
-{"lang": "python", "lines": 803, "path": "tools/dbt/flashimg.py", "sha256": "3e7c3aac67cf0807a3308627e837c1ff6ec4a6e437cf0c2ede5f3b3dcb6dcf1f", "size": 33789}
+{"lang": "python", "lines": 804, "path": "tools/dbt/flashimg.py", "sha256": "39080b08160522c0942a6ecf92c9ca80a85c5443b1b54f785ee8d46e2c16405d", "size": 33816}
 {"lang": "python", "lines": 392, "path": "tools/dbt/icons.py", "sha256": "d0bf6bef41aa7e9768cde46f77698b9d4695155df9bfdcde7dca72121dec1065", "size": 17178}
 {"lang": "python", "lines": 280, "path": "tools/dbt/img.py", "sha256": "a82a6b07c881150a82eec8ec40dfcb13e8992bf4f64b61e648e3a4d0fea46c6c", "size": 9750}
 {"lang": "python", "lines": 235, "path": "tools/dbt/input_map.py", "sha256": "3dc73d2fba4308c3bb686a4babb3fdcdfddc33076b6c501378c74f6af307e504", "size": 9239}
@@ -1487,6 +1487,7 @@
 {"lang": "python", "lines": 103, "path": "tools/dbt/tests/test_strip_app_elf.py", "sha256": "b6d18f5002b17b1ac8aa4e9bf55685f70fd5aa29b891bf883ba32524ea1cef34", "size": 3875}
 {"lang": "python", "lines": 114, "path": "tools/dbt/tests/test_subghz_rx_board.py", "sha256": "c7569c9da57fa5d4d1b525f411488762de7bd2fc5656e3f42ea80cd48da10436", "size": 3999}
 {"lang": "python", "lines": 279, "path": "tools/dbt/tests/test_symcheck.py", "sha256": "0d6fc52198ffcd4204e42949f87c207017027890bce88985fad5bd23910ce1b6", "size": 10543}
+{"lang": "python", "lines": 56, "path": "tools/dbt/tests/test_sysbin_pack_deterministic.py", "sha256": "749df17aea64f20b0e5d3eaa8d209e3beca8585b7212c426f05210f304c407de", "size": 1672}
 {"lang": "python", "lines": 152, "path": "tools/dbt/tests/test_tembed_ui_02_heap.py", "sha256": "36e602870966c30c71cdc890eee00da2b7fe2b65a48c4717ae2ee4e64fc08084", "size": 6500}
 {"lang": "python", "lines": 180, "path": "tools/dbt/tests/test_tembed_ui_02_launcher.py", "sha256": "0d53234ff9ffbab84438d3cc6219b3a767cc732d7c2d609b3d5ff5eeb0a25db1", "size": 6942}
 {"lang": "python", "lines": 95, "path": "tools/dbt/tests/test_tembed_usb_otg.py", "sha256": "faedf9190e95cd83bd4d38c5781d555cd2ca6ebf32111a00bf287a501afcb1c8", "size": 3412}
