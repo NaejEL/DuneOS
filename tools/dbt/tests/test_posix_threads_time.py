@@ -282,7 +282,7 @@ def test_the_inventory_reports_slice_a_and_b():
         assert status(name) == "provided", name
     for name, note in PARTIAL_ROWS.items():
         assert status(name) == "partial", name
-        assert rows[name][-1] == note, name
+        assert rows[name][8] == note, name
     for name in ABSENT_ROWS:
         assert status(name) == "absent", name
     assert rows["clock_settime"][6] == "TIME"

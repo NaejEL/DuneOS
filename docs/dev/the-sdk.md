@@ -113,6 +113,10 @@ mode.** A captured app that calls it gets `EPERM` from the kernel, see the
 contract below. Raw FreeRTOS primitives (`xTaskCreate`, `vTaskDelay`) are not
 part of the ABI; FreeRTOS is an implementation detail.
 
+A thread does not outlive its app: when the app ends, the kernel stops every
+thread the app created that is still running before the app's memory is
+released, so join or stop your threads yourself if they have cleanup to do.
+
 What an app can use: threads (`pthread_create`, `_join`, `_detach`, `_exit`,
 `_self`, `_equal`) and their attributes (`pthread_attr_*`: stack size and detach
 state), mutexes with `pthread_mutexattr_settype`, `pthread_mutex_timedlock`,

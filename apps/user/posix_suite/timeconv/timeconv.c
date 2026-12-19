@@ -26,11 +26,13 @@ PSX_CASE(time_gm, "gmtime,gmtime_r,time,difftime")
     PSX_CHECK(copy.tm_wday == 0 && copy.tm_yday == 251);
     PSX_CHECK(gmtime_r(&stamp, &tmv) == &tmv);
     PSX_CHECK(tmv.tm_sec == copy.tm_sec && tmv.tm_yday == copy.tm_yday && tmv.tm_hour == copy.tm_hour);
+    struct timespec wall;
+    PSX_REQUIRE(clock_gettime(CLOCK_REALTIME, &wall) == 0);
     time_t now = time(NULL);
-    PSX_CHECK(now > 1000000000);
+    PSX_CHECK(now >= wall.tv_sec && now - wall.tv_sec <= 2);
     time_t via_ptr = 0;
     time_t ret = time(&via_ptr);
-    PSX_CHECK(ret == via_ptr);
+    PSX_CHECK(ret == via_ptr && ret >= now);
     PSX_CHECK(difftime(stamp + 90, stamp) == 90.0);
     PSX_CHECK(difftime(stamp, stamp + 5) == -5.0);
     return PSX_PASS;

@@ -10,6 +10,8 @@
 #define WORKERS   4
 #define ROUNDS    200
 #define STACK     8192
+/* Above the default, at the host libc's minimum, and within what a board without external RAM can lend. */
+#define BIG_STACK 16384
 
 static volatile int s_flag;
 
@@ -70,9 +72,9 @@ PSX_CASE(thr_stacksize, "pthread_attr_setstacksize,pthread_attr_getstacksize,pth
     pthread_t t;
     size_t got = 0;
     PSX_REQUIRE(pthread_attr_init(&attr) == 0);
-    PSX_CHECK(pthread_attr_setstacksize(&attr, 4 * STACK) == 0);
+    PSX_CHECK(pthread_attr_setstacksize(&attr, BIG_STACK) == 0);
     PSX_CHECK(pthread_attr_getstacksize(&attr, &got) == 0);
-    PSX_CHECK(got == 4 * STACK);
+    PSX_CHECK(got == BIG_STACK);
     PSX_CHECK(pthread_create(&t, &attr, return_arg, NULL) == 0);
     PSX_CHECK(pthread_join(t, NULL) == 0);
     pthread_attr_destroy(&attr);
@@ -306,11 +308,13 @@ PSX_CASE(thr_keys, "pthread_key_create,pthread_key_delete,pthread_getspecific,pt
     return PSX_PASS;
 }
 
+static volatile int s_stop;
+
 static void *cancellable(void *arg)
 {
     (void)arg;
     s_flag = 1;
-    for (;;) {
+    while (!s_stop) {
         pthread_testcancel();
         psx_sleep_ms(5);
     }
@@ -329,11 +333,17 @@ PSX_CASE(thr_cancel, "pthread_cancel,pthread_testcancel,pthread_setcancelstate,p
     PSX_CHECK(old == PTHREAD_CANCEL_DEFERRED);
 
     s_flag = 0;
+    s_stop = 0;
     PSX_REQUIRE(pthread_create(&t, NULL, cancellable, NULL) == 0);
     PSX_REQUIRE(psx_wait_flag(&s_flag, 1, WAIT_MS));
-    PSX_CHECK(pthread_cancel(t) == 0);
+    int rc = pthread_cancel(t);
+    /* Whatever cancel answered, the thread is ended and joined before the case
+     * returns: a thread left running outlives its app. */
+    s_stop = 1;
     void *out = NULL;
     PSX_CHECK(pthread_join(t, &out) == 0);
+    PSX_NOSYS(rc);
+    PSX_CHECK(rc == 0);
     PSX_CHECK(out == PTHREAD_CANCELED);
     return PSX_PASS;
 }

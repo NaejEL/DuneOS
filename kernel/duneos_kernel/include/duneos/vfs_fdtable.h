@@ -32,6 +32,7 @@ typedef struct {
 typedef struct {
     osal_spinlock_t   lock;
     int8_t            file_of[DUNEOS_VFS_FD_MAX];   /* fd -> index in files, -1 = free */
+    uint64_t          cloexec;                      /* bit fd: FD_CLOEXEC, a property of the fd, not of the file */
     duneos_vfs_file_t files[DUNEOS_VFS_FD_MAX];
 } duneos_vfs_fdtable_t;
 
@@ -51,6 +52,12 @@ int duneos_vfs_fd_close(duneos_vfs_fdtable_t *t, int fd);
 /* F_DUPFD: the lowest free fd at or above `min_fd`. -EBADF, -EINVAL when
  * `min_fd` is outside the table, -EMFILE when none is free from there up. */
 int duneos_vfs_fd_dup(duneos_vfs_fdtable_t *t, int fd, int min_fd);
+
+/* The FD_CLOEXEC flag of an fd: 0 or 1, -EBADF when it is not open. It is
+ * recorded and reported, nothing here ever execs; every new fd (open, dup,
+ * dup2) starts without it. */
+int duneos_vfs_fd_get_cloexec(duneos_vfs_fdtable_t *t, int fd);
+int duneos_vfs_fd_set_cloexec(duneos_vfs_fdtable_t *t, int fd, bool on);
 
 /* Makes `newfd` name the file `oldfd` names, closing what `newfd` named
  * (that close's result is dropped, as POSIX does). `oldfd == newfd` is a

@@ -145,6 +145,10 @@ duneos_exit_log_t duneos_supervisor_exit_log_level(bool foreground_child, int co
  */
 #define DUNEOS_STOP_GRACE_MS 1000u
 
+/* POSIX-07: how long an exiting app's reap waits for a thread that has not yet
+ * recorded its task, before the app's memory is freed regardless. */
+#define DUNEOS_THREAD_REAP_WAIT_MS 100
+
 /* POSIX-03: a blocking wait of an app's own task (cond var, semaphore, join,
  * sleep) is cut into slices of this length; the task reaches a safe point
  * between two of them, so a stop completes well inside the grace period. */

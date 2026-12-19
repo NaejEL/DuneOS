@@ -2,18 +2,6 @@
  "boards": {
   "lilygo-t-embed-cc1101": {
    "apps": {
-    "posixts_fdio": {
-     "cases": {
-      "fdio_bad_fd": "PASS",
-      "fdio_dup": "PASS",
-      "fdio_fcntl": "FAIL",
-      "fdio_null_zero": "FAIL",
-      "fdio_poll_dev": "PASS",
-      "fdio_poll_tmp": "PASS",
-      "fdio_select_dev": "PASS"
-     },
-     "digest": "7b48e2caa5e93bec"
-    },
     "posixts_fs": {
      "cases": {
       "fs_cleanup": "PASS",
@@ -178,18 +166,6 @@
       "spawn_wait_options": "PASS"
      },
      "digest": "1eca0f1de81f5550"
-    },
-    "posixts_sync": {
-     "cases": {
-      "sync_condattr_clock": "PASS",
-      "sync_rwlock_basic": "FAIL",
-      "sync_rwlock_timed": "PASS",
-      "sync_rwlock_try": "PASS",
-      "sync_sem_counting": "PASS",
-      "sync_sem_threads": "PASS",
-      "sync_sem_timedwait": "PASS"
-     },
-     "digest": "e92842373bd11e2b"
     },
     "posixts_threads": {
      "cases": {
@@ -231,18 +207,6 @@
   },
   "m5stack-cardputer": {
    "apps": {
-    "posixts_fdio": {
-     "cases": {
-      "fdio_bad_fd": "PASS",
-      "fdio_dup": "PASS",
-      "fdio_fcntl": "FAIL",
-      "fdio_null_zero": "FAIL",
-      "fdio_poll_dev": "PASS",
-      "fdio_poll_tmp": "PASS",
-      "fdio_select_dev": "PASS"
-     },
-     "digest": "7b48e2caa5e93bec"
-    },
     "posixts_fs": {
      "cases": {
       "fs_cleanup": "PASS",
@@ -407,18 +371,6 @@
       "spawn_wait_options": "PASS"
      },
      "digest": "1eca0f1de81f5550"
-    },
-    "posixts_sync": {
-     "cases": {
-      "sync_condattr_clock": "PASS",
-      "sync_rwlock_basic": "FAIL",
-      "sync_rwlock_timed": "PASS",
-      "sync_rwlock_try": "PASS",
-      "sync_sem_counting": "PASS",
-      "sync_sem_threads": "PASS",
-      "sync_sem_timedwait": "PASS"
-     },
-     "digest": "e92842373bd11e2b"
     },
     "posixts_threads": {
      "cases": {

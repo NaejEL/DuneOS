@@ -1,5 +1,6 @@
 #include <errno.h>
 #include <fcntl.h>
+#include <pthread.h>
 #include <sched.h>
 #include <signal.h>
 #include <spawn.h>
@@ -21,7 +22,17 @@ extern char **environ;
 #define IN_NAME    "posixts_spawn.in"
 #define SETTLE_MS  300
 
+#define LONG_MS    3000
+#define KILL_WAIT  2000
+
 /* ----- the child side: run as `posixts_spawn child <mode>` ---------------- */
+
+static void *spin_until_the_app_ends(void *arg)
+{
+    (void)arg;
+    for (;;) psx_sleep_ms(5);
+    return NULL;
+}
 
 static int child_main(const char *mode)
 {
@@ -30,6 +41,16 @@ static int child_main(const char *mode)
     if (strcmp(mode, "_exit4") == 0) _exit(4);
     if (strcmp(mode, "_Exit5") == 0) _Exit(5);
     if (strcmp(mode, "abort") == 0) abort();
+    if (strcmp(mode, "long") == 0) {
+        psx_sleep_ms(LONG_MS);
+        exit(5);
+    }
+    if (strcmp(mode, "leakthread") == 0) {
+        pthread_t t;
+        if (pthread_create(&t, NULL, spin_until_the_app_ends, NULL) != 0) exit(98);
+        psx_sleep_ms(50);
+        exit(0);
+    }
     if (strcmp(mode, "sleep") == 0) {
         psx_sleep_ms(SETTLE_MS);
         exit(5);
@@ -219,7 +240,7 @@ PSX_CASE_BOARD(spawn_attr_signals,
     return PSX_PASS;
 }
 
-PSX_CASE_BOARD(spawn_end_modes, "exit,_exit,_Exit,abort,waitpid,posix_spawnp",
+PSX_CASE_BOARD(spawn_end_modes, "exit,_exit,_Exit,waitpid,posix_spawnp",
                "spawns a DuneOS app image; a host has none")
 {
     pid_t pid = 0;
@@ -230,8 +251,55 @@ PSX_CASE_BOARD(spawn_end_modes, "exit,_exit,_Exit,abort,waitpid,posix_spawnp",
     PSX_CHECK(waitpid(pid, &st, 0) == pid && WIFEXITED(st) && WEXITSTATUS(st) == 4);
     PSX_REQUIRE(spawn_mode("_Exit5", &pid, NULL, NULL) == 0);
     PSX_CHECK(waitpid(pid, &st, 0) == pid && WIFEXITED(st) && WEXITSTATUS(st) == 5);
+    return PSX_PASS;
+}
+
+PSX_CASE_BOARD(spawn_abort_status, "abort,waitpid,posix_spawnp",
+               "spawns a DuneOS app image; a host has none")
+{
+    pid_t pid = 0;
+    int st = -1;
     PSX_REQUIRE(spawn_mode("abort", &pid, NULL, NULL) == 0);
-    PSX_CHECK(waitpid(pid, &st, 0) == pid && WIFSIGNALED(st) && WTERMSIG(st) == SIGABRT);
+    PSX_CHECK(waitpid(pid, &st, 0) == pid);
+    /* The child ended itself with 128 + SIGABRT: DuneOS reports it as an exit,
+     * where POSIX says WIFSIGNALED with SIGABRT (the inventory names it). */
+    PSX_CHECK(WIFEXITED(st) && WEXITSTATUS(st) == 128 + SIGABRT);
+    return PSX_PASS;
+}
+
+PSX_CASE_BOARD(spawn_kill_child, "kill,waitpid,posix_spawnp",
+               "spawns a DuneOS app image; a host has none")
+{
+    pid_t pid = 0;
+    int st = -1;
+    PSX_REQUIRE(spawn_mode("long", &pid, NULL, NULL) == 0);
+    PSX_CHECK(kill(pid, 0) == 0);
+    errno = 0;
+    PSX_CHECK(kill(pid, 9999) == -1 && errno == EINVAL);
+    long start = psx_now_ms();
+    PSX_CHECK(kill(pid, SIGTERM) == 0);
+    PSX_CHECK(waitpid(pid, &st, 0) == pid);
+    PSX_CHECK(WIFSIGNALED(st) && WTERMSIG(st) == SIGTERM);
+    PSX_CHECK(psx_now_ms() - start < KILL_WAIT);
+    errno = 0;
+    PSX_CHECK(kill(pid, 0) == -1 && errno == ESRCH);
+    return PSX_PASS;
+}
+
+/* The child ends with a thread still running. The thread's code and stack lie in
+ * the child's pools, which the next launch reuses: this case once reset the board
+ * during the launch after it. */
+PSX_CASE_BOARD(spawn_exit_with_live_thread, "pthread_create,posix_spawnp,waitpid,exit",
+               "spawns a DuneOS app image; a host has none")
+{
+    pid_t pid = 0;
+    int st = -1;
+    for (int round = 0; round < 3; round++) {
+        PSX_REQUIRE(spawn_mode("leakthread", &pid, NULL, NULL) == 0);
+        PSX_CHECK(waitpid(pid, &st, 0) == pid && WIFEXITED(st) && WEXITSTATUS(st) == 0);
+        PSX_REQUIRE(spawn_mode("exit3", &pid, NULL, NULL) == 0);
+        PSX_CHECK(waitpid(pid, &st, 0) == pid && WIFEXITED(st) && WEXITSTATUS(st) == 3);
+    }
     return PSX_PASS;
 }
 
@@ -256,7 +324,8 @@ PSX_CASE_BOARD(spawn_wait_options, "waitpid,wait,posix_spawnp",
 static const psx_case_t *const s_cases[] = {
     &psx_d_spawn_exit_status, &psx_d_spawn_by_path, &psx_d_spawn_file_actions,
     &psx_d_spawn_attr_basic,  &psx_d_spawn_attr_sched, &psx_d_spawn_attr_signals,
-    &psx_d_spawn_end_modes,   &psx_d_spawn_wait_options,
+    &psx_d_spawn_end_modes,   &psx_d_spawn_abort_status, &psx_d_spawn_kill_child,
+    &psx_d_spawn_exit_with_live_thread, &psx_d_spawn_wait_options,
 };
 
 PSX_MAIN_CHILD("posixts_spawn", s_cases, child_main)
