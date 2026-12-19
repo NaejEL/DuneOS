@@ -111,6 +111,7 @@ apps_sd:
 - subghz_scan
 - subghz_replay
 - nfc_read
+- nfc
 - nfc_bridge
 - ir_read
 - ir_remote

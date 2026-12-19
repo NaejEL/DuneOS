@@ -18,7 +18,7 @@ cards first, then for FeliCa and ISO14443 type B.
 | --- | --- |
 | NTAG213, NTAG215, NTAG216, Ultralight, Ultralight EV1 | Every page, the signature and the counters. A protected tag is retried once with the factory password `FFFFFFFF`. |
 | MIFARE Classic Mini, 1K, 4K | Sector by sector, with key A and then key B. The keys come from a dictionary, below. |
-| ISO14443-4A (smart cards, DESFire) | The ATS. For a DESFire, its version, free memory and application ids are read for display only. |
+| Type 4A smart cards (DESFire) | The ATS. For a DESFire, its version, free memory and application ids are read for display only. |
 | FeliCa, ISO14443-3B | Shown (IDm and PMm, or PUPI), not saved. |
 
 The reader never writes to a card.
@@ -78,10 +78,10 @@ not pretend otherwise:
 - ISO15693 (vicinity) cards, such as SLIX, and 125 kHz cards, such as EM4100 and
   HID, cannot be read. The PN532 works at 13.56 MHz and has no ISO15693 mode.
 - MIFARE Classic and NTAG cannot be emulated: the PN532 has no Crypto1 in target
-  mode, and its target mode is built around ISO14443-4.
+  mode, and its target mode is built around the ISO 14443 level 4 protocol.
 - A UID cannot be emulated either: the chip forces the first byte to `08` and
   only makes 4-byte UIDs of the form `08 xx xx xx`.
 - No key-recovery attack runs on the device. A known-key session from a PC goes
-  through the [NFC USB relay](../nfc-usb-relay.md) and libnfc.
+  through the NFC USB relay and libnfc.
 
 The app is meant for cards you own.
