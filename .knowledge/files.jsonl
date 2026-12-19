@@ -756,7 +756,7 @@
 {"lang": "yaml", "lines": 31, "path": "profiles/t-embed-recovery/profile.yaml", "sha256": "62187b53dcfbdb12c1ce31278a6b70aebd38be5f2dcc29c400ea029f2757e01c", "size": 897}
 {"lang": "yaml", "lines": 77, "path": "profiles/t-embed-release/profile.yaml", "sha256": "3ebcff829cb56f7b0399fa495beaa2212aad46bebf136e81c3d9d430a301788c", "size": 1385}
 {"lang": "markdown", "lines": 75, "path": "project/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
-{"lang": "markdown", "lines": 251, "path": "project/legacy-audit.md", "sha256": "385caee371060bf0e24e6c4e46e87b11c140ac850ee683a4bcb12959e48c3327", "size": 31530}
+{"lang": "markdown", "lines": 251, "path": "project/legacy-audit.md", "sha256": "54b61978decd0ed1f8951b2c9ff86e2cc6f3171b9a899cff3590104343525678", "size": 31530}
 {"lang": "markdown", "lines": 226, "path": "project/port-inventory.md", "sha256": "3f910a0c252fc59152cad975bca9aa743ce65e3c6ed4ebcea73b8cfa54ee87e1", "size": 19897}
 {"lang": "markdown", "lines": 294, "path": "project/psram-app-exec-study.md", "sha256": "9f065e52ed532b64e6b44cdeabe44d41385c956c8d269484f3e06cf73e292dfb", "size": 22289}
 {"lang": "markdown", "lines": 177, "path": "project/roadmap-closed.md", "sha256": "a984e88fae22ac39bcc8415f7cb0c7bf04fa83942ace8009966b475766968f85", "size": 24766}
