@@ -28656,6 +28656,51 @@
    "src": "specs/SPEC-subghz-03-raw-capture.md"
   },
   {
+   "count": 1,
+   "dst": "CAPTURE_RING_WORDS",
+   "src": "specs/SPEC-subghz-04-flipper-parity.md"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-subghz-04-flipper-parity.md"
+  },
+  {
+   "count": 1,
+   "dst": "LIRC_CAN_SEND_PULSE",
+   "src": "specs/SPEC-subghz-04-flipper-parity.md"
+  },
+  {
+   "count": 1,
+   "dst": "LIRC_MODE2_OVERFLOW",
+   "src": "specs/SPEC-subghz-04-flipper-parity.md"
+  },
+  {
+   "count": 1,
+   "dst": "SUB_CAPTURE_MAX_SAMPLES",
+   "src": "specs/SPEC-subghz-04-flipper-parity.md"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_config_rssi_scan",
+   "src": "specs/SPEC-subghz-04-flipper-parity.md"
+  },
+  {
+   "count": 2,
+   "dst": "cc1101_config_rx_async",
+   "src": "specs/SPEC-subghz-04-flipper-parity.md"
+  },
+  {
+   "count": 1,
+   "dst": "cc1101_force_gdo2",
+   "src": "specs/SPEC-subghz-04-flipper-parity.md"
+  },
+  {
+   "count": 4,
+   "dst": "cc1101_transmit_raw",
+   "src": "specs/SPEC-subghz-04-flipper-parity.md"
+  },
+  {
    "count": 3,
    "dst": "CAPTURED_MIN_STACK",
    "src": "specs/SPEC-sup-02-supervisor-hardening.md"
@@ -56402,6 +56447,7 @@
    "specs/SPEC-stack-01-main-task-stack.md",
    "specs/SPEC-subghz-02-transmit-and-sub-files.md",
    "specs/SPEC-subghz-03-raw-capture.md",
+   "specs/SPEC-subghz-04-flipper-parity.md",
    "specs/SPEC-sup-02-supervisor-hardening.md",
    "specs/SPEC-sup-03-breaker-clean-exit.md",
    "specs/SPEC-sup-03-restart-keeps-arena.md",

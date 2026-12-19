@@ -1062,6 +1062,7 @@
 {"lang": "markdown", "lines": 70, "path": "specs/SPEC-stack-01-main-task-stack.md", "sha256": "6f035606756bea6a6ca2d56051dc7303192636f097b732d55245ceee6f81f0f6", "size": 9013}
 {"lang": "markdown", "lines": 87, "path": "specs/SPEC-subghz-02-transmit-and-sub-files.md", "sha256": "3abf9a15056419233e95ce477313ebb6a8768c947f2b0ec51561bfb6488eb089", "size": 14880}
 {"lang": "markdown", "lines": 136, "path": "specs/SPEC-subghz-03-raw-capture.md", "sha256": "ee346df12e29f40eed68f1da276ca6980927e0f250d48b7080055f76081a97bb", "size": 14608}
+{"lang": "markdown", "lines": 240, "path": "specs/SPEC-subghz-04-flipper-parity.md", "sha256": "d1389c21c883e1f2d10da5962543fde91235a27d925549479f25d9e05233adc8", "size": 25679}
 {"lang": "markdown", "lines": 122, "path": "specs/SPEC-sup-02-supervisor-hardening.md", "sha256": "64db1f57cadb0f2129d49e62f6981dd127bd04457d56ff4592d44eba02c4e3e4", "size": 13666}
 {"lang": "markdown", "lines": 101, "path": "specs/SPEC-sup-03-breaker-clean-exit.md", "sha256": "7aebf9971618885ba62d96f45b79981ff3b374fb14363fcb6420a7fad5f442d5", "size": 14568}
 {"lang": "markdown", "lines": 59, "path": "specs/SPEC-sup-03-restart-keeps-arena.md", "sha256": "95ee9fe7f0e4ddf8921000c75fcfc1e5ad83acf3da691862408c634abf458d6d", "size": 4642}
