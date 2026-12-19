@@ -1141,7 +1141,7 @@
    "src": "apps/system/bin/i2c/i2c.c"
   },
   {
-   "count": 3,
+   "count": 5,
    "dst": "I2C_CLI_MAX_BYTES",
    "src": "apps/system/bin/i2c/i2c.c"
   },
@@ -1151,13 +1151,53 @@
    "src": "apps/system/bin/i2c/i2c.c"
   },
   {
-   "count": 2,
+   "count": 4,
    "dst": "I2C_CLI_MAX_BYTES",
+   "src": "apps/system/bin/i2c/i2c_cli.c"
+  },
+  {
+   "count": 1,
+   "dst": "I2C_CLI_WATCH_INTERVAL_DEFAULT_MS",
+   "src": "apps/system/bin/i2c/i2c_cli.c"
+  },
+  {
+   "count": 1,
+   "dst": "I2C_CLI_WATCH_INTERVAL_MAX_MS",
+   "src": "apps/system/bin/i2c/i2c_cli.c"
+  },
+  {
+   "count": 1,
+   "dst": "I2C_CLI_WATCH_SECONDS_DEFAULT",
+   "src": "apps/system/bin/i2c/i2c_cli.c"
+  },
+  {
+   "count": 1,
+   "dst": "I2C_CLI_WATCH_SECONDS_MAX",
    "src": "apps/system/bin/i2c/i2c_cli.c"
   },
   {
    "count": 2,
    "dst": "I2C_CLI_MAX_BYTES",
+   "src": "apps/system/bin/i2c/i2c_cli.h"
+  },
+  {
+   "count": 1,
+   "dst": "I2C_CLI_WATCH_INTERVAL_DEFAULT_MS",
+   "src": "apps/system/bin/i2c/i2c_cli.h"
+  },
+  {
+   "count": 1,
+   "dst": "I2C_CLI_WATCH_INTERVAL_MAX_MS",
+   "src": "apps/system/bin/i2c/i2c_cli.h"
+  },
+  {
+   "count": 1,
+   "dst": "I2C_CLI_WATCH_SECONDS_DEFAULT",
+   "src": "apps/system/bin/i2c/i2c_cli.h"
+  },
+  {
+   "count": 1,
+   "dst": "I2C_CLI_WATCH_SECONDS_MAX",
    "src": "apps/system/bin/i2c/i2c_cli.h"
   },
   {
@@ -5122,11 +5162,6 @@
   },
   {
    "count": 1,
-   "dst": "hal_wifi_get_rssi",
-   "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
-  },
-  {
-   "count": 1,
    "dst": "hal_wifi_set_event_cb",
    "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
   },
@@ -5303,11 +5338,6 @@
   {
    "count": 1,
    "dst": "hal_wifi_get_ap_info",
-   "src": "arch/xtensa_esp32s3/hal/hal_wifi_hosted.c"
-  },
-  {
-   "count": 1,
-   "dst": "hal_wifi_get_rssi",
    "src": "arch/xtensa_esp32s3/hal/hal_wifi_hosted.c"
   },
   {
@@ -5573,11 +5603,6 @@
   {
    "count": 1,
    "dst": "hal_wifi_get_ap_info",
-   "src": "docs/adr/013-network-architecture.md"
-  },
-  {
-   "count": 1,
-   "dst": "hal_wifi_get_rssi",
    "src": "docs/adr/013-network-architecture.md"
   },
   {
@@ -7957,11 +7982,6 @@
   },
   {
    "count": 1,
-   "dst": "game_pause_choice",
-   "src": "docs/dev/sdk/input-intents.md"
-  },
-  {
-   "count": 1,
    "dst": "ui_carousel_intent",
    "src": "docs/dev/sdk/input-intents.md"
   },
@@ -9653,11 +9673,6 @@
   {
    "count": 1,
    "dst": "hal_wifi_get_ap_info",
-   "src": "kernel/duneos_kernel/include/duneos/hal_wifi.h"
-  },
-  {
-   "count": 1,
-   "dst": "hal_wifi_get_rssi",
    "src": "kernel/duneos_kernel/include/duneos/hal_wifi.h"
   },
   {
@@ -13447,11 +13462,6 @@
   },
   {
    "count": 1,
-   "dst": "fbx_rect_to_panel",
-   "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_dsi.c"
-  },
-  {
-   "count": 1,
    "dst": "osal_mem_aligned_alloc",
    "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_dsi.c"
   },
@@ -14818,11 +14828,6 @@
   {
    "count": 1,
    "dst": "hal_wifi_get_ap_info",
-   "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
-  },
-  {
-   "count": 1,
-   "dst": "hal_wifi_get_rssi",
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
   {
@@ -20152,16 +20157,6 @@
   },
   {
    "count": 1,
-   "dst": "fbx_rect_to_panel",
-   "src": "lib/fb_xform/fb_xform.c"
-  },
-  {
-   "count": 1,
-   "dst": "fbx_rect_to_panel",
-   "src": "lib/fb_xform/include/duneos/fb_xform.h"
-  },
-  {
-   "count": 1,
    "dst": "ST7701_RDDPM_DISPLAY",
    "src": "lib/st7701/include/duneos/st7701.h"
   },
@@ -21292,11 +21287,6 @@
   },
   {
    "count": 1,
-   "dst": "game_pause_choice",
-   "src": "sdk/game/game_intents.c"
-  },
-  {
-   "count": 1,
    "dst": "snake_steer_absolute",
    "src": "sdk/game/game_intents.c"
   },
@@ -21312,17 +21302,7 @@
   },
   {
    "count": 1,
-   "dst": "game_pause_choice",
-   "src": "sdk/game/include/duneos/game.h"
-  },
-  {
-   "count": 1,
    "dst": "duneos_input_has_keyboard",
-   "src": "sdk/game/include/duneos/game_intents.h"
-  },
-  {
-   "count": 1,
-   "dst": "game_pause_choice",
    "src": "sdk/game/include/duneos/game_intents.h"
   },
   {
@@ -21353,11 +21333,6 @@
   {
    "count": 1,
    "dst": "duneos_input_read",
-   "src": "sdk/game/libgame.c"
-  },
-  {
-   "count": 1,
-   "dst": "game_pause_choice",
    "src": "sdk/game/libgame.c"
   },
   {
@@ -25637,11 +25612,6 @@
   },
   {
    "count": 1,
-   "dst": "hal_wifi_get_rssi",
-   "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
-  },
-  {
-   "count": 1,
    "dst": "hal_wifi_set_event_cb",
    "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
   },
@@ -25688,11 +25658,6 @@
   {
    "count": 2,
    "dst": "hal_wifi_disconnect",
-   "src": "specs/SPEC-net-n2-drv-wifi-osal.md"
-  },
-  {
-   "count": 2,
-   "dst": "hal_wifi_get_rssi",
    "src": "specs/SPEC-net-n2-drv-wifi-osal.md"
   },
   {
@@ -26033,11 +25998,6 @@
   {
    "count": 2,
    "dst": "DUNEOS_ABI_VERSION",
-   "src": "specs/SPEC-port-p4-01-guition-headless.md"
-  },
-  {
-   "count": 1,
-   "dst": "exec_in_data_pool",
    "src": "specs/SPEC-port-p4-01-guition-headless.md"
   },
   {
@@ -30472,11 +30432,6 @@
   },
   {
    "count": 1,
-   "dst": "hal_wifi_get_rssi",
-   "src": "tests/host/test_drv_wifi.c"
-  },
-  {
-   "count": 1,
    "dst": "hal_wifi_set_event_cb",
    "src": "tests/host/test_drv_wifi.c"
   },
@@ -30941,11 +30896,6 @@
    "src": "tests/host/test_exec_psram.c"
   },
   {
-   "count": 15,
-   "dst": "fbx_rect_to_panel",
-   "src": "tests/host/test_fb_xform.c"
-  },
-  {
    "count": 2,
    "dst": "test_a_portrait_screen_on_its_own_panel_is_the_identity",
    "src": "tests/host/test_fb_xform.c"
@@ -31093,11 +31043,6 @@
   {
    "count": 3,
    "dst": "duneos_input_has_keyboard",
-   "src": "tests/host/test_game_intents.c"
-  },
-  {
-   "count": 6,
-   "dst": "game_pause_choice",
    "src": "tests/host/test_game_intents.c"
   },
   {
@@ -38646,11 +38591,6 @@
    "src": "tests/host/test_wifi_hosted.c"
   },
   {
-   "count": 1,
-   "dst": "hal_wifi_get_rssi",
-   "src": "tests/host/test_wifi_hosted.c"
-  },
-  {
    "count": 2,
    "dst": "hal_wifi_hosted_link_up",
    "src": "tests/host/test_wifi_hosted.c"
@@ -40433,11 +40373,6 @@
   {
    "count": 1,
    "dst": "duneos_supervisor_arena_alloc",
-   "src": "tools/dbt/rambudget.py"
-  },
-  {
-   "count": 4,
-   "dst": "exec_in_data_pool",
    "src": "tools/dbt/rambudget.py"
   },
   {
@@ -48521,11 +48456,6 @@
    "src": "tools/dbt/tests/test_rambudget.py"
   },
   {
-   "count": 3,
-   "dst": "exec_in_data_pool",
-   "src": "tools/dbt/tests/test_rambudget.py"
-  },
-  {
    "count": 1,
    "dst": "test_a_bin_that_is_already_resident_is_not_added_twice",
    "src": "tools/dbt/tests/test_rambudget.py"
@@ -56254,6 +56184,10 @@
    "HOST_STUB_DUNEOS_VFS_H",
    "HOST_STUB_STRLCPY_COMPAT_H",
    "I2C_CLI_MAX_BYTES",
+   "I2C_CLI_WATCH_INTERVAL_DEFAULT_MS",
+   "I2C_CLI_WATCH_INTERVAL_MAX_MS",
+   "I2C_CLI_WATCH_SECONDS_DEFAULT",
+   "I2C_CLI_WATCH_SECONDS_MAX",
    "ICMP_ECHO_REQUEST",
    "ICONCACHE_THEME_LEN",
    "ICON_ALPHA_STRIDE",
@@ -57311,13 +57245,11 @@
    "esp_wifi_set_storage",
    "esp_wifi_sta_get_ap_info",
    "every_third_is_bad",
-   "exec_in_data_pool",
    "exec_psram_ibus_addr",
    "exec_psram_publish",
    "exec_psram_round_size",
    "expected_interface",
    "fake_get_board_plugin",
-   "fbx_rect_to_panel",
    "find_idf_activate_script",
    "find_toolchain_root",
    "finish_object_info",
@@ -57325,7 +57257,6 @@
    "fwupd_catalogue_find",
    "fwupd_parse_image_header",
    "fwupd_recovery_name",
-   "game_pause_choice",
    "gather_directories",
    "generate_for_board",
    "generate_input_topology",
@@ -57345,7 +57276,6 @@
    "hal_wifi_connect_sta",
    "hal_wifi_disconnect",
    "hal_wifi_get_ap_info",
-   "hal_wifi_get_rssi",
    "hal_wifi_hosted_link_up",
    "hal_wifi_raw_ready",
    "hal_wifi_set_event_cb",
