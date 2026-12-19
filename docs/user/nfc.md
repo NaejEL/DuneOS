@@ -1,7 +1,8 @@
-# Reading and saving NFC cards
+# Reading, saving, cloning and emulating NFC cards
 
 The `nfc` app reads the NFC cards you own with a PN532 reader, shows what is on
-them and saves them as files on the SD card. It runs on the LilyGo T-Embed, the
+them, saves them as files on the SD card, clones a saved MIFARE Classic dump
+onto a magic card and plays a saved NDEF tag to a phone. It runs on the LilyGo T-Embed, the
 board that carries a PN532. It is not part of any image: copy it to the card
 with `dbt deploy` like any other side-loaded app, then start it from a shell
 with `run nfc`.
@@ -21,7 +22,7 @@ cards first, then for FeliCa and ISO14443 type B.
 | Type 4A smart cards (DESFire) | The ATS. For a DESFire, its version, free memory and application ids are read for display only. |
 | FeliCa, ISO14443-3B | Shown (IDm and PMm, or PUPI), not saved. |
 
-The reader never writes to a card.
+Reading never writes to a card. Only the **Write to magic card** screen does.
 
 ### MIFARE Classic keys
 
@@ -70,6 +71,56 @@ the actions:
 - **Rename** edits the name. A name that is already taken is refused.
 - **Delete** asks for a confirmation first.
 
+## Write to a magic card
+
+**Write to magic card** copies a saved MIFARE Classic dump, block 0 and the
+sector keys included, onto a blank card whose UID can be changed. Pick the
+dump, then the kind of card:
+
+- **Gen1a**: a card that answers a special wake-up sequence and then takes any
+  block without a key. The app tries that sequence; if the card does not answer
+  it, nothing is written.
+- **Gen2 / CUID**: a card that takes an ordinary write of block 0 once a sector
+  is open. A Gen2 card cannot be told from a plain card without trying, so you
+  choose it. The app opens each sector with the dump's own key, then with the
+  factory key `FFFFFFFFFFFF`.
+
+Hold the blank card on the reader. A confirmation screen shows the UID of the
+dump and the UID of the card you are about to overwrite; press the select key to
+go on, **Back** to cancel.
+
+The app refuses to start, and writes nothing, when the dump could ruin the
+card:
+
+- a byte of the dump is unknown (`??`), as after a read that no key opened;
+- block 0 does not match its UID, so its check byte (BCC) is wrong;
+- the access bits of a sector are not valid. A sector with bad access bits can
+  never be opened again.
+
+**Back** stops the write between two blocks. A card stopped half way carries a
+mix of its old and new data: write it again, or read it to see what it holds.
+A plain MIFARE card (not magic) refuses block 0 and ends the write there.
+
+## Emulate NDEF
+
+**Emulate NDEF** turns the PN532 into an NFC Forum Type 4 tag that holds the NDEF
+message of a saved file, a URL for example. Hold a phone on the T-Embed and it
+opens the same URL it would open from the original tag. **Back** stops it. The tag
+is read-only: a phone cannot write to it.
+
+This plays the message, not the card. The phone sees a different UID,
+`08 xx xx xx`, so it works for URLs, text and Wi-Fi tags but not for a card that
+a door or a reader recognises by its UID. A saved MIFARE Classic file shows
+"emulation not supported by the PN532".
+
+## Checking the reader from a shell
+
+`run nfc probe` draws nothing. It prints the PN532 firmware line, or
+`PN532 no answer (-errno)` when the chip does not reply, and, when a card sits
+on the reader within two seconds, one line with its type and the length of its
+UID. The UID itself is never printed. It is handy over a serial or USB shell
+when you cannot see the screen.
+
 ## What a PN532 cannot do
 
 Some Flipper Zero features are out of reach of this reader, and the app does
@@ -78,7 +129,8 @@ not pretend otherwise:
 - ISO15693 (vicinity) cards, such as SLIX, and 125 kHz cards, such as EM4100 and
   HID, cannot be read. The PN532 works at 13.56 MHz and has no ISO15693 mode.
 - MIFARE Classic and NTAG cannot be emulated: the PN532 has no Crypto1 in target
-  mode, and its target mode is built around the ISO 14443 level 4 protocol.
+  mode, and its target mode is built around the ISO 14443 level 4 protocol. The
+  NDEF message of a file can be played as a Type 4 tag, as described above.
 - A UID cannot be emulated either: the chip forces the first byte to `08` and
   only makes 4-byte UIDs of the form `08 xx xx xx`.
 - No key-recovery attack runs on the device. A known-key session from a PC goes
