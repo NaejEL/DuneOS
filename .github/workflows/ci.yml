@@ -17,8 +17,19 @@ jobs:
       # empty and make stops before running any test, taking the pytest step
       # below down with it.
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
+      - name: Fetch submodules (retry)
+        run: |
+          git config --global --add safe.directory '*'
+          # A timed-out attempt can leave a submodule cloned but not checked out, which the
+          # next update then skips: wipe partial state before each retry and accept only a
+          # tree where every submodule is at its recorded commit.
+          for i in 1 2 3; do
+            if git submodule update --init --recursive --depth 1 --jobs 4 \
+               && ! git submodule status --recursive | grep -q '^[-+U]'; then exit 0; fi
+            echo "retry $i"; git submodule deinit -f --all >/dev/null 2>&1 || true
+            rm -rf .git/modules; sleep 20
+          done
+          exit 1
       - name: Run host unit tests
         run: make -C tests/host test
 
@@ -120,7 +131,8 @@ jobs:
           # PORT-P4-03 added 49 (the DSI display keys and their refusals, the ST7701S table held to its source, the HAL boundary, no screen-sized row buffers, the icon sizes that did not move, the display facts cited, the negated cmake gate) and raised it by 49; its behaviour suites test_fb_xform, test_st7701_init and test_gfx_wide are host C suites, which have no CI floor.
           # PORT-P4-03 added 4 more that run (the icon renderer at every size the board facts produce, three display boards and every panel height) and raised it by 4; the six display-less boards skip, which the floor does not count.
           # BENCH-BUGS added 6 (the CDC OUT transfer is one full-speed packet on the bench boards and on any esp32s3 but not on a high-speed chip, every drawing app presents what it drew) and raised it by 6; test_radar_hint is a host C suite, which has no CI floor.
-          FLOOR=2166
+          # PORT-P4-02 added 30 (the SDMMC card in bspgen: what it emits, what it refuses, no other board changed; the SD host invariants of the kernel source: one guarded transaction, the slot rebuilt per card, the no-card info line, remount over a dead mount, ls reporting a readdir error) and raised it by 30 (2166 from main + 30).
+          FLOOR=2196
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
@@ -268,8 +280,19 @@ jobs:
         board: ${{ fromJSON(needs.discover.outputs.kernel_boards) }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
+      - name: Fetch submodules (retry)
+        run: |
+          git config --global --add safe.directory '*'
+          # A timed-out attempt can leave a submodule cloned but not checked out, which the
+          # next update then skips: wipe partial state before each retry and accept only a
+          # tree where every submodule is at its recorded commit.
+          for i in 1 2 3; do
+            if git submodule update --init --recursive --depth 1 --jobs 4 \
+               && ! git submodule status --recursive | grep -q '^[-+U]'; then exit 0; fi
+            echo "retry $i"; git submodule deinit -f --all >/dev/null 2>&1 || true
+            rm -rf .git/modules; sleep 20
+          done
+          exit 1
 
       - name: Cache pip
         uses: actions/cache@v4
@@ -315,8 +338,19 @@ jobs:
         board: ${{ fromJSON(needs.discover.outputs.qemu_boards) }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
+      - name: Fetch submodules (retry)
+        run: |
+          git config --global --add safe.directory '*'
+          # A timed-out attempt can leave a submodule cloned but not checked out, which the
+          # next update then skips: wipe partial state before each retry and accept only a
+          # tree where every submodule is at its recorded commit.
+          for i in 1 2 3; do
+            if git submodule update --init --recursive --depth 1 --jobs 4 \
+               && ! git submodule status --recursive | grep -q '^[-+U]'; then exit 0; fi
+            echo "retry $i"; git submodule deinit -f --all >/dev/null 2>&1 || true
+            rm -rf .git/modules; sleep 20
+          done
+          exit 1
 
       - name: Install Python deps
         run: |
@@ -364,8 +398,19 @@ jobs:
     container: espressif/idf:v6.0.1
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
+      - name: Fetch submodules (retry)
+        run: |
+          git config --global --add safe.directory '*'
+          # A timed-out attempt can leave a submodule cloned but not checked out, which the
+          # next update then skips: wipe partial state before each retry and accept only a
+          # tree where every submodule is at its recorded commit.
+          for i in 1 2 3; do
+            if git submodule update --init --recursive --depth 1 --jobs 4 \
+               && ! git submodule status --recursive | grep -q '^[-+U]'; then exit 0; fi
+            echo "retry $i"; git submodule deinit -f --all >/dev/null 2>&1 || true
+            rm -rf .git/modules; sleep 20
+          done
+          exit 1
 
       - name: Validate every in-scope profile
         env:
@@ -408,8 +453,19 @@ jobs:
         profile: ${{ fromJSON(needs.discover.outputs.build_profiles) }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
+      - name: Fetch submodules (retry)
+        run: |
+          git config --global --add safe.directory '*'
+          # A timed-out attempt can leave a submodule cloned but not checked out, which the
+          # next update then skips: wipe partial state before each retry and accept only a
+          # tree where every submodule is at its recorded commit.
+          for i in 1 2 3; do
+            if git submodule update --init --recursive --depth 1 --jobs 4 \
+               && ! git submodule status --recursive | grep -q '^[-+U]'; then exit 0; fi
+            echo "retry $i"; git submodule deinit -f --all >/dev/null 2>&1 || true
+            rm -rf .git/modules; sleep 20
+          done
+          exit 1
 
       - name: Cache pip
         uses: actions/cache@v4
@@ -446,8 +502,19 @@ jobs:
         board: ${{ fromJSON(needs.discover.outputs.kernel_boards) }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
+      - name: Fetch submodules (retry)
+        run: |
+          git config --global --add safe.directory '*'
+          # A timed-out attempt can leave a submodule cloned but not checked out, which the
+          # next update then skips: wipe partial state before each retry and accept only a
+          # tree where every submodule is at its recorded commit.
+          for i in 1 2 3; do
+            if git submodule update --init --recursive --depth 1 --jobs 4 \
+               && ! git submodule status --recursive | grep -q '^[-+U]'; then exit 0; fi
+            echo "retry $i"; git submodule deinit -f --all >/dev/null 2>&1 || true
+            rm -rf .git/modules; sleep 20
+          done
+          exit 1
 
       - name: Cache pip
         uses: actions/cache@v4
@@ -481,8 +548,19 @@ jobs:
         board: ${{ fromJSON(needs.discover.outputs.pack_boards) }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
+      - name: Fetch submodules (retry)
+        run: |
+          git config --global --add safe.directory '*'
+          # A timed-out attempt can leave a submodule cloned but not checked out, which the
+          # next update then skips: wipe partial state before each retry and accept only a
+          # tree where every submodule is at its recorded commit.
+          for i in 1 2 3; do
+            if git submodule update --init --recursive --depth 1 --jobs 4 \
+               && ! git submodule status --recursive | grep -q '^[-+U]'; then exit 0; fi
+            echo "retry $i"; git submodule deinit -f --all >/dev/null 2>&1 || true
+            rm -rf .git/modules; sleep 20
+          done
+          exit 1
 
       - name: Cache pip
         uses: actions/cache@v4

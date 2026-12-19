@@ -46,7 +46,8 @@ static void print_entry(const char *name, int is_dir, long size,
     outf("%c %8s  %s%s\r\n", is_dir ? 'd' : '-', sz, name, is_dir ? "/" : "");
 }
 
-static int g_long, g_all, g_human;
+static int g_long, g_all, g_human, g_failed;
+extern void duneos_exit(int code);
 
 static void list_dir(const char *resolved)
 {
@@ -56,10 +57,12 @@ static void list_dir(const char *resolved)
          * only fall through to the mount-only view if it somehow can't. */
         if (strcmp(resolved, "/") != 0) {
             outf("ls: %s: %s\r\n", resolved, strerror(errno));
+            g_failed = 1;
             return;
         }
     } else {
         struct dirent *ent;
+        errno = 0;
         while ((ent = readdir(dir)) != NULL) {
             if (!g_all && ent->d_name[0] == '.') continue;   /* hide dotfiles */
 
@@ -71,6 +74,11 @@ static void list_dir(const char *resolved)
             if (stat(fpath, &st) == 0) { is_dir = S_ISDIR(st.st_mode); size = (long)st.st_size; }
 
             print_entry(ent->d_name, is_dir, size, g_long, g_human);
+            errno = 0;
+        }
+        if (errno != 0) {
+            outf("ls: %s: %s\r\n", resolved, strerror(errno));
+            g_failed = 1;
         }
         closedir(dir);
     }
@@ -114,7 +122,7 @@ void app_main(void)
         }
     }
 
-    if (nt == 0) { list_dir(cwd); return; }
+    if (nt == 0) { list_dir(cwd); if (g_failed) duneos_exit(1); return; }
 
     /* Each operand: a file prints its own line; a directory is listed (with a
      * "name:" header when more than one operand, like coreutils ls). */
@@ -125,6 +133,7 @@ void app_main(void)
         struct stat st;
         if (strcmp(resolved, "/") != 0 && stat(resolved, &st) != 0) {
             outf("ls: %s: %s\r\n", targets[i], strerror(errno));
+            g_failed = 1;
             continue;
         }
         int is_dir = (strcmp(resolved, "/") == 0) || S_ISDIR(st.st_mode);
@@ -135,4 +144,5 @@ void app_main(void)
             print_entry(targets[i], 0, (long)st.st_size, g_long, g_human);
         }
     }
+    if (g_failed) duneos_exit(1);
 }
