@@ -24927,6 +24927,66 @@
   },
   {
    "count": 1,
+   "dst": "BLIND_SPOT_G_PAIRS",
+   "src": "specs/SPEC-m5core-01-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "CAPABILITY_TO_BLOCKS",
+   "src": "specs/SPEC-m5core-01-board.md"
+  },
+  {
+   "count": 3,
+   "dst": "DUNEOS_BOARD_PWR_EN_PIN",
+   "src": "specs/SPEC-m5core-01-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "ESP_ERR_NOT_SUPPORTED",
+   "src": "specs/SPEC-m5core-01-board.md"
+  },
+  {
+   "count": 4,
+   "dst": "GPIOCHIP_SET_PULL",
+   "src": "specs/SPEC-m5core-01-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "_dsi_display_defines",
+   "src": "specs/SPEC-m5core-01-board.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_battery_provision",
+   "src": "specs/SPEC-m5core-01-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_gpio_set_dir",
+   "src": "specs/SPEC-m5core-01-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_gpio_set_level",
+   "src": "specs/SPEC-m5core-01-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_liveness_guard_start",
+   "src": "specs/SPEC-m5core-01-board.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_platform_early_console",
+   "src": "specs/SPEC-m5core-01-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "klog_capture_rom_output",
+   "src": "specs/SPEC-m5core-01-board.md"
+  },
+  {
+   "count": 1,
    "dst": "DEFAULT_RX_BUF_SIZE",
    "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
   },
@@ -54716,6 +54776,7 @@
    "specs/SPEC-leg-41-manifest-json-recursion.md",
    "specs/SPEC-leg-pin-and-share-dependencies.md",
    "specs/SPEC-loader-01-unresolved-symbols.md",
+   "specs/SPEC-m5core-01-board.md",
    "specs/SPEC-magic-01-hardware-literal-gate.md",
    "specs/SPEC-magic-05-adc-calibrated-mv.md",
    "specs/SPEC-mem-01-launch-memory.md",
@@ -54935,7 +54996,6 @@
    "tests/host/test_gfx_font_pin.c",
    "tests/host/test_gfx_wide.c",
    "tests/host/test_glob.c",
-   "tests/host/test_i2c_cli",
    "tests/host/test_i2c_cli.c",
    "tests/host/test_i2c_decode.c",
    "tests/host/test_icon_pack.c",
