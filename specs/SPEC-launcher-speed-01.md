@@ -1,6 +1,6 @@
 # SPEC — LAUNCHER-SPEED-01: faster CardPuter carousel frames
 
-Status: DELIVERED (T-Embed board run pending)
+Status: DELIVERED (board run 2026-12-19 on both boards, headless)
 
 Why: a profile of the CardPuter carousel frame (spans in the launcher, libdisp, libst7789,
 libimage, gfx; 20 moves per screen) put one frame at 195-255 ms with about 55 KB sent to the
