@@ -1,0 +1,57 @@
+  [toolchain] /home/naej/.espressif/tools/xtensa-esp-elf/esp-15.2.0_20251204/xtensa-esp-elf/bin (prefix: xtensa-esp32s3-elf-)
+  [arch] xtensa-esp32s3 / esp32s3
+  CC  sg_files.c
+  CC  sg_main.c
+  CC  sg_radio.c
+  CC  sg_screens.c
+  CC  sg_tests.c
+  CC  libdisp.c
+  CC  libst7789.c
+  CC  st7789_seq.c
+  CC  libcc1101.c
+  CC  sub_file.c
+  CC  sub_capture.c
+  CC  sub_rolling.c
+  CC  sub_proto.c
+  CC  sub_names.c
+  CC  gfx.c
+  CC  libinput.c
+  CC  libinput_fd.c
+  CC  ui.c
+  CC  ui_themes.c
+  CC  ui_text_entry.c
+  CC  ui_vkbd.c
+  CC  ui_vkbd_draw.c
+  CC  ui_action_menu.c
+  CC  ui_action_menu_draw.c
+  [stack] computed 7728 B (own-code worst-case 3360 B + reserve)
+  CC  _manifest.c
+  CC [libdune]  libdune_data.c
+  CC [libdune]  libdune_env.c
+  CC [libdune]  libdune_fs.c
+  CC [libdune]  libdune_key.c
+  CC [libdune]  libdune_lock.c
+  CC [libdune]  libdune_mem.c
+  CC [libdune]  libdune_net.c
+  CC [libdune]  libdune_prefs.c
+  CC [libdune]  libdune_pthread.c
+  CC [libdune]  libdune_ptr.c
+  CC [libdune]  libdune_rand.c
+  CC [libdune]  libdune_signal.c
+  CC [libdune]  libdune_sigset.c
+  CC [libdune]  libdune_spawn.c
+  CC [libdune]  libdune_strdup.c
+  CC [libdune]  libdune_strto.c
+  CC [libdune]  libdune_strtok.c
+  CC [libdune]  libdune_sys.c
+  CC [libdune]  libdune_termios.c
+  CC [libdune]  libdune_thread.c
+  CC [libdune]  libdune_time.c
+  AR [libdune]  libdune.a
+  LD  app.elf
+  LD  app.elf  (+ libc: _lshrdi3.o)
+  OK  84076 bytes
+
+Build OK → /home/naej/repos/DuneOS/.claude/worktrees/agent-a4007fb0a813f685c/apps/user/subghz/build/app.elf
+Deploy:  python dbt.py deploy <sd_mount_point>
+Inspect: python dbt.py info

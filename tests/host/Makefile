@@ -32,7 +32,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_drv_wifi test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash
 
 # SUBGHZ-04
-TESTS += test_rf_tx_pack test_sub_rolling
+TESTS += test_rf_tx_pack test_sub_rolling test_sub_decode test_sub_encode test_sub_region
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -761,6 +761,25 @@ test_sub_rolling: test_sub_rolling.c $(ROOT)/sdk/radio/sub_rolling.c \
                   $(ROOT)/sdk/radio/include/duneos/sub_rolling.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/radio/include \
 	    test_sub_rolling.c $(ROOT)/sdk/radio/sub_rolling.c -o $@
+
+# SUBGHZ-04 S4: the static-protocol decoder and encoder (Princeton, CAME, Nice FLO,
+# Linear, GateTX, Holtek) and the KeeLoq label, from the shipped sub_proto.c.
+SUB_PROTO_SRC := $(ROOT)/sdk/radio/sub_proto.c $(ROOT)/sdk/radio/sub_rolling.c \
+                 $(ROOT)/sdk/radio/sub_file.c $(ROOT)/sdk/radio/libcc1101.c
+SUB_PROTO_HDR := $(ROOT)/sdk/radio/include/duneos/sub_proto.h \
+                 $(ROOT)/sdk/radio/include/duneos/sub_file.h \
+                 $(ROOT)/sdk/radio/include/duneos/sub_rolling.h tassert.h
+test_sub_decode: test_sub_decode.c $(SUB_PROTO_SRC) $(SUB_PROTO_HDR)
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/radio/include -I$(KINC) test_sub_decode.c $(SUB_PROTO_SRC) -o $@
+test_sub_encode: test_sub_encode.c $(SUB_PROTO_SRC) $(SUB_PROTO_HDR)
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/radio/include -I$(KINC) test_sub_encode.c $(SUB_PROTO_SRC) -o $@
+
+# SUBGHZ-04 S3: file names, the frequency lists, the hopper and the peak hold.
+test_sub_region: test_sub_region.c $(ROOT)/sdk/radio/sub_names.c $(ROOT)/sdk/radio/libcc1101.c \
+                 $(ROOT)/sdk/radio/include/duneos/sub_names.h \
+                 $(ROOT)/sdk/radio/include/duneos/cc1101.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/radio/include -I$(KINC) \
+	    test_sub_region.c $(ROOT)/sdk/radio/sub_names.c $(ROOT)/sdk/radio/libcc1101.c -o $@
 
 # IR-01: the shipped userspace decoders, NEC / RC5 / SIRC over mode2 samples.
 test_ir_decode: test_ir_decode.c $(ROOT)/sdk/ir/ir_decode.c \

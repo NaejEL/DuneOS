@@ -1,0 +1,12 @@
+/home/naej/repos/DuneOS/.claude/worktrees/agent-a4007fb0a813f685c/apps/user/subghz/sg_tests.c: In function 'sg_selftest':
+/home/naej/repos/DuneOS/.claude/worktrees/agent-a4007fb0a813f685c/apps/user/subghz/sg_tests.c:132:14: error: implicit declaration of function 'neg_errno'; did you mean 'sg_neg_errno'? [-Wimplicit-function-declaration]
+  132 |         rc = neg_errno();
+      |              ^~~~~~~~~
+      |              sg_neg_errno
+  [toolchain] /home/naej/.espressif/tools/xtensa-esp-elf/esp-15.2.0_20251204/xtensa-esp-elf/bin (prefix: xtensa-esp32s3-elf-)
+  [arch] xtensa-esp32s3 / esp32s3
+  CC  sg_files.c
+  CC  sg_main.c
+  CC  sg_radio.c
+  CC  sg_screens.c
+  CC  sg_tests.c
