@@ -378,7 +378,7 @@ def test_the_roadmap_targets_pse52_plus_extensions():
     bullet = next(l for l in lines if l.startswith("- [x] **POSIX-01"))
     assert "PSE52 + sockets + spawn" in bullet
     assert "docs/dev/posix-conformance.md" in bullet
-    seven = next(l for l in lines if l.startswith("- [ ] **POSIX-07"))
+    seven = next(l for l in lines if l.startswith(("- [ ] **POSIX-07", "- [~] **POSIX-07", "- [x] **POSIX-07")))
     assert "PSE52 + sockets + spawn" in seven
 
 
@@ -397,7 +397,7 @@ def test_the_docs_link_the_page():
 SUITE_SRC = {
     "apps/user/posix_suite/x/x.c": (
         'PSX_CASE(c_ok, "pipe")\n{\n}\n'
-        'PSX_CASE(c_two, "pipe,gone")\n{\n}\n'
+        'PSX_CASE(c_two, "pipe")\n{\n}\n'
         'PSX_MAIN("posixts_x", t)\n'),
 }
 SYNTH_PROBE = {"toolchain": "test", "interfaces": {

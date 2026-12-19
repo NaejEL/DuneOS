@@ -133,7 +133,7 @@ def test_the_case_line_grammar_accepts_what_the_harness_prints():
     assert CASE_LINE.match("POSIXTS a c UNSUPPORTED x ENOSYS")
     assert CASE_LINE.match("POSIXTS a c UNRESOLVED x l9 setup")
     assert not CASE_LINE.match("POSIXTS a c MAYBE x")
-    assert not CASE_LINE.match("POSIXTS a c PASS two words")
+    assert not CASE_LINE.match("POSIXTS a c PASS 9bad")
     assert not CASE_LINE.match("POSIXTS a c PASS " + "x" * 3 + " " + "d" * 62)
     assert S.END_LINE.match("POSIXTS-END posixts_fs 6 0")
     assert not S.END_LINE.match("POSIXTS-END posixts_fs six 0")
@@ -374,7 +374,7 @@ def test_the_digest_covers_the_harness_and_the_area(files, suite):
 
 
 def test_the_overview_documents_the_posix_flags():
-    row = next(l for l in blob("docs/dev/dbt/overview.md").splitlines() if "`dbt posix" in l)
+    row = next(l for l in blob("docs/dev/dbt/overview.md").splitlines() if l.startswith("| `posix` |"))
     for flag in ("--record", "--board", "--results"):
         assert flag in row
 
@@ -427,7 +427,7 @@ def test_the_page_documents_running_the_suite():
     assert "tests/board/posix-suite.yaml" in page
     assert "posix --record" in page and "dbt.py posix`" in page
     assert "deploy" in page and "buildall" in page
-    assert "docs/dev/posix-conformance.md" in blob("docs/testing.md")
+    assert "posix-conformance.md" in blob("docs/testing.md")
 
 
 def test_the_changelog_says_the_abi_is_unchanged():

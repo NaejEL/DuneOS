@@ -160,8 +160,8 @@ PSX_CASE_BOARD(spawn_file_actions,
     return PSX_PASS;
 }
 
-PSX_CASE_BOARD(spawn_attr,
-               "posix_spawnattr_init,posix_spawnattr_destroy,posix_spawnattr_setflags,posix_spawnattr_getflags,posix_spawnattr_setpgroup,posix_spawnattr_getpgroup,posix_spawnattr_setschedparam,posix_spawnattr_getschedparam,posix_spawnattr_setschedpolicy,posix_spawnattr_getschedpolicy,posix_spawnattr_setsigdefault,posix_spawnattr_getsigdefault,posix_spawnattr_setsigmask,posix_spawnattr_getsigmask,posix_spawnp",
+PSX_CASE_BOARD(spawn_attr_basic,
+               "posix_spawnattr_init,posix_spawnattr_destroy,posix_spawnattr_setflags,posix_spawnattr_getflags,posix_spawnattr_setpgroup,posix_spawnattr_getpgroup,posix_spawnp",
                "spawns a DuneOS app image; a host has none")
 {
     posix_spawnattr_t at;
@@ -173,6 +173,21 @@ PSX_CASE_BOARD(spawn_attr,
     pid_t group = -1;
     PSX_CHECK(posix_spawnattr_setpgroup(&at, 0) == 0);
     PSX_CHECK(posix_spawnattr_getpgroup(&at, &group) == 0 && group == 0);
+    PSX_CHECK(posix_spawnattr_setflags(&at, 0) == 0);
+    pid_t pid = 0;
+    PSX_REQUIRE(spawn_mode("exit3", &pid, NULL, &at) == 0);
+    int st = -1;
+    PSX_CHECK(waitpid(pid, &st, 0) == pid && WIFEXITED(st) && WEXITSTATUS(st) == 3);
+    PSX_CHECK(posix_spawnattr_destroy(&at) == 0);
+    return PSX_PASS;
+}
+
+PSX_CASE_BOARD(spawn_attr_sched,
+               "posix_spawnattr_setschedparam,posix_spawnattr_getschedparam,posix_spawnattr_setschedpolicy,posix_spawnattr_getschedpolicy,posix_spawnattr_init,posix_spawnattr_destroy",
+               "spawns a DuneOS app image; a host has none")
+{
+    posix_spawnattr_t at;
+    PSX_REQUIRE(posix_spawnattr_init(&at) == 0);
     struct sched_param sp, got;
     memset(&sp, 0, sizeof(sp));
     memset(&got, 0xff, sizeof(got));
@@ -181,6 +196,16 @@ PSX_CASE_BOARD(spawn_attr,
     int policy = -1;
     PSX_CHECK(posix_spawnattr_setschedpolicy(&at, SCHED_OTHER) == 0);
     PSX_CHECK(posix_spawnattr_getschedpolicy(&at, &policy) == 0 && policy == SCHED_OTHER);
+    PSX_CHECK(posix_spawnattr_destroy(&at) == 0);
+    return PSX_PASS;
+}
+
+PSX_CASE_BOARD(spawn_attr_signals,
+               "posix_spawnattr_setsigdefault,posix_spawnattr_getsigdefault,posix_spawnattr_setsigmask,posix_spawnattr_getsigmask,posix_spawnattr_init,posix_spawnattr_destroy",
+               "spawns a DuneOS app image; a host has none")
+{
+    posix_spawnattr_t at;
+    PSX_REQUIRE(posix_spawnattr_init(&at) == 0);
     sigset_t set, back;
     sigemptyset(&set);
     sigaddset(&set, SIGUSR1);
@@ -190,12 +215,6 @@ PSX_CASE_BOARD(spawn_attr,
     PSX_CHECK(posix_spawnattr_setsigmask(&at, &set) == 0);
     sigemptyset(&back);
     PSX_CHECK(posix_spawnattr_getsigmask(&at, &back) == 0 && sigismember(&back, SIGUSR1) == 1);
-
-    PSX_CHECK(posix_spawnattr_setflags(&at, 0) == 0);
-    pid_t pid = 0;
-    PSX_REQUIRE(spawn_mode("exit3", &pid, NULL, &at) == 0);
-    int st = -1;
-    PSX_CHECK(waitpid(pid, &st, 0) == pid && WIFEXITED(st) && WEXITSTATUS(st) == 3);
     PSX_CHECK(posix_spawnattr_destroy(&at) == 0);
     return PSX_PASS;
 }
@@ -236,7 +255,8 @@ PSX_CASE_BOARD(spawn_wait_options, "waitpid,wait,posix_spawnp",
 
 static const psx_case_t *const s_cases[] = {
     &psx_d_spawn_exit_status, &psx_d_spawn_by_path, &psx_d_spawn_file_actions,
-    &psx_d_spawn_attr,        &psx_d_spawn_end_modes, &psx_d_spawn_wait_options,
+    &psx_d_spawn_attr_basic,  &psx_d_spawn_attr_sched, &psx_d_spawn_attr_signals,
+    &psx_d_spawn_end_modes,   &psx_d_spawn_wait_options,
 };
 
 PSX_MAIN_CHILD("posixts_spawn", s_cases, child_main)

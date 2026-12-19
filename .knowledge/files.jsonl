@@ -199,7 +199,7 @@
 {"lang": "yaml", "lines": 6, "path": "apps/user/poll_smoke/duneos.yaml", "sha256": "8174fcdd0c1c8f43af7f83506fe7ddcec4c5ff5e9835897ea00a0253ab9a8be7", "size": 151}
 {"lang": "cpp", "lines": 63, "path": "apps/user/poll_smoke/poll_smoke.c", "sha256": "44d7ffcdc4924e704a58c9ff332dc79323fd73394f17e945caaa238b001e95db", "size": 1854}
 {"lang": "yaml", "lines": 10, "path": "apps/user/posix_suite/fdio/duneos.yaml", "sha256": "9742b63e42212fe5fa096474bee69d684b46d62cb6e9248ea2a7aeeef5c5e262", "size": 295}
-{"lang": "cpp", "lines": 167, "path": "apps/user/posix_suite/fdio/fdio.c", "sha256": "319fd42302094afbcbde64df04b67a81aa5c3031353e90d193e4e4a4085f8c08", "size": 5257}
+{"lang": "cpp", "lines": 167, "path": "apps/user/posix_suite/fdio/fdio.c", "sha256": "083207586890a62261594d7b4dab9bbfdb44fb925bb0c3ee714545b92e4d59cb", "size": 5253}
 {"lang": "yaml", "lines": 10, "path": "apps/user/posix_suite/fs/duneos.yaml", "sha256": "89f9e0bbfca996507d7b2b233a1d30bfa9a426bd249bcdd6bbbb387a92bb16cf", "size": 301}
 {"lang": "cpp", "lines": 185, "path": "apps/user/posix_suite/fs/fs.c", "sha256": "539c6be56877e162cd7d5348c631a30c362eae80e5460d83589ef4345f1af425", "size": 5779}
 {"lang": "cpp", "lines": 179, "path": "apps/user/posix_suite/harness/psx.c", "sha256": "56667aee39c7156e5dbf91bda326211e440a2a5154fac0465bb9d012b7357473", "size": 4235}
@@ -245,7 +245,7 @@
 {"lang": "yaml", "lines": 12, "path": "apps/user/posix_suite/sockets/duneos.yaml", "sha256": "adb28d9e7b9149a6856c718d812da858d9aebb26704add210c20f7081c1c460c", "size": 316}
 {"lang": "cpp", "lines": 256, "path": "apps/user/posix_suite/sockets/sockets.c", "sha256": "42277bd11e7265535fa345bdd3832c3b53fa21da1d43aefae64f3c3c1493edf3", "size": 8626}
 {"lang": "yaml", "lines": 10, "path": "apps/user/posix_suite/spawn/duneos.yaml", "sha256": "f44276ff856671bce28631d1d1be997479be6b9d97dafd5e38b25a27d5adedd0", "size": 301}
-{"lang": "cpp", "lines": 242, "path": "apps/user/posix_suite/spawn/spawn.c", "sha256": "2057f6400124238aa8a9f823735ae9cf0a0b15b0a267601f56f2b3e1a2db03c0", "size": 9303}
+{"lang": "cpp", "lines": 262, "path": "apps/user/posix_suite/spawn/spawn.c", "sha256": "5d93e8c36c4912e94240b620ed3bf981f8045db5332b20432968c62d507964f7", "size": 9984}
 {"lang": "yaml", "lines": 10, "path": "apps/user/posix_suite/sync/duneos.yaml", "sha256": "b85b24a8def7cfaf61234684b9a296be80288533472b5be1ed2e934fdcf50fdc", "size": 294}
 {"lang": "cpp", "lines": 181, "path": "apps/user/posix_suite/sync/sync.c", "sha256": "8ba758014399fd0d4dec45727c7c11bd3df1de98d15c82454a7bebb317c2eccd", "size": 6210}
 {"lang": "yaml", "lines": 10, "path": "apps/user/posix_suite/threads/duneos.yaml", "sha256": "54caf2fd92483883d41c744329ef051da7868cede32b19516dbf3fecd7b97360", "size": 324}
@@ -1463,7 +1463,7 @@
 {"lang": "python", "lines": 221, "path": "tools/dbt/manifest.py", "sha256": "82be7385f46396db9107662ebb36a1da7381224c9fc8514a6d63fd3578f900e3", "size": 8937}
 {"lang": "python", "lines": 246, "path": "tools/dbt/mtp_libmtp.py", "sha256": "2cbce46fcd407cdf62f264d264188764453663699e08cad72d26445e6d9d1788", "size": 9315}
 {"lang": "python", "lines": 247, "path": "tools/dbt/port_inventory.py", "sha256": "0329bf2c0560b45f8267babddec7a65bc95d2260f21988a7a547e2b2434e10b3", "size": 8943}
-{"lang": "python", "lines": 502, "path": "tools/dbt/posix_inventory.py", "sha256": "15fd03010763b68725e5607bbc5b66912e11b0ccd325adb61963932d632c3173", "size": 20463}
+{"lang": "python", "lines": 503, "path": "tools/dbt/posix_inventory.py", "sha256": "e310f643eaf833ccc97f96757993bc87ae9230acc4fd5cbff1fe62f1c14d8ece", "size": 20476}
 {"lang": "other", "lines": 5094, "path": "tools/dbt/posix_probe.json", "sha256": "2ba7a2bc2659e912d0aa9245bbda3c6e6c28014070300635f0de49ed86be9795", "size": 81817}
 {"lang": "yaml", "lines": 416, "path": "tools/dbt/posix_profile.yaml", "sha256": "6038ca688b35d653d1c5231555b67c6ff2c628110cbb271b6089c77cff70e115", "size": 18910}
 {"lang": "other", "lines": 4, "path": "tools/dbt/posix_results.json", "sha256": "6140077fcd0a84324ba4477f80c58128faa50e93f6d091dff574275d8f5d70fe", "size": 33}
@@ -1603,9 +1603,9 @@
 {"lang": "python", "lines": 47, "path": "tools/dbt/tests/test_perm_bits_match_abi.py", "sha256": "56a4a427b3779dc086b164229a93ced8a8dd00907760c9642c7509fb1cd1d7e6", "size": 1474}
 {"lang": "python", "lines": 177, "path": "tools/dbt/tests/test_port_inventory.py", "sha256": "386dfdc93d0f0799b03d20054b563dc59f9d788dbbde2710e68260d1b0fc2787", "size": 6287}
 {"lang": "python", "lines": 274, "path": "tools/dbt/tests/test_posix_env_signals.py", "sha256": "d1eea176e631c8055855f95ee736249738570fee2762b2d4dfee32f9f64edb8c", "size": 10898}
-{"lang": "python", "lines": 492, "path": "tools/dbt/tests/test_posix_inventory.py", "sha256": "df8425306d5c4cd7ffd9532ea00da49b6b0016789615d719d675ca817903cd91", "size": 18352}
+{"lang": "python", "lines": 492, "path": "tools/dbt/tests/test_posix_inventory.py", "sha256": "1d536a6c62ff3de7c0fa97786c83a63ac0d00a5e40972ace7f5420fea76d55b9", "size": 18389}
 {"lang": "python", "lines": 231, "path": "tools/dbt/tests/test_posix_sockets.py", "sha256": "2f89f05165e12d235ef8b97251b69e345d1f69815563a7a6b119b22a3aec149d", "size": 9243}
-{"lang": "python", "lines": 435, "path": "tools/dbt/tests/test_posix_suite.py", "sha256": "8a034829644d2723a8ca34c69f7a95ef42f68d7bb51325c4ce2f0a357bcce6eb", "size": 16750}
+{"lang": "python", "lines": 435, "path": "tools/dbt/tests/test_posix_suite.py", "sha256": "00f74e15cd77f9934170d58bf66069acce3ed476b9cda9071d922349dc8842b9", "size": 16746}
 {"lang": "python", "lines": 316, "path": "tools/dbt/tests/test_posix_threads_time.py", "sha256": "c6a43be3a0a81e6674ec28c57930df346144edca4dc9fddb14e2afb1c8afa9ad", "size": 13716}
 {"lang": "python", "lines": 102, "path": "tools/dbt/tests/test_pref_writers_need_fs_write.py", "sha256": "0d53965e729414e7b7aba4643acd4b92391751428f969a26aeda552a4f35926d", "size": 3934}
 {"lang": "python", "lines": 117, "path": "tools/dbt/tests/test_process_tools.py", "sha256": "d7e5dbbd9a2e9484c7f9ad9c408475419d2893ebead0c14422cc728588e6eb04", "size": 4381}

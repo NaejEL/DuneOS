@@ -2666,7 +2666,7 @@
    "src": "apps/user/posix_suite/spawn/spawn.c"
   },
   {
-   "count": 2,
+   "count": 6,
    "dst": "posix_spawnattr_destroy",
    "src": "apps/user/posix_suite/spawn/spawn.c"
   },
@@ -2701,7 +2701,7 @@
    "src": "apps/user/posix_suite/spawn/spawn.c"
   },
   {
-   "count": 2,
+   "count": 6,
    "dst": "posix_spawnattr_init",
    "src": "apps/user/posix_suite/spawn/spawn.c"
   },

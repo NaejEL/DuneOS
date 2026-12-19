@@ -38,7 +38,7 @@ PSX_CASE(fdio_dup, "dup,dup2,close,open,read,write,lseek")
     return PSX_PASS;
 }
 
-PSX_CASE(fdio_fcntl, "fcntl,open,close,dup")
+PSX_CASE(fdio_fcntl, "fcntl,open,close")
 {
     int fd = open("/dev/null", O_RDWR);
     PSX_REQUIRE(fd >= 0);

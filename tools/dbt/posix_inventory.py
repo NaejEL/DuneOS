@@ -19,7 +19,8 @@ from pathlib import Path
 
 import yaml
 
-from . import posix_suite, symcheck
+from . import posix_suite
+from . import symcheck
 from .constants import APP_STD_INCLUDE, DUNEOS_ROOT, SDK_INCLUDE
 
 CATALOG = "tools/dbt/posix_profile.yaml"
