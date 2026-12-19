@@ -1,0 +1,7 @@
+name: test_idle
+version: "0.1.0"
+required_abi_version: 1
+# FS_READ (32): duneos_bin_args reads /tmp/.exec_args.
+permissions: 32
+description: "Board fixture: blocks in sleep, recv or select for a given time, then exits 0."
+stack_size: 4096

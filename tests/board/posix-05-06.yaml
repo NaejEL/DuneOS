@@ -1,0 +1,65 @@
+# Board run of the open POSIX-05 (RAM of six concurrent children) and POSIX-06 (stack
+# high-water of a task blocked in duneos_recv / select) checks, ROADMAP §6.
+#   python3 tools/dbt.py shell script tests/board/posix-05-06.yaml --usb <port> --log run.log
+# Needs test_idle on the card (it ships in the cardputer-full and t-embed-full profiles) and
+# an otherwise idle board. Read the log: `free` before / with six children / after must come
+# back within 1 KiB; in the last `ps` the stack_used column of the recv and select children
+# is the high-water mark to record.
+description: Six sleeping children, then one blocked in recv and one in select, with free and ps around them.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: run -b test_idle 20000 sleep
+    status: 0
+  - kind: run
+    command: run -b test_idle 20000 sleep
+    status: 0
+  - kind: run
+    command: run -b test_idle 20000 sleep
+    status: 0
+  - kind: run
+    command: run -b test_idle 20000 sleep
+    status: 0
+  - kind: run
+    command: run -b test_idle 20000 sleep
+    status: 0
+  - kind: run
+    command: run -b test_idle 20000 sleep
+    status: 0
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - 'test_idle'
+  - kind: run
+    command: run -b test_idle 20000 recv
+    status: 0
+  - kind: run
+    command: run -b test_idle 20000 select
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - 'test_idle'
+  - kind: sleep
+    seconds: 25
+  - kind: run
+    command: ps
+    status: 0
+    expect_not:
+      - 'test_idle'
+  - kind: run
+    command: free
+    status: 0
+  - kind: klog
+    alerts: none

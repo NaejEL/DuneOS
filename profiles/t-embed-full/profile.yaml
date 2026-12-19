@@ -114,6 +114,8 @@ apps_sd:
 - infrared
 - tvbgone
 - hello_world
+# POSIX-05/06 board runs: idles in sleep, recv or select (tests/board/posix-05-06.yaml).
+- test_idle
 - uart_echo
 - tcp_client
 - sock_smoke
