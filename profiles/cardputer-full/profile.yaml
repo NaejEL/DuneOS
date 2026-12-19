@@ -82,6 +82,7 @@ apps_sd:
 - ping
 - input
 - gpio
+- i2c
 - du
 - battery
 - g_shell

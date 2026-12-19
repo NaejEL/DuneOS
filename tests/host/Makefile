@@ -23,7 +23,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_st7789_seq test_fb_xform test_st7701_init test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
            test_stack_stash test_tmpfs_readdir test_shell_run_path test_liveness \
-           test_msc_guard test_mtp test_sd_admin test_sd_cli test_icon_svg test_icon_render test_iconcache_scan \
+           test_msc_guard test_mtp test_sd_admin test_sd_cli test_i2c_cli test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref test_backlight_dsi_order \
            test_board_info test_input_prefs test_shell_bg test_shell_bg_sh test_shellpipe test_kill_cli test_exec_pool \
@@ -1065,6 +1065,11 @@ SD_BIN_DIR := $(ROOT)/apps/system/bin/sd
 test_sd_cli: test_sd_cli.c $(SD_BIN_DIR)/sd_cli.c $(SD_BIN_DIR)/sd_cli.h \
              $(KINC)/duneos/sd_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(SD_BIN_DIR) -I$(KINC) test_sd_cli.c $(SD_BIN_DIR)/sd_cli.c -o $@
+
+# The `i2c` bin's pure half (number and argument parsing), from the SHIPPED source.
+I2C_BIN_DIR := $(ROOT)/apps/system/bin/i2c
+test_i2c_cli: test_i2c_cli.c $(I2C_BIN_DIR)/i2c_cli.c $(I2C_BIN_DIR)/i2c_cli.h tassert.h
+	$(CC) $(CFLAGS) -I$(I2C_BIN_DIR) test_i2c_cli.c $(I2C_BIN_DIR)/i2c_cli.c -o $@
 
 # PROC-01: the `kill` bin's pure half (messages, exit status), from the SHIPPED
 # source. -Werror here keeps kill_cli.c free of libdune and any fd.

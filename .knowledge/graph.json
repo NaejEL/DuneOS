@@ -1137,6 +1137,31 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
+   "src": "apps/system/bin/i2c/i2c.c"
+  },
+  {
+   "count": 3,
+   "dst": "I2C_CLI_MAX_BYTES",
+   "src": "apps/system/bin/i2c/i2c.c"
+  },
+  {
+   "count": 1,
+   "dst": "i2c_rdwr_ioctl_data",
+   "src": "apps/system/bin/i2c/i2c.c"
+  },
+  {
+   "count": 2,
+   "dst": "I2C_CLI_MAX_BYTES",
+   "src": "apps/system/bin/i2c/i2c_cli.c"
+  },
+  {
+   "count": 2,
+   "dst": "I2C_CLI_MAX_BYTES",
+   "src": "apps/system/bin/i2c/i2c_cli.h"
+  },
+  {
+   "count": 1,
    "dst": "ETH_GET_LINK_STATUS",
    "src": "apps/system/bin/ifconfig/ifconfig.c"
   },
@@ -5111,11 +5136,6 @@
    "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
   },
   {
-   "count": 1,
-   "dst": "hal_wifi_start_ap",
-   "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
-  },
-  {
    "count": 2,
    "dst": "hal_wifi_tx_packet",
    "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
@@ -5308,11 +5328,6 @@
   {
    "count": 1,
    "dst": "hal_wifi_set_rx_cb",
-   "src": "arch/xtensa_esp32s3/hal/hal_wifi_hosted.c"
-  },
-  {
-   "count": 1,
-   "dst": "hal_wifi_start_ap",
    "src": "arch/xtensa_esp32s3/hal/hal_wifi_hosted.c"
   },
   {
@@ -5578,11 +5593,6 @@
   {
    "count": 2,
    "dst": "hal_wifi_set_rx_cb",
-   "src": "docs/adr/013-network-architecture.md"
-  },
-  {
-   "count": 1,
-   "dst": "hal_wifi_start_ap",
    "src": "docs/adr/013-network-architecture.md"
   },
   {
@@ -9663,11 +9673,6 @@
   {
    "count": 1,
    "dst": "hal_wifi_set_rx_cb",
-   "src": "kernel/duneos_kernel/include/duneos/hal_wifi.h"
-  },
-  {
-   "count": 2,
-   "dst": "hal_wifi_start_ap",
    "src": "kernel/duneos_kernel/include/duneos/hal_wifi.h"
   },
   {
@@ -21456,16 +21461,6 @@
    "src": "sdk/image/include/duneos/icon_pack.h"
   },
   {
-   "count": 1,
-   "dst": "icon_pack_hdr_get",
-   "src": "sdk/image/include/duneos/icon_pack.h"
-  },
-  {
-   "count": 1,
-   "dst": "icon_pack_hdr_put",
-   "src": "sdk/image/include/duneos/icon_pack.h"
-  },
-  {
    "count": 2,
    "dst": "icon_pack_ref_done",
    "src": "sdk/image/include/duneos/icon_pack.h"
@@ -21543,11 +21538,6 @@
   {
    "count": 2,
    "dst": "icon_pack_check_add",
-   "src": "sdk/image/libicon_pack.c"
-  },
-  {
-   "count": 1,
-   "dst": "icon_pack_hdr_get",
    "src": "sdk/image/libicon_pack.c"
   },
   {
@@ -25653,11 +25643,6 @@
   {
    "count": 1,
    "dst": "hal_wifi_set_event_cb",
-   "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
-  },
-  {
-   "count": 1,
-   "dst": "hal_wifi_start_ap",
    "src": "specs/SPEC-net-n1-hal-wifi-seam.md"
   },
   {
@@ -31408,11 +31393,6 @@
   {
    "count": 2,
    "dst": "icon_pack_check_add",
-   "src": "tests/host/test_icon_pack.c"
-  },
-  {
-   "count": 1,
-   "dst": "icon_pack_hdr_put",
    "src": "tests/host/test_icon_pack.c"
   },
   {
@@ -38692,11 +38672,6 @@
   },
   {
    "count": 1,
-   "dst": "hal_wifi_start_ap",
-   "src": "tests/host/test_wifi_hosted.c"
-  },
-  {
-   "count": 1,
    "dst": "hal_wifi_tx_packet",
    "src": "tests/host/test_wifi_hosted.c"
   },
@@ -44684,6 +44659,16 @@
    "count": 1,
    "dst": "test_the_scan_reaches_apps",
    "src": "tools/dbt/tests/test_gfx_apps_flush.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_i2c_bin_declares_i2c_and_fs_read",
+   "src": "tools/dbt/tests/test_i2c_bin_perms.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_i2c_perm_bit_is_the_one_the_kernel_uses",
+   "src": "tools/dbt/tests/test_i2c_bin_perms.py"
   },
   {
    "count": 1,
@@ -54289,6 +54274,10 @@
    "apps/system/bin/grep/grep.c",
    "apps/system/bin/head/duneos.yaml",
    "apps/system/bin/head/head.c",
+   "apps/system/bin/i2c/duneos.yaml",
+   "apps/system/bin/i2c/i2c.c",
+   "apps/system/bin/i2c/i2c_cli.c",
+   "apps/system/bin/i2c/i2c_cli.h",
    "apps/system/bin/ifconfig/duneos.yaml",
    "apps/system/bin/ifconfig/ifconfig.c",
    "apps/system/bin/input/duneos.yaml",
@@ -55479,6 +55468,8 @@
    "tests/host/test_gfx_font_pin.c",
    "tests/host/test_gfx_wide.c",
    "tests/host/test_glob.c",
+   "tests/host/test_i2c_cli",
+   "tests/host/test_i2c_cli.c",
    "tests/host/test_i2c_decode.c",
    "tests/host/test_icon_pack.c",
    "tests/host/test_iconcache_scan.c",
@@ -55741,6 +55732,7 @@
    "tools/dbt/tests/test_full_profiles_ship_every_bin.py",
    "tools/dbt/tests/test_gates_cover.py",
    "tools/dbt/tests/test_gfx_apps_flush.py",
+   "tools/dbt/tests/test_i2c_bin_perms.py",
    "tools/dbt/tests/test_icon_pack.py",
    "tools/dbt/tests/test_icon_pack_compat.py",
    "tools/dbt/tests/test_icon_render_every_board_size.py",
@@ -56261,6 +56253,7 @@
    "HOST_STUB_DIRENT_H",
    "HOST_STUB_DUNEOS_VFS_H",
    "HOST_STUB_STRLCPY_COMPAT_H",
+   "I2C_CLI_MAX_BYTES",
    "ICMP_ECHO_REQUEST",
    "ICONCACHE_THEME_LEN",
    "ICON_ALPHA_STRIDE",
@@ -57357,7 +57350,6 @@
    "hal_wifi_raw_ready",
    "hal_wifi_set_event_cb",
    "hal_wifi_set_rx_cb",
-   "hal_wifi_start_ap",
    "hal_wifi_tx_packet",
    "handoff_files_left",
    "harvest_vocabulary",
@@ -57371,8 +57363,6 @@
    "icon_dr_header_fmt",
    "icon_dr_row_bytes_a4",
    "icon_pack_check_add",
-   "icon_pack_hdr_get",
-   "icon_pack_hdr_put",
    "icon_pack_ref_done",
    "icon_pack_ref_open",
    "icon_sizes_for_screen",
@@ -59080,6 +59070,8 @@
    "test_host_gate_is_red_on_an_unguarded_host",
    "test_hosted_wifi_without_a_companion_entry_is_refused",
    "test_hostile_names_are_refused",
+   "test_i2c_bin_declares_i2c_and_fs_read",
+   "test_i2c_perm_bit_is_the_one_the_kernel_uses",
    "test_i2cscope_declares_no_requirement",
    "test_i2cscope_sources_read_no_raw_input",
    "test_icon_svg_field",

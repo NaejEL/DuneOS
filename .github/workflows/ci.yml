@@ -142,7 +142,8 @@ jobs:
           # IR-03 added 2 (infrared reads intents only, the IR apps keep distinct glyphs) and raised it by 2.
           # RETIRE-RADIO removed 6 (per-app parametrized cases of the five retired radio apps; collection 3073 to 3067) and lowered it by 6.
           # RADIO-FOLLOWUP-01 added 2 (the infrared learn path stays inside the receiver guard, the headless answer on a board with no receiver) and raised it by 2; test_ir_learn is a host C suite, which has no CI floor.
-          FLOOR=2391
+          # I2C-BIN-01 added 2 (the i2c bin declares the I2C node bit and FS_READ, the I2C bit matches the kernel's) and raised it by 2; test_i2c_cli is a host C suite, which has no CI floor.
+          FLOOR=2393
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

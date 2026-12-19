@@ -20,6 +20,7 @@ apps_flash:
   - free
   - klog
   - gpio
+  - i2c
   - input
   - tail
   - reboot
