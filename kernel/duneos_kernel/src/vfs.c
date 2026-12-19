@@ -304,6 +304,16 @@ static bool host_owns_medium_now(void)
     return s_host_owns_medium && s_host_owns_medium();
 }
 
+/* sdmmc_read_sectors follows every read with a status command and uses the answer
+ * only to explain a read that failed. After a read that succeeded it is a whole
+ * transaction (0.5 ms against about 2 ms for the read) whose answer is dropped, so
+ * it is answered here, for the task that just read, and never reaches the card.
+ * Skipping it loses nothing: in SPI mode a read error comes back in the command's
+ * R1 (sdspi_transaction.c, r1_response_to_err) or as a data error token or CRC
+ * mismatch (sdspi_host.c, start_command_read_blocks); each leaves err non-zero, and
+ * the shortcut is armed only for a read whose err is zero. */
+static volatile osal_task_t s_after_read_ok;
+
 /* Installed as the host's do_transaction, which the card copies at init: every
  * SD command of FatFS, an app's open/read/write and the USB MSC sector callbacks
  * (all go through card->host) is one bounded section, never a whole action.
@@ -312,12 +322,6 @@ static bool host_owns_medium_now(void)
  * FatFS folds this into EIO (the -EBUSY of Q3 is not reachable from here, see
  * docs/dev/usb-msc-shared-spi.md (d)). The check follows the lock: a task
  * already waiting when the host took over must not run its command. */
-/* sdmmc_read_sectors follows every read with a status command and uses the answer
- * only to explain a read that failed. After a read that succeeded it is a whole
- * transaction (0.5 ms against about 2 ms for the read) whose answer is dropped, so
- * it is answered here, for the task that just read, and never reaches the card. */
-static volatile osal_task_t s_after_read_ok;
-
 static esp_err_t sd_transaction_guarded(int slot, sdmmc_command_t *cmd)
 {
     if (cmd->opcode == MMC_SEND_STATUS && s_after_read_ok == osal_task_current()) {
