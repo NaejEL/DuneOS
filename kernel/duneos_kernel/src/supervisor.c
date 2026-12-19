@@ -288,6 +288,15 @@ int duneos_meminfo(duneos_meminfo_t *out)
 
     out->internal_entry_free  = s_ram_entry_free;
     out->internal_kernel_free = s_ram_kernel_free;
+
+    out->psram_total = out->psram_free = out->psram_largest = 0;
+#ifdef CONFIG_SPIRAM
+    osal_mem_info_t xt;
+    osal_mem_info(OSAL_MEM_EXTERNAL, &xt);
+    out->psram_total   = (uint32_t)(xt.total_free + xt.total_allocated);
+    out->psram_free    = (uint32_t)xt.total_free;
+    out->psram_largest = (uint32_t)xt.largest_free;
+#endif
     return 0;
 }
 

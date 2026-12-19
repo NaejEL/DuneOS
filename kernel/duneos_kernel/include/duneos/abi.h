@@ -77,13 +77,18 @@
  *     netinet/in.h, netinet/tcp.h, arpa/inet.h, netdb.h, sys/uio.h) include it.
  *     A blocking socket call is a stop and signal safe point. Additive
  *     and backward-compatible: apps declaring <=9 still load.
+ * v11: duneos_meminfo_t gains psram_total, psram_free and psram_largest at its
+ *     end (SMALL-FIXES-01), which `free` prints on a board with PSRAM. The
+ *     struct is larger, so an app built against v10 would let the kernel write
+ *     past its buffer: apps declaring <=10 and calling duneos_meminfo must be
+ *     rebuilt; every in-tree app is.
  *
  * DUNEOS_VERSION_STRING is the only place the release version is written
  * (`dbt release` reads it here). Its minor number equals DUNEOS_ABI_VERSION;
  * the patch counts releases with no ABI change.
  */
-#define DUNEOS_ABI_VERSION      10
-#define DUNEOS_VERSION_STRING   "0.10.0"
+#define DUNEOS_ABI_VERSION      11
+#define DUNEOS_VERSION_STRING   "0.11.0"
 
 /* ELF section name where the app embeds its manifest JSON */
 #define DUNEOS_MANIFEST_SECTION ".duneos_manifest"

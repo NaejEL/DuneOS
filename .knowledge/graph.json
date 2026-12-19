@@ -1566,6 +1566,16 @@
    "src": "apps/system/execbench/execbench.c"
   },
   {
+   "count": 1,
+   "dst": "DUNEOS_POOL_EXTERNAL_MIN",
+   "src": "apps/system/iconcache/duneos.yaml"
+  },
+  {
+   "count": 1,
+   "dst": "ICON_MAX_SIZE_WIDE",
+   "src": "apps/system/iconcache/duneos.yaml"
+  },
+  {
    "count": 4,
    "dst": "ICON_ALPHA_STRIDE",
    "src": "apps/system/iconcache/iconcache.c"
@@ -2567,11 +2577,6 @@
   },
   {
    "count": 1,
-   "dst": "LOGIC_SET_CONFIG",
-   "src": "apps/user/i2cscope/sniff.c"
-  },
-  {
-   "count": 1,
    "dst": "UI_ACTION_MENU_MOVED",
    "src": "apps/user/i2cscope/sniff.c"
   },
@@ -2613,11 +2618,6 @@
   {
    "count": 2,
    "dst": "INPUT_INTENT_BATCH_MAX",
-   "src": "apps/user/ir_read/ir_read.c"
-  },
-  {
-   "count": 1,
-   "dst": "LIRC_IS_OVERFLOW",
    "src": "apps/user/ir_read/ir_read.c"
   },
   {
@@ -5076,16 +5076,6 @@
    "src": "arch/xtensa_esp32s3/hal/hal_ir.c"
   },
   {
-   "count": 2,
-   "dst": "LIRC_MODE2_PULSE",
-   "src": "arch/xtensa_esp32s3/hal/hal_ir.c"
-  },
-  {
-   "count": 1,
-   "dst": "LIRC_MODE2_SPACE",
-   "src": "arch/xtensa_esp32s3/hal/hal_ir.c"
-  },
-  {
    "count": 1,
    "dst": "duneos_hal_ir_rx_set_timeout",
    "src": "arch/xtensa_esp32s3/hal/hal_ir.c"
@@ -5989,11 +5979,6 @@
    "count": 1,
    "dst": "i2c_rdwr_ioctl_data",
    "src": "docs/adr/019-linux-device-interface-semantics.md"
-  },
-  {
-   "count": 2,
-   "dst": "LOGIC_SET_CONFIG",
-   "src": "docs/adr/020-logic-capture-device.md"
   },
   {
    "count": 1,
@@ -10426,23 +10411,8 @@
    "src": "kernel/duneos_kernel/include/duneos/lirc_ioctl.h"
   },
   {
-   "count": 1,
-   "dst": "LIRC_IS_OVERFLOW",
-   "src": "kernel/duneos_kernel/include/duneos/lirc_ioctl.h"
-  },
-  {
    "count": 3,
    "dst": "LIRC_MODE2_OVERFLOW",
-   "src": "kernel/duneos_kernel/include/duneos/lirc_ioctl.h"
-  },
-  {
-   "count": 3,
-   "dst": "LIRC_MODE2_PULSE",
-   "src": "kernel/duneos_kernel/include/duneos/lirc_ioctl.h"
-  },
-  {
-   "count": 3,
-   "dst": "LIRC_MODE2_SPACE",
    "src": "kernel/duneos_kernel/include/duneos/lirc_ioctl.h"
   },
   {
@@ -10543,11 +10513,6 @@
   {
    "count": 3,
    "dst": "LOGIC_MAX_CHANNELS",
-   "src": "kernel/duneos_kernel/include/duneos/logic_ioctl.h"
-  },
-  {
-   "count": 2,
-   "dst": "LOGIC_SET_CONFIG",
    "src": "kernel/duneos_kernel/include/duneos/logic_ioctl.h"
   },
   {
@@ -15257,16 +15222,6 @@
   },
   {
    "count": 1,
-   "dst": "LIRC_MODE2_PULSE",
-   "src": "kernel/duneos_kernel/src/drivers/ir/ir_mode2.c"
-  },
-  {
-   "count": 1,
-   "dst": "LIRC_MODE2_SPACE",
-   "src": "kernel/duneos_kernel/src/drivers/ir/ir_mode2.c"
-  },
-  {
-   "count": 1,
    "dst": "LIRC_MODE2_TIMEOUT",
    "src": "kernel/duneos_kernel/src/drivers/ir/ir_mode2.c"
   },
@@ -15288,11 +15243,6 @@
   {
    "count": 2,
    "dst": "LOGIC_MAX_CHANNELS",
-   "src": "kernel/duneos_kernel/src/drivers/logic/drv_logic.c"
-  },
-  {
-   "count": 2,
-   "dst": "LOGIC_SET_CONFIG",
    "src": "kernel/duneos_kernel/src/drivers/logic/drv_logic.c"
   },
   {
@@ -17796,7 +17746,7 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "OSAL_MEM_EXTERNAL",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -22221,11 +22171,6 @@
    "src": "sdk/app/libappmeta.c"
   },
   {
-   "count": 2,
-   "dst": "MANIFEST_SECTION",
-   "src": "sdk/app/libappmeta.c"
-  },
-  {
    "count": 3,
    "dst": "appmeta_board_fact",
    "src": "sdk/app/libappmeta.c"
@@ -23047,26 +22992,6 @@
   },
   {
    "count": 1,
-   "dst": "LIRC_MODE2_PULSE",
-   "src": "sdk/ir/ir_decode.c"
-  },
-  {
-   "count": 4,
-   "dst": "LIRC_MODE2_SPACE",
-   "src": "sdk/ir/ir_decode.c"
-  },
-  {
-   "count": 2,
-   "dst": "LIRC_MODE2_PULSE",
-   "src": "sdk/ir/ir_encode.c"
-  },
-  {
-   "count": 2,
-   "dst": "LIRC_MODE2_SPACE",
-   "src": "sdk/ir/ir_encode.c"
-  },
-  {
-   "count": 1,
    "dst": "IR_FILE_NAME_MAX",
    "src": "sdk/ir/ir_file.c"
   },
@@ -23581,16 +23506,6 @@
    "src": "sdk/radio/libcc1101.c"
   },
   {
-   "count": 3,
-   "dst": "LAST_CONFIG_ADDR",
-   "src": "sdk/radio/libcc1101.c"
-  },
-  {
-   "count": 2,
-   "dst": "LAST_STATUS_ADDR",
-   "src": "sdk/radio/libcc1101.c"
-  },
-  {
    "count": 2,
    "dst": "PKTCTRL0_ASYNC_SERIAL",
    "src": "sdk/radio/libcc1101.c"
@@ -23654,11 +23569,6 @@
    "count": 4,
    "dst": "cc1101_write_patable",
    "src": "sdk/radio/libcc1101.c"
-  },
-  {
-   "count": 1,
-   "dst": "LIRC_IS_OVERFLOW",
-   "src": "sdk/radio/sub_capture.c"
   },
   {
    "count": 2,
@@ -25666,16 +25576,6 @@
    "src": "specs/SPEC-ir-01-infrared-receive.md"
   },
   {
-   "count": 2,
-   "dst": "LIRC_MODE2_PULSE",
-   "src": "specs/SPEC-ir-01-infrared-receive.md"
-  },
-  {
-   "count": 3,
-   "dst": "LIRC_MODE2_SPACE",
-   "src": "specs/SPEC-ir-01-infrared-receive.md"
-  },
-  {
    "count": 3,
    "dst": "LIRC_MODE2_TIMEOUT",
    "src": "specs/SPEC-ir-01-infrared-receive.md"
@@ -25733,16 +25633,6 @@
   {
    "count": 3,
    "dst": "LIRC_GET_FEATURES",
-   "src": "specs/SPEC-ir-02-infrared-transmit.md"
-  },
-  {
-   "count": 2,
-   "dst": "LIRC_MODE2_PULSE",
-   "src": "specs/SPEC-ir-02-infrared-transmit.md"
-  },
-  {
-   "count": 2,
-   "dst": "LIRC_MODE2_SPACE",
    "src": "specs/SPEC-ir-02-infrared-transmit.md"
   },
   {
@@ -26038,11 +25928,6 @@
   {
    "count": 2,
    "dst": "LOGIC_MAX_CHANNELS",
-   "src": "specs/SPEC-leg-32-drv-logic-emitted-for-every-board.md"
-  },
-  {
-   "count": 2,
-   "dst": "LOGIC_SET_CONFIG",
    "src": "specs/SPEC-leg-32-drv-logic-emitted-for-every-board.md"
   },
   {
@@ -28639,6 +28524,21 @@
    "count": 1,
    "dst": "gfx_canvas_present",
    "src": "specs/SPEC-shots-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-small-fixes-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_POOL_EXTERNAL_MIN",
+   "src": "specs/SPEC-small-fixes-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_VERSION_STRING",
+   "src": "specs/SPEC-small-fixes-01.md"
   },
   {
    "count": 1,
@@ -32991,16 +32891,6 @@
    "src": "tests/host/test_ir_decode.c"
   },
   {
-   "count": 1,
-   "dst": "LIRC_MODE2_PULSE",
-   "src": "tests/host/test_ir_decode.c"
-  },
-  {
-   "count": 2,
-   "dst": "LIRC_MODE2_SPACE",
-   "src": "tests/host/test_ir_decode.c"
-  },
-  {
    "count": 2,
    "dst": "LIRC_MODE2_TIMEOUT",
    "src": "tests/host/test_ir_decode.c"
@@ -33051,23 +32941,8 @@
    "src": "tests/host/test_ir_file.c"
   },
   {
-   "count": 1,
-   "dst": "LIRC_IS_OVERFLOW",
-   "src": "tests/host/test_ir_mode2.c"
-  },
-  {
    "count": 4,
    "dst": "LIRC_MODE2_OVERFLOW",
-   "src": "tests/host/test_ir_mode2.c"
-  },
-  {
-   "count": 19,
-   "dst": "LIRC_MODE2_PULSE",
-   "src": "tests/host/test_ir_mode2.c"
-  },
-  {
-   "count": 10,
-   "dst": "LIRC_MODE2_SPACE",
    "src": "tests/host/test_ir_mode2.c"
   },
   {
@@ -36821,16 +36696,6 @@
    "src": "tests/host/test_sub_capture.c"
   },
   {
-   "count": 1,
-   "dst": "LIRC_MODE2_PULSE",
-   "src": "tests/host/test_sub_capture.c"
-  },
-  {
-   "count": 1,
-   "dst": "LIRC_MODE2_SPACE",
-   "src": "tests/host/test_sub_capture.c"
-  },
-  {
    "count": 3,
    "dst": "LIRC_MODE2_TIMEOUT",
    "src": "tests/host/test_sub_capture.c"
@@ -39972,11 +39837,6 @@
   },
   {
    "count": 2,
-   "dst": "MANIFEST_SECTION",
-   "src": "tools/dbt/builder.py"
-  },
-  {
-   "count": 2,
    "dst": "RISCV_FLOAT_ABI_EFLAGS",
    "src": "tools/dbt/builder.py"
   },
@@ -40263,11 +40123,6 @@
   {
    "count": 1,
    "dst": "MANIFEST_JSON_FILE",
-   "src": "tools/dbt/constants.py"
-  },
-  {
-   "count": 1,
-   "dst": "MANIFEST_SECTION",
    "src": "tools/dbt/constants.py"
   },
   {
@@ -41448,11 +41303,6 @@
   {
    "count": 2,
    "dst": "ImageOverlapsUserdata",
-   "src": "tools/dbt/release.py"
-  },
-  {
-   "count": 3,
-   "dst": "MANIFEST_SECTION",
    "src": "tools/dbt/release.py"
   },
   {
@@ -44796,11 +44646,6 @@
    "src": "tools/dbt/tests/test_companion_staging.py"
   },
   {
-   "count": 2,
-   "dst": "MANIFEST_SECTION",
-   "src": "tools/dbt/tests/test_dap_section_gc.py"
-  },
-  {
    "count": 3,
    "dst": "libdune_build_dir",
    "src": "tools/dbt/tests/test_dap_section_gc.py"
@@ -45881,6 +45726,26 @@
    "src": "tools/dbt/tests/test_icon_sizes_wide_screens.py"
   },
   {
+   "count": 1,
+   "dst": "ICON_ARENA_BYTES",
+   "src": "tools/dbt/tests/test_iconcache_heap.py"
+  },
+  {
+   "count": 1,
+   "dst": "ICON_SVG_MAX_BYTES",
+   "src": "tools/dbt/tests/test_iconcache_heap.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_pool_holds_the_largest_icon_of_the_board",
+   "src": "tools/dbt/tests/test_iconcache_heap.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_plain_pool_keeps_its_figure",
+   "src": "tools/dbt/tests/test_iconcache_heap.py"
+  },
+  {
    "count": 4,
    "dst": "SINGLE_DIGIT_EXPECTED",
    "src": "tools/dbt/tests/test_info_footprint.py"
@@ -46833,11 +46698,6 @@
   {
    "count": 2,
    "dst": "GENERATED_GUARD_NAME_FLOOR",
-   "src": "tools/dbt/tests/test_magic_literals.py"
-  },
-  {
-   "count": 4,
-   "dst": "LIVE_GUARD_FLOOR",
    "src": "tools/dbt/tests/test_magic_literals.py"
   },
   {
@@ -51617,6 +51477,31 @@
   },
   {
    "count": 1,
+   "dst": "test_a_declared_spi_clock_is_emitted",
+   "src": "tools/dbt/tests/test_sd_freq_applied.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_spi_board_that_declares_nothing_keeps_20_mhz",
+   "src": "tools/dbt/tests/test_sd_freq_applied.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_spi_clock_outside_the_two_values_is_refused",
+   "src": "tools/dbt/tests/test_sd_freq_applied.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_host_clock_is_set_for_both_interfaces",
+   "src": "tools/dbt/tests/test_sd_freq_applied.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_there_are_spi_sd_boards_to_check",
+   "src": "tools/dbt/tests/test_sd_freq_applied.py"
+  },
+  {
+   "count": 1,
    "dst": "duneos_liveness_guard_enter",
    "src": "tools/dbt/tests/test_sd_host_invariants.py"
   },
@@ -53452,12 +53337,17 @@
   },
   {
    "count": 1,
-   "dst": "GFX_ALPHA_STRIDE",
-   "src": "tools/dbt/tests/test_tembed_ui_02_heap.py"
+   "dst": "test_the_walk_is_sorted_even_when_the_filesystem_is_not",
+   "src": "tools/dbt/tests/test_sysbin_pack_deterministic.py"
   },
   {
-   "count": 2,
-   "dst": "LAUNCHER_MODEL_H",
+   "count": 1,
+   "dst": "test_two_creation_orders_give_the_same_image_bytes",
+   "src": "tools/dbt/tests/test_sysbin_pack_deterministic.py"
+  },
+  {
+   "count": 1,
+   "dst": "GFX_ALPHA_STRIDE",
    "src": "tools/dbt/tests/test_tembed_ui_02_heap.py"
   },
   {
@@ -56506,6 +56396,7 @@
    "specs/SPEC-shell-bg-01.md",
    "specs/SPEC-shell-spawn-01.md",
    "specs/SPEC-shots-01.md",
+   "specs/SPEC-small-fixes-01.md",
    "specs/SPEC-splash-01-procedural-mark.md",
    "specs/SPEC-st7789-01-warnings.md",
    "specs/SPEC-stack-01-main-task-stack.md",
@@ -56876,6 +56767,7 @@
    "tools/dbt/tests/test_icon_pack_compat.py",
    "tools/dbt/tests/test_icon_render_every_board_size.py",
    "tools/dbt/tests/test_icon_sizes_wide_screens.py",
+   "tools/dbt/tests/test_iconcache_heap.py",
    "tools/dbt/tests/test_info_footprint.py",
    "tools/dbt/tests/test_input_pref_readers_need_fs_read.py",
    "tools/dbt/tests/test_input_topology.py",
@@ -56941,6 +56833,7 @@
    "tools/dbt/tests/test_screenshot.py",
    "tools/dbt/tests/test_sd_admin_source.py",
    "tools/dbt/tests/test_sd_bin_in_profiles.py",
+   "tools/dbt/tests/test_sd_freq_applied.py",
    "tools/dbt/tests/test_sd_host_invariants.py",
    "tools/dbt/tests/test_sd_target.py",
    "tools/dbt/tests/test_sd_target_cli.py",
@@ -56968,6 +56861,7 @@
    "tools/dbt/tests/test_strip_app_elf.py",
    "tools/dbt/tests/test_subghz_rx_board.py",
    "tools/dbt/tests/test_symcheck.py",
+   "tools/dbt/tests/test_sysbin_pack_deterministic.py",
    "tools/dbt/tests/test_tembed_ui_02_heap.py",
    "tools/dbt/tests/test_tembed_ui_02_launcher.py",
    "tools/dbt/tests/test_tembed_usb_otg.py",
@@ -57507,9 +57401,6 @@
    "KNOWN_YAML_SEED_PATH",
    "KNOWN_YAML_SSID_CAP",
    "KY_NLEGACY_CASES",
-   "LAST_CONFIG_ADDR",
-   "LAST_STATUS_ADDR",
-   "LAUNCHER_MODEL_H",
    "LD2450_FRAME_BYTES",
    "LD2450_MAX_TARGETS",
    "LD2450_SERIAL_RATE",
@@ -57526,22 +57417,17 @@
    "LIRC_DUNEOS_TIMEOUT_MIN_US",
    "LIRC_GET_FEATURES",
    "LIRC_GET_REC_MODE",
-   "LIRC_IS_OVERFLOW",
    "LIRC_MODE2_OVERFLOW",
-   "LIRC_MODE2_PULSE",
-   "LIRC_MODE2_SPACE",
    "LIRC_MODE2_TIMEOUT",
    "LIRC_SET_REC_TIMEOUT",
    "LIRC_SET_SEND_CARRIER",
    "LIRC_SET_SEND_DUTY_CYCLE",
-   "LIVE_GUARD_FLOOR",
    "LLVMFuzzerTestOneInput",
    "LM_DRAIN_MAX_READS",
    "LOADER_EXPECT_MACHINE",
    "LOADER_MAX_SECTION_BYTES",
    "LOADER_REFUSED_LABEL",
    "LOGIC_MAX_CHANNELS",
-   "LOGIC_SET_CONFIG",
    "LONG_ONLY_INTENTS",
    "LWIP_NETIF_HOSTNAME",
    "LWIP_NSC_IPV4_ADDRESS_CHANGED",
@@ -57552,7 +57438,6 @@
    "LWIP_START_TIMEOUT_MS",
    "MANIFEST_JSON_FILE",
    "MANIFEST_MAX_BYTES",
-   "MANIFEST_SECTION",
    "MANIFEST_TREE_BYTES",
    "MANIFEST_YAML_FILE",
    "MAX_TRACKED_BYTES",
@@ -58961,6 +58846,7 @@
    "test_a_declared_backend_that_does_not_exist_aborts",
    "test_a_declared_button_overrides_the_keyboard_mapping",
    "test_a_declared_cutoff_without_a_declared_taper_is_refused",
+   "test_a_declared_spi_clock_is_emitted",
    "test_a_deleted_board_file_exits_config",
    "test_a_detected_psram_size_clears_the_unavailable_warning",
    "test_a_device_held_by_another_program_says_so_and_how_to_release_it",
@@ -59263,6 +59149,8 @@
    "test_a_speaker_enables_the_driver_and_its_pins",
    "test_a_speaker_pin_on_the_display_reset_is_refused",
    "test_a_speaker_pin_on_uart0_tx_is_refused",
+   "test_a_spi_board_that_declares_nothing_keeps_20_mhz",
+   "test_a_spi_clock_outside_the_two_values_is_refused",
    "test_a_stale_build_directory_is_refused",
    "test_a_stale_build_directory_is_refused_with_the_actionable_message",
    "test_a_stale_exclusion_reddens",
@@ -60706,6 +60594,7 @@
    "test_pool_cannot_be_lent_before_it_is_released",
    "test_pool_end_is_not_pool",
    "test_pool_first_byte_is_pool",
+   "test_pool_holds_the_largest_icon_of_the_board",
    "test_pool_last_byte_is_pool",
    "test_port_lost_mid_run_is_reported",
    "test_port_not_found_again_after_reboot",
@@ -61429,6 +61318,7 @@
    "test_the_header_version_is_the_readers",
    "test_the_headless_slice_declares_no_other_hardware",
    "test_the_home_page_and_readme_point_to_the_flasher",
+   "test_the_host_clock_is_set_for_both_interfaces",
    "test_the_host_suite_compiles_the_shipped_parser",
    "test_the_host_wide_deinit_is_never_called",
    "test_the_hosted_constructor_is_taken_out_of_the_component",
@@ -61544,6 +61434,7 @@
    "test_the_passthrough_reaches_esp_vfs_only_through_real_names",
    "test_the_pattern_catches_what_it_is_for",
    "test_the_pinned_version_in_the_page_is_the_one_the_dev_doc_names",
+   "test_the_plain_pool_keeps_its_figure",
    "test_the_platform_backend_owns_the_five_console_names",
    "test_the_policy_header_no_longer_lists_the_environment_as_a_criterion",
    "test_the_policy_names_no_exported_symbol_and_no_libdune_function",
@@ -61729,6 +61620,7 @@
    "test_the_verb_reference_lists_posix",
    "test_the_view_follows_the_cursor_both_ways",
    "test_the_vkbd_derivation_is_what_makes_text_reachable_without_a_keyboard",
+   "test_the_walk_is_sorted_even_when_the_filesystem_is_not",
    "test_the_wallpaper_source_keeps_the_streamed_path",
    "test_the_weight_is_monotonic_and_pinned_at_both_ends",
    "test_the_width_bound_is_derived_from_the_stride_type",
@@ -61747,6 +61639,7 @@
    "test_the_zip_holds_the_catalogue_with_apps_paths_and_the_sums_cover_it",
    "test_the_zip_is_the_same_bytes_on_every_run",
    "test_the_zip_members_equal_the_staged_tree_and_hold_the_splash_logo",
+   "test_there_are_spi_sd_boards_to_check",
    "test_there_is_a_full_profile_and_bins",
    "test_there_is_a_full_profile_per_board_family",
    "test_there_is_no_screen_sized_buffer",
@@ -61780,6 +61673,7 @@
    "test_two_buttons_with_the_same_intent_are_refused",
    "test_two_cdc_devices_with_nothing_configured_are_refused_and_both_listed",
    "test_two_clicks_too_far_apart_do_not_latch",
+   "test_two_creation_orders_give_the_same_image_bytes",
    "test_two_duneos_devices_are_refused_and_listed",
    "test_two_expiring_at_once_each_fire_once",
    "test_two_instances_do_not_interact",

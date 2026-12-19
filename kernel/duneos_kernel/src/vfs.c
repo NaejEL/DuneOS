@@ -496,12 +496,12 @@ static esp_err_t sd_card_bring_up(sdmmc_card_t **out)
     host.flags |= SDMMC_HOST_FLAG_4BIT;
 #endif
     host.slot = DUNEOS_SD_SDMMC_SLOT;
-    host.max_freq_khz = DUNEOS_SD_FREQ_KHZ;
     host.pwr_ctrl_handle = s_sd_pwr;
 #endif
 #if DUNEOS_SD_SDMMC == 0
     host.slot = DUNEOS_SD_SPI_HOST;
 #endif
+    host.max_freq_khz = DUNEOS_SD_FREQ_KHZ;
     host.do_transaction = sd_transaction_guarded;
     host.command_timeout_ms = DUNEOS_SD_CMD_TIMEOUT_MS;
 

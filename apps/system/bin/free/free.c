@@ -63,6 +63,13 @@ void app_main(void)
         "DMA       free %6u  largest %6u\r\n",
         (unsigned)mi.dma_free, (unsigned)mi.dma_largest);
     put(b, n);
+    if (mi.psram_total) {
+        n = snprintf(b, sizeof(b),
+            "PSRAM     total %6u  free %6u  largest %6u\r\n",
+            (unsigned)mi.psram_total, (unsigned)mi.psram_free,
+            (unsigned)mi.psram_largest);
+        put(b, n);
+    }
     n = snprintf(b, sizeof(b),
         "exec pool %u / %u used\r\n",
         (unsigned)mi.exec_pool_used, (unsigned)mi.exec_pool_size);

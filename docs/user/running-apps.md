@@ -36,7 +36,7 @@ $ ping 1.1.1.1
 ```
 
 The shell has a few built-in commands: `cd`, `pwd`, `echo`, `run`, `exit`, `help`,
-`test` (and `[`), `set`, `source` (and `.`), `break`, `continue`, `shift`, `local` and `return`. Everything else
+`test` (and `[`), `set`, `true`, `false`, `source` (and `.`), `break`, `continue`, `shift`, `local` and `return`. Everything else
 is an app in `/bin`: `ls` lists files, `cat` reads one, `free` shows memory, `klog`
 reads the kernel log (the last 7.5 KB or so; on the S3 boards it survives a reboot, with a `ring kept from previous boot` line, and starts empty after a power cycle), and about thirty more. The `sd` app in `/bin` ejects, remounts,
 checks or formats the SD card ([The SD card](sd-card.md)). You start an app and a `/bin`

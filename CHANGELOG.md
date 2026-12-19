@@ -60,6 +60,14 @@ change ([release process](docs/dev/release.md)).
 
 - 24.12: termios on `/dev/uart*` and `/dev/ttyUSB0`. `<termios.h>` compiles in an app, with Linux's values (`B115200` is `010002`, custom rates such as 256000 through `BOTHER` and `c_ospeed`), and libdune implements `tcgetattr`, `tcsetattr`, `cfgetispeed`, `cfgetospeed`, `cfsetispeed`, `cfsetospeed`, `cfsetspeed`, `cfmakeraw`, `tcflush` and `tcdrain`. `tcsetattr` changes the live line (rate, size, parity, stop bits) until reboot; the board's `default_baud` is the boot value. A `read()` still returns within 100 ms whatever `VMIN` and `VTIME` say. The LD2450 library sets its 256000 8N1 line itself. No ABI change.
 
+## [0.11.0]
+
+Kernel ABI 11.
+
+### Changed
+
+- SMALL-FIXES-01: the shell has `true` and `false` builtins (`cmd && true`, `false || echo x`); `free` prints a `PSRAM` row on a board with PSRAM (`duneos_meminfo_t` gains three fields: **ABI 11**, apps that call `duneos_meminfo` must be rebuilt); `iconcache` no longer runs out of heap rendering large icons; `DUNEOS_SD_FREQ_KHZ` from `board.yaml` is applied to the SD host (every board keeps its current clock); `dbt system flash` packs the sysbin in sorted order, so one tree always gives the same image bytes.
+
 ## [0.10.0]
 
 Kernel ABI 10. One bump for the POSIX-03..06 series; each slice adds to this entry.
