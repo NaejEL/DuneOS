@@ -1,0 +1,43 @@
+#include "duneos/thread_reg.h"
+
+void duneos_thread_reg_add(duneos_thread_reg_t *r, duneos_thread_reg_node_t *n,
+                           const void *slot, uint32_t gen)
+{
+    n->slot    = slot;
+    n->gen     = gen;
+    n->task    = NULL;
+    n->reaping = false;
+    n->next    = r->head;
+    r->head    = n;
+}
+
+bool duneos_thread_reg_remove(duneos_thread_reg_t *r, duneos_thread_reg_node_t *n)
+{
+    for (duneos_thread_reg_node_t **pp = &r->head; *pp; pp = &(*pp)->next) {
+        if (*pp == n) {
+            *pp = n->next;
+            n->next = NULL;
+            return true;
+        }
+    }
+    return false;
+}
+
+duneos_thread_reg_node_t *duneos_thread_reg_next_victim(duneos_thread_reg_t *r,
+                                                        const void *slot, uint32_t gen,
+                                                        unsigned *pending)
+{
+    duneos_thread_reg_node_t *victim = NULL;
+    unsigned left = 0;
+    for (duneos_thread_reg_node_t *n = r->head; n; n = n->next) {
+        if (n->slot != slot || n->gen != gen) continue;
+        if (!victim && n->task && !n->reaping) {
+            victim = n;
+            n->reaping = true;
+            continue;
+        }
+        left++;
+    }
+    if (pending) *pending = left;
+    return victim;
+}

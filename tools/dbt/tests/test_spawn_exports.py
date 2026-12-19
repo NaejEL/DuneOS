@@ -132,9 +132,9 @@ def test_every_partial_spawn_row_names_its_restriction():
     rows = committed_rows()
     for name, cells in rows.items():
         if cells[1] == "POSIX_SPAWN" and cells[4] == "partial":
-            assert len(cells[-1]) > 10, name
-    assert "0 to 2" in rows["posix_spawn"][-1] or "0 to 2" in rows["posix_spawn_file_actions_addopen"][-1]
-    assert "flag other than 0" in rows["posix_spawn"][-1]
+            assert len(cells[8]) > 10, name
+    assert "0 to 2" in rows["posix_spawn"][8] or "0 to 2" in rows["posix_spawn_file_actions_addopen"][8]
+    assert "flag other than 0" in rows["posix_spawn"][8]
 
 
 def test_the_profile_lists_getppid_and_wait():

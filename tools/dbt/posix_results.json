@@ -1,0 +1,469 @@
+{
+ "boards": {
+  "lilygo-t-embed-cc1101": {
+   "apps": {
+    "posixts_fdio": {
+     "cases": {
+      "fdio_bad_fd": "PASS",
+      "fdio_dup": "PASS",
+      "fdio_fcntl": "PASS",
+      "fdio_null_zero": "PASS",
+      "fdio_poll_dev": "PASS",
+      "fdio_poll_tmp": "PASS",
+      "fdio_select_dev": "PASS"
+     },
+     "digest": "7b48e2caa5e93bec"
+    },
+    "posixts_fs": {
+     "cases": {
+      "fs_cleanup": "PASS",
+      "fs_directory": "PASS",
+      "fs_open_flags": "PASS",
+      "fs_rename_replace": "PASS",
+      "fs_sd_file": "PASS",
+      "fs_tmp_file": "PASS"
+     },
+     "digest": "0d209b0b7055d2de"
+    },
+    "posixts_libc": {
+     "cases": {
+      "libc_arith": "PASS",
+      "libc_ctype": "PASS",
+      "libc_ctype_l": "PASS",
+      "libc_heap": "PASS",
+      "libc_mem": "PASS",
+      "libc_rand": "PASS",
+      "libc_sort_search": "PASS",
+      "libc_string": "PASS",
+      "libc_string_alloc": "PASS",
+      "libc_strings": "PASS"
+     },
+     "digest": "303487e5a6881485"
+    },
+    "posixts_libcfmt": {
+     "cases": {
+      "libc_convert": "PASS",
+      "libc_float_parse": "PASS",
+      "libc_format": "PASS"
+     },
+     "digest": "c1e8202c420cc7a9"
+    },
+    "posixts_mathahyp": {
+     "cases": {
+      "math_area_hyperbolic": "PASS"
+     },
+     "digest": "aaefb89373905f4d"
+    },
+    "posixts_matharith": {
+     "cases": {
+      "math_arith": "PASS",
+      "math_arith_f": "PASS"
+     },
+     "digest": "1d23d15164e96950"
+    },
+    "posixts_mathatan": {
+     "cases": {
+      "math_arc": "PASS"
+     },
+     "digest": "f08151007d5d269a"
+    },
+    "posixts_mathexp": {
+     "cases": {
+      "math_exp_log": "PASS"
+     },
+     "digest": "c8b599f31a45b5a5"
+    },
+    "posixts_mathexpf": {
+     "cases": {
+      "math_exp_log_f": "PASS"
+     },
+     "digest": "6d39b9e0f3a794dc"
+    },
+    "posixts_mathgamma": {
+     "cases": {
+      "math_gamma": "PASS"
+     },
+     "digest": "16e477c3a2accd35"
+    },
+    "posixts_mathhyp": {
+     "cases": {
+      "math_hyperbolic": "PASS"
+     },
+     "digest": "9fdbbee957134e7f"
+    },
+    "posixts_mathhypf": {
+     "cases": {
+      "math_hyperbolic_f": "PASS"
+     },
+     "digest": "d9fee65ead09686d"
+    },
+    "posixts_mathlgamma": {
+     "cases": {
+      "math_lgamma": "PASS"
+     },
+     "digest": "33a68a73d6698e0f"
+    },
+    "posixts_mathpow": {
+     "cases": {
+      "math_pow_root": "PASS"
+     },
+     "digest": "f91aec08b1d9284d"
+    },
+    "posixts_mathround": {
+     "cases": {
+      "math_round": "PASS",
+      "math_round_f": "PASS"
+     },
+     "digest": "000161cc28a134a3"
+    },
+    "posixts_mathsin": {
+     "cases": {
+      "math_sin_cos_tan": "PASS"
+     },
+     "digest": "b76b1342840eebb8"
+    },
+    "posixts_mathsinf": {
+     "cases": {
+      "math_sin_arc_f": "PASS"
+     },
+     "digest": "80239ea8f296d24d"
+    },
+    "posixts_mathspecial": {
+     "cases": {
+      "math_erf": "PASS"
+     },
+     "digest": "06b6fe8c106e664d"
+    },
+    "posixts_mathspecialf": {
+     "cases": {
+      "math_special_f": "PASS"
+     },
+     "digest": "4f11726add7e0b16"
+    },
+    "posixts_signals": {
+     "cases": {
+      "env_basic": "PASS",
+      "sig_handler": "PASS",
+      "sig_kill_probe": "PASS",
+      "sig_kill_self": "PASS",
+      "sig_mask": "UNSUPPORTED",
+      "sig_pause": "UNSUPPORTED",
+      "sig_sets": "PASS",
+      "sig_suspend": "UNSUPPORTED",
+      "sig_wait": "UNSUPPORTED"
+     },
+     "digest": "b791c98645030495"
+    },
+    "posixts_sockets": {
+     "cases": {
+      "sock_addr": "PASS",
+      "sock_errors": "PASS",
+      "sock_msg": "PASS",
+      "sock_options": "PASS",
+      "sock_resolve": "PASS",
+      "sock_tcp_echo": "PASS",
+      "sock_udp": "PASS"
+     },
+     "digest": "d6b2123acf6bce30"
+    },
+    "posixts_spawn": {
+     "cases": {
+      "spawn_abort_status": "PASS",
+      "spawn_attr_basic": "PASS",
+      "spawn_attr_sched": "PASS",
+      "spawn_attr_signals": "PASS",
+      "spawn_by_path": "PASS",
+      "spawn_end_modes": "PASS",
+      "spawn_exit_status": "PASS",
+      "spawn_exit_with_live_thread": "PASS",
+      "spawn_file_actions": "PASS",
+      "spawn_kill_child": "PASS",
+      "spawn_wait_options": "PASS"
+     },
+     "digest": "25a6428aafb7466b"
+    },
+    "posixts_sync": {
+     "cases": {
+      "sync_condattr_clock": "PASS",
+      "sync_rwlock_basic": "PASS",
+      "sync_rwlock_timed": "PASS",
+      "sync_rwlock_try": "PASS",
+      "sync_sem_counting": "PASS",
+      "sync_sem_threads": "PASS",
+      "sync_sem_timedwait": "PASS"
+     },
+     "digest": "e92842373bd11e2b"
+    },
+    "posixts_threads": {
+     "cases": {
+      "thr_cancel": "UNSUPPORTED",
+      "thr_cond_broadcast": "PASS",
+      "thr_cond_signal": "PASS",
+      "thr_cond_timedwait": "PASS",
+      "thr_create_join": "PASS",
+      "thr_detach": "PASS",
+      "thr_exit": "PASS",
+      "thr_keys": "PASS",
+      "thr_mutex": "PASS",
+      "thr_mutex_timedlock": "PASS",
+      "thr_once": "PASS",
+      "thr_stacksize": "PASS"
+     },
+     "digest": "7ccc5acbb97a5183"
+    },
+    "posixts_time": {
+     "cases": {
+      "time_clock_nanosleep": "PASS",
+      "time_clock_read": "PASS",
+      "time_nanosleep": "PASS",
+      "time_settime_invalid": "PASS",
+      "time_settime_realtime": "PASS",
+      "time_sleep": "PASS"
+     },
+     "digest": "cab7e5f1dd69db2f"
+    },
+    "posixts_timeconv": {
+     "cases": {
+      "time_format": "PASS",
+      "time_gm": "PASS",
+      "time_local": "PASS"
+     },
+     "digest": "0641a3dca8dd6429"
+    }
+   }
+  },
+  "m5stack-cardputer": {
+   "apps": {
+    "posixts_fdio": {
+     "cases": {
+      "fdio_bad_fd": "PASS",
+      "fdio_dup": "PASS",
+      "fdio_fcntl": "PASS",
+      "fdio_null_zero": "PASS",
+      "fdio_poll_dev": "PASS",
+      "fdio_poll_tmp": "PASS",
+      "fdio_select_dev": "PASS"
+     },
+     "digest": "7b48e2caa5e93bec"
+    },
+    "posixts_fs": {
+     "cases": {
+      "fs_cleanup": "PASS",
+      "fs_directory": "PASS",
+      "fs_open_flags": "PASS",
+      "fs_rename_replace": "PASS",
+      "fs_sd_file": "PASS",
+      "fs_tmp_file": "PASS"
+     },
+     "digest": "0d209b0b7055d2de"
+    },
+    "posixts_libc": {
+     "cases": {
+      "libc_arith": "PASS",
+      "libc_ctype": "PASS",
+      "libc_ctype_l": "PASS",
+      "libc_heap": "PASS",
+      "libc_mem": "PASS",
+      "libc_rand": "PASS",
+      "libc_sort_search": "PASS",
+      "libc_string": "PASS",
+      "libc_string_alloc": "PASS",
+      "libc_strings": "PASS"
+     },
+     "digest": "303487e5a6881485"
+    },
+    "posixts_libcfmt": {
+     "cases": {
+      "libc_convert": "PASS",
+      "libc_float_parse": "PASS",
+      "libc_format": "PASS"
+     },
+     "digest": "c1e8202c420cc7a9"
+    },
+    "posixts_mathahyp": {
+     "cases": {
+      "math_area_hyperbolic": "PASS"
+     },
+     "digest": "aaefb89373905f4d"
+    },
+    "posixts_matharith": {
+     "cases": {
+      "math_arith": "PASS",
+      "math_arith_f": "PASS"
+     },
+     "digest": "1d23d15164e96950"
+    },
+    "posixts_mathatan": {
+     "cases": {
+      "math_arc": "PASS"
+     },
+     "digest": "f08151007d5d269a"
+    },
+    "posixts_mathexp": {
+     "cases": {
+      "math_exp_log": "PASS"
+     },
+     "digest": "c8b599f31a45b5a5"
+    },
+    "posixts_mathexpf": {
+     "cases": {
+      "math_exp_log_f": "PASS"
+     },
+     "digest": "6d39b9e0f3a794dc"
+    },
+    "posixts_mathgamma": {
+     "cases": {
+      "math_gamma": "PASS"
+     },
+     "digest": "16e477c3a2accd35"
+    },
+    "posixts_mathhyp": {
+     "cases": {
+      "math_hyperbolic": "PASS"
+     },
+     "digest": "9fdbbee957134e7f"
+    },
+    "posixts_mathhypf": {
+     "cases": {
+      "math_hyperbolic_f": "PASS"
+     },
+     "digest": "d9fee65ead09686d"
+    },
+    "posixts_mathlgamma": {
+     "cases": {
+      "math_lgamma": "PASS"
+     },
+     "digest": "33a68a73d6698e0f"
+    },
+    "posixts_mathpow": {
+     "cases": {
+      "math_pow_root": "PASS"
+     },
+     "digest": "f91aec08b1d9284d"
+    },
+    "posixts_mathround": {
+     "cases": {
+      "math_round": "PASS",
+      "math_round_f": "PASS"
+     },
+     "digest": "000161cc28a134a3"
+    },
+    "posixts_mathsin": {
+     "cases": {
+      "math_sin_cos_tan": "PASS"
+     },
+     "digest": "b76b1342840eebb8"
+    },
+    "posixts_mathsinf": {
+     "cases": {
+      "math_sin_arc_f": "PASS"
+     },
+     "digest": "80239ea8f296d24d"
+    },
+    "posixts_mathspecial": {
+     "cases": {
+      "math_erf": "PASS"
+     },
+     "digest": "06b6fe8c106e664d"
+    },
+    "posixts_mathspecialf": {
+     "cases": {
+      "math_special_f": "PASS"
+     },
+     "digest": "4f11726add7e0b16"
+    },
+    "posixts_signals": {
+     "cases": {
+      "env_basic": "PASS",
+      "sig_handler": "PASS",
+      "sig_kill_probe": "PASS",
+      "sig_kill_self": "PASS",
+      "sig_mask": "UNSUPPORTED",
+      "sig_pause": "UNSUPPORTED",
+      "sig_sets": "PASS",
+      "sig_suspend": "UNSUPPORTED",
+      "sig_wait": "UNSUPPORTED"
+     },
+     "digest": "b791c98645030495"
+    },
+    "posixts_sockets": {
+     "cases": {
+      "sock_addr": "PASS",
+      "sock_errors": "PASS",
+      "sock_msg": "PASS",
+      "sock_options": "PASS",
+      "sock_resolve": "PASS",
+      "sock_tcp_echo": "PASS",
+      "sock_udp": "PASS"
+     },
+     "digest": "d6b2123acf6bce30"
+    },
+    "posixts_spawn": {
+     "cases": {
+      "spawn_abort_status": "PASS",
+      "spawn_attr_basic": "PASS",
+      "spawn_attr_sched": "PASS",
+      "spawn_attr_signals": "PASS",
+      "spawn_by_path": "PASS",
+      "spawn_end_modes": "PASS",
+      "spawn_exit_status": "PASS",
+      "spawn_exit_with_live_thread": "PASS",
+      "spawn_file_actions": "PASS",
+      "spawn_kill_child": "PASS",
+      "spawn_wait_options": "PASS"
+     },
+     "digest": "25a6428aafb7466b"
+    },
+    "posixts_sync": {
+     "cases": {
+      "sync_condattr_clock": "PASS",
+      "sync_rwlock_basic": "PASS",
+      "sync_rwlock_timed": "PASS",
+      "sync_rwlock_try": "PASS",
+      "sync_sem_counting": "PASS",
+      "sync_sem_threads": "PASS",
+      "sync_sem_timedwait": "PASS"
+     },
+     "digest": "e92842373bd11e2b"
+    },
+    "posixts_threads": {
+     "cases": {
+      "thr_cancel": "UNSUPPORTED",
+      "thr_cond_broadcast": "PASS",
+      "thr_cond_signal": "PASS",
+      "thr_cond_timedwait": "PASS",
+      "thr_create_join": "PASS",
+      "thr_detach": "PASS",
+      "thr_exit": "PASS",
+      "thr_keys": "PASS",
+      "thr_mutex": "PASS",
+      "thr_mutex_timedlock": "PASS",
+      "thr_once": "PASS",
+      "thr_stacksize": "PASS"
+     },
+     "digest": "7ccc5acbb97a5183"
+    },
+    "posixts_time": {
+     "cases": {
+      "time_clock_nanosleep": "PASS",
+      "time_clock_read": "PASS",
+      "time_nanosleep": "PASS",
+      "time_settime_invalid": "PASS",
+      "time_settime_realtime": "PASS",
+      "time_sleep": "PASS"
+     },
+     "digest": "cab7e5f1dd69db2f"
+    },
+    "posixts_timeconv": {
+     "cases": {
+      "time_format": "PASS",
+      "time_gm": "PASS",
+      "time_local": "PASS"
+     },
+     "digest": "0641a3dca8dd6429"
+    }
+   }
+  }
+ },
+ "version": 1
+}

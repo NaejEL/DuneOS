@@ -1,0 +1,10 @@
+name: posixts_spawn
+version: "0.1.0"
+required_abi_version: 10
+# FS_READ (32) for the argument file that selects one case.
+permissions: 96
+heap_size: 16384
+description: "Conformance suite, posix_spawn, file actions, attributes, waitpid and exit statuses."
+category: tools
+sources:
+  - ../harness/psx.c

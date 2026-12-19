@@ -360,6 +360,8 @@ notes:
     partial: "no cancellation request is ever pending"
   sigaction:
     partial: "handlers run only at safe points, on the app's own task; sa_flags other than 0 and SA_RESETHAND are refused"
+  abort:
+    partial: "ends the app with exit status 134 (128 + SIGABRT); a parent's waitpid reports it as an exit, not WIFSIGNALED"
   kill:
     partial: "reaches the caller's children only; signals 0, SIGINT, SIGTERM, SIGKILL"
   sigprocmask:

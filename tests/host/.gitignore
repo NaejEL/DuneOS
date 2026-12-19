@@ -194,3 +194,4 @@ test_sub_rolling
 test_sub_decode
 test_sub_encode
 test_sub_region
+test_thread_reg

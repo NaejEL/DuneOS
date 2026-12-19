@@ -18,7 +18,7 @@ Direct CLI commands:
     dbt screenshot              Capture the board's screen as a PNG (--app NAME)
     dbt qemu                    Boot under QEMU and assert boot + .dap load
     dbt test                    Run the test gates (see docs/testing.md)
-    dbt posix                   Regenerate the POSIX conformance page (--check, --probe)
+    dbt posix                   Regenerate the POSIX conformance page (--check, --probe, --record)
     dbt libc-layout             Compare the app libc and the kernel libc layouts (--probe)
     dbt port-inventory          List every port touchpoint (--check: gate the doc)
     dbt companion               build / list / update the firmware of a companion chip
@@ -905,6 +905,15 @@ def main(argv=None) -> None:
     p_posix.add_argument("--probe", action="store_true",
                          help="Rebuild tools/dbt/posix_probe.json first (needs "
                               "xtensa-esp32s3-elf-gcc)")
+    p_posix.add_argument("--record", default=None, metavar="TRANSCRIPT",
+                         help="Record the suite transcript of `dbt shell script "
+                              "tests/board/posix-suite.yaml --log` into the results file")
+    p_posix.add_argument("--board", default=None,
+                         help="Board the transcript was taken on (with --record)")
+    p_posix.add_argument("--results", default=None, metavar="PATH",
+                         help="Results file (default: tools/dbt/posix_results.json)")
+    p_posix.add_argument("--kernel", default=None, metavar="COMMIT",
+                         help="Kernel commit to store with the run; never shown on the page")
     p_posix.add_argument("--out", default=None, metavar="PATH",
                          help="Page to write or check (default: docs/dev/posix-conformance.md)")
     p_posix.set_defaults(func=cmd_posix)

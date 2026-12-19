@@ -37,7 +37,7 @@ def _yaml_at(path: str) -> dict:
 
 
 def _is_fixture(name: str) -> bool:
-    return name.startswith(("test_", "qemu_"))
+    return name.startswith(("test_", "qemu_", "posixts_"))
 
 
 # Not shipped by a full profile even where the capability logic says it runs.

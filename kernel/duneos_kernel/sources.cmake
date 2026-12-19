@@ -51,6 +51,7 @@ set(DUNEOS_KERNEL_SRCS
     "src/spawn_core.c"
     "src/stdout_relay.c"
     "src/stack_stash.c"
+    "src/thread_reg.c"
     "src/liveness.c"
     "src/liveness_guard.c"
     "src/twdt_report.c"

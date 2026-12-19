@@ -229,8 +229,37 @@ static void test_fd_mask_names_the_fds_of_one_backend_and_handle(void)
     CHECK(duneos_vfs_fd_mask(&t, &be, match_even, NULL, false) == 0);
 }
 
+static void test_cloexec_is_per_fd_and_starts_clear(void)
+{
+    duneos_vfs_fdtable_t t;
+    reset(&t);
+    duneos_vfs_target_t a = { .backend = &be, .handle = 10 };
+    CHECK_INT(duneos_vfs_fd_alloc(&t, &a), 0);
+    CHECK_INT(duneos_vfs_fd_get_cloexec(&t, 0), 0);
+    CHECK_INT(duneos_vfs_fd_set_cloexec(&t, 0, true), 0);
+    CHECK_INT(duneos_vfs_fd_get_cloexec(&t, 0), 1);
+
+    CHECK_INT(duneos_vfs_fd_dup(&t, 0, 3), 3);
+    CHECK_INT(duneos_vfs_fd_get_cloexec(&t, 3), 0);
+    CHECK_INT(duneos_vfs_fd_dup2(&t, 0, 4), 4);
+    CHECK_INT(duneos_vfs_fd_get_cloexec(&t, 4), 0);
+
+    CHECK_INT(duneos_vfs_fd_set_cloexec(&t, 4, true), 0);
+    CHECK_INT(duneos_vfs_fd_dup2(&t, 0, 4), 4);
+    CHECK_INT(duneos_vfs_fd_get_cloexec(&t, 4), 0);
+
+    CHECK_INT(duneos_vfs_fd_close(&t, 0), 0);
+    CHECK_INT(duneos_vfs_fd_alloc(&t, &a), 0);
+    CHECK_INT(duneos_vfs_fd_get_cloexec(&t, 0), 0);
+
+    CHECK_INT(duneos_vfs_fd_set_cloexec(&t, 0, false), 0);
+    CHECK_INT(duneos_vfs_fd_get_cloexec(&t, 9), -EBADF);
+    CHECK_INT(duneos_vfs_fd_set_cloexec(&t, -1, true), -EBADF);
+}
+
 int main(void)
 {
+    test_cloexec_is_per_fd_and_starts_clear();
     test_fd_mask_names_the_fds_of_one_backend_and_handle();
     test_lowest_free_first();
     test_the_65th_open_is_emfile();

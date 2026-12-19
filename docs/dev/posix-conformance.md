@@ -42,15 +42,50 @@ Only callable interfaces are listed. Other interfaces (`strlcpy`, `usleep`,
 
 | Profile | Provided | Partial | Absent | Total |
 | --- | --- | --- | --- | --- |
-| PSE51 | 183 | 15 | 147 | 345 |
-| PSE52 | 304 | 16 | 375 | 695 |
+| PSE51 | 182 | 16 | 147 | 345 |
+| PSE52 | 303 | 17 | 375 | 695 |
 | EXT-SOCKETS | 6 | 21 | 0 | 27 |
 | EXT-SPAWN | 6 | 19 | 0 | 25 |
 | EXT-TERMIOS | 8 | 2 | 0 | 10 |
-| DuneOS target | 324 | 58 | 375 | 757 |
+| DuneOS target | 323 | 59 | 375 | 757 |
 
 PSE52 counts the PSE51 and PSE52 rows; each extension counts its own rows;
 DuneOS target counts all of them.
+
+## The conformance suite
+
+The table above says an interface can be linked. The conformance suite says
+whether it behaves: `apps/user/posix_suite/` holds one app per area, each a
+list of cases that print `POSIXTS <app> <case> <result> <interfaces>`. The
+same case sources also build for a host and run against the host libc, which
+only proves the cases assert POSIX behaviour; host results never reach this
+page. Results here come from a run on a board.
+
+A suite column shows, per recorded board: `pass` (every case naming the
+interface passed), `fail`, `unresolved` (the app ended early or a case could
+not set itself up), `unsupported` (the call answers `ENOSYS`), or `untested`.
+A result recorded for sources that changed since is shown as `untested (stale)`.
+A failing case turns a `provided` row into `partial` and the limitation names
+the case and the board. A result never upgrades a status: an absent row stays
+absent.
+
+| Board | Interfaces tested | Interfaces passed |
+| --- | --- | --- |
+| lilygo-t-embed-cc1101 | 372 | 351 |
+| m5stack-cardputer | 372 | 351 |
+
+### Running the suite
+
+1. Build every suite app: `python3 tools/dbt.py buildall` with the board set in
+   `.duneos_board`.
+2. Copy the apps to the SD card: `python3 tools/dbt.py deploy <sd>` from each
+   directory under `apps/user/posix_suite/` (the apps are never part of a
+   system image).
+3. With the board on USB, run the script and keep its transcript:
+   `python3 tools/dbt.py shell script tests/board/posix-suite.yaml --usb <port> --log suite.log`.
+4. Record it: `python3 tools/dbt.py posix --record suite.log --board <board>`.
+5. Regenerate this page: `python3 tools/dbt.py posix`, and commit the results file
+   `tools/dbt/posix_results.json` with it.
 
 ## fork and exec
 
@@ -71,762 +106,762 @@ in one call. Its status is in the table below.
 
 ## Interfaces
 
-| Interface | Unit | Level | Header | Status | Source | Permission | Board condition | Limitation |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `pthread_barrier_destroy` | POSIX_BARRIERS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `pthread_barrier_init` | POSIX_BARRIERS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `pthread_barrier_wait` | POSIX_BARRIERS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `pthread_barrierattr_destroy` | POSIX_BARRIERS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `pthread_barrierattr_init` | POSIX_BARRIERS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `clock_nanosleep` | POSIX_CLOCK_SELECTION | PSE51 | `time.h` | provided | kernel |  |  |  |
-| `pthread_condattr_getclock` | POSIX_CLOCK_SELECTION | PSE51 | `pthread.h` | provided | libdune |  |  |  |
-| `pthread_condattr_setclock` | POSIX_CLOCK_SELECTION | PSE51 | `pthread.h` | provided | libdune |  |  |  |
-| `longjmp` | POSIX_C_LANG_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | undefined: longjmp |
-| `setjmp` | POSIX_C_LANG_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | undefined: setjmp |
-| `_Exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
-| `abort` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
-| `abs` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
-| `asctime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
-| `at_quick_exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: at_quick_exit |
-| `atexit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: atexit |
-| `atof` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
-| `atoi` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  |
-| `atol` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
-| `atoll` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
-| `bsearch` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
-| `calloc` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  |
-| `clock` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: clock |
-| `ctime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
-| `difftime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
-| `div` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
-| `duplocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: duplocale |
-| `exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
-| `free` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  |
-| `freelocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: freelocale |
-| `gmtime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
-| `imaxabs` | POSIX_C_LANG_SUPPORT | PSE51 | `inttypes.h` | absent | - |  |  | undefined: imaxabs |
-| `imaxdiv` | POSIX_C_LANG_SUPPORT | PSE51 | `inttypes.h` | absent | - |  |  | undefined: imaxdiv |
-| `isalnum` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `isalnum_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `isalpha` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `isalpha_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `isblank` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `isblank_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `iscntrl` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `iscntrl_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `isdigit` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `isdigit_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `isgraph` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `isgraph_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `islower` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `islower_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `isprint` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `isprint_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `ispunct` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `ispunct_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `isspace` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `isspace_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `isupper` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `isupper_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `isxdigit` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `isxdigit_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `labs` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
-| `ldiv` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
-| `llabs` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
-| `lldiv` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
-| `localeconv` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: localeconv |
-| `localtime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
-| `malloc` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  |
-| `mblen` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: mblen |
-| `mbstowcs` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: mbstowcs |
-| `mbtowc` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: mbtowc |
-| `memchr` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libc |  |  |  |
-| `memcmp` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  |
-| `memcpy` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  |
-| `memmove` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  |
-| `memset` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  |
-| `mktime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
-| `newlocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: newlocale |
-| `qsort` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
-| `quick_exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: quick_exit |
-| `rand` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
-| `realloc` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  |
-| `setlocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: setlocale |
-| `snprintf` | POSIX_C_LANG_SUPPORT | PSE51 | `stdio.h` | provided | kernel |  |  |  |
-| `sprintf` | POSIX_C_LANG_SUPPORT | PSE51 | `stdio.h` | provided | kernel |  |  |  |
-| `srand` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
-| `sscanf` | POSIX_C_LANG_SUPPORT | PSE51 | `stdio.h` | provided | kernel |  |  |  |
-| `stpcpy` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libc |  |  |  |
-| `stpncpy` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libc |  |  |  |
-| `strcasecmp` | POSIX_C_LANG_SUPPORT | PSE51 | `strings.h` | provided | header |  |  |  |
-| `strcasecmp_l` | POSIX_C_LANG_SUPPORT | PSE51 | `strings.h` | absent | - |  |  | undefined: strcasecmp_l |
-| `strcat` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  |
-| `strchr` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  |
-| `strcmp` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  |
-| `strcoll` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libc |  |  |  |
-| `strcoll_l` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | absent | - |  |  | undefined: strcoll_l |
-| `strcpy` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  |
-| `strcspn` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libc |  |  |  |
-| `strdup` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libdune |  |  |  |
-| `strerror` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  |
-| `strerror_l` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | absent | - |  |  | undefined: strerror_l |
-| `strftime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
-| `strftime_l` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: strftime_l |
-| `strlen` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  |
-| `strncasecmp` | POSIX_C_LANG_SUPPORT | PSE51 | `strings.h` | provided | header |  |  |  |
-| `strncasecmp_l` | POSIX_C_LANG_SUPPORT | PSE51 | `strings.h` | absent | - |  |  | undefined: strncasecmp_l |
-| `strncat` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  |
-| `strncmp` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  |
-| `strncpy` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  |
-| `strndup` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libdune |  |  |  |
-| `strnlen` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  |
-| `strpbrk` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libc |  |  |  |
-| `strrchr` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  |
-| `strsignal` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | absent | - |  |  | undefined: strsignal |
-| `strspn` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libc |  |  |  |
-| `strstr` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  |
-| `strtod` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
-| `strtof` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  |
-| `strtoimax` | POSIX_C_LANG_SUPPORT | PSE51 | `inttypes.h` | provided | libc |  |  |  |
-| `strtok` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libdune |  |  |  |
-| `strtol` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  |
-| `strtold` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: strtold |
-| `strtoll` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
-| `strtoul` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  |
-| `strtoull` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
-| `strtoumax` | POSIX_C_LANG_SUPPORT | PSE51 | `inttypes.h` | provided | libc |  |  |  |
-| `strxfrm` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libc |  |  |  |
-| `strxfrm_l` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | absent | - |  |  | undefined: strxfrm_l |
-| `time` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
-| `tolower` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `tolower_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `toupper` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `toupper_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  |
-| `tzset` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  |
-| `uselocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: uselocale |
-| `vsnprintf` | POSIX_C_LANG_SUPPORT | PSE51 | `stdio.h` | provided | kernel |  |  |  |
-| `vsprintf` | POSIX_C_LANG_SUPPORT | PSE51 | `stdio.h` | provided | kernel |  |  |  |
-| `vsscanf` | POSIX_C_LANG_SUPPORT | PSE51 | `stdio.h` | absent | - |  |  | undefined: vsscanf |
-| `wcstombs` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: wcstombs |
-| `wctomb` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: wctomb |
-| `clearerr` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: clearerr |
-| `close` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | provided | kernel |  |  |  |
-| `dprintf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | kernel |  |  | not declared by <stdio.h>; the app must declare the prototype itself |
-| `fclose` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fclose |
-| `fdopen` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fdopen |
-| `feof` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: feof |
-| `ferror` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: ferror |
-| `fflush` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fflush |
-| `fgetc` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fgetc |
-| `fgets` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fgets |
-| `fileno` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fileno |
-| `fopen` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fopen |
-| `fprintf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fprintf |
-| `fputc` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fputc |
-| `fputs` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fputs |
-| `fread` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fread |
-| `freopen` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: freopen |
-| `fscanf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fscanf |
-| `fwrite` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fwrite |
-| `getc` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: getc |
-| `getchar` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: getc, stdin |
-| `getdelim` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: getdelim |
-| `getline` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: getline |
-| `isatty` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | absent | - |  |  | undefined: isatty |
-| `open` | POSIX_DEVICE_IO | PSE51 | `fcntl.h` | provided | kernel |  |  |  |
-| `perror` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: perror |
-| `poll` | POSIX_DEVICE_IO | PSE51 | `poll.h` | provided | kernel |  |  |  |
-| `pread` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | absent | - |  |  | undefined: pread |
-| `printf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: printf |
-| `pselect` | POSIX_DEVICE_IO | PSE51 | `sys/select.h` | absent | - |  |  | undefined: pselect |
-| `putc` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fputc |
-| `putchar` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fputc, stdout |
-| `puts` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: puts |
-| `pwrite` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | absent | - |  |  | undefined: pwrite |
-| `read` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | provided | kernel |  |  |  |
-| `scanf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: scanf |
-| `select` | POSIX_DEVICE_IO | PSE51 | `sys/select.h` | partial | kernel |  |  | works on /dev, /tmp and socket fds, one call over a device and a socket included; a set that names an ESP-IDF console device (console: uart or usb_jtag boards) together with another kind of fd is EINVAL |
-| `setbuf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: setbuf |
-| `setvbuf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: setvbuf |
-| `ungetc` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: ungetc |
-| `vdprintf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | not declared by <stdio.h> |
-| `vfprintf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: vfprintf |
-| `vfscanf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: vfscanf |
-| `vprintf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: vprintf |
-| `vscanf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: vscanf |
-| `write` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | provided | kernel |  |  |  |
-| `mlockall` | POSIX_MEMLOCK | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain |
-| `munlockall` | POSIX_MEMLOCK | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain |
-| `mlock` | POSIX_MEMLOCK_RANGE | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain |
-| `munlock` | POSIX_MEMLOCK_RANGE | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain |
-| `mq_close` | POSIX_MESSAGE_PASSING | PSE51 | `mqueue.h` | absent | - |  |  | <mqueue.h> is missing from the toolchain |
-| `mq_getattr` | POSIX_MESSAGE_PASSING | PSE51 | `mqueue.h` | absent | - |  |  | <mqueue.h> is missing from the toolchain |
-| `mq_notify` | POSIX_MESSAGE_PASSING | PSE51 | `mqueue.h` | absent | - |  |  | <mqueue.h> is missing from the toolchain |
-| `mq_open` | POSIX_MESSAGE_PASSING | PSE51 | `mqueue.h` | absent | - |  |  | <mqueue.h> is missing from the toolchain |
-| `mq_receive` | POSIX_MESSAGE_PASSING | PSE51 | `mqueue.h` | absent | - |  |  | <mqueue.h> is missing from the toolchain |
-| `mq_send` | POSIX_MESSAGE_PASSING | PSE51 | `mqueue.h` | absent | - |  |  | <mqueue.h> is missing from the toolchain |
-| `mq_setattr` | POSIX_MESSAGE_PASSING | PSE51 | `mqueue.h` | absent | - |  |  | <mqueue.h> is missing from the toolchain |
-| `mq_timedreceive` | POSIX_MESSAGE_PASSING | PSE51 | `mqueue.h` | absent | - |  |  | <mqueue.h> is missing from the toolchain |
-| `mq_timedsend` | POSIX_MESSAGE_PASSING | PSE51 | `mqueue.h` | absent | - |  |  | <mqueue.h> is missing from the toolchain |
-| `mq_unlink` | POSIX_MESSAGE_PASSING | PSE51 | `mqueue.h` | absent | - |  |  | <mqueue.h> is missing from the toolchain |
-| `sched_get_priority_max` | POSIX_PRIORITY_SCHEDULING | PSE51 | `sched.h` | absent | - |  |  | not declared by <sched.h> |
-| `sched_get_priority_min` | POSIX_PRIORITY_SCHEDULING | PSE51 | `sched.h` | absent | - |  |  | not declared by <sched.h> |
-| `sched_getparam` | POSIX_PRIORITY_SCHEDULING | PSE51 | `sched.h` | absent | - |  |  | not declared by <sched.h> |
-| `sched_getscheduler` | POSIX_PRIORITY_SCHEDULING | PSE51 | `sched.h` | absent | - |  |  | not declared by <sched.h> |
-| `sched_rr_get_interval` | POSIX_PRIORITY_SCHEDULING | PSE51 | `sched.h` | absent | - |  |  | not declared by <sched.h> |
-| `sched_setparam` | POSIX_PRIORITY_SCHEDULING | PSE51 | `sched.h` | absent | - |  |  | not declared by <sched.h> |
-| `sched_setscheduler` | POSIX_PRIORITY_SCHEDULING | PSE51 | `sched.h` | absent | - |  |  | not declared by <sched.h> |
-| `pthread_rwlock_destroy` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_rwlock_init` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_rwlock_rdlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_rwlock_timedrdlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_rwlock_timedwrlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_rwlock_tryrdlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_rwlock_trywrlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_rwlock_unlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_rwlock_wrlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_rwlockattr_destroy` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | libdune |  |  |  |
-| `pthread_rwlockattr_init` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | libdune |  |  |  |
-| `sigqueue` | POSIX_REALTIME_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS |
-| `sigtimedwait` | POSIX_REALTIME_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS |
-| `sigwaitinfo` | POSIX_REALTIME_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS |
-| `sem_close` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | - |  |  | not declared by <semaphore.h> |
-| `sem_destroy` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  |
-| `sem_getvalue` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  |
-| `sem_init` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  |
-| `sem_open` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | - |  |  | not declared by <semaphore.h> |
-| `sem_post` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  |
-| `sem_timedwait` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  |
-| `sem_trywait` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  |
-| `sem_unlink` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | - |  |  | not declared by <semaphore.h> |
-| `sem_wait` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  |
-| `mmap` | POSIX_SHARED_MEMORY_OBJECTS | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain |
-| `munmap` | POSIX_SHARED_MEMORY_OBJECTS | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain |
-| `shm_open` | POSIX_SHARED_MEMORY_OBJECTS | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain |
-| `shm_unlink` | POSIX_SHARED_MEMORY_OBJECTS | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain |
-| `alarm` | POSIX_SIGNALS | PSE51 | `unistd.h` | absent | - |  |  | undefined: alarm |
-| `kill` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | kernel |  |  | reaches the caller's children only; signals 0, SIGINT, SIGTERM, SIGKILL |
-| `pause` | POSIX_SIGNALS | PSE51 | `unistd.h` | provided | kernel |  |  |  |
-| `psiginfo` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: psiginfo |
-| `psignal` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | not declared by <signal.h> |
-| `pthread_kill` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | not declared by <signal.h> |
-| `pthread_sigmask` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | not declared by <signal.h> |
-| `raise` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  |
-| `sigaction` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | handlers run only at safe points, on the app's own task; sa_flags other than 0 and SA_RESETHAND are refused |
-| `sigaddset` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  |
-| `sigdelset` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  |
-| `sigemptyset` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  |
-| `sigfillset` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  |
-| `sigismember` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  |
-| `signal` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  |
-| `sigpending` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS |
-| `sigprocmask` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS |
-| `sigsuspend` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS |
-| `sigwait` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS |
-| `sleep` | POSIX_SIGNALS | PSE51 | `unistd.h` | provided | kernel |  |  |  |
-| `siglongjmp` | POSIX_SIGNAL_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | not declared by <setjmp.h> |
-| `sigsetjmp` | POSIX_SIGNAL_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | not declared by <setjmp.h> |
-| `_exit` | POSIX_SINGLE_PROCESS | PSE51 | `unistd.h` | provided | libdune |  |  |  |
-| `confstr` | POSIX_SINGLE_PROCESS | PSE51 | `unistd.h` | absent | - |  |  | undefined: confstr |
-| `getenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
-| `setenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
-| `sysconf` | POSIX_SINGLE_PROCESS | PSE51 | `unistd.h` | absent | - |  |  | undefined: sysconf |
-| `uname` | POSIX_SINGLE_PROCESS | PSE51 | `sys/utsname.h` | absent | - |  |  | <sys/utsname.h> is missing from the toolchain |
-| `unsetenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | provided | libdune |  |  |  |
-| `pthread_spin_destroy` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `pthread_spin_init` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `pthread_spin_lock` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `pthread_spin_trylock` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `pthread_spin_unlock` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `pthread_attr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
-| `pthread_attr_getdetachstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
-| `pthread_attr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
-| `pthread_attr_setdetachstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
-| `pthread_cancel` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | always fails with ENOSYS: no cancellation |
-| `pthread_cond_broadcast` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_cond_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_cond_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_cond_signal` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_cond_timedwait` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_cond_wait` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_condattr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
-| `pthread_condattr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
-| `pthread_create` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | kernel |  |  | works in any app a shell starts; returns EPERM only when an app runs captured, which only the QEMU test payload does |
-| `pthread_detach` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_equal` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
-| `pthread_exit` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_getspecific` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
-| `pthread_join` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_key_create` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
-| `pthread_key_delete` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
-| `pthread_mutex_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_mutex_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_mutex_lock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_mutex_timedlock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_mutex_trylock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_mutex_unlock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_mutexattr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
-| `pthread_mutexattr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
-| `pthread_once` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_self` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  |
-| `pthread_setcancelstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | no cancellation request is ever pending |
-| `pthread_setcanceltype` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | no cancellation request is ever pending |
-| `pthread_setspecific` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
-| `pthread_testcancel` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | no cancellation request is ever pending |
-| `sched_yield` | POSIX_THREADS_BASE | PSE51 | `sched.h` | provided | kernel |  |  |  |
-| `pthread_attr_getstack` | POSIX_THREAD_ATTR_STACKADDR | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_getstack |
-| `pthread_attr_setstack` | POSIX_THREAD_ATTR_STACKADDR | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_setstack |
-| `pthread_attr_getstacksize` | POSIX_THREAD_ATTR_STACKSIZE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
-| `pthread_attr_setstacksize` | POSIX_THREAD_ATTR_STACKSIZE | PSE51 | `pthread.h` | provided | libdune |  |  |  |
-| `pthread_attr_getinheritsched` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `pthread_attr_getschedparam` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_getschedparam |
-| `pthread_attr_getschedpolicy` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `pthread_attr_getscope` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `pthread_attr_setinheritsched` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `pthread_attr_setschedparam` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_setschedparam |
-| `pthread_attr_setschedpolicy` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `pthread_attr_setscope` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `pthread_getschedparam` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `pthread_setschedparam` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `pthread_setschedprio` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `pthread_mutex_getprioceiling` | POSIX_THREAD_PRIO_PROTECT | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `pthread_mutex_setprioceiling` | POSIX_THREAD_PRIO_PROTECT | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `pthread_mutexattr_getprioceiling` | POSIX_THREAD_PRIO_PROTECT | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `pthread_mutexattr_getprotocol` | POSIX_THREAD_PRIO_PROTECT | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `pthread_mutexattr_setprioceiling` | POSIX_THREAD_PRIO_PROTECT | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `pthread_mutexattr_setprotocol` | POSIX_THREAD_PRIO_PROTECT | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> |
-| `asctime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | provided | libc |  |  |  |
-| `ctime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | provided | libc |  |  |  |
-| `flockfile` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: flockfile |
-| `ftrylockfile` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: ftrylockfile |
-| `funlockfile` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: funlockfile |
-| `getc_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: getc |
-| `getchar_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: getc, stdin |
-| `gmtime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | provided | libc |  |  |  |
-| `localtime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | provided | libc |  |  |  |
-| `putc_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: fputc |
-| `putchar_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: fputc, stdout |
-| `rand_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdlib.h` | provided | libc |  |  |  |
-| `strerror_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `string.h` | provided | libc |  |  |  |
-| `strtok_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `string.h` | provided | libc |  |  |  |
-| `clock_getres` | POSIX_TIMERS | PSE51 | `time.h` | provided | kernel |  |  |  |
-| `clock_gettime` | POSIX_TIMERS | PSE51 | `time.h` | provided | kernel |  |  |  |
-| `clock_settime` | POSIX_TIMERS | PSE51 | `time.h` | provided | kernel | TIME |  |  |
-| `nanosleep` | POSIX_TIMERS | PSE51 | `time.h` | provided | kernel |  |  |  |
-| `timer_create` | POSIX_TIMERS | PSE51 | `time.h` | absent | - |  |  | undefined: timer_create |
-| `timer_delete` | POSIX_TIMERS | PSE51 | `time.h` | absent | - |  |  | undefined: timer_delete |
-| `timer_getoverrun` | POSIX_TIMERS | PSE51 | `time.h` | absent | - |  |  | undefined: timer_getoverrun |
-| `timer_gettime` | POSIX_TIMERS | PSE51 | `time.h` | absent | - |  |  | undefined: timer_gettime |
-| `timer_settime` | POSIX_TIMERS | PSE51 | `time.h` | absent | - |  |  | undefined: timer_settime |
-| `aio_cancel` | POSIX_ASYNCHRONOUS_IO | PSE52 | `aio.h` | absent | - |  |  | <aio.h> is missing from the toolchain |
-| `aio_error` | POSIX_ASYNCHRONOUS_IO | PSE52 | `aio.h` | absent | - |  |  | <aio.h> is missing from the toolchain |
-| `aio_fsync` | POSIX_ASYNCHRONOUS_IO | PSE52 | `aio.h` | absent | - |  |  | <aio.h> is missing from the toolchain |
-| `aio_read` | POSIX_ASYNCHRONOUS_IO | PSE52 | `aio.h` | absent | - |  |  | <aio.h> is missing from the toolchain |
-| `aio_return` | POSIX_ASYNCHRONOUS_IO | PSE52 | `aio.h` | absent | - |  |  | <aio.h> is missing from the toolchain |
-| `aio_suspend` | POSIX_ASYNCHRONOUS_IO | PSE52 | `aio.h` | absent | - |  |  | <aio.h> is missing from the toolchain |
-| `aio_write` | POSIX_ASYNCHRONOUS_IO | PSE52 | `aio.h` | absent | - |  |  | <aio.h> is missing from the toolchain |
-| `lio_listio` | POSIX_ASYNCHRONOUS_IO | PSE52 | `aio.h` | absent | - |  |  | <aio.h> is missing from the toolchain |
-| `acos` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `acosf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `acosh` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `acoshf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `acoshl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: acoshl |
-| `acosl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: acosl |
-| `asin` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `asinf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `asinh` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `asinhf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `asinhl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: asinhl |
-| `asinl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: asinl |
-| `atan` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `atan2` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `atan2f` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `atan2l` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: atan2l |
-| `atanf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `atanh` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `atanhf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `atanhl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: atanhl |
-| `atanl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: atanl |
-| `cbrt` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `cbrtf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `cbrtl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: cbrtl |
-| `ceil` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `ceilf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `ceill` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: ceill |
-| `copysign` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `copysignf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `copysignl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: copysignl |
-| `cos` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `cosf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `cosh` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `coshf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `coshl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: coshl |
-| `cosl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: cosl |
-| `erf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `erfc` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `erfcf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `erfcl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: erfcl |
-| `erff` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `erfl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: erfl |
-| `exp` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `exp2` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `exp2f` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `exp2l` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: exp2l |
-| `expf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `expl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: expl |
-| `expm1` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `expm1f` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `expm1l` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: expm1l |
-| `fabs` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `fabsf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `fabsl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fabsl |
-| `fdim` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `fdimf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `fdiml` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fdiml |
-| `floor` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `floorf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `floorl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: floorl |
-| `fma` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fma |
-| `fmaf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `fmal` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fmal |
-| `fmax` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `fmaxf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `fmaxl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fmaxl |
-| `fmin` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `fminf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `fminl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fminl |
-| `fmod` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `fmodf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `fmodl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fmodl |
-| `frexp` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `frexpf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `frexpl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: frexpl |
-| `hypot` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `hypotf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `hypotl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: hypotl |
-| `ilogb` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `ilogbf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `ilogbl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: ilogbl |
-| `ldexp` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `ldexpf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `ldexpl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: ldexpl |
-| `lgamma` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `lgammaf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `lgammal` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: lgammal |
-| `llrint` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `llrintf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `llrintl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: llrintl |
-| `llround` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `llroundf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `llroundl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: llroundl |
-| `log` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `log10` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `log10f` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `log10l` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: log10l |
-| `log1p` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `log1pf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `log1pl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: log1pl |
-| `log2` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | header |  |  |  |
-| `log2f` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `log2l` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: log2l |
-| `logb` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `logbf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `logbl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: logbl |
-| `logf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `logl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: logl |
-| `lrint` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `lrintf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `lrintl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: lrintl |
-| `lround` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `lroundf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `lroundl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: lroundl |
-| `modf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `modff` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `modfl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: modfl |
-| `nan` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `nanf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `nanl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: nanl |
-| `nearbyint` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `nearbyintf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `nearbyintl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: nearbyintl |
-| `nextafter` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: nextafter |
-| `nextafterf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: nextafterf |
-| `nextafterl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: nextafterl |
-| `nexttoward` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: nexttoward |
-| `nexttowardf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: nexttowardf |
-| `nexttowardl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: nexttowardl |
-| `pow` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `powf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `powl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: powl |
-| `remainder` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `remainderf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `remainderl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: remainderl |
-| `remquo` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `remquof` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `remquol` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: remquol |
-| `rint` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `rintf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `rintl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: rintl |
-| `round` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `roundf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `roundl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: roundl |
-| `scalbln` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `scalblnf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `scalblnl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: scalblnl |
-| `scalbn` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `scalbnf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `scalbnl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: scalbnl |
-| `sin` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `sinf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `sinh` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `sinhf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `sinhl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: sinhl |
-| `sinl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: sinl |
-| `sqrt` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `sqrtf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `sqrtl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: sqrtl |
-| `tan` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `tanf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `tanh` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `tanhf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `tanhl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: tanhl |
-| `tanl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: tanl |
-| `tgamma` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `tgammaf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `tgammal` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: tgammal |
-| `trunc` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `truncf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  |
-| `truncl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: truncl |
-| `btowc` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: btowc |
-| `fgetwc` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: fgetwc |
-| `fgetws` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: fgetws |
-| `fputwc` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: fputwc |
-| `fputws` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: fputws |
-| `fwide` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: fwide |
-| `fwprintf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: fwprintf |
-| `fwscanf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: fwscanf |
-| `getwc` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: getwc |
-| `getwchar` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: getwchar |
-| `iswalnum` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswalnum |
-| `iswalnum_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswalnum_l |
-| `iswalpha` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswalpha |
-| `iswalpha_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswalpha_l |
-| `iswblank` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswblank |
-| `iswblank_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswblank_l |
-| `iswcntrl` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswcntrl |
-| `iswcntrl_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswcntrl_l |
-| `iswctype` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswctype |
-| `iswctype_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswctype_l |
-| `iswdigit` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswdigit |
-| `iswdigit_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswdigit_l |
-| `iswgraph` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswgraph |
-| `iswgraph_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswgraph_l |
-| `iswlower` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswlower |
-| `iswlower_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswlower_l |
-| `iswprint` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswprint |
-| `iswprint_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswprint_l |
-| `iswpunct` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswpunct |
-| `iswpunct_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswpunct_l |
-| `iswspace` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswspace |
-| `iswspace_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswspace_l |
-| `iswupper` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswupper |
-| `iswupper_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswupper_l |
-| `iswxdigit` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswxdigit |
-| `iswxdigit_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswxdigit_l |
-| `mbrlen` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: mbrlen |
-| `mbrtowc` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: mbrtowc |
-| `mbsinit` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: mbsinit |
-| `mbsnrtowcs` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: mbsnrtowcs |
-| `mbsrtowcs` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: mbsrtowcs |
-| `putwc` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: putwc |
-| `putwchar` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: putwchar |
-| `swprintf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: swprintf |
-| `swscanf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: swscanf |
-| `towctrans` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: towctrans |
-| `towctrans_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: towctrans_l |
-| `towlower` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: towlower |
-| `towlower_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: towlower_l |
-| `towupper` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: towupper |
-| `towupper_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: towupper_l |
-| `ungetwc` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: ungetwc |
-| `vfwprintf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: vfwprintf |
-| `vfwscanf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: vfwscanf |
-| `vswprintf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: vswprintf |
-| `vswscanf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: vswscanf |
-| `vwprintf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: vwprintf |
-| `vwscanf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: vwscanf |
-| `wcpcpy` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcpcpy |
-| `wcpncpy` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcpncpy |
-| `wcrtomb` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcrtomb |
-| `wcscasecmp` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcscasecmp |
-| `wcscat` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcscat |
-| `wcschr` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcschr |
-| `wcscmp` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcscmp |
-| `wcscoll` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcscoll |
-| `wcscpy` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcscpy |
-| `wcscspn` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcscspn |
-| `wcsdup` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcsdup |
-| `wcsftime` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcsftime |
-| `wcslen` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcslen |
-| `wcsncasecmp` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcsncasecmp |
-| `wcsncat` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcsncat |
-| `wcsncmp` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcsncmp |
-| `wcsncpy` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcsncpy |
-| `wcsnlen` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcsnlen |
-| `wcsnrtombs` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcsnrtombs |
-| `wcspbrk` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcspbrk |
-| `wcsrchr` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcsrchr |
-| `wcsrtombs` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcsrtombs |
-| `wcsspn` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcsspn |
-| `wcsstr` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcsstr |
-| `wcstod` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcstod |
-| `wcstof` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcstof |
-| `wcstoimax` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `inttypes.h` | absent | - |  |  | undefined: wcstoimax |
-| `wcstok` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcstok |
-| `wcstol` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcstol |
-| `wcstold` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcstold |
-| `wcstoll` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcstoll |
-| `wcstoul` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcstoul |
-| `wcstoull` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcstoull |
-| `wcstoumax` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `inttypes.h` | absent | - |  |  | undefined: wcstoumax |
-| `wcsxfrm` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcsxfrm |
-| `wctob` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wctob |
-| `wctrans` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: wctrans |
-| `wctrans_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: wctrans_l |
-| `wctype` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: wctype |
-| `wctype_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: wctype_l |
-| `wmemchr` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wmemchr |
-| `wmemcmp` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wmemcmp |
-| `wmemcpy` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wmemcpy |
-| `wmemmove` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wmemmove |
-| `wmemset` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wmemset |
-| `wprintf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wprintf |
-| `wscanf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wscanf |
-| `dup` | POSIX_FD_MGMT | PSE52 | `unistd.h` | provided | kernel |  |  |  |
-| `dup2` | POSIX_FD_MGMT | PSE52 | `unistd.h` | provided | kernel |  |  |  |
-| `fcntl` | POSIX_FD_MGMT | PSE52 | `fcntl.h` | provided | kernel |  |  |  |
-| `lseek` | POSIX_FD_MGMT | PSE52 | `unistd.h` | provided | kernel |  |  |  |
-| `access` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: access |
-| `chdir` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: chdir |
-| `chmod` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: chmod |
-| `chown` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: chown |
-| `closedir` | POSIX_FILE_SYSTEM | PSE52 | `dirent.h` | provided | kernel |  |  |  |
-| `creat` | POSIX_FILE_SYSTEM | PSE52 | `fcntl.h` | absent | - |  |  | undefined: creat |
-| `dirfd` | POSIX_FILE_SYSTEM | PSE52 | `dirent.h` | absent | - |  |  | undefined: dirfd |
-| `faccessat` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: faccessat |
-| `fchmod` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: fchmod |
-| `fchmodat` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: fchmodat |
-| `fchown` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: fchown |
-| `fchownat` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | not declared by <sys/stat.h> |
-| `fdopendir` | POSIX_FILE_SYSTEM | PSE52 | `dirent.h` | absent | - |  |  | undefined: fdopendir |
-| `fgetpos` | POSIX_FILE_SYSTEM | PSE52 | `stdio.h` | absent | - |  |  | undefined: fgetpos |
-| `fpathconf` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: fpathconf |
-| `fseek` | POSIX_FILE_SYSTEM | PSE52 | `stdio.h` | absent | - |  |  | undefined: fseek |
-| `fseeko` | POSIX_FILE_SYSTEM | PSE52 | `stdio.h` | absent | - |  |  | undefined: fseeko |
-| `fsetpos` | POSIX_FILE_SYSTEM | PSE52 | `stdio.h` | absent | - |  |  | undefined: fsetpos |
-| `fstat` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | provided | kernel |  |  |  |
-| `fstatat` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: fstatat |
-| `fstatvfs` | POSIX_FILE_SYSTEM | PSE52 | `sys/statvfs.h` | absent | - |  |  | undefined: fstatvfs |
-| `ftell` | POSIX_FILE_SYSTEM | PSE52 | `stdio.h` | absent | - |  |  | undefined: ftell |
-| `ftello` | POSIX_FILE_SYSTEM | PSE52 | `stdio.h` | absent | - |  |  | undefined: ftello |
-| `ftruncate` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: ftruncate |
-| `futimens` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: futimens |
-| `getcwd` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: getcwd |
-| `lchown` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: lchown |
-| `link` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: link |
-| `linkat` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: linkat |
-| `lstat` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: lstat |
-| `mkdir` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | provided | kernel |  |  |  |
-| `mkdirat` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: mkdirat |
-| `mkdtemp` | POSIX_FILE_SYSTEM | PSE52 | `stdlib.h` | absent | - |  |  | undefined: mkdtemp |
-| `mkfifo` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: mkfifo |
-| `mkfifoat` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: mkfifoat |
-| `mkstemp` | POSIX_FILE_SYSTEM | PSE52 | `stdlib.h` | absent | - |  |  | undefined: mkstemp |
-| `openat` | POSIX_FILE_SYSTEM | PSE52 | `fcntl.h` | absent | - |  |  | undefined: openat |
-| `opendir` | POSIX_FILE_SYSTEM | PSE52 | `dirent.h` | partial | kernel |  |  | a directory handle is not closed automatically when a captured run ends (only the QEMU test payload runs captured) |
-| `pathconf` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: pathconf |
-| `readdir` | POSIX_FILE_SYSTEM | PSE52 | `dirent.h` | provided | kernel |  |  |  |
-| `readlink` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: readlink |
-| `readlinkat` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: readlinkat |
-| `remove` | POSIX_FILE_SYSTEM | PSE52 | `stdio.h` | absent | - |  |  | undefined: remove |
-| `rename` | POSIX_FILE_SYSTEM | PSE52 | `stdio.h` | provided | kernel |  |  |  |
-| `renameat` | POSIX_FILE_SYSTEM | PSE52 | `stdio.h` | absent | - |  |  | not declared by <stdio.h> |
-| `rewind` | POSIX_FILE_SYSTEM | PSE52 | `stdio.h` | absent | - |  |  | undefined: rewind |
-| `rewinddir` | POSIX_FILE_SYSTEM | PSE52 | `dirent.h` | absent | - |  |  | undefined: rewinddir |
-| `rmdir` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | provided | kernel |  |  |  |
-| `stat` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | provided | kernel |  |  |  |
-| `statvfs` | POSIX_FILE_SYSTEM | PSE52 | `sys/statvfs.h` | absent | - |  |  | undefined: statvfs |
-| `symlink` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: symlink |
-| `symlinkat` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: symlinkat |
-| `tmpfile` | POSIX_FILE_SYSTEM | PSE52 | `stdio.h` | absent | - |  |  | undefined: tmpfile |
-| `truncate` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: truncate |
-| `umask` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: umask |
-| `unlink` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | provided | kernel |  |  |  |
-| `unlinkat` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: unlinkat |
-| `utime` | POSIX_FILE_SYSTEM | PSE52 | `utime.h` | absent | - |  |  | not declared by <utime.h> |
-| `utimensat` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: utimensat |
-| `readdir_r` | POSIX_FILE_SYSTEM_R | PSE52 | `dirent.h` | absent | - |  |  | undefined: readdir_r |
-| `fdatasync` | POSIX_SYNCHRONIZED_IO | PSE52 | `unistd.h` | absent | - |  |  | undefined: fdatasync |
-| `fsync` | POSIX_SYNCHRONIZED_IO | PSE52 | `unistd.h` | absent | - |  |  | undefined: fsync |
-| `accept` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `bind` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `connect` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `freeaddrinfo` | BSD_SOCKETS | EXT-SOCKETS | `netdb.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `gai_strerror` | BSD_SOCKETS | EXT-SOCKETS | `netdb.h` | provided | libdune |  |  |  |
-| `getaddrinfo` | BSD_SOCKETS | EXT-SOCKETS | `netdb.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `getpeername` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `getsockname` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `getsockopt` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `htonl` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | header |  |  |  |
-| `htons` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | header |  |  |  |
-| `inet_addr` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `inet_ntoa` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | libdune |  |  |  |
-| `inet_ntop` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `inet_pton` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `listen` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `ntohl` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | header |  |  |  |
-| `ntohs` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | header |  |  |  |
-| `recv` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `recvfrom` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `recvmsg` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `send` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `sendmsg` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `sendto` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `setsockopt` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `shutdown` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `socket` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI |
-| `getpid` | POSIX_SPAWN | EXT-SPAWN | `unistd.h` | provided | kernel |  |  |  |
-| `getppid` | POSIX_SPAWN | EXT-SPAWN | `unistd.h` | provided | kernel |  |  |  |
-| `posix_spawn` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the child is a foreground child of the caller (no fork); file-action targets are fds 0 to 2 only, any attribute flag other than 0 is refused with EINVAL, an envp of NULL passes the parent's environment on; callable only from an app's main task |
-| `posix_spawn_file_actions_addclose` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the fd must be 0, 1 or 2: a closed stream reads end of file and writes EBADF |
-| `posix_spawn_file_actions_adddup2` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the target fd must be 0, 1 or 2; the source is another stream of 0 to 2 or an fd the caller holds |
-| `posix_spawn_file_actions_addopen` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the target fd must be 0, 1 or 2 (EBADF otherwise); the open is judged by the child's permissions and done for the child, whose fd table is the global one |
-| `posix_spawn_file_actions_destroy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  |
-| `posix_spawn_file_actions_init` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  |
-| `posix_spawnattr_destroy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  |
-| `posix_spawnattr_getflags` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored; a spawn with any flag other than 0 fails with EINVAL |
-| `posix_spawnattr_getpgroup` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied: there are no process groups |
-| `posix_spawnattr_getschedparam` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied |
-| `posix_spawnattr_getschedpolicy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied |
-| `posix_spawnattr_getsigdefault` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied |
-| `posix_spawnattr_getsigmask` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied |
-| `posix_spawnattr_init` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  |
-| `posix_spawnattr_setflags` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored; a spawn with any flag other than 0 fails with EINVAL |
-| `posix_spawnattr_setpgroup` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied: there are no process groups |
-| `posix_spawnattr_setschedparam` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied |
-| `posix_spawnattr_setschedpolicy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied |
-| `posix_spawnattr_setsigdefault` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied |
-| `posix_spawnattr_setsigmask` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied |
-| `posix_spawnp` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | searches /bin, /sd/bin and /sd/apps for NAME.dap, not PATH; the limits of posix_spawn |
-| `wait` | POSIX_SPAWN | EXT-SPAWN | `sys/wait.h` | partial | libdune |  |  | waitpid(-1, status, 0): children of the calling task only |
-| `waitpid` | POSIX_SPAWN | EXT-SPAWN | `sys/wait.h` | partial | kernel |  |  | children of the calling task only; pid greater than 0 or -1, options 0 and WNOHANG; a child ended by the kernel or a signal is WIFSIGNALED |
-| `cfgetispeed` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  |
-| `cfgetospeed` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  |
-| `cfmakeraw` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  |
-| `cfsetispeed` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  |
-| `cfsetospeed` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  |
-| `cfsetspeed` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  |
-| `tcdrain` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  |
-| `tcflush` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  |
-| `tcgetattr` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | partial | libdune |  |  | reports VMIN and VTIME as last set, but a read on /dev/uart* returns within 100 ms whatever they say |
-| `tcsetattr` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | partial | libdune |  |  | applies the line (rate, size, parity, stop bits); VMIN, VTIME and the c_iflag, c_oflag and c_lflag bits are stored, not acted on, and a read still returns within 100 ms |
+| Interface | Unit | Level | Header | Status | Source | Permission | Board condition | Limitation | Suite lilygo-t-embed-cc1101 | Suite m5stack-cardputer |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `pthread_barrier_destroy` | POSIX_BARRIERS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
+| `pthread_barrier_init` | POSIX_BARRIERS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
+| `pthread_barrier_wait` | POSIX_BARRIERS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
+| `pthread_barrierattr_destroy` | POSIX_BARRIERS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
+| `pthread_barrierattr_init` | POSIX_BARRIERS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
+| `clock_nanosleep` | POSIX_CLOCK_SELECTION | PSE51 | `time.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_condattr_getclock` | POSIX_CLOCK_SELECTION | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_condattr_setclock` | POSIX_CLOCK_SELECTION | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `longjmp` | POSIX_C_LANG_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | undefined: longjmp | untested | untested |
+| `setjmp` | POSIX_C_LANG_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | undefined: setjmp | untested | untested |
+| `_Exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  | pass | pass |
+| `abort` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | partial | libdune |  |  | ends the app with exit status 134 (128 + SIGABRT); a parent's waitpid reports it as an exit, not WIFSIGNALED | pass | pass |
+| `abs` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  | pass | pass |
+| `asctime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
+| `at_quick_exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: at_quick_exit | untested | untested |
+| `atexit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: atexit | untested | untested |
+| `atof` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  | pass | pass |
+| `atoi` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  | pass | pass |
+| `atol` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  | pass | pass |
+| `atoll` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  | pass | pass |
+| `bsearch` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  | pass | pass |
+| `calloc` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  | pass | pass |
+| `clock` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: clock | untested | untested |
+| `ctime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
+| `difftime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
+| `div` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  | pass | pass |
+| `duplocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: duplocale | untested | untested |
+| `exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  | pass | pass |
+| `free` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  | pass | pass |
+| `freelocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: freelocale | untested | untested |
+| `gmtime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
+| `imaxabs` | POSIX_C_LANG_SUPPORT | PSE51 | `inttypes.h` | absent | - |  |  | undefined: imaxabs | untested | untested |
+| `imaxdiv` | POSIX_C_LANG_SUPPORT | PSE51 | `inttypes.h` | absent | - |  |  | undefined: imaxdiv | untested | untested |
+| `isalnum` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `isalnum_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `isalpha` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `isalpha_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `isblank` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `isblank_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `iscntrl` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `iscntrl_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `isdigit` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `isdigit_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `isgraph` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `isgraph_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `islower` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `islower_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `isprint` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `isprint_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `ispunct` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `ispunct_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `isspace` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `isspace_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `isupper` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `isupper_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `isxdigit` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `isxdigit_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `labs` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  | pass | pass |
+| `ldiv` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  | pass | pass |
+| `llabs` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  | pass | pass |
+| `lldiv` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  | pass | pass |
+| `localeconv` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: localeconv | untested | untested |
+| `localtime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
+| `malloc` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  | pass | pass |
+| `mblen` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: mblen | untested | untested |
+| `mbstowcs` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: mbstowcs | untested | untested |
+| `mbtowc` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: mbtowc | untested | untested |
+| `memchr` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libc |  |  |  | pass | pass |
+| `memcmp` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  | pass | pass |
+| `memcpy` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  | pass | pass |
+| `memmove` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  | pass | pass |
+| `memset` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  | pass | pass |
+| `mktime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
+| `newlocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: newlocale | untested | untested |
+| `qsort` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  | pass | pass |
+| `quick_exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: quick_exit | untested | untested |
+| `rand` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  | pass | pass |
+| `realloc` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  | pass | pass |
+| `setlocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: setlocale | untested | untested |
+| `snprintf` | POSIX_C_LANG_SUPPORT | PSE51 | `stdio.h` | provided | kernel |  |  |  | pass | pass |
+| `sprintf` | POSIX_C_LANG_SUPPORT | PSE51 | `stdio.h` | provided | kernel |  |  |  | pass | pass |
+| `srand` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  | pass | pass |
+| `sscanf` | POSIX_C_LANG_SUPPORT | PSE51 | `stdio.h` | provided | kernel |  |  |  | pass | pass |
+| `stpcpy` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libc |  |  |  | pass | pass |
+| `stpncpy` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libc |  |  |  | pass | pass |
+| `strcasecmp` | POSIX_C_LANG_SUPPORT | PSE51 | `strings.h` | provided | header |  |  |  | pass | pass |
+| `strcasecmp_l` | POSIX_C_LANG_SUPPORT | PSE51 | `strings.h` | absent | - |  |  | undefined: strcasecmp_l | untested | untested |
+| `strcat` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  | pass | pass |
+| `strchr` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  | pass | pass |
+| `strcmp` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  | pass | pass |
+| `strcoll` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libc |  |  |  | pass | pass |
+| `strcoll_l` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | absent | - |  |  | undefined: strcoll_l | untested | untested |
+| `strcpy` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  | pass | pass |
+| `strcspn` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libc |  |  |  | pass | pass |
+| `strdup` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libdune |  |  |  | pass | pass |
+| `strerror` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  | pass | pass |
+| `strerror_l` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | absent | - |  |  | undefined: strerror_l | untested | untested |
+| `strftime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
+| `strftime_l` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: strftime_l | untested | untested |
+| `strlen` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  | pass | pass |
+| `strncasecmp` | POSIX_C_LANG_SUPPORT | PSE51 | `strings.h` | provided | header |  |  |  | pass | pass |
+| `strncasecmp_l` | POSIX_C_LANG_SUPPORT | PSE51 | `strings.h` | absent | - |  |  | undefined: strncasecmp_l | untested | untested |
+| `strncat` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  | pass | pass |
+| `strncmp` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  | pass | pass |
+| `strncpy` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  | pass | pass |
+| `strndup` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libdune |  |  |  | pass | pass |
+| `strnlen` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  | pass | pass |
+| `strpbrk` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libc |  |  |  | pass | pass |
+| `strrchr` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  | pass | pass |
+| `strsignal` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | absent | - |  |  | undefined: strsignal | untested | untested |
+| `strspn` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libc |  |  |  | pass | pass |
+| `strstr` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  | pass | pass |
+| `strtod` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  | pass | pass |
+| `strtof` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  | pass | pass |
+| `strtoimax` | POSIX_C_LANG_SUPPORT | PSE51 | `inttypes.h` | provided | libc |  |  |  | pass | pass |
+| `strtok` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libdune |  |  |  | pass | pass |
+| `strtol` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  | pass | pass |
+| `strtold` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: strtold | untested | untested |
+| `strtoll` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  | pass | pass |
+| `strtoul` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  | pass | pass |
+| `strtoull` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  | pass | pass |
+| `strtoumax` | POSIX_C_LANG_SUPPORT | PSE51 | `inttypes.h` | provided | libc |  |  |  | pass | pass |
+| `strxfrm` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libc |  |  |  | pass | pass |
+| `strxfrm_l` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | absent | - |  |  | undefined: strxfrm_l | untested | untested |
+| `time` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
+| `tolower` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `tolower_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `toupper` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `toupper_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
+| `tzset` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
+| `uselocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: uselocale | untested | untested |
+| `vsnprintf` | POSIX_C_LANG_SUPPORT | PSE51 | `stdio.h` | provided | kernel |  |  |  | pass | pass |
+| `vsprintf` | POSIX_C_LANG_SUPPORT | PSE51 | `stdio.h` | provided | kernel |  |  |  | pass | pass |
+| `vsscanf` | POSIX_C_LANG_SUPPORT | PSE51 | `stdio.h` | absent | - |  |  | undefined: vsscanf | untested | untested |
+| `wcstombs` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: wcstombs | untested | untested |
+| `wctomb` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: wctomb | untested | untested |
+| `clearerr` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: clearerr | untested | untested |
+| `close` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | provided | kernel |  |  |  | pass | pass |
+| `dprintf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | kernel |  |  | not declared by <stdio.h>; the app must declare the prototype itself | untested | untested |
+| `fclose` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fclose | untested | untested |
+| `fdopen` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fdopen | untested | untested |
+| `feof` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: feof | untested | untested |
+| `ferror` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: ferror | untested | untested |
+| `fflush` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fflush | untested | untested |
+| `fgetc` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fgetc | untested | untested |
+| `fgets` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fgets | untested | untested |
+| `fileno` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fileno | untested | untested |
+| `fopen` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fopen | untested | untested |
+| `fprintf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fprintf | untested | untested |
+| `fputc` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fputc | untested | untested |
+| `fputs` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fputs | untested | untested |
+| `fread` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fread | untested | untested |
+| `freopen` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: freopen | untested | untested |
+| `fscanf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fscanf | untested | untested |
+| `fwrite` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fwrite | untested | untested |
+| `getc` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: getc | untested | untested |
+| `getchar` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: getc, stdin | untested | untested |
+| `getdelim` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: getdelim | untested | untested |
+| `getline` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: getline | untested | untested |
+| `isatty` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | absent | - |  |  | undefined: isatty | untested | untested |
+| `open` | POSIX_DEVICE_IO | PSE51 | `fcntl.h` | provided | kernel |  |  |  | pass | pass |
+| `perror` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: perror | untested | untested |
+| `poll` | POSIX_DEVICE_IO | PSE51 | `poll.h` | provided | kernel |  |  |  | pass | pass |
+| `pread` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | absent | - |  |  | undefined: pread | untested | untested |
+| `printf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: printf | untested | untested |
+| `pselect` | POSIX_DEVICE_IO | PSE51 | `sys/select.h` | absent | - |  |  | undefined: pselect | untested | untested |
+| `putc` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fputc | untested | untested |
+| `putchar` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fputc, stdout | untested | untested |
+| `puts` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: puts | untested | untested |
+| `pwrite` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | absent | - |  |  | undefined: pwrite | untested | untested |
+| `read` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | provided | kernel |  |  |  | pass | pass |
+| `scanf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: scanf | untested | untested |
+| `select` | POSIX_DEVICE_IO | PSE51 | `sys/select.h` | partial | kernel |  |  | works on /dev, /tmp and socket fds, one call over a device and a socket included; a set that names an ESP-IDF console device (console: uart or usb_jtag boards) together with another kind of fd is EINVAL | pass | pass |
+| `setbuf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: setbuf | untested | untested |
+| `setvbuf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: setvbuf | untested | untested |
+| `ungetc` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: ungetc | untested | untested |
+| `vdprintf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | not declared by <stdio.h> | untested | untested |
+| `vfprintf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: vfprintf | untested | untested |
+| `vfscanf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: vfscanf | untested | untested |
+| `vprintf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: vprintf | untested | untested |
+| `vscanf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: vscanf | untested | untested |
+| `write` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | provided | kernel |  |  |  | pass | pass |
+| `mlockall` | POSIX_MEMLOCK | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain | untested | untested |
+| `munlockall` | POSIX_MEMLOCK | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain | untested | untested |
+| `mlock` | POSIX_MEMLOCK_RANGE | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain | untested | untested |
+| `munlock` | POSIX_MEMLOCK_RANGE | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain | untested | untested |
+| `mq_close` | POSIX_MESSAGE_PASSING | PSE51 | `mqueue.h` | absent | - |  |  | <mqueue.h> is missing from the toolchain | untested | untested |
+| `mq_getattr` | POSIX_MESSAGE_PASSING | PSE51 | `mqueue.h` | absent | - |  |  | <mqueue.h> is missing from the toolchain | untested | untested |
+| `mq_notify` | POSIX_MESSAGE_PASSING | PSE51 | `mqueue.h` | absent | - |  |  | <mqueue.h> is missing from the toolchain | untested | untested |
+| `mq_open` | POSIX_MESSAGE_PASSING | PSE51 | `mqueue.h` | absent | - |  |  | <mqueue.h> is missing from the toolchain | untested | untested |
+| `mq_receive` | POSIX_MESSAGE_PASSING | PSE51 | `mqueue.h` | absent | - |  |  | <mqueue.h> is missing from the toolchain | untested | untested |
+| `mq_send` | POSIX_MESSAGE_PASSING | PSE51 | `mqueue.h` | absent | - |  |  | <mqueue.h> is missing from the toolchain | untested | untested |
+| `mq_setattr` | POSIX_MESSAGE_PASSING | PSE51 | `mqueue.h` | absent | - |  |  | <mqueue.h> is missing from the toolchain | untested | untested |
+| `mq_timedreceive` | POSIX_MESSAGE_PASSING | PSE51 | `mqueue.h` | absent | - |  |  | <mqueue.h> is missing from the toolchain | untested | untested |
+| `mq_timedsend` | POSIX_MESSAGE_PASSING | PSE51 | `mqueue.h` | absent | - |  |  | <mqueue.h> is missing from the toolchain | untested | untested |
+| `mq_unlink` | POSIX_MESSAGE_PASSING | PSE51 | `mqueue.h` | absent | - |  |  | <mqueue.h> is missing from the toolchain | untested | untested |
+| `sched_get_priority_max` | POSIX_PRIORITY_SCHEDULING | PSE51 | `sched.h` | absent | - |  |  | not declared by <sched.h> | untested | untested |
+| `sched_get_priority_min` | POSIX_PRIORITY_SCHEDULING | PSE51 | `sched.h` | absent | - |  |  | not declared by <sched.h> | untested | untested |
+| `sched_getparam` | POSIX_PRIORITY_SCHEDULING | PSE51 | `sched.h` | absent | - |  |  | not declared by <sched.h> | untested | untested |
+| `sched_getscheduler` | POSIX_PRIORITY_SCHEDULING | PSE51 | `sched.h` | absent | - |  |  | not declared by <sched.h> | untested | untested |
+| `sched_rr_get_interval` | POSIX_PRIORITY_SCHEDULING | PSE51 | `sched.h` | absent | - |  |  | not declared by <sched.h> | untested | untested |
+| `sched_setparam` | POSIX_PRIORITY_SCHEDULING | PSE51 | `sched.h` | absent | - |  |  | not declared by <sched.h> | untested | untested |
+| `sched_setscheduler` | POSIX_PRIORITY_SCHEDULING | PSE51 | `sched.h` | absent | - |  |  | not declared by <sched.h> | untested | untested |
+| `pthread_rwlock_destroy` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_rwlock_init` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_rwlock_rdlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_rwlock_timedrdlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_rwlock_timedwrlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_rwlock_tryrdlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_rwlock_trywrlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_rwlock_unlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_rwlock_wrlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_rwlockattr_destroy` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_rwlockattr_init` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `sigqueue` | POSIX_REALTIME_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS | unsupported | unsupported |
+| `sigtimedwait` | POSIX_REALTIME_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS | unsupported | unsupported |
+| `sigwaitinfo` | POSIX_REALTIME_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS | unsupported | unsupported |
+| `sem_close` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | - |  |  | not declared by <semaphore.h> | untested | untested |
+| `sem_destroy` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  | pass | pass |
+| `sem_getvalue` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  | pass | pass |
+| `sem_init` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  | pass | pass |
+| `sem_open` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | - |  |  | not declared by <semaphore.h> | untested | untested |
+| `sem_post` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  | pass | pass |
+| `sem_timedwait` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  | pass | pass |
+| `sem_trywait` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  | pass | pass |
+| `sem_unlink` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | - |  |  | not declared by <semaphore.h> | untested | untested |
+| `sem_wait` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  | pass | pass |
+| `mmap` | POSIX_SHARED_MEMORY_OBJECTS | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain | untested | untested |
+| `munmap` | POSIX_SHARED_MEMORY_OBJECTS | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain | untested | untested |
+| `shm_open` | POSIX_SHARED_MEMORY_OBJECTS | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain | untested | untested |
+| `shm_unlink` | POSIX_SHARED_MEMORY_OBJECTS | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain | untested | untested |
+| `alarm` | POSIX_SIGNALS | PSE51 | `unistd.h` | absent | - |  |  | undefined: alarm | untested | untested |
+| `kill` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | kernel |  |  | reaches the caller's children only; signals 0, SIGINT, SIGTERM, SIGKILL | unsupported | unsupported |
+| `pause` | POSIX_SIGNALS | PSE51 | `unistd.h` | provided | kernel |  |  |  | unsupported | unsupported |
+| `psiginfo` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: psiginfo | untested | untested |
+| `psignal` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | not declared by <signal.h> | untested | untested |
+| `pthread_kill` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | not declared by <signal.h> | untested | untested |
+| `pthread_sigmask` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | not declared by <signal.h> | untested | untested |
+| `raise` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  | unsupported | unsupported |
+| `sigaction` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | handlers run only at safe points, on the app's own task; sa_flags other than 0 and SA_RESETHAND are refused | pass | pass |
+| `sigaddset` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  | unsupported | unsupported |
+| `sigdelset` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  | pass | pass |
+| `sigemptyset` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  | unsupported | unsupported |
+| `sigfillset` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  | pass | pass |
+| `sigismember` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  | unsupported | unsupported |
+| `signal` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  | unsupported | unsupported |
+| `sigpending` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS | unsupported | unsupported |
+| `sigprocmask` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS | unsupported | unsupported |
+| `sigsuspend` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS | unsupported | unsupported |
+| `sigwait` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS | unsupported | unsupported |
+| `sleep` | POSIX_SIGNALS | PSE51 | `unistd.h` | provided | kernel |  |  |  | pass | pass |
+| `siglongjmp` | POSIX_SIGNAL_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | not declared by <setjmp.h> | untested | untested |
+| `sigsetjmp` | POSIX_SIGNAL_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | not declared by <setjmp.h> | untested | untested |
+| `_exit` | POSIX_SINGLE_PROCESS | PSE51 | `unistd.h` | provided | libdune |  |  |  | pass | pass |
+| `confstr` | POSIX_SINGLE_PROCESS | PSE51 | `unistd.h` | absent | - |  |  | undefined: confstr | untested | untested |
+| `getenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | provided | libdune |  |  |  | pass | pass |
+| `setenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | provided | libdune |  |  |  | pass | pass |
+| `sysconf` | POSIX_SINGLE_PROCESS | PSE51 | `unistd.h` | absent | - |  |  | undefined: sysconf | untested | untested |
+| `uname` | POSIX_SINGLE_PROCESS | PSE51 | `sys/utsname.h` | absent | - |  |  | <sys/utsname.h> is missing from the toolchain | untested | untested |
+| `unsetenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_spin_destroy` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
+| `pthread_spin_init` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
+| `pthread_spin_lock` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
+| `pthread_spin_trylock` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
+| `pthread_spin_unlock` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
+| `pthread_attr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_attr_getdetachstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_attr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_attr_setdetachstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_cancel` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | always fails with ENOSYS: no cancellation | unsupported | unsupported |
+| `pthread_cond_broadcast` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_cond_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_cond_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_cond_signal` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_cond_timedwait` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_cond_wait` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_condattr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_condattr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_create` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | kernel |  |  | works in any app a shell starts; returns EPERM only when an app runs captured, which only the QEMU test payload does | unsupported | unsupported |
+| `pthread_detach` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_equal` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_exit` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_getspecific` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_join` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | unsupported | unsupported |
+| `pthread_key_create` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_key_delete` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_mutex_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_mutex_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_mutex_lock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_mutex_timedlock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_mutex_trylock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_mutex_unlock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_mutexattr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_mutexattr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_once` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_self` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_setcancelstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | no cancellation request is ever pending | unsupported | unsupported |
+| `pthread_setcanceltype` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | no cancellation request is ever pending | unsupported | unsupported |
+| `pthread_setspecific` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_testcancel` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | no cancellation request is ever pending | unsupported | unsupported |
+| `sched_yield` | POSIX_THREADS_BASE | PSE51 | `sched.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_attr_getstack` | POSIX_THREAD_ATTR_STACKADDR | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_getstack | untested | untested |
+| `pthread_attr_setstack` | POSIX_THREAD_ATTR_STACKADDR | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_setstack | untested | untested |
+| `pthread_attr_getstacksize` | POSIX_THREAD_ATTR_STACKSIZE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_attr_setstacksize` | POSIX_THREAD_ATTR_STACKSIZE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_attr_getinheritsched` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
+| `pthread_attr_getschedparam` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_getschedparam | untested | untested |
+| `pthread_attr_getschedpolicy` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
+| `pthread_attr_getscope` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
+| `pthread_attr_setinheritsched` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
+| `pthread_attr_setschedparam` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_setschedparam | untested | untested |
+| `pthread_attr_setschedpolicy` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
+| `pthread_attr_setscope` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
+| `pthread_getschedparam` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
+| `pthread_setschedparam` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
+| `pthread_setschedprio` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
+| `pthread_mutex_getprioceiling` | POSIX_THREAD_PRIO_PROTECT | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
+| `pthread_mutex_setprioceiling` | POSIX_THREAD_PRIO_PROTECT | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
+| `pthread_mutexattr_getprioceiling` | POSIX_THREAD_PRIO_PROTECT | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
+| `pthread_mutexattr_getprotocol` | POSIX_THREAD_PRIO_PROTECT | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
+| `pthread_mutexattr_setprioceiling` | POSIX_THREAD_PRIO_PROTECT | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
+| `pthread_mutexattr_setprotocol` | POSIX_THREAD_PRIO_PROTECT | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
+| `asctime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
+| `ctime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
+| `flockfile` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: flockfile | untested | untested |
+| `ftrylockfile` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: ftrylockfile | untested | untested |
+| `funlockfile` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: funlockfile | untested | untested |
+| `getc_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: getc | untested | untested |
+| `getchar_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: getc, stdin | untested | untested |
+| `gmtime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
+| `localtime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
+| `putc_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: fputc | untested | untested |
+| `putchar_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: fputc, stdout | untested | untested |
+| `rand_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdlib.h` | provided | libc |  |  |  | pass | pass |
+| `strerror_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `string.h` | provided | libc |  |  |  | pass | pass |
+| `strtok_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `string.h` | provided | libc |  |  |  | pass | pass |
+| `clock_getres` | POSIX_TIMERS | PSE51 | `time.h` | provided | kernel |  |  |  | pass | pass |
+| `clock_gettime` | POSIX_TIMERS | PSE51 | `time.h` | provided | kernel |  |  |  | pass | pass |
+| `clock_settime` | POSIX_TIMERS | PSE51 | `time.h` | provided | kernel | TIME |  |  | pass | pass |
+| `nanosleep` | POSIX_TIMERS | PSE51 | `time.h` | provided | kernel |  |  |  | pass | pass |
+| `timer_create` | POSIX_TIMERS | PSE51 | `time.h` | absent | - |  |  | undefined: timer_create | untested | untested |
+| `timer_delete` | POSIX_TIMERS | PSE51 | `time.h` | absent | - |  |  | undefined: timer_delete | untested | untested |
+| `timer_getoverrun` | POSIX_TIMERS | PSE51 | `time.h` | absent | - |  |  | undefined: timer_getoverrun | untested | untested |
+| `timer_gettime` | POSIX_TIMERS | PSE51 | `time.h` | absent | - |  |  | undefined: timer_gettime | untested | untested |
+| `timer_settime` | POSIX_TIMERS | PSE51 | `time.h` | absent | - |  |  | undefined: timer_settime | untested | untested |
+| `aio_cancel` | POSIX_ASYNCHRONOUS_IO | PSE52 | `aio.h` | absent | - |  |  | <aio.h> is missing from the toolchain | untested | untested |
+| `aio_error` | POSIX_ASYNCHRONOUS_IO | PSE52 | `aio.h` | absent | - |  |  | <aio.h> is missing from the toolchain | untested | untested |
+| `aio_fsync` | POSIX_ASYNCHRONOUS_IO | PSE52 | `aio.h` | absent | - |  |  | <aio.h> is missing from the toolchain | untested | untested |
+| `aio_read` | POSIX_ASYNCHRONOUS_IO | PSE52 | `aio.h` | absent | - |  |  | <aio.h> is missing from the toolchain | untested | untested |
+| `aio_return` | POSIX_ASYNCHRONOUS_IO | PSE52 | `aio.h` | absent | - |  |  | <aio.h> is missing from the toolchain | untested | untested |
+| `aio_suspend` | POSIX_ASYNCHRONOUS_IO | PSE52 | `aio.h` | absent | - |  |  | <aio.h> is missing from the toolchain | untested | untested |
+| `aio_write` | POSIX_ASYNCHRONOUS_IO | PSE52 | `aio.h` | absent | - |  |  | <aio.h> is missing from the toolchain | untested | untested |
+| `lio_listio` | POSIX_ASYNCHRONOUS_IO | PSE52 | `aio.h` | absent | - |  |  | <aio.h> is missing from the toolchain | untested | untested |
+| `acos` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `acosf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `acosh` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `acoshf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `acoshl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: acoshl | untested | untested |
+| `acosl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: acosl | untested | untested |
+| `asin` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `asinf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `asinh` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `asinhf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `asinhl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: asinhl | untested | untested |
+| `asinl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: asinl | untested | untested |
+| `atan` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `atan2` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `atan2f` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `atan2l` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: atan2l | untested | untested |
+| `atanf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `atanh` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `atanhf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `atanhl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: atanhl | untested | untested |
+| `atanl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: atanl | untested | untested |
+| `cbrt` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `cbrtf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `cbrtl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: cbrtl | untested | untested |
+| `ceil` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `ceilf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `ceill` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: ceill | untested | untested |
+| `copysign` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `copysignf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `copysignl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: copysignl | untested | untested |
+| `cos` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `cosf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `cosh` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `coshf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `coshl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: coshl | untested | untested |
+| `cosl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: cosl | untested | untested |
+| `erf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `erfc` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `erfcf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `erfcl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: erfcl | untested | untested |
+| `erff` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `erfl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: erfl | untested | untested |
+| `exp` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `exp2` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `exp2f` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `exp2l` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: exp2l | untested | untested |
+| `expf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `expl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: expl | untested | untested |
+| `expm1` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `expm1f` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `expm1l` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: expm1l | untested | untested |
+| `fabs` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `fabsf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `fabsl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fabsl | untested | untested |
+| `fdim` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `fdimf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `fdiml` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fdiml | untested | untested |
+| `floor` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `floorf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `floorl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: floorl | untested | untested |
+| `fma` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fma | untested | untested |
+| `fmaf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `fmal` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fmal | untested | untested |
+| `fmax` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `fmaxf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `fmaxl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fmaxl | untested | untested |
+| `fmin` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `fminf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `fminl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fminl | untested | untested |
+| `fmod` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `fmodf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `fmodl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: fmodl | untested | untested |
+| `frexp` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `frexpf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `frexpl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: frexpl | untested | untested |
+| `hypot` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `hypotf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `hypotl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: hypotl | untested | untested |
+| `ilogb` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `ilogbf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `ilogbl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: ilogbl | untested | untested |
+| `ldexp` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `ldexpf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `ldexpl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: ldexpl | untested | untested |
+| `lgamma` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `lgammaf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `lgammal` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: lgammal | untested | untested |
+| `llrint` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `llrintf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `llrintl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: llrintl | untested | untested |
+| `llround` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `llroundf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `llroundl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: llroundl | untested | untested |
+| `log` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `log10` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `log10f` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `log10l` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: log10l | untested | untested |
+| `log1p` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `log1pf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `log1pl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: log1pl | untested | untested |
+| `log2` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | header |  |  |  | pass | pass |
+| `log2f` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `log2l` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: log2l | untested | untested |
+| `logb` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `logbf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `logbl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: logbl | untested | untested |
+| `logf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `logl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: logl | untested | untested |
+| `lrint` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `lrintf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `lrintl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: lrintl | untested | untested |
+| `lround` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `lroundf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `lroundl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: lroundl | untested | untested |
+| `modf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `modff` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `modfl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: modfl | untested | untested |
+| `nan` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `nanf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `nanl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: nanl | untested | untested |
+| `nearbyint` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `nearbyintf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `nearbyintl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: nearbyintl | untested | untested |
+| `nextafter` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: nextafter | untested | untested |
+| `nextafterf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: nextafterf | untested | untested |
+| `nextafterl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: nextafterl | untested | untested |
+| `nexttoward` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: nexttoward | untested | untested |
+| `nexttowardf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: nexttowardf | untested | untested |
+| `nexttowardl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: nexttowardl | untested | untested |
+| `pow` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `powf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `powl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: powl | untested | untested |
+| `remainder` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `remainderf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `remainderl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: remainderl | untested | untested |
+| `remquo` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `remquof` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `remquol` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: remquol | untested | untested |
+| `rint` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `rintf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `rintl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: rintl | untested | untested |
+| `round` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `roundf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `roundl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: roundl | untested | untested |
+| `scalbln` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `scalblnf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `scalblnl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: scalblnl | untested | untested |
+| `scalbn` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `scalbnf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `scalbnl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: scalbnl | untested | untested |
+| `sin` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `sinf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `sinh` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `sinhf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `sinhl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: sinhl | untested | untested |
+| `sinl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: sinl | untested | untested |
+| `sqrt` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `sqrtf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `sqrtl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: sqrtl | untested | untested |
+| `tan` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `tanf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `tanh` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `tanhf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `tanhl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: tanhl | untested | untested |
+| `tanl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: tanl | untested | untested |
+| `tgamma` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `tgammaf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `tgammal` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: tgammal | untested | untested |
+| `trunc` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `truncf` | POSIX_C_LANG_MATH | PSE52 | `math.h` | provided | libc |  |  |  | pass | pass |
+| `truncl` | POSIX_C_LANG_MATH | PSE52 | `math.h` | absent | - |  |  | undefined: truncl | untested | untested |
+| `btowc` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: btowc | untested | untested |
+| `fgetwc` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: fgetwc | untested | untested |
+| `fgetws` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: fgetws | untested | untested |
+| `fputwc` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: fputwc | untested | untested |
+| `fputws` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: fputws | untested | untested |
+| `fwide` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: fwide | untested | untested |
+| `fwprintf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: fwprintf | untested | untested |
+| `fwscanf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: fwscanf | untested | untested |
+| `getwc` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: getwc | untested | untested |
+| `getwchar` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: getwchar | untested | untested |
+| `iswalnum` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswalnum | untested | untested |
+| `iswalnum_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswalnum_l | untested | untested |
+| `iswalpha` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswalpha | untested | untested |
+| `iswalpha_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswalpha_l | untested | untested |
+| `iswblank` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswblank | untested | untested |
+| `iswblank_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswblank_l | untested | untested |
+| `iswcntrl` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswcntrl | untested | untested |
+| `iswcntrl_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswcntrl_l | untested | untested |
+| `iswctype` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswctype | untested | untested |
+| `iswctype_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswctype_l | untested | untested |
+| `iswdigit` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswdigit | untested | untested |
+| `iswdigit_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswdigit_l | untested | untested |
+| `iswgraph` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswgraph | untested | untested |
+| `iswgraph_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswgraph_l | untested | untested |
+| `iswlower` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswlower | untested | untested |
+| `iswlower_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswlower_l | untested | untested |
+| `iswprint` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswprint | untested | untested |
+| `iswprint_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswprint_l | untested | untested |
+| `iswpunct` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswpunct | untested | untested |
+| `iswpunct_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswpunct_l | untested | untested |
+| `iswspace` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswspace | untested | untested |
+| `iswspace_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswspace_l | untested | untested |
+| `iswupper` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswupper | untested | untested |
+| `iswupper_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswupper_l | untested | untested |
+| `iswxdigit` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswxdigit | untested | untested |
+| `iswxdigit_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: iswxdigit_l | untested | untested |
+| `mbrlen` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: mbrlen | untested | untested |
+| `mbrtowc` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: mbrtowc | untested | untested |
+| `mbsinit` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: mbsinit | untested | untested |
+| `mbsnrtowcs` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: mbsnrtowcs | untested | untested |
+| `mbsrtowcs` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: mbsrtowcs | untested | untested |
+| `putwc` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: putwc | untested | untested |
+| `putwchar` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: putwchar | untested | untested |
+| `swprintf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: swprintf | untested | untested |
+| `swscanf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: swscanf | untested | untested |
+| `towctrans` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: towctrans | untested | untested |
+| `towctrans_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: towctrans_l | untested | untested |
+| `towlower` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: towlower | untested | untested |
+| `towlower_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: towlower_l | untested | untested |
+| `towupper` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: towupper | untested | untested |
+| `towupper_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: towupper_l | untested | untested |
+| `ungetwc` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: ungetwc | untested | untested |
+| `vfwprintf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: vfwprintf | untested | untested |
+| `vfwscanf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: vfwscanf | untested | untested |
+| `vswprintf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: vswprintf | untested | untested |
+| `vswscanf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: vswscanf | untested | untested |
+| `vwprintf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: vwprintf | untested | untested |
+| `vwscanf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: vwscanf | untested | untested |
+| `wcpcpy` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcpcpy | untested | untested |
+| `wcpncpy` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcpncpy | untested | untested |
+| `wcrtomb` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcrtomb | untested | untested |
+| `wcscasecmp` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcscasecmp | untested | untested |
+| `wcscat` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcscat | untested | untested |
+| `wcschr` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcschr | untested | untested |
+| `wcscmp` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcscmp | untested | untested |
+| `wcscoll` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcscoll | untested | untested |
+| `wcscpy` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcscpy | untested | untested |
+| `wcscspn` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcscspn | untested | untested |
+| `wcsdup` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcsdup | untested | untested |
+| `wcsftime` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcsftime | untested | untested |
+| `wcslen` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcslen | untested | untested |
+| `wcsncasecmp` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcsncasecmp | untested | untested |
+| `wcsncat` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcsncat | untested | untested |
+| `wcsncmp` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcsncmp | untested | untested |
+| `wcsncpy` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcsncpy | untested | untested |
+| `wcsnlen` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcsnlen | untested | untested |
+| `wcsnrtombs` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcsnrtombs | untested | untested |
+| `wcspbrk` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcspbrk | untested | untested |
+| `wcsrchr` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcsrchr | untested | untested |
+| `wcsrtombs` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcsrtombs | untested | untested |
+| `wcsspn` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcsspn | untested | untested |
+| `wcsstr` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcsstr | untested | untested |
+| `wcstod` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcstod | untested | untested |
+| `wcstof` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcstof | untested | untested |
+| `wcstoimax` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `inttypes.h` | absent | - |  |  | undefined: wcstoimax | untested | untested |
+| `wcstok` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcstok | untested | untested |
+| `wcstol` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcstol | untested | untested |
+| `wcstold` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcstold | untested | untested |
+| `wcstoll` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcstoll | untested | untested |
+| `wcstoul` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcstoul | untested | untested |
+| `wcstoull` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcstoull | untested | untested |
+| `wcstoumax` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `inttypes.h` | absent | - |  |  | undefined: wcstoumax | untested | untested |
+| `wcsxfrm` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wcsxfrm | untested | untested |
+| `wctob` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wctob | untested | untested |
+| `wctrans` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: wctrans | untested | untested |
+| `wctrans_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: wctrans_l | untested | untested |
+| `wctype` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: wctype | untested | untested |
+| `wctype_l` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wctype.h` | absent | - |  |  | undefined: wctype_l | untested | untested |
+| `wmemchr` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wmemchr | untested | untested |
+| `wmemcmp` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wmemcmp | untested | untested |
+| `wmemcpy` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wmemcpy | untested | untested |
+| `wmemmove` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wmemmove | untested | untested |
+| `wmemset` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wmemset | untested | untested |
+| `wprintf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wprintf | untested | untested |
+| `wscanf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wscanf | untested | untested |
+| `dup` | POSIX_FD_MGMT | PSE52 | `unistd.h` | provided | kernel |  |  |  | pass | pass |
+| `dup2` | POSIX_FD_MGMT | PSE52 | `unistd.h` | provided | kernel |  |  |  | pass | pass |
+| `fcntl` | POSIX_FD_MGMT | PSE52 | `fcntl.h` | provided | kernel |  |  |  | pass | pass |
+| `lseek` | POSIX_FD_MGMT | PSE52 | `unistd.h` | provided | kernel |  |  |  | pass | pass |
+| `access` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: access | untested | untested |
+| `chdir` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: chdir | untested | untested |
+| `chmod` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: chmod | untested | untested |
+| `chown` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: chown | untested | untested |
+| `closedir` | POSIX_FILE_SYSTEM | PSE52 | `dirent.h` | provided | kernel |  |  |  | pass | pass |
+| `creat` | POSIX_FILE_SYSTEM | PSE52 | `fcntl.h` | absent | - |  |  | undefined: creat | untested | untested |
+| `dirfd` | POSIX_FILE_SYSTEM | PSE52 | `dirent.h` | absent | - |  |  | undefined: dirfd | untested | untested |
+| `faccessat` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: faccessat | untested | untested |
+| `fchmod` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: fchmod | untested | untested |
+| `fchmodat` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: fchmodat | untested | untested |
+| `fchown` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: fchown | untested | untested |
+| `fchownat` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | not declared by <sys/stat.h> | untested | untested |
+| `fdopendir` | POSIX_FILE_SYSTEM | PSE52 | `dirent.h` | absent | - |  |  | undefined: fdopendir | untested | untested |
+| `fgetpos` | POSIX_FILE_SYSTEM | PSE52 | `stdio.h` | absent | - |  |  | undefined: fgetpos | untested | untested |
+| `fpathconf` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: fpathconf | untested | untested |
+| `fseek` | POSIX_FILE_SYSTEM | PSE52 | `stdio.h` | absent | - |  |  | undefined: fseek | untested | untested |
+| `fseeko` | POSIX_FILE_SYSTEM | PSE52 | `stdio.h` | absent | - |  |  | undefined: fseeko | untested | untested |
+| `fsetpos` | POSIX_FILE_SYSTEM | PSE52 | `stdio.h` | absent | - |  |  | undefined: fsetpos | untested | untested |
+| `fstat` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | provided | kernel |  |  |  | pass | pass |
+| `fstatat` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: fstatat | untested | untested |
+| `fstatvfs` | POSIX_FILE_SYSTEM | PSE52 | `sys/statvfs.h` | absent | - |  |  | undefined: fstatvfs | untested | untested |
+| `ftell` | POSIX_FILE_SYSTEM | PSE52 | `stdio.h` | absent | - |  |  | undefined: ftell | untested | untested |
+| `ftello` | POSIX_FILE_SYSTEM | PSE52 | `stdio.h` | absent | - |  |  | undefined: ftello | untested | untested |
+| `ftruncate` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: ftruncate | untested | untested |
+| `futimens` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: futimens | untested | untested |
+| `getcwd` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: getcwd | untested | untested |
+| `lchown` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: lchown | untested | untested |
+| `link` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: link | untested | untested |
+| `linkat` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: linkat | untested | untested |
+| `lstat` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: lstat | untested | untested |
+| `mkdir` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | provided | kernel |  |  |  | pass | pass |
+| `mkdirat` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: mkdirat | untested | untested |
+| `mkdtemp` | POSIX_FILE_SYSTEM | PSE52 | `stdlib.h` | absent | - |  |  | undefined: mkdtemp | untested | untested |
+| `mkfifo` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: mkfifo | untested | untested |
+| `mkfifoat` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: mkfifoat | untested | untested |
+| `mkstemp` | POSIX_FILE_SYSTEM | PSE52 | `stdlib.h` | absent | - |  |  | undefined: mkstemp | untested | untested |
+| `openat` | POSIX_FILE_SYSTEM | PSE52 | `fcntl.h` | absent | - |  |  | undefined: openat | untested | untested |
+| `opendir` | POSIX_FILE_SYSTEM | PSE52 | `dirent.h` | partial | kernel |  |  | a directory handle is not closed automatically when a captured run ends (only the QEMU test payload runs captured) | pass | pass |
+| `pathconf` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: pathconf | untested | untested |
+| `readdir` | POSIX_FILE_SYSTEM | PSE52 | `dirent.h` | provided | kernel |  |  |  | pass | pass |
+| `readlink` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: readlink | untested | untested |
+| `readlinkat` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: readlinkat | untested | untested |
+| `remove` | POSIX_FILE_SYSTEM | PSE52 | `stdio.h` | absent | - |  |  | undefined: remove | untested | untested |
+| `rename` | POSIX_FILE_SYSTEM | PSE52 | `stdio.h` | provided | kernel |  |  |  | pass | pass |
+| `renameat` | POSIX_FILE_SYSTEM | PSE52 | `stdio.h` | absent | - |  |  | not declared by <stdio.h> | untested | untested |
+| `rewind` | POSIX_FILE_SYSTEM | PSE52 | `stdio.h` | absent | - |  |  | undefined: rewind | untested | untested |
+| `rewinddir` | POSIX_FILE_SYSTEM | PSE52 | `dirent.h` | absent | - |  |  | undefined: rewinddir | untested | untested |
+| `rmdir` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | provided | kernel |  |  |  | pass | pass |
+| `stat` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | provided | kernel |  |  |  | pass | pass |
+| `statvfs` | POSIX_FILE_SYSTEM | PSE52 | `sys/statvfs.h` | absent | - |  |  | undefined: statvfs | untested | untested |
+| `symlink` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: symlink | untested | untested |
+| `symlinkat` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: symlinkat | untested | untested |
+| `tmpfile` | POSIX_FILE_SYSTEM | PSE52 | `stdio.h` | absent | - |  |  | undefined: tmpfile | untested | untested |
+| `truncate` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: truncate | untested | untested |
+| `umask` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: umask | untested | untested |
+| `unlink` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | provided | kernel |  |  |  | pass | pass |
+| `unlinkat` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: unlinkat | untested | untested |
+| `utime` | POSIX_FILE_SYSTEM | PSE52 | `utime.h` | absent | - |  |  | not declared by <utime.h> | untested | untested |
+| `utimensat` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: utimensat | untested | untested |
+| `readdir_r` | POSIX_FILE_SYSTEM_R | PSE52 | `dirent.h` | absent | - |  |  | undefined: readdir_r | untested | untested |
+| `fdatasync` | POSIX_SYNCHRONIZED_IO | PSE52 | `unistd.h` | absent | - |  |  | undefined: fdatasync | untested | untested |
+| `fsync` | POSIX_SYNCHRONIZED_IO | PSE52 | `unistd.h` | absent | - |  |  | undefined: fsync | untested | untested |
+| `accept` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `bind` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `connect` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `freeaddrinfo` | BSD_SOCKETS | EXT-SOCKETS | `netdb.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `gai_strerror` | BSD_SOCKETS | EXT-SOCKETS | `netdb.h` | provided | libdune |  |  |  | pass | pass |
+| `getaddrinfo` | BSD_SOCKETS | EXT-SOCKETS | `netdb.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `getpeername` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `getsockname` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `getsockopt` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `htonl` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | header |  |  |  | pass | pass |
+| `htons` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | header |  |  |  | pass | pass |
+| `inet_addr` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `inet_ntoa` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | libdune |  |  |  | pass | pass |
+| `inet_ntop` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `inet_pton` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `listen` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `ntohl` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | header |  |  |  | pass | pass |
+| `ntohs` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | header |  |  |  | pass | pass |
+| `recv` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `recvfrom` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `recvmsg` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `send` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `sendmsg` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `sendto` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `setsockopt` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `shutdown` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `socket` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `getpid` | POSIX_SPAWN | EXT-SPAWN | `unistd.h` | provided | kernel |  |  |  | unsupported | unsupported |
+| `getppid` | POSIX_SPAWN | EXT-SPAWN | `unistd.h` | provided | kernel |  |  |  | pass | pass |
+| `posix_spawn` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the child is a foreground child of the caller (no fork); file-action targets are fds 0 to 2 only, any attribute flag other than 0 is refused with EINVAL, an envp of NULL passes the parent's environment on; callable only from an app's main task | pass | pass |
+| `posix_spawn_file_actions_addclose` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the fd must be 0, 1 or 2: a closed stream reads end of file and writes EBADF | pass | pass |
+| `posix_spawn_file_actions_adddup2` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the target fd must be 0, 1 or 2; the source is another stream of 0 to 2 or an fd the caller holds | pass | pass |
+| `posix_spawn_file_actions_addopen` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the target fd must be 0, 1 or 2 (EBADF otherwise); the open is judged by the child's permissions and done for the child, whose fd table is the global one | pass | pass |
+| `posix_spawn_file_actions_destroy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  | pass | pass |
+| `posix_spawn_file_actions_init` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  | pass | pass |
+| `posix_spawnattr_destroy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  | pass | pass |
+| `posix_spawnattr_getflags` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored; a spawn with any flag other than 0 fails with EINVAL | pass | pass |
+| `posix_spawnattr_getpgroup` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied: there are no process groups | pass | pass |
+| `posix_spawnattr_getschedparam` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | pass | pass |
+| `posix_spawnattr_getschedpolicy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | pass | pass |
+| `posix_spawnattr_getsigdefault` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | pass | pass |
+| `posix_spawnattr_getsigmask` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | pass | pass |
+| `posix_spawnattr_init` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  | pass | pass |
+| `posix_spawnattr_setflags` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored; a spawn with any flag other than 0 fails with EINVAL | pass | pass |
+| `posix_spawnattr_setpgroup` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied: there are no process groups | pass | pass |
+| `posix_spawnattr_setschedparam` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | pass | pass |
+| `posix_spawnattr_setschedpolicy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | pass | pass |
+| `posix_spawnattr_setsigdefault` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | pass | pass |
+| `posix_spawnattr_setsigmask` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | pass | pass |
+| `posix_spawnp` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | searches /bin, /sd/bin and /sd/apps for NAME.dap, not PATH; the limits of posix_spawn | pass | pass |
+| `wait` | POSIX_SPAWN | EXT-SPAWN | `sys/wait.h` | partial | libdune |  |  | waitpid(-1, status, 0): children of the calling task only | pass | pass |
+| `waitpid` | POSIX_SPAWN | EXT-SPAWN | `sys/wait.h` | partial | kernel |  |  | children of the calling task only; pid greater than 0 or -1, options 0 and WNOHANG; a child ended by the kernel or a signal is WIFSIGNALED | pass | pass |
+| `cfgetispeed` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  | untested | untested |
+| `cfgetospeed` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  | untested | untested |
+| `cfmakeraw` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  | untested | untested |
+| `cfsetispeed` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  | untested | untested |
+| `cfsetospeed` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  | untested | untested |
+| `cfsetspeed` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  | untested | untested |
+| `tcdrain` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  | untested | untested |
+| `tcflush` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  | untested | untested |
+| `tcgetattr` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | partial | libdune |  |  | reports VMIN and VTIME as last set, but a read on /dev/uart* returns within 100 ms whatever they say | untested | untested |
+| `tcsetattr` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | partial | libdune |  |  | applies the line (rate, size, parity, stop bits); VMIN, VTIME and the c_iflag, c_oflag and c_lflag bits are stored, not acted on, and a read still returns within 100 ms | untested | untested |
