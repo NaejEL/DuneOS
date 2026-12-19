@@ -1031,9 +1031,7 @@ The order is deliberate: each step reuses a bus the one before it proved.
   Read RAW", Spectrum over a selectable span, Add Manually, Settings with TX power and default preset;
   names typed with `ui_text_entry`), and the static-protocol decoders and encoders of `sdk/radio`
   (Princeton, CAME, Nice FLO, Linear, GateTX, Holtek; KeeLoq recognition only, its encoder is `-EPERM`).
-  **Owner step:** `subghz_replay` and `subghz_scan` still build and stay listed in `profiles/t-embed-full`
-  (the full-profile test requires every app that runs on the board); remove them with
-  `git rm -r apps/user/subghz_replay apps/user/subghz_scan`, drop their two profile lines and their
+  The old `subghz_replay` and `subghz_scan` are removed (2026-12-19), with their profile lines and
   `tools/iconproto/NOTICE` rows.
   **Open:** the hardware runs. CC1101-01 AC12 (PARTNUM `0x00` / VERSION `0x14` read on the T-Embed) and
   AC13 (a 433.92 MHz remote peaks the `subghz_scan` sweep; rotary cursor; BACK exits), and
@@ -1061,9 +1059,8 @@ The order is deliberate: each step reuses a bus the one before it proved.
   or to a Gen2/CUID card, behind the block 0 and access-bit validators and a confirmation
   screen), `nfc_emulate` (an NDEF message served as a Type 4 tag, until BACK), the headless
   `run nfc probe`, and `pn532.h` no longer read-only; host suites `test_nfc_write`,
-  `test_nfc_emulate`, `test_nfc_probe`. **Open:** the retirement of `nfc_read` is an owner step
-  (`git rm -r apps/user/nfc_read` and its `- nfc_read` line in `profiles/t-embed-full/profile.yaml`;
-  the agents cannot delete), the owner's password entry for a locked NTAG (Q4), and the board
+  `test_nfc_emulate`, `test_nfc_probe`. The retirement of `nfc_read` is done (2026-12-19, AC20).
+  **Open:** the owner's password entry for a locked NTAG (Q4), and the board
   runs AC21-AC25 (§6 "Pending board runs"). PN532 limits
   stated in the user page: no ISO15693, no 125 kHz, no Classic or NTAG emulation, `08 xx xx xx`
   UIDs only.
@@ -1155,7 +1152,7 @@ The order is deliberate: each step reuses a bus the one before it proved.
   Flipper protocols, the streaming `.ir` reader, exact serializer and crash-safe edits
   (`tests/host/test_ir_decode`, `test_ir_encode`, `test_ir_file`, opt-in `irdb-corpus`), and the
   `infrared` app (learn, name, save to `/sd/infrared`, browse, send, edit) which supersedes the two earlier IR apps
-  (receive and replay; owner step: `git rm -r apps/user/ir_read apps/user/ir_remote`, and drop them from `profiles/t-embed-full`). S3 and S5 are code-complete on the host and build gates: `/dev/lirc0` delivers a 1024-run frame (mid-frame wake, 256-word ring), a space over 32 767 us is split not clamped, `ir:` takes `tx_pin` only, the CardPuter declares `ir: { tx_pin: 44 }` (M5Stack's published pinout; the first board run confirms it emits), the capabilities `ir_rx`/`ir_tx` tell the sides apart, `infrared` has Universal Remotes (k/N sweep, BACK stops) and `run infrared send|learn`, and `dbt ir library fetch [--with-flipper-universal]` puts Flipper-IRDB (CC0) and, opt-in, Flipper's GPL-3.0 universal files on the SD card. Board run open (§6 "Pending board runs").
+  (receive and replay; removed 2026-12-19, AC35). S3 and S5 are code-complete on the host and build gates: `/dev/lirc0` delivers a 1024-run frame (mid-frame wake, 256-word ring), a space over 32 767 us is split not clamped, `ir:` takes `tx_pin` only, the CardPuter declares `ir: { tx_pin: 44 }` (M5Stack's published pinout; the first board run confirms it emits), the capabilities `ir_rx`/`ir_tx` tell the sides apart, `infrared` has Universal Remotes (k/N sweep, BACK stops) and `run infrared send|learn`, and `dbt ir library fetch [--with-flipper-universal]` puts Flipper-IRDB (CC0) and, opt-in, Flipper's GPL-3.0 universal files on the SD card. Board run open (§6 "Pending board runs").
 - [ ] **6bis.5 — nRF24 and BLE.** Lower priority. The nRF24 is a header accessory, not
   on-board; BLE is the ESP32-S3 radio DuneOS does not yet bring up. Both after the four above.
 - [ ] **6bis.6 — The app layer that makes it a multitool.** A launcher category, per-tool

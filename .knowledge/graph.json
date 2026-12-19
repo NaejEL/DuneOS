@@ -2376,6 +2376,11 @@
    "src": "apps/user/infrared/infrared.c"
   },
   {
+   "count": 2,
+   "dst": "learn_save_button",
+   "src": "apps/user/infrared/infrared.c"
+  },
+  {
    "count": 4,
    "dst": "learn_show_capture",
    "src": "apps/user/infrared/infrared.c"
@@ -2399,61 +2404,6 @@
    "count": 1,
    "dst": "ui_text_entry_prefill",
    "src": "apps/user/infrared/infrared.c"
-  },
-  {
-   "count": 2,
-   "dst": "INPUT_INTENT_BATCH_MAX",
-   "src": "apps/user/ir_read/ir_read.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_input_close",
-   "src": "apps/user/ir_read/ir_read.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_input_open",
-   "src": "apps/user/ir_read/ir_read.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_input_read",
-   "src": "apps/user/ir_read/ir_read.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_input_select",
-   "src": "apps/user/ir_read/ir_read.c"
-  },
-  {
-   "count": 2,
-   "dst": "INPUT_INTENT_BATCH_MAX",
-   "src": "apps/user/ir_remote/ir_remote.c"
-  },
-  {
-   "count": 1,
-   "dst": "LIRC_SET_SEND_CARRIER",
-   "src": "apps/user/ir_remote/ir_remote.c"
-  },
-  {
-   "count": 1,
-   "dst": "LIRC_SET_SEND_DUTY_CYCLE",
-   "src": "apps/user/ir_remote/ir_remote.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_input_close",
-   "src": "apps/user/ir_remote/ir_remote.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_input_open",
-   "src": "apps/user/ir_remote/ir_remote.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_input_read",
-   "src": "apps/user/ir_remote/ir_remote.c"
   },
   {
    "count": 1,
@@ -2513,6 +2463,11 @@
   {
    "count": 1,
    "dst": "lc_iconcache_handoff",
+   "src": "apps/user/launcher/launcher.c"
+  },
+  {
+   "count": 2,
+   "dst": "lc_iconcache_miss",
    "src": "apps/user/launcher/launcher.c"
   },
   {
@@ -2592,6 +2547,11 @@
   },
   {
    "count": 1,
+   "dst": "lc_iconcache_miss",
+   "src": "apps/user/launcher_core/include/launcher_core.h"
+  },
+  {
+   "count": 1,
    "dst": "APPMETA_FACT_UNKNOWN",
    "src": "apps/user/launcher_core/lc_session.c"
   },
@@ -2658,6 +2618,11 @@
   {
    "count": 1,
    "dst": "lc_iconcache_handoff",
+   "src": "apps/user/launcher_core/lc_session.c"
+  },
+  {
+   "count": 1,
+   "dst": "lc_iconcache_miss",
    "src": "apps/user/launcher_core/lc_session.c"
   },
   {
@@ -2824,36 +2789,6 @@
    "count": 2,
    "dst": "pn532_hsu_classify",
    "src": "apps/user/nfc_bridge/nfc_bridge.c"
-  },
-  {
-   "count": 4,
-   "dst": "INPUT_INTENT_BATCH_MAX",
-   "src": "apps/user/nfc_read/nfc_read.c"
-  },
-  {
-   "count": 2,
-   "dst": "duneos_input_close",
-   "src": "apps/user/nfc_read/nfc_read.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_input_open",
-   "src": "apps/user/nfc_read/nfc_read.c"
-  },
-  {
-   "count": 2,
-   "dst": "duneos_input_read",
-   "src": "apps/user/nfc_read/nfc_read.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_input_select",
-   "src": "apps/user/nfc_read/nfc_read.c"
-  },
-  {
-   "count": 1,
-   "dst": "pn532_get_firmware",
-   "src": "apps/user/nfc_read/nfc_read.c"
   },
   {
    "count": 1,
@@ -3609,181 +3544,6 @@
    "count": 2,
    "dst": "cc1101_force_gdo2",
    "src": "apps/user/subghz/sg_tests.c"
-  },
-  {
-   "count": 1,
-   "dst": "CC1101_LAST_CONFIG_REG",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 1,
-   "dst": "CC1101_PATABLE_MAX",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 9,
-   "dst": "DUNEOS_SUBGHZ_DIR",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 12,
-   "dst": "INPUT_INTENT_BATCH_MAX",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 2,
-   "dst": "NOISETEST_SECONDS",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 3,
-   "dst": "SELFTEST_ARGV_MAX",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 2,
-   "dst": "SELFTEST_HALF_MAX_US",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 3,
-   "dst": "SELFTEST_HALF_MIN_US",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 2,
-   "dst": "SELFTEST_HALF_STEP_US",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 2,
-   "dst": "SELFTEST_MATCH_MIN",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 2,
-   "dst": "SELFTEST_SETTLE_US",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 2,
-   "dst": "SELFTEST_TOLERANCE_US",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 1,
-   "dst": "SUB_CAPTURE_MAX_SAMPLES",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 1,
-   "dst": "SUB_CAPTURE_NAME_MAX",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 2,
-   "dst": "TXTEST_OUT_OF_BAND_HZ",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 2,
-   "dst": "TXTEST_TOLERANCE_PCT",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 3,
-   "dst": "TX_POWER_LOWEST_433",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 1,
-   "dst": "TX_POWER_LOWEST_868",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 1,
-   "dst": "cc1101_config_rx_async",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 1,
-   "dst": "cc1101_config_tx_preset",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 2,
-   "dst": "cc1101_force_gdo2",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 1,
-   "dst": "cc1101_read_rssi_raw",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 2,
-   "dst": "duneos_input_close",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_input_open",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 6,
-   "dst": "duneos_input_read",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_input_select",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 1,
-   "dst": "sub_is_rolling_code",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 1,
-   "dst": "sub_is_sub_filename",
-   "src": "apps/user/subghz_replay/subghz_replay.c"
-  },
-  {
-   "count": 4,
-   "dst": "INPUT_INTENT_BATCH_MAX",
-   "src": "apps/user/subghz_scan/subghz_scan.c"
-  },
-  {
-   "count": 1,
-   "dst": "cc1101_config_rssi_scan",
-   "src": "apps/user/subghz_scan/subghz_scan.c"
-  },
-  {
-   "count": 2,
-   "dst": "duneos_input_close",
-   "src": "apps/user/subghz_scan/subghz_scan.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_input_open",
-   "src": "apps/user/subghz_scan/subghz_scan.c"
-  },
-  {
-   "count": 2,
-   "dst": "duneos_input_read",
-   "src": "apps/user/subghz_scan/subghz_scan.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_input_select",
-   "src": "apps/user/subghz_scan/subghz_scan.c"
   },
   {
    "count": 1,
@@ -8598,6 +8358,11 @@
   {
    "count": 1,
    "dst": "lc_iconcache_handoff",
+   "src": "docs/dev/writing-a-launcher-front.md"
+  },
+  {
+   "count": 1,
+   "dst": "lc_iconcache_miss",
    "src": "docs/dev/writing-a-launcher-front.md"
   },
   {
@@ -25032,6 +24797,11 @@
   },
   {
    "count": 1,
+   "dst": "lc_iconcache_miss",
+   "src": "specs/SPEC-icons-pack-01.md"
+  },
+  {
+   "count": 1,
    "dst": "render_flash_icons",
    "src": "specs/SPEC-icons-pack-01.md"
   },
@@ -32793,6 +32563,11 @@
   {
    "count": 4,
    "dst": "lc_iconcache_handoff",
+   "src": "tests/host/test_launcher_core.c"
+  },
+  {
+   "count": 10,
+   "dst": "lc_iconcache_miss",
    "src": "tests/host/test_launcher_core.c"
   },
   {
@@ -45087,12 +44862,12 @@
   },
   {
    "count": 1,
-   "dst": "test_infrared_reads_intents_never_key_codes",
+   "dst": "test_infrared_keeps_its_own_glyph",
    "src": "tools/dbt/tests/test_infrared_app.py"
   },
   {
    "count": 1,
-   "dst": "test_ir_apps_each_keep_their_own_glyph",
+   "dst": "test_infrared_reads_intents_never_key_codes",
    "src": "tools/dbt/tests/test_infrared_app.py"
   },
   {
@@ -45452,7 +45227,7 @@
   },
   {
    "count": 1,
-   "dst": "test_tvbgone_and_ir_remote_build_on_both_boards_and_ir_read_only_with_a_receiver",
+   "dst": "test_tvbgone_and_infrared_build_on_both_boards",
    "src": "tools/dbt/tests/test_ir_tx_only.py"
   },
   {
@@ -54707,12 +54482,6 @@
    "apps/user/infrared/duneos.yaml",
    "apps/user/infrared/icon.svg",
    "apps/user/infrared/infrared.c",
-   "apps/user/ir_read/duneos.yaml",
-   "apps/user/ir_read/icon.svg",
-   "apps/user/ir_read/ir_read.c",
-   "apps/user/ir_remote/duneos.yaml",
-   "apps/user/ir_remote/icon.svg",
-   "apps/user/ir_remote/ir_remote.c",
    "apps/user/launcher/duneos.yaml",
    "apps/user/launcher/icons/cat_games.svg",
    "apps/user/launcher/icons/cat_nfc.svg",
@@ -54733,9 +54502,6 @@
    "apps/user/nfc/nfc.c",
    "apps/user/nfc_bridge/duneos.yaml",
    "apps/user/nfc_bridge/nfc_bridge.c",
-   "apps/user/nfc_read/duneos.yaml",
-   "apps/user/nfc_read/icon.svg",
-   "apps/user/nfc_read/nfc_read.c",
    "apps/user/poll_smoke/duneos.yaml",
    "apps/user/poll_smoke/poll_smoke.c",
    "apps/user/qemu_calloc/duneos.yaml",
@@ -54771,12 +54537,6 @@
    "apps/user/subghz/sg_radio.c",
    "apps/user/subghz/sg_screens.c",
    "apps/user/subghz/sg_tests.c",
-   "apps/user/subghz_replay/duneos.yaml",
-   "apps/user/subghz_replay/icon.svg",
-   "apps/user/subghz_replay/subghz_replay.c",
-   "apps/user/subghz_scan/duneos.yaml",
-   "apps/user/subghz_scan/icon.svg",
-   "apps/user/subghz_scan/subghz_scan.c",
    "apps/user/tcp_client/duneos.yaml",
    "apps/user/tcp_client/tcp_client.c",
    "apps/user/test_audio/duneos.yaml",
@@ -56834,7 +56594,6 @@
    "SDCTL_USB_MTP_SESSION",
    "SDKCONFIG_DEFAULTS",
    "SECONDARY_CONSOLE_CPUS",
-   "SELFTEST_ARGV_MAX",
    "SELFTEST_HALF_MAX_US",
    "SELFTEST_HALF_MIN_US",
    "SELFTEST_HALF_STEP_US",
@@ -56920,7 +56679,6 @@
    "TXTEST_OUT_OF_BAND_HZ",
    "TXTEST_TOLERANCE_PCT",
    "TX_POWER_LOWEST_433",
-   "TX_POWER_LOWEST_868",
    "UART_DRAIN_TIMEOUT_MS",
    "UI_ACTION_MENU_CANCEL",
    "UI_ACTION_MENU_MOVED",
@@ -57715,10 +57473,12 @@
    "launch_from_init_yaml",
    "lc_iconcache_finished",
    "lc_iconcache_handoff",
+   "lc_iconcache_miss",
    "ld2450_line_config",
    "ld2450_parser_feed",
    "ld2450_parser_init",
    "ld2450_set_multi_target",
+   "learn_save_button",
    "learn_show_capture",
    "load_check_float_abi",
    "load_inject_api_table",
@@ -59413,6 +59173,7 @@
    "test_info_rendering",
    "test_info_verdicts",
    "test_infrared_declares_receive_as_optional_and_transmit_as_required",
+   "test_infrared_keeps_its_own_glyph",
    "test_infrared_reads_intents_never_key_codes",
    "test_init_order_and_idempotence",
    "test_init_registers_the_observer_before_it_launches",
@@ -59433,7 +59194,6 @@
    "test_invert_leaves_a_keyboard_board_alone",
    "test_io_error_is_a_medium_error_and_is_not_retried",
    "test_ioctl_numbers",
-   "test_ir_apps_each_keep_their_own_glyph",
    "test_ir_is_a_marker_capability",
    "test_ir_is_presence_tested",
    "test_isr_notify_wakes_a_waiter",
@@ -60968,7 +60728,7 @@
    "test_tracked_tree_is_clean_after_waivers",
    "test_truncated_header_is_refused",
    "test_tui_no_longer_imports_the_staging_internals",
-   "test_tvbgone_and_ir_remote_build_on_both_boards_and_ir_read_only_with_a_receiver",
+   "test_tvbgone_and_infrared_build_on_both_boards",
    "test_two_back_to_back_frames",
    "test_two_boards_the_one_that_reboots_is_the_one_tracked",
    "test_two_boards_the_other_staying_up_is_not_taken_for_the_reboot",

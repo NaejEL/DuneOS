@@ -157,7 +157,7 @@ Host criteria run through `make -C tests/host test` (with the Makefile's `-std=c
   - SELECT of the NDEF application (`D2760000850101`), SELECT of the CC file and of the NDEF file, and READ BINARY return the CC and an NDEF file whose message equals the dump's NDEF bytes.
   - An UPDATE BINARY is answered `6A 82` or `69 82` (read-only tag).
   - An emulation request for a Classic file returns `-ENOTSUP`.
-- [ ] **AC20 — Retirement and docs.** These checks must each succeed:
+- [x] **AC20 — Retirement and docs.** These checks must each succeed:
   - If Q1 keeps its default, `apps/user/nfc_read/` is gone, and `grep -rn nfc_read --include=*.yaml --include=*.py --include=*.md . | grep -v '^./specs/'` lists nothing stale.
   - `pn532.h` no longer says "Read only".
   - `docs/user/` has an NFC page stating the PN532 limits of the gap table (no ISO15693, no 125 kHz, no Classic or NTAG emulation, 4-byte `08 xx xx xx` UID only), and it passes `tools/dbt/tests/test_wiki_is_product_docs.py`.

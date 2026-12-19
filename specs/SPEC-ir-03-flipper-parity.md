@@ -237,8 +237,8 @@ All host criteria are checked by `make -C tests/host test` and `python3 tools/db
   - ADR 019 records the TX-only node and long spaces, plus a new ADR if Q4 or Q5 settles a design decision.
   - ROADMAP 6bis.4, the 6bis.6 capture storage and browse/replay lines, and the inventory rows at ROADMAP.md:973 and :1342 are updated, and `CHANGELOG.md` has an entry.
   - `tools/dbt/tests/test_wiki_is_product_docs.py` passes.
-- [ ] AC35 — DEFERRED to the owner: `git rm -r apps/user/ir_read apps/user/ir_remote` (the harness cannot delete files). Until then both stay buildable and listed in `profiles/t-embed-full`.
-  - After the removal, `git grep -n -E 'ir_read|ir_remote'` outside `CHANGELOG.md`, `specs/` and `docs/adr/` returns nothing.
+- [x] AC35 — `apps/user/ir_read` and `apps/user/ir_remote` are removed (2026-12-19), with their `profiles/t-embed-full` and `profiles/cardputer-full` lines.
+  - After the removal, `git grep -n -E '\b(ir_read|ir_remote)\b'` outside `CHANGELOG.md`, `specs/` and `docs/adr/` returns nothing.
   - `dbt buildall` passes.
 
 ## Out of scope

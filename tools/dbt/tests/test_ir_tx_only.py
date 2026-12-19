@@ -137,14 +137,12 @@ def _verdict(app, board):
                                     optional=m.get("optional_capabilities"))
 
 
-def test_tvbgone_and_ir_remote_build_on_both_boards_and_ir_read_only_with_a_receiver():
+def test_tvbgone_and_infrared_build_on_both_boards():
     boards = _boards()
     cardputer, tembed = boards["m5stack-cardputer"], boards["lilygo-t-embed-cc1101"]
-    for app in ("tvbgone", "ir_remote", "infrared"):
+    for app in ("tvbgone", "infrared"):
         assert _verdict(app, cardputer) is None, app
         assert _verdict(app, tembed) is None, app
-    assert _verdict("ir_read", tembed) is None
-    assert _verdict("ir_read", cardputer) is not None
 
 
 def test_infrared_declares_receive_as_optional_and_transmit_as_required():

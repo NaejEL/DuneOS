@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-RETIRED = ("ir_read", "ir_remote")
+SIBLINGS = ("tvbgone", "subghz", "nfc")
 
 
 def _git(*args: str) -> str:
@@ -23,6 +23,6 @@ def test_infrared_reads_intents_never_key_codes():
     assert "INPUT_INTENT_" in code
 
 
-def test_ir_apps_each_keep_their_own_glyph():
-    glyphs = {n: _git("show", f":apps/user/{n}/icon.svg") for n in ("infrared", *RETIRED)}
-    assert len(set(glyphs.values())) == len(glyphs), "an IR app shares another's icon"
+def test_infrared_keeps_its_own_glyph():
+    glyphs = {n: _git("show", f":apps/user/{n}/icon.svg") for n in ("infrared", *SIBLINGS)}
+    assert len(set(glyphs.values())) == len(glyphs), "infrared shares a radio app's icon"
