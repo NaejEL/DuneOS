@@ -129,6 +129,7 @@ typedef struct {
 #define DUNEOS_PERM_NET_RAW     (1u << 10)  /* raw 802.11 frame injection via /dev/raw80211 */
 #define DUNEOS_PERM_AUDIO       (1u << 11)  /* PCM playback via /dev/dsp (ADR 049) */
 #define DUNEOS_PERM_TIME        (1u << 12)  /* set the wall clock: settimeofday (ADR 053) */
+#define DUNEOS_PERM_FIRMWARE    (1u << 13)  /* read and update companion chip firmware via /dev/companion<N> (ADR 076) */
 
 /*
  * One entry in the kernel export symbol table.

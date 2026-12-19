@@ -14,4 +14,5 @@ typedef struct { uint32_t major1, minor1, patch1; } esp_hosted_coprocessor_fwver
 #define ESP_HOSTED_VERSION_VAL(major, minor, patch) (((major) << 16) | ((minor) << 8) | (patch))
 
 int esp_hosted_init(void);
+int esp_hosted_connect_to_slave(void);
 int esp_hosted_get_coprocessor_fwversion(esp_hosted_coprocessor_fwver_t *ver_info);

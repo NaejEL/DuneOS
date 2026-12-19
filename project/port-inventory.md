@@ -117,6 +117,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/hal_uart.c` | api, inc, rtos | HAL | port | `driver/uart` unchanged; copy |
 | `arch/xtensa_esp32s3/hal/hal_wifi.c` | api, inc | HAL | port | the only WiFi driver backend: NVS, event loop, `esp_wifi_*`, `esp_wifi_internal_*`; no on-chip radio on the P4, so an esp_hosted/companion backend or a stub returning `-ENODEV` replaces this file alone |
 | `arch/xtensa_esp32s3/hal/hal_wifi_hosted.c` | api, inc | HAL | keep | the backend of a board whose radio is an ESP32-C6 companion on SDIO slot 1: esp_hosted for the transport, esp_wifi_remote for `esp_wifi_*` and the frame hooks; `hal_wifi.h` is unchanged |
+| `arch/xtensa_esp32s3/hal/hal_companion_hosted.c` | api, inc | HAL | keep | the esp_hosted OTA backend of `hal_companion.h` (begin, write, end, activate over the SDIO link the WiFi HAL brings up); a non-esp_hosted companion is another `hal_companion_*.c` |
 | `arch/xtensa_esp32s3/hal/lwip_start_idf.c` | api, inc | HAL | port | `tcpip_init` plus IDF's TCP ISN hook (`lwip_default_hooks.h`); the P4 runs the same IDF lwIP, copy |
 
 ## platform/ and the build root
@@ -145,6 +146,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `tools/dbt/capability_map.py` | cfg | none | keep | reads `sdkconfig.board` |
 | `tools/dbt/ci_matrix.py` | isa | none | keep | already maps non-Xtensa CPUs to `riscv32` |
 | `tools/dbt/cli.py` | cfg, isa | none | keep | the `posix --probe` help names `xtensa-esp32s3-elf-gcc` |
+| `tools/dbt/companion.py` | cfg, isa, tool | none | keep | `dbt companion build` runs the repository's ESP-IDF over the esp_hosted slave project and checks the ESP32-C6 chip id; a companion that is not an ESP chip needs another recipe |
 | `tools/dbt/constants.py` | isa | none | keep | `XTENSA_CPUS`, `CFLAGS_XTENSA`; `RISCV_CPUS` (with `esp32p4`) and `CFLAGS_RISCV` already exist |
 | `tools/dbt/flashimg.py` | isa | none | keep | flashes through `plugin.flash_partition`; the sysbin layout is board data |
 | `tools/dbt/kernel.py` | cfg | none | keep | |
@@ -210,6 +212,7 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `arch/xtensa_esp32s3/hal/hal_uart.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_raw80211.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_wifi.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_companion_hosted.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_wifi_hosted.c`
 - [ ] `arch/xtensa_esp32s3/hal/lwip_start_idf.c`
 - [ ] `arch/xtensa_esp32/hal/hal_eth.c`

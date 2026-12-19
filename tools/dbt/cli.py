@@ -21,6 +21,7 @@ Direct CLI commands:
     dbt posix                   Regenerate the POSIX conformance page (--check, --probe)
     dbt libc-layout             Compare the app libc and the kernel libc layouts (--probe)
     dbt port-inventory          List every port touchpoint (--check: gate the doc)
+    dbt companion               build / list / update the firmware of a companion chip
     dbt clean / cleanall        Remove build artefacts
 """
 
@@ -585,6 +586,11 @@ def cmd_system_deploy(args) -> None:
     sys.exit(1 if n_fail or send_failed else 0)
 
 
+def cmd_companion(args) -> None:
+    from . import companion
+    sys.exit(companion.cmd_companion(args))
+
+
 def cmd_port_inventory(args) -> None:
     import subprocess
     from . import port_inventory
@@ -921,6 +927,27 @@ def main(argv=None) -> None:
                             help="Exit non-zero when project/port-inventory.md "
                                  "and the scan disagree")
     p_port_inv.set_defaults(func=cmd_port_inventory)
+
+    # --- companion (PORT-P4-10) ---
+    p_comp = sub.add_parser(
+        "companion", help="Build, list and update the firmware of a companion chip")
+    comp_sub = p_comp.add_subparsers(dest="companion_cmd", required=True)
+    p_cbuild = comp_sub.add_parser(
+        "build", help="Build a catalogue image from its recipe (firmware/catalogue.yaml)")
+    p_cbuild.add_argument("id", help="Catalogue image id, e.g. esp_hosted_slave_c6_sdio")
+    p_clist = comp_sub.add_parser(
+        "list", help="Show each companion's running and pinned version (through fwupd)")
+    _add_shell_port_args(p_clist)
+    p_cupd = comp_sub.add_parser(
+        "update", help="Update a companion on the attached board (typed confirmation)")
+    p_cupd.add_argument("id", help="Companion id on the board, e.g. c6")
+    p_cupd.add_argument("--dry-run", action="store_true",
+                        help="Check and describe the update, send nothing")
+    p_cupd.add_argument("--force", action="store_true",
+                        help="Allow a downgrade or a chip with no way back (needs --reason)")
+    p_cupd.add_argument("--reason", help="Why a forced update is taken; it is logged")
+    _add_shell_port_args(p_cupd)
+    p_comp.set_defaults(func=cmd_companion)
 
     # --- system <verb> (Phase 25 — declarative image recipes) ---
     p_system = sub.add_parser(

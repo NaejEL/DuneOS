@@ -88,6 +88,7 @@ nav:
       - Copying files over USB (MTP): user/usb-file-transfer.md
       - Deploying apps from your PC: user/deploying.md
       - The SD card: user/sd-card.md
+      - Updating a companion chip: user/companion-firmware.md
   - App developer guide:
       - The SDK: dev/the-sdk.md
       - Writing an app: dev/writing-an-app.md
@@ -113,6 +114,7 @@ nav:
       - USB MTP file transfer: dev/usb-mtp.md
       - USB MSC on a shared SPI bus: dev/usb-msc-shared-spi.md
       - SD card administration: dev/sd-card-admin.md
+      - Companion firmware: dev/companion-firmware.md
       - App code in PSRAM: dev/psram-app-exec.md
       - Adding a driver: dev/adding-a-driver.md
       - Adding a board: dev/adding-a-board.md

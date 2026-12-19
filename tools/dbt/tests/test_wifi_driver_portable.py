@@ -119,6 +119,12 @@ BACKENDS = {
     ARCH_HAL + "hal_wifi_hosted.c": ("esp_wifi_init", "esp_hosted_init"),
 }
 BRING_UP_CALLS = ("nvs_flash_init", "esp_wifi_init", "esp_hosted_init")
+# The companion firmware backend (hal_companion_hosted.c) needs the esp_hosted link without the
+# WiFi stack on top of it, so the hosted backend has one more entry point that starts the
+# transport: it does so only while hal_wifi_init has not, and shares its state.
+LINK_ONLY = ARCH_HAL + "hal_wifi_hosted.c"
+LINK_OWNERS = ["hal_wifi_hosted_link_up", "hal_wifi_init"]
+LINK_CALLS = ("esp_hosted_init",)
 
 
 def bring_up_violations(sources):
@@ -128,7 +134,8 @@ def bring_up_violations(sources):
         for path, owners in found.items():
             if path not in BACKENDS or name not in BACKENDS[path]:
                 bad.append(f"{name} called in {path}")
-            elif owners != ["hal_wifi_init"]:
+            elif owners != ["hal_wifi_init"] and not (
+                    path == LINK_ONLY and name in LINK_CALLS and owners == LINK_OWNERS):
                 bad.append(f"{name} called {owners} in {path}")
         for path, calls in BACKENDS.items():
             if name in calls and path in sources and path not in found:
@@ -144,7 +151,7 @@ def test_bring_up_has_one_caller_per_backend():
     # has exactly one.
     loops = _callers("esp_event_loop_create_default", sources)
     for path in BACKENDS:
-        assert loops.pop(path) == ["hal_wifi_init"]
+        assert loops.pop(path) in (["hal_wifi_init"], LINK_OWNERS if path == LINK_ONLY else None)
     assert set(loops) <= {"arch/xtensa_esp32/hal/hal_eth.c"}
 
 

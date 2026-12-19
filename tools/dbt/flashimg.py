@@ -31,7 +31,7 @@ from .manifest import find_apps
 from .toolchain import get_board_plugin
 from .builder import build_single
 from .deploy import deploy_single
-from . import board_record, requires
+from . import board_record, firmware, requires
 
 _LFS_BLOCK_SIZE = 4096
 _LFS_READ_SIZE  = 256
@@ -469,6 +469,31 @@ def _stage_safe_init(staging_dir: Path, board_name: str, board_cfg: dict,
     return added
 
 
+def stage_companion_tree(dest_root: Path, board_name: str | None, where: str) -> int:
+    """The companion catalogue and images of the board (`<dest>/lib/firmware/`): written to the
+    flash image and to the SD tree alike, so `fwupd` finds them on either. A board with no
+    companion gets nothing; an image that is not the catalogue's stops the build."""
+    if not board_name:
+        return 0
+    try:
+        board = load_board_yaml(DUNEOS_ROOT, board_name)
+    except (OSError, SystemExit):
+        return 0
+    notes: list = []
+    try:
+        files = firmware.stage_companion_files(board, DUNEOS_ROOT, notes)
+    except (firmware.StageError, firmware.CatalogueError) as exc:
+        sys.exit(f"ERROR: {exc}")
+    for note in notes:
+        print(f"  [warn] {note}")
+    for rel, data in files.items():
+        dest = dest_root / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(data)
+        print(f"  {where} -> /{rel}  ({len(data)} bytes)")
+    return len(files)
+
+
 def _stage(staging_dir: Path, board_name: str, profile: dict,
            no_init: bool = False) -> int:
     """Copy the profile's built .dap files to staging_dir/bin/, render init.yaml.
@@ -574,6 +599,8 @@ def _stage(staging_dir: Path, board_name: str, profile: dict,
     if icons.render_themes_file(staging_dir, board_name, DUNEOS_ROOT):
         print(f"  staged → /{icons.THEMES_FILE.as_posix()}")
 
+    stage_companion_tree(staging_dir, board_name, "staged")
+
     return len(staged) + staged_safe
 
 
@@ -632,6 +659,7 @@ def stage_sd_assets(sd_root: Path, board_name: str, profile: dict) -> int:
                 print(f"  ->  {dest}")
                 written += 1
     written += _stage_wallpapers(sd_root, board_name)
+    written += stage_companion_tree(sd_root, board_name, "staged")
     return written
 
 
