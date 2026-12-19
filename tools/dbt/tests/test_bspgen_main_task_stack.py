@@ -45,7 +45,11 @@ BASE_BOARD = {
 #                          the board crash-looped on the stack canary
 #   guition-jc4880p443c    5120 - 2026-12-18, peaks 3660-3740 of the
 #                          4096 B default over six boots (356 B free)
-DECLARING_BOARDS = ("guition-jc4880p443c", "lilygo-t-embed-cc1101", "m5stack-cardputer")
+#   m5stack-core           5120 - NOT YET MEASURED: declared ahead of the M5CORE-01
+#                          board run, whose `free` boot-stack mark replaces the
+#                          provisional peak in test_main_task_stack_floor.py
+DECLARING_BOARDS = ("guition-jc4880p443c", "lilygo-t-embed-cc1101", "m5stack-cardputer",
+                    "m5stack-core")
 
 
 def _board_yaml(name):

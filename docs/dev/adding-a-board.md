@@ -106,6 +106,7 @@ exception is `wifi`, which is opt-in by value).
 | `console` | string | `none`, `uart`, or `usb_jtag`. `none` disables the ESP-IDF early console (logs still go to USB CDC at runtime). |
 | `pwr_enable_pin` | int | GPIO enabling a switched peripheral 3V3 rail, raised at boot (T-Embed: CC1101, WS2812, IR, speaker amp). |
 | `recovery_pin` | mapping | `pin:` + `active_low:` — hold at power-on to boot `/init.yaml.safe`. |
+| `hold_low_pins` | list of int | GPIOs the kernel drives low, as outputs, right after the early console and before the file systems or any bus comes up. For a pin that feeds an amplifier: undriven, it picks up bus noise as clicks and beeps (the M5Stack Core's GPIO25). Accepted on `cpu: esp32` only. Refused: an empty list, a duplicate, a pin another section claims, a pin outside 0..33, a flash pin (6..11) and a strapping pin (0, 2, 5, 12, 15). A later `gpio get <pin>` makes the pin an input again and releases the hold. |
 
 ### Buses
 
@@ -117,6 +118,15 @@ single-bus and names `/dev/i2c-0` literally).
 | `uart` | `id`, `tx_pin`, `rx_pin`, `default_baud`. Exposed as `/dev/uartN`. `default_baud` is the rate the port boots at; a program changes it at run time with `tcsetattr` and the change lasts until reboot. |
 | `i2c` | `id`, `sda_pin`, `scl_pin`, `freq_hz`. Enables `CONFIG_DUNEOS_DRV_I2C`. |
 | `spi` | `id` (2=SPI2_HOST, 3=SPI3_HOST), `mosi_pin`, `miso_pin`, `clk_pin`, `cs_pin`, `max_freq_hz`, `role`. `role: raw` makes the bus available to userspace drivers: each device the board declares on it with a chip-select (`lora:` with `spi_id` and `cs_pin`, and a `display:` the kernel does not drive) becomes one node, `/dev/spidev<B>.<C>`, where `B` counts the raw buses from 1 in declaration order and `C` ranks the devices on that bus by ascending chip-select. Two devices on one chip-select are refused. A raw bus with no declared device gets no node. `role: master` is kernel-internal (e.g. the SD card). |
+
+#### A plain ESP32: put the SPI bus on the host whose IOMUX pins you use
+
+On the plain ESP32 the VSPI pins (GPIO18 clock, 19 MISO, 23 MOSI) belong to `id: 3`.
+Declared on `id: 2`, the same pins go through the GPIO matrix, which refuses 40 MHz
+with MISO: the first device added to the bus fails with `ESP_ERR_NOT_SUPPORTED`. A failed
+add also costs one of the host's three chip-select slots, so after three failures every
+later add returns `ESP_ERR_NO_MEM`. Pick the host from the pins, and keep a bus that
+carries a display and an SD card on one host.
 
 ### Storage
 
@@ -145,11 +155,11 @@ on one without.
 
 | Section | Key fields |
 | --- | --- |
-| `display` | `driver` (`st7789`, `ili9341`, …), `width`, `height`, `spi_id`/`spi_host`, `cs_pin`, `dc_pin`, `rst_pin`, `bl_pin`, `backlight` (`mode: pwm\|pulse\|switch`, `active_low`, `pwm_freq_hz`: see below), `freq_hz`, `rotation`, `madctl`, `col_offset`, `row_offset`. On PSRAM boards a kernel `/dev/fb0` driver is built; without PSRAM the panel is driven from userspace over its `/dev/spidev<B>.<C>` node. A MIPI-DSI panel (ESP32-P4 only, needs PSRAM) says `bus: mipi_dsi`, `driver: st7701s` and: `panel_width`/`panel_height` (the panel's native size), `width`/`height` (the size of `/dev/fb0` after `rotation`), `rotation` (clockwise quarter turns, 0..3, the one place the panel-to-screen transform is declared; 0 needs no rotating copy (the DPI buffers are flipped on vsync), any other value costs one), `lanes` (1 or 2), `lane_rate_mbps`, `dpi_clock_hz`, the six `hsync_*`/`vsync_*` porch and pulse values, `phy_ldo_channel` and `phy_ldo_mv`, `rst_pin`, `bl_pin`, `backlight`. bspgen refuses an unknown key, a lane count outside 1..2, a missing LDO value, a rotation outside 0..3, and a `width` x `height` that is not the panel turned by `rotation`; the touch controller maps its coordinates through the same `rotation`. |
+| `display` | `driver` (`st7789`, `ili9341`, …), `width`, `height`, `spi_id`/`spi_host`, `cs_pin`, `dc_pin`, `rst_pin`, `bl_pin`, `backlight` (`mode: pwm\|pulse\|switch`, `active_low`, `pwm_freq_hz`: see below), `freq_hz`, `rotation`, `madctl`, `invert`, `col_offset`, `row_offset`. `invert` (bool, default `true`) is the panel's colour inversion: the ST7789 IPS panels need it on, the M5Stack Core's ILI9342C shows a negative image with it, so that board says `invert: false` and the driver sends INVOFF after the init sequence. A non-bool value is refused, and so is `invert` on a MIPI-DSI display. On PSRAM boards a kernel `/dev/fb0` driver is built; without PSRAM the panel is driven from userspace over its `/dev/spidev<B>.<C>` node. A MIPI-DSI panel (ESP32-P4 only, needs PSRAM) says `bus: mipi_dsi`, `driver: st7701s` and: `panel_width`/`panel_height` (the panel's native size), `width`/`height` (the size of `/dev/fb0` after `rotation`), `rotation` (clockwise quarter turns, 0..3, the one place the panel-to-screen transform is declared; 0 needs no rotating copy (the DPI buffers are flipped on vsync), any other value costs one), `lanes` (1 or 2), `lane_rate_mbps`, `dpi_clock_hz`, the six `hsync_*`/`vsync_*` porch and pulse values, `phy_ldo_channel` and `phy_ldo_mv`, `rst_pin`, `bl_pin`, `backlight`. bspgen refuses an unknown key, a lane count outside 1..2, a missing LDO value, a rotation outside 0..3, and a `width` x `height` that is not the panel turned by `rotation`; the touch controller maps its coordinates through the same `rotation`. |
 
 | `keyboard_matrix` | `type` (`ioMatrix`), `row_select_pins`, `col_pins`, `matrix_rows`, `matrix_cols`. Scanned by the userspace `kb_iomatrix` daemon. |
 | `keyboard` | `i2c_id`, `i2c_addr` — for an I²C keyboard controller. |
-| `buttons` | list of `pin`, `active_low`, `pull_up`, `intent` (the portable meaning, e.g. `VALIDATE`/`BACK`; the key code it injects is derived — see [ADR 042](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/042-input-intents-in-the-sdk.md)). |
+| `buttons` | list of `pin`, `active_low`, `pull_up`, `intent` (the portable meaning, e.g. `VALIDATE`/`BACK`; the key code it injects is derived — see [ADR 042](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/042-input-intents-in-the-sdk.md)), and optionally `intent_long` with `long_ms` (the intent of a long press). `pull_up` (bool, default `true`) says whether the `btn_gpio` daemon enables the pin's internal pull-up; `pull_up: false` is for an input-only pad with an external pull-up (the plain ESP32's GPIO34..39 have no internal one). A non-bool value is refused. |
 | `encoder` | `a_pin`, `b_pin`, `axis`, `reversed`, `counts_per_detent`, `counts_per_step`, `glitch_filter_ns`. Enables `CONFIG_DUNEOS_DRV_INPUT_ENCODER`. |
 | `logic` | bare key, no value — presence enables the `/dev/logic0` bus sniffer (ADR 020). |
 
@@ -199,6 +209,22 @@ only for a board that declares them. Apps still see `requires: {audio: i2s}` and
 | `battery` | `type` (`adc_simple`, `bq27220`, `max17043`, `ip5306`, …). For `adc_simple`: `adc_unit`, `adc_channel`, `vdiv_factor`, `full_mv`, `empty_mv`, `chrg_gpio`. I²C/SPI fuel gauges carry `i2c_id`, `gauge_addr`, `design_capacity_mah`, `taper_current_ma` and are served by the userspace `battery_daemon` — no kernel driver. |
 | `power` | `screen_off_s`: seconds without input before the screen turns off, 0 disables it. Optional; a board without the key has no screen policy. Needs `display:` and one of `keyboard_matrix`, `buttons`, `encoder` when above 0, unknown sub-keys are refused. Emits `DUNEOS_POWER_SCREEN_OFF_S`; apps can change it at runtime with `INPUT_SET_SCREEN_OFF_S` ([ADR 051](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/051-screen-idle-policy.md)). |
 | `charger` | `type` (e.g. `bq25896`), `i2c_id`, `addr`, `charge_voltage_mv`, `charge_current_ma`, `termination_current_ma`. |
+
+The IP5306 power chip of the M5Stack Core has no voltage readout: it reports the charge in
+quarters and whether it is charging, so the battery shows 0, 25, 50, 75 or 100 %.
+
+```yaml
+battery:
+  type: ip5306
+  i2c_id: 0
+  gauge_addr: 0x75
+```
+
+### Sensors
+
+| Section | Key fields |
+| --- | --- |
+| `imu` | `type` (`mpu9250` today), `i2c_id` (a declared I²C bus), `addr` (7-bit, `0x08..0x77`). A board fact for SDK libraries: bspgen emits nothing into the kernel, and an app that declares `capabilities: [imu]` gets `DUNEOS_IMU_DRIVER`, `DUNEOS_IMU_I2C_DEV` and `DUNEOS_IMU_ADDR` in `<duneos/board.h>`. Unknown sub-keys, a missing or unknown `type`, an undeclared `i2c_id` and an out-of-range `addr` are refused. |
 
 ### Radios and tags
 

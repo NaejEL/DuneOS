@@ -1,0 +1,105 @@
+# M5Stack Core headless run (M5CORE-01 AC16), one serial session:
+#   python3 tools/dbt.py shell script tests/board/m5core-01.yaml --usb <port-of-the-CP2104> --log m5core-01.log
+# Each open of the CP2104 port resets the board, so the three boots are the one after the
+# open (or after flashing) and two `reboot`s. On each boot: the four services run, the
+# MPU9250 (0x68) and the IP5306 (0x75) answer on I2C0, the battery reads a quarter step,
+# `free` prints the boot-stack mark (it feeds WORST_PEAK in test_main_task_stack_floor.py),
+# and klog holds no alert of this boot and no `alloc failed`.
+# It runs no `gpio` command: `gpio get 25` makes the speaker amplifier input an input and
+# releases the hold that keeps the board silent. Capture the serial output from reset to
+# the prompt separately when it must show no `gpio_pullup_en`, `spi_bus_add_device` or
+# `ESP_ERR_NO_MEM` line.
+description: Three boots, each with the services, the two I2C chips, the battery level, free and a clean klog.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - 'uart_shell'
+      - 'btn_gpio'
+      - 'battery_daemon'
+      - 'launcher'
+  - kind: run
+    command: i2c scan 0
+    status: 0
+    expect:
+      - '0x68'
+      - '0x75'
+  - kind: run
+    command: battery
+    status: 0
+    expect:
+      - 'charge: (0|25|50|75|100)%'
+  - kind: run
+    command: free
+    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: m5core-01-klog-1.txt
+
+  - kind: reboot
+    timeout: 120
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - 'uart_shell'
+      - 'btn_gpio'
+      - 'battery_daemon'
+      - 'launcher'
+  - kind: run
+    command: i2c scan 0
+    status: 0
+    expect:
+      - '0x68'
+      - '0x75'
+  - kind: run
+    command: battery
+    status: 0
+    expect:
+      - 'charge: (0|25|50|75|100)%'
+  - kind: run
+    command: free
+    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: m5core-01-klog-2.txt
+
+  - kind: reboot
+    timeout: 120
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - 'uart_shell'
+      - 'btn_gpio'
+      - 'battery_daemon'
+      - 'launcher'
+  - kind: run
+    command: i2c scan 0
+    status: 0
+    expect:
+      - '0x68'
+      - '0x75'
+  - kind: run
+    command: battery
+    status: 0
+    expect:
+      - 'charge: (0|25|50|75|100)%'
+  - kind: run
+    command: free
+    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: m5core-01-klog-3.txt

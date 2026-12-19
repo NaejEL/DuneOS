@@ -30,7 +30,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_shell_complete test_shell_complete_sh test_shell_script test_shell_script_full test_shell_handoff test_shell_handoff_full test_shell_jobs test_tmpfs_control test_bin_noargs \
            test_twdt_report test_gfx_band test_klog_ring \
-           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_drv_wifi test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash posix_suite/test_psx_harness
+           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_drv_wifi test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_boot_core_hold_low test_ip5306 test_btn_gpio_pullup test_btn_gpio_nopullup test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash posix_suite/test_psx_harness
 
 # SUBGHZ-04
 TESTS += test_rf_tx_pack test_sub_rolling test_sub_decode test_sub_encode test_sub_region
@@ -1299,6 +1299,28 @@ test_boot_core: test_boot_core.c $(BOOT_DIR)/duneos_boot.c $(BOOT_DIR)/include/d
 	$(CC) $(CFLAGS) -DCONFIG_DUNEOS_LIVENESS_TEST_HOOK -Istubs_boot -I$(KINC) \
 	    $(LOADER_INC) -I$(BOOT_DIR)/include -Wl,--wrap=mkdir,--wrap=open \
 	    test_boot_core.c $(BOOT_DIR)/duneos_boot.c -o $@
+
+# The same boot core on a board that holds a pin low (the M5Stack Core's speaker amplifier).
+test_boot_core_hold_low: test_boot_core.c $(BOOT_DIR)/duneos_boot.c $(BOOT_DIR)/include/duneos/boot.h \
+                $(KINC)/duneos/platform.h stubs_boot/esp_err.h stubs_boot_hold/board_config.h \
+                stubs_boot/duneos/vfs.h tassert.h
+	$(CC) $(CFLAGS) -DCONFIG_DUNEOS_LIVENESS_TEST_HOOK -Istubs_boot_hold -Istubs_boot -I$(KINC) \
+	    $(LOADER_INC) -I$(BOOT_DIR)/include -Wl,--wrap=mkdir,--wrap=open \
+	    test_boot_core.c $(BOOT_DIR)/duneos_boot.c -o $@
+
+# The IP5306 battery backend, from the shipped source, against a fake SMBus.
+test_ip5306: test_ip5306.c $(ROOT)/sdk/sensor/libip5306.c $(ROOT)/sdk/sensor/include/duneos/battery.h \
+             stubs_ip5306/_board.h tassert.h
+	$(CC) $(CFLAGS) -Istubs_ip5306 -I$(ROOT)/sdk/sensor/include -I$(ROOT)/sdk/i2c/include -I$(KINC) \
+	    test_ip5306.c $(ROOT)/sdk/sensor/libip5306.c -o $@
+
+# btn_gpio's start-up ioctls, from the shipped daemon: a board with external pull-ups, and one without.
+BTN_GPIO_SRC := $(ROOT)/apps/system/btn_gpio
+test_btn_gpio_pullup: test_btn_gpio_pullup.c $(BTN_GPIO_SRC)/btn_gpio.c stubs_btn_default/_board.h tassert.h
+	$(CC) $(CFLAGS) -Istubs_btn_default -I$(BTN_GPIO_SRC) -I$(KINC) test_btn_gpio_pullup.c -o $@
+
+test_btn_gpio_nopullup: test_btn_gpio_pullup.c $(BTN_GPIO_SRC)/btn_gpio.c stubs_btn_pullup/_board.h tassert.h
+	$(CC) $(CFLAGS) -Istubs_btn_pullup -I$(BTN_GPIO_SRC) -I$(KINC) test_btn_gpio_pullup.c -o $@
 
 # The `after:` ordering of duneos_init_run, from the shipped init.c, against a fake supervisor.
 test_init_after: test_init_after.c $(KSRC)/init.c stubs_init/strlcpy_compat.h $(KINC)/duneos/init.h stubs_boot/board_config.h \

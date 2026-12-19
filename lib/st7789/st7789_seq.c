@@ -40,6 +40,12 @@ int st7789_seq_init(const st7789_io_t *io, void *ctx, uint8_t madctl)
     return 0;
 }
 
+int st7789_seq_invert(const st7789_io_t *io, void *ctx, int on)
+{
+    if (!io || !io->cmd) return -EINVAL;
+    return cmd_params(io, ctx, on ? ST7789_INVON : ST7789_INVOFF, NULL, 0, 0);
+}
+
 int st7789_seq_sleep_in(const st7789_io_t *io, void *ctx)
 {
     if (!io || !io->cmd || !io->delay_ms) return -EINVAL;

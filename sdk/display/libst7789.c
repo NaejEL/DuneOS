@@ -158,6 +158,12 @@ static disp_ctx_t *st7789_backend_open(void)
         close(c->gpio_fd); close(c->spi_fd); free(c);
         return NULL;
     }
+#if defined(DUNEOS_DISPLAY_INVERT) && !DUNEOS_DISPLAY_INVERT
+    if (st7789_seq_invert(&s_io, c, 0) != 0) {
+        close(c->gpio_fd); close(c->spi_fd); free(c);
+        return NULL;
+    }
+#endif
 
     /* Clear panel to black so we don't ship random RAM contents. */
     st7789_backend_fill_area(c, 0, 0, c->width, c->height, 0);

@@ -21,7 +21,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from . import board_facts
-from .input_map import button_codes
+from .input_map import InputTopologyError, button_codes, button_pull_ups
 
 
 def _flatten(board_cfg: dict) -> dict:
@@ -59,6 +59,8 @@ def _display_block(board: dict, lines: list[str]) -> None:
         lines.append(f"#define DUNEOS_DISPLAY_WIDTH     {int(disp['width'])}")
     if "height" in disp:
         lines.append(f"#define DUNEOS_DISPLAY_HEIGHT    {int(disp['height'])}")
+    if board_facts.display_is_dsi(disp) and "invert" in disp:
+        raise SystemExit("ERROR: display.invert is not accepted on a bus: mipi_dsi display")
     if psram > 0:
         lines.append('#define DUNEOS_DISPLAY_DEV       "/dev/fb0"')
     else:
@@ -75,6 +77,7 @@ def _display_block(board: dict, lines: list[str]) -> None:
         lines.append(f"#define DUNEOS_DISPLAY_ROTATION    {board_facts.display_rotation(disp)}")
         lines.append(f"#define DUNEOS_DISPLAY_MADCTL      {hex(board_facts.display_madctl(disp))}")
         lines.append(f"#define DUNEOS_DISPLAY_SWAP_XY     {board_facts.display_swap_xy(disp)}")
+        lines.append(f"#define DUNEOS_DISPLAY_INVERT      {board_facts.display_invert(disp)}")
         lines.append(f"#define DUNEOS_DISPLAY_COL_OFFSET  {board_facts.display_col_offset(disp)}")
         lines.append(f"#define DUNEOS_DISPLAY_ROW_OFFSET  {board_facts.display_row_offset(disp)}")
     lines.append("")
@@ -134,6 +137,15 @@ def _input_block(board: dict, lines: list[str]) -> None:
         codes_init = "{ " + ", ".join(button_codes(board)) + " }"
         lines.append(f"#define DUNEOS_BTN_GPIO_PINS     {pins_init}")
         lines.append(f"#define DUNEOS_BTN_GPIO_CODES    {codes_init}")
+        try:
+            pulls = button_pull_ups(board)
+        except InputTopologyError as exc:
+            raise SystemExit(f"ERROR: {exc}")
+        # Only an input-only pad with an external pull-up asks for this; every
+        # other board's header stays as it was.
+        if not all(pulls):
+            pulls_init = "{ " + ", ".join("1" if p else "0" for p in pulls) + " }"
+            lines.append(f"#define DUNEOS_BTN_GPIO_PULLUP   {pulls_init}")
 
     lines.append("")
 
@@ -412,6 +424,18 @@ def _nfc_block(board: dict, lines: list[str]) -> None:
     lines.append("")
 
 
+def _imu_block(board: dict, lines: list[str]) -> None:
+    """The IMU's bus and address, for the sdk/imu/lib<type>.c that will drive it."""
+    imu = board_facts.imu(board)
+    if imu is None:
+        return
+    lines.append(f"/* ----- imu ({imu['type']}, userspace) ----- */")
+    lines.append(f'#define DUNEOS_IMU_DRIVER            "{imu["type"]}"')
+    lines.append(f'#define DUNEOS_IMU_I2C_DEV           "/dev/i2c-{imu["i2c_id"]}"')
+    lines.append(f"#define DUNEOS_IMU_ADDR              {imu['addr']:#04x}")
+    lines.append("")
+
+
 AUDIO_DSP_DEV = "/dev/dsp"
 
 
@@ -469,6 +493,7 @@ CAPABILITY_TO_BLOCKS = {
     "charger": (_charger_block,),
     "radio":   (_radio_block,),
     "nfc":     (_nfc_block,),
+    "imu":     (_imu_block,),
     "audio":   (_audio_block,),
     "ir":      (_ir_block,),
     "ir_rx":   (_ir_block,),

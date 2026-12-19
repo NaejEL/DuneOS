@@ -5,8 +5,9 @@
  * declared in board.yaml `buttons:` and injects INPUT_EV_KEY press/release
  * events into /dev/input/event0 via ioctl(INPUT_INJECT_EVENT).
  *
- * All buttons are assumed active-LOW with internal pull-up enabled. 10 ms
- * poll period provides natural contact debounce.
+ * All buttons are active-LOW. The internal pull-up is enabled unless the board
+ * declares `pull_up: false` for a button (an input-only pad with an external
+ * pull-up). 10 ms poll period provides natural contact debounce.
  *
  * Board-agnostic: pin numbers come from <duneos/board.h>, emitted by
  * boardgen.py from the active board's YAML. Each button declares an `intent:`
@@ -39,6 +40,9 @@ extern int usleep(unsigned int useconds);
 
 static const int     s_pins[DUNEOS_BTN_GPIO_COUNT]  = DUNEOS_BTN_GPIO_PINS;
 static const uint8_t s_codes[DUNEOS_BTN_GPIO_COUNT] = DUNEOS_BTN_GPIO_CODES;
+#ifdef DUNEOS_BTN_GPIO_PULLUP
+static const uint8_t s_pullup[DUNEOS_BTN_GPIO_COUNT] = DUNEOS_BTN_GPIO_PULLUP;
+#endif
 static bool          s_prev[DUNEOS_BTN_GPIO_COUNT];
 
 void app_main(void)
@@ -51,6 +55,9 @@ void app_main(void)
     for (int i = 0; i < DUNEOS_BTN_GPIO_COUNT; i++) {
         gpio_req_t r = { .line = (uint8_t)s_pins[i], .dir  = GPIO_DIR_INPUT };
         ioctl(gpio_fd, GPIOCHIP_SET_DIR, &r);
+#ifdef DUNEOS_BTN_GPIO_PULLUP
+        if (!s_pullup[i]) continue;
+#endif
         r.pull = GPIO_PULL_UP;
         ioctl(gpio_fd, GPIOCHIP_SET_PULL, &r);
     }

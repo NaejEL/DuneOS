@@ -132,6 +132,20 @@ static void case_sleep(void)
     expect(&r, out, 2, "sleep_out");
 }
 
+static void case_invert(void)
+{
+    rec_t r;
+    const item_t off[] = { C(0x20) };
+    const item_t on[]  = { C(0x21) };
+    rec_init(&r);
+    CHECK_INT(st7789_seq_invert(&IO, &r, 0), 0);
+    expect(&r, off, 1, "invert off");
+    rec_init(&r);
+    CHECK_INT(st7789_seq_invert(&IO, &r, 1), 0);
+    expect(&r, on, 1, "invert on");
+    CHECK_INT(st7789_seq_invert(NULL, &r, 0), -EINVAL);
+}
+
 static void window_case(const st7789_geom_t *g, uint16_t x, uint16_t y, uint16_t w,
                         uint16_t h, const uint8_t cas[4], const uint8_t ras[4],
                         const char *what)
@@ -216,6 +230,7 @@ int main(void)
     case_init_stops_on_transport_error();
     case_init_rejects_a_bad_io();
     case_sleep();
+    case_invert();
     case_windows();
     case_window_rejects_empty();
     case_swap();
