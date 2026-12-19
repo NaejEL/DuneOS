@@ -39956,11 +39956,6 @@
    "src": "tools/dbt/boardgen.py"
   },
   {
-   "count": 2,
-   "dst": "_companion_block",
-   "src": "tools/dbt/boardgen.py"
-  },
-  {
    "count": 1,
    "dst": "display_col_offset",
    "src": "tools/dbt/boardgen.py"
@@ -40769,11 +40764,6 @@
    "count": 2,
    "dst": "FILETYPE_UNKNOWN",
    "src": "tools/dbt/mtp_libmtp.py"
-  },
-  {
-   "count": 2,
-   "dst": "_component_lines",
-   "src": "tools/dbt/port_inventory.py"
   },
   {
    "count": 2,
@@ -43193,6 +43183,21 @@
   {
    "count": 2,
    "dst": "DUNEOS_COMPANION0_VERSION",
+   "src": "tools/dbt/tests/test_bspgen_companions.py"
+  },
+  {
+   "count": 3,
+   "dst": "generate_partitions",
+   "src": "tools/dbt/tests/test_bspgen_companions.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_bad_sysbin_size_is_refused",
+   "src": "tools/dbt/tests/test_bspgen_companions.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_board_that_carries_a_firmware_image_gets_a_larger_sysbin",
    "src": "tools/dbt/tests/test_bspgen_companions.py"
   },
   {
@@ -57941,8 +57946,6 @@
    "_check_sdkconfig",
    "_check_taper_agrees_with_charger",
    "_col_staged_bytes",
-   "_companion_block",
-   "_component_lines",
    "_convert_etc_pngs",
    "_device_kernel_version",
    "_dsi_display_defines",
@@ -58959,6 +58962,7 @@
    "test_a_bad_category_is_rejected",
    "test_a_bad_gdo2_pin_is_refused_by_name",
    "test_a_bad_rx_pin_is_refused_by_name",
+   "test_a_bad_sysbin_size_is_refused",
    "test_a_bad_tx_pin_is_refused_by_name",
    "test_a_band_blends_inside_a_frame",
    "test_a_bare_entry_stays_app_relative",
@@ -58977,6 +58981,7 @@
    "test_a_board_refusal_status_is_passed_through_and_nothing_is_applied",
    "test_a_board_sdk_includes_that_sdks_setup_file",
    "test_a_board_that_cannot_reach_a_needed_intent_is_reported",
+   "test_a_board_that_carries_a_firmware_image_gets_a_larger_sysbin",
    "test_a_board_that_declares_no_psram_has_none",
    "test_a_board_version_change_alone_is_caught",
    "test_a_board_whose_profiles_list_no_app_is_not_packed",

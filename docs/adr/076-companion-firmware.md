@@ -30,6 +30,7 @@ The Guition JC4880P443C's radio is an ESP32-C6 running Espressif's esp_hosted sl
 
 - A companion update is an explicit, logged act of a person; boot never updates anything.
 - Xtensa kernels, apps and sysbin images are byte-identical to `main`: the driver, the bit and the bin are behind `CONFIG_DUNEOS_DRV_COMPANION`, which only the Guition enables.
+- The Guition carries the C6 image in its flash image too, so its sysbin partition is 3 MiB (`sysbin_size_kb: 3072` in `board.yaml`, an optional key; every other board keeps 1 MiB). The partition table moves: reflash the board once.
 - Adding a companion backend is one `hal_companion_*.c`, a `backend` name in `board_facts.COMPANION_BACKENDS` and a catalogue entry; the node, `fwupd` and the PC flow do not change.
 - The C6 slave 2.3.2 that ships on the board restarts the chip five seconds after OTA END and has no activate step; a newer slave does need activate. The driver decides from the running version it read at BEGIN, and an unreadable version sends no activate.
 

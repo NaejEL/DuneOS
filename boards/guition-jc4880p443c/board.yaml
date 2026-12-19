@@ -25,6 +25,8 @@ board:
 
   # source: GSPEC p.3 "Flash size is 16MB"
   flash_size_mb: 16
+  # source: SPEC-port-p4-10 AC12(b): the C6's 1.2 MB firmware image rides in the flash image beside the apps
+  sysbin_size_kb: 3072
   # source: GSPEC p.3 "32M PSRAM", module label ESP32P4NRW32
   psram_size_mb: 32
   # source: IDF components/esp_psram/esp32p4/Kconfig.spiram offers SPIRAM_MODE_HEX only; the

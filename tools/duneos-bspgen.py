@@ -19,6 +19,9 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
   name          string   Board identifier (directory name, no spaces)
   cpu           string   esp32s3 | esp32 | esp32s2 | esp32c3
   flash_size_mb int
+  sysbin_size_kb int     Optional: the sysbin partition's size, a multiple of 4 and at least
+                         1024 (default 1024). A board that carries a companion chip's firmware
+                         image in flash needs the room.
   psram_size_mb int      0 if no PSRAM
   psram_type    string   opi | qspi | hex   (ignored if psram_size_mb == 0; hex is the
                          ESP32-P4's only mode and its default there, opi elsewhere)
@@ -216,7 +219,7 @@ KNOWN_BOARD_KEYS = {
     # identity / toolchain selection
     "name", "cpu", "arch", "sdk", "qemu",
     # memory and flash
-    "flash_size_mb", "psram_size_mb", "psram_type", "psram_kernel_exec", "psram_app_exec",
+    "flash_size_mb", "sysbin_size_kb", "psram_size_mb", "psram_type", "psram_kernel_exec", "psram_app_exec",
     "main_task_stack", "chip_rev_min",
     # console and boot
     "console", "recovery_pin", "pwr_enable_pin",
@@ -1596,11 +1599,23 @@ def generate_partitions(board: dict) -> str:
     # that must survive `dbt system flash` (which regenerates all of /flash).
     # Replaces the historical `storage` FAT partition, which nothing mounted.
     if flash_size_mb >= _MIN_FLASH_MB_FOR_SYSBIN:
+        sysbin_size = _SYSBIN_SIZE
+        declared = board.get("sysbin_size_kb")
+        if declared is not None:
+            if isinstance(declared, bool) or not isinstance(declared, int) \
+                    or declared < _SYSBIN_SIZE // 1024 or declared % 4:
+                die(f"board.sysbin_size_kb on board '{name}' must be an integer multiple of 4, "
+                    f"at least {_SYSBIN_SIZE // 1024}, got {declared!r}.")
+            sysbin_size = declared * 1024
         sysbin_offset   = factory_end
-        userdata_offset = sysbin_offset + _SYSBIN_SIZE
+        userdata_offset = sysbin_offset + sysbin_size
         userdata_size   = flash_bytes - userdata_offset
+        if userdata_size < _SYSBIN_SIZE:
+            die(f"board.sysbin_size_kb on board '{name}' leaves {userdata_size // 1024} KiB "
+                f"for userdata in {flash_size_mb} MB of flash; keep at least "
+                f"{_SYSBIN_SIZE // 1024} KiB.")
         lines += [
-            f"sysbin,   data, spiffs,   0x{sysbin_offset:x},  0x{_SYSBIN_SIZE:x}",
+            f"sysbin,   data, spiffs,   0x{sysbin_offset:x},  0x{sysbin_size:x}",
             f"userdata, data, spiffs,   0x{userdata_offset:x},  0x{userdata_size:x}",
         ]
     else:

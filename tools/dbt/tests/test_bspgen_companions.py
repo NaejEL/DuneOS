@@ -148,3 +148,21 @@ def test_the_board_facts_know_the_companions():
     assert board_facts.has_companions(board)
     assert [c["id"] for c in board_facts.companions(board)] == ["c6"]
     assert not board_facts.has_companions({"name": "x"})
+
+
+def test_a_board_that_carries_a_firmware_image_gets_a_larger_sysbin():
+    table = BSPGEN.generate_partitions(_guition())
+    assert "sysbin,   data, spiffs,   0x190000,  0x300000" in table
+    assert "userdata, data, spiffs,   0x490000,  0xb70000" in table
+    plain = copy.deepcopy(_guition())
+    del plain["sysbin_size_kb"]
+    assert "0x190000,  0x100000" in BSPGEN.generate_partitions(plain)
+
+
+@pytest.mark.parametrize("value", [512, 1026, "3M", True, 15 * 1024])
+def test_a_bad_sysbin_size_is_refused(value, capsys):
+    board = copy.deepcopy(_guition())
+    board["sysbin_size_kb"] = value
+    with pytest.raises(SystemExit):
+        BSPGEN.generate_partitions(board)
+    assert "sysbin_size_kb" in capsys.readouterr().err
