@@ -83,7 +83,7 @@ jobs:
           # PERM-03 added 5 (devfs-row gate) and raised it by 5.
           # TLSF-01 added 1 (corrupted app pool fails the QEMU run) and raised it by 1.
           # INPUT-03a added 5 (g_shell marker, bin/input none) and raised it by 5.
-          # NFC-01 added 20 (19 nfc capability, 1 nfc_read manifest depth) and raised it by 20.
+          # NFC-01 added 20 (19 nfc capability, 1 nfc manifest depth) and raised it by 20.
           # NFC-02 PR4/PR5 added 4 (pn532.h wording, the user page limits, write/emulate/probe sections and sources) and raised it by 4.
           # WIFISCAN-01 added 6 (the wifi capability token) and raised it by 6.
           # INPUT-03b added 4 (i2cscope: no marker, unflagged on both boards, no raw input) and raised it by 4.
@@ -140,7 +140,8 @@ jobs:
           # SUBGHZ-04 added 10 (the T-Embed's transmit pin macro, the receive-only board without one, the gdo0_pin refusals) and raised it by 10; test_rf_tx_pack and test_sub_rolling are host C suites, which have no CI floor.
           # SUBGHZ-04 slices 3 and 4 added 2 (the subghz app declares FS_READ for its bin args, its embedded manifest nests within the bound) and raised it by 2; test_sub_decode, test_sub_encode and test_sub_region are host C suites, which have no CI floor.
           # IR-03 added 2 (infrared reads intents only, the IR apps keep distinct glyphs) and raised it by 2.
-          FLOOR=2395
+          # RETIRE-RADIO removed 6 (per-app parametrized cases of the five retired radio apps; collection 3073 to 3067) and lowered it by 6.
+          FLOOR=2389
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

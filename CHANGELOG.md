@@ -7,6 +7,10 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Removed
+
+- The retired radio apps `ir_read`, `ir_remote`, `nfc_read`, `subghz_replay` and `subghz_scan` are gone, with their profile lines and icon rows; `infrared`, `nfc` and `subghz` replace them.
+
 ### Changed
 
 - SD-FAST-01: every card read is one transaction shorter. ESP-IDF follows each read with a status command whose answer it uses only to explain a failed read; the kernel now answers it for the task that just read successfully, without sending it to the card (0.5 ms of about 2.5 ms per single-sector read). A CardPuter launcher move is 8-16 ms faster, and every app load, file read and icon open gains the same share. No ABI change.
