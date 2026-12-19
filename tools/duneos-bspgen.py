@@ -472,6 +472,7 @@ def validate_companions(board: dict, yaml_path: Path) -> None:
     except firmware.CatalogueError as exc:
         die(str(exc))
     ids = set()
+    seen_transports = {}
     for i, entry in enumerate(entries):
         at = f"{where}[{i}]"
         if not isinstance(entry, dict):
@@ -507,6 +508,10 @@ def validate_companions(board: dict, yaml_path: Path) -> None:
         if transport == board_facts.COMPANION_TRANSPORT_WIFI and not hosted:
             die(f"{at}.transport 'wifi' is a companion link only when the block is a "
                 f"mapping with wifi.transport ({', '.join(board_facts.WIFI_TRANSPORTS)}).")
+        if transport in seen_transports:
+            die(f"{at}.transport 'wifi' is already carried by {seen_transports[transport]}: one "
+                f"companion per transport link.")
+        seen_transports[transport] = at
         if hosted and entry["chip"] != hosted.get("companion"):
             die(f"{at}.chip {entry['chip']!r} is not the chip wifi.companion names "
                 f"({hosted.get('companion')!r}).")

@@ -26,8 +26,8 @@ images:
     notice: NOTICE
     host_components:
       espressif/esp_hosted: 2.11.7
-    sha256: "0000000000000000000000000000000000000000000000000000000000000000"
-    size: 1
+    sha256: "9e6c0b52746d20f901a904bf5aa6c95a4eb0f83b0f0e10c4387bde621269c6a4"
+    size: 1237744
     # The upstream C6 table: ota_0 and ota_1 of 1920 KiB (slave/partitions.esp32c6.csv).
     max_size: 1966080
     # The 2.3.x slave answers the OTA begin/write/end RPCs (firmware/esp_hosted_slave_c6/README.md).

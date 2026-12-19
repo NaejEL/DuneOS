@@ -208,6 +208,23 @@ def _battery_block(board: dict, lines: list[str]) -> None:
     lines.append("")
 
 
+def _companion_block(board: dict, lines: list[str]) -> None:
+    """The companion chips the board declares (`companions:`), as facts for an app. Emitted
+    only when there are some, so a board without one gets the header it always had."""
+    entries = board_facts.companions(board)
+    if not entries:
+        return
+    lines.append("/* ----- companion chips ----- */")
+    lines.append("#define DUNEOS_HAS_COMPANIONS        1")
+    lines.append(f"#define DUNEOS_COMPANION_COUNT       {len(entries)}")
+    for i, c in enumerate(entries):
+        lines.append(f'#define DUNEOS_COMPANION{i}_ID        "{c["id"]}"')
+        lines.append(f'#define DUNEOS_COMPANION{i}_CHIP      "{c["chip"]}"')
+        lines.append(f'#define DUNEOS_COMPANION{i}_BACKEND   "{c["update"]}"')
+        lines.append(f'#define DUNEOS_COMPANION{i}_VERSION   "{c["version"]}"')
+    lines.append("")
+
+
 def _charger_block(board: dict, lines: list[str]) -> None:
     """Emit charger defines for libcharger + the chip backend.
 
@@ -476,6 +493,7 @@ def generate(board_cfg: dict, board_name: str, capabilities: list[str]) -> str:
     _storage_block(b, lines)
     _input_dev_block(b, lines)
     _i2c_block(b, lines)
+    _companion_block(b, lines)
 
     # Capability-gated blocks.
     if capabilities:
