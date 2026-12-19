@@ -24666,6 +24666,11 @@
    "src": "specs/SPEC-launcher-03-core-and-fronts.md"
   },
   {
+   "count": 2,
+   "dst": "DUNEOS_DRIVER_REGISTER",
+   "src": "specs/SPEC-led-01-addressable-leds.md"
+  },
+  {
    "count": 1,
    "dst": "duneos_loader_load",
    "src": "specs/SPEC-leg-01-harden-elf-validation.md"
@@ -54680,6 +54685,7 @@
    "specs/SPEC-launcher-02-category-icons.md",
    "specs/SPEC-launcher-03-core-and-fronts.md",
    "specs/SPEC-launcher-speed-01.md",
+   "specs/SPEC-led-01-addressable-leds.md",
    "specs/SPEC-leg-01-harden-elf-validation.md",
    "specs/SPEC-leg-04-calloc-overflow.md",
    "specs/SPEC-leg-05-split-loader-load.md",
@@ -54935,7 +54941,6 @@
    "tests/host/test_gfx_font_pin.c",
    "tests/host/test_gfx_wide.c",
    "tests/host/test_glob.c",
-   "tests/host/test_i2c_cli",
    "tests/host/test_i2c_cli.c",
    "tests/host/test_i2c_decode.c",
    "tests/host/test_icon_pack.c",
