@@ -116,6 +116,7 @@ apps_sd:
 - nfc_bridge
 - ir_read
 - ir_remote
+- infrared
 - tvbgone
 - hello_world
 - uart_echo

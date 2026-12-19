@@ -134,15 +134,9 @@ static void draw_result(ui_t *u, const ir_frame_t *fr, int rc, size_t samples)
         row(u, ROW_FLAG, "REPEAT", C_HEAD);
         return;
     }
-    if (fr->proto == IR_PROTO_NEC_EXT)
-        snprintf(line, sizeof(line), "addr 0x%04X", fr->address);
-    else
-        snprintf(line, sizeof(line), "addr 0x%02X", fr->address);
+    snprintf(line, sizeof(line), "addr 0x%X", (unsigned)fr->address);
     row(u, ROW_ADDR, line, C_TEXT);
-    if (fr->proto == IR_PROTO_SIRC20)
-        snprintf(line, sizeof(line), "cmd  0x%02X  ext 0x%02X", fr->command, fr->extended);
-    else
-        snprintf(line, sizeof(line), "cmd  0x%02X", fr->command);
+    snprintf(line, sizeof(line), "cmd  0x%X", (unsigned)fr->command);
     row(u, ROW_CMD, line, C_TEXT);
     snprintf(line, sizeof(line), "bits %u", (unsigned)fr->bits);
     row(u, ROW_BITS, line, C_TEXT);

@@ -89,6 +89,7 @@ nav:
       - Copying files over USB (MTP): user/usb-file-transfer.md
       - Deploying apps from your PC: user/deploying.md
       - The SD card: user/sd-card.md
+      - Infrared remotes: user/infrared.md
       - Updating a companion chip: user/companion-firmware.md
   - App developer guide:
       - The SDK: dev/the-sdk.md

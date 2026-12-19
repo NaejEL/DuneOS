@@ -1,8 +1,8 @@
 """TEMBED-UI-01 — an app that opens libgfx must present what it draws.
 
 On a /dev/fb0 board (T-Embed) a STREAM or BUFFERED context draws into the kernel
-framebuffer and the panel only changes at a flush; `tone`, `nfc_read`, `ir_read`,
-`ir_remote`, `tvbgone` and `subghz_scan` drew for weeks and the launcher image
+framebuffer and the panel only changes at a flush; `tone`, `nfc_read`, `infrared`,
+`tvbgone` and `subghz_scan` drew for weeks and the launcher image
 stayed on screen. CardPuter has no fb0, so nothing there could show it.
 
 Reads tracked sources from the git index only (LEG-38).

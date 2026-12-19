@@ -187,6 +187,8 @@ test_companion
 test_fwupd
 test_fwupd_hash
 test_icon_pack
+irdb_corpus
+ir_test_*/
 test_rf_tx_pack
 test_sub_rolling
 test_sub_decode

@@ -5,10 +5,10 @@ version: "0.1.0"
 required_abi_version: 1
 permissions: 801          # GPIO | FS_READ | INPUT | FB (FS_READ: libinput reads the input prefs)
 # Spawned mode: its own task and heap, so encoding each code and blocking on the
-# transmitter never holds the shell's task (mirrors ir_remote, IR-02 / LEG-37).
+# transmitter never holds the shell's task (mirrors infrared, IR-02 / LEG-37).
 heap_size: 8192
 # TV-B-Gone: sweep a built-in table of consumer power-toggle codes out /dev/lirc0
-# to switch nearby TVs/monitors off, with no SD file (ir_remote replays user .ir
+# to switch nearby TVs/monitors off, with no SD file (infrared replays user .ir
 # captures; this ships the database). GPIO is what /dev/lirc0 asks for; FS_READ is
 # only for the input prefs libinput_fd.c reads at open (SETTINGS-07), the app reads
 # no file of its own. The ir capability gates it to boards with an ir: section — the

@@ -1,0 +1,25 @@
+﻿Filetype: IR signals file  
+Version: 1
+# Hand-written for the DuneOS host tests; not taken from Flipper-IRDB or flipperzero-firmware.
+# Model: X1000
+#
+
+name: Power   
+type: parsed
+protocol: NEC  
+address: 04 00 00 00
+command: 08 00 00 00  
+
+#
+name: Vol_Up
+type: raw
+frequency: 38000
+duty_cycle: 0.330000
+data: 9000 4500 560 560 560 1690 560  
+#
+name: Weird
+type: parsed
+protocol: Proto9000
+address: 01 02 03 04
+command: 05 06 07 08
+#

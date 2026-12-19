@@ -88,7 +88,7 @@ jobs:
           # WIFISCAN-01 added 6 (the wifi capability token) and raised it by 6.
           # INPUT-03b added 4 (i2cscope: no marker, unflagged on both boards, no raw input) and raised it by 4.
           # LAUNCH-01 (categories) added 16 (manifest category, app tagging) and raised it by 16.
-          # IR-01 added 23 (15 bspgen ir, 5 ir capability, 2 driver symbols, 1 ir_read manifest depth) and raised it by 23.
+          # IR-01 added 23 (15 bspgen ir, 5 ir capability, 2 driver symbols, 1 IR receive app manifest depth) and raised it by 23.
           # AUDIO-01 added 48 (32 audio board section, 15 audio capability, permission and tone manifest, 1 tone manifest depth) and raised it by 48.
           # IR-02 added 10 (the tx_pin bspgen/boardgen path) and raised it by 10.
           # RELEASE-01 added 53 (version source, changelog, release profiles, image, manifest, catalogue, CLI) and raised it by 53.
@@ -139,7 +139,8 @@ jobs:
           # SMALL-FIXES-01 added 15 (iconcache pool per board, SD clock applied, deterministic sysbin pack) and raised it by 15.
           # SUBGHZ-04 added 10 (the T-Embed's transmit pin macro, the receive-only board without one, the gdo0_pin refusals) and raised it by 10; test_rf_tx_pack and test_sub_rolling are host C suites, which have no CI floor.
           # SUBGHZ-04 slices 3 and 4 added 2 (the subghz app declares FS_READ for its bin args, its embedded manifest nests within the bound) and raised it by 2; test_sub_decode, test_sub_encode and test_sub_region are host C suites, which have no CI floor.
-          FLOOR=2373
+          # IR-03 added 2 (infrared reads intents only, the IR apps keep distinct glyphs) and raised it by 2.
+          FLOOR=2375
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

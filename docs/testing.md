@@ -50,6 +50,14 @@ parsers did. Extract, then test the extract.
 
 Suites build with `-Werror` and `-D_POSIX_C_SOURCE=200809L`.
 
+### An opt-in corpus run
+
+`make -C tests/host irdb-corpus IRDB_DIR=/path/to/Flipper-IRDB` passes every `.ir`
+file of a checkout through the shipped reader and prints
+`files=<n> records=<m> structural_errors=<k>` plus the buttons it cannot send, by
+protocol. With `IRDB_DIR` unset it is skipped. It is not a CI gate and the corpus
+is never committed: fetch it yourself.
+
 ## A pytest case
 
 `pytest.ini` collects `tools/**/test_*.py`, so a new file under

@@ -306,6 +306,19 @@ Other areas under `sdk/` follow the same shape — `sdk/game`, `sdk/ir`,
 `sdk/radio`, `sdk/nfc`, `sdk/net` (including `sntp.c`, the SNTPv4 client `wifi_daemon` uses to set the clock, `<duneos/sntp.h>`, and `known_yaml.c`, the one reader and writer of `/data/wifi/known.yaml` shared by `wifi_daemon`, `iw` and the wifi app), `sdk/log`, `sdk/re` (the regex matcher `re.c` and the one shell/`find` glob matcher `glob.c`, `<duneos/glob.h>`), `sdk/image` — each with a
 header in its `include/duneos/` directory.
 
+### Infrared (`sdk/ir`)
+
+Userspace, pure C, no allocation, linked by the app that wants it:
+
+| File | Header | What it does |
+| --- | --- | --- |
+| `ir_decode.c` | `<duneos/ir_decode.h>` | `ir_decode()` and `ir_decode_proto()` turn LIRC mode2 samples from `/dev/lirc0` into a frame for one of 14 protocols (NEC, NECext, NEC42, NEC42ext, Samsung32, RC5, RC5X, RC6, SIRC, SIRC15, SIRC20, Kaseikyo, RCA, Pioneer); `ir_proto_*` give names, field widths, carrier, duty and repeats |
+| `ir_encode.c` | `<duneos/ir_encode.h>` | the inverse, `ir_encode()`, plus `ir_encode_raw()` for a raw waveform; the words go to `write()` on `/dev/lirc0` |
+| `ir_file.c` | `<duneos/ir_file.h>` | the Flipper `.ir` format: a streaming reader (`ir_reader_next`, one record per call from a fixed buffer, a `data:` line of any length), an exact serializer, and crash-safe edits (`ir_edit_*`: write `<path>.tmp`, unlink, rename; `ir_edit_recover` completes an interrupted one) over a file-system table the app supplies |
+
+An address or command is the value Flipper writes in its file: the first 4 bytes, little-endian. Send
+a protocol's repeats with `ir_proto_repeats()`. The `infrared` app is the reference user.
+
 ### SPI and serial devices
 
 SPI and serial ports follow the Linux interfaces, so Linux man pages and ported
