@@ -35,6 +35,7 @@ static int  s_hist_nav   = -1;
 static int  s_fd_r       = -1;           /* read fd  (device, above fd 2) */
 static int  s_fd_w       = -1;           /* write fd (same device, above fd 2) */
 
+#include "shell_config.h"
 #include "shell_wait.h"
 
 /* Console bytes read while a command ran and not meant for it (ADR 059): the

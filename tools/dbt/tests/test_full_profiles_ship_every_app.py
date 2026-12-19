@@ -88,6 +88,8 @@ def runnable(board: str) -> dict[str, str]:
     for name, m in sorted(MANIFESTS.items()):
         if _is_fixture(name) or name in EXCLUDED:
             continue
+        if name == "sh" and not _facts(cfg).get("psram_size_mb"):
+            continue   # SCRIPT-04: sh is a PSRAM-board capability (ADR 074)
         if unavailable(m.get("capabilities"), cfg, m.get("optional_capabilities")):
             continue
         if requires.unmet(m, cfg):
