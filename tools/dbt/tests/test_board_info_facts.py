@@ -50,7 +50,7 @@ def _from_yaml(board):
     return {
         "sd_slot": int(bool(y.get("has_sd", True))),
         "battery": int(bool(y.get("battery"))),
-        "wifi": int(y.get("wifi") is True),
+        "wifi": int(y.get("wifi") is True or isinstance(y.get("wifi"), dict)),
         "backlight": int(bool(disp) and int(disp.get("bl_pin", -1)) >= 0),
     }
 

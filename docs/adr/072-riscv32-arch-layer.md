@@ -35,3 +35,7 @@
 ## Addendum — the SD path on the P4 (PORT-P4-02)
 
 The Guition's SD card is on SDMMC slot 0, 4-bit, powered by on-chip LDO channel 4 at 3.3 V. The host is chosen per board by the generated `DUNEOS_SD_SDMMC`, never by the chip: `esp32p4-devkitm` keeps its SPI card and `esp32c3-devkitc` has no SDMMC host. `arch/riscv32/arch.cmake` requires `esp_driver_sdmmc` and `sdmmc`; no file under `arch/riscv32/hal/` is added, because SDMMC is a peripheral of the S3 and ESP32 too. This record is accepted when the board run of PORT-P4-02 passes R2-R6 (mount, read and write, administration, a RISC-V app loaded from `/sd/apps`, an Xtensa `.dap` refused from `/sd/apps`); its result is the ROADMAP §6 row.
+
+## Addendum — the WiFi backend on the P4 (PORT-P4-05)
+
+`arch.cmake` compiles `hal_wifi_hosted.c` instead of `hal_wifi.c` when the board declares the companion transport (`CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO`). The component that carries esp_hosted and esp_wifi_remote (`platform/esp_idf/duneos_hosted`) is excluded from every other board's component list, so their `dependencies.lock` does not move.

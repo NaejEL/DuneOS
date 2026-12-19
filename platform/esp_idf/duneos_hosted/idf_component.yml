@@ -1,0 +1,20 @@
+# The ESP-Hosted host and the esp_wifi remote shim, for a board whose radio is a companion
+# chip (PORT-P4-05). This directory is a component only in a build whose board declares
+# `wifi.transport: esp_hosted_sdio`: platform/esp_idf/setup.cmake excludes it everywhere
+# else, so no other board's component manager run (nor its dependencies.lock) sees these
+# two. The pair is the one the Guition's shipped ESP32-C6 firmware (esp_hosted slave 2.3.0)
+# is known to answer, and the lowest one that builds on ESP-IDF v6.0.1 (selected 2026-12-19).
+dependencies:
+  espressif/esp_hosted:
+    version: "==2.11.7"
+  espressif/esp_wifi_remote:
+    version: "==1.6.5"
+  # esp_wifi_remote declares the EPPP backend unconditionally (`>=0.1`) and that one pulls
+  # eppp_link and esp_serial_slave_link; none is used, all three are pinned at what resolved
+  # on 2026-12-19 so a registry release cannot change this board's component set unseen.
+  espressif/wifi_remote_over_eppp:
+    version: "==0.3.2"
+  espressif/eppp_link:
+    version: "==1.1.5"
+  espressif/esp_serial_slave_link:
+    version: "==1.1.2"
