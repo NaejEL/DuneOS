@@ -3632,6 +3632,21 @@
   },
   {
    "count": 1,
+   "dst": "INPUT_GET_TOPOLOGY",
+   "src": "apps/user/zz_keysend/keysend.c"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_INJECT_EVENT",
+   "src": "apps/user/zz_keysend/keysend.c"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_TOPO_KEYBOARD",
+   "src": "apps/user/zz_keysend/keysend.c"
+  },
+  {
+   "count": 1,
    "dst": "CONFIG_DUNEOS_DRV_BACKLIGHT",
    "src": "arch/riscv32/arch.cmake"
   },
@@ -18551,11 +18566,6 @@
    "src": "libdune/src/libdune_pthread.c"
   },
   {
-   "count": 4,
-   "dst": "CANCEL_TYPE_SHIFT",
-   "src": "libdune/src/libdune_pthread.c"
-  },
-  {
    "count": 2,
    "dst": "DUNEOS_PTHREAD_STACK_DEFAULT",
    "src": "libdune/src/libdune_pthread.c"
@@ -27749,6 +27759,11 @@
    "count": 2,
    "dst": "test_region_of_a_buffered_context_sends_only_its_rows",
    "src": "tests/host/test_gfx_band.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_run_of_glyphs_equals_the_glyphs_one_by_one",
+   "src": "tests/host/test_gfx_font_pin.c"
   },
   {
    "count": 2,
@@ -63432,6 +63447,8 @@
    "apps/user/wifiscan/wifiscan_hint.h",
    "apps/user/wifiscan/wifiscan_model.c",
    "apps/user/wifiscan/wifiscan_model.h",
+   "apps/user/zz_keysend/duneos.yaml",
+   "apps/user/zz_keysend/keysend.c",
    "arch/riscv32/arch.cmake",
    "arch/riscv32/hal/hal_dsi_display.c",
    "arch/riscv32/reloc/loader_reloc_riscv.c",
@@ -64062,6 +64079,7 @@
    "specs/SPEC-launch-01-launcher-categories.md",
    "specs/SPEC-launcher-02-category-icons.md",
    "specs/SPEC-launcher-03-core-and-fronts.md",
+   "specs/SPEC-launcher-speed-01.md",
    "specs/SPEC-leg-01-harden-elf-validation.md",
    "specs/SPEC-leg-04-calloc-overflow.md",
    "specs/SPEC-leg-05-split-loader-load.md",
@@ -64279,6 +64297,7 @@
    "tests/host/test_gfx_wide.c",
    "tests/host/test_glob.c",
    "tests/host/test_i2c_decode.c",
+   "tests/host/test_icon_pack",
    "tests/host/test_iconcache_scan.c",
    "tests/host/test_image_dr.c",
    "tests/host/test_init_after.c",
@@ -72645,7 +72664,6 @@
    "CALLOC_ASSERTIONS",
    "CALLOC_PROGRESS_MARKERS",
    "CANCEL_STATE_SHIFT",
-   "CANCEL_TYPE_SHIFT",
    "CAPABILITY_TO_BLOCKS",
    "CAPTURED_APP_FAILURE_PATTERNS",
    "CAPTURED_ASSERTIONS",
@@ -74931,6 +74949,7 @@
    "test_a_rotary_and_two_buttons_emit_the_expected_map",
    "test_a_run_at_the_floor_passes",
    "test_a_run_below_the_floor_is_not_a_pass",
+   "test_a_run_of_glyphs_equals_the_glyphs_one_by_one",
    "test_a_run_where_every_test_skipped_is_not_a_pass",
    "test_a_safe_point_is_taken_before_a_wait_not_after_data",
    "test_a_scalar_apps_flash_does_not_win_the_election",

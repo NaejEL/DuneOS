@@ -10,6 +10,7 @@ change ([release process](docs/dev/release.md)).
 ### Changed
 
 - SD-FAST-01: every card read is one transaction shorter. ESP-IDF follows each read with a status command whose answer it uses only to explain a failed read; the kernel now answers it for the task that just read successfully, without sending it to the card (0.5 ms of about 2.5 ms per single-sector read). A CardPuter launcher move is 8-16 ms faster, and every app load, file read and icon open gains the same share. No ABI change.
+- LAUNCHER-SPEED-01: a launcher move on the CardPuter is about 28 ms faster (apps screen 181 to 153 ms per move, steady state). `gfx_text` sends up to four glyphs of a row as one rectangle instead of one SPI transaction per glyph (every app that draws text), and the launcher rewrites only the "n/N" field of its bottom bar on a move instead of the whole bar. The icon opens (about 19 ms each, 7 single-sector card commands) are the remaining cost. Every app grows by about 170 B of code and `gfx_text` uses 0.5 KB more stack. No ABI change.
 
 ### Added
 

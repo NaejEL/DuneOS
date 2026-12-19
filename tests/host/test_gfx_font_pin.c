@@ -26,8 +26,8 @@ static int  t_close(int fd) { (void)fd; return 0; }
 #include "../../sdk/display/gfx.c"
 #include "../../sdk/display/gfx_alpha.c"
 
-#define CANVAS_W      24
-#define CANVAS_H      16
+#define CANVAS_W      96
+#define CANVAS_H      32
 #define GLYPH_X       4
 #define GLYPH_Y       3
 #define FIRST_GLYPH   32
@@ -230,10 +230,47 @@ static void test_the_empty_string_draws_nothing(void)
     gfx_canvas_free(g);
 }
 
+/* A string goes out in runs of several glyphs per blit; it must equal the same
+ * glyphs drawn one at a time, wrapping at the right edge and breaking at '\n'. */
+static void put_one_by_one(gfx_ctx_t *g, int x, int y, const char *s)
+{
+    int cx = x, cy = y;
+    for (; *s; s++) {
+        if (*s == '\n') { cx = x; cy += GFX_FONT_H; continue; }
+        char one[2] = { *s, 0 };
+        gfx_text(g, cx, cy, one, TEXT_FG, TEXT_BG);
+        cx += GFX_FONT_W;
+        if (cx + GFX_FONT_W > CANVAS_W) { cx = x; cy += GFX_FONT_H; }
+    }
+}
+
+static void test_a_run_of_glyphs_equals_the_glyphs_one_by_one(void)
+{
+    static const char *const k_str[] = {
+        "a", "ab", "abc", "abcd", "abcde", "abcdefg", "abcdefgh", "abcdefghi",
+        "ab\ncd", "abcde\nfghij", "\nab", "abcd\n", "0123456789AB", "0123456789ABCDEFGH",
+    };
+    for (unsigned i = 0; i < sizeof k_str / sizeof k_str[0]; i++)
+        for (int x = 0; x <= 12; x += 6) {
+            gfx_ctx_t *a = canvas(), *b = canvas();
+            gfx_text(a, x, 2, k_str[i], TEXT_FG, TEXT_BG);
+            put_one_by_one(b, x, 2, k_str[i]);
+            int bad = 0;
+            for (int py = 0; py < CANVAS_H; py++)
+                for (int px = 0; px < CANVAS_W; px++)
+                    if (pixel(a, px, py) != pixel(b, px, py)) bad++;
+            if (bad) fprintf(stderr, "  run \"%s\" at x=%d: %d pixels differ\n", k_str[i], x, bad);
+            CHECK_INT(bad, 0);
+            gfx_canvas_free(a);
+            gfx_canvas_free(b);
+        }
+}
+
 int main(void)
 {
     test_gfx_text_draws_the_reference_glyph_for_every_byte();
     test_gfx_text_over_draws_the_reference_glyph_for_every_byte();
     test_the_empty_string_draws_nothing();
+    test_a_run_of_glyphs_equals_the_glyphs_one_by_one();
     return t_report("test_gfx_font_pin");
 }
