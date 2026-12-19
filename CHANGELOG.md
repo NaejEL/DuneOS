@@ -7,6 +7,10 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Changed
+
+- LAUNCHER-SPEED-01: a launcher move on the CardPuter is about 28 ms faster (apps screen 181 to 153 ms per move, steady state). `gfx_text` sends up to four glyphs of a row as one rectangle instead of one SPI transaction per glyph (every app that draws text), and the launcher rewrites only the "n/N" field of its bottom bar on a move instead of the whole bar. The icon opens (about 19 ms each, 7 single-sector card commands) are the remaining cost. Every app grows by about 170 B of code and `gfx_text` uses 0.5 KB more stack. No ABI change.
+
 ### Added
 
 - PORT-P4-05: WiFi on the Guition JC4880P443C, through its ESP32-C6 companion over SDIO (`wifi: {transport: esp_hosted_sdio, ...}` in `board.yaml`, ESP32-P4 only): scan, join, DHCP and TCP/IP work as on the other boards; the access-point mode and the raw 802.11 frames are not available on the companion. The SD card and the companion share the one SDMMC controller.
