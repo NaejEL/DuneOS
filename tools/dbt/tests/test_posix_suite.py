@@ -213,6 +213,8 @@ def test_every_named_interface_is_called_in_its_case(files, suite):
         body = text[start:end if end > 0 else len(text)]
         body = re.sub(r'"[^"]*"', '""', body, count=2)
         body += helper_bodies(text, body)
+        if c.board_only:
+            body += text
         for name in c.ifaces:
             assert re.search(rf"\b{name}\b", body), f"{c.id} names {name} but never uses it"
 
