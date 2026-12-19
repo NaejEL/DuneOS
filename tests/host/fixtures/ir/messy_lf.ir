@@ -1,0 +1,27 @@
+# Hand-written for the DuneOS host tests; not taken from Flipper-IRDB or flipperzero-firmware.
+Filetype: IR signals file
+
+Version: 1
+#
+# Model: Y2000
+#
+name: Power
+type: parsed
+protocol: SIRC20
+address: 41 0A 00 00
+command: 15 00 00 00
+comment: a key a later Flipper added
+
+
+#
+name: Raw_Off_Range
+type: raw
+frequency: 12345
+duty_cycle: 0.5
+data: 100 200 300
+#
+name: Last
+type: parsed
+protocol: RC6
+address: 00 00 00 00
+command: 0C 00 00 00

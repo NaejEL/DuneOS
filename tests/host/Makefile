@@ -709,30 +709,39 @@ test_ir_mode2: test_ir_mode2.c $(IR_DIR)/ir_mode2.c $(IR_DIR)/ir_mode2.h \
                $(KINC)/duneos/lirc_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(IR_DIR) -I$(KINC) test_ir_mode2.c $(IR_DIR)/ir_mode2.c -o $@
 
-# IR-01: the shipped userspace decoders, NEC / RC5 / SIRC over mode2 samples.
-test_ir_decode: test_ir_decode.c $(ROOT)/sdk/ir/ir_decode.c \
-                $(ROOT)/sdk/ir/include/duneos/ir_decode.h \
+# IR-01, IR-03: the shipped userspace decoders, the fourteen Flipper protocols
+# over mode2 samples.
+IR_SDK := $(ROOT)/sdk/ir
+IR_HDRS := $(IR_SDK)/include/duneos/ir_decode.h $(IR_SDK)/include/duneos/ir_encode.h \
+           $(IR_SDK)/include/duneos/ir_file.h $(IR_SDK)/ir_timing.h
+test_ir_decode: test_ir_decode.c $(IR_SDK)/ir_decode.c $(IR_HDRS) \
                 $(KINC)/duneos/lirc_ioctl.h tassert.h
-	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ir/include -I$(KINC) \
-	    test_ir_decode.c $(ROOT)/sdk/ir/ir_decode.c -o $@
+	$(CC) $(CFLAGS) -I$(IR_SDK)/include -I$(KINC) \
+	    test_ir_decode.c $(IR_SDK)/ir_decode.c -o $@
 
 # IR-02: the shipped encoders, round-tripped through the shipped decoder — one
 # build links both so a timing constant that drifts between them fails here.
-test_ir_encode: test_ir_encode.c $(ROOT)/sdk/ir/ir_encode.c \
-                $(ROOT)/sdk/ir/ir_decode.c \
-                $(ROOT)/sdk/ir/include/duneos/ir_encode.h \
-                $(ROOT)/sdk/ir/include/duneos/ir_decode.h \
+test_ir_encode: test_ir_encode.c $(IR_SDK)/ir_encode.c $(IR_SDK)/ir_decode.c $(IR_HDRS) \
                 $(KINC)/duneos/lirc_ioctl.h tassert.h
-	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ir/include -I$(KINC) \
-	    test_ir_encode.c $(ROOT)/sdk/ir/ir_encode.c $(ROOT)/sdk/ir/ir_decode.c -o $@
+	$(CC) $(CFLAGS) -I$(IR_SDK)/include -I$(KINC) \
+	    test_ir_encode.c $(IR_SDK)/ir_encode.c $(IR_SDK)/ir_decode.c -o $@
 
-# IR-02: the shipped Flipper .ir parser. ir_decode.h is a header-only dependency
-# (the ir_proto_t enum), so no decoder .c is linked.
-test_ir_file: test_ir_file.c $(ROOT)/sdk/ir/ir_file.c \
-              $(ROOT)/sdk/ir/include/duneos/ir_file.h \
-              $(ROOT)/sdk/ir/include/duneos/ir_decode.h tassert.h
-	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ir/include \
-	    test_ir_file.c $(ROOT)/sdk/ir/ir_file.c -o $@
+# IR-02, IR-03: the shipped Flipper .ir reader, serializer and editor, over the
+# hand-written fixtures. The allocation functions are wrapped: the reader must
+# not call them (the test fails if it does).
+test_ir_file: test_ir_file.c $(IR_SDK)/ir_file.c $(IR_SDK)/ir_decode.c $(IR_HDRS) \
+              $(wildcard fixtures/ir/*.ir) tassert.h
+	$(CC) $(CFLAGS) -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc \
+	    -I$(IR_SDK)/include -I$(KINC) test_ir_file.c $(IR_SDK)/ir_file.c $(IR_SDK)/ir_decode.c -o $@
+
+# IR-03 AC14: opt-in, not part of `test`. Every .ir file of a Flipper-IRDB checkout
+# through the reader: make -C tests/host irdb-corpus IRDB_DIR=/path/to/Flipper-IRDB
+irdb_corpus: irdb_corpus.c $(IR_SDK)/ir_file.c $(IR_SDK)/ir_decode.c $(IR_HDRS)
+	$(CC) $(CFLAGS) -D_GNU_SOURCE -I$(IR_SDK)/include -I$(KINC) irdb_corpus.c $(IR_SDK)/ir_file.c \
+	    $(IR_SDK)/ir_decode.c -o $@
+
+irdb-corpus: irdb_corpus
+	IRDB_DIR="$(IRDB_DIR)" ./irdb_corpus
 
 # TVBGONE-01: the tvbgone app's pure half (the built-in power-code table and
 # the sweep cursor), compiled from the SHIPPED app source and round-tripped
@@ -742,9 +751,7 @@ test_ir_file: test_ir_file.c $(ROOT)/sdk/ir/ir_file.c \
 TVBGONE_DIR := $(ROOT)/apps/user/tvbgone
 test_tvbgone: test_tvbgone.c $(TVBGONE_DIR)/tvbgone_model.c \
               $(TVBGONE_DIR)/tvbgone_model.h \
-              $(ROOT)/sdk/ir/ir_encode.c $(ROOT)/sdk/ir/ir_decode.c \
-              $(ROOT)/sdk/ir/include/duneos/ir_encode.h \
-              $(ROOT)/sdk/ir/include/duneos/ir_decode.h \
+              $(ROOT)/sdk/ir/ir_encode.c $(ROOT)/sdk/ir/ir_decode.c $(IR_HDRS) \
               $(KINC)/duneos/lirc_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(TVBGONE_DIR) -I$(ROOT)/sdk/ir/include -I$(KINC) \
 	    test_tvbgone.c $(TVBGONE_DIR)/tvbgone_model.c \
@@ -1236,12 +1243,12 @@ fuzz-run: fuzz_elf_validate test_elf_validate
 		-artifact_prefix=$(FUZZ_ARTIFACTS)/ $(FUZZ_CORPUS)
 
 clean:
-	rm -f lfs_core.o lfs_util.o osal_pthread_nomem.o bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
+	rm -f irdb_corpus lfs_core.o lfs_util.o osal_pthread_nomem.o bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
 	      elf_scan_*/* appmeta_*/* \
 	      .fuzzprobe .fuzzprobe.c fuzz_ran.marker
 	rm -rf $(FUZZ_CORPUS) $(FUZZ_ARTIFACTS) elf_scan_* appmeta_*
 
-.PHONY: all test clean fuzz fuzz-run
+.PHONY: all test clean fuzz fuzz-run irdb-corpus
 
 # VFS-NATIVE-01 S4: the native LittleFS backend on the third_party/littlefs core, mounted
 # over real images through a file-backed HAL. The core is built as the kernel builds it

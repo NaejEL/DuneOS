@@ -1,0 +1,8 @@
+Filetype: IR signals file
+Version: 1
+# Hand-written for the DuneOS host tests; not taken from Flipper-IRDB or flipperzero-firmware.
+#
+name: Orphan
+protocol: NEC
+address: 04 00 00 00
+command: 08 00 00 00
