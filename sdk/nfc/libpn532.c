@@ -22,26 +22,53 @@ extern int usleep(unsigned int useconds);
 /* InListPassiveTarget, 106 kbps type A: NbTg Tg SENS_RES(2) SEL_RES
  * NFCIDLength NFCID1 [ATS]. 64 frame bytes leave room for a 10-byte UID and
  * a 39-byte ATS while keeping each read near 6 ms of the shared 100 kHz bus. */
-#define LIST_RESP_CAP   56u
+#define LIST_RESP_CAP   64u
+#define XCHG_TIMEOUT_MS 300u
 #define SMALL_RESP_CAP  16u
 
 static const uint8_t ACK_FRAME[PN532_ACK_LEN]  = { 0x00, 0x00, 0xFF, 0x00, 0xFF, 0x00 };
 static const uint8_t NACK_FRAME[PN532_ACK_LEN] = { 0x00, 0x00, 0xFF, 0xFF, 0x00, 0x00 };
 
-/* Read only: these three are the whole vocabulary this library may put on
- * the bus, and the encoder is the one place every frame passes through. */
-static int allowed_cmd(uint8_t cmd)
+/* The whole vocabulary this library may put on the bus; the encoder is the
+ * one place every frame passes through. */
+static const uint8_t ALLOWED[] = { PN532_CMD_ALLOWED };
+
+int pn532_cmd_allowed(uint8_t cmd)
 {
-    return cmd == PN532_CMD_GET_FIRMWARE_VERSION
-        || cmd == PN532_CMD_SAM_CONFIGURATION
-        || cmd == PN532_CMD_IN_LIST_PASSIVE_TARGET;
+    for (size_t i = 0; i < sizeof(ALLOWED); i++)
+        if (ALLOWED[i] == cmd) return 1;
+    return 0;
+}
+
+int pn532_tag_op_modifies(uint8_t op)
+{
+    switch (op) {
+    case 0xA0: case 0xA2: case 0xA8:
+    case 0xB0: case 0xC0: case 0xC1: case 0xC2:
+    case 0x40: case 0x43:
+        return 1;
+    default:
+        return 0;
+    }
+}
+
+/* The opcode a data-exchange frame hands to the tag: after Tg for
+ * InDataExchange, first for InCommunicateThru. */
+static int tag_payload_modifies(const uint8_t *pd, size_t n)
+{
+    if (pd[0] == PN532_CMD_IN_DATA_EXCHANGE)
+        return n > 2 && pn532_tag_op_modifies(pd[2]);
+    if (pd[0] == PN532_CMD_IN_COMMUNICATE_THRU)
+        return n > 1 && pn532_tag_op_modifies(pd[1]);
+    return 0;
 }
 
 int pn532_frame_encode(const uint8_t *pd, size_t n, uint8_t *out, size_t cap)
 {
     if (!pd || !out || n == 0) return -EINVAL;
     if (n > PN532_PD_MAX) return -EMSGSIZE;
-    if (!allowed_cmd(pd[0])) return -EPERM;
+    if (!pn532_cmd_allowed(pd[0])) return -EPERM;
+    if (tag_payload_modifies(pd, n)) return -EPERM;
     size_t total = n + 8;
     if (cap < total) return -ENOBUFS;
 
@@ -95,23 +122,67 @@ pn532_ack_t pn532_frame_ack(const uint8_t *buf, size_t len)
     return PN532_FRAME_OTHER;
 }
 
-int pn532_parse_target(const uint8_t *pd, size_t n, pn532_target_t *t)
+int pn532_parse_target_brty(const uint8_t *pd, size_t n, uint8_t brty,
+                            pn532_target_t *t)
 {
     if (!pd || !t) return -EINVAL;
     if (n < 2 || pd[0] != (uint8_t)(PN532_CMD_IN_LIST_PASSIVE_TARGET + 1))
         return -EBADMSG;
     if (pd[1] == 0) return 0;
+
+    if (brty == PN532_BRTY_212F || brty == PN532_BRTY_424F) {
+        /* Tg POL_RES-length RespCode IDm(8) PMm(8) [SysCode(2)]; the length
+         * counts itself. */
+        if (n < 4) return -EBADMSG;
+        uint8_t len = pd[3];
+        if (len < 18 || n < 3u + len) return -EBADMSG;
+        memset(t, 0, sizeof(*t));
+        t->kind = PN532_TARGET_FELICA;
+        t->tg = pd[2];
+        t->uid_len = 8;
+        memcpy(t->uid, pd + 5, 8);
+        memcpy(t->pmm, pd + 13, 8);
+        if (len >= 20) t->sys_code = (uint16_t)((pd[21] << 8) | pd[22]);
+        return 1;
+    }
+    if (brty == PN532_BRTY_106B) {
+        /* Tg ATQB: 50 PUPI(4) AppData(4) ProtInfo(3) */
+        if (n < 8 || pd[3] != 0x50) return -EBADMSG;
+        memset(t, 0, sizeof(*t));
+        t->kind = PN532_TARGET_B;
+        t->tg = pd[2];
+        t->uid_len = 4;
+        memcpy(t->uid, pd + 4, 4);
+        return 1;
+    }
+
     if (n < 7) return -EBADMSG;
     uint8_t uid_len = pd[6];
     if (uid_len > PN532_UID_MAX || uid_len > n - 7) return -EBADMSG;
+    size_t rest = n - 7 - uid_len;
+    uint8_t tl = 0;
+    if (rest > 0) {
+        tl = pd[7 + uid_len];
+        if (tl == 0 || tl > rest || tl > PN532_ATS_MAX) return -EBADMSG;
+    }
 
     memset(t, 0, sizeof(*t));
+    t->kind    = PN532_TARGET_A;
     t->tg      = pd[2];
     t->atqa    = (uint16_t)((pd[3] << 8) | pd[4]);
     t->sak     = pd[5];
     t->uid_len = uid_len;
     memcpy(t->uid, pd + 7, uid_len);
+    if (tl) {
+        t->ats_len = tl;
+        memcpy(t->ats, pd + 7 + uid_len, tl);
+    }
     return 1;
+}
+
+int pn532_parse_target(const uint8_t *pd, size_t n, pn532_target_t *t)
+{
+    return pn532_parse_target_brty(pd, n, PN532_BRTY_106A, t);
 }
 
 const char *pn532_card_type(uint8_t sak)
@@ -238,20 +309,88 @@ int pn532_get_firmware(pn532_t *dev, pn532_fw_t *fw)
     return 0;
 }
 
-int pn532_list_start(pn532_t *dev)
+int pn532_list_start_ex(pn532_t *dev, uint8_t brty, const uint8_t *init,
+                        size_t init_len)
 {
-    static const uint8_t cmd[] = { PN532_CMD_IN_LIST_PASSIVE_TARGET, 0x01, 0x00 };
-    return pn532_send(dev, cmd, sizeof(cmd), PN532_ACK_TIMEOUT_MS);
+    uint8_t cmd[3 + PN532_UID_MAX + 8];
+    if (init_len > sizeof(cmd) - 3) return -EINVAL;
+    if (init_len && !init) return -EINVAL;
+    cmd[0] = PN532_CMD_IN_LIST_PASSIVE_TARGET;
+    cmd[1] = 0x01;
+    cmd[2] = brty;
+    if (init_len) memcpy(cmd + 3, init, init_len);
+    return pn532_send(dev, cmd, 3 + init_len, PN532_ACK_TIMEOUT_MS);
 }
 
-int pn532_list_poll(pn532_t *dev, pn532_target_t *t, uint32_t slice_ms)
+int pn532_list_start(pn532_t *dev)
+{
+    return pn532_list_start_ex(dev, PN532_BRTY_106A, NULL, 0);
+}
+
+int pn532_list_poll_ex(pn532_t *dev, uint8_t brty, pn532_target_t *t,
+                       uint32_t slice_ms)
 {
     if (!t) return -EINVAL;
     uint8_t resp[LIST_RESP_CAP];
     int n = pn532_receive(dev, PN532_CMD_IN_LIST_PASSIVE_TARGET, resp,
                           sizeof(resp), slice_ms);
     if (n < 0) return n;
-    return pn532_parse_target(resp, (size_t)n, t);
+    return pn532_parse_target_brty(resp, (size_t)n, brty, t);
+}
+
+int pn532_list_poll(pn532_t *dev, pn532_target_t *t, uint32_t slice_ms)
+{
+    return pn532_list_poll_ex(dev, PN532_BRTY_106A, t, slice_ms);
+}
+
+int pn532_release(pn532_t *dev, uint8_t tg)
+{
+    const uint8_t cmd[] = { PN532_CMD_IN_RELEASE, tg };
+    uint8_t resp[SMALL_RESP_CAP];
+    int n = exchange(dev, cmd, sizeof(cmd), resp, sizeof(resp));
+    if (n < 0) return n;
+    if (n < 2) return -EBADMSG;
+    dev->last_status = resp[1];
+    return resp[1] ? -ENXIO : 0;
+}
+
+/* Send `cmd`, read its answer: PD = code, status, data. */
+static int tag_exchange(pn532_t *dev, const uint8_t *cmd, size_t n,
+                        uint8_t *rx, size_t cap)
+{
+    if (!dev || (cap && !rx)) return -EINVAL;
+    uint8_t resp[PN532_PD_MAX];
+    size_t rcap = cap + 2 < sizeof(resp) ? cap + 2 : sizeof(resp);
+    int rc = pn532_send(dev, cmd, n, PN532_ACK_TIMEOUT_MS);
+    if (rc < 0) return rc;
+    rc = pn532_receive(dev, cmd[0], resp, rcap, XCHG_TIMEOUT_MS);
+    if (rc < 0) return rc;
+    if (rc < 2) return -EBADMSG;
+    dev->last_status = resp[1];
+    if (resp[1] != 0) return -ENXIO;
+    if (rx) memcpy(rx, resp + 2, (size_t)rc - 2);
+    return rc - 2;
+}
+
+int pn532_data_exchange(pn532_t *dev, uint8_t tg, const uint8_t *tx, size_t n,
+                        uint8_t *rx, size_t cap)
+{
+    uint8_t cmd[PN532_PD_MAX];
+    if (!tx || n == 0 || n > sizeof(cmd) - 2) return -EINVAL;
+    cmd[0] = PN532_CMD_IN_DATA_EXCHANGE;
+    cmd[1] = tg;
+    memcpy(cmd + 2, tx, n);
+    return tag_exchange(dev, cmd, n + 2, rx, cap);
+}
+
+int pn532_communicate_thru(pn532_t *dev, const uint8_t *tx, size_t n,
+                           uint8_t *rx, size_t cap)
+{
+    uint8_t cmd[PN532_PD_MAX];
+    if (!tx || n == 0 || n > sizeof(cmd) - 1) return -EINVAL;
+    cmd[0] = PN532_CMD_IN_COMMUNICATE_THRU;
+    memcpy(cmd + 1, tx, n);
+    return tag_exchange(dev, cmd, n + 1, rx, cap);
 }
 
 /* ----- production transport --------------------------------------------- */
