@@ -717,11 +717,6 @@
   },
   {
    "count": 1,
-   "dst": "duneos_wifi_init",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
    "dst": "duneos_wifi_scan",
    "src": "ROADMAP.md"
   },
@@ -55988,6 +55983,11 @@
   {
    "count": 2,
    "dst": "hosted_manifests",
+   "src": "tools/dbt/tests/test_wifi_hosted_policy.py"
+  },
+  {
+   "count": 2,
+   "dst": "strip_hash_comments",
    "src": "tools/dbt/tests/test_wifi_hosted_policy.py"
   },
   {
