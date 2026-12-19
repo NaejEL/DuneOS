@@ -30,7 +30,7 @@ def blob(path):
 def _inputs():
     comp = yaml.safe_load(blob("platform/esp_idf/duneos_hosted/idf_component.yml"))
     host = comp["dependencies"]["espressif/esp_hosted"]["version"].lstrip("=")
-    board = yaml.safe_load(blob("boards/guition-jc4880p443c/board.yaml"))
+    board = yaml.safe_load(blob("boards/guition-jc4880p443c/board.yaml"))["board"]
     recipe = yaml.safe_load(blob("firmware/esp_hosted_slave_c6/recipe.yaml"))
     catalogue = {e["id"]: e for e in yaml.safe_load(blob("firmware/catalogue.yaml"))["images"]}
     entry = catalogue[board["companions"][0]["image"]]

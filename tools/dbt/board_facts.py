@@ -225,6 +225,9 @@ RECOVERY_CLASSES = ("none", "physical", "automatic")
 
 def companions(board: dict) -> list:
     """The `companions:` entries of a board, [] when it declares none."""
+    inner = board.get("board")
+    if isinstance(inner, dict):   # board.yaml as parsed keeps everything under `board:`
+        board = inner
     entries = board.get("companions")
     return entries if isinstance(entries, list) else []
 

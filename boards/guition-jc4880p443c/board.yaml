@@ -182,6 +182,15 @@ board:
     # source: esp_hosted default for the P4 host; dated bench: 40000 kHz first, drop to 20000 on CRC errors (2026-12-19)
     freq_khz: 40000
 
+  # Left undeclared, for the next slices (see docs in ROADMAP Phase 28):
+  #   touch      GT911 on i2c 0; RST/INT disputed between sources (22/21 vs 3/none)
+  #   audio      ES8311 + NS4150 amp: MCLK 13, BCLK 12, LRCK 10, DOUT 9, DIN 48, PA 11
+  #   ble        the ESP32-C6's Bluetooth over the same link: DuneOS has no BLE stack
+  #   battery    IP5306 + divider on GPIO53 (ADC2 ch4, ratio 1.68: needs a num/den pair)
+  #   usb otg    P4 HS controller on the second USB-C
+  #   buttons    BOOT = GPIO35, a strapping pin: no recovery_pin is possible
+  #   camera     MIPI-CSI OV02C10
+
   # The ESP32-C6 is the one companion chip: DuneOS ships its esp_hosted slave firmware
   # (firmware/catalogue.yaml) and offers its update through /dev/companion0 and `fwupd`.
   companions:
@@ -199,12 +208,3 @@ board:
       image: esp_hosted_slave_c6_sdio
       # source: firmware/catalogue.yaml; equal to the host pin in platform/esp_idf/duneos_hosted/idf_component.yml
       version: 2.11.7
-
-  # Left undeclared, for the next slices (see docs in ROADMAP Phase 28):
-  #   touch      GT911 on i2c 0; RST/INT disputed between sources (22/21 vs 3/none)
-  #   audio      ES8311 + NS4150 amp: MCLK 13, BCLK 12, LRCK 10, DOUT 9, DIN 48, PA 11
-  #   ble        the ESP32-C6's Bluetooth over the same link: DuneOS has no BLE stack
-  #   battery    IP5306 + divider on GPIO53 (ADC2 ch4, ratio 1.68: needs a num/den pair)
-  #   usb otg    P4 HS controller on the second USB-C
-  #   buttons    BOOT = GPIO35, a strapping pin: no recovery_pin is possible
-  #   camera     MIPI-CSI OV02C10

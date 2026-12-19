@@ -33,7 +33,7 @@ finally:
 
 
 def _guition():
-    return yaml.safe_load((REPO_ROOT / "boards" / GUITION / "board.yaml").read_text())
+    return yaml.safe_load((REPO_ROOT / "boards" / GUITION / "board.yaml").read_text())["board"]
 
 
 def _defines(text):
@@ -43,6 +43,10 @@ def _defines(text):
         if len(parts) == 3 and parts[0] == "#define":
             out[parts[1]] = parts[2].strip()
     return out
+
+
+def here_board():
+    return _guition()
 
 
 def test_guition_declares_the_c6_and_emits_it(regenerated_root):
@@ -76,6 +80,7 @@ def test_the_app_header_carries_the_companion_only_when_declared():
     cardputer = yaml.safe_load(
         (REPO_ROOT / "boards" / "m5stack-cardputer" / "board.yaml").read_text())
     assert "COMPANION" not in boardgen.generate(cardputer, "m5stack-cardputer", [])
+    assert "COMPANION" in boardgen.generate({"board": here_board()}, GUITION, [])
 
 
 def _refused(board, capsys, tmp_path):

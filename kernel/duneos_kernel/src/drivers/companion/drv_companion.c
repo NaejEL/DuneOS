@@ -24,28 +24,31 @@
 
 static const char *TAG = "duneos/drv_companion";
 
-#define COMPANION_DESC(n)                                              \
+#define COMPANION_DESC(id_, chip_, role_, backend_, image_, version_, max_size_, recovery_) \
     {                                                                  \
-        .id       = DUNEOS_COMPANION##n##_ID,                          \
-        .chip     = DUNEOS_COMPANION##n##_CHIP,                        \
-        .role     = DUNEOS_COMPANION##n##_ROLE,                        \
-        .backend  = DUNEOS_COMPANION##n##_BACKEND,                     \
-        .image    = DUNEOS_COMPANION##n##_IMAGE,                       \
-        .pinned   = DUNEOS_COMPANION##n##_VERSION,                     \
-        .max_size = DUNEOS_COMPANION##n##_MAX_SIZE,                    \
-        .recovery = DUNEOS_COMPANION##n##_RECOVERY,                    \
+        .id = id_, .chip = chip_, .role = role_, .backend = backend_,  \
+        .image = image_, .pinned = version_, .max_size = max_size_,    \
+        .recovery = recovery_,                                         \
     }
 
 static const companion_desc_t s_descs[DUNEOS_COMPANION_COUNT] = {
-    COMPANION_DESC(0),
+    COMPANION_DESC(DUNEOS_COMPANION0_ID, DUNEOS_COMPANION0_CHIP, DUNEOS_COMPANION0_ROLE
+                   DUNEOS_COMPANION0_BACKEND, DUNEOS_COMPANION0_IMAGE, DUNEOS_COMPANION0_VERSION
+                   DUNEOS_COMPANION0_MAX_SIZE, DUNEOS_COMPANION0_RECOVERY),
 #if DUNEOS_COMPANION_COUNT > 1
-    COMPANION_DESC(1),
+    COMPANION_DESC(DUNEOS_COMPANION1_ID, DUNEOS_COMPANION1_CHIP, DUNEOS_COMPANION1_ROLE
+                   DUNEOS_COMPANION1_BACKEND, DUNEOS_COMPANION1_IMAGE, DUNEOS_COMPANION1_VERSION
+                   DUNEOS_COMPANION1_MAX_SIZE, DUNEOS_COMPANION1_RECOVERY),
 #endif
 #if DUNEOS_COMPANION_COUNT > 2
-    COMPANION_DESC(2),
+    COMPANION_DESC(DUNEOS_COMPANION2_ID, DUNEOS_COMPANION2_CHIP, DUNEOS_COMPANION2_ROLE
+                   DUNEOS_COMPANION2_BACKEND, DUNEOS_COMPANION2_IMAGE, DUNEOS_COMPANION2_VERSION
+                   DUNEOS_COMPANION2_MAX_SIZE, DUNEOS_COMPANION2_RECOVERY),
 #endif
 #if DUNEOS_COMPANION_COUNT > 3
-    COMPANION_DESC(3),
+    COMPANION_DESC(DUNEOS_COMPANION3_ID, DUNEOS_COMPANION3_CHIP, DUNEOS_COMPANION3_ROLE
+                   DUNEOS_COMPANION3_BACKEND, DUNEOS_COMPANION3_IMAGE, DUNEOS_COMPANION3_VERSION
+                   DUNEOS_COMPANION3_MAX_SIZE, DUNEOS_COMPANION3_RECOVERY),
 #endif
 };
 

@@ -116,6 +116,12 @@ def board_has_usb_cdc(board_cfg: dict) -> bool:
     return bool(board_get(board_cfg, ["usb", "cdc", "enabled"]))
 
 
+def board_has_companion(board_cfg: dict) -> bool:
+    """`fwupd` talks to /dev/companion<N>, which exists only for a board that declares one."""
+    from . import board_facts
+    return board_facts.has_companions(board_cfg)
+
+
 def board_usb_mode(board_cfg: dict) -> str:
     """usb.mode, lowercased; "" when the board declares none. `device` is the
     legacy spelling of `otg` and is returned as written."""
@@ -221,6 +227,12 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
             "{sdk}/sensor/lib{driver}.c",
         ],
         "description": "Battery charger — userspace backend for I2C chargers",
+    },
+    "companion": {
+        "board_check": board_has_companion,
+        "requires": "board.yaml companions",
+        "sources": [],
+        "description": "A companion chip beside the main one: /dev/companion<N>, firmware update",
     },
     "usb_cdc": {
         "board_check": board_has_usb_cdc,

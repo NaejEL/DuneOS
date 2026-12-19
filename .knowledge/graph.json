@@ -32,6 +32,11 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_PERM_FIRMWARE",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_PERM_TIME",
    "src": "CHANGELOG.md"
   },
@@ -7222,6 +7227,21 @@
   },
   {
    "count": 1,
+   "dst": "COMPANION_BACKENDS",
+   "src": "docs/adr/076-companion-firmware.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_DRIVER_REGISTER",
+   "src": "docs/adr/076-companion-firmware.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_FIRMWARE",
+   "src": "docs/adr/076-companion-firmware.md"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "docs/adr/README.md"
   },
@@ -7238,6 +7258,11 @@
   {
    "count": 1,
    "dst": "DUNEOS_PERM_AUDIO",
+   "src": "docs/adr/README.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_FIRMWARE",
    "src": "docs/adr/README.md"
   },
   {
@@ -7504,6 +7529,36 @@
    "count": 1,
    "dst": "hal_wifi_tx_packet",
    "src": "docs/dev/architecture.md"
+  },
+  {
+   "count": 1,
+   "dst": "COMPANION_BACKENDS",
+   "src": "docs/dev/companion-firmware.md"
+  },
+  {
+   "count": 1,
+   "dst": "COMPANION_CHUNK_MAX",
+   "src": "docs/dev/companion-firmware.md"
+  },
+  {
+   "count": 1,
+   "dst": "COMPANION_GET_INFO",
+   "src": "docs/dev/companion-firmware.md"
+  },
+  {
+   "count": 1,
+   "dst": "COMPANION_UPDATE_ACTIVATE",
+   "src": "docs/dev/companion-firmware.md"
+  },
+  {
+   "count": 1,
+   "dst": "COMPANION_UPDATE_BEGIN",
+   "src": "docs/dev/companion-firmware.md"
+  },
+  {
+   "count": 1,
+   "dst": "COMPANION_UPDATE_END",
+   "src": "docs/dev/companion-firmware.md"
   },
   {
    "count": 1,
@@ -13968,6 +14023,11 @@
   {
    "count": 1,
    "dst": "COMPANION_UPDATE_END",
+   "src": "kernel/duneos_kernel/src/drivers/companion/drv_companion.c"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_COMPANION0_VERSION",
    "src": "kernel/duneos_kernel/src/drivers/companion/drv_companion.c"
   },
   {
@@ -40027,6 +40087,11 @@
   },
   {
    "count": 2,
+   "dst": "board_has_companion",
+   "src": "tools/dbt/capabilities.py"
+  },
+  {
+   "count": 2,
    "dst": "board_has_usb_cdc",
    "src": "tools/dbt/capabilities.py"
   },
@@ -54382,6 +54447,11 @@
   },
   {
    "count": 1,
+   "dst": "hal_wifi_hosted_link_up",
+   "src": "tools/dbt/tests/test_wifi_driver_portable.py"
+  },
+  {
+   "count": 1,
    "dst": "ieee80211_raw_frame_sanity_check",
    "src": "tools/dbt/tests/test_wifi_driver_portable.py"
   },
@@ -54673,11 +54743,6 @@
   {
    "count": 3,
    "dst": "_build_target_args",
-   "src": "tools/dbt/toolchain/esp_idf.py"
-  },
-  {
-   "count": 3,
-   "dst": "_espressif_roots",
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
   {
@@ -55876,6 +55941,7 @@
    "docs/adr/072-riscv32-arch-layer.md",
    "docs/adr/074-script-interpreter-is-a-bin.md",
    "docs/adr/075-mipi-dsi-framebuffer-and-wide-screens.md",
+   "docs/adr/076-companion-firmware.md",
    "docs/adr/README.md",
    "docs/assets/screenshots/README.md",
    "docs/assets/splash_procedural.dr",
@@ -55889,6 +55955,7 @@
    "docs/dev/adding-an-architecture.md",
    "docs/dev/architecture.md",
    "docs/dev/build-and-flash.md",
+   "docs/dev/companion-firmware.md",
    "docs/dev/contributing.md",
    "docs/dev/dbt/overview.md",
    "docs/dev/dbt/system-images.md",
@@ -55917,6 +55984,7 @@
    "docs/requirements.txt",
    "docs/stylesheets/flash.css",
    "docs/testing.md",
+   "docs/user/companion-firmware.md",
    "docs/user/deploying.md",
    "docs/user/editing-text.md",
    "docs/user/flashing.md",
@@ -57874,7 +57942,6 @@
    "_device_kernel_version",
    "_dsi_display_defines",
    "_duneos_driver_record",
-   "_espressif_roots",
    "_flash_kernel_esptool",
    "_get_sysbin_offset",
    "_guarded_buffered_then_stream",
@@ -57969,6 +58036,7 @@
    "blocked_recv_ends_with",
    "board_config_defines",
    "board_declares_uart_console",
+   "board_has_companion",
    "board_has_recovery_pin",
    "board_has_usb_cdc",
    "board_has_usb_serial_jtag",
