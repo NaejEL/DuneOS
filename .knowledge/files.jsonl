@@ -1405,7 +1405,7 @@
 {"lang": "other", "lines": 822, "path": "tools/dbt/libc_layout.json", "sha256": "28cc6d8bd789b97b8fde1e3bf4fc367b341acc997777dfcb92a0c485746840e5", "size": 17071}
 {"lang": "yaml", "lines": 204, "path": "tools/dbt/libc_pure.yaml", "sha256": "022cd15fcbe42e4fe7815fdfc5e96f45f25b80fcaf898a55a2ee14138fa093f2", "size": 3850}
 {"lang": "python", "lines": 271, "path": "tools/dbt/libclayout.py", "sha256": "eed37091f1bf64d0d9f2df5d98d66f8233994e65c8e7680383a84ca0ca3ed3ea", "size": 11222}
-{"lang": "python", "lines": 879, "path": "tools/dbt/magic.py", "sha256": "58487d0da4667522c8d2cc550848572fee5ab957fd7387d083e7b5543c7ee253", "size": 41356}
+{"lang": "python", "lines": 871, "path": "tools/dbt/magic.py", "sha256": "16c385bd916aa239e2ac86ae0cd57a8758ac23d9ce198c8e4170022d37b09f73", "size": 40942}
 {"lang": "python", "lines": 221, "path": "tools/dbt/manifest.py", "sha256": "82be7385f46396db9107662ebb36a1da7381224c9fc8514a6d63fd3578f900e3", "size": 8937}
 {"lang": "python", "lines": 246, "path": "tools/dbt/mtp_libmtp.py", "sha256": "2cbce46fcd407cdf62f264d264188764453663699e08cad72d26445e6d9d1788", "size": 9315}
 {"lang": "python", "lines": 247, "path": "tools/dbt/port_inventory.py", "sha256": "0329bf2c0560b45f8267babddec7a65bc95d2260f21988a7a547e2b2434e10b3", "size": 8943}

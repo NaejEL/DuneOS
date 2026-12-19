@@ -40026,11 +40026,6 @@
    "src": "tools/dbt/magic.py"
   },
   {
-   "count": 1,
-   "dst": "LIRC_DUNEOS_TIMEOUT_MAX_US",
-   "src": "tools/dbt/magic.py"
-  },
-  {
    "count": 2,
    "dst": "LIRC_SET_SEND_CARRIER",
    "src": "tools/dbt/magic.py"
