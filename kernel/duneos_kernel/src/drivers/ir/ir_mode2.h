@@ -12,6 +12,14 @@
  * the frame is dropped, so unread samples are never overwritten.
  */
 
+/* The infrared node's ring (drv_ir.c) and the point at which a hardware chunk
+ * wakes its reader mid-frame: a raw capture of 1024 runs passes through a
+ * ring a quarter of its size because the reader drains at every wake. The
+ * overflow-ends-frame guard stays on, so noise that fills the ring is still
+ * cut at the next frame end. */
+#define IR_MODE2_RING_WORDS 256
+#define IR_MODE2_WAKE_WORDS 128
+
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>

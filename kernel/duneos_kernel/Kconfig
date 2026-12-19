@@ -29,12 +29,21 @@ config DUNEOS_DRV_GPIO
         Uses esp_driver_gpio (gpio_config, gpio_get/set_level, gpio_set_pull_mode).
 
 config DUNEOS_DRV_IR
-    bool "Infrared receive device (/dev/lirc0)"
+    bool "Infrared device (/dev/lirc0)"
     default n
     help
         Enable /dev/lirc0: LIRC mode2 pulse/space samples captured by the RMT
-        receiver on the board.yaml ir.rx_pin. Emitted by bspgen when the board
-        declares an ir: block. The RMT channel is claimed at open(), not at boot.
+        receiver on the board.yaml ir.rx_pin and sent by the RMT emitter on
+        ir.tx_pin. Emitted by bspgen when the board declares an ir: block. The
+        RMT channels are claimed at open(), not at boot.
+
+config DUNEOS_DRV_IR_RX
+    bool "Infrared receiver on /dev/lirc0"
+    depends on DUNEOS_DRV_IR
+    default n
+    help
+        Links the receive ring and the RMT receiver. Emitted by bspgen when
+        the ir: block declares rx_pin; a transmit-only board carries neither.
 
 config DUNEOS_DRV_SUBGHZ_RX
     bool "Sub-GHz capture device (/dev/lirc1)"

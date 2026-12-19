@@ -437,6 +437,9 @@ def _ir_block(board: dict, lines: list[str]) -> None:
         return
     lines.append("/* ----- ir (kernel /dev/lirc0, LIRC mode2) ----- */")
     lines.append('#define DUNEOS_IR_DEV                "/dev/lirc0"')
+    ir = board["ir"]
+    lines.append(f"#define DUNEOS_IR_HAS_RX             {1 if 'rx_pin' in ir else 0}")
+    lines.append(f"#define DUNEOS_IR_HAS_TX             {1 if 'tx_pin' in ir else 0}")
     lines.append("")
 
 
@@ -468,6 +471,8 @@ CAPABILITY_TO_BLOCKS = {
     "nfc":     (_nfc_block,),
     "audio":   (_audio_block,),
     "ir":      (_ir_block,),
+    "ir_rx":   (_ir_block,),
+    "ir_tx":   (_ir_block,),
 }
 
 

@@ -316,6 +316,16 @@ Userspace, pure C, no allocation, linked by the app that wants it:
 | `ir_encode.c` | `<duneos/ir_encode.h>` | the inverse, `ir_encode()`, plus `ir_encode_raw()` for a raw waveform; the words go to `write()` on `/dev/lirc0` |
 | `ir_file.c` | `<duneos/ir_file.h>` | the Flipper `.ir` format: a streaming reader (`ir_reader_next`, one record per call from a fixed buffer, a `data:` line of any length), an exact serializer, and crash-safe edits (`ir_edit_*`: write `<path>.tmp`, unlink, rename; `ir_edit_recover` completes an interrupted one) over a file-system table the app supplies |
 
+The kernel side, `/dev/lirc0`, follows the board's `ir:` block: `rx_pin` adds the receiver
+(`CONFIG_DUNEOS_DRV_IR_RX`), `tx_pin` the emitter, either alone is enough. On a transmit-only board
+`LIRC_GET_FEATURES` reports only `LIRC_CAN_SEND_PULSE` and a read-access `open()` fails with
+`ENODEV`. Apps ask for a side with the capabilities `ir_rx` and `ir_tx` (`ir` keeps meaning "any");
+`optional_capabilities: [ir_rx]` lets one app build without the receiver, and the generated
+`<duneos/board.h>` says which sides exist (`DUNEOS_IR_HAS_RX`, `DUNEOS_IR_HAS_TX`). A write may carry
+up to 1024 words; a run over 32 767 us is split into several RMT symbols instead of clamped. A raw
+capture of up to 1024 runs is read with repeated `read()` calls until the `LIRC_MODE2_TIMEOUT` word,
+because the driver wakes the reader mid-frame.
+
 An address or command is the value Flipper writes in its file: the first 4 bytes, little-endian. Send
 a protocol's repeats with `ir_proto_repeats()`. The `infrared` app is the reference user.
 

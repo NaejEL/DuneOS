@@ -84,8 +84,10 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
                        equal to a pin any other section declares, or to
                        another pin of its own block, is refused; mic and
                        speaker may share one (the CardPuter's G43).
-  ir:                  Infrared receiver. Presence enables /dev/lirc0
-      rx_pin: N        (CONFIG_DUNEOS_DRV_IR), captured by the RMT.
+  ir:                  Infrared receiver and/or emitter. Presence enables
+      rx_pin: N        /dev/lirc0 (CONFIG_DUNEOS_DRV_IR), driven by the RMT.
+      tx_pin: N        At least one of the two pins; rx_pin adds the
+                       receiver (CONFIG_DUNEOS_DRV_IR_RX), tx_pin the emitter.
       active_low: bool Receiver output idles high and pulls low on a mark
                        (default true, a TSOP-style demodulator).
   lora:                CC1101 sub-GHz radio (userspace, sdk/radio). Its
@@ -922,8 +924,11 @@ def validate(board: dict, yaml_path: Path) -> None:
         ir = board["ir"]
         if not isinstance(ir, dict):
             die(f"'{yaml_path}' ir must be a mapping with ir.rx_pin, got {ir!r}.")
+        if "rx_pin" not in ir and "tx_pin" not in ir:
+            die(f"'{yaml_path}' ir needs ir.rx_pin, ir.tx_pin or both, got {ir!r}.")
         pin = ir.get("rx_pin")
-        if isinstance(pin, bool) or not isinstance(pin, int) or not 0 <= pin <= 48:
+        if "rx_pin" in ir and (isinstance(pin, bool) or not isinstance(pin, int)
+                               or not 0 <= pin <= 48):
             die(f"'{yaml_path}' ir.rx_pin must be an integer GPIO in 0..48, "
                 f"got {pin!r}.")
         if "active_low" in ir and not isinstance(ir["active_low"], bool):
@@ -1461,9 +1466,12 @@ def generate(board: dict) -> str:
         lines += [
             "/* ---------- Infrared (/dev/lirc0) ---------- */",
             _define("DUNEOS_HAVE_IR",       1),
-            _define("DUNEOS_IR_RX_PIN",     ir["rx_pin"]),
-            _define("DUNEOS_IR_ACTIVE_LOW", 1 if ir.get("active_low", True) else 0),
         ]
+        if "rx_pin" in ir:
+            lines += [
+                _define("DUNEOS_IR_RX_PIN",     ir["rx_pin"]),
+                _define("DUNEOS_IR_ACTIVE_LOW", 1 if ir.get("active_low", True) else 0),
+            ]
         if "tx_pin" in ir:
             lines += [_define("DUNEOS_IR_TX_PIN", ir["tx_pin"])]
         lines += [""]
@@ -1951,7 +1959,10 @@ def generate_sdkconfig_board(board: dict) -> str:
         lines += ["CONFIG_DUNEOS_DRV_LOGIC=y", ""]
 
     if "ir" in board:
-        lines += ["CONFIG_DUNEOS_DRV_IR=y", ""]
+        lines += ["CONFIG_DUNEOS_DRV_IR=y"]
+        if "rx_pin" in board["ir"]:
+            lines += ["CONFIG_DUNEOS_DRV_IR_RX=y"]
+        lines += [""]
 
     if _has_subghz_rx(board):
         lines += ["CONFIG_DUNEOS_DRV_SUBGHZ_RX=y", ""]

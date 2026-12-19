@@ -92,6 +92,27 @@ static void test_a_long_run_is_split_not_clamped(void)
     for (size_t i = 0; i < runs; i++) CHECK(du[i] <= RF_TX_MAX_RUN_US);
 }
 
+static void test_a_50000_us_space_is_sent_in_full_as_idle(void)
+{
+    uint32_t w[] = { LIRC_MODE2_PULSE | 560, LIRC_MODE2_SPACE | 50000, LIRC_MODE2_PULSE | 560 };
+    rf_tx_pack_t p;
+    rf_tx_pack_init(&p, w, 3);
+    uint32_t syms[8];
+    bool done;
+    size_t n = rf_tx_pack_step(&p, syms, 8, &done);
+    CHECK(done);
+    unsigned lv[16];
+    uint32_t du[16];
+    size_t runs;
+    CHECK_INT(unpack(syms, n, lv, du, &runs), 560 + 50000 + 560);
+    uint32_t idle = 0;
+    for (size_t i = 0; i < runs; i++) {
+        if (lv[i] == 0 && du[i] != 0) idle += du[i];
+    }
+    CHECK_INT(idle, 50000);
+    CHECK_INT(rf_tx_total_us(w, 3), 560 + 50000 + 560);
+}
+
 static void test_odd_run_count_closes_with_the_end_marker(void)
 {
     uint32_t w[] = { LIRC_MODE2_PULSE | 300, LIRC_MODE2_SPACE | 200, LIRC_MODE2_PULSE | 100 };
@@ -149,6 +170,7 @@ int main(void)
 {
     test_more_samples_than_one_rmt_buffer_come_out_in_order();
     test_a_long_run_is_split_not_clamped();
+    test_a_50000_us_space_is_sent_in_full_as_idle();
     test_odd_run_count_closes_with_the_end_marker();
     test_receiver_tags_and_zero_runs_are_skipped_and_unaligned_is_read();
     test_a_full_buffer_resumes_where_it_stopped();

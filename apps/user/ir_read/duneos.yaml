@@ -8,12 +8,12 @@ permissions: 801          # GPIO | FS_READ | INPUT | FB
 heap_size: 4096
 # Infrared receive and decode, NEC / RC5 / SIRC (ROADMAP 6bis.4, IR-01). GPIO
 # is what /dev/lirc0 asks for. Side-loaded with `dbt deploy`, in no profile. A
-# board without an ir: receiver skips it at build time by capability.
+# board whose ir: declares no rx_pin (the CardPuter) skips it at build time.
 requires:
-  ir: true
+  ir_rx: true
 capabilities:
   - display
-  - ir
+  - ir_rx
 sources:
   - $SDK/display/gfx.c
   - $SDK/input/libinput.c

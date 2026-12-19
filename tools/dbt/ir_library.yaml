@@ -1,0 +1,19 @@
+# Pins for `dbt ir library fetch`. Neither set is vendored in this repository:
+# `dbt` downloads them onto the user's own SD card (SPEC-ir-03, AC32/AC33).
+irdb:
+  repo: Lucaslhm/Flipper-IRDB
+  license: CC0-1.0
+  # Commit of 2026-12-08. sha256 is that commit's archive as GitHub serves it;
+  # a different --ref is fetched without a digest check.
+  ref: 677dcea60a8bcfb4071062bbb6bf518768505628
+  sha256: 3bc85615597d532ec29601c8aafa7c4a0be34b5fde3c5d743c2336a5ef8a2f0e
+flipper_universal:
+  repo: flipperdevices/flipperzero-firmware
+  license: GPL-3.0
+  tag: 1.5.1
+  path: applications/main/infrared/resources/infrared/assets
+  files:
+    tv.ir: 540885101a9eec29afa5e532b20a77d69e4c41ccded8824519d048338817e8a1
+    ac.ir: ddee365847da70df6c2cc78b94aebe9d46b84d78c5b5d89ce0d3df4b5b205ff9
+    audio.ir: e1260c1f3a5a657f5bae870a57b4f19f1b5f0ad73c081230cb81c385ce2c60dc
+    projector.ir: 2616d095ff7f6b4d0e5d05da1f1b8bba90e9ac73daf1de40a5bf308dc15c0903

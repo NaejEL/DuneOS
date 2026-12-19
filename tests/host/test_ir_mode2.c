@@ -341,6 +341,42 @@ static void test_wake_fires_once_mid_frame_at_the_threshold(void)
     CHECK(!ir_mode2_wake_due(&m, 0));
 }
 
+/* AC12: the infrared node's ring and wake point, as drv_ir.c compiles them.
+ * The hardware delivers 64 symbols (128 runs) per chunk; the reader drains
+ * whenever a chunk end woke it. */
+static void test_a_1024_run_frame_passes_the_driver_ring_without_overflow(void)
+{
+    static uint32_t ring[IR_MODE2_RING_WORDS];
+    static uint32_t all[1100];
+    ir_mode2_t m;
+    ir_mode2_init(&m, ring, IR_MODE2_RING_WORDS, true);
+    size_t got = 0;
+    for (int i = 0; i < 1024; i++) {
+        ir_mode2_feed(&m, (i % 2) == 0 ? 0 : 1, 300u + (uint32_t)(i % 7));
+        if ((i + 1) % 128 == 0 && (i + 1) < 1024 && ir_mode2_wake_due(&m, IR_MODE2_WAKE_WORDS))
+            got += ir_mode2_pop(&m, all + got, 1100 - got);
+    }
+    ir_mode2_end(&m, 20000);
+    got += ir_mode2_pop(&m, all + got, 1100 - got);
+    CHECK_INT(got, 1025);
+    for (size_t i = 0; i < got; i++) CHECK(LIRC_MODE2(all[i]) != LIRC_MODE2_OVERFLOW);
+    CHECK_INT(LIRC_MODE2(all[1024]), LIRC_MODE2_TIMEOUT);
+}
+
+static void test_noise_that_outruns_the_reader_still_ends_the_frame(void)
+{
+    static uint32_t ring[IR_MODE2_RING_WORDS];
+    ir_mode2_t m;
+    ir_mode2_init(&m, ring, IR_MODE2_RING_WORDS, true);
+    for (int i = 0; i < 1024; i++) ir_mode2_feed(&m, (i % 2) == 0 ? 0 : 1, 300);
+    ir_mode2_end(&m, 20000);
+    size_t n = ir_mode2_count(&m);
+    CHECK_INT(n, IR_MODE2_RING_WORDS);
+    uint32_t out[IR_MODE2_RING_WORDS];
+    ir_mode2_pop(&m, out, IR_MODE2_RING_WORDS);
+    CHECK_INT(out[n - 1], LIRC_MODE2_OVERFLOW);
+}
+
 int main(void)
 {
     test_active_low_polarity();
@@ -358,5 +394,7 @@ int main(void)
     test_resume_off_keeps_the_infrared_latch();
     test_resume_waits_for_half_the_ring_to_be_free();
     test_wake_fires_once_mid_frame_at_the_threshold();
+    test_a_1024_run_frame_passes_the_driver_ring_without_overflow();
+    test_noise_that_outruns_the_reader_still_ends_the_frame();
     return t_report("test_ir_mode2");
 }
