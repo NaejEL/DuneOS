@@ -55,6 +55,11 @@ if(CONFIG_DUNEOS_DRV_SPI)
     list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_spi.c")
 endif()
 
+# /dev/dsp over the I2S peripheral (ADR 049), the same i2s_std API as on the S3.
+if(CONFIG_DUNEOS_DRV_I2S)
+    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_i2s.c")
+endif()
+
 if(CONFIG_DUNEOS_DRV_BATTERY_ADC_SIMPLE)
     list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_adc.c")
 endif()
@@ -88,6 +93,7 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_adc             # hal_adc.c
     esp_timer           # hal_time.c
     esp_driver_ledc     # hal_pwm.c
+    esp_driver_i2s      # hal_i2s.c
 )
 
 if(IDF_TARGET STREQUAL "esp32p4")

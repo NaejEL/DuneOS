@@ -13,7 +13,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_data_path test_cc1101 test_shell_fd_guard test_settings_model \
            test_fs_perm test_svc_policy test_captured_state test_app_heap \
            test_wifiscan_model test_game_intents test_pn532 test_pn532_hsu \
-           test_pcm_params test_tone test_ir_mode2 test_ir_decode test_launcher_core test_launcher_model \
+           test_pcm_params test_es8311_seq test_tone test_ir_mode2 test_ir_decode test_launcher_core test_launcher_model \
            test_ble_probe_model test_ir_encode test_ir_file test_sub_file test_sub_capture \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
            test_tvbgone test_usb_boot_mode test_usb_touch test_splash_geom test_osal_mem \
@@ -549,9 +549,16 @@ test_ble_probe_model: test_ble_probe_model.c $(DIAG_DIR)/ble_probe_model.c \
 # here is what keeps pcm_params.c free of ESP-IDF and FreeRTOS.
 AUDIO_DIR := $(KSRC)/drivers/audio
 test_pcm_params: test_pcm_params.c $(AUDIO_DIR)/pcm_params.c $(AUDIO_DIR)/pcm_params.h \
+                 $(AUDIO_DIR)/pcm_codec.c $(AUDIO_DIR)/pcm_codec.h \
                  $(KINC)/duneos/soundcard.h tassert.h
 	$(CC) $(CFLAGS) -I$(AUDIO_DIR) -I$(KINC) test_pcm_params.c \
-	    $(AUDIO_DIR)/pcm_params.c -o $@
+	    $(AUDIO_DIR)/pcm_params.c $(AUDIO_DIR)/pcm_codec.c -o $@
+
+# PORT-P4-09: the ES8311 register sequences, from the SHIPPED lib/es8311 source.
+test_es8311_seq: test_es8311_seq.c $(ROOT)/lib/es8311/es8311_seq.c \
+                 $(ROOT)/lib/es8311/include/duneos/es8311.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/lib/es8311/include test_es8311_seq.c \
+	    $(ROOT)/lib/es8311/es8311_seq.c -o $@
 
 # AUDIO-01: the shipped tone generator; the same -Werror build keeps sdk/audio
 # free of anything an app cannot link.

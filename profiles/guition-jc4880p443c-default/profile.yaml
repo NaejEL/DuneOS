@@ -13,6 +13,7 @@ apps_flash:
   - jtag_shell
   - hello_world
   - test_float
+  - test_audio
   - test_fb
   - gfx_demo
   - splash
