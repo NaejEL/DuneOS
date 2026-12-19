@@ -146,7 +146,7 @@ def test_wifi_true_on_an_s3_and_false_everywhere_stay_valid(tmp_path):
     (_board(_wifi(), sd_card={"interface": "sdmmc", "slot": 0, "width": 4, "clk_pin": 18,
                               "cmd_pin": 44, "d0_pin": 39, "d1_pin": 40, "d2_pin": 41,
                               "d3_pin": 42}), "clk_pin"),
-    (_board(_wifi(), psram_size_mb=32, display={"bus": "mipi_dsi", "rst_pin": 6}), "GPIO6"),
+    (_board(_wifi(), display={"bus": "mipi_dsi", "rst_pin": 6}), "GPIO6"),
 ])
 def test_bspgen_refuses_what_cannot_work(board, key, tmp_path, capsys):
     with pytest.raises(SystemExit) as exc:
