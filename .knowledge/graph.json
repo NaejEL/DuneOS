@@ -27771,6 +27771,71 @@
    "src": "specs/SPEC-vfs-native-01.md"
   },
   {
+   "count": 2,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-wifi-ap-01-soft-ap.md"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_VERSION_STRING",
+   "src": "specs/SPEC-wifi-ap-01-soft-ap.md"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_netif_wait_ip",
+   "src": "specs/SPEC-wifi-ap-01-soft-ap.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_sock_task_reap",
+   "src": "specs/SPEC-wifi-ap-01-soft-ap.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_vfs_task_reap",
+   "src": "specs/SPEC-wifi-ap-01-soft-ap.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_wifi_get_info",
+   "src": "specs/SPEC-wifi-ap-01-soft-ap.md"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_wifi_sta_disconnect",
+   "src": "specs/SPEC-wifi-ap-01-soft-ap.md"
+  },
+  {
+   "count": 1,
+   "dst": "esp_wifi_internal_reg_rxcb",
+   "src": "specs/SPEC-wifi-ap-01-soft-ap.md"
+  },
+  {
+   "count": 1,
+   "dst": "esp_wifi_internal_tx",
+   "src": "specs/SPEC-wifi-ap-01-soft-ap.md"
+  },
+  {
+   "count": 4,
+   "dst": "esp_wifi_set_config",
+   "src": "specs/SPEC-wifi-ap-01-soft-ap.md"
+  },
+  {
+   "count": 3,
+   "dst": "esp_wifi_set_storage",
+   "src": "specs/SPEC-wifi-ap-01-soft-ap.md"
+  },
+  {
+   "count": 1,
+   "dst": "hal_wifi_set_rx_cb",
+   "src": "specs/SPEC-wifi-ap-01-soft-ap.md"
+  },
+  {
+   "count": 2,
+   "dst": "hal_wifi_tx_packet",
+   "src": "specs/SPEC-wifi-ap-01-soft-ap.md"
+  },
+  {
    "count": 1,
    "dst": "CapabilityMissing",
    "src": "specs/SPEC-wifiscan-01-wifi-analyser-app.md"
@@ -54812,6 +54877,7 @@
    "specs/SPEC-usb-03-tembed-usb-drive.md",
    "specs/SPEC-usb-04-tembed-usb-drive-safe.md",
    "specs/SPEC-vfs-native-01.md",
+   "specs/SPEC-wifi-ap-01-soft-ap.md",
    "specs/SPEC-wifiscan-01-wifi-analyser-app.md",
    "tests/board/guition-audio.yaml",
    "tests/board/posix-05-06.yaml",
@@ -54935,7 +55001,6 @@
    "tests/host/test_gfx_font_pin.c",
    "tests/host/test_gfx_wide.c",
    "tests/host/test_glob.c",
-   "tests/host/test_i2c_cli",
    "tests/host/test_i2c_cli.c",
    "tests/host/test_i2c_decode.c",
    "tests/host/test_icon_pack.c",
