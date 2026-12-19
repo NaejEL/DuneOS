@@ -6,7 +6,7 @@
  * shown only), reads a type A card as far as it can through the read state
  * machine of sdk/nfc/nfc_reader.c — one PN532 exchange per step, so BACK
  * stops a long dictionary run within one exchange — and offers Save. Saved
- * lists /sd/nfc/*.nfc; a file opens on its info screen, where the action menu
+ * lists /sd/nfc, the .nfc files; a file opens on its info screen, where the action menu
  * renames it, deletes it (after a confirmation) or shows its NDEF records.
  *
  * Nothing here writes a tag. The key dictionary is the built-in list of public

@@ -192,7 +192,7 @@
 {"lang": "cpp", "lines": 30, "path": "apps/user/launcher_core/lc_sys.h", "sha256": "06f7b6b5f705b8aa2feeee08b1ec24b5688f7c0f99cafdd333d2e901eb084763", "size": 765}
 {"lang": "yaml", "lines": 38, "path": "apps/user/nfc/duneos.yaml", "sha256": "e44e8a498e92d514b104219d53deae3834559c8ac860bd49370cea9f5c956ddb", "size": 1287}
 {"lang": "other", "lines": 0, "path": "apps/user/nfc/icon.svg", "sha256": "08265aac4836f957b1f8a5e5266fa041156fbee77ed2623f03479ac552d59ff4", "size": 711}
-{"lang": "cpp", "lines": 902, "path": "apps/user/nfc/nfc.c", "sha256": "cad4f74871eb893daf753ffc25097da6f4462c03e9bf6ed053daa0f105ccc204", "size": 28571}
+{"lang": "cpp", "lines": 902, "path": "apps/user/nfc/nfc.c", "sha256": "5f36d8b7244927ce9c71f51df7fcad41025761bc9325cdbbc175a451c971c7e2", "size": 28581}
 {"lang": "yaml", "lines": 27, "path": "apps/user/nfc_bridge/duneos.yaml", "sha256": "c12bb346a1fe4ebb654c51dad08d4614845e8cfbcc39ce9ff9ddeac664ddd0d0", "size": 1197}
 {"lang": "cpp", "lines": 195, "path": "apps/user/nfc_bridge/nfc_bridge.c", "sha256": "492626b6e267237abd5312ccffce977f63d0368446523529641e34c416685a40", "size": 6607}
 {"lang": "yaml", "lines": 21, "path": "apps/user/nfc_read/duneos.yaml", "sha256": "04e6a9ed26df0a323bed0aa4a7ec98cbd58b75e3c892059403641dbcd043daa0", "size": 695}
