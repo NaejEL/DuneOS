@@ -442,6 +442,7 @@
 {"lang": "other", "lines": 34, "path": "cp-suite2.out", "sha256": "48d6c824ddff19be8147dddfed141324e2e34b6585ffc6e8e2acdb096bfb3398", "size": 1149}
 {"lang": "other", "lines": 34, "path": "cp-suite3.out", "sha256": "b91166f28b5fef8c83afec3d8d71548464f711292a94c5efcbc29f714fef43ae", "size": 1094}
 {"lang": "other", "lines": 401, "path": "dbt-test.out", "sha256": "9b28740cb76c28d59541d5c699ce73ead7245c556ea962878975c618f9e2603c", "size": 23687}
+{"lang": "other", "lines": 362, "path": "dbttest.out", "sha256": "1a6b5462c234f552b16ab2dcb6365f4878541c8321e13d736bfff599e3729a6c", "size": 21815}
 {"lang": "markdown", "lines": 52, "path": "docs/adr/000-process.md", "sha256": "ff77b8f41a05661d24a118c2516147325675f3dfd374feb31ec8a928d33d1357", "size": 2858}
 {"lang": "markdown", "lines": 34, "path": "docs/adr/001-error-model.md", "sha256": "646650ba0283136c280fc6ab0e75e500700973b89cde1690fad63afffe2cc5d3", "size": 3701}
 {"lang": "markdown", "lines": 59, "path": "docs/adr/002-osal-api.md", "sha256": "f7040fc7d831bb96968339ece8c2dee65e8654fbb224b1aea70492332384fc46", "size": 6445}
@@ -1224,7 +1225,7 @@
 {"lang": "yaml", "lines": 190, "path": "tests/board/posix-suite.yaml", "sha256": "4d2121d4ee6b283fb4da7c82eaffbd8da9df02c9d89d36ba663b362c31833224", "size": 4793}
 {"lang": "shell", "lines": 84, "path": "tests/board/script04.sh", "sha256": "95870ebc701b869f72afa49d45f6c157e13ba4c037fdc752a1b999e789de39de", "size": 1691}
 {"lang": "yaml", "lines": 31, "path": "tests/board/smoke.yaml", "sha256": "2bf9461a1168c87f45ae6837408d366301c7a510a8a257d20825e5888121ee38", "size": 736}
-{"lang": "other", "lines": 1408, "path": "tests/host/Makefile", "sha256": "cb9561883b6aa1dcdc529b1ed9e44179d26e3bd07052282573a37b9259a81652", "size": 83828}
+{"lang": "other", "lines": 1411, "path": "tests/host/Makefile", "sha256": "20cddf90756a14c6f41cc0044887ecdf0c2830bdf8f578a9608bff8d7ef8fbba", "size": 84065}
 {"lang": "cpp", "lines": 22, "path": "tests/host/bin_host_main.c", "sha256": "f508116405d78f1b2dc814a559fb56c91b8b18ea4f95e7400fab15c6cf6a1050", "size": 390}
 {"lang": "cpp", "lines": 58, "path": "tests/host/dap_open_check.c", "sha256": "00e5fee44f74e1f69ca953c7595a091443a65c06d2cdbc3c9648a43bfe47331e", "size": 2303}
 {"lang": "cpp", "lines": 501, "path": "tests/host/elf_corpus.c", "sha256": "3f8c1b3bf167e6088c0f903761593c0a09623459e6d516ccdea23f79f50d37cc", "size": 18319}

@@ -40,13 +40,16 @@ TESTS += test_rf_tx_pack test_sub_rolling test_sub_decode test_sub_encode test_s
 PSX_DIR   := $(ROOT)/apps/user/posix_suite
 PSX_AREAS := threads sync time timeconv fs fdio signals spawn sockets libc libcfmt mathexp mathpow mathsin mathatan mathhyp mathahyp mathsinf mathhypf mathspecial mathgamma mathlgamma mathexpf mathspecialf mathround matharith
 PSX_BINS  := $(addprefix posix_suite/run_,$(PSX_AREAS))
+# glibc's fortified write() is warn_unused_result; the harness writes to stdout and has
+# nothing to do on a short write, and its sources are digested into the board results.
+PSX_CFLAGS := -Wno-unused-result
 
 posix_suite/test_psx_harness: posix_suite/test_psx_harness.c $(PSX_DIR)/harness/psx.c $(PSX_DIR)/harness/psx.h tassert.h
-	$(CC) $(CFLAGS) -DPSX_HOST -pthread -I$(PSX_DIR)/harness posix_suite/test_psx_harness.c $(PSX_DIR)/harness/psx.c -o $@
+	$(CC) $(CFLAGS) $(PSX_CFLAGS) -DPSX_HOST -pthread -I$(PSX_DIR)/harness posix_suite/test_psx_harness.c $(PSX_DIR)/harness/psx.c -o $@
 
 define psx_rule
 posix_suite/run_$(1): $(PSX_DIR)/$(1)/$(1).c $(PSX_DIR)/harness/psx.c $(PSX_DIR)/harness/psx_net.c $(PSX_DIR)/harness/psx.h posix_suite/host_main.c
-	$$(CC) $$(CFLAGS) -DPSX_HOST -pthread -I$(PSX_DIR)/harness $$< $(PSX_DIR)/harness/psx.c $(PSX_DIR)/harness/psx_net.c \
+	$$(CC) $$(CFLAGS) $$(PSX_CFLAGS) -DPSX_HOST -pthread -I$(PSX_DIR)/harness $$< $(PSX_DIR)/harness/psx.c $(PSX_DIR)/harness/psx_net.c \
 	    posix_suite/host_main.c -lm -o $$@
 endef
 $(foreach area,$(PSX_AREAS),$(eval $(call psx_rule,$(area))))

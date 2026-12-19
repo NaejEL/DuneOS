@@ -6702,6 +6702,226 @@
   },
   {
    "count": 1,
+   "dst": "posix_spawn_file_actions_addclose",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawn_file_actions_adddup2",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawn_file_actions_destroy",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawn_file_actions_init",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 3,
+   "dst": "posix_spawnattr_destroy",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getflags",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getpgroup",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getschedparam",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getschedpolicy",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getsigdefault",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getsigmask",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 3,
+   "dst": "posix_spawnattr_init",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setflags",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setpgroup",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setschedparam",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setschedpolicy",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setsigdefault",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setsigmask",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_attr_destroy",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_attr_getdetachstate",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_attr_getstacksize",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_attr_setdetachstate",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_attr_setstacksize",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 2,
+   "dst": "pthread_condattr_destroy",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_condattr_getclock",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 2,
+   "dst": "pthread_condattr_init",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_condattr_setclock",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_getspecific",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_key_create",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_key_delete",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_mutex_destroy",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_mutex_init",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 2,
+   "dst": "pthread_mutex_lock",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_mutex_trylock",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 2,
+   "dst": "pthread_mutex_unlock",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_mutexattr_destroy",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_mutexattr_init",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 2,
+   "dst": "pthread_rwlock_init",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_rwlockattr_destroy",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_rwlockattr_init",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_setcancelstate",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_setcanceltype",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_setspecific",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_testcancel",
+   "src": "dbttest.out"
+  },
+  {
+   "count": 1,
    "dst": "ESP_ERR_WIFI_NOT_INIT",
    "src": "docs/adr/001-error-model.md"
   },
@@ -56187,6 +56407,7 @@
    "cp-suite2.out",
    "cp-suite3.out",
    "dbt-test.out",
+   "dbttest.out",
    "docs/adr/000-process.md",
    "docs/adr/001-error-model.md",
    "docs/adr/002-osal-api.md",
