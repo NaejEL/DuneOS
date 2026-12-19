@@ -68,9 +68,14 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
   logic:               Bare key, no value. Presence enables /dev/logic0
                        (CONFIG_DUNEOS_DRV_LOGIC, ADR 020).
   audio:               ADR 049. `speaker` enables /dev/dsp (CONFIG_DUNEOS_DRV_I2S);
-                       `mic` is validated, not modelled yet (no capture).
+                       a PDM `mic` is validated, not modelled (no capture).
     speaker: { type: i2s, bclk_pin: N, ws_pin: N, dout_pin: N, chip: <text> }
     mic:     { type: pdm, clk_pin: N, data_pin: N, chip: <text> }
+                       A codec board (ADR 049 addendum) adds, together:
+    speaker: { ..., mclk_pin: N, pa_pin: N, pa_active: high|low }
+    mic:     { type: codec, din_pin: N, chip: <text> }   (clocks are the speaker's)
+    codec:   { chip: es8311, i2c_id: 0, addr: 0x18 }
+                       and enables CONFIG_DUNEOS_DRV_I2S_CODEC and capture.
                        `chip` is a free-text note, never emitted. An audio pin
                        equal to a pin any other section declares, or to
                        another pin of its own block, is refused; mic and
@@ -290,10 +295,14 @@ def is_watchdog_policy_symbol(sym: str) -> bool:
             and canon not in WATCHDOG_POLICY_ALLOWED)
 
 
-AUDIO_BLOCKS = {
-    "speaker": ("i2s", ("bclk_pin", "ws_pin", "dout_pin")),
-    "mic":     ("pdm", ("clk_pin", "data_pin")),
-}
+AUDIO_SECTIONS = ("speaker", "mic", "codec")
+AUDIO_SPEAKER_PINS = ("bclk_pin", "ws_pin", "dout_pin")
+AUDIO_SPEAKER_CODEC_PINS = ("mclk_pin", "pa_pin")
+AUDIO_PDM_MIC_PINS = ("clk_pin", "data_pin")
+AUDIO_CODEC_MIC_PINS = ("din_pin",)
+AUDIO_CODEC_CHIPS = ("es8311",)
+AUDIO_PA_ACTIVE = ("high", "low")
+AUDIO_I2C_ADDR_RANGE = (0x08, 0x77)
 
 
 def _declared_pins(node, owner: str):
@@ -325,48 +334,130 @@ def _has_subghz_rx(board: dict) -> bool:
             and "gdo2_pin" in lora)
 
 
+def _audio_gpio(audio, block, key, yaml_path, optional=False):
+    v = audio[block].get(key)
+    if v is None and optional:
+        return None
+    if isinstance(v, bool) or not isinstance(v, int) or v < 0:
+        die(f"'{yaml_path}' audio.{block}.{key} must be a GPIO number, got {v!r}")
+    return v
+
+
 def validate_audio(board: dict, yaml_path: Path) -> None:
     audio = board.get("audio")
     if audio is None:
         return
     if not isinstance(audio, dict) or not audio:
-        die(f"'{yaml_path}' audio must map 'speaker' and/or 'mic' to a block")
-    unknown = sorted(set(audio) - set(AUDIO_BLOCKS))
+        die(f"'{yaml_path}' audio must map 'speaker', 'mic' and/or 'codec' to a block")
+    unknown = sorted(set(audio) - set(AUDIO_SECTIONS))
     if unknown:
         die(f"'{yaml_path}' audio has unknown block(s) {', '.join(unknown)}; "
-            f"valid: {', '.join(AUDIO_BLOCKS)}")
-    for block, (bus, pins) in AUDIO_BLOCKS.items():
-        cfg = audio.get(block)
-        if cfg is None:
-            continue
-        if not isinstance(cfg, dict):
+            f"valid: {', '.join(AUDIO_SECTIONS)}")
+    for block in AUDIO_SECTIONS:
+        if block in audio and not isinstance(audio[block], dict):
             die(f"'{yaml_path}' audio.{block} must be a mapping")
-        extra = sorted(set(cfg) - set(pins) - {"type", "chip"})
+
+    spk = audio.get("speaker")
+    mic = audio.get("mic")
+    codec = audio.get("codec")
+
+    pins: dict = {}   # block -> [key, ...] of the GPIOs it declares
+    if spk is not None:
+        extra = sorted(set(spk) - set(AUDIO_SPEAKER_PINS) - set(AUDIO_SPEAKER_CODEC_PINS)
+                       - {"type", "chip", "pa_active"})
         if extra:
-            die(f"'{yaml_path}' audio.{block} has unknown key(s) {', '.join(extra)}; "
-                f"valid: type, {', '.join(pins)}, chip")
-        if cfg.get("type") != bus:
-            die(f"'{yaml_path}' audio.{block}.type must be '{bus}', "
-                f"got {cfg.get('type')!r}")
-        for key in pins:
-            v = cfg.get(key)
-            if isinstance(v, bool) or not isinstance(v, int) or v < 0:
-                die(f"'{yaml_path}' audio.{block}.{key} must be a GPIO number, got {v!r}")
+            die(f"'{yaml_path}' audio.speaker has unknown key(s) {', '.join(extra)}; "
+                f"valid: type, {', '.join(AUDIO_SPEAKER_PINS)}, "
+                f"{', '.join(AUDIO_SPEAKER_CODEC_PINS)}, pa_active, chip")
+        if spk.get("type") != "i2s":
+            die(f"'{yaml_path}' audio.speaker.type must be 'i2s', got {spk.get('type')!r}")
+        keys = list(AUDIO_SPEAKER_PINS)
+        for key in AUDIO_SPEAKER_PINS:
+            _audio_gpio(audio, "speaker", key, yaml_path)
+        for key in AUDIO_SPEAKER_CODEC_PINS:
+            if key in spk:
+                if codec is None:
+                    die(f"'{yaml_path}' audio.speaker.{key} is only meaningful behind a "
+                        f"codec: declare audio.codec or remove it.")
+                _audio_gpio(audio, "speaker", key, yaml_path)
+                keys.append(key)
+        if "pa_active" in spk:
+            if "pa_pin" not in spk:
+                die(f"'{yaml_path}' audio.speaker.pa_active needs audio.speaker.pa_pin")
+            if spk["pa_active"] not in AUDIO_PA_ACTIVE:
+                die(f"'{yaml_path}' audio.speaker.pa_active must be one of "
+                    f"{', '.join(AUDIO_PA_ACTIVE)}, got {spk['pa_active']!r}")
+        pins["speaker"] = keys
+
+    if mic is not None:
+        mtype = mic.get("type")
+        if mtype not in ("pdm", "codec"):
+            die(f"'{yaml_path}' audio.mic.type must be 'pdm' or 'codec', got {mtype!r}")
+        if mtype == "pdm":
+            allowed = AUDIO_PDM_MIC_PINS
+            if "din_pin" in mic:
+                die(f"'{yaml_path}' audio.mic.din_pin belongs to a codec-backed mic; a "
+                    f"PDM mic has clk_pin and data_pin.")
+        else:
+            allowed = AUDIO_CODEC_MIC_PINS
+            for key in AUDIO_PDM_MIC_PINS:
+                if key in mic:
+                    die(f"'{yaml_path}' audio.mic.{key} is not allowed on a codec-backed "
+                        f"mic: it takes the speaker's clocks and only needs din_pin.")
+            if codec is None:
+                die(f"'{yaml_path}' audio.mic of type codec needs an audio.codec block")
+            if spk is None:
+                die(f"'{yaml_path}' audio.mic of type codec needs audio.speaker: it "
+                    f"shares the speaker's clocks")
+        extra = sorted(set(mic) - set(allowed) - {"type", "chip"})
+        if extra:
+            die(f"'{yaml_path}' audio.mic has unknown key(s) {', '.join(extra)}; "
+                f"valid: type, {', '.join(allowed)}, chip")
+        for key in allowed:
+            _audio_gpio(audio, "mic", key, yaml_path)
+        pins["mic"] = list(allowed)
+
+    if codec is not None:
+        extra = sorted(set(codec) - {"chip", "i2c_id", "addr"})
+        if extra:
+            die(f"'{yaml_path}' audio.codec has unknown key(s) {', '.join(extra)}; "
+                f"valid: chip, i2c_id, addr")
+        if codec.get("chip") not in AUDIO_CODEC_CHIPS:
+            die(f"'{yaml_path}' audio.codec.chip must be one of "
+                f"{', '.join(AUDIO_CODEC_CHIPS)}, got {codec.get('chip')!r}")
+        i2c_id = codec.get("i2c_id")
+        declared = [b.get("id") for b in (board.get("i2c") or []) if isinstance(b, dict)]
+        if isinstance(i2c_id, bool) or not isinstance(i2c_id, int) or i2c_id not in declared:
+            die(f"'{yaml_path}' audio.codec.i2c_id {i2c_id!r} is not an i2c bus this board "
+                f"declares (declared: {declared or 'none'})")
+        if i2c_id != 0:
+            die(f"'{yaml_path}' audio.codec.i2c_id must be 0: the kernel I2C stack is "
+                f"single-bus")
+        addr = codec.get("addr")
+        lo, hi = AUDIO_I2C_ADDR_RANGE
+        if isinstance(addr, bool) or not isinstance(addr, int) or not lo <= addr <= hi:
+            die(f"'{yaml_path}' audio.codec.addr must be a 7-bit I2C address "
+                f"{lo:#04x}..{hi:#04x}, got {addr!r}")
+        if spk is None or "mclk_pin" not in spk:
+            die(f"'{yaml_path}' audio.codec needs audio.speaker.mclk_pin: the kernel "
+                f"sends MCLK to the codec")
+        if mic is None or mic.get("type") != "codec":
+            die(f"'{yaml_path}' audio.codec needs an audio.mic of type codec")
+
+    for block, keys in pins.items():
         seen = {}
-        for key in pins:
-            if cfg[key] in seen:
-                die(f"'{yaml_path}' GPIO{cfg[key]} is claimed by both "
-                    f"audio.{block}.{seen[cfg[key]]} and audio.{block}.{key}; "
+        for key in keys:
+            pin = audio[block][key]
+            if pin in seen:
+                die(f"'{yaml_path}' GPIO{pin} is claimed by both "
+                    f"audio.{block}.{seen[pin]} and audio.{block}.{key}; "
                     f"each signal needs its own pin.")
-            seen[cfg[key]] = key
+            seen[pin] = key
 
     others = list(_declared_pins({k: v for k, v in board.items() if k != "audio"}, ""))
-    for block, (_, pins) in AUDIO_BLOCKS.items():
-        cfg = audio.get(block)
-        if cfg is None:
-            continue
-        for key in pins:
-            pin = cfg[key]
+    for block, keys in pins.items():
+        for key in keys:
+            pin = audio[block][key]
             for other_pin, owner in others:
                 if other_pin == pin:
                     die(f"'{yaml_path}' GPIO{pin} is claimed by both "
@@ -1145,8 +1236,24 @@ def generate(board: dict) -> str:
             _define("DUNEOS_AUDIO_BCLK_PIN", spk["bclk_pin"]),
             _define("DUNEOS_AUDIO_WS_PIN",   spk["ws_pin"]),
             _define("DUNEOS_AUDIO_DOUT_PIN", spk["dout_pin"]),
-            "",
         ]
+        codec = (board.get("audio") or {}).get("codec")
+        if codec:
+            mic = board["audio"]["mic"]
+            lines += [
+                _define("DUNEOS_AUDIO_MCLK_PIN", spk["mclk_pin"]),
+                _define("DUNEOS_AUDIO_DIN_PIN", mic["din_pin"]),
+                _define("DUNEOS_AUDIO_CODEC_ES8311", 1),
+                _define("DUNEOS_AUDIO_CODEC_I2C_ID", codec["i2c_id"]),
+                _define("DUNEOS_AUDIO_CODEC_ADDR", f"{codec['addr']:#04x}"),
+            ]
+            if "pa_pin" in spk:
+                lines += [
+                    _define("DUNEOS_AUDIO_PA_PIN", spk["pa_pin"]),
+                    _define("DUNEOS_AUDIO_PA_ACTIVE_HIGH",
+                            spk.get("pa_active", "high") == "high"),
+                ]
+        lines.append("")
 
     # ----- Power: screen idle policy (PWR-01) -----
     power = board.get("power") or {}
@@ -1704,6 +1811,8 @@ def generate_sdkconfig_board(board: dict) -> str:
 
     if (board.get("audio") or {}).get("speaker"):
         lines += ["CONFIG_DUNEOS_DRV_I2S=y", ""]
+    if (board.get("audio") or {}).get("codec"):
+        lines += ["CONFIG_DUNEOS_DRV_I2S_CODEC=y", ""]
 
     raw_buses = board_facts.raw_spi_buses(board)
     if raw_buses:

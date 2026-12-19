@@ -2051,9 +2051,10 @@ the other board-gated items of §6bis and §6ter.
 - [~] **PORT-P4-02, SD card on the Guition over SDMMC slot 0, 4-bit** ([spec](specs/SPEC-port-p4-02-sdmmc.md)): `sd_card: {interface: sdmmc, ...}` in bspgen (P4 only, LDO channel 4 at 3.3 V), the legacy SDMMC host in `vfs.c` behind the board's `DUNEOS_SD_SDMMC`, every command under the SD lock and the `sd/xfer` section, the slot rebuilt per card, a dead mount replaced on remount. SPI path and Xtensa boards unchanged. Board re-run of the hot pull open (§6).
 - [ ] **hal_sd.h**: the SD host (SPI and SDMMC) sits in `vfs.c` as direct ESP-IDF use; a port outside ESP-IDF (Phase 29) needs it behind a HAL interface.
 - [~] **PORT-P4-05** ([spec](specs/SPEC-port-p4-05-wifi.md)): Guition WiFi, board run passed.
+- [~] **PORT-P4-09** ([spec](specs/SPEC-port-p4-09-audio.md)): Guition audio, board run passed.
 - [~] **PORT-P4-03, Guition MIPI-DSI display** ([spec](specs/SPEC-port-p4-03-dsi-display.md), [ADR 075](docs/adr/075-mipi-dsi-framebuffer-and-wide-screens.md)): portrait 480x800 `/dev/fb0`, rotation 0, vsync-flipped DPI buffers; scale by short side; libgfx/ui past 320 px. Gates done, board run open (§6). Open: panel sleep, `shot`, a runtime orientation switch (apps re-read `FB_GET_INFO`).
 - [x] **PORT-P4-08, P4 apps are hard-float** ([spec](specs/SPEC-port-p4-08-hardfloat.md), [ADR 072](docs/adr/072-riscv32-arch-layer.md) decision 4): `-mabi=ilp32f` from the cpu's ISA string, float ABI checked at build and load, the four branch relocations applied, `math.h` linkable (float-only `*f` code on the P4), FPU save area in the stack size, app `test_float`. Gates done, Xtensa bytes unchanged, board run passed (§6). No ABI bump.
-- [ ] **Next slices, from the driver gap**: GT911 touch (RST/INT disputed: 22/21 or 3/none); ES8311 audio (I2S 13/12/10/9/48, PA 11); the C6 over SDIO (esp_hosted); battery on GPIO53; USB HS OTG; app crash containment on RISC-V; the C6 reference board.
+- [ ] **Next slices, from the driver gap**: GT911 touch; battery on GPIO53; USB HS OTG; app crash containment on RISC-V; the C6 reference board.
 - [ ] **Smoke test**: a RISC-V `hello_world.dap` on the C6 and the P4. The loader must reject an Xtensa `.dap` with a clear message.
 
 > **What this phase proves**: an Espressif RISC-V chip = only a new `board.yaml`. `arch/riscv32/` covers the C3, C6, H2 and P4 — no duplication.
