@@ -136,6 +136,7 @@ apps_sd:
 - wc
 - edit
 - gpio
+- i2c
 - restart
 # SHOTS-01: screen capture (`shot arm` / `shot NAME`, driven by `dbt screenshot`).
 - shot

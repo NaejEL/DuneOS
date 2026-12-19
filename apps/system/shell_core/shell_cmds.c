@@ -275,7 +275,7 @@ static void cmd_help(void)
     sh_emitln("Globs:      *  ?  [..]   (expanded against the filesystem)");
     sh_emitln("External (/bin/ or /sd/bin/):");
     sh_emitln("  ls cat cp head tail touch wc du df grep sed find");
-    sh_emitln("  mkdir(-p) rm(-rf) mv  free klog gpio battery");
+    sh_emitln("  mkdir(-p) rm(-rf) mv  free klog gpio i2c battery");
     sh_emitln("  services restart reboot input ping");
 }
 #endif

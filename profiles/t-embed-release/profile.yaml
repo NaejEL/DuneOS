@@ -37,6 +37,7 @@ apps_flash:
 - input
 - klog
 - gpio
+- i2c
 - battery
 - tail
 - mkdir
