@@ -535,7 +535,7 @@
 {"lang": "markdown", "lines": 192, "path": "docs/dev/usb-msc-shared-spi.md", "sha256": "b859f77554a6a315485d8d46ccfb4bde661e4b8ed2d9636158d82df6e1aa8a62", "size": 12526}
 {"lang": "markdown", "lines": 246, "path": "docs/dev/usb-mtp.md", "sha256": "5af11132f05e40e7c3254417d81f36d7f1388086ae6174b7f025a3e9215df1dc", "size": 16929}
 {"lang": "markdown", "lines": 92, "path": "docs/dev/writing-a-launcher-front.md", "sha256": "16343777f923b737bdc2c83576a02857a40b8d4cface3b3aa6f7605e8bb2c76f", "size": 5103}
-{"lang": "markdown", "lines": 262, "path": "docs/dev/writing-an-app.md", "sha256": "abfaacb92375775505547865b9817ffc6ff310e06c6a4b2283bb4eebf1388a9f", "size": 12355}
+{"lang": "markdown", "lines": 263, "path": "docs/dev/writing-an-app.md", "sha256": "f971ff5517e0c80c37e3f9244b5e77934877080d144d9f0af94ba3c5cb0c3ace", "size": 12438}
 {"lang": "markdown", "lines": 69, "path": "docs/index.md", "sha256": "f57083bfc4aefba302e36ad8a039569401e77cac9ee6aa87b649b85adac67e7b", "size": 4091}
 {"lang": "ts", "lines": 107, "path": "docs/javascripts/flash.js", "sha256": "7bc1e475b58f800497e298264151bb6699bf31d53357ab6a2b3a6fe0e8067fc7", "size": 3581}
 {"lang": "markdown", "lines": 116, "path": "docs/nfc-usb-relay.md", "sha256": "f0eaa1c3a44d6ec3ecb159d65cf19c90f8a592b7bb2544e3122cd437c35ef9bf", "size": 5423}

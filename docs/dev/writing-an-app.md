@@ -206,7 +206,8 @@ An app can open a WiFi network of its own and serve pages on it with the SDK's
   `ps` prints. Read it from a file with `psk_file_read()` from
   `$SDK/net/psk_file.c` (list it in `sources:` and declare `FS_READ`).
 - On a board whose WiFi runs on a companion chip (the hosted radio) there is no
-  access point mode: every call returns `-ENOTSUP`.
+  access point mode: `duneos_wifi_ap_start()` returns `-ENOTSUP`, while stop,
+  status and clients succeed and report no access point.
 
 See [Access point and HTTP server](sdk/http-server.md) for the details and the
 HTTP server.
