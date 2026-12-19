@@ -15,6 +15,7 @@
  */
 #include "duneos/hal_ir.h"
 #include "duneos/lirc_ioctl.h"
+#include "duneos/rf_tx_pack.h"
 
 #include "driver/rmt_common.h"
 #include "driver/rmt_encoder.h"
@@ -84,7 +85,8 @@ static bool on_recv(rmt_channel_handle_t chan, const rmt_rx_done_event_data_t *e
         r->ops->run(r->ctx, s->level0, s->duration0);
         r->ops->run(r->ctx, s->level1, s->duration1);
     }
-    if (!ev->flags.is_last) return false;
+    if (!ev->flags.is_last)
+        return r->ops->chunk_end ? r->ops->chunk_end(r->ctx) : false;
 
     bool woken = r->ops->frame_end(r->ctx);
     if (atomic_load(&r->rearm))
@@ -294,3 +296,103 @@ int duneos_hal_ir_tx_send(uint32_t carrier_hz, uint32_t duty_pct,
     if (err != ESP_OK) return to_errno(err);
     return 0;
 }
+
+/* ----- sub-GHz transmit -------------------------------------------------- */
+
+#ifdef CONFIG_DUNEOS_DRV_SUBGHZ_RX
+static rmt_channel_handle_t s_rf_chan;
+static rmt_encoder_handle_t s_rf_enc;
+static rf_tx_pack_t         s_rf_pack;
+
+/* Runs in the RMT interrupt each time the hardware has room: the symbols are
+ * made from the caller's words on the fly, so a frame of any length needs no
+ * symbol array. */
+static size_t rf_encode(const void *data, size_t data_size, size_t written,
+                        size_t free_syms, rmt_symbol_word_t *symbols, bool *done,
+                        void *arg)
+{
+    (void)arg;
+    if (written == 0) rf_tx_pack_init(&s_rf_pack, data, data_size / sizeof(uint32_t));
+    uint32_t tmp[16];
+    size_t   n = 0;
+    bool     fin = false;
+    while (n < free_syms && !fin) {
+        size_t room = free_syms - n < 16 ? free_syms - n : 16;
+        size_t got = rf_tx_pack_step(&s_rf_pack, tmp, room, &fin);
+        for (size_t i = 0; i < got; i++) symbols[n + i].val = tmp[i];
+        n += got;
+        if (got == 0) break;
+    }
+    *done = fin;
+    return n;
+}
+
+int duneos_hal_rf_tx_claim(int pin)
+{
+    if (s_rf_chan) return -EBUSY;
+    if (pin < 0) return -EINVAL;
+
+    const rmt_tx_channel_config_t cfg = {
+        .gpio_num          = (gpio_num_t)pin,
+        .clk_src           = RMT_CLK_SRC_DEFAULT,
+        .resolution_hz     = s_resolution_hz,
+        .mem_block_symbols = 64,
+        .trans_queue_depth = 1,
+        .flags             = { .init_level = 0 },
+    };
+    rmt_channel_handle_t chan = NULL;
+    esp_err_t err = rmt_new_tx_channel(&cfg, &chan);
+    if (err != ESP_OK) return to_errno(err);
+
+    const rmt_simple_encoder_config_t ecfg = {
+        .callback       = rf_encode,
+        .min_chunk_size = 64,
+    };
+    rmt_encoder_handle_t enc = NULL;
+    err = rmt_new_simple_encoder(&ecfg, &enc);
+    if (err == ESP_OK) err = rmt_enable(chan);
+    if (err != ESP_OK) {
+        if (enc) rmt_del_encoder(enc);
+        rmt_del_channel(chan);
+        return to_errno(err);
+    }
+    s_rf_chan = chan;
+    s_rf_enc  = enc;
+    return 0;
+}
+
+int duneos_hal_rf_tx_release(void)
+{
+    if (!s_rf_chan) return 0;
+    (void)rmt_disable(s_rf_chan);
+    if (s_rf_enc) {
+        rmt_del_encoder(s_rf_enc);
+        s_rf_enc = NULL;
+    }
+    esp_err_t err = rmt_del_channel(s_rf_chan);
+    if (err != ESP_OK) return to_errno(err);
+    s_rf_chan = NULL;
+    return 0;
+}
+
+int duneos_hal_rf_tx_send(const void *words, size_t n)
+{
+    if (!s_rf_chan || !words || n == 0) return -EINVAL;
+
+    uint64_t us = rf_tx_total_us(words, n);
+    if (us == 0) return -EINVAL;
+
+    const rmt_transmit_config_t tx = { .loop_count = 0, .flags = { .eot_level = 0 } };
+    esp_err_t err = rmt_transmit(s_rf_chan, s_rf_enc, words, n * sizeof(uint32_t), &tx);
+    if (err != ESP_OK) return to_errno(err);
+
+    uint64_t wait_ms = us / 1000u + 1000u;
+    err = rmt_tx_wait_all_done(s_rf_chan, wait_ms > INT32_MAX ? INT32_MAX : (int)wait_ms);
+    if (err != ESP_OK) return err == ESP_ERR_TIMEOUT ? -ETIMEDOUT : to_errno(err);
+    return 0;
+}
+#else
+int duneos_hal_rf_tx_claim(int pin) { (void)pin; return -ENODEV; }
+int duneos_hal_rf_tx_release(void) { return 0; }
+int duneos_hal_rf_tx_send(const void *words, size_t n) { (void)words; (void)n; return -ENODEV; }
+#endif

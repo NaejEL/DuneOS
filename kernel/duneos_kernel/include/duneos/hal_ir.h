@@ -24,6 +24,10 @@
 typedef struct {
     void (*run)(void *ctx, int level, uint32_t duration_us);
     bool (*frame_end)(void *ctx);
+    /* Optional. Called after the runs of every hardware chunk that does not
+     * end the frame, so a line that never idles can still wake its reader;
+     * returns true when it woke a task that must preempt the ISR. */
+    bool (*chunk_end)(void *ctx);
 } duneos_hal_ir_rx_ops_t;
 
 /* The receivers. DUNEOS_HAL_IR_RX_SUBGHZ exists only where the kernel builds
@@ -66,3 +70,22 @@ int duneos_hal_ir_tx_release(void);
  * exceeds the hardware symbol budget. */
 int duneos_hal_ir_tx_send(uint32_t carrier_hz, uint32_t duty_pct,
                           const uint32_t *words, size_t n);
+
+/* ----- sub-GHz transmit (RMT TX, no carrier, SUBGHZ-04) ------------------- */
+
+/* Claims a second, unmodulated transmitter on `pin` (the CC1101's async data
+ * input), separate from the infrared one so both can be held at once. The pin
+ * idles low. -EBUSY if already claimed, -EINVAL on a bad pin, -ENOMEM /
+ * -ENODEV when the RMT channel or encoder cannot be allocated. */
+int duneos_hal_rf_tx_claim(int pin);
+
+/* Releases it. Safe to call when not claimed. */
+int duneos_hal_rf_tx_release(void);
+
+/* Emits `n` LIRC mode2 words, one 1 µs tick per microsecond, any length: the
+ * words are packed into RMT symbols from the interrupt as the hardware
+ * drains, runs of 32768 µs or more are split, never clamped. `words` is read
+ * until the call returns and need not be word-aligned. Blocks until the
+ * frame is on the wire, then leaves the pin low. -EINVAL if not claimed or on
+ * an empty frame, -ETIMEDOUT if the hardware stalls. */
+int duneos_hal_rf_tx_send(const void *words, size_t n);

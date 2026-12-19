@@ -1,6 +1,6 @@
 # SPEC — SUBGHZ-04: Sub-GHz at Flipper / Bruce level on the T-Embed CC1101 (Read, Read RAW, Saved, Analyzer, Add Manually)
 
-Status: APPROVED (orchestrator under the owner's autonomy mandate, 2026-12-19: every open-question default taken; Q2 region bands and Q3 rolling-code RAW refusal flagged to the owner for review before S2 merges)
+Status: APPROVED (orchestrator under the owner's autonomy mandate, 2026-12-19: every open-question default taken, except Q2 and Q3, which the owner answered the same day: no region lock, and a rolling-code RAW is sent after a warning and a confirmation)
 Blocking questions: none
 Files scope: specs/SPEC-subghz-04-*.md, sdk/radio/**, apps/user/subghz/**, apps/user/subghz_replay/**, apps/user/subghz_scan/**, profiles/t-embed-full/profile.yaml, kernel/duneos_kernel/src/drivers/ir/**, kernel/duneos_kernel/include/duneos/hal_ir.h, kernel/duneos_kernel/include/duneos/lirc_ioctl.h, kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/CMakeLists.txt, kernel/duneos_kernel/src/fs_perm.c, arch/xtensa_esp32s3/hal/hal_ir.c, tools/duneos-bspgen.py, tools/dbt/boardgen.py, tools/dbt/libc_pure.yaml, tools/dbt/tests/**, tests/host/**, docs/adr/071-subghz-raw-capture.md, docs/adr/0NN-subghz-*.md, docs/adr/README.md, docs/adr/047-fs-read-and-device-bits-at-call-time.md, docs/dev/**, docs/user/**, sdk/input/include/duneos/input.h, ROADMAP.md, CHANGELOG.md, .github/workflows/ci.yml
 Delivered when: the host and build gates pass for every slice, the headless T-Embed board checks of each slice (marked [board, headless]) pass before that slice merges (LEG-37: kernel/HAL change on a physical board), and the owner's bench session (BR1–BR8, one scripted session, see the board-run list) is recorded in ROADMAP §6. Slices 1–2 are usable alone, without the later slices.
@@ -107,18 +107,16 @@ The rgkb index is up to date (not stale). There are no rgkb notes on this subjec
    - KeeLoq is **recognition only**: a frame is labelled "KeeLoq (rolling code)" and shown with no decryption, no encoder and no transmit.
    - The decoders operate on the same signed-µs sample arrays as RAW.
 6. **RSSI threshold for Read RAW.** Recording keeps samples only while measured RSSI is at or above a user threshold, plus a hold time. A pure gating function decides from an RSSI timeline and the sample durations.
-7. **Region table.**
-   - A pure table maps a region to allowed TX bands. Transmit outside the region's bands is refused with `-EPERM` and a message showing the frequency; receive is allowed on all chip bands.
-   - Region selection and defaults: Q2.
+7. **No region lock (owner decision, Q2).** Transmit is allowed on every frequency the CC1101 can tune (the chip bands of `cc1101_freq_word`); compliance with local radio rules is the user's responsibility, stated once in the user documentation. A frequency outside the chip bands is `-EINVAL` and nothing is sent. The app shows the frequency before it sends. There is no region table, no "choose a region first" rule and no region Settings item.
 8. **Frequency handling.** A frequency list (Flipper's default list as the shipped default), free frequency entry in kHz steps inside the chip bands, and a hopper list for Read.
 9. **App(s)** (Q6, default: one app `subghz` replacing `subghz_replay` and `subghz_scan`). Intents only (rotary + buttons, ADR 042). Menu:
    - **Read**: decode live, with optional hopping; Save a decoded key as a Key file.
    - **Read RAW**: frequency, preset, RSSI threshold, a live RSSI and sample counter; REC / stop / Save / discard.
-   - **Saved**: sorted list; Send (TX region check), Rename, Delete (with confirm), Info (all fields, sample count, duration).
+   - **Saved**: sorted list; Send (frequency shown before sending), Rename, Delete (with confirm), Info (all fields, sample count, duration).
    - **Frequency Analyzer**: the strongest frequency over the list, with RSSI and a hold time; "use in Read / Read RAW".
    - **Spectrum** (Bruce-style): the existing RSSI sweep over a selectable span.
    - **Add Manually**: static protocols only; pick protocol, frequency and key value, then save a Key file.
-   - **Settings**: region (view/select per Q2), TX power, default preset.
+   - **Settings**: TX power, default preset.
    - Save names are edited with `sdk/ui/ui_text_entry.c` + `ui_vkbd.c`. Default name: `<Protocol>_<NNN>` or `RAW_<NNN>`. Characters `[A-Za-z0-9_-]`, at most 40, saved as `/sd/subghz/<name>.sub`. A name in use is refused, never overwritten silently.
 10. **Docs**: an ADR (the capture and TX amendment to ADR 071), `docs/user/` page "Sub-GHz", `docs/dev/the-sdk.md` radio section, ROADMAP 6bis.1, CHANGELOG.
 
@@ -144,7 +142,7 @@ Host gates: `make -C tests/host test` and `python3 tools/dbt.py test` pass, and 
 **Decoders and encoders (`tests/host/test_sub_decode`, `tests/host/test_sub_encode`)**
 - [ ] AC7 — For each static protocol in Scope 5, a hand-made RAW fixture of at least 3 repeated frames decodes to the expected protocol, bit count and key. This also holds with ±20% timing jitter and with 200 random noise samples before and after.
 - [ ] AC8 — Encode → decode round trip for each static protocol, for at least 3 key values per bit length, returns the same key and bit count.
-- [ ] AC9 — A KeeLoq-shaped fixture is labelled rolling code. The encoder API returns `-EPERM` for it, and a RAW capture in which it is found carries `transmittable = false` (Q3).
+- [ ] AC9 — A KeeLoq-shaped fixture is labelled rolling code. The encoder API returns `-EPERM` for it, and a RAW capture in which it is found carries `rolling_code = true`, which the app uses to show one sentence of risk (a replay usually does nothing and can desynchronise the original remote from its receiver) and to ask for a confirmation before sending. Transmit is allowed (Q3, owner decision). Slice 2 delivers the recogniser (`sub_is_rolling_code`) and the warning; the encoder half is slice 4.
 - [ ] AC10 — A pure-noise fixture (2000 random samples) decodes to nothing (no false positive).
 
 **Capture policy and gating (`tests/host/test_ir_mode2`, `tests/host/test_sub_capture`)**
@@ -155,8 +153,8 @@ Host gates: `make -C tests/host test` and `python3 tools/dbt.py test` pass, and 
 - [ ] AC12 — Through the RSSI gate, with a synthetic RSSI timeline (below / above / below) and a sample stream, only the samples inside "above + hold" are kept and the result starts with a positive value.
 - [ ] AC13 — The capture converter accepts a caller buffer of at least 16384 samples, and that cap is reported as full rather than overrun.
 
-**Region, frequency, names (`tests/host/test_sub_region`)**
-- [ ] AC14 — For the default region (Q2), a frequency inside an allowed band passes and one outside returns `-EPERM`; the band edges are tested. An unknown or unset region allows no TX (fail closed).
+**Frequency, names (`tests/host/test_cc1101`, `tests/host/test_sub_region`)**
+- [ ] AC14 — A frequency outside the chip bands (300-348, 387-464, 779-928 MHz) returns `-EINVAL` and writes nothing; the edges of each band are tested (`test_cc1101`). There is no region table.
 - [ ] AC15 — Name validation accepts `[A-Za-z0-9_-]{1,40}`, rejects anything else and a name already in use, and the default-name picker returns the lowest free `<Proto>_NNN`.
 
 **Kernel / build**
@@ -168,7 +166,7 @@ Host gates: `make -C tests/host test` and `python3 tools/dbt.py test` pass, and 
 **[board, headless] on the T-Embed over `usb_shell`, no person needed**
 - [ ] AC20 — `run subghz selftest` (the SUBGHZ-03 GDO2 check, ported) prints `ok` ten times.
 - [ ] AC21 — `run subghz noisetest`: 10 s of RX at 433.92 MHz OOK650, no signal, the app draining. It reports `overflows=0` and an edge rate. `free` returns to within 1 KiB of its value before, with no watchdog, canary or `alloc failed` line.
-- [ ] AC22 — `run subghz txtest`: a blocking transmit of 5000 samples (sum S µs), at the lowest PATABLE power and on an allowed frequency, finishes in S ± 1%. A transmit on a disallowed frequency returns `-EPERM` with nothing sent.
+- [ ] AC22 — `run subghz txtest`: a blocking transmit of 5000 samples (sum S µs), at the lowest PATABLE power and on an allowed frequency, finishes in S ± 1%. A transmit on a frequency outside the chip bands returns `-EINVAL` with nothing sent.
 
 **Board-run list (owner, one scripted bench session, 433.92 MHz remote)**
 - [ ] BR1 — Read RAW, threshold at default: press the remote → the saved file holds the bursts with no long noise tail. Its `RAW_Data` starts positive.
@@ -183,9 +181,9 @@ Host gates: `make -C tests/host test` and `python3 tools/dbt.py test` pass, and 
 ## Out of scope
 
 - Jamming, continuous or looping transmit, brute-force or code sweeping.
-- Any rolling-code generation, decryption, emulation or attack, KeeLoq included.
+- Any rolling-code generation, decryption, emulation or attack, KeeLoq included. (Replaying a captured rolling-code RAW is allowed after a warning, Q3.)
 - Any feature built to defeat a named security product.
-- TX outside the region's allowed bands; there is no "unlock" switch.
+- Region locks or any other limit on transmit frequency beyond the chip's own bands (Q2, owner decision).
 - LoRa / Meshtastic (the CC1101 cannot do them; `lora:` is a historical key name).
 - New boards: no `board.yaml` is added for an external CC1101 on the CardPuter (Q7).
 - bspgen-generated files (`board_config.h`, `sdkconfig.board`, `partitions.csv`, `idf_target.txt`) are never edited by hand.
@@ -203,14 +201,14 @@ Host gates: `make -C tests/host test` and `python3 tools/dbt.py test` pass, and 
 - **Shared SPI bus.** CC1101, SD and panel share one bus. RSSI polling during RX competes with screen redraws; the gate (AC12) must tolerate missed RSSI polls.
 - **Licence.** Flipper is GPL-3.0 and DuneOS is LGPL-3.0. Preset tables and protocol timings are re-entered as facts with a cited source; no Flipper source is copied.
 - **False decodes in noise** (AC10), and Flipper-file compatibility drift (AC1/AC2 pin the format).
-- **Legal.** TX power and band rules vary by country; the region table fails closed. The operator stays responsible, and the app shows the frequency before sending.
+- **Legal.** TX power and band rules vary by country; there is no region lock (owner decision). The operator stays responsible, the documentation says so, and the app shows the frequency before sending.
 - **The owner's remote may be rolling-code.** BR3/BR4/BR8 then cannot pass, and need a static-code remote with its receiver (Q9).
 - **Retiring `subghz_replay` / `subghz_scan`.** References are in `profiles/t-embed-full/profile.yaml`, `tools/dbt/tests/test_gfx_apps_flush.py`, `sdk/input/include/duneos/input.h:32`, docs and icons. Fix every one in the same change (CLAUDE.md, "correct a wrong claim everywhere").
 
 ## Slicing (each slice merges and is usable on its own)
 
 1. **S1 — Recording works.** Kernel wake and overflow policy plus ring size (AC11, AC21), RSSI gate (AC12), larger capture buffer (AC13), chunked parser and full format (AC1–AC4). `subghz_replay` gets a threshold and a free frequency. Outcome: the owner records his remote (BR1).
-2. **S2 — Faithful replay.** RMT TX node (AC17, AC22), Flipper presets and Custom (AC5, AC6), region table (AC14). Outcome: BR3, BR7.
+2. **S2 — Faithful replay.** RMT TX node (AC17, AC22), Flipper presets and Custom (AC5, AC6), the chip-band check (AC14), the rolling-code warning. Outcome: BR3, BR7.
 3. **S3 — The unified `subghz` app.** Menu, Saved (rename / delete / info, name entry, AC15), Frequency Analyzer, Spectrum, hopping. Retires the two apps. Outcome: BR5, BR6.
 4. **S4 — Read and Add Manually.** Decoders and encoders (AC7–AC10), Key-file send, KeeLoq recognition. Outcome: BR2, BR4, BR8.
 
@@ -218,10 +216,8 @@ Host gates: `make -C tests/host test` and `python3 tools/dbt.py test` pass, and 
 
 - Q1 — The ID: the PO asked for SUBGHZ-02, but it is taken (DELIVERED spec), and SUBGHZ-03 is taken too. Options: SUBGHZ-04, or rename the old ones.
   Default: SUBGHZ-04, `specs/SPEC-subghz-04-flipper-parity.md`. History stays intact.
-- Q2 — Region: which regions ship, and how one is chosen. Options: (a) EU only (433.05–434.79 and 868.0–868.6 MHz, per ETSI EN 300 220 short-range bands); (b) EU, US and others, chosen in Settings; (c) Flipper-style provisioning.
-  Default: (b) a pure table with at least EU and US, selected in the app's Settings and stored on the SD card. No TX until a region is chosen, and the first run asks. The exact bands are reviewed by the PO before S2 merges.
-- Q3 — Should a RAW capture in which a rolling-code protocol is recognised be refused for transmit? Flipper allows RAW replay of anything.
-  Default: refuse. The owner restricted scope to static-code devices, and replaying a rolling code also desynchronises the owner's own remote.
+- Q2 — Region: **answered by the owner, 2026-12-19: no region lock.** Transmit is allowed on every frequency the chip tunes; compliance is the user's responsibility. (Replaces the region table, the first-run region question and the Settings item.)
+- Q3 — Rolling-code RAW: **answered by the owner, 2026-12-19: not refused.** A capture in which a rolling-code protocol is recognised is flagged; before sending it the app shows one sentence explaining the risk and asks for confirmation. Recognition label only: no decryption, no encoder, no Key file, no code generation or guessing.
 - Q4 — How much is shown for KeeLoq: a label only, or the fixed part as well?
   Default: label "KeeLoq (rolling code)", bit count and duration only. Nothing is saved as a Key file.
 - Q5 — TX interface. Options: (a) `write()` on `/dev/lirc1` with carrier 0, `LIRC_CAN_SEND_PULSE` added (an ADR 071 amendment); (b) a new `/dev/lirc2` node, TX only; (c) keep userspace toggling.

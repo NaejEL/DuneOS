@@ -26,6 +26,8 @@ typedef struct {
     bool      pending;
     bool      dropping;
     uint32_t  pend;
+    bool      resume;
+    bool      woken;
 } ir_mode2_t;
 
 void   ir_mode2_init(ir_mode2_t *m, uint32_t *buf, size_t cap, bool active_low);
@@ -38,6 +40,18 @@ void   ir_mode2_feed(ir_mode2_t *m, int level, uint32_t duration_us);
 /* Ends the frame: flushes the last sample, then one LIRC_MODE2_TIMEOUT sample
  * carrying timeout_us. A frame that fed nothing emits nothing. */
 void   ir_mode2_end(ir_mode2_t *m, uint32_t timeout_us);
+
+/* Streaming policy for a line that may never idle (the sub-GHz capture, whose
+ * slicer output is noise without a carrier): an overflow still queues one
+ * LIRC_MODE2_OVERFLOW marker and drops what follows, but the drop ends by
+ * itself once the reader has drained the ring to half, instead of at the next
+ * frame end. The default (off) is the infrared node's policy, unchanged. */
+void   ir_mode2_set_resume(ir_mode2_t *m, bool on);
+
+/* True once, when the ring holds at least `threshold` words since the reader
+ * last drained it below that level: the mid-frame "data available" event.
+ * threshold 0 never fires. */
+bool   ir_mode2_wake_due(ir_mode2_t *m, size_t threshold);
 
 size_t ir_mode2_count(const ir_mode2_t *m);
 size_t ir_mode2_pop(ir_mode2_t *m, uint32_t *out, size_t max);
