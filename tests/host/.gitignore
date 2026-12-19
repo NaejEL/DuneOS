@@ -105,6 +105,7 @@ test_gfx_band
 test_exec_psram
 test_exec_pool
 test_kill_cli
+test_idle_cli
 test_child_wait
 test_stdout_relay
 test_shell_wait
