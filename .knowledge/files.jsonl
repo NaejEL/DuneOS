@@ -1,4 +1,4 @@
-{"lang": "markdown", "lines": 508, "path": "CHANGELOG.md", "sha256": "88d0a54e8b32e23b4646ee12c501196865a97e086358d84b14368af0fea22a27", "size": 55320}
+{"lang": "markdown", "lines": 509, "path": "CHANGELOG.md", "sha256": "5d18016d25805d48039198a7a1d086693856a833dfe932fd41a70773421600b9", "size": 55752}
 {"lang": "markdown", "lines": 354, "path": "CLAUDE.md", "sha256": "d291e5afafbefbad4308125761c4ca61188e2a3fedcee78ca7298221798a0c4f", "size": 61368}
 {"lang": "other", "lines": 71, "path": "CMakeLists.txt", "sha256": "03c882dbb6fe5a590f06a6340177daa8ed1d74141dc460da2355d575bd2654d9", "size": 3042}
 {"lang": "markdown", "lines": 83, "path": "CONTRIBUTING.md", "sha256": "f74312c7795e2a26248539e3896bdc65cbd25752cb9280241bbd1b60d0b1ac5c", "size": 3868}
@@ -429,7 +429,7 @@
 {"lang": "other", "lines": 0, "path": "docs/assets/splash_procedural.dr", "sha256": "87ec853679e1c67d67cac8819edc0cf6c30b91de9c77629a257119c0c4956f61", "size": 64808}
 {"lang": "markdown", "lines": 206, "path": "docs/audit-ble-cost-2026-12.md", "sha256": "d656b60b0eff001ed952c5616e8c4e038053c7e96ac3e87158b3c060355a2433", "size": 10243}
 {"lang": "markdown", "lines": 217, "path": "docs/audit-ram-2026-06.md", "sha256": "595a428e478fd9bc6d6780eba7f1e6fad56476e6a34881f9592955308b0a649f", "size": 14090}
-{"lang": "markdown", "lines": 67, "path": "docs/backlog.md", "sha256": "a56f7a673b747280e7adf7ec023d692e586c58990ff81f1473bb1e734d876a4f", "size": 21261}
+{"lang": "markdown", "lines": 68, "path": "docs/backlog.md", "sha256": "176c9301388f523439e8bb5e311b88e5b0fde0f634368d9169281c5b2b86a085", "size": 21680}
 {"lang": "markdown", "lines": 137, "path": "docs/cli-audit-2026-06.md", "sha256": "2b3e2c048b1f46da45da9dd5ea3585dea19b43b9080dd170617a1d84286d00c6", "size": 7824}
 {"lang": "markdown", "lines": 214, "path": "docs/dev/abi.md", "sha256": "0485a13afab32933ab7afc8cce984b07ca02f6f8660ca5d17df297d93b4f77f7", "size": 11844}
 {"lang": "markdown", "lines": 227, "path": "docs/dev/adding-a-board.md", "sha256": "f159dd697603957a5a9eaf1a48d6f636dd0b01a16b363a2bf980de8d4b525a5b", "size": 15423}
@@ -675,7 +675,7 @@
 {"lang": "cpp", "lines": 1015, "path": "kernel/duneos_kernel/src/symbols.c", "sha256": "1805a774e256b1250bc79ce483e3929adbeb62b928b8fbd9fdd74ccb21a35e49", "size": 41460}
 {"lang": "cpp", "lines": 57, "path": "kernel/duneos_kernel/src/task.c", "sha256": "7172fd0ed660ee0b756d7a054e24d6fe999ab93868ac1b14c6680a4235cac540", "size": 1598}
 {"lang": "cpp", "lines": 90, "path": "kernel/duneos_kernel/src/twdt_report.c", "sha256": "e9eb3465e8ac0d129c8c3b52b79420512c10f19eee9bf95158556ee1a95329e8", "size": 2523}
-{"lang": "cpp", "lines": 1198, "path": "kernel/duneos_kernel/src/vfs.c", "sha256": "60e3ec74adff196d04d32cad33e3540078dd207b051597dba3e793eb490b737c", "size": 39351}
+{"lang": "cpp", "lines": 1217, "path": "kernel/duneos_kernel/src/vfs.c", "sha256": "06c0a554858e29b8110529d4a00b03d2a6710adde00919e646bf5402c1afec32", "size": 40458}
 {"lang": "cpp", "lines": 25, "path": "kernel/duneos_kernel/src/vfs/vfs_abi_freeze.c", "sha256": "99d1463ec4d7aafcde1e172f9d9396c089459d217e9617964c68e7b80258f129", "size": 1294}
 {"lang": "cpp", "lines": 15, "path": "kernel/duneos_kernel/src/vfs/vfs_console.c", "sha256": "e32ffc80c7f1ff9793d22bb1120742070cb988da412bd28dbdb6c021f389729c", "size": 508}
 {"lang": "cpp", "lines": 418, "path": "kernel/duneos_kernel/src/vfs/vfs_dispatch.c", "sha256": "e26aae5f1387d29e81aa84b6ed5a7c0e3ba565847ec909bdc8bdfc23380002c3", "size": 13636}
