@@ -106,8 +106,8 @@ the loader's scan for defined symbols skips those.
 The current version is defined at the top of `abi.h`:
 
 ```c
-#define DUNEOS_ABI_VERSION      10
-#define DUNEOS_VERSION_STRING   "0.10.0"
+#define DUNEOS_ABI_VERSION      11
+#define DUNEOS_VERSION_STRING   "0.11.0"
 ```
 
 The release version follows the ABI: the **minor** number of
@@ -116,7 +116,7 @@ releases with no ABI change ([Releasing](release.md)).
 
 > Always read the live value from `abi.h` rather than trusting a number quoted
 > elsewhere — the README and older notes can lag. At the time this page was
-> written the version is **10**.
+> written the version is **11**.
 
 The loader's compatibility rule is simple: it **rejects an app whose
 `required_abi_version` is greater than the kernel's `DUNEOS_ABI_VERSION`**. An
@@ -183,6 +183,11 @@ The history recorded in `abi.h` shows what each bump meant:
   `<sys/uio.h>` include it. `recv`, `send`, `accept`, `connect` and their
   siblings return `EINTR` at a safe point. Later POSIX work
   adds to this entry; the version is bumped once for the series.
+- **v11** — `duneos_meminfo_t` gains `psram_total`, `psram_free` and
+  `psram_largest` at its end: the external heap on a board with PSRAM, all zero
+  on one without. The struct is larger, so an app built against v10 that calls
+  `duneos_meminfo` would let the kernel write past its buffer and must be
+  rebuilt. `free` prints a `PSRAM` row from them.
 
 ## ioctls on existing nodes
 

@@ -173,6 +173,17 @@ static void test_capture_respects_app_bounds(void)
     CHECK_INT(g_efault, 0);
 }
 
+static void test_true_false(void)
+{
+    reset();
+    CHECK_STR(run("true; echo $?"), "0\n");
+    CHECK_STR(run("false; echo $?"), "1\n");
+    CHECK_STR(run("false || echo x"), "x\n");
+    CHECK_STR(run("true && echo y"), "y\n");
+    CHECK_STR(run("false && echo z; echo $?"), "1\n");
+    CHECK_STR(run("if false; then echo a; else echo b; fi"), "b\n");
+}
+
 static void test_define_and_call(void)
 {
     reset();
@@ -1198,6 +1209,7 @@ int main(void)
     TRACE("test_capture_respects_app_bounds"); test_capture_respects_app_bounds();
     TRACE("test_at"); test_at();
     TRACE("test_shift"); test_shift();
+    TRACE("test_true_false"); test_true_false();
     TRACE("test_define_and_call"); test_define_and_call();
     TRACE("test_local"); test_local();
     TRACE("test_return"); test_return();

@@ -252,6 +252,7 @@ static void cmd_help(void)
 #endif
     sh_emitln("  test / [ ]    evaluate a condition (sets $?)");
     sh_emitln("  set           list shell variables");
+    sh_emitln("  true / false  do nothing, succeed / fail");
     sh_emitln("  exit          exit the shell");
     sh_emitln("  help          this message");
 #ifdef SHELL_OLD
@@ -655,7 +656,7 @@ static char s_comp_isdir[COMP_MAX];
 static int  s_comp_n;
 
 static const char *const k_builtins[] = {
-    "cd", "pwd", "echo", "run", "test", "set", "exit", "help",
+    "cd", "pwd", "echo", "run", "test", "set", "exit", "help", "true", "false",
 };
 
 static void comp_add(const char *name, int isdir)
@@ -1461,7 +1462,7 @@ static int is_builtin(const char *cmd)
 #ifndef SHELL_SH
                                      "help",
 #endif
-                                     "test", "[", "set",
+                                     "test", "[", "set", "true", "false",
 #ifdef SHELL_FULL
                                      "source", ".", "break", "continue",
                                      "shift", "return", "local"
@@ -1611,6 +1612,7 @@ static __attribute__((noinline)) int dispatch(int argc, char **argv)
 #endif
     else if (strcmp(cmd, "test") == 0 || strcmp(cmd, "[") == 0) return cmd_test(argc, argv);
     else if (strcmp(cmd, "set")  == 0) return cmd_set();
+    else if (strcmp(cmd, "false") == 0) return 1;
     return 0;
 }
 

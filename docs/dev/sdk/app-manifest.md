@@ -43,7 +43,7 @@ Before an app runs, `duneos_loader` validates the manifest (`loader.c`):
 
 | Check | Rule | On failure |
 | --- | --- | --- |
-| ABI | `required_abi_version <= DUNEOS_ABI_VERSION` (currently **10**) | app rejected |
+| ABI | `required_abi_version <= DUNEOS_ABI_VERSION` (currently **11**) | app rejected |
 | Architecture | `arch` matches the running kernel's ISA, when present | app rejected |
 | Permissions | each kernel symbol's `required_perm` bits ⊆ `permissions` | app rejected (`-EACCES`) |
 

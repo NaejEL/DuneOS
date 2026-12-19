@@ -59,7 +59,8 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
       clk_pin / cmd_pin / d0_pin [/ d1_pin d2_pin d3_pin when width is 4]
       ldo_chan: N      on-chip LDO channel that powers the card (1..4)
       ldo_mv: 3300     the only voltage this port drives
-      freq_khz: N      20000 (default) or 40000
+  Either interface takes `freq_khz: N` (20000 default, or 40000): the SD host clock.
+  On SPI it is the card's clock, not the bus's max_freq_hz, which can be higher.
   i2c:
     - id: N            One bus MUST carry id: 0 — the kernel I2C stack is
       sda_pin: N       single-bus and names bus 0 literally (i2c_bus.c,
@@ -624,6 +625,10 @@ def validate_sd_card(board: dict, sd: dict, yaml_path: Path) -> None:
         die(f"{where}.interface must be one of {', '.join(SD_INTERFACES)}, got {interface!r}.")
     if "ldo_chan" in sd and board["cpu"] not in LDO_CPUS:
         die(f"{where}.ldo_chan: cpu '{board['cpu']}' has no on-chip LDO.")
+    freq = sd.get("freq_khz", 20000)
+    if isinstance(freq, bool) or freq not in SDMMC_FREQS_KHZ:
+        die(f"{where}.freq_khz must be one of {', '.join(map(str, SDMMC_FREQS_KHZ))}, "
+            f"got {freq!r}.")
     if interface == "spi":
         return
     if board["cpu"] not in SDMMC_CPUS:
@@ -661,10 +666,6 @@ def validate_sd_card(board: dict, sd: dict, yaml_path: Path) -> None:
                 f"got {sd.get('ldo_mv')!r}.")
     elif "ldo_mv" in sd:
         die(f"{where}.ldo_mv is set without ldo_chan.")
-    freq = sd.get("freq_khz", 20000)
-    if isinstance(freq, bool) or freq not in SDMMC_FREQS_KHZ:
-        die(f"{where}.freq_khz must be one of {', '.join(map(str, SDMMC_FREQS_KHZ))}, "
-            f"got {freq!r}.")
 
 
 def _dsi_int(disp: dict, key: str, yaml_path: Path, lo: int, hi: int) -> int:
@@ -1044,7 +1045,6 @@ def generate(board: dict) -> str:
         cd_pin  = sd.get("cd_pin", -1)
         spi_bus = next((s for s in board.get("spi", []) if s.get("id") == spi_id), None)
         if spi_bus:
-            freq_khz  = spi_bus.get("max_freq_hz", 20_000_000) // 1000
             lines += [
                 "/* ---------- SPI SD card ---------- */",
                 _define("DUNEOS_SD_SPI_HOST",  SPI_HOST_ENUM.get(spi_id, spi_id - 1)),
@@ -1052,7 +1052,7 @@ def generate(board: dict) -> str:
                 _define("DUNEOS_SD_MISO_PIN",  spi_bus["miso_pin"]),
                 _define("DUNEOS_SD_CLK_PIN",   spi_bus["clk_pin"]),
                 _define("DUNEOS_SD_CS_PIN",    spi_bus["cs_pin"]),
-                _define("DUNEOS_SD_FREQ_KHZ",  freq_khz),
+                _define("DUNEOS_SD_FREQ_KHZ",  sd.get("freq_khz", 20000)),
                 _define("DUNEOS_SD_CD_PIN",    cd_pin),
             ]
             # Does anything else sit on the SD's SPI host? On a shared bus the

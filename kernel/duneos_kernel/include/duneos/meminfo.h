@@ -14,7 +14,8 @@
  *   - INTERNAL : MALLOC_CAP_INTERNAL|8BIT — app data/stack/heap, kernel, WiFi.
  *   - EXEC     : MALLOC_CAP_EXEC — IRAM-capable; the loader exec pool lives here.
  *   - DMA      : MALLOC_CAP_DMA  — DMA-capable DRAM.
- * Plus the two DuneOS-reserved pools (exec pool, app arena) and their use.
+ * Plus the two DuneOS-reserved pools (exec pool, app arena) and their use, and
+ * the external heap (PSRAM) on a board that has one.
  */
 
 #include <stdint.h>
@@ -45,6 +46,10 @@ typedef struct {
      *                 (apps + WiFi). */
     uint32_t internal_entry_free;
     uint32_t internal_kernel_free;
+    /* External RAM (PSRAM), all zero on a board without it. */
+    uint32_t psram_total;        /* free + allocated                            */
+    uint32_t psram_free;
+    uint32_t psram_largest;      /* largest free contiguous block               */
 } duneos_meminfo_t;
 
 /* Fill *out with current memory stats. Returns 0 on success, -1 on NULL arg. */
