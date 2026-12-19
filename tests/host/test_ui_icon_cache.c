@@ -84,6 +84,14 @@ static int t_close(int fd) { (void)fd; return 0; }
 #define read(fd, b, n)   t_read(fd, b, n)
 #define close(fd)        t_close(fd)
 
+int icon_pack_ref_open(const char *ref, uint32_t *off)
+{
+    *off = 0;
+    return t_open(ref, 0);
+}
+
+void icon_pack_ref_done(int fd) { t_close(fd); }
+
 #include "../../sdk/ui/ui_icon_cache.c"
 
 #undef malloc

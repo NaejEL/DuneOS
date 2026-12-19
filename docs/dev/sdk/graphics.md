@@ -305,7 +305,9 @@ corners into a stair; the plane costs a quarter of the pixel data (a 64 px icon 
 from 8,200 to 10,248 bytes) where a 1-bit mask would cost an eighth. `duneos_image_t`
 carries `alpha` (NULL for format 0); `duneos_image_blit_dr_over(gfx, x, y, path, under)`
 streams an image that may have alpha, laying its transparent pixels over `under`
-(`duneos_image_blit_dr()` is that with black, as a flattened PNG always meant).
+(`duneos_image_blit_dr()` is that with black, as a flattened PNG always meant;
+`duneos_image_blit_dr_fd(gfx, x, y, fd, under)` streams from an open file positioned at the
+image, which is how an icon inside an icon pack is drawn).
 
 `dbt img convert` flattens a transparent PNG over `--background` by default, because
 every other reader of format 0 (the wallpaper among them) expects an opaque picture;

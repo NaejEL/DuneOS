@@ -30,6 +30,8 @@ change ([release process](docs/dev/release.md)).
 
 ### Changed
 
+- ICONS-PACK-01: `dbt system deploy` and `dbt release` write one `icons.pack` per theme beside the per-file icon images; the launcher reads icons from it with one open per redraw instead of one per slot, and falls back to the per-file chain. `iconcache` is unchanged. On the CardPuter the launcher's code is 1.2 KB larger, so the launcher hands off to `iconcache` when an icon is missing instead of running beside it. No ABI change.
+
 - CI checks out without submodules and fetches them in a step that retries three times with `--depth 1` (the picolibc clone timed out the checkout twice).
 - The status bar's clock sits in the middle of the bar on every board, and moves to the left of the indicators only when they reach the middle. No ABI change.
 - LAUNCHER-03: the home screen is split into a front-end-neutral core and its front. The catalogue, the saved selection, the requires check, the launch and the icon-cache trigger live in `apps/user/launcher_core/` and take an app index; the carousel (`launcher`) is the front that ships, unchanged to the eye, and a grid or touch front can be added over the same core ([writing a launcher front](docs/dev/writing-a-launcher-front.md)). No ABI change; the launcher takes no more RAM than before.
