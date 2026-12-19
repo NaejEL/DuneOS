@@ -118,4 +118,5 @@ def test_the_wifi_link_is_the_hosted_c6_on_slot_one():
     assert (wifi["reset_pin"], wifi["reset_active_high"]) == (54, True)
     left = BOARD.read_text(encoding="utf-8")
     left = left[left.index("  # Left undeclared"):]
+    left = left.split("\n  # The ESP32-C6 is the one companion")[0]
     assert "wifi" not in left.lower()

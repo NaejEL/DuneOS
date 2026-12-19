@@ -59,7 +59,7 @@ def test_guition_declares_the_c6_and_emits_it(regenerated_root):
     assert d["DUNEOS_COMPANION0_BACKEND"] == '"esp_hosted_ota"'
     assert d["DUNEOS_COMPANION0_IMAGE"] == '"esp_hosted_slave_c6_sdio"'
     assert d["DUNEOS_COMPANION0_VERSION"] == '"2.11.7"'
-    assert d["DUNEOS_COMPANION0_RECOVERY"] == '"physical"'
+    assert d["DUNEOS_COMPANION0_RECOVERY"] == "1"   # COMPANION_RECOVERY_PHYSICAL
     assert int(d["DUNEOS_COMPANION0_MAX_SIZE"]) == 1966080
     frag = (regenerated_root / "boards" / GUITION / "sdkconfig.board").read_text()
     assert "CONFIG_DUNEOS_DRV_COMPANION=y" in frag

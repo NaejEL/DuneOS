@@ -43186,6 +43186,11 @@
    "src": "tools/dbt/tests/test_bspgen_backlight.py"
   },
   {
+   "count": 1,
+   "dst": "COMPANION_RECOVERY_PHYSICAL",
+   "src": "tools/dbt/tests/test_bspgen_companions.py"
+  },
+  {
    "count": 2,
    "dst": "DUNEOS_COMPANION0_VERSION",
    "src": "tools/dbt/tests/test_bspgen_companions.py"
