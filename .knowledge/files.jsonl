@@ -242,7 +242,7 @@
 {"lang": "cpp", "lines": 20, "path": "apps/user/posix_suite/mathspecialf/mathspecialf.c", "sha256": "1958b3ef4ae1a29e48b4e0bb003aca1b1bc9d321daa5c617bf60bc30f3b12595", "size": 471}
 {"lang": "yaml", "lines": 10, "path": "apps/user/posix_suite/signals/duneos.yaml", "sha256": "5f2bdcea5976eb38b3e2b766509ea6a4589c9e674466165bb5ddc88ef69fa54c", "size": 285}
 {"lang": "cpp", "lines": 240, "path": "apps/user/posix_suite/signals/signals.c", "sha256": "2c207fdc2a19c017a55b87112eb0aa32461d4f3884437ce23a61d2ce8301d1cd", "size": 7133}
-{"lang": "yaml", "lines": 12, "path": "apps/user/posix_suite/sockets/duneos.yaml", "sha256": "adb28d9e7b9149a6856c718d812da858d9aebb26704add210c20f7081c1c460c", "size": 316}
+{"lang": "yaml", "lines": 13, "path": "apps/user/posix_suite/sockets/duneos.yaml", "sha256": "8812bd9273d5f4f519d02834545da289326db1fb590f853fd93fa6e28ca17cae", "size": 341}
 {"lang": "cpp", "lines": 256, "path": "apps/user/posix_suite/sockets/sockets.c", "sha256": "42277bd11e7265535fa345bdd3832c3b53fa21da1d43aefae64f3c3c1493edf3", "size": 8626}
 {"lang": "yaml", "lines": 10, "path": "apps/user/posix_suite/spawn/duneos.yaml", "sha256": "f44276ff856671bce28631d1d1be997479be6b9d97dafd5e38b25a27d5adedd0", "size": 301}
 {"lang": "cpp", "lines": 262, "path": "apps/user/posix_suite/spawn/spawn.c", "sha256": "5d93e8c36c4912e94240b620ed3bf981f8045db5332b20432968c62d507964f7", "size": 9984}

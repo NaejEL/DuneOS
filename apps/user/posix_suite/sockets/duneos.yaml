@@ -10,3 +10,4 @@ requires:
   wifi: true
 sources:
   - ../harness/psx.c
+  - ../harness/psx_net.c
