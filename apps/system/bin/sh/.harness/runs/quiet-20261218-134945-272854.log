@@ -1,0 +1,12 @@
+  [toolchain] /home/naej/.espressif/tools/xtensa-esp-elf/esp-15.2.0_20251204/xtensa-esp-elf/bin (prefix: xtensa-esp32s3-elf-)
+  [arch] xtensa-esp32s3 / esp32s3
+  CC  sh.c
+  CC  glob.c
+  [stack] could not auto-size (recursion via /home/naej/repos/DuneOS.harness-wt/script-04/apps/system/bin/sh/sh.c:arith_expr (unbounded)) — using 11264 B
+  CC  _manifest.c
+  LD  app.elf
+  OK  62312 bytes
+
+Build OK → /home/naej/repos/DuneOS.harness-wt/script-04/apps/system/bin/sh/build/app.elf
+Deploy:  python dbt.py deploy <sd_mount_point>
+Inspect: python dbt.py info

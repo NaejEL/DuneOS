@@ -58,7 +58,11 @@ def test_the_build_job_runs_in_the_idf_container_over_a_derived_matrix(release_y
     build = release_yml[0]["jobs"]["build"]
     assert build["container"] == "espressif/idf:v6.0.1"
     checkout = next(s for s in build["steps"] if s.get("uses", "").startswith("actions/checkout"))
-    assert checkout["with"]["submodules"] == "recursive"
+    assert "submodules" not in checkout.get("with", {})
+    steps = build["steps"]
+    fetch = steps[steps.index(checkout) + 1]["run"]
+    assert "git submodule update --init --recursive --depth 1" in fetch
+    assert "for i in 1 2 3" in fetch and fetch.rstrip().endswith("exit 1")
     matrix = build["strategy"]["matrix"]
     assert isinstance(matrix, str) and matrix.startswith("${{ fromJSON(")
     assert "needs.check.outputs" in matrix

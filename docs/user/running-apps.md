@@ -41,8 +41,7 @@ is an app in `/bin`: `ls` lists files, `cat` reads one, `free` shows memory, `kl
 reads the kernel log (the last 7.5 KB or so; on the S3 boards it survives a reboot, with a `ring kept from previous boot` line, and starts empty after a power cycle), and about thirty more. The `sd` app in `/bin` ejects, remounts,
 checks or formats the SD card ([The SD card](sd-card.md)). You start an app and a `/bin`
 command the same way; the shell looks in `/bin`, `/sd/bin` and `/sd/apps` for any name
-that is not a built-in. A script (`NAME.sh`) is found the same way and runs in the shell
-([Shell scripting](shell-scripting.md)). `edit <file>` opens a text file in the
+that is not a built-in. A script (`NAME.sh`) is found the same way ([Shell scripting](shell-scripting.md)). A word with a `/` (`./tool`, `/sd/apps/tool`) runs that app by path. `edit <file>` opens a text file in the
 small text editor ([Editing text](editing-text.md)).
 
 The built-in `run` does the same lookup: `run test_crash` (or `run test_crash.dap`)
@@ -64,9 +63,8 @@ reach the next prompt.
 
 `run -b <app> [args]` starts the app in its own task and returns to the prompt at once, printing
 `[bg] <name>`; `$?` is 0 when it started and 1 when it did not (not found, cannot load, or an app with
-that name is already running). `<cmd> [args] &` is shorthand for the same thing. The `&` must end a
-simple command: combined with a pipe or a redirection, or anywhere but the end, it is refused, and a
-quoted `&` stays literal.
+that name is already running). It is **not** the same as a trailing `&`: `run -b` is for services and
+apps that outlive the shell's attention, while `&` starts a job of the shell (below).
 
 ```text
 $ run -b wifi_daemon
@@ -84,6 +82,34 @@ When the arguments cannot be written, the command does not run. The shell prints
 `<cmd>: cannot pass arguments (/tmp full, <N> B free) — command not run` (status 126). The
 arguments file is the one thing `/tmp` still accepts when it is full for data (the heap keeps 8 KiB),
 so `kill`, `stop`, `start` and `ps` keep working; only a heap below that refuses them.
+
+### Jobs: `&`, `jobs`, `wait`
+
+A line with `&` anywhere but at the end of one plain command (a pipeline, a redirect, `a & b`, a
+`wait` after it) is run by `/bin/sh`, the shell's interpreter, which starts the command or the
+pipeline of up to four commands as a **job**, returns at once and prints `[1] <pid>`. `$!` holds the
+pid of the last job. At most three jobs run at a time; a fourth prints `shell: too many jobs`. A lone
+`<cmd> [args] &` is the detached launch of `run -b`, as before. A job lives as long as the line that
+started it: `sh` waits for the jobs of a line before it ends, so `wait` is how a later part of the same
+line waits for one.
+
+```text
+$ ls /sd/photos | wc -l > /tmp/count &
+[1] 17
+$ jobs
+[1] 17 Running ls /sd/photos | wc -l > /tmp/count
+$ wait %1
+$ echo $?
+0
+```
+
+- A job's output appears on the console while the line is waiting. Redirect it (`> file`) to keep
+  it quiet. When a job ends, `[1] Done …` (or `[1] Exit N …`) is printed.
+- `wait` waits for every job; `wait %1` or `wait <pid>` for one, and sets `$?` to its status
+  (127 for an unknown job). Ctrl-C stops the whole line, jobs included, and `$?` is 130.
+- Jobs are children of `sh`, so they stop with it. A job cannot be a shell builtin, a function,
+  a script or a `( … )` group: those print `shell: only an external command or pipeline can run in
+  the background` (status 1).
 
 ### Listing and stopping apps
 

@@ -103,11 +103,18 @@ context that held one `FF_VOLUMES` slot until reboot.
   the `sdmmc_card_t`, so `duneos_vfs_get_sd_card()` returns NULL afterwards), `/sd` leaves the mount
   registry, `duneos_vfs_sd_available()` is false. The `/sd` entry of the native mount table stays:
   the FAT instance has no volume and every path on it answers `ENOENT`.
-- **Remount**: the boot mount again. The SPI bus is brought up only if it is down; the sibling
+- **Remount**: the boot mount again. On an SDMMC board a mount whose card no longer answers a status command (it was pulled) is dropped first, so a re-inserted card mounts without an eject. The SPI bus is brought up only if it is down (on an SDMMC board the LDO is brought up once and stays up; the controller slot is rebuilt for each card); the sibling
   chip-selects are driven only by the boot mount (a remount that re-reset them would take the
   display's and the CC1101's away from the bus). `/sd` is in the registry once.
 - **Format**: `duneos_fat_format` (unmount the volume, `f_mkfs`, FAT, 16 KiB allocation unit, mount
   again); `/sd` stays mounted and empty. A failure ejects the card internally and reports `ejected`.
+
+The card host is chosen per board: SPI (`sdspi`) by default, or SDMMC when `board.yaml` declares
+`sd_card: {interface: sdmmc}`. Both feed the same `sd_transaction_guarded`, so the SD lock and the
+`sd/xfer` liveness section hold on either. On an SDMMC board an eject, a remount or a format never
+releases the LDO that powers the card: the card's supply is the LDO channel itself. The controller
+slot is torn down and set up again when the next card is brought up, because a slot that has run a
+card stays wedged otherwise and the remount fails reading the card's SCR.
 
 **None of them calls `spi_bus_free`.** `tools/dbt/tests/test_sd_admin_source.py` pins this: no
 `spi_bus_free` in those paths, and exactly the two calls of the boot path in the file, each under

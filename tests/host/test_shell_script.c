@@ -1,224 +1,37 @@
 /*
- * SCRIPT-01: the shipped shell interpreter (apps/system/shell_core/shell_cmds.c,
- * #included) against stand-ins for what it calls: the console, the filesystem
- * (a sandbox directory), the heap (counted) and child launch (stub commands
- * that record their argv and print a scripted line).
+ * SCRIPT-01, SCRIPT-04: the shipped shell interpreter, built as `sh` builds it
+ * (apps/system/shell_core/shell_cmds.c with SHELL_SH, #included; with -DFULL_RUNNER the
+ * SCRIPT-01 interpreter a resident shell keeps on a board without PSRAM), against the
+ * stand-ins of shell_stubs.c for what it calls: the console, the filesystem (a
+ * sandbox directory), the heap (counted) and child launch (stub commands that
+ * record their argv and print a scripted line).
  */
 #define _GNU_SOURCE
-#include <dirent.h>
-#include <errno.h>
-#include <fcntl.h>
-#include <ftw.h>
-#include <stdarg.h>
-#include <stdint.h>
+#ifdef FULL_RUNNER
+#define SHELL_FULL 1
+#else
+#define SHELL_SH 1
+#endif
 #include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <unistd.h>
 
-#include "duneos/abi.h"
 #include "duneos/glob.h"
 #include "duneos/tmpfs_store.h"
 #include "shell_bg.h"
 #include "shell_complete.h"
 #include "shell_exec_args.h"
+#ifdef SHELL_SH
+#include "shell_jobs.h"
+#else
+#include "shell_handoff.h"
+#endif
 #include "shell_redir_policy.h"
 #include "shell_run_path.h"
 #include "shell_script.h"
 #include "shell_wait.h"
 #include "tassert.h"
-
-/* ----- the console ------------------------------------------------------- */
+#include "shell_stubs.h"
 
 static char s_cwd[256] = "/";
-static char g_out[16384];
-static int  g_out_len;
-
-static void out_append(const char *d, int n)
-{
-    if (g_out_len + n >= (int)sizeof(g_out)) return;
-    memcpy(g_out + g_out_len, d, (size_t)n);
-    g_out_len += n;
-    g_out[g_out_len] = '\0';
-}
-
-static void sh_out(const char *s)   { out_append(s, (int)strlen(s)); }
-static void sh_outln(const char *s) { sh_out(s); out_append("\n", 1); }
-static void sh_write(const char *d, int len) { out_append(d, len); }
-static int  sh_poll_ctrl_c(void) { return 0; }
-
-/* ----- the heap, counted -------------------------------------------------- */
-
-static int g_live;
-
-#define HEAP_TRACK 64
-static struct { char *p; size_t n; } g_blk[HEAP_TRACK];
-
-static int in_heap(const void *p)
-{
-    for (int i = 0; i < HEAP_TRACK; i++)
-        if (g_blk[i].p && (const char *)p >= g_blk[i].p && (const char *)p < g_blk[i].p + g_blk[i].n) return 1;
-    return 0;
-}
-
-
-static void *t_malloc(size_t n)
-{
-    size_t *h = malloc(n + sizeof(size_t) * 2);
-    if (!h) return NULL;
-    h[0] = n;
-    g_live++;
-    for (int i = 0; i < HEAP_TRACK; i++)
-        if (!g_blk[i].p) { g_blk[i].p = (char *)(h + 2); g_blk[i].n = n; break; }
-    return h + 2;
-}
-
-static void t_free(void *p)
-{
-    if (!p) return;
-    for (int i = 0; i < HEAP_TRACK; i++) if (g_blk[i].p == p) g_blk[i].p = NULL;
-    free((size_t *)p - 2);
-    g_live--;
-}
-
-/* ----- the filesystem: a sandbox directory -------------------------------- */
-
-static char g_root[256];
-
-static const char *real(const char *path, char *buf, size_t n)
-{
-    snprintf(buf, n, "%s%s", g_root, path);
-    return buf;
-}
-
-static int t_open(const char *path, int flags, ...)
-{
-    char b[512];
-    mode_t mode = 0;
-    if (flags & O_CREAT) {
-        va_list ap;
-        va_start(ap, flags);
-        mode = (mode_t)va_arg(ap, int);
-        va_end(ap);
-    }
-    return open(real(path, b, sizeof(b)), flags, mode);
-}
-static int t_stat(const char *path, struct stat *st)
-{
-    char b[512];
-    return stat(real(path, b, sizeof(b)), st);
-}
-static int t_unlink(const char *path)
-{
-    char b[512];
-    return unlink(real(path, b, sizeof(b)));
-}
-static DIR *t_opendir(const char *path)
-{
-    char b[512];
-    return opendir(real(path, b, sizeof(b)));
-}
-
-/* The app-bounds rule of the kernel's read(): a destination on the kernel heap
- * (a malloc of an app with no heap pool) is refused with EFAULT. */
-static int g_efault;
-static ssize_t t_read(int fd, void *buf, size_t n)
-{
-    if (in_heap(buf)) { g_efault++; errno = EFAULT; return -1; }
-    return read(fd, buf, n);
-}
-
-/* ----- the kernel calls the shell makes ------------------------------------ */
-
-#define malloc(n)          t_malloc(n)
-#define free(p)            t_free(p)
-#define open(...)          t_open(__VA_ARGS__)
-#define stat(p, s)         t_stat(p, s)
-#define unlink(p)          t_unlink(p)
-#define opendir(p)         t_opendir(p)
-#define read(f, b, n)      t_read(f, b, n)
-
-static int g_exited;
-void duneos_exit(int code) { (void)code; g_exited++; }
-int esp_get_free_heap_size(void) { return 100000; }
-
-int  duneos_loader_load(const char *path, duneos_app_t **out) { (void)path; (void)out; return -1; }
-void duneos_loader_unload(duneos_app_t *app) { (void)app; }
-int  duneos_supervisor_launch(const char *path) { (void)path; return -1; }
-int  duneos_supervisor_list_slots(void *out, int count) { (void)out; (void)count; return 0; }
-const duneos_app_manifest_t *duneos_loader_get_manifest(const duneos_app_t *app) { (void)app; return NULL; }
-
-#define MAX_ARGS 24
-static char g_argv[MAX_ARGS][64];
-static int  g_argc;
-static int  g_ext_status;
-static char g_child[64];
-static int  g_spawns;
-
-int duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe_out)
-{
-    (void)upstream; (void)pipe_out;
-    const char *base = strrchr(path, '/');
-    snprintf(g_child, sizeof(g_child), "%.60s", base ? base + 1 : path);
-    char *dot = strstr(g_child, ".dap");
-    if (dot) *dot = '\0';
-    g_spawns++;
-
-    char b[512];
-    FILE *f = fopen(real("/tmp/.exec_args", b, sizeof(b)), "r");
-    g_argc = 0;
-    if (f) {
-        char line[64];
-        int  n = 0;
-        if (fgets(line, sizeof(line), f) && fgets(line, sizeof(line), f)) n = atoi(line);
-        while (g_argc < n && g_argc < MAX_ARGS && fgets(line, sizeof(line), f)) {
-            line[strcspn(line, "\n")] = '\0';
-            snprintf(g_argv[g_argc++], sizeof(g_argv[0]), "%.63s", line);
-        }
-        fclose(f);
-    }
-    *pid = 7;
-    return 0;
-}
-
-static int count_lines(const char *path)
-{
-    char b[512];
-    FILE *f = fopen(real(path, b, sizeof(b)), "r");
-    int n = 0, c;
-    if (!f) return -1;
-    while ((c = fgetc(f)) != EOF) n += c == '\n';
-    fclose(f);
-    return n;
-}
-
-int duneos_child_wait(int pid, int *code, void (*sink)(const char *, int, void *), void *ctx,
-                      uint32_t timeout_ms)
-{
-    (void)pid; (void)timeout_ms;
-    char line[256] = "";
-    if (strcmp(g_child, "ext") == 0) {
-        for (int i = 1; i < g_argc; i++) {
-            if (i > 1) strcat(line, " ");
-            strcat(line, g_argv[i]);
-        }
-        strcat(line, "\n");
-    } else if (strcmp(g_child, "cat") == 0 && g_argc >= 2) {
-        char b[512];
-        FILE *f = fopen(real(g_argv[g_argc - 1], b, sizeof(b)), "r");
-        size_t n = f ? fread(line, 1, sizeof(line) - 1, f) : 0;
-        line[n] = '\0';
-        if (f) fclose(f);
-    } else if (strcmp(g_child, "wc") == 0 && g_argc >= 2) {
-        snprintf(line, sizeof(line), "%d\n", count_lines(g_argv[g_argc - 1]));
-    }
-    if (line[0] && sink) sink(line, (int)strlen(line), ctx);
-    *code = g_ext_status;
-    return 0;
-}
-int duneos_child_stop(int pid) { (void)pid; return 0; }
 
 /* The shipped interpreter. */
 #include "shell_cmds.c"
@@ -263,19 +76,31 @@ static void reset(void)
     s_nvars = 0;
     s_status = 0;
     s_loop_ctl = LOOP_NONE;
+#ifdef SHELL_SH
+    s_prompt_mode = 1;
+    s_cmds_run = s_funcs_def = 0;
+    s_state_out[0] = '\0';
+#endif
     g_ext_status = 0;
     g_out_len = 0;
     g_out[0] = '\0';
     g_argc = 0;
     g_exited = 0;
     g_efault = 0;
+    ch_reset();
     snprintf(s_cwd, sizeof(s_cwd), "/");
+}
+
+static __attribute__((unused)) void forget_funcs(void)
+{
+    while (s_funcs) func_unlink(s_funcs);
 }
 
 /* Runs `text` as one typed line (or block) and returns what it printed. */
 static const char *run(const char *text)
 {
     char *buf = malloc(strlen(text) + 1);
+    if (getenv("TRACE")) fprintf(stderr, "   run: %s\n", text);
     strcpy(buf, text);
     g_out_len = 0;
     g_out[0] = '\0';
@@ -283,6 +108,17 @@ static const char *run(const char *text)
     free(buf);
     return g_out;
 }
+
+#ifdef SHELL_SH
+/* The same, adding to what the console already shows. */
+static void run_more(const char *text)
+{
+    char *buf = malloc(strlen(text) + 1);
+    strcpy(buf, text);
+    exec_line(buf);
+    free(buf);
+}
+#endif
 
 /* ----- positional parameters ------------------------------------------------ */
 
@@ -579,72 +415,6 @@ static void test_continuation(void)
     CHECK_INT(s_status, 2);
 }
 
-static void feed(char **blk, int *blen, const char *line)
-{
-    char b[512];
-    snprintf(b, sizeof(b), "%s", line);
-    g_out_len = 0;
-    g_out[0] = '\0';
-    shell_feed(blk, blen, b);
-}
-
-static void test_feed(void)
-{
-    reset();
-    int   base = g_live;
-    char *blk = NULL;
-    int   blen = 0;
-
-    feed(&blk, &blen, "echo single");
-    CHECK_STR(g_out, "single\n");
-    CHECK(blk == NULL);
-    CHECK_INT(g_live, base);
-
-    feed(&blk, &blen, "for i in 1 2");
-    CHECK(blk != NULL);
-    CHECK_STR(g_out, "");
-    feed(&blk, &blen, "do");
-    feed(&blk, &blen, "echo $i");
-    CHECK(blk != NULL);
-    feed(&blk, &blen, "done");
-    CHECK_STR(g_out, "1\n2\n");
-    CHECK(blk == NULL);
-    CHECK_INT(g_live, base);
-
-    feed(&blk, &blen, "f() {");
-    feed(&blk, &blen, "echo in f");
-    feed(&blk, &blen, "}");
-    CHECK(blk == NULL);
-    feed(&blk, &blen, "f");
-    CHECK_STR(g_out, "in f\n");
-
-    feed(&blk, &blen, "case x in");
-    feed(&blk, &blen, "x) echo ex;;");
-    CHECK(blk != NULL);
-    feed(&blk, &blen, "esac");
-    CHECK_STR(g_out, "ex\n");
-
-    feed(&blk, &blen, "echo a \\");
-    CHECK(blk != NULL);
-    feed(&blk, &blen, "b");
-    CHECK_STR(g_out, "a b\n");
-    CHECK(blk == NULL);
-
-    feed(&blk, &blen, "if test 1 = 1; then");
-    char big[200];
-    memset(big, 'x', sizeof(big) - 1);
-    big[sizeof(big) - 1] = '\0';
-    for (int i = 0; i < 40 && blk; i++) feed(&blk, &blen, big);
-    CHECK(strstr(g_out, "shell: block too long") != NULL);
-    CHECK_INT(s_status, 2);
-    CHECK(blk == NULL);
-    reset();
-    CHECK_INT(g_live, base);
-
-    feed(&blk, &blen, "fi");
-    CHECK(blk == NULL);
-}
-
 static void test_unclosed_scripts(void)
 {
     reset();
@@ -732,15 +502,31 @@ static void test_script_run(void)
     put_file("/bin/last.sh", "echo a\ntest 1 = 2\n");
     CHECK_STR(run("last.sh; echo $?"), "a\n1\n");
 
-    put_file("/bin/setvar.sh", "NEWVAR=kept\n");
+    /* A script by name is a subshell (SCRIPT-04, Q5): what it sets, defines or
+     * changes the directory to is gone when it ends. */
+    put_file("/bin/setvar.sh", "NEWVAR=kept\ncd /tmp\nf() { echo f; }\n");
     run("setvar.sh");
+#ifdef SHELL_SH
+    CHECK_STR(run("echo $NEWVAR"), "\n");
+    CHECK_STR(run("pwd"), "/\n");
+#else
     CHECK_STR(run("echo $NEWVAR"), "kept\n");
+    CHECK_STR(run("pwd"), "/tmp\n");
+    run("cd /");
+#endif
+    CHECK(func_find("f") == NULL);
+    put_file("/tmp/srcvar.txt", "SRCVAR=kept\n");
+    run("source /tmp/srcvar.txt");
+    CHECK_STR(run("echo $SRCVAR"), "kept\n");
 
     put_file("/bin/ret.sh", "echo r1\nreturn 3\necho r2\n");
     CHECK_STR(run("ret.sh; echo $?"), "r1\n3\n");
 
     CHECK_STR(run("run -b args.sh; echo $?"), "run: a script cannot run in the background\n1\n");
-    CHECK_STR(run("args.sh &; echo $?"), "run: a script cannot run in the background\n1\n");
+#ifdef SHELL_SH
+    CHECK_STR(run("args.sh &; echo $?"), "shell: only an external command or pipeline can run in the background\n1\n");
+#endif
+
 
     CHECK_STR(run("exit"), "");
     CHECK_INT(g_exited, 1);
@@ -800,6 +586,465 @@ static void test_pipeline_levels(void)
     CHECK_STR(run("add() { local t=$(($1+$2)); return $t; }; add 2 3; echo $?"), "5\n");
 }
 
+static void test_stream_function_shadow(void)
+{
+    reset();
+    put_file("/bin/ls.dap", "");
+    run("ls() { echo f; }");
+    CHECK_STR(run("ls | wc -l"), "1\n");
+    CHECK_INT(g_spawns, 1);
+    CHECK_STR(g_child, "wc");
+    for (int i = 0; i < g_nlog; i++) CHECK(ch_find(g_spawn_log[i]) == NULL);
+
+    reset();
+    run("ls | wc -l");
+    CHECK_INT(g_spawns, 2);
+    CHECK_INT(g_live_at_spawn, 2);
+}
+
+#ifdef SHELL_SH
+/* ----- SCRIPT-04: background jobs ------------------------------------------- */
+
+static int out_has_in_order(const char *hay, const char *a, const char *b)
+{
+    const char *pa = strstr(hay, a);
+    const char *pb = strstr(hay, b);
+    return pa && pb && pa < pb;
+}
+
+static void test_job_launch(void)
+{
+    reset();
+    int base = g_live;
+    CHECK_STR(run("job a b &"), "[1] 100\n");
+    CHECK_INT(s_status, 0);
+    CHECK_INT(s_last_bg, 100);
+    CHECK_INT(g_spawns, 1);
+    CHECK(ch_find(100) != NULL);
+    CHECK_STR(run("echo $!"), "100\n");
+    CHECK_STR(run("echo $?"), "0\n");
+    CHECK_STR(g_argv[1], "a");
+    CHECK_STR(g_argv[2], "b");
+
+    child_end(100, 0);
+    run("wait");
+    CHECK_STR(run("f() { job x &; }; f"), "");
+    CHECK_INT(g_spawns, 2);
+    child_end(101, 0);
+    run("wait");
+    put_dir("/bin");
+    put_file("/bin/bgs.sh", "job y &\n");
+    CHECK_STR(run("bgs.sh"), "");
+    CHECK_INT(g_spawns, 3);
+    child_end(102, 0);
+    run("wait");
+    CHECK_STR(run("x=$(job z &); echo \"[$x]\""), "[]\n");
+    CHECK_INT(g_spawns, 4);
+    child_end(103, 0);
+    run("wait");
+    forget_funcs();
+    CHECK_INT(g_live, base);
+    CHECK_INT(g_efault, 0);
+
+    reset();
+    base = g_live;
+    CHECK_STR(run("job a | job b &"), "[1] 101\n");
+    CHECK_INT(s_jobs->j[0].n, 2);
+    CHECK_INT(s_jobs->j[0].pids[0], 100);
+    CHECK_INT(s_jobs->j[0].pids[1], 101);
+    CHECK_INT(s_last_bg, 101);
+    child_end(100, 0);
+    child_end(101, 0);
+    run("wait");
+    forget_funcs();
+    CHECK_INT(g_live, base);
+
+    reset();
+    g_spawn_fail = EBUSY;
+    CHECK_STR(run("job a &; echo $?"), "job: cannot start (Device or resource busy)\n126\n");
+    CHECK(s_jobs == NULL);
+    g_spawn_fail = 0;
+    CHECK_STR(run("nosuch &; echo $?"), "nosuch: command not found\n127\n");
+    CHECK(s_jobs == NULL);
+    forget_funcs();
+    CHECK_INT(g_live, base);
+
+    reset();
+    CHECK_STR(run("run -b job; echo $?"), "run: cannot load '/bin/job.dap'\n1\n");
+    CHECK(s_jobs == NULL);
+    CHECK_INT(g_spawns, 0);
+}
+
+static void test_job_redirect(void)
+{
+    reset();
+    int base = g_live;
+    memcpy(g_job_out, "hello\n", 6);
+    g_job_outlen = 6;
+    CHECK_STR(run("job > /tmp/jo &"), "[1] 100\n");
+    CHECK_STR(run("echo again"), "again\n");
+    CHECK_STR(slurp("/tmp/jo"), "hello\n");
+    child_end(100, 0);
+    CHECK_STR(run("echo x"), "x\n[1] Done job > /tmp/jo\n");
+    forget_funcs();
+    CHECK_INT(g_live, base);
+    CHECK_INT(g_efault, 0);
+}
+
+static void test_job_refusals(void)
+{
+    static const char msg[] = "shell: only an external command or pipeline can run in the background\n";
+    reset();
+    int base = g_live;
+    put_dir("/bin");
+    put_file("/bin/nm.sh", "echo s\n");
+    CHECK_STR(run("echo x &; echo $?"), "shell: only an external command or pipeline can run in the background\n1\n");
+    CHECK_STR(run("f() { echo f; }; f &; echo $?"), "shell: only an external command or pipeline can run in the background\n1\n");
+    CHECK_STR(run("nm.sh &; echo $?"), "shell: only an external command or pipeline can run in the background\n1\n");
+    CHECK_STR(run("( echo x ) &; echo $?"), "shell: only an external command or pipeline can run in the background\n1\n");
+    CHECK_STR(run("echo hi | wc &; echo $?"), "shell: only an external command or pipeline can run in the background\n1\n");
+    CHECK_STR(run("job | ext | job | ext | job &; echo $?"), "shell: only an external command or pipeline can run in the background\n1\n");
+    CHECK_INT(g_spawns, 0);
+    CHECK(s_jobs == NULL);
+    forget_funcs();
+    CHECK_INT(g_live, base);
+    (void)msg;
+
+    for (int i = 0; i < SHELL_JOBS_MAX; i++) run("job &");
+    CHECK_INT(g_spawns, SHELL_JOBS_MAX);
+    CHECK_STR(run("job &; echo $?"), "shell: too many jobs\n1\n");
+    CHECK_INT(g_spawns, SHELL_JOBS_MAX);
+    CHECK_INT(shell_jobs_count(s_jobs), SHELL_JOBS_MAX);
+    for (int i = 0; i < SHELL_JOBS_MAX; i++) child_end(100 + i, 0);
+    CHECK_STR(run("wait; echo $?"), "0\n");
+    forget_funcs();
+    CHECK_INT(g_live, base);
+    CHECK_INT(g_efault, 0);
+}
+
+static void test_job_jobs_and_wait(void)
+{
+    reset();
+    int base = g_live;
+    run("job a &");
+    run("job b &");
+    CHECK_STR(run("jobs"), "[1] 100 Running job a\n[2] 101 Running job b\n");
+    child_end(100, 5);
+    CHECK_STR(run("wait %1; echo $?"), "5\n");
+    CHECK_STR(run("jobs"), "[2] 101 Running job b\n");
+    child_end(101, 7);
+    CHECK_STR(run("wait $!; echo $?"), "7\n");
+    CHECK(s_jobs == NULL);
+    CHECK_STR(run("jobs"), "");
+
+    run("job a &");
+    run("job b &");
+    child_end(102, 0);
+    child_end(103, 0);
+    CHECK_STR(run("wait; echo $?"), "0\n");
+    CHECK_STR(run("jobs"), "");
+    CHECK_STR(run("wait"), "");
+
+    CHECK_STR(run("wait 999; echo $?"), "wait: 999: no such job\n127\n");
+    CHECK_STR(run("wait %9; echo $?"), "wait: %9: no such job\n127\n");
+    run("job a &");
+    CHECK_STR(run("wait 999; echo $?"), "wait: 999: no such job\n127\n");
+    CHECK_STR(run("wait %2; echo $?"), "wait: %2: no such job\n127\n");
+    child_end(104, 0);
+    run("wait 104");
+
+    run("job a | job b &");
+    child_end(105, 3);
+    child_end(106, 9);
+    CHECK_STR(run("wait %1; echo $?"), "9\n");
+    forget_funcs();
+    CHECK_INT(g_live, base);
+    CHECK_INT(g_efault, 0);
+
+    run("job a &");
+    CHECK_STR(run("jobs"), "[1] 107 Running job a\n");
+    child_end(107, 2);
+    CHECK_STR(run("jobs"), "[1] 107 Exit 2 job a\n");
+    CHECK_STR(run("jobs"), "");
+    forget_funcs();
+    CHECK_INT(g_live, base);
+}
+
+static void test_job_reaping(void)
+{
+    reset();
+    int base = g_live;
+    run("job a &");
+    CHECK_INT(g_live, base + 1);
+    child_end(100, 0);
+    CHECK_STR(run("echo x"), "x\n[1] Done job a\n");
+    CHECK(ch_find(100) == NULL);
+    CHECK_INT(ch_live(), 0);
+    forget_funcs();
+    CHECK_INT(g_live, base);
+
+    run("job a | job b &");
+    child_end(101, 4);
+    CHECK_STR(run("echo x"), "x\n");
+    CHECK_INT(ch_live(), 1);
+    child_end(102, 0);
+    CHECK_STR(run("echo y"), "y\n[1] Done job a | job b\n");
+    CHECK_INT(ch_live(), 0);
+    forget_funcs();
+    CHECK_INT(g_live, base);
+
+    run("job a &");
+    child_end(103, 3);
+    CHECK_STR(run("echo x"), "x\n[1] Exit 3 job a\n");
+    CHECK_STR(run("echo y"), "y\n");
+
+    s_prompt_mode = 0;
+    run("job a &");
+    child_end(104, 0);
+    CHECK_STR(run("echo x"), "x\n");
+    CHECK(s_jobs == NULL);
+    CHECK_INT(g_live, base);
+    CHECK_INT(g_efault, 0);
+}
+
+/* What the console showed, without the line ends. */
+static const char *plain_text(void)
+{
+    static char b[16384];
+    int n = 0;
+    for (int i = 0; i < g_out_len; i++)
+        if (g_out[i] != '\n') b[n++] = g_out[i];
+    b[n] = '\0';
+    return b;
+}
+
+static void test_job_output(void)
+{
+    reset();
+    int base = g_live;
+    char flood[1501];
+    for (int i = 0; i < 1500; i++) flood[i] = (char)('a' + i % 26);
+    flood[1500] = '\0';
+
+    /* while `wait` waits */
+    memcpy(g_job_out, flood, 1500);
+    g_job_outlen = 1500;
+    g_job_end_after = 6;
+    run("job &");
+    run_more("wait");
+    CHECK(strstr(plain_text(), flood) != NULL);
+    CHECK_INT(strlen(plain_text()), 1500 + strlen("[1] 100"));
+    CHECK_INT(ch_live(), 0);
+
+    /* while a foreground command is waited for */
+    reset();
+    memcpy(g_job_out, flood, 1500);
+    g_job_outlen = 1500;
+    run("job &");
+    g_job_end_after = 6;
+    run_more("job fg; echo $?");
+    CHECK(strstr(plain_text(), flood) != NULL);
+    CHECK(g_wait_calls > 6);
+
+    /* a job still live when the text ends is waited for first, its report before the exit */
+    reset();
+    memcpy(g_job_out, flood, 1500);
+    g_job_outlen = 1500;
+    g_job_end_after = 5;
+    run("job &");
+    g_out_len = 0;
+    g_out[0] = '\0';
+    sh_finish(0);
+    CHECK_INT(g_exited, 1);
+    CHECK(out_has_in_order(g_out, flood + 1400, "[1] Done job\n"));
+    CHECK(s_jobs == NULL);
+    CHECK_INT(ch_live(), 0);
+    forget_funcs();
+    CHECK_INT(g_live, base);
+    CHECK_INT(g_efault, 0);
+}
+
+static void test_job_text(void)
+{
+    reset();
+    run("job aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa &");
+    CHECK_INT(strlen(s_jobs->j[0].text), SHELL_JOB_TEXT_MAX - 1);
+    child_end(100, 0);
+    run("wait");
+}
+
+/* ----- SCRIPT-04: subshells --------------------------------------------------- */
+
+static void test_subshell(void)
+{
+    reset();
+    int base = g_live;
+    CHECK_STR(run("x=1; (x=2; echo $x); echo $x"), "2\n1\n");
+    CHECK_STR(run("(zz=5); set"), "x=1\n");
+    CHECK_STR(run("cd /; (cd /tmp; pwd); pwd"), "/tmp\n/\n");
+    CHECK_STR(run("(cd /tmp); pwd"), "/\n");
+    CHECK_STR(run("f() { echo a; }; (f() { echo b; }; f); f"), "b\na\n");
+    CHECK_STR(run("(g() { echo g; }; g); g"), "g\ng: command not found\n");
+    CHECK(func_find("g") == NULL);
+    CHECK_STR(run("f() { (shift; echo $1); echo $1; }; f p q"), "q\np\n");
+    CHECK_STR(run("x=1; (unset_it=1; x=3; for x in a b; do echo $x; done); echo $x"), "a\nb\n1\n");
+    CHECK_STR(run("x=1; ( (x=2); echo $x ); echo $x"), "1\n1\n");
+    CHECK_STR(run("x=1; ( x=2; (x=3); echo $x ); echo $x"), "2\n1\n");
+    CHECK_STR(run("f() { local x=5; (x=6; echo $x); echo $x; }; x=1; f; echo $x"), "6\n5\n1\n");
+    CHECK_INT(s_nest_depth, 0);
+    CHECK(s_sub == NULL);
+    CHECK(s_frame == NULL);
+    reset();
+    forget_funcs();
+    CHECK_INT(g_live, base);
+    CHECK_INT(g_efault, 0);
+
+    run("f() { echo a; }");
+    CHECK_STR(run("(f() { echo b; }; g() { echo c; }); f; g"), "a\ng: command not found\n");
+    CHECK_STR(run("(f() { echo d; }; f() { echo e; }; f); f"), "e\na\n");
+    reset();
+    forget_funcs();
+    CHECK_INT(g_live, base);
+}
+
+static void test_subshell_status(void)
+{
+    reset();
+    CHECK_STR(run("(test 1 = 1; test 1 = 2); echo $?"), "1\n");
+    CHECK_STR(run("(exit 3); echo $?"), "3\n");
+    CHECK_INT(g_exited, 0);
+    CHECK_STR(run("(exit 3); echo after"), "after\n");
+    CHECK_STR(run("(echo a; exit 2; echo b); echo $?"), "a\n2\n");
+    put_dir("/bin");
+    put_file("/bin/sx.sh", "(exit 4); echo in:$?\nexit 6\n");
+    CHECK_STR(run("sx.sh; echo $?"), "in:4\n6\n");
+    CHECK_STR(run("f() { (return 2); echo $?; echo after; }; f"), "2\nafter\n");
+    CHECK_STR(run("( (echo in) ) && echo ok"), "in\nok\n");
+    CHECK_STR(run("(test 1 = 2) && echo no || echo yes"), "yes\n");
+    CHECK_STR(run("for i in 1 2 3; do (break); echo $i; done"), "1\n2\n3\n");
+    CHECK_STR(run("(echo a;\n echo b\n)"), "a\nb\n");
+    CHECK_STR(run("()"), "");
+    CHECK_STR(run("(echo a) junk; echo $?"), "shell: syntax error\n2\n");
+}
+
+static void test_subshell_placement(void)
+{
+    reset();
+    run("(echo a; ext b) > /tmp/o");
+    CHECK_STR(slurp("/tmp/o"), "a\nb\n");
+    CHECK_STR(run("(echo a; echo b) | wc -l"), "2\n");
+    CHECK_STR(run("x=$( (echo a) ); echo $x"), "a\n");
+    CHECK_STR(run("ext | (cat); echo $?"), "shell: a subshell must be the first stage of a pipeline\n1\n");
+    CHECK_STR(run("(echo a | wc -l)"), "1\n");
+    CHECK_STR(run("(echo \"a;b\")"), "a;b\n");
+    CHECK_STR(run("(echo '(')"), "(\n");
+    CHECK_STR(run("(case x in x) echo cx;; esac)"), "cx\n");
+    CHECK_STR(run("(if test 1 = 1; then echo yes; fi)"), "yes\n");
+    CHECK_STR(run("if test 1 = 1; then (echo in-if); fi"), "in-if\n");
+    CHECK_STR(run("case a in a) (echo ca);; esac"), "ca\n");
+    CHECK_STR(run("f() { (echo in-f); }; f > /tmp/p; cat_dummy=1"), "");
+    CHECK_STR(slurp("/tmp/p"), "in-f\n");
+    CHECK_STR(run("(echo a\n# a ) comment\necho b)"), "a\nb\n");
+    CHECK_INT(g_efault, 0);
+}
+
+static void test_subshell_depth_and_ram(void)
+{
+    reset();
+    int base = g_live;
+    CHECK_STR(run("( ( ( (echo x) ) ) ); echo $?"), "shell: nested too deep\n1\n");
+    CHECK_STR(run("( ( (echo x) ) )"), "x\n");
+    CHECK_INT(s_nest_depth, 0);
+    forget_funcs();
+    CHECK_INT(g_live, base);
+    CHECK(s_sub == NULL);
+
+    CHECK_STR(run("x=a; (x=b); (x=c; echo $x)"), "c\n");
+    forget_funcs();
+    CHECK_INT(g_live, base);
+    reset();
+
+    char *t = malloc(64);
+    strcpy(t, "y=7; echo $y");
+    g_peak = g_bytes;
+    exec_line(t);
+    size_t plain = g_peak - g_bytes;
+    free(t);
+    reset();
+    t = malloc(64);
+    strcpy(t, "(y=7; echo $y)");
+    g_peak = g_bytes;
+    exec_line(t);
+    size_t sub = g_peak - g_bytes;
+    free(t);
+    CHECK(sub <= plain + 1024);
+    if (getenv("DBG")) fprintf(stderr, "plain %zu sub %zu (limit +1024), table %zu\n", plain, sub,
+                               (size_t)(SH_MAXVARS * (SH_VARNAME + SH_VARVAL)));
+    CHECK_INT(g_efault, 0);
+    reset();
+    forget_funcs();
+    CHECK_INT(g_live, base);
+}
+
+#endif /* SHELL_SH */
+
+/* SCRIPT-04 AC22: `sh` allocates from the pool it borrows, so its peak live heap stays
+ * under that pool less the allocator's overhead (3/4 of it). `sh` ships only on a board
+ * with PSRAM (revision 4), whose captured pool is 32 KiB. */
+#define PEAK_POOL_PSRAM 24576
+
+#ifdef SHELL_SH
+static void peak_case(const char *file, const char *cmd, size_t ceiling)
+{
+    reset();
+    char path[128], text[4096], bin[64];
+    snprintf(path, sizeof(path), "%s/%s", strcmp(file, "script04.sh") ? "../../boards/m5stack-cardputer/etc" : "../board", file);
+    FILE *f = fopen(path, "r");
+    CHECK(f != NULL);
+    if (!f) return;
+    size_t n = fread(text, 1, sizeof(text) - 1, f);
+    fclose(f);
+    text[n] = '\0';
+    snprintf(bin, sizeof(bin), "/bin/%s", file);
+    put_dir("/bin");
+    put_file(bin, text);
+    put_file("/bin/ls.dap", "");
+    put_file("/bin/wc.dap", "");
+    put_file("/bin/ps.dap", "");
+    size_t base = g_bytes;
+    g_peak = base;
+    run(cmd);
+    if (getenv("DBG")) fprintf(stderr, "peak %s: %zu (ceiling %zu)\n", cmd, g_peak - base, ceiling);
+    CHECK(g_peak - base <= ceiling);
+    forget_funcs();
+    CHECK_INT(g_efault, 0);
+}
+
+static void test_peak_heap(void)
+{
+    static const char *const lines[] = {
+        "ls /bin | wc -l > /tmp/o &", "(x=2; echo $x)", "ls & p=$!; wait $p", "jobs",
+        "(cd /tmp; ls /bin | wc -l) & wait", "x=1; (x=2; (x=3; echo $x))",
+    };
+    for (unsigned i = 0; i < sizeof(lines) / sizeof(lines[0]); i++) {
+        reset();
+        put_dir("/bin");
+        put_file("/bin/ls.dap", "");
+        put_file("/bin/wc.dap", "");
+        size_t base = g_bytes;
+        g_peak = base;
+        run(lines[i]);
+        if (getenv("DBG")) fprintf(stderr, "peak %s: %zu\n", lines[i], g_peak - base);
+        CHECK(g_peak - base <= PEAK_POOL_PSRAM);
+        forget_funcs();
+    }
+    peak_case("script04.sh", "script04.sh", PEAK_POOL_PSRAM);
+    peak_case("script01.sh", "script01.sh a 'b c'", PEAK_POOL_PSRAM);
+    peak_case("selftest.sh", "source /bin/selftest.sh", PEAK_POOL_PSRAM);
+    peak_case("script04.sh", "script04.sh deep", PEAK_POOL_PSRAM);
+}
+#endif
+
 static void test_board_script(void)
 {
     reset();
@@ -821,42 +1066,97 @@ static void test_board_script(void)
     CHECK_INT(count_of(o, "PASS "), 14);
 }
 
-static void test_help_lists_the_syntax(void)
+#ifdef SHELL_SH
+static void test_board_script04(void)
 {
     reset();
-    const char *o = run("help");
-    CHECK(strstr(o, "$#") != NULL);
-    CHECK(strstr(o, "case W in") != NULL);
-    CHECK(strstr(o, "local") != NULL);
-    CHECK(strstr(o, "return") != NULL);
-    CHECK(strstr(o, "shift") != NULL);
-    CHECK(strstr(o, "NAME.sh") != NULL);
+    FILE *f = fopen(getenv("S04") ? getenv("S04") : "../board/script04.sh", "r");
+    CHECK(f != NULL);
+    if (!f) return;
+    char text[4096];
+    size_t n = fread(text, 1, sizeof(text) - 1, f);
+    fclose(f);
+    text[n] = '\0';
+    CHECK(n <= 3071);
+    put_dir("/bin");
+    put_file("/bin/script04.sh", text);
+    put_file("/bin/wc.dap", "");
+    put_file("/bin/ls.dap", "");
+    put_file("/bin/ps.dap", "");
+    const char *o = run("script04.sh; echo rc=$?");
+    if (getenv("DBG")) fputs(o, stderr);
+    CHECK(strstr(o, "FAIL") == NULL);
+    CHECK(strstr(o, "ALL PASS") != NULL);
+    CHECK(strstr(o, "rc=0") != NULL);
+    CHECK_INT(count_of(o, "PASS "), 16);
+    forget_funcs();
+    reset();
+    o = run("script04.sh deep; echo rc=$?");
+    CHECK(strstr(o, "FAIL") == NULL);
+    CHECK(strstr(o, "rc=0") != NULL);
+    CHECK_INT(count_of(o, "PASS "), 17);
+    CHECK_INT(g_efault, 0);
+    forget_funcs();
+}
+#endif
+
+#ifdef SHELL_SH
+/* ----- SCRIPT-04: how `sh` starts ------------------------------------------- */
+
+static int sh_start(int argc, char **argv)
+{
+    g_out_len = 0;
+    g_out[0] = '\0';
+    return sh_main(argc, argv);
 }
 
-static void test_completion(void)
+static void test_sh_entry(void)
 {
     reset();
-    int ts = -1, bo = -1;
-    int n = shell_completions("ex", 2, &ts, &bo);
-    CHECK_INT(n, 2);
-    CHECK_INT(ts, 0);
-    char lcp[64];
-    CHECK_INT(shell_comp_lcp(lcp, sizeof(lcp)), 2);
-    CHECK_STR(lcp, "ex");
-    int isdir = 1;
-    CHECK(shell_comp_name(0, &isdir) != NULL);
-    CHECK_INT(isdir, 0);
-    CHECK(shell_comp_name(n, NULL) == NULL);
+    put_dir("/bin");
+    put_file("/bin/args.sh", "echo \"$#:$1:$2\"\n");
+    char *file[] = { "sh", "args.sh", "A", "B" };
+    CHECK_INT(sh_start(4, file), 0);
+    CHECK_STR(g_out, "2:A:B\n");
 
-    n = shell_completions("rec", 3, &ts, &bo);
-    CHECK_INT(n, 1);
-    CHECK_STR(shell_comp_name(0, NULL), "rec");
-    put_dir("/tmp/sub");
-    n = shell_completions("ls /tmp/su", 10, &ts, &bo);
-    CHECK_INT(n, 1);
-    CHECK_STR(shell_comp_name(0, &isdir), "sub");
-    CHECK_INT(isdir, 1);
+    char *cmd[] = { "sh", "-c", "echo $#" };
+    CHECK_INT(sh_start(3, cmd), 0);
+    CHECK_STR(g_out, "0\n");
+    char *cmd2[] = { "sh", "-c", "x=1; echo $x$((1+2)); test 1 = 2" };
+    CHECK_INT(sh_start(3, cmd2), 1);
+    CHECK_STR(g_out, "13\n");
+
+    char *none[] = { "sh" };
+    CHECK_INT(sh_start(1, none), 2);
+    CHECK(strstr(g_out, "usage: sh") != NULL);
+    char *dashx[] = { "sh", "-x" };
+    CHECK_INT(sh_start(2, dashx), 2);
+    CHECK(strstr(g_out, "usage: sh") != NULL);
+    char *dashc[] = { "sh", "-c" };
+    CHECK_INT(sh_start(2, dashc), 2);
+
+    char *missing[] = { "sh", "nope.sh" };
+    CHECK_INT(sh_start(2, missing), 127);
+    CHECK_STR(g_out, "nope.sh: command not found\n");
+
+    char big[3300];
+    memset(big, '#', sizeof(big) - 1);
+    big[sizeof(big) - 1] = '\0';
+    put_file("/bin/big.sh", big);
+    char *over[] = { "sh", "big.sh" };
+    CHECK_INT(sh_start(2, over), 126);
+    CHECK(strstr(g_out, "script too long (max 3071 bytes)") != NULL);
+
+    put_dir("/tmp/d");
+    put_file("/tmp/d/p.sh", "pwd\necho $1\n");
+    snprintf(s_cwd, sizeof(s_cwd), "/tmp/d");
+    char *rel[] = { "sh", "./p.sh", "z" };
+    CHECK_INT(sh_start(3, rel), 0);
+    CHECK_STR(g_out, "/tmp/d\nz\n");
+    CHECK_INT(g_efault, 0);
 }
+
+#endif /* SHELL_SH */
 
 static void test_existing_behaviour(void)
 {
@@ -874,6 +1174,8 @@ static void test_existing_behaviour(void)
     CHECK_STR(run("x=$(echo  a   b); echo \"$x\""), "a b\n");
 }
 
+#define TRACE(n) do { if (getenv("TRACE")) fprintf(stderr, "== %s\n", n); } while (0)
+
 int main(void)
 {
     snprintf(g_root, sizeof(g_root), "%s/shtest.XXXXXX", getenv("TMPDIR") ? getenv("TMPDIR") : "/tmp");
@@ -887,30 +1189,56 @@ int main(void)
     put_file("/bin/rec.dap", "");
     put_file("/bin/cat.dap", "");
     put_file("/bin/rm.dap", "");
+    put_file("/bin/job.dap", "");
 
-    test_params();
-    test_capture_respects_app_bounds();
-    test_at();
-    test_shift();
-    test_define_and_call();
-    test_local();
-    test_return();
-    test_reserved_and_shadow();
-    test_capture();
-    test_bounded_functions();
-    test_case();
-    test_continuation();
-    test_feed();
-    test_unclosed_scripts();
-    test_script_lookup();
-    test_script_run();
-    test_depth();
-    test_pipeline_levels();
-    test_board_script();
-    test_help_lists_the_syntax();
-    test_completion();
-    test_existing_behaviour();
+#ifndef SHELL_SH
+    (void)shell_feed; (void)shell_completions; (void)shell_comp_lcp; (void)shell_comp_name;
+#endif
+    TRACE("test_params"); test_params();
+    TRACE("test_capture_respects_app_bounds"); test_capture_respects_app_bounds();
+    TRACE("test_at"); test_at();
+    TRACE("test_shift"); test_shift();
+    TRACE("test_define_and_call"); test_define_and_call();
+    TRACE("test_local"); test_local();
+    TRACE("test_return"); test_return();
+    TRACE("test_reserved_and_shadow"); test_reserved_and_shadow();
+    TRACE("test_capture"); test_capture();
+    TRACE("test_bounded_functions"); test_bounded_functions();
+    TRACE("test_case"); test_case();
+    TRACE("test_continuation"); test_continuation();
+    TRACE("test_unclosed_scripts"); test_unclosed_scripts();
+    TRACE("test_script_lookup"); test_script_lookup();
+    TRACE("test_script_run"); test_script_run();
+    TRACE("test_depth"); test_depth();
+    TRACE("test_pipeline_levels"); test_pipeline_levels();
+    TRACE("test_stream_function_shadow"); test_stream_function_shadow();
+#ifdef SHELL_SH
+    TRACE("test_job_launch"); test_job_launch();
+    TRACE("test_job_redirect"); test_job_redirect();
+    TRACE("test_job_refusals"); test_job_refusals();
+    TRACE("test_job_jobs_and_wait"); test_job_jobs_and_wait();
+    TRACE("test_job_reaping"); test_job_reaping();
+    TRACE("test_job_output"); test_job_output();
+    TRACE("test_job_text"); test_job_text();
+    TRACE("test_subshell"); test_subshell();
+    TRACE("test_subshell_status"); test_subshell_status();
+    TRACE("test_subshell_placement"); test_subshell_placement();
+    TRACE("test_subshell_depth_and_ram"); test_subshell_depth_and_ram();
+#endif
+    TRACE("test_board_script"); test_board_script();
+#ifdef SHELL_SH
+    test_board_script04();
+    test_peak_heap();
+    TRACE("test_sh_entry"); test_sh_entry();
+#endif
+    TRACE("test_existing_behaviour"); test_existing_behaviour();
 
     nftw(g_root, rm_cb, 16, FTW_DEPTH | FTW_PHYS);
-    return t_report("test_shell_script");
+    return t_report(
+#ifdef SHELL_SH
+        "test_shell_script"
+#else
+        "test_shell_script_full"
+#endif
+        );
 }

@@ -86,6 +86,10 @@ int  duneos_vfs_sd_eject(void);
 int  duneos_vfs_sd_remount(void);
 int  duneos_vfs_sd_format(const char *label);
 bool duneos_vfs_sd_mounted(void);
+/* True when /sd is mounted but the card no longer answers a status command (it
+ * was pulled): a remount then replaces the mount instead of refusing with
+ * EALREADY. Defined on an SDMMC board only (the SPI host keeps its behaviour). */
+bool duneos_vfs_sd_card_gone(void);
 /* Total and free bytes of the FAT volume; -ENODEV when none is mounted. */
 int  duneos_vfs_sd_space(uint64_t *total, uint64_t *free_bytes);
 bool duneos_vfs_sd_msc_registered(void);

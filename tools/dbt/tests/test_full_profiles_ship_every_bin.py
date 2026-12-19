@@ -38,5 +38,9 @@ def test_there_is_a_full_profile_and_bins():
 def test_full_profile_ships_every_system_bin(profile):
     data = yaml.safe_load(_git("show", f":profiles/{profile}/profile.yaml"))
     shipped = set(data.get("apps_flash") or []) | set(data.get("apps_sd") or [])
-    missing = sorted(_system_bins() - shipped)
+    board = data["board"]
+    psram = yaml.safe_load(_git("show", f":boards/{board}/board.yaml"))
+    psram = (psram.get("board", psram) or {}).get("psram_size_mb", 0)
+    wanted = _system_bins() - (set() if psram else {"sh"})   # sh needs PSRAM (ADR 074)
+    missing = sorted(wanted - shipped)
     assert not missing, f"{profile} does not ship: {missing}"

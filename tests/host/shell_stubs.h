@@ -1,0 +1,128 @@
+/*
+ * shell_stubs.h — what the shipped shell sources (apps/system/shell_core/shell_cmds.c,
+ * #included by a test) call, stood in for on the host: the console, the heap (counted),
+ * a sandbox filesystem under a temporary directory, and the kernel's child calls
+ * (stub children with their own pid, argv and scripted life). The definitions are
+ * in shell_stubs.c, so one binary can hold the line runner and `sh` side by side
+ * (test_shell_handoff) as well as a single build of either (test_shell_script).
+ *
+ * Include this before shell_cmds.c; it redirects malloc, open, stat, ... to the stubs.
+ */
+#ifndef SHELL_STUBS_H
+#define SHELL_STUBS_H
+
+#define _GNU_SOURCE
+#include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <ftw.h>
+#include <stdarg.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <unistd.h>
+
+#include "duneos/abi.h"
+
+/* ----- the console ------------------------------------------------------- */
+
+#define OUT_MAX 16384
+typedef struct { char buf[OUT_MAX]; int len; } out_buf_t;
+
+extern out_buf_t  g_console;     /* what the operator sees */
+extern out_buf_t *g_cur_out;     /* where sh_out writes now: a child's output while a stub runs it */
+#define g_out     g_console.buf
+#define g_out_len g_console.len
+
+void out_append(const char *d, int n);
+
+extern int g_ctrlc_in;           /* the console yields Ctrl-C at this poll, 0 for never */
+
+static inline void sh_out(const char *s)   { out_append(s, (int)strlen(s)); }
+static inline void sh_outln(const char *s) { sh_out(s); out_append("\n", 1); }
+static inline void sh_write(const char *d, int len) { out_append(d, len); }
+static inline int  sh_poll_ctrl_c(void)
+{
+    if (g_ctrlc_in > 0 && --g_ctrlc_in == 0) return 1;
+    return 0;
+}
+
+/* ----- the heap, counted -------------------------------------------------- */
+
+extern int    g_live;
+extern size_t g_bytes, g_peak;   /* live heap bytes, and the most since g_peak was cleared */
+extern int    g_efault;          /* reads refused for landing in a heap block (the app-bounds rule) */
+
+void  *t_malloc(size_t n);
+void   t_free(void *p);
+
+/* ----- the filesystem: a sandbox directory -------------------------------- */
+
+extern char g_root[256];
+const char *real(const char *path, char *buf, size_t n);
+int     t_open(const char *path, int flags, ...);
+int     t_stat(const char *path, struct stat *st);
+int     t_unlink(const char *path);
+DIR    *t_opendir(const char *path);
+ssize_t t_read(int fd, void *buf, size_t n);
+
+/* ----- the kernel calls the shell makes ------------------------------------ */
+
+#define MAX_ARGS 24
+#define MAX_CH 16
+typedef struct {
+    int  used, pid, instant, ended, code, outlen, outpos, argc, end_after;
+    char name[32];
+    char argv[MAX_ARGS][64];
+    char out[4096];
+} ch_t;
+
+extern ch_t g_ch[MAX_CH];
+extern char g_argv[MAX_ARGS][64];
+extern char g_exec_cwd[256];   /* the first line of the args file of the last spawn */
+extern int  g_argc;
+extern int  g_ext_status;
+extern char g_child[64];
+extern int  g_spawns;
+extern int  g_exited;
+extern int  g_exit_code;
+extern char g_job_out[2048];
+extern int  g_job_outlen;
+extern int  g_stops[32], g_nstops;
+extern int  g_wait_calls;
+extern int  g_spawn_fail;
+extern int  g_job_end_after;
+extern int  g_live_at_spawn;
+extern int  g_spawn_log[32], g_nlog;
+extern char g_spawn_paths[32][128];
+extern int  g_next_pid;
+extern int  g_launches;           /* duneos_supervisor_launch calls (the detached launch) */
+extern char g_launch_path[128];
+extern int  g_launch_ok;          /* 1: the launch succeeds and the loader names the app */
+
+/* Run when a stub child named "sh" is first waited for: the other side of the
+ * hand-off. It gets the child's argv and returns the exit code; what it writes
+ * with sh_out lands in the child's output. NULL when there is none. */
+extern int (*g_sh_hook)(int argc, char **argv);
+extern int  g_sh_hang;            /* 1: the stub child "sh" never ends by itself (a Ctrl-C test) */
+
+ch_t *ch_find(int pid);
+int   ch_live(void);
+void  child_end(int pid, int code);
+void  ch_reset(void);
+void  shell_stubs_reset(void);
+
+#ifndef SHELL_STUBS_IMPL
+#define malloc(n)          t_malloc(n)
+#define free(p)            t_free(p)
+#define open(...)          t_open(__VA_ARGS__)
+#define stat(p, s)         t_stat(p, s)
+#define unlink(p)          t_unlink(p)
+#define opendir(p)         t_opendir(p)
+#define read(f, b, n)      t_read(f, b, n)
+#endif
+
+#endif
