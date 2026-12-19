@@ -7,6 +7,11 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Changed
+
+- SD-FAST-01: every card read is one transaction shorter. ESP-IDF follows each read with a status command whose answer it uses only to explain a failed read; the kernel now answers it for the task that just read successfully, without sending it to the card (0.5 ms of about 2.5 ms per single-sector read). A CardPuter launcher move is 8-16 ms faster, and every app load, file read and icon open gains the same share. No ABI change.
+- LAUNCHER-SPEED-01: a launcher move on the CardPuter is about 28 ms faster (apps screen 181 to 153 ms per move, steady state). `gfx_text` sends up to four glyphs of a row as one rectangle instead of one SPI transaction per glyph (every app that draws text), and the launcher rewrites only the "n/N" field of its bottom bar on a move instead of the whole bar. The icon opens (about 19 ms each, 7 single-sector card commands) are the remaining cost. Every app grows by about 170 B of code and `gfx_text` uses 0.5 KB more stack. No ABI change.
+
 ### Added
 
 - PORT-P4-09: audio on the Guition JC4880P443C. `/dev/dsp` plays through the ES8311 codec and the NS4150 amplifier and records from the on-board mic (`audio: {speaker, mic: {type: codec}, codec: {chip: es8311}}` in `board.yaml`, declared by that board only). No ABI change; other boards link identical audio code.
@@ -25,6 +30,8 @@ change ([release process](docs/dev/release.md)).
 - PURELIBC-DUP-01: an app that names `setenv` and also needs a libc member reaching `getenv` (`mktime`, `tzset`) no longer fails its link with `multiple definition of 'environ'`. Pass 1 now keeps the libdune function the libc member needs (`--undefined`) instead of pass 2 taking `libdune_env.o` a second time; CI builds every app with `dbt buildall` per board, so an app no profile ships is no longer unbuilt. No ABI change.
 
 ### Changed
+
+- ICONS-PACK-01: `dbt system deploy` and `dbt release` write one `icons.pack` per theme beside the per-file icon images; the launcher reads icons from it with one open per redraw instead of one per slot, and falls back to the per-file chain. `iconcache` is unchanged. On the CardPuter the launcher's code is 1.2 KB larger, so the launcher hands off to `iconcache` when an icon is missing instead of running beside it. No ABI change.
 
 - CI checks out without submodules and fetches them in a step that retries three times with `--depth 1` (the picolibc clone timed out the checkout twice).
 - The status bar's clock sits in the middle of the bar on every board, and moves to the left of the indicators only when they reach the middle. No ABI change.

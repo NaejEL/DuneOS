@@ -463,6 +463,84 @@ static void test_default_theme_and_unknown_names(void)
     CHECK_STR(def.name, "dune");
 }
 
+/* ------------------------------------------------------------- icon packs */
+
+static const char *g_packed[4];
+
+static bool has_pack(const char *ref)
+{
+    for (int i = 0; i < 4; i++)
+        if (g_packed[i] && strcmp(g_packed[i], ref) == 0) return true;
+    return false;
+}
+
+static bool packed(const char *icon, int size, char *out, bool *missed)
+{
+    uint8_t entry = UI_ICON_UNRESOLVED;
+    return ui_icon_path_packed(&entry, "dune", icon, size, out, 96, exists, has_pack, missed);
+}
+
+static void test_a_pack_answers_before_the_files(void)
+{
+    char out[96];
+    bool missed = true;
+
+    g_packed[0] = "/sd/share/icons/dune/icons.pack#64:snake";
+    have("/sd/share/icons/dune/64/snake.dr", NULL, NULL, NULL);
+    g_probes = 0;
+    CHECK(packed("snake", 64, out, &missed));
+    CHECK_STR(out, "/sd/share/icons/dune/icons.pack#64:snake");
+    CHECK(!missed);
+    CHECK_INT(g_probes, 0);
+}
+
+static void test_a_name_the_pack_lacks_falls_to_the_files(void)
+{
+    char out[96];
+    bool missed = true;
+
+    g_packed[0] = "/sd/share/icons/dune/icons.pack#40:snake";   /* another size */
+    have("/sd/share/icons/dune/64/snake.dr", NULL, NULL, NULL);
+    CHECK(packed("snake", 64, out, &missed));
+    CHECK_STR(out, "/sd/share/icons/dune/64/snake.dr");
+    CHECK(!missed);
+}
+
+static void test_the_generic_icon_is_the_packs_first(void)
+{
+    char out[96];
+    bool missed = false;
+
+    g_packed[0] = "/sd/share/icons/dune/icons.pack#64:application";
+    have("/sd/share/icons/dune/64/application.dr", NULL, NULL, NULL);
+    CHECK(packed("snake", 64, out, &missed));
+    CHECK_STR(out, "/sd/share/icons/dune/icons.pack#64:application");
+    CHECK(missed);
+
+    g_packed[0] = NULL;                 /* no pack, or an invalid one: today's chain */
+    CHECK(packed("snake", 64, out, &missed));
+    CHECK_STR(out, "/sd/share/icons/dune/64/application.dr");
+    CHECK(missed);
+    have(NULL, NULL, NULL, NULL);
+    CHECK(!packed("snake", 64, out, &missed));
+}
+
+static void test_a_pack_reference_is_remembered_like_a_path(void)
+{
+    char out[96];
+    bool missed = true;
+    uint8_t entry = UI_ICON_UNRESOLVED;
+
+    g_packed[0] = "/sd/share/icons/dune/icons.pack#32:snake";
+    have(NULL, NULL, NULL, NULL);
+    CHECK(ui_icon_path_packed(&entry, "dune", "snake", 32, out, 96, exists, has_pack, &missed));
+    g_packed[0] = NULL;                 /* later calls answer from the byte alone */
+    out[0] = '\0';
+    CHECK(ui_icon_path_packed(&entry, "dune", "snake", 32, out, 96, exists, has_pack, &missed));
+    CHECK_STR(out, "/sd/share/icons/dune/icons.pack#32:snake");
+    CHECK(!missed);
+}
+
 int main(void)
 {
     theme_model_use_table();
@@ -485,5 +563,9 @@ int main(void)
     test_carousel_without_a_file_draws_the_placeholder();
     test_carousel_bg_hook_replaces_only_the_first_fill();
     test_default_theme_and_unknown_names();
+    test_a_pack_answers_before_the_files();
+    test_a_name_the_pack_lacks_falls_to_the_files();
+    test_the_generic_icon_is_the_packs_first();
+    test_a_pack_reference_is_remembered_like_a_path();
     return t_report("test_ui_icon_path");
 }

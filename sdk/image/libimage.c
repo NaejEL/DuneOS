@@ -129,9 +129,16 @@ int duneos_image_blit_dr(gfx_ctx_t *gfx, int x, int y, const char *path)
 int duneos_image_blit_dr_over(gfx_ctx_t *gfx, int x, int y, const char *path,
                               uint16_t under)
 {
-    if (!gfx || !path) return -2;
+    if (!path) return -2;
     int fd = open(path, O_RDONLY);
     if (fd < 0) return -1;
+    int rc = duneos_image_blit_dr_fd(gfx, x, y, fd, under);
+    close(fd);
+    return rc;
+}
+
+int duneos_image_blit_dr_fd(gfx_ctx_t *gfx, int x, int y, int fd, uint16_t under)
+{
     uint8_t *b = malloc(DR_READ_BLOCK);
     dr_header_t hdr;
     int rc = -3;
@@ -160,6 +167,5 @@ int duneos_image_blit_dr_over(gfx_ctx_t *gfx, int x, int y, const char *path,
     rc = 0;
 out:
     free(b);
-    close(fd);
     return rc;
 }

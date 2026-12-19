@@ -5,6 +5,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 _LINKED = ("sdk/ui/include/duneos/ui_themes_table.h", "sdk/ui/include/duneos/ui_themes.h",
+           "sdk/image/include/duneos/icon_pack.h",
            "apps/user/launcher/icons",
            "assets/icons/application.svg", "tools/iconproto", "third_party/nanosvg")
 

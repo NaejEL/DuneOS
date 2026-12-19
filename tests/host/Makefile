@@ -186,7 +186,7 @@ test_ui_wallpaper: test_ui_wallpaper.c $(ROOT)/sdk/ui/ui_wallpaper.c \
 # (included by the test) with open/read/close/malloc counted.
 test_ui_icon_cache: test_ui_icon_cache.c $(ROOT)/sdk/ui/ui_icon_cache.c \
                     $(ROOT)/sdk/ui/include/duneos/ui_icon_cache.h tassert.h
-	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include -I$(ROOT)/sdk/image/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_ui_icon_cache.c -o $@
 
@@ -1075,6 +1075,16 @@ test_image_dr: test_image_dr.c $(ROOT)/sdk/image/libimage.c \
                $(ROOT)/sdk/display/include/duneos/gfx_blend.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/image/include -I$(ROOT)/sdk/display/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include test_image_dr.c -o $@
+
+# ICONS-PACK-01: the icon pack reader, from the SHIPPED libicon_pack.c,
+# libicon_pack_blit.c and libimage.c over packs the test builds on disk.
+test_icon_pack: test_icon_pack.c $(ROOT)/sdk/image/libicon_pack.c \
+                $(ROOT)/sdk/image/libicon_pack_blit.c $(ROOT)/sdk/image/libimage.c \
+                $(ROOT)/sdk/image/include/duneos/icon_pack.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/image/include -I$(ROOT)/sdk/display/include \
+	    -I$(ROOT)/kernel/duneos_kernel/include test_icon_pack.c \
+	    $(ROOT)/sdk/image/libicon_pack.c $(ROOT)/sdk/image/libicon_pack_blit.c \
+	    $(ROOT)/sdk/image/libimage.c -o $@
 
 # SHOTS-01: the capture format helpers, and libdisp's mirror to /dev/shot0, from
 # the SHIPPED sources.

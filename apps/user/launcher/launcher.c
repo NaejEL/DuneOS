@@ -48,6 +48,7 @@
 #include "duneos/ui_themes.h"
 #include "duneos/ui_wallpaper.h"
 #include "duneos/gfx_blend.h"
+#include "duneos/icon_pack.h"
 #include "duneos/appmeta.h"
 #include "duneos/input.h"
 #include "duneos/ambient.h"
@@ -58,7 +59,7 @@
 #include "launcher_model.h"
 
 #define MAX_APPS      LM_MAX_APPS
-#define ICON_PATH_LEN 96    /* "/sd/share/icons/<theme>/<size>/<name>.dr" + margin */
+#define ICON_PATH_LEN 80    /* "/sd/share/icons/<theme>/icons.pack#<size>:<name>" + margin */
 
 static lc_catalog_t   s_cat;                       /* the core's catalogue */
 static lc_iconcache_t s_icc;
@@ -128,6 +129,7 @@ static bool        s_painted;
 static uint8_t     s_painted_screen;
 static uint8_t     s_painted_cat;
 static int         s_bar_h;
+static uint8_t     s_st_field;    /* width of the "n/N" field the bottom bar shows, in glyphs */
 
 /* Which candidate answered for each (app, slot size) and (category, slot size),
  * so a repaint formats a path instead of probing the card (ui_icon_path_cached).
@@ -166,6 +168,7 @@ static int app_of(int idx)
 
 static void icon_cache_reset(void)
 {
+    icon_pack_end();
     memset(s_icon_src, UI_ICON_UNRESOLVED, sizeof(s_icon_src));
     memset(s_cat_src, UI_ICON_UNRESOLVED, sizeof(s_cat_src));
     ui_icon_cache_reset(s_icons);
@@ -183,7 +186,8 @@ static const char *icon_lookup(uint8_t *row, const char *name, int size)
     for (int i = 0; row && i < UI_ICON_SIZES; i++)
         if (s_slot_sizes[i] == size) entry = &row[i];   /* else: not remembered */
     bool found = ui_icon_path_theme(entry ? entry : &once, name, size,
-                                    s_icon_scratch, sizeof(s_icon_scratch), &missed);
+                                    s_icon_scratch, sizeof(s_icon_scratch), icon_pack_has,
+                                    &missed);
     if (missed) s_icon_miss = true;
     return found ? s_icon_scratch : NULL;
 }
@@ -285,6 +289,7 @@ static void wallpaper_bg(ui_t *ui, int x, int y, int w, int h, void *ctx)
 static __attribute__((noinline)) void caches_init(ui_t *ui)
 {
     int rc = -ENOMEM;
+    s_car.blit_fn = icon_pack_blit;
     bool want_wall = ui_wallpaper_name()[0] != '\0';
     if (want_wall) {
         s_car.bg_fn = wallpaper_bg;
@@ -327,7 +332,7 @@ static __attribute__((noinline)) void caches_init(ui_t *ui)
 static uint32_t files_opened(void)
 {
     return ui_carousel_file_opens() + ui_wallpaper_opens() +
-           (uint32_t)ui_icon_cache_opens(s_icons);
+           (uint32_t)ui_icon_cache_opens(s_icons) + icon_pack_opens();
 }
 
 static __attribute__((noinline)) void frame_done(int screen, uint32_t us,
@@ -411,14 +416,24 @@ static void render_home(ui_t *ui, bool whole)
     } else {
         ui_carousel_redraw(ui, &s_car);
     }
+    icon_pack_end();
     char st[32];
-    /* A trailing '+' on the total means the list hit MAX_APPS and more apps
+    /* The bar is repainted whole only when the field changes width; a move rewrites it.
+     * A trailing '+' on the total means the list hit MAX_APPS and more apps
      * exist than are shown (MAGIC-04) — the cap is visible, not silent. */
     snprintf(st, sizeof(st), "%d/%d%s   < >  Enter",
              s_car.sel + 1, s_car.n, s_cat.capped ? "+" : "");
     PART_START(tb2);
     BG_MARK(bg1);
-    ui_statusbar(ui, st);
+    int field = (int)(strchr(st, ' ') - st);
+    if (!whole && !ui_over(ui) && field == s_st_field) {
+        const ui_theme_t *th = ui_theme(ui);
+        ui_label(ui, th->pad, ui_screen_h(ui) - s_bar_h + th->pad,
+                 field * ui_glyph_w(ui), st, UI_ALIGN_LEFT, th->bar_fg, th->bar_bg);
+    } else {
+        ui_statusbar(ui, st);
+    }
+    s_st_field = (uint8_t)field;
     PART_END(s_t_bar, tb2);
     BAR_LESS_BG(bg1);
     uint32_t px = present(ui, whole ? UI_CAROUSEL_DIRTY_SCREEN : UI_CAROUSEL_DIRTY_MOVE);
@@ -445,6 +460,7 @@ static __attribute__((noinline)) void warm_step(void)
     int item = i < cats ? ICON_CACHE_ITEMS + s_lm.g.cat_id[i] : i - cats;
     const char *path = i < cats ? category_icon(i, size, NULL) : icon_lookup(s_icon_src[item], s_cat.icons[item], size);
     if (path) (void)ui_icon_cache_get(s_icons, ui_icon_theme(), item, size, path);
+    icon_pack_end();
     if (s_icon_miss) lc_iconcache_miss(&s_icc, ui_icon_theme());
     s_icon_miss = false;
 }

@@ -180,7 +180,7 @@ A few behaviours worth knowing:
 - **There is no line primitive.** `libgfx` draws rectangles, text, pixels and
   blits — nothing else. Compose shapes from `gfx_rect`, or plot points, or
   build a row and `gfx_blit` it.
-- **`gfx_text`** uses the built-in `font8x8_basic` glyphs (ASCII 32–127; any
+- **`gfx_text`** sends up to four glyphs of a row as one rectangle (one window command and SPI write per run on a panel, not per glyph) and keeps a 512 B run buffer on the stack. It uses the built-in `font8x8_basic` glyphs (ASCII 32–127; any
   other byte renders as `?`). Each glyph is 8×8; `\n` returns to the start
   column and advances 8 rows, and text wraps when it would run off the right
   edge. There is no scaling — one glyph is 8 pixels.
@@ -305,7 +305,9 @@ corners into a stair; the plane costs a quarter of the pixel data (a 64 px icon 
 from 8,200 to 10,248 bytes) where a 1-bit mask would cost an eighth. `duneos_image_t`
 carries `alpha` (NULL for format 0); `duneos_image_blit_dr_over(gfx, x, y, path, under)`
 streams an image that may have alpha, laying its transparent pixels over `under`
-(`duneos_image_blit_dr()` is that with black, as a flattened PNG always meant).
+(`duneos_image_blit_dr()` is that with black, as a flattened PNG always meant;
+`duneos_image_blit_dr_fd(gfx, x, y, fd, under)` streams from an open file positioned at the
+image, which is how an icon inside an icon pack is drawn).
 
 `dbt img convert` flattens a transparent PNG over `--background` by default, because
 every other reader of format 0 (the wallpaper among them) expects an opaque picture;
