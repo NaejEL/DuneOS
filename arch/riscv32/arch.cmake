@@ -40,11 +40,20 @@ list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_vfs_lwip_sockets_register)
 
 # Peripheral HALs gated on the symbol that gates their sole consumer, exactly as the Xtensa module
 # does (the kernel component is WHOLE_ARCHIVE: an unguarded entry is force-linked on every board).
-# hal_wifi.c drives the chip's own radio through esp_wifi; the P4 has none (its WiFi is the C6
-# companion, a later slice), so it is built only when a board asks for the native WiFi driver.
+# hal_wifi.c drives the chip's own radio through esp_wifi; the P4 has none, so it is built only
+# when a board asks for the native WiFi driver on its own radio. A board whose radio is a
+# companion chip takes hal_wifi_hosted.c instead.
 if(CONFIG_DUNEOS_DRV_WIFI)
-    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_wifi.c"
-                                   "${_DUNEOS_PORTABLE_HAL}/lwip_start_idf.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/lwip_start_idf.c")
+    if(CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO)
+        # The radio is an ESP32-C6 on the SDMMC controller's slot 1 (PORT-P4-05). esp_hosted
+        # creates the SDMMC controller with sdmmc_host_init(), which the SD card's own bring-up
+        # may already have done: the wrap accepts a controller that is already up.
+        list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_wifi_hosted.c")
+        list(APPEND DUNEOS_ARCH_LINK_WRAPS sdmmc_host_init)
+    else()
+        list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_wifi.c")
+    endif()
 endif()
 
 if(CONFIG_DUNEOS_DRV_I2C)

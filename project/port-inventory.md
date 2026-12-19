@@ -116,6 +116,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/hal_time.c` | api, inc | HAL | port | `esp_timer` unchanged; copy |
 | `arch/xtensa_esp32s3/hal/hal_uart.c` | api, inc, rtos | HAL | port | `driver/uart` unchanged; copy |
 | `arch/xtensa_esp32s3/hal/hal_wifi.c` | api, inc | HAL | port | the only WiFi driver backend: NVS, event loop, `esp_wifi_*`, `esp_wifi_internal_*`; no on-chip radio on the P4, so an esp_hosted/companion backend or a stub returning `-ENODEV` replaces this file alone |
+| `arch/xtensa_esp32s3/hal/hal_wifi_hosted.c` | api, inc | HAL | keep | the backend of a board whose radio is an ESP32-C6 companion on SDIO slot 1: esp_hosted for the transport, esp_wifi_remote for `esp_wifi_*` and the frame hooks; `hal_wifi.h` is unchanged |
 | `arch/xtensa_esp32s3/hal/lwip_start_idf.c` | api, inc | HAL | port | `tcpip_init` plus IDF's TCP ISN hook (`lwip_default_hooks.h`); the P4 runs the same IDF lwIP, copy |
 
 ## platform/ and the build root
@@ -125,6 +126,8 @@ port needs it (Phase 29, the first target on another SDK).
 | `CMakeLists.txt` | isa | none | keep | only the default board name `esp32s3-devkitc`; the SDK comes from the board's `sdk:` |
 | `platform/esp_idf/duneos_entry/CMakeLists.txt` | cfg | none | keep | `idf_component_register` of the entry component; the P4 reuses it as is |
 | `platform/esp_idf/duneos_entry/platform.c` | api, cfg, inc | none | keep | reset reason, boot-stack size and the USB-Serial-JTAG console; same API on the P4 |
+| `platform/esp_idf/duneos_hosted/CMakeLists.txt` | cfg | none | keep | the component that carries esp_hosted and esp_wifi_remote, built only for a board that declares the companion transport; drops esp_hosted's boot constructor |
+| `platform/esp_idf/duneos_hosted/idf_component.yml` | cfg | none | keep | the exact pins of esp_hosted, esp_wifi_remote and what they pull in |
 | `platform/esp_idf/setup.cmake` | cfg, isa, tool | none | keep | `SDKCONFIG_DEFAULTS`, `IDF_TARGET` from the board, `project.cmake`; the P4 only changes `idf_target.txt` |
 
 ## dbt and bspgen
@@ -207,6 +210,7 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `arch/xtensa_esp32s3/hal/hal_uart.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_raw80211.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_wifi.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_wifi_hosted.c`
 - [ ] `arch/xtensa_esp32s3/hal/lwip_start_idf.c`
 - [ ] `arch/xtensa_esp32/hal/hal_eth.c`
 - [ ] `arch/xtensa_esp32/hal/hal_phy.c`

@@ -187,9 +187,41 @@ board:
       # source: bench 2026-12-19: ES8311 ACKs at 0x18 on i2c 0, register 0xFD reads 0x83; GBSP bsp.c:268 ES8311_CODEC_DEFAULT_ADDR; ALX I2C_ADDR_ES8311
       addr: 0x18
 
+  # The WiFi and BLE radio is an ESP32-C6 on the P4's SDMMC slot 1, driven through ESP-Hosted
+  # (the P4 has no radio of its own, so `wifi: true` is refused here). BLE is not driven.
+  # GPIO6 (C6_IO2) and the C6's UART boot lines on JP1 belong to that link: never declared by
+  # another block (bspgen refuses it).
+  wifi:
+    # source: UMP board_p4_pins.h:83-103; ESPHome esp32_hosted (agillis jc4880p443.yaml:45-54); alexex1993 board-hardware.md 2.1/2.2/15
+    transport: esp_hosted_sdio
+    # source: ESPHome esp32_hosted variant ESP32C6 (agillis jc4880p443.yaml:45-54); alexex1993 board-hardware.md 2.1
+    companion: esp32c6
+    # source: UMP board_p4_pins.h:83-103 (SDIO slot 1); the TF socket is slot 0 (sd_card above)
+    slot: 1
+    # source: alexex1993 board-hardware.md 2.2 (4-bit); UMP board_p4_pins.h:83-103 (D0-D3)
+    width: 4
+    # source: UMP board_p4_pins.h:83-103; alexex1993 template board_pins.h:97-105; ESPHome clk_pin 18
+    clk_pin: 18
+    # source: UMP board_p4_pins.h:83-103; alexex1993 template board_pins.h:97-105; ESPHome cmd_pin 19
+    cmd_pin: 19
+    # source: UMP board_p4_pins.h:83-103; alexex1993 template board_pins.h:97-105; ESPHome d0_pin 14
+    d0_pin: 14
+    # source: UMP board_p4_pins.h:83-103; alexex1993 template board_pins.h:97-105; ESPHome d1_pin 15
+    d1_pin: 15
+    # source: UMP board_p4_pins.h:83-103; alexex1993 template board_pins.h:97-105; ESPHome d2_pin 16
+    d2_pin: 16
+    # source: UMP board_p4_pins.h:83-103; alexex1993 template board_pins.h:97-105; ESPHome d3_pin 17
+    d3_pin: 17
+    # source: UMP board_p4_pins.h C6_CHIP_PU; ESPHome reset_pin 54; alexex1993 board-hardware.md 2.1 (R81 10k pull-up)
+    reset_pin: 54
+    # source: alexex1993 board-hardware.md 2.1 / kaber420 jc4880p443_hardware_verified.md:36-39 (C6_CHIP_PU is the C6's EN, active high)
+    reset_active_high: true
+    # source: esp_hosted default for the P4 host; dated bench: 40000 kHz first, drop to 20000 on CRC errors (2026-12-19)
+    freq_khz: 40000
+
   # Left undeclared, for the next slices (see docs in ROADMAP Phase 28):
   #   touch      GT911 on i2c 0; RST/INT disputed between sources (22/21 vs 3/none)
-  #   wifi/ble   ESP32-C6 over SDIO slot 1 (esp_hosted); the P4 has no radio
+  #   ble        the ESP32-C6's Bluetooth over the same link: DuneOS has no BLE stack
   #   battery    IP5306 + divider on GPIO53 (ADC2 ch4, ratio 1.68: needs a num/den pair)
   #   usb otg    P4 HS controller on the second USB-C
   #   buttons    BOOT = GPIO35, a strapping pin: no recovery_pin is possible

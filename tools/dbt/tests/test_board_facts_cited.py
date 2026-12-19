@@ -20,7 +20,7 @@ SIZE_KEY = re.compile(
 SOURCE = re.compile(r"#\s*source:\s*\S")
 
 # Sections the slices so far leave undeclared: a section here is a hardware claim nobody cited.
-UNDECLARED = ("touch", "input", "wifi", "ble", "usb", "battery",
+UNDECLARED = ("touch", "input", "ble", "usb", "battery",
               "lora", "rfid", "network", "recovery_pin", "buttons", "leds")
 
 
@@ -96,7 +96,7 @@ def test_the_display_block_is_the_dsi_panel():
 
 def test_the_audio_facts_are_cited_and_match_the_vendor_net_table():
     text = BOARD.read_text(encoding="utf-8")
-    block = text[text.index("  audio:"):text.index("  # Left undeclared")]
+    block = text[text.index("  audio:"):text.index("\n  # The WiFi and BLE radio")]
     lines = block.splitlines()
     for key in ("bclk_pin", "ws_pin", "dout_pin", "mclk_pin", "pa_pin", "din_pin", "addr"):
         line = next(i for i, l in enumerate(lines) if re.match(rf"\s+{key}:", l))
@@ -113,4 +113,31 @@ def test_the_audio_facts_are_cited_and_match_the_vendor_net_table():
     assert audio["mic"] == {"type": "codec", "chip": "MSM381A3729H9CP", "din_pin": 48}
     assert audio["codec"] == {"chip": "es8311", "i2c_id": 0, "addr": 0x18}
     left = text[text.index("  # Left undeclared"):]
-    assert "audio" not in left.split("#   wifi")[0]
+    assert "audio" not in left.lower()
+
+
+def test_the_wifi_link_is_cited_and_reserves_gpio6():
+    text = BOARD.read_text(encoding="utf-8")
+    block = text[text.index("\n  wifi:"):text.index("  # Left undeclared")]
+    assert "GPIO6" in text[:text.index("\n  wifi:")][-600:]
+    lines = block.splitlines()
+    for key in ("transport", "companion", "slot", "width", "clk_pin", "cmd_pin", "d0_pin",
+                "d1_pin", "d2_pin", "d3_pin", "reset_pin", "reset_active_high", "freq_khz"):
+        i = next(n for n, l in enumerate(lines) if re.match(rf"\s+{key}:", l))
+        assert SOURCE.search(lines[i - 1]), key
+    sources = re.findall(r"#\s*source:\s*(.+)", block)
+    assert all(src.startswith(("UMP", "alexex1993", "ESPHome", "kaber420", "esp_hosted", "bench"))
+               for src in sources), sources
+
+
+def test_the_wifi_link_is_the_hosted_c6_on_slot_one():
+    board = yaml.safe_load(BOARD.read_text(encoding="utf-8"))["board"]
+    wifi = board["wifi"]
+    assert (wifi["transport"], wifi["companion"], wifi["slot"], wifi["width"]) == (
+        "esp_hosted_sdio", "esp32c6", 1, 4)
+    assert (wifi["clk_pin"], wifi["cmd_pin"]) == (18, 19)
+    assert [wifi[f"d{i}_pin"] for i in range(4)] == [14, 15, 16, 17]
+    assert (wifi["reset_pin"], wifi["reset_active_high"]) == (54, True)
+    left = BOARD.read_text(encoding="utf-8")
+    left = left[left.index("  # Left undeclared"):]
+    assert "wifi" not in left.lower()
