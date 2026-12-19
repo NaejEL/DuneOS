@@ -40,6 +40,7 @@ steps:
   - kind: klog
     this_boot: true
     alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
     save: m5core-01-klog-1.txt
 
   - kind: reboot
@@ -71,6 +72,7 @@ steps:
   - kind: klog
     this_boot: true
     alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
     save: m5core-01-klog-2.txt
 
   - kind: reboot
@@ -102,4 +104,5 @@ steps:
   - kind: klog
     this_boot: true
     alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
     save: m5core-01-klog-3.txt

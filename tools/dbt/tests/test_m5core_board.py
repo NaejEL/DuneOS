@@ -205,6 +205,11 @@ def test_another_board_gets_none_of_the_new_keys_or_macros(name, regenerated_roo
     for line in re.findall(r"^#define DUNEOS_DISPLAY_INVERT\s+(\S+)$", header, re.M):
         assert line == "1"
 
+    for fname in ("sdkconfig.board", "partitions.csv", "idf_target.txt"):
+        text = (regenerated_root / "boards" / name / fname).read_text(encoding="utf-8")
+        for marker in ("m5stack-core", "HOLD_LOW", "IMU", "MPU9250", "IP5306", "ILI9342"):
+            assert marker not in text, f"{name}/{fname} carries {marker}"
+
     app = _app_header(name, [])
     assert "DUNEOS_BTN_GPIO_PULLUP" not in app
     assert "DUNEOS_IMU_" not in app

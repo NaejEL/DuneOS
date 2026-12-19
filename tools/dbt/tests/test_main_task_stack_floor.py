@@ -24,8 +24,9 @@ WORST_PEAK = {
     "m5stack-cardputer": 4532,
     "lilygo-t-embed-cc1101": 4600,
     "guition-jc4880p443c": 3816,
-    # PROVISIONAL, not a measurement: the CardPuter's worst peak stands in until the M5CORE-01
-    # board run (three boots, `free` boot-stack mark) replaces it with the Core's own, dated.
+    # PROVISIONAL, NOT A MEASUREMENT: the CardPuter's worst peak stands in. The M5CORE-01 board run
+    # (ROADMAP §6, three boots, `free` boot-stack mark) MUST replace it with the Core's own dated peak
+    # BEFORE MERGE, and main_task_stack must be raised if 5120 + 512 - peak < 844.
     "m5stack-core": 4532,
 }
 
