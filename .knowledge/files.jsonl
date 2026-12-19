@@ -1,4 +1,4 @@
-{"lang": "markdown", "lines": 519, "path": "CHANGELOG.md", "sha256": "07cddace02e2d4643b28c388a897de7aeef2dfeda87299560d92aa4c965a584b", "size": 57405}
+{"lang": "markdown", "lines": 520, "path": "CHANGELOG.md", "sha256": "b8e9e9e18f85cb738b131cdf15caa05a2fa2d93c3565dc141130438945c7977f", "size": 57759}
 {"lang": "markdown", "lines": 355, "path": "CLAUDE.md", "sha256": "35ab35b163356efca890bb9720d805ef75a5b3143f951fc6f4a2e400ecf1219e", "size": 61516}
 {"lang": "other", "lines": 71, "path": "CMakeLists.txt", "sha256": "03c882dbb6fe5a590f06a6340177daa8ed1d74141dc460da2355d575bd2654d9", "size": 3042}
 {"lang": "markdown", "lines": 83, "path": "CONTRIBUTING.md", "sha256": "f74312c7795e2a26248539e3896bdc65cbd25752cb9280241bbd1b60d0b1ac5c", "size": 3868}
@@ -7,7 +7,7 @@
 {"lang": "other", "lines": 202, "path": "LICENSES/Apache-2.0.txt", "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30", "size": 11358}
 {"lang": "other", "lines": 88, "path": "NOTICE", "sha256": "b539cd5db4359417f53d7247c15b4c9e9b8634bea9756e3761a3ce6a49cd62a6", "size": 4831}
 {"lang": "markdown", "lines": 123, "path": "README.md", "sha256": "6ae905fc7db7e5969f7ccf825ae5a211b26ab80357fcf08b0e01648afc37168e", "size": 9909}
-{"lang": "markdown", "lines": 1953, "path": "ROADMAP.md", "sha256": "41668067828cadc54e3ce0c80f7ee0bdc099ec9f783c1afcf6caecdf4d3b1dcd", "size": 234989}
+{"lang": "markdown", "lines": 1960, "path": "ROADMAP.md", "sha256": "e5898858e50754327712159584fc593d958c9c6c2626cd25a074bb989386ad06", "size": 236599}
 {"lang": "cpp", "lines": 102, "path": "apps/system/battery_daemon/battery_daemon.c", "sha256": "695395e9504d49647195d293a7e5fbfdb90c55635a220b2c26c7878c34c0e53d", "size": 4240}
 {"lang": "yaml", "lines": 16, "path": "apps/system/battery_daemon/duneos.yaml", "sha256": "a7f8addbace8ca9cea3626241ab43cb1a05c75b1b953de26895b6f3d1f8152f1", "size": 553}
 {"lang": "cpp", "lines": 53, "path": "apps/system/battery_pub/battery_pub.c", "sha256": "cea50af889c06b41498aa92b97ad93a2219ce400bb7cd08203c8ddcc9bf40707", "size": 1981}
@@ -190,9 +190,9 @@
 {"lang": "cpp", "lines": 217, "path": "apps/user/launcher_core/lc_catalog.c", "sha256": "66eeb61eeccea04dbdef954c446de8eedc55d16fb741a7a61caa2e2acb67f419", "size": 7096}
 {"lang": "cpp", "lines": 279, "path": "apps/user/launcher_core/lc_session.c", "sha256": "a01d3020544c7894b88b283aa84432c29559c9605c9ea967129139048f0a9d94", "size": 9437}
 {"lang": "cpp", "lines": 30, "path": "apps/user/launcher_core/lc_sys.h", "sha256": "06f7b6b5f705b8aa2feeee08b1ec24b5688f7c0f99cafdd333d2e901eb084763", "size": 765}
-{"lang": "yaml", "lines": 43, "path": "apps/user/nfc/duneos.yaml", "sha256": "87feb4647dbbc6eae9477322cb1243024658829f53338a0254026b211375faa8", "size": 1580}
+{"lang": "yaml", "lines": 43, "path": "apps/user/nfc/duneos.yaml", "sha256": "b4cf042c5ea895b4e9dc646157d302af9d4268f9294edb9b50342fbcc868e7ba", "size": 1554}
 {"lang": "other", "lines": 0, "path": "apps/user/nfc/icon.svg", "sha256": "fff6f100eeb5469973749b14c1391603b8dd94cd98eae12999b3e8aa7b3451de", "size": 328}
-{"lang": "cpp", "lines": 1156, "path": "apps/user/nfc/nfc.c", "sha256": "87016f80ee13a8d01ee024dd35325859dfe9d56ae15f6301c1f00750b0eba241", "size": 37219}
+{"lang": "cpp", "lines": 1156, "path": "apps/user/nfc/nfc.c", "sha256": "596dbd9fe7faf56112fcc713ff6af795fc35de2ab97413343450b3c4ead7f017", "size": 37220}
 {"lang": "yaml", "lines": 27, "path": "apps/user/nfc_bridge/duneos.yaml", "sha256": "c12bb346a1fe4ebb654c51dad08d4614845e8cfbcc39ce9ff9ddeac664ddd0d0", "size": 1197}
 {"lang": "cpp", "lines": 195, "path": "apps/user/nfc_bridge/nfc_bridge.c", "sha256": "492626b6e267237abd5312ccffce977f63d0368446523529641e34c416685a40", "size": 6607}
 {"lang": "yaml", "lines": 21, "path": "apps/user/nfc_read/duneos.yaml", "sha256": "04e6a9ed26df0a323bed0aa4a7ec98cbd58b75e3c892059403641dbcd043daa0", "size": 695}
@@ -474,7 +474,7 @@
 {"lang": "markdown", "lines": 237, "path": "docs/dev/writing-an-app.md", "sha256": "2d68e45cbf8719b1ed5becdd08a9b271104540ca69dd7963a94f0ad813f8dea3", "size": 11026}
 {"lang": "markdown", "lines": 69, "path": "docs/index.md", "sha256": "f57083bfc4aefba302e36ad8a039569401e77cac9ee6aa87b649b85adac67e7b", "size": 4091}
 {"lang": "ts", "lines": 107, "path": "docs/javascripts/flash.js", "sha256": "7bc1e475b58f800497e298264151bb6699bf31d53357ab6a2b3a6fe0e8067fc7", "size": 3581}
-{"lang": "markdown", "lines": 113, "path": "docs/nfc-usb-relay.md", "sha256": "b5add94f9539313c6134fd4f3d0a4e6d4d804c71f713ab6c2a625774598022a9", "size": 5303}
+{"lang": "markdown", "lines": 116, "path": "docs/nfc-usb-relay.md", "sha256": "f0eaa1c3a44d6ec3ecb159d65cf19c90f8a592b7bb2544e3122cd437c35ef9bf", "size": 5423}
 {"lang": "markdown", "lines": 401, "path": "docs/qemu-test-bench.md", "sha256": "37aa23ef48265a62de9ec61b77102d8d3cf94ecdb62b20af9494e272406de531", "size": 25880}
 {"lang": "other", "lines": 5, "path": "docs/requirements.txt", "sha256": "63eeb2312cd8d585da875f04fe73b7dc178575454c6ae103cd7662c7eba206cb", "size": 205}
 {"lang": "other", "lines": 32, "path": "docs/stylesheets/flash.css", "sha256": "14e65d7bdd05d2f86c1e81ddf78059663e9bdde357df904a0b9e3e0df5cb3aea", "size": 564}
@@ -483,7 +483,7 @@
 {"lang": "markdown", "lines": 87, "path": "docs/user/deploying.md", "sha256": "056808c2d35d7b8968754bcbc7e870804dfb88b7c16322bb32730a6f73c1657f", "size": 3820}
 {"lang": "markdown", "lines": 89, "path": "docs/user/editing-text.md", "sha256": "97d46742b02e348e058b41990b73aaa9bed534dc5449ca3e0a3a2da5e6c15d35", "size": 4200}
 {"lang": "markdown", "lines": 235, "path": "docs/user/flashing.md", "sha256": "b8345b0f9003a2fcc745d394a05327643e0f86726deb0dfa968f9a36801cdf20", "size": 11835}
-{"lang": "markdown", "lines": 87, "path": "docs/user/nfc.md", "sha256": "a471c69860f1ff17fa16ac010f346eb7567886429d426bfc8a6fd1d0f789e9d2", "size": 3911}
+{"lang": "markdown", "lines": 139, "path": "docs/user/nfc.md", "sha256": "9e1a2b5aaa57dc8c470a655fa7a1d37415cfacc1770d7a366c7ae835413d3521", "size": 6499}
 {"lang": "markdown", "lines": 267, "path": "docs/user/running-apps.md", "sha256": "e14b240cf47896d0c53250edcef7e0ae03dda78efa60cb17a8218b8820ab2d99", "size": 13998}
 {"lang": "markdown", "lines": 82, "path": "docs/user/sd-card.md", "sha256": "06fd519e473f61706f12017a9dfd98dee2219338c13a7b5cbda3d26e94198ec3", "size": 4042}
 {"lang": "markdown", "lines": 162, "path": "docs/user/shell-scripting.md", "sha256": "746ce7ea4f400e50414624ff3db13855505369aebfb43230acbeda654eb0d21a", "size": 6939}
@@ -1491,6 +1491,7 @@
 {"lang": "python", "lines": 61, "path": "tools/dbt/tests/test_mtp_libmtp_import.py", "sha256": "443e8dbd56c161d667ed3cbf0798646ba191d6185fe22ab9ae501cf6e59ccf8e", "size": 2414}
 {"lang": "python", "lines": 91, "path": "tools/dbt/tests/test_nfc_app_manifest.py", "sha256": "aab137845cfc8459a9df077a15920b2901d025ed636003070133de81acf1bc4b", "size": 2842}
 {"lang": "python", "lines": 134, "path": "tools/dbt/tests/test_nfc_capability.py", "sha256": "98363c94365a520c2ac8eae477a80b6682b6ff117e9c0dbe540488747eb2549c", "size": 4268}
+{"lang": "python", "lines": 42, "path": "tools/dbt/tests/test_nfc_docs.py", "sha256": "508575be36e84ca800b93fd71195385f33095d4d0ff6922d0db4a8460c0c4eca", "size": 1310}
 {"lang": "python", "lines": 50, "path": "tools/dbt/tests/test_nfc_no_secret_log.py", "sha256": "df7acd1071044494a699fadfd420af7183e70f84b88cf805ce0b2567da141ba6", "size": 1782}
 {"lang": "python", "lines": 75, "path": "tools/dbt/tests/test_no_screen_sized_row_buffers.py", "sha256": "3a5f95fa5c2afbdfc222644445f285d4317aa1e45e689583960f69193f85657f", "size": 3168}
 {"lang": "python", "lines": 31, "path": "tools/dbt/tests/test_no_theme_table_in_apps.py", "sha256": "8d34bca3d652e203e12fc217e120df4471da3cf27fe703b0d2a4c564fe907193", "size": 1131}

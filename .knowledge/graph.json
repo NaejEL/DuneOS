@@ -2691,16 +2691,6 @@
    "src": "apps/user/launcher/launcher.c"
   },
   {
-   "count": 1,
-   "dst": "ui_wallpaper_draw",
-   "src": "apps/user/launcher/launcher.c"
-  },
-  {
-   "count": 1,
-   "dst": "ui_wallpaper_name",
-   "src": "apps/user/launcher/launcher.c"
-  },
-  {
    "count": 2,
    "dst": "INPUT_INTENT_BATCH_MAX",
    "src": "apps/user/launcher/launcher_model.c"
@@ -3368,16 +3358,6 @@
   {
    "count": 1,
    "dst": "ui_theme_from_def",
-   "src": "apps/user/settings/settings.c"
-  },
-  {
-   "count": 2,
-   "dst": "ui_wallpaper_name",
-   "src": "apps/user/settings/settings.c"
-  },
-  {
-   "count": 1,
-   "dst": "ui_wallpaper_save",
    "src": "apps/user/settings/settings.c"
   },
   {
@@ -6392,21 +6372,6 @@
   },
   {
    "count": 1,
-   "dst": "ui_wallpaper_name",
-   "src": "docs/adr/054-persisted-system-preferences.md"
-  },
-  {
-   "count": 1,
-   "dst": "ui_wallpaper_path",
-   "src": "docs/adr/054-persisted-system-preferences.md"
-  },
-  {
-   "count": 2,
-   "dst": "ui_wallpaper_save",
-   "src": "docs/adr/054-persisted-system-preferences.md"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "docs/adr/055-sd-card-administration.md"
   },
@@ -8353,26 +8318,6 @@
   {
    "count": 1,
    "dst": "ui_wallpaper_cache_bytes",
-   "src": "docs/dev/sdk/ui-toolkit.md"
-  },
-  {
-   "count": 3,
-   "dst": "ui_wallpaper_draw",
-   "src": "docs/dev/sdk/ui-toolkit.md"
-  },
-  {
-   "count": 1,
-   "dst": "ui_wallpaper_name",
-   "src": "docs/dev/sdk/ui-toolkit.md"
-  },
-  {
-   "count": 1,
-   "dst": "ui_wallpaper_path",
-   "src": "docs/dev/sdk/ui-toolkit.md"
-  },
-  {
-   "count": 2,
-   "dst": "ui_wallpaper_save",
    "src": "docs/dev/sdk/ui-toolkit.md"
   },
   {
@@ -24062,11 +24007,6 @@
   },
   {
    "count": 1,
-   "dst": "ui_wallpaper_draw",
-   "src": "sdk/ui/include/duneos/ui_carousel.h"
-  },
-  {
-   "count": 1,
    "dst": "ui_hexview_intent",
    "src": "sdk/ui/include/duneos/ui_hexview.h"
   },
@@ -24197,27 +24137,7 @@
   },
   {
    "count": 1,
-   "dst": "ui_wallpaper_draw",
-   "src": "sdk/ui/include/duneos/ui_wallpaper.h"
-  },
-  {
-   "count": 1,
-   "dst": "ui_wallpaper_name",
-   "src": "sdk/ui/include/duneos/ui_wallpaper.h"
-  },
-  {
-   "count": 1,
    "dst": "ui_wallpaper_name_valid",
-   "src": "sdk/ui/include/duneos/ui_wallpaper.h"
-  },
-  {
-   "count": 1,
-   "dst": "ui_wallpaper_path",
-   "src": "sdk/ui/include/duneos/ui_wallpaper.h"
-  },
-  {
-   "count": 2,
-   "dst": "ui_wallpaper_save",
    "src": "sdk/ui/include/duneos/ui_wallpaper.h"
   },
   {
@@ -24461,28 +24381,8 @@
    "src": "sdk/ui/ui_wallpaper.c"
   },
   {
-   "count": 1,
-   "dst": "ui_wallpaper_draw",
-   "src": "sdk/ui/ui_wallpaper.c"
-  },
-  {
-   "count": 2,
-   "dst": "ui_wallpaper_name",
-   "src": "sdk/ui/ui_wallpaper.c"
-  },
-  {
    "count": 3,
    "dst": "ui_wallpaper_name_valid",
-   "src": "sdk/ui/ui_wallpaper.c"
-  },
-  {
-   "count": 2,
-   "dst": "ui_wallpaper_path",
-   "src": "sdk/ui/ui_wallpaper.c"
-  },
-  {
-   "count": 1,
-   "dst": "ui_wallpaper_save",
    "src": "sdk/ui/ui_wallpaper.c"
   },
   {
@@ -28753,16 +28653,6 @@
   {
    "count": 3,
    "dst": "ui_statusbar_top_poll",
-   "src": "specs/SPEC-tembed-ui-02-launcher-smooth-wallpaper.md"
-  },
-  {
-   "count": 1,
-   "dst": "ui_wallpaper_draw",
-   "src": "specs/SPEC-tembed-ui-02-launcher-smooth-wallpaper.md"
-  },
-  {
-   "count": 3,
-   "dst": "ui_wallpaper_save",
    "src": "specs/SPEC-tembed-ui-02-launcher-smooth-wallpaper.md"
   },
   {
@@ -38096,26 +37986,6 @@
    "src": "tests/host/test_ui_wallpaper.c"
   },
   {
-   "count": 16,
-   "dst": "ui_wallpaper_draw",
-   "src": "tests/host/test_ui_wallpaper.c"
-  },
-  {
-   "count": 3,
-   "dst": "ui_wallpaper_name",
-   "src": "tests/host/test_ui_wallpaper.c"
-  },
-  {
-   "count": 12,
-   "dst": "ui_wallpaper_path",
-   "src": "tests/host/test_ui_wallpaper.c"
-  },
-  {
-   "count": 10,
-   "dst": "ui_wallpaper_save",
-   "src": "tests/host/test_ui_wallpaper.c"
-  },
-  {
    "count": 2,
    "dst": "DUNEOS_RTC_FORCE_DOWNLOAD_BOOT",
    "src": "tests/host/test_usb_boot_mode.c"
@@ -47042,6 +46912,26 @@
   },
   {
    "count": 1,
+   "dst": "test_app_lists_the_write_emulate_and_probe_sources",
+   "src": "tools/dbt/tests/test_nfc_docs.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_pn532_header_is_no_longer_read_only",
+   "src": "tools/dbt/tests/test_nfc_docs.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_user_page_covers_write_emulate_and_probe",
+   "src": "tools/dbt/tests/test_nfc_docs.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_user_page_states_the_pn532_limits",
+   "src": "tools/dbt/tests/test_nfc_docs.py"
+  },
+  {
+   "count": 1,
    "dst": "test_app_has_no_log_call",
    "src": "tools/dbt/tests/test_nfc_no_secret_log.py"
   },
@@ -48053,11 +47943,6 @@
   {
    "count": 1,
    "dst": "test_the_scan_sees_the_settings_app",
-   "src": "tools/dbt/tests/test_pref_writers_need_fs_write.py"
-  },
-  {
-   "count": 2,
-   "dst": "ui_wallpaper_save",
    "src": "tools/dbt/tests/test_pref_writers_need_fs_write.py"
   },
   {
@@ -53967,11 +53852,6 @@
   },
   {
    "count": 1,
-   "dst": "ui_wallpaper_draw",
-   "src": "tools/dbt/tests/test_wallpaper_streamed.py"
-  },
-  {
-   "count": 1,
    "dst": "canonical_kconfig_symbol",
    "src": "tools/dbt/tests/test_watchdog_policy.py"
   },
@@ -56546,6 +56426,7 @@
    "tools/dbt/tests/test_mtp_libmtp_import.py",
    "tools/dbt/tests/test_nfc_app_manifest.py",
    "tools/dbt/tests/test_nfc_capability.py",
+   "tools/dbt/tests/test_nfc_docs.py",
    "tools/dbt/tests/test_nfc_no_secret_log.py",
    "tools/dbt/tests/test_no_screen_sized_row_buffers.py",
    "tools/dbt/tests/test_no_theme_table_in_apps.py",
@@ -59115,6 +58996,7 @@
    "test_app_and_kernel_layouts_agree",
    "test_app_failure_does_not_pre_empt_a_complete_run",
    "test_app_has_no_log_call",
+   "test_app_lists_the_write_emulate_and_probe_sources",
    "test_app_main_the_used_helper_and_the_api_pointer_survive",
    "test_app_path_and_long_file_names",
    "test_app_that_did_not_start_fails_loudly",
@@ -60347,6 +60229,7 @@
    "test_plain_reboot_with_a_shell_that_answers_needs_no_touch",
    "test_plain_reboot_with_a_silent_shell_touches_at_2400",
    "test_plain_reboot_with_a_slow_boot_after_the_shell_is_not_touched",
+   "test_pn532_header_is_no_longer_read_only",
    "test_png_structure",
    "test_policy_holds_the_default_new_names",
    "test_poll_repaints_only_on_change",
@@ -61488,6 +61371,8 @@
    "test_usb_shell_stack_is_smaller_where_the_shell_is_thin",
    "test_usb_shell_that_does_not_restart_is_refused",
    "test_usb_with_port_is_refused_by_parsing",
+   "test_user_page_covers_write_emulate_and_probe",
+   "test_user_page_states_the_pn532_limits",
    "test_utf8_board_yaml_reads_regardless_of_locale",
    "test_vaddr_exhaustion_is_a_configuration_error_not_a_timeout",
    "test_valid_header_is_warm",
@@ -61639,11 +61524,7 @@
    "ui_vkbd_cell_label",
    "ui_wallpaper_cache",
    "ui_wallpaper_cache_bytes",
-   "ui_wallpaper_draw",
-   "ui_wallpaper_name",
    "ui_wallpaper_name_valid",
-   "ui_wallpaper_path",
-   "ui_wallpaper_save",
    "unreachable_intents",
    "unreasoned_exclusions",
    "unsupported_relocs",

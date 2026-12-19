@@ -955,7 +955,7 @@ SCREEN void screen_write(void)
     if (nfc_write_check(&s_dev) < 0) {
         int nb = nfc_classic_blocks(s_dev.type), unknown = 0;
         for (int b = 0; b < nb; b++) unknown += !nfc_classic_block_known(&s_dev, b);
-        notice("write", unknown ? "dump has unknown (??) bytes" : "bad block 0 or access bits",
+        notice("write", unknown ? "dump has unknown bytes in it" : "bad block 0 or access bits",
                "refused: it could brick the card");
         return;
     }

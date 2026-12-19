@@ -40,6 +40,9 @@ decides the table below (Risk R1 of the spec).
 | `mfoc` — nested-key recovery | `mfoc` | **NOT reliable** — the nested attack times card nonces on a tight host→reader→card loop that CDC+I2C+poll jitter breaks |
 | `mfcuk` — darkside recovery | `mfcuk` | **NOT reliable** — same timing reason |
 
+The `nfc` app on the board runs no such attack either: it opens a Classic card with
+known keys from a dictionary only.
+
 The relay is scoped to the achievable set. It is **not** a Proxmark-class
 nested-attack platform; the command bytes pass, but the timing those attacks
 need does not survive the bridge.

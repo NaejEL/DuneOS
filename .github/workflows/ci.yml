@@ -84,6 +84,7 @@ jobs:
           # TLSF-01 added 1 (corrupted app pool fails the QEMU run) and raised it by 1.
           # INPUT-03a added 5 (g_shell marker, bin/input none) and raised it by 5.
           # NFC-01 added 20 (19 nfc capability, 1 nfc_read manifest depth) and raised it by 20.
+          # NFC-02 PR4/PR5 added 4 (pn532.h wording, the user page limits, write/emulate/probe sections and sources) and raised it by 4.
           # WIFISCAN-01 added 6 (the wifi capability token) and raised it by 6.
           # INPUT-03b added 4 (i2cscope: no marker, unflagged on both boards, no raw input) and raised it by 4.
           # LAUNCH-01 (categories) added 16 (manifest category, app tagging) and raised it by 16.
@@ -136,7 +137,7 @@ jobs:
           # PORT-P4-09 added 25 (the codec block and its refusals in bspgen, no codec fact on an Xtensa board, the Guition's audio facts cited, the audio capability and the test_audio manifest on the Guition) and raised it by 25; test_es8311_seq and the access-mode and PA cases of test_pcm_params are host C suites, which have no CI floor.
           # PORT-P4-10 added 81 (the companions block and its refusals, the firmware catalogue and its pinned hash, the descriptor pins, staging and release of the image, the fwupd flow, the permission bit and its device row, the sysbin size key) and raised it by 81; test_companion, test_fwupd, test_fwupd_hash and test_wifi_hosted are host C suites, which have no CI floor.
           # SMALL-FIXES-01 added 15 (iconcache pool per board, SD clock applied, deterministic sysbin pack) and raised it by 15.
-          FLOOR=2357
+          FLOOR=2361
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

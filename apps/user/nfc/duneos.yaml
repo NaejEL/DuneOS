@@ -40,4 +40,4 @@ sources:
   - $SDK/ui/ui_action_menu.c
   - $SDK/ui/ui_action_menu_draw.c
 category: nfc
-description: "Reads NFC cards with a PN532, saves them as Flipper .nfc files, clones Classic dumps to magic cards and emulates NDEF tags."
+description: "Reads NFC cards with a PN532, saves Flipper .nfc files, clones Classic dumps, emulates NDEF tags."
