@@ -265,6 +265,18 @@ class Waiver:
 # the code, and it cannot carry dead weight.
 WAIVERS = (
     Waiver(
+        "kernel/duneos_kernel/include/duneos/rf_tx_pack.h",
+        "RF_TX_MAX_RUN_US", "32767",
+        "False positive: the largest run one RMT item can carry (a 15-bit duration "
+        "field), a property of the RMT item format and not of the board.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/ir/drv_subghz_rx.c",
+        "TX_MAX_WORDS", "32768",
+        "False positive: the transmit request limit, sized from the app's "
+        "16384-sample capture buffer (two words per sample) and not a board property.",
+    ),
+    Waiver(
         "kernel/duneos_kernel/include/duneos/spidev.h",
         "SPIDEV_DEFAULT_SPEED_HZ", "1000000",
         "False positive: the clock a freshly opened /dev/spidev<B>.<C> runs at "
@@ -401,7 +413,7 @@ WAIVERS = (
     ),
 )
 
-WAIVER_COUNT = 18
+WAIVER_COUNT = 20
 
 
 @dataclass(frozen=True)

@@ -659,7 +659,7 @@ SCREEN uint32_t freq_edit(ui_t *ui, duneos_input_t *in, uint32_t hz)
         draw_line(ui, 24, fq);
         snprintf(line, sizeof(line), "step %lu kHz", (unsigned long)(FREQ_STEPS_HZ[step] / 1000u));
         draw_line(ui, 40, line);
-        ui_statusbar(ui, "Turn: tune  OK: step  Back: done");
+        ui_statusbar(ui, "Turn:tune OK:step Back:done");
         ui_flush(ui);
 
         duneos_intent_t it[INPUT_INTENT_BATCH_MAX];

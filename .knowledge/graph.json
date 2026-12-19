@@ -11672,11 +11672,6 @@
   },
   {
    "count": 1,
-   "dst": "duneos_supervisor_exit_log_level",
-   "src": "kernel/duneos_kernel/include/duneos/supervisor_policy.h"
-  },
-  {
-   "count": 1,
    "dst": "duneos_supervisor_launch_policy",
    "src": "kernel/duneos_kernel/include/duneos/supervisor_policy.h"
   },
@@ -14936,6 +14931,11 @@
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_subghz_rx.c"
   },
   {
+   "count": 2,
+   "dst": "DEMOD_ACTIVE_LOW",
+   "src": "kernel/duneos_kernel/src/drivers/ir/drv_subghz_rx.c"
+  },
+  {
    "count": 1,
    "dst": "DUNEOS_DRIVER_REGISTER",
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_subghz_rx.c"
@@ -17912,11 +17912,6 @@
   },
   {
    "count": 1,
-   "dst": "duneos_supervisor_exit_log_level",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
-   "count": 1,
    "dst": "duneos_supervisor_fs_permit",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -18233,11 +18228,6 @@
   {
    "count": 1,
    "dst": "duneos_supervisor_exit_is_immediate",
-   "src": "kernel/duneos_kernel/src/supervisor_policy.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_supervisor_exit_log_level",
    "src": "kernel/duneos_kernel/src/supervisor_policy.c"
   },
   {
@@ -36518,11 +36508,6 @@
   {
    "count": 6,
    "dst": "duneos_supervisor_exit_is_immediate",
-   "src": "tests/host/test_svc_policy.c"
-  },
-  {
-   "count": 8,
-   "dst": "duneos_supervisor_exit_log_level",
    "src": "tests/host/test_svc_policy.c"
   },
   {
@@ -56618,6 +56603,7 @@
    "DEFAULT_RX_BUF_SIZE",
    "DEFAULT_SETTLE_S",
    "DEFAULT_TIMEOUT_S",
+   "DEMOD_ACTIVE_LOW",
    "DESCRIPTION_MAX_LEN",
    "DRV_USB_MTP_DESCRIPTOR",
    "DRV_USB_MTP_DESC_LEN",
@@ -57720,7 +57706,6 @@
    "duneos_supervisor_child_stdio",
    "duneos_supervisor_exit_current",
    "duneos_supervisor_exit_is_immediate",
-   "duneos_supervisor_exit_log_level",
    "duneos_supervisor_fs_permit",
    "duneos_supervisor_in_app_task",
    "duneos_supervisor_init",
