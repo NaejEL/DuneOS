@@ -170,6 +170,27 @@ bspgen refuses an unknown key, an unknown mode, a non-bool `active_low`, an out-
 `DUNEOS_DISPLAY_BL_ACTIVE_LOW` and `DUNEOS_DISPLAY_BL_PWM_FREQ_HZ` into the kernel's `board_config.h`
 and `CONFIG_DUNEOS_DRV_BACKLIGHT=y` into `sdkconfig.board`; apps get no macro and ask the node at run time.
 
+### Audio
+
+`audio` has three blocks. `speaker` (`type: i2s`, `bclk_pin`, `ws_pin`, `dout_pin`, `chip`) enables
+`/dev/dsp` playback. A PDM `mic` (`type: pdm`, `clk_pin`, `data_pin`) is validated and not served yet.
+
+A board whose speaker and mic sit behind a codec adds all of these together:
+
+| Key | Meaning |
+| --- | --- |
+| `speaker.mclk_pin` | The master clock the kernel sends to the codec (256 x the sample rate). |
+| `speaker.pa_pin`, `speaker.pa_active` | The power-amplifier enable and its polarity, `high` (default) or `low`. The kernel raises it only while a stream plays. |
+| `mic` | `type: codec`, `din_pin` (the codec's data out), `chip`. No clock pins: the mic uses the speaker's. It enables `open("/dev/dsp", O_RDONLY)` capture. |
+| `codec` | `chip` (`es8311`), `i2c_id` (0: the kernel I2C stack has one bus, and the board must declare it) and `addr` (7-bit, 0x08..0x77). |
+
+bspgen refuses a codec on a bus the board does not declare, an address out of range, an unknown chip, a
+codec mic without a codec or with its own clock pins, a PDM mic with `din_pin`, an `mclk_pin` or `pa_pin`
+without a codec, and any audio pin another section owns. It emits `DUNEOS_AUDIO_MCLK_PIN`,
+`DUNEOS_AUDIO_PA_PIN`, `DUNEOS_AUDIO_PA_ACTIVE_HIGH`, `DUNEOS_AUDIO_DIN_PIN` and the
+`DUNEOS_AUDIO_CODEC_*` facts into the kernel's `board_config.h`, plus `CONFIG_DUNEOS_DRV_I2S_CODEC=y`,
+only for a board that declares them. Apps still see `requires: {audio: i2s}` and `DUNEOS_AUDIO_DEV`.
+
 ### Power
 
 | Section | Key fields |

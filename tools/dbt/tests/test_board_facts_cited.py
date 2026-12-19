@@ -60,7 +60,7 @@ def test_the_facts_the_slice_adopts_are_present():
 def test_the_display_facts_are_cited_and_say_what_width_and_height_are():
     text = BOARD.read_text(encoding="utf-8")
     assert "display:" in text
-    block = text[text.index("  display:"):]
+    block = text[text.index("  display:"):text.index("  # Audio:")]
     prose = re.sub(r"\s*\n\s*#\s*", " ", block)
     assert re.search(r"width. and .height. are the size of /dev/fb0 AFTER .rotation.", prose)
     assert "480" in block and "800" in block

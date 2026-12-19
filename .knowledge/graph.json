@@ -5812,6 +5812,11 @@
   },
   {
    "count": 1,
+   "dst": "SNDCTL_DSP_SPEED",
+   "src": "docs/adr/009-driver-boundary.md"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "docs/adr/013-network-architecture.md"
   },
@@ -6356,7 +6361,7 @@
    "src": "docs/adr/048-ble-board-scope.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "DUNEOS_PERM_AUDIO",
    "src": "docs/adr/049-audio-pcm-device-interface.md"
   },
@@ -6376,7 +6381,7 @@
    "src": "docs/adr/049-audio-pcm-device-interface.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "SNDCTL_DSP_SPEED",
    "src": "docs/adr/049-audio-pcm-device-interface.md"
   },

@@ -42,7 +42,7 @@ Default if none apply: **userspace** — driver lives as a library in `sdk/<cate
 | LCD/OLED/EPD displays | Userspace | One drawing app at a time |
 | Framebuffer `/dev/fb0` (PSRAM compositor) | Kernel, optional | Criterion 1 — only useful with compositor (not in roadmap today) |
 | Audio I2S DMA | Kernel | Criterion 2 |
-| Audio codec config (PCM5102, ES8388) | Userspace | One-shot I2C config |
+| Audio codec config (PCM5102, ES8388) | Userspace, except a codec declared in `board.yaml` behind `/dev/dsp` (ES8311): kernel | One-shot I2C config; the exception is the first one of this ADR (amendment 2026-12-19) |
 | Sensors (BMP280, SHT31, MPU6050) | Userspace | Transactional, app-owned |
 | Battery fuel gauge | Userspace lib + optional system daemon | Lifecycle = app-scope |
 | GPIO expanders (SX1509, PCF8574) | Kernel if in `board.yaml`, else userspace | Criterion 3 conditional |
@@ -78,3 +78,14 @@ Default if none apply: **userspace** — driver lives as a library in `sdk/<cate
 - **Everything in userspace, kernel is just bus controllers** — rejected. Real-time peripherals (WiFi, audio, camera) literally can't work in userspace on a non-MMU non-microkernel system. The kernel must own ISRs for these.
 - **Kernel/userspace by complexity rather than criteria** — rejected. "Complexity" is subjective; the four criteria are testable.
 - **Per-driver vote** — rejected. Reopens the debate every time; this ADR is the standing answer.
+
+## Amendment 2026-12-19: a codec behind `/dev/dsp`
+
+A codec that `board.yaml` declares as part of the audio path (`audio.codec`, the
+ES8311 on the Guition JC4880P443C) is a kernel resource under the first
+exception above. Its dividers depend on the rate an app negotiates through
+`SNDCTL_DSP_SPEED`, its amplifier enable must follow the kernel-owned I2S clock
+and is invisible to an OSS app, and a userspace library would make every
+`/dev/dsp` app board-specific and give it the I2C and GPIO permission bits.
+A codec that is not behind `/dev/dsp`, or not declared in `board.yaml`, stays
+userspace.

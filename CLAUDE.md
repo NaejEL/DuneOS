@@ -167,7 +167,8 @@ src/drivers/
   gpio/drv_gpio.c                   CONFIG_DUNEOS_DRV_GPIO=y
   i2c_bus.c, drv_i2c.c             CONFIG_DUNEOS_DRV_I2C=y
   battery/drv_battery_adc_simple.c  CONFIG_DUNEOS_DRV_BATTERY_ADC_SIMPLE=y
-  audio/drv_i2s.c, pcm_params.c     CONFIG_DUNEOS_DRV_I2S=y       (/dev/dsp, ADR 049)
+  audio/drv_i2s.c, pcm_params.c     CONFIG_DUNEOS_DRV_I2S=y       (/dev/dsp, ADR 049; with an ES8311 behind it,
+                                                  CONFIG_DUNEOS_DRV_I2S_CODEC=y: codec_es8311.c, pcm_codec.c, lib/es8311)
   storage/drv_sdctl.c               DUNEOS_HAS_SD (no Kconfig)    (/dev/sdctl, ADR 055)
 ```
 
