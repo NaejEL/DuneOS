@@ -5972,6 +5972,11 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_SD_FREQ_KHZ",
+   "src": "docs/backlog.md"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_VERSION_STRING",
    "src": "docs/backlog.md"
   },
