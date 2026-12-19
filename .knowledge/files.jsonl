@@ -1367,7 +1367,7 @@
 {"lang": "python", "lines": 209, "path": "tools/dbt/tests/test_lwip_confinement.py", "sha256": "082e1683e275a6da60613002e7383153153387671fadd6cd8f628fe432fc7c04", "size": 8593}
 {"lang": "python", "lines": 72, "path": "tools/dbt/tests/test_lwip_options.py", "sha256": "85be6d1a9ad9ac24127de21840b87ad8a368637e3bf255eae01880f0e0008f1c", "size": 2451}
 {"lang": "python", "lines": 855, "path": "tools/dbt/tests/test_magic_literals.py", "sha256": "fbab5a49dad97a8103425c7c38b6f86375b875b41d086fe73c814cba9e9e2f71", "size": 36939}
-{"lang": "python", "lines": 53, "path": "tools/dbt/tests/test_main_task_stack_floor.py", "sha256": "7e005fc11fdf688360b63a47339fa6fec3d6a43a1d72a842b24df028b1429c73", "size": 2076}
+{"lang": "python", "lines": 54, "path": "tools/dbt/tests/test_main_task_stack_floor.py", "sha256": "613878b00bf2d0ffb00a68def8a5e95e8095263d1e8f06d8ecd0ea47bd91da8e", "size": 2205}
 {"lang": "python", "lines": 88, "path": "tools/dbt/tests/test_manifest_depth_bound.py", "sha256": "1accf71015ce9f61926ef17de6731ca6a79599567d3a729195455ae741784c03", "size": 3355}
 {"lang": "python", "lines": 226, "path": "tools/dbt/tests/test_manifest_requires.py", "sha256": "b954ec26bd7e2c0ef90a6d5aa33b9f51d8b11891cd7592ff9a8d1cdc39d8b753", "size": 7965}
 {"lang": "python", "lines": 61, "path": "tools/dbt/tests/test_mtp_libmtp_import.py", "sha256": "443e8dbd56c161d667ed3cbf0798646ba191d6185fe22ab9ae501cf6e59ccf8e", "size": 2414}
