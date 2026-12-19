@@ -47,6 +47,7 @@ static struct {
     int       hosted_init_rc, wifi_init_rc;
     int       hosted_init_calls, wifi_init_calls, start_calls;
     int       disconnect_calls, scan_calls, storage_ram, sdmmc_real_rc;
+    int       set_mode_calls, set_config_calls;
     struct attempt script[8];
     int       script_n;
     uint16_t  ap_num;
@@ -83,6 +84,14 @@ void osal_mem_info(uint32_t flags, osal_mem_info_t *out)
 }
 
 int hal_lwip_start(void) { return -ENOSYS; }
+int duneos_getpid(void) { return 2; }
+int hal_lwip_dhcps_start(void *n, uint32_t a, uint32_t b, uint32_t c, uint32_t d)
+{
+    (void)n; (void)a; (void)b; (void)c; (void)d;
+    return -ENOTSUP;
+}
+int hal_lwip_dhcps_stop(void *n) { (void)n; return 0; }
+int hal_lwip_dhcps_lease(const uint8_t m[6], uint32_t *ip) { (void)m; (void)ip; return -ENOENT; }
 
 /* ---- the fake companion ------------------------------------------------- */
 
@@ -129,7 +138,7 @@ esp_err_t esp_wifi_init(const wifi_init_config_t *cfg)
     g.wifi_init_calls++;
     return g.wifi_init_rc;
 }
-esp_err_t esp_wifi_set_mode(wifi_mode_t mode) { (void)mode; return answer(ESP_OK); }
+esp_err_t esp_wifi_set_mode(wifi_mode_t mode) { (void)mode; g.set_mode_calls++; return answer(ESP_OK); }
 esp_err_t esp_wifi_set_storage(wifi_storage_t s)
 {
     g.storage_ram = s == WIFI_STORAGE_RAM;
@@ -142,6 +151,7 @@ esp_err_t esp_wifi_disconnect(void) { g.disconnect_calls++; return answer(ESP_OK
 esp_err_t esp_wifi_set_config(wifi_interface_t i, wifi_config_t *c)
 {
     (void)i; (void)c;
+    g.set_config_calls++;
     return answer(ESP_OK);
 }
 esp_err_t esp_wifi_get_mac(wifi_interface_t ifx, uint8_t mac[6])
@@ -239,6 +249,7 @@ err_t netifapi_netif_add(struct netif *n, const ip4_addr_t *ip, const ip4_addr_t
     (void)n; (void)ip; (void)mask; (void)gw; (void)state; (void)init; (void)input;
     return ERR_MEM;
 }
+err_t netifapi_netif_remove(struct netif *n) { (void)n; return ERR_OK; }
 err_t netifapi_netif_set_default(struct netif *n) { (void)n; return ERR_OK; }
 err_t netifapi_netif_set_up(struct netif *n) { (void)n; return ERR_OK; }
 err_t netifapi_netif_set_link_up(struct netif *n) { (void)n; return ERR_OK; }
@@ -406,6 +417,32 @@ static void test_a_dead_link_gives_an_errno_from_every_call_and_aborts_nothing(v
     CHECK(hal_wifi_raw_tx(HAL_WIFI_IF_STA, frame, sizeof(frame)) < 0);
 }
 
+static void test_every_soft_ap_call_answers_not_supported_and_touches_no_radio_state(void)
+{
+    up();
+    int modes = g.set_mode_calls, configs = g.set_config_calls, starts = g.start_calls;
+
+    uint8_t mac[6];
+    uint8_t ch;
+    uint8_t macs[2][6];
+    uint8_t frame[16] = { 0 };
+
+    CHECK_INT(hal_wifi_start_ap("net", "passphrase1", 6), -ENOTSUP);
+    CHECK_INT(hal_wifi_start_ap("net", NULL, 6), -ENOTSUP);
+    CHECK_INT(hal_wifi_set_mode(HAL_WIFI_MODE_APSTA), -ENOTSUP);
+    CHECK_INT(hal_wifi_set_mode(HAL_WIFI_MODE_STA), -ENOTSUP);
+    CHECK_INT(hal_wifi_stop_ap(), -ENOTSUP);
+    CHECK_INT(hal_wifi_get_ap_mac(mac), -ENOTSUP);
+    CHECK_INT(hal_wifi_get_ap_channel(&ch), -ENOTSUP);
+    CHECK_INT(hal_wifi_ap_stations(macs, 2), -ENOTSUP);
+    CHECK_INT(hal_wifi_set_ap_rx_cb(NULL, NULL), -ENOTSUP);
+    CHECK_INT(hal_wifi_ap_tx_packet(frame, sizeof(frame)), -ENOTSUP);
+
+    CHECK_INT(g.set_mode_calls, modes);
+    CHECK_INT(g.set_config_calls, configs);
+    CHECK_INT(g.start_calls, starts);
+}
+
 static void test_a_failed_transport_is_an_errno_and_the_driver_says_minus_one(void)
 {
     fresh();
@@ -519,6 +556,7 @@ int main(void)
     test_a_scan_the_companion_always_refuses_ends_after_three_attempts();
     test_a_survey_takes_the_same_retry_path();
     test_a_dead_link_gives_an_errno_from_every_call_and_aborts_nothing();
+    test_every_soft_ap_call_answers_not_supported_and_touches_no_radio_state();
     test_a_failed_transport_is_an_errno_and_the_driver_says_minus_one();
     test_a_companion_that_never_answers_is_a_timeout();
     test_a_failed_bring_up_can_be_retried();

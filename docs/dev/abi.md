@@ -106,8 +106,8 @@ the loader's scan for defined symbols skips those.
 The current version is defined at the top of `abi.h`:
 
 ```c
-#define DUNEOS_ABI_VERSION      11
-#define DUNEOS_VERSION_STRING   "0.11.0"
+#define DUNEOS_ABI_VERSION      12
+#define DUNEOS_VERSION_STRING   "0.12.0"
 ```
 
 The release version follows the ABI: the **minor** number of
@@ -188,6 +188,12 @@ The history recorded in `abi.h` shows what each bump meant:
   on one without. The struct is larger, so an app built against v10 that calls
   `duneos_meminfo` would let the kernel write past its buffer and must be
   rebuilt. `free` prints a `PSRAM` row from them.
+- **v12** — adds the exported symbols `duneos_wifi_ap_start`,
+  `duneos_wifi_ap_stop`, `duneos_wifi_ap_status` and `duneos_wifi_ap_clients`
+  (permission `NET`, WiFi builds only): an app starts the board's own WiFi
+  network, with a DHCP server, and reads its stations. `<duneos/wifi.h>` gains
+  `duneos_wifi_ap_status_t` and `duneos_wifi_ap_client_t`. Additive and
+  backward-compatible: an app that declares v11 or lower still loads.
 
 ## ioctls on existing nodes
 

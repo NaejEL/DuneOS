@@ -214,6 +214,11 @@ bool wifi_netif_has_ip(void)
     return up;
 }
 
+uint32_t wifi_netif_ipv4(void)
+{
+    return wifi_netif_has_ip() ? netif_ip4_addr(&s_wlan_netif)->addr : 0;
+}
+
 void wifi_netif_connect_begin(void)
 {
     osal_critical_enter(&s_mux);

@@ -37,8 +37,11 @@ LWIP_INCLUDERS = (
     "arch/*/hal/lwip_start*.c",
 )
 
+# `\bdhcps_` and not `dhcps_`: the seam's own names (`hal_lwip_dhcps_start`) are the
+# kernel's way to reach the server and carry the substring.
 P3_IDENTIFIERS = re.compile(
-    r"lwip_default_hooks|esp_netif|CONFIG_LWIP_|sockets_ext|vfs_lwip")
+    r"lwip_default_hooks|esp_netif|CONFIG_LWIP_|sockets_ext|vfs_lwip|\bdhcps_|dhcpserver")
+DHCPSERVER_INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*[<"]dhcpserver/', re.M)
 S3_IDENTIFIERS = re.compile(
     r"vfs_lwip|esp_vfs_lwip_sockets_register|esp_vfs_register_fd_range")
 LWIP_INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*[<"]lwip/', re.M)
@@ -175,8 +178,33 @@ def test_an_allowed_or_commented_include_is_not_flagged():
     assert lwip_include_violations(files) == []
 
 
+def dhcpserver_include_violations(files: dict[str, str]) -> list[str]:
+    return [path for path, text in files.items()
+            if path.endswith(SOURCE_SUFFIXES)
+            and not fnmatch.fnmatchcase(path, "arch/*/hal/*.c")
+            and DHCPSERVER_INCLUDE.search(_strip_c(text))]
+
+
+def test_only_the_arch_hal_includes_the_dhcp_server(tree):
+    assert any(DHCPSERVER_INCLUDE.search(_strip_c(t)) for t in tree.values())
+    assert dhcpserver_include_violations(tree) == []
+
+
+def test_a_stray_dhcpserver_include_is_caught():
+    files = {"kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c": '#include "dhcpserver/dhcpserver.h"\n',
+             "arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c": '#include "dhcpserver/dhcpserver.h"\n'}
+    assert dhcpserver_include_violations(files) == [
+        "kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c"]
+
+
+def test_the_dhcp_seam_names_are_not_the_forbidden_identifiers():
+    files = {"kernel/duneos_kernel/include/duneos/hal_lwip.h":
+             "int hal_lwip_dhcps_start(void *netif);\n"}
+    assert identifier_violations(files, P3_IDENTIFIERS) == []
+
+
 @pytest.mark.parametrize("ident", ["lwip_default_hooks.h", "esp_netif_init", "CONFIG_LWIP_MAX_SOCKETS",
-                                   "sockets_ext", "vfs_lwip"])
+                                   "sockets_ext", "vfs_lwip", "dhcps_new", "dhcpserver"])
 def test_each_p3_identifier_is_caught_outside_comments(ident):
     files = {"kernel/duneos_kernel/src/x.c": f"int a = {ident};\n"}
     assert identifier_violations(files, P3_IDENTIFIERS) == list(files)
