@@ -1,0 +1,9 @@
+Filetype: Flipper NFC device
+Version: 4
+# Nfc device type can be UID, Mifare Ultralight, Mifare Classic, Bank card
+Device type: ISO14443-4A
+# UID, ATQA and SAK are common for all formats
+UID: 08 5C B1 5C
+ATQA: 03 44
+SAK: 20
+ATS: 06 75 77 81 02 80

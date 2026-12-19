@@ -13,6 +13,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_data_path test_cc1101 test_shell_fd_guard test_settings_model \
            test_fs_perm test_svc_policy test_captured_state test_app_heap \
            test_wifiscan_model test_game_intents test_pn532 test_pn532_hsu \
+           test_nfc_file test_nfc_dict test_nfc_card test_nfc_ndef test_nfc_names test_nfc_read \
+           test_nfc_write test_nfc_emulate test_nfc_probe \
            test_pcm_params test_es8311_seq test_tone test_ir_mode2 test_ir_decode test_launcher_core test_launcher_model \
            test_ble_probe_model test_ir_encode test_ir_file test_sub_file test_sub_capture \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
@@ -29,6 +31,9 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_shell_exec_args test_shell_complete test_shell_complete_sh test_shell_script test_shell_script_full test_shell_handoff test_shell_handoff_full test_shell_jobs test_tmpfs_control test_bin_noargs \
            test_twdt_report test_gfx_band test_klog_ring \
            test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_drv_wifi test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash
+
+# SUBGHZ-04
+TESTS += test_rf_tx_pack test_sub_rolling test_sub_decode test_sub_encode test_sub_region
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -692,6 +697,64 @@ test_pn532: test_pn532.c $(ROOT)/sdk/nfc/libpn532.c \
 	    -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_pn532.c $(ROOT)/sdk/nfc/libpn532.c -o $@
 
+# NFC-02: the .nfc card model, format, dictionary, NDEF parser, saved-list
+# names and the read state machine. All pure: the same -Werror build keeps
+# sdk/nfc free of ESP-IDF, FreeRTOS and any fd. The file test and the NDEF
+# test also run under AddressSanitizer (every parse is on an exact-size block).
+NFC_INC := -I$(ROOT)/sdk/nfc/include
+NFC_HDR := $(wildcard $(ROOT)/sdk/nfc/include/duneos/nfc_*.h)
+NFC_SAN := -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
+
+test_nfc_file: test_nfc_file.c $(ROOT)/sdk/nfc/nfc_file.c $(ROOT)/sdk/nfc/nfc_card.c \
+               $(NFC_HDR) tassert.h fixtures/nfc/ntag215.nfc
+	$(CC) $(CFLAGS) $(NFC_SAN) $(NFC_INC) test_nfc_file.c \
+	    $(ROOT)/sdk/nfc/nfc_file.c $(ROOT)/sdk/nfc/nfc_card.c -o $@
+
+test_nfc_dict: test_nfc_dict.c $(ROOT)/sdk/nfc/nfc_dict.c $(NFC_HDR) tassert.h
+	$(CC) $(CFLAGS) $(NFC_INC) test_nfc_dict.c $(ROOT)/sdk/nfc/nfc_dict.c -o $@
+
+test_nfc_card: test_nfc_card.c $(ROOT)/sdk/nfc/nfc_card.c $(NFC_HDR) tassert.h
+	$(CC) $(CFLAGS) $(NFC_INC) test_nfc_card.c $(ROOT)/sdk/nfc/nfc_card.c -o $@
+
+test_nfc_ndef: test_nfc_ndef.c $(ROOT)/sdk/nfc/nfc_ndef.c $(ROOT)/sdk/nfc/nfc_card.c \
+               $(NFC_HDR) tassert.h
+	$(CC) $(CFLAGS) $(NFC_SAN) $(NFC_INC) test_nfc_ndef.c \
+	    $(ROOT)/sdk/nfc/nfc_ndef.c $(ROOT)/sdk/nfc/nfc_card.c -o $@
+
+test_nfc_names: test_nfc_names.c $(ROOT)/sdk/nfc/nfc_names.c $(ROOT)/sdk/nfc/nfc_card.c \
+                $(ROOT)/sdk/nfc/nfc_file.c $(NFC_HDR) tassert.h
+	$(CC) $(CFLAGS) $(NFC_INC) test_nfc_names.c $(ROOT)/sdk/nfc/nfc_names.c \
+	    $(ROOT)/sdk/nfc/nfc_card.c $(ROOT)/sdk/nfc/nfc_file.c -o $@
+
+test_nfc_read: test_nfc_read.c $(ROOT)/sdk/nfc/nfc_reader.c $(ROOT)/sdk/nfc/nfc_card.c \
+               $(ROOT)/sdk/nfc/nfc_file.c $(ROOT)/sdk/nfc/nfc_dict.c \
+               $(ROOT)/sdk/nfc/libpn532.c $(NFC_HDR) \
+               $(ROOT)/sdk/nfc/include/duneos/pn532.h tassert.h
+	$(CC) $(CFLAGS) $(NFC_INC) -I$(ROOT)/kernel/duneos_kernel/include test_nfc_read.c \
+	    $(ROOT)/sdk/nfc/nfc_reader.c $(ROOT)/sdk/nfc/nfc_card.c $(ROOT)/sdk/nfc/nfc_file.c \
+	    $(ROOT)/sdk/nfc/nfc_dict.c $(ROOT)/sdk/nfc/libpn532.c -o $@
+
+test_nfc_write: test_nfc_write.c $(ROOT)/sdk/nfc/nfc_write.c $(ROOT)/sdk/nfc/nfc_card.c \
+                $(ROOT)/sdk/nfc/libpn532.c $(NFC_HDR) \
+                $(ROOT)/sdk/nfc/include/duneos/pn532.h tassert.h
+	$(CC) $(CFLAGS) $(NFC_INC) -I$(ROOT)/kernel/duneos_kernel/include test_nfc_write.c \
+	    $(ROOT)/sdk/nfc/nfc_write.c $(ROOT)/sdk/nfc/nfc_card.c $(ROOT)/sdk/nfc/libpn532.c -o $@
+
+test_nfc_emulate: test_nfc_emulate.c $(ROOT)/sdk/nfc/nfc_emulate.c $(ROOT)/sdk/nfc/nfc_ndef.c \
+                  $(ROOT)/sdk/nfc/nfc_card.c $(ROOT)/sdk/nfc/nfc_file.c \
+                  $(ROOT)/sdk/nfc/libpn532.c $(NFC_HDR) \
+                  $(ROOT)/sdk/nfc/include/duneos/pn532.h tassert.h \
+                  fixtures/nfc/ntag215_ndef_url.nfc
+	$(CC) $(CFLAGS) $(NFC_INC) -I$(ROOT)/kernel/duneos_kernel/include test_nfc_emulate.c \
+	    $(ROOT)/sdk/nfc/nfc_emulate.c $(ROOT)/sdk/nfc/nfc_ndef.c $(ROOT)/sdk/nfc/nfc_card.c \
+	    $(ROOT)/sdk/nfc/nfc_file.c $(ROOT)/sdk/nfc/libpn532.c -o $@
+
+test_nfc_probe: test_nfc_probe.c $(ROOT)/sdk/nfc/nfc_probe.c $(ROOT)/sdk/nfc/nfc_card.c \
+                $(ROOT)/sdk/nfc/libpn532.c $(NFC_HDR) \
+                $(ROOT)/sdk/nfc/include/duneos/pn532.h tassert.h
+	$(CC) $(CFLAGS) $(NFC_INC) -I$(ROOT)/kernel/duneos_kernel/include test_nfc_probe.c \
+	    $(ROOT)/sdk/nfc/nfc_probe.c $(ROOT)/sdk/nfc/nfc_card.c $(ROOT)/sdk/nfc/libpn532.c -o $@
+
 # NFC-USB-01: the HSU<->I2C transport the USB-CDC relay carries arbitrary PN532
 # frames over. Pure and fd-free like the framing half of libpn532.c; the same
 # -Werror build keeps it free of ESP-IDF, FreeRTOS and any fd.
@@ -708,6 +771,37 @@ IR_DIR := $(ROOT)/kernel/duneos_kernel/src/drivers/ir
 test_ir_mode2: test_ir_mode2.c $(IR_DIR)/ir_mode2.c $(IR_DIR)/ir_mode2.h \
                $(KINC)/duneos/lirc_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(IR_DIR) -I$(KINC) test_ir_mode2.c $(IR_DIR)/ir_mode2.c -o $@
+
+# SUBGHZ-04: the sub-GHz transmit packer, mode2 words -> RMT symbols, from the
+# shipped kernel unit that hal_ir.c's encoder callback runs.
+test_rf_tx_pack: test_rf_tx_pack.c $(IR_DIR)/rf_tx_pack.c $(KINC)/duneos/rf_tx_pack.h \
+                 $(KINC)/duneos/lirc_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(IR_DIR) -I$(KINC) test_rf_tx_pack.c $(IR_DIR)/rf_tx_pack.c -o $@
+
+# SUBGHZ-04: the pure KeeLoq-shaped frame recogniser (labels, never decodes).
+test_sub_rolling: test_sub_rolling.c $(ROOT)/sdk/radio/sub_rolling.c \
+                  $(ROOT)/sdk/radio/include/duneos/sub_rolling.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/radio/include \
+	    test_sub_rolling.c $(ROOT)/sdk/radio/sub_rolling.c -o $@
+
+# SUBGHZ-04 S4: the static-protocol decoder and encoder (Princeton, CAME, Nice FLO,
+# Linear, GateTX, Holtek) and the KeeLoq label, from the shipped sub_proto.c.
+SUB_PROTO_SRC := $(ROOT)/sdk/radio/sub_proto.c $(ROOT)/sdk/radio/sub_rolling.c \
+                 $(ROOT)/sdk/radio/sub_file.c $(ROOT)/sdk/radio/libcc1101.c
+SUB_PROTO_HDR := $(ROOT)/sdk/radio/include/duneos/sub_proto.h \
+                 $(ROOT)/sdk/radio/include/duneos/sub_file.h \
+                 $(ROOT)/sdk/radio/include/duneos/sub_rolling.h tassert.h
+test_sub_decode: test_sub_decode.c $(SUB_PROTO_SRC) $(SUB_PROTO_HDR)
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/radio/include -I$(KINC) test_sub_decode.c $(SUB_PROTO_SRC) -o $@
+test_sub_encode: test_sub_encode.c $(SUB_PROTO_SRC) $(SUB_PROTO_HDR)
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/radio/include -I$(KINC) test_sub_encode.c $(SUB_PROTO_SRC) -o $@
+
+# SUBGHZ-04 S3: file names, the frequency lists, the hopper and the peak hold.
+test_sub_region: test_sub_region.c $(ROOT)/sdk/radio/sub_names.c $(ROOT)/sdk/radio/libcc1101.c \
+                 $(ROOT)/sdk/radio/include/duneos/sub_names.h \
+                 $(ROOT)/sdk/radio/include/duneos/cc1101.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/radio/include -I$(KINC) \
+	    test_sub_region.c $(ROOT)/sdk/radio/sub_names.c $(ROOT)/sdk/radio/libcc1101.c -o $@
 
 # IR-01, IR-03: the shipped userspace decoders, the fourteen Flipper protocols
 # over mode2 samples.

@@ -112,3 +112,35 @@ def test_the_capture_node_is_the_one_the_driver_registers():
     match = re.search(r'\.name\s*=\s*"([^"]+)"', text)
     assert match, "the driver registers no literal name"
     assert boardgen.RADIO_CAPTURE_NODE == f"/dev/{match.group(1)}"
+
+
+TX_MACRO = "DUNEOS_RADIO_TX_PIN"
+
+
+def test_the_tembed_names_the_transmit_pin(regenerated_root):
+    header, _ = _generated(regenerated_root, TEMBED)
+    assert _define_value(header, TX_MACRO) == "3"
+
+
+def test_the_cardputer_has_no_transmit_pin(regenerated_root):
+    header, _ = _generated(regenerated_root, CARDPUTER)
+    assert TX_MACRO not in header
+
+
+def test_a_radio_with_both_data_pins_gets_the_transmit_macro(tmp_path):
+    rc, err, header, _ = _regenerate(tmp_path, _board(gdo2_pin=9, gdo0_pin=8))
+    assert rc == 0, err
+    assert _define_value(header, TX_MACRO) == "8"
+
+
+def test_a_radio_without_gdo0_is_receive_only(tmp_path):
+    rc, err, header, _ = _regenerate(tmp_path, _board(gdo2_pin=9))
+    assert rc == 0, err
+    assert TX_MACRO not in header
+
+
+@pytest.mark.parametrize("pin", ["3", 3.0, True, -1, 49, 9])
+def test_a_bad_gdo0_pin_is_refused_by_name(tmp_path, pin):
+    rc, err, _, _ = _regenerate(tmp_path, _board(gdo2_pin=9, gdo0_pin=pin))
+    assert rc != 0
+    assert "lora.gdo0_pin" in err

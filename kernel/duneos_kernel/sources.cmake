@@ -113,7 +113,8 @@ if(CONFIG_DUNEOS_DRV_IR)
 endif()
 
 if(CONFIG_DUNEOS_DRV_SUBGHZ_RX)
-    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/ir/drv_subghz_rx.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/ir/drv_subghz_rx.c"
+                                   "src/drivers/ir/rf_tx_pack.c")
 endif()
 
 if(CONFIG_DUNEOS_DRV_IR OR CONFIG_DUNEOS_DRV_SUBGHZ_RX)

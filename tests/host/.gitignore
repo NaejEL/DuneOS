@@ -39,6 +39,15 @@ test_app_heap
 test_wifiscan_model
 test_pn532
 test_pn532_hsu
+test_nfc_file
+test_nfc_dict
+test_nfc_card
+test_nfc_ndef
+test_nfc_names
+test_nfc_read
+test_nfc_write
+test_nfc_emulate
+test_nfc_probe
 test_game_intents
 test_ble_probe_model
 test_pcm_params
@@ -180,3 +189,8 @@ test_fwupd_hash
 test_icon_pack
 irdb_corpus
 ir_test_*/
+test_rf_tx_pack
+test_sub_rolling
+test_sub_decode
+test_sub_encode
+test_sub_region

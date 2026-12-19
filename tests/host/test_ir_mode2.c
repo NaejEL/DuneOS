@@ -259,6 +259,88 @@ static void test_two_instances_do_not_interact(void)
     CHECK_INT(out[3], LIRC_MODE2_TIMEOUT | 32767);
 }
 
+/* SUBGHZ-04 AC11: the streaming policy of /dev/lirc1. */
+static void feed_pairs(ir_mode2_t *m, int n, uint32_t base)
+{
+    for (int i = 0; i < n; i++) {
+        ir_mode2_feed(m, 1, base + (uint32_t)i);
+        ir_mode2_feed(m, 0, base + 500u + (uint32_t)i);
+    }
+}
+
+static void test_resume_overflow_marks_one_gap_then_samples_return(void)
+{
+    uint32_t ring[16], out[32];
+    ir_mode2_t m;
+    ir_mode2_init(&m, ring, 16, false);
+    ir_mode2_set_resume(&m, true);
+
+    feed_pairs(&m, 40, 100);
+    size_t n = drain(&m, out, 32);
+    int overflows = 0;
+    for (size_t i = 0; i < n; i++)
+        if (LIRC_IS_OVERFLOW(out[i])) overflows++;
+    CHECK_INT(n, 16);
+    CHECK_INT(overflows, 1);
+    CHECK(LIRC_IS_OVERFLOW(out[n - 1]));
+
+    /* The reader drained: capture resumes with no ir_mode2_end(). */
+    feed_pairs(&m, 4, 7000);
+    n = drain(&m, out, 32);
+    CHECK(n >= 6);
+    for (size_t i = 0; i < n; i++) CHECK(!LIRC_IS_OVERFLOW(out[i]));
+}
+
+static void test_resume_off_keeps_the_infrared_latch(void)
+{
+    uint32_t ring[16], out[32];
+    ir_mode2_t m;
+    ir_mode2_init(&m, ring, 16, false);
+    feed_pairs(&m, 40, 100);
+    (void)drain(&m, out, 32);
+    feed_pairs(&m, 4, 7000);
+    CHECK_INT(ir_mode2_count(&m), 0);
+}
+
+static void test_resume_waits_for_half_the_ring_to_be_free(void)
+{
+    uint32_t ring[16], out[32];
+    ir_mode2_t m;
+    ir_mode2_init(&m, ring, 16, false);
+    ir_mode2_set_resume(&m, true);
+    feed_pairs(&m, 40, 100);
+    CHECK_INT(ir_mode2_pop(&m, out, 3), 3);
+    feed_pairs(&m, 4, 7000);
+    CHECK_INT(ir_mode2_count(&m), 13);
+    CHECK_INT(ir_mode2_pop(&m, out, 8), 8);
+    feed_pairs(&m, 2, 9000);
+    CHECK(ir_mode2_count(&m) > 4);
+}
+
+static void test_wake_fires_once_mid_frame_at_the_threshold(void)
+{
+    uint32_t ring[64], out[64];
+    ir_mode2_t m;
+    ir_mode2_init(&m, ring, 64, false);
+    ir_mode2_set_resume(&m, true);
+
+    CHECK(!ir_mode2_wake_due(&m, 8));
+    int fired = 0, at = -1;
+    for (int i = 0; i < 12; i++) {
+        feed_pairs(&m, 1, 100u + (uint32_t)i * 10u);
+        if (ir_mode2_wake_due(&m, 8)) { fired++; at = i; }
+    }
+    CHECK_INT(fired, 1);
+    CHECK(at >= 3);
+    CHECK(ir_mode2_count(&m) >= 8);
+
+    size_t n = ir_mode2_pop(&m, out, 64);
+    CHECK(n >= 8);
+    feed_pairs(&m, 6, 400);
+    CHECK(ir_mode2_wake_due(&m, 8));
+    CHECK(!ir_mode2_wake_due(&m, 0));
+}
+
 int main(void)
 {
     test_active_low_polarity();
@@ -272,5 +354,9 @@ int main(void)
     test_frames_into_a_full_ring_are_dropped_whole();
     test_overflow_raised_by_end_does_not_drop_next_frame();
     test_two_instances_do_not_interact();
+    test_resume_overflow_marks_one_gap_then_samples_return();
+    test_resume_off_keeps_the_infrared_latch();
+    test_resume_waits_for_half_the_ring_to_be_free();
+    test_wake_fires_once_mid_frame_at_the_threshold();
     return t_report("test_ir_mode2");
 }

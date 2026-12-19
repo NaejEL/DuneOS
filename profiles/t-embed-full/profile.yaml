@@ -108,9 +108,11 @@ apps_sd:
 - radar
 - tone
 - audio_player
+- subghz
 - subghz_scan
 - subghz_replay
 - nfc_read
+- nfc
 - nfc_bridge
 - ir_read
 - ir_remote

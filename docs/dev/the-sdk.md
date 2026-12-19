@@ -343,19 +343,41 @@ code apply ([ADR 019](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/019-li
   `/dev/ttyUSB0` accepts the same calls and keeps the values, with no effect on
   the wire.
 
-- **Sub-GHz capture** (`<duneos/lirc_ioctl.h>`, permission `GPIO`). On a board whose
-  CC1101 declares `gdo2_pin`, `/dev/lirc1` returns the pulse and space widths of the
-  chip's demodulated output as LIRC mode2 words, the format `/dev/lirc0` uses for
-  infrared. It is receive only (`write()` fails with `ENODEV`), it opens at the same
-  time as `/dev/lirc0`, and the board macro `DUNEOS_RADIO_RX_DEV` names it. Put
-  the chip in async receive first with `cc1101_config_rx_async()` (the demodulated data
-  then appears on GDO2), open the node with `O_NONBLOCK`, and feed what `read()`
-  returns to `sub_cap_feed()` (`<duneos/sub_capture.h>`), which yields the signed
-  microsecond samples `sub_serialize()` writes into a Flipper RAW `.sub` file. A
-  silence longer than the receive timeout (at most 32767 us, the default on this
-  node) is one space of that length, so the gaps between bursts of a saved capture
-  are a lower bound. `sub_cap_feed()` stops at 1024 samples, the replay limit of
-  `subghz_replay`, and ends the capture when the kernel's ring overruns.
+- **Sub-GHz capture and transmit** (`<duneos/lirc_ioctl.h>`, permission `GPIO`). On a board
+  whose CC1101 declares `gdo2_pin`, `/dev/lirc1` returns the pulse and space widths of the
+  chip's demodulated output as LIRC mode2 words, the format `/dev/lirc0` uses for infrared; the
+  board macro `DUNEOS_RADIO_RX_DEV` names it. Put the chip in async receive first
+  (`cc1101_config_rx_async()` loads the full register set and PATABLE of a preset;
+  `cc1101_config_custom_rx()` loads a `Custom` preset's own pairs), open the node with
+  `O_NONBLOCK`, and `read()`. A line with no carrier is noise and never idles, so the kernel
+  wakes the reader every 128 queued words and an overrun is one `LIRC_MODE2_OVERFLOW` word, after
+  which capture resumes. Drop the noise with the RSSI gate (`sub_gate_*`, `<duneos/sub_capture.h>`:
+  poll `cc1101_read_rssi_raw()` and filter), then `sub_cap_feed()` yields the signed microsecond
+  samples (up to 16384) that `sub_serialize_to()` streams into a Flipper `.sub` file; `sub_parser_*`
+  reads one back a chunk at a time. A silence longer than the receive timeout (at most 32767 us,
+  the default on this node) is one space of that length.
+  Opened with `O_WRONLY` the same node transmits, where the board declares `gdo0_pin`
+  (`DUNEOS_RADIO_TX_PIN` in the kernel, `LIRC_CAN_SEND_PULSE` in the features): configure the
+  chip with `cc1101_config_tx_preset()` (or `cc1101_config_custom_tx()`), tune, open the node,
+  strobe `STX`, wait the calibration time, then one `write()` of mode2 words is one blocking
+  transmission, timed by the RMT, with no carrier. The node is either receiving or transmitting:
+  one opener at a time. `cc1101_transmit_raw()` toggles GDO0 from the task and is only the
+  fallback for a transport without the node. A frequency outside the chip's bands is refused with
+  `-EINVAL` by `cc1101_freq_word()`; there is no region table. `sub_is_rolling_code()`
+  recognises a KeeLoq-shaped frame so an app can warn before it replays one.
+  Above the RAW samples sit the pure units the `subghz` app is built from, all host-tested:
+  `sub_proto_decode()` finds a frame of Princeton, CAME, Nice FLO, Linear, GateTX or Holtek
+  in a sample array (the shape is pulse-width bits of one to two or three base times, closed by
+  a one-TE pulse and a gap; the base time is measured over the whole frame and a result needs a
+  second frame with the same key) and labels a KeeLoq-shaped capture `KeeLoq`;
+  `sub_proto_encode()` builds the frames of a Key file back (five repeats by default) and answers
+  `-EPERM` for a rolling-code protocol, which is never encoded; `sub_proto_fill_meta()` and
+  `sub_proto_meta_key()` move between a decode and the `sub_meta_t` of a Key file.
+  `sub_names.h` holds the file-name rules (`[A-Za-z0-9_-]`, 1 to 40, no overwrite, lowest free
+  `<Prefix>_NNN`), the frequency list the analyzer sweeps, the short list Read hops through
+  (`sub_hop_tick()` keeps a frequency while a reading at or above the threshold is recent) and the
+  analyzer's peak hold. The nominal times of the six protocols are re-entered from public
+  descriptions; the measured time travels in the Key file's `TE:` line.
 
 !!! note "These libraries are userspace, by design"
     A display or radio chip on an SPI/I2C bus is a *userspace* library that

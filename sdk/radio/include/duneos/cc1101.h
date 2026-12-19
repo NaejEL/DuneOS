@@ -58,6 +58,9 @@
 #define CC1101_AGCCTRL0  0x1D
 #define CC1101_FREND0    0x22
 
+/* Last configuration register: a register pair of a preset may not go past it. */
+#define CC1101_LAST_CONFIG_REG 0x2E
+
 /* Status registers, reached only with the burst bit set */
 #define CC1101_PARTNUM   0x30
 #define CC1101_VERSION   0x31
@@ -247,13 +250,45 @@ int cc1101_transmit_raw(cc1101_t *dev, const int32_t *durations_us, size_t n);
 
 /* ----- receive (async serial on GDO2, SUBGHZ-03) ------------------------- */
 
-/* Program the demodulator for raw capture: the demodulated data appears on
- * GDO2 (IOCFG2 serial data output), PKTCTRL0 async serial, the modulation and
- * filter of `preset`, GDO0 released (high-Z) and the carrier on `hz`, then
- * strobe SRX. The chip must be IDLE (cc1101_reset leaves it so); an
- * out-of-range preset or an out-of-band `hz` returns -EINVAL with no register
- * written. */
+/* A configuration register and the value it takes. */
+typedef struct {
+    uint8_t addr;
+    uint8_t val;
+} cc1101_reg_t;
+
+/* The full register set and PATABLE of a preset, the asynchronous-serial
+ * configuration of that modulation (see libcc1101.c for the source). -EINVAL
+ * for an out-of-range preset. Any out pointer may be NULL. */
+int cc1101_preset_regs(cc1101_rx_preset_t preset, const cc1101_reg_t **regs,
+                       size_t *n, const uint8_t **patable);
+
+/* Write `n` pairs in order, then the 8 PATABLE bytes. A pair above
+ * CC1101_LAST_CONFIG_REG is refused with -EINVAL before anything is written. */
+int cc1101_load_regs(cc1101_t *dev, const cc1101_reg_t *regs, size_t n,
+                     const uint8_t patable[CC1101_PATABLE_MAX]);
+
+/* Program the demodulator for raw capture: strobe SIDLE, load the full register
+ * set and PATABLE of `preset`, then put the demodulated data on GDO2 (IOCFG2
+ * serial data output) and release GDO0 (high-Z), tune `hz` and strobe SRX. The
+ * chip must be IDLE (cc1101_reset leaves it so); an out-of-range preset or an
+ * out-of-band `hz` returns -EINVAL with no register written. */
 int cc1101_config_rx_async(cc1101_t *dev, cc1101_rx_preset_t preset, uint32_t hz);
+
+/* The same for a file's own register pairs (a Custom preset): exactly its
+ * pairs and PATABLE, then the GDO2 / GDO0 pin map and the tuning. */
+int cc1101_config_custom_rx(cc1101_t *dev, const cc1101_reg_t *regs, size_t n,
+                            const uint8_t patable[CC1101_PATABLE_MAX], uint32_t hz);
+
+/* Program the modulator for transmit: strobe SIDLE, load the full register set
+ * and PATABLE of `preset`. `power` replaces the on-level PATABLE byte (index 1
+ * for OOK, 0 for 2-FSK); 0 keeps the preset's own. The 2-FSK deviation is the
+ * preset's. The caller tunes, strobes STX and keys the data line (the RMT of
+ * /dev/lirc1, or cc1101_transmit_raw as a fallback). */
+int cc1101_config_tx_preset(cc1101_t *dev, cc1101_rx_preset_t preset, uint8_t power);
+
+/* A Custom preset: exactly its pairs and PATABLE after SIDLE. */
+int cc1101_config_custom_tx(cc1101_t *dev, const cc1101_reg_t *regs, size_t n,
+                            const uint8_t patable[CC1101_PATABLE_MAX]);
 
 /* Force GDO2 to a constant level through IOCFG2 — the self-test's way of
  * driving the receive pin without a transmitter. cc1101_config_rx_async()

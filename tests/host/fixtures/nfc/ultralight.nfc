@@ -1,0 +1,35 @@
+Filetype: Flipper NFC device
+Version: 4
+# Nfc device type can be UID, Mifare Ultralight, Mifare Classic, Bank card
+Device type: Mifare Ultralight
+# UID, ATQA and SAK are common for all formats
+UID: 04 77 88 99 AA BB CC
+ATQA: 00 44
+SAK: 00
+# Mifare Ultralight specific data
+Data format version: 1
+Counter 0: 0
+Tearing 0: 00
+Counter 1: 0
+Tearing 1: 00
+Counter 2: 0
+Tearing 2: 00
+Pages total: 16
+Pages read: 16
+Page 0: 04 77 88 73
+Page 1: 99 AA BB CC
+Page 2: 44 48 00 00
+Page 3: E1 10 06 00
+Page 4: 00 00 00 00
+Page 5: 00 00 00 00
+Page 6: 00 00 00 00
+Page 7: 00 00 00 00
+Page 8: 00 00 00 00
+Page 9: 00 00 00 00
+Page 10: 00 00 00 00
+Page 11: 00 00 00 00
+Page 12: 00 00 00 00
+Page 13: 00 00 00 00
+Page 14: 00 00 00 00
+Page 15: 00 00 00 00
+Failed authentication attempts: 0

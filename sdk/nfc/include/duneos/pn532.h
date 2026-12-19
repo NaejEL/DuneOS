@@ -1,7 +1,7 @@
 #pragma once
 
 /*
- * libpn532 — NXP PN532 NFC controller over I2C, read side, from userspace.
+ * libpn532 — NXP PN532 NFC controller over I2C, from userspace.
  *
  * Reference: NXP UM0701-02, PN532 User Manual (normal information frame,
  * ACK/NACK, error frame, I2C status byte, SAMConfiguration,
@@ -18,10 +18,15 @@
  * caller passes them from <duneos/board.h> (DUNEOS_NFC_*), so this file
  * never depends on a generated header.
  *
- * Read only. The library emits exactly three commands — SAMConfiguration,
- * GetFirmwareVersion and InListPassiveTarget — plus the ACK frame used as an
- * abort. Any other command byte is refused with -EPERM before it reaches the
- * bus: no InDataExchange, no InCommunicateThru, no target mode.
+ * The frame encoder is the one place every command passes, and it carries the
+ * whole vocabulary this library may put on the bus (PN532_CMD_ALLOWED): the
+ * three of the original reader plus the data-exchange, register, release and
+ * target-mode commands the NFC app needs. Any other command byte is refused
+ * with -EPERM before it reaches the bus. A tag-modifying opcode inside an
+ * InDataExchange or InCommunicateThru payload (MIFARE WRITE, Ultralight
+ * WRITE, value blocks, the Gen1a backdoor) is refused the same way, so the
+ * read path cannot alter a card; only an explicit write API unlocks them, by
+ * raising pn532_t.tag_write_ok for the length of its own run (nfc_write.c).
  *
  * Errors follow ADR 001: 0 (or a count) on success, -errno on failure.
  */
@@ -35,6 +40,34 @@
 #define PN532_CMD_GET_FIRMWARE_VERSION   0x02
 #define PN532_CMD_SAM_CONFIGURATION      0x14
 #define PN532_CMD_IN_LIST_PASSIVE_TARGET 0x4A
+#define PN532_CMD_READ_REGISTER          0x06
+#define PN532_CMD_WRITE_REGISTER         0x08
+#define PN532_CMD_RF_CONFIGURATION       0x32
+#define PN532_CMD_IN_DATA_EXCHANGE       0x40
+#define PN532_CMD_IN_COMMUNICATE_THRU    0x42
+#define PN532_CMD_IN_RELEASE             0x52
+#define PN532_CMD_TG_INIT_AS_TARGET      0x8C
+#define PN532_CMD_TG_GET_DATA            0x86
+#define PN532_CMD_TG_SET_DATA            0x8E
+
+/* Every command byte the encoder accepts. Anything else is -EPERM. */
+#define PN532_CMD_ALLOWED                                                     \
+    PN532_CMD_GET_FIRMWARE_VERSION, PN532_CMD_SAM_CONFIGURATION,              \
+    PN532_CMD_IN_LIST_PASSIVE_TARGET, PN532_CMD_READ_REGISTER,                \
+    PN532_CMD_WRITE_REGISTER, PN532_CMD_RF_CONFIGURATION,                     \
+    PN532_CMD_IN_DATA_EXCHANGE, PN532_CMD_IN_COMMUNICATE_THRU,                \
+    PN532_CMD_IN_RELEASE, PN532_CMD_TG_INIT_AS_TARGET,                        \
+    PN532_CMD_TG_GET_DATA, PN532_CMD_TG_SET_DATA
+
+#define PN532_BRTY_106A    0x00
+#define PN532_BRTY_212F    0x01
+#define PN532_BRTY_424F    0x02
+#define PN532_BRTY_106B    0x03
+
+#define PN532_ATS_MAX      40
+#define PN532_TARGET_A     0
+#define PN532_TARGET_FELICA 1
+#define PN532_TARGET_B     2
 
 /* Normal information frame: LEN counts TFI + PD and is one byte. */
 #define PN532_PD_MAX    254
@@ -75,6 +108,8 @@ typedef struct {
     pn532_transport_t tp;
     int               i2c_fd;    /* production transport only, else -1 */
     int               gpio_fd;
+    uint8_t           last_status; /* status byte of the last exchange answer */
+    uint8_t           tag_write_ok; /* set only by the write API, around its own frames */
 } pn532_t;
 
 typedef struct {
@@ -89,7 +124,12 @@ typedef struct {
     uint16_t atqa;           /* first received byte is the MSB */
     uint8_t  sak;
     uint8_t  uid_len;
-    uint8_t  uid[PN532_UID_MAX];
+    uint8_t  uid[PN532_UID_MAX]; /* NFCID1; the IDm of a FeliCa, the PUPI of a type B */
+    uint8_t  ats_len;            /* type A ISO14443-4: the ATS, TL byte included */
+    uint8_t  ats[PN532_ATS_MAX];
+    uint8_t  kind;               /* PN532_TARGET_* */
+    uint8_t  pmm[8];             /* FeliCa */
+    uint16_t sys_code;           /* FeliCa, 0 when the answer carries none */
 } pn532_target_t;
 
 typedef enum {
@@ -102,9 +142,13 @@ typedef enum {
 
 /* Encode `pd` (command byte first) into a host-to-chip frame in `out`.
  * Returns the frame length. -EINVAL for an empty payload, -EMSGSIZE above
- * PN532_PD_MAX, -EPERM for a command byte outside the three this library
- * emits, -ENOBUFS when `cap` is short. Nothing is written to `out` on error. */
+ * PN532_PD_MAX, -EPERM for a command byte outside PN532_CMD_ALLOWED or a
+ * tag-modifying opcode in a data-exchange payload, -ENOBUFS when `cap` is short. Nothing is written to `out` on error. */
 int pn532_frame_encode(const uint8_t *pd, size_t n, uint8_t *out, size_t cap);
+
+/* The same, with the tag-modifying opcodes allowed when `allow_tag_write`. */
+int pn532_frame_encode_ex(const uint8_t *pd, size_t n, uint8_t *out, size_t cap,
+                          int allow_tag_write);
 
 /* Decode a chip-to-host frame answering `cmd`. On success *pd points at the
  * PD bytes inside `buf` (response code first) and their count is returned.
@@ -116,10 +160,23 @@ int pn532_frame_decode(const uint8_t *buf, size_t len, uint8_t cmd,
 
 pn532_ack_t pn532_frame_ack(const uint8_t *buf, size_t len);
 
+/* True when `cmd` is in PN532_CMD_ALLOWED. */
+int pn532_cmd_allowed(uint8_t cmd);
+
+/* True for a tag opcode that changes a card: MIFARE/Ultralight WRITE, the
+ * value-block commands and the Gen1a backdoor bytes. */
+int pn532_tag_op_modifies(uint8_t op);
+
 /* InListPassiveTarget response PD (response code 0x4B first), 106 kbps
  * type A. Returns 1 with *t filled, 0 when NbTg = 0, -EBADMSG when the
- * payload is short or the UID length is > PN532_UID_MAX or overruns it. */
+ * payload is short or the UID length is > PN532_UID_MAX or overruns it, or
+ * when the ATS that follows the UID overruns the payload. */
 int pn532_parse_target(const uint8_t *pd, size_t n, pn532_target_t *t);
+
+/* The same for a poll at `brty`: PN532_BRTY_106A as above, 212/424 FeliCa
+ * (IDm, PMm, system code) and 106B (PUPI). */
+int pn532_parse_target_brty(const uint8_t *pd, size_t n, uint8_t brty,
+                            pn532_target_t *t);
 
 /* SAK-only guess; ambiguous SAKs map to "Unknown" (Q2). */
 const char *pn532_card_type(uint8_t sak);
@@ -157,6 +214,37 @@ int pn532_list_start(pn532_t *dev);
  * *t filled, 0 when the chip reports no target, -ETIMEDOUT when the command
  * is still outstanding (call again, or pn532_abort()). */
 int pn532_list_poll(pn532_t *dev, pn532_target_t *t, uint32_t slice_ms);
+
+/* InListPassiveTarget with a modulation and optional InitiatorData (a UID
+ * selects that card, a FeliCa payload carries the polling request). */
+int pn532_list_start_ex(pn532_t *dev, uint8_t brty, const uint8_t *init,
+                        size_t init_len);
+int pn532_list_poll_ex(pn532_t *dev, uint8_t brty, pn532_target_t *t,
+                       uint32_t slice_ms);
+
+/* InRelease: let go of target `tg` (0 = all). */
+int pn532_release(pn532_t *dev, uint8_t tg);
+
+/* InDataExchange with MIFARE-level framing (auth, read) or an ISO-DEP
+ * APDU. Returns the data length copied to `rx`, -ENXIO when the chip or
+ * the card reported a non-zero status (it is left in dev->last_status), or
+ * the transport error. A modifying first byte is -EPERM. */
+int pn532_data_exchange(pn532_t *dev, uint8_t tg, const uint8_t *tx, size_t n,
+                        uint8_t *rx, size_t cap);
+
+/* InCommunicateThru: a raw frame with CRC handled by the chip, as an
+ * Ultralight or NTAG command needs. Same return convention. */
+int pn532_communicate_thru(pn532_t *dev, const uint8_t *tx, size_t n,
+                           uint8_t *rx, size_t cap);
+
+/* ReadRegister / WriteRegister of one 16-bit chip register (the CIU ones the
+ * Gen1a backdoor needs: TxMode 0x6302, RxMode 0x6303, BitFraming 0x633D). */
+#define PN532_REG_TXMODE     0x6302
+#define PN532_REG_RXMODE     0x6303
+#define PN532_REG_BITFRAMING 0x633D
+
+int pn532_read_reg(pn532_t *dev, uint16_t reg, uint8_t *val);
+int pn532_write_reg(pn532_t *dev, uint16_t reg, uint8_t val);
 
 /* ----- production transport (/dev/i2c-N + /dev/gpiochip0) ------------------ */
 

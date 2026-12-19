@@ -1020,6 +1020,21 @@ The order is deliberate: each step reuses a bus the one before it proved.
   `specs/SPEC-subghz-03-raw-capture.md`): RMT on GDO2 read as `/dev/lirc1`; `subghz_replay`
   records `raw_NNN.sub`; headless `selftest`. Its AC12/AC13 board runs gate merge; AC14 (own
   remote recorded, replayed) is pending.
+  **Recording and replay at Flipper level, slices 1 and 2 are code-complete** (SUBGHZ-04,
+  `specs/SPEC-subghz-04-flipper-parity.md`, ADR 071 amendment): `/dev/lirc1` wakes its reader mid-frame
+  and resumes after an overflow, the app gates on RSSI, captures hold 16384 samples, `.sub` reads and
+  writes in chunks (Key files, `Custom` presets), transmit is `write()` on `/dev/lirc1` through a
+  carrier-less RMT channel on GDO0, the four presets load their full register sets, a KeeLoq-shaped
+  capture is flagged and sent only after a warning. No region lock (owner decision). **Slices 3 and 4
+  are code-complete** (host and build gates; no kernel change): the unified `apps/user/subghz` app (Read
+  with hopping, Read RAW, Saved with Send/Info/Rename/Delete, Frequency Analyzer with "use in Read /
+  Read RAW", Spectrum over a selectable span, Add Manually, Settings with TX power and default preset;
+  names typed with `ui_text_entry`), and the static-protocol decoders and encoders of `sdk/radio`
+  (Princeton, CAME, Nice FLO, Linear, GateTX, Holtek; KeeLoq recognition only, its encoder is `-EPERM`).
+  **Owner step:** `subghz_replay` and `subghz_scan` still build and stay listed in `profiles/t-embed-full`
+  (the full-profile test requires every app that runs on the board); remove them with
+  `git rm -r apps/user/subghz_replay apps/user/subghz_scan`, drop their two profile lines and their
+  `tools/iconproto/NOTICE` rows.
   **Open:** the hardware runs. CC1101-01 AC12 (PARTNUM `0x00` / VERSION `0x14` read on the T-Embed) and
   AC13 (a 433.92 MHz remote peaks the `subghz_scan` sweep; rotary cursor; BACK exits), and
   SUBGHZ-02 AC11 (replaying an operator-captured RAW triggers the original receiver, once per
@@ -1030,10 +1045,28 @@ The order is deliberate: each step reuses a bus the one before it proved.
   Status: **UID read by status-byte polling is code-complete** (NFC-01,
   `specs/SPEC-nfc-01-pn532-reader.md`): `sdk/nfc/libpn532.c` over `/dev/i2c-0`, the `nfc`
   capability (`rfid:` in `board.yaml`), and the side-loaded `nfc_read` app (UID, ATQA, SAK,
-  card-type guess), host-tested by `tests/host/test_pn532`. **Open:** block reads, then
-  emulate; the IRQ path; and the hardware run — AC13 (`PN532 v1.6` on the T-Embed with
-  `battery_daemon` still reporting) and AC14 (NTAG and MIFARE Classic 1K read; BACK within
-  1 s; second launch without a reboot) have not been run on a board.
+  card-type guess), host-tested by `tests/host/test_pn532`. **Open:** the IRQ path; and the
+  hardware run — AC13 (`PN532 v1.6` on the T-Embed with `battery_daemon` still reporting) and
+  AC14 (NTAG and MIFARE Classic 1K read; BACK within 1 s; second launch without a reboot) have
+  not been run on a board.
+  **NFC-02** ([spec](specs/SPEC-nfc-02-flipper-level-nfc.md)) takes it to Flipper level in
+  five slices. Delivered on the host and build gates (PR1 + PR2: AC1-AC14 and AC18, plus the
+  saved list and NDEF view of AC15-AC16): the pure `sdk/nfc` core (`.nfc` Version 4, key
+  dictionary, card model, NDEF parser, names, the read state machine), `libpn532` widened to
+  the data-exchange, register, release and target-mode commands behind a tag-opcode guard, and
+  the side-loaded `apps/user/nfc` (Read, Save, Saved with info, rename, delete and the NDEF
+  view). Host suites `test_nfc_file`, `test_nfc_dict`, `test_nfc_card`, `test_nfc_ndef`,
+  `test_nfc_names`, `test_nfc_read`. PR4 and PR5 (AC17, AC19, AC20, delivered on the host and
+  build gates): `nfc_write` (clone a saved Classic dump to a Gen1a card by its 7-bit backdoor
+  or to a Gen2/CUID card, behind the block 0 and access-bit validators and a confirmation
+  screen), `nfc_emulate` (an NDEF message served as a Type 4 tag, until BACK), the headless
+  `run nfc probe`, and `pn532.h` no longer read-only; host suites `test_nfc_write`,
+  `test_nfc_emulate`, `test_nfc_probe`. **Open:** the retirement of `nfc_read` is an owner step
+  (`git rm -r apps/user/nfc_read` and its `- nfc_read` line in `profiles/t-embed-full/profile.yaml`;
+  the agents cannot delete), the owner's password entry for a locked NTAG (Q4), and the board
+  runs AC21-AC25 (§6 "Pending board runs"). PN532 limits
+  stated in the user page: no ISO15693, no 125 kHz, no Classic or NTAG emulation, `08 xx xx xx`
+  UIDs only.
 - [ ] **6bis.2a — USB-CDC NFC relay (Proxmark-style, host-driven).** A userspace bridge
   (NFC-USB-01, `specs/SPEC-nfc-usb-01-pn532-usb-relay.md`) exposes the PN532 to a host PC
   over USB-CDC so libnfc (`pn532_uart`) drives it: `nfc-list`, firmware/UID, and known-key
@@ -1700,6 +1733,8 @@ end-of-stack watchpoint report, no watchdog reboot.
 
 | Spec | Board | What is still open |
 | --- | --- | --- |
+| NFC-02 AC21-AC25 ([spec](specs/SPEC-nfc-02-flipper-level-nfc.md)) | T | Owner steps, own cards, `run nfc` from a shell with `dbt deploy` of the app. **AC21:** read a personal NTAG21x: type, UID and `Pages read = Pages total` shown; Save creates `/sd/nfc/<name>.nfc`; on a PC the file starts `Filetype: Flipper NFC device` / `Version: 4`, and a Flipper (if any) opens it; `battery_daemon` keeps reporting during the read. **AC22:** read a personal Classic 1K with the default keys, record the time; put a non-default key of the card in `/sd/nfc/assets/mf_classic_dict_user.nfc`, read again, the sector opens; Back during the dictionary run returns to the menu within 1 s; a second Read works with no reboot. **AC23:** Saved lists the files, the info screen shows them, Rename with the rotary on-screen keyboard works, Delete asks first; an NTAG holding a URL shows it in the NDEF view; a Wi-Fi NDEF tag shows SSID and key on screen and `klog` contains neither. LEG-37: a new 16 KiB app, record the stack high-water mark and `free`, look for `alloc failed`. The first real contact with the PN532 (NFC-01 AC13/AC14 were never run): a wake or reset problem in `libpn532` may surface here. **AC24:** clone a personal Classic 1K dump onto a Gen1a card, then onto a Gen2 card if the owner has one; reading the target gives the source dump (confirmation screen shows both UIDs first; a plain card must end with "the card refused a write", not a brick). **AC25:** Emulate NDEF of a saved NTAG holding a URL; a phone held on the T-Embed opens the same URL, Back stops it. **Headless first:** `run nfc probe` from a shell prints the PN532 firmware line (or `PN532 no answer (-errno)`) and, with a card on the reader, its type and UID length; the apps otherwise only draw on screen. |
+| NFC-02 headless run ([spec](specs/SPEC-nfc-02-flipper-level-nfc.md)) | M + T | **Passed 2026-12-19** on both boards (headless, sysbin with the new libdune flashed): smoke 8/8, 3 reboots with a clean klog, boot-stack free 1036-1180 B on the CardPuter and 1096-1112 B on the T-Embed, `g_shell` no longer logs the EFAULT, and `nfc` loads (24336 B exec, 13312 B data, 16384 B heap, 8192 B stack) and stops at a safe point. The PN532 answer was not seen: the apps only draw on screen, which `run nfc probe` now answers. Owner AC21-AC25 still pending (row above). |
 | 25.7 ([spec](specs/SPEC-25-7-dbt-shell-run.md)) | M + T | **Passed 2026-12-18** (main `93e43421` `*-full`): `smoke.yaml` `--usb 3-2` and `3-4` `8 passed, 0 failed`, reboot OK; `run "echo hi"` `hi`, exit 0; `run "test 1 = 2"` exit 1 (`false` is not a board command: `[exit 127]`, exit 1); deploy of a CardPuter-built `snake` to T refused, exit 1. |
 | Phase 28.5 ([spec](specs/SPEC-28-5-esp-idf-decoupling.md), ADR 065) | M + T | **Partial 2026-12-18** (main `140cd52e`, headless; boots by flash and `reboot`): release profile of each board, three boots each reach the launcher; boot-stack peaks M 4532/4436/4452, T 4520/4520/4520 of 5632 (least free 1100 B; `WORST_PEAK` M raised to 4532); banner `DuneOS 0.10.0 (ABI v10)`; T `ls /sd` lists the card; no `previous reset` line, 0 alerts. Open: three cold boots by power cut (owner). |
 | EDIT-01 ([spec](specs/SPEC-edit-01.md)) | M + T | **AC19-AC21 passed 2026-12-18** (headless, `*-full`, branch at `9cb5cef0`): `edit` usage + `2`; `e13k.txt` (12289 B) too large, `ebin.bin` binary, `/sd` directory, each `1`; `run -b edit /sd/e12k.txt`, `ps` lists `edit` (M heap 16548/20480, stack 4288/6336; T 16512/20480, 3488/6336); `free` M 137348 -> 108524 B (largest 94208 -> 67584, exec pool 42992 -> 57284 / 65536, arena free 4384 -> 1564), T 231575 -> 223231 (data and heap in PSRAM); 0 `alloc failed`; `kill edit` ends it; `wc -c` 12288, no `.tmp`. 3 boots each, peaks M 4452/4484/4516, T 4520/4600/4536 of 5632 (`WORST_PEAK` T raised to 4600), 0 alerts, `test_crash` returns. **Open, human:** AC22-AC25 human: files -> a `.txt` -> Enter opens edit; type, Enter, Backspace across a line join, arrows; Esc on a dirty buffer opens the menu and Save and quit returns to files in that folder with the file selected; Esc at files' root returns to the launcher; `edit /sd/new.txt` creates a file, "Quit without saving" leaves it unchanged, typing past the 4 KiB room shows `Buffer full`; T: the knob moves one line per detent, a press edits the line through the on-screen keyboard, a hold opens the menu (Insert line below, Delete line, Save), the back key on a dirty buffer opens the quit menu; both: a saved file survives a power cycle, a `.tmp` left by an unplug during a save holds the complete new text. LEG-37: the app is new, 20 KiB pool, 6336 B stack: no watchdog or watchpoint report. |
@@ -1770,6 +1805,9 @@ end-of-stack watchpoint report, no watchdog reboot.
 | PORT-P4-10 ([spec](specs/SPEC-port-p4-10-companion-firmware.md)) | Guition P4 | R2-R4 passed 2026-12-19 (read-only); R6-R8 owner (first C6 update). |
 | POSIX-02 (`apps/user/test_posix_libc`, ADR 022 link model) | M + T | **Passed 2026-12-18** (headless, both boards): `test_posix_libc.dap` from main `140cd52e` deployed to the SD, unchanged `*-release` image, `run test_posix_libc` prints `ok` on every line and `test_posix_libc: 32 checks, 0 failed` (the 22 POSIX-02 checks plus the OSAL-03 ones), `$?` 0; `ps`/`free` normal, launcher running. Side finding: `buildall` fails to link `test_posix_threads` on main (`environ`, `setenv`, `unsetenv` defined twice: app and the relinked `libdune_env.o`). |
 | SUBGHZ-03 ([spec](specs/SPEC-subghz-03-raw-capture.md), ADR 071) | T (M: non-regression) | AC12/AC13 headless over `usb_shell` on `t-embed-release`, `subghz_replay` deployed: ten `run subghz_replay selftest` print `ok` with `matched >= 18`, `free` within 1 KiB, no canary/watchpoint/`alloc failed`/watchdog line; one UI record kept and one discarded. **Rerun 2026-12-18 (headless, merged with main `93e43421`, devfs table 40):** `/dev/lirc1` and `/dev/ttyUSB0` registered, no `driver table full`, `usb_shell` answers. AC12/AC13 headless **passed**: ten `run subghz_replay selftest` print `ok runs=20 matched=19`, exit 0; `selftest.sub` has the RAW header, `Frequency: 433920000` and a `RAW_Data:` line; internal `free` 231063 then 230979 B; 0 alerts, no `alloc failed`, no watchdog line. **AC10 failed:** `launch mem` reads data 18956 B (ceiling 18432) and stack 6880 B (spec: 8192); exec 12924 B and heap 32768 B are within. 3 boots: boot stack peak 4520 of 5632, 0 alerts, `test_crash` returns. The UI record path (AC13) and AC14 need a person. |
+| SUBGHZ-04 slices 1+2 headless run ([spec](specs/SPEC-subghz-04-flipper-parity.md)) | T + M | **Passed 2026-12-19** (headless over `usb_shell`, merged main): T-Embed smoke 8/8, 3 reboots clean, boot-stack free 1032-1096 B; `selftest: ok runs=20 matched=19` (twice); `noisetest: ok overflows=0 words=2947 edges_per_s=294`; `txtest: ok samples=5000 expected_us=2496500 measured_us=2498956 out_of_band=-22` (+0.098 %); internal free delta 100 B. CardPuter smoke 8/8, 3 reboots clean, boot-stack free 1132-1180 B, splash exit now logged at info. Owner BR1, BR3 and BR7 still pending. |
+| SUBGHZ-04 slices 3+4 ([spec](specs/SPEC-subghz-04-flipper-parity.md), ADR 071 addendum) | T | No kernel change: host and build gates only. Headless on `t-embed-full` with `subghz.dap` on the SD: `run subghz selftest` x10 prints `ok`, `run subghz noisetest` prints `ok overflows=0`, `run subghz txtest` prints `ok` (the arguments of `subghz_replay`, unchanged); `launch mem subghz` reports data, heap and stack in PSRAM. Owner, one bench session: BR2 Read decodes a static remote (a rolling-code one shows "rolling code" and no key to send); BR4 the Key file sent from Saved triggers the receiver; BR5 the Analyzer shows a frequency within 100 kHz of 433.92 MHz while the remote is held; BR6 Rename, Delete and Info on a saved file, then the file opens on a PC under its new name; BR8 the BR1 capture committed as `tests/host/fixtures/subghz/owner_remote.sub` and decoded by `test_sub_decode` (only if BR2 finds a static protocol). |
+| SUBGHZ-04 ([spec](specs/SPEC-subghz-04-flipper-parity.md), ADR 071 amendment) | T | Slices 1+2. Headless, gates merge (LEG-37, kernel and HAL change on the T-Embed): `run subghz_replay selftest` x10 prints `ok`; `run subghz_replay noisetest` prints `ok overflows=0` with `free` within 1 KiB and no watchdog, canary or `alloc failed` line; `run subghz_replay txtest` prints `ok` (5000 samples in S +-1 %, band refusal); 3 cold boots with GPIO3 (strapping) untouched, boot-stack margin >= 844 B. Owner, one bench session with a 433.92 MHz remote: BR1 Read RAW with the default threshold gives a file with no noise tail and a positive first value; BR3 that capture, replayed, triggers the remote's own receiver (static-code remote); BR7 a file made on a Flipper opens and sends. BR2, BR4, BR5, BR6, BR8 need slices 3 and 4. |
 
 Closed by the 2026-12-14 run (no longer listed): OSAL-02 board run 1, TLSF-02, TLSF-03, STACK-01,
 SHELL-02, TMPFS-01..03, LOADER-01, SUP-03/03b/03c, DBT-FLASH-01/02 (bar Windows), 24.9.5, LEG-35, DUP-07/08.
