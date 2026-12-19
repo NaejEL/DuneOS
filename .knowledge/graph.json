@@ -371,11 +371,6 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
-   "dst": "CONFIG_DUNEOS_CAPTURED_POOL_KB",
-   "src": "ROADMAP.md"
-  },
-  {
    "count": 1,
    "dst": "CONFIG_DUNEOS_MTP_WRITE_BUF",
    "src": "ROADMAP.md"
@@ -393,11 +388,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_INPUT_DEV",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_MSG_DATA_MAX",
    "src": "ROADMAP.md"
   },
   {
@@ -451,23 +441,13 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 3,
+   "count": 2,
    "dst": "OSAL_MEM_EXTERNAL",
    "src": "ROADMAP.md"
   },
   {
    "count": 1,
    "dst": "OSAL_MEM_INTERNAL",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "ProfileEditorScreen",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "ProfilePickScreen",
    "src": "ROADMAP.md"
   },
   {
@@ -491,21 +471,6 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
-   "dst": "_run_profile_edit",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "_run_profile_pick",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "_run_system_check",
-   "src": "ROADMAP.md"
-  },
-  {
    "count": 2,
    "dst": "app_exception_handler",
    "src": "ROADMAP.md"
@@ -521,17 +486,12 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
-   "dst": "compute_image_sizes",
-   "src": "ROADMAP.md"
-  },
-  {
    "count": 2,
    "dst": "drv_input_push_event",
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "duneos_config_path",
    "src": "ROADMAP.md"
   },
@@ -541,7 +501,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "duneos_eth_get_info",
    "src": "ROADMAP.md"
   },
@@ -627,11 +587,6 @@
   },
   {
    "count": 1,
-   "dst": "duneos_supervisor_set_exit_observer",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
    "dst": "duneos_supervisor_stop_by_name",
    "src": "ROADMAP.md"
   },
@@ -661,7 +616,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 4,
+   "count": 2,
    "dst": "find_toolchain_root",
    "src": "ROADMAP.md"
   },
@@ -686,11 +641,6 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 1,
-   "dst": "kernel_image_size",
-   "src": "ROADMAP.md"
-  },
-  {
    "count": 2,
    "dst": "known_yaml_store_locate",
    "src": "ROADMAP.md"
@@ -712,11 +662,6 @@
   },
   {
    "count": 1,
-   "dst": "launch_from_init_yaml",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
    "dst": "osal_mem_aligned_alloc",
    "src": "ROADMAP.md"
   },
@@ -727,22 +672,12 @@
   },
   {
    "count": 1,
-   "dst": "parse_partition_sizes",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
    "dst": "process_tools_error",
    "src": "ROADMAP.md"
   },
   {
    "count": 1,
    "dst": "recovery_pin_held",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "render_flash_icons",
    "src": "ROADMAP.md"
   },
   {
@@ -766,7 +701,7 @@
    "src": "ROADMAP.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "write_toolchain_path_marker",
    "src": "ROADMAP.md"
   },
@@ -22009,6 +21944,126 @@
    "count": 1,
    "dst": "osal_mem_aligned_alloc",
    "src": "project/psram-app-exec-study.md"
+  },
+  {
+   "count": 2,
+   "dst": "CONFIG_DUNEOS_CAPTURED_POOL_KB",
+   "src": "project/roadmap-archive.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_MSG_DATA_MAX",
+   "src": "project/roadmap-archive.md"
+  },
+  {
+   "count": 2,
+   "dst": "GPIOCHIP_SET_IRQ",
+   "src": "project/roadmap-archive.md"
+  },
+  {
+   "count": 2,
+   "dst": "OSAL_MEM_EXTERNAL",
+   "src": "project/roadmap-archive.md"
+  },
+  {
+   "count": 1,
+   "dst": "ProfileEditorScreen",
+   "src": "project/roadmap-archive.md"
+  },
+  {
+   "count": 1,
+   "dst": "ProfilePickScreen",
+   "src": "project/roadmap-archive.md"
+  },
+  {
+   "count": 1,
+   "dst": "_run_profile_edit",
+   "src": "project/roadmap-archive.md"
+  },
+  {
+   "count": 1,
+   "dst": "_run_profile_pick",
+   "src": "project/roadmap-archive.md"
+  },
+  {
+   "count": 1,
+   "dst": "_run_system_check",
+   "src": "project/roadmap-archive.md"
+  },
+  {
+   "count": 1,
+   "dst": "compute_image_sizes",
+   "src": "project/roadmap-archive.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_config_path",
+   "src": "project/roadmap-archive.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_eth_get_info",
+   "src": "project/roadmap-archive.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_check_app_writable_ptr",
+   "src": "project/roadmap-archive.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_supervisor_check_user_ptr",
+   "src": "project/roadmap-archive.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_set_exit_observer",
+   "src": "project/roadmap-archive.md"
+  },
+  {
+   "count": 3,
+   "dst": "find_toolchain_root",
+   "src": "project/roadmap-archive.md"
+  },
+  {
+   "count": 1,
+   "dst": "kernel_image_size",
+   "src": "project/roadmap-archive.md"
+  },
+  {
+   "count": 1,
+   "dst": "launch_from_init_yaml",
+   "src": "project/roadmap-archive.md"
+  },
+  {
+   "count": 1,
+   "dst": "osal_set_stack_overflow_handler",
+   "src": "project/roadmap-archive.md"
+  },
+  {
+   "count": 1,
+   "dst": "parse_partition_sizes",
+   "src": "project/roadmap-archive.md"
+  },
+  {
+   "count": 1,
+   "dst": "render_flash_icons",
+   "src": "project/roadmap-archive.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_no_tracked_file_exceeds_the_size_bound",
+   "src": "project/roadmap-archive.md"
+  },
+  {
+   "count": 1,
+   "dst": "vApplicationStackOverflowHook",
+   "src": "project/roadmap-archive.md"
+  },
+  {
+   "count": 1,
+   "dst": "write_toolchain_path_marker",
+   "src": "project/roadmap-archive.md"
   },
   {
    "count": 1,
@@ -56186,6 +56241,7 @@
    "project/legacy-audit.md",
    "project/port-inventory.md",
    "project/psram-app-exec-study.md",
+   "project/roadmap-archive.md",
    "project/roadmap-closed.md",
    "pytest.ini",
    "sdk/app/include/duneos/appmeta.h",
