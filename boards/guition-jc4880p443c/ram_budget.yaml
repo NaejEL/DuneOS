@@ -5,6 +5,12 @@
 # 491403 B, largest 385024 B; after the first `iw scan` (hosted bring-up) 444863 B, largest 360448 B, i.e. the
 # lazy bring-up costs 46540 B of internal RAM and the largest block 24576 B. The values below are the
 # kernel-ready marks and do not include it.
+# Audio (board run 2026-12-19, PORT-P4-09, kernel with the ES8311 driver and the PA held off,
+# `dbt shell script tests/board/guition-audio.yaml`): `free` at the first prompt, WiFi daemon up,
+# boot set loaded, no audio device open: internal free 488091 B, i.e. 3312 B under the 491403 B of the
+# WiFi run above (different image, the difference was not itemised). Each /dev/dsp open holds
+# 2664 to 2680 B of internal RAM (klog `hal_i2s open: ... B internal held`, budget 6144 B) and gives
+# all of it back on close: seven open and close cycles in the run, no drift.
 exec_pool:
   value: null
   source: "not applicable: no IRAM exec pool is carved on this board; loaded code shares the data pool, PSRAM first (loader.c, RISC-V path). Board run 2026-12-18: klog `exec: 'hello_world' 900 B at 0x48014080 (data-pool)`, `free`: `exec pool 0 / 0 used`"
