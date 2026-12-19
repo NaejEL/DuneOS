@@ -38,6 +38,7 @@ extern int dprintf(int fd, const char *fmt, ...);
 #define CODEC     0x18
 #define PA_LINE   11
 #define DESC_FRAMES 240u
+#define RING_DESCS 4u
 #define TOL_PERCENT 3
 
 static int s_checks, s_failed;
@@ -205,7 +206,9 @@ static int play(int hz, uint32_t ms, int rate, const char *label)
     snprintf(name, sizeof name, "%s: every byte accepted", label);
     check(!short_write && sent == total, name);
     snprintf(name, sizeof name, "%s: DMA consumed at the programmed rate", label);
-    check(within(t_synced, want, DESC_FRAMES * 1000u / (uint32_t)got), name);
+    /* SNDCTL_DSP_SYNC queues a ring of silence plus one buffer behind the samples. */
+    check(within(t_synced, want + (RING_DESCS + 1u) * DESC_FRAMES * 1000u / (uint32_t)got,
+                 DESC_FRAMES * 1000u / (uint32_t)got), name);
     check(close(dsp) == 0, "close");
     print_pa("after close");
     int after = pa_level();

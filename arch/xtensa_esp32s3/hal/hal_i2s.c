@@ -65,6 +65,11 @@ static size_t buf_bytes(uint32_t channels)
 
 static i2s_std_slot_config_t slot_cfg(uint32_t channels)
 {
+#ifdef DUNEOS_AUDIO_CODEC_ES8311
+    /* The codec drives both slots on capture and the controller delivers both, so a
+     * mono read is the left slot taken out of a stereo stream. */
+    if (s_is_rx) channels = 2;
+#endif
     i2s_std_slot_config_t slot = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(
         I2S_DATA_BIT_WIDTH_16BIT,
         channels == 1 ? I2S_SLOT_MODE_MONO : I2S_SLOT_MODE_STEREO);
@@ -117,6 +122,9 @@ int duneos_hal_i2s_open(const duneos_hal_i2s_config_t *cfg)
         return errno_of(err);
     }
 
+#ifdef DUNEOS_AUDIO_CODEC_ES8311
+    s_is_rx = capture;
+#endif
     i2s_std_config_t std = {
         .clk_cfg  = I2S_STD_CLK_DEFAULT_CONFIG(cfg->rate_hz),
         .slot_cfg = slot_cfg(cfg->channels),
@@ -306,9 +314,22 @@ int duneos_hal_i2s_read(void *buf, size_t len)
     if (len > ring) len = ring;
     int rc = duneos_hal_i2s_start();
     if (rc < 0) return rc;
+    if (s_channels == 2) {
+        size_t done = 0;
+        esp_err_t err = i2s_channel_read(s_tx, buf, len & ~(size_t)3, &done, WRITE_TIMEOUT_MS);
+        if (done > 0) return (int)done;
+        return errno_of(err);
+    }
+    int16_t pair[256];
+    int16_t *out = buf;
+    size_t frames = len / sizeof(int16_t);
+    if (frames > 128) frames = 128;
     size_t done = 0;
-    esp_err_t err = i2s_channel_read(s_tx, buf, len, &done, WRITE_TIMEOUT_MS);
-    if (done > 0) return (int)done;
+    esp_err_t err = i2s_channel_read(s_tx, pair, frames * 2 * sizeof(int16_t), &done,
+                                     WRITE_TIMEOUT_MS);
+    size_t got = done / (2 * sizeof(int16_t));
+    for (size_t i = 0; i < got; i++) out[i] = pair[2 * i];
+    if (got > 0) return (int)(got * sizeof(int16_t));
     return errno_of(err);
 }
 #endif

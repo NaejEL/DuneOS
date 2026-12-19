@@ -139,7 +139,7 @@ void codec_pa_set(bool high)
 #ifdef DUNEOS_AUDIO_PA_PIN
     const int level = (high ? 1 : 0) ^ (DUNEOS_AUDIO_PA_ACTIVE_HIGH ? 0 : 1);
 #if CONFIG_DUNEOS_AUDIO_PA_HOLD_OFF
-    klog_d(TAG, "pa: would %s (GPIO%d)", high ? "raise" : "drop", DUNEOS_AUDIO_PA_PIN);
+    klog_i(TAG, "pa: would %s (GPIO%d)", high ? "raise" : "drop", DUNEOS_AUDIO_PA_PIN);
     (void)level;
 #else
     klog_d(TAG, "pa: %s (GPIO%d)", high ? "raise" : "drop", DUNEOS_AUDIO_PA_PIN);

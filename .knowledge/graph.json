@@ -5141,7 +5141,7 @@
    "src": "arch/xtensa_esp32s3/hal/hal_i2s.c"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "WRITE_TIMEOUT_MS",
    "src": "arch/xtensa_esp32s3/hal/hal_i2s.c"
   },
@@ -56470,6 +56470,9 @@
    "docs/user/usb-file-transfer.md",
    "docs/user/web-flash.md",
    "docs/user/what-is-duneos.md",
+   "guition-audio-klog-after.txt",
+   "guition-audio-klog-boot.txt",
+   "guition-audio-klog-final.txt",
    "kernel/duneos_boot/duneos_boot.c",
    "kernel/duneos_boot/include/duneos/boot.h",
    "kernel/duneos_kernel/CMakeLists.txt",

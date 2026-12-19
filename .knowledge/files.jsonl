@@ -224,7 +224,7 @@
 {"lang": "yaml", "lines": 5, "path": "apps/user/tcp_client/duneos.yaml", "sha256": "a64398746c95c8fda647562d73b849f387651420b151d988d6284202010f3b99", "size": 160}
 {"lang": "cpp", "lines": 103, "path": "apps/user/tcp_client/tcp_client.c", "sha256": "19e79f8f6c9eff84b8609e1c17de69933300fc4fb01a4d78df5a07c6ee3acdcf", "size": 2749}
 {"lang": "yaml", "lines": 14, "path": "apps/user/test_audio/duneos.yaml", "sha256": "a5c5549a0469a8dffa56a001d5ce20b7dcc05e8275975e33febfcbfdf425430f", "size": 519}
-{"lang": "cpp", "lines": 398, "path": "apps/user/test_audio/test_audio.c", "sha256": "4ba52ddffce219470da2510c1942984b436c301627fa537a541b282f8f4a28c4", "size": 13441}
+{"lang": "cpp", "lines": 401, "path": "apps/user/test_audio/test_audio.c", "sha256": "1066e7ff1d45ea7c772ca354c182344b7f9b9b7cbc146fc35e3652adb9d608d7", "size": 13625}
 {"lang": "yaml", "lines": 4, "path": "apps/user/test_block/duneos.yaml", "sha256": "c7b6aa48593bace1d367c8c2a53c602eb478f8137f2b006739f12867dc10fc57", "size": 73}
 {"lang": "cpp", "lines": 22, "path": "apps/user/test_block/test_block.c", "sha256": "725f02a7492d48b1252dd2a9d5ab1be70bea18d6e1cb881cbc369c55c370ff4f", "size": 673}
 {"lang": "yaml", "lines": 4, "path": "apps/user/test_crash/duneos.yaml", "sha256": "691007a7100ee8280446aeba77125e189a02e96bd5692c4632d94a9a288b4b9e", "size": 73}
@@ -302,7 +302,7 @@
 {"lang": "cpp", "lines": 42, "path": "arch/xtensa_esp32s3/hal/hal_flash.c", "sha256": "a9bbd6ddad12aea6d91a87163ace0dc0018c6573151e2c36960751b32f0e3687", "size": 1243}
 {"lang": "cpp", "lines": 109, "path": "arch/xtensa_esp32s3/hal/hal_gpio.c", "sha256": "a5b0eac48a89c8f8a47d5ae00f9b8c91c332432cdaa96413799c542ada9b2821", "size": 3458}
 {"lang": "cpp", "lines": 150, "path": "arch/xtensa_esp32s3/hal/hal_i2c.c", "sha256": "7bf25bd9c1c8a77f2f1be648781ecb454601fcdd4ca7e5903315c25914f1d1d1", "size": 4483}
-{"lang": "cpp", "lines": 314, "path": "arch/xtensa_esp32s3/hal/hal_i2s.c", "sha256": "0e5224e0723db7566d2a6ec0b54652fa15e0ba1f9a78c08a0dc4694e381e326f", "size": 9612}
+{"lang": "cpp", "lines": 335, "path": "arch/xtensa_esp32s3/hal/hal_i2s.c", "sha256": "40b6ee7e9ab17144fd089be80b708c1d6502534a0264a439209169be9a49f348", "size": 10435}
 {"lang": "cpp", "lines": 296, "path": "arch/xtensa_esp32s3/hal/hal_ir.c", "sha256": "a8d9647dcd2260c399abe9d56ddc794998180a8d8fc406f9ef58f93bedf60589", "size": 9944}
 {"lang": "cpp", "lines": 136, "path": "arch/xtensa_esp32s3/hal/hal_logic.c", "sha256": "131d0225716836794716e92fd9a5e3dc505d5e2c29d6bea0f4d4711ec38eeb56", "size": 4443}
 {"lang": "cpp", "lines": 17, "path": "arch/xtensa_esp32s3/hal/hal_lwip_glue.c", "sha256": "ba9a4ef71ef230496d8d67414ffcb64205aea23b951a48320ca3e22831187928", "size": 756}
@@ -475,6 +475,9 @@
 {"lang": "markdown", "lines": 43, "path": "docs/user/usb-file-transfer.md", "sha256": "8f2040cbe87212bce3ea6cb206c54298a72b614b153a2400f332f75ac49a79e2", "size": 2239}
 {"lang": "markdown", "lines": 59, "path": "docs/user/web-flash.md", "sha256": "a8b50b80d784d443097a967565257c3f1590a1404227c3158b54cd9a3627571b", "size": 3254}
 {"lang": "markdown", "lines": 104, "path": "docs/user/what-is-duneos.md", "sha256": "3f9f163150b731aee2775e658ce6d481b2653a2ab0ce5bd501da70274b39c26c", "size": 5645}
+{"lang": "other", "lines": 245, "path": "guition-audio-klog-after.txt", "sha256": "3aa33708363551159a95ede03e5cd946f77a99d3069d3bbff8d2ac910dc826ed", "size": 9770}
+{"lang": "other", "lines": 109, "path": "guition-audio-klog-boot.txt", "sha256": "b8ec0b9e527a0fbb79bfec521768bcbcfbab39442e32e3437e38dc13106dc7db", "size": 3759}
+{"lang": "other", "lines": 109, "path": "guition-audio-klog-final.txt", "sha256": "6902c58520a692f836cb1df86c0299a251377d45687d0b1c96b790ba13d5fe98", "size": 3759}
 {"lang": "cpp", "lines": 225, "path": "kernel/duneos_boot/duneos_boot.c", "sha256": "b8c9107ef430c1cc4840bef1f29265e48f09a0bddf89f18de8e0ffca04ed39f0", "size": 8018}
 {"lang": "cpp", "lines": 12, "path": "kernel/duneos_boot/include/duneos/boot.h", "sha256": "42e4f42b5c72ea3b7c2aea80560e193190ca1c3d327063a274cca4217efe22bc", "size": 484}
 {"lang": "other", "lines": 201, "path": "kernel/duneos_kernel/CMakeLists.txt", "sha256": "0472c71061fc367235aa6a7f0bceecff3e77b38fefc1d1dfb17f8581cce994e2", "size": 10274}
@@ -587,7 +590,7 @@
 {"lang": "cpp", "lines": 226, "path": "kernel/duneos_kernel/src/diag/ble_probe.c", "sha256": "5aa0478a6d2e89eb1fd62ac2f094274c0e0015c827ff17b4897fdc05e5e3adf1", "size": 6948}
 {"lang": "cpp", "lines": 120, "path": "kernel/duneos_kernel/src/diag/ble_probe_model.c", "sha256": "19829a98cf105e524705dafa49a130c8861a336f8a78e98be1de8b22501c6bc0", "size": 3736}
 {"lang": "cpp", "lines": 82, "path": "kernel/duneos_kernel/src/diag/ble_probe_model.h", "sha256": "7983ae3f39cea0763598787622178757d199d56d51def18a1e1737fd426b3265", "size": 3292}
-{"lang": "cpp", "lines": 151, "path": "kernel/duneos_kernel/src/drivers/audio/codec_es8311.c", "sha256": "ffa9143cc24770940692312e076c9859060fd9d7c23a26dc22345335da59956a", "size": 4363}
+{"lang": "cpp", "lines": 151, "path": "kernel/duneos_kernel/src/drivers/audio/codec_es8311.c", "sha256": "114fb3812663b5d46d6386cfa96530f885256415552f09db60bdc69e1adb7a5f", "size": 4363}
 {"lang": "cpp", "lines": 36, "path": "kernel/duneos_kernel/src/drivers/audio/codec_es8311.h", "sha256": "2224bb94c919a3d7fc7a4633b81a38aaf144ab5b9173604e54db901a6ea066d5", "size": 1140}
 {"lang": "cpp", "lines": 230, "path": "kernel/duneos_kernel/src/drivers/audio/drv_i2s.c", "sha256": "92de9dc202c2857d7d1a02431e6f25821b77f901db6df38cfa41df036efb25cd", "size": 6324}
 {"lang": "cpp", "lines": 35, "path": "kernel/duneos_kernel/src/drivers/audio/pcm_codec.c", "sha256": "40ade245869e73df812edbf1c7f7ba0e73c5f05ba9526334c7096dc982f1ed07", "size": 759}
