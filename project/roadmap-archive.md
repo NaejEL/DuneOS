@@ -368,21 +368,15 @@ Owed, each its own cycle:
 
   - [x] a generic fallback shipped in the image — superseded by ICONS-02: `icons.render_flash_icons` renders `assets/icons/application.svg` into `/share/icons/dune/<size>/application.dr` (the only icon flash holds); the 48 px PNG pipeline (`_install_default_icons`, `build_app_icon`) is removed.
 
-## - [x] **POSIX-01 — Conformance inventory, generated** ([`docs/dev/posix-conformance.md`](d
-
-<a id="r-020"></a>
-
-- [x] **POSIX-01 — Conformance inventory, generated** ([`docs/dev/posix-conformance.md`](../docs/dev/posix-conformance.md), `dbt posix`). Check every PSE52 + sockets + spawn interface against what an app can actually link and call: _(detail: the spec's "Roadmap record")_
-
 ## - [x] **POSIX-02 — Pure libc in the app, not in the ABI.** Pure functions (`string.h`, `ct
 
-<a id="r-021"></a>
+<a id="r-020"></a>
 
 - [x] **POSIX-02 — Pure libc in the app, not in the ABI.** Pure functions (`string.h`, `ctype.h`, `stdlib` `qsort`/`bsearch`/`strto*`, `strtok_r`, `snprintf` family) compile into each app from the toolchain's libc or a vendored subset, instead of being exported one by one. This grows neither the ABI nor the kernel. Only functions that touch kernel state stay in the export table. The LOADER-01 build gate then rejects only true kernel gaps. DELIVERED (code and host gates; board run in §6). `dbt build` relinks an app with the `libc.a`/`libgcc.a` members it imports and the table does not export (`tools/dbt/purelibc.py`, policy `tools/dbt/libc_pure.yaml`, TLS-free members only); libdune defines what needs `errno` or state (`strtoll`, `strtoull`, `atol`, `atoll`, `strtok`, `rand`, `srand`, `strdup`, `strndup`). **ABI unchanged (7):** no export was removed. The small names already exported stay: de-exporting them would add about 27 KB across the 43 flash apps of `cardputer-release` (7 blocks) at a time the profile had 0 spare blocks of margin, and the `snprintf` family and `sscanf` cost 6 to 8 KB each per app. Every profile has the same block count with and without the change (measured on the same tree: 230/213/227/189 before DAP-SLIM-01; 201/188/197/171 after it, 55/68/59/85 free). `strtod`/`strtof`/`atof`, `strtoimax`/`strtoumax` and `strerror_r` followed with OSAL-03 (the app libc has no TLS). The `snprintf` family and `sscanf` stay exports.
 
 ## - [x] **CTRL-01 — Daemon control-plane ADR** ([ADR 044](docs/adr/044-daemon-control-plane.
 
-<a id="r-022"></a>
+<a id="r-021"></a>
 
 - [x] **CTRL-01 — Daemon control-plane ADR** ([ADR 044](../docs/adr/044-daemon-control-plane.md)).
   Bless the convention wifi converged on before the battery, BLE and audio daemons each copy it
@@ -394,7 +388,7 @@ Owed, each its own cycle:
 
 ## - [x] **SUP-03 — A clean exit no longer trips the restart circuit breaker** ([spec](specs/
 
-<a id="r-023"></a>
+<a id="r-022"></a>
 
 - [x] **SUP-03 — A clean exit no longer trips the restart circuit breaker**
   ([spec](../specs/SPEC-sup-03-breaker-clean-exit.md)). Found on the T-Embed: typing `exit` four
@@ -410,7 +404,7 @@ Owed, each its own cycle:
 
 ## - [x] **SUP-03c — ~2.1 KB of internal RAM lost after a series of SD app runs** ([spec](spe
 
-<a id="r-024"></a>
+<a id="r-023"></a>
 
 - [x] **SUP-03c — ~2.1 KB of internal RAM lost after a series of SD app runs**
   ([spec](../specs/SPEC-sup-03-restart-keeps-arena.md)). Second loss of board run 4, not explained by
@@ -420,7 +414,7 @@ Owed, each its own cycle:
 
 ## - [x] **TMPFS-03 — `ls /tmp` lists every file, `run` finds `/bin` commands** ([spec](specs
 
-<a id="r-025"></a>
+<a id="r-024"></a>
 
 - [x] **TMPFS-03 — `ls /tmp` lists every file, `run` finds `/bin` commands**
   ([spec](../specs/SPEC-tmpfs-03-readdir-and-run-path.md)). Board run 4 found `ls /tmp` showing one of
@@ -434,67 +428,67 @@ Owed, each its own cycle:
 
 ## - [x] **`supervisor.c`, `task.c`, `symbols.c`, `klog.c`, `api.c`** — done in OSAL-02. `vAp
 
-<a id="r-026"></a>
+<a id="r-025"></a>
 
 - [x] **`supervisor.c`, `task.c`, `symbols.c`, `klog.c`, `api.c`** — done in OSAL-02. `vApplicationStackOverflowHook` now lives in `osal_freertos.c` and calls the supervisor's handler through `osal_set_stack_overflow_handler`; the WDT tick is an `osal_timer_t`.
 
 ## - [x] **`esp_rom_printf` → `osal_panic_print()`**: done — `supervisor.c` and `loader.c` no
 
-<a id="r-027"></a>
+<a id="r-026"></a>
 
 - [x] **`esp_rom_printf` → `osal_panic_print()`**: done — `supervisor.c` and `loader.c` no longer call `esp_rom_printf`; `osal_panic_print` (ESP-IDF → `esp_rom_printf`, host → `stderr`) is in `osal.h` and used in the crash paths. No `klog_e()` fallback, as required.
 
 ## - [x] **`drv_fb_st7789.c`**: PSRAM framebuffer through `osal_mem_alloc(size, OSAL_MEM_EXTE
 
-<a id="r-028"></a>
+<a id="r-027"></a>
 
 - [x] **`drv_fb_st7789.c`**: PSRAM framebuffer through `osal_mem_alloc(size, OSAL_MEM_EXTERNAL)`, its lock an `osal_mutex_t`. On a board with no PSRAM `OSAL_MEM_EXTERNAL` now falls back to internal RAM instead of failing (the driver is only enabled on PSRAM boards).
 
 ## - [x] **`third_party/picolibc`**: git submodule at the tag `1.8.10`, unpatched upstream (t
 
-<a id="r-029"></a>
+<a id="r-028"></a>
 
 - [x] **`third_party/picolibc`**: git submodule at the tag `1.8.10`, unpatched upstream (the same strategy as cJSON/LittleFS). `dbt` builds it with PicoLibc's CMake project, without TLS and with `errno` through `__errno()`, cached under `build/applibc/` (`tools/dbt/applibc.py`); apps link its members through `purelibc` and compile against its headers with the SDK's POSIX layer laid over them. Delivered in code and host gates; the board run (`test_posix_libc` on both boards, LEG-37) is in §6.
 
 ## - [x] **The decision and the seam it needs under every option** (P1-P5), delivered on host
 
-<a id="r-030"></a>
+<a id="r-029"></a>
 
 - [x] **The decision and the seam it needs under every option** (P1-P5), delivered on host and build gates with S3: the ADR 013 addendum (options, the retained one, the trigger, the options record); lwIP includes confined to an allow-list and no ESP-IDF lwIP identifier under `kernel/` (`test_lwip_confinement.py`; the stack start lives in `arch/xtensa_esp32s3/hal/lwip_start_idf.c`, no exemption); the compile-time freeze of `duneos/socket.h` against the compiled lwIP (`socket_abi_freeze.c`, `test_socket_abi_freeze.py`; it found that the four `MSG_*` flags of the header were not lwIP's; corrected, ABI 9); the options record (`test_lwip_options.py`).
 
 ## - [x] **`kernel/duneos_kernel/include/duneos/hal_phy.h`**: MDIO abstraction — `hal_phy_rea
 
-<a id="r-031"></a>
+<a id="r-030"></a>
 
 - [x] **`kernel/duneos_kernel/include/duneos/hal_phy.h`**: MDIO abstraction — `hal_phy_read/write/get_link`. **Exists**, implemented in `arch/xtensa_esp32/hal/hal_phy.c`, dispatching across LAN8720 / KSZ8081 / RTL8201 / IP101 at runtime (`kernel/duneos_kernel/idf_component.yml:20-35` gates the four PHY components on `target == esp32`). Same caveat as `hal_eth.h`: delivered, pre-Phase-27 backend.
 
 ## - [x] **S2** (`/dev` and `/tmp` native; `select`/`poll` on the native wait queues): merged
 
-<a id="r-032"></a>
+<a id="r-031"></a>
 
   - [x] **S2** (`/dev` and `/tmp` native; `select`/`poll` on the native wait queues): merged (#211), board run passed 2026-12-17 (§6). Host and build gates (`test_vfs_devfs`, `test_vfs_dispatch`, `test_vfs_wait`, the migrated `test_tmpfs_*`). The ADR 060 forced-delete leak of `esp_vfs_select` allocations is gone for `/dev` waits. Sockets and the `/sd`, `/data` and root file systems still go through `esp_vfs` (S3, S4).
 
 ## - [x] **S4** (LittleFS and FatFS native; `joltwallet/littlefs` removed): merged (#214), bo
 
-<a id="r-033"></a>
+<a id="r-032"></a>
 
   - [x] **S4** (LittleFS and FatFS native; `joltwallet/littlefs` removed): merged (#214), board runs passed 2026-12-17 (§6). Host and build gates (`test_vfs_lfs` on a flashimg image and an esp_littlefs-configured image, `test_vfs_fat_map`, `test_lfs_fixture.py`). R7 (the owner's `/data` settings and WiFi credentials survive the first boot on it) passed first. Root and `/data` are `vfs/vfs_lfs.c` over `hal_flash.h`, `/sd` is `vfs/vfs_fat.c` over FatFS's core ([ADR 062](../docs/adr/062-native-vfs.md) S4).
 
 ## - [x] **Userspace GPIO IRQ**: `GPIOCHIP_SET_IRQ` **delivered 2026-06-06** (2026 sprint)
 
-<a id="r-034"></a>
+<a id="r-033"></a>
 
 - [x] **Userspace GPIO IRQ**: `GPIOCHIP_SET_IRQ` **delivered 2026-06-06** (2026 sprint) — arms a line for edge detection, `gpio_event_t` events read through `read()` on `/dev/gpiochip0`, `select()`-able. Linux gpio chardev line-events model ([ADR 019](../docs/adr/019-linux-device-interface-semantics.md)). Did not need to wait for the native VFS.
 
 ## - [x] **ESP32 MAC (not the S3)**: the **kincony-A16** reference board delivered (`feature/
 
-<a id="r-035"></a>
+<a id="r-034"></a>
 
 - [x] **ESP32 MAC (not the S3)**: the **kincony-A16** reference board delivered (`feature/kincony-a16`). Arch `xtensa_esp32`, LAN8720 PHY, `arch/xtensa_esp32/hal/hal_eth.c` + `hal_phy.c`, kernel driver `/dev/eth0` (`drv_eth.c`), `duneos_eth_get_info` + `ifconfig` eth0. Hardware-validated: 100M FD link → DHCP → IP in ~3 s. **Pre-Phase-27 backend = `esp_netif` + esp_eth** (will be rewritten on vendored lwIP + `struct netif` here).
 
 ## - [x] **lwIP decision (owner, 2026-12-17)**: ESP-IDF's lwIP behind a narrow seam on ESP-ID
 
-<a id="r-036"></a>
+<a id="r-035"></a>
 
    - [x] **lwIP decision (owner, 2026-12-17)**: ESP-IDF's lwIP behind a narrow seam on ESP-IDF targets, upstream lwIP vendored at the first non-ESP-IDF target (ADR 013 addendum, `specs/SPEC-net-lwip-01-stack-decision.md` option A). Its seam work P1-P5 is delivered with S3 (host and build gates); P6 (NET-ETH-01) is a separate slice.
 1b. **The POSIX section (POSIX-02..07, §6 "POSIX")**, so the interface the port must keep is the one
@@ -506,60 +500,60 @@ Owed, each its own cycle:
 
 ## - [x] **SDK-SLIM-01 — smaller SDK code in every app** ([spec](../specs/SPEC-sdk-slim-01.md), 
 
-<a id="r-037"></a>
+<a id="r-036"></a>
 
    - [x] **SDK-SLIM-01 — smaller SDK code in every app** ([spec](../specs/SPEC-sdk-slim-01.md), ADR 022 addendum). `cardputer-full` exec 322216 -> 304840 B (-5.4%), launcher 19680 -> 18248 B, settings 20860 -> 19992 B. Board run passed 2026-12-18 (headless, §6).
 
 ## - [x] **`DUNEOS_ARCH` variable introduced**: the triple guard (`CONFIG_IDF_TARGET_ARCH_XTE
 
-<a id="r-038"></a>
+<a id="r-037"></a>
 
 - [x] **`DUNEOS_ARCH` variable introduced**: the triple guard (`CONFIG_IDF_TARGET_ARCH_XTENSA` + `IDF_TARGET_ARCH` + `DUNEOS_ARCH`) is already in place in `arch/xtensa_esp32s3/arch.cmake`. The CLAUDE.md documentation describes the pattern to reproduce for new arches.
 
 ## - [x] **`arch/riscv32/reloc/loader_reloc_riscv.c`**: the RISC-V relocation arithmetic, ext
 
-<a id="r-039"></a>
+<a id="r-038"></a>
 
 - [x] **`arch/riscv32/reloc/loader_reloc_riscv.c`**: the RISC-V relocation arithmetic, extracted from `loader.c` and host-tested (`test_reloc_riscv`); `duneos_arch_ops_t` registration stays open with the Xtensa extraction above. `R_RISCV_JAL`/`BRANCH` hit the loader's `default:` reject, and `dbt build` refuses them too.
 
 ## - [x] **The SDK-agnostic boot** is `kernel/duneos_boot/duneos_boot.c`, `void duneos_boot_r
 
-<a id="r-040"></a>
+<a id="r-039"></a>
 
 - [x] **The SDK-agnostic boot** is `kernel/duneos_boot/duneos_boot.c`, `void duneos_boot_run(void)`: the 16 steps of the old `main.c`, no SDK header, the SDK reached through `duneos/platform.h` (four hooks). Host-tested with a fake platform (`tests/host/test_boot_core.c`).
 
 ## - [x] **Root `CMakeLists.txt`** reads `board.yaml`'s `sdk:` (default `esp-idf`) and includ
 
-<a id="r-041"></a>
+<a id="r-040"></a>
 
 - [x] **Root `CMakeLists.txt`** reads `board.yaml`'s `sdk:` (default `esp-idf`) and includes `platform/<sdk>/setup.cmake` before `project()`; `kernel/duneos_kernel/sources.cmake` and `kernel/duneos_loader/sources.cmake` hold the neutral source lists.
 
 ## - [x] **`tools/dbt/setup.py`** (61 ESP-IDF references): it is an IDF install wizard (clone
 
-<a id="r-042"></a>
+<a id="r-041"></a>
 
 - [x] **`tools/dbt/setup.py`** (61 ESP-IDF references): it is an IDF install wizard (clone esp-idf, install.sh, export.sh, find_idf_root, build_idf_env, etc.). All the IDF-specific logic moves into `plugin.setup_wizard()`, `plugin.find_toolchain_root()`, `plugin.build_env()` methods. `setup.py` becomes a dispatcher calling the active plugin. The generic logic (`_BOARD_FILE`, `_PORT_FILE`, board/port pickers) stays.
 
 ## - [x] **`tools/dbt/tui.py`** (51 references): hardcoded labels `"ESP-IDF v6.0.x"`, `"IDF v
 
-<a id="r-043"></a>
+<a id="r-042"></a>
 
 - [x] **`tools/dbt/tui.py`** (51 references): hardcoded labels `"ESP-IDF v6.0.x"`, `"IDF v6"`, `"echo ~/esp/esp-idf > .duneos_idf"`. Replace with `f"{plugin.SDK} {plugin.version()}"`, `f"echo … > .duneos_{plugin.SDK_SLUG}"`. Every `find_idf_root()` → `plugin.find_toolchain_root()`. The private `_idf_env()` / `_idf_cmd()` functions become `_sdk_env()` / `_sdk_cmd()`, delegating to the plugin.
 
 ## - [x] **`tools/dbt/flashimg.py`** (12 references): `_find_esptool()` + a direct esptool ca
 
-<a id="r-044"></a>
+<a id="r-043"></a>
 
 - [x] **`tools/dbt/flashimg.py`** (12 references): `_find_esptool()` + a direct esptool call to flash the sysbin partition. On the RP2040 it would be `picotool`; the pattern is identical (binary image → partition offset → flash tool). Delegate: `plugin.flash_partition(image_path, partition_offset, partition_name, port)`. The esp-idf plugin implements it with esptool, the pico-sdk plugin with picotool. `flashimg.py` stays generic: builds the LittleFS image, reads the offset from `partitions.csv`, calls `plugin.flash_partition()`.
 
 ## - [x] **`tools/dbt/kernel.py`** (4 references): clean usage through `plugin.find_toolchain
 
-<a id="r-045"></a>
+<a id="r-044"></a>
 
 - [x] **`tools/dbt/kernel.py`** (4 references): clean usage through `plugin.find_toolchain_root()` but writes `.duneos_idf` hardcoded (`_IDF_FILE.write_text(...)`). Replace with `plugin.write_toolchain_path_marker(root)`, which knows which per-SDK file to use (`.duneos_idf` for ESP-IDF, `.duneos_pico_sdk` for the pico-sdk).
 
 ## - [x] **`dbt flash kernel --build-only` stays green** after fronts 1-3 on the boards that 
 
-<a id="r-046"></a>
+<a id="r-045"></a>
 
 - [x] **`dbt flash kernel --build-only` stays green** after fronts 1-3 on the boards that built before (CardPuter, T-Embed, DevKitC, kincony-A16); the ESP32-C3 and ESP32-P4 boards did not build before and still do not. `sdkconfig` and the compiled source list are unchanged on the two bench boards (PR record).
