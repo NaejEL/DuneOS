@@ -194,6 +194,13 @@ if(CONFIG_DUNEOS_DRV_WIFI)
                                    "src/drivers/net/socket_abi_freeze.c")
 endif()
 
+# PORT-P4-10 (ADR 076): /dev/companion<N>, the firmware facts and update transport of the
+# chips beside the main one. companion_core.c is the protocol, host-tested.
+if(CONFIG_DUNEOS_DRV_COMPANION)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/companion/drv_companion.c"
+                                   "src/drivers/companion/companion_core.c")
+endif()
+
 if(CONFIG_DUNEOS_DRV_RAW80211)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/drv_raw80211.c")
 endif()

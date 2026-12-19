@@ -182,6 +182,24 @@ board:
     # source: esp_hosted default for the P4 host; dated bench: 40000 kHz first, drop to 20000 on CRC errors (2026-12-19)
     freq_khz: 40000
 
+  # The ESP32-C6 is the one companion chip: DuneOS ships its esp_hosted slave firmware
+  # (firmware/catalogue.yaml) and offers its update through /dev/companion0 and `fwupd`.
+  companions:
+    # source: SPEC-port-p4-10 Scope 1; the C6 of the wifi block above
+    - id: c6
+      # source: ESPHome esp32_hosted variant ESP32C6 (agillis jc4880p443.yaml:45-54); alexex1993 board-hardware.md 2.1
+      chip: esp32c6
+      # source: UMP board_p4_pins.h:83-103; the C6 is the board's WiFi and BLE radio
+      role: radio
+      # source: SPEC-port-p4-10 Scope 1; the link is the wifi block's ESP-Hosted SDIO slot 1
+      transport: wifi
+      # source: esp_hosted 2.11.7 host_performs_slave_ota (esp_hosted_slave_ota_begin/write/end/activate)
+      update: esp_hosted_ota
+      # source: firmware/catalogue.yaml image built from espressif/esp_hosted 2.11.7 slave, SDIO, esp32c6
+      image: esp_hosted_slave_c6_sdio
+      # source: firmware/catalogue.yaml; equal to the host pin in platform/esp_idf/duneos_hosted/idf_component.yml
+      version: 2.11.7
+
   # Left undeclared, for the next slices (see docs in ROADMAP Phase 28):
   #   touch      GT911 on i2c 0; RST/INT disputed between sources (22/21 vs 3/none)
   #   audio      ES8311 + NS4150 amp: MCLK 13, BCLK 12, LRCK 10, DOUT 9, DIN 48, PA 11

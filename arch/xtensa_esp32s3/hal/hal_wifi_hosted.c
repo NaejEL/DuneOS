@@ -12,6 +12,9 @@
  * esp_wifi_internal_tx), the same pair the Xtensa backend uses: esp_netif is not on the
  * path, lwIP stays the kernel's.
  */
+#include "board_config.h"
+#include "hal_wifi_hosted.h"
+#include "duneos/companion.h"
 #include "duneos/hal_wifi.h"
 #include "duneos/klog.h"
 #include "duneos/osal.h"
@@ -44,6 +47,7 @@ static hal_wifi_rx_cb_t   s_rx_cb;
 static void              *s_rx_ctx;
 
 static bool         s_transport_started;
+static bool         s_link_connected;
 static bool         s_handlers_registered;
 static bool         s_wifi_inited;
 static osal_sem_t   s_transport_up;
@@ -166,19 +170,49 @@ static void log_companion(void)
     uint8_t mac[6] = {0};
 
     if (esp_hosted_get_coprocessor_fwversion(&fw) != ESP_OK) {
-        klog_w(TAG, "companion esp32c6: slave version unreadable");
+        klog_w(TAG, "companion esp32c6: slave version unreadable, pinned %s: %s",
+               DUNEOS_COMPANION0_VERSION, companion_verdict_name(COMPANION_VERDICT_UNREADABLE));
         return;
     }
     esp_wifi_get_mac(WIFI_IF_STA, mac);
+
+    companion_version_t running = { (uint16_t)fw.major1, (uint16_t)fw.minor1, (uint16_t)fw.patch1 };
+    companion_version_t pinned;
+    uint8_t verdict = COMPANION_VERDICT_UNREADABLE;
+    if (companion_version_parse(DUNEOS_COMPANION0_VERSION, &pinned) == 0)
+        verdict = companion_verdict(1, &running, &pinned);
     klog_i(TAG, "companion esp32c6: esp_hosted slave %u.%u.%u, host component %d.%d.%d, "
-                "STA MAC %02x:%02x:%02x:%02x:%02x:%02x",
+                "pinned %s: %s, STA MAC %02x:%02x:%02x:%02x:%02x:%02x",
            (unsigned)fw.major1, (unsigned)fw.minor1, (unsigned)fw.patch1,
            ESP_HOSTED_VERSION_MAJOR_1, ESP_HOSTED_VERSION_MINOR_1, ESP_HOSTED_VERSION_PATCH_1,
+           DUNEOS_COMPANION0_VERSION, companion_verdict_name(verdict),
            mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
     if (ESP_HOSTED_VERSION_VAL(fw.major1, fw.minor1, fw.patch1) <
         ESP_HOSTED_VERSION_VAL(ESP_HOSTED_VERSION_MAJOR_1, ESP_HOSTED_VERSION_MINOR_1,
                                ESP_HOSTED_VERSION_PATCH_1))
         klog_w(TAG, "companion firmware is older than the host component: version mismatch");
+}
+
+/* The link for a caller that is not the WiFi stack: the companion firmware backend reads the
+ * version and sends update RPCs without esp_wifi ever having been started. esp_wifi_init()
+ * resets and reconnects the slave itself, so a link the WiFi stack brought up is left alone. */
+int hal_wifi_hosted_link_up(void)
+{
+    if (s_wifi_inited || s_link_connected)
+        return 0;
+
+    esp_err_t err = esp_event_loop_create_default();
+    if (err != ESP_OK && err != ESP_ERR_INVALID_STATE)
+        return errno_of(err);
+    if (!s_transport_started) {
+        if (esp_hosted_init() != ESP_OK)
+            return -EIO;
+        s_transport_started = true;
+    }
+    if (esp_hosted_connect_to_slave() != ESP_OK)
+        return -ETIMEDOUT;
+    s_link_connected = true;
+    return 0;
 }
 
 int hal_wifi_init(const hal_wifi_config_t *cfg)

@@ -263,6 +263,18 @@ config ESP_HOSTED_HOST_USB_RNDIS_MANIFEST
 
 endif
 
+config DUNEOS_DRV_COMPANION
+    bool "Companion chip firmware (/dev/companion<N>)"
+    default n
+    help
+        One /dev/companion<N> node per `companions:` entry of board.yaml: the
+        chip's firmware facts (running and pinned version, update state,
+        recovery class) and the transport of an update (begin, write, end,
+        activate). Opening needs DUNEOS_PERM_FIRMWARE. The decision to update
+        lives in apps/system/bin/fwupd, not here. bspgen sets it from
+        `companions:`; the backend is hal_companion_hosted.c over the ESP-Hosted
+        link of `wifi.transport: esp_hosted_sdio`.
+
 config DUNEOS_DRV_RAW80211
     bool "Raw 802.11 frame injection (/dev/raw80211)"
     default n

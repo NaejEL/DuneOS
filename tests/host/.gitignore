@@ -174,3 +174,6 @@ test_gfx_wide
 test_fb_xform
 test_st7701_init
 test_backlight_dsi_order
+test_companion
+test_fwupd
+test_fwupd_hash

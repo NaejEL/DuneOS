@@ -56,6 +56,12 @@ if(CONFIG_DUNEOS_DRV_WIFI)
     endif()
 endif()
 
+# The firmware update transport of a companion chip: the esp_hosted OTA calls, over the link
+# hal_wifi_hosted.c brings up.
+if(CONFIG_DUNEOS_DRV_COMPANION AND CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO)
+    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_companion_hosted.c")
+endif()
+
 if(CONFIG_DUNEOS_DRV_I2C)
     list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_i2c.c")
 endif()
