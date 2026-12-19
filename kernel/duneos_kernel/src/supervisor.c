@@ -37,6 +37,7 @@
 #include "duneos/app_heap.h"
 #include "duneos/captured_pool.h"
 #include "duneos/stack_stash.h"
+#include "duneos/thread_reg.h"
 #include "duneos/captured_state.h"
 #include "duneos/child_table.h"
 #include "duneos/vfs_posix.h"
@@ -456,6 +457,7 @@ static duneos_captured_state_t s_cap;
 static osal_spinlock_t            s_cap_mux = OSAL_SPINLOCK_INIT;
 
 static void captured_reap(osal_task_t task);
+static void threads_reap(app_slot_t *slot, uint32_t gen, const char *name);
 
 /* SHELL-SPAWN-01: the parent's side of a child's life — its stdout relay and the
  * two events a wait sleeps on. Allocated at spawn, released once the parent has
@@ -1351,6 +1353,9 @@ static void supervisor_task(void *arg)
          * protocol comment at the top of this file. With the suspend+delete
          * protocol the TCB is fully released before we get here, so the
          * yields are gone.) */
+        /* POSIX-07: a thread the app left running would execute the code and
+         * data pools freed just below. */
+        threads_reap(slot, slot_gen, name);
         s_loader_ops.unload(app);
         slot_heap_free(slot);           /* free per-app heap pool */
         /* Phase 22: free the static stack buffer — the unconditional
@@ -2014,7 +2019,11 @@ typedef struct {
     char      name[DUNEOS_APP_NAME_MAX];
     heap_owner_t heap;
     join_rec_t  *join;
+    duneos_thread_reg_node_t reg;
 } thread_owner_t;
+
+static duneos_thread_reg_t s_thr_reg;
+static osal_spinlock_t     s_thr_mux = OSAL_SPINLOCK_INIT;
 
 static join_rec_t     *s_joins;
 static osal_spinlock_t s_join_mux = OSAL_SPINLOCK_INIT;
@@ -2039,6 +2048,9 @@ static void heap_owner_uncount(heap_owner_t *h)
 static void thread_owner_release(void *p)
 {
     thread_owner_t *o = p;
+    osal_critical_enter(&s_thr_mux);
+    duneos_thread_reg_remove(&s_thr_reg, &o->reg);
+    osal_critical_exit(&s_thr_mux);
     heap_owner_uncount(&o->heap);
     free(o);
 }
@@ -2209,6 +2221,9 @@ static void *owned_thread_entry(void *p)
         thread_owner_release(o);
         return NULL;
     }
+    osal_critical_enter(&s_thr_mux);
+    o->reg.task = osal_task_current();
+    osal_critical_exit(&s_thr_mux);
     join_rec_t *join = o->join;
     void *ret = fn(arg);
     o->join = NULL;
@@ -2261,6 +2276,9 @@ int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
     bool joinable = !attr || attr->detachstate != PTHREAD_CREATE_DETACHED;
     join_rec_t *rec = joinable ? join_rec_new() : NULL;
     o->join = rec;
+    osal_critical_enter(&s_thr_mux);
+    duneos_thread_reg_add(&s_thr_reg, &o->reg, o->heap.slot, o->heap.gen);
+    osal_critical_exit(&s_thr_mux);
 
     int rc = pthread_create(t, attr, owned_thread_entry, o);
     if (rc != 0) {
@@ -2276,6 +2294,34 @@ int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
         osal_critical_exit(&s_join_mux);
     }
     return 0;
+}
+
+/* Deletes every thread the exiting instance created, before its pools go. The
+ * delete runs under s_thr_mux: a thread that ends by itself unlinks first (in
+ * its key destructor), so a handle taken here is never a finished task's. A
+ * thread created or started while the reap runs is caught by the next pass. */
+static void threads_reap(app_slot_t *slot, uint32_t gen, const char *name)
+{
+    unsigned killed = 0, pending = 0;
+    for (int waited = 0; waited < DUNEOS_THREAD_REAP_WAIT_MS;) {
+        osal_critical_enter(&s_thr_mux);
+        duneos_thread_reg_node_t *v =
+            duneos_thread_reg_next_victim(&s_thr_reg, slot, gen, &pending);
+        if (v) osal_task_delete((osal_task_t)v->task);
+        osal_critical_exit(&s_thr_mux);
+        if (v) {
+            killed++;
+            continue;
+        }
+        if (!pending) break;
+        osal_delay_ms(1);
+        waited++;
+    }
+    if (pending)
+        klog_e(TAG, "'%s': %u thread(s) did not end before the app's memory was freed",
+               name, pending);
+    else if (killed)
+        klog_w(TAG, "'%s' exited with %u thread(s) still running — stopped", name, killed);
 }
 
 bool duneos_supervisor_in_app_task(void)

@@ -1,0 +1,10 @@
+name: posixts_mathspecialf
+version: "0.1.0"
+required_abi_version: 10
+# FS_READ (32) for the argument file that selects one case.
+permissions: 32
+heap_size: 16384
+description: "Conformance suite, math.h: error and gamma functions."
+category: tools
+sources:
+  - ../harness/psx.c

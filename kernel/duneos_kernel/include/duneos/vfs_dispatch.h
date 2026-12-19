@@ -50,8 +50,8 @@ int     duneos_vfs_open(duneos_vfs_t *v, const char *path, int flags, int mode);
  * The per-fd calls are inline: each runs in its libc wrapper's own frame, so the
  * dispatch adds one stack frame under the backend call instead of two (LEG-37:
  * the boot path reads and opens through here on a 5 KiB main_task stack).
- * F_DUPFD and F_DUPFD_CLOEXEC are the table's; every other fcntl command is the
- * backend's.
+ * F_DUPFD, F_DUPFD_CLOEXEC, F_GETFD and F_SETFD are the table's; every other
+ * fcntl command is the backend's.
  */
 static inline int duneos_vfs_close(duneos_vfs_t *v, int fd)
 {
@@ -96,12 +96,21 @@ static inline int duneos_vfs_fstat(duneos_vfs_t *v, int fd, struct stat *st)
 
 static inline int duneos_vfs_fcntl(duneos_vfs_t *v, int fd, int cmd, int arg)
 {
-    if (cmd == F_DUPFD
-#ifdef F_DUPFD_CLOEXEC
-        || cmd == F_DUPFD_CLOEXEC
-#endif
-        )
+    if (cmd == F_DUPFD)
         return duneos_vfs_fd_dup(&v->fds, fd, arg);
+#ifdef F_DUPFD_CLOEXEC
+    if (cmd == F_DUPFD_CLOEXEC) {
+        int nfd = duneos_vfs_fd_dup(&v->fds, fd, arg);
+        if (nfd >= 0) duneos_vfs_fd_set_cloexec(&v->fds, nfd, true);
+        return nfd;
+    }
+#endif
+    if (cmd == F_GETFD) {
+        int on = duneos_vfs_fd_get_cloexec(&v->fds, fd);
+        return on > 0 ? FD_CLOEXEC : on;
+    }
+    if (cmd == F_SETFD)
+        return duneos_vfs_fd_set_cloexec(&v->fds, fd, (arg & FD_CLOEXEC) != 0);
 
     duneos_vfs_target_t t;
     int rc = duneos_vfs_fd_get(&v->fds, fd, &t);

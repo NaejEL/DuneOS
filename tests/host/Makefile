@@ -22,7 +22,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool \
            test_st7789_seq test_fb_xform test_st7701_init test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
-           test_stack_stash test_tmpfs_readdir test_shell_run_path test_liveness \
+           test_stack_stash test_thread_reg test_tmpfs_readdir test_shell_run_path test_liveness \
            test_msc_guard test_mtp test_sd_admin test_sd_cli test_i2c_cli test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref test_backlight_dsi_order \
@@ -30,10 +30,26 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_shell_complete test_shell_complete_sh test_shell_script test_shell_script_full test_shell_handoff test_shell_handoff_full test_shell_jobs test_tmpfs_control test_bin_noargs \
            test_twdt_report test_gfx_band test_klog_ring \
-           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_drv_wifi test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash
+           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_drv_wifi test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash posix_suite/test_psx_harness
 
 # SUBGHZ-04
 TESTS += test_rf_tx_pack test_sub_rolling test_sub_decode test_sub_encode test_sub_region
+
+# The conformance suite's host oracle: every area app of apps/user/posix_suite built
+# against the host libc through the harness. A case that is not board-only must PASS.
+PSX_DIR   := $(ROOT)/apps/user/posix_suite
+PSX_AREAS := threads sync time timeconv fs fdio signals spawn sockets libc libcfmt mathexp mathpow mathsin mathatan mathhyp mathahyp mathsinf mathhypf mathspecial mathgamma mathlgamma mathexpf mathspecialf mathround matharith
+PSX_BINS  := $(addprefix posix_suite/run_,$(PSX_AREAS))
+
+posix_suite/test_psx_harness: posix_suite/test_psx_harness.c $(PSX_DIR)/harness/psx.c $(PSX_DIR)/harness/psx.h tassert.h
+	$(CC) $(CFLAGS) -DPSX_HOST -pthread -I$(PSX_DIR)/harness posix_suite/test_psx_harness.c $(PSX_DIR)/harness/psx.c -o $@
+
+define psx_rule
+posix_suite/run_$(1): $(PSX_DIR)/$(1)/$(1).c $(PSX_DIR)/harness/psx.c $(PSX_DIR)/harness/psx_net.c $(PSX_DIR)/harness/psx.h posix_suite/host_main.c
+	$$(CC) $$(CFLAGS) -DPSX_HOST -pthread -I$(PSX_DIR)/harness $$< $(PSX_DIR)/harness/psx.c $(PSX_DIR)/harness/psx_net.c \
+	    posix_suite/host_main.c -lm -o $$@
+endef
+$(foreach area,$(PSX_AREAS),$(eval $(call psx_rule,$(area))))
 
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
@@ -61,7 +77,7 @@ FUZZ_CFLAGS    ?= -std=c17 -O1 -g -Wall -Wextra -Werror \
 # the host build breaks the moment they regain a target-only dependency.
 HOSTUNITS := elf_parse.o
 
-all: $(TESTS) $(HOSTUNITS)
+all: $(TESTS) $(HOSTUNITS) $(PSX_BINS)
 
 elf_parse.o: $(ELF_SRC) $(ELF_HDR)
 	$(CC) $(CFLAGS) $(ELF_INC) -c $< -o $@
@@ -447,6 +463,11 @@ test_captured_pool: test_captured_pool.c $(KSRC)/captured_pool.c \
 
 # SUP-03: the stack a restarting service keeps across its relaunch, from the
 # SHIPPED source. -Werror here keeps stack_stash.c free of ESP-IDF and FreeRTOS.
+# POSIX-07: the registry an exiting app's threads are reaped from.
+test_thread_reg: test_thread_reg.c $(KSRC)/thread_reg.c \
+                 $(KINC)/duneos/thread_reg.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_thread_reg.c $(KSRC)/thread_reg.c -o $@
+
 test_stack_stash: test_stack_stash.c $(KSRC)/stack_stash.c \
                   $(KINC)/duneos/stack_stash.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_stack_stash.c $(KSRC)/stack_stash.c -o $@
@@ -1317,6 +1338,9 @@ test: all
 	for t in $(TESTS); do \
 		./$$t || rc=1; \
 	done; \
+	for t in $(PSX_BINS); do \
+		PSX_ROOT=$(CURDIR)/posix_suite/scratch ./$$t || rc=1; \
+	done; \
 	exit $$rc
 
 # The fuzz targets are deliberately NOT reachable from `all` or `test`: the
@@ -1348,7 +1372,8 @@ fuzz-run: fuzz_elf_validate test_elf_validate
 		-artifact_prefix=$(FUZZ_ARTIFACTS)/ $(FUZZ_CORPUS)
 
 clean:
-	rm -f irdb_corpus lfs_core.o lfs_util.o osal_pthread_nomem.o bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
+	rm -rf posix_suite/scratch
+	rm -f $(PSX_BINS) irdb_corpus lfs_core.o lfs_util.o osal_pthread_nomem.o bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
 	      elf_scan_*/* appmeta_*/* \
 	      .fuzzprobe .fuzzprobe.c fuzz_ran.marker
 	rm -rf $(FUZZ_CORPUS) $(FUZZ_ARTIFACTS) elf_scan_* appmeta_*

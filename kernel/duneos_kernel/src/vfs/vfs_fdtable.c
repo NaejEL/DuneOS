@@ -30,6 +30,7 @@ static bool detach(duneos_vfs_fdtable_t *t, int fd, duneos_vfs_target_t *last)
 {
     duneos_vfs_file_t *f = &t->files[t->file_of[fd]];
     t->file_of[fd] = FILE_NONE;
+    t->cloexec &= ~((uint64_t)1 << fd);
     if (--f->refs > 0) return false;
 
     *last = f->target;
@@ -64,6 +65,7 @@ int duneos_vfs_fd_alloc(duneos_vfs_fdtable_t *t, const duneos_vfs_target_t *targ
     t->files[fi].target = *target;
     t->files[fi].refs   = 1;
     t->file_of[fd]      = (int8_t)fi;
+    t->cloexec         &= ~((uint64_t)1 << fd);
     osal_critical_exit(&t->lock);
     return fd;
 }
@@ -103,6 +105,7 @@ int duneos_vfs_fd_dup(duneos_vfs_fdtable_t *t, int fd, int min_fd)
     int nfd = fi == FILE_NONE ? FILE_NONE : fd_free_from(t, min_fd);
     if (nfd != FILE_NONE) {
         t->file_of[nfd] = (int8_t)fi;
+        t->cloexec &= ~((uint64_t)1 << nfd);
         t->files[fi].refs++;
     }
     osal_critical_exit(&t->lock);
@@ -123,6 +126,7 @@ int duneos_vfs_fd_dup2(duneos_vfs_fdtable_t *t, int oldfd, int newfd)
     if (fi != FILE_NONE && oldfd != newfd) {
         if (t->file_of[newfd] != FILE_NONE) closing = detach(t, newfd, &last);
         t->file_of[newfd] = (int8_t)fi;
+        t->cloexec &= ~((uint64_t)1 << newfd);
         t->files[fi].refs++;
     }
     osal_critical_exit(&t->lock);
@@ -130,6 +134,29 @@ int duneos_vfs_fd_dup2(duneos_vfs_fdtable_t *t, int oldfd, int newfd)
     if (fi == FILE_NONE) return -EBADF;
     if (closing) (void)close_target(&last);
     return newfd;
+}
+
+int duneos_vfs_fd_get_cloexec(duneos_vfs_fdtable_t *t, int fd)
+{
+    if (!fd_in_range(fd)) return -EBADF;
+
+    osal_critical_enter(&t->lock);
+    int rc = t->file_of[fd] == FILE_NONE ? -EBADF : (int)((t->cloexec >> fd) & 1u);
+    osal_critical_exit(&t->lock);
+    return rc;
+}
+
+int duneos_vfs_fd_set_cloexec(duneos_vfs_fdtable_t *t, int fd, bool on)
+{
+    if (!fd_in_range(fd)) return -EBADF;
+
+    osal_critical_enter(&t->lock);
+    int rc = 0;
+    if (t->file_of[fd] == FILE_NONE) rc = -EBADF;
+    else if (on) t->cloexec |= (uint64_t)1 << fd;
+    else t->cloexec &= ~((uint64_t)1 << fd);
+    osal_critical_exit(&t->lock);
+    return rc;
 }
 
 int duneos_vfs_fd_count(duneos_vfs_fdtable_t *t)

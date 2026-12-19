@@ -262,6 +262,18 @@ int duneos_usleep(useconds_t us)
     return 0;
 }
 
+/* ESP-IDF's pthread_rwlock_init answers ENOSYS to any non-NULL attribute
+ * object, and the only attribute a rwlock has (process-shared) means nothing
+ * here: an initialised attribute is the same lock as none. */
+static int duneos_pthread_rwlock_init(pthread_rwlock_t *rw, const pthread_rwlockattr_t *attr)
+{
+    (void)attr;
+    return pthread_rwlock_init(rw, NULL);
+}
+/* The export row keeps its name (the symbol table is the ABI, and its rows are
+ * compared as text); from here on the name means the wrapper. */
+#define pthread_rwlock_init duneos_pthread_rwlock_init
+
 unsigned int duneos_sleep(unsigned int s)
 {
     int64_t left = 0;

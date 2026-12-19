@@ -228,6 +228,16 @@ static void test_open_errors(void)
     CHECK_INT(duneos_vfs_write(&empty, fd, &c, 1), -ENOSYS);
     CHECK_INT(duneos_vfs_lseek(&empty, fd, 0, 0), -ENOSYS);
     CHECK_INT(duneos_vfs_fcntl(&empty, fd, F_GETFL, 0), -ENOSYS);
+    CHECK_INT(duneos_vfs_fcntl(&empty, fd, F_GETFD, 0), 0);
+    CHECK_INT(duneos_vfs_fcntl(&empty, fd, F_SETFD, FD_CLOEXEC), 0);
+    CHECK_INT(duneos_vfs_fcntl(&empty, fd, F_GETFD, 0), FD_CLOEXEC);
+    CHECK_INT(duneos_vfs_fcntl(&empty, fd, F_SETFD, 0), 0);
+    CHECK_INT(duneos_vfs_fcntl(&empty, fd, F_GETFD, 0), 0);
+    CHECK_INT(duneos_vfs_fcntl(&empty, 40, F_GETFD, 0), -EBADF);
+    int cdup = duneos_vfs_fcntl(&empty, fd, F_DUPFD_CLOEXEC, 5);
+    CHECK_INT(cdup, 5);
+    CHECK_INT(duneos_vfs_fcntl(&empty, cdup, F_GETFD, 0), FD_CLOEXEC);
+    CHECK_INT(duneos_vfs_close(&empty, cdup), 0);
     CHECK_INT(duneos_vfs_ioctl(&empty, fd, 1, NULL), -ENOSYS);
     CHECK_INT(duneos_vfs_fsync(&empty, fd), -ENOSYS);
     CHECK_INT(duneos_vfs_unlink(&empty, "/x"), -ENOSYS);
