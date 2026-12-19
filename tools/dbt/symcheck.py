@@ -20,6 +20,8 @@ import re
 import struct
 from pathlib import Path
 
+from . import board_facts
+
 SYMBOLS_C = "kernel/duneos_kernel/src/symbols.c"
 ABI_H = "kernel/duneos_kernel/include/duneos/abi.h"
 
@@ -53,7 +55,7 @@ def board_configs(board: dict) -> set:
     march = RISCV_MARCH.get(board.get("cpu"))
     if march is not None and "a" not in march.split("_")[0][len("rv32"):]:
         out.add(RISCV_NO_ATOMIC)
-    if board.get("wifi") is True:
+    if board_facts.has_wifi(board):
         out.add("CONFIG_DUNEOS_DRV_WIFI")
     usb = board.get("usb") or {}
     if (str(usb.get("mode", "")).lower() in ("otg", "device")

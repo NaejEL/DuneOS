@@ -130,6 +130,7 @@ test_gfx_backends
 test_tone_ui
 test_wifi_netif
 test_drv_wifi
+test_wifi_hosted
 test_raw80211
 osal_pthread_nomem.o
 test_ui_hint
