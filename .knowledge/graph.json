@@ -26413,6 +26413,16 @@
   {
    "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-nfc-02-flipper-level-nfc.md"
+  },
+  {
+   "count": 1,
+   "dst": "pn532_parse_target",
+   "src": "specs/SPEC-nfc-02-flipper-level-nfc.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
    "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
   },
   {
@@ -56338,6 +56348,7 @@
    "specs/SPEC-net-n2-drv-wifi-osal.md",
    "specs/SPEC-net-n3-kernel-owns-wifi-netif.md",
    "specs/SPEC-nfc-01-pn532-reader.md",
+   "specs/SPEC-nfc-02-flipper-level-nfc.md",
    "specs/SPEC-nfc-usb-01-pn532-usb-relay.md",
    "specs/SPEC-osal-02-core-purge.md",
    "specs/SPEC-osal-03-picolibc.md",

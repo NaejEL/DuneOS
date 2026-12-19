@@ -998,6 +998,7 @@
 {"lang": "markdown", "lines": 45, "path": "specs/SPEC-net-n2-drv-wifi-osal.md", "sha256": "e6fb50f574b4ecf183e1b056cf42669a8b8e5fee4cd3967372f3a5cd033ae3a7", "size": 6606}
 {"lang": "markdown", "lines": 46, "path": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md", "sha256": "8526d1f3f7f04e5006623c59a1b9de5b58fafb0a3e95b6128cce8bb3eb44602a", "size": 4354}
 {"lang": "markdown", "lines": 150, "path": "specs/SPEC-nfc-01-pn532-reader.md", "sha256": "fb760454fb9fa6a0665e6eec3c9f438a6b42f07bcf52f0b7117c2f3c9c920ca6", "size": 20698}
+{"lang": "markdown", "lines": 224, "path": "specs/SPEC-nfc-02-flipper-level-nfc.md", "sha256": "16c4ac57479bbb67ee50de9dbbccd9560daa56d0f6ed6229cf22b68ac04a0c33", "size": 31047}
 {"lang": "markdown", "lines": 92, "path": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md", "sha256": "8b5e6a4b4049e4c3c924a396b3fea06b7073733cdb0b120ff707d8fea5cd2b2e", "size": 16699}
 {"lang": "markdown", "lines": 79, "path": "specs/SPEC-osal-02-core-purge.md", "sha256": "7e25f596a91ae0fdd83f09ef1fa914f73bd405b91dd4f3be516f442e8bab34c8", "size": 7087}
 {"lang": "markdown", "lines": 115, "path": "specs/SPEC-osal-03-picolibc.md", "sha256": "ab9dad7acfdd2debd803eaa5db4255806537c0205822dfddc1b16ef9eca6e93a", "size": 16967}
