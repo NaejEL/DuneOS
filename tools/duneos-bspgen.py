@@ -87,6 +87,15 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
   wifi          bool   Opt-in: the radio is enabled only on `wifi: true`.
                        Every other peripheral block is presence-tested; this
                        key used to default to True and gave an ESP32-P4 a radio.
+  wifi:                A radio on a companion chip (PORT-P4-05): a mapping instead of
+      transport: esp_hosted_sdio   `true`, which stays the chip's own radio. The P4
+      companion: esp32c6           reaches its ESP32-C6 through ESP-Hosted over the
+      slot: 1                      SDMMC controller's slot 1; the mapping names the
+      width: 1 | 4                 link and the C6's reset line, and bspgen turns it
+      clk_pin / cmd_pin / d0_pin.. into the esp_hosted Kconfig. esp32p4 only.
+      reset_pin: N                 `wifi: true` on an esp32p4 is refused.
+      reset_active_high: bool
+      freq_khz: 20000 | 40000
   display:
       driver: st7789 | ili9341 | ...
       width: N
@@ -366,6 +375,75 @@ def validate_audio(board: dict, yaml_path: Path) -> None:
                         f"share one pin.")
 
 
+def validate_wifi(board: dict, yaml_path: Path) -> None:
+    wifi = board.get("wifi")
+    where = f"'{yaml_path}' wifi"
+    cpu = board["cpu"]
+    if wifi is None or isinstance(wifi, bool):
+        if wifi is True and cpu in board_facts.WIFI_HOSTED_CPUS:
+            die(f"{where}: `wifi: true` means the chip's own radio and cpu {cpu} has none. "
+                f"Declare the companion's link as a mapping with wifi.transport "
+                f"({', '.join(board_facts.WIFI_TRANSPORTS)}).")
+        return
+    if not isinstance(wifi, dict):
+        die(f"{where} must be true, false or a mapping with wifi.transport, got {wifi!r}.")
+    unknown = sorted(k for k in wifi if k not in board_facts.WIFI_HOSTED_KEYS)
+    if unknown:
+        hints = []
+        for k in unknown:
+            close = difflib.get_close_matches(str(k), board_facts.WIFI_HOSTED_KEYS, n=1, cutoff=0.6)
+            hints.append(f"wifi.{k}" + (f" (did you mean 'wifi.{close[0]}'?)" if close else ""))
+        die(f"{where} has unknown key(s): {', '.join(hints)}. "
+            f"Valid: {', '.join(board_facts.WIFI_HOSTED_KEYS)}")
+    transport = wifi.get("transport")
+    if transport not in board_facts.WIFI_TRANSPORTS:
+        die(f"{where}.transport must be one of {', '.join(board_facts.WIFI_TRANSPORTS)}, "
+            f"got {transport!r}.")
+    if cpu not in board_facts.WIFI_HOSTED_CPUS:
+        die(f"{where}.transport {transport} is built and run on cpu "
+            f"{', '.join(board_facts.WIFI_HOSTED_CPUS)} only, not '{cpu}'.")
+    if wifi.get("companion") not in board_facts.WIFI_COMPANIONS:
+        die(f"{where}.companion must be one of {', '.join(board_facts.WIFI_COMPANIONS)}, "
+            f"got {wifi.get('companion')!r}.")
+    if wifi.get("slot") != board_facts.WIFI_HOSTED_SLOT or isinstance(wifi.get("slot"), bool):
+        die(f"{where}.slot must be {board_facts.WIFI_HOSTED_SLOT} (slot 0 is the SD card's), "
+            f"got {wifi.get('slot')!r}.")
+    width = wifi.get("width")
+    if isinstance(width, bool) or width not in board_facts.WIFI_HOSTED_WIDTHS:
+        die(f"{where}.width must be 1 or 4, got {width!r}.")
+    keys = ("clk_pin", "cmd_pin", *board_facts.WIFI_HOSTED_DATA_PINS[:width], "reset_pin")
+    pins = {}
+    for key in keys:
+        pin = wifi.get(key)
+        if isinstance(pin, bool) or not isinstance(pin, int) or not 0 <= pin <= 54:
+            die(f"{where}.{key} must be an integer GPIO in 0..54 for width {width}, "
+                f"got {pin!r}.")
+        pins[key] = pin
+    seen: dict = {}
+    for key, pin in pins.items():
+        if pin in seen:
+            die(f"{where}.{key} and {where}.{seen[pin]} are the same GPIO ({pin}).")
+        seen[pin] = key
+    if not isinstance(wifi.get("reset_active_high"), bool):
+        die(f"{where}.reset_active_high must be true or false, "
+            f"got {wifi.get('reset_active_high')!r}.")
+    freq = wifi.get("freq_khz")
+    if isinstance(freq, bool) or freq not in board_facts.WIFI_HOSTED_FREQS_KHZ:
+        die(f"{where}.freq_khz must be one of "
+            f"{', '.join(map(str, board_facts.WIFI_HOSTED_FREQS_KHZ))}, got {freq!r}.")
+    others = list(_declared_pins({k: v for k, v in board.items() if k != "wifi"}, ""))
+    mine = dict(pins)
+    for reserved in board_facts.WIFI_HOSTED_RESERVED_PINS:
+        mine[f"reserved GPIO{reserved}"] = reserved
+    for key, pin in mine.items():
+        for other_pin, owner in others:
+            if other_pin == pin:
+                label = key if key.startswith("reserved") else f"wifi.{key}"
+                die(f"{where}: GPIO{pin} ({label}) is also claimed by {owner}. The companion's "
+                    f"link pins and GPIO6 (C6_IO2) belong to the ESP32-C6 link; two "
+                    f"peripherals cannot share one pin.")
+
+
 POWER_KEYS = {"screen_off_s"}
 SCREEN_OFF_MAX_S = 86400
 
@@ -618,6 +696,7 @@ def validate(board: dict, yaml_path: Path) -> None:
             f"       Valid keys: {', '.join(sorted(KNOWN_BOARD_KEYS))}")
 
     validate_audio(board, yaml_path)
+    validate_wifi(board, yaml_path)
     validate_power(board, yaml_path)
     validate_display(board, yaml_path)
     validate_backlight(board, yaml_path)
@@ -825,6 +904,27 @@ def generate(board: dict) -> str:
         _define("DUNEOS_HAS_BACKLIGHT", 1 if board_facts.has_backlight(board) else 0),
         "",
     ]
+
+    # ----- WiFi on a companion chip -----
+    hosted = board_facts.wifi_hosted(board)
+    if hosted:
+        lines += [
+            "/* ---------- WiFi companion (ESP-Hosted over SDIO) ---------- */",
+            _define("DUNEOS_WIFI_HOSTED_SDIO", 1),
+            _define("DUNEOS_WIFI_HOSTED_SLOT", hosted["slot"]),
+            _define("DUNEOS_WIFI_HOSTED_BUS_WIDTH", hosted["width"]),
+            _define("DUNEOS_WIFI_HOSTED_CLK_PIN", hosted["clk_pin"]),
+            _define("DUNEOS_WIFI_HOSTED_CMD_PIN", hosted["cmd_pin"]),
+        ]
+        for i in range(hosted["width"]):
+            lines.append(_define(f"DUNEOS_WIFI_HOSTED_D{i}_PIN", hosted[f"d{i}_pin"]))
+        lines += [
+            _define("DUNEOS_WIFI_HOSTED_RESET_PIN", hosted["reset_pin"]),
+            _define("DUNEOS_WIFI_HOSTED_RESET_ACTIVE_HIGH",
+                    1 if hosted["reset_active_high"] else 0),
+            _define("DUNEOS_WIFI_HOSTED_FREQ_KHZ", hosted["freq_khz"]),
+            "",
+        ]
 
     # ----- SD card -----
     sd = board.get("sd_card")
@@ -1689,6 +1789,49 @@ def generate_sdkconfig_board(board: dict) -> str:
 
     if board.get("wifi") is True:
         lines += ["CONFIG_DUNEOS_DRV_WIFI=y", ""]
+
+    hosted = board_facts.wifi_hosted(board)
+    if hosted:
+        w = hosted["width"]
+        lines += [
+            "# WiFi on the ESP32-C6 companion: ESP-Hosted over SDIO (managed components",
+            "# espressif/esp_hosted + espressif/esp_wifi_remote, platform/esp_idf/duneos_hosted)",
+            "CONFIG_DUNEOS_DRV_WIFI=y",
+            "CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO=y",
+            "CONFIG_ESP_WIFI_REMOTE_ENABLED=y",
+            "CONFIG_ESP_WIFI_REMOTE_LIBRARY_HOSTED=y",
+            "CONFIG_SLAVE_IDF_TARGET_ESP32C6=y",
+            "CONFIG_ESP_HOSTED_ENABLED=y",
+            "CONFIG_ESP_HOSTED_SDIO_HOST_INTERFACE=y",
+            # sdkconfig.defaults tunes the radio's buffers through CONFIG_ESP_WIFI_*; with a
+            # companion those are derived from the WIFI_RMT_* symbols (esp_wifi_remote), which
+            # would silently keep esp_wifi_remote's own defaults. Same values, new names.
+            "CONFIG_WIFI_RMT_STATIC_RX_BUFFER_NUM=4",
+            "CONFIG_WIFI_RMT_DYNAMIC_RX_BUFFER_NUM=8",
+            "CONFIG_WIFI_RMT_DYNAMIC_TX_BUFFER_NUM=8",
+            "CONFIG_WIFI_RMT_MGMT_SBUF_NUM=8",
+            "# CONFIG_WIFI_RMT_AMPDU_TX_ENABLED is not set",
+            "# CONFIG_WIFI_RMT_AMPDU_RX_ENABLED is not set",
+            "# CONFIG_WIFI_RMT_IRAM_OPT is not set",
+            "# CONFIG_WIFI_RMT_RX_IRAM_OPT is not set",
+            "# CONFIG_ESP_HOSTED_TRANSPORT_RESTART_ON_FAILURE is not set",
+            "# CONFIG_ESP_HOSTED_WIFI_AUTO_CONNECT_ON_STA_START is not set",
+            f"CONFIG_ESP_HOSTED_SDIO_SLOT_{hosted['slot']}=y",
+            f"CONFIG_ESP_HOSTED_SDIO_{w}_BIT_BUS=y",
+            f"CONFIG_ESP_HOSTED_SDIO_CLOCK_FREQ_KHZ={hosted['freq_khz']}",
+            f"CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_CLK_SLOT_{hosted['slot']}={hosted['clk_pin']}",
+            f"CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_CMD_SLOT_{hosted['slot']}={hosted['cmd_pin']}",
+            f"CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D0_SLOT_{hosted['slot']}={hosted['d0_pin']}",
+        ]
+        suffix = "4BIT_BUS" if w == 4 else "1BIT_BUS"
+        for i in range(1, w):
+            lines.append(f"CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D{i}_{suffix}_SLOT_{hosted['slot']}="
+                         f"{hosted[f'd{i}_pin']}")
+        lines += [
+            f"CONFIG_ESP_HOSTED_SDIO_GPIO_RESET_SLAVE={hosted['reset_pin']}",
+            "CONFIG_ESP_HOSTED_SDIO_RESET_ACTIVE_" + ("HIGH" if hosted["reset_active_high"] else "LOW") + "=y",
+            "",
+        ]
 
     # usb_mode already computed above for console selection
     if usb_mode in ("otg", "device"):  # "device" is the legacy name for "otg"

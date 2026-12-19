@@ -227,6 +227,17 @@ config DUNEOS_DRV_WIFI
         function-pointer ABI, not a file interface.
         Enable wifi_daemon.dap to connect at boot via /sd/wifi.conf.
 
+config DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO
+    bool "WiFi through an ESP32-C6 companion (ESP-Hosted over SDIO)"
+    default n
+    depends on DUNEOS_DRV_WIFI
+    help
+        The radio is not on the chip: hal_wifi_hosted.c drives an ESP32-C6 over
+        an SDIO link through the esp_hosted host and esp_wifi_remote managed
+        components (platform/esp_idf/duneos_hosted). bspgen sets it from
+        `wifi.transport: esp_hosted_sdio` in board.yaml; the other `wifi`
+        symbols are emitted with it.
+
 config DUNEOS_DRV_RAW80211
     bool "Raw 802.11 frame injection (/dev/raw80211)"
     default n
