@@ -83,5 +83,9 @@ def test_every_shell_command_under_apps_system_bin_is_in_the_flash_image(name):
                 if p.endswith("/duneos.yaml")}
     assert len(commands) > 25, commands
     apps = set(tracked_yaml(f"profiles/{name}/profile.yaml")["apps_flash"])
-    missing = commands - apps - FLASH_EXEMPT.get(name, set())
+    board = tracked_yaml(f"profiles/{name}/profile.yaml")["board"]
+    cfg = tracked_yaml(f"boards/{board}/board.yaml")
+    cfg = cfg.get("board", cfg) or {}
+    no_companion = set() if cfg.get("companions") else {"fwupd"}   # ADR 076
+    missing = commands - apps - FLASH_EXEMPT.get(name, set()) - no_companion
     assert not missing, sorted(missing)

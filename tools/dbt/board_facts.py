@@ -204,6 +204,38 @@ def has_wifi(board: dict) -> bool:
     return board.get("wifi") is True or wifi_hosted(board) is not None
 
 
+# ---- Companion chips (PORT-P4-10) -------------------------------------------
+# A `companions:` list names every chip beside the main one whose firmware DuneOS ships and
+# offers to update. The catalogue (firmware/catalogue.yaml, tools/dbt/firmware.py) is the other
+# half: an entry's `image` and `version` must agree with it.
+COMPANION_KEYS = ("id", "chip", "role", "transport", "update", "image", "version", "max_size")
+COMPANION_REQUIRED_KEYS = COMPANION_KEYS[:-1]
+COMPANION_ID = r"[a-z0-9_]+"
+COMPANION_ROLES = ("radio",)
+COMPANION_MAX = 4
+# The block of board.yaml that carries the link an entry's firmware travels over.
+COMPANION_TRANSPORT_WIFI = "wifi"
+COMPANION_TRANSPORTS = (COMPANION_TRANSPORT_WIFI,)
+# Update backends the kernel implements. The others in the catalogue are interface only.
+BACKEND_ESP_HOSTED_OTA = "esp_hosted_ota"
+COMPANION_BACKENDS = (BACKEND_ESP_HOSTED_OTA,)
+# What a failed update leaves behind; the numbers are duneos/companion.h COMPANION_RECOVERY_*.
+RECOVERY_CLASSES = ("none", "physical", "automatic")
+
+
+def companions(board: dict) -> list:
+    """The `companions:` entries of a board, [] when it declares none."""
+    inner = board.get("board")
+    if isinstance(inner, dict):   # board.yaml as parsed keeps everything under `board:`
+        board = inner
+    entries = board.get("companions")
+    return entries if isinstance(entries, list) else []
+
+
+def has_companions(board: dict) -> bool:
+    return bool(companions(board))
+
+
 def has_backlight(board: dict) -> bool:
     disp = board.get("display")
     return bool(disp) and display_bl_pin(disp) >= 0

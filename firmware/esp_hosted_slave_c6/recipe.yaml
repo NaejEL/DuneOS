@@ -1,0 +1,13 @@
+# How `dbt companion build esp_hosted_slave_c6_sdio` builds the ESP32-C6 esp_hosted slave.
+# The version below must equal the board's `companions[].version` and the host component pin
+# (boards/guition-jc4880p443c/board.yaml, kernel dependencies): tools/dbt/tests/test_companion_pins.py.
+package: espressif/esp_hosted
+version: 2.11.7
+subdir: slave
+chip: esp32c6
+# Applied after the upstream's sdkconfig.defaults and sdkconfig.defaults.esp32c6 (the SDIO
+# transport, WiFi and BLE capabilities 0xd are upstream's C6 default).
+sdkconfig_overlay: sdkconfig.duneos
+# The component versions the slave's own manifest resolves to, committed so a build next year
+# gets the same ones.
+lock: dependencies.lock

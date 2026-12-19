@@ -102,6 +102,9 @@ static uint32_t dev_node_perm(const char *node)
     /* SETTINGS-05: reading the card's state is FS_READ; the actions ask for
      * FS_WRITE themselves, at call time (drv_sdctl.c). */
     if (named(node, len, "sdctl"))         return DUNEOS_PERM_FS_READ;
+#ifdef CONFIG_DUNEOS_DRV_COMPANION
+    if (numbered(node, len, "companion"))  return DUNEOS_PERM_FIRMWARE;
+#endif
     if (named(node, len, "null") || named(node, len, "zero") ||
         named(node, len, "klog") || named(node, len, "shellpipe") ||
         named(node, len, "logic0"))        return 0;

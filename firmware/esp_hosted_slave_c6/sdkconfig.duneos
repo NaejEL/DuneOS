@@ -1,0 +1,2 @@
+# Reproducible image: no build path or timestamp in the binary, so two machines hash the same.
+CONFIG_APP_REPRODUCIBLE_BUILD=y

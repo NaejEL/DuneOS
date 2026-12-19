@@ -19,6 +19,9 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
   name          string   Board identifier (directory name, no spaces)
   cpu           string   esp32s3 | esp32 | esp32s2 | esp32c3
   flash_size_mb int
+  sysbin_size_kb int     Optional: the sysbin partition's size, a multiple of 4 and at least
+                         1024 (default 1024). A board that carries a companion chip's firmware
+                         image in flash needs the room.
   psram_size_mb int      0 if no PSRAM
   psram_type    string   opi | qspi | hex   (ignored if psram_size_mb == 0; hex is the
                          ESP32-P4's only mode and its default there, opi elsewhere)
@@ -101,6 +104,15 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
       reset_pin: N                 `wifi: true` on an esp32p4 is refused.
       reset_active_high: bool
       freq_khz: 20000 | 40000
+  companions:          Other chips whose firmware DuneOS ships and updates (PORT-P4-10): a list,
+      - id: c6         each entry naming the link (`transport`, a declared block: `wifi`),
+        chip: esp32c6  the update backend and the catalogue image and version
+        role: radio    (firmware/catalogue.yaml; a name or version it does not carry is
+        transport: wifi  refused). A `wifi.transport: esp_hosted_*` without its entry is
+        update: esp_hosted_ota  refused. Emits CONFIG_DUNEOS_DRV_COMPANION and the
+        image: esp_hosted_slave_c6_sdio  DUNEOS_COMPANION* facts; a board without the
+        version: 2.11.7  key emits none of them. `max_size` (bytes) overrides the
+        max_size: N    catalogue's slot size for this board.
   display:
       driver: st7789 | ili9341 | ...
       width: N
@@ -165,7 +177,7 @@ from datetime import datetime, timezone
 # sys.path when it is run directly; the insert covers being loaded by path
 # (tools/dbt/tests load it with spec_from_file_location).
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from dbt import board_facts  # noqa: E402
+from dbt import board_facts, firmware  # noqa: E402
 from dbt.input_map import (  # noqa: E402
     BATCH_CLAMP,
     InputTopologyError,
@@ -212,7 +224,7 @@ KNOWN_BOARD_KEYS = {
     # identity / toolchain selection
     "name", "cpu", "arch", "sdk", "qemu",
     # memory and flash
-    "flash_size_mb", "psram_size_mb", "psram_type", "psram_kernel_exec", "psram_app_exec",
+    "flash_size_mb", "sysbin_size_kb", "psram_size_mb", "psram_type", "psram_kernel_exec", "psram_app_exec",
     "main_task_stack", "chip_rev_min",
     # console and boot
     "console", "recovery_pin", "pwr_enable_pin",
@@ -222,7 +234,7 @@ KNOWN_BOARD_KEYS = {
     "uart", "i2c", "spi", "usb", "gpio_expanders", "logic", "audio", "ir",
     "sd_card", "has_sd", "display", "leds", "buttons", "encoder",
     "keyboard", "keyboard_matrix", "battery", "charger", "network", "wifi",
-    "power",
+    "power", "companions",
     # `lora` and `rfid` are read by dbt's boardgen (the `radio` and `nfc`
     # capabilities), not by bspgen
     "lora", "rfid",
@@ -535,6 +547,96 @@ def validate_wifi(board: dict, yaml_path: Path) -> None:
                     f"peripherals cannot share one pin.")
 
 
+def validate_companions(board: dict, yaml_path: Path) -> None:
+    entries = board.get("companions")
+    where = f"'{yaml_path}' companions"
+    hosted = board_facts.wifi_hosted(board)
+    if entries is None:
+        if hosted:
+            die(f"{where}: `wifi.transport: {hosted['transport']}` implies a companion chip "
+                f"and the board declares no `companions:` entry for it. Add one with "
+                f"transport: wifi, update and image from firmware/catalogue.yaml.")
+        return
+    if not isinstance(entries, list) or not entries:
+        die(f"{where} must be a non-empty list of mappings, got {entries!r}.")
+    if len(entries) > board_facts.COMPANION_MAX:
+        die(f"{where} lists {len(entries)} entries, at most {board_facts.COMPANION_MAX}.")
+    try:
+        catalogue = firmware.load_catalogue()
+    except firmware.CatalogueError as exc:
+        die(str(exc))
+    ids = set()
+    seen_transports = {}
+    for i, entry in enumerate(entries):
+        at = f"{where}[{i}]"
+        if not isinstance(entry, dict):
+            die(f"{at} must be a mapping, got {entry!r}.")
+        unknown = sorted(k for k in entry if k not in board_facts.COMPANION_KEYS)
+        if unknown:
+            hints = []
+            for k in unknown:
+                close = difflib.get_close_matches(str(k), board_facts.COMPANION_KEYS, n=1,
+                                                  cutoff=0.6)
+                hints.append(f"companions.{k}" + (f" (did you mean '{close[0]}'?)" if close else ""))
+            die(f"{at} has unknown key(s): {', '.join(hints)}. "
+                f"Valid: {', '.join(board_facts.COMPANION_KEYS)}")
+        for key in board_facts.COMPANION_REQUIRED_KEYS:
+            if not isinstance(entry.get(key), str) or not entry[key]:
+                die(f"{at}.{key} is required and must be a string, got {entry.get(key)!r}.")
+        cid = entry["id"]
+        if not re.fullmatch(board_facts.COMPANION_ID, cid):
+            die(f"{at}.id must match {board_facts.COMPANION_ID}, got {cid!r}.")
+        if cid in ids:
+            die(f"{at}.id '{cid}' is declared twice; each companion has its own id.")
+        ids.add(cid)
+        if entry["role"] not in board_facts.COMPANION_ROLES:
+            die(f"{at}.role must be one of {', '.join(board_facts.COMPANION_ROLES)}, "
+                f"got {entry['role']!r}.")
+        transport = entry["transport"]
+        if transport not in board_facts.COMPANION_TRANSPORTS:
+            die(f"{at}.transport must name the block carrying the link, one of "
+                f"{', '.join(board_facts.COMPANION_TRANSPORTS)}, got {transport!r}.")
+        if not board.get(transport):
+            die(f"{at}.transport names the block '{transport}' and the board does not "
+                f"declare it.")
+        if transport == board_facts.COMPANION_TRANSPORT_WIFI and not hosted:
+            die(f"{at}.transport 'wifi' is a companion link only when the block is a "
+                f"mapping with wifi.transport ({', '.join(board_facts.WIFI_TRANSPORTS)}).")
+        if transport in seen_transports:
+            die(f"{at}.transport 'wifi' is already carried by {seen_transports[transport]}: one "
+                f"companion per transport link.")
+        seen_transports[transport] = at
+        if hosted and entry["chip"] != hosted.get("companion"):
+            die(f"{at}.chip {entry['chip']!r} is not the chip wifi.companion names "
+                f"({hosted.get('companion')!r}).")
+        if entry["update"] not in board_facts.COMPANION_BACKENDS:
+            die(f"{at}.update must be one of {', '.join(board_facts.COMPANION_BACKENDS)}, "
+                f"got {entry['update']!r}.")
+        image = catalogue.get(entry["image"])
+        if image is None:
+            die(f"{at}.image {entry['image']!r} is not in firmware/catalogue.yaml "
+                f"({', '.join(sorted(catalogue))}).")
+        if image["status"] != firmware.STATUS_SHIPPED:
+            die(f"{at}.image {entry['image']!r} is only planned in the catalogue: it has no "
+                f"image to update to.")
+        if image["backend"] != entry["update"] or image["chip"] != entry["chip"]:
+            die(f"{at}: image {entry['image']!r} is a {image['chip']} image for backend "
+                f"{image['backend']}, the entry says chip {entry['chip']} and update "
+                f"{entry['update']}.")
+        if entry["version"] != image["version"]:
+            die(f"{at}.version {entry['version']!r} differs from the catalogue's "
+                f"{image['version']!r} for {entry['image']}: the pinned version and the "
+                f"image move together.")
+        if "max_size" in entry:
+            size = entry["max_size"]
+            if isinstance(size, bool) or not isinstance(size, int) or size <= 0:
+                die(f"{at}.max_size must be a positive integer, got {size!r}.")
+    if hosted and not any(e["transport"] == board_facts.COMPANION_TRANSPORT_WIFI
+                          for e in entries):
+        die(f"{where}: `wifi.transport: {hosted['transport']}` implies a companion chip and "
+            f"no entry has transport: wifi.")
+
+
 POWER_KEYS = {"screen_off_s"}
 SCREEN_OFF_MAX_S = 86400
 
@@ -791,6 +893,7 @@ def validate(board: dict, yaml_path: Path) -> None:
     validate_power(board, yaml_path)
     validate_display(board, yaml_path)
     validate_backlight(board, yaml_path)
+    validate_companions(board, yaml_path)
 
     i2c_buses = board.get("i2c") or []
     if i2c_buses:
@@ -1016,6 +1119,30 @@ def generate(board: dict) -> str:
             _define("DUNEOS_WIFI_HOSTED_FREQ_KHZ", hosted["freq_khz"]),
             "",
         ]
+
+    # ----- Companion chips (PORT-P4-10) -----
+    comps = board_facts.companions(board)
+    if comps:
+        catalogue = firmware.load_catalogue()
+        lines += [
+            "/* ---------- Companion chips (firmware catalogue, /dev/companion<N>) ---------- */",
+            _define("DUNEOS_HAS_COMPANIONS", 1),
+            _define("DUNEOS_COMPANION_COUNT", len(comps)),
+        ]
+        for i, c in enumerate(comps):
+            image = catalogue[c["image"]]
+            recovery = board_facts.RECOVERY_CLASSES.index(image["recovery"])
+            lines += [
+                _define(f"DUNEOS_COMPANION{i}_ID", f'"{c["id"]}"'),
+                _define(f"DUNEOS_COMPANION{i}_CHIP", f'"{c["chip"]}"'),
+                _define(f"DUNEOS_COMPANION{i}_ROLE", f'"{c["role"]}"'),
+                _define(f"DUNEOS_COMPANION{i}_BACKEND", f'"{c["update"]}"'),
+                _define(f"DUNEOS_COMPANION{i}_IMAGE", f'"{c["image"]}"'),
+                _define(f"DUNEOS_COMPANION{i}_VERSION", f'"{c["version"]}"'),
+                _define(f"DUNEOS_COMPANION{i}_RECOVERY", recovery),
+                _define(f"DUNEOS_COMPANION{i}_MAX_SIZE", c.get("max_size", image["max_size"])),
+            ]
+        lines.append("")
 
     # ----- SD card -----
     sd = board.get("sd_card")
@@ -1579,11 +1706,23 @@ def generate_partitions(board: dict) -> str:
     # that must survive `dbt system flash` (which regenerates all of /flash).
     # Replaces the historical `storage` FAT partition, which nothing mounted.
     if flash_size_mb >= _MIN_FLASH_MB_FOR_SYSBIN:
+        sysbin_size = _SYSBIN_SIZE
+        declared = board.get("sysbin_size_kb")
+        if declared is not None:
+            if isinstance(declared, bool) or not isinstance(declared, int) \
+                    or declared < _SYSBIN_SIZE // 1024 or declared % 4:
+                die(f"board.sysbin_size_kb on board '{name}' must be an integer multiple of 4, "
+                    f"at least {_SYSBIN_SIZE // 1024}, got {declared!r}.")
+            sysbin_size = declared * 1024
         sysbin_offset   = factory_end
-        userdata_offset = sysbin_offset + _SYSBIN_SIZE
+        userdata_offset = sysbin_offset + sysbin_size
         userdata_size   = flash_bytes - userdata_offset
+        if userdata_size < _SYSBIN_SIZE:
+            die(f"board.sysbin_size_kb on board '{name}' leaves {userdata_size // 1024} KiB "
+                f"for userdata in {flash_size_mb} MB of flash; keep at least "
+                f"{_SYSBIN_SIZE // 1024} KiB.")
         lines += [
-            f"sysbin,   data, spiffs,   0x{sysbin_offset:x},  0x{_SYSBIN_SIZE:x}",
+            f"sysbin,   data, spiffs,   0x{sysbin_offset:x},  0x{sysbin_size:x}",
             f"userdata, data, spiffs,   0x{userdata_offset:x},  0x{userdata_size:x}",
         ]
     else:
@@ -1898,6 +2037,10 @@ def generate_sdkconfig_board(board: dict) -> str:
 
     if board.get("wifi") is True:
         lines += ["CONFIG_DUNEOS_DRV_WIFI=y", ""]
+
+    if board_facts.has_companions(board):
+        lines += ["# Companion chips: /dev/companion<N> (firmware catalogue, PORT-P4-10)",
+                  "CONFIG_DUNEOS_DRV_COMPANION=y", ""]
 
     hosted = board_facts.wifi_hosted(board)
     if hosted:

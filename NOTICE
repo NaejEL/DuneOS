@@ -66,6 +66,23 @@ icons                  The icon path data is used unmodified apart from the fill
                        remains with the original authors. Per-file list in
                        tools/iconproto/NOTICE.
 
+firmware/              ESP-Hosted-MCU slave firmware for the ESP32-C6 companion chip
+esp_hosted_slave_c6    (image esp_hosted_slave_c6_sdio in firmware/catalogue.yaml)
+                       Apache-2.0 (LICENSES/Apache-2.0.txt).
+                       Copyright (c) Espressif Systems (Shanghai) CO LTD.
+                       Source: https://github.com/espressif/esp-hosted-mcu, the
+                       slave/ project of the espressif/esp_hosted component
+                       2.11.7 (commit f8cb41c25a6dbcc34e2c6ce29c0916994c7b7059)
+                       from the ESP Component Registry. DuneOS does not vendor
+                       the source: `dbt companion build` rebuilds the image with
+                       ESP-IDF v6.0.1 and a committed dependencies.lock, and the
+                       registry components it pulls (iperf, iperf-cmd, wifi-cmd,
+                       ping-cmd, mqtt) keep their own licences. The image links
+                       ESP-IDF itself (Apache-2.0) and Espressif's binary
+                       Wi-Fi, Bluetooth and PHY libraries for the ESP32-C6,
+                       which ship under Espressif's own licence terms. A release
+                       carries this notice next to every companion image.
+
 Full texts are in each submodule's own licence file. ESP-IDF and the components
 pulled by the IDF component manager (kernel/duneos_kernel/idf_component.yml) are
 build inputs, not distributed here, and carry their own terms.

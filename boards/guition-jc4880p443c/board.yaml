@@ -29,6 +29,8 @@ board:
 
   # source: GSPEC p.3 "Flash size is 16MB"
   flash_size_mb: 16
+  # source: SPEC-port-p4-10 AC12(b): the C6's 1.2 MB firmware image rides in the flash image beside the apps
+  sysbin_size_kb: 3072
   # source: GSPEC p.3 "32M PSRAM", module label ESP32P4NRW32
   psram_size_mb: 32
   # source: IDF components/esp_psram/esp32p4/Kconfig.spiram offers SPIRAM_MODE_HEX only; the
@@ -226,3 +228,21 @@ board:
   #   usb otg    P4 HS controller on the second USB-C
   #   buttons    BOOT = GPIO35, a strapping pin: no recovery_pin is possible
   #   camera     MIPI-CSI OV02C10
+
+  # The ESP32-C6 is the one companion chip: DuneOS ships its esp_hosted slave firmware
+  # (firmware/catalogue.yaml) and offers its update through /dev/companion0 and `fwupd`.
+  companions:
+    # source: SPEC-port-p4-10 Scope 1; the C6 of the wifi block above
+    - id: c6
+      # source: ESPHome esp32_hosted variant ESP32C6 (agillis jc4880p443.yaml:45-54); alexex1993 board-hardware.md 2.1
+      chip: esp32c6
+      # source: UMP board_p4_pins.h:83-103; the C6 is the board's WiFi and BLE radio
+      role: radio
+      # source: SPEC-port-p4-10 Scope 1; the link is the wifi block's ESP-Hosted SDIO slot 1
+      transport: wifi
+      # source: esp_hosted 2.11.7 host_performs_slave_ota (esp_hosted_slave_ota_begin/write/end/activate)
+      update: esp_hosted_ota
+      # source: firmware/catalogue.yaml image built from espressif/esp_hosted 2.11.7 slave, SDIO, esp32c6
+      image: esp_hosted_slave_c6_sdio
+      # source: firmware/catalogue.yaml; equal to the host pin in platform/esp_idf/duneos_hosted/idf_component.yml
+      version: 2.11.7

@@ -50,8 +50,15 @@ def _wifi(**over):
     return {k: v for k, v in wifi.items() if v is not None}
 
 
+C6 = {"id": "c6", "chip": "esp32c6", "role": "radio", "transport": "wifi",
+      "update": "esp_hosted_ota", "image": "esp_hosted_slave_c6_sdio", "version": "2.11.7"}
+
+
 def _board(wifi, cpu="esp32p4", **extra):
-    return {"name": "x", "cpu": cpu, "flash_size_mb": 16, "wifi": wifi, **extra}
+    board = {"name": "x", "cpu": cpu, "flash_size_mb": 16, "wifi": wifi, **extra}
+    if isinstance(wifi, dict) and wifi.get("transport"):
+        board.setdefault("companions", [dict(C6)])
+    return board
 
 
 def _kconfig(path):

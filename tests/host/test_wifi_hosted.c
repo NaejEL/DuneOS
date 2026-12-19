@@ -60,9 +60,18 @@ esp_event_base_t WIFI_EVENT = "WIFI_EVENT";
 esp_event_base_t ESP_HOSTED_EVENT = "ESP_HOSTED_EVENT";
 const ip4_addr_t lwip_fake_any = { 0 };
 
+static char s_log[1024];
+
 void klog_write(char level, const char *tag, const char *fmt, ...)
 {
-    (void)level; (void)tag; (void)fmt;
+    (void)level; (void)tag;
+    size_t used = strlen(s_log);
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(s_log + used, sizeof(s_log) - used, fmt, ap);
+    va_end(ap);
+    if (used + 1 < sizeof(s_log))
+        strncat(s_log, "\n", sizeof(s_log) - strlen(s_log) - 1);
 }
 
 void osal_mem_info(uint32_t flags, osal_mem_info_t *out)
@@ -99,9 +108,18 @@ int esp_hosted_init(void)
     return g.hosted_init_rc;
 }
 
+static int s_fw_read_rc;
+static unsigned s_connect_calls;
+
 int esp_hosted_get_coprocessor_fwversion(esp_hosted_coprocessor_fwver_t *v)
 {
     v->major1 = 2; v->minor1 = 3; v->patch1 = 0;
+    return s_fw_read_rc;
+}
+
+int esp_hosted_connect_to_slave(void)
+{
+    s_connect_calls++;
     return ESP_OK;
 }
 
@@ -241,6 +259,7 @@ static void fresh(void)
     s_transport_started = false;
     s_handlers_registered = false;
     s_wifi_inited = false;
+    s_link_connected = false;
     s_scan_aborted = false;
     s_event_cb = NULL;
     s_rx_cb = NULL;
@@ -463,6 +482,33 @@ static void test_the_event_callback_gets_only_the_four_link_events(void)
     CHECK_INT(s_seen[1], HAL_WIFI_EVENT_STA_DISCONNECTED);
 }
 
+static void test_the_boot_log_says_what_the_slave_runs_against_the_pin(void)
+{
+    fresh();
+    s_log[0] = '\0';
+    s_fw_read_rc = ESP_OK;
+    CHECK_INT(hal_wifi_init(&STA), 0);
+    CHECK(strstr(s_log, "esp_hosted slave 2.3.0") != NULL);
+    CHECK(strstr(s_log, "pinned 2.11.7: update-available") != NULL);
+
+    fresh();
+    s_log[0] = '\0';
+    s_fw_read_rc = ESP_FAIL;
+    CHECK_INT(hal_wifi_init(&STA), 0);
+    CHECK(strstr(s_log, "slave version unreadable, pinned 2.11.7: unreadable") != NULL);
+    s_fw_read_rc = ESP_OK;
+}
+
+static void test_the_update_link_is_brought_up_once_and_left_alone_by_the_wifi_stack(void)
+{
+    fresh();
+    s_connect_calls = 0;
+    CHECK_INT(hal_wifi_hosted_link_up(), 0);
+    CHECK_INT(hal_wifi_hosted_link_up(), 0);
+    CHECK_INT(g.hosted_init_calls, 1);
+    CHECK_INT((int)s_connect_calls, 1);
+}
+
 int main(void)
 {
     test_count_is_the_reported_one_not_the_buffer_size();
@@ -479,5 +525,7 @@ int main(void)
     test_the_companions_own_association_is_dropped_and_nothing_is_stored();
     test_the_sdmmc_controller_is_created_once_whoever_asks_first();
     test_the_event_callback_gets_only_the_four_link_events();
+    test_the_boot_log_says_what_the_slave_runs_against_the_pin();
+    test_the_update_link_is_brought_up_once_and_left_alone_by_the_wifi_stack();
     return t_report("test_wifi_hosted");
 }
