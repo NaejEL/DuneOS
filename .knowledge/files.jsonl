@@ -749,7 +749,7 @@
 {"lang": "cpp", "lines": 82, "path": "libdune/src/libdune_lock.c", "sha256": "33778a1c3c6d101b183bc8e9064143ca705ccddca77b41564b27811a6816ce21", "size": 2588}
 {"lang": "cpp", "lines": 33, "path": "libdune/src/libdune_mem.c", "sha256": "c7dd249db4c0ef9033ca3af9e71ca01abb75dd708e1e0823898876bc1ea5ca0c", "size": 814}
 {"lang": "cpp", "lines": 31, "path": "libdune/src/libdune_net.c", "sha256": "4e4e2b29ba227345794360ff03e2c88698b499c03ec60df1c4c8686b7282997f", "size": 1189}
-{"lang": "cpp", "lines": 216, "path": "libdune/src/libdune_prefs.c", "sha256": "b60a74041de3c8d8718968b69fb1442cd43c7d6fdd0e7e46dbb9beaf365f7b8c", "size": 6168}
+{"lang": "cpp", "lines": 223, "path": "libdune/src/libdune_prefs.c", "sha256": "a64d41482a38c65ae1f6d5b7fb85e3e07671f76d623e86330b7205624ba56813", "size": 6510}
 {"lang": "cpp", "lines": 193, "path": "libdune/src/libdune_pthread.c", "sha256": "ecc82a196d0b73e1a4373e23135703ea83702f45287b05e816c8c0a977d7b32c", "size": 5267}
 {"lang": "cpp", "lines": 18, "path": "libdune/src/libdune_ptr.c", "sha256": "942aedef0a8e9eb4839dabb7f758d7951bbaee0b8df51b807ecdf66c2a75b487", "size": 821}
 {"lang": "cpp", "lines": 24, "path": "libdune/src/libdune_rand.c", "sha256": "4fe89916abc75f41f685a6ccf2a1c232153a0bae81b1d507511f85392370eece", "size": 505}
@@ -1218,7 +1218,7 @@
 {"lang": "cpp", "lines": 121, "path": "tests/host/test_posix_keys.c", "sha256": "6e6afb6f266dcf32a07c43ac502e66665d3180afbccd7d38b644931e1d44eb58", "size": 3774}
 {"lang": "cpp", "lines": 367, "path": "tests/host/test_posix_signal.c", "sha256": "df0fd9bc7cf5a21fdd05f3349c2fd6b819eabad9e5d669a9fc30acb444ba8f82", "size": 12760}
 {"lang": "cpp", "lines": 138, "path": "tests/host/test_posix_time.c", "sha256": "37cb4c8193e0040f6e10a4a6467993383ead83ddf3a83969420508866ebd57da", "size": 4754}
-{"lang": "cpp", "lines": 548, "path": "tests/host/test_prefs.c", "sha256": "8eba14053e0cb3d99f52e520b5f2042ca39b31f6ad8157372a4664364c9eff07", "size": 15488}
+{"lang": "cpp", "lines": 569, "path": "tests/host/test_prefs.c", "sha256": "53316b74aaa53111659d6f777752716cdaf1c0f9eb40c2c683496c0eb0995cf6", "size": 16188}
 {"lang": "cpp", "lines": 22, "path": "tests/host/test_radar_hint.c", "sha256": "f6129d7a0d59c00bec980a06f8c5bde063bb35edcb25305563ca5abbddbc0f70", "size": 709}
 {"lang": "cpp", "lines": 29, "path": "tests/host/test_radar_pace.c", "sha256": "995225b9ff2025e1543fa750d385c1dcb7314eddd5f3509a505d305c9e1c9f60", "size": 940}
 {"lang": "cpp", "lines": 117, "path": "tests/host/test_raw80211.c", "sha256": "0724da1705f5cad9f4a539ef70c1982d711d6191e67ab6d5a2e46fb9206cf21d", "size": 2842}

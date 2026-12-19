@@ -29347,11 +29347,6 @@
   },
   {
    "count": 1,
-   "dst": "KY_NLEGACY_CASES",
-   "src": "tests/host/known_yaml_cases.h"
-  },
-  {
-   "count": 1,
    "dst": "known_yaml_copy_value",
    "src": "tests/host/known_yaml_cases.h"
   },
@@ -33131,11 +33126,6 @@
    "src": "tests/host/test_known_yaml.c"
   },
   {
-   "count": 1,
-   "dst": "KY_NLEGACY_CASES",
-   "src": "tests/host/test_known_yaml.c"
-  },
-  {
    "count": 5,
    "dst": "check_store_unavailable",
    "src": "tests/host/test_known_yaml.c"
@@ -34868,6 +34858,11 @@
   {
    "count": 2,
    "dst": "test_get_matching_is_exact",
+   "src": "tests/host/test_prefs.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_reads_through_a_small_chunk",
    "src": "tests/host/test_prefs.c"
   },
   {
@@ -57411,7 +57406,6 @@
    "KNOWN_YAML_PSK_CAP",
    "KNOWN_YAML_SEED_PATH",
    "KNOWN_YAML_SSID_CAP",
-   "KY_NLEGACY_CASES",
    "LD2450_FRAME_BYTES",
    "LD2450_MAX_TARGETS",
    "LD2450_SERIAL_RATE",
@@ -60696,6 +60690,7 @@
    "test_reader_behind_oldest_is_clamped",
    "test_reading_inside_a_submodule_disturbs_no_other_path",
    "test_readme_states_the_linking_position",
+   "test_reads_through_a_small_chunk",
    "test_ready_revents_and_count",
    "test_real_symbols_c_gated_rows_resolve_to_known_bits",
    "test_real_tree_is_complete",
