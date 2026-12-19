@@ -39,6 +39,12 @@ test_app_heap
 test_wifiscan_model
 test_pn532
 test_pn532_hsu
+test_nfc_file
+test_nfc_dict
+test_nfc_card
+test_nfc_ndef
+test_nfc_names
+test_nfc_read
 test_game_intents
 test_ble_probe_model
 test_pcm_params

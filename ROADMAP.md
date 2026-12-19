@@ -1037,10 +1037,22 @@ The order is deliberate: each step reuses a bus the one before it proved.
   Status: **UID read by status-byte polling is code-complete** (NFC-01,
   `specs/SPEC-nfc-01-pn532-reader.md`): `sdk/nfc/libpn532.c` over `/dev/i2c-0`, the `nfc`
   capability (`rfid:` in `board.yaml`), and the side-loaded `nfc_read` app (UID, ATQA, SAK,
-  card-type guess), host-tested by `tests/host/test_pn532`. **Open:** block reads, then
-  emulate; the IRQ path; and the hardware run — AC13 (`PN532 v1.6` on the T-Embed with
-  `battery_daemon` still reporting) and AC14 (NTAG and MIFARE Classic 1K read; BACK within
-  1 s; second launch without a reboot) have not been run on a board.
+  card-type guess), host-tested by `tests/host/test_pn532`. **Open:** the IRQ path; and the
+  hardware run — AC13 (`PN532 v1.6` on the T-Embed with `battery_daemon` still reporting) and
+  AC14 (NTAG and MIFARE Classic 1K read; BACK within 1 s; second launch without a reboot) have
+  not been run on a board.
+  **NFC-02** ([spec](specs/SPEC-nfc-02-flipper-level-nfc.md)) takes it to Flipper level in
+  five slices. Delivered on the host and build gates (PR1 + PR2: AC1-AC14 and AC18, plus the
+  saved list and NDEF view of AC15-AC16): the pure `sdk/nfc` core (`.nfc` Version 4, key
+  dictionary, card model, NDEF parser, names, the read state machine), `libpn532` widened to
+  the data-exchange, register, release and target-mode commands behind a tag-opcode guard, and
+  the side-loaded `apps/user/nfc` (Read, Save, Saved with info, rename, delete and the NDEF
+  view). Host suites `test_nfc_file`, `test_nfc_dict`, `test_nfc_card`, `test_nfc_ndef`,
+  `test_nfc_names`, `test_nfc_read`. **Open:** write to magic Gen1a/Gen2 cards (PR4), Emulate
+  NDEF as a Type 4 tag and the retirement of `nfc_read` (PR5), the owner's password entry for
+  a locked NTAG (Q4), and the board runs AC21-AC25 (§6 "Pending board runs"). PN532 limits
+  stated in the user page: no ISO15693, no 125 kHz, no Classic or NTAG emulation, `08 xx xx xx`
+  UIDs only.
 - [ ] **6bis.2a — USB-CDC NFC relay (Proxmark-style, host-driven).** A userspace bridge
   (NFC-USB-01, `specs/SPEC-nfc-usb-01-pn532-usb-relay.md`) exposes the PN532 to a host PC
   over USB-CDC so libnfc (`pn532_uart`) drives it: `nfc-list`, firmware/UID, and known-key
@@ -1701,6 +1713,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 
 | Spec | Board | What is still open |
 | --- | --- | --- |
+| NFC-02 AC21-AC23 ([spec](specs/SPEC-nfc-02-flipper-level-nfc.md)) | T | Owner steps, own cards, `run nfc` from a shell with `dbt deploy` of the app. **AC21:** read a personal NTAG21x: type, UID and `Pages read = Pages total` shown; Save creates `/sd/nfc/<name>.nfc`; on a PC the file starts `Filetype: Flipper NFC device` / `Version: 4`, and a Flipper (if any) opens it; `battery_daemon` keeps reporting during the read. **AC22:** read a personal Classic 1K with the default keys, record the time; put a non-default key of the card in `/sd/nfc/assets/mf_classic_dict_user.nfc`, read again, the sector opens; Back during the dictionary run returns to the menu within 1 s; a second Read works with no reboot. **AC23:** Saved lists the files, the info screen shows them, Rename with the rotary on-screen keyboard works, Delete asks first; an NTAG holding a URL shows it in the NDEF view; a Wi-Fi NDEF tag shows SSID and key on screen and `klog` contains neither. LEG-37: a new 16 KiB app, record the stack high-water mark and `free`, look for `alloc failed`. The first real contact with the PN532 (NFC-01 AC13/AC14 were never run): a wake or reset problem in `libpn532` may surface here. AC24 (magic cards) and AC25 (emulate) wait for their slices. |
 | 25.7 ([spec](specs/SPEC-25-7-dbt-shell-run.md)) | M + T | **Passed 2026-12-18** (main `93e43421` `*-full`): `smoke.yaml` `--usb 3-2` and `3-4` `8 passed, 0 failed`, reboot OK; `run "echo hi"` `hi`, exit 0; `run "test 1 = 2"` exit 1 (`false` is not a board command: `[exit 127]`, exit 1); deploy of a CardPuter-built `snake` to T refused, exit 1. |
 | Phase 28.5 ([spec](specs/SPEC-28-5-esp-idf-decoupling.md), ADR 065) | M + T | **Partial 2026-12-18** (main `140cd52e`, headless; boots by flash and `reboot`): release profile of each board, three boots each reach the launcher; boot-stack peaks M 4532/4436/4452, T 4520/4520/4520 of 5632 (least free 1100 B; `WORST_PEAK` M raised to 4532); banner `DuneOS 0.10.0 (ABI v10)`; T `ls /sd` lists the card; no `previous reset` line, 0 alerts. Open: three cold boots by power cut (owner). |
 | EDIT-01 ([spec](specs/SPEC-edit-01.md)) | M + T | **AC19-AC21 passed 2026-12-18** (headless, `*-full`, branch at `9cb5cef0`): `edit` usage + `2`; `e13k.txt` (12289 B) too large, `ebin.bin` binary, `/sd` directory, each `1`; `run -b edit /sd/e12k.txt`, `ps` lists `edit` (M heap 16548/20480, stack 4288/6336; T 16512/20480, 3488/6336); `free` M 137348 -> 108524 B (largest 94208 -> 67584, exec pool 42992 -> 57284 / 65536, arena free 4384 -> 1564), T 231575 -> 223231 (data and heap in PSRAM); 0 `alloc failed`; `kill edit` ends it; `wc -c` 12288, no `.tmp`. 3 boots each, peaks M 4452/4484/4516, T 4520/4600/4536 of 5632 (`WORST_PEAK` T raised to 4600), 0 alerts, `test_crash` returns. **Open, human:** AC22-AC25 human: files -> a `.txt` -> Enter opens edit; type, Enter, Backspace across a line join, arrows; Esc on a dirty buffer opens the menu and Save and quit returns to files in that folder with the file selected; Esc at files' root returns to the launcher; `edit /sd/new.txt` creates a file, "Quit without saving" leaves it unchanged, typing past the 4 KiB room shows `Buffer full`; T: the knob moves one line per detent, a press edits the line through the on-screen keyboard, a hold opens the menu (Insert line below, Delete line, Save), the back key on a dirty buffer opens the quit menu; both: a saved file survives a power cycle, a `.tmp` left by an unplug during a save holds the complete new text. LEG-37: the app is new, 20 KiB pool, 6336 B stack: no watchdog or watchpoint report. |
