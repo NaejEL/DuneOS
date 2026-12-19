@@ -1101,28 +1101,28 @@ The order is deliberate: each step reuses a bus the one before it proved.
   `CONFIG_DUNEOS_DRV_IR`) whose run-to-mode2 conversion is host-tested by
   `tests/host/test_ir_mode2`, the `ir` capability, the userspace NEC / RC5 / SIRC decoders in
   `sdk/ir/ir_decode.c` host-tested by `tests/host/test_ir_decode`, and the side-loaded
-  `ir_read` app. **Transmit is code-complete too** (IR-02,
+  receive app (since replaced by `infrared`). **Transmit is code-complete too** (IR-02,
   `specs/SPEC-ir-02-infrared-transmit.md`): `/dev/lirc0` gains a `.write` of mode2 words plus
   `LIRC_SET_SEND_CARRIER`/`DUTY_CYCLE` over a new RMT-TX HAL entry
   (`duneos_hal_ir_tx_claim`/`_release`/`_send`, carrier default 38 kHz), `ir: { tx_pin: 2 }` on
   the T-Embed (GPIO2, bspgen `DUNEOS_IR_TX_PIN`), the pure userspace encoder `sdk/ir/ir_encode.c`
   round-trip host-tested through the shipped decoder (`tests/host/test_ir_encode`) and the Flipper
-  `.ir` parser `sdk/ir/ir_file.c` (`tests/host/test_ir_file`), and the side-loaded `ir_remote`
-  app. **Open:** carrier learning and capture storage (6bis.6), and the hardware runs — IR-01
+  `.ir` parser `sdk/ir/ir_file.c` (`tests/host/test_ir_file`), and the side-loaded remote
+  app (since replaced by `infrared`). **Open:** carrier learning and capture storage (6bis.6), and the hardware runs — IR-01
   AC16/AC17 (receive) and IR-02 AC12/AC13 (transmit: a reference receiver confirms a sent NEC
   button, the TX RMT channel claims/releases across ≥20 cycles with no leak) have not been run on
   a board. The CardPuter's IR hardware is still to verify: nothing in the repo documents an IR
   part on it, and its GPIO1/GPIO2 carry the radar's UART1.
   **tvbgone** (TV-B-Gone) is **code complete, hardware validation open** (`specs/SPEC-tvbgone.md`):
   a T-Embed-only side-loaded app that sweeps a built-in ~40-entry const table of NEC/RC5/SIRC
-  consumer power-toggle codes out `/dev/lirc0` (no SD file, unlike `ir_remote`), its table and
+  consumer power-toggle codes out `/dev/lirc0` (no SD file, unlike `infrared`), its table and
   sweep cursor host-tested in `tests/host/test_tvbgone` (AC4/AC5/AC6); AC8 — a nearby TV powering
   off on the T-Embed — is the open hardware run.
   **IR-03** (`specs/SPEC-ir-03-flipper-parity.md`) is **delivered on the host and build gates**: fourteen
   Flipper protocols, the streaming `.ir` reader, exact serializer and crash-safe edits
   (`tests/host/test_ir_decode`, `test_ir_encode`, `test_ir_file`, opt-in `irdb-corpus`), and the
-  `infrared` app (learn, name, save to `/sd/infrared`, browse, send, edit) which retires `ir_read`
-  and `ir_remote`. Not yet: the kernel ring, long spaces and the CardPuter transmit-only board (S3), universal
+  `infrared` app (learn, name, save to `/sd/infrared`, browse, send, edit) which retires the two earlier IR apps
+  (receive and replay). Not yet: the kernel ring, long spaces and the CardPuter transmit-only board (S3), universal
   remotes and the library fetch (S5). Board run open (§6 "Pending board runs").
 - [ ] **6bis.5 — nRF24 and BLE.** Lower priority. The nRF24 is a header accessory, not
   on-board; BLE is the ESP32-S3 radio DuneOS does not yet bring up. Both after the four above.

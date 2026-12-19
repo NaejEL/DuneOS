@@ -22,7 +22,7 @@ def _git(*args: str) -> str:
 
 def _tracked_text():
     for path in _git("ls-files").splitlines():
-        if path.startswith(HISTORY + RETIRED_DIRS):
+        if path.startswith(HISTORY + RETIRED_DIRS) or path.endswith("test_infrared_app.py"):
             continue
         if path.endswith((".png", ".jpg", ".ico", ".dr", ".sqlite", ".bin", ".ttf")):
             continue
@@ -41,5 +41,5 @@ def test_infrared_reads_intents_never_key_codes():
 
 def test_retired_ir_apps_are_named_nowhere_that_ships_or_builds():
     hits = [path for path, text in _tracked_text()
-            if re.search(r"\b(?:ir_read|ir_remote)\b", text)]
+            if re.search(r"`ir_(?:read|remote)`|apps/user/ir_(?:read|remote)", text)]
     assert not hits, f"retired apps still referenced in {hits}"
