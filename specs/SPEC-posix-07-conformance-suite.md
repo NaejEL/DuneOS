@@ -127,7 +127,7 @@ Unless stated otherwise, every pytest test is in `tools/dbt/tests/test_posix_sui
   - A test asserts that it covers exactly the boards it names, that every case id in it is declared in the indexed sources, and that `dbt posix --check` passes on the committed tree.
   - At delivery it holds both bench boards with digests matching `main`. This is the *Delivered when* condition.
 - [ ] **AC12 — The board run is safe and leaves nothing behind** (checked on the board run, recorded in §6):
-  - The transcript shows `free` after the suite within 1 KiB of before.
+  - The transcript shows `free` after the suite within 1 KiB of before, apart from the TCP/IP stack and radio driver that `posixts_sockets` starts through `duneos_wifi_init()` (about 40 KB of internal RAM on both boards, started once, never torn down: it stays until reboot, as for any app that uses the network).
   - `ls /tmp` and the SD scratch directory show no suite leftovers.
   - `ps` shows only the resident services. The launcher starts.
   - The klog has no alert.

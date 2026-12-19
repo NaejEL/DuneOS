@@ -5,6 +5,8 @@
 # then: python3 tools/dbt.py posix --record suite.log --board <board>
 # Every app ends with a POSIXTS-END line; a missing one is recorded as unresolved.
 description: Every conformance-suite app in turn, with the free heap and the klog checked around them.
+# posixts_sockets starts the TCP/IP stack and radio driver (about 40 KB of internal RAM) and nothing
+# stops them again: the `free` after the suite is lower by that much until the next reboot.
 steps:
   - kind: wait_prompt
     timeout: 60

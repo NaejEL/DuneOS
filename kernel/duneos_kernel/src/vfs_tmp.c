@@ -321,6 +321,11 @@ static int tmpfs_rename(void *ctx, const char *src, const char *dst)
         osal_mutex_unlock(s_lock);
         return -ENOENT;
     }
+    tmpfs_inode_t *victim = inode_find(dname);
+    if (victim && victim != inode) {
+        tmpfs_file_clear(&victim->file, &s_ops);
+        memset(victim, 0, sizeof(*victim));
+    }
     strlcpy(inode->name, dname, TMPFS_NAME_MAX);
     inode->file.control = tmpfs_name_is_control(inode->name);
     osal_mutex_unlock(s_lock);

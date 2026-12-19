@@ -100,19 +100,20 @@ PSX_CASE(sig_kill_probe, "kill,getpid")
 
 PSX_CASE(sig_kill_self, "kill,getpid,sigaction")
 {
-    PSX_REQUIRE(install(SIGUSR1) == 0);
+    PSX_REQUIRE(install(SIGTERM) == 0);
     errno = 0;
-    int rc = kill(getpid(), SIGUSR1);
+    int rc = kill(getpid(), SIGTERM);
     int err = errno;
-    signal(SIGUSR1, SIG_DFL);
+    signal(SIGTERM, SIG_DFL);
 #ifndef PSX_HOST
-    /* A signal to the caller itself is raise(); kill() reaches children only. */
+    /* A signal to the caller itself is raise(); kill() reaches children only, and
+     * only 0, SIGINT, SIGTERM and SIGKILL (any other number is EINVAL). */
     PSX_CHECK(rc == -1 && err == ESRCH);
     PSX_CHECK(s_caught == 0);
 #else
     (void)err;
     PSX_CHECK(rc == 0);
-    PSX_CHECK(s_caught == SIGUSR1);
+    PSX_CHECK(s_caught == SIGTERM);
 #endif
     return PSX_PASS;
 }

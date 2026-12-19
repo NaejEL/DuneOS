@@ -2923,15 +2923,11 @@ int duneos_child_stop(int pid)
     int rc = !c ? -ECHILD : (c->state != DUNEOS_CHILD_RUNNING ? -ESRCH : 0);
     if (rc == 0) {
         app_slot_t *s = (app_slot_t *)c->slot;
-        if (!s->task) {
-            rc = -EAGAIN;   /* still loading: no task to post a forced exit for */
-        } else {
-            const void *slot;
-            uint32_t    gen;
-            rc = duneos_child_request_stop(&s_children, self, pid,
-                                           DUNEOS_CHILD_EXIT_INTR, &slot, &gen);
-            if (rc == 0) target = slot_request_stop(s, SIGINT);
-        }
+        const void *slot;
+        uint32_t    gen;
+        rc = duneos_child_request_stop(&s_children, self, pid,
+                                       DUNEOS_CHILD_EXIT_INTR, &slot, &gen);
+        if (rc == 0) target = slot_request_stop(s, SIGINT);
     }
     osal_mutex_unlock(s_lock);
     if (rc != 0) return rc;
@@ -2956,8 +2952,9 @@ int duneos_kill(int pid, int sig)
     rc = duneos_child_signal(&s_children, self, pid, sig, &slot, &gen);
     if (rc == 0 && slot) {
         app_slot_t *s = (app_slot_t *)slot;
-        if (!s->task) rc = -EAGAIN;   /* still loading: no task to post a forced exit for */
-        else target = slot_request_stop(s, sig);
+        /* A child whose task has not run yet has no task to wake: the request
+         * stays pending on the slot and its first safe point ends it. */
+        target = slot_request_stop(s, sig);
     }
     osal_mutex_unlock(s_lock);
     if (rc != 0) {

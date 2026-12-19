@@ -6202,6 +6202,236 @@
   },
   {
    "count": 1,
+   "dst": "posix_spawn_file_actions_addclose",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawn_file_actions_adddup2",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawn_file_actions_destroy",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawn_file_actions_init",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 3,
+   "dst": "posix_spawnattr_destroy",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getflags",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getpgroup",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getschedparam",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getschedpolicy",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getsigdefault",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getsigmask",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 3,
+   "dst": "posix_spawnattr_init",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setflags",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setpgroup",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setschedparam",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setschedpolicy",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setsigdefault",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setsigmask",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_attr_destroy",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_attr_getdetachstate",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_attr_getstacksize",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_attr_setdetachstate",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_attr_setstacksize",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 2,
+   "dst": "pthread_condattr_destroy",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_condattr_getclock",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 2,
+   "dst": "pthread_condattr_init",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_condattr_setclock",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_getspecific",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_key_create",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_key_delete",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_mutex_destroy",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_mutex_init",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 2,
+   "dst": "pthread_mutex_lock",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_mutex_trylock",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 2,
+   "dst": "pthread_mutex_unlock",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_mutexattr_destroy",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_mutexattr_init",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 2,
+   "dst": "pthread_rwlock_init",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_rwlockattr_destroy",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_rwlockattr_init",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_setcancelstate",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_setcanceltype",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_setspecific",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_testcancel",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 3,
+   "dst": "test_the_inventory_has_no_absent_row_in_the_spawn_group",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 3,
+   "dst": "test_the_inventory_rows",
+   "src": "dbt-test.out"
+  },
+  {
+   "count": 1,
    "dst": "ESP_ERR_WIFI_NOT_INIT",
    "src": "docs/adr/001-error-model.md"
   },
@@ -55484,6 +55714,7 @@
    "cp-klog-b3.txt",
    "cp-klog1.txt",
    "cp-suite2.out",
+   "dbt-test.out",
    "docs/adr/000-process.md",
    "docs/adr/001-error-model.md",
    "docs/adr/002-osal-api.md",
