@@ -226,7 +226,7 @@
 {"lang": "other", "lines": 0, "path": "apps/user/splash/icon.svg", "sha256": "69953a47086d9aa2bca23ec730e23e5cb222b846e7987c792cb3126918f9ebdd", "size": 191}
 {"lang": "cpp", "lines": 411, "path": "apps/user/splash/splash.c", "sha256": "dced813f752505735961e6e791de8b5ce180aecb537efe624f496ad810d27090", "size": 15938}
 {"lang": "yaml", "lines": 41, "path": "apps/user/subghz/duneos.yaml", "sha256": "3e68b086ba4e3957db6609f0d9723f9a42173426ca8509a6767672a5fc28486b", "size": 1565}
-{"lang": "other", "lines": 1, "path": "apps/user/subghz/icon.svg", "sha256": "8c003eda3bbdde124add05e2e1b6eb258b0eae9a6e9b7995df0393a45a665411", "size": 727}
+{"lang": "other", "lines": 1, "path": "apps/user/subghz/icon.svg", "sha256": "47cf5a61826c60d3e20a4793d0179712832ba47374f1d966d94df695285aaed4", "size": 731}
 {"lang": "cpp", "lines": 149, "path": "apps/user/subghz/sg.h", "sha256": "365e5e35f186e3f506f63b71a083319b5a75fae0a9a58ad3316b638ba5ac0617", "size": 4640}
 {"lang": "cpp", "lines": 181, "path": "apps/user/subghz/sg_files.c", "sha256": "2bdf4d8e5bafbe4d9ddc1be8b902177b0308f0247125cf8ff1390b523654ad99", "size": 4773}
 {"lang": "cpp", "lines": 55, "path": "apps/user/subghz/sg_main.c", "sha256": "2044676018beef4b31d693e4ff6ed11360a13570c6e7e8501722492feb1b8ae9", "size": 1608}
