@@ -175,7 +175,6 @@ int esp_wifi_internal_tx(wifi_interface_t i, void *b, uint16_t len)
 }
 void esp_wifi_internal_free_rx_buffer(void *b) { free(b); }
 
-esp_err_t __real_sdmmc_host_init(void) { return g.sdmmc_real_rc; }
 
 /* ---- lwIP is never reached: the failures under test stop before it ------- */
 
@@ -429,15 +428,23 @@ static void test_the_companions_own_association_is_dropped_and_nothing_is_stored
     CHECK(g.disconnect_calls >= 1);
 }
 
-static void test_the_sdmmc_controller_that_is_already_up_is_not_a_failure(void)
+static int s_real_calls;
+esp_err_t __real_sdmmc_host_init(void) { s_real_calls++; return g.sdmmc_real_rc; }
+
+static void test_the_sdmmc_controller_is_created_once_whoever_asks_first(void)
 {
     fresh();
-    g.sdmmc_real_rc = ESP_ERR_INVALID_STATE;
-    CHECK_INT(__wrap_sdmmc_host_init(), ESP_OK);
+    s_sdmmc_host_created = false;
+    s_real_calls = 0;
     g.sdmmc_real_rc = ESP_ERR_NO_MEM;
     CHECK_INT(__wrap_sdmmc_host_init(), ESP_ERR_NO_MEM);
+    CHECK(!s_sdmmc_host_created);
     g.sdmmc_real_rc = ESP_OK;
     CHECK_INT(__wrap_sdmmc_host_init(), ESP_OK);
+    g.sdmmc_real_rc = ESP_ERR_NOT_FOUND;
+    CHECK_INT(__wrap_sdmmc_host_init(), ESP_OK);
+    CHECK_INT(__wrap_sdmmc_host_init(), ESP_OK);
+    CHECK_INT(s_real_calls, 2);
 }
 
 static int s_seen[8], s_seen_n;
@@ -470,7 +477,7 @@ int main(void)
     test_a_companion_that_never_answers_is_a_timeout();
     test_a_failed_bring_up_can_be_retried();
     test_the_companions_own_association_is_dropped_and_nothing_is_stored();
-    test_the_sdmmc_controller_that_is_already_up_is_not_a_failure();
+    test_the_sdmmc_controller_is_created_once_whoever_asks_first();
     test_the_event_callback_gets_only_the_four_link_events();
     return t_report("test_wifi_hosted");
 }

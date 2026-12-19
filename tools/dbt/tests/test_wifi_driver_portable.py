@@ -95,11 +95,11 @@ def test_no_esp_wifi_call_under_kernel_but_the_ble_probe():
 
 
 def _owners(name, src):
-    """Function names that call `name` in comment-stripped C source `src`, one per call."""
+    """Names of the functions that call `name` in comment-stripped C source `src`."""
     funcs = re.finditer(r"^[A-Za-z_][\w \*]*?\b(\w+)\([^;{]*\)\s*\{", src, flags=re.M)
     starts = [(m.start(), m.group(1)) for m in funcs]
-    return [[n for s, n in starts if s <= hit.start()][-1]
-            for hit in re.finditer(r"\b" + name + r"\s*\(", src)]
+    return sorted({[n for s, n in starts if s <= hit.start()][-1]
+                   for hit in re.finditer(r"\b" + name + r"\s*\(", src)})
 
 
 def _callers(name, sources=None):

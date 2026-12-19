@@ -73,7 +73,7 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
 file(STRINGS "${DUNEOS_BOARD_CONFIG_DIR}/sdkconfig.board" _duneos_hosted_line
      REGEX "^CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO=y$")
 if(_duneos_hosted_line)
-    list(APPEND DUNEOS_KERNEL_REQUIRES duneos_hosted) # arch/xtensa_esp32s3/hal/hal_wifi_hosted.c
+    list(APPEND DUNEOS_KERNEL_REQUIRES duneos_hosted) # arch/xtensa_esp32s3/hal/hal_wifi_hosted.c:206
 endif()
 unset(_duneos_hosted_line)
 

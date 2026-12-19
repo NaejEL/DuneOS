@@ -5646,7 +5646,7 @@
    "src": "arch/xtensa_esp32s3/hal/hal_wifi_hosted.c"
   },
   {
-   "count": 4,
+   "count": 3,
    "dst": "ESP_ERR_INVALID_STATE",
    "src": "arch/xtensa_esp32s3/hal/hal_wifi_hosted.c"
   },
@@ -40486,8 +40486,13 @@
    "src": "tests/host/test_wav.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "ESP_ERR_INVALID_STATE",
+   "src": "tests/host/test_wifi_hosted.c"
+  },
+  {
+   "count": 1,
+   "dst": "ESP_ERR_NOT_FOUND",
    "src": "tests/host/test_wifi_hosted.c"
   },
   {
@@ -40496,7 +40501,7 @@
    "src": "tests/host/test_wifi_hosted.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "__wrap_sdmmc_host_init",
    "src": "tests/host/test_wifi_hosted.c"
   },
@@ -40697,7 +40702,7 @@
   },
   {
    "count": 2,
-   "dst": "test_the_sdmmc_controller_that_is_already_up_is_not_a_failure",
+   "dst": "test_the_sdmmc_controller_is_created_once_whoever_asks_first",
    "src": "tests/host/test_wifi_hosted.c"
   },
   {
@@ -63125,7 +63130,7 @@
    "test_the_script_keeps_the_manifest_and_the_api_pointer",
    "test_the_sd_code_never_names_the_chip",
    "test_the_sdk_reader_goes_through_the_shared_unit",
-   "test_the_sdmmc_controller_that_is_already_up_is_not_a_failure",
+   "test_the_sdmmc_controller_is_created_once_whoever_asks_first",
    "test_the_sdmmc_host_is_chosen_by_the_generated_define",
    "test_the_sdmmc_slot_is_rebuilt_before_a_re_init_and_never_reset_in_place",
    "test_the_second_axis_moves_by_a_row_and_wraps",
