@@ -34,6 +34,7 @@
 #include <string.h>
 #include <sys/select.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 
 #include <duneos/bin_args.h>
@@ -43,6 +44,7 @@
 #include "duneos/ir_decode.h"
 #include "duneos/ir_encode.h"
 #include "duneos/ir_file.h"
+#include "duneos/ir_learn.h"
 #include "duneos/lirc_ioctl.h"
 #include "duneos/ui.h"
 #include "duneos/ui_action_menu.h"
@@ -59,6 +61,7 @@ extern void duneos_exit(int code);
 #define WIN          12
 #define ENT_NAME     (IR_FILE_NAME_MAX + 1)
 #define TICK_US      100000
+#define JOIN_TICK_US 20000
 #define SIRC_GAP_US  30000
 #define ASSETS_DIR   ROOT_DIR "/assets"
 #define SWEEP_GAP_US 120000
@@ -110,7 +113,9 @@ static confirm_t s_confirm;
 
 static char s_dir[IR_PATH_MAX];
 static char s_remote[IR_PATH_MAX];
+#if DUNEOS_IR_HAS_RX
 static bool s_in_remote_flow;
+#endif
 
 typedef struct {
     char name[ENT_NAME];
@@ -136,6 +141,7 @@ static int s_txfd = -1;
 static const char *s_uni_title;
 
 /* the capture */
+#if DUNEOS_IR_HAS_RX
 static int s_irfd = -1;
 static size_t s_wn;
 static bool s_wover;
@@ -143,6 +149,12 @@ static bool s_have;
 static ir_file_record_t s_cap;
 static ir_frame_t s_capframe;
 static int s_learned;
+static ir_learn_raw_t s_raw;
+static bool s_raw_open;
+static uint32_t s_raw_tmo;
+static uint64_t s_raw_end_us;
+static uint64_t s_frame_t0_us;
+#endif
 
 static const char *ctl(uint8_t intent)
 {
@@ -857,6 +869,7 @@ static void files_select(void)
     else open_remote(p);
 }
 
+#if DUNEOS_IR_HAS_RX
 /* ----- learning ---------------------------------------------------------------------- */
 
 static void learn_draw_wait(void)
@@ -881,6 +894,7 @@ static void learn_close_rx(void)
 {
     if (s_irfd >= 0) close(s_irfd);
     s_irfd = -1;
+    s_raw_open = false;
 }
 
 static void learn_start_rx(void)
@@ -888,6 +902,7 @@ static void learn_start_rx(void)
     s_wn = 0;
     s_wover = false;
     s_have = false;
+    s_raw_open = false;
     if (s_irfd >= 0) {
         uint32_t drop[32];
         while (read(s_irfd, drop, sizeof(drop)) > 0) { }
@@ -955,12 +970,35 @@ static void learn_show_capture(void)
     draw_menu();
 }
 
-static void learn_frame(void)
+static uint64_t now_us(void)
+{
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (uint64_t)t.tv_sec * 1000000u + (uint64_t)t.tv_nsec / 1000u;
+}
+
+static void learn_raw_close(void)
+{
+    s_raw_open = false;
+    if (s_raw.n < 3) return;
+    ir_file_record_raw(&s_cap, "", s_dur, s_raw.n, 38000, 330000);
+    s_have = true;
+    learn_show_capture();
+}
+
+/* Frames closer than IR_LEARN_JOIN_US to the last one belong to the same signal. */
+static void learn_raw_tick(uint64_t t)
+{
+    if (s_raw_open && t - s_raw_end_us + s_raw_tmo >= IR_LEARN_JOIN_US) learn_raw_close();
+}
+
+static void learn_frame(uint32_t timeout_us, uint64_t t_end)
 {
     size_t n = s_wn;
     s_wn = 0;
     if (s_wover) {
         s_wover = false;
+        s_raw_open = false;
         show_msg("Too long", "That signal does not\nfit. Try again.", MODE_LEARN);
         return;
     }
@@ -968,18 +1006,22 @@ static void learn_frame(void)
     size_t first = LIRC_IS_PULSE(s_words[0]) ? 0 : 1;
     size_t cnt = n - first;
     if (cnt < 3) return;
-    if (ir_decode(s_words + first, cnt, &s_capframe) == 0) {
+    if (!s_raw_open && ir_decode(s_words + first, cnt, &s_capframe) == 0) {
         ir_file_record_parsed(&s_cap, "", &s_capframe);
         s_have = true;
         learn_show_capture();
         return;
     }
-    size_t d = 0;
-    for (size_t i = first; i < n && d < IR_FILE_RAW_MAX; i++) s_dur[d++] = LIRC_VALUE(s_words[i]);
-    if (d % 2 == 0) d--;
-    ir_file_record_raw(&s_cap, "", s_dur, d, 38000, 330000);
-    s_have = true;
-    learn_show_capture();
+    uint32_t gap = ir_learn_gap_us(s_raw_tmo, s_raw_end_us, s_frame_t0_us);
+    if (!s_raw_open) ir_learn_raw_init(&s_raw, s_dur, IR_FILE_RAW_MAX);
+    if (ir_learn_raw_append(&s_raw, s_words + first, cnt, gap) != 0) {
+        s_raw_open = false;
+        show_msg("Too long", "That signal does not\nfit. Try again.", MODE_LEARN);
+        return;
+    }
+    s_raw_open = true;
+    s_raw_tmo = timeout_us ? timeout_us : LIRC_DUNEOS_TIMEOUT_MAX_US;
+    s_raw_end_us = t_end;
 }
 
 static void learn_poll(void)
@@ -988,10 +1030,18 @@ static void learn_poll(void)
     for (;;) {
         ssize_t got = read(s_irfd, buf, sizeof(buf));
         if (got <= 0) return;
+        uint64_t t = now_us();
+        learn_raw_tick(t);
+        if (s_mode != MODE_LEARN) return;
         for (size_t i = 0; i < (size_t)got / sizeof(buf[0]); i++) {
             uint32_t w = buf[i];
             if (LIRC_IS_OVERFLOW(w)) { s_wover = true; continue; }
-            if (LIRC_IS_TIMEOUT(w)) { learn_frame(); if (s_mode != MODE_LEARN) return; continue; }
+            if (LIRC_IS_TIMEOUT(w)) {
+                learn_frame(LIRC_VALUE(w), t);
+                if (s_mode != MODE_LEARN) return;
+                continue;
+            }
+            if (s_wn == 0) s_frame_t0_us = t;
             if (s_wn < IR_FILE_RAW_MAX) s_words[s_wn++] = w;
             else s_wover = true;
         }
@@ -1026,6 +1076,14 @@ static void learn_save_button(const char *raw_name)
     s_learned++;
     learn_wait();
 }
+#else
+/* A board with no receiver cannot learn: nothing below is reachable, and none of it is linked. */
+#define learn_begin(new_remote) ((void)(new_remote))
+#define learn_wait()            ((void)0)
+#define learn_finish()          ((void)0)
+#define learn_save_button(n)    ((void)(n))
+#define learn_poll()            ((void)0)
+#endif
 
 /* ----- name submissions ------------------------------------------------------------ */
 
@@ -1108,9 +1166,11 @@ static void name_intent(const duneos_intent_t *it)
 static void menu_pick(int id)
 {
     switch (id) {
+#if DUNEOS_IR_HAS_RX
     case A_LEARN:
         learn_begin(true);
         break;
+#endif
     case A_SAVED:
         files_open_dir(ROOT_DIR);
         break;
@@ -1123,6 +1183,7 @@ static void menu_pick(int id)
     case A_U_PROJECTOR:
         uni_open(id - A_U_TV);
         break;
+#if DUNEOS_IR_HAS_RX
     case A_SAVE:
         ask_name(NAME_BUTTON, "Name this button", NULL);
         break;
@@ -1139,6 +1200,7 @@ static void menu_pick(int id)
     case A_DONE:
         learn_finish();
         break;
+#endif
     case A_SEND:
         do_send_current();
         break;
@@ -1148,9 +1210,11 @@ static void menu_pick(int id)
     case A_DELETE:
         confirm(CF_DELETE_BUTTON, "Delete this button?");
         break;
+#if DUNEOS_IR_HAS_RX
     case A_ADD:
         learn_begin(false);
         break;
+#endif
     case A_RENAME_REMOTE: {
         const char *b = strrchr(s_remote, '/');
         char cur[ENT_NAME];
@@ -1366,6 +1430,7 @@ static int headless_send(const char *file, const char *button)
     return 0;
 }
 
+#if DUNEOS_IR_HAS_RX
 static int headless_learn(int seconds)
 {
     int fd = open(DUNEOS_IR_DEV, O_RDONLY | O_NONBLOCK);
@@ -1375,46 +1440,81 @@ static int headless_learn(int seconds)
     }
     uint32_t to = LIRC_DUNEOS_TIMEOUT_MAX_US;
     ioctl(fd, LIRC_SET_REC_TIMEOUT, &to);
+    ir_learn_raw_t raw;
+    ir_learn_raw_init(&raw, s_dur, IR_FILE_RAW_MAX);
+    bool open_raw = false, over = false;
     size_t n = 0;
-    bool over = false;
+    uint64_t end_us = 0, t0_us = 0;
     int rc = 1;
-    for (int ticks = seconds * 10; ticks > 0; ticks--) {
+    uint64_t deadline = now_us() + (uint64_t)seconds * 1000000u;
+    while (now_us() < deadline || open_raw) {
         fd_set rf;
         FD_ZERO(&rf);
         FD_SET(fd, &rf);
-        struct timeval tv = { 0, TICK_US };
-        if (duneos_input_select(fd + 1, &rf, &tv) <= 0) continue;
+        struct timeval tv = { 0, open_raw ? JOIN_TICK_US : TICK_US };
+        int sel = duneos_input_select(fd + 1, &rf, &tv);
+        uint64_t t = now_us();
+        if (open_raw && t - end_us + s_raw_tmo >= IR_LEARN_JOIN_US) break;
+        if (sel <= 0) continue;
         uint32_t buf[32];
         ssize_t got;
-        bool frame = false;
-        while (!frame && (got = read(fd, buf, sizeof(buf))) > 0) {
+        while ((got = read(fd, buf, sizeof(buf))) > 0) {
             for (size_t i = 0; i < (size_t)got / sizeof(buf[0]); i++) {
                 uint32_t w = buf[i];
                 if (LIRC_IS_OVERFLOW(w)) { over = true; continue; }
-                if (LIRC_IS_TIMEOUT(w)) { frame = true; break; }
-                if (n < IR_FILE_RAW_MAX) s_words[n++] = w;
-                else over = true;
+                if (!LIRC_IS_TIMEOUT(w)) {
+                    if (n == 0) t0_us = t;
+                    if (n < IR_FILE_RAW_MAX) s_words[n++] = w;
+                    else over = true;
+                    continue;
+                }
+                size_t first = n > 0 && LIRC_IS_PULSE(s_words[0]) ? 0 : 1;
+                size_t cnt = n > first ? n - first : 0;
+                bool usable = n >= 4 && cnt >= 3;
+                ir_frame_t f;
+                if (over) {
+                    say("error: overflow\r\n");
+                    close(fd);
+                    return 1;
+                }
+                if (usable && !open_raw && ir_decode(s_words + first, cnt, &f) == 0) {
+                    say("%s %X %X\r\n", ir_proto_name(f.proto), (unsigned)f.address,
+                        (unsigned)f.command);
+                    close(fd);
+                    return 0;
+                }
+                if (usable) {
+                    uint32_t gap = ir_learn_gap_us(s_raw_tmo, end_us, t0_us);
+                    if (ir_learn_raw_append(&raw, s_words + first, cnt, gap) != 0) {
+                        say("error: overflow\r\n");
+                        close(fd);
+                        return 1;
+                    }
+                    open_raw = true;
+                    s_raw_tmo = LIRC_VALUE(w) ? LIRC_VALUE(w) : LIRC_DUNEOS_TIMEOUT_MAX_US;
+                    end_us = t;
+                }
+                n = 0;
             }
         }
-        if (!frame) continue;
-        size_t first = n > 0 && LIRC_IS_PULSE(s_words[0]) ? 0 : 1;
-        ir_frame_t f;
-        if (over) {
-            say("error: overflow\r\n");
-        } else if (n >= 4 && n - first >= 3 && ir_decode(s_words + first, n - first, &f) == 0) {
-            say("%s %X %X\r\n", ir_proto_name(f.proto), (unsigned)f.address, (unsigned)f.command);
-            rc = 0;
-        } else {
-            say("raw %u\r\n", (unsigned)(n > first ? n - first : 0));
-            rc = 0;
-        }
-        close(fd);
-        return rc;
     }
     close(fd);
-    say("timeout\r\n");
+    if (open_raw) {
+        say("raw %u\r\n", (unsigned)raw.n);
+        rc = 0;
+    } else {
+        say("timeout\r\n");
+    }
+    return rc;
+}
+#else
+static int headless_learn(int seconds)
+{
+    (void)seconds;
+    say("error: no receiver (%d)\r\n", ENODEV);
     return 1;
 }
+#endif
 
 static int headless(int argc, char **argv)
 {
@@ -1454,14 +1554,27 @@ void app_main(void)
         FD_ZERO(&rf);
         FD_SET(ifd, &rf);
         int maxfd = ifd;
+#if DUNEOS_IR_HAS_RX
         bool rx = s_mode == MODE_LEARN && s_irfd >= 0;
         if (rx) {
             FD_SET(s_irfd, &rf);
             if (s_irfd > maxfd) maxfd = s_irfd;
         }
+#endif
+#if DUNEOS_IR_HAS_RX
+        struct timeval tv = { 0, s_raw_open ? JOIN_TICK_US : TICK_US };
+#else
         struct timeval tv = { 0, TICK_US };
-        if (duneos_input_select(maxfd + 1, &rf, &tv) <= 0) continue;
+#endif
+        if (duneos_input_select(maxfd + 1, &rf, &tv) <= 0) {
+#if DUNEOS_IR_HAS_RX
+            if (rx) learn_raw_tick(now_us());
+#endif
+            continue;
+        }
+#if DUNEOS_IR_HAS_RX
         if (rx && FD_ISSET(s_irfd, &rf)) learn_poll();
+#endif
         if (!FD_ISSET(ifd, &rf)) continue;
 
         duneos_intent_t it[INPUT_INTENT_BATCH_MAX];

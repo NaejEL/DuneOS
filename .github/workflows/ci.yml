@@ -141,7 +141,8 @@ jobs:
           # SUBGHZ-04 slices 3 and 4 added 2 (the subghz app declares FS_READ for its bin args, its embedded manifest nests within the bound) and raised it by 2; test_sub_decode, test_sub_encode and test_sub_region are host C suites, which have no CI floor.
           # IR-03 added 2 (infrared reads intents only, the IR apps keep distinct glyphs) and raised it by 2.
           # RETIRE-RADIO removed 6 (per-app parametrized cases of the five retired radio apps; collection 3073 to 3067) and lowered it by 6.
-          FLOOR=2389
+          # RADIO-FOLLOWUP-01 added 2 (the infrared learn path stays inside the receiver guard, the headless answer on a board with no receiver) and raised it by 2; test_ir_learn is a host C suite, which has no CI floor.
+          FLOOR=2391
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

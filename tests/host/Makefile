@@ -15,7 +15,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_wifiscan_model test_game_intents test_pn532 test_pn532_hsu \
            test_nfc_file test_nfc_dict test_nfc_card test_nfc_ndef test_nfc_names test_nfc_read \
            test_nfc_write test_nfc_emulate test_nfc_probe \
-           test_pcm_params test_es8311_seq test_tone test_ir_mode2 test_ir_decode test_launcher_core test_launcher_model \
+           test_pcm_params test_es8311_seq test_tone test_ir_mode2 test_ir_decode test_ir_learn test_launcher_core test_launcher_model \
            test_ble_probe_model test_ir_encode test_ir_file test_sub_file test_sub_capture \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
            test_tvbgone test_usb_boot_mode test_usb_touch test_splash_geom test_osal_mem \
@@ -812,6 +812,12 @@ test_ir_decode: test_ir_decode.c $(IR_SDK)/ir_decode.c $(IR_HDRS) \
                 $(KINC)/duneos/lirc_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(IR_SDK)/include -I$(KINC) \
 	    test_ir_decode.c $(IR_SDK)/ir_decode.c -o $@
+
+# RADIO-FOLLOWUP-01: the frames of one learned signal joined into a raw record.
+test_ir_learn: test_ir_learn.c $(IR_SDK)/ir_learn.c $(IR_SDK)/include/duneos/ir_learn.h \
+               $(KINC)/duneos/lirc_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(IR_SDK)/include -I$(KINC) \
+	    test_ir_learn.c $(IR_SDK)/ir_learn.c -o $@
 
 # IR-02: the shipped encoders, round-tripped through the shipped decoder — one
 # build links both so a timing constant that drifts between them fails here.
