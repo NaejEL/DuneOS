@@ -7,13 +7,17 @@ required_abi_version: 7
 # launches declare their own perms; the shell's mask is NOT transitive.
 #   UART (2) + FS_READ (32) + FS_WRITE (64) = 98
 permissions: 98
-# stack_size OVERRIDE (the interpreter is recursive, so dbt cannot size it):
-# every command runs as a child in a task of its own (ADR 059), so the stack holds only
-# the interpreter — run_script→run_pipeline→run_stage, `source` and `$(…)` nested
-# once and twice — plus the VFS→sink→CDC write chain. ADR 059 holds the sum
-# (about 10.4 KiB on the deepest path: `source` of a script that runs `$(…)`).
-# SCRIPT-01 re-summed it with functions as levels: 10656 B (ADR 037 addendum).
+# stack_size OVERRIDE (the interpreter is recursive, so dbt cannot size it): a board
+# without PSRAM keeps the SCRIPT-01 interpreter in this shell, and every command runs as
+# a child in a task of its own (ADR 059), so the stack holds the interpreter —
+# run_script, run_pipeline, run_stage, `source` and `$(...)` nested once and twice —
+# plus the VFS, sink and CDC write chain (about 10.4 KiB on the deepest path, ADR 059;
+# ADR 037's SCRIPT-01 addendum has the sum with functions as levels: 10656 B).
 stack_size: 11264
+# A board with PSRAM builds the shell as a line runner that hands every scripting line
+# to /bin/sh (ADR 074): one command's launch and the wait/write chain, 4464 B + 2048 B
+# margin, rounded up to 512. A dbt-only field, as heap_size_psram is.
+stack_size_psram: 6656
 # /dev/ttyUSB0 exists only when the board enables TinyUSB CDC; dbt skips this
 # app elsewhere and `dbt system check` refuses a profile starting it.
 capabilities:

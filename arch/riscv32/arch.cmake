@@ -82,7 +82,9 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_driver_i2c      # hal_i2c.c
     esp_driver_spi      # hal_spi.c
     esp_partition       # hal_flash.c
-    esp_driver_sdspi    # kernel/duneos_kernel/src/vfs.c
+    esp_driver_sdspi    # kernel/duneos_kernel/src/vfs.c (SPI SD)
+    esp_driver_sdmmc    # kernel/duneos_kernel/src/vfs.c (SDMMC SD, boards that declare it)
+    sdmmc               # sd_pwr_ctrl_by_on_chip_ldo.h
     esp_adc             # hal_adc.c
     esp_timer           # hal_time.c
     esp_driver_ledc     # hal_pwm.c

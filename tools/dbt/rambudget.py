@@ -217,8 +217,33 @@ def boots_wifi(profile: dict) -> bool:
     return "wifi_daemon" in services(profile)
 
 
-def scenarios(profile: dict) -> list[tuple[str, list[str], bool]]:
-    """(label, resident apps, gating)."""
+S4_LABEL = "S4 script (sh and one command beside the boot set)"
+
+
+def _is_bin(name: str) -> bool:
+    from .system import _app_entry
+    entry = _app_entry(name)
+    return entry is not None and entry[0].parent.name == "bin"
+
+
+def ships_sh(profile: dict) -> bool:
+    return "sh" in list(profile.get("apps_flash", [])) + list(profile.get("apps_sd", []))
+
+
+def s4_candidates(profile: dict, is_bin=None) -> list[str]:
+    """The flash bins a script line may start beside `sh`: every bin of the profile's
+    flash image that is not already resident."""
+    is_bin = _is_bin if is_bin is None else is_bin
+    s1 = services(profile)
+    return [n for n in profile.get("apps_flash", [])
+            if n != "sh" and n not in s1 and is_bin(n)]
+
+
+def scenarios(profile: dict, sizes: dict[str, int] | None = None,
+              is_bin=None) -> list[tuple[str, list[str], bool]]:
+    """(label, resident apps, gating). `sizes` maps an app to its exec bytes: with it
+    the S4 scenario adds the flash bin of the largest exec (ties go to the name
+    that sorts first); without it S4 lists `sh` alone."""
     s1 = services(profile)
     out = [("S1 boot", s1, True)]
     if "iconcache" in profile.get("apps_flash", []):
@@ -231,6 +256,16 @@ def scenarios(profile: dict) -> list[tuple[str, list[str], bool]]:
         # wifi_daemon and the WiFi stack still up.
         out.append((WIFI_UP_LABEL,
                     s1 + (["wifi_daemon"] if "wifi_daemon" not in s1 else []), True))
+    if ships_sh(profile):
+        # SCRIPT-04: a resident shell hands a line to /bin/sh, which then starts a
+        # command: the boot set, sh and that command are resident at once. On a board
+        # with PSRAM the line is any scripting line; on one without, only a SCRIPT-04
+        # construct (`( list )`, a job, `wait`), the shell running the rest itself.
+        names = s1 + (["sh"] if "sh" not in s1 else [])
+        known = [n for n in s4_candidates(profile, is_bin) if sizes and n in sizes]
+        if known:
+            names.append(sorted(known, key=lambda n: (-sizes[n], n))[0])
+        out.append((S4_LABEL, names, True))
     return out
 
 
@@ -367,7 +402,7 @@ def _scenario_checks(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | Non
 
 
 def check_scenarios(profile: dict, cap: dict, built: dict, unbuilt: list[str],
-                    out=print) -> int:
+                    out=print, sizes: dict[str, int] | None = None, is_bin=None) -> int:
     failures = 0
     used: set[int] = set()
     for name in unbuilt:
@@ -375,7 +410,7 @@ def check_scenarios(profile: dict, cap: dict, built: dict, unbuilt: list[str],
             f"(dbt system build --profile {profile['name']})")
         failures += 1
 
-    for label, names, gating in scenarios(profile):
+    for label, names, gating in scenarios(profile, sizes, is_bin):
         apps = [built[n] for n in names if n in built]
         out(f"  RAM budget — {label}: {len(apps)} app(s)")
         scenario_failed = False
@@ -431,7 +466,7 @@ def locate_elf(name: str) -> Path | None:
 
 
 def check_profile(profile: dict, *, root: Path | None = None, locate=None,
-                  rela_buffer: int | None = None, out=print) -> int:
+                  rela_buffer: int | None = None, is_bin=None, out=print) -> int:
     """Number of gating failures; prints the report."""
     root = DUNEOS_ROOT if root is None else root
     locate = locate_elf if locate is None else locate
@@ -461,4 +496,10 @@ def check_profile(profile: dict, *, root: Path | None = None, locate=None,
             unbuilt.append(name)
             continue
         built[name] = read_app(name, Path(elf).read_bytes(), rela_buffer)
-    return check_scenarios(profile, cap, built, unbuilt, out)
+    if ships_sh(profile):
+        for name in s4_candidates(profile, is_bin):
+            elf = name not in built and locate(name)
+            if elf:
+                built[name] = read_app(name, Path(elf).read_bytes(), rela_buffer)
+    return check_scenarios(profile, cap, built, unbuilt, out,
+                           sizes={n: a.exec for n, a in built.items()}, is_bin=is_bin)

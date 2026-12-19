@@ -121,7 +121,7 @@ single-bus and names `/dev/i2c-0` literally).
 
 | Key | Type | Notes |
 | --- | --- | --- |
-| `sd_card` | mapping | `interface: spi`, `spi_id:` (references a `spi[].id`), `cd_pin:` (`-1` if none). Any other section's `cs_pin` declared on the SD's SPI host (the display's host included, in either declaration form) is driven high before the SD mount. |
+| `sd_card` | mapping | `interface: spi` (the default), `spi_id:` (references a `spi[].id`), `cd_pin:` (`-1` if none). `interface: sdmmc` (cpu `esp32p4` only) replaces `spi_id` with `slot:` (0 or 1), `width:` (1 or 4), `clk_pin:`, `cmd_pin:`, `d0_pin:` (and `d1_pin:`..`d3_pin:` at width 4), optional `freq_khz:` (20000 default, or 40000), and `ldo_chan:` (1..4) with `ldo_mv: 3300` when the card is powered from an on-chip LDO channel; bspgen refuses a missing or repeated pin, a width other than 1 or 4, an SPI key, and `has_sd: false` beside the section. Any other section's `cs_pin` declared on the SD's SPI host (the display's host included, in either declaration form) is driven high before the SD mount. |
 | `has_sd` | bool | Default `true`; set `false` on boards with no card slot, or whose slot the kernel cannot drive yet (the kernel mounts a card over SPI only, so an SDMMC slot declares `has_sd: false`). |
 
 ### Capability facts in `/board.info`
@@ -135,6 +135,10 @@ extra field to write:
 | `battery` | a `battery:` section of any type | `DUNEOS_HAS_BATTERY` |
 | `wifi` | `wifi: true` | `DUNEOS_HAS_WIFI` |
 | `backlight` | `display:` with `bl_pin` >= 0 | `DUNEOS_HAS_BACKLIGHT` |
+
+The app-side `<duneos/board.h>` also carries `DUNEOS_HAS_PSRAM` (`psram_size_mb` above 0): the
+resident shells build as a thin line runner on a board with PSRAM and keep the whole interpreter
+on one without.
 
 ### Display and input
 
