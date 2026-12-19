@@ -21,7 +21,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 NET = "kernel/duneos_kernel/src/drivers/net/"
-PORTABLE = [NET + "drv_wifi.c", NET + "wifi_netif.c"]
+PORTABLE = [NET + "drv_wifi.c", NET + "wifi_netif.c", NET + "wifi_ap_netif.c"]
 RAW = NET + "drv_raw80211.c"
 HAL_H = "kernel/duneos_kernel/include/duneos/hal_wifi.h"
 ARCH_HAL = "arch/xtensa_esp32s3/hal/"
@@ -82,6 +82,13 @@ def test_scanner_catches_each_forbidden_form():
                     "wifi_ap_record_t r;\n", "#ifdef CONFIG_LWIP_DEBUG\n"):
         assert portable_violations(crafted), crafted
     assert portable_violations("/* esp_wifi_start */ int WIFI_CONNECT_OK;\n") == []
+
+
+def test_a_crafted_radio_call_in_the_soft_ap_netif_is_caught():
+    """WIFI-AP-01 AC2: the soft-AP interface is portable, so a radio call in it fails."""
+    real = blob(NET + "wifi_ap_netif.c")
+    assert portable_violations(real) == []
+    assert portable_violations(real + "\nstatic void x(void) { esp_wifi_set_mode(3); }\n")
 
 
 def test_no_esp_wifi_call_under_kernel_but_the_ble_probe():

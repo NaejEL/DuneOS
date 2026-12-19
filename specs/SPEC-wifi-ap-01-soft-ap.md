@@ -1,9 +1,9 @@
 Status: APPROVED (orchestrator, under the owner's autonomy mandate of 2026-12-19; drafted by factory-planner)
 Blocking questions: none
 Priority: 2
-Files scope: specs/SPEC-wifi-ap-01-soft-ap.md, kernel/duneos_kernel/include/duneos/wifi.h, kernel/duneos_kernel/include/duneos/hal_wifi.h, kernel/duneos_kernel/include/duneos/hal_lwip.h, kernel/duneos_kernel/include/duneos/net_stack.h, kernel/duneos_kernel/include/duneos/abi.h, kernel/duneos_kernel/src/drivers/net/drv_wifi.c, kernel/duneos_kernel/src/drivers/net/wifi_netif.c, kernel/duneos_kernel/src/drivers/net/wifi_netif.h, kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c, kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.h, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/sources.cmake, kernel/duneos_kernel/CMakeLists.txt, arch/xtensa_esp32s3/hal/hal_wifi.c, arch/xtensa_esp32s3/hal/hal_wifi_hosted.c, arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c, arch/xtensa_esp32s3/arch.cmake, arch/riscv32/arch.cmake, sdkconfig.defaults, sdk/net/httpd.c, sdk/net/include/duneos/httpd.h, sdk/net/psk_file.c, sdk/net/include/duneos/psk_file.h, apps/user/ap_smoke/**, tests/host/Makefile, tests/host/.gitignore, tests/host/test_wifi_ap.c, tests/host/test_httpd.c, tests/host/test_psk_file.c, tests/host/test_drv_wifi.c, tests/host/test_wifi_netif.c, tests/host/test_wifi_hosted.c, tests/host/stubs/**, tests/host/stubs_hosted/**, tests/board/**, tools/dbt/tests/**, .github/workflows/ci.yml, CHANGELOG.md, ROADMAP.md, CLAUDE.md, project/port-inventory.md, docs/dev/**, docs/user/**, docs/adr/013-network-architecture.md, docs/adr/README.md, mkdocs.yml, .knowledge/** (commit hook only)
+Files scope: specs/SPEC-wifi-ap-01-soft-ap.md, kernel/duneos_kernel/include/duneos/wifi.h, kernel/duneos_kernel/include/duneos/hal_wifi.h, kernel/duneos_kernel/include/duneos/hal_lwip.h, kernel/duneos_kernel/include/duneos/net_stack.h, kernel/duneos_kernel/include/duneos/abi.h, kernel/duneos_kernel/src/drivers/net/drv_wifi.c, kernel/duneos_kernel/src/drivers/net/wifi_netif.c, kernel/duneos_kernel/src/drivers/net/wifi_netif.h, kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c, kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.h, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/sources.cmake, kernel/duneos_kernel/CMakeLists.txt, arch/xtensa_esp32s3/hal/hal_wifi.c, arch/xtensa_esp32s3/hal/hal_wifi_hosted.c, arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c, arch/xtensa_esp32s3/arch.cmake, arch/riscv32/arch.cmake, sdkconfig.defaults, sdk/net/httpd.c, sdk/net/include/duneos/httpd.h, sdk/net/psk_file.c, sdk/net/include/duneos/psk_file.h, apps/user/ap_smoke/**, tests/host/Makefile, tests/host/.gitignore, tests/host/test_wifi_ap.c, tests/host/test_httpd.c, tests/host/test_psk_file.c, tests/host/test_drv_wifi.c, tests/host/test_wifi_netif.c, tests/host/test_wifi_hosted.c, tests/host/stubs/**, tests/host/stubs_hosted/**, tests/board/**, tools/dbt/tests/**, .github/workflows/ci.yml, CHANGELOG.md, ROADMAP.md, CLAUDE.md, project/port-inventory.md, docs/dev/**, docs/user/**, docs/adr/013-network-architecture.md, docs/adr/README.md, mkdocs.yml, project/legacy-audit.md, .knowledge/** (commit hook only)
 Depends on: none
-Delivered when: the verifier approves AC1-AC23. Before merge, the LEG-37 run (AC24) passes on the CardPuter (USB 3-2) and the T-Embed (USB 3-4). The AP run (AC25) and the owner's phone session (AC26) may be pending at merge (the M5Stack Core board is delivered by M5CORE-01, in flight); they are then listed in ROADMAP §6 "Pending board runs".
+Delivered when: the verifier approves AC1-AC22. Before merge, the LEG-37 run (AC24) and the RAM measurement (AC23) pass on the CardPuter (USB 3-2) and the T-Embed (USB 3-4). The AP run (AC25) and the owner's phone session (AC26) may be pending at merge (the M5Stack Core board is delivered by M5CORE-01, in flight); they are then listed in ROADMAP §6 "Pending board runs".
 
 Not in scope: every bspgen-generated file, `dependencies.lock`, `apps/system/wifi_daemon/**`, `apps/system/bin/**`, `apps/user/bala/**`, `libdune/**`, `boards/**`, `profiles/**`.
 
@@ -188,7 +188,7 @@ A new suite, `tests/host/test_wifi_ap.c`, compiles the shipped `drv_wifi.c`, `wi
 - [ ] AC10 — **STA independence.**
   - With the AP up, `duneos_wifi_sta_disconnect()` makes no `hal_wifi_stop` call. With the AP down, it calls it as today.
   - A STA association with the AP up keeps the STA as the default netif.
-  - `duneos_netif_wait_ip(0)` and `duneos_wifi_get_info` report not-connected when only the AP has an address.
+  - `duneos_netif_wait_ip(10)` (a bounded wait: `0` waits forever, see `wifi.h`) and `duneos_wifi_get_info` report not-connected when only the AP has an address.
 - [ ] AC11 — **Overlap.** With a STA lease inside 192.168.4.0/24, start returns `-EADDRINUSE` with no HAL call.
 - [ ] AC12 — **Data path.**
   - A frame on the fake AP receive callback reaches the AP netif's input, not the STA's.
@@ -267,6 +267,8 @@ A new suite, `tests/host/test_wifi_ap.c`, compiles the shipped `drv_wifi.c`, `wi
   5. after stop.
 
   It also records the AP cost (3 minus 2), with the pre-flight constant at or above it. After 5 start/stop cycles, idle free is within 1 KiB of the first cycle.
+
+  Until this is measured, `WIFI_AP_MIN_FREE_INTERNAL` (16 KiB) is a provisional value: it is resized from the board measurement before merge.
 
 ### Board runs
 

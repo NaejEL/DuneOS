@@ -82,13 +82,19 @@
  *     struct is larger, so an app built against v10 would let the kernel write
  *     past its buffer: apps declaring <=10 and calling duneos_meminfo must be
  *     rebuilt; every in-tree app is.
+ * v12: adds the exported symbols duneos_wifi_ap_start, duneos_wifi_ap_stop,
+ *     duneos_wifi_ap_status and duneos_wifi_ap_clients (WIFI-AP-01), permission
+ *     NET, WiFi builds only: an app starts the board's own WiFi network, with a
+ *     DHCP server, and reads its stations. <duneos/wifi.h> gains
+ *     duneos_wifi_ap_status_t and duneos_wifi_ap_client_t. Additive and
+ *     backward-compatible — apps declaring <=11 still load.
  *
  * DUNEOS_VERSION_STRING is the only place the release version is written
  * (`dbt release` reads it here). Its minor number equals DUNEOS_ABI_VERSION;
  * the patch counts releases with no ABI change.
  */
-#define DUNEOS_ABI_VERSION      11
-#define DUNEOS_VERSION_STRING   "0.11.0"
+#define DUNEOS_ABI_VERSION      12
+#define DUNEOS_VERSION_STRING   "0.12.0"
 
 /* ELF section name where the app embeds its manifest JSON */
 #define DUNEOS_MANIFEST_SECTION ".duneos_manifest"

@@ -69,7 +69,8 @@ endif()
 # transmit (with the blob-internal frame-check override that -zmuldefs allows)
 # only through these two files.
 if(CONFIG_DUNEOS_DRV_WIFI)
-    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/lwip_start_idf.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/lwip_start_idf.c"
+                                   "${CMAKE_CURRENT_LIST_DIR}/hal/hal_lwip_dhcps.c")  # WIFI-AP-01: ESP-IDF's dhcpserver behind hal_lwip.h
 endif()
 
 if(CONFIG_DUNEOS_DRV_RAW80211)

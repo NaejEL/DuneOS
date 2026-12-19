@@ -1214,6 +1214,7 @@ static void supervisor_task(void *arg)
         const int reaped = duneos_vfs_task_reap(msg.task);
 #ifdef CONFIG_DUNEOS_DRV_WIFI
         duneos_sock_task_reap(msg.task);
+        duneos_wifi_ap_reap(slot->pid);
 #endif
         captured_reap(msg.task);
 

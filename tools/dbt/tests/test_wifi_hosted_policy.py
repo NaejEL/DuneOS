@@ -131,7 +131,8 @@ def test_the_credential_check_catches_a_leak():
 
 def test_the_credential_copies_are_wiped_after_use():
     code = backend_code()
-    assert len(re.findall(r"memset\(&wc, 0, sizeof\(wc\)\);\s*if \(err != ESP_OK\)", code)) == 2
+    assert len(re.findall(r"memset\(&wc, 0, sizeof\(wc\)\);\s*if \(err != ESP_OK\)", code)) == 1
+    assert re.search(r"int hal_wifi_start_ap\([^)]*\)\s*\{[^}]*-ENOTSUP", code)
 
 
 def test_no_wait_is_unbounded():

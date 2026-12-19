@@ -44,7 +44,8 @@ list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_vfs_lwip_sockets_register)
 # when a board asks for the native WiFi driver on its own radio. A board whose radio is a
 # companion chip takes hal_wifi_hosted.c instead.
 if(CONFIG_DUNEOS_DRV_WIFI)
-    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/lwip_start_idf.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/lwip_start_idf.c"
+                                   "${_DUNEOS_PORTABLE_HAL}/hal_lwip_dhcps.c")
     if(CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO)
         # The radio is an ESP32-C6 on the SDMMC controller's slot 1 (PORT-P4-05). esp_hosted
         # creates the SDMMC controller with sdmmc_host_init(), which the SD card's own bring-up

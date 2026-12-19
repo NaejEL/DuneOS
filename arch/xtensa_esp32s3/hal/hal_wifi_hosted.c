@@ -425,29 +425,53 @@ int hal_wifi_disconnect(void)
     return 0;
 }
 
+/* A soft-AP over the companion chip is not supported (WIFI-AP-01): every AP call
+ * answers before it touches the radio. */
 int hal_wifi_start_ap(const char *ssid, const char *psk, uint8_t channel)
 {
-    if (!ssid) return -EINVAL;
+    (void)ssid; (void)psk; (void)channel;
+    return -ENOTSUP;
+}
 
-    wifi_config_t wc;
-    memset(&wc, 0, sizeof(wc));
-    strlcpy((char *)wc.ap.ssid, ssid, sizeof(wc.ap.ssid));
-    wc.ap.ssid_len = (uint8_t)strlen(ssid);
-    wc.ap.channel  = channel;
-    wc.ap.max_connection = 4;
-    if (psk && psk[0] != '\0') {
-        strlcpy((char *)wc.ap.password, psk, sizeof(wc.ap.password));
-        wc.ap.authmode = WIFI_AUTH_WPA2_PSK;
-    } else {
-        wc.ap.authmode = WIFI_AUTH_OPEN;
-    }
+int hal_wifi_set_mode(hal_wifi_mode_t mode)
+{
+    (void)mode;
+    return -ENOTSUP;
+}
 
-    esp_err_t err = esp_wifi_set_config(WIFI_IF_AP, &wc);
-    memset(&wc, 0, sizeof(wc));
-    if (err != ESP_OK) return errno_of(err);
+int hal_wifi_stop_ap(void)
+{
+    return -ENOTSUP;
+}
 
-    err = esp_wifi_start();
-    return errno_of(err);
+int hal_wifi_get_ap_mac(uint8_t mac[6])
+{
+    (void)mac;
+    return -ENOTSUP;
+}
+
+int hal_wifi_get_ap_channel(uint8_t *out)
+{
+    (void)out;
+    return -ENOTSUP;
+}
+
+int hal_wifi_ap_stations(uint8_t (*macs)[6], int max)
+{
+    (void)macs; (void)max;
+    return -ENOTSUP;
+}
+
+int hal_wifi_set_ap_rx_cb(hal_wifi_rx_cb_t cb, void *ctx)
+{
+    (void)cb; (void)ctx;
+    return -ENOTSUP;
+}
+
+int hal_wifi_ap_tx_packet(const uint8_t *data, size_t len)
+{
+    (void)data; (void)len;
+    return -ENOTSUP;
 }
 
 int hal_wifi_get_rssi(int8_t *out)

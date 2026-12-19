@@ -144,7 +144,8 @@ jobs:
           # RADIO-FOLLOWUP-01 added 2 (the infrared learn path stays inside the receiver guard, the headless answer on a board with no receiver) and raised it by 2; test_ir_learn is a host C suite, which has no CI floor.
           # I2C-BIN-01 added 2 (the i2c bin declares the I2C node bit and FS_READ, the I2C bit matches the kernel's) and raised it by 2; test_i2c_cli is a host C suite, which has no CI floor.
           # POSIX-07 added 46 (the conformance suite's sources, contract, recording and the per-board outcome in the inventory table) and raised it by 46; the suite's host binaries are host C suites, which have no CI floor.
-          FLOOR=2441
+          # WIFI-AP-01 added 15 (the soft-AP structure gates, the DHCP-server confinement and the radio-free soft-AP netif) and raised it by 15; test_wifi_ap, test_httpd and test_psk_file are host C suites, which have no CI floor.
+          FLOOR=2456
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
