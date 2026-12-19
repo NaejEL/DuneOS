@@ -60,7 +60,7 @@ before it reaches a PR.
 
 !!! note "Cross-target builds rewrite `dependencies.lock`"
     If you build for a target other than `esp32s3` (`kincony-A16`,
-    `esp32c3-devkitc`, `esp32p4-devkitm`), the build rewrites the tracked
+    `esp32c3-devkitc`, `esp32p4-devkitm`, `guition-jc4880p443c`), the build rewrites the tracked
     `dependencies.lock`. Revert it before committing — the churn is expected,
     the commit is not.
 

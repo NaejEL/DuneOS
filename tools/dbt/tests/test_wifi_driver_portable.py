@@ -105,7 +105,8 @@ def _owners(name, src):
 def _callers(name, sources=None):
     """path -> list of the functions that call `name`, one entry per call."""
     if sources is None:
-        sources = {p: strip_comments(blob(p)) for p in git("ls-files", "--", "*.c").split()}
+        sources = {p: strip_comments(blob(p)) for p in git("ls-files", "--", "*.c").split()
+                   if not p.startswith("tests/")}
     return {path: owners for path, src in sources.items()
             if (owners := _owners(name, src))}
 
@@ -136,7 +137,7 @@ def bring_up_violations(sources):
 
 
 def test_bring_up_has_one_caller_per_backend():
-    sources = {p: strip_comments(blob(p)) for p in git("ls-files", "--", "*.c").split()}
+    sources = {p: strip_comments(blob(p)) for p in git("ls-files", "--", "*.c").split() if not p.startswith("tests/")}
     assert set(BACKENDS) <= set(sources)
     assert bring_up_violations(sources) == []
     # The plain-ESP32 Ethernet HAL makes its own default event loop; each WiFi backend

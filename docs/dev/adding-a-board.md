@@ -182,7 +182,7 @@ generated header and drive the chip in userspace.
 
 | Section | Key fields |
 | --- | --- |
-| `wifi` | bool, opt-in. `wifi: true` builds `CONFIG_DUNEOS_DRV_WIFI`; absence or any other value leaves the radio off. |
+| `wifi` | opt-in. `wifi: true` builds `CONFIG_DUNEOS_DRV_WIFI` on the chip's own radio. A mapping (`transport: esp_hosted_sdio`, `companion: esp32c6`, `slot`, `width`, `clk_khz` or `freq_khz`, the six data pins and `reset_pin`) declares a radio on a companion chip behind the SDMMC controller's slot 1 (ESP32-P4 only): scan, join and the IP stack work, the access-point mode and raw frames answer `-ENOTSUP`. The companion shares the controller with the SD card. Absence leaves the radio off. |
 | `network` | list of Ethernet interfaces: `type` (`lan8720`, `ksz8081`, `rtl8201`, `ip101`), `phy_addr`, `phy_mdc_pin`, `phy_mdio_pin`, `clk_mode` (`ETH_CLOCK_GPIO<N>_<IN\|OUT>`), `interface: rmii`. Builds `CONFIG_DUNEOS_DRV_ETH`. |
 | `lora` | sub-GHz radio (e.g. `cc1101`): `spi_id`, `cs_pin`, `gdo0_pin`, `gdo2_pin`, `sw1_pin`, `sw2_pin`, `pwr_enable_pin`. Note: CC1101 is sub-GHz, not LoRa. |
 | `rfid` | NFC reader (e.g. `pn532`): `i2c_id`, `irq_pin`, `reset_pin`, `addr`. |

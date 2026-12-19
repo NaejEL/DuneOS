@@ -294,3 +294,7 @@ ESP-IDF's TCP ISN hook, is the one-function seam `hal_lwip_start()` (`duneos/hal
 file under `arch/xtensa_esp32s3/hal/` is where the lwIP options of this addendum's seam stay confined. The header
 stays free of any `esp_*` type and every prototype returns `int` 0 / -errno. No ABI change.
 
+
+## Addendum — WiFi through a companion chip (PORT-P4-05)
+
+The Guition JC4880P443C has no radio on its ESP32-P4; an ESP32-C6 on the SDMMC controller's slot 1 carries it. `hal_wifi_hosted.c` implements `hal_wifi.h` over esp_hosted 2.11.7 and esp_wifi_remote 1.6.5 (pinned): control through the remote `esp_wifi_*` calls, frames through the weak `esp_wifi_internal_tx` / `esp_wifi_internal_reg_rxcb` hooks the remote component supplies, so lwIP stays ours and no esp_netif exists on the WiFi path. The driver, `wifi_netif.c` and the seam are unchanged. The controller is created once, by whoever asks first (the SD card or the companion), through a linker wrap on `sdmmc_host_init`.

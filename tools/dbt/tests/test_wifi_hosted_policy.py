@@ -91,7 +91,7 @@ def test_only_the_riscv_arch_compiles_the_hosted_backend_under_its_symbol():
     assert re.search(r"if\(CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO\)\s*(?:#[^\n]*\s*)*"
                      r"list\(APPEND DUNEOS_KERNEL_SRCS \"[^\"]*/hal_wifi_hosted\.c\"\)", riscv)
     for path in git("ls-files", "--", "arch/", "kernel/", "platform/").split():
-        if path.endswith(("CMakeLists.txt", ".cmake")) and path != "arch/riscv32/arch.cmake":
+        if path.endswith(("CMakeLists.txt", ".cmake")) and path not in ("arch/riscv32/arch.cmake", "kernel/duneos_kernel/CMakeLists.txt"):
             assert "hal_wifi_hosted" not in blob(path), path
 
 

@@ -717,6 +717,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_wifi_init",
+   "src": "ROADMAP.md"
+  },
+  {
+   "count": 1,
    "dst": "duneos_wifi_scan",
    "src": "ROADMAP.md"
   },
@@ -6117,6 +6122,11 @@
   },
   {
    "count": 1,
+   "dst": "esp_wifi_internal_reg_rxcb",
+   "src": "docs/adr/013-network-architecture.md"
+  },
+  {
+   "count": 2,
    "dst": "esp_wifi_internal_tx",
    "src": "docs/adr/013-network-architecture.md"
   },

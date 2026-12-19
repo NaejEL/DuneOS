@@ -696,9 +696,9 @@ def validate(board: dict, yaml_path: Path) -> None:
             f"       Valid keys: {', '.join(sorted(KNOWN_BOARD_KEYS))}")
 
     validate_audio(board, yaml_path)
-    validate_wifi(board, yaml_path)
     validate_power(board, yaml_path)
     validate_display(board, yaml_path)
+    validate_wifi(board, yaml_path)
     validate_backlight(board, yaml_path)
 
     i2c_buses = board.get("i2c") or []

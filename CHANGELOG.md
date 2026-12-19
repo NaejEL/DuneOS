@@ -9,6 +9,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- PORT-P4-05: WiFi on the Guition JC4880P443C, through its ESP32-C6 companion over SDIO (`wifi: {transport: esp_hosted_sdio, ...}` in `board.yaml`, ESP32-P4 only): scan, join, DHCP and TCP/IP work as on the other boards; the access-point mode and the raw 802.11 frames are not available on the companion. The SD card and the companion share the one SDMMC controller.
 - PORT-P4-02: the SD card of the Guition JC4880P443C works over SDMMC slot 0, 4-bit, powered from the on-chip LDO (`sd_card: {interface: sdmmc, ...}` in `board.yaml`, ESP32-P4 only); the other boards keep SPI and their bytes. No ABI change.
 
 ### Fixed
