@@ -115,8 +115,10 @@ def _refused(tmp_path, mutate, needle):
 
 
 def test_bspgen_refuses_dsi_on_a_cpu_without_a_dsi_host(tmp_path):
-    _refused(tmp_path, lambda b: b.update(cpu="esp32s3", psram_type="opi",
-                                          arch="xtensa"), "mipi_dsi")
+    # The companion WiFi is an ESP32-P4 feature and would be refused first on the S3.
+    _refused(tmp_path, lambda b: (b.pop("wifi", None),
+                                  b.update(cpu="esp32s3", psram_type="opi", arch="xtensa")),
+             "mipi_dsi")
 
 
 @pytest.mark.parametrize("lanes", [0, 3, 4])

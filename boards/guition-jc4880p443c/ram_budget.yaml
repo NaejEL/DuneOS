@@ -1,6 +1,10 @@
 # Measured RAM capacity of the board, read by `dbt system size` (MEM-01, tools/dbt/rambudget.py).
 # Hand-edited, not bspgen-generated. `null` = not measured: the gate prints "not measured".
 # Filled from the first board run (PORT-P4-01 AC13, 2026-12-18); exec_pool and arena stay null by design.
+# WiFi through the ESP32-C6 (board run 2026-12-19, `free` at the first prompt, boot set loaded): internal free
+# 491403 B, largest 385024 B; after the first `iw scan` (hosted bring-up) 444863 B, largest 360448 B, i.e. the
+# lazy bring-up costs 46540 B of internal RAM and the largest block 24576 B. The values below are the
+# kernel-ready marks and do not include it.
 exec_pool:
   value: null
   source: "not applicable: no IRAM exec pool is carved on this board; loaded code shares the data pool, PSRAM first (loader.c, RISC-V path). Board run 2026-12-18: klog `exec: 'hello_world' 900 B at 0x48014080 (data-pool)`, `free`: `exec pool 0 / 0 used`"

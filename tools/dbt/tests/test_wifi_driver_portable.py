@@ -7,7 +7,8 @@ strips comments, and checks:
 
 - AC1: no SDK include and no SDK identifier in the two portable WiFi files;
 - AC3: no `esp_wifi_*()` call anywhere under `kernel/` except the BLE probe;
-- AC4: NVS, the default event loop and `esp_wifi_init` each have one caller;
+- AC4: NVS, the transport, the default event loop and `esp_wifi_init` each have one caller
+  per backend, in its own `hal_wifi_init`;
 - AC5: `hal_wifi.h` carries no ESP-IDF type;
 - AC6: `drv_raw80211.c` includes no ESP-IDF header and the blob-internal
   override sits under `arch/xtensa_esp32s3/hal/`.
@@ -93,29 +94,70 @@ def test_no_esp_wifi_call_under_kernel_but_the_ble_probe():
     assert offenders == []
 
 
-def _callers(name):
-    found = {}
-    for path in git("ls-files", "--", "*.c").split():
-        src = strip_comments(blob(path))
-        if not re.search(r"\b" + name + r"\s*\(", src):
-            continue
-        funcs = re.finditer(r"^[A-Za-z_][\w \*]*?\b(\w+)\([^;{]*\)\s*\{", src, flags=re.M)
-        starts = [(m.start(), m.group(1)) for m in funcs]
-        for hit in re.finditer(r"\b" + name + r"\s*\(", src):
-            owner = [n for s, n in starts if s <= hit.start()][-1]
-            found.setdefault(path, set()).add(owner)
-    return found
+def _owners(name, src):
+    """Names of the functions that call `name` in comment-stripped C source `src`."""
+    funcs = re.finditer(r"^[A-Za-z_][\w \*]*?\b(\w+)\([^;{]*\)\s*\{", src, flags=re.M)
+    starts = [(m.start(), m.group(1)) for m in funcs]
+    return sorted({[n for s, n in starts if s <= hit.start()][-1]
+                   for hit in re.finditer(r"\b" + name + r"\s*\(", src)})
 
 
-def test_bring_up_has_one_caller():
-    hal = ARCH_HAL + "hal_wifi.c"
-    for name in ("nvs_flash_init", "esp_wifi_init"):
-        assert _callers(name) == {hal: {"hal_wifi_init"}}, name
-    # The plain-ESP32 Ethernet HAL makes its own default event loop; the WiFi
-    # path has exactly one.
-    loops = _callers("esp_event_loop_create_default")
-    assert loops.pop(hal) == {"hal_wifi_init"}
+def _callers(name, sources=None):
+    """path -> list of the functions that call `name`, one entry per call."""
+    if sources is None:
+        sources = {p: strip_comments(blob(p)) for p in git("ls-files", "--", "*.c").split()
+                   if not p.startswith("tests/")}
+    return {path: owners for path, src in sources.items()
+            if (owners := _owners(name, src))}
+
+
+# Each backend of hal_wifi.h brings its radio up once, in its own hal_wifi_init: a second
+# caller anywhere would start the driver twice. A backend calls the steps its radio needs
+# and no others: the on-chip radio needs NVS, the companion's does not.
+BACKENDS = {
+    ARCH_HAL + "hal_wifi.c": ("nvs_flash_init", "esp_wifi_init"),
+    ARCH_HAL + "hal_wifi_hosted.c": ("esp_wifi_init", "esp_hosted_init"),
+}
+BRING_UP_CALLS = ("nvs_flash_init", "esp_wifi_init", "esp_hosted_init")
+
+
+def bring_up_violations(sources):
+    bad = []
+    for name in BRING_UP_CALLS:
+        found = _callers(name, sources)
+        for path, owners in found.items():
+            if path not in BACKENDS or name not in BACKENDS[path]:
+                bad.append(f"{name} called in {path}")
+            elif owners != ["hal_wifi_init"]:
+                bad.append(f"{name} called {owners} in {path}")
+        for path, calls in BACKENDS.items():
+            if name in calls and path in sources and path not in found:
+                bad.append(f"{name} never called in {path}")
+    return bad
+
+
+def test_bring_up_has_one_caller_per_backend():
+    sources = {p: strip_comments(blob(p)) for p in git("ls-files", "--", "*.c").split() if not p.startswith("tests/")}
+    assert set(BACKENDS) <= set(sources)
+    assert bring_up_violations(sources) == []
+    # The plain-ESP32 Ethernet HAL makes its own default event loop; each WiFi backend
+    # has exactly one.
+    loops = _callers("esp_event_loop_create_default", sources)
+    for path in BACKENDS:
+        assert loops.pop(path) == ["hal_wifi_init"]
     assert set(loops) <= {"arch/xtensa_esp32/hal/hal_eth.c"}
+
+
+def test_a_second_bring_up_caller_is_caught():
+    hosted = ARCH_HAL + "hal_wifi_hosted.c"
+    ok = "int hal_wifi_init(void) {\n    esp_hosted_init();\n    esp_wifi_init(0);\n    return 0;\n}\n"
+    assert bring_up_violations({hosted: ok}) == []
+    twice = ok + "int other(void) {\n    esp_hosted_init();\n    return 0;\n}\n"
+    assert bring_up_violations({hosted: twice}) != []
+    elsewhere = {hosted: ok, "kernel/x.c": "int f(void) {\n    esp_wifi_init(0);\n}\n"}
+    assert bring_up_violations(elsewhere) != []
+    assert bring_up_violations({hosted: ok + "int g(void) {\n    nvs_flash_init();\n}\n"}) != []
+    assert bring_up_violations({hosted: "int hal_wifi_init(void) {\n    return 0;\n}\n"}) != []
 
 
 def test_hal_header_is_sdk_free_and_returns_errno():
