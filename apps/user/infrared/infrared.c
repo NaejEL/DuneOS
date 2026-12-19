@@ -110,7 +110,9 @@ static confirm_t s_confirm;
 
 static char s_dir[IR_PATH_MAX];
 static char s_remote[IR_PATH_MAX];
+#if DUNEOS_IR_HAS_RX
 static bool s_in_remote_flow;
+#endif
 
 typedef struct {
     char name[ENT_NAME];
@@ -136,6 +138,7 @@ static int s_txfd = -1;
 static const char *s_uni_title;
 
 /* the capture */
+#if DUNEOS_IR_HAS_RX
 static int s_irfd = -1;
 static size_t s_wn;
 static bool s_wover;
@@ -143,6 +146,7 @@ static bool s_have;
 static ir_file_record_t s_cap;
 static ir_frame_t s_capframe;
 static int s_learned;
+#endif
 
 static const char *ctl(uint8_t intent)
 {
@@ -857,6 +861,7 @@ static void files_select(void)
     else open_remote(p);
 }
 
+#if DUNEOS_IR_HAS_RX
 /* ----- learning ---------------------------------------------------------------------- */
 
 static void learn_draw_wait(void)
@@ -1026,6 +1031,14 @@ static void learn_save_button(const char *raw_name)
     s_learned++;
     learn_wait();
 }
+#else
+/* A board with no receiver cannot learn: nothing below is reachable, and none of it is linked. */
+#define learn_begin(new_remote) ((void)(new_remote))
+#define learn_wait()            ((void)0)
+#define learn_finish()          ((void)0)
+#define learn_save_button(n)    ((void)(n))
+#define learn_poll()            ((void)0)
+#endif
 
 /* ----- name submissions ------------------------------------------------------------ */
 
@@ -1108,9 +1121,11 @@ static void name_intent(const duneos_intent_t *it)
 static void menu_pick(int id)
 {
     switch (id) {
+#if DUNEOS_IR_HAS_RX
     case A_LEARN:
         learn_begin(true);
         break;
+#endif
     case A_SAVED:
         files_open_dir(ROOT_DIR);
         break;
@@ -1123,6 +1138,7 @@ static void menu_pick(int id)
     case A_U_PROJECTOR:
         uni_open(id - A_U_TV);
         break;
+#if DUNEOS_IR_HAS_RX
     case A_SAVE:
         ask_name(NAME_BUTTON, "Name this button", NULL);
         break;
@@ -1139,6 +1155,7 @@ static void menu_pick(int id)
     case A_DONE:
         learn_finish();
         break;
+#endif
     case A_SEND:
         do_send_current();
         break;
@@ -1148,9 +1165,11 @@ static void menu_pick(int id)
     case A_DELETE:
         confirm(CF_DELETE_BUTTON, "Delete this button?");
         break;
+#if DUNEOS_IR_HAS_RX
     case A_ADD:
         learn_begin(false);
         break;
+#endif
     case A_RENAME_REMOTE: {
         const char *b = strrchr(s_remote, '/');
         char cur[ENT_NAME];
@@ -1366,6 +1385,7 @@ static int headless_send(const char *file, const char *button)
     return 0;
 }
 
+#if DUNEOS_IR_HAS_RX
 static int headless_learn(int seconds)
 {
     int fd = open(DUNEOS_IR_DEV, O_RDONLY | O_NONBLOCK);
@@ -1415,6 +1435,14 @@ static int headless_learn(int seconds)
     say("timeout\r\n");
     return 1;
 }
+#else
+static int headless_learn(int seconds)
+{
+    (void)seconds;
+    say("error: no receiver (%d)\r\n", ENODEV);
+    return 1;
+}
+#endif
 
 static int headless(int argc, char **argv)
 {
@@ -1454,14 +1482,18 @@ void app_main(void)
         FD_ZERO(&rf);
         FD_SET(ifd, &rf);
         int maxfd = ifd;
+#if DUNEOS_IR_HAS_RX
         bool rx = s_mode == MODE_LEARN && s_irfd >= 0;
         if (rx) {
             FD_SET(s_irfd, &rf);
             if (s_irfd > maxfd) maxfd = s_irfd;
         }
+#endif
         struct timeval tv = { 0, TICK_US };
         if (duneos_input_select(maxfd + 1, &rf, &tv) <= 0) continue;
+#if DUNEOS_IR_HAS_RX
         if (rx && FD_ISSET(s_irfd, &rf)) learn_poll();
+#endif
         if (!FD_ISSET(ifd, &rf)) continue;
 
         duneos_intent_t it[INPUT_INTENT_BATCH_MAX];

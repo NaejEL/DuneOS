@@ -1288,13 +1288,17 @@ static void supervisor_task(void *arg)
                        (unsigned long)live_threads);
         }
         else if (duneos_supervisor_exit_log_level(fg_child, code,
-                                                  should_restart || breaker_tripping) ==
-                 DUNEOS_EXIT_LOG_DEBUG)
+                                                  should_restart || breaker_tripping,
+                                                  crashed) == DUNEOS_EXIT_LOG_DEBUG)
             klog_d(TAG, "'%s' exited (code %d)", name, code);
         else if (duneos_supervisor_exit_log_level(fg_child, code,
-                                                  should_restart || breaker_tripping) ==
-                 DUNEOS_EXIT_LOG_INFO)
+                                                  should_restart || breaker_tripping,
+                                                  crashed) == DUNEOS_EXIT_LOG_INFO)
             klog_i(TAG, "'%s' exited (code %d)", name, code);
+        else if (duneos_supervisor_exit_log_level(fg_child, code,
+                                                  should_restart || breaker_tripping,
+                                                  crashed) == DUNEOS_EXIT_LOG_WARN)
+            klog_w(TAG, "'%s' exited (code %d)", name, code);
         else
             klog_e(TAG, "'%s' exited (code %d)%s", name, code,
                    should_restart ? " — restarting"

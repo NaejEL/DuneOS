@@ -122,11 +122,20 @@ duneos_breaker_verdict_t duneos_supervisor_breaker_record(duneos_breaker_window_
 typedef enum {
     DUNEOS_EXIT_LOG_DEBUG,
     DUNEOS_EXIT_LOG_INFO,
+    DUNEOS_EXIT_LOG_WARN,
     DUNEOS_EXIT_LOG_ERROR,
 } duneos_exit_log_t;
 
+/*
+ * `kernel_ended` is the supervisor's own verdict that it killed the task (WDT,
+ * stack overflow, CPU exception). A foreground child that calls exit() with 125,
+ * 126 or 127 on its own is relaying a status, as `sh` does when the last command
+ * of a line it was handed is not found: the operator already read that on the
+ * terminal, so the log line is a warning, not a fault of the child.
+ */
 duneos_exit_log_t duneos_supervisor_exit_log_level(bool foreground_child, int code,
-                                                   bool followed_by_restart);
+                                                   bool followed_by_restart,
+                                                   bool kernel_ended);
 
 /*
  * A stop is a request, completed at a safe point (TWDT-01, ADR 060). The

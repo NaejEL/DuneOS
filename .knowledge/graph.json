@@ -21177,11 +21177,6 @@
   },
   {
    "count": 1,
-   "dst": "kernel_image_size",
-   "src": "project/roadmap-archive.md"
-  },
-  {
-   "count": 1,
    "dst": "launch_from_init_yaml",
    "src": "project/roadmap-archive.md"
   },
@@ -24623,11 +24618,6 @@
   {
    "count": 2,
    "dst": "_local_kernel_version",
-   "src": "specs/SPEC-dbt-builddir-01.md"
-  },
-  {
-   "count": 3,
-   "dst": "kernel_image_size",
    "src": "specs/SPEC-dbt-builddir-01.md"
   },
   {
@@ -40977,11 +40967,6 @@
   },
   {
    "count": 2,
-   "dst": "kernel_image_size",
-   "src": "tools/dbt/system.py"
-  },
-  {
-   "count": 2,
    "dst": "no_transport_message",
    "src": "tools/dbt/system.py"
   },
@@ -45096,6 +45081,21 @@
    "src": "tools/dbt/tests/test_infrared_app.py"
   },
   {
+   "count": 1,
+   "dst": "LIRC_SET_REC_TIMEOUT",
+   "src": "tools/dbt/tests/test_infrared_tx_only_footprint.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_headless_learn_still_answers_on_a_board_with_no_receiver",
+   "src": "tools/dbt/tests/test_infrared_tx_only_footprint.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_receive_only_code_is_inside_the_receiver_guard",
+   "src": "tools/dbt/tests/test_infrared_tx_only_footprint.py"
+  },
+  {
    "count": 3,
    "dst": "_tracked_manifests",
    "src": "tools/dbt/tests/test_input_pref_readers_need_fs_read.py"
@@ -45603,11 +45603,6 @@
   {
    "count": 2,
    "dst": "find_toolchain_root",
-   "src": "tools/dbt/tests/test_kernel_build_dir_flow.py"
-  },
-  {
-   "count": 2,
-   "dst": "kernel_image_size",
    "src": "tools/dbt/tests/test_kernel_build_dir_flow.py"
   },
   {
@@ -48729,11 +48724,6 @@
    "count": 1,
    "dst": "test_the_write_checker_catches_planted_bare_calls",
    "src": "tools/dbt/tests/test_ram02_static_ram.py"
-  },
-  {
-   "count": 1,
-   "dst": "klog_gdb_commands",
-   "src": "tools/dbt/tests/test_ram03_klog_gdb.py"
   },
   {
    "count": 1,
@@ -53841,11 +53831,6 @@
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
   {
-   "count": 2,
-   "dst": "klog_gdb_commands",
-   "src": "tools/dbt/toolchain/esp_idf.py"
-  },
-  {
    "count": 1,
    "dst": "qemu_platform_supported",
    "src": "tools/dbt/toolchain/esp_idf.py"
@@ -56049,6 +56034,7 @@
    "tools/dbt/tests/test_iconcache_heap.py",
    "tools/dbt/tests/test_info_footprint.py",
    "tools/dbt/tests/test_infrared_app.py",
+   "tools/dbt/tests/test_infrared_tx_only_footprint.py",
    "tools/dbt/tests/test_input_pref_readers_need_fs_read.py",
    "tools/dbt/tests/test_input_topology.py",
    "tools/dbt/tests/test_ir_capability.py",
@@ -57700,9 +57686,7 @@
    "iram_word_dram_alias",
    "is_watchdog_policy_symbol",
    "json_caps_display",
-   "kernel_image_size",
    "klog_capture_rom_output",
-   "klog_gdb_commands",
    "klog_ring_hdr_reset",
    "klog_ring_pos_oldest",
    "klog_ring_pos_write",
@@ -59368,6 +59352,7 @@
    "test_header_byte_inside_garbage",
    "test_header_constants_match_the_kernel_header",
    "test_header_defects_are_named",
+   "test_headless_learn_still_answers_on_a_board_with_no_receiver",
    "test_heap_is_bounded_and_not_psram",
    "test_help_names_the_syntax_sh_runs",
    "test_helpers_and_cross_archive_names_follow_the_root",
@@ -59991,6 +59976,7 @@
    "test_reboot_wait_prompt_returns_once_the_new_port_answers",
    "test_receive_after_send_cross_thread",
    "test_receive_and_transmit_are_told_apart",
+   "test_receive_only_code_is_inside_the_receiver_guard",
    "test_receiver_tags_and_zero_runs_are_skipped_and_unaligned_is_read",
    "test_record_rejects_garbage",
    "test_record_roundtrip",
