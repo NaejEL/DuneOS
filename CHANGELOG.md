@@ -7,6 +7,10 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Changed
+
+- LAUNCHER-SPEED-01: a launcher move on the CardPuter is about 28 ms faster (apps screen 181 to 153 ms per move, steady state). `gfx_text` sends up to four glyphs of a row as one rectangle instead of one SPI transaction per glyph (every app that draws text), and the launcher rewrites only the "n/N" field of its bottom bar on a move instead of the whole bar. The icon opens (about 19 ms each, 7 single-sector card commands) are the remaining cost. Every app grows by about 170 B of code and `gfx_text` uses 0.5 KB more stack. No ABI change.
+
 ### Fixed
 
 - A shell line that reached the board as exactly 64 bytes (a whole USB packet; `dbt shell run` hung on every 38-character command) waited for the next keystroke: TinyUSB armed the CDC OUT endpoint for 512 bytes, and a full-speed transfer only ends on a short packet. bspgen now sets the CDC endpoint buffer to the 64-byte packet on the ESP32-S2/S3. No ABI change.

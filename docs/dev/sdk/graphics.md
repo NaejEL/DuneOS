@@ -180,7 +180,7 @@ A few behaviours worth knowing:
 - **There is no line primitive.** `libgfx` draws rectangles, text, pixels and
   blits — nothing else. Compose shapes from `gfx_rect`, or plot points, or
   build a row and `gfx_blit` it.
-- **`gfx_text`** uses the built-in `font8x8_basic` glyphs (ASCII 32–127; any
+- **`gfx_text`** sends up to four glyphs of a row as one rectangle (one window command and SPI write per run on a panel, not per glyph) and keeps a 512 B run buffer on the stack. It uses the built-in `font8x8_basic` glyphs (ASCII 32–127; any
   other byte renders as `?`). Each glyph is 8×8; `\n` returns to the start
   column and advances 8 rows, and text wraps when it would run off the right
   edge. There is no scaling — one glyph is 8 pixels.

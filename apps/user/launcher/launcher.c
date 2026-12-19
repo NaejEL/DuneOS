@@ -129,6 +129,7 @@ static bool        s_painted;
 static uint8_t     s_painted_screen;
 static uint8_t     s_painted_cat;
 static int         s_bar_h;
+static uint8_t     s_st_field;    /* width of the "n/N" field the bottom bar shows, in glyphs */
 
 /* Which candidate answered for each (app, slot size) and (category, slot size),
  * so a repaint formats a path instead of probing the card (ui_icon_path_cached).
@@ -417,13 +418,22 @@ static void render_home(ui_t *ui, bool whole)
     }
     icon_pack_end();
     char st[32];
-    /* A trailing '+' on the total means the list hit MAX_APPS and more apps
+    /* The bar is repainted whole only when the field changes width; a move rewrites it.
+     * A trailing '+' on the total means the list hit MAX_APPS and more apps
      * exist than are shown (MAGIC-04) — the cap is visible, not silent. */
     snprintf(st, sizeof(st), "%d/%d%s   < >  Enter",
              s_car.sel + 1, s_car.n, s_cat.capped ? "+" : "");
     PART_START(tb2);
     BG_MARK(bg1);
-    ui_statusbar(ui, st);
+    int field = (int)(strchr(st, ' ') - st);
+    if (!whole && !ui_over(ui) && field == s_st_field) {
+        const ui_theme_t *th = ui_theme(ui);
+        ui_label(ui, th->pad, ui_screen_h(ui) - s_bar_h + th->pad,
+                 field * ui_glyph_w(ui), st, UI_ALIGN_LEFT, th->bar_fg, th->bar_bg);
+    } else {
+        ui_statusbar(ui, st);
+    }
+    s_st_field = (uint8_t)field;
     PART_END(s_t_bar, tb2);
     BAR_LESS_BG(bg1);
     uint32_t px = present(ui, whole ? UI_CAROUSEL_DIRTY_SCREEN : UI_CAROUSEL_DIRTY_MOVE);
