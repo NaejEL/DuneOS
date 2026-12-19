@@ -175,7 +175,7 @@
 {"lang": "yaml", "lines": 22, "path": "apps/user/ir_read/duneos.yaml", "sha256": "5fe0eca3b51f1f81cf83314976decfd39312a5dff64cfed53809d75fc45dd87b", "size": 705}
 {"lang": "other", "lines": 0, "path": "apps/user/ir_read/icon.svg", "sha256": "cb172e114491f4afdd18c463bbc8d5b0dc6e76a66e00e728e00a10628fb5b36c", "size": 494}
 {"lang": "cpp", "lines": 249, "path": "apps/user/ir_read/ir_read.c", "sha256": "f01441fcc483059daac46175b112ad229b668f8d83d3f5689531b33ed1f16f41", "size": 7010}
-{"lang": "yaml", "lines": 26, "path": "apps/user/ir_remote/duneos.yaml", "sha256": "0a6ca7f01c45162c861ecc332ebf30d75c109485a2703013c8d4da42157fc7dd", "size": 967}
+{"lang": "yaml", "lines": 27, "path": "apps/user/ir_remote/duneos.yaml", "sha256": "3283dc09dbad06f12a884f90220cc7132a554524758f6db8973ed37c9d1bf5b2", "size": 991}
 {"lang": "other", "lines": 0, "path": "apps/user/ir_remote/icon.svg", "sha256": "a99a25294ba2d39eac749e2241dee0bec90e1ac07564f18fa9a239b491c67c6d", "size": 303}
 {"lang": "cpp", "lines": 380, "path": "apps/user/ir_remote/ir_remote.c", "sha256": "1a93c4554fe3bf96076be977cb4db42932a4be38d24aa410d938a0e90d0f6e82", "size": 11029}
 {"lang": "yaml", "lines": 63, "path": "apps/user/launcher/duneos.yaml", "sha256": "c49b92b218991768f7d408871f01c05a8a60de03cc17d13474f3c41b7c650480", "size": 3362}

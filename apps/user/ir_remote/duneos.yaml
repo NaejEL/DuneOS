@@ -21,6 +21,7 @@ sources:
   - $SDK/display/gfx.c
   - $SDK/input/libinput.c
   - $SDK/input/libinput_fd.c
+  - $SDK/ir/ir_decode.c
   - $SDK/ir/ir_encode.c
   - $SDK/ir/ir_file.c
 description: "Infrared remote: browses Flipper .ir files and sends their buttons."
