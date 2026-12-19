@@ -14,12 +14,12 @@ import subprocess
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import yaml
 
-from . import symcheck
+from . import posix_suite, symcheck
 from .constants import APP_STD_INCLUDE, DUNEOS_ROOT, SDK_INCLUDE
 
 CATALOG = "tools/dbt/posix_profile.yaml"
@@ -67,6 +67,7 @@ class Row:
     perm: str
     condition: str
     missing: str
+    suite: tuple = ()
 
 
 def load_catalog(text: str) -> list:
@@ -196,11 +197,90 @@ def counts(rows) -> dict:
     return out
 
 
+SUITE_RUN_STEPS = (
+    "1. Build every suite app: `python3 tools/dbt.py buildall` with the board set in",
+    "   `.duneos_board`.",
+    "2. Copy the apps to the SD card: `python3 tools/dbt.py deploy <sd>` from each",
+    "   directory under `apps/user/posix_suite/` (the apps are never part of a",
+    "   system image).",
+    "3. With the board on USB, run the script and keep its transcript:",
+    "   `python3 tools/dbt.py shell script tests/board/posix-suite.yaml --usb <port> --log suite.log`.",
+    "4. Record it: `python3 tools/dbt.py posix --record suite.log --board <board>`.",
+    "5. Regenerate this page: `python3 tools/dbt.py posix`, and commit the results file",
+    "   `tools/dbt/posix_results.json` with it.",
+)
+
+
+def _tally(rows, board):
+    tested = passed = 0
+    for r in rows:
+        word = dict(r.suite).get(board, "untested")
+        if word in ("pass", "fail", "unresolved", "unsupported"):
+            tested += 1
+        if word == "pass":
+            passed += 1
+    return tested, passed
+
+
+def _suite_section(rows, boards) -> list:
+    lines = [
+        "## The conformance suite",
+        "",
+        "The table above says an interface can be linked. The conformance suite says",
+        "whether it behaves: `apps/user/posix_suite/` holds one app per area, each a",
+        "list of cases that print `POSIXTS <app> <case> <result> <interfaces>`. The",
+        "same case sources also build for a host and run against the host libc, which",
+        "only proves the cases assert POSIX behaviour; host results never reach this",
+        "page. Results here come from a run on a board.",
+        "",
+        "A suite column shows, per recorded board: `pass` (every case naming the",
+        "interface passed), `fail`, `unresolved` (the app ended early or a case could",
+        "not set itself up), `unsupported` (the call answers `ENOSYS`), or `untested`.",
+        "A result recorded for sources that changed since is shown as `untested (stale)`.",
+        "A failing case turns a `provided` row into `partial` and the limitation names",
+        "the case and the board. A result never upgrades a status: an absent row stays",
+        "absent.",
+        "",
+    ]
+    if boards:
+        lines += ["| Board | Interfaces tested | Interfaces passed |",
+                  "| --- | --- | --- |"]
+        for b in boards:
+            tested, passed = _tally(rows, b)
+            lines.append(f"| {b} | {tested} | {passed} |")
+        lines.append("")
+    else:
+        lines += ["No suite run is recorded yet.", ""]
+    lines += ["### Running the suite", ""]
+    lines += list(SUITE_RUN_STEPS)
+    lines += [""]
+    return lines
+
+
+def apply_suite(rows, suite, digests, results) -> tuple:
+    """(rows with the suite outcome and failures applied, recorded boards)."""
+    boards = tuple(sorted(results["boards"]))
+    out = []
+    for r in rows:
+        per_board, notes = [], []
+        for b in boards:
+            word, failing = posix_suite.outcome(r.name, suite, digests, results["boards"][b])
+            per_board.append((b, word))
+            if failing:
+                notes.append(f"suite: {', '.join(failing)} fails on {b}")
+        status, missing = r.status, r.missing
+        if notes and status != ABSENT:
+            status = PARTIAL
+            missing = "; ".join(([missing] if missing else []) + notes)
+        out.append(replace(r, status=status, missing=missing, suite=tuple(per_board)))
+    return out, boards
+
+
 def _cell(text: str) -> str:
     return text.replace("|", "\\|")
 
 
-def render(rows, probe) -> str:
+def render(rows, probe, boards=(), suite_page=False) -> str:
     lines = [
         "# POSIX conformance inventory",
         "",
@@ -255,6 +335,10 @@ def render(rows, probe) -> str:
         "PSE52 counts the PSE51 and PSE52 rows; each extension counts its own rows;",
         "DuneOS target counts all of them.",
         "",
+    ]
+    if suite_page:
+        lines += _suite_section(rows, boards)
+    lines += [
         "## fork and exec",
         "",
         "`fork` and the `exec` family are not in the table and will not be. DuneOS has",
@@ -275,23 +359,30 @@ def render(rows, probe) -> str:
         "## Interfaces",
         "",
         "| Interface | Unit | Level | Header | Status | Source | Permission "
-        "| Board condition | Limitation |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| Board condition | Limitation |" + "".join(f" Suite {b} |" for b in boards),
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"
+        + " --- |" * len(boards),
     ]
     for r in rows:
-        cells = (f"`{r.name}`", r.unit, r.level, f"`{r.header}`", r.status,
-                 r.source, r.perm, r.condition, r.missing)
+        cells = [f"`{r.name}`", r.unit, r.level, f"`{r.header}`", r.status,
+                 r.source, r.perm, r.condition, r.missing]
+        cells += [dict(r.suite).get(b, "untested") for b in boards]
         lines.append("| " + " | ".join(_cell(c) for c in cells) + " |")
     return "\n".join(lines) + "\n"
 
 
 def generate(symbols_text, libdune_texts, catalog_text, probe_text,
-             libc_text="") -> str:
+             libc_text="", suite_files=None, results_text=None) -> str:
     probe = json.loads(probe_text)
-    return render(
-        classify(load_catalog(catalog_text), symbols_text, libdune_texts, probe,
-                 libc_text),
-        probe)
+    rows = classify(load_catalog(catalog_text), symbols_text, libdune_texts, probe,
+                    libc_text)
+    if suite_files is None:
+        return render(rows, probe)
+    suite = posix_suite.parse_suite(suite_files)
+    digests = posix_suite.app_digests(suite_files, suite)
+    rows, boards = apply_suite(rows, suite, digests,
+                               posix_suite.load_results(results_text))
+    return render(rows, probe, boards, suite_page=True)
 
 
 def find_compiler() -> dict:
@@ -375,12 +466,17 @@ def probe_text(record: dict) -> str:
 def read_inputs(root: Path) -> tuple:
     libdune = {str(p.relative_to(root)): p.read_text()
                for p in sorted(root.glob(LIBDUNE_GLOB))}
+    results = root / posix_suite.RESULTS
     return ((root / symcheck.SYMBOLS_C).read_text(), libdune,
             (root / CATALOG).read_text(), (root / PROBE).read_text(),
-            (root / LIBC_POLICY).read_text())
+            (root / LIBC_POLICY).read_text(), posix_suite.read_tree(root),
+            results.read_text() if results.is_file() else "")
 
 
 def cmd_posix(args) -> None:
+    if args.record:
+        posix_suite.cmd_record(args)
+        return
     root = DUNEOS_ROOT
     out = Path(args.out) if args.out else root / PAGE
     if args.probe:

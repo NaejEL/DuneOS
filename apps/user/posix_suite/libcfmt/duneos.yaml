@@ -1,0 +1,10 @@
+name: posixts_libcfmt
+version: "0.1.0"
+required_abi_version: 10
+# FS_READ (32) for the argument file that selects one case.
+permissions: 32
+heap_size: 16384
+description: "Conformance suite, the libc and header channels: number parsing and formatted output."
+category: tools
+sources:
+  - ../harness/psx.c

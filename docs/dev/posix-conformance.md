@@ -52,6 +52,38 @@ Only callable interfaces are listed. Other interfaces (`strlcpy`, `usleep`,
 PSE52 counts the PSE51 and PSE52 rows; each extension counts its own rows;
 DuneOS target counts all of them.
 
+## The conformance suite
+
+The table above says an interface can be linked. The conformance suite says
+whether it behaves: `apps/user/posix_suite/` holds one app per area, each a
+list of cases that print `POSIXTS <app> <case> <result> <interfaces>`. The
+same case sources also build for a host and run against the host libc, which
+only proves the cases assert POSIX behaviour; host results never reach this
+page. Results here come from a run on a board.
+
+A suite column shows, per recorded board: `pass` (every case naming the
+interface passed), `fail`, `unresolved` (the app ended early or a case could
+not set itself up), `unsupported` (the call answers `ENOSYS`), or `untested`.
+A result recorded for sources that changed since is shown as `untested (stale)`.
+A failing case turns a `provided` row into `partial` and the limitation names
+the case and the board. A result never upgrades a status: an absent row stays
+absent.
+
+No suite run is recorded yet.
+
+### Running the suite
+
+1. Build every suite app: `python3 tools/dbt.py buildall` with the board set in
+   `.duneos_board`.
+2. Copy the apps to the SD card: `python3 tools/dbt.py deploy <sd>` from each
+   directory under `apps/user/posix_suite/` (the apps are never part of a
+   system image).
+3. With the board on USB, run the script and keep its transcript:
+   `python3 tools/dbt.py shell script tests/board/posix-suite.yaml --usb <port> --log suite.log`.
+4. Record it: `python3 tools/dbt.py posix --record suite.log --board <board>`.
+5. Regenerate this page: `python3 tools/dbt.py posix`, and commit the results file
+   `tools/dbt/posix_results.json` with it.
+
 ## fork and exec
 
 `fork` and the `exec` family are not in the table and will not be. DuneOS has
