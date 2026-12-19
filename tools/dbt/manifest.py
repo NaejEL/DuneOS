@@ -70,6 +70,9 @@ _KNOWN_FIELDS = {
     # as `heap_size` when the target has psram_size_mb > 0 and drops the field, so the
     # kernel sees one `heap_size` and a board without PSRAM keeps the plain one.
     "heap_size_psram",
+    # SCRIPT-04 — the stack on a board with PSRAM, where the resident shell is a line
+    # runner. dbt-only: it replaces the `stack_size` override on such a board.
+    "stack_size_psram",
     # Build
     "sources", "capabilities",
     # Capabilities the app works without: resolve() skips them on a board that
@@ -159,6 +162,11 @@ def validate_manifest(m: dict) -> None:
     if heap_psram is not None and (isinstance(heap_psram, bool)
                                    or not isinstance(heap_psram, int) or heap_psram <= 0):
         sys.exit("ERROR: manifest 'heap_size_psram' must be a positive integer (bytes)")
+
+    stack_psram = m.get("stack_size_psram")
+    if stack_psram is not None and (isinstance(stack_psram, bool)
+                                    or not isinstance(stack_psram, int) or stack_psram <= 0):
+        sys.exit("ERROR: manifest 'stack_size_psram' must be a positive integer (bytes)")
 
     launchable = m.get("launchable")
     if launchable is not None and not isinstance(launchable, bool):

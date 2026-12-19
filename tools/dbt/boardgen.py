@@ -430,6 +430,9 @@ def _storage_block(board: dict, lines: list[str]) -> None:
     lines.append('#define DUNEOS_FLASH_MOUNT       "/"')
     lines.append('#define DUNEOS_SD_MOUNT          "/sd"')
     lines.append("")
+    lines.append("/* ----- memory ----- */")
+    lines.append(f"#define DUNEOS_HAS_PSRAM         {1 if board_facts.has_psram(board) else 0}")
+    lines.append("")
 
 
 """

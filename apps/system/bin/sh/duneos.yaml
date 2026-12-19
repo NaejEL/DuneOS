@@ -1,0 +1,15 @@
+name: sh
+version: "0.1.0"
+required_abi_version: 7
+# FS_READ (32) + FS_WRITE (64): scripts, the line and state files of the hand-off in
+# /tmp, the arguments of the commands it starts. The apps it starts run under their
+# own manifests; this mask is not transitive.
+permissions: 96
+# stack_size OVERRIDE (the interpreter is recursive, so dbt cannot size it): the
+# deepest admissible path is summed in ADR 067. heap_size 0: it borrows the captured
+# pool like any command a shell starts.
+stack_size: 11264
+sources:
+  - $SDK/re/glob.c
+launchable: false
+description: "Shell interpreter: sh FILE [ARGS], sh -c TEXT. The shells hand it every line that needs more than a simple command."
