@@ -1051,7 +1051,7 @@
    "src": "apps/system/bin/i2c/i2c.c"
   },
   {
-   "count": 3,
+   "count": 5,
    "dst": "I2C_CLI_MAX_BYTES",
    "src": "apps/system/bin/i2c/i2c.c"
   },
@@ -1061,13 +1061,53 @@
    "src": "apps/system/bin/i2c/i2c.c"
   },
   {
-   "count": 2,
+   "count": 4,
    "dst": "I2C_CLI_MAX_BYTES",
+   "src": "apps/system/bin/i2c/i2c_cli.c"
+  },
+  {
+   "count": 1,
+   "dst": "I2C_CLI_WATCH_INTERVAL_DEFAULT_MS",
+   "src": "apps/system/bin/i2c/i2c_cli.c"
+  },
+  {
+   "count": 1,
+   "dst": "I2C_CLI_WATCH_INTERVAL_MAX_MS",
+   "src": "apps/system/bin/i2c/i2c_cli.c"
+  },
+  {
+   "count": 1,
+   "dst": "I2C_CLI_WATCH_SECONDS_DEFAULT",
+   "src": "apps/system/bin/i2c/i2c_cli.c"
+  },
+  {
+   "count": 1,
+   "dst": "I2C_CLI_WATCH_SECONDS_MAX",
    "src": "apps/system/bin/i2c/i2c_cli.c"
   },
   {
    "count": 2,
    "dst": "I2C_CLI_MAX_BYTES",
+   "src": "apps/system/bin/i2c/i2c_cli.h"
+  },
+  {
+   "count": 1,
+   "dst": "I2C_CLI_WATCH_INTERVAL_DEFAULT_MS",
+   "src": "apps/system/bin/i2c/i2c_cli.h"
+  },
+  {
+   "count": 1,
+   "dst": "I2C_CLI_WATCH_INTERVAL_MAX_MS",
+   "src": "apps/system/bin/i2c/i2c_cli.h"
+  },
+  {
+   "count": 1,
+   "dst": "I2C_CLI_WATCH_SECONDS_DEFAULT",
+   "src": "apps/system/bin/i2c/i2c_cli.h"
+  },
+  {
+   "count": 1,
+   "dst": "I2C_CLI_WATCH_SECONDS_MAX",
    "src": "apps/system/bin/i2c/i2c_cli.h"
   },
   {
@@ -21463,16 +21503,6 @@
   {
    "count": 1,
    "dst": "ProfilePickScreen",
-   "src": "project/roadmap-archive.md"
-  },
-  {
-   "count": 1,
-   "dst": "_run_profile_edit",
-   "src": "project/roadmap-archive.md"
-  },
-  {
-   "count": 1,
-   "dst": "_run_profile_pick",
    "src": "project/roadmap-archive.md"
   },
   {
@@ -44421,11 +44451,6 @@
    "src": "tools/dbt/tests/test_cmake_requires.py"
   },
   {
-   "count": 7,
-   "dst": "_requires_entries",
-   "src": "tools/dbt/tests/test_cmake_requires.py"
-  },
-  {
    "count": 1,
    "dst": "test_every_named_consumer_resolves",
    "src": "tools/dbt/tests/test_cmake_requires.py"
@@ -44799,6 +44824,16 @@
    "count": 1,
    "dst": "test_the_table_holds_every_registration_site_with_headroom",
    "src": "tools/dbt/tests/test_devfs_table_fits.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_every_display_app_declares_gpio_spi_fb",
+   "src": "tools/dbt/tests/test_display_apps_perms.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_bits_are_the_kernel_ones",
+   "src": "tools/dbt/tests/test_display_apps_perms.py"
   },
   {
    "count": 1,
@@ -45573,11 +45608,6 @@
   {
    "count": 1,
    "dst": "_manifests_by_name",
-   "src": "tools/dbt/tests/test_icon_pack.py"
-  },
-  {
-   "count": 3,
-   "dst": "_root_with_header",
    "src": "tools/dbt/tests/test_icon_pack.py"
   },
   {
@@ -54717,26 +54747,6 @@
   },
   {
    "count": 2,
-   "dst": "_run_flash_kernel",
-   "src": "tools/dbt/tui.py"
-  },
-  {
-   "count": 2,
-   "dst": "_run_flash_sysbin",
-   "src": "tools/dbt/tui.py"
-  },
-  {
-   "count": 2,
-   "dst": "_run_profile_edit",
-   "src": "tools/dbt/tui.py"
-  },
-  {
-   "count": 2,
-   "dst": "_run_profile_pick",
-   "src": "tools/dbt/tui.py"
-  },
-  {
-   "count": 2,
    "dst": "_worker_bspgen_all",
    "src": "tools/dbt/tui.py"
   },
@@ -56861,6 +56871,7 @@
    "tools/dbt/tests/test_deploy_board_match.py",
    "tools/dbt/tests/test_devfs_rows.py",
    "tools/dbt/tests/test_devfs_table_fits.py",
+   "tools/dbt/tests/test_display_apps_perms.py",
    "tools/dbt/tests/test_dr_alpha.py",
    "tools/dbt/tests/test_dsi_display_boundaries.py",
    "tools/dbt/tests/test_dup04_shared_board_macros.py",
@@ -57400,6 +57411,10 @@
    "HOST_STUB_DUNEOS_VFS_H",
    "HOST_STUB_STRLCPY_COMPAT_H",
    "I2C_CLI_MAX_BYTES",
+   "I2C_CLI_WATCH_INTERVAL_DEFAULT_MS",
+   "I2C_CLI_WATCH_INTERVAL_MAX_MS",
+   "I2C_CLI_WATCH_SECONDS_DEFAULT",
+   "I2C_CLI_WATCH_SECONDS_MAX",
    "ICMP_ECHO_REQUEST",
    "ICONCACHE_THEME_LEN",
    "ICON_ALPHA_STRIDE",
@@ -57847,13 +57862,7 @@
    "_refuse_if_unusable",
    "_refuse_unrecoverable",
    "_report_build_single",
-   "_requires_entries",
    "_resolve_flash_port",
-   "_root_with_header",
-   "_run_flash_kernel",
-   "_run_flash_sysbin",
-   "_run_profile_edit",
-   "_run_profile_pick",
    "_sd_sibling_cs_pins",
    "_sets_the_symbol_by_hand",
    "_shell_profiles_that_are_not_recovery",
@@ -59908,6 +59917,7 @@
    "test_every_declared_prefix_resolves_inside_the_repository",
    "test_every_declaring_board_has_a_recorded_peak",
    "test_every_declaring_board_keeps_the_floor",
+   "test_every_display_app_declares_gpio_spi_fb",
    "test_every_drawing_app_presents",
    "test_every_emitted_driver_symbol_is_declared_in_kconfig",
    "test_every_entry_is_found_at_its_bytes",
@@ -61256,6 +61266,7 @@
    "test_the_bash_fallback_without_an_idf_python_also_carries_the_policy",
    "test_the_batch_clamp_matches_the_c_header",
    "test_the_bit_is_defined_and_distinct",
+   "test_the_bits_are_the_kernel_ones",
    "test_the_blend_is_compiled_out_of_a_board_that_streams",
    "test_the_board_app_is_a_test_app_with_the_permissions_it_needs",
    "test_the_board_comes_before_every_directory_kind",

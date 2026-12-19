@@ -3,7 +3,7 @@ icon: tvbgone
 category: radio
 version: "0.1.0"
 required_abi_version: 1
-permissions: 801          # GPIO | FS_READ | INPUT | FB (FS_READ: libinput reads the input prefs)
+permissions: 805          # GPIO | SPI | FS_READ | INPUT | FB (FS_READ: libinput reads the input prefs)
 # Spawned mode: its own task and heap, so encoding each code and blocking on the
 # transmitter never holds the shell's task (mirrors infrared, IR-02 / LEG-37).
 heap_size: 8192
