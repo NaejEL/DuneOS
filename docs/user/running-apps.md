@@ -200,37 +200,60 @@ The same apps on the LilyGo T-Embed CC1101 (320×170):
 To capture your own screen, run `shot arm`, draw what you want to keep, then `shot NAME`;
 `dbt screenshot` does it from the PC ([how](../dev/screenshots.md)).
 
-### Recording and sending a sub-GHz signal (T-Embed CC1101)
+### Sub-GHz remotes (T-Embed CC1101)
 
-`subghz_replay` records the remotes and sensors around you as Flipper `.sub` RAW
-files, and sends a file back. It is not in any image: copy it to the SD card like
-any other app. It reads and writes the same files as the Flipper Zero, including
-files that carry their own radio settings (a `Custom` preset) and files of several
-thousand samples.
+`subghz` reads, records, decodes and sends the remotes and sensors around you, in
+the manner of the Flipper Zero's Sub-GHz app, and reads and writes the same `.sub`
+files (RAW captures and Key files, including files that carry their own radio
+settings and files of several thousand samples). It is in the full T-Embed image;
+on any other build, copy it to the SD card like any other app. Files live in
+`/sd/subghz`.
 
-1. Open `subghz_replay`. The first entry of the list, *Record new*, opens the
-   recording screen.
-2. Set the frequency (select opens a screen where the dial tunes it in steps of 1,
-   10 or 100 kHz or 1 MHz, anywhere the chip reaches: 300-348, 387-464 and
-   779-928 MHz), the preset (OOK270, OOK650, 2FSK238 or 2FSK476) and the minimum
-   signal strength. The default is 433.92 MHz, OOK650, -80 dBm.
-3. Choose *Start recording*, then press your remote near the antenna. The screen
-   shows the samples kept and the signal strength. Only what is heard while the
-   signal is at or above the minimum is kept, so a quiet band records nothing; lower
-   the minimum if a weak remote is missed, raise it if noise gets in.
-4. Press select to stop and save the capture as `/sd/subghz/raw_000.sub` (the next
-   free number), or Back to throw it away. A recording with nothing in it is not
-   saved. A capture keeps up to 16384 samples.
+The menu:
 
-The new file shows in the list. Open it to see its frequency, preset and sample
-count, and press select to send it once; the screen names the frequency while it
-sends. A silence longer than about 100 ms inside a recording is saved as 100 ms.
-When a capture looks like a rolling-code remote (KeeLoq), the app says that
-replaying it rarely works and can put the original remote out of step with its
-receiver, and asks you to press select a second time before it sends.
+- **Read** listens on one frequency, or hops through a short list (315, 390,
+  433.92, 868.35 and 915 MHz) while nothing is heard and stays on a frequency while
+  a signal is there. A remote that uses Princeton, CAME, Nice FLO, Linear, GateTX
+  or Holtek is decoded: protocol, number of bits, key and base time. *Save key*
+  writes it as a Key file named `<Protocol>_000`, the next free number. A
+  rolling-code remote (KeeLoq) is only labelled: no key is shown or saved, and its
+  code cannot be sent.
+- **Read RAW** records the signal as it is. Set the frequency (from the list, or
+  free entry in steps of 1, 10 or 100 kHz or 1 MHz anywhere the chip reaches:
+  300-348, 387-464 and 779-928 MHz), the preset (OOK270, OOK650, 2FSK238 or
+  2FSK476) and the minimum signal strength (default 433.92 MHz, OOK650, -80 dBm).
+  Press your remote near the antenna; only what is heard at or above the minimum
+  is kept, so a quiet band records nothing. Press select to stop, then *Save*,
+  which asks for a name (the proposed `RAW_000` can be edited with the dial or the
+  keyboard: letters, digits, `_` and `-`, up to 40; a name already in use is
+  refused). A capture keeps up to 16384 samples.
+- **Saved** lists the files, sorted by name. Select one for *Send*, *Info*,
+  *Rename* and *Delete* (which asks first). *Send* shows the frequency and asks
+  before it transmits once (a RAW file) or five times over (a Key file). *Info*
+  shows the frequency, preset, protocol, samples and duration, or bits, base time
+  and key.
+- **Frequency Analyzer** sweeps the frequency list and holds the strongest one for
+  two seconds. Select offers *Use in Read* or *Use in Read RAW*, which opens that
+  screen on the found frequency.
+- **Spectrum** sweeps a span (the 433 ISM band, 300-348, 387-464, 863-870 or
+  902-928 MHz) as bars; the dial moves a cursor that reads out its frequency and
+  level.
+- **Add Manually** builds a Key file without a remote: pick the protocol and its
+  bit count, the frequency, then type the key digit by digit in hexadecimal.
+- **Settings** sets the transmit power (the preset's own, -10 dBm or -30 dBm) and
+  the default preset.
+
+When a RAW capture looks like a rolling-code remote (KeeLoq), sending it needs a
+second confirmation after one sentence: replaying it rarely works and can put the
+original remote out of step with its receiver.
+
+The timings of the six protocols are the nominal ones of their public descriptions;
+a real remote drifts, so a decoded key is saved with the base time that was
+measured and sent back with it.
 
 You are responsible for following the radio rules where you are: which frequencies
-and power levels you may transmit on, and what you may send.
+and power levels you may transmit on, and what you may send. The app shows the
+frequency before it sends and does not limit it beyond what the chip can tune.
 
 ## Sideloading apps
 

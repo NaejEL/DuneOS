@@ -74,3 +74,28 @@ frame end" latch ended the capture on its first overflow, a few hundred noise sa
   frame in a RAW capture. The app then explains the risk (a replay rarely works and can
   desynchronise the original remote) and asks for a second confirmation before sending.
   Nothing is decoded, decrypted, generated or guessed.
+
+## Addendum: the unified `subghz` app and the static protocols (SUBGHZ-04, slices 3 and 4)
+
+`subghz_replay` and `subghz_scan` are superseded by one app, `subghz` (Read, Read RAW, Saved,
+Frequency Analyzer, Spectrum, Add Manually, Settings), which owns the radio for its whole life:
+a single PSRAM sample buffer (16384 samples) and a single place that opens `/dev/lirc1`. The
+headless checks keep their names: `run subghz selftest | noisetest | txtest`. The two old apps still
+build and are still listed by the full profile until they are removed with `git rm -r` (an owner
+step), so the board checks of earlier runs stay reproducible.
+
+- **Decoders and encoders are userspace and pure** (`sdk/radio/sub_proto.c`): the kernel node is
+  unchanged by slices 3 and 4. A frame is pulse-width coded and closed by a one-TE pulse and a long
+  gap; the decoder measures TE over the whole frame, matches the nominal TE and bit count of
+  Princeton, CAME, Nice FLO, Linear, GateTX and Holtek, and accepts only a frame confirmed by a
+  second with the same key, so noise reads as nothing. The nominal values are facts from public
+  protocol descriptions (PT2262 datasheet, the rtl_433 and Flipper documentation), re-entered, never
+  copied from GPL source. The measured TE goes into the Key file.
+- **KeeLoq is recognition only.** `sub_proto_decode()` labels a KeeLoq-shaped capture; the encoder
+  returns `-EPERM` for it; the app shows no key, saves no Key file, and replays only a RAW capture
+  after the risk sentence and a second confirmation (owner decision, 2026-12-19).
+- **Hopping stays in the app.** Read retunes a running receiver (idle, frequency word, receive) with
+  the antenna switch following the band, and resets its capture window and RSSI gate at each hop; a
+  hop is made only after a dwell with nothing at or above the threshold.
+- **No region setting.** The Settings screen holds transmit power and the default preset; the app
+  shows and confirms the frequency before every send.

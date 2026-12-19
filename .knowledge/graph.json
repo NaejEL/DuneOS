@@ -8602,6 +8602,16 @@
   },
   {
    "count": 1,
+   "dst": "sub_proto_fill_meta",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
+   "dst": "sub_proto_meta_key",
+   "src": "docs/dev/the-sdk.md"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_MSC_BUS_WAIT_MS",
    "src": "docs/dev/usb-msc-shared-spi.md"
   },
