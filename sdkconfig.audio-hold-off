@@ -1,0 +1,2 @@
+# Bench builds only (DUNEOS_AUDIO_PA_HOLD_OFF=1): the audio power amplifier stays off.
+CONFIG_DUNEOS_AUDIO_PA_HOLD_OFF=y

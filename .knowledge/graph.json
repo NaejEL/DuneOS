@@ -22601,7 +22601,7 @@
    "src": "platform/esp_idf/duneos_entry/vfs_esp.c"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "SDKCONFIG_DEFAULTS",
    "src": "platform/esp_idf/setup.cmake"
   },
@@ -57488,6 +57488,7 @@
    "sdk/ui/ui_vkbd_draw.c",
    "sdk/ui/ui_wallpaper.c",
    "sdk/ui/ui_wave.c",
+   "sdkconfig.audio-hold-off",
    "sdkconfig.ble-probe",
    "sdkconfig.defaults",
    "sdkconfig.no-psram-exec",

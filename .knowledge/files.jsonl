@@ -477,7 +477,7 @@
 {"lang": "cpp", "lines": 225, "path": "kernel/duneos_boot/duneos_boot.c", "sha256": "b8c9107ef430c1cc4840bef1f29265e48f09a0bddf89f18de8e0ffca04ed39f0", "size": 8018}
 {"lang": "cpp", "lines": 12, "path": "kernel/duneos_boot/include/duneos/boot.h", "sha256": "42e4f42b5c72ea3b7c2aea80560e193190ca1c3d327063a274cca4217efe22bc", "size": 484}
 {"lang": "other", "lines": 190, "path": "kernel/duneos_kernel/CMakeLists.txt", "sha256": "9d014bbdfc5033f4b945503814592dd09b536badd6aa86b25c293b8d5cc47fa9", "size": 9571}
-{"lang": "other", "lines": 469, "path": "kernel/duneos_kernel/Kconfig", "sha256": "28451229506116468582d4e3e27081fee9559418f3d4ee91113ac2dcf26a5a35", "size": 21496}
+{"lang": "other", "lines": 470, "path": "kernel/duneos_kernel/Kconfig", "sha256": "0afd11ab6a275f79ce9e61a46c4643cf016025afe48085ac31520cfa67e3acd2", "size": 21618}
 {"lang": "yaml", "lines": 52, "path": "kernel/duneos_kernel/idf_component.yml", "sha256": "f054f2418e756af444712ab13ab46b068a981ec9f79ea3555ed2edb8d15768d5", "size": 2527}
 {"lang": "cpp", "lines": 155, "path": "kernel/duneos_kernel/include/duneos/abi.h", "sha256": "4aa2eb5c962d7d7b61912d857d0f5f68cbe80d542036e8911bc84e2c3c63d09c", "size": 8387}
 {"lang": "cpp", "lines": 66, "path": "kernel/duneos_kernel/include/duneos/ambient.h", "sha256": "50356a65414eb3862448e1444dc01dbc4330c74905b469a063f9dea9435eb010", "size": 2735}
@@ -747,7 +747,7 @@
 {"lang": "cpp", "lines": 63, "path": "platform/esp_idf/duneos_entry/platform.c", "sha256": "8f6dc8013e338531f058650ddde3f4275f0f78cea3b05b05104d93a91a7a9f84", "size": 2120}
 {"lang": "cpp", "lines": 169, "path": "platform/esp_idf/duneos_entry/vfs_esp.c", "sha256": "d37b8f2f9db46a02c767e22fca12704824aa589540262a86c51c747a85074bb9", "size": 4599}
 {"lang": "cpp", "lines": 31, "path": "platform/esp_idf/duneos_entry/vfs_esp.h", "sha256": "92413fa20d586704939cc7280470670a84fdc30f1a6a0a5bb9de91424b45344b", "size": 1541}
-{"lang": "other", "lines": 73, "path": "platform/esp_idf/setup.cmake", "sha256": "6a66bfa0178c8b535480ae8cb4cd64e71733fa013aea14772c7c14d9733f3c8b", "size": 3441}
+{"lang": "other", "lines": 80, "path": "platform/esp_idf/setup.cmake", "sha256": "dde5486003fd0c7c009577869f588306765cc9d9fc75f2a4c0283dbea6f0ae1f", "size": 3886}
 {"lang": "yaml", "lines": 50, "path": "profiles/cardputer-default/profile.yaml", "sha256": "8b0dc29510c27499a7cd5eda76e7afca373a3bd807d42212900602b0e5445ea8", "size": 679}
 {"lang": "yaml", "lines": 113, "path": "profiles/cardputer-full/profile.yaml", "sha256": "09e2a40e9ad36ea019d7094ee3fd53d2ff054a6f069b71a363893242921adcce", "size": 2838}
 {"lang": "yaml", "lines": 69, "path": "profiles/cardputer-net/profile.yaml", "sha256": "c69eb24253feee9ea88f110ed444e7f31c339148800f4bd2ffd62317c4d9982f", "size": 1444}
@@ -873,6 +873,7 @@
 {"lang": "cpp", "lines": 52, "path": "sdk/ui/ui_vkbd_draw.c", "sha256": "5b1f92fd9f96198cc6bda415b79fa868796162a4b09bfe22fe5510da17c0675a", "size": 1617}
 {"lang": "cpp", "lines": 291, "path": "sdk/ui/ui_wallpaper.c", "sha256": "f8dd59d1dc1b9b88e9706df8cfb8841b74dc80a747cca6933c8100f02509ea8a", "size": 8871}
 {"lang": "cpp", "lines": 137, "path": "sdk/ui/ui_wave.c", "sha256": "c1589e0e8da7c0458d2971f8ad0f86bbc8398cb9b39d769ae7f035ac06f3be0e", "size": 5214}
+{"lang": "other", "lines": 2, "path": "sdkconfig.audio-hold-off", "sha256": "a458205348474868123ed1ea1e59cf948581fea3cbae898548060bbfcf805ee1", "size": 121}
 {"lang": "other", "lines": 21, "path": "sdkconfig.ble-probe", "sha256": "157c8970e089fc929889b62c54a3f39004f894bbd2e91db5d02533b642f3bbb9", "size": 833}
 {"lang": "other", "lines": 146, "path": "sdkconfig.defaults", "sha256": "ed8cd0ffde58198adf4c1357b4b88a4ded26532947866f63dd22446aeb63e2f7", "size": 8071}
 {"lang": "other", "lines": 7, "path": "sdkconfig.no-psram-exec", "sha256": "aaed747f17e7e6e3527500c639704e8044c13318c6d214e0485cb098e62cbf46", "size": 501}

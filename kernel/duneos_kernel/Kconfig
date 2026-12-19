@@ -87,7 +87,8 @@ config DUNEOS_AUDIO_PA_HOLD_OFF
         The PA line stays low and the driver only logs the edges it would
         have made ("pa: would raise" / "pa: would drop"), so a bench run
         makes no sound. Not a product setting: no profile and no bspgen
-        output sets it.
+        output sets it. Reached by building with DUNEOS_AUDIO_PA_HOLD_OFF=1
+        in the environment, on a build directory configured that way.
 
 config DUNEOS_DRV_I2C
     bool "I2C master bus (/dev/i2c-0)"
