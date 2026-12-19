@@ -401,28 +401,39 @@ void gfx_pixel(gfx_ctx_t *ctx, int x, int y, uint16_t color)
     stream_write_area(ctx, x, y, 1, 1, &color);
 }
 
+/* A run of glyphs on one row goes out as one rectangle: on a panel every blit is a
+ * window command and its own SPI writes, which cost more than the pixels. */
+#define GFX_TEXT_RUN 4
+
 void gfx_text(gfx_ctx_t *ctx, int x, int y,
               const char *s, uint16_t fg, uint16_t bg)
 {
     if (!ctx || !s) return;
     int cx = x, cy = y;
-    uint16_t cbuf[GFX_FONT_W * GFX_FONT_H];
+    uint16_t run[GFX_TEXT_RUN * GFX_FONT_W * GFX_FONT_H];
 
-    for (; *s; s++) {
-        unsigned char c = (unsigned char)*s;
-        if (c == '\n') { cx = x; cy += GFX_FONT_H; continue; }
-        if (c < 32 || c > 127) c = '?';
-        /* A glyph outside the clip is skipped before it is rasterized: a banded
-         * frame replays the whole draw list once per band. */
-        if (cx + GFX_FONT_W > ctx->cx1 && cx < ctx->cx2 &&
-            cy + GFX_FONT_H > ctx->cy1 && cy < ctx->cy2) {
-            const uint8_t *glyph = font8x8_basic[c - 32];
-            for (int i = 0; i < GFX_FONT_W * GFX_FONT_H; i++)
-                cbuf[i] = ((glyph[i / GFX_FONT_W] >> (i % GFX_FONT_W)) & 1) ? fg : bg;
-            gfx_blit(ctx, cx, cy, GFX_FONT_W, GFX_FONT_H, cbuf);
+    while (*s) {
+        if (*s == '\n') { cx = x; cy += GFX_FONT_H; s++; continue; }
+        int n = 0;
+        bool wrap = false;
+        while (n < GFX_TEXT_RUN && s[n] && s[n] != '\n' && !wrap) {
+            n++;
+            wrap = cx + (n + 1) * GFX_FONT_W > ctx->width;
         }
-        cx += GFX_FONT_W;
-        if (cx + GFX_FONT_W > ctx->width) { cx = x; cy += GFX_FONT_H; }
+        int w = n * GFX_FONT_W;
+        for (int i = 0; i < w * GFX_FONT_H; i++) {
+            unsigned g = (unsigned char)s[(i % w) / GFX_FONT_W] - 32u;
+            if (g > 95u) g = '?' - 32u;
+            run[i] = ((font8x8_basic[g][i / w] >> (i % GFX_FONT_W)) & 1) ? fg : bg;
+        }
+        /* A run outside the clip is skipped before it is blitted: a banded frame
+         * replays the whole draw list once per band. */
+        if (cx + w > ctx->cx1 && cx < ctx->cx2 &&
+            cy + GFX_FONT_H > ctx->cy1 && cy < ctx->cy2)
+            gfx_blit(ctx, cx, cy, w, GFX_FONT_H, run);
+        s += n;
+        cx += w;
+        if (wrap) { cx = x; cy += GFX_FONT_H; }
     }
 }
 

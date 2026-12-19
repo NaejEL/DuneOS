@@ -2,9 +2,10 @@
 # SKU on the bench: JC4880P443C_I_W_Y (the _Y suffix is the shell). The vendor spells the
 # model P443C; "P433" in early press coverage was a typo.
 #
-# Declared: the 4.3" ST7701S MIPI-DSI display (the `display:` block). Touch, audio, WiFi/BLE
-# (C6 co-processor), battery, camera and USB OTG are left for the next slices, listed at the
-# end of this file.
+# Declared: the 4.3" ST7701S MIPI-DSI display (the `display:` block) and the audio path (the
+# `audio:` block: ES8311 codec, NS4150 amplifier, on-board mic). Touch, WiFi/BLE (C6
+# co-processor), battery, camera and USB OTG are left for the next slices, listed at the end of
+# this file.
 #
 # Every pin and every size below carries a `# source:` comment on its own line or the line
 # above (tools/dbt/tests/test_board_facts_cited.py). Tags:
@@ -14,6 +15,9 @@
 #   UMP    github.com/ultramcu/guition-jc4880p4-bsp src/board_p4_pins.h ("verified on hardware")
 #   SBS    github.com/seobaeksol/JC4880P443C_I_W docs 02_pinmap, 09_board_constants
 #   IDF    ESP-IDF v6.0.1 source tree
+#   VEN3   Guition vendor schematic sheet 3, 3_ESP32-P4.png, right-hand net table (the net names)
+#   GBSP   Guition's demo BSP, bsp.h / bsp.c (an Espressif BSP with the pins changed)
+#   ALX    alexex1993's board_pins.h and netlist trace of the JC4880P443C
 #   EPH    ESPHome PR #12068, esphome/components/mipi_dsi/models/guition.py, commit
 #          b4b98505baed1fea37c1e2e5da11c2c8ea7d2e26 ("JC4880P443" DriverChip)
 #   bench  <date>: <command> read-out; none yet, the board was not on USB when this was written
@@ -152,6 +156,39 @@ board:
     backlight:
       mode: pwm
 
+  # Audio: an ES8311 codec on the I2S port, the NS4150 class-D amplifier behind it, and the
+  # analog mic wired to the codec's ADC (GBSP builds the mic through the ES8311, ALX traces
+  # "MIC1 -> ES8311 MIC1, no ES7210"; the `ES7210_SDOUT` label on GPIO48 is inherited). The
+  # kernel programs the codec behind /dev/dsp (ADR 049 addendum); capture is standard I2S RX on
+  # the speaker's own BCLK and WS. One source disagrees: kdmukai's board_config.h gives DIN 11
+  # and PA 53, but disables audio itself and says the pins "need a trace pass"; VEN3 puts
+  # PA_CTRL on GPIO11 and no audio net on GPIO53.
+  audio:
+    speaker:
+      type: i2s
+      chip: NS4150
+      # source: VEN3 net CODEC_I2S0_SCLK; GBSP bsp.h:73 BSP_I2S_SCLK; UMP board_p4_pins.h:113; ALX PIN_I2S_BCLK
+      bclk_pin: 12
+      # source: VEN3 net CODEC_I2S0_LRCK; GBSP bsp.h:75 BSP_I2S_LCLK; UMP board_p4_pins.h:116; ALX
+      ws_pin: 10
+      # source: VEN3 net CODEC_I2S0_DSDIN; GBSP bsp.h:76; UMP board_p4_pins.h:119; ALX
+      dout_pin: 9
+      # source: VEN3 net CODEC_I2S0_MCLK; GBSP bsp.h:74 BSP_I2S_MCLK; UMP board_p4_pins.h:110; ALX PIN_I2S_MCLK 13
+      mclk_pin: 13
+      # source: VEN3 chip pin 15, net PA_CTRL (NS4150 STD); GBSP bsp.h:78 BSP_POWER_AMP_IO, bsp.c:283-284 pa_reverted=false; UMP board_p4_pins.h:125 BOARD_P4_AMP_PA_EN; ALX active high, R19 10K pull-down
+      pa_pin: 11
+      pa_active: high
+    mic:
+      type: codec
+      chip: MSM381A3729H9CP
+      # source: VEN3 net ES7210_SDOUT (inherited label, the codec's ASDOUT); GBSP bsp.h:77 BSP_I2S_DSIN; UMP board_p4_pins.h:122; ALX
+      din_pin: 48
+    codec:
+      chip: es8311
+      i2c_id: 0
+      # source: bench 2026-12-19: ES8311 ACKs at 0x18 on i2c 0, register 0xFD reads 0x83; GBSP bsp.c:268 ES8311_CODEC_DEFAULT_ADDR; ALX I2C_ADDR_ES8311
+      addr: 0x18
+
   # The WiFi and BLE radio is an ESP32-C6 on the P4's SDMMC slot 1, driven through ESP-Hosted
   # (the P4 has no radio of its own, so `wifi: true` is refused here). BLE is not driven.
   # GPIO6 (C6_IO2) and the C6's UART boot lines on JP1 belong to that link: never declared by
@@ -186,7 +223,6 @@ board:
 
   # Left undeclared, for the next slices (see docs in ROADMAP Phase 28):
   #   touch      GT911 on i2c 0; RST/INT disputed between sources (22/21 vs 3/none)
-  #   audio      ES8311 + NS4150 amp: MCLK 13, BCLK 12, LRCK 10, DOUT 9, DIN 48, PA 11
   #   ble        the ESP32-C6's Bluetooth over the same link: DuneOS has no BLE stack
   #   battery    IP5306 + divider on GPIO53 (ADC2 ch4, ratio 1.68: needs a num/den pair)
   #   usb otg    P4 HS controller on the second USB-C

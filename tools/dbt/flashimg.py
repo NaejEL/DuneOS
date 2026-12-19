@@ -614,7 +614,8 @@ def stage_sd_assets(sd_root: Path, board_name: str, profile: dict) -> int:
     icon cache (every theme x displayed size x category, generic and declared app
     icon of a profile app or of any .dap already staged in <sd>/apps, rendered on
     the PC by the device's own renderer) to
-    <sd>/share/icons/<theme>/<size>/<name>.dr, and the board's etc/ images (PNG
+    <sd>/share/icons/<theme>/<size>/<name>.dr plus one <sd>/share/icons/<theme>/icons.pack
+    per theme holding the same images, and the board's etc/ images (PNG
     converted to a panel-sized .dr) to <sd>/etc/ at the same relative path, and
     assets/wallpapers/*.png to <sd>/share/wallpapers/ (_stage_wallpapers).
     Returns the number of files written."""
@@ -628,6 +629,7 @@ def stage_sd_assets(sd_root: Path, board_name: str, profile: dict) -> int:
                        if p.is_file() and p.suffix.lower() == ".dap"}
     apps =[pair for name, pair in _manifests_by_name().items() if name in in_profile]
     cache = icons.render_cache(sd_root, board_name, apps, root=DUNEOS_ROOT)
+    cache += icons.render_packs(sd_root, board_name, root=DUNEOS_ROOT)
     if cache:
         print(f"  ->  {sd_root / 'share' / 'icons'}  ({len(cache)} icon image(s))")
         written += len(cache)

@@ -19,8 +19,8 @@ SIZE_KEY = re.compile(
     r"lane_rate_mbps|dpi_clock_hz|(?:hsync|vsync)_\w+|phy_ldo_channel|phy_ldo_mv)\s*:\s*\d+")
 SOURCE = re.compile(r"#\s*source:\s*\S")
 
-# Sections the first slice leaves undeclared: a section here is a hardware claim nobody cited.
-UNDECLARED = ("touch", "input", "ble", "audio", "usb", "battery",
+# Sections the slices so far leave undeclared: a section here is a hardware claim nobody cited.
+UNDECLARED = ("touch", "input", "ble", "usb", "battery",
               "lora", "rfid", "network", "recovery_pin", "buttons", "leds")
 
 
@@ -60,7 +60,7 @@ def test_the_facts_the_slice_adopts_are_present():
 def test_the_display_facts_are_cited_and_say_what_width_and_height_are():
     text = BOARD.read_text(encoding="utf-8")
     assert "display:" in text
-    block = text[text.index("  display:"):text.index("\n  # The WiFi and BLE radio")]
+    block = text[text.index("  display:"):text.index("  # Audio:")]
     prose = re.sub(r"\s*\n\s*#\s*", " ", block)
     assert re.search(r"width. and .height. are the size of /dev/fb0 AFTER .rotation.", prose)
     assert "480" in block and "800" in block
@@ -92,6 +92,28 @@ def test_the_display_block_is_the_dsi_panel():
     assert d["rotation"] == 0
     assert (d["rst_pin"], d["bl_pin"]) == (5, 23)
     assert d["backlight"] == {"mode": "pwm"}
+
+
+def test_the_audio_facts_are_cited_and_match_the_vendor_net_table():
+    text = BOARD.read_text(encoding="utf-8")
+    block = text[text.index("  audio:"):text.index("\n  # The WiFi and BLE radio")]
+    lines = block.splitlines()
+    for key in ("bclk_pin", "ws_pin", "dout_pin", "mclk_pin", "pa_pin", "din_pin", "addr"):
+        line = next(i for i, l in enumerate(lines) if re.match(rf"\s+{key}:", l))
+        src = lines[line - 1]
+        assert SOURCE.search(src), key
+        if key != "addr":
+            assert "VEN3" in src and re.search(r"GBSP|UMP|ALX", src), key
+    assert "bench 2026-12-19" in block and "0xFD" in block
+    audio = yaml.safe_load(text)["board"]["audio"]
+    assert audio["speaker"]["type"] == "i2s"
+    assert [audio["speaker"][k] for k in ("bclk_pin", "ws_pin", "dout_pin", "mclk_pin", "pa_pin")] \
+        == [12, 10, 9, 13, 11]
+    assert audio["speaker"]["pa_active"] == "high"
+    assert audio["mic"] == {"type": "codec", "chip": "MSM381A3729H9CP", "din_pin": 48}
+    assert audio["codec"] == {"chip": "es8311", "i2c_id": 0, "addr": 0x18}
+    left = text[text.index("  # Left undeclared"):]
+    assert "audio" not in left.lower()
 
 
 def test_the_wifi_link_is_cited_and_reserves_gpio6():

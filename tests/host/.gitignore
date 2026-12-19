@@ -177,3 +177,4 @@ test_backlight_dsi_order
 test_companion
 test_fwupd
 test_fwupd_hash
+test_icon_pack

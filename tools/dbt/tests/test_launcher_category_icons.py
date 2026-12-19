@@ -333,6 +333,7 @@ def test_flash_keeps_only_the_generic_icon_in_the_default_theme(tmp_path):
     staged = icons.render_flash_icons(tmp_path / "flash", "tb", root)
     assert sorted(p.relative_to(tmp_path / "flash").as_posix() for p in staged) == [
         f"share/icons/dune/{s}/application.dr" for s in (32, 40, 64)]
+    assert not list((tmp_path / "flash").rglob("icons.pack"))   # flash keeps no pack
 
 
 def test_the_theme_colours_reach_the_pixels(tmp_path):

@@ -115,8 +115,9 @@ LEXICON = frozenset({
     "ADDR", "PIN", "PINS", "SDA", "SCL", "MOSI", "MISO", "CLK", "CS", "DC",
     "RST", "TX", "RX", "MDC", "MDIO", "BL", "PWR", "EN", "CHRG", "CD",
     "GDO0", "GDO2", "SW1", "SW2",
-    # an I2S speaker's bit clock, word select and data out
-    "BCLK", "WS", "DOUT",
+    # an I2S speaker's bit clock, word select and data out, and a codec's master clock
+    # and data in
+    "BCLK", "WS", "DOUT", "MCLK", "DIN",
     # the crystal a radio's frequency maths is derived from
     "XOSC",
     # identifiers a board owns outright
@@ -169,6 +170,8 @@ EXCLUDED_SEGMENTS = {
     "WIFI": _SUBSYSTEM, "BACKLIGHT": _SUBSYSTEM,
     "COMPANION": _SUBSYSTEM, "COMPANION0": _SUBSYSTEM, "COMPANIONS": _SUBSYSTEM,
     "RADIO": _SUBSYSTEM, "NFC": _SUBSYSTEM, "AUDIO": _SUBSYSTEM,
+    "CODEC": _SUBSYSTEM, "ES8311": _SUBSYSTEM, "PA": _SUBSYSTEM,
+    "ID": _QUALIFIER + "; DUNEOS_AUDIO_CODEC_I2C_ID names the bus, whose I2C and ADDR beside it are the facts",
     "IR": _SUBSYSTEM, "POWER": _SUBSYSTEM, "SCREEN": _SUBSYSTEM,
     "OFF": _QUALIFIER,
     "DPI": _SUBSYSTEM, "DSI": _SUBSYSTEM, "MIPI": _SUBSYSTEM, "LDO": _SUBSYSTEM,

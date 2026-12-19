@@ -17,6 +17,7 @@ apps_flash:
   - wifi_daemon
   - hello_world
   - test_float
+  - test_audio
   - test_fb
   - gfx_demo
   - splash

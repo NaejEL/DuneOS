@@ -131,6 +131,15 @@ if(CONFIG_DUNEOS_DRV_I2S)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/audio/pcm_params.c")
 endif()
 
+# An ES8311 behind /dev/dsp (ADR 049 addendum): the register sequences are a pure unit shared
+# with the host test, the codec file speaks them over the kernel I2C bus.
+if(CONFIG_DUNEOS_DRV_I2S AND CONFIG_DUNEOS_DRV_I2S_CODEC)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/audio/codec_es8311.c"
+                                   "src/drivers/audio/pcm_codec.c"
+                                   "${DUNEOS_ROOT}/lib/es8311/es8311_seq.c")
+    list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS "${DUNEOS_ROOT}/lib/es8311/include")
+endif()
+
 if(CONFIG_DUNEOS_DRV_BATTERY_ADC_SIMPLE)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/battery/drv_battery_adc_simple.c"
                                    "src/drivers/battery/battery_math.c")

@@ -1,0 +1,111 @@
+# Guition audio board run: `dbt shell script tests/board/guition-audio.yaml --usb 3-1`.
+# Headless: no physical action and no sound. The kernel under test is built with
+# CONFIG_DUNEOS_AUDIO_PA_HOLD_OFF=y (the NS4150 stays off, the PA edges are only logged), so the
+# tone and sweep steps are DMA-timing tests; the listening checks are the owner's, later.
+description: ES8311 probe, register dump, playback timing, capture statistics, access modes, three reboots.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: klog
+    status: 0
+    expect:
+      - 'es8311 on i2c-0 0x18: id 83 11, rev [0-9a-f]{2}'
+  - kind: klog
+    alerts: none
+    save: guition-audio-klog-boot.txt
+  - kind: run
+    command: free
+    status: 0
+    expect:
+      - 'INTERNAL'
+  - kind: run
+    command: test_audio probe
+    status: 0
+    timeout: 30
+    expect:
+      - 'fd=83 fe=11'
+      - 'test_audio: \d+ checks, 0 failed'
+  - kind: run
+    command: test_audio regs
+    status: 0
+    timeout: 30
+    expect:
+      - 'reg 45 = '
+      - 'test_audio: \d+ checks, 0 failed'
+  - kind: run
+    command: test_audio tone 1000 3000 16000
+    status: 0
+    timeout: 60
+    expect:
+      - 'test_audio: \d+ checks, 0 failed'
+  - kind: run
+    command: klog
+    status: 0
+    expect:
+      - 'pa: would raise \(GPIO11\)'
+      - 'pa: would drop \(GPIO11\)'
+      - 'close: 0 TX starvation events'
+    expect_not:
+      - 'pa: (raise|drop) \(GPIO'
+  - kind: run
+    command: test_audio sweep
+    status: 0
+    timeout: 120
+    expect:
+      - 'test_audio: \d+ checks, 0 failed'
+  - kind: run
+    command: test_audio rec 2000 16000
+    status: 0
+    timeout: 60
+    expect:
+      - 'rec: frames=32000 '
+      - 'test_audio: \d+ checks, 0 failed'
+  - kind: run
+    command: test_audio modes
+    status: 0
+    timeout: 30
+    expect:
+      - 'test_audio: \d+ checks, 0 failed'
+  - kind: run
+    command: klog
+    status: 0
+    expect:
+      - 'close: 0 RX overflows'
+  - kind: run
+    command: free
+    status: 0
+  - kind: klog
+    alerts: none
+    save: guition-audio-klog-after.txt
+  - kind: reboot
+    timeout: 120
+  - kind: run
+    command: klog
+    status: 0
+    expect:
+      - 'es8311 on i2c-0 0x18: id 83 11'
+    expect_not:
+      - 'previous reset'
+  - kind: reboot
+    timeout: 120
+  - kind: run
+    command: klog
+    status: 0
+    expect:
+      - 'es8311 on i2c-0 0x18: id 83 11'
+    expect_not:
+      - 'previous reset'
+  - kind: reboot
+    timeout: 120
+  - kind: run
+    command: klog
+    status: 0
+    expect:
+      - 'es8311 on i2c-0 0x18: id 83 11'
+    expect_not:
+      - 'previous reset'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: guition-audio-klog-final.txt

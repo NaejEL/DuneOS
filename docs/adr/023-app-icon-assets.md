@@ -157,3 +157,26 @@ attempt, keeps this to one attempt per boot and theme, so a refused handoff cann
 `iconcache` counts apps whose manifest it cannot read (`unreadable`) and exits non-zero
 when any image failed or any app was unreadable; its heap pool is sized from its
 buffers (26624 B) rather than the former 32768.
+
+## Addendum — ICONS-PACK-01: one pack per theme (2026-12-18)
+
+A carousel move opened about 7.5 files on the card (about 18 ms each, 251 ms a move). `dbt
+system deploy` and `dbt release` now also write `/sd/share/icons/<theme>/icons.pack`: every
+image of the theme at every displayed size, the very bytes of the per-file `.dr`, behind a
+sorted table of (name, size) entries (`sdk/image/include/duneos/icon_pack.h` is the one
+definition, `tools/dbt/icons.py` reads its constants from it). The launcher looks an icon up in
+the pack first (named, then the generic one), then in today's per-file chain, which stays for
+what `iconcache` renders and for cards deployed before. A redraw opens the pack once and
+seeks inside it; the table is searched in the file, nothing is kept in RAM.
+
+A pack is valid when its magic, version and entry size are known, its length is the one it
+declares, its table matches its check, names ascend and every image lies inside the file;
+otherwise it is absent. The launcher checks all of that when it resolves an icon and the
+light part (magic, version, entry size, length) when it draws one already resolved.
+`iconcache` is unchanged: it neither reads nor writes packs, so an image it renders is a
+per-file `.dr`, found after the pack misses. A pack is not edited on the device; the next
+`dbt system deploy` rewrites it.
+
+Cost: the pack reader adds about 1.2 KB to the launcher's code, so on the CardPuter the
+launcher and `iconcache` no longer fit the exec pool together (S2a): the launcher hands off
+to `iconcache` when icons are missing, as the MEM-01 addendum describes.

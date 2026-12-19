@@ -26,6 +26,7 @@
 #include "driver/sdspi_host.h"
 #endif
 #include "sdmmc_cmd.h"
+#include "sd_protocol_defs.h"
 #include "esp_log.h"
 
 #ifdef DUNEOS_DISPLAY_BUS_MIPI_DSI
@@ -314,6 +315,16 @@ static bool host_owns_medium_now(void)
     return s_host_owns_medium && s_host_owns_medium();
 }
 
+/* sdmmc_read_sectors follows every read with a status command and uses the answer
+ * only to explain a read that failed. After a read that succeeded it is a whole
+ * transaction (0.5 ms against about 2 ms for the read) whose answer is dropped, so
+ * it is answered here, for the task that just read, and never reaches the card.
+ * Skipping it loses nothing: in SPI mode a read error comes back in the command's
+ * R1 (sdspi_transaction.c, r1_response_to_err) or as a data error token or CRC
+ * mismatch (sdspi_host.c, start_command_read_blocks); each leaves err non-zero, and
+ * the shortcut is armed only for a read whose err is zero. */
+static volatile osal_task_t s_after_read_ok;
+
 /* Installed as the host's do_transaction, which the card copies at init: every
  * SD command of FatFS, an app's open/read/write and the USB MSC sector callbacks
  * (all go through card->host) is one bounded section, never a whole action.
@@ -324,6 +335,11 @@ static bool host_owns_medium_now(void)
  * already waiting when the host took over must not run its command. */
 static esp_err_t sd_transaction_guarded(int slot, sdmmc_command_t *cmd)
 {
+    if (cmd->opcode == MMC_SEND_STATUS && s_after_read_ok == osal_task_current()) {
+        s_after_read_ok = NULL;
+        cmd->response[0] = 0;
+        return ESP_OK;
+    }
     bool holder = s_sd_bus && s_sd_bus_owner == osal_task_current();
     if (s_sd_bus && !holder) {
         if (osal_sem_take(s_sd_bus, DUNEOS_LIVENESS_SD_XFER_MS) != 0)
@@ -346,6 +362,9 @@ static esp_err_t sd_transaction_guarded(int slot, sdmmc_command_t *cmd)
     esp_err_t err = sdspi_host_do_transaction(slot, cmd);
 #endif
     duneos_liveness_guard_leave(live);
+    s_after_read_ok = err == ESP_OK && (cmd->opcode == MMC_READ_BLOCK_SINGLE ||
+                                        cmd->opcode == MMC_READ_BLOCK_MULTIPLE)
+                          ? osal_task_current() : NULL;
 
     if (s_sd_bus && !holder) osal_sem_give(s_sd_bus);
     return err;

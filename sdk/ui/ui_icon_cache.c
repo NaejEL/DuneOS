@@ -14,6 +14,7 @@
 #include <unistd.h>
 
 #include "duneos/gfx_blend.h"
+#include "duneos/icon_pack.h"
 #include "duneos/ui_themes.h"
 
 #define DR_HEADER_BYTES 8
@@ -141,9 +142,10 @@ static bool read_full(int fd, void *buf, size_t n)
 static bool load(ui_icon_cache_t *c, const char *path, int size, uint16_t *dst,
                  uint8_t *al, bool *has_alpha)
 {
-    c->opens++;
+    uint32_t off;
     *has_alpha = false;
-    int fd = open(path, O_RDONLY);
+    if (!strchr(path, '#')) c->opens++;   /* a pack is counted by icon_pack_opens() */
+    int fd = icon_pack_ref_open(path, &off);
     if (fd < 0) return false;
     uint16_t hdr[DR_HEADER_BYTES / 2];
     bool ok = read_full(fd, hdr, sizeof hdr) && hdr[0] == DR_MAGIC &&
@@ -163,7 +165,7 @@ static bool load(ui_icon_cache_t *c, const char *path, int size, uint16_t *dst,
     } else {
         ok = false;
     }
-    close(fd);
+    icon_pack_ref_done(fd);
     return ok;
 }
 

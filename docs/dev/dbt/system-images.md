@@ -42,12 +42,13 @@ app icon, the procedural mark for the logo — so a card-less boot still works.
 | --- | --- | --- |
 | `/sd/apps/<app>.dap` (or `/sd/bin/`) | each app in `apps_sd` | no icon file travels with it |
 | `/sd/share/icons/<theme>/<size>/<name>.dr` | every theme x displayed size x (category icons, `application`, the manifest `icon:` of each `apps_flash` and `apps_sd` app, from its `icon_svg`) | rendered on the PC by the device's own renderer (`tools/iconproto`), looked up before flash; `iconcache` on the device renders what is missing |
+| `/sd/share/icons/<theme>/icons.pack` | the same images of one theme, every displayed size, in one file | written beside the per-file images by `dbt system deploy` and `dbt release`; the launcher opens it once per redraw (format: `sdk/image/include/duneos/icon_pack.h`) |
 | `/sd/etc/<same relative path as boards/<board>/etc/>` | the board's `etc/` images, PNGs converted to a panel-sized `.dr` | e.g. `/sd/etc/splash/logo.dr`, which `etc/splash/config.yaml` names |
 | `/sd/init.yaml` | `init_sd` | always rewritten |
 
 The assets are written even when `apps_sd` is empty. The launcher resolves an icon
-of the slot's exact size in this order: `/sd/share/icons/<theme>/<size>/<icon>.dr`,
-the same path in flash, then the `application` icon the same way, then a
+of the slot's exact size in this order: the theme's `icons.pack`,
+`/sd/share/icons/<theme>/<size>/<icon>.dr`, the same path in flash, then the `application` icon the same way, then a
 placeholder; a miss starts `iconcache`. The launcher lists the apps of `/bin`,
 `/sd/bin` and `/sd/apps` together, one per display name, the flash copy winning.
 

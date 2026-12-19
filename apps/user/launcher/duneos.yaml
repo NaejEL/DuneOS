@@ -51,6 +51,8 @@ sources:
   # The shared ELF32 reader libappmeta reads .duneos_manifest through (ADR 043).
   - $ROOT/lib/elf/elf_parse.c
   - $SDK/image/libimage.c
+  - $SDK/image/libicon_pack.c
+  - $SDK/image/libicon_pack_blit.c
   - $SDK/log/dlog.c
   # The front-end-neutral core (ADR 068): compiled into this app, never a library.
   - ../launcher_core/lc_catalog.c
