@@ -27428,6 +27428,21 @@
   {
    "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-port-p4-10-companion-firmware.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_DRIVER_REGISTER",
+   "src": "specs/SPEC-port-p4-10-companion-firmware.md"
+  },
+  {
+   "count": 2,
+   "dst": "esp_hosted_get_coprocessor_fwversion",
+   "src": "specs/SPEC-port-p4-10-companion-firmware.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
    "src": "specs/SPEC-posix-01-conformance-inventory.md"
   },
   {
@@ -57311,6 +57326,7 @@
    "specs/SPEC-port-p4-03-dsi-display.md",
    "specs/SPEC-port-p4-05-wifi.md",
    "specs/SPEC-port-p4-08-hardfloat.md",
+   "specs/SPEC-port-p4-10-companion-firmware.md",
    "specs/SPEC-posix-01-conformance-inventory.md",
    "specs/SPEC-posix-03-threads-and-time.md",
    "specs/SPEC-posix-04-env-and-signals.md",

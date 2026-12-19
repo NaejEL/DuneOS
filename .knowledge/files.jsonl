@@ -976,6 +976,7 @@
 {"lang": "markdown", "lines": 259, "path": "specs/SPEC-port-p4-03-dsi-display.md", "sha256": "6e2c24b08074de83a87f5ecdb7d0ed7049aa19220c9ba46879b95038b0a37248", "size": 34395}
 {"lang": "markdown", "lines": 78, "path": "specs/SPEC-port-p4-05-wifi.md", "sha256": "ae2750525dac2fba4491f166dda44a02d25c976b479b943c9272da97d2385f2d", "size": 17207}
 {"lang": "markdown", "lines": 170, "path": "specs/SPEC-port-p4-08-hardfloat.md", "sha256": "588148861c820def70bee6f76a8cb83a73622975a30b26259ed5b1c0ba732e92", "size": 23944}
+{"lang": "markdown", "lines": 498, "path": "specs/SPEC-port-p4-10-companion-firmware.md", "sha256": "ed047a0731ece72d73f8c205d2498b0bd0b4fd8b353f8883749df0b494dbb51f", "size": 41316}
 {"lang": "markdown", "lines": 256, "path": "specs/SPEC-posix-01-conformance-inventory.md", "sha256": "68624e0410697070b0a43bafc7a4793f07f2d9abb286d97e7468b434a32572c4", "size": 22094}
 {"lang": "markdown", "lines": 332, "path": "specs/SPEC-posix-03-threads-and-time.md", "sha256": "5d430ad60ed638f637053071d4b16ff9a76af084415fbf4189efc3fa625bbe8d", "size": 29481}
 {"lang": "markdown", "lines": 302, "path": "specs/SPEC-posix-04-env-and-signals.md", "sha256": "073fbec4d8308465edcdba51a813e53c2d328a89225edeacc11bfec7b8a838dd", "size": 25255}
