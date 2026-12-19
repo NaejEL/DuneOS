@@ -1,0 +1,11 @@
+# Flipper NFC dictionary format, firmware 0.103.x file_formats/NfcFileFormats.md
+
+A0A1A2A3A4A5
+d3f7d3f7d3f7
+# a comment between keys
+112233445566
+A0A1A2A3A4A5
+11223344556
+1122334455667
+11223344556G
+AABBCCDDEEFF

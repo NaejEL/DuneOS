@@ -84,6 +84,7 @@ nav:
       - Running apps: user/running-apps.md
       - Shell scripting: user/shell-scripting.md
       - Editing text: user/editing-text.md
+      - Reading and saving NFC cards: user/nfc.md
       - The launcher: user/the-launcher.md
       - Copying files over USB (MTP): user/usb-file-transfer.md
       - Deploying apps from your PC: user/deploying.md

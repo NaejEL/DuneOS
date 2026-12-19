@@ -95,17 +95,24 @@ static int prefs_dir_check(void)
     return S_ISDIR(st.st_mode) ? 0 : -ENOTDIR;
 }
 
-/* Reads the whole file into buf (cap >= PREFS_MAX + 1). */
+/* Reads the whole file into buf (cap >= PREFS_MAX + 1). The kernel refuses a
+ * read() into a buffer outside the app's own data pool, which is where a
+ * malloc lands in an app with no heap_size, so the bytes pass through a small
+ * stack chunk first. */
 static int slurp(const char *path, char *buf, size_t *len)
 {
     int fd = open(path, O_RDONLY);
     if (fd < 0) return err_of_errno();
+    char chunk[128];
     size_t n = 0;
     int rc = 0;
     while (n < PREFS_MAX + 1) {
-        ssize_t r = read(fd, buf + n, PREFS_MAX + 1 - n);
+        size_t want = PREFS_MAX + 1 - n;
+        if (want > sizeof(chunk)) want = sizeof(chunk);
+        ssize_t r = read(fd, chunk, want);
         if (r < 0) { rc = err_of_errno(); break; }
         if (r == 0) break;
+        memcpy(buf + n, chunk, (size_t)r);
         n += (size_t)r;
     }
     close(fd);
