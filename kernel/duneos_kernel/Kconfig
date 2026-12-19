@@ -241,21 +241,25 @@ config DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO
 # esp_hosted's manifest adds its USB-transport dependencies under
 # `if: $CONFIG{ESP_HOSTED_HOST_USB_*_MANIFEST}` rules. The component manager of ESP-IDF's
 # container image counts an option it cannot find in the Kconfig menus as missing and ends the
-# configure with "Missing required kconfig option after retry". A symbol with no prompt is not
-# a menu entry, so these carry one; they are never set.
+# configure with "Missing required kconfig option after retry". The rules compare the option
+# with the number 1, which the same manager rejects against a bool ("Invalid boolean"), so the
+# options are ints, with a prompt (a symbol without one is not a menu entry); they stay 0.
 if DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO
 
 config ESP_HOSTED_HOST_USB_CDC_ACM_MANIFEST
-    bool "esp_hosted USB CDC-ACM transport manifest (never set)"
-    default n
+    int "esp_hosted USB CDC-ACM transport manifest (stays 0)"
+    default 0
+    range 0 0
 
 config ESP_HOSTED_HOST_USB_CHERRYUSB_MANIFEST
-    bool "esp_hosted USB CherryUSB transport manifest (never set)"
-    default n
+    int "esp_hosted USB CherryUSB transport manifest (stays 0)"
+    default 0
+    range 0 0
 
 config ESP_HOSTED_HOST_USB_RNDIS_MANIFEST
-    bool "esp_hosted USB RNDIS transport manifest (never set)"
-    default n
+    int "esp_hosted USB RNDIS transport manifest (stays 0)"
+    default 0
+    range 0 0
 
 endif
 
