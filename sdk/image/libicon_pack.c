@@ -67,8 +67,8 @@ int icon_pack_check(int fd, bool full, icon_pack_hdr_t *h)
     return full ? check_table(fd, h, icon_pack_check_add(ICON_PACK_CHECK_INIT, b, 16)) : 0;
 }
 
-int icon_pack_find(int fd, const icon_pack_hdr_t *h, const char *name, int size,
-                   uint32_t *off)
+static int find_idx(int fd, const icon_pack_hdr_t *h, const char *name, int size,
+                    uint32_t *off, int *at)
 {
     uint8_t e[ICON_PACK_ENTRY_SIZE];
     int lo = 0, hi = (int)h->count - 1;
@@ -83,11 +83,19 @@ int icon_pack_find(int fd, const icon_pack_hdr_t *h, const char *name, int size,
         if (c == 0) c = size - (int)icon_pack_get16(e + ICON_PACK_NAME_LEN);
         if (c == 0) {
             *off = icon_pack_get32(e + ICON_PACK_NAME_LEN + 4);
+            *at = mid;
             return 0;
         }
         if (c < 0) hi = mid - 1; else lo = mid + 1;
     }
     return -ENOENT;
+}
+
+int icon_pack_find(int fd, const icon_pack_hdr_t *h, const char *name, int size,
+                   uint32_t *off)
+{
+    int at;
+    return find_idx(fd, h, name, size, off, &at);
 }
 
 /* The pack of a theme stays open from the first icon resolved or drawn until
@@ -97,6 +105,49 @@ static struct {
     uint32_t count;
     uint32_t opens;
 } s;
+
+/* A carousel move redraws four of five icons it drew the move before, and every
+ * lookup is a binary search of single-sector SD reads. The offsets of the last
+ * icons found are kept, all their sizes, for as long as the same pack is in use
+ * (its check word); the oldest goes first. */
+#define OFF_CACHE 16
+
+static struct {
+    uint32_t pack, hash[OFF_CACHE], off[OFF_CACHE];
+    uint16_t size[OFF_CACHE];
+    uint8_t  next;
+} oc;
+
+static uint32_t name_hash(const char *n)
+{
+    uint32_t h = 2166136261u;
+    while (*n) h = (h ^ (uint8_t)*n++) * 16777619u;
+    return h | 1u;
+}
+
+static void oc_put(uint32_t hash, int size, uint32_t off)
+{
+    oc.hash[oc.next] = hash;
+    oc.size[oc.next] = (uint16_t)size;
+    oc.off[oc.next] = off;
+    oc.next = (uint8_t)((oc.next + 1) % OFF_CACHE);
+}
+
+/* The entries around `at` that carry the same name, as the search found one of them. */
+static void oc_fill_run(int fd, const icon_pack_hdr_t *h, int at, const char *name,
+                        uint32_t hash)
+{
+    uint8_t e[ICON_PACK_ENTRY_SIZE];
+    for (int d = -1; d <= 1; d += 2) {
+        for (int i = at + d; i >= 0 && i < (int)h->count; i += d) {
+            if (read_at(fd, ICON_PACK_HEADER_SIZE + (uint32_t)i * ICON_PACK_ENTRY_SIZE, e,
+                        sizeof e) != 0 || strcmp(name, (const char *)e) != 0)
+                break;
+            oc_put(hash, icon_pack_get16(e + ICON_PACK_NAME_LEN),
+                   icon_pack_get32(e + ICON_PACK_NAME_LEN + 4));
+        }
+    }
+}
 
 void icon_pack_end(void)
 {
@@ -138,6 +189,10 @@ static int session_open(const char *ref, size_t plen, bool full)
     }
     s.fd1 = fd + 1;
     s.count = h.count;
+    if (oc.pack != h.check) {
+        memset(&oc, 0, sizeof oc);
+        oc.pack = h.check;
+    }
     return 0;
 }
 
@@ -151,7 +206,20 @@ static int session_find(const char *ref, bool full, uint32_t *off)
     if (!name) return -EINVAL;
     if ((rc = session_open(ref, plen, full)) != 0) return rc;
     h.count = (uint16_t)s.count;
-    return icon_pack_find(s.fd1 - 1, &h, name, size, off);
+    uint32_t hash = name_hash(name);
+    for (int i = 0; i < OFF_CACHE; i++) {
+        if (oc.hash[i] == hash && oc.size[i] == size) {
+            *off = oc.off[i];
+            return 0;
+        }
+    }
+    int at;
+    rc = find_idx(s.fd1 - 1, &h, name, size, off, &at);
+    if (rc == 0) {
+        oc_put(hash, size, *off);
+        oc_fill_run(s.fd1 - 1, &h, at, name, hash);
+    }
+    return rc;
 }
 
 bool icon_pack_has(const char *ref)

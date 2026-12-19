@@ -283,6 +283,47 @@ static void test_a_redraw_opens_the_pack_once(void)
     CHECK_INT(10 + (int)(icon_pack_opens() - before), 2);
 }
 
+static void resolve_all_match_the_table(void)
+{
+    char ref[96];
+
+    for (int i = 0; i < s_n; i++) {
+        uint32_t want, got;
+        ref_of(ref, s_spec[i].name, s_spec[i].size);
+        CHECK(find(s_spec[i].name, s_spec[i].size, &want));
+        int fd = icon_pack_ref_open(ref, &got);
+        CHECK(fd >= 0 && got == want);
+        icon_pack_ref_done(fd);
+    }
+    icon_pack_end();
+}
+
+/* The offsets found are kept across redraws, every size of a name at once, and are
+ * dropped the moment another pack is in use. */
+static void test_the_offset_cache_follows_the_pack_in_use(void)
+{
+    char name[8];
+
+    s_n = 0;
+    for (int i = 0; i < 8; i++) {                      /* 24 entries: more than the cache holds */
+        snprintf(name, sizeof name, "n%d", i);
+        add(name, 6); add(name, 8); add(name, 10);
+    }
+    build();
+    write_pack();
+    for (int pass = 0; pass < 3; pass++) resolve_all_match_the_table();
+
+    s_n = 0;
+    add("0", 6);                                       /* sorts first: every offset moves */
+    for (int i = 0; i < 8; i++) {
+        snprintf(name, sizeof name, "n%d", i);
+        add(name, 6); add(name, 8); add(name, 10);
+    }
+    build();
+    write_pack();
+    for (int pass = 0; pass < 2; pass++) resolve_all_match_the_table();
+}
+
 int main(void)
 {
     mkdir(DIR_NAME, 0755);
@@ -292,6 +333,7 @@ int main(void)
     test_each_defect_makes_the_pack_absent();
     test_a_pack_icon_blits_like_the_file();
     test_a_redraw_opens_the_pack_once();
+    test_the_offset_cache_follows_the_pack_in_use();
     unlink(PACK_PATH);
     unlink(FILE_PATH);
     rmdir(DIR_NAME);
