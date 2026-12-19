@@ -4,8 +4,14 @@
  * The CC1101's demodulated data pin (board.yaml lora.gdo2_pin) feeds an RMT
  * receiver, the same peripheral and sample format as /dev/lirc0 but a separate
  * channel, ring and open count: a remote and a sub-GHz capture can run at once.
- * Receive only. The chip itself is configured from userspace over spidev
- * (ADR 009); this node only measures pulse widths.
+ * The chip itself is configured from userspace over spidev (ADR 009); this
+ * node measures pulse widths and, opened for writing, keys words out on the
+ * chip's data input (GDO0) through a second RMT channel with no carrier.
+ *
+ * Without a carrier the demodulator output is noise and the line never idles,
+ * so a frame never ends. The ring therefore wakes its reader mid-frame once it
+ * holds CAPTURE_WAKE_WORDS, and an overflow marks one gap and capture resumes
+ * as soon as the reader has drained half of the ring (ir_mode2_set_resume).
  *
  * The ring is allocated at open() and freed at close(): a board that never
  * records keeps no internal RAM for it, and the RMT channel is claimed at the
@@ -32,9 +38,19 @@
 #error "CONFIG_DUNEOS_DRV_SUBGHZ_RX needs lora.gdo2_pin in board.yaml"
 #endif
 
-/* Words in the capture ring: room for the 1024 samples of one replayable
- * capture to be read while the next chunks arrive. */
-#define CAPTURE_RING_WORDS 256
+/* A board with no gdo0_pin is receive-only: write() returns ENODEV. */
+
+/* Words in the capture ring, 8 KiB of internal RAM while the node is open for
+ * reading. The slicer's noise runs to tens of thousands of edges per second;
+ * a reader that drains every 20 ms must find room for all of them. */
+#define CAPTURE_RING_WORDS 2048
+
+/* A reader waiting in select() or read() is woken once this many words are
+ * queued, without waiting for a frame end that noise never brings. */
+#define CAPTURE_WAKE_WORDS 128
+
+/* One transmission, in words: the app's 16384-sample capture buffer. */
+#define TX_MAX_WORDS 32768u
 
 /* The demodulator output idles low and goes high while the carrier is on. */
 #define DEMOD_ACTIVE_LOW false
@@ -45,6 +61,7 @@ static portMUX_TYPE      s_mux = portMUX_INITIALIZER_UNLOCKED;
 static StaticSemaphore_t s_sem_buf;
 static SemaphoreHandle_t s_sem;
 static bool              s_open;
+static bool              s_tx_claimed;
 static volatile uint32_t s_timeout_us = LIRC_DUNEOS_TIMEOUT_MAX_US;
 
 static const duneos_dev_driver_t s_drv_subghz;
@@ -53,6 +70,12 @@ static bool acc_wants_rx(int flags)
 {
     int acc = flags & O_ACCMODE;
     return acc == O_RDONLY || acc == O_RDWR;
+}
+
+static bool acc_wants_tx(int flags)
+{
+    int acc = flags & O_ACCMODE;
+    return acc == O_WRONLY || acc == O_RDWR;
 }
 
 static void rx_isr_run(void *ctx, int level, uint32_t duration_us)
@@ -79,9 +102,25 @@ static bool rx_isr_frame_end(void *ctx)
     return woken == pdTRUE || sel_woken;
 }
 
+static bool rx_isr_chunk_end(void *ctx)
+{
+    (void)ctx;
+    portENTER_CRITICAL_ISR(&s_mux);
+    bool due = ir_mode2_wake_due(&s_m2, CAPTURE_WAKE_WORDS);
+    portEXIT_CRITICAL_ISR(&s_mux);
+    if (!due) return false;
+
+    BaseType_t woken = pdFALSE;
+    xSemaphoreGiveFromISR(s_sem, &woken);
+    int sel_woken = 0;
+    duneos_dev_select_notify_isr(&s_drv_subghz, &sel_woken);
+    return woken == pdTRUE || sel_woken;
+}
+
 static const duneos_hal_ir_rx_ops_t s_ops = {
     .run       = rx_isr_run,
     .frame_end = rx_isr_frame_end,
+    .chunk_end = rx_isr_chunk_end,
 };
 
 static int sg_open(duneos_devfd_t *fd, int flags)
@@ -92,6 +131,20 @@ static int sg_open(duneos_devfd_t *fd, int flags)
     s_open = true;
     portEXIT_CRITICAL(&s_mux);
     if (busy) { errno = EBUSY; return -1; }
+
+    if (acc_wants_tx(flags)) {
+#ifdef DUNEOS_RADIO_TX_PIN
+        int trc = duneos_hal_rf_tx_claim(DUNEOS_RADIO_TX_PIN);
+#else
+        int trc = -ENODEV;
+#endif
+        if (trc < 0) {
+            s_open = false;
+            errno = -trc;
+            return -1;
+        }
+        s_tx_claimed = true;
+    }
     if (!acc_wants_rx(flags)) return 0;
 
     if (!s_sem) s_sem = xSemaphoreCreateBinaryStatic(&s_sem_buf);
@@ -113,12 +166,14 @@ static int sg_open(duneos_devfd_t *fd, int flags)
     if (rc == 0) {
         portENTER_CRITICAL(&s_mux);
         ir_mode2_init(&s_m2, s_ring, CAPTURE_RING_WORDS, DEMOD_ACTIVE_LOW);
+        ir_mode2_set_resume(&s_m2, true);
         portEXIT_CRITICAL(&s_mux);
         rc = duneos_hal_ir_rx_start(DUNEOS_HAL_IR_RX_SUBGHZ, DUNEOS_RADIO_RX_PIN,
                                     s_timeout_us, &s_ops, NULL);
     }
     if (rc < 0) {
         if (s_ring) { osal_mem_free(s_ring); s_ring = NULL; }
+        if (s_tx_claimed) { (void)duneos_hal_rf_tx_release(); s_tx_claimed = false; }
         s_open = false;
         errno = -rc;
         return -1;
@@ -134,18 +189,29 @@ static int sg_close(duneos_devfd_t *fd)
         osal_mem_free(s_ring);
         s_ring = NULL;
     }
+    if (s_tx_claimed) {
+        int trc = duneos_hal_rf_tx_release();
+        if (trc == 0) s_tx_claimed = false;
+        else if (rc == 0) rc = trc;
+    }
     s_open = false;
     if (rc < 0) { errno = -rc; return -1; }
     return 0;
 }
 
+/* One write() is one transmission, blocking until it is on the wire. The
+ * words are read from the caller's buffer in place, 32 bits at a time through
+ * memcpy, so an unaligned buffer is safe. */
 static ssize_t sg_write(duneos_devfd_t *fd, const void *buf, size_t len)
 {
-    (void)fd;
-    (void)buf;
-    (void)len;
-    errno = ENODEV;
-    return -1;
+    if (!acc_wants_tx(fd->oflags) || !s_tx_claimed) { errno = EBADF; return -1; }
+    size_t words = len / sizeof(uint32_t);
+    if (words == 0 || len % sizeof(uint32_t) != 0) { errno = EINVAL; return -1; }
+    if (words > TX_MAX_WORDS) { errno = E2BIG; return -1; }
+
+    int rc = duneos_hal_rf_tx_send(buf, words);
+    if (rc < 0) { errno = -rc; return -1; }
+    return (ssize_t)len;
 }
 
 static bool sg_readable(duneos_devfd_t *fd)
@@ -186,6 +252,15 @@ static ssize_t sg_read(duneos_devfd_t *fd, void *buf, size_t len)
     }
 }
 
+static uint32_t tx_features(void)
+{
+#ifdef DUNEOS_RADIO_TX_PIN
+    return LIRC_CAN_SEND_PULSE;
+#else
+    return 0;
+#endif
+}
+
 static int sg_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
 {
     (void)fd;
@@ -194,7 +269,8 @@ static int sg_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
     case LIRC_GET_FEATURES:
     case LIRC_GET_REC_MODE:
         if (!arg) { errno = EFAULT; return -1; }
-        v = cmd == LIRC_GET_FEATURES ? LIRC_CAN_REC_MODE2 : LIRC_MODE_MODE2;
+        v = cmd == LIRC_GET_FEATURES ? (LIRC_CAN_REC_MODE2 | tx_features())
+                                     : LIRC_MODE_MODE2;
         memcpy(arg, &v, sizeof(v));
         return 0;
     case LIRC_SET_REC_TIMEOUT: {

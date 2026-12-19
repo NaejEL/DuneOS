@@ -200,28 +200,37 @@ The same apps on the LilyGo T-Embed CC1101 (320×170):
 To capture your own screen, run `shot arm`, draw what you want to keep, then `shot NAME`;
 `dbt screenshot` does it from the PC ([how](../dev/screenshots.md)).
 
-### Recording a sub-GHz signal (T-Embed CC1101)
+### Recording and sending a sub-GHz signal (T-Embed CC1101)
 
-`subghz_replay` records the remotes and sensors around you as Flipper RAW `.sub`
-files, and replays one once. It is not in any image: copy it to the SD card like
-any other app.
+`subghz_replay` records the remotes and sensors around you as Flipper `.sub` RAW
+files, and sends a file back. It is not in any image: copy it to the SD card like
+any other app. It reads and writes the same files as the Flipper Zero, including
+files that carry their own radio settings (a `Custom` preset) and files of several
+thousand samples.
 
 1. Open `subghz_replay`. The first entry of the list, *Record new*, opens the
    recording screen.
-2. Pick the band (315, 433.92, 868.35 or 915 MHz) and the preset (OOK270, OOK650,
-   2FSK238 or 2FSK476) by pressing the select button on their rows. The default is
-   433.92 MHz, OOK650.
+2. Set the frequency (select opens a screen where the dial tunes it in steps of 1,
+   10 or 100 kHz or 1 MHz, anywhere the chip reaches: 300-348, 387-464 and
+   779-928 MHz), the preset (OOK270, OOK650, 2FSK238 or 2FSK476) and the minimum
+   signal strength. The default is 433.92 MHz, OOK650, -80 dBm.
 3. Choose *Start recording*, then press your remote near the antenna. The screen
-   counts the samples as they arrive.
+   shows the samples kept and the signal strength. Only what is heard while the
+   signal is at or above the minimum is kept, so a quiet band records nothing; lower
+   the minimum if a weak remote is missed, raise it if noise gets in.
 4. Press select to stop and save the capture as `/sd/subghz/raw_000.sub` (the next
-   free number), or Back to throw it away. A recording with nothing in it is not saved.
+   free number), or Back to throw it away. A recording with nothing in it is not
+   saved. A capture keeps up to 16384 samples.
 
-The new file shows in the list. Open it to see its frequency and preset, and press
-select to send it once. Recording keeps up to 1024 samples; a silence longer than
-about 33 ms is saved as 33 ms, so a replay spaces two bursts a little closer than
-the original did. It records noise as well as signal, because there is no squelch.
+The new file shows in the list. Open it to see its frequency, preset and sample
+count, and press select to send it once; the screen names the frequency while it
+sends. A silence longer than about 100 ms inside a recording is saved as 100 ms.
+When a capture looks like a rolling-code remote (KeeLoq), the app says that
+replaying it rarely works and can put the original remote out of step with its
+receiver, and asks you to press select a second time before it sends.
 
-Replay only signals you have the right to send, on a frequency you may use.
+You are responsible for following the radio rules where you are: which frequencies
+and power levels you may transmit on, and what you may send.
 
 ## Sideloading apps
 

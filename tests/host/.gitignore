@@ -184,3 +184,5 @@ test_companion
 test_fwupd
 test_fwupd_hash
 test_icon_pack
+test_rf_tx_pack
+test_sub_rolling

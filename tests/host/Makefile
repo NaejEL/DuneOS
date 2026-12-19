@@ -31,6 +31,9 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_twdt_report test_gfx_band test_klog_ring \
            test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_drv_wifi test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash
 
+# SUBGHZ-04
+TESTS += test_rf_tx_pack test_sub_rolling
+
 # The shared pure ELF32 reader (ADR 043): one source, one include dir, for the
 # kernel-side suites and the SDK-side one alike.
 ELF_INC := -I$(ROOT)/lib/elf/include
@@ -746,6 +749,18 @@ IR_DIR := $(ROOT)/kernel/duneos_kernel/src/drivers/ir
 test_ir_mode2: test_ir_mode2.c $(IR_DIR)/ir_mode2.c $(IR_DIR)/ir_mode2.h \
                $(KINC)/duneos/lirc_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(IR_DIR) -I$(KINC) test_ir_mode2.c $(IR_DIR)/ir_mode2.c -o $@
+
+# SUBGHZ-04: the sub-GHz transmit packer, mode2 words -> RMT symbols, from the
+# shipped kernel unit that hal_ir.c's encoder callback runs.
+test_rf_tx_pack: test_rf_tx_pack.c $(IR_DIR)/rf_tx_pack.c $(KINC)/duneos/rf_tx_pack.h \
+                 $(KINC)/duneos/lirc_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(IR_DIR) -I$(KINC) test_rf_tx_pack.c $(IR_DIR)/rf_tx_pack.c -o $@
+
+# SUBGHZ-04: the pure KeeLoq-shaped frame recogniser (labels, never decodes).
+test_sub_rolling: test_sub_rolling.c $(ROOT)/sdk/radio/sub_rolling.c \
+                  $(ROOT)/sdk/radio/include/duneos/sub_rolling.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/radio/include \
+	    test_sub_rolling.c $(ROOT)/sdk/radio/sub_rolling.c -o $@
 
 # IR-01: the shipped userspace decoders, NEC / RC5 / SIRC over mode2 samples.
 test_ir_decode: test_ir_decode.c $(ROOT)/sdk/ir/ir_decode.c \

@@ -268,16 +268,18 @@ static void test_exit_log_level(void)
 {
     /* A command that ends is routine, whatever its code, and so is a stop. */
     for (int code = 0; code < 125; code++)
-        CHECK_INT(duneos_supervisor_exit_log_level(true, code), DUNEOS_EXIT_LOG_DEBUG);
-    CHECK_INT(duneos_supervisor_exit_log_level(true, 130), DUNEOS_EXIT_LOG_DEBUG);
-    CHECK_INT(duneos_supervisor_exit_log_level(true, 143), DUNEOS_EXIT_LOG_DEBUG);
+        CHECK_INT(duneos_supervisor_exit_log_level(true, code, false), DUNEOS_EXIT_LOG_DEBUG);
+    CHECK_INT(duneos_supervisor_exit_log_level(true, 130, false), DUNEOS_EXIT_LOG_DEBUG);
+    CHECK_INT(duneos_supervisor_exit_log_level(true, 143, false), DUNEOS_EXIT_LOG_DEBUG);
     /* The kernel's own kill codes (WDT, stack overflow, CPU exception) are not. */
-    CHECK_INT(duneos_supervisor_exit_log_level(true, 125), DUNEOS_EXIT_LOG_ERROR);
-    CHECK_INT(duneos_supervisor_exit_log_level(true, 126), DUNEOS_EXIT_LOG_ERROR);
-    CHECK_INT(duneos_supervisor_exit_log_level(true, 127), DUNEOS_EXIT_LOG_ERROR);
+    CHECK_INT(duneos_supervisor_exit_log_level(true, 125, false), DUNEOS_EXIT_LOG_ERROR);
+    CHECK_INT(duneos_supervisor_exit_log_level(true, 126, false), DUNEOS_EXIT_LOG_ERROR);
+    CHECK_INT(duneos_supervisor_exit_log_level(true, 127, false), DUNEOS_EXIT_LOG_ERROR);
     /* A service that exits is always an error-level line. */
-    CHECK_INT(duneos_supervisor_exit_log_level(false, 0), DUNEOS_EXIT_LOG_ERROR);
-    CHECK_INT(duneos_supervisor_exit_log_level(false, 1), DUNEOS_EXIT_LOG_ERROR);
+    CHECK_INT(duneos_supervisor_exit_log_level(false, 0, false), DUNEOS_EXIT_LOG_INFO);
+    CHECK_INT(duneos_supervisor_exit_log_level(false, 0, true), DUNEOS_EXIT_LOG_ERROR);
+    CHECK_INT(duneos_supervisor_exit_log_level(false, 1, false), DUNEOS_EXIT_LOG_ERROR);
+    CHECK_INT(duneos_supervisor_exit_log_level(false, 125, false), DUNEOS_EXIT_LOG_ERROR);
 }
 
 static void test_stop_at_safe_point_exits(void)
