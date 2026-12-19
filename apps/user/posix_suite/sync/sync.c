@@ -89,13 +89,27 @@ PSX_CASE(sync_sem_threads, "sem_wait,sem_post,sem_init,sem_destroy,pthread_creat
     return PSX_PASS;
 }
 
-PSX_CASE(sync_rwlock_basic, "pthread_rwlock_init,pthread_rwlock_destroy,pthread_rwlock_rdlock,pthread_rwlock_wrlock,pthread_rwlock_unlock,pthread_rwlock_tryrdlock,pthread_rwlock_trywrlock,pthread_rwlockattr_init,pthread_rwlockattr_destroy")
+PSX_CASE(sync_rwlock_basic, "pthread_rwlock_init,pthread_rwlock_destroy,pthread_rwlock_rdlock,pthread_rwlock_wrlock,pthread_rwlock_unlock,pthread_rwlockattr_init,pthread_rwlockattr_destroy")
 {
     pthread_rwlockattr_t ra;
     pthread_rwlock_t rw;
     PSX_CHECK(pthread_rwlockattr_init(&ra) == 0);
     PSX_CHECK(pthread_rwlock_init(&rw, &ra) == 0);
     PSX_CHECK(pthread_rwlockattr_destroy(&ra) == 0);
+    PSX_CHECK(pthread_rwlock_rdlock(&rw) == 0);
+    PSX_CHECK(pthread_rwlock_rdlock(&rw) == 0);
+    PSX_CHECK(pthread_rwlock_unlock(&rw) == 0);
+    PSX_CHECK(pthread_rwlock_unlock(&rw) == 0);
+    PSX_CHECK(pthread_rwlock_wrlock(&rw) == 0);
+    PSX_CHECK(pthread_rwlock_unlock(&rw) == 0);
+    PSX_CHECK(pthread_rwlock_destroy(&rw) == 0);
+    return PSX_PASS;
+}
+
+PSX_CASE(sync_rwlock_try, "pthread_rwlock_tryrdlock,pthread_rwlock_trywrlock,pthread_rwlock_rdlock,pthread_rwlock_wrlock,pthread_rwlock_unlock,pthread_rwlock_init,pthread_rwlock_destroy")
+{
+    pthread_rwlock_t rw;
+    PSX_REQUIRE(pthread_rwlock_init(&rw, NULL) == 0);
     PSX_CHECK(pthread_rwlock_rdlock(&rw) == 0);
     PSX_CHECK(pthread_rwlock_tryrdlock(&rw) == 0);
     PSX_CHECK(pthread_rwlock_trywrlock(&rw) == EBUSY);
@@ -175,7 +189,8 @@ PSX_CASE(sync_condattr_clock, "pthread_condattr_setclock,pthread_condattr_getclo
 
 static const psx_case_t *const s_cases[] = {
     &psx_d_sync_sem_counting, &psx_d_sync_sem_timedwait, &psx_d_sync_sem_threads,
-    &psx_d_sync_rwlock_basic, &psx_d_sync_rwlock_timed,  &psx_d_sync_condattr_clock,
+    &psx_d_sync_rwlock_basic, &psx_d_sync_rwlock_try,   &psx_d_sync_rwlock_timed,
+    &psx_d_sync_condattr_clock,
 };
 
 PSX_MAIN("posixts_sync", s_cases)

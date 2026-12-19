@@ -195,6 +195,16 @@ def test_a_missing_case_table_entry_is_detected(files):
         assert len(tables[area]) == len(set(tables[area]))
 
 
+def helper_bodies(text, body):
+    """Bodies of the file's own static helpers that `body` calls, one level deep."""
+    out = ""
+    for name in set(re.findall(r"\b(\w+)\(", body)):
+        m = re.search(rf"^static [^\n;]*\b{name}\(.*?^}}", text, re.MULTILINE | re.DOTALL)
+        if m:
+            out += m.group(0)
+    return out
+
+
 def test_every_named_interface_is_called_in_its_case(files, suite):
     for c in suite.cases:
         text = files[f"{SUITE}/{c.area}/{c.area}.c"]
@@ -202,6 +212,7 @@ def test_every_named_interface_is_called_in_its_case(files, suite):
         end = text.find("PSX_CASE", start + 1)
         body = text[start:end if end > 0 else len(text)]
         body = re.sub(r'"[^"]*"', '""', body, count=2)
+        body += helper_bodies(text, body)
         for name in c.ifaces:
             assert re.search(rf"\b{name}\b", body), f"{c.id} names {name} but never uses it"
 
