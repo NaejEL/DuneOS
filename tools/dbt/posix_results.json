@@ -145,14 +145,14 @@
       "env_basic": "PASS",
       "sig_handler": "PASS",
       "sig_kill_probe": "PASS",
-      "sig_kill_self": "FAIL",
+      "sig_kill_self": "PASS",
       "sig_mask": "UNSUPPORTED",
       "sig_pause": "UNSUPPORTED",
       "sig_sets": "PASS",
       "sig_suspend": "UNSUPPORTED",
       "sig_wait": "UNSUPPORTED"
      },
-     "digest": "d478364481f01fbc"
+     "digest": "b791c98645030495"
     },
     "posixts_sockets": {
      "cases": {
@@ -177,8 +177,8 @@
       "spawn_exit_status": "PASS",
       "spawn_exit_with_live_thread": "PASS",
       "spawn_file_actions": "PASS",
-      "spawn_kill_child": "FAIL",
-      "spawn_wait_options": "FAIL"
+      "spawn_kill_child": "PASS",
+      "spawn_wait_options": "PASS"
      },
      "digest": "25a6428aafb7466b"
     },
@@ -209,7 +209,7 @@
       "thr_once": "PASS",
       "thr_stacksize": "PASS"
      },
-     "digest": "dd38b3780b97b3a9"
+     "digest": "7ccc5acbb97a5183"
     },
     "posixts_time": {
      "cases": {
@@ -377,14 +377,14 @@
       "env_basic": "PASS",
       "sig_handler": "PASS",
       "sig_kill_probe": "PASS",
-      "sig_kill_self": "FAIL",
+      "sig_kill_self": "PASS",
       "sig_mask": "UNSUPPORTED",
       "sig_pause": "UNSUPPORTED",
       "sig_sets": "PASS",
       "sig_suspend": "UNSUPPORTED",
       "sig_wait": "UNSUPPORTED"
      },
-     "digest": "d478364481f01fbc"
+     "digest": "b791c98645030495"
     },
     "posixts_sockets": {
      "cases": {
@@ -441,7 +441,7 @@
       "thr_once": "PASS",
       "thr_stacksize": "PASS"
      },
-     "digest": "dd38b3780b97b3a9"
+     "digest": "7ccc5acbb97a5183"
     },
     "posixts_time": {
      "cases": {

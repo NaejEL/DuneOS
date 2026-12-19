@@ -5431,11 +5431,21 @@
    "src": "buildall-cp.out"
   },
   {
+   "count": 6,
+   "dst": "ui_action_menu_draw",
+   "src": "buildall-cp3.out"
+  },
+  {
    "count": 8,
    "dst": "ui_action_menu_draw",
    "src": "buildall-te.out"
   },
   {
+   "count": 8,
+   "dst": "ui_action_menu_draw",
+   "src": "buildall-te3.out"
+  },
+  {
    "count": 1,
    "dst": "posix_spawn_file_actions_addclose",
    "src": "cardputer-all.log"
@@ -6199,6 +6209,226 @@
    "count": 1,
    "dst": "pthread_testcancel",
    "src": "cardputer-suite2.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawn_file_actions_addclose",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawn_file_actions_adddup2",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawn_file_actions_destroy",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawn_file_actions_init",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 3,
+   "dst": "posix_spawnattr_destroy",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getflags",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getpgroup",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getschedparam",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getschedpolicy",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getsigdefault",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getsigmask",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 3,
+   "dst": "posix_spawnattr_init",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setflags",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setpgroup",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setschedparam",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setschedpolicy",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setsigdefault",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setsigmask",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_attr_destroy",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_attr_getdetachstate",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_attr_getstacksize",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_attr_setdetachstate",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_attr_setstacksize",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 2,
+   "dst": "pthread_condattr_destroy",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_condattr_getclock",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 2,
+   "dst": "pthread_condattr_init",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_condattr_setclock",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_getspecific",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_key_create",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_key_delete",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_mutex_destroy",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_mutex_init",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 2,
+   "dst": "pthread_mutex_lock",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_mutex_trylock",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 2,
+   "dst": "pthread_mutex_unlock",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_mutexattr_destroy",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_mutexattr_init",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 2,
+   "dst": "pthread_rwlock_init",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_rwlockattr_destroy",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_rwlockattr_init",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_setcancelstate",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_setcanceltype",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_setspecific",
+   "src": "cardputer-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_testcancel",
+   "src": "cardputer-suite3.log"
   },
   {
    "count": 2,
@@ -28776,6 +29006,11 @@
    "src": "specs/SPEC-wifiscan-01-wifi-analyser-app.md"
   },
   {
+   "count": 8,
+   "dst": "ui_action_menu_draw",
+   "src": "te-sys.out"
+  },
+  {
    "count": 1,
    "dst": "posix_spawn_file_actions_addclose",
    "src": "tembed-all.log"
@@ -29444,6 +29679,226 @@
    "count": 1,
    "dst": "pthread_testcancel",
    "src": "tembed-suite2.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawn_file_actions_addclose",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawn_file_actions_adddup2",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawn_file_actions_destroy",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawn_file_actions_init",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 3,
+   "dst": "posix_spawnattr_destroy",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getflags",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getpgroup",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getschedparam",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getschedpolicy",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getsigdefault",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getsigmask",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 3,
+   "dst": "posix_spawnattr_init",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setflags",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setpgroup",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setschedparam",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setschedpolicy",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setsigdefault",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setsigmask",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_attr_destroy",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_attr_getdetachstate",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_attr_getstacksize",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_attr_setdetachstate",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_attr_setstacksize",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 2,
+   "dst": "pthread_condattr_destroy",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_condattr_getclock",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 2,
+   "dst": "pthread_condattr_init",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_condattr_setclock",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_getspecific",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_key_create",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_key_delete",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_mutex_destroy",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_mutex_init",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 2,
+   "dst": "pthread_mutex_lock",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_mutex_trylock",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 2,
+   "dst": "pthread_mutex_unlock",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_mutexattr_destroy",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_mutexattr_init",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 2,
+   "dst": "pthread_rwlock_init",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_rwlockattr_destroy",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_rwlockattr_init",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_setcancelstate",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_setcanceltype",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_setspecific",
+   "src": "tembed-suite3.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_testcancel",
+   "src": "tembed-suite3.log"
   },
   {
    "count": 1,
@@ -55708,22 +56163,29 @@
    "brand/duneos-mono.svg",
    "brand/duneos-wordmark.svg",
    "buildall-cp.out",
+   "buildall-cp3.out",
    "buildall-te.out",
+   "buildall-te3.out",
    "cardputer-all.log",
    "cardputer-rest.log",
    "cardputer-spawn.log",
    "cardputer-suite-run1.log",
    "cardputer-suite.log",
    "cardputer-suite2.log",
+   "cardputer-suite3.log",
    "ci/factory.ps1",
    "ci/factory.sh",
    "conftest.py",
    "cp-flash.out",
+   "cp-free-before.txt",
    "cp-klog-b1.txt",
    "cp-klog-b2.txt",
    "cp-klog-b3.txt",
    "cp-klog1.txt",
+   "cp-klog2.txt",
+   "cp-klog3.txt",
    "cp-suite2.out",
+   "cp-suite3.out",
    "dbt-test.out",
    "docs/adr/000-process.md",
    "docs/adr/001-error-model.md",
@@ -56488,16 +56950,21 @@
    "specs/SPEC-vfs-native-01.md",
    "specs/SPEC-wifiscan-01-wifi-analyser-app.md",
    "te-deploy.out",
+   "te-flash.out",
    "te-klog-b1.txt",
    "te-klog-b2.txt",
    "te-klog-b3.txt",
    "te-klog1.txt",
    "te-klog2.txt",
+   "te-klog3.txt",
    "te-suite2.out",
+   "te-suite3.out",
+   "te-sys.out",
    "tembed-all.log",
    "tembed-rest.log",
    "tembed-suite.log",
    "tembed-suite2.log",
+   "tembed-suite3.log",
    "tests/board/guition-audio.yaml",
    "tests/board/posix-suite.yaml",
    "tests/board/script04.sh",
