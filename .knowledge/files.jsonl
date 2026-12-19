@@ -1605,7 +1605,7 @@
 {"lang": "python", "lines": 274, "path": "tools/dbt/tests/test_posix_env_signals.py", "sha256": "d1eea176e631c8055855f95ee736249738570fee2762b2d4dfee32f9f64edb8c", "size": 10898}
 {"lang": "python", "lines": 492, "path": "tools/dbt/tests/test_posix_inventory.py", "sha256": "1d536a6c62ff3de7c0fa97786c83a63ac0d00a5e40972ace7f5420fea76d55b9", "size": 18389}
 {"lang": "python", "lines": 231, "path": "tools/dbt/tests/test_posix_sockets.py", "sha256": "2f89f05165e12d235ef8b97251b69e345d1f69815563a7a6b119b22a3aec149d", "size": 9243}
-{"lang": "python", "lines": 448, "path": "tools/dbt/tests/test_posix_suite.py", "sha256": "5ddcfebe824becdbe3c1ec7745f00368e82b02a6aea74f6e4e5d7215a2027aff", "size": 17172}
+{"lang": "python", "lines": 448, "path": "tools/dbt/tests/test_posix_suite.py", "sha256": "c22f359a21266351f8e4368905e8ae273eb64d9bc7aaebf7a6079bb0d9f32165", "size": 17172}
 {"lang": "python", "lines": 316, "path": "tools/dbt/tests/test_posix_threads_time.py", "sha256": "c6a43be3a0a81e6674ec28c57930df346144edca4dc9fddb14e2afb1c8afa9ad", "size": 13716}
 {"lang": "python", "lines": 102, "path": "tools/dbt/tests/test_pref_writers_need_fs_write.py", "sha256": "0d53965e729414e7b7aba4643acd4b92391751428f969a26aeda552a4f35926d", "size": 3934}
 {"lang": "python", "lines": 117, "path": "tools/dbt/tests/test_process_tools.py", "sha256": "d7e5dbbd9a2e9484c7f9ad9c408475419d2893ebead0c14422cc728588e6eb04", "size": 4381}

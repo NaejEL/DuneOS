@@ -198,7 +198,7 @@ def test_a_missing_case_table_entry_is_detected(files):
 def helper_bodies(text, body):
     """Bodies of the file's own static helpers that `body` calls, one level deep."""
     out = ""
-    for name in set(re.findall(r"\b(\w+)\(", body)):
+    for name in set(re.findall(r"\b(\w+)\b", body)):
         m = re.search(rf"^static [^\n;]*\b{name}\(.*?^}}", text, re.MULTILINE | re.DOTALL)
         if m:
             out += m.group(0)
