@@ -136,6 +136,10 @@ extra field to write:
 | `wifi` | `wifi: true` | `DUNEOS_HAS_WIFI` |
 | `backlight` | `display:` with `bl_pin` >= 0 | `DUNEOS_HAS_BACKLIGHT` |
 
+The app-side `<duneos/board.h>` also carries `DUNEOS_HAS_PSRAM` (`psram_size_mb` above 0): the
+resident shells build as a thin line runner on a board with PSRAM and keep the whole interpreter
+on one without.
+
 ### Display and input
 
 | Section | Key fields |

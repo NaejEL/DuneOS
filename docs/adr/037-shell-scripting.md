@@ -72,8 +72,9 @@ useful half and the prerequisite for it.
 
 ### Non-goals
 
-- **Job control / background `&` / subshells.** Need a process model DuneOS does
-  not have (no `fork`).
+- **`fg`/`bg`/`kill %N` job control, and concurrent subshells.** Need a process
+  model DuneOS does not have (no `fork`). `&`, `jobs`, `wait` and a sequential
+  `( list )` subshell came with SCRIPT-04 (addendum below).
 - **Post-expansion word splitting.** `$VAR` containing spaces stays one argument
   (safer; a deviation from POSIX noted in `help`).
 - **Command substitution `$(...)`.** Feasible on the streaming sink ([[ADR-032]])
@@ -97,7 +98,10 @@ useful half and the prerequisite for it.
 - **Push all scripting to MicroPython ([[ADR-035]]).** That's PSRAM-only; the
   always-present shell needs light glue on every board.
 - **A separate `sh` scripting bin.** Duplicates the dispatcher; the shells
-  already share `shell_cmds.c` — the natural home.
+  already share `shell_cmds.c` — the natural home. *Reversed by SCRIPT-04
+  ([074](074-script-interpreter-is-a-bin.md)): `/bin/sh` is built from that same
+  `shell_cmds.c`, so nothing is duplicated, and the resident shells stop carrying the
+  interpreter.*
 
 ## Cross-references
 
@@ -156,3 +160,23 @@ Past a bound the shell prints `shell: nested too deep` (or the table-full / bloc
 That leaves 608 B under `usb_shell`'s 11264 B, so no manifest `stack_size` changes (`test_shell_script01.py` holds the ceilings: `usb_shell` ≤ 12288, `telnet_shell` ≤ 12288, no shell grows by more than 1024 B). The sum comes from a longest-path search over the call graph (`-fcallgraph-info=su`) where the only back edges followed are the level edges (bounded by the three counters above) and the block edge (bounded per level by `SHELL_BLOCK_DEPTH_MAX`); a pipeline's streaming branch reaches its expansion only with plain words, so it never re-enters. The ADR 059 note that the interpreter's frames are the only ones on the stack still holds. The board check (high-water mark after the deepest path, `ps` `stack_used` under `stack_size` − 512) is in the SCRIPT-01 board-run row of `ROADMAP.md`.
 
 **RAM.** `shell_cmds.c` is resident app text on the CardPuter (no PSRAM): the usb_shell exec grew by 4.8 KB (14668 to 19436 B) and its data by 656 B (`.data` + `.bss` by 20 B), against ceilings of 5120, 768 and 64. The earlier roadmap line "no new resident RAM" was wrong for exactly that reason.
+
+
+## Addendum - SCRIPT-04 (background jobs, subshells, and the interpreter moves to `/bin/sh`, 2026-12-18)
+
+**Where it runs.** The interpreter of this ADR now lives in `/bin/sh` ([074](074-script-interpreter-is-a-bin.md)): a board with PSRAM runs the resident shells as line runners that hand `sh` any line with a keyword, `$(...)`, a group, a `.sh` word or a non-trailing `&`, and a board without PSRAM keeps this interpreter in the shell, unchanged, with no `sh` (ADR 074, revision 4). What follows is what `sh` does.
+
+**Features.** `cmd [| cmd]... &` (an external command or a pipeline of up to four) starts the shell's own spawned children as a **job**: `[N] pid` is printed at the prompt, `$!` is the last pid, `jobs` lists the table, `wait [%N|PID]` waits (127 for an unknown job), and a finished job is reported as `[N] Done|Exit S text` after the line that follows it. A foreground wait drains a job's relay too (`jobs_pump`), and `sh` waits for and reports every live job before it exits. `( list )` runs the list in a subshell: a frame with a variable journal, the functions it defines retired when it ends and the working directory restored, so nothing leaks out, `exit` leaves only the subshell and `$?` is the list's status. A script run by name is a subshell too. The splitter keeps a `( ... )` group in one statement (quote, comment and `case` pattern aware) and `shell_input_check` asks for more input until it closes. A statement-level `&` ends the statement and stays on it, so `a & b` is two statements; `a&b` stays one. Variables and the working directory a prompt line sets persist; its functions do not (one line).
+
+**Deviations.** `&` is refused (status 1) on in-shell constructs: a builtin, a function, a script, `( ... )`, a pipeline with a builtin stage. A subshell is not concurrent and is only the first stage of a pipeline. No `fg`, `bg` or `kill %N`. A job is a child of `sh` and stops with it; `run -b` stays the detached launch. `wait` is not interrupted by Ctrl-C in `sh`: the runner's Ctrl-C stops `sh` and its jobs.
+
+**Bounds.**
+
+| Macro | Value | Where |
+| --- | --- | --- |
+| `SHELL_JOBS_MAX` | 3 | `shell_jobs.h`: jobs alive at once |
+| `SHELL_JOB_TEXT_MAX` | 40 | `shell_jobs.h`: command text kept per job |
+| `SHELL_STREAM_MAX` | 4 | stages per pipeline; `SHELL_JOBS_MAX + SHELL_STREAM_MAX - 1` = 6 = `DUNEOS_CHILD_PER_PARENT` |
+| `SHELL_NEST_DEPTH_MAX` | 3 | a subshell takes one of the levels |
+
+The job table (`shell_jobs_t`) is heap-allocated while a job exists and freed when the last one is dropped. The stack and RAM figures are in ADR 074.
