@@ -326,7 +326,7 @@
 {"lang": "yaml", "lines": 40, "path": "boards/esp32s3-qemu/board.yaml", "sha256": "47ec61f97023106245196e0f4fccabbeb9a86976d27a1dfc99569067e704c88b", "size": 1443}
 {"lang": "yaml", "lines": 228, "path": "boards/guition-jc4880p443c/board.yaml", "sha256": "72b661497b3ae1bf075a2f7e7af7b38a0865b9db0833c215e89a7026e17e65f8", "size": 11849}
 {"lang": "yaml", "lines": 5, "path": "boards/guition-jc4880p443c/init.yaml", "sha256": "6e763327d6902a9b867f4f09a0fb2367aa1173961f8e1c2c7e7fee5077774c83", "size": 160}
-{"lang": "yaml", "lines": 35, "path": "boards/guition-jc4880p443c/ram_budget.yaml", "sha256": "07cc8376aaae0e191269055d4abc677890aab4ed755b8bc1d60d6c698f8c9fcd", "size": 2415}
+{"lang": "yaml", "lines": 41, "path": "boards/guition-jc4880p443c/ram_budget.yaml", "sha256": "1dc1a5c11a4de3115c1a94b79288e87cfbd3362864a49ae006723a2c855dbd60", "size": 2982}
 {"lang": "yaml", "lines": 53, "path": "boards/kincony-A16/board.yaml", "sha256": "c07ce7f883ebcd49632e91b84019c57c37254f52e1fdd305ac13db8b828620d4", "size": 1025}
 {"lang": "yaml", "lines": 5, "path": "boards/kincony-A16/init.yaml", "sha256": "68296d7fee15f1ed9ecf16e36751b1b95e549d9b2dfdf754c146669e829553ab", "size": 155}
 {"lang": "yaml", "lines": 311, "path": "boards/lilygo-t-embed-cc1101/board.yaml", "sha256": "2893b82902dacc7b439a7416ef6a72719d9f71f1a173766711f7ae8f3ee86c3d", "size": 13494}
