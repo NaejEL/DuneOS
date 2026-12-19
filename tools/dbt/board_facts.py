@@ -174,8 +174,34 @@ def has_battery(board: dict) -> bool:
     return bool(board.get("battery"))
 
 
+# `wifi:` is `true` (the chip's own radio) or a mapping naming how a companion chip's radio is
+# reached. The one transport so far is ESP-Hosted over SDIO, to an ESP32-C6 (PORT-P4-05).
+WIFI_TRANSPORT_HOSTED_SDIO = "esp_hosted_sdio"
+WIFI_TRANSPORTS = (WIFI_TRANSPORT_HOSTED_SDIO,)
+WIFI_COMPANIONS = ("esp32c6",)
+WIFI_HOSTED_CPUS = ("esp32p4",)
+WIFI_HOSTED_SLOT = 1
+WIFI_HOSTED_WIDTHS = (1, 4)
+WIFI_HOSTED_FREQS_KHZ = (20000, 40000)
+WIFI_HOSTED_DATA_PINS = ("d0_pin", "d1_pin", "d2_pin", "d3_pin")
+WIFI_HOSTED_KEYS = (
+    "transport", "companion", "slot", "width", "clk_pin", "cmd_pin", *WIFI_HOSTED_DATA_PINS,
+    "reset_pin", "reset_active_high", "freq_khz",
+)
+# GPIO6 is the companion's C6_IO2: never driven by another block.
+WIFI_HOSTED_RESERVED_PINS = (6,)
+
+
+def wifi_hosted(board: dict):
+    """The `wifi:` mapping of a board whose radio sits on a companion chip, else None."""
+    wifi = board.get("wifi")
+    if isinstance(wifi, dict) and wifi.get("transport") == WIFI_TRANSPORT_HOSTED_SDIO:
+        return wifi
+    return None
+
+
 def has_wifi(board: dict) -> bool:
-    return board.get("wifi") is True
+    return board.get("wifi") is True or wifi_hosted(board) is not None
 
 
 def has_backlight(board: dict) -> bool:

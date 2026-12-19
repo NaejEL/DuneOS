@@ -2,15 +2,18 @@
 
 name: guition-jc4880p443c-default
 board: guition-jc4880p443c
-description: "Guition JC4880P443C — jtag_shell on the USB-Serial/JTAG port, the 480x800 portrait display apps in flash, SD card on the SDMMC slot, no input"
+description: "Guition JC4880P443C — jtag_shell on the USB-Serial/JTAG port, the 480x800 portrait display apps in flash, SD card on the SDMMC slot, WiFi through the ESP32-C6, no input"
 
 # jtag_shell on the native USB-Serial/JTAG is the only console and the recovery path.
 # The display apps sit in flash and are started by hand with `run` (init_flash starts only the
 # shell: the launcher has nothing to navigate with until the touch slice). With no USB file
 # transfer on this board yet, cp from /bin is how a file reaches the card; cp, mkdir, rm and wc
 # are the tools the SD board checks need.
+# WiFi is the ESP32-C6 companion (esp_hosted over SDIO): wifi_daemon starts at boot and owns the
+# radio; iw, ifconfig, ping and wifiscan drive it. The `wifi` UI waits for touch.
 apps_flash:
   - jtag_shell
+  - wifi_daemon
   - hello_world
   - test_float
   - test_fb
@@ -39,9 +42,14 @@ apps_flash:
   - start
   - services
   - gpio
+  - iw
+  - ifconfig
+  - ping
+  - wifiscan
 
 init_flash:
   - { path: /bin/jtag_shell.dap, restart: always }
+  - { path: /bin/wifi_daemon.dap, restart: always }
 
 apps_sd: []
 init_sd: []
