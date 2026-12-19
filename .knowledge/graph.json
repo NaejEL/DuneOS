@@ -2821,13 +2821,23 @@
    "src": "apps/user/nfc/duneos.yaml"
   },
   {
-   "count": 8,
+   "count": 1,
+   "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
+   "src": "apps/user/nfc/nfc.c"
+  },
+  {
+   "count": 9,
    "dst": "INPUT_INTENT_BATCH_MAX",
    "src": "apps/user/nfc/nfc.c"
   },
   {
    "count": 1,
    "dst": "NFC_DICT_DEFAULT_COUNT",
+   "src": "apps/user/nfc/nfc.c"
+  },
+  {
+   "count": 2,
+   "dst": "NFC_PROBE_LINE_MAX",
    "src": "apps/user/nfc/nfc.c"
   },
   {
@@ -2871,12 +2881,12 @@
    "src": "apps/user/nfc/nfc.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "nfc_classic_block_known",
    "src": "apps/user/nfc/nfc.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "nfc_classic_blocks",
    "src": "apps/user/nfc/nfc.c"
   },
@@ -2921,7 +2931,7 @@
    "src": "apps/user/nfc/nfc.c"
   },
   {
-   "count": 3,
+   "count": 5,
    "dst": "nfc_type_is_classic",
    "src": "apps/user/nfc/nfc.c"
   },
@@ -2941,7 +2951,7 @@
    "src": "apps/user/nfc/nfc.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "ui_list_set_items",
    "src": "apps/user/nfc/nfc.c"
   },
@@ -2956,7 +2966,7 @@
    "src": "apps/user/nfc/nfc.c"
   },
   {
-   "count": 6,
+   "count": 7,
    "dst": "wait_validate_or_back",
    "src": "apps/user/nfc/nfc.c"
   },
@@ -8038,11 +8048,6 @@
   {
    "count": 1,
    "dst": "appmeta_requires_check",
-   "src": "docs/dev/sdk/app-manifest.md"
-  },
-  {
-   "count": 2,
-   "dst": "validate_manifest",
    "src": "docs/dev/sdk/app-manifest.md"
   },
   {
@@ -15167,11 +15172,6 @@
   },
   {
    "count": 1,
-   "dst": "wifi_netif_attach",
-   "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
-  },
-  {
-   "count": 1,
    "dst": "wifi_netif_connect_abort",
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
@@ -15332,11 +15332,6 @@
   },
   {
    "count": 1,
-   "dst": "wifi_netif_attach",
-   "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.c"
-  },
-  {
-   "count": 1,
    "dst": "wifi_netif_connect_abort",
    "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.c"
   },
@@ -15348,11 +15343,6 @@
   {
    "count": 1,
    "dst": "wifi_netif_connect_wait",
-   "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.c"
-  },
-  {
-   "count": 3,
-   "dst": "wifi_netif_has_ip",
    "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.c"
   },
   {
@@ -15377,11 +15367,6 @@
   },
   {
    "count": 1,
-   "dst": "wifi_netif_attach",
-   "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.h"
-  },
-  {
-   "count": 1,
    "dst": "wifi_netif_connect_abort",
    "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.h"
   },
@@ -15393,11 +15378,6 @@
   {
    "count": 1,
    "dst": "wifi_netif_connect_wait",
-   "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.h"
-  },
-  {
-   "count": 1,
-   "dst": "wifi_netif_has_ip",
    "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.h"
   },
   {
@@ -21432,11 +21412,6 @@
   },
   {
    "count": 1,
-   "dst": "validate_manifest",
-   "src": "project/legacy-audit.md"
-  },
-  {
-   "count": 1,
    "dst": "CONFIG_DUNEOS_DRV_BACKLIGHT",
    "src": "project/port-inventory.md"
   },
@@ -22816,6 +22791,21 @@
    "src": "sdk/nfc/include/duneos/nfc_ndef.h"
   },
   {
+   "count": 1,
+   "dst": "NFC_PROBE_LINE_MAX",
+   "src": "sdk/nfc/include/duneos/nfc_probe.h"
+  },
+  {
+   "count": 1,
+   "dst": "NFC_PROBE_SLICE_MS",
+   "src": "sdk/nfc/include/duneos/nfc_probe.h"
+  },
+  {
+   "count": 1,
+   "dst": "NFC_PROBE_WAIT_MS",
+   "src": "sdk/nfc/include/duneos/nfc_probe.h"
+  },
+  {
    "count": 2,
    "dst": "NFC_DESFIRE_APPS_MAX",
    "src": "sdk/nfc/include/duneos/nfc_reader.h"
@@ -22908,6 +22898,11 @@
   {
    "count": 2,
    "dst": "PN532_CMD_WRITE_REGISTER",
+   "src": "sdk/nfc/include/duneos/pn532.h"
+  },
+  {
+   "count": 1,
+   "dst": "PN532_REG_BITFRAMING",
    "src": "sdk/nfc/include/duneos/pn532.h"
   },
   {
@@ -23007,7 +23002,17 @@
   },
   {
    "count": 1,
+   "dst": "PN532_CMD_READ_REGISTER",
+   "src": "sdk/nfc/libpn532.c"
+  },
+  {
+   "count": 1,
    "dst": "PN532_CMD_SAM_CONFIGURATION",
+   "src": "sdk/nfc/libpn532.c"
+  },
+  {
+   "count": 1,
+   "dst": "PN532_CMD_WRITE_REGISTER",
    "src": "sdk/nfc/libpn532.c"
   },
   {
@@ -23026,7 +23031,7 @@
    "src": "sdk/nfc/libpn532.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "pn532_frame_encode",
    "src": "sdk/nfc/libpn532.c"
   },
@@ -23171,6 +23176,31 @@
    "src": "sdk/nfc/nfc_dict.c"
   },
   {
+   "count": 3,
+   "dst": "PN532_ACK_TIMEOUT_MS",
+   "src": "sdk/nfc/nfc_emulate.c"
+  },
+  {
+   "count": 2,
+   "dst": "PN532_CMD_TG_GET_DATA",
+   "src": "sdk/nfc/nfc_emulate.c"
+  },
+  {
+   "count": 2,
+   "dst": "PN532_CMD_TG_INIT_AS_TARGET",
+   "src": "sdk/nfc/nfc_emulate.c"
+  },
+  {
+   "count": 2,
+   "dst": "PN532_CMD_TG_SET_DATA",
+   "src": "sdk/nfc/nfc_emulate.c"
+  },
+  {
+   "count": 2,
+   "dst": "TG_MODE_PICC_PASSIVE",
+   "src": "sdk/nfc/nfc_emulate.c"
+  },
+  {
    "count": 1,
    "dst": "NFC_FILE_CHUNK_MAX",
    "src": "sdk/nfc/nfc_file.c"
@@ -23251,6 +23281,31 @@
    "src": "sdk/nfc/nfc_ndef.c"
   },
   {
+   "count": 1,
+   "dst": "NFC_PROBE_LINE_MAX",
+   "src": "sdk/nfc/nfc_probe.c"
+  },
+  {
+   "count": 2,
+   "dst": "NFC_PROBE_SLICE_MS",
+   "src": "sdk/nfc/nfc_probe.c"
+  },
+  {
+   "count": 1,
+   "dst": "NFC_PROBE_WAIT_MS",
+   "src": "sdk/nfc/nfc_probe.c"
+  },
+  {
+   "count": 1,
+   "dst": "nfc_card_identify",
+   "src": "sdk/nfc/nfc_probe.c"
+  },
+  {
+   "count": 1,
+   "dst": "pn532_get_firmware",
+   "src": "sdk/nfc/nfc_probe.c"
+  },
+  {
    "count": 3,
    "dst": "NFC_DESFIRE_APPS_MAX",
    "src": "sdk/nfc/nfc_reader.c"
@@ -23314,6 +23369,51 @@
    "count": 2,
    "dst": "nfc_ul_pages_total",
    "src": "sdk/nfc/nfc_reader.c"
+  },
+  {
+   "count": 2,
+   "dst": "PN532_REG_BITFRAMING",
+   "src": "sdk/nfc/nfc_write.c"
+  },
+  {
+   "count": 1,
+   "dst": "nfc_card_identify",
+   "src": "sdk/nfc/nfc_write.c"
+  },
+  {
+   "count": 1,
+   "dst": "nfc_classic_block_known",
+   "src": "sdk/nfc/nfc_write.c"
+  },
+  {
+   "count": 5,
+   "dst": "nfc_classic_blocks",
+   "src": "sdk/nfc/nfc_write.c"
+  },
+  {
+   "count": 2,
+   "dst": "nfc_classic_first_block",
+   "src": "sdk/nfc/nfc_write.c"
+  },
+  {
+   "count": 2,
+   "dst": "nfc_classic_sectors",
+   "src": "sdk/nfc/nfc_write.c"
+  },
+  {
+   "count": 2,
+   "dst": "nfc_classic_trailer_block",
+   "src": "sdk/nfc/nfc_write.c"
+  },
+  {
+   "count": 1,
+   "dst": "nfc_trailer_access_valid",
+   "src": "sdk/nfc/nfc_write.c"
+  },
+  {
+   "count": 2,
+   "dst": "nfc_type_is_classic",
+   "src": "sdk/nfc/nfc_write.c"
   },
   {
    "count": 2,
@@ -25287,11 +25387,6 @@
   },
   {
    "count": 1,
-   "dst": "validate_icon_svg",
-   "src": "specs/SPEC-icons-04-app-glyphs.md"
-  },
-  {
-   "count": 1,
    "dst": "UI_THEMES_VERSION",
    "src": "specs/SPEC-icons-pack-01.md"
   },
@@ -25587,11 +25682,6 @@
   },
   {
    "count": 2,
-   "dst": "validate_manifest",
-   "src": "specs/SPEC-launch-01-launcher-categories.md"
-  },
-  {
-   "count": 2,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "specs/SPEC-launcher-02-category-icons.md"
   },
@@ -25747,17 +25837,7 @@
   },
   {
    "count": 2,
-   "dst": "validate_manifest",
-   "src": "specs/SPEC-leg-17-18-19-21-tests-that-cover.md"
-  },
-  {
-   "count": 2,
    "dst": "ld2450_parser_feed",
-   "src": "specs/SPEC-leg-19-pure-logic-tests.md"
-  },
-  {
-   "count": 2,
-   "dst": "validate_manifest",
    "src": "specs/SPEC-leg-19-pure-logic-tests.md"
   },
   {
@@ -26816,11 +26896,6 @@
    "src": "specs/SPEC-posix-01-conformance-inventory.md"
   },
   {
-   "count": 1,
-   "dst": "undefined_symbols",
-   "src": "specs/SPEC-posix-01-conformance-inventory.md"
-  },
-  {
    "count": 2,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "specs/SPEC-posix-03-threads-and-time.md"
@@ -27431,11 +27506,6 @@
    "src": "specs/SPEC-release-01-version-and-dbt-release.md"
   },
   {
-   "count": 1,
-   "dst": "validate_manifest",
-   "src": "specs/SPEC-release-01-version-and-dbt-release.md"
-  },
-  {
    "count": 2,
    "dst": "warn_if_kernel_is_stale",
    "src": "specs/SPEC-release-01-version-and-dbt-release.md"
@@ -27478,11 +27548,6 @@
   {
    "count": 1,
    "dst": "duneos_supervisor_chain",
-   "src": "specs/SPEC-req-01-manifest-requires.md"
-  },
-  {
-   "count": 2,
-   "dst": "validate_manifest",
    "src": "specs/SPEC-req-01-manifest-requires.md"
   },
   {
@@ -27538,11 +27603,6 @@
   {
    "count": 1,
    "dst": "duneos_input_has_keyboard",
-   "src": "specs/SPEC-req-02-keyboard-marker.md"
-  },
-  {
-   "count": 1,
-   "dst": "validate_requires",
    "src": "specs/SPEC-req-02-keyboard-marker.md"
   },
   {
@@ -28983,11 +29043,6 @@
   {
    "count": 1,
    "dst": "duneos_supervisor_stop_by_name",
-   "src": "specs/SPEC-wifiscan-01-wifi-analyser-app.md"
-  },
-  {
-   "count": 1,
-   "dst": "validate_requires",
    "src": "specs/SPEC-wifiscan-01-wifi-analyser-app.md"
   },
   {
@@ -34056,6 +34111,11 @@
    "src": "tests/host/test_nfc_ndef.c"
   },
   {
+   "count": 3,
+   "dst": "NFC_PROBE_LINE_MAX",
+   "src": "tests/host/test_nfc_probe.c"
+  },
+  {
    "count": 1,
    "dst": "NFC_DICT_DEFAULT_COUNT",
    "src": "tests/host/test_nfc_read.c"
@@ -34099,6 +34159,51 @@
    "count": 2,
    "dst": "test_ultralight_plain",
    "src": "tests/host/test_nfc_read.c"
+  },
+  {
+   "count": 1,
+   "dst": "PN532_CMD_IN_COMMUNICATE_THRU",
+   "src": "tests/host/test_nfc_write.c"
+  },
+  {
+   "count": 1,
+   "dst": "PN532_CMD_IN_DATA_EXCHANGE",
+   "src": "tests/host/test_nfc_write.c"
+  },
+  {
+   "count": 1,
+   "dst": "nfc_classic_set_block",
+   "src": "tests/host/test_nfc_write.c"
+  },
+  {
+   "count": 2,
+   "dst": "pn532_frame_encode",
+   "src": "tests/host/test_nfc_write.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_cancel_and_progress",
+   "src": "tests/host/test_nfc_write.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_encoder_guard",
+   "src": "tests/host/test_nfc_write.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_gen2_reclone",
+   "src": "tests/host/test_nfc_write.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_plain_card_refuses_block0",
+   "src": "tests/host/test_nfc_write.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_target_too_small",
+   "src": "tests/host/test_nfc_write.c"
   },
   {
    "count": 4,
@@ -39496,11 +39601,6 @@
    "src": "tests/host/test_wifi_netif.c"
   },
   {
-   "count": 2,
-   "dst": "wifi_netif_attach",
-   "src": "tests/host/test_wifi_netif.c"
-  },
-  {
    "count": 1,
    "dst": "wifi_netif_connect_abort",
    "src": "tests/host/test_wifi_netif.c"
@@ -39513,11 +39613,6 @@
   {
    "count": 5,
    "dst": "wifi_netif_connect_wait",
-   "src": "tests/host/test_wifi_netif.c"
-  },
-  {
-   "count": 10,
-   "dst": "wifi_netif_has_ip",
    "src": "tests/host/test_wifi_netif.c"
   },
   {
@@ -39731,11 +39826,6 @@
    "src": "tools/dbt/board_reset.py"
   },
   {
-   "count": 1,
-   "dst": "wait_after_reboot",
-   "src": "tools/dbt/board_reset.py"
-  },
-  {
    "count": 5,
    "dst": "CAPABILITY_TO_BLOCKS",
    "src": "tools/dbt/boardgen.py"
@@ -39861,18 +39951,8 @@
    "src": "tools/dbt/builder.py"
   },
   {
-   "count": 3,
-   "dst": "undefined_symbols",
-   "src": "tools/dbt/builder.py"
-  },
-  {
    "count": 2,
    "dst": "unsupported_relocs",
-   "src": "tools/dbt/builder.py"
-  },
-  {
-   "count": 2,
-   "dst": "validate_manifest",
    "src": "tools/dbt/builder.py"
   },
   {
@@ -40271,11 +40351,6 @@
    "src": "tools/dbt/icons.py"
   },
   {
-   "count": 1,
-   "dst": "validate_icon_svg",
-   "src": "tools/dbt/icons.py"
-  },
-  {
    "count": 3,
    "dst": "_image_to_dr_bytes",
    "src": "tools/dbt/img.py"
@@ -40501,21 +40576,6 @@
    "src": "tools/dbt/manifest.py"
   },
   {
-   "count": 2,
-   "dst": "validate_icon_svg",
-   "src": "tools/dbt/manifest.py"
-  },
-  {
-   "count": 1,
-   "dst": "validate_manifest",
-   "src": "tools/dbt/manifest.py"
-  },
-  {
-   "count": 2,
-   "dst": "validate_requires",
-   "src": "tools/dbt/manifest.py"
-  },
-  {
    "count": 3,
    "dst": "ERROR_NO_DEVICE_ATTACHED",
    "src": "tools/dbt/mtp_libmtp.py"
@@ -40539,11 +40599,6 @@
    "count": 2,
    "dst": "vocabulary_problems",
    "src": "tools/dbt/port_inventory.py"
-  },
-  {
-   "count": 1,
-   "dst": "undefined_symbols",
-   "src": "tools/dbt/posix_inventory.py"
   },
   {
    "count": 2,
@@ -41306,11 +41361,6 @@
    "src": "tools/dbt/requires.py"
   },
   {
-   "count": 1,
-   "dst": "validate_requires",
-   "src": "tools/dbt/requires.py"
-  },
-  {
    "count": 3,
    "dst": "SHOT_TAKE_TIMEOUT_S",
    "src": "tools/dbt/screenshot.py"
@@ -41372,22 +41422,12 @@
   },
   {
    "count": 1,
-   "dst": "wait_after_reboot",
-   "src": "tools/dbt/shell.py"
-  },
-  {
-   "count": 1,
    "dst": "check_elf_permissions",
    "src": "tools/dbt/symcheck.py"
   },
   {
    "count": 1,
    "dst": "missing_for_absent_driver",
-   "src": "tools/dbt/symcheck.py"
-  },
-  {
-   "count": 3,
-   "dst": "undefined_symbols",
    "src": "tools/dbt/symcheck.py"
   },
   {
@@ -41468,11 +41508,6 @@
   {
    "count": 2,
    "dst": "recovery_path_error",
-   "src": "tools/dbt/system.py"
-  },
-  {
-   "count": 2,
-   "dst": "validate_manifest",
    "src": "tools/dbt/system.py"
   },
   {
@@ -44577,11 +44612,6 @@
   },
   {
    "count": 1,
-   "dst": "undefined_symbols",
-   "src": "tools/dbt/tests/test_dap_section_gc.py"
-  },
-  {
-   "count": 1,
    "dst": "_manifests_by_name",
    "src": "tools/dbt/tests/test_deploy_board_match.py"
   },
@@ -44638,11 +44668,6 @@
   {
    "count": 1,
    "dst": "test_system_deploy_refuses_foreign",
-   "src": "tools/dbt/tests/test_deploy_board_match.py"
-  },
-  {
-   "count": 1,
-   "dst": "validate_manifest",
    "src": "tools/dbt/tests/test_deploy_board_match.py"
   },
   {
@@ -45348,11 +45373,6 @@
   {
    "count": 1,
    "dst": "test_system_flash_reaches_stage_with_a_profile",
-   "src": "tools/dbt/tests/test_flashimg_profile.py"
-  },
-  {
-   "count": 1,
-   "dst": "validate_manifest",
    "src": "tools/dbt/tests/test_flashimg_profile.py"
   },
   {
@@ -46267,16 +46287,6 @@
   },
   {
    "count": 1,
-   "dst": "validate_icon_svg",
-   "src": "tools/dbt/tests/test_launcher_category_icons.py"
-  },
-  {
-   "count": 4,
-   "dst": "validate_manifest",
-   "src": "tools/dbt/tests/test_launcher_category_icons.py"
-  },
-  {
-   "count": 1,
    "dst": "test_a_core_that_includes_gfx_or_names_the_carousel_is_caught",
    "src": "tools/dbt/tests/test_launcher_core_neutral.py"
   },
@@ -46883,11 +46893,6 @@
   {
    "count": 1,
    "dst": "test_unmet_requires_warns_and_keeps_the_result",
-   "src": "tools/dbt/tests/test_manifest_requires.py"
-  },
-  {
-   "count": 1,
-   "dst": "validate_manifest",
    "src": "tools/dbt/tests/test_manifest_requires.py"
   },
   {
@@ -48016,11 +48021,6 @@
    "src": "tools/dbt/tests/test_posix_threads_time.py"
   },
   {
-   "count": 1,
-   "dst": "undefined_symbols",
-   "src": "tools/dbt/tests/test_posix_threads_time.py"
-  },
-  {
    "count": 4,
    "dst": "_tracked_apps_sources",
    "src": "tools/dbt/tests/test_pref_writers_need_fs_write.py"
@@ -48098,11 +48098,6 @@
   {
    "count": 1,
    "dst": "test_the_profile_check_is_not_vacuous",
-   "src": "tools/dbt/tests/test_process_tools.py"
-  },
-  {
-   "count": 1,
-   "dst": "validate_manifest",
    "src": "tools/dbt/tests/test_process_tools.py"
   },
   {
@@ -48366,11 +48361,6 @@
    "src": "tools/dbt/tests/test_pure_logic.py"
   },
   {
-   "count": 17,
-   "dst": "validate_manifest",
-   "src": "tools/dbt/tests/test_pure_logic.py"
-  },
-  {
    "count": 4,
    "dst": "__retarget_lock_acquire_recursive",
    "src": "tools/dbt/tests/test_purelibc.py"
@@ -48483,11 +48473,6 @@
   {
    "count": 1,
    "dst": "test_without_libdune_the_same_closure_is_refused",
-   "src": "tools/dbt/tests/test_purelibc.py"
-  },
-  {
-   "count": 2,
-   "dst": "undefined_symbols",
    "src": "tools/dbt/tests/test_purelibc.py"
   },
   {
@@ -49196,11 +49181,6 @@
    "src": "tools/dbt/tests/test_ram02_static_ram.py"
   },
   {
-   "count": 4,
-   "dst": "unconsumed_writes",
-   "src": "tools/dbt/tests/test_ram02_static_ram.py"
-  },
-  {
    "count": 1,
    "dst": "klog_gdb_commands",
    "src": "tools/dbt/tests/test_ram03_klog_gdb.py"
@@ -49506,11 +49486,6 @@
    "src": "tools/dbt/tests/test_rambudget.py"
   },
   {
-   "count": 8,
-   "dst": "wifi_boot_profile",
-   "src": "tools/dbt/tests/test_rambudget.py"
-  },
-  {
    "count": 6,
    "dst": "wifi_later_profile",
    "src": "tools/dbt/tests/test_rambudget.py"
@@ -49656,11 +49631,6 @@
    "src": "tools/dbt/tests/test_recovery_path.py"
   },
   {
-   "count": 1,
-   "dst": "validate_manifest",
-   "src": "tools/dbt/tests/test_recovery_path.py"
-  },
-  {
    "count": 3,
    "dst": "DESCRIPTION_MAX_LEN",
    "src": "tools/dbt/tests/test_release_catalogue.py"
@@ -49758,11 +49728,6 @@
   {
    "count": 1,
    "dst": "test_the_output_is_exactly_the_documented_files",
-   "src": "tools/dbt/tests/test_release_catalogue.py"
-  },
-  {
-   "count": 4,
-   "dst": "validate_manifest",
    "src": "tools/dbt/tests/test_release_catalogue.py"
   },
   {
@@ -50683,11 +50648,6 @@
   {
    "count": 1,
    "dst": "test_unmet_keyboard_follows_input_map_topology",
-   "src": "tools/dbt/tests/test_requires_keyboard.py"
-  },
-  {
-   "count": 2,
-   "dst": "validate_manifest",
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
   {
@@ -52987,11 +52947,6 @@
   },
   {
    "count": 2,
-   "dst": "undefined_symbols",
-   "src": "tools/dbt/tests/test_strip_app_elf.py"
-  },
-  {
-   "count": 2,
    "dst": "RADIO_CAPTURE_NODE",
    "src": "tools/dbt/tests/test_subghz_rx_board.py"
   },
@@ -53176,11 +53131,6 @@
    "src": "tools/dbt/tests/test_symcheck.py"
   },
   {
-   "count": 3,
-   "dst": "undefined_symbols",
-   "src": "tools/dbt/tests/test_symcheck.py"
-  },
-  {
    "count": 1,
    "dst": "test_the_walk_is_sorted_even_when_the_filesystem_is_not",
    "src": "tools/dbt/tests/test_sysbin_pack_deterministic.py"
@@ -53246,11 +53196,6 @@
    "src": "tools/dbt/tests/test_tembed_ui_02_heap.py"
   },
   {
-   "count": 3,
-   "dst": "validate_manifest",
-   "src": "tools/dbt/tests/test_tembed_ui_02_heap.py"
-  },
-  {
    "count": 2,
    "dst": "FRAME_LOG_PARTS_DOC",
    "src": "tools/dbt/tests/test_tembed_ui_02_launcher.py"
@@ -53298,11 +53243,6 @@
   {
    "count": 5,
    "dst": "ui_statusbar_top_poll",
-   "src": "tools/dbt/tests/test_tembed_ui_02_launcher.py"
-  },
-  {
-   "count": 4,
-   "dst": "unpresented_polls",
    "src": "tools/dbt/tests/test_tembed_ui_02_launcher.py"
   },
   {
@@ -54108,11 +54048,6 @@
   {
    "count": 1,
    "dst": "test_wifi_is_a_marker_capability",
-   "src": "tools/dbt/tests/test_wifi_capability.py"
-  },
-  {
-   "count": 1,
-   "dst": "validate_requires",
    "src": "tools/dbt/tests/test_wifi_capability.py"
   },
   {
@@ -55974,20 +55909,26 @@
    "sdk/net/sntp.c",
    "sdk/nfc/include/duneos/nfc_card.h",
    "sdk/nfc/include/duneos/nfc_dict.h",
+   "sdk/nfc/include/duneos/nfc_emulate.h",
    "sdk/nfc/include/duneos/nfc_file.h",
    "sdk/nfc/include/duneos/nfc_names.h",
    "sdk/nfc/include/duneos/nfc_ndef.h",
+   "sdk/nfc/include/duneos/nfc_probe.h",
    "sdk/nfc/include/duneos/nfc_reader.h",
+   "sdk/nfc/include/duneos/nfc_write.h",
    "sdk/nfc/include/duneos/pn532.h",
    "sdk/nfc/include/duneos/pn532_hsu.h",
    "sdk/nfc/libpn532.c",
    "sdk/nfc/libpn532_hsu.c",
    "sdk/nfc/nfc_card.c",
    "sdk/nfc/nfc_dict.c",
+   "sdk/nfc/nfc_emulate.c",
    "sdk/nfc/nfc_file.c",
    "sdk/nfc/nfc_names.c",
    "sdk/nfc/nfc_ndef.c",
+   "sdk/nfc/nfc_probe.c",
    "sdk/nfc/nfc_reader.c",
+   "sdk/nfc/nfc_write.c",
    "sdk/proto/i2c_decode.c",
    "sdk/proto/include/duneos/i2c_decode.h",
    "sdk/radio/include/duneos/cc1101.h",
@@ -56240,6 +56181,7 @@
    "tests/host/fixtures/nfc/mf_classic_mini.nfc",
    "tests/host/fixtures/nfc/ntag213_pwd_partial.nfc",
    "tests/host/fixtures/nfc/ntag215.nfc",
+   "tests/host/fixtures/nfc/ntag215_ndef_url.nfc",
    "tests/host/fixtures/nfc/ultralight.nfc",
    "tests/host/fixtures/sysbin_flashimg.lfsimg",
    "tests/host/fixtures/sysbin_manifest.txt",
@@ -56352,10 +56294,13 @@
    "tests/host/test_mtp.c",
    "tests/host/test_nfc_card.c",
    "tests/host/test_nfc_dict.c",
+   "tests/host/test_nfc_emulate.c",
    "tests/host/test_nfc_file.c",
    "tests/host/test_nfc_names.c",
    "tests/host/test_nfc_ndef.c",
+   "tests/host/test_nfc_probe.c",
    "tests/host/test_nfc_read.c",
+   "tests/host/test_nfc_write.c",
    "tests/host/test_osal_mem.c",
    "tests/host/test_osal_mutex.c",
    "tests/host/test_osal_queue.c",
@@ -57246,6 +57191,9 @@
    "NFC_NDEF_SSID_MAX",
    "NFC_NDEF_TEXT_MAX",
    "NFC_NDEF_TYPE_MAX",
+   "NFC_PROBE_LINE_MAX",
+   "NFC_PROBE_SLICE_MS",
+   "NFC_PROBE_WAIT_MS",
    "NON_SYSTEM_FLASH_APPS",
    "NO_PSRAM_EXEC_ENV",
    "NO_PSRAM_EXEC_OVERLAY",
@@ -57278,6 +57226,7 @@
    "PN532_CMD_TG_SET_DATA",
    "PN532_CMD_WRITE_REGISTER",
    "PN532_HSU_FRAME_MAX",
+   "PN532_REG_BITFRAMING",
    "PN532_RESP_TIMEOUT_MS",
    "PN532_TARGET_FELICA",
    "POSIX_06_CONSTANTS",
@@ -57421,6 +57370,7 @@
    "TASK_EXTRA_STACK_SIZE",
    "TELNET_SHELL_CEILING",
    "TEXT_SCALE_STEP_H",
+   "TG_MODE_PICC_PASSIVE",
    "THEME_MODEL_IMAGE_MAX",
    "TLS_RELOC_PREFIXES",
    "TMPFS_CHUNK_BYTES",
@@ -59333,6 +59283,7 @@
    "test_caches_and_paths_outside_the_repo_are_never_classified",
    "test_calloc_zeroes_and_rejects_overflow",
    "test_can_blend_follows_whether_something_is_under_the_pixel",
+   "test_cancel_and_progress",
    "test_cancel_state_is_kept_per_thread",
    "test_cancellation_and_time",
    "test_capabilities_route_the_shells",
@@ -59615,6 +59566,7 @@
    "test_empty_output_matches_nothing",
    "test_empty_topology_has_no_label",
    "test_encode_errors",
+   "test_encoder_guard",
    "test_end_screen_on_a_keyboard_is_any_key",
    "test_end_screen_on_a_wheel_board",
    "test_enforce_exits_and_names_symbol_stale_value_and_remedy",
@@ -59872,6 +59824,7 @@
    "test_gate_is_red_on_unlisted_file",
    "test_gate_status_labels",
    "test_gdb_report_names_klog_symbols",
+   "test_gen2_reclone",
    "test_generate_emits_all_uart_entries",
    "test_generate_without_i2c_emits_no_i2c_defines",
    "test_generated_board_config_keeps_the_heap_in_flash",
@@ -60385,6 +60338,7 @@
    "test_pipeline_aborts_on_failed_write",
    "test_pipeline_levels",
    "test_placeholder_fails",
+   "test_plain_card_refuses_block0",
    "test_plain_dlog_still_falls_back_to_the_flash_log",
    "test_plain_reboot_follows_the_board_to_a_new_tty_name",
    "test_plain_reboot_sees_a_devnum_change_with_no_disappearance",
@@ -60895,6 +60849,7 @@
    "test_target_boards_declare_their_mode",
    "test_target_check",
    "test_target_fails",
+   "test_target_too_small",
    "test_targets_are_0_to_2",
    "test_task_notify_wakes_a_waiter_on_n_fds",
    "test_tdata_sections_are_refused",
@@ -61689,9 +61644,6 @@
    "ui_wallpaper_name_valid",
    "ui_wallpaper_path",
    "ui_wallpaper_save",
-   "unconsumed_writes",
-   "undefined_symbols",
-   "unpresented_polls",
    "unreachable_intents",
    "unreasoned_exclusions",
    "unsupported_relocs",
@@ -61700,22 +61652,15 @@
    "validate_backlight",
    "validate_catalogue",
    "validate_companions",
-   "validate_icon_svg",
-   "validate_manifest",
-   "validate_requires",
    "vocabulary_problems",
-   "wait_after_reboot",
    "wait_validate_or_back",
    "warn_if_kernel_is_stale",
    "web_tools_manifest",
    "whole_frame_flushes",
-   "wifi_boot_profile",
    "wifi_later_profile",
-   "wifi_netif_attach",
    "wifi_netif_connect_abort",
    "wifi_netif_connect_begin",
    "wifi_netif_connect_wait",
-   "wifi_netif_has_ip",
    "wifi_netif_wait_ip",
    "wifi_survey_block_size",
    "with_kconfig_policy",

@@ -63,12 +63,13 @@ static int tag_payload_modifies(const uint8_t *pd, size_t n)
     return 0;
 }
 
-int pn532_frame_encode(const uint8_t *pd, size_t n, uint8_t *out, size_t cap)
+int pn532_frame_encode_ex(const uint8_t *pd, size_t n, uint8_t *out, size_t cap,
+                          int allow_tag_write)
 {
     if (!pd || !out || n == 0) return -EINVAL;
     if (n > PN532_PD_MAX) return -EMSGSIZE;
     if (!pn532_cmd_allowed(pd[0])) return -EPERM;
-    if (tag_payload_modifies(pd, n)) return -EPERM;
+    if (!allow_tag_write && tag_payload_modifies(pd, n)) return -EPERM;
     size_t total = n + 8;
     if (cap < total) return -ENOBUFS;
 
@@ -86,6 +87,11 @@ int pn532_frame_encode(const uint8_t *pd, size_t n, uint8_t *out, size_t cap)
     out[6 + n] = (uint8_t)(0x100 - sum);
     out[7 + n] = 0x00;
     return (int)total;
+}
+
+int pn532_frame_encode(const uint8_t *pd, size_t n, uint8_t *out, size_t cap)
+{
+    return pn532_frame_encode_ex(pd, n, out, cap, 0);
 }
 
 int pn532_frame_decode(const uint8_t *buf, size_t len, uint8_t cmd,
@@ -238,7 +244,7 @@ int pn532_send(pn532_t *dev, const uint8_t *pd, size_t n, uint32_t ack_timeout_m
 {
     if (!dev) return -EINVAL;
     uint8_t frame[PN532_FRAME_MAX];
-    int flen = pn532_frame_encode(pd, n, frame, sizeof(frame));
+    int flen = pn532_frame_encode_ex(pd, n, frame, sizeof(frame), dev->tag_write_ok);
     if (flen < 0) return flen;
     int rc = dev->tp.write(dev->tp.ctx, frame, (size_t)flen);
     if (rc < 0) return rc;
@@ -391,6 +397,26 @@ int pn532_communicate_thru(pn532_t *dev, const uint8_t *tx, size_t n,
     cmd[0] = PN532_CMD_IN_COMMUNICATE_THRU;
     memcpy(cmd + 1, tx, n);
     return tag_exchange(dev, cmd, n + 1, rx, cap);
+}
+
+int pn532_read_reg(pn532_t *dev, uint16_t reg, uint8_t *val)
+{
+    if (!val) return -EINVAL;
+    const uint8_t cmd[] = { PN532_CMD_READ_REGISTER, (uint8_t)(reg >> 8), (uint8_t)reg };
+    uint8_t resp[SMALL_RESP_CAP];
+    int n = exchange(dev, cmd, sizeof(cmd), resp, sizeof(resp));
+    if (n < 0) return n;
+    if (n < 2) return -EBADMSG;
+    *val = resp[1];
+    return 0;
+}
+
+int pn532_write_reg(pn532_t *dev, uint16_t reg, uint8_t val)
+{
+    const uint8_t cmd[] = { PN532_CMD_WRITE_REGISTER, (uint8_t)(reg >> 8), (uint8_t)reg, val };
+    uint8_t resp[SMALL_RESP_CAP];
+    int n = exchange(dev, cmd, sizeof(cmd), resp, sizeof(resp));
+    return n < 0 ? n : 0;
 }
 
 /* ----- production transport --------------------------------------------- */

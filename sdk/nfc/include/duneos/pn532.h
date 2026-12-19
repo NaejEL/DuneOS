@@ -1,7 +1,7 @@
 #pragma once
 
 /*
- * libpn532 — NXP PN532 NFC controller over I2C, read side, from userspace.
+ * libpn532 — NXP PN532 NFC controller over I2C, from userspace.
  *
  * Reference: NXP UM0701-02, PN532 User Manual (normal information frame,
  * ACK/NACK, error frame, I2C status byte, SAMConfiguration,
@@ -25,7 +25,8 @@
  * with -EPERM before it reaches the bus. A tag-modifying opcode inside an
  * InDataExchange or InCommunicateThru payload (MIFARE WRITE, Ultralight
  * WRITE, value blocks, the Gen1a backdoor) is refused the same way, so the
- * read path cannot alter a card; only an explicit write API unlocks them.
+ * read path cannot alter a card; only an explicit write API unlocks them, by
+ * raising pn532_t.tag_write_ok for the length of its own run (nfc_write.c).
  *
  * Errors follow ADR 001: 0 (or a count) on success, -errno on failure.
  */
@@ -108,6 +109,7 @@ typedef struct {
     int               i2c_fd;    /* production transport only, else -1 */
     int               gpio_fd;
     uint8_t           last_status; /* status byte of the last exchange answer */
+    uint8_t           tag_write_ok; /* set only by the write API, around its own frames */
 } pn532_t;
 
 typedef struct {
@@ -143,6 +145,10 @@ typedef enum {
  * PN532_PD_MAX, -EPERM for a command byte outside PN532_CMD_ALLOWED or a
  * tag-modifying opcode in a data-exchange payload, -ENOBUFS when `cap` is short. Nothing is written to `out` on error. */
 int pn532_frame_encode(const uint8_t *pd, size_t n, uint8_t *out, size_t cap);
+
+/* The same, with the tag-modifying opcodes allowed when `allow_tag_write`. */
+int pn532_frame_encode_ex(const uint8_t *pd, size_t n, uint8_t *out, size_t cap,
+                          int allow_tag_write);
 
 /* Decode a chip-to-host frame answering `cmd`. On success *pd points at the
  * PD bytes inside `buf` (response code first) and their count is returned.
@@ -230,6 +236,15 @@ int pn532_data_exchange(pn532_t *dev, uint8_t tg, const uint8_t *tx, size_t n,
  * Ultralight or NTAG command needs. Same return convention. */
 int pn532_communicate_thru(pn532_t *dev, const uint8_t *tx, size_t n,
                            uint8_t *rx, size_t cap);
+
+/* ReadRegister / WriteRegister of one 16-bit chip register (the CIU ones the
+ * Gen1a backdoor needs: TxMode 0x6302, RxMode 0x6303, BitFraming 0x633D). */
+#define PN532_REG_TXMODE     0x6302
+#define PN532_REG_RXMODE     0x6303
+#define PN532_REG_BITFRAMING 0x633D
+
+int pn532_read_reg(pn532_t *dev, uint16_t reg, uint8_t *val);
+int pn532_write_reg(pn532_t *dev, uint16_t reg, uint8_t val);
 
 /* ----- production transport (/dev/i2c-N + /dev/gpiochip0) ------------------ */
 

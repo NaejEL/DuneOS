@@ -1,20 +1,27 @@
 /*
  * nfc — read ISO14443 cards with a PN532, save them as Flipper ".nfc" files,
- * and manage the saved list.
+ * manage the saved list, clone a saved Classic dump onto a magic card and
+ * serve a saved NDEF message as a Type 4 tag.
  *
- * Menu: Read, Saved. Read polls for a card (type A, then FeliCa and type B,
+ * Menu: Read, Saved, Write to magic card, Emulate NDEF. Read polls for a card (type A, then FeliCa and type B,
  * shown only), reads a type A card as far as it can through the read state
  * machine of sdk/nfc/nfc_reader.c — one PN532 exchange per step, so BACK
  * stops a long dictionary run within one exchange — and offers Save. Saved
  * lists /sd/nfc, the .nfc files; a file opens on its info screen, where the action menu
  * renames it, deletes it (after a confirmation) or shows its NDEF records.
  *
- * Nothing here writes a tag. The key dictionary is the built-in list of public
- * default keys, then /sd/nfc/assets/mf_classic_dict_user.nfc, then
+ * Only the Write screen writes a tag, through sdk/nfc/nfc_write.c, after a
+ * confirmation that shows the source and the target UID; Read never does. The
+ * key dictionary is the built-in list of public default keys, then /sd/nfc/assets/mf_classic_dict_user.nfc, then
  * /sd/nfc/assets/mf_classic_dict.nfc, each read line by line off the card.
  *
  * A Wi-Fi record's network key is drawn on the NDEF screen and goes nowhere
  * else: this app has no log call at all.
+ *
+ * `run nfc probe` is the headless check for a board run: it prints the PN532
+ * firmware line and, if a card is in the field within two seconds, its type
+ * and UID length (never the UID) to stdout, then exits 0, or 1 when the chip
+ * did not answer. It draws nothing.
  */
 
 #include <dirent.h>
@@ -28,14 +35,18 @@
 #include <sys/time.h>
 #include <unistd.h>
 
+#include "duneos/bin_args.h"
 #include "duneos/board.h"
 #include "duneos/gfx.h"
 #include "duneos/input.h"
 #include "duneos/nfc_dict.h"
+#include "duneos/nfc_emulate.h"
 #include "duneos/nfc_file.h"
 #include "duneos/nfc_names.h"
 #include "duneos/nfc_ndef.h"
+#include "duneos/nfc_probe.h"
 #include "duneos/nfc_reader.h"
+#include "duneos/nfc_write.h"
 #include "duneos/pn532.h"
 #include "duneos/ui.h"
 #include "duneos/ui_action_menu.h"
@@ -77,6 +88,7 @@ static int             g_sw, g_sh;
 
 static nfc_dev_t       s_dev;
 static nfc_reader_t    s_rd;
+static nfc_emu_t       s_emu;
 static pn532_t         s_nfc;
 static nfc_ndef_rec_t  s_ndef[NDEF_MAX];
 static char            s_ndef_text[NDEF_TEXT];
@@ -802,55 +814,257 @@ SCREEN int info_screen(const char *name)
     }
 }
 
-static void draw_saved(const ui_list_t *list)
-{
-    frame("saved", "OK: open   Back");
-    if (s_count == 0) row(24, "no saved cards in /sd/nfc");
-    else ui_list_draw(g_ui, list);
-    ui_flush(g_ui);
-}
-
-SCREEN void screen_saved(void)
+/* Lists /sd/nfc. Returns 1 with the chosen name in `out`, 0 on BACK or a dead
+ * input. */
+SCREEN int pick_saved(const char *title, char *out, size_t cap)
 {
     const char *items[MAX_FILES];
     ui_list_t list;
     int bar = 8 + 2 * ui_theme(g_ui)->pad;
     ui_list_init(&list, 0, bar + 2, g_sw, g_sh - 2 * bar - 2);
+    scan_saved();
+    for (int i = 0; i < s_count; i++) items[i] = s_names[i];
+    ui_list_set_items(&list, items, s_count);
+    frame(title, "OK: choose   Back");
+    if (s_count == 0) row(24, "no saved cards in /sd/nfc");
+    else ui_list_draw(g_ui, &list);
+    ui_flush(g_ui);
     for (;;) {
-        scan_saved();
-        for (int i = 0; i < s_count; i++) items[i] = s_names[i];
-        ui_list_set_items(&list, items, s_count);
-        draw_saved(&list);
-        int reload = 0;
-        while (!reload) {
-            duneos_intent_t it[INPUT_INTENT_BATCH_MAX];
-            int n = next_intents(it, 1000);
-            if (n < 0) return;
-            for (int i = 0; i < n && !reload; i++) {
-                ui_list_event_t ev = s_count ? ui_list_intent(&list, &it[i]) : UI_LIST_NONE;
-                if (s_count == 0 && it[i].kind == INPUT_INTENT_BACK) return;
-                if (ev == UI_LIST_CANCEL) return;
-                if (ev == UI_LIST_MOVED) {
-                    ui_list_draw(g_ui, &list);
-                    ui_flush(g_ui);
-                } else if (ev == UI_LIST_SELECT) {
-                    char name[NFC_NAME_MAX + 1];
-                    snprintf(name, sizeof(name), "%s", s_names[list.sel]);
-                    info_screen(name);
-                    reload = 1;
-                }
+        duneos_intent_t it[INPUT_INTENT_BATCH_MAX];
+        int n = next_intents(it, 1000);
+        if (n < 0) return 0;
+        for (int i = 0; i < n; i++) {
+            ui_list_event_t ev = s_count ? ui_list_intent(&list, &it[i]) : UI_LIST_NONE;
+            if (it[i].kind == INPUT_INTENT_BACK || ev == UI_LIST_CANCEL) return 0;
+            if (ev == UI_LIST_MOVED) {
+                ui_list_draw(g_ui, &list);
+                ui_flush(g_ui);
+            } else if (ev == UI_LIST_SELECT) {
+                snprintf(out, cap, "%s", s_names[list.sel]);
+                return 1;
             }
         }
     }
 }
 
+SCREEN void screen_saved(void)
+{
+    char name[NFC_NAME_MAX + 1];
+    while (pick_saved("saved", name, sizeof(name))) info_screen(name);
+}
+
+/* ----- write to a magic card ---------------------------------------------------- */
+
+enum { KIND_GEN1A, KIND_GEN2, KIND_COUNT };
+
+/* Returns the kind chosen, or -1 on BACK. */
+SCREEN int pick_kind(void)
+{
+    static const char *const items[KIND_COUNT] = {
+        "Gen1a (UID backdoor)", "Gen2 / CUID (block 0)"
+    };
+    ui_list_t list;
+    int bar = 8 + 2 * ui_theme(g_ui)->pad;
+    ui_list_init(&list, 0, bar + 2, g_sw, g_sh - 2 * bar - 2);
+    ui_list_set_items(&list, items, KIND_COUNT);
+    frame("magic card type", "OK: choose   Back");
+    ui_list_draw(g_ui, &list);
+    ui_flush(g_ui);
+    for (;;) {
+        duneos_intent_t it[INPUT_INTENT_BATCH_MAX];
+        int n = next_intents(it, 1000);
+        if (n < 0) return -1;
+        for (int i = 0; i < n; i++) {
+            ui_list_event_t ev = ui_list_intent(&list, &it[i]);
+            if (ev == UI_LIST_CANCEL) return -1;
+            if (ev == UI_LIST_MOVED) {
+                ui_list_draw(g_ui, &list);
+                ui_flush(g_ui);
+            } else if (ev == UI_LIST_SELECT) {
+                return list.sel;
+            }
+        }
+    }
+}
+
+/* Polls for a type A card until one answers. Returns 1 with it in *t, 0 on
+ * BACK, -errno when the chip fails. */
+SCREEN int wait_card_a(pn532_target_t *t)
+{
+    int out = 0;
+    for (;;) {
+        if (!out) {
+            int rc = pn532_list_start(&s_nfc);
+            if (rc < 0) return rc;
+            out = 1;
+        }
+        int rc = pn532_list_poll(&s_nfc, t, POLL_SLICE_MS);
+        if (rc == -ETIMEDOUT) {
+            if (back_pending()) { pn532_abort(&s_nfc); return 0; }
+            continue;
+        }
+        out = 0;
+        if (rc == 1) return 1;
+        if (rc < 0 && rc != -EBADMSG) return rc;
+        usleep(PAUSE_US);
+    }
+}
+
+static void write_progress(void *ctx, unsigned done, unsigned total)
+{
+    (void)ctx;
+    char line[LINEBUF];
+    frame("writing", "Back: stop");
+    snprintf(line, sizeof(line), "block %u/%u", done, total);
+    row(24, line);
+    ui_flush(g_ui);
+    if (back_pending()) s_cancel = 1;
+}
+
+SCREEN void write_result(int rc)
+{
+    char line[LINEBUF];
+    if (rc == 0) {
+        notice("write", "card written", "read it back to compare");
+    } else if (rc == -ENOTSUP) {
+        notice("write", "no Gen1a backdoor on this card", "nothing was written");
+    } else if (rc == -ECANCELED) {
+        notice("write", "stopped", "the card is half written");
+    } else if (rc == -EACCES) {
+        notice("write", "no key opens a sector", "the card is half written");
+    } else if (rc == -EIO) {
+        notice("write", "the card refused a write", "the card may be half written");
+    } else if (rc == -EINVAL) {
+        notice("write", "this card or dump cannot be written", "nothing was written");
+    } else {
+        snprintf(line, sizeof(line), "write failed: %d", rc);
+        notice("write", line, "the card may be half written");
+    }
+}
+
+SCREEN void screen_write(void)
+{
+    char name[NFC_NAME_MAX + 1];
+    if (!pick_saved("write: choose dump", name, sizeof(name))) return;
+    int rc = load_file(name, &s_dev);
+    if (rc < 0) { notice("write", "file unreadable", NULL); return; }
+    if (!nfc_type_is_classic(s_dev.type)) {
+        notice("write", "not a MIFARE Classic dump", "only Classic is cloned");
+        return;
+    }
+    if (nfc_write_check(&s_dev) < 0) {
+        int nb = nfc_classic_blocks(s_dev.type), unknown = 0;
+        for (int b = 0; b < nb; b++) unknown += !nfc_classic_block_known(&s_dev, b);
+        notice("write", unknown ? "dump has unknown (??) bytes" : "bad block 0 or access bits",
+               "refused: it could brick the card");
+        return;
+    }
+    int kind = pick_kind();
+    if (kind < 0 || chip_up() < 0) return;
+
+    frame("write", "Back");
+    row(24, "Hold the blank magic card");
+    ui_flush(g_ui);
+    pn532_target_t t;
+    rc = wait_card_a(&t);
+    if (rc != 1) {
+        if (rc < 0) {
+            char line[LINEBUF];
+            snprintf(line, sizeof(line), "PN532 error %d", rc);
+            notice("write", line, NULL);
+        }
+        pn532_close(&s_nfc);
+        return;
+    }
+
+    char line[LINEBUF];
+    frame("write", "OK: write   Back: cancel");
+    row(18, name);
+    hex_line(line, sizeof(line), "from", s_dev.uid, s_dev.uid_len);
+    row(30, line);
+    hex_line(line, sizeof(line), "to", t.uid, t.uid_len);
+    row(42, line);
+    row_color(54, kind == KIND_GEN1A ? "Gen1a: overwrites every block" : "Gen2: overwrites every block",
+              GFX_RGB(240, 90, 90));
+    row_color(66, "block 0 and all keys change", GFX_RGB(240, 90, 90));
+    ui_flush(g_ui);
+    if (wait_validate_or_back()) {
+        nfc_write_cfg_t cfg = { write_progress, NULL, &s_cancel };
+        s_cancel = 0;
+        rc = kind == KIND_GEN1A ? nfc_write_gen1a(&s_nfc, &s_dev, &t, &cfg)
+                                : nfc_write_gen2(&s_nfc, &s_dev, &t, &cfg);
+        pn532_release(&s_nfc, 0);
+        write_result(rc);
+    } else {
+        pn532_release(&s_nfc, 0);
+    }
+    pn532_close(&s_nfc);
+}
+
+/* ----- emulate an NDEF tag -------------------------------------------------------- */
+
+static void draw_emulating(const char *name, uint32_t apdus)
+{
+    char line[LINEBUF];
+    frame("emulating", "Back: stop");
+    row(18, name);
+    ndef_summary(line, sizeof(line));
+    if (line[0]) row(30, line);
+    row(46, "Hold a phone on the reader");
+    snprintf(line, sizeof(line), "requests answered %u", (unsigned)apdus);
+    row(58, line);
+    ui_flush(g_ui);
+}
+
+SCREEN void screen_emulate(void)
+{
+    char name[NFC_NAME_MAX + 1];
+    if (!pick_saved("emulate: choose file", name, sizeof(name))) return;
+    int rc = load_file(name, &s_dev);
+    if (rc < 0) { notice("emulate", "file unreadable", NULL); return; }
+    if (nfc_type_is_classic(s_dev.type)) {
+        notice("emulate", "emulation not supported", "by the PN532");
+        return;
+    }
+    if (chip_up() < 0) return;
+    uint8_t uid3[3] = { 0, 0, 0 };
+    for (int i = 0; i < 3 && i < s_dev.uid_len; i++) uid3[i] = s_dev.uid[s_dev.uid_len - 1 - i];
+    s_cancel = 0;
+    rc = nfc_emu_init(&s_emu, &s_nfc, &s_dev, uid3, &s_cancel);
+    if (rc < 0) {
+        notice("emulate", rc == -ENOTSUP ? "no NDEF message in this file" : "NDEF data is damaged",
+               NULL);
+        pn532_close(&s_nfc);
+        return;
+    }
+    uint32_t shown = (uint32_t)-1;
+    for (;;) {
+        if (s_emu.apdus != shown) {
+            shown = s_emu.apdus;
+            draw_emulating(name, shown);
+        }
+        if (back_pending()) s_cancel = 1;
+        rc = nfc_emu_step(&s_emu);
+        if (rc == NFC_EMU_MORE) continue;
+        if (rc < 0) {
+            char line[LINEBUF];
+            snprintf(line, sizeof(line), "PN532 error %d", rc);
+            notice("emulate", line, NULL);
+        }
+        break;
+    }
+    pn532_close(&s_nfc);
+}
+
 /* ----- main menu ------------------------------------------------------------------ */
 
-enum { MENU_READ, MENU_SAVED, MENU_COUNT };
+enum { MENU_READ, MENU_SAVED, MENU_WRITE, MENU_EMULATE, MENU_COUNT };
 
 SCREEN void main_menu(void)
 {
-    static const char *const items[MENU_COUNT] = { "Read", "Saved" };
+    static const char *const items[MENU_COUNT] = {
+        "Read", "Saved", "Write to magic card", "Emulate NDEF"
+    };
     ui_list_t list;
     int bar = 8 + 2 * ui_theme(g_ui)->pad;
     ui_list_init(&list, 0, bar + 2, g_sw, g_sh - 2 * bar - 2);
@@ -872,7 +1086,9 @@ SCREEN void main_menu(void)
                     ui_flush(g_ui);
                 } else if (ev == UI_LIST_SELECT) {
                     if (list.sel == MENU_READ) screen_read();
-                    else screen_saved();
+                    else if (list.sel == MENU_SAVED) screen_saved();
+                    else if (list.sel == MENU_WRITE) screen_write();
+                    else screen_emulate();
                     redraw = 1;
                     break;
                 }
@@ -881,8 +1097,46 @@ SCREEN void main_menu(void)
     }
 }
 
+static void probe_say(void *ctx, const char *line)
+{
+    (void)ctx;
+    char out[NFC_PROBE_LINE_MAX + 1];
+    int n = snprintf(out, sizeof(out), "%s\n", line);
+    if (n > 0) write(STDOUT_FILENO, out, (size_t)n);
+}
+
+__attribute__((noinline)) static int run_probe(void)
+{
+    const pn532_cfg_t cfg = {
+        .i2c_dev   = DUNEOS_NFC_I2C_DEV,
+        .addr      = DUNEOS_NFC_ADDR,
+        .reset_pin = NFC_RESET_PIN,
+    };
+    int rc = pn532_open(&s_nfc, &cfg);
+    if (rc < 0) {
+        char line[NFC_PROBE_LINE_MAX];
+        snprintf(line, sizeof(line), "PN532 no answer (%d)", rc);
+        probe_say(NULL, line);
+        return 1;
+    }
+    rc = nfc_probe(&s_nfc, probe_say, NULL);
+    pn532_close(&s_nfc);
+    return rc < 0;
+}
+
+__attribute__((noinline)) static int wants_probe(void)
+{
+    char abuf[DUNEOS_EXEC_ARGS_BUF_SIZE];
+    char *argv[4];
+    char *cwd;
+    int argc = duneos_bin_args(abuf, sizeof(abuf), &cwd, argv, 4);
+    return argc >= 2 && strcmp(argv[1], "probe") == 0;
+}
+
 void app_main(void)
 {
+    if (wants_probe()) duneos_exit(run_probe());
+
     gfx_ctx_t *g = gfx_open_mode(GFX_MODE_STREAM);
     if (!g) duneos_exit(10);
     if (duneos_input_open(&g_in) != 0) { gfx_close(g); duneos_exit(11); }

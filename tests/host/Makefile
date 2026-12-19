@@ -14,6 +14,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_fs_perm test_svc_policy test_captured_state test_app_heap \
            test_wifiscan_model test_game_intents test_pn532 test_pn532_hsu \
            test_nfc_file test_nfc_dict test_nfc_card test_nfc_ndef test_nfc_names test_nfc_read \
+           test_nfc_write test_nfc_emulate test_nfc_probe \
            test_pcm_params test_es8311_seq test_tone test_ir_mode2 test_ir_decode test_launcher_core test_launcher_model \
            test_ble_probe_model test_ir_encode test_ir_file test_sub_file test_sub_capture \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
@@ -729,6 +730,27 @@ test_nfc_read: test_nfc_read.c $(ROOT)/sdk/nfc/nfc_reader.c $(ROOT)/sdk/nfc/nfc_
 	$(CC) $(CFLAGS) $(NFC_INC) -I$(ROOT)/kernel/duneos_kernel/include test_nfc_read.c \
 	    $(ROOT)/sdk/nfc/nfc_reader.c $(ROOT)/sdk/nfc/nfc_card.c $(ROOT)/sdk/nfc/nfc_file.c \
 	    $(ROOT)/sdk/nfc/nfc_dict.c $(ROOT)/sdk/nfc/libpn532.c -o $@
+
+test_nfc_write: test_nfc_write.c $(ROOT)/sdk/nfc/nfc_write.c $(ROOT)/sdk/nfc/nfc_card.c \
+                $(ROOT)/sdk/nfc/libpn532.c $(NFC_HDR) \
+                $(ROOT)/sdk/nfc/include/duneos/pn532.h tassert.h
+	$(CC) $(CFLAGS) $(NFC_INC) -I$(ROOT)/kernel/duneos_kernel/include test_nfc_write.c \
+	    $(ROOT)/sdk/nfc/nfc_write.c $(ROOT)/sdk/nfc/nfc_card.c $(ROOT)/sdk/nfc/libpn532.c -o $@
+
+test_nfc_emulate: test_nfc_emulate.c $(ROOT)/sdk/nfc/nfc_emulate.c $(ROOT)/sdk/nfc/nfc_ndef.c \
+                  $(ROOT)/sdk/nfc/nfc_card.c $(ROOT)/sdk/nfc/nfc_file.c \
+                  $(ROOT)/sdk/nfc/libpn532.c $(NFC_HDR) \
+                  $(ROOT)/sdk/nfc/include/duneos/pn532.h tassert.h \
+                  fixtures/nfc/ntag215_ndef_url.nfc
+	$(CC) $(CFLAGS) $(NFC_INC) -I$(ROOT)/kernel/duneos_kernel/include test_nfc_emulate.c \
+	    $(ROOT)/sdk/nfc/nfc_emulate.c $(ROOT)/sdk/nfc/nfc_ndef.c $(ROOT)/sdk/nfc/nfc_card.c \
+	    $(ROOT)/sdk/nfc/nfc_file.c $(ROOT)/sdk/nfc/libpn532.c -o $@
+
+test_nfc_probe: test_nfc_probe.c $(ROOT)/sdk/nfc/nfc_probe.c $(ROOT)/sdk/nfc/nfc_card.c \
+                $(ROOT)/sdk/nfc/libpn532.c $(NFC_HDR) \
+                $(ROOT)/sdk/nfc/include/duneos/pn532.h tassert.h
+	$(CC) $(CFLAGS) $(NFC_INC) -I$(ROOT)/kernel/duneos_kernel/include test_nfc_probe.c \
+	    $(ROOT)/sdk/nfc/nfc_probe.c $(ROOT)/sdk/nfc/nfc_card.c $(ROOT)/sdk/nfc/libpn532.c -o $@
 
 # NFC-USB-01: the HSU<->I2C transport the USB-CDC relay carries arbitrary PN532
 # frames over. Pure and fd-free like the framing half of libpn532.c; the same
