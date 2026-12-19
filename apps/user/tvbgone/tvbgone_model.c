@@ -3,7 +3,7 @@
 /*
  * A curated, hand-reviewed set of consumer TV/monitor power-toggle codes, one
  * sweep of which switches most nearby displays off — the signature TV-B-Gone
- * feature, with no SD file (unlike ir_remote, which replays user .ir captures).
+ * feature, with no SD file (unlike infrared, which replays user .ir captures).
  *
  * Parsed frames only: each is a published NEC / RC5 / Sony SIRC power or
  * standby code for the brand named. Field widths are Flipper's, as in

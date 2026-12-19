@@ -1,0 +1,9 @@
+  [toolchain] /home/naej/.espressif/tools/xtensa-esp-elf/esp-15.2.0_20251204/xtensa-esp-elf/bin (prefix: xtensa-esp32s3-elf-)
+  [arch] xtensa-esp32s3 / esp32s3
+  [applibc] building PicoLibc 1.8.10 for -mlongcalls -mno-target-align (cached in /home/naej/repos/DuneOS/.claude/worktrees/agent-a84872cc54bafd8f5/build/applibc/09ea2443b200f6c9)
+/home/naej/repos/DuneOS/.claude/worktrees/agent-a84872cc54bafd8f5/apps/user/infrared/infrared.c: In function 'send_words':
+/home/naej/repos/DuneOS/.claude/worktrees/agent-a84872cc54bafd8f5/apps/user/infrared/infrared.c:328:30: error: implicit declaration of function 'usleep'; did you mean 'sleep'? [-Wimplicit-function-declaration]
+  328 |         if (i + 1 < repeats) usleep(SIRC_GAP_US);
+      |                              ^~~~~~
+      |                              sleep
+  CC  infrared.c

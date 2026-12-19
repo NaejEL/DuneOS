@@ -21,7 +21,7 @@
    "src": "CHANGELOG.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "CHANGELOG.md"
   },
@@ -2574,6 +2574,131 @@
    "count": 2,
    "dst": "ui_text_entry_draw",
    "src": "apps/user/i2cscope/xfer.c"
+  },
+  {
+   "count": 1,
+   "dst": "ui_action_menu_draw",
+   "src": "apps/user/infrared/duneos.yaml"
+  },
+  {
+   "count": 2,
+   "dst": "INPUT_INTENT_BATCH_MAX",
+   "src": "apps/user/infrared/infrared.c"
+  },
+  {
+   "count": 1,
+   "dst": "LIRC_DUNEOS_TIMEOUT_MAX_US",
+   "src": "apps/user/infrared/infrared.c"
+  },
+  {
+   "count": 1,
+   "dst": "LIRC_SET_REC_TIMEOUT",
+   "src": "apps/user/infrared/infrared.c"
+  },
+  {
+   "count": 1,
+   "dst": "LIRC_SET_SEND_CARRIER",
+   "src": "apps/user/infrared/infrared.c"
+  },
+  {
+   "count": 1,
+   "dst": "LIRC_SET_SEND_DUTY_CYCLE",
+   "src": "apps/user/infrared/infrared.c"
+  },
+  {
+   "count": 1,
+   "dst": "UI_ACTION_MENU_CANCEL",
+   "src": "apps/user/infrared/infrared.c"
+  },
+  {
+   "count": 1,
+   "dst": "UI_ACTION_MENU_MOVED",
+   "src": "apps/user/infrared/infrared.c"
+  },
+  {
+   "count": 1,
+   "dst": "UI_ACTION_MENU_NONE",
+   "src": "apps/user/infrared/infrared.c"
+  },
+  {
+   "count": 2,
+   "dst": "UI_ACTION_MENU_ROW_H",
+   "src": "apps/user/infrared/infrared.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_input_close",
+   "src": "apps/user/infrared/infrared.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_has_keyboard",
+   "src": "apps/user/infrared/infrared.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_open",
+   "src": "apps/user/infrared/infrared.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_read",
+   "src": "apps/user/infrared/infrared.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_select",
+   "src": "apps/user/infrared/infrared.c"
+  },
+  {
+   "count": 1,
+   "dst": "ir_edit_delete_remote",
+   "src": "apps/user/infrared/infrared.c"
+  },
+  {
+   "count": 2,
+   "dst": "ir_edit_rename_remote",
+   "src": "apps/user/infrared/infrared.c"
+  },
+  {
+   "count": 2,
+   "dst": "ir_file_sanitize_name",
+   "src": "apps/user/infrared/infrared.c"
+  },
+  {
+   "count": 2,
+   "dst": "learn_save_button",
+   "src": "apps/user/infrared/infrared.c"
+  },
+  {
+   "count": 4,
+   "dst": "learn_show_capture",
+   "src": "apps/user/infrared/infrared.c"
+  },
+  {
+   "count": 1,
+   "dst": "ui_action_menu_draw",
+   "src": "apps/user/infrared/infrared.c"
+  },
+  {
+   "count": 1,
+   "dst": "ui_action_menu_intent",
+   "src": "apps/user/infrared/infrared.c"
+  },
+  {
+   "count": 2,
+   "dst": "ui_list_set_items",
+   "src": "apps/user/infrared/infrared.c"
+  },
+  {
+   "count": 1,
+   "dst": "ui_text_entry_draw",
+   "src": "apps/user/infrared/infrared.c"
+  },
+  {
+   "count": 1,
+   "dst": "ui_text_entry_prefill",
+   "src": "apps/user/infrared/infrared.c"
   },
   {
    "count": 2,
@@ -8063,11 +8188,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_IMAGE_FMT_RGB565_A4",
-   "src": "docs/dev/sdk/graphics.md"
-  },
-  {
-   "count": 1,
-   "dst": "GFX_ALPHA_STRIDE",
    "src": "docs/dev/sdk/graphics.md"
   },
   {
@@ -22052,11 +22172,6 @@
   },
   {
    "count": 3,
-   "dst": "GFX_ALPHA_STRIDE",
-   "src": "sdk/display/gfx_alpha.c"
-  },
-  {
-   "count": 3,
    "dst": "DUNEOS_DISPLAY_SPI_DEV",
    "src": "sdk/display/gfx_backends.h"
   },
@@ -22096,11 +22211,6 @@
    "src": "sdk/display/include/duneos/backlight.h"
   },
   {
-   "count": 1,
-   "dst": "GFX_ALPHA_STRIDE",
-   "src": "sdk/display/include/duneos/gfx.h"
-  },
-  {
    "count": 2,
    "dst": "GFX_TEXT_SCALE_MAX",
    "src": "sdk/display/include/duneos/gfx.h"
@@ -22124,11 +22234,6 @@
    "count": 1,
    "dst": "gfx_set_band_height",
    "src": "sdk/display/include/duneos/gfx.h"
-  },
-  {
-   "count": 1,
-   "dst": "GFX_ALPHA_STRIDE",
-   "src": "sdk/display/include/duneos/gfx_blend.h"
   },
   {
    "count": 1,
@@ -22391,11 +22496,6 @@
    "src": "sdk/image/include/duneos/image.h"
   },
   {
-   "count": 2,
-   "dst": "GFX_ALPHA_STRIDE",
-   "src": "sdk/image/include/duneos/image.h"
-  },
-  {
    "count": 1,
    "dst": "duneos_image_blit_dr",
    "src": "sdk/image/include/duneos/image.h"
@@ -22493,11 +22593,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_IMAGE_MAGIC",
-   "src": "sdk/image/libimage.c"
-  },
-  {
-   "count": 2,
-   "dst": "GFX_ALPHA_STRIDE",
    "src": "sdk/image/libimage.c"
   },
   {
@@ -23736,11 +23831,6 @@
    "src": "sdk/ui/include/duneos/ui_action_menu.h"
   },
   {
-   "count": 1,
-   "dst": "GFX_ALPHA_STRIDE",
-   "src": "sdk/ui/include/duneos/ui_carousel.h"
-  },
-  {
    "count": 2,
    "dst": "UI_CAROUSEL_DIRTY_MAX",
    "src": "sdk/ui/include/duneos/ui_carousel.h"
@@ -23784,11 +23874,6 @@
    "count": 2,
    "dst": "DUNEOS_UI_HINT_H",
    "src": "sdk/ui/include/duneos/ui_hint.h"
-  },
-  {
-   "count": 1,
-   "dst": "GFX_ALPHA_STRIDE",
-   "src": "sdk/ui/include/duneos/ui_icon_cache.h"
   },
   {
    "count": 2,
@@ -24058,11 +24143,6 @@
   {
    "count": 2,
    "dst": "DR_FMT_RGB565_A4",
-   "src": "sdk/ui/ui_icon_cache.c"
-  },
-  {
-   "count": 3,
-   "dst": "GFX_ALPHA_STRIDE",
    "src": "sdk/ui/ui_icon_cache.c"
   },
   {
@@ -25888,11 +25968,6 @@
   {
    "count": 2,
    "dst": "EXCLUDED_SEGMENTS",
-   "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
-  },
-  {
-   "count": 1,
-   "dst": "GENERIC_SEGMENTS",
    "src": "specs/SPEC-magic-01-hardware-literal-gate.md"
   },
   {
@@ -31836,11 +31911,6 @@
    "src": "tests/host/test_game_intents.c"
   },
   {
-   "count": 2,
-   "dst": "GFX_ALPHA_STRIDE",
-   "src": "tests/host/test_gfx_alpha.c"
-  },
-  {
    "count": 5,
    "dst": "gfx_alpha_from_percent",
    "src": "tests/host/test_gfx_alpha.c"
@@ -31984,11 +32054,6 @@
    "count": 2,
    "dst": "test_the_empty_string_draws_nothing",
    "src": "tests/host/test_gfx_font_pin.c"
-  },
-  {
-   "count": 1,
-   "dst": "GFX_ALPHA_STRIDE",
-   "src": "tests/host/test_gfx_wide.c"
   },
   {
    "count": 1,
@@ -32188,11 +32253,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_IMAGE_FMT_RGB565_A4",
-   "src": "tests/host/test_image_dr.c"
-  },
-  {
-   "count": 1,
-   "dst": "GFX_ALPHA_STRIDE",
    "src": "tests/host/test_image_dr.c"
   },
   {
@@ -40141,11 +40201,6 @@
    "src": "tools/dbt/icons.py"
   },
   {
-   "count": 2,
-   "dst": "GENERIC_ICON_SVG",
-   "src": "tools/dbt/icons.py"
-  },
-  {
    "count": 1,
    "dst": "ICON_PACK_ENTRY_SIZE",
    "src": "tools/dbt/icons.py"
@@ -40303,11 +40358,6 @@
   {
    "count": 2,
    "dst": "FAT_MKFS_ALLOC_UNIT",
-   "src": "tools/dbt/magic.py"
-  },
-  {
-   "count": 3,
-   "dst": "GENERIC_SEGMENTS",
    "src": "tools/dbt/magic.py"
   },
   {
@@ -45596,6 +45646,16 @@
    "src": "tools/dbt/tests/test_info_footprint.py"
   },
   {
+   "count": 1,
+   "dst": "test_infrared_reads_intents_never_key_codes",
+   "src": "tools/dbt/tests/test_infrared_app.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_retired_ir_apps_are_named_nowhere_that_ships_or_builds",
+   "src": "tools/dbt/tests/test_infrared_app.py"
+  },
+  {
    "count": 3,
    "dst": "_tracked_manifests",
    "src": "tools/dbt/tests/test_input_pref_readers_need_fs_read.py"
@@ -46118,11 +46178,6 @@
   {
    "count": 3,
    "dst": "CATEGORY_ICON_DIR",
-   "src": "tools/dbt/tests/test_launcher_category_icons.py"
-  },
-  {
-   "count": 3,
-   "dst": "GENERIC_ICON_SVG",
    "src": "tools/dbt/tests/test_launcher_category_icons.py"
   },
   {
@@ -53146,11 +53201,6 @@
    "src": "tools/dbt/tests/test_sysbin_pack_deterministic.py"
   },
   {
-   "count": 1,
-   "dst": "GFX_ALPHA_STRIDE",
-   "src": "tools/dbt/tests/test_tembed_ui_02_heap.py"
-  },
-  {
    "count": 2,
    "dst": "_icon_cache_bytes",
    "src": "tools/dbt/tests/test_tembed_ui_02_heap.py"
@@ -54342,11 +54392,6 @@
   },
   {
    "count": 2,
-   "dst": "GC_SECTIONS_FLAG",
-   "src": "tools/dbt/toolchain/esp_idf.py"
-  },
-  {
-   "count": 2,
    "dst": "KCONFIG_POLICY_VAR",
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
@@ -55274,11 +55319,13 @@
    "apps/user/i2cscope/scenarios/template.scn",
    "apps/user/i2cscope/sniff.c",
    "apps/user/i2cscope/xfer.c",
+   "apps/user/infrared/duneos.yaml",
+   "apps/user/infrared/icon.svg",
+   "apps/user/infrared/infrared.c",
    "apps/user/ir_read/duneos.yaml",
    "apps/user/ir_read/icon.svg",
    "apps/user/ir_read/ir_read.c",
    "apps/user/ir_remote/duneos.yaml",
-   "apps/user/ir_remote/icon.svg",
    "apps/user/ir_remote/ir_remote.c",
    "apps/user/launcher/duneos.yaml",
    "apps/user/launcher/icons/cat_games.svg",
@@ -55585,6 +55632,7 @@
    "docs/user/deploying.md",
    "docs/user/editing-text.md",
    "docs/user/flashing.md",
+   "docs/user/infrared.md",
    "docs/user/running-apps.md",
    "docs/user/sd-card.md",
    "docs/user/shell-scripting.md",
@@ -56543,6 +56591,7 @@
    "tools/dbt/tests/test_icon_sizes_wide_screens.py",
    "tools/dbt/tests/test_iconcache_heap.py",
    "tools/dbt/tests/test_info_footprint.py",
+   "tools/dbt/tests/test_infrared_app.py",
    "tools/dbt/tests/test_input_pref_readers_need_fs_read.py",
    "tools/dbt/tests/test_input_topology.py",
    "tools/dbt/tests/test_ir_capability.py",
@@ -57077,12 +57126,8 @@
    "FWUPD_BATTERY_MIN_PERCENT",
    "FWUPD_HEADER_BYTES",
    "FWUPD_REASON_MAX",
-   "GC_SECTIONS_FLAG",
    "GENERATED_GUARD_FLOOR",
    "GENERATED_GUARD_NAME_FLOOR",
-   "GENERIC_ICON_SVG",
-   "GENERIC_SEGMENTS",
-   "GFX_ALPHA_STRIDE",
    "GFX_TEXT_SCALE_MAX",
    "GPIOCHIP_GET_INFO",
    "GPIOCHIP_GET_VALUE",
@@ -58215,6 +58260,8 @@
    "ld2450_parser_feed",
    "ld2450_parser_init",
    "ld2450_set_multi_target",
+   "learn_save_button",
+   "learn_show_capture",
    "ledger_check_live",
    "libdune_build_dir",
    "link_icon_sources",
@@ -59918,6 +59965,7 @@
    "test_info_reads_either_format",
    "test_info_rendering",
    "test_info_verdicts",
+   "test_infrared_reads_intents_never_key_codes",
    "test_init_order_and_idempotence",
    "test_init_registers_the_observer_before_it_launches",
    "test_init_yaml_is_rewritten_every_time_and_not_counted",
@@ -60565,6 +60613,7 @@
    "test_resolve_refusals",
    "test_restore_reopens_the_last_app_of_a_full_catalogue",
    "test_resync_over_garbage",
+   "test_retired_ir_apps_are_named_nowhere_that_ships_or_builds",
    "test_reversed_defaults_off",
    "test_reversed_swaps_the_axis_direction",
    "test_rfid_addr_bounds_are_accepted",

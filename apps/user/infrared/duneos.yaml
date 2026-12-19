@@ -1,0 +1,34 @@
+name: infrared
+icon: infrared
+category: radio
+version: "0.1.0"
+required_abi_version: 1
+permissions: 865          # GPIO | FS_READ | FS_WRITE | INPUT | FB
+# Spawned mode: its own task and heap, so a capture or a send never holds the
+# shell's task. Every buffer is fixed: a folder and a remote are shown a window
+# at a time, whatever the card holds.
+heap_size: 16384
+# Learn, save and send Flipper-format remotes (ROADMAP 6bis.4). GPIO is what
+# /dev/lirc0 asks for. The ir capability gates it to boards with an ir: section;
+# a board whose ir: declares no tx_pin builds it, and sending says so at run time.
+requires:
+  ir: true
+capabilities:
+  - display
+  - ir
+sources:
+  - $SDK/display/gfx.c
+  - $SDK/input/libinput.c
+  - $SDK/input/libinput_fd.c
+  - $SDK/ui/ui.c
+  - $SDK/ui/ui_themes.c
+  - $SDK/ui/ui_statusbar.c
+  - $SDK/ui/ui_text_entry.c
+  - $SDK/ui/ui_vkbd.c
+  - $SDK/ui/ui_vkbd_draw.c
+  - $SDK/ui/ui_action_menu.c
+  - $SDK/ui/ui_action_menu_draw.c
+  - $SDK/ir/ir_decode.c
+  - $SDK/ir/ir_encode.c
+  - $SDK/ir/ir_file.c
+description: "Infrared: learns remotes, saves them as Flipper .ir files and sends their buttons."

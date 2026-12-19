@@ -1,7 +1,7 @@
 /*
  * tvbgone — universal IR power-off (TV-B-Gone), T-Embed-CC1101 only.
  *
- * Unlike ir_remote, which replays a user's Flipper .ir captures off the SD
+ * Unlike infrared, which replays a user's Flipper .ir captures off the SD
  * card, this app ships a built-in const table of consumer power-toggle codes
  * (tvbgone_model.c) and sweeps the whole set once on VALIDATE: each entry is
  * encoded with ir_encode() and write()n to DUNEOS_IR_DEV with the protocol's

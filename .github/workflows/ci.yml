@@ -87,7 +87,7 @@ jobs:
           # WIFISCAN-01 added 6 (the wifi capability token) and raised it by 6.
           # INPUT-03b added 4 (i2cscope: no marker, unflagged on both boards, no raw input) and raised it by 4.
           # LAUNCH-01 (categories) added 16 (manifest category, app tagging) and raised it by 16.
-          # IR-01 added 23 (15 bspgen ir, 5 ir capability, 2 driver symbols, 1 ir_read manifest depth) and raised it by 23.
+          # IR-01 added 23 (15 bspgen ir, 5 ir capability, 2 driver symbols, 1 IR receive app manifest depth) and raised it by 23.
           # AUDIO-01 added 48 (32 audio board section, 15 audio capability, permission and tone manifest, 1 tone manifest depth) and raised it by 48.
           # IR-02 added 10 (the tx_pin bspgen/boardgen path) and raised it by 10.
           # RELEASE-01 added 53 (version source, changelog, release profiles, image, manifest, catalogue, CLI) and raised it by 53.
@@ -136,7 +136,8 @@ jobs:
           # PORT-P4-09 added 25 (the codec block and its refusals in bspgen, no codec fact on an Xtensa board, the Guition's audio facts cited, the audio capability and the test_audio manifest on the Guition) and raised it by 25; test_es8311_seq and the access-mode and PA cases of test_pcm_params are host C suites, which have no CI floor.
           # PORT-P4-10 added 81 (the companions block and its refusals, the firmware catalogue and its pinned hash, the descriptor pins, staging and release of the image, the fwupd flow, the permission bit and its device row, the sysbin size key) and raised it by 81; test_companion, test_fwupd, test_fwupd_hash and test_wifi_hosted are host C suites, which have no CI floor.
           # SMALL-FIXES-01 added 15 (iconcache pool per board, SD clock applied, deterministic sysbin pack) and raised it by 15.
-          FLOOR=2347
+          # IR-03 added 2 (infrared reads intents only, the retired IR apps are named nowhere) and raised it by 2.
+          FLOOR=2349
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
