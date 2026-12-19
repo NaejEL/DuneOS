@@ -171,7 +171,7 @@
 {"lang": "cpp", "lines": 186, "path": "apps/user/i2cscope/xfer.c", "sha256": "b57a4f2cfb46eb1f48f2f1d88dcea17fd84f05cef8363a256cf94eb56aed5646", "size": 6299}
 {"lang": "yaml", "lines": 38, "path": "apps/user/infrared/duneos.yaml", "sha256": "f0e956c637ccfe93938349d0795b51c4d58bbfd6509e2187003d2232b3be3c35", "size": 1184}
 {"lang": "other", "lines": 0, "path": "apps/user/infrared/icon.svg", "sha256": "a433f364e39f76754fb13a75bd70cb4314b9dbe38ca64ba415ee50d870c69f3d", "size": 314}
-{"lang": "cpp", "lines": 1471, "path": "apps/user/infrared/infrared.c", "sha256": "693655160b68b7931dad889e9c8d11465a843ec396980be2653440690a1f8afc", "size": 44900}
+{"lang": "cpp", "lines": 1471, "path": "apps/user/infrared/infrared.c", "sha256": "3d095dd7bfac2d6bb7c522ca57c3f50ae7e9f6187495767140ef73359a114aec", "size": 44900}
 {"lang": "yaml", "lines": 22, "path": "apps/user/ir_read/duneos.yaml", "sha256": "25756e7beb19c7000d0c8fc61d810b28dfb342e4b725c381cf0e6efb74b9371b", "size": 718}
 {"lang": "other", "lines": 0, "path": "apps/user/ir_read/icon.svg", "sha256": "cb172e114491f4afdd18c463bbc8d5b0dc6e76a66e00e728e00a10628fb5b36c", "size": 494}
 {"lang": "cpp", "lines": 249, "path": "apps/user/ir_read/ir_read.c", "sha256": "f01441fcc483059daac46175b112ad229b668f8d83d3f5689531b33ed1f16f41", "size": 7010}

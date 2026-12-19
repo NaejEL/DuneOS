@@ -26,7 +26,6 @@
  */
 
 #include <dirent.h>
-#include <duneos/bin_args.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <stdarg.h>
@@ -37,6 +36,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <duneos/bin_args.h>
 #include "duneos/board.h"
 #include "duneos/gfx.h"
 #include "duneos/input.h"
