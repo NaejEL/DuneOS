@@ -18,12 +18,27 @@ void ir_mode2_init(ir_mode2_t *m, uint32_t *buf, size_t cap, bool active_low)
     m->pending    = false;
     m->dropping   = false;
     m->pend       = 0;
+    m->resume     = false;
+    m->woken      = false;
+}
+
+void ir_mode2_set_resume(ir_mode2_t *m, bool on)
+{
+    m->resume = on;
+}
+
+bool ir_mode2_wake_due(ir_mode2_t *m, size_t threshold)
+{
+    if (threshold == 0 || m->woken || m->count < threshold) return false;
+    m->woken = true;
+    return true;
 }
 
 static void push(ir_mode2_t *m, uint32_t word)
 {
     /* A frame that starts on a ring still full of the last OVERFLOW is lost
      * whole: that marker already tells the reader samples are missing. */
+    if (m->dropping && m->resume && m->count <= m->cap / 2) m->dropping = false;
     if (m->dropping || m->count >= m->cap) return;
     if (m->count + 1 >= m->cap) {
         word = LIRC_MODE2_OVERFLOW;
@@ -79,5 +94,6 @@ size_t ir_mode2_pop(ir_mode2_t *m, uint32_t *out, size_t max)
         m->tail = (m->tail + 1) % m->cap;
         m->count--;
     }
+    if (m->woken && m->count == 0) m->woken = false;
     return n;
 }

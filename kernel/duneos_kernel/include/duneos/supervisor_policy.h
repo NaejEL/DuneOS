@@ -115,14 +115,18 @@ duneos_breaker_verdict_t duneos_supervisor_breaker_record(duneos_breaker_window_
  * shell's command) that ends on its own, with whatever code, or by a requested
  * stop is routine: debug level. The kernel's own kill codes (125 WDT, 126 stack
  * overflow, 127 CPU exception) are errors for it as for every service, and so
- * is every exit of a slot that is not a foreground child.
+ * is every exit of a slot that is not a foreground child, except a clean exit
+ * (code 0) that is not followed by a restart or a tripped breaker: a one-shot
+ * service finishing its job is information, not a fault.
  */
 typedef enum {
     DUNEOS_EXIT_LOG_DEBUG,
+    DUNEOS_EXIT_LOG_INFO,
     DUNEOS_EXIT_LOG_ERROR,
 } duneos_exit_log_t;
 
-duneos_exit_log_t duneos_supervisor_exit_log_level(bool foreground_child, int code);
+duneos_exit_log_t duneos_supervisor_exit_log_level(bool foreground_child, int code,
+                                                   bool followed_by_restart);
 
 /*
  * A stop is a request, completed at a safe point (TWDT-01, ADR 060). The

@@ -1287,8 +1287,14 @@ static void supervisor_task(void *arg)
                 klog_w(TAG, "'%s' stopped with %lu thread(s) still running", name,
                        (unsigned long)live_threads);
         }
-        else if (duneos_supervisor_exit_log_level(fg_child, code) == DUNEOS_EXIT_LOG_DEBUG)
+        else if (duneos_supervisor_exit_log_level(fg_child, code,
+                                                  should_restart || breaker_tripping) ==
+                 DUNEOS_EXIT_LOG_DEBUG)
             klog_d(TAG, "'%s' exited (code %d)", name, code);
+        else if (duneos_supervisor_exit_log_level(fg_child, code,
+                                                  should_restart || breaker_tripping) ==
+                 DUNEOS_EXIT_LOG_INFO)
+            klog_i(TAG, "'%s' exited (code %d)", name, code);
         else
             klog_e(TAG, "'%s' exited (code %d)%s", name, code,
                    should_restart ? " — restarting"

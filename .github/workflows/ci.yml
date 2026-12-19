@@ -137,7 +137,8 @@ jobs:
           # PORT-P4-09 added 25 (the codec block and its refusals in bspgen, no codec fact on an Xtensa board, the Guition's audio facts cited, the audio capability and the test_audio manifest on the Guition) and raised it by 25; test_es8311_seq and the access-mode and PA cases of test_pcm_params are host C suites, which have no CI floor.
           # PORT-P4-10 added 81 (the companions block and its refusals, the firmware catalogue and its pinned hash, the descriptor pins, staging and release of the image, the fwupd flow, the permission bit and its device row, the sysbin size key) and raised it by 81; test_companion, test_fwupd, test_fwupd_hash and test_wifi_hosted are host C suites, which have no CI floor.
           # SMALL-FIXES-01 added 15 (iconcache pool per board, SD clock applied, deterministic sysbin pack) and raised it by 15.
-          FLOOR=2361
+          # SUBGHZ-04 added 10 (the T-Embed's transmit pin macro, the receive-only board without one, the gdo0_pin refusals) and raised it by 10; test_rf_tx_pack and test_sub_rolling are host C suites, which have no CI floor.
+          FLOOR=2371
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

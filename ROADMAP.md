@@ -1020,6 +1020,13 @@ The order is deliberate: each step reuses a bus the one before it proved.
   `specs/SPEC-subghz-03-raw-capture.md`): RMT on GDO2 read as `/dev/lirc1`; `subghz_replay`
   records `raw_NNN.sub`; headless `selftest`. Its AC12/AC13 board runs gate merge; AC14 (own
   remote recorded, replayed) is pending.
+  **Recording and replay at Flipper level, slices 1 and 2 are code-complete** (SUBGHZ-04,
+  `specs/SPEC-subghz-04-flipper-parity.md`, ADR 071 amendment): `/dev/lirc1` wakes its reader mid-frame
+  and resumes after an overflow, the app gates on RSSI, captures hold 16384 samples, `.sub` reads and
+  writes in chunks (Key files, `Custom` presets), transmit is `write()` on `/dev/lirc1` through a
+  carrier-less RMT channel on GDO0, the four presets load their full register sets, a KeeLoq-shaped
+  capture is flagged and sent only after a warning. No region lock (owner decision). Slices 3
+  (unified `subghz` app, analyzer, spectrum) and 4 (decoders, Add Manually) are open.
   **Open:** the hardware runs. CC1101-01 AC12 (PARTNUM `0x00` / VERSION `0x14` read on the T-Embed) and
   AC13 (a 433.92 MHz remote peaks the `subghz_scan` sweep; rotary cursor; BACK exits), and
   SUBGHZ-02 AC11 (replaying an operator-captured RAW triggers the original receiver, once per
@@ -1783,6 +1790,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 | PORT-P4-10 ([spec](specs/SPEC-port-p4-10-companion-firmware.md)) | Guition P4 | R2-R4 passed 2026-12-19 (read-only); R6-R8 owner (first C6 update). |
 | POSIX-02 (`apps/user/test_posix_libc`, ADR 022 link model) | M + T | **Passed 2026-12-18** (headless, both boards): `test_posix_libc.dap` from main `140cd52e` deployed to the SD, unchanged `*-release` image, `run test_posix_libc` prints `ok` on every line and `test_posix_libc: 32 checks, 0 failed` (the 22 POSIX-02 checks plus the OSAL-03 ones), `$?` 0; `ps`/`free` normal, launcher running. Side finding: `buildall` fails to link `test_posix_threads` on main (`environ`, `setenv`, `unsetenv` defined twice: app and the relinked `libdune_env.o`). |
 | SUBGHZ-03 ([spec](specs/SPEC-subghz-03-raw-capture.md), ADR 071) | T (M: non-regression) | AC12/AC13 headless over `usb_shell` on `t-embed-release`, `subghz_replay` deployed: ten `run subghz_replay selftest` print `ok` with `matched >= 18`, `free` within 1 KiB, no canary/watchpoint/`alloc failed`/watchdog line; one UI record kept and one discarded. **Rerun 2026-12-18 (headless, merged with main `93e43421`, devfs table 40):** `/dev/lirc1` and `/dev/ttyUSB0` registered, no `driver table full`, `usb_shell` answers. AC12/AC13 headless **passed**: ten `run subghz_replay selftest` print `ok runs=20 matched=19`, exit 0; `selftest.sub` has the RAW header, `Frequency: 433920000` and a `RAW_Data:` line; internal `free` 231063 then 230979 B; 0 alerts, no `alloc failed`, no watchdog line. **AC10 failed:** `launch mem` reads data 18956 B (ceiling 18432) and stack 6880 B (spec: 8192); exec 12924 B and heap 32768 B are within. 3 boots: boot stack peak 4520 of 5632, 0 alerts, `test_crash` returns. The UI record path (AC13) and AC14 need a person. |
+| SUBGHZ-04 ([spec](specs/SPEC-subghz-04-flipper-parity.md), ADR 071 amendment) | T | Slices 1+2. Headless, gates merge (LEG-37, kernel and HAL change on the T-Embed): `run subghz_replay selftest` x10 prints `ok`; `run subghz_replay noisetest` prints `ok overflows=0` with `free` within 1 KiB and no watchdog, canary or `alloc failed` line; `run subghz_replay txtest` prints `ok` (5000 samples in S +-1 %, band refusal); 3 cold boots with GPIO3 (strapping) untouched, boot-stack margin >= 844 B. Owner, one bench session with a 433.92 MHz remote: BR1 Read RAW with the default threshold gives a file with no noise tail and a positive first value; BR3 that capture, replayed, triggers the remote's own receiver (static-code remote); BR7 a file made on a Flipper opens and sends. BR2, BR4, BR5, BR6, BR8 need slices 3 and 4. |
 
 Closed by the 2026-12-14 run (no longer listed): OSAL-02 board run 1, TLSF-02, TLSF-03, STACK-01,
 SHELL-02, TMPFS-01..03, LOADER-01, SUP-03/03b/03c, DBT-FLASH-01/02 (bar Windows), 24.9.5, LEG-35, DUP-07/08.

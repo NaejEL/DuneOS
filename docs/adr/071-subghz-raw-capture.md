@@ -14,7 +14,7 @@
 - **The ring is allocated at open and freed at close** (256 words, 1 KiB of internal RAM), as is the RMT channel. A board that never records holds no RAM for it; the static cost on the T-Embed is the driver's state and the HAL's second receiver, about 400 bytes.
 - **The gap bound is 32767 microseconds.** The RMT idle threshold is a 15-bit tick count, and this node's default receive timeout is that maximum so one burst train is not cut at a pause inside it. A longer silence is reported as one space of that length (the timeout word), so the saved gap between two bursts is a lower bound of the real one: a replay may space them closer than the original. Moving replay transmit onto the RMT is a separate follow-up and does not change this.
 - **The converter is pure** (`sdk/radio/sub_capture.c`): pulses positive, spaces and the timeout word negative, runs of one sign merged, a leading space dropped, magnitude clamped at 99999 microseconds, at most 1024 samples (the replay buffer), the overflow word ends the capture. The worst case, 1024 clamped samples, serialises inside `subghz_replay`'s 8192-byte text buffer, so a capture is always replayable.
-- **No squelch.** Recording starts on the operator's command and keeps noise; there is no RSSI gate.
+- **No squelch in the kernel.** Recording starts on the operator's command; the RSSI gate is userspace (see the SUBGHZ-04 amendment).
 
 ## Consequences
 
@@ -29,3 +29,48 @@
 - **A new `/dev/subghz0`.** A node with its own semantics would need a new permission row, ioctls and documentation for the same sample format; the Linux interface exists ([019](019-linux-device-interface-semantics.md)).
 - **GPIO edge interrupts to a userspace task.** Rejected: the same jitter that makes bit-banged replay inexact, on the capture side.
 - **Sharing `/dev/lirc0` and returning `EBUSY` while it receives.** Rejected: the ESP32-S3 has four RMT receive channels, and a remote and a capture need not exclude each other.
+
+## Amendment — SUBGHZ-04: a capture that survives noise, and transmit on the RMT
+
+Board reading of the first release: nothing could be recorded. With no carrier the
+slicer output is noise and the line never idles, so the frame-end event that woke the
+reader never came, a 256-word ring filled in milliseconds, and the "drop until the next
+frame end" latch ended the capture on its first overflow, a few hundred noise samples in.
+
+- **The ring wakes its reader mid-frame.** `ir_mode2_wake_due()` fires once when the ring
+  holds 128 words, from a new optional `chunk_end` callback of the receive HAL (called after
+  each partial RMT chunk). `/dev/lirc0` does not set it and is unchanged.
+- **An overflow marks one gap, and capture resumes** once the reader has drained the ring to
+  half (`ir_mode2_set_resume`), instead of at the next frame end. The converter counts the
+  `LIRC_MODE2_OVERFLOW` word and closes the run with one 99999 us space; it no longer ends the
+  capture. The ring is 2048 words (8 KiB of internal RAM, allocated at open as before).
+- **A squelch exists, in userspace.** The app polls the chip's RSSI and keeps words only
+  while a reading at or above a user threshold is at most a hold time old, plus a short
+  pre-roll (`sub_gate`, `sdk/radio/sub_capture.c`). A late or missed poll cannot cut a burst:
+  only the hold closes the gate.
+- **Capacity.** The converter takes up to 16384 samples (64 KiB, on the app's heap). `.sub`
+  files are parsed one character at a time and written through a sink, so no whole-file buffer
+  exists on either side.
+- **Transmit is the same node.** Opened for writing, `/dev/lirc1` claims a second, carrier-less
+  RMT TX channel on `lora.gdo0_pin` (bspgen emits `DUNEOS_RADIO_TX_PIN`), and `LIRC_GET_FEATURES`
+  adds `LIRC_CAN_SEND_PULSE`. One `write()` of mode2 words is one transmission, blocking until it
+  is on the wire; the words are packed into RMT symbols in the interrupt as the hardware drains
+  (`rf_tx_pack.c`, host-tested), so a frame of any length needs no symbol array and a run of
+  32768 us or more is split, never clamped. The channel is claimed at open and released at close,
+  never at boot; GDO0 idles low. One opener at a time still holds, so a node is receiving or
+  transmitting. `cc1101_transmit_raw()` (userspace toggling) stays as the fallback for a
+  transport without the node. No exported symbol or ABI struct changes.
+- **Presets are the chip's full register sets.** `cc1101_config_rx_async` and
+  `cc1101_config_tx_preset` load the whole async register set and PATABLE of each of the four
+  presets (the 2-FSK deviation follows the preset), and a `Custom` preset loads exactly the
+  register pairs of its file, refused above register 0x2E. The tables are listed as hardware
+  facts from the CC1101 data sheet (SWRS061) and the published asynchronous configurations of
+  the Flipper Zero presets; no Flipper source is copied (GPL-3.0 against this project's
+  LGPL-3.0).
+- **No region lock.** Transmit is allowed on every frequency the chip tunes
+  (`cc1101_freq_word`); a frequency outside its bands is `-EINVAL` and nothing is sent. Local
+  radio rules are the operator's responsibility. The app shows the frequency before it sends.
+- **Rolling codes are recognised, not handled.** `sub_is_rolling_code()` labels a KeeLoq-shaped
+  frame in a RAW capture. The app then explains the risk (a replay rarely works and can
+  desynchronise the original remote) and asks for a second confirmation before sending.
+  Nothing is decoded, decrypted, generated or guessed.

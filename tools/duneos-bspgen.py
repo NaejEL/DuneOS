@@ -91,8 +91,10 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
   lora:                CC1101 sub-GHz radio (userspace, sdk/radio). Its
       type: cc1101     `gdo2_pin` additionally enables /dev/lirc1
       gdo2_pin: N      (CONFIG_DUNEOS_DRV_SUBGHZ_RX): the RMT captures the
-                       demodulated data on that pin (ADR 071). The other lora
-                       keys are read by dbt's boardgen.
+                       demodulated data on that pin (ADR 071). With `gdo0_pin`
+                       too, write() on that node keys words out on it through
+                       a second RMT channel. The other lora keys are read by
+                       dbt's boardgen.
   wifi          bool   Opt-in: the radio is enabled only on `wifi: true`.
                        Every other peripheral block is presence-tested; this
                        key used to default to True and gave an ESP32-P4 a radio.
@@ -941,6 +943,13 @@ def validate(board: dict, yaml_path: Path) -> None:
         if isinstance(gdo2, bool) or not isinstance(gdo2, int) or not 0 <= gdo2 <= 48:
             die(f"'{yaml_path}' lora.gdo2_pin must be an integer GPIO in 0..48, "
                 f"got {gdo2!r}.")
+        if "gdo0_pin" in lora:
+            gdo0 = lora["gdo0_pin"]
+            if isinstance(gdo0, bool) or not isinstance(gdo0, int) or not 0 <= gdo0 <= 48:
+                die(f"'{yaml_path}' lora.gdo0_pin must be an integer GPIO in 0..48, "
+                    f"got {gdo0!r}.")
+            if gdo0 == gdo2:
+                die(f"'{yaml_path}' lora.gdo0_pin ({gdo0}) must differ from lora.gdo2_pin.")
 
     enc = board.get("encoder")
     if isinstance(enc, dict) and "glitch_filter_ns" in enc:
@@ -1464,8 +1473,10 @@ def generate(board: dict) -> str:
             "/* ---------- Sub-GHz capture (/dev/lirc1) ---------- */",
             _define("DUNEOS_HAVE_RADIO_RX", 1),
             _define("DUNEOS_RADIO_RX_PIN",  board["lora"]["gdo2_pin"]),
-            "",
         ]
+        if "gdo0_pin" in board["lora"]:
+            lines += [_define("DUNEOS_RADIO_TX_PIN", board["lora"]["gdo0_pin"])]
+        lines += [""]
 
     rec = board.get("recovery_pin")
     if rec is not None:

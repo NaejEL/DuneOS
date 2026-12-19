@@ -34,7 +34,7 @@ with the calling task's permissions.
    | Node name after `/dev/` | Required bit |
    |---|---|
    | `gpiochip<digits>` | GPIO |
-   | `lirc<digits>` (IR-01; `lirc1` is the sub-GHz capture, SUBGHZ-03, [ADR 071](071-subghz-raw-capture.md)) | GPIO |
+   | `lirc<digits>` (IR-01; `lirc1` is the sub-GHz capture and, opened for writing, transmit, SUBGHZ-03/04, [ADR 071](071-subghz-raw-capture.md)) | GPIO |
    | `i2c-<digits>` | I2C |
    | `spidev<digits>.<digits>` (24.12; was `spi-<digits>`) | SPI |
    | `uart<digits>`, `ttyUSB<digits>`, `usbserjtag` (Q4) | UART |
