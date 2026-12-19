@@ -277,6 +277,7 @@ static void cmd_help(void)
     sh_emitln("  ls cat cp head tail touch wc du df grep sed find");
     sh_emitln("  mkdir(-p) rm(-rf) mv  free klog gpio i2c battery");
     sh_emitln("  services restart reboot input ping");
+    sh_emitln("  i2c: scan | read|write [-w16] bus addr reg .. | watch bus addr [reg] [n] [ms] [s]");
 }
 #endif
 

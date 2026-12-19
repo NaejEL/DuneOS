@@ -1141,7 +1141,7 @@
    "src": "apps/system/bin/i2c/i2c.c"
   },
   {
-   "count": 3,
+   "count": 5,
    "dst": "I2C_CLI_MAX_BYTES",
    "src": "apps/system/bin/i2c/i2c.c"
   },
@@ -1151,13 +1151,53 @@
    "src": "apps/system/bin/i2c/i2c.c"
   },
   {
-   "count": 2,
+   "count": 4,
    "dst": "I2C_CLI_MAX_BYTES",
+   "src": "apps/system/bin/i2c/i2c_cli.c"
+  },
+  {
+   "count": 1,
+   "dst": "I2C_CLI_WATCH_INTERVAL_DEFAULT_MS",
+   "src": "apps/system/bin/i2c/i2c_cli.c"
+  },
+  {
+   "count": 1,
+   "dst": "I2C_CLI_WATCH_INTERVAL_MAX_MS",
+   "src": "apps/system/bin/i2c/i2c_cli.c"
+  },
+  {
+   "count": 1,
+   "dst": "I2C_CLI_WATCH_SECONDS_DEFAULT",
+   "src": "apps/system/bin/i2c/i2c_cli.c"
+  },
+  {
+   "count": 1,
+   "dst": "I2C_CLI_WATCH_SECONDS_MAX",
    "src": "apps/system/bin/i2c/i2c_cli.c"
   },
   {
    "count": 2,
    "dst": "I2C_CLI_MAX_BYTES",
+   "src": "apps/system/bin/i2c/i2c_cli.h"
+  },
+  {
+   "count": 1,
+   "dst": "I2C_CLI_WATCH_INTERVAL_DEFAULT_MS",
+   "src": "apps/system/bin/i2c/i2c_cli.h"
+  },
+  {
+   "count": 1,
+   "dst": "I2C_CLI_WATCH_INTERVAL_MAX_MS",
+   "src": "apps/system/bin/i2c/i2c_cli.h"
+  },
+  {
+   "count": 1,
+   "dst": "I2C_CLI_WATCH_SECONDS_DEFAULT",
+   "src": "apps/system/bin/i2c/i2c_cli.h"
+  },
+  {
+   "count": 1,
+   "dst": "I2C_CLI_WATCH_SECONDS_MAX",
    "src": "apps/system/bin/i2c/i2c_cli.h"
   },
   {
@@ -2844,11 +2884,6 @@
    "count": 3,
    "dst": "duneos_supervisor_list_mem",
    "src": "apps/user/qemu_captured/qemu_captured.c"
-  },
-  {
-   "count": 2,
-   "dst": "emit_entry_marker",
-   "src": "apps/user/qemu_smoke/qemu_smoke.c"
   },
   {
    "count": 2,
@@ -13422,11 +13457,6 @@
   },
   {
    "count": 1,
-   "dst": "fbx_rect_to_panel",
-   "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_dsi.c"
-  },
-  {
-   "count": 1,
    "dst": "osal_mem_aligned_alloc",
    "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_dsi.c"
   },
@@ -20122,16 +20152,6 @@
   },
   {
    "count": 1,
-   "dst": "fbx_rect_to_panel",
-   "src": "lib/fb_xform/fb_xform.c"
-  },
-  {
-   "count": 1,
-   "dst": "fbx_rect_to_panel",
-   "src": "lib/fb_xform/include/duneos/fb_xform.h"
-  },
-  {
-   "count": 1,
    "dst": "ST7701_RDDPM_DISPLAY",
    "src": "lib/st7701/include/duneos/st7701.h"
   },
@@ -21818,11 +21838,6 @@
   {
    "count": 1,
    "dst": "IR_SIRC_ZERO_MARK",
-   "src": "sdk/ir/ir_encode.c"
-  },
-  {
-   "count": 2,
-   "dst": "encode_nec_family",
    "src": "sdk/ir/ir_encode.c"
   },
   {
@@ -25973,11 +25988,6 @@
   {
    "count": 2,
    "dst": "DUNEOS_ABI_VERSION",
-   "src": "specs/SPEC-port-p4-01-guition-headless.md"
-  },
-  {
-   "count": 1,
-   "dst": "exec_in_data_pool",
    "src": "specs/SPEC-port-p4-01-guition-headless.md"
   },
   {
@@ -30874,11 +30884,6 @@
    "count": 2,
    "dst": "test_zero_length_and_null_refused",
    "src": "tests/host/test_exec_psram.c"
-  },
-  {
-   "count": 15,
-   "dst": "fbx_rect_to_panel",
-   "src": "tests/host/test_fb_xform.c"
   },
   {
    "count": 2,
@@ -40361,11 +40366,6 @@
    "src": "tools/dbt/rambudget.py"
   },
   {
-   "count": 4,
-   "dst": "exec_in_data_pool",
-   "src": "tools/dbt/rambudget.py"
-  },
-  {
    "count": 1,
    "dst": "load_transient_peak",
    "src": "tools/dbt/rambudget.py"
@@ -48456,11 +48456,6 @@
    "src": "tools/dbt/tests/test_rambudget.py"
   },
   {
-   "count": 3,
-   "dst": "exec_in_data_pool",
-   "src": "tools/dbt/tests/test_rambudget.py"
-  },
-  {
    "count": 1,
    "dst": "test_a_bin_that_is_already_resident_is_not_added_twice",
    "src": "tools/dbt/tests/test_rambudget.py"
@@ -55403,6 +55398,7 @@
    "tests/host/test_gfx_font_pin.c",
    "tests/host/test_gfx_wide.c",
    "tests/host/test_glob.c",
+   "tests/host/test_i2c_cli",
    "tests/host/test_i2c_cli.c",
    "tests/host/test_i2c_decode.c",
    "tests/host/test_icon_pack.c",
@@ -56189,6 +56185,10 @@
    "HOST_STUB_DUNEOS_VFS_H",
    "HOST_STUB_STRLCPY_COMPAT_H",
    "I2C_CLI_MAX_BYTES",
+   "I2C_CLI_WATCH_INTERVAL_DEFAULT_MS",
+   "I2C_CLI_WATCH_INTERVAL_MAX_MS",
+   "I2C_CLI_WATCH_SECONDS_DEFAULT",
+   "I2C_CLI_WATCH_SECONDS_MAX",
    "ICMP_ECHO_REQUEST",
    "ICONCACHE_THEME_LEN",
    "ICON_ALPHA_STRIDE",
@@ -57229,9 +57229,7 @@
    "edit_load_inplace",
    "edit_view_cursor_row",
    "embedded_manifest",
-   "emit_entry_marker",
    "enc_quadrature_init",
-   "encode_nec_family",
    "errno_through_function",
    "es8311_poweroff_seq",
    "es8311_readback_mask",
@@ -57246,13 +57244,11 @@
    "esp_wifi_set_storage",
    "esp_wifi_sta_get_ap_info",
    "every_third_is_bad",
-   "exec_in_data_pool",
    "exec_psram_ibus_addr",
    "exec_psram_publish",
    "exec_psram_round_size",
    "expected_interface",
    "fake_get_board_plugin",
-   "fbx_rect_to_panel",
    "find_idf_activate_script",
    "find_toolchain_root",
    "finish_object_info",
