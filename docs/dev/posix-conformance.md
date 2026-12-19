@@ -45,9 +45,9 @@ Only callable interfaces are listed. Other interfaces (`strlcpy`, `usleep`,
 | PSE51 | 182 | 16 | 147 | 345 |
 | PSE52 | 303 | 17 | 375 | 695 |
 | EXT-SOCKETS | 6 | 21 | 0 | 27 |
-| EXT-SPAWN | 6 | 19 | 0 | 25 |
+| EXT-SPAWN | 5 | 20 | 0 | 25 |
 | EXT-TERMIOS | 8 | 2 | 0 | 10 |
-| DuneOS target | 323 | 59 | 375 | 757 |
+| DuneOS target | 322 | 60 | 375 | 757 |
 
 PSE52 counts the PSE51 and PSE52 rows; each extension counts its own rows;
 DuneOS target counts all of them.
@@ -71,8 +71,8 @@ absent.
 
 | Board | Interfaces tested | Interfaces passed |
 | --- | --- | --- |
-| lilygo-t-embed-cc1101 | 241 | 241 |
-| m5stack-cardputer | 241 | 241 |
+| lilygo-t-embed-cc1101 | 372 | 347 |
+| m5stack-cardputer | 372 | 350 |
 
 ### Running the suite
 
@@ -114,14 +114,14 @@ in one call. Its status is in the table below.
 | `pthread_barrierattr_destroy` | POSIX_BARRIERS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
 | `pthread_barrierattr_init` | POSIX_BARRIERS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
 | `clock_nanosleep` | POSIX_CLOCK_SELECTION | PSE51 | `time.h` | provided | kernel |  |  |  | pass | pass |
-| `pthread_condattr_getclock` | POSIX_CLOCK_SELECTION | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `pthread_condattr_setclock` | POSIX_CLOCK_SELECTION | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
+| `pthread_condattr_getclock` | POSIX_CLOCK_SELECTION | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_condattr_setclock` | POSIX_CLOCK_SELECTION | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
 | `longjmp` | POSIX_C_LANG_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | undefined: longjmp | untested | untested |
 | `setjmp` | POSIX_C_LANG_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | undefined: setjmp | untested | untested |
-| `_Exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `abort` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | partial | libdune |  |  | ends the app with exit status 134 (128 + SIGABRT); a parent's waitpid reports it as an exit, not WIFSIGNALED | untested (stale) | untested (stale) |
+| `_Exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  | pass | pass |
+| `abort` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | partial | libdune |  |  | ends the app with exit status 134 (128 + SIGABRT); a parent's waitpid reports it as an exit, not WIFSIGNALED | pass | pass |
 | `abs` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  | pass | pass |
-| `asctime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | untested (stale) | untested (stale) |
+| `asctime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
 | `at_quick_exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: at_quick_exit | untested | untested |
 | `atexit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: atexit | untested | untested |
 | `atof` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  | pass | pass |
@@ -131,14 +131,14 @@ in one call. Its status is in the table below.
 | `bsearch` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  | pass | pass |
 | `calloc` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  | pass | pass |
 | `clock` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: clock | untested | untested |
-| `ctime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | untested (stale) | untested (stale) |
-| `difftime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | untested (stale) | untested (stale) |
+| `ctime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
+| `difftime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
 | `div` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  | pass | pass |
 | `duplocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: duplocale | untested | untested |
-| `exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
+| `exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  | pass | pass |
 | `free` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  | pass | pass |
 | `freelocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: freelocale | untested | untested |
-| `gmtime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | untested (stale) | untested (stale) |
+| `gmtime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
 | `imaxabs` | POSIX_C_LANG_SUPPORT | PSE51 | `inttypes.h` | absent | - |  |  | undefined: imaxabs | untested | untested |
 | `imaxdiv` | POSIX_C_LANG_SUPPORT | PSE51 | `inttypes.h` | absent | - |  |  | undefined: imaxdiv | untested | untested |
 | `isalnum` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
@@ -170,7 +170,7 @@ in one call. Its status is in the table below.
 | `llabs` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  | pass | pass |
 | `lldiv` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  | pass | pass |
 | `localeconv` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: localeconv | untested | untested |
-| `localtime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | untested (stale) | untested (stale) |
+| `localtime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
 | `malloc` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  | pass | pass |
 | `mblen` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: mblen | untested | untested |
 | `mbstowcs` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: mbstowcs | untested | untested |
@@ -180,7 +180,7 @@ in one call. Its status is in the table below.
 | `memcpy` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  | pass | pass |
 | `memmove` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  | pass | pass |
 | `memset` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  | pass | pass |
-| `mktime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | untested (stale) | untested (stale) |
+| `mktime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
 | `newlocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: newlocale | untested | untested |
 | `qsort` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  | pass | pass |
 | `quick_exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: quick_exit | untested | untested |
@@ -205,7 +205,7 @@ in one call. Its status is in the table below.
 | `strdup` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libdune |  |  |  | pass | pass |
 | `strerror` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  | pass | pass |
 | `strerror_l` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | absent | - |  |  | undefined: strerror_l | untested | untested |
-| `strftime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | untested (stale) | untested (stale) |
+| `strftime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
 | `strftime_l` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | absent | - |  |  | undefined: strftime_l | untested | untested |
 | `strlen` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | kernel |  |  |  | pass | pass |
 | `strncasecmp` | POSIX_C_LANG_SUPPORT | PSE51 | `strings.h` | provided | header |  |  |  | pass | pass |
@@ -232,12 +232,12 @@ in one call. Its status is in the table below.
 | `strtoumax` | POSIX_C_LANG_SUPPORT | PSE51 | `inttypes.h` | provided | libc |  |  |  | pass | pass |
 | `strxfrm` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | provided | libc |  |  |  | pass | pass |
 | `strxfrm_l` | POSIX_C_LANG_SUPPORT | PSE51 | `string.h` | absent | - |  |  | undefined: strxfrm_l | untested | untested |
-| `time` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | untested (stale) | untested (stale) |
+| `time` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
 | `tolower` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
 | `tolower_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
 | `toupper` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
 | `toupper_l` | POSIX_C_LANG_SUPPORT | PSE51 | `ctype.h` | provided | header |  |  |  | pass | pass |
-| `tzset` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | untested (stale) | untested (stale) |
+| `tzset` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
 | `uselocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: uselocale | untested | untested |
 | `vsnprintf` | POSIX_C_LANG_SUPPORT | PSE51 | `stdio.h` | provided | kernel |  |  |  | pass | pass |
 | `vsprintf` | POSIX_C_LANG_SUPPORT | PSE51 | `stdio.h` | provided | kernel |  |  |  | pass | pass |
@@ -245,7 +245,7 @@ in one call. Its status is in the table below.
 | `wcstombs` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: wcstombs | untested | untested |
 | `wctomb` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: wctomb | untested | untested |
 | `clearerr` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: clearerr | untested | untested |
-| `close` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `close` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | provided | kernel |  |  |  | pass | pass |
 | `dprintf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | kernel |  |  | not declared by <stdio.h>; the app must declare the prototype itself | untested | untested |
 | `fclose` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fclose | untested | untested |
 | `fdopen` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fdopen | untested | untested |
@@ -268,9 +268,9 @@ in one call. Its status is in the table below.
 | `getdelim` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: getdelim | untested | untested |
 | `getline` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: getline | untested | untested |
 | `isatty` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | absent | - |  |  | undefined: isatty | untested | untested |
-| `open` | POSIX_DEVICE_IO | PSE51 | `fcntl.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `open` | POSIX_DEVICE_IO | PSE51 | `fcntl.h` | provided | kernel |  |  |  | pass | pass |
 | `perror` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: perror | untested | untested |
-| `poll` | POSIX_DEVICE_IO | PSE51 | `poll.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `poll` | POSIX_DEVICE_IO | PSE51 | `poll.h` | provided | kernel |  |  |  | pass | pass |
 | `pread` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | absent | - |  |  | undefined: pread | untested | untested |
 | `printf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: printf | untested | untested |
 | `pselect` | POSIX_DEVICE_IO | PSE51 | `sys/select.h` | absent | - |  |  | undefined: pselect | untested | untested |
@@ -278,9 +278,9 @@ in one call. Its status is in the table below.
 | `putchar` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fputc, stdout | untested | untested |
 | `puts` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: puts | untested | untested |
 | `pwrite` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | absent | - |  |  | undefined: pwrite | untested | untested |
-| `read` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `read` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | provided | kernel |  |  |  | pass | pass |
 | `scanf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: scanf | untested | untested |
-| `select` | POSIX_DEVICE_IO | PSE51 | `sys/select.h` | partial | kernel |  |  | works on /dev, /tmp and socket fds, one call over a device and a socket included; a set that names an ESP-IDF console device (console: uart or usb_jtag boards) together with another kind of fd is EINVAL | untested (stale) | untested (stale) |
+| `select` | POSIX_DEVICE_IO | PSE51 | `sys/select.h` | partial | kernel |  |  | works on /dev, /tmp and socket fds, one call over a device and a socket included; a set that names an ESP-IDF console device (console: uart or usb_jtag boards) together with another kind of fd is EINVAL | pass | pass |
 | `setbuf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: setbuf | untested | untested |
 | `setvbuf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: setvbuf | untested | untested |
 | `ungetc` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: ungetc | untested | untested |
@@ -289,7 +289,7 @@ in one call. Its status is in the table below.
 | `vfscanf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: vfscanf | untested | untested |
 | `vprintf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: vprintf | untested | untested |
 | `vscanf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: vscanf | untested | untested |
-| `write` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `write` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | provided | kernel |  |  |  | pass | pass |
 | `mlockall` | POSIX_MEMLOCK | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain | untested | untested |
 | `munlockall` | POSIX_MEMLOCK | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain | untested | untested |
 | `mlock` | POSIX_MEMLOCK_RANGE | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain | untested | untested |
@@ -311,108 +311,108 @@ in one call. Its status is in the table below.
 | `sched_rr_get_interval` | POSIX_PRIORITY_SCHEDULING | PSE51 | `sched.h` | absent | - |  |  | not declared by <sched.h> | untested | untested |
 | `sched_setparam` | POSIX_PRIORITY_SCHEDULING | PSE51 | `sched.h` | absent | - |  |  | not declared by <sched.h> | untested | untested |
 | `sched_setscheduler` | POSIX_PRIORITY_SCHEDULING | PSE51 | `sched.h` | absent | - |  |  | not declared by <sched.h> | untested | untested |
-| `pthread_rwlock_destroy` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `pthread_rwlock_init` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `pthread_rwlock_rdlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `pthread_rwlock_timedrdlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `pthread_rwlock_timedwrlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `pthread_rwlock_tryrdlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `pthread_rwlock_trywrlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `pthread_rwlock_unlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `pthread_rwlock_wrlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `pthread_rwlockattr_destroy` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `pthread_rwlockattr_init` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `sigqueue` | POSIX_REALTIME_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS | untested (stale) | untested (stale) |
-| `sigtimedwait` | POSIX_REALTIME_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS | untested (stale) | untested (stale) |
-| `sigwaitinfo` | POSIX_REALTIME_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS | untested (stale) | untested (stale) |
+| `pthread_rwlock_destroy` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_rwlock_init` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_rwlock_rdlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_rwlock_timedrdlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_rwlock_timedwrlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_rwlock_tryrdlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_rwlock_trywrlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_rwlock_unlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_rwlock_wrlock` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_rwlockattr_destroy` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_rwlockattr_init` | POSIX_READER_WRITER_LOCKS | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `sigqueue` | POSIX_REALTIME_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS | unsupported | unsupported |
+| `sigtimedwait` | POSIX_REALTIME_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS | unsupported | unsupported |
+| `sigwaitinfo` | POSIX_REALTIME_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS | unsupported | unsupported |
 | `sem_close` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | - |  |  | not declared by <semaphore.h> | untested | untested |
-| `sem_destroy` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `sem_getvalue` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `sem_init` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `sem_destroy` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  | pass | pass |
+| `sem_getvalue` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  | pass | pass |
+| `sem_init` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  | pass | pass |
 | `sem_open` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | - |  |  | not declared by <semaphore.h> | untested | untested |
-| `sem_post` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `sem_timedwait` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `sem_trywait` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `sem_post` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  | pass | pass |
+| `sem_timedwait` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  | pass | pass |
+| `sem_trywait` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  | pass | pass |
 | `sem_unlink` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | absent | - |  |  | not declared by <semaphore.h> | untested | untested |
-| `sem_wait` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `sem_wait` | POSIX_SEMAPHORES | PSE51 | `semaphore.h` | provided | kernel |  |  |  | pass | pass |
 | `mmap` | POSIX_SHARED_MEMORY_OBJECTS | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain | untested | untested |
 | `munmap` | POSIX_SHARED_MEMORY_OBJECTS | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain | untested | untested |
 | `shm_open` | POSIX_SHARED_MEMORY_OBJECTS | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain | untested | untested |
 | `shm_unlink` | POSIX_SHARED_MEMORY_OBJECTS | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain | untested | untested |
 | `alarm` | POSIX_SIGNALS | PSE51 | `unistd.h` | absent | - |  |  | undefined: alarm | untested | untested |
-| `kill` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | kernel |  |  | reaches the caller's children only; signals 0, SIGINT, SIGTERM, SIGKILL | untested (stale) | untested (stale) |
-| `pause` | POSIX_SIGNALS | PSE51 | `unistd.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `kill` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | kernel |  |  | reaches the caller's children only; signals 0, SIGINT, SIGTERM, SIGKILL; suite: sig_kill_self, spawn_kill_child fails on lilygo-t-embed-cc1101; suite: sig_kill_self fails on m5stack-cardputer | fail | fail |
+| `pause` | POSIX_SIGNALS | PSE51 | `unistd.h` | provided | kernel |  |  |  | unsupported | unsupported |
 | `psiginfo` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: psiginfo | untested | untested |
 | `psignal` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | not declared by <signal.h> | untested | untested |
 | `pthread_kill` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | not declared by <signal.h> | untested | untested |
 | `pthread_sigmask` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | not declared by <signal.h> | untested | untested |
-| `raise` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `sigaction` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | handlers run only at safe points, on the app's own task; sa_flags other than 0 and SA_RESETHAND are refused | untested (stale) | untested (stale) |
-| `sigaddset` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `sigdelset` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `sigemptyset` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `sigfillset` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `sigismember` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `signal` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `sigpending` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS | untested (stale) | untested (stale) |
-| `sigprocmask` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS | untested (stale) | untested (stale) |
-| `sigsuspend` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS | untested (stale) | untested (stale) |
-| `sigwait` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS | untested (stale) | untested (stale) |
+| `raise` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  | unsupported | unsupported |
+| `sigaction` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | handlers run only at safe points, on the app's own task; sa_flags other than 0 and SA_RESETHAND are refused; suite: sig_kill_self fails on lilygo-t-embed-cc1101; suite: sig_kill_self fails on m5stack-cardputer | fail | fail |
+| `sigaddset` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  | unsupported | unsupported |
+| `sigdelset` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  | pass | pass |
+| `sigemptyset` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  | unsupported | unsupported |
+| `sigfillset` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  | pass | pass |
+| `sigismember` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  | unsupported | unsupported |
+| `signal` | POSIX_SIGNALS | PSE51 | `signal.h` | provided | libdune |  |  |  | unsupported | unsupported |
+| `sigpending` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS | unsupported | unsupported |
+| `sigprocmask` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS | unsupported | unsupported |
+| `sigsuspend` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS | unsupported | unsupported |
+| `sigwait` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | libdune |  |  | always fails with ENOSYS | unsupported | unsupported |
 | `sleep` | POSIX_SIGNALS | PSE51 | `unistd.h` | provided | kernel |  |  |  | pass | pass |
 | `siglongjmp` | POSIX_SIGNAL_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | not declared by <setjmp.h> | untested | untested |
 | `sigsetjmp` | POSIX_SIGNAL_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | not declared by <setjmp.h> | untested | untested |
-| `_exit` | POSIX_SINGLE_PROCESS | PSE51 | `unistd.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
+| `_exit` | POSIX_SINGLE_PROCESS | PSE51 | `unistd.h` | provided | libdune |  |  |  | pass | pass |
 | `confstr` | POSIX_SINGLE_PROCESS | PSE51 | `unistd.h` | absent | - |  |  | undefined: confstr | untested | untested |
-| `getenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `setenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
+| `getenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | provided | libdune |  |  |  | pass | pass |
+| `setenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | provided | libdune |  |  |  | pass | pass |
 | `sysconf` | POSIX_SINGLE_PROCESS | PSE51 | `unistd.h` | absent | - |  |  | undefined: sysconf | untested | untested |
 | `uname` | POSIX_SINGLE_PROCESS | PSE51 | `sys/utsname.h` | absent | - |  |  | <sys/utsname.h> is missing from the toolchain | untested | untested |
-| `unsetenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
+| `unsetenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | provided | libdune |  |  |  | pass | pass |
 | `pthread_spin_destroy` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
 | `pthread_spin_init` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
 | `pthread_spin_lock` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
 | `pthread_spin_trylock` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
 | `pthread_spin_unlock` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
-| `pthread_attr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `pthread_attr_getdetachstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `pthread_attr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `pthread_attr_setdetachstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `pthread_cancel` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | always fails with ENOSYS: no cancellation | untested (stale) | untested (stale) |
-| `pthread_cond_broadcast` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `pthread_cond_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `pthread_cond_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `pthread_cond_signal` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `pthread_cond_timedwait` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `pthread_cond_wait` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `pthread_condattr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `pthread_condattr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `pthread_create` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | kernel |  |  | works in any app a shell starts; returns EPERM only when an app runs captured, which only the QEMU test payload does | untested (stale) | untested (stale) |
-| `pthread_detach` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `pthread_equal` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `pthread_exit` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `pthread_getspecific` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `pthread_join` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `pthread_key_create` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `pthread_key_delete` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `pthread_mutex_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `pthread_mutex_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `pthread_mutex_lock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `pthread_mutex_timedlock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `pthread_mutex_trylock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `pthread_mutex_unlock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `pthread_mutexattr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `pthread_mutexattr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `pthread_once` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `pthread_self` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `pthread_setcancelstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | no cancellation request is ever pending | untested (stale) | untested (stale) |
-| `pthread_setcanceltype` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | no cancellation request is ever pending | untested (stale) | untested (stale) |
-| `pthread_setspecific` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `pthread_testcancel` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | no cancellation request is ever pending | untested (stale) | untested (stale) |
-| `sched_yield` | POSIX_THREADS_BASE | PSE51 | `sched.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `pthread_attr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_attr_getdetachstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_attr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_attr_setdetachstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_cancel` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | always fails with ENOSYS: no cancellation | unsupported | unsupported |
+| `pthread_cond_broadcast` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_cond_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_cond_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_cond_signal` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_cond_timedwait` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_cond_wait` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_condattr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_condattr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_create` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | kernel |  |  | works in any app a shell starts; returns EPERM only when an app runs captured, which only the QEMU test payload does | unsupported | unsupported |
+| `pthread_detach` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_equal` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_exit` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_getspecific` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_join` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | unsupported | unsupported |
+| `pthread_key_create` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_key_delete` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_mutex_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_mutex_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_mutex_lock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_mutex_timedlock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_mutex_trylock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_mutex_unlock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_mutexattr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_mutexattr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_once` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_self` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_setcancelstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | no cancellation request is ever pending | unsupported | unsupported |
+| `pthread_setcanceltype` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | no cancellation request is ever pending | unsupported | unsupported |
+| `pthread_setspecific` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_testcancel` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | no cancellation request is ever pending | unsupported | unsupported |
+| `sched_yield` | POSIX_THREADS_BASE | PSE51 | `sched.h` | provided | kernel |  |  |  | pass | pass |
 | `pthread_attr_getstack` | POSIX_THREAD_ATTR_STACKADDR | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_getstack | untested | untested |
 | `pthread_attr_setstack` | POSIX_THREAD_ATTR_STACKADDR | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_setstack | untested | untested |
-| `pthread_attr_getstacksize` | POSIX_THREAD_ATTR_STACKSIZE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `pthread_attr_setstacksize` | POSIX_THREAD_ATTR_STACKSIZE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
+| `pthread_attr_getstacksize` | POSIX_THREAD_ATTR_STACKSIZE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_attr_setstacksize` | POSIX_THREAD_ATTR_STACKSIZE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
 | `pthread_attr_getinheritsched` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
 | `pthread_attr_getschedparam` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_getschedparam | untested | untested |
 | `pthread_attr_getschedpolicy` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
@@ -430,15 +430,15 @@ in one call. Its status is in the table below.
 | `pthread_mutexattr_getprotocol` | POSIX_THREAD_PRIO_PROTECT | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
 | `pthread_mutexattr_setprioceiling` | POSIX_THREAD_PRIO_PROTECT | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
 | `pthread_mutexattr_setprotocol` | POSIX_THREAD_PRIO_PROTECT | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
-| `asctime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | provided | libc |  |  |  | untested (stale) | untested (stale) |
-| `ctime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | provided | libc |  |  |  | untested (stale) | untested (stale) |
+| `asctime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
+| `ctime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
 | `flockfile` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: flockfile | untested | untested |
 | `ftrylockfile` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: ftrylockfile | untested | untested |
 | `funlockfile` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: funlockfile | untested | untested |
 | `getc_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: getc | untested | untested |
 | `getchar_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: getc, stdin | untested | untested |
-| `gmtime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | provided | libc |  |  |  | untested (stale) | untested (stale) |
-| `localtime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | provided | libc |  |  |  | untested (stale) | untested (stale) |
+| `gmtime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
+| `localtime_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
 | `putc_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: fputc | untested | untested |
 | `putchar_unlocked` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdio.h` | absent | - |  |  | undefined: fputc, stdout | untested | untested |
 | `rand_r` | POSIX_THREAD_SAFE_FUNCTIONS | PSE51 | `stdlib.h` | provided | libc |  |  |  | pass | pass |
@@ -737,10 +737,10 @@ in one call. Its status is in the table below.
 | `wmemset` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wmemset | untested | untested |
 | `wprintf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wprintf | untested | untested |
 | `wscanf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wscanf | untested | untested |
-| `dup` | POSIX_FD_MGMT | PSE52 | `unistd.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `dup2` | POSIX_FD_MGMT | PSE52 | `unistd.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `fcntl` | POSIX_FD_MGMT | PSE52 | `fcntl.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `lseek` | POSIX_FD_MGMT | PSE52 | `unistd.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `dup` | POSIX_FD_MGMT | PSE52 | `unistd.h` | provided | kernel |  |  |  | pass | pass |
+| `dup2` | POSIX_FD_MGMT | PSE52 | `unistd.h` | provided | kernel |  |  |  | pass | pass |
+| `fcntl` | POSIX_FD_MGMT | PSE52 | `fcntl.h` | provided | kernel |  |  |  | pass | pass |
+| `lseek` | POSIX_FD_MGMT | PSE52 | `unistd.h` | provided | kernel |  |  |  | pass | pass |
 | `access` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: access | untested | untested |
 | `chdir` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: chdir | untested | untested |
 | `chmod` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: chmod | untested | untested |
@@ -796,7 +796,7 @@ in one call. Its status is in the table below.
 | `tmpfile` | POSIX_FILE_SYSTEM | PSE52 | `stdio.h` | absent | - |  |  | undefined: tmpfile | untested | untested |
 | `truncate` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: truncate | untested | untested |
 | `umask` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: umask | untested | untested |
-| `unlink` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `unlink` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | provided | kernel |  |  |  | pass | pass |
 | `unlinkat` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: unlinkat | untested | untested |
 | `utime` | POSIX_FILE_SYSTEM | PSE52 | `utime.h` | absent | - |  |  | not declared by <utime.h> | untested | untested |
 | `utimensat` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: utimensat | untested | untested |
@@ -830,31 +830,31 @@ in one call. Its status is in the table below.
 | `setsockopt` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
 | `shutdown` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
 | `socket` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
-| `getpid` | POSIX_SPAWN | EXT-SPAWN | `unistd.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `getppid` | POSIX_SPAWN | EXT-SPAWN | `unistd.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `posix_spawn` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the child is a foreground child of the caller (no fork); file-action targets are fds 0 to 2 only, any attribute flag other than 0 is refused with EINVAL, an envp of NULL passes the parent's environment on; callable only from an app's main task | untested (stale) | untested (stale) |
-| `posix_spawn_file_actions_addclose` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the fd must be 0, 1 or 2: a closed stream reads end of file and writes EBADF | untested (stale) | untested (stale) |
-| `posix_spawn_file_actions_adddup2` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the target fd must be 0, 1 or 2; the source is another stream of 0 to 2 or an fd the caller holds | untested (stale) | untested (stale) |
-| `posix_spawn_file_actions_addopen` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the target fd must be 0, 1 or 2 (EBADF otherwise); the open is judged by the child's permissions and done for the child, whose fd table is the global one | untested (stale) | untested (stale) |
-| `posix_spawn_file_actions_destroy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `posix_spawn_file_actions_init` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `posix_spawnattr_destroy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `posix_spawnattr_getflags` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored; a spawn with any flag other than 0 fails with EINVAL | untested (stale) | untested (stale) |
-| `posix_spawnattr_getpgroup` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied: there are no process groups | untested (stale) | untested (stale) |
-| `posix_spawnattr_getschedparam` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | untested (stale) | untested (stale) |
-| `posix_spawnattr_getschedpolicy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | untested (stale) | untested (stale) |
-| `posix_spawnattr_getsigdefault` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | untested (stale) | untested (stale) |
-| `posix_spawnattr_getsigmask` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | untested (stale) | untested (stale) |
-| `posix_spawnattr_init` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
-| `posix_spawnattr_setflags` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored; a spawn with any flag other than 0 fails with EINVAL | untested (stale) | untested (stale) |
-| `posix_spawnattr_setpgroup` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied: there are no process groups | untested (stale) | untested (stale) |
-| `posix_spawnattr_setschedparam` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | untested (stale) | untested (stale) |
-| `posix_spawnattr_setschedpolicy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | untested (stale) | untested (stale) |
-| `posix_spawnattr_setsigdefault` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | untested (stale) | untested (stale) |
-| `posix_spawnattr_setsigmask` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | untested (stale) | untested (stale) |
-| `posix_spawnp` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | searches /bin, /sd/bin and /sd/apps for NAME.dap, not PATH; the limits of posix_spawn | untested (stale) | untested (stale) |
-| `wait` | POSIX_SPAWN | EXT-SPAWN | `sys/wait.h` | partial | libdune |  |  | waitpid(-1, status, 0): children of the calling task only | untested (stale) | untested (stale) |
-| `waitpid` | POSIX_SPAWN | EXT-SPAWN | `sys/wait.h` | partial | kernel |  |  | children of the calling task only; pid greater than 0 or -1, options 0 and WNOHANG; a child ended by the kernel or a signal is WIFSIGNALED | untested (stale) | untested (stale) |
+| `getpid` | POSIX_SPAWN | EXT-SPAWN | `unistd.h` | partial | kernel |  |  | suite: sig_kill_self fails on lilygo-t-embed-cc1101; suite: sig_kill_self fails on m5stack-cardputer | fail | fail |
+| `getppid` | POSIX_SPAWN | EXT-SPAWN | `unistd.h` | provided | kernel |  |  |  | pass | pass |
+| `posix_spawn` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the child is a foreground child of the caller (no fork); file-action targets are fds 0 to 2 only, any attribute flag other than 0 is refused with EINVAL, an envp of NULL passes the parent's environment on; callable only from an app's main task | pass | pass |
+| `posix_spawn_file_actions_addclose` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the fd must be 0, 1 or 2: a closed stream reads end of file and writes EBADF | pass | pass |
+| `posix_spawn_file_actions_adddup2` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the target fd must be 0, 1 or 2; the source is another stream of 0 to 2 or an fd the caller holds | pass | pass |
+| `posix_spawn_file_actions_addopen` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the target fd must be 0, 1 or 2 (EBADF otherwise); the open is judged by the child's permissions and done for the child, whose fd table is the global one | pass | pass |
+| `posix_spawn_file_actions_destroy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  | pass | pass |
+| `posix_spawn_file_actions_init` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  | pass | pass |
+| `posix_spawnattr_destroy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  | pass | pass |
+| `posix_spawnattr_getflags` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored; a spawn with any flag other than 0 fails with EINVAL | pass | pass |
+| `posix_spawnattr_getpgroup` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied: there are no process groups | pass | pass |
+| `posix_spawnattr_getschedparam` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | pass | pass |
+| `posix_spawnattr_getschedpolicy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | pass | pass |
+| `posix_spawnattr_getsigdefault` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | pass | pass |
+| `posix_spawnattr_getsigmask` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | pass | pass |
+| `posix_spawnattr_init` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  | pass | pass |
+| `posix_spawnattr_setflags` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored; a spawn with any flag other than 0 fails with EINVAL | pass | pass |
+| `posix_spawnattr_setpgroup` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied: there are no process groups | pass | pass |
+| `posix_spawnattr_setschedparam` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | pass | pass |
+| `posix_spawnattr_setschedpolicy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | pass | pass |
+| `posix_spawnattr_setsigdefault` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | pass | pass |
+| `posix_spawnattr_setsigmask` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | pass | pass |
+| `posix_spawnp` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | searches /bin, /sd/bin and /sd/apps for NAME.dap, not PATH; the limits of posix_spawn; suite: spawn_kill_child, spawn_wait_options fails on lilygo-t-embed-cc1101 | fail | pass |
+| `wait` | POSIX_SPAWN | EXT-SPAWN | `sys/wait.h` | partial | libdune |  |  | waitpid(-1, status, 0): children of the calling task only; suite: spawn_wait_options fails on lilygo-t-embed-cc1101 | fail | pass |
+| `waitpid` | POSIX_SPAWN | EXT-SPAWN | `sys/wait.h` | partial | kernel |  |  | children of the calling task only; pid greater than 0 or -1, options 0 and WNOHANG; a child ended by the kernel or a signal is WIFSIGNALED; suite: spawn_kill_child, spawn_wait_options fails on lilygo-t-embed-cc1101 | fail | pass |
 | `cfgetispeed` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  | untested | untested |
 | `cfgetospeed` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  | untested | untested |
 | `cfmakeraw` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  | untested | untested |

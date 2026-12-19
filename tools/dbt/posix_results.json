@@ -2,6 +2,18 @@
  "boards": {
   "lilygo-t-embed-cc1101": {
    "apps": {
+    "posixts_fdio": {
+     "cases": {
+      "fdio_bad_fd": "PASS",
+      "fdio_dup": "PASS",
+      "fdio_fcntl": "PASS",
+      "fdio_null_zero": "PASS",
+      "fdio_poll_dev": "PASS",
+      "fdio_poll_tmp": "PASS",
+      "fdio_select_dev": "PASS"
+     },
+     "digest": "7b48e2caa5e93bec"
+    },
     "posixts_fs": {
      "cases": {
       "fs_cleanup": "PASS",
@@ -132,15 +144,15 @@
      "cases": {
       "env_basic": "PASS",
       "sig_handler": "PASS",
-      "sig_kill_probe": "FAIL",
+      "sig_kill_probe": "PASS",
       "sig_kill_self": "FAIL",
       "sig_mask": "UNSUPPORTED",
       "sig_pause": "UNSUPPORTED",
-      "sig_sets": "FAIL",
+      "sig_sets": "PASS",
       "sig_suspend": "UNSUPPORTED",
       "sig_wait": "UNSUPPORTED"
      },
-     "digest": "14d426cb63e5779f"
+     "digest": "d478364481f01fbc"
     },
     "posixts_sockets": {
      "cases": {
@@ -156,20 +168,35 @@
     },
     "posixts_spawn": {
      "cases": {
+      "spawn_abort_status": "PASS",
       "spawn_attr_basic": "PASS",
       "spawn_attr_sched": "PASS",
       "spawn_attr_signals": "PASS",
       "spawn_by_path": "PASS",
-      "spawn_end_modes": "FAIL",
+      "spawn_end_modes": "PASS",
       "spawn_exit_status": "PASS",
+      "spawn_exit_with_live_thread": "PASS",
       "spawn_file_actions": "PASS",
-      "spawn_wait_options": "PASS"
+      "spawn_kill_child": "FAIL",
+      "spawn_wait_options": "FAIL"
      },
-     "digest": "1eca0f1de81f5550"
+     "digest": "25a6428aafb7466b"
+    },
+    "posixts_sync": {
+     "cases": {
+      "sync_condattr_clock": "PASS",
+      "sync_rwlock_basic": "PASS",
+      "sync_rwlock_timed": "PASS",
+      "sync_rwlock_try": "PASS",
+      "sync_sem_counting": "PASS",
+      "sync_sem_threads": "PASS",
+      "sync_sem_timedwait": "PASS"
+     },
+     "digest": "e92842373bd11e2b"
     },
     "posixts_threads": {
      "cases": {
-      "thr_cancel": "FAIL",
+      "thr_cancel": "UNSUPPORTED",
       "thr_cond_broadcast": "PASS",
       "thr_cond_signal": "PASS",
       "thr_cond_timedwait": "PASS",
@@ -182,7 +209,7 @@
       "thr_once": "PASS",
       "thr_stacksize": "PASS"
      },
-     "digest": "537aa8bde597d1df"
+     "digest": "dd38b3780b97b3a9"
     },
     "posixts_time": {
      "cases": {
@@ -198,15 +225,27 @@
     "posixts_timeconv": {
      "cases": {
       "time_format": "PASS",
-      "time_gm": "FAIL",
+      "time_gm": "PASS",
       "time_local": "PASS"
      },
-     "digest": "1f2562c2d173ede8"
+     "digest": "0641a3dca8dd6429"
     }
    }
   },
   "m5stack-cardputer": {
    "apps": {
+    "posixts_fdio": {
+     "cases": {
+      "fdio_bad_fd": "PASS",
+      "fdio_dup": "PASS",
+      "fdio_fcntl": "PASS",
+      "fdio_null_zero": "PASS",
+      "fdio_poll_dev": "PASS",
+      "fdio_poll_tmp": "PASS",
+      "fdio_select_dev": "PASS"
+     },
+     "digest": "7b48e2caa5e93bec"
+    },
     "posixts_fs": {
      "cases": {
       "fs_cleanup": "PASS",
@@ -337,15 +376,15 @@
      "cases": {
       "env_basic": "PASS",
       "sig_handler": "PASS",
-      "sig_kill_probe": "FAIL",
+      "sig_kill_probe": "PASS",
       "sig_kill_self": "FAIL",
       "sig_mask": "UNSUPPORTED",
       "sig_pause": "UNSUPPORTED",
-      "sig_sets": "FAIL",
+      "sig_sets": "PASS",
       "sig_suspend": "UNSUPPORTED",
       "sig_wait": "UNSUPPORTED"
      },
-     "digest": "14d426cb63e5779f"
+     "digest": "d478364481f01fbc"
     },
     "posixts_sockets": {
      "cases": {
@@ -361,20 +400,35 @@
     },
     "posixts_spawn": {
      "cases": {
+      "spawn_abort_status": "PASS",
       "spawn_attr_basic": "PASS",
       "spawn_attr_sched": "PASS",
       "spawn_attr_signals": "PASS",
       "spawn_by_path": "PASS",
-      "spawn_end_modes": "FAIL",
+      "spawn_end_modes": "PASS",
       "spawn_exit_status": "PASS",
+      "spawn_exit_with_live_thread": "PASS",
       "spawn_file_actions": "PASS",
+      "spawn_kill_child": "PASS",
       "spawn_wait_options": "PASS"
      },
-     "digest": "1eca0f1de81f5550"
+     "digest": "25a6428aafb7466b"
+    },
+    "posixts_sync": {
+     "cases": {
+      "sync_condattr_clock": "PASS",
+      "sync_rwlock_basic": "PASS",
+      "sync_rwlock_timed": "PASS",
+      "sync_rwlock_try": "PASS",
+      "sync_sem_counting": "PASS",
+      "sync_sem_threads": "PASS",
+      "sync_sem_timedwait": "PASS"
+     },
+     "digest": "e92842373bd11e2b"
     },
     "posixts_threads": {
      "cases": {
-      "thr_cancel": "FAIL",
+      "thr_cancel": "UNSUPPORTED",
       "thr_cond_broadcast": "PASS",
       "thr_cond_signal": "PASS",
       "thr_cond_timedwait": "PASS",
@@ -387,7 +441,7 @@
       "thr_once": "PASS",
       "thr_stacksize": "PASS"
      },
-     "digest": "537aa8bde597d1df"
+     "digest": "dd38b3780b97b3a9"
     },
     "posixts_time": {
      "cases": {
@@ -403,10 +457,10 @@
     "posixts_timeconv": {
      "cases": {
       "time_format": "PASS",
-      "time_gm": "FAIL",
+      "time_gm": "PASS",
       "time_local": "PASS"
      },
-     "digest": "1f2562c2d173ede8"
+     "digest": "0641a3dca8dd6429"
     }
    }
   }
