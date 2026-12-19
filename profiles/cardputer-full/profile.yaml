@@ -109,9 +109,8 @@ apps_sd:
 - shot
 # EDIT-01: the text editor, on SD; the launcher does not list it (it needs a file).
 - edit
-# IR-03: the CardPuter's emitter (transmit only). ir_read needs a receiver and is not built here.
+# The CardPuter has an IR emitter only: infrared learns nothing there but sends and browses.
 - infrared
-- ir_remote
 - tvbgone
 
 init_sd: []

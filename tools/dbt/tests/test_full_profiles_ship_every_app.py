@@ -116,8 +116,8 @@ def test_the_runnable_set_is_not_vacuous():
     assert "tone" not in runnable("kincony-A16")
     assert "tvbgone" in runnable("lilygo-t-embed-cc1101")
     assert "tvbgone" in run
-    assert "ir_read" in runnable("lilygo-t-embed-cc1101")
-    assert "ir_read" not in run
+    assert "subghz" in runnable("lilygo-t-embed-cc1101")
+    assert "subghz" not in run
 
 
 @pytest.mark.parametrize("path", FULL_PROFILES)
