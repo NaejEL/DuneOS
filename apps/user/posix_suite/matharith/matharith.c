@@ -33,7 +33,9 @@ PSX_CASE(math_arith_f, "fmodf,remainderf,remquof,copysignf,fmaxf,fminf,fdimf,fma
     int q = 0;
     PSX_CHECK(remquof(of(10.0f), of(3.0f), &q) == 1.0f && (q & 7) == 3);
     PSX_CHECK(copysignf(of(3.0f), of(-1.0f)) == -3.0f);
-    PSX_CHECK(fmaxf(of(1.0f), of(2.0f)) == 2.0f && fminf(of(1.0f), of(2.0f)) == 1.0f);
+    float (*volatile fmaxp)(float, float) = fmaxf;
+    float (*volatile fminp)(float, float) = fminf;
+    PSX_CHECK(fmaxp(of(1.0f), of(2.0f)) == 2.0f && fminp(of(1.0f), of(2.0f)) == 1.0f);
     PSX_CHECK(fdimf(of(5.0f), of(3.0f)) == 2.0f);
     PSX_CHECK(fmaf(of(2.0f), of(3.0f), of(4.0f)) == 10.0f);
     float ip = 0;

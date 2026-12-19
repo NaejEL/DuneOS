@@ -213,7 +213,7 @@
 {"lang": "yaml", "lines": 10, "path": "apps/user/posix_suite/mathahyp/duneos.yaml", "sha256": "340e21c58fc435a66d20c919234ca396d19e51e5a06e99f18584fba77f681421", "size": 276}
 {"lang": "cpp", "lines": 18, "path": "apps/user/posix_suite/mathahyp/mathahyp.c", "sha256": "84fd91f7481b874204aade0461c0cdc4977d70cf1c97c3c21f3c92e552aab33e", "size": 440}
 {"lang": "yaml", "lines": 10, "path": "apps/user/posix_suite/matharith/duneos.yaml", "sha256": "2506e36de479d65fd67fe428cc6bed6db488740dd42b97c33401eaef3fda6b71", "size": 284}
-{"lang": "cpp", "lines": 56, "path": "apps/user/posix_suite/matharith/matharith.c", "sha256": "a5d3e95d55b7573c0aa97cd96e4636377766b26cd907690832a09e34b443ffb4", "size": 2301}
+{"lang": "cpp", "lines": 58, "path": "apps/user/posix_suite/matharith/matharith.c", "sha256": "34bade911b701f50ca73ffe1bb20252e784996983dfa04cb5c9cc6d16ad1653a", "size": 2403}
 {"lang": "yaml", "lines": 10, "path": "apps/user/posix_suite/mathatan/duneos.yaml", "sha256": "ffe6851d3a06959439f04bb62abfea1d5be6c61f1b4ab56c4a18f1a727d55715", "size": 279}
 {"lang": "cpp", "lines": 19, "path": "apps/user/posix_suite/mathatan/mathatan.c", "sha256": "faf55366c77f746033658fd61bd897a9d59b6752fad24048c0d9abb5ed411d94", "size": 479}
 {"lang": "yaml", "lines": 10, "path": "apps/user/posix_suite/mathexp/duneos.yaml", "sha256": "a4878b4fa9d212141a8afbd5610700da6561a94416851af764b0412214501c85", "size": 274}
