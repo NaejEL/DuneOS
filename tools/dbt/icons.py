@@ -154,6 +154,7 @@ def build_pack(images: dict[tuple[str, int], bytes], root: Path = DUNEOS_ROOT) -
     head_size = _pack_constant(root, "ICON_PACK_HEADER_SIZE")
     name_len = _pack_constant(root, "ICON_PACK_NAME_LEN")
     entry_size = _pack_constant(root, "ICON_PACK_ENTRY_SIZE")
+    align = _pack_constant(root, "ICON_PACK_ALIGN")
     keys = sorted(images, key=lambda k: (k[0].encode("ascii"), k[1]))
     first = head_size + len(keys) * entry_size
     table = bytearray()
@@ -166,6 +167,7 @@ def build_pack(images: dict[tuple[str, int], bytes], root: Path = DUNEOS_ROOT) -
         if len(images[(name, size)]) != dr_length(size):
             sys.exit(f"ERROR: icon '{name}' at {size} px is {len(images[(name, size)])} "
                      f"bytes, not the {dr_length(size)} of a format 1 image")
+        data += bytes(-(first + len(data)) % align)
         table += struct.pack(f"<{name_len}sHHI", raw, size, 0, first + len(data))
         data += images[(name, size)]
     head = struct.pack("<IHHHHI", magic, version, entry_size, len(keys), 0,

@@ -81,6 +81,7 @@ def test_a_pack_holds_every_image_of_the_theme_sorted_at_its_bytes(tmp_path):
         for name, size, off in entries:
             per_file = (sd / "share" / "icons" / theme / str(size) / f"{name}.dr").read_bytes()
             assert pack[off:off + len(per_file)] == per_file
+            assert off % 512 == 0
 
 
 def test_a_board_with_no_display_gets_no_pack(tmp_path):

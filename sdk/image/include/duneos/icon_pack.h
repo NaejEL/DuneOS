@@ -22,7 +22,10 @@
  *     then by size
  *     char name[ICON_PACK_NAME_LEN] (NUL padded)   u16 size   u16 reserved (0)
  *     u32 offset of the image
- *   data    each image icon_pack_dr_len(size) bytes
+ *   data    each image icon_pack_dr_len(size) bytes, at an offset that is a multiple
+ *     of ICON_PACK_ALIGN (zero padding between): the card reads whole 512-byte
+ *     sectors, and a block that starts mid-sector costs three commands, not one.
+ *     A reader goes by the offsets and ignores what lies between images.
  *
  * This header is the one definition: the device reader includes it and
  * tools/dbt/icons.py reads its constants from it.
@@ -40,6 +43,7 @@ typedef struct gfx_ctx gfx_ctx_t;
 #define ICON_PACK_NAME_LEN     32
 #define ICON_PACK_ENTRY_SIZE   40
 #define ICON_PACK_FILE         "icons.pack"
+#define ICON_PACK_ALIGN        512
 
 typedef struct {
     uint16_t version, entry_size, count;
