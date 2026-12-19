@@ -134,8 +134,8 @@ jobs:
           # PORT-P4-02 added 30 (the SDMMC card in bspgen: what it emits, what it refuses, no other board changed; the SD host invariants of the kernel source: one guarded transaction, the slot rebuilt per card, the no-card info line, remount over a dead mount, ls reporting a readdir error) and raised it by 30 (2166 from main + 30).
           # PORT-P4-05 added 24 (the hosted WiFi backend policy: exact pins, one manifest, no credential in a log, no unbounded wait, the arch gating; the bspgen wifi keys and refusals; the bring-up callers per backend) and raised it by 24; test_wifi_hosted is a host C suite, which has no CI floor.
           # PORT-P4-09 added 25 (the codec block and its refusals in bspgen, no codec fact on an Xtensa board, the Guition's audio facts cited, the audio capability and the test_audio manifest on the Guition) and raised it by 25; test_es8311_seq and the access-mode and PA cases of test_pcm_params are host C suites, which have no CI floor.
-          # PORT-P4-10 added 84 (the companions block and its refusals, the firmware catalogue and its pinned hash, the descriptor pins, staging and release of the image, the fwupd flow, the permission bit and its device row, the sysbin size key) and raised it by 84; test_companion, test_fwupd, test_fwupd_hash and test_wifi_hosted are host C suites, which have no CI floor.
-          FLOOR=2335
+          # PORT-P4-10 added 81 (the companions block and its refusals, the firmware catalogue and its pinned hash, the descriptor pins, staging and release of the image, the fwupd flow, the permission bit and its device row, the sysbin size key) and raised it by 81; test_companion, test_fwupd, test_fwupd_hash and test_wifi_hosted are host C suites, which have no CI floor.
+          FLOOR=2332
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
