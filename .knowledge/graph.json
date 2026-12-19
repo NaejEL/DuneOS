@@ -25648,6 +25648,56 @@
   {
    "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-ir-03-flipper-parity.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_GPIO",
+   "src": "specs/SPEC-ir-03-flipper-parity.md"
+  },
+  {
+   "count": 1,
+   "dst": "IR_DECODE_UNKNOWN",
+   "src": "specs/SPEC-ir-03-flipper-parity.md"
+  },
+  {
+   "count": 1,
+   "dst": "IR_FILE_NAME_MAX",
+   "src": "specs/SPEC-ir-03-flipper-parity.md"
+  },
+  {
+   "count": 1,
+   "dst": "LIRC_CAN_REC_MODE2",
+   "src": "specs/SPEC-ir-03-flipper-parity.md"
+  },
+  {
+   "count": 1,
+   "dst": "LIRC_CAN_SEND_PULSE",
+   "src": "specs/SPEC-ir-03-flipper-parity.md"
+  },
+  {
+   "count": 2,
+   "dst": "LIRC_GET_FEATURES",
+   "src": "specs/SPEC-ir-03-flipper-parity.md"
+  },
+  {
+   "count": 2,
+   "dst": "LIRC_MODE2_OVERFLOW",
+   "src": "specs/SPEC-ir-03-flipper-parity.md"
+  },
+  {
+   "count": 2,
+   "dst": "LIRC_SET_SEND_CARRIER",
+   "src": "specs/SPEC-ir-03-flipper-parity.md"
+  },
+  {
+   "count": 2,
+   "dst": "LIRC_SET_SEND_DUTY_CYCLE",
+   "src": "specs/SPEC-ir-03-flipper-parity.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
    "src": "specs/SPEC-launch-01-launcher-categories.md"
   },
   {
@@ -56289,6 +56339,7 @@
    "specs/SPEC-input-portability.md",
    "specs/SPEC-ir-01-infrared-receive.md",
    "specs/SPEC-ir-02-infrared-transmit.md",
+   "specs/SPEC-ir-03-flipper-parity.md",
    "specs/SPEC-launch-01-launcher-categories.md",
    "specs/SPEC-launcher-02-category-icons.md",
    "specs/SPEC-launcher-03-core-and-fronts.md",
