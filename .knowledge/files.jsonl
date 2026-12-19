@@ -173,7 +173,7 @@
 {"lang": "other", "lines": 21, "path": "apps/user/i2cscope/scenarios/template.scn", "sha256": "18b9244114febb87fa46866be394a503cb55f5d4463956baa2737c1f3d068c83", "size": 656}
 {"lang": "cpp", "lines": 281, "path": "apps/user/i2cscope/sniff.c", "sha256": "3e7316163f817f5878d29b2e3aa8cbd06251a0431b448e520b61533b85451aa9", "size": 9814}
 {"lang": "cpp", "lines": 186, "path": "apps/user/i2cscope/xfer.c", "sha256": "b57a4f2cfb46eb1f48f2f1d88dcea17fd84f05cef8363a256cf94eb56aed5646", "size": 6299}
-{"lang": "yaml", "lines": 39, "path": "apps/user/infrared/duneos.yaml", "sha256": "e55d4a6092ecece60acb254b8601defcf4a2a6e05f5e4195244f403f1cc203fc", "size": 1207}
+{"lang": "yaml", "lines": 39, "path": "apps/user/infrared/duneos.yaml", "sha256": "57b4277db360bc4e5dd2d0a82cddefd44ca591cfe4fe67d72823e539dbccf2c9", "size": 1213}
 {"lang": "other", "lines": 0, "path": "apps/user/infrared/icon.svg", "sha256": "a433f364e39f76754fb13a75bd70cb4314b9dbe38ca64ba415ee50d870c69f3d", "size": 314}
 {"lang": "cpp", "lines": 1584, "path": "apps/user/infrared/infrared.c", "sha256": "5b2742d63c33ba9d8e6eb0bfe45bf6a38cca59f4c9db18d98eb66e741829cc37", "size": 48323}
 {"lang": "yaml", "lines": 63, "path": "apps/user/launcher/duneos.yaml", "sha256": "c49b92b218991768f7d408871f01c05a8a60de03cc17d13474f3c41b7c650480", "size": 3362}
@@ -279,7 +279,7 @@
 {"lang": "other", "lines": 0, "path": "apps/user/tone/icon.svg", "sha256": "f350e6e60982868a432bde3f549f00fb78e6c335096646b9ba0a729e47b83801", "size": 188}
 {"lang": "cpp", "lines": 235, "path": "apps/user/tone/tone.c", "sha256": "454af7e444d7b7c6f9e80e9fa5d57d6e24b843f3b2d4db8df28582be07f71567", "size": 6544}
 {"lang": "cpp", "lines": 38, "path": "apps/user/tone/tone_ui.h", "sha256": "c18d6031b187cf521d8b0fee1e3f6f9c8ae4c8656b44e582f6f7152a7dcd71dd", "size": 1323}
-{"lang": "yaml", "lines": 28, "path": "apps/user/tvbgone/duneos.yaml", "sha256": "3a6bffad4acdded640a023bef5c6e738addbd9f3fb4f4329bdf66044e99a95ff", "size": 1169}
+{"lang": "yaml", "lines": 28, "path": "apps/user/tvbgone/duneos.yaml", "sha256": "41bdaafd57d6d43644ffa96ea5f1063f4e6c248c06a50eb3feac623a0c017ad7", "size": 1175}
 {"lang": "other", "lines": 0, "path": "apps/user/tvbgone/icon.svg", "sha256": "aecb80b4a3d2a84ff2053efa93c6bedf4598d13dae43c6107b1cb01560677e64", "size": 306}
 {"lang": "cpp", "lines": 273, "path": "apps/user/tvbgone/tvbgone.c", "sha256": "d982f35658bf13a9ccc710f3438f977c85d645a7b949c0b5d24d50883da4589f", "size": 7971}
 {"lang": "cpp", "lines": 105, "path": "apps/user/tvbgone/tvbgone_model.c", "sha256": "1f8bb1b522da6fbdc9c7bd4d37dbd865011d337327ae362e4f17588c048c83e6", "size": 6182}
@@ -1487,6 +1487,7 @@
 {"lang": "python", "lines": 228, "path": "tools/dbt/tests/test_deploy_board_match.py", "sha256": "0770debf279ba4c3e0b1cab07770a8b02eaa3961cdbaae9d8b713e6a46919b17", "size": 9346}
 {"lang": "python", "lines": 148, "path": "tools/dbt/tests/test_devfs_rows.py", "sha256": "a2294a877c9cdcc2072d15d3f9dfdc6d8be9ede056504ead82544d7af985b50c", "size": 5768}
 {"lang": "python", "lines": 67, "path": "tools/dbt/tests/test_devfs_table_fits.py", "sha256": "eaeeb6ddbce0e3cbeb3d9721d37a41aaad7d5a6be4b906b1a392ed71f2e5b817", "size": 2436}
+{"lang": "python", "lines": 40, "path": "tools/dbt/tests/test_display_apps_perms.py", "sha256": "8038b838b39a39f1ae4a64dc032744c54f59aba8e0313e770f395939cd4d1bc1", "size": 1453}
 {"lang": "python", "lines": 127, "path": "tools/dbt/tests/test_dr_alpha.py", "sha256": "401191306225defbf41f7503db18cdad0e2c1dffcdded26800b618f5259fbc56", "size": 4894}
 {"lang": "python", "lines": 105, "path": "tools/dbt/tests/test_dsi_display_boundaries.py", "sha256": "cf3cab25b524fdb29e72a60686146af9267dc592a8ba991b9926096639bf1d48", "size": 5198}
 {"lang": "python", "lines": 121, "path": "tools/dbt/tests/test_dup04_shared_board_macros.py", "sha256": "83b87fc02cd314fca91d16d9159a97f3b9859e9044f37b328882fa6ca1b04ff7", "size": 4569}

@@ -3,7 +3,7 @@ icon: infrared
 category: radio
 version: "0.1.0"
 required_abi_version: 1
-permissions: 865          # GPIO | FS_READ | FS_WRITE | INPUT | FB
+permissions: 869          # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB
 # Spawned mode: its own task and heap, so a capture or a send never holds the
 # shell's task. Every buffer is fixed: a folder and a remote are shown a window
 # at a time, whatever the card holds.

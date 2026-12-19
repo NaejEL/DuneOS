@@ -2887,11 +2887,6 @@
   },
   {
    "count": 2,
-   "dst": "emit_entry_marker",
-   "src": "apps/user/qemu_smoke/qemu_smoke.c"
-  },
-  {
-   "count": 2,
    "dst": "INPUT_INTENT_BATCH_MAX",
    "src": "apps/user/radar/radar.c"
   },
@@ -21843,11 +21838,6 @@
   {
    "count": 1,
    "dst": "IR_SIRC_ZERO_MARK",
-   "src": "sdk/ir/ir_encode.c"
-  },
-  {
-   "count": 2,
-   "dst": "encode_nec_family",
    "src": "sdk/ir/ir_encode.c"
   },
   {
@@ -43842,6 +43832,16 @@
   },
   {
    "count": 1,
+   "dst": "test_every_display_app_declares_gpio_spi_fb",
+   "src": "tools/dbt/tests/test_display_apps_perms.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_bits_are_the_kernel_ones",
+   "src": "tools/dbt/tests/test_display_apps_perms.py"
+  },
+  {
+   "count": 1,
    "dst": "test_every_theme_row_has_the_bar_roles",
    "src": "tools/dbt/tests/test_dr_alpha.py"
   },
@@ -55647,6 +55647,7 @@
    "tools/dbt/tests/test_deploy_board_match.py",
    "tools/dbt/tests/test_devfs_rows.py",
    "tools/dbt/tests/test_devfs_table_fits.py",
+   "tools/dbt/tests/test_display_apps_perms.py",
    "tools/dbt/tests/test_dr_alpha.py",
    "tools/dbt/tests/test_dsi_display_boundaries.py",
    "tools/dbt/tests/test_dup04_shared_board_macros.py",
@@ -57228,9 +57229,7 @@
    "edit_load_inplace",
    "edit_view_cursor_row",
    "embedded_manifest",
-   "emit_entry_marker",
    "enc_quadrature_init",
-   "encode_nec_family",
    "errno_through_function",
    "es8311_poweroff_seq",
    "es8311_readback_mask",
@@ -58727,6 +58726,7 @@
    "test_every_declared_prefix_resolves_inside_the_repository",
    "test_every_declaring_board_has_a_recorded_peak",
    "test_every_declaring_board_keeps_the_floor",
+   "test_every_display_app_declares_gpio_spi_fb",
    "test_every_drawing_app_presents",
    "test_every_emitted_driver_symbol_is_declared_in_kconfig",
    "test_every_entry_is_found_at_its_bytes",
@@ -60065,6 +60065,7 @@
    "test_the_bash_fallback_without_an_idf_python_also_carries_the_policy",
    "test_the_batch_clamp_matches_the_c_header",
    "test_the_bit_is_defined_and_distinct",
+   "test_the_bits_are_the_kernel_ones",
    "test_the_blend_is_compiled_out_of_a_board_that_streams",
    "test_the_board_app_is_a_test_app_with_the_permissions_it_needs",
    "test_the_board_comes_before_every_directory_kind",
