@@ -21,7 +21,7 @@ SOURCE = re.compile(r"#\s*source:\s*\S")
 
 # Sections the first slice leaves undeclared: a section here is a hardware claim nobody cited.
 UNDECLARED = ("touch", "input", "wifi", "ble", "audio", "usb", "battery",
-              "lora", "rfid", "sd_card", "network", "recovery_pin", "buttons", "leds")
+              "lora", "rfid", "network", "recovery_pin", "buttons", "leds")
 
 
 def _uncited(lines):
@@ -67,8 +67,9 @@ def test_the_display_facts_are_cited_and_say_what_width_and_height_are():
     for key in ("width", "height", "panel_width", "panel_height", "rotation", "lanes",
                 "lane_rate_mbps", "dpi_clock_hz", "hsync_pulse_width", "vsync_front_porch",
                 "phy_ldo_channel", "phy_ldo_mv"):
-        line = next(i for i, l in enumerate(text.splitlines()) if re.match(rf"\s+{key}:", l))
-        assert SOURCE.search(text.splitlines()[line - 1]), key
+        lines = block.splitlines()
+        line = next(i for i, l in enumerate(lines) if re.match(rf"\s+{key}:", l))
+        assert SOURCE.search(lines[line - 1]), key
     sources = re.findall(r"#\s*source:\s*(.+)", block)
     assert sources
     assert all(src.startswith(("EPH", "UMP", "SBS", "SCH-3", "bench", "owner decision"))
@@ -78,7 +79,8 @@ def test_the_display_facts_are_cited_and_say_what_width_and_height_are():
 def test_the_headless_slice_declares_no_other_hardware():
     board = yaml.safe_load(BOARD.read_text(encoding="utf-8"))["board"]
     assert [k for k in UNDECLARED if k in board] == []
-    assert board["has_sd"] is False
+    assert "has_sd" not in board
+    assert board["sd_card"]["interface"] == "sdmmc"
 
 
 def test_the_display_block_is_the_dsi_panel():

@@ -24,6 +24,10 @@ static int run_admin(sd_admin_op_t op, int (*act)(const char *), const char *arg
         .msc_registered = duneos_vfs_sd_msc_registered(),
         .msc_host_owns  = duneos_vfs_sd_host_owns(),
     };
+#if DUNEOS_SD_SDMMC
+    if (op == SD_ADMIN_REMOUNT && st.mounted && duneos_vfs_sd_card_gone())
+        st.mounted = false;
+#endif
     int rc = sd_admin_begin(op, &st);
     if (rc == 0) {
         rc = act(arg);
