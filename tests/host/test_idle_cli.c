@@ -67,6 +67,39 @@ static void test_refused(void)
     CHECK_INT(parse(2, max, &o), 0);
 }
 
+static void test_sock_and_spawn(void)
+{
+    idle_opts_t o;
+    char *k[] = { (char *)"test_idle", (char *)"sock", (char *)"15000" };
+    CHECK_INT(parse(3, k, &o), 0);
+    CHECK_INT(o.mode, IDLE_SOCK);
+    CHECK_INT((int)o.ms, 15000);
+
+    char *sp[] = { (char *)"test_idle", (char *)"spawn", (char *)"6", (char *)"20000" };
+    CHECK_INT(parse(4, sp, &o), 0);
+    CHECK_INT(o.mode, IDLE_SPAWN);
+    CHECK_INT((int)o.children, 6);
+    CHECK_INT((int)o.ms, 20000);
+
+    char *s1[] = { (char *)"test_idle", (char *)"spawn", (char *)"1", (char *)"0" };
+    CHECK_INT(parse(4, s1, &o), 0);
+
+    char *no_ms[]   = { (char *)"test_idle", (char *)"sock" };
+    char *bad_ms[]  = { (char *)"test_idle", (char *)"sock", (char *)"x" };
+    char *xtra[]    = { (char *)"test_idle", (char *)"sock", (char *)"5", (char *)"6" };
+    char *zero[]    = { (char *)"test_idle", (char *)"spawn", (char *)"0", (char *)"10" };
+    char *seven[]   = { (char *)"test_idle", (char *)"spawn", (char *)"7", (char *)"10" };
+    char *nonum[]   = { (char *)"test_idle", (char *)"spawn", (char *)"a", (char *)"10" };
+    char *short_[]  = { (char *)"test_idle", (char *)"spawn", (char *)"3" };
+    CHECK_INT(parse(2, no_ms, &o), -EINVAL);
+    CHECK_INT(parse(3, bad_ms, &o), -EINVAL);
+    CHECK_INT(parse(4, xtra, &o), -EINVAL);
+    CHECK_INT(parse(4, zero, &o), -EINVAL);
+    CHECK_INT(parse(4, seven, &o), -EINVAL);
+    CHECK_INT(parse(4, nonum, &o), -EINVAL);
+    CHECK_INT(parse(3, short_, &o), -EINVAL);
+}
+
 static void test_chunks_sum_to_the_duration(void)
 {
     CHECK_INT((int)idle_next_chunk(0), 0);
@@ -89,6 +122,7 @@ int main(void)
     test_defaults();
     test_duration_and_modes();
     test_refused();
+    test_sock_and_spawn();
     test_chunks_sum_to_the_duration();
     return t_report("test_idle_cli");
 }

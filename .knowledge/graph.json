@@ -3717,7 +3717,27 @@
   },
   {
    "count": 1,
+   "dst": "IDLE_MAX_CHILDREN",
+   "src": "apps/user/test_idle/idle_cli.c"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_CHILD_PER_PARENT",
+   "src": "apps/user/test_idle/idle_cli.h"
+  },
+  {
+   "count": 2,
+   "dst": "IDLE_MAX_CHILDREN",
+   "src": "apps/user/test_idle/idle_cli.h"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
+   "src": "apps/user/test_idle/test_idle.c"
+  },
+  {
+   "count": 1,
+   "dst": "IDLE_MAX_CHILDREN",
    "src": "apps/user/test_idle/test_idle.c"
   },
   {
@@ -30866,6 +30886,11 @@
    "src": "tests/host/test_idle_cli.c"
   },
   {
+   "count": 2,
+   "dst": "test_sock_and_spawn",
+   "src": "tests/host/test_idle_cli.c"
+  },
+  {
    "count": 1,
    "dst": "DUNEOS_IMAGE_FMT_RGB565",
    "src": "tests/host/test_image_dr.c"
@@ -39726,11 +39751,6 @@
    "src": "tools/dbt/rambudget.py"
   },
   {
-   "count": 2,
-   "dst": "_known_shortfalls",
-   "src": "tools/dbt/rambudget.py"
-  },
-  {
    "count": 1,
    "dst": "duneos_supervisor_arena_alloc",
    "src": "tools/dbt/rambudget.py"
@@ -41454,11 +41474,6 @@
    "count": 1,
    "dst": "test_the_board_facts_know_the_companions",
    "src": "tools/dbt/tests/test_bspgen_companions.py"
-  },
-  {
-   "count": 4,
-   "dst": "_kconfig_defaults",
-   "src": "tools/dbt/tests/test_bspgen_driver_symbols.py"
   },
   {
    "count": 1,
@@ -55736,6 +55751,7 @@
    "ICON_SVG_MAX_COORDS",
    "ICON_SVG_MAX_SHAPES",
    "ICON_SVG_MAX_SUBPATHS",
+   "IDLE_MAX_CHILDREN",
    "INPUT_DOUBLECLICK_MS",
    "INPUT_GET_SCREEN_OFF_S",
    "INPUT_GET_TOPOLOGY",
@@ -56147,9 +56163,7 @@
    "_ignore_rules_signature",
    "_image_to_dr_bytes",
    "_init_predecessors",
-   "_kconfig_defaults",
    "_keeps_a_streamed_path",
-   "_known_shortfalls",
    "_largest_internal_block",
    "_local_kernel_version",
    "_manifests_by_name",
@@ -59372,6 +59386,7 @@
    "test_snake_two_queued_turns_are_a_u_turn",
    "test_snake_wheel_rows",
    "test_snake_wheel_turns_are_relative",
+   "test_sock_and_spawn",
    "test_socket_and_accept_return_native_fds",
    "test_socket_before_lwip_is_enetdown",
    "test_sockets_are_classified",
