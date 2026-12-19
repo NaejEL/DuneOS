@@ -352,6 +352,19 @@ code apply ([ADR 019](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/019-li
   fallback for a transport without the node. A frequency outside the chip's bands is refused with
   `-EINVAL` by `cc1101_freq_word()`; there is no region table. `sub_is_rolling_code()`
   recognises a KeeLoq-shaped frame so an app can warn before it replays one.
+  Above the RAW samples sit the pure units the `subghz` app is built from, all host-tested:
+  `sub_proto_decode()` finds a frame of Princeton, CAME, Nice FLO, Linear, GateTX or Holtek
+  in a sample array (the shape is pulse-width bits of one to two or three base times, closed by
+  a one-TE pulse and a gap; the base time is measured over the whole frame and a result needs a
+  second frame with the same key) and labels a KeeLoq-shaped capture `KeeLoq`;
+  `sub_proto_encode()` builds the frames of a Key file back (five repeats by default) and answers
+  `-EPERM` for a rolling-code protocol, which is never encoded; `sub_proto_fill_meta()` and
+  `sub_proto_meta_key()` move between a decode and the `sub_meta_t` of a Key file.
+  `sub_names.h` holds the file-name rules (`[A-Za-z0-9_-]`, 1 to 40, no overwrite, lowest free
+  `<Prefix>_NNN`), the frequency list the analyzer sweeps, the short list Read hops through
+  (`sub_hop_tick()` keeps a frequency while a reading at or above the threshold is recent) and the
+  analyzer's peak hold. The nominal times of the six protocols are re-entered from public
+  descriptions; the measured time travels in the Key file's `TE:` line.
 
 !!! note "These libraries are userspace, by design"
     A display or radio chip on an SPI/I2C bus is a *userspace* library that

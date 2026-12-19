@@ -27,6 +27,7 @@ role aside). The MDI name used:
   apps/user/radar/icon.svg  radar
   apps/user/settings/icon.svg  cog
   apps/user/snake/icon.svg  snake
+  apps/user/subghz/icon.svg  access-point
   apps/user/subghz_replay/icon.svg  broadcast
   apps/user/subghz_scan/icon.svg  antenna
   apps/user/tetris/icon.svg  toy-brick
