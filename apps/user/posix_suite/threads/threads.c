@@ -339,9 +339,10 @@ PSX_CASE(thr_cancel, "pthread_cancel,pthread_testcancel,pthread_setcancelstate,p
     int rc = pthread_cancel(t);
     /* Whatever cancel answered, the thread is ended and joined before the case
      * returns: a thread left running outlives its app. */
-    s_stop = 1;
+    if (rc != 0) s_stop = 1;
     void *out = NULL;
     PSX_CHECK(pthread_join(t, &out) == 0);
+    s_stop = 1;
     PSX_NOSYS(rc);
     PSX_CHECK(rc == 0);
     PSX_CHECK(out == PTHREAD_CANCELED);

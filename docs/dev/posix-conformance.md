@@ -71,8 +71,8 @@ absent.
 
 | Board | Interfaces tested | Interfaces passed |
 | --- | --- | --- |
-| lilygo-t-embed-cc1101 | 350 | 342 |
-| m5stack-cardputer | 349 | 345 |
+| lilygo-t-embed-cc1101 | 314 | 310 |
+| m5stack-cardputer | 313 | 313 |
 
 ### Running the suite
 
@@ -373,46 +373,46 @@ in one call. Its status is in the table below.
 | `pthread_spin_lock` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
 | `pthread_spin_trylock` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
 | `pthread_spin_unlock` | POSIX_SPIN_LOCKS | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
-| `pthread_attr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
-| `pthread_attr_getdetachstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
-| `pthread_attr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
-| `pthread_attr_setdetachstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
-| `pthread_cancel` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | always fails with ENOSYS: no cancellation | unsupported | unsupported |
-| `pthread_cond_broadcast` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
-| `pthread_cond_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
-| `pthread_cond_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
-| `pthread_cond_signal` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
-| `pthread_cond_timedwait` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
-| `pthread_cond_wait` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
-| `pthread_condattr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
-| `pthread_condattr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_attr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
+| `pthread_attr_getdetachstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
+| `pthread_attr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
+| `pthread_attr_setdetachstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
+| `pthread_cancel` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | always fails with ENOSYS: no cancellation | untested (stale) | untested (stale) |
+| `pthread_cond_broadcast` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `pthread_cond_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `pthread_cond_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `pthread_cond_signal` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `pthread_cond_timedwait` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `pthread_cond_wait` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `pthread_condattr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
+| `pthread_condattr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
 | `pthread_create` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | kernel |  |  | works in any app a shell starts; returns EPERM only when an app runs captured, which only the QEMU test payload does | untested (stale) | untested (stale) |
-| `pthread_detach` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
-| `pthread_equal` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
-| `pthread_exit` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
-| `pthread_getspecific` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_detach` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `pthread_equal` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
+| `pthread_exit` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `pthread_getspecific` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
 | `pthread_join` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
-| `pthread_key_create` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
-| `pthread_key_delete` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
-| `pthread_mutex_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
-| `pthread_mutex_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
-| `pthread_mutex_lock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
-| `pthread_mutex_timedlock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
-| `pthread_mutex_trylock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
-| `pthread_mutex_unlock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
-| `pthread_mutexattr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
-| `pthread_mutexattr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
-| `pthread_once` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
-| `pthread_self` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
-| `pthread_setcancelstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | no cancellation request is ever pending | unsupported | unsupported |
-| `pthread_setcanceltype` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | no cancellation request is ever pending | unsupported | unsupported |
-| `pthread_setspecific` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
-| `pthread_testcancel` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | no cancellation request is ever pending | unsupported | unsupported |
-| `sched_yield` | POSIX_THREADS_BASE | PSE51 | `sched.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_key_create` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
+| `pthread_key_delete` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
+| `pthread_mutex_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `pthread_mutex_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `pthread_mutex_lock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `pthread_mutex_timedlock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `pthread_mutex_trylock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `pthread_mutex_unlock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `pthread_mutexattr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
+| `pthread_mutexattr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
+| `pthread_once` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `pthread_self` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `pthread_setcancelstate` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | no cancellation request is ever pending | untested (stale) | untested (stale) |
+| `pthread_setcanceltype` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | no cancellation request is ever pending | untested (stale) | untested (stale) |
+| `pthread_setspecific` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
+| `pthread_testcancel` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | libdune |  |  | no cancellation request is ever pending | untested (stale) | untested (stale) |
+| `sched_yield` | POSIX_THREADS_BASE | PSE51 | `sched.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
 | `pthread_attr_getstack` | POSIX_THREAD_ATTR_STACKADDR | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_getstack | untested | untested |
 | `pthread_attr_setstack` | POSIX_THREAD_ATTR_STACKADDR | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_setstack | untested | untested |
-| `pthread_attr_getstacksize` | POSIX_THREAD_ATTR_STACKSIZE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
-| `pthread_attr_setstacksize` | POSIX_THREAD_ATTR_STACKSIZE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
+| `pthread_attr_getstacksize` | POSIX_THREAD_ATTR_STACKSIZE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
+| `pthread_attr_setstacksize` | POSIX_THREAD_ATTR_STACKSIZE | PSE51 | `pthread.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
 | `pthread_attr_getinheritsched` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
 | `pthread_attr_getschedparam` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | undefined: pthread_attr_getschedparam | untested | untested |
 | `pthread_attr_getschedpolicy` | POSIX_THREAD_PRIORITY_SCHEDULING | PSE51 | `pthread.h` | absent | - |  |  | not declared by <pthread.h> | untested | untested |
