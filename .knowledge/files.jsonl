@@ -615,7 +615,7 @@
 {"lang": "cpp", "lines": 78, "path": "kernel/duneos_kernel/src/drivers/battery/drv_battery_adc_simple.c", "sha256": "4a753fbcc7721e62faffec3a6c3a272574ea7b9376b5e4c2eee80e9e450b0101", "size": 2180}
 {"lang": "cpp", "lines": 203, "path": "kernel/duneos_kernel/src/drivers/companion/companion_core.c", "sha256": "948ab558eea3ce347ed8c68be8cd88e6bf77e02f212328342dffee448e434cc9", "size": 5538}
 {"lang": "cpp", "lines": 58, "path": "kernel/duneos_kernel/src/drivers/companion/companion_core.h", "sha256": "7422d29b9f95d18b6a9a6ffeadeef229de6c8c2d26fd402a3a05a0a7c6d41791", "size": 2407}
-{"lang": "cpp", "lines": 206, "path": "kernel/duneos_kernel/src/drivers/companion/drv_companion.c", "sha256": "7ce200aadaecbf875fb17ad63688d756221c4c7b4c78a5ac5e1b3564c5b6af14", "size": 7227}
+{"lang": "cpp", "lines": 206, "path": "kernel/duneos_kernel/src/drivers/companion/drv_companion.c", "sha256": "beb084bd0e2613be1b29533b5d1666db77e225ebe33d6d7ff23f28b3ae5a3d6c", "size": 7235}
 {"lang": "cpp", "lines": 394, "path": "kernel/duneos_kernel/src/drivers/display/drv_fb_dsi.c", "sha256": "7a684bb0ba30635d1ba6e5da5c45d88c11a1ab87ccd345b74ea88ef14379d22a", "size": 12851}
 {"lang": "cpp", "lines": 247, "path": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c", "sha256": "9fa781178d20858249c9d6ee2b4f17368acbebabefd8d83dcc1072b2ea39d720", "size": 6932}
 {"lang": "cpp", "lines": 21, "path": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.h", "sha256": "e086d651f0e1292d6e2fbf1b0032d7598fa9b9a07b94b6ec09d1d3fdb2ff0521", "size": 961}
