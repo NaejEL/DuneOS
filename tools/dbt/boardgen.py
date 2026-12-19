@@ -61,6 +61,8 @@ def _display_block(board: dict, lines: list[str]) -> None:
         lines.append(f"#define DUNEOS_DISPLAY_HEIGHT    {int(disp['height'])}")
     if board_facts.display_is_dsi(disp) and "invert" in disp:
         raise SystemExit("ERROR: display.invert is not accepted on a bus: mipi_dsi display")
+    if "invert" in disp:
+        board_facts.display_invert(disp)
     if psram > 0:
         lines.append('#define DUNEOS_DISPLAY_DEV       "/dev/fb0"')
     else:

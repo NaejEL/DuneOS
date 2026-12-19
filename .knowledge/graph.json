@@ -19647,11 +19647,6 @@
   },
   {
    "count": 1,
-   "dst": "R_XTENSA_SLOT7_OP",
-   "src": "lib/elf/include/duneos/elf.h"
-  },
-  {
-   "count": 1,
    "dst": "duneos_elf_classify_section",
    "src": "lib/elf/include/duneos/elf_parse.h"
   },
@@ -39007,6 +39002,11 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_BOARD_HOLD_LOW_PINS",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_BTN_GPIO_COUNT",
    "src": "tools/dbt/magic.py"
   },
@@ -45083,6 +45083,11 @@
   {
    "count": 1,
    "dst": "test_display_invert_must_be_a_bool",
+   "src": "tools/dbt/tests/test_m5core_board.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_display_invert_must_be_a_bool_on_a_psram_board_too",
    "src": "tools/dbt/tests/test_m5core_board.py"
   },
   {
@@ -56081,7 +56086,6 @@
    "R_XTENSA_SLOT4_OP",
    "R_XTENSA_SLOT5_OP",
    "R_XTENSA_SLOT6_OP",
-   "R_XTENSA_SLOT7_OP",
    "SCAN_EXPECT_MACHINE",
    "SCAN_RETRY_SETTLE_MS",
    "SCREEN_IDLE_MAX_TIMEOUT_S",
@@ -58188,6 +58192,7 @@
    "test_dispatch_unknown_and_errors",
    "test_display_in_legacy_spi_host_form_is_listed",
    "test_display_invert_must_be_a_bool",
+   "test_display_invert_must_be_a_bool_on_a_psram_board_too",
    "test_display_less_full_text",
    "test_display_on_another_host_is_not_listed",
    "test_display_only_app_gets_no_nfc_line",

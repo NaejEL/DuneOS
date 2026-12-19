@@ -222,6 +222,12 @@ def test_display_invert_must_be_a_bool(value, capsys):
     _boardgen_refuses(b, capsys, "display.invert")
 
 
+def test_display_invert_must_be_a_bool_on_a_psram_board_too(capsys):
+    b = _mutated(psram_size_mb=8)
+    b["display"]["invert"] = "yes"
+    _boardgen_refuses(b, capsys, "display.invert")
+
+
 def test_invert_is_refused_on_a_mipi_dsi_display(capsys):
     b = _board_yaml("guition-jc4880p443c")
     b["display"]["invert"] = False
