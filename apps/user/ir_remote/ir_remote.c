@@ -31,7 +31,7 @@ extern void duneos_exit(int code);
 #define MAX_FILES     48
 #define PATH_MAX_LEN  96
 #define MAX_RECORDS   48
-#define FILE_BUF      8192
+#define READ_BUF      1024
 #define WORD_MAX      1024
 
 #define TEXT_H 12
@@ -57,7 +57,10 @@ typedef struct {
     int      nfiles;
     int      fsel;
 
-    char             filebuf[FILE_BUF];
+    char             rdbuf[READ_BUF];
+    uint32_t         scratch[WORD_MAX];
+    uint32_t         pool[WORD_MAX];
+    size_t           pool_n;
     ir_file_record_t recs[MAX_RECORDS];
     int              nrecs;
     int              bsel;
@@ -134,34 +137,46 @@ static void scan_files(app_t *a)
     scan_dir(a, "/sd");
 }
 
+static int file_read(void *ctx, void *buf, size_t cap)
+{
+    ssize_t got = read(*(int *)ctx, buf, cap);
+    return got < 0 ? -errno : (int)got;
+}
+
 static int load_file(app_t *a, const char *path)
 {
     a->nrecs = 0;
+    a->pool_n = 0;
     int fd = open(path, O_RDONLY);
     if (fd < 0) return -1;
-    ssize_t total = 0;
-    for (;;) {
-        ssize_t got = read(fd, a->filebuf + total,
-                           sizeof(a->filebuf) - 1 - (size_t)total);
-        if (got < 0) { close(fd); return -1; }
-        if (got == 0) break;
-        total += got;
-        if (total >= (ssize_t)sizeof(a->filebuf) - 1) {
-            /* Buffer full. If a byte still remains the file is larger than we
-             * can hold: refuse it rather than parse and transmit a waveform cut
-             * mid-frame while reporting "sent". */
-            char probe;
-            if (read(fd, &probe, 1) > 0) { close(fd); return -1; }
-            break;
+
+    ir_reader_t rd;
+    if (ir_reader_init(&rd, file_read, &fd, a->rdbuf, sizeof(a->rdbuf),
+                       a->scratch, WORD_MAX) != 0) {
+        close(fd);
+        return -1;
+    }
+    ir_file_record_t rec;
+    int rc;
+    while ((rc = ir_reader_next(&rd, &rec)) > 0) {
+        if (a->nrecs >= MAX_RECORDS) { rc = -E2BIG; break; }
+        ir_file_record_t *dst = &a->recs[a->nrecs];
+        *dst = rec;
+        if (rec.type == IR_FILE_RAW) {
+            dst->raw = NULL;
+            dst->sendable = false;
+            if (rec.sendable && a->pool_n + rec.raw_n <= WORD_MAX) {
+                /* the reader reuses its array: keep this waveform in the pool */
+                dst->raw = a->pool + a->pool_n;
+                memcpy(a->pool + a->pool_n, rec.raw, rec.raw_n * sizeof(uint32_t));
+                a->pool_n += rec.raw_n;
+                dst->sendable = true;
+            }
         }
+        a->nrecs++;
     }
     close(fd);
-    a->filebuf[total] = '\0';
-
-    int n = ir_file_parse(a->filebuf, (size_t)total, a->recs, MAX_RECORDS);
-    if (n < 0) return n;
-    a->nrecs = n;
-    return 0;
+    return rc < 0 ? rc : 0;
 }
 
 /* Builds the mode2 words for a record. Returns the word count or -errno. */
@@ -170,11 +185,7 @@ static int build_words(const ir_file_record_t *rec, uint32_t *words, size_t cap)
     if (!rec->sendable) return -ENOTSUP;
     if (rec->type == IR_FILE_PARSED)
         return ir_encode(&rec->frame, words, cap);
-
-    static uint32_t durs[WORD_MAX];
-    int dn = ir_file_raw_decode(rec, durs, WORD_MAX);
-    if (dn < 0) return dn;
-    return ir_encode_raw(durs, (size_t)dn, words, cap);
+    return ir_encode_raw(rec->raw, rec->raw_n, words, cap);
 }
 
 static void transmit(app_t *a, const ir_file_record_t *rec)

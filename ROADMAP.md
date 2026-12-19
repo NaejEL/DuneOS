@@ -1121,8 +1121,8 @@ The order is deliberate: each step reuses a bus the one before it proved.
   **IR-03** (`specs/SPEC-ir-03-flipper-parity.md`) is **delivered on the host and build gates**: fourteen
   Flipper protocols, the streaming `.ir` reader, exact serializer and crash-safe edits
   (`tests/host/test_ir_decode`, `test_ir_encode`, `test_ir_file`, opt-in `irdb-corpus`), and the
-  `infrared` app (learn, name, save to `/sd/infrared`, browse, send, edit) which retires the two earlier IR apps
-  (receive and replay). Not yet: the kernel ring, long spaces and the CardPuter transmit-only board (S3), universal
+  `infrared` app (learn, name, save to `/sd/infrared`, browse, send, edit) which supersedes the two earlier IR apps
+  (receive and replay; owner step: `git rm -r apps/user/ir_read apps/user/ir_remote`, and drop them from `profiles/t-embed-full`). Not yet: the kernel ring, long spaces and the CardPuter transmit-only board (S3), universal
   remotes and the library fetch (S5). Board run open (§6 "Pending board runs").
 - [ ] **6bis.5 — nRF24 and BLE.** Lower priority. The nRF24 is a header accessory, not
   on-board; BLE is the ESP32-S3 radio DuneOS does not yet bring up. Both after the four above.

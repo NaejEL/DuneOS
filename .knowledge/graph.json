@@ -45652,7 +45652,7 @@
   },
   {
    "count": 1,
-   "dst": "test_retired_ir_apps_are_named_nowhere_that_ships_or_builds",
+   "dst": "test_ir_apps_each_keep_their_own_glyph",
    "src": "tools/dbt/tests/test_infrared_app.py"
   },
   {
@@ -55326,6 +55326,7 @@
    "apps/user/ir_read/icon.svg",
    "apps/user/ir_read/ir_read.c",
    "apps/user/ir_remote/duneos.yaml",
+   "apps/user/ir_remote/icon.svg",
    "apps/user/ir_remote/ir_remote.c",
    "apps/user/launcher/duneos.yaml",
    "apps/user/launcher/icons/cat_games.svg",
@@ -59985,6 +59986,7 @@
    "test_invert_leaves_a_keyboard_board_alone",
    "test_io_error_is_a_medium_error_and_is_not_retried",
    "test_ioctl_numbers",
+   "test_ir_apps_each_keep_their_own_glyph",
    "test_ir_is_a_marker_capability",
    "test_ir_is_presence_tested",
    "test_isr_notify_wakes_a_waiter",
@@ -60613,7 +60615,6 @@
    "test_resolve_refusals",
    "test_restore_reopens_the_last_app_of_a_full_catalogue",
    "test_resync_over_garbage",
-   "test_retired_ir_apps_are_named_nowhere_that_ships_or_builds",
    "test_reversed_defaults_off",
    "test_reversed_swaps_the_axis_direction",
    "test_rfid_addr_bounds_are_accepted",

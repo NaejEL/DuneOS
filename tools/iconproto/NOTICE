@@ -21,7 +21,9 @@ role aside). The MDI name used:
   apps/user/g_shell/icon.svg  console
   apps/user/gfx_demo/icon.svg  palette
   apps/user/i2cscope/icon.svg  serial-port
-  apps/user/infrared/icon.svg  remote-tv
+  apps/user/infrared/icon.svg  led-on
+  apps/user/ir_read/icon.svg  remote
+  apps/user/ir_remote/icon.svg  remote-tv
   apps/user/nfc_read/icon.svg  nfc-search-variant
   apps/user/radar/icon.svg  radar
   apps/user/settings/icon.svg  cog

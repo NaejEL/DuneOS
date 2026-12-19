@@ -91,7 +91,7 @@ Five PRs, each usable on its own, in this order:
    - Flipper's main menu, the learn flow with naming, Saved Remotes browse, send and edit.
    - Intents only, so it works on keyboard and rotary boards.
    - FS_WRITE, a bounded heap.
-   - `ir_read` and `ir_remote` are retired (Q2).
+   - `ir_read` and `ir_remote` are superseded (Q2); their deletion is an owner step (AC35).
 5. **S5 — Universal Remotes and the library.**
    - TV/AC/Audio/Projector sweeps with progress and abort.
    - A `dbt` command that puts Flipper-IRDB (and, opt-in, Flipper's universal assets) on the SD target.
@@ -237,8 +237,8 @@ All host criteria are checked by `make -C tests/host test` and `python3 tools/db
   - ADR 019 records the TX-only node and long spaces, plus a new ADR if Q4 or Q5 settles a design decision.
   - ROADMAP 6bis.4, the 6bis.6 capture storage and browse/replay lines, and the inventory rows at ROADMAP.md:973 and :1342 are updated, and `CHANGELOG.md` has an entry.
   - `tools/dbt/tests/test_wiki_is_product_docs.py` passes.
-- [ ] AC35 — If Q2's default is taken, `apps/user/ir_read` and `apps/user/ir_remote` are deleted.
-  - `git grep -n -E 'ir_read|ir_remote'` outside `CHANGELOG.md`, `specs/` and `docs/adr/` returns nothing.
+- [ ] AC35 — DEFERRED to the owner: `git rm -r apps/user/ir_read apps/user/ir_remote` (the harness cannot delete files). Until then both stay buildable and listed in `profiles/t-embed-full`.
+  - After the removal, `git grep -n -E 'ir_read|ir_remote'` outside `CHANGELOG.md`, `specs/` and `docs/adr/` returns nothing.
   - `dbt buildall` passes.
 
 ## Out of scope
