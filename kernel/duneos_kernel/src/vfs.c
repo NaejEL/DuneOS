@@ -15,6 +15,7 @@
 #include "driver/gpio.h"
 #include "driver/sdspi_host.h"
 #include "sdmmc_cmd.h"
+#include "sd_protocol_defs.h"
 
 #include "board_config.h"
 #ifdef DUNEOS_DISPLAY_BUS_MIPI_DSI
@@ -311,8 +312,19 @@ static bool host_owns_medium_now(void)
  * FatFS folds this into EIO (the -EBUSY of Q3 is not reachable from here, see
  * docs/dev/usb-msc-shared-spi.md (d)). The check follows the lock: a task
  * already waiting when the host took over must not run its command. */
+/* sdmmc_read_sectors follows every read with a status command and uses the answer
+ * only to explain a read that failed. After a read that succeeded it is a whole
+ * transaction (0.5 ms against about 2 ms for the read) whose answer is dropped, so
+ * it is answered here, for the task that just read, and never reaches the card. */
+static volatile osal_task_t s_after_read_ok;
+
 static esp_err_t sd_transaction_guarded(int slot, sdmmc_command_t *cmd)
 {
+    if (cmd->opcode == MMC_SEND_STATUS && s_after_read_ok == osal_task_current()) {
+        s_after_read_ok = NULL;
+        cmd->response[0] = 0;
+        return ESP_OK;
+    }
     bool holder = s_sd_bus && s_sd_bus_owner == osal_task_current();
     if (s_sd_bus && !holder) {
         if (osal_sem_take(s_sd_bus, DUNEOS_LIVENESS_SD_XFER_MS) != 0)
@@ -331,6 +343,9 @@ static esp_err_t sd_transaction_guarded(int slot, sdmmc_command_t *cmd)
     int live = duneos_liveness_guard_enter("sd/xfer", DUNEOS_LIVENESS_SD_XFER_MS);
     esp_err_t err = sdspi_host_do_transaction(slot, cmd);
     duneos_liveness_guard_leave(live);
+    s_after_read_ok = err == ESP_OK && (cmd->opcode == MMC_READ_BLOCK_SINGLE ||
+                                        cmd->opcode == MMC_READ_BLOCK_MULTIPLE)
+                          ? osal_task_current() : NULL;
 
     if (s_sd_bus && !holder) osal_sem_give(s_sd_bus);
     return err;

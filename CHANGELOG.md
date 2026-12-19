@@ -7,6 +7,10 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Changed
+
+- SD-FAST-01: every card read is one transaction shorter. ESP-IDF follows each read with a status command whose answer it uses only to explain a failed read; the kernel now answers it for the task that just read successfully, without sending it to the card (0.5 ms of about 2.5 ms per single-sector read). A CardPuter launcher move is 8-16 ms faster, and every app load, file read and icon open gains the same share. No ABI change.
+
 ### Fixed
 
 - A shell line that reached the board as exactly 64 bytes (a whole USB packet; `dbt shell run` hung on every 38-character command) waited for the next keystroke: TinyUSB armed the CDC OUT endpoint for 512 bytes, and a full-speed transfer only ends on a short packet. bspgen now sets the CDC endpoint buffer to the 64-byte packet on the ESP32-S2/S3. No ABI change.
