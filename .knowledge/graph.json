@@ -19161,6 +19161,41 @@
    "src": "specs/SPEC-net-ram-02-wifi-teardown-and-measurement-gaps.md"
   },
   {
+   "count": 1,
+   "dst": "CONFIG_DUNEOS_APP_ARENA_KB",
+   "src": "specs/SPEC-net-ram-03-m5-ram-and-teardown-gaps.md"
+  },
+  {
+   "count": 1,
+   "dst": "CONFIG_DUNEOS_EXEC_POOL_KB",
+   "src": "specs/SPEC-net-ram-03-m5-ram-and-teardown-gaps.md"
+  },
+  {
+   "count": 2,
+   "dst": "WIFI_INIT_MIN_FREE_INTERNAL",
+   "src": "specs/SPEC-net-ram-03-m5-ram-and-teardown-gaps.md"
+  },
+  {
+   "count": 2,
+   "dst": "WIFI_INIT_MIN_LARGEST_BLOCK",
+   "src": "specs/SPEC-net-ram-03-m5-ram-and-teardown-gaps.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_netif_wait_ip",
+   "src": "specs/SPEC-net-ram-03-m5-ram-and-teardown-gaps.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_wifi_ap_start",
+   "src": "specs/SPEC-net-ram-03-m5-ram-and-teardown-gaps.md"
+  },
+  {
+   "count": 1,
+   "dst": "wp_auto_connect_allowed",
+   "src": "specs/SPEC-net-ram-03-m5-ram-and-teardown-gaps.md"
+  },
+  {
    "count": 2,
    "dst": "DUNEOS_WIFI_AP_LINK_ONLY",
    "src": "specs/SPEC-net-svc-01-network-mode-and-web-services.md"
@@ -48228,6 +48263,7 @@
    "specs/SPEC-net-n3-kernel-owns-wifi-netif.md",
    "specs/SPEC-net-ram-01-network-ram-ledger.md",
    "specs/SPEC-net-ram-02-wifi-teardown-and-measurement-gaps.md",
+   "specs/SPEC-net-ram-03-m5-ram-and-teardown-gaps.md",
    "specs/SPEC-net-svc-01-network-mode-and-web-services.md",
    "specs/SPEC-nfc-01-pn532-reader.md",
    "specs/SPEC-nfc-02-flipper-level-nfc.md",
