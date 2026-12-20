@@ -6592,6 +6592,16 @@
   },
   {
    "count": 1,
+   "dst": "WIFI_INIT_CONFIG_DEFAULT",
+   "src": "docs/adr/078-third-party-stacks.md"
+  },
+  {
+   "count": 1,
+   "dst": "esp_wifi_internal_tx",
+   "src": "docs/adr/078-third-party-stacks.md"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "docs/adr/README.md"
   },
@@ -27319,6 +27329,21 @@
    "count": 2,
    "dst": "hal_wifi_tx_packet",
    "src": "specs/SPEC-wifi-ap-01-soft-ap.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-wifi-blob-01-blob-only-wifi.md"
+  },
+  {
+   "count": 1,
+   "dst": "WIFI_INIT_CONFIG_DEFAULT",
+   "src": "specs/SPEC-wifi-blob-01-blob-only-wifi.md"
+  },
+  {
+   "count": 1,
+   "dst": "esp_wifi_set_storage",
+   "src": "specs/SPEC-wifi-blob-01-blob-only-wifi.md"
   },
   {
    "count": 1,
@@ -54057,6 +54082,7 @@
    "docs/adr/074-script-interpreter-is-a-bin.md",
    "docs/adr/075-mipi-dsi-framebuffer-and-wide-screens.md",
    "docs/adr/076-companion-firmware.md",
+   "docs/adr/078-third-party-stacks.md",
    "docs/adr/README.md",
    "docs/assets/screenshots/README.md",
    "docs/assets/splash_procedural.dr",
@@ -54753,6 +54779,7 @@
    "specs/SPEC-usb-04-tembed-usb-drive-safe.md",
    "specs/SPEC-vfs-native-01.md",
    "specs/SPEC-wifi-ap-01-soft-ap.md",
+   "specs/SPEC-wifi-blob-01-blob-only-wifi.md",
    "specs/SPEC-wifiscan-01-wifi-analyser-app.md",
    "tests/board/guition-audio.yaml",
    "tests/board/m5core-01.yaml",
