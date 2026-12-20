@@ -1154,6 +1154,7 @@
 {"lang": "markdown", "lines": 162, "path": "specs/SPEC-mtp-02-stable-handles.md", "sha256": "dfc74e7a7987727c7f73d736a80a8b3fdb7f2ff69292af9799c11fb143eaf987", "size": 22783}
 {"lang": "markdown", "lines": 266, "path": "specs/SPEC-net-core-01-netdev-layer.md", "sha256": "6e417fd78db33943bac0113ed1e47040cc29b6de45228b66d4cc8f31dc1dd9c7", "size": 24858}
 {"lang": "markdown", "lines": 67, "path": "specs/SPEC-net-core-02-ethernet-on-netdev.md", "sha256": "1892fdc6d3f8cec5509ea3ee93c9ffc26ff9c6930a9bc8088f7b9780bf1ddc3d", "size": 5412}
+{"lang": "markdown", "lines": 98, "path": "specs/SPEC-net-fix-01-netdev-followups-and-ping.md", "sha256": "0cb6f72f7485b3939103c6beb00ececc33b5c666831e0b381d57758e11735953", "size": 22368}
 {"lang": "markdown", "lines": 108, "path": "specs/SPEC-net-lwip-01-stack-decision.md", "sha256": "0e5af951093bec61926693c6dd82de775fb6b1c143983166f157fb38c89057fe", "size": 12835}
 {"lang": "markdown", "lines": 45, "path": "specs/SPEC-net-n1-hal-wifi-seam.md", "sha256": "e55b57052b5545338c461228060e9668f86cdf49cc95682255322305f6214260", "size": 6103}
 {"lang": "markdown", "lines": 45, "path": "specs/SPEC-net-n2-drv-wifi-osal.md", "sha256": "e6fb50f574b4ecf183e1b056cf42669a8b8e5fee4cd3967372f3a5cd033ae3a7", "size": 6606}

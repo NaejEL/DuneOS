@@ -23281,6 +23281,51 @@
    "src": "specs/SPEC-net-core-02-ethernet-on-netdev.md"
   },
   {
+   "count": 3,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-net-fix-01-netdev-followups-and-ping.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_IF_NAMESIZE",
+   "src": "specs/SPEC-net-fix-01-netdev-followups-and-ping.md"
+  },
+  {
+   "count": 1,
+   "dst": "NETDEV_F_TRANSIENT",
+   "src": "specs/SPEC-net-fix-01-netdev-followups-and-ping.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_eth_get_info",
+   "src": "specs/SPEC-net-fix-01-netdev-followups-and-ping.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_if_nametoindex",
+   "src": "specs/SPEC-net-fix-01-netdev-followups-and-ping.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_check_user_ptr",
+   "src": "specs/SPEC-net-fix-01-netdev-followups-and-ping.md"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_supervisor_perm_permit",
+   "src": "specs/SPEC-net-fix-01-netdev-followups-and-ping.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_wifi_get_info",
+   "src": "specs/SPEC-net-fix-01-netdev-followups-and-ping.md"
+  },
+  {
+   "count": 1,
+   "dst": "missing_for_absent_driver",
+   "src": "specs/SPEC-net-fix-01-netdev-followups-and-ping.md"
+  },
+  {
    "count": 1,
    "dst": "duneos_netif_wait_ip",
    "src": "specs/SPEC-net-lwip-01-stack-decision.md"
@@ -53034,6 +53079,7 @@
    "specs/SPEC-mtp-02-stable-handles.md",
    "specs/SPEC-net-core-01-netdev-layer.md",
    "specs/SPEC-net-core-02-ethernet-on-netdev.md",
+   "specs/SPEC-net-fix-01-netdev-followups-and-ping.md",
    "specs/SPEC-net-lwip-01-stack-decision.md",
    "specs/SPEC-net-n1-hal-wifi-seam.md",
    "specs/SPEC-net-n2-drv-wifi-osal.md",
