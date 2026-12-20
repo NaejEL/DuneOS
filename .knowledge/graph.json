@@ -45566,6 +45566,7 @@
    "specs/SPEC-perm-01-fs-write-enforcement.md",
    "specs/SPEC-perm-02-read-and-device-bits.md",
    "specs/SPEC-perm-03-console-vfs-paths.md",
+   "specs/SPEC-pinmux-01-shared-port-functions.md",
    "specs/SPEC-port-inv-01-port-inventory.md",
    "specs/SPEC-port-p4-01-guition-headless.md",
    "specs/SPEC-port-p4-02-sdmmc.md",
