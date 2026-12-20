@@ -106,6 +106,9 @@ network:
     tcp_connection: { value: 6144, source: estimate, date: 2026-12-20, basis: "TCP_WND 2880 + TCP_SND_BUF 2880 (sdkconfig.defaults) plus a segment queue, upper bound" }
     ap_station: { value: 2048, source: estimate, date: 2026-12-20, basis: "one hostap station entry, its DHCP lease and one set of PTK/GTK keys, rounded up" }
     in_flight: { value: 25600, source: computed, date: 2026-12-20, commit: "96e9f731", note: "ESP_WIFI_DYNAMIC_RX_BUFFER_NUM 8 + DYNAMIC_TX_BUFFER_NUM 8, 1600 B each, the most the radio can hold while traffic flows (sdkconfig.defaults:80-120)" }
+  permanent:
+    lwip_tcpip_thread: { value: 4024, source: measured, date: 2026-12-20, commit: "ecb4eb1f", note: "the lwIP start row of the netmem record on cardputer-full: the TCP/IP thread has no stop in lwIP, so it stays once started" }
+    nvs_and_event_loop: { value: 1024, source: estimate, date: 2026-12-20, basis: "a placeholder bound for NVS init plus the default event loop (its task and queue), kept after the driver is released because other services may use them; unmeasured, the NET-RAM-02 board run measures it" }
   psram:
     wifi_blob: { value: "no", source: computed, date: 2026-12-20, commit: "96e9f731", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }
     esp_wifi: { value: "no", source: computed, date: 2026-12-20, commit: "96e9f731", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }

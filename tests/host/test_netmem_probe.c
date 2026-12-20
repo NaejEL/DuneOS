@@ -67,8 +67,12 @@ static void test_source_and_conns(void)
     CHECK_INT(parse(&a, 5, no_time), -EINVAL);
     char *host[] = { "test_netmem", "source", "example.com", "5601", "5" };
     CHECK_INT(parse(&a, 5, host), -EINVAL);
-    char *long_run[] = { "test_netmem", "source", "10.0.0.1", "5601", "121" };
+    char *long_run[] = { "test_netmem", "source", "10.0.0.1", "5601", "601" };
     CHECK_INT(parse(&a, 5, long_run), -EINVAL);
+    char *longest[] = { "test_netmem", "source", "10.0.0.1", "5601", "600" };
+    CHECK_INT(parse(&a, 5, longest), 0);
+    CHECK_INT(a.seconds, 600);
+    CHECK_INT(PROBE_MAX_SECONDS, 600);
 
     char *conns[] = { "test_netmem", "conns", "10.0.0.1", "5601", "2" };
     CHECK_INT(parse(&a, 5, conns), 0);

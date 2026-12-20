@@ -12,7 +12,7 @@ typedef enum {
 
 #define PROBE_MAX_SOCKETS  16
 #define PROBE_MAX_CONNS    4
-#define PROBE_MAX_SECONDS  120
+#define PROBE_MAX_SECONDS  600
 #define PROBE_DEFAULT_PORT 5601
 
 typedef struct {

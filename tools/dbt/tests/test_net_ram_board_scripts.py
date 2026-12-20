@@ -1,8 +1,10 @@
-"""NET-RAM-01 AC20 — the board scripts of the network ledger are safe to run unattended.
+"""The board scripts of the network ledger are safe to run unattended.
 
-A script under tests/board/net_ram_*.yaml or tests/board/net_tune/** never names the
-known-networks file, a credential, or a command that drives a motor, a bus, a pin or the
-speaker. Reads the git index (LEG-38).
+A script under tests/board/net_ram_*.yaml, tests/board/net_tune/** or net-fix-01.yaml never names
+the saved-networks list, a credential, or a command that drives a motor, a bus, a pin or the
+speaker; it never starts the access point with `start` (a shell child dies with the session), runs
+a probe longer than the probe accepts, saves a network with `iw join` without `--temp`, calls
+`iw reconnect`, or scans and joins without the daemon running. Reads the git index (LEG-38).
 """
 
 import re
@@ -11,7 +13,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
-FORBIDDEN = ("known.yaml", "psk", "passphrase", "i2c", "gpio", "bala", "motor", "/dev/dsp",
+FORBIDDEN = ("known", "psk", "passphrase", "i2c", "gpio", "bala", "motor", "/dev/dsp",
              "tone", "play")
 
 
@@ -23,12 +25,39 @@ def _git(*args: str) -> str:
 def _scripts() -> list[str]:
     return [p for p in _git("ls-files", "tests/board").splitlines()
             if re.fullmatch(r"tests/board/net_ram_[^/]+\.yaml", p)
-            or p.startswith("tests/board/net_tune/")]
+            or p.startswith("tests/board/net_tune/")
+            or p == "tests/board/net-fix-01.yaml"]
 
 
-def audit(text: str) -> list[str]:
+def _probe_max_seconds() -> int:
+    header = _git("show", ":apps/user/test_netmem/probe_core.h")
+    return int(re.search(r"#define\s+PROBE_MAX_SECONDS\s+(\d+)", header).group(1))
+
+
+def _commands(text: str) -> list[str]:
+    return [m.group(1).strip() for m in re.finditer(r"^\s*command:\s*(.+)$", text, re.M)]
+
+
+def audit(text: str, max_seconds: int = 600) -> list[str]:
     lowered = text.lower()
-    return [word for word in FORBIDDEN if word in lowered]
+    found = [word for word in FORBIDDEN if word in lowered]
+    daemon_up = False
+    for cmd in _commands(text):
+        if re.match(r"start\s+ap_smoke\b", cmd):
+            found.append("start ap_smoke")
+        if re.match(r"run\s+test_netmem\s+(sink|source|conns)\b", cmd):
+            last = cmd.split()[-1]
+            if last.isdigit() and int(last) > max_seconds:
+                found.append("probe duration")
+        if cmd.startswith("run -b wifi_daemon"):
+            daemon_up = True
+        if re.match(r"iw\s+join\b", cmd) and "--temp" not in cmd:
+            found.append("iw join without --temp")
+        if re.match(r"iw\s+reconnect\b", cmd):
+            found.append("iw reconnect")
+        if re.match(r"iw\s+(scan|join)\b", cmd) and not daemon_up:
+            found.append("iw without the daemon")
+    return found
 
 
 def test_the_audit_sees_the_variants_and_the_board_scripts():
@@ -39,7 +68,7 @@ def test_the_audit_sees_the_variants_and_the_board_scripts():
 
 
 def test_no_script_names_a_credential_a_bus_a_pin_or_a_sound():
-    offenders = {p: audit(_git("show", f":{p}")) for p in _scripts()}
+    offenders = {p: audit(_git("show", f":{p}"), _probe_max_seconds()) for p in _scripts()}
     offenders = {p: words for p, words in offenders.items() if words}
     assert not offenders, offenders
 
@@ -49,3 +78,20 @@ def test_the_audit_catches_each_forbidden_word():
     for word in FORBIDDEN:
         assert word in audit(f"cat /etc/{word} now")
     assert audit("ap_smoke net-ram-test --open") == []
+
+
+def test_the_audit_catches_each_unattended_hazard():
+    daemon = "command: run -b wifi_daemon\n"
+    assert "start ap_smoke" in audit("command: start ap_smoke x --open\n")
+    assert "probe duration" in audit("command: run test_netmem sink 5601 601\n")
+    assert audit("command: run test_netmem sink 5601 600\n") == []
+    assert "probe duration" in audit("command: run test_netmem source 10.0.0.2 5601 900\n")
+    assert "iw join without --temp" in audit(daemon + "command: iw join net\n")
+    assert "iw reconnect" in audit(daemon + "command: iw reconnect\n")
+    assert "iw without the daemon" in audit("command: iw scan\n")
+    assert "iw without the daemon" in audit("command: iw join --temp net\n")
+    assert audit(daemon + "command: iw scan\ncommand: iw join --temp net\n") == []
+
+
+def test_the_probe_limit_is_read_from_the_header():
+    assert _probe_max_seconds() == 600

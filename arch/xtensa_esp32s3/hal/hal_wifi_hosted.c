@@ -370,6 +370,11 @@ int hal_wifi_stop(void)
     return 0;
 }
 
+int hal_wifi_deinit(void)
+{
+    return -EOPNOTSUPP;
+}
+
 int hal_wifi_get_mac(uint8_t mac[6])
 {
     if (!mac) return -EINVAL;

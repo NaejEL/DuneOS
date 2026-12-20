@@ -468,7 +468,8 @@ def test_reboot_and_usbmode_are_in_flash(name):
 # USB-Serial/JTAG peripheral for usbmode to switch. The exemption is checked against
 # board.yaml below so it cannot outlive that fact.
 USBMODE_EXEMPT = {"kincony-a16-default": "kincony-A16",
-                  "m5stack-core-default": "m5stack-core"}
+                  "m5stack-core-default": "m5stack-core",
+                  "m5stack-core-netram": "m5stack-core"}
 
 
 def _shell_profiles_that_are_not_recovery() -> list[str]:

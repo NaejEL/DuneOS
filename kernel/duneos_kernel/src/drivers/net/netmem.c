@@ -21,6 +21,10 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#ifdef NETMEM_LWIPSTATS
+#include "lwipstats.h"
+#endif
+
 #define TAG "duneos/netmem"
 
 #ifndef NETMEM_FILE
@@ -51,6 +55,9 @@ static uint32_t internal_free(size_t *largest)
 /* Called with the record locked. */
 static void publish(void)
 {
+#ifdef NETMEM_LWIPSTATS
+    lwipstats_publish();
+#endif
     int fd = open(NETMEM_FILE, O_WRONLY);
     if (fd < 0) return;
     ssize_t n = write(fd, &s_rec, sizeof(s_rec));
@@ -111,6 +118,10 @@ int netmem_create(void)
     if (!s_lock) s_lock = osal_mutex_create();
     mkdir(AMBIENT_STATE_DIR, 0755);
     rec_lock();
+#ifdef NETMEM_LWIPSTATS
+    int srv = lwipstats_create();
+    if (srv != 0) klog_w(TAG, "cannot create %s: %d", AMBIENT_LWIPSTATS_PATH, srv);
+#endif
     int fd = open(NETMEM_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     int err = fd < 0 ? -errno : 0;
     ssize_t n = fd < 0 ? -1 : write(fd, &s_rec, sizeof(s_rec));

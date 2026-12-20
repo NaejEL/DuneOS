@@ -2,7 +2,7 @@
 # flashing that variant (headless):
 #   python3 tools/dbt.py flash kernel --net-tune dyn_rx_4 --port <port>
 #   python3 tools/dbt.py shell script tests/board/net_ram_tune.yaml --usb <port> --log net-ram-<variant>.log
-# The peer runs `run test_netmem sink 5601 400` first; replace PEER_IP with its address. Per variant
+# The peer runs `run test_netmem sink 5601 400` first (the probe accepts up to 600 s); replace PEER_IP with its address. Per variant
 # the log gives: internal free and largest, idle and associated; the in-flight peak and the TCP
 # throughput of the source and sink lines; and whether one station of the open test AP gets `GET /` from
 # ap_smoke (a station fetches it from the peer, see tests/board/net_ram_peer.yaml). A knob that
@@ -12,7 +12,12 @@ steps:
   - kind: wait_prompt
     timeout: 60
   - kind: run
-    command: iw reconnect
+    command: run -b wifi_daemon
+    status: 0
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: iw join --temp net-ram-peer
     status: 0
     timeout: 60
   - kind: sleep
@@ -36,7 +41,8 @@ steps:
     command: iw disconnect
     status: 0
   - kind: run
-    command: start ap_smoke net-ram-test --open
+    command: run -b ap_smoke net-ram-test --open
+    status: 0
   - kind: sleep
     seconds: 45
   - kind: run
@@ -44,6 +50,9 @@ steps:
     status: 0
   - kind: run
     command: kill ap_smoke
+  - kind: run
+    command: stop wifi_daemon
+    status: 0
   - kind: klog
     this_boot: true
     alerts: none

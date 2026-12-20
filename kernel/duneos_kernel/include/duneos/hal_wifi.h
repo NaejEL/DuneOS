@@ -187,6 +187,15 @@ int hal_wifi_survey(hal_wifi_ap_info_t *out, size_t max, int *count, bool passiv
 /* Stop the radio (after hal_wifi_disconnect()). Not an error when already stopped. */
 int hal_wifi_stop(void);
 
+/*
+ * Stop the radio and release the driver's own memory: the inverse of
+ * hal_wifi_init() for the WiFi driver alone (the shared services hal_wifi_init()
+ * started stay up). Not an error when the driver is not initialised. A later
+ * hal_wifi_init() brings it back. -EOPNOTSUPP on a backend that cannot give the
+ * driver back, which then stays initialised.
+ */
+int hal_wifi_deinit(void);
+
 /* Read the station interface's MAC address into mac. */
 int hal_wifi_get_mac(uint8_t mac[6]);
 

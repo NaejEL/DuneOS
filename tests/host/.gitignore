@@ -250,3 +250,6 @@ test_netmem_probe
 test_netmem.out
 test_netmem_silent.out
 netmem_host.o
+test_wifi_policy
+test_iw_join
+test_lwipstats

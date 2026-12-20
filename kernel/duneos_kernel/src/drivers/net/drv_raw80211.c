@@ -24,8 +24,10 @@
 #include "duneos/raw80211_ioctl.h"
 #include "duneos/klog.h"
 #include "duneos/hal_wifi.h"
+#include "duneos/net_stack.h"
 
 #include <errno.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -33,6 +35,7 @@
 
 typedef struct {
     uint8_t iface;   /* DUNEOS_WIFI_IF_STA or DUNEOS_WIFI_IF_AP */
+    bool    holds;   /* this descriptor holds the radio up */
 } raw80211_priv_t;
 
 _Static_assert(sizeof(raw80211_priv_t) <= DUNEOS_DEV_PRIV_SIZE,
@@ -43,6 +46,7 @@ static int raw80211_open(duneos_devfd_t *fd, int flags)
     (void)flags;
     raw80211_priv_t *p = (raw80211_priv_t *)fd->priv;
     p->iface = DUNEOS_WIFI_IF_STA;
+    p->holds = false;
 
     /* The backend rejects a frame with "not started" if WiFi is not
      * initialised; catch it early here. */
@@ -50,6 +54,21 @@ static int raw80211_open(duneos_devfd_t *fd, int flags)
         klog_w(TAG, "open: WiFi not started — call duneos_wifi_init() first");
         errno = ENODEV;
         return -1;
+    }
+    if (duneos_wifi_raw_acquire() != 0) {
+        errno = ENODEV;
+        return -1;
+    }
+    p->holds = true;
+    return 0;
+}
+
+static int raw80211_close(duneos_devfd_t *fd)
+{
+    raw80211_priv_t *p = (raw80211_priv_t *)fd->priv;
+    if (p->holds) {
+        p->holds = false;
+        duneos_wifi_raw_release();
     }
     return 0;
 }
@@ -91,6 +110,7 @@ static int raw80211_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
 static const duneos_dev_driver_t s_drv_raw80211 = {
     .name  = "raw80211",
     .open  = raw80211_open,
+    .close = raw80211_close,
     .write = raw80211_write,
     .ioctl = raw80211_ioctl,
 };

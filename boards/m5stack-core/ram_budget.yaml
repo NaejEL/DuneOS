@@ -100,6 +100,9 @@ network:
     tcp_connection: { value: 6144, source: estimate, date: 2026-12-20, basis: "TCP_WND 2880 + TCP_SND_BUF 2880 (sdkconfig.defaults) plus a segment queue, upper bound" }
     ap_station: { value: 2048, source: estimate, date: 2026-12-20, basis: "one hostap station entry, its DHCP lease and one set of PTK/GTK keys, rounded up" }
     in_flight: { value: 25600, source: computed, date: 2026-12-20, commit: "8ea19e72", note: "ESP_WIFI_DYNAMIC_RX_BUFFER_NUM 8 + DYNAMIC_TX_BUFFER_NUM 8, 1600 B each, the most the radio can hold while traffic flows (sdkconfig.defaults:80-120)" }
+  permanent:
+    lwip_tcpip_thread: { value: 4024, source: estimate, date: 2026-12-20, basis: "the CardPuter measured lwIP start row (4024 B, ecb4eb1f): same lwIP and same thread stack; the NET-RAM-02 board run measures this board" }
+    nvs_and_event_loop: { value: 1024, source: estimate, date: 2026-12-20, basis: "a placeholder bound for NVS init plus the default event loop (its task and queue), kept after the driver is released because other services may use them; unmeasured, the NET-RAM-02 board run measures it" }
   psram:
     wifi_blob: { value: "no", source: computed, date: 2026-12-20, commit: "8ea19e72", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }
     esp_wifi: { value: "no", source: computed, date: 2026-12-20, commit: "8ea19e72", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }
@@ -117,3 +120,9 @@ network:
     mdns: { value: "no", source: computed, date: 2026-12-20, commit: "8ea19e72", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }
     net_svc_daemons: { value: "no", source: computed, date: 2026-12-20, commit: "8ea19e72", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }
     httpd_connection: { value: "no", source: computed, date: 2026-12-20, commit: "8ea19e72", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }
+known_shortfalls:
+  - profile: m5stack-core-netram
+    row: "NET network"
+    reason: "the measurement profile starts ap_smoke, so its network scenario is apsta, and the largest block an access point leaves on this board has no figure yet"
+    tracked_by: NET-RAM-02
+    measured: "none: the largest block left by the soft-AP is unmeasured on the M5Stack Core (internal free in apsta is a 50176 B estimate); the AC17 and AC18 board runs measure it"
