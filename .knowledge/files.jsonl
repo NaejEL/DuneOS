@@ -1230,6 +1230,7 @@
 {"lang": "markdown", "lines": 45, "path": "specs/SPEC-net-n2-drv-wifi-osal.md", "sha256": "e6fb50f574b4ecf183e1b056cf42669a8b8e5fee4cd3967372f3a5cd033ae3a7", "size": 6606}
 {"lang": "markdown", "lines": 46, "path": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md", "sha256": "8526d1f3f7f04e5006623c59a1b9de5b58fafb0a3e95b6128cce8bb3eb44602a", "size": 4354}
 {"lang": "markdown", "lines": 336, "path": "specs/SPEC-net-ram-01-network-ram-ledger.md", "sha256": "30e914de40ecc4c5538e15a088e238f510441abb8857a69ffe713f00ce87a65c", "size": 38890}
+{"lang": "markdown", "lines": 255, "path": "specs/SPEC-net-ram-02-wifi-teardown-and-measurement-gaps.md", "sha256": "df65d21463f53a7cb3fe6bfa4795fff3195b7ea54b03483c95211225aeec5046", "size": 24656}
 {"lang": "markdown", "lines": 311, "path": "specs/SPEC-net-svc-01-network-mode-and-web-services.md", "sha256": "5cfe6e4fc71c5fe40ccdbba636d3386f6ea679fe13696abf29190e35c933594a", "size": 24154}
 {"lang": "markdown", "lines": 150, "path": "specs/SPEC-nfc-01-pn532-reader.md", "sha256": "2782d93671eed8946e107747fe5a0badee201882ba8d609f4aa9eb5002a530c9", "size": 20816}
 {"lang": "markdown", "lines": 224, "path": "specs/SPEC-nfc-02-flipper-level-nfc.md", "sha256": "f9ab7e4e60f42f273a8f97c193e0f34630f66cd2736c312318dee0a01edf78bf", "size": 31047}
