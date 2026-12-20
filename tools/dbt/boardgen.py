@@ -469,6 +469,16 @@ def _ir_block(board: dict, lines: list[str]) -> None:
     lines.append("")
 
 
+def _ledstrip_block(board: dict, lines: list[str]) -> None:
+    """The node the kernel registers for the first addressable strip of `leds:`."""
+    from .capabilities import board_has_ledstrip
+    if not board_has_ledstrip(board):
+        return
+    lines.append("/* ----- ledstrip (kernel /dev/ledstrip0) ----- */")
+    lines.append('#define DUNEOS_LEDSTRIP_DEV          "/dev/ledstrip0"')
+    lines.append("")
+
+
 def _storage_block(board: dict, lines: list[str]) -> None:
     has_sd = board_facts.has_sd(board)
     lines.append("/* ----- storage ----- */")
@@ -500,6 +510,7 @@ CAPABILITY_TO_BLOCKS = {
     "ir":      (_ir_block,),
     "ir_rx":   (_ir_block,),
     "ir_tx":   (_ir_block,),
+    "ledstrip": (_ledstrip_block,),
 }
 
 

@@ -148,7 +148,13 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
     - id: status | ...
       pin: N
       active_high: true|false
-      type: gpio | ws2812    (optional, default gpio)
+      type: gpio | ws2812 | sk6812   (optional, default gpio)
+      size: N                (strips only, 1..512, default 1)
+      order: grb | rgb | brg | rbg | gbr | bgr   (strips only, default grb)
+      max_brightness: N      (strips only, 1..255, default 255)
+      max_ma: N              (strips only, current budget, default 100)
+                             A ws2812/sk6812 entry enables /dev/ledstrip<N>
+                             (CONFIG_DUNEOS_DRV_LEDSTRIP), N in declaration order.
 
 Requirements:
     pip install pyyaml
@@ -921,6 +927,84 @@ def _dsi_display_defines(disp: dict) -> list:
     return lines
 
 
+LED_TYPES = ("gpio", "ws2812", "sk6812")
+LED_STRIP_TYPES = ("ws2812", "sk6812")
+LED_KEYS = ("id", "pin", "active_high", "type", "size", "order", "max_brightness", "max_ma")
+# Values shared with lib/ledstrip/include/duneos/ledstrip_core.h (test_bspgen_leds.py compares them).
+LED_CHIP_IDS = {"ws2812": 0, "sk6812": 1}
+LED_ORDER_IDS = {"grb": 0, "rgb": 1, "brg": 2, "rbg": 3, "gbr": 4, "bgr": 5}
+LED_STRIP_MAX_SIZE = 512
+LED_STRIP_MAX_COUNT = 4
+LED_DEFAULT_MAX_MA = 100
+
+
+def led_strips(board: dict) -> list:
+    return [led for led in board.get("leds") or [] if led.get("type") in LED_STRIP_TYPES]
+
+
+def validate_leds(board: dict, yaml_path: Path) -> None:
+    leds = board.get("leds")
+    if leds is None:
+        return
+    if not isinstance(leds, list):
+        die(f"'{yaml_path}' leds must be a list of entries, got {leds!r}.")
+    seen = set()
+    for i, led in enumerate(leds):
+        where = f"'{yaml_path}' leds[{i}]"
+        if not isinstance(led, dict):
+            die(f"{where} must be a mapping, got {led!r}.")
+        unknown = sorted(str(k) for k in led if k not in LED_KEYS)
+        if unknown:
+            die(f"{where} declares unknown key(s): {', '.join(unknown)}. "
+                f"Valid: {', '.join(LED_KEYS)}")
+        lid = led.get("id")
+        if not isinstance(lid, str) or not lid:
+            die(f"{where}.id must be a non-empty name, got {lid!r}.")
+        if lid in seen:
+            die(f"{where}.id {lid!r} is declared twice.")
+        seen.add(lid)
+        typ = led.get("type", "gpio")
+        if typ not in LED_TYPES:
+            hint = (" RGBW strips are not supported." if isinstance(typ, str) and "rgbw" in typ.lower()
+                    else "")
+            die(f"{where}.type must be one of {', '.join(LED_TYPES)}, got {typ!r}.{hint}")
+        strip = typ in LED_STRIP_TYPES
+        if not strip:
+            for key in ("size", "order", "max_brightness", "max_ma"):
+                if key in led:
+                    die(f"{where}.{key} is set but type is {typ!r}: only ws2812 and sk6812 take it.")
+            continue
+        size = led.get("size", 1)
+        if isinstance(size, bool) or not isinstance(size, int) or not 1 <= size <= LED_STRIP_MAX_SIZE:
+            die(f"{where}.size must be an integer in 1..{LED_STRIP_MAX_SIZE}, got {size!r}.")
+        order = led.get("order", "grb")
+        if order not in LED_ORDER_IDS:
+            hint = (" RGBW orders are not supported." if isinstance(order, str) and "w" in order.lower()
+                    else "")
+            die(f"{where}.order must be one of {', '.join(LED_ORDER_IDS)}, got {order!r}.{hint}")
+        mb = led.get("max_brightness", 255)
+        if isinstance(mb, bool) or not isinstance(mb, int) or not 1 <= mb <= 255:
+            die(f"{where}.max_brightness must be an integer in 1..255, got {mb!r}.")
+        ma = led.get("max_ma", LED_DEFAULT_MAX_MA)
+        if isinstance(ma, bool) or not isinstance(ma, int) or not 1 <= ma <= 65535:
+            die(f"{where}.max_ma must be an integer in 1..65535, got {ma!r}.")
+        if led.get("active_high", True) is not True:
+            die(f"{where}.active_high is {led['active_high']!r} on a {typ}: a strip has no polarity.")
+        pin = led.get("pin")
+        if isinstance(pin, bool) or not isinstance(pin, int) or pin < 0:
+            die(f"{where}.pin must be a GPIO number, got {pin!r}.")
+        for other_pin, owner in _declared_pins(
+                {k: v for k, v in board.items() if k != "leds"}, ""):
+            if other_pin == pin:
+                die(f"{where}.pin: GPIO{pin} is also claimed by {owner}.")
+        for j, other in enumerate(leds):
+            if j != i and isinstance(other, dict) and other.get("pin") == pin:
+                die(f"{where}.pin: GPIO{pin} is also claimed by leds[{j}].")
+    if len(led_strips(board)) > LED_STRIP_MAX_COUNT:
+        die(f"'{yaml_path}' declares more than {LED_STRIP_MAX_COUNT} addressable strips "
+            f"(the kernel node table holds {LED_STRIP_MAX_COUNT}).")
+
+
 def validate(board: dict, yaml_path: Path) -> None:
     for k in REQUIRED_BOARD_KEYS:
         if k not in board:
@@ -947,6 +1031,7 @@ def validate(board: dict, yaml_path: Path) -> None:
     validate_display(board, yaml_path)
     validate_backlight(board, yaml_path)
     validate_companions(board, yaml_path)
+    validate_leds(board, yaml_path)
 
     i2c_buses = board.get("i2c") or []
     if i2c_buses:
@@ -1683,6 +1768,21 @@ def generate(board: dict) -> str:
             lines.append(_define(f"DUNEOS_LED_{lid}_WS2812", 1))
         lines.append("")
 
+    strips = led_strips(board)
+    if strips:
+        lines += ["/* ---------- Addressable strips (/dev/ledstrip<N>, declaration order) ---------- */",
+                  _define("DUNEOS_LEDSTRIP_COUNT", len(strips))]
+        for n, led in enumerate(strips):
+            lines += [
+                _define(f"DUNEOS_LEDSTRIP{n}_PIN", led["pin"]),
+                _define(f"DUNEOS_LEDSTRIP{n}_SIZE", led.get("size", 1)),
+                _define(f"DUNEOS_LEDSTRIP{n}_CHIP", LED_CHIP_IDS[led["type"]]),
+                _define(f"DUNEOS_LEDSTRIP{n}_ORDER", LED_ORDER_IDS[led.get("order", "grb")]),
+                _define(f"DUNEOS_LEDSTRIP{n}_MAX_BRIGHTNESS", led.get("max_brightness", 255)),
+                _define(f"DUNEOS_LEDSTRIP{n}_MAX_MA", led.get("max_ma", LED_DEFAULT_MAX_MA)),
+            ]
+        lines.append("")
+
     return "\n".join(lines)
 
 
@@ -2015,6 +2115,9 @@ def generate_sdkconfig_board(board: dict) -> str:
 
     if "logic" in board:
         lines += ["CONFIG_DUNEOS_DRV_LOGIC=y", ""]
+
+    if led_strips(board):
+        lines += ["CONFIG_DUNEOS_DRV_LEDSTRIP=y", ""]
 
     if "ir" in board:
         lines += ["CONFIG_DUNEOS_DRV_IR=y"]
