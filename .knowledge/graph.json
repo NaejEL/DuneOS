@@ -24711,6 +24711,96 @@
    "src": "specs/SPEC-mtp-02-stable-handles.md"
   },
   {
+   "count": 2,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-net-core-01-netdev-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_PERM_NET_RAW",
+   "src": "specs/SPEC-net-core-01-netdev-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_STOP_DEFER_MAX_MS",
+   "src": "specs/SPEC-net-core-01-netdev-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_STOP_GRACE_MS",
+   "src": "specs/SPEC-net-core-01-netdev-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "WIFI_AP_MIN_FREE_INTERNAL",
+   "src": "specs/SPEC-net-core-01-netdev-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_eth_get_info",
+   "src": "specs/SPEC-net-core-01-netdev-layer.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_net_stack_up",
+   "src": "specs/SPEC-net-core-01-netdev-layer.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_netif_wait_ip",
+   "src": "specs/SPEC-net-core-01-netdev-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_sock_task_reap",
+   "src": "specs/SPEC-net-core-01-netdev-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_exit_is_immediate",
+   "src": "specs/SPEC-net-core-01-netdev-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_io_enter",
+   "src": "specs/SPEC-net-core-01-netdev-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_wifi_ap_stop",
+   "src": "specs/SPEC-net-core-01-netdev-layer.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_wifi_get_info",
+   "src": "specs/SPEC-net-core-01-netdev-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "hal_lwip_dhcps_start",
+   "src": "specs/SPEC-net-core-01-netdev-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "netifapi_netif_set_default",
+   "src": "specs/SPEC-net-core-01-netdev-layer.md"
+  },
+  {
+   "count": 1,
+   "dst": "ETH_GET_LINK_STATUS",
+   "src": "specs/SPEC-net-core-02-ethernet-on-netdev.md"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_eth_get_info",
+   "src": "specs/SPEC-net-core-02-ethernet-on-netdev.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_net_stack_up",
+   "src": "specs/SPEC-net-core-02-ethernet-on-netdev.md"
+  },
+  {
    "count": 1,
    "dst": "duneos_netif_wait_ip",
    "src": "specs/SPEC-net-lwip-01-stack-decision.md"
@@ -24804,6 +24894,26 @@
    "count": 2,
    "dst": "hal_wifi_tx_packet",
    "src": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_WIFI_AP_OPEN",
+   "src": "specs/SPEC-net-svc-01-network-mode-and-web-services.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_data_path_lookup",
+   "src": "specs/SPEC-net-svc-01-network-mode-and-web-services.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_wifi_ap_status",
+   "src": "specs/SPEC-net-svc-01-network-mode-and-web-services.md"
+  },
+  {
+   "count": 1,
+   "dst": "known_yaml_store_lookup",
+   "src": "specs/SPEC-net-svc-01-network-mode-and-web-services.md"
   },
   {
    "count": 2,
@@ -54660,10 +54770,13 @@
    "specs/SPEC-magic-05-adc-calibrated-mv.md",
    "specs/SPEC-mem-01-launch-memory.md",
    "specs/SPEC-mtp-02-stable-handles.md",
+   "specs/SPEC-net-core-01-netdev-layer.md",
+   "specs/SPEC-net-core-02-ethernet-on-netdev.md",
    "specs/SPEC-net-lwip-01-stack-decision.md",
    "specs/SPEC-net-n1-hal-wifi-seam.md",
    "specs/SPEC-net-n2-drv-wifi-osal.md",
    "specs/SPEC-net-n3-kernel-owns-wifi-netif.md",
+   "specs/SPEC-net-svc-01-network-mode-and-web-services.md",
    "specs/SPEC-nfc-01-pn532-reader.md",
    "specs/SPEC-nfc-02-flipper-level-nfc.md",
    "specs/SPEC-nfc-usb-01-pn532-usb-relay.md",
