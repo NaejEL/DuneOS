@@ -2,9 +2,9 @@
 
 #define TWO_PI 6.2831853f
 
-/* rad^2/s, rad^2/s and rad^2: process noise of the angle and of the gyro bias, and
- * the variance of an accelerometer lean that is 2 deg off by the robot's own
- * acceleration (the dominant error while balancing). */
+/* rad^2/s, (rad/s)^2/s and rad^2: process noise of the angle and of the gyro bias, and
+ * the variance of an accelerometer lean that is about 5.7 deg (0.1 rad) off by the robot's
+ * own acceleration (the dominant error while balancing). */
 #define KF_Q_ANGLE  1.0e-6f
 #define KF_Q_BIAS   1.0e-8f
 #define KF_R_MEAS   1.0e-2f

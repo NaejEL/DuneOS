@@ -21,7 +21,8 @@
 #define M5BALA_PWM_MAX    255
 #define M5BALA_STOP_TRIES 3
 
-/* One read's counts above this are not a robot: 0.3 s at a wheel turning 20 rev/s. */
+/* One read's counts above this are not a robot: 0.3 s at the no-load wheel speed
+ * (20 rad/s, 2000 counts per turn: about 1900 counts), plus margin. */
 #define M5BALA_COUNT_BOUND  3000
 
 /* Clamp to +-M5BALA_PWM_MAX and write both motors. */

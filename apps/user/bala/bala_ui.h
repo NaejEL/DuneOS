@@ -40,7 +40,7 @@ typedef struct {
     ui_t      *ui;
     uint16_t   w, h;
     int        bar_h;
-    char       shown[BALA_UI_FIELDS][28];
+    char       shown[BALA_UI_FIELDS][48];
     int        shown_tilt, shown_out_l, shown_out_r;
     ui_action_menu_t menu;
     ui_action_t      items[BALA_M_COUNT];

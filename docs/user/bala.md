@@ -50,7 +50,7 @@ off the ground while balancing. A fall can be armed again; a fault needs the app
 | --- | --- | --- |
 | A (previous) | trim -0.1 degree | move up |
 | C (next) | trim +0.1 degree | move down |
-| B (validate) | none | choose |
+| B (validate) | open the menu | choose |
 | Hold B | open the menu | |
 | Back (hold A or C) | disable the motors if they are on, else exit | close the menu |
 

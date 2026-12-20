@@ -183,7 +183,7 @@ static void *control_main(void *arg)
     struct timespec next;
     clock_gettime(CLOCK_MONOTONIC, &next);
     uint32_t prev = now_us(), dt_max = 0, overruns = 0, i2c_err = 0;
-    int last0 = 0, last1 = 0;
+    int last0 = 0, last1 = 0, want0 = 0, want1 = 0;
     bool write_ok = true, was_live = false;
     bala_ctrl_out_t out;
     memset(&out, 0, sizeof(out));
@@ -264,14 +264,23 @@ static void *control_main(void *arg)
 
         bala_mode_t before = c.mode;
         bala_ctrl_step(&c, &in, &out);
+        /* A failed write is retried every cycle until it lands: write_ok gates in.i2c_ok, so the
+         * controller computes nothing while it is false, and a lost zero would leave the base
+         * driving with the last PWM it accepted. */
+        bool write = !write_ok;
         if (out.computed) {
-            bool live = out.m0 != 0 || out.m1 != 0;
-            if (live || was_live || out.m0 != last0 || out.m1 != last1) {
-                write_ok = m5bala_set_motors(hw->base_fd, out.m0, out.m1) == 0;
-                last0 = out.m0;
-                last1 = out.m1;
-                was_live = live;
-                if (!write_ok) i2c_err++;
+            write = write || out.m0 != 0 || out.m1 != 0 || was_live || out.m0 != last0 || out.m1 != last1;
+            want0 = out.m0;
+            want1 = out.m1;
+        }
+        if (write) {
+            write_ok = m5bala_set_motors(hw->base_fd, want0, want1) == 0;
+            if (write_ok) {
+                last0 = want0;
+                last1 = want1;
+                was_live = want0 != 0 || want1 != 0;
+            } else {
+                i2c_err++;
             }
         }
 

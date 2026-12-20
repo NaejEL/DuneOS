@@ -32,13 +32,16 @@ host board.
 ```c
 int  m5bala_set_motors(int fd, int m0, int m1);      /* clamped to +-255 */
 int  m5bala_read_counts(int fd, int *e0, int *e1);   /* -EIO on an implausible reply */
+int  m5bala_probe(int fd);                           /* 0 when the base acknowledges */
 bool m5bala_reply_plausible(const uint8_t raw[4]);
 int  m5bala_stop(int fd);                            /* zero, up to 3 tries */
 ```
 
 All return 0 or `-errno`. A reply of four `0xFF` bytes, or a count above
 `M5BALA_COUNT_BOUND`, is not counts and is refused with `-EIO` with the outputs untouched.
-`m5bala_stop` returns 0 at the first success, else the last error.
+`m5bala_stop` returns 0 at the first success, else the last error. `m5bala_probe` tells
+whether a base is plugged in: it returns 0 when something at `0x56` answers a read, whatever
+it says, and clears the counts.
 
 ## Example
 

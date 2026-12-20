@@ -29,7 +29,7 @@ int bala_ident_from_growth(float lambda, float *l);
 
 /* Least-squares slope of ln|theta| against time over the samples whose |theta| lies in
  * [lo, hi] rad, taken at dt seconds. At least 5 samples are needed: -ENODATA otherwise;
- * -EINVAL for bad bounds or dt; -ERANGE when the slope is not positive (no fall). */
+ * -EINVAL for bad bounds or dt; -ERANGE when the slope is not above 1e-3 1/s (no fall). */
 int bala_ident_growth_rate(const float *theta, size_t n, float dt, float lo, float hi, float *lambda);
 
 /* The model made consistent with an identified equivalent length l_eq = I_pivot / (m l_com),
