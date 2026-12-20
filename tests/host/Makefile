@@ -36,7 +36,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
 TESTS += test_osal_evgrp test_osal_utimer test_osal_misc
 
 # SUBGHZ-04
-TESTS +=test_rf_tx_pack test_sub_rolling test_sub_decode test_sub_encode test_sub_region
+TESTS += test_rf_tx_pack test_sub_rolling test_sub_decode test_sub_encode test_sub_region
 
 # The conformance suite's host oracle: every area app of apps/user/posix_suite built
 # against the host libc through the harness. A case that is not board-only must PASS.
