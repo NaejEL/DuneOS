@@ -98,7 +98,7 @@ Every dependency belongs to one class, and the class decides how it is pinned, p
   - `osal_freertos.c`: `xTaskCreatePinnedToCore` and `xTaskCreateStaticPinnedToCore`.
   - the `ESP_PLATFORM` part of `osal.h`: `xPortGetCoreID`, and `portMUX_TYPE` with `portENTER_CRITICAL(&mux)`.
   - `loader.c`: `xTaskGetStackStart`.
-  - three files with a direct `portMUX`: `drv_gpio.c`, `hal_logic.c`, `hal_eth.c`.
+  - seven files with a direct `portMUX`: `drv_gpio.c`, `hal_logic.c`, `hal_eth.c`, `drv_input.c`, `drv_ir.c`, `drv_subghz_rx.c`, `drv_usb_cdc.c` (the allowlist of `test_rtos_fork_confinement.py`).
 - **The split.** At the first non-Espressif FreeRTOS target, the file splits into `osal_freertos.c` (standard API only, global `taskENTER_CRITICAL()`, affinity through `vTaskCoreAffinitySet`) and `osal_freertos_esp.c` (pinned create, `xPortGetCoreID`, per-lock spinlocks, `xTaskGetStackStart` behind a new OSAL call). Until then a ratchet test pins those identifiers to today's files. `osal_spinlock_t` stays the type. On a global-lock backend its granularity collapses, as it already does on the host.
 - **The blob adapter's needs go through the OSAL too:**
   - tasks pinned to a core

@@ -33,7 +33,7 @@ Not in scope: every bspgen-generated file, boards/**, profiles/**, dependencies.
 - **Order relative to the network work:**
   - **NET-CORE-01** first: same files, plus its RAM record.
   - **NET-SVC-01** is userspace, excludes `kernel/**` and `arch/**`, and can proceed in parallel.
-  - **lwIP vendoring** is unrelated: the blob imports no lwIP symbol, and ADR 013's trigger is unchanged.
+  - **lwIP vendoring** is unrelated: the blob imports no lwIP symbol. ADR 078 brings ADR 013's lwIP trigger forward to the ESP-IDF targets, after NET-CORE-01, independently of these stages.
 - **Measurement tools that exist:** `free` (INTERNAL free and largest block), `iw scan|status|disconnect|reconnect`, `ifconfig`, `ping <host> [count]`, `klog`, and `dbt shell script <yaml> --usb <port>`. `iw join` takes credentials and must not be used.
 
 ## Scope
