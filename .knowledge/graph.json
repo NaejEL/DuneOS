@@ -3196,11 +3196,6 @@
    "src": "arch/xtensa_esp32s3/hal/hal_i2s.c"
   },
   {
-   "count": 1,
-   "dst": "duneos_hal_i2s_write",
-   "src": "arch/xtensa_esp32s3/hal/hal_i2s.c"
-  },
-  {
    "count": 2,
    "dst": "ESP_ERR_INVALID_STATE",
    "src": "arch/xtensa_esp32s3/hal/hal_ir.c"
@@ -6302,11 +6297,6 @@
   },
   {
    "count": 1,
-   "dst": "duneos_hal_i2s_write",
-   "src": "kernel/duneos_kernel/include/duneos/hal_i2s.h"
-  },
-  {
-   "count": 1,
    "dst": "duneos_hal_ir_rx_set_timeout",
    "src": "kernel/duneos_kernel/include/duneos/hal_ir.h"
   },
@@ -8673,11 +8663,6 @@
   {
    "count": 2,
    "dst": "duneos_hal_i2s_start",
-   "src": "kernel/duneos_kernel/src/drivers/audio/drv_i2s.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_hal_i2s_write",
    "src": "kernel/duneos_kernel/src/drivers/audio/drv_i2s.c"
   },
   {
@@ -35042,6 +35027,11 @@
   },
   {
    "count": 1,
+   "dst": "test_no_i2c_master_call_waits_for_ever",
+   "src": "tools/dbt/tests/test_hal_i2c_bounded.py"
+  },
+  {
+   "count": 1,
    "dst": "test_i2c_bin_declares_i2c_and_fs_read",
    "src": "tools/dbt/tests/test_i2c_bin_perms.py"
   },
@@ -46759,6 +46749,7 @@
    "tools/dbt/tests/test_full_profiles_ship_every_bin.py",
    "tools/dbt/tests/test_gates_cover.py",
    "tools/dbt/tests/test_gfx_apps_flush.py",
+   "tools/dbt/tests/test_hal_i2c_bounded.py",
    "tools/dbt/tests/test_i2c_bin_perms.py",
    "tools/dbt/tests/test_icon_pack.py",
    "tools/dbt/tests/test_icon_pack_compat.py",
@@ -47701,7 +47692,6 @@
    "duneos_hal_i2s_ring_bytes",
    "duneos_hal_i2s_set_format",
    "duneos_hal_i2s_start",
-   "duneos_hal_i2s_write",
    "duneos_hal_ir_rx_set_timeout",
    "duneos_hal_ir_rx_stop",
    "duneos_hal_ir_tx_claim",
@@ -50120,6 +50110,7 @@
    "test_no_hand_written_elf_field_offsets_survive",
    "test_no_hardware_board_generates_the_symbol",
    "test_no_host_test_binary_is_tracked",
+   "test_no_i2c_master_call_waits_for_ever",
    "test_no_icon_name_is_not_a_miss",
    "test_no_idf_lwip_port_identifier_in_the_kernel",
    "test_no_init_stages_no_safe_shell",
