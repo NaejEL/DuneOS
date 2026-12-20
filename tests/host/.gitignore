@@ -211,6 +211,8 @@ test_netdev
 test_lwip_dhcps
 test_netdev_ifconfig
 test_netdev_layout
+test_ping_match
+test_supervisor_perm
 netdev_for_socket.o
 test_ledstrip_timing
 test_ledstrip_frame

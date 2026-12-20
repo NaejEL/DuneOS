@@ -97,13 +97,18 @@
  *     duneos_wifi_ap_start, and the permission bit DUNEOS_PERM_NET_ADMIN
  *     (1u << 14), checked at call time on every interface-changing ioctl.
  *     Additive and backward-compatible: apps declaring <=12 still load.
+ * v14: adds the exported symbol `socket` on every build (permission NET). On a
+ *     build without the network layer it returns -1 with errno EAFNOSUPPORT,
+ *     so an app that only lists interfaces (ifconfig) loads there and finds
+ *     none; with the network layer it is unchanged. Additive and
+ *     backward-compatible: apps declaring <=13 still load.
  *
  * DUNEOS_VERSION_STRING is the only place the release version is written
  * (`dbt release` reads it here). Its minor number equals DUNEOS_ABI_VERSION;
  * the patch counts releases with no ABI change.
  */
-#define DUNEOS_ABI_VERSION      13
-#define DUNEOS_VERSION_STRING   "0.13.0"
+#define DUNEOS_ABI_VERSION      14
+#define DUNEOS_VERSION_STRING   "0.14.0"
 
 /* ELF section name where the app embeds its manifest JSON */
 #define DUNEOS_MANIFEST_SECTION ".duneos_manifest"

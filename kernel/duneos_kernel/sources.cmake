@@ -210,6 +210,7 @@ if(CONFIG_DUNEOS_DRV_WIFI)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/drv_wifi.c"
                                    "src/drivers/net/netdev.c"
                                    "src/drivers/net/netdev_ioctl.c"
+                                   "src/drivers/net/netdev_perm.c"
                                    "src/drivers/net/wifi_netif.c"
                                    "src/drivers/net/wifi_ap_netif.c")
     # VFS-NATIVE-01 S3: sockets as native fds (the only socket code that calls lwip_*),

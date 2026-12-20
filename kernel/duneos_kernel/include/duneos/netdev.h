@@ -39,6 +39,12 @@ extern "C" {
 #define NETDEV_SLOT_WAIT_MS      250
 #endif
 
+/* How long the removal of a transient interface waits for a frame already on its
+ * way into the stack to finish its hand-off (a few instructions in practice). */
+#ifndef NETDEV_RX_DRAIN_MS
+#define NETDEV_RX_DRAIN_MS       20
+#endif
+
 typedef enum {
     NETDEV_LOOPBACK = 0,
     NETDEV_ETHERNET,
@@ -100,8 +106,11 @@ int netdev_register(const netdev_desc_t *d);
  * The handle, -ENODEV with no loopback netif, -EEXIST, -ENOSPC. */
 int netdev_loopback_register(void);
 
-/* A frame from the link, into the stack. 0, -ENETDOWN with no lwIP interface,
- * -ENOMEM when no buffer is free. Counts rx statistics. */
+/* A frame from the link, into the stack. 0, -ENETDOWN with no lwIP interface
+ * (the frame is dropped and counted in rx_dropped, also when the interface is
+ * removed while the call runs), -ENOMEM when no buffer is free. Counts rx
+ * statistics. A frame accepted is handed to the TCP/IP thread; one still queued
+ * when the interface is removed is processed there against a netif that is down. */
 int netdev_rx(int h, const uint8_t *frame, size_t len);
 
 /* The link gained or lost carrier. Applies the addressing method (starts or
@@ -121,6 +130,9 @@ int  netdev_info(int h, netdev_info_t *out);     /* 0 or -ENODEV */
 /* Address, netmask: -EADDRINUSE when the subnet overlaps another interface's,
  * -EINVAL for a mask that is not a prefix. Sets the method to static. */
 int  netdev_set_addr(int h, uint32_t ip, uint32_t mask);
+/* The administrator's gateway, whatever the method: on a DHCP interface it wins
+ * over the lease's router and survives renewals until it is set to 0, and it is
+ * dropped when the address stops containing it. */
 int  netdev_set_gateway(int h, uint32_t gw);
 int  netdev_set_metric(int h, uint32_t metric);
 int  netdev_set_method(int h, netdev_method_t m);
@@ -131,6 +143,7 @@ int  netdev_set_method(int h, netdev_method_t m);
  * survives carrier loss. */
 int  netdev_dhcps_start(int h, uint32_t first, uint32_t last, bool router);
 int  netdev_dhcps_stop(int h);
+/* -ENODEV for an unknown handle, -EINVAL for a NULL mac or ip, -ENOENT. */
 int  netdev_dhcps_lease(int h, const uint8_t mac[6], uint32_t *ip);
 
 /* The default route: the lowest-metric interface with carrier, an address and a

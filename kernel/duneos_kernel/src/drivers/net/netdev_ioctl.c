@@ -93,7 +93,7 @@ static int route_iface(const struct duneos_rtentry *rt, uint32_t gw)
 {
     if (rt->rt_dev) {
         char name[DUNEOS_IF_NAMESIZE];
-        if (!duneos_supervisor_check_user_ptr(rt->rt_dev, 1)) return -EFAULT;
+        if (!duneos_supervisor_check_user_ptr(rt->rt_dev, sizeof(name))) return -EFAULT;
         size_t n = strnlen(rt->rt_dev, sizeof(name));
         if (n == sizeof(name)) return -ENODEV;
         memcpy(name, rt->rt_dev, n + 1);
@@ -361,8 +361,8 @@ int netdev_task_reap(const void *task)
 
 unsigned duneos_if_nametoindex(const char *name)
 {
-    if (!name || !duneos_supervisor_check_user_ptr(name, 1)) return 0;
     char local[DUNEOS_IF_NAMESIZE];
+    if (!name || !duneos_supervisor_check_user_ptr(name, sizeof(local))) return 0;
     size_t n = strnlen(name, sizeof(local));
     if (n == sizeof(local)) return 0;
     memcpy(local, name, n + 1);

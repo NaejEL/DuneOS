@@ -106,8 +106,8 @@ the loader's scan for defined symbols skips those.
 The current version is defined at the top of `abi.h`:
 
 ```c
-#define DUNEOS_ABI_VERSION      13
-#define DUNEOS_VERSION_STRING   "0.13.0"
+#define DUNEOS_ABI_VERSION      14
+#define DUNEOS_VERSION_STRING   "0.14.0"
 ```
 
 The release version follows the ABI: the **minor** number of
@@ -202,13 +202,18 @@ The history recorded in `abi.h` shows what each bump meant:
   DHCP server) and the interface ioctls on any socket
   descriptor: Linux's `SIOCGIFFLAGS`, `SIOCSIFFLAGS` (always `EOPNOTSUPP`),
   `SIOCGIFADDR`, `SIOCSIFADDR`, `SIOCGIFNETMASK`, `SIOCSIFNETMASK`,
-  `SIOCGIFMTU`, `SIOCGIFHWADDR`, `SIOCGIFMETRIC`, `SIOCSIFMETRIC`,
-  `SIOCADDRT`, `SIOCDELRT`, and DuneOS's own `SIOCDEVPRIVATE + 0..5` (address
+  `SIOCGIFMTU`, `SIOCGIFHWADDR`, `SIOCGIFINDEX`, `SIOCGIFMETRIC`,
+  `SIOCSIFMETRIC`, `SIOCADDRT`, `SIOCDELRT`, and DuneOS's own `SIOCDEVPRIVATE + 0..5` (address
   method, DHCP server start and stop, lease, default route). `<duneos/net.h>` gains
   `struct duneos_ifreq` (32 bytes), `duneos_ifaddrs` (28), `duneos_rtentry` (84)
   and `duneos_if_stats` (32); the layouts are frozen at compile time.
   `duneos_wifi_ap_start` accepts the flag `DUNEOS_WIFI_AP_LINK_ONLY`. Additive:
   an app that declares v12 or lower still loads.
+- **v14** — `socket` is exported on every build (permission `NET`). Without the
+  network layer it returns -1 with `errno` set to `EAFNOSUPPORT`, so an app that
+  only lists interfaces (`ifconfig`) loads on a board with no WiFi and finds
+  none; with the network layer nothing changes. Additive: an app that declares
+  v13 or lower still loads.
 
 ## ioctls on existing nodes
 

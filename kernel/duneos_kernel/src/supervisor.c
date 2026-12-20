@@ -2086,7 +2086,7 @@ static const heap_owner_t *heap_owner(heap_owner_t *tmp)
     return o && o->heap.slot ? &o->heap : NULL;
 }
 
-static int current_owner(uint32_t *perms, const char **name)
+int duneos_supervisor_current_owner(uint32_t *perms, const char **name)
 {
     osal_task_t self = osal_task_current();
     /* Unlocked: only this task enters or leaves its own capture, and the
@@ -2142,27 +2142,11 @@ int duneos_supervisor_fs_permit(duneos_fs_op_t op, const char *path, int flags)
 
     uint32_t    perms;
     const char *name;
-    int owned = current_owner(&perms, &name);
+    int owned = duneos_supervisor_current_owner(&perms, &name);
     uint32_t missing = need == DUNEOS_FS_PERM_UNMAPPED ? need : need & ~perms;
     if (missing == 0) return 0;
     fs_deny_log(name, owned == 0, op, path, missing);
     return -EACCES;
-}
-
-int duneos_supervisor_perm_permit(uint32_t perm, const char *what)
-{
-    uint32_t    perms;
-    const char *name;
-    int owned = current_owner(&perms, &name);
-    uint32_t missing = perm & ~perms;
-    if (missing == 0) return 0;
-
-    char bits[48];
-    duneos_perm_names(missing, bits, sizeof(bits));
-    klog_w(TAG, "%s '%s': %s denied, no %s",
-           owned == 0 ? "app" : "unattributed task", name ? name : "?",
-           what ? what : "call", bits);
-    return -EPERM;
 }
 
 static join_rec_t *join_rec_new(void)
@@ -2280,7 +2264,7 @@ int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
 {
     uint32_t    perms;
     const char *name;
-    if (current_owner(&perms, &name) != 0)
+    if (duneos_supervisor_current_owner(&perms, &name) != 0)
         return pthread_create(t, attr, fn, arg);
 
     pthread_once(&s_owner_once, owner_key_init);
@@ -3139,7 +3123,7 @@ int duneos_signal_register(duneos_signal_dispatch_t dispatch, uint32_t caught,
 
     osal_mutex_lock(s_lock);
     app_slot_t *slot = slot_by_task(osal_task_current());
-    if (!slot && current_owner(&perms, &name) == 0) slot = slot_by_name(name);
+    if (!slot && duneos_supervisor_current_owner(&perms, &name) == 0) slot = slot_by_name(name);
     bool store;
     int rc = duneos_signal_register_check(captured, slot != NULL, dispatch != NULL,
                                           caught, ignored, &store);

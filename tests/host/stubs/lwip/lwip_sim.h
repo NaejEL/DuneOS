@@ -48,6 +48,11 @@ typedef struct {
     void (*on_remove)(struct netif *n);
     void (*on_default)(struct netif *n);
 
+    /* Called inside pbuf_alloc(), after the frame passed netdev_rx's readiness check and
+     * before its hand-off: a test removes or re-adds the interface there. */
+    void (*on_pbuf_alloc)(void);
+    int  pbuf_allocs, pbuf_frees;
+
     const void *seen[LWIP_SIM_SEEN];
     int         nseen;
 
