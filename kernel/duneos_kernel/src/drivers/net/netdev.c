@@ -1,0 +1,747 @@
+/*
+ * The network-interface registry — see duneos/netdev.h and ADR 077.
+ *
+ * Threads: every call into lwIP that changes an interface runs on the TCP/IP
+ * thread, through netdev_call(); the registry's own state is guarded by one
+ * spinlock held for a few instructions and never across a call into lwIP, klog
+ * or the HAL. lwIP's core locking is off.
+ */
+
+#include "duneos/netdev.h"
+
+#include "duneos/hal_lwip.h"
+#include "duneos/klog.h"
+#include "duneos/net_stack.h"
+#include "duneos/osal.h"
+
+#include "lwip/dhcp.h"
+#include "lwip/etharp.h"
+#include "lwip/ip4_addr.h"
+#include "lwip/netif.h"
+#include "lwip/pbuf.h"
+#include "lwip/tcpip.h"
+
+#include <errno.h>
+#include <string.h>
+
+#define TAG "duneos/netdev"
+
+_Static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__,
+               "the address arithmetic below reads lwIP's uint32_t as little-endian");
+
+typedef struct {
+    bool            used;
+    bool            carrier;
+    bool            present;       /* the lwIP netif is added */
+    bool            dhcp_running;  /* lwIP's client is started on it */
+    netdev_type_t   type;
+    netdev_method_t method;
+    unsigned        flags;
+    uint16_t        mtu;
+    uint32_t        metric;
+    uint32_t        ip, mask, gw;  /* effective: the static configuration, or the lease */
+    struct {
+        bool     enabled;          /* configured */
+        bool     running;          /* the server is started on the netif */
+        bool     router;
+        uint32_t first, last;
+    } srv;
+    uint8_t         mac[6];
+    char            name[NETDEV_NAME_MAX];
+    int           (*tx)(void *ctx, const uint8_t *frame, size_t len);
+    void           *ctx;
+    struct duneos_if_stats st;
+    struct netif    nif;
+} slot_t;
+
+static slot_t          s_tab[NETDEV_MAX];
+static int             s_count;
+static bool            s_up;
+static bool            s_def_ours;
+static osal_spinlock_t s_mux = OSAL_SPINLOCK_INIT;
+NETIF_DECLARE_EXT_CALLBACK(s_ext_cb)
+
+/* The one request slot: a block and two semaphores this layer owns. s_slot is
+ * released by the TCP/IP side when the request is done, never by the caller. */
+static struct {
+    void (*fn)(void *arg);
+    void  *arg;
+} s_req;
+static osal_sem_t s_slot, s_done, s_wait;
+
+static uint32_t ntoh32(uint32_t n) { return __builtin_bswap32(n); }
+
+bool duneos_net_stack_up(void)
+{
+    osal_critical_enter(&s_mux);
+    bool up = s_up;
+    osal_critical_exit(&s_mux);
+    return up;
+}
+
+/* ------------------------------------------------------------------ */
+/* Requests to the TCP/IP thread                                       */
+/* ------------------------------------------------------------------ */
+
+static int sems_ready(void)
+{
+    osal_critical_enter(&s_mux);
+    bool ok = s_slot && s_done && s_wait;
+    osal_critical_exit(&s_mux);
+    if (ok) return 0;
+
+    osal_sem_t slot = osal_sem_create_binary();
+    osal_sem_t done = osal_sem_create_binary();
+    osal_sem_t wait = osal_sem_create_binary();
+    if (!slot || !done || !wait) {
+        if (slot) osal_sem_destroy(slot);
+        if (done) osal_sem_destroy(done);
+        if (wait) osal_sem_destroy(wait);
+        return -ENOMEM;
+    }
+
+    bool mine = false;
+    osal_critical_enter(&s_mux);
+    if (!s_slot) {
+        s_slot = slot;
+        s_done = done;
+        s_wait = wait;
+        mine = true;
+    }
+    osal_critical_exit(&s_mux);
+    if (mine) {
+        osal_sem_give(slot);
+    } else {
+        osal_sem_destroy(slot);
+        osal_sem_destroy(done);
+        osal_sem_destroy(wait);
+    }
+    return 0;
+}
+
+static void on_tcpip(void *unused)
+{
+    (void)unused;
+    void (*fn)(void *) = s_req.fn;
+    void *arg          = s_req.arg;
+    fn(arg);
+    osal_sem_give(s_done);
+    osal_sem_give(s_slot);
+}
+
+int netdev_call(void (*fn)(void *arg), void *arg)
+{
+    int rc = sems_ready();
+    if (rc != 0) return rc;
+    if (osal_sem_take(s_slot, NETDEV_SLOT_WAIT_MS) != 0) return -EBUSY;
+
+    s_req.fn  = fn;
+    s_req.arg = arg;
+    osal_sem_take(s_done, 0);
+    if (tcpip_callback(on_tcpip, NULL) != ERR_OK) {
+        osal_sem_give(s_slot);
+        return -ENOMEM;
+    }
+    if (osal_sem_take(s_done, NETDEV_CALL_TIMEOUT_MS) != 0) return -ETIMEDOUT;
+    return 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Default route                                                       */
+/* ------------------------------------------------------------------ */
+
+static int default_locked(uint32_t *gw)
+{
+    int best = -1;
+    for (int i = 0; i < s_count; i++) {
+        const slot_t *s = &s_tab[i];
+        if (!s->carrier || !s->ip || !s->gw) continue;
+        if (best < 0 || s->metric < s_tab[best].metric) best = i;
+    }
+    if (best >= 0 && gw) *gw = s_tab[best].gw;
+    return best;
+}
+
+int netdev_default(uint32_t *gw)
+{
+    osal_critical_enter(&s_mux);
+    int d = default_locked(gw);
+    osal_critical_exit(&s_mux);
+    return d >= 0 ? d : -ENOENT;
+}
+
+/* TCP/IP thread. The stack's default netif follows the registry; one this layer
+ * did not set is left alone while the registry has no default of its own. */
+static void default_apply(void)
+{
+    int d = netdev_default(NULL);
+    if (d >= 0) {
+        netif_set_default(&s_tab[d].nif);
+        osal_critical_enter(&s_mux);
+        s_def_ours = true;
+        osal_critical_exit(&s_mux);
+        if (s_wait) osal_sem_give(s_wait);
+        return;
+    }
+    osal_critical_enter(&s_mux);
+    bool ours = s_def_ours;
+    s_def_ours = false;
+    osal_critical_exit(&s_mux);
+    if (ours) netif_set_default(NULL);
+    if (s_wait) osal_sem_take(s_wait, 0);
+}
+
+int duneos_netif_wait_ip(uint32_t timeout_ms)
+{
+    osal_critical_enter(&s_mux);
+    int n = s_count;
+    osal_critical_exit(&s_mux);
+    if (n == 0) return -1;
+    if (netdev_default(NULL) >= 0) return 0;
+    if (!s_wait) return -1;
+
+    uint32_t to = timeout_ms == 0 ? OSAL_WAIT_FOREVER : timeout_ms;
+    if (osal_sem_take(s_wait, to) != 0) return -1;
+    if (netdev_default(NULL) >= 0) {
+        /* Cascade the wake so every waiter that blocked before the route came up
+         * releases; a leftover token is drained when the route goes. */
+        osal_sem_give(s_wait);
+        return 0;
+    }
+    return -1;
+}
+
+/* ------------------------------------------------------------------ */
+/* lwIP side                                                           */
+/* ------------------------------------------------------------------ */
+
+static err_t netdev_linkoutput(struct netif *nif, struct pbuf *p)
+{
+    slot_t *s = nif->state;
+    struct pbuf *flat = NULL;
+    const uint8_t *data = p->payload;
+    if (p->len != p->tot_len) {
+        /* The link takes one contiguous span; lwIP normally hands one already
+         * (LWIP_NETIF_TX_SINGLE_PBUF), a chain is the fallback. */
+        flat = pbuf_clone(PBUF_RAW, PBUF_RAM, p);
+        if (!flat) {
+            __atomic_fetch_add(&s->st.tx_dropped, 1, __ATOMIC_RELAXED);
+            return ERR_MEM;
+        }
+        data = flat->payload;
+    }
+    int rc = s->tx(s->ctx, data, p->tot_len);
+    if (flat) pbuf_free(flat);
+    if (rc != 0) {
+        __atomic_fetch_add(&s->st.tx_errors, 1, __ATOMIC_RELAXED);
+        return ERR_IF;
+    }
+    __atomic_fetch_add(&s->st.tx_packets, 1, __ATOMIC_RELAXED);
+    __atomic_fetch_add(&s->st.tx_bytes, p->tot_len, __ATOMIC_RELAXED);
+    return ERR_OK;
+}
+
+static err_t netdev_netif_init(struct netif *nif)
+{
+    slot_t *s = nif->state;
+    nif->name[0]    = s->name[0];
+    nif->name[1]    = s->name[1];
+    nif->output     = etharp_output;
+    nif->linkoutput = netdev_linkoutput;
+    nif->mtu        = s->mtu;
+    nif->hwaddr_len = sizeof(s->mac);
+    memcpy(nif->hwaddr, s->mac, sizeof(s->mac));
+    nif->flags = NETIF_FLAG_BROADCAST | NETIF_FLAG_ETHARP |
+                 NETIF_FLAG_ETHERNET | NETIF_FLAG_IGMP;
+#if LWIP_NETIF_HOSTNAME
+    nif->hostname = "duneos";
+#endif
+    return ERR_OK;
+}
+
+static slot_t *slot_of_netif(const struct netif *nif)
+{
+    const slot_t *s = nif->state;
+    if (s < &s_tab[0] || s >= &s_tab[NETDEV_MAX]) return NULL;
+    return (slot_t *)s;
+}
+
+/* TCP/IP thread: make the stack's interface match the registry's slot. */
+static void reconcile(void *arg)
+{
+    slot_t *s = arg;
+
+    osal_critical_enter(&s_mux);
+    const bool carrier   = s->carrier;
+    const bool transient = (s->flags & NETDEV_F_TRANSIENT) != 0;
+    bool present         = s->present;
+    bool dhcp_run        = s->dhcp_running;
+    const netdev_method_t m = s->method;
+    const uint32_t ip = s->ip, mask = s->mask, gw = s->gw;
+    osal_critical_exit(&s_mux);
+
+    const bool want = !transient || carrier;
+    if (want && !present) {
+        memset(&s->nif, 0, sizeof(s->nif));
+        ip4_addr_t a = { .addr = ip }, n = { .addr = mask }, g = { .addr = gw };
+        osal_critical_enter(&s_mux);
+        s->present = true;
+        osal_critical_exit(&s_mux);
+        if (!netif_add(&s->nif, &a, &n, &g, s, netdev_netif_init, tcpip_input)) {
+            osal_critical_enter(&s_mux);
+            s->present = false;
+            osal_critical_exit(&s_mux);
+            klog_e(TAG, "netif_add failed: %s", s->name);
+            return;
+        }
+        netif_set_up(&s->nif);
+        present = true;
+    } else if (!want && present) {
+        if (dhcp_run) {
+            dhcp_release_and_stop(&s->nif);
+            osal_critical_enter(&s_mux);
+            s->dhcp_running = false;
+            osal_critical_exit(&s_mux);
+        }
+        netif_set_link_down(&s->nif);
+        osal_critical_enter(&s_mux);
+        s->present = false;
+        osal_critical_exit(&s_mux);
+        netif_remove(&s->nif);
+        present = false;
+    }
+
+    if (present) {
+        const ip4_addr_t a = { .addr = ip }, n = { .addr = mask }, g = { .addr = gw };
+        if (carrier) {
+            if (!netif_is_link_up(&s->nif)) netif_set_link_up(&s->nif);
+            if (m == NETDEV_ADDR_DHCP) {
+                if (!dhcp_run) {
+                    dhcp_start(&s->nif);
+                    osal_critical_enter(&s_mux);
+                    s->dhcp_running = true;
+                    osal_critical_exit(&s_mux);
+                }
+                if (ip && netif_ip4_gw(&s->nif)->addr != gw) netif_set_gw(&s->nif, &g);
+            }
+        } else if (dhcp_run) {
+            dhcp_release_and_stop(&s->nif);
+            osal_critical_enter(&s_mux);
+            s->dhcp_running = false;
+            osal_critical_exit(&s_mux);
+        }
+        if (m != NETDEV_ADDR_DHCP) {
+            if (dhcp_run && carrier) {
+                dhcp_release_and_stop(&s->nif);
+                osal_critical_enter(&s_mux);
+                s->dhcp_running = false;
+                osal_critical_exit(&s_mux);
+            }
+            if (netif_ip4_addr(&s->nif)->addr != ip || netif_ip4_netmask(&s->nif)->addr != mask ||
+                netif_ip4_gw(&s->nif)->addr != gw)
+                netif_set_addr(&s->nif, &a, &n, &g);
+        }
+        if (!carrier && netif_is_link_up(&s->nif)) netif_set_link_down(&s->nif);
+    }
+    default_apply();
+}
+
+static void netdev_ext_cb(struct netif *nif, netif_nsc_reason_t reason,
+                          const netif_ext_callback_args_t *args)
+{
+    (void)args;
+    slot_t *s = slot_of_netif(nif);
+    if (!s) return;
+    if (!(reason & (LWIP_NSC_IPV4_ADDRESS_CHANGED | LWIP_NSC_IPV4_SETTINGS_CHANGED))) return;
+
+    bool changed = false;
+    osal_critical_enter(&s_mux);
+    if (s->present && s->method == NETDEV_ADDR_DHCP) {
+        s->ip   = netif_ip4_addr(nif)->addr;
+        s->mask = netif_ip4_netmask(nif)->addr;
+        s->gw   = netif_ip4_gw(nif)->addr;
+        changed = true;
+    }
+    osal_critical_exit(&s_mux);
+    if (changed) default_apply();
+}
+
+/* ------------------------------------------------------------------ */
+/* Registration                                                        */
+/* ------------------------------------------------------------------ */
+
+static slot_t *slot_at(int h)
+{
+    if (h < 0 || h >= NETDEV_MAX) return NULL;
+    osal_critical_enter(&s_mux);
+    bool used = s_tab[h].used;
+    osal_critical_exit(&s_mux);
+    return used ? &s_tab[h] : NULL;
+}
+
+int netdev_stack_start(void)
+{
+    if (duneos_net_stack_up()) return 0;
+    int rc = hal_lwip_start();
+    if (rc != 0) return rc;
+    /* Registered before any netif is added: lwIP walks this list only on a netif
+     * event, and none can fire before the first add. */
+    netif_add_ext_callback(&s_ext_cb, netdev_ext_cb);
+    osal_critical_enter(&s_mux);
+    s_up = true;
+    osal_critical_exit(&s_mux);
+    return 0;
+}
+
+/* Applies the slot's state to the stack and to its DHCP server. */
+static int apply(slot_t *s)
+{
+    osal_critical_enter(&s_mux);
+    const bool want_srv    = s->carrier && s->srv.enabled;
+    const bool srv_running = s->srv.running;
+    osal_critical_exit(&s_mux);
+
+    if (!want_srv && srv_running) {
+        int rc = hal_lwip_dhcps_stop(&s->nif);
+        if (rc != 0) klog_w(TAG, "%s: dhcp server stop: %d", s->name, rc);
+        osal_critical_enter(&s_mux);
+        s->srv.running = false;
+        osal_critical_exit(&s_mux);
+    }
+
+    int rc = netdev_call(reconcile, s);
+    if (rc != 0) return rc;
+
+    if (want_srv && !srv_running) {
+        osal_critical_enter(&s_mux);
+        const uint32_t ip = s->ip, mask = s->mask, first = s->srv.first, last = s->srv.last;
+        const bool router = s->srv.router;
+        osal_critical_exit(&s_mux);
+        rc = hal_lwip_dhcps_start(&s->nif, ip, mask, first, last,
+                                  router ? HAL_LWIP_DHCPS_ROUTER : 0);
+        if (rc != 0 && rc != -EBUSY) {
+            klog_w(TAG, "%s: dhcp server start: %d", s->name, rc);
+            return rc;
+        }
+        osal_critical_enter(&s_mux);
+        s->srv.running = true;
+        osal_critical_exit(&s_mux);
+    }
+    return 0;
+}
+
+int netdev_register(const netdev_desc_t *d)
+{
+    if (!d || !d->name || !d->tx) return -EINVAL;
+    size_t n = strnlen(d->name, NETDEV_NAME_MAX);
+    if (n == 0 || n >= NETDEV_NAME_MAX) return -EINVAL;
+
+    int h;
+    osal_critical_enter(&s_mux);
+    h = s_count;
+    for (int i = 0; i < s_count; i++) {
+        if (strcmp(s_tab[i].name, d->name) == 0) {
+            h = -EEXIST;
+            break;
+        }
+    }
+    if (h == NETDEV_MAX) h = -ENOSPC;
+    if (h >= 0) {
+        slot_t *s = &s_tab[h];
+        memset(s, 0, offsetof(slot_t, nif));
+        s->used   = true;
+        s->type   = d->type;
+        s->flags  = d->flags;
+        s->mtu    = d->mtu ? d->mtu : 1500;
+        s->metric = d->metric;
+        s->method = d->method;
+        s->tx     = d->tx;
+        s->ctx    = d->ctx;
+        memcpy(s->mac, d->mac, sizeof(s->mac));
+        memcpy(s->name, d->name, n);
+        s_count++;
+    }
+    osal_critical_exit(&s_mux);
+    if (h < 0) return h;
+
+    if (!(d->flags & NETDEV_F_TRANSIENT)) {
+        int rc = apply(&s_tab[h]);
+        if (rc != 0) klog_w(TAG, "%s: first apply: %d", d->name, rc);
+    }
+    return h;
+}
+
+int netdev_rx(int h, const uint8_t *frame, size_t len)
+{
+    slot_t *s = slot_at(h);
+    if (!s) return -ENODEV;
+    if (!frame || len == 0 || len > UINT16_MAX) {
+        __atomic_fetch_add(&s->st.rx_errors, 1, __ATOMIC_RELAXED);
+        return -EINVAL;
+    }
+    osal_critical_enter(&s_mux);
+    bool present = s->present;
+    osal_critical_exit(&s_mux);
+    if (!present) return -ENETDOWN;
+
+    struct pbuf *p = pbuf_alloc(PBUF_RAW, (u16_t)len, PBUF_POOL);
+    if (!p) {
+        __atomic_fetch_add(&s->st.rx_dropped, 1, __ATOMIC_RELAXED);
+        return -ENOMEM;
+    }
+    if (pbuf_take(p, frame, (u16_t)len) != ERR_OK) {
+        pbuf_free(p);
+        __atomic_fetch_add(&s->st.rx_dropped, 1, __ATOMIC_RELAXED);
+        return -ENOMEM;
+    }
+    __atomic_fetch_add(&s->st.rx_packets, 1, __ATOMIC_RELAXED);
+    __atomic_fetch_add(&s->st.rx_bytes, (uint32_t)len, __ATOMIC_RELAXED);
+    /* input is tcpip_input: it posts the frame to the TCP/IP thread. */
+    if (s->nif.input(p, &s->nif) != ERR_OK) {
+        pbuf_free(p);
+        __atomic_fetch_add(&s->st.rx_errors, 1, __ATOMIC_RELAXED);
+        return -EIO;
+    }
+    return 0;
+}
+
+int netdev_set_carrier(int h, bool up)
+{
+    slot_t *s = slot_at(h);
+    if (!s) return -ENODEV;
+    osal_critical_enter(&s_mux);
+    s->carrier = up;
+    osal_critical_exit(&s_mux);
+    return apply(s);
+}
+
+struct netif *netdev_netif(int h)
+{
+    slot_t *s = slot_at(h);
+    return s ? &s->nif : NULL;
+}
+
+/* ------------------------------------------------------------------ */
+/* Queries                                                             */
+/* ------------------------------------------------------------------ */
+
+int netdev_count(void)
+{
+    osal_critical_enter(&s_mux);
+    int n = s_count;
+    osal_critical_exit(&s_mux);
+    return n;
+}
+
+int netdev_find(const char *name)
+{
+    if (!name) return -ENODEV;
+    int found = -ENODEV;
+    osal_critical_enter(&s_mux);
+    for (int i = 0; i < s_count; i++) {
+        if (strncmp(s_tab[i].name, name, NETDEV_NAME_MAX) == 0) {
+            found = i;
+            break;
+        }
+    }
+    osal_critical_exit(&s_mux);
+    return found;
+}
+
+int netdev_by_index(int index)
+{
+    osal_critical_enter(&s_mux);
+    bool ok = index >= 1 && index <= s_count;
+    osal_critical_exit(&s_mux);
+    return ok ? index - 1 : -ENODEV;
+}
+
+int netdev_info(int h, netdev_info_t *out)
+{
+    slot_t *s = slot_at(h);
+    if (!s || !out) return -ENODEV;
+    memset(out, 0, sizeof(*out));
+
+    osal_critical_enter(&s_mux);
+    memcpy(out->name, s->name, sizeof(out->name));
+    out->type    = s->type;
+    out->index   = h + 1;
+    out->mtu     = s->mtu;
+    out->ip      = s->ip;
+    out->mask    = s->mask;
+    out->gw      = s->gw;
+    out->metric  = s->metric;
+    out->method  = s->method;
+    out->carrier = s->carrier;
+    out->dhcps   = s->srv.enabled;
+    memcpy(out->mac, s->mac, sizeof(out->mac));
+
+    unsigned f = 0;
+    if (s->present) f |= DUNEOS_IFF_UP;
+    if (s->carrier) f |= DUNEOS_IFF_RUNNING;
+    if (s->type == NETDEV_LOOPBACK)
+        f |= DUNEOS_IFF_LOOPBACK;
+    else
+        f |= DUNEOS_IFF_BROADCAST | DUNEOS_IFF_MULTICAST;
+    out->flags = f;
+    osal_critical_exit(&s_mux);
+
+    out->stats.rx_packets = __atomic_load_n(&s->st.rx_packets, __ATOMIC_RELAXED);
+    out->stats.tx_packets = __atomic_load_n(&s->st.tx_packets, __ATOMIC_RELAXED);
+    out->stats.rx_bytes   = __atomic_load_n(&s->st.rx_bytes, __ATOMIC_RELAXED);
+    out->stats.tx_bytes   = __atomic_load_n(&s->st.tx_bytes, __ATOMIC_RELAXED);
+    out->stats.rx_errors  = __atomic_load_n(&s->st.rx_errors, __ATOMIC_RELAXED);
+    out->stats.tx_errors  = __atomic_load_n(&s->st.tx_errors, __ATOMIC_RELAXED);
+    out->stats.rx_dropped = __atomic_load_n(&s->st.rx_dropped, __ATOMIC_RELAXED);
+    out->stats.tx_dropped = __atomic_load_n(&s->st.tx_dropped, __ATOMIC_RELAXED);
+    return 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Configuration                                                       */
+/* ------------------------------------------------------------------ */
+
+static bool mask_is_prefix(uint32_t mask)
+{
+    uint32_t m = ntoh32(mask);
+    return (~m & (~m + 1u)) == 0;
+}
+
+/* Two subnets overlap when their addresses agree under the shorter prefix. */
+static bool overlaps(uint32_t ip, uint32_t mask, uint32_t oip, uint32_t omask)
+{
+    uint32_t m = mask & omask;
+    return (ip & m) == (oip & m);
+}
+
+int netdev_set_addr(int h, uint32_t ip, uint32_t mask)
+{
+    slot_t *s = slot_at(h);
+    if (!s) return -ENODEV;
+    if (ip != 0 && (mask == 0 || !mask_is_prefix(mask))) return -EINVAL;
+
+    int rc = 0;
+    osal_critical_enter(&s_mux);
+    if (s->srv.enabled) {
+        rc = -EBUSY;
+    } else if (ip != 0) {
+        for (int i = 0; i < s_count; i++) {
+            if (&s_tab[i] == s || !s_tab[i].ip) continue;
+            if (overlaps(ip, mask, s_tab[i].ip, s_tab[i].mask)) {
+                rc = -EADDRINUSE;
+                break;
+            }
+        }
+    }
+    if (rc == 0) {
+        s->ip     = ip;
+        s->mask   = ip ? mask : 0;
+        s->method = ip ? NETDEV_ADDR_STATIC : NETDEV_ADDR_NONE;
+        if (!ip) s->gw = 0;
+    }
+    osal_critical_exit(&s_mux);
+    return rc != 0 ? rc : apply(s);
+}
+
+int netdev_set_gateway(int h, uint32_t gw)
+{
+    slot_t *s = slot_at(h);
+    if (!s) return -ENODEV;
+    osal_critical_enter(&s_mux);
+    s->gw = gw;
+    osal_critical_exit(&s_mux);
+    return apply(s);
+}
+
+int netdev_set_metric(int h, uint32_t metric)
+{
+    slot_t *s = slot_at(h);
+    if (!s) return -ENODEV;
+    osal_critical_enter(&s_mux);
+    s->metric = metric;
+    osal_critical_exit(&s_mux);
+    return apply(s);
+}
+
+int netdev_set_method(int h, netdev_method_t m)
+{
+    slot_t *s = slot_at(h);
+    if (!s) return -ENODEV;
+    if (m != NETDEV_ADDR_NONE && m != NETDEV_ADDR_DHCP && m != NETDEV_ADDR_STATIC) return -EINVAL;
+
+    int rc = 0;
+    osal_critical_enter(&s_mux);
+    if (s->srv.enabled && m != NETDEV_ADDR_STATIC) {
+        rc = -EBUSY;
+    } else if (m == NETDEV_ADDR_STATIC && !s->ip) {
+        rc = -EINVAL;
+    } else {
+        s->method = m;
+        if (m != NETDEV_ADDR_STATIC) s->ip = s->mask = s->gw = 0;
+    }
+    osal_critical_exit(&s_mux);
+    return rc != 0 ? rc : apply(s);
+}
+
+static bool pool_ok(uint32_t ip, uint32_t mask, uint32_t first, uint32_t last)
+{
+    if (!ip || !mask) return false;
+    const uint32_t i = ntoh32(ip), m = ntoh32(mask), f = ntoh32(first), l = ntoh32(last);
+    const uint32_t net = i & m, bcast = net | ~m;
+    if (f > l) return false;
+    if ((f & m) != net || (l & m) != net) return false;
+    if (i >= f && i <= l) return false;
+    if (net >= f && net <= l) return false;
+    if (bcast >= f && bcast <= l) return false;
+    return true;
+}
+
+int netdev_dhcps_start(int h, uint32_t first, uint32_t last, bool router)
+{
+    slot_t *s = slot_at(h);
+    if (!s) return -ENODEV;
+
+    int rc = 0;
+    osal_critical_enter(&s_mux);
+    if (s->srv.enabled) {
+        rc = -EBUSY;
+    } else if (!pool_ok(s->ip, s->mask, first, last)) {
+        rc = -EINVAL;
+    } else {
+        s->srv.enabled = true;
+        s->srv.router  = router;
+        s->srv.first   = first;
+        s->srv.last    = last;
+    }
+    osal_critical_exit(&s_mux);
+    if (rc != 0) return rc;
+
+    rc = apply(s);
+    if (rc != 0) {
+        osal_critical_enter(&s_mux);
+        s->srv.enabled = false;
+        osal_critical_exit(&s_mux);
+    }
+    return rc;
+}
+
+int netdev_dhcps_stop(int h)
+{
+    slot_t *s = slot_at(h);
+    if (!s) return -ENODEV;
+    osal_critical_enter(&s_mux);
+    s->srv.enabled = false;
+    osal_critical_exit(&s_mux);
+    return apply(s);
+}
+
+int netdev_dhcps_lease(int h, const uint8_t mac[6], uint32_t *ip)
+{
+    slot_t *s = slot_at(h);
+    if (!s || !mac || !ip) return -EINVAL;
+    osal_critical_enter(&s_mux);
+    bool running = s->srv.running;
+    osal_critical_exit(&s_mux);
+    if (!running) return -ENOENT;
+    return hal_lwip_dhcps_lease(&s->nif, mac, ip);
+}

@@ -2149,6 +2149,22 @@ int duneos_supervisor_fs_permit(duneos_fs_op_t op, const char *path, int flags)
     return -EACCES;
 }
 
+int duneos_supervisor_perm_permit(uint32_t perm, const char *what)
+{
+    uint32_t    perms;
+    const char *name;
+    int owned = current_owner(&perms, &name);
+    uint32_t missing = perm & ~perms;
+    if (missing == 0) return 0;
+
+    char bits[48];
+    duneos_perm_names(missing, bits, sizeof(bits));
+    klog_w(TAG, "%s '%s': %s denied, no %s",
+           owned == 0 ? "app" : "unattributed task", name ? name : "?",
+           what ? what : "call", bits);
+    return -EPERM;
+}
+
 static join_rec_t *join_rec_new(void)
 {
     join_rec_t *r = calloc(1, sizeof(*r));

@@ -88,13 +88,22 @@
  *     DHCP server, and reads its stations. <duneos/wifi.h> gains
  *     duneos_wifi_ap_status_t and duneos_wifi_ap_client_t. Additive and
  *     backward-compatible — apps declaring <=11 still load.
+ * v13: the network-interface layer (NET-CORE-01, ADR 077). Adds the exported
+ *     symbols getifaddrs, freeifaddrs, if_nametoindex and if_indextoname
+ *     (permission NET, WiFi builds), the Linux SIOC* interface ioctls on a
+ *     socket fd with their private DuneOS requests, the structs
+ *     struct duneos_ifreq, duneos_ifaddrs, duneos_rtentry and duneos_if_stats
+ *     (<duneos/net.h>, layouts frozen), the flag DUNEOS_WIFI_AP_LINK_ONLY of
+ *     duneos_wifi_ap_start, and the permission bit DUNEOS_PERM_NET_ADMIN
+ *     (1u << 14), checked at call time on every interface-changing ioctl.
+ *     Additive and backward-compatible: apps declaring <=12 still load.
  *
  * DUNEOS_VERSION_STRING is the only place the release version is written
  * (`dbt release` reads it here). Its minor number equals DUNEOS_ABI_VERSION;
  * the patch counts releases with no ABI change.
  */
-#define DUNEOS_ABI_VERSION      12
-#define DUNEOS_VERSION_STRING   "0.12.0"
+#define DUNEOS_ABI_VERSION      13
+#define DUNEOS_VERSION_STRING   "0.13.0"
 
 /* ELF section name where the app embeds its manifest JSON */
 #define DUNEOS_MANIFEST_SECTION ".duneos_manifest"
@@ -136,6 +145,7 @@ typedef struct {
 #define DUNEOS_PERM_AUDIO       (1u << 11)  /* PCM playback via /dev/dsp (ADR 049) */
 #define DUNEOS_PERM_TIME        (1u << 12)  /* set the wall clock: settimeofday (ADR 053) */
 #define DUNEOS_PERM_FIRMWARE    (1u << 13)  /* read and update companion chip firmware via /dev/companion<N> (ADR 076) */
+#define DUNEOS_PERM_NET_ADMIN   (1u << 14)  /* change interface addressing, routes and DHCP servers: the SIOC* writes (ADR 077) */
 
 /*
  * One entry in the kernel export symbol table.
