@@ -7,7 +7,8 @@
  * one clause of ADR 050 ("OSAL-05: the backend contract") and carries a tag:
  * `portable` runs on every backend; `scheduler` needs priority preemption, time
  * slicing or a second core, and a backend may skip it (the runner prints each
- * skipped test by name).
+ * skipped test by name). A test that needs a second core is not compiled when
+ * OSAL_NUM_CORES < 2, so a one-core run neither runs nor lists it.
  */
 #pragma once
 
