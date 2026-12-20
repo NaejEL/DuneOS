@@ -63,7 +63,7 @@ Not in scope: every bspgen-generated file, `boards/**`, `profiles/**`, `dependen
 
 ### 5. Ping
 - [ ] AC12 — **Investigation table** in the PR description: one row per first-parent merge in `19681f79..5b4556f6` touching a socket, lwIP, `symbols.c`, `ping` or app-build path (`purelibc.py`, `libc_pure.yaml`, `applibc.py`, `builder.py`, `relocprune.py`, `toolchain/`, `sdkconfig.defaults`): commit, what it changed on the ping path, verdict (cleared with reason, or suspect).
-- [ ] AC13 — **Binary diff.** `ping` built for `lilygo-t-embed-cc1101` at `140cd52e` and at the fix base, in separate worktrees; the PR records for each: undefined imports, section sizes, relocation counts, names of every libc/libdune member linked in. Every difference explained.
+- [ ] AC13 — **Binary diff.** `ping` built for `lilygo-t-embed-cc1101` at `140cd52e` and at the fix base, in separate worktrees under `/home/naej/repos/DuneOS.harness-wt/_tmp/wt/` (never under `/tmp`: it is a small RAM tmpfs; the AC13 measurements below are already recorded, so do not rebuild them unless a new diff is needed); the PR records for each: undefined imports, section sizes, relocation counts, names of every libc/libdune member linked in. Every difference explained.
 - [ ] AC14 — **Raw ICMP host test.** A named case in `tests/host/test_vfs_socket.c` (or `tests/host/test_ping_raw.c`) drives, through the shipped `vfs_socket.c` and native select/poll: `socket(AF_INET, SOCK_RAW, IPPROTO_ICMP)`, `sendto`, a stub receive event carrying an IPv4 header plus an echo reply, `select()` with a 1 s `struct timeval`. Asserts: readable before the timeout; `recvfrom` returns the datagram with its IP header intact and the source address filled; with no event, `select()` returns 0 only after the stub clock advanced the full timeout. The app-header layout of `struct timeval` and `fd_set` matches the kernel's (`test_libc_layout.py` / `libc_layout.json` gain `fd_set` if absent). If the cause is elsewhere, a regression test at the layer of the cause is added too, shown failing on `5b4556f6`.
 - [ ] AC15 — **ping tells failures apart.** `ping` reads datagrams until its per-sequence deadline instead of judging only the first, ignores ICMP that is not its echo reply (as Linux `ping`), prints with `-v` one line per ignored datagram (type, code, id, seq), prints a timeout only once the deadline passed. A host test of the matching unit (pure function over a received buffer) covers: echo reply with our id/seq, another id, an echo request, a short datagram, IHL > 5. `ping`'s manifest permissions unchanged unless the cause requires it (reason stated).
 - [ ] AC16 — **Fix.** The cause is fixed; AC14's regression test (or its layer twin) passes on the fix and fails on `5b4556f6`.
@@ -135,7 +135,7 @@ Paths read per merge: `git diff <merge>^1 <merge> --name-only`, filtered to sock
 
 ### AC13 — `ping` for `lilygo-t-embed-cc1101`, two trees
 
-Built in separate worktrees (`/tmp/nf01-140cd52e` at `140cd52e`, `/tmp/nf01-base` at `521c137d`, the fix base, whose `ping.c` is the original), board `lilygo-t-embed-cc1101`, `python3 tools/dbt.py build` from `apps/system/bin/ping`, inspected with `xtensa-esp32s3-elf-size`, `-nm` and `-readelf -r`.
+Built in separate worktrees (at `140cd52e` and at `521c137d`, the fix base, whose `ping.c` is the original), board `lilygo-t-embed-cc1101`, `python3 tools/dbt.py build` from `apps/system/bin/ping`, inspected with `xtensa-esp32s3-elf-size`, `-nm` and `-readelf -r`.
 
 | | `140cd52e` | `521c137d` |
 | --- | --- | --- |
