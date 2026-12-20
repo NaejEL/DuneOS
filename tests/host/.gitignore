@@ -252,3 +252,5 @@ test_netmem_probe
 test_netmem.out
 test_netmem_silent.out
 netmem_host.o
+test_ledstrip_stage
+ledring_theme_table.gen.h

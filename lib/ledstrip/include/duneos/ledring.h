@@ -103,10 +103,6 @@ void ledring_expire(ledring_t *r, const ledring_params_t *p, uint32_t now_ms);
 bool ledring_dark(const ledring_t *r, const ledring_params_t *p, uint32_t now_ms,
                   const uint8_t *rgb, size_t count);
 
-/* The palette a SET_TRIGGER request names: its raw entries, the OKLab gradient of its sRGB
- * stops (spread over entries 0..240) or a built-in. 0, or -EINVAL for a source, a stop count
- * or a built-in id out of range. The only place a ring palette is computed: the apps send the
- * stops, so none of them links the colour engine. */
 /* The theme palette skips colours whose luma (0..255) is below this: too dark to show. */
 #define LEDRING_LUMA_FLOOR 40
 
@@ -115,7 +111,21 @@ bool ledring_dark(const ledring_t *r, const ledring_params_t *p, uint32_t now_ms
  * make up for a theme with fewer). Returns how many were written. */
 size_t ledring_theme_stops(const uint32_t *colours, size_t n, uint32_t *out, size_t max);
 
-int ledring_palette_resolve(led_palette16_t *out, const duneos_ledstrip_trigger_t *t);
+/* The 16-entry palette of a theme's colours: ledring_theme_stops, then the OKLab gradient of
+ * what it kept (lib/ledfx). Not called by the kernel: dbt builds every theme's palette at build
+ * time (tools/dbt/board_facts.py ledring_theme_palettes) and the kernel holds the table;
+ * tests/host/test_led_ring_policy.c compares the table with this, entry for entry. */
+void ledring_theme_palette(led_palette16_t *out, const uint32_t *colours, size_t n);
+
+/* One theme's palette in the build-time table: 16 entries of R,G,B, 16-bit linear. */
+#define LEDRING_PAL_WORDS 48u
+
+/* The palette a SET_TRIGGER request names: its raw entries, the OKLab gradient of its sRGB
+ * stops (spread over entries 0..240), a built-in, or row `pal_arg` of the build-time theme
+ * table `themes` (`nthemes` rows). 0, or -EINVAL for a source, a stop count, a built-in id or a
+ * theme row out of range. */
+int ledring_palette_resolve(led_palette16_t *out, const duneos_ledstrip_trigger_t *t,
+                            const uint16_t (*themes)[LEDRING_PAL_WORDS], size_t nthemes);
 
 /* 0, or -EINVAL for a mode, an effect or a state size the ring cannot run. */
 int ledring_params_check(const ledring_params_t *p, const ledring_geom_t *g);

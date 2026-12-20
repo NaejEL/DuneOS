@@ -1,6 +1,6 @@
 /* The ring's policy helper: prefs and theme colours to LEDSTRIP_SET_TRIGGER. The launcher
  * links it for the whole run, so every byte of it is resident RAM: the name tables are packed
- * strings and the colours are built by the kernel, not here. */
+ * strings and every palette is the kernel's. */
 #include "duneos/led_ring.h"
 
 #include <errno.h>
@@ -65,16 +65,29 @@ uint8_t led_ring_fx_parse(const char *s)
     return i < 0 ? LED_FX_BREATHE : k_fx_id[i];
 }
 
+static int hex6(const char *s, uint32_t *out)
+{
+    uint32_t v = 0;
+    for (int i = 0; i < 6; i++) {
+        char c = s[i];
+        unsigned d = c >= '0' && c <= '9' ? (unsigned)(c - '0')
+                   : c >= 'a' && c <= 'f' ? (unsigned)(c - 'a' + 10)
+                   : c >= 'A' && c <= 'F' ? (unsigned)(c - 'A' + 10) : 16u;
+        if (d > 15) return 0;
+        v = v << 4 | d;
+    }
+    *out = v;
+    return 1;
+}
+
 uint8_t led_ring_stops_parse(const char *s, uint32_t stops[4])
 {
     for (uint8_t n = 0; s && n < 4;) {
-        char *end;
-        unsigned long v = strtoul(s, &end, 16);
-        if (end - s != 6) return 0;
-        stops[n++] = (uint32_t)v & 0xFFFFFFu;
-        if (!*end) return n >= 2 ? n : 0;
-        if (*end != ',') return 0;
-        s = end + 1;
+        if (!hex6(s, &stops[n++])) return 0;
+        s += 6;
+        if (!*s) return n >= 2 ? n : 0;
+        if (*s != ',') return 0;
+        s++;
     }
     return 0;
 }
@@ -120,8 +133,7 @@ void led_ring_cfg_parse(led_ring_cfg_t *cfg, const char *on, const char *mode,
 }
 
 
-void led_ring_trigger(const led_ring_cfg_t *cfg, const uint32_t *theme, size_t ntheme,
-                      duneos_ledstrip_trigger_t *out)
+void led_ring_trigger(const led_ring_cfg_t *cfg, int theme_index, duneos_ledstrip_trigger_t *out)
 {
     memset(out, 0, sizeof(*out));
     out->mode = cfg->enabled ? cfg->mode : LEDSTRIP_TRIG_NONE;
@@ -130,29 +142,25 @@ void led_ring_trigger(const led_ring_cfg_t *cfg, const uint32_t *theme, size_t n
     out->intensity = 128;
     out->level = cfg->level;
 
-    const uint32_t *stops = theme;
-    size_t n = ntheme;
-    out->pal_src = LEDSTRIP_PAL_THEME;
     if (cfg->palette == LED_RING_PAL_CUSTOM) {
-        stops = cfg->stops;
-        n = cfg->nstops;
         out->pal_src = LEDSTRIP_PAL_STOPS;
+        out->pal_arg = cfg->nstops;
+        memcpy(out->stops, cfg->stops, cfg->nstops * sizeof(cfg->stops[0]));
     } else if (cfg->palette != LED_RING_PAL_THEME) {
         out->pal_src = LEDSTRIP_PAL_BUILTIN;
         out->pal_arg = (uint8_t)(cfg->palette - LED_RING_PAL_RAINBOW + LED_PALETTE_RAINBOW);
-        return;
+    } else {
+        out->pal_src = LEDSTRIP_PAL_THEME;
+        out->pal_arg = (uint8_t)(theme_index < 0 ? 0 : theme_index);
     }
-    out->pal_arg = (uint8_t)n;
-    memcpy(out->stops, stops, n * sizeof(stops[0]));
 }
 
-int led_ring_apply(const char *dev, const led_ring_cfg_t *cfg, const uint32_t *theme,
-                   size_t ntheme)
+int led_ring_apply(const char *dev, const led_ring_cfg_t *cfg, int theme_index)
 {
     duneos_ledstrip_trigger_t t;
     int fd = open(dev, O_RDONLY);
     if (fd < 0) return -errno;
-    led_ring_trigger(cfg, theme, ntheme, &t);
+    led_ring_trigger(cfg, theme_index, &t);
     int rc = ioctl(fd, LEDSTRIP_SET_TRIGGER, &t) < 0 ? -errno : 0;
     close(fd);
     return rc;

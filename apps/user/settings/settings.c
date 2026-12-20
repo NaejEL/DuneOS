@@ -490,14 +490,10 @@ static void lr_load(app_t *a)
     led_ring_cfg_load(&a->lr);
 }
 
-/* The theme's colours go to the kernel, which builds the palette: this app links no colour engine. */
+/* The kernel holds every theme's palette: this app names the theme and links no colour engine. */
 static void lr_apply(app_t *a)
 {
-    ui_theme_def_t def;
-    uint32_t col[LEDSTRIP_STOPS_MAX];
-    if (ui_theme_def_find(ui_icon_theme(), &def) != 0) memset(&def, 0, sizeof(def));
-    size_t n = led_ring_theme_colours(def.accent, def.vif, def.cat, UI_THEME_CATEGORIES, col);
-    (void)led_ring_apply(DUNEOS_LEDRING_DEV, &a->lr, col, n);
+    (void)led_ring_apply(DUNEOS_LEDRING_DEV, &a->lr, led_ring_theme_index());
 }
 #else
 static void lr_load(app_t *a) { (void)a; }

@@ -74,9 +74,15 @@ test_ledring: test_ledring.c $(ROOT)/lib/ledstrip/ledring.c $(LED_SRC) $(LED_HDR
               $(ROOT)/lib/ledstrip/include/duneos/ledring.h tassert.h
 	$(CC) $(CFLAGS) $(LED_INC) test_ledring.c $(ROOT)/lib/ledstrip/ledring.c $(LED_SRC) -lm -Wl,--wrap=ioctl -o $@
 
-test_led_ring_policy: test_led_ring_policy.c $(ROOT)/lib/ledstrip/ledring.c $(LED_SRC) $(LED_HDR) \
+# The table of theme palettes a ring board's board_config.h carries, as bspgen writes it
+# (tools/dbt/board_facts.py: standard library only), for test_led_ring_policy to compare with lib/ledfx.
+ledring_theme_table.gen.h: $(ROOT)/tools/dbt/board_facts.py $(ROOT)/sdk/ui/include/duneos/ui_themes_table.h \
+                           $(ROOT)/sdk/ui/include/duneos/ui_themes.h $(ROOT)/lib/ledfx/led_tables.c
+	PYTHONPATH=$(ROOT)/tools python3 -c "from dbt import board_facts; print(chr(10).join(board_facts.ledring_theme_defines()))" > $@
+
+test_led_ring_policy: test_led_ring_policy.c ledring_theme_table.gen.h $(ROOT)/lib/ledstrip/ledring.c $(LED_SRC) $(LED_HDR) \
                       $(ROOT)/sdk/ui/include/duneos/ui_themes_table.h tassert.h
-	$(CC) $(CFLAGS) $(LED_INC) -I$(ROOT)/sdk/ui/include test_led_ring_policy.c \
+	$(CC) $(CFLAGS) $(LED_INC) -I. -I$(ROOT)/sdk/ui/include test_led_ring_policy.c \
 	    $(ROOT)/lib/ledstrip/ledring.c $(ROOT)/sdk/led/ring_prefs.c $(LED_SRC) -lm -Wl,--wrap=ioctl -o $@
 
 # BALA-01 (rules at the end of the file)

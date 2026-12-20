@@ -26,8 +26,9 @@ sources:
   - $SDK/ui/ui_action_menu_draw.c
   # Counts the remembered networks for the Network panel.
   - $SDK/net/known_yaml.c
-  # The LED ring panel: the policy helper. The kernel builds the palette, so no colour engine here.
+  # The LED ring panel: the policy helper. The palettes are the kernel's, so no colour engine here.
   - $SDK/led/led_ring.c
   - $SDK/led/ring_prefs.c
+  - $SDK/led/ring_theme.c
 category: system
 description: "Panels for the board, battery, network and storage, the SD card, and the system theme."

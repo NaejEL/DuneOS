@@ -75,11 +75,11 @@ typedef struct {
  * 16 entries of R,G,B in linear light, 16-bit (the layout of led_palette16_t);
  * LEDSTRIP_PAL_STOPS, the kernel builds it from the `pal_arg` (2..LEDSTRIP_STOPS_MAX) sRGB
  * colours of `stops` through the OKLab gradient of lib/ledfx; LEDSTRIP_PAL_BUILTIN, the FastLED
- * palette `pal_arg` (led_palette_id_t); LEDSTRIP_PAL_THEME, `stops` holds `pal_arg` (0..
- * LEDSTRIP_STOPS_MAX) colours of a system theme (accent, vif, categories), of which the kernel
- * keeps those bright enough for an LED (ledring_theme_stops) before building the gradient. The
- * last three keep the colour engine out of every app that sets the ring; EINVAL for a count or
- * an id out of range. GET_TRIGGER always answers RAW with the palette in use. level (0..255) scales it; speed and intensity are
+ * palette `pal_arg` (led_palette_id_t); LEDSTRIP_PAL_THEME, row `pal_arg` of the table of system
+ * theme palettes dbt builds into the kernel (a theme's index in /share/themes.bin). The last
+ * three keep the colour engine out of every app that sets the ring; EINVAL for a count, an id or
+ * a theme out of range. With no SET_TRIGGER yet the ring runs the default theme's palette.
+ * GET_TRIGGER always answers RAW with the palette in use. level (0..255) scales it; speed and intensity are
  * led_fx_params_t's. A press ripples in every mode but NONE. `frames` is read-only: the frames
  * the trigger has sent since boot, `claimed` whether it holds the RMT channel. Works on either
  * kind of descriptor.
@@ -112,7 +112,9 @@ _Static_assert(sizeof(duneos_ledstrip_trigger_t) == 156, "duneos_ledstrip_trigge
  * returned, the first LEDSTRIP_FRAME_MAX of a longer strip. The three times say where that
  * frame's time went, in microseconds (saturating at 65535): `emit_us` the limits and the wire
  * reorder, `queue_us` handing the symbols to the transmitter, `wait_us` until the last pulse
- * and the latch were out (the wire time plus whatever delayed the task's wake-up). */
+ * and the latch were out (the wire time plus whatever delayed the task's wake-up). `render_us` is
+ * what the ring trigger took to draw the frame (0 for a frame an app wrote) and `at_ms` the
+ * monotonic clock, in milliseconds, when the frame was built. */
 typedef struct {
     uint16_t count;
     uint16_t n;
@@ -120,7 +122,8 @@ typedef struct {
     uint16_t emit_us;
     uint16_t queue_us;
     uint16_t wait_us;
-    uint16_t reserved;
+    uint16_t render_us;
+    uint32_t at_ms;
 } duneos_ledstrip_frame_t;
 
-_Static_assert(sizeof(duneos_ledstrip_frame_t) == 60, "duneos_ledstrip_frame_t is ABI");
+_Static_assert(sizeof(duneos_ledstrip_frame_t) == 64, "duneos_ledstrip_frame_t is ABI");

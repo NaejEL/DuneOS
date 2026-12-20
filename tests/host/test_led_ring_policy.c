@@ -1,10 +1,12 @@
-/* LED-RING-01 AC11 and amendment A3/A7: the ring's policy helper (sdk/led/led_ring.c): the
- * pref strings, the theme colours chosen for every system theme, the palette the kernel builds
- * from what the helper sends (ledring_palette_resolve) compared with the shared engine, and what
- * reaches the node. The theme rows come from the shipped ui_themes_table.h. */
+/* LED-RING-01 AC11 and amendments A3, A7, B2, B3: the ring's policy helper (sdk/led/led_ring.c):
+ * the pref strings, what reaches the node, and the build-time table of theme palettes the kernel
+ * holds (tools/dbt/board_facts.py, which the Makefile runs into ledring_theme_table.gen.h)
+ * compared with lib/ledfx byte for byte for every system theme of the shipped ui_themes_table.h. */
 #include "tassert.h"
 #include "duneos/led_ring.h"
 #include "duneos/ledring.h"
+#include "duneos/ui_themes.h"
+#include "ledring_theme_table.gen.h"
 
 #include <errno.h>
 #include <stdint.h>
@@ -51,6 +53,23 @@ static void test_enabled(void)
     CHECK_INT(led_ring_enabled("00"), 1);
     CHECK_INT(led_ring_enabled("off"), 1);
     CHECK_INT(led_ring_enabled("x"), 1);
+}
+
+static void test_stops_parse_wants_six_hex_digits(void)
+{
+    uint32_t st[4];
+    CHECK_INT(led_ring_stops_parse("0xFFFF,000000", st), 0);
+    CHECK_INT(led_ring_stops_parse("+FFFFF,000000", st), 0);
+    CHECK_INT(led_ring_stops_parse(" FFFFF,000000", st), 0);
+    CHECK_INT(led_ring_stops_parse("-FFFFF,000000", st), 0);
+    CHECK_INT(led_ring_stops_parse("ff00GG,000000", st), 0);
+    CHECK_INT(led_ring_stops_parse("000000,0xFFFF", st), 0);
+    CHECK_INT(led_ring_stops_parse("000000,ffffff ", st), 0);
+    CHECK_INT(led_ring_stops_parse("ABCDEF,012345", st), 2);
+    CHECK_INT(st[0], 0xABCDEF);
+    CHECK_INT(st[1], 0x012345);
+    CHECK_INT(led_ring_stops_parse("abcdef,012345", st), 2);
+    CHECK_INT(st[0], 0xabcdef);
 }
 
 static void test_parse(void)
@@ -119,77 +138,69 @@ static unsigned luma(uint32_t c)
     return (54u * ((c >> 16) & 255u) + 183u * ((c >> 8) & 255u) + 19u * (c & 255u)) >> 8;
 }
 
-/* The theme colours the kernel keeps, as the helper would send them. */
-static size_t theme_stops(uint32_t accent, uint32_t vif, const uint32_t *cat, size_t ncat,
-                          uint32_t *out, size_t max)
+static const uint16_t k_table[DUNEOS_LEDRING_THEME_COUNT][LEDRING_PAL_WORDS] = DUNEOS_LEDRING_THEME_PALS;
+
+static size_t theme_colours(const theme_t *t, uint32_t *col)
 {
-    uint32_t col[LEDSTRIP_STOPS_MAX];
-    size_t n = led_ring_theme_colours(accent, vif, cat, ncat, col);
-    return ledring_theme_stops(col, n, out, max);
+    col[0] = t->accent;
+    col[1] = t->vif;
+    memcpy(&col[2], t->cat, sizeof(t->cat));
+    return 10;
 }
 
-/* What the kernel ends up with for a helper's trigger. */
-static int palette_of(const led_ring_cfg_t *cfg, uint32_t accent, uint32_t vif,
-                      const uint32_t *cat, size_t ncat, led_palette16_t *out)
-{
-    uint32_t col[LEDSTRIP_STOPS_MAX];
-    duneos_ledstrip_trigger_t t;
-    size_t n = led_ring_theme_colours(accent, vif, cat, ncat, col);
-    led_ring_trigger(cfg, col, n, &t);
-    return ledring_palette_resolve(out, &t);
-}
-
-static void test_theme_palette_every_theme(void)
+/* B2: the table dbt builds is, for every theme, the 16 entries lib/ledfx makes of the colours
+ * the luminance floor keeps, to the byte. */
+static void test_theme_table_matches_ledfx_for_every_theme(void)
 {
     size_t n_themes = sizeof(k_themes) / sizeof(k_themes[0]);
     CHECK(n_themes >= 11);
+    CHECK_INT(DUNEOS_LEDRING_THEME_COUNT, (int)n_themes);
     for (size_t i = 0; i < n_themes; i++) {
-        const theme_t *t = &k_themes[i];
-        uint32_t st[12], again[12];
-        size_t n = theme_stops(t->accent, t->vif, t->cat, 8, st, 12);
-        size_t m = theme_stops(t->accent, t->vif, t->cat, 8, again, 12);
-        CHECK(n >= 2);
-        CHECK(n == m && memcmp(st, again, n * sizeof(st[0])) == 0);
+        uint32_t col[10], st[LEDSTRIP_STOPS_MAX];
+        size_t n = theme_colours(&k_themes[i], col);
+        size_t kept = ledring_theme_stops(col, n, st, LEDSTRIP_STOPS_MAX);
+        CHECK(kept >= 2);
         int distinct = 0;
-        for (size_t k = 0; k < n; k++) {
+        for (size_t k = 0; k < kept; k++) {
             CHECK(luma(st[k]) >= LEDRING_LUMA_FLOOR);
-            if (k && st[k] != st[0]) distinct = 1;
+            if (st[k] != st[0]) distinct = 1;
         }
         CHECK(distinct);
 
-        led_ring_cfg_t cfg;
-        led_ring_cfg_parse(&cfg, NULL, NULL, NULL, NULL, NULL, NULL);
-        led_palette16_t a, b, ref;
-        CHECK_INT(palette_of(&cfg, t->accent, t->vif, t->cat, 8, &a), 0);
-        CHECK_INT(palette_of(&cfg, t->accent, t->vif, t->cat, 8, &b), 0);
-        CHECK(memcmp(&a, &b, sizeof(a)) == 0);
-        CHECK(memcmp(&a.e[0], &a.e[15], sizeof(a.e[0])) != 0);
-
-        /* exactly the shared engine's OKLab palette of the stops, spread over 0..240 */
-        led_gradient_stop_t gs[12];
-        for (size_t k = 0; k < n; k++) {
-            gs[k].pos = (uint8_t)(k * 240u / (n - 1u));
-            gs[k].r = (uint8_t)(st[k] >> 16);
-            gs[k].g = (uint8_t)(st[k] >> 8);
-            gs[k].b = (uint8_t)st[k];
-        }
-        led_palette16_from_stops(&ref, gs, n, LED_SPACE_OKLAB, LED_HUE_SHORTEST);
-        CHECK(memcmp(&a, &ref, sizeof(a)) == 0);
+        led_palette16_t ref;
+        ledring_theme_palette(&ref, col, n);
+        CHECK(memcmp(&ref, k_table[i], sizeof(ref)) == 0);
+        CHECK(memcmp(&ref.e[0], &ref.e[15], sizeof(ref.e[0])) != 0);
     }
+}
 
-    /* the floor drops what an LED cannot show */
-    const uint32_t cat[2] = { 0x101010, 0x202020 };
-    uint32_t st[12];
-    size_t n = theme_stops(0xFF8000, 0x050505, cat, 2, st, 12);
-    CHECK_INT(n, 2);
+static void test_default_theme_row(void)
+{
+    CHECK(DUNEOS_LEDRING_THEME_DEFAULT >= 0 && DUNEOS_LEDRING_THEME_DEFAULT < DUNEOS_LEDRING_THEME_COUNT);
+    CHECK(strcmp(k_themes[DUNEOS_LEDRING_THEME_DEFAULT].name, UI_THEME_DEFAULT) == 0);
+}
+
+static void test_theme_stops_floor(void)
+{
+    uint32_t st[LEDSTRIP_STOPS_MAX];
+    const uint32_t dark[4] = { 0xFF8000, 0x050505, 0x101010, 0x202020 };
+    CHECK_INT(ledring_theme_stops(dark, 4, st, LEDSTRIP_STOPS_MAX), 2);
     CHECK_INT(st[0], 0xFF8000);
     CHECK_INT(st[1], 0xFFFFFF);
-    n = theme_stops(0, 0, cat, 2, st, 12);
-    CHECK_INT(n, 2);
+    const uint32_t black[2] = { 0, 0 };
+    CHECK_INT(ledring_theme_stops(black, 2, st, LEDSTRIP_STOPS_MAX), 2);
     CHECK_INT(st[0], 0xFFFFFF);
-    n = theme_stops(0xFFFFFF, 0xFFFFFF, cat, 2, st, 12);
-    CHECK_INT(n, 2);
+    const uint32_t white[2] = { 0xFFFFFF, 0xFFFFFF };
+    CHECK_INT(ledring_theme_stops(white, 2, st, LEDSTRIP_STOPS_MAX), 2);
     CHECK_INT(st[1], 0xFFD080);
+}
+
+/* What the kernel ends up with for a helper's trigger. */
+static int palette_of(const led_ring_cfg_t *cfg, int theme, led_palette16_t *out)
+{
+    duneos_ledstrip_trigger_t t;
+    led_ring_trigger(cfg, theme, &t);
+    return ledring_palette_resolve(out, &t, k_table, DUNEOS_LEDRING_THEME_COUNT);
 }
 
 static void test_builtin_and_custom_palettes(void)
@@ -198,14 +209,14 @@ static void test_builtin_and_custom_palettes(void)
     led_palette16_t pal, again, ref;
     for (uint8_t p = LED_RING_PAL_RAINBOW; p <= LED_RING_PAL_HEAT; p++) {
         led_ring_cfg_parse(&cfg, NULL, NULL, led_ring_palette_name(p), NULL, NULL, NULL);
-        CHECK_INT(palette_of(&cfg, 0, 0, NULL, 0, &pal), 0);
-        CHECK_INT(palette_of(&cfg, 1, 2, NULL, 0, &again), 0);
+        CHECK_INT(palette_of(&cfg, 0, &pal), 0);
+        CHECK_INT(palette_of(&cfg, 5, &again), 0);
         CHECK(memcmp(&pal, &again, sizeof(pal)) == 0);
         led_palette16_builtin(&ref, (led_palette_id_t)(p - LED_RING_PAL_RAINBOW));
         CHECK(memcmp(&pal, &ref, sizeof(pal)) == 0);
     }
     led_ring_cfg_parse(&cfg, NULL, NULL, "custom", NULL, NULL, "ff0000,0000ff");
-    CHECK_INT(palette_of(&cfg, 0, 0, NULL, 0, &pal), 0);
+    CHECK_INT(palette_of(&cfg, 0, &pal), 0);
     led_gradient_stop_t gs[2] = { { 0, 255, 0, 0 }, { 240, 0, 0, 255 } };
     led_palette16_from_stops(&ref, gs, 2, LED_SPACE_OKLAB, LED_HUE_SHORTEST);
     CHECK(memcmp(&pal, &ref, sizeof(pal)) == 0);
@@ -219,73 +230,74 @@ static void test_kernel_resolver_edges(void)
     led_palette16_t pal;
     memset(&t, 0, sizeof(t));
     t.pal[3][1] = 1234;
-    CHECK_INT(ledring_palette_resolve(&pal, &t), 0);
+    CHECK_INT(ledring_palette_resolve(&pal, &t, k_table, DUNEOS_LEDRING_THEME_COUNT), 0);
     CHECK_INT(pal.e[3].g, 1234);
 
     t.pal_src = LEDSTRIP_PAL_STOPS;
     for (unsigned n = 0; n <= LEDSTRIP_STOPS_MAX + 1; n++) {
         t.pal_arg = (uint8_t)n;
-        CHECK_INT(ledring_palette_resolve(&pal, &t), (n < 2 || n > LEDSTRIP_STOPS_MAX) ? -EINVAL : 0);
+        CHECK_INT(ledring_palette_resolve(&pal, &t, k_table, DUNEOS_LEDRING_THEME_COUNT),
+                  (n < 2 || n > LEDSTRIP_STOPS_MAX) ? -EINVAL : 0);
     }
     t.pal_src = LEDSTRIP_PAL_THEME;
-    for (unsigned n = 0; n <= LEDSTRIP_STOPS_MAX + 1; n++) {
+    for (unsigned n = 0; n < DUNEOS_LEDRING_THEME_COUNT + 3u; n++) {
         t.pal_arg = (uint8_t)n;
-        CHECK_INT(ledring_palette_resolve(&pal, &t), n > LEDSTRIP_STOPS_MAX ? -EINVAL : 0);
+        int rc = ledring_palette_resolve(&pal, &t, k_table, DUNEOS_LEDRING_THEME_COUNT);
+        CHECK_INT(rc, n >= DUNEOS_LEDRING_THEME_COUNT ? -EINVAL : 0);
+        if (rc == 0) CHECK(memcmp(&pal, k_table[n], sizeof(pal)) == 0);
     }
     t.pal_src = LEDSTRIP_PAL_BUILTIN;
     t.pal_arg = LED_PALETTE_COUNT;
-    CHECK_INT(ledring_palette_resolve(&pal, &t), -EINVAL);
+    CHECK_INT(ledring_palette_resolve(&pal, &t, k_table, DUNEOS_LEDRING_THEME_COUNT), -EINVAL);
     t.pal_arg = LED_PALETTE_COUNT - 1;
-    CHECK_INT(ledring_palette_resolve(&pal, &t), 0);
+    CHECK_INT(ledring_palette_resolve(&pal, &t, k_table, DUNEOS_LEDRING_THEME_COUNT), 0);
     t.pal_src = 9;
-    CHECK_INT(ledring_palette_resolve(&pal, &t), -EINVAL);
+    CHECK_INT(ledring_palette_resolve(&pal, &t, k_table, DUNEOS_LEDRING_THEME_COUNT), -EINVAL);
 }
 
 static void test_trigger_and_apply(void)
 {
     led_ring_cfg_t cfg;
     duneos_ledstrip_trigger_t t;
-    uint32_t theme[3] = { 0xFF8000, 0x00FF80, 0x8000FF };
 
     led_ring_cfg_parse(&cfg, "0", NULL, NULL, NULL, NULL, NULL);
-    led_ring_trigger(&cfg, theme, 3, &t);
+    led_ring_trigger(&cfg, 3, &t);
     CHECK_INT(t.mode, LEDSTRIP_TRIG_NONE);
 
     led_ring_cfg_parse(&cfg, "1", "wheel", NULL, "100", NULL, NULL);
-    led_ring_trigger(&cfg, theme, 3, &t);
+    led_ring_trigger(&cfg, 3, &t);
     CHECK_INT(t.mode, LEDSTRIP_TRIG_WHEEL);
     CHECK_INT(t.level, 100);
     CHECK_INT(t.frames, 0);
     CHECK_INT(t.pal_src, LEDSTRIP_PAL_THEME);
     CHECK_INT(t.pal_arg, 3);
-    CHECK(memcmp(t.stops, theme, sizeof(theme)) == 0);
 
     led_ring_cfg_parse(&cfg, "1", "wheel", "custom", "100", NULL, "ff0000,0000ff");
-    led_ring_trigger(&cfg, theme, 3, &t);
+    led_ring_trigger(&cfg, 3, &t);
     CHECK_INT(t.pal_src, LEDSTRIP_PAL_STOPS);
     CHECK_INT(t.pal_arg, 2);
     CHECK_INT(t.stops[0], 0xff0000);
     CHECK_INT(t.stops[1], 0x0000ff);
 
     led_ring_cfg_parse(&cfg, "1", "wheel", "ocean", "100", NULL, NULL);
-    led_ring_trigger(&cfg, theme, 3, &t);
+    led_ring_trigger(&cfg, 3, &t);
     CHECK_INT(t.pal_src, LEDSTRIP_PAL_BUILTIN);
     CHECK_INT(t.pal_arg, LED_PALETTE_OCEAN);
 
     led_test_trigger_calls = 0;
     led_test_has_ring = 1;
-    CHECK_INT(led_ring_apply("/dev/null", &cfg, theme, 3), 0);
+    CHECK_INT(led_ring_apply("/dev/null", &cfg, 3), 0);
     CHECK_INT(led_test_trigger_calls, 1);
     CHECK_INT(led_test_trigger.mode, LEDSTRIP_TRIG_WHEEL);
     CHECK_INT(led_test_trigger.pal_arg, LED_PALETTE_OCEAN);
 
     led_test_has_ring = 0;
     led_test_trigger_calls = 0;
-    CHECK_INT(led_ring_apply("/dev/null", &cfg, theme, 3), -ENOTSUP);
+    CHECK_INT(led_ring_apply("/dev/null", &cfg, 3), -ENOTSUP);
     CHECK_INT(led_test_trigger_calls, 0);
-    CHECK_INT(led_ring_apply("/dev/null/x", &cfg, theme, 3), -ENOTDIR);
+    CHECK_INT(led_ring_apply("/dev/null/x", &cfg, 3), -ENOTDIR);
     led_ring_cfg_parse(&cfg, "0", NULL, NULL, NULL, NULL, NULL);
-    CHECK_INT(led_ring_apply("/dev/null", &cfg, NULL, 0), 0);
+    CHECK_INT(led_ring_apply("/dev/null", &cfg, 0), 0);
     led_test_has_ring = 1;
 }
 
@@ -312,43 +324,42 @@ static void test_cfg_load(void)
     memset(s_pref, 0, sizeof(s_pref));
 }
 
-static int apply_theme(const led_ring_cfg_t *cfg, const theme_t *th)
+static int apply_theme(const led_ring_cfg_t *cfg, int index)
 {
-    uint32_t col[LEDSTRIP_STOPS_MAX];
-    size_t n = led_ring_theme_colours(th->accent, th->vif, th->cat, 8, col);
-    return led_ring_apply("/dev/null", cfg, col, n);
+    return led_ring_apply("/dev/null", cfg, index);
 }
 
 /* The launcher's whole policy at start: prefs and theme in, one ioctl out, whatever was set
- * before (a pref changed outside Settings is picked up, none set gives comet in theme colours). */
+ * before (a pref changed outside Settings is picked up, none set gives comet in the theme's
+ * palette), and what the kernel then holds is that theme's row of the table. */
 static void test_launcher_policy_at_start(void)
 {
-    const theme_t *th = &k_themes[0];
+    const int theme = 4;
     led_ring_cfg_t cfg;
-    led_palette16_t pal, want;
+    led_palette16_t pal;
 
     memset(s_pref, 0, sizeof(s_pref));
     led_test_has_ring = 1;
     led_test_trigger_calls = 0;
     led_ring_cfg_load(&cfg);
-    CHECK_INT(apply_theme(&cfg, th), 0);
+    CHECK_INT(apply_theme(&cfg, theme), 0);
     CHECK_INT(led_test_trigger_calls, 1);
     CHECK_INT(led_test_trigger.mode, LEDSTRIP_TRIG_COMET);
     CHECK_INT(led_test_trigger.pal_src, LEDSTRIP_PAL_THEME);
-    CHECK_INT(ledring_palette_resolve(&pal, &led_test_trigger), 0);
-    CHECK_INT(palette_of(&cfg, th->accent, th->vif, th->cat, 8, &want), 0);
-    CHECK(memcmp(&pal, &want, sizeof(pal)) == 0);
+    CHECK_INT(led_test_trigger.pal_arg, theme);
+    CHECK_INT(ledring_palette_resolve(&pal, &led_test_trigger, k_table, DUNEOS_LEDRING_THEME_COUNT), 0);
+    CHECK(memcmp(&pal, k_table[theme], sizeof(pal)) == 0);
 
     s_pref[0] = "0";
     led_ring_cfg_load(&cfg);
-    CHECK_INT(apply_theme(&cfg, th), 0);
+    CHECK_INT(apply_theme(&cfg, theme), 0);
     CHECK_INT(led_test_trigger.mode, LEDSTRIP_TRIG_NONE);
 
     s_pref[0] = NULL;
     s_pref[1] = "gauge";
     s_pref[2] = "heat";
     led_ring_cfg_load(&cfg);
-    CHECK_INT(apply_theme(&cfg, th), 0);
+    CHECK_INT(apply_theme(&cfg, theme), 0);
     CHECK_INT(led_test_trigger.mode, LEDSTRIP_TRIG_GAUGE);
     CHECK_INT(led_test_trigger.pal_src, LEDSTRIP_PAL_BUILTIN);
     CHECK_INT(led_test_trigger.pal_arg, LED_PALETTE_HEAT);
@@ -356,7 +367,7 @@ static void test_launcher_policy_at_start(void)
 
     led_test_has_ring = 0;
     led_ring_cfg_load(&cfg);
-    CHECK_INT(apply_theme(&cfg, th), -ENOTSUP);
+    CHECK_INT(apply_theme(&cfg, theme), -ENOTSUP);
     led_test_has_ring = 1;
 }
 
@@ -365,7 +376,10 @@ int main(void)
     test_cfg_load();
     test_enabled();
     test_parse();
-    test_theme_palette_every_theme();
+    test_theme_table_matches_ledfx_for_every_theme();
+    test_default_theme_row();
+    test_theme_stops_floor();
+    test_stops_parse_wants_six_hex_digits();
     test_builtin_and_custom_palettes();
     test_kernel_resolver_edges();
     test_trigger_and_apply();

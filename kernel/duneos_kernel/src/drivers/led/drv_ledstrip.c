@@ -92,7 +92,8 @@ typedef struct {
 #endif
     uint8_t             cap_scale;
     uint16_t            est_ma;
-    uint16_t            emit_us, queue_us, wait_us;
+    uint16_t            emit_us, queue_us, wait_us, render_us;
+    uint32_t            at_ms;
 } strip_t;
 
 static strip_t s_strips[STRIP_COUNT];
@@ -131,6 +132,8 @@ static int emit(strip_t *s)
         memcpy(&s->wire[3 * i], out, 3);
     }
     uint64_t spent = duneos_hal_monotonic_us() - t0;
+    s->at_ms = (uint32_t)(t0 / 1000u);
+    s->render_us = 0;
     s->emit_us = spent > UINT16_MAX ? UINT16_MAX : (uint16_t)spent;
     duneos_hal_ledstrip_times_t times = { 0, 0 };
     int rc = duneos_hal_ledstrip_send(s->id, s->wire, bytes, send_timeout_ms(s), &times);
@@ -247,6 +250,8 @@ static int ioctl_frame(strip_t *s, void *arg)
     out.emit_us = s->emit_us;
     out.queue_us = s->queue_us;
     out.wait_us = s->wait_us;
+    out.render_us = s->render_us;
+    out.at_ms = s->at_ms;
     osal_mutex_unlock(s->lock);
     memcpy(arg, &out, sizeof(out));
     return 0;
@@ -299,7 +304,7 @@ static int strip_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
 }
 
 #ifdef CONFIG_DUNEOS_LEDTRIG_INPUT
-int ledstrip_trig_frame(unsigned id, const uint8_t *rgb)
+int ledstrip_trig_frame(unsigned id, const uint8_t *rgb, uint32_t render_us)
 {
     strip_t *s = &s_strips[id];
     int rc = 0;
@@ -315,6 +320,7 @@ int ledstrip_trig_frame(unsigned id, const uint8_t *rgb)
         if (rc == 0) {
             memcpy(s->pix, rgb, 3u * s->cfg->size);
             rc = emit(s);
+            s->render_us = render_us > UINT16_MAX ? UINT16_MAX : (uint16_t)render_us;
         }
     }
     osal_mutex_unlock(s->lock);

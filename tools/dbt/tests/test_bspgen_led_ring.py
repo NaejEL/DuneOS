@@ -467,3 +467,93 @@ def test_ledring_is_in_the_host_suite_and_in_ci():
     makefile = _read("tests/host/Makefile")
     assert re.search(r"TESTS \+= test_ledring test_led_ring_policy", makefile)
     assert "test_ledring" in _read("tests/host/.gitignore")
+
+
+# --- B2, B3: the build-time table of theme palettes ----------------------------------------------
+
+def _theme_table(text):
+    count = int(_defines(text)["DUNEOS_LEDRING_THEME_COUNT"])
+    default = int(_defines(text)["DUNEOS_LEDRING_THEME_DEFAULT"])
+    body = _defines(text)["DUNEOS_LEDRING_THEME_PALS"]
+    rows = [[int(x) for x in row.split(",")] for row in re.findall(r"\{([\d,]+)\}", body)]
+    return count, default, rows
+
+
+def test_the_t_embed_carries_every_themes_palette(regenerated_root):
+    text = (regenerated_root / "boards" / T_EMBED / "board_config.h").read_text()
+    count, default, rows = _theme_table(text)
+    table = _read("sdk/ui/include/duneos/ui_themes_table.h")
+    names = re.findall(r'UI_THEME_ROW\("([^"]+)"', table)
+    assert count == len(names) == len(rows) >= 11
+    assert all(len(r) == 48 and max(r) <= 65535 for r in rows)
+    assert names[default] == re.search(r'UI_THEME_DEFAULT\s+"([^"]+)"',
+                                       _read("sdk/ui/include/duneos/ui_themes.h")).group(1)
+    for row in rows:
+        assert len({tuple(row[i:i + 3]) for i in range(0, 48, 3)}) >= 2
+
+
+def test_the_palette_table_is_deterministic_and_follows_the_theme_table():
+    from dbt import board_facts
+    first = board_facts.ledring_theme_palettes()
+    assert first == board_facts.ledring_theme_palettes()
+    rows = board_facts.ledring_theme_rows()
+    assert len(rows) == len(first[1])
+    assert len({tuple(r) for r in first[1]}) == len(rows)
+
+
+def test_the_palette_builder_uses_the_constants_of_the_c_sources():
+    from dbt import board_facts
+    ring = _read("lib/ledstrip/include/duneos/ledring.h")
+    assert int(re.search(r"#define\s+LEDRING_LUMA_FLOOR\s+(\d+)", ring).group(1)) == \
+        board_facts.LEDRING_LUMA_FLOOR
+    ioctl = _read("kernel/duneos_kernel/include/duneos/ledstrip.h")
+    assert int(re.search(r"#define\s+LEDSTRIP_STOPS_MAX\s+(\d+)", ioctl).group(1)) == \
+        board_facts.LEDRING_STOPS_MAX
+
+
+def test_the_theme_floor_drops_dark_colours_and_pads_to_two_stops():
+    from dbt import board_facts
+    assert board_facts.ledring_theme_stops([0xFF8000, 0x050505, 0x101010]) == [0xFF8000, 0xFFFFFF]
+    assert board_facts.ledring_theme_stops([0, 0]) == [0xFFFFFF, 0xFFD080]
+    assert board_facts.ledring_theme_stops([0xFFFFFF, 0xFFFFFF]) == [0xFFFFFF, 0xFFD080]
+    assert board_facts.ledring_theme_stops([0x336699, 0x336699, 0x99CC33]) == [0x336699, 0x99CC33]
+
+
+def test_the_kernel_default_is_the_default_themes_palette_not_white():
+    trig = _strip_comments(_read("kernel/duneos_kernel/src/drivers/led/ledtrig_input.c"))
+    init = trig[trig.index("void ledtrig_input_init"):]
+    assert "k_theme_pal[DUNEOS_LEDRING_THEME_DEFAULT]" in init
+    assert "ledring_theme_stops" not in trig and "led_ring_theme_colours" not in _read(
+        "sdk/led/include/duneos/led_ring.h")
+    assert "DUNEOS_LEDRING_THEME_PALS" in trig
+
+
+def test_the_apps_name_a_theme_and_link_no_colour_engine():
+    for app in ("launcher", "settings"):
+        manifest = yaml.safe_load(_read(f"apps/user/{app}/duneos.yaml"))
+        sources = " ".join(manifest["sources"])
+        assert "$SDK/led/ring_theme.c" in sources and "$SDK/led/led_ring.c" in sources
+        assert "lib/ledfx" not in sources and "$SDK/led/led_fx" not in sources
+
+
+# --- the review round's smaller promises ----------------------------------------------------------
+
+def test_the_frame_rate_band_of_the_led_script_is_still_500():
+    script = _read("tests/board/ledstrip.yaml")
+    assert r"fps=([5-9]\d\d|\d{4,})" in script
+    assert "400" not in "".join(ln for ln in script.splitlines() if "fps" in ln)
+
+
+def test_ledbench_frames_leaves_the_probe_out_of_the_rate():
+    src = _strip_comments(_read("apps/user/ledbench/ledbench.c"))
+    body = src[src.index("static int cmd_frames"):src.index("static int cmd_write")]
+    assert "fps_text(fps, sizeof(fps), n, st.loop_ns)" in body
+    assert "st.loop_ns = dt - probe_ns" in body
+
+
+def test_no_host_test_binary_is_tracked():
+    tracked = set(subprocess.run(["git", "ls-files", "--", "tests/host"], cwd=REPO_ROOT, check=True,
+                                 capture_output=True, text=True).stdout.split())
+    assert "tests/host/test_ledstrip_stage" not in tracked
+    assert "test_ledstrip_stage" in _read("tests/host/.gitignore").split()
+    assert "ledring_theme_table.gen.h" in _read("tests/host/.gitignore").split()

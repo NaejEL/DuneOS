@@ -33,7 +33,6 @@
 #include "duneos/led_strip.h"
 #include "duneos/input_ioctl.h"
 #include "duneos/ledring.h"
-#include "duneos/ledring_sum.h"
 #include "duneos/ledstrip.h"
 #include "duneos/ledstrip_core.h"
 #include "duneos/ledstrip_stage.h"
@@ -134,7 +133,7 @@ static int cmd_frames(unsigned n)
     st.loop_ns = dt - probe_ns;
     led_strip_close(&s_strip);
     char fps[24];
-    fps_text(fps, sizeof(fps), n, dt);
+    fps_text(fps, sizeof(fps), n, st.loop_ns);
     dprintf(OUT, "ledstrip frames=%u fps=%s\n", n, fps);
     char line[160];
     ledstrip_stage_format(line, sizeof(line), &st);
@@ -437,37 +436,100 @@ static void set_trigger(uint8_t mode, uint8_t level, uint8_t fx, const led_palet
 
 static const char *const k_mode_name[] = { "none", "comet", "wheel", "gauge", "rainbow", "ambient" };
 
-static void ring_modes(void)
+#define MODE_EVENTS 3u
+
+static uint32_t fnv(const uint8_t *b, size_t n)
 {
+    uint32_t h = 2166136261u;
+    for (size_t i = 0; i < n; i++) {
+        h ^= b[i];
+        h *= 16777619u;
+    }
+    return h;
+}
+
+/* The unit's frame at `at` for turns injected at `t` (the app's clock) shifted by `skew`: the
+ * kernel stamps an event a little after the app did, so the comparison tries both. */
+static void host_frame(uint8_t mode, const duneos_ledstrip_trigger_t *tr, const uint32_t *t,
+                       const int32_t *delta, uint32_t skew, uint32_t at, uint8_t *rgb)
+{
+    ledring_geom_t g = { DUNEOS_LEDRING_SIZE, DUNEOS_LEDRING_OFFSET, DUNEOS_LEDRING_CCW };
+    ledring_params_t p;
+    ledring_t r;
+    uint32_t st[LEDRING_FX_STATE_MAX / 4];
+    ledring_params_default(&p);
+    memcpy(&p.pal, tr->pal, sizeof(p.pal));
+    p.mode = mode;
+    p.fx = tr->fx;
+    p.speed = tr->speed;
+    p.intensity = tr->intensity;
+    p.level = tr->level;
+    ledring_init(&r, &g);
+    for (unsigned i = 0; i < MODE_EVENTS; i++) ledring_turn(&r, &g, delta[i], t[i] + skew);
+    led_fx_reset((led_fx_id_t)p.fx, st, g.size);
+    ledring_render(&r, &g, &p, at, st, rgb);
+}
+
+/* Every mode driven by injected turns (the press cannot be injected: it would launch an app),
+ * and the frame the kernel sent compared with the host unit's for the same turns: the pixels
+ * differ only by what a millisecond of fade or of velocity changes, and the kernel's own
+ * rendering time is the one it measured. */
+static int ring_modes(void)
+{
+    static const int32_t delta[MODE_EVENTS] = { 1, 1, 2 };
+    static const unsigned gap_ms[MODE_EVENTS] = { 20, 10, 0 };
+    const unsigned tolerance = 12;
+    int rc = 0;
     led_palette16_t pal;
     led_palette16_builtin(&pal, LED_PALETTE_RAINBOW);
     for (unsigned m = LEDRING_MODE_COMET; m <= LEDRING_MODE_AMBIENT; m++) {
-        set_trigger((uint8_t)m, 64, LED_FX_RAINBOW_CYCLE, &pal);
-        uint32_t f0 = trig_frames();
-        turns(3, 1, 30);
-        usleep(150000);
-        uint32_t frames = trig_frames() - f0;
-        unsigned lit;
-        (void)frame_head(&lit);
+        set_trigger((uint8_t)m, 128, LED_FX_RAINBOW_CYCLE, &pal);
+        duneos_ledstrip_trigger_t tr;
+        memset(&tr, 0, sizeof(tr));
+        ioctl(s_obs, LEDSTRIP_GET_TRIGGER, &tr);
+        uint32_t f0 = tr.frames;
+        uint32_t t[MODE_EVENTS];
+        for (unsigned i = 0; i < MODE_EVENTS; i++) {
+            t[i] = now_ms();
+            inject(delta[i]);
+            if (gap_ms[i]) usleep(gap_ms[i] * 1000u);
+        }
+        duneos_ledstrip_frame_t f;
+        memset(&f, 0, sizeof(f));
+        for (int tries = 0; tries < 40; tries++) {
+            usleep(10000);
+            ioctl(s_obs, LEDSTRIP_GET_FRAME, &f);
+            if ((int32_t)(f.at_ms - t[MODE_EVENTS - 1]) > 30) break;
+        }
+        ioctl(s_obs, LEDSTRIP_GET_TRIGGER, &tr);
+        unsigned lit = 0;
+        for (unsigned i = 0; i < f.n; i++)
+            if (f.rgb[3 * i] | f.rgb[3 * i + 1] | f.rgb[3 * i + 2]) lit++;
 
-        ledring_geom_t g = { LEDRING_SUM_SIZE, 0, 0 };
-        ledring_params_t p;
-        ledring_t r;
-        uint8_t rgb[3 * LEDRING_SUM_SIZE];
-        ledring_params_default(&p);
-        led_palette16_builtin(&p.pal, LED_PALETTE_RAINBOW);
-        p.mode = (uint8_t)m;
-        p.fx = LED_FX_RAINBOW_CYCLE;
-        ledring_init(&r, &g);
-        ledring_turn(&r, &g, 1, 1000);
-        uint64_t t0 = now_ns();
-        for (unsigned i = 0; i < 200; i++) ledring_render(&r, &g, &p, 1000 + i, NULL, rgb);
-        uint64_t us = (now_ns() - t0) / 200u / 1000u;
-        dprintf(OUT, "ledring mode=%s frames=%u render_us=%u sum=%u lit=%u\n", k_mode_name[m],
-                (unsigned)frames, (unsigned)us, (unsigned)ledring_sum_run((uint8_t)m), lit);
+        unsigned best = 0xFFFFu;
+        uint32_t host_sum = 0;
+        for (uint32_t skew = 0; skew <= 1; skew++) {
+            uint8_t want[3 * LEDSTRIP_FRAME_MAX];
+            host_frame((uint8_t)m, &tr, t, delta, skew, f.at_ms, want);
+            unsigned worst = 0;
+            for (unsigned i = 0; i < 3u * f.n; i++) {
+                unsigned d = f.rgb[i] > want[i] ? f.rgb[i] - want[i] : want[i] - f.rgb[i];
+                if (d > worst) worst = d;
+            }
+            if (worst < best) {
+                best = worst;
+                host_sum = fnv(want, 3u * f.n);
+            }
+        }
+        int ok = f.n == DUNEOS_LEDRING_SIZE && lit > 0 && best <= tolerance;
+        dprintf(OUT, "ledring mode=%s frames=%u render_us=%u sum=%u host=%u maxdiff=%u lit=%u %s\n",
+                k_mode_name[m], (unsigned)(tr.frames - f0), (unsigned)f.render_us,
+                (unsigned)fnv(f.rgb, 3u * f.n), (unsigned)host_sum, best, lit, ok ? "ok" : "BAD");
+        if (!ok) rc = 1;
         turns(3, -1, 30);
         usleep(700000);
     }
+    return rc;
 }
 
 /* 200 injected turns, netting zero, with the channel released before and after: the
@@ -681,7 +743,7 @@ static int cmd_ring(void)
     usleep(1500000);
 
     if (ring_leak(&white) != 0) rc = 1;
-    ring_modes();
+    if (ring_modes() != 0) rc = 1;
     if (ring_screen(&white) != 0) rc = 1;
 
     saved.frames = 0;

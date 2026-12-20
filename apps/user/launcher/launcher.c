@@ -566,19 +566,14 @@ static int queued_intents(void *ctx, duneos_intent_t *it, int cap)
 }
 
 #ifdef DUNEOS_LEDRING_DEV
-/* The kernel lights the ring for the knob; this says whether and how, from the led.ring
- * prefs and the system theme (no pref set: comet in the theme's colours). The kernel builds
- * the palette, so the launcher links no colour engine. */
+/* The kernel lights the ring for the knob; this says whether and how, from the led.ring prefs
+ * and the system theme (no pref set: comet in the theme's palette). The palettes are the
+ * kernel's, so the launcher links no colour engine. */
 static void ring_policy(void)
 {
     led_ring_cfg_t cfg;
-    ui_theme_def_t def;
-    uint32_t col[LEDSTRIP_STOPS_MAX];
-    size_t n = 0;
     led_ring_cfg_load(&cfg);
-    if (ui_theme_def_find(ui_icon_theme(), &def) == 0)
-        n = led_ring_theme_colours(def.accent, def.vif, def.cat, UI_THEME_CATEGORIES, col);
-    (void)led_ring_apply(DUNEOS_LEDRING_DEV, &cfg, col, n);
+    (void)led_ring_apply(DUNEOS_LEDRING_DEV, &cfg, led_ring_theme_index());
 }
 #else
 static void ring_policy(void) {}

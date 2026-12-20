@@ -1850,6 +1850,7 @@ def generate(board: dict) -> str:
                     _define("DUNEOS_LEDRING_OFFSET", offset),
                     _define("DUNEOS_LEDRING_CCW", 1 if direction == "ccw" else 0),
                 ]
+                lines += board_facts.ledring_theme_defines()
         lines.append("")
 
     return "\n".join(lines)

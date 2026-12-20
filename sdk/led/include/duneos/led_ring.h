@@ -79,32 +79,21 @@ void led_ring_cfg_parse(led_ring_cfg_t *cfg, const char *on, const char *mode,
 void led_ring_cfg_load(led_ring_cfg_t *cfg);
 
 /* ----- the trigger and its palette ----------------------------------------------
- * The helper never computes a colour: it sends sRGB stops or a built-in's id and the
- * kernel builds the 16 entries (ledring_palette_resolve, lib/ledfx), so no app links the
- * colour engine to set the ring. */
+ * The helper never computes a colour: it names a palette and the kernel supplies it (a row of
+ * the theme table dbt builds into it, a built-in, or the OKLab gradient of custom sRGB stops
+ * through lib/ledfx), so no app links the colour engine to set the ring. */
 
-/* The system theme's colours in the order the kernel's theme palette takes them: accent,
- * vif, then the `ncat` category colours (at most LEDSTRIP_STOPS_MAX - 2). The kernel drops
- * those too dark for an LED and the repeats (ledring_theme_stops). Returns how many. */
-static inline size_t led_ring_theme_colours(uint32_t accent, uint32_t vif, const uint32_t *cat,
-                                            size_t ncat, uint32_t *out)
-{
-    if (ncat > LEDSTRIP_STOPS_MAX - 2) ncat = LEDSTRIP_STOPS_MAX - 2;
-    out[0] = accent;
-    out[1] = vif;
-    for (size_t i = 0; i < ncat; i++) out[2 + i] = cat[i];
-    return 2 + ncat;
-}
-
-/* The trigger struct for cfg; `theme` is what led_ring_theme_colours wrote. */
-void led_ring_trigger(const led_ring_cfg_t *cfg, const uint32_t *theme, size_t ntheme,
-                      duneos_ledstrip_trigger_t *out);
+/* The trigger struct for cfg; `theme_index` is the system theme's row in /share/themes.bin. */
+void led_ring_trigger(const led_ring_cfg_t *cfg, int theme_index, duneos_ledstrip_trigger_t *out);
 
 /* Opens `dev` read-only, sends the trigger, closes. 0, or -errno: -ENOTSUP when the strip is
  * no ring and the ring is to be on, with nothing else sent. The launcher calls it once at
  * start, Settings on every change. */
-int led_ring_apply(const char *dev, const led_ring_cfg_t *cfg, const uint32_t *theme,
-                   size_t ntheme);
+int led_ring_apply(const char *dev, const led_ring_cfg_t *cfg, int theme_index);
+
+/* The system theme's row in /share/themes.bin (sdk/led/ring_theme.c, which needs libui's
+ * ui_themes.c): 0, the default theme, when the file or the name is missing. */
+int led_ring_theme_index(void);
 
 /* The six pref keys, '\0'-separated, in the order of led_ring_cfg_parse's arguments. */
 extern const char led_ring_pref_keys[];

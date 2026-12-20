@@ -17,7 +17,8 @@ LEDFX = REPO_ROOT / "lib" / "ledfx"
 SOURCES = sorted(LED.glob("*.c")) + sorted(LEDFX.glob("*.c"))
 HEADERS = sorted((LED / "include" / "duneos").glob("led*.h"))
 INCLUDES = [f"-I{LED / 'include'}", f"-I{REPO_ROOT / 'lib/ledstrip/include'}",
-            f"-I{REPO_ROOT / 'kernel/duneos_kernel/include'}"]
+            f"-I{REPO_ROOT / 'kernel/duneos_kernel/include'}",
+            f"-I{REPO_ROOT / 'sdk/ui/include'}"]
 
 needs_cc = pytest.mark.skipif(
     any(shutil.which(tool) is None for tool in ("gcc", "nm", "size")),

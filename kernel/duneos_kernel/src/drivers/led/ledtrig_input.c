@@ -37,6 +37,15 @@ static const ledring_geom_t k_geom = {
     DUNEOS_LEDRING_CCW,
 };
 
+#if !defined(DUNEOS_LEDRING_THEME_COUNT) || !defined(DUNEOS_LEDRING_THEME_PALS)
+#error "a ring board's board_config.h carries the theme palette table (tools/duneos-bspgen.py)"
+#endif
+
+/* Every system theme's palette, built by dbt at build time with the maths of lib/ledfx and
+ * checked against it by tests/host/test_led_ring_policy.c. Flash, not RAM. */
+static const uint16_t k_theme_pal[DUNEOS_LEDRING_THEME_COUNT][LEDRING_PAL_WORDS] =
+    DUNEOS_LEDRING_THEME_PALS;
+
 _Static_assert(RING_SIZE >= 2 && RING_SIZE <= LEDRING_MAX, "a ring has 2 to LEDRING_MAX pixels");
 _Static_assert(sizeof(((duneos_ledstrip_trigger_t *)0)->pal) == sizeof(led_palette16_t),
                "the ioctl palette is a led_palette16_t");
@@ -142,15 +151,19 @@ static void render_cb(void *arg)
         return;
     }
 
-    if (live)
+    uint32_t render_us = 0;
+    if (live) {
+        uint64_t r0 = duneos_hal_monotonic_us();
         ledring_render(&ring, &k_geom, &par, now, s_fx_state, rgb);
-    else
+        render_us = (uint32_t)(duneos_hal_monotonic_us() - r0);
+    } else {
         memset(rgb, 0, sizeof(rgb));
+    }
     bool black = all_zero(rgb, sizeof(rgb));
     bool sent = false;
     bool failed = false;
     if (!black || lit) {
-        int rc = ledstrip_trig_frame(RING_ID, rgb);
+        int rc = ledstrip_trig_frame(RING_ID, rgb, render_us);
         sent = rc == 0;
         failed = rc != 0;
         if (failed && !s_fail_logged) {
@@ -241,7 +254,7 @@ int ledtrig_input_set(const duneos_ledstrip_trigger_t *t)
     np.speed = t->speed;
     np.intensity = t->intensity;
     np.level = t->level;
-    int rc = ledring_palette_resolve(&np.pal, t);
+    int rc = ledring_palette_resolve(&np.pal, t, k_theme_pal, DUNEOS_LEDRING_THEME_COUNT);
     if (rc != 0) return rc;
     rc = ledring_params_check(&np, &k_geom);
     if (rc != 0) return rc;
@@ -280,6 +293,7 @@ void ledtrig_input_get(duneos_ledstrip_trigger_t *t)
 void ledtrig_input_init(void)
 {
     ledring_params_default(&s_par);
+    memcpy(&s_par.pal, k_theme_pal[DUNEOS_LEDRING_THEME_DEFAULT], sizeof(s_par.pal));
     ledring_init(&s_ring, &k_geom);
     s_timer = osal_utimer_create("ledring", render_cb, NULL);
     if (!s_timer) klog_e(TAG, "ring trigger: no timer, the ring stays dark");

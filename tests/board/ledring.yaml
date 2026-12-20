@@ -11,9 +11,11 @@
 #   wake          the event that wakes the screen lights nothing and sends no frame
 #   screenoff     the lit ring is dark by the screen policy's 2 s plus its 250 ms tick plus a frame
 #   leak          200 injected turns leave the internal heap within 256 B
-# `render_us` is the app-side cost of one 8 px frame of the shared unit and must stay under 2000.
-# The `sum` of each mode is the checksum tests/host/test_ledring.c pins for the same fixed knob
-# sequence: a different number on the board means the compiler renders the unit differently.
+# `render_us` is the kernel's own time to draw the frame it sent (LEDSTRIP_GET_FRAME) and must stay
+# under 2000. Each mode line compares the frame the kernel sent for three injected turns with the
+# host unit's frame for the same turns at the same instant (`sum` and `host` are FNV-1a of the two,
+# `maxdiff` the largest channel difference, which a millisecond of fade or velocity can move by a
+# few counts); the press is not injected, so no ripple is compared.
 description: The ring follows the knob, yields to a writer, goes dark with the screen, and every mode renders.
 steps:
   - kind: wait_prompt
@@ -34,11 +36,11 @@ steps:
       - 'ledring preempt ok second=EBUSY'
       - 'ledring cap est_ma=\d+ max_ma=\d+'
       - 'ledring leak events=200 delta=-?\d+ ok'
-      - 'ledring mode=comet frames=\d+ render_us=\d{1,3} sum=486229271 lit=\d+'
-      - 'ledring mode=wheel frames=\d+ render_us=\d{1,3} sum=245855264 lit=\d+'
-      - 'ledring mode=gauge frames=\d+ render_us=\d{1,3} sum=2808352212 lit=\d+'
-      - 'ledring mode=rainbow frames=\d+ render_us=\d{1,3} sum=2153284438 lit=\d+'
-      - 'ledring mode=ambient frames=\d+ render_us=\d{1,3} sum=26358701 lit=\d+'
+      - 'ledring mode=comet frames=[1-9]\d* render_us=([0-9]|[1-9]\d{1,2}|1\d{3}) sum=\d+ host=\d+ maxdiff=([0-9]|1[0-2]) lit=[1-8] ok'
+      - 'ledring mode=wheel frames=[1-9]\d* render_us=([0-9]|[1-9]\d{1,2}|1\d{3}) sum=\d+ host=\d+ maxdiff=([0-9]|1[0-2]) lit=[1-8] ok'
+      - 'ledring mode=gauge frames=[1-9]\d* render_us=([0-9]|[1-9]\d{1,2}|1\d{3}) sum=\d+ host=\d+ maxdiff=([0-9]|1[0-2]) lit=[1-8] ok'
+      - 'ledring mode=rainbow frames=[1-9]\d* render_us=([0-9]|[1-9]\d{1,2}|1\d{3}) sum=\d+ host=\d+ maxdiff=([0-9]|1[0-2]) lit=[1-8] ok'
+      - 'ledring mode=ambient frames=[1-9]\d* render_us=([0-9]|[1-9]\d{1,2}|1\d{3}) sum=\d+ host=\d+ maxdiff=([0-9]|1[0-2]) lit=[1-8] ok'
       - 'ledring screenoff dark=1 dark_ms=\d+ max=2320 frames_delta=0'
       - 'ledring wake inject=0 lights_nothing=1'
     expect_not:

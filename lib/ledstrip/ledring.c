@@ -339,7 +339,15 @@ static void from_srgb(led_palette16_t *out, const uint32_t *c, size_t n)
     led_palette16_from_stops(out, st, n, LED_SPACE_OKLAB, LED_HUE_SHORTEST);
 }
 
-int ledring_palette_resolve(led_palette16_t *out, const duneos_ledstrip_trigger_t *t)
+void ledring_theme_palette(led_palette16_t *out, const uint32_t *colours, size_t n)
+{
+    uint32_t keep[LEDSTRIP_STOPS_MAX];
+    n = ledring_theme_stops(colours, n, keep, LEDSTRIP_STOPS_MAX);
+    from_srgb(out, keep, n);
+}
+
+int ledring_palette_resolve(led_palette16_t *out, const duneos_ledstrip_trigger_t *t,
+                            const uint16_t (*themes)[LEDRING_PAL_WORDS], size_t nthemes)
 {
     size_t n = t->pal_arg;
     switch (t->pal_src) {
@@ -354,13 +362,10 @@ int ledring_palette_resolve(led_palette16_t *out, const duneos_ledstrip_trigger_
         if (n < 2 || n > LEDSTRIP_STOPS_MAX) return -EINVAL;
         from_srgb(out, t->stops, n);
         return 0;
-    case LEDSTRIP_PAL_THEME: {
-        uint32_t keep[LEDSTRIP_STOPS_MAX];
-        if (n > LEDSTRIP_STOPS_MAX) return -EINVAL;
-        n = ledring_theme_stops(t->stops, n, keep, LEDSTRIP_STOPS_MAX);
-        from_srgb(out, keep, n);
+    case LEDSTRIP_PAL_THEME:
+        if (n >= nthemes) return -EINVAL;
+        memcpy(out, themes[n], sizeof(*out));
         return 0;
-    }
     default:
         return -EINVAL;
     }
