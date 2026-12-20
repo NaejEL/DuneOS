@@ -14,7 +14,9 @@
  * To silence: add CONFIG_DUNEOS_KERNEL_SILENT=y to sdkconfig.defaults.
  */
 
+#include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #ifdef CONFIG_DUNEOS_KERNEL_SILENT
 
@@ -53,3 +55,31 @@ size_t klog_ring_oldest(void);
 /* Route esp_rom_printf (panic/assert/abort output, normally lost on boards
  * with no UART0 header) into the klog ring. Call once at kernel init. */
 void klog_capture_rom_output(void);
+
+/*
+ * /dev/klog write, with Linux /dev/kmsg semantics (ADR 019): one write() is one
+ * record. A leading "<N>" (syslog level 0..7) picks the level, default info; the
+ * record is one line, truncated to KLOG_REC_TEXT_MAX. Pure, in klog_ring.c.
+ *
+ * klog_record_parse: strips the prefix, drops trailing newlines, turns every other
+ *   control character into a space (a record can never forge a second line) and
+ *   cuts at outsz-1 and KLOG_REC_TEXT_MAX. Returns the text length (out is NUL
+ *   terminated), 0 for an empty record. *level is 'E', 'W', 'I' or 'D'.
+ *
+ * klog_rate_admit: one writer's budget, KLOG_RATE_MAX records per KLOG_RATE_WINDOW_MS.
+ *   A refused record is counted; the first admitted record after a refusal gets the
+ *   count in *dropped (0 otherwise), so a flood is reported once.
+ */
+#define KLOG_REC_TEXT_MAX    160
+#define KLOG_RATE_MAX        20u
+#define KLOG_RATE_WINDOW_MS  1000u
+
+typedef struct {
+    uint32_t window_start_ms;
+    uint32_t used;
+    uint32_t dropped;
+    bool     started;
+} klog_rate_t;
+
+size_t klog_record_parse(const char *buf, size_t len, char *level, char *out, size_t outsz);
+bool   klog_rate_admit(klog_rate_t *r, uint32_t now_ms, uint32_t *dropped);
