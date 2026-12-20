@@ -8,11 +8,10 @@ description: `docs/dev/network-memory.md`.
 
 Spec: `specs/SPEC-net-ram-01-network-ram-ledger.md`.
 
-Not yet produced by a real build, stated plainly: the `m5stack-core` `network.static` rows are
-`estimate` rows (the CardPuter map figures stand in), so `dbt ram-ledger static --check` skips them.
-They become `map` rows when `python3 tools/dbt.py ram-ledger static --board m5stack-core` is run on
-an m5stack-core kernel build (the board is selected by `.duneos_board`, which this cycle did not
-change). The same holds for the AC16 builds of the other boards, which only CI produces. The
+The `m5stack-core` `network.static` rows are `map` rows, read from the kernel built at commit
+829a768c (`python3 tools/dbt.py ram-ledger static --board m5stack-core`, 2026-12-20). The AC16 builds of
+the boards nobody measures (Guition, kincony) are left to CI, which does not build the `--net-tune` probe
+variant. The
 `CONFIG_LWIP_STATS=y` half of AC8 (the `--net-tune` probe variant's sdkconfig) is unrecorded: CI
 never builds that variant and no probe build has been run, so it needs a probe build and a grep of
 its sdkconfig.
@@ -92,18 +91,18 @@ date and commit.
 | m5stack-cardputer | mdns | 8192 | - | estimate | 2026-12-20 | ESP-IDF mdns component: a 4 KiB task stack plus its tables; unmeasured, the mDNS spec measures it |
 | m5stack-cardputer | net_svc_daemons | 10240 | - | estimate | 2026-12-20 | 8-12 KiB per daemon, kernel side, from specs/SPEC-net-svc-01; NET-SVC-01 measures it |
 | m5stack-cardputer | httpd_connection | 0 | - | estimate | 2026-12-20 | the kernel side of one httpd connection is the tcp_connection per-unit figure; the buffers are in the app's own pool |
-| m5stack-core | wifi_blob | 17257 | 6297 | estimate | 2026-12-20 | no m5stack-core linker map yet: the CardPuter figure stands in until `dbt ram-ledger static --board m5stack-core` is recorded |
-| m5stack-core | esp_wifi | 486 | 297 | estimate | 2026-12-20 | no m5stack-core linker map yet: the CardPuter figure stands in until `dbt ram-ledger static --board m5stack-core` is recorded |
-| m5stack-core | lwip | 2084 | 0 | estimate | 2026-12-20 | no m5stack-core linker map yet: the CardPuter figure stands in until `dbt ram-ledger static --board m5stack-core` is recorded |
-| m5stack-core | dhcps_glue | 136 | 0 | estimate | 2026-12-20 | no m5stack-core linker map yet: the CardPuter figure stands in until `dbt ram-ledger static --board m5stack-core` is recorded |
-| m5stack-core | esp_netif | 0 | 0 | estimate | 2026-12-20 | no m5stack-core linker map yet: the CardPuter figure stands in until `dbt ram-ledger static --board m5stack-core` is recorded |
-| m5stack-core | esp_event | 4 | 0 | estimate | 2026-12-20 | no m5stack-core linker map yet: the CardPuter figure stands in until `dbt ram-ledger static --board m5stack-core` is recorded |
-| m5stack-core | duneos_wifi_driver | 218 | 0 | estimate | 2026-12-20 | no m5stack-core linker map yet: the CardPuter figure stands in until `dbt ram-ledger static --board m5stack-core` is recorded |
-| m5stack-core | netdev_registry | 934 | 0 | estimate | 2026-12-20 | no m5stack-core linker map yet: the CardPuter figure stands in until `dbt ram-ledger static --board m5stack-core` is recorded |
-| m5stack-core | socket_vfs_bridge | 140 | 0 | estimate | 2026-12-20 | no m5stack-core linker map yet: the CardPuter figure stands in until `dbt ram-ledger static --board m5stack-core` is recorded |
-| m5stack-core | lwip_start | 0 | 0 | estimate | 2026-12-20 | no m5stack-core linker map yet: the CardPuter figure stands in until `dbt ram-ledger static --board m5stack-core` is recorded |
-| m5stack-core | soft_ap | 6 | 0 | estimate | 2026-12-20 | no m5stack-core linker map yet: the CardPuter figure stands in until `dbt ram-ledger static --board m5stack-core` is recorded |
-| m5stack-core | netmem_ledger | 340 | 0 | estimate | 2026-12-20 | no m5stack-core linker map yet: the CardPuter figure stands in until `dbt ram-ledger static --board m5stack-core` is recorded |
+| m5stack-core | wifi_blob | 16294 | 11453 | map | 2026-12-20 | 829a768c |
+| m5stack-core | esp_wifi | 494 | 303 | map | 2026-12-20 | 829a768c |
+| m5stack-core | lwip | 2084 | 0 | map | 2026-12-20 | 829a768c |
+| m5stack-core | dhcps_glue | 136 | 0 | map | 2026-12-20 | 829a768c |
+| m5stack-core | esp_netif | 0 | 0 | map | 2026-12-20 | 829a768c |
+| m5stack-core | esp_event | 4 | 0 | map | 2026-12-20 | 829a768c |
+| m5stack-core | duneos_wifi_driver | 218 | 0 | map | 2026-12-20 | 829a768c |
+| m5stack-core | netdev_registry | 934 | 0 | map | 2026-12-20 | 829a768c |
+| m5stack-core | socket_vfs_bridge | 140 | 0 | map | 2026-12-20 | 829a768c |
+| m5stack-core | lwip_start | 0 | 0 | map | 2026-12-20 | 829a768c |
+| m5stack-core | soft_ap | 6 | 0 | map | 2026-12-20 | 829a768c |
+| m5stack-core | netmem_ledger | 340 | 0 | map | 2026-12-20 | 829a768c |
 | m5stack-core | tls_session | 40960 | - | estimate | 2026-12-20 | mbedTLS session: two 16 KiB record buffers plus handshake state, the usual ESP-IDF figure (about 40 KiB); the TLS spec measures it |
 | m5stack-core | mdns | 8192 | - | estimate | 2026-12-20 | ESP-IDF mdns component: a 4 KiB task stack plus its tables; unmeasured, the mDNS spec measures it |
 | m5stack-core | net_svc_daemons | 10240 | - | estimate | 2026-12-20 | 8-12 KiB per daemon, kernel side, from specs/SPEC-net-svc-01; NET-SVC-01 measures it |

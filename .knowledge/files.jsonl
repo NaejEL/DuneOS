@@ -440,7 +440,7 @@
 {"lang": "yaml", "lines": 125, "path": "boards/m5stack-cardputer/ram_budget.yaml", "sha256": "16cd0d6dc483ec42f49d1c24c7477a9eb82e376f2d8701172058c103ba7e569b", "size": 9923}
 {"lang": "yaml", "lines": 132, "path": "boards/m5stack-core/board.yaml", "sha256": "2832458251b7146421c089265bf025058633110b9ea6799b1448b69c66953667", "size": 3998}
 {"lang": "yaml", "lines": 11, "path": "boards/m5stack-core/init.yaml", "sha256": "07852ef884f0d03ea54b907191d4a4424f625f7235a6eb8998e902857849aa78", "size": 303}
-{"lang": "yaml", "lines": 118, "path": "boards/m5stack-core/ram_budget.yaml", "sha256": "8101a72e6ca55450e67d7b0e01c30c31910143fce2ba23c78ffd45ebc461bc4c", "size": 11866}
+{"lang": "yaml", "lines": 119, "path": "boards/m5stack-core/ram_budget.yaml", "sha256": "5548c1f5dd85f2042921dd669d196daf2f530256d1ff87b5071a1802724b0457", "size": 9050}
 {"lang": "markdown", "lines": 14, "path": "brand/README.md", "sha256": "319cd9e7308bad57e866abfee7292062cac8aa83318285c30d530b0a37894eb7", "size": 765}
 {"lang": "other", "lines": 177, "path": "brand/duneos-lockup.svg", "sha256": "d57f1adaa4f7de70154442c3da88897a4ce76123d53ad551e502d797ca1f5666", "size": 13726}
 {"lang": "other", "lines": 125, "path": "brand/duneos-mark-pcb.svg", "sha256": "9496360d809da5f990328a72afe1e3255c47ec4f1085ac2993395b0accc4e2bd", "size": 9852}
@@ -905,7 +905,7 @@
 {"lang": "yaml", "lines": 78, "path": "profiles/t-embed-release/profile.yaml", "sha256": "f1f50cbcfe1e27427c06437edd33209efab00202d0c0c73dbf73495dab743fdc", "size": 1391}
 {"lang": "markdown", "lines": 75, "path": "project/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
 {"lang": "markdown", "lines": 252, "path": "project/legacy-audit.md", "sha256": "8f9ef0c66880d068f574f738a66d05394468e35fe0b3433e59db6e71fd3e27f3", "size": 32059}
-{"lang": "markdown", "lines": 237, "path": "project/net-ram-ledger.md", "sha256": "b558becf9c20d8b6139fc6d7e1d09d74aa18dca7fa9e18693233344778223da0", "size": 23756}
+{"lang": "markdown", "lines": 236, "path": "project/net-ram-ledger.md", "sha256": "98977b513304b22a94bcdb184ba7acd81674db54867b9cebe5e14631f2d5954b", "size": 22125}
 {"lang": "markdown", "lines": 246, "path": "project/port-inventory.md", "sha256": "78993dede9b8f3b2f374ba0af663225fe844b64b2267578d67d6c9303cd4021c", "size": 23252}
 {"lang": "markdown", "lines": 294, "path": "project/psram-app-exec-study.md", "sha256": "9f065e52ed532b64e6b44cdeabe44d41385c956c8d269484f3e06cf73e292dfb", "size": 22289}
 {"lang": "markdown", "lines": 559, "path": "project/roadmap-archive.md", "sha256": "e1ed0549e8775df1d214a40970241050fd54d58e98ba2d06295ba8349b7d95fe", "size": 48173}
@@ -1170,7 +1170,7 @@
 {"lang": "markdown", "lines": 45, "path": "specs/SPEC-net-n1-hal-wifi-seam.md", "sha256": "e55b57052b5545338c461228060e9668f86cdf49cc95682255322305f6214260", "size": 6103}
 {"lang": "markdown", "lines": 45, "path": "specs/SPEC-net-n2-drv-wifi-osal.md", "sha256": "e6fb50f574b4ecf183e1b056cf42669a8b8e5fee4cd3967372f3a5cd033ae3a7", "size": 6606}
 {"lang": "markdown", "lines": 46, "path": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md", "sha256": "8526d1f3f7f04e5006623c59a1b9de5b58fafb0a3e95b6128cce8bb3eb44602a", "size": 4354}
-{"lang": "markdown", "lines": 281, "path": "specs/SPEC-net-ram-01-network-ram-ledger.md", "sha256": "f1f9929242cdef5488fbba1f24c2aeb5c6461baaab8a68a1ebe0e99a71e6efce", "size": 30421}
+{"lang": "markdown", "lines": 282, "path": "specs/SPEC-net-ram-01-network-ram-ledger.md", "sha256": "d08f4ce0cbb8b58968ae7697dbda28ca9757314297b424f12315ce7d8ba39e4b", "size": 30459}
 {"lang": "markdown", "lines": 311, "path": "specs/SPEC-net-svc-01-network-mode-and-web-services.md", "sha256": "5cfe6e4fc71c5fe40ccdbba636d3386f6ea679fe13696abf29190e35c933594a", "size": 24154}
 {"lang": "markdown", "lines": 150, "path": "specs/SPEC-nfc-01-pn532-reader.md", "sha256": "2782d93671eed8946e107747fe5a0badee201882ba8d609f4aa9eb5002a530c9", "size": 20816}
 {"lang": "markdown", "lines": 224, "path": "specs/SPEC-nfc-02-flipper-level-nfc.md", "sha256": "f9ab7e4e60f42f273a8f97c193e0f34630f66cd2736c312318dee0a01edf78bf", "size": 31047}
