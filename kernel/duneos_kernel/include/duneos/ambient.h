@@ -25,6 +25,7 @@
 #define AMBIENT_WIFI_PATH     "/tmp/state/wifi"   /* ambient_wifi_t  */
 #define AMBIENT_KBD_PATH      "/tmp/state/kbd"    /* ambient_kbd_t   */
 #define AMBIENT_STACK_PATH    "/tmp/state/stack"  /* ambient_stack_t */
+#define AMBIENT_NETMEM_PATH   "/tmp/state/netmem" /* netmem_record_t (<duneos/netmem.h>) */
 
 /* The /tmp/state directory producers create before their first write. */
 #define AMBIENT_STATE_DIR     "/tmp/state"

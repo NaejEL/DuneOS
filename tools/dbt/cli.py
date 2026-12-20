@@ -609,6 +609,13 @@ def cmd_deps(args) -> None:
     sys.exit(deps.run_check(entries, args.idf, DUNEOS_ROOT))
 
 
+def cmd_ram_ledger(args) -> None:
+    from . import netledger
+    if args.ledger_cmd == "table":
+        sys.exit(netledger.run_table())
+    sys.exit(netledger.run_static(args.board, check=args.check))
+
+
 def cmd_port_inventory(args) -> None:
     import subprocess
     from . import port_inventory
@@ -732,6 +739,11 @@ def main(argv=None) -> None:
         "--no-psram-exec", dest="no_psram_exec", action="store_true",
         help="PSRAM-EXEC-01 A/B build: app code back in the IRAM exec pool on a "
              "board whose board.yaml sets psram_app_exec (build-<board>.no-psram-exec/)")
+    p_flash_kernel.add_argument(
+        "--net-tune", dest="net_tune", metavar="VARIANT", default=None,
+        help="NET-RAM-01 variant build in build-<board>.net-<VARIANT>/: `probe` (lwIP and memp "
+             "statistics) or a tests/board/net_tune/<VARIANT>.defaults knob set; the default "
+             "build directory and sdkconfig are untouched")
     p_flash_kernel.set_defaults(func=cmd_flash_kernel)
 
     p_flash_sd = flash_sub.add_parser(
@@ -967,6 +979,21 @@ def main(argv=None) -> None:
     p_deps_report.add_argument("--board", required=True)
     p_deps_report.add_argument("--idf", default=argparse.SUPPRESS, help="SDK tree (default: the one dbt setup recorded)")
     p_deps.set_defaults(func=cmd_deps)
+
+    # --- ram-ledger (NET-RAM-01) ---
+    p_ledger = sub.add_parser(
+        "ram-ledger", help="Network RAM ledger: static cost from a board's linker map, and the table")
+    ledger_sub = p_ledger.add_subparsers(dest="ledger_cmd", required=True)
+    p_ledger_static = ledger_sub.add_parser(
+        "static", help="Attribute build-<board>/duneos.map to the network components")
+    p_ledger_static.add_argument("--board", required=True)
+    p_ledger_static.add_argument("--check", action="store_true",
+                                 help="Exit non-zero when a component exceeds network.static by "
+                                      "more than the tolerance, a blob input is unattributed, or "
+                                      "the board has no record")
+    ledger_sub.add_parser(
+        "table", help="Print the ledger table from the tracked ram_budget.yaml files")
+    p_ledger.set_defaults(func=cmd_ram_ledger)
 
     # --- companion (PORT-P4-10) ---
     p_comp = sub.add_parser(

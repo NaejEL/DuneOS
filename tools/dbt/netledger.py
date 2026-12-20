@@ -1,0 +1,406 @@
+"""NET-RAM-01: the network RAM ledger.
+
+The figures live in `boards/<board>/ram_budget.yaml` under `network:`; this module
+validates their shape, attributes a board's linker map to the components of
+`net_ram_components.yaml` (`dbt ram-ledger static`), and renders the table that
+`project/net-ram-ledger.md` embeds (`dbt ram-ledger table`).
+
+A figure is `{value, source, date, commit}`; `source` is one of FIGURE_SOURCES and an
+`estimate` carries a `basis` in place of the commit.
+"""
+
+import datetime
+import fnmatch
+import re
+from pathlib import Path
+
+from .constants import DUNEOS_ROOT
+
+COMPONENTS_FILE = Path(__file__).with_name("net_ram_components.yaml")
+FIGURE_SOURCES = ("map", "measured", "computed", "estimate")
+MODES = ("sta", "ap", "apsta", "eth")
+MODE_FIELDS = ("internal_bytes", "internal_largest_after")
+UNITS = ("udp_socket", "tcp_socket", "tcp_connection", "ap_station", "in_flight")
+FLOORS = ("internal_free", "internal_largest")
+REGIONS = ("dram", "iram")
+COMMIT_RE = re.compile(r"[0-9a-f]{7,40}")
+PSRAM_VALUES =("yes", "no", "unknown")
+SECTIONS = ("static", "modes", "per_unit", "floor", "psram")
+
+# The growth a component may show over its recorded value before `--check` fails. Beyond
+# it the PR updates network.static, which puts the cost in front of the reviewer.
+TOLERANCE = 256
+
+# Archives (by stem) that carry the radio and its stack: an input from one of them that no
+# component claims fails `--check`, so a new blob object cannot be linked unaccounted.
+BLOB_PATTERNS = ("lib*wifi*", "libnet80211", "libpp", "libphy", "libcore", "libwpa*")
+
+TABLE_BEGIN = "<!-- ram-ledger:table:begin -->"
+TABLE_END = "<!-- ram-ledger:table:end -->"
+
+
+def load_components(path: Path | None = None) -> list[dict]:
+    import yaml
+    raw = yaml.safe_load((path or COMPONENTS_FILE).read_text(encoding="utf-8")) or {}
+    comps = raw.get("components") or []
+    seen = set()
+    for comp in comps:
+        if not comp.get("id") or comp.get("kind") not in ("static", "placeholder"):
+            raise ValueError(f"{COMPONENTS_FILE}: component {comp!r} needs an id and a kind")
+        if comp["id"] in seen:
+            raise ValueError(f"{COMPONENTS_FILE}: duplicate component {comp['id']}")
+        seen.add(comp["id"])
+    return comps
+
+
+# --- figures ----------------------------------------------------------------
+
+def _date_ok(value) -> bool:
+    if isinstance(value, datetime.date):
+        return True
+    try:
+        datetime.date.fromisoformat(str(value))
+    except ValueError:
+        return False
+    return True
+
+
+def figure_errors(fig, where: str, kind: str = "bytes") -> list[str]:
+    """Why `fig` is not a well-formed figure ([] when it is). `kind` is `bytes` (a
+    non-negative integer) or `choice` (the PSRAM verdict)."""
+    if not isinstance(fig, dict):
+        return [f"{where}: a figure is a mapping with value, source, date and commit"]
+    errors = []
+    if "value" not in fig or fig["value"] is None:
+        errors.append(f"{where}: no value (leave an unmeasured figure out)")
+    elif kind == "choice":
+        if fig["value"] not in PSRAM_VALUES:
+            errors.append(f"{where}: value {fig['value']!r} is not one of {', '.join(PSRAM_VALUES)}")
+    elif isinstance(fig["value"], bool) or not isinstance(fig["value"], int) or fig["value"] < 0:
+        errors.append(f"{where}: value {fig['value']!r} is not a non-negative integer")
+    source = fig.get("source")
+    if source not in FIGURE_SOURCES:
+        errors.append(f"{where}: source {source!r} is not one of {', '.join(FIGURE_SOURCES)}")
+    if not _date_ok(fig.get("date")):
+        errors.append(f"{where}: date {fig.get('date')!r} is not a date")
+    if source == "estimate":
+        if not str(fig.get("basis") or "").strip():
+            errors.append(f"{where}: an estimate names its basis")
+    elif not str(fig.get("commit") or "").strip():
+        errors.append(f"{where}: no commit")
+    elif not COMMIT_RE.fullmatch(str(fig["commit"]).strip()):
+        errors.append(f"{where}: commit {fig['commit']!r} is not a git commit hash")
+    return errors
+
+
+def _walk(network: dict):
+    """(path, figure, kind) for every figure of a network section."""
+    for comp, regions in (network.get("static") or {}).items():
+        for region, fig in (regions or {}).items():
+            yield f"static.{comp}.{region}", fig, "bytes"
+    for mode, fields in (network.get("modes") or {}).items():
+        for field, fig in (fields or {}).items():
+            yield f"modes.{mode}.{field}", fig, "bytes"
+    for unit, fig in (network.get("per_unit") or {}).items():
+        yield f"per_unit.{unit}", fig, "bytes"
+    for floor, fig in (network.get("floor") or {}).items():
+        yield f"floor.{floor}", fig, "bytes"
+    for comp, fig in (network.get("psram") or {}).items():
+        yield f"psram.{comp}", fig, "choice"
+
+
+def validate_network(network, where: str = "network") -> list[str]:
+    """Every shape error of a `network:` section, each prefixed with `where`."""
+    if not isinstance(network, dict):
+        return [f"{where}: must be a mapping"]
+    errors = [f"{where}: unknown section '{k}' (allowed: {', '.join(SECTIONS)})"
+              for k in network if k not in SECTIONS]
+    for section, allowed, label in (("modes", MODES, "mode"), ("per_unit", UNITS, "unit"),
+                                    ("floor", FLOORS, "floor")):
+        for key in network.get(section) or {}:
+            if key not in allowed:
+                errors.append(f"{where}.{section}: unknown {label} '{key}' (allowed: {', '.join(allowed)})")
+    for mode, fields in (network.get("modes") or {}).items():
+        for field in fields or {}:
+            if field not in MODE_FIELDS:
+                errors.append(f"{where}.modes.{mode}: unknown field '{field}' "
+                              f"(allowed: {', '.join(MODE_FIELDS)})")
+    for comp, regions in (network.get("static") or {}).items():
+        for region in regions or {}:
+            if region not in REGIONS:
+                errors.append(f"{where}.static.{comp}: unknown region '{region}'")
+    for path, fig, kind in _walk(network):
+        errors += figure_errors(fig, f"{where}.{path}", kind)
+    return errors
+
+
+def missing_components(network: dict, components: list[dict]) -> list[str]:
+    """The components of the components file that a board's `network.static` lacks."""
+    have = network.get("static") or {}
+    return [c["id"] for c in components if c["id"] not in have]
+
+
+# --- the linker map ---------------------------------------------------------
+
+_OUT_SECTION = re.compile(r"^(\.\S+)")
+_NAME_ONLY = re.compile(r"^ (\S+)\s*$")
+_INLINE = re.compile(r"^ (\S+)\s+0x[0-9a-fA-F]+\s+(0x[0-9a-fA-F]+)\s+(\S.*?)\s*$")
+_CONT = re.compile(r"^\s+0x[0-9a-fA-F]+\s+(0x[0-9a-fA-F]+)\s+(\S.*?)\s*$")
+_ARCHIVE_MEMBER = re.compile(r"^(.*\.a)\((.+)\)$")
+_DRAM_INPUT = (".data", ".bss", ".dram", ".noinit", "COMMON")
+
+
+def _region(output: str | None, name: str) -> str | None:
+    if name.startswith(".iram"):
+        return "iram"
+    if name.startswith(_DRAM_INPUT) and (output or "").startswith(".dram"):
+        return "dram"
+    if output and output.startswith(".iram0") and not output.endswith("_end"):
+        return "iram"
+    if output and output.startswith(".dram0") and not output.endswith(("dummy", "heap_start")):
+        return "dram"
+    return None
+
+
+def parse_map(text: str) -> list[tuple[str, str, str, int]]:
+    """(archive path, member, region, size) for each input section of a GNU ld map
+    that lands in internal DRAM or IRAM. A member listed several times (one entry
+    per input section) yields one row each."""
+    rows = []
+    in_map = False
+    output = None
+    pending = None
+    for line in text.splitlines():
+        if not in_map:
+            in_map = line.startswith("Linker script and memory map")
+            continue
+        if line and not line[0].isspace():
+            top = _OUT_SECTION.match(line)
+            output = top.group(1) if top else output
+            pending = None
+            continue
+        name = origin = size = None
+        inline = _INLINE.match(line)
+        if inline:
+            name, size, origin = inline.group(1), int(inline.group(2), 16), inline.group(3)
+        else:
+            cont = _CONT.match(line)
+            if cont and pending:
+                name, size, origin = pending, int(cont.group(1), 16), cont.group(2)
+            else:
+                only = _NAME_ONLY.match(line)
+                pending = only.group(1) if only else None
+                continue
+        pending = None
+        found = _ARCHIVE_MEMBER.match(origin)
+        region = _region(output, name)
+        if found is None or region is None or size == 0:
+            continue
+        rows.append((found.group(1), found.group(2), region, size))
+    return rows
+
+
+def _glob_any(value: str, patterns) -> bool:
+    return any(fnmatch.fnmatchcase(value, p) for p in patterns)
+
+
+def _listed(value) -> list[str]:
+    return [value] if isinstance(value, str) else list(value or [])
+
+
+def component_of(archive: str, member: str, components: list[dict]) -> str | None:
+    arch, mem = Path(archive).name, Path(member).name
+    for comp in components:
+        for rule in comp.get("match") or []:
+            if not _glob_any(arch, _listed(rule.get("archive"))):
+                continue
+            members = _listed(rule.get("member"))
+            if not members or _glob_any(mem, members):
+                return comp["id"]
+    return None
+
+
+def is_blob_archive(archive: str) -> bool:
+    return _glob_any(Path(archive).name.removesuffix(".a"), BLOB_PATTERNS)
+
+
+def attribute(rows, components: list[dict]):
+    """({component: {dram, iram}}, [rows of a blob-pattern archive no component claims])."""
+    totals = {c["id"]: dict.fromkeys(REGIONS, 0) for c in components if c["kind"] == "static"}
+    unattributed = []
+    for archive, member, region, size in rows:
+        comp = component_of(archive, member, components)
+        if comp is not None:
+            totals[comp][region] += size
+        elif is_blob_archive(archive):
+            unattributed.append((archive, member, region, size))
+    return totals, unattributed
+
+
+def static_problems(totals: dict, unattributed: list, network: dict | None) -> list[str]:
+    """Why `--check` fails: no record, a component over its recorded figure, an
+    unattributed blob input. A recorded `estimate` is not compared with a map."""
+    problems = []
+    recorded = (network or {}).get("static")
+    if not recorded:
+        problems.append("the board has no network.static record in ram_budget.yaml")
+    else:
+        for comp, regions in sorted(totals.items()):
+            for region in REGIONS:
+                fig = ((recorded.get(comp) or {}).get(region))
+                if fig is None:
+                    if regions[region] > TOLERANCE:
+                        problems.append(f"{comp}.{region}: {regions[region]} B in the map, "
+                                        f"no recorded figure")
+                    continue
+                if fig.get("source") == "estimate":
+                    continue
+                if regions[region] > fig["value"] + TOLERANCE:
+                    problems.append(f"{comp}.{region}: {regions[region]} B in the map exceeds the "
+                                    f"recorded {fig['value']} B by more than {TOLERANCE} B")
+    for archive, member, region, size in unattributed:
+        problems.append(f"unattributed blob input {Path(archive).name}({member}) "
+                        f"{region} {size} B: add it to net_ram_components.yaml")
+    return problems
+
+
+def run_static(board: str, *, check: bool, root: Path | None = None, out=print) -> int:
+    from .builddir import kernel_build_dir
+    from .rambudget import load_capacity
+
+    root = DUNEOS_ROOT if root is None else Path(root)
+    maps = sorted(kernel_build_dir(board).glob("*.map"))
+    if not maps:
+        out(f"ERROR: no linker map under {kernel_build_dir(board)}; "
+            f"build first: dbt flash kernel --build-only")
+        return 2
+    components = load_components()
+    totals, unattributed = attribute(parse_map(maps[0].read_text(errors="replace")), components)
+    cap = load_capacity(root / "boards" / board / "ram_budget.yaml")
+    network = (cap or {}).get("network") or {}
+
+    out(f"# dbt ram-ledger static --board {board} ({maps[0].name})")
+    out(f"{'component':<22} {'DRAM B':>8} {'IRAM B':>8}")
+    for comp in components:
+        if comp["kind"] == "static":
+            got = totals[comp["id"]]
+            out(f"{comp['id']:<22} {got['dram']:>8} {got['iram']:>8}")
+    for archive, member, region, size in unattributed:
+        out(f"unattributed: {Path(archive).name}({member}) {region} {size} B")
+    if not check:
+        return 0
+    problems = static_problems(totals, unattributed, network)
+    for problem in problems:
+        out(f"  ✗ {problem}")
+    if not problems:
+        out("  ✓ every component is within its recorded figure")
+    return 1 if problems else 0
+
+
+# --- the table --------------------------------------------------------------
+
+def _meta(fig: dict) -> str:
+    stamp = str(fig.get("commit") or fig.get("basis") or "")
+    return f"{fig['source']} | {fig['date']} | {stamp}"
+
+
+def _cell(fig) -> str:
+    return "-" if fig is None else str(fig["value"])
+
+
+def render_table(budgets: dict[str, dict], components: list[dict]) -> str:
+    """The ledger as markdown, from the parsed ram_budget.yaml files ({board: raw}).
+    Deterministic: boards sorted, components in the components file's order."""
+    boards = sorted(b for b, raw in budgets.items() if (raw or {}).get("network"))
+    lines = [TABLE_BEGIN, ""]
+
+    def section(title: str, header: str, rows: list[str]) -> None:
+        columns = header.strip("| ").split(" | ")
+        lines.extend([f"#### {title}", "", header, "| " + " | ".join("---" for _ in columns) + " |"])
+        lines.extend(rows or ["| (none recorded) |"])
+        lines.append("")
+
+    rows = []
+    for board in boards:
+        static = budgets[board]["network"].get("static") or {}
+        for comp in components:
+            entry = static.get(comp["id"])
+            if entry is None:
+                continue
+            dram, iram = entry.get("dram"), entry.get("iram")
+            first = dram or iram
+            rows.append(f"| {board} | {comp['id']} | {_cell(dram)} | {_cell(iram)} | {_meta(first)} |")
+    section("Static internal RAM, bytes (DRAM .data + .bss, IRAM)",
+            "| Board | Component | DRAM | IRAM | Source | Date | Commit or basis |", rows)
+
+    rows = []
+    for board in boards:
+        for mode, fields in (budgets[board]["network"].get("modes") or {}).items():
+            held, largest = fields.get("internal_bytes"), fields.get("internal_largest_after")
+            first = held or largest
+            rows.append(f"| {board} | {mode} | {_cell(held)} | {_cell(largest)} | {_meta(first)} |")
+    section("Modes: internal bytes held and largest block left",
+            "| Board | Mode | Held | Largest left | Source | Date | Commit or basis |", rows)
+
+    rows = []
+    for board in boards:
+        for unit, fig in (budgets[board]["network"].get("per_unit") or {}).items():
+            rows.append(f"| {board} | {unit} | {_cell(fig)} | {_meta(fig)} |")
+    section("Per unit, bytes", "| Board | Unit | Bytes | Source | Date | Commit or basis |", rows)
+
+    rows = []
+    for board in boards:
+        for floor, fig in (budgets[board]["network"].get("floor") or {}).items():
+            rows.append(f"| {board} | {floor} | {_cell(fig)} | {_meta(fig)} |")
+    section("Floor that must remain with the declared network up",
+            "| Board | Floor | Bytes | Source | Date | Commit or basis |", rows)
+
+    rows = []
+    for board in boards:
+        for comp, fig in (budgets[board]["network"].get("psram") or {}).items():
+            rows.append(f"| {board} | {comp} | {fig['value']} | {_meta(fig)} |")
+    section("Dynamic part in PSRAM", "| Board | Component | In PSRAM | Source | Date | Commit or basis |", rows)
+
+    lines.append(TABLE_END)
+    return "\n".join(lines) + "\n"
+
+
+def embedded_table(doc: str) -> str | None:
+    """The generated table inside a document, markers included, or None."""
+    begin, end = doc.find(TABLE_BEGIN), doc.find(TABLE_END)
+    if begin < 0 or end < begin:
+        return None
+    return doc[begin:end + len(TABLE_END)] + "\n"
+
+
+def run_table(root: Path | None = None, out=lambda text: print(text, end="")) -> int:
+    import yaml
+    root = DUNEOS_ROOT if root is None else Path(root)
+    budgets = {}
+    for path in sorted((root / "boards").glob("*/ram_budget.yaml")):
+        budgets[path.parent.name] = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    out(render_table(budgets, load_components()))
+    return 0
+
+
+# --- pre-flight constant against the ledger ---------------------------------
+
+def ap_increment_violations(budgets: dict[str, dict], constant: int) -> list[str]:
+    """Boards without PSRAM whose measured AP increment (modes.ap - modes.sta) exceeds
+    the soft-AP pre-flight constant of drv_wifi.c. Only measured figures count: an
+    estimate cannot overrule the kernel."""
+    problems = []
+    for board, raw in sorted(budgets.items()):
+        if ((raw or {}).get("psram") or {}).get("value") != 0:
+            continue
+        modes = ((raw.get("network") or {}).get("modes") or {})
+        ap = (modes.get("ap") or {}).get("internal_bytes")
+        sta = (modes.get("sta") or {}).get("internal_bytes")
+        if not ap or not sta or "measured" not in (ap["source"], sta["source"]) \
+                or "estimate" in (ap["source"], sta["source"]):
+            continue
+        increment = ap["value"] - sta["value"]
+        if constant < increment:
+            problems.append(f"{board}: the AP costs {increment} B over the station, above the "
+                            f"pre-flight WIFI_AP_MIN_FREE_INTERNAL {constant} B")
+    return problems

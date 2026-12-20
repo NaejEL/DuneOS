@@ -381,8 +381,8 @@ charged its slot and every pool as if all of it landed in the general heap; for 
 set itself the prediction is the measurement, and the headroom is printed.
 (b) A profile that ships `wifi_daemon` and the launcher: scenario **S3 WiFi up** is the
 launcher loading again, after the user left the wifi app, beside the running `wifi_daemon`
-and WiFi stack. Its capacity is the board's, less `wifi_stack.internal_bytes`, with the
-largest block replaced by `wifi_stack.internal_largest_after`; both are measured fields
+and WiFi stack. Its capacity is the board's, less `network.modes.sta.internal_bytes`, with the
+largest block replaced by `network.modes.sta.internal_largest_after`; both are measured fields
 (`free` with WiFi connected) and `null` prints `not measured` and passes.
 
 ### Acknowledged shortfalls

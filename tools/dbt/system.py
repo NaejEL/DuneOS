@@ -103,6 +103,12 @@ def load_profile(name: str) -> dict:
         cfg.setdefault(k, [])
         if not isinstance(cfg[k], list):
             sys.exit(f"ERROR: profile '{name}': '{k}' must be a list")
+    if "network" in cfg:
+        from . import rambudget
+        try:
+            rambudget.network_decl({"name": name, "network": cfg["network"]})
+        except ValueError as exc:
+            sys.exit(f"ERROR: {exc}")
     return cfg
 
 

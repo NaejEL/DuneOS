@@ -38,25 +38,57 @@ def _board_psram_app_exec(board_cfg: dict) -> bool:
     return (board_cfg or {}).get("board", {}).get("psram_app_exec") is True
 
 
-def _overlay_env(fn):
-    """Run `fn` with DUNEOS_NO_PSRAM_EXEC as the --no-psram-exec flag says, then restore it.
+# NET-RAM-01: a kernel variant with a named knob set, in its own build directory.
+# `probe` is the calibration build (sdkconfig.net-ram-probe: lwIP and memp statistics);
+# any other name is a tracked tests/board/net_tune/<name>.defaults overlay.
+NET_TUNE_PROBE = "probe"
+NET_TUNE_PROBE_ENV = "DUNEOS_NET_RAM_PROBE"
+NET_TUNE_ENV = "DUNEOS_NET_TUNE"
+NET_TUNE_PROBE_OVERLAY = "sdkconfig.net-ram-probe"
+NET_TUNE_DIR = "tests/board/net_tune"
 
-    The env var is the only thing that selects the overlay (root CMakeLists.txt):
-    the default build clears it, so one left in the shell cannot turn the product
-    build into the A/B build, and the flag leaves nothing behind for the next call
-    in this process.
+
+def net_tune_variants(root=DUNEOS_ROOT) -> list[str]:
+    return sorted(p.stem for p in (root / NET_TUNE_DIR).glob("*.defaults"))
+
+
+def net_tune_overlay(name: str, root=DUNEOS_ROOT) -> tuple[str, dict[str, str]]:
+    """(overlay path relative to the repository root, the environment that selects it)."""
+    if name == NET_TUNE_PROBE:
+        return NET_TUNE_PROBE_OVERLAY, {NET_TUNE_PROBE_ENV: "1"}
+    rel = f"{NET_TUNE_DIR}/{name}.defaults"
+    if not (root / rel).is_file():
+        known = ", ".join([NET_TUNE_PROBE] + net_tune_variants(root))
+        sys.exit(f"ERROR: no network tuning variant '{name}' ({rel} is missing). Known: {known}")
+    return rel, {NET_TUNE_ENV: rel}
+
+
+_OVERLAY_ENV = (NO_PSRAM_EXEC_ENV, NET_TUNE_PROBE_ENV, NET_TUNE_ENV)
+
+
+def _overlay_env(fn):
+    """Run `fn` with the overlay variables as the flags say, then restore them.
+
+    The env vars are the only things that select an overlay (the platform's setup.cmake):
+    the default build clears them, so one left in the shell cannot turn the product
+    build into an A/B or measurement build, and a flag leaves nothing behind for the
+    next call in this process.
     """
     @functools.wraps(fn)
     def wrapper(args):
-        prior = os.environ.pop(NO_PSRAM_EXEC_ENV, None)
+        prior = {k: os.environ.pop(k, None) for k in _OVERLAY_ENV}
         if getattr(args, "no_psram_exec", False):
             os.environ[NO_PSRAM_EXEC_ENV] = "1"
+        tune = getattr(args, "net_tune", None)
+        if tune:
+            os.environ.update(net_tune_overlay(tune)[1])
         try:
             return fn(args)
         finally:
-            os.environ.pop(NO_PSRAM_EXEC_ENV, None)
-            if prior is not None:
-                os.environ[NO_PSRAM_EXEC_ENV] = prior
+            for k in _OVERLAY_ENV:
+                os.environ.pop(k, None)
+                if prior[k] is not None:
+                    os.environ[k] = prior[k]
     return wrapper
 
 
@@ -105,10 +137,15 @@ def cmd_flash_kernel(args) -> None:
         sys.exit(f"ERROR: --no-psram-exec has nothing to turn off: "
                  f"boards/{board}/board.yaml does not set psram_app_exec: true.")
 
-    variant = NO_PSRAM_EXEC_VARIANT if no_psram_exec else None
+    net_tune = getattr(args, "net_tune", None)
+    if net_tune and no_psram_exec:
+        sys.exit("ERROR: --net-tune and --no-psram-exec are two different variants; pick one.")
+    variant = NO_PSRAM_EXEC_VARIANT if no_psram_exec else (f"net-{net_tune}" if net_tune else None)
     build_dir = kernel_build_dir(board, variant)
     sdkconfig = kernel_sdkconfig(board, variant)
     extra = [DUNEOS_ROOT / NO_PSRAM_EXEC_OVERLAY] if no_psram_exec else []
+    if net_tune:
+        extra = [DUNEOS_ROOT / net_tune_overlay(net_tune)[0]]
 
     notice = legacy_notice()
     if notice:

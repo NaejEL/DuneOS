@@ -1,4 +1,5 @@
 #include "duneos/vfs_socket.h"
+#include "duneos/netmem.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -76,7 +77,9 @@ static int fail(void)
 static int sk_close(void *ctx, int h)
 {
     (void)ctx;
-    return lwip_close(h) < 0 ? fail() : 0;
+    int rc = lwip_close(h);
+    netmem_socket_event(-1);
+    return rc < 0 ? fail() : 0;
 }
 
 /*
@@ -328,6 +331,7 @@ static int adopt(int h)
         errno = -fd;
         return -1;
     }
+    netmem_socket_event(1);
     return fd;
 }
 

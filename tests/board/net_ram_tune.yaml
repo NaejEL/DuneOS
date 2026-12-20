@@ -1,0 +1,51 @@
+# NET-RAM-01 tuning table, one row per variant of tests/board/net_tune/, run on each board after
+# flashing that variant (headless):
+#   python3 tools/dbt.py flash kernel --net-tune dyn_rx_4 --port <port>
+#   python3 tools/dbt.py shell script tests/board/net_ram_tune.yaml --usb <port> --log net-ram-<variant>.log
+# The peer runs `run test_netmem sink 5601 400` first; replace PEER_IP with its address. Per variant
+# the log gives: internal free and largest, idle and associated; the in-flight peak and the TCP
+# throughput of the source and sink lines; and whether one station of the open test AP gets `GET /` from
+# ap_smoke (a station fetches it from the peer, see tests/board/net_ram_peer.yaml). A knob that
+# ESP-IDF refuses is dropped or clamped in the variant's sdkconfig, not a build failure: record "refused by Kconfig" with the message instead of a row.
+description: Associated idle figures, 30 s of TCP each way and the soft-AP, for one tuning variant.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: iw reconnect
+    status: 0
+    timeout: 60
+  - kind: sleep
+    seconds: 15
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: run test_netmem conns PEER_IP 5601 1 3
+    timeout: 60
+  - kind: run
+    command: run test_netmem source PEER_IP 5601 30
+    timeout: 90
+  - kind: run
+    command: run test_netmem sink 5601 60
+    timeout: 120
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: iw disconnect
+    status: 0
+  - kind: run
+    command: start ap_smoke net-ram-test --open
+  - kind: sleep
+    seconds: 45
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: kill ap_smoke
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: net-ram-tune-klog.txt

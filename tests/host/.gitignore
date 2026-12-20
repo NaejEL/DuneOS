@@ -225,3 +225,9 @@ test_led_output
 test_led_fx
 test_led_strip
 test_led_snippet
+test_netmem
+test_netmem_silent
+test_netmem_free
+test_netmem_probe
+test_netmem.out
+netmem_host.o
