@@ -82,7 +82,7 @@ network:
       dram: { value: 6, source: map, date: 2026-12-20, commit: "8ea19e72" }
       iram: { value: 0, source: map, date: 2026-12-20, commit: "8ea19e72" }
     netmem_ledger:
-      dram: { value: 344, source: map, date: 2026-12-20, commit: "8ea19e72" }
+      dram: { value: 340, source: map, date: 2026-12-20, commit: "8ea19e72" }
       iram: { value: 0, source: map, date: 2026-12-20, commit: "8ea19e72" }
     tls_session:
       dram: { value: 40960, source: estimate, date: 2026-12-20, basis: "mbedTLS session: two 16 KiB record buffers plus handshake state, the usual ESP-IDF figure (about 40 KiB); the TLS spec measures it" }

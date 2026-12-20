@@ -78,7 +78,7 @@ date and commit.
 | m5stack-cardputer | socket_vfs_bridge | 140 | 0 | map | 2026-12-20 | 8ea19e72 |
 | m5stack-cardputer | lwip_start | 0 | 0 | map | 2026-12-20 | 8ea19e72 |
 | m5stack-cardputer | soft_ap | 6 | 0 | map | 2026-12-20 | 8ea19e72 |
-| m5stack-cardputer | netmem_ledger | 344 | 0 | map | 2026-12-20 | 8ea19e72 |
+| m5stack-cardputer | netmem_ledger | 340 | 0 | map | 2026-12-20 | 8ea19e72 |
 | m5stack-cardputer | tls_session | 40960 | - | estimate | 2026-12-20 | mbedTLS session: two 16 KiB record buffers plus handshake state, the usual ESP-IDF figure (about 40 KiB); the TLS spec measures it |
 | m5stack-cardputer | mdns | 8192 | - | estimate | 2026-12-20 | ESP-IDF mdns component: a 4 KiB task stack plus its tables; unmeasured, the mDNS spec measures it |
 | m5stack-cardputer | net_svc_daemons | 10240 | - | estimate | 2026-12-20 | 8-12 KiB per daemon, kernel side, from specs/SPEC-net-svc-01; NET-SVC-01 measures it |
@@ -107,7 +107,7 @@ date and commit.
 | guition-jc4880p443c | sta | 46540 | 360448 | measured | 2026-12-19 | 8eccd099 |
 | guition-jc4880p443c | ap | 62924 | - | estimate | 2026-12-20 | sta 46540 B (measured) + the provisional AP increment WIFI_AP_MIN_FREE_INTERNAL 16384 B of drv_wifi.c; the hosted radio has no soft-AP run recorded |
 | guition-jc4880p443c | apsta | 62924 | - | estimate | 2026-12-20 | sta 46540 B (measured) + the provisional AP increment WIFI_AP_MIN_FREE_INTERNAL 16384 B of drv_wifi.c; the hosted radio has no soft-AP run recorded |
-| lilygo-t-embed-cc1101 | sta | 51164 | 53248 | measured | 2026-12-16 | 8131a5c5 |
+| lilygo-t-embed-cc1101 | sta | 51164 | 53248 | measured | 2026-12-16 | bffeb6ff |
 | lilygo-t-embed-cc1101 | ap | 67548 | - | estimate | 2026-12-20 | sta 51164 B (measured) + the provisional AP increment WIFI_AP_MIN_FREE_INTERNAL 16384 B of drv_wifi.c; no soft-AP run has been recorded on this board |
 | lilygo-t-embed-cc1101 | apsta | 67548 | - | estimate | 2026-12-20 | sta 51164 B (measured) + the provisional AP increment WIFI_AP_MIN_FREE_INTERNAL 16384 B of drv_wifi.c; no soft-AP run has been recorded on this board |
 | m5stack-cardputer | sta | 41100 | 31744 | measured | 2026-12-15 | 222c9337 |

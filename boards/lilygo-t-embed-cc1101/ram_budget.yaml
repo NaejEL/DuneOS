@@ -44,8 +44,8 @@ wifi_baseline:
 network:
   modes:
     sta:
-      internal_bytes: { value: 51164, source: measured, date: 2026-12-16, commit: "8131a5c5", note: "t-embed-release: free 184259 idle -> 133095 with WiFi up, wifi_daemon app included" }
-      internal_largest_after: { value: 53248, source: measured, date: 2026-12-16, commit: "8131a5c5" }
+      internal_bytes: { value: 51164, source: measured, date: 2026-12-16, commit: "bffeb6ff", note: "t-embed-release: free 184259 idle -> 133095 with WiFi up, wifi_daemon app included" }
+      internal_largest_after: { value: 53248, source: measured, date: 2026-12-16, commit: "bffeb6ff" }
     ap:
       internal_bytes: { value: 67548, source: estimate, date: 2026-12-20, basis: "sta 51164 B (measured) + the provisional AP increment WIFI_AP_MIN_FREE_INTERNAL 16384 B of drv_wifi.c; no soft-AP run has been recorded on this board" }
     apsta:

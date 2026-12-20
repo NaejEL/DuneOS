@@ -14,7 +14,7 @@ The largest block matters as much as the total: on a board without PSRAM an app'
 
 ## Reading `free`
 
-After the memory lines, `free` prints a network section once the board has brought a network step up (the figures here only show the layout):
+After the memory lines, `free` prints a network section: the ledger is created at boot, so it is there from the first `free`, with only the steps that have run so far (the figures here only show the layout):
 
 ```
 --- network ---
@@ -88,7 +88,7 @@ A tuning variant is a `.defaults` file in `tests/board/net_tune/`. Build one int
 python3 tools/dbt.py flash kernel --build-only --net-tune dyn_rx_4
 ```
 
-The result is `build-<board>.net-dyn_rx_4/`. `--net-tune probe` builds the calibration variant (`sdkconfig.net-ram-probe`): it turns on lwIP's statistics so the per-unit costs can be cross-checked. It is for measuring and is never shipped. A value ESP-IDF refuses fails that build with its message.
+The result is `build-<board>.net-dyn_rx_4/`. `--net-tune probe` builds the calibration variant (`sdkconfig.net-ram-probe`): it turns on lwIP's statistics so the per-unit costs can be cross-checked. It is for measuring and is never shipped. A value ESP-IDF refuses does not fail the build: Kconfig drops or clamps it, so read the resulting `sdkconfig` of the variant to see what was applied.
 
 No default has changed yet, so no per-board key exists. The first knob that wins on one board is added as a typed `network_memory:` block of that board's `board.yaml`, translated by bspgen, so it changes that board's build and no other (bspgen refuses a raw `kconfig:` line for the same symbol); a value that is better on every board goes to `sdkconfig.defaults` instead.
 
