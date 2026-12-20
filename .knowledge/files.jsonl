@@ -824,7 +824,7 @@
 {"lang": "cpp", "lines": 545, "path": "kernel/duneos_kernel/src/vfs/vfs_lfs.c", "sha256": "5f2254f2f45074bc7b8b438374b8fbff31999babf1437887d67d3e7d9d2b1d56", "size": 15792}
 {"lang": "cpp", "lines": 101, "path": "kernel/duneos_kernel/src/vfs/vfs_mount.c", "sha256": "09c15af661dc0fc99e2f3e498da4b61d647c30cb78bf9902f4c57323000fc2b9", "size": 2980}
 {"lang": "cpp", "lines": 262, "path": "kernel/duneos_kernel/src/vfs/vfs_posix.c", "sha256": "6cc92530f34a9a6b5515fb49321d8b79f32e57d06ea9d3a06315eaa6f2a138dd", "size": 6560}
-{"lang": "cpp", "lines": 669, "path": "kernel/duneos_kernel/src/vfs/vfs_socket.c", "sha256": "c0b3625b9d9d813adeee6f301ad7ef8d2ea8c98f22731b6f1d3529f4b2e087d7", "size": 20925}
+{"lang": "cpp", "lines": 670, "path": "kernel/duneos_kernel/src/vfs/vfs_socket.c", "sha256": "b558e6a62774fbfc6e6a9dd00f1c92304b4052683ec06b08794d26e95c87a986", "size": 21023}
 {"lang": "cpp", "lines": 239, "path": "kernel/duneos_kernel/src/vfs/vfs_wait.c", "sha256": "5c5fbc24e1cfcd7157d8edee73389b8c40bafb5a46fe07826f02bff0bb5d3f3b", "size": 6979}
 {"lang": "cpp", "lines": 464, "path": "kernel/duneos_kernel/src/vfs_dev.c", "sha256": "4b3c94a76215045f944d509eed964e06f8613ee7db7a36b89487c92ecc631d3f", "size": 14569}
 {"lang": "cpp", "lines": 139, "path": "kernel/duneos_kernel/src/vfs_poll.c", "sha256": "3ebdb7238f861b47d7a22f8515016749a04a62b71300b431e1bcd5145f44fb6f", "size": 3925}
@@ -1170,7 +1170,7 @@
 {"lang": "markdown", "lines": 45, "path": "specs/SPEC-net-n1-hal-wifi-seam.md", "sha256": "e55b57052b5545338c461228060e9668f86cdf49cc95682255322305f6214260", "size": 6103}
 {"lang": "markdown", "lines": 45, "path": "specs/SPEC-net-n2-drv-wifi-osal.md", "sha256": "e6fb50f574b4ecf183e1b056cf42669a8b8e5fee4cd3967372f3a5cd033ae3a7", "size": 6606}
 {"lang": "markdown", "lines": 46, "path": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md", "sha256": "8526d1f3f7f04e5006623c59a1b9de5b58fafb0a3e95b6128cce8bb3eb44602a", "size": 4354}
-{"lang": "markdown", "lines": 278, "path": "specs/SPEC-net-ram-01-network-ram-ledger.md", "sha256": "62d21452dfd107fe6aae6fed2a41ef970c0f625b0b9e040ad247ebb86cad810c", "size": 29108}
+{"lang": "markdown", "lines": 280, "path": "specs/SPEC-net-ram-01-network-ram-ledger.md", "sha256": "a00c811fdbddf1761da5b30dbc3dbf913cb7ecf2d01ca6466e33a4c51b04ee12", "size": 29804}
 {"lang": "markdown", "lines": 311, "path": "specs/SPEC-net-svc-01-network-mode-and-web-services.md", "sha256": "5cfe6e4fc71c5fe40ccdbba636d3386f6ea679fe13696abf29190e35c933594a", "size": 24154}
 {"lang": "markdown", "lines": 150, "path": "specs/SPEC-nfc-01-pn532-reader.md", "sha256": "2782d93671eed8946e107747fe5a0badee201882ba8d609f4aa9eb5002a530c9", "size": 20816}
 {"lang": "markdown", "lines": 224, "path": "specs/SPEC-nfc-02-flipper-level-nfc.md", "sha256": "f9ab7e4e60f42f273a8f97c193e0f34630f66cd2736c312318dee0a01edf78bf", "size": 31047}

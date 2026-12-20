@@ -326,12 +326,13 @@ const duneos_vfs_backend_t duneos_vfs_socket_backend = {
 static int adopt(int h)
 {
     hook(h);
+    /* Counted first: a refused adopt closes the socket through sk_close, which counts it out. */
+    netmem_socket_event(1);
     int fd = duneos_vfs_adopt(duneos_vfs_get(), &duneos_vfs_socket_backend, NULL, h);
     if (fd < 0) {
         errno = -fd;
         return -1;
     }
-    netmem_socket_event(1);
     return fd;
 }
 
