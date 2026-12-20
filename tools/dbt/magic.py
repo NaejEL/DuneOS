@@ -1,7 +1,7 @@
 """MAGIC-01 — the hardware-literal gate over `kernel/` and `arch/`.
 
 ADR 015 and ADR 018 already forbid a board-varying constant in kernel or arch
-code; three violations landed anyway (`project/roadmap/delivered.md` §4quater). This module is the
+code; three violations landed anyway (`project/roadmap/delivered.md` section 4quater). This module is the
 check that section asked for. bspgen owns the `DUNEOS_*` macro vocabulary, so a
 board-varying quantity reaching `kernel/` or `arch/` without passing through a
 generated macro is mechanically detectable.

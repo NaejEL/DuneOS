@@ -1,6 +1,6 @@
 # Roadmap — platform phases (26 to 34)
 
-Phases 26, 27, 28, 28.5, 29 to 34 and M5CORE-01 of the former single-file `ROADMAP.md`, moved verbatim by ROADMAP-SPLIT-01. The headings stay in [`ROADMAP.md`](../../ROADMAP.md) as stubs.
+Phases 26, 27, 28, 28.5, 29 to 34 and M5CORE-01 of the former single-file `ROADMAP.md`, moved verbatim by ROADMAP-SPLIT-01. The front page [`ROADMAP.md`](../../ROADMAP.md) links here.
 
 ### Phase 26 — OSAL and scheduler portability
 
@@ -210,7 +210,7 @@ def setup_cmake() -> Path: ...                 # the file the root CMakeLists.tx
 
 ---
 
-### Phase 34 — Network stack and wireless links — HIGH PRIORITY (owner, 2026-12-20)
+### Phase 34 — Network stack and wireless links — HIGH PRIORITY (owner, 2026-12-20; [ADR 078](../../docs/adr/078-third-party-stacks.md))
 
 The network stack was left behind for too long. The model is Linux's: the kernel exposes link-agnostic
 interfaces and mechanisms, userspace daemons and declarative config files hold the policy, apps are plain
@@ -226,7 +226,7 @@ Specified, in order:
 - [ ] **Ping: no reply from routed hosts** — not a DuneOS defect: board-to-board ping on the WiFi subnet passes (10/10), and the bench router drops ICMP from that subnet. Open: the owner confirms the router rule; board ping checks target a host on the board's own subnet.
 - [~] **NET-RAM-01** — network RAM ledger and budgets ([spec](../../specs/SPEC-net-ram-01-network-ram-ledger.md)); `dbt test`, the host C suite, the kernel builds of the five boards and `buildall` pass; the board runs are open (§6).
 - [~] **NET-RAM-02** — WiFi teardown and the ledger's measurement gaps ([spec](../../specs/SPEC-net-ram-02-wifi-teardown-and-measurement-gaps.md)); `dbt test`, the host C suite, the kernel builds of the five boards and `buildall` pass; the board runs are open (§6).
-- [ ] **NET-RAM-03: the netmem ledger on a shipped build** — 340 B of DRAM (`netmem.c.obj`) and a 336 B `/tmp/state/netmem` file are held on every board, for a record only the measurement runs read (`project/net-ram-ledger.md`, "M5 Core idle regression, attributed"); compile them out unless the probe or ledger build asks for them. The other 2788 B of the M5 Core idle drop is unattributed runtime heap.
+- [~] **Netmem ledger on a shipped build** — folded into NET-RAM-03, now in cycle (`specs/SPEC-net-ram-03-m5-ram-and-teardown-gaps.md`, its Q11). The former row: 340 B of DRAM (`netmem.c.obj`) and a 336 B `/tmp/state/netmem` file are held on every board, for a record only the measurement runs read (`project/net-ram-ledger.md`, "M5 Core idle regression, attributed"); compile them out unless the probe or ledger build asks for them. The other 2788 B of the M5 Core idle drop is unattributed runtime heap.
 - [ ] **TCP stall under load** — the probe's TCP receive into the CardPuter stalls at 4 kBps with 136192 B moved (NET-RAM-01 AC18); it looks like TCP, not RAM; investigate with `/tmp/state/lwipstats` from a probe build (NET-RAM-02 AC19).
 - [ ] **Hosted radio teardown** — `hal_wifi_deinit` answers `EOPNOTSUPP` on a companion radio, which stays up; releasing it needs the hosted transport to stop.
 - [ ] **NET-SVC-01** — declarative network config under `/etc` overridable in `/data`, a station daemon and a hostapd-like AP daemon, the `ap` command and the Settings panel; STA, AP, STA+AP are configuration ([spec](../../specs/SPEC-net-svc-01-network-mode-and-web-services.md)).
@@ -242,6 +242,16 @@ To specify, roughly in this order:
 - [ ] **Bluetooth** — BLE (GATT server/client, advertising, HID) and Classic on the ESP32, then nRF52 boards (owner has some); a link-agnostic `/dev` or socket shape decided by its own ADR.
 - [ ] **LoRa** — SX127x/SX126x drivers (`/dev` radio node, the CC1101 precedent), then LoRaWAN; owner has boards.
 - [ ] **Other links** — cellular modem over PPP, USB networking (CDC-NCM/ECM), each a link driver on NET-CORE-01's layer.
+
+#### WiFi on the blob alone (WIFI-BLOB-01..05)
+
+Spec: `specs/SPEC-wifi-blob-01-blob-only-wifi.md`. The WiFi driver reaches the radio through the Espressif blob and DuneOS's own OS adapter, with no `esp_event`, `nvs_flash`, `esp_wifi` wrapper or (on the WiFi path) `esp_netif`. Stages 03 to 05 wait for NET-CORE-01.
+
+- [ ] **WIFI-BLOB-01**: `third_party/DEPENDENCIES.yaml` and its gates, `dbt deps --check` / `dbt deps report`, a tracing build option, `project/wifi-blob-inventory.md` and the RAM baseline. Code delivered; the baseline board runs are open, and `dbt release` does not ship the manifest's `notice` texts yet (only `NOTICE`).
+- [ ] **WIFI-BLOB-02**: the OSAL grows what the adapter needs (event groups, recursive mutexes, queue send-to-front, in-ISR query, per-task semaphore, tick conversion, max priority, a microsecond one-shot timer) and a ratchet on the Espressif-only FreeRTOS identifiers. Code delivered; the LEG-37 boot run on the four bench boards is open.
+- [ ] **WIFI-BLOB-03**: DuneOS's adapter on ESP32-S3; events reach `hal_wifi` without `esp_event`.
+- [ ] **WIFI-BLOB-04**: the blob's NVS is served from RAM; the PHY calibration record lives in the `phy_init` partition; `nvs_flash` leaves the S3 images.
+- [ ] **WIFI-BLOB-05**: the plain-ESP32 adapter; the M5Stack Core image carries no `esp_event`, `nvs_flash`, `esp_wifi` wrapper or `esp_netif` object.
 
 ---
 
@@ -330,17 +340,3 @@ moved to the Finished Xtensa product milestone (PWR-01..03, 2026-12-13). What st
 - [ ] **Shared libraries (`.dsl`)**: feasibility study of shared libraries (PIC/GOT) if the need for pooled RAM becomes critical against the simplicity of static linking.
 - [ ] **Multi-core support (SMP)**: exploiting the second core on the ESP32-S3 and P4.
 - [ ] **Streaming shell pipelines** (threaded model, [ADR 034](../../docs/adr/034-shell-pipelines-redirection.md)): no scratch file, so a pipe is no longer capped by free RAM on no-PSRAM boards. Until then (TMPFS-02) an oversized pipe fails safely and is reported.
-
----
-
-### Phase 34 — Network ([ADR 078](../../docs/adr/078-third-party-stacks.md))
-
-#### WiFi on the blob alone (WIFI-BLOB-01..05)
-
-Spec: `specs/SPEC-wifi-blob-01-blob-only-wifi.md`. The WiFi driver reaches the radio through the Espressif blob and DuneOS's own OS adapter, with no `esp_event`, `nvs_flash`, `esp_wifi` wrapper or (on the WiFi path) `esp_netif`. Stages 03 to 05 wait for NET-CORE-01.
-
-- [ ] **WIFI-BLOB-01**: `third_party/DEPENDENCIES.yaml` and its gates, `dbt deps --check` / `dbt deps report`, a tracing build option, `project/wifi-blob-inventory.md` and the RAM baseline. Code delivered; the baseline board runs are open, and `dbt release` does not ship the manifest's `notice` texts yet (only `NOTICE`).
-- [ ] **WIFI-BLOB-02**: the OSAL grows what the adapter needs (event groups, recursive mutexes, queue send-to-front, in-ISR query, per-task semaphore, tick conversion, max priority, a microsecond one-shot timer) and a ratchet on the Espressif-only FreeRTOS identifiers. Code delivered; the LEG-37 boot run on the four bench boards is open.
-- [ ] **WIFI-BLOB-03**: DuneOS's adapter on ESP32-S3; events reach `hal_wifi` without `esp_event`.
-- [ ] **WIFI-BLOB-04**: the blob's NVS is served from RAM; the PHY calibration record lives in the `phy_init` partition; `nvs_flash` leaves the S3 images.
-- [ ] **WIFI-BLOB-05**: the plain-ESP32 adapter; the M5Stack Core image carries no `esp_event`, `nvs_flash`, `esp_wifi` wrapper or `esp_netif` object.

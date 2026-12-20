@@ -430,7 +430,9 @@ FALSIFIED = ("a presence flag is not a pin", "shares a concept segment",
 # overstating the rule again.
 REQUIRED = ("generator-known", "(g)")
 ROADMAP_FILES = ("ROADMAP.md", "project/roadmap/delivered.md", "project/roadmap/apps.md",
-                 "project/roadmap/platform.md", "project/roadmap/board-runs-passed.md")
+                 "project/roadmap/platform.md", "project/roadmap/board-runs-passed.md",
+                 "project/roadmap/milestone-xtensa.md", "project/roadmap/workstreams.md",
+                 "project/roadmap/board-runs-pending.md")
 # The roadmap's section 4quater now lives in project/roadmap/delivered.md.
 REQUIRING = ("tools/dbt/magic.py", "docs/testing.md", "project/roadmap/delivered.md")
 DOCUMENTS = ("tools/dbt/magic.py", "docs/testing.md") + ROADMAP_FILES

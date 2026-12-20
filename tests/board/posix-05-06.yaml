@@ -1,5 +1,5 @@
 # Board run of the open POSIX-05 (RAM of six concurrent posix_spawn children) and POSIX-06
-# (stack high-water of tasks blocked in a socket recv, duneos_recv and select) checks, ROADMAP §6.
+# (stack high-water of tasks blocked in a socket recv, duneos_recv and select) checks, project/roadmap/board-runs-pending.md.
 #   python3 tools/dbt.py shell script tests/board/posix-05-06.yaml --usb <port> --log run.log
 # Needs test_idle on the card (it ships in the cardputer-full and t-embed-full profiles) and
 # an otherwise idle board. The shell refuses a second launch of a running name, so the six

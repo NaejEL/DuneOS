@@ -5,13 +5,13 @@
   </picture>
 </p>
 
-**A tiny operating system for ESP32-S3 handhelds that loads its apps at runtime — like a Flipper Zero, but POSIX underneath.**
+**A small operating system for Espressif microcontrollers — ESP32-S3, ESP32 and ESP32-P4 — that loads its apps at runtime. Like a Flipper Zero, but POSIX underneath, for handhelds and robots.**
 
-DuneOS is a minimalist OS for ESP32-S3 microcontrollers. Apps are *not* baked into the firmware: you compile an app separately, drop its `.dap` (an ET_REL ELF object) onto flash or an SD card, and the kernel relocates and runs it on demand — the same model as the Flipper Zero's `.fap` apps, so you add, remove, or sideload a tool with no firmware rebuild. Underneath sits a real kernel/userspace split with a POSIX subset (files, threads, time, sockets) reached through `libdune.a` and a versioned, typed function-pointer ABI, plus declarative YAML boards that a generator turns into C. The ambition is a Flipper-/Bruce-class app ecosystem tied to neither one device nor one CPU: Espressif Xtensa runs today, ESP32-P4 / RISC-V is the next port, and the Cortex-M family (STM32, RP2040, nRF52) is the longer horizon.
+DuneOS is a minimalist OS for Espressif microcontrollers: Xtensa (ESP32-S3, plain ESP32) and RISC-V (ESP32-P4) boards run it today, from pocket handhelds such as the CardPuter and the T-Embed to the M5Stack Core with its M5Bala balancing robot base. Apps are *not* baked into the firmware: you compile an app separately, drop its `.dap` (an ET_REL ELF object) onto flash or an SD card, and the kernel relocates and runs it on demand — the same model as the Flipper Zero's `.fap` apps, so you add, remove, or sideload a tool with no firmware rebuild. Underneath sits a real kernel/userspace split with a POSIX subset (files, threads, time, sockets) reached through `libdune.a` and a versioned, typed function-pointer ABI, plus declarative YAML boards that a generator turns into C. The ambition is a Flipper-/Bruce-class app ecosystem tied to neither one device nor one CPU: the first port off ESP-IDF is the Flipper Zero itself (STM32WB55), and the Cortex-M family (STM32, RP2040, nRF52) is the longer horizon.
 
 ## Try it
 
-**Flash from your browser** (Chrome or Edge, over USB, nothing to install): [web flasher](https://naejel.github.io/DuneOS/user/web-flash/). Supported boards: **M5Stack CardPuter** and **LilyGo T-Embed CC1101**. Files for offline flashing are on the [latest release](https://github.com/NaejEL/DuneOS/releases/tag/v0.5.0). DuneOS is a 0.x pre-release: anything may still change. Developers who build from source use `dbt`, see [Quick start](#quick-start).
+**Flash from your browser** (Chrome or Edge, over USB, nothing to install): [web flasher](https://naejel.github.io/DuneOS/user/web-flash/). The web flasher offers **M5Stack CardPuter** and **LilyGo T-Embed CC1101**. Files for offline flashing are on the [latest release](https://github.com/NaejEL/DuneOS/releases/tag/v0.5.0). DuneOS is a 0.x pre-release: anything may still change. Developers who build from source use `dbt`, see [Quick start](#quick-start).
 
 ## Architecture
 
@@ -19,25 +19,27 @@ DuneOS is a minimalist OS for ESP32-S3 microcontrollers. Apps are *not* baked in
 block-beta
   columns 1
   apps["Apps (.dap, ET_REL ELF) + per-chip drivers in userspace — libdune.a → PicoLibc + duneos_api_t"]
-  abi["duneos_api_t — ABI v10 typed dispatch table + per-app permission bitmask (loader injects &api)"]
+  abi["duneos_api_t — ABI v14 typed dispatch table + per-app permission bitmask (loader injects &api)"]
   block:mid
     columns 2
     loader["ELF loader"]
-    vfs["VFS — / (LittleFS sysbin) · /sd · /tmp · /dev/* (uart0, klog, i2c-0, spidev1.0, disp0, fb0, input/event0, ttyUSB0, battery0, …)"]
+    vfs["Native VFS — / (LittleFS sysbin) · /sd · /tmp · /dev/* (klog, gpiochip0, i2c-0, spidev1.0, fb0, input/event0, dsp, ledstrip0, …), sockets as fds — one native VFS over devices, files and sockets"]
   end
   block:run
     columns 2
-    supv["Supervisor — 4 slots, IPC queues"]
+    supv["Supervisor — grow-only slot list, IPC queues"]
     init["Init (init.yaml: / then /sd) — restart policies + circuit breaker, per-app heap + WDT + exception handler"]
   end
-  hal["HAL — hal_uart / gpio / i2c / spi / adc / time.h (pure C)"]
-  idf["ESP-IDF v6.0.1 + FreeRTOS"]
+  net["Network — netdev layer (wlan0, ap0, eth0, lo), lwIP behind a seam"]
+  hal["HAL — one pure-C hal_*.h per peripheral, implemented per chip family under arch/"]
+  idf["SDK entry (duneos/platform.h): ESP-IDF v6.0.1 + FreeRTOS behind the OSAL"]
   style apps fill:#1e88e533,stroke:#1e88e5,stroke-width:2px
   style abi fill:#e0a80033,stroke:#e0a800,stroke-width:2px
   style loader fill:#43a04733,stroke:#43a047,stroke-width:2px
   style vfs fill:#43a04733,stroke:#43a047,stroke-width:2px
   style supv fill:#43a04733,stroke:#43a047,stroke-width:2px
   style init fill:#43a04733,stroke:#43a047,stroke-width:2px
+  style net fill:#43a04733,stroke:#43a047,stroke-width:2px
   style hal fill:#7e57c133,stroke:#7e57c1,stroke-width:2px
   style idf fill:#607d8b33,stroke:#607d8b,stroke-width:2px
 ```
@@ -101,19 +103,24 @@ python tools/dbt.py system use cardputer-default && python tools/dbt.py system f
 
 ## Status
 
-DuneOS is well past proof-of-concept: it boots from flash with or without an SD card, loads apps from `/bin` and `/sd/apps`, exposes a stable typed ABI (**v7**) via `libdune.a`, and ships a shell, a coverflow launcher, a WiFi daemon, and USB MTP + CDC on native-USB boards. **Phase 26** (OSAL + scheduler portability) is in progress and **Phase 27** (native VFS + networking) is not started in-tree (two draft pull requests are held). The phase-by-phase plan lives in [`ROADMAP.md`](ROADMAP.md); the legacy-audit debt is recorded in [`project/legacy-audit.md`](project/legacy-audit.md).
+DuneOS is well past proof-of-concept: it boots from flash with or without an SD card, loads apps from `/bin` and `/sd/apps`, exposes a typed ABI (**v14**) via `libdune.a`, and ships a shell, a coverflow launcher, a network layer (WiFi station and access point), and USB MTP + CDC on native-USB boards. The OS is decoupled from ESP-IDF behind an OSAL, a native VFS and a platform entry point; the work now is network features, RAM, finishing the Xtensa product, then the ports. What is in cycle, what is next and what waits on a board is on the front page of [`ROADMAP.md`](ROADMAP.md); the legacy-audit debt is recorded in [`project/legacy-audit.md`](project/legacy-audit.md).
 
 ## Boards
 
-| Board | SoC | Role |
-| --- | --- | --- |
-| **M5Stack CardPuter** | ESP32-S3FN8 (Xtensa) | Primary — keyboard + ST7789, native USB |
-| **LilyGo T-Embed CC1101** | ESP32-S3 (Xtensa) | Primary — rotary + buttons, CC1101 sub-GHz radio |
-| **M5Stack Core** | ESP32 (Xtensa), 16 MB flash, no PSRAM | 320x240 display, three buttons, IP5306 battery, WiFi; shell on its CP2104 USB-UART port |
-| ESP32-S3-DevKitC | ESP32-S3 (Xtensa) | Reference |
-| **Guition JC4880P443C** | ESP32-P4 + ESP32-C6 (RISC-V) | 4.3″ MIPI-DSI touchscreen, SD card and WiFi through its ESP32-C6 companion; touch and sound still to come |
+One row per board that has a profile in [`profiles/`](profiles/). The web flasher offers the boards of the `*-release` profiles (marked below); every other board is built from source with `dbt`.
 
-Also supported: ESP32-S3-QEMU (hardware-free test bench) and Kincony-A16 (ESP32, Ethernet).
+| Board (`boards/` directory) | SoC | What the profile runs |
+| --- | --- | --- |
+| **M5Stack CardPuter** (`m5stack-cardputer`) — web flasher | ESP32-S3FN8 (Xtensa), no PSRAM | Primary: keyboard + ST7789 display, native USB; launcher, settings, WiFi, shell |
+| **LilyGo T-Embed CC1101** (`lilygo-t-embed-cc1101`) — web flasher | ESP32-S3 (Xtensa), PSRAM | Primary: rotary + buttons, CC1101 sub-GHz radio, native USB; launcher, settings, WiFi, battery tools, shell |
+| **M5Stack Core** (`m5stack-core`) | ESP32 (Xtensa), 16 MB flash, no PSRAM | 320x240 display, three buttons, IP5306 battery, WiFi; shell on its CP2104 USB-UART port; ships `bala`, the app for the M5Bala balancing base |
+| **Guition JC4880P443C** (`guition-jc4880p443c`) | ESP32-P4 + ESP32-C6 (RISC-V) | 4.3″ MIPI-DSI touchscreen, SD card and WiFi through its ESP32-C6 companion; `jtag_shell`, no input yet |
+| **Kincony A16** (`kincony-A16`) | ESP32 (Xtensa) | UART shell, WiFi, Ethernet, 4x PCF8574 |
+| ESP32-S3-DevKitC (`esp32s3-devkitc`) | ESP32-S3 (Xtensa), PSRAM | Reference board; empty image, no boot service |
+| ESP32-P4-DevKitM (`esp32p4-devkitm`) | ESP32-P4 (RISC-V) | Empty image, no boot service |
+| ESP32-C3-DevKitC (`esp32c3-devkitc`) | ESP32-C3 (RISC-V) | Empty image, no boot service |
+
+`esp32s3-qemu` and `esp32s3-qemu-psram` are the hardware-free test bench run under QEMU, not products.
 
 ## License
 

@@ -1,8 +1,8 @@
 # DuneOS
 
-**A tiny operating system for ESP32-S3 handhelds that loads its apps at runtime — like a Flipper Zero, but POSIX underneath.**
+**A small operating system for Espressif microcontrollers — ESP32-S3, ESP32 and ESP32-P4 — that loads its apps at runtime. Like a Flipper Zero, but POSIX underneath, for handhelds and robots.**
 
-DuneOS is a minimalist OS for ESP32-S3 microcontrollers whose defining trait is
+DuneOS is a minimalist OS for Espressif microcontrollers (Xtensa and RISC-V) whose defining trait is
 that applications are not baked into the firmware. You compile an app
 separately, drop the resulting `.dap` file onto flash or an SD card, and the
 kernel relocates and runs it on demand — the same idea as the Flipper Zero's

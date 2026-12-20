@@ -7,6 +7,10 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Changed
+
+- The README lists every board that has a profile and marks the two the web flasher offers; the tagline now names ESP32-S3, ESP32 and ESP32-P4.
+
 ### Removed
 
 - The retired radio apps `ir_read`, `ir_remote`, `nfc_read`, `subghz_replay` and `subghz_scan` are gone, with their profile lines and icon rows; `infrared`, `nfc` and `subghz` replace them.
