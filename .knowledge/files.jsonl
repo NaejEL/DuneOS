@@ -803,7 +803,7 @@
 {"lang": "cpp", "lines": 62, "path": "kernel/duneos_kernel/src/drivers/ir/rf_tx_pack.c", "sha256": "ebba925273c1d7aa04d0ad4cd8a01efe33a6d7c449733e8e6232d5606c387c08", "size": 1750}
 {"lang": "cpp", "lines": 403, "path": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c", "sha256": "012fd8cb20f679753151abd25d206ebaed73c2a9b22f83b247bd5bd9d76cd4b7", "size": 12249}
 {"lang": "cpp", "lines": 13, "path": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip_priv.h", "sha256": "506352c21f668e110364a77494de965d8870ff617aa136bb5588d3af8d354e5a", "size": 583}
-{"lang": "cpp", "lines": 302, "path": "kernel/duneos_kernel/src/drivers/led/ledtrig_input.c", "sha256": "8bb8ea0a0aa5d222fe7008d659b573a9c7f8212dbc4672637489afe7369b3d1f", "size": 8721}
+{"lang": "cpp", "lines": 308, "path": "kernel/duneos_kernel/src/drivers/led/ledtrig_input.c", "sha256": "fab083472f880eaf49623f670aadce8fb5a848658803b7dd24771eb7d9e7d239", "size": 8992}
 {"lang": "cpp", "lines": 59, "path": "kernel/duneos_kernel/src/drivers/led/ledtrig_input.h", "sha256": "59268ec6d1215f8dc83ddbb41a3228f8eeab433579aba75df4a34206d0ce5feb", "size": 2106}
 {"lang": "cpp", "lines": 91, "path": "kernel/duneos_kernel/src/drivers/logic/drv_logic.c", "sha256": "1c8ca9be5fbcd8f667f5e7952c09825bfa9c34202b5be792880fe6277bbb64e0", "size": 2731}
 {"lang": "cpp", "lines": 112, "path": "kernel/duneos_kernel/src/drivers/net/drv_eth.c", "sha256": "54556bf13d17c40dcba739caf11f6b57a8574a9061b1fffe6dcc09d79055ca7d", "size": 3435}

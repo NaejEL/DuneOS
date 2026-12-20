@@ -223,14 +223,20 @@ void ledtrig_input_screen_off(void)
 
 void ledtrig_input_set_suspended(bool suspended)
 {
+    bool kick = false;
     drv_input_state_lock();
     s_suspended = suspended;
     if (suspended) {
         ledring_clear(&s_ring);
         s_lit = false;
         s_claimed = false;
+    } else if (s_par.mode == LEDRING_MODE_AMBIENT && s_phase != PH_ACTIVE) {
+        /* Ambient has no event of its own to restart it once the writer is gone. */
+        s_phase = PH_ACTIVE;
+        kick = true;
     }
     drv_input_state_unlock();
+    if (kick) ledtrig_input_kick();
 }
 
 void ledtrig_input_screen_on(void)

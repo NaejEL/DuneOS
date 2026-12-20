@@ -10816,7 +10816,7 @@
    "src": "kernel/duneos_kernel/src/drivers/led/ledtrig_input.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "LEDRING_MODE_AMBIENT",
    "src": "kernel/duneos_kernel/src/drivers/led/ledtrig_input.c"
   },
