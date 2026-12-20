@@ -4,9 +4,10 @@
  * State estimation: lean, lean rate, ground position and speed.
  *
  * Phase lag costs balance, so the chain is short. The accelerometer reaches the
- * estimator through the IMU's own low-pass only; the lean is the Kalman output with
- * nothing after it; the lean rate is the gyro minus the Kalman bias, nothing more;
- * the wheel speed, which the base only gives as counts since the last read, takes
+ * estimator through the IMU's own low-pass only. With BALA_EST_COMP, the default, the
+ * lean is the complementary filter's output and the lean rate is the gyro, already
+ * bias-calibrated; with BALA_EST_KALMAN the lean is the Kalman output with nothing
+ * after it and the lean rate is the gyro minus the Kalman bias. The wheel speed, which the base only gives as counts since the last read, takes
  * one first-order low-pass; the position is the cumulative counts.
  */
 

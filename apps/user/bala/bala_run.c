@@ -25,6 +25,14 @@ static uint32_t now_us(void)
     return (uint32_t)((uint64_t)ts.tv_sec * 1000000u + (uint64_t)ts.tv_nsec / 1000u);
 }
 
+/* Not now_us() / 1000: that wraps at 2^32 / 1000, which the modular age test of bala_cmd breaks on. */
+static uint32_t now_ms(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint32_t)((uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u);
+}
+
 int bala_run_cfg(const bala_conf_t *conf, const bala_weights_t *weights, bala_ctrl_cfg_t *out)
 {
     bala_ctrl_cfg_t cfg = bala_ctrl_cfg_default();
@@ -218,10 +226,10 @@ static void *control_main(void *arg)
         r->trim_steps = 0;
         learn = r->learn_req;
         r->learn_req = 0;
-        uint32_t now_ms = t / 1000u;
-        if (r->cmd.owned && r->cmd.owner == BALA_SRC_LOCAL) bala_cmd_post(&r->cmd, BALA_SRC_LOCAL, 0.0f, 0.0f, now_ms);
-        if (bala_cmd_trick_orphaned(&r->cmd, now_ms)) bala_ctrl_trick_abort(&c);
-        bala_cmd_step(&r->cmd, now_ms, (float)dt_us / 1e6f, &speed, &turn);
+        uint32_t t_ms = now_ms();
+        if (r->cmd.owned && r->cmd.owner == BALA_SRC_LOCAL) bala_cmd_post(&r->cmd, BALA_SRC_LOCAL, 0.0f, 0.0f, t_ms);
+        if (bala_cmd_trick_orphaned(&r->cmd, t_ms)) bala_ctrl_trick_abort(&c);
+        bala_cmd_step(&r->cmd, t_ms, (float)dt_us / 1e6f, &speed, &turn);
         bala_trick_id_t trick = bala_cmd_take_trick(&r->cmd);
         if (trick != BALA_TRICK_NONE) {
             r->snap.trick_reason = bala_ctrl_trick(&c, trick);
@@ -359,14 +367,14 @@ void bala_run_set_enabled(bala_run_t *r, bool on)
 void bala_run_post(bala_run_t *r, bala_src_t src, float speed, float turn)
 {
     pthread_mutex_lock(&r->mu);
-    bala_cmd_post(&r->cmd, src, speed, turn, now_us() / 1000u);
+    bala_cmd_post(&r->cmd, src, speed, turn, now_ms());
     pthread_mutex_unlock(&r->mu);
 }
 
 void bala_run_trick(bala_run_t *r, bala_trick_id_t id)
 {
     pthread_mutex_lock(&r->mu);
-    bala_cmd_trick(&r->cmd, BALA_SRC_LOCAL, id, now_us() / 1000u);
+    bala_cmd_trick(&r->cmd, BALA_SRC_LOCAL, id, now_ms());
     pthread_mutex_unlock(&r->mu);
 }
 

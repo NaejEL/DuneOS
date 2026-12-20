@@ -354,7 +354,7 @@ Verified: factory-run-20261220-051436
   - The ROADMAP LEG-17 suite count matches the Makefile.
   - The CI `FLOOR` is raised by the new pytest count, with a comment.
   - `dbt buildall` on m5stack-core passes with no new warning.
-  - `git diff --quiet origin/main -- kernel/ arch/ lib/ libdune/ platform/` holds: no kernel or ABI change.
+  - `git diff --quiet origin/main...HEAD -- kernel/ arch/ lib/ libdune/ platform/ ':!kernel/duneos_kernel/src/drivers/drv_klog.c' ':!kernel/duneos_kernel/src/klog_ring.c' ':!kernel/duneos_kernel/include/duneos/klog.h'` holds: no kernel or ABI change beyond the `/dev/klog` write of Q11.
   - `flash kernel --build-only` for m5stack-core passes.
 
 ### Board, headless, motors off
@@ -438,7 +438,7 @@ Verified: factory-run-20261220-051436
 - **Model parameters are assumed until O0/O1.** The ±30% box is the margin; the gains are re-derived after the measurements.
 - **Memory.** No PSRAM, so every buffer is fixed.
 - **IMU variants.** Other Cores ship an MPU6886 or an SH200Q; those get `-ENODEV`.
-- **LEG-37.** No kernel change and byte-identical outputs for other boards, so no two-board run is needed unless AC30's diff check fails.
+- **LEG-37.** The `/dev/klog` write of Q11 changes what every board links, so Q11's LEG-37 boot run (3 cold boots, `free`, `klog` clean) on each connected board is required before merge; everything else leaves other boards' outputs byte-identical.
 
 ## Decisions (defaults taken)
 
