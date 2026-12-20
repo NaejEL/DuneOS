@@ -24,6 +24,8 @@ WORST_PEAK = {
     "m5stack-cardputer": 4532,
     "lilygo-t-embed-cc1101": 4600,
     "guition-jc4880p443c": 3816,
+    # M5CORE-01 board run of 2026-12-20, three boots (flash, reboot, reboot): 4288/4176/4224 of 5632.
+    "m5stack-core": 4288,
 }
 
 

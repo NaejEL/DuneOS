@@ -10,7 +10,7 @@
  * resolver (capabilities.py) from `board.yaml battery.type`. Today:
  *   bq27220   → sdk/sensor/libbq27220.c
  *   max17043  → sdk/sensor/libmax17043.c   (future)
- *   ip5306    → sdk/sensor/libip5306.c     (future)
+ *   ip5306    → sdk/sensor/libip5306.c
  *
  * Each chip lib exports `const battery_backend_ops_t duneos_battery_ops`
  * and reads the I2C device path / chip address from <duneos/board.h>

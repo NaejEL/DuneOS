@@ -45,7 +45,7 @@ def index_boards(tmp_path_factory):
     root = tmp_path_factory.mktemp("boards")
     yamls = [p for p in git("ls-files", "--", "boards").split()
              if p.endswith("/board.yaml")]
-    assert len(yamls) == 9, yamls
+    assert len(yamls) == 10, yamls
     for path in yamls:
         dest = root / Path(path).parent.name
         dest.mkdir()
@@ -617,11 +617,12 @@ GUARD_PAIRS = (
 # repeat the signal word. Closing (g) also rejects the PANEL_WIDTH row above,
 # which criterion 6 requires the gate to accept, so the hole stays open and
 # declared (SPEC criterion 20). If a generator ever emits TOUCH, LORA or IMU as
-# a device word, the matching row flips to False on its own.
+# a device word, the matching row flips to False on its own: boardgen now emits
+# DUNEOS_IMU_* (M5CORE-01), so the IMU row is False and IMU_HOST is a finding.
 BLIND_SPOT_G_PAIRS = (
     ("DUNEOS_DISPLAY_RST_PIN", "TOUCH_RST_PIN", True),
     ("DUNEOS_UART1_TX_PIN", "LORA_TX_PIN", True),
-    ("DUNEOS_SPI1_HOST", "IMU_HOST", True),
+    ("DUNEOS_SPI1_HOST", "IMU_HOST", False),
 )
 
 GUARD_PAIRS = GUARD_PAIRS + BLIND_SPOT_G_PAIRS

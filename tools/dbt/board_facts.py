@@ -236,6 +236,44 @@ def has_companions(board: dict) -> bool:
     return bool(companions(board))
 
 
+IMU_KEYS = ("type", "i2c_id", "addr")
+IMU_TYPES = ("mpu9250",)
+IMU_ADDR_RANGE = (0x08, 0x77)
+
+
+def imu(board: dict) -> dict | None:
+    """The validated `imu:` block, None when the board declares none.
+
+    The block is a board fact for SDK libraries; no kernel macro derives from it.
+    """
+    inner = board.get("board")
+    if isinstance(inner, dict):
+        board = inner
+    node = board.get("imu")
+    if node is None:
+        return None
+    if not isinstance(node, dict):
+        raise SystemExit(f"ERROR: imu must be a mapping with {', '.join(IMU_KEYS)}, got {node!r}")
+    unknown = sorted(str(k) for k in node if k not in IMU_KEYS)
+    if unknown:
+        raise SystemExit(f"ERROR: imu has unknown key(s): "
+                         f"{', '.join('imu.' + k for k in unknown)}. Valid: {', '.join(IMU_KEYS)}")
+    if node.get("type") not in IMU_TYPES:
+        raise SystemExit(f"ERROR: imu.type must be one of {', '.join(IMU_TYPES)}, "
+                         f"got {node.get('type')!r}")
+    ids = [b.get("id") for b in (board.get("i2c") or []) if isinstance(b, dict)]
+    i2c_id = node.get("i2c_id")
+    if isinstance(i2c_id, bool) or not isinstance(i2c_id, int) or i2c_id not in ids:
+        raise SystemExit(f"ERROR: imu.i2c_id {i2c_id!r} is not an i2c bus this board "
+                         f"declares (declared: {ids or 'none'})")
+    addr = node.get("addr")
+    lo, hi = IMU_ADDR_RANGE
+    if isinstance(addr, bool) or not isinstance(addr, int) or not lo <= addr <= hi:
+        raise SystemExit(f"ERROR: imu.addr must be a 7-bit I2C address "
+                         f"{lo:#04x}..{hi:#04x}, got {addr!r}")
+    return node
+
+
 def has_backlight(board: dict) -> bool:
     disp = board.get("display")
     return bool(disp) and display_bl_pin(disp) >= 0
@@ -287,6 +325,14 @@ def display_rotation(disp: dict) -> int:
 def display_madctl(disp: dict) -> int:
     rotation = display_rotation(disp)
     return int(disp.get("madctl", _MADCTL_BY_ROTATION.get(rotation, 0x00)))
+
+
+def display_invert(disp: dict) -> int:
+    """1 unless the board says `invert: false`: ST7789 IPS panels need INVON."""
+    v = disp.get("invert", True)
+    if not isinstance(v, bool):
+        raise SystemExit(f"ERROR: display.invert must be true or false, got {v!r}")
+    return 1 if v else 0
 
 
 def display_swap_xy(disp: dict) -> int:

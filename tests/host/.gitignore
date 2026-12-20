@@ -171,6 +171,10 @@ test_spawn_status
 test_spawn_args
 test_spawn_actions
 test_boot_core
+test_boot_core_hold_low
+test_ip5306
+test_btn_gpio_pullup
+test_btn_gpio_nopullup
 test_vfs_console
 boot_core_*/
 test_ui_statusbar
@@ -197,6 +201,9 @@ test_sub_decode
 test_sub_encode
 test_sub_region
 test_thread_reg
+test_wifi_ap
+test_httpd
+test_psk_file
 test_ledstrip_timing
 test_ledstrip_frame
 test_led_math

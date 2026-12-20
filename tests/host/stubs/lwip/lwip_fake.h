@@ -93,5 +93,6 @@ err_t netifapi_netif_set_default(struct netif *n);
 err_t netifapi_netif_set_up(struct netif *n);
 err_t netifapi_netif_set_link_up(struct netif *n);
 err_t netifapi_netif_set_link_down(struct netif *n);
+err_t netifapi_netif_remove(struct netif *n);
 err_t netifapi_dhcp_start(struct netif *n);
 err_t netifapi_dhcp_release_and_stop(struct netif *n);

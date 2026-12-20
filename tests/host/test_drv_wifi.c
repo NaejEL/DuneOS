@@ -144,6 +144,7 @@ err_t netifapi_netif_add(struct netif *n, const ip4_addr_t *ip, const ip4_addr_t
     step(STEP_NETIF_ADD);
     return init(n);
 }
+err_t netifapi_netif_remove(struct netif *n) { (void)n; return ERR_OK; }
 err_t netifapi_netif_set_default(struct netif *n) { (void)n; return ERR_OK; }
 err_t netifapi_netif_set_up(struct netif *n)
 {
@@ -191,6 +192,24 @@ int hal_lwip_start(void)
     step(STEP_LWIP_START);
     return 0;
 }
+
+/* The soft-AP is test_wifi_ap.c's: these answer so the driver links, and nothing here calls them. */
+int duneos_getpid(void) { return 2; }
+int hal_lwip_dhcps_start(void *n, uint32_t a, uint32_t b, uint32_t c, uint32_t d)
+{
+    (void)n; (void)a; (void)b; (void)c; (void)d;
+    return -ENOTSUP;
+}
+int hal_lwip_dhcps_stop(void *n) { (void)n; return 0; }
+int hal_lwip_dhcps_lease(const uint8_t m[6], uint32_t *ip) { (void)m; (void)ip; return -ENOENT; }
+int hal_wifi_set_mode(hal_wifi_mode_t m) { (void)m; return -ENOTSUP; }
+int hal_wifi_start_ap(const char *s, const char *p, uint8_t c) { (void)s; (void)p; (void)c; return -ENOTSUP; }
+int hal_wifi_stop_ap(void) { return -ENOTSUP; }
+int hal_wifi_get_ap_mac(uint8_t m[6]) { (void)m; return -ENOTSUP; }
+int hal_wifi_get_ap_channel(uint8_t *o) { (void)o; return -ENOTSUP; }
+int hal_wifi_ap_stations(uint8_t (*m)[6], int max) { (void)m; (void)max; return -ENOTSUP; }
+int hal_wifi_set_ap_rx_cb(hal_wifi_rx_cb_t cb, void *ctx) { (void)cb; (void)ctx; return -ENOTSUP; }
+int hal_wifi_ap_tx_packet(const uint8_t *d, size_t n) { (void)d; (void)n; return -ENOTSUP; }
 
 int hal_wifi_init(const hal_wifi_config_t *cfg)
 {

@@ -109,6 +109,7 @@ DuneOS is well past proof-of-concept: it boots from flash with or without an SD 
 | --- | --- | --- |
 | **M5Stack CardPuter** | ESP32-S3FN8 (Xtensa) | Primary — keyboard + ST7789, native USB |
 | **LilyGo T-Embed CC1101** | ESP32-S3 (Xtensa) | Primary — rotary + buttons, CC1101 sub-GHz radio |
+| **M5Stack Core** | ESP32 (Xtensa), 16 MB flash, no PSRAM | 320x240 display, three buttons, IP5306 battery, WiFi; shell on its CP2104 USB-UART port |
 | ESP32-S3-DevKitC | ESP32-S3 (Xtensa) | Reference |
 | **Guition JC4880P443C** | ESP32-P4 + ESP32-C6 (RISC-V) | 4.3″ MIPI-DSI touchscreen, SD card and WiFi through its ESP32-C6 companion; touch and sound still to come |
 

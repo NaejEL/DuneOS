@@ -318,6 +318,13 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         ],
         "description": "NFC controller — userspace backend on a shared I2C bus",
     },
+    "imu": {
+        # Marker: boardgen emits the bus and address; the library that drives
+        # the chip (sdk/imu/lib<type>.c) does not exist yet.
+        "board_key": ["imu", "type"],
+        "sources": [],
+        "description": "Inertial sensor on a shared I2C bus",
+    },
     "audio": {
         # Marker: playback is the kernel's /dev/dsp (ADR 049), so nothing is
         # linked. Keyed on the speaker's bus, so `requires: {audio: i2s}` is

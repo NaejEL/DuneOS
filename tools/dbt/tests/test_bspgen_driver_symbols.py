@@ -24,7 +24,8 @@ UNCONDITIONAL = {"CONFIG_DUNEOS_DRV_NULL", "CONFIG_DUNEOS_DRV_UART",
                  "CONFIG_DUNEOS_DRV_KLOG", "CONFIG_DUNEOS_DRV_GPIO"}
 
 RADIO_BOARDS = {"m5stack-cardputer", "esp32s3-devkitc",
-                "lilygo-t-embed-cc1101", "kincony-A16", "guition-jc4880p443c"}
+                "lilygo-t-embed-cc1101", "kincony-A16", "guition-jc4880p443c",
+                "m5stack-core"}
 
 
 def _load_bspgen():

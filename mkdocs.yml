@@ -103,6 +103,7 @@ nav:
       - UI widget toolkit: dev/sdk/ui-toolkit.md
       - Input & intents: dev/sdk/input-intents.md
       - Sensors & battery: dev/sdk/sensors-battery.md
+      - Access point & HTTP server: dev/sdk/http-server.md
       - LED strips & colour maths: dev/sdk/led.md
   - Build system (dbt):
       - dbt overview: dev/dbt/overview.md

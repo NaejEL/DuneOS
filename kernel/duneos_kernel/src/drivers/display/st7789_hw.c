@@ -107,6 +107,12 @@ esp_err_t st7789_hw_init(void)
         klog_e(TAG, "ST7789 init sequence failed");
         return ESP_FAIL;
     }
+#if defined(DUNEOS_DISPLAY_INVERT) && !DUNEOS_DISPLAY_INVERT
+    if (st7789_seq_invert(&s_io, NULL, 0) != 0) {
+        klog_e(TAG, "ST7789 INVOFF failed");
+        return ESP_FAIL;
+    }
+#endif
 
     /* No readback probe here. One was tried during bring-up and removed: this
      * driver sets .miso_io_num = -1 when it owns the bus, a command and its
