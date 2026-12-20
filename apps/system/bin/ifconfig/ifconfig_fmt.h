@@ -2,7 +2,7 @@
 
 /*
  * ifconfig's pure half: one interface, or the default route, as the text ifconfig
- * prints. No libc beyond snprintf and no kernel call, so the host suite compiles
+ * prints. No libc beyond snprintf and the string functions (strcmp, strncmp) and no kernel call, so the host suite compiles
  * this file as shipped (tests/host/test_netdev_ifconfig.c).
  */
 

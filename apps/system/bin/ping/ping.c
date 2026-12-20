@@ -124,6 +124,7 @@ void app_main(void)
          * host got in the meantime is not an answer, and not a timeout either. */
         const int64_t deadline = t0 + (int64_t)PING_TIMEOUT_S * 1000000LL;
         bool got = false, failed = false;
+        int interrupted = 0;
         while (!got) {
             const int64_t left = deadline - now_us();
             if (left <= 0) break;
@@ -135,7 +136,10 @@ void app_main(void)
                                   .tv_usec = (suseconds_t)(left % 1000000LL) };
             int sel = select(fd + 1, &rfds, NULL, NULL, &tv);
             if (sel < 0) {
-                if (errno == EINTR) continue;
+                if (errno == EINTR) {
+                    interrupted++;
+                    continue;
+                }
                 out("ping: select failed (errno=%d)\r\n", errno);
                 failed = true;
                 break;
@@ -176,6 +180,9 @@ void app_main(void)
                 (int)(n - info.iphlen), from_ip, seq, info.ttl,
                 (int)(rtt_us / 1000), (int)(rtt_us % 1000) / 100);
         }
+        if (verbose && interrupted)
+            out("select interrupted %d times in icmp_seq %d (%d ms)\r\n", interrupted, seq,
+                (int)((now_us() - t0) / 1000));
         if (failed) break;
         if (!got) out("Request timeout for icmp_seq %d\r\n", seq);
 

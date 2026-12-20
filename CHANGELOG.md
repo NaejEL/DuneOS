@@ -79,7 +79,7 @@ Kernel ABI 14.
 
 ### Changed
 
-- NET-FIX-01: netdev follow-ups. A frame racing the removal or re-add of `ap0` is dropped and counted instead of reaching a half-removed interface; switching to DHCP removes a static address from the stack at once; a gateway set by `SIOCADDRT` on a DHCP interface survives renewals until `SIOCDELRT`, and is dropped when it goes off-link; `ifconfig` loads on boards without WiFi (`socket` is exported everywhere and answers `EAFNOSUPPORT` there, **ABI 14**, additive); interface names the ioctls read are validated for their full length; `netdev_dhcps_lease` answers `ENODEV` for an unknown interface. `ping` reads datagrams until its one-second deadline, ignores ICMP that is not its echo reply and prints each ignored one with `-v`, so a timeout means no reply arrived.
+- NET-FIX-01: netdev follow-ups. A frame racing the removal or re-add of `ap0` is dropped and counted instead of reaching a half-removed interface; switching to DHCP removes a static address from the stack at once; a gateway set by `SIOCADDRT` on a DHCP interface survives renewals until `SIOCDELRT`, and is dropped when it goes off-link; `ifconfig` loads on boards without WiFi (`socket` is exported everywhere and answers `EAFNOSUPPORT` there, **ABI 14**, additive); interface names the ioctls read are validated for their full length; `netdev_dhcps_lease` answers `ENODEV` for an unknown interface. `ping` reads datagrams until its one-second deadline, ignores ICMP that is not its echo reply and prints each ignored one with `-v`, so a timeout means no reply arrived. Static RAM cost of the kernel changes: 32 B (`netdev` slot table).
 
 ## [0.13.0]
 

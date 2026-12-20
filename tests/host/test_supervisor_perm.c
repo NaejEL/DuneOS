@@ -75,9 +75,9 @@ static void test_a_slot_task_without_it_is_refused_with_one_log_line(void)
     CHECK(strstr(last_line, "NET_ADMIN") != NULL);
 }
 
-static void test_a_captured_run_is_judged_by_its_own_manifest(void)
+static void test_the_decision_follows_the_owner_a_captured_run_reports(void)
 {
-    /* The shell holds NET_ADMIN, the bin it captured does not: the owner is the bin. */
+    /* The stub stands for the supervisor reporting the captured bin as owner (the shell holding NET_ADMIN is not consulted); the supervisor's own attribution is not built on the host. */
     who(0, DUNEOS_PERM_NET, "captured_bin");
     CHECK_INT(duneos_supervisor_perm_permit(DUNEOS_PERM_NET_ADMIN, "x"), -EPERM);
     CHECK_INT(warns, 1);
@@ -88,7 +88,7 @@ static void test_a_captured_run_is_judged_by_its_own_manifest(void)
     CHECK_INT(warns, 0);
 }
 
-static void test_an_unattributed_task_holds_nothing(void)
+static void test_the_decision_for_an_owner_holding_no_permission(void)
 {
     who(-ESRCH, 0, "tiT");
     errno = 77;
@@ -117,8 +117,8 @@ int main(void)
 {
     test_a_slot_task_with_net_admin_is_permitted();
     test_a_slot_task_without_it_is_refused_with_one_log_line();
-    test_a_captured_run_is_judged_by_its_own_manifest();
-    test_an_unattributed_task_holds_nothing();
+    test_the_decision_follows_the_owner_a_captured_run_reports();
+    test_the_decision_for_an_owner_holding_no_permission();
     test_a_missing_name_and_label_are_tolerated();
     test_no_bit_needed_is_always_permitted();
     return t_report("test_supervisor_perm");

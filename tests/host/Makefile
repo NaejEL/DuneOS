@@ -424,12 +424,13 @@ test_wifi_netif: test_wifi_netif.c $(KSRC)/drivers/net/wifi_netif.c \
 	    $(KSRC)/drivers/net/wifi_netif.c $(NETDEV_SRC) $(LWIP_SIM) $(KSRC)/osal_pthread.c -o $@
 
 # NET-CORE-01: the registry (netdev.c) and its userspace face (netdev_ioctl.c) from the shipped
-# sources, against the simulated lwIP, fake links and a fake DHCP-server seam. The two waits are
-# shortened so the abandoned-request cases finish in milliseconds.
+# sources, against the simulated lwIP, fake links and a fake DHCP-server seam. The waits are
+# shortened so the abandoned-request cases finish quickly; the drain bound stays far above the
+# microseconds a held frame needs, so the concurrency case never depends on timing.
 test_netdev: test_netdev.c $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c $(OSAL_SRC) $(OSAL_HDR) \
              $(NETDEV_DEPS) $(KINC)/duneos/supervisor.h tassert.h
 	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -DNETDEV_CALL_TIMEOUT_MS=150 -DNETDEV_SLOT_WAIT_MS=40 \
-	    -DNETDEV_FRAME_DRAIN_MS=5 test_netdev.c $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c $(LWIP_SIM) $(OSAL_SRC) -o $@
+	    -DNETDEV_FRAME_DRAIN_MS=500 test_netdev.c $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c $(LWIP_SIM) $(OSAL_SRC) -o $@
 
 # NET-CORE-01: the app headers' struct ifreq, ifaddrs and rtentry against the kernel's, size and offset
 # by size and offset. The POSIX headers come first on the include path: <net/if.h> is the app's.

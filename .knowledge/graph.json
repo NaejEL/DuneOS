@@ -2017,16 +2017,6 @@
   },
   {
    "count": 1,
-   "dst": "LM_DRAIN_MAX_READS",
-   "src": "apps/user/launcher/launcher_model.c"
-  },
-  {
-   "count": 1,
-   "dst": "LM_DRAIN_MAX_READS",
-   "src": "apps/user/launcher/launcher_model.h"
-  },
-  {
-   "count": 1,
    "dst": "duneos_supervisor_chain",
    "src": "apps/user/launcher_core/include/launcher_core.h"
   },
@@ -7092,11 +7082,6 @@
   },
   {
    "count": 1,
-   "dst": "LIRC_MODE2_TIMEOUT",
-   "src": "docs/dev/the-sdk.md"
-  },
-  {
-   "count": 1,
    "dst": "SPI_IOC_WR_MAX_SPEED_HZ",
    "src": "docs/dev/the-sdk.md"
   },
@@ -8836,11 +8821,6 @@
    "src": "kernel/duneos_kernel/include/duneos/lirc_ioctl.h"
   },
   {
-   "count": 3,
-   "dst": "LIRC_MODE2_TIMEOUT",
-   "src": "kernel/duneos_kernel/include/duneos/lirc_ioctl.h"
-  },
-  {
    "count": 1,
    "dst": "LIRC_SET_REC_TIMEOUT",
    "src": "kernel/duneos_kernel/include/duneos/lirc_ioctl.h"
@@ -8929,11 +8909,6 @@
    "count": 1,
    "dst": "duneos_liveness_guard_test_hook",
    "src": "kernel/duneos_kernel/include/duneos/liveness_guard.h"
-  },
-  {
-   "count": 3,
-   "dst": "LOGIC_MAX_CHANNELS",
-   "src": "kernel/duneos_kernel/include/duneos/logic_ioctl.h"
   },
   {
    "count": 1,
@@ -13002,11 +12977,6 @@
   },
   {
    "count": 1,
-   "dst": "LIRC_MODE2_TIMEOUT",
-   "src": "kernel/duneos_kernel/src/drivers/ir/ir_mode2.c"
-  },
-  {
-   "count": 1,
    "dst": "ir_mode2_set_resume",
    "src": "kernel/duneos_kernel/src/drivers/ir/ir_mode2.c"
   },
@@ -13023,11 +12993,6 @@
   {
    "count": 2,
    "dst": "LIRC_MODE2_OVERFLOW",
-   "src": "kernel/duneos_kernel/src/drivers/ir/ir_mode2.h"
-  },
-  {
-   "count": 1,
-   "dst": "LIRC_MODE2_TIMEOUT",
    "src": "kernel/duneos_kernel/src/drivers/ir/ir_mode2.h"
   },
   {
@@ -13088,11 +13053,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_DRIVER_REGISTER",
-   "src": "kernel/duneos_kernel/src/drivers/logic/drv_logic.c"
-  },
-  {
-   "count": 2,
-   "dst": "LOGIC_MAX_CHANNELS",
    "src": "kernel/duneos_kernel/src/drivers/logic/drv_logic.c"
   },
   {
@@ -13366,7 +13326,7 @@
    "src": "kernel/duneos_kernel/src/drivers/net/netdev.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "LWIP_NSC_IPV4_ADDRESS_CHANGED",
    "src": "kernel/duneos_kernel/src/drivers/net/netdev.c"
   },
@@ -19347,11 +19307,6 @@
   },
   {
    "count": 1,
-   "dst": "LIRC_MODE2_TIMEOUT",
-   "src": "sdk/ir/include/duneos/ir_decode.h"
-  },
-  {
-   "count": 1,
    "dst": "IR_ENCODE_MAX_WORDS",
    "src": "sdk/ir/include/duneos/ir_encode.h"
   },
@@ -20568,11 +20523,6 @@
   {
    "count": 2,
    "dst": "LIRC_MODE2_OVERFLOW",
-   "src": "sdk/radio/include/duneos/sub_capture.h"
-  },
-  {
-   "count": 1,
-   "dst": "LIRC_MODE2_TIMEOUT",
    "src": "sdk/radio/include/duneos/sub_capture.h"
   },
   {
@@ -22201,11 +22151,6 @@
    "src": "specs/SPEC-ir-01-infrared-receive.md"
   },
   {
-   "count": 3,
-   "dst": "LIRC_MODE2_TIMEOUT",
-   "src": "specs/SPEC-ir-01-infrared-receive.md"
-  },
-  {
    "count": 4,
    "dst": "LIRC_SET_REC_TIMEOUT",
    "src": "specs/SPEC-ir-01-infrared-receive.md"
@@ -22513,11 +22458,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_HAL_LOGIC_MAX_CH",
-   "src": "specs/SPEC-leg-32-drv-logic-emitted-for-every-board.md"
-  },
-  {
-   "count": 2,
-   "dst": "LOGIC_MAX_CHANNELS",
    "src": "specs/SPEC-leg-32-drv-logic-emitted-for-every-board.md"
   },
   {
@@ -24848,11 +24788,6 @@
   {
    "count": 1,
    "dst": "LIRC_MODE2_OVERFLOW",
-   "src": "specs/SPEC-subghz-03-raw-capture.md"
-  },
-  {
-   "count": 1,
-   "dst": "LIRC_MODE2_TIMEOUT",
    "src": "specs/SPEC-subghz-03-raw-capture.md"
   },
   {
@@ -28982,11 +28917,6 @@
   },
   {
    "count": 2,
-   "dst": "LIRC_MODE2_TIMEOUT",
-   "src": "tests/host/test_ir_decode.c"
-  },
-  {
-   "count": 2,
    "dst": "test_default_timeout_bounds",
    "src": "tests/host/test_ir_decode.c"
   },
@@ -29133,11 +29063,6 @@
   {
    "count": 6,
    "dst": "LIRC_MODE2_OVERFLOW",
-   "src": "tests/host/test_ir_mode2.c"
-  },
-  {
-   "count": 9,
-   "dst": "LIRC_MODE2_TIMEOUT",
    "src": "tests/host/test_ir_mode2.c"
   },
   {
@@ -29603,11 +29528,6 @@
   {
    "count": 2,
    "dst": "INPUT_INTENT_BATCH_MAX",
-   "src": "tests/host/test_launcher_model.c"
-  },
-  {
-   "count": 2,
-   "dst": "LM_DRAIN_MAX_READS",
    "src": "tests/host/test_launcher_model.c"
   },
   {
@@ -30731,6 +30651,11 @@
    "src": "tests/host/test_netdev.c"
   },
   {
+   "count": 1,
+   "dst": "LWIP_NSC_IPV4_SETTINGS_CHANGED",
+   "src": "tests/host/test_netdev.c"
+  },
+  {
    "count": 2,
    "dst": "NETDEV_CALL_TIMEOUT_MS",
    "src": "tests/host/test_netdev.c"
@@ -30748,6 +30673,11 @@
   {
    "count": 2,
    "dst": "ap_restarted_in_flight",
+   "src": "tests/host/test_netdev.c"
+  },
+  {
+   "count": 2,
+   "dst": "concurrent_receiver",
    "src": "tests/host/test_netdev.c"
   },
   {
@@ -30818,6 +30748,21 @@
   {
    "count": 1,
    "dst": "pthread_attr_destroy",
+   "src": "tests/host/test_netdev.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_concurrent_receiver_finishes_before_the_removal_proceeds",
+   "src": "tests/host/test_netdev.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_netmask_only_change_drops_an_off_link_administrator_gateway",
+   "src": "tests/host/test_netdev.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_new_lease_whose_router_is_the_administrators_gateway_forgets_the_old_router",
    "src": "tests/host/test_netdev.c"
   },
   {
@@ -32033,11 +31978,6 @@
   {
    "count": 1,
    "dst": "LIRC_MODE2_OVERFLOW",
-   "src": "tests/host/test_rf_tx_pack.c"
-  },
-  {
-   "count": 1,
-   "dst": "LIRC_MODE2_TIMEOUT",
    "src": "tests/host/test_rf_tx_pack.c"
   },
   {
@@ -33311,11 +33251,6 @@
    "src": "tests/host/test_sub_capture.c"
   },
   {
-   "count": 3,
-   "dst": "LIRC_MODE2_TIMEOUT",
-   "src": "tests/host/test_sub_capture.c"
-  },
-  {
    "count": 20,
    "dst": "SUB_CAPTURE_MAX_SAMPLES",
    "src": "tests/host/test_sub_capture.c"
@@ -33617,11 +33552,6 @@
   },
   {
    "count": 2,
-   "dst": "test_a_captured_run_is_judged_by_its_own_manifest",
-   "src": "tests/host/test_supervisor_perm.c"
-  },
-  {
-   "count": 2,
    "dst": "test_a_missing_name_and_label_are_tolerated",
    "src": "tests/host/test_supervisor_perm.c"
   },
@@ -33637,12 +33567,17 @@
   },
   {
    "count": 2,
-   "dst": "test_an_unattributed_task_holds_nothing",
+   "dst": "test_no_bit_needed_is_always_permitted",
    "src": "tests/host/test_supervisor_perm.c"
   },
   {
    "count": 2,
-   "dst": "test_no_bit_needed_is_always_permitted",
+   "dst": "test_the_decision_follows_the_owner_a_captured_run_reports",
+   "src": "tests/host/test_supervisor_perm.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_the_decision_for_an_owner_holding_no_permission",
    "src": "tests/host/test_supervisor_perm.c"
   },
   {
@@ -36702,11 +36637,6 @@
   },
   {
    "count": 1,
-   "dst": "MANIFEST_JSON_FILE",
-   "src": "tools/dbt/constants.py"
-  },
-  {
-   "count": 1,
    "dst": "RISCV_FLOAT_ABI_EFLAGS",
    "src": "tools/dbt/constants.py"
   },
@@ -37013,11 +36943,6 @@
   {
    "count": 3,
    "dst": "DESCRIPTION_MAX_LEN",
-   "src": "tools/dbt/manifest.py"
-  },
-  {
-   "count": 4,
-   "dst": "MANIFEST_JSON_FILE",
    "src": "tools/dbt/manifest.py"
   },
   {
@@ -53936,16 +53861,13 @@
    "LIRC_DUNEOS_TIMEOUT_MAX_US",
    "LIRC_DUNEOS_TIMEOUT_MIN_US",
    "LIRC_MODE2_OVERFLOW",
-   "LIRC_MODE2_TIMEOUT",
    "LIRC_SET_REC_TIMEOUT",
    "LIRC_SET_SEND_CARRIER",
    "LIRC_SET_SEND_DUTY_CYCLE",
    "LLVMFuzzerTestOneInput",
-   "LM_DRAIN_MAX_READS",
    "LOADER_EXPECT_MACHINE",
    "LOADER_MAX_SECTION_BYTES",
    "LOADER_REFUSED_LABEL",
-   "LOGIC_MAX_CHANNELS",
    "LWIP_NETIF_HOSTNAME",
    "LWIP_NSC_IPV4_ADDRESS_CHANGED",
    "LWIP_NSC_IPV4_SETTINGS_CHANGED",
@@ -53953,7 +53875,6 @@
    "LWIP_NSC_NETIF_ADDED",
    "LWIP_NSC_STATUS_CHANGED",
    "LWIP_START_TIMEOUT_MS",
-   "MANIFEST_JSON_FILE",
    "MANIFEST_TREE_BYTES",
    "MOUNT_PATH_FUNCTIONS",
    "MTP_FMT_ASSOCIATION",
@@ -54291,6 +54212,7 @@
    "companion_version_parse",
    "compose_flash_image",
    "compute_image_sizes",
+   "concurrent_receiver",
    "count_adapter_members",
    "deadline_from_now_ms",
    "devfs_wait_readable",
@@ -55064,7 +54986,6 @@
    "test_a_button_with_no_long_intent_fires_whatever_the_duration",
    "test_a_calloc_payload_exiting_non_zero_is_seen_as_an_app_failure",
    "test_a_cancelled_run_is_neither_pass_nor_fail",
-   "test_a_captured_run_is_judged_by_its_own_manifest",
    "test_a_card_the_host_owns_stops_the_run",
    "test_a_card_without_interface_is_spi",
    "test_a_case_a_finished_app_never_printed_is_unresolved",
@@ -55092,6 +55013,7 @@
    "test_a_command_byte_is_defined_once_in_the_unit",
    "test_a_companion_that_never_answers_is_a_timeout",
    "test_a_complete_cache_renders_nothing",
+   "test_a_concurrent_receiver_finishes_before_the_removal_proceeds",
    "test_a_configuration_error_does_not_masquerade_as_an_assertion_failure",
    "test_a_constructed_file_outside_the_list_fails",
    "test_a_core_that_includes_gfx_or_names_the_carousel_is_caught",
@@ -55277,8 +55199,10 @@
    "test_a_native_select_reports_each_kind_and_only_the_asked_ones",
    "test_a_native_select_times_out_and_polls",
    "test_a_negated_symbol_gates_the_source_off_a_board_that_enables_it",
+   "test_a_netmask_only_change_drops_an_off_link_administrator_gateway",
    "test_a_new_board_fails_the_expected_membership",
    "test_a_new_file_is_created",
+   "test_a_new_lease_whose_router_is_the_administrators_gateway_forgets_the_old_router",
    "test_a_new_wallpaper_is_decoded_once_and_none_clears_it",
    "test_a_newline_follows_the_files_line_ending",
    "test_a_non_boolean_active_low_is_refused",
@@ -55644,7 +55568,6 @@
    "test_an_spi_panel_prints_the_text_it_always_did",
    "test_an_unacknowledged_shortfall_still_fails",
    "test_an_unambiguous_suggestion_is_given",
-   "test_an_unattributed_task_holds_nothing",
    "test_an_unavailable_gate_is_not_a_pass",
    "test_an_unbuilt_image_is_noted_and_left_out",
    "test_an_unbuilt_profile_app_fails_the_size_gate",
@@ -57766,6 +57689,8 @@
    "test_the_coverage_check_rejects_an_unknown_or_absent_name",
    "test_the_credential_check_catches_a_leak",
    "test_the_credential_copies_are_wiped_after_use",
+   "test_the_decision_follows_the_owner_a_captured_run_reports",
+   "test_the_decision_for_an_owner_holding_no_permission",
    "test_the_decision_function_accepts_the_matching_tag",
    "test_the_declared_psram_size_is_not_a_mismatch",
    "test_the_default_name_is_the_lowest_free",

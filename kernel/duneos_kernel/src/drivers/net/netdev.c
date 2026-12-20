@@ -102,6 +102,7 @@ static bool on_link(uint32_t ip, uint32_t mask, uint32_t gw)
 static void gw_refresh(slot_t *s, bool drop)
 {
     if (drop && s->adm_gw && !on_link(s->ip, s->mask, s->adm_gw)) s->adm_gw = 0;
+    if (drop && s->lease_gw && !on_link(s->ip, s->mask, s->lease_gw)) s->lease_gw = 0;
     s->gw = s->adm_gw ? s->adm_gw : (s->method == NETDEV_ADDR_DHCP ? s->lease_gw : 0);
 }
 
@@ -511,11 +512,17 @@ static void netdev_ext_cb(struct netif *nif, netif_nsc_reason_t reason,
     uint32_t want = 0;
     osal_critical_enter(&s_mux);
     if (s->present && s->method == NETDEV_ADDR_DHCP) {
-        s->ip   = netif_ip4_addr(nif)->addr;
+        const uint32_t new_ip = netif_ip4_addr(nif)->addr;
+        const bool moved = new_ip != s->ip;
+        s->ip   = new_ip;
         s->mask = netif_ip4_netmask(nif)->addr;
-        if (!s->pushing) s->lease_gw = netif_ip4_gw(nif)->addr;
-        /* lwIP sets a new address last: the netmask event before it is half a change. */
-        gw_refresh(s, (reason & LWIP_NSC_IPV4_ADDRESS_CHANGED) != 0);
+        /* A new address is a new lease, whose router is what the netif holds even when it equals the
+         * administrator's; a netmask-only change leaves the gateway this layer pushed in the netif. */
+        if (!s->pushing && (moved || !(s->adm_gw && netif_ip4_gw(nif)->addr == s->adm_gw)))
+            s->lease_gw = netif_ip4_gw(nif)->addr;
+        /* Any address or netmask change can put the administrator's gateway off-link;
+         * the write this layer makes itself does not touch the address. */
+        gw_refresh(s, !s->pushing);
         want    = s->gw;
         push    = !s->pushing && netif_ip4_gw(nif)->addr != want;
         changed = true;

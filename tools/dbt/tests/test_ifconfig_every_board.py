@@ -26,6 +26,8 @@ KERNEL_IMPORTS = ("socket", "close", "ioctl", "open", "write", "getifaddrs",
                   "freeifaddrs", "duneos_wifi_get_info", "duneos_eth_get_info")
 LIBC_IMPORTS = ("memset", "memcpy", "strlen", "strncpy", "strncmp", "strcmp",
                 "snprintf", "vsnprintf")
+# Imported by the built app through libdune and the app libc, not called in its own source.
+LINKED_IMPORTS = ("atoi", "strchr")
 SOURCES = ("apps/system/bin/ifconfig/ifconfig.c", "apps/system/bin/ifconfig/ifconfig_fmt.c")
 
 
@@ -51,6 +53,9 @@ def test_the_fixed_import_list_covers_the_source():
     text = "".join(indexed(p) for p in SOURCES)
     for name in KERNEL_IMPORTS + LIBC_IMPORTS:
         assert re.search(rf"\b{name}\s*\(", text), f"{name} is not called by ifconfig any more"
+    libc_called = set(re.findall(r"\b((?:str|mem|ato)[a-z]*|v?s?n?printf)\s*\(", text))
+    assert libc_called <= set(LIBC_IMPORTS + LINKED_IMPORTS), \
+        libc_called - set(LIBC_IMPORTS + LINKED_IMPORTS)
     called = set(re.findall(r"\b(socket|getifaddrs|freeifaddrs|duneos_\w+_get_info|ioctl)\s*\(", text))
     assert called <= set(KERNEL_IMPORTS), called - set(KERNEL_IMPORTS)
 
@@ -62,7 +67,7 @@ def test_there_are_boards_to_check():
 @pytest.mark.parametrize("board_yaml", boards())
 def test_every_name_ifconfig_imports_is_exported(board_yaml):
     exported = symcheck.exported_names(indexed(symcheck.SYMBOLS_C), configs_of(board_yaml))
-    missing = [n for n in KERNEL_IMPORTS + LIBC_IMPORTS if n not in exported]
+    missing = [n for n in KERNEL_IMPORTS + LIBC_IMPORTS + LINKED_IMPORTS if n not in exported]
     assert not missing, f"{board_yaml}: ifconfig imports {missing}, not in its table"
 
 

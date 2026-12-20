@@ -7,6 +7,7 @@
 #define _GNU_SOURCE
 #include <errno.h>
 #include <pthread.h>
+#include <sched.h>
 #include <stdarg.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -890,6 +891,52 @@ static void test_rx_races_the_removal_of_a_transient_interface(void)
     quiesce();
 }
 
+static volatile int s_rx_in_flight, s_rx_release;
+
+static void hold_the_frame(void)
+{
+    lwip_sim.on_pbuf_alloc = NULL;
+    __atomic_store_n(&s_rx_in_flight, 1, __ATOMIC_SEQ_CST);
+    while (!__atomic_load_n(&s_rx_release, __ATOMIC_SEQ_CST)) sched_yield();
+}
+
+static void *carrier_dropper(void *arg)
+{
+    *(int *)arg = netdev_set_carrier(H_ap, false);
+    return NULL;
+}
+
+static void *concurrent_receiver(void *arg)
+{
+    *(int *)arg = netdev_rx(H_ap, (const uint8_t[64]){ 1 }, 64);
+    return NULL;
+}
+
+static void test_a_concurrent_receiver_finishes_before_the_removal_proceeds(void)
+{
+    quiesce();
+    bring_up(H_ap, IP4(192, 168, 4, 1), 0);
+    const int warns = g_warns, allocs = lwip_sim.pbuf_allocs, frees = lwip_sim.pbuf_frees;
+    int rc = 1, drop_rc = 1;
+    pthread_t t, d;
+    s_rx_in_flight = 0;
+    s_rx_release   = 0;
+    lwip_sim.on_pbuf_alloc = hold_the_frame;
+    CHECK_INT(pthread_create(&t, NULL, concurrent_receiver, &rc), 0);
+    while (!__atomic_load_n(&s_rx_in_flight, __ATOMIC_SEQ_CST)) sched_yield();
+    CHECK_INT(pthread_create(&d, NULL, carrier_dropper, &drop_rc), 0);
+    const uint8_t probe[64] = { 1 };
+    while (netdev_rx(H_ap, probe, sizeof(probe)) != -ENETDOWN) sched_yield();
+    __atomic_store_n(&s_rx_release, 1, __ATOMIC_SEQ_CST);
+    pthread_join(t, NULL);
+    pthread_join(d, NULL);
+    CHECK_INT(drop_rc, 0);
+    CHECK_INT(rc, -ENETDOWN);
+    CHECK_INT(g_warns, warns);
+    CHECK_INT(lwip_sim.pbuf_allocs - allocs, lwip_sim.pbuf_frees - frees);
+    quiesce();
+}
+
 static void test_a_stopped_access_point_takes_no_frame(void)
 {
     quiesce();
@@ -1002,6 +1049,23 @@ static void test_an_off_link_administrator_gateway_is_dropped(void)
 
 /* ---- NET-FIX-01: review items ------------------------------------------------------------------- */
 
+static void test_a_netmask_only_change_drops_an_off_link_administrator_gateway(void)
+{
+    quiesce();
+    const uint32_t ip = IP4(10, 1, 1, 50), r1 = IP4(10, 1, 1, 1), g = IP4(10, 1, 1, 200);
+    CHECK_INT(netdev_set_method(H_wlan, NETDEV_ADDR_DHCP), 0);
+    CHECK_INT(netdev_set_carrier(H_wlan, true), 0);
+    lwip_sim_bind(nif_of(H_wlan), ip, MASK24, r1);
+    CHECK_INT(netdev_set_gateway(H_wlan, g), 0);
+    CHECK_INT(info_of(H_wlan).gw, g);
+
+    nif_of(H_wlan)->netmask.addr = IP4(255, 255, 255, 128);
+    lwip_sim_fire(nif_of(H_wlan), LWIP_NSC_IPV4_SETTINGS_CHANGED);
+    CHECK_INT(info_of(H_wlan).gw, r1);
+    CHECK_INT(nif_of(H_wlan)->gw.addr, r1);
+    quiesce();
+}
+
 static void test_names_are_checked_for_the_full_length(void)
 {
     quiesce();
@@ -1077,6 +1141,32 @@ static void test_delete_route_names_only_the_administrators_gateway(void)
     quiesce();
 }
 
+static void test_a_new_lease_whose_router_is_the_administrators_gateway_forgets_the_old_router(void)
+{
+    quiesce();
+    const uint32_t r1 = IP4(10, 1, 1, 1), g = IP4(10, 1, 1, 2);
+    struct duneos_rtentry rt;
+    memset(&rt, 0, sizeof(rt));
+    rt.rt_gateway.sin_addr = g;
+    rt.rt_dev = "wlan0";
+
+    CHECK_INT(netdev_set_method(H_wlan, NETDEV_ADDR_DHCP), 0);
+    CHECK_INT(netdev_set_carrier(H_wlan, true), 0);
+    lwip_sim_bind(nif_of(H_wlan), IP4(10, 1, 1, 50), MASK24, r1);
+    CHECK_INT(netdev_set_gateway(H_wlan, g), 0);
+    lwip_sim_bind(nif_of(H_wlan), IP4(10, 1, 1, 60), MASK24, g);
+    CHECK_INT(info_of(H_wlan).gw, g);
+
+    CHECK_INT(netdev_ioctl(DUNEOS_SIOCDELRT, &rt), 0);
+    CHECK_INT(info_of(H_wlan).gw_admin, 0);
+    CHECK_INT(info_of(H_wlan).gw, g);
+    CHECK_INT(nif_of(H_wlan)->gw.addr, g);
+
+    lwip_sim_bind(nif_of(H_wlan), IP4(172, 16, 0, 9), MASK24, 0);
+    CHECK_INT(info_of(H_wlan).gw, 0);
+    quiesce();
+}
+
 static void test_dhcps_lease_errnos(void)
 {
     const uint8_t mac[6] = { 0xAA, 1, 2, 3, 4, 5 };
@@ -1106,12 +1196,15 @@ int main(void)
     test_timed_out_dhcps_start_is_reconciled();
     test_loopback_is_listed();
     test_rx_races_the_removal_of_a_transient_interface();
+    test_a_concurrent_receiver_finishes_before_the_removal_proceeds();
     test_a_stopped_access_point_takes_no_frame();
     test_switch_to_dhcp_removes_the_static_address_at_once();
     test_an_administrator_gateway_survives_the_lease();
     test_an_off_link_administrator_gateway_is_dropped();
+    test_a_netmask_only_change_drops_an_off_link_administrator_gateway();
     test_names_are_checked_for_the_full_length();
     test_delete_route_names_only_the_administrators_gateway();
+    test_a_new_lease_whose_router_is_the_administrators_gateway_forgets_the_old_router();
     test_dhcps_lease_errnos();
     return t_report("test_netdev");
 }
