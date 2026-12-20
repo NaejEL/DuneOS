@@ -1,8 +1,9 @@
 /*
- * kernel/duneos_kernel/src/drivers/net/wifi_netif.c — the WiFi STA lwIP
- * interface, compiled from the shipped source against a fake lwIP and a fake
- * hal_wifi seam: frames in and out as pbufs, link up/down, DHCP-driven IP state
- * and the connect / wait_ip handshakes. Radio and TCP/IP thread are the board's.
+ * kernel/duneos_kernel/src/drivers/net/wifi_netif.c — the WiFi station link driver
+ * on the netdev registry, compiled from the shipped sources against a simulated
+ * lwIP (stubs/lwip/lwip_sim.c) and a fake hal_wifi seam: frames in and out as
+ * pbufs, carrier up/down, DHCP-driven IP state and the connect / wait_ip
+ * handshakes. Radio and TCP/IP thread are the board's.
  */
 
 #include <errno.h>
@@ -15,13 +16,12 @@
 
 #include "duneos/hal_wifi.h"
 #include "duneos/klog.h"
-#include "lwip/lwip_fake.h"
+#include "duneos/netdev.h"
+#include "lwip/lwip_sim.h"
 #include "wifi_netif.h"
 #include "tassert.h"
 
 #define IP4(a, b, c, d) ((uint32_t)(a) | (uint32_t)(b) << 8 | (uint32_t)(c) << 16 | (uint32_t)(d) << 24)
-
-const ip4_addr_t lwip_fake_any = { 0 };
 
 /* ---- fake lwIP ---------------------------------------------------------- */
 
@@ -29,14 +29,6 @@ static struct {
     int  pbuf_live;
     bool fail_pbuf_alloc;
     bool fail_input;
-    int  adds;
-    bool dhcp_on;
-    int  dhcp_starts;
-    int  dhcp_stops;
-    int  link_ups;
-    int  link_downs;
-    bool is_default;
-    netif_ext_callback_t *ext;
     int  inputs;
     uint8_t in_frame[2048];
     size_t  in_len;
@@ -141,82 +133,15 @@ err_t tcpip_input(struct pbuf *p, struct netif *inp)
     return ERR_OK;
 }
 
-static void fire(netif_nsc_reason_t reason)
+static bool dhcp_on(void)
 {
-    if (g.ext && g.ext->fn) g.ext->fn(s_nif, reason, NULL);
-}
-
-void netif_add_ext_callback(netif_ext_callback_t *cb, netif_ext_callback_fn fn)
-{
-    cb->fn = fn;
-    g.ext = cb;
-}
-
-void netif_remove_ext_callback(netif_ext_callback_t *cb)
-{
-    cb->fn = NULL;
-    g.ext = NULL;
-}
-
-err_t netifapi_netif_add(struct netif *n, const ip4_addr_t *ip, const ip4_addr_t *mask,
-                         const ip4_addr_t *gw, void *state, netif_init_fn init,
-                         netif_input_fn input)
-{
-    (void)ip; (void)mask; (void)gw; (void)state;
-    memset(n, 0, sizeof *n);
-    n->input = input;
-    s_nif = n;
-    g.adds++;
-    err_t rc = init(n);
-    fire(LWIP_NSC_NETIF_ADDED);
-    return rc;
-}
-
-err_t netifapi_netif_set_default(struct netif *n) { (void)n; g.is_default = true; return ERR_OK; }
-
-err_t netifapi_netif_set_up(struct netif *n)
-{
-    n->up = 1;
-    fire(LWIP_NSC_STATUS_CHANGED);
-    return ERR_OK;
-}
-
-err_t netifapi_netif_set_link_up(struct netif *n)
-{
-    n->link_up = 1;
-    g.link_ups++;
-    fire(LWIP_NSC_LINK_CHANGED);
-    return ERR_OK;
-}
-
-err_t netifapi_netif_set_link_down(struct netif *n)
-{
-    n->link_up = 0;
-    g.link_downs++;
-    fire(LWIP_NSC_LINK_CHANGED);
-    return ERR_OK;
-}
-
-err_t netifapi_dhcp_start(struct netif *n) { (void)n; g.dhcp_on = true; g.dhcp_starts++; return ERR_OK; }
-
-err_t netifapi_dhcp_release_and_stop(struct netif *n)
-{
-    g.dhcp_stops++;
-    g.dhcp_on = false;
-    if (n->ip_addr.addr) {
-        n->ip_addr.addr = n->gw.addr = n->netmask.addr = 0;
-        fire(LWIP_NSC_IPV4_SETTINGS_CHANGED | LWIP_NSC_IPV4_ADDRESS_CHANGED);
-    }
-    return ERR_OK;
+    return lwip_sim.dhcp_starts > lwip_sim.dhcp_stops;
 }
 
 /* What lwIP's DHCP client does on a bound lease. */
 static void dhcp_bind(uint32_t ip, uint32_t gw, uint32_t mask)
 {
-    s_nif->ip_addr.addr = ip;
-    s_nif->gw.addr = gw;
-    s_nif->netmask.addr = mask;
-    fire(LWIP_NSC_IPV4_SETTINGS_CHANGED | LWIP_NSC_IPV4_ADDRESS_CHANGED);
+    lwip_sim_bind(s_nif, ip, mask, gw);
 }
 
 /* ---- fake hal_wifi seam ------------------------------------------------- */
@@ -273,12 +198,14 @@ static void test_attach(void)
 {
     static const uint8_t mac[6] = { 0x02, 0x11, 0x22, 0x33, 0x44, 0x55 };
 
+    CHECK_INT(netdev_stack_start(), 0);
     CHECK_INT(wifi_netif_attach(mac), 0);
-    CHECK_INT(g.adds, 1);
+    CHECK_INT(lwip_sim.adds, 1);
+    s_nif = lwip_sim.nifs[0];
     CHECK(s_nif->input == tcpip_input);
     CHECK(s_nif->linkoutput != NULL);
     CHECK(s_nif->output == etharp_output);
-    CHECK(g.is_default);
+    CHECK(lwip_sim.default_nif == NULL);   /* the registry names a default once a route exists */
     CHECK(s_nif->up);
     CHECK(!s_nif->link_up);
     CHECK_INT(s_nif->mtu, 1500);
@@ -293,7 +220,7 @@ static void test_attach(void)
     CHECK(g.rx_cb == NULL);
 
     CHECK_INT(wifi_netif_attach(mac), 0);
-    CHECK_INT(g.adds, 1);
+    CHECK_INT(lwip_sim.adds, 1);
     CHECK(!wifi_netif_has_ip());
 }
 
@@ -338,12 +265,12 @@ static void test_tx(void)
 static void test_link_and_rx(void)
 {
     clear_traffic();
-    CHECK_INT(g.link_ups, 0);
+    CHECK_INT(lwip_sim.link_ups, 0);
 
     g.ev_cb(HAL_WIFI_EVENT_STA_CONNECTED, NULL);
     CHECK(s_nif->link_up);
-    CHECK(g.dhcp_on);
-    CHECK_INT(g.dhcp_starts, 1);
+    CHECK(dhcp_on());
+    CHECK_INT(lwip_sim.dhcp_starts, 1);
     CHECK(g.rx_cb != NULL);
     CHECK(!wifi_netif_has_ip());
 
@@ -377,7 +304,7 @@ static void test_link_and_rx(void)
     CHECK_INT(g.pbuf_live, 0);
 
     g.ev_cb(HAL_WIFI_EVENT_AP_STACONNECTED, NULL);
-    CHECK_INT(g.dhcp_starts, 1);
+    CHECK_INT(lwip_sim.dhcp_starts, 1);
     clear_traffic();
 }
 
@@ -393,6 +320,7 @@ static void test_ip_state(void)
     CHECK_STR(info->ip, "192.168.1.50");
     CHECK_STR(info->gw, "192.168.1.1");
     CHECK_STR(info->netmask, "255.255.255.0");
+    CHECK(lwip_sim.default_nif == s_nif);   /* alone, the station is the default route */
 
     /* Level-triggered: an address already held is returned at once. */
     CHECK_INT(wifi_netif_wait_ip(10), 0);
@@ -406,7 +334,7 @@ static void test_ip_state(void)
     CHECK_STR(info->gw, "");
     CHECK_STR(info->ssid, "");
     CHECK_INT(info->rssi, 0);
-    CHECK(!g.dhcp_on);
+    CHECK(!dhcp_on());
     CHECK(!s_nif->link_up);
     CHECK_INT(wifi_netif_wait_ip(20), -1);
 
@@ -415,7 +343,7 @@ static void test_ip_state(void)
     bind_default();
     CHECK(wifi_netif_has_ip());
     s_nif->link_up = 0;
-    fire(LWIP_NSC_LINK_CHANGED);
+    lwip_sim_fire(s_nif, LWIP_NSC_LINK_CHANGED);
     CHECK(!wifi_netif_has_ip());
     CHECK_STR(info->ip, "");
 
@@ -499,7 +427,7 @@ static void test_down(void)
 
     wifi_netif_down();
     CHECK(!wifi_netif_has_ip());
-    CHECK(!g.dhcp_on);
+    CHECK(!dhcp_on());
     CHECK(!s_nif->link_up);
     CHECK_STR(info->ip, "");
     CHECK_STR(info->ssid, "");

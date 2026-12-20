@@ -1042,6 +1042,11 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_SIOCGDEFROUTE",
+   "src": "apps/system/bin/ifconfig/ifconfig.c"
+  },
+  {
+   "count": 1,
    "dst": "ETH_GET_LINK_STATUS",
    "src": "apps/system/bin/ifconfig/ifconfig.c"
   },
@@ -1051,9 +1056,24 @@
    "src": "apps/system/bin/ifconfig/ifconfig.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "duneos_wifi_get_info",
    "src": "apps/system/bin/ifconfig/ifconfig.c"
+  },
+  {
+   "count": 2,
+   "dst": "ifc_format_default",
+   "src": "apps/system/bin/ifconfig/ifconfig.c"
+  },
+  {
+   "count": 1,
+   "dst": "ifc_format_default",
+   "src": "apps/system/bin/ifconfig/ifconfig_fmt.c"
+  },
+  {
+   "count": 1,
+   "dst": "ifc_format_default",
+   "src": "apps/system/bin/ifconfig/ifconfig_fmt.h"
   },
   {
    "count": 1,
@@ -8317,6 +8337,11 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_WIFI_AP_LINK_ONLY",
+   "src": "kernel/duneos_kernel/include/duneos/abi.h"
+  },
+  {
+   "count": 1,
    "dst": "duneos_child_spawn",
    "src": "kernel/duneos_kernel/include/duneos/abi.h"
   },
@@ -11812,6 +11837,16 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_SIOCSDHCPSTART",
+   "src": "kernel/duneos_kernel/include/duneos/wifi.h"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_WIFI_AP_LINK_ONLY",
+   "src": "kernel/duneos_kernel/include/duneos/wifi.h"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_WIFI_AP_MAX_STATIONS",
    "src": "kernel/duneos_kernel/include/duneos/wifi.h"
   },
@@ -11836,7 +11871,7 @@
    "src": "kernel/duneos_kernel/include/duneos/wifi.h"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "duneos_wifi_ap_start",
    "src": "kernel/duneos_kernel/include/duneos/wifi.h"
   },
@@ -14336,6 +14371,11 @@
    "src": "kernel/duneos_kernel/src/drivers/net/drv_raw80211.c"
   },
   {
+   "count": 2,
+   "dst": "DUNEOS_WIFI_AP_LINK_ONLY",
+   "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
+  },
+  {
    "count": 5,
    "dst": "DUNEOS_WIFI_AP_MAX_STATIONS",
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
@@ -14361,11 +14401,6 @@
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
   {
-   "count": 1,
-   "dst": "WIFI_AP_NETMASK_STR",
-   "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
-  },
-  {
    "count": 2,
    "dst": "WIFI_INIT_MIN_FREE_INTERNAL",
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
@@ -14373,16 +14408,6 @@
   {
    "count": 2,
    "dst": "WIFI_INIT_MIN_LARGEST_BLOCK",
-   "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_net_stack_up",
-   "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_netif_wait_ip",
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
   {
@@ -14451,7 +14476,7 @@
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "hal_wifi_get_ap_mac",
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
@@ -14466,18 +14491,33 @@
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
   {
-   "count": 14,
+   "count": 2,
+   "dst": "netdev_stack_start",
+   "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
+  },
+  {
+   "count": 12,
    "dst": "osal_critical_enter",
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
   {
-   "count": 14,
+   "count": 12,
    "dst": "osal_critical_exit",
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
   {
    "count": 1,
+   "dst": "wifi_ap_netif_address",
+   "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
+  },
+  {
+   "count": 1,
    "dst": "wifi_ap_netif_lease",
+   "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
+  },
+  {
+   "count": 1,
+   "dst": "wifi_ap_netif_register",
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
   {
@@ -14576,6 +14616,11 @@
    "src": "kernel/duneos_kernel/src/drivers/net/netdev.c"
   },
   {
+   "count": 3,
+   "dst": "dhcp_release_and_stop",
+   "src": "kernel/duneos_kernel/src/drivers/net/netdev.c"
+  },
+  {
    "count": 2,
    "dst": "duneos_net_stack_up",
    "src": "kernel/duneos_kernel/src/drivers/net/netdev.c"
@@ -14631,6 +14676,11 @@
    "src": "kernel/duneos_kernel/src/drivers/net/netdev.c"
   },
   {
+   "count": 2,
+   "dst": "netif_set_link_down",
+   "src": "kernel/duneos_kernel/src/drivers/net/netdev.c"
+  },
+  {
    "count": 37,
    "dst": "osal_critical_enter",
    "src": "kernel/duneos_kernel/src/drivers/net/netdev.c"
@@ -14661,7 +14711,7 @@
    "src": "kernel/duneos_kernel/src/drivers/net/netdev_ioctl.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "DUNEOS_PERM_NET_ADMIN",
    "src": "kernel/duneos_kernel/src/drivers/net/netdev_ioctl.c"
   },
@@ -14671,7 +14721,7 @@
    "src": "kernel/duneos_kernel/src/drivers/net/netdev_ioctl.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "DUNEOS_SIOCGDHCPLEASE",
    "src": "kernel/duneos_kernel/src/drivers/net/netdev_ioctl.c"
   },
@@ -14771,7 +14821,7 @@
    "src": "kernel/duneos_kernel/src/drivers/net/netdev_ioctl.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "duneos_supervisor_check_user_ptr",
    "src": "kernel/duneos_kernel/src/drivers/net/netdev_ioctl.c"
   },
@@ -14817,17 +14867,7 @@
   },
   {
    "count": 1,
-   "dst": "LWIP_NETIF_HOSTNAME",
-   "src": "kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c"
-  },
-  {
-   "count": 1,
-   "dst": "NETIF_FLAG_BROADCAST",
-   "src": "kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c"
-  },
-  {
-   "count": 1,
-   "dst": "NETIF_FLAG_ETHERNET",
+   "dst": "NETDEV_F_TRANSIENT",
    "src": "kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c"
   },
   {
@@ -14837,21 +14877,6 @@
   },
   {
    "count": 1,
-   "dst": "hal_lwip_dhcps_lease",
-   "src": "kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c"
-  },
-  {
-   "count": 1,
-   "dst": "hal_lwip_dhcps_start",
-   "src": "kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c"
-  },
-  {
-   "count": 1,
-   "dst": "hal_lwip_dhcps_stop",
-   "src": "kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c"
-  },
-  {
-   "count": 2,
    "dst": "hal_wifi_ap_tx_packet",
    "src": "kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c"
   },
@@ -14862,22 +14887,22 @@
   },
   {
    "count": 1,
-   "dst": "netifapi_netif_remove",
+   "dst": "netdev_dhcps_lease",
    "src": "kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c"
   },
   {
    "count": 1,
-   "dst": "netifapi_netif_set_link_down",
+   "dst": "netdev_dhcps_start",
+   "src": "kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c"
+  },
+  {
+   "count": 2,
+   "dst": "netdev_set_carrier",
    "src": "kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c"
   },
   {
    "count": 1,
-   "dst": "netifapi_netif_set_link_up",
-   "src": "kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c"
-  },
-  {
-   "count": 1,
-   "dst": "netifapi_netif_set_up",
+   "dst": "wifi_ap_netif_address",
    "src": "kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c"
   },
   {
@@ -14886,14 +14911,14 @@
    "src": "kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c"
   },
   {
-   "count": 1,
-   "dst": "wifi_ap_netif_start",
+   "count": 2,
+   "dst": "wifi_ap_netif_register",
    "src": "kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c"
   },
   {
    "count": 1,
-   "dst": "WIFI_AP_NETMASK_STR",
-   "src": "kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.h"
+   "dst": "wifi_ap_netif_start",
+   "src": "kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c"
   },
   {
    "count": 1,
@@ -14902,18 +14927,23 @@
   },
   {
    "count": 1,
+   "dst": "wifi_ap_netif_address",
+   "src": "kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.h"
+  },
+  {
+   "count": 1,
    "dst": "wifi_ap_netif_lease",
+   "src": "kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.h"
+  },
+  {
+   "count": 1,
+   "dst": "wifi_ap_netif_register",
    "src": "kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.h"
   },
   {
    "count": 1,
    "dst": "wifi_ap_netif_start",
    "src": "kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.h"
-  },
-  {
-   "count": 1,
-   "dst": "LWIP_NETIF_HOSTNAME",
-   "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.c"
   },
   {
    "count": 1,
@@ -14942,16 +14972,6 @@
   },
   {
    "count": 1,
-   "dst": "NETIF_FLAG_BROADCAST",
-   "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.c"
-  },
-  {
-   "count": 1,
-   "dst": "NETIF_FLAG_ETHERNET",
-   "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.c"
-  },
-  {
-   "count": 1,
    "dst": "OSAL_SPINLOCK_INIT",
    "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.c"
   },
@@ -14966,13 +14986,18 @@
    "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "hal_wifi_tx_packet",
    "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.c"
   },
   {
    "count": 1,
    "dst": "ip4_addr_isany_val",
+   "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.c"
+  },
+  {
+   "count": 3,
+   "dst": "netdev_set_carrier",
    "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.c"
   },
   {
@@ -14983,31 +15008,6 @@
   {
    "count": 1,
    "dst": "netif_remove_ext_callback",
-   "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.c"
-  },
-  {
-   "count": 2,
-   "dst": "netifapi_dhcp_release_and_stop",
-   "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.c"
-  },
-  {
-   "count": 1,
-   "dst": "netifapi_netif_set_default",
-   "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.c"
-  },
-  {
-   "count": 2,
-   "dst": "netifapi_netif_set_link_down",
-   "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.c"
-  },
-  {
-   "count": 1,
-   "dst": "netifapi_netif_set_link_up",
-   "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.c"
-  },
-  {
-   "count": 1,
-   "dst": "netifapi_netif_set_up",
    "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.c"
   },
   {
@@ -15042,17 +15042,17 @@
   },
   {
    "count": 1,
-   "dst": "duneos_netif_wait_ip",
-   "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.h"
-  },
-  {
-   "count": 1,
    "dst": "duneos_wifi_get_info",
    "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.h"
   },
   {
    "count": 1,
    "dst": "duneos_wifi_sta_disconnect",
+   "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.h"
+  },
+  {
+   "count": 1,
+   "dst": "netdev_stack_start",
    "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.h"
   },
   {
@@ -17531,6 +17531,21 @@
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
   {
+   "count": 2,
+   "dst": "duneos_freeifaddrs",
+   "src": "kernel/duneos_kernel/src/symbols.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_if_indextoname",
+   "src": "kernel/duneos_kernel/src/symbols.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_if_nametoindex",
+   "src": "kernel/duneos_kernel/src/symbols.c"
+  },
+  {
    "count": 3,
    "dst": "duneos_loader_get_captured_exit_code",
    "src": "kernel/duneos_kernel/src/symbols.c"
@@ -18796,7 +18811,7 @@
    "src": "kernel/duneos_kernel/src/vfs/vfs_socket.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "duneos_supervisor_check_app_writable_ptr",
    "src": "kernel/duneos_kernel/src/vfs/vfs_socket.c"
   },
@@ -18813,6 +18828,11 @@
   {
    "count": 1,
    "dst": "duneos_vfs_handle_of",
+   "src": "kernel/duneos_kernel/src/vfs/vfs_socket.c"
+  },
+  {
+   "count": 1,
+   "dst": "netdev_ioctl_claims",
    "src": "kernel/duneos_kernel/src/vfs/vfs_socket.c"
   },
   {
@@ -21534,6 +21554,91 @@
    "count": 2,
    "dst": "known_yaml_store_write",
    "src": "sdk/net/include/duneos/known_yaml.h"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_IFF_BROADCAST",
+   "src": "sdk/net/include/posix/net/if.h"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_IFF_LOOPBACK",
+   "src": "sdk/net/include/posix/net/if.h"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_IFF_MULTICAST",
+   "src": "sdk/net/include/posix/net/if.h"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_IFF_RUNNING",
+   "src": "sdk/net/include/posix/net/if.h"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_IF_NAMESIZE",
+   "src": "sdk/net/include/posix/net/if.h"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_SIOCDEVPRIVATE",
+   "src": "sdk/net/include/posix/net/if.h"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_SIOCGIFADDR",
+   "src": "sdk/net/include/posix/net/if.h"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_SIOCGIFFLAGS",
+   "src": "sdk/net/include/posix/net/if.h"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_SIOCGIFHWADDR",
+   "src": "sdk/net/include/posix/net/if.h"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_SIOCGIFINDEX",
+   "src": "sdk/net/include/posix/net/if.h"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_SIOCGIFMETRIC",
+   "src": "sdk/net/include/posix/net/if.h"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_SIOCGIFNETMASK",
+   "src": "sdk/net/include/posix/net/if.h"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_SIOCSIFADDR",
+   "src": "sdk/net/include/posix/net/if.h"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_SIOCSIFFLAGS",
+   "src": "sdk/net/include/posix/net/if.h"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_SIOCSIFMETRIC",
+   "src": "sdk/net/include/posix/net/if.h"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_SIOCSIFNETMASK",
+   "src": "sdk/net/include/posix/net/if.h"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_RTF_GATEWAY",
+   "src": "sdk/net/include/posix/net/route.h"
   },
   {
    "count": 2,
@@ -24911,6 +25016,11 @@
    "src": "specs/SPEC-net-core-01-netdev-layer.md"
   },
   {
+   "count": 2,
+   "dst": "DUNEOS_WIFI_AP_LINK_ONLY",
+   "src": "specs/SPEC-net-core-01-netdev-layer.md"
+  },
+  {
    "count": 1,
    "dst": "WIFI_AP_MIN_FREE_INTERNAL",
    "src": "specs/SPEC-net-core-01-netdev-layer.md"
@@ -25074,6 +25184,11 @@
    "count": 2,
    "dst": "hal_wifi_tx_packet",
    "src": "specs/SPEC-net-n3-kernel-owns-wifi-netif.md"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_WIFI_AP_LINK_ONLY",
+   "src": "specs/SPEC-net-svc-01-network-mode-and-web-services.md"
   },
   {
    "count": 1,
@@ -27937,6 +28052,11 @@
   },
   {
    "count": 1,
+   "dst": "dhcp_release_and_stop",
+   "src": "tests/host/stubs/lwip/lwip_fake.h"
+  },
+  {
+   "count": 1,
    "dst": "ip4_addr_isany_val",
    "src": "tests/host/stubs/lwip/lwip_fake.h"
   },
@@ -27952,33 +28072,98 @@
   },
   {
    "count": 1,
-   "dst": "netifapi_dhcp_release_and_stop",
+   "dst": "netif_set_link_down",
    "src": "tests/host/stubs/lwip/lwip_fake.h"
   },
   {
-   "count": 1,
-   "dst": "netifapi_netif_remove",
+   "count": 3,
+   "dst": "tcpip_api_call_data",
    "src": "tests/host/stubs/lwip/lwip_fake.h"
   },
   {
-   "count": 1,
-   "dst": "netifapi_netif_set_default",
-   "src": "tests/host/stubs/lwip/lwip_fake.h"
+   "count": 3,
+   "dst": "LWIP_NSC_IPV4_ADDRESS_CHANGED",
+   "src": "tests/host/stubs/lwip/lwip_sim.c"
+  },
+  {
+   "count": 4,
+   "dst": "LWIP_NSC_IPV4_SETTINGS_CHANGED",
+   "src": "tests/host/stubs/lwip/lwip_sim.c"
+  },
+  {
+   "count": 2,
+   "dst": "LWIP_NSC_LINK_CHANGED",
+   "src": "tests/host/stubs/lwip/lwip_sim.c"
   },
   {
    "count": 1,
-   "dst": "netifapi_netif_set_link_down",
-   "src": "tests/host/stubs/lwip/lwip_fake.h"
+   "dst": "LWIP_NSC_NETIF_ADDED",
+   "src": "tests/host/stubs/lwip/lwip_sim.c"
   },
   {
    "count": 1,
-   "dst": "netifapi_netif_set_link_up",
-   "src": "tests/host/stubs/lwip/lwip_fake.h"
+   "dst": "LWIP_NSC_STATUS_CHANGED",
+   "src": "tests/host/stubs/lwip/lwip_sim.c"
   },
   {
    "count": 1,
-   "dst": "netifapi_netif_set_up",
-   "src": "tests/host/stubs/lwip/lwip_fake.h"
+   "dst": "dhcp_release_and_stop",
+   "src": "tests/host/stubs/lwip/lwip_sim.c"
+  },
+  {
+   "count": 1,
+   "dst": "hal_lwip_dhcps_lease",
+   "src": "tests/host/stubs/lwip/lwip_sim.c"
+  },
+  {
+   "count": 1,
+   "dst": "hal_lwip_dhcps_start",
+   "src": "tests/host/stubs/lwip/lwip_sim.c"
+  },
+  {
+   "count": 1,
+   "dst": "hal_lwip_dhcps_stop",
+   "src": "tests/host/stubs/lwip/lwip_sim.c"
+  },
+  {
+   "count": 1,
+   "dst": "lwip_sim_run_queued",
+   "src": "tests/host/stubs/lwip/lwip_sim.c"
+  },
+  {
+   "count": 1,
+   "dst": "lwip_sim_saw_within",
+   "src": "tests/host/stubs/lwip/lwip_sim.c"
+  },
+  {
+   "count": 1,
+   "dst": "netif_add_ext_callback",
+   "src": "tests/host/stubs/lwip/lwip_sim.c"
+  },
+  {
+   "count": 1,
+   "dst": "netif_remove_ext_callback",
+   "src": "tests/host/stubs/lwip/lwip_sim.c"
+  },
+  {
+   "count": 1,
+   "dst": "netif_set_link_down",
+   "src": "tests/host/stubs/lwip/lwip_sim.c"
+  },
+  {
+   "count": 1,
+   "dst": "tcpip_api_call_data",
+   "src": "tests/host/stubs/lwip/lwip_sim.c"
+  },
+  {
+   "count": 2,
+   "dst": "lwip_sim_run_queued",
+   "src": "tests/host/stubs/lwip/lwip_sim.h"
+  },
+  {
+   "count": 1,
+   "dst": "lwip_sim_saw_within",
+   "src": "tests/host/stubs/lwip/lwip_sim.h"
   },
   {
    "count": 1,
@@ -29907,11 +30092,6 @@
   },
   {
    "count": 2,
-   "dst": "test_refusal_lines",
-   "src": "tests/host/test_edit_buf.c"
-  },
-  {
-   "count": 2,
    "dst": "test_render_rows_wrap_tabs_and_unprintables",
    "src": "tests/host/test_edit_buf.c"
   },
@@ -31438,11 +31618,6 @@
   {
    "count": 2,
    "dst": "test_record_roundtrip_every_protocol",
-   "src": "tests/host/test_ir_file.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_sanitize_name",
    "src": "tests/host/test_ir_file.c"
   },
   {
@@ -33761,11 +33936,6 @@
    "src": "tests/host/test_reloc_riscv.c"
   },
   {
-   "count": 2,
-   "dst": "test_section_align",
-   "src": "tests/host/test_reloc_riscv.c"
-  },
-  {
    "count": 1,
    "dst": "LIRC_MODE2_OVERFLOW",
    "src": "tests/host/test_rf_tx_pack.c"
@@ -34537,11 +34707,6 @@
   },
   {
    "count": 3,
-   "dst": "test_script_lookup",
-   "src": "tests/host/test_shell_script.c"
-  },
-  {
-   "count": 3,
    "dst": "test_stream_function_shadow",
    "src": "tests/host/test_shell_script.c"
   },
@@ -34808,11 +34973,6 @@
   {
    "count": 2,
    "dst": "test_open_judged_by_the_child",
-   "src": "tests/host/test_spawn_actions.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_spawnp_search",
    "src": "tests/host/test_spawn_actions.c"
   },
   {
@@ -35787,11 +35947,6 @@
   },
   {
    "count": 2,
-   "dst": "test_reserve_floor",
-   "src": "tests/host/test_tmpfs_store.c"
-  },
-  {
-   "count": 2,
    "dst": "test_reset_below_reserve_new_file_still_refused",
    "src": "tests/host/test_tmpfs_store.c"
   },
@@ -35863,11 +36018,6 @@
   {
    "count": 6,
    "dst": "IR_ENCODE_MAX_WORDS",
-   "src": "tests/host/test_tvbgone.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_roundtrip_all",
    "src": "tests/host/test_tvbgone.c"
   },
   {
@@ -37057,11 +37207,6 @@
   },
   {
    "count": 2,
-   "dst": "test_select_errors",
-   "src": "tests/host/test_vfs_dispatch.c"
-  },
-  {
-   "count": 2,
    "dst": "test_select_translates_fds_to_handles_and_back",
    "src": "tests/host/test_vfs_dispatch.c"
   },
@@ -38181,28 +38326,8 @@
    "src": "tests/host/test_wifi_hosted.c"
   },
   {
-   "count": 2,
-   "dst": "LWIP_NSC_IPV4_ADDRESS_CHANGED",
-   "src": "tests/host/test_wifi_netif.c"
-  },
-  {
-   "count": 2,
-   "dst": "LWIP_NSC_IPV4_SETTINGS_CHANGED",
-   "src": "tests/host/test_wifi_netif.c"
-  },
-  {
-   "count": 3,
+   "count": 1,
    "dst": "LWIP_NSC_LINK_CHANGED",
-   "src": "tests/host/test_wifi_netif.c"
-  },
-  {
-   "count": 1,
-   "dst": "LWIP_NSC_NETIF_ADDED",
-   "src": "tests/host/test_wifi_netif.c"
-  },
-  {
-   "count": 1,
-   "dst": "LWIP_NSC_STATUS_CHANGED",
    "src": "tests/host/test_wifi_netif.c"
   },
   {
@@ -38232,37 +38357,7 @@
   },
   {
    "count": 1,
-   "dst": "netif_add_ext_callback",
-   "src": "tests/host/test_wifi_netif.c"
-  },
-  {
-   "count": 1,
-   "dst": "netif_remove_ext_callback",
-   "src": "tests/host/test_wifi_netif.c"
-  },
-  {
-   "count": 1,
-   "dst": "netifapi_dhcp_release_and_stop",
-   "src": "tests/host/test_wifi_netif.c"
-  },
-  {
-   "count": 1,
-   "dst": "netifapi_netif_set_default",
-   "src": "tests/host/test_wifi_netif.c"
-  },
-  {
-   "count": 1,
-   "dst": "netifapi_netif_set_link_down",
-   "src": "tests/host/test_wifi_netif.c"
-  },
-  {
-   "count": 1,
-   "dst": "netifapi_netif_set_link_up",
-   "src": "tests/host/test_wifi_netif.c"
-  },
-  {
-   "count": 1,
-   "dst": "netifapi_netif_set_up",
+   "dst": "netdev_stack_start",
    "src": "tests/host/test_wifi_netif.c"
   },
   {
@@ -53610,6 +53705,8 @@
    "apps/system/bin/i2c/i2c_cli.h",
    "apps/system/bin/ifconfig/duneos.yaml",
    "apps/system/bin/ifconfig/ifconfig.c",
+   "apps/system/bin/ifconfig/ifconfig_fmt.c",
+   "apps/system/bin/ifconfig/ifconfig_fmt.h",
    "apps/system/bin/input/duneos.yaml",
    "apps/system/bin/input/input.c",
    "apps/system/bin/iw/duneos.yaml",
@@ -54488,6 +54585,9 @@
    "sdk/net/include/duneos/psk_file.h",
    "sdk/net/include/duneos/sntp.h",
    "sdk/net/include/posix/arpa/inet.h",
+   "sdk/net/include/posix/ifaddrs.h",
+   "sdk/net/include/posix/net/if.h",
+   "sdk/net/include/posix/net/route.h",
    "sdk/net/include/posix/netdb.h",
    "sdk/net/include/posix/netinet/in.h",
    "sdk/net/include/posix/netinet/tcp.h",
@@ -54824,6 +54924,8 @@
    "tests/host/stubs/lwip/etharp.h",
    "tests/host/stubs/lwip/ip4_addr.h",
    "tests/host/stubs/lwip/lwip_fake.h",
+   "tests/host/stubs/lwip/lwip_sim.c",
+   "tests/host/stubs/lwip/lwip_sim.h",
    "tests/host/stubs/lwip/netdb.h",
    "tests/host/stubs/lwip/netif.h",
    "tests/host/stubs/lwip/netifapi.h",
@@ -55635,6 +55737,7 @@
    "DUNEOS_VFS_WAIT_WRITE",
    "DUNEOS_WAIT_MAX_US",
    "DUNEOS_WDT_CHECK_MS",
+   "DUNEOS_WIFI_AP_LINK_ONLY",
    "DUNEOS_WIFI_AP_MAX_STATIONS",
    "DUNEOS_WIFI_AP_OPEN",
    "DUNEOS_WIFI_IF_STA",
@@ -56003,7 +56106,6 @@
    "WATCHDOG_POLICY_ALLOWED",
    "WATCHDOG_POLICY_PREFIXES",
    "WIFI_AP_MIN_FREE_INTERNAL",
-   "WIFI_AP_NETMASK_STR",
    "WIFI_AP_POOL_FIRST",
    "WIFI_HOSTED_DATA_PINS",
    "WIFI_HOSTED_FREQS_KHZ",
@@ -56200,6 +56302,7 @@
    "deadline_from_now_ms",
    "devfs_wait_readable",
    "device_catalogue_json",
+   "dhcp_release_and_stop",
    "dhcpserver_include_violations",
    "display_col_offset",
    "display_in_userspace",
@@ -56689,6 +56792,7 @@
    "identifier_violations",
    "idf_platform_include",
    "ieee80211_raw_frame_sanity_check",
+   "ifc_format_default",
    "image_kernel_version",
    "imports_need_absent_driver",
    "init_service_lines",
@@ -56731,6 +56835,8 @@
    "loader_bind_stdout",
    "log_previous_reset",
    "lwip_include_violations",
+   "lwip_sim_run_queued",
+   "lwip_sim_saw_within",
    "m_manifest_offset_past_eof",
    "m_sh_name_past_shstrtab",
    "m_sh_offset_past_eof",
@@ -56767,6 +56873,7 @@
    "netdev_stack_start",
    "netif_add_ext_callback",
    "netif_remove_ext_callback",
+   "netif_set_link_down",
    "netifapi_dhcp_release_and_stop",
    "netifapi_netif_remove",
    "netifapi_netif_set_default",
@@ -57004,6 +57111,7 @@
    "substitute_identifier",
    "sv_note_stack_peak",
    "tag_payload_modifies",
+   "tcpip_api_call_data",
    "test_a_1024_run_frame_passes_the_driver_ring_without_overflow",
    "test_a_16384_sample_buffer_fills_and_reports_full",
    "test_a_50000_us_space_is_sent_in_full_as_idle",
@@ -59107,7 +59215,6 @@
    "test_redirect_input_is_stdin",
    "test_ref_overrides_the_pin_and_skips_the_digest",
    "test_reference_vectors",
-   "test_refusal_lines",
    "test_refused_run_leaves_fd1",
    "test_regenerated_kconfig_selects_mtp_not_msc",
    "test_region_flush_does_nothing_on_libdisp",
@@ -59161,7 +59268,6 @@
    "test_requires_verdict",
    "test_requires_wifi_met_and_unmet",
    "test_rerun_is_not_evicted",
-   "test_reserve_floor",
    "test_reserved_abs_events_are_ignored",
    "test_reserved_and_shadow",
    "test_reset_below_reserve_new_file_still_refused",
@@ -59201,7 +59307,6 @@
    "test_round_trip_keeps_order_and_values",
    "test_round_up_to_line",
    "test_round_zero_and_overflow_refused",
-   "test_roundtrip_all",
    "test_roundtrip_named_commands",
    "test_roundtrip_table",
    "test_row_matching_follows_fs_perm",
@@ -59229,7 +59334,6 @@
    "test_safe_init_is_derived_from_board_yaml",
    "test_same_level_runs_merge",
    "test_same_sign_runs_merge",
-   "test_sanitize_name",
    "test_scale_doubles_nearest_neighbour",
    "test_scan_falls_back_to_the_file_name_and_skips_junk",
    "test_scan_filter_contract",
@@ -59246,7 +59350,6 @@
    "test_schema_accepts_every_kind",
    "test_schema_rejects",
    "test_screenshot_module_has_no_imaging_library",
-   "test_script_lookup",
    "test_sd_actions_per_state",
    "test_sd_bin_honours_the_captured_contract",
    "test_sd_bin_reads_its_args_through_the_shared_helper",
@@ -59269,11 +59372,9 @@
    "test_second_report_after_drop",
    "test_second_session_on_one_board_is_refused",
    "test_secrets_never_logged",
-   "test_section_align",
    "test_section_table_failure_is_logged",
    "test_section_total_arithmetic",
    "test_seek_overwrite",
-   "test_select_errors",
    "test_select_failure_waits_out_the_timeout",
    "test_select_failure_with_zero_timeout_does_not_wait",
    "test_select_failure_without_timeout_still_yields",
@@ -59366,7 +59467,6 @@
    "test_sources_come_from_the_index_not_the_working_tree",
    "test_spawn_is_mapped_and_fork_exec_are_answered_in_prose",
    "test_spawn_registers",
-   "test_spawnp_search",
    "test_splash_logo_points_at_the_sd",
    "test_split_input_parses_like_one_read",
    "test_square_crossings",
@@ -60311,7 +60411,9 @@
    "wait_validate_or_back",
    "warn_if_kernel_is_stale",
    "whole_frame_flushes",
+   "wifi_ap_netif_address",
    "wifi_ap_netif_lease",
+   "wifi_ap_netif_register",
    "wifi_ap_netif_start",
    "wifi_netif_connect_abort",
    "wifi_netif_connect_begin",

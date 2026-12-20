@@ -384,13 +384,18 @@ test_wifi_survey: test_wifi_survey.c $(ROOT)/apps/system/wifi_daemon/wifi_survey
                   $(KINC)/duneos/wifi.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/wifi_daemon -I$(KINC) test_wifi_survey.c -o $@
 
-# N3: the WiFi STA interface glue, compiled from the shipped source against a
-# fake lwIP (stubs/lwip) and a fake hal_wifi seam defined in the test.
+# N3: the WiFi STA link driver on the netdev registry, compiled from the shipped
+# sources against a simulated lwIP (stubs/lwip) and a fake hal_wifi seam defined in the test.
+NETDEV_SRC := $(KSRC)/drivers/net/netdev.c
+NETDEV_DEPS := $(NETDEV_SRC) $(KINC)/duneos/netdev.h $(KINC)/duneos/net.h $(KINC)/duneos/hal_lwip.h \
+               stubs/lwip/lwip_sim.c stubs/lwip/lwip_sim.h stubs/lwip/lwip_fake.h
+LWIP_SIM := stubs/lwip/lwip_sim.c
+
 test_wifi_netif: test_wifi_netif.c $(KSRC)/drivers/net/wifi_netif.c \
                  $(KSRC)/drivers/net/wifi_netif.h $(KSRC)/osal_pthread.c \
-                 $(KINC)/duneos/hal_wifi.h stubs/lwip/lwip_fake.h tassert.h
+                 $(KINC)/duneos/hal_wifi.h $(NETDEV_DEPS) tassert.h
 	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -I$(KSRC)/drivers/net test_wifi_netif.c \
-	    $(KSRC)/drivers/net/wifi_netif.c $(KSRC)/osal_pthread.c -o $@
+	    $(KSRC)/drivers/net/wifi_netif.c $(NETDEV_SRC) $(LWIP_SIM) $(KSRC)/osal_pthread.c -o $@
 
 test_twdt_report: test_twdt_report.c $(KSRC)/twdt_report.c $(KINC)/duneos/twdt_report.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_twdt_report.c $(KSRC)/twdt_report.c -o $@
@@ -1431,6 +1436,10 @@ clean:
 	      elf_scan_*/* appmeta_*/* \
 	      .fuzzprobe .fuzzprobe.c fuzz_ran.marker
 	rm -rf $(FUZZ_CORPUS) $(FUZZ_ARTIFACTS) elf_scan_* appmeta_*
+
+# One suite: make run-test_netdev builds it and runs it.
+run-%: %
+	./$*
 
 .PHONY: all test clean fuzz fuzz-run irdb-corpus
 

@@ -105,6 +105,7 @@ int netdev_set_carrier(int h, bool up);
 
 /* The lwIP netif of h, for a driver that watches stack events (the station's
  * connect result). NULL for a bad handle. */
+struct netif;
 struct netif *netdev_netif(int h);
 
 int  netdev_find(const char *name);              /* handle or -ENODEV */

@@ -22,9 +22,12 @@
 #define AF_INET_VALUE  2
 #define MASK_24        0x00FFFFFFu   /* 255.255.255.0 as lwIP stores it */
 
+/* The requests that need DUNEOS_PERM_NET_ADMIN: every write, and the DHCP server's
+ * lease read, which is part of the server's own interface. */
 static bool is_write(int cmd)
 {
     switch (cmd) {
+    case DUNEOS_SIOCGDHCPLEASE:
     case DUNEOS_SIOCSIFFLAGS:
     case DUNEOS_SIOCSIFADDR:
     case DUNEOS_SIOCSIFNETMASK:
@@ -89,6 +92,7 @@ static int route_iface(const struct duneos_rtentry *rt, uint32_t gw)
 {
     if (rt->rt_dev) {
         char name[DUNEOS_IF_NAMESIZE];
+        if (!duneos_supervisor_check_user_ptr(rt->rt_dev, 1)) return -EFAULT;
         size_t n = strnlen(rt->rt_dev, sizeof(name));
         if (n == sizeof(name)) return -ENODEV;
         memcpy(name, rt->rt_dev, n + 1);
