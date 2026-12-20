@@ -1077,7 +1077,7 @@
 {"lang": "markdown", "lines": 45, "path": "specs/SPEC-launcher-02-category-icons.md", "sha256": "c28d388f8d53660c6001b87cce02e017f5f71942120d7ba6a0acbee521ad0eb9", "size": 6786}
 {"lang": "markdown", "lines": 235, "path": "specs/SPEC-launcher-03-core-and-fronts.md", "sha256": "3c62cd6745edf4a377cc058ea6683abfd3a7914c44871327c66b13fd098581e0", "size": 23586}
 {"lang": "markdown", "lines": 39, "path": "specs/SPEC-launcher-speed-01.md", "sha256": "728db3552dccbe4971517b221e76678de07264e6a6dd00e673e907bc3741640e", "size": 2311}
-{"lang": "markdown", "lines": 462, "path": "specs/SPEC-led-01-addressable-leds.md", "sha256": "dc21814027fb681f899d2e5a88ac4694e2219c4595914a36f1d70643524e09c4", "size": 33185}
+{"lang": "markdown", "lines": 462, "path": "specs/SPEC-led-01-addressable-leds.md", "sha256": "e0ee8ee27d098c50dc657edd60dfdde4f65848ac79686880c1377f3140ee2943", "size": 33333}
 {"lang": "markdown", "lines": 89, "path": "specs/SPEC-leg-01-harden-elf-validation.md", "sha256": "0b926516496bf70e39f48fadac6c18cfd7103df33e386f1ba05933ee84a8aac9", "size": 4840}
 {"lang": "markdown", "lines": 166, "path": "specs/SPEC-leg-04-calloc-overflow.md", "sha256": "ac8492374951a174c4e7036786e79f92a0d5655c92114a6650f1660671ee6343", "size": 9851}
 {"lang": "markdown", "lines": 127, "path": "specs/SPEC-leg-05-split-loader-load.md", "sha256": "d7283041c9460536f3acbd78ae1906adc1bbd8fee0cc1aa5b45f10046724355b", "size": 8769}

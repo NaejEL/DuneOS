@@ -283,7 +283,7 @@ Each function's row in `docs/dev/sdk/led.md` gives its exact definition (formula
 - [ ] AC20 — **Output stage, dither, 16-bit fades.**
   - `led_output(in16, out_rgb, n, brightness16, frame)` applies global brightness, then a stateless temporal dither, a pure function of (value, pixel, frame).
   - **Exact mean:** for every v in [0, 65280] and pixel ∈ {0, 1, 7}, the sum of outputs over any 256 consecutive frames equals `(v>>8)*256 + (v & 255)`. Checked at 3 window starts.
-  - **Bit-reversed sequence:** for any v whose low byte is non-zero, the longest run of identical outputs is ≤ 8 frames.
+  - **Bit-reversed sequence:** for any v whose low byte f is non-zero, the longest run of identical outputs is ≤ 2·⌈256 / min(f, 256−f)⌉ frames (evenly spread; a fixed 8-frame bound is impossible: f = 1 means one bright frame in 256). For f = 128 that is ≤ 4.
   - **16-bit fade:** a 10 s linear fade from full white to black at brightness 10/255, sampled at 100 fps.
     - The 16-bit pre-dither value never stays the same for more than 2 consecutive frames.
     - The equivalent 8-bit chain (`scale8` of `scale8`) stays ≥ 50 frames on one value.
