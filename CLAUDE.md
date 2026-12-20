@@ -74,7 +74,7 @@ DuneOS/
 │   │       └── drivers/             # drv_null/uart/klog/i2c/spi/shellpipe, i2c_bus, gpio/ (drv_gpio +
 │   │                                #   gpiochip sx1509/pcf8574/mcp23017), input/ (drv_input, enc_quadrature,
 │   │                                #   hal_encoder_fallback), display/ (drv_fb_st7789, st7789_hw, drv_fb_dsi on the ESP32-P4), backlight/ (drv_backlight → /dev/backlight0, backlight_level), logic/,
-│   │                                #   net/ (drv_wifi, wifi_netif, wifi_ap_netif, drv_eth, drv_raw80211; the radio only through hal_wifi.h), usb/ (drv_usb, drv_usb_cdc),
+│   │                                #   net/ (netdev registry + netdev_ioctl, drv_wifi, wifi_netif, wifi_ap_netif, drv_eth, drv_raw80211; the radio only through hal_wifi.h), usb/ (drv_usb, drv_usb_cdc),
 │   │                                #   battery/drv_battery_adc_simple, audio/ (drv_i2s → /dev/dsp,
 │   │                                #   pcm_params), storage/ (drv_sdctl → /dev/sdctl),
 │   │                                #   led/ (drv_ledstrip → /dev/ledstrip<N>, hal_ledstrip.h; ADR 077)
@@ -234,7 +234,7 @@ Two tiers: `third_party/` git submodules for pure-C libs (cJSON, LittleFS — no
 
 ## Implementation Status
 
-**DONE:** Phases 1–14, 16–19, 21–23, and Phase 24's HAL scope. Phase 24 itself still carries open driver items in `ROADMAP.md` (BQ27220 #1 and GPIO expanders #3 awaiting hardware, uinput #5 disputed), and 24.12 is in progress (spec: `specs/SPEC-24-12-spidev-termios.md`); `vfs.h` is `int`/-errno since N4. Phase 15 superseded by 18. Phase 24.5 (13 ADRs closed in that phase — ADR 000-012; `docs/adr/` holds **74** today, 000 to 066, 068, 071, 072 and 074 to 077).
+**DONE:** Phases 1–14, 16–19, 21–23, and Phase 24's HAL scope. Phase 24 itself still carries open driver items in `ROADMAP.md` (BQ27220 #1 and GPIO expanders #3 awaiting hardware, uinput #5 disputed), and 24.12 is in progress (spec: `specs/SPEC-24-12-spidev-termios.md`); `vfs.h` is `int`/-errno since N4. Phase 15 superseded by 18. Phase 24.5 (13 ADRs closed in that phase — ADR 000-012; `docs/adr/` holds **76** today, 000 to 066, 068, 071, 072 and 074 to 079).
 
 **PARTIAL:** Phase 20 — Memory hardening: heap caps, WDT, exception handler, pointer validation and the
 **stack canary** (`sdkconfig.defaults:30` `CONFIG_FREERTOS_CHECK_STACKOVERFLOW_CANARY=y` +
@@ -353,7 +353,7 @@ tracks the open rows of the legacy-audit debt (LEG-01…LEG-41) in its section 5
 
 ## References
 
-- **Architecture Decision Records** — [`docs/adr/`](docs/adr/) (**74** ADRs, 000 to 066, 068, 071, 072 and 074 to 077, as of 2026-12). Authoritative for design intent. Note ADRs 025-038 describe delivered work that no roadmap phase accounts for; the gap is recorded in `ROADMAP.md`, not resolved.
+- **Architecture Decision Records** — [`docs/adr/`](docs/adr/) (**76** ADRs, 000 to 066, 068, 071, 072 and 074 to 079, as of 2026-12). Authoritative for design intent. Note ADRs 025-038 describe delivered work that no roadmap phase accounts for; the gap is recorded in `ROADMAP.md`, not resolved.
 - **Unscheduled ideas** — [`docs/backlog.md`](docs/backlog.md)
 - **Roadmap** — [`ROADMAP.md`](ROADMAP.md). Phases (delivered and next) plus the open rows of the 2026-09 legacy-audit debt; the full record (LEG-01…LEG-41) is [`project/legacy-audit.md`](project/legacy-audit.md). Single file; `ROADMAP_v2.md` and `ROADMAP-legacy.md` were merged into it on 2026-09-06.
 - Flipper Zero FAP loader: [flipperzero-firmware](https://github.com/flipperdevices/flipperzero-firmware)

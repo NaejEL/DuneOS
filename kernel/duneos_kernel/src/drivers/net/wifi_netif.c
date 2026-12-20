@@ -1,25 +1,22 @@
 /*
- * WiFi STA lwIP interface — see wifi_netif.h.
+ * WiFi STA link driver — see wifi_netif.h. It registers "wlan0" with the netdev
+ * registry (netdev.h), which owns the lwIP interface, the DHCP client and the
+ * default route; this file is the link (transmit, receive, carrier) and the
+ * IP-up bookkeeping the connect call blocks on.
  *
- * Threads: linkoutput and the ext callback run on lwIP's TCP/IP thread, the RX
+ * Threads: the transmit and the ext callback run on lwIP's TCP/IP thread, the RX
  * callback on the WiFi driver's task, the hal event callback on the event task.
- * lwIP's core locking is off, so every state change made from a non-TCP/IP
- * thread goes through netifapi_*, which marshals it to the TCP/IP thread.
  */
 
 #include "wifi_netif.h"
 
 #include "duneos/hal_wifi.h"
 #include "duneos/klog.h"
+#include "duneos/netdev.h"
 #include "duneos/osal.h"
 
-#include "lwip/dhcp.h"
-#include "lwip/etharp.h"
 #include "lwip/ip4_addr.h"
 #include "lwip/netif.h"
-#include "lwip/netifapi.h"
-#include "lwip/pbuf.h"
-#include "lwip/tcpip.h"
 
 #include <errno.h>
 #include <string.h>
@@ -34,65 +31,30 @@ static osal_sem_t            s_connect_sem    = NULL;    /* per-connect-attempt 
 static osal_sem_t            s_netif_sem      = NULL;    /* wakes wifi_netif_wait_ip */
 static duneos_net_info_t     s_info;
 
-/* Static storage, never a stack local on a boot path (LEG-37). */
-static struct netif          s_wlan_netif;
-static uint8_t               s_hwaddr[6];
+static int                   s_h = -1;
 static bool                  s_attached;
 NETIF_DECLARE_EXT_CALLBACK(s_ext_cb)
 
-static err_t wlan_linkoutput(struct netif *nif, struct pbuf *p)
-{
-    (void)nif;
-    if (p->len == p->tot_len)
-        return hal_wifi_tx_packet((const uint8_t *)p->payload, p->tot_len) == 0
-                   ? ERR_OK : ERR_IF;
+/* The station's metric: a wired link (NET-CORE-02) sits below it and wins. */
+#define WLAN_METRIC 600
 
-    /* The radio takes one contiguous span; lwIP normally hands one already
-     * (LWIP_NETIF_TX_SINGLE_PBUF), a chain is the fallback. */
-    struct pbuf *flat = pbuf_clone(PBUF_RAW, PBUF_RAM, p);
-    if (!flat) return ERR_MEM;
-    int rc = hal_wifi_tx_packet((const uint8_t *)flat->payload, flat->tot_len);
-    pbuf_free(flat);
-    return rc == 0 ? ERR_OK : ERR_IF;
+static int wlan_tx(void *ctx, const uint8_t *frame, size_t len)
+{
+    (void)ctx;
+    return hal_wifi_tx_packet(frame, len);
 }
 
 static void wlan_rx_cb(const uint8_t *data, size_t len, void *ctx)
 {
     (void)ctx;
-    if (len == 0 || len > UINT16_MAX) return;
-
-    struct pbuf *p = pbuf_alloc(PBUF_RAW, (u16_t)len, PBUF_POOL);
-    if (!p) return;
-    if (pbuf_take(p, data, (u16_t)len) != ERR_OK) {
-        pbuf_free(p);
-        return;
-    }
-    /* input is tcpip_input: it posts the frame to the TCP/IP thread. */
-    if (s_wlan_netif.input(p, &s_wlan_netif) != ERR_OK) pbuf_free(p);
-}
-
-static err_t wlan_netif_init(struct netif *nif)
-{
-    nif->name[0]    = 'w';
-    nif->name[1]    = 'l';
-    nif->output     = etharp_output;
-    nif->linkoutput = wlan_linkoutput;
-    nif->mtu        = 1500;
-    nif->hwaddr_len = sizeof(s_hwaddr);
-    memcpy(nif->hwaddr, s_hwaddr, sizeof(s_hwaddr));
-    nif->flags = NETIF_FLAG_BROADCAST | NETIF_FLAG_ETHARP |
-                 NETIF_FLAG_ETHERNET | NETIF_FLAG_IGMP;
-#if LWIP_NETIF_HOSTNAME
-    nif->hostname = "duneos";
-#endif
-    return ERR_OK;
+    netdev_rx(s_h, data, len);
 }
 
 static void wlan_ext_cb(struct netif *nif, netif_nsc_reason_t reason,
                         const netif_ext_callback_args_t *args)
 {
     (void)args;
-    if (nif != &s_wlan_netif) return;
+    if (s_h < 0 || nif != netdev_netif(s_h)) return;
     if (!(reason & (LWIP_NSC_IPV4_ADDRESS_CHANGED | LWIP_NSC_IPV4_SETTINGS_CHANGED |
                     LWIP_NSC_STATUS_CHANGED | LWIP_NSC_LINK_CHANGED))) {
         return;
@@ -140,8 +102,7 @@ static void on_wifi_event(int event, void *ctx)
          * associated, as esp_netif's glue did. Every association registers
          * again, which is harmless. */
         hal_wifi_set_rx_cb(wlan_rx_cb, NULL);
-        netifapi_netif_set_link_up(&s_wlan_netif);
-        netifapi_dhcp_start(&s_wlan_netif);
+        netdev_set_carrier(s_h, true);
         return;
     }
     if (event != HAL_WIFI_EVENT_STA_DISCONNECTED) return;
@@ -158,10 +119,9 @@ static void on_wifi_event(int event, void *ctx)
     }
     osal_critical_exit(&s_mux);
 
-    /* release_and_stop zeroes the address, so the ext callback clears s_info;
-     * a plain dhcp_stop would leave the dead lease on the interface. */
-    netifapi_dhcp_release_and_stop(&s_wlan_netif);
-    netifapi_netif_set_link_down(&s_wlan_netif);
+    /* Carrier loss releases the lease, which zeroes the address, so the ext
+     * callback clears s_info. */
+    netdev_set_carrier(s_h, false);
 
     osal_sem_take(s_netif_sem, 0);
     if (signal_fail) osal_sem_give(s_connect_sem);
@@ -180,21 +140,26 @@ int wifi_netif_attach(const uint8_t mac[6])
         if (!s_netif_sem) return -ENOMEM;
     }
 
-    memcpy(s_hwaddr, mac, sizeof(s_hwaddr));
-
-    /* Registered before netif_add: lwIP walks this list only on a netif event,
-     * and none can fire between tcpip_init and the add below. */
+    /* Registered before the interface exists: lwIP walks this list only on a
+     * netif event, and none can fire before the registry adds it. */
     netif_add_ext_callback(&s_ext_cb, wlan_ext_cb);
 
-    if (netifapi_netif_add(&s_wlan_netif, IP4_ADDR_ANY4, IP4_ADDR_ANY4,
-                           IP4_ADDR_ANY4, NULL, wlan_netif_init,
-                           tcpip_input) != ERR_OK) {
+    netdev_desc_t d = {
+        .name   = "wlan0",
+        .type   = NETDEV_WIFI_STA,
+        .mtu    = 1500,
+        .method = NETDEV_ADDR_DHCP,
+        .metric = WLAN_METRIC,
+        .tx     = wlan_tx,
+    };
+    memcpy(d.mac, mac, sizeof(d.mac));
+    int h = netdev_register(&d);
+    if (h < 0) {
         netif_remove_ext_callback(&s_ext_cb);
-        klog_e(TAG, "netif_add failed");
-        return -EIO;
+        klog_e(TAG, "netdev register: %d", h);
+        return h == -ENOSPC || h == -EEXIST ? h : -EIO;
     }
-    netifapi_netif_set_default(&s_wlan_netif);
-    netifapi_netif_set_up(&s_wlan_netif);
+    s_h = h;
 
     hal_wifi_set_event_cb(on_wifi_event, NULL);
     s_attached = true;
@@ -216,7 +181,7 @@ bool wifi_netif_has_ip(void)
 
 uint32_t wifi_netif_ipv4(void)
 {
-    return wifi_netif_has_ip() ? netif_ip4_addr(&s_wlan_netif)->addr : 0;
+    return wifi_netif_has_ip() ? netif_ip4_addr(netdev_netif(s_h))->addr : 0;
 }
 
 void wifi_netif_connect_begin(void)
@@ -270,8 +235,7 @@ void wifi_netif_down(void)
 {
     /* esp_wifi_stop() does not always raise a disconnect event, and a lease
      * left on a dead link would have get_info() report a stale address. */
-    netifapi_dhcp_release_and_stop(&s_wlan_netif);
-    netifapi_netif_set_link_down(&s_wlan_netif);
+    netdev_set_carrier(s_h, false);
 
     osal_critical_enter(&s_mux);
     s_have_ip = false;

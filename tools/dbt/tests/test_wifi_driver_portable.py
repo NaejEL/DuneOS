@@ -21,7 +21,8 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 NET = "kernel/duneos_kernel/src/drivers/net/"
-PORTABLE = [NET + "drv_wifi.c", NET + "wifi_netif.c", NET + "wifi_ap_netif.c"]
+PORTABLE = [NET + "drv_wifi.c", NET + "wifi_netif.c", NET + "wifi_ap_netif.c",
+            NET + "netdev.c", NET + "netdev_ioctl.c"]
 RAW = NET + "drv_raw80211.c"
 HAL_H = "kernel/duneos_kernel/include/duneos/hal_wifi.h"
 ARCH_HAL = "arch/xtensa_esp32s3/hal/"
@@ -187,3 +188,11 @@ def test_blob_override_lives_under_the_arch_hal():
                if re.search(r"\b" + override + r"\s*\(", strip_comments(blob(p)))]
     assert holders == [ARCH_HAL + "hal_raw80211.c"]
     assert "-zmuldefs" in blob("kernel/duneos_kernel/CMakeLists.txt")
+
+
+def test_stack_up_is_owned_by_the_registry_not_the_wifi_driver():
+    """NET-CORE-01 AC22: duneos_net_stack_up() answers for any link, so WiFi does not define it."""
+    define = re.compile(r"^\s*(?:bool|int)\s+duneos_net_stack_up\s*\(", re.M)
+    assert not define.search(strip_comments(blob(NET + "drv_wifi.c")))
+    assert define.search(strip_comments(blob(NET + "netdev.c")))
+    assert define.search("bool duneos_net_stack_up(void) { return 1; }")

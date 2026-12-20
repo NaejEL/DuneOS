@@ -172,6 +172,13 @@ bool duneos_supervisor_captured_active(void);
 int duneos_supervisor_fs_permit(duneos_fs_op_t op, const char *path, int flags);
 
 /*
+ * The same attribution for one call that needs `perm` bits at call time (the
+ * interface-changing ioctls: DUNEOS_PERM_NET_ADMIN, ADR 079). 0, or -EPERM after
+ * one klog_w line naming the app, `what` and the missing bits. Never sets errno.
+ */
+int duneos_supervisor_perm_permit(uint32_t perm, const char *what);
+
+/*
  * The loader's captured run, on the task running it (ADR 016, EXIT-01):
  *
  *   acquire — 0 when the calling task now holds the one captured run,

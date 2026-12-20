@@ -7,13 +7,16 @@
  * Architecture:
  *   - duneos_wifi_init()      — lazy, idempotent; brings the radio up through
  *                               hal_wifi_init, starts lwIP's TCP/IP thread
- *                               (hal_lwip_start) and attaches the STA
- *                               interface (wifi_netif.c).
+ *                               (netdev_stack_start) and registers the STA and,
+ *                               where the radio can host one, the soft-AP link
+ *                               with the netdev registry (wifi_netif.c,
+ *                               wifi_ap_netif.c).
  *   - duneos_wifi_sta_connect() — associates via the hal_wifi control-plane
  *                               seam, then blocks until the interface holds a
  *                               DHCP address or the attempt times out.
- *   - The lwIP interface, its DHCP client and the IP-up bookkeeping live in
- *     wifi_netif.c; this file is the radio control plane and the public API.
+ *   - The lwIP interfaces, their DHCP client and the default route belong to the
+ *     netdev registry; the IP-up bookkeeping lives in wifi_netif.c; this file is
+ *     the radio control plane and the public API.
  *
  * Phase 27 N3 (ADR 013): the kernel owns the WiFi struct netif. ESP-IDF's
  * netif wrapper is off the WiFi IP path: lwIP comes up with tcpip_init() here,
@@ -21,7 +24,7 @@
  * hal_wifi_set_rx_cb(), and DHCP is lwIP's own.
  *
  * OSAL-04: this file reaches the radio only through duneos/hal_wifi.h, memory
- * only through duneos/osal.h and lwIP only through hal_lwip.h and wifi_netif.c,
+ * only through duneos/osal.h and lwIP only through netdev.h and wifi_netif.c,
  * so it compiles with no SDK present (tests/host/test_drv_wifi.c).
  */
 
@@ -30,7 +33,7 @@
 #include "duneos/klog.h"
 #include "duneos/osal.h"
 #include "duneos/hal_wifi.h"
-#include "duneos/hal_lwip.h"
+#include "duneos/netdev.h"
 
 #include "duneos/supervisor.h"
 
@@ -46,7 +49,6 @@
 
 static osal_spinlock_t    s_mux         = OSAL_SPINLOCK_INIT;
 static bool               s_initialized = false;
-static bool               s_lwip_up     = false;
 
 /* The soft-AP state machine. BUSY covers a start or a stop in progress, so two
  * callers never drive the radio at once and a reap can still tell the AP is not
@@ -71,14 +73,6 @@ static void sta_wanted_set(bool v)
     osal_critical_enter(&s_mux);
     s_sta_wanted = v;
     osal_critical_exit(&s_mux);
-}
-
-bool duneos_net_stack_up(void)
-{
-    osal_critical_enter(&s_mux);
-    bool up = s_lwip_up;
-    osal_critical_exit(&s_mux);
-    return up;
 }
 
 /* ------------------------------------------------------------------ */
@@ -126,25 +120,25 @@ int duneos_wifi_init(void)
                  "%02x:%02x:%02x:%02x:%02x:%02x",
                  mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
 
-    /* Static, not s_initialized: a failure later in this function leaves init
-     * incomplete, and the TCP/IP thread must not be started twice on the
-     * retry (a second tcpip_init spawns a second thread). */
-    if (!s_lwip_up) {
-        int rc = hal_lwip_start();
-        if (rc != 0) {
-            klog_e(TAG, "lwip start: %d", rc);
-            return -1;
-        }
-        osal_critical_enter(&s_mux);
-        s_lwip_up = true;
-        osal_critical_exit(&s_mux);
+    /* Idempotent: a failure later in this function leaves init incomplete, and
+     * the TCP/IP thread must not be started twice on the retry. */
+    int rc = netdev_stack_start();
+    if (rc != 0) {
+        klog_e(TAG, "lwip start: %d", rc);
+        return -1;
     }
 
-    int rc = wifi_netif_attach(mac);
+    rc = wifi_netif_attach(mac);
     if (rc != 0) {
         klog_e(TAG, "netif attach: %d", rc);
         return -1;
     }
+
+    /* "ap0" is listed from here on, so a daemon can configure it before the AP
+     * link comes up. A radio that cannot host an AP has none to list. */
+    uint8_t ap_mac[6];
+    if (hal_wifi_get_ap_mac(ap_mac) == 0 && wifi_ap_netif_register(ap_mac) != 0)
+        klog_w(TAG, "ap0 not listed");
 
     osal_critical_enter(&s_mux);
     s_initialized = true;
@@ -334,18 +328,6 @@ int duneos_wifi_get_info(duneos_net_info_t *info)
     return 0;
 }
 
-int duneos_netif_wait_ip(uint32_t timeout_ms)
-{
-    /* Fast path: already have an IP. */
-    if (wifi_netif_info()->ip[0]) return 0;
-
-    /* WiFi subsystem not yet initialised — caller must start a network daemon
-     * before calling this function.  Return immediately rather than hanging. */
-    if (!s_initialized) return -1;
-
-    return wifi_netif_wait_ip(timeout_ms);
-}
-
 /* ------------------------------------------------------------------ */
 /* Soft-AP (WIFI-AP-01)                                                */
 /* ------------------------------------------------------------------ */
@@ -386,8 +368,9 @@ static void ap_teardown(void)
 
 int duneos_wifi_ap_start(const char *ssid, const char *psk, int channel, unsigned flags)
 {
-    if (flags & ~DUNEOS_WIFI_AP_OPEN) return -EINVAL;
+    if (flags & ~(DUNEOS_WIFI_AP_OPEN | DUNEOS_WIFI_AP_LINK_ONLY)) return -EINVAL;
     bool open = (flags & DUNEOS_WIFI_AP_OPEN) != 0;
+    bool link_only = (flags & DUNEOS_WIFI_AP_LINK_ONLY) != 0;
 
     size_t ssid_len = ssid ? strnlen(ssid, AP_SSID_MAX + 1) : 0;
     if (ssid_len < 1 || ssid_len > AP_SSID_MAX) return -EINVAL;
@@ -429,7 +412,7 @@ int duneos_wifi_ap_start(const char *ssid, const char *psk, int channel, unsigne
     }
 
     uint32_t sta_ip = wifi_netif_ipv4();
-    if (sta_ip && (sta_ip & WIFI_AP_NETMASK) == (WIFI_AP_IP & WIFI_AP_NETMASK)) {
+    if (!link_only && sta_ip && (sta_ip & WIFI_AP_NETMASK) == (WIFI_AP_IP & WIFI_AP_NETMASK)) {
         ap_state_set(AP_DOWN);
         return -EADDRINUSE;
     }
@@ -439,7 +422,7 @@ int duneos_wifi_ap_start(const char *ssid, const char *psk, int channel, unsigne
     if (rc == 0) {
         rc = hal_wifi_start_ap(ssid, psk, ch);
         if (rc == 0) rc = hal_wifi_get_ap_mac(mac);
-        if (rc == 0) rc = wifi_ap_netif_start(mac);
+        if (rc == 0) rc = wifi_ap_netif_start(mac, link_only);
         if (rc != 0) ap_teardown();
     }
     if (rc != 0) {
@@ -526,8 +509,7 @@ int duneos_wifi_ap_status(duneos_wifi_ap_status_t *out)
     if (!up) return 0;
 
     out->up = 1;
-    strlcpy(out->ip, WIFI_AP_IP_STR, sizeof(out->ip));
-    strlcpy(out->netmask, WIFI_AP_NETMASK_STR, sizeof(out->netmask));
+    wifi_ap_netif_address(out->ip, out->netmask);
 
     uint8_t live;
     if (hal_wifi_get_ap_channel(&live) == 0) out->channel = live;
