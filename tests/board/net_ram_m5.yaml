@@ -1,0 +1,97 @@
+# The M5Stack Core's WiFi target on `m5stack-core-default` (headless), one serial session:
+#   python3 tools/dbt.py shell script tests/board/net_ram_m5.yaml --usb /dev/ttyUSB0
+# The peer board runs tests/board/net_ram_peer.yaml first and offers the open network `net-ram-peer`; the
+# M5 has no SD card and no saved network, so it joins with `iw join --temp`. `free` points, in order: 1 idle
+# (>= floor.idle_free_min of boards/m5stack-core/ram_budget.yaml), 2 associated with wifi_daemon resident
+# (>= floor.sta_free_min with a largest block >= floor.sta_largest_min), 3 after the 10-minute hold, 4 with
+# snake and then tetris started. `ps` after the join must list launcher, uart_shell, battery_daemon
+# and wifi_daemon. `iw status` must read `state: up` at each 60 s check, and the klog must show neither
+# `wifi init deferred`, an `ENOMEM`/`alloc failed`, a canary, a watchpoint nor a watchdog report.
+description: Idle free, join the open peer, hold the link for 10 minutes, start snake and tetris, check klog.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 30
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: run -b wifi_daemon
+    status: 0
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: iw join --temp net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: sleep
+    seconds: 15
+  - kind: run
+    command: iw status
+    status: 0
+    expect:
+      - 'state: up'
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - 'launcher'
+      - 'uart_shell'
+      - 'battery_daemon'
+      - 'wifi_daemon'
+  - kind: run
+    command: free
+    status: 0
+  - kind: repeat
+    count: 10
+    steps:
+      - kind: sleep
+        seconds: 60
+      - kind: run
+        command: iw status
+        status: 0
+        expect:
+          - 'state: up'
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: start snake
+    status: 0
+  - kind: sleep
+    seconds: 10
+  - kind: run
+    command: ps
+    status: 0
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: stop snake
+    status: 0
+  - kind: run
+    command: start tetris
+    status: 0
+  - kind: sleep
+    seconds: 10
+  - kind: run
+    command: ps
+    status: 0
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: stop tetris
+    status: 0
+  - kind: run
+    command: iw disconnect
+    status: 0
+  - kind: run
+    command: stop wifi_daemon
+    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'wifi init deferred|ENOMEM|backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: net-ram-m5-klog.txt

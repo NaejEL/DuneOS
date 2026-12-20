@@ -35,6 +35,19 @@ static int parse_host(const char *s, char out[16])
 int probe_parse(int argc, char **argv, probe_args_t *out)
 {
     memset(out, 0, sizeof(*out));
+    if (argc >= 2 && strcmp(argv[1], "--peer") == 0) {
+        if (argc < 4 || parse_host(argv[2], out->peer) != 0 || strcmp(argv[3], "--peer") == 0)
+            return -EINVAL;
+        char *shifted[16];
+        if (argc - 2 > 16) return -EINVAL;
+        shifted[0] = argv[0];
+        for (int i = 3; i < argc; i++) shifted[i - 2] = argv[i];
+        char peer[16];
+        memcpy(peer, out->peer, sizeof(peer));
+        int rc = probe_parse(argc - 2, shifted, out);
+        memcpy(out->peer, peer, sizeof(peer));
+        return rc;
+    }
     if (argc < 2) return -EINVAL;
     const char *mode = argv[1];
 
@@ -80,6 +93,18 @@ int probe_parse(int argc, char **argv, probe_args_t *out)
             return -EINVAL;
         return 0;
     }
+    if (strcmp(mode, "get") == 0) {
+        if (argc != 5) return -EINVAL;
+        out->mode = PROBE_GET;
+        if (parse_host(argv[2], out->host) != 0) return -EINVAL;
+        if (parse_uint(argv[3], 65535, &out->port) != 0 || out->port < 1) return -EINVAL;
+        size_t n = strlen(argv[4]);
+        if (argv[4][0] != '/' || n >= PROBE_PATH_MAX) return -EINVAL;
+        for (size_t i = 0; i < n; i++)
+            if (argv[4][i] <= ' ' || argv[4][i] > '~') return -EINVAL;
+        memcpy(out->path, argv[4], n + 1);
+        return 0;
+    }
     return -EINVAL;
 }
 
@@ -99,4 +124,59 @@ int probe_format_rate(char *out, size_t n, const char *label, uint64_t bytes, ui
     uint32_t kBps = ms ? (uint32_t)(bytes / ms) : 0;
     return snprintf(out, n, "netmem: %s bytes=%lu ms=%u kBps=%u\r\n", label,
                     (unsigned long)bytes, (unsigned)ms, (unsigned)kBps);
+}
+
+int probe_iface_ready(const char *name, uint32_t addr)
+{
+    return name && strcmp(name, PROBE_IFACE) == 0 && addr != 0;
+}
+
+int probe_format_get(char *out, size_t n, const char *host, const char *path)
+{
+    int w = snprintf(out, n, "GET %s HTTP/1.0\r\nHost: %s\r\nConnection: close\r\n\r\n", path, host);
+    return (w < 0 || (size_t)w >= n) ? -EINVAL : w;
+}
+
+void probe_http_init(probe_http_t *h)
+{
+    memset(h, 0, sizeof(*h));
+}
+
+static int status_code(const char *line)
+{
+    if (strncmp(line, "HTTP/", 5) != 0) return 0;
+    const char *sp = strchr(line, ' ');
+    if (!sp) return 0;
+    int v = 0, digits = 0;
+    for (sp++; *sp >= '0' && *sp <= '9' && digits < 3; sp++, digits++) v = v * 10 + (*sp - '0');
+    return (digits == 3 && v >= 100 && v <= 599) ? v : 0;
+}
+
+void probe_http_feed(probe_http_t *h, const char *data, size_t len)
+{
+    for (size_t i = 0; i < len; i++) {
+        char c = data[i];
+        if (h->state == 2) {
+            h->body += len - i;
+            return;
+        }
+        if (h->state == 0) {
+            if (c == '\n') {
+                h->status = status_code(h->line);
+                h->state = 1;
+                h->tail = 0x0A;
+            } else if (c != '\r' && h->line_len < sizeof(h->line) - 1) {
+                h->line[h->line_len++] = c;
+            }
+            continue;
+        }
+        h->tail = (h->tail << 8) | (uint8_t)c;
+        if ((h->tail & 0xFFFFu) == 0x0A0Au || (h->tail & 0xFFFFFFu) == 0x0A0D0Au) h->state = 2;
+    }
+}
+
+int probe_format_get_result(char *out, size_t n, const probe_http_t *h, uint32_t ms)
+{
+    return snprintf(out, n, "netmem: get status=%d line=%s body=%lu ms=%u\r\n", h->status,
+                    h->line, (unsigned long)h->body, (unsigned)ms);
 }

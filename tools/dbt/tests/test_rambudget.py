@@ -399,11 +399,12 @@ def test_an_unmeasured_wifi_baseline_prints_not_measured(tmp_path):
 
 
 def test_a_measured_boot_under_the_wifi_floor_fails_by_the_exact_shortfall(tmp_path):
-    below = WIFI_BASELINE.replace("60000", "56068").replace("[a, b]", "[a, b, wifi_daemon]")
+    under = rambudget.WIFI_MIN_FREE_INTERNAL - 252
+    below = WIFI_BASELINE.replace("60000", str(under)).replace("[a, b]", "[a, b, wifi_daemon]")
     write_board(tmp_path / "root", CARDPUTER_CAPACITY + below)
     rc, out = run(tmp_path, wifi_boot_profile(["a", "b"]), wifi_elfs("ab"))
     assert rc >= 1
-    assert f"short by {rambudget.WIFI_MIN_FREE_INTERNAL - 56068} B" in out
+    assert "short by 252 B" in out
 
 
 STA_ESTIMATE = """\

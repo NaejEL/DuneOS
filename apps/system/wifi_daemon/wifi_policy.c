@@ -80,3 +80,36 @@ int wp_temp_join_check(const uint8_t *scan_blob, size_t len, const char *ssid)
     }
     return 0;
 }
+
+void wp_iface_down(wp_state_t *st)
+{
+    wp_user_disconnect(st);
+}
+
+wp_pub_t wp_on_link_lost(wp_state_t *st, bool iface_up, int nknown)
+{
+    wp_link_lost(st);
+    if (!iface_up) wp_iface_down(st);
+    return (!iface_up || nknown == 0) ? WP_PUB_DOWN : WP_PUB_CONNECTING;
+}
+
+wp_pub_t wp_status_idle(wp_state_t *st, bool iface_up, int nknown)
+{
+    if (!iface_up) wp_iface_down(st);
+    return (st->user_disconnected || nknown == 0) ? WP_PUB_DOWN : WP_PUB_CONNECTING;
+}
+
+wp_action_t wp_timeout_step(wp_state_t *st, int nknown, bool (*iface_up)(void *ctx), void *ctx)
+{
+    if (st->user_disconnected || nknown == 0) return WP_ACT_NONE;
+    if (st->retry_wakeups > 0) {
+        st->retry_wakeups--;
+        return WP_ACT_NONE;
+    }
+    if (!wp_auto_connect_allowed(st, nknown)) return WP_ACT_NONE;
+    if (iface_up && !iface_up(ctx)) {
+        wp_iface_down(st);
+        return WP_ACT_PUBLISH_DOWN;
+    }
+    return WP_ACT_AUTO_CONNECT;
+}

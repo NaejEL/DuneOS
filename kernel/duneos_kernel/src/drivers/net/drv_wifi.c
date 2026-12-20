@@ -221,12 +221,17 @@ static void radio_release_if_idle(void)
 /* Public API                                                          */
 /* ------------------------------------------------------------------ */
 
-/* WiFi+lwIP bring-up needs ~45 KiB of internal RAM, and the IDF radio
+/* The free-RAM threshold is the first driver init (31936 B) plus the lwIP start (4016 B) the
+ * CardPuter's netmem record measures, plus 8 KiB of margin: boards/m5stack-core/ram_budget.yaml
+ * `reclaim.wifi_preflight_watermark` has the derivation, tools/dbt/tests/test_net_ram_reclaim.py
+ * checks this line against it. The largest-block threshold is not yet re-derived (the probe
+ * build's largest bring-up allocation is a board measurement) and keeps its value.
+ * WiFi+lwIP bring-up needs internal RAM, and the IDF radio
  * bring-up below ESP_ERROR_CHECKs some of its allocations — an OOM there is an
  * abort(), not an error return. This check runs first, ahead of the radio and
  * lwIP bring-up, so a daemon poking WiFi during the boot-time launch crunch
  * gets a clean -ENOMEM it can back off from, never takes the system down. */
-#define WIFI_INIT_MIN_FREE_INTERNAL   (55 * 1024)
+#define WIFI_INIT_MIN_FREE_INTERNAL   44144
 #define WIFI_INIT_MIN_LARGEST_BLOCK   (16 * 1024)
 
 static int sta_admin(void *ctx, bool up);

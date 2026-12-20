@@ -109,6 +109,8 @@ network:
   permanent:
     lwip_tcpip_thread: { value: 4016, source: measured, date: 2026-12-20, commit: "5937e080", note: "the lwip start row of the netmem record (75552 -> 71536) on the first bring-up of the boot; +0 on every later one" }
     nvs_and_event_loop: { value: 5292, source: measured, date: 2026-12-20, commit: "5937e080", note: "the first driver init row of the boot costs 31936 B, every later one 26644 B: 5292 B are taken once and kept after deinit (NVS, the default event loop, esp_netif). Beside it, 3364 B of the 12672 B a full stop leaves against a fresh boot (132244 -> 119572 after stop and the /tmp files removed) are not attributed; each later cycle loses about 100 B (111364, 111244, 111148, 111048 after stop)" }
+  per_cycle:
+    stop_start_cycle: { value: 100, source: measured, date: 2026-12-20, commit: "5937e080", component: "not attributed to a call yet: the free after each stop was 111364, 111244, 111148, 111048 (losses 120, 96, 100 B); the residue run of NET-RAM-03 (net_ram_residue.yaml, 3 more cycles) names the allocation", note: "AC19 passes when the post-stop free stays within 256 B of the first over 3 more cycles, or within this figure times the cycles" }
   psram:
     wifi_blob: { value: "no", source: computed, date: 2026-12-20, commit: "96e9f731", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }
     esp_wifi: { value: "no", source: computed, date: 2026-12-20, commit: "96e9f731", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }

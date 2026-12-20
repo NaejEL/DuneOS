@@ -1,0 +1,39 @@
+# `ap_smoke --open` beside an associated station (headless), on the CardPuter:
+#   python3 tools/dbt.py shell script tests/board/net_ram_ap_beside_sta.yaml --usb 3-2
+# The peer board runs tests/board/net_ram_peer.yaml and offers `net-ram-peer` at 192.168.4.1/24, so this board's
+# station address is inside the soft-AP's own network: `ap_smoke` must refuse with its named message and exit
+# code 3 (see its usage comment for the other codes). The run is a foreground `ap_smoke`, which returns at once
+# on a refusal and would stay up otherwise; the later `kill` ends it in that case and the klog shows the channel
+# line it printed.
+description: Join the open peer, start ap_smoke beside the station, read its exit code and message, leave.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: run -b wifi_daemon
+    status: 0
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: iw join --temp net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: sleep
+    seconds: 15
+  - kind: run
+    command: ap_smoke net-ram-both --open
+    status: 3
+    timeout: 30
+    expect:
+      - 'inside 192.168.4.0/24'
+  - kind: run
+    command: iw disconnect
+    status: 0
+  - kind: run
+    command: stop wifi_daemon
+    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: net-ram-ap-beside-sta-klog.txt

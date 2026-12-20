@@ -36,7 +36,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
 TESTS += test_netmem test_netmem_silent test_netmem_free test_netmem_probe
 
 # NET-RAM-02
-TESTS += test_wifi_policy test_iw_join test_lwipstats
+TESTS += test_wifi_policy test_iw_join test_lwipstats test_lwipstats_file test_heap_regions
 
 # WIFI-BLOB-02
 TESTS += test_osal_evgrp test_osal_utimer test_osal_misc
@@ -437,6 +437,15 @@ test_lwipstats: test_lwipstats.c $(KSRC)/drivers/net/lwipstats.c $(KSRC)/drivers
                 $(KINC)/duneos/hal_lwip.h tassert.h
 	$(CC) $(CFLAGS) -DLWIPSTATS_HOST -I$(KINC) -I$(KSRC)/drivers/net test_lwipstats.c \
 	    $(KSRC)/drivers/net/lwipstats.c -o $@
+
+test_heap_regions: test_heap_regions.c $(KSRC)/heap_regions_fmt.c $(KINC)/duneos/heap_regions.h \
+                   $(KINC)/duneos/hal_heap.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_heap_regions.c $(KSRC)/heap_regions_fmt.c -o $@
+
+test_lwipstats_file: test_lwipstats_file.c $(KSRC)/drivers/net/lwipstats.c $(KSRC)/drivers/net/lwipstats.h \
+                     $(KINC)/duneos/hal_lwip.h tassert.h
+	$(CC) $(CFLAGS) '-DLWIPSTATS_FILE="test_lwipstats_file.out"' '-DLWIPSTATS_DIR="test_lwipstats_dir"' \
+	    -I$(KINC) -I$(KSRC)/drivers/net test_lwipstats_file.c $(KSRC)/drivers/net/lwipstats.c -o $@
 
 test_iw_join: test_iw_join.c $(ROOT)/apps/system/bin/iw/iw_join.c $(ROOT)/apps/system/bin/iw/iw_join.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/bin/iw test_iw_join.c $(ROOT)/apps/system/bin/iw/iw_join.c -o $@
@@ -1599,7 +1608,7 @@ fuzz-run: fuzz_elf_validate test_elf_validate
 
 clean:
 	rm -rf posix_suite/scratch
-	rm -f $(PSX_BINS) irdb_corpus lfs_core.o lfs_util.o osal_pthread_nomem.o netdev_for_socket.o netmem_host.o test_netmem.out test_netmem_silent.out bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
+	rm -f $(PSX_BINS) irdb_corpus lfs_core.o lfs_util.o osal_pthread_nomem.o netdev_for_socket.o netmem_host.o test_netmem.out test_netmem_silent.out test_lwipstats_file.out bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
 	      elf_scan_*/* appmeta_*/* \
 	      .fuzzprobe .fuzzprobe.c fuzz_ran.marker
 	rm -rf $(FUZZ_CORPUS) $(FUZZ_ARTIFACTS) elf_scan_* appmeta_*

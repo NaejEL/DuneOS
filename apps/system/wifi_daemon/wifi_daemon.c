@@ -38,6 +38,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <net/if.h>
+#include "duneos/eth_ioctl.h"
+#include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/time.h>
 #include <time.h>
@@ -147,6 +150,25 @@ static void write_net_status(const duneos_net_info_t *info) {
   if (n < 0) return;
   if (n >= (int)sizeof(buf)) n = (int)sizeof(buf) - 1;
   publish_file(NET_STATUS, buf, (size_t)n);
+}
+
+static uint8_t pub_ambient(wp_pub_t p) {
+  return p == WP_PUB_DOWN ? AMBIENT_WIFI_DOWN : AMBIENT_WIFI_CONNECTING;
+}
+
+/* Whether wlan0 is administratively up. Anything unreadable counts as up: the daemon
+ * must never stay off the air because a status read failed. */
+static bool iface_is_up(void *ctx) {
+  (void)ctx;
+  int fd = socket(AF_INET, SOCK_DGRAM, 0);
+  if (fd < 0) return true;
+  struct ifreq r;
+  memset(&r, 0, sizeof(r));
+  strncpy(r.ifr_name, "wlan0", IF_NAMESIZE - 1);
+  bool up = true;
+  if (ioctl(fd, SIOCGIFFLAGS, &r) == 0) up = (r.ifr_flags & IFF_UP) != 0;
+  close(fd);
+  return up;
 }
 
 static void publish_up(const duneos_net_info_t *info) {
@@ -314,11 +336,10 @@ static void schedule_retry(daemon_state_t *st, const char *ssid) {
 
 static void on_link_lost(daemon_state_t *st) {
   DLOGW("link lost");
-  wp_link_lost(&st->p);
+  wp_pub_t pub = wp_on_link_lost(&st->p, iface_is_up(NULL), st->nknown);
   duneos_wifi_sta_disconnect();
   clear_net_status();
-  /* With nothing saved there is nothing to reconnect to: the link is down, not connecting. */
-  publish_ambient(st->nknown == 0 ? AMBIENT_WIFI_DOWN : AMBIENT_WIFI_CONNECTING, 0, NULL);
+  publish_ambient(pub_ambient(pub), 0, NULL);
 }
 
 static void auto_connect(daemon_state_t *st) {
@@ -355,7 +376,7 @@ static void auto_connect(daemon_state_t *st) {
 static void cmd_status(daemon_state_t *st) {
   if (st->p.connected) {
     duneos_net_info_t info;
-    if (duneos_wifi_get_info(&info) == 0) {
+    if (iface_is_up(NULL) && duneos_wifi_get_info(&info) == 0) {
       publish_up(&info);
       return;
     }
@@ -363,10 +384,7 @@ static void cmd_status(daemon_state_t *st) {
     return;
   }
   clear_net_status();
-  if (st->p.user_disconnected || st->nknown == 0)
-    publish_ambient(AMBIENT_WIFI_DOWN, 0, NULL);
-  else
-    publish_ambient(AMBIENT_WIFI_CONNECTING, 0, NULL);
+  publish_ambient(pub_ambient(wp_status_idle(&st->p, iface_is_up(NULL), st->nknown)), 0, NULL);
 }
 
 static void cmd_join(daemon_state_t *st, const char *ssid) {
@@ -522,14 +540,10 @@ void app_main(void) {
       continue;
     }
 
-    if (st.p.user_disconnected || st.nknown == 0) continue;
-
-    if (st.p.retry_wakeups > 0) {
-      st.p.retry_wakeups--;
-      continue;
-    }
-    if (!wp_auto_connect_allowed(&st.p, st.nknown)) continue;
-
-    auto_connect(&st);
+    wp_action_t act = wp_timeout_step(&st.p, st.nknown, iface_is_up, NULL);
+    if (act == WP_ACT_PUBLISH_DOWN)
+      publish_ambient(AMBIENT_WIFI_DOWN, 0, NULL);
+    else if (act == WP_ACT_AUTO_CONNECT)
+      auto_connect(&st);
   }
 }

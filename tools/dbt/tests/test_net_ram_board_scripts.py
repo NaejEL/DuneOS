@@ -45,7 +45,7 @@ def audit(text: str, max_seconds: int = 600) -> list[str]:
     for cmd in _commands(text):
         if re.match(r"start\s+ap_smoke\b", cmd):
             found.append("start ap_smoke")
-        if re.match(r"run\s+test_netmem\s+(sink|source|conns)\b", cmd):
+        if re.match(r"run\s+(-b\s+)?test_netmem\s+(--peer\s+\S+\s+)?(sink|source|conns)\b", cmd):
             last = cmd.split()[-1]
             if last.isdigit() and int(last) > max_seconds:
                 found.append("probe duration")
@@ -97,6 +97,8 @@ def test_the_audit_catches_each_unattended_hazard():
     assert "probe duration" in audit("command: run test_netmem sink 5601 601\n")
     assert audit("command: run test_netmem sink 5601 600\n") == []
     assert "probe duration" in audit("command: run test_netmem source 10.0.0.2 5601 900\n")
+    assert "probe duration" in audit("command: run -b test_netmem --peer 10.0.0.2 source 10.0.0.2 5601 900\n")
+    assert audit("command: run test_netmem --peer 10.0.0.2 sink 5601 60\n") == []
     assert "iw join without --temp" in audit(daemon + "command: iw join net\n")
     assert "iw reconnect" in audit(daemon + "command: iw reconnect\n")
     assert "iw without the daemon" in audit("command: iw scan\n")

@@ -182,6 +182,9 @@ def load_capacity(path: Path) -> dict | None:
     errors = netledger.validate_network(raw.get("network") or {}, f"{path}: network")
     if errors:
         raise ValueError("\n".join(errors))
+    problems = netledger.board_errors(raw, str(path))
+    if problems:
+        raise ValueError("\n".join(problems))
     cap["network"] = raw.get("network") or {}
     cap["known_shortfalls"] = _known_shortfalls(raw.get("known_shortfalls") or [], path)
     return cap

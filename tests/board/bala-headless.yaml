@@ -14,9 +14,10 @@
 #     output, so two steps cannot be compared. The two `free` transcripts are the record and the
 #     reader compares them against 1 KiB.
 #   - H4, H5 and H7 must show a line of their own, not an older one. A step's `expect` is matched
-#     one output line at a time, so a count of two cannot be asked. On the plain ESP32 the klog
-#     ring is in DRAM (DUNEOS_KLOG_RING_RTC defaults to the ESP32-S3 only), so a reboot empties
-#     it: H5 follows a reboot, and each H7 `klog` shows its own boot alone.
+#     one output line at a time, so a count of two cannot be asked. The klog ring
+#     is in RTC SLOW on both ESP32 variants (DUNEOS_KLOG_RING_RTC), so it survives a reboot: H5
+#     follows a reboot, and each H7 `klog` (this_boot) reads only what follows the
+#     previous-boot line.
 description: bala probe, 60 s of the app with motors off, stop and kill zero the base, boot-time zero, three boots.
 steps:
   - kind: wait_prompt

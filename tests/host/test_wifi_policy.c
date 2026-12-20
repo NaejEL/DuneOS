@@ -3,6 +3,7 @@
  * means, and the rules of a temporary (session-only, open-network) join.
  */
 #include <errno.h>
+#include <stdbool.h>
 #include <string.h>
 
 #include "duneos/wifi.h"
@@ -111,8 +112,111 @@ static void test_a_temporary_join_is_refused_for_a_network_the_scan_lists_secure
     CHECK_INT(wp_temp_join_check(blob, len, long_ssid), -EINVAL);
 }
 
+static int g_scans, g_connects, g_flag_reads;
+static bool g_iface_up;
+
+static bool fake_iface_up(void *ctx)
+{
+    (void)ctx;
+    g_flag_reads++;
+    return g_iface_up;
+}
+
+static void test_a_link_lost_while_the_interface_is_down_publishes_down_and_stays_down(void)
+{
+    for (int nknown = 0; nknown <= 2; nknown++) {
+        wp_state_t st;
+        wp_init(&st);
+        wp_connected(&st, NULL);
+        CHECK_INT(wp_on_link_lost(&st, false, nknown), WP_PUB_DOWN);
+        CHECK(st.user_disconnected);
+        CHECK(!wp_auto_connect_allowed(&st, nknown));
+
+        st.user_disconnected = false;
+        CHECK_INT(wp_auto_connect_allowed(&st, nknown), nknown > 0);
+    }
+}
+
+static void test_a_link_lost_with_the_interface_up_and_a_saved_network_is_connecting(void)
+{
+    wp_state_t st;
+    wp_init(&st);
+    wp_connected(&st, NULL);
+    CHECK_INT(wp_on_link_lost(&st, true, 1), WP_PUB_CONNECTING);
+    CHECK(!st.user_disconnected);
+    CHECK(wp_auto_connect_allowed(&st, 1));
+
+    wp_connected(&st, NULL);
+    CHECK_INT(wp_on_link_lost(&st, true, 0), WP_PUB_DOWN);
+}
+
+static void test_a_status_request_with_the_link_gone_and_the_interface_down_reads_down(void)
+{
+    wp_state_t st;
+    wp_init(&st);
+    CHECK_INT(wp_status_idle(&st, true, 2), WP_PUB_CONNECTING);
+    CHECK_INT(wp_status_idle(&st, false, 2), WP_PUB_DOWN);
+    CHECK(st.user_disconnected);
+    CHECK(!wp_auto_connect_allowed(&st, 2));
+}
+
+static void test_bringing_the_interface_up_alone_does_not_allow_an_auto_connect(void)
+{
+    wp_state_t st;
+    wp_init(&st);
+    wp_iface_down(&st);
+    CHECK_INT(wp_status_idle(&st, true, 2), WP_PUB_DOWN);
+    CHECK(!wp_auto_connect_allowed(&st, 2));
+    g_iface_up = true;
+    CHECK_INT(wp_timeout_step(&st, 2, fake_iface_up, NULL), WP_ACT_NONE);
+
+    st.user_disconnected = false;
+    st.backoff_s = 5;
+    st.retry_wakeups = 0;
+    CHECK_INT(wp_timeout_step(&st, 2, fake_iface_up, NULL), WP_ACT_AUTO_CONNECT);
+}
+
+static void test_twenty_timeouts_with_the_interface_down_attempt_no_scan_and_no_connect(void)
+{
+    wp_state_t st;
+    wp_init(&st);
+    g_scans = g_connects = g_flag_reads = 0;
+    g_iface_up = false;
+    for (int i = 0; i < 20; i++) {
+        wp_action_t a = wp_timeout_step(&st, 3, fake_iface_up, NULL);
+        if (a == WP_ACT_AUTO_CONNECT) {
+            g_scans++;
+            g_connects++;
+        }
+    }
+    CHECK_INT(g_scans, 0);
+    CHECK_INT(g_connects, 0);
+    CHECK(st.user_disconnected);
+    CHECK_INT(g_flag_reads, 1);
+}
+
+static void test_an_idle_timeout_with_the_interface_up_still_auto_connects_after_the_backoff(void)
+{
+    wp_state_t st;
+    wp_init(&st);
+    g_iface_up = true;
+    wp_connected(&st, NULL);
+    wp_on_link_lost(&st, true, 1);
+    CHECK_INT(wp_timeout_step(&st, 1, fake_iface_up, NULL), WP_ACT_AUTO_CONNECT);
+    st.retry_wakeups = 2;
+    CHECK_INT(wp_timeout_step(&st, 1, fake_iface_up, NULL), WP_ACT_NONE);
+    CHECK_INT(wp_timeout_step(&st, 1, fake_iface_up, NULL), WP_ACT_NONE);
+    CHECK_INT(wp_timeout_step(&st, 1, fake_iface_up, NULL), WP_ACT_AUTO_CONNECT);
+}
+
 int main(void)
 {
+    test_a_link_lost_while_the_interface_is_down_publishes_down_and_stays_down();
+    test_a_link_lost_with_the_interface_up_and_a_saved_network_is_connecting();
+    test_a_status_request_with_the_link_gone_and_the_interface_down_reads_down();
+    test_bringing_the_interface_up_alone_does_not_allow_an_auto_connect();
+    test_twenty_timeouts_with_the_interface_down_attempt_no_scan_and_no_connect();
+    test_an_idle_timeout_with_the_interface_up_still_auto_connects_after_the_backoff();
     test_a_connect_failing_with_enetdown_is_a_user_disconnect();
     test_any_other_failure_of_a_saved_network_is_retried_with_backoff();
     test_a_temporary_join_asks_for_no_password_and_is_never_saved();

@@ -131,8 +131,18 @@ when it exists, and is the value worth saving.
 | VID:PID | Class | esptool reset |
 | --- | --- | --- |
 | `303a:0009` | `rom-download` (after `reboot download`) | `--before no-reset --after watchdog-reset`; the default DTR/RTS reset fails there with `Errno 71` |
-| `303a:1001` | `usb-serial-jtag` | default |
+| `303a:1001` | `usb-serial-jtag` | default reset before, `--after watchdog-reset` after the write (below) |
 | `303a:4dae` | `duneos-cdc` (DuneOS running) | none: taken to ROM download first (`board_reset.py`): `reboot download` typed at 115200 baud, wait 3 s for the ROM port, else the 1200-baud touch, wait 10 s; the ROM device is then flashed as above. Neither working is a non-zero exit that names the button fallback |
+
+A board on its USB-Serial/JTAG port (the CardPuter) must leave a flash through a watchdog reset.
+esptool's default hard reset, `--after hard-reset`, can leave an ESP32-S3 in its ROM loader with USB
+protocol errors: the port still enumerates but the application never starts, and only a reset by hand
+(the board's reset button, or a power cycle) brings it back. `flash kernel`, `system flash` and
+`tools/netref/netref.py` therefore pass `--after watchdog-reset` on that port class, and `flash kernel`
+calls esptool itself there, as it does for the ROM port. A board that has no reset button within
+reach (a battery covering it) is the case to avoid: flash it through the shell's `reboot download`
+route, and if a board is left in its ROM loader anyway, hold its download key at power-up or reset it
+by hand, then flash again.
 
 Two devices of one class are refused with both listed; pass `--port`. The
 staleness read of `system flash` uses the same port and flags (no reset after) and

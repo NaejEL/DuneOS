@@ -7,6 +7,14 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Fixed
+
+- `wifi_daemon` no longer scans or reconnects while `wlan0` is down, `iw status` reads idle at once after `iw down`, `ap_smoke` names each refusal with its own exit code, and a JTAG board is reset with `--after watchdog-reset` after a flash.
+
+### Changed
+
+- The M5Stack Core's network memory ledger gains an itemised idle, the reclaim levers and a WiFi floor; the klog ring now lives in RTC SLOW memory on the plain ESP32 too, and a probe build can dump one klog line per heap region.
+
 ### Removed
 
 - The retired radio apps `ir_read`, `ir_remote`, `nfc_read`, `subghz_replay` and `subghz_scan` are gone, with their profile lines and icon rows; `infrared`, `nfc` and `subghz` replace them.

@@ -33,6 +33,21 @@ Each link driver (WiFi station, soft AP, Ethernet) built and drove its own lwIP 
 - **`duneos_supervisor_perm_permit`** (`supervisor.h`) is the call-time check behind `NET_ADMIN`: kernel-internal, not exported, judged on the same owner rule as the file-system checks (a captured run by its own manifest, an API thread by its creator's, an unattributed task holds nothing), one `klog_w` and `-EPERM` on denial. It lives in `netdev_perm.c` over `duneos_supervisor_current_owner()` so a host test compiles it as shipped.
 - **ABI 14**: `socket` is exported on every build. Without the network layer it returns -1 with `EAFNOSUPPORT`, so `ifconfig` loads on a board with no WiFi and lists nothing.
 
+## Addendum: the daemon's administrative-down policy
+
+`wifi_daemon` reads the interface flags (`SIOCGIFFLAGS` on `wlan0`) when the link is lost, on a `STATUS`
+request, and before each automatic connect; an unreadable answer counts as up, so a failed read never keeps
+the radio off. The decisions live in `wifi_policy.c` and are host-tested:
+
+- A station lost while `wlan0` is administratively down is published `down` at once (never `connecting`)
+  and is the user's drop: no scan and no connect run until `RECONNECT` or a `JOIN`, with or without saved
+  networks. Bringing the interface up does not reconnect by itself.
+- With the interface up and a saved network, a lost link is `connecting` and the backoff retry runs as before.
+- A receive timeout asks the policy for the next step; with the interface down it returns "publish down" and
+  the daemon calls neither `duneos_wifi_scan` nor `duneos_wifi_sta_connect`.
+
+No kernel notification and no export is added: the daemon polls the flag it needs, when it needs it.
+
 ## Addendum: administrative down and driver teardown
 
 `SIOCSIFFLAGS` now carries `IFF_UP`. The registry keeps an `admin_down` and a `detached` state per interface and asks the link driver, through a hook it registers, to carry the change out first; `lo` answers `EPERM`, a link with no hook `EOPNOTSUPP`. An interface that is administratively down or detached is not wanted by the stack, whatever its carrier.

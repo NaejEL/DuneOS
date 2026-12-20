@@ -111,8 +111,113 @@ static void test_the_rate_line(void)
     CHECK(strstr(b, "kBps=0") != NULL);
 }
 
+static void test_an_explicit_peer_leads_the_mode_and_no_peer_keeps_the_old_wait(void)
+{
+    probe_args_t a;
+    char *with[] = { "test_netmem", "--peer", "192.168.4.1", "source", "192.168.4.1", "5601", "30" };
+    CHECK_INT(parse(&a, 7, with), 0);
+    CHECK_STR(a.peer, "192.168.4.1");
+    CHECK_INT(a.mode, PROBE_SOURCE);
+    CHECK_INT(a.seconds, 30);
+
+    char *sockets[] = { "test_netmem", "--peer", "10.0.0.2", "sockets", "udp", "1" };
+    CHECK_INT(parse(&a, 6, sockets), 0);
+    CHECK_STR(a.peer, "10.0.0.2");
+    CHECK_INT(a.mode, PROBE_SOCKETS);
+
+    char *without[] = { "test_netmem", "sink", "5601", "10" };
+    CHECK_INT(parse(&a, 4, without), 0);
+    CHECK_STR(a.peer, "");
+}
+
+static void test_a_malformed_peer_is_refused(void)
+{
+    probe_args_t a;
+    char *junk[] = { "test_netmem", "--peer", "gateway", "sink" };
+    CHECK_INT(parse(&a, 4, junk), -EINVAL);
+    char *short_ip[] = { "test_netmem", "--peer", "10.0.0", "sink" };
+    CHECK_INT(parse(&a, 4, short_ip), -EINVAL);
+    char *missing[] = { "test_netmem", "--peer" };
+    CHECK_INT(parse(&a, 2, missing), -EINVAL);
+    char *no_mode[] = { "test_netmem", "--peer", "10.0.0.2" };
+    CHECK_INT(parse(&a, 3, no_mode), -EINVAL);
+    char *twice[] = { "test_netmem", "--peer", "10.0.0.2", "--peer", "10.0.0.3", "sink" };
+    CHECK_INT(parse(&a, 6, twice), -EINVAL);
+}
+
+static void test_an_address_is_ready_when_the_station_interface_holds_a_non_zero_one(void)
+{
+    CHECK(!probe_iface_ready("wlan0", 0));
+    CHECK(!probe_iface_ready(NULL, 0x0204A8C0u));
+    CHECK(!probe_iface_ready("lo", 0x0100007Fu));
+    CHECK(!probe_iface_ready("ap0", 0x0104A8C0u));
+    CHECK(probe_iface_ready("wlan0", 0x0204A8C0u));
+}
+
+static void test_get_mode_parses_and_builds_its_request(void)
+{
+    probe_args_t a;
+    char *ok[] = { "test_netmem", "get", "192.168.4.1", "80", "/" };
+    CHECK_INT(parse(&a, 5, ok), 0);
+    CHECK_INT(a.mode, PROBE_GET);
+    CHECK_STR(a.path, "/");
+    CHECK_INT(a.port, 80);
+
+    char *rel[] = { "test_netmem", "get", "192.168.4.1", "80", "index" };
+    CHECK_INT(parse(&a, 5, rel), -EINVAL);
+    char *space[] = { "test_netmem", "get", "192.168.4.1", "80", "/a b" };
+    CHECK_INT(parse(&a, 5, space), -EINVAL);
+
+    char req[128];
+    CHECK_INT(probe_format_get(req, sizeof(req), "192.168.4.1", "/"),
+              (int)strlen("GET / HTTP/1.0\r\nHost: 192.168.4.1\r\nConnection: close\r\n\r\n"));
+    CHECK_STR(req, "GET / HTTP/1.0\r\nHost: 192.168.4.1\r\nConnection: close\r\n\r\n");
+    char tiny[16];
+    CHECK_INT(probe_format_get(tiny, sizeof(tiny), "192.168.4.1", "/"), -EINVAL);
+}
+
+static void feed_split(probe_http_t *h, const char *resp, size_t step)
+{
+    size_t len = strlen(resp);
+    for (size_t i = 0; i < len; i += step)
+        probe_http_feed(h, resp + i, len - i < step ? len - i : step);
+}
+
+static void test_the_response_parser_reads_the_status_line_and_counts_the_body(void)
+{
+    const char *resp = "HTTP/1.0 200 OK\r\nContent-Length: 5\r\nX: y\r\n\r\nhello";
+    for (size_t step = 1; step <= 9; step += 4) {
+        probe_http_t h;
+        probe_http_init(&h);
+        feed_split(&h, resp, step);
+        CHECK_INT(h.status, 200);
+        CHECK_STR(h.line, "HTTP/1.0 200 OK");
+        CHECK_INT((int)h.body, 5);
+    }
+
+    probe_http_t bare;
+    probe_http_init(&bare);
+    feed_split(&bare, "HTTP/1.1 404 Not Found\r\n\r\nabc", 100);
+    CHECK_INT(bare.status, 404);
+    CHECK_INT((int)bare.body, 3);
+
+    probe_http_t junk;
+    probe_http_init(&junk);
+    feed_split(&junk, "not http at all\r\n\r\nxx", 100);
+    CHECK_INT(junk.status, 0);
+
+    char b[128];
+    probe_format_get_result(b, sizeof(b), &bare, 12);
+    CHECK_STR(b, "netmem: get status=404 line=HTTP/1.1 404 Not Found body=3 ms=12\r\n");
+}
+
 int main(void)
 {
+    test_an_explicit_peer_leads_the_mode_and_no_peer_keeps_the_old_wait();
+    test_a_malformed_peer_is_refused();
+    test_an_address_is_ready_when_the_station_interface_holds_a_non_zero_one();
+    test_get_mode_parses_and_builds_its_request();
+    test_the_response_parser_reads_the_status_line_and_counts_the_body();
     test_sockets();
     test_sink();
     test_source_and_conns();

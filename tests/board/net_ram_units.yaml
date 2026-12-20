@@ -27,34 +27,34 @@ steps:
     command: free
     status: 0
   - kind: run
-    command: run test_netmem sockets udp 1
+    command: run test_netmem --peer PEER_IP sockets udp 1
     timeout: 60
   - kind: run
-    command: run test_netmem sockets udp 4
+    command: run test_netmem --peer PEER_IP sockets udp 4
     timeout: 60
   - kind: run
-    command: run test_netmem sockets udp 8
+    command: run test_netmem --peer PEER_IP sockets udp 8
     timeout: 60
   - kind: run
-    command: run test_netmem sockets tcp 1
+    command: run test_netmem --peer PEER_IP sockets tcp 1
     timeout: 60
   - kind: run
-    command: run test_netmem sockets tcp 4
+    command: run test_netmem --peer PEER_IP sockets tcp 4
     timeout: 60
   - kind: run
-    command: run test_netmem sockets tcp 8
+    command: run test_netmem --peer PEER_IP sockets tcp 8
     timeout: 60
   - kind: run
-    command: run test_netmem conns PEER_IP 5601 1 3
+    command: run test_netmem --peer PEER_IP conns PEER_IP 5601 1 3
     timeout: 60
   - kind: run
-    command: run test_netmem conns PEER_IP 5601 2 3
+    command: run test_netmem --peer PEER_IP conns PEER_IP 5601 2 3
     timeout: 60
   - kind: run
-    command: run test_netmem source PEER_IP 5601 30
+    command: run test_netmem --peer PEER_IP source PEER_IP 5601 30
     timeout: 90
   - kind: run
-    command: run test_netmem sink 5601 60
+    command: run test_netmem --peer PEER_IP sink 5601 60
     timeout: 120
   - kind: run
     command: free

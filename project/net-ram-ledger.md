@@ -153,7 +153,9 @@ date and commit.
 
 | Board | Floor | Bytes | Source | Date | Commit or basis |
 | --- | --- | --- | --- | --- | --- |
-| (none recorded) |
+| m5stack-core | idle_free_min | 98304 | computed | 2026-12-20 | d92e1d50 |
+| m5stack-core | sta_free_min | 33792 | computed | 2026-12-20 | d92e1d50 |
+| m5stack-core | sta_largest_min | 16384 | computed | 2026-12-20 | d92e1d50 |
 
 #### Dynamic part in PSRAM
 
@@ -223,6 +225,43 @@ date and commit.
 | m5stack-core | mdns | no | computed | 2026-12-20 | 8ea19e72 |
 | m5stack-core | net_svc_daemons | no | computed | 2026-12-20 | 8ea19e72 |
 | m5stack-core | httpd_connection | no | computed | 2026-12-20 | 8ea19e72 |
+
+#### Idle itemisation, m5stack-core (status: pending_board_run)
+
+| Row | Bytes | Source | Date | Commit, basis or hook |
+| --- | --- | --- | --- | --- |
+| stock_boot_free | 279136 | measured | 2026-12-20 | 5937e080 |
+| duneos_idle_free | 61892 | measured | 2026-12-20 | 5937e080 |
+| kernel_static | 16814 | map | 2026-12-20 | DRAM .data+.bss of libduneos_kernel.a (17154 B) minus the netmem ledger's 340 B (own row), from the linker map of the m5stack-core kernel of the NET-RAM-03 branch; the klog ring is not in it (own row); display_buffers' s_chunk (4096 B) is in it |
+| app_arena | 65536 | computed | 2026-12-20 | CONFIG_DUNEOS_APP_ARENA_KB=64 (sdkconfig.defaults:131), halved only when DRAM is tight at boot; the AC15 region dump confirms; the 8192 B captured pool is carved inside it |
+| exec_pool | 65536 | computed | 2026-12-20 | CONFIG_DUNEOS_EXEC_POOL_KB 64 (kernel/duneos_loader/Kconfig), a block taken from the internal heap through the D/IRAM alias on the plain ESP32 (loader.c); the AC15 dump confirms |
+| display_buffers | 0 | computed | 2026-12-20 | drv_fb_st7789.c s_chunk (4096 B) is a static of libduneos_kernel.a, counted in kernel_static; no framebuffer is allocated |
+| klog_ring | 16384 | computed | 2026-12-20 | klog.c KLOG_RING_CAP with CONFIG_DUNEOS_KLOG_RING_RTC off, the plain-ESP32 default of the measured run; the header is in the next 20 B |
+| tmp_files | pending | pending | 2026-12-20 | AC15: free before and after the boot set's files, from the idle `free` |
+| task_stacks | pending | pending | 2026-12-20 | AC15: `ps` stack sizes of the supervisor, duneos_pwr, input, main, IDLE x2, esp_timer, IPC x2 and each boot-set app at idle |
+| freertos_idf_statics | pending | pending | 2026-12-20 | AC15: the difference of the DRAM statics of the stock netref map and the DuneOS map outside libduneos_kernel.a |
+| iram_displaced_dram | pending | pending | 2026-12-20 | AC15: the region dump's IRAM-aliased regions against stock's |
+| bt_controller | pending | pending | 2026-12-20 | AC15: the region dump says whether the BT controller's DRAM is in the heap with BT disabled |
+| netmem_ledger | 340 | map | 2026-12-20 | 829a768c |
+| heap_overhead | pending | pending | 2026-12-20 | AC15: the region dump's size minus free minus the listed allocations |
+| unattributed | pending | pending | 2026-12-20 | AC15: stock_boot_free - duneos_idle_free - the consumers, at most 4096 B |
+
+#### Reclaim levers, m5stack-core
+
+| Lever | Bytes | Decision | Cost | Reason |
+| --- | --- | --- | --- | --- |
+| bt_controller_mem | pending | pending_board_run | none: no build links BT (CONFIG_BT_ENABLED is unset) | whether the plain ESP32 keeps the BT controller's DRAM out of the heap with BT disabled is read from the AC15 region dump, not assumed |
+| app_arena | pending | pending_board_run | an app that no longer fits logs ENOMEM at launch (MEM-01); snake and tetris are launched on the board to check | Q4: the profile's peak from `dbt system size` plus margins.arena 8192; the peak needs the built apps and the board's arena figure |
+| captured_pool | 8192 (computed) | rejected | none today | it is carved inside the app arena (CONFIG_DUNEOS_CAPTURED_POOL_KB 8), so it is not a second consumer; Q4 keeps it while the arena holds 4 times it |
+| exec_pool | pending | pending_board_run | an app whose code exceeds the pool is refused at load with ENOMEM | Q4: the profile's largest code from `dbt system size` plus margins.exec 4096 |
+| task_stacks | pending | pending_board_run | a stack too small overflows into the heap (LEG-37): each lowered value is the measured peak plus max(25 %, 512 B), the watchpoint and the canary stay on | AC4: no stack is lowered without a `ps` stack_used peak over tests/board/smoke.yaml and the NET-RAM scripts |
+| iram_to_flash | 11453 (map) | rejected | RAM-02: no IRAM ISR may call the heap and nothing reached with the flash cache disabled may sit in flash; ESP_WIFI_IRAM_OPT and ESP_WIFI_RX_IRAM_OPT are already off (sdkconfig.defaults:98-99), so what is left in IRAM is the blob's own code | the 11453 B IRAM of the wifi blob (map) is code no Kconfig knob moves, and an ISR moved to flash crashes during a flash write (LittleFS, NVS) |
+| rtc_memory | 16384 (computed) | adopted | the klog ring shrinks from 16384 B to 7680 B; RTC SLOW (8 KiB, reachable by both CPUs on the plain ESP32) also holds the liveness and TWDT records, and 324 B of it are left after the link (the link fails on overflow); the ring now survives a warm reset | CONFIG_DUNEOS_KLOG_RING_RTC defaults on for IDF_TARGET_ESP32 as it did for the S3 (kernel Kconfig); the m5stack-core link fits, the ESP32-S3 boards are unchanged, and kincony-A16 (plain ESP32) gains the same bytes |
+| lazy_daemons | 0 (computed) | rejected | none | Q6: wifi_daemon (12612 B resident) is already not in init_flash of m5stack-core-default, it starts with `run -b wifi_daemon` or the wifi app; btn_gpio and battery_daemon serve the buttons and the battery state, and starting them on first use would change what the launcher shows |
+| wifi_preflight_watermark | 12176 (computed) | adopted | a bring-up under a thinner margin: the pre-flight still refuses with ENOMEM and one klog_w, and the 8192 B margin covers the largest single allocation of the first bring-up measured on the CardPuter | WIFI_INIT_MIN_FREE_INTERNAL falls from 56320 B to 44144 B = driver init 31936 + lwIP start 4016 (CardPuter netmem record, first bring-up of the boot) + 8192 margin (Q7); the M5 Core rows join the maximum when its AC17 run records them |
+| kconfig_choices | pending | pending_board_run | fewer receive buffers lower throughput | static_rx_2 and dyn_rx_4 have not run (AC21 d); a Kconfig default is not changed without their figures |
+| netmem_ledger_shipped | 340 (map) | rejected | the per-step record (/tmp/state/netmem, 336 B) that every NET-RAM board script and `free` read on the shipped kernel would be gone from a shipped build | 676 B (340 B of DRAM plus the 336 B file) against the measurement flow of AC16/AC17 on m5stack-core-netram, which runs the shipped kernel; the lever is closed by this decision |
+| daemon_tmp_files | 4096 (computed) | rejected | a file created lazily cannot publish once WiFi is up (free internal RAM under tmpfs's chunk threshold): `iw scan` timed out for that reason | the daemon pre-creates its four files at start so each owns a 2 KiB chunk for its rewrites (RAM-02); dropping the scan and survey seeds would save 2 chunks |
 
 <!-- ram-ledger:table:end -->
 
