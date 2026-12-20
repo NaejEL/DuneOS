@@ -484,6 +484,8 @@ test_supervisor_perm: test_supervisor_perm.c $(KSRC)/drivers/net/netdev_perm.c $
                       $(KINC)/duneos/supervisor.h $(KINC)/duneos/fs_perm.h tassert.h
 	$(CC) $(CFLAGS) -DCONFIG_DUNEOS_DRV_COMPANION=1 -I$(KINC) test_supervisor_perm.c \
 	    $(KSRC)/drivers/net/netdev_perm.c $(KSRC)/fs_perm.c -o $@
+# Listed after `all:`, whose prerequisites were expanded when it was read: name them again.
+all: test_netdev_nosocket test_ping_match test_supervisor_perm
 
 test_twdt_report: test_twdt_report.c $(KSRC)/twdt_report.c $(KINC)/duneos/twdt_report.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_twdt_report.c $(KSRC)/twdt_report.c -o $@
