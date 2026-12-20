@@ -18,7 +18,7 @@
 #include "duneos/klog.h"
 #include "duneos/osal.h"
 #include "duneos/wifi.h"
-#include "lwip/lwip_fake.h"
+#include "lwip/lwip_sim.h"
 #include "tassert.h"
 
 #define KIB 1024u
@@ -28,8 +28,6 @@
 #define MIN_LARGEST_BLOCK    (16u * KIB)
 
 #define IP4(a, b, c, d) ((uint32_t)(a) | (uint32_t)(b) << 8 | (uint32_t)(c) << 16 | (uint32_t)(d) << 24)
-
-const ip4_addr_t lwip_fake_any = { 0 };
 
 enum connect_mode { CONN_OK, CONN_REFUSED, CONN_TIMEOUT, CONN_CALL_FAILS };
 
@@ -53,10 +51,6 @@ static struct {
     int    survey_n, survey_rc;
     size_t survey_max_seen;
 
-    int    downs;
-    bool   dhcp_on;
-    struct netif *nif;
-    netif_ext_callback_t *ext;
     hal_wifi_event_cb_t ev_cb;
 } g;
 
@@ -80,14 +74,7 @@ void osal_mem_info(uint32_t flags, osal_mem_info_t *out)
     out->largest_free = g.mem_largest;
 }
 
-/* ---- fake lwIP ---------------------------------------------------------- */
-
-char *ip4addr_ntoa_r(const ip4_addr_t *a, char *buf, int buflen)
-{
-    snprintf(buf, (size_t)buflen, "%u.%u.%u.%u", a->addr & 0xff, (a->addr >> 8) & 0xff,
-             (a->addr >> 16) & 0xff, (a->addr >> 24) & 0xff);
-    return buf;
-}
+/* ---- fake lwIP: the simulated TCP/IP thread (stubs/lwip/lwip_sim.c), with no frame path -- */
 
 struct pbuf *pbuf_alloc(int layer, u16_t length, int type)
 {
@@ -106,82 +93,20 @@ err_t pbuf_take(struct pbuf *p, const void *data, u16_t len)
 }
 void pbuf_free(struct pbuf *p) { (void)p; }
 
-err_t etharp_output(struct netif *n, struct pbuf *p, const ip4_addr_t *ip)
+static struct netif *station(void)
 {
-    (void)n; (void)p; (void)ip;
-    return ERR_OK;
-}
-err_t tcpip_input(struct pbuf *p, struct netif *inp)
-{
-    (void)p; (void)inp;
-    return ERR_OK;
+    return lwip_sim_find("wl");
 }
 
-static void fire(netif_nsc_reason_t reason)
+static void on_netif_add(struct netif *n)
 {
-    if (g.ext && g.ext->fn) g.ext->fn(g.nif, reason, NULL);
-}
-
-void netif_add_ext_callback(netif_ext_callback_t *cb, netif_ext_callback_fn fn)
-{
-    cb->fn = fn;
-    g.ext = cb;
-}
-void netif_remove_ext_callback(netif_ext_callback_t *cb)
-{
-    cb->fn = NULL;
-    g.ext = NULL;
-}
-
-err_t netifapi_netif_add(struct netif *n, const ip4_addr_t *ip, const ip4_addr_t *mask,
-                         const ip4_addr_t *gw, void *state, netif_init_fn init,
-                         netif_input_fn input)
-{
-    (void)ip; (void)mask; (void)gw; (void)state;
-    memset(n, 0, sizeof *n);
-    n->input = input;
-    g.nif = n;
+    (void)n;
     step(STEP_NETIF_ADD);
-    return init(n);
-}
-err_t netifapi_netif_remove(struct netif *n) { (void)n; return ERR_OK; }
-err_t netifapi_netif_set_default(struct netif *n) { (void)n; return ERR_OK; }
-err_t netifapi_netif_set_up(struct netif *n)
-{
-    n->up = 1;
-    fire(LWIP_NSC_STATUS_CHANGED);
-    return ERR_OK;
-}
-err_t netifapi_netif_set_link_up(struct netif *n)
-{
-    n->link_up = 1;
-    fire(LWIP_NSC_LINK_CHANGED);
-    return ERR_OK;
-}
-err_t netifapi_netif_set_link_down(struct netif *n)
-{
-    n->link_up = 0;
-    g.downs++;
-    fire(LWIP_NSC_LINK_CHANGED);
-    return ERR_OK;
-}
-err_t netifapi_dhcp_start(struct netif *n) { (void)n; g.dhcp_on = true; return ERR_OK; }
-err_t netifapi_dhcp_release_and_stop(struct netif *n)
-{
-    g.dhcp_on = false;
-    if (n->ip_addr.addr) {
-        n->ip_addr.addr = n->gw.addr = n->netmask.addr = 0;
-        fire(LWIP_NSC_IPV4_SETTINGS_CHANGED | LWIP_NSC_IPV4_ADDRESS_CHANGED);
-    }
-    return ERR_OK;
 }
 
 static void dhcp_bind(void)
 {
-    g.nif->ip_addr.addr = IP4(192, 168, 1, 50);
-    g.nif->gw.addr      = IP4(192, 168, 1, 1);
-    g.nif->netmask.addr = IP4(255, 255, 255, 0);
-    fire(LWIP_NSC_IPV4_SETTINGS_CHANGED | LWIP_NSC_IPV4_ADDRESS_CHANGED);
+    lwip_sim_bind(station(), IP4(192, 168, 1, 50), IP4(255, 255, 255, 0), IP4(192, 168, 1, 1));
 }
 
 /* ---- fake hal_lwip / hal_wifi seam -------------------------------------- */
@@ -195,13 +120,6 @@ int hal_lwip_start(void)
 
 /* The soft-AP is test_wifi_ap.c's: these answer so the driver links, and nothing here calls them. */
 int duneos_getpid(void) { return 2; }
-int hal_lwip_dhcps_start(void *n, uint32_t a, uint32_t b, uint32_t c, uint32_t d)
-{
-    (void)n; (void)a; (void)b; (void)c; (void)d;
-    return -ENOTSUP;
-}
-int hal_lwip_dhcps_stop(void *n) { (void)n; return 0; }
-int hal_lwip_dhcps_lease(const uint8_t m[6], uint32_t *ip) { (void)m; (void)ip; return -ENOENT; }
 int hal_wifi_set_mode(hal_wifi_mode_t m) { (void)m; return -ENOTSUP; }
 int hal_wifi_start_ap(const char *s, const char *p, uint8_t c) { (void)s; (void)p; (void)c; return -ENOTSUP; }
 int hal_wifi_stop_ap(void) { return -ENOTSUP; }
@@ -362,7 +280,7 @@ static void test_init_order_and_idempotence(void)
     CHECK_INT(g.order[0], STEP_HAL_INIT);
     CHECK_INT(g.order[1], STEP_LWIP_START);
     CHECK_INT(g.order[2], STEP_NETIF_ADD);
-    CHECK_STR(g.nif ? "attached" : "missing", "attached");
+    CHECK_STR(station() ? "attached" : "missing", "attached");
 
     duneos_net_info_t none;
     CHECK_INT(duneos_wifi_get_info(&none), -1);
@@ -394,8 +312,8 @@ static void test_connect(void)
     CHECK_INT(duneos_wifi_sta_disconnect(), 0);
     CHECK_INT(g.stop_calls, 1);
     CHECK_INT(g.disconnect_calls, d + 1);
-    CHECK(!g.nif->link_up);
-    CHECK(!g.dhcp_on);
+    CHECK(!station()->link_up);
+    CHECK_INT(lwip_sim.dhcp_starts, lwip_sim.dhcp_stops);
     CHECK_INT(duneos_wifi_get_info(&info), -1);
 
     /* Three cycles leave the same state behind: no second bring-up. */
@@ -500,6 +418,7 @@ static void test_survey(void)
 
 int main(void)
 {
+    lwip_sim.on_add = on_netif_add;
     test_preflight();
     test_init_order_and_idempotence();
     test_connect();

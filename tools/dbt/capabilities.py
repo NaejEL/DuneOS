@@ -173,6 +173,12 @@ def board_declares_uart_console(board_cfg: dict) -> bool:
     return isinstance(explicit, str) and explicit.lower() == "uart"
 
 
+def board_has_network(board_cfg: dict) -> bool:
+    """Some link drives the kernel's network-interface layer: a WiFi radio (`wifi: true`, or the
+    section a hosted radio declares) or a wired port (a non-empty `network:` list)."""
+    return bool(board_get(board_cfg, ["wifi"])) or bool(board_get(board_cfg, ["network"]))
+
+
 CAPABILITY_MAP: dict[str, CapabilitySpec] = {
     "display": {
         "board_key": ["display", "driver"],
@@ -272,6 +278,20 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         "board_key": ["wifi"],
         "sources": [],
         "description": "WiFi STA radio, driven through wifi_daemon",
+    },
+    "net": {
+        # Marker, link-agnostic: the board has any network interface (ADR 077), so an app that
+        # reads or sets interfaces (ifconfig, a network daemon) is skipped on a board with none.
+        "board_check": board_has_network,
+        "requires": "board.yaml wifi: true or a network: list",
+        "sources": [],
+        "description": "A network interface: WiFi, Ethernet or another link behind the netdev layer",
+    },
+    "eth": {
+        # Marker: the board declares a wired port (`network:`), kernel-driven.
+        "board_key": ["network"],
+        "sources": [],
+        "description": "A wired Ethernet port (board.yaml network:)",
     },
     "ir": {
         # Marker, on the `wifi` precedent: /dev/lirc0 is kernel-driven, and an

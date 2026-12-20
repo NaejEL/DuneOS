@@ -168,3 +168,47 @@ _Static_assert(sizeof(unsigned long) == 4, "fd_mask is unsigned long");
 #ifdef NFDBITS
 _Static_assert(NFDBITS == 32, "NFDBITS (fd_mask is unsigned long, 4 bytes)");
 #endif /* picolibc defines it; lwIP's own fd_set has no such constant */
+
+/* ---- network interfaces (NET-CORE-01, ADR 077) -------------------------------------------
+ * <duneos/net.h> carries the Linux numbers and layouts the app headers <net/if.h>,
+ * <net/route.h> and <ifaddrs.h> copy. An app's struct ifreq, ifaddrs and rtentry are these
+ * bytes; the sizes and offsets below are recorded in ADR 077 and asserted again by
+ * tests/host/test_netdev.c. The interface ioctls carry a struct sockaddr_in in
+ * ifr_addr, which is lwIP's layout checked above.
+ */
+#include "duneos/net.h"
+
+_Static_assert(sizeof(struct duneos_sin) == sizeof(struct sockaddr_in), "ifreq address is a sockaddr_in");
+_Static_assert(offsetof(struct duneos_sin, sin_family) == offsetof(struct sockaddr_in, sin_family), "sin_family");
+_Static_assert(offsetof(struct duneos_sin, sin_addr) == offsetof(struct sockaddr_in, sin_addr), "sin_addr");
+
+_Static_assert(sizeof(((struct duneos_ifreq *)0)->ifr_name) == 16, "IF_NAMESIZE");
+_Static_assert(sizeof(struct duneos_ifreq) == 32, "struct ifreq");
+_Static_assert(offsetof(struct duneos_ifreq, ifr_name) == 0, "ifr_name");
+_Static_assert(offsetof(struct duneos_ifreq, u) == 16, "ifr_ifru");
+
+_Static_assert(sizeof(struct duneos_ifaddrs) == 28, "struct ifaddrs");
+_Static_assert(offsetof(struct duneos_ifaddrs, ifa_next) == 0, "ifa_next");
+_Static_assert(offsetof(struct duneos_ifaddrs, ifa_name) == 4, "ifa_name");
+_Static_assert(offsetof(struct duneos_ifaddrs, ifa_flags) == 8, "ifa_flags");
+_Static_assert(offsetof(struct duneos_ifaddrs, ifa_addr) == 12, "ifa_addr");
+_Static_assert(offsetof(struct duneos_ifaddrs, ifa_netmask) == 16, "ifa_netmask");
+_Static_assert(offsetof(struct duneos_ifaddrs, ifa_dst) == 20, "ifa_dst");
+_Static_assert(offsetof(struct duneos_ifaddrs, ifa_data) == 24, "ifa_data");
+
+_Static_assert(sizeof(struct duneos_rtentry) == 84, "struct rtentry");
+_Static_assert(offsetof(struct duneos_rtentry, rt_dst) == 4, "rt_dst");
+_Static_assert(offsetof(struct duneos_rtentry, rt_gateway) == 20, "rt_gateway");
+_Static_assert(offsetof(struct duneos_rtentry, rt_genmask) == 36, "rt_genmask");
+_Static_assert(offsetof(struct duneos_rtentry, rt_flags) == 52, "rt_flags");
+_Static_assert(offsetof(struct duneos_rtentry, rt_dev) == 68, "rt_dev");
+
+_Static_assert(sizeof(struct duneos_if_stats) == 32, "struct duneos_if_stats");
+_Static_assert(offsetof(struct duneos_if_stats, rx_packets) == 0, "rx_packets");
+_Static_assert(offsetof(struct duneos_if_stats, tx_packets) == 4, "tx_packets");
+_Static_assert(offsetof(struct duneos_if_stats, rx_bytes) == 8, "rx_bytes");
+_Static_assert(offsetof(struct duneos_if_stats, tx_bytes) == 12, "tx_bytes");
+_Static_assert(offsetof(struct duneos_if_stats, rx_errors) == 16, "rx_errors");
+_Static_assert(offsetof(struct duneos_if_stats, tx_errors) == 20, "tx_errors");
+_Static_assert(offsetof(struct duneos_if_stats, rx_dropped) == 24, "rx_dropped");
+_Static_assert(offsetof(struct duneos_if_stats, tx_dropped) == 28, "tx_dropped");

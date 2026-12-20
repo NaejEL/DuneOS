@@ -96,6 +96,7 @@ nav:
       - Writing an app: dev/writing-an-app.md
       - Writing a launcher front: dev/writing-a-launcher-front.md
       - The ABI: dev/abi.md
+      - Network interfaces: dev/networking.md
       - POSIX conformance: dev/posix-conformance.md
       - App manifest & capabilities: dev/sdk/app-manifest.md
       - Graphics & display: dev/sdk/graphics.md

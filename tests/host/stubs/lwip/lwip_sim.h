@@ -36,6 +36,18 @@ typedef struct {
      * another task's reap lands in a real system. */
     void (*after_add)(struct netif *n);
 
+    /* lwIP's own loopback interface, found as "lo0" (NULL: the build has none). */
+    struct netif *loopif;
+
+    /* Called at the entry of tcpip_callback(), before the request is queued or run: a test
+     * deletes its caller there, as the supervisor does between a claim and its post. */
+    void (*on_callback)(void);
+
+    /* Called as the stack adds / removes an interface, to order those steps against a test's own. */
+    void (*on_add)(struct netif *n);
+    void (*on_remove)(struct netif *n);
+    void (*on_default)(struct netif *n);
+
     const void *seen[LWIP_SIM_SEEN];
     int         nseen;
 
@@ -53,6 +65,9 @@ void lwip_sim_bind(struct netif *n, uint32_t ip, uint32_t mask, uint32_t gw);
 
 /* Raise a netif event, as lwIP does after a state change a test makes by hand. */
 void lwip_sim_fire(struct netif *n, netif_nsc_reason_t reason);
+
+/* Record a pointer a seam fake received, as the lwIP entries do for theirs. */
+void lwip_sim_note(const void *p);
 
 /* True when any recorded pointer lies in [lo, lo + len). */
 bool lwip_sim_saw_within(const void *lo, size_t len);

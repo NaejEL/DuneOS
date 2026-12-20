@@ -29,8 +29,9 @@ int hal_lwip_start(void);
  * TCP/IP thread and return once it is done, within HAL_LWIP_CALL_TIMEOUT_MS: the
  * request block and its completion are the driver's own, so a caller deleted
  * while it waits leaves nothing for the TCP/IP thread to write into. 0 or -errno:
- * -EBUSY when a server already runs on that interface or an earlier request is
- * still pending, -ENOMEM, -EINVAL, -ETIMEDOUT (the request completes by itself).
+ * -EEXIST when a server already runs on that interface, -EBUSY when an earlier
+ * request is still pending, -ENOMEM, -EINVAL, -ETIMEDOUT (the request completes
+ * by itself).
  */
 #define HAL_LWIP_DHCPS_ROUTER   0x1u
 
@@ -46,6 +47,11 @@ int hal_lwip_dhcps_start(void *netif, uint32_t ip, uint32_t netmask,
 
 /* Stop the server of `netif` and release it. Not an error when none runs. */
 int hal_lwip_dhcps_stop(void *netif);
+
+/* A deleted task owned the request block without having posted it: release it.
+ * Returns how many requests were released (0 or 1). The supervisor's reap path
+ * calls it through netdev_task_reap(). */
+int hal_lwip_task_reap(const void *task);
 
 /* The address the server of `netif` leased to mac: 0 and *ip set, or -ENOENT. */
 int hal_lwip_dhcps_lease(void *netif, const uint8_t mac[6], uint32_t *ip);

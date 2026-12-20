@@ -310,3 +310,7 @@ The kernel can run an access point next to the station. `duneos_wifi_ap_start/st
 - The station keeps the default route. An address overlap between the station and 192.168.4.0/24 refuses the start with `-EADDRINUSE`; no router fallback is offered.
 - Bring-up needs 16 KiB of free internal RAM (`WIFI_AP_MIN_FREE_INTERNAL`), refusing with `-ENOMEM` before the radio is touched. The value is a placeholder until the board measurement.
 - WiFi credentials are kept in RAM (`esp_wifi_set_storage(WIFI_STORAGE_RAM)`) and the `wifi_config_t` copy is wiped after use; the passphrase is never logged.
+
+## Addendum — interfaces are a kernel layer (NET-CORE-01)
+
+Every link registers a named interface with one registry that owns its lwIP `struct netif`, address, flags, metric, DHCP server and default route; apps see it through Linux's interface ioctls on any socket, `getifaddrs` and the `NET_ADMIN` bit, all in [ADR 077](077-network-interfaces-netdev-layer.md) (ABI 13). A request to the TCP/IP thread is driver-owned and bounded, never on the caller's stack.

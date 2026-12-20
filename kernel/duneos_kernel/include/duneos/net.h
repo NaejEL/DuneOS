@@ -57,16 +57,16 @@ int duneos_eth_get_info(duneos_net_info_t *info);
 
 /* DuneOS deviations, in SIOCDEVPRIVATE..+15: the addressing method, the DHCP
  * server of an interface, and the current default route. */
-#define DUNEOS_SIOCGIFMETHOD   (DUNEOS_SIOCDEVPRIVATE + 0)  /* ivalue: DUNEOS_IF_ADDR_* */
+#define DUNEOS_SIOCGIFMETHOD   (DUNEOS_SIOCDEVPRIVATE + 0)  /* ivalue: DUNEOS_IF_METHOD_* */
 #define DUNEOS_SIOCSIFMETHOD   (DUNEOS_SIOCDEVPRIVATE + 1)
 #define DUNEOS_SIOCSDHCPSTART  (DUNEOS_SIOCDEVPRIVATE + 2)  /* u.dhcps */
 #define DUNEOS_SIOCSDHCPSTOP   (DUNEOS_SIOCDEVPRIVATE + 3)
 #define DUNEOS_SIOCGDHCPLEASE  (DUNEOS_SIOCDEVPRIVATE + 4)  /* u.lease: mac in, ip out */
 #define DUNEOS_SIOCGDEFROUTE   (DUNEOS_SIOCDEVPRIVATE + 5)  /* ifr_name and u.in out */
 
-#define DUNEOS_IF_ADDR_NONE    0
-#define DUNEOS_IF_ADDR_DHCP    1
-#define DUNEOS_IF_ADDR_STATIC  2
+#define DUNEOS_IF_METHOD_NONE    0
+#define DUNEOS_IF_METHOD_DHCP    1
+#define DUNEOS_IF_METHOD_STATIC  2
 
 #define DUNEOS_DHCPS_ROUTER    0x1u   /* u.dhcps.flags: offer the interface as router */
 
@@ -113,7 +113,7 @@ struct duneos_ifaddrs {
     unsigned int           ifa_flags;
     struct duneos_sin     *ifa_addr;
     struct duneos_sin     *ifa_netmask;
-    struct duneos_sin     *ifa_dstaddr;
+    struct duneos_sin     *ifa_dst;
     void                  *ifa_data;   /* struct duneos_if_stats */
 };
 

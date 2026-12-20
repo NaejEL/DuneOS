@@ -10,6 +10,7 @@
 #include "duneos/netdev.h"
 
 #include "duneos/abi.h"
+#include "duneos/hal_lwip.h"
 #include "duneos/klog.h"
 #include "duneos/net_stack.h"
 #include "duneos/osal.h"
@@ -349,7 +350,7 @@ int netdev_task_reap(const void *task)
             freed++;
         }
     }
-    return freed;
+    return freed + netdev_call_task_reap(task) + hal_lwip_task_reap(task);
 }
 
 unsigned duneos_if_nametoindex(const char *name)

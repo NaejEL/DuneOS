@@ -20,7 +20,7 @@
 #include "duneos/klog.h"
 #include "duneos/osal.h"
 #include "duneos/wifi.h"
-#include "lwip/lwip_fake.h"
+#include "lwip/lwip_sim.h"
 #include "tassert.h"
 
 /* The settle delay is the test's: it records what was asked and does not sleep. */
@@ -85,13 +85,6 @@ void osal_mem_info(uint32_t flags, osal_mem_info_t *out)
 
 int hal_lwip_start(void) { return -ENOSYS; }
 int duneos_getpid(void) { return 2; }
-int hal_lwip_dhcps_start(void *n, uint32_t a, uint32_t b, uint32_t c, uint32_t d)
-{
-    (void)n; (void)a; (void)b; (void)c; (void)d;
-    return -ENOTSUP;
-}
-int hal_lwip_dhcps_stop(void *n) { (void)n; return 0; }
-int hal_lwip_dhcps_lease(const uint8_t m[6], uint32_t *ip) { (void)m; (void)ip; return -ENOENT; }
 
 /* ---- the fake companion ------------------------------------------------- */
 
@@ -237,25 +230,6 @@ err_t tcpip_input(struct pbuf *p, struct netif *inp)
     (void)p; (void)inp;
     return ERR_OK;
 }
-void netif_add_ext_callback(netif_ext_callback_t *cb, netif_ext_callback_fn fn)
-{
-    (void)cb; (void)fn;
-}
-void netif_remove_ext_callback(netif_ext_callback_t *cb) { (void)cb; }
-err_t netifapi_netif_add(struct netif *n, const ip4_addr_t *ip, const ip4_addr_t *mask,
-                         const ip4_addr_t *gw, void *state, netif_init_fn init,
-                         netif_input_fn input)
-{
-    (void)n; (void)ip; (void)mask; (void)gw; (void)state; (void)init; (void)input;
-    return ERR_MEM;
-}
-err_t netifapi_netif_remove(struct netif *n) { (void)n; return ERR_OK; }
-err_t netifapi_netif_set_default(struct netif *n) { (void)n; return ERR_OK; }
-err_t netifapi_netif_set_up(struct netif *n) { (void)n; return ERR_OK; }
-err_t netifapi_netif_set_link_up(struct netif *n) { (void)n; return ERR_OK; }
-err_t netifapi_netif_set_link_down(struct netif *n) { (void)n; return ERR_OK; }
-err_t netifapi_dhcp_start(struct netif *n) { (void)n; return ERR_OK; }
-err_t netifapi_dhcp_release_and_stop(struct netif *n) { (void)n; return ERR_OK; }
 
 /* ---- tests -------------------------------------------------------------- */
 

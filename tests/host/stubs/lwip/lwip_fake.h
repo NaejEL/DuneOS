@@ -92,6 +92,8 @@ struct netif *netif_add(struct netif *n, const ip4_addr_t *ip, const ip4_addr_t 
                         const ip4_addr_t *gw, void *state, netif_init_fn init,
                         netif_input_fn input);
 void netif_remove(struct netif *n);
+struct netif *netif_find(const char *name);
+extern struct netif *netif_default;
 void netif_set_default(struct netif *n);
 void netif_set_up(struct netif *n);
 void netif_set_link_up(struct netif *n);

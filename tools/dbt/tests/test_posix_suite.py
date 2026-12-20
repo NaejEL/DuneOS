@@ -22,6 +22,7 @@ SUITE = S.SUITE_DIR
 NINE_AREAS = ("threads", "sync", "time", "fs", "fdio", "signals", "spawn", "sockets", "libc")
 HOST_AREAS = ("threads", "sync", "time", "fs", "libc")
 FS_READ, NET = 32, 16
+NETWORK_AREAS = ("sockets", "ifaces")
 
 
 def git(*args):
@@ -96,7 +97,7 @@ def test_every_area_has_a_parsing_manifest(files, suite, tmp_path):
         assert m["heap_size"] <= 16384, area
         assert m["name"] in suite.apps, f"{area}: manifest name is not the PSX_MAIN app"
         assert suite.apps[m["name"]] == area
-        assert m["sources"] == ["../harness/psx.c"] or area == "sockets"
+        assert m["sources"] == ["../harness/psx.c"] or area in NETWORK_AREAS
     assert len(suite.apps) == len(found)
 
 
@@ -107,9 +108,9 @@ def test_the_sockets_app_needs_the_network(files, tmp_path):
     assert m["requires"] == {"wifi": True}
 
 
-def test_only_the_sockets_app_declares_network_permission(files, tmp_path):
+def test_only_the_network_apps_declare_network_permission(files, tmp_path):
     for area in areas(files):
-        if area == "sockets":
+        if area in NETWORK_AREAS:
             continue
         d = tmp_path / area
         d.mkdir()

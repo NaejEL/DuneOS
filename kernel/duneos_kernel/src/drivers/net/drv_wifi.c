@@ -412,7 +412,7 @@ int duneos_wifi_ap_start(const char *ssid, const char *psk, int channel, unsigne
     }
 
     uint32_t sta_ip = wifi_netif_ipv4();
-    if (sta_ip && (sta_ip & WIFI_AP_NETMASK) == (WIFI_AP_IP & WIFI_AP_NETMASK)) {
+    if (!link_only && sta_ip && (sta_ip & WIFI_AP_NETMASK) == (WIFI_AP_IP & WIFI_AP_NETMASK)) {
         ap_state_set(AP_DOWN);
         return -EADDRINUSE;
     }

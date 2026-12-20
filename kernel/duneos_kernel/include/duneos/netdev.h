@@ -49,9 +49,9 @@ typedef enum {
 } netdev_type_t;
 
 typedef enum {
-    NETDEV_ADDR_NONE   = DUNEOS_IF_ADDR_NONE,
-    NETDEV_ADDR_DHCP   = DUNEOS_IF_ADDR_DHCP,
-    NETDEV_ADDR_STATIC = DUNEOS_IF_ADDR_STATIC,
+    NETDEV_ADDR_NONE   = DUNEOS_IF_METHOD_NONE,
+    NETDEV_ADDR_DHCP   = DUNEOS_IF_METHOD_DHCP,
+    NETDEV_ADDR_STATIC = DUNEOS_IF_METHOD_STATIC,
 } netdev_method_t;
 
 /* The lwIP interface exists only while the link has carrier (the soft-AP). The
@@ -94,6 +94,11 @@ int netdev_stack_start(void);
 
 /* The handle of the new interface (>= 0), or -ENOSPC, -EEXIST, -EINVAL. */
 int netdev_register(const netdev_desc_t *d);
+
+/* Lists lwIP's own loopback interface as "lo" when the stack has one: read-only
+ * (every setter, rx and carrier answer -EOPNOTSUPP). Called by netdev_stack_start.
+ * The handle, -ENODEV with no loopback netif, -EEXIST, -ENOSPC. */
+int netdev_loopback_register(void);
 
 /* A frame from the link, into the stack. 0, -ENETDOWN with no lwIP interface,
  * -ENOMEM when no buffer is free. Counts rx statistics. */
@@ -144,13 +149,18 @@ int  duneos_netif_wait_ip(uint32_t timeout_ms);
  */
 int  netdev_call(void (*fn)(void *arg), void *arg);
 
+/* Releases the request slot when `task` claimed it and never posted it (it was
+ * deleted in between). 1 when it did. netdev_task_reap() calls it. */
+int  netdev_call_task_reap(const void *task);
+
 /* The ioctl entry of the socket bridge (netdev_ioctl.c). */
 bool netdev_ioctl_claims(int cmd);
 /* 0, or -errno (EPERM without DUNEOS_PERM_NET_ADMIN on a write, ENODEV for an
  * unknown interface name). `arg` points to the request's struct, already
  * validated by the caller. */
 int  netdev_ioctl(int cmd, void *arg);
-/* Releases the getifaddrs lists `task` never freed. Returns how many. */
+/* Releases the getifaddrs lists `task` never freed and the request slots it left
+ * claimed (here and in the DHCP-server seam). Returns how many. */
 int  netdev_task_reap(const void *task);
 
 #ifdef __cplusplus

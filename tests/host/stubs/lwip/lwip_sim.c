@@ -9,6 +9,7 @@
 #include "duneos/hal_lwip.h"
 
 lwip_sim_t lwip_sim;
+struct netif *netif_default;
 
 /* Weak: a suite that needs its own pbuf chains or input path defines it. */
 #define WEAK __attribute__((weak))
@@ -31,9 +32,15 @@ static void fire(struct netif *n, netif_nsc_reason_t reason)
         if (s_ext[i] && s_ext[i]->fn) s_ext[i]->fn(n, reason, NULL);
 }
 
+void lwip_sim_note(const void *p)
+{
+    seen(p);
+}
+
 void lwip_sim_reset(void)
 {
     memset(&lwip_sim, 0, sizeof(lwip_sim));
+    netif_default = NULL;
     memset(s_ext, 0, sizeof(s_ext));
     s_next = 0;
 }
@@ -83,8 +90,15 @@ int lwip_sim_run_queued(void)
     return ran;
 }
 
+struct netif *netif_find(const char *name)
+{
+    if (lwip_sim.loopif && strcmp(name, "lo0") == 0) return lwip_sim.loopif;
+    return NULL;
+}
+
 err_t tcpip_callback(tcpip_callback_fn fn, void *ctx)
 {
+    if (lwip_sim.on_callback) lwip_sim.on_callback();
     seen(ctx);
     lwip_sim.callbacks++;
     if (lwip_sim.defer) {
@@ -187,6 +201,7 @@ struct netif *netif_add(struct netif *n, const ip4_addr_t *ip, const ip4_addr_t 
     lwip_sim.adds++;
     if (lwip_sim.nnifs < LWIP_SIM_NIFS) lwip_sim.nifs[lwip_sim.nnifs++] = n;
     s_added_in_request = true;
+    if (lwip_sim.on_add) lwip_sim.on_add(n);
     fire(n, LWIP_NSC_NETIF_ADDED);
     return n;
 }
@@ -196,6 +211,7 @@ void netif_remove(struct netif *n)
     seen(n);
     n->up = 0;
     lwip_sim.removes++;
+    if (lwip_sim.on_remove) lwip_sim.on_remove(n);
     for (int i = 0; i < lwip_sim.nnifs; i++) {
         if (lwip_sim.nifs[i] != n) continue;
         memmove(&lwip_sim.nifs[i], &lwip_sim.nifs[i + 1],
@@ -204,13 +220,16 @@ void netif_remove(struct netif *n)
         break;
     }
     if (lwip_sim.default_nif == n) lwip_sim.default_nif = NULL;
+    if (netif_default == n) netif_default = NULL;
 }
 
 void netif_set_default(struct netif *n)
 {
     seen(n);
     lwip_sim.default_nif = n;
+    netif_default        = n;
     lwip_sim.default_calls++;
+    if (lwip_sim.on_default) lwip_sim.on_default(n);
 }
 
 void netif_set_up(struct netif *n)
@@ -290,6 +309,12 @@ WEAK int hal_lwip_dhcps_start(void *netif, uint32_t ip, uint32_t netmask, uint32
                               uint32_t last_ip, unsigned flags)
 {
     (void)netif; (void)ip; (void)netmask; (void)first_ip; (void)last_ip; (void)flags;
+    return 0;
+}
+
+WEAK int hal_lwip_task_reap(const void *task)
+{
+    (void)task;
     return 0;
 }
 

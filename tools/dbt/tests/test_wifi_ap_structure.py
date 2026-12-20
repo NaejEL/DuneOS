@@ -138,13 +138,18 @@ def smoke_violations(c_text, yaml_text):
 
 
 def dhcps_violations(text):
+    """No DNS is ever offered, and the router only when the caller asks for it (NET-CORE-01)."""
     code = code_only(text)
     bad = []
     if not re.search(r"dhcps_offer_t\s+none\s*=\s*0\s*;", code):
         bad.append("the offer value is not zero")
-    for opt in ("ROUTER_SOLICITATION_ADDRESS", "DOMAIN_NAME_SERVER"):
-        if not re.search(opt + r"\s*,\s*&none\b", code):
-            bad.append(opt + " not disabled")
+    if not re.search(r"DOMAIN_NAME_SERVER\s*,\s*&none\b", code):
+        bad.append("DOMAIN_NAME_SERVER not disabled")
+    if not re.search(r"dhcps_offer_t\s+router\s*=\s*\(\s*(?:s_req\.|q->)flags\s*&\s*HAL_LWIP_DHCPS_ROUTER\s*\)"
+                     r"\s*\?\s*OFFER_ROUTER\s*:\s*0\s*;", code):
+        bad.append("the router is offered without being asked")
+    if not re.search(r"ROUTER_SOLICITATION_ADDRESS\s*,\s*&router\b", code):
+        bad.append("ROUTER_SOLICITATION_ADDRESS not set from the request")
     return bad
 
 
@@ -202,9 +207,13 @@ def test_a_crafted_http_server_with_a_socket_in_its_parser_is_caught():
     assert "socket call in the pure half" in httpd_violations(crafted, "httpd_poll")
 
 
-def test_the_dhcp_seam_offers_no_router_and_no_dns():
+def test_the_dhcp_seam_offers_no_router_unless_asked_and_no_dns():
     assert dhcps_violations(blob(DHCPS_C)) == []
-    assert len(dhcps_violations("int x;")) == 3
+    assert len(dhcps_violations("int x;")) == 4
+    always = blob(DHCPS_C).replace("(q->flags & HAL_LWIP_DHCPS_ROUTER) ? OFFER_ROUTER : 0",
+                                   "OFFER_ROUTER")
+    assert always != blob(DHCPS_C)
+    assert "the router is offered without being asked" in dhcps_violations(always)
 
 
 def test_ap_smoke_uses_the_sdk_server_and_no_psk_on_argv():

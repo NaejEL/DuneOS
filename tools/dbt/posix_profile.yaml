@@ -326,6 +326,10 @@ groups:
     headers:
       arpa/inet.h:
         [htonl, htons, inet_addr, inet_ntoa, inet_ntop, inet_pton, ntohl, ntohs]
+      ifaddrs.h:
+        [freeifaddrs, getifaddrs]
+      net/if.h:
+        [if_indextoname, if_nametoindex]
       netdb.h:
         [freeaddrinfo, gai_strerror, getaddrinfo]
       sys/socket.h:

@@ -204,3 +204,8 @@ test_wifi_ap
 test_httpd
 test_psk_file
 test_i2c_cli
+test_netdev
+test_lwip_dhcps
+test_netdev_ifconfig
+test_netdev_layout
+netdev_for_socket.o
