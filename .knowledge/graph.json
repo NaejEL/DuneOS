@@ -47,11 +47,6 @@
   },
   {
    "count": 1,
-   "dst": "R_XTENSA_ASM_EXPAND",
-   "src": "CHANGELOG.md"
-  },
-  {
-   "count": 1,
    "dst": "SDCTL_STATE_UNMOUNTABLE",
    "src": "CHANGELOG.md"
   },
@@ -168,11 +163,6 @@
   {
    "count": 1,
    "dst": "ESP_ERR_NOT_SUPPORTED",
-   "src": "CLAUDE.md"
-  },
-  {
-   "count": 1,
-   "dst": "R_XTENSA_ASM_EXPAND",
    "src": "CLAUDE.md"
   },
   {
@@ -764,21 +754,6 @@
    "count": 1,
    "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
    "src": "apps/system/bin/sd/sd.c"
-  },
-  {
-   "count": 1,
-   "dst": "SDCTL_STATE_MOUNTED",
-   "src": "apps/system/bin/sd/sd.c"
-  },
-  {
-   "count": 1,
-   "dst": "SDCTL_STATE_EJECTED",
-   "src": "apps/system/bin/sd/sd_cli.c"
-  },
-  {
-   "count": 3,
-   "dst": "SDCTL_STATE_MOUNTED",
-   "src": "apps/system/bin/sd/sd_cli.c"
   },
   {
    "count": 2,
@@ -2036,11 +2011,6 @@
    "src": "apps/user/nfc/nfc.c"
   },
   {
-   "count": 1,
-   "dst": "PN532_TARGET_FELICA",
-   "src": "apps/user/nfc/nfc.c"
-  },
-  {
    "count": 2,
    "dst": "UI_ACTION_MENU_MOVED",
    "src": "apps/user/nfc/nfc.c"
@@ -2084,11 +2054,6 @@
    "count": 7,
    "dst": "wait_validate_or_back",
    "src": "apps/user/nfc/nfc.c"
-  },
-  {
-   "count": 4,
-   "dst": "PN532_HSU_FRAME_MAX",
-   "src": "apps/user/nfc_bridge/nfc_bridge.c"
   },
   {
    "count": 1,
@@ -2407,11 +2372,6 @@
   },
   {
    "count": 1,
-   "dst": "SDCTL_STATE_MOUNTED",
-   "src": "apps/user/settings/settings.c"
-  },
-  {
-   "count": 1,
    "dst": "SDCTL_STATE_UNMOUNTABLE",
    "src": "apps/user/settings/settings.c"
   },
@@ -2488,16 +2448,6 @@
   {
    "count": 7,
    "dst": "BACKLIGHT_PREF_STEP",
-   "src": "apps/user/settings/settings_model.c"
-  },
-  {
-   "count": 1,
-   "dst": "SDCTL_STATE_EJECTED",
-   "src": "apps/user/settings/settings_model.c"
-  },
-  {
-   "count": 2,
-   "dst": "SDCTL_STATE_MOUNTED",
    "src": "apps/user/settings/settings_model.c"
   },
   {
@@ -4056,11 +4006,6 @@
    "src": "arch/xtensa_esp32s3/hal/wifi_blob_trace.c"
   },
   {
-   "count": 2,
-   "dst": "R_XTENSA_ASM_EXPAND",
-   "src": "arch/xtensa_esp32s3/reloc/loader_reloc_xtensa.c"
-  },
-  {
    "count": 1,
    "dst": "TASK_EXTRA_STACK_SIZE",
    "src": "boards/guition-jc4880p443c/board.yaml"
@@ -5237,11 +5182,6 @@
   },
   {
    "count": 1,
-   "dst": "R_XTENSA_ASM_EXPAND",
-   "src": "docs/dev/architecture.md"
-  },
-  {
-   "count": 1,
    "dst": "duneos_symbol_table_get",
    "src": "docs/dev/architecture.md"
   },
@@ -5754,11 +5694,6 @@
    "count": 2,
    "dst": "DUNEOS_VERSION_STRING",
    "src": "docs/dev/release.md"
-  },
-  {
-   "count": 1,
-   "dst": "SDCTL_STATE_NO_CARD",
-   "src": "docs/dev/sd-card-admin.md"
   },
   {
    "count": 1,
@@ -7446,6 +7381,21 @@
    "src": "kernel/duneos_kernel/include/duneos/ledstrip.h"
   },
   {
+   "count": 1,
+   "dst": "LEDSTRIP_GET_TRIGGER",
+   "src": "kernel/duneos_kernel/include/duneos/ledstrip.h"
+  },
+  {
+   "count": 1,
+   "dst": "LEDSTRIP_SET_TRIGGER",
+   "src": "kernel/duneos_kernel/include/duneos/ledstrip.h"
+  },
+  {
+   "count": 2,
+   "dst": "LEDSTRIP_TRIG_INPUT",
+   "src": "kernel/duneos_kernel/include/duneos/ledstrip.h"
+  },
+  {
    "count": 3,
    "dst": "DUNEOS_APP_NAME_MAX",
    "src": "kernel/duneos_kernel/include/duneos/libdune.h"
@@ -8264,21 +8214,6 @@
    "count": 1,
    "dst": "sd_admin_state_after_mount",
    "src": "kernel/duneos_kernel/include/duneos/sd_admin.h"
-  },
-  {
-   "count": 1,
-   "dst": "SDCTL_STATE_EJECTED",
-   "src": "kernel/duneos_kernel/include/duneos/sd_ioctl.h"
-  },
-  {
-   "count": 1,
-   "dst": "SDCTL_STATE_MOUNTED",
-   "src": "kernel/duneos_kernel/include/duneos/sd_ioctl.h"
-  },
-  {
-   "count": 1,
-   "dst": "SDCTL_STATE_NO_CARD",
-   "src": "kernel/duneos_kernel/include/duneos/sd_ioctl.h"
   },
   {
    "count": 1,
@@ -10856,8 +10791,13 @@
    "src": "kernel/duneos_kernel/src/drivers/input/drv_input.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "duneos_hal_monotonic_us",
+   "src": "kernel/duneos_kernel/src/drivers/input/drv_input.c"
+  },
+  {
+   "count": 1,
+   "dst": "ledtrig_input_kick_failed",
    "src": "kernel/duneos_kernel/src/drivers/input/drv_input.c"
   },
   {
@@ -11131,17 +11071,32 @@
    "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
   },
   {
+   "count": 1,
+   "dst": "LEDSTRIP_GET_TRIGGER",
+   "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
+  },
+  {
+   "count": 1,
+   "dst": "LEDSTRIP_SET_TRIGGER",
+   "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
+  },
+  {
+   "count": 2,
+   "dst": "LEDSTRIP_TRIG_INPUT",
+   "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
+  },
+  {
    "count": 3,
    "dst": "drv_ledstrip_register",
    "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "duneos_hal_ledstrip_claim",
    "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "duneos_hal_ledstrip_release",
    "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
   },
@@ -11151,7 +11106,7 @@
    "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
   },
   {
-   "count": 1,
+   "count": 4,
    "dst": "duneos_supervisor_check_app_writable_ptr",
    "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
   },
@@ -11167,8 +11122,93 @@
   },
   {
    "count": 1,
+   "dst": "ledstrip_trig_release",
+   "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
+  },
+  {
+   "count": 1,
    "dst": "ledstrip_write_pixels",
    "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
+  },
+  {
+   "count": 2,
+   "dst": "ledtrig_input_set_suspended",
+   "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
+  },
+  {
+   "count": 1,
+   "dst": "ledstrip_trig_release",
+   "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip_priv.h"
+  },
+  {
+   "count": 1,
+   "dst": "LEDRING_DEFAULT_LEVEL",
+   "src": "kernel/duneos_kernel/src/drivers/led/ledtrig_input.c"
+  },
+  {
+   "count": 5,
+   "dst": "LEDSTRIP_TRIG_INPUT",
+   "src": "kernel/duneos_kernel/src/drivers/led/ledtrig_input.c"
+  },
+  {
+   "count": 7,
+   "dst": "drv_input_state_lock",
+   "src": "kernel/duneos_kernel/src/drivers/led/ledtrig_input.c"
+  },
+  {
+   "count": 7,
+   "dst": "drv_input_state_unlock",
+   "src": "kernel/duneos_kernel/src/drivers/led/ledtrig_input.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_monotonic_us",
+   "src": "kernel/duneos_kernel/src/drivers/led/ledtrig_input.c"
+  },
+  {
+   "count": 1,
+   "dst": "ledstrip_trig_release",
+   "src": "kernel/duneos_kernel/src/drivers/led/ledtrig_input.c"
+  },
+  {
+   "count": 1,
+   "dst": "ledtrig_input_kick_failed",
+   "src": "kernel/duneos_kernel/src/drivers/led/ledtrig_input.c"
+  },
+  {
+   "count": 1,
+   "dst": "ledtrig_input_screen_off",
+   "src": "kernel/duneos_kernel/src/drivers/led/ledtrig_input.c"
+  },
+  {
+   "count": 1,
+   "dst": "ledtrig_input_set_suspended",
+   "src": "kernel/duneos_kernel/src/drivers/led/ledtrig_input.c"
+  },
+  {
+   "count": 2,
+   "dst": "osal_utimer_start_once",
+   "src": "kernel/duneos_kernel/src/drivers/led/ledtrig_input.c"
+  },
+  {
+   "count": 1,
+   "dst": "LEDSTRIP_TRIG_INPUT",
+   "src": "kernel/duneos_kernel/src/drivers/led/ledtrig_input.h"
+  },
+  {
+   "count": 1,
+   "dst": "ledtrig_input_kick_failed",
+   "src": "kernel/duneos_kernel/src/drivers/led/ledtrig_input.h"
+  },
+  {
+   "count": 2,
+   "dst": "ledtrig_input_screen_off",
+   "src": "kernel/duneos_kernel/src/drivers/led/ledtrig_input.h"
+  },
+  {
+   "count": 2,
+   "dst": "ledtrig_input_set_suspended",
+   "src": "kernel/duneos_kernel/src/drivers/led/ledtrig_input.h"
   },
   {
    "count": 1,
@@ -12872,6 +12912,11 @@
   },
   {
    "count": 1,
+   "dst": "ledtrig_input_screen_off",
+   "src": "kernel/duneos_kernel/src/power/screen_power.c"
+  },
+  {
+   "count": 1,
    "dst": "osal_sem_create_binary",
    "src": "kernel/duneos_kernel/src/power/screen_power.c"
   },
@@ -12909,16 +12954,6 @@
    "count": 2,
    "dst": "screen_power_set_timeout",
    "src": "kernel/duneos_kernel/src/power/screen_power.h"
-  },
-  {
-   "count": 2,
-   "dst": "SDCTL_STATE_MOUNTED",
-   "src": "kernel/duneos_kernel/src/sd_admin.c"
-  },
-  {
-   "count": 1,
-   "dst": "SDCTL_STATE_NO_CARD",
-   "src": "kernel/duneos_kernel/src/sd_admin.c"
   },
   {
    "count": 3,
@@ -14166,21 +14201,6 @@
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
-   "count": 2,
-   "dst": "SDCTL_STATE_EJECTED",
-   "src": "kernel/duneos_kernel/src/vfs.c"
-  },
-  {
-   "count": 1,
-   "dst": "SDCTL_STATE_MOUNTED",
-   "src": "kernel/duneos_kernel/src/vfs.c"
-  },
-  {
-   "count": 1,
-   "dst": "SDCTL_STATE_NO_CARD",
-   "src": "kernel/duneos_kernel/src/vfs.c"
-  },
-  {
    "count": 1,
    "dst": "SDCTL_STATE_UNMOUNTABLE",
    "src": "kernel/duneos_kernel/src/vfs.c"
@@ -15221,11 +15241,6 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 2,
-   "dst": "R_XTENSA_ASM_EXPAND",
-   "src": "kernel/duneos_loader/src/loader.c"
-  },
-  {
    "count": 1,
    "dst": "TASK_EXTRA_STACK_SIZE",
    "src": "kernel/duneos_loader/src/loader.c"
@@ -15462,11 +15477,6 @@
   },
   {
    "count": 1,
-   "dst": "R_XTENSA_ASM_EXPAND",
-   "src": "lib/elf/include/duneos/elf.h"
-  },
-  {
-   "count": 1,
    "dst": "duneos_elf_classify_section",
    "src": "lib/elf/include/duneos/elf_parse.h"
   },
@@ -15537,6 +15547,16 @@
   },
   {
    "count": 1,
+   "dst": "LEDRING_DEFAULT_LEVEL",
+   "src": "lib/ledstrip/include/duneos/ledring.h"
+  },
+  {
+   "count": 1,
+   "dst": "ledring_params_default",
+   "src": "lib/ledstrip/include/duneos/ledring.h"
+  },
+  {
+   "count": 1,
    "dst": "LEDSTRIP_DEFAULT_MAX_MA",
    "src": "lib/ledstrip/include/duneos/ledstrip_core.h"
   },
@@ -15554,6 +15574,16 @@
    "count": 1,
    "dst": "ledstrip_write_pixels",
    "src": "lib/ledstrip/include/duneos/ledstrip_core.h"
+  },
+  {
+   "count": 1,
+   "dst": "LEDRING_DEFAULT_LEVEL",
+   "src": "lib/ledstrip/ledring.c"
+  },
+  {
+   "count": 1,
+   "dst": "ledring_params_default",
+   "src": "lib/ledstrip/ledring.c"
   },
   {
    "count": 2,
@@ -16112,11 +16142,6 @@
   },
   {
    "count": 1,
-   "dst": "ProfileEditorScreen",
-   "src": "project/roadmap-archive.md"
-  },
-  {
-   "count": 1,
    "dst": "duneos_supervisor_check_app_writable_ptr",
    "src": "project/roadmap-archive.md"
   },
@@ -16339,11 +16364,6 @@
    "count": 1,
    "dst": "vApplicationStackOverflowHook",
    "src": "project/roadmap/delivered.md"
-  },
-  {
-   "count": 1,
-   "dst": "R_XTENSA_ASM_EXPAND",
-   "src": "project/roadmap/platform.md"
   },
   {
    "count": 1,
@@ -17116,6 +17136,21 @@
    "src": "sdk/led/led_output.c"
   },
   {
+   "count": 2,
+   "dst": "LEDSTRIP_SET_TRIGGER",
+   "src": "sdk/led/led_ring.c"
+  },
+  {
+   "count": 1,
+   "dst": "LEDSTRIP_TRIG_INPUT",
+   "src": "sdk/led/led_ring.c"
+  },
+  {
+   "count": 1,
+   "dst": "led_srgb8_to_linear16",
+   "src": "sdk/led/led_ring.c"
+  },
+  {
    "count": 1,
    "dst": "LED_STRIP_DEFAULT_FPS",
    "src": "sdk/led/led_strip.c"
@@ -17527,18 +17562,8 @@
   },
   {
    "count": 1,
-   "dst": "PN532_TARGET_FELICA",
-   "src": "sdk/nfc/include/duneos/pn532.h"
-  },
-  {
-   "count": 1,
    "dst": "pn532_tag_op_modifies",
    "src": "sdk/nfc/include/duneos/pn532.h"
-  },
-  {
-   "count": 1,
-   "dst": "PN532_HSU_FRAME_MAX",
-   "src": "sdk/nfc/include/duneos/pn532_hsu.h"
   },
   {
    "count": 1,
@@ -17593,11 +17618,6 @@
   {
    "count": 1,
    "dst": "PN532_RESP_TIMEOUT_MS",
-   "src": "sdk/nfc/libpn532.c"
-  },
-  {
-   "count": 1,
-   "dst": "PN532_TARGET_FELICA",
    "src": "sdk/nfc/libpn532.c"
   },
   {
@@ -19261,6 +19281,16 @@
    "src": "specs/SPEC-led-ring-01-encoder-ring-feedback.md"
   },
   {
+   "count": 2,
+   "dst": "LEDSTRIP_GET_TRIGGER",
+   "src": "specs/SPEC-led-ring-01-encoder-ring-feedback.md"
+  },
+  {
+   "count": 3,
+   "dst": "LEDSTRIP_SET_TRIGGER",
+   "src": "specs/SPEC-led-ring-01-encoder-ring-feedback.md"
+  },
+  {
    "count": 3,
    "dst": "drv_input_push_event",
    "src": "specs/SPEC-led-ring-01-encoder-ring-feedback.md"
@@ -20659,11 +20689,6 @@
    "count": 1,
    "dst": "test_every_label_against_the_reference",
    "src": "specs/SPEC-sdk-slim-01.md"
-  },
-  {
-   "count": 2,
-   "dst": "SDCTL_STATE_NO_CARD",
-   "src": "specs/SPEC-sdtool-01-sd-shell-command.md"
   },
   {
    "count": 5,
@@ -24271,11 +24296,6 @@
    "src": "tests/host/test_elf_scan.c"
   },
   {
-   "count": 2,
-   "dst": "SCAN_EXPECT_MACHINE",
-   "src": "tests/host/test_elf_scan.c"
-  },
-  {
    "count": 1,
    "dst": "duneos_elf_image_close",
    "src": "tests/host/test_elf_scan.c"
@@ -27661,11 +27681,6 @@
    "src": "tests/host/test_nfc_read.c"
   },
   {
-   "count": 1,
-   "dst": "PN532_TARGET_FELICA",
-   "src": "tests/host/test_nfc_read.c"
-  },
-  {
    "count": 6,
    "dst": "nfc_classic_block_known",
    "src": "tests/host/test_nfc_read.c"
@@ -27976,11 +27991,6 @@
    "src": "tests/host/test_pn532.c"
   },
   {
-   "count": 1,
-   "dst": "PN532_TARGET_FELICA",
-   "src": "tests/host/test_pn532.c"
-  },
-  {
    "count": 2,
    "dst": "pn532_tag_op_modifies",
    "src": "tests/host/test_pn532.c"
@@ -28008,11 +28018,6 @@
   {
    "count": 2,
    "dst": "PN532_CMD_SAM_CONFIGURATION",
-   "src": "tests/host/test_pn532_hsu.c"
-  },
-  {
-   "count": 15,
-   "dst": "PN532_HSU_FRAME_MAX",
    "src": "tests/host/test_pn532_hsu.c"
   },
   {
@@ -28617,21 +28622,6 @@
   },
   {
    "count": 9,
-   "dst": "SDCTL_STATE_EJECTED",
-   "src": "tests/host/test_sd_admin.c"
-  },
-  {
-   "count": 7,
-   "dst": "SDCTL_STATE_MOUNTED",
-   "src": "tests/host/test_sd_admin.c"
-  },
-  {
-   "count": 7,
-   "dst": "SDCTL_STATE_NO_CARD",
-   "src": "tests/host/test_sd_admin.c"
-  },
-  {
-   "count": 9,
    "dst": "SDCTL_STATE_UNMOUNTABLE",
    "src": "tests/host/test_sd_admin.c"
   },
@@ -28796,21 +28786,6 @@
    "src": "tests/host/test_sd_admin.c"
   },
   {
-   "count": 3,
-   "dst": "SDCTL_STATE_EJECTED",
-   "src": "tests/host/test_sd_cli.c"
-  },
-  {
-   "count": 4,
-   "dst": "SDCTL_STATE_MOUNTED",
-   "src": "tests/host/test_sd_cli.c"
-  },
-  {
-   "count": 2,
-   "dst": "SDCTL_STATE_NO_CARD",
-   "src": "tests/host/test_sd_cli.c"
-  },
-  {
    "count": 4,
    "dst": "SDCTL_STATE_UNMOUNTABLE",
    "src": "tests/host/test_sd_cli.c"
@@ -28819,21 +28794,6 @@
    "count": 2,
    "dst": "SDCTL_USB_MTP_SESSION",
    "src": "tests/host/test_sd_cli.c"
-  },
-  {
-   "count": 2,
-   "dst": "SDCTL_STATE_EJECTED",
-   "src": "tests/host/test_settings_model.c"
-  },
-  {
-   "count": 2,
-   "dst": "SDCTL_STATE_MOUNTED",
-   "src": "tests/host/test_settings_model.c"
-  },
-  {
-   "count": 2,
-   "dst": "SDCTL_STATE_NO_CARD",
-   "src": "tests/host/test_settings_model.c"
   },
   {
    "count": 2,
@@ -33503,11 +33463,6 @@
   {
    "count": 2,
    "dst": "RISCV_ACCEPTED_RELOCS",
-   "src": "tools/dbt/relocprune.py"
-  },
-  {
-   "count": 2,
-   "dst": "R_XTENSA_ASM_EXPAND",
    "src": "tools/dbt/relocprune.py"
   },
   {
@@ -47226,16 +47181,6 @@
    "src": "tools/dbt/tui.py"
   },
   {
-   "count": 2,
-   "dst": "ProfileEditorScreen",
-   "src": "tools/dbt/tui.py"
-  },
-  {
-   "count": 3,
-   "dst": "ProfilePreviewModal",
-   "src": "tools/dbt/tui.py"
-  },
-  {
    "count": 3,
    "dst": "_open_profile_editor",
    "src": "tools/dbt/tui.py"
@@ -47391,13 +47336,13 @@
    "src": "tools/duneos-bspgen.py"
   },
   {
-   "count": 4,
-   "dst": "LED_STRIP_MAX_COUNT",
+   "count": 3,
+   "dst": "LED_RING_DIRECTIONS",
    "src": "tools/duneos-bspgen.py"
   },
   {
-   "count": 2,
-   "dst": "REQUIRED_BOARD_KEYS",
+   "count": 4,
+   "dst": "LED_STRIP_MAX_COUNT",
    "src": "tools/duneos-bspgen.py"
   },
   {
@@ -48431,6 +48376,9 @@
    "kernel/duneos_kernel/src/drivers/ir/ir_mode2.h",
    "kernel/duneos_kernel/src/drivers/ir/rf_tx_pack.c",
    "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c",
+   "kernel/duneos_kernel/src/drivers/led/drv_ledstrip_priv.h",
+   "kernel/duneos_kernel/src/drivers/led/ledtrig_input.c",
+   "kernel/duneos_kernel/src/drivers/led/ledtrig_input.h",
    "kernel/duneos_kernel/src/drivers/logic/drv_logic.c",
    "kernel/duneos_kernel/src/drivers/net/drv_eth.c",
    "kernel/duneos_kernel/src/drivers/net/drv_raw80211.c",
@@ -48525,7 +48473,9 @@
    "lib/es8311/include/duneos/es8311.h",
    "lib/fb_xform/fb_xform.c",
    "lib/fb_xform/include/duneos/fb_xform.h",
+   "lib/ledstrip/include/duneos/ledring.h",
    "lib/ledstrip/include/duneos/ledstrip_core.h",
+   "lib/ledstrip/ledring.c",
    "lib/ledstrip/ledstrip_core.c",
    "lib/st7701/include/duneos/st7701.h",
    "lib/st7701/st7701_init.c",
@@ -48640,6 +48590,7 @@
    "sdk/led/NOTICE.md",
    "sdk/led/include/duneos/led.h",
    "sdk/led/include/duneos/led_fx.h",
+   "sdk/led/include/duneos/led_ring.h",
    "sdk/led/include/duneos/led_strip.h",
    "sdk/led/led_blend.c",
    "sdk/led/led_color.c",
@@ -48648,6 +48599,7 @@
    "sdk/led/led_math.c",
    "sdk/led/led_noise.c",
    "sdk/led/led_output.c",
+   "sdk/led/led_ring.c",
    "sdk/led/led_strip.c",
    "sdk/led/led_tables.c",
    "sdk/log/dlog.c",
@@ -49990,12 +49942,17 @@
    "KNOWN_YAML_PATH_CAP",
    "KNOWN_YAML_SEED_PATH",
    "KNOWN_YAML_SSID_CAP",
+   "LEDRING_DEFAULT_LEVEL",
    "LEDSTRIP_CHIP_SK6812_ID",
    "LEDSTRIP_CHIP_WS2812_ID",
    "LEDSTRIP_DEFAULT_MAX_MA",
+   "LEDSTRIP_GET_TRIGGER",
    "LEDSTRIP_RMT_RES_HZ",
+   "LEDSTRIP_SET_TRIGGER",
+   "LEDSTRIP_TRIG_INPUT",
    "LED_FX_COLOR_OVERRIDE",
    "LED_GRADIENT_MAX_STOPS",
+   "LED_RING_DIRECTIONS",
    "LED_STRIP_DEFAULT_FPS",
    "LED_STRIP_MAX_COUNT",
    "LED_STRIP_MAX_PIXELS",
@@ -50096,19 +50053,14 @@
    "PN532_CMD_TG_INIT_AS_TARGET",
    "PN532_CMD_TG_SET_DATA",
    "PN532_CMD_WRITE_REGISTER",
-   "PN532_HSU_FRAME_MAX",
    "PN532_REG_BITFRAMING",
    "PN532_RESP_TIMEOUT_MS",
-   "PN532_TARGET_FELICA",
    "PRE_CHANGE_XTENSA_ESP32",
-   "ProfileEditorScreen",
-   "ProfilePreviewModal",
    "QEMU_EXTRA_ARGS_BASE",
    "QEMU_STARTUP_FAILURES",
    "RADIO_DEFAULT_XOSC_HZ",
    "RADIO_RF_SWITCH_BANDS",
    "RAW_SELECT_ASSIGNED_LE0",
-   "REQUIRED_BOARD_KEYS",
    "RISCV_ACCEPTED_RELOCS",
    "RISCV_EF_FLOAT_ABI_DOUBLE",
    "RISCV_EF_FLOAT_ABI_MASK",
@@ -50120,8 +50072,6 @@
    "RUNNER_HEADER_ALLOWED",
    "R_RISCV_PCREL_LO12_I",
    "R_RISCV_PCREL_LO12_S",
-   "R_XTENSA_ASM_EXPAND",
-   "SCAN_EXPECT_MACHINE",
    "SCAN_RETRY_SETTLE_MS",
    "SCREEN_IDLE_MAX_TIMEOUT_S",
    "SCREEN_IDLE_WAKE_GRACE_MS",
@@ -50131,9 +50081,6 @@
    "SCREEN_POWER_TICK_MS",
    "SCSI_ASC_INVALID_FIELD",
    "SCSI_ASC_MEDIUM_NOT_PRESENT",
-   "SDCTL_STATE_EJECTED",
-   "SDCTL_STATE_MOUNTED",
-   "SDCTL_STATE_NO_CARD",
    "SDCTL_STATE_UNMOUNTABLE",
    "SDCTL_USB_MTP_SESSION",
    "SECONDARY_CONSOLE_CPUS",
@@ -50762,8 +50709,13 @@
    "led_palette_builtin_stops",
    "led_power_estimate_ma",
    "led_srgb8_to_linear16",
+   "ledring_params_default",
    "ledstrip_estimate_ma",
+   "ledstrip_trig_release",
    "ledstrip_write_pixels",
+   "ledtrig_input_kick_failed",
+   "ledtrig_input_screen_off",
+   "ledtrig_input_set_suspended",
    "load_check_float_abi",
    "load_inject_api_table",
    "loader_accepted_types",

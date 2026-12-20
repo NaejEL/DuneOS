@@ -1,11 +1,11 @@
 Status: APPROVED (orchestrator, owner request 2026-12-20; drafted by factory-planner)
 Blocking questions: none
 Priority: 3
-Files scope: specs/SPEC-led-ring-01-encoder-ring-feedback.md, lib/ledstrip/**, kernel/duneos_kernel/include/duneos/ledstrip.h, kernel/duneos_kernel/src/drivers/led/**, kernel/duneos_kernel/src/drivers/input/drv_input.c, kernel/duneos_kernel/src/drivers/input/drv_input_priv.h, kernel/duneos_kernel/src/power/screen_power.c, kernel/duneos_kernel/src/power/screen_power.h, kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/sources.cmake, kernel/duneos_kernel/CMakeLists.txt, boards/lilygo-t-embed-cc1101/board.yaml, tools/duneos-bspgen.py, tools/dbt/boardgen.py, tools/dbt/board_facts.py, sdk/led/**, apps/user/launcher/**, apps/user/launcher_core/**, apps/user/settings/**, apps/user/ledbench/**, arch/xtensa_esp32s3/hal/hal_ledstrip.c, tests/host/Makefile, tests/host/.gitignore, tests/host/**, tests/board/**, tools/dbt/tests/**, .github/workflows/ci.yml, docs/dev/**, docs/user/**, docs/adr/**, mkdocs.yml, ROADMAP.md, project/roadmap/**, CHANGELOG.md, CLAUDE.md, .knowledge/** (commit hook only)
+Files scope: specs/SPEC-led-ring-01-encoder-ring-feedback.md, lib/ledstrip/**, lib/ledfx/**, apps/user/leds/**, apps/user/settings/**, sdk/ui/**, kernel/duneos_kernel/include/duneos/ledstrip.h, kernel/duneos_kernel/src/drivers/led/**, kernel/duneos_kernel/src/drivers/input/drv_input.c, kernel/duneos_kernel/src/drivers/input/drv_input_priv.h, kernel/duneos_kernel/src/power/screen_power.c, kernel/duneos_kernel/src/power/screen_power.h, kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/sources.cmake, kernel/duneos_kernel/CMakeLists.txt, boards/lilygo-t-embed-cc1101/board.yaml, tools/duneos-bspgen.py, tools/dbt/boardgen.py, tools/dbt/board_facts.py, sdk/led/**, apps/user/launcher/**, apps/user/launcher_core/**, apps/user/settings/**, apps/user/ledbench/**, arch/xtensa_esp32s3/hal/hal_ledstrip.c, tests/host/Makefile, tests/host/.gitignore, tests/host/**, tests/board/**, tools/dbt/tests/**, .github/workflows/ci.yml, docs/dev/**, docs/user/**, docs/adr/**, mkdocs.yml, ROADMAP.md, project/roadmap/**, CHANGELOG.md, CLAUDE.md, .knowledge/** (commit hook only)
 Depends on: LED-01 (code on `main`: `/dev/ledstrip0`, ADR 077, `sdk/led`). LED-01's own board runs (AC27/AC28) may still be open; the T-Embed strip's pin, count and order are proved on the bench by this spec's AC17 if LED-01's AC28 has not run yet.
 Delivered when: the verifier approves AC1-AC16 and AC18-AC21. Before merge, the headless board script of AC16 passes on the T-Embed (`--usb 3-4`) and the CardPuter step of AC16 passes on the CardPuter (`--usb 3-2`); both kernels link the changed strip driver (LEG-37). The owner's visual checks (AC17) may still be pending at merge; if so they are listed in ROADMAP.md §6 "Pending board runs".
 
-Not in scope: `kernel/duneos_kernel/include/duneos/abi.h` and `kernel/duneos_kernel/src/symbols.c` (no ABI bump, AC7), every bspgen/boardgen output (`sdkconfig.board`, `board_config.h`, `partitions.csv`, `idf_target.txt`, `_board.h`), `dependencies.lock`, `boards/m5stack-cardputer/**` and every other `boards/<name>/**` except the T-Embed, `kernel/duneos_kernel/src/drivers/audio/**`, `arch/riscv32/**`, `apps/user/leds/**`, the GPIO15 rail handling in `kernel/duneos_boot/**`.
+Not in scope: `kernel/duneos_kernel/include/duneos/abi.h` and `kernel/duneos_kernel/src/symbols.c` (no ABI bump, AC7), every bspgen/boardgen output (`sdkconfig.board`, `board_config.h`, `partitions.csv`, `idf_target.txt`, `_board.h`), `dependencies.lock`, `boards/m5stack-cardputer/**` and every other `boards/<name>/**` except the T-Embed, `kernel/duneos_kernel/src/drivers/audio/**`, `arch/riscv32/**`, the GPIO15 rail handling in `kernel/duneos_boot/**`.
 
 # SPEC — LED-RING-01: the T-Embed's LED ring follows the rotary encoder
 
@@ -84,10 +84,69 @@ Not in scope: `kernel/duneos_kernel/include/duneos/abi.h` and `kernel/duneos_ker
   - T-Embed ns_per_px: scale8 250, blend_rgb8 971, blend_rgb16 3047, oklab 36652, hsv8 rainbow 783, hsv16 572, palette16 3094, palette16_get16 3163, noise8_2d 6587, output 1232; fx solid 216, breathe 246, blink 218, rainbow 233, rainbow_cycle 584, wipe 252, theater_chase 278;
   - CardPuter ns_per_px within 5% of the T-Embed's (oklab 37529, noise8_2d 6879, output 1265).
 
+## Amendment A — rich effects with theme palettes (owner, 2026-12-20; supersedes the items it names)
+
+The owner rejected the first draft: "a whole library to get one single-colour dot? No gradients with the theme colours, nothing?" `sdk/led` already has the engine: 17 effects (`led_fx.h`: solid, breathe, rainbow, rainbow_cycle, wipe, theater_chase, scanner, comet, twinkle, sparkle, fire, meteor, gradient, palette_flow, level, status…), the 16-entry palettes (`led_palette16_t`, `led_palette16_from_stops`), the OKLab/HSV gradients and the FastLED built-in palettes (rainbow, party, ocean, forest, cloud, lava, heat). The ring must use all of it, not a bespoke one-colour comet. The mechanism of the base spec stays: the kernel input trigger, the ownership by write opens, observer opens, the screen blanking, the RMT lifetime, no new task, no amp. What changes is what the trigger draws, and the policy.
+
+**A1 — One engine, shared, not reimplemented.**
+- The pure parts of `sdk/led` move to `lib/ledfx/` (ADR 043 pattern, like `lib/elf` and `lib/st7789`):
+  - colour, blend, gradient, palettes, maths, tables, noise and the `led_fx` effects;
+  - with their host tests and `NOTICE.md` (FastLED, MIT).
+- The kernel trigger compiles them in place, only when a board declares a ring (Kconfig).
+- `sdk/led` keeps its public headers and API, and compiles the same sources into each app. Apps stay statically linked: no shared library, no new export.
+- `led_strip.c`/`led_output.c` (app-side I/O) stay in `sdk/led`.
+- The effect code is kernel `.text` in flash (XIP), so a richer effect set costs flash, not RAM. Report the kernel `.text` growth on the T-Embed, and that the CardPuter (no ring) links none of it.
+- The base spec's "pure unit in `lib/ledstrip/`" keeps only the ring geometry, the detent/velocity accumulator and the dark predicate. It renders through `lib/ledfx`.
+
+**A2 — Ring modes, each driven by the knob** (the pure unit maps knob state onto `led_fx_params_t` and the frame):
+1. **comet**: the head follows the knob. The tail is a gradient through the palette, not one colour. Its length and brightness grow with turn velocity (detents per 100 ms).
+2. **palette wheel**: the palette is laid around the ring and rotated by the knob, one detent = one pixel of rotation. It fades out after the linger.
+3. **gauge**: an arc grows or shrinks with the turns, like a volume ring, coloured along the palette. It saturates at full or empty, and fades out after the linger.
+4. **rainbow spin**: the rainbow's phase follows the knob, and its brightness rises with velocity.
+5. **ambient**: any `led_fx` effect runs continuously while the screen is on (breathe, palette_flow, fire, twinkle, …). The knob shifts its phase or hue, and a press bursts it. This is the only mode with an idle cost. It is off unless chosen. The screen-off blanking applies, and AC10's idle check runs with ambient off.
+- **press, in every mode**: a ripple from the head outward in the palette's contrasting entry. It replaces the flat white flash.
+- **Default mode**: comet with the theme palette.
+
+**A3 — Palettes.**
+- `theme` (default): built from the current theme record, through `led_palette16_from_stops` in OKLab. The stops are `accent`, `vif` and the `cat[]` category colours, in theme order, skipping entries too dark to show on an LED (a documented luminance floor). The base spec's "colour = accent" is superseded.
+- The built-in FastLED palettes: rainbow, party, ocean, forest, cloud, lava, heat.
+- `custom`: 2-4 stops from a pref.
+- Changing theme recomputes the theme palette. The palette crosses the ioctl as 16 × `led_rgb16_t` (96 B), resolved in userspace by the `sdk/led` helper.
+
+**A4 — ioctl.** `LEDSTRIP_SET_TRIGGER`'s struct (base AC7) carries:
+- mode (none|comet|wheel|gauge|rainbow|ambient);
+- the `led_fx_id_t` for ambient;
+- speed, intensity and peak level;
+- the 16-entry palette;
+- the frame counter (read-only).
+
+It stays fixed-size with a `_Static_assert`, and there is still no ABI bump. Unknown mode or effect → `EINVAL`.
+
+**A5 — Settings: an "LED ring" panel** (supersedes the base spec's single on/off row and Q12).
+- The panel holds: on/off, mode, palette (theme, the built-ins, custom), brightness (bounded by `max_ma`), and the ambient effect when mode is ambient.
+- The ring previews live while you browse the panel.
+- Prefs: `led.ring` (on/off, absent → on), `led.ring.mode`, `led.ring.palette`, `led.ring.level`, `led.ring.fx`, `led.ring.stops`. All are `[a-z0-9_.]` and at most 31 characters.
+- It is shown only on a ring board, and is a host-tested `settings_model` panel.
+- It goes through `sdk/ui` and the theme, like every settings panel.
+
+**A6 — Budgets** (supersede AC13's first line).
+- T-Embed: the trigger's static `.bss` + `.data` is at most 512 B (palette 96 B + fx state for 8 px from `led_fx_state_size` + bookkeeping). Heap at init is at most 128 B.
+- The other AC13 lines stay (CardPuter: no trigger symbol and at most 16 B; apps at most 1024 B each, settings at most 3072 B for the panel; leak check).
+- The render cost per frame, in µs for 8 px, is measured for each mode on the board and kept under 2 ms.
+
+**A7 — Tests** (extend AC4, AC11, AC16, AC17).
+- Host:
+  - each mode's knob → frame mapping (head, rotation, gauge saturation, velocity → tail length);
+  - the theme → palette builder for every theme of `themes.bin` (deterministic; the luminance floor is applied; at least 2 distinct stops);
+  - the `lib/ledfx` move keeps every existing `sdk/led` host test green and byte-identical outputs (compare against `origin/main`'s results for the same inputs).
+- AC16: `ledbench ring` cycles every mode with injected turns and prints `ledring mode=<m> frames=<n> render_us=<u>`. It also prints the frame checksum of a fixed injected sequence for each mode, compared with the host unit's result for the same sequence.
+- AC17 (owner, visual): each mode and palette looks right, the theme palette follows a theme change, the press ripple, and the panel's live preview.
+
+Q5 and Q11 are superseded by A2/A3. Q12 is superseded by A5.
+
 ## Out of scope
 
 - Hand-edited generated files; an ABI bump, `abi.h`, `symbols.c`.
-- More than one effect or user-selectable effects (Q11).
 - A ring or degraded effect on the CardPuter's status LED or any other board (Q3).
 - uinput or any new injection mechanism.
 - Changing what the screen policy swallows, or ADR 051's semantics.
