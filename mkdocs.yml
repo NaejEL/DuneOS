@@ -1,5 +1,5 @@
 site_name: DuneOS
-site_description: A minimalist OS for ESP32-S3 microcontrollers with runtime-loaded apps.
+site_description: A minimalist OS for Espressif microcontrollers (ESP32-S3, ESP32, ESP32-P4) with runtime-loaded apps.
 repo_url: https://github.com/NaejEL/DuneOS
 repo_name: NaejEL/DuneOS
 docs_dir: docs

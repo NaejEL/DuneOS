@@ -23,6 +23,10 @@ Both bench boards carry addressable LEDs (the CardPuter one, the T-Embed eight) 
 - The 3.3 V data line into 5 V LEDs, the pulse timing's tolerance and the T-Embed's pin and count are proved only on the bench, by the owner's visual checks.
 - 8-bit effects keep working (`led_rgb8_t`, `led_scale8`...), but the effect engine and the output stage are 16-bit.
 
+## Addendum — triggers
+
+The node gains three ioctls (`LEDSTRIP_SET_TRIGGER`, `GET_TRIGGER`, `GET_FRAME`) and a kernel client that animates a board's encoder ring from input events. A write open still takes the strip from it, and the power limits of decision 4 still apply to its frames. Decision 1's single opener now applies to write opens (`O_WRONLY`, `O_RDWR`) only: an `O_RDONLY` open is an observer. It claims no transmit channel, any number coexist with each other and with the writer, `write()` on one is `EBADF`, and it carries the ioctls. The colour engine moved to `lib/ledfx` so the kernel compiles the same files as `sdk/led`. See [081](081-led-triggers-input-ring.md).
+
 ## Alternatives considered
 
 - **A GPIO-only strip driver in userspace.** The timing cannot be held by a task, and the power limit would be a convention.

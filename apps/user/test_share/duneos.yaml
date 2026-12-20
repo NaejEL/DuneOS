@@ -1,0 +1,7 @@
+name: test_share
+version: "0.1.0"
+required_abi_version: 1
+permissions: 32           # FS_READ: the bin argument file and the shipped data
+data:
+  - { src: greeting.txt }
+description: "Prints where a shipped data file resolves and its first line."

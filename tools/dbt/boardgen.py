@@ -493,6 +493,32 @@ def _ledstrip_block(board: dict, lines: list[str]) -> None:
     lines.append("")
 
 
+def _ledring_block(board: dict, lines: list[str]) -> None:
+    """The strip that is a ring around the encoder (`ring:` of a `leds:` entry).
+
+    Always on, not behind the ledstrip capability: the launcher and Settings apply
+    the ring's policy without needing a strip on every board they run on, and a
+    board with no ring gets no line at all.
+    """
+    leds = board.get("leds")
+    if not isinstance(leds, list):
+        return
+    strips = [led for led in leds
+              if isinstance(led, dict) and led.get("type") in ("ws2812", "sk6812")]
+    for n, led in enumerate(strips):
+        ring = led.get("ring")
+        if not isinstance(ring, dict):
+            continue
+        lines.append("/* ----- ledring (kernel trigger on /dev/ledstrip%d) ----- */" % n)
+        lines.append('#define DUNEOS_LEDRING_DEV           "/dev/ledstrip%d"' % n)
+        lines.append("#define DUNEOS_LEDRING_SIZE          %d" % led.get("size", 1))
+        lines.append("#define DUNEOS_LEDRING_OFFSET        %d" % ring.get("offset", 0))
+        lines.append("#define DUNEOS_LEDRING_CCW           %d"
+                     % (1 if ring.get("direction", "cw") == "ccw" else 0))
+        lines.append("")
+        return
+
+
 def _storage_block(board: dict, lines: list[str]) -> None:
     has_sd = board_facts.has_sd(board)
     lines.append("/* ----- storage ----- */")
@@ -551,6 +577,7 @@ def generate(board_cfg: dict, board_name: str, capabilities: list[str]) -> str:
     _input_dev_block(b, lines)
     _i2c_block(b, lines)
     _companion_block(b, lines)
+    _ledring_block(b, lines)
 
     # Capability-gated blocks.
     if capabilities:

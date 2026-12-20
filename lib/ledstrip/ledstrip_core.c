@@ -47,20 +47,34 @@ uint32_t ledstrip_frame_us(ledstrip_chip_t chip, size_t count)
     return (uint32_t)(ns / 1000u) + c->latch_us;
 }
 
+static const uint8_t k_order_idx[6][3] = {
+    [LEDSTRIP_ORDER_GRB] = { 1, 0, 2 },
+    [LEDSTRIP_ORDER_RGB] = { 0, 1, 2 },
+    [LEDSTRIP_ORDER_BRG] = { 2, 0, 1 },
+    [LEDSTRIP_ORDER_RBG] = { 0, 2, 1 },
+    [LEDSTRIP_ORDER_GBR] = { 1, 2, 0 },
+    [LEDSTRIP_ORDER_BGR] = { 2, 1, 0 },
+};
+
+static const uint8_t *order_idx(ledstrip_order_t order)
+{
+    return k_order_idx[(unsigned)order > LEDSTRIP_ORDER_BGR ? LEDSTRIP_ORDER_GRB : order];
+}
+
 void ledstrip_permute(ledstrip_order_t order, const uint8_t rgb[3], uint8_t out[3])
 {
-    static const uint8_t idx[6][3] = {
-        [LEDSTRIP_ORDER_GRB] = { 1, 0, 2 },
-        [LEDSTRIP_ORDER_RGB] = { 0, 1, 2 },
-        [LEDSTRIP_ORDER_BRG] = { 2, 0, 1 },
-        [LEDSTRIP_ORDER_RBG] = { 0, 2, 1 },
-        [LEDSTRIP_ORDER_GBR] = { 1, 2, 0 },
-        [LEDSTRIP_ORDER_BGR] = { 2, 1, 0 },
-    };
-    const uint8_t *p = idx[(unsigned)order > LEDSTRIP_ORDER_BGR ? LEDSTRIP_ORDER_GRB : order];
+    const uint8_t *p = order_idx(order);
     out[0] = rgb[p[0]];
     out[1] = rgb[p[1]];
     out[2] = rgb[p[2]];
+}
+
+void ledstrip_unpermute(ledstrip_order_t order, const uint8_t wire[3], uint8_t rgb[3])
+{
+    const uint8_t *p = order_idx(order);
+    rgb[p[0]] = wire[0];
+    rgb[p[1]] = wire[1];
+    rgb[p[2]] = wire[2];
 }
 
 uint8_t ledstrip_scale8(uint8_t x, uint8_t s)

@@ -4,6 +4,7 @@
 
 #include "../drivers/input/drv_input_priv.h"
 #include "../drivers/backlight/backlight.h"
+#include "../drivers/led/ledtrig_input.h"
 #include "duneos/hal_time.h"
 #include "duneos/klog.h"
 #include "duneos/osal.h"
@@ -64,6 +65,7 @@ static void screen_power_task(void *arg)
     (void)arg;
     for (;;) {
         osal_sem_take(s_wake_sem, SCREEN_POWER_TICK_MS);
+        ledtrig_input_kick_service();
 
         drv_input_state_lock();
         screen_idle_transition_t tr = SCREEN_IDLE_NO_CHANGE;
@@ -77,9 +79,11 @@ static void screen_power_task(void *arg)
 
         if (tr == SCREEN_IDLE_TO_OFF) {
             panel_off();
+            ledtrig_input_screen_off();
             klog_i(TAG, "screen off");
         } else if (tr == SCREEN_IDLE_TO_ON) {
             panel_on();
+            ledtrig_input_screen_on();
             klog_i(TAG, "screen on");
         }
     }
@@ -131,6 +135,11 @@ bool screen_power_kick(bool from_isr)
     }
     osal_sem_give(s_wake_sem);
     return false;
+}
+
+bool screen_power_is_off(void)
+{
+    return s_idle.state == SCREEN_IDLE_OFF;
 }
 
 int screen_power_get_timeout(uint32_t *seconds)

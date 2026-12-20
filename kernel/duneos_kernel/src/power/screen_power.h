@@ -29,6 +29,9 @@ bool screen_power_kick(bool from_isr);
 int  screen_power_get_timeout(uint32_t *seconds);
 int  screen_power_set_timeout(uint32_t seconds);
 
+/* The panel is off. Call with drv_input's ring lock held, like decide. */
+bool screen_power_is_off(void);
+
 #else
 
 static inline void screen_power_init(void) {}
@@ -39,5 +42,6 @@ static inline bool screen_power_decide(const input_event_t *ev, bool *wake)
 static inline bool screen_power_kick(bool from_isr) { (void)from_isr; return false; }
 static inline int  screen_power_get_timeout(uint32_t *seconds) { (void)seconds; return -1; }
 static inline int  screen_power_set_timeout(uint32_t seconds) { (void)seconds; return -1; }
+static inline bool screen_power_is_off(void) { return false; }
 
 #endif

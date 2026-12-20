@@ -703,7 +703,7 @@ def test_the_tracked_capacity_files_load_and_keep_their_measured_values(tmp_path
         staged.write_text(_index_text(f"boards/{b}/ram_budget.yaml"), encoding="utf-8")
         caps[b] = rambudget.load_capacity(staged)
     sta = {b: c["network"]["modes"]["sta"] for b, c in caps.items()}
-    assert sta["m5stack-cardputer"]["internal_bytes"]["value"] == 41100
+    assert sta["m5stack-cardputer"]["internal_bytes"]["value"] == 41304
     assert sta["m5stack-cardputer"]["internal_largest_after"]["value"] == 31744
     assert sta["lilygo-t-embed-cc1101"]["internal_bytes"]["value"] == 51164
     assert sta["lilygo-t-embed-cc1101"]["internal_largest_after"]["value"] == 53248

@@ -1,15 +1,29 @@
 # Legacy audit — the 2026-09 technical debt
 
 This page is the full record of the 2026-09 legacy audit: findings LEG-01 to LEG-41, STACK-01 and
-TLSF-ARENA, with their milestones and their status. It moved here from `ROADMAP.md` section 5
+TLSF-ARENA, with their milestones and their status. It moved here from the old fifth section of the roadmap
 (DOCS-SYNC-01) to keep the roadmap under the tracked-file size bound. The text below is unchanged,
 apart from the ID count and LEG-35's board run, brought up to date.
 
-`ROADMAP.md` section 5 tracks the live status of the three rows that are still open: LEG-23,
-LEG-24 and TLSF-ARENA. Every other row here is DONE or FIXED.
+The live status of the rows that were still open on 2026-12-20 is in "Open rows" below, which moved here from the
+front page `ROADMAP.md`. Every other row here is DONE or FIXED.
 
 The LEG-17 row states the number of host C suites in `tests/host/Makefile`;
 `tools/dbt/tests/test_gates_cover.py` reads it from this page. Bump it when a suite is added.
+
+## Open rows
+
+| ID | Finding | Severity | Size | Depends on | Spec | Status |
+|---|---|---|---|---|---|---|
+| LEG-23 | No git tag across 213 commits, no VERSION and no CHANGELOG | minor | S | — | [specs/SPEC-release-01-version-and-dbt-release.md](../specs/SPEC-release-01-version-and-dbt-release.md) | DONE — version source (`DUNEOS_VERSION_STRING`) and `CHANGELOG.md`; tag `v0.5.0` pushed 2026-12-14, GitHub pre-release with both boards' images |
+| NET-STACK-01 | The socket layer hands lwIP its `api_msg` on the **calling task's stack** (`tcpip_api_call` from `vfs_socket.c` and lwIP's socket calls): a caller killed or timed out inside a socket call leaves the TCP/IP thread pointing at a dead stack, the same defect NET-CORE-01 removed from the netdev layer and the DHCP-server seam. | major | M | NET-CORE-01 | — | OPEN: recorded by NET-CORE-01 (`netdev_call` and `hal_lwip_dhcps.c` now use a driver-owned block and a sequence number); the socket layer keeps its own. |
+
+| ID | Finding | Reason |
+|---|---|---|
+| TLSF-ARENA | The app arena's own `multi_heap` (`s_app_arena_heap`, `supervisor.c`) is registered with no lock, like the per-app pools were before TLSF-01. `duneos_supervisor_arena_alloc`/`_free` run from whichever task launches (init, a shell, a handoff) and from the supervisor's reap, so two launches, or a launch and a reap, can interleave on it | Confirmed by TLSF-01, out of its scope. Needs its own lock decision: the reap must never wait on a lock a killed task held |
+| LEG-24 | `arch/riscv32/` had no `arch.cmake` and no `hal/` | Closed by PORT-P4-01: `arch.cmake` and `reloc/` exist; the portable HAL files are shared, no `hal/` needed (ADR 074). |
+
+---
 
 
 **This section speaks a different language from the phases above and below it.** A phase is a

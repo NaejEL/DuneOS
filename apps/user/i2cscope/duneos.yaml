@@ -22,9 +22,9 @@ sources:
   - $SDK/ui/ui_action_menu_draw.c
   - $SDK/i2c/smbus.c
   - $SDK/proto/i2c_decode.c
-# Runtime data pushed to the SD card on deploy (dbt creates the folder).
-# The scenario engine reads /sd/i2cscope/*.scn.
+# The scenario engine reads share/i2cscope/*.scn: in the sysbin when the profile
+# puts the app in flash, on the SD (/sd/share/i2cscope/) when it puts it there.
 data:
-  - { src: scenarios, dst: i2cscope }
+  - { src: scenarios }
 category: tools
 description: "I2C bus scanner and register scope with scripted scenarios."

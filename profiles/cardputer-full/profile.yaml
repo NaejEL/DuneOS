@@ -18,6 +18,8 @@ apps_flash:
 # flash and SD apps together, so they are there with or without a card.
 - settings
 - wifi
+# APP-DATA-01 board run: its data is in the sysbin, the SD copy overrides it.
+- test_share
 # CLI coreutils — land in /bin so the shell is useful with no SD card.
 # grep/sed/find share the ADR 036 regex engine; the rest follow ADR 033.
 - ls

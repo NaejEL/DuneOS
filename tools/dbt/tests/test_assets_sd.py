@@ -33,7 +33,10 @@ BOARDS_WITH_SPLASH = ("m5stack-cardputer", "lilygo-t-embed-cc1101")
 CACHE_IMAGES = len(icons.load_themes(REPO_ROOT)) * (len(SIZES) * 9 + 1)
 OWNER_FLASH_PROFILES = ("cardputer-default", "cardputer-full", "cardputer-net",
                         "t-embed-default", "t-embed-gfx")
+# test_share: the board-run probe of `data:` in the sysbin (APP-DATA-01 AC18/AC19); a card-less
+# board has nowhere else to hold its data, and the owner may drop it after the run.
 NON_SYSTEM_FLASH_APPS = {"splash", "launcher", "settings", "wifi", "bqinfo", "bqprov"}
+FLASH_APP_EXEMPTIONS = {"cardputer-full": {"test_share"}}
 
 
 # --- fixtures ----------------------------------------------------------------
@@ -447,7 +450,8 @@ def _system_app_names() -> set[str]:
 
 @pytest.mark.parametrize("name", OWNER_FLASH_PROFILES)
 def test_flash_holds_only_boot_critical_apps(name):
-    allowed = _system_app_names() | NON_SYSTEM_FLASH_APPS
+    allowed = (_system_app_names() | NON_SYSTEM_FLASH_APPS
+               | FLASH_APP_EXEMPTIONS.get(name, set()))
     stray = [a for a in _profile_yaml(name)["apps_flash"] if a not in allowed]
     assert stray == [], f"{name}: not boot-critical, belongs on the SD: {stray}"
 

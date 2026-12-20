@@ -1,7 +1,7 @@
 """MAGIC-01 — the hardware-literal gate over `kernel/` and `arch/`.
 
 ADR 015 and ADR 018 already forbid a board-varying constant in kernel or arch
-code; three violations landed anyway (`project/roadmap/delivered.md` §4quater). This module is the
+code; three violations landed anyway (`project/roadmap/delivered.md` section 4quater). This module is the
 check that section asked for. bspgen owns the `DUNEOS_*` macro vocabulary, so a
 board-varying quantity reaching `kernel/` or `arch/` without passing through a
 generated macro is mechanically detectable.
@@ -174,6 +174,12 @@ EXCLUDED_SEGMENTS = {
     "SPI1": _SUBSYSTEM, "SPIDEV": _SUBSYSTEM, "UART0": _SUBSYSTEM,
     "UART1": _SUBSYSTEM, "USB": _SUBSYSTEM, "WS2812": _SUBSYSTEM,
     "WIFI": _SUBSYSTEM, "BACKLIGHT": _SUBSYSTEM, "LEDSTRIP": _SUBSYSTEM, "LEDSTRIP0": _SUBSYSTEM,
+    "LEDRING": _SUBSYSTEM, "RING": _FLAG + "; DUNEOS_LEDSTRIP<n>_RING is 1 when the strip circles the encoder",
+    "STRIP": _QUALIFIER + "; DUNEOS_LEDRING_STRIP is the index of the strip that is the ring",
+    "CCW": _FLAG + "; DUNEOS_LEDRING_CCW is 1 when pixel indices run against a clockwise turn",
+    "THEME": _QUALIFIER + "; DUNEOS_LEDRING_THEME_* describe the theme table, which is the same on every board",
+    "PALS": "the theme table's rows, derived from the theme definitions and identical on every board; a table, not a quantity",
+    "DEFAULT": _QUALIFIER + "; DUNEOS_LEDRING_THEME_DEFAULT is the row of the default theme, not a board quantity",
     "COMPANION": _SUBSYSTEM, "COMPANION0": _SUBSYSTEM, "COMPANIONS": _SUBSYSTEM,
     "RADIO": _SUBSYSTEM, "NFC": _SUBSYSTEM, "AUDIO": _SUBSYSTEM,
     "CODEC": _SUBSYSTEM, "ES8311": _SUBSYSTEM, "PA": _SUBSYSTEM, "IMU": _SUBSYSTEM,

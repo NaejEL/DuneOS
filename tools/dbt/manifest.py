@@ -1,5 +1,7 @@
+import glob
 import json
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -91,9 +93,10 @@ _KNOWN_FIELDS = {
     # same field. dbt renders it into the SD icon cache under the `icon` name;
     # embedded verbatim so iconcache can render what dbt did not.
     "icon_svg",
-    # Deploy-time data: list of { src, dst } — copy app-dir files/dirs onto the
-    # SD card (dst relative to the SD root), creating folders. Lets an app ship
-    # runtime data (e.g. i2cscope scenarios → /sd/i2cscope/). dbt-only.
+    # Read-only app data: list of { src, dst? }. src is an app-relative path,
+    # $SDK/… or $ROOT/… (a file, a directory or a glob); dst is an optional
+    # sub-directory under share/<app>/. dbt installs it in the sysbin or on the
+    # SD, wherever the profile puts the app. dbt-only.
     "data",
     # ADR 026 — file-type associations: list of extensions this app opens
     # (e.g. [".vcd"]). A resolver matches a file to its handler app.
@@ -219,3 +222,154 @@ def find_apps() -> list[tuple[Path, bool]]:
                     seen.add(app_dir)
                     results.append((app_dir, _is_bin_app(app_dir)))
     return results
+
+
+# ---------------------------------------------------------------------------
+# `data:` — one data directory per app (share/<app>/)
+#
+# An app named `<app>` owns `share/<app>/`. dbt installs it where the profile
+# puts the app: in the sysbin as /share/<app>/ or on the SD as /sd/share/<app>/;
+# the app finds a file with duneos_share_path(), SD first, then flash.
+# ---------------------------------------------------------------------------
+
+SHARE = "share"
+
+# Entries written directly under share/ by the icon, theme and wallpaper pipelines.
+RESERVED_SHARE_NAMES = frozenset({"icons", "wallpapers", "themes.bin"})
+
+PLACE_SYSBIN = "sysbin"
+PLACE_SD = "sd"
+
+
+class DataError(Exception):
+    """A `data:` declaration dbt refuses."""
+
+
+def app_name_error(app: str) -> str | None:
+    if app in RESERVED_SHARE_NAMES:
+        return (f"app name '{app}' is reserved: share/{app} holds system-wide shared "
+                f"data (reserved names: {', '.join(sorted(RESERVED_SHARE_NAMES))})")
+    return None
+
+
+def _normalise_dst(dst: str, app: str) -> str:
+    where = f"`dst` '{dst}' of app '{app}'"
+    meaning = (f"`dst` is now a sub-directory under share/{app}/ (default: its root); "
+               f"dbt picks the place, flash or SD")
+    if dst == "":
+        return ""
+    if dst.startswith("/") or re.match(r"^[A-Za-z]:", dst):
+        raise DataError(f"{where} is absolute: {meaning}")
+    parts = dst.rstrip("/").split("/")
+    if parts[0] == "sd":
+        raise DataError(f"{where} starts with 'sd/': {meaning}")
+    if ".." in parts:
+        raise DataError(f"{where} contains '..': {meaning}")
+    if any(p in ("", ".") for p in parts):
+        raise DataError(f"{where} has an empty or '.' component: {meaning}")
+    if "/".join(parts) == app:
+        raise DataError(f"{where} repeats the app's own name: the data already lands "
+                        f"in share/{app}/, so drop `dst` or name a sub-directory")
+    return "/".join(parts)
+
+
+def _files_under(root: Path) -> list[tuple[Path, str]]:
+    return [(p, p.relative_to(root).as_posix())
+            for p in sorted(root.rglob("*")) if p.is_file()]
+
+
+def _expand_data_src(src: str, app_dir: Path, app: str) -> list[tuple[Path, str]]:
+    from .builder import resolve_source
+    try:
+        base = resolve_source(src, app_dir)
+    except SystemExit as exc:
+        raise DataError(f"app '{app}': data src '{src}': {exc}") from exc
+    if base.is_dir():
+        return _files_under(base)
+    if base.is_file():
+        return [(base, base.name)]
+    out: list[tuple[Path, str]] = []
+    for match in sorted(glob.glob(str(base), recursive=True)):
+        path = Path(match)
+        if path.is_dir():
+            out += _files_under(path)
+        elif path.is_file():
+            out.append((path, path.name))
+    return out
+
+
+def resolve_data(app_dir: Path, manifest: dict) -> list[tuple[Path, str]]:
+    """[(source file, path relative to share/<app>/)] for the app's `data:`, sorted
+    by destination. Raises DataError for a declaration dbt refuses."""
+    entries = manifest.get("data")
+    if not entries:
+        return []
+    app = str(manifest.get("name", Path(app_dir).name))
+    if not isinstance(entries, list):
+        raise DataError(f"app '{app}': `data` must be a list of {{src, dst}} entries")
+    taken: dict[str, Path] = {}
+    for entry in entries:
+        if (not isinstance(entry, dict) or not isinstance(entry.get("src"), str)
+                or not entry["src"].strip()):
+            raise DataError(f"app '{app}': each `data` entry needs a `src` string, "
+                            f"got {entry!r}")
+        unknown = sorted(set(entry) - {"src", "dst"})
+        if unknown:
+            raise DataError(f"app '{app}': unknown `data` key(s): {', '.join(unknown)}")
+        dst_raw = entry.get("dst", "")
+        if not isinstance(dst_raw, str):
+            raise DataError(f"app '{app}': `dst` must be a string")
+        dst = _normalise_dst(dst_raw.strip(), app)
+        src = entry["src"].strip()
+        files = _expand_data_src(src, Path(app_dir), app)
+        if not files:
+            raise DataError(f"app '{app}': data src '{src}' matches nothing")
+        for path, rel in files:
+            dest = f"{dst}/{rel}" if dst else rel
+            if dest in taken:
+                raise DataError(f"app '{app}': two `data` entries produce "
+                                f"share/{app}/{dest} ({taken[dest]} and {path})")
+            taken[dest] = path
+    return [(path, dest) for dest, path in sorted(taken.items())]
+
+
+def data_errors(app: str, app_dir: Path, manifest: dict) -> list[str]:
+    out = []
+    bad = app_name_error(app)
+    if bad:
+        out.append(bad)
+    try:
+        resolve_data(app_dir, manifest)
+    except DataError as exc:
+        out.append(str(exc))
+    return out
+
+
+def data_bytes(app_dir: Path, manifest: dict) -> int:
+    return sum(p.stat().st_size for p, _ in resolve_data(app_dir, manifest))
+
+
+def data_placement(profile: dict, app: str) -> str | None:
+    """Where the profile puts an app's data: the sysbin, the SD, or nowhere."""
+    if app in profile.get("apps_flash", []):
+        return PLACE_SD if app in profile.get("data_on_sd", []) else PLACE_SYSBIN
+    if app in profile.get("apps_sd", []):
+        return PLACE_SD
+    return None
+
+
+def stage_data(root: Path, app: str, files: list[tuple[Path, str]]) -> int:
+    """Copy `files` to <root>/share/<app>/<rel>; returns how many."""
+    for path, rel in files:
+        dest = Path(root) / SHARE / app / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, dest)
+    return len(files)
+
+
+def data_owner(rel: str) -> str | None:
+    """The app a card path belongs to: share/<app>/... outside the reserved names."""
+    parts = rel.split("/")
+    if len(parts) >= 3 and parts[0] == SHARE and parts[1] not in RESERVED_SHARE_NAMES:
+        return parts[1]
+    return None
