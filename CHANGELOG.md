@@ -73,6 +73,18 @@ change ([release process](docs/dev/release.md)).
 
 - 24.12: termios on `/dev/uart*` and `/dev/ttyUSB0`. `<termios.h>` compiles in an app, with Linux's values (`B115200` is `010002`, custom rates such as 256000 through `BOTHER` and `c_ospeed`), and libdune implements `tcgetattr`, `tcsetattr`, `cfgetispeed`, `cfgetospeed`, `cfsetispeed`, `cfsetospeed`, `cfsetspeed`, `cfmakeraw`, `tcflush` and `tcdrain`. `tcsetattr` changes the live line (rate, size, parity, stop bits) until reboot; the board's `default_baud` is the boot value. A `read()` still returns within 100 ms whatever `VMIN` and `VTIME` say. The LD2450 library sets its 256000 8N1 line itself. No ABI change.
 
+## [0.13.0]
+
+Kernel ABI 13.
+
+### Added
+
+- NET-CORE-01: one network-interface layer under every link. WiFi station (`wlan0`), the soft access point (`ap0`) and, when lwIP has one, its loopback (`lo`, read-only) are named interfaces; the kernel owns their addresses, flags, metric and default route, and apps read and set them with Linux's interface ioctls on any socket (`SIOCGIFFLAGS`, `SIOCGIFADDR`/`SIOCSIFADDR`, netmask, MTU, hardware address, metric, `SIOCADDRT`/`SIOCDELRT`) plus `getifaddrs`, `freeifaddrs`, `if_nametoindex` and `if_indextoname`. DuneOS requests at `SIOCDEVPRIVATE` select the address method (none, DHCP, static), run a DHCP server per interface and read its leases. Reading needs `NET`; changing needs the new permission `NET_ADMIN` (bit 14), judged at call time. `ifconfig` lists every interface from `getifaddrs`, with its counters and the default route; it has no setting form. `duneos_wifi_ap_start` accepts `DUNEOS_WIFI_AP_LINK_ONLY`, and the station no longer forces itself as the default route. **ABI 13.**
+
+### Fixed
+
+- A request handed to the TCP/IP thread no longer lives on the caller's stack: a caller that timed out or was killed mid-request left the stack pointing at freed memory. Requests are driver-owned, bounded and completed by sequence number.
+
 ## [0.12.0]
 
 Kernel ABI 12.

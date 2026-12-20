@@ -779,6 +779,7 @@ phase. Every row is DONE or FIXED except the three below, whose live status is t
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
 | LEG-23 | No git tag across 213 commits, no VERSION and no CHANGELOG | minor | S | — | [specs/SPEC-release-01-version-and-dbt-release.md](specs/SPEC-release-01-version-and-dbt-release.md) | DONE — version source (`DUNEOS_VERSION_STRING`) and `CHANGELOG.md`; tag `v0.5.0` pushed 2026-12-14, GitHub pre-release with both boards' images |
+| NET-STACK-01 | The socket layer hands lwIP its `api_msg` on the **calling task's stack** (`tcpip_api_call` from `vfs_socket.c` and lwIP's socket calls): a caller killed or timed out inside a socket call leaves the TCP/IP thread pointing at a dead stack, the same defect NET-CORE-01 removed from the netdev layer and the DHCP-server seam. | major | M | NET-CORE-01 | — | OPEN: recorded by NET-CORE-01 (`netdev_call` and `hal_lwip_dhcps.c` now use a driver-owned block and a sequence number); the socket layer keeps its own. |
 
 | ID | Finding | Reason |
 |---|---|---|
@@ -1919,6 +1920,32 @@ def setup_cmake() -> Path: ...                 # the file the root CMakeLists.tx
 - [x] **The Phase 29 RP2040 rebuild can start** without touching the kernel core code or dbt — only adding `tools/dbt/toolchain/pico_sdk.py` + `arch/arm_cortex_m/`.
 
 > **Estimated cost**: one week of focused work. Much mechanical refactoring (sed + grep), little design. The real complexity is in the root CMakeLists.txt dispatch (front 2), which mixes two incompatible build systems.
+
+---
+
+### Phase 34 — Network stack and wireless links — HIGH PRIORITY (owner, 2026-12-20)
+
+The network stack was left behind for too long. The model is Linux's: the kernel exposes link-agnostic
+interfaces and mechanisms, userspace daemons and declarative config files hold the policy, apps are plain
+socket programs that never know which link a client came through. WIFI-AP-01's app-owned access point is an
+interim API; its AP-specific board runs are replaced by NET-SVC-01's.
+
+Specified, in order:
+
+- [~] **NET-CORE-01** — delivered on the host and build gates (**ABI 13**, [ADR 079](docs/adr/079-network-interfaces-netdev-layer.md)); board runs open (§6 "Pending board runs"): LEG-37 on both boards and the Guition, the AP kill loop (`tests/board/net-core-01-kill-loop.yaml`) and the RAM record. Generic network interfaces (`wlan0`, `ap0`, `eth0`, `lo`), Linux `SIOC*` ioctls, per-interface addressing and default route, `NET_ADMIN` permission, the dead-stack fix of a caller killed in a TCP/IP request ([spec](specs/SPEC-net-core-01-netdev-layer.md)).
+- [ ] **NET-SVC-01** — declarative network config under `/etc` overridable in `/data`, a station daemon and a hostapd-like AP daemon, the `ap` command and the Settings panel; STA, AP, STA+AP are configuration ([spec](specs/SPEC-net-svc-01-network-mode-and-web-services.md)).
+- [ ] **NET-CORE-02** — Ethernet on the same layer, one TCP/IP start; needs the kincony-A16 on the bench ([spec](specs/SPEC-net-core-02-ethernet-on-netdev.md)).
+
+To specify, roughly in this order:
+
+- [ ] **TLS** — mbedTLS behind an SDK/kernel seam, a certificate store, HTTPS and MQTT over TLS clients, time sync (SNTP) as its prerequisite.
+- [ ] **Name services** — DNS resolver API, mDNS (`<board>.local`) and service discovery.
+- [ ] **Application protocols in the SDK** — HTTP client, MQTT client, WebSocket, an optional web portal service that gathers app backends under one address.
+- [ ] **IPv6**, then **NAT / forwarding and a packet filter** between interfaces (uplink + AP for clients).
+- [ ] **Network update** — fetch and install a signed image or app over the network (ties to Phase 32 signatures).
+- [ ] **Bluetooth** — BLE (GATT server/client, advertising, HID) and Classic on the ESP32, then nRF52 boards (owner has some); a link-agnostic `/dev` or socket shape decided by its own ADR.
+- [ ] **LoRa** — SX127x/SX126x drivers (`/dev` radio node, the CC1101 precedent), then LoRaWAN; owner has boards.
+- [ ] **Other links** — cellular modem over PPP, USB networking (CDC-NCM/ECM), each a link driver on NET-CORE-01's layer.
 
 ---
 

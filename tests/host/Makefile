@@ -30,7 +30,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_shell_complete test_shell_complete_sh test_shell_script test_shell_script_full test_shell_handoff test_shell_handoff_full test_shell_jobs test_tmpfs_control test_bin_noargs \
            test_twdt_report test_gfx_band test_klog_ring \
-           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_drv_wifi test_wifi_ap test_httpd test_psk_file test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_boot_core_hold_low test_ip5306 test_btn_gpio_pullup test_btn_gpio_nopullup test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash posix_suite/test_psx_harness
+           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_netdev test_netdev_layout test_lwip_dhcps test_netdev_ifconfig test_drv_wifi test_wifi_ap test_httpd test_psk_file test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_boot_core_hold_low test_ip5306 test_btn_gpio_pullup test_btn_gpio_nopullup test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash posix_suite/test_psx_harness
 
 # WIFI-BLOB-02
 TESTS += test_osal_evgrp test_osal_utimer test_osal_misc
@@ -64,7 +64,7 @@ TESTS += test_rf_tx_pack test_sub_rolling test_sub_decode test_sub_encode test_s
 # The conformance suite's host oracle: every area app of apps/user/posix_suite built
 # against the host libc through the harness. A case that is not board-only must PASS.
 PSX_DIR   := $(ROOT)/apps/user/posix_suite
-PSX_AREAS := threads sync time timeconv fs fdio signals spawn sockets libc libcfmt mathexp mathpow mathsin mathatan mathhyp mathahyp mathsinf mathhypf mathspecial mathgamma mathlgamma mathexpf mathspecialf mathround matharith
+PSX_AREAS := threads sync time timeconv fs fdio signals spawn sockets ifaces libc libcfmt mathexp mathpow mathsin mathatan mathhyp mathahyp mathsinf mathhypf mathspecial mathgamma mathlgamma mathexpf mathspecialf mathround matharith
 PSX_BINS  := $(addprefix posix_suite/run_,$(PSX_AREAS))
 # glibc's fortified write() is warn_unused_result; the harness writes to stdout and has
 # nothing to do on a short write, and its sources are digested into the board results.
@@ -410,13 +410,48 @@ test_wifi_survey: test_wifi_survey.c $(ROOT)/apps/system/wifi_daemon/wifi_survey
                   $(KINC)/duneos/wifi.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/wifi_daemon -I$(KINC) test_wifi_survey.c -o $@
 
-# N3: the WiFi STA interface glue, compiled from the shipped source against a
-# fake lwIP (stubs/lwip) and a fake hal_wifi seam defined in the test.
+# N3: the WiFi STA link driver on the netdev registry, compiled from the shipped
+# sources against a simulated lwIP (stubs/lwip) and a fake hal_wifi seam defined in the test.
+NETDEV_SRC := $(KSRC)/drivers/net/netdev.c
+NETDEV_DEPS := $(NETDEV_SRC) $(KINC)/duneos/netdev.h $(KINC)/duneos/net.h $(KINC)/duneos/hal_lwip.h \
+               stubs/lwip/lwip_sim.c stubs/lwip/lwip_sim.h stubs/lwip/lwip_fake.h
+LWIP_SIM := stubs/lwip/lwip_sim.c
+
 test_wifi_netif: test_wifi_netif.c $(KSRC)/drivers/net/wifi_netif.c \
                  $(KSRC)/drivers/net/wifi_netif.h $(KSRC)/osal_pthread.c \
-                 $(KINC)/duneos/hal_wifi.h stubs/lwip/lwip_fake.h tassert.h
+                 $(KINC)/duneos/hal_wifi.h $(NETDEV_DEPS) tassert.h
 	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -I$(KSRC)/drivers/net test_wifi_netif.c \
-	    $(KSRC)/drivers/net/wifi_netif.c $(KSRC)/osal_pthread.c -o $@
+	    $(KSRC)/drivers/net/wifi_netif.c $(NETDEV_SRC) $(LWIP_SIM) $(KSRC)/osal_pthread.c -o $@
+
+# NET-CORE-01: the registry (netdev.c) and its userspace face (netdev_ioctl.c) from the shipped
+# sources, against the simulated lwIP, fake links and a fake DHCP-server seam. The two waits are
+# shortened so the abandoned-request cases finish in milliseconds.
+test_netdev: test_netdev.c $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c $(OSAL_SRC) $(OSAL_HDR) \
+             $(NETDEV_DEPS) $(KINC)/duneos/supervisor.h tassert.h
+	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -DNETDEV_CALL_TIMEOUT_MS=150 -DNETDEV_SLOT_WAIT_MS=40 \
+	    test_netdev.c $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c $(LWIP_SIM) $(OSAL_SRC) -o $@
+
+# NET-CORE-01: the app headers' struct ifreq, ifaddrs and rtentry against the kernel's, size and offset
+# by size and offset. The POSIX headers come first on the include path: <net/if.h> is the app's.
+test_netdev_layout: test_netdev_layout.c $(ROOT)/sdk/net/include/posix/net/if.h \
+                    $(ROOT)/sdk/net/include/posix/ifaddrs.h $(ROOT)/sdk/net/include/posix/net/route.h \
+                    $(KINC)/duneos/net.h $(KINC)/duneos/socket.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include/posix -I$(KINC) test_netdev_layout.c -o $@
+
+# NET-CORE-01: the shipped ESP-IDF DHCP-server glue against a stub dhcpserver and the simulated
+# TCP/IP thread: one server per interface, no caller memory handed to lwIP, an abandoned request.
+test_lwip_dhcps: test_lwip_dhcps.c $(ROOT)/arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c \
+                 $(KINC)/duneos/hal_lwip.h stubs/dhcpserver/dhcpserver.h \
+                 stubs/dhcpserver/dhcpserver_options.h $(NETDEV_DEPS) $(OSAL_SRC) tassert.h
+	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -DHAL_LWIP_CALL_TIMEOUT_MS=150 \
+	    -DHAL_LWIP_SLOT_WAIT_MS=40 test_lwip_dhcps.c \
+	    $(ROOT)/arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c $(LWIP_SIM) $(OSAL_SRC) -o $@
+
+# NET-CORE-01: ifconfig's pure formatting unit, compiled as shipped.
+test_netdev_ifconfig: test_netdev_ifconfig.c $(ROOT)/apps/system/bin/ifconfig/ifconfig_fmt.c \
+                   $(ROOT)/apps/system/bin/ifconfig/ifconfig_fmt.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/bin/ifconfig test_netdev_ifconfig.c \
+	    $(ROOT)/apps/system/bin/ifconfig/ifconfig_fmt.c -o $@
 
 test_twdt_report: test_twdt_report.c $(KSRC)/twdt_report.c $(KINC)/duneos/twdt_report.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_twdt_report.c $(KSRC)/twdt_report.c -o $@
@@ -1047,10 +1082,10 @@ test_drv_wifi: test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c \
                $(KSRC)/drivers/net/wifi_netif.c $(KSRC)/drivers/net/wifi_netif.h \
                $(KSRC)/drivers/net/wifi_ap_netif.c $(KSRC)/drivers/net/wifi_ap_netif.h \
                $(OSAL_NOMEM_OBJ) $(KINC)/duneos/hal_wifi.h $(KINC)/duneos/hal_lwip.h \
-               $(KINC)/duneos/wifi.h stubs/lwip/lwip_fake.h tassert.h
+               $(KINC)/duneos/wifi.h $(NETDEV_DEPS) tassert.h
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -Istubs -I$(KINC) -I$(KSRC)/drivers/net \
 	    test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
-	    $(KSRC)/drivers/net/wifi_ap_netif.c $(OSAL_NOMEM_OBJ) -o $@
+	    $(KSRC)/drivers/net/wifi_ap_netif.c $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) -o $@
 
 # WIFI-AP-01: the soft-AP state machine and its lwIP interface, from the shipped sources, against
 # a fake lwIP, a fake hal_wifi, a fake DHCP seam and a fake pid.
@@ -1058,10 +1093,11 @@ test_wifi_ap: test_wifi_ap.c $(KSRC)/drivers/net/drv_wifi.c \
               $(KSRC)/drivers/net/wifi_netif.c $(KSRC)/drivers/net/wifi_netif.h \
               $(KSRC)/drivers/net/wifi_ap_netif.c $(KSRC)/drivers/net/wifi_ap_netif.h \
               $(OSAL_NOMEM_OBJ) $(KINC)/duneos/hal_wifi.h $(KINC)/duneos/hal_lwip.h \
-              $(KINC)/duneos/wifi.h stubs/lwip/lwip_fake.h tassert.h
+              $(KINC)/duneos/wifi.h $(NETDEV_DEPS) tassert.h
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -Istubs -I$(KINC) -I$(KSRC)/drivers/net \
 	    test_wifi_ap.c $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
-	    $(KSRC)/drivers/net/wifi_ap_netif.c $(OSAL_NOMEM_OBJ) -o $@
+	    $(KSRC)/drivers/net/wifi_ap_netif.c $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c \
+	    $(LWIP_SIM) $(OSAL_NOMEM_OBJ) -o $@
 
 # WIFI-AP-01: the SDK HTTP server's parser and formatter (no socket call), and the passphrase file
 # reader. httpd.c is compiled with HTTPD_PURE_ONLY, so the socket glue is not in this binary.
@@ -1081,12 +1117,12 @@ test_wifi_hosted: test_wifi_hosted.c $(ROOT)/arch/xtensa_esp32s3/hal/hal_wifi_ho
                   $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
                   $(KSRC)/drivers/net/wifi_netif.h $(KSRC)/drivers/net/wifi_ap_netif.c \
                   $(KSRC)/drivers/net/wifi_ap_netif.h $(OSAL_NOMEM_OBJ) $(KINC)/duneos/hal_wifi.h \
-                  $(KINC)/duneos/hal_lwip.h $(KINC)/duneos/wifi.h stubs/lwip/lwip_fake.h \
+                  $(KINC)/duneos/hal_lwip.h $(KINC)/duneos/wifi.h $(NETDEV_DEPS) \
                   $(wildcard stubs_hosted/*.h stubs_hosted/*/*.h) tassert.h
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -Istubs_hosted -Istubs -I$(KINC) \
 	    -I$(KSRC)/drivers/net test_wifi_hosted.c $(KSRC)/drivers/net/drv_wifi.c \
 	    $(KSRC)/drivers/net/wifi_netif.c $(KSRC)/drivers/net/wifi_ap_netif.c \
-	    $(OSAL_NOMEM_OBJ) -o $@
+	    $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) -o $@
 
 test_osal_sem: test_osal_sem.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
 	$(CC) $(CFLAGS) -pthread -I$(KINC) test_osal_sem.c $(OSAL_SRC) -o $@
@@ -1401,16 +1437,24 @@ test_vfs_dispatch: test_vfs_dispatch.c $(VFS_DIR)/vfs_dispatch.c $(VFS_DIR)/vfs_
 	$(CC) $(CFLAGS) -pthread -I$(KINC) test_vfs_dispatch.c $(VFS_DIR)/vfs_dispatch.c \
 	    $(VFS_DIR)/vfs_mount.c $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c $(OSAL_SRC) -o $@
 
+# The registry for test_vfs_socket, which fakes duneos_net_stack_up itself to test a socket opened
+# before the stack is up: the registry's own is renamed in this object only.
+NETDEV_SOCK_OBJ := netdev_for_socket.o
+$(NETDEV_SOCK_OBJ): $(NETDEV_DEPS)
+	$(CC) $(CFLAGS) -Istubs -I$(KINC) -Dduneos_net_stack_up=netdev_registry_stack_up -c $(NETDEV_SRC) -o $@
+
 # VFS-NATIVE-01 S3: the SHIPPED vfs_socket.c on the real dispatch, tables and wait
 # queues, over a fake lwIP (stubs/lwip); the allocator is counted through --wrap.
 test_vfs_socket: test_vfs_socket.c $(VFS_DIR)/vfs_socket.c $(VFS_DIR)/vfs_dispatch.c \
                  $(VFS_DIR)/vfs_mount.c $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c \
                  $(OSAL_SRC) $(OSAL_HDR) $(VFS_HDR) $(KINC)/duneos/vfs_socket.h \
                  stubs/lwip/sockets.h stubs/lwip/api.h stubs/lwip/netdb.h stubs/lwip/priv/sockets_priv.h \
-                 $(KINC)/duneos/net_stack.h $(KINC)/duneos/supervisor_policy.h tassert.h
+                 $(KINC)/duneos/net_stack.h $(KINC)/duneos/supervisor_policy.h $(NETDEV_DEPS) \
+                 $(KSRC)/drivers/net/netdev_ioctl.c $(NETDEV_SOCK_OBJ) tassert.h
 	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc \
 	    test_vfs_socket.c $(VFS_DIR)/vfs_socket.c $(VFS_DIR)/vfs_dispatch.c \
-	    $(VFS_DIR)/vfs_mount.c $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c $(OSAL_SRC) -o $@
+	    $(VFS_DIR)/vfs_mount.c $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c \
+	    $(NETDEV_SOCK_OBJ) $(KSRC)/drivers/net/netdev_ioctl.c $(LWIP_SIM) $(OSAL_SRC) -o $@
 
 # VFS-NATIVE-01 S2: the SHIPPED vfs_dev.c, #included, mounted on the real dispatch
 # (mount, fd and wait tables) with fake drivers: the open/read/write path, select
@@ -1463,10 +1507,14 @@ fuzz-run: fuzz_elf_validate test_elf_validate
 
 clean:
 	rm -rf posix_suite/scratch
-	rm -f $(PSX_BINS) irdb_corpus lfs_core.o lfs_util.o osal_pthread_nomem.o bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
+	rm -f $(PSX_BINS) irdb_corpus lfs_core.o lfs_util.o osal_pthread_nomem.o netdev_for_socket.o bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
 	      elf_scan_*/* appmeta_*/* \
 	      .fuzzprobe .fuzzprobe.c fuzz_ran.marker
 	rm -rf $(FUZZ_CORPUS) $(FUZZ_ARTIFACTS) elf_scan_* appmeta_*
+
+# One suite: make run-test_netdev builds it and runs it.
+run-%: %
+	./$*
 
 .PHONY: all test clean fuzz fuzz-run irdb-corpus
 

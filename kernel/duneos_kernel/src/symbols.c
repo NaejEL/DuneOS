@@ -54,6 +54,22 @@ int duneos_eth_get_info(duneos_net_info_t *info) { (void)info; return -ENODEV; }
 #ifndef CONFIG_DUNEOS_DRV_WIFI
 int duneos_wifi_get_info(duneos_net_info_t *info);
 int duneos_wifi_get_info(duneos_net_info_t *info) { (void)info; return -ENODEV; }
+
+/* No network layer on this board: no interface to list. */
+int duneos_getifaddrs(struct duneos_ifaddrs **ifap)
+{
+    if (!ifap) { errno = EFAULT; return -1; }
+    *ifap = NULL;
+    return 0;
+}
+void duneos_freeifaddrs(struct duneos_ifaddrs *ifa) { (void)ifa; }
+unsigned duneos_if_nametoindex(const char *name) { (void)name; return 0; }
+char *duneos_if_indextoname(unsigned index, char *name)
+{
+    (void)index; (void)name;
+    errno = ENXIO;
+    return NULL;
+}
 #endif
 
 /*
@@ -1019,6 +1035,13 @@ static const duneos_symbol_t s_symbol_table[] = {
      * board, then report the interface down instead of failing to start. */
     SYM_P("duneos_wifi_get_info",        duneos_wifi_get_info,        DUNEOS_PERM_NET),
     SYM_P("duneos_eth_get_info",         duneos_eth_get_info,         DUNEOS_PERM_NET),
+
+    /* Interface enumeration (ADR 079) — always exported, an empty list when the
+     * board has no network layer, so ifconfig loads everywhere. */
+    SYM_P("getifaddrs",                  duneos_getifaddrs,           DUNEOS_PERM_NET),
+    SYM_P("freeifaddrs",                 duneos_freeifaddrs,          DUNEOS_PERM_NET),
+    SYM_P("if_nametoindex",              duneos_if_nametoindex,       DUNEOS_PERM_NET),
+    SYM_P("if_indextoname",              duneos_if_indextoname,       DUNEOS_PERM_NET),
 
     /* Sentinel */
     { NULL, NULL, 0 },

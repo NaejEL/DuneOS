@@ -1086,6 +1086,13 @@
     "freeaddrinfo"
    ]
   },
+  "freeifaddrs": {
+   "compiles": true,
+   "declared_by": "ifaddrs.h",
+   "undefined": [
+    "freeifaddrs"
+   ]
+  },
   "freelocale": {
    "compiles": true,
    "declared_by": "locale.h",
@@ -1315,6 +1322,13 @@
     "getenv"
    ]
   },
+  "getifaddrs": {
+   "compiles": true,
+   "declared_by": "ifaddrs.h",
+   "undefined": [
+    "getifaddrs"
+   ]
+  },
   "getline": {
    "compiles": true,
    "declared_by": "stdio.h",
@@ -1416,6 +1430,20 @@
    "declared_by": "math.h",
    "undefined": [
     "hypotl"
+   ]
+  },
+  "if_indextoname": {
+   "compiles": true,
+   "declared_by": "net/if.h",
+   "undefined": [
+    "if_indextoname"
+   ]
+  },
+  "if_nametoindex": {
+   "compiles": true,
+   "declared_by": "net/if.h",
+   "undefined": [
+    "if_nametoindex"
    ]
   },
   "ilogb": {

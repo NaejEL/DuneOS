@@ -1,9 +1,10 @@
 #pragma once
 
 /*
- * Host stand-in for the slice of lwIP wifi_netif.c uses. The behaviour behind
- * these declarations lives in test_wifi_netif.c, which is what drives the
- * interface the way the TCP/IP thread would.
+ * Host stand-in for the slice of lwIP the netdev registry and the WiFi link drivers
+ * use. The behaviour behind these declarations is lwip_sim.c, which plays the TCP/IP
+ * thread: a request runs at once on the caller's thread, or is queued until the test
+ * runs it (lwip_sim.defer).
  */
 
 #include <stdint.h>
@@ -56,6 +57,7 @@ struct netif {
     uint8_t flags;
     char name[2];
     int up, link_up;
+    void *state;
 };
 
 #define netif_is_up(n)         ((n)->up)
@@ -86,13 +88,25 @@ typedef err_t (*netif_input_fn)(struct pbuf *, struct netif *);
 err_t etharp_output(struct netif *, struct pbuf *, const ip4_addr_t *);
 err_t tcpip_input(struct pbuf *p, struct netif *inp);
 
-err_t netifapi_netif_add(struct netif *n, const ip4_addr_t *ip,
-                         const ip4_addr_t *mask, const ip4_addr_t *gw,
-                         void *state, netif_init_fn init, netif_input_fn input);
-err_t netifapi_netif_set_default(struct netif *n);
-err_t netifapi_netif_set_up(struct netif *n);
-err_t netifapi_netif_set_link_up(struct netif *n);
-err_t netifapi_netif_set_link_down(struct netif *n);
-err_t netifapi_netif_remove(struct netif *n);
-err_t netifapi_dhcp_start(struct netif *n);
-err_t netifapi_dhcp_release_and_stop(struct netif *n);
+struct netif *netif_add(struct netif *n, const ip4_addr_t *ip, const ip4_addr_t *mask,
+                        const ip4_addr_t *gw, void *state, netif_init_fn init,
+                        netif_input_fn input);
+void netif_remove(struct netif *n);
+struct netif *netif_find(const char *name);
+extern struct netif *netif_default;
+void netif_set_default(struct netif *n);
+void netif_set_up(struct netif *n);
+void netif_set_link_up(struct netif *n);
+void netif_set_link_down(struct netif *n);
+void netif_set_addr(struct netif *n, const ip4_addr_t *ip, const ip4_addr_t *mask,
+                    const ip4_addr_t *gw);
+void netif_set_gw(struct netif *n, const ip4_addr_t *gw);
+err_t dhcp_start(struct netif *n);
+void  dhcp_release_and_stop(struct netif *n);
+
+typedef void (*tcpip_callback_fn)(void *ctx);
+err_t tcpip_callback(tcpip_callback_fn fn, void *ctx);
+
+struct tcpip_api_call_data { err_t err; void *sem; };
+typedef err_t (*tcpip_api_call_fn)(struct tcpip_api_call_data *call);
+err_t tcpip_api_call(tcpip_api_call_fn fn, struct tcpip_api_call_data *call);
