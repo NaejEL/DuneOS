@@ -23302,6 +23302,21 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_STOP_GRACE_MS",
+   "src": "specs/SPEC-bala-01-balancing-app.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_select",
+   "src": "specs/SPEC-bala-01-balancing-app.md"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_attr_setstacksize",
+   "src": "specs/SPEC-bala-01-balancing-app.md"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "specs/SPEC-ble-01-measure-ble-cost.md"
   },
@@ -54577,6 +54592,7 @@
    "specs/SPEC-assets-01-flash-minimal-sd-assets.md",
    "specs/SPEC-audio-01-i2s-audio.md",
    "specs/SPEC-audio-02-universal-player.md",
+   "specs/SPEC-bala-01-balancing-app.md",
    "specs/SPEC-ble-01-measure-ble-cost.md",
    "specs/SPEC-brick-01-no-unrecoverable-board.md",
    "specs/SPEC-cc1101-01-subghz-scan.md",
