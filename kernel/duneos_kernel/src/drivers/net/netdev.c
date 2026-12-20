@@ -876,6 +876,7 @@ int netdev_info(int h, netdev_info_t *out)
 
     unsigned f = 0;
     if (s->present) f |= DUNEOS_IFF_UP;
+    if (s->admin_down) f |= DUNEOS_IFF_ADMIN_DOWN;
     if (s->carrier) f |= DUNEOS_IFF_RUNNING;
     if (s->type == NETDEV_LOOPBACK)
         f |= DUNEOS_IFF_LOOPBACK;

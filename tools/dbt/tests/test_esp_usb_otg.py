@@ -54,7 +54,8 @@ def test_no_port_listing_means_no_special_flags():
 def test_reset_args():
     assert _resolve(OTG_PORT).reset_args() == ROM_FLAGS
     assert _resolve(OTG_PORT).reset_args(after="no-reset")[-1] == "no-reset"
-    assert _resolve(JTAG_PORT).reset_args() == []
+    assert _resolve(JTAG_PORT).reset_args() == ["--after", "watchdog-reset"]
+    assert _resolve(JTAG_PORT).reset_args(after="no-reset") == ["--after", "no-reset"]
 
 
 def test_sysbin_write_carries_the_flags_before_the_subcommand():
@@ -66,9 +67,9 @@ def test_sysbin_write_carries_the_flags_before_the_subcommand():
 
 
 def test_sysbin_write_on_an_ordinary_port_is_unchanged():
-    cmd = ESP_IDF._write_flash_cmd("esptool", JTAG_PORT, 460800, 0x190000,
-                                    Path("sysbin.bin"), _resolve(JTAG_PORT).reset_args())
-    assert cmd == ["esptool", "--port", JTAG_PORT, "--baud", "460800",
+    cmd = ESP_IDF._write_flash_cmd("esptool", "/dev/ttyS0", 460800, 0x190000,
+                                    Path("sysbin.bin"), _resolve("/dev/ttyS0").reset_args())
+    assert cmd == ["esptool", "--port", "/dev/ttyS0", "--baud", "460800",
                    "write_flash", "0x190000", "sysbin.bin"]
 
 
@@ -118,6 +119,6 @@ def test_kernel_flash_on_an_ordinary_port_still_uses_idf_py(monkeypatch, tmp_pat
     monkeypatch.setattr(ESP_IDF, "find_toolchain_root", lambda: tmp_path)
     monkeypatch.setattr(ESP_IDF, "_run_idf",
                         lambda root, args, **kw: seen.setdefault("args", args) and 0)
-    ESP_IDF.flash_kernel(tmp_path, JTAG_PORT, 460800,
-                         _resolve(JTAG_PORT).reset_args())
-    assert seen["args"] == ["-B", str(tmp_path), "-p", JTAG_PORT, "flash"]
+    ESP_IDF.flash_kernel(tmp_path, "/dev/ttyS0", 460800,
+                         _resolve("/dev/ttyS0").reset_args())
+    assert seen["args"] == ["-B", str(tmp_path), "-p", "/dev/ttyS0", "flash"]

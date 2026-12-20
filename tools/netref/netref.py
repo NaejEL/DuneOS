@@ -12,7 +12,9 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 sys.path.insert(0, str(HERE.parent))
 
+from dbt import serial_ports  # noqa: E402
 from dbt.toolchain import _esp_idf_env as idf  # noqa: E402
+from dbt.toolchain import esp_idf as esp_idf_plugin  # noqa: E402
 
 # The keys that shape the network stacks' RAM. Everything else of DuneOS's configuration (drivers,
 # partitions, console) is not part of what the comparison measures.
@@ -74,6 +76,14 @@ def build_args(build: Path, defaults: Path, mode: str) -> list[str]:
             "-D", f"NETREF_MODE={mode}"]
 
 
+def reset_flags(port: str, records=None) -> list[str]:
+    """esptool's reset options for `port`, the ones dbt's own flashes use: a USB-Serial-JTAG
+    chip leaves through a watchdog reset, because the default hard reset can leave it in its ROM
+    loader with USB protocol errors, and only a manual reset recovers it."""
+    found = serial_ports.list_records() if records is None else records
+    return serial_ports.resolve_port(found, port, None, None, "posix").reset_args()
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--board", required=True, help="a board under boards/ (its generated files must exist)")
@@ -103,12 +113,18 @@ def main() -> int:
         defaults.write_text(derived_defaults(args.board) + console_defaults(board_target(args.board)),
                             encoding="utf-8")
 
-        steps = [["build"]] if args.build_only else [["build"], ["-p", args.port, "flash"]]
-        for step in steps:
-            if subprocess.run(idf_py + build_args(build, defaults, mode) + step, env=env).returncode != 0:
-                return 1
+        if subprocess.run(idf_py + build_args(build, defaults, mode) + ["build"], env=env).returncode != 0:
+            return 1
         if args.build_only:
             continue
+
+        flags = reset_flags(args.port)
+        if flags:
+            if esp_idf_plugin._flash_kernel_esptool(build, args.port, 460800, flags) != 0:
+                return 1
+        elif subprocess.run(idf_py + build_args(build, defaults, mode) + ["-p", args.port, "flash"],
+                            env=env).returncode != 0:
+            return 1
 
         import serial  # pyserial is a dbt dependency
 

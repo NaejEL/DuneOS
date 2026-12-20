@@ -38,6 +38,9 @@ int duneos_eth_get_info(duneos_net_info_t *info);
 #define DUNEOS_IFF_LOOPBACK    0x0008
 #define DUNEOS_IFF_RUNNING     0x0040
 #define DUNEOS_IFF_MULTICAST   0x1000
+/* DuneOS only: the user cleared IFF_UP (SIOCSIFFLAGS). IFF_UP alone also reads clear
+ * whenever the radio is released, which is not the user's doing. */
+#define DUNEOS_IFF_ADMIN_DOWN  0x2000
 
 /* Linux request numbers, plus the private range. */
 #define DUNEOS_SIOCADDRT       0x890B

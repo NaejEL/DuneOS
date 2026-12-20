@@ -29,8 +29,15 @@
 
 #define KIB 1024u
 
-/* The pre-flight thresholds the driver documents: 55 KiB free, 16 KiB largest. */
-#define MIN_FREE_INTERNAL    (55u * KIB)
+/* The pre-flight thresholds of drv_wifi.c: 56320 B free with no board figure, a board.yaml
+ * `wifi_min_free_internal` (here 44144 B, the CardPuter's) when board_config.h carries one, and
+ * 16 KiB largest. The Makefile builds this file both ways; a pytest ties the figures to the source
+ * and to the ledger's derivation. */
+#ifdef DUNEOS_WIFI_MIN_FREE_INTERNAL
+#define MIN_FREE_INTERNAL    ((size_t)DUNEOS_WIFI_MIN_FREE_INTERNAL)
+#else
+#define MIN_FREE_INTERNAL    56320u
+#endif
 #define MIN_LARGEST_BLOCK    (16u * KIB)
 
 #define IP4(a, b, c, d) ((uint32_t)(a) | (uint32_t)(b) << 8 | (uint32_t)(c) << 16 | (uint32_t)(d) << 24)

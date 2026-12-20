@@ -234,6 +234,12 @@ else()
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/netdev_nosocket.c")
 endif()
 
+# NET-RAM-03: one klog line per heap region, calibration build only (the caller is
+# kernel/duneos_boot, guarded by CONFIG_DUNEOS_HEAP_REGION_DUMP, which the same probe overlay sets).
+if(NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "" AND NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "0")
+    list(APPEND DUNEOS_KERNEL_SRCS "src/heap_regions_fmt.c" "src/heap_regions.c")
+endif()
+
 # NET-RAM-02: the network counters as a file, calibration build only.
 if(CONFIG_DUNEOS_DRV_WIFI AND NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "" AND NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "0")
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/lwipstats.c")

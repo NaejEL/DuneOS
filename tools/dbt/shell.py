@@ -312,6 +312,12 @@ def klog_part(text: str, this_boot: bool) -> str:
     return "\n".join(lines) + "\n" if lines else ""
 
 
+def klog_missing(step: dict, dump: str) -> str | None:
+    """The first `expect` pattern a klog step does not find in its scope, else None."""
+    scope = klog_part(dump, True) if step["this_boot"] else dump
+    return next((rx.pattern for rx in step["expect"] if not rx.search(scope)), None)
+
+
 def _die(message: str, code: int = EXIT_ERROR):
     print(message, file=sys.stderr)
     sys.exit(code)
@@ -416,7 +422,7 @@ _KINDS = {
     "wait_prompt": {"timeout"},
     "run": {"command", "timeout", "interrupt_after", "status", "expect", "expect_not"},
     "reboot": {"timeout"},
-    "klog": {"this_boot", "save", "alerts", "alerts_pattern", "timeout"},
+    "klog": {"this_boot", "save", "alerts", "alerts_pattern", "expect", "timeout"},
     "sleep": {"seconds"},
     "repeat": {"count", "steps"},
 }
@@ -500,6 +506,7 @@ def _parse_steps(raw, prefix: str) -> list[dict]:
                 raise ScriptError(f"{where} (klog): 'alerts_pattern' is invalid ({exc})")
             out.update(alerts=alerts, this_boot=this_boot, save=save,
                        pattern=compiled,
+                       expect=_regexes(step, "expect", where + " (klog)"),
                        timeout=_num(step, "timeout", where, DEFAULT_TIMEOUT_S))
         elif kind == "sleep":
             seconds = _num(step, "seconds", where, None)
@@ -646,6 +653,10 @@ class _Runner:
                         if step["pattern"].search(ln)), None)
             if hit is not None:
                 why = f"alert in the klog: {hit.strip()!r}"
+        if why is None:
+            missing = klog_missing(step, dump)
+            if missing is not None:
+                why = f"expected line not in the klog: {missing!r}"
         self._report(label, f"{title}, {len(_ALLOC_FAILED.findall(mine))} "
                             f"'alloc failed'", why)
 

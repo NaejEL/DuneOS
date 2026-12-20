@@ -29,7 +29,7 @@ steps:
     command: cat /tmp/state/lwipstats
     status: 0
   - kind: run
-    command: run -b test_netmem source PEER_IP 5601 30
+    command: run -b test_netmem --peer PEER_IP source PEER_IP 5601 30
     status: 0
   - kind: sleep
     seconds: 15

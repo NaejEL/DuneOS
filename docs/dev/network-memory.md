@@ -31,6 +31,27 @@ Each line is one bring-up or tear-down step, with the internal free memory befor
 
 The kernel also writes each step to the log at debug level, but the table does not depend on it: a build that silences the log still fills it.
 
+## What the M5Stack Core holds at idle
+
+A plain ESP32 with no PSRAM boots a stock ESP-IDF image to 279136 B of free internal RAM and a DuneOS
+image to 61892 B, 217244 B less, before any WiFi starts. `idle_itemized` in
+`boards/m5stack-core/ram_budget.yaml` itemises that gap row by row and `project/net-ram-ledger.md`
+renders it next to the reclaim decisions: the kernel's static data, the 64 KiB app arena (the 8 KiB
+captured pool is carved inside it), the 64 KiB executable pool, the klog ring, the `/tmp` files, the task
+stacks, FreeRTOS and ESP-IDF statics, the IRAM that displaces DRAM on this chip, and the heap's own
+overhead. A calibration build (`flash kernel --build-only --net-tune probe`) also logs one line per heap
+region at kernel-ready and once the boot set is up (`heap <label> region <n> start= size= free= largest=
+caps=`), which is how the rows are filled; a shipped image carries neither the lines nor the code.
+
+On this board the klog ring is kept in RTC SLOW memory, as on the ESP32-S3: 7680 B there instead of 16 KiB of
+DRAM, and it survives a warm reset. WiFi needs about 36 KB of free internal RAM at its first bring-up
+(31936 B for the driver and 4016 B for lwIP's start, measured on the CardPuter). The driver's free-RAM floor is
+a figure per board: the CardPuter declares 44144 B (that measurement plus an 8 KiB margin), and a board with
+no measurement of its own, the M5 included, keeps 56320 B until one is made. Below its floor, or below a
+16 KiB largest block, the driver refuses to start. The
+target for the M5 is 96 KiB free at idle (boot set and launcher, no WiFi) and, with the station associated and
+`wifi_daemon` resident, at least 33792 B free with a 16 KiB largest block.
+
 ## What WiFi returns when it stops
 
 WiFi gives its memory back. When the last process that used the radio exits, or an interface is taken down with `ifconfig wlan0 down` / `ifconfig ap0 down` and nothing else needs the radio, the driver stops and de-initialises it and `wlan0` leaves the stack; the next WiFi call brings it back. The two ledger steps `STA_DETACH` and `DRIVER_DEINIT` show in `free`'s network section as `detach` and `driver deinit`.
@@ -114,6 +135,19 @@ run test_netmem conns 192.168.4.2 5601 2     # hold 2 established connections
 ```
 
 It keeps its own buffer in its heap pool, so its own memory stays out of the kernel's figures.
+
+By default the probe waits up to 15 s for a default route before it starts. A peer that is a stand-alone
+access point gives none, so `--peer <ipv4>` before the mode makes it wait for an address of the board's own
+station interface instead (`run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 30`); a malformed
+address ends the run with a usage message. `get <ipv4> <port> <path>` fetches one page over HTTP/1.0 and
+prints the status line and the number of body bytes, which is how a station is checked against the board's
+own access point (`run test_netmem --peer 192.168.4.1 get 192.168.4.1 80 /`); it is a measurement aid, not
+an HTTP client.
+
+In the calibration build `/tmp/state/lwipstats` lists lwIP's `memp` pools and its `mem` heap. ESP-IDF's
+lwIP takes both from the C heap, which turns lwIP's own pool and heap statistics off even when statistics
+are on, so that build also defines `MEMP_STATS` and `MEM_STATS` for every component. If a lwIP build keeps no
+counters the file says so on its first line instead of reading back blank.
 
 ## Adding a network feature
 

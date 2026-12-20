@@ -7,8 +7,13 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Fixed
+
+- `wifi_daemon` no longer scans or reconnects while `wlan0` is down, `iw status` reads `down` at once after `ifconfig wlan0 down` (the interface flags carry a new `DUNEOS_IFF_ADMIN_DOWN` bit, so a radio the kernel released is not mistaken for a user's down), `ap_smoke` names each refusal with its own exit code, and a JTAG board is reset with `--after watchdog-reset` after a flash.
+
 ### Changed
 
+- The M5Stack Core's network memory ledger gains an itemised idle, the reclaim levers and a WiFi floor; the klog ring now lives in RTC SLOW memory on the plain ESP32 too, and a probe build can dump one klog line per heap region.
 - The README lists every board that has a profile and marks the two the web flasher offers; the tagline now names ESP32-S3, ESP32 and ESP32-P4.
 
 ### Removed

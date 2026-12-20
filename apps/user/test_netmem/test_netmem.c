@@ -7,6 +7,9 @@
  *   run test_netmem sink [port] [seconds]
  *   run test_netmem source <ipv4> <port> <seconds>
  *   run test_netmem conns <ipv4> <port> <n> [seconds]
+ *   run test_netmem get <ipv4> <port> <path>
+ * `--peer <ipv4>` before the mode waits for an address of the board's own interface, for a
+ * peer that is a stand-alone access point (no default route).
  */
 
 #define _DUNEOS_SOCKET_NEED_SELECT
@@ -19,6 +22,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#include <ifaddrs.h>
 #include <duneos/bin_args.h>
 #include "duneos/meminfo.h"
 #include "duneos/socket.h"
@@ -239,10 +243,71 @@ done:;
     close(ls);
 }
 
+static void run_get(const probe_args_t *a, char *buf)
+{
+    char req[128];
+    int rl = probe_format_get(req, sizeof(req), a->host, a->path);
+    if (rl < 0) {
+        say("netmem: request too long\r\n");
+        return;
+    }
+    int fd = connect_to(a);
+    if (fd < 0) {
+        say("netmem: connect failed\r\n");
+        return;
+    }
+    probe_http_t h;
+    probe_http_init(&h);
+    uint32_t start = now_ms();
+    if (write(fd, req, (size_t)rl) == rl) {
+        for (;;) {
+            fd_set rd;
+            FD_ZERO(&rd);
+            FD_SET(fd, &rd);
+            struct timeval tv = { .tv_sec = 10, .tv_usec = 0 };
+            int ready = select(fd + 1, &rd, NULL, NULL, &tv);
+            if (ready < 0) break;
+            if (ready == 0) break;
+            ssize_t n = read(fd, buf, CHUNK);
+            if (n <= 0) break;
+            probe_http_feed(&h, buf, (size_t)n);
+        }
+    }
+    char line[160];
+    int n = probe_format_get_result(line, sizeof(line), &h, now_ms() - start);
+    if (n > 0) write(STDOUT_FILENO, line, (size_t)n);
+    report("get-done");
+    close(fd);
+}
+
+static int interface_has_address(void)
+{
+    struct ifaddrs *list = NULL;
+    if (getifaddrs(&list) != 0) return 0;
+    int ready = 0;
+    for (const struct ifaddrs *ifa = list; ifa; ifa = ifa->ifa_next) {
+        if (!ifa->ifa_addr || ifa->ifa_addr->sa_family != AF_INET) continue;
+        const struct sockaddr_in *in = (const struct sockaddr_in *)ifa->ifa_addr;
+        if (probe_iface_ready(ifa->ifa_name, in->sin_addr.s_addr)) ready = 1;
+    }
+    freeifaddrs(list);
+    return ready;
+}
+
+static int wait_for_network(const probe_args_t *a)
+{
+    if (!a->peer[0]) return duneos_netif_wait_ip(15000);
+    for (int i = 0; i < 30; i++) {
+        if (interface_has_address()) return 0;
+        pause_ms(500);
+    }
+    return -1;
+}
+
 static void usage(void)
 {
-    say("usage: test_netmem sockets <udp|tcp> <n> | sink [port] [s] | "
-        "source <ip> <port> <s> | conns <ip> <port> <n> [s]\r\n");
+    say("usage: test_netmem [--peer <ip>] sockets <udp|tcp> <n> | sink [port] [s] | "
+        "source <ip> <port> <s> | conns <ip> <port> <n> [s] | get <ip> <port> <path>\r\n");
 }
 
 void app_main(void)
@@ -260,7 +325,7 @@ void app_main(void)
         return;
     }
 
-    if (duneos_netif_wait_ip(15000) != 0) {
+    if (wait_for_network(&a) != 0) {
         say("netmem: no network after 15 s\r\n");
         duneos_exit(1);
         return;
@@ -280,6 +345,7 @@ void app_main(void)
     case PROBE_SINK:    run_sink(&a, buf); break;
     case PROBE_SOURCE:  run_source(&a, buf); break;
     case PROBE_CONNS:   run_conns(&a); break;
+    case PROBE_GET:     run_get(&a, buf); break;
     }
     free(buf);
     duneos_exit(0);

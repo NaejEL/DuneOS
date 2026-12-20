@@ -258,5 +258,10 @@ ledring_theme_table.gen.h
 test_wifi_policy
 test_iw_join
 test_lwipstats
+test_lwipstats_file
+test_lwipstats_file.out
+test_lwipstats_dir/
+test_heap_regions
+test_drv_wifi_board
 test_share_path
 test_share_path.o

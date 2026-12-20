@@ -13,7 +13,9 @@ number shifts on every re-enumeration, so a saved port goes stale:
                                DTR/RTS reset is refused (Errno 71), so it must
                                not reset before and leaves through the watchdog
   303a:1001  usb-serial-jtag   console of a USB-Serial-JTAG board; the default
-                               reset works there
+                               reset works there, but the reset after the write
+                               must be a watchdog reset (a hard reset leaves the
+                               chip in its ROM loader)
 """
 import glob
 import os
@@ -63,10 +65,17 @@ class Resolution:
     record: PortRecord | None = None
 
     def reset_args(self, after: str = "watchdog-reset") -> list[str]:
-        """esptool global options for the resolved port: none unless ROM download."""
-        if self.cls != CLASS_ROM:
-            return []
-        return ["--before", "no-reset", "--after", after]
+        """esptool global options for the resolved port.
+
+        ROM download: no reset before, `after` to leave. USB-Serial-JTAG: the default reset
+        before, and a watchdog reset after, because esptool's hard reset leaves an ESP32-S3
+        in its ROM loader with USB protocol errors, recoverable only by a manual reset.
+        Any other port: none, the default hard reset works through a UART bridge."""
+        if self.cls == CLASS_ROM:
+            return ["--before", "no-reset", "--after", after]
+        if self.cls == CLASS_JTAG:
+            return ["--after", after]
+        return []
 
 
 def _same(a: str, b: str, os_name: str, realpath) -> bool:

@@ -399,11 +399,62 @@ def test_an_unmeasured_wifi_baseline_prints_not_measured(tmp_path):
 
 
 def test_a_measured_boot_under_the_wifi_floor_fails_by_the_exact_shortfall(tmp_path):
-    below = WIFI_BASELINE.replace("60000", "56068").replace("[a, b]", "[a, b, wifi_daemon]")
+    under = rambudget.WIFI_MIN_FREE_INTERNAL - 252
+    below = WIFI_BASELINE.replace("60000", str(under)).replace("[a, b]", "[a, b, wifi_daemon]")
     write_board(tmp_path / "root", CARDPUTER_CAPACITY + below)
     rc, out = run(tmp_path, wifi_boot_profile(["a", "b"]), wifi_elfs("ab"))
     assert rc >= 1
-    assert f"short by {rambudget.WIFI_MIN_FREE_INTERNAL - 56068} B" in out
+    assert "short by 252 B" in out
+
+
+TARGET_FLOOR = """\
+network:
+  modes:
+    sta:
+      internal_bytes: {value: 41100, source: estimate, date: 2026-12-16, basis: test}
+      internal_largest_after: {value: 20000, source: measured, date: 2026-12-16, commit: "5937e080"}
+  floor:
+    idle_free_min: {value: 50000, source: computed, date: 2026-12-20, commit: "5937e080"}
+    sta_free_min: {value: 10000, source: computed, date: 2026-12-20, commit: "5937e080"}
+    sta_largest_min: {value: 16384, source: computed, date: 2026-12-20, commit: "5937e080"}
+"""
+
+
+def test_the_network_floor_targets_gate_the_measured_boot(tmp_path):
+    write_board(tmp_path / "root", CARDPUTER_CAPACITY + TARGET_FLOOR + WIFI_BASELINE)
+    rc, out = run(tmp_path, profile(["a", "b"]), {"a": app_elf(), "b": app_elf()})
+    assert rc == 0
+    assert "Target: idle internal free" in out and "Target: station internal free" in out
+    assert "Target: station internal largest" in out and "✗" not in out
+
+
+def test_a_station_target_over_an_estimated_cost_is_marked_an_estimate(tmp_path):
+    write_board(tmp_path / "root", CARDPUTER_CAPACITY + TARGET_FLOOR + WIFI_BASELINE)
+    rc, out = run(tmp_path, profile(["a", "b"]), {"a": app_elf(), "b": app_elf()})
+    assert "Target: station internal free (estimate)" in out
+    assert "Target: station internal largest (estimate)" not in out
+    measured = TARGET_FLOOR.replace("41100, source: estimate, date: 2026-12-16, basis: test",
+                                    '41100, source: measured, date: 2026-12-16, commit: "5937e080"')
+    (tmp_path / "root" / "boards" / "b" / "ram_budget.yaml").write_text(
+        CARDPUTER_CAPACITY + measured + WIFI_BASELINE, encoding="utf-8")
+    rc, out = run(tmp_path, profile(["a", "b"]), {"a": app_elf(), "b": app_elf()})
+    assert "Target: station internal free (estimate)" not in out
+
+
+def test_a_boot_under_the_idle_target_fails_by_the_exact_shortfall(tmp_path):
+    below = WIFI_BASELINE.replace("60000", "49748")
+    write_board(tmp_path / "root", CARDPUTER_CAPACITY + TARGET_FLOOR + below)
+    rc, out = run(tmp_path, profile(["a", "b"]), {"a": app_elf(), "b": app_elf()})
+    assert rc >= 1
+    line = next(l for l in out.splitlines() if "Target: idle internal free" in l)
+    assert "short by 252 B" in line
+
+
+def test_an_unmeasured_boot_reads_not_measured_against_the_targets(tmp_path):
+    write_board(tmp_path / "root", CARDPUTER_CAPACITY + TARGET_FLOOR)
+    rc, out = run(tmp_path, profile(["a", "b"]), {"a": app_elf(), "b": app_elf()})
+    line = next(l for l in out.splitlines() if "Target: idle internal free" in l)
+    assert "not measured" in line or "headroom" in line
 
 
 STA_ESTIMATE = """\
@@ -910,7 +961,7 @@ def test_s3_uses_the_station_figure_of_the_network_section(tmp_path):
 
 def test_the_wifi_pre_flight_constants_are_read_from_the_kernel_source():
     text = _index_text(rambudget.DRV_WIFI_C)
-    assert rambudget.drv_wifi_constant("WIFI_INIT_MIN_FREE_INTERNAL", text) == \
+    assert rambudget.drv_wifi_constant("WIFI_INIT_MIN_FREE_INTERNAL_DEFAULT", text) == \
         rambudget.WIFI_MIN_FREE_INTERNAL
     assert rambudget.drv_wifi_constant("X", "#define X (3 * 1024)\n") == 3072
     assert rambudget.drv_wifi_constant("X", "#define X 4096\n") == 4096

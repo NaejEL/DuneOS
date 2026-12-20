@@ -350,8 +350,8 @@ window, so a bad `init.yaml` cannot loop forever and lock the user out.
 ## klog ring and ROM capture
 
 `klog.c` is a circular buffer: 7680 B in RTC SLOW memory (`RTC_NOINIT_ATTR`) on
-the ESP32-S3, behind `CONFIG_DUNEOS_KLOG_RING_RTC` (default on for that target);
-16 KiB in DRAM on the others. RTC SLOW is 8 KiB and also holds the liveness and
+the ESP32-S3 and the plain ESP32, behind `CONFIG_DUNEOS_KLOG_RING_RTC` (default on for
+those two targets); 16 KiB in DRAM on the others. RTC SLOW is 8 KiB and also holds the liveness and
 TWDT records, so the ring plus its 20 B header leave about 300 B free
 (`rtc_slow_seg` in the link map; the link fails if it does not fit). The ring
 left DRAM `.bss`, so the heap starts 16 KiB lower.

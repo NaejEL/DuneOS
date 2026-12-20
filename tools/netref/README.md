@@ -24,3 +24,8 @@ python3 tools/netref/netref.py --board m5stack-core --build-only
 `netref.py` builds with the ESP-IDF that `dbt` finds, in a scratch directory next to the checkout
 (`../_tmp/wt/netref-<board>-<mode>`, or `--build-root`; never `/tmp`), flashes, reads the `NETREF`
 lines from the port and prints them. It overwrites the board's flash: reflash DuneOS afterwards.
+
+The flash goes through the reset flags `dbt` uses for the port: on a USB-Serial/JTAG chip (the
+CardPuter) esptool ends with `--after watchdog-reset`, because its default hard reset can leave the
+chip in its ROM loader with USB protocol errors until it is reset by hand. If a board stays in the
+loader anyway, press its reset button; `docs/dev/build-and-flash.md` has the recovery.

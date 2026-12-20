@@ -21,14 +21,19 @@ FIGURE_SOURCES = ("map", "measured", "computed", "estimate")
 MODES = ("sta", "ap", "apsta", "eth")
 MODE_FIELDS = ("internal_bytes", "internal_largest_after")
 UNITS = ("udp_socket", "tcp_socket", "tcp_connection", "ap_station", "in_flight")
-FLOORS = ("internal_free", "internal_largest")
+FLOORS = ("internal_free", "internal_largest", "idle_free_min", "sta_free_min", "sta_largest_min")
 REGIONS = ("dram", "iram")
 COMMIT_RE = re.compile(r"[0-9a-f]{7,40}")
 PSRAM_VALUES =("yes", "no", "unknown")
-SECTIONS = ("static", "modes", "per_unit", "permanent", "floor", "psram")
+SECTIONS = ("static", "modes", "per_unit", "permanent", "per_cycle", "residue", "floor", "psram")
 # What stopping WiFi cannot return (NET-RAM-02): lwIP has no way to stop its TCP/IP thread, and NVS and
-# the default event loop stay for the other services that may use them.
-PERMANENT = ("lwip_tcpip_thread", "nvs_and_event_loop")
+# the default event loop stay for the other services that may use them, and the supervisor's slot list
+# only grows.
+PERMANENT = ("lwip_tcpip_thread", "nvs_and_event_loop", "supervisor_app_slots")
+# The teardown residue of a board (NET-RAM-03 AC10): the measured fresh-boot-minus-stopped figure
+# and what the named `permanent` rows leave of it, recomputed by the test and never fitted.
+RESIDUE = ("measured_fresh_minus_stop", "open_remainder")
+PLACEHOLDER_WORDS = ("not attributed", "unattributed", "unknown", "tbd", "placeholder")
 
 # The growth a component may show over its recorded value before `--check` fails. Beyond
 # it the PR updates network.static, which puts the cost in front of the reviewer.
@@ -108,6 +113,10 @@ def _walk(network: dict):
         yield f"per_unit.{unit}", fig, "bytes"
     for part, fig in (network.get("permanent") or {}).items():
         yield f"permanent.{part}", fig, "bytes"
+    for part, fig in (network.get("per_cycle") or {}).items():
+        yield f"per_cycle.{part}", fig, "bytes"
+    for part, fig in (network.get("residue") or {}).items():
+        yield f"residue.{part}", fig, "bytes"
     for floor, fig in (network.get("floor") or {}).items():
         yield f"floor.{floor}", fig, "bytes"
     for comp, fig in (network.get("psram") or {}).items():
@@ -122,8 +131,12 @@ def validate_network(network, where: str = "network") -> list[str]:
               for k in network if k not in SECTIONS]
     for section, allowed, label in (("modes", MODES, "mode"), ("per_unit", UNITS, "unit"),
                                     ("permanent", PERMANENT, "permanent part"),
+                                    ("per_cycle", None, "per-cycle loss"),
+                                    ("residue", RESIDUE, "residue part"),
                                     ("floor", FLOORS, "floor")):
         for key in network.get(section) or {}:
+            if allowed is None:
+                continue
             if key not in allowed:
                 errors.append(f"{where}.{section}: unknown {label} '{key}' (allowed: {', '.join(allowed)})")
     for mode, fields in (network.get("modes") or {}).items():
@@ -141,6 +154,7 @@ def validate_network(network, where: str = "network") -> list[str]:
                 errors.append(f"{where}.static.{comp}: unknown region '{region}'")
     for path, fig, kind in _walk(network):
         errors += figure_errors(fig, f"{where}.{path}", kind)
+    errors += per_cycle_errors(network, where)
     return errors
 
 
@@ -389,6 +403,7 @@ def render_table(budgets: dict[str, dict], components: list[dict]) -> str:
             rows.append(f"| {board} | {comp} | {fig['value']} | {_meta(fig)} |")
     section("Dynamic part in PSRAM", "| Board | Component | In PSRAM | Source | Date | Commit or basis |", rows)
 
+    lines.extend(render_idle(budgets))
     lines.append(TABLE_END)
     return "\n".join(lines) + "\n"
 
@@ -408,7 +423,7 @@ def run_table(root: Path | None = None, out=lambda text: print(text, end="")) ->
     for path in sorted((root / "boards").glob("*/ram_budget.yaml")):
         budgets[path.parent.name] = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     errors = [e for board, raw in sorted(budgets.items()) if (raw or {}).get("network")
-              for e in validate_network(raw["network"], f"{board}: network")]
+              for e in validate_network(raw["network"], f"{board}: network") + board_errors(raw, board)]
     if errors:
         out("".join(f"ERROR: {e}\n" for e in errors))
         return 2
@@ -437,3 +452,189 @@ def ap_increment_violations(budgets: dict[str, dict], constant: int) -> list[str
             problems.append(f"{board}: the AP costs {increment} B over the station, above the "
                             f"pre-flight WIFI_AP_MIN_FREE_INTERNAL {constant} B")
     return problems
+
+
+# --- the idle itemisation and the reclaim decisions (NET-RAM-03) ------------
+
+IDLE_STATUSES = ("pending_board_run", "measured")
+IDLE_SOURCES = ("map", "measured", "computed")
+PENDING = "pending"
+# Every consumer of the internal RAM a board holds at idle that stock ESP-IDF does not (AC1). A
+# consumer that does not apply carries 0 and the basis saying why.
+IDLE_CONSUMERS = (
+    "kernel_static", "app_arena", "exec_pool", "display_buffers", "klog_ring", "tmp_files",
+    "task_stacks", "freertos_idf_statics", "iram_displaced_dram", "bt_controller",
+    "netmem_ledger", "heap_overhead",
+)
+UNATTRIBUTED_MAX = 4096
+LEVERS = (
+    "bt_controller_mem", "app_arena", "captured_pool", "exec_pool", "task_stacks", "iram_to_flash",
+    "rtc_memory", "lazy_daemons", "wifi_preflight_watermark", "kconfig_choices",
+    "netmem_ledger_shipped", "daemon_tmp_files",
+)
+DECISIONS = ("adopted", "rejected")
+LEVER_PENDING = "pending_board_run"
+RAM02_WORDS = ("no IRAM ISR", "flash cache")
+
+
+def _row_errors(row, where: str, allow_pending: bool) -> list[str]:
+    if not isinstance(row, dict):
+        return [f"{where}: a row is a mapping with value, source, date and commit or basis"]
+    source = row.get("source")
+    if source == PENDING:
+        if not allow_pending:
+            return [f"{where}: a measured itemisation has no pending row"]
+        if row.get("value") is not None or not str(row.get("hook") or "").strip():
+            return [f"{where}: a pending row has no value and names its hook"]
+        return [] if _date_ok(row.get("date")) else [f"{where}: date {row.get('date')!r} is not a date"]
+    errors = []
+    if source not in IDLE_SOURCES:
+        errors.append(f"{where}: source {source!r} is not one of {', '.join(IDLE_SOURCES)} (no estimate)")
+    value = row.get("value")
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        errors.append(f"{where}: value {value!r} is not a non-negative integer")
+    if not _date_ok(row.get("date")):
+        errors.append(f"{where}: date {row.get('date')!r} is not a date")
+    if value == 0 and not str(row.get("basis") or "").strip():
+        errors.append(f"{where}: a 0 names its basis (why it does not apply)")
+    if value != 0 and not (str(row.get("commit") or "").strip() or str(row.get("basis") or "").strip()):
+        errors.append(f"{where}: no commit or basis")
+    commit = str(row.get("commit") or "").strip()
+    if commit and not COMMIT_RE.fullmatch(commit):
+        errors.append(f"{where}: commit {commit!r} is not a git commit hash")
+    return errors
+
+
+def idle_errors(idle, where: str = "idle_itemized") -> list[str]:
+    """Why `idle_itemized` is malformed ([] when it is well formed). While the board run that
+    fills it is pending (`status: pending_board_run`) a row may be `source: pending` with a hook;
+    once `status: measured` every row is a measurement and the arithmetic must close."""
+    if not isinstance(idle, dict):
+        return [f"{where}: must be a mapping"]
+    status = idle.get("status")
+    if status not in IDLE_STATUSES:
+        return [f"{where}: status {status!r} is not one of {', '.join(IDLE_STATUSES)}"]
+    pending = status == "pending_board_run"
+    errors = []
+    for key in ("stock_boot_free", "duneos_idle_free"):
+        errors += _row_errors(idle.get(key), f"{where}.{key}", pending)
+    consumers = idle.get("consumers") or {}
+    for key in IDLE_CONSUMERS:
+        if key not in consumers:
+            errors.append(f"{where}.consumers: no row for {key}")
+            continue
+        errors += _row_errors(consumers[key], f"{where}.consumers.{key}", pending)
+    errors += [f"{where}.consumers: unknown consumer '{k}'" for k in consumers if k not in IDLE_CONSUMERS]
+    errors += _row_errors(idle.get("unattributed"), f"{where}.unattributed", pending)
+    if errors or pending:
+        return errors
+    gap = idle["stock_boot_free"]["value"] - idle["duneos_idle_free"]["value"]
+    parts = sum(c["value"] for c in consumers.values()) + idle["unattributed"]["value"]
+    if parts != gap:
+        errors.append(f"{where}: consumers + unattributed = {parts} B, but stock_boot_free - "
+                      f"duneos_idle_free = {gap} B")
+    if idle["unattributed"]["value"] > UNATTRIBUTED_MAX:
+        errors.append(f"{where}.unattributed: {idle['unattributed']['value']} B is above "
+                      f"{UNATTRIBUTED_MAX} B")
+    return errors
+
+
+def reclaim_errors(reclaim, idle, where: str = "reclaim") -> list[str]:
+    """Why `reclaim` is malformed: one key per lever, each with bytes, cost, decision and reason.
+    A lever that waits for the itemisation's board run is `pending_board_run`, allowed only while
+    `idle_itemized` is itself pending."""
+    if not isinstance(reclaim, dict):
+        return [f"{where}: must be a mapping"]
+    idle_pending = isinstance(idle, dict) and idle.get("status") == "pending_board_run"
+    errors = [f"{where}: no lever {k}" for k in LEVERS if k not in reclaim]
+    errors += [f"{where}: unknown lever '{k}'" for k in reclaim if k not in LEVERS]
+    for key in LEVERS:
+        lever = reclaim.get(key)
+        if lever is None:
+            continue
+        at = f"{where}.{key}"
+        if not isinstance(lever, dict):
+            errors.append(f"{at}: a lever is a mapping")
+            continue
+        decision = lever.get("decision")
+        waiting = decision == LEVER_PENDING
+        if decision not in DECISIONS and not (waiting and idle_pending):
+            errors.append(f"{at}: decision {decision!r} is not one of {', '.join(DECISIONS)}"
+                          + (f" ({LEVER_PENDING} only while idle_itemized is pending)" if waiting else ""))
+        for field in ("cost", "reason"):
+            if not str(lever.get(field) or "").strip():
+                errors.append(f"{at}: no {field}")
+        bytes_ = lever.get("bytes")
+        if waiting:
+            if bytes_ is not None or not str(lever.get("hook") or "").strip():
+                errors.append(f"{at}: a pending lever has no bytes and names its hook")
+        elif isinstance(bytes_, bool) or not isinstance(bytes_, int) or bytes_ < 0:
+            errors.append(f"{at}: bytes {bytes_!r} is not a non-negative integer")
+        elif lever.get("bytes_source") not in IDLE_SOURCES:
+            errors.append(f"{at}: bytes_source {lever.get('bytes_source')!r} is not one of "
+                          f"{', '.join(IDLE_SOURCES)} (never an estimate)")
+        if key == "iram_to_flash" and not all(w in str(lever.get("cost") or "") for w in RAM02_WORDS):
+            errors.append(f"{at}: the cost names the RAM-02 constraint "
+                          f"({' and '.join(RAM02_WORDS)})")
+    return errors
+
+
+def per_cycle_errors(network, where: str = "network") -> list[str]:
+    """A per-cycle row names the call or component that loses the bytes, never a placeholder."""
+    errors = []
+    for key, fig in ((network or {}).get("per_cycle") or {}).items():
+        if not isinstance(fig, dict):
+            continue
+        component = str(fig.get("component") or "").strip()
+        if not component:
+            errors.append(f"{where}.per_cycle.{key}: names its component")
+        elif any(w in component.lower() for w in PLACEHOLDER_WORDS):
+            errors.append(f"{where}.per_cycle.{key}: component is a placeholder, name the call")
+    return errors
+
+
+def _idle_value(row) -> str:
+    return "pending" if row.get("source") == PENDING else str(row["value"])
+
+
+def _idle_meta(row) -> str:
+    stamp = row.get("commit") or row.get("basis") or row.get("hook") or ""
+    return f"{row['source']} | {row['date']} | {stamp}"
+
+
+def render_idle(budgets: dict[str, dict]) -> list[str]:
+    """The itemisation and the lever decisions of the boards that record them, as markdown lines."""
+    lines: list[str] = []
+    for board in sorted(budgets):
+        raw = budgets[board] or {}
+        idle, reclaim = raw.get("idle_itemized"), raw.get("reclaim")
+        if idle:
+            lines += [f"#### Idle itemisation, {board} (status: {idle['status']})", "",
+                      "| Row | Bytes | Source | Date | Commit, basis or hook |", "| --- | --- | --- | --- | --- |"]
+            rows = [("stock_boot_free", idle["stock_boot_free"]), ("duneos_idle_free", idle["duneos_idle_free"])]
+            rows += list((idle.get("consumers") or {}).items())
+            rows.append(("unattributed", idle["unattributed"]))
+            for name, row in rows:
+                lines.append(f"| {name} | {_idle_value(row)} | {_idle_meta(row)} |")
+            lines.append("")
+        if reclaim:
+            lines += [f"#### Reclaim levers, {board}", "",
+                      "| Lever | Bytes | Decision | Cost | Reason |", "| --- | --- | --- | --- | --- |"]
+            for name in LEVERS:
+                lever = reclaim.get(name)
+                if lever is None:
+                    continue
+                size = "pending" if lever.get("bytes") is None else f"{lever['bytes']} ({lever['bytes_source']})"
+                lines.append(f"| {name} | {size} | {lever['decision']} | {lever['cost']} | {lever['reason']} |")
+            lines.append("")
+    return lines
+
+
+def board_errors(raw: dict, board: str) -> list[str]:
+    """The idle itemisation and reclaim sections of one ram_budget.yaml, each prefixed with the board."""
+    errors = []
+    if "idle_itemized" in raw:
+        errors += idle_errors(raw["idle_itemized"], f"{board}: idle_itemized")
+    if "reclaim" in raw:
+        errors += reclaim_errors(raw["reclaim"], raw.get("idle_itemized"), f"{board}: reclaim")
+    return errors

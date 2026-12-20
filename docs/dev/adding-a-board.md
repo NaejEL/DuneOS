@@ -103,6 +103,7 @@ exception is `wifi`, which is opt-in by value).
 | `psram_app_exec` | bool | `true` runs app code from PSRAM instead of the internal IRAM exec pool (ESP32-S3 with PSRAM only, default `false`): frees the 64 KiB pool, slows code larger than the instruction cache and stalls on flash writes, so a board opts in only after testing it on the hardware ([ADR 057](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/057-app-code-in-psram.md)). |
 | `psram_kernel_exec` | string | `flash` or `psram` (OPI only, default `psram`); `flash` runs the kernel from the flash cache instead of copying code into PSRAM. |
 | `main_task_stack` | int | Bytes for `main_task` on this board, a multiple of 4. A **per-board measurement**, never a project default — see [ADR 040](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/040-config-layering.md). |
+| `wifi_min_free_internal` | int | Internal RAM, in bytes, below which the WiFi driver refuses to start. A **per-board measurement** (the board's first driver init and lwIP start plus a margin); omit it and the driver keeps 56320 B. Needs `wifi`. |
 | `console` | string | `none`, `uart`, or `usb_jtag`. `none` disables the ESP-IDF early console (logs still go to USB CDC at runtime). |
 | `pwr_enable_pin` | int | GPIO enabling a switched peripheral 3V3 rail, raised at boot (T-Embed: CC1101, WS2812, IR, speaker amp). |
 | `recovery_pin` | mapping | `pin:` + `active_low:` — hold at power-on to boot `/init.yaml.safe`. |
