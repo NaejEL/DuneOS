@@ -51,10 +51,16 @@ def drv_wifi_constant(name: str, text: str | None = None, root: Path | None = No
     return int(match.group(1)) * (int(match.group(2)) if match.group(2) else 1)
 
 
-# drv_wifi.c WIFI_INIT_MIN_FREE_INTERNAL and WIFI_INIT_MIN_LARGEST_BLOCK: below either,
-# duneos_wifi_init() refuses with -ENOMEM.
-WIFI_MIN_FREE_INTERNAL = drv_wifi_constant("WIFI_INIT_MIN_FREE_INTERNAL")
+# drv_wifi.c WIFI_INIT_MIN_FREE_INTERNAL_DEFAULT and WIFI_INIT_MIN_LARGEST_BLOCK: below either,
+# duneos_wifi_init() refuses with -ENOMEM. A board.yaml `wifi_min_free_internal` replaces the
+# first, for that board only.
+WIFI_MIN_FREE_INTERNAL = drv_wifi_constant("WIFI_INIT_MIN_FREE_INTERNAL_DEFAULT")
 WIFI_MIN_LARGEST_BLOCK = drv_wifi_constant("WIFI_INIT_MIN_LARGEST_BLOCK")
+
+
+def wifi_min_free_internal(board: dict | None) -> int:
+    declared = (board or {}).get("wifi_min_free_internal")
+    return WIFI_MIN_FREE_INTERNAL if declared is None else int(declared)
 
 
 def pool_external_min(root: Path | None = None) -> int:
@@ -175,6 +181,11 @@ def load_capacity(path: Path) -> dict | None:
     margins.update(raw.get("margins") or {})
     cap["margins"] = margins
     cap["wifi_baseline"] = raw.get("wifi_baseline") or None
+    board_yaml = path.parent / "board.yaml"
+    board = None
+    if board_yaml.exists():
+        board = (yaml.safe_load(board_yaml.read_text(encoding="utf-8")) or {}).get("board")
+    cap["wifi_min_free"] = wifi_min_free_internal(board)
     if "wifi_stack" in raw:
         raise ValueError(f"{path}: `wifi_stack` is gone; the station's cost is "
                          f"network.modes.sta (internal_bytes, internal_largest_after)")
@@ -410,7 +421,8 @@ def _wifi_rows(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | None, int
     base = cap.get("wifi_baseline") or {}
     cost, who = _charged(cap, apps)
     rows = []
-    for label, key, floor in (("WiFi floor: internal free", "internal_free", WIFI_MIN_FREE_INTERNAL),
+    for label, key, floor in (("WiFi floor: internal free", "internal_free",
+                               cap.get("wifi_min_free", WIFI_MIN_FREE_INTERNAL)),
                               ("WiFi floor: internal largest", "internal_largest", WIFI_MIN_LARGEST_BLOCK)):
         measured = base.get(key)
         have = None if measured is None else measured - cost

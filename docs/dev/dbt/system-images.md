@@ -372,7 +372,7 @@ addendum) puts a per-app heap pool above 8 KiB in PSRAM on a PSRAM board. The ga
 
 WiFi has two cases, because the launcher is never resident while a child app runs
 ([ADR 031](../../adr/031-navigation-stack-handoff.md) handoff). (a) A profile with `wifi_daemon`
-among its boot services: S1 also gates INTERNAL free (55 KiB) and largest block (16 KiB)
+among its boot services: S1 also gates INTERNAL free (55 KiB, or the board's `wifi_min_free_internal`) and largest block (16 KiB)
 against the floor `duneos_wifi_init()` refuses below (`drv_wifi.c`
 `WIFI_INIT_MIN_FREE_INTERNAL`, `WIFI_INIT_MIN_LARGEST_BLOCK`). The anchor is
 `wifi_baseline` in `ram_budget.yaml`: a boot measured on the board (`internal_free`,

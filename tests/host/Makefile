@@ -30,7 +30,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_shell_complete test_shell_complete_sh test_shell_script test_shell_script_full test_shell_handoff test_shell_handoff_full test_shell_jobs test_tmpfs_control test_bin_noargs \
            test_twdt_report test_gfx_band test_klog_ring \
-           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_netdev test_netdev_layout test_lwip_dhcps test_netdev_ifconfig test_drv_wifi test_wifi_ap test_httpd test_psk_file test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_boot_core_hold_low test_ip5306 test_btn_gpio_pullup test_btn_gpio_nopullup test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash posix_suite/test_psx_harness
+           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_netdev test_netdev_layout test_lwip_dhcps test_netdev_ifconfig test_drv_wifi test_drv_wifi_board test_wifi_ap test_httpd test_psk_file test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_boot_core_hold_low test_ip5306 test_btn_gpio_pullup test_btn_gpio_nopullup test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash posix_suite/test_psx_harness
 
 # NET-RAM-01
 TESTS += test_netmem test_netmem_silent test_netmem_free test_netmem_probe
@@ -1162,6 +1162,18 @@ test_drv_wifi: test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c \
                $(OSAL_NOMEM_OBJ) $(KINC)/duneos/hal_wifi.h $(KINC)/duneos/hal_lwip.h \
                $(KINC)/duneos/wifi.h $(NETDEV_DEPS) tassert.h
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -Istubs -I$(KINC) -I$(KSRC)/drivers/net \
+	    test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
+	    $(KSRC)/drivers/net/wifi_ap_netif.c $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) -o $@
+
+# The same suite with the board figure board.yaml's `wifi_min_free_internal` gives the pre-flight
+# (the CardPuter's 44144 B), so both sides of each threshold run.
+test_drv_wifi_board: test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c \
+               $(KSRC)/drivers/net/wifi_netif.c $(KSRC)/drivers/net/wifi_netif.h \
+               $(KSRC)/drivers/net/wifi_ap_netif.c $(KSRC)/drivers/net/wifi_ap_netif.h \
+               $(OSAL_NOMEM_OBJ) $(KINC)/duneos/hal_wifi.h $(KINC)/duneos/hal_lwip.h \
+               $(KINC)/duneos/wifi.h $(NETDEV_DEPS) tassert.h
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -DDUNEOS_WIFI_MIN_FREE_INTERNAL=44144 -Istubs -I$(KINC) \
+	    -I$(KSRC)/drivers/net \
 	    test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
 	    $(KSRC)/drivers/net/wifi_ap_netif.c $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) -o $@
 

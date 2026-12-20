@@ -32,22 +32,8 @@ static int parse_host(const char *s, char out[16])
     return 0;
 }
 
-int probe_parse(int argc, char **argv, probe_args_t *out)
+static int parse_mode(int argc, char **argv, probe_args_t *out)
 {
-    memset(out, 0, sizeof(*out));
-    if (argc >= 2 && strcmp(argv[1], "--peer") == 0) {
-        if (argc < 4 || parse_host(argv[2], out->peer) != 0 || strcmp(argv[3], "--peer") == 0)
-            return -EINVAL;
-        char *shifted[16];
-        if (argc - 2 > 16) return -EINVAL;
-        shifted[0] = argv[0];
-        for (int i = 3; i < argc; i++) shifted[i - 2] = argv[i];
-        char peer[16];
-        memcpy(peer, out->peer, sizeof(peer));
-        int rc = probe_parse(argc - 2, shifted, out);
-        memcpy(out->peer, peer, sizeof(peer));
-        return rc;
-    }
     if (argc < 2) return -EINVAL;
     const char *mode = argv[1];
 
@@ -106,6 +92,25 @@ int probe_parse(int argc, char **argv, probe_args_t *out)
         return 0;
     }
     return -EINVAL;
+}
+
+int probe_parse(int argc, char **argv, probe_args_t *out)
+{
+    memset(out, 0, sizeof(*out));
+    if (argc >= 2 && strcmp(argv[1], "--peer") == 0) {
+        if (argc < 4 || parse_host(argv[2], out->peer) != 0 || strcmp(argv[3], "--peer") == 0)
+            return -EINVAL;
+        char *shifted[16];
+        if (argc - 2 > 16) return -EINVAL;
+        shifted[0] = argv[0];
+        for (int i = 3; i < argc; i++) shifted[i - 2] = argv[i];
+        char peer[16];
+        memcpy(peer, out->peer, sizeof(peer));
+        int rc = parse_mode(argc - 2, shifted, out);
+        memcpy(out->peer, peer, sizeof(peer));
+        return rc;
+    }
+    return parse_mode(argc, argv, out);
 }
 
 int probe_format_mem(char *out, size_t n, const char *label,

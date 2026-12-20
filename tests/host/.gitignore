@@ -257,3 +257,4 @@ test_lwipstats_file
 test_lwipstats_file.out
 test_lwipstats_dir/
 test_heap_regions
+test_drv_wifi_board

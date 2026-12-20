@@ -39,6 +39,9 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
   main_task_stack int    Bytes for main_task on this board (multiple of 4).
                          Omit to keep the SDK default. Per-board measurement,
                          never a project-wide default — ADR 040.
+  wifi_min_free_internal int  Internal RAM (bytes) below which the WiFi driver
+                         refuses to start. A per-board measurement; omit it and
+                         the driver keeps its 56320 B default. Needs `wifi`.
   uart:
     - id: N
       tx_pin: N
@@ -236,7 +239,7 @@ KNOWN_BOARD_KEYS = {
     "name", "cpu", "arch", "sdk", "qemu",
     # memory and flash
     "flash_size_mb", "sysbin_size_kb", "psram_size_mb", "psram_type", "psram_kernel_exec", "psram_app_exec",
-    "main_task_stack", "chip_rev_min",
+    "main_task_stack", "chip_rev_min", "wifi_min_free_internal",
     # console and boot
     "console", "recovery_pin", "pwr_enable_pin", "hold_low_pins",
     # buses and peripherals
@@ -796,6 +799,17 @@ ESP32_FLASH_PINS = range(6, 12)
 ESP32_STRAPPING_PINS = (0, 2, 5, 12, 15)
 
 
+def validate_wifi_min_free_internal(board: dict, yaml_path: Path) -> None:
+    floor = board.get("wifi_min_free_internal")
+    if floor is None:
+        return
+    where = f"'{yaml_path}' wifi_min_free_internal"
+    if isinstance(floor, bool) or not isinstance(floor, int) or floor <= 0:
+        die(f"{where} must be a positive integer number of bytes, got {floor!r}.")
+    if not board_facts.has_wifi(board):
+        die(f"{where} is declared on a board with no WiFi radio.")
+
+
 def validate_hold_low_pins(board: dict, yaml_path: Path) -> None:
     low = board.get("hold_low_pins")
     if low is None:
@@ -1025,6 +1039,7 @@ def validate(board: dict, yaml_path: Path) -> None:
 
     validate_audio(board, yaml_path)
     validate_wifi(board, yaml_path)
+    validate_wifi_min_free_internal(board, yaml_path)
     validate_power(board, yaml_path)
     validate_hold_low_pins(board, yaml_path)
     board_facts.imu(board)
@@ -1246,6 +1261,14 @@ def generate(board: dict) -> str:
         _define("DUNEOS_HAS_BACKLIGHT", 1 if board_facts.has_backlight(board) else 0),
         "",
     ]
+
+    wifi_floor = board.get("wifi_min_free_internal")
+    if wifi_floor is not None:
+        lines += [
+            "/* The measured internal-RAM floor of duneos_wifi_init() on this board. */",
+            _define("DUNEOS_WIFI_MIN_FREE_INTERNAL", wifi_floor),
+            "",
+        ]
 
     # ----- WiFi on a companion chip -----
     hosted = board_facts.wifi_hosted(board)

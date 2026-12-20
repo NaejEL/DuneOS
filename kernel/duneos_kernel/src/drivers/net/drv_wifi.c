@@ -48,6 +48,9 @@
 #include "wifi_ap_netif.h"
 #include "wifi_netif.h"
 
+#if __has_include("board_config.h")
+#include "board_config.h"
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -221,18 +224,26 @@ static void radio_release_if_idle(void)
 /* Public API                                                          */
 /* ------------------------------------------------------------------ */
 
-/* The free-RAM threshold is the first driver init (31936 B) plus the lwIP start (4016 B) the
- * CardPuter's netmem record measures, plus 8 KiB of margin: boards/m5stack-core/ram_budget.yaml
- * `reclaim.wifi_preflight_watermark` has the derivation, tools/dbt/tests/test_net_ram_reclaim.py
- * checks this line against it. The largest-block threshold is not yet re-derived (the probe
- * build's largest bring-up allocation is a board measurement) and keeps its value.
+/* The free-RAM floor is a per-board figure: board.yaml `wifi_min_free_internal`, which bspgen
+ * writes into board_config.h as the macro tested below. The CardPuter declares 44144 B, its
+ * measured first driver init (31936 B) plus the lwIP start (4016 B) plus 8 KiB of margin
+ * (boards/m5stack-cardputer/ram_budget.yaml `reclaim.wifi_preflight_watermark` has the
+ * derivation, tools/dbt/tests/test_net_ram_reclaim.py checks it). A board with no measured figure
+ * keeps 56320 B: a lower number with no measurement could let ESP-IDF reach an abort mid-init. The
+ * largest-block threshold is not yet re-derived and keeps its value.
  * WiFi+lwIP bring-up needs internal RAM, and the IDF radio
  * bring-up below ESP_ERROR_CHECKs some of its allocations — an OOM there is an
  * abort(), not an error return. This check runs first, ahead of the radio and
  * lwIP bring-up, so a daemon poking WiFi during the boot-time launch crunch
  * gets a clean -ENOMEM it can back off from, never takes the system down. */
-#define WIFI_INIT_MIN_FREE_INTERNAL   44144
-#define WIFI_INIT_MIN_LARGEST_BLOCK   (16 * 1024)
+#define WIFI_INIT_MIN_FREE_INTERNAL_DEFAULT   56320
+#define WIFI_INIT_MIN_LARGEST_BLOCK           (16 * 1024)
+
+#ifdef DUNEOS_WIFI_MIN_FREE_INTERNAL
+#define WIFI_PREFLIGHT_FREE   DUNEOS_WIFI_MIN_FREE_INTERNAL
+#else
+#define WIFI_PREFLIGHT_FREE   WIFI_INIT_MIN_FREE_INTERNAL_DEFAULT
+#endif
 
 static int sta_admin(void *ctx, bool up);
 static int ap_admin(void *ctx, bool up);
@@ -253,7 +264,7 @@ static int wifi_bring_up(void)
     osal_mem_info(OSAL_MEM_INTERNAL, &mem);
     size_t free_int = mem.total_free;
     size_t largest  = mem.largest_free;
-    if (free_int < WIFI_INIT_MIN_FREE_INTERNAL ||
+    if (free_int < WIFI_PREFLIGHT_FREE ||
         largest  < WIFI_INIT_MIN_LARGEST_BLOCK) {
         klog_w(TAG, "wifi init deferred: internal RAM tight (%zu free, %zu largest)",
                free_int, largest);

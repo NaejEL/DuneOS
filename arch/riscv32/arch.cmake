@@ -95,13 +95,6 @@ if(CONFIG_DUNEOS_DRV_FB_DSI)
     )
 endif()
 
-# NET-RAM-03 calibration build only (DUNEOS_NET_RAM_PROBE): the heap region walk behind
-# duneos/hal_heap.h, ESP-IDF's own heap API, so the same file serves every Espressif chip.
-if(NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "" AND NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "0")
-    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_heap.c")
-    list(APPEND DUNEOS_KERNEL_REQUIRES heap)
-endif()
-
 list(APPEND DUNEOS_KERNEL_REQUIRES
     riscv               # the RISC-V counterpart of the `xtensa` component
     esp_hw_support

@@ -117,12 +117,35 @@ def test_the_free_threshold_is_the_measured_rows_plus_the_margin():
     assert d["margin"] == 8192
 
 
+def _board_yaml(name: str) -> dict:
+    return (yaml.safe_load(_show(f"boards/{name}/board.yaml")) or {})["board"]
+
+
 def test_the_kernel_constants_are_the_ones_the_ledger_derives():
     text = _show(DRV_WIFI)
     d = _derivation()
-    assert rambudget.drv_wifi_constant("WIFI_INIT_MIN_FREE_INTERNAL", text) == d["free_internal"]
+    assert rambudget.drv_wifi_constant("WIFI_INIT_MIN_FREE_INTERNAL_DEFAULT", text) == d["free_internal_default"]
     assert rambudget.drv_wifi_constant("WIFI_INIT_MIN_LARGEST_BLOCK", text) == d["largest_block"]
-    assert rambudget.WIFI_MIN_FREE_INTERNAL == d["free_internal"]
+    assert rambudget.WIFI_MIN_FREE_INTERNAL == d["free_internal_default"] == 56320
+
+
+def test_only_the_cardputer_carries_the_measured_free_threshold():
+    d = _derivation()
+    assert _board_yaml("m5stack-cardputer")["wifi_min_free_internal"] == d["free_internal"] == 44144
+    assert rambudget.wifi_min_free_internal(_board_yaml("m5stack-cardputer")) == 44144
+    declared = sorted(p.split("/")[1] for p in _git("ls-files", "boards/*/board.yaml").split()
+                      if "wifi_min_free_internal" in _show(p))
+    assert declared == ["m5stack-cardputer"]
+    for name in ("m5stack-core", "lilygo-t-embed-cc1101"):
+        assert rambudget.wifi_min_free_internal(_board_yaml(name)) == 56320
+
+
+def test_the_driver_takes_the_board_figure_from_board_config_and_nothing_from_the_sdk():
+    text = _show(DRV_WIFI)
+    assert re.search(r"#ifdef DUNEOS_WIFI_MIN_FREE_INTERNAL\n#define WIFI_PREFLIGHT_FREE\s+"
+                     r"DUNEOS_WIFI_MIN_FREE_INTERNAL\n#else\n#define WIFI_PREFLIGHT_FREE\s+"
+                     r"WIFI_INIT_MIN_FREE_INTERNAL_DEFAULT", text)
+    assert "CONFIG_IDF_TARGET" not in text and "sdkconfig.h" not in text
 
 
 def test_the_m5_row_of_the_derivation_is_a_named_proxy_that_ac17_replaces():
@@ -148,10 +171,14 @@ def test_the_cardputer_rows_of_the_derivation_are_its_measured_netmem_record():
     assert str(row["driver_init_first"]) in note
 
 
-def test_the_host_test_of_the_pre_flight_uses_the_same_thresholds():
+def test_the_host_test_of_the_pre_flight_runs_both_thresholds():
     host = _show("tests/host/test_drv_wifi.c")
-    free = int(re.search(r"#define\s+MIN_FREE_INTERNAL\s+(\d+)u", host).group(1))
-    assert free == _derivation()["free_internal"]
+    default = int(re.search(r"#else\s+#define\s+MIN_FREE_INTERNAL\s+(\d+)u", host).group(1))
+    assert default == _derivation()["free_internal_default"]
+    make = _show("tests/host/Makefile")
+    board = re.search(r"^test_drv_wifi_board:.*?-DDUNEOS_WIFI_MIN_FREE_INTERNAL=(\d+)", make,
+                      re.MULTILINE | re.DOTALL)
+    assert board and int(board.group(1)) == _derivation()["free_internal"]
     assert "set_mem(MIN_FREE_INTERNAL - 1" in host and "set_mem(MIN_FREE_INTERNAL, MIN_LARGEST_BLOCK)" in host
     assert "set_mem(80 * KIB, MIN_LARGEST_BLOCK - 1)" in host
 
@@ -199,8 +226,7 @@ def test_the_heap_dump_exists_only_in_the_probe_build():
     arch = _show("arch/xtensa_esp32s3/arch.cmake")
     guard = arch[arch.index("hal_heap.c") - 300:arch.index("hal_heap.c")]
     assert "DUNEOS_NET_RAM_PROBE" in guard
-    riscv = _show("arch/riscv32/arch.cmake")
-    assert "DUNEOS_NET_RAM_PROBE" in riscv[riscv.index("hal_heap.c") - 300:riscv.index("hal_heap.c")]
+    assert "hal_heap.c" not in _show("arch/riscv32/arch.cmake")
     overlay = _show("sdkconfig.net-ram-probe")
     assert "CONFIG_DUNEOS_HEAP_REGION_DUMP=y" in overlay
     assert "CONFIG_DUNEOS_HEAP_REGION_DUMP" not in _show("sdkconfig.defaults")

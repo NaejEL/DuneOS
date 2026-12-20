@@ -961,7 +961,7 @@ def test_s3_uses_the_station_figure_of_the_network_section(tmp_path):
 
 def test_the_wifi_pre_flight_constants_are_read_from_the_kernel_source():
     text = _index_text(rambudget.DRV_WIFI_C)
-    assert rambudget.drv_wifi_constant("WIFI_INIT_MIN_FREE_INTERNAL", text) == \
+    assert rambudget.drv_wifi_constant("WIFI_INIT_MIN_FREE_INTERNAL_DEFAULT", text) == \
         rambudget.WIFI_MIN_FREE_INTERNAL
     assert rambudget.drv_wifi_constant("X", "#define X (3 * 1024)\n") == 3072
     assert rambudget.drv_wifi_constant("X", "#define X 4096\n") == 4096

@@ -45,8 +45,10 @@ caps=`), which is how the rows are filled; a shipped image carries neither the l
 
 On this board the klog ring is kept in RTC SLOW memory, as on the ESP32-S3: 7680 B there instead of 16 KiB of
 DRAM, and it survives a warm reset. WiFi needs about 36 KB of free internal RAM at its first bring-up
-(31936 B for the driver and 4016 B for lwIP's start, measured on the CardPuter) and the driver refuses to
-start below 44144 B free, which is that figure plus an 8 KiB margin, or below a 16 KiB largest block. The
+(31936 B for the driver and 4016 B for lwIP's start, measured on the CardPuter). The driver's free-RAM floor is
+a figure per board: the CardPuter declares 44144 B (that measurement plus an 8 KiB margin), and a board with
+no measurement of its own, the M5 included, keeps 56320 B until one is made. Below its floor, or below a
+16 KiB largest block, the driver refuses to start. The
 target for the M5 is 96 KiB free at idle (boot set and launcher, no WiFi) and, with the station associated and
 `wifi_daemon` resident, at least 33792 B free with a 16 KiB largest block.
 

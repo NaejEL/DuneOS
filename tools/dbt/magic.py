@@ -214,6 +214,9 @@ EXCLUDED_SEGMENTS = {
     "MAX": _CAPACITY, "SIZE": _CAPACITY, "BRIGHTNESS": _CAPACITY + "; DUNEOS_LEDSTRIP<n>_MAX_BRIGHTNESS is a ceiling the kernel applies, 1..255",
     "AXES": _CAPACITY + "; its only tracked bearer is INPUT_MAP_MAX_AXES",
     "KEYS": _CAPACITY + "; its only tracked bearer is INPUT_MAP_MAX_KEYS",
+    "MIN": _CAPACITY + "; DUNEOS_WIFI_MIN_FREE_INTERNAL is a RAM floor the WiFi driver tests, not wiring",
+    "FREE": _CAPACITY + "; only DUNEOS_WIFI_MIN_FREE_INTERNAL carries it",
+    "INTERNAL": _CAPACITY + "; only DUNEOS_WIFI_MIN_FREE_INTERNAL carries it",
     "GPIO": ("the pin's *signal* names it (CS, BL, CHRG, SDA); GPIO alone costs "
              "five false positives on the tree — the GPIO_PULL_* and GPIO_EDGE_* "
              "ioctl enumerations and GPIO_EV_RING's capacity"),

@@ -242,7 +242,7 @@ def test_the_ledger_document_carries_the_itemisation_and_the_levers():
 # ---- AC10 ------------------------------------------------------------------
 
 BASELINE_SCRIPT = "tests/board/net_ram_baseline.yaml"
-SLOT_BYTES = 560          # sizeof(app_slot_t), CLAUDE.md "Multi-app"
+SLOT_BYTES = 608          # sizeof(app_slot_t), measured from a compile of supervisor.c (xtensa-esp32 flags)
 TLSF_HEADER = 4           # block_header_overhead = sizeof(size_t), esp-idf heap/tlsf
 
 
@@ -306,9 +306,13 @@ def test_the_permanent_rows_leave_the_cardputer_residue_remainder_visible_and_de
     assert baseline[:4] == files, "the measured point removes the same four files"
     assert residue["measured_fresh_minus_stop"]["value"] == RESIDUE_MEASURED == 12672
     kept = netledger.permanent_total(network)
-    assert kept == 4016 + 5292 + 1128
-    assert residue["open_remainder"]["value"] == RESIDUE_MEASURED - kept == 2236
-    assert "OPEN" in residue["open_remainder"]["note"] and "AC19" in residue["open_remainder"]["note"]
+    assert kept == 4016 + 5292 + 2 * (SLOT_BYTES + TLSF_HEADER)
+    remainder = residue["open_remainder"]
+    assert remainder["value"] == RESIDUE_MEASURED - kept
+    if "board_measured" in residue:
+        assert remainder["value"] <= 1024
+    else:
+        assert "OPEN" in remainder["note"] and "AC19" in remainder["note"]
     assert all("unattributed" not in key for key in network["permanent"])
     assert netledger.validate_network(network) == []
 

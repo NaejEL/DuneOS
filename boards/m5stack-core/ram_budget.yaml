@@ -117,13 +117,14 @@ reclaim:
     bytes_source: computed
     cost: "a bring-up under a thinner margin: the pre-flight still refuses with ENOMEM and one klog_w, and the 8192 B margin covers the largest single allocation of the first bring-up measured on the CardPuter"
     decision: adopted
-    reason: "WIFI_INIT_MIN_FREE_INTERNAL falls from 56320 B to 44144 B = driver init 31936 + lwIP start 4016 (CardPuter netmem record, first bring-up of the boot) + 8192 margin (Q7); the M5 Core row is a stock-ESP-IDF proxy (35748 B, without DuneOS's NVS and event-loop share), so the CardPuter row is the maximum only for now; AC17 replaces the proxy with the M5's DuneOS rows and re-derives both thresholds"
+    reason: "The threshold is per board (board.yaml wifi_min_free_internal, bspgen DUNEOS_WIFI_MIN_FREE_INTERNAL). The CardPuter declares 44144 B = driver init 31936 + lwIP start 4016 (its netmem record, first bring-up of the boot) + 8192 margin (Q7), where it was measured. A board with no declared figure, this one included, keeps the kernel default 56320 B (WIFI_INIT_MIN_FREE_INTERNAL_DEFAULT): a lower figure with no measurement could let ESP-IDF abort mid-init. The M5 Core row below is a stock-ESP-IDF proxy (35748 B, without DuneOS's NVS and event-loop share); AC17 replaces the proxy with the M5's DuneOS rows and the M5 figures are set from that run"
     derivation:
       margin: 8192
       measured:
         m5stack-cardputer: { driver_init_first: 31936, lwip_start: 4016, date: 2026-12-20, commit: "5937e080" }
         m5stack-core: { driver_init_first: 25572, lwip_start: 10176, date: 2026-12-20, commit: "5937e080", basis: "PROXY pending AC17, not a DuneOS measurement: stock ESP-IDF on this board (tools/netref, the same lwIP and WiFi Kconfig), esp_wifi_init 25572 B and esp_netif_init 10176 B. It omits what DuneOS's own bring-up adds on this board (NVS init, the default event loop and the lwIP thread started by lwip_start_idf.c, which the CardPuter record carries as 5292 B and 4016 B) and DuneOS has never completed a bring-up here; the CardPuter row stays the maximum only until AC17 replaces this one" }
       free_internal: 44144
+      free_internal_default: 56320
       largest_block: 16384
       rederive_at: "AC17: the M5 run (tests/board/net_ram_baseline.yaml on m5stack-core-netram) replaces the proxy row with its first driver-init and lwIP-start rows of the netmem record, and BOTH thresholds are re-derived from the larger board then: free = driver_init_first + lwip_start + margin (8192 B), largest block = the largest single bring-up allocation of the probe build's region dump + 4096 B (Q7)"
       largest_block_basis: "provisional 16 KiB until AC17 re-derives it as the largest single bring-up allocation + 4096 B (Q7); the stock M5 bring-up leaves 139264 -> 114688 B of largest block, an allocation of up to 24576 B, which is a stock figure and so only a proxy for DuneOS"

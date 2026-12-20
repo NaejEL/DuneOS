@@ -73,7 +73,7 @@ def test_a_psram_board_and_an_estimate_do_not_count():
 def test_rambudget_models_the_init_pre_flight_from_the_same_file():
     text = _git("show", f":{rambudget.DRV_WIFI_C}")
     assert rambudget.WIFI_MIN_FREE_INTERNAL == rambudget.drv_wifi_constant(
-        "WIFI_INIT_MIN_FREE_INTERNAL", text)
+        "WIFI_INIT_MIN_FREE_INTERNAL_DEFAULT", text)
     assert rambudget.WIFI_MIN_LARGEST_BLOCK == rambudget.drv_wifi_constant(
         "WIFI_INIT_MIN_LARGEST_BLOCK", text)
     source = _git("show", ":tools/dbt/rambudget.py")
