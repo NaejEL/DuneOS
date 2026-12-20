@@ -76,7 +76,8 @@ DuneOS/
 │   │                                #   hal_encoder_fallback), display/ (drv_fb_st7789, st7789_hw, drv_fb_dsi on the ESP32-P4), backlight/ (drv_backlight → /dev/backlight0, backlight_level), logic/,
 │   │                                #   net/ (drv_wifi, wifi_netif, wifi_ap_netif, drv_eth, drv_raw80211; the radio only through hal_wifi.h), usb/ (drv_usb, drv_usb_cdc),
 │   │                                #   battery/drv_battery_adc_simple, audio/ (drv_i2s → /dev/dsp,
-│   │                                #   pcm_params), storage/ (drv_sdctl → /dev/sdctl)
+│   │                                #   pcm_params), storage/ (drv_sdctl → /dev/sdctl),
+│   │                                #   led/ (drv_ledstrip → /dev/ledstrip<N>, hal_ledstrip.h; ADR 077)
 │   └── duneos_loader/
 │       ├── include/duneos/loader.h  # scan/select/load/run/unload/run_captured API
 │       └── src/loader.c            # Full ET_REL loader: parse, relocate, resolve, run
@@ -85,6 +86,8 @@ DuneOS/
 │                                    #   elf_parse.c + include/duneos/{elf,elf_parse,loader_limits}.h
 ├── lib/st7789/                      # Shared ST7789 command layer (DUP-02): st7789_seq.c, compiled
 │                                    #   into the kernel driver AND sdk/display/libst7789.c
+├── lib/ledstrip/                    # Pure arithmetic of /dev/ledstrip<N> (LED-01): bit timing, wire order,
+│                                    #   brightness and current budget; shared with sdk/led, host-tested
 ├── lib/fb_xform/ lib/st7701/        # Pure units of the MIPI-DSI fb0 (PORT-P4-03): the logical-to-panel
 │                                    #   rotation arithmetic and the ST7701S init table, host-tested
 ├── arch/
@@ -106,7 +109,7 @@ DuneOS/
 │                                   #   bin/ (34 commands, `sh` among them) — ships with DuneOS
 ├── apps/user/                      # launcher, g_shell, files, i2cscope, gfx_demo, waves, drview, radar,
 │                                   #   snake, tetris, splash, wifi, tcp_client, uart_echo, hello_world,
-│                                   #   qemu_smoke, test_exit/crash/hardening/pthread
+│                                   #   leds (strip demo), ledbench, qemu_smoke, test_exit/crash/hardening/pthread
 ├── apps/user/launcher_core/        # Front-end-neutral launcher core (ADR 068): catalogue, selection,
 │                                   #   verdict, launch, iconcache trigger. No duneos.yaml; the carousel
 │                                   #   front (apps/user/launcher) compiles it in, like shell_core
@@ -137,7 +140,7 @@ DuneOS/
 │               │    /dev/gpiochip0, /dev/i2c-0   │
 │               │    /dev/spidev1.0, /dev/fb0      │
 │               │    /dev/input/event0, /dev/dsp   │
-│               │    /dev/sdctl                    │
+│               │    /dev/sdctl, /dev/ledstrip0    │
 ├───────────────┼─────────────────────────────────┤
 │  Supervisor   │  klog ring buffer               │  supervisor.c / klog.c
 ├───────────────┴─────────────────────────────────┤
@@ -170,6 +173,7 @@ src/drivers/
   audio/drv_i2s.c, pcm_params.c     CONFIG_DUNEOS_DRV_I2S=y       (/dev/dsp, ADR 049; with an ES8311 behind it,
                                                   CONFIG_DUNEOS_DRV_I2S_CODEC=y: codec_es8311.c, pcm_codec.c, lib/es8311)
   storage/drv_sdctl.c               DUNEOS_HAS_SD (no Kconfig)    (/dev/sdctl, ADR 055)
+  led/drv_ledstrip.c                CONFIG_DUNEOS_DRV_LEDSTRIP=y  (/dev/ledstrip<N>, ADR 077; one node per ws2812/sk6812 leds: entry)
 ```
 
 `i2c_bus.c` provides a mutex-protected `i2c_bus_write_read()` used by `drv_i2c.c`. I2C/SPI fuel gauges live in userspace as `apps/system/battery_daemon` + `sdk/sensor/lib<chip>.c`.
@@ -230,7 +234,7 @@ Two tiers: `third_party/` git submodules for pure-C libs (cJSON, LittleFS — no
 
 ## Implementation Status
 
-**DONE:** Phases 1–14, 16–19, 21–23, and Phase 24's HAL scope. Phase 24 itself still carries open driver items in `ROADMAP.md` (BQ27220 #1 and GPIO expanders #3 awaiting hardware, uinput #5 disputed), and 24.12 is in progress (spec: `specs/SPEC-24-12-spidev-termios.md`); `vfs.h` is `int`/-errno since N4. Phase 15 superseded by 18. Phase 24.5 (13 ADRs closed in that phase — ADR 000-012; `docs/adr/` holds **71** today, 000 to 066, 068, 071, 072 and 074).
+**DONE:** Phases 1–14, 16–19, 21–23, and Phase 24's HAL scope. Phase 24 itself still carries open driver items in `ROADMAP.md` (BQ27220 #1 and GPIO expanders #3 awaiting hardware, uinput #5 disputed), and 24.12 is in progress (spec: `specs/SPEC-24-12-spidev-termios.md`); `vfs.h` is `int`/-errno since N4. Phase 15 superseded by 18. Phase 24.5 (13 ADRs closed in that phase — ADR 000-012; `docs/adr/` holds **74** today, 000 to 066, 068, 071, 072 and 074 to 077).
 
 **PARTIAL:** Phase 20 — Memory hardening: heap caps, WDT, exception handler, pointer validation and the
 **stack canary** (`sdkconfig.defaults:30` `CONFIG_FREERTOS_CHECK_STACKOVERFLOW_CANARY=y` +
@@ -349,7 +353,7 @@ tracks the open rows of the legacy-audit debt (LEG-01…LEG-41) in its section 5
 
 ## References
 
-- **Architecture Decision Records** — [`docs/adr/`](docs/adr/) (**71** ADRs, 000 to 066, 068, 071, 072 and 074, as of 2026-12). Authoritative for design intent. Note ADRs 025-038 describe delivered work that no roadmap phase accounts for; the gap is recorded in `ROADMAP.md`, not resolved.
+- **Architecture Decision Records** — [`docs/adr/`](docs/adr/) (**74** ADRs, 000 to 066, 068, 071, 072 and 074 to 077, as of 2026-12). Authoritative for design intent. Note ADRs 025-038 describe delivered work that no roadmap phase accounts for; the gap is recorded in `ROADMAP.md`, not resolved.
 - **Unscheduled ideas** — [`docs/backlog.md`](docs/backlog.md)
 - **Roadmap** — [`ROADMAP.md`](ROADMAP.md). Phases (delivered and next) plus the open rows of the 2026-09 legacy-audit debt; the full record (LEG-01…LEG-41) is [`project/legacy-audit.md`](project/legacy-audit.md). Single file; `ROADMAP_v2.md` and `ROADMAP-legacy.md` were merged into it on 2026-09-06.
 - Flipper Zero FAP loader: [flipperzero-firmware](https://github.com/flipperdevices/flipperzero-firmware)

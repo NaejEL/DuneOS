@@ -35,6 +35,29 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
 # WIFI-BLOB-02
 TESTS += test_osal_evgrp test_osal_utimer test_osal_misc
 
+# LED-01: the strip arithmetic shared by the kernel node and the SDK, and the SDK's colour maths
+LEDSTRIP_INC := -I$(ROOT)/lib/ledstrip/include
+LEDSTRIP_SRC := $(ROOT)/lib/ledstrip/ledstrip_core.c
+LEDSTRIP_HDR := $(ROOT)/lib/ledstrip/include/duneos/ledstrip_core.h
+TESTS += test_ledstrip_timing test_ledstrip_frame
+
+test_ledstrip_timing: test_ledstrip_timing.c $(LEDSTRIP_SRC) $(LEDSTRIP_HDR) tassert.h
+	$(CC) $(CFLAGS) $(LEDSTRIP_INC) test_ledstrip_timing.c $(LEDSTRIP_SRC) -o $@
+
+test_ledstrip_frame: test_ledstrip_frame.c $(LEDSTRIP_SRC) $(LEDSTRIP_HDR) tassert.h
+	$(CC) $(CFLAGS) $(LEDSTRIP_INC) test_ledstrip_frame.c $(LEDSTRIP_SRC) -o $@
+
+# The SDK colour maths and effect engine (sdk/led), over the host libm for the references.
+LED_INC   := -I$(ROOT)/sdk/led/include -I$(ROOT)/lib/ledstrip/include -I$(ROOT)/kernel/duneos_kernel/include
+LED_SRC   := $(wildcard $(ROOT)/sdk/led/led_*.c) $(LEDSTRIP_SRC) led_wrap_ioctl.c
+LED_HDR   := $(wildcard $(ROOT)/sdk/led/include/duneos/*.h) $(LEDSTRIP_HDR)
+LED_TESTS := test_led_math test_led_color test_led_tables test_led_perceptual test_led_gradient \
+             test_led_blend test_led_noise test_led_output test_led_fx test_led_strip test_led_snippet
+TESTS += $(LED_TESTS)
+
+$(LED_TESTS): %: %.c $(LED_SRC) $(LED_HDR) tassert.h
+	$(CC) $(CFLAGS) $(LED_INC) $< $(LED_SRC) -lm -Wl,--wrap=ioctl -o $@
+
 # SUBGHZ-04
 TESTS += test_rf_tx_pack test_sub_rolling test_sub_decode test_sub_encode test_sub_region
 

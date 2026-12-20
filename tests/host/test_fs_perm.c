@@ -187,6 +187,8 @@ static void test_dev_nodes(void)
         { "gpiochip1",    DUNEOS_PERM_GPIO },
         { "lirc0",        DUNEOS_PERM_GPIO },
         { "lirc1",        DUNEOS_PERM_GPIO },
+        { "ledstrip0",    DUNEOS_PERM_GPIO },
+        { "ledstrip1",    DUNEOS_PERM_GPIO },
         { "i2c-0",        DUNEOS_PERM_I2C },
         { "spidev1.0",    DUNEOS_PERM_SPI },
         { "spidev2.13",   DUNEOS_PERM_SPI },
@@ -261,7 +263,7 @@ static void test_dev_nodes(void)
         "/dev/net/tap", "/dev/disp0", "/dev/consolex", "/dev/uartx",
         "/dev/logic1", "/dev/nullx", "/dev/", "/dev/.", "/dev/dsp0",
         "/dev/dspx", "/dev/pcm", "/dev/audio",
-        "/dev/lirc", "/dev/lircx", "/dev/sdctl0", "/dev/sdctlx", "/dev/sdctl-1",
+        "/dev/lirc", "/dev/lircx", "/dev/ledstrip", "/dev/ledstripx","/dev/sdctl0", "/dev/sdctlx", "/dev/sdctl-1",
         "/dev/shot", "/dev/shotx", "/dev/shot-1",
         "/dev/companion", "/dev/companionx", "/dev/companion-1", "/dev/companion0.1",
     };

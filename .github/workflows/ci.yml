@@ -146,7 +146,9 @@ jobs:
           # POSIX-07 added 46 (the conformance suite's sources, contract, recording and the per-board outcome in the inventory table) and raised it by 46; the suite's host binaries are host C suites, which have no CI floor.
           # WIFI-AP-01 added 17 (11 soft-AP structure gates, 1 radio-free soft-AP netif, 3 DHCP-server confinement functions and 2 parametrize cases) and raised it by 17; test_wifi_ap, test_httpd and test_psk_file are host C suites, which have no CI floor.
           # M5CORE-01 added 39 (the Core's cited facts, its bspgen and boardgen output, the refusals of display.invert (also on a PSRAM board), hold_low_pins, buttons[].pull_up and imu, no other board gaining a new macro, the headless script) and raised it by 39; test_ip5306, test_btn_gpio_pullup, test_btn_gpio_nopullup and test_boot_core_hold_low are host C suites, which have no CI floor.
-          FLOOR=2497
+                    # LED-FIX-01 added 7 (the ledbench loops step through a sleeping batch helper that keeps the sleep out of the figure, four mutations the checker must reject) and raised it by 7.
+                    # LED-01 added 71 (the ledstrip node, bspgen/boardgen refusals, sdk/led hygiene, the leds and ledbench apps, the board script, the HAL's non-blocking transmit) and raised it by 71.
+          FLOOR=2575
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

@@ -1,5 +1,6 @@
 test_re
 test_i2c_decode
+test_i2c_cli
 test_known_yaml
 *.tmp
 elf_parse.o
@@ -206,4 +207,16 @@ test_thread_reg
 test_wifi_ap
 test_httpd
 test_psk_file
-test_i2c_cli
+test_ledstrip_timing
+test_ledstrip_frame
+test_led_math
+test_led_color
+test_led_tables
+test_led_perceptual
+test_led_gradient
+test_led_blend
+test_led_noise
+test_led_output
+test_led_fx
+test_led_strip
+test_led_snippet

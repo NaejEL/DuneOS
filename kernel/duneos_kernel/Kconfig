@@ -117,6 +117,17 @@ config DUNEOS_DRV_BATTERY_ADC_SIMPLE
         DUNEOS_BATTERY_VDIV_FACTOR, DUNEOS_BATTERY_FULL_MV, DUNEOS_BATTERY_EMPTY_MV
         in board_config.h. Suitable for M5Stack CardPuter (VBAT/2 on GPIO10).
 
+config DUNEOS_DRV_LEDSTRIP
+    bool "Addressable LED strips (/dev/ledstrip<N>)"
+    default n
+    help
+        Enable one /dev/ledstrip<N> node per WS2812 or SK6812 entry of the
+        board's leds: list. write() takes R,G,B triplets; the kernel applies the
+        board's max_brightness and max_ma and sends the frame over an RMT
+        transmit channel claimed at open().
+        Board must define DUNEOS_LEDSTRIP_COUNT and DUNEOS_LEDSTRIP<n>_* in
+        board_config.h (bspgen writes them).
+
 config DUNEOS_DRV_SPI
     bool "SPI devices (/dev/spidev<B>.<C>)"
     default n
