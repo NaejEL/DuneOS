@@ -118,7 +118,7 @@ T-Embed:
 
 CardPuter:
 
-- headless + owner: **APP-DATA-01** AC19 SD install, AC20 i2cscope ([row](project/roadmap/board-runs-pending.md)).
+- owner: **APP-DATA-01** AC20 i2cscope Scenarios with no I2C device ([row](project/roadmap/board-runs-pending.md)).
 - owner: **MAGIC-05** battery reading against a multimeter ([row](project/roadmap/board-runs-pending.md)).
 - owner: **DUP-05** WiFi known networks, **DUP-01** launcher grid ([row](project/roadmap/board-runs-pending.md)).
 - headless + owner: **BRICK-01** partial, hang recovery ([row](project/roadmap/board-runs-pending.md)).
