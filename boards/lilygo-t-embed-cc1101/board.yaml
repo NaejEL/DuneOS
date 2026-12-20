@@ -245,6 +245,7 @@ board:
       pin: 14
       type: ws2812
       size: 8
+      max_ma: 200
       active_high: true
 
   # Power switch (GPIO15): controls the VCC3V3 rail for the CC1101, the WS2812

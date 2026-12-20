@@ -126,6 +126,13 @@ def board_has_ir_tx(board_cfg: dict) -> bool:
     return board_get(board_cfg, ["ir", "tx_pin"]) is not None
 
 
+def board_has_ledstrip(board_cfg: dict) -> bool:
+    """/dev/ledstrip0 exists only on a board whose leds: lists a ws2812 or sk6812 entry."""
+    leds = board_get(board_cfg, ["leds"])
+    return isinstance(leds, list) and any(
+        isinstance(led, dict) and led.get("type") in ("ws2812", "sk6812") for led in leds)
+
+
 def board_has_companion(board_cfg: dict) -> bool:
     """`fwupd` talks to /dev/companion<N>, which exists only for a board that declares one."""
     from . import board_facts
@@ -293,6 +300,14 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         "requires": "board.yaml ir.tx_pin",
         "sources": [],
         "description": "Infrared emitter, LIRC mode2 words written to /dev/lirc0",
+    },
+    "ledstrip": {
+        # Marker: /dev/ledstrip<N> is kernel-driven; the app links the sdk/led
+        # files it uses itself.
+        "board_check": board_has_ledstrip,
+        "requires": "board.yaml leds: with a ws2812 or sk6812 entry",
+        "sources": [],
+        "description": "Addressable LED strip node /dev/ledstrip0",
     },
     "nfc": {
         # board.yaml names the section `rfid:`; its chip selects

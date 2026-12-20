@@ -982,17 +982,7 @@
   },
   {
    "count": 1,
-   "dst": "GPIOCHIP_GET_INFO",
-   "src": "apps/system/bin/gpio/gpio.c"
-  },
-  {
-   "count": 1,
    "dst": "GPIOCHIP_GET_VALUE",
-   "src": "apps/system/bin/gpio/gpio.c"
-  },
-  {
-   "count": 1,
-   "dst": "GPIOCHIP_SET_PULL",
    "src": "apps/system/bin/gpio/gpio.c"
   },
   {
@@ -1016,19 +1006,9 @@
    "src": "apps/system/bin/i2c/i2c.c"
   },
   {
-   "count": 5,
-   "dst": "I2C_CLI_MAX_BYTES",
-   "src": "apps/system/bin/i2c/i2c.c"
-  },
-  {
    "count": 1,
    "dst": "i2c_rdwr_ioctl_data",
    "src": "apps/system/bin/i2c/i2c.c"
-  },
-  {
-   "count": 4,
-   "dst": "I2C_CLI_MAX_BYTES",
-   "src": "apps/system/bin/i2c/i2c_cli.c"
   },
   {
    "count": 1,
@@ -1049,11 +1029,6 @@
    "count": 1,
    "dst": "I2C_CLI_WATCH_SECONDS_MAX",
    "src": "apps/system/bin/i2c/i2c_cli.c"
-  },
-  {
-   "count": 2,
-   "dst": "I2C_CLI_MAX_BYTES",
-   "src": "apps/system/bin/i2c/i2c_cli.h"
   },
   {
    "count": 1,
@@ -1168,11 +1143,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
-   "src": "apps/system/bin/ping/ping.c"
-  },
-  {
-   "count": 2,
-   "dst": "ICMP_ECHO_REQUEST",
    "src": "apps/system/bin/ping/ping.c"
   },
   {
@@ -1351,11 +1321,6 @@
    "src": "apps/system/btn_gpio/btn_gpio.c"
   },
   {
-   "count": 1,
-   "dst": "GPIOCHIP_SET_PULL",
-   "src": "apps/system/btn_gpio/btn_gpio.c"
-  },
-  {
    "count": 2,
    "dst": "INPUT_INJECT_EVENT",
    "src": "apps/system/btn_gpio/btn_gpio.c"
@@ -1374,11 +1339,6 @@
    "count": 1,
    "dst": "ICON_MAX_SIZE_WIDE",
    "src": "apps/system/iconcache/duneos.yaml"
-  },
-  {
-   "count": 4,
-   "dst": "ICON_ALPHA_STRIDE",
-   "src": "apps/system/iconcache/iconcache.c"
   },
   {
    "count": 1,
@@ -1443,11 +1403,6 @@
   {
    "count": 1,
    "dst": "GPIOCHIP_GET_VALUE",
-   "src": "apps/system/kb_iomatrix/kb_iomatrix.c"
-  },
-  {
-   "count": 1,
-   "dst": "GPIOCHIP_SET_PULL",
    "src": "apps/system/kb_iomatrix/kb_iomatrix.c"
   },
   {
@@ -3597,27 +3552,12 @@
   },
   {
    "count": 1,
-   "dst": "IDLE_MAX_CHILDREN",
-   "src": "apps/user/test_idle/idle_cli.c"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_CHILD_PER_PARENT",
-   "src": "apps/user/test_idle/idle_cli.h"
-  },
-  {
-   "count": 2,
-   "dst": "IDLE_MAX_CHILDREN",
    "src": "apps/user/test_idle/idle_cli.h"
   },
   {
    "count": 1,
    "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
-   "src": "apps/user/test_idle/test_idle.c"
-  },
-  {
-   "count": 1,
-   "dst": "IDLE_MAX_CHILDREN",
    "src": "apps/user/test_idle/test_idle.c"
   },
   {
@@ -4834,6 +4774,41 @@
    "count": 2,
    "dst": "duneos_hal_rf_tx_send",
    "src": "arch/xtensa_esp32s3/hal/hal_ir.c"
+  },
+  {
+   "count": 4,
+   "dst": "DUNEOS_HAL_LEDSTRIP_MAX",
+   "src": "arch/xtensa_esp32s3/hal/hal_ledstrip.c"
+  },
+  {
+   "count": 1,
+   "dst": "ESP_ERR_INVALID_ARG",
+   "src": "arch/xtensa_esp32s3/hal/hal_ledstrip.c"
+  },
+  {
+   "count": 1,
+   "dst": "ESP_ERR_NOT_FOUND",
+   "src": "arch/xtensa_esp32s3/hal/hal_ledstrip.c"
+  },
+  {
+   "count": 2,
+   "dst": "LEDSTRIP_RMT_RES_HZ",
+   "src": "arch/xtensa_esp32s3/hal/hal_ledstrip.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_ledstrip_claim",
+   "src": "arch/xtensa_esp32s3/hal/hal_ledstrip.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_ledstrip_release",
+   "src": "arch/xtensa_esp32s3/hal/hal_ledstrip.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_ledstrip_send",
+   "src": "arch/xtensa_esp32s3/hal/hal_ledstrip.c"
   },
   {
    "count": 2,
@@ -8877,27 +8852,12 @@
   },
   {
    "count": 2,
-   "dst": "GPIOCHIP_GET_INFO",
-   "src": "kernel/duneos_kernel/include/duneos/gpio_ioctl.h"
-  },
-  {
-   "count": 2,
    "dst": "GPIOCHIP_GET_VALUE",
    "src": "kernel/duneos_kernel/include/duneos/gpio_ioctl.h"
   },
   {
    "count": 3,
-   "dst": "GPIOCHIP_SET_PULL",
-   "src": "kernel/duneos_kernel/include/duneos/gpio_ioctl.h"
-  },
-  {
-   "count": 3,
    "dst": "GPIOCHIP_SET_VALUE",
-   "src": "kernel/duneos_kernel/include/duneos/gpio_ioctl.h"
-  },
-  {
-   "count": 2,
-   "dst": "GPIO_EDGE_FALLING",
    "src": "kernel/duneos_kernel/include/duneos/gpio_ioctl.h"
   },
   {
@@ -9219,6 +9179,26 @@
    "count": 1,
    "dst": "duneos_hal_rf_tx_send",
    "src": "kernel/duneos_kernel/include/duneos/hal_ir.h"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_HAL_LEDSTRIP_MAX",
+   "src": "kernel/duneos_kernel/include/duneos/hal_ledstrip.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_ledstrip_claim",
+   "src": "kernel/duneos_kernel/include/duneos/hal_ledstrip.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_ledstrip_release",
+   "src": "kernel/duneos_kernel/include/duneos/hal_ledstrip.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_ledstrip_send",
+   "src": "kernel/duneos_kernel/include/duneos/hal_ledstrip.h"
   },
   {
    "count": 2,
@@ -13397,27 +13377,12 @@
   },
   {
    "count": 1,
-   "dst": "GPIOCHIP_GET_INFO",
-   "src": "kernel/duneos_kernel/src/drivers/gpio/drv_gpio.c"
-  },
-  {
-   "count": 1,
    "dst": "GPIOCHIP_GET_VALUE",
    "src": "kernel/duneos_kernel/src/drivers/gpio/drv_gpio.c"
   },
   {
    "count": 1,
-   "dst": "GPIOCHIP_SET_PULL",
-   "src": "kernel/duneos_kernel/src/drivers/gpio/drv_gpio.c"
-  },
-  {
-   "count": 1,
    "dst": "GPIOCHIP_SET_VALUE",
-   "src": "kernel/duneos_kernel/src/drivers/gpio/drv_gpio.c"
-  },
-  {
-   "count": 2,
-   "dst": "GPIO_EDGE_FALLING",
    "src": "kernel/duneos_kernel/src/drivers/gpio/drv_gpio.c"
   },
   {
@@ -13487,17 +13452,7 @@
   },
   {
    "count": 1,
-   "dst": "GPIOCHIP_GET_INFO",
-   "src": "kernel/duneos_kernel/src/drivers/gpio/drv_gpiochip_pcf8574.c"
-  },
-  {
-   "count": 1,
    "dst": "GPIOCHIP_GET_VALUE",
-   "src": "kernel/duneos_kernel/src/drivers/gpio/drv_gpiochip_pcf8574.c"
-  },
-  {
-   "count": 1,
-   "dst": "GPIOCHIP_SET_PULL",
    "src": "kernel/duneos_kernel/src/drivers/gpio/drv_gpiochip_pcf8574.c"
   },
   {
@@ -13532,17 +13487,7 @@
   },
   {
    "count": 1,
-   "dst": "GPIOCHIP_GET_INFO",
-   "src": "kernel/duneos_kernel/src/drivers/gpio/drv_gpiochip_sx1509.c"
-  },
-  {
-   "count": 1,
    "dst": "GPIOCHIP_GET_VALUE",
-   "src": "kernel/duneos_kernel/src/drivers/gpio/drv_gpiochip_sx1509.c"
-  },
-  {
-   "count": 1,
-   "dst": "GPIOCHIP_SET_PULL",
    "src": "kernel/duneos_kernel/src/drivers/gpio/drv_gpiochip_sx1509.c"
   },
   {
@@ -14039,6 +13984,61 @@
    "count": 1,
    "dst": "ir_mode2_set_resume",
    "src": "kernel/duneos_kernel/src/drivers/ir/ir_mode2.h"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_DRIVER_REGISTER",
+   "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
+  },
+  {
+   "count": 3,
+   "dst": "drv_ledstrip_register",
+   "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_dev_register",
+   "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_ledstrip_claim",
+   "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_ledstrip_release",
+   "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_ledstrip_send",
+   "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_check_app_writable_ptr",
+   "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_supervisor_io_enter",
+   "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_supervisor_io_leave",
+   "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
+  },
+  {
+   "count": 1,
+   "dst": "ledstrip_cap_frame",
+   "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
+  },
+  {
+   "count": 1,
+   "dst": "ledstrip_write_pixels",
+   "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
   },
   {
    "count": 1,
@@ -20503,11 +20503,6 @@
   {
    "count": 2,
    "dst": "ICON_PACK_NAME_LEN",
-   "src": "sdk/image/include/duneos/icon_pack.h"
-  },
-  {
-   "count": 2,
-   "dst": "ICON_PACK_VERSION",
    "src": "sdk/image/include/duneos/icon_pack.h"
   },
   {
@@ -30317,11 +30312,6 @@
   },
   {
    "count": 1,
-   "dst": "ICON_PACK_VERSION",
-   "src": "tests/host/test_icon_pack.c"
-  },
-  {
-   "count": 1,
    "dst": "duneos_image_blit_dr_over",
    "src": "tests/host/test_icon_pack.c"
   },
@@ -38291,6 +38281,11 @@
    "src": "tools/dbt/boardgen.py"
   },
   {
+   "count": 1,
+   "dst": "DUNEOS_LEDSTRIP_DEV",
+   "src": "tools/dbt/boardgen.py"
+  },
+  {
    "count": 3,
    "dst": "KERNEL_SERVED_BATTERY",
    "src": "tools/dbt/boardgen.py"
@@ -38313,6 +38308,11 @@
   {
    "count": 3,
    "dst": "_check_taper_agrees_with_charger",
+   "src": "tools/dbt/boardgen.py"
+  },
+  {
+   "count": 2,
+   "dst": "board_has_ledstrip",
    "src": "tools/dbt/boardgen.py"
   },
   {
@@ -38403,6 +38403,11 @@
   {
    "count": 2,
    "dst": "board_has_companion",
+   "src": "tools/dbt/capabilities.py"
+  },
+  {
+   "count": 2,
+   "dst": "board_has_ledstrip",
    "src": "tools/dbt/capabilities.py"
   },
   {
@@ -38708,11 +38713,6 @@
   {
    "count": 1,
    "dst": "ICON_PACK_NAME_LEN",
-   "src": "tools/dbt/icons.py"
-  },
-  {
-   "count": 1,
-   "dst": "ICON_PACK_VERSION",
    "src": "tools/dbt/icons.py"
   },
   {
@@ -43727,11 +43727,6 @@
   },
   {
    "count": 1,
-   "dst": "ICON_PACK_VERSION",
-   "src": "tools/dbt/tests/test_icon_pack.py"
-  },
-  {
-   "count": 1,
    "dst": "_manifests_by_name",
    "src": "tools/dbt/tests/test_icon_pack.py"
   },
@@ -44488,11 +44483,6 @@
   {
    "count": 3,
    "dst": "CATEGORY_ICON_DIR",
-   "src": "tools/dbt/tests/test_launcher_category_icons.py"
-  },
-  {
-   "count": 3,
-   "dst": "ICON_ALPHA_STRIDE",
    "src": "tools/dbt/tests/test_launcher_category_icons.py"
   },
   {
@@ -47053,11 +47043,6 @@
   {
    "count": 2,
    "dst": "FLASH_ARGS_UNDERSCORE",
-   "src": "tools/dbt/tests/test_qemu.py"
-  },
-  {
-   "count": 4,
-   "dst": "GREEN_RUN_CONSOLE",
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
@@ -52976,6 +52961,21 @@
    "src": "tools/duneos-bspgen.py"
   },
   {
+   "count": 3,
+   "dst": "LED_DEFAULT_MAX_MA",
+   "src": "tools/duneos-bspgen.py"
+  },
+  {
+   "count": 4,
+   "dst": "LED_STRIP_MAX_COUNT",
+   "src": "tools/duneos-bspgen.py"
+  },
+  {
+   "count": 3,
+   "dst": "LED_STRIP_MAX_SIZE",
+   "src": "tools/duneos-bspgen.py"
+  },
+  {
    "count": 2,
    "dst": "REQUIRED_BOARD_KEYS",
    "src": "tools/duneos-bspgen.py"
@@ -53081,11 +53081,6 @@
    "src": "tools/duneos-bspgen.py"
   },
   {
-   "count": 2,
-   "dst": "ICON_ALPHA_STRIDE",
-   "src": "tools/iconproto/icon_cli.c"
-  },
-  {
    "count": 1,
    "dst": "ICON_DR_FMT_RGB565_A4",
    "src": "tools/iconproto/icon_cli.c"
@@ -53151,16 +53146,6 @@
    "src": "tools/iconproto/icon_raster.c"
   },
   {
-   "count": 1,
-   "dst": "ICON_ALPHA_STRIDE",
-   "src": "tools/iconproto/icon_render.c"
-  },
-  {
-   "count": 2,
-   "dst": "ICON_ALPHA_STRIDE",
-   "src": "tools/iconproto/icon_render.h"
-  },
-  {
    "count": 2,
    "dst": "ICON_MAX_SIZE_WIDE",
    "src": "tools/iconproto/icon_render.h"
@@ -53204,11 +53189,6 @@
    "count": 1,
    "dst": "ICON_SVG_MAX_SUBPATHS",
    "src": "tools/iconproto/icon_svg.h"
-  },
-  {
-   "count": 5,
-   "dst": "ICON_ALPHA_STRIDE",
-   "src": "tools/iconproto/test_icon_render.c"
   },
   {
    "count": 2,
@@ -53690,6 +53670,7 @@
    "arch/xtensa_esp32s3/hal/hal_i2c.c",
    "arch/xtensa_esp32s3/hal/hal_i2s.c",
    "arch/xtensa_esp32s3/hal/hal_ir.c",
+   "arch/xtensa_esp32s3/hal/hal_ledstrip.c",
    "arch/xtensa_esp32s3/hal/hal_logic.c",
    "arch/xtensa_esp32s3/hal/hal_lwip_glue.c",
    "arch/xtensa_esp32s3/hal/hal_pwm.c",
@@ -53905,6 +53886,7 @@
    "kernel/duneos_kernel/include/duneos/hal_i2c.h",
    "kernel/duneos_kernel/include/duneos/hal_i2s.h",
    "kernel/duneos_kernel/include/duneos/hal_ir.h",
+   "kernel/duneos_kernel/include/duneos/hal_ledstrip.h",
    "kernel/duneos_kernel/include/duneos/hal_logic.h",
    "kernel/duneos_kernel/include/duneos/hal_lwip.h",
    "kernel/duneos_kernel/include/duneos/hal_phy.h",
@@ -54036,6 +54018,7 @@
    "kernel/duneos_kernel/src/drivers/ir/ir_mode2.c",
    "kernel/duneos_kernel/src/drivers/ir/ir_mode2.h",
    "kernel/duneos_kernel/src/drivers/ir/rf_tx_pack.c",
+   "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c",
    "kernel/duneos_kernel/src/drivers/logic/drv_logic.c",
    "kernel/duneos_kernel/src/drivers/net/drv_eth.c",
    "kernel/duneos_kernel/src/drivers/net/drv_raw80211.c",
@@ -55271,6 +55254,7 @@
    "DUNEOS_FS_PERM_UNMAPPED",
    "DUNEOS_GPIOCHIP_ROW",
    "DUNEOS_GPIOCHIP_TABLE_H",
+   "DUNEOS_HAL_LEDSTRIP_MAX",
    "DUNEOS_HAL_LOGIC_MAX_CH",
    "DUNEOS_IMAGE_FMT_RGB565",
    "DUNEOS_IMAGE_FMT_RGB565_A4",
@@ -55430,12 +55414,8 @@
    "GENERATED_GUARD_FLOOR",
    "GENERATED_GUARD_NAME_FLOOR",
    "GFX_TEXT_SCALE_MAX",
-   "GPIOCHIP_GET_INFO",
    "GPIOCHIP_GET_VALUE",
-   "GPIOCHIP_SET_PULL",
    "GPIOCHIP_SET_VALUE",
-   "GPIO_EDGE_FALLING",
-   "GREEN_RUN_CONSOLE",
    "GUARDED_EXCEPTIONS",
    "HAL_I2C_MAX_DEVICES",
    "HOST_STUB_BOOT_BOARD_CONFIG_H",
@@ -55444,14 +55424,11 @@
    "HOST_STUB_DIRENT_H",
    "HOST_STUB_DUNEOS_VFS_H",
    "HOST_STUB_STRLCPY_COMPAT_H",
-   "I2C_CLI_MAX_BYTES",
    "I2C_CLI_WATCH_INTERVAL_DEFAULT_MS",
    "I2C_CLI_WATCH_INTERVAL_MAX_MS",
    "I2C_CLI_WATCH_SECONDS_DEFAULT",
    "I2C_CLI_WATCH_SECONDS_MAX",
-   "ICMP_ECHO_REQUEST",
    "ICONCACHE_THEME_LEN",
-   "ICON_ALPHA_STRIDE",
    "ICON_DR_FMT_RGB565",
    "ICON_DR_FMT_RGB565_A4",
    "ICON_DR_HEADER_SIZE",
@@ -55460,7 +55437,6 @@
    "ICON_PACK_ENTRY_SIZE",
    "ICON_PACK_HEADER_SIZE",
    "ICON_PACK_NAME_LEN",
-   "ICON_PACK_VERSION",
    "ICON_PATH_APPLICATION",
    "ICON_PATH_GAMEPAD_VARIANT",
    "ICON_PATH_RADIO_TOWER",
@@ -55468,7 +55444,6 @@
    "ICON_SVG_MAX_COORDS",
    "ICON_SVG_MAX_SHAPES",
    "ICON_SVG_MAX_SUBPATHS",
-   "IDLE_MAX_CHILDREN",
    "INPUT_DOUBLECLICK_MS",
    "INPUT_GET_SCREEN_OFF_S",
    "INPUT_GET_TOPOLOGY",
@@ -55507,10 +55482,13 @@
    "LEDSTRIP_CHIP_WS2812_ID",
    "LEDSTRIP_DEFAULT_MAX_MA",
    "LEDSTRIP_RMT_RES_HZ",
+   "LED_DEFAULT_MAX_MA",
    "LED_FX_COLOR_OVERRIDE",
    "LED_GRADIENT_MAX_STOPS",
    "LED_STRIP_DEFAULT_FPS",
+   "LED_STRIP_MAX_COUNT",
    "LED_STRIP_MAX_PIXELS",
+   "LED_STRIP_MAX_SIZE",
    "LIRC_CAN_REC_MODE2",
    "LIRC_CAN_SEND_PULSE",
    "LIRC_DUNEOS_CARRIER_DEFAULT_HZ",
@@ -55874,6 +55852,7 @@
    "board_config_defines",
    "board_declares_uart_console",
    "board_has_companion",
+   "board_has_ledstrip",
    "board_has_recovery_pin",
    "board_has_usb_serial_jtag",
    "board_owns_usb_with_tinyusb",
@@ -55973,6 +55952,7 @@
    "drv_input_register",
    "drv_input_state_lock",
    "drv_input_state_unlock",
+   "drv_ledstrip_register",
    "drv_logic_register",
    "drv_raw80211_register",
    "drv_sdctl_register",
@@ -56099,6 +56079,9 @@
    "duneos_hal_ir_rx_stop",
    "duneos_hal_ir_tx_claim",
    "duneos_hal_ir_tx_release",
+   "duneos_hal_ledstrip_claim",
+   "duneos_hal_ledstrip_release",
+   "duneos_hal_ledstrip_send",
    "duneos_hal_logic_sample_khz",
    "duneos_hal_monotonic_us",
    "duneos_hal_phy_get_link",
