@@ -1,6 +1,6 @@
 /*
- * Tracing build only (DUNEOS_WIFI_BLOB_TRACE=1 in the environment of the CMake
- * configure; no shipped profile sets it). Every NVS call and every esp_event_post
+ * Tracing build only (the WiFi blob trace switch set in the environment of the
+ * CMake configure, see arch.cmake; no shipped profile sets it). Every NVS call and every esp_event_post
  * the WiFi stack makes is logged with its key or event id, so what the blob needs
  * of NVS and of the event loop is read from a run instead of guessed. Each
  * function is a link-time wrapper (--wrap) that logs and calls the original.

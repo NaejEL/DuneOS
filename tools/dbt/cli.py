@@ -592,18 +592,7 @@ def cmd_companion(args) -> None:
     sys.exit(companion.cmd_companion(args))
 
 
-def _deps_idf_root(args) -> Path:
-    if getattr(args, "idf", None):
-        return Path(args.idf)
-    from .toolchain import _esp_idf_env
-    root = _esp_idf_env.find_idf_root()
-    if root is None:
-        sys.exit("ERROR: no ESP-IDF tree (.duneos_idf, IDF_PATH or --idf)")
-    return root
-
-
-def _deps_entries() -> list[dict]:
-    from . import deps
+def _deps_entries(deps) -> list[dict]:
     path = DUNEOS_ROOT / deps.MANIFEST_PATH
     if not path.is_file():
         sys.exit(f"ERROR: {deps.MANIFEST_PATH} is missing")
@@ -612,78 +601,12 @@ def _deps_entries() -> list[dict]:
 
 def cmd_deps(args) -> None:
     from . import deps
+    entries = _deps_entries(deps)
     if getattr(args, "deps_cmd", None) == "report":
-        sys.exit(_deps_report(args, deps))
+        sys.exit(deps.run_report(DUNEOS_ROOT, args.board, args.idf))
     if not args.check:
         sys.exit("ERROR: dbt deps needs --check or the `report` subcommand")
-    entries = _deps_entries()
-    problems = deps.check_idf_tree(entries, _deps_idf_root(args))
-    for problem in problems:
-        print(f"  {problem}", file=sys.stderr)
-    if problems:
-        sys.exit(f"ERROR: {len(problems)} dependency problem(s); the manifest and the "
-                 "ESP-IDF tree must move together")
-    print(f"{deps.MANIFEST_PATH}: {len(entries)} entries, in agreement with the ESP-IDF tree")
-
-
-def _deps_report(args, deps) -> int:
-    import subprocess
-    import yaml
-    from .builddir import kernel_build_dir
-    from .toolchain import esp_idf
-
-    board_yaml = DUNEOS_ROOT / "boards" / args.board / "board.yaml"
-    if not board_yaml.is_file():
-        sys.exit(f"ERROR: no boards/{args.board}/board.yaml")
-    board = (yaml.safe_load(board_yaml.read_text(encoding="utf-8")) or {}).get("board", {})
-    cpu = board.get("cpu", "esp32s3")
-    arch = board.get("arch") or f"xtensa-{cpu}"
-    maps = sorted(kernel_build_dir(args.board).glob("*.map"))
-    if not maps:
-        sys.exit(f"ERROR: no linker map under {kernel_build_dir(args.board)}; "
-                 f"build first: dbt flash kernel --build-only")
-    rows = deps.parse_map(maps[0].read_text(errors="replace"))
-    totals = deps.per_archive(rows)
-    merged = deps.by_basename(totals)
-    blobs = sorted({Path(p).name for p in totals if deps.is_blob_archive(p)})
-
-    print(f"# dbt deps report --board {args.board} ({maps[0].name})\n")
-    print("Static size of each archive in the image (bytes):")
-    print("\n".join(deps.format_sizes(merged, list(deps.REPORT_ARCHIVES) + blobs)))
-    wrapper = deps.member_bytes(rows, "libesp_wifi.a", deps.WRAPPER_OBJECTS)
-    print("\nlibesp_wifi.a wrapper objects:")
-    print("\n".join(deps.format_sizes(wrapper, list(deps.WRAPPER_OBJECTS))))
-
-    root = _deps_idf_root(args)
-    tc = esp_idf.find_compiler(arch, cpu)
-    nm = str(tc["nm"])
-    blob_paths = sorted(p for p in totals if deps.is_blob_archive(p))
-    blob_paths = [p for p in blob_paths if Path(p).is_file()] or [
-        str(a) for c in ("esp_wifi", "esp_phy", "esp_coex")
-        for a in sorted((root / "components" / c / "lib" / cpu).glob("*.a"))]
-    if not blob_paths:
-        print("\nno blob archive found for this chip")
-        return 0
-    listing = subprocess.run([nm, "-g", "-A", *blob_paths], capture_output=True, text=True).stdout
-    undefined = deps.parse_nm_names(listing, "U")
-    undefined -= deps.parse_nm_names(listing, "TDBRSWVvuGgCtbdr")
-    libc = set()
-    for lib in ("libc.a", "libm.a", "libgcc.a"):
-        found = subprocess.run([str(tc["cc"]), f"-print-file-name={lib}"],
-                               capture_output=True, text=True).stdout.strip()
-        if Path(found).is_file():
-            libc |= deps.parse_nm_names(
-                subprocess.run([nm, "-g", "--defined-only", found],
-                               capture_output=True, text=True).stdout, "TDBRSWV")
-    rom = set()
-    for ld in sorted((root / "components" / "esp_rom" / cpu / "ld").glob("*.ld")):
-        rom |= deps.parse_rom_ld(ld.read_text(errors="replace"))
-    header = root / deps.ADAPTER_HEADER
-    members = deps.count_adapter_members(header.read_text(errors="replace")) if header.is_file() else 0
-    print(f"\nExternal imports of the {len(blob_paths)} blob archives:")
-    print("\n".join(deps.format_imports(
-        deps.classify_imports(undefined, libc=libc, rom=rom), members)))
-    return 0
+    sys.exit(deps.run_check(entries, args.idf, DUNEOS_ROOT))
 
 
 def cmd_port_inventory(args) -> None:
@@ -1036,13 +959,13 @@ def main(argv=None) -> None:
     p_deps = sub.add_parser(
         "deps", help="Third-party dependency manifest: --check, or `report --board B`")
     p_deps.add_argument("--check", action="store_true",
-                        help="Exit non-zero when the manifest and the ESP-IDF tree disagree")
-    p_deps.add_argument("--idf", default=None, help="ESP-IDF tree (default: .duneos_idf)")
+                        help="Exit non-zero when the manifest and the SDK tree disagree")
+    p_deps.add_argument("--idf", default=None, help="SDK tree (default: the one dbt setup recorded)")
     deps_sub = p_deps.add_subparsers(dest="deps_cmd")
     p_deps_report = deps_sub.add_parser(
         "report", help="Blob imports and per-archive static sizes from a board's linker map")
     p_deps_report.add_argument("--board", required=True)
-    p_deps_report.add_argument("--idf", default=None, help="ESP-IDF tree (default: .duneos_idf)")
+    p_deps_report.add_argument("--idf", default=argparse.SUPPRESS, help="SDK tree (default: the one dbt setup recorded)")
     p_deps.set_defaults(func=cmd_deps)
 
     # --- companion (PORT-P4-10) ---

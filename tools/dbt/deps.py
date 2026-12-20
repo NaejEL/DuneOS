@@ -8,6 +8,7 @@ in `dbt deps --check`).
 
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import yaml
@@ -356,3 +357,112 @@ def format_imports(groups: dict[str, list[str]], adapter_members: int) -> list[s
         for i in range(0, len(names), 6):
             lines.append("    " + " ".join(names[i:i + 6]))
     return lines
+
+
+def idf_tree(explicit: str | None) -> Path:
+    if explicit:
+        return Path(explicit)
+    from .toolchain import _esp_idf_env
+    root = _esp_idf_env.find_idf_root()
+    if root is None:
+        raise SystemExit("ERROR: no ESP-IDF tree (.duneos_idf, IDF_PATH or --idf)")
+    return root
+
+
+def check_submodules(root: Path) -> list[str]:
+    gitmodules = root / ".gitmodules"
+    if not gitmodules.is_file():
+        return []
+    problems = []
+    for path in parse_gitmodules(gitmodules.read_text(encoding="utf-8")):
+        work = root / path
+        if not (work / ".git").exists():
+            problems.append(f"{path}: submodule is not initialised "
+                            "(git submodule update --init)")
+            continue
+        staged = _git(root, "ls-files", "-s", "--", path)
+        recorded = staged.split()[1] if staged else None
+        head = _git(work, "rev-parse", "HEAD")
+        if head is None:
+            problems.append(f"{path}: submodule worktree is unreadable")
+            continue
+        if recorded is not None and head != recorded:
+            problems.append(f"{path}: submodule HEAD {head} differs from the recorded "
+                            f"gitlink {recorded}")
+        dirty = _git(work, "status", "--porcelain")
+        if dirty:
+            problems.append(f"{path}: submodule worktree is not clean "
+                            f"({len(dirty.splitlines())} modified or untracked path(s))")
+    return problems
+
+
+def run_check(entries: list[dict], idf: str | None, root: Path | None = None) -> int:
+    problems = check_idf_tree(entries, idf_tree(idf))
+    if root is not None:
+        problems += check_submodules(root)
+    for problem in problems:
+        print(f"  {problem}", file=sys.stderr)
+    if problems:
+        print(f"ERROR: {len(problems)} dependency problem(s); the manifest and the "
+              "ESP-IDF tree must move together", file=sys.stderr)
+        return 1
+    print(f"{MANIFEST_PATH}: {len(entries)} entries, in agreement with the ESP-IDF tree and the submodules")
+    return 0
+
+
+def run_report(duneos_root: Path, board_name: str, idf: str | None) -> int:
+    from .builddir import kernel_build_dir
+    from .toolchain import esp_idf
+
+    board_yaml = duneos_root / "boards" / board_name / "board.yaml"
+    if not board_yaml.is_file():
+        sys.exit(f"ERROR: no boards/{board_name}/board.yaml")
+    board = (yaml.safe_load(board_yaml.read_text(encoding="utf-8")) or {}).get("board", {})
+    cpu = board.get("cpu", "esp32s3")
+    arch = board.get("arch") or f"xtensa-{cpu}"
+    maps = sorted(kernel_build_dir(board_name).glob("*.map"))
+    if not maps:
+        sys.exit(f"ERROR: no linker map under {kernel_build_dir(board_name)}; "
+                 f"build first: dbt flash kernel --build-only")
+    rows = parse_map(maps[0].read_text(errors="replace"))
+    totals = per_archive(rows)
+    merged = by_basename(totals)
+    blobs = sorted({Path(p).name for p in totals if is_blob_archive(p)})
+
+    print(f"# dbt deps report --board {board_name} ({maps[0].name})\n")
+    print("Static size of each archive in the image (bytes):")
+    print("\n".join(format_sizes(merged, list(REPORT_ARCHIVES) + blobs)))
+    wrapper = member_bytes(rows, "libesp_wifi.a", WRAPPER_OBJECTS)
+    print("\nlibesp_wifi.a wrapper objects:")
+    print("\n".join(format_sizes(wrapper, list(WRAPPER_OBJECTS))))
+
+    root = idf_tree(idf)
+    tc = esp_idf.find_compiler(arch, cpu)
+    nm = str(tc["nm"])
+    blob_paths = sorted(p for p in totals if is_blob_archive(p))
+    blob_paths = [p for p in blob_paths if Path(p).is_file()] or [
+        str(a) for c in ("esp_wifi", "esp_phy", "esp_coex")
+        for a in sorted((root / "components" / c / "lib" / cpu).glob("*.a"))]
+    if not blob_paths:
+        print("\nno blob archive found for this chip")
+        return 0
+    listing = subprocess.run([nm, "-g", "-A", *blob_paths], capture_output=True, text=True).stdout
+    undefined = parse_nm_names(listing, "U")
+    undefined -= parse_nm_names(listing, "TDBRSWVvuGgCtbdr")
+    libc = set()
+    for lib in ("libc.a", "libm.a", "libgcc.a"):
+        found = subprocess.run([str(tc["cc"]), f"-print-file-name={lib}"],
+                               capture_output=True, text=True).stdout.strip()
+        if Path(found).is_file():
+            libc |= parse_nm_names(
+                subprocess.run([nm, "-g", "--defined-only", found],
+                               capture_output=True, text=True).stdout, "TDBRSWV")
+    rom = set()
+    for ld in sorted((root / "components" / "esp_rom" / cpu / "ld").glob("*.ld")):
+        rom |= parse_rom_ld(ld.read_text(errors="replace"))
+    header = root / ADAPTER_HEADER
+    members = count_adapter_members(header.read_text(errors="replace")) if header.is_file() else 0
+    print(f"\nExternal imports of the {len(blob_paths)} blob archives:")
+    print("\n".join(format_imports(
+        classify_imports(undefined, libc=libc, rom=rom), members)))
+    return 0

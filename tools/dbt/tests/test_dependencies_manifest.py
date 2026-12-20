@@ -62,6 +62,13 @@ def inputs():
     return index_inputs()
 
 
+def constructed(tmp_path, entries):
+    """Write `entries` as a manifest under tmp_path and load it with the real parser."""
+    path = tmp_path / "DEPENDENCIES.yaml"
+    path.write_text(yaml.safe_dump({"dependencies": [dict(e) for e in entries]}))
+    return deps.parse_manifest(path.read_text())
+
+
 def entry(entries, name):
     return dict(next(e for e in entries if e["name"] == name))
 
@@ -75,51 +82,52 @@ def test_manifest_agrees_with_the_index(entries, inputs):
     assert deps.check_index(entries, **inputs) == []
 
 
-def test_missing_field_is_named(entries):
+def test_missing_field_is_named(entries, tmp_path):
     broken = [dict(e) for e in entries]
     del broken[0]["license"]
-    assert any("missing field `license`" in p for p in deps.check_fields(broken))
+    loaded = constructed(tmp_path, broken)
+    assert any("missing field `license`" in p for p in deps.check_fields(loaded))
 
 
-def test_gitlink_mismatch_fails(entries, inputs):
+def test_gitlink_mismatch_fails(entries, inputs, tmp_path):
     changed = [dict(e) for e in entries]
     for e in changed:
         if e["name"] == "cjson":
             e["commit"] = "0" * 40
-    problems = deps.check_gitlinks(changed, inputs["submodule_paths"], inputs["gitlinks"])
+    problems = deps.check_gitlinks(constructed(tmp_path, changed), inputs["submodule_paths"], inputs["gitlinks"])
     assert any("cjson" in p and "differs" in p for p in problems)
 
 
-def test_submodule_without_entry_fails(entries, inputs):
+def test_submodule_without_entry_fails(entries, inputs, tmp_path):
     problems = deps.check_gitlinks(
-        [e for e in entries if e["name"] != "littlefs"],
+        constructed(tmp_path, [e for e in entries if e["name"] != "littlefs"]),
         inputs["submodule_paths"], inputs["gitlinks"])
     assert any("third_party/littlefs" in p for p in problems)
 
 
-def test_component_pin_mismatch_fails(entries, inputs):
+def test_component_pin_mismatch_fails(entries, inputs, tmp_path):
     changed = [dict(e) for e in entries]
     for e in changed:
         if e["name"] == "tinyusb":
             e["version"] = "0.20.0"
-    problems = deps.check_component_pins(changed, inputs["yml_texts"])
+    problems = deps.check_component_pins(constructed(tmp_path, changed), inputs["yml_texts"])
     assert any("tinyusb" in p for p in problems)
 
 
-def test_unrecorded_pin_fails(entries, inputs):
-    kept = [e for e in entries if e["name"] != "esp_hosted"]
+def test_unrecorded_pin_fails(entries, inputs, tmp_path):
+    kept = constructed(tmp_path, [e for e in entries if e["name"] != "esp_hosted"])
     problems = deps.check_component_pins(kept, inputs["yml_texts"])
     assert any("espressif/esp_hosted" in p for p in problems)
 
 
-def test_tracked_file_under_pristine_path_fails(entries):
+def test_tracked_file_under_pristine_path_fails(entries, tmp_path):
     problems = deps.check_no_tracked_files(
-        entries, ["third_party/cjson", "third_party/cjson/cJSON.c"])
+        constructed(tmp_path, entries), ["third_party/cjson", "third_party/cjson/cJSON.c"])
     assert any("cjson" in p for p in problems)
 
 
-def test_owned_entry_needs_readme_commit_and_altered(entries):
-    owned = [entry(entries, "nanosvg")]
+def test_owned_entry_needs_readme_commit_and_altered(entries, tmp_path):
+    owned = constructed(tmp_path, [entry(entries, "nanosvg")])
     commit = owned[0]["commit"]
     texts = {}
     assert deps.check_owned(owned, texts.get)
@@ -131,11 +139,11 @@ def test_owned_entry_needs_readme_commit_and_altered(entries):
     assert deps.check_owned(owned, texts.get) == []
 
 
-def test_every_spdx_id_has_a_file(entries):
-    problems = deps.check_licenses(entries, ["LICENSES/MIT.txt"])
+def test_every_spdx_id_has_a_file(entries, tmp_path):
+    problems = deps.check_licenses(constructed(tmp_path, entries), ["LICENSES/MIT.txt"])
     assert any("Apache-2.0" in p for p in problems)
-    assert deps.check_licenses(
-        [{"name": "x", "license": "MIT"}], ["LICENSES/MIT.txt"]) == []
+    one = constructed(tmp_path, [{"name": "x", "license": "MIT"}])
+    assert deps.check_licenses(one, ["LICENSES/MIT.txt"]) == []
 
 
 def test_manifest_is_valid_yaml_with_adr_fields(entries):

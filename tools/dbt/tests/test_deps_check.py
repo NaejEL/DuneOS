@@ -108,3 +108,67 @@ def test_sdk_commit_difference_is_named(repo, tmp_path, capsys):
     code = run_ok(repo, idf)
     assert code not in (None, 0)
     assert "esp-idf" in capsys.readouterr().err
+
+
+def make_repo_with_submodule(root: Path, tmp_path: Path) -> None:
+    sub = tmp_path / "subsrc"
+    sub.mkdir()
+    git(sub, "init", "-q")
+    (sub / "f.txt").write_text("one\n")
+    git(sub, "add", "-A")
+    git(sub, "commit", "-q", "-m", "sub")
+    root.mkdir(exist_ok=True)
+    git(root, "init", "-q")
+    git(root, "-c", "protocol.file.allow=always", "submodule", "add", "-q",
+        str(sub), "third_party/sub")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "parent")
+
+
+def test_clean_submodule_exits_zero(repo, tmp_path, capsys):
+    idf = tmp_path / "idf"
+    commit = make_idf(idf)
+    make_repo_with_submodule(repo, tmp_path)
+    (repo / deps.MANIFEST_PATH).write_text(manifest_for(commit))
+    assert run_ok(repo, idf) in (None, 0)
+
+
+def test_dirty_submodule_is_named(repo, tmp_path, capsys):
+    idf = tmp_path / "idf"
+    commit = make_idf(idf)
+    make_repo_with_submodule(repo, tmp_path)
+    (repo / "third_party/sub/f.txt").write_text("changed\n")
+    (repo / deps.MANIFEST_PATH).write_text(manifest_for(commit))
+    code = run_ok(repo, idf)
+    assert code not in (None, 0)
+    assert "third_party/sub" in capsys.readouterr().err
+
+
+def test_uninitialised_submodule_is_reported(repo, tmp_path, capsys):
+    idf = tmp_path / "idf"
+    commit = make_idf(idf)
+    repo.mkdir(exist_ok=True)
+    (repo / ".gitmodules").write_text('[submodule "x"]\n\tpath = third_party/x\n\turl = u\n')
+    (repo / deps.MANIFEST_PATH).write_text(manifest_for(commit))
+    code = run_ok(repo, idf)
+    assert code not in (None, 0)
+    err = capsys.readouterr().err
+    assert "third_party/x" in err and "not initialised" in err
+
+
+def test_idf_given_before_report_is_honoured(repo, tmp_path, monkeypatch):
+    seen = {}
+
+    def fake_report(root, board, idf):
+        seen["idf"] = idf
+        return 0
+
+    monkeypatch.setattr(deps, "run_report", fake_report)
+    (repo / deps.MANIFEST_PATH).write_text(manifest_for("1" * 40))
+    missing = str(tmp_path / "nonexistent")
+    with pytest.raises(SystemExit):
+        cli.main(["deps", "--idf", missing, "report", "--board", "m5stack-cardputer"])
+    assert seen["idf"] == missing
+    with pytest.raises(SystemExit):
+        cli.main(["deps", "report", "--board", "m5stack-cardputer", "--idf", missing + "2"])
+    assert seen["idf"] == missing + "2"

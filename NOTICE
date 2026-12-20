@@ -57,6 +57,13 @@ third_party/nanosvg    NanoSVG      zlib
                        renders the SD icon cache on the device. Not linked
                        into the kernel.
 
+third_party/DEPENDENCIES.yaml
+                       The manifest of every third-party stack DuneOS builds on
+                       (ESP-IDF, the Espressif WiFi, PHY and coex libraries,
+                       TinyUSB and the others), with version, commit, license
+                       and patch status (docs/adr/078-third-party-stacks.md).
+                       License texts: LICENSES/.
+
 assets/icons,          Material Design Icons by Pictogrammers
 apps/user/*/icon.svg,  (https://pictogrammers.com/library/mdi/)  Apache-2.0
 apps/user/launcher/    (https://www.apache.org/licenses/LICENSE-2.0)

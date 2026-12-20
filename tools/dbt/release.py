@@ -543,6 +543,16 @@ def make_steps() -> Steps:
                  partitions_csv=partitions_csv, stage_sd=flashimg.stage_sd_tree)
 
 
+def trace_build_error(cache_text: str) -> str | None:
+    match = re.search(r"^DUNEOS_WIFI_BLOB_TRACE_BUILT(?::\w+)?=(\S*)\s*$", cache_text, re.M)
+    if match and match.group(1).upper() in ("ON", "1", "TRUE", "YES", "Y"):
+        return ("the kernel build is configured with DUNEOS_WIFI_BLOB_TRACE: it wraps the "
+                "NVS and esp_event calls and must not ship; reconfigure without the "
+                "variable (remove DUNEOS_WIFI_BLOB_TRACE from the environment and "
+                "delete the build directory's CMakeCache.txt) and release again")
+    return None
+
+
 def run_release(profile: dict, tag: str | None, out_dir: Path, steps: Steps,
                 abi_text: str, changelog_text: str) -> Path:
     version = check_release(tag, abi_text, changelog_text)
@@ -552,6 +562,11 @@ def run_release(profile: dict, tag: str | None, out_dir: Path, steps: Steps,
         raise ReleaseError(f"profile '{profile['name']}' fails `dbt system check`")
 
     build_dir = steps.build_firmware()
+    cache = build_dir / "CMakeCache.txt"
+    if cache.is_file():
+        error = trace_build_error(cache.read_text(errors="replace"))
+        if error:
+            raise ReleaseError(error)
     built = steps.build_apps(profile)
     sysbin = steps.build_sysbin(profile)
 

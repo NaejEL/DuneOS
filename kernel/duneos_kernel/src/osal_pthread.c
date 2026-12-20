@@ -898,8 +898,6 @@ void osal_utimer_destroy(osal_utimer_t timer)
 
 /* --- Per-task semaphore, scheduler facts ------------------------------------ */
 
-#define OSAL_HOST_TICK_HZ 1000u
-
 static pthread_key_t  g_task_sem_key;
 static pthread_once_t g_task_sem_once = PTHREAD_ONCE_INIT;
 static bool           g_task_sem_key_ok;
@@ -936,16 +934,15 @@ bool osal_in_isr(void)
     return false;
 }
 
+/* The host scheduler tick is one millisecond. */
 uint32_t osal_ms_to_ticks(uint32_t ms)
 {
-    return ms == OSAL_WAIT_FOREVER ? OSAL_WAIT_FOREVER
-                                   : (uint32_t)((uint64_t)ms * OSAL_HOST_TICK_HZ / 1000u);
+    return ms;
 }
 
 uint32_t osal_ticks_to_ms(uint32_t ticks)
 {
-    return ticks == OSAL_WAIT_FOREVER ? OSAL_WAIT_FOREVER
-                                      : (uint32_t)((uint64_t)ticks * 1000u / OSAL_HOST_TICK_HZ);
+    return ticks;
 }
 
 uint32_t osal_max_priority(void)

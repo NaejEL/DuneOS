@@ -74,7 +74,19 @@ if(CONFIG_DUNEOS_DRV_WIFI)
 
     # Tracing build, no shipped profile: DUNEOS_WIFI_BLOB_TRACE=1 in the environment of the
     # configure logs every NVS call and esp_event_post the WiFi stack makes (wifi_blob_trace.c).
+    # The environment is re-read on every configure and recorded in the cache, so a
+    # build directory that traced earlier says so instead of keeping it silently.
     if(DEFINED ENV{DUNEOS_WIFI_BLOB_TRACE} AND NOT "$ENV{DUNEOS_WIFI_BLOB_TRACE}" STREQUAL "0")
+        set(_wifi_blob_trace ON)
+    else()
+        set(_wifi_blob_trace OFF)
+    endif()
+    if(NOT "${_wifi_blob_trace}" STREQUAL "${DUNEOS_WIFI_BLOB_TRACE_BUILT}")
+        message(STATUS "DUNEOS_WIFI_BLOB_TRACE: ${DUNEOS_WIFI_BLOB_TRACE_BUILT} -> ${_wifi_blob_trace}")
+    endif()
+    set(DUNEOS_WIFI_BLOB_TRACE_BUILT "${_wifi_blob_trace}" CACHE INTERNAL "WiFi blob tracing of the last configure")
+    if(_wifi_blob_trace)
+        message(WARNING "DUNEOS_WIFI_BLOB_TRACE: this is a tracing build, not a shipped image")
         list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/wifi_blob_trace.c")
         list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_event_post nvs_open nvs_close nvs_commit
              nvs_erase_key nvs_erase_all

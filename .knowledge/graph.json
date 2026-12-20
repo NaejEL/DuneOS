@@ -29097,11 +29097,6 @@
   },
   {
    "count": 2,
-   "dst": "test_info_verdicts",
-   "src": "tests/host/test_companion.c"
-  },
-  {
-   "count": 2,
    "dst": "test_one_updating_opener",
    "src": "tests/host/test_companion.c"
   },
@@ -32337,11 +32332,6 @@
   },
   {
    "count": 2,
-   "dst": "test_encoder_guard",
-   "src": "tests/host/test_nfc_write.c"
-  },
-  {
-   "count": 2,
    "dst": "test_plain_card_refuses_block0",
    "src": "tests/host/test_nfc_write.c"
   },
@@ -32783,11 +32773,6 @@
   {
    "count": 2,
    "dst": "test_bad_fd_is_pollnval",
-   "src": "tests/host/test_poll_shim.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_error_revents",
    "src": "tests/host/test_poll_shim.c"
   },
   {
@@ -33792,16 +33777,6 @@
   },
   {
    "count": 2,
-   "dst": "test_fat_type_text",
-   "src": "tests/host/test_settings_model.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_input_choices",
-   "src": "tests/host/test_settings_model.c"
-  },
-  {
-   "count": 2,
    "dst": "test_sd_actions_per_state",
    "src": "tests/host/test_settings_model.c"
   },
@@ -33933,11 +33908,6 @@
   {
    "count": 2,
    "dst": "test_functions_and_syntax",
-   "src": "tests/host/test_shell_handoff.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_handoff_start",
    "src": "tests/host/test_shell_handoff.c"
   },
   {
@@ -34533,11 +34503,6 @@
   {
    "count": 1,
    "dst": "SPI_IOC_WR_MAX_SPEED_HZ",
-   "src": "tests/host/test_spidev_abi.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_ioctl_numbers",
    "src": "tests/host/test_spidev_abi.c"
   },
   {
@@ -38251,11 +38216,6 @@
    "src": "tools/dbt/cli.py"
   },
   {
-   "count": 1,
-   "dst": "count_adapter_members",
-   "src": "tools/dbt/cli.py"
-  },
-  {
    "count": 2,
    "dst": "init_service_lines",
    "src": "tools/dbt/cli.py"
@@ -38326,7 +38286,7 @@
    "src": "tools/dbt/deps.py"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "count_adapter_members",
    "src": "tools/dbt/deps.py"
   },
@@ -42656,6 +42616,11 @@
    "src": "tools/dbt/tests/test_deploy_board_match.py"
   },
   {
+   "count": 3,
+   "dst": "make_repo_with_submodule",
+   "src": "tools/dbt/tests/test_deps_check.py"
+  },
+  {
    "count": 1,
    "dst": "test_adapter_version_difference_is_named",
    "src": "tools/dbt/tests/test_deps_check.py"
@@ -42667,12 +42632,32 @@
   },
   {
    "count": 1,
+   "dst": "test_clean_submodule_exits_zero",
+   "src": "tools/dbt/tests/test_deps_check.py"
+  },
+  {
+   "count": 1,
    "dst": "test_clean_tree_exits_zero",
    "src": "tools/dbt/tests/test_deps_check.py"
   },
   {
    "count": 1,
+   "dst": "test_dirty_submodule_is_named",
+   "src": "tools/dbt/tests/test_deps_check.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_idf_given_before_report_is_honoured",
+   "src": "tools/dbt/tests/test_deps_check.py"
+  },
+  {
+   "count": 1,
    "dst": "test_sdk_commit_difference_is_named",
+   "src": "tools/dbt/tests/test_deps_check.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_uninitialised_submodule_is_reported",
    "src": "tools/dbt/tests/test_deps_check.py"
   },
   {
@@ -48606,6 +48591,16 @@
    "src": "tools/dbt/tests/test_release_size.py"
   },
   {
+   "count": 1,
+   "dst": "test_release_cache_is_accepted",
+   "src": "tools/dbt/tests/test_release_trace_build.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_trace_build_is_refused",
+   "src": "tools/dbt/tests/test_release_trace_build.py"
+  },
+  {
    "count": 3,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "tools/dbt/tests/test_release_version.py"
@@ -54151,6 +54146,7 @@
    "project/psram-app-exec-study.md",
    "project/roadmap-archive.md",
    "project/roadmap-closed.md",
+   "project/wifi-blob-inventory.md",
    "pytest.ini",
    "sdk/app/include/duneos/appmeta.h",
    "sdk/app/libappmeta.c",
@@ -54956,6 +54952,7 @@
    "tools/dbt/tests/test_release_profiles.py",
    "tools/dbt/tests/test_release_sd_tree.py",
    "tools/dbt/tests/test_release_size.py",
+   "tools/dbt/tests/test_release_trace_build.py",
    "tools/dbt/tests/test_release_version.py",
    "tools/dbt/tests/test_release_workflow.py",
    "tools/dbt/tests/test_relocprune.py",
@@ -56430,6 +56427,7 @@
    "m_sh_size_past_eof",
    "m_shstrndx_ge_shnum",
    "m_shstrtab_size_huge",
+   "make_repo_with_submodule",
    "maybe_signal_all_done",
    "missing_for_absent_driver",
    "mtp_rx_expects_zlp",
@@ -57615,6 +57613,7 @@
    "test_circle_is_anti_aliased_only_on_its_rim",
    "test_classic_unreadable_sector",
    "test_classification",
+   "test_clean_submodule_exits_zero",
    "test_clean_tree_exits_zero",
    "test_clear_on_exit",
    "test_clear_withdraws_owner",
@@ -57764,6 +57763,7 @@
    "test_directory_creation",
    "test_directory_handles",
    "test_directory_streams",
+   "test_dirty_submodule_is_named",
    "test_dispatch_through_int",
    "test_dispatch_unknown_and_errors",
    "test_display_in_legacy_spi_host_form_is_listed",
@@ -57839,7 +57839,6 @@
    "test_empty_topology_has_no_label",
    "test_encode_errors",
    "test_encode_then_decode_returns_the_same_key",
-   "test_encoder_guard",
    "test_end_screen_on_a_keyboard_is_any_key",
    "test_end_screen_on_a_wheel_board",
    "test_enforce_exits_and_names_symbol_stale_value_and_remedy",
@@ -57855,7 +57854,6 @@
    "test_erase_removes_the_last_character",
    "test_errno_through_function_accepts_a_reference_only",
    "test_error_modal_is_guarded_by_the_failure_outcome",
-   "test_error_revents",
    "test_errors_table_driven",
    "test_esp_errors_become_errno",
    "test_esp_hosted_is_declared_in_exactly_one_manifest_and_not_the_kernels",
@@ -58012,7 +58010,6 @@
    "test_failure_ends_the_run",
    "test_failure_is_failed_in_red",
    "test_failure_raises_one_error_modal",
-   "test_fat_type_text",
    "test_fat_unlinks_then_renames_littlefs_does_not",
    "test_fault_exits_stay_immediate",
    "test_fd1_never_free",
@@ -58146,7 +58143,6 @@
    "test_hal_header_is_sdk_free_and_returns_errno",
    "test_handles_never_reused",
    "test_handles_stable_after_full_enumeration",
-   "test_handoff_start",
    "test_has_long_key_names_what_a_pref_can_touch",
    "test_head_is_accepted",
    "test_head_preserved",
@@ -58181,6 +58177,7 @@
    "test_icon_svg_field",
    "test_iconcache_builtins_match_the_svg_sources",
    "test_iconcache_summary_reports_unreadable_and_exits_on_it",
+   "test_idf_given_before_report_is_honoured",
    "test_idf_plugin_points_idf_py_at_the_ab_build",
    "test_idle_and_noise",
    "test_ignored_and_default_ignored_signals_do_nothing",
@@ -58205,7 +58202,6 @@
    "test_info_fills_struct",
    "test_info_reads_either_format",
    "test_info_rendering",
-   "test_info_verdicts",
    "test_infrared_declares_receive_as_optional_and_transmit_as_required",
    "test_infrared_keeps_its_own_glyph",
    "test_infrared_reads_intents_never_key_codes",
@@ -58214,7 +58210,6 @@
    "test_init_yaml_is_rewritten_every_time_and_not_counted",
    "test_init_yaml_safe_is_staged",
    "test_initial_count_honored",
-   "test_input_choices",
    "test_input_never_touches_fd0",
    "test_insert_erase_basic",
    "test_insert_line_below",
@@ -58228,7 +58223,6 @@
    "test_invert_is_relative_to_a_board_that_reverses",
    "test_invert_leaves_a_keyboard_board_alone",
    "test_io_error_is_a_medium_error_and_is_not_retried",
-   "test_ioctl_numbers",
    "test_ir_is_a_marker_capability",
    "test_ir_is_presence_tested",
    "test_isr_notify_wakes_a_waiter",
@@ -58836,6 +58830,7 @@
    "test_rejects_bad_arguments",
    "test_rejects_long_or_multiline",
    "test_release_asset_names_follow_the_documented_pattern",
+   "test_release_cache_is_accepted",
    "test_release_catalogue_apps_staged_on_the_sd_get_their_icon",
    "test_release_firmware_comes_from_the_boards_directory",
    "test_release_help_names_its_flags",
@@ -59821,6 +59816,7 @@
    "test_toolchain_file_names_compiler_archiver_and_machine_flags",
    "test_top_block_is_reclaimed",
    "test_touch_opens_at_the_trigger_rate_and_pulses_dtr_without_writing",
+   "test_trace_build_is_refused",
    "test_tracked_boards_flag_g_shell",
    "test_tracked_boards_never_flag_i2cscope",
    "test_tracked_boards_never_flag_the_game_apps",
@@ -59859,6 +59855,7 @@
    "test_unchanged_board_file_is_not_reported",
    "test_unclosed_scripts",
    "test_underivable_topology_is_not_an_incompatibility",
+   "test_uninitialised_submodule_is_reported",
    "test_universal_assets_need_the_opt_in_flag_and_print_the_licence",
    "test_unknown_board_name_warns",
    "test_unknown_cpu_is_not_silently_called_riscv",
