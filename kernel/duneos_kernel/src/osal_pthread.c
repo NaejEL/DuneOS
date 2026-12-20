@@ -624,6 +624,7 @@ int osal_queue_send(osal_queue_t queue, const void *item, uint32_t timeout_ms)
         pthread_cond_signal(&q->not_empty);
     }
     pthread_mutex_unlock(&q->m);
+    task_checkpoint();
     return rc;
 }
 
@@ -656,6 +657,7 @@ int osal_queue_send_front(osal_queue_t queue, const void *item, uint32_t timeout
         pthread_cond_signal(&q->not_empty);
     }
     pthread_mutex_unlock(&q->m);
+    task_checkpoint();
     return rc;
 }
 
@@ -876,6 +878,7 @@ int osal_evgrp_wait(osal_evgrp_t group, uint32_t bits, bool clear_on_exit,
         g->bits &= ~bits;
     }
     pthread_mutex_unlock(&g->m);
+    task_checkpoint();
     return rc;
 }
 
