@@ -1,0 +1,233 @@
+#include "ledtrig_input.h"
+
+#ifdef CONFIG_DUNEOS_LEDTRIG_INPUT
+
+#include "drv_ledstrip_priv.h"
+#include "../input/drv_input_priv.h"
+#include "../../power/screen_power.h"
+#include "board_config.h"
+#include "duneos/hal_time.h"
+#include "duneos/klog.h"
+#include "duneos/ledring.h"
+#include "duneos/osal.h"
+
+#include <errno.h>
+#include <stddef.h>
+
+#ifndef DUNEOS_LEDRING_STRIP
+#error "CONFIG_DUNEOS_LEDTRIG_INPUT without a strip that declares ring: in board.yaml"
+#endif
+
+#define RING_FIELD2(n, f) DUNEOS_LEDSTRIP##n##_##f
+#define RING_FIELD(n, f)  RING_FIELD2(n, f)
+#define RING_ID           DUNEOS_LEDRING_STRIP
+#define RING_SIZE         RING_FIELD(DUNEOS_LEDRING_STRIP, SIZE)
+
+/* A frame every 20 ms at most while something fades; the channel is kept a second
+ * past the last frame so a run of turns does not claim and release it each time. */
+#define STEP_US    20000u
+#define LINGER_US  1000000u
+
+enum { PH_IDLE = 0, PH_ACTIVE, PH_LINGER };
+
+static const char *TAG = "duneos/ledstrip";
+
+static const ledring_geom_t k_geom = {
+    RING_SIZE,
+    RING_FIELD(DUNEOS_LEDRING_STRIP, RING_OFFSET),
+    RING_FIELD(DUNEOS_LEDRING_STRIP, RING_CCW),
+};
+
+_Static_assert(RING_SIZE >= 2, "a ring has at least two pixels");
+
+/* Everything below is guarded by drv_input's ring lock: the input hook runs under
+ * it, from the PCNT ISR included, and the renderer takes it to read and to decide
+ * what happens next. Only the frame itself is sent outside it. */
+static ledring_t        s_ring;
+static ledring_params_t s_par = { LEDRING_DEFAULT_LEVEL, 255, 255, 255, LEDRING_FADE_MS, LEDRING_FLASH_MS };
+static uint32_t         s_frames;
+static uint8_t          s_mode = LEDSTRIP_TRIG_INPUT;
+static uint8_t          s_phase;
+static bool             s_suspended;
+static bool             s_lit;
+static bool             s_claimed;
+static bool             s_fail_logged;
+static osal_utimer_t    s_timer;
+
+static uint32_t now_ms(void)
+{
+    return (uint32_t)(duneos_hal_monotonic_us() / 1000);
+}
+
+bool ledtrig_input_event(const input_event_t *ev, uint32_t now, bool validate_press)
+{
+    bool turn = ev->type == INPUT_EV_REL && ev->code == REL_WHEEL && ev->value != 0;
+    if (!turn && !validate_press) return false;
+
+    bool live = s_mode == LEDSTRIP_TRIG_INPUT && !s_suspended;
+    if (turn) {
+        if (live) ledring_turn(&s_ring, &k_geom, ev->value, now);
+        else      ledring_track(&s_ring, &k_geom, ev->value);
+    } else if (live) {
+        ledring_press(&s_ring, now);
+    }
+    if (!live || s_phase == PH_ACTIVE) return false;
+    s_phase = PH_ACTIVE;
+    return true;
+}
+
+void ledtrig_input_kick(void)
+{
+    if (s_timer) osal_utimer_start_once(s_timer, 0);
+}
+
+void ledtrig_input_kick_failed(void)
+{
+    s_phase = PH_IDLE;
+}
+
+static bool all_zero(const uint8_t *rgb, size_t n)
+{
+    for (size_t i = 0; i < n; i++)
+        if (rgb[i]) return false;
+    return true;
+}
+
+static void render_cb(void *arg)
+{
+    (void)arg;
+    uint32_t now = now_ms();
+    uint8_t rgb[3u * RING_SIZE];
+
+    drv_input_state_lock();
+    if (s_mode != LEDSTRIP_TRIG_INPUT || s_suspended || screen_power_is_off())
+        ledring_clear(&s_ring);
+    else
+        ledring_expire(&s_ring, &s_par, now);
+    ledring_t ring = s_ring;
+    ledring_params_t par = s_par;
+    uint8_t phase = s_phase;
+    bool lit = s_lit;
+    drv_input_state_unlock();
+
+    if (phase == PH_LINGER && !ledring_active(&ring, &par, now)) {
+        drv_input_state_lock();
+        bool expired = s_phase == PH_LINGER;
+        if (expired) {
+            s_phase = PH_IDLE;
+            s_claimed = false;
+        }
+        drv_input_state_unlock();
+        if (expired) ledstrip_trig_release(RING_ID);
+        return;
+    }
+
+    ledring_render(&ring, &k_geom, &par, now, rgb);
+    bool black = all_zero(rgb, sizeof(rgb));
+    bool sent = false;
+    bool failed = false;
+    if (!black || lit) {
+        int rc = ledstrip_trig_frame(RING_ID, rgb);
+        sent = rc == 0;
+        failed = rc != 0;
+        if (failed && !s_fail_logged) {
+            s_fail_logged = true;
+            klog_d(TAG, "ring frame skipped (%d)", rc);
+        } else if (sent) {
+            s_fail_logged = false;
+        }
+    }
+
+    drv_input_state_lock();
+    if (sent) {
+        s_frames++;
+        s_lit = !black;
+        s_claimed = true;
+    } else if (failed) {
+        s_lit = false;
+        ledring_clear(&s_ring);
+    }
+    bool again = !failed && s_mode == LEDSTRIP_TRIG_INPUT && !s_suspended &&
+                 ledring_active(&s_ring, &s_par, now);
+    uint32_t arm_us = 0;
+    if (again) {
+        s_phase = PH_ACTIVE;
+        arm_us = STEP_US;
+    } else if (s_claimed) {
+        s_phase = PH_LINGER;
+        arm_us = LINGER_US;
+    } else {
+        s_phase = PH_IDLE;
+    }
+    /* Armed under the lock: an event that lands right after it starts the renderer
+     * at once, and that start must be the later of the two. */
+    if (arm_us) osal_utimer_start_once(s_timer, arm_us);
+    drv_input_state_unlock();
+}
+
+void ledtrig_input_screen_off(void)
+{
+    bool kick = false;
+    drv_input_state_lock();
+    ledring_clear(&s_ring);
+    if (s_lit && s_phase != PH_ACTIVE) {
+        s_phase = PH_ACTIVE;
+        kick = true;
+    }
+    drv_input_state_unlock();
+    if (kick) ledtrig_input_kick();
+}
+
+void ledtrig_input_set_suspended(bool suspended)
+{
+    drv_input_state_lock();
+    s_suspended = suspended;
+    if (suspended) {
+        ledring_clear(&s_ring);
+        s_lit = false;
+        s_claimed = false;
+    }
+    drv_input_state_unlock();
+}
+
+int ledtrig_input_set(const duneos_ledstrip_trigger_t *t)
+{
+    if (t->mode > LEDSTRIP_TRIG_INPUT) return -EINVAL;
+    bool kick = false;
+    drv_input_state_lock();
+    s_mode = t->mode;
+    s_par.level = t->level;
+    s_par.r = t->r;
+    s_par.g = t->g;
+    s_par.b = t->b;
+    if (t->mode == LEDSTRIP_TRIG_NONE) ledring_clear(&s_ring);
+    if (s_phase != PH_ACTIVE) {
+        s_phase = PH_ACTIVE;
+        kick = true;
+    }
+    drv_input_state_unlock();
+    if (kick) ledtrig_input_kick();
+    return 0;
+}
+
+void ledtrig_input_get(duneos_ledstrip_trigger_t *t)
+{
+    drv_input_state_lock();
+    t->mode = s_mode;
+    t->level = s_par.level;
+    t->r = s_par.r;
+    t->g = s_par.g;
+    t->b = s_par.b;
+    t->frames = s_frames;
+    drv_input_state_unlock();
+    t->reserved[0] = t->reserved[1] = t->reserved[2] = 0;
+}
+
+void ledtrig_input_init(void)
+{
+    ledring_init(&s_ring);
+    s_timer = osal_utimer_create("ledring", render_cb, NULL);
+    if (!s_timer) klog_e(TAG, "ring trigger: no timer, the ring stays dark");
+}
+
+#endif
