@@ -10,7 +10,7 @@
 {"lang": "other", "lines": 21, "path": "LICENSES/Zlib.txt", "sha256": "b03c007c5378f0a9c63e4b4a2564ed9282317fe13e22c85218d0b117bf39c67d", "size": 866}
 {"lang": "other", "lines": 95, "path": "NOTICE", "sha256": "97ae9f0564b47486fb5993592b814f62496a8c6fda73c4c66590ad5c8c9751b2", "size": 5224}
 {"lang": "markdown", "lines": 124, "path": "README.md", "sha256": "a2adc0bbb318903c56bc914a98fd2a8510b4bd81de6793a92b53682a71453973", "size": 10060}
-{"lang": "markdown", "lines": 2039, "path": "ROADMAP.md", "sha256": "4c4dd74e3969f5acfeef1b183faff1773ee91dd2d72544d10270bbc353355db4", "size": 261955}
+{"lang": "markdown", "lines": 2040, "path": "ROADMAP.md", "sha256": "73d3d052d952b3ef6afbd5eb55f2cf5a6325800c5cd15e4561362508e9113e8f", "size": 262136}
 {"lang": "cpp", "lines": 102, "path": "apps/system/battery_daemon/battery_daemon.c", "sha256": "695395e9504d49647195d293a7e5fbfdb90c55635a220b2c26c7878c34c0e53d", "size": 4240}
 {"lang": "yaml", "lines": 16, "path": "apps/system/battery_daemon/duneos.yaml", "sha256": "a7f8addbace8ca9cea3626241ab43cb1a05c75b1b953de26895b6f3d1f8152f1", "size": 553}
 {"lang": "cpp", "lines": 53, "path": "apps/system/battery_pub/battery_pub.c", "sha256": "cea50af889c06b41498aa92b97ad93a2219ce400bb7cd08203c8ddcc9bf40707", "size": 1981}
@@ -756,7 +756,7 @@
 {"lang": "cpp", "lines": 112, "path": "kernel/duneos_kernel/src/drivers/net/drv_eth.c", "sha256": "54556bf13d17c40dcba739caf11f6b57a8574a9061b1fffe6dcc09d79055ca7d", "size": 3435}
 {"lang": "cpp", "lines": 103, "path": "kernel/duneos_kernel/src/drivers/net/drv_raw80211.c", "sha256": "e65a15aa1641e990ef98d81f72dbeb87ce2e79e035622b812c0d4b06d6b94c45", "size": 3193}
 {"lang": "cpp", "lines": 542, "path": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c", "sha256": "10dc3f434bfda4b4073937fc6608b8168efc184d76463005fbae1e1af1728e67", "size": 18088}
-{"lang": "cpp", "lines": 1015, "path": "kernel/duneos_kernel/src/drivers/net/netdev.c", "sha256": "816ba9bc0059d56e70d8a1b53564773d15404d1f397091c32eb2473550b92192", "size": 33310}
+{"lang": "cpp", "lines": 1018, "path": "kernel/duneos_kernel/src/drivers/net/netdev.c", "sha256": "e9bdc32a90604340f7dea0b895efead737b53abbc7560686e45aa1dbd263cfd2", "size": 33598}
 {"lang": "cpp", "lines": 396, "path": "kernel/duneos_kernel/src/drivers/net/netdev_ioctl.c", "sha256": "d008942a9d1c14068b5453ed064e341fced0f3f5bfeda6d704c58702fdaba18d", "size": 12382}
 {"lang": "cpp", "lines": 13, "path": "kernel/duneos_kernel/src/drivers/net/netdev_nosocket.c", "sha256": "51993d000c4af25df9379a59b2969ec9a6180cfd5840b2ce9a9f8fa887fc9428", "size": 449}
 {"lang": "cpp", "lines": 31, "path": "kernel/duneos_kernel/src/drivers/net/netdev_perm.c", "sha256": "df24a915463395fb65db98fe50ab8b41839eef9109e2a219d011d4bc6164a5a6", "size": 960}
@@ -1158,7 +1158,7 @@
 {"lang": "markdown", "lines": 162, "path": "specs/SPEC-mtp-02-stable-handles.md", "sha256": "dfc74e7a7987727c7f73d736a80a8b3fdb7f2ff69292af9799c11fb143eaf987", "size": 22783}
 {"lang": "markdown", "lines": 266, "path": "specs/SPEC-net-core-01-netdev-layer.md", "sha256": "6e417fd78db33943bac0113ed1e47040cc29b6de45228b66d4cc8f31dc1dd9c7", "size": 24858}
 {"lang": "markdown", "lines": 67, "path": "specs/SPEC-net-core-02-ethernet-on-netdev.md", "sha256": "1892fdc6d3f8cec5509ea3ee93c9ffc26ff9c6930a9bc8088f7b9780bf1ddc3d", "size": 5412}
-{"lang": "markdown", "lines": 180, "path": "specs/SPEC-net-fix-01-netdev-followups-and-ping.md", "sha256": "511ebf8474d528520793bbe114d5b6077af14cab5beb47326201be741ab73cfe", "size": 33605}
+{"lang": "markdown", "lines": 181, "path": "specs/SPEC-net-fix-01-netdev-followups-and-ping.md", "sha256": "c607c16823ea4c9ba11e1835d0f6e9d03c6f9f63e6e6d028429c198faba73b48", "size": 34169}
 {"lang": "markdown", "lines": 108, "path": "specs/SPEC-net-lwip-01-stack-decision.md", "sha256": "0e5af951093bec61926693c6dd82de775fb6b1c143983166f157fb38c89057fe", "size": 12835}
 {"lang": "markdown", "lines": 45, "path": "specs/SPEC-net-n1-hal-wifi-seam.md", "sha256": "e55b57052b5545338c461228060e9668f86cdf49cc95682255322305f6214260", "size": 6103}
 {"lang": "markdown", "lines": 45, "path": "specs/SPEC-net-n2-drv-wifi-osal.md", "sha256": "e6fb50f574b4ecf183e1b056cf42669a8b8e5fee4cd3967372f3a5cd033ae3a7", "size": 6606}
@@ -1438,7 +1438,7 @@
 {"lang": "cpp", "lines": 129, "path": "tests/host/test_manifest_depth.c", "sha256": "064bd8b24afbb77db1f6fdae4a71a91c7509693c52ce4718c012609136ea21d3", "size": 5272}
 {"lang": "cpp", "lines": 172, "path": "tests/host/test_msc_guard.c", "sha256": "ebc90c71b326785541d7b45f10639d0164a911c75ceaf0c48b4dbe7e1197f206", "size": 4946}
 {"lang": "cpp", "lines": 1609, "path": "tests/host/test_mtp.c", "sha256": "8874a02e00b2a4f3ffcbb16f9bf380d575cd706da520ff36d903f9f7b3ad5940", "size": 53483}
-{"lang": "cpp", "lines": 1210, "path": "tests/host/test_netdev.c", "sha256": "74e1abf02855af7a9572426db1a77c96024ede0d7b181ff3b7a149c93280f8bd", "size": 43470}
+{"lang": "cpp", "lines": 1225, "path": "tests/host/test_netdev.c", "sha256": "3f4e7a5a0cee27b144f665ba531d60ec94e25deaf4e8d2a9ff317415fb1db7cd", "size": 44013}
 {"lang": "cpp", "lines": 219, "path": "tests/host/test_netdev_ifconfig.c", "sha256": "d4ca15510941d4bc75e5b2281411fabc3c42d6fd83931c06659893a2c7e75fd8", "size": 7242}
 {"lang": "cpp", "lines": 82, "path": "tests/host/test_netdev_layout.c", "sha256": "100cc99110a4351ad51d7e011fe5b20347f3c7d084c2465b1218745b4da1c7cb", "size": 4853}
 {"lang": "cpp", "lines": 26, "path": "tests/host/test_netdev_nosocket.c", "sha256": "b6289c29341154d7d332b6c3e871e8c3ea28fe0a2fe46dc8a3ae9004534d370f", "size": 641}

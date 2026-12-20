@@ -1946,7 +1946,8 @@ To specify, roughly in this order:
 - [ ] **Network update** — fetch and install a signed image or app over the network (ties to Phase 32 signatures).
 - [ ] **Bluetooth** — BLE (GATT server/client, advertising, HID) and Classic on the ESP32, then nRF52 boards (owner has some); a link-agnostic `/dev` or socket shape decided by its own ADR.
 - [ ] **LoRa** — SX127x/SX126x drivers (`/dev` radio node, the CC1101 precedent), then LoRaWAN; owner has boards.
-- [~] **NET-FIX-01** — host and build gates done (**ABI 14**, [spec](specs/SPEC-net-fix-01-netdev-followups-and-ping.md)): `ap0` receive race, DHCP switch and gateway, `ifconfig` on every board, ping hardening; board runs open (§6).
+- [~] **NET-FIX-01** — gates done (**ABI 14**, [spec](specs/SPEC-net-fix-01-netdev-followups-and-ping.md)): `ap0` receive race, DHCP switch and gateway, `ifconfig` on every board, ping hardening; board runs open.
+- [ ] **Ping: no reply from routed hosts (T-Embed)** — no code cause found. Check: `sudo tcpdump -ni any icmp` while `ping <PC ip> 5` runs; no request: board or router drops it, else the PC firewall.
 - [ ] **Other links** — cellular modem over PPP, USB networking (CDC-NCM/ECM), each a link driver on NET-CORE-01's layer.
 
 ---

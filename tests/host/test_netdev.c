@@ -893,11 +893,20 @@ static void test_rx_races_the_removal_of_a_transient_interface(void)
 
 static volatile int s_rx_in_flight, s_rx_release;
 
+static bool deadline_passed(const struct timespec *start)
+{
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return (now.tv_sec - start->tv_sec) > 5;
+}
+
 static void hold_the_frame(void)
 {
     lwip_sim.on_pbuf_alloc = NULL;
     __atomic_store_n(&s_rx_in_flight, 1, __ATOMIC_SEQ_CST);
-    while (!__atomic_load_n(&s_rx_release, __ATOMIC_SEQ_CST)) sched_yield();
+    struct timespec start;
+    clock_gettime(CLOCK_MONOTONIC, &start);
+    while (!__atomic_load_n(&s_rx_release, __ATOMIC_SEQ_CST) && !deadline_passed(&start)) sched_yield();
 }
 
 static void *carrier_dropper(void *arg)
@@ -923,10 +932,16 @@ static void test_a_concurrent_receiver_finishes_before_the_removal_proceeds(void
     s_rx_release   = 0;
     lwip_sim.on_pbuf_alloc = hold_the_frame;
     CHECK_INT(pthread_create(&t, NULL, concurrent_receiver, &rc), 0);
-    while (!__atomic_load_n(&s_rx_in_flight, __ATOMIC_SEQ_CST)) sched_yield();
+    struct timespec start;
+    clock_gettime(CLOCK_MONOTONIC, &start);
+    while (!__atomic_load_n(&s_rx_in_flight, __ATOMIC_SEQ_CST) && !deadline_passed(&start)) sched_yield();
+    CHECK(__atomic_load_n(&s_rx_in_flight, __ATOMIC_SEQ_CST));
     CHECK_INT(pthread_create(&d, NULL, carrier_dropper, &drop_rc), 0);
     const uint8_t probe[64] = { 1 };
-    while (netdev_rx(H_ap, probe, sizeof(probe)) != -ENETDOWN) sched_yield();
+    int probe_rc = 0;
+    while ((probe_rc = netdev_rx(H_ap, probe, sizeof(probe))) != -ENETDOWN && !deadline_passed(&start))
+        sched_yield();
+    CHECK_INT(probe_rc, -ENETDOWN);
     __atomic_store_n(&s_rx_release, 1, __ATOMIC_SEQ_CST);
     pthread_join(t, NULL);
     pthread_join(d, NULL);

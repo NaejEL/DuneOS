@@ -520,8 +520,11 @@ static void netdev_ext_cb(struct netif *nif, netif_nsc_reason_t reason,
          * administrator's; a netmask-only change leaves the gateway this layer pushed in the netif. */
         if (!s->pushing && (moved || !(s->adm_gw && netif_ip4_gw(nif)->addr == s->adm_gw)))
             s->lease_gw = netif_ip4_gw(nif)->addr;
-        /* Any address or netmask change can put the administrator's gateway off-link;
-         * the write this layer makes itself does not touch the address. */
+        /* lwIP's netif_set_addr (core/netif.c) raises one event carrying ADDRESS, NETMASK and GATEWAY
+         * bits plus SETTINGS_CHANGED after all three are written, so address and netmask are read
+         * together here; a lone netif_set_netmask raises NETMASK_CHANGED only and is filtered out above.
+         * The gateway write this layer makes itself (netif_set_gw) raises GATEWAY_CHANGED only, so it
+         * never reaches this point. */
         gw_refresh(s, !s->pushing);
         want    = s->gw;
         push    = !s->pushing && netif_ip4_gw(nif)->addr != want;
