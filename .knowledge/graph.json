@@ -25866,7 +25866,7 @@
    "src": "tests/host/osal_conformance_suite.c"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "osal_critical_enter",
    "src": "tests/host/osal_conformance_suite.c"
   },

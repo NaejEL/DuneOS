@@ -591,7 +591,9 @@ static void crit_task(void *raw)
         c->shared = v + 1;
         osal_critical_exit(&c->lock);
     }
+    osal_critical_enter(&c->lock);
     c->done++;
+    osal_critical_exit(&c->lock);
     osal_task_delete(NULL);
 }
 
