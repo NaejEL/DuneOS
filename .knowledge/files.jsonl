@@ -980,7 +980,7 @@
 {"lang": "yaml", "lines": 60, "path": "profiles/guition-jc4880p443c-default/profile.yaml", "sha256": "85fa7539db380d7c5a2ecc7a1ce45524e4246b8090857741f26aef9fc096fb99", "size": 1632}
 {"lang": "yaml", "lines": 29, "path": "profiles/kincony-a16-default/profile.yaml", "sha256": "b6cfe7a4d6275cc5e1c8c909116ff7b9111713fb32f77bbccdbb100c78282a1f", "size": 399}
 {"lang": "yaml", "lines": 51, "path": "profiles/m5stack-core-default/profile.yaml", "sha256": "5e30f436b139c427aadb0b56a8eafc7f97a582102de7a39c5a6d07242508d5b9", "size": 948}
-{"lang": "yaml", "lines": 62, "path": "profiles/m5stack-core-led/profile.yaml", "sha256": "4e09480698d9e668847cb4ba5d5f7256d2eba77674e92dbde0946f1536e2f92b", "size": 1541}
+{"lang": "yaml", "lines": 62, "path": "profiles/m5stack-core-led/profile.yaml", "sha256": "0acd884ad4893395b6a065f9bd619867dbd16ef3f9c2e6e95fc45cb11be8782e", "size": 1541}
 {"lang": "yaml", "lines": 60, "path": "profiles/m5stack-core-netram/profile.yaml", "sha256": "cbea7e1af6f872428bc1d75b0799c33a86383561f6129aeede326c741c2a1a41", "size": 1653}
 {"lang": "yaml", "lines": 56, "path": "profiles/t-embed-default/profile.yaml", "sha256": "26a0a2964c83df65abc8b7adeff12e986f09075602f61c4a995097935a5ae177", "size": 1312}
 {"lang": "yaml", "lines": 148, "path": "profiles/t-embed-full/profile.yaml", "sha256": "04336d4157c5d8a9ceb66d01703be72a5ffe90b229485c505880a8825f1f413d", "size": 4652}

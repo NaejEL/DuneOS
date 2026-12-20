@@ -38,8 +38,8 @@ apps_flash:
   - tetris
   - waves
   - hello_world
-  - test_share
   - test_fb
+  - test_share
   - wifi_daemon
   - iw
   - ifconfig
