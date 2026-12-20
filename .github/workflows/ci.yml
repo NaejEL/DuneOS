@@ -149,8 +149,8 @@ jobs:
                     # LED-FIX-01 added 7 (the ledbench loops step through a sleeping batch helper that keeps the sleep out of the figure, four mutations the checker must reject) and raised it by 7.
                     # LED-01 added 71 (the ledstrip node, bspgen/boardgen refusals, sdk/led hygiene, the leds and ledbench apps, the board script, the HAL's non-blocking transmit) and raised it by 71.
           # NET-CORE-01 added 28 collected tests (test_net_capability.py 22: six board fixtures times three markers, plus four single cases; test_net_app_layout.py 4: the app headers against the kernel layouts and three perturbed copies; the registry's stack start out of the WiFi driver and the confinement negative for the register's userspace face, 1 each) and raised it by 28; test_netdev, test_netdev_layout, test_lwip_dhcps and test_netdev_ifconfig are host C suites, which have no CI floor.
-          # ROADMAP-SPLIT-01 added 3 (the roadmap files stay under the early-warning bound, every stub link names an indexed file, the size check fails on an oversized copy) and raised it by 3.
-          FLOOR=2606
+          # ROADMAP-SPLIT-01 added 7 collected tests (test_roadmap_split.py 3: the roadmap files stay under the early-warning bound, every stub link names an indexed file, the size check fails on an oversized copy; 4 more cases of test_no_document_overstates_the_guard_rule, one per roadmap file now in DOCUMENTS) and raised it by 7.
+          FLOOR=2610
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

@@ -1,9 +1,10 @@
-Status: APPROVED (orchestrator, owner autonomy mandate of 2026-12-20; drafted by factory-planner; every open PR is red on the tracked-file size bound)
+Status: DELIVERED
 Blocking questions: none
 Priority: 1
 Depends on: none
 Files scope: specs/SPEC-roadmap-split-01.md, ROADMAP.md, project/roadmap/*.md, project/roadmap-closed.md, project/roadmap-archive.md, CLAUDE.md, tools/dbt/tests/test_roadmap_split.py, tools/dbt/tests/test_magic_literals.py, tools/dbt/tests/test_posix_inventory.py, tools/dbt/magic.py, .github/workflows/ci.yml, .harness/tmp-*, .gitignore
 Delivered when: verifier approves, no board run (docs/tooling only)
+Verified: factory-run-20261220-101921
 
 # SPEC — ROADMAP-SPLIT-01: split ROADMAP.md below the tracked-file bound
 
