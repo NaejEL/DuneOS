@@ -32,6 +32,9 @@
 #include "duneos/hal_wifi.h"
 #include "duneos/hal_lwip.h"
 
+#include "duneos/supervisor.h"
+
+#include "wifi_ap_netif.h"
 #include "wifi_netif.h"
 
 #include <stdio.h>
@@ -44,6 +47,31 @@
 static osal_spinlock_t    s_mux         = OSAL_SPINLOCK_INIT;
 static bool               s_initialized = false;
 static bool               s_lwip_up     = false;
+
+/* The soft-AP state machine. BUSY covers a start or a stop in progress, so two
+ * callers never drive the radio at once and a reap can still tell the AP is not
+ * down. Guarded by s_mux; the radio and lwIP calls run outside it. */
+typedef enum { AP_DOWN = 0, AP_BUSY, AP_UP } ap_state_t;
+
+static struct {
+    ap_state_t state;
+    int        owner;
+    bool       open;
+    uint8_t    channel;
+    char       ssid[33];
+    unsigned   reaped;
+} s_ap;
+
+/* True once the station side used the radio and until it is disconnected: the
+ * soft-AP's teardown then leaves the radio running for it, otherwise stops it. */
+static bool s_sta_wanted;
+
+static void sta_wanted_set(bool v)
+{
+    osal_critical_enter(&s_mux);
+    s_sta_wanted = v;
+    osal_critical_exit(&s_mux);
+}
 
 bool duneos_net_stack_up(void)
 {
@@ -131,6 +159,7 @@ int duneos_wifi_sta_connect(const char *ssid, const char *password,
 {
     if (!ssid || !password) { errno = EINVAL; return -1; }
     if (duneos_wifi_init() != 0) return -1;
+    sta_wanted_set(true);
 
     /* Arm the attempt and drain any stale signal as late as the bundled seam
      * call permits, so a DISCONNECTED left over from a prior aborted attempt
@@ -177,6 +206,7 @@ int duneos_wifi_scan(duneos_wifi_ap_t *out, int max)
 {
     if (!out || max <= 0) return -EINVAL;
     if (duneos_wifi_init() != 0) return -EIO;
+    sta_wanted_set(true);
 
     /* Bound the transient buffer: callers consume at most 16 records and a
      * dense RF environment can report 50+ APs — an unbounded buffer would
@@ -242,6 +272,7 @@ int duneos_wifi_survey(duneos_wifi_bss_t *out, int max, int passive)
 {
     if (!out || max <= 0) return -EINVAL;
     if (duneos_wifi_init() != 0) return -EIO;
+    sta_wanted_set(true);
 
     /* Same bound as duneos_wifi_scan: a dense RF environment reports 50+ APs
      * and the no-PSRAM kernel heap cannot take an unbounded transient list. */
@@ -277,7 +308,11 @@ int duneos_wifi_sta_disconnect(void)
 {
     if (!s_initialized) return 0;
     hal_wifi_disconnect();
-    hal_wifi_stop();
+    osal_critical_enter(&s_mux);
+    bool ap_alive = s_ap.state != AP_DOWN;
+    s_sta_wanted = false;
+    osal_critical_exit(&s_mux);
+    if (!ap_alive) hal_wifi_stop();
     wifi_netif_down();
     klog_i(TAG, "disconnected");
     return 0;
@@ -309,4 +344,217 @@ int duneos_netif_wait_ip(uint32_t timeout_ms)
     if (!s_initialized) return -1;
 
     return wifi_netif_wait_ip(timeout_ms);
+}
+
+/* ------------------------------------------------------------------ */
+/* Soft-AP (WIFI-AP-01)                                                */
+/* ------------------------------------------------------------------ */
+
+/* Internal RAM the AP needs on top of an initialised driver: the second
+ * interface, the DHCP server and the radio's AP buffers. A provisional value:
+ * it is to be resized from the board measurement of the AP's cost. */
+#define WIFI_AP_MIN_FREE_INTERNAL   (16 * 1024)
+
+#define AP_SSID_MAX  32
+#define AP_PSK_MIN   8
+#define AP_PSK_MAX   63
+#define AP_CH_LIMIT 13
+
+static void ap_state_set(ap_state_t st)
+{
+    osal_critical_enter(&s_mux);
+    s_ap.state = st;
+    if (st == AP_DOWN) {
+        s_ap.owner   = 0;
+        s_ap.ssid[0] = '\0';
+    }
+    osal_critical_exit(&s_mux);
+}
+
+/* Each step is safe to repeat, so a teardown also finishes a half-built AP. */
+static void ap_teardown(void)
+{
+    wifi_ap_netif_stop();
+    hal_wifi_stop_ap();
+    hal_wifi_set_mode(HAL_WIFI_MODE_STA);
+
+    osal_critical_enter(&s_mux);
+    bool sta = s_sta_wanted;
+    osal_critical_exit(&s_mux);
+    if (!sta) hal_wifi_stop();
+}
+
+int duneos_wifi_ap_start(const char *ssid, const char *psk, int channel, unsigned flags)
+{
+    if (flags & ~DUNEOS_WIFI_AP_OPEN) return -EINVAL;
+    bool open = (flags & DUNEOS_WIFI_AP_OPEN) != 0;
+
+    size_t ssid_len = ssid ? strnlen(ssid, AP_SSID_MAX + 1) : 0;
+    if (ssid_len < 1 || ssid_len > AP_SSID_MAX) return -EINVAL;
+    if (channel < 0 || channel > AP_CH_LIMIT) return -EINVAL;
+    if (open) {
+        if (psk) return -EINVAL;
+    } else {
+        if (!psk) return -EINVAL;
+        size_t n = strnlen(psk, AP_PSK_MAX + 1);
+        if (n < AP_PSK_MIN || n > AP_PSK_MAX) return -EINVAL;
+    }
+    uint8_t ch = channel == 0 ? 1 : (uint8_t)channel;
+
+    int me = duneos_getpid();
+    osal_critical_enter(&s_mux);
+    bool taken = s_ap.state != AP_DOWN;
+    unsigned reaped_at = s_ap.reaped;
+    if (!taken) {
+        s_ap.state = AP_BUSY;
+        s_ap.owner = me;
+    }
+    osal_critical_exit(&s_mux);
+    if (taken) return -EBUSY;
+
+    errno = 0;
+    if (duneos_wifi_init() != 0) {
+        int e = errno > 0 ? errno : EIO;
+        ap_state_set(AP_DOWN);
+        return -e;
+    }
+
+    osal_mem_info_t mem;
+    osal_mem_info(OSAL_MEM_INTERNAL, &mem);
+    if (mem.total_free < WIFI_AP_MIN_FREE_INTERNAL) {
+        klog_w(TAG, "soft-AP refused: internal RAM tight (%zu free, %zu needed)",
+               mem.total_free, (size_t)WIFI_AP_MIN_FREE_INTERNAL);
+        ap_state_set(AP_DOWN);
+        return -ENOMEM;
+    }
+
+    uint32_t sta_ip = wifi_netif_ipv4();
+    if (sta_ip && (sta_ip & WIFI_AP_NETMASK) == (WIFI_AP_IP & WIFI_AP_NETMASK)) {
+        ap_state_set(AP_DOWN);
+        return -EADDRINUSE;
+    }
+
+    uint8_t mac[6];
+    int rc = hal_wifi_set_mode(HAL_WIFI_MODE_APSTA);
+    if (rc == 0) {
+        rc = hal_wifi_start_ap(ssid, psk, ch);
+        if (rc == 0) rc = hal_wifi_get_ap_mac(mac);
+        if (rc == 0) rc = wifi_ap_netif_start(mac);
+        if (rc != 0) ap_teardown();
+    }
+    if (rc != 0) {
+        klog_w(TAG, "soft-AP start failed: %d", rc);
+        ap_state_set(AP_DOWN);
+        return rc == -ENOTSUP || rc == -ENOMEM || rc == -EINVAL ? rc : -EIO;
+    }
+
+    osal_critical_enter(&s_mux);
+    bool reaped = s_ap.reaped != reaped_at;
+    if (!reaped) {
+        s_ap.open    = open;
+        s_ap.channel = ch;
+        strlcpy(s_ap.ssid, ssid, sizeof(s_ap.ssid));
+        s_ap.state   = AP_UP;
+    }
+    bool ours = s_ap.state == AP_DOWN || s_ap.owner == me;
+    osal_critical_exit(&s_mux);
+
+    if (reaped) {
+        /* The owner was reaped while this start was still driving the radio: what
+         * it built after the reap's teardown must not outlive it, unless another
+         * app already took the AP over. */
+        if (ours) {
+            ap_teardown();
+            ap_state_set(AP_DOWN);
+        }
+        return -ECANCELED;
+    }
+
+    klog_i(TAG, "soft-AP up: channel %d, %s", (int)ch, open ? "open" : "WPA2");
+    return 0;
+}
+
+int duneos_wifi_ap_stop(void)
+{
+    int me = duneos_getpid();
+    osal_critical_enter(&s_mux);
+    ap_state_t st = s_ap.state;
+    bool mine = s_ap.owner == me;
+    if (st == AP_UP && mine) s_ap.state = AP_BUSY;
+    osal_critical_exit(&s_mux);
+
+    if (st == AP_DOWN) return 0;
+    if (st == AP_BUSY) return -EBUSY;
+    if (!mine) return -EPERM;
+
+    ap_teardown();
+    ap_state_set(AP_DOWN);
+    klog_i(TAG, "soft-AP stopped");
+    return 0;
+}
+
+void duneos_wifi_ap_reap(int pid)
+{
+    osal_critical_enter(&s_mux);
+    bool mine = s_ap.state != AP_DOWN && s_ap.owner == pid;
+    if (mine) {
+        s_ap.state = AP_BUSY;
+        s_ap.reaped++;
+    }
+    osal_critical_exit(&s_mux);
+    if (!mine) return;
+
+    ap_teardown();
+    ap_state_set(AP_DOWN);
+    klog_i(TAG, "soft-AP stopped with its app");
+}
+
+int duneos_wifi_ap_status(duneos_wifi_ap_status_t *out)
+{
+    if (!out) return -EINVAL;
+    memset(out, 0, sizeof(*out));
+
+    osal_critical_enter(&s_mux);
+    bool up = s_ap.state == AP_UP;
+    if (up) {
+        out->owner_pid = s_ap.owner;
+        out->open      = s_ap.open;
+        out->channel   = s_ap.channel;
+        strlcpy(out->ssid, s_ap.ssid, sizeof(out->ssid));
+    }
+    osal_critical_exit(&s_mux);
+    if (!up) return 0;
+
+    out->up = 1;
+    strlcpy(out->ip, WIFI_AP_IP_STR, sizeof(out->ip));
+    strlcpy(out->netmask, WIFI_AP_NETMASK_STR, sizeof(out->netmask));
+
+    uint8_t live;
+    if (hal_wifi_get_ap_channel(&live) == 0) out->channel = live;
+
+    uint8_t macs[DUNEOS_WIFI_AP_MAX_STATIONS][6];
+    int n = hal_wifi_ap_stations(macs, DUNEOS_WIFI_AP_MAX_STATIONS);
+    out->stations = n > 0 ? (uint8_t)n : 0;
+    return 0;
+}
+
+int duneos_wifi_ap_clients(duneos_wifi_ap_client_t *out, int max)
+{
+    if (!out || max <= 0) return -EINVAL;
+
+    osal_critical_enter(&s_mux);
+    bool up = s_ap.state == AP_UP;
+    osal_critical_exit(&s_mux);
+    if (!up) return 0;
+
+    if (max > DUNEOS_WIFI_AP_MAX_STATIONS) max = DUNEOS_WIFI_AP_MAX_STATIONS;
+    uint8_t macs[DUNEOS_WIFI_AP_MAX_STATIONS][6];
+    int n = hal_wifi_ap_stations(macs, max);
+    if (n <= 0) return 0;
+
+    for (int i = 0; i < n; i++) {
+        memcpy(out[i].mac, macs[i], sizeof(out[i].mac));
+        wifi_ap_netif_lease(macs[i], out[i].ip);
+    }
+    return n;
 }

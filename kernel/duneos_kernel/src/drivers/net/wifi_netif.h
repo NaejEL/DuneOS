@@ -31,6 +31,9 @@ duneos_net_info_t *wifi_netif_info(void);
 
 bool wifi_netif_has_ip(void);
 
+/* The station's IPv4 address as lwIP stores it, 0 while it has none. */
+uint32_t wifi_netif_ipv4(void);
+
 /* Arm an attempt: clears any stale outcome, then waits for the next one. */
 void                  wifi_netif_connect_begin(void);
 void                  wifi_netif_connect_abort(void);

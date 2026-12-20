@@ -1,0 +1,12 @@
+name: ap_smoke
+version: "0.1.0"
+required_abi_version: 12
+# NET (16) + FS_READ (32): the soft-AP and its sockets, the passphrase file and the exec args.
+permissions: 48
+stack_size: 6144
+requires:
+  wifi: true
+sources:
+  - $SDK/net/httpd.c
+  - $SDK/net/psk_file.c
+description: "Board check for the soft-AP: starts a WiFi network and serves one page to a phone."

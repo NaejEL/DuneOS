@@ -34,7 +34,8 @@ int duneos_wifi_sta_connect(const char *ssid, const char *password,
                              uint32_t timeout_ms);
 
 /*
- * Disconnect from the current AP and stop the WiFi radio.
+ * Disconnect from the current AP and stop the WiFi radio (the radio keeps
+ * running while a soft-AP is up).
  * Returns 0 on success.
  */
 int duneos_wifi_sta_disconnect(void);
@@ -100,22 +101,77 @@ typedef struct {
 int duneos_wifi_survey(duneos_wifi_bss_t *out, int max, int passive);
 
 /*
- * Populate *info with current connection details (IP, GW, netmask, SSID, RSSI).
- * Returns 0 if connected with a valid IP, -1 if not connected.
+ * Populate *info with the station's connection details (IP, GW, netmask, SSID,
+ * RSSI). Returns 0 if connected with a valid IP, -1 if not connected: the
+ * soft-AP's address is never reported here (see duneos_wifi_ap_status).
  */
 int duneos_wifi_get_info(duneos_net_info_t *info);
 
 /*
- * Block until any network interface has a valid IP address, or until
- * timeout_ms milliseconds have elapsed.  Pass 0 to wait indefinitely.
- *
- * Transport-agnostic: fires on WiFi STA, WiFi AP, Ethernet — whatever
- * interface received an IP event first.  Intended for apps that want to
- * wait for "network up" without knowing or caring which daemon connected.
+ * Block until the WiFi station interface has a valid IP address, or until
+ * timeout_ms milliseconds have elapsed.  Pass 0 to wait indefinitely.  The
+ * soft-AP's own address does not count: this answers "is there a route out".
  *
  * Returns 0 if an IP is (or becomes) available, -1 on timeout.
  *
- * Requires CONFIG_DUNEOS_DRV_WIFI=y (the only network driver today).
- * When an Ethernet driver is added it will share the same event group.
+ * Requires CONFIG_DUNEOS_DRV_WIFI=y.
  */
 int duneos_netif_wait_ip(uint32_t timeout_ms);
+
+/*
+ * Soft-AP: the board's own WiFi network. A phone joins it with no
+ * infrastructure, gets an address by DHCP and talks to the app over sockets.
+ * Every call returns 0 (or a count) or -errno; none sets errno.
+ *
+ * The AP is 192.168.4.1/24 and leases 192.168.4.2 to 192.168.4.9 to at most 4
+ * stations. It offers no router and no DNS server, and it is never the default
+ * route: the station interface keeps that. It has one owner, the app (pid)
+ * that started it, and it stops when that app ends. Needs DUNEOS_PERM_NET.
+ * Unsupported (-ENOTSUP) where the radio is a companion chip.
+ */
+
+/* duneos_wifi_ap_start() flag: an open network. Without it a PSK is required. */
+#define DUNEOS_WIFI_AP_OPEN         0x1u
+
+#define DUNEOS_WIFI_AP_MAX_STATIONS 4
+
+typedef struct {
+    int32_t  owner_pid;      /* the app that started the AP */
+    char     ssid[33];
+    char     ip[16];         /* "192.168.4.1" */
+    char     netmask[16];    /* "255.255.255.0" */
+    uint8_t  up;
+    uint8_t  open;           /* started with DUNEOS_WIFI_AP_OPEN */
+    uint8_t  channel;        /* the channel in use now: a station association can move it */
+    uint8_t  stations;       /* associated stations */
+    uint8_t  reserved[3];
+} duneos_wifi_ap_status_t;
+
+typedef struct {
+    uint8_t mac[6];
+    char    ip[16];          /* "" until the station has a lease */
+} duneos_wifi_ap_client_t;
+
+/*
+ * Start the soft-AP and its DHCP server. ssid is 1 to 32 bytes; psk is a WPA2
+ * passphrase of 8 to 63 bytes, or NULL together with DUNEOS_WIFI_AP_OPEN; channel
+ * is 0 (meaning 1) to 13. Initialises the WiFi subsystem first.
+ *
+ * -EINVAL: an argument out of range, a NULL psk without OPEN, a psk with OPEN.
+ * -EBUSY: an AP is already up. -EADDRINUSE: the station's address is inside
+ * 192.168.4.0/24. -ENOMEM: too little internal RAM (one log line, sizes only).
+ * -ENOTSUP: the radio cannot host an AP. -EIO: the radio refused.
+ */
+int duneos_wifi_ap_start(const char *ssid, const char *psk, int channel, unsigned flags);
+
+/* Stop the AP and drop its stations. Not an error when it is down (0); -EPERM
+ * from an app that is not its owner. */
+int duneos_wifi_ap_stop(void);
+
+/* Fill *out; up == 0 with the other fields zero when the AP is down. */
+int duneos_wifi_ap_status(duneos_wifi_ap_status_t *out);
+
+/* Fill out[0..max) with the associated stations, the leased address of each
+ * ("" before a lease), and return how many were written. -EINVAL for a NULL
+ * out or max <= 0; 0 while the AP is down. */
+int duneos_wifi_ap_clients(duneos_wifi_ap_client_t *out, int max);

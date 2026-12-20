@@ -45,6 +45,13 @@ static int errno_of(esp_err_t err)
     }
 }
 
+/* A volatile store loop: a plain memset of a dead local is removed by the compiler. */
+static void wipe(void *p, size_t n)
+{
+    volatile uint8_t *v = p;
+    while (n--) *v++ = 0;
+}
+
 static hal_wifi_auth_t auth_of(wifi_auth_mode_t m)
 {
     switch (m) {
@@ -91,6 +98,11 @@ int hal_wifi_init(const hal_wifi_config_t *cfg)
 
     wifi_init_config_t ic = WIFI_INIT_CONFIG_DEFAULT();
     err = esp_wifi_init(&ic);
+    if (err != ESP_OK) return errno_of(err);
+
+    /* Before any esp_wifi_set_config: the default is flash, which would write
+     * the station and soft-AP passwords to NVS. */
+    err = esp_wifi_set_storage(WIFI_STORAGE_RAM);
     if (err != ESP_OK) return errno_of(err);
 
     err = esp_wifi_set_mode(mode_of(cfg->mode));
@@ -213,6 +225,7 @@ int hal_wifi_connect_sta(const char *ssid, const char *psk)
     }
 
     esp_err_t err = esp_wifi_set_config(WIFI_IF_STA, &wc);
+    wipe(&wc, sizeof(wc));
     if (err != ESP_OK) return errno_of(err);
 
     err = esp_wifi_start();
@@ -229,28 +242,115 @@ int hal_wifi_disconnect(void)
     return 0;
 }
 
+#define AP_SSID_MAX 32
+#define AP_PSK_MIN  8
+#define AP_PSK_MAX  63
+#define AP_MAX_CONNECTIONS 4
+
 int hal_wifi_start_ap(const char *ssid, const char *psk, uint8_t channel)
 {
     if (!ssid) return -EINVAL;
+    size_t ssid_len = strlen(ssid);
+    if (ssid_len < 1 || ssid_len > AP_SSID_MAX) return -EINVAL;
+    bool secured = psk && psk[0] != '\0';
+    if (secured) {
+        size_t n = strlen(psk);
+        if (n < AP_PSK_MIN || n > AP_PSK_MAX) return -EINVAL;
+    }
 
     wifi_config_t wc;
     memset(&wc, 0, sizeof(wc));
-    strlcpy((char *)wc.ap.ssid, ssid, sizeof(wc.ap.ssid));
-    wc.ap.ssid_len = (uint8_t)strlen(ssid);
+    memcpy(wc.ap.ssid, ssid, ssid_len);
+    wc.ap.ssid_len = (uint8_t)ssid_len;
     wc.ap.channel  = channel;
-    wc.ap.max_connection = 4;
-    if (psk && psk[0] != '\0') {
-        strlcpy((char *)wc.ap.password, psk, sizeof(wc.ap.password));
+    wc.ap.max_connection = AP_MAX_CONNECTIONS;
+    if (secured) {
+        memcpy(wc.ap.password, psk, strlen(psk));
         wc.ap.authmode = WIFI_AUTH_WPA2_PSK;
     } else {
         wc.ap.authmode = WIFI_AUTH_OPEN;
     }
 
     esp_err_t err = esp_wifi_set_config(WIFI_IF_AP, &wc);
+    wipe(&wc, sizeof(wc));
     if (err != ESP_OK) return errno_of(err);
 
     err = esp_wifi_start();
     return errno_of(err);
+}
+
+int hal_wifi_set_mode(hal_wifi_mode_t mode)
+{
+    if (mode != HAL_WIFI_MODE_STA && mode != HAL_WIFI_MODE_APSTA) return -EINVAL;
+    return errno_of(esp_wifi_set_mode(mode_of(mode)));
+}
+
+static hal_wifi_rx_cb_t s_ap_rx_cb;
+static void            *s_ap_rx_ctx;
+
+static esp_err_t ap_rx_shim(void *buffer, uint16_t len, void *eb)
+{
+    hal_wifi_rx_cb_t cb = s_ap_rx_cb;
+    if (cb) cb((const uint8_t *)buffer, len, s_ap_rx_ctx);
+    if (eb) esp_wifi_internal_free_rx_buffer(eb);
+    return ESP_OK;
+}
+
+int hal_wifi_set_ap_rx_cb(hal_wifi_rx_cb_t cb, void *ctx)
+{
+    s_ap_rx_cb  = cb;
+    s_ap_rx_ctx = ctx;
+    esp_err_t err = esp_wifi_internal_reg_rxcb(WIFI_IF_AP, cb ? ap_rx_shim : NULL);
+    return errno_of(err);
+}
+
+int hal_wifi_ap_tx_packet(const uint8_t *data, size_t len)
+{
+    if (!data || len == 0) return -EINVAL;
+
+    int err = esp_wifi_internal_tx(WIFI_IF_AP, (void *)data, (uint16_t)len);
+    return errno_of((esp_err_t)err);
+}
+
+int hal_wifi_stop_ap(void)
+{
+    hal_wifi_set_ap_rx_cb(NULL, NULL);
+    esp_err_t err = esp_wifi_deauth_sta(0);
+    if (err != ESP_OK && err != ESP_ERR_WIFI_NOT_INIT && err != ESP_ERR_WIFI_NOT_STARTED &&
+        err != ESP_ERR_WIFI_MODE)
+        return errno_of(err);
+    return 0;
+}
+
+int hal_wifi_get_ap_mac(uint8_t mac[6])
+{
+    if (!mac) return -EINVAL;
+    return errno_of(esp_wifi_get_mac(WIFI_IF_AP, mac));
+}
+
+int hal_wifi_get_ap_channel(uint8_t *out)
+{
+    if (!out) return -EINVAL;
+
+    uint8_t primary = 0;
+    wifi_second_chan_t second;
+    esp_err_t err = esp_wifi_get_channel(&primary, &second);
+    if (err != ESP_OK) return errno_of(err);
+    *out = primary;
+    return 0;
+}
+
+int hal_wifi_ap_stations(uint8_t (*macs)[6], int max)
+{
+    if (!macs || max <= 0) return -EINVAL;
+
+    wifi_sta_list_t list;
+    esp_err_t err = esp_wifi_ap_get_sta_list(&list);
+    if (err != ESP_OK) return errno_of(err);
+
+    int n = list.num < max ? list.num : max;
+    for (int i = 0; i < n; i++) memcpy(macs[i], list.sta[i].mac, 6);
+    return n;
 }
 
 int hal_wifi_get_rssi(int8_t *out)

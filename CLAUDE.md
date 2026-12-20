@@ -74,7 +74,7 @@ DuneOS/
 │   │       └── drivers/             # drv_null/uart/klog/i2c/spi/shellpipe, i2c_bus, gpio/ (drv_gpio +
 │   │                                #   gpiochip sx1509/pcf8574/mcp23017), input/ (drv_input, enc_quadrature,
 │   │                                #   hal_encoder_fallback), display/ (drv_fb_st7789, st7789_hw, drv_fb_dsi on the ESP32-P4), backlight/ (drv_backlight → /dev/backlight0, backlight_level), logic/,
-│   │                                #   net/ (drv_wifi, wifi_netif, drv_eth, drv_raw80211; the radio only through hal_wifi.h), usb/ (drv_usb, drv_usb_cdc),
+│   │                                #   net/ (drv_wifi, wifi_netif, wifi_ap_netif, drv_eth, drv_raw80211; the radio only through hal_wifi.h), usb/ (drv_usb, drv_usb_cdc),
 │   │                                #   battery/drv_battery_adc_simple, audio/ (drv_i2s → /dev/dsp,
 │   │                                #   pcm_params), storage/ (drv_sdctl → /dev/sdctl)
 │   └── duneos_loader/

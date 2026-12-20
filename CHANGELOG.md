@@ -71,6 +71,14 @@ change ([release process](docs/dev/release.md)).
 
 - 24.12: termios on `/dev/uart*` and `/dev/ttyUSB0`. `<termios.h>` compiles in an app, with Linux's values (`B115200` is `010002`, custom rates such as 256000 through `BOTHER` and `c_ospeed`), and libdune implements `tcgetattr`, `tcsetattr`, `cfgetispeed`, `cfgetospeed`, `cfsetispeed`, `cfsetospeed`, `cfsetspeed`, `cfmakeraw`, `tcflush` and `tcdrain`. `tcsetattr` changes the live line (rate, size, parity, stop bits) until reboot; the board's `default_baud` is the boot value. A `read()` still returns within 100 ms whatever `VMIN` and `VTIME` say. The LD2450 library sets its 256000 8N1 line itself. No ABI change.
 
+## [0.12.0]
+
+Kernel ABI 12.
+
+### Added
+
+- WIFI-AP-01: a soft access point. `duneos_wifi_ap_start`, `duneos_wifi_ap_stop`, `duneos_wifi_ap_status` and `duneos_wifi_ap_clients` (permission `NET`, additive: **ABI 12**) open a WPA2 or open network at 192.168.4.1/24 with a DHCP server (pool .2 to .9, no router, no DNS, at most 4 stations) next to the station connection; the station keeps the default route. One app owns the access point and the kernel stops it when that app ends. The SDK gains `httpd` (a small poll-driven HTTP server, `GET`/`HEAD`, at most 2 connections) and `psk_file` (the passphrase is read from a file, never from a command line), and `ap_smoke` shows both. The ESP32-C6 companion board answers `ENOTSUP`. The WiFi credentials are now kept in RAM, not in flash.
+
 ## [0.11.0]
 
 Kernel ABI 11.
