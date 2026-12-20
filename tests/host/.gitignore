@@ -250,3 +250,5 @@ test_netmem_probe
 test_netmem.out
 test_netmem_silent.out
 netmem_host.o
+test_share_path
+test_share_path.o

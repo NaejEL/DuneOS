@@ -27,7 +27,8 @@ from .capabilities import (board_declares_uart_console, board_get,
 from .builddir import kernel_build_dir
 from .constants import DUNEOS_ROOT
 from . import board_reset, icons, serial_ports
-from .manifest import find_apps
+from .manifest import (PLACE_SYSBIN, DataError, data_placement, find_apps, resolve_data,
+                       stage_data)
 from .toolchain import get_board_plugin
 from .builder import build_single
 from .deploy import deploy_single
@@ -540,6 +541,10 @@ def _stage(staging_dir: Path, board_name: str, profile: dict,
         print(f"  staged → /bin/{app_name}.dap")
         staged.append(app_name)
         requires.warn_unmet(manifest, board_name, board_cfg)
+        if data_placement(profile, app_name) == PLACE_SYSBIN:
+            n_data = _stage_app_data(staging_dir, app_name, app_dir, manifest)
+            if n_data:
+                print(f"  staged → /share/{app_name}/  ({n_data} data file(s))")
 
     dest_init = staging_dir / "init.yaml"
     if no_init:
@@ -663,13 +668,42 @@ def stage_sd_assets(sd_root: Path, board_name: str, profile: dict) -> int:
     return written
 
 
+def _stage_app_data(root: Path, app_name: str, app_dir: Path, manifest: dict) -> int:
+    try:
+        files = resolve_data(app_dir, manifest)
+    except DataError as exc:
+        sys.exit(f"ERROR: {exc}")
+    return stage_data(root, app_name, files)
+
+
+def stage_sd_data(sd_root: Path, profile: dict) -> int:
+    """<sd>/share/<app>/ for the apps whose data belongs on the card: the profile's
+    `data_on_sd` flash apps, the `apps_sd` ones, and every app staged under <sd>/apps
+    or <sd>/bin (a release catalogue). Returns the number of files written."""
+    names = list(profile.get("data_on_sd", [])) + list(profile.get("apps_sd", []))
+    for sub in ("apps", "bin"):
+        d = sd_root / sub
+        if d.is_dir():
+            names += [p.stem for p in sorted(d.iterdir())
+                      if p.is_file() and p.suffix.lower() == ".dap"]
+    manifests = _manifests_by_name()
+    written = 0
+    for name in dict.fromkeys(names):
+        if name in manifests:
+            written += _stage_app_data(sd_root, name, *manifests[name])
+    if written:
+        print(f"  ->  {sd_root / 'share'}  ({written} app data file(s))")
+    return written
+
+
 def stage_sd_tree(profile: dict, stage: Path,
                   stage_apps: Callable[[Path], None]) -> int:
-    """The SD tree of a profile in `stage`: the apps `stage_apps` puts there, then
-    the icons and etc/ art. `dbt system deploy` copies it to the card and
+    """The SD tree of a profile in `stage`: the apps `stage_apps` puts there, their
+    data, then the icons and etc/ art. `dbt system deploy` copies it to the card and
     `dbt release` zips it, so the two cannot drift apart. Returns the asset count."""
     stage.mkdir(parents=True, exist_ok=True)
     stage_apps(stage)
+    stage_sd_data(stage, profile)
     return stage_sd_assets(stage, profile["board"], profile)
 
 

@@ -1,0 +1,7 @@
+# APP-DATA-01: tracked C sources under apps/ and sdk/ that embed what the scan of
+# tools/dbt/tests/test_no_embedded_assets.py takes for an asset, each kept for a
+# reason. An entry that trips no rule any more fails the test.
+#
+#   - path: sdk/example/table.c
+#     reason: why a table of this size has to be resident
+[]

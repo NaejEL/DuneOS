@@ -41,6 +41,9 @@ TESTS += test_osal_evgrp test_osal_utimer test_osal_misc
 # OSAL-05A
 TESTS += test_osal_conformance
 
+# APP-DATA-01
+TESTS += test_share_path
+
 # LED-01: the strip arithmetic shared by the kernel node and the SDK, and the SDK's colour maths
 LEDSTRIP_INC := -I$(ROOT)/lib/ledstrip/include
 LEDSTRIP_SRC := $(ROOT)/lib/ledstrip/ledstrip_core.c
@@ -337,6 +340,16 @@ test_data_path: test_data_path.c $(ROOT)/libdune/src/libdune_data.c \
                 $(ROOT)/kernel/duneos_kernel/include/duneos/libdune.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_data_path.c $(ROOT)/libdune/src/libdune_data.c -o $@
+
+# APP-DATA-01: the read-only share lookup, compiled from the SHIPPED source; stat()
+# is stubbed by the test. The nm check keeps the helpers allocation-free.
+test_share_path: test_share_path.c $(ROOT)/libdune/src/libdune_share.c \
+                 $(ROOT)/kernel/duneos_kernel/include/duneos/libdune.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/kernel/duneos_kernel/include -c \
+	    $(ROOT)/libdune/src/libdune_share.c -o $@.o
+	! nm $@.o | grep -E ' U (malloc|calloc|realloc)$$'
+	$(CC) $(CFLAGS) -I$(ROOT)/kernel/duneos_kernel/include \
+	    test_share_path.c $(ROOT)/libdune/src/libdune_share.c -o $@
 
 # PERM-01: the kernel's FS_WRITE decision, compiled from the SHIPPED source.
 # -Werror here is what keeps fs_perm.c free of ESP-IDF and FreeRTOS.
@@ -1582,7 +1595,7 @@ fuzz-run: fuzz_elf_validate test_elf_validate
 
 clean:
 	rm -rf posix_suite/scratch
-	rm -f $(PSX_BINS) irdb_corpus lfs_core.o lfs_util.o osal_pthread_nomem.o netdev_for_socket.o netmem_host.o test_netmem.out test_netmem_silent.out bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
+	rm -f $(PSX_BINS) irdb_corpus test_share_path.o lfs_core.o lfs_util.o osal_pthread_nomem.o netdev_for_socket.o netmem_host.o test_netmem.out test_netmem_silent.out bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
 	      elf_scan_*/* appmeta_*/* \
 	      .fuzzprobe .fuzzprobe.c fuzz_ran.marker
 	rm -rf $(FUZZ_CORPUS) $(FUZZ_ARTIFACTS) elf_scan_* appmeta_*

@@ -54,6 +54,26 @@ If a format fails the card is left ejected and **Remount** is offered. A card th
 mounted (a card formatted exFAT, or a blank one) shows as `unmountable` and can be formatted here,
 and from the shell with `sd format --yes`.
 
+## App data on the card
+
+An app that comes with files of its own (the scenarios of `i2cscope`, a web page) keeps them in a
+folder named after it: `/share/<app>/` in the board's flash for an app that ships there, and
+`/sd/share/<app>/` on the card for an app that ships on the card. The app looks on the card first
+and then in flash, so a file you put in `/sd/share/<app>/` replaces the shipped file of the same
+name, and deleting it brings the shipped one back.
+
+- To change a shipped file, copy it to `/sd/share/<app>/` under the same name and edit the copy. To
+  add one, give it a new name: `dbt system deploy` replaces a shipped file it put there, and never
+  touches a name it did not put there.
+- When an update stops shipping a file, `dbt` removes the copy it had put on the card. A switch to a
+  profile that keeps the app's files in flash removes the card copies too, so an old file does not
+  hide the new one.
+- Keep file names lowercase: the card ignores case and the flash does not.
+- `icons`, `wallpapers` and `themes.bin` under `/sd/share/` belong to the system, which looks them up
+  the same way: the card first, then flash.
+- `i2cscope` scenarios moved from `/sd/i2cscope/` to `/sd/share/i2cscope/`. The old folder is not
+  read any more: move your own `.scn` files once.
+
 ## Cards, USB and builds
 
 - Under the default USB file transfer (MTP) the board keeps the card while a PC is plugged in.

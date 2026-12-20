@@ -4,6 +4,7 @@ Priority: 2
 Files scope: specs/SPEC-app-data-01-app-data-in-flash-or-sd.md, libdune/src/libdune_share.c, kernel/duneos_kernel/include/duneos/libdune.h, tools/dbt/deploy.py, tools/dbt/flashimg.py, tools/dbt/system.py, tools/dbt/sdtarget.py, tools/dbt/manifest.py, tools/dbt/builder.py, tools/dbt/cli.py, tools/dbt/release.py, tools/dbt/embedded_assets_allow.yaml, tools/dbt/tests/**, tests/host/Makefile, tests/host/.gitignore, tests/host/test_share_path.c, tests/host/stubs/**, apps/user/i2cscope/**, apps/user/test_share/**, profiles/m5stack-core-default/profile.yaml, profiles/cardputer-full/profile.yaml, tests/board/app-data-01.yaml, .github/workflows/ci.yml, docs/dev/**, docs/user/**, docs/adr/**, mkdocs.yml, ROADMAP.md, project/roadmap/**, CHANGELOG.md, CLAUDE.md, .knowledge/**
 Depends on: nothing unmerged. BALA-02 (draft) lands after this spec and ships its page through `data:` (Q11).
 Delivered when: the verifier approves AC1-AC17, then the board runs AC18 (M5Stack Core, `/dev/ttyUSB0`) and AC19 (CardPuter, USB 3-2) pass before merge. AC20 is a human check batched into the owner's next bench session. It does not block the merge.
+Verified: factory-run-20261220-161440
 
 Not in scope: every bspgen-generated file (`sdkconfig.board`, `board_config.h`, `partitions.csv`, `idf_target.txt`), `boards/*/board.yaml` (no sysbin resize, Scope 7), `kernel/**` except the one header listed, `kernel/duneos_kernel/include/duneos/abi.h`, `kernel/duneos_kernel/src/symbols.c`, `third_party/**`, `dependencies.lock`, the icon and wallpaper renderers (`tools/dbt/icons.py`, `_stage_wallpapers`), `profiles/cardputer-release/**`.
 
@@ -73,7 +74,7 @@ Not in scope: every bspgen-generated file (`sdkconfig.board`, `board_config.h`, 
    - `int duneos_share_dir(const char *app, int index, char *out, size_t outsz)`
      - Writes the `index`-th directory that exists in that order (0 is the first found), or returns `-ENOENT` past the end.
      - It lets an app list both places, SD names winning.
-   - Two macros, available only when `DUNEOS_APP_NAME` is defined, call these with the app's own name: `DUNEOS_SHARE_PATH(file, out, outsz)` and `DUNEOS_SHARE_DIR(index, out, outsz)`.
+   - Two macros, usable only when `DUNEOS_APP_NAME` is defined (otherwise a compile error), call these with the app's own name: `DUNEOS_SHARE_PATH(file, out, outsz)` and `DUNEOS_SHARE_DIR(index, out, outsz)`.
      - `dbt build` defines `DUNEOS_APP_NAME` as the manifest name, as a string literal, for the app's own sources and its `sources:` entries.
      - It does not define it for the libdune archive (its cache key is unchanged).
    - No kernel export and no ABI change.
@@ -132,7 +133,7 @@ Not in scope: every bspgen-generated file (`sdkconfig.board`, `board_config.h`, 
   9. The stubs provide no `malloc`/`calloc`/`realloc`, and the suite still links.
 - [ ] AC2 — **Own name at build time.**
   - A pytest in `tools/dbt/tests/` captures the compile commands of a fixture app named `foo` (with `run` monkeypatched, or an equivalent seam). It asserts: every compile of the app's own `.c` and of each resolved `sources:` entry carries `-DDUNEOS_APP_NAME="foo"` (one string literal); no libdune archive compile carries it; `libdune_build_dir()` returns the same key with and without the app.
-  - `DUNEOS_SHARE_PATH` and `DUNEOS_SHARE_DIR` are declared in `libdune.h` only under `#ifdef DUNEOS_APP_NAME`.
+  - `DUNEOS_SHARE_PATH` and `DUNEOS_SHARE_DIR` are defined unconditionally in `libdune.h`, expanding to `DUNEOS_APP_NAME`: a guard on a `DUNEOS_*` name no generator emits is flagged by `tools/dbt/magic.py`, and a build that does not define it fails at compile time on the undeclared identifier. `test_share_macros_are_defined_without_an_ifdef_guard` pins it.
 - [ ] AC3 — **FS_READ.** `tools/dbt/tests/test_share_needs_fs_read.py`, reading the index, fails for any app whose tracked sources call `duneos_share_path`, `duneos_share_dir`, `DUNEOS_SHARE_PATH` or `DUNEOS_SHARE_DIR` while its manifest `permissions` lacks bit 32. The PR records the negative case.
 - [ ] AC4 — **No ABI change.** `git diff origin/main -- kernel/duneos_kernel/include/duneos/abi.h kernel/duneos_kernel/src/symbols.c` is empty. `python3 tools/dbt.py flash kernel --build-only` passes with no new warning for m5stack-cardputer and m5stack-core.
 

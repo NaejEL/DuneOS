@@ -604,6 +604,7 @@ A row whose run fully passed moves to [project/roadmap/board-runs-passed.md](pro
 
 | Spec | Board | What is still open |
 | --- | --- | --- |
+| APP-DATA-01 AC18-AC20 ([spec](specs/SPEC-app-data-01-app-data-in-flash-or-sd.md), ADR 080) | Core (`/dev/ttyUSB0`) + M | `tests/board/app-data-01.yaml`: AC18 on the Core (data in the sysbin, no card), AC19 on the CardPuter (SD install, SD override, second `dbt system deploy` skips); AC20 human: i2cscope Scenarios with no I2C device. |
 | NET-RAM-01 AC17-AC21 ([spec](specs/SPEC-net-ram-01-network-ram-ledger.md)) | M + T + Guition | Scripts in `tests/board/net_ram_*.yaml`; record per [procedure](project/net-ram-ledger.md). |
 | WIFI-AP-01 ([spec](specs/SPEC-wifi-ap-01-soft-ap.md), ADR 013) | M + T | LEG-37 run on both boards (no stack-overflow or watchpoint report, no watchdog reboot); a phone joins `ap_smoke` and loads `/`; the passphrase appears in no log or klog; the measured free-RAM floor replaces the 16 KiB pre-flight placeholder; the M5Stack Core variant if it is on the bench. |
 | NET-FIX-01 ([spec](specs/SPEC-net-fix-01-netdev-followups-and-ping.md)) | T + Core | LEG-37 (3 boots each), `tests/board/net-fix-01.yaml`, AP loop of 20, ICMP ping diagnosis with bisection on the T-Embed, RAM record on the Core (idle drop at most 256 B). |
