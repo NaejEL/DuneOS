@@ -137,6 +137,20 @@ radio through `hal_wifi.h`, the lwIP start through `hal_lwip.h` and memory throu
 the OSAL, so it also builds and runs on the host. FreeRTOS stays the scheduler on every target that has it.
 See [ADR 050](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/050-osal-boundary.md).
 
+### The OSAL contract and its conformance suite
+
+What a backend promises is written down as numbered clauses (C1 to C18) in ADR 050, under "the backend
+contract": deleting another task is complete when the call returns, suspend does not nest, a higher priority wins,
+critical sections nest and hold nothing that blocks, delays last at least the request minus one tick, a core number
+beyond the target's falls back to "any core", and so on. `osal.h` cites the clause at each declaration it constrains.
+
+`tests/host/osal_conformance_suite.c` holds the tests, one or more per clause. It includes only `duneos/osal.h` and a
+small runner header, so the same file can run against any backend; each test is tagged `portable` (every backend runs
+it) or `scheduler` (priority preemption, time slicing, a second core: a backend may skip these, and the runner prints
+each skipped test by name). `make -C tests/host test` runs it on the host backend as `test_osal_conformance`. When you
+add a clause, add a test that names it; `tools/dbt/tests/test_osal_contract_coverage.py` fails on a clause with no test
+and on a test that names no clause. A backend that deviates says so in the ADR, clause by clause.
+
 Networking sits on ESP-IDF's lwIP, behind a seam of its own: one file (`vfs/vfs_socket.c`) calls lwIP's
 socket functions, and one `select()` or `poll()` waits on devices and sockets together, woken by lwIP's own
 socket events. A blocking socket call never waits inside lwIP: it asks lwIP without waiting and sleeps on

@@ -693,7 +693,7 @@ Moved to [project/roadmap/platform.md](project/roadmap/platform.md).
 
 Moved to [project/roadmap/platform.md](project/roadmap/platform.md).
 
-### Phase 29 — First non-ESP-IDF port: ARM Cortex-M (RP2040, Pico W)
+### Phase 29 — First non-ESP-IDF port: Flipper Zero (STM32WB55)
 
 Moved to [project/roadmap/platform.md](project/roadmap/platform.md).
 

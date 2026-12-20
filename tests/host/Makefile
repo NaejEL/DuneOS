@@ -35,6 +35,9 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
 # WIFI-BLOB-02
 TESTS += test_osal_evgrp test_osal_utimer test_osal_misc
 
+# OSAL-05A
+TESTS += test_osal_conformance
+
 # LED-01: the strip arithmetic shared by the kernel node and the SDK, and the SDK's colour maths
 LEDSTRIP_INC := -I$(ROOT)/lib/ledstrip/include
 LEDSTRIP_SRC := $(ROOT)/lib/ledstrip/ledstrip_core.c
@@ -1160,6 +1163,13 @@ test_osal_utimer: test_osal_utimer.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
 
 test_osal_misc: test_osal_misc.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
 	$(CC) $(CFLAGS) -pthread -I$(KINC) test_osal_misc.c $(OSAL_SRC) -o $@
+
+# OSAL-05A: the backend contract (ADR 050) as a suite that sees only duneos/osal.h, run on the
+# host pthread backend, single-core (the runner asserts OSAL_NUM_CORES == 1 at compile time).
+test_osal_conformance: test_osal_conformance.c osal_conformance_suite.c osal_conformance.h \
+                       $(OSAL_SRC) $(OSAL_HDR)
+	$(CC) $(CFLAGS) -pthread -I$(KINC) -I. test_osal_conformance.c osal_conformance_suite.c \
+	    $(OSAL_SRC) -o $@
 
 # SPEC-usb-01: the pure download-bit / USB-mode-flag logic, compiled from the
 # SHIPPED kernel source. -Werror here keeps usb_boot_mode.c free of ESP-IDF,
