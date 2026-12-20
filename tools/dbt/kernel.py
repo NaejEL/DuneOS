@@ -5,6 +5,7 @@ Dispatches to the active board's toolchain plugin so that a future RP2040
 board (pico-sdk plugin) works without changing this file.
 """
 import functools
+import hashlib
 import os
 import sys
 from pathlib import Path
@@ -70,12 +71,20 @@ _OVERLAY_ENV = (NO_PSRAM_EXEC_ENV, NET_TUNE_PROBE_ENV, NET_TUNE_ENV)
 
 
 def _enforce_net_tune(board: str, sdkconfig, extra: list) -> None:
-    tuned = declared_config(extra)
+    # A clamped knob and a stale one look alike in the sdkconfig; the stamp of the
+    # overlay it was configured with tells them apart.
+    sdkconfig = Path(sdkconfig)
+    stamp = sdkconfig.with_name(sdkconfig.name + ".net-tune")
+    digest = hashlib.sha256(b"".join(Path(p).read_bytes() for p in extra)).hexdigest()
+    same = stamp.is_file() and stamp.read_text(encoding="utf-8").strip() == digest
+    tuned = declared_config(extra) if same else {}
     conflicts = [c for c in check_build_sdkconfig(board, sdkconfig, extra)
                  if c[0] not in tuned]
     if conflicts:
-        print(format_conflicts(conflicts, Path(sdkconfig), default_sources(board, extra)))
+        print(format_conflicts(conflicts, sdkconfig, default_sources(board, extra)))
         raise SystemExit(1)
+    stamp.parent.mkdir(parents=True, exist_ok=True)
+    stamp.write_text(digest + "\n", encoding="utf-8")
 
 
 def _overlay_env(fn):
@@ -167,7 +176,8 @@ def cmd_flash_kernel(args) -> None:
     # Checked before the flash path too, not just the build: --flash-only reuses
     # a binary whose Kconfig may already be the stale one.
     # A tuning knob Kconfig refused is kept clamped in the variant's sdkconfig by
-    # design (docs/dev/network-memory.md), so the overlay's own symbols are exempt.
+    # design (docs/dev/network-memory.md), so the overlay's own symbols are exempt
+    # while the overlay is the one that sdkconfig was configured with.
     if net_tune:
         _enforce_net_tune(board, sdkconfig, extra)
     elif extra:
