@@ -39,42 +39,38 @@ typedef struct {
     uint16_t max_ma;
 } strip_cfg_t;
 
-#define STRIP_CFG(n) { DUNEOS_LEDSTRIP##n##_PIN, DUNEOS_LEDSTRIP##n##_SIZE,      \
-                       DUNEOS_LEDSTRIP##n##_CHIP, DUNEOS_LEDSTRIP##n##_ORDER,    \
-                       DUNEOS_LEDSTRIP##n##_MAX_BRIGHTNESS, DUNEOS_LEDSTRIP##n##_MAX_MA }
-
 /* pix holds what the app last wrote (R,G,B), wire the limited frame in wire order. */
-#define STRIP_STORAGE(n)                                                         \
-    static uint8_t s_pix##n[3 * DUNEOS_LEDSTRIP##n##_SIZE];                      \
-    static uint8_t s_wire##n[3 * DUNEOS_LEDSTRIP##n##_SIZE];
-
 static const strip_cfg_t k_cfg[] = {
 #if DUNEOS_LEDSTRIP_COUNT > 0
-    STRIP_CFG(0),
+    { DUNEOS_LEDSTRIP0_PIN, DUNEOS_LEDSTRIP0_SIZE, DUNEOS_LEDSTRIP0_CHIP, DUNEOS_LEDSTRIP0_ORDER,
+      DUNEOS_LEDSTRIP0_MAX_BRIGHTNESS, DUNEOS_LEDSTRIP0_MAX_MA },
 #endif
 #if DUNEOS_LEDSTRIP_COUNT > 1
-    STRIP_CFG(1),
+    { DUNEOS_LEDSTRIP1_PIN, DUNEOS_LEDSTRIP1_SIZE, DUNEOS_LEDSTRIP1_CHIP, DUNEOS_LEDSTRIP1_ORDER,
+      DUNEOS_LEDSTRIP1_MAX_BRIGHTNESS, DUNEOS_LEDSTRIP1_MAX_MA },
 #endif
 #if DUNEOS_LEDSTRIP_COUNT > 2
-    STRIP_CFG(2),
+    { DUNEOS_LEDSTRIP2_PIN, DUNEOS_LEDSTRIP2_SIZE, DUNEOS_LEDSTRIP2_CHIP, DUNEOS_LEDSTRIP2_ORDER,
+      DUNEOS_LEDSTRIP2_MAX_BRIGHTNESS, DUNEOS_LEDSTRIP2_MAX_MA },
 #endif
 #if DUNEOS_LEDSTRIP_COUNT > 3
-    STRIP_CFG(3),
+    { DUNEOS_LEDSTRIP3_PIN, DUNEOS_LEDSTRIP3_SIZE, DUNEOS_LEDSTRIP3_CHIP, DUNEOS_LEDSTRIP3_ORDER,
+      DUNEOS_LEDSTRIP3_MAX_BRIGHTNESS, DUNEOS_LEDSTRIP3_MAX_MA },
 #endif
 };
 #define STRIP_COUNT ((unsigned)(sizeof(k_cfg) / sizeof(k_cfg[0])))
 
 #if DUNEOS_LEDSTRIP_COUNT > 0
-STRIP_STORAGE(0)
+static uint8_t s_pix0[3 * DUNEOS_LEDSTRIP0_SIZE], s_wire0[3 * DUNEOS_LEDSTRIP0_SIZE];
 #endif
 #if DUNEOS_LEDSTRIP_COUNT > 1
-STRIP_STORAGE(1)
+static uint8_t s_pix1[3 * DUNEOS_LEDSTRIP1_SIZE], s_wire1[3 * DUNEOS_LEDSTRIP1_SIZE];
 #endif
 #if DUNEOS_LEDSTRIP_COUNT > 2
-STRIP_STORAGE(2)
+static uint8_t s_pix2[3 * DUNEOS_LEDSTRIP2_SIZE], s_wire2[3 * DUNEOS_LEDSTRIP2_SIZE];
 #endif
 #if DUNEOS_LEDSTRIP_COUNT > 3
-STRIP_STORAGE(3)
+static uint8_t s_pix3[3 * DUNEOS_LEDSTRIP3_SIZE], s_wire3[3 * DUNEOS_LEDSTRIP3_SIZE];
 #endif
 
 typedef struct {

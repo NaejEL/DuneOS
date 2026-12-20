@@ -109,6 +109,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/hal_i2c.c` | api, inc, rtos | HAL | port | `driver/i2c_master` unchanged; copy |
 | `arch/xtensa_esp32s3/hal/hal_i2s.c` | api, inc | HAL | port | `driver/i2s_std` unchanged; copy |
 | `arch/xtensa_esp32s3/hal/hal_ir.c` | api, inc, rtos | HAL | port | RMT API unchanged; copy |
+| `arch/xtensa_esp32s3/hal/hal_ledstrip.c` | api, inc | HAL | port | RMT TX and simple encoder, as `hal_ir.c`; `soc_caps.h` memory-block size; copy |
 | `arch/xtensa_esp32s3/hal/hal_logic.c` | api, inc, rtos | HAL | port | busy-wait on `esp_cpu_get_cycle_count` and raw `soc/gpio_reg.h`; rewrite for the RISC-V cycle counter and GPIO register map |
 | `arch/xtensa_esp32s3/hal/hal_pwm.c` | api, inc | HAL | port | LEDC timer and channel API; the P4 has LEDC, copy |
 | `arch/xtensa_esp32s3/hal/hal_raw80211.c` | api, inc | HAL | port | `esp_wifi_80211_tx` and the blob's `ieee80211_raw_frame_sanity_check` override (needs `-zmuldefs`); no radio on the P4, board leaves `/dev/raw80211` off |
@@ -205,6 +206,7 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `arch/xtensa_esp32s3/hal/hal_i2c.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_i2s.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_ir.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_ledstrip.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_logic.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_pwm.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_spi.c`

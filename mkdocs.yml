@@ -90,6 +90,7 @@ nav:
       - Deploying apps from your PC: user/deploying.md
       - The SD card: user/sd-card.md
       - Infrared remotes: user/infrared.md
+      - LED strip demo: user/led-strip.md
       - Updating a companion chip: user/companion-firmware.md
   - App developer guide:
       - The SDK: dev/the-sdk.md
@@ -102,6 +103,7 @@ nav:
       - UI widget toolkit: dev/sdk/ui-toolkit.md
       - Input & intents: dev/sdk/input-intents.md
       - Sensors & battery: dev/sdk/sensors-battery.md
+      - LED strips & colour maths: dev/sdk/led.md
   - Build system (dbt):
       - dbt overview: dev/dbt/overview.md
       - Build and flash: dev/build-and-flash.md

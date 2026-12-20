@@ -76,7 +76,8 @@ DuneOS/
 │   │                                #   hal_encoder_fallback), display/ (drv_fb_st7789, st7789_hw, drv_fb_dsi on the ESP32-P4), backlight/ (drv_backlight → /dev/backlight0, backlight_level), logic/,
 │   │                                #   net/ (drv_wifi, wifi_netif, drv_eth, drv_raw80211; the radio only through hal_wifi.h), usb/ (drv_usb, drv_usb_cdc),
 │   │                                #   battery/drv_battery_adc_simple, audio/ (drv_i2s → /dev/dsp,
-│   │                                #   pcm_params), storage/ (drv_sdctl → /dev/sdctl)
+│   │                                #   pcm_params), storage/ (drv_sdctl → /dev/sdctl),
+│   │                                #   led/ (drv_ledstrip → /dev/ledstrip<N>, hal_ledstrip.h; ADR 077)
 │   └── duneos_loader/
 │       ├── include/duneos/loader.h  # scan/select/load/run/unload/run_captured API
 │       └── src/loader.c            # Full ET_REL loader: parse, relocate, resolve, run
@@ -85,6 +86,8 @@ DuneOS/
 │                                    #   elf_parse.c + include/duneos/{elf,elf_parse,loader_limits}.h
 ├── lib/st7789/                      # Shared ST7789 command layer (DUP-02): st7789_seq.c, compiled
 │                                    #   into the kernel driver AND sdk/display/libst7789.c
+├── lib/ledstrip/                    # Pure arithmetic of /dev/ledstrip<N> (LED-01): bit timing, wire order,
+│                                    #   brightness and current budget; shared with sdk/led, host-tested
 ├── lib/fb_xform/ lib/st7701/        # Pure units of the MIPI-DSI fb0 (PORT-P4-03): the logical-to-panel
 │                                    #   rotation arithmetic and the ST7701S init table, host-tested
 ├── arch/
@@ -106,7 +109,7 @@ DuneOS/
 │                                   #   bin/ (34 commands, `sh` among them) — ships with DuneOS
 ├── apps/user/                      # launcher, g_shell, files, i2cscope, gfx_demo, waves, drview, radar,
 │                                   #   snake, tetris, splash, wifi, tcp_client, uart_echo, hello_world,
-│                                   #   qemu_smoke, test_exit/crash/hardening/pthread
+│                                   #   leds (strip demo), ledbench, qemu_smoke, test_exit/crash/hardening/pthread
 ├── apps/user/launcher_core/        # Front-end-neutral launcher core (ADR 068): catalogue, selection,
 │                                   #   verdict, launch, iconcache trigger. No duneos.yaml; the carousel
 │                                   #   front (apps/user/launcher) compiles it in, like shell_core
@@ -137,7 +140,7 @@ DuneOS/
 │               │    /dev/gpiochip0, /dev/i2c-0   │
 │               │    /dev/spidev1.0, /dev/fb0      │
 │               │    /dev/input/event0, /dev/dsp   │
-│               │    /dev/sdctl                    │
+│               │    /dev/sdctl, /dev/ledstrip0    │
 ├───────────────┼─────────────────────────────────┤
 │  Supervisor   │  klog ring buffer               │  supervisor.c / klog.c
 ├───────────────┴─────────────────────────────────┤
@@ -170,6 +173,7 @@ src/drivers/
   audio/drv_i2s.c, pcm_params.c     CONFIG_DUNEOS_DRV_I2S=y       (/dev/dsp, ADR 049; with an ES8311 behind it,
                                                   CONFIG_DUNEOS_DRV_I2S_CODEC=y: codec_es8311.c, pcm_codec.c, lib/es8311)
   storage/drv_sdctl.c               DUNEOS_HAS_SD (no Kconfig)    (/dev/sdctl, ADR 055)
+  led/drv_ledstrip.c                CONFIG_DUNEOS_DRV_LEDSTRIP=y  (/dev/ledstrip<N>, ADR 077; one node per ws2812/sk6812 leds: entry)
 ```
 
 `i2c_bus.c` provides a mutex-protected `i2c_bus_write_read()` used by `drv_i2c.c`. I2C/SPI fuel gauges live in userspace as `apps/system/battery_daemon` + `sdk/sensor/lib<chip>.c`.

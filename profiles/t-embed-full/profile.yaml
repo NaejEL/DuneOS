@@ -113,6 +113,9 @@ apps_sd:
 - nfc_bridge
 - infrared
 - tvbgone
+# LED-01: the addressable strip demo and its headless measurements.
+- leds
+- ledbench
 - hello_world
 # POSIX-05/06 board runs: idles in sleep, recv or select (tests/board/posix-05-06.yaml).
 - test_idle

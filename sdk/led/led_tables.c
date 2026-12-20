@@ -1,6 +1,6 @@
 /*
  * Committed constant tables of the LED colour maths. tests/host/test_led_tables.c
- * regenerates each one in double and fails on any difference, so they are data,
+ * regenerates each one in floating point and fails on any difference, so they are data,
  * not an unchecked claim. Nothing else in sdk/led/ holds a table.
  */
 #include "duneos/led.h"

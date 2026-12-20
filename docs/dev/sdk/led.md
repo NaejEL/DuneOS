@@ -1,0 +1,275 @@
+# LED strips and colour maths (`sdk/led`)
+
+A board that lists a `ws2812` or `sk6812` entry in its `leds:` section has a kernel node, `/dev/ledstrip<N>`, that turns bytes into the pulse train those chips expect. `sdk/led` is the colour maths an app puts in front of it: gradients, palettes, blending, fades, noise, a small effect engine and an output stage that handles gamma and brightness.
+
+The code is pure C17: no allocation, no floating point, no writable static data. Every function works on buffers the caller owns, randomness takes an explicit `led_rng_t`, and animation takes `now_ms` rather than a frame count. An app links only the files it calls (`sources:` in `duneos.yaml`); the constant tables of the whole directory add up to about 1.2 KiB.
+
+An app that needs the node declares `requires: {ledstrip: true}` and `capabilities: [ledstrip]`. A board with no addressable strip skips it at build time.
+
+## The pipeline
+
+```
+sRGB8 / HSV  ->  linear 16-bit  ->  blend, fade, scale  ->  brightness + dither  ->  8-bit linear PWM  ->  /dev/ledstrip0
+  (authoring)     (led_rgb16_t)       (all in linear light)      (led_output)            (what write() takes)
+```
+
+- Colours are written in sRGB bytes or HSV (what people recognise) and decoded to 16-bit linear light, `led_rgb16_t`, where `65535` is full duty.
+- Blending, fading and scaling happen in linear light. Fading to half in sRGB bytes is not half the light: see [perceptual checks](#perceptual-checks).
+- `led_output()` applies the global brightness and a temporal dither, producing the bytes the node takes: linear PWM duty, `0` off, `255` full.
+- The node reorders those R,G,B bytes to the strip's wire order, applies the board's `max_brightness` and its current budget `max_ma`, and sends the frame.
+
+An 8-bit path in the style of FastLED's `lib8tion` (`led_rgb8_t`, `led_scale8`, `led_blend_rgb8`...) stays available for code that wants it.
+
+## A status LED in a few lines
+
+This program is compiled and run by the host test suite exactly as written.
+
+```c
+#include <duneos/led_fx.h>
+#include <duneos/led_strip.h>
+int status_demo(void)
+{
+    led_strip_t strip;
+    led_fx_params_t p;
+    led_rgb16_t frame[LED_STRIP_MAX_PIXELS];
+    if (led_strip_open(DUNEOS_LEDSTRIP_DEV, &strip) < 0) return -1;
+    led_fx_params_default(&p);
+    p.arg = LED_STATUS_BUSY;
+    led_segment_t all = { 0, strip.info.count, 0 };
+    for (uint32_t t = 0; t < 4000; t += 16) {
+        led_fx_render(LED_FX_STATUS, &all, &p, t, 0, frame);
+        led_strip_show(&strip, frame, t);
+    }
+    return led_strip_close(&strip);
+}
+```
+
+`DUNEOS_LEDSTRIP_DEV` comes from `<duneos/board.h>` for an app with the `ledstrip` capability. The pixel count is read from the node, never written into the app.
+
+## The node
+
+`/dev/ledstrip<N>` has one node per strip, numbered in the order `board.yaml` declares them.
+
+| Operation | Behaviour |
+|---|---|
+| `open()` | One opener at a time; a second open fails with `EBUSY`. It claims a transmit channel of the RMT peripheral, and fails with `EBUSY` or `ENOMEM` (one log line) when the board has none left: the infrared and sub-GHz emitters hold the others. Needs the GPIO permission. |
+| `write()` | Packed R,G,B triplets in linear PWM units, always in R,G,B order. A write of fewer pixels updates the first ones; a longer one is cut to the strip; a length that is zero or not a multiple of 3 is `EINVAL`. It returns once the frame and the latch are on the wire, within a finite wait (`ETIMEDOUT` if the transmitter stalls). |
+| `ioctl(LEDSTRIP_GET_INFO)` | Pixel count, chip, wire order, `max_brightness`, `max_ma`, the scale the current budget applied to the last frame, and its estimate in mA. |
+| `close()` | Sends one black frame, then releases the channel: a crashed app leaves no LED lit. |
+
+The kernel enforces the board's limits on every frame, brightness first, then the current budget (FastLED's model: 16, 11 and 15 mA per full red, green and blue channel, plus 1 mA idle per LED). A frame over budget is scaled down, never refused. `max_ma` defaults to 100 when `board.yaml` does not say. See [adding a board](../adding-a-board.md) for the `leds:` keys.
+
+An app that holds the GPIO permission can also drive the data pin directly while the strip is open. That is documented, not prevented.
+
+### Device glue
+
+```c
+int  led_strip_open(const char *path, led_strip_t *strip);
+void led_strip_set_fps(led_strip_t *strip, unsigned fps);   /* default 60, 0 lifts the cap */
+int  led_strip_show(led_strip_t *strip, const led_rgb16_t *frame16, uint32_t now_ms);
+int  led_strip_refresh(led_strip_t *strip);
+int  led_strip_close(led_strip_t *strip);
+```
+
+`led_strip_show()` runs `led_output()` with the handle's `brightness16` and dither, then writes at most `fps` frames per second: it returns 0 when it wrote, 1 when the cap skipped the frame, `-errno` on a write error. The first call always writes, and a long gap never banks a burst. The handle carries a 768-byte output buffer (`LED_STRIP_MAX_PIXELS`, 256 by default, defined before the include to change it); a strip with more pixels is refused with `-E2BIG`.
+
+## Reference
+
+Error bounds are measured by the host tests against a floating-point reference, over the whole domain when it is small enough and over random cases otherwise.
+
+### Scaling and saturating arithmetic
+
+| Function | Definition | Error |
+|---|---|---|
+| `led_scale8(x, s)` | `(x * (s + 1)) >> 8` | exact; `s = 255` is the identity |
+| `led_scale8_video(x, s)` | `led_scale8` but a non-zero `x` with a non-zero `s` stays non-zero | at most 1 above `led_scale8` |
+| `led_qadd8`, `led_qsub8` | saturating add and subtract | exact |
+| `led_scale16(x, s)` | `(x * (s + 1)) >> 16` | exact |
+| `led_scale16by8(x, s)` | `(x * (s + 1)) >> 8` | exact |
+| `led_map8(x, lo, hi)` | `lo + (hi - lo) * x / 255`, rounded; `0 -> lo`, `255 -> hi` | endpoints exact |
+| `led_remap16(v, ilo, ihi, olo, ohi)` | `v` clamped to `[ilo, ihi]`, mapped onto `[olo, ohi]` | endpoints exact, at most 0.5 LSB |
+
+### Interpolation
+
+`led_lerp8(a, b, f)` and `led_lerp16(a, b, f)` return `a + (b - a) * f / max`, rounded to nearest. Unlike `lerp8by8`, they reach `b` at `f = max`. `led_lerp8` is monotonic in `f` and within 0.5 LSB (exhaustive over all `a`, `b`, `f`); `led_lerp16` is within 1 LSB.
+
+### Easing and waves
+
+| Function | Definition | Error |
+|---|---|---|
+| `led_ease8_in_out_quad/cubic/sine` | the ease-in-out curve on 0..255 | 1 LSB |
+| `led_ease16_in_out_quad/cubic/sine` | the same on 0..65535 | 4 LSB |
+| `led_smoothstep16(x)` | `3t^2 - 2t^3` | 4 LSB |
+| `led_triwave8(x)` | `(x < 128 ? x : 255 - x) * 2` | exact |
+| `led_quadwave8`, `led_cubicwave8` | the eased triwave | exact |
+| `led_sin8(t)`, `led_cos8(t)` | `128 + 127.5 sin(2 pi t / 256)` | 2 |
+| `led_sin16(t)`, `led_cos16(t)` | `32767 sin(2 pi t / 65536)` | 0.97 in 32767 (0.003 %) |
+
+All curves are 0 at 0, maximal at the top of the range, and monotonic where the curve is.
+
+### Time generators
+
+`led_beat16(bpm88, now_ms, phase_ms)` is a sawtooth: `bpm88` is beats per minute in 8.8 fixed point (`60 << 8` is 60 BPM), and the output is the phase the beat has at `now_ms + phase_ms`. At 60 BPM, `t = 0, 250, 500, 750, 1000 ms` give `0, 16384, 32768, 49152, 0`. `led_beat8` is its high byte. `led_beatsin8/16(bpm88, lo, hi, now_ms, phase_ms)` is a sine between `lo` and `hi`: `(lo + hi) / 2` at 0, `hi` at a quarter beat, `lo` at three quarters, never outside the range.
+
+`now_ms` is 32-bit. At the 2^32 ms wrap (49.7 days) the phase jumps unless the beat period divides 2^32 ms.
+
+### HSV
+
+| Function | Definition | Error |
+|---|---|---|
+| `led_hsv8_to_rgb8_rainbow(h, s, v)` | FastLED's rainbow mapping: hue 0 red, 64 yellow, 96 green, 160 blue; even brightness across hues | s = 0 gives grey |
+| `led_hsv8_to_rgb8_spectrum(h, s, v)` | six-sector circle over 0..255: hue 0, 85, 170 are R, G, B | within 1 |
+| `led_rgb8_to_hsv8(c)` | inverse of the spectrum mapping | round trip within 3 per channel (measured 0) |
+| `led_hsv16_to_rgb16(h, s, v)` | the rainbow mapping at 16 bits; `h = hue8 << 8` matches the 8-bit one | within 1 of the 8-bit table; no channel moves by more than 6 in 65535 between consecutive `h` |
+| `led_hsv16_to_rgb16_spectrum`, `led_rgb16_to_hsv16` | spectrum mapping and its inverse at 16 bits (used by `LED_SPACE_HSV`) | |
+
+### Linear light and gamma
+
+`led_srgb8_to_linear16(x)` is `round(65535 * f(x / 255))` with `f` the IEC 61966-2-1 transfer function, a committed table. `led_linear16_to_srgb8()` returns the nearest table entry and inverts the table exactly: `led_linear16_to_srgb8(led_srgb8_to_linear16(x)) == x` for all 256 `x`. `led_gamma8(x)` is `round(255 (x / 255)^2.8)`, the cheaper 8-bit path. `led_rgb8_to_rgb16` and `led_rgb16_to_rgb8` apply them per colour.
+
+### OKLab and OKLCh
+
+`led_rgb16_to_oklab`, `led_oklab_to_rgb16` (clamps to the gamut), `led_oklab_to_oklch` and `led_oklch_to_oklab` run in fixed point (Q16, `65536` is 1.0) with an integer cube root and a CORDIC arctangent. Each component of `led_rgb16_to_oklab` is within 0.000105 of the floating-point reference over a large random sample, and a round trip through OKLab over a 16 x 16 x 16 grid of sRGB colours is within 1 LSB of 8-bit sRGB.
+
+### Gradients
+
+`led_mix(a, b, f16, space, dir)` is `a` at `f16 = 0` and `b` at `65535`, exactly, in `LED_SPACE_SRGB`, `LINEAR`, `OKLAB`, `OKLCH` or `HSV`. The hue spaces take a direction: `LED_HUE_SHORTEST`, `LONGEST`, `FORWARD` (increasing hue) or `BACKWARD`. A colour with no hue (grey) borrows the hue of the other end.
+
+`led_fill_gradient(out, n, stops, nstops, space, dir)` spreads 2 to 4 colours evenly over `out[0, n)`; the first and last pixel equal the first and last stop. `led_fill_gradient_offset()` samples the same gradient `offset256 / 256` pixels further along and wraps. `led_fill_rainbow(out, n, start, delta)` gives pixel `i` the hue `start + i * delta`. Every fill writes exactly `[0, n)`.
+
+### Palettes
+
+A palette is a stop list, `led_gradient_stop_t { pos, r, g, b }` (sRGB bytes, `pos` ascending). `led_palette16_from_stops()` and `led_palette256_from_stops()` compile it in a chosen space into a buffer the caller owns: entry `k` of a 16-entry palette is the gradient at position `16 k`, entry `i` of a 256-entry one at position `i`. A stop's own position gives its exact colour.
+
+`led_palette16_get(pal, index8, brightness, flags)` and `led_palette16_get16()` (a 16-bit index) interpolate between entries. `LED_PAL_WRAP` blends indices 240..255 toward entry 0, `LED_PAL_CLAMP` keeps them on entry 15, `LED_PAL_NOBLEND` returns the entry below. Brightness 255 is the identity.
+
+Nine palettes are built in (`led_palette16_builtin(&pal, id)`). `rainbow`, `party`, `ocean`, `forest`, `cloud`, `lava` and `heat` carry the colour stops of FastLED's predefined palettes; `dune` and `aurora` are original.
+
+| Palette | Swatch |
+|---|---|
+| `LED_PALETTE_RAINBOW` | <span style="display:block;height:1em;background:linear-gradient(90deg,#ff0000 0%,#abab00 17%,#00ff00 33%,#00ab55 50%,#0000ff 67%,#ab0055 84%,#d5002b 100%)"></span> |
+| `LED_PALETTE_PARTY` | <span style="display:block;height:1em;background:linear-gradient(90deg,#5500ab 0%,#e5001b 19%,#ab5500 38%,#abab00 50%,#f2000e 69%,#5f00a1 82%,#0007f9 94%)"></span> |
+| `LED_PALETTE_OCEAN` | <span style="display:block;height:1em;background:linear-gradient(90deg,#191970 0%,#000080 19%,#0000cd 31%,#2e8b57 38%,#0000ff 56%,#7fffd4 75%,#00ffff 88%,#87cefa 94%)"></span> |
+| `LED_PALETTE_FOREST` | <span style="display:block;height:1em;background:linear-gradient(90deg,#006400 0%,#556b2f 13%,#008000 25%,#6b8e23 38%,#66cdaa 56%,#9acd32 69%,#7cfc00 82%,#228b22 94%)"></span> |
+| `LED_PALETTE_CLOUD` | <span style="display:block;height:1em;background:linear-gradient(90deg,#0000ff 0%,#00008b 6%,#00008b 44%,#0000ff 50%,#87ceeb 63%,#add8e6 75%,#ffffff 82%,#87ceeb 94%)"></span> |
+| `LED_PALETTE_LAVA` | <span style="display:block;height:1em;background:linear-gradient(90deg,#000000 0%,#800000 6%,#800000 19%,#8b0000 31%,#ff0000 56%,#ffa500 63%,#ffffff 69%,#ff0000 82%)"></span> |
+| `LED_PALETTE_HEAT` | <span style="display:block;height:1em;background:linear-gradient(90deg,#000000 0%,#ff0000 31%,#ffff00 63%,#ffffff 100%)"></span> |
+| `LED_PALETTE_DUNE` | <span style="display:block;height:1em;background:linear-gradient(90deg,#f2cd8f 0%,#e88728 25%,#a8381e 50%,#5c2460 75%,#121640 100%)"></span> |
+| `LED_PALETTE_AURORA` | <span style="display:block;height:1em;background:linear-gradient(90deg,#00281e 0%,#00c86e 27%,#1e78c8 55%,#9628d2 78%,#00281e 100%)"></span> |
+
+### Blending and fading
+
+Each function has an `_rgb8` and an `_rgb16` form (`_rgb16` is linear light).
+
+| Function | Definition |
+|---|---|
+| `led_blend_rgb8/_rgb16(a, b, amount)`, `led_nblend_*` | per-channel lerp, endpoints exact; `led_nblend` writes into its first argument |
+| `led_blend_oklab(a, b, amount)` | the blend in OKLab |
+| `led_add_sat_*`, `led_sub_sat_*` | saturating add and subtract |
+| `led_screen_*` | `255 - (255 - a)(255 - b) / 255`, rounded (65535 for 16-bit) |
+| `led_multiply_*` | `a b / 255`, rounded |
+| `led_fade_to_black_by_*(px, n, fade)` | scales every channel by `255 - fade`; the 16-bit form is gamma-correct |
+| `led_fade_light_by_*` | as `led_scale8_video`: a non-zero channel stays non-zero |
+| `led_blur1d_*(px, n, amount)` | each pixel gives `amount / 512` of itself to each neighbour; light that would leave the ends is lost, so the channel sum never increases; the loss of one pass is at most 252 per channel |
+
+### Randomness and noise
+
+`led_rng_seed(&rng, seed)` accepts every seed, 0 included. `led_random32/16/8()` is a xorshift32 generator: the same seed gives the same sequence, and over 65 536 draws each of 16 buckets is within 4 % of its expected count. `led_random8_range(lo, hi)` is in `[lo, hi)`.
+
+`led_noise8_1d/2d` and `led_noise16_1d/2d` are gradient noise on a hashed lattice, with no permutation table. Coordinates are 8.8 fixed point (one lattice cell is 256 units). Measured: `noise8_1d` spans 2..254 with mean 127.5 and changes by at most 2 per 1/256 step; `noise8_2d` spans 0..255, mean 128.2, step at most 3; two seeds correlate within 0.03.
+
+### Output stage
+
+`led_apply_brightness16(v, b)` is `v * (b + 1) >> 16`; `65535` is the identity. `led_output(in, out_rgb, n, brightness16, frame)` applies it, then a temporal dither: the output is the high byte of the 16-bit value, plus one in the frames where a bit-reversed threshold of `(frame, pixel, channel)` falls below the low byte. Over any 256 consecutive frames the outputs sum to exactly the 16-bit value's worth, so the mean light is exact, and a fade at low brightness steps by one level at a time instead of holding and jumping. The dither is a pure function of its arguments; pass a frame counter that increments by one per written frame (`led_strip_show()` does). `led_output_nodither()` rounds to the nearest byte instead.
+
+The longest run of identical outputs for a value whose fractional part `f` (0..255) lies in 32..224 is 7 frames; in general it is at most `512 / min(f, 256 - f) + 2`, since a small fraction must still average out. A 10 s linear fade from white to black at brightness 10/255, sampled at 100 fps, holds the same 16-bit value for at most 1 frame before the dither, where the equivalent chain of `led_scale8` on bytes holds one value for 94 frames.
+
+`led_power_estimate_ma(rgb, n)` is the kernel's current model, so an app can predict the cap before writing.
+
+### Perceptual checks
+
+Midpoint of two colours, measured as the difference between the OKLab lightness of the mix and the mean lightness of its ends:
+
+| Pair | `LED_SPACE_OKLAB` | naive blend of sRGB bytes |
+|---|---|---|
+| blue to yellow | 0.0000 | 0.1104 |
+| red to green | 0.0000 | 0.1674 |
+
+A fade to 50 % in linear light is exactly half the light; the same fade on sRGB bytes is 0.1972 off in lightness for white, 0.1489 for orange and 0.1518 for sky blue. That is why the SDK keeps colours linear until the last step.
+
+### 2-D
+
+`led_xy(x, y, w, h, flags)` maps a matrix to a strip index. `LED_XY_SERPENTINE` runs odd rows backwards, `LED_XY_TRANSPOSE` makes the strip column-major (it swaps `x`/`y` and `w`/`h` first, then reverses odd rows if serpentine). It is a bijection onto `[0, w * h)`; an out-of-range `x` or `y` gives `LED_XY_INVALID` (0xFFFF).
+
+## Effects
+
+An effect renders one segment `{start, len, reverse}` of a linear frame from `(now_ms, params, state)` and writes exactly that segment. Several segments render into one frame. Effects hold no table and no maths beyond the `led_*` calls they compose. `led_fx_params_t` carries `speed`, `intensity`, an optional palette, up to three colours, a seed and an argument.
+
+Stateful effects (twinkle, sparkle, fire, meteor, level) advance in fixed 20 ms steps of their own clock, so the picture does not depend on the frame rate; their state is a buffer of `led_fx_state_size()` bytes, 4-aligned and cleared by `led_fx_reset()`. Periodic effects run with a period of `250 + 7750 * (255 - speed)^2 / 65025` ms, four times longer for rainbow, rainbow cycle and palette flow.
+
+| Effect | What it shows | `intensity` |
+|---|---|---|
+| `LED_FX_SOLID` | colour 0 everywhere | |
+| `LED_FX_BREATHE` | brightness swells and fades | depth of the swing |
+| `LED_FX_BLINK` | colour 0, then colour 1 | share of the period lit |
+| `LED_FX_RAINBOW` | one hue for the whole segment, advancing | saturation |
+| `LED_FX_RAINBOW_CYCLE` | a rainbow that scrolls | hue spread per pixel |
+| `LED_FX_WIPE` | colour 0 sweeps over colour 1 | |
+| `LED_FX_THEATER_CHASE` | every third pixel lit, stepping | |
+| `LED_FX_SCANNER` | a bright pixel bouncing end to end with a trail | trail length |
+| `LED_FX_COMET` | a head that wraps, with a trail | trail length |
+| `LED_FX_TWINKLE` | pixels fade in and out with palette colours | share lit |
+| `LED_FX_SPARKLE` | flashes of colour 0 on colour 1 | flash density |
+| `LED_FX_FIRE` | a heat diffusion on the heat palette | sparking |
+| `LED_FX_METEOR` | a head with a decaying random trail | trail decay |
+| `LED_FX_GRADIENT` | `led_fill_gradient` over the colours | |
+| `LED_FX_PALETTE_FLOW` | the palette scrolling along the segment | |
+| `LED_FX_LEVEL` | a level bar (`arg` 0..65535), with a falling peak marker | |
+| `LED_FX_STATUS` | `arg` selects off, ok (steady green), busy (breathing blue), warn (amber, 1 Hz), error (red, 2 Hz) | |
+
+`LED_FX_COLOR_OVERRIDE` in `flags` makes the status effect use `color[0]` instead of its own colour.
+
+Fire is a reimplementation of the Fire2012 scheme (cool, drift upward, spark, map heat to colour). The other effects are written from their description.
+
+## Porting from FastLED
+
+| FastLED | `sdk/led` | Note |
+|---|---|---|
+| `scale8`, `scale8_video`, `qadd8`, `qsub8`, `scale16`, `scale16by8` | `led_scale8`, `led_scale8_video`, `led_qadd8`, `led_qsub8`, `led_scale16`, `led_scale16by8` | same definitions |
+| `lerp8by8`, `lerp16by16` | `led_lerp8`, `led_lerp16` | reach the second argument at full scale |
+| `map8` | `led_map8` | |
+| `ease8InOutQuad/Cubic/Approx` | `led_ease8_in_out_quad/cubic/sine` | |
+| `triwave8`, `quadwave8`, `cubicwave8` | `led_triwave8`, `led_quadwave8`, `led_cubicwave8` | |
+| `sin8`, `cos8`, `sin16`, `cos16` | `led_sin8`, `led_cos8`, `led_sin16`, `led_cos16` | `led_sin16` is within 0.003 % |
+| `beat8`, `beat16`, `beatsin8`, `beatsin16` | `led_beat8`, `led_beat16`, `led_beatsin8`, `led_beatsin16` | take `now_ms` as an argument |
+| `CHSV`, `hsv2rgb_rainbow`, `hsv2rgb_spectrum` | `led_hsv8_to_rgb8_rainbow`, `led_hsv8_to_rgb8_spectrum` | |
+| `nblend`, `blend` | `led_nblend_rgb8`, `led_blend_rgb8` | |
+| `fadeToBlackBy`, `fade_video` | `led_fade_to_black_by_*`, `led_fade_light_by_*` | |
+| `blur1d` | `led_blur1d_*` | |
+| `fill_gradient`, `fill_rainbow` | `led_fill_gradient`, `led_fill_rainbow` | gradients mix in a chosen space |
+| `CRGBPalette16`, `ColorFromPalette` | `led_palette16_t`, `led_palette16_get` | |
+| `random8`, `random16` | `led_random8`, `led_random16` | take a `led_rng_t *` |
+| `inoise8`, `inoise16` | `led_noise8_2d`, `led_noise16_2d` | hashed lattice, a different pattern |
+| `XY` helpers | `led_xy` | |
+| `calculate_max_brightness_for_power_mW` | `led_power_estimate_ma` | the kernel enforces the budget |
+
+## Size and speed
+
+The constant data of `sdk/led` is the tables (sRGB to linear 512 B, 8-bit gamma 256 B, sine and arctangent about 160 B) and the nine palettes' stops: about 1.2 KiB. An app pays only for the files it links.
+
+Run `ledbench math` on a board to get its own figures: one `bench <function> ns_per_px=<n>` line for the arithmetic, blending, HSV, palette, noise, output and blur functions, and one `bench fx <effect> ns_per_px=<n>` line for every effect, each timed over at least 100 000 pixel operations. `ledbench frames N` and `ledbench capped N` report the frame rate the node reaches uncapped and under the default cap, and `ledbench cap` shows the current budget at work on a full-white frame.
+
+| Function | ns per pixel |
+|---|---|
+| `led_scale8` | from `ledbench math` |
+| `led_blend_rgb8` / `_rgb16` / `_oklab` | from `ledbench math` |
+| `led_hsv8_to_rgb8_rainbow`, `led_hsv16_to_rgb16` | from `ledbench math` |
+| `led_palette16_get`, `led_palette16_get16` | from `ledbench math` |
+| `led_noise8_2d`, `led_output`, `led_blur1d` | from `ledbench math` |
+| `fx <effect>` | from `ledbench math` |
+
+OKLab is the costly path. The 8-bit and linear paths remain for code that cannot afford it.
+
+## Licensing
+
+`sdk/led` reimplements ideas and constants from FastLED (MIT): the `lib8tion` function family, the palettes marked above, the current model and the Fire2012 scheme. The notice is in `sdk/led/NOTICE.md`. The OKLab pipeline, the dither, the noise, the `dune` and `aurora` palettes and the other effects are original to DuneOS.

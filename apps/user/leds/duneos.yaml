@@ -1,0 +1,34 @@
+name: leds
+icon: leds
+category: tools
+version: "0.1.0"
+required_abi_version: 1
+permissions: 805          # GPIO | SPI | FS_READ | INPUT | FB (FS_READ: libinput reads the input prefs, libui the theme file)
+# Spawned mode: its own task and heap, so a frame written to the strip (it blocks
+# until the pulse train and the latch are out) never holds the shell's task.
+heap_size: 16384
+# A demo of sdk/led: the effect engine, the palettes and the output stage on the
+# board's addressable strip (/dev/ledstrip0). The ledstrip capability gates it to a
+# board whose leds: lists a ws2812 or sk6812 entry; any other board skips it.
+requires:
+  ledstrip: true
+capabilities:
+  - display
+  - ledstrip
+sources:
+  - $SDK/display/gfx.c
+  - $SDK/input/libinput.c
+  - $SDK/input/libinput_fd.c
+  - $SDK/ui/ui.c
+  - $SDK/ui/ui_themes.c
+  - $SDK/led/led_blend.c
+  - $SDK/led/led_color.c
+  - $SDK/led/led_fx.c
+  - $SDK/led/led_gradient.c
+  - $SDK/led/led_math.c
+  - $SDK/led/led_noise.c
+  - $SDK/led/led_output.c
+  - $SDK/led/led_strip.c
+  - $SDK/led/led_tables.c
+  - $ROOT/lib/ledstrip/ledstrip_core.c
+description: "Effects, palettes and a test pattern on the addressable LED strip."
