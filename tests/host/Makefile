@@ -435,12 +435,13 @@ test_wifi_netif: test_wifi_netif.c $(KSRC)/drivers/net/wifi_netif.c \
 	    $(KSRC)/drivers/net/wifi_netif.c $(NETDEV_SRC) $(LWIP_SIM) $(KSRC)/osal_pthread.c -o $@
 
 # NET-CORE-01: the registry (netdev.c) and its userspace face (netdev_ioctl.c) from the shipped
-# sources, against the simulated lwIP, fake links and a fake DHCP-server seam. The two waits are
-# shortened so the abandoned-request cases finish in milliseconds.
+# sources, against the simulated lwIP, fake links and a fake DHCP-server seam. The waits are
+# shortened so the abandoned-request cases finish quickly; the drain bound stays far above the
+# microseconds a held frame needs, so the concurrency case never depends on timing.
 test_netdev: test_netdev.c $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c $(OSAL_SRC) $(OSAL_HDR) \
              $(NETDEV_DEPS) $(KINC)/duneos/supervisor.h tassert.h
 	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -DNETDEV_CALL_TIMEOUT_MS=150 -DNETDEV_SLOT_WAIT_MS=40 \
-	    test_netdev.c $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c $(LWIP_SIM) $(OSAL_SRC) -o $@
+	    -DNETDEV_FRAME_DRAIN_MS=500 test_netdev.c $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c $(LWIP_SIM) $(OSAL_SRC) -o $@
 
 # NET-CORE-01: the app headers' struct ifreq, ifaddrs and rtentry against the kernel's, size and offset
 # by size and offset. The POSIX headers come first on the include path: <net/if.h> is the app's.
@@ -463,6 +464,28 @@ test_netdev_ifconfig: test_netdev_ifconfig.c $(ROOT)/apps/system/bin/ifconfig/if
                    $(ROOT)/apps/system/bin/ifconfig/ifconfig_fmt.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/bin/ifconfig test_netdev_ifconfig.c \
 	    $(ROOT)/apps/system/bin/ifconfig/ifconfig_fmt.c -o $@
+
+# NET-FIX-01: the non-WiFi `socket` answer (-1/EAFNOSUPPORT), compiled as shipped.
+TESTS += test_netdev_nosocket
+test_netdev_nosocket: test_netdev_nosocket.c $(KSRC)/drivers/net/netdev_nosocket.c tassert.h
+	$(CC) $(CFLAGS) test_netdev_nosocket.c $(KSRC)/drivers/net/netdev_nosocket.c -o $@
+
+# NET-FIX-01: ping's datagram matching unit, compiled as shipped.
+TESTS += test_ping_match
+test_ping_match: test_ping_match.c $(ROOT)/apps/system/bin/ping/ping_match.c \
+                 $(ROOT)/apps/system/bin/ping/ping_match.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/bin/ping test_ping_match.c \
+	    $(ROOT)/apps/system/bin/ping/ping_match.c -o $@
+
+# NET-FIX-01: the call-time permission decision of the interface ioctls, compiled as shipped
+# over a stub of the supervisor's attribution rule.
+TESTS += test_supervisor_perm
+test_supervisor_perm: test_supervisor_perm.c $(KSRC)/drivers/net/netdev_perm.c $(KSRC)/fs_perm.c \
+                      $(KINC)/duneos/supervisor.h $(KINC)/duneos/fs_perm.h tassert.h
+	$(CC) $(CFLAGS) -DCONFIG_DUNEOS_DRV_COMPANION=1 -I$(KINC) test_supervisor_perm.c \
+	    $(KSRC)/drivers/net/netdev_perm.c $(KSRC)/fs_perm.c -o $@
+# Listed after `all:`, whose prerequisites were expanded when it was read: name them again.
+all: test_netdev_nosocket test_ping_match test_supervisor_perm
 
 test_twdt_report: test_twdt_report.c $(KSRC)/twdt_report.c $(KINC)/duneos/twdt_report.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_twdt_report.c $(KSRC)/twdt_report.c -o $@

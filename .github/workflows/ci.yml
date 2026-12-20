@@ -152,7 +152,8 @@ jobs:
           # BALA-01 added 68 (test_bala_app.py 11: the app and boot service manifests, the control thread and the exit paths; test_bala_board_scripts.py 22: no board script enables the motors; test_imu_capability.py 15: the IMU capability and axis map; test_sdk_control.py 9: the control library stays pure; test_ui_theme_colours_only.py 11: the gauge widgets use theme colours only) and raised it by 68; the bala, control, IMU, base and gauge suites are host C suites, which have no CI floor.
           # BALA-01 fix round 2 added 2 (every other board's boardgen header and bspgen outputs byte-identical to the generators without the axis map) and raised it by 2.
           # ROADMAP-SPLIT-01 added 7 collected tests (test_roadmap_split.py 3: the roadmap files stay under the early-warning bound, every stub link names an indexed file, the size check fails on an oversized copy; 4 more cases of test_no_document_overstates_the_guard_rule, one per roadmap file now in DOCUMENTS) and raised it by 7.
-          FLOOR=2680
+          # NET-FIX-01 added 17 collected tests (test_ifconfig_every_board.py 14: ifconfig's imports against each of the ten boards' tables and four single cases; test_net_ptr_checks_full_length.py 2; the socket export outside the WiFi guard, 1) and raised it by 17; test_netdev, test_supervisor_perm and test_ping_match are host C suites, which have no CI floor.
+          FLOOR=2697
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

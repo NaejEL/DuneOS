@@ -2,6 +2,7 @@
 
 #include <stdarg.h>
 #include <stdio.h>
+#include <string.h>
 
 #define IFF_UP_BIT        0x0001
 #define IFF_BROADCAST_BIT 0x0002
@@ -75,4 +76,36 @@ size_t ifc_format_default(char *out, size_t cap, const char *dev, uint32_t gw)
     char g[16];
     dotted(g, gw);
     return put(out, cap, 0, "default via %s dev %s\r\n", g, dev);
+}
+
+int ifc_run(const ifc_env_t *e, const char *only)
+{
+    const int sock = e->sock_open(e->ctx);
+    bool shown = false, eth_listed = false;
+    char buf[400];
+    ifc_view_t v;
+
+    for (int i = 0; e->iface(e->ctx, i, sock, &v); i++) {
+        if (strncmp(v.name, "eth", 3) == 0) eth_listed = true;
+        if (only && strcmp(only, v.name) != 0) continue;
+        ifc_format_iface(buf, sizeof(buf), &v);
+        e->out(e->ctx, buf);
+        if (e->iface_extra) e->iface_extra(e->ctx, &v);
+        shown = true;
+    }
+
+    if (only && !shown) {
+        snprintf(buf, sizeof(buf), "ifconfig: %s: no such interface\r\n", only);
+        e->out(e->ctx, buf);
+    } else if (!only) {
+        if (!eth_listed && e->no_eth) e->no_eth(e->ctx);
+        char dev[16];
+        uint32_t gw = 0;
+        const bool have = sock >= 0 && e->default_route(e->ctx, sock, dev, sizeof(dev), &gw) == 0;
+        ifc_format_default(buf, sizeof(buf), have ? dev : NULL, gw);
+        e->out(e->ctx, buf);
+    }
+
+    if (sock >= 0) e->sock_close(e->ctx, sock);
+    return 0;
 }

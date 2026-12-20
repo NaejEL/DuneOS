@@ -210,12 +210,15 @@ if(CONFIG_DUNEOS_DRV_WIFI)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/drv_wifi.c"
                                    "src/drivers/net/netdev.c"
                                    "src/drivers/net/netdev_ioctl.c"
+                                   "src/drivers/net/netdev_perm.c"
                                    "src/drivers/net/wifi_netif.c"
                                    "src/drivers/net/wifi_ap_netif.c")
     # VFS-NATIVE-01 S3: sockets as native fds (the only socket code that calls lwip_*),
     # and the compile-time freeze of duneos/socket.h against the lwIP linked (NET-LWIP-01 P4).
     list(APPEND DUNEOS_KERNEL_SRCS "src/vfs/vfs_socket.c"
                                    "src/drivers/net/socket_abi_freeze.c")
+else()
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/netdev_nosocket.c")
 endif()
 
 # PORT-P4-10 (ADR 076): /dev/companion<N>, the firmware facts and update transport of the

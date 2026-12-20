@@ -220,6 +220,8 @@ interim API; its AP-specific board runs are replaced by NET-SVC-01's.
 Specified, in order:
 
 - [~] **NET-CORE-01** — delivered on the host and build gates (**ABI 13**, [ADR 079](../../docs/adr/079-network-interfaces-netdev-layer.md)); board runs open (§6 "Pending board runs"): LEG-37 on both boards and the Guition, the AP kill loop (`tests/board/net-core-01-kill-loop.yaml`) and the RAM record. Generic network interfaces (`wlan0`, `ap0`, `eth0`, `lo`), Linux `SIOC*` ioctls, per-interface addressing and default route, `NET_ADMIN` permission, the dead-stack fix of a caller killed in a TCP/IP request ([spec](../../specs/SPEC-net-core-01-netdev-layer.md)).
+- [~] **NET-FIX-01** — gates done (**ABI 14**, [spec](../../specs/SPEC-net-fix-01-netdev-followups-and-ping.md)): `ap0` receive race, DHCP switch and gateway, `ifconfig` on every board, ping hardening; board runs passed 2026-12-20 on the T-Embed and the CardPuter, M5 Core STA points pending (no saved network).
+- [ ] **Ping: no reply from routed hosts** — not a DuneOS defect: board-to-board ping on the WiFi subnet passes (10/10), and the bench router drops ICMP from that subnet. Open: the owner confirms the router rule; board ping checks target a host on the board's own subnet.
 - [ ] **NET-SVC-01** — declarative network config under `/etc` overridable in `/data`, a station daemon and a hostapd-like AP daemon, the `ap` command and the Settings panel; STA, AP, STA+AP are configuration ([spec](../../specs/SPEC-net-svc-01-network-mode-and-web-services.md)).
 - [ ] **NET-CORE-02** — Ethernet on the same layer, one TCP/IP start; needs the kincony-A16 on the bench ([spec](../../specs/SPEC-net-core-02-ethernet-on-netdev.md)).
 

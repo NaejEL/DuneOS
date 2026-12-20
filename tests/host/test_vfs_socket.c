@@ -66,6 +66,10 @@ typedef struct {
     int            rcvtimeo_ms;
     long           sndspace;      /* bytes lwIP takes before a send would block; -1: no limit */
     size_t         sent;
+    uint8_t        rx[128];       /* a datagram the socket holds (raw ICMP): returned whole */
+    size_t         rx_len;
+    struct sockaddr_in rx_from;
+    bool           rx_has_from;
 } fsock_t;
 
 /* Calls that would have waited inside lwIP on a semaphore no stop can wake. The
@@ -210,6 +214,12 @@ static ssize_t recv_impl(int h, void *m, size_t n, int f)
         return -1;
     }
     s->rcv = false;
+    if (s->rx_len > 0) {
+        if (n > s->rx_len) n = s->rx_len;
+        memcpy(m, s->rx, n);
+        s->rx_len = 0;
+        return (ssize_t)n;
+    }
     if (n > 3) n = 3;
     memcpy(m, "abc", n);
     return (ssize_t)n;
@@ -220,7 +230,15 @@ ssize_t lwip_recv(int h, void *m, size_t n, int f)            { return recv_impl
 ssize_t lwip_sendto(int h, const void *d, size_t n, int f, const struct sockaddr *t, socklen_t tl)
 { (void)d; (void)t; (void)tl; return send_impl(h, n, f); }
 ssize_t lwip_recvfrom(int h, void *m, size_t n, int f, struct sockaddr *fr, socklen_t *fl)
-{ (void)fr; (void)fl; return recv_impl(h, m, n, f); }
+{
+    fsock_t *s = sock_of(h);
+    ssize_t rc = recv_impl(h, m, n, f);
+    if (rc >= 0 && s && s->rx_has_from && fr && fl && *fl >= sizeof(struct sockaddr_in)) {
+        memcpy(fr, &s->rx_from, sizeof(struct sockaddr_in));
+        *fl = sizeof(struct sockaddr_in);
+    }
+    return rc;
+}
 
 ssize_t lwip_sendmsg(int h, const struct msghdr *msg, int f)
 {
@@ -1140,6 +1158,86 @@ static void test_a_full_addrinfo_table_fails_the_lookup(void)
     CHECK_INT(ai_live, 0);
 }
 
+/* ---- the raw ICMP path ping reads -------------------------------------------------------------- */
+
+#define ICMP_REPLY_LEN (20 + 8 + 56)
+
+static void stage_echo_reply(fsock_t *s, uint16_t id, uint16_t seq, uint32_t src)
+{
+    memset(s->rx, 0, sizeof(s->rx));
+    s->rx[0] = 0x45;
+    s->rx[8] = 63;
+    s->rx[9] = 1;
+    memcpy(s->rx + 12, &src, 4);
+    uint8_t *icmp = s->rx + 20;
+    icmp[0] = 0;
+    icmp[4] = (uint8_t)(id >> 8);
+    icmp[5] = (uint8_t)id;
+    icmp[6] = (uint8_t)(seq >> 8);
+    icmp[7] = (uint8_t)seq;
+    memset(icmp + 8, 0x42, 56);
+    s->rx_len = ICMP_REPLY_LEN;
+    s->rx_has_from = true;
+    memset(&s->rx_from, 0, sizeof(s->rx_from));
+    s->rx_from.sin_family = AF_INET;
+    s->rx_from.sin_addr.s_addr = src;
+}
+
+static void test_a_raw_icmp_reply_wakes_select_and_recvfrom_keeps_the_ip_header(void)
+{
+    reset();
+    int fd = duneos_sock_socket(AF_INET, SOCK_RAW, IPPROTO_ICMP);
+    CHECK(fd >= 0);
+    fsock_t *s = sock_of(SOCKET_OFFSET);
+    CHECK(s != NULL);
+    CHECK_INT(s->type, SOCK_RAW);
+
+    const uint32_t gw = 0x0101a8c0u;   /* 192.168.1.1, first octet in the low byte */
+    struct sockaddr_in dst = { .sin_family = AF_INET };
+    dst.sin_addr.s_addr = gw;
+    uint8_t request[64] = { 8 };
+    CHECK_INT(duneos_sock_sendto(fd, request, sizeof(request), 0, (struct sockaddr *)&dst,
+                                 sizeof(dst)), 64);
+    CHECK_INT(s->sent, 64);
+
+    /* No reply: select() gives up, and only once the whole second has passed. */
+    const struct timeval one = { 1, 0 };
+    unsigned t0 = now_ms();
+    CHECK_INT(sel(fd, true, false, false, &one), 0);
+    CHECK(now_ms() - t0 >= 990);
+
+    /* The reply arrives while select() waits: it wakes well before the timeout. */
+    stage_echo_reply(s, 0xD0E5, 2, gw);
+    event_t ev = { SOCKET_OFFSET, NETCONN_EVT_RCVPLUS, 100000 };
+    pthread_t th;
+    pthread_create(&th, NULL, fire_later, &ev);
+    t0 = now_ms();
+    CHECK_INT(sel(fd, true, false, false, &one), 1);
+    CHECK(now_ms() - t0 < 900);
+    pthread_join(th, NULL);
+
+    uint8_t buf[128];
+    struct sockaddr_in from;
+    socklen_t fromlen = sizeof(from);
+    memset(&from, 0, sizeof(from));
+    CHECK_INT(duneos_sock_recvfrom(fd, buf, sizeof(buf), 0, (struct sockaddr *)&from, &fromlen),
+              ICMP_REPLY_LEN);
+    CHECK_INT(buf[0], 0x45);
+    CHECK_INT(buf[9], 1);
+    CHECK_INT(buf[20], 0);
+    CHECK_INT((buf[24] << 8) | buf[25], 0xD0E5);
+    CHECK_INT((buf[26] << 8) | buf[27], 2);
+    CHECK_INT(from.sin_family, AF_INET);
+    CHECK_INT(from.sin_addr.s_addr, gw);
+    CHECK_INT(in_lwip_waits, 0);
+
+    /* A reply already queued is readable at once. */
+    stage_echo_reply(s, 0xD0E5, 3, gw);
+    fire(SOCKET_OFFSET, NETCONN_EVT_RCVPLUS);
+    const struct timeval zero = { 0, 0 };
+    CHECK_INT(sel(fd, true, false, false, &zero), 1);
+}
+
 /* ---- the interface layer through a socket fd (NET-CORE-01) ----------------------------------- */
 
 #define IP4(a, b, c, d) ((uint32_t)(a) | (uint32_t)(b) << 8 | (uint32_t)(c) << 16 | (uint32_t)(d) << 24)
@@ -1486,6 +1584,7 @@ int main(void)
     test_socket_before_lwip_is_enetdown();
     test_addrinfo_lists_are_reclaimed_at_reap();
     test_a_full_addrinfo_table_fails_the_lookup();
+    test_a_raw_icmp_reply_wakes_select_and_recvfrom_keeps_the_ip_header();
     test_interface_ioctls_through_a_socket_fd();
     test_net_admin_is_judged_at_call_time();
     test_route_ioctls();

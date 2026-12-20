@@ -76,6 +76,14 @@ change ([release process](docs/dev/release.md)).
 
 - 24.12: termios on `/dev/uart*` and `/dev/ttyUSB0`. `<termios.h>` compiles in an app, with Linux's values (`B115200` is `010002`, custom rates such as 256000 through `BOTHER` and `c_ospeed`), and libdune implements `tcgetattr`, `tcsetattr`, `cfgetispeed`, `cfgetospeed`, `cfsetispeed`, `cfsetospeed`, `cfsetspeed`, `cfmakeraw`, `tcflush` and `tcdrain`. `tcsetattr` changes the live line (rate, size, parity, stop bits) until reboot; the board's `default_baud` is the boot value. A `read()` still returns within 100 ms whatever `VMIN` and `VTIME` say. The LD2450 library sets its 256000 8N1 line itself. No ABI change.
 
+## [0.14.0]
+
+Kernel ABI 14.
+
+### Changed
+
+- NET-FIX-01: netdev follow-ups. A frame racing the removal or re-add of `ap0` is dropped and counted instead of reaching a half-removed interface; switching to DHCP removes a static address from the stack at once; a gateway set by `SIOCADDRT` on a DHCP interface survives renewals until `SIOCDELRT`, and is dropped when it goes off-link; `ifconfig` loads on boards without WiFi (`socket` is exported everywhere and answers `EAFNOSUPPORT` there, **ABI 14**, additive); interface names the ioctls read are validated for their full length; `netdev_dhcps_lease` answers `ENODEV` for an unknown interface. `ping` reads datagrams until its one-second deadline, ignores ICMP that is not its echo reply and prints each ignored one with `-v`, so a timeout means no reply arrived. Static RAM cost of the kernel changes: 32 B (`netdev` slot table).
+
 ## [0.13.0]
 
 Kernel ABI 13.

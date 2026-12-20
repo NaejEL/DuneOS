@@ -130,6 +130,8 @@ WEAK char *ip4addr_ntoa_r(const ip4_addr_t *a, char *buf, int buflen)
 WEAK struct pbuf *pbuf_alloc(int layer, u16_t length, int type)
 {
     (void)layer; (void)type;
+    lwip_sim.pbuf_allocs++;
+    if (lwip_sim.on_pbuf_alloc) lwip_sim.on_pbuf_alloc();
     struct pbuf *p = calloc(1, sizeof *p);
     p->payload = calloc(1, length ? length : 1);
     p->len = p->tot_len = length;
@@ -155,6 +157,7 @@ WEAK err_t pbuf_take(struct pbuf *p, const void *data, u16_t len)
 
 WEAK void pbuf_free(struct pbuf *p)
 {
+    lwip_sim.pbuf_frees++;
     free(p->payload);
     free(p);
 }

@@ -75,18 +75,6 @@ static void fill_view(ifc_view_t *v, const struct ifaddrs *ifa, int sock)
     }
 }
 
-static void print_iface(const ifc_view_t *v)
-{
-    char buf[400];
-    ifc_format_iface(buf, sizeof(buf), v);
-    out(buf);
-
-    if (strcmp(v->name, "wlan0") != 0) return;
-    duneos_net_info_t info;
-    if (duneos_wifi_get_info(&info) == 0)
-        outf("       ssid: %s  signal: %d dBm\r\n", info.ssid, (int)info.rssi);
-}
-
 static void print_link(const char *name)
 {
     eth_link_status_t lnk = { 0 };
@@ -119,18 +107,70 @@ static void print_link(const char *name)
              (unsigned long)lnk.speed_mbps, lnk.full_duplex ? "full" : "half");
 }
 
-static void print_default(int sock)
+static void print_extra(void *ctx, const ifc_view_t *v)
 {
-    char buf[96];
+    (void)ctx;
+    if (strncmp(v->name, "eth", 3) == 0) {
+        print_link(v->name);
+        return;
+    }
+    if (strcmp(v->name, "wlan0") != 0) return;
+    duneos_net_info_t info;
+    if (duneos_wifi_get_info(&info) == 0)
+        outf("       ssid: %s  signal: %d dBm\r\n", info.ssid, (int)info.rssi);
+}
+
+
+typedef struct {
+    struct ifaddrs *list;
+} run_t;
+
+static int env_sock_open(void *ctx)
+{
+    (void)ctx;
+    return socket(AF_INET, SOCK_DGRAM, 0);
+}
+
+static void env_sock_close(void *ctx, int fd)
+{
+    (void)ctx;
+    close(fd);
+}
+
+static int env_iface(void *ctx, int idx, int sock, ifc_view_t *v)
+{
+    run_t *r = ctx;
+    if (idx == 0 && !r->list && getifaddrs(&r->list) != 0) r->list = NULL;
+    const struct ifaddrs *ifa = r->list;
+    for (int i = 0; ifa && i < idx; i++) ifa = ifa->ifa_next;
+    if (!ifa) return 0;
+    fill_view(v, ifa, sock);
+    return 1;
+}
+
+static void env_no_eth(void *ctx)
+{
+    (void)ctx;
+    print_link(NULL);
+}
+
+static int env_default_route(void *ctx, int sock, char *dev, size_t devsz, uint32_t *gw)
+{
+    (void)ctx;
     struct ifreq r;
     memset(&r, 0, sizeof(r));
-    if (sock >= 0 && ioctl(sock, DUNEOS_SIOCGDEFROUTE, &r) == 0) {
-        r.ifr_name[IF_NAMESIZE - 1] = '\0';
-        ifc_format_default(buf, sizeof(buf), r.ifr_name, sin_addr(&r.ifr_addr));
-    } else {
-        ifc_format_default(buf, sizeof(buf), NULL, 0);
-    }
-    out(buf);
+    if (ioctl(sock, DUNEOS_SIOCGDEFROUTE, &r) != 0) return -1;
+    r.ifr_name[IF_NAMESIZE - 1] = '\0';
+    strncpy(dev, r.ifr_name, devsz - 1);
+    dev[devsz - 1] = '\0';
+    *gw = sin_addr(&r.ifr_addr);
+    return 0;
+}
+
+static void env_out(void *ctx, const char *text)
+{
+    (void)ctx;
+    out(text);
 }
 
 void app_main(void)
@@ -139,32 +179,18 @@ void app_main(void)
     char *argv[4];
     char *cwd = NULL;
     int   argc = duneos_bin_args(argbuf, sizeof(argbuf), &cwd, argv, 4);
-    const char *only = argc >= 2 ? argv[1] : NULL;
 
-    int sock = socket(AF_INET, SOCK_DGRAM, 0);
-
-    struct ifaddrs *list = NULL;
-    if (getifaddrs(&list) != 0) list = NULL;
-
-    bool shown = false, eth_listed = false;
-    for (const struct ifaddrs *ifa = list; ifa; ifa = ifa->ifa_next) {
-        if (strncmp(ifa->ifa_name, "eth", 3) == 0) eth_listed = true;
-        if (only && strcmp(only, ifa->ifa_name) != 0) continue;
-
-        ifc_view_t v;
-        fill_view(&v, ifa, sock);
-        print_iface(&v);
-        if (strncmp(ifa->ifa_name, "eth", 3) == 0) print_link(ifa->ifa_name);
-        shown = true;
-    }
-
-    if (only && !shown) {
-        outf("ifconfig: %s: no such interface\r\n", only);
-    } else if (!only) {
-        if (!eth_listed) print_link(NULL);
-        print_default(sock);
-    }
-
-    if (list) freeifaddrs(list);
-    if (sock >= 0) close(sock);
+    run_t run = { 0 };
+    const ifc_env_t env = {
+        .ctx           = &run,
+        .sock_open     = env_sock_open,
+        .sock_close    = env_sock_close,
+        .iface         = env_iface,
+        .iface_extra   = print_extra,
+        .no_eth        = env_no_eth,
+        .default_route = env_default_route,
+        .out           = env_out,
+    };
+    ifc_run(&env, argc >= 2 ? argv[1] : NULL);
+    if (run.list) freeifaddrs(run.list);
 }
