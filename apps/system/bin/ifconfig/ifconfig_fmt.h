@@ -48,7 +48,27 @@ typedef struct {
     /* 0 with the device name and gateway, or -1 for no default route. */
     int  (*default_route)(void *ctx, int sock, char *dev, size_t devsz, uint32_t *gw);
     void (*out)(void *ctx, const char *text);
+    /* SIOCSIFFLAGS with or without IFF_UP: 0, or -errno. */
+    int  (*set_up)(void *ctx, int sock, const char *name, bool up);
 } ifc_env_t;
 
 /* `only`: one interface by name, or NULL for all. Returns the exit status, 0. */
 int ifc_run(const ifc_env_t *env, const char *only);
+
+typedef enum { IFC_LIST, IFC_SET_UP, IFC_SET_DOWN } ifc_act_t;
+
+typedef struct {
+    ifc_act_t   act;
+    const char *name;   /* NULL to list every interface */
+} ifc_cmd_t;
+
+/* argv[0] is "ifconfig": no argument lists everything, `<if>` one interface,
+ * `<if> up` and `<if> down` change it. 0, or 2 for anything else (the caller prints
+ * IFC_USAGE). */
+int ifc_parse(int argc, char *const argv[], ifc_cmd_t *out);
+
+#define IFC_USAGE "usage: ifconfig [<if> [up|down]]\r\n"
+
+/* The interface must exist ("ifconfig: <if>: no such interface", status 1); a refused
+ * change prints the errno's name and returns 1. 0 on success. */
+int ifc_run_set(const ifc_env_t *env, const char *name, bool up);

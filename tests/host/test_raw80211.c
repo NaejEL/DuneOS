@@ -14,6 +14,7 @@
 #include "duneos/dev_driver.h"
 #include "duneos/hal_wifi.h"
 #include "duneos/klog.h"
+#include "duneos/net_stack.h"
 #include "duneos/raw80211_ioctl.h"
 #include "tassert.h"
 
@@ -25,6 +26,7 @@ static struct {
     int tx_iface;
     size_t tx_len;
     int tx_calls;
+    int acquire_rc, held;
 } g;
 
 void klog_write(char level, const char *tag, const char *fmt, ...)
@@ -54,6 +56,14 @@ int hal_wifi_raw_tx(int iface, const void *frame, size_t len)
     return g.tx_rc;
 }
 
+int duneos_wifi_raw_acquire(void)
+{
+    if (g.acquire_rc == 0) g.held++;
+    return g.acquire_rc;
+}
+
+void duneos_wifi_raw_release(void) { g.held--; }
+
 void drv_raw80211_register(void);
 
 int main(void)
@@ -71,8 +81,18 @@ int main(void)
     CHECK_INT(s_drv->open(&fd, 0), -1);
     CHECK_INT(errno, ENODEV);
 
+    CHECK_INT(g.held, 0);
+
     g.ready_rc = 0;
+    g.acquire_rc = -ENODEV;
+    errno = 0;
+    CHECK_INT(s_drv->open(&fd, 0), -1);
+    CHECK_INT(errno, ENODEV);
+    CHECK_INT(g.held, 0);
+
+    g.acquire_rc = 0;
     CHECK_INT(s_drv->open(&fd, 0), 0);
+    CHECK_INT(g.held, 1);
 
     static const uint8_t frame[24] = { 0xC0 };
     g.tx_rc = 0;
@@ -112,6 +132,12 @@ int main(void)
     errno = 0;
     CHECK_INT(s_drv->ioctl(&fd, 0x7fff, NULL), -1);
     CHECK_INT(errno, ENOTTY);
+
+    CHECK(s_drv->close != NULL);
+    CHECK_INT(s_drv->close(&fd), 0);
+    CHECK_INT(g.held, 0);
+    CHECK_INT(s_drv->close(&fd), 0);
+    CHECK_INT(g.held, 0);
 
     return t_report("test_raw80211");
 }

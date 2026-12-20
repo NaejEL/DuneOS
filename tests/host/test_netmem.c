@@ -60,11 +60,33 @@ static void read_published(netmem_record_t *out, off_t *size)
     }
 }
 
+/* Steps the network takes before the file exists (the file is made at boot, a driver may
+ * run earlier) reach its first publication, oldest first. */
+static void test_steps_recorded_before_the_file_exists_appear_in_its_first_publication(void)
+{
+    CHECK(access(PUBLISHED, F_OK) != 0);
+    step_with(NETMEM_STEP_DRIVER_INIT, "", 9000, 4000, 1000);
+    step_with(NETMEM_STEP_LWIP_START, "", 4000, 3000, 900);
+    CHECK_INT(netmem_record()->count, 2);
+    CHECK(access(PUBLISHED, F_OK) != 0);
+
+    CHECK_INT(netmem_create(), 0);
+    netmem_record_t pub;
+    off_t size;
+    read_published(&pub, &size);
+    CHECK_INT(size, (long)sizeof(netmem_record_t));
+    CHECK_INT(pub.count, 2);
+    CHECK_INT(pub.entries[0].step, NETMEM_STEP_DRIVER_INIT);
+    CHECK_INT(pub.entries[0].free_before, 9000);
+    CHECK_INT(pub.entries[0].free_after, 4000);
+    CHECK_INT(pub.entries[1].step, NETMEM_STEP_LWIP_START);
+    CHECK_INT(pub.total, 2);
+}
+
 static void test_the_record_is_small_and_fixed(void)
 {
     _Static_assert(sizeof(netmem_record_t) + 32u <= 512u, "netmem unit within 512 B");
     CHECK(netmem_record()->magic == NETMEM_MAGIC);
-    CHECK_INT(netmem_record()->count, 0);
 }
 
 static void test_each_step_records_interface_free_before_after_and_largest(void)
@@ -78,22 +100,26 @@ static void test_each_step_records_interface_free_before_after_and_largest(void)
         { NETMEM_STEP_AP_ADDRESSED, "ap0" },
         { NETMEM_STEP_AP_DOWN, "ap0" },
         { NETMEM_STEP_STA_DISCONNECTED, "wlan0" },
+        { NETMEM_STEP_DRIVER_DEINIT, "" },
+        { NETMEM_STEP_STA_DETACH, "wlan0" },
     };
-    CHECK_INT(NETMEM_STEP_COUNT, 8);
+    CHECK_INT(NETMEM_STEP_COUNT, 10);
     CHECK_INT(netmem_create(), 0);
+    const unsigned base = netmem_record()->count;
 
-    for (unsigned i = 0; i < 8; i++)
+    for (unsigned i = 0; i < 10; i++)
         step_with(steps[i].step, steps[i].ifname, 100000u - i * 1000u,
                   90000u - i * 1000u, 20000u + i);
 
     const netmem_record_t *r = netmem_record();
-    CHECK_INT(r->count, 8);
-    for (unsigned i = 0; i < 8; i++) {
-        CHECK_INT(r->entries[i].step, steps[i].step);
-        CHECK_STR(r->entries[i].ifname, steps[i].ifname);
-        CHECK_INT(r->entries[i].free_before, 100000u - i * 1000u);
-        CHECK_INT(r->entries[i].free_after, 90000u - i * 1000u);
-        CHECK_INT(r->entries[i].largest_after, 20000u + i);
+    CHECK_INT(r->count, base + 10);
+    for (unsigned i = 0; i < 10; i++) {
+        const netmem_entry_t *e = &r->entries[base + i];
+        CHECK_INT(e->step, steps[i].step);
+        CHECK_STR(e->ifname, steps[i].ifname);
+        CHECK_INT(e->free_before, 100000u - i * 1000u);
+        CHECK_INT(e->free_after, 90000u - i * 1000u);
+        CHECK_INT(e->largest_after, 20000u + i);
     }
 }
 
@@ -190,6 +216,7 @@ static void test_concurrent_events_publish_whole_records(void)
 int main(void)
 {
     unlink(PUBLISHED);
+    test_steps_recorded_before_the_file_exists_appear_in_its_first_publication();
     test_the_record_is_small_and_fixed();
     test_each_step_records_interface_free_before_after_and_largest();
     test_a_long_interface_name_is_cut_and_terminated();

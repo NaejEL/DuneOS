@@ -13,10 +13,16 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <pthread.h>
+#include <unistd.h>
+
 #include "duneos/hal_lwip.h"
 #include "duneos/hal_wifi.h"
 #include "duneos/klog.h"
 #include "duneos/osal.h"
+#include "duneos/net_stack.h"
+#include "duneos/netdev.h"
+#include "duneos/netmem.h"
 #include "duneos/wifi.h"
 #include "lwip/lwip_sim.h"
 #include "tassert.h"
@@ -52,7 +58,28 @@ static struct {
     size_t survey_max_seen;
 
     hal_wifi_event_cb_t ev_cb;
+
+    int    pid;
+    int    deinit_calls, deinit_rc;
+    bool   deinitialised;
+    int    after_deinit;
+    int    hal_touch;
+    int    seq[16], seq_n;
+    void   (*on_start_ap)(void);
+    void   (*on_deinit)(void);
+    int    survey_delay_ms;
+    volatile bool survey_in_flight;
+    bool   deinit_during_survey;
+    size_t free_after_init;
 } g;
+
+enum { SEQ_STOP_AP = 1, SEQ_DEINIT };
+
+static void touch(void)
+{
+    g.hal_touch++;
+    if (g.deinitialised) g.after_deinit++;
+}
 
 enum { STEP_HAL_INIT = 1, STEP_LWIP_START, STEP_NETIF_ADD };
 
@@ -118,23 +145,51 @@ int hal_lwip_start(void)
     return 0;
 }
 
-/* The soft-AP is test_wifi_ap.c's: these answer so the driver links, and nothing here calls them. */
-int duneos_getpid(void) { return 2; }
-int hal_wifi_set_mode(hal_wifi_mode_t m) { (void)m; return -ENOTSUP; }
-int hal_wifi_start_ap(const char *s, const char *p, uint8_t c) { (void)s; (void)p; (void)c; return -ENOTSUP; }
-int hal_wifi_stop_ap(void) { return -ENOTSUP; }
-int hal_wifi_get_ap_mac(uint8_t m[6]) { (void)m; return -ENOTSUP; }
+/* A soft-AP the radio always raises, for the holder cases: test_wifi_ap.c drives its details. */
+int duneos_getpid(void) { return g.pid ? g.pid : 2; }
+int hal_wifi_set_mode(hal_wifi_mode_t m) { (void)m; touch(); return 0; }
+int hal_wifi_start_ap(const char *s, const char *p, uint8_t c)
+{
+    (void)s; (void)p; (void)c;
+    touch();
+    if (g.on_start_ap) g.on_start_ap();
+    return 0;
+}
+int hal_wifi_stop_ap(void)
+{
+    touch();
+    g.seq[g.seq_n++] = SEQ_STOP_AP;
+    return 0;
+}
+int hal_wifi_get_ap_mac(uint8_t m[6])
+{
+    static const uint8_t ap[6] = { 0x02, 0x11, 0x22, 0x33, 0x44, 0x56 };
+    memcpy(m, ap, 6);
+    return 0;
+}
 int hal_wifi_get_ap_channel(uint8_t *o) { (void)o; return -ENOTSUP; }
-int hal_wifi_ap_stations(uint8_t (*m)[6], int max) { (void)m; (void)max; return -ENOTSUP; }
-int hal_wifi_set_ap_rx_cb(hal_wifi_rx_cb_t cb, void *ctx) { (void)cb; (void)ctx; return -ENOTSUP; }
-int hal_wifi_ap_tx_packet(const uint8_t *d, size_t n) { (void)d; (void)n; return -ENOTSUP; }
+int hal_wifi_ap_stations(uint8_t (*m)[6], int max) { (void)m; (void)max; return 0; }
+int hal_wifi_set_ap_rx_cb(hal_wifi_rx_cb_t cb, void *ctx) { (void)cb; (void)ctx; return 0; }
+int hal_wifi_ap_tx_packet(const uint8_t *d, size_t n) { (void)d; (void)n; return 0; }
 
 int hal_wifi_init(const hal_wifi_config_t *cfg)
 {
     g.init_calls++;
     g.init_mode = cfg->mode;
+    g.deinitialised = false;
+    if (g.free_after_init) g.mem_free = g.free_after_init;
     step(STEP_HAL_INIT);
     return g.init_rc;
+}
+
+int hal_wifi_deinit(void)
+{
+    g.deinit_calls++;
+    if (g.survey_in_flight) g.deinit_during_survey = true;
+    if (g.on_deinit) g.on_deinit();
+    g.seq[g.seq_n++] = SEQ_DEINIT;
+    if (g.deinit_rc == 0) g.deinitialised = true;
+    return g.deinit_rc;
 }
 
 int hal_wifi_get_mac(uint8_t mac[6])
@@ -146,6 +201,7 @@ int hal_wifi_get_mac(uint8_t mac[6])
 
 int hal_wifi_scan(hal_wifi_ap_info_t *out, size_t max, int *count)
 {
+    touch();
     if (g.scan_rc != 0) return g.scan_rc;
     size_t n = (size_t)g.scan_n < max ? (size_t)g.scan_n : max;
     memcpy(out, g.scan_recs, n * sizeof(*out));
@@ -156,6 +212,9 @@ int hal_wifi_scan(hal_wifi_ap_info_t *out, size_t max, int *count)
 int hal_wifi_survey(hal_wifi_ap_info_t *out, size_t max, int *count, bool passive)
 {
     g.survey_calls++;
+    g.survey_in_flight = true;
+    for (int waited = 0; waited < g.survey_delay_ms; waited += 10) usleep(10000);
+    g.survey_in_flight = false;
     g.last_survey_passive = passive;
     g.survey_max_seen = max;
     if (g.survey_rc != 0) return g.survey_rc;
@@ -173,6 +232,7 @@ static void ev(int event)
 int hal_wifi_connect_sta(const char *ssid, const char *psk)
 {
     (void)ssid; (void)psk;
+    touch();
     g.connect_calls++;
     switch (g.conn) {
     case CONN_OK:
@@ -192,12 +252,14 @@ int hal_wifi_connect_sta(const char *ssid, const char *psk)
 
 int hal_wifi_disconnect(void)
 {
+    touch();
     g.disconnect_calls++;
     return 0;
 }
 
 int hal_wifi_stop(void)
 {
+    touch();
     g.stop_calls++;
     return 0;
 }
@@ -416,6 +478,286 @@ static void test_survey(void)
     CHECK_INT(duneos_wifi_survey(NULL, 4, 0), -EINVAL);
 }
 
+
+/* ---- radio holders and teardown ------------------------------------------ */
+
+static bool netmem_has(netmem_step_t st)
+{
+    const netmem_record_t *r = netmem_record();
+    for (unsigned i = 0; i < r->count; i++)
+        if (r->entries[i].step == st) return true;
+    return false;
+}
+
+static void quiesce(void)
+{
+    g.conn = CONN_OK;
+    g.init_rc = 0;
+    g.deinit_rc = 0;
+    set_mem(600 * KIB, 400 * KIB);
+    for (int pid = 2; pid < 20; pid++) duneos_wifi_ap_reap(pid);
+    g.pid = 0;
+}
+
+static int wlan_flags(void)
+{
+    netdev_info_t in;
+    CHECK_INT(netdev_info(netdev_find("wlan0"), &in), 0);
+    return (int)in.flags;
+}
+
+static void test_reaping_the_only_holder_releases_the_driver(void)
+{
+    quiesce();
+    int inits = g.init_calls, deinits = g.deinit_calls;
+
+    g.pid = 11;
+    CHECK_INT(duneos_wifi_init(), 0);
+    CHECK_INT(g.init_calls, inits + 1);
+    CHECK(station() != NULL);
+    CHECK(wlan_flags() & DUNEOS_IFF_UP);
+
+    duneos_wifi_ap_reap(11);
+    CHECK_INT(g.deinit_calls, deinits + 1);
+    CHECK(netmem_has(NETMEM_STEP_DRIVER_DEINIT));
+    CHECK(netmem_has(NETMEM_STEP_STA_DETACH));
+
+    duneos_wifi_ap_reap(11);
+    CHECK_INT(g.deinit_calls, deinits + 1);
+}
+
+static void test_the_registry_after_teardown_lists_the_station_down_and_back_up(void)
+{
+    quiesce();
+    g.pid = 11;
+    CHECK_INT(duneos_wifi_init(), 0);
+    CHECK(station() != NULL);
+    duneos_wifi_ap_reap(11);
+
+    CHECK(station() == NULL);
+    CHECK(netdev_find("wlan0") >= 0);
+    CHECK((wlan_flags() & DUNEOS_IFF_UP) == 0);
+
+    CHECK_INT(duneos_wifi_init(), 0);
+    CHECK(station() != NULL);
+    CHECK(wlan_flags() & DUNEOS_IFF_UP);
+    duneos_wifi_ap_reap(11);
+}
+
+static void test_a_station_user_keeps_the_radio_while_the_ap_owner_leaves_and_the_reverse(void)
+{
+    quiesce();
+    int deinits = g.deinit_calls;
+    g.seq_n = 0;
+
+    g.pid = 11;
+    CHECK_INT(duneos_wifi_init(), 0);
+    g.pid = 12;
+    CHECK_INT(duneos_wifi_ap_start("lab-ap", NULL, 1,
+                                   DUNEOS_WIFI_AP_OPEN | DUNEOS_WIFI_AP_LINK_ONLY), 0);
+
+    duneos_wifi_ap_reap(11);
+    CHECK_INT(g.deinit_calls, deinits);
+    duneos_wifi_ap_status_t st;
+    CHECK_INT(duneos_wifi_ap_status(&st), 0);
+    CHECK_INT(st.up, 1);
+
+    duneos_wifi_ap_reap(12);
+    CHECK_INT(g.deinit_calls, deinits + 1);
+    CHECK_INT(duneos_wifi_ap_status(&st), 0);
+    CHECK_INT(st.up, 0);
+    CHECK(g.seq_n >= 2);
+    CHECK_INT(g.seq[g.seq_n - 2], SEQ_STOP_AP);
+    CHECK_INT(g.seq[g.seq_n - 1], SEQ_DEINIT);
+}
+
+static void test_an_open_raw_descriptor_holds_the_radio(void)
+{
+    quiesce();
+    int deinits = g.deinit_calls;
+
+    CHECK_INT(duneos_wifi_raw_acquire(), -ENODEV);
+
+    g.pid = 11;
+    CHECK_INT(duneos_wifi_init(), 0);
+    CHECK_INT(duneos_wifi_raw_acquire(), 0);
+    duneos_wifi_ap_reap(11);
+    CHECK_INT(g.deinit_calls, deinits);
+
+    duneos_wifi_raw_release();
+    CHECK_INT(g.deinit_calls, deinits + 1);
+}
+
+static void test_three_bring_up_and_release_cycles_balance_and_a_call_after_a_release_works(void)
+{
+    quiesce();
+    int inits = g.init_calls, deinits = g.deinit_calls;
+
+    for (int i = 0; i < 3; i++) {
+        g.pid = 11;
+        CHECK_INT(duneos_wifi_init(), 0);
+        duneos_wifi_ap_reap(11);
+    }
+    CHECK_INT(g.init_calls - inits, 3);
+    CHECK_INT(g.deinit_calls - deinits, 3);
+
+    g.conn = CONN_OK;
+    strcpy(g.ap_ssid, "lab");
+    CHECK_INT(duneos_wifi_sta_connect("lab", "pw", 500), 0);
+    duneos_net_info_t info;
+    CHECK_INT(duneos_wifi_get_info(&info), 0);
+    duneos_wifi_ap_reap(11);
+    CHECK_INT(g.deinit_calls - deinits, 4);
+    CHECK_INT(duneos_wifi_get_info(&info), -1);
+}
+
+static void test_reaping_a_pid_that_never_used_wifi_calls_no_hal_function(void)
+{
+    quiesce();
+    g.pid = 11;
+    CHECK_INT(duneos_wifi_init(), 0);
+
+    int touched = g.hal_touch, deinits = g.deinit_calls;
+    duneos_wifi_ap_reap(77);
+    duneos_wifi_ap_reap(0);
+    CHECK_INT(g.hal_touch, touched);
+    CHECK_INT(g.deinit_calls, deinits);
+
+    duneos_wifi_ap_reap(11);
+    quiesce();
+    touched = g.hal_touch;
+    duneos_wifi_ap_reap(78);
+    CHECK_INT(g.hal_touch, touched);
+}
+
+static void *connect_thread(void *arg)
+{
+    int *rc = arg;
+    *rc = duneos_wifi_sta_connect("lab", "pw", 8000);
+    return NULL;
+}
+
+static void test_a_teardown_during_a_connect_ends_it_with_no_hal_call_after_the_deinit(void)
+{
+    quiesce();
+    g.pid = 11;
+    g.conn = CONN_TIMEOUT;
+    CHECK_INT(duneos_wifi_init(), 0);
+    int calls = g.connect_calls, after = g.after_deinit, deinits = g.deinit_calls;
+
+    int rc = 0;
+    pthread_t th;
+    CHECK_INT(pthread_create(&th, NULL, connect_thread, &rc), 0);
+    for (int i = 0; i < 500 && g.connect_calls == calls; i++) usleep(2000);
+    CHECK_INT(g.connect_calls, calls + 1);
+
+    duneos_wifi_ap_reap(11);
+    pthread_join(th, NULL);
+
+    CHECK_INT(rc, -1);
+    CHECK_INT(g.deinit_calls, deinits + 1);
+    CHECK_INT(g.after_deinit, after);
+    g.conn = CONN_OK;
+}
+
+static int s_hook_pid, s_disc_before, s_disc_after;
+
+static void reap_the_starter(void)
+{
+    g.on_start_ap = NULL;
+    duneos_wifi_ap_reap(s_hook_pid);
+}
+
+static void test_an_owner_reaped_during_its_ap_start_leaves_no_holder_behind(void)
+{
+    quiesce();
+    int deinits = g.deinit_calls;
+
+    g.pid = 12;
+    s_hook_pid = 12;
+    g.on_start_ap = reap_the_starter;
+    CHECK_INT(duneos_wifi_ap_start("lab-ap", NULL, 1,
+                                   DUNEOS_WIFI_AP_OPEN | DUNEOS_WIFI_AP_LINK_ONLY), -ECANCELED);
+    g.on_start_ap = NULL;
+    CHECK_INT(g.deinit_calls, deinits + 1);
+
+    g.pid = 11;
+    CHECK_INT(duneos_wifi_init(), 0);
+    duneos_wifi_ap_reap(11);
+    CHECK_INT(g.deinit_calls, deinits + 2);
+}
+
+static void test_a_failed_ap_start_releases_a_driver_it_brought_up(void)
+{
+    quiesce();
+    int deinits = g.deinit_calls;
+    g.free_after_init = 8 * KIB;
+
+    g.pid = 12;
+    CHECK_INT(duneos_wifi_ap_start("lab-ap", NULL, 1,
+                                   DUNEOS_WIFI_AP_OPEN | DUNEOS_WIFI_AP_LINK_ONLY), -ENOMEM);
+    CHECK_INT(g.deinit_calls, deinits + 1);
+    g.free_after_init = 0;
+    quiesce();
+}
+
+static void disconnect_inside_the_deinit(void)
+{
+    g.on_deinit = NULL;
+    s_disc_before = g.disconnect_calls;
+    CHECK_INT(duneos_wifi_sta_disconnect(), 0);
+    s_disc_after = g.disconnect_calls;
+}
+
+static void test_a_station_disconnect_during_the_teardown_calls_no_hal_function(void)
+{
+    quiesce();
+    g.pid = 11;
+    CHECK_INT(duneos_wifi_init(), 0);
+    int after = g.after_deinit;
+    g.on_deinit = disconnect_inside_the_deinit;
+    duneos_wifi_ap_reap(11);
+    CHECK_INT(s_disc_after, s_disc_before);
+    CHECK_INT(g.after_deinit, after);
+
+    int touched = g.hal_touch;
+    CHECK_INT(duneos_wifi_sta_disconnect(), 0);
+    CHECK_INT(g.hal_touch, touched);
+}
+
+static void *survey_thread(void *arg)
+{
+    int *rc = arg;
+    duneos_wifi_bss_t out[4];
+    *rc = duneos_wifi_survey(out, 4, 1);
+    return NULL;
+}
+
+static void test_a_teardown_waits_for_a_survey_longer_than_the_old_drain_bound(void)
+{
+    quiesce();
+    g.pid = 11;
+    g.survey_n = 2;
+    g.survey_delay_ms = 3500;
+    g.deinit_during_survey = false;
+    int deinits = g.deinit_calls;
+
+    int rc = -99;
+    pthread_t th;
+    CHECK_INT(pthread_create(&th, NULL, survey_thread, &rc), 0);
+    for (int i = 0; i < 500 && !g.survey_in_flight; i++) usleep(2000);
+    CHECK(g.survey_in_flight);
+
+    duneos_wifi_ap_reap(11);
+    pthread_join(th, NULL);
+
+    CHECK_INT(rc, 2);
+    CHECK(!g.deinit_during_survey);
+    CHECK_INT(g.deinit_calls, deinits + 1);
+    g.survey_delay_ms = 0;
+    g.survey_n = 0;
+}
+
 int main(void)
 {
     lwip_sim.on_add = on_netif_add;
@@ -424,5 +766,16 @@ int main(void)
     test_connect();
     test_scan();
     test_survey();
+    test_reaping_the_only_holder_releases_the_driver();
+    test_the_registry_after_teardown_lists_the_station_down_and_back_up();
+    test_a_station_user_keeps_the_radio_while_the_ap_owner_leaves_and_the_reverse();
+    test_an_open_raw_descriptor_holds_the_radio();
+    test_three_bring_up_and_release_cycles_balance_and_a_call_after_a_release_works();
+    test_reaping_a_pid_that_never_used_wifi_calls_no_hal_function();
+    test_a_teardown_during_a_connect_ends_it_with_no_hal_call_after_the_deinit();
+    test_an_owner_reaped_during_its_ap_start_leaves_no_holder_behind();
+    test_a_failed_ap_start_releases_a_driver_it_brought_up();
+    test_a_station_disconnect_during_the_teardown_calls_no_hal_function();
+    test_a_teardown_waits_for_a_survey_longer_than_the_old_drain_bound();
     return t_report("test_drv_wifi");
 }

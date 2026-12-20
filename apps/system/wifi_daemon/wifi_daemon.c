@@ -8,6 +8,8 @@
  *   SURVEY [PASSIVE]  full scan (one row per BSSID, hidden SSIDs too), write
  *                 /tmp/state/wifi_survey; PASSIVE listens instead of probing
  *   JOIN <ssid>   connect to a network listed in known.yaml
+ *   JOINTEMP <ssid>  connect to an open network for this session only: no key,
+ *                 never saved, not retried after a disconnect or a lost link
  *   DISCONNECT    drop the link, no auto-reconnect until RECONNECT/JOIN
  *   RECONNECT     re-enable auto-connect to the best known network
  *   STATUS        refresh /tmp/state/wifi and /tmp/net_status immediately
@@ -47,6 +49,7 @@
 #include "duneos/dlog.h"
 #include "duneos/known_yaml.h"
 #include "duneos/sntp.h"
+#include "wifi_policy.h"
 #include "wifi_survey.h"
 
 #define NET_STATUS     "/tmp/net_status"
@@ -56,7 +59,7 @@
 #define MAX_KNOWN       KNOWN_YAML_MAX_NETS
 #define MAX_SCAN        16
 #define RECV_TIMEOUT_S  5
-#define MAX_BACKOFF_S   60
+#define MAX_BACKOFF_S   WP_MAX_BACKOFF_S
 #define HK_WAKEUPS      6 /* 6 × 5 s recv timeouts ≈ 30 s housekeeping */
 
 #define SNTP_SERVER     "pool.ntp.org"
@@ -69,10 +72,7 @@ typedef struct {
     sntp_sched_t sntp;
     known_net_t known[MAX_KNOWN];
     int         nknown;
-    bool        connected;
-    bool        user_disconnected;
-    uint32_t    backoff_s;
-    uint32_t    retry_wakeups;
+    wp_state_t  p;
     uint32_t    hk_wakeups;
 } daemon_state_t;
 
@@ -225,14 +225,20 @@ static void do_survey_cmd(bool passive) {
 /* Link management                                                     */
 /* ------------------------------------------------------------------ */
 
-static bool connect_to(const known_net_t *net) {
-  publish_ambient(AMBIENT_WIFI_CONNECTING, 0, net->ssid);
-  DLOGI("connecting to '%s'...", net->ssid);
+/* 0 when connected, else the errno of the failed attempt. */
+static int connect_to(const char *ssid, const char *psk) {
+  publish_ambient(AMBIENT_WIFI_CONNECTING, 0, ssid);
+  DLOGI("connecting to '%s'...", ssid);
 
-  if (duneos_wifi_sta_connect(net->ssid, net->psk, 30000) != 0) {
-    DLOGW("connect to '%s' failed", net->ssid);
+  errno = 0;
+  if (duneos_wifi_sta_connect(ssid, psk, 30000) != 0) {
+    int err = errno > 0 ? errno : EIO;
+    if (err == ENETDOWN)
+      DLOGI("connect to '%s': the interface is down", ssid);
+    else
+      DLOGW("connect to '%s' failed", ssid);
     clear_net_status();
-    return false;
+    return err;
   }
 
   duneos_net_info_t info;
@@ -241,9 +247,9 @@ static bool connect_to(const known_net_t *net) {
     DLOGI("connected  ip=%s  rssi=%d dBm", info.ip,
          (int)info.rssi);
   } else {
-    publish_ambient(AMBIENT_WIFI_UP, 0, net->ssid);
+    publish_ambient(AMBIENT_WIFI_UP, 0, ssid);
   }
-  return true;
+  return 0;
 }
 
 static uint32_t mono_seconds(void) {
@@ -256,7 +262,7 @@ static uint32_t mono_seconds(void) {
  * SNTP_TIMEOUT_MS inside sntp_query(); commands queue in the mailbox. */
 static void sntp_maybe_sync(daemon_state_t *st) {
   uint32_t now = mono_seconds();
-  if (!sntp_due(&st->sntp, st->connected, now)) return;
+  if (!sntp_due(&st->sntp, st->p.connected, now)) return;
 
   sntp_time_t t;
   int rc = sntp_query(SNTP_SERVER, SNTP_TIMEOUT_MS, &t);
@@ -272,9 +278,8 @@ static void sntp_maybe_sync(daemon_state_t *st) {
     DLOGW("sntp %s failed (errno %d)", SNTP_SERVER, -rc);
 }
 
-static void mark_connected(daemon_state_t *st) {
-  st->connected = true;
-  st->backoff_s = 5;
+static void mark_connected(daemon_state_t *st, const char *temp_ssid) {
+  wp_connected(&st->p, temp_ssid);
   st->hk_wakeups = 0;
   sntp_sched_reset(&st->sntp);
   sntp_maybe_sync(st);
@@ -282,10 +287,13 @@ static void mark_connected(daemon_state_t *st) {
 
 /* Scan and return the known network with the best RSSI (scan results are
  * sorted RSSI-descending), or -1 if none in range. */
-static int pick_best_known(const known_net_t *nets, int nknown) {
+static int pick_best_known(const known_net_t *nets, int nknown, int *err) {
   duneos_wifi_ap_t aps[MAX_SCAN];
   int n = scan_aps(aps);
-  if (n < 0) return -1;
+  if (n < 0) {
+    *err = -n;
+    return -1;
+  }
 
   for (int i = 0; i < n; i++) {
     int k = find_known(nets, nknown, aps[i].ssid);
@@ -299,36 +307,44 @@ static int pick_best_known(const known_net_t *nets, int nknown) {
  * password re-prompt for exactly that network. */
 static void schedule_retry(daemon_state_t *st, const char *ssid) {
   publish_ambient(AMBIENT_WIFI_CONNECTING, 0, ssid);
-  st->retry_wakeups = (st->backoff_s + RECV_TIMEOUT_S - 1) / RECV_TIMEOUT_S;
-  st->backoff_s *= 2;
-  if (st->backoff_s > MAX_BACKOFF_S) st->backoff_s = MAX_BACKOFF_S;
+  st->p.retry_wakeups = (st->p.backoff_s + RECV_TIMEOUT_S - 1) / RECV_TIMEOUT_S;
+  st->p.backoff_s *= 2;
+  if (st->p.backoff_s > MAX_BACKOFF_S) st->p.backoff_s = MAX_BACKOFF_S;
 }
 
 static void on_link_lost(daemon_state_t *st) {
   DLOGW("link lost");
-  st->connected = false;
+  wp_link_lost(&st->p);
   duneos_wifi_sta_disconnect();
   clear_net_status();
-  st->backoff_s = 5;
-  st->retry_wakeups = 0;
-  publish_ambient(AMBIENT_WIFI_CONNECTING, 0, NULL);
+  /* With nothing saved there is nothing to reconnect to: the link is down, not connecting. */
+  publish_ambient(st->nknown == 0 ? AMBIENT_WIFI_DOWN : AMBIENT_WIFI_CONNECTING, 0, NULL);
 }
 
 static void auto_connect(daemon_state_t *st) {
-  int k = pick_best_known(st->known, st->nknown);
+  int err = 0;
+  int k = pick_best_known(st->known, st->nknown, &err);
+  if (k < 0 && err == ENETDOWN) {
+    wp_connect_failed(&st->p, err, false);
+    publish_ambient(AMBIENT_WIFI_DOWN, 0, NULL);
+    return;
+  }
   if (k < 0) {
     /* Silent once the backoff reaches MAX_BACKOFF_S: a board with no card must not
      * write the flash every minute for as long as nothing is in range. */
-    if (st->backoff_s < MAX_BACKOFF_S)
+    if (st->p.backoff_s < MAX_BACKOFF_S)
       DLOGW("no known network in range, retry in %lu s",
-            (unsigned long)st->backoff_s);
+            (unsigned long)st->p.backoff_s);
     schedule_retry(st, NULL);
     return;
   }
-  if (connect_to(&st->known[k])) {
-    mark_connected(st);
-  } else {
+  int rc = connect_to(st->known[k].ssid, st->known[k].psk);
+  if (rc == 0) {
+    mark_connected(st, NULL);
+  } else if (wp_connect_failed(&st->p, rc, false) == WP_RETRY_BACKOFF) {
     schedule_retry(st, st->known[k].ssid);
+  } else {
+    publish_ambient(AMBIENT_WIFI_DOWN, 0, NULL);
   }
 }
 
@@ -337,7 +353,7 @@ static void auto_connect(daemon_state_t *st) {
 /* ------------------------------------------------------------------ */
 
 static void cmd_status(daemon_state_t *st) {
-  if (st->connected) {
+  if (st->p.connected) {
     duneos_net_info_t info;
     if (duneos_wifi_get_info(&info) == 0) {
       publish_up(&info);
@@ -347,7 +363,7 @@ static void cmd_status(daemon_state_t *st) {
     return;
   }
   clear_net_status();
-  if (st->user_disconnected || st->nknown == 0)
+  if (st->p.user_disconnected || st->nknown == 0)
     publish_ambient(AMBIENT_WIFI_DOWN, 0, NULL);
   else
     publish_ambient(AMBIENT_WIFI_CONNECTING, 0, NULL);
@@ -372,18 +388,59 @@ static void cmd_join(daemon_state_t *st, const char *ssid) {
     return;
   }
 
-  st->user_disconnected = false;
-  if (st->connected) {
+  st->p.user_disconnected = false;
+  if (st->p.connected) {
     duneos_wifi_sta_disconnect();
-    st->connected = false;
+    st->p.connected = false;
     clear_net_status();
   }
 
-  if (connect_to(&st->known[k])) {
-    mark_connected(st);
-  } else {
-    st->backoff_s = 5;
+  int rc = connect_to(st->known[k].ssid, st->known[k].psk);
+  if (rc == 0) {
+    mark_connected(st, NULL);
+  } else if (wp_connect_failed(&st->p, rc, false) == WP_RETRY_BACKOFF) {
+    st->p.backoff_s = 5;
     schedule_retry(st, st->known[k].ssid);
+  } else {
+    publish_ambient(AMBIENT_WIFI_DOWN, 0, NULL);
+  }
+}
+
+/* A session-only join of an open network: no key, nothing written to the saved list,
+ * and wp_link_lost()/wp_user_disconnect() forget it, so no retry ever targets it. */
+static void cmd_join_temp(daemon_state_t *st, const char *ssid) {
+  while (*ssid == ' ') ssid++;
+
+  uint8_t blob[2 + MAX_SCAN * sizeof(duneos_wifi_ap_t)];
+  int fd = open(WIFI_SCAN_PATH, O_RDONLY);
+  ssize_t len = 0;
+  if (fd >= 0) {
+    len = read(fd, blob, sizeof(blob));
+    close(fd);
+  }
+  int rc = wp_temp_join_check(blob, len > 0 ? (size_t)len : 0, ssid);
+  if (rc == -EACCES) {
+    DLOGW("JOINTEMP '%s': secured network, refused", ssid);
+    return;
+  }
+  if (rc != 0) {
+    DLOGW("JOINTEMP: bad ssid");
+    return;
+  }
+
+  st->p.user_disconnected = false;
+  if (st->p.connected) {
+    duneos_wifi_sta_disconnect();
+    st->p.connected = false;
+    clear_net_status();
+  }
+
+  rc = connect_to(ssid, "");
+  if (rc == 0) {
+    mark_connected(st, ssid);
+  } else {
+    wp_connect_failed(&st->p, rc, true);
+    publish_ambient(AMBIENT_WIFI_DOWN, 0, NULL);
   }
 }
 
@@ -394,20 +451,21 @@ static void handle_cmd(daemon_state_t *st, char *cmd) {
     do_survey_cmd(false);
   } else if (strcmp(cmd, "SURVEY PASSIVE") == 0) {
     do_survey_cmd(true);
+  } else if (strncmp(cmd, "JOINTEMP ", 9) == 0) {
+    cmd_join_temp(st, cmd + 9);
   } else if (strncmp(cmd, "JOIN ", 5) == 0) {
     cmd_join(st, cmd + 5);
   } else if (strcmp(cmd, "DISCONNECT") == 0) {
     DLOGI("user disconnect");
     duneos_wifi_sta_disconnect();
-    st->connected = false;
-    st->user_disconnected = true;
+    wp_user_disconnect(&st->p);
     clear_net_status();
     publish_ambient(AMBIENT_WIFI_DOWN, 0, NULL);
   } else if (strcmp(cmd, "RECONNECT") == 0) {
     DLOGI("reconnect enabled");
-    st->user_disconnected = false;
-    st->backoff_s = 5;
-    st->retry_wakeups = 0;
+    st->p.user_disconnected = false;
+    st->p.backoff_s = 5;
+    st->p.retry_wakeups = 0;
   } else if (strcmp(cmd, "STATUS") == 0) {
     cmd_status(st);
   } else {
@@ -420,7 +478,9 @@ static void handle_cmd(daemon_state_t *st, char *cmd) {
 /* ------------------------------------------------------------------ */
 
 void app_main(void) {
-  daemon_state_t st = {.backoff_s = 5};
+  daemon_state_t st;
+  memset(&st, 0, sizeof(st));
+  wp_init(&st.p);
 
   dlog_open("wifi_daemon");
 
@@ -449,7 +509,7 @@ void app_main(void) {
       continue;
     }
 
-    if (st.connected) {
+    if (st.p.connected) {
       if (++st.hk_wakeups < HK_WAKEUPS) continue;
       st.hk_wakeups = 0;
       duneos_net_info_t info;
@@ -462,12 +522,13 @@ void app_main(void) {
       continue;
     }
 
-    if (st.user_disconnected || st.nknown == 0) continue;
+    if (st.p.user_disconnected || st.nknown == 0) continue;
 
-    if (st.retry_wakeups > 0) {
-      st.retry_wakeups--;
+    if (st.p.retry_wakeups > 0) {
+      st.p.retry_wakeups--;
       continue;
     }
+    if (!wp_auto_connect_allowed(&st.p, st.nknown)) continue;
 
     auto_connect(&st);
   }

@@ -3,10 +3,11 @@
  *
  *   ifconfig          every interface, then the default route
  *   ifconfig <name>   one interface
+ *   ifconfig <name> up|down   set or clear IFF_UP (permission NET_ADMIN)
  *
- * Reads only (permission NET): getifaddrs for the list and the counters,
- * SIOCGIFHWADDR for the MAC, the private default-route read for the last line.
- * Changing an interface is a job for a daemon holding NET_ADMIN.
+ * Listing needs NET: getifaddrs for the list and the counters, SIOCGIFHWADDR for
+ * the MAC, the private default-route read for the last line. An administrative
+ * down takes the link down and gives the radio back when nothing else needs it.
  */
 
 #include <unistd.h>
@@ -14,6 +15,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdarg.h>
+#include <errno.h>
 
 #include <ifaddrs.h>
 #include <net/if.h>
@@ -167,13 +169,23 @@ static int env_default_route(void *ctx, int sock, char *dev, size_t devsz, uint3
     return 0;
 }
 
+static int env_set_up(void *ctx, int sock, const char *name, bool up)
+{
+    (void)ctx;
+    struct ifreq r;
+    memset(&r, 0, sizeof(r));
+    strncpy(r.ifr_name, name, IF_NAMESIZE - 1);
+    r.ifr_flags = up ? IFF_UP : 0;
+    return ioctl(sock, SIOCSIFFLAGS, &r) == 0 ? 0 : -errno;
+}
+
 static void env_out(void *ctx, const char *text)
 {
     (void)ctx;
     out(text);
 }
 
-void app_main(void)
+int app_main(void)
 {
     char  argbuf[128];
     char *argv[4];
@@ -190,7 +202,15 @@ void app_main(void)
         .no_eth        = env_no_eth,
         .default_route = env_default_route,
         .out           = env_out,
+        .set_up        = env_set_up,
     };
-    ifc_run(&env, argc >= 2 ? argv[1] : NULL);
+    ifc_cmd_t cmd;
+    if (ifc_parse(argc, argv, &cmd) != 0) {
+        out(IFC_USAGE);
+        return 2;
+    }
+    int status = cmd.act == IFC_LIST ? ifc_run(&env, cmd.name)
+                                     : ifc_run_set(&env, cmd.name, cmd.act == IFC_SET_UP);
     if (run.list) freeifaddrs(run.list);
+    return status;
 }

@@ -14,6 +14,8 @@ static const char *const k_step_names[NETMEM_STEP_COUNT] = {
     [NETMEM_STEP_AP_ADDRESSED]     = "addressed",
     [NETMEM_STEP_AP_DOWN]          = "down",
     [NETMEM_STEP_STA_DISCONNECTED] = "disconnected",
+    [NETMEM_STEP_DRIVER_DEINIT]    = "driver deinit",
+    [NETMEM_STEP_STA_DETACH]       = "detach",
 };
 
 const char *free_netmem_step_name(unsigned step)

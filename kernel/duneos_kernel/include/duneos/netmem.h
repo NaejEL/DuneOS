@@ -25,6 +25,8 @@ typedef enum {
     NETMEM_STEP_AP_ADDRESSED,    /* ap0 addressed, its DHCP server running       */
     NETMEM_STEP_AP_DOWN,         /* ap0 and the soft-AP torn down                */
     NETMEM_STEP_STA_DISCONNECTED,/* wlan0 disconnected                           */
+    NETMEM_STEP_DRIVER_DEINIT,   /* radio driver given back                      */
+    NETMEM_STEP_STA_DETACH,      /* wlan0's lwIP interface taken off the stack   */
     NETMEM_STEP_COUNT
 } netmem_step_t;
 

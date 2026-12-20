@@ -13,7 +13,12 @@ steps:
   - kind: wait_prompt
     timeout: 60
   - kind: run
-    command: iw reconnect
+    command: run -b wifi_daemon
+    status: 0
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: iw join --temp net-ram-peer
     status: 0
     timeout: 60
   - kind: sleep

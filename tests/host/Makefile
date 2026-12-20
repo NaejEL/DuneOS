@@ -35,6 +35,9 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
 # NET-RAM-01
 TESTS += test_netmem test_netmem_silent test_netmem_free test_netmem_probe
 
+# NET-RAM-02
+TESTS += test_wifi_policy test_iw_join test_lwipstats
+
 # WIFI-BLOB-02
 TESTS += test_osal_evgrp test_osal_utimer test_osal_misc
 
@@ -436,6 +439,20 @@ test_raw80211: test_raw80211.c $(KSRC)/drivers/net/drv_raw80211.c \
 test_wifi_survey: test_wifi_survey.c $(ROOT)/apps/system/wifi_daemon/wifi_survey.h \
                   $(KINC)/duneos/wifi.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/wifi_daemon -I$(KINC) test_wifi_survey.c -o $@
+
+# NET-RAM-02: wifi_daemon's retry and temporary-join decisions, and iw join's arguments, as shipped.
+test_wifi_policy: test_wifi_policy.c $(ROOT)/apps/system/wifi_daemon/wifi_policy.c \
+                  $(ROOT)/apps/system/wifi_daemon/wifi_policy.h $(KINC)/duneos/wifi.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/wifi_daemon -I$(KINC) test_wifi_policy.c \
+	    $(ROOT)/apps/system/wifi_daemon/wifi_policy.c -o $@
+
+test_lwipstats: test_lwipstats.c $(KSRC)/drivers/net/lwipstats.c $(KSRC)/drivers/net/lwipstats.h \
+                $(KINC)/duneos/hal_lwip.h tassert.h
+	$(CC) $(CFLAGS) -DLWIPSTATS_HOST -I$(KINC) -I$(KSRC)/drivers/net test_lwipstats.c \
+	    $(KSRC)/drivers/net/lwipstats.c -o $@
+
+test_iw_join: test_iw_join.c $(ROOT)/apps/system/bin/iw/iw_join.c $(ROOT)/apps/system/bin/iw/iw_join.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/bin/iw test_iw_join.c $(ROOT)/apps/system/bin/iw/iw_join.c -o $@
 
 # NET-RAM-01: the network memory ledger's shipped source, as the object the network tests link.
 # The host build publishes nowhere (NETMEM_FILE) and registers no driver (NETMEM_HOST).

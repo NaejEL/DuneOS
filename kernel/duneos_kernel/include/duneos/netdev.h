@@ -123,6 +123,19 @@ int netdev_set_carrier(int h, bool up);
 struct netif;
 struct netif *netdev_netif(int h);
 
+/* The link driver's reaction to an administrative state change of h (SIOCSIFFLAGS
+ * without or with IFF_UP): it runs before the registry records it, and its error
+ * is the call's. Without one the interface is not administrable (-EOPNOTSUPP). */
+int netdev_set_admin_hook(int h, int (*cb)(void *ctx, bool up), void *ctx);
+
+/* 0 or -errno: -EPERM for lwIP's loopback, -EOPNOTSUPP with no hook. While down the
+ * interface has no lwIP netif and reports no DUNEOS_IFF_UP. */
+int netdev_set_admin(int h, bool up);
+
+/* The link driver took its radio away (false) or brought it back (true): the lwIP
+ * netif of a non-transient interface goes with it, the registry entry stays. */
+int netdev_set_attached(int h, bool attached);
+
 int  netdev_find(const char *name);              /* handle or -ENODEV */
 int  netdev_by_index(int index);                 /* handle or -ENODEV */
 int  netdev_count(void);
