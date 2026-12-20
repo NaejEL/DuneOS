@@ -39,6 +39,8 @@ extern int usleep(unsigned int usec);
 #define OUT STDOUT_FILENO
 #define PIXEL_OPS 102400u
 #define ARRAY_N   256u
+#define BATCH_PX  4096u
+#define BATCH_SLEEP_US 1000u
 
 static led_strip_t s_strip;
 static led_rgb16_t s_frame[LED_STRIP_MAX_PIXELS];
@@ -185,10 +187,33 @@ static int cmd_rmt(void)
 
 /* ----- math --------------------------------------------------------------- */
 
-static void report(const char *name, uint64_t t0, uint32_t ops)
+/* App tasks and battery_daemon share priority 2, so a loop that never blocks starves IDLE0 and
+ * trips the task watchdog; only a sleep of a tick or more lets IDLE run. The sleep is taken out
+ * of the measured time. */
+static uint64_t s_elapsed;
+static uint64_t s_mark;
+
+static void bench_begin(void)
 {
-    uint64_t dt = now_ns() - t0;
-    dprintf(OUT, "bench %s ns_per_px=%u\n", name, (unsigned)(dt / ops));
+    s_elapsed = 0;
+    s_mark = now_ns();
+}
+
+static uint32_t bench_step(uint32_t i, uint32_t every)
+{
+    i++;
+    if (i % every == 0) {
+        s_elapsed += now_ns() - s_mark;
+        usleep(BATCH_SLEEP_US);
+        s_mark = now_ns();
+    }
+    return i;
+}
+
+static void report(const char *name, uint32_t ops)
+{
+    s_elapsed += now_ns() - s_mark;
+    dprintf(OUT, "bench %s ns_per_px=%u\n", name, (unsigned)(s_elapsed / ops));
 }
 
 static void seed_arrays(void)
@@ -204,55 +229,54 @@ static void seed_arrays(void)
 static void bench_math(void)
 {
     uint32_t acc = 0;
-    uint64_t t;
 
     seed_arrays();
-    t = now_ns();
-    for (uint32_t i = 0; i < PIXEL_OPS; i++) acc += led_scale8((uint8_t)i, (uint8_t)(i >> 8));
-    report("led_scale8", t, PIXEL_OPS);
+    bench_begin();
+    for (uint32_t i = 0; i < PIXEL_OPS; i = bench_step(i, BATCH_PX)) acc += led_scale8((uint8_t)i, (uint8_t)(i >> 8));
+    report("led_scale8", PIXEL_OPS);
 
-    t = now_ns();
-    for (uint32_t i = 0; i < PIXEL_OPS; i++) acc += led_blend_rgb8(s_a8[i & 255u], s_b8[i & 255u], (uint8_t)i).g;
-    report("led_blend_rgb8", t, PIXEL_OPS);
+    bench_begin();
+    for (uint32_t i = 0; i < PIXEL_OPS; i = bench_step(i, BATCH_PX)) acc += led_blend_rgb8(s_a8[i & 255u], s_b8[i & 255u], (uint8_t)i).g;
+    report("led_blend_rgb8", PIXEL_OPS);
 
-    t = now_ns();
-    for (uint32_t i = 0; i < PIXEL_OPS; i++) acc += led_blend_rgb16(s_a[i & 255u], s_b[i & 255u], (uint16_t)(i * 7u)).g;
-    report("led_blend_rgb16", t, PIXEL_OPS);
+    bench_begin();
+    for (uint32_t i = 0; i < PIXEL_OPS; i = bench_step(i, BATCH_PX)) acc += led_blend_rgb16(s_a[i & 255u], s_b[i & 255u], (uint16_t)(i * 7u)).g;
+    report("led_blend_rgb16", PIXEL_OPS);
 
-    t = now_ns();
-    for (uint32_t i = 0; i < PIXEL_OPS; i++) acc += led_blend_oklab(s_a[i & 255u], s_b[i & 255u], (uint16_t)(i * 7u)).g;
-    report("led_blend_oklab", t, PIXEL_OPS);
+    bench_begin();
+    for (uint32_t i = 0; i < PIXEL_OPS; i = bench_step(i, BATCH_PX)) acc += led_blend_oklab(s_a[i & 255u], s_b[i & 255u], (uint16_t)(i * 7u)).g;
+    report("led_blend_oklab", PIXEL_OPS);
 
-    t = now_ns();
-    for (uint32_t i = 0; i < PIXEL_OPS; i++) acc += led_hsv8_to_rgb8_rainbow((uint8_t)i, 255, 255).g;
-    report("led_hsv8_to_rgb8_rainbow", t, PIXEL_OPS);
+    bench_begin();
+    for (uint32_t i = 0; i < PIXEL_OPS; i = bench_step(i, BATCH_PX)) acc += led_hsv8_to_rgb8_rainbow((uint8_t)i, 255, 255).g;
+    report("led_hsv8_to_rgb8_rainbow", PIXEL_OPS);
 
-    t = now_ns();
-    for (uint32_t i = 0; i < PIXEL_OPS; i++) acc += led_hsv16_to_rgb16((uint16_t)(i * 13u), 65535, 65535).g;
-    report("led_hsv16_to_rgb16", t, PIXEL_OPS);
+    bench_begin();
+    for (uint32_t i = 0; i < PIXEL_OPS; i = bench_step(i, BATCH_PX)) acc += led_hsv16_to_rgb16((uint16_t)(i * 13u), 65535, 65535).g;
+    report("led_hsv16_to_rgb16", PIXEL_OPS);
 
     led_palette16_t pal;
     led_palette16_builtin(&pal, LED_PALETTE_PARTY);
-    t = now_ns();
-    for (uint32_t i = 0; i < PIXEL_OPS; i++) acc += led_palette16_get(&pal, (uint8_t)i, 255, LED_PAL_WRAP).g;
-    report("led_palette16_get", t, PIXEL_OPS);
+    bench_begin();
+    for (uint32_t i = 0; i < PIXEL_OPS; i = bench_step(i, BATCH_PX)) acc += led_palette16_get(&pal, (uint8_t)i, 255, LED_PAL_WRAP).g;
+    report("led_palette16_get", PIXEL_OPS);
 
-    t = now_ns();
-    for (uint32_t i = 0; i < PIXEL_OPS; i++) acc += led_palette16_get16(&pal, (uint16_t)(i * 5u), 255, LED_PAL_WRAP).g;
-    report("led_palette16_get16", t, PIXEL_OPS);
+    bench_begin();
+    for (uint32_t i = 0; i < PIXEL_OPS; i = bench_step(i, BATCH_PX)) acc += led_palette16_get16(&pal, (uint16_t)(i * 5u), 255, LED_PAL_WRAP).g;
+    report("led_palette16_get16", PIXEL_OPS);
 
-    t = now_ns();
-    for (uint32_t i = 0; i < PIXEL_OPS; i++) acc += led_noise8_2d((i & 255u) << 6, (i >> 8) << 6, 1);
-    report("led_noise8_2d", t, PIXEL_OPS);
+    bench_begin();
+    for (uint32_t i = 0; i < PIXEL_OPS; i = bench_step(i, BATCH_PX)) acc += led_noise8_2d((i & 255u) << 6, (i >> 8) << 6, 1);
+    report("led_noise8_2d", PIXEL_OPS);
 
-    t = now_ns();
-    for (uint32_t r = 0; r < PIXEL_OPS / ARRAY_N; r++) led_output(s_a, s_bytes, ARRAY_N, 40000, r);
-    report("led_output", t, PIXEL_OPS);
+    bench_begin();
+    for (uint32_t r = 0; r < PIXEL_OPS / ARRAY_N; r = bench_step(r, BATCH_PX / ARRAY_N)) led_output(s_a, s_bytes, ARRAY_N, 40000, r);
+    report("led_output", PIXEL_OPS);
     acc += s_bytes[7];
 
-    t = now_ns();
-    for (uint32_t r = 0; r < PIXEL_OPS / ARRAY_N; r++) led_blur1d_rgb16(s_b, ARRAY_N, 64);
-    report("led_blur1d", t, PIXEL_OPS);
+    bench_begin();
+    for (uint32_t r = 0; r < PIXEL_OPS / ARRAY_N; r = bench_step(r, BATCH_PX / ARRAY_N)) led_blur1d_rgb16(s_b, ARRAY_N, 64);
+    report("led_blur1d", PIXEL_OPS);
     acc += s_b[3].r;
 
     s_sink = acc;
@@ -280,11 +304,11 @@ static void bench_fx(void)
     for (int fx = 0; fx < LED_FX_COUNT; fx++) {
         p.arg = fx == LED_FX_STATUS ? (uint16_t)LED_STATUS_BUSY : 40000;
         led_fx_reset((led_fx_id_t)fx, s_state, len);
-        uint64_t t = now_ns();
-        for (uint32_t r = 0; r < reps; r++)
+        bench_begin();
+        for (uint32_t r = 0; r < reps; r = bench_step(r, BATCH_PX / len))
             led_fx_render((led_fx_id_t)fx, &seg, &p, r * 16u, s_state, s_frame);
-        uint64_t dt = now_ns() - t;
-        dprintf(OUT, "bench fx %s ns_per_px=%u\n", name[fx], (unsigned)(dt / (reps * len)));
+        s_elapsed += now_ns() - s_mark;
+        dprintf(OUT, "bench fx %s ns_per_px=%u\n", name[fx], (unsigned)(s_elapsed / (reps * len)));
         s_sink += s_frame[3].g;
     }
 }

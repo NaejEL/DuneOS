@@ -4,6 +4,7 @@ Priority: 2
 Files scope: specs/SPEC-led-fix-01-ledbench-board-run.md, tests/board/ledstrip.yaml, apps/user/ledbench/**, apps/user/leds/**, sdk/led/**, tests/host/**, tools/dbt/tests/**, docs/**, CHANGELOG.md, ROADMAP.md, .github/workflows/ci.yml, .knowledge/**
 Depends on: LED-01 (PR #266, merged at origin/main 8b3fbcb6)
 Delivered when: the verifier approves, and `python3 tools/dbt.py shell script tests/board/ledstrip.yaml --usb 3-4` passes in full on the T-Embed (profile t-embed-full, SD apps deployed) with no reset. The same run on the CardPuter (`--usb 3-2`, cardputer-full) is required if that board is connected during the cycle. If it is not, the run goes into ROADMAP.md §6 "Pending board runs" under the LED-01 AC27 row.
+Verified: factory-run-20261220-032302
 
 
 # SPEC — LED-FIX-01: ledbench board run (bare-command lookup, task-watchdog reset in `math`)
