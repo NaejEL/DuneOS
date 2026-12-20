@@ -44,5 +44,5 @@ int probe_parse(int argc, char **argv, probe_args_t *out);
 int probe_format_mem(char *out, size_t n, const char *label,
                      const probe_mem_t *base, const probe_mem_t *now);
 
-/* "netmem: <label> bytes=<B> ms=<T> kbps=<K>", K in KB/s (1 KB = 1000 B). */
+/* "netmem: <label> bytes=<B> ms=<T> kBps=<K>", K in KB/s (1 KB = 1000 B). */
 int probe_format_rate(char *out, size_t n, const char *label, uint64_t bytes, uint32_t ms);

@@ -382,8 +382,14 @@ set itself the prediction is the measurement, and the headroom is printed.
 (b) A profile that ships `wifi_daemon` and the launcher: scenario **S3 WiFi up** is the
 launcher loading again, after the user left the wifi app, beside the running `wifi_daemon`
 and WiFi stack. Its capacity is the board's, less `network.modes.sta.internal_bytes`, with the
-largest block replaced by `network.modes.sta.internal_largest_after`; both are measured fields
-(`free` with WiFi connected) and `null` prints `not measured` and passes.
+largest block replaced by `network.modes.sta.internal_largest_after`. Each network figure
+carries its source: `measured` (`free` with WiFi connected), `map`, `computed` or `estimate`.
+Network figures may not be `null`; an estimate is charged and the row is labelled
+`(estimate)`. A station-only profile with no `internal_largest_after` keeps the default
+largest-block floor and prints `not measured` for that row. A profile that can bring up the
+access point (an AP app, or a declared `ap` or `apsta` mode) fails the largest-block row as
+`cost unknown` while its board has no `internal_largest_after` for that mode, unless the row is
+an acknowledged shortfall.
 
 ### Acknowledged shortfalls
 

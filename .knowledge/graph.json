@@ -12341,16 +12341,6 @@
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
   {
-   "count": 3,
-   "dst": "CAPTURE_RING_WORDS",
-   "src": "kernel/duneos_kernel/src/drivers/ir/drv_subghz_rx.c"
-  },
-  {
-   "count": 3,
-   "dst": "CAPTURE_WAKE_WORDS",
-   "src": "kernel/duneos_kernel/src/drivers/ir/drv_subghz_rx.c"
-  },
-  {
    "count": 1,
    "dst": "DUNEOS_DRIVER_REGISTER",
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_subghz_rx.c"
@@ -23334,11 +23324,6 @@
    "count": 1,
    "dst": "LIRC_SET_REC_TIMEOUT",
    "src": "specs/SPEC-subghz-03-raw-capture.md"
-  },
-  {
-   "count": 1,
-   "dst": "CAPTURE_RING_WORDS",
-   "src": "specs/SPEC-subghz-04-flipper-parity.md"
   },
   {
    "count": 1,
@@ -44532,6 +44517,11 @@
   },
   {
    "count": 1,
+   "dst": "test_a_station_only_profile_keeps_the_default_largest_block_floor",
+   "src": "tools/dbt/tests/test_rambudget.py"
+  },
+  {
+   "count": 1,
    "dst": "test_a_unit_without_a_figure_fails_as_cost_unknown",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
@@ -44558,6 +44548,11 @@
   {
    "count": 1,
    "dst": "test_an_added_boot_service_that_pushes_free_under_the_wifi_floor_fails",
+   "src": "tools/dbt/tests/test_rambudget.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_an_ap_mode_without_a_largest_block_figure_fails",
    "src": "tools/dbt/tests/test_rambudget.py"
   },
   {
@@ -51882,8 +51877,6 @@
    "CAPTURED_MIN_STACK",
    "CAPTURED_PROGRESS_MARKERS",
    "CAPTURED_PSRAM_LOG",
-   "CAPTURE_RING_WORDS",
-   "CAPTURE_WAKE_WORDS",
    "CC1101_DEFAULT_XOSC_HZ",
    "CC1101_IOCFG2_FORCE_HIGH",
    "CC1101_IOCFG2_FORCE_LOW",
@@ -53751,6 +53744,7 @@
    "test_a_stalled_frame_cannot_block_the_next_transmit",
    "test_a_stalled_transmitter_reports_etimedout",
    "test_a_standard_header_name_includes_the_one_copy",
+   "test_a_station_only_profile_keeps_the_default_largest_block_floor",
    "test_a_status_bar_poll_is_the_top_bar_only",
    "test_a_step_is_bracketed_by_a_begin_in_the_same_file",
    "test_a_step_line_has_the_signed_delta",
@@ -53895,6 +53889,7 @@
    "test_an_alt_axis_emits_the_second_pair",
    "test_an_ambiguous_suggestion_is_withheld",
    "test_an_ap_increment_above_the_constant_is_reported",
+   "test_an_ap_mode_without_a_largest_block_figure_fails",
    "test_an_app_calling_alarm_is_refused_by_the_import_check",
    "test_an_app_calling_kill_or_the_sets_links",
    "test_an_app_declaring_net_is_skipped_on_a_board_with_no_link",

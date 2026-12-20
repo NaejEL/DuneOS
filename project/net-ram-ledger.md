@@ -8,6 +8,15 @@ description: `docs/dev/network-memory.md`.
 
 Spec: `specs/SPEC-net-ram-01-network-ram-ledger.md`.
 
+Not yet produced by a real build, stated plainly: the `m5stack-core` `network.static` rows are
+`estimate` rows (the CardPuter map figures stand in), so `dbt ram-ledger static --check` skips them.
+They become `map` rows when `python3 tools/dbt.py ram-ledger static --board m5stack-core` is run on
+an m5stack-core kernel build (the board is selected by `.duneos_board`, which this cycle did not
+change). The same holds for the AC16 builds of the other boards, which only CI produces. The
+`CONFIG_LWIP_STATS=y` half of AC8 (the `--net-tune` probe variant's sdkconfig) is unrecorded: CI
+never builds that variant and no probe build has been run, so it needs a probe build and a grep of
+its sdkconfig.
+
 ## Procedure
 
 1. Static cost: build the kernel, then `python3 tools/dbt.py ram-ledger static --board <board> --check`
@@ -67,18 +76,18 @@ date and commit.
 
 | Board | Component | DRAM | IRAM | Source | Date | Commit or basis |
 | --- | --- | --- | --- | --- | --- | --- |
-| m5stack-cardputer | wifi_blob | 17257 | 6297 | map | 2026-12-20 | 8ea19e72 |
-| m5stack-cardputer | esp_wifi | 486 | 297 | map | 2026-12-20 | 8ea19e72 |
-| m5stack-cardputer | lwip | 2084 | 0 | map | 2026-12-20 | 8ea19e72 |
-| m5stack-cardputer | dhcps_glue | 136 | 0 | map | 2026-12-20 | 8ea19e72 |
-| m5stack-cardputer | esp_netif | 0 | 0 | map | 2026-12-20 | 8ea19e72 |
-| m5stack-cardputer | esp_event | 4 | 0 | map | 2026-12-20 | 8ea19e72 |
-| m5stack-cardputer | duneos_wifi_driver | 218 | 0 | map | 2026-12-20 | 8ea19e72 |
-| m5stack-cardputer | netdev_registry | 934 | 0 | map | 2026-12-20 | 8ea19e72 |
-| m5stack-cardputer | socket_vfs_bridge | 140 | 0 | map | 2026-12-20 | 8ea19e72 |
-| m5stack-cardputer | lwip_start | 0 | 0 | map | 2026-12-20 | 8ea19e72 |
-| m5stack-cardputer | soft_ap | 6 | 0 | map | 2026-12-20 | 8ea19e72 |
-| m5stack-cardputer | netmem_ledger | 340 | 0 | map | 2026-12-20 | 8ea19e72 |
+| m5stack-cardputer | wifi_blob | 17257 | 6297 | map | 2026-12-20 | 96e9f731 |
+| m5stack-cardputer | esp_wifi | 486 | 297 | map | 2026-12-20 | 96e9f731 |
+| m5stack-cardputer | lwip | 2084 | 0 | map | 2026-12-20 | 96e9f731 |
+| m5stack-cardputer | dhcps_glue | 136 | 0 | map | 2026-12-20 | 96e9f731 |
+| m5stack-cardputer | esp_netif | 0 | 0 | map | 2026-12-20 | 96e9f731 |
+| m5stack-cardputer | esp_event | 4 | 0 | map | 2026-12-20 | 96e9f731 |
+| m5stack-cardputer | duneos_wifi_driver | 218 | 0 | map | 2026-12-20 | 96e9f731 |
+| m5stack-cardputer | netdev_registry | 934 | 0 | map | 2026-12-20 | 96e9f731 |
+| m5stack-cardputer | socket_vfs_bridge | 140 | 0 | map | 2026-12-20 | 96e9f731 |
+| m5stack-cardputer | lwip_start | 0 | 0 | map | 2026-12-20 | 96e9f731 |
+| m5stack-cardputer | soft_ap | 6 | 0 | map | 2026-12-20 | 96e9f731 |
+| m5stack-cardputer | netmem_ledger | 340 | 0 | map | 2026-12-20 | 96e9f731 |
 | m5stack-cardputer | tls_session | 40960 | - | estimate | 2026-12-20 | mbedTLS session: two 16 KiB record buffers plus handshake state, the usual ESP-IDF figure (about 40 KiB); the TLS spec measures it |
 | m5stack-cardputer | mdns | 8192 | - | estimate | 2026-12-20 | ESP-IDF mdns component: a 4 KiB task stack plus its tables; unmeasured, the mDNS spec measures it |
 | m5stack-cardputer | net_svc_daemons | 10240 | - | estimate | 2026-12-20 | 8-12 KiB per daemon, kernel side, from specs/SPEC-net-svc-01; NET-SVC-01 measures it |
@@ -94,7 +103,7 @@ date and commit.
 | m5stack-core | socket_vfs_bridge | 140 | 0 | estimate | 2026-12-20 | no m5stack-core linker map yet: the CardPuter figure stands in until `dbt ram-ledger static --board m5stack-core` is recorded |
 | m5stack-core | lwip_start | 0 | 0 | estimate | 2026-12-20 | no m5stack-core linker map yet: the CardPuter figure stands in until `dbt ram-ledger static --board m5stack-core` is recorded |
 | m5stack-core | soft_ap | 6 | 0 | estimate | 2026-12-20 | no m5stack-core linker map yet: the CardPuter figure stands in until `dbt ram-ledger static --board m5stack-core` is recorded |
-| m5stack-core | netmem_ledger | 344 | 0 | estimate | 2026-12-20 | no m5stack-core linker map yet: the CardPuter figure stands in until `dbt ram-ledger static --board m5stack-core` is recorded |
+| m5stack-core | netmem_ledger | 340 | 0 | estimate | 2026-12-20 | no m5stack-core linker map yet: the CardPuter figure stands in until `dbt ram-ledger static --board m5stack-core` is recorded |
 | m5stack-core | tls_session | 40960 | - | estimate | 2026-12-20 | mbedTLS session: two 16 KiB record buffers plus handshake state, the usual ESP-IDF figure (about 40 KiB); the TLS spec measures it |
 | m5stack-core | mdns | 8192 | - | estimate | 2026-12-20 | ESP-IDF mdns component: a 4 KiB task stack plus its tables; unmeasured, the mDNS spec measures it |
 | m5stack-core | net_svc_daemons | 10240 | - | estimate | 2026-12-20 | 8-12 KiB per daemon, kernel side, from specs/SPEC-net-svc-01; NET-SVC-01 measures it |
@@ -125,7 +134,7 @@ date and commit.
 | m5stack-cardputer | tcp_socket | 512 | estimate | 2026-12-20 | lwIP netconn + TCP pcb + three mailboxes (accept 6, recv 6), about 100 + 200 + mailboxes; calibrate with the probe build |
 | m5stack-cardputer | tcp_connection | 6144 | estimate | 2026-12-20 | TCP_WND 2880 + TCP_SND_BUF 2880 (sdkconfig.defaults) plus a segment queue, upper bound |
 | m5stack-cardputer | ap_station | 2048 | estimate | 2026-12-20 | one hostap station entry, its DHCP lease and one set of PTK/GTK keys, rounded up |
-| m5stack-cardputer | in_flight | 25600 | computed | 2026-12-20 | 8ea19e72 |
+| m5stack-cardputer | in_flight | 25600 | computed | 2026-12-20 | 96e9f731 |
 | m5stack-core | udp_socket | 384 | estimate | 2026-12-20 | lwIP netconn + UDP pcb + two mailboxes, about 100 + 70 + 2 x 6 x 4 B and the sys_mbox/sys_sem objects; calibrate with the probe build |
 | m5stack-core | tcp_socket | 512 | estimate | 2026-12-20 | lwIP netconn + TCP pcb + three mailboxes (accept 6, recv 6), about 100 + 200 + mailboxes; calibrate with the probe build |
 | m5stack-core | tcp_connection | 6144 | estimate | 2026-12-20 | TCP_WND 2880 + TCP_SND_BUF 2880 (sdkconfig.defaults) plus a segment queue, upper bound |
@@ -174,22 +183,22 @@ date and commit.
 | lilygo-t-embed-cc1101 | mdns | unknown | estimate | 2026-12-20 | not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed |
 | lilygo-t-embed-cc1101 | net_svc_daemons | unknown | estimate | 2026-12-20 | not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed |
 | lilygo-t-embed-cc1101 | httpd_connection | unknown | estimate | 2026-12-20 | not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed |
-| m5stack-cardputer | wifi_blob | no | computed | 2026-12-20 | 8ea19e72 |
-| m5stack-cardputer | esp_wifi | no | computed | 2026-12-20 | 8ea19e72 |
-| m5stack-cardputer | lwip | no | computed | 2026-12-20 | 8ea19e72 |
-| m5stack-cardputer | dhcps_glue | no | computed | 2026-12-20 | 8ea19e72 |
-| m5stack-cardputer | esp_netif | no | computed | 2026-12-20 | 8ea19e72 |
-| m5stack-cardputer | esp_event | no | computed | 2026-12-20 | 8ea19e72 |
-| m5stack-cardputer | duneos_wifi_driver | no | computed | 2026-12-20 | 8ea19e72 |
-| m5stack-cardputer | netdev_registry | no | computed | 2026-12-20 | 8ea19e72 |
-| m5stack-cardputer | socket_vfs_bridge | no | computed | 2026-12-20 | 8ea19e72 |
-| m5stack-cardputer | lwip_start | no | computed | 2026-12-20 | 8ea19e72 |
-| m5stack-cardputer | soft_ap | no | computed | 2026-12-20 | 8ea19e72 |
-| m5stack-cardputer | netmem_ledger | no | computed | 2026-12-20 | 8ea19e72 |
-| m5stack-cardputer | tls_session | no | computed | 2026-12-20 | 8ea19e72 |
-| m5stack-cardputer | mdns | no | computed | 2026-12-20 | 8ea19e72 |
-| m5stack-cardputer | net_svc_daemons | no | computed | 2026-12-20 | 8ea19e72 |
-| m5stack-cardputer | httpd_connection | no | computed | 2026-12-20 | 8ea19e72 |
+| m5stack-cardputer | wifi_blob | no | computed | 2026-12-20 | 96e9f731 |
+| m5stack-cardputer | esp_wifi | no | computed | 2026-12-20 | 96e9f731 |
+| m5stack-cardputer | lwip | no | computed | 2026-12-20 | 96e9f731 |
+| m5stack-cardputer | dhcps_glue | no | computed | 2026-12-20 | 96e9f731 |
+| m5stack-cardputer | esp_netif | no | computed | 2026-12-20 | 96e9f731 |
+| m5stack-cardputer | esp_event | no | computed | 2026-12-20 | 96e9f731 |
+| m5stack-cardputer | duneos_wifi_driver | no | computed | 2026-12-20 | 96e9f731 |
+| m5stack-cardputer | netdev_registry | no | computed | 2026-12-20 | 96e9f731 |
+| m5stack-cardputer | socket_vfs_bridge | no | computed | 2026-12-20 | 96e9f731 |
+| m5stack-cardputer | lwip_start | no | computed | 2026-12-20 | 96e9f731 |
+| m5stack-cardputer | soft_ap | no | computed | 2026-12-20 | 96e9f731 |
+| m5stack-cardputer | netmem_ledger | no | computed | 2026-12-20 | 96e9f731 |
+| m5stack-cardputer | tls_session | no | computed | 2026-12-20 | 96e9f731 |
+| m5stack-cardputer | mdns | no | computed | 2026-12-20 | 96e9f731 |
+| m5stack-cardputer | net_svc_daemons | no | computed | 2026-12-20 | 96e9f731 |
+| m5stack-cardputer | httpd_connection | no | computed | 2026-12-20 | 96e9f731 |
 | m5stack-core | wifi_blob | no | computed | 2026-12-20 | 8ea19e72 |
 | m5stack-core | esp_wifi | no | computed | 2026-12-20 | 8ea19e72 |
 | m5stack-core | lwip | no | computed | 2026-12-20 | 8ea19e72 |

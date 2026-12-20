@@ -7,7 +7,7 @@
 #   udp_socket, tcp_socket   from the 1, 4 and 8 socket runs (the change per socket)
 #   tcp_connection           from the 1 and 2 connection runs
 #   in_flight                from the 30 s source run: connected-idle free minus the low-water of source-peak
-# The throughput of each direction is the `kbps=` of the source line and of the sink line.
+# The throughput of each direction is the `kBps=` of the source line and of the sink line.
 description: Open 1, 4 and 8 UDP and TCP sockets, hold 1 and 2 connections, and move 30 s of TCP each way.
 steps:
   - kind: wait_prompt

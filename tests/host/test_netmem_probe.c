@@ -102,9 +102,9 @@ static void test_the_rate_line(void)
 {
     char b[96];
     probe_format_rate(b, sizeof(b), "source", 3000000u, 30000u);
-    CHECK_STR(b, "netmem: source bytes=3000000 ms=30000 kbps=100\r\n");
+    CHECK_STR(b, "netmem: source bytes=3000000 ms=30000 kBps=100\r\n");
     probe_format_rate(b, sizeof(b), "sink", 5, 0);
-    CHECK(strstr(b, "kbps=0") != NULL);
+    CHECK(strstr(b, "kBps=0") != NULL);
 }
 
 int main(void)

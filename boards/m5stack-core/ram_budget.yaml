@@ -76,7 +76,7 @@ network:
       dram: { value: 6, source: estimate, date: 2026-12-20, basis: "no m5stack-core linker map yet: the CardPuter figure stands in until `dbt ram-ledger static --board m5stack-core` is recorded" }
       iram: { value: 0, source: estimate, date: 2026-12-20, basis: "no m5stack-core linker map yet: the CardPuter figure stands in until `dbt ram-ledger static --board m5stack-core` is recorded" }
     netmem_ledger:
-      dram: { value: 344, source: estimate, date: 2026-12-20, basis: "no m5stack-core linker map yet: the CardPuter figure stands in until `dbt ram-ledger static --board m5stack-core` is recorded" }
+      dram: { value: 340, source: estimate, date: 2026-12-20, basis: "no m5stack-core linker map yet: the CardPuter figure stands in until `dbt ram-ledger static --board m5stack-core` is recorded" }
       iram: { value: 0, source: estimate, date: 2026-12-20, basis: "no m5stack-core linker map yet: the CardPuter figure stands in until `dbt ram-ledger static --board m5stack-core` is recorded" }
     tls_session:
       dram: { value: 40960, source: estimate, date: 2026-12-20, basis: "mbedTLS session: two 16 KiB record buffers plus handshake state, the usual ESP-IDF figure (about 40 KiB); the TLS spec measures it" }

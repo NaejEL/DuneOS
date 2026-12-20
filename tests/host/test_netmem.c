@@ -15,7 +15,9 @@
 #include "duneos/osal.h"
 #include "tassert.h"
 
+#ifndef PUBLISHED
 #define PUBLISHED "test_netmem.out"
+#endif
 
 static size_t g_free, g_largest;
 

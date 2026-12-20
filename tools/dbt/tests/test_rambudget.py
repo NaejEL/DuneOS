@@ -831,6 +831,22 @@ def test_a_mode_with_neither_figure_fails_as_cost_unknown(tmp_path):
     assert "cost unknown: mode sta" in net
 
 
+def test_an_ap_mode_without_a_largest_block_figure_fails(tmp_path):
+    prof = wifi_later_profile(["a"])
+    prof["network"] = {"modes": ["ap"]}
+    rc, out, net = net_run(tmp_path, network_capacity(sta=1000, apsta=1000, largest=20000), prof)
+    assert rc >= 1
+    line = next(l for l in net.splitlines() if "internal largest" in l)
+    assert "✗" in line and "cost unknown: largest block left by mode apsta" in line
+    assert "not measured" not in line
+
+
+def test_a_station_only_profile_keeps_the_default_largest_block_floor(tmp_path):
+    rc, _, net = net_run(tmp_path, network_capacity(sta=1000))
+    assert rc == 0
+    assert "not measured" in next(l for l in net.splitlines() if "internal largest" in l)
+
+
 def test_a_unit_without_a_figure_fails_as_cost_unknown(tmp_path):
     prof = wifi_later_profile(["a"])
     prof["network"] = {"ap_stations": 2}

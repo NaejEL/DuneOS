@@ -1518,7 +1518,7 @@ fuzz-run: fuzz_elf_validate test_elf_validate
 
 clean:
 	rm -rf posix_suite/scratch
-	rm -f $(PSX_BINS) irdb_corpus lfs_core.o lfs_util.o osal_pthread_nomem.o netdev_for_socket.o netmem_host.o test_netmem.out bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
+	rm -f $(PSX_BINS) irdb_corpus lfs_core.o lfs_util.o osal_pthread_nomem.o netdev_for_socket.o netmem_host.o test_netmem.out test_netmem_silent.out bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
 	      elf_scan_*/* appmeta_*/* \
 	      .fuzzprobe .fuzzprobe.c fuzz_ran.marker
 	rm -rf $(FUZZ_CORPUS) $(FUZZ_ARTIFACTS) elf_scan_* appmeta_*
@@ -1560,12 +1560,12 @@ test_reloc_riscv: test_reloc_riscv.c $(ROOT)/arch/riscv32/reloc/loader_reloc_ris
 # kernel silenced (the record must not depend on klog_d); `free`'s formatting unit; the probe app's
 # pure unit. The ledger's own file is a scratch path of the test (NETMEM_FILE).
 test_netmem: test_netmem.c $(NETMEM_SRC) $(NETMEM_HDR) $(OSAL_NOMEM_OBJ) tassert.h
-	$(CC) $(CFLAGS) -pthread -I$(KINC) -DNETMEM_HOST '-DNETMEM_FILE="test_netmem.out"' \
+	$(CC) $(CFLAGS) -pthread -I$(KINC) -DNETMEM_HOST '-DNETMEM_FILE="test_netmem.out"' '-DPUBLISHED="test_netmem.out"' \
 	    test_netmem.c $(NETMEM_SRC) $(OSAL_NOMEM_OBJ) -o $@
 
 test_netmem_silent: test_netmem.c $(NETMEM_SRC) $(NETMEM_HDR) $(OSAL_NOMEM_OBJ) tassert.h
 	$(CC) $(CFLAGS) -pthread -I$(KINC) -DCONFIG_DUNEOS_KERNEL_SILENT -DNETMEM_HOST \
-	    '-DNETMEM_FILE="test_netmem.out"' test_netmem.c $(NETMEM_SRC) \
+	    '-DNETMEM_FILE="test_netmem_silent.out"' '-DPUBLISHED="test_netmem_silent.out"' test_netmem.c $(NETMEM_SRC) \
 	    $(OSAL_NOMEM_OBJ) -o $@
 
 NETMEM_FREE_DIR := $(ROOT)/apps/system/bin/free

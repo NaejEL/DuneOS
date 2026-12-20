@@ -96,7 +96,7 @@ int probe_format_mem(char *out, size_t n, const char *label,
 
 int probe_format_rate(char *out, size_t n, const char *label, uint64_t bytes, uint32_t ms)
 {
-    uint32_t kbps = ms ? (uint32_t)(bytes / ms) : 0;
-    return snprintf(out, n, "netmem: %s bytes=%lu ms=%u kbps=%u\r\n", label,
-                    (unsigned long)bytes, (unsigned)ms, (unsigned)kbps);
+    uint32_t kBps = ms ? (uint32_t)(bytes / ms) : 0;
+    return snprintf(out, n, "netmem: %s bytes=%lu ms=%u kBps=%u\r\n", label,
+                    (unsigned long)bytes, (unsigned)ms, (unsigned)kBps);
 }

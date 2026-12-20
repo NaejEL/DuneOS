@@ -497,9 +497,15 @@ def _network_rows(profile: dict, cap: dict, apps: list[AppRam]):
     if unknown:
         rows.append(("Network cost", 0, COST_UNKNOWN, "cost unknown: " + ", ".join(unknown)))
     rows.append((f"Network floor: internal free{tag}", need_free, have_free, who))
-    have_largest = (None if not largest or None in largest else min(largest))
+    no_largest = [m for m, v in zip(modes, largest) if v is None and "ap" in m]
+    if no_largest:
+        have_largest = COST_UNKNOWN
+        who_largest = "cost unknown: largest block left by mode " + ", ".join(no_largest)
+    else:
+        have_largest = (None if not largest or None in largest else min(largest))
+        who_largest = f"modes {'+'.join(modes)}"
     rows.append((f"Network floor: internal largest{tag}", floor_largest, have_largest,
-                 f"modes {'+'.join(modes)}"))
+                 who_largest))
     return rows
 
 

@@ -230,4 +230,5 @@ test_netmem_silent
 test_netmem_free
 test_netmem_probe
 test_netmem.out
+test_netmem_silent.out
 netmem_host.o
