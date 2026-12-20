@@ -36,12 +36,17 @@ typedef struct {
     bool            ready;         /* netif_add has returned: nif.input is set */
     bool            dhcp_running;  /* lwIP's client is started on it */
     bool            foreign;       /* lwIP's own interface: listed, never managed */
+    bool            pushing;       /* this layer is writing the netif's gateway */
+    uint8_t         rx_busy;       /* frames between the readiness check and the hand-off */
     netdev_type_t   type;
     netdev_method_t method;
     unsigned        flags;
     uint16_t        mtu;
     uint32_t        metric;
-    uint32_t        ip, mask, gw;  /* effective: the static configuration, or the lease */
+    uint32_t        ip, mask;      /* effective: the static configuration, or the lease */
+    /* gw is what the stack routes through: the administrator's gateway when one is set,
+     * else the lease's router on a DHCP interface, else none. */
+    uint32_t        gw, adm_gw, lease_gw;
     struct {
         bool     enabled;          /* configured */
         bool     running;          /* the server is started on the netif */
@@ -85,6 +90,21 @@ static osal_sem_t s_slot, s_done, s_wait;
 #define NETDEV_WAIT_SLICE_MS 50
 
 static uint32_t ntoh32(uint32_t n) { return __builtin_bswap32(n); }
+
+static bool on_link(uint32_t ip, uint32_t mask, uint32_t gw)
+{
+    return ip && mask && ((gw ^ ip) & mask) == 0;
+}
+
+/* Registry lock held. A gateway the address no longer contains goes with it, as
+ * the kernel drops a route whose next hop is unreachable; `drop` is false only
+ * where the caller has just set the gateway and the address is not its business. */
+static void gw_refresh(slot_t *s, bool drop)
+{
+    if (drop && s->adm_gw && !on_link(s->ip, s->mask, s->adm_gw)) s->adm_gw = 0;
+    if (drop && s->lease_gw && !on_link(s->ip, s->mask, s->lease_gw)) s->lease_gw = 0;
+    s->gw = s->adm_gw ? s->adm_gw : (s->method == NETDEV_ADDR_DHCP ? s->lease_gw : 0);
+}
 
 bool duneos_net_stack_up(void)
 {
@@ -354,6 +374,38 @@ static slot_t *slot_of_netif(const struct netif *nif)
     return (slot_t *)s;
 }
 
+/* TCP/IP thread. Waits, bounded, for the frames that passed netdev_rx's readiness
+ * check to finish their hand-off, so the netif is not rewritten under them. The
+ * wait is for a few instructions; the bound covers a caller stopped in between. */
+static void rx_drain(slot_t *s)
+{
+    for (uint32_t waited = 0;; waited++) {
+        osal_critical_enter(&s_mux);
+        const bool idle = s->rx_busy == 0;
+        osal_critical_exit(&s_mux);
+        if (idle) return;
+        if (waited >= NETDEV_FRAME_DRAIN_MS) {
+            klog_w(TAG, "%s: a receive did not finish", s->name);
+            return;
+        }
+        osal_delay_ms(1);
+    }
+}
+
+/* TCP/IP thread: write the netif's gateway without this layer's own event
+ * handler taking it for the lease's router. */
+static void push_gw(slot_t *s, uint32_t gw)
+{
+    const ip4_addr_t g = { .addr = gw };
+    osal_critical_enter(&s_mux);
+    s->pushing = true;
+    osal_critical_exit(&s_mux);
+    netif_set_gw(&s->nif, &g);
+    osal_critical_enter(&s_mux);
+    s->pushing = false;
+    osal_critical_exit(&s_mux);
+}
+
 /* TCP/IP thread: make the stack's interface match the registry's slot. */
 static void reconcile(void *arg)
 {
@@ -370,6 +422,7 @@ static void reconcile(void *arg)
 
     const bool want = !transient || carrier;
     if (want && !present) {
+        rx_drain(s);
         memset(&s->nif, 0, sizeof(s->nif));
         ip4_addr_t a = { .addr = ip }, n = { .addr = mask }, g = { .addr = gw };
         osal_critical_enter(&s_mux);
@@ -391,6 +444,7 @@ static void reconcile(void *arg)
         osal_critical_enter(&s_mux);
         s->ready = false;
         osal_critical_exit(&s_mux);
+        rx_drain(s);
         if (dhcp_run) {
             dhcp_release_and_stop(&s->nif);
             osal_critical_enter(&s_mux);
@@ -407,22 +461,22 @@ static void reconcile(void *arg)
 
     if (present) {
         const ip4_addr_t a = { .addr = ip }, n = { .addr = mask }, g = { .addr = gw };
+        /* A static address left from before the switch would stay on the stack until
+         * a lease binds, while the registry reports none: gone at once, carrier or not. */
+        if (m == NETDEV_ADDR_DHCP && !dhcp_run && netif_ip4_addr(&s->nif)->addr != 0) {
+            const ip4_addr_t z = { .addr = 0 };
+            netif_set_addr(&s->nif, &z, &z, &z);
+        }
         if (carrier) {
             if (!netif_is_link_up(&s->nif)) netif_set_link_up(&s->nif);
             if (m == NETDEV_ADDR_DHCP) {
                 if (!dhcp_run) {
-                    /* A static address left from before the switch would stay on the
-                     * stack until a lease binds, while the registry reports none. */
-                    if (netif_ip4_addr(&s->nif)->addr != 0) {
-                        const ip4_addr_t z = { .addr = 0 };
-                        netif_set_addr(&s->nif, &z, &z, &z);
-                    }
                     dhcp_start(&s->nif);
                     osal_critical_enter(&s_mux);
                     s->dhcp_running = true;
                     osal_critical_exit(&s_mux);
                 }
-                if (ip && netif_ip4_gw(&s->nif)->addr != gw) netif_set_gw(&s->nif, &g);
+                if (ip && netif_ip4_gw(&s->nif)->addr != gw) push_gw(s, gw);
             }
         } else if (dhcp_run) {
             dhcp_release_and_stop(&s->nif);
@@ -454,15 +508,31 @@ static void netdev_ext_cb(struct netif *nif, netif_nsc_reason_t reason,
     if (!s) return;
     if (!(reason & (LWIP_NSC_IPV4_ADDRESS_CHANGED | LWIP_NSC_IPV4_SETTINGS_CHANGED))) return;
 
-    bool changed = false;
+    bool changed = false, push = false;
+    uint32_t want = 0;
     osal_critical_enter(&s_mux);
     if (s->present && s->method == NETDEV_ADDR_DHCP) {
-        s->ip   = netif_ip4_addr(nif)->addr;
+        const uint32_t new_ip = netif_ip4_addr(nif)->addr;
+        const bool moved = new_ip != s->ip;
+        s->ip   = new_ip;
         s->mask = netif_ip4_netmask(nif)->addr;
-        s->gw   = netif_ip4_gw(nif)->addr;
+        /* A new address is a new lease, whose router is what the netif holds even when it equals the
+         * administrator's; a netmask-only change leaves the gateway this layer pushed in the netif. */
+        if (!s->pushing && (moved || !(s->adm_gw && netif_ip4_gw(nif)->addr == s->adm_gw)))
+            s->lease_gw = netif_ip4_gw(nif)->addr;
+        /* lwIP's netif_set_addr (core/netif.c) raises one event carrying ADDRESS, NETMASK and GATEWAY
+         * bits plus SETTINGS_CHANGED after all three are written, so address and netmask are read
+         * together here; a lone netif_set_netmask raises NETMASK_CHANGED only and is filtered out above.
+         * The gateway write this layer makes itself (netif_set_gw) raises GATEWAY_CHANGED only, so it
+         * never reaches this point. */
+        gw_refresh(s, !s->pushing);
+        want    = s->gw;
+        push    = !s->pushing && netif_ip4_gw(nif)->addr != want;
         changed = true;
     }
     osal_critical_exit(&s_mux);
+    /* The lease writes its router into the netif; an administrator's gateway is put back. */
+    if (push) push_gw(s, want);
     if (changed) default_apply();
 }
 
@@ -631,30 +701,56 @@ int netdev_rx(int h, const uint8_t *frame, size_t len)
         __atomic_fetch_add(&s->st.rx_errors, 1, __ATOMIC_RELAXED);
         return -EINVAL;
     }
+    /* The frame is in flight from here to the hand-off: the removal of a transient
+     * interface waits for it (rx_drain), and the hand-off checks again, so a frame
+     * never goes to an interface that left in between. */
     osal_critical_enter(&s_mux);
-    bool ready = s->ready;
+    const bool ready = s->ready && s->rx_busy < UINT8_MAX;
+    if (ready) s->rx_busy++;
     osal_critical_exit(&s_mux);
-    if (!ready) return -ENETDOWN;
+    if (!ready) {
+        __atomic_fetch_add(&s->st.rx_dropped, 1, __ATOMIC_RELAXED);
+        return -ENETDOWN;
+    }
 
+    int rc = 0;
     struct pbuf *p = pbuf_alloc(PBUF_RAW, (u16_t)len, PBUF_POOL);
     if (!p) {
-        __atomic_fetch_add(&s->st.rx_dropped, 1, __ATOMIC_RELAXED);
-        return -ENOMEM;
-    }
-    if (pbuf_take(p, frame, (u16_t)len) != ERR_OK) {
+        rc = -ENOMEM;
+    } else if (pbuf_take(p, frame, (u16_t)len) != ERR_OK) {
         pbuf_free(p);
+        p  = NULL;
+        rc = -ENOMEM;
+    }
+
+    if (rc == 0) {
+        osal_critical_enter(&s_mux);
+        const bool still = s->ready;
+        osal_critical_exit(&s_mux);
+        if (!still) {
+            pbuf_free(p);
+            p  = NULL;
+            rc = -ENETDOWN;
+        }
+    }
+
+    if (rc == 0) {
+        __atomic_fetch_add(&s->st.rx_packets, 1, __ATOMIC_RELAXED);
+        __atomic_fetch_add(&s->st.rx_bytes, (uint32_t)len, __ATOMIC_RELAXED);
+        /* tcpip_input posts the frame to the TCP/IP thread. */
+        if (tcpip_input(p, &s->nif) != ERR_OK) {
+            pbuf_free(p);
+            __atomic_fetch_add(&s->st.rx_errors, 1, __ATOMIC_RELAXED);
+            rc = -EIO;
+        }
+    } else {
         __atomic_fetch_add(&s->st.rx_dropped, 1, __ATOMIC_RELAXED);
-        return -ENOMEM;
     }
-    __atomic_fetch_add(&s->st.rx_packets, 1, __ATOMIC_RELAXED);
-    __atomic_fetch_add(&s->st.rx_bytes, (uint32_t)len, __ATOMIC_RELAXED);
-    /* input is tcpip_input: it posts the frame to the TCP/IP thread. */
-    if (s->nif.input(p, &s->nif) != ERR_OK) {
-        pbuf_free(p);
-        __atomic_fetch_add(&s->st.rx_errors, 1, __ATOMIC_RELAXED);
-        return -EIO;
-    }
-    return 0;
+
+    osal_critical_enter(&s_mux);
+    s->rx_busy--;
+    osal_critical_exit(&s_mux);
+    return rc;
 }
 
 int netdev_set_carrier(int h, bool up)
@@ -723,6 +819,7 @@ int netdev_info(int h, netdev_info_t *out)
     out->ip      = s->ip;
     out->mask    = s->mask;
     out->gw      = s->gw;
+    out->gw_admin = s->adm_gw;
     out->metric  = s->metric;
     out->method  = s->method;
     out->carrier = s->carrier;
@@ -788,10 +885,14 @@ int netdev_set_addr(int h, uint32_t ip, uint32_t mask)
         }
     }
     if (rc == 0) {
+        /* A lease's router is not the new static address's: only a gateway the
+         * administrator set (or pinned by leaving DHCP) can carry over. */
+        if (s->method == NETDEV_ADDR_DHCP && !s->adm_gw) s->adm_gw = s->gw;
         s->ip     = ip;
         s->mask   = ip ? mask : 0;
         s->method = ip ? NETDEV_ADDR_STATIC : NETDEV_ADDR_NONE;
-        if (!ip) s->gw = 0;
+        s->lease_gw = 0;
+        gw_refresh(s, true);
     }
     osal_critical_exit(&s_mux);
     return rc != 0 ? rc : apply(s);
@@ -803,7 +904,8 @@ int netdev_set_gateway(int h, uint32_t gw)
     if (!s) return -ENODEV;
     if (s->foreign) return -EOPNOTSUPP;
     osal_critical_enter(&s_mux);
-    s->gw = gw;
+    s->adm_gw = gw;
+    gw_refresh(s, false);
     osal_critical_exit(&s_mux);
     return apply(s);
 }
@@ -834,8 +936,16 @@ int netdev_set_method(int h, netdev_method_t m)
         rc = -EINVAL;
     } else {
         /* A repeated DHCP request must keep the live lease: lwIP reports only changes. */
-        if (m != NETDEV_ADDR_STATIC && m != s->method) s->ip = s->mask = s->gw = 0;
+        if (m != NETDEV_ADDR_STATIC && m != s->method) {
+            s->ip = s->mask = 0;
+            s->lease_gw = 0;
+            s->adm_gw   = 0;
+        } else if (m == NETDEV_ADDR_STATIC && s->method == NETDEV_ADDR_DHCP && !s->adm_gw) {
+            s->adm_gw = s->gw;
+        }
         s->method = m;
+        if (m == NETDEV_ADDR_STATIC) s->lease_gw = 0;
+        gw_refresh(s, false);
     }
     osal_critical_exit(&s_mux);
     return rc != 0 ? rc : apply(s);
@@ -898,7 +1008,8 @@ int netdev_dhcps_stop(int h)
 int netdev_dhcps_lease(int h, const uint8_t mac[6], uint32_t *ip)
 {
     slot_t *s = slot_at(h);
-    if (!s || !mac || !ip) return -EINVAL;
+    if (!s) return -ENODEV;
+    if (!mac || !ip) return -EINVAL;
     osal_critical_enter(&s_mux);
     bool running = s->srv.running;
     osal_critical_exit(&s_mux);

@@ -99,8 +99,20 @@ def test_the_socket_rows_stay_behind_the_wifi_guard():
     block = re.search(r"#ifdef CONFIG_DUNEOS_DRV_WIFI\n\s*/\*[-\s]*\*/\n\s*/\* WiFi STA"
                       r".*?#endif /\* CONFIG_DUNEOS_DRV_WIFI \*/", text, re.S)
     assert block, "the WiFi export block moved"
-    for name in list(NEW_ROWS) + ["socket", "recv"]:
+    for name in list(NEW_ROWS) + ["recv"]:
         assert f'SYM_P("{name}"' in block.group(0)
+
+
+def test_socket_is_exported_on_every_build():
+    text = blob(SYMBOLS_C)
+    block = re.search(r"#ifdef CONFIG_DUNEOS_DRV_WIFI\n\s*/\*[-\s]*\*/\n\s*/\* WiFi STA"
+                      r".*?#endif /\* CONFIG_DUNEOS_DRV_WIFI \*/", text, re.S)
+    assert 'SYM_P("socket"' not in block.group(0)
+    assert rows(text).get("socket") == ("duneos_socket", "DUNEOS_PERM_NET")
+    assert "duneos_socket_absent(domain, type, protocol)" in text
+    assert "errno = EAFNOSUPPORT" in blob("kernel/duneos_kernel/src/drivers/net/netdev_nosocket.c")
+    sources = blob("kernel/duneos_kernel/sources.cmake")
+    assert re.search(r"else\(\)\s*list\(APPEND DUNEOS_KERNEL_SRCS \"src/drivers/net/netdev_nosocket\.c\"\)", sources)
 
 
 def test_the_two_libdune_functions_need_no_export():

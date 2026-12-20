@@ -687,6 +687,14 @@ static int duneos_accept(int s, struct sockaddr *addr, socklen_t *addrlen)
     if (fd >= 0) duneos_supervisor_track_fd(fd);
     return fd;
 }
+#else
+/* drivers/net/netdev_nosocket.c */
+int duneos_socket_absent(int domain, int type, int protocol);
+
+static int duneos_socket(int domain, int type, int protocol)
+{
+    return duneos_socket_absent(domain, type, protocol);
+}
 #endif /* CONFIG_DUNEOS_DRV_WIFI */
 
 /* A blocking read of a /dev node waits where a stop request can wake it and
@@ -1006,7 +1014,6 @@ static const duneos_symbol_t s_symbol_table[] = {
     /* Apps reference these as "socket", "connect", etc.  The lwip_       */
     /* prefix is the real link-time name in the ESP-IDF binary.           */
     /* ------------------------------------------------------------------ */
-    SYM_P("socket",       duneos_socket,   DUNEOS_PERM_NET),
     SYM_P("bind",         duneos_sock_bind,    DUNEOS_PERM_NET),
     SYM_P("listen",       duneos_sock_listen,  DUNEOS_PERM_NET),
     SYM_P("accept",       duneos_accept,   DUNEOS_PERM_NET),
@@ -1035,6 +1042,10 @@ static const duneos_symbol_t s_symbol_table[] = {
      * board, then report the interface down instead of failing to start. */
     SYM_P("duneos_wifi_get_info",        duneos_wifi_get_info,        DUNEOS_PERM_NET),
     SYM_P("duneos_eth_get_info",         duneos_eth_get_info,         DUNEOS_PERM_NET),
+
+    /* Always exported: on a board without the network layer it answers
+     * -1/EAFNOSUPPORT, so ifconfig loads there and lists nothing. */
+    SYM_P("socket",       duneos_socket,   DUNEOS_PERM_NET),
 
     /* Interface enumeration (ADR 079) — always exported, an empty list when the
      * board has no network layer, so ifconfig loads everywhere. */

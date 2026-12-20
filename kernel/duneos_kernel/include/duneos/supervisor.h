@@ -179,6 +179,14 @@ int duneos_supervisor_fs_permit(duneos_fs_op_t op, const char *path, int flags);
 int duneos_supervisor_perm_permit(uint32_t perm, const char *what);
 
 /*
+ * Who the calling task acts for, the one rule behind fs_permit and perm_permit:
+ * a captured run by its own manifest, an app's slot task by its manifest, a
+ * thread by its creator's. Kernel-internal, not exported. 0 with `perms` and
+ * `name` set, or -ESRCH for a task no app owns (perms 0, name the task's own).
+ */
+int duneos_supervisor_current_owner(uint32_t *perms, const char **name);
+
+/*
  * The loader's captured run, on the task running it (ADR 016, EXIT-01):
  *
  *   acquire — 0 when the calling task now holds the one captured run,

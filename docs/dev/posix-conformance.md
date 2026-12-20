@@ -44,10 +44,10 @@ Only callable interfaces are listed. Other interfaces (`strlcpy`, `usleep`,
 | --- | --- | --- | --- | --- |
 | PSE51 | 182 | 16 | 147 | 345 |
 | PSE52 | 303 | 17 | 375 | 695 |
-| EXT-SOCKETS | 10 | 21 | 0 | 31 |
+| EXT-SOCKETS | 11 | 20 | 0 | 31 |
 | EXT-SPAWN | 6 | 19 | 0 | 25 |
 | EXT-TERMIOS | 8 | 2 | 0 | 10 |
-| DuneOS target | 327 | 59 | 375 | 761 |
+| DuneOS target | 328 | 58 | 375 | 761 |
 
 PSE52 counts the PSE51 and PSE52 rows; each extension counts its own rows;
 DuneOS target counts all of them.
@@ -833,7 +833,7 @@ in one call. Its status is in the table below.
 | `sendto` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
 | `setsockopt` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
 | `shutdown` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
-| `socket` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `socket` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | provided | kernel | NET |  |  | pass | pass |
 | `getpid` | POSIX_SPAWN | EXT-SPAWN | `unistd.h` | provided | kernel |  |  |  | unsupported | unsupported |
 | `getppid` | POSIX_SPAWN | EXT-SPAWN | `unistd.h` | provided | kernel |  |  |  | pass | pass |
 | `posix_spawn` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the child is a foreground child of the caller (no fork); file-action targets are fds 0 to 2 only, any attribute flag other than 0 is refused with EINVAL, an envp of NULL passes the parent's environment on; callable only from an app's main task | pass | pass |

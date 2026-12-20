@@ -18,6 +18,12 @@ Abstract FreeRTOS behind a clean interface. **DuneOS does not reimplement a sche
 - [x] **`freertos_osal.c`** (shipped as `osal_freertos.c`, S1): the FreeRTOS backend, built into the ESP-IDF kernel. Re-used across Xtensa + Espressif RISC-V; RP2040 SMP is Phase 29.
 - [x] **`pthread_osal.c`** (shipped as `osal_pthread.c`, S4): POSIX-pthread backend (`#ifndef ESP_PLATFORM`), host-tested (`test_osal_{sem,queue,mutex}.c`). Wiring it into a real `dbt sim` target is Phase 29, with the first non-ESP-IDF target.
 - [x] **WiFi blob confinement (OSAL-04, code landed; board run open)**: the WiFi driver (`drv_wifi.c`, `wifi_netif.c`, `drv_raw80211.c`) reaches the Espressif blob only through `hal_wifi.h`, `hal_lwip.h` and `osal.h`; every ESP-IDF WiFi, NVS, event, random and lwIP-hook call is under `arch/xtensa_esp32s3/hal/`. The blob's own OS adapter stays ESP-IDF's (`specs/SPEC-osal-04-wifi-blob-behind-hal.md`). Host suites `test_drv_wifi`, `test_raw80211`; board run on both boards (LEG-37) pending.
+- [ ] **OSAL-05 — the OSAL as a backend contract a scheduler swap can rely on** ([spec](../../specs/SPEC-osal-05-scheduler-swap-readiness.md), [ADR 050](../../docs/adr/050-osal-boundary.md) addendum "OSAL-05: the backend contract"). Five stages, each merged on its own:
+  - [x] **A — the contract and the conformance suite (host only, no target change).** Clauses C1-C18 in ADR 050, cited in `osal.h`; `tests/host/osal_conformance_suite.c` (backend-neutral, `portable` and `scheduler` tags) run by `test_osal_conformance` on `osal_pthread.c`, whose delete, suspend and mutex owner rules now follow the contract; `test_osal_contract_coverage.py` and `test_osal_suite_includes.py` keep clauses, tests and includes in step.
+  - [ ] **B — `osal.h` hermetic, the backend split, the suite on upstream FreeRTOS (GCC/Posix port).**
+  - [ ] **C — the supervisor and the loader on the contract only; task-local storage in the OSAL; an opt-in on-target conformance build.**
+  - [ ] **D — the driver and arch purge (17 files) with the confinement ratchet.**
+  - [ ] **E — the app-facing pthread surface on the OSAL (amends the POSIX-03 addendum).**
 
 **Associated migrations — purging `freertos/*.h` and `esp_heap_caps.h` from the kernel core**:
 
@@ -216,6 +222,8 @@ interim API; its AP-specific board runs are replaced by NET-SVC-01's.
 Specified, in order:
 
 - [~] **NET-CORE-01** — delivered on the host and build gates (**ABI 13**, [ADR 079](../../docs/adr/079-network-interfaces-netdev-layer.md)); board runs open (§6 "Pending board runs"): LEG-37 on both boards and the Guition, the AP kill loop (`tests/board/net-core-01-kill-loop.yaml`) and the RAM record. Generic network interfaces (`wlan0`, `ap0`, `eth0`, `lo`), Linux `SIOC*` ioctls, per-interface addressing and default route, `NET_ADMIN` permission, the dead-stack fix of a caller killed in a TCP/IP request ([spec](../../specs/SPEC-net-core-01-netdev-layer.md)).
+- [~] **NET-FIX-01** — gates done (**ABI 14**, [spec](../../specs/SPEC-net-fix-01-netdev-followups-and-ping.md)): `ap0` receive race, DHCP switch and gateway, `ifconfig` on every board, ping hardening; board runs passed 2026-12-20 on the T-Embed and the CardPuter, M5 Core STA points pending (no saved network).
+- [ ] **Ping: no reply from routed hosts** — not a DuneOS defect: board-to-board ping on the WiFi subnet passes (10/10), and the bench router drops ICMP from that subnet. Open: the owner confirms the router rule; board ping checks target a host on the board's own subnet.
 - [~] **NET-RAM-01** — network RAM ledger and budgets ([spec](../../specs/SPEC-net-ram-01-network-ram-ledger.md)); host and build gates done, board runs open (§6).
 - [ ] **NET-SVC-01** — declarative network config under `/etc` overridable in `/data`, a station daemon and a hostapd-like AP daemon, the `ap` command and the Settings panel; STA, AP, STA+AP are configuration ([spec](../../specs/SPEC-net-svc-01-network-mode-and-web-services.md)).
 - [ ] **NET-CORE-02** — Ethernet on the same layer, one TCP/IP start; needs the kincony-A16 on the bench ([spec](../../specs/SPEC-net-core-02-ethernet-on-netdev.md)).
@@ -233,7 +241,20 @@ To specify, roughly in this order:
 
 ---
 
-### Phase 29 — First non-ESP-IDF port: ARM Cortex-M (RP2040, Pico W)
+### Phase 29 — First non-ESP-IDF port: Flipper Zero (STM32WB55)
+
+**Owner horizon, 2026-12-20.** The first port off ESP-IDF is the Flipper Zero (STM32WB55, single-core Cortex-M4); the RP2040 / Pico W plan below moves after it. The agreed order:
+
+1. The Finished Xtensa product milestone and Phase 34 stay on ESP-IDF's FreeRTOS.
+2. The `CONFIG_FREERTOS_SMP` trial ([ADR 078](../../docs/adr/078-third-party-stacks.md)).
+3. OSAL-05 (Phase 26): the contract, the hermetic header, the purge and the pthread layer on the OSAL.
+4. The Flipper port on upstream FreeRTOS-Kernel first.
+5. A minimal scheduler as a second OSAL backend on the Flipper, adopted only if it measures better.
+6. Back-port to Xtensa and RISC-V only after those targets leave ESP-IDF.
+
+Candidate schedulers and their licences (DuneOS is LGPL-3.0-or-later; none is verified against upstream yet): FreeRTOS-Kernel MIT, LK MIT, Eclipse ThreadX MIT, Zephyr Apache-2.0, a home-made one under DuneOS's own licence, and RIOT's core, LGPL-2.1 apparently `-only`, which needs legal review before adoption (a separately identifiable, relinkable library, or a GPL-3.0 conversion that would cost the kernel image its LGPL reasoning).
+
+#### Former plan: ARM Cortex-M (RP2040, Pico W)
 
 **Goal: validate that the kernel builds without ESP-IDF.** This is the real portability test of the build system. Requires Phase 26 (OSAL + PicoLibc in `third_party/`) and Phase 27 (native VFS if the target app uses sockets; otherwise the ESP-IDF socket layer is absent and that is fine for a first hello_world).
 

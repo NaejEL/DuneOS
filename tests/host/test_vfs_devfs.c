@@ -379,11 +379,21 @@ static void test_a_set_of_readers_and_writers_reports_each_bit(void)
     duneos_vfs_close(&g_v, sink);
 }
 
+/* A task that has finished its work is deleted; deleting one that is still
+ * blocked in an OSAL wait would stop it instead of waiting for its result. */
+static void end_task(osal_task_t h, volatile bool *done)
+{
+    for (int i = 0; i < 5000 && !*done; i++) usleep(1000);
+    CHECK(*done);
+    osal_task_delete(h);
+}
+
 typedef struct {
     int         fd;
     osal_task_t task;
     int         rc;
     uint32_t    ms;
+    volatile bool done;
 } waiter_t;
 
 static void waiter_main(void *raw)
@@ -391,6 +401,7 @@ static void waiter_main(void *raw)
     waiter_t *w = raw;
     w->task = osal_task_current();
     w->rc = select_read(w->fd, w->ms);
+    w->done = true;
 }
 
 static osal_task_t start_waiter(waiter_t *w)
@@ -416,7 +427,7 @@ static void test_a_stop_wake_ends_a_devfs_wait_with_eintr(void)
     wait_for_waiters(1);
 
     CHECK_INT(duneos_vfs_wake_task(&g_v, w.task), 1);
-    osal_task_delete(h);              /* joins */
+    end_task(h, &w.done);
     CHECK_INT(w.rc, -EINTR);
     CHECK_INT(duneos_vfs_wait_active(&g_v.waits), 0);
     duneos_vfs_close(&g_v, fd);
@@ -432,7 +443,7 @@ static void test_a_stop_wake_only_touches_its_own_task(void)
 
     int other;
     CHECK_INT(duneos_vfs_wake_task(&g_v, &other), 0);
-    osal_task_delete(h);
+    end_task(h, &w.done);
     CHECK_INT(w.rc, 0);
     duneos_vfs_close(&g_v, fd);
 }
@@ -449,7 +460,7 @@ static void test_a_reaped_waiter_is_never_notified(void)
     CHECK_INT(duneos_vfs_wait_active(&g_v.waits), 0);
     CHECK_INT(duneos_vfs_notify(&g_v, &s_devfs_backend, notify_match, (void *)&drv_evt,
                                 DUNEOS_VFS_WAIT_READ), 0);
-    osal_task_delete(h);
+    end_task(h, &w.done);
     duneos_vfs_close(&g_v, fd);
 }
 
@@ -590,7 +601,7 @@ static void test_a_blocked_read_returns_data_when_it_arrives(void)
         pthread_t th;
         CHECK_INT(pthread_create(&th, NULL, poke, &p), 0);
         pthread_join(th, NULL);
-        osal_task_delete(h);
+        end_task(h, &r.done);
         CHECK_INT((int)r.rc, 1);
         CHECK_INT(r.byte, 'k');
         CHECK_INT(duneos_vfs_wait_active(&g_v.waits), 0);
@@ -618,7 +629,7 @@ static void test_a_stop_wake_ends_a_blocked_read_without_data(void)
 
     g_stop_task = r.task;
     CHECK_INT(duneos_vfs_wake_task(&g_v, r.task), 1);
-    osal_task_delete(h);
+    end_task(h, &r.done);
     g_stop_task = NULL;
     CHECK_INT((int)r.rc, -EINTR);
     CHECK_INT(g_avail, 0);
@@ -634,7 +645,7 @@ static void test_a_stop_pending_before_the_wait_is_seen(void)
      * the wait itself must look. */
     reader_t r = { .fd = fd, .stop_first = true };
     osal_task_t h = start_reader(&r);
-    osal_task_delete(h);
+    end_task(h, &r.done);
     g_stop_task = NULL;
     CHECK_INT((int)r.rc, -EINTR);
     CHECK_INT(duneos_vfs_wait_active(&g_v.waits), 0);
@@ -658,7 +669,7 @@ static void test_a_stop_for_another_task_does_not_end_a_read(void)
     pthread_t th;
     CHECK_INT(pthread_create(&th, NULL, poke, &p), 0);
     pthread_join(th, NULL);
-    osal_task_delete(h);
+    end_task(h, &r.done);
     CHECK_INT((int)r.rc, 1);
     duneos_vfs_close(&g_v, fd);
 }

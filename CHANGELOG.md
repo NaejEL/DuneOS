@@ -18,6 +18,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- OSAL-05A: the OSAL has a written backend contract. ADR 050 gains eighteen numbered clauses (task delete and reclaim, suspend, priorities, ISR-safe subset, timers, critical sections, stacks, time, task-local storage, core affinity, idle and tickless), `osal.h` cites them, and `tests/host/osal_conformance_suite.c` tests them against any backend; the host backend runs it (`test_osal_conformance`). The host backend now stops a deleted task blocked in an OSAL call and parks a suspended one, and its `osal_mutex` refuses an unlock by a non-holder, as FreeRTOS does. No target change, no ABI change.
 - NET-RAM-01: a network RAM ledger. `ram_budget.yaml` gains a `network:` section (static cost from the linker map, cost per mode, per unit, floors; every figure carries its source and date) that replaces `wifi_stack`; `dbt system size` charges a profile for the modes it ships and refuses an unknown cost; `dbt ram-ledger static|table`; `free` prints a `--- network ---` table from `/tmp/state/netmem`; `dbt flash kernel --net-tune <variant>` builds sizing variants. See `docs/dev/network-memory.md`.
 - `/dev/klog` accepts writes, with the semantics of Linux's `/dev/kmsg`: one `write()` is one record, a leading `<0>`..`<7>` sets the level (default info), the record carries the writing app's name, is cut at 160 characters and is limited to 20 records per second per task (the excess is counted and reported once). No export and no ABI change.
 - BALA-01: a self-balancing app for the M5Stack Core on the M5Bala base. `bala` balances, drives forward and back, turns and does tricks (turn right or left 90 or 180 degrees, spin 360 degrees, step forward or back) with LQR gains derived from a documented model, a complementary-filter tilt estimator (the Kalman filter, compared in the closed-loop simulation, tracked the tilt less closely and is a configuration choice, not the default), a trimmable balance point, a fall cut-off, a runaway and a lifted-robot fault, and motors that only a person at the device enables (two screens, never remembered). `bala_safe` zeroes the base at every boot. New SDK pieces: `sdk/control` (`<duneos/control.h>`: low-pass, slew limiter, PID, complementary and Kalman filters, dead-zone compensation, state feedback, discrete LQR), `<duneos/imu.h>` with an MPU6050/6500/9250 backend and the `imu.axes` board key, `<duneos/m5bala.h>` for the base, and the `ui_value_row`, `ui_signed_bar` and `ui_tilt_indicator` widgets. No ABI change. Declared deviation from the spec's Q17 defaults: the dead-zone lift of the motor command runs through a 19.5 ms first-order lag (the balance command itself is unfiltered), because the unfiltered lift made the light, strong corners of the simulated plant chatter from one period to the next.
@@ -75,6 +76,14 @@ change ([release process](docs/dev/release.md)).
 ### Added
 
 - 24.12: termios on `/dev/uart*` and `/dev/ttyUSB0`. `<termios.h>` compiles in an app, with Linux's values (`B115200` is `010002`, custom rates such as 256000 through `BOTHER` and `c_ospeed`), and libdune implements `tcgetattr`, `tcsetattr`, `cfgetispeed`, `cfgetospeed`, `cfsetispeed`, `cfsetospeed`, `cfsetspeed`, `cfmakeraw`, `tcflush` and `tcdrain`. `tcsetattr` changes the live line (rate, size, parity, stop bits) until reboot; the board's `default_baud` is the boot value. A `read()` still returns within 100 ms whatever `VMIN` and `VTIME` say. The LD2450 library sets its 256000 8N1 line itself. No ABI change.
+
+## [0.14.0]
+
+Kernel ABI 14.
+
+### Changed
+
+- NET-FIX-01: netdev follow-ups. A frame racing the removal or re-add of `ap0` is dropped and counted instead of reaching a half-removed interface; switching to DHCP removes a static address from the stack at once; a gateway set by `SIOCADDRT` on a DHCP interface survives renewals until `SIOCDELRT`, and is dropped when it goes off-link; `ifconfig` loads on boards without WiFi (`socket` is exported everywhere and answers `EAFNOSUPPORT` there, **ABI 14**, additive); interface names the ioctls read are validated for their full length; `netdev_dhcps_lease` answers `ENODEV` for an unknown interface. `ping` reads datagrams until its one-second deadline, ignores ICMP that is not its echo reply and prints each ignored one with `-v`, so a timeout means no reply arrived. Static RAM cost of the kernel changes: 32 B (`netdev` slot table).
 
 ## [0.13.0]
 

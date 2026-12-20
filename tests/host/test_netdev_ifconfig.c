@@ -86,8 +86,130 @@ static void test_a_small_buffer_is_cut_and_terminated(void)
     CHECK_INT(ifc_format_iface(out, 0, &v), 0);
 }
 
+/* ---- the whole run, over a fake platform ------------------------------------------------------- */
+
+typedef struct {
+    int          sock;            /* what socket() answers: a fd, or -1 */
+    int          errno_;          /* why it failed */
+    int          n_ifaces;
+    const char  *names[4];
+    int          route_found;
+    int          sock_opens, sock_closes, iface_calls_with_sock;
+    char         out[1024];
+    size_t       used;
+} fake_t;
+
+static int f_open(void *c)
+{
+    fake_t *f = c;
+    f->sock_opens++;
+    return f->sock;
+}
+
+static void f_close(void *c, int fd)
+{
+    fake_t *f = c;
+    (void)fd;
+    f->sock_closes++;
+}
+
+static int f_iface(void *c, int idx, int sock, ifc_view_t *v)
+{
+    fake_t *f = c;
+    if (idx >= f->n_ifaces) return 0;
+    if (sock >= 0) f->iface_calls_with_sock++;
+    memset(v, 0, sizeof(*v));
+    v->name = f->names[idx];
+    v->flags = IFF_UP | IFF_RUNNING;
+    if (strcmp(v->name, "wlan0") == 0) {
+        v->has_addr = true;
+        v->ip = IP4(192, 168, 1, 50);
+        v->mask = IP4(255, 255, 255, 0);
+    }
+    return 1;
+}
+
+static int f_route(void *c, int sock, char *dev, size_t devsz, uint32_t *gw)
+{
+    fake_t *f = c;
+    (void)sock;
+    if (!f->route_found) return -1;
+    strncpy(dev, "wlan0", devsz);
+    *gw = IP4(192, 168, 1, 1);
+    return 0;
+}
+
+static void f_out(void *c, const char *t)
+{
+    fake_t *f = c;
+    size_t n = strlen(t);
+    if (f->used + n < sizeof(f->out)) {
+        memcpy(f->out + f->used, t, n + 1);
+        f->used += n;
+    }
+}
+
+static int run(fake_t *f, const char *only)
+{
+    ifc_env_t env = { .ctx = f, .sock_open = f_open, .sock_close = f_close, .iface = f_iface,
+                      .default_route = f_route, .out = f_out };
+    f->out[0] = '\0';
+    f->used = 0;
+    return ifc_run(&env, only);
+}
+
+static void test_run_without_a_network_layer_lists_nothing(void)
+{
+    fake_t f = { .sock = -1, .errno_ = 97 /* EAFNOSUPPORT */ };
+    CHECK_INT(run(&f, NULL), 0);
+    CHECK_STR(f.out, "no default route\r\n");
+    CHECK_INT(f.sock_closes, 0);
+}
+
+static void test_run_with_the_stack_down_lists_nothing(void)
+{
+    fake_t f = { .sock = -1, .errno_ = 100 /* ENETDOWN */ };
+    CHECK_INT(run(&f, NULL), 0);
+    CHECK_STR(f.out, "no default route\r\n");
+}
+
+static void test_run_lists_lo_and_wlan0_then_the_default_route(void)
+{
+    fake_t f = { .sock = 5, .n_ifaces = 2, .names = { "lo", "wlan0" }, .route_found = 1 };
+    CHECK_INT(run(&f, NULL), 0);
+    CHECK_STR(f.out,
+              "lo: flags=65<UP,RUNNING>\r\n"
+              "       RX packets 0  bytes 0  errors 0  dropped 0\r\n"
+              "       TX packets 0  bytes 0  errors 0  dropped 0\r\n"
+              "wlan0: flags=65<UP,RUNNING>\r\n"
+              "       inet 192.168.1.50  netmask 255.255.255.0\r\n"
+              "       RX packets 0  bytes 0  errors 0  dropped 0\r\n"
+              "       TX packets 0  bytes 0  errors 0  dropped 0\r\n"
+              "default via 192.168.1.1 dev wlan0\r\n");
+    CHECK_INT(f.sock_closes, 1);
+    CHECK_INT(f.iface_calls_with_sock, 2);
+
+    f.route_found = 0;
+    CHECK_INT(run(&f, NULL), 0);
+    CHECK(strstr(f.out, "no default route\r\n") != NULL);
+}
+
+static void test_run_for_one_name(void)
+{
+    fake_t f = { .sock = 5, .n_ifaces = 2, .names = { "lo", "wlan0" }, .route_found = 1 };
+    CHECK_INT(run(&f, "nope0"), 0);
+    CHECK_STR(f.out, "ifconfig: nope0: no such interface\r\n");
+    CHECK_INT(run(&f, "lo"), 0);
+    CHECK(strstr(f.out, "default via") == NULL);
+    CHECK(strstr(f.out, "wlan0") == NULL);
+}
+
 int main(void)
 {
+    test_run_without_a_network_layer_lists_nothing();
+    test_run_with_the_stack_down_lists_nothing();
+    test_run_lists_lo_and_wlan0_then_the_default_route();
+    test_run_for_one_name();
     test_wlan_up_with_an_address();
     test_ap_down_has_no_address_line();
     test_loopback_and_no_mac();

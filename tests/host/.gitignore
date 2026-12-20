@@ -64,6 +64,7 @@ test_sub_capture
 test_wav
 test_rtttl
 test_osal_sem
+test_osal_conformance
 test_osal_queue
 test_osal_mutex
 test_tvbgone
@@ -225,6 +226,8 @@ test_netdev
 test_lwip_dhcps
 test_netdev_ifconfig
 test_netdev_layout
+test_ping_match
+test_supervisor_perm
 netdev_for_socket.o
 test_ledstrip_timing
 test_ledstrip_frame
@@ -239,6 +242,7 @@ test_led_output
 test_led_fx
 test_led_strip
 test_led_snippet
+test_netdev_nosocket
 test_netmem
 test_netmem_silent
 test_netmem_free
