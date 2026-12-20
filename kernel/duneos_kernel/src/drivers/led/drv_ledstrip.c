@@ -1,6 +1,7 @@
 #include "duneos/dev_driver.h"
 #include "duneos/driver_init.h"
 #include "duneos/hal_ledstrip.h"
+#include "duneos/hal_time.h"
 #include "duneos/klog.h"
 #include "duneos/ledstrip.h"
 #include "duneos/ledstrip_core.h"
@@ -91,6 +92,7 @@ typedef struct {
 #endif
     uint8_t             cap_scale;
     uint16_t            est_ma;
+    uint16_t            emit_us, queue_us, wait_us;
 } strip_t;
 
 static strip_t s_strips[STRIP_COUNT];
@@ -111,6 +113,7 @@ static int emit(strip_t *s)
 {
     const strip_cfg_t *c = s->cfg;
     size_t bytes = 3u * c->size;
+    uint64_t t0 = duneos_hal_monotonic_us();
 
     memcpy(s->wire, s->pix, bytes);
     if (c->max_brightness != 255u) {
@@ -127,7 +130,13 @@ static int emit(strip_t *s)
         ledstrip_permute((ledstrip_order_t)c->order, &s->wire[3 * i], out);
         memcpy(&s->wire[3 * i], out, 3);
     }
-    return duneos_hal_ledstrip_send(s->id, s->wire, bytes, send_timeout_ms(s));
+    uint64_t spent = duneos_hal_monotonic_us() - t0;
+    s->emit_us = spent > UINT16_MAX ? UINT16_MAX : (uint16_t)spent;
+    duneos_hal_ledstrip_times_t times = { 0, 0 };
+    int rc = duneos_hal_ledstrip_send(s->id, s->wire, bytes, send_timeout_ms(s), &times);
+    s->queue_us = times.queue_us;
+    s->wait_us = times.wait_us;
+    return rc;
 }
 
 static bool is_observer(const duneos_devfd_t *fd)
@@ -235,6 +244,9 @@ static int ioctl_frame(strip_t *s, void *arg)
     osal_mutex_lock(s->lock);
     for (unsigned i = 0; i < out.n; i++)
         ledstrip_unpermute((ledstrip_order_t)s->cfg->order, &s->wire[3 * i], &out.rgb[3 * i]);
+    out.emit_us = s->emit_us;
+    out.queue_us = s->queue_us;
+    out.wait_us = s->wait_us;
     osal_mutex_unlock(s->lock);
     memcpy(arg, &out, sizeof(out));
     return 0;

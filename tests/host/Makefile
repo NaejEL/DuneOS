@@ -45,7 +45,10 @@ TESTS += test_osal_conformance
 LEDSTRIP_INC := -I$(ROOT)/lib/ledstrip/include
 LEDSTRIP_SRC := $(ROOT)/lib/ledstrip/ledstrip_core.c
 LEDSTRIP_HDR := $(ROOT)/lib/ledstrip/include/duneos/ledstrip_core.h
-TESTS += test_ledstrip_timing test_ledstrip_frame
+TESTS += test_ledstrip_timing test_ledstrip_frame test_ledstrip_stage
+
+test_ledstrip_stage: test_ledstrip_stage.c $(ROOT)/lib/ledstrip/include/duneos/ledstrip_stage.h tassert.h
+	$(CC) $(CFLAGS) $(LEDSTRIP_INC) test_ledstrip_stage.c -o $@
 
 test_ledstrip_timing: test_ledstrip_timing.c $(LEDSTRIP_SRC) $(LEDSTRIP_HDR) tassert.h
 	$(CC) $(CFLAGS) $(LEDSTRIP_INC) test_ledstrip_timing.c $(LEDSTRIP_SRC) -o $@

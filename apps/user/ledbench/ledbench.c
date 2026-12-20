@@ -36,6 +36,7 @@
 #include "duneos/ledring_sum.h"
 #include "duneos/ledstrip.h"
 #include "duneos/ledstrip_core.h"
+#include "duneos/ledstrip_stage.h"
 #include "duneos/libdune.h"
 #include "duneos/meminfo.h"
 
@@ -113,16 +114,31 @@ static int cmd_frames(unsigned n)
 {
     if (open_strip() < 0) return 1;
     led_strip_set_fps(&s_strip, 0);
+    ledstrip_stage_t st;
+    memset(&st, 0, sizeof(st));
+    uint64_t probe_ns = 0;
     uint64_t t0 = now_ns();
     for (unsigned i = 0; i < n; i++) {
         fill_frame(i);
-        if (led_strip_show(&s_strip, s_frame, now_ms()) < 0) break;
+        int sent = led_strip_show(&s_strip, s_frame, now_ms());
+        if (sent < 0) break;
+        if (sent == 0) {
+            duneos_ledstrip_frame_t fr;
+            uint64_t p0 = now_ns();
+            if (ioctl(s_strip.fd, LEDSTRIP_GET_FRAME, &fr) == 0)
+                ledstrip_stage_add(&st, fr.emit_us, fr.queue_us, fr.wait_us);
+            probe_ns += now_ns() - p0;
+        }
     }
     uint64_t dt = now_ns() - t0;
+    st.loop_ns = dt - probe_ns;
     led_strip_close(&s_strip);
     char fps[24];
     fps_text(fps, sizeof(fps), n, dt);
     dprintf(OUT, "ledstrip frames=%u fps=%s\n", n, fps);
+    char line[160];
+    ledstrip_stage_format(line, sizeof(line), &st);
+    dprintf(OUT, "%s\n", line);
     return 0;
 }
 

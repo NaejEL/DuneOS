@@ -1132,11 +1132,6 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_WIFI_AP_OPEN",
-   "src": "apps/user/ap_smoke/ap_smoke.c"
-  },
-  {
-   "count": 1,
    "dst": "duneos_wifi_ap_clients",
    "src": "apps/user/ap_smoke/ap_smoke.c"
   },
@@ -1948,6 +1943,11 @@
   {
    "count": 1,
    "dst": "ledring_params_default",
+   "src": "apps/user/ledbench/ledbench.c"
+  },
+  {
+   "count": 1,
+   "dst": "ledstrip_stage_format",
    "src": "apps/user/ledbench/ledbench.c"
   },
   {
@@ -5762,11 +5762,6 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_WIFI_AP_OPEN",
-   "src": "docs/dev/sdk/http-server.md"
-  },
-  {
-   "count": 1,
    "dst": "duneos_wifi_ap_clients",
    "src": "docs/dev/sdk/http-server.md"
   },
@@ -6114,11 +6109,6 @@
    "count": 1,
    "dst": "lc_iconcache_handoff",
    "src": "docs/dev/writing-a-launcher-front.md"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_WIFI_AP_OPEN",
-   "src": "docs/dev/writing-an-app.md"
   },
   {
    "count": 1,
@@ -9196,11 +9186,6 @@
    "src": "kernel/duneos_kernel/include/duneos/wifi.h"
   },
   {
-   "count": 3,
-   "dst": "DUNEOS_WIFI_AP_OPEN",
-   "src": "kernel/duneos_kernel/include/duneos/wifi.h"
-  },
-  {
    "count": 2,
    "dst": "DUNEOS_WIFI_SURVEY_MAX",
    "src": "kernel/duneos_kernel/include/duneos/wifi.h"
@@ -10916,6 +10901,11 @@
    "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
   },
   {
+   "count": 2,
+   "dst": "duneos_hal_monotonic_us",
+   "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
+  },
+  {
    "count": 4,
    "dst": "duneos_supervisor_check_app_writable_ptr",
    "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
@@ -11118,11 +11108,6 @@
   {
    "count": 5,
    "dst": "DUNEOS_WIFI_AP_MAX_STATIONS",
-   "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
-  },
-  {
-   "count": 2,
-   "dst": "DUNEOS_WIFI_AP_OPEN",
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
   {
@@ -13008,11 +12993,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_THREAD_REAP_WAIT_MS",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
-   "count": 2,
-   "dst": "DUNEOS_WDT_CHECK_MS",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -15454,6 +15434,11 @@
    "count": 1,
    "dst": "ledstrip_write_pixels",
    "src": "lib/ledstrip/include/duneos/ledstrip_core.h"
+  },
+  {
+   "count": 1,
+   "dst": "ledstrip_stage_format",
+   "src": "lib/ledstrip/include/duneos/ledstrip_stage.h"
   },
   {
    "count": 1,
@@ -19522,11 +19507,6 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_WIFI_AP_OPEN",
-   "src": "specs/SPEC-net-svc-01-network-mode-and-web-services.md"
-  },
-  {
-   "count": 1,
    "dst": "duneos_data_path_lookup",
    "src": "specs/SPEC-net-svc-01-network-mode-and-web-services.md"
   },
@@ -21173,11 +21153,6 @@
   {
    "count": 2,
    "dst": "DUNEOS_VERSION_STRING",
-   "src": "specs/SPEC-wifi-ap-01-soft-ap.md"
-  },
-  {
-   "count": 2,
-   "dst": "DUNEOS_WIFI_AP_OPEN",
    "src": "specs/SPEC-wifi-ap-01-soft-ap.md"
   },
   {
@@ -26309,6 +26284,21 @@
    "count": 2,
    "dst": "test_scale_all_pairs",
    "src": "tests/host/test_ledstrip_frame.c"
+  },
+  {
+   "count": 3,
+   "dst": "ledstrip_stage_format",
+   "src": "tests/host/test_ledstrip_stage.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_empty_run_is_zero",
+   "src": "tests/host/test_ledstrip_stage.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_no_overflow_on_long_runs",
+   "src": "tests/host/test_ledstrip_stage.c"
   },
   {
    "count": 2,
@@ -31673,11 +31663,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_WIFI_AP_MAX_STATIONS",
-   "src": "tests/host/test_wifi_ap.c"
-  },
-  {
-   "count": 9,
-   "dst": "DUNEOS_WIFI_AP_OPEN",
    "src": "tests/host/test_wifi_ap.c"
   },
   {
@@ -43516,11 +43501,6 @@
    "src": "tools/dbt/tests/test_riscv_small_data.py"
   },
   {
-   "count": 6,
-   "dst": "EARLY_WARNING_BYTES",
-   "src": "tools/dbt/tests/test_roadmap_split.py"
-  },
-  {
    "count": 1,
    "dst": "test_every_roadmap_link_names_a_file_in_the_index",
    "src": "tools/dbt/tests/test_roadmap_split.py"
@@ -48220,6 +48200,7 @@
    "lib/ledstrip/include/duneos/ledring.h",
    "lib/ledstrip/include/duneos/ledring_sum.h",
    "lib/ledstrip/include/duneos/ledstrip_core.h",
+   "lib/ledstrip/include/duneos/ledstrip_stage.h",
    "lib/ledstrip/ledring.c",
    "lib/ledstrip/ledstrip_core.c",
    "lib/st7701/include/duneos/st7701.h",
@@ -48854,6 +48835,8 @@
    "tests/host/test_led_tables.c",
    "tests/host/test_ledring.c",
    "tests/host/test_ledstrip_frame.c",
+   "tests/host/test_ledstrip_stage",
+   "tests/host/test_ledstrip_stage.c",
    "tests/host/test_ledstrip_timing.c",
    "tests/host/test_libdisp.c",
    "tests/host/test_libdune_net.c",
@@ -49592,13 +49575,10 @@
    "DUNEOS_VFS_WAIT_MAX",
    "DUNEOS_VFS_WAIT_READ",
    "DUNEOS_VFS_WAIT_WRITE",
-   "DUNEOS_WDT_CHECK_MS",
    "DUNEOS_WIFI_AP_LINK_ONLY",
    "DUNEOS_WIFI_AP_MAX_STATIONS",
-   "DUNEOS_WIFI_AP_OPEN",
    "DUNEOS_WIFI_SURVEY_MAX",
    "DuplicateReleaseBoard",
-   "EARLY_WARNING_BYTES",
    "EF_RISCV_FLOAT_ABI_MASK",
    "ELF_CORPUS_EXPECTED_CASES",
    "ELF_CORPUS_EXPECTED_XFAILS",
@@ -50422,6 +50402,7 @@
    "ledring_params_check",
    "ledring_params_default",
    "ledstrip_estimate_ma",
+   "ledstrip_stage_format",
    "ledstrip_trig_release",
    "ledstrip_write_pixels",
    "ledtrig_input_kick_service",
@@ -51859,6 +51840,7 @@
    "test_empty_directory",
    "test_empty_environment_is_an_empty_block",
    "test_empty_output_matches_nothing",
+   "test_empty_run_is_zero",
    "test_empty_topology_has_no_label",
    "test_encode_then_decode_returns_the_same_key",
    "test_end_screen_on_a_keyboard_is_any_key",
@@ -52575,6 +52557,7 @@
    "test_no_other_system_bin_holds_it",
    "test_no_other_tracked_file_carries_the_version_literal",
    "test_no_out_pointer_is_fine",
+   "test_no_overflow_on_long_runs",
    "test_no_peripheral_hal_is_unconditional_beyond_the_headless_set",
    "test_no_permission_decodes_to_nothing",
    "test_no_pin_and_no_transport_stages_no_safe_init",

@@ -240,7 +240,7 @@ permission bit like `LEDSTRIP_GET_INFO`:
 | --- | --- | --- |
 | `LEDSTRIP_SET_TRIGGER` | `0x02` | `const duneos_ledstrip_trigger_t *` (108 B): mode (none, comet, wheel, gauge, rainbow, ambient), ambient effect, speed, intensity, peak level and a 16-entry linear palette; `ENOTSUP` for a mode other than none on a strip with no ring, `EINVAL` for an unknown mode or effect, `EFAULT` for a bad pointer; restarts the ring from its reference position |
 | `LEDSTRIP_GET_TRIGGER` | `0x03` | `duneos_ledstrip_trigger_t *`: the policy in force, plus the read-only `frames` counter (frames the trigger has sent since boot) and `claimed` flag |
-| `LEDSTRIP_GET_FRAME` | `0x04` | `duneos_ledstrip_frame_t *` (52 B): the last frame sent by anyone, R,G,B per pixel after the board's limits |
+| `LEDSTRIP_GET_FRAME` | `0x04` | `duneos_ledstrip_frame_t *` (60 B): the last frame sent by anyone, R,G,B per pixel after the board's limits, and where its time went (`emit_us`, `queue_us`, `wait_us`) |
 
 ## When to bump
 
