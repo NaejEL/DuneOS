@@ -142,7 +142,7 @@ Never take `.knowledge/**` hunks or anything under `apps/user/bala/**` from thes
      - an `addr` outside 0x08..0x77.
    - The IMU library (`sdk/imu/lib<type>.c`) and any mounting or axis keys belong to BALA-01 (D6).
 7. **`profiles/m5stack-core-default/profile.yaml`:**
-   - `apps_flash`: uart_shell, ls, cat, free, klog, ps, reboot, kill, stop, start, services, gpio, i2c, battery, btn_gpio, battery_daemon, launcher, settings, splash, gfx_demo, snake, tetris, waves, hello_world, test_fb, wifi_daemon, iw, ifconfig, ping, wifiscan.
+   - `apps_flash`: uart_shell, ls, cat, free, klog, ps, reboot, kill, stop, start, services, sd, gpio, i2c, battery, btn_gpio, battery_daemon, launcher, settings, splash, gfx_demo, snake, tetris, waves, hello_world, test_fb, wifi_daemon, iw, ifconfig, ping, wifiscan.
    - `init_flash`: uart_shell, btn_gpio, battery_daemon, launcher, all `restart: always`.
    - `apps_sd` and `init_sd` are empty.
    - No WiFi credential anywhere.
