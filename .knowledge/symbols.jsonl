@@ -1027,7 +1027,7 @@
 {"id": "apps/user/bala/bala.c::function::on_intent", "kind": "function", "lang": "cpp", "line": 240, "name": "on_intent", "path": "apps/user/bala/bala.c", "signature": "static void on_intent(const duneos_intent_t *it, const bala_run_snap_t *s, uint32_t now_ms)"}
 {"id": "apps/user/bala/bala.c::function::run_probe", "kind": "function", "lang": "cpp", "line": 285, "name": "run_probe", "path": "apps/user/bala/bala.c", "signature": "static int run_probe(int argc, char **argv)"}
 {"id": "apps/user/bala/bala.c::function::app_main", "kind": "function", "lang": "cpp", "line": 300, "name": "app_main", "path": "apps/user/bala/bala.c", "signature": "void app_main(void)"}
-{"id": "apps/user/bala/bala.c::type::timeval", "kind": "type", "lang": "cpp", "line": 352, "name": "timeval", "path": "apps/user/bala/bala.c", "signature": "struct timeval tv = { 0, (long)wait_ms * 1000L };"}
+{"id": "apps/user/bala/bala.c::type::timeval", "kind": "type", "lang": "cpp", "line": 351, "name": "timeval", "path": "apps/user/bala/bala.c", "signature": "struct timeval tv = { 0, (long)wait_ms * 1000L };"}
 {"id": "apps/user/bala/bala_cli.c::macro::WATCH_MAX_S", "kind": "macro", "lang": "cpp", "line": 7, "name": "WATCH_MAX_S", "path": "apps/user/bala/bala_cli.c", "signature": "#define WATCH_MAX_S   600"}
 {"id": "apps/user/bala/bala_cli.c::macro::TIMING_MAX", "kind": "macro", "lang": "cpp", "line": 8, "name": "TIMING_MAX", "path": "apps/user/bala/bala_cli.c", "signature": "#define TIMING_MAX    5000"}
 {"id": "apps/user/bala/bala_cli.c::macro::WATCH_STEP_MS", "kind": "macro", "lang": "cpp", "line": 9, "name": "WATCH_STEP_MS", "path": "apps/user/bala/bala_cli.c", "signature": "#define WATCH_STEP_MS 100"}

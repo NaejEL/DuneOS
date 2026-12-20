@@ -304,9 +304,6 @@ void app_main(void)
     int argc = duneos_bin_args(abuf, sizeof(abuf), &cwd, argv, 8);
     s_hw.base_fd = -1;
 
-    signal(SIGTERM, on_signal);
-    signal(SIGINT, on_signal);
-
     if (argc >= 2) {
         if (!bala_cli_is_probe(argc, argv)) {
             say("usage: bala [probe [--watch <s>] [--timing <n>]]\r\n");
@@ -315,6 +312,8 @@ void app_main(void)
         duneos_exit(run_probe(argc, argv));
     }
 
+    signal(SIGTERM, on_signal);
+    signal(SIGINT, on_signal);
     load_conf();
 
     int rc = bala_hw_open(&s_hw);

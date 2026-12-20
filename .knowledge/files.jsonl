@@ -164,7 +164,7 @@
 {"lang": "cpp", "lines": 293, "path": "apps/user/audio_player/audio_player.c", "sha256": "25b3c1aafee08be56e9d7a948e5b0e317ccf84c6317fbdfa040e34a6e7e59468", "size": 8750}
 {"lang": "yaml", "lines": 27, "path": "apps/user/audio_player/duneos.yaml", "sha256": "4fc31c611d1c3a81185a25d9bc48b5fbecad67e8cff9b3618d405b8a3b8d3cfd", "size": 877}
 {"lang": "other", "lines": 0, "path": "apps/user/audio_player/icon.svg", "sha256": "d71d55f7136199e8d0e265ff2e53583e8d8b883b180a926921c438c21576e3fb", "size": 183}
-{"lang": "cpp", "lines": 412, "path": "apps/user/bala/bala.c", "sha256": "98c0f14b961c8904d034ee94704e8396ddf7432ff25626ad29dfb8cd9d300290", "size": 13109}
+{"lang": "cpp", "lines": 411, "path": "apps/user/bala/bala.c", "sha256": "5846fc7d86c0c730abb20f72ddd4e859e5be0904625354ec999072614391a7fe", "size": 13108}
 {"lang": "cpp", "lines": 114, "path": "apps/user/bala/bala_cli.c", "sha256": "8bc168d387543e8fd2c2b1d5b804820a1bd9023ee73a38b5d0bba3dc94101eae", "size": 3612}
 {"lang": "cpp", "lines": 32, "path": "apps/user/bala/bala_cli.h", "sha256": "48e4cb2b1d043627deed55bbf24372a1a01da54bf9bd98e330174c27a22874ee", "size": 1191}
 {"lang": "cpp", "lines": 70, "path": "apps/user/bala/bala_cmd.c", "sha256": "024f7a7b599af81ef282344da73aa9c9408872f6d02967638dc6344b83eca359", "size": 2074}
