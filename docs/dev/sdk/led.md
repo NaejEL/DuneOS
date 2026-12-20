@@ -315,38 +315,38 @@ The constant data of `sdk/led` is the tables (sRGB to linear 512 B, 8-bit gamma 
 
 Run `ledbench math` on a board to get its own figures: one `bench <function> ns_per_px=<n>` line for the arithmetic, blending, HSV, palette, noise, output and blur functions, and one `bench fx <effect> ns_per_px=<n>` line for every effect, each timed over at least 100 000 pixel operations. `ledbench frames N` and `ledbench capped N` report the frame rate the node reaches uncapped and under the default cap (`frames` adds a `ledstrip stages` line: the mean time per frame of the limits and wire reorder, of queueing the symbols on the transmitter, of waiting for the last pulse and the latch, and of the whole bench loop, read from `LEDSTRIP_GET_FRAME`), and `ledbench cap` shows the current budget at work on a full-white frame.
 
-`ledbench math` prints nanoseconds per pixel (`ns_per_px`); multiply by the CPU clock in GHz (240 MHz on the ESP32-S3, so 0.24) to get cycles per pixel. The benchmark sleeps between batches of pixels and leaves the sleep out of the figure, so the other tasks keep running during the run. Start it with `run ledbench math`: `ledbench` is a user app on the SD card, and only `run` searches `/sd/apps`.
+`ledbench math` prints nanoseconds per pixel (`ns_per_px`); multiply by the CPU clock in GHz (240 MHz on the ESP32-S3, so 0.24; the M5Stack Core's sdkconfig sets `CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ=160`, so 0.16) to get cycles per pixel. The benchmark sleeps between batches of pixels and leaves the sleep out of the figure, so the other tasks keep running during the run. Start it with `run ledbench math`: `ledbench` is a user app on the SD card, and only `run` searches `/sd/apps`.
 
-| Function | T-Embed ns per pixel | T-Embed cycles per pixel at 240 MHz | CardPuter ns per pixel | CardPuter cycles per pixel at 240 MHz | M5Stack Core ns per pixel | M5Stack Core cycles per pixel at the clock of its sdkconfig |
+| Function | T-Embed ns per pixel | T-Embed cycles per pixel at 240 MHz | CardPuter ns per pixel | CardPuter cycles per pixel at 240 MHz | M5Stack Core ns per pixel | M5Stack Core cycles per pixel at 160 MHz |
 |---|---|---|---|---|---|---|
-| `led_scale8` | 250 | 60 | within 5% of the T-Embed's | within 5% of the T-Embed's | not yet measured | not yet measured |
-| `led_blend_rgb8` | 971 | 233 | within 5% of the T-Embed's | within 5% of the T-Embed's | not yet measured | not yet measured |
-| `led_blend_rgb16` | 3047 | 731 | within 5% of the T-Embed's | within 5% of the T-Embed's | not yet measured | not yet measured |
-| `led_blend_oklab` | 36652 | 8796 | 37529 | 9007 | not yet measured | not yet measured |
-| `led_hsv8_to_rgb8_rainbow` | 783 | 188 | within 5% of the T-Embed's | within 5% of the T-Embed's | not yet measured | not yet measured |
-| `led_hsv16_to_rgb16` | 572 | 137 | within 5% of the T-Embed's | within 5% of the T-Embed's | not yet measured | not yet measured |
-| `led_palette16_get` | 3094 | 743 | within 5% of the T-Embed's | within 5% of the T-Embed's | not yet measured | not yet measured |
-| `led_palette16_get16` | 3163 | 759 | within 5% of the T-Embed's | within 5% of the T-Embed's | not yet measured | not yet measured |
-| `led_noise8_2d` | 6587 | 1581 | 6879 | 1651 | not yet measured | not yet measured |
-| `led_output` | 1232 | 296 | 1265 | 304 | not yet measured | not yet measured |
-| `led_blur1d` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx solid` | 216 | 52 | within 5% of the T-Embed's | within 5% of the T-Embed's | not yet measured | not yet measured |
-| `fx breathe` | 246 | 59 | within 5% of the T-Embed's | within 5% of the T-Embed's | not yet measured | not yet measured |
-| `fx blink` | 218 | 52 | within 5% of the T-Embed's | within 5% of the T-Embed's | not yet measured | not yet measured |
-| `fx rainbow` | 233 | 56 | within 5% of the T-Embed's | within 5% of the T-Embed's | not yet measured | not yet measured |
-| `fx rainbow_cycle` | 584 | 140 | within 5% of the T-Embed's | within 5% of the T-Embed's | not yet measured | not yet measured |
-| `fx wipe` | 252 | 60 | within 5% of the T-Embed's | within 5% of the T-Embed's | not yet measured | not yet measured |
-| `fx theater_chase` | 278 | 67 | within 5% of the T-Embed's | within 5% of the T-Embed's | not yet measured | not yet measured |
-| `fx scanner` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx comet` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx twinkle` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx sparkle` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx fire` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx meteor` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx gradient` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx palette_flow` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx level` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx status` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `led_scale8` | 250 | 60 | within 5% of the T-Embed's | within 5% of the T-Embed's | 288 | 46 |
+| `led_blend_rgb8` | 971 | 233 | within 5% of the T-Embed's | within 5% of the T-Embed's | 1150 | 184 |
+| `led_blend_rgb16` | 3047 | 731 | within 5% of the T-Embed's | within 5% of the T-Embed's | 3122 | 500 |
+| `led_blend_oklab` | 36652 | 8796 | 37529 | 9007 | 40239 | 6438 |
+| `led_hsv8_to_rgb8_rainbow` | 783 | 188 | within 5% of the T-Embed's | within 5% of the T-Embed's | 879 | 141 |
+| `led_hsv16_to_rgb16` | 572 | 137 | within 5% of the T-Embed's | within 5% of the T-Embed's | 654 | 105 |
+| `led_palette16_get` | 3094 | 743 | within 5% of the T-Embed's | within 5% of the T-Embed's | 3224 | 516 |
+| `led_palette16_get16` | 3163 | 759 | within 5% of the T-Embed's | within 5% of the T-Embed's | 3310 | 530 |
+| `led_noise8_2d` | 6587 | 1581 | 6879 | 1651 | 7085 | 1134 |
+| `led_output` | 1232 | 296 | 1265 | 304 | 1316 | 211 |
+| `led_blur1d` | not yet measured | not yet measured | not yet measured | not yet measured | 490 | 78 |
+| `fx solid` | 216 | 52 | within 5% of the T-Embed's | within 5% of the T-Embed's | 270 | 43 |
+| `fx breathe` | 246 | 59 | within 5% of the T-Embed's | within 5% of the T-Embed's | 292 | 47 |
+| `fx blink` | 218 | 52 | within 5% of the T-Embed's | within 5% of the T-Embed's | 269 | 43 |
+| `fx rainbow` | 233 | 56 | within 5% of the T-Embed's | within 5% of the T-Embed's | 282 | 45 |
+| `fx rainbow_cycle` | 584 | 140 | within 5% of the T-Embed's | within 5% of the T-Embed's | 672 | 108 |
+| `fx wipe` | 252 | 60 | within 5% of the T-Embed's | within 5% of the T-Embed's | 307 | 49 |
+| `fx theater_chase` | 278 | 67 | within 5% of the T-Embed's | within 5% of the T-Embed's | 332 | 53 |
+| `fx scanner` | not yet measured | not yet measured | not yet measured | not yet measured | 2963 | 474 |
+| `fx comet` | not yet measured | not yet measured | not yet measured | not yet measured | 2976 | 476 |
+| `fx twinkle` | not yet measured | not yet measured | not yet measured | not yet measured | 3506 | 561 |
+| `fx sparkle` | not yet measured | not yet measured | not yet measured | not yet measured | 396 | 63 |
+| `fx fire` | not yet measured | not yet measured | not yet measured | not yet measured | 5883 | 941 |
+| `fx meteor` | not yet measured | not yet measured | not yet measured | not yet measured | 3392 | 543 |
+| `fx gradient` | not yet measured | not yet measured | not yet measured | not yet measured | 6969 | 1115 |
+| `fx palette_flow` | not yet measured | not yet measured | not yet measured | not yet measured | 4003 | 640 |
+| `fx level` | not yet measured | not yet measured | not yet measured | not yet measured | 3436 | 550 |
+| `fx status` | not yet measured | not yet measured | not yet measured | not yet measured | 291 | 47 |
 
 OKLab is the costly path. The 8-bit and linear paths remain for code that cannot afford it.
 
