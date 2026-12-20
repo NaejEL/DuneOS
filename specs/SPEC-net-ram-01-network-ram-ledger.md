@@ -280,3 +280,57 @@ Not in scope: every bspgen-generated file (`sdkconfig.board`, `board_config.h`, 
 - Q11 — (orchestrator, 2026-12-20, after round 1) M5 Core figures and other boards' kernel builds.
   Decision: build the M5 Core (and any other board whose figure is needed) in a scratch worktree under `/home/naej/repos/DuneOS.harness-wt/_tmp/wt/<name>` (never under `/tmp`), with its own `.duneos_board`; remove it when done. The M5 Core is connected on `/dev/ttyUSB0`: a measured figure from it is better than an estimate, and an estimate for a connected board does not pass. The AP-mode largest-block check must fail, not pass, when the board declares AP and no figure exists (Q5). Kernel builds of the boards nobody measures (Guition, kincony) are left to CI.
   Addendum (orchestrator, after round 3): the orchestrator prepared `/home/naej/repos/DuneOS.harness-wt/_tmp/wt/m5core-ram` (submodules filled, `.duneos_board` = `m5stack-core`, kernel built in `build-m5stack-core/` at the branch head `829a768c`). The Builder reads the M5 Core static figures from that build's map; if the branch code changes a measured component after that commit, it runs `git -C <wt> checkout --detach <new head>` then `python3 tools/dbt.py flash kernel --build-only` from that worktree. Never create, copy into or remove a worktree: the orchestrator owns that one and removes it after the merge.
+
+## Board run of 2026-12-20 (orchestrator)
+
+Commit flashed: `ecb4eb1f` (kernel, sysbin, SD apps of `cardputer-full` and `m5stack-core-default`; `test_netmem` and `ap_smoke` side-loaded on the CardPuter's card). `b8ab1981`, the head when this record was written, changes only `tools/dbt/netledger.py` after it, so the images are the same. The T-Embed was the peer, running NET-FIX-01's `679f67fd` with `test_netmem` (`ecb4eb1f`) on its card. Logs (SSID/BSSID lines dropped, MACs masked) under `/home/naej/repos/DuneOS.harness-wt/_tmp/m5run/` (`nr-*`, script copies under `scripts/`). AC14 changed no default (`git diff origin/main -- sdkconfig.defaults boards/*/board.yaml` is empty; only the `ram_budget.yaml` files differ), so AC21 does not apply.
+
+Not run, on purpose:
+- **Every "station joins the open test AP" point** (AC17 point 5, AC19's station `GET /`). `iw join` writes the joining board's saved-network file (`apps/system/bin/iw/iw.c:6,183`, `known_yaml_save`), and this run may not write that file. `net_ram_peer.yaml` needs a station that joins without saving the network, or a non-DuneOS station.
+- **Every M5 Core station point.** The M5 has no saved network.
+- **Every M5 Core AP and `test_netmem` point.** `m5stack-core-default` ships neither `ap_smoke` nor `test_netmem` in flash, and the M5 has no SD card, so neither can be loaded without changing the profile.
+
+Script problems found (the copies under `scripts/` work around them):
+- `start ap_smoke …` does not start the AP. `start` only restarts a stopped service. Use `run -b ap_smoke net-ram-test --open` in `net_ram_baseline.yaml` and `net_ram_tune.yaml`.
+- `test_netmem sink 5601 400` (the peer step of `net_ram_units.yaml` and `net_ram_tune.yaml`) prints the usage and exits 1, because `PROBE_MAX_SECONDS` is 120 (`probe_core.h:15`). The peer has to run `sink 5601 120` (or `0`) around the board's conns and source steps.
+- On `cardputer-full`, `wifi_daemon` is not a boot service. `iw reconnect` needs `run -b wifi_daemon` first.
+- About one `run -b ap_smoke` in five reports "timed out": the WiFi blob's console lines overwrite the shell's exit marker. It is the same runner problem as in NET-FIX-01's run, and the AP is up each time.
+
+| AC | Board | Result | Figures |
+| --- | --- | --- | --- |
+| AC17 | CardPuter | Points 1-4 measured; point 5 PENDING (see above); **point 6 FAIL** | 2 runs, `nr-cp-baseline-{1,2}.log`, internal free / largest:<br>1. idle, no WiFi: 132420 / 90112 (run 2: 132400).<br>2. `wlan0` associated, idle, `wifi_daemon` resident: 72052 / 31744 (72080). Station disconnected, daemon up: 74204 / 32256.<br>3. `ap0` up, open, 0 stations: 59456 / 31744 (59480).<br>4. STA+AP: 58960 / 31744 (58964); low-water 55092.<br>After `kill ap_smoke` + `iw disconnect`: 73156. After `stop wifi_daemon`: 84860 (84832).<br>Point 6 is therefore 47560 B below point 1, against a 1 KiB bound: stopping the daemon does not tear the stack down. The netmem table (last `free`): driver init −31952, lwIP start −4024, `wlan0` attach −532, `wlan0` associated −1748, `wlan0` disconnected +2156, `ap0` link up −4428, `ap0` addressed −356, `ap0` down +3452; `sockets open 0 peak 2`. The first two `free` readings after association listed only from `wlan0 attach` on: the driver-init and lwIP-start rows appeared in a later reading. Clean klog of the boot on both runs. |
+| AC17 | M5 Core | Point 1 measured; points 2-5 PENDING (see above) | 3 boots (EN reset), `nr-m5-{1,2,3}.log`. Idle: 63300 / 47104 on all 3. With `wifi_daemon` started and no saved network: 43060 / 40960 (43068, 43032). `ifconfig` lists no interface (`no default route`). The netmem table stays empty (`sockets open 0 peak 0`): the driver is never initialised, so the 20 KB is the daemon itself. After `stop wifi_daemon`: 54480 / 45056 (54480, 54444), 8820 B below idle. This idle figure is 3332 B below the 66632 measured the same day on `521c137d` (main before NET-CORE-01; NET-FIX-01 record). It is not attributed here, because main moved in between. Clean klog on all 3. |
+| AC18 | CardPuter | PASS except the AP station, PENDING | `nr-units-default-cp.log`, `nr-peer-default-*.log`. Associated idle at the start of the probe: 61360 / 31744.<br>Sockets (cost includes the first socket's one-off allocation): UDP 1/4/8 = −400 / −1132 / −2080, so **240 B per UDP socket** beyond the first; TCP 1/4/8 = −520 / −1628 / −3096, so **368 B per TCP socket**. After closing, −144 B are left (TCP: TIME_WAIT); the next start is back at 61360.<br>Established connections to the T-Embed sink: conn-1 −576, conn-2 −928, so **~360 B per connection**.<br>30 s source (CardPuter → T-Embed): 1497088 B, 49 kBps; peak drop below connected-idle 3132 B (connected-idle 60244, source-peak 57112). The spec's formula (connected-idle minus low-water) gives 9728 B, but the low-water 50516 was already 50944 before the run, so it is not this transfer's.<br>30 s sink (T-Embed → CardPuter): 136192 B, 4 kBps; −720 B at the end. The same 136192 B appears in many runs in both directions (below), which looks like a TCP stall, not a RAM limit.<br>The calibration build exists (`build-m5stack-cardputer.net-probe/sdkconfig`: `CONFIG_LWIP_STATS=y`; default `build-m5stack-cardputer/sdkconfig` and `build-m5stack-core/sdkconfig`: `# CONFIG_LWIP_STATS is not set`). Its memp/pbuf stats were not read, because no shipped command prints lwIP stats. |
+| AC18 | M5 Core | PENDING | See above (no `test_netmem` on the board, no station). |
+| AC19 | CardPuter | Measured for all 11 buildable variants; station join PENDING | One run per variant, kernel `flash kernel --net-tune <v>` at `ecb4eb1f` over the same sysbin, `nr-tune-<v>-{flash,a,c}.log` + `nr-peer-tune-<v>-*.log`. `cache_tx_4` and `tcp_win_1440` were not run: they are the baseline and `tcp_win_5760` on this board (build record above). Each variant's `sdkconfig` was checked for its value. Throughput is from one 30 s run and is dominated by the stall noted under AC18, so it ranks nothing. |
+| AC19 | M5 Core | PENDING | No station (no saved network), no `ap_smoke`/`test_netmem` on the board; the variants were not built for it. |
+| AC20 | — | PASS | `pytest tools/dbt/tests/test_net_ram_board_scripts.py`: 3 passed, including `test_the_audit_catches_each_forbidden_word` (the negative case). |
+| AC21 | — | not applicable | No default changed. |
+
+AC19, CardPuter. Free / largest are internal bytes. "In flight" is connected-idle free minus source-peak free. "TX" is CardPuter → T-Embed and "RX" is T-Embed → CardPuter, in kBps. All klogs were clean. The one failed step per run in C is the AP-start timeout described above.
+
+| Variant | Associated idle free / largest | In flight B | TX kBps | RX kBps | AP up (0 st.) free / largest | Steps passed (A; C) |
+| --- | --- | --- | --- | --- | --- | --- |
+| baseline | 72056 / 31744 | 3128 | 4 | 4 | 58772 / 31744 | 7/7; 9/9 |
+| dyn_rx_4 | 72088 / 31744 | 1568 | 15 | 4 | 59332 / 31744 | 7/7; 8/9 |
+| dyn_rx_16 | 72036 / 31744 | 2936 | 4 | 4 | 59244 / 31744 | 7/7; 8/9 |
+| static_rx_2 | **75348 / 33792** | 3132 | 4 | 4 | **62048** / 31744 | 7/7; 9/9 |
+| dyn_tx_4 | 72056 / 31744 | 3132 | 4 | 4 | 58764 / 31744 | 7/7; 9/9 |
+| tcp_win_5760 | 72076 / 31744 | 6260 | 3 | 12 | 59304 / 31744 | 7/7; 8/9 |
+| max_sockets_4 | 72216 / 31744 | 2936 | 4 | 4 | 58940 / 31744 | 7/7; 9/9 |
+| tcpip_stack_minus_1k | 73072 / 32256 | 2924 | 4 | 4 | 59776 / 31744 | 7/7; 9/9 |
+| stations_1 | 72072 / 31744 | 2932 | 21 | 4 | 58284 / 31744 | 7/7; 9/9 |
+| stations_2 | 72060 / 31744 | 3124 | 15 | 38 | 59280 / 31744 | 7/7; 8/9 |
+| ampdu_rx_on | 71956 / 31744 | 3132 | 24 | 4 | 58144 / 31744 | 7/7; 9/9 |
+
+What the table says about RAM on the CardPuter:
+- `static_rx_2` is the only knob with a large steady-state gain: +3292 B associated and +3276 B with the AP. The static RX buffers are allocated at driver init.
+- `tcpip_stack_minus_1k` gives +1016 B.
+- `dyn_rx_4` halves the in-flight peak (1568 B against 3128 B).
+- `tcp_win_5760` doubles it (6260 B).
+- The other knobs are within noise of the baseline when idle.
+- With the AP up, the largest block is 31744 B in every variant.
+
+Two things must be measured before a default is changed: whether `static_rx_2` holds up under traffic, and the throughput once the stall is understood.
+
+Static check: `dbt ram-ledger static --board m5stack-core --check` on the M5 build at `ecb4eb1f` passes, and the netmem unit is 340 B of DRAM.

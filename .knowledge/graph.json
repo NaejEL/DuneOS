@@ -20081,6 +20081,11 @@
    "src": "specs/SPEC-net-ram-01-network-ram-ledger.md"
   },
   {
+   "count": 1,
+   "dst": "test_the_audit_catches_each_forbidden_word",
+   "src": "specs/SPEC-net-ram-01-network-ram-ledger.md"
+  },
+  {
    "count": 2,
    "dst": "DUNEOS_WIFI_AP_LINK_ONLY",
    "src": "specs/SPEC-net-svc-01-network-mode-and-web-services.md"
