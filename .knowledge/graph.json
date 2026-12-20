@@ -18677,6 +18677,41 @@
   },
   {
    "count": 1,
+   "dst": "BATTERY_DISCHARGING",
+   "src": "specs/SPEC-led-02-bala-status-bars.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_APP_TASK_PRIORITY",
+   "src": "specs/SPEC-led-02-bala-status-bars.md"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_LEDSTRIP_DEV",
+   "src": "specs/SPEC-led-02-bala-status-bars.md"
+  },
+  {
+   "count": 1,
+   "dst": "ESP32_STRAPPING_PINS",
+   "src": "specs/SPEC-led-02-bala-status-bars.md"
+  },
+  {
+   "count": 2,
+   "dst": "LED_STRIP_MAX_PIXELS",
+   "src": "specs/SPEC-led-02-bala-status-bars.md"
+  },
+  {
+   "count": 1,
+   "dst": "bala_run_set_enabled",
+   "src": "specs/SPEC-led-02-bala-status-bars.md"
+  },
+  {
+   "count": 1,
+   "dst": "ui_statusbar_top_poll",
+   "src": "specs/SPEC-led-02-bala-status-bars.md"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_APP_TASK_PRIORITY",
    "src": "specs/SPEC-led-fix-01-ledbench-board-run.md"
   },
@@ -48182,6 +48217,7 @@
    "specs/SPEC-launcher-03-core-and-fronts.md",
    "specs/SPEC-launcher-speed-01.md",
    "specs/SPEC-led-01-addressable-leds.md",
+   "specs/SPEC-led-02-bala-status-bars.md",
    "specs/SPEC-led-fix-01-ledbench-board-run.md",
    "specs/SPEC-leg-01-harden-elf-validation.md",
    "specs/SPEC-leg-04-calloc-overflow.md",
