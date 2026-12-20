@@ -130,7 +130,7 @@ is irrelevant: it is never an immediate.
 ## What stalls app code: the cache-suspended windows
 
 On the T-Embed `psram_kernel_exec: flash` builds with `CONFIG_SPIRAM_FETCH_INSTRUCTIONS=n`
-and `CONFIG_SPIRAM_RODATA=n` (`tools/duneos-bspgen.py:1171-1183`; ROADMAP §4bis, PSRAM-01),
+and `CONFIG_SPIRAM_RODATA=n` (`tools/duneos-bspgen.py:1171-1183`; `project/roadmap/delivered.md` §4bis, PSRAM-01),
 so `SPI_FLASH_CACHE_NO_DISABLE` is false
 (`esp-idf/components/spi_flash/spi_flash_os_func_app.c:32`). Every SPI1 flash operation then
 runs `spi_flash_disable_interrupts_caches_and_other_cpu()`: the other CPU is parked in
@@ -174,7 +174,7 @@ runs an app callback from an interrupt must reject PSRAM-resident code; the load
 `CONFIG_SPIRAM_FETCH_INSTRUCTIONS` plus `CONFIG_SPIRAM_RODATA` copy the *kernel's* code and
 read-only data into PSRAM at boot and run them from there (`mmu_psram_flash.c:96-129`). That
 removes the flash-write stall for the whole system. DuneOS measured the price
-(ROADMAP §4bis, PSRAM-01): an app load took 4.0 s with them on and 1.16 s with them off,
+(`project/roadmap/delivered.md` §4bis, PSRAM-01): an app load took 4.0 s with them on and 1.16 s with them off,
 because every kernel instruction then competes with app data for the PSRAM bus and the
 16 KiB instruction cache. `psram_kernel_exec: flash` is therefore the T-Embed's setting.
 

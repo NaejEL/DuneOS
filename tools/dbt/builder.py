@@ -185,7 +185,8 @@ def skip_reason(exc: Exception, board_cfg: dict) -> str:
     return f"{exc} [no board selected — see the .duneos_board warning]"
 
 
-DBT_ONLY_FIELDS = ("optional_capabilities", "description", "heap_size_psram", "stack_size_psram")
+DBT_ONLY_FIELDS = ("optional_capabilities", "description", "heap_size_psram", "stack_size_psram",
+                   "data")
 
 
 def embedded_manifest(manifest: dict, arch: str, board_cfg: dict | None = None) -> dict:
@@ -443,10 +444,14 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
     # Compile the app + SDK sources first — this produces the .ci files the
     # stack analysis needs. The manifest (which carries the computed stack) is
     # generated and compiled afterwards, once we know the size.
+    # The app's own name, for DUNEOS_SHARE_PATH. Never reaches the libdune archive,
+    # whose cache key is the flag set alone.
+    name_define = f"-DDUNEOS_APP_NAME={json.dumps(str(manifest['name']))}"
     objects = []
     for src in sources:
         obj = build_dir / (src.stem + ".o")
-        compile_cmd = [str(cc)] + cflags + includes + stack_flags + ["-c", str(src), "-o", str(obj)]
+        compile_cmd = ([str(cc)] + cflags + [name_define] + includes + stack_flags
+                       + ["-c", str(src), "-o", str(obj)])
         print(f"  CC  {src.name}")
         try:
             run(compile_cmd)

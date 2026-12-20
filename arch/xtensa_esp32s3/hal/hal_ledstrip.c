@@ -1,4 +1,5 @@
 #include "duneos/hal_ledstrip.h"
+#include "duneos/hal_time.h"
 #include "duneos/ledstrip_core.h"
 
 #include "driver/rmt_encoder.h"
@@ -101,17 +102,30 @@ int duneos_hal_ledstrip_claim(unsigned id, int pin, unsigned chip)
     return 0;
 }
 
-int duneos_hal_ledstrip_send(unsigned id, const uint8_t *wire, size_t len, uint32_t timeout_ms)
+static uint16_t span_us(uint64_t from, uint64_t to)
+{
+    uint64_t d = to - from;
+    return d > UINT16_MAX ? UINT16_MAX : (uint16_t)d;
+}
+
+int duneos_hal_ledstrip_send(unsigned id, const uint8_t *wire, size_t len, uint32_t timeout_ms,
+                             duneos_hal_ledstrip_times_t *times)
 {
     if (id >= DUNEOS_HAL_LEDSTRIP_MAX || !wire || len == 0) return -EINVAL;
     strip_hw_t *hw = &s_hw[id];
     if (!hw->chan) return -EINVAL;
 
     const rmt_transmit_config_t tx = { .loop_count = 0, .flags.queue_nonblocking = 1 };
+    uint64_t t0 = duneos_hal_monotonic_us();
     esp_err_t err = rmt_transmit(hw->chan, hw->enc, wire, len, &tx);
+    uint64_t t1 = duneos_hal_monotonic_us();
     if (err != ESP_OK) return to_errno(err);
 
     err = rmt_tx_wait_all_done(hw->chan, timeout_ms > INT32_MAX ? INT32_MAX : (int)timeout_ms);
+    if (times) {
+        times->queue_us = span_us(t0, t1);
+        times->wait_us = span_us(t1, duneos_hal_monotonic_us());
+    }
     if (err == ESP_ERR_TIMEOUT) {
         /* A frame still in flight would make the next transmit fail or wait; a
          * disable/enable cycle drops it so the strip can be written again. */

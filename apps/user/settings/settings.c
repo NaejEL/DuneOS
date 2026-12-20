@@ -25,6 +25,7 @@
 #include <sys/time.h>
 
 #include "duneos/backlight.h"
+#include "duneos/board.h"
 #include "duneos/gfx.h"
 #include "duneos/ui.h"
 #include "duneos/dlog.h"
@@ -59,7 +60,8 @@ extern int duneos_fs_info(const char *path, uint64_t *total, uint64_t *freeb);
 #define STATUS_LEN   72
 #define TITLE_LEN    40
 
-enum { MODE_LIST, MODE_PANEL, MODE_MENU, MODE_THEME, MODE_WALL, MODE_BRIGHTNESS, MODE_INPUT };
+enum { MODE_LIST, MODE_PANEL, MODE_MENU, MODE_THEME, MODE_WALL, MODE_BRIGHTNESS, MODE_INPUT,
+       MODE_LEDRING };
 enum { ACT_OPEN_WIFI, ACT_RESTART, ACT_SD_EJECT, ACT_SD_REMOUNT, ACT_SD_FORMAT,
        ACT_SD_FORMAT_GO };
 
@@ -93,6 +95,8 @@ typedef struct {
     int            isel, itop;  /* Input panel cursor and window */
     int            cur[SM_IN_GROUPS];   /* stored choice of each input pref */
     input_topology_t board;     /* the board's own, before the input prefs */
+    int            lsel;        /* LED ring panel cursor */
+    led_ring_cfg_t lr;          /* its settings, read from the prefs when the panel opens */
     int            wsel, wtop;  /* Wallpaper panel cursor and window */
     int            nwall;
     char         (*wall)[SM_WALL_NAME_MAX]; /* heap, only while the panel is open */
@@ -145,6 +149,9 @@ static void read_caps(app_t *a)
     a->caps.wifi_state   = exists(AMBIENT_WIFI_PATH);
     a->caps.sd_available = duneos_vfs_sd_available();
     a->caps.sdctl        = exists(SDCTL_PATH);
+#ifdef DUNEOS_LEDRING_DEV
+    a->caps.led_ring     = true;
+#endif
     a->caps.wifi_app     = find_app("wifi", a->wifi_path, PATH_LEN) == 0;
     int fd = backlight_open();
     if (fd >= 0) {
@@ -475,6 +482,24 @@ static void input_reapply(app_t *a)
                              sm_in_value(SM_IN_HOLD, a->cur[SM_IN_HOLD]));
 }
 
+/* ----- LED ring ---------------------------------------------------------------- */
+
+#ifdef DUNEOS_LEDRING_DEV
+static void lr_load(app_t *a)
+{
+    led_ring_cfg_load(&a->lr);
+}
+
+/* The kernel holds every theme's palette: this app names the theme and links no colour engine. */
+static void lr_apply(app_t *a)
+{
+    (void)led_ring_apply(DUNEOS_LEDRING_DEV, &a->lr, led_ring_theme_index());
+}
+#else
+static void lr_load(app_t *a) { (void)a; }
+static void lr_apply(app_t *a) { (void)a; }
+#endif
+
 /* ----- drawing ---------------------------------------------------------------- */
 
 /* Names the board's own controls (INPUT-02). `verb` NULL leaves VALIDATE out. */
@@ -629,6 +654,30 @@ static void draw_brightness(app_t *a)
     else              hint(a, "save", "back");
 }
 
+#ifdef DUNEOS_LEDRING_DEV
+static void draw_ledring(app_t *a)
+{
+    const ui_theme_t *th = ui_theme(a->ui);
+    int pad = th->pad;
+    gfx_rect(a->g, 0, a->bar_h, a->sw, a->body_h, th->bg);
+
+    int ids[SM_LR_ROWS];
+    int cnt = sm_lr_rows(&a->lr, ids);
+    for (int i = 0; i < cnt && i < panel_rows(a); i++) {
+        char line[VAL_LEN];
+        sm_lr_row(ids[i], &a->lr, line, sizeof(line));
+        int sel = i == a->lsel;
+        ui_label(a->ui, pad, a->bar_h + pad + i * a->row_h, a->sw - 2 * pad, line,
+                 UI_ALIGN_LEFT, sel ? th->accent_fg : th->fg, sel ? th->accent : th->bg);
+    }
+    if (a->status[0]) ui_statusbar(a->ui, a->status);
+    else              hint(a, "change", "back");
+}
+
+#else
+static void draw_ledring(app_t *a) { (void)a; }
+#endif
+
 static void draw_menu(app_t *a)
 {
     ui_action_menu_draw(a->ui, &a->menu);
@@ -649,6 +698,8 @@ static void draw_screen(gfx_ctx_t *g, void *user)
         draw_theme(a);
     } else if (a->mode == MODE_INPUT) {
         draw_input(a);
+    } else if (a->mode == MODE_LEDRING) {
+        draw_ledring(a);
     } else if (a->mode == MODE_WALL) {
         draw_wall(a);
     } else if (a->mode == MODE_BRIGHTNESS) {
@@ -760,6 +811,15 @@ static void open_panel(app_t *a, int panel)
         a->tsel = cur < 0 ? 0 : cur;
         a->status[0] = '\0';
         a->mode = MODE_THEME;
+        draw_all(a);
+        return;
+    }
+    if (panel == SM_LEDRING) {
+        lr_load(a);
+        a->lsel = 0;
+        a->status[0] = '\0';
+        lr_apply(a);
+        a->mode = MODE_LEDRING;
         draw_all(a);
         return;
     }
@@ -905,6 +965,10 @@ static void theme_intent(app_t *a, const duneos_intent_t *it)
         if (rc == 0) {
             ui_theme_t t = ui_theme_from_def(&def);
             ui_set_theme(a->ui, &t);
+            if (a->caps.led_ring) {
+                lr_load(a);
+                lr_apply(a);
+            }
         }
         draw_all(a);
     } else if (is_move(it, &step)) {
@@ -916,6 +980,38 @@ static void theme_intent(app_t *a, const duneos_intent_t *it)
         ui_flush(a->ui);
     }
 }
+
+#ifdef DUNEOS_LEDRING_DEV
+static void ledring_intent(app_t *a, const duneos_intent_t *it)
+{
+    int step;
+    int ids[SM_LR_ROWS];
+    int cnt = sm_lr_rows(&a->lr, ids);
+    if (it->kind == INPUT_INTENT_BACK) {
+        a->mode = MODE_LIST;
+        draw_all(a);
+    } else if (it->kind == INPUT_INTENT_VALIDATE) {
+        int row = ids[a->lsel < cnt ? a->lsel : 0];
+        sm_lr_step(row, &a->lr);
+        char val[32];
+        const char *key = sm_lr_pref(row, &a->lr, val, sizeof(val));
+        sm_save_status(duneos_pref_set(key, val), a->status, STATUS_LEN);
+        lr_apply(a);
+        cnt = sm_lr_rows(&a->lr, ids);
+        if (a->lsel >= cnt) a->lsel = cnt - 1;
+        draw_all(a);
+    } else if (is_move(it, &step)) {
+        int to = a->lsel + step;
+        if (to < 0 || to >= cnt) return;
+        a->lsel = to;
+        a->status[0] = '\0';
+        draw_ledring(a);
+        ui_flush(a->ui);
+    }
+}
+#else
+static void ledring_intent(app_t *a, const duneos_intent_t *it) { (void)a; (void)it; }
+#endif
 
 static void input_intent(app_t *a, const duneos_intent_t *it)
 {
@@ -1095,6 +1191,7 @@ void app_main(void)
             else if (a->mode == MODE_PANEL) panel_intent(a, &it[i]);
             else if (a->mode == MODE_THEME) theme_intent(a, &it[i]);
             else if (a->mode == MODE_INPUT) input_intent(a, &it[i]);
+            else if (a->mode == MODE_LEDRING) ledring_intent(a, &it[i]);
             else if (a->mode == MODE_WALL)  wall_intent(a, &it[i]);
             else if (a->mode == MODE_BRIGHTNESS) brightness_intent(a, &it[i]);
             else                           menu_intent(a, &it[i]);

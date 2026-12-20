@@ -44,6 +44,22 @@ typedef enum {
     LED_STATUS_ERROR,   /* red, blinking at 2 Hz */
 } led_status_t;
 
+/* Bytes of the state header every stateful effect starts with; led_fx_state_size() of
+ * LED_FX_LEVEL is exactly this. For an app that sizes a state buffer at compile time. */
+#define LED_FX_STATE_HDR_BYTES 16u
+
+/*
+ * Effect subset. An app that renders only a few effects compiles led_fx.c from a file of its
+ * own that defines LED_FX_SUBSET as a bit mask of (1u << LED_FX_xxx) before including it:
+ * led_fx_render() then dispatches only those effects and the linker drops the rest. Without
+ * the macro nothing changes. A render of an effect outside the mask draws nothing.
+ *
+ * A subset object is smaller and not pixel-identical: breathe uses a smoothstep instead of
+ * led_sin16, level reads its palette by an 8-bit interpolation without led_palette16_get16's
+ * brightness scaling, status takes constant linear colours instead of the sRGB table, and
+ * led_fx_period_ms() is 0 for every effect but breathe. See docs/dev/sdk/led.md.
+ */
+
 /* The status effect uses color[0] instead of its own colour. */
 #define LED_FX_COLOR_OVERRIDE 0x01u
 

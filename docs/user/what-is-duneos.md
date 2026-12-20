@@ -1,7 +1,7 @@
 # What is DuneOS
 
-DuneOS is a small operating system for ESP32-S3 handheld devices — pocket
-computers like the **M5Stack CardPuter** (a tiny keyboard and a colour screen)
+DuneOS is a small operating system for Espressif microcontroller boards
+(ESP32-S3, ESP32 and ESP32-P4) — pocket computers like the **M5Stack CardPuter** (a tiny keyboard and a colour screen)
 and the **LilyGo T-Embed CC1101** (a rotary wheel, two buttons, and a sub-GHz
 radio). It also runs on boards with no screen at all. It turns a board that
 would normally run one fixed firmware into something closer to a little console:

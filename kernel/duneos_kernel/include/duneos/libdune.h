@@ -257,6 +257,41 @@ int duneos_data_path(const char *app_name, const char *file, char *out, size_t o
 int duneos_data_path_lookup(const char *app_name, const char *file, char *out, size_t outsz);
 
 /* -------------------------------------------------------------------------
+ * Read-only app data, SD first then flash
+ *
+ * `data:` in duneos.yaml installs an app's files under share/<app>/: in the
+ * sysbin as /share/<app>/ or on the SD as /sd/share/<app>/. A file on the SD
+ * overrides the one in flash. Nothing is allocated and nothing is created.
+ * An app that calls either function needs FS_READ.
+ *
+ * duneos_share_path() writes the first of /sd/share/<app>/<file> and
+ * /share/<app>/<file> that exists as a regular file. file is relative, may
+ * hold '/' separators, and no component may be empty, "." or "..".
+ *   0              path written
+ *   -ENOENT        neither exists
+ *   -EINVAL        out NULL, outsz 0, app not a single component, bad file
+ *   -ENAMETOOLONG  outsz too small for the longer of the two candidates
+ * An SD that is absent or failing (ENODEV, EIO) falls through to flash.
+ * On any non-zero return, out is the empty string.
+ *
+ * duneos_share_dir() writes the index-th of /sd/share/<app> and /share/<app>
+ * that exists as a directory (0 is the first found); -ENOENT past the end.
+ * An app lists both places and lets the SD name win.
+ *
+ * DUNEOS_SHARE_PATH() and DUNEOS_SHARE_DIR() pass the app's own name, which
+ * `dbt build` defines as DUNEOS_APP_NAME (the manifest name) for the app's
+ * sources. Without that define they expand to an undeclared identifier, so a
+ * compile outside dbt fails and the macros are not usable there.
+ * ---------------------------------------------------------------------- */
+int duneos_share_path(const char *app, const char *file, char *out, size_t outsz);
+int duneos_share_dir(const char *app, int index, char *out, size_t outsz);
+
+#define DUNEOS_SHARE_PATH(file, out, outsz) \
+    duneos_share_path(DUNEOS_APP_NAME, (file), (out), (outsz))
+#define DUNEOS_SHARE_DIR(index, out, outsz) \
+    duneos_share_dir(DUNEOS_APP_NAME, (index), (out), (outsz))
+
+/* -------------------------------------------------------------------------
  * Persisted system preferences (SETTINGS-02, ADR 054)
  *
  * /data/settings/prefs: one "key: value" per line. A key is 1-31 characters of

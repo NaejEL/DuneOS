@@ -131,12 +131,33 @@ for `dbt` and the launcher (`libappmeta`).
 | `icon_svg` | string (≤ 2 KB) | — | the app's icon as a restricted SVG, or an `icon.svg` file beside `duneos.yaml` that dbt embeds as this field (both at once is an error). `path`, `circle` and `rect` only, at most 8 shapes, ASCII, a `viewBox`; `fill` is a theme role (`cat`, `fg`, `accent`, `tile`, `border`), never RGB. dbt validates it with the device's parser and renders `/sd/share/icons/<theme>/<size>/<icon>.dr` for every theme and carousel size; `iconcache` renders what is missing on the device ([ADR 023](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/023-app-icon-assets.md)) |
 | `launchable` | bool | `true` | `false` marks a boot asset (splash) or the launcher itself so it is not a menu entry |
 | `requires` | mapping | `{}` | hardware the app needs — warned about, never hidden ([ADR 045](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/045-manifest-requires.md), [below](#the-requires-marker)) |
-| `data` | list of `{src, dst}` | — | app-dir files/dirs copied onto the SD card at `dbt deploy` (e.g. `i2cscope` scenarios → `/sd/i2cscope/`); deploy-time only |
+| `data` | list of `{src, dst?}` | — | the app's read-only data, installed under `share/<app>/`: in the sysbin as `/share/<app>/` for an app in `apps_flash`, on the SD as `/sd/share/<app>/` for an app in `apps_sd` (or one a profile lists in `data_on_sd`). dbt-only: it is not embedded in the binary. [Rules below](#the-data-field) |
 | `opens` | list of extensions | — | file-type associations (e.g. `[".scn"]`); a resolver matches a file to its handler app (ADR 026) |
 
 `validate_manifest()` type-checks `icon`, `icon_svg`, `launchable`, `category` and
 `requires`, and prints a non-fatal `WARNING` for any key it does not recognise —
 so a typo like `stak_size:` is visible without failing the build.
+
+## The `data` field
+
+`data` lists the files an app reads at run time. Each entry is `{src, dst}`:
+
+- `src` is an app-relative path, `$SDK/…` or `$ROOT/…` (resolved and bounded like `sources`).
+  It is a file, a directory (its files, recursively, keeping their relative paths) or a glob.
+  A `src` that matches nothing is an error.
+- `dst` is optional: a relative sub-directory under `share/<app>/` (default: the root of that
+  directory).
+
+dbt installs the files under `share/<app>/`, where `<app>` is the manifest `name`. The profile
+decides the place: the sysbin image for an app in `apps_flash`, the SD card for an app in `apps_sd`
+or for a flash app the profile lists in `data_on_sd`. The app finds a file with
+`duneos_share_path()`: the SD copy first, then flash ([Shipping data with your
+app](../writing-an-app.md#shipping-data-with-your-app)).
+
+These are refused, and the error says what `dst` means now: an absolute `dst`, a `dst` starting
+with `sd/` or containing `..`, a `dst` equal to the app's own name, two entries that produce the
+same file, and a `src` that matches nothing. The names `icons`, `wallpapers` and `themes.bin` are
+used directly under `share/` by the system, so an app cannot be named after one.
 
 ## The permission bitmask
 

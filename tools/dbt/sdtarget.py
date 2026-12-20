@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Callable
 
 from .constants import DUNEOS_ROOT
+from .manifest import data_owner
 
 MANIFEST_NAME = ".dbt-deploy.json"
 DEVICE_ID_VID = 0x303A
@@ -115,6 +116,10 @@ class Target:
         """The bytes of `rel` on the card. Raises DeployError when it is missing."""
         raise NotImplementedError
 
+    def _delete(self, rel: str) -> None:
+        """Remove the file `rel` from the card; a file already gone is not an error."""
+        raise NotImplementedError
+
     def _load_entries(self) -> dict:
         if self._entries is None:
             self._entries = {}
@@ -125,7 +130,10 @@ class Target:
                 for rel, e in files.items():
                     if (isinstance(e, dict) and isinstance(e.get("size"), int)
                             and isinstance(e.get("sha256"), str)):
-                        self._entries[rel] = {"size": e["size"], "sha256": e["sha256"]}
+                        kept = {"size": e["size"], "sha256": e["sha256"]}
+                        if isinstance(e.get("app"), str):
+                            kept["app"] = e["app"]
+                        self._entries[rel] = kept
             except (ValueError, UnicodeDecodeError, AttributeError):
                 self._entries = {}
         return self._entries
@@ -136,7 +144,15 @@ class Target:
         size, digest = _digest(src)
         want = {"size": size, "sha256": digest}
         card = self._card_size(rel)
-        if not self.force and entries.get(rel) == want and card == size:
+        owner = data_owner(rel)
+        if owner:
+            want["app"] = owner
+        recorded = entries.get(rel)
+        same = (recorded is not None and recorded["size"] == size
+                and recorded["sha256"] == digest)
+        if not self.force and same and card == size:
+            if owner:
+                recorded["app"] = owner
             self.skipped.append(rel)
             return "skipped"
         try:
@@ -149,6 +165,25 @@ class Target:
         entries[rel] = want
         self.sent.append(rel)
         return "sent"
+
+    def sweep_app(self, app: str, keep) -> list[str]:
+        """Remove from the card the files the deploy manifest recorded for `app` that
+        are not in `keep`, and drop them from the manifest. Never touches a file it did
+        not record, nor another app's. Returns the paths removed."""
+        entries = self._load_entries()
+        gone = []
+        for rel in sorted(r for r, e in entries.items()
+                          if e.get("app") == app and r not in keep):
+            try:
+                self._delete(rel)
+            except SendError as exc:
+                self.failed.append((rel, str(exc)))
+                print(f"  ERROR: {rel}: {exc}", file=sys.stderr)
+                continue
+            del entries[rel]
+            gone.append(rel)
+            print(f"  removed  {self.display(rel)}  (no longer shipped by {app})")
+        return gone
 
     def put_bytes(self, rel: str, data: bytes) -> str:
         """Always rewritten, never recorded in the manifest or the sent count."""
@@ -219,6 +254,20 @@ class DirTarget(Target):
         except OSError as exc:
             raise DeployError(f"cannot read {rel} from {self.root}: "
                               f"{exc.strerror or exc}") from exc
+
+    def _delete(self, rel: str) -> None:
+        path = self.root / rel
+        try:
+            path.unlink(missing_ok=True)
+        except OSError as exc:
+            raise SendError(f"cannot remove: {exc.strerror or exc}") from exc
+        for parent in path.parents:
+            if parent == self.root:
+                break
+            try:
+                parent.rmdir()
+            except OSError:
+                break
 
     def ensure_dir(self, rel: str) -> None:
         try:
@@ -316,6 +365,16 @@ class MtpTarget(Target):
                 del kids[name]
             handle = self.backend.send_file(parent, name, src)
             kids[name] = MtpEntry(handle, name, src.stat().st_size, False)
+
+        self._guard(rel, go)
+
+    def _delete(self, rel: str) -> None:
+        def go():
+            parent, name, entry = self._lookup(rel)
+            if entry is None or entry.is_folder:
+                return
+            self.backend.delete(entry.handle)
+            self._children(parent).pop(name, None)
 
         self._guard(rel, go)
 

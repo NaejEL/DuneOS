@@ -23,9 +23,22 @@ Both bench boards carry addressable LEDs (the CardPuter one, the T-Embed eight) 
 - The 3.3 V data line into 5 V LEDs, the pulse timing's tolerance and the T-Embed's pin and count are proved only on the bench, by the owner's visual checks.
 - 8-bit effects keep working (`led_rgb8_t`, `led_scale8`...), but the effect engine and the output stage are 16-bit.
 
+## Addendum — triggers
+
+The node gains three ioctls (`LEDSTRIP_SET_TRIGGER`, `GET_TRIGGER`, `GET_FRAME`) and a kernel client that animates a board's encoder ring from input events. A write open still takes the strip from it, and the power limits of decision 4 still apply to its frames. Decision 1's single opener now applies to write opens (`O_WRONLY`, `O_RDWR`) only: an `O_RDONLY` open is an observer. It claims no transmit channel, any number coexist with each other and with the writer, `write()` on one is `EBADF`, and it carries the ioctls. The colour engine moved to `lib/ledfx` so the kernel compiles the same files as `sdk/led`. See [081](081-led-triggers-input-ring.md).
+
 ## Alternatives considered
 
 - **A GPIO-only strip driver in userspace.** The timing cannot be held by a task, and the power limit would be a convention.
 - **`write()` of sRGB bytes with the gamma in the kernel.** Mixing tone curves into the node would hide what the strip receives, and an app that wants its own curve could not have it. The node takes duty, and the SDK owns the curve.
 - **A new permission bit.** Rejected for the reason above.
 - **Floating point in the SDK.** Apps are linked statically and an integer SDK gives the same result on every architecture, which the host tests assert exactly. `ledbench math` makes the cost of the fixed-point OKLab visible.
+
+## Addendum: segments and the plain ESP32 (LED-02)
+
+- **Segments are a board fact for apps; the kernel ignores them.** A strip entry may carry `segments:` (up to 8 of `name`, `start`, `len`, `reverse`, non-overlapping, inside `size`). bspgen validates them and boardgen emits `DUNEOS_LEDSTRIP_SEGMENT_COUNT` and `DUNEOS_LEDSTRIP_SEG_<NAME>_{START,LEN,REVERSE}` into the app header only; `board_config.h` is unchanged, so a bench correction of the geometry is a `board.yaml` edit.
+- **The M5Stack Core is the first plain ESP32 with a strip.** It shares `hal_ledstrip.c` with the ESP32-S3: the RMT of the plain ESP32 has 64 symbols per channel (the S3 has 48), refilled by the same encoder, and the clock divides from the 80 MHz APB to the same 20 MHz tick. No driver change was needed for the build; the first run on the board is the owner's LEG-37 session (ROADMAP "Pending board runs").
+- **An effect subset in `sdk/led`.** `led_fx.c` accepts `LED_FX_SUBSET`, a bit mask of the effects its dispatcher calls; an app compiles it from a file of its own that defines the mask (`apps/user/bala/bala_led_fx.c`: solid, breathe, level, status) and the linker drops the other thirteen. Without the macro the object is byte-identical to before (checked with the toolchain at `-Os`, `-O2` and `-Os -mlongcalls`). `LED_FX_STATE_HDR_BYTES` names the state header, and `led_fx.c` asserts it at compile time.
+- **bala holds its own 16-pixel handle, not `led_strip_t`.** This departs from the SDK's handle on purpose: `led_strip.c` is compiled once for `LED_STRIP_MAX_PIXELS` 256 and its `memset` of the handle would overrun a struct declared with 16 pixels, and linking it costs code the app cannot spare. `bala_led_dev_t` carries a 16-pixel frame, a 48-byte output buffer and one effect state per bar, and a `_Static_assert` makes it fail to compile if `LED_FX_STATE_HDR_BYTES` outgrows the per-bar state.
+- **Code budget.** With the subset, a baked gauge palette and a constant table for the backward colour, bala for the M5Stack Core grows by 4,800 B of `.text` + `.rodata` (39,719 to 44,519 B) and 48 B of `.data` + `.bss`, inside the 5,120 B and 256 B budgets (itemised in `docs/dev/sdk/led.md`). The headless modes live in the separate `bala_leds` test bin, and no OKLab code is linked into bala: the backward colour of driving is one table row per system theme accent, recomputed by a test.
+- The M5Bala's data pin is GPIO15, a strapping pin (MTDO) sampled at reset; an LED data input does not pull it, and the three cold boots of the board run check it.

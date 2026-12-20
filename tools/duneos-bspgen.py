@@ -156,8 +156,18 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
       order: grb | rgb | brg | rbg | gbr | bgr   (strips only, default grb)
       max_brightness: N      (strips only, 1..255, default 255)
       max_ma: N              (strips only, current budget, default 100)
+      ring:                  (strips only, size >= 2; the strip is a ring around the encoder)
+        around: encoder
+        offset: N            (pixel under the knob's reference, 0..size-1, default 0)
+        direction: cw|ccw    (which way pixel indices run for a clockwise turn, default cw)
                              A ws2812/sk6812 entry enables /dev/ledstrip<N>
                              (CONFIG_DUNEOS_DRV_LEDSTRIP), N in declaration order.
+      segments:              (strips only, optional, at most 8) named runs of the strip, a
+                             board fact for apps: the kernel ignores them. The first strip's
+                             go into the apps' <duneos/board.h>.
+        - { name: left, start: 0, len: 5, reverse: false }
+                             name [a-z][a-z0-9_]*, start/len inside size, no overlap; pixel 0
+                             of a segment (after reverse) is the end an app treats as its base.
 
 Requirements:
     pip install pyyaml
@@ -943,7 +953,12 @@ def _dsi_display_defines(disp: dict) -> list:
 
 LED_TYPES = ("gpio", "ws2812", "sk6812")
 LED_STRIP_TYPES = ("ws2812", "sk6812")
-LED_KEYS = ("id", "pin", "active_high", "type", "size", "order", "max_brightness", "max_ma")
+LED_KEYS = ("id", "pin", "active_high", "type", "size", "order", "max_brightness", "max_ma", "segments", "ring")
+LED_SEGMENT_KEYS = ("name", "start", "len", "reverse")
+LED_SEGMENT_MAX = 8
+LED_RING_KEYS = ("around", "offset", "direction")
+LED_RING_DIRECTIONS = ("cw", "ccw")
+LED_RING_MAX = 16     # LEDRING_MAX in lib/ledstrip/include/duneos/ledring.h
 # Values shared with lib/ledstrip/include/duneos/ledstrip_core.h (test_bspgen_leds.py compares them).
 LED_CHIP_IDS = {"ws2812": 0, "sk6812": 1}
 LED_ORDER_IDS = {"grb": 0, "rgb": 1, "brg": 2, "rbg": 3, "gbr": 4, "bgr": 5}
@@ -954,6 +969,81 @@ LED_DEFAULT_MAX_MA = 100
 
 def led_strips(board: dict) -> list:
     return [led for led in board.get("leds") or [] if led.get("type") in LED_STRIP_TYPES]
+
+
+def validate_led_segments(segments, size: int, where: str) -> None:
+    """Named runs of a strip, a board fact the apps read (the kernel ignores them)."""
+    if not isinstance(segments, list) or not segments:
+        die(f"{where}.segments must be a non-empty list, got {segments!r}.")
+    if len(segments) > LED_SEGMENT_MAX:
+        die(f"{where}.segments declares {len(segments)} segments, at most {LED_SEGMENT_MAX}.")
+    names, taken = set(), {}
+    for k, seg in enumerate(segments):
+        here = f"{where}.segments[{k}]"
+        if not isinstance(seg, dict):
+            die(f"{here} must be a mapping, got {seg!r}.")
+        unknown = sorted(str(key) for key in seg if key not in LED_SEGMENT_KEYS)
+        if unknown:
+            die(f"{here} declares unknown key(s): {', '.join(unknown)}. "
+                f"Valid: {', '.join(LED_SEGMENT_KEYS)}")
+        name = seg.get("name")
+        if not isinstance(name, str) or not re.fullmatch(r"[a-z][a-z0-9_]*", name):
+            die(f"{here}.name must match [a-z][a-z0-9_]*, got {name!r}.")
+        if name in names:
+            die(f"{here}.name {name!r} is declared twice.")
+        names.add(name)
+        start, length = seg.get("start"), seg.get("len")
+        if isinstance(start, bool) or not isinstance(start, int) or start < 0:
+            die(f"{here}.start must be a non-negative integer, got {start!r}.")
+        if isinstance(length, bool) or not isinstance(length, int) or length < 1:
+            die(f"{here}.len must be an integer >= 1, got {length!r}.")
+        if start + length > size:
+            die(f"{here}: start {start} + len {length} exceeds the strip's size {size}.")
+        if not isinstance(seg.get("reverse", False), bool):
+            die(f"{here}.reverse must be true or false, got {seg['reverse']!r}.")
+        for px in range(start, start + length):
+            if px in taken:
+                die(f"{here} overlaps segment {taken[px]!r} at pixel {px}.")
+            taken[px] = name
+
+
+def led_ring(board: dict):
+    """(index among the strips, entry) of the strip that declares `ring:`, or None."""
+    for n, led in enumerate(led_strips(board)):
+        if "ring" in led:
+            return n, led
+    return None
+
+
+def led_ring_geometry(led: dict) -> tuple:
+    ring = led["ring"]
+    return ring.get("offset", 0), ring.get("direction", "cw")
+
+
+def validate_led_ring(board: dict, led: dict, where: str) -> None:
+    ring = led["ring"]
+    if not isinstance(ring, dict):
+        die(f"{where}.ring must be a mapping, got {ring!r}.")
+    unknown = sorted(str(k) for k in ring if k not in LED_RING_KEYS)
+    if unknown:
+        die(f"{where}.ring declares unknown key(s): {', '.join(unknown)}. "
+            f"Valid: {', '.join(LED_RING_KEYS)}")
+    if ring.get("around") != "encoder":
+        die(f"{where}.ring.around must be 'encoder', got {ring.get('around')!r}.")
+    if not board.get("encoder"):
+        die(f"{where}.ring.around: the board declares no encoder: to put a ring around.")
+    size = led.get("size", 1)
+    if size < 2:
+        die(f"{where}.ring: a ring needs size of at least 2, got {size!r}.")
+    if size > LED_RING_MAX:
+        die(f"{where}.ring: a ring has at most {LED_RING_MAX} pixels (lib/ledstrip ledring.h), got {size!r}.")
+    offset = ring.get("offset", 0)
+    if isinstance(offset, bool) or not isinstance(offset, int) or not 0 <= offset < size:
+        die(f"{where}.ring.offset must be an integer in 0..{size - 1}, got {offset!r}.")
+    direction = ring.get("direction", "cw")
+    if direction not in LED_RING_DIRECTIONS:
+        die(f"{where}.ring.direction must be one of {', '.join(LED_RING_DIRECTIONS)}, "
+            f"got {direction!r}.")
 
 
 def validate_leds(board: dict, yaml_path: Path) -> None:
@@ -984,7 +1074,7 @@ def validate_leds(board: dict, yaml_path: Path) -> None:
             die(f"{where}.type must be one of {', '.join(LED_TYPES)}, got {typ!r}.{hint}")
         strip = typ in LED_STRIP_TYPES
         if not strip:
-            for key in ("size", "order", "max_brightness", "max_ma"):
+            for key in ("size", "order", "max_brightness", "max_ma", "segments", "ring"):
                 if key in led:
                     die(f"{where}.{key} is set but type is {typ!r}: only ws2812 and sk6812 take it.")
             continue
@@ -1002,8 +1092,12 @@ def validate_leds(board: dict, yaml_path: Path) -> None:
         ma = led.get("max_ma", LED_DEFAULT_MAX_MA)
         if isinstance(ma, bool) or not isinstance(ma, int) or not 1 <= ma <= 65535:
             die(f"{where}.max_ma must be an integer in 1..65535, got {ma!r}.")
+        if "segments" in led:
+            validate_led_segments(led["segments"], size, where)
         if led.get("active_high", True) is not True:
             die(f"{where}.active_high is {led['active_high']!r} on a {typ}: a strip has no polarity.")
+        if "ring" in led:
+            validate_led_ring(board, led, where)
         pin = led.get("pin")
         if isinstance(pin, bool) or not isinstance(pin, int) or pin < 0:
             die(f"{where}.pin must be a GPIO number, got {pin!r}.")
@@ -1017,6 +1111,16 @@ def validate_leds(board: dict, yaml_path: Path) -> None:
     if len(led_strips(board)) > LED_STRIP_MAX_COUNT:
         die(f"'{yaml_path}' declares more than {LED_STRIP_MAX_COUNT} addressable strips "
             f"(the kernel node table holds {LED_STRIP_MAX_COUNT}).")
+    rings = [led.get("id") for led in led_strips(board) if "ring" in led]
+    if len(rings) > 1:
+        die(f"'{yaml_path}' leds {rings[0]!r} and {rings[1]!r} both declare ring: around the "
+            f"same encoder; one encoder has one ring.")
+    if rings:
+        screen_off = (board.get("power") or {}).get("screen_off_s")
+        if not board.get("display") or isinstance(screen_off, bool) or not screen_off:
+            die(f"'{yaml_path}' leds {rings[0]!r} declares ring: but the board has no display "
+                f"with power.screen_off_s above 0: the encoder interrupt starts the ring's "
+                f"renderer through the screen-power task, which only exists then.")
 
 
 def validate(board: dict, yaml_path: Path) -> None:
@@ -1804,6 +1908,18 @@ def generate(board: dict) -> str:
                 _define(f"DUNEOS_LEDSTRIP{n}_MAX_BRIGHTNESS", led.get("max_brightness", 255)),
                 _define(f"DUNEOS_LEDSTRIP{n}_MAX_MA", led.get("max_ma", LED_DEFAULT_MAX_MA)),
             ]
+            if "ring" in led:
+                offset, direction = led_ring_geometry(led)
+                lines += [
+                    _define(f"DUNEOS_LEDSTRIP{n}_RING", 1),
+                    _define(f"DUNEOS_LEDSTRIP{n}_RING_OFFSET", offset),
+                    _define(f"DUNEOS_LEDSTRIP{n}_RING_CCW", 1 if direction == "ccw" else 0),
+                    _define("DUNEOS_LEDRING_STRIP", n),
+                    _define("DUNEOS_LEDRING_SIZE", led.get("size", 1)),
+                    _define("DUNEOS_LEDRING_OFFSET", offset),
+                    _define("DUNEOS_LEDRING_CCW", 1 if direction == "ccw" else 0),
+                ]
+                lines += board_facts.ledring_theme_defines()
         lines.append("")
 
     return "\n".join(lines)
@@ -2141,6 +2257,8 @@ def generate_sdkconfig_board(board: dict) -> str:
 
     if led_strips(board):
         lines += ["CONFIG_DUNEOS_DRV_LEDSTRIP=y", ""]
+        if led_ring(board):
+            lines += ["CONFIG_DUNEOS_LEDTRIG_INPUT=y", ""]
 
     if "ir" in board:
         lines += ["CONFIG_DUNEOS_DRV_IR=y"]

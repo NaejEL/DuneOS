@@ -84,6 +84,26 @@ What the app cannot cover: after a crash or a forced stop the base keeps its las
 The wheels stop when the robot is lifted and the app is started again and Back is pressed,
 or when the board is reset.
 
+## What the lights mean
+
+On a base with LED bars, `bala` lights them from the robot's state. The bottom of each bar is the end nearest the wheels.
+
+| State | Both bars | Top pixel |
+| --- | --- | --- |
+| Fault, failed start or unusable gains | red, blinking fast | none |
+| Fallen | amber, blinking slowly | none |
+| A wheel test running | breathing | the marker below |
+| Calibrating | breathing, theme colour | the marker below |
+| Arming | fills from the bottom as the arming time passes | the marker below |
+| Driving | each bar fills with its wheel's share of the command; forward in the theme colour, backward in the opposite hue | the marker below |
+| Balancing | tilt gauge, green at the bottom to red at the top, full at 10 degrees from the trim | the marker below |
+| Idle, motors enabled | breathing slowly | the marker below |
+| Idle, motors disabled | steady, dim | the marker below |
+
+The top pixel of each bar is a marker when it applies: red blinking when the remote connection was lost, amber blinking when the battery is at 25 % or less and discharging, steady when a remote driver is connected. Without a marker it is part of the bar.
+
+The test program `bala_leds` (in the `m5stack-core-led` image, so `bala` itself stays small) checks the lights without ever enabling the motors: `bala_leds demo [--hold <ms>]` walks the states with made-up values, and `bala_leds watch <s> [--off] [--gauge]` follows the live robot. In `bala.conf`, `leds = 0` turns the bars off (default 1) and `led_brightness = 1..100` sets their brightness in percent (default 40). If another app holds the strip, the screen shows `leds: busy` and `bala` retries every 2 seconds. The telemetry line ends with `led=<state>`. `bala_safe` darkens the bars at boot, since a reset leaves the last frame lit.
+
 ## Telemetry
 
 While running, `/tmp/bala.txt` holds one line: mode, motors, tilt, trim, heading,

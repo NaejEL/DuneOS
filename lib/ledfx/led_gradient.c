@@ -257,7 +257,7 @@ led_rgb16_t led_palette256_get(const led_rgb16_t tab[256], uint8_t index, uint8_
 
 /* ----- built-in palettes --------------------------------------------------
  * Rainbow, party, ocean, forest, cloud, lava and heat follow the colour lists of
- * FastLED's palettes of the same names (MIT, sdk/led/NOTICE.md), condensed to
+ * FastLED's palettes of the same names (MIT, lib/ledfx/NOTICE.md), condensed to
  * the stops that carry the shape. Dune and aurora are original. */
 
 static const led_gradient_stop_t pal_rainbow[] = {

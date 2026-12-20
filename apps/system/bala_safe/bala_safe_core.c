@@ -39,3 +39,10 @@ int bala_safe_run_fd(int fd, bala_safe_log_fn log)
     bala_safe_ops_t ops = { &c, fd_present, fd_stop, fd_log };
     return bala_safe_run(&ops);
 }
+
+int bala_safe_run_blank(int fd, bala_safe_log_fn log, bala_safe_blank_fn blank)
+{
+    int rc = fd >= 0 ? bala_safe_run_fd(fd, log) : 0;
+    if (blank && blank() != 0) log("bala_safe: ledstrip not blanked");
+    return rc;
+}
