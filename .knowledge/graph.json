@@ -18552,6 +18552,16 @@
   },
   {
    "count": 2,
+   "dst": "check_profile_sysbin",
+   "src": "specs/SPEC-app-data-01-app-data-in-flash-or-sd.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_data_path_lookup",
+   "src": "specs/SPEC-app-data-01-app-data-in-flash-or-sd.md"
+  },
+  {
+   "count": 2,
    "dst": "DUNEOS_DEV_MAX_DRIVERS",
    "src": "specs/SPEC-audio-01-i2s-audio.md"
   },
@@ -48742,6 +48752,7 @@
    "specs/SPEC-24-12-spidev-termios.md",
    "specs/SPEC-25-7-dbt-shell-run.md",
    "specs/SPEC-28-5-esp-idf-decoupling.md",
+   "specs/SPEC-app-data-01-app-data-in-flash-or-sd.md",
    "specs/SPEC-apps-01-app-collection-phase.md",
    "specs/SPEC-assets-01-flash-minimal-sd-assets.md",
    "specs/SPEC-audio-01-i2s-audio.md",

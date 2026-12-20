@@ -1132,6 +1132,7 @@
 {"lang": "markdown", "lines": 231, "path": "specs/SPEC-24-12-spidev-termios.md", "sha256": "c3aab8bf4c2b63db210fdc4cb50d0f7284a7fc34b88ca15992c3a159f12ce47b", "size": 28399}
 {"lang": "markdown", "lines": 244, "path": "specs/SPEC-25-7-dbt-shell-run.md", "sha256": "b1f7ce61684efa979e9d8bdf1ae0f11de97025d70bcfed2b4985e340d146073c", "size": 23343}
 {"lang": "markdown", "lines": 321, "path": "specs/SPEC-28-5-esp-idf-decoupling.md", "sha256": "6e3e79fee8023976650a8df23c39d7fd16740faa388e09313e7e3f91efdcc10f", "size": 32384}
+{"lang": "markdown", "lines": 222, "path": "specs/SPEC-app-data-01-app-data-in-flash-or-sd.md", "sha256": "4b9f6043849ea80f57e4da81a704ea0748db46bf040128d1bd2a93a01cc44437", "size": 29672}
 {"lang": "markdown", "lines": 139, "path": "specs/SPEC-apps-01-app-collection-phase.md", "sha256": "0d9cd153bbadcbc94907af21743587546e385d1d8496c7e799adc204d303dbdd", "size": 11337}
 {"lang": "markdown", "lines": 100, "path": "specs/SPEC-assets-01-flash-minimal-sd-assets.md", "sha256": "fe54b670abbf9ecd8dc7a77c93a190b94d81d131a2590275019bdd2424298665", "size": 15875}
 {"lang": "markdown", "lines": 192, "path": "specs/SPEC-audio-01-i2s-audio.md", "sha256": "d1b0d5ecb57f5a5c3e7d212906ab181c760271c5ccfd911ebb5b6a5468e3039c", "size": 24445}
