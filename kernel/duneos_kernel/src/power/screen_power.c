@@ -65,6 +65,7 @@ static void screen_power_task(void *arg)
     (void)arg;
     for (;;) {
         osal_sem_take(s_wake_sem, SCREEN_POWER_TICK_MS);
+        ledtrig_input_kick_service();
 
         drv_input_state_lock();
         screen_idle_transition_t tr = SCREEN_IDLE_NO_CHANGE;
@@ -82,6 +83,7 @@ static void screen_power_task(void *arg)
             klog_i(TAG, "screen off");
         } else if (tr == SCREEN_IDLE_TO_ON) {
             panel_on();
+            ledtrig_input_screen_on();
             klog_i(TAG, "screen on");
         }
     }

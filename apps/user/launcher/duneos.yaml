@@ -54,6 +54,9 @@ sources:
   - $SDK/image/libicon_pack.c
   - $SDK/image/libicon_pack_blit.c
   - $SDK/log/dlog.c
+  # The LED ring's policy, applied once at start (LED-RING-01): the prefs and the theme's colours go to the kernel, which builds the palette.
+  - $SDK/led/led_ring.c
+  - $SDK/led/ring_prefs.c
   # The front-end-neutral core (ADR 068): compiled into this app, never a library.
   - ../launcher_core/lc_catalog.c
   - ../launcher_core/lc_session.c

@@ -1,5 +1,5 @@
 name: settings
-version: "0.4.0"
+version: "0.5.0"
 required_abi_version: 1
 icon: settings
 permissions: 869          # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB
@@ -26,5 +26,8 @@ sources:
   - $SDK/ui/ui_action_menu_draw.c
   # Counts the remembered networks for the Network panel.
   - $SDK/net/known_yaml.c
+  # The LED ring panel: the policy helper. The kernel builds the palette, so no colour engine here.
+  - $SDK/led/led_ring.c
+  - $SDK/led/ring_prefs.c
 category: system
 description: "Panels for the board, battery, network and storage, the SD card, and the system theme."

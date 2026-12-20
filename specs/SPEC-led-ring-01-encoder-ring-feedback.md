@@ -1,7 +1,7 @@
 Status: APPROVED (orchestrator, owner request 2026-12-20; drafted by factory-planner)
 Blocking questions: none
 Priority: 3
-Files scope: specs/SPEC-led-ring-01-encoder-ring-feedback.md, lib/ledstrip/**, lib/ledfx/**, apps/user/leds/**, apps/user/settings/**, sdk/ui/**, kernel/duneos_kernel/include/duneos/ledstrip.h, kernel/duneos_kernel/src/drivers/led/**, kernel/duneos_kernel/src/drivers/input/drv_input.c, kernel/duneos_kernel/src/drivers/input/drv_input_priv.h, kernel/duneos_kernel/src/power/screen_power.c, kernel/duneos_kernel/src/power/screen_power.h, kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/sources.cmake, kernel/duneos_kernel/CMakeLists.txt, boards/lilygo-t-embed-cc1101/board.yaml, tools/duneos-bspgen.py, tools/dbt/boardgen.py, tools/dbt/board_facts.py, sdk/led/**, apps/user/launcher/**, apps/user/launcher_core/**, apps/user/settings/**, apps/user/ledbench/**, arch/xtensa_esp32s3/hal/hal_ledstrip.c, tests/host/Makefile, tests/host/.gitignore, tests/host/**, tests/board/**, tools/dbt/tests/**, .github/workflows/ci.yml, docs/dev/**, docs/user/**, docs/adr/**, mkdocs.yml, ROADMAP.md, project/roadmap/**, CHANGELOG.md, CLAUDE.md, .knowledge/** (commit hook only)
+Files scope: specs/SPEC-led-ring-01-encoder-ring-feedback.md, lib/ledstrip/**, lib/ledfx/**, apps/user/leds/**, apps/user/settings/**, sdk/ui/**, kernel/duneos_kernel/include/duneos/ledstrip.h, kernel/duneos_kernel/src/drivers/led/**, kernel/duneos_kernel/src/drivers/input/drv_input.c, kernel/duneos_kernel/src/drivers/input/drv_input_priv.h, kernel/duneos_kernel/src/power/screen_power.c, kernel/duneos_kernel/src/power/screen_power.h, kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/sources.cmake, kernel/duneos_kernel/CMakeLists.txt, boards/lilygo-t-embed-cc1101/board.yaml, tools/duneos-bspgen.py, tools/dbt/boardgen.py, tools/dbt/board_facts.py, sdk/led/**, apps/user/launcher/**, apps/user/launcher_core/**, apps/user/settings/**, apps/user/ledbench/**, arch/xtensa_esp32s3/hal/hal_ledstrip.c, kernel/duneos_kernel/include/duneos/hal_ledstrip.h, tests/host/Makefile, tests/host/.gitignore, tests/host/**, tests/board/**, tools/dbt/tests/**, .github/workflows/ci.yml, docs/dev/**, docs/user/**, docs/adr/**, mkdocs.yml, ROADMAP.md, project/roadmap/**, CHANGELOG.md, CLAUDE.md, .knowledge/** (commit hook only)
 Depends on: LED-01 (code on `main`: `/dev/ledstrip0`, ADR 077, `sdk/led`). LED-01's own board runs (AC27/AC28) may still be open; the T-Embed strip's pin, count and order are proved on the bench by this spec's AC17 if LED-01's AC28 has not run yet.
 Delivered when: the verifier approves AC1-AC16 and AC18-AC21. Before merge, the headless board script of AC16 passes on the T-Embed (`--usb 3-4`) and the CardPuter step of AC16 passes on the CardPuter (`--usb 3-2`); both kernels link the changed strip driver (LEG-37). The owner's visual checks (AC17) may still be pending at merge; if so they are listed in ROADMAP.md §6 "Pending board runs".
 
@@ -143,6 +143,21 @@ It stays fixed-size with a `_Static_assert`, and there is still no ABI bump. Unk
 - AC17 (owner, visual): each mode and palette looks right, the theme palette follows a theme change, the press ripple, and the panel's live preview.
 
 Q5 and Q11 are superseded by A2/A3. Q12 is superseded by A5.
+
+## Amendment B (orchestrator, 2026-12-20, after the third round stopped on scope)
+
+- **B1 — Scope.** `kernel/duneos_kernel/include/duneos/hal_ledstrip.h` joins the Files scope, for the per-stage timing of the frame path. `arch/xtensa_esp32s3/hal/hal_ledstrip.c` was already in it.
+- **B2 — The settings budget stays at 3072 B.**
+  - Theme palettes are built into a table at build time by dbt, from `themes.bin`'s source, with the same `led_palette16_from_stops` maths run on the host. Settings and the launcher then link no colour engine.
+  - A host test checks the table against the `lib/ledfx` builder, for every theme, to the byte.
+  - The custom palette (2-4 stops) is resolved in settings only if it fits the budget; if it does not, it is dropped from this spec and the PR says so.
+- **B3 — Default colour.** With no saved ring config, the kernel default is the default theme's palette from the B2 table, not white. The launcher pushes the current theme's palette at start, as already specified.
+- **B4 — Builds of the other boards.** The CardPuter kernel build (AC15) is done in a scratch copy under `/home/naej/repos/DuneOS.harness-wt/_tmp/wt/` with its own `.duneos_board` (`git worktree add --detach` of the branch head, then `git submodule update --init`), never by editing this worktree's `.duneos_board`. Leave the copy in place and name it in the hand-back.
+- **B5 — AC21 is split.**
+  - **In the cycle:** `ledbench frames` prints per-stage times for each frame (`emit` and the cap, the copy, the RMT send and the wait, the bench loop), and host tests cover the formatter.
+  - **On the board (orchestrator, AC16's T-Embed run):** the figures that settle the cause, and then either the overhead fix or the band change.
+  - The 500 fps band in `tests/board/ledstrip.yaml` is not lowered without those board figures. Revert any change to it made on a guess.
+- **B6 — Round 3's uncommitted edits** are kept as a starting point and verified like the rest.
 
 ## Out of scope
 

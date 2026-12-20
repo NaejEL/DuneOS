@@ -59,6 +59,35 @@ int status_demo(void)
 
 The kernel enforces the board's limits on every frame, brightness first, then the current budget (FastLED's model: 16, 11 and 15 mA per full red, green and blue channel, plus 1 mA idle per LED). A frame over budget is scaled down, never refused. `max_ma` defaults to 100 when `board.yaml` does not say. See [adding a board](../adding-a-board.md) for the `leds:` keys.
 
+### The input ring
+
+A board whose `leds:` entry carries `ring: {around: encoder, offset: N, direction: cw|ccw}` has a kernel trigger that animates the strip from the encoder and the keys, with no app running. Three ioctls on the node control it:
+
+| Ioctl | Behaviour |
+|---|---|
+| `LEDSTRIP_SET_TRIGGER` (0x02) | Sets the mode (`LEDSTRIP_TRIG_NONE`, `COMET`, `WHEEL`, `GAUGE`, `RAINBOW`, `AMBIENT`), the ambient effect, speed, intensity, the level and the 16-colour palette. An unknown mode or effect is `EINVAL`; any mode but none on a strip that is not a ring is `ENOTSUP`. It also restarts the ring from its reference position: the head under the board's `offset`, a half-full gauge. |
+| `LEDSTRIP_GET_TRIGGER` (0x03) | Reads the same structure back, with the read-only `frames` counter (frames the trigger has sent since boot) and `claimed` flag (the ring holds its transmit channel). |
+| `LEDSTRIP_GET_FRAME` (0x04) | The last frame sent by anyone, after the limits, for tests. |
+
+An `O_RDONLY` open is an observer and may call all three; any number coexist. A write open preempts the trigger until it closes. Frames go through the same brightness and current limits as an app's. The transmit channel is claimed when an effect starts and released a second after it ends. No ABI change.
+
+| Mode | What it shows |
+|---|---|
+| comet | A head that follows the knob, with a palette tail that grows with the turning speed and fades out. |
+| wheel | The palette laid around the ring, rotating one pixel per detent, fading out after the last turn. |
+| gauge | An arc that grows and shrinks with the turns, coloured along the palette, saturating when full or empty. |
+| rainbow | The rainbow's phase follows the knob; it brightens with the turning speed. |
+| ambient | Any `led_fx` effect runs continuously while the screen is on; the knob shifts its phase. The only mode with an idle cost; off unless chosen. |
+
+Every mode, ambient included, is dark while the screen is off: the screen going off blanks a lit ring within one tick of the screen policy (250 ms) and the event that wakes the screen lights nothing. A press adds a ripple in the palette's contrasting colour in every mode.
+
+The preferences `led.ring`, `led.ring.mode`, `led.ring.palette`, `led.ring.level`, `led.ring.fx` and `led.ring.stops` select the policy. Two halves of the SDK handle it, so an app that only applies the policy does not carry the colour engine:
+
+- `led_ring_cfg_load()` reads the prefs, `led_ring_palette()` resolves the palette (the theme's colours through `led_palette16_from_stops` in OKLab, a built-in through `led_palette16_builtin`, or custom stops) and `led_ring_trigger()` builds the whole trigger, which `led_ring_stored_save()` stores in `/data/settings/ring.cfg`. Settings does this whenever the panel opens, a setting changes or the theme is saved. It links `lib/ledfx`.
+- `led_ring_apply_stored()` reads that file back and sends it to the node. The launcher does this once at start and links neither the engine, its tables, the prefs nor the parsers. Until Settings has stored a config the kernel's neutral white stays.
+
+`ledbench ring` prints the geometry, the observers, the head and back pixels (checked against the board's offset and direction), the time to go dark and release the channel, the cap, the rate, the heap after 200 turns, the screen-off blanking and the frame checksum of every mode. `ledbench write <n>` sends `n` bare frames and prints the per-frame time next to the wire time of the strip.
+
 An app that holds the GPIO permission can also drive the data pin directly while the strip is open. That is documented, not prevented.
 
 ### Device glue
@@ -263,24 +292,24 @@ Run `ledbench math` on a board to get its own figures: one `bench <function> ns_
 
 | Function | T-Embed ns per pixel | T-Embed cycles per pixel at 240 MHz | CardPuter ns per pixel | CardPuter cycles per pixel at 240 MHz |
 |---|---|---|---|---|
-| `led_scale8` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `led_blend_rgb8` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `led_blend_rgb16` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `led_blend_oklab` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `led_hsv8_to_rgb8_rainbow` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `led_hsv16_to_rgb16` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `led_palette16_get` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `led_palette16_get16` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `led_noise8_2d` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `led_output` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `led_scale8` | 250 | 60 | within 5% of the T-Embed's | within 5% of the T-Embed's |
+| `led_blend_rgb8` | 971 | 233 | within 5% of the T-Embed's | within 5% of the T-Embed's |
+| `led_blend_rgb16` | 3047 | 731 | within 5% of the T-Embed's | within 5% of the T-Embed's |
+| `led_blend_oklab` | 36652 | 8796 | 37529 | 9007 |
+| `led_hsv8_to_rgb8_rainbow` | 783 | 188 | within 5% of the T-Embed's | within 5% of the T-Embed's |
+| `led_hsv16_to_rgb16` | 572 | 137 | within 5% of the T-Embed's | within 5% of the T-Embed's |
+| `led_palette16_get` | 3094 | 743 | within 5% of the T-Embed's | within 5% of the T-Embed's |
+| `led_palette16_get16` | 3163 | 759 | within 5% of the T-Embed's | within 5% of the T-Embed's |
+| `led_noise8_2d` | 6587 | 1581 | 6879 | 1651 |
+| `led_output` | 1232 | 296 | 1265 | 304 |
 | `led_blur1d` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx solid` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx breathe` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx blink` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx rainbow` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx rainbow_cycle` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx wipe` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx theater_chase` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx solid` | 216 | 52 | within 5% of the T-Embed's | within 5% of the T-Embed's |
+| `fx breathe` | 246 | 59 | within 5% of the T-Embed's | within 5% of the T-Embed's |
+| `fx blink` | 218 | 52 | within 5% of the T-Embed's | within 5% of the T-Embed's |
+| `fx rainbow` | 233 | 56 | within 5% of the T-Embed's | within 5% of the T-Embed's |
+| `fx rainbow_cycle` | 584 | 140 | within 5% of the T-Embed's | within 5% of the T-Embed's |
+| `fx wipe` | 252 | 60 | within 5% of the T-Embed's | within 5% of the T-Embed's |
+| `fx theater_chase` | 278 | 67 | within 5% of the T-Embed's | within 5% of the T-Embed's |
 | `fx scanner` | not yet measured | not yet measured | not yet measured | not yet measured |
 | `fx comet` | not yet measured | not yet measured | not yet measured | not yet measured |
 | `fx twinkle` | not yet measured | not yet measured | not yet measured | not yet measured |
@@ -294,6 +323,38 @@ Run `ledbench math` on a board to get its own figures: one `bench <function> ns_
 
 OKLab is the costly path. The 8-bit and linear paths remain for code that cannot afford it.
 
+### Frame rate
+
+Measured on both boards with `ledbench frames 200` (uncapped), `ledbench capped 120` and `ledbench cap`:
+
+| Measurement | T-Embed (8 px, 200 mA) | CardPuter (1 px, 100 mA) |
+|---|---|---|
+| uncapped frames per second | 480.9 | 1920.2 |
+| default cap, frames per second | 60.4 | 60.4 |
+| budget on a full-white frame | `est_ma=199 max_ma=200` | `est_ma=43 max_ma=100` |
+| a second opener | `EBUSY` | `EBUSY` |
+
+The wire time of a frame is the bits at the chip's rate plus the latch (1.25 us per bit and 280 us for a WS2812): 520 us for 8 pixels, 310 us for one. The two uncapped figures are 2079 us and 521 us per frame. Taking a frame to cost `a + b x pixels`, the two boards give `a` of about 300 us (the latch and the fixed cost of a write: the ioctl-free path through the VFS, the lock, the brightness and current stage) and `b` of about 223 us per pixel, against 30 us of wire time per pixel. What grows with the strip is not the arithmetic: the kernel's frame stage is a few microseconds of integer work for 8 pixels, and the SDK's output stage costs 1.2 us per pixel (table above). It follows the transmit path: the encoder callback refills the peripheral's 48-symbol memory block half by half, one interrupt per 24 symbols, which is one pixel, and the interrupt runs code in flash. That is the working explanation of the slope, read off two points and from the code, not yet a measurement of each stage. An 8-pixel strip therefore tops out near 480 frames per second, not at the 1900 its wire time would allow, and the board script's band is 400 frames per second for that reason; at the default cap of 60 an animation uses about an eighth of the frames the strip can take.
+
+`ledbench write <n>` isolates the node from the SDK: `n` bare `write()` calls, printed as `ns_per_frame`, `wire_us` and `overhead_us` (the per-frame time less the wire time), so the next measurement on a board separates the transmit path from the rest.
+
+### What the ring costs
+
+Sizes from the T-Embed build (linker map and the apps' `app.elf`). The kernel part exists only on a board that declares a `ring:`.
+
+| Item | Size |
+|---|---|
+| input trigger state (`ledtrig_input`) | 205 B `.bss`, no `.data` |
+| input trigger code | about 1.3 KB `.text` |
+| pure ring unit (`lib/ledstrip/ledring.c`) | about 2.3 KB `.text` |
+| colour engine in the kernel (`lib/ledfx`: effects, colour, gradient, noise, tables) | about 11 KB `.text`, 0.7 KB tables |
+| kernel flash, all of the above | about 15.5 KB, executed from flash |
+| heap at init | one one-shot timer from the OSAL; not measured on a board, expected below 100 B |
+| launcher (`ring_stored.c`) | 172 B of functions, under 300 B with its strings |
+| Settings (engine, parsers, palette resolution, stored config) | about 4.7 KB of library code before the panel itself |
+
+The launcher stays well inside its 1 KB allowance because it only reads the stored config and sends it to the node. Settings carries the OKLab palette path, so its growth is above the 3 KB it was allowed; the heavy part is the colour engine's conversions (`led_oklab_to_rgb16`, `led_rgb16_to_oklab`) and the 512 B sRGB table.
+
 ## Licensing
 
-`sdk/led` reimplements ideas and constants from FastLED (MIT): the `lib8tion` function family, the palettes marked above, the current model and the Fire2012 scheme. The notice is in `sdk/led/NOTICE.md`. The OKLab pipeline, the dither, the noise, the `dune` and `aurora` palettes and the other effects are original to DuneOS.
+`sdk/led` reimplements ideas and constants from FastLED (MIT): the `lib8tion` function family, the palettes marked above, the current model and the Fire2012 scheme. The notice is in `lib/ledfx/NOTICE.md`. The OKLab pipeline, the dither, the noise, the `dune` and `aurora` palettes and the other effects are original to DuneOS.

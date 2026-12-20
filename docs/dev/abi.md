@@ -230,6 +230,18 @@ The screen-off timeout, for example, is read and set with two commands on
 
 Both fail with `ENOTTY` on a board whose `board.yaml` has no `power:` key.
 
+The addressable strip node `/dev/ledstrip<N>` has had one command since it
+shipped; the ring around the encoder adds three, with fixed-size argument
+structs that `_Static_assert` pins in `<duneos/ledstrip.h>`. They work on
+either kind of descriptor, a read-only open included, and are gated by the GPIO
+permission bit like `LEDSTRIP_GET_INFO`:
+
+| Command | Value | Argument |
+| --- | --- | --- |
+| `LEDSTRIP_SET_TRIGGER` | `0x02` | `const duneos_ledstrip_trigger_t *` (108 B): mode (none, comet, wheel, gauge, rainbow, ambient), ambient effect, speed, intensity, peak level and a 16-entry linear palette; `ENOTSUP` for a mode other than none on a strip with no ring, `EINVAL` for an unknown mode or effect, `EFAULT` for a bad pointer; restarts the ring from its reference position |
+| `LEDSTRIP_GET_TRIGGER` | `0x03` | `duneos_ledstrip_trigger_t *`: the policy in force, plus the read-only `frames` counter (frames the trigger has sent since boot) and `claimed` flag |
+| `LEDSTRIP_GET_FRAME` | `0x04` | `duneos_ledstrip_frame_t *` (52 B): the last frame sent by anyone, R,G,B per pixel after the board's limits |
+
 ## When to bump
 
 `DUNEOS_ABI_VERSION` must be bumped on any **breaking** change to:

@@ -22,7 +22,6 @@ extern void enc_quadrature_init(void);
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
-#include "freertos/timers.h"
 
 #include <string.h>
 #include <errno.h>
@@ -47,14 +46,6 @@ static const duneos_dev_driver_t s_drv_input;   /* fwd ref for select notify */
 
 #ifdef CONFIG_DUNEOS_LEDTRIG_INPUT
 static bool is_validate_press(const input_event_t *ev);
-
-/* Timer-service context: the one place the ISR path can start the renderer. */
-static void ledtrig_kick_cb(void *arg, uint32_t unused)
-{
-    (void)arg;
-    (void)unused;
-    ledtrig_input_kick();
-}
 #endif
 
 #ifdef CONFIG_DUNEOS_ENCODER_TRACE
@@ -119,14 +110,13 @@ void drv_input_push_event(const input_event_t *ev)
             xSemaphoreGiveFromISR(s_data_sem, &woken);
         if (deliver)
             duneos_dev_select_notify_isr(&s_drv_input, &sel_woken);
-        bool pwr_woken = wake && screen_power_kick(true);
-        BaseType_t trig_woken = pdFALSE;
+        /* The ISR cannot start the renderer's timer: the power task does, once woken. */
+        bool pwr_wake = wake;
 #ifdef CONFIG_DUNEOS_LEDTRIG_INPUT
-        if (trig_kick &&
-            xTimerPendFunctionCallFromISR(ledtrig_kick_cb, NULL, 0, &trig_woken) != pdPASS)
-            ledtrig_input_kick_failed();
+        pwr_wake = pwr_wake || trig_kick;
 #endif
-        if (woken == pdTRUE || sel_woken || pwr_woken || trig_woken == pdTRUE)
+        bool pwr_woken = pwr_wake && screen_power_kick(true);
+        if (woken == pdTRUE || sel_woken || pwr_woken)
             portYIELD_FROM_ISR();
         return;
     }

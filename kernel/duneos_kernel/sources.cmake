@@ -161,7 +161,15 @@ if(CONFIG_DUNEOS_DRV_LEDSTRIP)
     list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS "${DUNEOS_ROOT}/lib/ledstrip/include")
     if(CONFIG_DUNEOS_LEDTRIG_INPUT)
         list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/led/ledtrig_input.c"
-                                       "${DUNEOS_ROOT}/lib/ledstrip/ledring.c")
+                                       "${DUNEOS_ROOT}/lib/ledstrip/ledring.c"
+                                       "${DUNEOS_ROOT}/lib/ledfx/led_blend.c"
+                                       "${DUNEOS_ROOT}/lib/ledfx/led_color.c"
+                                       "${DUNEOS_ROOT}/lib/ledfx/led_fx.c"
+                                       "${DUNEOS_ROOT}/lib/ledfx/led_gradient.c"
+                                       "${DUNEOS_ROOT}/lib/ledfx/led_math.c"
+                                       "${DUNEOS_ROOT}/lib/ledfx/led_noise.c"
+                                       "${DUNEOS_ROOT}/lib/ledfx/led_tables.c")
+        list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS "${DUNEOS_ROOT}/sdk/led/include")
     endif()
 endif()
 

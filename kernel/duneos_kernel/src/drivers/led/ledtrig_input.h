@@ -14,6 +14,7 @@
 #include <errno.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <string.h>
 
 #ifdef CONFIG_DUNEOS_LEDTRIG_INPUT
 
@@ -25,10 +26,14 @@ void ledtrig_input_init(void);
 bool ledtrig_input_event(const input_event_t *ev, uint32_t now_ms, bool validate_press);
 /* Starts the renderer; task context only. */
 void ledtrig_input_kick(void);
-/* The ISR path could not queue the kick: let the next event ask again. */
-void ledtrig_input_kick_failed(void);
+/* Starts the renderer if an event asked from an ISR (the power task calls this each time it
+ * wakes: an ISR cannot arm the renderer's timer). */
+void ledtrig_input_kick_service(void);
 /* The screen went off: drop what is lit. */
 void ledtrig_input_screen_off(void);
+
+/* The screen came back: an ambient effect starts again. */
+void ledtrig_input_screen_on(void);
 
 /* The strip layer: a writer holds (true) or gave back (false) the node. */
 void ledtrig_input_set_suspended(bool suspended);
@@ -38,19 +43,17 @@ void ledtrig_input_get(duneos_ledstrip_trigger_t *t);
 #else
 
 static inline void ledtrig_input_init(void) {}
+static inline void ledtrig_input_kick_service(void) {}
 static inline void ledtrig_input_screen_off(void) {}
+static inline void ledtrig_input_screen_on(void) {}
 static inline void ledtrig_input_set_suspended(bool suspended) { (void)suspended; }
 static inline int ledtrig_input_set(const duneos_ledstrip_trigger_t *t)
 {
-    return t->mode == LEDSTRIP_TRIG_INPUT ? -ENOTSUP : 0;
+    return t->mode != LEDSTRIP_TRIG_NONE ? -ENOTSUP : 0;
 }
 static inline void ledtrig_input_get(duneos_ledstrip_trigger_t *t)
 {
-    t->mode = LEDSTRIP_TRIG_NONE;
-    t->level = 0;
-    t->r = t->g = t->b = 0;
-    t->reserved[0] = t->reserved[1] = t->reserved[2] = 0;
-    t->frames = 0;
+    memset(t, 0, sizeof(*t));
 }
 
 #endif

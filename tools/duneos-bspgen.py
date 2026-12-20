@@ -936,6 +936,7 @@ LED_STRIP_TYPES = ("ws2812", "sk6812")
 LED_KEYS = ("id", "pin", "active_high", "type", "size", "order", "max_brightness", "max_ma", "ring")
 LED_RING_KEYS = ("around", "offset", "direction")
 LED_RING_DIRECTIONS = ("cw", "ccw")
+LED_RING_MAX = 16     # LEDRING_MAX in lib/ledstrip/include/duneos/ledring.h
 # Values shared with lib/ledstrip/include/duneos/ledstrip_core.h (test_bspgen_leds.py compares them).
 LED_CHIP_IDS = {"ws2812": 0, "sk6812": 1}
 LED_ORDER_IDS = {"grb": 0, "rgb": 1, "brg": 2, "rbg": 3, "gbr": 4, "bgr": 5}
@@ -976,6 +977,8 @@ def validate_led_ring(board: dict, led: dict, where: str) -> None:
     size = led.get("size", 1)
     if size < 2:
         die(f"{where}.ring: a ring needs size of at least 2, got {size!r}.")
+    if size > LED_RING_MAX:
+        die(f"{where}.ring: a ring has at most {LED_RING_MAX} pixels (lib/ledstrip ledring.h), got {size!r}.")
     offset = ring.get("offset", 0)
     if isinstance(offset, bool) or not isinstance(offset, int) or not 0 <= offset < size:
         die(f"{where}.ring.offset must be an integer in 0..{size - 1}, got {offset!r}.")
@@ -1052,6 +1055,12 @@ def validate_leds(board: dict, yaml_path: Path) -> None:
     if len(rings) > 1:
         die(f"'{yaml_path}' leds {rings[0]!r} and {rings[1]!r} both declare ring: around the "
             f"same encoder; one encoder has one ring.")
+    if rings:
+        screen_off = (board.get("power") or {}).get("screen_off_s")
+        if not board.get("display") or isinstance(screen_off, bool) or not screen_off:
+            die(f"'{yaml_path}' leds {rings[0]!r} declares ring: but the board has no display "
+                f"with power.screen_off_s above 0: the encoder interrupt starts the ring's "
+                f"renderer through the screen-power task, which only exists then.")
 
 
 def validate(board: dict, yaml_path: Path) -> None:
@@ -1837,6 +1846,9 @@ def generate(board: dict) -> str:
                     _define(f"DUNEOS_LEDSTRIP{n}_RING_OFFSET", offset),
                     _define(f"DUNEOS_LEDSTRIP{n}_RING_CCW", 1 if direction == "ccw" else 0),
                     _define("DUNEOS_LEDRING_STRIP", n),
+                    _define("DUNEOS_LEDRING_SIZE", led.get("size", 1)),
+                    _define("DUNEOS_LEDRING_OFFSET", offset),
+                    _define("DUNEOS_LEDRING_CCW", 1 if direction == "ccw" else 0),
                 ]
         lines.append("")
 

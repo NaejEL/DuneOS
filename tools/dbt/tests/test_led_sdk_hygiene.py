@@ -13,7 +13,8 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 LED = REPO_ROOT / "sdk" / "led"
-SOURCES = sorted(LED.glob("*.c"))
+LEDFX = REPO_ROOT / "lib" / "ledfx"
+SOURCES = sorted(LED.glob("*.c")) + sorted(LEDFX.glob("*.c"))
 HEADERS = sorted((LED / "include" / "duneos").glob("led*.h"))
 INCLUDES = [f"-I{LED / 'include'}", f"-I{REPO_ROOT / 'lib/ledstrip/include'}",
             f"-I{REPO_ROOT / 'kernel/duneos_kernel/include'}"]

@@ -40,4 +40,15 @@ refused, whatever the app asks for, so full white on a long strip stays within w
 the board's supply can give. Only one app can hold the strip at a time: while the
 demo is open, another app that opens the strip is told it is busy.
 
+## The ring around the knob
+
+On a board whose LEDs form a ring around the knob (the T-Embed), the ring answers
+the knob on its own, even when no app is running. **Settings** has a **LED ring**
+page: switch it on or off, pick a mode (comet, wheel, gauge, rainbow or ambient),
+a palette (the board's own, your theme's colours, or custom colours), and the
+brightness. Pressing the knob adds a ripple. When the screen is off the ring goes
+dark too, whatever the mode. An app that opens the strip takes it over until
+it closes. Until you have opened the **LED ring** page once, or saved a theme, the
+ring uses plain white rather than your theme's colours.
+
 For writing your own effects, see [LED strips and colour maths](../dev/sdk/led.md).

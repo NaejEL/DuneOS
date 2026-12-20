@@ -242,6 +242,8 @@ test_led_output
 test_led_fx
 test_led_strip
 test_led_snippet
+test_ledring
+test_led_ring_policy
 test_netdev_nosocket
 test_netmem
 test_netmem_silent

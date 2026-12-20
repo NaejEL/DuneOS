@@ -55,7 +55,7 @@ test_ledstrip_frame: test_ledstrip_frame.c $(LEDSTRIP_SRC) $(LEDSTRIP_HDR) tasse
 
 # The SDK colour maths and effect engine (sdk/led), over the host libm for the references.
 LED_INC   := -I$(ROOT)/sdk/led/include -I$(ROOT)/lib/ledstrip/include -I$(ROOT)/kernel/duneos_kernel/include
-LED_SRC   := $(wildcard $(ROOT)/sdk/led/led_*.c) $(LEDSTRIP_SRC) led_wrap_ioctl.c
+LED_SRC   := $(wildcard $(ROOT)/sdk/led/led_*.c) $(wildcard $(ROOT)/lib/ledfx/led_*.c) $(LEDSTRIP_SRC) led_wrap_ioctl.c
 LED_HDR   := $(wildcard $(ROOT)/sdk/led/include/duneos/*.h) $(LEDSTRIP_HDR)
 LED_TESTS := test_led_math test_led_color test_led_tables test_led_perceptual test_led_gradient \
              test_led_blend test_led_noise test_led_output test_led_fx test_led_strip test_led_snippet
@@ -63,6 +63,18 @@ TESTS += $(LED_TESTS)
 
 $(LED_TESTS): %: %.c $(LED_SRC) $(LED_HDR) tassert.h
 	$(CC) $(CFLAGS) $(LED_INC) $< $(LED_SRC) -lm -Wl,--wrap=ioctl -o $@
+
+# LED-RING-01: the ring's pure unit and the policy helper, over lib/ledfx.
+TESTS += test_ledring test_led_ring_policy
+
+test_ledring: test_ledring.c $(ROOT)/lib/ledstrip/ledring.c $(LED_SRC) $(LED_HDR) \
+              $(ROOT)/lib/ledstrip/include/duneos/ledring.h tassert.h
+	$(CC) $(CFLAGS) $(LED_INC) test_ledring.c $(ROOT)/lib/ledstrip/ledring.c $(LED_SRC) -lm -Wl,--wrap=ioctl -o $@
+
+test_led_ring_policy: test_led_ring_policy.c $(ROOT)/lib/ledstrip/ledring.c $(LED_SRC) $(LED_HDR) \
+                      $(ROOT)/sdk/ui/include/duneos/ui_themes_table.h tassert.h
+	$(CC) $(CFLAGS) $(LED_INC) -I$(ROOT)/sdk/ui/include test_led_ring_policy.c \
+	    $(ROOT)/lib/ledstrip/ledring.c $(ROOT)/sdk/led/ring_prefs.c $(LED_SRC) -lm -Wl,--wrap=ioctl -o $@
 
 # BALA-01 (rules at the end of the file)
 TESTS += test_control test_m5bala test_bala_sim test_bala_ctrl test_bala_cmd test_bala_conf
@@ -1037,9 +1049,9 @@ test_settings_model: test_settings_model.c $(SETTINGS_DIR)/settings_model.c \
                      theme_model.c theme_model.h $(ROOT)/sdk/ui/ui_themes.c \
                      $(KINC)/duneos/sd_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(SETTINGS_DIR) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include -I$(KINC) \
-	    -DSETTINGS_MANIFEST='"$(abspath $(SETTINGS_DIR))/duneos.yaml"' \
+	    $(LED_INC) -DSETTINGS_MANIFEST='"$(abspath $(SETTINGS_DIR))/duneos.yaml"' \
 	    test_settings_model.c $(SETTINGS_DIR)/settings_model.c \
-	    theme_model.c -o $@
+	    theme_model.c $(LED_SRC) -lm -Wl,--wrap=ioctl -o $@
 
 # WIFISCAN-01: the wifiscan app's pure half, compiled from the shipped app
 # source. wifi.h is the only kernel piece used: the record layout of the blob.

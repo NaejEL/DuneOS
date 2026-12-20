@@ -61,33 +61,66 @@ typedef struct {
     uint16_t est_ma;          /* estimate of the last frame, after both limits */
 } duneos_ledstrip_info_t;
 
-#define LEDSTRIP_TRIG_NONE  0   /* the kernel draws nothing on its own */
-#define LEDSTRIP_TRIG_INPUT 1   /* the knob lights the ring (needs board.yaml `ring:`) */
+#define LEDSTRIP_TRIG_NONE    0   /* the kernel draws nothing on its own */
+#define LEDSTRIP_TRIG_COMET   1   /* the head follows the knob, a palette tail behind it */
+#define LEDSTRIP_TRIG_WHEEL   2   /* the palette is laid around the ring and turns with the knob */
+#define LEDSTRIP_TRIG_GAUGE   3   /* an arc grows and shrinks with the turns */
+#define LEDSTRIP_TRIG_RAINBOW 4   /* the rainbow's phase follows the knob */
+#define LEDSTRIP_TRIG_AMBIENT 5   /* a led_fx effect runs while the screen is on */
 
 /*
- * SET_TRIGGER: a mode other than the two above is EINVAL; LEDSTRIP_TRIG_INPUT on
- * a strip with no ring is ENOTSUP. colour is linear-light PWM like write(); level
- * (0..255) scales it. `frames` is read-only: the frames the trigger has sent
- * since boot. Works on either kind of descriptor.
+ * SET_TRIGGER: a mode above LEDSTRIP_TRIG_AMBIENT, or an ambient `fx` that is not a
+ * led_fx_id_t the ring can run, is EINVAL; any mode but NONE on a strip with no ring
+ * is ENOTSUP. `pal_src` says where the palette comes from: LEDSTRIP_PAL_RAW, `pal` itself,
+ * 16 entries of R,G,B in linear light, 16-bit (the layout of led_palette16_t);
+ * LEDSTRIP_PAL_STOPS, the kernel builds it from the `pal_arg` (2..LEDSTRIP_STOPS_MAX) sRGB
+ * colours of `stops` through the OKLab gradient of lib/ledfx; LEDSTRIP_PAL_BUILTIN, the FastLED
+ * palette `pal_arg` (led_palette_id_t); LEDSTRIP_PAL_THEME, `stops` holds `pal_arg` (0..
+ * LEDSTRIP_STOPS_MAX) colours of a system theme (accent, vif, categories), of which the kernel
+ * keeps those bright enough for an LED (ledring_theme_stops) before building the gradient. The
+ * last three keep the colour engine out of every app that sets the ring; EINVAL for a count or
+ * an id out of range. GET_TRIGGER always answers RAW with the palette in use. level (0..255) scales it; speed and intensity are
+ * led_fx_params_t's. A press ripples in every mode but NONE. `frames` is read-only: the frames
+ * the trigger has sent since boot, `claimed` whether it holds the RMT channel. Works on either
+ * kind of descriptor.
  */
+#define LEDSTRIP_PAL_RAW     0
+#define LEDSTRIP_PAL_STOPS   1
+#define LEDSTRIP_PAL_BUILTIN 2
+#define LEDSTRIP_PAL_THEME   3
+#define LEDSTRIP_STOPS_MAX   12
+
 typedef struct {
     uint8_t  mode;
+    uint8_t  fx;
+    uint8_t  speed;
+    uint8_t  intensity;
     uint8_t  level;
-    uint8_t  r, g, b;
-    uint8_t  reserved[3];
+    uint8_t  claimed;          /* read-only: the ring holds its RMT channel (an effect runs or lingers) */
+    uint8_t  pal_src;
+    uint8_t  pal_arg;
+    uint16_t pal[16][3];
     uint32_t frames;
+    uint32_t stops[LEDSTRIP_STOPS_MAX];   /* 0xRRGGBB, PAL_STOPS only */
 } duneos_ledstrip_trigger_t;
 
-_Static_assert(sizeof(duneos_ledstrip_trigger_t) == 12, "duneos_ledstrip_trigger_t is ABI");
+_Static_assert(sizeof(duneos_ledstrip_trigger_t) == 156, "duneos_ledstrip_trigger_t is ABI");
 
 #define LEDSTRIP_FRAME_MAX 16
 
 /* The last frame sent by anyone, R,G,B per pixel after both limits; n pixels are
- * returned, the first LEDSTRIP_FRAME_MAX of a longer strip. */
+ * returned, the first LEDSTRIP_FRAME_MAX of a longer strip. The three times say where that
+ * frame's time went, in microseconds (saturating at 65535): `emit_us` the limits and the wire
+ * reorder, `queue_us` handing the symbols to the transmitter, `wait_us` until the last pulse
+ * and the latch were out (the wire time plus whatever delayed the task's wake-up). */
 typedef struct {
     uint16_t count;
     uint16_t n;
     uint8_t  rgb[3 * LEDSTRIP_FRAME_MAX];
+    uint16_t emit_us;
+    uint16_t queue_us;
+    uint16_t wait_us;
+    uint16_t reserved;
 } duneos_ledstrip_frame_t;
 
-_Static_assert(sizeof(duneos_ledstrip_frame_t) == 52, "duneos_ledstrip_frame_t is ABI");
+_Static_assert(sizeof(duneos_ledstrip_frame_t) == 60, "duneos_ledstrip_frame_t is ABI");

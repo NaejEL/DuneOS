@@ -69,6 +69,7 @@ bool sm_panel_visible(int panel, const sm_caps_t *caps)
     if (panel < 0 || panel >= SM_PANEL_COUNT) return false;
     if (panel == SM_BRIGHTNESS) return caps->backlight_dimmable;
     if (panel == SM_SDCARD) return caps->sdctl;
+    if (panel == SM_LEDRING) return caps->led_ring;
     if (panel == SM_WALLPAPER) return caps->sd_available;
     if (panel == SM_BATTERY)
         return caps->battery || caps->battery_fact == SM_FACT_TRUE;
@@ -114,6 +115,7 @@ const char *sm_panel_title(int panel)
     case SM_BATTERY: return "Battery";
     case SM_NETWORK: return "Network";
     case SM_INPUT:   return "Input";
+    case SM_LEDRING: return "LED ring";
     case SM_TIME:    return "Time";
     case SM_RESTART: return "Restart";
     default:         return "?";
@@ -401,4 +403,86 @@ void sm_sd_format_title(uint64_t card_bytes, char *out, int cap)
     }
     sm_fmt_bytes(card_bytes, size, (int)sizeof(size));
     snprintf(out, (size_t)cap, "%s: erases everything", size);
+}
+
+static const uint8_t k_lr_levels[] = { 16, 32, 64, 96, 128, 192, 255 };
+
+int sm_lr_rows(const led_ring_cfg_t *cfg, int *out)
+{
+    int n = 0;
+    out[n++] = SM_LR_ON;
+    out[n++] = SM_LR_MODE;
+    out[n++] = SM_LR_PALETTE;
+    out[n++] = SM_LR_LEVEL;
+    if (cfg->mode == LEDSTRIP_TRIG_AMBIENT) out[n++] = SM_LR_FX;
+    return n;
+}
+
+void sm_lr_row(int row, const led_ring_cfg_t *cfg, char *out, int cap)
+{
+    switch (row) {
+    case SM_LR_ON:      snprintf(out, (size_t)cap, "light: %s", cfg->enabled ? "on" : "off"); break;
+    case SM_LR_MODE:    snprintf(out, (size_t)cap, "mode: %s", led_ring_mode_name(cfg->mode)); break;
+    case SM_LR_PALETTE: snprintf(out, (size_t)cap, "palette: %s", led_ring_palette_name(cfg->palette)); break;
+    case SM_LR_LEVEL:   snprintf(out, (size_t)cap, "level: %u%%", (unsigned)cfg->level * 100u / 255u); break;
+    case SM_LR_FX:      snprintf(out, (size_t)cap, "effect: %s", led_ring_fx_name(cfg->fx)); break;
+    default:            snprintf(out, (size_t)cap, "?"); break;
+    }
+}
+
+void sm_lr_step(int row, led_ring_cfg_t *cfg)
+{
+    switch (row) {
+    case SM_LR_ON:
+        cfg->enabled = !cfg->enabled;
+        break;
+    case SM_LR_MODE:
+        cfg->mode = cfg->mode >= LEDSTRIP_TRIG_AMBIENT ? LEDSTRIP_TRIG_COMET : (uint8_t)(cfg->mode + 1);
+        break;
+    case SM_LR_PALETTE:
+        do {
+            cfg->palette = (uint8_t)((cfg->palette + 1) % LED_RING_PAL_COUNT);
+        } while (cfg->palette == LED_RING_PAL_CUSTOM && cfg->nstops < 2);
+        break;
+    case SM_LR_LEVEL: {
+        size_t n = sizeof(k_lr_levels) / sizeof(k_lr_levels[0]);
+        size_t i = 0;
+        while (i < n && k_lr_levels[i] <= cfg->level) i++;
+        cfg->level = k_lr_levels[i < n ? i : 0];
+        break;
+    }
+    case SM_LR_FX: {
+        size_t n = led_ring_fx_count();
+        size_t i = 0;
+        while (i < n && led_ring_fx_at(i) != cfg->fx) i++;
+        cfg->fx = led_ring_fx_at((i + 1) % n);
+        break;
+    }
+    default:
+        break;
+    }
+}
+
+const char *sm_lr_pref(int row, const led_ring_cfg_t *cfg, char *val, int cap)
+{
+    switch (row) {
+    case SM_LR_ON:
+        snprintf(val, (size_t)cap, "%s", cfg->enabled ? "1" : "0");
+        return LED_RING_PREF_ON;
+    case SM_LR_MODE:
+        snprintf(val, (size_t)cap, "%s", led_ring_mode_name(cfg->mode));
+        return LED_RING_PREF_MODE;
+    case SM_LR_PALETTE:
+        snprintf(val, (size_t)cap, "%s", led_ring_palette_name(cfg->palette));
+        return LED_RING_PREF_PALETTE;
+    case SM_LR_LEVEL:
+        snprintf(val, (size_t)cap, "%u", (unsigned)cfg->level);
+        return LED_RING_PREF_LEVEL;
+    case SM_LR_FX:
+        snprintf(val, (size_t)cap, "%s", led_ring_fx_name(cfg->fx));
+        return LED_RING_PREF_FX;
+    default:
+        val[0] = '\0';
+        return LED_RING_PREF_ON;
+    }
 }

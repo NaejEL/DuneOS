@@ -1,0 +1,61 @@
+# LED-RING-01 board run on the T-Embed (the board whose strip is a ring around the knob):
+#   python3 tools/dbt.py shell script tests/board/ledring.yaml --usb 3-4 --log run.log
+# The CardPuter has no ring: `run ledbench ring` there prints `ledring absent` and exits 0.
+# Needs leds and ledbench on the card (*-full profile). Every step goes through `run`, which also
+# searches /sd/apps. ledbench injects the knob through INPUT_INJECT_EVENT, so the carousel behind
+# it scrolls while this runs; the turns net to zero and no press is injected (it would launch an
+# app). ledbench itself judges each line below (a BAD line makes it exit non-zero, which the step
+# status catches); the patterns pin the figures the spec names.
+#   head / back   the head, from the board.yaml offset and direction: (offset +- 3) mod 8, then back
+#   release       dark after fade_ms, the RMT channel released within fade_ms + linger + 100 ms
+#   wake          the event that wakes the screen lights nothing and sends no frame
+#   screenoff     the lit ring is dark by the screen policy's 2 s plus its 250 ms tick plus a frame
+#   leak          200 injected turns leave the internal heap within 256 B
+# `render_us` is the app-side cost of one 8 px frame of the shared unit and must stay under 2000.
+# The `sum` of each mode is the checksum tests/host/test_ledring.c pins for the same fixed knob
+# sequence: a different number on the board means the compiler renders the unit differently.
+description: The ring follows the knob, yields to a writer, goes dark with the screen, and every mode renders.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: run ledbench ring
+    status: 0
+    timeout: 180
+    expect:
+      - 'ledring geometry size=8 offset=\d+ dir=(cw|ccw)'
+      - 'ledring observers n=4 write=EBADF'
+      - 'ledring head=\d+ lit=\d+ expect=\d+ ok'
+      - 'ledring back head=\d+ expect=\d+ ok'
+      - 'ledring dark=1'
+      - 'ledring release held=1 ms=\d+ max=1700 ok'
+      - 'ledring idle frames_delta=0'
+      - 'ledring rate frames=([0-9]|[1-4]\d|5[0-2])\b'
+      - 'ledring preempt ok second=EBUSY'
+      - 'ledring cap est_ma=\d+ max_ma=\d+'
+      - 'ledring leak events=200 delta=-?\d+ ok'
+      - 'ledring mode=comet frames=\d+ render_us=\d{1,3} sum=486229271 lit=\d+'
+      - 'ledring mode=wheel frames=\d+ render_us=\d{1,3} sum=245855264 lit=\d+'
+      - 'ledring mode=gauge frames=\d+ render_us=\d{1,3} sum=2808352212 lit=\d+'
+      - 'ledring mode=rainbow frames=\d+ render_us=\d{1,3} sum=2153284438 lit=\d+'
+      - 'ledring mode=ambient frames=\d+ render_us=\d{1,3} sum=26358701 lit=\d+'
+      - 'ledring screenoff dark=1 dark_ms=\d+ max=2320 frames_delta=0'
+      - 'ledring wake inject=0 lights_nothing=1'
+    expect_not:
+      - 'BAD'
+  - kind: run
+    command: run ledbench write 200
+    status: 0
+    timeout: 60
+    expect:
+      - 'ledstrip write frames=200 ns_per_frame=\d+'
+  - kind: run
+    command: run ledbench busy
+    status: 0
+    timeout: 30
+    expect:
+      - 'ledstrip busy errno=EBUSY'
+  - kind: klog
+    alerts: none
+    alerts_pattern: '[WE] .*duneos/(ledstrip|input|power)'
+    save: ledring-klog.txt

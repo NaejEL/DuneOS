@@ -24,7 +24,7 @@ def test_leds_manifest():
     assert m["requires"] == {"ledstrip": True}
     assert m["capabilities"] == ["display", "ledstrip"]
     sources = set(m["sources"])
-    assert "$SDK/led/led_fx.c" in sources and "$SDK/led/led_strip.c" in sources
+    assert "$ROOT/lib/ledfx/led_fx.c" in sources and "$SDK/led/led_strip.c" in sources
     assert any(s.startswith("$SDK/ui/") for s in sources)
     assert "$SDK/display/gfx.c" in sources
     assert any(s.startswith("$SDK/input/") for s in sources)
@@ -32,7 +32,7 @@ def test_leds_manifest():
 
 def test_ledbench_manifest():
     m = _manifest("ledbench")
-    assert m["permissions"] == PERM_GPIO | PERM_FS_READ
+    assert m["permissions"] == PERM_GPIO | PERM_FS_READ | PERM_INPUT
     assert m["requires"] == {"ledstrip": True}
     assert "ledstrip" in m["capabilities"]
 
@@ -93,12 +93,12 @@ def test_the_doc_is_in_the_nav_and_names_the_board_keys():
     board_doc = (REPO_ROOT / "docs" / "dev" / "adding-a-board.md").read_text()
     for key in ("sk6812", "max_brightness", "max_ma", "order"):
         assert key in board_doc
-    assert (REPO_ROOT / "sdk" / "led" / "NOTICE.md").is_file()
+    assert (REPO_ROOT / "lib" / "ledfx" / "NOTICE.md").is_file()
 
 
 def test_no_wled_outside_the_licensing_lines():
     tracked = subprocess.run(
-        ["git", "ls-files", "sdk/led", "apps/user/leds", "apps/user/ledbench"],
+        ["git", "ls-files", "sdk/led", "lib/ledfx", "apps/user/leds", "apps/user/ledbench"],
         cwd=REPO_ROOT, check=True, capture_output=True, text=True).stdout.split()
     assert tracked
     for rel in tracked:

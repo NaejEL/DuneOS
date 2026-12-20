@@ -13,15 +13,14 @@
 
 #include <errno.h>
 #include <stddef.h>
+#include <string.h>
 
 #ifndef DUNEOS_LEDRING_STRIP
 #error "CONFIG_DUNEOS_LEDTRIG_INPUT without a strip that declares ring: in board.yaml"
 #endif
 
-#define RING_FIELD2(n, f) DUNEOS_LEDSTRIP##n##_##f
-#define RING_FIELD(n, f)  RING_FIELD2(n, f)
 #define RING_ID           DUNEOS_LEDRING_STRIP
-#define RING_SIZE         RING_FIELD(DUNEOS_LEDRING_STRIP, SIZE)
+#define RING_SIZE         DUNEOS_LEDRING_SIZE
 
 /* A frame every 20 ms at most while something fades; the channel is kept a second
  * past the last frame so a run of turns does not claim and release it each time. */
@@ -33,25 +32,29 @@ enum { PH_IDLE = 0, PH_ACTIVE, PH_LINGER };
 static const char *TAG = "duneos/ledstrip";
 
 static const ledring_geom_t k_geom = {
-    RING_SIZE,
-    RING_FIELD(DUNEOS_LEDRING_STRIP, RING_OFFSET),
-    RING_FIELD(DUNEOS_LEDRING_STRIP, RING_CCW),
+    DUNEOS_LEDRING_SIZE,
+    DUNEOS_LEDRING_OFFSET,
+    DUNEOS_LEDRING_CCW,
 };
 
-_Static_assert(RING_SIZE >= 2, "a ring has at least two pixels");
+_Static_assert(RING_SIZE >= 2 && RING_SIZE <= LEDRING_MAX, "a ring has 2 to LEDRING_MAX pixels");
+_Static_assert(sizeof(((duneos_ledstrip_trigger_t *)0)->pal) == sizeof(led_palette16_t),
+               "the ioctl palette is a led_palette16_t");
 
 /* Everything below is guarded by drv_input's ring lock: the input hook runs under
  * it, from the PCNT ISR included, and the renderer takes it to read and to decide
  * what happens next. Only the frame itself is sent outside it. */
 static ledring_t        s_ring;
-static ledring_params_t s_par = { LEDRING_DEFAULT_LEVEL, 255, 255, 255, LEDRING_FADE_MS, LEDRING_FLASH_MS };
+static ledring_params_t s_par;
+static uint32_t         s_fx_state[LEDRING_FX_STATE_MAX / 4];
 static uint32_t         s_frames;
-static uint8_t          s_mode = LEDSTRIP_TRIG_INPUT;
+static bool             s_fx_dirty;
 static uint8_t          s_phase;
 static bool             s_suspended;
 static bool             s_lit;
 static bool             s_claimed;
 static bool             s_fail_logged;
+static bool             s_kick_req;
 static osal_utimer_t    s_timer;
 
 static uint32_t now_ms(void)
@@ -64,7 +67,7 @@ bool ledtrig_input_event(const input_event_t *ev, uint32_t now, bool validate_pr
     bool turn = ev->type == INPUT_EV_REL && ev->code == REL_WHEEL && ev->value != 0;
     if (!turn && !validate_press) return false;
 
-    bool live = s_mode == LEDSTRIP_TRIG_INPUT && !s_suspended;
+    bool live = s_par.mode != LEDRING_MODE_NONE && !s_suspended;
     if (turn) {
         if (live) ledring_turn(&s_ring, &k_geom, ev->value, now);
         else      ledring_track(&s_ring, &k_geom, ev->value);
@@ -73,17 +76,24 @@ bool ledtrig_input_event(const input_event_t *ev, uint32_t now, bool validate_pr
     }
     if (!live || s_phase == PH_ACTIVE) return false;
     s_phase = PH_ACTIVE;
+    s_kick_req = true;
     return true;
 }
 
 void ledtrig_input_kick(void)
 {
+    drv_input_state_lock();
+    s_kick_req = false;
+    drv_input_state_unlock();
     if (s_timer) osal_utimer_start_once(s_timer, 0);
 }
 
-void ledtrig_input_kick_failed(void)
+void ledtrig_input_kick_service(void)
 {
-    s_phase = PH_IDLE;
+    drv_input_state_lock();
+    bool req = s_kick_req;
+    drv_input_state_unlock();
+    if (req) ledtrig_input_kick();
 }
 
 static bool all_zero(const uint8_t *rgb, size_t n)
@@ -93,6 +103,11 @@ static bool all_zero(const uint8_t *rgb, size_t n)
     return true;
 }
 
+static bool is_live(void)
+{
+    return s_par.mode != LEDRING_MODE_NONE && !s_suspended && !screen_power_is_off();
+}
+
 static void render_cb(void *arg)
 {
     (void)arg;
@@ -100,17 +115,22 @@ static void render_cb(void *arg)
     uint8_t rgb[3u * RING_SIZE];
 
     drv_input_state_lock();
-    if (s_mode != LEDSTRIP_TRIG_INPUT || s_suspended || screen_power_is_off())
+    bool live = is_live();
+    if (!live)
         ledring_clear(&s_ring);
     else
         ledring_expire(&s_ring, &s_par, now);
+    if (s_fx_dirty) {
+        led_fx_reset((led_fx_id_t)s_par.fx, s_fx_state, RING_SIZE);
+        s_fx_dirty = false;
+    }
     ledring_t ring = s_ring;
     ledring_params_t par = s_par;
     uint8_t phase = s_phase;
     bool lit = s_lit;
     drv_input_state_unlock();
 
-    if (phase == PH_LINGER && !ledring_active(&ring, &par, now)) {
+    if (phase == PH_LINGER && !(live && ledring_active(&ring, &par, now))) {
         drv_input_state_lock();
         bool expired = s_phase == PH_LINGER;
         if (expired) {
@@ -122,7 +142,10 @@ static void render_cb(void *arg)
         return;
     }
 
-    ledring_render(&ring, &k_geom, &par, now, rgb);
+    if (live)
+        ledring_render(&ring, &k_geom, &par, now, s_fx_state, rgb);
+    else
+        memset(rgb, 0, sizeof(rgb));
     bool black = all_zero(rgb, sizeof(rgb));
     bool sent = false;
     bool failed = false;
@@ -147,8 +170,7 @@ static void render_cb(void *arg)
         s_lit = false;
         ledring_clear(&s_ring);
     }
-    bool again = !failed && s_mode == LEDSTRIP_TRIG_INPUT && !s_suspended &&
-                 ledring_active(&s_ring, &s_par, now);
+    bool again = !failed && is_live() && ledring_active(&s_ring, &s_par, now);
     uint32_t arm_us = 0;
     if (again) {
         s_phase = PH_ACTIVE;
@@ -159,10 +181,18 @@ static void render_cb(void *arg)
     } else {
         s_phase = PH_IDLE;
     }
-    /* Armed under the lock: an event that lands right after it starts the renderer
-     * at once, and that start must be the later of the two. */
-    if (arm_us) osal_utimer_start_once(s_timer, arm_us);
+    uint8_t decided = s_phase;
     drv_input_state_unlock();
+
+    if (!arm_us) return;
+    osal_utimer_start_once(s_timer, arm_us);
+
+    /* An event that landed between the decision and the arming started the renderer
+     * at once, and this arming has just pushed that start back: start it again. */
+    drv_input_state_lock();
+    bool restart = s_phase != decided;
+    drv_input_state_unlock();
+    if (restart) osal_utimer_start_once(s_timer, 0);
 }
 
 void ledtrig_input_screen_off(void)
@@ -190,17 +220,39 @@ void ledtrig_input_set_suspended(bool suspended)
     drv_input_state_unlock();
 }
 
-int ledtrig_input_set(const duneos_ledstrip_trigger_t *t)
+void ledtrig_input_screen_on(void)
 {
-    if (t->mode > LEDSTRIP_TRIG_INPUT) return -EINVAL;
     bool kick = false;
     drv_input_state_lock();
-    s_mode = t->mode;
-    s_par.level = t->level;
-    s_par.r = t->r;
-    s_par.g = t->g;
-    s_par.b = t->b;
-    if (t->mode == LEDSTRIP_TRIG_NONE) ledring_clear(&s_ring);
+    if (s_par.mode == LEDRING_MODE_AMBIENT && s_phase != PH_ACTIVE) {
+        s_phase = PH_ACTIVE;
+        kick = true;
+    }
+    drv_input_state_unlock();
+    if (kick) ledtrig_input_kick();
+}
+
+int ledtrig_input_set(const duneos_ledstrip_trigger_t *t)
+{
+    ledring_params_t np;
+    ledring_params_default(&np);
+    np.mode = t->mode;
+    np.fx = t->fx;
+    np.speed = t->speed;
+    np.intensity = t->intensity;
+    np.level = t->level;
+    int rc = ledring_palette_resolve(&np.pal, t);
+    if (rc != 0) return rc;
+    rc = ledring_params_check(&np, &k_geom);
+    if (rc != 0) return rc;
+
+    bool kick = false;
+    drv_input_state_lock();
+    s_par = np;
+    s_fx_dirty = true;
+    /* A new policy restarts the ring from its reference: the head under the board's
+     * offset, so an observer can check the geometry in absolute terms. */
+    ledring_init(&s_ring, &k_geom);
     if (s_phase != PH_ACTIVE) {
         s_phase = PH_ACTIVE;
         kick = true;
@@ -212,20 +264,23 @@ int ledtrig_input_set(const duneos_ledstrip_trigger_t *t)
 
 void ledtrig_input_get(duneos_ledstrip_trigger_t *t)
 {
+    memset(t, 0, sizeof(*t));
     drv_input_state_lock();
-    t->mode = s_mode;
+    t->mode = s_par.mode;
+    t->fx = s_par.fx;
+    t->speed = s_par.speed;
+    t->intensity = s_par.intensity;
     t->level = s_par.level;
-    t->r = s_par.r;
-    t->g = s_par.g;
-    t->b = s_par.b;
+    memcpy(t->pal, &s_par.pal, sizeof(t->pal));
+    t->claimed = s_claimed;
     t->frames = s_frames;
     drv_input_state_unlock();
-    t->reserved[0] = t->reserved[1] = t->reserved[2] = 0;
 }
 
 void ledtrig_input_init(void)
 {
-    ledring_init(&s_ring);
+    ledring_params_default(&s_par);
+    ledring_init(&s_ring, &k_geom);
     s_timer = osal_utimer_create("ledring", render_cb, NULL);
     if (!s_timer) klog_e(TAG, "ring trigger: no timer, the ring stays dark");
 }

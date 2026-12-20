@@ -277,8 +277,8 @@ static int strip_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
             return -EFAULT;
         duneos_ledstrip_trigger_t t;
         memcpy(&t, arg, sizeof(t));
-        if (t.mode > LEDSTRIP_TRIG_INPUT) return -EINVAL;
-        if (!has_ring(s)) return t.mode == LEDSTRIP_TRIG_INPUT ? -ENOTSUP : 0;
+        if (t.mode > LEDSTRIP_TRIG_AMBIENT) return -EINVAL;
+        if (!has_ring(s)) return t.mode != LEDSTRIP_TRIG_NONE ? -ENOTSUP : 0;
         return ledtrig_input_set(&t);
     }
     default:
