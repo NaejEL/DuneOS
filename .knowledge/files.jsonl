@@ -533,7 +533,7 @@
 {"lang": "markdown", "lines": 206, "path": "docs/dev/release.md", "sha256": "d90ba9b34112d948063d42db0317497167468719e0b4032716f226d96fc31fe7", "size": 10020}
 {"lang": "markdown", "lines": 101, "path": "docs/dev/screenshots.md", "sha256": "40f7a0c9f390e73f875be5d6d54de0203c2f6d8cd3bfe944fbee57516fe1a4a0", "size": 4779}
 {"lang": "markdown", "lines": 203, "path": "docs/dev/sd-card-admin.md", "sha256": "3871ed1fa4868fbf4ee22c0595239b79360433d02c543ee14a38681271866b61", "size": 12812}
-{"lang": "markdown", "lines": 320, "path": "docs/dev/sdk/app-manifest.md", "sha256": "d6e0dcd9dac72970a5851598c995687ad4035c63bef921f960c92f9c00276712", "size": 18016}
+{"lang": "markdown", "lines": 320, "path": "docs/dev/sdk/app-manifest.md", "sha256": "12e0b14608d67e09d0ba5906224b3213b9926eef337ee71cba3407828d2edb16", "size": 18024}
 {"lang": "markdown", "lines": 418, "path": "docs/dev/sdk/graphics.md", "sha256": "96b6639be135d0f8093082c77bcacc1c4e7f616db39ce4aac2c7e73c8dcbfa23", "size": 21834}
 {"lang": "markdown", "lines": 58, "path": "docs/dev/sdk/http-server.md", "sha256": "3cb5c382ecce4d2c2e736f9fc8107e4e9057139025dd7995e0ad71c28470ba44", "size": 2664}
 {"lang": "markdown", "lines": 333, "path": "docs/dev/sdk/input-intents.md", "sha256": "ef41f75849db0315f8b1a69e08d2b023f043ed154ae2e134bf504e1c5359fbe5", "size": 16285}
@@ -573,7 +573,7 @@
 {"lang": "other", "lines": 201, "path": "kernel/duneos_kernel/CMakeLists.txt", "sha256": "0472c71061fc367235aa6a7f0bceecff3e77b38fefc1d1dfb17f8581cce994e2", "size": 10274}
 {"lang": "other", "lines": 527, "path": "kernel/duneos_kernel/Kconfig", "sha256": "bdacd1d648058c71f3bbce4ed4b5d1fc68410fa2e8d70aa6c9d171e641d4ca6d", "size": 24042}
 {"lang": "yaml", "lines": 52, "path": "kernel/duneos_kernel/idf_component.yml", "sha256": "f054f2418e756af444712ab13ab46b068a981ec9f79ea3555ed2edb8d15768d5", "size": 2527}
-{"lang": "cpp", "lines": 177, "path": "kernel/duneos_kernel/include/duneos/abi.h", "sha256": "1e6441ce3c82af867be8d6f566a45bc0bd23fd99cc134f9c41b5e75ee74222d1", "size": 10106}
+{"lang": "cpp", "lines": 177, "path": "kernel/duneos_kernel/include/duneos/abi.h", "sha256": "cbb8b46aeb69318c167ff74b15c45a470a95d838bbd998fd3f7f049c676eb220", "size": 10162}
 {"lang": "cpp", "lines": 66, "path": "kernel/duneos_kernel/include/duneos/ambient.h", "sha256": "50356a65414eb3862448e1444dc01dbc4330c74905b469a063f9dea9435eb010", "size": 2735}
 {"lang": "cpp", "lines": 210, "path": "kernel/duneos_kernel/include/duneos/api.h", "sha256": "3b8e4f5084066be0330aad46c009910c0c670c0f5d6166999cd72bf10e6fabc3", "size": 9962}
 {"lang": "cpp", "lines": 94, "path": "kernel/duneos_kernel/include/duneos/app_heap.h", "sha256": "d0cdebabd2ffe8ba389e8b411cd6ea569677fde79affc9672ce91a50d305434e", "size": 3863}
@@ -737,7 +737,7 @@
 {"lang": "cpp", "lines": 112, "path": "kernel/duneos_kernel/src/drivers/net/drv_eth.c", "sha256": "54556bf13d17c40dcba739caf11f6b57a8574a9061b1fffe6dcc09d79055ca7d", "size": 3435}
 {"lang": "cpp", "lines": 103, "path": "kernel/duneos_kernel/src/drivers/net/drv_raw80211.c", "sha256": "e65a15aa1641e990ef98d81f72dbeb87ce2e79e035622b812c0d4b06d6b94c45", "size": 3193}
 {"lang": "cpp", "lines": 542, "path": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c", "sha256": "10dc3f434bfda4b4073937fc6608b8168efc184d76463005fbae1e1af1728e67", "size": 18088}
-{"lang": "cpp", "lines": 893, "path": "kernel/duneos_kernel/src/drivers/net/netdev.c", "sha256": "e96ddd6b2bb9f8df3b364ae7a0866385b1faf38bad32d31a8e282323ed191d9a", "size": 28231}
+{"lang": "cpp", "lines": 906, "path": "kernel/duneos_kernel/src/drivers/net/netdev.c", "sha256": "0f3f50048222cd605e46100b2d734afa22f1665c4d71716c46b035c07bb7a2d6", "size": 28881}
 {"lang": "cpp", "lines": 381, "path": "kernel/duneos_kernel/src/drivers/net/netdev_ioctl.c", "sha256": "0a3645939145e747ff9d75be8103c47f3f038f01fd82c61942a07e2b854004a1", "size": 11686}
 {"lang": "cpp", "lines": 214, "path": "kernel/duneos_kernel/src/drivers/net/socket_abi_freeze.c", "sha256": "2aeea865a9844f7eaf72e1007aaa20606dfd576a8d210b4816cdb1cf4b192948", "size": 11889}
 {"lang": "cpp", "lines": 135, "path": "kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c", "sha256": "f5853ea337a4c6d1df275530214c94bcd1dc577599cec6adb3f767faaeb6d0dc", "size": 3693}

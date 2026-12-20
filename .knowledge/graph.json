@@ -14686,12 +14686,12 @@
    "src": "kernel/duneos_kernel/src/drivers/net/netdev.c"
   },
   {
-   "count": 46,
+   "count": 48,
    "dst": "osal_critical_enter",
    "src": "kernel/duneos_kernel/src/drivers/net/netdev.c"
   },
   {
-   "count": 46,
+   "count": 48,
    "dst": "osal_critical_exit",
    "src": "kernel/duneos_kernel/src/drivers/net/netdev.c"
   },

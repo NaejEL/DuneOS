@@ -90,8 +90,8 @@
  *     backward-compatible — apps declaring <=11 still load.
  * v13: the network-interface layer (NET-CORE-01, ADR 077). Adds the exported
  *     symbols getifaddrs, freeifaddrs, if_nametoindex and if_indextoname
- *     (permission NET, WiFi builds), the Linux SIOC* interface ioctls on a
- *     socket fd with their private DuneOS requests, the structs
+ *     (permission NET; always exported, an empty list on a board without
+ *     the network layer), the Linux SIOC* interface ioctls on a socket fd with their private DuneOS requests, the structs
  *     struct duneos_ifreq, duneos_ifaddrs, duneos_rtentry and duneos_if_stats
  *     (<duneos/net.h>, layouts frozen), the flag DUNEOS_WIFI_AP_LINK_ONLY of
  *     duneos_wifi_ap_start, and the permission bit DUNEOS_PERM_NET_ADMIN

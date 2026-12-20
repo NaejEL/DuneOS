@@ -43,7 +43,7 @@ Before an app runs, `duneos_loader` validates the manifest (`loader.c`):
 
 | Check | Rule | On failure |
 | --- | --- | --- |
-| ABI | `required_abi_version <= DUNEOS_ABI_VERSION` (currently **12**) | app rejected |
+| ABI | `required_abi_version <= DUNEOS_ABI_VERSION` (currently **13**) | app rejected |
 | Architecture | `arch` matches the running kernel's ISA, when present | app rejected |
 | Permissions | each kernel symbol's `required_perm` bits ⊆ `permissions` | app rejected (`-EACCES`) |
 
@@ -152,7 +152,7 @@ so a typo like `stak_size:` is visible without failing the build.
 | 10 | 1024 | `NET_RAW` | `/dev/raw80211` (frame injection) | `RAW80211` |
 | 11 | 2048 | `AUDIO` | `/dev/dsp` PCM (ADR 049) | `I2S` |
 | 12 | 4096 | `TIME` | `settimeofday` (ADR 053) | — (kernel core) |
-| 13 | 8192 | `FIRMWARE` | `/dev/companion*` (companion chip firmware) | — |
+| 13 | 8192 | `FIRMWARE` | `/dev/companion*` (companion chip firmware) | `COMPANION` |
 | 14 | 16384 | `NET_ADMIN` | changing an interface address, a route or a DHCP server (the `SIOC*` writes), checked at call time | `WIFI` |
 
 So `permissions: 869` is `GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB`

@@ -33,6 +33,7 @@ typedef struct {
     bool            used;
     bool            carrier;
     bool            present;       /* the lwIP netif is added */
+    bool            ready;         /* netif_add has returned: nif.input is set */
     bool            dhcp_running;  /* lwIP's client is started on it */
     bool            foreign;       /* lwIP's own interface: listed, never managed */
     netdev_type_t   type;
@@ -382,8 +383,14 @@ static void reconcile(void *arg)
             return;
         }
         netif_set_up(&s->nif);
+        osal_critical_enter(&s_mux);
+        s->ready = true;
+        osal_critical_exit(&s_mux);
         present = true;
     } else if (!want && present) {
+        osal_critical_enter(&s_mux);
+        s->ready = false;
+        osal_critical_exit(&s_mux);
         if (dhcp_run) {
             dhcp_release_and_stop(&s->nif);
             osal_critical_enter(&s_mux);
@@ -404,6 +411,12 @@ static void reconcile(void *arg)
             if (!netif_is_link_up(&s->nif)) netif_set_link_up(&s->nif);
             if (m == NETDEV_ADDR_DHCP) {
                 if (!dhcp_run) {
+                    /* A static address left from before the switch would stay on the
+                     * stack until a lease binds, while the registry reports none. */
+                    if (netif_ip4_addr(&s->nif)->addr != 0) {
+                        const ip4_addr_t z = { .addr = 0 };
+                        netif_set_addr(&s->nif, &z, &z, &z);
+                    }
                     dhcp_start(&s->nif);
                     osal_critical_enter(&s_mux);
                     s->dhcp_running = true;
@@ -619,9 +632,9 @@ int netdev_rx(int h, const uint8_t *frame, size_t len)
         return -EINVAL;
     }
     osal_critical_enter(&s_mux);
-    bool present = s->present;
+    bool ready = s->ready;
     osal_critical_exit(&s_mux);
-    if (!present) return -ENETDOWN;
+    if (!ready) return -ENETDOWN;
 
     struct pbuf *p = pbuf_alloc(PBUF_RAW, (u16_t)len, PBUF_POOL);
     if (!p) {
