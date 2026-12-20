@@ -147,5 +147,5 @@ def test_the_table_carries_the_returned_and_the_permanent_columns():
     table = netledger.render_table(_budgets(), _components())
     assert "Returned on teardown" in table and "Permanent" in table
     sta = next(line for line in table.splitlines() if line.startswith("| m5stack-cardputer | sta |"))
-    assert "| 41100 |" in sta and f"| {41100 - 5048} | 5048 |" in sta
+    assert "| 41304 |" in sta and f"| {41304 - 9308} | 9308 |" in sta
     assert "Permanent: what stopping WiFi does not return" in table

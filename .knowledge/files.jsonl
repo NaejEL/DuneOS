@@ -1490,7 +1490,7 @@
 {"lang": "cpp", "lines": 356, "path": "tests/host/test_elf_validate.c", "sha256": "5572b8da432d7ddf2dd06067d58f474d79c2e4b70384ec5fa5def9d10f1e5810", "size": 12992}
 {"lang": "cpp", "lines": 241, "path": "tests/host/test_enc_decode.c", "sha256": "fc7a31bf7d5407f3a3e6dfa339753d4eda759ff92e43adcadda683d264f27eb0", "size": 7012}
 {"lang": "cpp", "lines": 388, "path": "tests/host/test_enc_replay.c", "sha256": "927afb729a85e26016e7fd1fce1c799b7012d0163fd4cf7a0aec1fc2abfb5d9b", "size": 12158}
-{"lang": "other", "lines": 130, "path": "tests/host/test_es8311_seq", "sha256": "e9b4f0e4619a384c8aa6edc37ac9f6ae2d5b1111bf488c6d2a4b67a23ead26c7", "size": 38848}
+{"lang": "other", "lines": 132, "path": "tests/host/test_es8311_seq", "sha256": "7118d46fa0902f034968122dc77865afc6d482b26319ec8d129f12c0e6d6364f", "size": 38832}
 {"lang": "cpp", "lines": 186, "path": "tests/host/test_es8311_seq.c", "sha256": "92c24c2b2849f529a36df95ac457f5876e2c2c5922d9aa49ccee19f44a8d35ab", "size": 7029}
 {"lang": "cpp", "lines": 174, "path": "tests/host/test_exec_pool.c", "sha256": "97d217a640a84173262fbc605620a9214e01d11db852eae4734c6e06a2bf8394", "size": 5836}
 {"lang": "cpp", "lines": 79, "path": "tests/host/test_exec_psram.c", "sha256": "86a3bab5fcadfb98158fb78a87b3225b353273615693cda091a1f6acf70ffe73", "size": 2605}
@@ -1860,7 +1860,7 @@
 {"lang": "python", "lines": 32, "path": "tools/dbt/tests/test_net_ptr_checks_full_length.py", "sha256": "28e9e8b5f2fc9f9563eeb8371e9f0a5111c76a75e6704fc2c2ae5751166d3e95", "size": 1214}
 {"lang": "python", "lines": 108, "path": "tools/dbt/tests/test_net_ram_board_scripts.py", "sha256": "89f9414b70df620f89b3e5e428c21bdca54b68c3821bea9f01dd679442afa848", "size": 4747}
 {"lang": "python", "lines": 85, "path": "tools/dbt/tests/test_net_ram_hooks.py", "sha256": "8c09b9006ff815a877f62592605ec1f65e8f7f84bb1bc9e9e03c7c78a18242ae", "size": 3057}
-{"lang": "python", "lines": 151, "path": "tools/dbt/tests/test_net_ram_ledger.py", "sha256": "913a4afde99c9a347737f85bcb6f120d9e8d94e46241907da58639fc7cc2ea29", "size": 6817}
+{"lang": "python", "lines": 151, "path": "tools/dbt/tests/test_net_ram_ledger.py", "sha256": "8250d04d632d729b556fe6a256d6ab8d4f62925d77b3153640c2457bb9ea7b3b", "size": 6817}
 {"lang": "python", "lines": 112, "path": "tools/dbt/tests/test_net_ram_tune_and_rules.py", "sha256": "704ae8a2498fd72bf9224685a89c976a55f5eb41b4f61b3a87d26c889fe02498", "size": 4110}
 {"lang": "python", "lines": 212, "path": "tools/dbt/tests/test_netledger_static.py", "sha256": "150825a01bcfed896e8c21e11962f75cb39e3a444944aa7004ad3edd29fa8196", "size": 8506}
 {"lang": "python", "lines": 61, "path": "tools/dbt/tests/test_netmem_probe_app.py", "sha256": "d26eda8f3e5630757c0973fb9b224b5bc30cc1eceb3d7866a59c2506f0568924", "size": 1910}
@@ -1893,7 +1893,7 @@
 {"lang": "python", "lines": 290, "path": "tools/dbt/tests/test_ram02_static_ram.py", "sha256": "3f077afe47a5eb05aebbb8f40fb1243c22d492e7b5764949cf308e2ad55e2640", "size": 10695}
 {"lang": "python", "lines": 36, "path": "tools/dbt/tests/test_ram03_klog_gdb.py", "sha256": "51c16c01832d45d643bc03ec774cf8673c23587cdadc711ae4aceb7643de00ec", "size": 1362}
 {"lang": "python", "lines": 85, "path": "tools/dbt/tests/test_ram03_restart_no.py", "sha256": "73cb9d5000d4eca03824f7a048c8f7d67a654b29fc08d21ce08ce96dae02dab6", "size": 3189}
-{"lang": "python", "lines": 918, "path": "tools/dbt/tests/test_rambudget.py", "sha256": "c098ce44076014bd730247f3e2bdbf78c0cc7ca3e7e5752027d54a8f8c304f92", "size": 38548}
+{"lang": "python", "lines": 918, "path": "tools/dbt/tests/test_rambudget.py", "sha256": "281247a6485ab5e1a05e9453226e996e544bb83df485b5389d3b203cab60d1b4", "size": 38548}
 {"lang": "python", "lines": 142, "path": "tools/dbt/tests/test_read_guard.py", "sha256": "546c6020e4d5caab54214e6120387f41158584967d59b5dac4af61e88c9e1273", "size": 5679}
 {"lang": "python", "lines": 140, "path": "tools/dbt/tests/test_recovery_path.py", "sha256": "f75c0e23aa906f0c52a0ef22ab88105104da4bee94fad91b2e5cffcadc2bff77", "size": 5763}
 {"lang": "python", "lines": 275, "path": "tools/dbt/tests/test_release_catalogue.py", "sha256": "250528aabaf7d14023fd3624b5c41a08e475ff6f53daf1c1c8dab0e9c6cc8a6d", "size": 11154}
