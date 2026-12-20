@@ -2,7 +2,7 @@
  * bala — a self-balancing app for the M5Stack Core on the M5Bala base.
  *
  * `bala` opens the interface; `bala probe [--watch s] [--timing n]` checks the sensors
- * headless and never drives, and `bala leds demo|watch` shows the LED bars the same way.
+ * headless and never drives (`bala_leds` is the same for the LED bars, its own test bin).
  * The motors start disabled on every launch, and only a person at the device enables them
  * (menu, then a confirmation). Every way out zeroes the base first.
  *
@@ -20,20 +20,18 @@
 #include <time.h>
 #include <unistd.h>
 
-#include "duneos/ambient.h"
-#include "duneos/battery_ioctl.h"
 #include "duneos/bin_args.h"
-#include "duneos/board.h"
 #include "duneos/input.h"
 #include "duneos/libdune.h"
 #include "duneos/m5bala.h"
-#include "duneos/ui_themes.h"
 
 #include "bala_cli.h"
 #include "bala_conf.h"
 #include "bala_hw.h"
 #include "bala_keys.h"
-#include "bala_led_cli.h"
+#include "bala_led_board.h"
+#include "bala_led_dev.h"
+#include "bala_led_snap.h"
 #include "bala_log.h"
 #include "bala_run.h"
 #include "bala_ui.h"
@@ -43,7 +41,6 @@ extern int  usleep(unsigned int useconds);
 
 #define TICK_US          100000
 #define UI_PERIOD_MS     (TICK_US / 1000)
-#define BATTERY_MS       2000
 #define TELEMETRY_MS     500
 #define TELEMETRY_PATH   "/tmp/bala.txt"
 #define FAULT_DIR        "/sd/bala"
@@ -59,89 +56,17 @@ static bala_screen_t s_screen = BALA_SCREEN_MAIN;
 static bool s_run_started, s_in_open;
 static char s_status[48];
 static bala_led_dev_t *s_led;
-static struct { uint32_t read_ms; bool read, valid; battery_info_t info; } s_batt;
+static bala_led_batt_t s_batt;
 
 static void on_signal(int sig)
 {
     s_term = sig;
 }
 
-static uint32_t mono_ms(void)
-{
-    struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (uint32_t)((uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u);
-}
-
-static bala_led_geom_t led_geom(void)
-{
-    bala_led_geom_t g;
-    memset(&g, 0, sizeof(g));
-#if defined(DUNEOS_LEDSTRIP_DEV) && defined(DUNEOS_LEDSTRIP_SEG_LEFT_START) && defined(DUNEOS_LEDSTRIP_SEG_RIGHT_START)
-    g.n = BALA_LED_BARS;
-    g.bar[0] = (led_segment_t){ DUNEOS_LEDSTRIP_SEG_LEFT_START, DUNEOS_LEDSTRIP_SEG_LEFT_LEN,
-                                DUNEOS_LEDSTRIP_SEG_LEFT_REVERSE };
-    g.bar[1] = (led_segment_t){ DUNEOS_LEDSTRIP_SEG_RIGHT_START, DUNEOS_LEDSTRIP_SEG_RIGHT_LEN,
-                                DUNEOS_LEDSTRIP_SEG_RIGHT_REVERSE };
-#endif
-    return g;
-}
-
-/* NULL on a board with no bars or when the pool is full: the robot then runs unlit. */
-static bala_led_dev_t *led_new(bool enabled, int brightness_pct)
-{
-#ifdef DUNEOS_LEDSTRIP_DEV
-    bala_led_dev_t *d = malloc(sizeof(*d));
-    if (!d) return NULL;
-    bala_led_geom_t g = led_geom();
-    bala_led_dev_init(d, &g, enabled, brightness_pct, bala_led_open_node, DUNEOS_LEDSTRIP_DEV);
-    return d;
-#else
-    (void)enabled;
-    (void)brightness_pct;
-    return NULL;
-#endif
-}
-
 static void led_free(void)
 {
-    if (!s_led) return;
-    bala_led_dev_close(s_led);
-    free(s_led);
+    bala_led_board_free(s_led);
     s_led = NULL;
-}
-
-enum { FALLBACK_ACCENT = 0x3b82f6, FALLBACK_FG = 0xe5e7eb };
-
-static void theme_colours(led_rgb16_t *accent, led_rgb16_t *fg)
-{
-    ui_theme_def_t def;
-    if (ui_theme_def_find(ui_icon_theme(), &def) == 0) {
-        *accent = bala_led_color(def.accent);
-        *fg = bala_led_color(def.fg);
-        return;
-    }
-    *accent = bala_led_color(FALLBACK_ACCENT);
-    *fg = bala_led_color(FALLBACK_FG);
-}
-
-/* /tmp/battery is read at most every BATTERY_MS: the IP5306 reports in 25 % steps. */
-static void read_battery(bala_led_in_t *in)
-{
-    uint32_t now = mono_ms();
-    if (!s_batt.read || now - s_batt.read_ms >= BATTERY_MS) {
-        s_batt.read = true;
-        s_batt.read_ms = now;
-        s_batt.valid = false;
-        int fd = open(AMBIENT_BATTERY_PATH, O_RDONLY);
-        if (fd >= 0) {
-            s_batt.valid = read(fd, &s_batt.info, sizeof(s_batt.info)) == (int)sizeof(s_batt.info);
-            close(fd);
-        }
-    }
-    in->battery_valid = s_batt.valid;
-    in->battery_percent = s_batt.info.percent;
-    in->battery_discharging = s_batt.info.status == BATTERY_DISCHARGING;
 }
 
 static void klog_zero(const char *reason)
@@ -372,51 +297,6 @@ static int run_probe(int argc, char **argv)
     return rc;
 }
 
-static uint32_t clk_now(void *ctx)
-{
-    (void)ctx;
-    return mono_ms();
-}
-
-static void clk_sleep(void *ctx, unsigned ms)
-{
-    (void)ctx;
-    usleep(ms * 1000u);
-}
-
-static int run_leds(int argc, char **argv)
-{
-    bool demo = argc >= 3 && !strcmp(argv[2], "demo");
-    bool watch = argc >= 3 && !strcmp(argv[2], "watch");
-    if (!demo && !watch) {
-        say(BALA_LED_USAGE "\r\n");
-        return 2;
-    }
-    load_conf();
-    bala_led_cli_t c;
-    memset(&c, 0, sizeof(c));
-    c.geom = led_geom();
-    theme_colours(&c.accent, &c.fg);
-    c.battery = read_battery;
-    s_led = led_new(true, s_conf.led_brightness);
-    c.dev = s_led;
-    c.stop = &s_term;
-    int rc;
-    if (demo) {
-        bala_led_clock_t clk = { NULL, clk_now, clk_sleep };
-        rc = bala_led_cli_demo(&c, &clk, argc, argv, out_line, NULL);
-    } else {
-        rc = 1;
-        if (bala_hw_open(&s_hw) == 0) rc = bala_led_cli_watch(&c, &s_run, &s_hw, &s_conf, argc, argv, out_line, NULL);
-        else say("bala: IMU or base missing (try `bala probe`)\r\n");
-        if (s_hw.base_fd >= 0) (void)m5bala_stop(s_hw.base_fd);
-        klog_zero("leds");
-        bala_hw_close(&s_hw);
-    }
-    led_free();
-    return rc;
-}
-
 void app_main(void)
 {
     char abuf[DUNEOS_EXEC_ARGS_BUF_SIZE];
@@ -428,9 +308,8 @@ void app_main(void)
     signal(SIGINT, on_signal);
 
     if (argc >= 2) {
-        if (bala_led_cli_is_leds(argc, argv)) duneos_exit(run_leds(argc, argv));
         if (!bala_cli_is_probe(argc, argv)) {
-            say("usage: bala [probe [--watch <s>] [--timing <n>] | leds demo|watch ...]\r\n");
+            say("usage: bala [probe [--watch <s>] [--timing <n>]]\r\n");
             duneos_exit(2);
         }
         duneos_exit(run_probe(argc, argv));
@@ -449,11 +328,11 @@ void app_main(void)
     if (rc != 0) leave("start", 4, "bala: cannot start the control thread");
     s_run_started = true;
 
-    s_led = led_new(s_conf.leds, s_conf.led_brightness);
+    s_led = bala_led_board_new(s_conf.leds, s_conf.led_brightness);
     bala_led_in_t lin;
     memset(&lin, 0, sizeof(lin));
-    theme_colours(&lin.accent, &lin.fg);
-    if (s_led) bala_led_dev_open(s_led, mono_ms());
+    bala_led_board_theme(&lin.accent, &lin.fg, &lin.accent_back);
+    if (s_led) bala_led_dev_open(s_led, bala_led_mono_ms());
 
     bala_run_snap_t snap;
     bala_run_snapshot(&s_run, &snap);
@@ -469,10 +348,10 @@ void app_main(void)
         fd_set rf;
         FD_ZERO(&rf);
         FD_SET(ifd, &rf);
-        uint32_t wait_ms = s_led ? bala_led_dev_wait_ms(s_led, mono_ms(), UI_PERIOD_MS) : UI_PERIOD_MS;
+        uint32_t wait_ms = s_led ? bala_led_dev_wait_ms(s_led, bala_led_mono_ms(), UI_PERIOD_MS) : UI_PERIOD_MS;
         struct timeval tv = { 0, (long)wait_ms * 1000L };
         int ready = duneos_input_select(ifd + 1, &rf, &tv);
-        uint32_t now_ms = mono_ms();
+        uint32_t now_ms = bala_led_mono_ms();
 
         bala_run_snapshot(&s_run, &snap);
         if (snap.failed) leave(snap.fail_reason ? snap.fail_reason : "fault", 5, "bala: control thread stopped");
@@ -507,7 +386,7 @@ void app_main(void)
         prev_mode = snap.s.mode;
 
         bala_led_in_from_snap(&lin, &snap);
-        read_battery(&lin);
+        bala_led_board_battery(&s_batt, &lin);
         lin.now_ms = now_ms;
         if (s_led) {
             (void)bala_led_dev_tick(s_led, &lin, now_ms);

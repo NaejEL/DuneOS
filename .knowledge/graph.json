@@ -1127,11 +1127,6 @@
   },
   {
    "count": 1,
-   "dst": "AMBIENT_BATTERY_PATH",
-   "src": "apps/user/bala/bala.c"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
    "src": "apps/user/bala/bala.c"
   },
@@ -1152,7 +1147,12 @@
   },
   {
    "count": 1,
-   "dst": "bala_led_cli_is_leds",
+   "dst": "bala_led_board_battery",
+   "src": "apps/user/bala/bala.c"
+  },
+  {
+   "count": 1,
+   "dst": "bala_led_board_theme",
    "src": "apps/user/bala/bala.c"
   },
   {
@@ -1392,43 +1392,18 @@
   },
   {
    "count": 1,
-   "dst": "BALA_LED_FX_STATE_WORDS",
-   "src": "apps/user/bala/bala_led_cli.c"
+   "dst": "AMBIENT_BATTERY_PATH",
+   "src": "apps/user/bala/bala_led_board.h"
   },
   {
    "count": 1,
-   "dst": "bala_led_cli_is_leds",
-   "src": "apps/user/bala/bala_led_cli.c"
+   "dst": "bala_led_board_battery",
+   "src": "apps/user/bala/bala_led_board.h"
   },
   {
    "count": 1,
-   "dst": "bala_led_dev_wait_ms",
-   "src": "apps/user/bala/bala_led_cli.c"
-  },
-  {
-   "count": 2,
-   "dst": "bala_led_gauge_palette",
-   "src": "apps/user/bala/bala_led_cli.c"
-  },
-  {
-   "count": 2,
-   "dst": "bala_led_in_from_snap",
-   "src": "apps/user/bala/bala_led_cli.c"
-  },
-  {
-   "count": 1,
-   "dst": "bala_led_marker_name",
-   "src": "apps/user/bala/bala_led_cli.c"
-  },
-  {
-   "count": 1,
-   "dst": "bala_led_cli_is_leds",
-   "src": "apps/user/bala/bala_led_cli.h"
-  },
-  {
-   "count": 1,
-   "dst": "bala_led_in_from_snap",
-   "src": "apps/user/bala/bala_led_cli.h"
+   "dst": "bala_led_board_theme",
+   "src": "apps/user/bala/bala_led_board.h"
   },
   {
    "count": 2,
@@ -1474,6 +1449,11 @@
    "count": 1,
    "dst": "bala_led_dev_wait_ms",
    "src": "apps/user/bala/bala_led_dev.h"
+  },
+  {
+   "count": 1,
+   "dst": "bala_led_in_from_snap",
+   "src": "apps/user/bala/bala_led_snap.h"
   },
   {
    "count": 1,
@@ -1634,6 +1614,51 @@
    "count": 1,
    "dst": "bala_ident_growth_rate",
    "src": "apps/user/bala/offline/bala_ident.h"
+  },
+  {
+   "count": 1,
+   "dst": "BALA_LED_FX_STATE_WORDS",
+   "src": "apps/user/bala_leds/bala_led_cli.c"
+  },
+  {
+   "count": 1,
+   "dst": "bala_led_dev_wait_ms",
+   "src": "apps/user/bala_leds/bala_led_cli.c"
+  },
+  {
+   "count": 2,
+   "dst": "bala_led_gauge_palette",
+   "src": "apps/user/bala_leds/bala_led_cli.c"
+  },
+  {
+   "count": 1,
+   "dst": "bala_led_in_from_snap",
+   "src": "apps/user/bala_leds/bala_led_cli.c"
+  },
+  {
+   "count": 1,
+   "dst": "bala_led_marker_name",
+   "src": "apps/user/bala_leds/bala_led_cli.c"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
+   "src": "apps/user/bala_leds/bala_leds.c"
+  },
+  {
+   "count": 1,
+   "dst": "bala_led_board_battery",
+   "src": "apps/user/bala_leds/bala_leds.c"
+  },
+  {
+   "count": 1,
+   "dst": "bala_led_board_theme",
+   "src": "apps/user/bala_leds/bala_leds.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_data_path_lookup",
+   "src": "apps/user/bala_leds/bala_leds.c"
   },
   {
    "count": 3,
@@ -21152,11 +21177,6 @@
   },
   {
    "count": 2,
-   "dst": "test_requires_fields",
-   "src": "tests/host/test_appmeta.c"
-  },
-  {
-   "count": 2,
    "dst": "test_requires_keyboard_field",
    "src": "tests/host/test_appmeta.c"
   },
@@ -21224,11 +21244,6 @@
    "count": 7,
    "dst": "backlight_pref_parse",
    "src": "tests/host/test_backlight_pref.c"
-  },
-  {
-   "count": 2,
-   "dst": "bala_led_cli_is_leds",
-   "src": "tests/host/test_bala_cli.c"
   },
   {
    "count": 1,
@@ -21708,6 +21723,11 @@
   {
    "count": 2,
    "dst": "test_arming_fills_with_the_timer",
+   "src": "tests/host/test_bala_led.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_backward_colour_is_the_oklch_half_turn_for_any_accent",
    "src": "tests/host/test_bala_led.c"
   },
   {
@@ -24512,11 +24532,6 @@
   },
   {
    "count": 2,
-   "dst": "test_roundtrip_table",
-   "src": "tests/host/test_ir_encode.c"
-  },
-  {
-   "count": 2,
    "dst": "ir_edit_delete_remote",
    "src": "tests/host/test_ir_file.c"
   },
@@ -25297,11 +25312,6 @@
   },
   {
    "count": 2,
-   "dst": "test_rng_determinism",
-   "src": "tests/host/test_led_noise.c"
-  },
-  {
-   "count": 2,
    "dst": "test_rng_distribution",
    "src": "tests/host/test_led_noise.c"
   },
@@ -25398,11 +25408,6 @@
   {
    "count": 2,
    "dst": "test_cap_under_budget_is_identity",
-   "src": "tests/host/test_ledstrip_frame.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_scale_all_pairs",
    "src": "tests/host/test_ledstrip_frame.c"
   },
   {
@@ -26678,11 +26683,6 @@
   {
    "count": 2,
    "dst": "test_rmutex_recursion_and_timeout",
-   "src": "tests/host/test_osal_misc.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_scheduler_facts",
    "src": "tests/host/test_osal_misc.c"
   },
   {
@@ -33042,6 +33042,11 @@
   },
   {
    "count": 1,
+   "dst": "test_no_oklab_code_is_linked_into_bala",
+   "src": "tools/dbt/tests/test_bala_led_app.py"
+  },
+  {
+   "count": 1,
    "dst": "test_nothing_this_change_adds_names_the_speaker_or_a_credential",
    "src": "tools/dbt/tests/test_bala_led_app.py"
   },
@@ -33072,12 +33077,22 @@
   },
   {
    "count": 1,
-   "dst": "test_the_led_profile_is_the_default_plus_the_two_tools",
+   "dst": "test_the_headless_led_modes_are_not_in_the_resident_app",
    "src": "tools/dbt/tests/test_bala_led_app.py"
   },
   {
    "count": 1,
-   "dst": "test_the_leds_mode_has_no_way_to_enable_the_motors",
+   "dst": "test_the_led_profile_is_the_default_plus_the_three_tools",
+   "src": "tools/dbt/tests/test_bala_led_app.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_leds_bin_has_no_way_to_enable_the_motors",
+   "src": "tools/dbt/tests/test_bala_led_app.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_leds_bin_is_in_the_led_profile_only",
    "src": "tools/dbt/tests/test_bala_led_app.py"
   },
   {
@@ -33097,7 +33112,7 @@
   },
   {
    "count": 1,
-   "dst": "test_the_strip_is_driven_only_from_the_main_task_and_the_leds_mode",
+   "dst": "test_the_strip_is_driven_only_from_the_main_task_and_the_leds_bin",
    "src": "tools/dbt/tests/test_bala_led_app.py"
   },
   {
@@ -46569,11 +46584,11 @@
    "apps/user/bala/bala_keys.h",
    "apps/user/bala/bala_led.c",
    "apps/user/bala/bala_led.h",
-   "apps/user/bala/bala_led_cli.c",
-   "apps/user/bala/bala_led_cli.h",
+   "apps/user/bala/bala_led_board.h",
    "apps/user/bala/bala_led_dev.c",
    "apps/user/bala/bala_led_dev.h",
    "apps/user/bala/bala_led_fx.c",
+   "apps/user/bala/bala_led_snap.h",
    "apps/user/bala/bala_log.c",
    "apps/user/bala/bala_log.h",
    "apps/user/bala/bala_model.c",
@@ -46588,6 +46603,10 @@
    "apps/user/bala/icon.svg",
    "apps/user/bala/offline/bala_ident.c",
    "apps/user/bala/offline/bala_ident.h",
+   "apps/user/bala_leds/bala_led_cli.c",
+   "apps/user/bala_leds/bala_led_cli.h",
+   "apps/user/bala_leds/bala_leds.c",
+   "apps/user/bala_leds/duneos.yaml",
    "apps/user/bqinfo/bqinfo.c",
    "apps/user/bqinfo/duneos.yaml",
    "apps/user/bqprov/bqprov.c",
@@ -48957,8 +48976,9 @@
    "bala_ident_from_growth",
    "bala_ident_from_swing",
    "bala_ident_growth_rate",
+   "bala_led_board_battery",
+   "bala_led_board_theme",
    "bala_led_brightness16",
-   "bala_led_cli_is_leds",
    "bala_led_dev_busy_notice",
    "bala_led_dev_wait_ms",
    "bala_led_gauge_palette",
@@ -50445,6 +50465,7 @@
    "test_b_arming_needs_a_calm_second",
    "test_b_every_violation_restarts_the_window",
    "test_backlight_without_bl_pin_is_refused",
+   "test_backward_colour_is_the_oklch_half_turn_for_any_accent",
    "test_bad_arguments_still_zero_the_motors",
    "test_bad_backlight_is_refused_by_key",
    "test_bad_check_word_is_cold",
@@ -51634,6 +51655,7 @@
    "test_no_navigation_path_pushes_the_whole_frame",
    "test_no_new_gate_was_added_to_testing_py",
    "test_no_notice_without_the_legacy_layout",
+   "test_no_oklab_code_is_linked_into_bala",
    "test_no_one_byte_pointer_check_in_the_net_drivers",
    "test_no_other_board_carries_a_dsi_macro_or_symbol",
    "test_no_other_board_emits_a_companion",
@@ -52061,7 +52083,6 @@
    "test_reports_missing_parts",
    "test_requires_a_pn532",
    "test_requires_checked_token_has_no_note",
-   "test_requires_fields",
    "test_requires_ir_met_and_unmet",
    "test_requires_is_a_known_field",
    "test_requires_is_copied_verbatim_and_absent_otherwise",
@@ -52114,7 +52135,6 @@
    "test_riscv_tls_relocations_are_refused_and_others_are_not",
    "test_rmutex_held_by_another_thread_times_out",
    "test_rmutex_recursion_and_timeout",
-   "test_rng_determinism",
    "test_rng_distribution",
    "test_roadmap_no_longer_owes_magic01",
    "test_root_discovery_prefers_the_marker_then_idf_path",
@@ -52128,7 +52148,6 @@
    "test_round_up_to_line",
    "test_round_zero_and_overflow_refused",
    "test_roundtrip_named_commands",
-   "test_roundtrip_table",
    "test_row_matching_follows_fs_perm",
    "test_rows_under_a_disabled_driver_are_not_exported",
    "test_rows_under_an_enabled_driver_are_exported",
@@ -52166,7 +52185,6 @@
    "test_same_sign_runs_merge",
    "test_save_refused_while_arming_or_running",
    "test_scale8_exhaustive",
-   "test_scale_all_pairs",
    "test_scale_doubles_nearest_neighbour",
    "test_scan_falls_back_to_the_file_name_and_skips_junk",
    "test_scan_filter_contract",
@@ -52180,7 +52198,6 @@
    "test_scanned_paths_are_tracked_and_not_ignored",
    "test_scanned_set_equals_the_tracked_set",
    "test_scanner_catches_each_forbidden_form",
-   "test_scheduler_facts",
    "test_schema_accepts_every_kind",
    "test_screenshot_module_has_no_imaging_library",
    "test_sd_actions_per_state",
@@ -52736,6 +52753,7 @@
    "test_the_header_declares_every_block",
    "test_the_header_is_scanned_not_skipped",
    "test_the_header_version_is_the_readers",
+   "test_the_headless_led_modes_are_not_in_the_resident_app",
    "test_the_headless_script_is_three_boots_and_never_touches_gpio25",
    "test_the_headless_script_parses_and_covers_h1_to_h8",
    "test_the_headless_slice_declares_no_other_hardware",
@@ -52787,10 +52805,11 @@
    "test_the_ldflags_pass_two_of_the_pure_libc_relink_drops_only_the_gc",
    "test_the_ldo_channel_is_never_released",
    "test_the_least_recently_used_slot_is_the_one_evicted",
-   "test_the_led_profile_is_the_default_plus_the_two_tools",
+   "test_the_led_profile_is_the_default_plus_the_three_tools",
    "test_the_ledger_unit_is_built_with_the_wifi_driver",
+   "test_the_leds_bin_has_no_way_to_enable_the_motors",
+   "test_the_leds_bin_is_in_the_led_profile_only",
    "test_the_leds_icon_is_a_single_mdi_glyph",
-   "test_the_leds_mode_has_no_way_to_enable_the_motors",
    "test_the_ledstrip_capability_is_a_marker_and_skips_a_board_without_a_strip",
    "test_the_ledstrip_capability_is_true_for_exactly_three_boards",
    "test_the_ledstrip_marker_is_true_only_for_the_cardputer_the_t_embed_and_the_m5stack_core",
@@ -53052,7 +53071,7 @@
    "test_the_status_encoding_is_the_one_the_app_libc_decodes",
    "test_the_strip_is_blanked_after_the_base_is_zeroed",
    "test_the_strip_is_blanked_with_no_base_or_no_bus",
-   "test_the_strip_is_driven_only_from_the_main_task_and_the_leds_mode",
+   "test_the_strip_is_driven_only_from_the_main_task_and_the_leds_bin",
    "test_the_strip_is_written_25_times_a_second_in_30_byte_frames",
    "test_the_structures_match_libmtp",
    "test_the_suite_covers_the_inventory",

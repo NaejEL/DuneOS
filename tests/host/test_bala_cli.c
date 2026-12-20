@@ -187,7 +187,7 @@ static void test_imu_error_during_watch(void)
     CHECK_INT(f.nonzero_writes, 0);
 }
 
-/* ---- LED-02: bala leds demo / watch ------------------------------------------------ */
+/* ---- LED-02: bala_leds demo / watch ------------------------------------------------ */
 
 static pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
 static int  g_zero_writes, g_nonzero_writes, g_stops;
@@ -282,6 +282,7 @@ static bala_led_cli_t cli_ctx(bala_led_dev_t *dev)
     memset(&c, 0, sizeof(c));
     c.geom = (bala_led_geom_t){ 2, { { 0, 5, 0 }, { 5, 5, 1 } } };
     c.accent = bala_led_color(0x6a8fb5);
+    c.back = bala_led_backward(c.accent);
     c.fg = bala_led_color(0xe5e7eb);
     c.dev = dev;
     return c;
@@ -316,8 +317,8 @@ static void test_demo_walks_the_nine_states_and_three_markers(void)
     bala_led_cli_t c = cli_ctx(NULL);
     clock_fake_t clk = { 0, 0 };
     bala_led_clock_t ck = { &clk, c_now, c_sleep };
-    char *argv[] = { "bala", "leds", "demo", "--hold", "200" };
-    CHECK_INT(bala_led_cli_demo(&c, &ck, 5, argv, out, &f), 0);
+    char *argv[] = { "bala_leds", "demo", "--hold", "200" };
+    CHECK_INT(bala_led_cli_demo(&c, &ck, 4, argv, out, &f), 0);
     CHECK_INT(f.nlines, 12);
 
     static const char *const state[12] = { "fault", "fallen", "wheel", "calib", "arming", "drive", "balance",
@@ -333,6 +334,7 @@ static void test_demo_walks_the_nine_states_and_three_markers(void)
         memset(&in, 0, sizeof(in));
         in.mode = BALA_IDLE;
         in.accent = c.accent;
+        in.accent_back = c.back;
         in.fg = c.fg;
         in.gauge_pal = &pal;
         switch (i) {
@@ -367,8 +369,8 @@ static void test_demo_lights_the_strip_for_each_hold(void)
     bala_led_cli_t c = cli_ctx(d);
     clock_fake_t clk = { 1000, 0 };
     bala_led_clock_t ck = { &clk, c_now, c_sleep };
-    char *argv[] = { "bala", "leds", "demo", "--hold", "200" };
-    CHECK_INT(bala_led_cli_demo(&c, &ck, 5, argv, out, &f), 0);
+    char *argv[] = { "bala_leds", "demo", "--hold", "200" };
+    CHECK_INT(bala_led_cli_demo(&c, &ck, 4, argv, out, &f), 0);
     CHECK_INT(f.nlines, 12);
     long bytes = drain_pipe();
     CHECK(bytes >= 30 * 12 * 4 && bytes % 30 == 0);
@@ -385,8 +387,8 @@ static void test_demo_default_hold_is_three_seconds(void)
     bala_led_cli_t c = cli_ctx(d);
     clock_fake_t clk = { 50, 0 };
     bala_led_clock_t ck = { &clk, c_now, c_sleep };
-    char *argv[] = { "bala", "leds", "demo" };
-    CHECK_INT(bala_led_cli_demo(&c, &ck, 3, argv, out, &f), 0);
+    char *argv[] = { "bala_leds", "demo" };
+    CHECK_INT(bala_led_cli_demo(&c, &ck, 2, argv, out, &f), 0);
     CHECK(clk.slept >= 12 * 3000 && clk.slept < 12 * 3100);
     (void)drain_pipe();
     bala_led_dev_close(d);
@@ -406,8 +408,8 @@ static void test_a_stop_signal_ends_demo_and_watch_in_order(void)
     c.stop = &stop;
     clock_fake_t clk = { 0, 0 };
     bala_led_clock_t ck = { &clk, c_now, c_sleep };
-    char *dargv[] = { "bala", "leds", "demo" };
-    CHECK_INT(bala_led_cli_demo(&c, &ck, 3, dargv, out, &f), 0);
+    char *dargv[] = { "bala_leds", "demo" };
+    CHECK_INT(bala_led_cli_demo(&c, &ck, 2, dargv, out, &f), 0);
     CHECK_INT(f.nlines, 0);
 
     static bala_run_t run;
@@ -415,8 +417,8 @@ static void test_a_stop_signal_ends_demo_and_watch_in_order(void)
     memset(&hw, 0, sizeof(hw));
     hw.base_fd = 7;
     bala_conf_t conf = bala_conf_default();
-    char *wargv[] = { "bala", "leds", "watch", "600" };
-    CHECK_INT(bala_led_cli_watch(&c, &run, &hw, &conf, 4, wargv, out, &f), 0);
+    char *wargv[] = { "bala_leds", "watch", "600" };
+    CHECK_INT(bala_led_cli_watch(&c, &run, &hw, &conf, 3, wargv, out, &f), 0);
     CHECK(f.nlines >= 1);
     unsigned frames, dt, over, i2c;
     CHECK(parse_watch_line(f.lines[f.nlines - 1], &frames, &dt, &over, &i2c));
@@ -429,13 +431,13 @@ static void test_a_stop_signal_ends_demo_and_watch_in_order(void)
 static void test_bad_led_arguments_exit_2_with_the_usage_line(void)
 {
     char *demo_bad[][6] = {
-        { "bala", "leds", "demo", "--hold" },
-        { "bala", "leds", "demo", "--hold", "0" },
-        { "bala", "leds", "demo", "--hold", "x" },
-        { "bala", "leds", "demo", "--hold", "99999999" },
-        { "bala", "leds", "demo", "extra" },
+        { "bala_leds", "demo", "--hold" },
+        { "bala_leds", "demo", "--hold", "0" },
+        { "bala_leds", "demo", "--hold", "x" },
+        { "bala_leds", "demo", "--hold", "99999999" },
+        { "bala_leds", "demo", "extra" },
     };
-    int demo_argc[] = { 4, 5, 5, 5, 4 };
+    int demo_argc[] = { 3, 4, 4, 4, 3 };
     for (int i = 0; i < 5; i++) {
         fake_t f = healthy();
         bala_led_cli_t c = cli_ctx(NULL);
@@ -443,17 +445,17 @@ static void test_bad_led_arguments_exit_2_with_the_usage_line(void)
         bala_led_clock_t ck = { &clk, c_now, c_sleep };
         CHECK_INT(bala_led_cli_demo(&c, &ck, demo_argc[i], demo_bad[i], out, &f), 2);
         CHECK_INT(f.nlines, 1);
-        CHECK(strncmp(f.lines[0], "usage: bala leds", 16) == 0);
+        CHECK(strncmp(f.lines[0], "usage: bala_leds", 16) == 0);
     }
     char *watch_bad[][6] = {
-        { "bala", "leds", "watch" },
-        { "bala", "leds", "watch", "0" },
-        { "bala", "leds", "watch", "601" },
-        { "bala", "leds", "watch", "2", "3" },
-        { "bala", "leds", "watch", "2", "--on" },
-        { "bala", "leds", "watch", "--off" },
+        { "bala_leds", "watch" },
+        { "bala_leds", "watch", "0" },
+        { "bala_leds", "watch", "601" },
+        { "bala_leds", "watch", "2", "3" },
+        { "bala_leds", "watch", "2", "--on" },
+        { "bala_leds", "watch", "--off" },
     };
-    int watch_argc[] = { 3, 4, 4, 5, 5, 4 };
+    int watch_argc[] = { 2, 3, 3, 4, 4, 3 };
     for (int i = 0; i < 6; i++) {
         reset_leds();
         fake_t f = healthy();
@@ -464,13 +466,9 @@ static void test_bad_led_arguments_exit_2_with_the_usage_line(void)
         bala_conf_t conf = bala_conf_default();
         CHECK_INT(bala_led_cli_watch(&c, &run, &hw, &conf, watch_argc[i], watch_bad[i], out, &f), 2);
         CHECK_INT(f.nlines, 1);
-        CHECK(strncmp(f.lines[0], "usage: bala leds", 16) == 0);
+        CHECK(strncmp(f.lines[0], "usage: bala_leds", 16) == 0);
         CHECK_INT(g_nonzero_writes, 0);
     }
-    char *leds_argv[] = { "bala", "leds" };
-    char *probe_argv[] = { "bala", "probe" };
-    CHECK(bala_led_cli_is_leds(2, leds_argv));
-    CHECK(!bala_led_cli_is_leds(2, probe_argv));
 }
 
 static int parse_watch_line(const char *line, unsigned *frames, unsigned *dt, unsigned *over, unsigned *i2c)
@@ -489,8 +487,8 @@ static void test_watch_runs_the_real_thread_with_the_motors_disabled(void)
     memset(&hw, 0, sizeof(hw));
     hw.base_fd = 7;
     bala_conf_t conf = bala_conf_default();
-    char *argv[] = { "bala", "leds", "watch", "2" };
-    CHECK_INT(bala_led_cli_watch(&c, &run, &hw, &conf, 4, argv, out, &f), 0);
+    char *argv[] = { "bala_leds", "watch", "2" };
+    CHECK_INT(bala_led_cli_watch(&c, &run, &hw, &conf, 3, argv, out, &f), 0);
 
     CHECK(f.nlines >= 2);
     CHECK(strncmp(f.lines[0], "led state=", 10) == 0);
@@ -520,8 +518,8 @@ static void test_watch_off_and_gauge(void)
     memset(&hw, 0, sizeof(hw));
     hw.base_fd = 7;
     bala_conf_t conf = bala_conf_default();
-    char *off[] = { "bala", "leds", "watch", "1", "--off" };
-    CHECK_INT(bala_led_cli_watch(&c, &run, &hw, &conf, 5, off, out, &f), 0);
+    char *off[] = { "bala_leds", "watch", "1", "--off" };
+    CHECK_INT(bala_led_cli_watch(&c, &run, &hw, &conf, 4, off, out, &f), 0);
     unsigned frames = 99, dt, over, i2c;
     CHECK(parse_watch_line(f.lines[f.nlines - 1], &frames, &dt, &over, &i2c));
     CHECK_INT(frames, 0);
@@ -529,8 +527,8 @@ static void test_watch_off_and_gauge(void)
     CHECK(!bala_led_dev_held(d));
 
     f.nlines = 0;
-    char *gauge[] = { "bala", "leds", "watch", "1", "--gauge" };
-    CHECK_INT(bala_led_cli_watch(&c, &run, &hw, &conf, 5, gauge, out, &f), 0);
+    char *gauge[] = { "bala_leds", "watch", "1", "--gauge" };
+    CHECK_INT(bala_led_cli_watch(&c, &run, &hw, &conf, 4, gauge, out, &f), 0);
     CHECK(strstr(f.lines[0], "led state=balance fx=level") != NULL);
     CHECK(parse_watch_line(f.lines[f.nlines - 1], &frames, &dt, &over, &i2c));
     CHECK(frames > 0);

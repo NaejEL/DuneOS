@@ -148,6 +148,8 @@ Round 2 measured bala's code growth at 9912 B against 4096 B: about 3.5 KB from 
   - `bala_leds` has no budget of its own beyond loading on the M5 with the launcher stopped.
   - If 5120 B is still missed, stop and report the itemised figures again, and do not raise the budget.
 - Scope gains `apps/user/bala_leds/**`.
+- **A5 — Round-3 status and rules (orchestrator).** Round 3 measured 6504 B against 5120 B, 1384 B over. Close that gap first: for example a cheaper sRGB-to-linear path (a 16-entry table or the 8-bit path instead of a full curve), a smaller mapping table, shared code between the rows, or `-Os` on the LED objects only. Re-measure the base (39719 B) from the scratch worktree `_tmp/wt/led02-base`.
+- **A6 — `dependencies.lock`.** If a build rewrites `dependencies.lock`, leave it alone. Do not revert it with `git checkout` or `git restore`: the harness refuses any revert by an agent and stops the run. The orchestrator never commits that file.
 
 ## Out of scope
 - The web remote (BALA-02): server, lease, page. LED-02 only provides the `remote` field, always `NONE`.

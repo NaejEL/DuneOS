@@ -102,7 +102,7 @@ On a base with LED bars, `bala` lights them from the robot's state. The bottom o
 
 The top pixel of each bar is a marker when it applies: red blinking when the remote connection was lost, amber blinking when the battery is at 25 % or less and discharging, steady when a remote driver is connected. Without a marker it is part of the bar.
 
-`bala leds demo [--hold <ms>]` walks the states with made-up values, and `bala leds watch <s> [--off] [--gauge]` follows the live robot; neither can enable the motors. In `bala.conf`, `leds = 0` turns the bars off (default 1) and `led_brightness = 1..100` sets their brightness in percent (default 40). If another app holds the strip, the screen shows `leds: busy` and `bala` retries every 2 seconds. The telemetry line ends with `led=<state>`. `bala_safe` darkens the bars at boot, since a reset leaves the last frame lit.
+The test program `bala_leds` (in the `m5stack-core-led` image, so `bala` itself stays small) checks the lights without ever enabling the motors: `bala_leds demo [--hold <ms>]` walks the states with made-up values, and `bala_leds watch <s> [--off] [--gauge]` follows the live robot. In `bala.conf`, `leds = 0` turns the bars off (default 1) and `led_brightness = 1..100` sets their brightness in percent (default 40). If another app holds the strip, the screen shows `leds: busy` and `bala` retries every 2 seconds. The telemetry line ends with `led=<state>`. `bala_safe` darkens the bars at boot, since a reset leaves the last frame lit.
 
 ## Telemetry
 

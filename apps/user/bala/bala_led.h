@@ -75,6 +75,7 @@ typedef struct {
     bala_led_remote_t remote;
     bool force_gauge;                      /* the tilt gauge whatever the mode (bala leds watch --gauge) */
     led_rgb16_t accent, fg;                /* the system theme's, linear light */
+    led_rgb16_t accent_back;               /* bala_led_backward(accent), computed once by the caller */
     const led_palette16_t *gauge_pal;      /* from bala_led_gauge_palette() */
     uint32_t now_ms;
 } bala_led_in_t;
@@ -95,6 +96,9 @@ typedef struct {
 
 /* Green at the bottom of a bar through amber to red, for the tilt gauge. */
 void bala_led_gauge_palette(led_palette16_t *out);
+
+/* The colour half a turn round the OKLCh hue circle (180 degrees), for driving backward. */
+led_rgb16_t bala_led_backward(led_rgb16_t c);
 
 /* 0xRRGGBB (an sRGB theme colour) to linear light. */
 led_rgb16_t bala_led_color(uint32_t rgb24);

@@ -1,24 +1,24 @@
 # LED-02 board run on the M5Stack Core with the M5Bala base under it, one serial session:
 #   python3 tools/dbt.py shell script tests/board/led-m5.yaml --usb <port-of-the-CP2104> --log led-m5.log
-# Needs the m5stack-core-led image (ledbench and leds in flash, bala and bala_safe as in the default).
+# Needs the m5stack-core-led image (ledbench, leds and bala_leds in flash, bala and bala_safe as in the default).
 #
-# RULE: no step here runs bala with an argument other than `probe ...`, `leds demo ...` or
-# `leds watch ...`, and none enables the motors. The motors are enabled by a person, on the device,
-# through two screens; `bala leds demo` and `bala leds watch` cannot enable them. No step touches
+# RULE: no step here runs bala with an argument other than `probe ...`, and bala_leds only with
+# `demo ...` or `watch ...`; none enables the motors. The motors are enabled by a person, on the device,
+# through two screens; `bala_leds demo` and `bala_leds watch` cannot enable them. No step touches
 # the speaker amplifier pin or the audio device. tools/dbt/tests/test_bala_board_scripts.py fails a script that breaks this.
 #
 # Each open of the CP2104 port resets the board, so the run is one session. Put the robot on its
 # base, wheels in the air. What a pattern cannot compare is read from the log:
 #   - cap: est_ma <= max_ma (the pattern pins the shape only);
 #   - the two `free` lines around the twenty `frames 10` runs differ by at most 256 B;
-#   - the two `bala leds watch 60` lines: dt_max_us with the bars on at most 1000 us above the one
+#   - the two `bala_leds watch 60` lines: dt_max_us with the bars on at most 1000 us above the one
 #     with --off, both at most 15000, overruns=0 on both; frames with the bars on 25 fps +- 2;
 #   - the math lines fill the M5Stack Core column of docs/dev/sdk/led.md, in cycles per pixel at the
 #     CPU clock of the M5's sdkconfig.
-# The frames printed by `leds demo` for fault, fallen, wheel, balance, battery and lost do not depend
+# The frames printed by `bala_leds demo` for fault, fallen, wheel, balance, battery and lost do not depend
 # on the theme, so they are pinned to the host known answers (tests/host/test_bala_cli.c); the others
 # take the theme's colours and are pinned in shape only.
-description: The strip node, frame rate and cap, EBUSY, RMT, the maths benchmark, bala leds demo and watch with and without lights, bala beside the strip, release on stop and kill, a clean klog.
+description: The strip node, frame rate and cap, EBUSY, RMT, the maths benchmark, bala_leds demo and watch with and without lights, bala beside the strip, release on stop and kill, a clean klog.
 steps:
   - kind: wait_prompt
     timeout: 60
@@ -117,7 +117,7 @@ steps:
 
   # (c) the 12 lines of the demo; each frame is 10 pixels x 3 bytes in hex
   - kind: run
-    command: bala leds demo --hold 200
+    command: run bala_leds demo --hold 200
     status: 0
     timeout: 60
     expect:
@@ -136,13 +136,13 @@ steps:
 
   # (d) the jitter of the control loop with and without lights, 60 s each
   - kind: run
-    command: bala leds watch 60 --off
+    command: run bala_leds watch 60 --off
     status: 0
     timeout: 90
     expect:
       - 'leds watch frames=0 dt_max_us=(0|[1-9]\d{0,3}|1[0-4]\d{3}|15000) overruns=0 i2c_err=0$'
   - kind: run
-    command: bala leds watch 60
+    command: run bala_leds watch 60
     status: 0
     timeout: 90
     expect:

@@ -1,7 +1,7 @@
 """No automated board step ever enables the balancing app's motors.
 
 The motors are enabled by a person at the device, through two screens. A script under
-tests/board may start `bala` with no argument or `probe ...`, and stop or kill it; any other
+tests/board may start `bala` with no argument or `probe ...`, `bala_leds demo|watch ...`, and stop or kill; any other
 argument, or the word `enable` next to `bala`, fails here. Reads the git index (LEG-38).
 """
 
@@ -45,6 +45,13 @@ def violation(command: str) -> str | None:
         words = shlex.split(command)
     except ValueError:
         words = command.split()
+    if "bala_leds" in words:
+        rest = words[words.index("bala_leds") + 1:]
+        if any("enable" in w for w in words):
+            return "mentions enable next to bala_leds"
+        if rest and rest[0] in ("demo", "watch"):
+            return None
+        return f"runs bala_leds with {rest[0] if rest else 'nothing'!r}"
     if "bala" not in words:
         return None
     if "enable" in words or any("enable" in w for w in words):
@@ -55,15 +62,13 @@ def violation(command: str) -> str | None:
     rest = words[at + 1:]
     if not rest or rest[0] == "probe":
         return None
-    if rest[0] == "leds" and len(rest) >= 2 and rest[1] in ("demo", "watch"):
-        return None
     return f"runs bala with {rest[0]!r}"
 
 
 @pytest.mark.parametrize("command", [
     "bala", "bala probe", "bala probe --watch 5", "run -b bala", "run -b bala probe --timing 100",
-    "stop bala", "kill bala", "ps", "bala leds demo", "bala leds demo --hold 200", "bala leds watch 60",
-    "bala leds watch 60 --off", "bala leds watch 5 --gauge",
+    "stop bala", "kill bala", "ps", "bala_leds demo", "run bala_leds demo --hold 200", "run bala_leds watch 60",
+    "run bala_leds watch 60 --off", "run bala_leds watch 5 --gauge",
 ])
 def test_the_allowed_forms_pass(command):
     assert violation(command) is None
@@ -71,8 +76,8 @@ def test_the_allowed_forms_pass(command):
 
 @pytest.mark.parametrize("command", [
     "bala enable", "run -b bala enable", "bala --motors", "run bala go", "bala probe enable",
-    "echo enable | bala", "bala leds", "bala leds enable", "bala leds demo enable", "bala leds drive",
-    "bala leds watch 5 --enable", "bala led demo", "bala demo",
+    "echo enable | bala", "bala leds", "bala leds demo", "bala leds watch 5", "bala_leds", "bala_leds enable",
+    "run bala_leds demo enable", "run bala_leds drive", "run bala_leds watch 5 --enable", "bala demo",
 ])
 def test_the_forbidden_forms_are_caught(command):
     assert violation(command) is not None

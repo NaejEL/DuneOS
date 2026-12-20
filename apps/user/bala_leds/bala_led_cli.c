@@ -14,11 +14,6 @@ extern int usleep(unsigned int useconds);
 #define WATCH_MAX_S     600
 #define WAIT_CAP_MS     40u
 
-bool bala_led_cli_is_leds(int argc, char **argv)
-{
-    return argc >= 2 && !strcmp(argv[1], "leds");
-}
-
 static int parse_uint(const char *s, int max)
 {
     if (!*s) return -1;
@@ -46,21 +41,6 @@ static void say(bala_out_fn out, void *octx, const char *fmt, ...)
     vsnprintf(line, sizeof(line), fmt, ap);
     __builtin_va_end(ap);
     out(octx, line);
-}
-
-void bala_led_in_from_snap(bala_led_in_t *in, const bala_run_snap_t *s)
-{
-    in->mode = s->s.mode;
-    in->fault = s->s.fault;
-    in->failed = s->failed;
-    in->gains_failed = s->gains_failed;
-    in->wheel_busy = s->wheel_busy;
-    in->motors_on = s->s.motors_on;
-    in->lean_deg = s->s.tilt_deg;
-    in->trim_deg = s->s.trim_deg;
-    in->ref_speed = s->ref_speed;
-    in->ref_turn = s->ref_turn;
-    in->arm_frac = s->arm_frac;
 }
 
 void bala_led_demo_input(unsigned step, bala_led_in_t *in)
@@ -123,7 +103,7 @@ int bala_led_cli_demo(const bala_led_cli_t *c, const bala_led_clock_t *clk, int 
                       bala_out_fn out, void *octx)
 {
     int hold_ms = HOLD_DEFAULT_MS;
-    for (int i = 3; i < argc; i++) {
+    for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--hold") && i + 1 < argc) {
             hold_ms = parse_uint(argv[++i], HOLD_MAX_MS);
             if (hold_ms > 0) continue;
@@ -139,6 +119,7 @@ int bala_led_cli_demo(const bala_led_cli_t *c, const bala_led_clock_t *clk, int 
         bala_led_in_t in;
         bala_led_demo_input(step, &in);
         in.accent = c->accent;
+        in.accent_back = c->back;
         in.fg = c->fg;
         in.gauge_pal = &pal;
         in.now_ms = 0;
@@ -173,7 +154,7 @@ int bala_led_cli_watch(const bala_led_cli_t *c, bala_run_t *run, bala_hw_t *hw, 
 {
     int seconds = 0;
     bool off = false, gauge = false;
-    for (int i = 3; i < argc; i++) {
+    for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--off")) off = true;
         else if (!strcmp(argv[i], "--gauge")) gauge = true;
         else if (seconds == 0) seconds = parse_uint(argv[i], WATCH_MAX_S);
@@ -212,6 +193,7 @@ int bala_led_cli_watch(const bala_led_cli_t *c, bala_run_t *run, bala_hw_t *hw, 
         if (c->battery) c->battery(&in);
         in.force_gauge = gauge;
         in.accent = c->accent;
+        in.accent_back = c->back;
         in.fg = c->fg;
         in.gauge_pal = &pal;
         in.now_ms = now;

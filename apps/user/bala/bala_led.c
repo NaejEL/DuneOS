@@ -83,13 +83,44 @@ static led_rgb16_t scale(led_rgb16_t c, uint16_t s)
     return c;
 }
 
-/* The same colour half a turn round the OKLCh hue circle: in OKLab that is (L, -a, -b). */
-static led_rgb16_t opposite(led_rgb16_t c)
+/* Cube root of 0..1 by Newton: runs once, at start, so a loop costs less than a library call. */
+static float cbrt01(float v)
 {
-    led_oklab_t lab = led_rgb16_to_oklab(c);
-    lab.a = -lab.a;
-    lab.b = -lab.b;
-    return led_oklab_to_rgb16(lab);
+    if (v <= 0.0f) return 0.0f;
+    float y = 1.0f;
+    for (int i = 0; i < 20; i++) y = (2.0f * y + v / (y * y)) * (1.0f / 3.0f);
+    return y;
+}
+
+/* The same colour half a turn round the OKLCh hue circle, which in OKLab is (L, -a, -b): with
+ * l_ = L + A(a, b) that makes l_' = 2L - l_ for each of the three cone responses, so only the
+ * two matrices of the transform are needed, not sdk/led's OKLab code. */
+led_rgb16_t bala_led_backward(led_rgb16_t c)
+{
+    static const float m1[3][3] = {
+        { 0.4122214708f, 0.5363325363f, 0.0514459929f },
+        { 0.2119034982f, 0.6806995451f, 0.1073969566f },
+        { 0.0883024619f, 0.2817188376f, 0.6299787005f },
+    };
+    static const float m3[3][3] = {
+        { 4.0767416621f, -3.3077115913f, 0.2309699292f },
+        { -1.2684380046f, 2.6097574011f, -0.3413193965f },
+        { -0.0041960863f, -0.7034186147f, 1.7076147010f },
+    };
+    const float rgb[3] = { (float)c.r / 65535.0f, (float)c.g / 65535.0f, (float)c.b / 65535.0f };
+    float cone[3], out[3];
+    for (int i = 0; i < 3; i++)
+        cone[i] = cbrt01(m1[i][0] * rgb[0] + m1[i][1] * rgb[1] + m1[i][2] * rgb[2]);
+    float lum = 0.2104542553f * cone[0] + 0.7936177850f * cone[1] - 0.0040720468f * cone[2];
+    for (int i = 0; i < 3; i++) {
+        float t = 2.0f * lum - cone[i];
+        cone[i] = t * t * t;
+    }
+    for (int i = 0; i < 3; i++) {
+        float v = m3[i][0] * cone[0] + m3[i][1] * cone[1] + m3[i][2] * cone[2];
+        out[i] = clampf(v, 0.0f, 1.0f) * 65535.0f + 0.5f;
+    }
+    return (led_rgb16_t){ (uint16_t)out[0], (uint16_t)out[1], (uint16_t)out[2] };
 }
 
 static void body_status(bala_led_op_t *op, led_status_t st)
@@ -124,7 +155,7 @@ static void body(bala_led_state_t s, const bala_led_in_t *in, unsigned bar, bala
     case BALA_LED_DRIVE: {
         float share = bar == 0 ? in->ref_speed + in->ref_turn : in->ref_speed - in->ref_turn;
         share = clampf(share, -1.0f, 1.0f);
-        body_level(op, absf(share), share >= 0.0f ? in->accent : opposite(in->accent));
+        body_level(op, absf(share), share >= 0.0f ? in->accent : in->accent_back);
         break;
     }
     case BALA_LED_BALANCE:

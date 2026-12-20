@@ -17,10 +17,12 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 BALA = "apps/user/bala"
+LEDS = "apps/user/bala_leds"
 SAFE = "apps/system/bala_safe"
 SCRIPT = "tests/board/led-m5.yaml"
-LED_UNIT = ("bala_led.c", "bala_led.h", "bala_led_dev.c", "bala_led_dev.h", "bala_led_cli.c", "bala_led_cli.h",
-            "bala_led_fx.c")
+LED_UNIT = (f"{BALA}/bala_led.c", f"{BALA}/bala_led.h", f"{BALA}/bala_led_dev.c", f"{BALA}/bala_led_dev.h",
+            f"{BALA}/bala_led_fx.c", f"{BALA}/bala_led_board.h", f"{BALA}/bala_led_snap.h",
+            f"{LEDS}/bala_led_cli.c", f"{LEDS}/bala_led_cli.h", f"{LEDS}/bala_leds.c")
 
 
 def _git(*args):
@@ -58,15 +60,29 @@ def test_one_thread_is_created_in_the_whole_app():
     assert _bala_sources()[f"{BALA}/bala_run.c"].count("pthread_create") == 1
 
 
-def test_the_strip_is_driven_only_from_the_main_task_and_the_leds_mode():
+def test_the_strip_is_driven_only_from_the_main_task_and_the_leds_bin():
     users = []
-    for p in _tracked(BALA):
+    for p in _tracked(BALA) + _tracked(LEDS):
         if not p.endswith((".c", ".h")):
             continue
         text = _strip(_blob(p))
         if re.search(r"bala_led_dev_tick|bala_led_dev_open|bala_led_dev_init", text):
-            users.append(Path(p).name)
-    assert sorted(users) == ["bala.c", "bala_led_cli.c", "bala_led_dev.c", "bala_led_dev.h"]
+            users.append(p)
+    assert sorted(users) == [f"{BALA}/bala.c", f"{BALA}/bala_led_board.h", f"{BALA}/bala_led_dev.c",
+                             f"{BALA}/bala_led_dev.h", f"{LEDS}/bala_led_cli.c"]
+
+
+def test_the_headless_led_modes_are_not_in_the_resident_app():
+    text = _strip(_blob(f"{BALA}/bala.c")) + _strip(_blob(f"{BALA}/duneos.yaml"))
+    assert not re.search(r"bala_led_cli|bala_led_demo|leds demo|leds watch|run_leds", text)
+    assert "bala_led_cli" not in "".join(_tracked(BALA))
+
+
+def test_no_oklab_code_is_linked_into_bala():
+    unit = _strip(_blob(f"{BALA}/bala_led.c"))
+    assert not re.search(r"oklab|oklch|led_oklab|led_lch", unit, re.I)
+    manifest = yaml.safe_load(_blob(f"{BALA}/duneos.yaml"))
+    assert not [p for p in manifest["sources"] if "oklab" in p.lower()]
 
 
 def test_the_new_snapshot_fields_are_written_only_inside_the_locked_fill():
@@ -130,11 +146,21 @@ def test_the_app_links_four_effects_not_the_whole_engine():
 
 # --- AC12 --------------------------------------------------------------------
 
-def test_the_leds_mode_has_no_way_to_enable_the_motors():
-    for name in LED_UNIT:
-        text = _strip(_blob(f"{BALA}/{name}"))
+def test_the_leds_bin_has_no_way_to_enable_the_motors():
+    for path in LED_UNIT:
+        text = _strip(_blob(path))
         for needle in ("bala_run_set_enabled", "motors_enabled = true", "wheel_test", "set_enabled", "bala_run_wheel"):
-            assert needle not in text, f"{name}: {needle}"
+            assert needle not in text, f"{path}: {needle}"
+    manifest = yaml.safe_load(_blob(f"{LEDS}/duneos.yaml"))
+    assert manifest["name"] == "bala_leds"
+    assert not [p for p in manifest["sources"] if p.endswith(("bala_ui.c", "bala_keys.c", "bala_cli.c"))]
+
+
+def test_the_leds_bin_is_in_the_led_profile_only():
+    led = yaml.safe_load(_blob("profiles/m5stack-core-led/profile.yaml"))
+    default = yaml.safe_load(_blob("profiles/m5stack-core-default/profile.yaml"))
+    assert "bala_leds" in led["apps_flash"]
+    assert "bala_leds" not in default["apps_flash"]
 
 
 # --- AC13 --------------------------------------------------------------------
@@ -164,11 +190,11 @@ def test_bala_declares_the_strip_as_optional():
 
 # --- the profile and the board script ------------------------------------------
 
-def test_the_led_profile_is_the_default_plus_the_two_tools():
+def test_the_led_profile_is_the_default_plus_the_three_tools():
     led = yaml.safe_load(_blob("profiles/m5stack-core-led/profile.yaml"))
     default = yaml.safe_load(_blob("profiles/m5stack-core-default/profile.yaml"))
     assert led["board"] == "m5stack-core" and led["ci_elect"] is False
-    assert led["apps_flash"] == default["apps_flash"] + ["ledbench", "leds"]
+    assert led["apps_flash"] == default["apps_flash"] + ["ledbench", "leds", "bala_leds"]
     assert led["init_flash"] == default["init_flash"]
     assert led["apps_sd"] == [] and led["init_sd"] == []
 
@@ -194,7 +220,7 @@ def test_the_board_script_parses_and_covers_the_run(tmp_path):
     commands = list(_commands(steps))
     for needed in ("ls /dev", "free", "stop launcher", "run ledbench frames 200", "run ledbench capped 120",
                    "run ledbench cap", "run ledbench busy", "run ledbench rmt", "run ledbench math",
-                   "bala leds demo --hold 200", "bala leds watch 60 --off", "bala leds watch 60",
+                   "run bala_leds demo --hold 200", "run bala_leds watch 60 --off", "run bala_leds watch 60",
                    "run -b bala", "stop bala", "kill bala", "klog", "echo ready > /tmp/bala.txt"):
         assert needed in commands, needed
     assert commands.count("run ledbench busy") == 4
@@ -202,7 +228,7 @@ def test_the_board_script_parses_and_covers_the_run(tmp_path):
     assert len([s for s in steps if s["kind"] == "klog"]) == 4
     repeats = [s for s in steps if s["kind"] == "repeat"]
     assert len(repeats) == 1 and repeats[0]["count"] == 20
-    demo = next(s for s in steps if s["kind"] == "run" and s["command"].startswith("bala leds demo"))
+    demo = next(s for s in steps if s["kind"] == "run" and s["command"].startswith("run bala_leds demo"))
     assert len(demo["expect"]) == 12
     head = "\n".join(_blob(SCRIPT).splitlines()[:12])
     assert "RULE" in head and "motors" in head
@@ -240,7 +266,7 @@ def _judge(step, output):
 
 def test_the_runner_accepts_a_good_demo_and_a_good_watch_and_refuses_a_missing_state(tmp_path):
     steps = _parse(tmp_path)
-    demo = next(s for s in steps if s["kind"] == "run" and s["command"].startswith("bala leds demo"))
+    demo = next(s for s in steps if s["kind"] == "run" and s["command"].startswith("run bala_leds demo"))
     lines = [
         "led state=fault fx=status marker=none frame=" + "ff0000" * 10,
         "led state=fallen fx=status marker=none frame=" + "ff6f00" * 10,
@@ -258,7 +284,7 @@ def test_the_runner_accepts_a_good_demo_and_a_good_watch_and_refuses_a_missing_s
     assert _judge(demo, "\n".join(lines) + "\n") is None
     assert _judge(demo, "\n".join(lines[:5] + lines[6:]) + "\n") is not None
 
-    watches = [s for s in steps if s["kind"] == "run" and s["command"].startswith("bala leds watch")]
+    watches = [s for s in steps if s["kind"] == "run" and s["command"].startswith("run bala_leds watch")]
     off, on = watches
     assert _judge(off, "leds watch frames=0 dt_max_us=10450 overruns=0 i2c_err=0\n") is None
     assert _judge(off, "leds watch frames=3 dt_max_us=10450 overruns=0 i2c_err=0\n") is not None
@@ -270,7 +296,7 @@ def test_the_runner_accepts_a_good_demo_and_a_good_watch_and_refuses_a_missing_s
 # --- AC23 --------------------------------------------------------------------
 
 def test_nothing_this_change_adds_names_the_speaker_or_a_credential():
-    own = [p for prefix in (BALA, SAFE) for p in _tracked(prefix) if p.endswith((".c", ".h", ".yaml", ".md"))]
+    own = [p for prefix in (BALA, LEDS, SAFE) for p in _tracked(prefix) if p.endswith((".c", ".h", ".yaml", ".md"))]
     named = [SCRIPT, "profiles/m5stack-core-led/profile.yaml", "docs/user/bala.md", "docs/user/led-strip.md",
              "docs/dev/sdk/led.md", "tests/host/bala.mk", "tests/host/test_bala_led.c",
              "tests/host/test_bala_cli.c", "tests/host/test_bala_log.c", "tests/host/test_bala_conf.c",
