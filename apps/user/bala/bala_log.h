@@ -22,6 +22,7 @@ typedef struct {
     float pos_m, vel_mps;
     float out_l, out_r;           /* -1..1 */
     uint32_t dt_us, dt_max_us, overruns, i2c_err;
+    const char *led;              /* the state the LED bars show, a constant string; NULL reads "off" */
 } bala_snap_t;
 
 /* "mode=RUN motors=on tilt=+01.25 ..." fixed width, NUL-terminated, ending in a newline.

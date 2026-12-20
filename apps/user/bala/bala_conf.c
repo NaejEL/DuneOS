@@ -16,6 +16,8 @@ bala_conf_t bala_conf_default(void)
         .w_cmd_mrads = 2000,
         .dz_factor_milli = BALA_DZ_FACTOR_MILLI,
         .cmd_timeout_ms = 300,
+        .leds = true,
+        .led_brightness = 40,
     };
     return c;
 }
@@ -111,6 +113,12 @@ static int apply(bala_conf_t *c, const char *key, const char *val)
     } else if (!strcmp(key, "cmd_timeout")) {
         if (!parse_milli(val, &m) || m % 1000 || !in(m / 1000, 100, 2000)) return -1;
         c->cmd_timeout_ms = m / 1000;
+    } else if (!strcmp(key, "leds")) {
+        if (!parse_milli(val, &m) || (m != 0 && m != 1000)) return -1;
+        c->leds = m != 0;
+    } else if (!strcmp(key, "led_brightness")) {
+        if (!parse_milli(val, &m) || m % 1000 || !in(m / 1000, 1, 100)) return -1;
+        c->led_brightness = m / 1000;
     } else {
         return 0;
     }
@@ -172,11 +180,12 @@ int bala_conf_write(const bala_conf_t *c, char *buf, size_t n)
     int w = snprintf(buf, n,
                      "rate = %d\nfwd = %s\nup = %s\ngyro_sign = %d\nyaw_sign = %d\n"
                      "motor_sign = %d\nswap = %d\nest = %s\nlearn_trim = %d\ntrim = %s\n"
-                     "v_cmd_max = %s\nw_cmd_max = %s\ndz_factor = %s\ncmd_timeout = %d\n",
+                     "v_cmd_max = %s\nw_cmd_max = %s\ndz_factor = %s\ncmd_timeout = %d\n"
+                     "leds = %d\nled_brightness = %d\n",
                      c->rate_hz, bala_frame_axis_name(c->frame.fwd), bala_frame_axis_name(c->frame.up),
                      c->frame.gyro_sign, c->frame.yaw_sign, c->frame.motor_sign, c->frame.swap,
                      c->est == BALA_EST_KALMAN ? "kalman" : "comp", c->learn_trim ? 1 : 0, trim, vmax,
-                     wmax, dz, c->cmd_timeout_ms);
+                     wmax, dz, c->cmd_timeout_ms, c->leds ? 1 : 0, c->led_brightness);
     if (w < 0 || (size_t)w >= n) return -ENOSPC;
     return w;
 }

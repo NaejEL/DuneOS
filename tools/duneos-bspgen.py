@@ -155,6 +155,12 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
       max_ma: N              (strips only, current budget, default 100)
                              A ws2812/sk6812 entry enables /dev/ledstrip<N>
                              (CONFIG_DUNEOS_DRV_LEDSTRIP), N in declaration order.
+      segments:              (strips only, optional, at most 8) named runs of the strip, a
+                             board fact for apps: the kernel ignores them. The first strip's
+                             go into the apps' <duneos/board.h>.
+        - { name: left, start: 0, len: 5, reverse: false }
+                             name [a-z][a-z0-9_]*, start/len inside size, no overlap; pixel 0
+                             of a segment (after reverse) is the end an app treats as its base.
 
 Requirements:
     pip install pyyaml
@@ -929,7 +935,9 @@ def _dsi_display_defines(disp: dict) -> list:
 
 LED_TYPES = ("gpio", "ws2812", "sk6812")
 LED_STRIP_TYPES = ("ws2812", "sk6812")
-LED_KEYS = ("id", "pin", "active_high", "type", "size", "order", "max_brightness", "max_ma")
+LED_KEYS = ("id", "pin", "active_high", "type", "size", "order", "max_brightness", "max_ma", "segments")
+LED_SEGMENT_KEYS = ("name", "start", "len", "reverse")
+LED_SEGMENT_MAX = 8
 # Values shared with lib/ledstrip/include/duneos/ledstrip_core.h (test_bspgen_leds.py compares them).
 LED_CHIP_IDS = {"ws2812": 0, "sk6812": 1}
 LED_ORDER_IDS = {"grb": 0, "rgb": 1, "brg": 2, "rbg": 3, "gbr": 4, "bgr": 5}
@@ -940,6 +948,42 @@ LED_DEFAULT_MAX_MA = 100
 
 def led_strips(board: dict) -> list:
     return [led for led in board.get("leds") or [] if led.get("type") in LED_STRIP_TYPES]
+
+
+def validate_led_segments(segments, size: int, where: str) -> None:
+    """Named runs of a strip, a board fact the apps read (the kernel ignores them)."""
+    if not isinstance(segments, list) or not segments:
+        die(f"{where}.segments must be a non-empty list, got {segments!r}.")
+    if len(segments) > LED_SEGMENT_MAX:
+        die(f"{where}.segments declares {len(segments)} segments, at most {LED_SEGMENT_MAX}.")
+    names, taken = set(), {}
+    for k, seg in enumerate(segments):
+        here = f"{where}.segments[{k}]"
+        if not isinstance(seg, dict):
+            die(f"{here} must be a mapping, got {seg!r}.")
+        unknown = sorted(str(key) for key in seg if key not in LED_SEGMENT_KEYS)
+        if unknown:
+            die(f"{here} declares unknown key(s): {', '.join(unknown)}. "
+                f"Valid: {', '.join(LED_SEGMENT_KEYS)}")
+        name = seg.get("name")
+        if not isinstance(name, str) or not re.fullmatch(r"[a-z][a-z0-9_]*", name):
+            die(f"{here}.name must match [a-z][a-z0-9_]*, got {name!r}.")
+        if name in names:
+            die(f"{here}.name {name!r} is declared twice.")
+        names.add(name)
+        start, length = seg.get("start"), seg.get("len")
+        if isinstance(start, bool) or not isinstance(start, int) or start < 0:
+            die(f"{here}.start must be a non-negative integer, got {start!r}.")
+        if isinstance(length, bool) or not isinstance(length, int) or length < 1:
+            die(f"{here}.len must be an integer >= 1, got {length!r}.")
+        if start + length > size:
+            die(f"{here}: start {start} + len {length} exceeds the strip's size {size}.")
+        if not isinstance(seg.get("reverse", False), bool):
+            die(f"{here}.reverse must be true or false, got {seg['reverse']!r}.")
+        for px in range(start, start + length):
+            if px in taken:
+                die(f"{here} overlaps segment {taken[px]!r} at pixel {px}.")
+            taken[px] = name
 
 
 def validate_leds(board: dict, yaml_path: Path) -> None:
@@ -970,7 +1014,7 @@ def validate_leds(board: dict, yaml_path: Path) -> None:
             die(f"{where}.type must be one of {', '.join(LED_TYPES)}, got {typ!r}.{hint}")
         strip = typ in LED_STRIP_TYPES
         if not strip:
-            for key in ("size", "order", "max_brightness", "max_ma"):
+            for key in ("size", "order", "max_brightness", "max_ma", "segments"):
                 if key in led:
                     die(f"{where}.{key} is set but type is {typ!r}: only ws2812 and sk6812 take it.")
             continue
@@ -988,6 +1032,8 @@ def validate_leds(board: dict, yaml_path: Path) -> None:
         ma = led.get("max_ma", LED_DEFAULT_MAX_MA)
         if isinstance(ma, bool) or not isinstance(ma, int) or not 1 <= ma <= 65535:
             die(f"{where}.max_ma must be an integer in 1..65535, got {ma!r}.")
+        if "segments" in led:
+            validate_led_segments(led["segments"], size, where)
         if led.get("active_high", True) is not True:
             die(f"{where}.active_high is {led['active_high']!r} on a {typ}: a strip has no polarity.")
         pin = led.get("pin")

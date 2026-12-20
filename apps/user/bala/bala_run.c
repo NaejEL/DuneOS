@@ -128,6 +128,13 @@ static void fail(bala_run_t *r, const char *why)
     pthread_mutex_unlock(&r->mu);
 }
 
+static float ref_frac(float v, float full)
+{
+    if (full <= 0.0f) return 0.0f;
+    float f = v / full;
+    return f > 1.0f ? 1.0f : (f < -1.0f ? -1.0f : f);
+}
+
 static void fill_snap(bala_run_snap_t *s, const bala_ctrl_t *c, const bala_ctrl_out_t *o, bool enabled,
                       uint32_t dt_us, uint32_t dt_max, uint32_t overruns, uint32_t i2c_err)
 {
@@ -151,6 +158,9 @@ static void fill_snap(bala_run_snap_t *s, const bala_ctrl_t *c, const bala_ctrl_
     s->learn_trim = c->cfg.learn_trim;
     s->user_trim_deg = bala_ctrl_trim_user_deg(c);
     s->learned_trim_deg = bala_ctrl_trim_learned_deg(c);
+    s->ref_speed = ref_frac(c->v_ref, c->cfg.v_cmd_max);
+    s->ref_turn = ref_frac(c->rate_cmd, c->cfg.w_cmd_max);
+    s->arm_frac = c->mode == BALA_ARMING ? ref_frac(c->arm_t, c->cfg.arm_s) : 0.0f;
 }
 
 static void *control_main(void *arg)

@@ -475,11 +475,21 @@ def _ir_block(board: dict, lines: list[str]) -> None:
 
 def _ledstrip_block(board: dict, lines: list[str]) -> None:
     """The node the kernel registers for the first addressable strip of `leds:`."""
-    from .capabilities import board_has_ledstrip
+    from .capabilities import board_get, board_has_ledstrip
     if not board_has_ledstrip(board):
         return
     lines.append("/* ----- ledstrip (kernel /dev/ledstrip0) ----- */")
     lines.append('#define DUNEOS_LEDSTRIP_DEV          "/dev/ledstrip0"')
+    first = next(led for led in board_get(board, ["leds"])
+                 if isinstance(led, dict) and led.get("type") in ("ws2812", "sk6812"))
+    segments = first.get("segments") or []
+    if segments:
+        lines.append(f"#define DUNEOS_LEDSTRIP_SEGMENT_COUNT {len(segments)}")
+        for seg in segments:
+            tag = str(seg["name"]).upper()
+            lines.append(f"#define DUNEOS_LEDSTRIP_SEG_{tag}_START {seg['start']}")
+            lines.append(f"#define DUNEOS_LEDSTRIP_SEG_{tag}_LEN {seg['len']}")
+            lines.append(f"#define DUNEOS_LEDSTRIP_SEG_{tag}_REVERSE {1 if seg.get('reverse') else 0}")
     lines.append("")
 
 

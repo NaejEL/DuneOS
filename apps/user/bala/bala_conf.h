@@ -19,6 +19,8 @@
  *   w_cmd_max     rad/s at a full turn command, 0.2..4
  *   dz_factor     dead-zone compensation factor, 0.5..3
  *   cmd_timeout   ms a command source may stay silent, 100..2000
+ *   leds          0 or 1: light the LED bars (default 1)
+ *   led_brightness  percent of full output, 1..100 (default 40)
  */
 
 #include <stdbool.h>
@@ -37,6 +39,8 @@ typedef struct {
     int             w_cmd_mrads;
     int             dz_factor_milli;
     int             cmd_timeout_ms;
+    bool            leds;
+    int             led_brightness;   /* percent of the strip's full output */
 } bala_conf_t;
 
 bala_conf_t bala_conf_default(void);

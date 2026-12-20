@@ -131,4 +131,25 @@ board:
     # Board axis -> signed chip axis: identity until measured (AC32 d).
     axes: { x: "+x", y: "+y", z: "+z" }
 
+  # The two SK6812 bars of an M5GO-type bottom, which the M5Bala base is: one chain on the
+  # M-Bus, left bar then right bar. Every fact below is the one reported for that bottom and
+  # is to be confirmed on the bench. GPIO15 (MTDO) is a strapping pin: a data input does not
+  # pull it, and three cold boots with the bars fitted check it.
+  leds:
+    - id: bars
+      # source: M5GO/FIRE bottom pinout, data on GPIO15; to be confirmed on the bench
+      pin: 15
+      type: sk6812
+      # source: M5GO bottom, 5 pixels per side; to be confirmed on the bench
+      size: 10
+      # source: SK6812 RGB (not RGBW) on a GRB wire order; to be confirmed on the bench
+      order: grb
+      # The bars share the 5 V boost with the motors: a sag while balancing costs a fall.
+      max_ma: 100
+      # source: left 0-4, right 5-9, pixel 0 of each at the bottom (the chain goes up the
+      # left bar and down the right one); to be confirmed on the bench
+      segments:
+        - { name: left, start: 0, len: 5, reverse: false }
+        - { name: right, start: 5, len: 5, reverse: true }
+
   wifi: true
