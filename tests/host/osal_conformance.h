@@ -37,6 +37,14 @@ void osal_conf_skip(const char *why);
 #define OSAL_CHECK_INT(got, want) \
     osal_conf_check((long)(got) == (long)(want), __FILE__, __LINE__, #got " == " #want)
 
+/* Backend probes the runner supplies, since no portable API shows them:
+ * osal_conf_task_sem_released() counts the per-task semaphores (osal_task_sem)
+ * that a dying task's TLS destructor has released; osal_conf_overflow_dispatch()
+ * makes the backend run its stack-overflow detection point for `task` and returns
+ * what the kernel handler answered (false with no handler). */
+unsigned osal_conf_task_sem_released(void);
+bool osal_conf_overflow_dispatch(osal_task_t task, const char *name);
+
 #define OSAL_SKIP(why) do { osal_conf_skip(why); return; } while (0)
 
 #define OSAL_CONF_STACK 8192u

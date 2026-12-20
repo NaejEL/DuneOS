@@ -64,6 +64,7 @@
 #include <pthread.h>
 #include <sched.h>
 #include <stdarg.h>
+#include <stdatomic.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -265,6 +266,14 @@ static osal_stack_overflow_fn g_overflow_handler;
 void osal_set_stack_overflow_handler(osal_stack_overflow_fn fn)
 {
     g_overflow_handler = fn;
+}
+
+/* Test seam for the conformance runner: the host has no stack-overflow
+ * detection, so the runner stands in for the scheduler's detection point. */
+bool osal_host_stack_overflow_dispatch(osal_task_t task, const char *name)
+{
+    osal_stack_overflow_fn fn = g_overflow_handler;
+    return fn ? fn(task, name) : false;
 }
 
 /* --- Timers ---------------------------------------------------------------- */
@@ -641,7 +650,7 @@ int osal_queue_send_front(osal_queue_t queue, const void *item, uint32_t timeout
         }
     }
     if (rc == 0) {
-        q->head =(q->head + q->length - 1) % q->length;
+        q->head = (q->head + q->length - 1) % q->length;
         memcpy(q->buf + (size_t)q->head * q->item_size, item, q->item_size);
         q->count++;
         pthread_cond_signal(&q->not_empty);
@@ -1023,9 +1032,19 @@ static pthread_key_t  g_task_sem_key;
 static pthread_once_t g_task_sem_once = PTHREAD_ONCE_INIT;
 static bool           g_task_sem_key_ok;
 
+static atomic_uint g_task_sem_released;
+
+/* Test seam for the conformance runner: how many per-task semaphores a dying
+ * task's destructor has released. */
+unsigned osal_host_task_sem_released(void)
+{
+    return atomic_load(&g_task_sem_released);
+}
+
 static void task_sem_free(void *sem)
 {
     osal_sem_destroy(sem);
+    atomic_fetch_add(&g_task_sem_released, 1);
 }
 
 static void task_sem_key_init(void)

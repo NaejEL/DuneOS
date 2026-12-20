@@ -49,6 +49,19 @@ void osal_conf_skip(const char *why)
     printf("  (%s)\n", why);
 }
 
+unsigned osal_host_task_sem_released(void);
+bool osal_host_stack_overflow_dispatch(osal_task_t task, const char *name);
+
+unsigned osal_conf_task_sem_released(void)
+{
+    return osal_host_task_sem_released();
+}
+
+bool osal_conf_overflow_dispatch(osal_task_t task, const char *name)
+{
+    return osal_host_stack_overflow_dispatch(task, name);
+}
+
 static const char *tag_name(osal_conf_tag_t t)
 {
     return t == OSAL_CONF_portable ? "portable" : "scheduler";

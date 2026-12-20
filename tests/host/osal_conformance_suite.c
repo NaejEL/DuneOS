@@ -74,6 +74,7 @@ typedef struct {
 static void sem_victim(void *raw)
 {
     victim_t *v = raw;
+    osal_task_sem();
     v->started = 1;
     osal_sem_take(v->sem, OSAL_WAIT_FOREVER);
     v->ran_after = 1;
@@ -102,6 +103,7 @@ static void sleep_victim(void *raw)
 static void counting_victim(void *raw)
 {
     victim_t *v = raw;
+    osal_task_sem();
     v->started = 1;
     for (;;) {
         v->counter++;
@@ -122,13 +124,16 @@ static void yielding_victim(void *raw)
 OSAL_TEST(C2, portable, delete_task_blocked_in_sem_take)
 {
     victim_t v = { .sem = osal_sem_create_binary() };
+    unsigned released = osal_conf_task_sem_released();
     osal_task_t h = spawn_any("c2sem", sem_victim, &v);
     OSAL_CHECK(osal_conf_wait_flag(&v.started, 1000));
     osal_delay_ms(30);
     osal_task_delete(h);
+    OSAL_CHECK_INT(osal_conf_task_sem_released() - released, 1);
     osal_sem_give(v.sem);
     osal_delay_ms(60);
     OSAL_CHECK_INT(v.ran_after, 0);
+    OSAL_CHECK_INT(osal_conf_task_sem_released() - released, 1);
     osal_sem_destroy(v.sem);
 }
 
@@ -161,15 +166,18 @@ OSAL_TEST(C2, portable, delete_sleeping_task_returns_promptly)
 OSAL_TEST(C2, portable, delete_suspended_task)
 {
     victim_t v = { 0 };
+    unsigned released = osal_conf_task_sem_released();
     osal_task_t h = spawn_any("c2susp", counting_victim, &v);
     OSAL_CHECK(osal_conf_wait_flag(&v.started, 1000));
     osal_delay_ms(20);
     osal_task_suspend(h);
     osal_delay_ms(60);
     osal_task_delete(h);
+    OSAL_CHECK_INT(osal_conf_task_sem_released() - released, 1);
     int after_delete = v.counter;
     osal_delay_ms(60);
     OSAL_CHECK_INT(v.counter, after_delete);
+    OSAL_CHECK_INT(osal_conf_task_sem_released() - released, 1);
 }
 
 OSAL_TEST(C2, portable, delete_running_task_stops_it)
@@ -834,18 +842,44 @@ OSAL_TEST(C13, portable, high_water_is_in_bytes_or_unknown)
     OSAL_CHECK(p.high_water == UINT32_MAX || p.high_water <= OSAL_CONF_STACK);
 }
 
-static bool overflow_handler(osal_task_t task, const char *name)
+static int         g_overflow_calls;
+static osal_task_t g_overflow_task;
+static const char *g_overflow_name;
+
+static bool overflow_handler_true(osal_task_t task, const char *name)
 {
-    (void)task;
-    (void)name;
+    g_overflow_calls++;
+    g_overflow_task = task;
+    g_overflow_name = name;
     return true;
 }
 
-OSAL_TEST(C14, portable, the_overflow_handler_can_be_set_and_removed)
+static bool overflow_handler_false(osal_task_t task, const char *name)
 {
-    osal_set_stack_overflow_handler(overflow_handler);
+    (void)task;
+    (void)name;
+    g_overflow_calls++;
+    return false;
+}
+
+OSAL_TEST(C14, portable, the_overflow_handler_can_be_set_replaced_and_removed)
+{
+    osal_task_t self = osal_task_current();
+    g_overflow_calls = 0;
+
+    osal_set_stack_overflow_handler(overflow_handler_true);
+    OSAL_CHECK(osal_conf_overflow_dispatch(self, "c14task"));
+    OSAL_CHECK_INT(g_overflow_calls, 1);
+    OSAL_CHECK(g_overflow_task == self);
+    OSAL_CHECK(g_overflow_name != NULL && strcmp(g_overflow_name, "c14task") == 0);
+
+    osal_set_stack_overflow_handler(overflow_handler_false);
+    OSAL_CHECK(!osal_conf_overflow_dispatch(self, "c14task"));
+    OSAL_CHECK_INT(g_overflow_calls, 2);
+
     osal_set_stack_overflow_handler(NULL);
-    OSAL_CHECK(true);
+    OSAL_CHECK(!osal_conf_overflow_dispatch(self, "c14task"));
+    OSAL_CHECK_INT(g_overflow_calls, 2);
 }
 
 /* --- C15 --------------------------------------------------------------- */
@@ -919,6 +953,7 @@ static void tls_task(void *raw)
 OSAL_TEST(C16, portable, task_sem_is_one_per_task_and_survives_other_deletes)
 {
     tls_probe_t a = { 0, NULL, NULL, false }, b = { 0, NULL, NULL, false };
+    unsigned released = osal_conf_task_sem_released();
     osal_task_t ha = spawn_any("c16a", tls_task, &a);
     osal_task_t hb = spawn_any("c16b", tls_task, &b);
     OSAL_CHECK(osal_conf_wait_flag(&a.done, 1000));
@@ -932,9 +967,11 @@ OSAL_TEST(C16, portable, task_sem_is_one_per_task_and_survives_other_deletes)
     OSAL_CHECK(mine != a.first && mine != b.first);
 
     osal_task_delete(ha);
+    OSAL_CHECK_INT(osal_conf_task_sem_released() - released, 1);
     OSAL_CHECK_INT(osal_sem_give(mine), 0);
     OSAL_CHECK_INT(osal_sem_take(mine, 0), 0);
     osal_task_delete(hb);
+    OSAL_CHECK_INT(osal_conf_task_sem_released() - released, 2);
 
     tls_probe_t c = { 0, NULL, NULL, false };
     osal_task_t hc = spawn_any("c16c", tls_task, &c);

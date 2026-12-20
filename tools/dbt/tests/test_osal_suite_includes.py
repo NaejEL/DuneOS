@@ -9,10 +9,12 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SUITE_DIR = "tests/host"
 SUITE_PREFIX = "osal_conformance_suite"
+RUNNER_HEADER = f"{SUITE_DIR}/osal_conformance.h"
 ALLOWED = frozenset({
     "duneos/osal.h", "osal_conformance.h",
     "stdint.h", "stdbool.h", "stddef.h", "string.h",
 })
+RUNNER_HEADER_ALLOWED = ALLOWED | {"errno.h"}
 INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]', re.MULTILINE)
 
 
@@ -30,8 +32,8 @@ def blob(path):
     return git("cat-file", "blob", git("ls-files", "-s", "--", path).split()[1])
 
 
-def foreign_includes(text):
-    return sorted(set(INCLUDE.findall(text)) - ALLOWED)
+def foreign_includes(text, allowed=ALLOWED):
+    return sorted(set(INCLUDE.findall(text)) - allowed)
 
 
 def test_the_suite_exists_and_includes_only_the_allowed_headers():
@@ -39,6 +41,17 @@ def test_the_suite_exists_and_includes_only_the_allowed_headers():
     assert sources, "no conformance suite source is tracked"
     for path in sources:
         assert foreign_includes(blob(path)) == [], path
+
+
+def test_the_runner_header_includes_only_the_allowed_headers():
+    assert git("ls-files", RUNNER_HEADER).strip() == RUNNER_HEADER
+    assert foreign_includes(blob(RUNNER_HEADER), RUNNER_HEADER_ALLOWED) == []
+
+
+def test_the_runner_header_may_not_widen_beyond_errno(tmp_path):
+    source = tmp_path / "runner.h"
+    source.write_text('#include <errno.h>\n#include <stdio.h>\n#include "duneos/osal.h"\n')
+    assert foreign_includes(source.read_text(), RUNNER_HEADER_ALLOWED) == ["stdio.h"]
 
 
 def test_a_foreign_include_is_caught(tmp_path):
