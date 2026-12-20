@@ -121,11 +121,15 @@ def validate_network(network, where: str = "network") -> list[str]:
             if key not in allowed:
                 errors.append(f"{where}.{section}: unknown {label} '{key}' (allowed: {', '.join(allowed)})")
     for mode, fields in (network.get("modes") or {}).items():
+        if not fields:
+            errors.append(f"{where}.modes.{mode}: records no field")
         for field in fields or {}:
             if field not in MODE_FIELDS:
                 errors.append(f"{where}.modes.{mode}: unknown field '{field}' "
                               f"(allowed: {', '.join(MODE_FIELDS)})")
     for comp, regions in (network.get("static") or {}).items():
+        if not regions:
+            errors.append(f"{where}.static.{comp}: records no region")
         for region in regions or {}:
             if region not in REGIONS:
                 errors.append(f"{where}.static.{comp}: unknown region '{region}'")
@@ -379,6 +383,11 @@ def run_table(root: Path | None = None, out=lambda text: print(text, end="")) ->
     budgets = {}
     for path in sorted((root / "boards").glob("*/ram_budget.yaml")):
         budgets[path.parent.name] = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    errors = [e for board, raw in sorted(budgets.items()) if (raw or {}).get("network")
+              for e in validate_network(raw["network"], f"{board}: network")]
+    if errors:
+        out("".join(f"ERROR: {e}\n" for e in errors))
+        return 2
     out(render_table(budgets, load_components()))
     return 0
 

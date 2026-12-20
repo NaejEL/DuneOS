@@ -1683,7 +1683,7 @@
 {"lang": "python", "lines": 221, "path": "tools/dbt/manifest.py", "sha256": "82be7385f46396db9107662ebb36a1da7381224c9fc8514a6d63fd3578f900e3", "size": 8937}
 {"lang": "python", "lines": 246, "path": "tools/dbt/mtp_libmtp.py", "sha256": "2cbce46fcd407cdf62f264d264188764453663699e08cad72d26445e6d9d1788", "size": 9315}
 {"lang": "yaml", "lines": 93, "path": "tools/dbt/net_ram_components.yaml", "sha256": "ef726d17b302afd2885ca8c9a909b9318e94847d08679076c524d001adf4d451", "size": 3554}
-{"lang": "python", "lines": 406, "path": "tools/dbt/netledger.py", "sha256": "c12aa851549c235632b1214a32457fee21f3f4ac881ae780eb387e9f62f6e4c4", "size": 17902}
+{"lang": "python", "lines": 415, "path": "tools/dbt/netledger.py", "sha256": "40385d582253b7b527030b1c3e52dbcc4a0707530a3a81f0db09a067aac86176", "size": 18341}
 {"lang": "python", "lines": 247, "path": "tools/dbt/port_inventory.py", "sha256": "0329bf2c0560b45f8267babddec7a65bc95d2260f21988a7a547e2b2434e10b3", "size": 8943}
 {"lang": "python", "lines": 503, "path": "tools/dbt/posix_inventory.py", "sha256": "e310f643eaf833ccc97f96757993bc87ae9230acc4fd5cbff1fe62f1c14d8ece", "size": 20476}
 {"lang": "other", "lines": 5122, "path": "tools/dbt/posix_probe.json", "sha256": "20ad9c658c296a2e2722f27bbfbe5fa69381d5d4819399d0ce2c29d4937dc731", "size": 82293}
