@@ -1,0 +1,712 @@
+/*
+ * test_bala_ctrl.c — the frame mapping (AC12), the safety state machine (AC13), the
+ * headroom and trim rules (AC16), the filter-free tilt paths and the intent map of the
+ * balancing app (apps/user/bala/bala_*.c), from the shipped sources.
+ */
+#include "bala_ctrl.h"
+#include "bala_keys.h"
+#include "duneos/input_ioctl.h"
+#include "tassert.h"
+
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define DT     0.01f
+#define DEG    BALA_DEG
+#define G_MS2  9.80665f
+
+typedef struct {
+    bala_ctrl_t     c;
+    bala_ctrl_in_t  in;
+    bala_ctrl_out_t out;
+    int             steps;
+} rig_t;
+
+static void rig_init(rig_t *r, bala_est_kind_t kind)
+{
+    memset(r, 0, sizeof(*r));
+    bala_ctrl_cfg_t cfg = bala_ctrl_cfg_default();
+    cfg.est_kind = kind;
+    bala_ctrl_init(&r->c, &cfg);
+    r->in.imu.acc_norm = 1.0f;
+    r->in.dt = DT;
+    r->in.i2c_ok = true;
+    r->in.calibrated = true;
+    r->in.motors_enabled = true;
+}
+
+static void rig_step(rig_t *r)
+{
+    bala_ctrl_step(&r->c, &r->in, &r->out);
+    r->steps++;
+}
+
+static void rig_run(rig_t *r, float seconds)
+{
+    int n = (int)(seconds / DT + 0.5f);
+    for (int i = 0; i < n; i++) rig_step(r);
+}
+
+static int rig_arm(rig_t *r)
+{
+    int n = 0;
+    while (r->c.mode != BALA_RUN && n < 400) { rig_step(r); n++; }
+    return n;
+}
+
+static bool out_is_zero(const bala_ctrl_out_t *o)
+{
+    return o->u_l == 0.0f && o->u_r == 0.0f && o->c_l == 0.0f && o->c_r == 0.0f && o->m0 == 0 && o->m1 == 0;
+}
+
+static void lean_to(rig_t *r, float deg, float seconds)
+{
+    int n = (int)(seconds / DT + 0.5f);
+    float step = (deg * DEG - r->in.imu.lean) / (float)n;
+    for (int i = 0; i < n; i++) {
+        r->in.imu.lean += step;
+        r->in.imu.lean_rate = step / DT;
+        rig_step(r);
+    }
+    r->in.imu.lean_rate = 0.0f;
+}
+
+/* AC12 ---------------------------------------------------------------------- */
+
+static void test_frame_lean_from_accelerometer(void)
+{
+    bala_frame_t f = bala_frame_default();
+    float g[3] = { 0 };
+    bala_frame_out_t o;
+    float fwd_down[3] = { 0.0f, -0.26f * G_MS2, 0.966f * G_MS2 };
+    bala_frame_imu(&f, fwd_down, g, &o);
+    CHECK(fabsf(o.lean / DEG - 15.0f) < 0.5f);
+    float back_down[3] = { 0.0f, 0.26f * G_MS2, 0.966f * G_MS2 };
+    bala_frame_imu(&f, back_down, g, &o);
+    CHECK(fabsf(o.lean / DEG + 15.0f) < 0.5f);
+    CHECK(fabsf(o.acc_norm - 1.0f) < 0.01f);
+}
+
+static void test_frame_gyro_and_yaw(void)
+{
+    bala_frame_t f = bala_frame_default();
+    float a[3] = { 0.0f, 0.0f, G_MS2 };
+    bala_frame_out_t o;
+    float gx[3] = { 0.5f, 0.0f, 0.0f };
+    bala_frame_imu(&f, a, gx, &o);
+    CHECK(o.lean_rate < 0.0f);
+    f.gyro_sign = -1;
+    bala_frame_imu(&f, a, gx, &o);
+    CHECK(o.lean_rate > 0.0f);
+
+    f = bala_frame_default();
+    float cw[3] = { 0.0f, 0.0f, -0.7f };
+    bala_frame_imu(&f, a, cw, &o);
+    CHECK(o.turn_rate > 0.0f);
+    f.yaw_sign = -1;
+    bala_frame_imu(&f, a, cw, &o);
+    CHECK(o.turn_rate < 0.0f);
+}
+
+static void test_frame_motors_and_counts(void)
+{
+    bala_frame_t f = bala_frame_default();
+    int l, r, m0, m1;
+    bala_frame_counts(&f, -40, 40, &l, &r);
+    CHECK_INT(l, 40);
+    CHECK_INT(r, 40);
+    bala_frame_motors(&f, 60.0f / 255.0f, 60.0f / 255.0f, &m0, &m1);
+    CHECK_INT(m0, 60);
+    CHECK_INT(m1, 60);
+    f.motor_sign = -1;
+    bala_frame_counts(&f, -40, 40, &l, &r);
+    CHECK_INT(l, -40);
+    CHECK_INT(r, -40);
+    bala_frame_motors(&f, 60.0f / 255.0f, 60.0f / 255.0f, &m0, &m1);
+    CHECK_INT(m0, -60);
+    CHECK_INT(m1, -60);
+}
+
+static void test_frame_swap_and_axes(void)
+{
+    bala_frame_t f = bala_frame_default();
+    f.swap = 1;
+    int m0, m1, l, r;
+    bala_frame_motors(&f, 0.5f, -0.5f, &m0, &m1);
+    CHECK(m0 < 0 && m1 > 0);
+    bala_frame_counts(&f, -10, 20, &l, &r);
+    CHECK_INT(l, 20);
+    CHECK_INT(r, 10);
+    CHECK(bala_frame_valid(&f));
+    f.up = f.fwd;
+    CHECK(!bala_frame_valid(&f));
+    int8_t a;
+    CHECK(bala_frame_parse_axis("-z", &a) && a == -3);
+    CHECK(!bala_frame_parse_axis("w", &a));
+    /* Heap copies of exactly the string and its terminator: a read past it is out of bounds. */
+    static const char *const bad[] = { "", "+", "-", "xx", "+xy", "-" };
+    for (unsigned i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
+        size_t n = strlen(bad[i]) + 1;
+        char *exact = malloc(n);
+        CHECK(exact != NULL);
+        memcpy(exact, bad[i], n);
+        a = 7;
+        CHECK(!bala_frame_parse_axis(exact, &a));
+        CHECK(a == 7);
+        free(exact);
+    }
+    CHECK(bala_frame_parse_axis("+x", &a) && a == 1);
+    CHECK_STR(bala_frame_axis_name(2), "y");
+}
+
+/* AC13 ---------------------------------------------------------------------- */
+
+static void test_a_motors_disabled_never_drives(void)
+{
+    rig_t r;
+    rig_init(&r, BALA_EST_COMP);
+    r.in.motors_enabled = false;
+    for (int i = 0; i < 600; i++) {
+        r.in.imu.lean = (float)((i % 90) - 45) * DEG;
+        r.in.imu.lean_rate = (float)(i % 7) * 0.3f;
+        r.in.left_counts = i % 11;
+        r.in.right_counts = -(i % 5);
+        r.in.speed = 1.0f;
+        r.in.turn = -1.0f;
+        rig_step(&r);
+        CHECK(out_is_zero(&r.out));
+    }
+    CHECK(r.c.mode != BALA_RUN && r.c.mode != BALA_ARMING);
+}
+
+static void test_b_arming_needs_a_calm_second(void)
+{
+    rig_t r;
+    rig_init(&r, BALA_EST_COMP);
+    int n0 = rig_arm(&r);
+    CHECK(n0 >= 100 && n0 <= 104);
+
+    rig_init(&r, BALA_EST_COMP);
+    for (int i = 0; i < 99; i++) rig_step(&r);
+    CHECK_INT(r.c.mode, BALA_ARMING);
+}
+
+static void test_b_every_violation_restarts_the_window(void)
+{
+    rig_t base;
+    rig_init(&base, BALA_EST_COMP);
+    int n0 = rig_arm(&base);
+
+    for (int kind = 0; kind < 4; kind++) {
+        rig_t r;
+        rig_init(&r, BALA_EST_COMP);
+        for (int i = 0; i < 50; i++) rig_step(&r);
+        CHECK_INT(r.c.mode, BALA_ARMING);
+        if (kind == 0) {
+            lean_to(&r, 4.0f, DT);
+            lean_to(&r, 0.0f, DT);
+        } else if (kind == 1) {
+            r.in.imu.lean_rate = 12.0f * DEG;
+            rig_step(&r);
+            r.in.imu.lean_rate = 0.0f;
+        } else if (kind == 2) {
+            r.in.left_counts = r.in.right_counts = 60;
+            rig_step(&r);
+            r.in.left_counts = r.in.right_counts = 0;
+        } else {
+            r.in.motors_enabled = false;
+            rig_step(&r);
+            r.in.motors_enabled = true;
+        }
+        CHECK(r.c.mode != BALA_RUN);
+        int n = rig_arm(&r);
+        CHECK(n >= n0 - 50 + 40);
+        CHECK_INT(r.c.mode, BALA_RUN);
+    }
+}
+
+static void test_c_output_ramps_from_zero(void)
+{
+    rig_t r;
+    rig_init(&r, BALA_EST_COMP);
+    r.in.imu.lean = 2.5f * DEG;
+    rig_arm(&r);
+    float u[120];
+    for (int i = 0; i < 120; i++) {
+        rig_step(&r);
+        u[i] = fabsf(r.out.u_l);
+    }
+    float final = u[119];
+    CHECK(final > 0.05f);
+    CHECK(u[0] < 0.2f * final);
+    CHECK(u[11] < 0.6f * final);
+    for (int i = 1; i < 24; i++) CHECK(u[i] >= u[i - 1]);
+    for (int i = 0; i < 120; i++) CHECK(u[i] <= 1.05f * final);
+}
+
+static void test_d_fall_stops_and_rearming_needs_the_window(void)
+{
+    rig_t r;
+    rig_init(&r, BALA_EST_COMP);
+    rig_arm(&r);
+    rig_run(&r, 0.5f);
+    lean_to(&r, 41.0f, 0.5f);
+    rig_step(&r);
+    CHECK_INT(r.c.mode, BALA_FALLEN);
+    CHECK(out_is_zero(&r.out));
+    rig_run(&r, 1.0f);
+    CHECK_INT(r.c.mode, BALA_FALLEN);
+    lean_to(&r, 0.0f, 0.5f);
+    rig_run(&r, 0.2f);
+    CHECK(r.c.mode == BALA_IDLE || r.c.mode == BALA_ARMING);
+    CHECK(out_is_zero(&r.out));
+    CHECK(r.c.mode != BALA_RUN);
+    int n = rig_arm(&r);
+    CHECK(n >= 30 && n < 100);
+}
+
+static void test_e_bad_dt_faults_for_good(void)
+{
+    for (int kind = 0; kind < 2; kind++) {
+        rig_t r;
+        rig_init(&r, BALA_EST_COMP);
+        rig_arm(&r);
+        rig_run(&r, 0.3f);
+        r.in.dt = kind == 0 ? 0.0f : 3.0f * DT;
+        rig_step(&r);
+        CHECK_INT(r.c.mode, BALA_FAULT);
+        CHECK_INT(r.c.fault, BALA_FAULT_DT);
+        CHECK(out_is_zero(&r.out));
+        r.in.dt = DT;
+        rig_run(&r, 5.0f);
+        CHECK_INT(r.c.mode, BALA_FAULT);
+        CHECK(out_is_zero(&r.out));
+    }
+    rig_t r;
+    rig_init(&r, BALA_EST_COMP);
+    rig_arm(&r);
+    r.in.dt = 2.4f * DT;
+    rig_step(&r);
+    CHECK_INT(r.c.mode, BALA_RUN);
+    r.in.dt = -DT;
+    rig_step(&r);
+    CHECK_INT(r.c.mode, BALA_FAULT);
+}
+
+static void test_f_i2c_failures(void)
+{
+    rig_t r;
+    rig_init(&r, BALA_EST_COMP);
+    rig_arm(&r);
+    rig_run(&r, 0.3f);
+    for (int n = 1; n <= 2; n++) {
+        r.in.i2c_ok = false;
+        rig_step(&r);
+        CHECK(!r.out.computed);
+        CHECK_INT(r.c.mode, BALA_RUN);
+        if (n == 1) {
+            r.in.i2c_ok = true;
+            rig_step(&r);
+            CHECK(r.out.computed);
+        }
+    }
+    r.in.i2c_ok = true;
+    rig_run(&r, 0.1f);
+    CHECK_INT(r.c.mode, BALA_RUN);
+    CHECK(r.out.computed);
+
+    r.in.i2c_ok = false;
+    rig_step(&r);
+    rig_step(&r);
+    CHECK_INT(r.c.mode, BALA_RUN);
+    rig_step(&r);
+    CHECK_INT(r.c.mode, BALA_FAULT);
+    CHECK_INT(r.c.fault, BALA_FAULT_I2C);
+    CHECK(out_is_zero(&r.out));
+    r.in.i2c_ok = true;
+    rig_run(&r, 1.0f);
+    CHECK_INT(r.c.mode, BALA_FAULT);
+}
+
+static void test_g_runaway_faults_after_half_a_second(void)
+{
+    rig_t r;
+    rig_init(&r, BALA_EST_COMP);
+    rig_arm(&r);
+    rig_run(&r, 0.3f);
+    int sat_from = -1, fault_at = -1;
+    for (int i = 0; i < 400 && fault_at < 0; i++) {
+        float target = i < 30 ? 30.0f * (float)(i + 1) / 30.0f : 30.0f;
+        r.in.imu.lean_rate = (target * DEG - r.in.imu.lean) / DT;
+        r.in.imu.lean = target * DEG;
+        rig_step(&r);
+        if (sat_from < 0 && r.out.saturated) sat_from = i;
+        if (r.c.mode == BALA_FAULT) fault_at = i;
+    }
+    CHECK(sat_from >= 0 && fault_at > sat_from);
+    CHECK_INT(r.c.fault, BALA_FAULT_RUNAWAY);
+    CHECK(fault_at - sat_from >= 45 && fault_at - sat_from <= 55);
+    CHECK(out_is_zero(&r.out));
+}
+
+static void test_g_a_short_saturation_is_survived(void)
+{
+    rig_t r;
+    rig_init(&r, BALA_EST_COMP);
+    rig_arm(&r);
+    rig_run(&r, 0.3f);
+    lean_to(&r, 30.0f, 0.1f);
+    rig_run(&r, 0.2f);
+    lean_to(&r, 0.0f, 0.2f);
+    rig_run(&r, 1.0f);
+    CHECK_INT(r.c.mode, BALA_RUN);
+}
+
+static void test_h_disabling_zeroes_in_the_same_step(void)
+{
+    rig_t r;
+    rig_init(&r, BALA_EST_COMP);
+    r.in.imu.lean = 2.5f * DEG;
+    rig_arm(&r);
+    rig_run(&r, 0.5f);
+    CHECK(!out_is_zero(&r.out));
+    r.in.motors_enabled = false;
+    rig_step(&r);
+    CHECK(out_is_zero(&r.out));
+    CHECK_INT(r.c.mode, BALA_IDLE);
+
+    rig_init(&r, BALA_EST_COMP);
+    for (int i = 0; i < 50; i++) rig_step(&r);
+    CHECK_INT(r.c.mode, BALA_ARMING);
+    r.in.motors_enabled = false;
+    rig_step(&r);
+    CHECK(out_is_zero(&r.out));
+    CHECK_INT(r.c.mode, BALA_IDLE);
+}
+
+static void test_calibration_gates_the_start(void)
+{
+    rig_t r;
+    rig_init(&r, BALA_EST_COMP);
+    r.in.calibrated = false;
+    rig_run(&r, 3.0f);
+    CHECK_INT(r.c.mode, BALA_CALIB);
+    CHECK(out_is_zero(&r.out));
+    r.in.calibrated = true;
+    CHECK(rig_arm(&r) > 90);
+}
+
+/* AC16 ---------------------------------------------------------------------- */
+
+static void test_headroom_never_clips_the_balance_term(void)
+{
+    int checked = 0;
+    rig_t r;
+    rig_init(&r, BALA_EST_COMP);
+    rig_arm(&r);
+    rig_run(&r, 0.5f);
+    r.in.turn = 1.0f;
+    for (int i = 0; i < 300 && r.c.mode == BALA_RUN; i++) {
+        lean_to(&r, 0.08f * (float)i, DT);
+        float ub = fabsf(r.c.out_bal), w = fabsf(r.c.out_yaw);
+        CHECK(ub + w <= 1.0f + 1e-5f);
+        CHECK(fabsf(r.out.u_l) <= 1.0f + 1e-5f && fabsf(r.out.u_r) <= 1.0f + 1e-5f);
+        if (ub > 0.85f && ub < 0.95f) {
+            CHECK(w <= 1.0f - ub + 1e-5f);
+            checked++;
+        }
+    }
+    CHECK(checked > 0);
+}
+
+static void test_integrators_hold_while_saturated(void)
+{
+    rig_t r;
+    rig_init(&r, BALA_EST_COMP);
+    rig_arm(&r);
+    rig_run(&r, 0.5f);
+    r.in.turn = 1.0f;
+    lean_to(&r, 30.0f, 0.2f);
+    float learned = r.c.trim_learned, integ = r.c.yaw_pi.integ;
+    CHECK(r.out.saturated);
+    for (int i = 0; i < 15; i++) {
+        rig_step(&r);
+        CHECK(r.out.saturated);
+        CHECK(r.c.yaw_pi.integ == integ);
+        CHECK(r.c.trim_learned == learned);
+    }
+}
+
+static void feed_drift(rig_t *r, float metres)
+{
+    r->c.p_ref = r->c.est.x - metres;
+}
+
+static void test_learned_trim_rate_and_clamp(void)
+{
+    rig_t r;
+    rig_init(&r, BALA_EST_COMP);
+    rig_arm(&r);
+    rig_run(&r, 0.5f);
+    float t0 = bala_ctrl_trim_learned_deg(&r.c);
+    feed_drift(&r, -0.3f);
+    for (int i = 0; i < 100; i++) {
+        rig_step(&r);
+        if (i % 10 == 0) feed_drift(&r, -0.3f);
+    }
+    float d = bala_ctrl_trim_learned_deg(&r.c) - t0;
+    CHECK(fabsf(d) > 0.05f);
+    CHECK(fabsf(d) <= 0.2f * 1.0f + 0.011f);
+
+    r.c.trim_learned = 9.95f * DEG;
+    for (int i = 0; i < 300; i++) {
+        feed_drift(&r, -0.3f);
+        rig_step(&r);
+    }
+    CHECK(bala_ctrl_trim_learned_deg(&r.c) <= 10.0f + 1e-3f);
+}
+
+static void test_learned_trim_frozen_when_driven(void)
+{
+    rig_t r;
+    rig_init(&r, BALA_EST_COMP);
+    rig_arm(&r);
+    rig_run(&r, 0.5f);
+
+    float t0 = r.c.trim_learned;
+    r.in.speed = 0.5f;
+    for (int i = 0; i < 50; i++) {
+        feed_drift(&r, -0.3f);
+        rig_step(&r);
+    }
+    CHECK(r.c.trim_learned == t0);
+    r.in.speed = 0.0f;
+
+    rig_init(&r, BALA_EST_COMP);
+    rig_arm(&r);
+    rig_run(&r, 0.5f);
+    lean_to(&r, 6.0f, 0.2f);
+    t0 = r.c.trim_learned;
+    for (int i = 0; i < 30; i++) {
+        feed_drift(&r, -0.3f);
+        rig_step(&r);
+        if (fabsf(r.c.est.lean) <= 5.0f * DEG) break;
+    }
+    CHECK(r.c.trim_learned == t0);
+
+    rig_init(&r, BALA_EST_COMP);
+    rig_arm(&r);
+    rig_run(&r, 0.5f);
+    CHECK_INT(bala_ctrl_trick(&r.c, BALA_TRICK_STEP_FWD), BALA_TRICK_OK);
+    t0 = r.c.trim_learned;
+    for (int i = 0; i < 20; i++) {
+        feed_drift(&r, -0.3f);
+        rig_step(&r);
+    }
+    CHECK(r.c.trim_learned == t0);
+}
+
+static void test_learning_can_be_switched_off(void)
+{
+    rig_t r;
+    rig_init(&r, BALA_EST_COMP);
+    r.c.cfg.learn_trim = false;
+    rig_arm(&r);
+    rig_run(&r, 0.5f);
+    for (int i = 0; i < 100; i++) {
+        feed_drift(&r, -0.3f);
+        rig_step(&r);
+    }
+    CHECK(r.c.trim_learned == 0.0f);
+}
+
+static void test_user_trim_steps_clamp_and_add(void)
+{
+    rig_t r;
+    rig_init(&r, BALA_EST_COMP);
+    bala_ctrl_trim_step(&r.c, 3);
+    CHECK(fabsf(bala_ctrl_trim_user_deg(&r.c) - 0.3f) < 1e-4f);
+    bala_ctrl_trim_step(&r.c, -5);
+    CHECK(fabsf(bala_ctrl_trim_user_deg(&r.c) + 0.2f) < 1e-4f);
+    bala_ctrl_trim_set_deg(&r.c, 55.0f);
+    CHECK(fabsf(bala_ctrl_trim_user_deg(&r.c) - 10.0f) < 1e-4f);
+    bala_ctrl_trim_set_deg(&r.c, -55.0f);
+    CHECK(fabsf(bala_ctrl_trim_user_deg(&r.c) + 10.0f) < 1e-4f);
+    bala_ctrl_trim_set_deg(&r.c, 1.0f);
+    r.c.trim_learned = 2.0f * DEG;
+    CHECK(fabsf(bala_ctrl_trim_deg(&r.c) - 3.0f) < 1e-4f);
+}
+
+/* Trick admission through the controller ---------------------------------------- */
+
+static void test_tricks_need_run_and_calm(void)
+{
+    rig_t r;
+    rig_init(&r, BALA_EST_COMP);
+    CHECK_INT(bala_ctrl_trick(&r.c, BALA_TRICK_TURN_R90), BALA_TRICK_NOT_RUNNING);
+    rig_arm(&r);
+    rig_run(&r, 0.3f);
+    CHECK_INT(bala_ctrl_trick(&r.c, BALA_TRICK_TURN_R90), BALA_TRICK_OK);
+    CHECK_INT(bala_ctrl_trick(&r.c, BALA_TRICK_TURN_L90), BALA_TRICK_BUSY);
+    bala_ctrl_trick_abort(&r.c);
+    CHECK_INT(r.c.trick.id, BALA_TRICK_NONE);
+    lean_to(&r, 8.0f, 0.2f);
+    CHECK_INT(bala_ctrl_trick(&r.c, BALA_TRICK_TURN_R90), BALA_TRICK_NOT_UPRIGHT);
+}
+
+static void test_a_manual_command_aborts_a_trick(void)
+{
+    rig_t r;
+    rig_init(&r, BALA_EST_COMP);
+    rig_arm(&r);
+    rig_run(&r, 0.3f);
+    CHECK_INT(bala_ctrl_trick(&r.c, BALA_TRICK_SPIN_R360), BALA_TRICK_OK);
+    rig_run(&r, 0.2f);
+    r.in.turn = 0.5f;
+    rig_step(&r);
+    CHECK_INT(r.c.trick.id, BALA_TRICK_NONE);
+}
+
+static void test_a_fall_and_a_disable_abort_a_trick(void)
+{
+    rig_t r;
+    rig_init(&r, BALA_EST_COMP);
+    rig_arm(&r);
+    rig_run(&r, 0.3f);
+    CHECK_INT(bala_ctrl_trick(&r.c, BALA_TRICK_SPIN_R360), BALA_TRICK_OK);
+    r.in.motors_enabled = false;
+    rig_step(&r);
+    CHECK_INT(r.c.trick.id, BALA_TRICK_NONE);
+
+    rig_init(&r, BALA_EST_COMP);
+    rig_arm(&r);
+    rig_run(&r, 0.3f);
+    CHECK_INT(bala_ctrl_trick(&r.c, BALA_TRICK_SPIN_R360), BALA_TRICK_OK);
+    lean_to(&r, 41.0f, 0.5f);
+    rig_step(&r);
+    CHECK_INT(r.c.mode, BALA_FALLEN);
+    CHECK_INT(r.c.trick.id, BALA_TRICK_NONE);
+}
+
+/* The tilt paths carry no software filter (Q17) ------------------------------------- */
+
+static void sine_tracking(bala_est_kind_t kind, float *lean_err, float *rate_err)
+{
+    rig_t r;
+    rig_init(&r, kind);
+    r.in.motors_enabled = false;
+    const float amp = 0.1f, w = 2.0f * 3.14159265f * 5.0f;
+    float max_l = 0.0f, max_r = 0.0f;
+    for (int i = 0; i < 600; i++) {
+        float t = (float)i * DT;
+        r.in.imu.lean = amp * sinf(w * t);
+        r.in.imu.lean_rate = amp * w * cosf(w * t);
+        rig_step(&r);
+        if (i >= 300) {
+            float el = fabsf(r.c.est.lean - r.in.imu.lean), er = fabsf(r.c.est.rate - r.in.imu.lean_rate);
+            if (el > max_l) max_l = el;
+            if (er > max_r) max_r = er;
+        }
+    }
+    *lean_err = max_l / amp;
+    *rate_err = max_r / (amp * w);
+}
+
+static void test_tilt_paths_are_identity_at_5hz(void)
+{
+    float el, er;
+    sine_tracking(BALA_EST_COMP, &el, &er);
+    CHECK(el < 0.2f);
+    CHECK(er == 0.0f);
+    sine_tracking(BALA_EST_KALMAN, &el, &er);
+    CHECK(el < 0.2f);
+    CHECK(er < 0.05f);
+}
+
+/* The intent map ---------------------------------------------------------------- */
+
+static void test_keys_trim_only_while_balancing(void)
+{
+    CHECK_INT(bala_keys_map(BALA_SCREEN_MAIN, true, true, INPUT_INTENT_PREV), BALA_ACT_TRIM_DOWN);
+    CHECK_INT(bala_keys_map(BALA_SCREEN_MAIN, true, true, INPUT_INTENT_NEXT), BALA_ACT_TRIM_UP);
+    CHECK_INT(bala_keys_map(BALA_SCREEN_MAIN, false, false, INPUT_INTENT_PREV), BALA_ACT_NONE);
+    CHECK_INT(bala_keys_map(BALA_SCREEN_MAIN, false, false, INPUT_INTENT_NEXT), BALA_ACT_NONE);
+}
+
+static void test_keys_menu_navigation(void)
+{
+    CHECK_INT(bala_keys_map(BALA_SCREEN_MAIN, false, false, INPUT_INTENT_VALIDATE), BALA_ACT_OPEN_MENU);
+    CHECK_INT(bala_keys_map(BALA_SCREEN_MAIN, false, false, INPUT_INTENT_MENU), BALA_ACT_OPEN_MENU);
+    CHECK_INT(bala_keys_map(BALA_SCREEN_MENU, false, false, INPUT_INTENT_PREV), BALA_ACT_MENU_PREV);
+    CHECK_INT(bala_keys_map(BALA_SCREEN_MENU, false, false, INPUT_INTENT_NEXT), BALA_ACT_MENU_NEXT);
+    CHECK_INT(bala_keys_map(BALA_SCREEN_MENU, false, false, INPUT_INTENT_VALIDATE), BALA_ACT_MENU_SELECT);
+    CHECK_INT(bala_keys_map(BALA_SCREEN_MENU, false, false, INPUT_INTENT_MENU), BALA_ACT_MENU_CLOSE);
+    CHECK_INT(bala_keys_map(BALA_SCREEN_MENU, false, false, INPUT_INTENT_BACK), BALA_ACT_MENU_CLOSE);
+}
+
+static void test_keys_back_is_the_stop(void)
+{
+    static const bala_screen_t screens[] = { BALA_SCREEN_MAIN, BALA_SCREEN_MENU,
+                                             BALA_SCREEN_CONFIRM_ENABLE, BALA_SCREEN_CONFIRM_WHEEL };
+    for (int i = 0; i < 4; i++) {
+        CHECK_INT(bala_keys_map(screens[i], true, true, INPUT_INTENT_BACK), BALA_ACT_DISABLE_MOTORS);
+        CHECK_INT(bala_keys_map(screens[i], false, true, INPUT_INTENT_BACK), BALA_ACT_DISABLE_MOTORS);
+    }
+    CHECK_INT(bala_keys_map(BALA_SCREEN_MAIN, false, false, INPUT_INTENT_BACK), BALA_ACT_EXIT);
+    CHECK_INT(bala_keys_map(BALA_SCREEN_CONFIRM_ENABLE, false, false, INPUT_INTENT_BACK), BALA_ACT_CANCEL);
+}
+
+static void test_keys_confirm_needs_validate_and_nothing_else(void)
+{
+    static const uint8_t others[] = { INPUT_INTENT_NONE, INPUT_INTENT_PREV, INPUT_INTENT_NEXT,
+                                      INPUT_INTENT_ALT_PREV, INPUT_INTENT_ALT_NEXT, INPUT_INTENT_TEXT,
+                                      INPUT_INTENT_ERASE, INPUT_INTENT_MENU };
+    for (unsigned i = 0; i < sizeof(others); i++) {
+        CHECK_INT(bala_keys_map(BALA_SCREEN_CONFIRM_ENABLE, false, false, others[i]), BALA_ACT_NONE);
+        CHECK_INT(bala_keys_map(BALA_SCREEN_CONFIRM_WHEEL, false, true, others[i]), BALA_ACT_NONE);
+    }
+    CHECK_INT(bala_keys_map(BALA_SCREEN_CONFIRM_ENABLE, false, false, INPUT_INTENT_VALIDATE), BALA_ACT_CONFIRM);
+}
+
+static void test_names(void)
+{
+    CHECK_STR(bala_mode_name(BALA_RUN), "RUN");
+    CHECK_STR(bala_mode_name((bala_mode_t)99), "?");
+    CHECK_STR(bala_fault_name(BALA_FAULT_RUNAWAY), "runaway");
+}
+
+int main(void)
+{
+    test_frame_lean_from_accelerometer();
+    test_frame_gyro_and_yaw();
+    test_frame_motors_and_counts();
+    test_frame_swap_and_axes();
+    test_a_motors_disabled_never_drives();
+    test_b_arming_needs_a_calm_second();
+    test_b_every_violation_restarts_the_window();
+    test_c_output_ramps_from_zero();
+    test_d_fall_stops_and_rearming_needs_the_window();
+    test_e_bad_dt_faults_for_good();
+    test_f_i2c_failures();
+    test_g_runaway_faults_after_half_a_second();
+    test_g_a_short_saturation_is_survived();
+    test_h_disabling_zeroes_in_the_same_step();
+    test_calibration_gates_the_start();
+    test_headroom_never_clips_the_balance_term();
+    test_integrators_hold_while_saturated();
+    test_learned_trim_rate_and_clamp();
+    test_learned_trim_frozen_when_driven();
+    test_learning_can_be_switched_off();
+    test_user_trim_steps_clamp_and_add();
+    test_tricks_need_run_and_calm();
+    test_a_manual_command_aborts_a_trick();
+    test_a_fall_and_a_disable_abort_a_trick();
+    test_tilt_paths_are_identity_at_5hz();
+    test_keys_trim_only_while_balancing();
+    test_keys_menu_navigation();
+    test_keys_back_is_the_stop();
+    test_keys_confirm_needs_validate_and_nothing_else();
+    test_names();
+    return t_report("test_bala_ctrl");
+}

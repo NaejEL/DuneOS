@@ -137,7 +137,8 @@ def test_the_core_declares_the_facts_of_the_spec(board):
         (37, True, False, "NEXT", "BACK", 600),
     ]
     assert board["battery"] == {"type": "ip5306", "i2c_id": 0, "gauge_addr": 0x75}
-    assert board["imu"] == {"type": "mpu9250", "i2c_id": 0, "addr": 0x68}
+    assert board["imu"] == {"type": "mpu9250", "i2c_id": 0, "addr": 0x68,
+                            "axes": {"x": "+x", "y": "+y", "z": "+z"}}
     assert board["wifi"] is True
     for absent in ("recovery_pin", "power", "pwr_enable_pin"):
         assert absent not in board

@@ -224,7 +224,7 @@ battery:
 
 | Section | Key fields |
 | --- | --- |
-| `imu` | `type` (`mpu9250` today), `i2c_id` (a declared I²C bus), `addr` (7-bit, `0x08..0x77`). A board fact for SDK libraries: bspgen emits nothing into the kernel, and an app that declares `capabilities: [imu]` gets `DUNEOS_IMU_DRIVER`, `DUNEOS_IMU_I2C_DEV` and `DUNEOS_IMU_ADDR` in `<duneos/board.h>`. Unknown sub-keys, a missing or unknown `type`, an undeclared `i2c_id` and an out-of-range `addr` are refused. |
+| `imu` | `type` (`mpu9250` today), `i2c_id` (a declared I²C bus), `addr` (7-bit, `0x08..0x77`), and optionally `axes`. A board fact for SDK libraries: bspgen emits nothing into the kernel, and an app that declares `capabilities: [imu]` gets `DUNEOS_IMU_DRIVER`, `DUNEOS_IMU_I2C_DEV` and `DUNEOS_IMU_ADDR` in `<duneos/board.h>`, with `sensor/imu.c` and `sensor/lib<type>.c` linked (the app lists `$SDK/i2c/smbus.c` itself). `axes` maps each board axis to the chip axis it reads, signed: `axes: { x: "-z", y: "+x", z: "+y" }`. It must be a permutation of x/y/z, each chip axis used once; `DUNEOS_IMU_AXES_INIT` (the chip axis index and sign of X, Y and Z) is emitted only when it is declared, and without it the board frame is the chip frame. Measure it with the board laid flat (the axis that reads +1 g is the board's Z) and by tilting it. Unknown sub-keys, a missing or unknown `type`, an undeclared `i2c_id`, an out-of-range `addr` and an `axes` map that is not a signed permutation (named by field, e.g. `imu.axes.y`) are refused. |
 
 ### Radios and tags
 

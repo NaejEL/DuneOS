@@ -113,6 +113,12 @@ the escape hatch for files no capability pulls in — note that `launcher` lists
 `$SDK/input/libinput.c` and friends explicitly because no single capability owns
 them.
 
+The `imu` token needs a `board.yaml` `imu:` block (see
+[Adding a board](../adding-a-board.md)). It links `$SDK/sensor/imu.c` and the chip
+backend `$SDK/sensor/lib<imu.type>.c`, and puts the bus, address and axis map in
+`<duneos/board.h>`. The backend speaks SMBus, so the app also lists
+`$SDK/i2c/smbus.c`. The API is on the [IMU page](imu.md).
+
 ### Launcher & deploy metadata
 
 These travel in the embedded JSON but the **kernel never reads them** — they are
