@@ -197,6 +197,35 @@ static void test_deadzone(void)
     }
 }
 
+static void test_deadzone_knee(void)
+{
+    /* dz = 0.4 at |u| = w = 0.05, fading to the exact inverse of dz_far = 0.1 at knee = 0.45:
+     * at the knee 0.1 + 0.9 * 0.45 = 0.505. Segment slope (0.505 - 0.4) / 0.4 = 0.2625;
+     * first segment 0.4 / 0.05 = 8; last 0.9. The constant is 8. */
+    ctl_deadzone_t d = { .dz = 0.4f, .w = 0.05f, .knee = 0.45f, .dz_far = 0.1f };
+    CHECK(fabsf(ctl_deadzone_lipschitz(&d) - 8.0f) < 1e-5f);
+    CHECK(ctl_deadzone_comp(&d, 0.0f) == 0.0f);
+    CHECK(fabsf(ctl_deadzone_comp(&d, 0.05f) - 0.4f) < 1e-6f);
+    CHECK(fabsf(ctl_deadzone_comp(&d, 0.25f) - (0.4f + 0.2f * 0.2625f)) < 1e-6f);
+    CHECK(fabsf(ctl_deadzone_comp(&d, 0.45f) - 0.505f) < 1e-6f);
+    CHECK(fabsf(ctl_deadzone_comp(&d, 0.7f) - (0.1f + 0.9f * 0.7f)) < 1e-6f);
+    CHECK(fabsf(ctl_deadzone_comp(&d, 1.0f) - 1.0f) < 1e-6f);
+    CHECK(fabsf(ctl_deadzone_comp(&d, -1.0f) + 1.0f) < 1e-6f);
+    float prev = -1.0f, L = ctl_deadzone_lipschitz(&d);
+    for (int i = -1000; i <= 1000; i++) {
+        float u = (float)i / 1000.0f;
+        float f = ctl_deadzone_comp(&d, u);
+        CHECK(f >= prev - 1e-7f);
+        CHECK(fabsf(f + ctl_deadzone_comp(&d, -u)) < 1e-6f);
+        if (i > -1000) CHECK(fabsf(f - prev) <= L * 0.001f + 1e-6f);
+        prev = f;
+    }
+    /* A peak above the value the far curve reaches at the knee is lowered to it: the lift never falls. */
+    ctl_deadzone_t hi = { .dz = 0.9f, .w = 0.05f, .knee = 0.2f, .dz_far = 0.1f };
+    CHECK(fabsf(ctl_deadzone_comp(&hi, 0.05f) - 0.28f) < 1e-6f);
+    CHECK(fabsf(ctl_deadzone_comp(&hi, 0.2f) - 0.28f) < 1e-6f);
+}
+
 static void test_sfb(void)
 {
     /* -K.(x - xref) = -(1*(3-1) + 2*(2-0) + 3*(-1-1) + 4*(0-0.5)) = -(2 + 4 - 6 - 2) = 2 */
@@ -276,6 +305,7 @@ int main(void)
     test_complementary();
     test_kalman();
     test_deadzone();
+    test_deadzone_knee();
     test_sfb();
     test_c2d();
     test_lqr_scalar();

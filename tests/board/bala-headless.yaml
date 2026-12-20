@@ -1,0 +1,160 @@
+# Balancing app, headless run on the M5Stack Core, motors never enabled, one serial session:
+#   python3 tools/dbt.py shell script tests/board/bala-headless.yaml --usb <port-of-the-CP2104> --log bala-headless.log
+#
+# RULE: no step of any script under tests/board runs `bala` with an argument other than
+# `probe ...`, and none enables the motors. Enabling is two screens on the device, by a person
+# (specs/SPEC-bala-01-balancing-app.md AC24). tools/dbt/tests/test_bala_board_scripts.py fails
+# a script that breaks this.
+#
+# Each open of the CP2104 port resets the board, so the run is one session. Put the robot on
+# its base on the bench.
+#
+# What a script cannot check, and what stands in for it:
+#   - H6, `free` within 1 KiB of its value before H3: a step's `expect` is a regex over its own
+#     output, so two steps cannot be compared. The two `free` transcripts are the record and the
+#     reader compares them against 1 KiB.
+#   - H4, H5 and H7 must show a line of their own, not an older one. The klog ring survives a warm
+#     reset and the `klog` step has no `expect`, so each step reads the tail of the log through
+#     `klog | tail -n N`: a window shorter than what the step itself adds, so a line from an
+#     earlier step or boot falls outside it.
+description: bala probe, 60 s of the app with motors off, stop and kill zero the base, boot-time zero, three boots.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 8
+
+  # H1
+  - kind: run
+    command: bala probe
+    status: 0
+    expect:
+      - 'imu: who=0x71 ok'
+      - 'base: ok'
+
+  # H2
+  - kind: run
+    command: bala probe --timing 1000
+    status: 0
+    timeout: 30
+    expect:
+      - 'cycle_us mean=\d+ max=([0-4]\d{0,3}|5000)\b'
+
+  # H3
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: stop launcher
+    status: any
+  - kind: run
+    command: run -b bala
+    status: 0
+  - kind: sleep
+    seconds: 60
+  - kind: run
+    command: cat /tmp/bala.txt
+    status: 0
+    expect:
+      - 'motors=off'
+      - 'overruns=00000\b'
+      - 'i2c_err=00000\b'
+      - 'dt_max_us=(0\d{4}|1[0-4]\d{3}|15000)\b'
+
+  # H4
+  - kind: run
+    command: stop bala
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: klog | tail -n 8
+    status: 0
+    expect:
+      - "'bala' stopped at a safe point after"
+      - 'bala: motors 0 \(stop\)'
+
+  # H5
+  - kind: run
+    command: run -b bala
+    status: 0
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: kill bala
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: klog | tail -n 8
+    status: 0
+    expect:
+      - "'bala' stopped at a safe point after"
+      - 'bala: motors 0 \(stop\)'
+
+  # H6
+  - kind: run
+    command: start launcher
+    status: 0
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - 'uart_shell'
+      - 'btn_gpio'
+      - 'battery_daemon'
+      - 'launcher'
+    expect_not:
+      - 'bala'
+
+  # H7, first boot
+  - kind: reboot
+    timeout: 120
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: klog | tail -n 120
+    status: 0
+    expect:
+      - 'bala_safe: base zeroed'
+  # H8
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: bala-headless-klog-1.txt
+
+  - kind: reboot
+    timeout: 120
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: klog | tail -n 120
+    status: 0
+    expect:
+      - 'bala_safe: base zeroed'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: bala-headless-klog-2.txt
+
+  - kind: reboot
+    timeout: 120
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: klog | tail -n 120
+    status: 0
+    expect:
+      - 'bala_safe: base zeroed'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: bala-headless-klog-3.txt

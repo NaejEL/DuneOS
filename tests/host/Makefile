@@ -33,7 +33,12 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_drv_wifi test_wifi_ap test_httpd test_psk_file test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_boot_core_hold_low test_ip5306 test_btn_gpio_pullup test_btn_gpio_nopullup test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash posix_suite/test_psx_harness
 
 # BALA-01 (rules at the end of the file)
-TESTS += test_control
+TESTS += test_control test_m5bala test_bala_sim test_bala_ctrl test_bala_cmd test_bala_conf
+TESTS += test_bala_log test_bala_cli test_bala_ident test_bala_safe test_bala_run
+TESTS += test_ui_gauge
+
+# BALA-01 IMU
+TESTS += test_imu_mpu
 
 # SUBGHZ-04
 TESTS += test_rf_tx_pack test_sub_rolling test_sub_decode test_sub_encode test_sub_region
@@ -632,6 +637,13 @@ test_ui_statusbar: test_ui_statusbar.c $(ROOT)/sdk/ui/ui_statusbar.c $(ROOT)/sdk
                    $(ROOT)/sdk/display/gfx.c $(ROOT)/sdk/display/gfx_alpha.c tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include test_ui_statusbar.c -o $@
+
+# BALA-01: the gauge widgets' placement and their rectangle, from the shipped sources.
+test_ui_gauge: test_ui_gauge.c $(ROOT)/sdk/ui/ui_gauge.c $(ROOT)/sdk/ui/include/duneos/ui_gauge.h \
+               $(ROOT)/sdk/ui/ui.c theme_model.c theme_model.h $(ROOT)/sdk/ui/ui_themes.c \
+               $(ROOT)/sdk/display/gfx.c $(ROOT)/sdk/display/gfx_alpha.c tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
+	    -I$(ROOT)/kernel/duneos_kernel/include test_ui_gauge.c -lm -o $@
 
 test_tone_ui: test_tone_ui.c $(ROOT)/apps/user/tone/tone_ui.h \
               $(ROOT)/sdk/input/libinput.c tassert.h
@@ -1397,6 +1409,14 @@ run-%: %
 # BALA-01
 test_control: test_control.c $(ROOT)/sdk/control/control.c $(ROOT)/sdk/control/include/duneos/control.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/control/include test_control.c $(ROOT)/sdk/control/control.c -lm -o $@
+
+# The IMU generic half and the MPU backend, from the shipped sources, against a fake SMBus.
+test_imu_mpu: test_imu_mpu.c $(ROOT)/sdk/sensor/imu.c $(ROOT)/sdk/sensor/libmpu9250.c \
+              $(ROOT)/sdk/sensor/include/duneos/imu.h stubs_imu/_board.h tassert.h
+	$(CC) $(CFLAGS) -Istubs_imu -I$(ROOT)/sdk/sensor/include -I$(ROOT)/sdk/i2c/include -I$(KINC) \
+	    test_imu_mpu.c $(ROOT)/sdk/sensor/imu.c $(ROOT)/sdk/sensor/libmpu9250.c -lm -o $@
+
+include bala.mk
 
 test: all
 	@rc=0; \

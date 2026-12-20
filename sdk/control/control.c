@@ -218,13 +218,31 @@ float ctl_deadzone_comp(const ctl_deadzone_t *d, float u)
 {
     float a = fabsf(u);
     if (a > 1.0f) a = 1.0f;
-    float f = a <= d->w ? d->dz * a / d->w
-                        : d->dz + (1.0f - d->dz) * (a - d->w) / (1.0f - d->w);
+    float f;
+    if (d->knee > d->w) {
+        float at_knee = d->dz_far + (1.0f - d->dz_far) * d->knee;
+        float peak = d->dz < at_knee ? d->dz : at_knee;
+        if (a <= d->w)         f = peak * a / d->w;
+        else if (a < d->knee)  f = peak + (at_knee - peak) * (a - d->w) / (d->knee - d->w);
+        else                   f = d->dz_far + (1.0f - d->dz_far) * a;
+    } else {
+        f = a <= d->w ? d->dz * a / d->w
+                      : d->dz + (1.0f - d->dz) * (a - d->w) / (1.0f - d->w);
+    }
     return u < 0.0f ? -f : f;
 }
 
 float ctl_deadzone_lipschitz(const ctl_deadzone_t *d)
 {
+    if (d->knee > d->w) {
+        float at_knee = d->dz_far + (1.0f - d->dz_far) * d->knee;
+        float peak = d->dz < at_knee ? d->dz : at_knee;
+        float m = peak / d->w;
+        float mid = (at_knee - peak) / (d->knee - d->w);
+        float far = 1.0f - d->dz_far;
+        if (mid > m) m = mid;
+        return far > m ? far : m;
+    }
     float a = d->dz / d->w;
     float b = (1.0f - d->dz) / (1.0f - d->w);
     return a > b ? a : b;

@@ -124,7 +124,17 @@ float ctl_kalman_rate(const ctl_kalman_t *k, float gyro_rate);   /* gyro - bias 
  * Continuous, odd, monotone, f(0) = 0, f(+-1) = +-1, Lipschitz constant
  * max(dz / w, (1 - dz) / (1 - w)). Needs 0 <= dz < 1 and 0 < w < 1.
  */
-typedef struct { float dz; float w; } ctl_deadzone_t;
+/*
+ * Optional fade (knee > w): the lift dz at |u| = w is an over-lift that keeps a small command
+ * moving a drive whose dead zone is uncertain. Past w it decays to the exact inverse of a dead
+ * zone of dz_far, reached at |u| = knee, and follows that inverse to f(+-1) = +-1:
+ *   w < |u| < knee : linear from (w, dz) to (knee, dz_far + (1 - dz_far) * knee)
+ *   |u| >= knee    : dz_far + (1 - dz_far) * |u|
+ * so a large command is not pushed by the over-lift. The segment is clamped to rise (dz is
+ * lowered to the value at knee when it would otherwise fall). knee = 0 is the form above.
+ * Lipschitz constant: the largest slope of the segments.
+ */
+typedef struct { float dz; float w; float knee; float dz_far; } ctl_deadzone_t;
 
 float ctl_deadzone_comp(const ctl_deadzone_t *d, float u);
 float ctl_deadzone_lipschitz(const ctl_deadzone_t *d);

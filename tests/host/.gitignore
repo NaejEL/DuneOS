@@ -205,3 +205,15 @@ test_httpd
 test_psk_file
 test_i2c_cli
 test_control
+test_ui_gauge
+test_imu_mpu
+test_m5bala
+test_bala_sim
+test_bala_ctrl
+test_bala_cmd
+test_bala_conf
+test_bala_log
+test_bala_cli
+test_bala_ident
+test_bala_safe
+test_bala_run

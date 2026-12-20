@@ -304,10 +304,14 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         "description": "NFC controller — userspace backend on a shared I2C bus",
     },
     "imu": {
-        # Marker: boardgen emits the bus and address; the library that drives
-        # the chip (sdk/imu/lib<type>.c) does not exist yet.
+        # imu.c is the generic <duneos/imu.h> (axis map, bias calibration), and
+        # the chip backend (libmpu9250.c, ...) is selected by imu.type. The backend
+        # speaks SMBus: the app lists $SDK/i2c/smbus.c itself.
         "board_key": ["imu", "type"],
-        "sources": [],
+        "sources": [
+            "{sdk}/sensor/imu.c",
+            "{sdk}/sensor/lib{driver}.c",
+        ],
         "description": "Inertial sensor on a shared I2C bus",
     },
     "audio": {

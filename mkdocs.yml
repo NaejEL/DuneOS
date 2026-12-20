@@ -91,6 +91,7 @@ nav:
       - The SD card: user/sd-card.md
       - Infrared remotes: user/infrared.md
       - Updating a companion chip: user/companion-firmware.md
+      - Balancing robot (M5Bala): user/bala.md
   - App developer guide:
       - The SDK: dev/the-sdk.md
       - Writing an app: dev/writing-an-app.md
@@ -102,6 +103,9 @@ nav:
       - UI widget toolkit: dev/sdk/ui-toolkit.md
       - Input & intents: dev/sdk/input-intents.md
       - Sensors & battery: dev/sdk/sensors-battery.md
+      - IMU: dev/sdk/imu.md
+      - Control and estimation blocks: dev/sdk/control.md
+      - Motor base (M5Bala): dev/sdk/motor.md
       - Access point & HTTP server: dev/sdk/http-server.md
   - Build system (dbt):
       - dbt overview: dev/dbt/overview.md

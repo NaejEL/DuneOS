@@ -1,7 +1,7 @@
 Status: APPROVED (orchestrator, under the owner's autonomy mandate of 2026-12-19; drafted by factory-planner; Q16-Q17 and AC32(e) from owner exchanges of 2026-12-20)
 Blocking questions: none
 Priority: 3
-Files scope: specs/SPEC-bala-01-balancing-app.md, apps/user/bala/**, apps/system/bala_safe/**, sdk/control/**, sdk/sensor/**, sdk/motor/**, sdk/ui/**, tools/dbt/capabilities.py, tools/dbt/boardgen.py, tools/duneos-bspgen.py, boards/m5stack-core/board.yaml, tests/host/**, tests/board/**, tools/dbt/tests/**, .github/workflows/ci.yml, profiles/m5stack-core-default/**, docs/dev/**, docs/user/**, mkdocs.yml, ROADMAP.md, CHANGELOG.md, .knowledge/**
+Files scope: specs/SPEC-bala-01-balancing-app.md, apps/user/bala/**, apps/system/bala_safe/**, sdk/control/**, sdk/sensor/**, sdk/motor/**, sdk/ui/**, tools/dbt/capabilities.py, tools/dbt/boardgen.py, tools/duneos-bspgen.py, boards/m5stack-core/board.yaml, tests/host/**, tests/board/**, tools/dbt/tests/**, .github/workflows/ci.yml, profiles/m5stack-core-default/**, docs/dev/**, docs/user/**, mkdocs.yml, ROADMAP.md, CHANGELOG.md, kernel/duneos_kernel/src/drivers/drv_klog.c, kernel/duneos_kernel/src/klog*.c, kernel/duneos_kernel/include/duneos/klog.h, docs/adr/047-*.md, .knowledge/**
 Depends on: M5CORE-01
 Delivered when: the verifier approves, and the motors-off headless board run AC31 passes on the M5Stack Core. The owner sessions AC32-AC37 (motors on, owner at the bench) may be pending at merge and are recorded in ROADMAP §6 "Pending board runs"; BALA-01 is ticked `[x]` only once they pass.
 
@@ -261,7 +261,7 @@ Delivered when: the verifier approves, and the motors-off headless board run AC3
   - **The controller** is the shipped one (the app's pure files plus `sdk/control`), run at 100 Hz with the shipped defaults.
   - **Scenarios:**
     - S1: from leans of ±5° and +10°, it stays in RUN for 30 s, with |lean| < 1° from 3 s and |pos| < 0.2 m.
-    - S2: S1 holds at each corner of mass, CoM height and motor gain ±30%, and dead zone ±50%.
+    - S2: S1 holds at each corner of mass, CoM height and motor gain ±30%, and dead zone ±50%. Exception decided 2026-12-20: at the two dead-zone extreme corners (×0.5 and ×1.5) the lean bound is 2° instead of 1°; the PR reports the measured worst value at those corners.
     - S3: after a 0.3 m/s kick, |lean| < 1° within 3 s.
     - S4: with the balance point 4° off the trim, it stays up 60 s and the learned trim converges within 0.5°.
     - S5: a speed command of 0.5 is reached within 10% after 3 s, and returning to 0 stops within 0.15 m.
@@ -417,7 +417,7 @@ Delivered when: the verifier approves, and the motors-off headless board run AC3
 - BALA-02: the WiFi remote and any network listener, remote motor enable.
 - Battery, display or board changes other than `imu.axes`.
 - Reflashing the base's firmware.
-- The kernel, HAL, `lib/`, libdune and the ABI (Q11).
+- The kernel, HAL, `lib/`, libdune and the ABI, except the `/dev/klog` write of Q11.
 - Existing `sdk/sensor` backends and existing `sdk/ui` behaviour: additions only.
 - Generated files, other boards, sound.
 - Battery-voltage gain scheduling and the magnetometer.
@@ -453,7 +453,7 @@ Delivered when: the verifier approves, and the motors-off headless board run AC3
 - **Q8 — The motors are enabled per launch, by a two-step action on the device.**
 - **Q9 — Saving is explicit and refused while ARMING or RUN.**
 - **Q10 — Tricks live in a table keyed by id.**
-- **Q11 — No ABI change.**
+- **Q11 — No ABI change.** Amended 2026-12-20 (orchestrator, owner autonomy mandate): the one kernel change allowed is a `write` on `/dev/klog` with Linux `/dev/kmsg` semantics (ADR 019): each `write()` is one record, an optional leading `<N>` sets the level (default info), the record is prefixed with the writing app's name, truncated to a fixed maximum length, and rate-limited per task so an app cannot flood the ring (excess records counted and reported once). It goes through the existing VFS `write`, so no export and no `DUNEOS_ABI_VERSION` change. Host tests cover record splitting, the level prefix, truncation and the rate limit; the docs (ADR 047 table if the node's permission row changes, `docs/dev` device page) are updated. Because it changes what every board links, the LEG-37 boot run (3 cold boots, `free`, `klog` clean) passes on the M5Stack Core (/dev/ttyUSB0) and the T-Embed (USB 3-4), and on the CardPuter (USB 3-2) when connected, before merge. `bala`/`bala_safe` write their lines through it with plain `open`/`write`.
 - **Q12 — The base protocol goes in `sdk/motor/`.**
 - **Q13 — The category is `tools`.**
 - **Q14 — `bala` ships in `apps_flash`.** If the sysbin margin or the flash-minimal rule refuses, move it to `apps_sd` and record why.

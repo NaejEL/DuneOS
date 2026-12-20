@@ -1,0 +1,305 @@
+#include "bala_ctrl.h"
+
+#include <math.h>
+#include <string.h>
+
+#include "bala_gains.h"
+
+#define YAW_KP        0.03f
+#define YAW_KI        0.15f
+#define V_ACCEL       0.8f      /* m/s^2, the slew of the speed reference */
+#define W_ACCEL       8.0f      /* rad/s^2, the slew of the turn-rate reference */
+#define TRIM_KP_RAD   0.0698f   /* rad/s of learned trim per metre of drift: 0.2 deg/s at 5 cm */
+#define LEARN_RATE_MAX (BALA_TRIM_RATE_DPS * BALA_DEG)
+#define SPEED_EPS     1e-3f
+/* The dead-zone lift is a steep, high-gain step around zero; unfiltered it makes the light, strong
+ * corners of the plant chatter from one period to the next. A short lag on the lift alone, not on
+ * the balance command, removes that without adding phase to the path that balances. */
+#define LIFT_TAU_S    0.0195f
+/* The over-lift fades to the modelled dead zone (times DZ_FAR_FACTOR) by |u| = DZ_KNEE: a large
+ * command, which the drive follows whatever its dead zone, is not pushed by it. */
+#define DZ_KNEE       0.306f
+#define DZ_FAR_FACTOR 0.925f
+
+bala_ctrl_cfg_t bala_ctrl_cfg_default(void)
+{
+    bala_ctrl_cfg_t cfg;
+    memset(&cfg, 0, sizeof(cfg));
+    cfg.period = 1.0f / (float)BALA_K_RATE_HZ;
+    const float k[BALA_NX] = BALA_K_100HZ;
+    for (int i = 0; i < BALA_NX; i++) cfg.K[i] = k[i];
+    cfg.model = bala_model_default();
+    cfg.frame = bala_frame_default();
+    cfg.arm_s = BALA_ARM_S;
+    cfg.arm_lean = BALA_ARM_LEAN;
+    cfg.arm_rate = BALA_ARM_RATE;
+    cfg.arm_speed = BALA_ARM_SPEED;
+    cfg.v_cmd_max = 0.4f;
+    cfg.w_cmd_max = 2.0f;
+    cfg.learn_trim = true;
+    cfg.est_kind = BALA_EST_COMP;
+    cfg.dz_factor = BALA_DZ_FACTOR;
+    return cfg;
+}
+
+int bala_ctrl_cfg_solve(bala_ctrl_cfg_t *cfg, const bala_weights_t *w)
+{
+    bala_model_t def = bala_model_default();
+    bala_weights_t wdef = bala_weights_default();
+    if (cfg->period == 1.0f / (float)BALA_K_RATE_HZ && !memcmp(&cfg->model, &def, sizeof(def)) &&
+        !memcmp(w, &wdef, sizeof(wdef))) {
+        const float k[BALA_NX] = BALA_K_100HZ;
+        for (int i = 0; i < BALA_NX; i++) cfg->K[i] = k[i];
+        return 0;
+    }
+    return bala_model_gains(&cfg->model, w, cfg->period, cfg->K);
+}
+
+static void reset_run(bala_ctrl_t *c)
+{
+    ctl_slew_reset(&c->ramp, 0.0f);
+    ctl_slew_reset(&c->v_slew, 0.0f);
+    ctl_slew_reset(&c->w_slew, 0.0f);
+    ctl_pi_reset(&c->yaw_pi);
+    bala_trick_abort(&c->trick);
+    c->hot_t = 0.0f;
+    c->u_prev = 0.0f;
+    c->moving = false;
+    c->out_bal = c->out_yaw = 0.0f;
+    c->lift_l = c->lift_r = 0.0f;
+    c->rate_cmd = c->v_ref = 0.0f;
+}
+
+void bala_ctrl_init(bala_ctrl_t *c, const bala_ctrl_cfg_t *cfg)
+{
+    memset(c, 0, sizeof(*c));
+    c->cfg = *cfg;
+    bala_est_init(&c->est, cfg->est_kind, &cfg->model, cfg->period);
+    bala_trick_init(&c->trick);
+    ctl_deadzone_t dz = { .dz = cfg->model.dz * cfg->dz_factor, .w = cfg->model.dz_w,
+                          .knee = DZ_KNEE, .dz_far = cfg->model.dz * DZ_FAR_FACTOR };
+    c->dz = dz;
+    ctl_slew_init(&c->ramp, 1.0f / BALA_RAMP_S, 0.0f);
+    ctl_slew_init(&c->v_slew, V_ACCEL, 0.0f);
+    ctl_slew_init(&c->w_slew, W_ACCEL, 0.0f);
+    ctl_pi_init(&c->yaw_pi, YAW_KP, YAW_KI, 1.0f);
+    c->mode = BALA_CALIB;
+}
+
+static void zero_out(bala_ctrl_out_t *o, bool computed)
+{
+    memset(o, 0, sizeof(*o));
+    o->computed = computed;
+}
+
+static void fault(bala_ctrl_t *c, bala_fault_t f)
+{
+    c->mode = BALA_FAULT;
+    c->fault = f;
+    reset_run(c);
+}
+
+static bool calm(const bala_ctrl_t *c)
+{
+    return fabsf(c->est.lean) < c->cfg.arm_lean && fabsf(c->est.rate) < c->cfg.arm_rate &&
+           fabsf(c->est.v) < c->cfg.arm_speed;
+}
+
+static void drive(bala_ctrl_t *c, const bala_ctrl_in_t *in, bala_ctrl_out_t *out)
+{
+    const bala_ctrl_cfg_t *cfg = &c->cfg;
+    float dt = in->dt;
+    float lean = c->est.lean;
+
+    float yaw_cmd = in->turn * cfg->w_cmd_max;
+    float v_man = in->speed * cfg->v_cmd_max;
+    float t_rate = 0.0f, t_speed = 0.0f;
+    bool trick_on = c->trick.id != BALA_TRICK_NONE;
+    if (trick_on) {
+        if (fabsf(in->turn) > 0.1f || fabsf(in->speed) > 0.05f) {
+            bala_trick_abort(&c->trick);
+            trick_on = false;
+        } else {
+            trick_on = bala_trick_step(&c->trick, c->est.heading, c->est.x, dt, &t_rate, &t_speed);
+        }
+    }
+    if (trick_on) { yaw_cmd = t_rate; v_man = t_speed; }
+
+    float v_ref = ctl_slew_step(&c->v_slew, v_man, dt);
+    float rate_ref = ctl_slew_step(&c->w_slew, yaw_cmd, dt);
+    if (fabsf(v_ref) > SPEED_EPS || fabsf(v_man) > SPEED_EPS) {
+        c->p_ref = c->est.x;
+        c->moving = true;
+    } else if (c->moving) {
+        c->p_ref = c->est.x;
+        c->moving = false;
+    }
+
+    float vmax = bala_model_vmax(&cfg->model);
+    c->u_ff = v_ref / vmax;
+    float trim = c->trim_user + c->trim_learned;
+    float z[BALA_NX] = { c->est.x, c->est.v, lean, c->est.rate, c->u_prev };
+    float ref[BALA_NX] = { c->p_ref, v_ref, trim, 0.0f, c->u_ff };
+    float u_raw = c->u_ff + ctl_sfb(cfg->K, z, ref, BALA_NX);
+    bool sat = fabsf(u_raw) >= 1.0f;
+    float gain = ctl_slew_step(&c->ramp, 1.0f, dt);
+    float u_bal = ctl_clampf(u_raw, -1.0f, 1.0f) * gain;
+
+    float head = ctl_headroom(u_bal, 1.0f);
+    float w_ff = rate_ref / bala_model_yaw_gain(&cfg->model);
+    c->yaw_pi.limit = head > 1e-4f ? head : 1e-4f;
+    float w_raw = w_ff;
+    float pi_integ = c->yaw_pi.integ;
+    w_raw += ctl_pi_step(&c->yaw_pi, rate_ref - c->est.turn_rate, dt);
+    float w = ctl_clampf(w_raw, -head, head);
+    if (sat || fabsf(w_raw) > head) c->yaw_pi.integ = pi_integ;
+
+    c->u_prev = u_bal;
+    c->out_bal = u_bal;
+    c->out_yaw = w;
+    c->v_ref = v_ref;
+    c->rate_cmd = rate_ref;
+
+    bool hot = sat || fabsf(c->est.v) > BALA_RUNAWAY_FRAC * vmax;
+    c->hot_t = hot ? c->hot_t + dt : 0.0f;
+
+    bool learn_ok = cfg->learn_trim && !sat && !trick_on && !c->moving &&
+                    fabsf(in->speed) < SPEED_EPS && fabsf(in->turn) < SPEED_EPS &&
+                    fabsf(lean) < BALA_TRIM_FREEZE_LEAN && gain >= 1.0f;
+    if (learn_ok) {
+        float rate = ctl_clampf(-TRIM_KP_RAD * (c->est.x - c->p_ref), -LEARN_RATE_MAX, LEARN_RATE_MAX);
+        c->trim_learned = ctl_clampf(c->trim_learned + rate * dt,
+                                     -BALA_TRIM_MAX_DEG * BALA_DEG, BALA_TRIM_MAX_DEG * BALA_DEG);
+    }
+
+    out->computed = true;
+    out->saturated = sat;
+    out->u_l = u_bal + w;
+    out->u_r = u_bal - w;
+    float al = dt / (LIFT_TAU_S + dt);
+    c->lift_l += al * ((ctl_deadzone_comp(&c->dz, out->u_l) - out->u_l) - c->lift_l);
+    c->lift_r += al * ((ctl_deadzone_comp(&c->dz, out->u_r) - out->u_r) - c->lift_r);
+    out->c_l = ctl_clampf(out->u_l + c->lift_l, -1.0f, 1.0f);
+    out->c_r = ctl_clampf(out->u_r + c->lift_r, -1.0f, 1.0f);
+    bala_frame_motors(&cfg->frame, out->c_l, out->c_r, &out->m0, &out->m1);
+}
+
+void bala_ctrl_step(bala_ctrl_t *c, const bala_ctrl_in_t *in, bala_ctrl_out_t *out)
+{
+    zero_out(out, false);
+    if (c->mode == BALA_FAULT) { out->computed = true; return; }
+
+    if (!in->i2c_ok) {
+        if (++c->i2c_fails >= BALA_I2C_FAIL_MAX) {
+            fault(c, BALA_FAULT_I2C);
+            out->computed = true;
+        }
+        return;
+    }
+    c->i2c_fails = 0;
+    if (!(in->dt > 0.0f) || in->dt > BALA_DT_MAX_PERIODS * c->cfg.period) {
+        fault(c, BALA_FAULT_DT);
+        out->computed = true;
+        return;
+    }
+
+    zero_out(out, true);
+    bala_est_step(&c->est, &in->imu, in->left_counts, in->right_counts, in->dt);
+
+    if (!in->motors_enabled) {
+        if (c->mode == BALA_ARMING || c->mode == BALA_RUN) c->mode = BALA_IDLE;
+        reset_run(c);
+        if (c->mode == BALA_CALIB && in->calibrated) c->mode = BALA_IDLE;
+        return;
+    }
+
+    if (c->mode == BALA_IDLE && calm(c)) {
+        c->mode = BALA_ARMING;
+        c->arm_t = 0.0f;
+    }
+    switch (c->mode) {
+    case BALA_CALIB:
+        if (in->calibrated) c->mode = BALA_IDLE;
+        return;
+    case BALA_IDLE:
+        return;
+    case BALA_ARMING:
+        if (!calm(c)) { c->mode = BALA_IDLE; return; }
+        c->arm_t += in->dt;
+        if (c->arm_t < c->cfg.arm_s - 1e-4f) return;
+        reset_run(c);
+        c->p_ref = c->est.x;
+        c->mode = BALA_RUN;
+        break;
+    case BALA_FALLEN:
+        if (fabsf(c->est.lean) < BALA_FALL_CLEAR) c->mode = BALA_IDLE;
+        return;
+    case BALA_RUN:
+        break;
+    case BALA_FAULT:
+        return;
+    }
+
+    if (fabsf(c->est.lean) > BALA_FALL_LEAN) {
+        c->mode = BALA_FALLEN;
+        reset_run(c);
+        return;
+    }
+    drive(c, in, out);
+    if (c->hot_t >= BALA_HOT_S) {
+        fault(c, BALA_FAULT_RUNAWAY);
+        zero_out(out, true);
+    }
+}
+
+bala_trick_reason_t bala_ctrl_trick(bala_ctrl_t *c, bala_trick_id_t id)
+{
+    float frac = c->est.v / c->cfg.v_cmd_max;
+    bala_trick_reason_t r = bala_trick_check(c->mode == BALA_RUN, c->est.lean, frac,
+                                             c->trick.id != BALA_TRICK_NONE, id);
+    if (r == BALA_TRICK_OK) bala_trick_start(&c->trick, id, c->est.heading, c->est.x);
+    return r;
+}
+
+void bala_ctrl_trick_abort(bala_ctrl_t *c)
+{
+    bala_trick_abort(&c->trick);
+}
+
+void bala_ctrl_trim_step(bala_ctrl_t *c, int steps)
+{
+    bala_ctrl_trim_set_deg(c, bala_ctrl_trim_user_deg(c) + (float)steps * BALA_TRIM_STEP_DEG);
+}
+
+void bala_ctrl_trim_set_deg(bala_ctrl_t *c, float user_deg)
+{
+    float d = ctl_clampf(user_deg, -BALA_TRIM_MAX_DEG, BALA_TRIM_MAX_DEG);
+    c->trim_user = d * BALA_DEG;
+}
+
+float bala_ctrl_trim_user_deg(const bala_ctrl_t *c)
+{
+    return c->trim_user / BALA_DEG;
+}
+
+float bala_ctrl_trim_learned_deg(const bala_ctrl_t *c)
+{
+    return c->trim_learned / BALA_DEG;
+}
+
+float bala_ctrl_trim_deg(const bala_ctrl_t *c)
+{
+    return (c->trim_user + c->trim_learned) / BALA_DEG;
+}
+
+const char *bala_mode_name(bala_mode_t m)
+{
+    static const char *const n[] = { "CALIB", "IDLE", "ARMING", "RUN", "FALLEN", "FAULT" };
+    return (unsigned)m < 6 ? n[m] : "?";
+}
+
+const char *bala_fault_name(bala_fault_t f)
+{
+    static const char *const n[] = { "none", "dt", "i2c", "runaway" };
+    return (unsigned)f < 4 ? n[f] : "?";
+}
