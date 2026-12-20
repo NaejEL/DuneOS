@@ -281,8 +281,8 @@ static bala_led_cli_t cli_ctx(bala_led_dev_t *dev)
     bala_led_cli_t c;
     memset(&c, 0, sizeof(c));
     c.geom = (bala_led_geom_t){ 2, { { 0, 5, 0 }, { 5, 5, 1 } } };
-    c.accent = bala_led_color(0x6a8fb5);
-    c.back = bala_led_backward(c.accent);
+    c.accent = bala_led_color(0x7aa2f7);
+    c.back = bala_led_backward(0x7aa2f7);
     c.fg = bala_led_color(0xe5e7eb);
     c.dev = dev;
     return c;
@@ -448,6 +448,7 @@ static void test_bad_led_arguments_exit_2_with_the_usage_line(void)
         CHECK(strncmp(f.lines[0], "usage: bala_leds", 16) == 0);
     }
     char *watch_bad[][6] = {
+        { "bala_leds", "watch", "0", "5" },
         { "bala_leds", "watch" },
         { "bala_leds", "watch", "0" },
         { "bala_leds", "watch", "601" },
@@ -455,8 +456,8 @@ static void test_bad_led_arguments_exit_2_with_the_usage_line(void)
         { "bala_leds", "watch", "2", "--on" },
         { "bala_leds", "watch", "--off" },
     };
-    int watch_argc[] = { 2, 3, 3, 4, 4, 3 };
-    for (int i = 0; i < 6; i++) {
+    int watch_argc[] = { 4, 2, 3, 3, 4, 4, 3 };
+    for (int i = 0; i < 7; i++) {
         reset_leds();
         fake_t f = healthy();
         bala_led_cli_t c = cli_ctx(NULL);

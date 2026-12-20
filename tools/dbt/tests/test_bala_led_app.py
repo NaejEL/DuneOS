@@ -78,11 +78,19 @@ def test_the_headless_led_modes_are_not_in_the_resident_app():
     assert "bala_led_cli" not in "".join(_tracked(BALA))
 
 
+OKLAB_CONSTANTS = ("0.4122214708", "0.5363325363", "0.2104542553", "0.7936177850", "4.0767416621",
+                   "3.3077115913", "0.3963377774", "0.2158037573", "1.9779984951", "2.4285922050")
+
+
 def test_no_oklab_code_is_linked_into_bala():
-    unit = _strip(_blob(f"{BALA}/bala_led.c"))
-    assert not re.search(r"oklab|oklch|led_oklab|led_lch", unit, re.I)
+    own = {p: _strip(_blob(p)) for p in _tracked(BALA) if p.endswith((".c", ".h")) and "/build/" not in p}
+    assert f"{BALA}/bala_led.c" in own
+    for path, text in own.items():
+        assert not re.search(r"oklab|oklch|\blch\b|led_gradient|led_palette16_from|led_blend", text, re.I), path
+        assert not [c for c in OKLAB_CONSTANTS if c in text], path
+        assert not re.search(r"\bcbrtf?\b|\bpowf?\s*\(|\bcbrt\w*\s*\(", text), path
     manifest = yaml.safe_load(_blob(f"{BALA}/duneos.yaml"))
-    assert not [p for p in manifest["sources"] if "oklab" in p.lower()]
+    assert not [p for p in manifest["sources"] if re.search(r"oklab|oklch", p.lower())]
 
 
 def test_the_new_snapshot_fields_are_written_only_inside_the_locked_fill():

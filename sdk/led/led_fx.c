@@ -32,6 +32,16 @@ static led_rgb16_t *px(const ctx_t *c, uint32_t i)
 
 static const led_rgb16_t black = { 0, 0, 0 };
 
+#ifdef LED_FX_SUBSET
+static void fill(const ctx_t *c, led_rgb16_t col)
+{
+    for (uint32_t i = 0; i < c->len; i++) *px(c, i) = col;
+}
+#define FILL(c, col) fill(c, col)
+#else
+#define FILL(c, col) for (uint32_t i = 0; i < (c)->len; i++) *px(c, i) = (col)
+#endif
+
 static led_rgb16_t scale_rgb(led_rgb16_t c, uint16_t s)
 {
     c.r = led_scale16(c.r, s);
@@ -42,13 +52,24 @@ static led_rgb16_t scale_rgb(led_rgb16_t c, uint16_t s)
 
 static uint16_t phase16(uint32_t now, uint32_t period)
 {
+#ifdef LED_FX_SUBSET
+    return (uint16_t)(((now % period) * 65536u) / period);   /* period <= 8000 ms: no 64-bit */
+#else
     return (uint16_t)(((uint64_t)(now % period) * 65536u) / period);
+#endif
 }
 
 /* 0 at phase 0 (trough), 65535 at half a period (peak). */
 static uint16_t breath16(uint16_t phase)
 {
+#ifdef LED_FX_SUBSET
+    /* Smoothstep over a triangle: the shape of the sine without its table and its code. */
+    uint32_t t = phase < 32768u ? (uint32_t)phase * 2u : (65535u - phase) * 2u;
+    uint32_t s = (t * t) >> 16;
+    return (uint16_t)((s * (3u * 65536u - 2u * t)) >> 16);
+#else
     return (uint16_t)((int32_t)led_sin16((uint16_t)(phase - 16384u)) + 32768);
+#endif
 }
 
 /* ----- period, params, state sizes --------------------------------------- */
@@ -57,6 +78,9 @@ uint32_t led_fx_period_ms(led_fx_id_t fx, uint8_t speed)
 {
     uint32_t inv = 255u - speed;
     uint32_t base = 250u + (7750u * inv * inv) / 65025u;
+#ifdef LED_FX_SUBSET
+    return fx == LED_FX_BREATHE ? base : 0u;
+#else
     switch (fx) {
     case LED_FX_RAINBOW:
     case LED_FX_RAINBOW_CYCLE:
@@ -73,6 +97,7 @@ uint32_t led_fx_period_ms(led_fx_id_t fx, uint8_t speed)
     default:
         return 0;
     }
+#endif
 }
 
 int led_fx_is_stateful(led_fx_id_t fx)
@@ -154,7 +179,7 @@ static uint32_t pick(led_rng_t *r, uint32_t len)
 
 static void fx_solid(const ctx_t *c)
 {
-    for (uint32_t i = 0; i < c->len; i++) *px(c, i) = c->p->color[0];
+    FILL(c, c->p->color[0]);
 }
 
 static void fx_breathe(const ctx_t *c)
@@ -163,7 +188,7 @@ static void fx_breathe(const ctx_t *c)
     uint32_t floor16 = 65535u - (uint32_t)c->p->intensity * 257u;
     uint32_t b = floor16 + (((uint32_t)breath16(phase16(c->now, period)) * (65535u - floor16)) >> 16);
     led_rgb16_t col = scale_rgb(c->p->color[0], (uint16_t)b);
-    for (uint32_t i = 0; i < c->len; i++) *px(c, i) = col;
+    FILL(c, col);
 }
 
 static void fx_blink(const ctx_t *c)
@@ -262,6 +287,13 @@ static void fx_palette_flow(const ctx_t *c)
 
 static void fx_status(const ctx_t *c)
 {
+#ifdef LED_FX_SUBSET
+    /* The status colours are 0, 255 and one amber green: linear values of led_tab_srgb_lin16,
+     * so the 512-byte table stays out of an app that uses nothing else of it. */
+    static const led_rgb16_t k_col[5] = { { 0, 0, 0 }, { 0, 65535, 0 }, { 0, 0, 65535 }, { 65535, 28452, 0 },
+                                          { 65535, 0, 0 } };
+    led_rgb16_t col = c->p->arg < 5u ? k_col[c->p->arg] : black;
+#else
     led_rgb16_t col;
     led_rgb8_t s8;
     switch ((led_status_t)c->p->arg) {
@@ -271,12 +303,6 @@ static void fx_status(const ctx_t *c)
     case LED_STATUS_ERROR: s8 = (led_rgb8_t){ 255, 0, 0 };   break;
     default:               s8 = (led_rgb8_t){ 0, 0, 0 };     break;
     }
-#ifdef LED_FX_SUBSET
-    /* The status colours are 0, 255 and one amber green: linear values of led_tab_srgb_lin16,
-     * so the 512-byte table stays out of an app that uses nothing else of it. */
-    col = (led_rgb16_t){ s8.r ? 65535u : 0u, s8.g == 176 ? 28452u : (s8.g ? 65535u : 0u),
-                         s8.b ? 65535u : 0u };
-#else
     col = led_rgb8_to_rgb16(s8);
 #endif
     if (c->p->flags & LED_FX_COLOR_OVERRIDE) col = c->p->color[0];
@@ -289,7 +315,7 @@ static void fx_status(const ctx_t *c)
     case LED_STATUS_ERROR: out = (c->now % 500u) < 250u ? col : black; break;
     default: break;
     }
-    for (uint32_t i = 0; i < c->len; i++) *px(c, i) = out;
+    FILL(c, out);
 }
 
 /* ----- stateful effects --------------------------------------------------- */
@@ -428,6 +454,22 @@ static void fx_meteor(const ctx_t *c)
     }
 }
 
+#ifdef LED_FX_SUBSET
+static uint16_t lerp_q8(uint16_t a, uint16_t b, int32_t f8)
+{
+    return (uint16_t)((int32_t)a + ((((int32_t)b - (int32_t)a) * f8) >> 8));
+}
+
+/* The palette read of led_palette16_get16(LED_PAL_CLAMP) without its blend and brightness code. */
+static led_rgb16_t level_colour(const led_palette16_t *pal, uint32_t pos16)
+{
+    unsigned i = pos16 >> 12, j = i == 15u ? 15u : i + 1u;
+    int32_t f8 = (int32_t)((pos16 >> 4) & 0xFFu);
+    return (led_rgb16_t){ lerp_q8(pal->e[i].r, pal->e[j].r, f8), lerp_q8(pal->e[i].g, pal->e[j].g, f8),
+                          lerp_q8(pal->e[i].b, pal->e[j].b, f8) };
+}
+#endif
+
 #define LEVEL_HOLD_MS 500u
 #define LEVEL_FALL_PER_MS 40u
 
@@ -452,15 +494,27 @@ static void fx_level(const ctx_t *c)
         h->sim_ms = c->now;
     }
 
+#ifdef LED_FX_SUBSET
+    uint32_t scaled = value * c->len;   /* both factors are 16-bit: the product fits 32 bits */
+    uint32_t whole = scaled >> 16;
+    uint16_t frac = (uint16_t)(scaled & 0xFFFFu);
+    uint32_t marker = (peak * c->len) >> 16;
+#else
     uint64_t scaled = (uint64_t)value * c->len;
     uint32_t whole = (uint32_t)(scaled >> 16);
     uint16_t frac = (uint16_t)(scaled & 0xFFFFu);
     uint32_t marker = (uint32_t)(((uint64_t)peak * c->len) >> 16);
+#endif
     if (marker >= c->len) marker = c->len - 1u;
     for (uint32_t i = 0; i < c->len; i++) {
+#ifdef LED_FX_SUBSET
+        led_rgb16_t col = c->p->palette ? level_colour(c->p->palette, (i * 65536u) / c->len)
+                                        : c->p->color[0];
+#else
         led_rgb16_t col = c->p->palette
-            ? led_palette16_get16(c->p->palette, (uint16_t)(((wide_t)i * 65536u) / c->len), 255, LED_PAL_CLAMP)
+            ? led_palette16_get16(c->p->palette, (uint16_t)(((uint64_t)i * 65536u) / c->len), 255, LED_PAL_CLAMP)
             : c->p->color[0];
+#endif
         led_rgb16_t out = black;
         if (i < whole) out = col;
         else if (i == whole) out = scale_rgb(col, frac);

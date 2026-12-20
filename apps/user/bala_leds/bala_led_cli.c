@@ -153,12 +153,14 @@ int bala_led_cli_watch(const bala_led_cli_t *c, bala_run_t *run, bala_hw_t *hw, 
                        int argc, char **argv, bala_out_fn out, void *octx)
 {
     int seconds = 0;
-    bool off = false, gauge = false;
+    bool off = false, gauge = false, have_seconds = false;
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--off")) off = true;
         else if (!strcmp(argv[i], "--gauge")) gauge = true;
-        else if (seconds == 0) seconds = parse_uint(argv[i], WATCH_MAX_S);
-        else seconds = -1;
+        else if (!have_seconds) {
+            have_seconds = true;
+            seconds = parse_uint(argv[i], WATCH_MAX_S);
+        } else seconds = -1;
         if (seconds < 0) break;
     }
     if (seconds <= 0) {

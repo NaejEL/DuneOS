@@ -137,7 +137,8 @@ int bala_led_dev_tick(bala_led_dev_t *d, const bala_led_in_t *in, uint32_t now_m
     void *state[BALA_LED_BARS] = { d->fx_state[0], d->fx_state[1] };
     memset(d->frame, 0, sizeof(d->frame));
     bala_led_render(&plan, now_ms, state, d->frame);
-    led_output(d->frame, d->out, d->count, d->brightness16, d->frames++);
+    led_output_nodither(d->frame, d->out, d->count, d->brightness16);
+    d->frames++;
     ssize_t w = write(d->fd, d->out, 3u * d->count);
     if (w < 0) {
         int err = errno;

@@ -39,36 +39,47 @@ def _raw_commands(text):
             for m in re.finditer(r"^\s*(?:-\s*)?command:\s*(.+)$", text, re.M)]
 
 
-def violation(command: str) -> str | None:
-    """Why `command` could enable the motors, or None."""
+def _words(command: str) -> list[str]:
     try:
-        words = shlex.split(command)
+        return shlex.split(command)
     except ValueError:
-        words = command.split()
+        return command.split()
+
+
+def _segment_violation(command: str) -> str | None:
+    words = _words(command)
     if "bala_leds" in words:
         rest = words[words.index("bala_leds") + 1:]
-        if any("enable" in w for w in words):
-            return "mentions enable next to bala_leds"
         if rest and rest[0] in ("demo", "watch"):
             return None
         return f"runs bala_leds with {rest[0] if rest else 'nothing'!r}"
     if "bala" not in words:
         return None
-    if "enable" in words or any("enable" in w for w in words):
-        return "mentions enable next to bala"
     if words[0] in ("stop", "kill"):
         return None
-    at = words.index("bala")
-    rest = words[at + 1:]
+    rest = words[words.index("bala") + 1:]
     if not rest or rest[0] == "probe":
         return None
     return f"runs bala with {rest[0]!r}"
+
+
+def violation(command: str) -> str | None:
+    """Why `command` could enable the motors, or None. Every segment of a pipeline or chain is judged."""
+    words = _words(command)
+    if ("bala_leds" in words or "bala" in words) and any("enable" in w for w in words):
+        return "mentions enable next to bala"
+    for segment in re.split(r"&&|\|\||;|\||&", command):
+        why = _segment_violation(segment)
+        if why:
+            return why
+    return None
 
 
 @pytest.mark.parametrize("command", [
     "bala", "bala probe", "bala probe --watch 5", "run -b bala", "run -b bala probe --timing 100",
     "stop bala", "kill bala", "ps", "bala_leds demo", "run bala_leds demo --hold 200", "run bala_leds watch 60",
     "run bala_leds watch 60 --off", "run bala_leds watch 5 --gauge",
+    "run bala_leds demo && run bala_leds watch 5", "bala probe; ps",
 ])
 def test_the_allowed_forms_pass(command):
     assert violation(command) is None
@@ -78,6 +89,8 @@ def test_the_allowed_forms_pass(command):
     "bala enable", "run -b bala enable", "bala --motors", "run bala go", "bala probe enable",
     "echo enable | bala", "bala leds", "bala leds demo", "bala leds watch 5", "bala_leds", "bala_leds enable",
     "run bala_leds demo enable", "run bala_leds drive", "run bala_leds watch 5 --enable", "bala demo",
+    "run bala_leds demo && bala go", "run bala_leds watch 5; bala_leds drive", "bala probe || run bala go",
+    "run bala_leds demo | bala go", "run bala_leds demo & bala go",
 ])
 def test_the_forbidden_forms_are_caught(command):
     assert violation(command) is not None

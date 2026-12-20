@@ -1,4 +1,4 @@
-Status: APPROVED (orchestrator, owner request 2026-12-20; drafted by factory-planner)
+Status: DELIVERED
 Blocking questions: none
 Priority: 2
 Files scope: specs/SPEC-led-02-bala-status-bars.md, boards/m5stack-core/board.yaml, boards/m5stack-core/ram_budget.yaml, tools/duneos-bspgen.py, tools/dbt/boardgen.py, tools/dbt/board_facts.py, tools/dbt/capabilities.py, tools/dbt/magic.py, apps/user/bala/**, apps/user/bala_leds/**, apps/system/bala_safe/**, apps/user/ledbench/**, sdk/led/**, profiles/m5stack-core-led/**, arch/xtensa_esp32s3/hal/hal_ledstrip.c, kernel/duneos_kernel/src/drivers/led/**, tests/host/Makefile, tests/host/.gitignore, tests/host/**, tests/board/**, tools/dbt/tests/**, .github/workflows/ci.yml, docs/dev/**, docs/user/**, docs/adr/077-addressable-led-strip-node.md, mkdocs.yml, ROADMAP.md, project/roadmap/**, project/port-inventory.md, CHANGELOG.md, .knowledge/**

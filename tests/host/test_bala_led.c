@@ -19,6 +19,7 @@
 static const bala_led_geom_t G = { 2, { { 0, 5, 0 }, { 5, 5, 1 } } };
 
 static led_palette16_t s_pal;
+#define ACCENT_RGB 0x7aa2f7u
 static led_rgb16_t ACCENT, FG;
 
 static bala_led_in_t base(void)
@@ -29,7 +30,7 @@ static bala_led_in_t base(void)
     in.battery_percent = 100;
     in.battery_discharging = true;
     in.accent = ACCENT;
-    in.accent_back = bala_led_backward(ACCENT);
+    in.accent_back = bala_led_backward(ACCENT_RGB);
     in.fg = FG;
     in.gauge_pal = &s_pal;
     return in;
@@ -260,6 +261,18 @@ static void test_driving_shows_each_wheels_share_forward_and_backward(void)
         CHECK(!same(at(f, bar, 0), ACCENT));
     }
 
+    in.accent = bala_led_color(0xfba847u);
+    in.accent_back = bala_led_backward(0xfba847u);
+    render(&in, 0, f);
+    for (unsigned bar = 0; bar < 2; bar++) {
+        CHECK_INT(lit(f, bar), 3);
+        double d = fabs(hue_deg(at(f, bar, 0)) - hue_deg(in.accent));
+        if (d > 180.0) d = 360.0 - d;
+        CHECK(fabs(d - 180.0) <= 2.0);
+    }
+    in.accent = ACCENT;
+    in.accent_back = bala_led_backward(ACCENT_RGB);
+
     in.ref_speed = 0.0f;
     in.ref_turn = 0.4f;
     render(&in, 0, f);
@@ -276,11 +289,12 @@ static void test_driving_shows_each_wheels_share_forward_and_backward(void)
     CHECK_INT(bala_led_classify(&in), BALA_LED_DRIVE);
 }
 
-static void test_backward_colour_is_the_oklch_half_turn_for_any_accent(void)
+static void test_backward_colour_is_the_oklch_half_turn_for_every_theme_accent(void)
 {
-    static const uint32_t accents[] = { 0x6a8fb5, 0x7a9cc6, 0x8f9f6a, 0xb58f6a, 0x9a7ab5, 0xa0a06a };
+    static const uint32_t accents[] = { 0xfba847, 0x7aa2f7, 0x2a54c0, 0xbd93f9, 0x5a3fc0, 0x88c0d0,
+                                        0x2f5f88, 0xc4a7e7, 0x7a4d94, 0xcba6f7, 0x7c2fd4, 0x3b82f6 };
     for (unsigned i = 0; i < sizeof(accents) / sizeof(accents[0]); i++) {
-        led_rgb16_t a = bala_led_color(accents[i]), b = bala_led_backward(a);
+        led_rgb16_t a = bala_led_color(accents[i]), b = bala_led_backward(accents[i]);
         double d = fabs(hue_deg(b) - hue_deg(a));
         if (d > 180.0) d = 360.0 - d;
         CHECK(fabs(d - 180.0) <= 2.0);
@@ -416,7 +430,7 @@ static void test_same_inputs_same_frame_and_nothing_leaves_its_segment(void)
     for (unsigned step = 0; step < 14; step++) {
         bala_led_in_t in = base();
         in.accent = ACCENT;
-        in.accent_back = bala_led_backward(ACCENT);
+        in.accent_back = bala_led_backward(ACCENT_RGB);
         switch (step) {
         case 0: in.mode = BALA_FAULT; break;
         case 1: in.mode = BALA_FALLEN; break;
@@ -634,14 +648,14 @@ int main(void)
     bala_led_gauge_palette(&s_pal);
     test_the_effect_state_of_a_bar_holds_sdk_leds_level_state();
     test_the_baked_gauge_palette_is_the_generators_output();
-    ACCENT = bala_led_color(0x6a8fb5);
+    ACCENT = bala_led_color(ACCENT_RGB);
     FG = bala_led_color(0xe5e7eb);
     test_every_row_selects_its_effect_and_the_lower_row_wins();
     test_fault_is_red_and_blinks_at_two_hertz();
     test_fallen_is_amber_and_blinks_at_one_hertz();
     test_the_tilt_gauge_fills_from_the_bottom_green_to_red();
     test_driving_shows_each_wheels_share_forward_and_backward();
-    test_backward_colour_is_the_oklch_half_turn_for_any_accent();
+    test_backward_colour_is_the_oklch_half_turn_for_every_theme_accent();
     test_arming_fills_with_the_timer();
     test_idle_is_a_dim_steady_accent_or_a_breath();
     test_the_battery_and_remote_markers();

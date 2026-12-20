@@ -53,6 +53,11 @@ typedef enum {
  * own that defines LED_FX_SUBSET as a bit mask of (1u << LED_FX_xxx) before including it:
  * led_fx_render() then dispatches only those effects and the linker drops the rest. Without
  * the macro nothing changes. A render of an effect outside the mask draws nothing.
+ *
+ * A subset object is smaller and not pixel-identical: breathe uses a smoothstep instead of
+ * led_sin16, level reads its palette by an 8-bit interpolation without led_palette16_get16's
+ * brightness scaling, status takes constant linear colours instead of the sRGB table, and
+ * led_fx_period_ms() is 0 for every effect but breathe. See docs/dev/sdk/led.md.
  */
 
 /* The status effect uses color[0] instead of its own colour. */

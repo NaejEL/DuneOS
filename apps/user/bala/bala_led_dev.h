@@ -35,7 +35,7 @@ typedef struct {
     bool      has_frame;
     uint32_t  next_try_ms, next_frame_ms;
     uint16_t  brightness16, count;
-    uint32_t  frames;                 /* frames written: the dither phase */
+    uint32_t  frames;                 /* frames rendered */
     uint32_t  writes;
     bala_led_state_t state;
     bool      state_known;

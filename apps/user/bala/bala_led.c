@@ -21,10 +21,20 @@ void bala_led_gauge_palette(led_palette16_t *out)
     *out = k_gauge;
 }
 
+/* sRGB to linear by a cubic fit (under 1 % off): sdk/led's 512-byte table would stay resident
+ * for three theme colours converted once at start. */
+static uint16_t srgb_to_lin16(uint32_t v8)
+{
+    float v = (float)v8 * (1.0f / 255.0f);
+    float lin = v * (v * (v * 0.305306011f + 0.682171111f) + 0.012522878f);
+    uint32_t q = (uint32_t)(lin * 65535.0f + 0.5f);
+    return (uint16_t)(q > 65535u ? 65535u : q);
+}
+
 led_rgb16_t bala_led_color(uint32_t rgb24)
 {
-    led_rgb8_t c = { (uint8_t)(rgb24 >> 16), (uint8_t)(rgb24 >> 8), (uint8_t)rgb24 };
-    return led_rgb8_to_rgb16(c);
+    return (led_rgb16_t){ srgb_to_lin16((rgb24 >> 16) & 0xffu), srgb_to_lin16((rgb24 >> 8) & 0xffu),
+                          srgb_to_lin16(rgb24 & 0xffu) };
 }
 
 static float clampf(float v, float lo, float hi)
@@ -38,7 +48,7 @@ static float absf(float v)
 }
 
 /* Rounded up, so a level that is a whole number of pixels never falls just short of it. */
-static uint16_t level_q16(float v)
+__attribute__((noinline)) static uint16_t level_q16(float v)
 {
     float x = clampf(v, 0.0f, 1.0f) * 65536.0f;
     uint32_t q = (uint32_t)x;
@@ -75,7 +85,7 @@ bala_led_marker_t bala_led_marker_of(const bala_led_in_t *in)
     return BALA_LED_MARKER_NONE;
 }
 
-static led_rgb16_t scale(led_rgb16_t c, uint16_t s)
+__attribute__((noinline)) static led_rgb16_t scale(led_rgb16_t c, uint16_t s)
 {
     c.r = led_scale16(c.r, s);
     c.g = led_scale16(c.g, s);
@@ -83,60 +93,46 @@ static led_rgb16_t scale(led_rgb16_t c, uint16_t s)
     return c;
 }
 
-/* Cube root of 0..1 by Newton: runs once, at start, so a loop costs less than a library call. */
-static float cbrt01(float v)
+/* The system themes' accents turned half a turn round the OKLCh hue circle, in linear light, chroma lowered until the colour fits sRGB: a
+ * table rather than the transform, which would link OKLab code into the app for eleven colours.
+ * tools/dbt/tests/test_bala_led_back.py recomputes every row; the last row is the fallback accent. */
+static const struct { uint32_t accent; led_rgb16_t back; } k_back[] = {
+    { 0xfba847, { 14313, 35880, 65535 } },
+    { 0x7aa2f7, { 39085, 21878, 1855 } },
+    { 0x2a54c0, { 12356, 6506, 0 } },
+    { 0xbd93f9, { 21855, 32003, 3574 } },
+    { 0x5a3fc0, { 8389, 7570, 0 } },
+    { 0x88c0d0, { 45890, 25835, 21056 } },
+    { 0x2f5f88, { 12946, 5351, 958 } },
+    { 0xc4a7e7, { 25731, 34966, 13588 } },
+    { 0x7a4d94, { 4354, 10797, 913 } },
+    { 0xcba6f7, { 25855, 37405, 10560 } },
+    { 0x7c2fd4, { 7523, 10307, 0 } },
+    { 0x3b82f6, { 28276, 13327, 0 } },
+};
+
+led_rgb16_t bala_led_backward(uint32_t accent_rgb24)
 {
-    if (v <= 0.0f) return 0.0f;
-    float y = 1.0f;
-    for (int i = 0; i < 20; i++) y = (2.0f * y + v / (y * y)) * (1.0f / 3.0f);
-    return y;
+    unsigned n = sizeof(k_back) / sizeof(k_back[0]);
+    for (unsigned i = 0; i + 1 < n; i++)
+        if (k_back[i].accent == accent_rgb24) return k_back[i].back;
+    return k_back[n - 1].back;
 }
 
-/* The same colour half a turn round the OKLCh hue circle, which in OKLab is (L, -a, -b): with
- * l_ = L + A(a, b) that makes l_' = 2L - l_ for each of the three cone responses, so only the
- * two matrices of the transform are needed, not sdk/led's OKLab code. */
-led_rgb16_t bala_led_backward(led_rgb16_t c)
-{
-    static const float m1[3][3] = {
-        { 0.4122214708f, 0.5363325363f, 0.0514459929f },
-        { 0.2119034982f, 0.6806995451f, 0.1073969566f },
-        { 0.0883024619f, 0.2817188376f, 0.6299787005f },
-    };
-    static const float m3[3][3] = {
-        { 4.0767416621f, -3.3077115913f, 0.2309699292f },
-        { -1.2684380046f, 2.6097574011f, -0.3413193965f },
-        { -0.0041960863f, -0.7034186147f, 1.7076147010f },
-    };
-    const float rgb[3] = { (float)c.r / 65535.0f, (float)c.g / 65535.0f, (float)c.b / 65535.0f };
-    float cone[3], out[3];
-    for (int i = 0; i < 3; i++)
-        cone[i] = cbrt01(m1[i][0] * rgb[0] + m1[i][1] * rgb[1] + m1[i][2] * rgb[2]);
-    float lum = 0.2104542553f * cone[0] + 0.7936177850f * cone[1] - 0.0040720468f * cone[2];
-    for (int i = 0; i < 3; i++) {
-        float t = 2.0f * lum - cone[i];
-        cone[i] = t * t * t;
-    }
-    for (int i = 0; i < 3; i++) {
-        float v = m3[i][0] * cone[0] + m3[i][1] * cone[1] + m3[i][2] * cone[2];
-        out[i] = clampf(v, 0.0f, 1.0f) * 65535.0f + 0.5f;
-    }
-    return (led_rgb16_t){ (uint16_t)out[0], (uint16_t)out[1], (uint16_t)out[2] };
-}
-
-static void body_status(bala_led_op_t *op, led_status_t st)
+__attribute__((noinline)) static void body_status(bala_led_op_t *op, led_status_t st)
 {
     op->fx = LED_FX_STATUS;
     op->p.arg = (uint16_t)st;
 }
 
-static void body_level(bala_led_op_t *op, float level, led_rgb16_t colour)
+__attribute__((noinline)) static void body_level(bala_led_op_t *op, float level, led_rgb16_t colour)
 {
     op->fx = LED_FX_LEVEL;
     op->p.arg = level_q16(level);
     op->p.color[0] = colour;
 }
 
-static void body_breathe(bala_led_op_t *op, led_rgb16_t colour, uint8_t speed)
+__attribute__((noinline)) static void body_breathe(bala_led_op_t *op, led_rgb16_t colour, uint8_t speed)
 {
     op->fx = LED_FX_BREATHE;
     op->p.speed = speed;

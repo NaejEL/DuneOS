@@ -17397,11 +17397,6 @@
   },
   {
    "count": 1,
-   "dst": "test_report_and_exit",
-   "src": "specs/SPEC-25-7-dbt-shell-run.md"
-  },
-  {
-   "count": 1,
    "dst": "test_sentinel_echo_and_spoof",
    "src": "specs/SPEC-25-7-dbt-shell-run.md"
   },
@@ -21292,11 +21287,6 @@
   },
   {
    "count": 2,
-   "dst": "test_reports_both_ok",
-   "src": "tests/host/test_bala_cli.c"
-  },
-  {
-   "count": 2,
    "dst": "test_reports_missing_parts",
    "src": "tests/host/test_bala_cli.c"
   },
@@ -21727,7 +21717,7 @@
   },
   {
    "count": 2,
-   "dst": "test_backward_colour_is_the_oklch_half_turn_for_any_accent",
+   "dst": "test_backward_colour_is_the_oklch_half_turn_for_every_theme_accent",
    "src": "tests/host/test_bala_led.c"
   },
   {
@@ -29717,11 +29707,6 @@
   },
   {
    "count": 2,
-   "dst": "test_rate_after_drop",
-   "src": "tests/host/test_usb_touch.c"
-  },
-  {
-   "count": 2,
    "dst": "test_second_report_after_drop",
    "src": "tests/host/test_usb_touch.c"
   },
@@ -33119,6 +33104,21 @@
    "count": 1,
    "dst": "test_the_unit_has_no_io_and_no_way_to_change_the_motors",
    "src": "tools/dbt/tests/test_bala_led_app.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_every_row_sits_180_degrees_round_the_hue_circle_from_its_accent",
+   "src": "tools/dbt/tests/test_bala_led_back.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_app_table_is_the_recomputed_oklch_half_turn_of_every_theme_accent",
+   "src": "tools/dbt/tests/test_bala_led_back.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_table_has_one_row_per_distinct_accent_and_ends_with_the_fallback",
+   "src": "tools/dbt/tests/test_bala_led_back.py"
   },
   {
    "count": 2,
@@ -44137,11 +44137,6 @@
   },
   {
    "count": 1,
-   "dst": "test_report_and_exit",
-   "src": "tools/dbt/tests/test_shell_script.py"
-  },
-  {
-   "count": 1,
    "dst": "test_schema_accepts_every_kind",
    "src": "tools/dbt/tests/test_shell_script.py"
   },
@@ -48153,6 +48148,7 @@
    "tools/dbt/tests/__init__.py",
    "tools/dbt/tests/applibc_nm.txt",
    "tools/dbt/tests/applibc_readelf.txt",
+   "tools/dbt/tests/bala_led_back.py",
    "tools/dbt/tests/conftest.py",
    "tools/dbt/tests/fixtures/st7701_guition_init.txt",
    "tools/dbt/tests/icon_tree.py",
@@ -48168,6 +48164,7 @@
    "tools/dbt/tests/test_bala_app.py",
    "tools/dbt/tests/test_bala_board_scripts.py",
    "tools/dbt/tests/test_bala_led_app.py",
+   "tools/dbt/tests/test_bala_led_back.py",
    "tools/dbt/tests/test_battery_snapshot_path.py",
    "tools/dbt/tests/test_bin_args_need_fs_read.py",
    "tools/dbt/tests/test_board_facts_cited.py",
@@ -50465,7 +50462,7 @@
    "test_b_arming_needs_a_calm_second",
    "test_b_every_violation_restarts_the_window",
    "test_backlight_without_bl_pin_is_refused",
-   "test_backward_colour_is_the_oklch_half_turn_for_any_accent",
+   "test_backward_colour_is_the_oklch_half_turn_for_every_theme_accent",
    "test_bad_arguments_still_zero_the_motors",
    "test_bad_backlight_is_refused_by_key",
    "test_bad_check_word_is_cold",
@@ -51067,6 +51064,7 @@
    "test_every_riscv_cpu_maps_to_the_abi_idf_builds_its_kernel_with",
    "test_every_roadmap_link_names_a_file_in_the_index",
    "test_every_row_selects_its_effect_and_the_lower_row_wins",
+   "test_every_row_sits_180_degrees_round_the_hue_circle_from_its_accent",
    "test_every_scenario_address_is_a_real_command",
    "test_every_screen_under_480_px_keeps_the_sizes_it_always_had",
    "test_every_sd_profile_lists_sd",
@@ -51979,7 +51977,6 @@
    "test_random_garbage_is_cold",
    "test_random_sequence_never_overlaps_or_leaks",
    "test_rank_follows_ascending_chip_select",
-   "test_rate_after_drop",
    "test_rate_is_written_back_as_asked",
    "test_rate_window_survives_clock_wrap",
    "test_raw_1024_roundtrip",
@@ -52078,8 +52075,6 @@
    "test_repeat_yields_an_intent",
    "test_repeated_cs_is_listed_once_in_declaration_order",
    "test_repo_has_manifests",
-   "test_report_and_exit",
-   "test_reports_both_ok",
    "test_reports_missing_parts",
    "test_requires_a_pn532",
    "test_requires_checked_token_has_no_note",
@@ -52505,6 +52500,7 @@
    "test_the_app_partition_offset_is_found",
    "test_the_app_side_environment_frees_what_it_replaces",
    "test_the_app_side_names_are_not_kernel_exports_and_have_one_definition",
+   "test_the_app_table_is_the_recomputed_oklch_half_turn_of_every_theme_accent",
    "test_the_apps_use_intents_and_take_the_count_from_the_node",
    "test_the_argument_unit_accepts_up_and_down",
    "test_the_asset_names_carry_the_sd_zip_and_no_apps_zip",
@@ -53090,6 +53086,7 @@
    "test_the_table_carries_the_returned_and_the_permanent_columns",
    "test_the_table_ends_with_page_zero_then_sleep_out_then_display_on",
    "test_the_table_has_no_colour_mode_entry",
+   "test_the_table_has_one_row_per_distinct_accent_and_ends_with_the_fallback",
    "test_the_table_holds_every_registration_site_with_headroom",
    "test_the_table_holds_the_boot_mounts_and_the_console_points",
    "test_the_table_is_bounded",

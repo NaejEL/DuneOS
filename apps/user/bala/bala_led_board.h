@@ -42,16 +42,15 @@ static inline bala_led_geom_t bala_led_board_geom(void)
 
 static inline void bala_led_board_theme(led_rgb16_t *accent, led_rgb16_t *fg, led_rgb16_t *back)
 {
+    uint32_t a = BALA_LED_FALLBACK_ACCENT, f = BALA_LED_FALLBACK_FG;
     ui_theme_def_t def;
     if (ui_theme_def_find(ui_icon_theme(), &def) == 0) {
-        *accent = bala_led_color(def.accent);
-        *fg = bala_led_color(def.fg);
-        *back = bala_led_backward(*accent);
-        return;
+        a = def.accent;
+        f = def.fg;
     }
-    *accent = bala_led_color(BALA_LED_FALLBACK_ACCENT);
-    *fg = bala_led_color(BALA_LED_FALLBACK_FG);
-    *back = bala_led_backward(*accent);
+    *accent = bala_led_color(a);
+    *fg = bala_led_color(f);
+    *back = bala_led_backward(a);
 }
 
 typedef struct { uint32_t read_ms; bool read, valid; battery_info_t info; } bala_led_batt_t;

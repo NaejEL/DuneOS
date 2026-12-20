@@ -97,8 +97,9 @@ typedef struct {
 /* Green at the bottom of a bar through amber to red, for the tilt gauge. */
 void bala_led_gauge_palette(led_palette16_t *out);
 
-/* The colour half a turn round the OKLCh hue circle (180 degrees), for driving backward. */
-led_rgb16_t bala_led_backward(led_rgb16_t c);
+/* The colour half a turn round the OKLCh hue circle (180 degrees) from a system theme's accent
+ * (0xRRGGBB), for driving backward; an accent that is no theme's gets the fallback accent's. */
+led_rgb16_t bala_led_backward(uint32_t accent_rgb24);
 
 /* 0xRRGGBB (an sRGB theme colour) to linear light. */
 led_rgb16_t bala_led_color(uint32_t rgb24);

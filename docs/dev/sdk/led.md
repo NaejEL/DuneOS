@@ -90,7 +90,14 @@ A board that declares `segments:` on its strip (the M5Stack Core's two bars, `le
 ```
 
 and lists that file, not `$SDK/led/led_fx.c`, in its `sources`. The dispatcher then calls only those effects and `--gc-sections` drops the rest; rendering an effect outside the mask draws nothing. Without `LED_FX_SUBSET` the object is byte-for-byte the one it always was. `bala` does this (`apps/user/bala/bala_led_fx.c`). `LED_FX_STATE_HDR_BYTES` is the size of the state header (the whole state of `LED_FX_LEVEL`), for an app that sizes a state buffer at compile time.
-Measured on the M5Stack Core (`.text` + `.rodata`, bytes), `bala` with its lights is 6,504 B larger than the same app without them (39,719 to 46,223). That is 2.3 KB of SDK code (the four effects 1.0 KB, the sRGB table and its conversion 0.55 KB, the palette lookup and interpolation 0.25 KB, the breathing sine 0.2 KB, the output stage 0.2 KB, helpers 0.1 KB), 2.2 KB of the app's own LED code (the mapping 1.1 KB, the hue rotation of the driving colour 0.4 KB, the device side 0.7 KB) and about 2 KB of main loop, snapshot fields, telemetry and configuration keys, with the literal pools they bring. The headless checks are a separate test bin (`bala_leds`, 29 KB, not resident) so the robot's image does not carry them. `bala_safe` grows by 131 B, and `.data` + `.bss` of `bala` by 48 B.
+Under `LED_FX_SUBSET` the effects are smaller and also render slightly differently, so a subset app should not expect the full object's pixels:
+
+- `LED_FX_BREATHE` shapes its swell with a smoothstep over a triangle instead of `led_sin16`, so the curve is the sine's shape within a few percent, not its table values.
+- `LED_FX_LEVEL` reads its palette by a plain 8-bit linear interpolation between neighbouring entries, without `led_palette16_get16`'s brightness scaling and blending, so a gradient differs by a few LSB.
+- `LED_FX_STATUS` takes its colours from a constant table of linear values instead of the sRGB table, and `led_fx_period_ms()` answers 0 for every effect but `LED_FX_BREATHE`.
+- Phases and level products use 32-bit arithmetic, which is exact for the periods and segment lengths the subset accepts.
+
+Measured on the M5Stack Core (`.text` + `.rodata`, bytes), `bala` with its lights is 4,800 B larger than the same app without them (39,719 to 44,519), and its `.data` + `.bss` grows by 48 B. That is about 1.0 KB of SDK code (the four effects and their dispatcher 0.85 KB, the output stage 0.1 KB), 2.0 KB of the app's own LED code (the mapping from robot state to effects 1.05 KB, the device side 0.75 KB, and the two colour tables, the tilt-gauge palette and the backward colour of each theme accent, 0.25 KB), about 0.7 KB of main loop, configuration keys and telemetry, and about 1.1 KB of literal pools, strings and alignment those functions bring. The headless checks are a separate test bin (`bala_leds`, 26 KB, not resident) so the robot's image does not carry them. `bala_safe` grows by 131 B.
 
 ## Reference
 
