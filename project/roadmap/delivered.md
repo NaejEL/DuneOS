@@ -9,19 +9,19 @@ The audit debt that sits across it has its own section (§5); the phases still t
 
 ### Phase 17 — Tooling DX (DX First) ✅
 
-The full text moved to [`project/roadmap-closed.md`](project/roadmap-closed.md) on 2026-12-18 to keep this file under the tracked-file size bound.
+The full text moved to [`project/roadmap-closed.md`](../roadmap-closed.md) on 2026-12-18 to keep this file under the tracked-file size bound.
 
 ---
 
 ### Phase 18 — libgfx (display portability) ✅
 
-Delivered; the full text moved to [`project/roadmap-closed.md`](project/roadmap-closed.md) on 2026-12-18 to keep this file under its size bound.
+Delivered; the full text moved to [`project/roadmap-closed.md`](../roadmap-closed.md) on 2026-12-18 to keep this file under its size bound.
 
 ---
 
 ### Phase 19 — Flash storage (boot without SD) ✅
 
-The full text moved to [`project/roadmap-closed.md`](project/roadmap-closed.md) on 2026-12-18 to keep this file under the tracked-file size bound.
+The full text moved to [`project/roadmap-closed.md`](../roadmap-closed.md) on 2026-12-18 to keep this file under the tracked-file size bound.
 
 ---
 
@@ -31,8 +31,8 @@ Guarantee that an application cannot crash the system. Purge the accumulated tec
 
 - [x] **Per-app exception handler**: intercept the crash → log to `/dev/klog` → clean unload without a kernel reboot. (`supervisor.c` → `app_exception_handler`).
 - [x] **Task WDT**: the supervisor feeds the WDT for the app; kicks the app on timeout.
-- [x] **Per-app heap**: a spawned app that declares `heap_size` gets a pool carved from the boot-reserved app arena and run by ESP-IDF's `multi_heap`, which is TLSF (`multi_heap.c` calls `tlsf_create_with_pool`). [detail](project/roadmap-archive.md#r-001)
-- [x] **Syscall validation**: `duneos_supervisor_check_user_ptr` (permissive, source buffers) + `duneos_supervisor_check_app_writable_ptr` (strict, target buffers). [detail](project/roadmap-archive.md#r-002)
+- [x] **Per-app heap**: a spawned app that declares `heap_size` gets a pool carved from the boot-reserved app arena and run by ESP-IDF's `multi_heap`, which is TLSF (`multi_heap.c` calls `tlsf_create_with_pool`). [detail](../roadmap-archive.md#r-001)
+- [x] **Syscall validation**: `duneos_supervisor_check_user_ptr` (permissive, source buffers) + `duneos_supervisor_check_app_writable_ptr` (strict, target buffers). [detail](../roadmap-archive.md#r-002)
 - [x] **Stack canary** per application task — `sdkconfig.defaults:30`
   `CONFIG_FREERTOS_CHECK_STACKOVERFLOW_CANARY=y` (bottom of every task stack filled with
   `0xa5a5a5a5`, checked at each context switch) and `osal_freertos.c`
@@ -41,9 +41,9 @@ Guarantee that an application cannot crash the system. Purge the accumulated tec
   (`CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK`) alongside it, because the canary is only *checked* at
   a context switch and an overflow that reaches the adjacent heap between two switches is already
   gone.
-- [~] **TLSF-01 — pool ownership** ([spec](specs/SPEC-tlsf-01-pool-ownership.md) — **Status: DELIVERED**, i.e. the code is merged; `[~]` until the two **hardware runs AC11/AC12** on T-Embed + CardPuter, after which it is `[x]`): every task of a pooled app, its pthreads and theirs included, allocates from the app's pool; `realloc(NULL, n)` too; a free classifies its pointer (`app_heap.c`, host-tested) and never hands pool or arena memory to `heap_caps_free`; a thread that outlives its app gets `NULL`/`ENOMEM` and no-op frees, by generation. The allocator stays in the kernel ([ADR 008](docs/adr/008-memory-fragmentation.md) Pillar 3): there is no userspace allocator to write.
-- [x] **TLSF-02 — a pool for captured runs**: **DONE — board run 2026-12-14 (main `fc8c2e7`)**: the pool reclaims a leaking captured bin on the CardPuter (8 KiB) and the T-Embed, `run test_crash` returns to the prompt ([spec](specs/SPEC-tlsf-02-captured-pool.md)). [detail](project/roadmap-archive.md#r-003)
-- [x] **TLSF-03 — the captured pool on PSRAM boards**: **DONE — board run 2026-12-14 (main `fc8c2e7`)**: T-Embed 32 KiB pool in PSRAM, CardPuter 8 KiB unchanged, leaks reclaimed on both ([spec](specs/SPEC-tlsf-03-captured-pool-psram.md)). [detail](project/roadmap-archive.md#r-004)
+- [~] **TLSF-01 — pool ownership** ([spec](../../specs/SPEC-tlsf-01-pool-ownership.md) — **Status: DELIVERED**, i.e. the code is merged; `[~]` until the two **hardware runs AC11/AC12** on T-Embed + CardPuter, after which it is `[x]`): every task of a pooled app, its pthreads and theirs included, allocates from the app's pool; `realloc(NULL, n)` too; a free classifies its pointer (`app_heap.c`, host-tested) and never hands pool or arena memory to `heap_caps_free`; a thread that outlives its app gets `NULL`/`ENOMEM` and no-op frees, by generation. The allocator stays in the kernel ([ADR 008](../../docs/adr/008-memory-fragmentation.md) Pillar 3): there is no userspace allocator to write.
+- [x] **TLSF-02 — a pool for captured runs**: **DONE — board run 2026-12-14 (main `fc8c2e7`)**: the pool reclaims a leaking captured bin on the CardPuter (8 KiB) and the T-Embed, `run test_crash` returns to the prompt ([spec](../../specs/SPEC-tlsf-02-captured-pool.md)). [detail](../roadmap-archive.md#r-003)
+- [x] **TLSF-03 — the captured pool on PSRAM boards**: **DONE — board run 2026-12-14 (main `fc8c2e7`)**: T-Embed 32 KiB pool in PSRAM, CardPuter 8 KiB unchanged, leaks reclaimed on both ([spec](../../specs/SPEC-tlsf-03-captured-pool-psram.md)). [detail](../roadmap-archive.md#r-004)
 
 ---
 
@@ -61,7 +61,7 @@ Guarantee that an application cannot crash the system. Purge the accumulated tec
 
 ### Phase 22 — Syscalls and PicoLibc migration ✅
 
-Delivered; the full text moved to [`project/roadmap-closed.md`](project/roadmap-closed.md) on 2026-12-18 to keep this file under its size bound.
+Delivered; the full text moved to [`project/roadmap-closed.md`](../roadmap-closed.md) on 2026-12-18 to keep this file under its size bound.
 
 ---
 
@@ -71,14 +71,14 @@ The ultimate plug-and-play experience.
 
 - [x] **TinyUSB**: composite MSC+CDC on `espressif/esp_tinyusb ^2.0.1~1`. `drv_usb.c` initialises the device stack.
 - [x] **USB MSC (mass storage)**: `/sd` exposed for drag-and-drop. `duneos_vfs_get_sd_card()` passes the sdmmc handle to the MSC backend.
-- [x] **USB CDC (console)**: `drv_usb_cdc.c` — mutex-serialised TX (a single non-blocking `write_flush`, no collision), RX through a ring buffer + semaphore → `/dev/ttyUSB0`. [detail](project/roadmap-archive.md#r-005)
+- [x] **USB CDC (console)**: `drv_usb_cdc.c` — mutex-serialised TX (a single non-blocking `write_flush`, no collision), RX through a ring buffer + semaphore → `/dev/ttyUSB0`. [detail](../roadmap-archive.md#r-005)
 - [x] **`console: none`**: `bspgen.py` emits `CONFIG_ESP_CONSOLE_NONE=y` for OTG boards — UART0 stays free for apps. klog is redirected to CDC at runtime through `esp_log_set_vprintf`.
 
 ---
 
 ### Phase 24 — DHI (DuneOS Hardware Interface) ✅
 
-The delivered part (HAL headers, ESP-IDF backends, driver migration, `esp_err_t` debt plan, items #2, #4, #6) moved to [`project/roadmap-closed.md`](project/roadmap-closed.md) on 2026-12-17 to keep this file under the tracked-file size bound. Open items:
+The delivered part (HAL headers, ESP-IDF backends, driver migration, `esp_err_t` debt plan, items #2, #4, #6) moved to [`project/roadmap-closed.md`](../roadmap-closed.md) on 2026-12-17 to keep this file under the tracked-file size bound. Open items:
 
 - [ ] **#1 — BQ27220 daemon** (code-complete on the CardPuter, T-Embed device validation pending):
   - **Status 2026-05-20**: implementation done (commit `022bec6`). Chosen IPC mechanism = a `/tmp/battery` file (binary `battery_info_t`) rewritten every 2 s by the daemon; the client does `read()` then `close()`. No named pipe, no kernel driver — maximum simplicity thanks to the existing `/tmp` tmpfs.
@@ -152,22 +152,22 @@ The delivered part (HAL headers, ESP-IDF backends, driver migration, `esp_err_t`
 
 **Minimal scope**:
 
-- [x] **Circuit breaker in the supervisor**: by default a 4th counted exit within 30 s → `breaker_tripped`, restart skipped, klog "circuit breaker tripped, restart disabled". [detail](project/roadmap-archive.md#r-006)
+- [x] **Circuit breaker in the supervisor**: by default a 4th counted exit within 30 s → `breaker_tripped`, restart skipped, klog "circuit breaker tripped, restart disabled". [detail](../roadmap-archive.md#r-006)
 - [~] **Hold-key-at-boot fallback**: **implemented, never run on hardware.** `init.c:31-48` `recovery_pin_held()` sets the pin to input with the matching pull, settles it, reads the level; `init.c:181-201` swaps the normal `/init.yaml` + `/sd/init.yaml` chain for `/init.yaml.safe` when it is held. `boards/lilygo-t-embed-cc1101/board.yaml:250` declares `recovery_pin:`, `duneos-bspgen.py:592` translates it (both the shorthand `recovery_pin: 6` and the `{pin, active_low}` form), and `flashimg.py:482` stages the safe image. **`[~]`, not `[x]`**: the whole point of this item is that a button rescues a bricked board, and nothing but a board can prove that. Requires hardware testing — SAFE-01 criterion 13 below.
 - [ ] **SAFE-01 — the recovery image reaches a usable console** (`specs/SPEC-safe-01-recovery-console.md`). Board run 2026-12-14: criterion 16 passes; 13 (side-key hold) needs a human. Found on the T-Embed 2026-12-07: the pin worked, then `cannot open '/bin/usb_shell.dap'` — the safe init was a constant naming `usb_shell`, a CDC shell on a board with no CDC. Code delivered: `flashimg.py:300` `safe_init_app()` derives the shell from `board.yaml` (`usb.cdc.enabled` → `usb_shell`, `console: usb_jtag` → the new `apps/system/jtag_shell` over `/dev/usbserjtag`, explicit `console: uart` → `uart_shell`), adds it to `/bin` when the profile omits it, refuses a `recovery_pin` board with no transport; `usb_shell`/`jtag_shell` declare `usb_cdc`/`usb_serial_jtag` capabilities, so `dbt system check` and staging refuse either on a board that cannot run it, regular `init_flash` entries included. `t-embed-default` and `t-embed-recovery` started `jtag_shell` until USB-04 moved the T-Embed to OTG, since when they start `usb_shell`. Open, board-only: criteria 13 (hold the side key on the T-Embed, `help` + two `ls` on `/dev/ttyACM0` — the first proof that `/dev/usbserjtag` opens through the DuneOS `/dev` mount), 14 (CardPuter regression) and 16 (t-embed-default reaches its shell). The hold-key bullet above becomes `[x]` only when 13 passes.
 - [ ] **SHELL-01 — every shell survives the loader's fd-1 rebind across a restart** (`specs/SPEC-shell-01-stdio-fd-guard.md`). Closes SAFE-01's open follow-up (after a restart `open()` could hand a shell fd 1, which the next captured run closed as "stdout", taking the console with it). Code delivered (the loader half, `hold_stdout()` and its per-run `/dev/null` placeholder, was replaced by SHELL-02 and no longer exists): `apps/system/shell_core/shell_fd_guard.c` `shell_open_above_stdio()` is the one copy of the fd 0..2 park, called by `open_target()` and by `usb_shell`, `uart_shell` and `jtag_shell` (SAFE-01's `open_console()` moved there), host-tested by `tests/host/test_shell_fd_guard.c`. Open, board-only (LEG-37 — the loader change sits on the shell's stack): criteria 6 (CardPuter usb_shell `exit`/`ls` rounds), 7 (the same on t-embed-default over `/dev/ttyACM0`) and 8 (CardPuter `test_crash` then `ls`).
-- [x] **SHELL-02 — captured stdout keeps working, run after run and restart after restart** (`specs/SPEC-shell-02-captured-stdout-fd.md`). [detail](project/roadmap-archive.md#r-007)
+- [x] **SHELL-02 — captured stdout keeps working, run after run and restart after restart** (`specs/SPEC-shell-02-captured-stdout-fd.md`). [detail](../roadmap-archive.md#r-007)
 - [x] **SHELL-BG-01 — background `run -b` / trailing `&`, and `run` output routed to the shell** (`specs/SPEC-shell-bg-01.md`, ADR 032 addendum). Delivered on the host and build gates (`test_shell_bg`, `test_shellpipe`); ABI unchanged. Open, board-only (LEG-37, the owner check is on the captured write path): runs B1-B8 passed on both boards 2026-12-18 (§6).
-- [x] **SHELL-SPAWN-01 — every shell command is a foreground child in its own task; pipelines stream** (`specs/SPEC-shell-spawn-01.md`, [ADR 059](docs/adr/059-shell-spawn-and-wait.md), ABI 7). [detail](project/roadmap-archive.md#r-008)
-- [x] **SHELL-ARGS-01** ([spec](specs/SPEC-shell-args-01.md)): no bin runs without its args [detail](project/roadmap-archive.md#r-009)
+- [x] **SHELL-SPAWN-01 — every shell command is a foreground child in its own task; pipelines stream** (`specs/SPEC-shell-spawn-01.md`, [ADR 059](../../docs/adr/059-shell-spawn-and-wait.md), ABI 7). [detail](../roadmap-archive.md#r-008)
+- [x] **SHELL-ARGS-01** ([spec](../../specs/SPEC-shell-args-01.md)): no bin runs without its args [detail](../roadmap-archive.md#r-009)
 - [x] **TEMBED-UI-01**: T-Embed UI defects. Apps that stream to fb0 flush each finished update (`tone`, `nfc_read`, `infrared`, `tvbgone`, `subghz_scan`; `test_gfx_apps_flush.py`); the launcher coalesces queued input (`lm_drain`), caches icon resolution (`ui_icon_path_cached`) and logs the true frame cost. Board run open: `launcher.log` frame figures and `tone` on the panel.
-- [~] **TEMBED-UI-02** ([spec](specs/SPEC-tembed-ui-02-launcher-smooth-wallpaper.md)): the T-Embed launcher with `wallpaper:` on no longer reads the card per frame. The wallpaper is decoded once into a screen-sized buffer and the icons into an LRU pixel cache (`ui_icon_cache`), both from a PSRAM pool (`heap_size_psram`, dbt-only manifest field, 765,184 B: wallpaper, a back-buffer the frame is composed in, icons for every app and category; the launcher warms the icon cache while the input is idle and caches "no icon" too, so no frame opens a file; the CardPuter keeps 6,144 B and streams, only the repainted rows). A selection move repaints and presents three rectangles (`ui_carousel_redraw`, `ui_carousel_dirty`, new `gfx_region` / `FB_FLUSH_RECT`), the status-bar repaint is presented on fb0, and the launcher's lines use `dlog_sd()` so a board with no card writes no flash (ADR 038 audit; `wifi_daemon`'s retry line stops at the 60 s backoff cap). `rambudget.py` charges a PSRAM-routed pool to PSRAM. Per-screen `frame:` log with `flush_px` and `sd_opens`. Board runs open: T-Embed first frame and `sd_opens` flat, CardPuter regression, 5 relaunches with no `alloc failed`.
+- [~] **TEMBED-UI-02** ([spec](../../specs/SPEC-tembed-ui-02-launcher-smooth-wallpaper.md)): the T-Embed launcher with `wallpaper:` on no longer reads the card per frame. The wallpaper is decoded once into a screen-sized buffer and the icons into an LRU pixel cache (`ui_icon_cache`), both from a PSRAM pool (`heap_size_psram`, dbt-only manifest field, 765,184 B: wallpaper, a back-buffer the frame is composed in, icons for every app and category; the launcher warms the icon cache while the input is idle and caches "no icon" too, so no frame opens a file; the CardPuter keeps 6,144 B and streams, only the repainted rows). A selection move repaints and presents three rectangles (`ui_carousel_redraw`, `ui_carousel_dirty`, new `gfx_region` / `FB_FLUSH_RECT`), the status-bar repaint is presented on fb0, and the launcher's lines use `dlog_sd()` so a board with no card writes no flash (ADR 038 audit; `wifi_daemon`'s retry line stops at the 60 s backoff cap). `rambudget.py` charges a PSRAM-routed pool to PSRAM. Per-screen `frame:` log with `flush_px` and `sd_opens`. Board runs open: T-Embed first frame and `sd_opens` flat, CardPuter regression, 5 relaunches with no `alloc failed`.
 - [~] **UI-ALPHA-01**: the launcher shows the wallpaper through its widgets where it can read the screen back (the T-Embed's back-buffer): translucent bars in a theme role (`bar`, `bar_pct`, `shadow` on every row of `ui_themes_table.h`), labels with no box and a one-pixel shadow, icons with transparent corners. `.dr` format 1 (RGB565 + 4-bit alpha, every format 0 file loads as before), `gfx_blit_alpha` / `gfx_rect_alpha` / `gfx_text_over` (`gfx_alpha.c`, compiled out of the CardPuter launcher), `ui_set_blend` / `ui_set_over`, `dbt img convert --alpha keep`; the SD icon cache is rendered with alpha (a quarter larger; `dbt system deploy` refreshes it) and the launcher's PSRAM pool grows by 134,400 B (ADR 054 and 058 addenda). The CardPuter streams its wallpaper and keeps the solid look. Board runs open: T-Embed look and frame cost (`bg_us`, `bar_us`, `icon_us`, `flush_us` against TEMBED-UI-02's), CardPuter unchanged, owner's look.
 - [x] **FULL-01**: `*-full` profiles ship every app that runs on their board (`cardputer-full` gained `tone`, `audio_player`, `radar`, samples, `execbench`; new `t-embed-full`), enforced by `test_full_profiles_ship_every_app.py`. Board run open: `tone` on the CardPuter speaker (AUDIO-01).
-- [x] **TWDT-01 — a killed app no longer leaks its select slot** (`specs/SPEC-twdt-01-kill-watchdog.md`, [ADR 060](docs/adr/060-stop-is-a-request.md)). [detail](project/roadmap-archive.md#r-010)
-- [~] **SHOTS-01** ([spec](specs/SPEC-shots-01.md)). Board-only. Follow-up: a forced stop waits out an SD I/O section (ADR 060 addendum, 2026-12-16); path operations (`unlink`, `rename`, `mkdir`, `rmdir`, `readdir`, `stat`) on `/sd` still take no section, so a delete inside one can still leave the FAT mutex held: open, board run of the CardPuter kill-while-armed sequence pending.
-- [x] **LOADER-01 — an app with an unresolved symbol is refused** (`specs/SPEC-loader-01-unresolved-symbols.md`). [detail](project/roadmap-archive.md#r-011)
-- [x] **Guaranteed USB MSC ordering before init**: verified in the `main.c` flow [detail](project/roadmap-archive.md#r-012)
+- [x] **TWDT-01 — a killed app no longer leaks its select slot** (`specs/SPEC-twdt-01-kill-watchdog.md`, [ADR 060](../../docs/adr/060-stop-is-a-request.md)). [detail](../roadmap-archive.md#r-010)
+- [~] **SHOTS-01** ([spec](../../specs/SPEC-shots-01.md)). Board-only. Follow-up: a forced stop waits out an SD I/O section (ADR 060 addendum, 2026-12-16); path operations (`unlink`, `rename`, `mkdir`, `rmdir`, `readdir`, `stat`) on `/sd` still take no section, so a delete inside one can still leave the FAT mutex held: open, board run of the CardPuter kill-while-armed sequence pending.
+- [x] **LOADER-01 — an app with an unresolved symbol is refused** (`specs/SPEC-loader-01-unresolved-symbols.md`). [detail](../roadmap-archive.md#r-011)
+- [x] **Guaranteed USB MSC ordering before init**: verified in the `main.c` flow [detail](../roadmap-archive.md#r-012)
 - [x] **`dbt flash sysbin --safe`**: option implemented. Generates a minimal init.yaml (`usb_shell.dap` only, restart: always) and flashes the sysbin. Touches neither the factory partition (kernel) nor anything else.
 - [x] **README.md doc**: a "Recovering from a bad init.yaml" section added, describing the circuit breaker + `--safe` flash + the USB guarantee. Hold-key will be documented when the item above is delivered.
 
@@ -177,13 +177,13 @@ The delivered part (HAL headers, ESP-IDF backends, driver migration, `esp_err_t`
 
 ### Phase 24.8 — `<duneos/board.h>` auto-generated by dbt (ADR 015 Pattern 2) ✅
 
-Closed; the full record is in [`project/roadmap-closed.md`](project/roadmap-closed.md).
+Closed; the full record is in [`project/roadmap-closed.md`](../roadmap-closed.md).
 
 ---
 
 ### Phase 24.9.5 — Captured-app exit semantics (ADR 016) ✅
 
-Closed; the full record is in [`project/roadmap-closed.md`](project/roadmap-closed.md).
+Closed; the full record is in [`project/roadmap-closed.md`](../roadmap-closed.md).
 
 ---
 
@@ -210,19 +210,19 @@ Closed; the full record is in [`project/roadmap-closed.md`](project/roadmap-clos
 
 **Status**: ✅ validated on device 2026-05-20.
 
-- [x] **Design: a pool of shared devices keyed by CS pin** — each `spi_bus_slot_t` has a `pool[MAX_DEVICES_PER_BUS]` [detail](project/roadmap-archive.md#r-013)
+- [x] **Design: a pool of shared devices keyed by CS pin** — each `spi_bus_slot_t` has a `pool[MAX_DEVICES_PER_BUS]` [detail](../roadmap-archive.md#r-013)
 - [x] **First attempt `c74f234` broke the boot** (root cause not identified) → reverted in `ed95012`.
-- [x] **Second attempt `b19496b`**: lazy mutex (created on first use instead of in `register_one_bus`) + klog tracing at each step. [detail](project/roadmap-archive.md#r-014)
+- [x] **Second attempt `b19496b`**: lazy mutex (created on first use instead of in `register_one_bus`) + klog tracing at each step. [detail](../roadmap-archive.md#r-014)
 - [x] **Final device test**: g_shell + gfx_demo concurrently OK 2026-05-20.
 
 ---
 
 ### Phase 24.12 — Aligning the device interfaces on Linux (ADR 019) 🟡 IN PROGRESS
 
-**The three open items moved to the Finished Xtensa product milestone (§6, 2026-12-13).** Spec for the SPI, UART and drift-review items: [`specs/SPEC-24-12-spidev-termios.md`](specs/SPEC-24-12-spidev-termios.md) (proposed).
-**Why**: the `/dev` interfaces (app-facing) must follow Linux semantics, not ESP-IDF vocabulary — so that Linux userspace knowledge and code transpose directly, and to hold to the "partial POSIX layer" goal. ESP-IDF stops at the HAL ([ADR 009](docs/adr/009-driver-boundary.md)); the layer above speaks Linux. Decision recorded in [ADR 019](docs/adr/019-linux-device-interface-semantics.md). Started during the 2026 sprint (i2cscope app, sniffer).
+**The three open items moved to the Finished Xtensa product milestone (§6, 2026-12-13).** Spec for the SPI, UART and drift-review items: [`specs/SPEC-24-12-spidev-termios.md`](../../specs/SPEC-24-12-spidev-termios.md) (proposed).
+**Why**: the `/dev` interfaces (app-facing) must follow Linux semantics, not ESP-IDF vocabulary — so that Linux userspace knowledge and code transpose directly, and to hold to the "partial POSIX layer" goal. ESP-IDF stops at the HAL ([ADR 009](../../docs/adr/009-driver-boundary.md)); the layer above speaks Linux. Decision recorded in [ADR 019](../../docs/adr/019-linux-device-interface-semantics.md). Started during the 2026 sprint (i2cscope app, sniffer).
 
-- [x] **I²C → i2c-dev**: `struct i2c_msg {addr, flags, len, buf}` + `I2C_M_RD`, `I2C_SLAVE`/`I2C_RDWR` ioctls (array of msgs), kernel primitive `i2c_transfer()`. [detail](project/roadmap-archive.md#r-015)
+- [x] **I²C → i2c-dev**: `struct i2c_msg {addr, flags, len, buf}` + `I2C_M_RD`, `I2C_SLAVE`/`I2C_RDWR` ioctls (array of msgs), kernel primitive `i2c_transfer()`. [detail](../roadmap-archive.md#r-015)
 - [x] **GPIO events → gpio chardev line-events**: `GPIOCHIP_SET_IRQ` arms an edge, `read()` returns timestamped `gpio_event_t`.
 - [x] **`select()` on `/dev`**: `esp_vfs` bridge (`start_select`/`end_select` in `vfs_dev.c`) + a per-driver `readable()` callback; gpio/input wake the waiting selectors. The exported `select` is esp_vfs's `select` (VFS + sockets), no longer the NET-only `lwip_select`. **`poll()` on `/dev` delivered by N4 (2026-12, ABI 8)** as a translation onto this `select()` (`vfs_poll.c`), exported on every board with no permission; a stop request leaves it at the same safe point as `select()`. Board run pending.
 - [x] **I²C reinit**: `ioctl(I2C_RESET)` (a DuneOS extension) re-initialises the controller to restore the SCL/SDA mux after a sniffer has taken the pins back as GPIO — changes use without a reboot.
@@ -234,13 +234,13 @@ Closed; the full record is in [`project/roadmap-closed.md`](project/roadmap-clos
 
 ### Phase 24.13 — Reducing the app ELF section count (ADR 022) ✅
 
-Delivered; the full text moved to [`project/roadmap-closed.md`](project/roadmap-closed.md) on 2026-12-18 to keep this file under its size bound.
+Delivered; the full text moved to [`project/roadmap-closed.md`](../roadmap-closed.md) on 2026-12-18 to keep this file under its size bound.
 
 ### Phase 24.14 — Input portability: intents, not key codes 🟡 CODE COMPLETE, hardware validation open
 
-The launcher dropped every non-`INPUT_EV_KEY` event, so the T-Embed rendered a carousel its rotary could not move. Apps now dispatch on ten intents translated in `sdk/input/libinput.c` from the board's own `ioctl(INPUT_GET_TOPOLOGY)` answer — [ADR 042](docs/adr/042-input-intents-in-the-sdk.md). A button declares `intent:` (not `code:`), long-press ships so vocabulary reachability is a board-declaration property, and the on-screen keyboard costs nothing in an app that does not list it. Migrated: launcher, waves, wifi's prompt (then all of wifi, INPUT-02), files, drview and radar (INPUT-03a), snake and tetris through `sdk/game` (INPUT-03c), which stay in the t-embed profile with no keyboard marker.
+The launcher dropped every non-`INPUT_EV_KEY` event, so the T-Embed rendered a carousel its rotary could not move. Apps now dispatch on ten intents translated in `sdk/input/libinput.c` from the board's own `ioctl(INPUT_GET_TOPOLOGY)` answer — [ADR 042](../../docs/adr/042-input-intents-in-the-sdk.md). A button declares `intent:` (not `code:`), long-press ships so vocabulary reachability is a board-declaration property, and the on-screen keyboard costs nothing in an app that does not list it. Migrated: launcher, waves, wifi's prompt (then all of wifi, INPUT-02), files, drview and radar (INPUT-03a), snake and tetris through `sdk/game` (INPUT-03c), which stay in the t-embed profile with no keyboard marker.
 
-Flash/RAM cost (criterion 15): launcher +1118 B, waves +1070 B, wifi +2397 B total; `.bss` flat for the two apps that keep their state on the stack. Table and reasoning: [the spec's Measurements](specs/SPEC-input-portability.md#measurements).
+Flash/RAM cost (criterion 15): launcher +1118 B, waves +1070 B, wifi +2397 B total; `.bss` flat for the two apps that keep their state on the stack. Table and reasoning: [the spec's Measurements](../../specs/SPEC-input-portability.md#measurements).
 
 - [~] **INPUT-02 — every wifi action reachable through intents** (`specs/SPEC-input-02-wifi-intents.md`, ADR 042 amendment 2026-12-08). Tenth intent `INPUT_INTENT_MENU`, long-press only and unreached by the keyboard; the T-Embed knob declares `intent_long: MENU`, `long_ms: 600` — the first `intent_long:` on any board, so VALIDATE there is now release-timed in every app. A short click on a long-capable key still drives the double-click ALT latch (press-to-press gap); a long press neither completes nor anchors one. New pure helpers: `duneos_input_intent_label()` (hint words from the topology) and `sdk/ui/ui_action_menu.c` (wifi's Rescan / Disconnect / Forget on MENU). CardPuter keeps `r`/`d`/`f` and Enter, no menu. Code and host tests done; board runs open.
   Size delta vs `827530d` (`.text`+`.literal` / `.rodata` / `.data` / `.bss`, bytes, T-Embed build; section sizes read from the ELF section headers — the same figures `xtensa-esp32s3-elf-size -A` reports):
@@ -282,7 +282,7 @@ Flash/RAM cost (criterion 15): launcher +1118 B, waves +1070 B, wifi +2397 B tot
     - [ ] **AC11** — CardPuter: (a) tracked `board.yaml`, the no-I2C screen quits on any key that yields an intent; (b) with the local, uncommitted I2C swap of `boards/m5stack-cardputer/board.yaml`, every key behaves as on `1b62114` (except Fn+Backspace in the prompts), hints still say Enter/Esc/R/S, no action menu ever appears. Not run.
     - [ ] **AC12** — both boards: one knob press / Enter opens exactly one screen (main menu, scan address). Not run.
     - Follow-ups: a hex-only vkbd layout (an SDK change, Q3); i2cscope in a T-Embed profile (Q6).
-  - [~] **INPUT-03c — snake, tetris and `sdk/game` read intents** (`specs/SPEC-input-03c-games-wheel.md`, ADR 042 INPUT-03c amendment). `sdk/game` reads `<duneos/input.h>` and hands out one intent per call of its tick-or-input wait, the rest of a fast-spin batch on the next calls; what each intent means is pure code in `sdk/game/game_intents.c`, host-tested by `test_game_intents`. Behaviour per board, the `alt_latch_off` mechanism and the REQ-02 pins are in [the spec's Acceptance record](specs/SPEC-input-03c-games-wheel.md#acceptance-record). Code done; board runs open.
+  - [~] **INPUT-03c — snake, tetris and `sdk/game` read intents** (`specs/SPEC-input-03c-games-wheel.md`, ADR 042 INPUT-03c amendment). `sdk/game` reads `<duneos/input.h>` and hands out one intent per call of its tick-or-input wait, the rest of a fast-spin batch on the next calls; what each intent means is pure code in `sdk/game/game_intents.c`, host-tested by `test_game_intents`. Behaviour per board, the `alt_latch_off` mechanism and the REQ-02 pins are in [the spec's Acceptance record](../../specs/SPEC-input-03c-games-wheel.md#acceptance-record). Code done; board runs open.
     Size delta vs `1b62114` (bytes, T-Embed build, `xtensa-esp32s3-elf-size -A`):
 
     | app | `.text` | `.rodata` | `.rodata.str1.1` | `.data` | `.bss` |
@@ -306,18 +306,18 @@ Flash/RAM cost (criterion 15): launcher +1118 B, waves +1070 B, wifi +2397 B tot
   (knob hold = MENU, INPUT-02), so its board run below is the integration test.
   - **If the rotary skips or loses steps, suspect contact bounce before `counts_per_step`.** Unfiltered bounce puts spurious counts across the ±8 limit between watch events — each becomes a phantom detent — and `translate_rel`'s reversal-discard then drops real steps too. The PCNT glitch filter that answers it shipped as MAGIC-03 (§4quater): `encoder.glitch_filter_ns` → `pcnt_unit_set_glitch_filter` in `hal_encoder.c`, 5000 ns on the T-Embed, hardware-confirmed 2026-12-07. The GPIO fallback backend has no hardware filter.
   - **`counts_per_step` is in detents, and 1 is correct.** The arch HAL already divides (`hal_encoder.c` watches ±`DETENT_COUNTS`=4 and clears the counter). Raising it makes navigation **slower**, never faster.
-- [x] **PO call — settled 2026-11-13**: the spec's criterion 1 and the first `ui_wave` pan/zoom assignment together inverted waves' arrows on the CardPuter, against criterion 18's "unchanged". [detail](project/roadmap-archive.md#r-016)
+- [x] **PO call — settled 2026-11-13**: the spec's criterion 1 and the first `ui_wave` pan/zoom assignment together inverted waves' arrows on the CardPuter, against criterion 18's "unchanged". [detail](../roadmap-archive.md#r-016)
 - [ ] **Follow-up — one place should own the detent ratio.** `hal_encoder.c:28` `#define DETENT_COUNTS 4` sits in arch code no board can override, upstream of and multiplicative with the SDK's `counts_per_step`, so the YAML parameter can only ever divide further: a board whose detent is genuinely 2 raw counts **cannot be expressed at all**. The two backends (PCNT and the GPIO fallback) agree at 4 by coincidence of two independently hardcoded constants, not by design — which defeats this cycle's own goal of one declaration per hardware fact. Make it board-declared (`board.yaml` → bspgen → arch HAL) so one place owns the whole ratio. Spec under-specification, found in verification round 1; deliberately not fixed here.
 
 ---
 
 ### Phase 24.9 — Kernel-side driver self-registration (ADR 015 Pattern 1) ✅
 
-Closed; the full record is in [`project/roadmap-closed.md`](project/roadmap-closed.md).
+Closed; the full record is in [`project/roadmap-closed.md`](../roadmap-closed.md).
 
 ### Phase 25 — dbt system (image recipes & verification) ✅
 
-Profiles (YAML image recipes) under `profiles/`, `dbt system list/use/check/build/flash/deploy/size/diff`, the recovery-path gate and the host-side `dbt shell` runner are delivered (25.1-25.5). The central concept, the sub-phase list and every delivery note are in [the archive](project/roadmap-archive.md#s-p25); 25.6 onward stays below.
+Profiles (YAML image recipes) under `profiles/`, `dbt system list/use/check/build/flash/deploy/size/diff`, the recovery-path gate and the host-side `dbt shell` runner are delivered (25.1-25.5). The central concept, the sub-phase list and every delivery note are in [the archive](../roadmap-archive.md#s-p25); 25.6 onward stays below.
 
 
 ---
@@ -331,9 +331,9 @@ Profiles (YAML image recipes) under `profiles/`, `dbt system list/use/check/buil
 - [x] **i2cscope** — the I²C Swiss army knife (scan / xfer / Pulseable VCD sniff / SD scenarios). Modular structure (1 file per screen) = the reference layout for multi-screen apps.
 - [x] **Per-app icons (ADR 023, freedesktop model)** — standard size **32×32 RGB565**. Delivered. **The shared theme dir is `/share/icons`, not `/flash/share/icons`** — the flash filesystem is the root (`vfs.c:42`):
   - [x] `dbt build`: build-time conversion of `icon.png` → `build/icon.dr` (`build_app_icon`, non-fatal if Pillow is absent). The developer drops in a PNG, that's all. (2026-06-06)
-  - [x] `dbt`: icon install — prefers a hand-authored `apps/<app>/icon.dr`, falls back to the build-time `build/icon.dr`, under the manifest's `icon:` name. [detail](project/roadmap-archive.md#r-017)
-  - [x] launcher: name→file resolution in `sdk/ui/ui_carousel.c` [detail](project/roadmap-archive.md#r-018)
-  - [x] a generic fallback shipped in the image [detail](project/roadmap-archive.md#r-019)
+  - [x] `dbt`: icon install — prefers a hand-authored `apps/<app>/icon.dr`, falls back to the build-time `build/icon.dr`, under the manifest's `icon:` name. [detail](../roadmap-archive.md#r-017)
+  - [x] launcher: name→file resolution in `sdk/ui/ui_carousel.c` [detail](../roadmap-archive.md#r-018)
+  - [x] a generic fallback shipped in the image [detail](../roadmap-archive.md#r-019)
 - [ ] **Responsive views (ADR 024)** — the demo runs on the CardPuter **and** the T-Embed without changing the apps. The layout derives from `ui_size()` / `board.info` (`width`/`height`), never from hardcoded pixels. Launcher: icon size derived (48 px focus, scaled previews). ✅; audit/fix of the rest (the `i2cscope` value column at `x=150`, review of `g_shell`/`gfx_demo`/`splash`). ⏳
 - [ ] **Graphical file explorer**: tree navigation of the flash root + `/sd` (`opendir`/`readdir`/`stat`), libui `list` + `textview`, hexview for binaries / textview for text, `.dap` launching (loader/launcher tie-in). Reuses the i2cscope modular pattern.
 - [ ] **Games**: `snake` + `tetris` (libgfx STREAM + input), `lua` REPL. The weakest architectural lever — demo fun, doable at any time.
@@ -343,22 +343,22 @@ Profiles (YAML image recipes) under `profiles/`, `dbt system list/use/check/buil
 That file's only content not recorded elsewhere was its **"In-flight polish (2026-06)" queue** — an
 ordered work list whose sequencing rationale existed nowhere else: *each item reuses the foundation
 laid by the ones above, and **no item adds an always-on daemon**, because RAM is the binding
-constraint on the CardPuter* ([ADR 025](docs/adr/025-app-concurrency-ram-limited.md)). That rule
+constraint on the CardPuter* ([ADR 025](../../docs/adr/025-app-concurrency-ram-limited.md)). That rule
 outlives the sprint and is why the WiFi app is on-demand rather than a boot service. Checked
 against the tree today:
 
-- [x] **Boot OOM / frugal WiFi buffers** — `sdkconfig.defaults`, [ADR 030](docs/adr/030-wifi-frugal-memory.md).
-- [x] **Ambient state** — `/tmp/state/*`, `kernel/duneos_kernel/include/duneos/ambient.h`, [ADR 027](docs/adr/027-ambient-system-state.md).
+- [x] **Boot OOM / frugal WiFi buffers** — `sdkconfig.defaults`, [ADR 030](../../docs/adr/030-wifi-frugal-memory.md).
+- [x] **Ambient state** — `/tmp/state/*`, `kernel/duneos_kernel/include/duneos/ambient.h`, [ADR 027](../../docs/adr/027-ambient-system-state.md).
 - [x] **Status bar widget** — `sdk/ui/ui_statusbar.c`.
 - [x] **Modifier lock (Fn/Shift/Opt)** — latched in `apps/system/kb_iomatrix/kb_iomatrix.c`, published to `/tmp/state/kbd`.
 - [x] **`wifi` config app** — `apps/user/wifi/`, on-demand join, credentials in `/data/wifi/known.yaml` seeded from `/etc/wifi/known.yaml`. (The sprint note said `/flash/etc/wifi/known.yaml`; both halves of that path were wrong.)
-- [~] **`edit` — a minimalist nano-style text editor** — EDIT-01 ([spec](specs/SPEC-edit-01.md)): `apps/system/bin/edit`, `edit <file>` from any shell and from `files` (Enter on a text file); a gap buffer of 16 KiB for files up to 12 KiB, written through `<file>.tmp` and a rename; typing on a keyboard board, line by line through the on-screen keyboard on the T-Embed. Delivered on the host and build gates; board runs open (§6 "Pending board runs"). No ABI bump.
-- [x] **`waves` partial rendering** — `gfx_canvas_new`/`_present` in `sdk/display/include/duneos/gfx.h`, [ADR 028](docs/adr/028-offscreen-canvas-partial-rendering.md).
+- [~] **`edit` — a minimalist nano-style text editor** — EDIT-01 ([spec](../../specs/SPEC-edit-01.md)): `apps/system/bin/edit`, `edit <file>` from any shell and from `files` (Enter on a text file); a gap buffer of 16 KiB for files up to 12 KiB, written through `<file>.tmp` and a rename; typing on a keyboard board, line by line through the on-screen keyboard on the T-Embed. Delivered on the host and build gates; board runs open (§6 "Pending board runs"). No ABI bump.
+- [x] **`waves` partial rendering** — `gfx_canvas_new`/`_present` in `sdk/display/include/duneos/gfx.h`, [ADR 028](../../docs/adr/028-offscreen-canvas-partial-rendering.md).
 
 Nothing else from that file survived scrutiny. Its icon design (a `.duneos_icon` ELF section plus
-`iconconv.py`) is **superseded** by [ADR 023](docs/adr/023-app-icon-assets.md), which put the `.dr`
+`iconconv.py`) is **superseded** by [ADR 023](../../docs/adr/023-app-icon-assets.md), which put the `.dr`
 in `/share/icons` and kept it out of the `.dap`; its Lua choice is superseded by
-[ADR 035](docs/adr/035-micropython-app.md); its two risk rows (the 64 KiB gfx back-buffer, the
+[ADR 035](../../docs/adr/035-micropython-app.md); its two risk rows (the 64 KiB gfx back-buffer, the
 captured-app exit killing the shell) became Phases 24.10 and 24.9.5 and CLAUDE.md lessons; the rest
 was submission logistics — pitch text, video arc, prize targets — with no engineering content.
 
@@ -367,7 +367,7 @@ was submission logistics — pitch text, video arc, prize targets — with no en
 > exist in some form — but "the directory exists" is not the same claim as "the item is closed", and
 > this roadmap's own rule (§4, Phase 24 debt) forbids marking `[x]` on anything short of closure.
 > Whoever built them should say so. The scripting item drifted too: no `lua` app exists, while
-> [ADR 035](docs/adr/035-micropython-app.md) picks MicroPython.
+> [ADR 035](../../docs/adr/035-micropython-app.md) picks MicroPython.
 
 ---
 
@@ -402,15 +402,15 @@ one MSPI). bspgen set them blindly. Turning them off cut the same load to
 
 ## 4ter. Semantic duplication — all nine pairs closed (2026-11-11)
 
-The same hardware, wire format or algorithm implemented twice by different code (ST7789, ELF parse, `known.yaml` writer, bspgen/boardgen macros, ...). DUP-01 to DUP-09 are delivered; the survey, the table of pairs, the DUP-01 acceptance figures and the list of areas **not** checked are in [the archive](project/roadmap-archive.md#s-4ter). Open: DUP-01 criterion 16 (CardPuter launcher-grid before/after on hardware), DUP-02 board runs, DUP-05 board run.
+The same hardware, wire format or algorithm implemented twice by different code (ST7789, ELF parse, `known.yaml` writer, bspgen/boardgen macros, ...). DUP-01 to DUP-09 are delivered; the survey, the table of pairs, the DUP-01 acceptance figures and the list of areas **not** checked are in [the archive](../roadmap-archive.md#s-4ter). Open: DUP-01 criterion 16 (CardPuter launcher-grid before/after on hardware), DUP-02 board runs, DUP-05 board run.
 
 ## 4quater. No magic value in kernel or arch code — HIGH PRIORITY (2026-11-11)
 
-The rule (ADR 015, ADR 018) was written twice and not enforced; a check enforces it. Opened 2026-11-11 after three violations found in one hardware session (a display geometry matching no panel, a declared pin nothing drove, `DETENT_COUNTS 4` in arch code). The full argument, the MAGIC-01 gate design (`tools/dbt/magic.py`, four-clause guard rule, declared blind spots a-g) are in [the archive](project/roadmap-archive.md#s-4quater-a).
+The rule (ADR 015, ADR 018) was written twice and not enforced; a check enforces it. Opened 2026-11-11 after three violations found in one hardware session (a display geometry matching no panel, a declared pin nothing drove, `DETENT_COUNTS 4` in arch code). The full argument, the MAGIC-01 gate design (`tools/dbt/magic.py`, four-clause guard rule, declared blind spots a-g) are in [the archive](../roadmap-archive.md#s-4quater-a).
 
 Owed, each its own cycle:
-- **MAGIC-01** — DONE. `tools/dbt/magic.py` + `tools/dbt/tests/test_magic_literals.py`, carried by the pytest gate. A hardware-named `#define` with a constant value passes only under a `DUNEOS_*` guard that repeats the quantity and names every generator-known subsystem the literal names and is not a presence flag; the blind spots (a) to (g) are declared and tested. [detail](project/roadmap-archive.md#s-4quater-a)
-- **MAGIC-05** — **DELIVERED (host and build gates), board run open** (2026-12-14: battery reading 4192 mV vs 3864 mV earlier, needs a multimeter to judge) ([spec](specs/SPEC-magic-05-adc-calibrated-mv.md)), raised by MAGIC-01's first
+- **MAGIC-01** — DONE. `tools/dbt/magic.py` + `tools/dbt/tests/test_magic_literals.py`, carried by the pytest gate. A hardware-named `#define` with a constant value passes only under a `DUNEOS_*` guard that repeats the quantity and names every generator-known subsystem the literal names and is not a presence flag; the blind spots (a) to (g) are declared and tested. [detail](../roadmap-archive.md#s-4quater-a)
+- **MAGIC-05** — **DELIVERED (host and build gates), board run open** (2026-12-14: battery reading 4192 mV vs 3864 mV earlier, needs a multimeter to judge) ([spec](../../specs/SPEC-magic-05-adc-calibrated-mv.md)), raised by MAGIC-01's first
   run. `drv_battery_adc_simple.c` had `ADC_FULL_SCALE_MV 3100`, a linear
   full-scale valid only at 12 dB that skipped the per-chip eFuse calibration.
   Fixed: the HAL returns calibrated pin millivolts (`duneos_hal_adc_read_mv`,
@@ -421,11 +421,11 @@ Owed, each its own cycle:
   of reporting 0 mV. The waiver is removed from `tools/dbt/magic.py`
   (`WAIVER_COUNT` 14). Open: the LEG-37 CardPuter run (three boots, `battery`
   within ±50 mV of a multimeter on battery and on USB).
-- **MAGIC-02** — DONE (wired 2026-11-13, PR #21; confirmed on hardware 2026-12-07): `encoder.counts_per_detent` → `DUNEOS_ENCODER_COUNTS_PER_DETENT`; the T-Embed declares 2. [detail](project/roadmap-archive.md#s-4quater-b)
-- **MAGIC-03** — DONE (confirmed on hardware 2026-12-07): `encoder.glitch_filter_ns` → `DUNEOS_ENCODER_GLITCH_FILTER_NS`, T-Embed 5000 ns. [detail](project/roadmap-archive.md#s-4quater-b)
-- **MAGIC-04** — DONE: the carousel cap (`MAX_APPS 32`) is now visible (`DLOGW` once, trailing `+` on the count). [detail](project/roadmap-archive.md#s-4quater-b)
+- **MAGIC-02** — DONE (wired 2026-11-13, PR #21; confirmed on hardware 2026-12-07): `encoder.counts_per_detent` → `DUNEOS_ENCODER_COUNTS_PER_DETENT`; the T-Embed declares 2. [detail](../roadmap-archive.md#s-4quater-b)
+- **MAGIC-03** — DONE (confirmed on hardware 2026-12-07): `encoder.glitch_filter_ns` → `DUNEOS_ENCODER_GLITCH_FILTER_NS`, T-Embed 5000 ns. [detail](../roadmap-archive.md#s-4quater-b)
+- **MAGIC-04** — DONE: the carousel cap (`MAX_APPS 32`) is now visible (`DLOGW` once, trailing `+` on the count). [detail](../roadmap-archive.md#s-4quater-b)
 - [~] **ENC-01** — **code and host suite done, hardware runs open**
-  ([spec](specs/SPEC-enc-01-encoder-fast-rotation.md)). Fast rotation on the
+  ([spec](../../specs/SPEC-enc-01-encoder-fast-rotation.md)). Fast rotation on the
   t-embed jumped several items and sometimes moved against the knob. Root cause:
   the PCNT callback called `pcnt_unit_clear_count()` wherever the ISR found the
   counter — past the watch point under fast motion, or mid-bounce — so zero
@@ -454,7 +454,7 @@ Owed, each its own cycle:
   not merged. Once SAFE-01 lands, H2/H3 are re-run with `input` over
   jtag_shell and recorded here; this entry stays `[~]` until then.
 - [~] **ENC-02** — **method delivered, hardware runs open**
-  ([spec](specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md)). Not the
+  ([spec](../../specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md)). Not the
   ISR-safe push folded into ENC-01 above, which is unrelated. After ENC-01 the
   T-Embed still showed short fast CCW flicks and stray reversed steps (PO
   session 2026-12-11, `input` over jtag_shell, R = 24, D = 2):
@@ -567,7 +567,7 @@ Order (PO, 2026-12-08): 02 → 03 → 04 → 06 → 05 → 07 → 08.
   Ships in `t-embed-gfx` (flash) and `cardputer-full` (SD). Code and host tests done;
   board runs open.
   Sizes (`.text`+`.literal` 14202 B T-Embed / 14694 B CardPuter, `.bss` 60 B) and the 8 B `.text`
-  headroom rationale are in [the spec's Measurements](specs/SPEC-settings-01-settings-app.md#measurements).
+  headroom rationale are in [the spec's Measurements](../../specs/SPEC-settings-01-settings-app.md#measurements).
   - [ ] **AC9** — CardPuter: Up/Down, Enter opens, Esc back then exit; every panel reachable,
     Display width 240 / height 135, Input "keyboard: yes"; no clipped line — a 32-character
     SSID takes the rows under its key, split at the 29-column row. Not run.
@@ -591,13 +591,13 @@ Order (PO, 2026-12-08): 02 → 03 → 04 → 06 → 05 → 07 → 08.
     T-Embed build with 3 warnings** (unused parameter `c`, unused `gpio_set_out` and
     `open_spi_dev`); every display app on that board shows them, `wifi.dap` included.
 - [~] **SETTINGS-02 — persisted preferences + system theme**
-  ([spec](specs/SPEC-settings-02-persisted-preferences-theme.md),
-  [ADR 054](docs/adr/054-persisted-system-preferences.md)). `duneos_pref_get/set` in libdune
+  ([spec](../../specs/SPEC-settings-02-persisted-preferences-theme.md),
+  [ADR 054](../../docs/adr/054-persisted-system-preferences.md)). `duneos_pref_get/set` in libdune
   over `duneos_data_path()` (DATA-01), a `/data/settings/` prefs file, and a fallback when
   `/data` is absent; the `theme` key is the system-wide theme. Prerequisite of 04, 07, 08.
   Code and host gates done; board runs open (§6 "Pending board runs").
   Sizes (Settings `.text`+`.literal` 17990 B T-Embed / 18734 B CardPuter, `.bss` 64 B) and the
-  build method are in [the spec's Measurements](specs/SPEC-settings-02-persisted-preferences-theme.md#measurements).
+  build method are in [the spec's Measurements](../../specs/SPEC-settings-02-persisted-preferences-theme.md#measurements).
 
 - [~] **SETTINGS-03 — `board.info` grows up.** `/board.info` gains `version:` and
   `sd_slot`, `battery`, `wifi`, `backlight` on every board (kernel writes, bspgen emits
@@ -606,7 +606,7 @@ Order (PO, 2026-12-08): 02 → 03 → 04 → 06 → 05 → 07 → 08.
   <= 1024 B over SETTINGS-01, `.bss` <= 1024 B".
   Sizes (T-Embed `.text`+`.literal` 15838 B on `main` to 16342 B, +504 B; `.bss` 60 B) and the
   LEG-37 `write_board_info` frame (864 B, same as `main`; display-less frame not re-measured)
-  are in [the spec's Measurements](specs/SPEC-settings-03-board-info.md#measurements).
+  are in [the spec's Measurements](../../specs/SPEC-settings-03-board-info.md#measurements).
   - [ ] **Board run (a)** — CardPuter and T-Embed: `cat /board.info` shows `version: 0.5.0`
     and the four keys (CardPuter 1/1/1/1, T-Embed 1/1/1/1), and Settings → About shows the
     kernel version. Not run.
@@ -619,8 +619,8 @@ Order (PO, 2026-12-08): 02 → 03 → 04 → 06 → 05 → 07 → 08.
   - [ ] **LEG-37, `kincony-A16`** — the display-less boot path now writes more keys
     through the 128 B buffer; the board run is pending (§6 "Pending board runs").
 - [~] **SETTINGS-04 — backlight brightness**
-  ([spec](specs/SPEC-settings-04-backlight.md),
-  [ADR 056](docs/adr/056-backlight-brightness.md)). `/dev/backlight0` (FB bit, percent 0-100)
+  ([spec](../../specs/SPEC-settings-04-backlight.md),
+  [ADR 056](../../docs/adr/056-backlight-brightness.md)). `/dev/backlight0` (FB bit, percent 0-100)
   owns the BL line on every board with a `bl_pin`; `board.yaml` `display.backlight` selects
   `pwm` (LEDC behind `hal_pwm`, CardPuter), `pulse` (AW9364, T-Embed) or `switch`; wake restores
   the level. Settings → Brightness saves the `brightness` pref, splash re-applies it before the
@@ -635,7 +635,7 @@ Order (PO, 2026-12-08): 02 → 03 → 04 → 06 → 05 → 07 → 08.
   | lilygo-t-embed-cc1101 | settings | 18814 | 3205 | 0 | 64 |
   | lilygo-t-embed-cc1101 | splash | 7772 | 911 | 0 | 8 |
 - [~] **SETTINGS-05 — SD eject / format / card info / remount**
-  ([spec](specs/SPEC-settings-05-sd-card-panel.md), [ADR 055](docs/adr/055-sd-card-administration.md)),
+  ([spec](../../specs/SPEC-settings-05-sd-card-panel.md), [ADR 055](../../docs/adr/055-sd-card-administration.md)),
   refusing while fds are open and never freeing a shared SPI bus (the T-Embed's SD owns SPI2's
   init). A `/dev/sdctl` node with four ioctls (no export, ABI unchanged); a pure decision and a
   kernel-wide `/sd` handle ledger in `sd_admin.c`; MTP answers `Device_Busy` while an action runs;
@@ -644,16 +644,16 @@ Order (PO, 2026-12-08): 02 → 03 → 04 → 06 → 05 → 07 → 08.
   board run open (§6).
   - [x] **Follow-up (Q4) — format a card that cannot be mounted**: SDTOOL-01 below.
 - [~] **SDTOOL-01 — `sd`, a diskpart-like shell command, and FORMAT on an unmountable card**
-  ([spec](specs/SPEC-sdtool-01-sd-shell-command.md), [ADR 055 addendum](docs/adr/055-sd-card-administration.md)):
+  ([spec](../../specs/SPEC-sdtool-01-sd-shell-command.md), [ADR 055 addendum](../../docs/adr/055-sd-card-administration.md)):
   `sd info|eject|remount|format|check` in `apps_flash` of every CardPuter and T-Embed profile
   (recovery included), `SDCTL_STATE_UNMOUNTABLE`, `cluster_bytes`, an optional FORMAT label, and a
   FORMAT that brings up, formats and mounts a card that is present but not mounted. Code and host tests
   done (`test_sd_cli`, `test_sd_admin`, `test_settings_model`, `test_sd_admin_source.py`,
   `test_sd_bin_in_profiles.py`); board runs open (§6).
-- [~] **PSRAM-EXEC-01 — app code in PSRAM on the T-Embed** ([spec](specs/SPEC-psram-exec-01-study.md),
-  [ADR 057](docs/adr/057-app-code-in-psram.md)): `psram_app_exec: true`, the default on the T-Embed. Default-on board run passed 2026-12-16. Open (§6): a launcher median of 5 restarts, a like-for-like load-time table, and the LEG-37 run of the load path on `main_task`.
+- [~] **PSRAM-EXEC-01 — app code in PSRAM on the T-Embed** ([spec](../../specs/SPEC-psram-exec-01-study.md),
+  [ADR 057](../../docs/adr/057-app-code-in-psram.md)): `psram_app_exec: true`, the default on the T-Embed. Default-on board run passed 2026-12-16. Open (§6): a launcher median of 5 restarts, a like-for-like load-time table, and the LEG-37 run of the load path on `main_task`.
 - [~] **PROC-01 — `kill`, and the process tools in every image**
-  ([spec](specs/SPEC-proc-01-kill-ps.md)): `kill <name>...` stops running apps through
+  ([spec](../../specs/SPEC-proc-01-kill-ps.md)): `kill <name>...` stops running apps through
   `duneos_supervisor_stop_by_name` (same semantics as `stop`; no kernel change, ABI unchanged), and
   every profile that ships a shell lists `ps`, `kill`, `stop`, `services` and `start`
   (recovery profiles included). `dbt system check` refuses a shell profile without them
@@ -661,11 +661,11 @@ Order (PO, 2026-12-08): 02 → 03 → 04 → 06 → 05 → 07 → 08.
   `test_process_tools.py`); board run open (§6). Follow-up: add `ps`, `kill`, `stop`, `start` to the shell's
   `help` list once SHELL-BG-01 has landed.
 - [~] **SETTINGS-06 — time.** `settimeofday` export (`DUNEOS_PERM_TIME`, ABI 6), SNTP in
-  `wifi_daemon` (`sdk/net/sntp.c`, [ADR 053](docs/adr/053-wall-clock-sntp-in-userspace.md)):
+  `wifi_daemon` (`sdk/net/sntp.c`, [ADR 053](../../docs/adr/053-wall-clock-sntp-in-userspace.md)):
   delivered, board runs open on both boards (LEG-37).
   - [ ] timezone pref read by `ui_statusbar` + Settings → Time picker — needs SETTINGS-02.
-- [~] **SETTINGS-07 — input prefs** ([spec](specs/SPEC-settings-07-input-prefs.md),
-  [ADR 042](docs/adr/042-input-intents-in-the-sdk.md) amendment). `input.encoder_invert` (`1`
+- [~] **SETTINGS-07 — input prefs** ([spec](../../specs/SPEC-settings-07-input-prefs.md),
+  [ADR 042](../../docs/adr/042-input-intents-in-the-sdk.md) amendment). `input.encoder_invert` (`1`
   flips the wheel, relative to `reversed`) and `input.long_ms` (300-2000 ms, keys that already
   have `intent_long`), read by `duneos_input_open()` and applied by the pure
   `duneos_input_apply_prefs()`; any bad value falls back to the board. Settings → Input is
@@ -683,7 +683,7 @@ Order (PO, 2026-12-08): 02 → 03 → 04 → 06 → 05 → 07 → 08.
   | m5stack-cardputer | settings | 20086 | 3348 | 0 | 64 |
   | m5stack-cardputer | launcher | 20744 | 3434 | 0 | 11872 |
 - [~] **SETTINGS-08 — launcher wallpaper**
-  ([spec](specs/SPEC-settings-08-wallpaper.md), [ADR 054](docs/adr/054-persisted-system-preferences.md)
+  ([spec](../../specs/SPEC-settings-08-wallpaper.md), [ADR 054](../../docs/adr/054-persisted-system-preferences.md)
   addendum). The `wallpaper` pref (a bare file name under `/sd/share/wallpapers/`), `sdk/ui/ui_wallpaper.c`
   (resolve once, save, a streamed clipped draw: one row buffer on the stack, no `malloc`), an optional
   `bg_fn` hook on `ui_carousel_t`, the launcher drawing it behind the carousel on both screens (plain

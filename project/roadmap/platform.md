@@ -6,7 +6,7 @@ Phases 26, 27, 28, 28.5, 29 to 34 and M5CORE-01 of the former single-file `ROADM
 
 **Swapped with the former Phase 26 (native VFS).** Reason: the OSAL is a smaller API surface, unblocks `dbt sim` sooner, validates the abstraction on 2 Espressif arches (Phase 28) before the riskier VFS rewrite, and provides the primitives (mutex, sem) the native VFS will use in Phase 27.
 
-**Status: IN PROGRESS — the OSAL seam and the staged ABI migration (S1–S4) are all merged and board-validated ([ADR 050](docs/adr/050-osal-boundary.md); OSAL-01, `specs/SPEC-osal-s1-seam.md`). The core purge of `freertos/*.h` and `esp_heap_caps.h` (OSAL-02) is landed in code and waits on its two-board hardware run; the app libc (OSAL-03) is delivered on the host gates and waits on its board run; WiFi-blob confinement (OSAL-04) passed its two-board run (2026-12-17) — see "Associated migrations".** Delivered as 4 independently-mergeable stages, risk rising last:
+**Status: IN PROGRESS — the OSAL seam and the staged ABI migration (S1–S4) are all merged and board-validated ([ADR 050](../../docs/adr/050-osal-boundary.md); OSAL-01, `specs/SPEC-osal-s1-seam.md`). The core purge of `freertos/*.h` and `esp_heap_caps.h` (OSAL-02) is landed in code and waits on its two-board hardware run; the app libc (OSAL-03) is delivered on the host gates and waits on its board run; WiFi-blob confinement (OSAL-04) passed its two-board run (2026-12-17) — see "Associated migrations".** Delivered as 4 independently-mergeable stages, risk rising last:
 - **S1 — Introduce the seam (merged).** `duneos/osal.h` + `osal_freertos.c` as thin pass-throughs, wired into the kernel build; nothing calls them yet (dead-but-compiled). No ABI bump. Proves AC1 (header parses standalone), AC2 (cardputer `idf.py build` clean), AC8 (`pytest` green).
 - **S2 — Route the core through OSAL (merged).** task.c, supervisor.c, init.c, klog.c, vfs_dev.c, vfs_tmp.c and loader.c's mutex call OSAL; direct primitives removed from those files (AC3 grep empty). Signatures still `esp_err_t`. No ABI bump (still 3). osal.h gained ISR critical-section wrappers (`osal_critical_enter_isr`/`_exit_isr`) for vfs_dev's select-notify ISR. CI builds all 4 boards + qemu-smoke were the S2 gate; host-side AC3 grep and AC8 pytest passed.
 - **S3 — Migrate the 6 public signatures + ABI bump (merged; both boards validated).** `task.h` (1: `duneos_task_create`) and `supervisor.h` (5: `duneos_load_fn_t`, `duneos_run_fn_t`, `duneos_supervisor_init`, `_launch`, `_launch_policy`) → `int`/-errno, `esp_err.h` dropped from both headers, loader's `duneos_loader_load`/`duneos_loader_run` and every core caller (supervisor.c, init.c, api.c, symbols.c) converted, api.c dispatch-table casts removed, `DUNEOS_ABI_VERSION` 3→4 (`0.4.0`). _(detail: the spec's "Roadmap record")_
@@ -28,20 +28,20 @@ Abstract FreeRTOS behind a clean interface. **DuneOS does not reimplement a sche
 > Phase 26 is "code-core complete" once the LEG-37 two-board run of OSAL-02 passes.
 
 - [x] **`task.h`, `supervisor.h`**: public `esp_err_t` signatures migrated → `int` (-errno) in S3; `esp_err.h` dropped from both headers.
-- [x] **`supervisor.c`, `task.c`, `symbols.c`, `klog.c`, `api.c`** — done in OSAL-02. `vApplicationStackOverflowHook` now lives in `osal_freertos.c` and calls the supervisor's handler through `osal_set_stack_overflow_handler` [detail](project/roadmap-archive.md#r-025)
-- [x] **`esp_rom_printf` → `osal_panic_print()`**: done — `supervisor.c` and `loader.c` no longer call `esp_rom_printf` [detail](project/roadmap-archive.md#r-026)
+- [x] **`supervisor.c`, `task.c`, `symbols.c`, `klog.c`, `api.c`** — done in OSAL-02. `vApplicationStackOverflowHook` now lives in `osal_freertos.c` and calls the supervisor's handler through `osal_set_stack_overflow_handler` [detail](../roadmap-archive.md#r-025)
+- [x] **`esp_rom_printf` → `osal_panic_print()`**: done — `supervisor.c` and `loader.c` no longer call `esp_rom_printf` [detail](../roadmap-archive.md#r-026)
 - [x] **`vfs_dev.c`, `vfs_tmp.c`** — done in OSAL-02. Note: `esp_vfs.h` stays, Phase 27 removes it.
-- [x] **`drv_fb_st7789.c`**: PSRAM framebuffer through `osal_mem_alloc(size, OSAL_MEM_EXTERNAL)`, its lock an `osal_mutex_t`. [detail](project/roadmap-archive.md#r-027)
+- [x] **`drv_fb_st7789.c`**: PSRAM framebuffer through `osal_mem_alloc(size, OSAL_MEM_EXTERNAL)`, its lock an `osal_mutex_t`. [detail](../roadmap-archive.md#r-027)
 - [x] **`duneos_loader/src/loader.c`** — heap part done: app data pool → `OSAL_MEM_EXTERNAL` then `OSAL_MEM_INTERNAL`, ESP32 staging scratch → internal, exec pool → `osal_mem_aligned_alloc(…, OSAL_MEM_EXEC)`.
 - [ ] **`loader.c` — `soc/soc.h`**: memory map constants (used by the internal range checks). Decision: (a) expose the ranges through a new `duneos_memmap_t` struct provided by arch.cmake (preferred), or (b) an arch-specific mini-header `hal_memmap.h`. To be settled at the start of the phase. Concerns only `loader.c` today.
 - [x] **Reword the `task.h:8-10` comment** "FreeRTOS abstraction" → "OSAL abstraction".
 - [x] **OSAL-02 board gate (LEG-37)** — board run 1, 2026-12-14 (main `fc8c2e7`): CardPuter and T-Embed, no leak, no canary/WDT.
 
-**Libc prerequisite — PicoLibc in `third_party/`** ([ADR 063](docs/adr/063-app-libc-vendored-picolibc.md), OSAL-03, `specs/SPEC-osal-03-picolibc.md`):
+**Libc prerequisite — PicoLibc in `third_party/`** ([ADR 063](../../docs/adr/063-app-libc-vendored-picolibc.md), OSAL-03, `specs/SPEC-osal-03-picolibc.md`):
 
 The kernel's libc stays `esp_libc`'s PicoLibc on ESP-IDF targets. Bundling PicoLibc for the kernel is the trigger point for the first target with no SDK libc (the Linux simulator, Phase 29); the apps' libc does not wait for it.
 
-- [x] **`third_party/picolibc`**: git submodule at the tag `1.8.10`, unpatched upstream (the same strategy as cJSON/LittleFS). [detail](project/roadmap-archive.md#r-028)
+- [x] **`third_party/picolibc`**: git submodule at the tag `1.8.10`, unpatched upstream (the same strategy as cJSON/LittleFS). [detail](../roadmap-archive.md#r-028)
 - [x] **`tools/dbt/toolchain/esp_idf.py`**: the app include path is the vendored tree, not the toolchain's.
 - [x] **Layout and TLS gates**: `dbt libc-layout` keeps every libc type and value that crosses `duneos_api_t` equal between the app and kernel headers; `dbt build` refuses an app that carries TLS.
 - [ ] **Kernel libc from `third_party/picolibc`** on targets whose SDK ships none (Phase 28.5/29).
@@ -51,7 +51,7 @@ The kernel's libc stays `esp_libc`'s PicoLibc on ESP-IDF targets. Bundling PicoL
 
 ### Phase 27 — VFS rework and network stabilisation
 
-**Status: IN PROGRESS.** Merged 2026-12-16/17, board runs passed on both boards: **N4** (#204, `poll()` on `/dev`, `vfs.h` → `int`/-errno, ABI 8) and the native VFS stages S0 (#208), S1 (#210), S2 (#211) and S4 (#214). Delivered on host and build gates, board run pending (§6): VFS stage S3 (sockets are native fds) with the lwIP seam of the decision below. S5 (purge of `esp_vfs`) is delivered on host and build gates too. **N3** (#202, the kernel owns the WiFi `struct netif`) is done, board run passed 2026-12-17. The lwIP decision was taken 2026-12-17 ([spec](specs/SPEC-net-lwip-01-stack-decision.md), option A, [ADR 013](docs/adr/013-network-architecture.md) addendum): `third_party/lwip` is vendored at the first non-ESP-IDF target, not in this phase.
+**Status: IN PROGRESS.** Merged 2026-12-16/17, board runs passed on both boards: **N4** (#204, `poll()` on `/dev`, `vfs.h` → `int`/-errno, ABI 8) and the native VFS stages S0 (#208), S1 (#210), S2 (#211) and S4 (#214). Delivered on host and build gates, board run pending (§6): VFS stage S3 (sockets are native fds) with the lwIP seam of the decision below. S5 (purge of `esp_vfs`) is delivered on host and build gates too. **N3** (#202, the kernel owns the WiFi `struct netif`) is done, board run passed 2026-12-17. The lwIP decision was taken 2026-12-17 ([spec](../../specs/SPEC-net-lwip-01-stack-decision.md), option A, [ADR 013](../../docs/adr/013-network-architecture.md) addendum): `third_party/lwip` is vendored at the first non-ESP-IDF target, not in this phase.
 
 **Swapped with the former Phase 27 (OSAL).** Reason: see Phase 26. The native VFS needs the OSAL primitives (a mutex for the VFS global structures, a sem for the `poll`/`select` wait queues), so it cannot be written before.
 
@@ -62,11 +62,11 @@ Prepare the network stack before facing the WiFi decoupling. **API frozen by ADR
 - [ ] **`vfs.c` SD init**: replace `driver/spi_master.h` + `driver/gpio.h` (the SD card's SPI bus init) with `hal_spi.h` + `hal_gpio.h` — the implementations already exist, migration only.
 - [ ] **`display/st7789_hw.c/.h`**: replace `driver/spi_master.h` with `hal_spi.h` — `spi_device_handle_t` types encapsulated in the implementation, the public header purged of `esp_err.h`.
 
-**Network architecture** — frozen by [ADR 013](docs/adr/013-network-architecture.md): POSIX sockets + lwIP (ESP-IDF's on ESP-IDF targets, vendored at the first non-ESP-IDF target, addendum 2026-12-17) + a per-medium HAL (`hal_wifi.h` ≠ `hal_eth.h`) + lwIP's `struct netif` directly as the registry. No `duneos_netif_t` wrapper. No `esp_netif`.
+**Network architecture** — frozen by [ADR 013](../../docs/adr/013-network-architecture.md): POSIX sockets + lwIP (ESP-IDF's on ESP-IDF targets, vendored at the first non-ESP-IDF target, addendum 2026-12-17) + a per-medium HAL (`hal_wifi.h` ≠ `hal_eth.h`) + lwIP's `struct netif` directly as the registry. No `duneos_netif_t` wrapper. No `esp_netif`.
 
-**lwIP** — decided 2026-12-17 (owner, option A of [`specs/SPEC-net-lwip-01-stack-decision.md`](specs/SPEC-net-lwip-01-stack-decision.md), ADR 013 addendum): ESP-IDF's lwIP on ESP-IDF targets behind a narrow seam; upstream lwIP vendored when the first non-ESP-IDF target arrives.
+**lwIP** — decided 2026-12-17 (owner, option A of [`specs/SPEC-net-lwip-01-stack-decision.md`](../../specs/SPEC-net-lwip-01-stack-decision.md), ADR 013 addendum): ESP-IDF's lwIP on ESP-IDF targets behind a narrow seam; upstream lwIP vendored when the first non-ESP-IDF target arrives.
 
-- [x] **The decision and the seam it needs under every option** (P1-P5), delivered on host and build gates with S3: the ADR 013 addendum (options, the retained one, the trigger, the options record) [detail](project/roadmap-archive.md#r-029)
+- [x] **The decision and the seam it needs under every option** (P1-P5), delivered on host and build gates with S3: the ADR 013 addendum (options, the retained one, the trigger, the options record) [detail](../roadmap-archive.md#r-029)
 - [ ] NET-ETH-01 (P6): plain-ESP32 Ethernet off `esp_netif` onto a kernel-owned `struct netif`. A separate slice, with its own board run on the kincony-A16.
 - [ ] **Moved to the first non-ESP-IDF phase (Phase 29 or the host simulator)**: the `third_party/lwip` git submodule (the 2.2.x line matching ESP-IDF's base, a DuneOS `sys_arch` on the OSAL, the options record as its configuration), and `tools/dbt/toolchain/esp_idf.py` linking it explicitly instead of the `lwip` component.
 
@@ -74,7 +74,7 @@ Prepare the network stack before facing the WiFi decoupling. **API frozen by ADR
 
 - [x] **`kernel/duneos_kernel/include/duneos/hal_wifi.h`**: pure C interface — `hal_wifi_init/scan/connect_sta/disconnect/start_ap/get_rssi/set_event_cb` + `hal_wifi_tx_packet` + an RX callback. _(detail: the spec's "Roadmap record")_
 - [x] **`kernel/duneos_kernel/include/duneos/hal_eth.h`**: MAC control — `hal_eth_init/tx/set_rx_cb/get_stats`. **Exists**, implemented in `arch/xtensa_esp32/hal/hal_eth.c` by the kincony-A16 board work — see the RMII bullet below, which already said so. Its backend is still `esp_netif` + esp_eth; **what remains in this phase is the rewrite onto vendored lwIP + `struct netif`, not the header.**
-- [x] **`kernel/duneos_kernel/include/duneos/hal_phy.h`**: MDIO abstraction — `hal_phy_read/write/get_link`. [detail](project/roadmap-archive.md#r-030)
+- [x] **`kernel/duneos_kernel/include/duneos/hal_phy.h`**: MDIO abstraction — `hal_phy_read/write/get_link`. [detail](../roadmap-archive.md#r-030)
 - [x] **`arch/xtensa_esp32s3/hal/hal_wifi.c`**: wraps esp_wifi + esp_event as the ESP-IDF backend. **N1 (2026-12): landed with the header above, dead-but-compiled.**
 
 **Link-layer drivers**:
@@ -92,33 +92,33 @@ Prepare the network stack before facing the WiFi decoupling. **API frozen by ADR
 - [x] **`vfs.h`**: the 7 public `esp_err_t` signatures are `int` (-errno) since N4 (ABI 8); `esp_vfs` stays underneath until the native VFS. Board run passed 2026-12-17.
 - [~] **Native `duneos_vfs`** (S0-S5 delivered; S3 and S5 board runs pending, §6): `esp_vfs` replaced by native backends; `poll()`/`select()` and sockets wait on queues built on `osal_sem`.
   - [x] **S0, S1** (`specs/SPEC-vfs-native-01.md`, ADR 062): the pure core, then one dispatch point over an `esp_vfs` passthrough. S1 board run 2026-12-17 (main after #210, both boards): R1 boot (`VFS ready` with `/data /sd /tmp /dev`; boot stack peak CardPuter 4436/5632 B, T-Embed 4440/5632 B; internal free CardPuter 134748 B, T-Embed 233891 B), R2 files (`ls`, `/tmp` and `/sd` write/read/rm, 3-stage pipeline, `df`), R3 `poll_smoke` killed while blocked stops cleanly, R4 10 kill/relaunch cycles of launcher/settings/wifiscan, R6 `sd` eject/remount and an MTP 300 KB round trip with an identical md5: all passed, 0 alerts in klog.
-  - [x] **S2** (`/dev` and `/tmp` native; `select`/`poll` on the native wait queues): merged (#211), board run passed 2026-12-17 (§6). [detail](project/roadmap-archive.md#r-031)
-  - [x] **S4** (LittleFS and FatFS native; `joltwallet/littlefs` removed): merged (#214), board runs passed 2026-12-17 (§6). [detail](project/roadmap-archive.md#r-032)
-  - [x] **S5** (purge; [ADR 062](docs/adr/062-native-vfs.md) S5): nothing under `kernel/`, `arch/` or `main/` registers with or includes `esp_vfs` (`test_esp_vfs_allowlist.py`), `CONFIG_VFS_MAX_COUNT` 12 to 4 (measured: 3 on every bench board), `struct dirent`/`stat`/`fd_set` pinned (`vfs_abi_freeze.c`); ABI unchanged. The console passthrough stays (Phase 28.5). Board run passed on both boards 2026-12-18 (§6).
-  - [~] **S3** (sockets as native fds, [ADR 062](docs/adr/062-native-vfs.md) S3): `socket()`/`accept()` return native fds, socket I/O reaches lwIP from one file (`vfs/vfs_socket.c`), and one `select()`/`poll()` waits on devices and sockets together (read and write readiness) on the native wait queues, woken by lwIP's netconn callback, never by a poll loop. lwIP's `esp_vfs` registration is wrapped to nothing in `arch/`. Host and build gates (`test_vfs_socket`, `test_lwip_confinement.py`, `test_socket_abi_freeze.py`, `test_lwip_options.py`); no ABI change. Board runs R1, R3, R4, R5 and AC19 passed on both boards 2026-12-18; AC17 (a client killed mid-connection) still open (§6).
+  - [x] **S2** (`/dev` and `/tmp` native; `select`/`poll` on the native wait queues): merged (#211), board run passed 2026-12-17 (§6). [detail](../roadmap-archive.md#r-031)
+  - [x] **S4** (LittleFS and FatFS native; `joltwallet/littlefs` removed): merged (#214), board runs passed 2026-12-17 (§6). [detail](../roadmap-archive.md#r-032)
+  - [x] **S5** (purge; [ADR 062](../../docs/adr/062-native-vfs.md) S5): nothing under `kernel/`, `arch/` or `main/` registers with or includes `esp_vfs` (`test_esp_vfs_allowlist.py`), `CONFIG_VFS_MAX_COUNT` 12 to 4 (measured: 3 on every bench board), `struct dirent`/`stat`/`fd_set` pinned (`vfs_abi_freeze.c`); ABI unchanged. The console passthrough stays (Phase 28.5). Board run passed on both boards 2026-12-18 (§6).
+  - [~] **S3** (sockets as native fds, [ADR 062](../../docs/adr/062-native-vfs.md) S3): `socket()`/`accept()` return native fds, socket I/O reaches lwIP from one file (`vfs/vfs_socket.c`), and one `select()`/`poll()` waits on devices and sockets together (read and write readiness) on the native wait queues, woken by lwIP's netconn callback, never by a poll loop. lwIP's `esp_vfs` registration is wrapped to nothing in `arch/`. Host and build gates (`test_vfs_socket`, `test_lwip_confinement.py`, `test_socket_abi_freeze.py`, `test_lwip_options.py`); no ABI change. Board runs R1, R3, R4, R5 and AC19 passed on both boards 2026-12-18; AC17 (a client killed mid-connection) still open (§6).
 - [~] **VFS sockets**: delivered as VFS-NATIVE-01 S3 (sockets are native fds, one `select()`/`poll()` over devices and sockets, board run pending, §6); `hal_net.h` and the other network items below are separate.
-- [x] **Userspace GPIO IRQ**: `GPIOCHIP_SET_IRQ` **delivered 2026-06-06** (2026 sprint) [detail](project/roadmap-archive.md#r-033)
+- [x] **Userspace GPIO IRQ**: `GPIOCHIP_SET_IRQ` **delivered 2026-06-06** (2026 sprint) [detail](../roadmap-archive.md#r-033)
 
 **RMII Ethernet** (optional, depends on the availability of a target board):
 
-- [x] **ESP32 MAC (not the S3)**: the **kincony-A16** reference board delivered (`feature/kincony-a16`). [detail](project/roadmap-archive.md#r-034)
+- [x] **ESP32 MAC (not the S3)**: the **kincony-A16** reference board delivered (`feature/kincony-a16`). [detail](../roadmap-archive.md#r-034)
 - [ ] **Gap: `duneos_netif_wait_ip()` does not cover Ethernet.** The current implementation (`drv_wifi.c`) only listens to the WiFi event group; an `IP_EVENT_ETH_GOT_IP` does not wake the waiters. An app blocking on "network up" through that API therefore does not see the eth (workaround: query `/dev/eth0` / `duneos_eth_get_info`). The clean fix is the `wait_ip` reimplementation on top of the `struct netif` flags above; in the interim, have `hal_eth.c`'s `IP_EVENT` handler signal the same event group.
 
 ---
 
 ### M5CORE-01 — the M5Stack Core as a board
 
-- [~] **The M5Stack Core** ([spec](specs/SPEC-m5core-01-board.md)): a plain ESP32 (16 MB flash, no PSRAM, 320x240 ILI9342C on SPI3, buttons A/B/C, IP5306 battery, MPU9250), image `m5stack-core-default`, shell on the CP2104 port. Four board keys came with it: `display.invert`, `hold_low_pins`, `buttons[].pull_up` and `imu` (the capability `imu` emits the chip's bus and address; the IMU library and the M5Bala balancing app are BALA-01). Delivered on the host and build gates; board runs open (§6 "Pending board runs"). No ABI bump.
+- [~] **The M5Stack Core** ([spec](../../specs/SPEC-m5core-01-board.md)): a plain ESP32 (16 MB flash, no PSRAM, 320x240 ILI9342C on SPI3, buttons A/B/C, IP5306 battery, MPU9250), image `m5stack-core-default`, shell on the CP2104 port. Four board keys came with it: `display.invert`, `hold_low_pins`, `buttons[].pull_up` and `imu` (the capability `imu` emits the chip's bus and address; the IMU library and the M5Bala balancing app are BALA-01). Delivered on the host and build gates; board runs open (§6 "Pending board runs"). No ABI bump.
 
 ### Phase 28 — Espressif RISC-V ports: ESP32-C6 + ESP32-P4
 
-**Depends on the Finished Xtensa product milestone** (above), which since 2026-12-17 includes the POSIX section, the end of Phases 26 and 27 and Phase 28.5: it opens when that milestone's port inventory is complete, and that inventory ([`project/port-inventory.md`](project/port-inventory.md)) is its plan.
+**Depends on the Finished Xtensa product milestone** (above), which since 2026-12-17 includes the POSIX section, the end of Phases 26 and 27 and Phase 28.5: it opens when that milestone's port inventory is complete, and that inventory ([`project/port-inventory.md`](../port-inventory.md)) is its plan.
 
 **Goal: validate that `arch/*/arch.cmake` really works on a second ISA.** The ESP32-C6 and ESP32-P4 are RISC-V but stay under ESP-IDF — same build system, new arch. If something breaks, it is a gap in the abstraction, not in the tooling.
 
 **Unifying the `arch.cmake` guards** — foundations laid in Phase 24, what remains is the non-ESP-IDF use:
 
-- [x] **`DUNEOS_ARCH` variable introduced**: the triple guard (`CONFIG_IDF_TARGET_ARCH_XTENSA` + `IDF_TARGET_ARCH` + `DUNEOS_ARCH`) is already in place in `arch/xtensa_esp32s3/arch.cmake`. [detail](project/roadmap-archive.md#r-037)
+- [x] **`DUNEOS_ARCH` variable introduced**: the triple guard (`CONFIG_IDF_TARGET_ARCH_XTENSA` + `IDF_TARGET_ARCH` + `DUNEOS_ARCH`) is already in place in `arch/xtensa_esp32s3/arch.cmake`. [detail](../roadmap-archive.md#r-037)
 - [ ] **Check the guard outside ESP-IDF**: test that a non-ESP-IDF toolchain plugin (Phase 29) can indeed activate an arch by setting only `DUNEOS_ARCH=<value>` before the configure step.
 
 **Prerequisite: modularise the loader AND the exception handler (debt inherited from Phase 24)** — blocking before adding a second arch, otherwise all the ISA-specific code gets duplicated:
@@ -132,22 +132,22 @@ Prepare the network stack before facing the WiFi decoupling. **API frozen by ADR
 
 **ESP32-C6 (RISC-V, RV32IMC)** — the RISC-V arch is then trivial to add because loader.c has been neutralised:
 
-- [x] **`arch/riscv32/arch.cmake`** (PORT-P4-01, [ADR 074](docs/adr/072-riscv32-arch-layer.md)): the three-signal guard; it compiles the portable HAL files of `arch/xtensa_esp32s3/hal/` (a later rename) and `reloc/loader_reloc_riscv.c`.
-- [x] **`arch/riscv32/reloc/loader_reloc_riscv.c`**: the RISC-V relocation arithmetic, extracted from `loader.c` and host-tested (`test_reloc_riscv`) [detail](project/roadmap-archive.md#r-038)
+- [x] **`arch/riscv32/arch.cmake`** (PORT-P4-01, [ADR 074](../../docs/adr/072-riscv32-arch-layer.md)): the three-signal guard; it compiles the portable HAL files of `arch/xtensa_esp32s3/hal/` (a later rename) and `reloc/loader_reloc_riscv.c`.
+- [x] **`arch/riscv32/reloc/loader_reloc_riscv.c`**: the RISC-V relocation arithmetic, extracted from `loader.c` and host-tested (`test_reloc_riscv`) [detail](../roadmap-archive.md#r-038)
 - [ ] **`arch/riscv32/hal/hal_*.c`**: none needed by the P4 (the ESP-IDF peripheral APIs are shared); the C6 ADC may need one.
 - [x] **`tools/dbt/toolchain/esp_idf.py`** finds `riscv32-esp-elf-gcc` and `buildall` builds RISC-V apps; LEG-24 closed.
 - [ ] **`boards/esp32c6-devkitc/board.yaml`** + `bspgen`: the RISC-V reference board.
 
 **ESP32-P4 (RISC-V RV32IMA, dual-core HP + LP)** — added without a new architecture:
 
-- [~] **PORT-P4-01, the Guition JC4880P443C headless slice** ([spec](specs/SPEC-port-p4-01-guition-headless.md); the vendor spells it P443C, early press P433C). Delivered: `boards/guition-jc4880p443c`, bspgen `psram_type: hex` and `chip_rev_min`, the P4 kernel and `buildall`, two devkits in CI. Board run 2026-12-18 (§6): R1-R3, R5-R7 passed, R4 not met (no SD). It fixed `.sdata`/`.sbss` in RISC-V apps (`-msmall-data-limit=0`) and set `main_task_stack: 5120`. Opened before the Xtensa milestone closed (owner).
-- [~] **PORT-P4-02, SD card on the Guition over SDMMC slot 0, 4-bit** ([spec](specs/SPEC-port-p4-02-sdmmc.md)): `sd_card: {interface: sdmmc, ...}` in bspgen (P4, LDO 4 at 3.3 V), the legacy SDMMC host in `vfs.c` behind the board's `DUNEOS_SD_SDMMC`, every command under the SD lock and `sd/xfer`, slot rebuilt per card, dead mount replaced on remount. SPI path and Xtensa unchanged. Hot-pull run open (§6).
+- [~] **PORT-P4-01, the Guition JC4880P443C headless slice** ([spec](../../specs/SPEC-port-p4-01-guition-headless.md); the vendor spells it P443C, early press P433C). Delivered: `boards/guition-jc4880p443c`, bspgen `psram_type: hex` and `chip_rev_min`, the P4 kernel and `buildall`, two devkits in CI. Board run 2026-12-18 (§6): R1-R3, R5-R7 passed, R4 not met (no SD). It fixed `.sdata`/`.sbss` in RISC-V apps (`-msmall-data-limit=0`) and set `main_task_stack: 5120`. Opened before the Xtensa milestone closed (owner).
+- [~] **PORT-P4-02, SD card on the Guition over SDMMC slot 0, 4-bit** ([spec](../../specs/SPEC-port-p4-02-sdmmc.md)): `sd_card: {interface: sdmmc, ...}` in bspgen (P4, LDO 4 at 3.3 V), the legacy SDMMC host in `vfs.c` behind the board's `DUNEOS_SD_SDMMC`, every command under the SD lock and `sd/xfer`, slot rebuilt per card, dead mount replaced on remount. SPI path and Xtensa unchanged. Hot-pull run open (§6).
 - [ ] **hal_sd.h**: the SD host (SPI and SDMMC) sits in `vfs.c` as direct ESP-IDF use; a port outside ESP-IDF (Phase 29) needs it behind a HAL interface.
-- [~] **PORT-P4-05** ([spec](specs/SPEC-port-p4-05-wifi.md)): Guition WiFi, board run passed.
-- [~] **PORT-P4-09** ([spec](specs/SPEC-port-p4-09-audio.md)): Guition audio, headless board run passed 2026-12-19; owner listening checks H1-H3 pending (§6).
-- [~] **PORT-P4-10, companion firmware, Guition C6 first** ([spec](specs/SPEC-port-p4-10-companion-firmware.md), [ADR 076](docs/adr/076-companion-firmware.md)): `companions:`, `firmware/catalogue.yaml`, `/dev/companion<N>`, `fwupd`, `dbt companion`. Runs open (§6).
-- [~] **PORT-P4-03, Guition MIPI-DSI display** ([spec](specs/SPEC-port-p4-03-dsi-display.md), [ADR 075](docs/adr/075-mipi-dsi-framebuffer-and-wide-screens.md)): portrait 480x800 `/dev/fb0`, rotation 0, vsync-flipped DPI buffers; scale by short side; libgfx/ui past 320 px. Gates done, board run open (§6). Open: panel sleep, `shot`, a runtime orientation switch (apps re-read `FB_GET_INFO`).
-- [x] **PORT-P4-08, P4 apps are hard-float** ([spec](specs/SPEC-port-p4-08-hardfloat.md), [ADR 072](docs/adr/072-riscv32-arch-layer.md) decision 4): `-mabi=ilp32f` from the cpu's ISA string, float ABI checked at build and load, the four branch relocations applied, `math.h` linkable (float-only `*f` code on the P4), FPU save area in the stack size, app `test_float`. Gates done, Xtensa bytes unchanged, board run passed (§6). No ABI bump.
+- [~] **PORT-P4-05** ([spec](../../specs/SPEC-port-p4-05-wifi.md)): Guition WiFi, board run passed.
+- [~] **PORT-P4-09** ([spec](../../specs/SPEC-port-p4-09-audio.md)): Guition audio, headless board run passed 2026-12-19; owner listening checks H1-H3 pending (§6).
+- [~] **PORT-P4-10, companion firmware, Guition C6 first** ([spec](../../specs/SPEC-port-p4-10-companion-firmware.md), [ADR 076](../../docs/adr/076-companion-firmware.md)): `companions:`, `firmware/catalogue.yaml`, `/dev/companion<N>`, `fwupd`, `dbt companion`. Runs open (§6).
+- [~] **PORT-P4-03, Guition MIPI-DSI display** ([spec](../../specs/SPEC-port-p4-03-dsi-display.md), [ADR 075](../../docs/adr/075-mipi-dsi-framebuffer-and-wide-screens.md)): portrait 480x800 `/dev/fb0`, rotation 0, vsync-flipped DPI buffers; scale by short side; libgfx/ui past 320 px. Gates done, board run open (§6). Open: panel sleep, `shot`, a runtime orientation switch (apps re-read `FB_GET_INFO`).
+- [x] **PORT-P4-08, P4 apps are hard-float** ([spec](../../specs/SPEC-port-p4-08-hardfloat.md), [ADR 072](../../docs/adr/072-riscv32-arch-layer.md) decision 4): `-mabi=ilp32f` from the cpu's ISA string, float ABI checked at build and load, the four branch relocations applied, `math.h` linkable (float-only `*f` code on the P4), FPU save area in the stack size, app `test_float`. Gates done, Xtensa bytes unchanged, board run passed (§6). No ABI bump.
 - [ ] **Next slices, from the driver gap**: GT911 touch; battery on GPIO53; USB HS OTG; app crash containment on RISC-V; the C6 reference board.
 - [ ] **Smoke test**: a RISC-V `hello_world.dap` on the C6 and the P4. The loader must reject an Xtensa `.dap` with a clear message.
 
@@ -161,22 +161,22 @@ Prepare the network stack before facing the WiFi decoupling. **API frozen by ADR
 
 **Front 1 — Entry point split (`main/` → `kernel/duneos_boot/` + `platform/<sdk>/`):**
 
-- [x] **The SDK-agnostic boot** is `kernel/duneos_boot/duneos_boot.c`, `void duneos_boot_run(void)`: the 16 steps of the old `main.c`, no SDK header, the SDK reached through `duneos/platform.h` (four hooks). [detail](project/roadmap-archive.md#r-039)
+- [x] **The SDK-agnostic boot** is `kernel/duneos_boot/duneos_boot.c`, `void duneos_boot_run(void)`: the 16 steps of the old `main.c`, no SDK header, the SDK reached through `duneos/platform.h` (four hooks). [detail](../roadmap-archive.md#r-039)
 - [x] **`platform/esp_idf/duneos_entry/`**: `app_main()` calls `duneos_boot_run()`; `platform.c` holds the USB-Serial-JTAG console, the reset cause and the boot-stack size; `vfs_esp.c` is the console passthrough moved out of `kernel/` (ADR 065).
 - [x] **Entry for future ports**: the same shape under `platform/<sdk>/` (`int main(void) { duneos_boot_run(); }` on the pico-sdk); written with the first target (Phase 29).
 - [x] **`main/` removed.** Open: the board run (§6).
 
 **Front 2 — SDK-agnostic build root:**
 
-- [x] **Root `CMakeLists.txt`** reads `board.yaml`'s `sdk:` (default `esp-idf`) and includes `platform/<sdk>/setup.cmake` before `project()` [detail](project/roadmap-archive.md#r-040)
+- [x] **Root `CMakeLists.txt`** reads `board.yaml`'s `sdk:` (default `esp-idf`) and includes `platform/<sdk>/setup.cmake` before `project()` [detail](../roadmap-archive.md#r-040)
 - [x] **Root `sdkconfig.defaults`** is labelled at the top as the ESP-IDF Kconfig fragment, consumed only for `sdk: esp-idf`; its two overlays are applied by `platform/esp_idf/setup.cmake`.
 
 **Front 3 — dbt audit findings:**
 
-- [x] **`tools/dbt/setup.py`** (61 ESP-IDF references): it is an IDF install wizard (clone esp-idf, install.sh, export.sh, find_idf_root, build_idf_env, etc.). [detail](project/roadmap-archive.md#r-041)
-- [x] **`tools/dbt/tui.py`** (51 references): hardcoded labels `"ESP-IDF v6.0.x"`, `"IDF v6"`, `"echo ~/esp/esp-idf > .duneos_idf"`. [detail](project/roadmap-archive.md#r-042)
-- [x] **`tools/dbt/flashimg.py`** (12 references): `_find_esptool()` + a direct esptool call to flash the sysbin partition. [detail](project/roadmap-archive.md#r-043)
-- [x] **`tools/dbt/kernel.py`** (4 references): clean usage through `plugin.find_toolchain_root()` but writes `.duneos_idf` hardcoded (`_IDF_FILE.write_text(...)`). [detail](project/roadmap-archive.md#r-044)
+- [x] **`tools/dbt/setup.py`** (61 ESP-IDF references): it is an IDF install wizard (clone esp-idf, install.sh, export.sh, find_idf_root, build_idf_env, etc.). [detail](../roadmap-archive.md#r-041)
+- [x] **`tools/dbt/tui.py`** (51 references): hardcoded labels `"ESP-IDF v6.0.x"`, `"IDF v6"`, `"echo ~/esp/esp-idf > .duneos_idf"`. [detail](../roadmap-archive.md#r-042)
+- [x] **`tools/dbt/flashimg.py`** (12 references): `_find_esptool()` + a direct esptool call to flash the sysbin partition. [detail](../roadmap-archive.md#r-043)
+- [x] **`tools/dbt/kernel.py`** (4 references): clean usage through `plugin.find_toolchain_root()` but writes `.duneos_idf` hardcoded (`_IDF_FILE.write_text(...)`). [detail](../roadmap-archive.md#r-044)
 - [x] **`tools/dbt/cli.py`** (2 references): just help texts mentioning `idf.py` and `idf_target.txt`. Minor; to be reworded in SDK-agnostic terms.
 
 **Front 4 — Extended plugin interface**:
@@ -196,7 +196,7 @@ def setup_cmake() -> Path: ...                 # the file the root CMakeLists.tx
 
 **Front 5 — Smoke test**:
 
-- [x] **`dbt flash kernel --build-only` stays green** after fronts 1-3 on the boards that built before (CardPuter, T-Embed, DevKitC, kincony-A16) [detail](project/roadmap-archive.md#r-045)
+- [x] **`dbt flash kernel --build-only` stays green** after fronts 1-3 on the boards that built before (CardPuter, T-Embed, DevKitC, kincony-A16) [detail](../roadmap-archive.md#r-045)
 - [x] **The Phase 29 RP2040 rebuild can start** without touching the kernel core code or dbt — only adding `tools/dbt/toolchain/pico_sdk.py` + `arch/arm_cortex_m/`.
 
 > **Estimated cost**: one week of focused work. Much mechanical refactoring (sed + grep), little design. The real complexity is in the root CMakeLists.txt dispatch (front 2), which mixes two incompatible build systems.
@@ -212,9 +212,9 @@ interim API; its AP-specific board runs are replaced by NET-SVC-01's.
 
 Specified, in order:
 
-- [~] **NET-CORE-01** — delivered on the host and build gates (**ABI 13**, [ADR 079](docs/adr/079-network-interfaces-netdev-layer.md)); board runs open (§6 "Pending board runs"): LEG-37 on both boards and the Guition, the AP kill loop (`tests/board/net-core-01-kill-loop.yaml`) and the RAM record. Generic network interfaces (`wlan0`, `ap0`, `eth0`, `lo`), Linux `SIOC*` ioctls, per-interface addressing and default route, `NET_ADMIN` permission, the dead-stack fix of a caller killed in a TCP/IP request ([spec](specs/SPEC-net-core-01-netdev-layer.md)).
-- [ ] **NET-SVC-01** — declarative network config under `/etc` overridable in `/data`, a station daemon and a hostapd-like AP daemon, the `ap` command and the Settings panel; STA, AP, STA+AP are configuration ([spec](specs/SPEC-net-svc-01-network-mode-and-web-services.md)).
-- [ ] **NET-CORE-02** — Ethernet on the same layer, one TCP/IP start; needs the kincony-A16 on the bench ([spec](specs/SPEC-net-core-02-ethernet-on-netdev.md)).
+- [~] **NET-CORE-01** — delivered on the host and build gates (**ABI 13**, [ADR 079](../../docs/adr/079-network-interfaces-netdev-layer.md)); board runs open (§6 "Pending board runs"): LEG-37 on both boards and the Guition, the AP kill loop (`tests/board/net-core-01-kill-loop.yaml`) and the RAM record. Generic network interfaces (`wlan0`, `ap0`, `eth0`, `lo`), Linux `SIOC*` ioctls, per-interface addressing and default route, `NET_ADMIN` permission, the dead-stack fix of a caller killed in a TCP/IP request ([spec](../../specs/SPEC-net-core-01-netdev-layer.md)).
+- [ ] **NET-SVC-01** — declarative network config under `/etc` overridable in `/data`, a station daemon and a hostapd-like AP daemon, the `ap` command and the Settings panel; STA, AP, STA+AP are configuration ([spec](../../specs/SPEC-net-svc-01-network-mode-and-web-services.md)).
+- [ ] **NET-CORE-02** — Ethernet on the same layer, one TCP/IP start; needs the kincony-A16 on the bench ([spec](../../specs/SPEC-net-core-02-ethernet-on-netdev.md)).
 
 To specify, roughly in this order:
 
@@ -255,7 +255,7 @@ arch/arm_cortex_m/
 - [ ] **`arch/arm_cortex_m/arch.cmake`**: guard `DUNEOS_ARCH STREQUAL "arm_cortex_m"`. Includes `loader_reloc_arm.c`. Includes `hal/${DUNEOS_BOARD_SOC}/hal_sources.cmake`.
 - [ ] **`arch/arm_cortex_m/reloc/loader_reloc_arm.c`**: ARM Thumb-2 ELF relocations (`R_ARM_THM_CALL`, `R_ARM_ABS32`, `R_ARM_THM_MOVW_ABS_NC`, `R_ARM_THM_MOVT_ABS`). Shared by M0+/M4/M7.
 - [ ] **`arch/arm_cortex_m/hal/rp2040/hal_*.c`**: 6 RP2040 HAL files through the pico-sdk.
-- [ ] **Reroute the display driver off ESP-IDF peripherals (portability debt, found 2026-12-12)**: `kernel/duneos_kernel/src/drivers/display/st7789_hw.c` includes `driver/spi_master.h` + `driver/gpio.h` **directly** instead of going through `hal_spi.h`/`hal_gpio.h`, so it will not compile in standalone (non-ESP) mode even once the RP2040 HAL exists. It is the **only** kernel driver still binding an ESP-IDF *peripheral* API directly — every other driver reaches only `freertos/` (which the OSAL lifts out of the core in Phase 26) or the clean `hal_*.h` seam. Before the first non-ESP build: route its SPI transactions and CS/DC/reset GPIO through the HAL, or give it a per-SOC backend under `arch/*/hal/`. Tracks to [ADR 009](docs/adr/009-driver-boundary.md)'s kernel/arch driver boundary.
+- [ ] **Reroute the display driver off ESP-IDF peripherals (portability debt, found 2026-12-12)**: `kernel/duneos_kernel/src/drivers/display/st7789_hw.c` includes `driver/spi_master.h` + `driver/gpio.h` **directly** instead of going through `hal_spi.h`/`hal_gpio.h`, so it will not compile in standalone (non-ESP) mode even once the RP2040 HAL exists. It is the **only** kernel driver still binding an ESP-IDF *peripheral* API directly — every other driver reaches only `freertos/` (which the OSAL lifts out of the core in Phase 26) or the clean `hal_*.h` seam. Before the first non-ESP build: route its SPI transactions and CS/DC/reset GPIO through the HAL, or give it a per-SOC backend under `arch/*/hal/`. Tracks to [ADR 009](../../docs/adr/009-driver-boundary.md)'s kernel/arch driver boundary.
 - [ ] **`boards/rp2040-pico/board.yaml`**: `arch: arm_cortex_m`, `sdk: pico-sdk`, `soc: rp2040`.
 - [ ] **`boards/rp2040-pico-w/board.yaml`**: identical + a WiFi section (CYW43439 through pico_cyw43_arch in userspace). WiFi = the app opens `/dev/spi-1` and drives the CYW43 in userspace, not in the kernel.
 - [ ] **Bundled PicoLibc**: check that the PicoLibc from `third_party/` compiles for ARM Cortex-M0+ and provides coherent syscall stubs.
@@ -273,7 +273,7 @@ arch/arm_cortex_m/
 ### Phase 30 — Audio and multimedia
 
 - [ ] **`/sd/board.info`** extended with the audio capabilities (I2S presence, codec).
-- [ ] **PCM playback device**: OSS `/dev/dsp` by AUDIO-01 ([ADR 049](docs/adr/049-audio-pcm-device-interface.md)), not an ALSA-lite `/dev/pcm`; code complete, board runs open (AC17-AC20 of [the spec](specs/SPEC-audio-01-i2s-audio.md)); capture is AUDIO-04 (capture).
+- [ ] **PCM playback device**: OSS `/dev/dsp` by AUDIO-01 ([ADR 049](../../docs/adr/049-audio-pcm-device-interface.md)), not an ALSA-lite `/dev/pcm`; code complete, board runs open (AC17-AC20 of [the spec](../../specs/SPEC-audio-01-i2s-audio.md)); capture is AUDIO-04 (capture).
 - [ ] **Mixing daemon**: a system service to play several sounds simultaneously.
 - [ ] **SDK**: `libwav.a`, `libsynth.a`.
 
@@ -300,11 +300,11 @@ moved to the Finished Xtensa product milestone (PWR-01..03, 2026-12-13). What st
 
 - [ ] **Shared libraries (`.dsl`)**: feasibility study of shared libraries (PIC/GOT) if the need for pooled RAM becomes critical against the simplicity of static linking.
 - [ ] **Multi-core support (SMP)**: exploiting the second core on the ESP32-S3 and P4.
-- [ ] **Streaming shell pipelines** (threaded model, [ADR 034](docs/adr/034-shell-pipelines-redirection.md)): no scratch file, so a pipe is no longer capped by free RAM on no-PSRAM boards. Until then (TMPFS-02) an oversized pipe fails safely and is reported.
+- [ ] **Streaming shell pipelines** (threaded model, [ADR 034](../../docs/adr/034-shell-pipelines-redirection.md)): no scratch file, so a pipe is no longer capped by free RAM on no-PSRAM boards. Until then (TMPFS-02) an oversized pipe fails safely and is reported.
 
 ---
 
-### Phase 34 — Network ([ADR 078](docs/adr/078-third-party-stacks.md))
+### Phase 34 — Network ([ADR 078](../../docs/adr/078-third-party-stacks.md))
 
 #### WiFi on the blob alone (WIFI-BLOB-01..05)
 

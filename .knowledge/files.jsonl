@@ -899,10 +899,10 @@
 {"lang": "markdown", "lines": 294, "path": "project/psram-app-exec-study.md", "sha256": "9f065e52ed532b64e6b44cdeabe44d41385c956c8d269484f3e06cf73e292dfb", "size": 22289}
 {"lang": "markdown", "lines": 559, "path": "project/roadmap-archive.md", "sha256": "e1ed0549e8775df1d214a40970241050fd54d58e98ba2d06295ba8349b7d95fe", "size": 48173}
 {"lang": "markdown", "lines": 177, "path": "project/roadmap-closed.md", "sha256": "a984e88fae22ac39bcc8415f7cb0c7bf04fa83942ace8009966b475766968f85", "size": 24766}
-{"lang": "markdown", "lines": 466, "path": "project/roadmap/apps.md", "sha256": "302295c54daf0c48f7d30609209e1141c548cebb863e5df1a1446806a0a0c70f", "size": 39918}
-{"lang": "markdown", "lines": 25, "path": "project/roadmap/board-runs-passed.md", "sha256": "a5e6c6b79803c0a2f6a06b0578af248675a1b085461ebe809efb507cdb7e1847", "size": 12000}
-{"lang": "markdown", "lines": 708, "path": "project/roadmap/delivered.md", "sha256": "450bf99e5a5d0539af62dd78f9374df010f31d2b3124beb45cd3980eb4a01c0d", "size": 75639}
-{"lang": "markdown", "lines": 317, "path": "project/roadmap/platform.md", "sha256": "f04a5cf14525e9101af3818326f57793d8743c75dff602959e5807517534c22d", "size": 39078}
+{"lang": "markdown", "lines": 466, "path": "project/roadmap/apps.md", "sha256": "9ea0e6fb11012235d3a06029ecc1a1968eb8f5e8f4a4bfcc749dca3d35851705", "size": 40114}
+{"lang": "markdown", "lines": 25, "path": "project/roadmap/board-runs-passed.md", "sha256": "47e5d542a031fba51271a66183900bcaa16eb7ae5edec6f4515664ff67e05783", "size": 12078}
+{"lang": "markdown", "lines": 708, "path": "project/roadmap/delivered.md", "sha256": "15b5835278c5c755b7da358e0202f625b9aeef54c28494cfa30608e302b8f9d6", "size": 75734}
+{"lang": "markdown", "lines": 317, "path": "project/roadmap/platform.md", "sha256": "3c7c7fbb88a22d31d7c7f07fd3c913d841dd2f60f3e634ab91358a6dc9dc7363", "size": 39152}
 {"lang": "markdown", "lines": 76, "path": "project/wifi-blob-inventory.md", "sha256": "72f91a3a9a80360cbe75a13ba6ffeeb817a4983bf2fb9dd0bf6276ea6f60c8b2", "size": 3601}
 {"lang": "other", "lines": 6, "path": "pytest.ini", "sha256": "abbfe9857ccbb55b0894399727dda2372d63309ee6054a539996a4d5e3f96c00", "size": 231}
 {"lang": "cpp", "lines": 101, "path": "sdk/app/include/duneos/appmeta.h", "sha256": "d0502c495663540de0edfd08b19d5ae0accb8bb368e2dc55090775ec2f0383e1", "size": 4657}
@@ -1202,7 +1202,7 @@
 {"lang": "markdown", "lines": 76, "path": "specs/SPEC-req-01-manifest-requires.md", "sha256": "b29d432175b99c4c6d65f2520ca3bbe6ea4ffc98ec898ef5d5f73db1a92fc0ef", "size": 13180}
 {"lang": "markdown", "lines": 143, "path": "specs/SPEC-req-02-keyboard-marker.md", "sha256": "532df15b419e2b53b37b7e05db795035d971830827274e4b4696f717121740a3", "size": 16118}
 {"lang": "markdown", "lines": 203, "path": "specs/SPEC-reset-01-usb-touch-recovery.md", "sha256": "c4ed6354d8d77c9c0ecb26b7f79cd77003af0786a7e0e5f9d9f6738568368dba", "size": 23344}
-{"lang": "markdown", "lines": 65, "path": "specs/SPEC-roadmap-split-01.md", "sha256": "d159cfb5dd012ae79d0d74dad90de433ca1846e565dbb0de40da4ff2260f94bc", "size": 8252}
+{"lang": "markdown", "lines": 65, "path": "specs/SPEC-roadmap-split-01.md", "sha256": "dcd62080a89c88fbdbd770f292507652229f508067bea63bc5073f918baa5f20", "size": 8595}
 {"lang": "markdown", "lines": 172, "path": "specs/SPEC-safe-01-recovery-console.md", "sha256": "98aa27498d2f5bf838a8f701c190558bfa83019be4f61fe335b4ee5182b6e6da", "size": 13929}
 {"lang": "markdown", "lines": 308, "path": "specs/SPEC-script-01.md", "sha256": "bb54cab3759d44a203cbbedf13e2110be1c77c90fd3b2cfc3d2b36044779da7f", "size": 25502}
 {"lang": "markdown", "lines": 441, "path": "specs/SPEC-script-04.md", "sha256": "ce642d2a72071023d9b82d39d38c894c5042c31e114f8a245dc0e97e482b745e", "size": 50422}
