@@ -31,6 +31,15 @@
  *     StaticTask_t / stack buffers and the Xtensa 16-byte alignment contract
  *     are meaningless on host and ignored; use_psram_stack, priority and
  *     core_id are likewise ignored (SCHED_OTHER, no pinning).
+ *   - Delete and suspend of ANOTHER task take effect at that task's next OSAL
+ *     blocking call, osal_delay_ms or osal_task_yield, not at once: a delete
+ *     is pthread_cancel + join with cancellation enabled only inside those
+ *     calls, so a task blocked in a raw pthread wait is waited for, and a task
+ *     spinning with no OSAL call is never stopped. The task-local semaphore's
+ *     destructor runs in the dying thread, before osal_task_delete returns.
+ *     A task function that returns is tolerated (the handle then waits to be
+ *     deleted), which the contract forbids. Clause by clause: ADR 050,
+ *     "OSAL-05: the backend contract".
  *   - osal_uptime_ms reads CLOCK_MONOTONIC directly (clock_gettime) rather than
  *     the arch HAL's duneos_hal_monotonic_us(), which has no host implementation.
  *   - osal_mem_* map every capability class onto the one libc heap, and
@@ -39,6 +48,8 @@
  *     a detached thread per started timer.
  *   - osal_in_isr is always false, osal_ms_to_ticks counts 1 kHz ticks and
  *     osal_max_priority is 24 (the ESP-IDF default, 25 levels).
+ *   - osal_mutex_* is an error-checking pthread mutex: an unlock by a task
+ *     that does not hold it is -EPERM, as on FreeRTOS.
  *   - osal_panic_print writes to stderr (fprintf), never to klog/dprintf.
  */
 #ifndef ESP_PLATFORM
@@ -80,15 +91,81 @@ typedef struct {
     pthread_t        thread;
     osal_task_func_t func;
     void            *arg;
+    pthread_mutex_t  m;
+    pthread_cond_t   resumed;
+    bool             suspended;
+    bool             self_deleted;
 } osal_host_task_t;
 
 static _Thread_local osal_host_task_t *g_self;
+
+static void unlock_cleanup(void *m)
+{
+    pthread_mutex_unlock((pthread_mutex_t *)m);
+}
+
+/* A task is cancelled only while it sits in an OSAL blocking call: it starts
+ * with cancellation disabled and these calls enable it for the wait alone. A
+ * task blocked anywhere else (a raw pthread wait in a test double) is waited
+ * for by osal_task_delete instead of killed. */
+static int wait_cancellable(pthread_cond_t *cv, pthread_mutex_t *m, const struct timespec *deadline)
+{
+    int cs;
+    int rc;
+    pthread_cleanup_push(unlock_cleanup, m);
+    pthread_setcancelstate(PTHREAD_CANCEL_ENABLE, &cs);
+    rc = deadline ? pthread_cond_timedwait(cv, m, deadline) : pthread_cond_wait(cv, m);
+    pthread_setcancelstate(cs, NULL);
+    pthread_cleanup_pop(0);
+    return rc;
+}
+
+static void task_park(osal_host_task_t *t)
+{
+    pthread_mutex_lock(&t->m);
+    while (t->suspended) {
+        wait_cancellable(&t->resumed, &t->m, NULL);
+    }
+    pthread_mutex_unlock(&t->m);
+}
+
+/* Where a delete or a suspend aimed at a running task takes effect. */
+static void task_checkpoint(void)
+{
+    int cs;
+    pthread_setcancelstate(PTHREAD_CANCEL_ENABLE, &cs);
+    pthread_testcancel();
+    pthread_setcancelstate(cs, NULL);
+    if (g_self) {
+        task_park(g_self);
+    }
+}
+
+static void task_destroy(osal_host_task_t *t)
+{
+    pthread_cond_destroy(&t->resumed);
+    pthread_mutex_destroy(&t->m);
+    free(t);
+}
+
+static void task_exit_cleanup(void *raw)
+{
+    osal_host_task_t *t = (osal_host_task_t *)raw;
+    if (t->self_deleted) {
+        pthread_detach(pthread_self());
+        task_destroy(t);
+    }
+    g_self = NULL;
+}
 
 static void *task_trampoline(void *raw)
 {
     osal_host_task_t *t = (osal_host_task_t *)raw;
     g_self = t;
+    pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, NULL);
+    pthread_cleanup_push(task_exit_cleanup, t);
     t->func(t->arg);
+    pthread_cleanup_pop(1);
     return NULL;
 }
 
@@ -103,8 +180,10 @@ static int host_task_spawn(const osal_task_config_t *cfg, osal_task_t *out_handl
     }
     t->func = cfg->func;
     t->arg  = cfg->arg;
+    pthread_mutex_init(&t->m, NULL);
+    pthread_cond_init(&t->resumed, NULL);
     if (pthread_create(&t->thread, NULL, task_trampoline, t) != 0) {
-        free(t);
+        task_destroy(t);
         return -EAGAIN;
     }
     if (out_handle) {
@@ -125,20 +204,50 @@ int osal_task_create(const osal_task_config_t *cfg, osal_task_t *out_handle)
 
 void osal_task_delete(osal_task_t handle)
 {
-    osal_host_task_t *t = (osal_host_task_t *)handle;
+    osal_host_task_t *t = handle ? (osal_host_task_t *)handle : g_self;
     if (!t) {
-        /* A FreeRTOS task may delete itself with a NULL handle; the host has no
-         * equivalent, so a self-delete simply returns to the trampoline. */
         return;
     }
+    if (t == g_self) {
+        t->self_deleted = true;
+        pthread_exit(NULL);
+    }
+    pthread_cancel(t->thread);
     pthread_join(t->thread, NULL);
-    free(t);
+    task_destroy(t);
 }
 
-void osal_task_suspend(osal_task_t handle) { (void)handle; }
-void osal_task_resume(osal_task_t handle)  { (void)handle; }
+void osal_task_suspend(osal_task_t handle)
+{
+    osal_host_task_t *t = handle ? (osal_host_task_t *)handle : g_self;
+    if (!t) {
+        return;
+    }
+    pthread_mutex_lock(&t->m);
+    t->suspended = true;
+    pthread_mutex_unlock(&t->m);
+    if (t == g_self) {
+        task_park(t);
+    }
+}
 
-void osal_task_yield(void) { sched_yield(); }
+void osal_task_resume(osal_task_t handle)
+{
+    osal_host_task_t *t = (osal_host_task_t *)handle;
+    if (!t) {
+        return;
+    }
+    pthread_mutex_lock(&t->m);
+    t->suspended = false;
+    pthread_cond_broadcast(&t->resumed);
+    pthread_mutex_unlock(&t->m);
+}
+
+void osal_task_yield(void)
+{
+    sched_yield();
+    task_checkpoint();
+}
 
 osal_task_t osal_task_current(void) { return g_self; }
 
@@ -258,9 +367,14 @@ void osal_delay_ms(uint32_t ms)
         .tv_sec  = (time_t)(ms / 1000u),
         .tv_nsec = (long)(ms % 1000u) * 1000000L,
     };
+    task_checkpoint();
+    int cs;
+    pthread_setcancelstate(PTHREAD_CANCEL_ENABLE, &cs);
     while (nanosleep(&req, &req) != 0 && errno == EINTR) {
         /* resume the remaining interval */
     }
+    pthread_setcancelstate(cs, NULL);
+    task_checkpoint();
 }
 
 uint32_t osal_uptime_ms(void)
@@ -278,7 +392,12 @@ osal_mutex_t osal_mutex_create(void)
     if (!m) {
         return NULL;
     }
-    if (pthread_mutex_init(m, NULL) != 0) {
+    pthread_mutexattr_t attr;
+    pthread_mutexattr_init(&attr);
+    pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_ERRORCHECK);
+    int rc = pthread_mutex_init(m, &attr);
+    pthread_mutexattr_destroy(&attr);
+    if (rc != 0) {
         free(m);
         return NULL;
     }
@@ -369,13 +488,13 @@ int osal_sem_take(osal_sem_t sem, uint32_t timeout_ms)
     pthread_mutex_lock(&s->m);
     if (timeout_ms == OSAL_WAIT_FOREVER) {
         while (s->count == 0) {
-            pthread_cond_wait(&s->cv, &s->m);
+            wait_cancellable(&s->cv, &s->m, NULL);
         }
     } else {
         struct timespec deadline;
         deadline_from_now_ms(&deadline, timeout_ms);
         while (s->count == 0) {
-            if (pthread_cond_timedwait(&s->cv, &s->m, &deadline) == ETIMEDOUT) {
+            if (wait_cancellable(&s->cv, &s->m, &deadline) == ETIMEDOUT) {
                 rc = -ETIMEDOUT;
                 break;
             }
@@ -385,6 +504,7 @@ int osal_sem_take(osal_sem_t sem, uint32_t timeout_ms)
         s->count--;
     }
     pthread_mutex_unlock(&s->m);
+    task_checkpoint();
     return rc;
 }
 
@@ -476,13 +596,13 @@ int osal_queue_send(osal_queue_t queue, const void *item, uint32_t timeout_ms)
     pthread_mutex_lock(&q->m);
     if (timeout_ms == OSAL_WAIT_FOREVER) {
         while (q->count == q->length) {
-            pthread_cond_wait(&q->not_full, &q->m);
+            wait_cancellable(&q->not_full, &q->m, NULL);
         }
     } else {
         struct timespec deadline;
         deadline_from_now_ms(&deadline, timeout_ms);
         while (q->count == q->length) {
-            if (pthread_cond_timedwait(&q->not_full, &q->m, &deadline) == ETIMEDOUT) {
+            if (wait_cancellable(&q->not_full, &q->m, &deadline) == ETIMEDOUT) {
                 rc = -ETIMEDOUT;
                 break;
             }
@@ -508,20 +628,20 @@ int osal_queue_send_front(osal_queue_t queue, const void *item, uint32_t timeout
     pthread_mutex_lock(&q->m);
     if (timeout_ms == OSAL_WAIT_FOREVER) {
         while (q->count == q->length) {
-            pthread_cond_wait(&q->not_full, &q->m);
+            wait_cancellable(&q->not_full, &q->m, NULL);
         }
     } else {
         struct timespec deadline;
         deadline_from_now_ms(&deadline, timeout_ms);
         while (q->count == q->length) {
-            if (pthread_cond_timedwait(&q->not_full, &q->m, &deadline) == ETIMEDOUT) {
+            if (wait_cancellable(&q->not_full, &q->m, &deadline) == ETIMEDOUT) {
                 rc = -ETIMEDOUT;
                 break;
             }
         }
     }
     if (rc == 0) {
-        q->head = (q->head + q->length - 1) % q->length;
+        q->head =(q->head + q->length - 1) % q->length;
         memcpy(q->buf + (size_t)q->head * q->item_size, item, q->item_size);
         q->count++;
         pthread_cond_signal(&q->not_empty);
@@ -549,13 +669,13 @@ int osal_queue_receive(osal_queue_t queue, void *out_item, uint32_t timeout_ms)
     pthread_mutex_lock(&q->m);
     if (timeout_ms == OSAL_WAIT_FOREVER) {
         while (q->count == 0) {
-            pthread_cond_wait(&q->not_empty, &q->m);
+            wait_cancellable(&q->not_empty, &q->m, NULL);
         }
     } else {
         struct timespec deadline;
         deadline_from_now_ms(&deadline, timeout_ms);
         while (q->count == 0) {
-            if (pthread_cond_timedwait(&q->not_empty, &q->m, &deadline) == ETIMEDOUT) {
+            if (wait_cancellable(&q->not_empty, &q->m, &deadline) == ETIMEDOUT) {
                 rc = -ETIMEDOUT;
                 break;
             }
@@ -568,6 +688,7 @@ int osal_queue_receive(osal_queue_t queue, void *out_item, uint32_t timeout_ms)
         pthread_cond_signal(&q->not_full);
     }
     pthread_mutex_unlock(&q->m);
+    task_checkpoint();
     return rc;
 }
 
@@ -727,13 +848,13 @@ int osal_evgrp_wait(osal_evgrp_t group, uint32_t bits, bool clear_on_exit,
     pthread_mutex_lock(&g->m);
     if (timeout_ms == OSAL_WAIT_FOREVER) {
         while (!evgrp_met(g->bits, bits, wait_all)) {
-            pthread_cond_wait(&g->cv, &g->m);
+            wait_cancellable(&g->cv, &g->m, NULL);
         }
     } else {
         struct timespec deadline;
         deadline_from_now_ms(&deadline, timeout_ms);
         while (!evgrp_met(g->bits, bits, wait_all)) {
-            if (pthread_cond_timedwait(&g->cv, &g->m, &deadline) == ETIMEDOUT) {
+            if (wait_cancellable(&g->cv, &g->m, &deadline) == ETIMEDOUT) {
                 rc = evgrp_met(g->bits, bits, wait_all) ? 0 : -ETIMEDOUT;
                 break;
             }

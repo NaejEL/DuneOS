@@ -1438,6 +1438,12 @@ Abstract FreeRTOS behind a clean interface. **DuneOS does not reimplement a sche
 - [x] **`freertos_osal.c`** (shipped as `osal_freertos.c`, S1): the FreeRTOS backend, built into the ESP-IDF kernel. Re-used across Xtensa + Espressif RISC-V; RP2040 SMP is Phase 29.
 - [x] **`pthread_osal.c`** (shipped as `osal_pthread.c`, S4): POSIX-pthread backend (`#ifndef ESP_PLATFORM`), host-tested (`test_osal_{sem,queue,mutex}.c`). Wiring it into a real `dbt sim` target is Phase 29, with the first non-ESP-IDF target.
 - [x] **WiFi blob confinement (OSAL-04, code landed; board run open)**: the WiFi driver (`drv_wifi.c`, `wifi_netif.c`, `drv_raw80211.c`) reaches the Espressif blob only through `hal_wifi.h`, `hal_lwip.h` and `osal.h`; every ESP-IDF WiFi, NVS, event, random and lwIP-hook call is under `arch/xtensa_esp32s3/hal/`. The blob's own OS adapter stays ESP-IDF's (`specs/SPEC-osal-04-wifi-blob-behind-hal.md`). Host suites `test_drv_wifi`, `test_raw80211`; board run on both boards (LEG-37) pending.
+- [ ] **OSAL-05 — the OSAL as a backend contract a scheduler swap can rely on** ([spec](specs/SPEC-osal-05-scheduler-swap-readiness.md), [ADR 050](docs/adr/050-osal-boundary.md) addendum "OSAL-05: the backend contract"). Five stages, each merged on its own:
+  - [x] **A — the contract and the conformance suite (host only, no target change).** Clauses C1-C18 in ADR 050, cited in `osal.h`; `tests/host/osal_conformance_suite.c` (backend-neutral, `portable` and `scheduler` tags) run by `test_osal_conformance` on `osal_pthread.c`, whose delete, suspend and mutex owner rules now follow the contract; `test_osal_contract_coverage.py` and `test_osal_suite_includes.py` keep clauses, tests and includes in step.
+  - [ ] **B — `osal.h` hermetic, the backend split, the suite on upstream FreeRTOS (GCC/Posix port).**
+  - [ ] **C — the supervisor and the loader on the contract only; task-local storage in the OSAL; an opt-in on-target conformance build.**
+  - [ ] **D — the driver and arch purge (17 files) with the confinement ratchet.**
+  - [ ] **E — the app-facing pthread surface on the OSAL (amends the POSIX-03 addendum).**
 
 **Associated migrations — purging `freertos/*.h` and `esp_heap_caps.h` from the kernel core**:
 
@@ -1922,7 +1928,20 @@ def setup_cmake() -> Path: ...                 # the file the root CMakeLists.tx
 
 ---
 
-### Phase 29 — First non-ESP-IDF port: ARM Cortex-M (RP2040, Pico W)
+### Phase 29 — First non-ESP-IDF port: Flipper Zero (STM32WB55)
+
+**Owner horizon, 2026-12-20.** The first port off ESP-IDF is the Flipper Zero (STM32WB55, single-core Cortex-M4); the RP2040 / Pico W plan below moves after it. The agreed order:
+
+1. The Finished Xtensa product milestone and Phase 34 stay on ESP-IDF's FreeRTOS.
+2. The `CONFIG_FREERTOS_SMP` trial ([ADR 078](docs/adr/078-third-party-stacks.md)).
+3. OSAL-05 (Phase 26): the contract, the hermetic header, the purge and the pthread layer on the OSAL.
+4. The Flipper port on upstream FreeRTOS-Kernel first.
+5. A minimal scheduler as a second OSAL backend on the Flipper, adopted only if it measures better.
+6. Back-port to Xtensa and RISC-V only after those targets leave ESP-IDF.
+
+Candidate schedulers and their licences (DuneOS is LGPL-3.0-or-later; none is verified against upstream yet): FreeRTOS-Kernel MIT, LK MIT, Eclipse ThreadX MIT, Zephyr Apache-2.0, a home-made one under DuneOS's own licence, and RIOT's core, LGPL-2.1 apparently `-only`, which needs legal review before adoption (a separately identifiable, relinkable library, or a GPL-3.0 conversion that would cost the kernel image its LGPL reasoning).
+
+#### Former plan: ARM Cortex-M (RP2040, Pico W)
 
 **Goal: validate that the kernel builds without ESP-IDF.** This is the real portability test of the build system. Requires Phase 26 (OSAL + PicoLibc in `third_party/`) and Phase 27 (native VFS if the target app uses sockets; otherwise the ESP-IDF socket layer is absent and that is fine for a first hello_world).
 
