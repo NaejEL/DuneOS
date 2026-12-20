@@ -227,3 +227,4 @@ test_led_output
 test_led_fx
 test_led_strip
 test_led_snippet
+test_netdev_nosocket

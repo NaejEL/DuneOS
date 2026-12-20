@@ -217,6 +217,8 @@ if(CONFIG_DUNEOS_DRV_WIFI)
     # and the compile-time freeze of duneos/socket.h against the lwIP linked (NET-LWIP-01 P4).
     list(APPEND DUNEOS_KERNEL_SRCS "src/vfs/vfs_socket.c"
                                    "src/drivers/net/socket_abi_freeze.c")
+else()
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/netdev_nosocket.c")
 endif()
 
 # PORT-P4-10 (ADR 076): /dev/companion<N>, the firmware facts and update transport of the

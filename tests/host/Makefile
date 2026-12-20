@@ -429,7 +429,7 @@ test_wifi_netif: test_wifi_netif.c $(KSRC)/drivers/net/wifi_netif.c \
 test_netdev: test_netdev.c $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c $(OSAL_SRC) $(OSAL_HDR) \
              $(NETDEV_DEPS) $(KINC)/duneos/supervisor.h tassert.h
 	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -DNETDEV_CALL_TIMEOUT_MS=150 -DNETDEV_SLOT_WAIT_MS=40 \
-	    -DNETDEV_RX_DRAIN_MS=5 test_netdev.c $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c $(LWIP_SIM) $(OSAL_SRC) -o $@
+	    -DNETDEV_FRAME_DRAIN_MS=5 test_netdev.c $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c $(LWIP_SIM) $(OSAL_SRC) -o $@
 
 # NET-CORE-01: the app headers' struct ifreq, ifaddrs and rtentry against the kernel's, size and offset
 # by size and offset. The POSIX headers come first on the include path: <net/if.h> is the app's.
@@ -452,6 +452,11 @@ test_netdev_ifconfig: test_netdev_ifconfig.c $(ROOT)/apps/system/bin/ifconfig/if
                    $(ROOT)/apps/system/bin/ifconfig/ifconfig_fmt.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/bin/ifconfig test_netdev_ifconfig.c \
 	    $(ROOT)/apps/system/bin/ifconfig/ifconfig_fmt.c -o $@
+
+# NET-FIX-01: the non-WiFi `socket` answer (-1/EAFNOSUPPORT), compiled as shipped.
+TESTS += test_netdev_nosocket
+test_netdev_nosocket: test_netdev_nosocket.c $(KSRC)/drivers/net/netdev_nosocket.c tassert.h
+	$(CC) $(CFLAGS) test_netdev_nosocket.c $(KSRC)/drivers/net/netdev_nosocket.c -o $@
 
 # NET-FIX-01: ping's datagram matching unit, compiled as shipped.
 TESTS += test_ping_match

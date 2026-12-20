@@ -1,0 +1,39 @@
+# NET-FIX-01 board run, one serial session (no credential anywhere; the board is already associated,
+# the orchestrator redacts SSID, BSSID and MAC from the transcript):
+#   python3 tools/dbt.py shell script tests/board/net-fix-01.yaml --usb <port> --log net-fix-01.log
+# Boot reaches the prompt with a clean klog, `ifconfig` shows the default route, `ping` gets replies
+# and says what it ignored, `ifconfig wlan0` counters move, `run tcp_client` gets its page.
+description: ifconfig, ping -v and a TCP fetch on an associated board, then a clean klog.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 15
+  - kind: klog
+    alerts: none
+  - kind: run
+    command: ifconfig
+    status: 0
+    expect:
+      - 'default via'
+  - kind: run
+    command: ifconfig wlan0
+    status: 0
+  - kind: run
+    command: ping -v 1.1.1.1 4
+    status: 0
+    expect:
+      - 'bytes from'
+  - kind: run
+    command: ifconfig wlan0
+    status: 0
+  - kind: run
+    command: ping 1.1.1.1 3
+    status: 0
+    expect:
+      - 'bytes from'
+  - kind: run
+    command: run tcp_client
+    status: 0
+  - kind: klog
+    alerts: none

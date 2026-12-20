@@ -688,11 +688,12 @@ static int duneos_accept(int s, struct sockaddr *addr, socklen_t *addrlen)
     return fd;
 }
 #else
+/* drivers/net/netdev_nosocket.c */
+int duneos_socket_absent(int domain, int type, int protocol);
+
 static int duneos_socket(int domain, int type, int protocol)
 {
-    (void)domain; (void)type; (void)protocol;
-    errno = EAFNOSUPPORT;
-    return -1;
+    return duneos_socket_absent(domain, type, protocol);
 }
 #endif /* CONFIG_DUNEOS_DRV_WIFI */
 

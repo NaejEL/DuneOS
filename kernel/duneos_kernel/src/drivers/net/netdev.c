@@ -383,7 +383,7 @@ static void rx_drain(slot_t *s)
         const bool idle = s->rx_busy == 0;
         osal_critical_exit(&s_mux);
         if (idle) return;
-        if (waited >= NETDEV_RX_DRAIN_MS) {
+        if (waited >= NETDEV_FRAME_DRAIN_MS) {
             klog_w(TAG, "%s: a receive did not finish", s->name);
             return;
         }
@@ -809,6 +809,7 @@ int netdev_info(int h, netdev_info_t *out)
     out->ip      = s->ip;
     out->mask    = s->mask;
     out->gw      = s->gw;
+    out->gw_admin = s->adm_gw;
     out->metric  = s->metric;
     out->method  = s->method;
     out->carrier = s->carrier;

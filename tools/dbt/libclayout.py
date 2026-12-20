@@ -25,7 +25,7 @@ API_HEADER = "kernel/duneos_kernel/include/duneos/api.h"
 SYSTEM_HEADERS = (
     "dirent.h", "errno.h", "fcntl.h", "poll.h", "pthread.h", "semaphore.h",
     "signal.h", "stdint.h", "stdbool.h", "stddef.h", "sys/stat.h",
-    "sys/time.h", "sys/types.h", "termios.h", "time.h", "unistd.h",
+    "sys/select.h", "sys/time.h", "sys/types.h", "termios.h", "time.h", "unistd.h",
 )
 
 # The POSIX fields of the structs an app reads or fills: the layout gate
@@ -49,7 +49,7 @@ STRUCT_FIELDS = {
 }
 # Types and values named whether or not api.h spells them: the spec's list.
 ALWAYS_TYPES = ("time_t", "off_t", "ssize_t", "clockid_t", "mode_t",
-                "struct stat", "struct timespec", "struct timeval",
+                "struct stat", "struct timespec", "struct timeval", "fd_set",
                 "struct tm", "struct dirent", "pthread_cond_t", "pthread_condattr_t",
                 "pthread_rwlock_t", "pthread_rwlockattr_t", "pthread_once_t",
                 "pthread_key_t", "sem_t",
@@ -59,7 +59,7 @@ ALWAYS_TYPES = ("time_t", "off_t", "ssize_t", "clockid_t", "mode_t",
 
 # Object-like macros whose value an app hands to the kernel or reads back.
 VALUE_MACROS = re.compile(
-    r"^(?:O_[A-Z_]+|F_[A-Z_]+|FD_CLOEXEC|E[A-Z0-9]+|S_I[A-Z]+|SEEK_(?:SET|CUR|END)"
+    r"^(?:O_[A-Z_]+|F_[A-Z_]+|FD_CLOEXEC|FD_SETSIZE|E[A-Z0-9]+|S_I[A-Z]+|SEEK_(?:SET|CUR|END)"
     r"|SIG[A-Z0-9_]*|SA_[A-Z]+|_NSIG"
     r"|CLOCK_[A-Z_]+|TIMER_ABSTIME|POLL[A-Z]+|DT_[A-Z]+|PTHREAD_[A-Z_]+|TCSA[A-Z]+|NAME_MAX"
     r"|PATH_MAX)$")

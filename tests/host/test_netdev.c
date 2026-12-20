@@ -12,7 +12,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
 #include <time.h>
+#include <unistd.h>
 
 #include "duneos/hal_lwip.h"
 #include "duneos/klog.h"
@@ -52,9 +54,20 @@ bool duneos_supervisor_check_app_writable_ptr(const void *p, size_t len)
     return p != NULL;
 }
 
+/* The app's memory as the checker sees it: [g_lo, g_hi), and every range asked about. */
+static uintptr_t g_lo, g_hi = UINTPTR_MAX;
+static struct { uintptr_t lo, hi; } g_asked[64];
+static int g_asked_n;
+
 bool duneos_supervisor_check_user_ptr(const void *p, size_t len)
 {
-    return duneos_supervisor_check_app_writable_ptr(p, len);
+    const uintptr_t lo = (uintptr_t)p;
+    if (g_asked_n < 64) {
+        g_asked[g_asked_n].lo = lo;
+        g_asked[g_asked_n].hi = lo + len;
+        g_asked_n++;
+    }
+    return duneos_supervisor_check_app_writable_ptr(p, len) && lo >= g_lo && len <= g_hi - lo;
 }
 
 /* ---- the fake DHCP-server seam ----------------------------------------------------------------- */
@@ -832,6 +845,248 @@ static void test_loopback_is_listed(void)
     CHECK_INT(info_of(H_eth).ip, 0);
 }
 
+/* ---- NET-FIX-01: a frame racing the removal of a transient interface ---------------------------- */
+
+static void ap_removed_in_flight(void)
+{
+    lwip_sim.on_pbuf_alloc = NULL;
+    netdev_set_carrier(H_ap, false);
+}
+
+static void ap_restarted_in_flight(void)
+{
+    lwip_sim.on_pbuf_alloc = NULL;
+    netdev_set_carrier(H_ap, false);
+    netdev_set_carrier(H_ap, true);
+}
+
+static void test_rx_races_the_removal_of_a_transient_interface(void)
+{
+    quiesce();
+    const uint8_t frame[64] = { 1 };
+
+    bring_up(H_ap, IP4(192, 168, 4, 1), 0);
+    struct duneos_if_stats before = info_of(H_ap).stats;
+    int inputs = lwip_sim.inputs, allocs = lwip_sim.pbuf_allocs, frees = lwip_sim.pbuf_frees;
+    lwip_sim.on_pbuf_alloc = ap_removed_in_flight;
+    CHECK_INT(netdev_rx(H_ap, frame, sizeof(frame)), -ENETDOWN);
+    CHECK_INT(lwip_sim.inputs, inputs);
+    CHECK_INT(info_of(H_ap).stats.rx_dropped - before.rx_dropped, 1);
+    CHECK_INT(info_of(H_ap).stats.rx_packets, before.rx_packets);
+    CHECK_INT(lwip_sim.pbuf_allocs - allocs, lwip_sim.pbuf_frees - frees);
+
+    bring_up(H_ap, IP4(192, 168, 4, 1), 0);
+    before = info_of(H_ap).stats;
+    inputs = lwip_sim.inputs;
+    allocs = lwip_sim.pbuf_allocs;
+    frees  = lwip_sim.pbuf_frees;
+    lwip_sim.on_pbuf_alloc = ap_restarted_in_flight;
+    int rc = netdev_rx(H_ap, frame, sizeof(frame));
+    CHECK(rc == 0 || rc == -ENETDOWN);
+    struct duneos_if_stats after = info_of(H_ap).stats;
+    CHECK_INT((lwip_sim.inputs - inputs) + (int)(after.rx_dropped - before.rx_dropped), 1);
+    CHECK_INT(lwip_sim.pbuf_allocs - allocs, lwip_sim.pbuf_frees - frees);
+    CHECK(lwip_sim.on_pbuf_alloc == NULL);
+    quiesce();
+}
+
+static void test_a_stopped_access_point_takes_no_frame(void)
+{
+    quiesce();
+    const uint8_t frame[64] = { 1 };
+    bring_up(H_ap, IP4(192, 168, 4, 1), 0);
+    CHECK_INT(netdev_set_carrier(H_ap, false), 0);
+    struct duneos_if_stats before = info_of(H_ap).stats;
+    int inputs = lwip_sim.inputs, allocs = lwip_sim.pbuf_allocs;
+    CHECK_INT(netdev_rx(H_ap, frame, sizeof(frame)), -ENETDOWN);
+    CHECK_INT(info_of(H_ap).stats.rx_dropped - before.rx_dropped, 1);
+    CHECK_INT(lwip_sim.inputs, inputs);
+    CHECK_INT(lwip_sim.pbuf_allocs, allocs);
+    quiesce();
+}
+
+/* ---- NET-FIX-01: the method switch and the gateway ---------------------------------------------- */
+
+static void test_switch_to_dhcp_removes_the_static_address_at_once(void)
+{
+    for (int carrier = 0; carrier < 2; carrier++) {
+        quiesce();
+        CHECK_INT(netdev_set_addr(H_wlan, IP4(192, 168, 7, 9), MASK24), 0);
+        CHECK_INT(netdev_set_gateway(H_wlan, IP4(192, 168, 7, 1)), 0);
+        if (carrier) CHECK_INT(netdev_set_carrier(H_wlan, true), 0);
+        CHECK_INT(nif_of(H_wlan)->ip_addr.addr, IP4(192, 168, 7, 9));
+
+        CHECK_INT(netdev_set_method(H_wlan, NETDEV_ADDR_DHCP), 0);
+        CHECK_INT(nif_of(H_wlan)->ip_addr.addr, 0);
+        CHECK_INT(nif_of(H_wlan)->gw.addr, 0);
+        CHECK_INT(info_of(H_wlan).ip, 0);
+
+        struct duneos_ifreq r;
+        memset(&r, 0, sizeof(r));
+        memcpy(r.ifr_name, "wlan0", 6);
+        CHECK_INT(netdev_ioctl(DUNEOS_SIOCGIFADDR, &r), -EADDRNOTAVAIL);
+        struct duneos_ifaddrs *list = NULL;
+        CHECK_INT(duneos_getifaddrs(&list), 0);
+        for (struct duneos_ifaddrs *a = list; a; a = a->ifa_next)
+            if (a->ifa_name && strcmp(a->ifa_name, "wlan0") == 0) CHECK(!a->ifa_addr || a->ifa_addr->sin_addr == 0);
+        duneos_freeifaddrs(list);
+    }
+    quiesce();
+}
+
+static void test_an_administrator_gateway_survives_the_lease(void)
+{
+    quiesce();
+    const uint32_t ip = IP4(10, 1, 1, 50), r1 = IP4(10, 1, 1, 1), r2 = IP4(10, 1, 1, 254),
+                   g = IP4(10, 1, 1, 2);
+    CHECK_INT(netdev_set_method(H_wlan, NETDEV_ADDR_DHCP), 0);
+    CHECK_INT(netdev_set_carrier(H_wlan, true), 0);
+    lwip_sim_bind(nif_of(H_wlan), ip, MASK24, r1);
+    CHECK_INT(info_of(H_wlan).gw, r1);
+
+    CHECK_INT(netdev_set_gateway(H_wlan, g), 0);
+    CHECK_INT(info_of(H_wlan).gw, g);
+    CHECK_INT(nif_of(H_wlan)->gw.addr, g);
+
+    lwip_sim_bind(nif_of(H_wlan), ip, MASK24, r1);
+    CHECK_INT(info_of(H_wlan).gw, g);
+    CHECK_INT(nif_of(H_wlan)->gw.addr, g);
+
+    lwip_sim_bind(nif_of(H_wlan), ip, MASK24, r2);
+    CHECK_INT(info_of(H_wlan).gw, g);
+    CHECK_INT(nif_of(H_wlan)->gw.addr, g);
+    uint32_t via = 0;
+    CHECK_INT(netdev_default(&via), H_wlan);
+    CHECK_INT(via, g);
+
+    CHECK_INT(netdev_set_gateway(H_wlan, 0), 0);
+    CHECK_INT(info_of(H_wlan).gw, r2);
+    CHECK_INT(nif_of(H_wlan)->gw.addr, r2);
+
+    lwip_sim_bind(nif_of(H_wlan), ip, MASK24, 0);
+    CHECK_INT(info_of(H_wlan).gw, 0);
+    CHECK_INT(netdev_default(NULL), -ENOENT);
+    quiesce();
+}
+
+static void test_an_off_link_administrator_gateway_is_dropped(void)
+{
+    quiesce();
+    const uint32_t g = IP4(10, 1, 1, 2);
+
+    CHECK_INT(netdev_set_method(H_wlan, NETDEV_ADDR_DHCP), 0);
+    CHECK_INT(netdev_set_carrier(H_wlan, true), 0);
+    lwip_sim_bind(nif_of(H_wlan), IP4(10, 1, 1, 50), MASK24, IP4(10, 1, 1, 1));
+    CHECK_INT(netdev_set_gateway(H_wlan, g), 0);
+    lwip_sim_bind(nif_of(H_wlan), IP4(172, 16, 0, 9), MASK24, IP4(172, 16, 0, 1));
+    CHECK_INT(info_of(H_wlan).gw, IP4(172, 16, 0, 1));
+    lwip_sim_bind(nif_of(H_wlan), IP4(10, 1, 1, 50), MASK24, IP4(10, 1, 1, 1));
+    CHECK_INT(info_of(H_wlan).gw, IP4(10, 1, 1, 1));
+
+    quiesce();
+    CHECK_INT(netdev_set_addr(H_eth, IP4(10, 2, 2, 5), MASK24), 0);
+    CHECK_INT(netdev_set_gateway(H_eth, IP4(10, 2, 2, 1)), 0);
+    CHECK_INT(netdev_set_carrier(H_eth, true), 0);
+    CHECK_INT(netdev_set_addr(H_eth, IP4(10, 3, 3, 5), MASK24), 0);
+    CHECK_INT(info_of(H_eth).gw, 0);
+    CHECK_INT(netdev_default(NULL), -ENOENT);
+
+    CHECK_INT(netdev_set_addr(H_eth, IP4(10, 3, 3, 5), MASK24), 0);
+    CHECK_INT(netdev_set_gateway(H_eth, IP4(10, 3, 3, 1)), 0);
+    CHECK_INT(info_of(H_eth).gw, IP4(10, 3, 3, 1));
+    CHECK_INT(netdev_set_addr(H_eth, 0, 0), 0);
+    CHECK_INT(info_of(H_eth).gw, 0);
+    CHECK_INT(nif_of(H_eth)->gw.addr, 0);
+    quiesce();
+}
+
+/* ---- NET-FIX-01: review items ------------------------------------------------------------------- */
+
+static void test_names_are_checked_for_the_full_length(void)
+{
+    quiesce();
+    /* The name sits at the end of a readable page and the next page cannot be read: a byte the
+     * kernel reads without asking the checker is a SIGSEGV here. */
+    const long pg = sysconf(_SC_PAGESIZE);
+    char *map = mmap(NULL, (size_t)pg * 2, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    CHECK(map != MAP_FAILED);
+    CHECK_INT(mprotect(map + pg, (size_t)pg, PROT_NONE), 0);
+    g_lo = (uintptr_t)map;
+    g_hi = (uintptr_t)map + (uintptr_t)pg;
+
+    struct duneos_rtentry rt;
+    memset(&rt, 0, sizeof(rt));
+    rt.rt_gateway.sin_addr = IP4(10, 0, 0, 1);
+
+    /* One byte inside the bounds with no NUL in it, the other fifteen outside. */
+    char *edge = map + pg - 1;
+    *edge = 'x';
+    rt.rt_dev = edge;
+    g_asked_n = 0;
+    CHECK_INT(netdev_ioctl(DUNEOS_SIOCADDRT, &rt), -EFAULT);
+    CHECK_INT(duneos_if_nametoindex(edge), 0);
+    CHECK(g_asked_n > 0);
+    for (int i = 0; i < g_asked_n; i++) CHECK(g_asked[i].hi <= g_hi || g_asked[i].lo >= g_hi);
+
+    /* A short valid name ending at the last byte of the app's memory. */
+    char *tail = map + pg - (long)sizeof("eth0");
+    memcpy(tail, "eth0", sizeof("eth0"));
+    rt.rt_dev = tail;
+    CHECK_INT(duneos_if_nametoindex(tail), (unsigned)H_eth + 1);
+    CHECK_INT(netdev_set_addr(H_eth, IP4(10, 0, 0, 5), MASK24), 0);
+    CHECK_INT(netdev_ioctl(DUNEOS_SIOCADDRT, &rt), 0);
+    CHECK_INT(info_of(H_eth).gw_admin, IP4(10, 0, 0, 1));
+
+    /* Sixteen readable bytes with no NUL are not an interface name. */
+    char *full = map + pg - DUNEOS_IF_NAMESIZE;
+    memset(full, 'a', DUNEOS_IF_NAMESIZE);
+    CHECK_INT(duneos_if_nametoindex(full), 0);
+
+    g_lo = 0;
+    g_hi = UINTPTR_MAX;
+    munmap(map, (size_t)pg * 2);
+    quiesce();
+}
+
+static void test_delete_route_names_only_the_administrators_gateway(void)
+{
+    quiesce();
+    const uint32_t ip = IP4(10, 1, 1, 50), r1 = IP4(10, 1, 1, 1), g = IP4(10, 1, 1, 2);
+    struct duneos_rtentry rt;
+    memset(&rt, 0, sizeof(rt));
+    rt.rt_gateway.sin_addr = r1;
+    rt.rt_dev = "wlan0";
+
+    CHECK_INT(netdev_set_method(H_wlan, NETDEV_ADDR_DHCP), 0);
+    CHECK_INT(netdev_set_carrier(H_wlan, true), 0);
+    lwip_sim_bind(nif_of(H_wlan), ip, MASK24, r1);
+    CHECK_INT(info_of(H_wlan).gw, r1);
+    CHECK_INT(info_of(H_wlan).gw_admin, 0);
+
+    CHECK_INT(netdev_ioctl(DUNEOS_SIOCDELRT, &rt), -ESRCH);
+    rt.rt_dev = NULL;
+    CHECK_INT(netdev_ioctl(DUNEOS_SIOCDELRT, &rt), -ESRCH);
+    CHECK_INT(info_of(H_wlan).gw, r1);
+
+    rt.rt_dev = "wlan0";
+    CHECK_INT(netdev_set_gateway(H_wlan, g), 0);
+    CHECK_INT(netdev_ioctl(DUNEOS_SIOCDELRT, &rt), -ESRCH);
+    rt.rt_gateway.sin_addr = g;
+    CHECK_INT(netdev_ioctl(DUNEOS_SIOCDELRT, &rt), 0);
+    CHECK_INT(info_of(H_wlan).gw, r1);
+    quiesce();
+}
+
+static void test_dhcps_lease_errnos(void)
+{
+    const uint8_t mac[6] = { 0xAA, 1, 2, 3, 4, 5 };
+    uint32_t ip = 0;
+    CHECK_INT(netdev_dhcps_lease(42, mac, &ip), -ENODEV);
+    CHECK_INT(netdev_dhcps_lease(-1, mac, &ip), -ENODEV);
+    CHECK_INT(netdev_dhcps_lease(H_eth, NULL, &ip), -EINVAL);
+    CHECK_INT(netdev_dhcps_lease(H_eth, mac, NULL), -EINVAL);
+}
+
 int main(void)
 {
     test_wait_with_no_interface();
@@ -850,5 +1105,13 @@ int main(void)
     test_dead_caller_does_not_wedge_the_slot();
     test_timed_out_dhcps_start_is_reconciled();
     test_loopback_is_listed();
+    test_rx_races_the_removal_of_a_transient_interface();
+    test_a_stopped_access_point_takes_no_frame();
+    test_switch_to_dhcp_removes_the_static_address_at_once();
+    test_an_administrator_gateway_survives_the_lease();
+    test_an_off_link_administrator_gateway_is_dropped();
+    test_names_are_checked_for_the_full_length();
+    test_delete_route_names_only_the_administrators_gateway();
+    test_dhcps_lease_errnos();
     return t_report("test_netdev");
 }

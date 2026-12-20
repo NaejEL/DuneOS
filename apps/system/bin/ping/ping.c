@@ -181,7 +181,11 @@ void app_main(void)
 
         if (seq < count - 1) {
             const int64_t rest = deadline - now_us();
-            if (got && rest > 0) usleep((useconds_t)rest);
+            if (got && rest > 0) {
+                const struct timespec nap = { .tv_sec  = (time_t)(rest / 1000000LL),
+                                              .tv_nsec = (long)(rest % 1000000LL) * 1000L };
+                nanosleep(&nap, NULL);
+            }
         }
     }
 

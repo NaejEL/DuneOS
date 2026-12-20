@@ -89,14 +89,26 @@ static int find_named(const struct duneos_ifreq *r)
     return netdev_find(name);
 }
 
+/* An app's NUL-terminated name, read one checked byte at a time: a short name ending at
+ * the edge of the app's memory is valid, and nothing past the last checked byte is read.
+ * 0, -EFAULT for a byte outside the app's bounds, -ENAMETOOLONG without a NUL in range. */
+static int copy_user_name(const char *src, char out[DUNEOS_IF_NAMESIZE])
+{
+    for (size_t i = 0; i < DUNEOS_IF_NAMESIZE; i++) {
+        if (!duneos_supervisor_check_user_ptr(src + i, sizeof(char))) return -EFAULT;
+        out[i] = src[i];
+        if (out[i] == '\0') return 0;
+    }
+    return -ENAMETOOLONG;
+}
+
 static int route_iface(const struct duneos_rtentry *rt, uint32_t gw)
 {
     if (rt->rt_dev) {
         char name[DUNEOS_IF_NAMESIZE];
-        if (!duneos_supervisor_check_user_ptr(rt->rt_dev, sizeof(name))) return -EFAULT;
-        size_t n = strnlen(rt->rt_dev, sizeof(name));
-        if (n == sizeof(name)) return -ENODEV;
-        memcpy(name, rt->rt_dev, n + 1);
+        int rc = copy_user_name(rt->rt_dev, name);
+        if (rc == -ENAMETOOLONG) return -ENODEV;
+        if (rc != 0) return rc;
         return netdev_find(name);
     }
     for (int i = 0; i < netdev_count(); i++) {
@@ -126,12 +138,12 @@ static int route_ioctl(int cmd, struct duneos_rtentry *rt)
     if (rt->rt_dev) {
         h = route_iface(rt, gw);
         netdev_info_t in;
-        if (h >= 0 && (netdev_info(h, &in) != 0 || !in.gw || (gw != 0 && in.gw != gw)))
+        if (h >= 0 && (netdev_info(h, &in) != 0 || !in.gw_admin || (gw != 0 && in.gw_admin != gw)))
             return -ESRCH;
     } else {
         for (int i = 0; i < netdev_count(); i++) {
             netdev_info_t in;
-            if (netdev_info(i, &in) == 0 && in.gw && (gw == 0 || in.gw == gw)) {
+            if (netdev_info(i, &in) == 0 && in.gw_admin && (gw == 0 || in.gw_admin == gw)) {
                 h = i;
                 break;
             }
@@ -362,10 +374,7 @@ int netdev_task_reap(const void *task)
 unsigned duneos_if_nametoindex(const char *name)
 {
     char local[DUNEOS_IF_NAMESIZE];
-    if (!name || !duneos_supervisor_check_user_ptr(name, sizeof(local))) return 0;
-    size_t n = strnlen(name, sizeof(local));
-    if (n == sizeof(local)) return 0;
-    memcpy(local, name, n + 1);
+    if (!name || copy_user_name(name, local) != 0) return 0;
     int h = netdev_find(local);
     return h < 0 ? 0 : (unsigned)(h + 1);
 }

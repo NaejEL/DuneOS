@@ -41,8 +41,8 @@ extern "C" {
 
 /* How long the removal of a transient interface waits for a frame already on its
  * way into the stack to finish its hand-off (a few instructions in practice). */
-#ifndef NETDEV_RX_DRAIN_MS
-#define NETDEV_RX_DRAIN_MS       20
+#ifndef NETDEV_FRAME_DRAIN_MS
+#define NETDEV_FRAME_DRAIN_MS       20
 #endif
 
 typedef enum {
@@ -85,6 +85,7 @@ typedef struct {
     uint8_t         mac[6];
     uint16_t        mtu;
     uint32_t        ip, mask, gw;   /* network byte order, 0 when unset */
+    uint32_t        gw_admin;       /* the administrator's gateway alone: what SIOCDELRT deletes */
     uint32_t        metric;
     netdev_method_t method;
     bool            carrier;

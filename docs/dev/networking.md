@@ -26,3 +26,13 @@ The default route goes to the interface with carrier, an address and a gateway t
 ## Adding a link
 
 A driver registers a descriptor (name, type, hardware address, MTU, metric, address method, transmit callback) and reports carrier. It never touches lwIP for addressing; see [Adding a driver](adding-a-driver.md) and the [ABI](abi.md) page for the layouts.
+
+## Addresses and gateways
+
+Switching an interface to DHCP removes its static address at once, whether or not the link is up. A gateway set with `SIOCADDRT` is the administrator's: on a DHCP interface it wins over the router the lease offers, stays through renewals and new leases, and goes only when `SIOCDELRT` removes it, after which the lease's router applies again. `SIOCDELRT` removes only a route `SIOCADDRT` set: naming the router a lease offered answers `ESRCH`. A gateway the interface's address no longer contains (a new lease on another subnet, a static address elsewhere, the address removed) is dropped with it. Reading an interface reports the gateway in effect. A lease with no router and no administrator gateway leaves the interface out of the default route.
+
+A frame that arrives while the soft access point is stopping or restarting is dropped and counted in the interface's `rx_dropped`; it never reaches the stack through a half-removed interface.
+
+## Boards without a network layer
+
+`ifconfig` runs on every board. Where the kernel has no network layer, `socket()` fails with `EAFNOSUPPORT`, the interface list is empty and the command prints `no default route`. `lo` is listed whenever the stack runs.

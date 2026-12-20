@@ -96,3 +96,70 @@ Not in scope: every bspgen-generated file, `boards/**`, `profiles/**`, `dependen
 - Q5 — Does (a) bump `DUNEOS_ABI_VERSION`? Default: yes, additive.
 - Q6 — Who bisects? Default: the orchestrator on the T-Embed after AC12/AC13 narrow it.
 - Q7 — `ping -v` and reading until the deadline in scope? Default: yes.
+
+## Investigation record
+
+Material for the PR description. Measured on the Builder's host, 2026-12-20; no board was touched.
+
+### AC3 — the race case fails on NET-CORE-01's `netdev.c`
+
+`test_rx_races_the_removal_of_a_transient_interface` fails against `521c137d`'s `netdev.c`: `netdev_rx` returns 0 instead of `-ENETDOWN` and the frame reaches the lwIP stub (confirmed by the Verifier, round 1).
+
+### AC12 — first-parent merges of `19681f79..5b4556f6` on the ping path
+
+Paths read per merge: `git diff <merge>^1 <merge> --name-only`, filtered to socket, lwIP, `symbols.c`, `ping`, libdune and the app-build files. Two facts clear most rows at once:
+
+- **Net code is byte-identical** between `140cd52e` and `5b4556f6`: `git diff --stat 140cd52e 5b4556f6 -- kernel/duneos_kernel/src/vfs kernel/duneos_kernel/src/drivers/net arch/xtensa_esp32s3/hal/hal_lwip_glue.c arch/xtensa_esp32s3/hal/hal_wifi.c arch/xtensa_esp32s3/hal/lwip_start_idf.c kernel/duneos_kernel/src/api.c kernel/duneos_kernel/include/duneos/socket.h kernel/duneos_kernel/include/duneos/api.h apps/system/bin/ping libdune/src/libdune_fs.c libdune/src/libdune_time.c libdune/src/libdune_sys.c` prints nothing.
+- **`ping.dap` is byte-identical** whether built with the tooling of `140cd52e` or of `521c137d` (AC13 below), so no build-path merge changed what `ping` is.
+
+| Merge | PR | What it changed on the ping path | Verdict |
+| --- | --- | --- | --- |
+| `961a8b6b` | #219 OSAL-04 | `hal_wifi.c`, `lwip_start_idf.c`, `drv_wifi.c`, `drv_raw80211.c`: radio start behind `hal_wifi.h` | Cleared: before `140cd52e`, whose board run pinged 4/4 |
+| `f58207ff` | #220 | lwIP seam, `vfs_socket.c`, `socket_abi_freeze.c`, `hal_lwip_glue.c`, `sdkconfig.defaults` | Cleared: before `140cd52e` (and N3/POSIX-06 pings) |
+| `ebea5a5c` | #221 OSAL-03 | `applibc.py`, `purelibc.py`, `libc_pure.yaml`, `builder.py`: app libc | Cleared: before `140cd52e`; same `ping.dap` bytes |
+| `c9ac1fcb` | #222 | `symbols.c`, `sdkconfig.defaults`: `esp_vfs` purge | Cleared: before `140cd52e` |
+| `18bb7df0` | #223 | `sdkconfig.defaults`, `toolchain/`: ESP-IDF de-coupling | Cleared: before `140cd52e` |
+| `da107327` | #224 RAM-GC-01 | `builder.py`, `app_gc_xtensa.ld`: gc-sections in the app link | Cleared: before `140cd52e` |
+| `b18f9e50` | #225 | `socket.h`, `vfs_socket.h`, `vfs_socket.c`, `symbols.c`, libdune env/key | Cleared: before `140cd52e` |
+| `140cd52e` | #226 SDK-SLIM-01 | `libdune_prefs.c` | Last good: `ping` 4/4 on both boards (ROADMAP §6) |
+| `88b3ad30` | #227 | `purelibc.py`, `builder.py`: duplicate-member fix | Cleared: same `ping.dap` bytes |
+| `1081c5ed` | #234 | `builder.py` | Cleared: same bytes |
+| `75c9f1d2` | #236 PORT-P4-01 | `symbols.c` (RISC-V atomics, `#if __riscv` only), `builder.py`, `relocprune.py`, `toolchain/esp_idf.py`; `loader.c` RISC-V relocation split | Cleared for the app image (same bytes); `symbols.c` rows are RISC-V only. The `loader.c` change is the RISC-V `#ifdef` split: the Xtensa relocation code is the same text, only moved under `CONFIG_IDF_TARGET_ARCH_XTENSA` |
+| `4efff487` | #238 PORT-P4-08 | `applibc.py`, `libc_pure.yaml` (+114 members), `relocprune.py`, `builder.py`, `toolchain/esp_idf.py` | Cleared: `ping` links no app-libc member (every libc name it uses is an export) and keeps its bytes |
+| `99004179` | #239 SCRIPT-04 | `builder.py`; the shell is built per board, `sh` joins the T-Embed profiles | Build path cleared. **Suspect (runtime)**: `shell_cmds.c` (+1953 lines), `shell_wait.h`, `shell_jobs.h`, `shell_handoff.h` change how a foreground child is spawned, waited and stopped |
+| `6373101d`, `0413e8fa` | #246, #248 PORT-P4-05/10 | `hal_wifi_hosted.c` (compiled only for an ESP-Hosted board), `duneos_hosted` component (excluded elsewhere) | Cleared: not built for the T-Embed |
+| `28a577a0` | #251 NFC-02 | `libdune_prefs.c` | Cleared: not linked into `ping` |
+| `8dc5c2f0` | #256 IR-03b | `sdkconfig.defaults`: RMT encoder and ISR in flash | Cleared for the network path; **minor suspect** only through timing of the T-Embed's IR driver |
+| `a9f8e62a`, `154b9410`, `4295404b`, `550024d7`, `aa17b38d`, `0c95187b`, `5b4556f6` | #252-#258 | Radio, NFC, IR apps and drivers (`/dev/lirc1`, CC1101 async RX), no socket, lwIP or `ping` file | Cleared on the file list; **suspects by RAM and CPU only** (new T-Embed drivers, less free internal RAM) |
+| all others (#228-#233, #235, #237, #240-#245, #247, #249, #250) | | No socket, lwIP, `symbols.c`, `ping`, app-build or `sdkconfig.defaults` file | Cleared |
+
+### AC13 — `ping` for `lilygo-t-embed-cc1101`, two trees
+
+Built in separate worktrees (`/tmp/nf01-140cd52e` at `140cd52e`, `/tmp/nf01-base` at `521c137d`, the fix base, whose `ping.c` is the original), board `lilygo-t-embed-cc1101`, `python3 tools/dbt.py build` from `apps/system/bin/ping`, inspected with `xtensa-esp32s3-elf-size`, `-nm` and `-readelf -r`.
+
+| | `140cd52e` | `521c137d` |
+| --- | --- | --- |
+| `app.elf` | 5368 B | 5368 B, **`cmp` identical** |
+| `.text` / `.rodata` / `.bss` / `.duneos_manifest` | 1696 / 393 / 4 / 118 | 1696 / 393 / 4 / 118 |
+| Relocations | `.rela.text` 164 | `.rela.text` 164 |
+| Undefined imports (17) | `__divdi3 __moddi3 atoi freeaddrinfo getaddrinfo inet_ntop memset recvfrom select sendto snprintf socket strchr strcmp strlen strncmp vsnprintf` | the same 17 |
+| libdune members linked | `libdune_fs` (`open close read write`), `libdune_time` (`clock_gettime sleep`), `libdune_sys` (`__errno`), `libdune_ptr` (`__duneos_api_ptr`) | the same four |
+| App-libc (`libc.a`) members linked | none | none |
+
+There is no difference to explain: the toolchain, applibc, purelibc, relocprune and builder changes of the range leave this binary untouched. The regression is not in the image of `ping`. Layout facts that cross the API, `struct timeval` (16 B, offsets 0 and 8) and now `fd_set` (8 B, align 4, `FD_SETSIZE` 64), are equal on both sides (AC14).
+
+### AC14 — layouts and the raw ICMP case
+
+`libc_layout.json` gained `fd_set` and `FD_SETSIZE`; the app and kernel header sets agree. The raw ICMP case (`test_vfs_socket.c`) drives the shipped `vfs_socket.c`, unchanged since `140cd52e`, so it cannot fail on `5b4556f6` for a socket-layer reason.
+
+### AC16 — the cause is not identifiable off-hardware
+
+What the Builder can rule out, with evidence: the `ping` image (identical bytes), the app libc and libdune members it links (identical), the app/kernel layouts of `timeval` and `fd_set` (equal), the socket VFS, `select`, the lwIP seam, the WiFi HAL and `api.c` (source identical across the whole window), and the network (the PC pings the board). The ranked remaining suspects, for the orchestrator's T-Embed bisection (Q6):
+
+1. **The shell's launch of a foreground child** (#239, `shell_cmds.c`, `shell_wait.h`, `sh`). The old `ping` printed `Request timeout` for any `select() <= 0`, so a `select` that returns -1/`EINTR` at once (a stop request pending against the child) looks exactly like a 1 s timeout and goes unseen in the transcript. `ping -v` and the elapsed time per line (AC19) decide it; flashing `140cd52e`'s shell with the current kernel separates it from the kernel.
+2. **Free internal RAM and CPU on the T-Embed** after SUBGHZ-03/04, IR-03 and NFC-02 (new `/dev/lirc1`, async CC1101 receive, RMT), starving the raw socket's receive buffer; `free` before and after a ping tells.
+3. **`loader.c`** (#236): the Xtensa relocation text is unchanged, but the load path was reorganised; `ping` loads and runs, so unlikely.
+4. **`sdkconfig.defaults` RMT placement** (#256): no link to the network.
+5. **Bench network** (gateway ICMP behaviour): contradicted by the PC reaching the board and the gateway.
+
+Bisection plan: flash `140cd52e`, run `ping -v <gateway> 4`; then the shell of `5b4556f6` over the `140cd52e` kernel, and the reverse; the first commit that flips the result is #239 or one of the T-Embed driver merges (#233, #252, #254, #255). No regression test at the cause's layer can be written before then; `ping`'s new matching unit and the raw-socket case stay as the host coverage.
