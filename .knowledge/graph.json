@@ -3801,11 +3801,6 @@
    "src": "boards/m5stack-cardputer/ram_budget.yaml"
   },
   {
-   "count": 2,
-   "dst": "WIFI_AP_MIN_FREE_INTERNAL",
-   "src": "boards/m5stack-cardputer/ram_budget.yaml"
-  },
-  {
    "count": 1,
    "dst": "ESP_ERR_NOT_SUPPORTED",
    "src": "boards/m5stack-core/board.yaml"
@@ -14986,7 +14981,7 @@
    "src": "project/legacy-audit.md"
   },
   {
-   "count": 6,
+   "count": 4,
    "dst": "WIFI_AP_MIN_FREE_INTERNAL",
    "src": "project/net-ram-ledger.md"
   },
