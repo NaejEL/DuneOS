@@ -71,6 +71,18 @@ endif()
 if(CONFIG_DUNEOS_DRV_WIFI)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/lwip_start_idf.c"
                                    "${CMAKE_CURRENT_LIST_DIR}/hal/hal_lwip_dhcps.c")  # WIFI-AP-01: ESP-IDF's dhcpserver behind hal_lwip.h
+
+    # Tracing build, no shipped profile: DUNEOS_WIFI_BLOB_TRACE=1 in the environment of the
+    # configure logs every NVS call and esp_event_post the WiFi stack makes (wifi_blob_trace.c).
+    if(DEFINED ENV{DUNEOS_WIFI_BLOB_TRACE} AND NOT "$ENV{DUNEOS_WIFI_BLOB_TRACE}" STREQUAL "0")
+        list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/wifi_blob_trace.c")
+        list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_event_post nvs_open nvs_close nvs_commit
+             nvs_erase_key nvs_erase_all
+             nvs_set_i8 nvs_set_u8 nvs_set_i16 nvs_set_u16 nvs_set_i32 nvs_set_u32
+             nvs_set_i64 nvs_set_u64 nvs_set_str nvs_set_blob
+             nvs_get_i8 nvs_get_u8 nvs_get_i16 nvs_get_u16 nvs_get_i32 nvs_get_u32
+             nvs_get_i64 nvs_get_u64 nvs_get_str nvs_get_blob)
+    endif()
 endif()
 
 if(CONFIG_DUNEOS_DRV_RAW80211)

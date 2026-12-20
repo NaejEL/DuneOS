@@ -1982,6 +1982,18 @@ moved to the Finished Xtensa product milestone (PWR-01..03, 2026-12-13). What st
 
 ---
 
+### Phase 34 — WiFi on the blob alone (WIFI-BLOB, [ADR 078](docs/adr/078-third-party-stacks.md))
+
+Spec: `specs/SPEC-wifi-blob-01-blob-only-wifi.md`. The WiFi driver reaches the radio through the Espressif blob and DuneOS's own OS adapter, with no `esp_event`, `nvs_flash`, `esp_wifi` wrapper or (on the WiFi path) `esp_netif`. Stages 03 to 05 wait for NET-CORE-01.
+
+- [ ] **WIFI-BLOB-01**: `third_party/DEPENDENCIES.yaml` and its gates, `dbt deps --check` / `dbt deps report`, a tracing build option, `project/wifi-blob-inventory.md` and the RAM baseline. Code delivered; the baseline board runs are open.
+- [ ] **WIFI-BLOB-02**: the OSAL grows what the adapter needs (event groups, recursive mutexes, queue send-to-front, in-ISR query, per-task semaphore, tick conversion, max priority, a microsecond one-shot timer) and a ratchet on the Espressif-only FreeRTOS identifiers. Code delivered; the LEG-37 boot run on the four bench boards is open.
+- [ ] **WIFI-BLOB-03**: DuneOS's adapter on ESP32-S3; events reach `hal_wifi` without `esp_event`.
+- [ ] **WIFI-BLOB-04**: the blob's NVS is served from RAM; the PHY calibration record lives in the `phy_init` partition; `nvs_flash` leaves the S3 images.
+- [ ] **WIFI-BLOB-05**: the plain-ESP32 adapter; the M5Stack Core image carries no `esp_event`, `nvs_flash`, `esp_wifi` wrapper or `esp_netif` object.
+
+---
+
 ### Phase 33 — Future research
 
 - [ ] **Shared libraries (`.dsl`)**: feasibility study of shared libraries (PIC/GOT) if the need for pooled RAM becomes critical against the simplicity of static linking.

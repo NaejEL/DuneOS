@@ -7,6 +7,10 @@ purpose: `tools/dbt/tests/`, `apps/`, `third_party/`, `boards/`, `profiles/`
 and `sdkconfig.defaults` (the ESP-IDF Kconfig fragment, not code). `sdk/` has no
 hit today.
 
+The third-party side of the port (which fork, blob or submodule each stack comes from, at which commit,
+and the trigger that moves it to a vendored copy) is `third_party/DEPENDENCIES.yaml`,
+checked by `dbt deps --check` ([ADR 078](../docs/adr/078-third-party-stacks.md)).
+
 The file set and the `Kinds` column are checked against a scan of the git index
 by `tools/dbt/tests/test_port_inventory.py` and `dbt port-inventory --check`.
 `Interface`, `Phase 28 action` and `Note` are judgement. Line numbers are not
@@ -117,6 +121,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/hal_time.c` | api, inc | HAL | port | `esp_timer` unchanged; copy |
 | `arch/xtensa_esp32s3/hal/hal_uart.c` | api, inc, rtos | HAL | port | `driver/uart` unchanged; copy |
 | `arch/xtensa_esp32s3/hal/hal_wifi.c` | api, inc | HAL | port | the only WiFi driver backend: NVS, event loop, `esp_wifi_*`, `esp_wifi_internal_*`; no on-chip radio on the P4, so an esp_hosted/companion backend or a stub returning `-ENODEV` replaces this file alone |
+| `arch/xtensa_esp32s3/hal/wifi_blob_trace.c` | api, inc | HAL | keep | tracing build only (`DUNEOS_WIFI_BLOB_TRACE=1`, no shipped profile): link-time wrappers that log the NVS calls and `esp_event_post` ids the WiFi stack makes; leaves with the adapter |
 | `arch/xtensa_esp32s3/hal/hal_wifi_hosted.c` | api, inc | HAL | keep | the backend of a board whose radio is an ESP32-C6 companion on SDIO slot 1: esp_hosted for the transport, esp_wifi_remote for `esp_wifi_*` and the frame hooks; `hal_wifi.h` is unchanged |
 | `arch/xtensa_esp32s3/hal/hal_companion_hosted.c` | api, inc | HAL | keep | the esp_hosted OTA backend of `hal_companion.h` (begin, write, end, activate over the SDIO link the WiFi HAL brings up); a non-esp_hosted companion is another `hal_companion_*.c` |
 | `arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c` | inc | HAL | port | the DHCP server seam over ESP-IDF's `dhcpserver` (lwIP `dhcps_*`), run on the TCP/IP thread; the P4 runs the same IDF lwIP, copy |
