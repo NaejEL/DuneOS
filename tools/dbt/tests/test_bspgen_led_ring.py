@@ -293,8 +293,11 @@ def test_every_board_without_a_ring_is_byte_identical_to_the_generators_before_t
     boards = tmp_path / "boards"
     for rel in _tracked_board_files():
         name = Path(rel).parent.name
+        raw = _index_bytes(rel)
+        if re.search(rb"^\s+segments:", raw, re.M):
+            continue  # a key newer than the ring: the generators before the feature refuse it
         (boards / name).mkdir(parents=True)
-        (boards / name / "board.yaml").write_bytes(_index_bytes(rel))
+        (boards / name / "board.yaml").write_bytes(raw)
     stripped = tmp_path / "boards_without_rings"
     for src in sorted(boards.glob("*/board.yaml")):
         (stripped / src.parent.name).mkdir(parents=True)

@@ -42,7 +42,7 @@ Test bench: `esp32s3-qemu` and `esp32s3-qemu-psram` have no profile; the QEMU ga
 ## Now
 
 - [ ] **NET-RAM-03**, priority 1: WiFi fits on the M5Stack Core, plus the NET-RAM-02 teardown and measurement gaps (`specs/SPEC-net-ram-03-m5-ram-and-teardown-gaps.md`). In cycle.
-- [ ] **LED-02**, priority 2: the M5Bala's SK6812 bars show the balancing robot's state (`specs/SPEC-led-02-bala-status-bars.md`). In cycle.
+- [ ] **LED-02**, priority 2: the M5Bala's SK6812 bars show the balancing robot's state (`specs/SPEC-led-02-bala-status-bars.md`). Verified, PR #281; board runs next.
 - [ ] **LED-RING-01**, priority 3: the T-Embed's LED ring follows the rotary encoder (`specs/SPEC-led-ring-01-encoder-ring-feedback.md`). Verified, PR #280; board runs next.
 
 ## Next
@@ -126,6 +126,7 @@ CardPuter:
 - headless: **M5CORE-01** the LEG-37 smoke with `--usb 3-2` ([row](project/roadmap/board-runs-pending.md)).
 
 M5Stack Core:
+- headless + owner: **LED-02** `tests/board/led-m5.yaml` on profile `m5stack-core-led`, AC21 bar visuals ([row](project/roadmap/board-runs-pending.md)).
 
 - owner: **M5CORE-01** AC17 launcher colours, buttons, silence ([row](project/roadmap/board-runs-pending.md)).
 - owner: **BALA-01** AC32-AC37 sessions at the bench, motors only by the owner ([row](project/roadmap/board-runs-pending.md)).

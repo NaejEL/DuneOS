@@ -156,8 +156,33 @@ static void test_recorder_header_and_path(void)
     CHECK_INT(bala_rec_path(7, b, 10), -ENOSPC);
 }
 
+static void test_line_names_the_led_state_in_a_fixed_width(void)
+{
+    static const char *const names[] = { "fault", "fallen", "wheel", "calib", "arming", "drive", "balance",
+                                         "ready", "off" };
+    char first[BALA_LOG_LINE_MAX];
+    bala_snap_t s = sample(1.25f);
+    s.led = names[0];
+    int width = bala_log_line(&s, first, sizeof(first));
+    CHECK(width > 0 && width < BALA_LOG_LINE_MAX - 1);
+    for (unsigned i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
+        char b[BALA_LOG_LINE_MAX], want[24];
+        s.led = names[i];
+        CHECK_INT(bala_log_line(&s, b, sizeof(b)), width);
+        snprintf(want, sizeof(want), "led=%-7s\n", names[i]);
+        CHECK(strcmp(b + width - strlen(want), want) == 0);
+        CHECK_INT((int)strlen(b), width);
+    }
+    char b[BALA_LOG_LINE_MAX];
+    s.led = NULL;
+    CHECK_INT(bala_log_line(&s, b, sizeof(b)), width);
+    CHECK(strstr(b, "led=off    \n") != NULL);
+    CHECK(strstr(b, "calib=ok led=") != NULL);
+}
+
 int main(void)
 {
+    test_line_names_the_led_state_in_a_fixed_width();
     test_line_content();
     test_line_is_fixed_width();
     test_line_stays_fixed_width_for_huge_values();

@@ -211,10 +211,10 @@ def test_boardgen_names_the_node_exactly_when_a_strip_exists():
     assert "DUNEOS_LEDSTRIP_DEV" not in boardgen.generate(without, "t", [])
 
 
-def test_the_ledstrip_marker_is_true_only_for_the_cardputer_and_the_t_embed():
+def test_the_ledstrip_marker_is_true_only_for_the_cardputer_the_t_embed_and_the_m5stack_core():
     have = sorted(name for name, cfg in _tracked_boards().items()
                   if capabilities.board_has_ledstrip(cfg))
-    assert have == ["lilygo-t-embed-cc1101", "m5stack-cardputer"]
+    assert have == ["lilygo-t-embed-cc1101", "m5stack-cardputer", "m5stack-core"]
 
 
 def test_the_ledstrip_capability_is_a_marker_and_skips_a_board_without_a_strip():

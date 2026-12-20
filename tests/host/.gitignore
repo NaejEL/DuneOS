@@ -222,6 +222,7 @@ test_bala_cli
 test_bala_ident
 test_bala_safe
 test_bala_run
+test_bala_led
 test_netdev
 test_lwip_dhcps
 test_netdev_ifconfig

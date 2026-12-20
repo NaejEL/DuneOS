@@ -649,6 +649,11 @@ static int cmd_ring(void)
 
     led_palette16_t white;
     for (unsigned i = 0; i < 16; i++) white.e[i].r = white.e[i].g = white.e[i].b = 65535;
+    /* The event that wakes an idled screen lights nothing, so the first turns of a run that
+     * starts on a dark screen would be lost: wake it, then let the wake pass. */
+    inject(1);
+    inject(-1);
+    usleep(400000);
     /* SET_TRIGGER restarts the ring at its reference, so the head is checked in absolute
      * terms against board.yaml's offset and direction, as the macros carry them. */
     set_trigger(LEDSTRIP_TRIG_COMET, 64, LED_FX_BREATHE, &white);
