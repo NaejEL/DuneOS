@@ -35,6 +35,9 @@ served by a kernel node, `/dev/ledstrip<N>` ([ADR 077](../../docs/adr/077-addres
 the colour-maths SDK `sdk/led` (`docs/dev/sdk/led.md`), with the `leds` demo and the `ledbench` measurements
 on the `*-full` profiles. **LED-02 (open, after M5CORE-01 is on `main`):** the M5Bala's SK6812 bars on the
 M5Stack Core and the plain-ESP32 benchmark numbers; the balancing app's use of the LEDs stays out of LED-01.
+**LED-RING-01 (code landed; board runs open, see "Pending board runs").** The T-Embed's strip rings the
+encoder: a kernel trigger ([ADR 081](../../docs/adr/081-led-triggers-input-ring.md)) animates it from input
+events in five modes, with theme palettes and a Settings page.
 
 The ambition is the developer experience of a Flipper Zero or a Bruce build: a handheld
 that reads and replays sub-GHz, reads and emulates NFC, speaks IR, records and plays audio,

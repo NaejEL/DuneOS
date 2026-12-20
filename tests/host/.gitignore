@@ -242,6 +242,8 @@ test_led_output
 test_led_fx
 test_led_strip
 test_led_snippet
+test_ledring
+test_led_ring_policy
 test_netdev_nosocket
 test_netmem
 test_netmem_silent
@@ -250,6 +252,8 @@ test_netmem_probe
 test_netmem.out
 test_netmem_silent.out
 netmem_host.o
+test_ledstrip_stage
+ledring_theme_table.gen.h
 test_wifi_policy
 test_iw_join
 test_lwipstats

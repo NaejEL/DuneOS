@@ -352,7 +352,7 @@ phase status, the ones below plus every closed one, lives in [`ROADMAP.md`](ROAD
 
 ## References
 
-- **Architecture Decision Records** — [`docs/adr/`](docs/adr/) (**77** ADRs, 000 to 066, 068, 071, 072 and 074 to 080, as of 2026-12). Authoritative for design intent. Note ADRs 025-038 describe delivered work that no roadmap phase accounts for; the gap is recorded in `ROADMAP.md`, not resolved.
+- **Architecture Decision Records** — [`docs/adr/`](docs/adr/) (**78** ADRs, 000 to 066, 068, 071, 072 and 074 to 081, as of 2026-12). Authoritative for design intent. Note ADRs 025-038 describe delivered work that no roadmap phase accounts for; the gap is recorded in `ROADMAP.md`, not resolved.
 - **Unscheduled ideas** — [`docs/backlog.md`](docs/backlog.md)
 - **Roadmap** — [`ROADMAP.md`](ROADMAP.md) plus [`project/roadmap/`](project/roadmap/). Phases (delivered and next) plus the open rows of the 2026-09 legacy-audit debt; the full record (LEG-01…LEG-41) is [`project/legacy-audit.md`](project/legacy-audit.md). `ROADMAP.md` is a front page (what runs where, Now, Next, Later, Waiting on the owner); the detail lives in `project/roadmap/` (`delivered.md`, `apps.md`, `platform.md`, `milestone-xtensa.md`, `workstreams.md`, `board-runs-pending.md`, `board-runs-passed.md`). The orchestrator updates Now, Next and Waiting on the owner at each merge; no test enforces it.
 - Flipper Zero FAP loader: [flipperzero-firmware](https://github.com/flipperdevices/flipperzero-firmware)

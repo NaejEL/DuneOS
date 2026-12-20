@@ -21,14 +21,14 @@ sources:
   - $SDK/input/libinput_fd.c
   - $SDK/ui/ui.c
   - $SDK/ui/ui_themes.c
-  - $SDK/led/led_blend.c
-  - $SDK/led/led_color.c
-  - $SDK/led/led_fx.c
-  - $SDK/led/led_gradient.c
-  - $SDK/led/led_math.c
-  - $SDK/led/led_noise.c
+  - $ROOT/lib/ledfx/led_blend.c
+  - $ROOT/lib/ledfx/led_color.c
+  - $ROOT/lib/ledfx/led_fx.c
+  - $ROOT/lib/ledfx/led_gradient.c
+  - $ROOT/lib/ledfx/led_math.c
+  - $ROOT/lib/ledfx/led_noise.c
   - $SDK/led/led_output.c
   - $SDK/led/led_strip.c
-  - $SDK/led/led_tables.c
+  - $ROOT/lib/ledfx/led_tables.c
   - $ROOT/lib/ledstrip/ledstrip_core.c
 description: "Effects, palettes and a test pattern on the addressable LED strip."

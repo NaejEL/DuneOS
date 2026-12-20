@@ -158,7 +158,7 @@ jobs:
           # APP-DATA-01 added 67 (the data: manifest rules and refusals, the profile checks and data_on_sd, the per-app compile define,
           # the placement in sysbin and on the SD, the size gate over the data, stale removal on redeploy over a directory and MTP, FS_READ for the lookup,
           # the embedded-asset scan, the board script) and raised it by 67; test_share_path is a host C suite, which has no CI floor.
-          FLOOR=2863
+          FLOOR=2915
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
