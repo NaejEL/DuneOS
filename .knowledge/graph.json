@@ -17297,6 +17297,16 @@
   },
   {
    "count": 1,
+   "dst": "HTTPD_MAX_CONNECTIONS",
+   "src": "specs/SPEC-bala-02-web-remote.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_monotonic_us",
+   "src": "specs/SPEC-bala-02-web-remote.md"
+  },
+  {
+   "count": 1,
    "dst": "app_exception_handler",
    "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
   },
@@ -47322,6 +47332,7 @@
    "specs/SPEC-audio-01-i2s-audio.md",
    "specs/SPEC-audio-02-universal-player.md",
    "specs/SPEC-bala-01-balancing-app.md",
+   "specs/SPEC-bala-02-web-remote.md",
    "specs/SPEC-ble-01-measure-ble-cost.md",
    "specs/SPEC-brick-01-no-unrecoverable-board.md",
    "specs/SPEC-cc1101-01-subghz-scan.md",
