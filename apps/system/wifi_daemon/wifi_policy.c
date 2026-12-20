@@ -3,6 +3,7 @@
 #include <errno.h>
 #include <string.h>
 
+#include "duneos/net.h"
 #include "duneos/wifi.h"
 
 void wp_init(wp_state_t *st)
@@ -97,6 +98,11 @@ wp_pub_t wp_status_idle(wp_state_t *st, bool iface_up, int nknown)
 {
     if (!iface_up) wp_iface_down(st);
     return (st->user_disconnected || nknown == 0) ? WP_PUB_DOWN : WP_PUB_CONNECTING;
+}
+
+bool wp_iface_up_from_flags(int flags)
+{
+    return (flags & DUNEOS_IFF_ADMIN_DOWN) == 0;
 }
 
 wp_action_t wp_timeout_step(wp_state_t *st, int nknown, bool (*iface_up)(void *ctx), void *ctx)

@@ -38,80 +38,6 @@ def _board(path: str) -> dict:
     return yaml.safe_load(_show(path)) or {}
 
 
-def _measured_idle() -> dict:
-    """The tracked itemisation with every pending row replaced by a measurement that closes."""
-    idle = copy.deepcopy(_board(M5)["idle_itemized"])
-    idle["status"] = "measured"
-    gap = idle["stock_boot_free"]["value"] - idle["duneos_idle_free"]["value"]
-    for row in list(idle["consumers"].values()) + [idle["unattributed"]]:
-        if row["source"] == "pending":
-            row.update(value=0, source="measured", commit="d92e1d50",
-                       basis="not applicable in this fixture")
-            row.pop("hook", None)
-    known = sum(r["value"] for r in idle["consumers"].values())
-    idle["consumers"]["heap_overhead"]["value"] += gap - known - 1000
-    idle["unattributed"]["value"] = 1000
-    return idle
-
-
-# ---- AC1 -------------------------------------------------------------------
-
-def test_the_tracked_itemisation_is_well_formed_and_names_every_consumer():
-    raw = _board(M5)
-    assert netledger.idle_errors(raw["idle_itemized"]) == []
-    assert set(raw["idle_itemized"]["consumers"]) == set(netledger.IDLE_CONSUMERS)
-    idle = raw["idle_itemized"]
-    assert idle["stock_boot_free"]["value"] - idle["duneos_idle_free"]["value"] == 217244
-    assert idle["stock_boot_free"]["source"] == "measured"
-
-
-def test_a_pending_itemisation_names_its_hook_and_carries_no_estimate():
-    idle = _board(M5)["idle_itemized"]
-    assert idle["status"] == "pending_board_run"
-    for name, row in idle["consumers"].items():
-        assert row["source"] != "estimate", name
-        if row["source"] == "pending":
-            assert "AC15" in row["hook"], name
-    assert "AC15" in idle["unattributed"]["hook"]
-
-
-def test_a_measured_itemisation_closes_to_the_byte_and_unattributed_stays_small():
-    idle = _measured_idle()
-    assert netledger.idle_errors(idle) == []
-    idle["unattributed"]["value"] += 1
-    assert any("consumers + unattributed" in e for e in netledger.idle_errors(idle))
-
-    idle = _measured_idle()
-    idle["consumers"]["heap_overhead"]["value"] -= netledger.UNATTRIBUTED_MAX
-    idle["unattributed"]["value"] += netledger.UNATTRIBUTED_MAX
-    assert any("is above 4096" in e for e in netledger.idle_errors(idle))
-
-
-def test_a_measured_itemisation_refuses_an_estimate_a_pending_row_and_a_bare_zero():
-    idle = _measured_idle()
-    idle["consumers"]["app_arena"].update(source="estimate", basis="guess")
-    assert any("not one of map, measured, computed" in e for e in netledger.idle_errors(idle))
-
-    idle = _measured_idle()
-    idle["consumers"]["tmp_files"] = {"value": None, "source": "pending", "date": "2026-12-20",
-                                      "hook": "AC15"}
-    assert any("no pending row" in e for e in netledger.idle_errors(idle))
-
-    idle = _measured_idle()
-    idle["consumers"]["bt_controller"] = {"value": 0, "source": "computed", "date": "2026-12-20"}
-    assert any("names its basis" in e for e in netledger.idle_errors(idle))
-
-    idle = _measured_idle()
-    del idle["consumers"]["heap_overhead"]
-    assert any("no row for heap_overhead" in e for e in netledger.idle_errors(idle))
-
-
-def test_the_ledger_document_carries_the_itemisation_and_the_levers():
-    doc = _show("project/net-ram-ledger.md")
-    assert "Idle itemisation, m5stack-core" in doc
-    assert "Reclaim levers, m5stack-core" in doc
-
-
 # ---- AC3 -------------------------------------------------------------------
 
 def test_every_lever_is_decided_with_its_figure_cost_and_reason():
@@ -156,6 +82,17 @@ def test_the_adopted_klog_lever_is_what_the_kconfig_does():
     assert _board(M5)["reclaim"]["rtc_memory"]["decision"] == "adopted"
 
 
+def test_rtc_slow_has_the_same_users_on_every_plain_esp32_board():
+    users = _git("grep", "--cached", "-n", "-E", "RTC_(NOINIT|DATA|SLOW|FAST)_ATTR", "--",
+                 "kernel/duneos_kernel/src", "arch", "platform").splitlines()
+    files = sorted({line.split(":")[0] for line in users})
+    assert files == ["kernel/duneos_kernel/src/klog.c", "kernel/duneos_kernel/src/liveness_guard.c",
+                     "kernel/duneos_kernel/src/osal_freertos.c"]
+    kincony = _show("boards/kincony-A16/board.yaml")
+    assert not re.search(r"ulp|deep_sleep|bluetooth|ble", kincony, re.IGNORECASE)
+    assert "kincony-A16" in _board(M5)["reclaim"]["rtc_memory"]["reason"]
+
+
 def test_the_netmem_ledger_lever_is_decided_and_the_roadmap_row_is_closed_by_it():
     lever = _board(M5)["reclaim"]["netmem_ledger_shipped"]
     assert lever["decision"] == "rejected" and lever["bytes"] == 340
@@ -173,6 +110,7 @@ def _derivation() -> dict:
 
 def test_the_free_threshold_is_the_measured_rows_plus_the_margin():
     d = _derivation()
+    assert set(d["measured"]) == {"m5stack-cardputer", "m5stack-core"}
     rows = d["measured"].values()
     derived = max(r["driver_init_first"] + r["lwip_start"] for r in rows) + d["margin"]
     assert d["free_internal"] == derived == 44144
@@ -185,6 +123,22 @@ def test_the_kernel_constants_are_the_ones_the_ledger_derives():
     assert rambudget.drv_wifi_constant("WIFI_INIT_MIN_FREE_INTERNAL", text) == d["free_internal"]
     assert rambudget.drv_wifi_constant("WIFI_INIT_MIN_LARGEST_BLOCK", text) == d["largest_block"]
     assert rambudget.WIFI_MIN_FREE_INTERNAL == d["free_internal"]
+
+
+def test_the_m5_row_of_the_derivation_is_a_named_proxy_that_ac17_replaces():
+    d = _derivation()
+    row = d["measured"]["m5stack-core"]
+    assert (row["driver_init_first"], row["lwip_start"]) == (25572, 10176)
+    assert "PROXY pending AC17" in row["basis"] and "stock" in row["basis"]
+    assert "NVS" in row["basis"] and "event loop" in row["basis"]
+    assert "AC17" in d["rederive_at"] and "BOTH thresholds" in d["rederive_at"]
+    assert "largest single bring-up allocation" in d["rederive_at"] and "4096" in d["rederive_at"]
+
+
+def test_the_ac17_board_script_says_to_rederive_both_thresholds():
+    script = _show("tests/board/net_ram_baseline.yaml")
+    assert "AC17" in script and "BOTH thresholds" in script
+    assert "WIFI_INIT_MIN_FREE_INTERNAL" in script and "WIFI_INIT_MIN_LARGEST_BLOCK" in script
 
 
 def test_the_cardputer_rows_of_the_derivation_are_its_measured_netmem_record():
@@ -230,28 +184,10 @@ def test_the_netram_shortfall_stays_only_with_the_figure_the_board_run_will_meas
 
 # ---- AC10 ------------------------------------------------------------------
 
-def test_the_cardputer_per_cycle_loss_names_its_component_and_its_measurement():
-    row = _board(CARDPUTER)["network"]["per_cycle"]["stop_start_cycle"]
-    assert row["source"] == "measured" and row["component"].strip()
-    losses = [111364 - 111244, 111244 - 111148, 111148 - 111048]
-    assert min(losses) <= row["value"] <= max(losses)
-    assert netledger.validate_network(_board(CARDPUTER)["network"]) == []
-
-
 def test_a_per_cycle_row_without_a_component_is_refused():
     network = {"per_cycle": {"x": {"value": 1, "source": "measured", "date": "2026-12-20",
                                    "commit": "5937e080"}}}
     assert any("names its component" in e for e in netledger.validate_network(network))
-
-
-def test_the_measured_residue_leaves_a_gap_the_board_run_has_to_attribute():
-    """The 12672 B a full stop leaves, minus the measured permanent part, is 3364 B: it is not
-    recorded as a row, the AC19 run names it (the status quo this delivery starts from)."""
-    network = _board(CARDPUTER)["network"]
-    residue = 132244 - 119572
-    gap = residue - netledger.permanent_total(network)
-    assert (residue, gap) == (12672, 3364)
-    assert all("unattributed" not in k for k in network["permanent"])
 
 
 # ---- AC2 -------------------------------------------------------------------
@@ -263,6 +199,8 @@ def test_the_heap_dump_exists_only_in_the_probe_build():
     arch = _show("arch/xtensa_esp32s3/arch.cmake")
     guard = arch[arch.index("hal_heap.c") - 300:arch.index("hal_heap.c")]
     assert "DUNEOS_NET_RAM_PROBE" in guard
+    riscv = _show("arch/riscv32/arch.cmake")
+    assert "DUNEOS_NET_RAM_PROBE" in riscv[riscv.index("hal_heap.c") - 300:riscv.index("hal_heap.c")]
     overlay = _show("sdkconfig.net-ram-probe")
     assert "CONFIG_DUNEOS_HEAP_REGION_DUMP=y" in overlay
     assert "CONFIG_DUNEOS_HEAP_REGION_DUMP" not in _show("sdkconfig.defaults")

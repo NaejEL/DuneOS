@@ -46,6 +46,12 @@ the radio off. The decisions live in `wifi_policy.c` and are host-tested:
 - A receive timeout asks the policy for the next step; with the interface down it returns "publish down" and
   the daemon calls neither `duneos_wifi_scan` nor `duneos_wifi_sta_connect`.
 
+`IFF_UP` alone cannot carry the user's choice: the kernel also clears it whenever it releases the radio (no
+holder left), which is not the user's doing. `SIOCGIFFLAGS` therefore also reports `DUNEOS_IFF_ADMIN_DOWN`
+(0x2000, a DuneOS-only bit) while `SIOCSIFFLAGS` has cleared `IFF_UP`, and the daemon reads only that bit
+(`wp_iface_up_from_flags`). A released radio, a daemon restart or `iw reconnect` after `ifconfig up` therefore
+keep the automatic connect running.
+
 No kernel notification and no export is added: the daemon polls the flag it needs, when it needs it.
 
 ## Addendum: administrative down and driver teardown

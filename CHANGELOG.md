@@ -9,7 +9,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Fixed
 
-- `wifi_daemon` no longer scans or reconnects while `wlan0` is down, `iw status` reads idle at once after `iw down`, `ap_smoke` names each refusal with its own exit code, and a JTAG board is reset with `--after watchdog-reset` after a flash.
+- `wifi_daemon` no longer scans or reconnects while `wlan0` is down, `iw status` reads `down` at once after `ifconfig wlan0 down` (the interface flags carry a new `DUNEOS_IFF_ADMIN_DOWN` bit, so a radio the kernel released is not mistaken for a user's down), `ap_smoke` names each refusal with its own exit code, and a JTAG board is reset with `--after watchdog-reset` after a flash.
 
 ### Changed
 

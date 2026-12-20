@@ -156,8 +156,9 @@ static uint8_t pub_ambient(wp_pub_t p) {
   return p == WP_PUB_DOWN ? AMBIENT_WIFI_DOWN : AMBIENT_WIFI_CONNECTING;
 }
 
-/* Whether wlan0 is administratively up. Anything unreadable counts as up: the daemon
- * must never stay off the air because a status read failed. */
+/* Whether the user left wlan0 up. IFF_UP is no guide: the kernel clears it each time it
+ * releases the radio. Anything unreadable counts as up: the daemon must never stay off
+ * the air because a status read failed. */
 static bool iface_is_up(void *ctx) {
   (void)ctx;
   int fd = socket(AF_INET, SOCK_DGRAM, 0);
@@ -166,7 +167,7 @@ static bool iface_is_up(void *ctx) {
   memset(&r, 0, sizeof(r));
   strncpy(r.ifr_name, "wlan0", IF_NAMESIZE - 1);
   bool up = true;
-  if (ioctl(fd, SIOCGIFFLAGS, &r) == 0) up = (r.ifr_flags & IFF_UP) != 0;
+  if (ioctl(fd, SIOCGIFFLAGS, &r) == 0) up = wp_iface_up_from_flags(r.ifr_flags);
   close(fd);
   return up;
 }

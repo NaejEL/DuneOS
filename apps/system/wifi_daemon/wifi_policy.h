@@ -73,6 +73,10 @@ wp_pub_t wp_on_link_lost(wp_state_t *st, bool iface_up, int nknown);
 /* What a STATUS request publishes when the station is not connected. */
 wp_pub_t wp_status_idle(wp_state_t *st, bool iface_up, int nknown);
 
+/* What SIOCGIFFLAGS says about the user's choice: only the administrative-down bit counts,
+ * never a missing IFF_UP, which the kernel also shows whenever it released the radio. */
+bool wp_iface_up_from_flags(int flags);
+
 typedef enum {
     WP_ACT_NONE = 0,
     WP_ACT_AUTO_CONNECT, /* scan, then connect to the best saved network */

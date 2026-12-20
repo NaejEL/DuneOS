@@ -25,10 +25,15 @@ FLOORS = ("internal_free", "internal_largest", "idle_free_min", "sta_free_min", 
 REGIONS = ("dram", "iram")
 COMMIT_RE = re.compile(r"[0-9a-f]{7,40}")
 PSRAM_VALUES =("yes", "no", "unknown")
-SECTIONS = ("static", "modes", "per_unit", "permanent", "per_cycle", "floor", "psram")
+SECTIONS = ("static", "modes", "per_unit", "permanent", "per_cycle", "residue", "floor", "psram")
 # What stopping WiFi cannot return (NET-RAM-02): lwIP has no way to stop its TCP/IP thread, and NVS and
-# the default event loop stay for the other services that may use them.
-PERMANENT = ("lwip_tcpip_thread", "nvs_and_event_loop")
+# the default event loop stay for the other services that may use them, and the supervisor's slot list
+# only grows.
+PERMANENT = ("lwip_tcpip_thread", "nvs_and_event_loop", "supervisor_app_slots")
+# The teardown residue of a board (NET-RAM-03 AC10): the measured fresh-boot-minus-stopped figure
+# and what the named `permanent` rows leave of it, recomputed by the test and never fitted.
+RESIDUE = ("measured_fresh_minus_stop", "open_remainder")
+PLACEHOLDER_WORDS = ("not attributed", "unattributed", "unknown", "tbd", "placeholder")
 
 # The growth a component may show over its recorded value before `--check` fails. Beyond
 # it the PR updates network.static, which puts the cost in front of the reviewer.
@@ -110,6 +115,8 @@ def _walk(network: dict):
         yield f"permanent.{part}", fig, "bytes"
     for part, fig in (network.get("per_cycle") or {}).items():
         yield f"per_cycle.{part}", fig, "bytes"
+    for part, fig in (network.get("residue") or {}).items():
+        yield f"residue.{part}", fig, "bytes"
     for floor, fig in (network.get("floor") or {}).items():
         yield f"floor.{floor}", fig, "bytes"
     for comp, fig in (network.get("psram") or {}).items():
@@ -125,6 +132,7 @@ def validate_network(network, where: str = "network") -> list[str]:
     for section, allowed, label in (("modes", MODES, "mode"), ("per_unit", UNITS, "unit"),
                                     ("permanent", PERMANENT, "permanent part"),
                                     ("per_cycle", None, "per-cycle loss"),
+                                    ("residue", RESIDUE, "residue part"),
                                     ("floor", FLOORS, "floor")):
         for key in network.get(section) or {}:
             if allowed is None:
@@ -572,10 +580,17 @@ def reclaim_errors(reclaim, idle, where: str = "reclaim") -> list[str]:
 
 
 def per_cycle_errors(network, where: str = "network") -> list[str]:
-    """A per-cycle row names the call or component that loses the bytes."""
-    return [f"{where}.per_cycle.{k}: names its component" for k, fig in
-            ((network or {}).get("per_cycle") or {}).items()
-            if isinstance(fig, dict) and not str(fig.get("component") or "").strip()]
+    """A per-cycle row names the call or component that loses the bytes, never a placeholder."""
+    errors = []
+    for key, fig in ((network or {}).get("per_cycle") or {}).items():
+        if not isinstance(fig, dict):
+            continue
+        component = str(fig.get("component") or "").strip()
+        if not component:
+            errors.append(f"{where}.per_cycle.{key}: names its component")
+        elif any(w in component.lower() for w in PLACEHOLDER_WORDS):
+            errors.append(f"{where}.per_cycle.{key}: component is a placeholder, name the call")
+    return errors
 
 
 def _idle_value(row) -> str:

@@ -110,8 +110,9 @@ def test_the_headless_script_parses_and_covers_h1_to_h8(tmp_path):
     assert "start launcher" in commands
     assert [s["kind"] for s in steps].count("reboot") == 4
     klogs = [s for s in steps if s["kind"] == "klog"]
-    assert len(klogs) == 3
-    assert all(k["alerts"] == "none" and k["this_boot"] for k in klogs)
+    assert len(klogs) == 5
+    assert all(k["this_boot"] for k in klogs)
+    assert sum(k["alerts"] == "none" for k in klogs) == 3
     assert any(s["kind"] == "sleep" and s["seconds"] == 60 for s in steps)
 
 
@@ -161,24 +162,23 @@ def test_no_expect_relies_on_matching_across_lines(tmp_path):
             assert "(?s" not in rx.pattern and "\\n" not in rx.pattern, rx.pattern
 
 
-def _judge(step, output):
+def test_h4_h5_and_h7_read_only_this_boots_klog_lines(tmp_path):
     from dbt import shell
 
-    return shell._Runner._judge(step, shell.RunResult(output, 0, "ok"))
-
-
-def test_the_runner_accepts_a_good_transcript_of_h4_h5_and_h7(tmp_path):
     steps = _parse_headless(tmp_path)
-    klogs = [s for s in steps if s["kind"] == "run" and s["command"] == "klog"]
-    assert len(klogs) == 5
+    assert not [s for s in steps if s["kind"] == "run" and s["command"] == "klog"]
+    klogs = [s for s in steps if s["kind"] == "klog"]
     h4, h5, *h7 = klogs
+    marker = "I (1) klog: ring kept from previous boot\n"
     safe = ("I (1200) supervisor: 'bala' stopped at a safe point after 40 ms\n"
             "I (1201) bala: motors 0 (stop)\n")
-    assert _judge(h4, safe) is None
-    assert _judge(h5, "I (900) boot: start\n" + safe) is None
+    assert shell.klog_missing(h4, marker + safe) is None
+    assert shell.klog_missing(h5, "I (900) boot: start\n" + marker + safe) is None
     for step in h7:
-        assert _judge(step, "I (700) bala_safe: base zeroed\n") is None
-    assert _judge(h5, "I (900) boot: start\n") is not None
+        assert shell.klog_missing(step, marker + "I (700) bala_safe: base zeroed\n") is None
+    # the previous boot's lines must not satisfy a step
+    assert shell.klog_missing(h5, safe + marker + "I (900) boot: start\n") is not None
+    assert shell.klog_missing(h7[0], "I (7) bala_safe: base zeroed\n" + marker) is not None
 
 
 def test_launcher_is_stopped_before_bala_and_the_telemetry_file_exists_before_it_runs(tmp_path):

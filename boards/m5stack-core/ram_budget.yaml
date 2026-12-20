@@ -47,11 +47,11 @@ idle_itemized:
   stock_boot_free: { value: 279136, source: measured, date: 2026-12-20, commit: "5937e080" }
   duneos_idle_free: { value: 61892, source: measured, date: 2026-12-20, commit: "5937e080" }
   consumers:
-    kernel_static: { value: 16814, source: map, date: 2026-12-20, basis: "DRAM .data+.bss of libduneos_kernel.a (17154 B) minus the netmem ledger's 340 B (own row), from the linker map of the m5stack-core kernel of the NET-RAM-03 branch; the klog ring is not in it (own row); display_buffers' s_chunk (4096 B) is in it" }
+    kernel_static: { value: 16814, source: map, date: 2026-12-20, basis: "DRAM .data+.bss of libduneos_kernel.a (17154 B) minus the netmem ledger's 340 B (own row), from the NET-RAM-03 branch map (the linker map of the m5stack-core kernel built from this branch, where the klog ring is in RTC SLOW and so not in the archive); the klog ring is not in it (own row); display_buffers' s_chunk (4096 B) is in it" }
     app_arena: { value: 65536, source: computed, date: 2026-12-20, basis: "CONFIG_DUNEOS_APP_ARENA_KB=64 (sdkconfig.defaults:131), halved only when DRAM is tight at boot; the AC15 region dump confirms; the 8192 B captured pool is carved inside it" }
     exec_pool: { value: 65536, source: computed, date: 2026-12-20, basis: "CONFIG_DUNEOS_EXEC_POOL_KB 64 (kernel/duneos_loader/Kconfig), a block taken from the internal heap through the D/IRAM alias on the plain ESP32 (loader.c); the AC15 dump confirms" }
     display_buffers: { value: 0, source: computed, date: 2026-12-20, basis: "drv_fb_st7789.c s_chunk (4096 B) is a static of libduneos_kernel.a, counted in kernel_static; no framebuffer is allocated" }
-    klog_ring: { value: 16384, source: computed, date: 2026-12-20, basis: "klog.c KLOG_RING_CAP with CONFIG_DUNEOS_KLOG_RING_RTC off, the plain-ESP32 default of the measured run; the header is in the next 20 B" }
+    klog_ring: { value: 16384, source: computed, date: 2026-12-20, basis: "klog.c KLOG_RING_CAP of the plain DRAM ring (CONFIG_DUNEOS_KLOG_RING_RTC off), read at the NET-RAM-03 branch map basis: the branch kernel with the ring in DRAM is kernel_static + this row. duneos_idle_free was measured on 5937e080, where the ring was in DRAM, so the two sides of the itemisation are one ring-in-DRAM footprint; the AC15 runs retake duneos_idle_free on the branch build, where the ring is in RTC SLOW and this row reads 0 (reclaim.rtc_memory)" }
     tmp_files: { value: null, source: pending, date: 2026-12-20, hook: "AC15: free before and after the boot set's files, from the idle `free`" }
     task_stacks: { value: null, source: pending, date: 2026-12-20, hook: "AC15: `ps` stack sizes of the supervisor, duneos_pwr, input, main, IDLE x2, esp_timer, IPC x2 and each boot-set app at idle" }
     freertos_idf_statics: { value: null, source: pending, date: 2026-12-20, hook: "AC15: the difference of the DRAM statics of the stock netref map and the DuneOS map outside libduneos_kernel.a" }
@@ -103,9 +103,9 @@ reclaim:
   rtc_memory:
     bytes: 16384
     bytes_source: computed
-    cost: "the klog ring shrinks from 16384 B to 7680 B; RTC SLOW (8 KiB, reachable by both CPUs on the plain ESP32) also holds the liveness and TWDT records, and 324 B of it are left after the link (the link fails on overflow); the ring now survives a warm reset"
+    cost: "the klog ring shrinks from 16384 B to 7680 B; RTC SLOW (8 KiB, reachable by both CPUs on the plain ESP32) also holds the liveness and TWDT records, and 284 B of it are left after the link (linker map) (the link fails on overflow); the ring now survives a warm reset"
     decision: adopted
-    reason: "CONFIG_DUNEOS_KLOG_RING_RTC defaults on for IDF_TARGET_ESP32 as it did for the S3 (kernel Kconfig); the m5stack-core link fits, the ESP32-S3 boards are unchanged, and kincony-A16 (plain ESP32) gains the same bytes"
+    reason: "CONFIG_DUNEOS_KLOG_RING_RTC defaults on for IDF_TARGET_ESP32 as it did for the S3 (kernel Kconfig); the m5stack-core link fits, the ESP32-S3 boards are unchanged, and kincony-A16 (plain ESP32) gains the same bytes. It fits there for the same reason it fits here: the only RTC SLOW users in the tree are this ring, liveness_guard.c and the TWDT record, all kernel code common to both boards; kincony-A16 declares no ULP coprocessor, deep sleep or Bluetooth in board.yaml and its extra Ethernet driver places nothing in RTC memory, so its RTC SLOW map is the m5stack-core's and the 284 B margin holds; CI's kernel build matrix links it before merge"
   lazy_daemons:
     bytes: 0
     bytes_source: computed
@@ -117,14 +117,16 @@ reclaim:
     bytes_source: computed
     cost: "a bring-up under a thinner margin: the pre-flight still refuses with ENOMEM and one klog_w, and the 8192 B margin covers the largest single allocation of the first bring-up measured on the CardPuter"
     decision: adopted
-    reason: "WIFI_INIT_MIN_FREE_INTERNAL falls from 56320 B to 44144 B = driver init 31936 + lwIP start 4016 (CardPuter netmem record, first bring-up of the boot) + 8192 margin (Q7); the M5 Core rows join the maximum when its AC17 run records them"
+    reason: "WIFI_INIT_MIN_FREE_INTERNAL falls from 56320 B to 44144 B = driver init 31936 + lwIP start 4016 (CardPuter netmem record, first bring-up of the boot) + 8192 margin (Q7); the M5 Core row is a stock-ESP-IDF proxy (35748 B, without DuneOS's NVS and event-loop share), so the CardPuter row is the maximum only for now; AC17 replaces the proxy with the M5's DuneOS rows and re-derives both thresholds"
     derivation:
       margin: 8192
       measured:
         m5stack-cardputer: { driver_init_first: 31936, lwip_start: 4016, date: 2026-12-20, commit: "5937e080" }
+        m5stack-core: { driver_init_first: 25572, lwip_start: 10176, date: 2026-12-20, commit: "5937e080", basis: "PROXY pending AC17, not a DuneOS measurement: stock ESP-IDF on this board (tools/netref, the same lwIP and WiFi Kconfig), esp_wifi_init 25572 B and esp_netif_init 10176 B. It omits what DuneOS's own bring-up adds on this board (NVS init, the default event loop and the lwIP thread started by lwip_start_idf.c, which the CardPuter record carries as 5292 B and 4016 B) and DuneOS has never completed a bring-up here; the CardPuter row stays the maximum only until AC17 replaces this one" }
       free_internal: 44144
       largest_block: 16384
-      largest_block_basis: "unchanged: the probe build's largest single bring-up allocation is a board measurement (AC15), then + 4096 B"
+      rederive_at: "AC17: the M5 run (tests/board/net_ram_baseline.yaml on m5stack-core-netram) replaces the proxy row with its first driver-init and lwIP-start rows of the netmem record, and BOTH thresholds are re-derived from the larger board then: free = driver_init_first + lwip_start + margin (8192 B), largest block = the largest single bring-up allocation of the probe build's region dump + 4096 B (Q7)"
+      largest_block_basis: "provisional 16 KiB until AC17 re-derives it as the largest single bring-up allocation + 4096 B (Q7); the stock M5 bring-up leaves 139264 -> 114688 B of largest block, an allocation of up to 24576 B, which is a stock figure and so only a proxy for DuneOS"
   kconfig_choices:
     bytes: null
     cost: "fewer receive buffers lower throughput"

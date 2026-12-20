@@ -52,7 +52,9 @@ static void say(const char *fmt, ...)
 
 static void usage(void)
 {
-    say("usage: ap_smoke <ssid> [--open] [--psk-file <path>] [--channel <n>]\r\n");
+    say("usage: ap_smoke <ssid> [--open] [--psk-file <path>] [--channel <n>]\r\n"
+        "exit: 0 stopped, 1 key or listener, 2 usage, 3 station address in 192.168.4.0/24,\r\n"
+        "      4 too little RAM, 5 AP already up, 6 interface down, 7 other refusal\r\n");
 }
 
 static int start_failure(int err)

@@ -1293,6 +1293,38 @@ static void test_the_flags_ioctl_clears_and_sets_up_through_the_registry(void)
     CHECK_INT(netdev_set_admin_hook(H_wlan, NULL, NULL), 0);
 }
 
+static void test_the_admin_down_flag_follows_the_administrator_and_not_the_radio_release(void)
+{
+    quiesce();
+    CHECK_INT(netdev_set_admin_hook(H_wlan, admin_hook, NULL), 0);
+    CHECK((info_of(H_wlan).flags & DUNEOS_IFF_ADMIN_DOWN) == 0);
+
+    CHECK_INT(netdev_set_attached(H_wlan, false), 0);
+    CHECK((info_of(H_wlan).flags & DUNEOS_IFF_UP) == 0);
+    CHECK((info_of(H_wlan).flags & DUNEOS_IFF_ADMIN_DOWN) == 0);
+    CHECK_INT(netdev_set_attached(H_wlan, true), 0);
+
+    CHECK_INT(netdev_set_admin(H_wlan, false), 0);
+    CHECK(info_of(H_wlan).flags & DUNEOS_IFF_ADMIN_DOWN);
+
+    struct duneos_ifreq r;
+    memset(&r, 0, sizeof(r));
+    memcpy(r.ifr_name, "wlan0", 6);
+    CHECK_INT(netdev_ioctl(DUNEOS_SIOCGIFFLAGS, &r), 0);
+    CHECK(r.u.flags & DUNEOS_IFF_ADMIN_DOWN);
+    CHECK((r.u.flags & DUNEOS_IFF_UP) == 0);
+
+    CHECK_INT(netdev_set_attached(H_wlan, false), 0);
+    CHECK_INT(netdev_set_attached(H_wlan, true), 0);
+    CHECK(info_of(H_wlan).flags & DUNEOS_IFF_ADMIN_DOWN);
+
+    CHECK_INT(netdev_set_admin(H_wlan, true), 0);
+    CHECK((info_of(H_wlan).flags & DUNEOS_IFF_ADMIN_DOWN) == 0);
+    CHECK_INT(netdev_ioctl(DUNEOS_SIOCGIFFLAGS, &r), 0);
+    CHECK((r.u.flags & DUNEOS_IFF_ADMIN_DOWN) == 0);
+    CHECK_INT(netdev_set_admin_hook(H_wlan, NULL, NULL), 0);
+}
+
 int main(void)
 {
     test_wait_with_no_interface();
@@ -1325,5 +1357,6 @@ int main(void)
     test_a_detached_interface_leaves_the_stack_and_comes_back();
     test_administrative_down_goes_through_the_link_drivers_hook();
     test_the_flags_ioctl_clears_and_sets_up_through_the_registry();
+    test_the_admin_down_flag_follows_the_administrator_and_not_the_radio_release();
     return t_report("test_netdev");
 }

@@ -21,8 +21,9 @@ typedef struct {
     uint32_t  caps;
 } hal_heap_region_t;
 
-/* Fill out[0..max) and return how many regions were written (0 when unsupported). Does not
- * allocate: it runs inside the allocator's walk. */
+/* Fill out[0..max) and return how many regions were written (0 when unsupported), or max + 1
+ * when the allocator has more regions than fit. Does not allocate: it runs inside the
+ * allocator's walk. */
 size_t hal_heap_regions(hal_heap_region_t *out, size_t max);
 
 #ifdef __cplusplus

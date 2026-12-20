@@ -12,6 +12,7 @@ typedef struct {
     hal_heap_region_t *out;
     size_t             max;
     size_t             n;
+    bool               more;
 } walk_t;
 
 static uint32_t caps_of(intptr_t start)
@@ -19,7 +20,12 @@ static uint32_t caps_of(intptr_t start)
     for (size_t i = 0; i < soc_memory_region_count; i++) {
         const soc_memory_region_t *r = &soc_memory_regions[i];
         if (start >= r->start && (size_t)(start - r->start) < r->size)
-            return soc_memory_types[r->type].caps[0];
+        {
+            uint32_t caps = 0;
+            for (size_t p = 0; p < sizeof(soc_memory_types[0].caps) / sizeof(soc_memory_types[0].caps[0]); p++)
+                caps |= soc_memory_types[r->type].caps[p];
+            return caps;
+        }
     }
     return 0;
 }
@@ -31,7 +37,10 @@ static bool on_block(walker_heap_into_t heap, walker_block_info_t block, void *u
     for (size_t i = 0; i < w->n; i++)
         if (w->out[i].start == (uintptr_t)heap.start) r = &w->out[i];
     if (!r) {
-        if (w->n == w->max) return false;
+        if (w->n == w->max) {
+            w->more = true;
+            return false;
+        }
         r = &w->out[w->n++];
         r->start = (uintptr_t)heap.start;
         r->size = (size_t)(heap.end - heap.start);
@@ -47,7 +56,7 @@ static bool on_block(walker_heap_into_t heap, walker_block_info_t block, void *u
 
 size_t hal_heap_regions(hal_heap_region_t *out, size_t max)
 {
-    walk_t w = { .out = out, .max = max, .n = 0 };
+    walk_t w = { .out = out, .max = max, .n = 0, .more = false };
     heap_caps_walk_all(on_block, &w);
-    return w.n;
+    return w.more ? max + 1 : w.n;
 }

@@ -6,6 +6,7 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "duneos/net.h"
 #include "duneos/wifi.h"
 #include "tassert.h"
 #include "wifi_policy.h"
@@ -209,8 +210,45 @@ static void test_an_idle_timeout_with_the_interface_up_still_auto_connects_after
     CHECK_INT(wp_timeout_step(&st, 1, fake_iface_up, NULL), WP_ACT_AUTO_CONNECT);
 }
 
+static void test_a_radio_release_clears_if_up_but_auto_connect_resumes(void)
+{
+    wp_state_t st;
+    wp_init(&st);
+    CHECK_INT(wp_iface_up_from_flags(0), 1);
+    CHECK_INT(wp_iface_up_from_flags(DUNEOS_IFF_UP), 1);
+    CHECK_INT(wp_iface_up_from_flags(DUNEOS_IFF_ADMIN_DOWN), 0);
+    CHECK_INT(wp_iface_up_from_flags(DUNEOS_IFF_ADMIN_DOWN | DUNEOS_IFF_UP), 0);
+
+    wp_connected(&st, NULL);
+    CHECK_INT(wp_on_link_lost(&st, wp_iface_up_from_flags(0), 1), WP_PUB_CONNECTING);
+    CHECK_INT(wp_auto_connect_allowed(&st, 1), 1);
+}
+
+static void test_down_up_reconnect_and_a_daemon_restart_follow_the_user(void)
+{
+    wp_state_t st;
+    wp_init(&st);
+    wp_connected(&st, NULL);
+    CHECK_INT(wp_on_link_lost(&st, wp_iface_up_from_flags(DUNEOS_IFF_ADMIN_DOWN), 1), WP_PUB_DOWN);
+    CHECK_INT(wp_auto_connect_allowed(&st, 1), 0);
+    CHECK_INT(wp_status_idle(&st, wp_iface_up_from_flags(0), 1), WP_PUB_DOWN);
+    CHECK_INT(wp_auto_connect_allowed(&st, 1), 0);
+    st.user_disconnected = false;
+    CHECK_INT(wp_auto_connect_allowed(&st, 1), 1);
+
+    wp_state_t fresh;
+    wp_init(&fresh);
+    CHECK_INT(wp_status_idle(&fresh, wp_iface_up_from_flags(0), 1), WP_PUB_CONNECTING);
+    CHECK_INT(wp_auto_connect_allowed(&fresh, 1), 1);
+    wp_init(&fresh);
+    CHECK_INT(wp_status_idle(&fresh, wp_iface_up_from_flags(DUNEOS_IFF_ADMIN_DOWN), 1), WP_PUB_DOWN);
+    CHECK_INT(wp_auto_connect_allowed(&fresh, 1), 0);
+}
+
 int main(void)
 {
+    test_a_radio_release_clears_if_up_but_auto_connect_resumes();
+    test_down_up_reconnect_and_a_daemon_restart_follow_the_user();
     test_a_link_lost_while_the_interface_is_down_publishes_down_and_stays_down();
     test_a_link_lost_with_the_interface_up_and_a_saved_network_is_connecting();
     test_a_status_request_with_the_link_gone_and_the_interface_down_reads_down();

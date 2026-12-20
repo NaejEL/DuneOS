@@ -418,6 +418,34 @@ def _wifi_rows(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | None, int
     return rows
 
 
+def _target_rows(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | None, int | None, str]]:
+    """The measured target of `network.floor` (`idle_free_min`, `sta_free_min`,
+    `sta_largest_min`) against the measured boot, charged like `_wifi_rows`: the boot set
+    with no WiFi, then with the station stack resident. A figure not measured yet reads
+    `not measured`, never a pass."""
+    idle = _figure(cap, "floor", "idle_free_min")
+    sta_free = _figure(cap, "floor", "sta_free_min")
+    sta_largest = _figure(cap, "floor", "sta_largest_min")
+    base = cap.get("wifi_baseline") or {}
+    free0 = base.get("internal_free", cap["internal_free_at_kernel_ready"])
+    cost, who = _charged(cap, apps)
+    have_idle = None if free0 is None else free0 - cost
+    held = _figure(cap, "modes", "sta", "internal_bytes")
+    left = _figure(cap, "modes", "sta", "internal_largest_after")
+    have_sta = None if have_idle is None or held is None else have_idle - held["value"]
+    rows = []
+    if idle:
+        rows.append(("Target: idle internal free", idle["value"], have_idle, who))
+    if sta_free:
+        tag = " (estimate)" if held is not None and held["source"] == "estimate" else ""
+        rows.append((f"Target: station internal free{tag}", sta_free["value"], have_sta, who))
+    if sta_largest:
+        tag = " (estimate)" if left is not None and left["source"] == "estimate" else ""
+        rows.append((f"Target: station internal largest{tag}", sta_largest["value"],
+                     None if left is None else left["value"], who))
+    return rows
+
+
 COST_UNKNOWN = object()
 CODE_IN_DATA_POOL = object()
 
@@ -620,6 +648,8 @@ def check_scenarios(profile: dict, cap: dict, built: dict, unbuilt: list[str],
                                     apps)
         if label == "S1 boot" and boots_wifi(profile):
             rows += _wifi_rows(cap, apps)
+        if label == "S1 boot":
+            rows += _target_rows(cap, apps)
         for resource, need, have, contributors in rows:
             if have is COST_UNKNOWN:
                 ack = _acknowledgement(cap, profile["name"], label, resource)

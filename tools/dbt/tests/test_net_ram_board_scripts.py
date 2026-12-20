@@ -39,7 +39,7 @@ def _commands(text: str) -> list[str]:
 
 
 def audit(text: str, max_seconds: int = 600) -> list[str]:
-    lowered = text.lower()
+    lowered = text.lower().replace("btn_gpio", "")  # a process name `ps` must list, no pin access
     found = [word for word in FORBIDDEN if word in lowered]
     daemon_up = False
     for cmd in _commands(text):
@@ -82,6 +82,12 @@ def test_no_script_names_a_credential_a_bus_a_pin_or_a_sound():
     offenders = {p: audit(_git("show", f":{p}"), _probe_max_seconds()) for p in _scripts()}
     offenders = {p: words for p, words in offenders.items() if words}
     assert not offenders, offenders
+
+
+def test_the_audit_lets_the_button_daemon_name_through_but_not_a_gpio_command():
+    assert audit("ps\n") == [] and audit("  - 'btn_gpio'\n") == []
+    assert "gpio" in audit("gpio get 25\n")
+    assert "gpio" in audit("btn_gpio\ngpio set 3 1\n")
 
 
 def test_the_audit_catches_each_forbidden_word():
