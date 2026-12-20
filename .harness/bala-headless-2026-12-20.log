@@ -1,0 +1,682 @@
+$ bala probe
+E (13292) duneos/loader: alloc failed: exec pool 37276 B (largest free extent 24384 B, free 24384 B)
+
+bala: cannot start (Not enough space)
+[exit 126]
+$ bala probe --timing 1000
+E (14252) duneos/loader: alloc failed: exec pool 37276 B (largest free extent 24384 B, free 24384 B)
+
+bala: cannot start (Not enough space)
+[exit 126]
+$ free
+boot stack  peak   4320  of   5632  (1312 free)
+INTERNAL  total 261384  used 194084  free  67300
+          largest  47104  low-water  37644
+EXEC      free 130504  largest  65536
+DMA       free  67300  largest  47104
+exec pool 41748 / 65536 used
+--- consumed by ---
+IDF/startup    19724
+DuneOS kernel 150772  (incl 65536 exec pool)
+services       23588  (apps + WiFi)
+arena     free   3160  largest   3072  (size 65536)
+[exit 0]
+$ stop launcher
+stop: 'launcher' stopped
+[exit 0]
+$ run -b bala
+[bg] bala
+[exit 0]
+$ cat /tmp/bala.txt
+[exit 0]
+$ stop bala
+stop: 'bala' stopped
+[exit 0]
+$ klog
+[I][duneos/vfs] LittleFS mounted at / (root)
+[I][duneos/vfs] LittleFS mounted at /data
+[E][duneos/vfs] sdmmc_card_init failed: ESP_ERR_TIMEOUT
+[E][duneos/vfs] SD mount failed: ESP_ERR_TIMEOUT
+[W][duneos/vfs] SD unavailable — running from root LittleFS only
+[I][duneos/tmpfs] /tmp ready (16 file slots, heap-backed)
+[I][duneos/devfs] registering 11 driver(s)
+[I][duneos/hal_i2c] I2C0 ready SDA=21 SCL=22 freq=100000Hz
+[I][duneos/devfs] /dev/i2c-0 registered
+[I][duneos/devfs] /dev/spidev1.0 registered
+[I][duneos/devfs] /dev/gpiochip0 registered
+[I][duneos/devfs] /dev/backlight0 registered
+[I][duneos/devfs] /dev/sdctl registered
+[I][duneos/devfs] /dev/null registered
+[I][duneos/devfs] /dev/zero registered
+[I][duneos/hal_uart] UART0 ready TX=1 RX=3 baud=115200
+[I][duneos/devfs] /dev/uart0 registered
+[I][duneos/devfs] /dev/klog registered
+[I][duneos/devfs] /dev/shellpipe registered
+[I][duneos/input] /dev/input/event0 ready
+[I][duneos/devfs] /dev/input/event0 registered
+[I][duneos/devfs] /dev/shot0 registered
+[I][duneos/devfs] /dev ready (12 devices)
+[I][duneos/vfs] VFS ready (/ /data /tmp /dev)
+[I][duneos] DuneOS 0.12.0 (ABI v12)
+[I][duneos/loader] exec pool IRAM=0x400ab930 DRAM(base word)=0x3fff46cc (64 KB)
+[I][duneos/supervisor] app arena: 64 KB @ 0x3ffc7240
+[I][duneos/supervisor] captured pool: 8 KB @ 0x3ffc7568
+[I][duneos/init] loaded 5 service(s) from /init.yaml
+
+[I][duneos/init] starting service '/bin/uart_shell.dap' (restart=1)
+[I][duneos/loader] manifest: 'uart_shell' v0.1.0 arch='xtensa-esp32' (ABI>=7 perms=0x62 stack=20480 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'uart_shell' 19496 B at 0x400ab930 (iram) load 59118 us
+[I][duneos/supervisor] launch mem: 'uart_shell' exec 19496 B (exec pool), data 10536 B (arena), heap 0 B (none), stack 20480 B (arena), load transient 2784 B
+, internal largest before load 47104 B, arena after: largest 24576 B free 25296 B
+[I][duneos/init] starting service '/bin/btn_gpio.dap' (restart=1)
+[I][duneos/loader] manifest: 'btn_gpio' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x161 stack=3744 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'btn_gpio' 432 B at 0x400b0558 (iram) load 21130 us
+[I][duneos/supervisor] launch mem: 'btn_gpio' exec 432 B (exec pool), data 60 B (arena), heap 0 B (none), stack 3744 B (arena), load transient 2624 B, intern
+al largest before load 47104 B, arena after: largest 20480 B free 21484 B
+[I][duneos/init] starting service '/bin/battery_daemon.dap' (restart=1)
+[I][duneos/loader] manifest: 'battery_daemon' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0xe8 stack=4192 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'battery_daemon' 1252 B at 0x400b0708 (iram) load 28133 us
+[I][duneos/supervisor] launch mem: 'battery_daemon' exec 1252 B (exec pool), data 328 B (arena), heap 0 B (none), stack 4192 B (arena), load transient 2717 B
+, internal largest before load 47104 B, arena after: largest 16384 B free 16948 B
+[I][duneos/init] starting service '/bin/bala_safe.dap' (restart=0)
+[I][duneos/loader] manifest: 'bala_safe' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x8 stack=3840 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'bala_safe' 756 B at 0x400b0bec (iram) load 24042 us
+[I][duneos/supervisor] launch mem: 'bala_safe' exec 756 B (exec pool), data 92 B (arena), heap 0 B (none), stack 3840 B (arena), load transient 2678 B, inter
+nal largest before load 47104 B, arena after: largest 12800 B free 13008 B
+[I][duneos/init] starting service '/bin/launcher.dap' (restart=1)
+[I][bala_safe] bala_safe: base zeroed
+[I][duneos/supervisor] supervisor stack peak 1268 of 7168 B
+[I][duneos/supervisor] 'bala_safe' exited (code 0)
+[I][duneos/supervisor] supervisor stack peak 1604 of 7168 B
+
+[I][duneos/loader] manifest: 'launcher' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x365 stack=5552 heap=6144 wdt=0 ms)
+[I][duneos/loader] exec: 'launcher' 19972 B at 0x400b0bec (iram) load 65138 us
+[W][duneos/supervisor] app arena could not serve 5552 B (arena: largest 3456 B, free 3628 B) — kernel heap used
+[I][duneos/supervisor] launch mem: 'launcher' exec 19972 B (exec pool), data 7148 B (arena), heap 6144 B (arena), stack 5552 B (heap), load transient 6027 B,
+ internal largest before load 47104 B, arena after: largest 3456 B free 3628 B
+[I][duneos/loader] manifest: 'bala' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x36d stack=7184 heap=32768 wdt=0 ms)
+[E][duneos/loader] alloc failed: exec pool 37276 B (largest free extent 24384 B, free 24384 B)
+[I][duneos/loader] manifest: 'bala' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x36d stack=7184 heap=32768 wdt=0 ms)
+[E][duneos/loader] alloc failed: exec pool 37276 B (largest free extent 24384 B, free 24384 B)
+[I][duneos/loader] manifest: 'free' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x20 stack=4032 heap=0 wdt=0 ms)
+
+[I][duneos/loader] exec: 'free' 596 B at 0x400b59f0 (iram) load 22890 us
+[I][duneos/supervisor] launch mem: 'free' exec 596 B (exec pool), data 464 B (arena), heap 0 B (none), stack 4032 B (heap), load transient 2594 B, internal l
+argest before load 47104 B, arena after: largest 3072 B free 3160 B
+[I][duneos/loader] manifest: 'stop' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x20 stack=4976 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'stop' 764 B at 0x400b59f0 (iram) load 22888 us
+[W][duneos/supervisor] app arena could not serve 4976 B (arena: largest 3200 B, free 3352 B) — kernel heap used
+[I][duneos/supervisor] launch mem: 'stop' exec 764 B (exec pool), data 268 B (arena), heap 0 B (none), stack 4976 B (heap), load transient 2594 B, internal l
+argest before load 47104 B, arena after: largest 3200 B free 3352 B
+[I][duneos/supervisor] 'launcher' stopped at a safe point after 3 ms
+[W][duneos/supervisor] 'launcher' leaked 4 fd(s) — reclaimed
+[I][duneos/loader] manifest: 'bala' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x36d stack=7184 heap=32768 wdt=0 ms)
+[I][duneos/loader] exec: 'bala' 37276 B at 0x400b0bec (iram) load 97268 us
+[I][duneos/loader] manifest: 'bala' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x36d stack=7184 heap=32768 wdt=0 ms)
+[I][duneos/loader] exec: 'bala' 37276 B at 0x400b0bec (iram) load 97255 us
+[W][duneos/supervisor] app arena could not serve 32768 B (arena: largest 496 B, free 560 B) — kernel heap used
+[W][duneos/supervisor] app arena could not serve 7184 B (arena: largest 496 B, free 560 B) — kernel heap used
+[I][duneos/supervisor] launch mem: 'bala' exec 37276 B (exec pool), data 16252 B (arena), heap 32768 B (heap), stack 7184 B (heap), load transient 9507 B, in
+ternal largest before load 47104 B, arena after: largest 496 B free 560 B
+[I][duneos/loader] manifest: 'cat' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x20 stack=5712 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'cat' 888 B at 0x400b9d88 (iram) load 31750 us
+[W][duneos/supervisor] app arena could not serve 5712 B (arena: largest 384 B, free 444 B) — kernel heap used
+[I][duneos/supervisor] launch mem: 'cat' exec 888 B (exec pool), data 112 B (arena), heap 0 B (none), stack 5712 B (heap), load transient 2593 B, internal la
+rgest before load 14336 B, arena after: largest 384 B free 444 B
+[I][duneos/loader] manifest: 'stop' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x20 stack=4976 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'stop' 764 B at 0x400b9d88 (iram) load 29307 us
+[W][duneos/supervisor] app arena could not serve 4976 B (arena: largest 224 B, free 284 B) — kernel heap used
+[I][duneos/supervisor] launch mem: 'stop' exec 764 B (exec pool), data 268 B (arena), heap 0 B (none), stack 4976 B (heap), load transient 2594 B, internal l
+argest before load 14336 B, arena after: largest 224 B free 284 B
+[I][bala] bala: motors 0 (stop)
+[I][duneos/supervisor] 'bala' stopped at a safe point after 120 ms
+[I][duneos/loader] manifest: 'klog' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x0 stack=4080 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'klog' 360 B at 0x400b0bec (iram) load 21747 us
+[I][duneos/supervisor] launch mem: 'klog' exec 360 B (exec pool), data 56 B (arena), heap 0 B (none), stack 4080 B (arena), load transient 2593 B, internal l
+argest before load 47104 B, arena after: largest 12288 B free 12804 B
+[exit 0]
+$ reboot
+$ stop launcher
+stop: 'launcher' stopped
+[exit 0]
+$ run -b bala
+[bg] bala
+[exit 0]
+$ kill bala
+kill: 'bala' stopped (start bala relaunches it)
+[exit 0]
+$ klog
+[I][duneos/vfs] LittleFS mounted at / (root)
+[I][duneos/vfs] LittleFS mounted at /data
+[E][duneos/vfs] sdmmc_card_init failed: ESP_ERR_TIMEOUT
+[E][duneos/vfs] SD mount failed: ESP_ERR_TIMEOUT
+[W][duneos/vfs] SD unavailable — running from root LittleFS only
+[I][duneos/tmpfs] /tmp ready (16 file slots, heap-backed)
+[I][duneos/devfs] registering 11 driver(s)
+[I][duneos/hal_i2c] I2C0 ready SDA=21 SCL=22 freq=100000Hz
+[I][duneos/devfs] /dev/i2c-0 registered
+[I][duneos/devfs] /dev/spidev1.0 registered
+[I][duneos/devfs] /dev/gpiochip0 registered
+[I][duneos/devfs] /dev/backlight0 registered
+[I][duneos/devfs] /dev/sdctl registered
+[I][duneos/devfs] /dev/null registered
+[I][duneos/devfs] /dev/zero registered
+[I][duneos/hal_uart] UART0 ready TX=1 RX=3 baud=115200
+[I][duneos/devfs] /dev/uart0 registered
+[I][duneos/devfs] /dev/klog registered
+[I][duneos/devfs] /dev/shellpipe registered
+[I][duneos/input] /dev/input/event0 ready
+[I][duneos/devfs] /dev/input/event0 registered
+[I][duneos/devfs] /dev/shot0 registered
+[I][duneos/devfs] /dev ready (12 devices)
+[I][duneos/vfs] VFS ready (/ /data /tmp /dev)
+[I][duneos] DuneOS 0.12.0 (ABI v12)
+[I][duneos/loader] exec pool IRAM=0x400ab930 DRAM(base word)=0x3fff46cc (64 KB)
+[I][duneos/supervisor] app arena: 64 KB @ 0x3ffc7240
+[I][duneos/supervisor] captured pool: 8 KB @ 0x3ffc7568
+[I][duneos/init] loaded 5 service(s) from /init.yaml
+
+[I][duneos/init] starting service '/bin/uart_shell.dap' (restart=1)
+[I][duneos/loader] manifest: 'uart_shell' v0.1.0 arch='xtensa-esp32' (ABI>=7 perms=0x62 stack=20480 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'uart_shell' 19496 B at 0x400ab930 (iram) load 60556 us
+[I][duneos/supervisor] launch mem: 'uart_shell' exec 19496 B (exec pool), data 10536 B (arena), heap 0 B (none), stack 20480 B (arena), load transient 2784 B
+, internal largest before load 47104 B, arena after: largest 24576 B free 25296 B
+[I][duneos/init] starting service '/bin/btn_gpio.dap' (restart=1)
+[I][duneos/loader] manifest: 'btn_gpio' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x161 stack=3744 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'btn_gpio' 432 B at 0x400b0558 (iram) load 22518 us
+[I][duneos/supervisor] launch mem: 'btn_gpio' exec 432 B (exec pool), data 60 B (arena), heap 0 B (none), stack 3744 B (arena), load transient 2624 B, intern
+al largest before load 47104 B, arena after: largest 20480 B free 21484 B
+[I][duneos/init] starting service '/bin/battery_daemon.dap' (restart=1)
+[I][duneos/loader] manifest: 'battery_daemon' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0xe8 stack=4192 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'battery_daemon' 1252 B at 0x400b0708 (iram) load 29622 us
+[I][duneos/supervisor] launch mem: 'battery_daemon' exec 1252 B (exec pool), data 328 B (arena), heap 0 B (none), stack 4192 B (arena), load transient 2717 B
+, internal largest before load 47104 B, arena after: largest 16384 B free 16948 B
+[I][duneos/init] starting service '/bin/bala_safe.dap' (restart=0)
+[I][duneos/loader] manifest: 'bala_safe' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x8 stack=3840 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'bala_safe' 756 B at 0x400b0bec (iram) load 25959 us
+[I][duneos/supervisor] launch mem: 'bala_safe' exec 756 B (exec pool), data 92 B (arena), heap 0 B (none), stack 3840 B (arena), load transient 2678 B, inter
+nal largest before load 47104 B, arena after: largest 12800 B free 13008 B
+[I][duneos/init] starting service '/bin/launcher.dap' (restart=1)
+[I][bala_safe] bala_safe: base zeroed
+[I][duneos/supervisor] supervisor stack peak 1268 of 7168 B
+[I][duneos/supervisor] 'bala_safe' exited (code 0)
+[I][duneos/supervisor] supervisor stack peak 1748 of 7168 B
+
+[I][duneos/loader] manifest: 'launcher' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x365 stack=5552 heap=6144 wdt=0 ms)
+[I][duneos/loader] exec: 'launcher' 19972 B at 0x400b0bec (iram) load 68841 us
+[W][duneos/supervisor] app arena could not serve 5552 B (arena: largest 3456 B, free 3628 B) — kernel heap used
+[I][duneos/supervisor] launch mem: 'launcher' exec 19972 B (exec pool), data 7148 B (arena), heap 6144 B (arena), stack 5552 B (heap), load transient 6027 B,
+ internal largest before load 47104 B, arena after: largest 3456 B free 3628 B
+[I][duneos/loader] manifest: 'stop' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x20 stack=4976 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'stop' 764 B at 0x400b59f0 (iram) load 23962 us
+[W][duneos/supervisor] app arena could not serve 4976 B (arena: largest 3200 B, free 3352 B) — kernel heap used
+[I][duneos/supervisor] launch mem: 'stop' exec 764 B (exec pool), data 268 B (arena), heap 0 B (none), stack 4976 B (heap), load transient 2594 B, internal l
+argest before load 47104 B, arena after: largest 3200 B free 3352 B
+[I][duneos/supervisor] 'launcher' stopped at a safe point after 3 ms
+[W][duneos/supervisor] 'launcher' leaked 4 fd(s) — reclaimed
+[I][duneos/loader] manifest: 'bala' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x36d stack=7184 heap=32768 wdt=0 ms)
+[I][duneos/loader] exec: 'bala' 37276 B at 0x400b0bec (iram) load 98493 us
+[I][duneos/loader] manifest: 'bala' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x36d stack=7184 heap=32768 wdt=0 ms)
+[I][duneos/loader] exec: 'bala' 37276 B at 0x400b0bec (iram) load 98810 us
+[W][duneos/supervisor] app arena could not serve 32768 B (arena: largest 496 B, free 560 B) — kernel heap used
+[W][duneos/supervisor] app arena could not serve 7184 B (arena: largest 496 B, free 560 B) — kernel heap used
+[I][duneos/supervisor] launch mem: 'bala' exec 37276 B (exec pool), data 16252 B (arena), heap 32768 B (heap), stack 7184 B (heap), load transient 9507 B, in
+ternal largest before load 47104 B, arena after: largest 496 B free 560 B
+[I][duneos/loader] manifest: 'kill' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x20 stack=4976 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'kill' 812 B at 0x400b9d88 (iram) load 31036 us
+[W][duneos/supervisor] app arena could not serve 4976 B (arena: largest 160 B, free 220 B) — kernel heap used
+[I][duneos/supervisor] launch mem: 'kill' exec 812 B (exec pool), data 332 B (arena), heap 0 B (none), stack 4976 B (heap), load transient 2594 B, internal l
+argest before load 14336 B, arena after: largest 160 B free 220 B
+[I][bala] bala: motors 0 (stop)
+[I][duneos/supervisor] 'bala' stopped at a safe point after 117 ms
+[I][duneos/loader] manifest: 'klog' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x0 stack=4080 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'klog' 360 B at 0x400b0bec (iram) load 23894 us
+[I][duneos/supervisor] launch mem: 'klog' exec 360 B (exec pool), data 56 B (arena), heap 0 B (none), stack 4080 B (arena), load transient 2593 B, internal l
+argest before load 47104 B, arena after: largest 12288 B free 12804 B
+[exit 0]
+$ start launcher
+start: 'launcher' started
+[exit 0]
+$ free
+boot stack  peak   4336  of   5632  (1296 free)
+INTERNAL  total 261352  used 197080  free  64272
+          largest  47104  low-water  10648
+EXEC      free 124948  largest  65536
+DMA       free  64272  largest  47104
+exec pool 41748 / 65536 used
+--- consumed by ---
+IDF/startup    19692
+DuneOS kernel 150772  (incl 65536 exec pool)
+services       26616  (apps + WiFi)
+arena     free   5272  largest   3840  (size 65536)
+[exit 0]
+$ ps
+NAME             DATA   STACK use/rsv     HEAP use/rsv
+ps                 144     1920/5568          0/8192  
+launcher          7148     3264/5552        164/6144  
+battery_daemon     328     1936/4192          0/0     
+btn_gpio            60     1152/3744          0/0     
+uart_shell       10536     5328/20480         0/0     
+----
+total            18216    13600/39536       164/14336 
+[exit 0]
+$ reboot
+$ klog
+[I][duneos/vfs] LittleFS mounted at / (root)
+[I][duneos/vfs] LittleFS mounted at /data
+[E][duneos/vfs] sdmmc_card_init failed: ESP_ERR_TIMEOUT
+[E][duneos/vfs] SD mount failed: ESP_ERR_TIMEOUT
+[W][duneos/vfs] SD unavailable — running from root LittleFS only
+[I][duneos/tmpfs] /tmp ready (16 file slots, heap-backed)
+[I][duneos/devfs] registering 11 driver(s)
+[I][duneos/hal_i2c] I2C0 ready SDA=21 SCL=22 freq=100000Hz
+[I][duneos/devfs] /dev/i2c-0 registered
+[I][duneos/devfs] /dev/spidev1.0 registered
+[I][duneos/devfs] /dev/gpiochip0 registered
+[I][duneos/devfs] /dev/backlight0 registered
+[I][duneos/devfs] /dev/sdctl registered
+[I][duneos/devfs] /dev/null registered
+[I][duneos/devfs] /dev/zero registered
+[I][duneos/hal_uart] UART0 ready TX=1 RX=3 baud=115200
+[I][duneos/devfs] /dev/uart0 registered
+[I][duneos/devfs] /dev/klog registered
+[I][duneos/devfs] /dev/shellpipe registered
+[I][duneos/input] /dev/input/event0 ready
+[I][duneos/devfs] /dev/input/event0 registered
+[I][duneos/devfs] /dev/shot0 registered
+[I][duneos/devfs] /dev ready (12 devices)
+[I][duneos/vfs] VFS ready (/ /data /tmp /dev)
+[I][duneos] DuneOS 0.12.0 (ABI v12)
+[I][duneos/loader] exec pool IRAM=0x400ab930 DRAM(base word)=0x3fff46cc (64 KB)
+[I][duneos/supervisor] app arena: 64 KB @ 0x3ffc7240
+[I][duneos/supervisor] captured pool: 8 KB @ 0x3ffc7568
+[I][duneos/init] loaded 5 service(s) from /init.yaml
+
+[I][duneos/init] starting service '/bin/uart_shell.dap' (restart=1)
+[I][duneos/loader] manifest: 'uart_shell' v0.1.0 arch='xtensa-esp32' (ABI>=7 perms=0x62 stack=20480 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'uart_shell' 19496 B at 0x400ab930 (iram) load 61903 us
+[I][duneos/supervisor] launch mem: 'uart_shell' exec 19496 B (exec pool), data 10536 B (arena), heap 0 B (none), stack 20480 B (arena), load transient 2784 B
+, internal largest before load 47104 B, arena after: largest 24576 B free 25296 B
+[I][duneos/init] starting service '/bin/btn_gpio.dap' (restart=1)
+[I][duneos/loader] manifest: 'btn_gpio' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x161 stack=3744 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'btn_gpio' 432 B at 0x400b0558 (iram) load 23847 us
+[I][duneos/supervisor] launch mem: 'btn_gpio' exec 432 B (exec pool), data 60 B (arena), heap 0 B (none), stack 3744 B (arena), load transient 2624 B, intern
+al largest before load 47104 B, arena after: largest 20480 B free 21484 B
+[I][duneos/init] starting service '/bin/battery_daemon.dap' (restart=1)
+[I][duneos/loader] manifest: 'battery_daemon' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0xe8 stack=4192 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'battery_daemon' 1252 B at 0x400b0708 (iram) load 30973 us
+[I][duneos/supervisor] launch mem: 'battery_daemon' exec 1252 B (exec pool), data 328 B (arena), heap 0 B (none), stack 4192 B (arena), load transient 2717 B
+, internal largest before load 47104 B, arena after: largest 16384 B free 16948 B
+[I][duneos/init] starting service '/bin/bala_safe.dap' (restart=0)
+[I][duneos/loader] manifest: 'bala_safe' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x8 stack=3840 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'bala_safe' 756 B at 0x400b0bec (iram) load 25630 us
+[I][duneos/supervisor] launch mem: 'bala_safe' exec 756 B (exec pool), data 92 B (arena), heap 0 B (none), stack 3840 B (arena), load transient 2678 B, inter
+nal largest before load 47104 B, arena after: largest 12800 B free 13008 B
+[I][duneos/init] starting service '/bin/launcher.dap' (restart=1)
+[I][bala_safe] bala_safe: base zeroed
+[I][duneos/supervisor] supervisor stack peak 1268 of 7168 B
+[I][duneos/supervisor] 'bala_safe' exited (code 0)
+[I][duneos/supervisor] supervisor stack peak 1764 of 7168 B
+
+[I][duneos/loader] manifest: 'launcher' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x365 stack=5552 heap=6144 wdt=0 ms)
+[I][duneos/loader] exec: 'launcher' 19972 B at 0x400b0bec (iram) load 67316 us
+[W][duneos/supervisor] app arena could not serve 5552 B (arena: largest 3456 B, free 3628 B) — kernel heap used
+[I][duneos/supervisor] launch mem: 'launcher' exec 19972 B (exec pool), data 7148 B (arena), heap 6144 B (arena), stack 5552 B (heap), load transient 6027 B,
+ internal largest before load 47104 B, arena after: largest 3456 B free 3628 B
+[I][duneos/loader] manifest: 'klog' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x0 stack=4080 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'klog' 360 B at 0x400b59f0 (iram) load 25416 us
+[I][duneos/supervisor] launch mem: 'klog' exec 360 B (exec pool), data 56 B (arena), heap 0 B (none), stack 4080 B (heap), load transient 2593 B, internal la
+
+rgest before load 47104 B, arena after: largest 3456 B free 3568 B
+[exit 0]
+$ klog
+[I][duneos/vfs] LittleFS mounted at / (root)
+[I][duneos/vfs] LittleFS mounted at /data
+[E][duneos/vfs] sdmmc_card_init failed: ESP_ERR_TIMEOUT
+[E][duneos/vfs] SD mount failed: ESP_ERR_TIMEOUT
+[W][duneos/vfs] SD unavailable — running from root LittleFS only
+[I][duneos/tmpfs] /tmp ready (16 file slots, heap-backed)
+[I][duneos/devfs] registering 11 driver(s)
+[I][duneos/hal_i2c] I2C0 ready SDA=21 SCL=22 freq=100000Hz
+[I][duneos/devfs] /dev/i2c-0 registered
+[I][duneos/devfs] /dev/spidev1.0 registered
+[I][duneos/devfs] /dev/gpiochip0 registered
+[I][duneos/devfs] /dev/backlight0 registered
+[I][duneos/devfs] /dev/sdctl registered
+[I][duneos/devfs] /dev/null registered
+[I][duneos/devfs] /dev/zero registered
+[I][duneos/hal_uart] UART0 ready TX=1 RX=3 baud=115200
+[I][duneos/devfs] /dev/uart0 registered
+[I][duneos/devfs] /dev/klog registered
+[I][duneos/devfs] /dev/shellpipe registered
+[I][duneos/input] /dev/input/event0 ready
+[I][duneos/devfs] /dev/input/event0 registered
+[I][duneos/devfs] /dev/shot0 registered
+[I][duneos/devfs] /dev ready (12 devices)
+[I][duneos/vfs] VFS ready (/ /data /tmp /dev)
+[I][duneos] DuneOS 0.12.0 (ABI v12)
+[I][duneos/loader] exec pool IRAM=0x400ab930 DRAM(base word)=0x3fff46cc (64 KB)
+[I][duneos/supervisor] app arena: 64 KB @ 0x3ffc7240
+[I][duneos/supervisor] captured pool: 8 KB @ 0x3ffc7568
+[I][duneos/init] loaded 5 service(s) from /init.yaml
+
+[I][duneos/init] starting service '/bin/uart_shell.dap' (restart=1)
+[I][duneos/loader] manifest: 'uart_shell' v0.1.0 arch='xtensa-esp32' (ABI>=7 perms=0x62 stack=20480 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'uart_shell' 19496 B at 0x400ab930 (iram) load 61903 us
+[I][duneos/supervisor] launch mem: 'uart_shell' exec 19496 B (exec pool), data 10536 B (arena), heap 0 B (none), stack 20480 B (arena), load transient 2784 B
+, internal largest before load 47104 B, arena after: largest 24576 B free 25296 B
+[I][duneos/init] starting service '/bin/btn_gpio.dap' (restart=1)
+[I][duneos/loader] manifest: 'btn_gpio' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x161 stack=3744 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'btn_gpio' 432 B at 0x400b0558 (iram) load 23847 us
+[I][duneos/supervisor] launch mem: 'btn_gpio' exec 432 B (exec pool), data 60 B (arena), heap 0 B (none), stack 3744 B (arena), load transient 2624 B, intern
+al largest before load 47104 B, arena after: largest 20480 B free 21484 B
+[I][duneos/init] starting service '/bin/battery_daemon.dap' (restart=1)
+[I][duneos/loader] manifest: 'battery_daemon' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0xe8 stack=4192 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'battery_daemon' 1252 B at 0x400b0708 (iram) load 30973 us
+[I][duneos/supervisor] launch mem: 'battery_daemon' exec 1252 B (exec pool), data 328 B (arena), heap 0 B (none), stack 4192 B (arena), load transient 2717 B
+, internal largest before load 47104 B, arena after: largest 16384 B free 16948 B
+[I][duneos/init] starting service '/bin/bala_safe.dap' (restart=0)
+[I][duneos/loader] manifest: 'bala_safe' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x8 stack=3840 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'bala_safe' 756 B at 0x400b0bec (iram) load 25630 us
+[I][duneos/supervisor] launch mem: 'bala_safe' exec 756 B (exec pool), data 92 B (arena), heap 0 B (none), stack 3840 B (arena), load transient 2678 B, inter
+nal largest before load 47104 B, arena after: largest 12800 B free 13008 B
+[I][duneos/init] starting service '/bin/launcher.dap' (restart=1)
+[I][bala_safe] bala_safe: base zeroed
+[I][duneos/supervisor] supervisor stack peak 1268 of 7168 B
+[I][duneos/supervisor] 'bala_safe' exited (code 0)
+[I][duneos/supervisor] supervisor stack peak 1764 of 7168 B
+
+[I][duneos/loader] manifest: 'launcher' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x365 stack=5552 heap=6144 wdt=0 ms)
+[I][duneos/loader] exec: 'launcher' 19972 B at 0x400b0bec (iram) load 67316 us
+[W][duneos/supervisor] app arena could not serve 5552 B (arena: largest 3456 B, free 3628 B) — kernel heap used
+[I][duneos/supervisor] launch mem: 'launcher' exec 19972 B (exec pool), data 7148 B (arena), heap 6144 B (arena), stack 5552 B (heap), load transient 6027 B,
+ internal largest before load 47104 B, arena after: largest 3456 B free 3628 B
+[I][duneos/loader] manifest: 'klog' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x0 stack=4080 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'klog' 360 B at 0x400b59f0 (iram) load 25416 us
+[I][duneos/supervisor] launch mem: 'klog' exec 360 B (exec pool), data 56 B (arena), heap 0 B (none), stack 4080 B (heap), load transient 2593 B, internal la
+
+rgest before load 47104 B, arena after: largest 3456 B free 3568 B
+[I][duneos/loader] manifest: 'klog' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x0 stack=4080 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'klog' 360 B at 0x400b59f0 (iram) load 24596 us
+[I][duneos/supervisor] launch mem: 'klog' exec 360 B (exec pool), data 56 B (arena), heap 0 B (none), stack 4080 B (heap), load transient 2593 B, internal la
+rgest before load 47104 B, arena after: largest 3456 B free 3568 B
+$ reboot
+$ klog
+[I][duneos/vfs] LittleFS mounted at / (root)
+[I][duneos/vfs] LittleFS mounted at /data
+[E][duneos/vfs] sdmmc_card_init failed: ESP_ERR_TIMEOUT
+[E][duneos/vfs] SD mount failed: ESP_ERR_TIMEOUT
+[W][duneos/vfs] SD unavailable — running from root LittleFS only
+[I][duneos/tmpfs] /tmp ready (16 file slots, heap-backed)
+[I][duneos/devfs] registering 11 driver(s)
+[I][duneos/hal_i2c] I2C0 ready SDA=21 SCL=22 freq=100000Hz
+[I][duneos/devfs] /dev/i2c-0 registered
+[I][duneos/devfs] /dev/spidev1.0 registered
+[I][duneos/devfs] /dev/gpiochip0 registered
+[I][duneos/devfs] /dev/backlight0 registered
+[I][duneos/devfs] /dev/sdctl registered
+[I][duneos/devfs] /dev/null registered
+[I][duneos/devfs] /dev/zero registered
+[I][duneos/hal_uart] UART0 ready TX=1 RX=3 baud=115200
+[I][duneos/devfs] /dev/uart0 registered
+[I][duneos/devfs] /dev/klog registered
+[I][duneos/devfs] /dev/shellpipe registered
+[I][duneos/input] /dev/input/event0 ready
+[I][duneos/devfs] /dev/input/event0 registered
+[I][duneos/devfs] /dev/shot0 registered
+[I][duneos/devfs] /dev ready (12 devices)
+[I][duneos/vfs] VFS ready (/ /data /tmp /dev)
+[I][duneos] DuneOS 0.12.0 (ABI v12)
+[I][duneos/loader] exec pool IRAM=0x400ab930 DRAM(base word)=0x3fff46cc (64 KB)
+[I][duneos/supervisor] app arena: 64 KB @ 0x3ffc7240
+[I][duneos/supervisor] captured pool: 8 KB @ 0x3ffc7568
+[I][duneos/init] loaded 5 service(s) from /init.yaml
+
+[I][duneos/init] starting service '/bin/uart_shell.dap' (restart=1)
+[I][duneos/loader] manifest: 'uart_shell' v0.1.0 arch='xtensa-esp32' (ABI>=7 perms=0x62 stack=20480 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'uart_shell' 19496 B at 0x400ab930 (iram) load 57062 us
+[I][duneos/supervisor] launch mem: 'uart_shell' exec 19496 B (exec pool), data 10536 B (arena), heap 0 B (none), stack 20480 B (arena), load transient 2784 B
+, internal largest before load 47104 B, arena after: largest 24576 B free 25296 B
+[I][duneos/init] starting service '/bin/btn_gpio.dap' (restart=1)
+[I][duneos/loader] manifest: 'btn_gpio' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x161 stack=3744 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'btn_gpio' 432 B at 0x400b0558 (iram) load 19032 us
+[I][duneos/supervisor] launch mem: 'btn_gpio' exec 432 B (exec pool), data 60 B (arena), heap 0 B (none), stack 3744 B (arena), load transient 2624 B, intern
+al largest before load 47104 B, arena after: largest 20480 B free 21484 B
+[I][duneos/init] starting service '/bin/battery_daemon.dap' (restart=1)
+[I][duneos/loader] manifest: 'battery_daemon' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0xe8 stack=4192 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'battery_daemon' 1252 B at 0x400b0708 (iram) load 26310 us
+[I][duneos/supervisor] launch mem: 'battery_daemon' exec 1252 B (exec pool), data 328 B (arena), heap 0 B (none), stack 4192 B (arena), load transient 2717 B
+, internal largest before load 47104 B, arena after: largest 16384 B free 16948 B
+[I][duneos/init] starting service '/bin/bala_safe.dap' (restart=0)
+[I][duneos/loader] manifest: 'bala_safe' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x8 stack=3840 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'bala_safe' 756 B at 0x400b0bec (iram) load 21877 us
+[I][duneos/supervisor] launch mem: 'bala_safe' exec 756 B (exec pool), data 92 B (arena), heap 0 B (none), stack 3840 B (arena), load transient 2678 B, inter
+nal largest before load 47104 B, arena after: largest 12800 B free 13008 B
+[I][duneos/init] starting service '/bin/launcher.dap' (restart=1)
+[I][bala_safe] bala_safe: base zeroed
+[I][duneos/supervisor] supervisor stack peak 1268 of 7168 B
+[I][duneos/supervisor] 'bala_safe' exited (code 0)
+[I][duneos/supervisor] supervisor stack peak 1604 of 7168 B
+
+[I][duneos/loader] manifest: 'launcher' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x365 stack=5552 heap=6144 wdt=0 ms)
+[I][duneos/loader] exec: 'launcher' 19972 B at 0x400b0bec (iram) load 65809 us
+[W][duneos/supervisor] app arena could not serve 5552 B (arena: largest 3456 B, free 3628 B) — kernel heap used
+[I][duneos/supervisor] launch mem: 'launcher' exec 19972 B (exec pool), data 7148 B (arena), heap 6144 B (arena), stack 5552 B (heap), load transient 6027 B,
+ internal largest before load 47104 B, arena after: largest 3456 B free 3628 B
+[I][duneos/loader] manifest: 'klog' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x0 stack=4080 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'klog' 360 B at 0x400b59f0 (iram) load 20004 us
+[I][duneos/supervisor] launch mem: 'klog' exec 360 B (exec pool), data 56 B (arena), heap 0 B (none), stack 4080 B (heap), load transient 2593 B, internal la
+
+rgest before load 47104 B, arena after: largest 3456 B free 3568 B
+[exit 0]
+$ klog
+[I][duneos/vfs] LittleFS mounted at / (root)
+[I][duneos/vfs] LittleFS mounted at /data
+[E][duneos/vfs] sdmmc_card_init failed: ESP_ERR_TIMEOUT
+[E][duneos/vfs] SD mount failed: ESP_ERR_TIMEOUT
+[W][duneos/vfs] SD unavailable — running from root LittleFS only
+[I][duneos/tmpfs] /tmp ready (16 file slots, heap-backed)
+[I][duneos/devfs] registering 11 driver(s)
+[I][duneos/hal_i2c] I2C0 ready SDA=21 SCL=22 freq=100000Hz
+[I][duneos/devfs] /dev/i2c-0 registered
+[I][duneos/devfs] /dev/spidev1.0 registered
+[I][duneos/devfs] /dev/gpiochip0 registered
+[I][duneos/devfs] /dev/backlight0 registered
+[I][duneos/devfs] /dev/sdctl registered
+[I][duneos/devfs] /dev/null registered
+[I][duneos/devfs] /dev/zero registered
+[I][duneos/hal_uart] UART0 ready TX=1 RX=3 baud=115200
+[I][duneos/devfs] /dev/uart0 registered
+[I][duneos/devfs] /dev/klog registered
+[I][duneos/devfs] /dev/shellpipe registered
+[I][duneos/input] /dev/input/event0 ready
+[I][duneos/devfs] /dev/input/event0 registered
+[I][duneos/devfs] /dev/shot0 registered
+[I][duneos/devfs] /dev ready (12 devices)
+[I][duneos/vfs] VFS ready (/ /data /tmp /dev)
+[I][duneos] DuneOS 0.12.0 (ABI v12)
+[I][duneos/loader] exec pool IRAM=0x400ab930 DRAM(base word)=0x3fff46cc (64 KB)
+[I][duneos/supervisor] app arena: 64 KB @ 0x3ffc7240
+[I][duneos/supervisor] captured pool: 8 KB @ 0x3ffc7568
+[I][duneos/init] loaded 5 service(s) from /init.yaml
+
+[I][duneos/init] starting service '/bin/uart_shell.dap' (restart=1)
+[I][duneos/loader] manifest: 'uart_shell' v0.1.0 arch='xtensa-esp32' (ABI>=7 perms=0x62 stack=20480 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'uart_shell' 19496 B at 0x400ab930 (iram) load 57062 us
+[I][duneos/supervisor] launch mem: 'uart_shell' exec 19496 B (exec pool), data 10536 B (arena), heap 0 B (none), stack 20480 B (arena), load transient 2784 B
+, internal largest before load 47104 B, arena after: largest 24576 B free 25296 B
+[I][duneos/init] starting service '/bin/btn_gpio.dap' (restart=1)
+[I][duneos/loader] manifest: 'btn_gpio' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x161 stack=3744 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'btn_gpio' 432 B at 0x400b0558 (iram) load 19032 us
+[I][duneos/supervisor] launch mem: 'btn_gpio' exec 432 B (exec pool), data 60 B (arena), heap 0 B (none), stack 3744 B (arena), load transient 2624 B, intern
+al largest before load 47104 B, arena after: largest 20480 B free 21484 B
+[I][duneos/init] starting service '/bin/battery_daemon.dap' (restart=1)
+[I][duneos/loader] manifest: 'battery_daemon' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0xe8 stack=4192 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'battery_daemon' 1252 B at 0x400b0708 (iram) load 26310 us
+[I][duneos/supervisor] launch mem: 'battery_daemon' exec 1252 B (exec pool), data 328 B (arena), heap 0 B (none), stack 4192 B (arena), load transient 2717 B
+, internal largest before load 47104 B, arena after: largest 16384 B free 16948 B
+[I][duneos/init] starting service '/bin/bala_safe.dap' (restart=0)
+[I][duneos/loader] manifest: 'bala_safe' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x8 stack=3840 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'bala_safe' 756 B at 0x400b0bec (iram) load 21877 us
+[I][duneos/supervisor] launch mem: 'bala_safe' exec 756 B (exec pool), data 92 B (arena), heap 0 B (none), stack 3840 B (arena), load transient 2678 B, inter
+nal largest before load 47104 B, arena after: largest 12800 B free 13008 B
+[I][duneos/init] starting service '/bin/launcher.dap' (restart=1)
+[I][bala_safe] bala_safe: base zeroed
+[I][duneos/supervisor] supervisor stack peak 1268 of 7168 B
+[I][duneos/supervisor] 'bala_safe' exited (code 0)
+[I][duneos/supervisor] supervisor stack peak 1604 of 7168 B
+
+[I][duneos/loader] manifest: 'launcher' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x365 stack=5552 heap=6144 wdt=0 ms)
+[I][duneos/loader] exec: 'launcher' 19972 B at 0x400b0bec (iram) load 65809 us
+[W][duneos/supervisor] app arena could not serve 5552 B (arena: largest 3456 B, free 3628 B) — kernel heap used
+[I][duneos/supervisor] launch mem: 'launcher' exec 19972 B (exec pool), data 7148 B (arena), heap 6144 B (arena), stack 5552 B (heap), load transient 6027 B,
+ internal largest before load 47104 B, arena after: largest 3456 B free 3628 B
+[I][duneos/loader] manifest: 'klog' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x0 stack=4080 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'klog' 360 B at 0x400b59f0 (iram) load 20004 us
+[I][duneos/supervisor] launch mem: 'klog' exec 360 B (exec pool), data 56 B (arena), heap 0 B (none), stack 4080 B (heap), load transient 2593 B, internal la
+
+rgest before load 47104 B, arena after: largest 3456 B free 3568 B
+[I][duneos/loader] manifest: 'klog' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x0 stack=4080 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'klog' 360 B at 0x400b59f0 (iram) load 19503 us
+[I][duneos/supervisor] launch mem: 'klog' exec 360 B (exec pool), data 56 B (arena), heap 0 B (none), stack 4080 B (heap), load transient 2593 B, internal la
+rgest before load 47104 B, arena after: largest 3456 B free 3568 B
+$ reboot
+$ klog
+[I][duneos/vfs] LittleFS mounted at / (root)
+[I][duneos/vfs] LittleFS mounted at /data
+[E][duneos/vfs] sdmmc_card_init failed: ESP_ERR_TIMEOUT
+[E][duneos/vfs] SD mount failed: ESP_ERR_TIMEOUT
+[W][duneos/vfs] SD unavailable — running from root LittleFS only
+[I][duneos/tmpfs] /tmp ready (16 file slots, heap-backed)
+[I][duneos/devfs] registering 11 driver(s)
+[I][duneos/hal_i2c] I2C0 ready SDA=21 SCL=22 freq=100000Hz
+[I][duneos/devfs] /dev/i2c-0 registered
+[I][duneos/devfs] /dev/spidev1.0 registered
+[I][duneos/devfs] /dev/gpiochip0 registered
+[I][duneos/devfs] /dev/backlight0 registered
+[I][duneos/devfs] /dev/sdctl registered
+[I][duneos/devfs] /dev/null registered
+[I][duneos/devfs] /dev/zero registered
+[I][duneos/hal_uart] UART0 ready TX=1 RX=3 baud=115200
+[I][duneos/devfs] /dev/uart0 registered
+[I][duneos/devfs] /dev/klog registered
+[I][duneos/devfs] /dev/shellpipe registered
+[I][duneos/input] /dev/input/event0 ready
+[I][duneos/devfs] /dev/input/event0 registered
+[I][duneos/devfs] /dev/shot0 registered
+[I][duneos/devfs] /dev ready (12 devices)
+[I][duneos/vfs] VFS ready (/ /data /tmp /dev)
+[I][duneos] DuneOS 0.12.0 (ABI v12)
+[I][duneos/loader] exec pool IRAM=0x400ab930 DRAM(base word)=0x3fff46cc (64 KB)
+[I][duneos/supervisor] app arena: 64 KB @ 0x3ffc7240
+[I][duneos/supervisor] captured pool: 8 KB @ 0x3ffc7568
+[I][duneos/init] loaded 5 service(s) from /init.yaml
+
+[I][duneos/init] starting service '/bin/uart_shell.dap' (restart=1)
+[I][duneos/loader] manifest: 'uart_shell' v0.1.0 arch='xtensa-esp32' (ABI>=7 perms=0x62 stack=20480 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'uart_shell' 19496 B at 0x400ab930 (iram) load 58323 us
+[I][duneos/supervisor] launch mem: 'uart_shell' exec 19496 B (exec pool), data 10536 B (arena), heap 0 B (none), stack 20480 B (arena), load transient 2784 B
+, internal largest before load 47104 B, arena after: largest 24576 B free 25296 B
+[I][duneos/init] starting service '/bin/btn_gpio.dap' (restart=1)
+[I][duneos/loader] manifest: 'btn_gpio' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x161 stack=3744 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'btn_gpio' 432 B at 0x400b0558 (iram) load 20331 us
+[I][duneos/supervisor] launch mem: 'btn_gpio' exec 432 B (exec pool), data 60 B (arena), heap 0 B (none), stack 3744 B (arena), load transient 2624 B, intern
+al largest before load 47104 B, arena after: largest 20480 B free 21484 B
+[I][duneos/init] starting service '/bin/battery_daemon.dap' (restart=1)
+[I][duneos/loader] manifest: 'battery_daemon' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0xe8 stack=4192 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'battery_daemon' 1252 B at 0x400b0708 (iram) load 27594 us
+[I][duneos/supervisor] launch mem: 'battery_daemon' exec 1252 B (exec pool), data 328 B (arena), heap 0 B (none), stack 4192 B (arena), load transient 2717 B
+, internal largest before load 47104 B, arena after: largest 16384 B free 16948 B
+[I][duneos/init] starting service '/bin/bala_safe.dap' (restart=0)
+[I][duneos/loader] manifest: 'bala_safe' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x8 stack=3840 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'bala_safe' 756 B at 0x400b0bec (iram) load 22938 us
+[I][duneos/supervisor] launch mem: 'bala_safe' exec 756 B (exec pool), data 92 B (arena), heap 0 B (none), stack 3840 B (arena), load transient 2678 B, inter
+nal largest before load 47104 B, arena after: largest 12800 B free 13008 B
+[I][duneos/init] starting service '/bin/launcher.dap' (restart=1)
+[I][bala_safe] bala_safe: base zeroed
+[I][duneos/supervisor] supervisor stack peak 1268 of 7168 B
+[I][duneos/supervisor] 'bala_safe' exited (code 0)
+[I][duneos/supervisor] supervisor stack peak 1684 of 7168 B
+
+[I][duneos/loader] manifest: 'launcher' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x365 stack=5552 heap=6144 wdt=0 ms)
+[I][duneos/loader] exec: 'launcher' 19972 B at 0x400b0bec (iram) load 64356 us
+[W][duneos/supervisor] app arena could not serve 5552 B (arena: largest 3456 B, free 3628 B) — kernel heap used
+[I][duneos/supervisor] launch mem: 'launcher' exec 19972 B (exec pool), data 7148 B (arena), heap 6144 B (arena), stack 5552 B (heap), load transient 6027 B,
+ internal largest before load 47104 B, arena after: largest 3456 B free 3628 B
+[I][duneos/loader] manifest: 'klog' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x0 stack=4080 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'klog' 360 B at 0x400b59f0 (iram) load 20937 us
+[I][duneos/supervisor] launch mem: 'klog' exec 360 B (exec pool), data 56 B (arena), heap 0 B (none), stack 4080 B (heap), load transient 2593 B, internal la
+
+rgest before load 47104 B, arena after: largest 3456 B free 3568 B
+[exit 0]
+$ klog
+[I][duneos/vfs] LittleFS mounted at / (root)
+[I][duneos/vfs] LittleFS mounted at /data
+[E][duneos/vfs] sdmmc_card_init failed: ESP_ERR_TIMEOUT
+[E][duneos/vfs] SD mount failed: ESP_ERR_TIMEOUT
+[W][duneos/vfs] SD unavailable — running from root LittleFS only
+[I][duneos/tmpfs] /tmp ready (16 file slots, heap-backed)
+[I][duneos/devfs] registering 11 driver(s)
+[I][duneos/hal_i2c] I2C0 ready SDA=21 SCL=22 freq=100000Hz
+[I][duneos/devfs] /dev/i2c-0 registered
+[I][duneos/devfs] /dev/spidev1.0 registered
+[I][duneos/devfs] /dev/gpiochip0 registered
+[I][duneos/devfs] /dev/backlight0 registered
+[I][duneos/devfs] /dev/sdctl registered
+[I][duneos/devfs] /dev/null registered
+[I][duneos/devfs] /dev/zero registered
+[I][duneos/hal_uart] UART0 ready TX=1 RX=3 baud=115200
+[I][duneos/devfs] /dev/uart0 registered
+[I][duneos/devfs] /dev/klog registered
+[I][duneos/devfs] /dev/shellpipe registered
+[I][duneos/input] /dev/input/event0 ready
+[I][duneos/devfs] /dev/input/event0 registered
+[I][duneos/devfs] /dev/shot0 registered
+[I][duneos/devfs] /dev ready (12 devices)
+[I][duneos/vfs] VFS ready (/ /data /tmp /dev)
+[I][duneos] DuneOS 0.12.0 (ABI v12)
+[I][duneos/loader] exec pool IRAM=0x400ab930 DRAM(base word)=0x3fff46cc (64 KB)
+[I][duneos/supervisor] app arena: 64 KB @ 0x3ffc7240
+[I][duneos/supervisor] captured pool: 8 KB @ 0x3ffc7568
+[I][duneos/init] loaded 5 service(s) from /init.yaml
+
+[I][duneos/init] starting service '/bin/uart_shell.dap' (restart=1)
+[I][duneos/loader] manifest: 'uart_shell' v0.1.0 arch='xtensa-esp32' (ABI>=7 perms=0x62 stack=20480 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'uart_shell' 19496 B at 0x400ab930 (iram) load 58323 us
+[I][duneos/supervisor] launch mem: 'uart_shell' exec 19496 B (exec pool), data 10536 B (arena), heap 0 B (none), stack 20480 B (arena), load transient 2784 B
+, internal largest before load 47104 B, arena after: largest 24576 B free 25296 B
+[I][duneos/init] starting service '/bin/btn_gpio.dap' (restart=1)
+[I][duneos/loader] manifest: 'btn_gpio' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x161 stack=3744 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'btn_gpio' 432 B at 0x400b0558 (iram) load 20331 us
+[I][duneos/supervisor] launch mem: 'btn_gpio' exec 432 B (exec pool), data 60 B (arena), heap 0 B (none), stack 3744 B (arena), load transient 2624 B, intern
+al largest before load 47104 B, arena after: largest 20480 B free 21484 B
+[I][duneos/init] starting service '/bin/battery_daemon.dap' (restart=1)
+[I][duneos/loader] manifest: 'battery_daemon' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0xe8 stack=4192 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'battery_daemon' 1252 B at 0x400b0708 (iram) load 27594 us
+[I][duneos/supervisor] launch mem: 'battery_daemon' exec 1252 B (exec pool), data 328 B (arena), heap 0 B (none), stack 4192 B (arena), load transient 2717 B
+, internal largest before load 47104 B, arena after: largest 16384 B free 16948 B
+[I][duneos/init] starting service '/bin/bala_safe.dap' (restart=0)
+[I][duneos/loader] manifest: 'bala_safe' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x8 stack=3840 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'bala_safe' 756 B at 0x400b0bec (iram) load 22938 us
+[I][duneos/supervisor] launch mem: 'bala_safe' exec 756 B (exec pool), data 92 B (arena), heap 0 B (none), stack 3840 B (arena), load transient 2678 B, inter
+nal largest before load 47104 B, arena after: largest 12800 B free 13008 B
+[I][duneos/init] starting service '/bin/launcher.dap' (restart=1)
+[I][bala_safe] bala_safe: base zeroed
+[I][duneos/supervisor] supervisor stack peak 1268 of 7168 B
+[I][duneos/supervisor] 'bala_safe' exited (code 0)
+[I][duneos/supervisor] supervisor stack peak 1684 of 7168 B
+
+[I][duneos/loader] manifest: 'launcher' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x365 stack=5552 heap=6144 wdt=0 ms)
+[I][duneos/loader] exec: 'launcher' 19972 B at 0x400b0bec (iram) load 64356 us
+[W][duneos/supervisor] app arena could not serve 5552 B (arena: largest 3456 B, free 3628 B) — kernel heap used
+[I][duneos/supervisor] launch mem: 'launcher' exec 19972 B (exec pool), data 7148 B (arena), heap 6144 B (arena), stack 5552 B (heap), load transient 6027 B,
+ internal largest before load 47104 B, arena after: largest 3456 B free 3628 B
+[I][duneos/loader] manifest: 'klog' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x0 stack=4080 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'klog' 360 B at 0x400b59f0 (iram) load 20937 us
+[I][duneos/supervisor] launch mem: 'klog' exec 360 B (exec pool), data 56 B (arena), heap 0 B (none), stack 4080 B (heap), load transient 2593 B, internal la
+
+rgest before load 47104 B, arena after: largest 3456 B free 3568 B
+[I][duneos/loader] manifest: 'klog' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x0 stack=4080 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'klog' 360 B at 0x400b59f0 (iram) load 21302 us
+[I][duneos/supervisor] launch mem: 'klog' exec 360 B (exec pool), data 56 B (arena), heap 0 B (none), stack 4080 B (heap), load transient 2593 B, internal la
+rgest before load 47104 B, arena after: largest 3456 B free 3568 B
