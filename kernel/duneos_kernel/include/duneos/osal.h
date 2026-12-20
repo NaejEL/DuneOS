@@ -3,6 +3,8 @@
  *
  * OSAL abstracts task lifecycle, delays/time, mutexes, binary & counting
  * semaphores, queues/mailboxes, timers, the allocator's capability classes,
+ * recursive mutexes, event groups, a per-task semaphore, a microsecond
+ * one-shot timer (ADR 078, class C: what a vendor blob's OS adapter needs),
  * critical sections and the last-resort panic print — and deliberately NOT the scheduler choice (FreeRTOS stays), NOT the
  * arch HAL (OSAL time is built on duneos_hal_monotonic_us, per ADR 009), and
  * NOT app-facing threading (apps keep POSIX pthreads via duneos_api_t).
@@ -45,6 +47,9 @@ typedef void *osal_mutex_t;
 typedef void *osal_sem_t;
 typedef void *osal_queue_t;
 typedef void *osal_timer_t;
+typedef void *osal_rmutex_t;
+typedef void *osal_evgrp_t;
+typedef void *osal_utimer_t;
 
 typedef void (*osal_task_func_t)(void *arg);
 
@@ -167,10 +172,53 @@ void osal_sem_destroy(osal_sem_t sem);
 /* --- Queues / mailboxes (IPC) ---------------------------------------------- */
 osal_queue_t osal_queue_create(uint32_t length, uint32_t item_size);
 int  osal_queue_send(osal_queue_t queue, const void *item, uint32_t timeout_ms);
+int  osal_queue_send_front(osal_queue_t queue, const void *item, uint32_t timeout_ms);
 int  osal_queue_send_from_isr(osal_queue_t queue, const void *item,
                               bool *higher_prio_task_woken);
 int  osal_queue_receive(osal_queue_t queue, void *out_item, uint32_t timeout_ms);
 void osal_queue_destroy(osal_queue_t queue);
+
+/* --- Recursive mutexes -----------------------------------------------------
+ * The owner may take it again; each lock needs its own unlock. */
+osal_rmutex_t osal_rmutex_create(void);
+int  osal_rmutex_lock(osal_rmutex_t mutex, uint32_t timeout_ms);
+int  osal_rmutex_unlock(osal_rmutex_t mutex);
+void osal_rmutex_destroy(osal_rmutex_t mutex);
+
+/* --- Event groups ----------------------------------------------------------
+ * Only the low 24 bits exist (the RTOS keeps the rest for itself): a call that
+ * names a higher bit returns -EINVAL. osal_evgrp_wait returns 0 when the
+ * condition held and -ETIMEDOUT when it did not; *out_bits (optional) is the
+ * group's value when the wait ended, before a clear_on_exit clears it. */
+#define OSAL_EVGRP_BITS 0x00FFFFFFu
+
+osal_evgrp_t osal_evgrp_create(void);
+void osal_evgrp_destroy(osal_evgrp_t group);
+int  osal_evgrp_set(osal_evgrp_t group, uint32_t bits);
+int  osal_evgrp_set_from_isr(osal_evgrp_t group, uint32_t bits,
+                             bool *higher_prio_task_woken);
+int  osal_evgrp_clear(osal_evgrp_t group, uint32_t bits);
+int  osal_evgrp_get(osal_evgrp_t group, uint32_t *out_bits);
+int  osal_evgrp_wait(osal_evgrp_t group, uint32_t bits, bool clear_on_exit,
+                     bool wait_all, uint32_t timeout_ms, uint32_t *out_bits);
+
+/* --- Microsecond one-shot timer --------------------------------------------
+ * Unlike osal_timer_*, the delay is in microseconds and is given at each start.
+ * The callback runs in the timer-service context, not an ISR. Starting a timer
+ * that is running re-arms it. osal_utimer_stop on an idle timer returns 0. */
+osal_utimer_t osal_utimer_create(const char *name, osal_timer_cb_t cb, void *arg);
+int  osal_utimer_start_once(osal_utimer_t timer, uint64_t delay_us);
+int  osal_utimer_stop(osal_utimer_t timer);
+void osal_utimer_destroy(osal_utimer_t timer);
+
+/* --- Per-task semaphore, scheduler facts ------------------------------------
+ * osal_task_sem returns the calling task's own binary semaphore, made on first
+ * use and released when the task ends (NULL when out of memory). */
+osal_sem_t osal_task_sem(void);
+bool       osal_in_isr(void);
+uint32_t   osal_ms_to_ticks(uint32_t ms);      /* OSAL_WAIT_FOREVER stays itself */
+uint32_t   osal_ticks_to_ms(uint32_t ticks);
+uint32_t   osal_max_priority(void);            /* the highest valid task priority */
 
 /* --- Delays / time, critical sections, panic print -------------------------
  * Hot-/boot-path wrappers are static inline on target so they add no call
