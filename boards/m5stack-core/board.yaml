@@ -128,5 +128,7 @@ board:
     i2c_id: 0
     # source: bench 2026-12-19 (WHO_AM_I 0x71 at 0x68)
     addr: 0x68
+    # Board axis -> signed chip axis: identity until measured (AC32 d).
+    axes: { x: "+x", y: "+y", z: "+z" }
 
   wifi: true

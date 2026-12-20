@@ -236,9 +236,41 @@ def has_companions(board: dict) -> bool:
     return bool(companions(board))
 
 
-IMU_KEYS = ("type", "i2c_id", "addr")
+IMU_KEYS = ("type", "i2c_id", "addr", "axes")
 IMU_TYPES = ("mpu9250",)
 IMU_ADDR_RANGE = (0x08, 0x77)
+IMU_AXES = ("x", "y", "z")
+
+
+def imu_axes(node: dict) -> dict | None:
+    """The validated `imu.axes` map as {board axis: (chip axis index, sign)}, None when absent.
+
+    Each board axis names the chip axis it reads, with a sign: `x: "-z"` means the board's
+    X is the chip's Z negated. The three must be a permutation of x/y/z.
+    """
+    axes = node.get("axes")
+    if axes is None:
+        return None
+    if not isinstance(axes, dict):
+        raise SystemExit(f"ERROR: imu.axes must be a mapping of x, y, z, got {axes!r}")
+    unknown = sorted(str(k) for k in axes if k not in IMU_AXES)
+    if unknown:
+        raise SystemExit(f"ERROR: imu.axes has unknown key(s): "
+                         f"{', '.join('imu.axes.' + k for k in unknown)}. Valid: x, y, z")
+    out = {}
+    for name in IMU_AXES:
+        val = axes.get(name)
+        if not (isinstance(val, str) and len(val) == 2 and val[0] in "+-"
+                and val[1] in IMU_AXES):
+            raise SystemExit(f"ERROR: imu.axes.{name} must be a signed chip axis "
+                             f"('+x', '-y', ...), got {val!r}")
+        out[name] = (IMU_AXES.index(val[1]), 1 if val[0] == "+" else -1)
+    used = sorted(i for i, _ in out.values())
+    if used != [0, 1, 2]:
+        raise SystemExit("ERROR: imu.axes must be a permutation of x, y, z: "
+                         "each chip axis is used exactly once "
+                         f"(got {', '.join(f'{k}: {axes[k]}' for k in IMU_AXES)})")
+    return out
 
 
 def imu(board: dict) -> dict | None:
@@ -271,6 +303,7 @@ def imu(board: dict) -> dict | None:
     if isinstance(addr, bool) or not isinstance(addr, int) or not lo <= addr <= hi:
         raise SystemExit(f"ERROR: imu.addr must be a 7-bit I2C address "
                          f"{lo:#04x}..{hi:#04x}, got {addr!r}")
+    imu_axes(node)
     return node
 
 
