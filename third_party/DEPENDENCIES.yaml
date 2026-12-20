@@ -4,7 +4,7 @@
 #
 # Fields: name, class (A, A', B, C, D, E), upstream, version, commit (the gitlink, or the
 # SDK's submodule commit; null for a component-manager pin), license (SPDX; each id has a
-# LICENSES/<id>.txt), notice (the licence text `dbt release` ships), patches (none|owned),
+# LICENSES/<id>.txt), notice (the licence text a release is to ship), patches (none|owned),
 # consumers (globs), port_layer (paths), switch (the trigger that moves it to the vendored
 # copy).
 # Optional: path (tracked location of a class A / A' entry), sdk_path (location inside the

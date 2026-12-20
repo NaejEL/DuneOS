@@ -129,7 +129,7 @@ Every dependency belongs to one class, and the class decides how it is pinned, p
 - **Gates.**
   - `tools/dbt/tests/test_dependencies_manifest.py` reads the git index (LEG-38) and checks: gitlinks against the `commit` fields, component-manager pins against the entries, no tracked file under a class A path, `owned` entries carrying their README, every SPDX id present under `LICENSES/`.
   - `dbt deps --check` adds the machine-local checks: clean submodule worktrees, and the IDF tree's blob commits and adapter version.
-- **Releases.** `dbt release` ships every `notice` beside `NOTICE`.
+- **Releases.** `dbt release` is to ship every `notice` beside `NOTICE`. Today it ships `NOTICE` alone; the rest is an open item of WIFI-BLOB-01 in `ROADMAP.md`.
 
 ## Consequences
 

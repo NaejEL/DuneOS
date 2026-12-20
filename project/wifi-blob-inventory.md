@@ -41,7 +41,7 @@ Regenerate a table with `python3 tools/dbt.py deps report --board <board>` after
 | --- | ---: | --- |
 | libc / libgcc | 28 | `memcpy`, `memset`, `strlen`, `sprintf`, `puts`, `free`, soft-float and 64-bit division helpers |
 | ROM-resolved | 65 | `ets_delay_us`, the `g_*_ptr` tables of the ROM WiFi core, `phy_get_romfuncs` |
-| adapter table | 1 | `g_osi_funcs_p`, a `wifi_osi_funcs_t` of 124 members (adapter version 0x8) |
+| adapter table | 1 | `g_osi_funcs_p`, a `wifi_osi_funcs_t` of 122 function-pointer members, every target's `#if` branch counted, plus `_version` and `_magic` (adapter version 0x8) |
 | SDK source | 23 | `WIFI_EVENT`, the mesh hooks, `*_printf`, `phy_enter_critical`/`phy_exit_critical`, `coex_pti_print`, `hexstr2bin`, `regdomain_table`, `regulatory_data` |
 
 ## Other boards

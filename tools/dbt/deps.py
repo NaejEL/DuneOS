@@ -337,7 +337,8 @@ def count_adapter_members(header_text: str) -> int:
     body = re.search(r"typedef struct\s+wifi_osi_funcs_t\s*\{(.*?)\}\s*wifi_osi_funcs_t\s*;", header_text, re.S)
     if body is None:
         return 0
-    return len(re.findall(r"\(\s*\*\s*_?\w+\s*\)\s*\(", body.group(1)))
+    # Anchored at the line start: a callback parameter, `int (* cb)(int)`, is not a member.
+    return len(re.findall(r"^[^(\n]*\(\s*\*\s*_?\w+\s*\)\s*\(", body.group(1), re.M))
 
 
 def format_sizes(table: dict[str, dict[str, int]], names) -> list[str]:

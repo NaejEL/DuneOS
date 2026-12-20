@@ -82,8 +82,9 @@ def test_nm_and_ld_parsers():
 
 def test_adapter_member_count():
     header = ("typedef struct wifi_osi_funcs_t {\n    int32_t _version;\n"
-              "    void (*_a)(int x);\n    int (* _b)(void);\n} wifi_osi_funcs_t;\n")
-    assert deps.count_adapter_members(header) == 2
+              "    void (*_a)(int x);\n    int (* _b)(void);\n"
+              "    int (* _c)(int, int (* cb)(int));\n} wifi_osi_funcs_t;\n")
+    assert deps.count_adapter_members(header) == 3
 
 
 def test_format_prints_zero_for_an_absent_archive():
