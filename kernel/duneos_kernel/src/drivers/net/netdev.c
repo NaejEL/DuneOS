@@ -833,8 +833,9 @@ int netdev_set_method(int h, netdev_method_t m)
     } else if (m == NETDEV_ADDR_STATIC && !s->ip) {
         rc = -EINVAL;
     } else {
+        /* A repeated DHCP request must keep the live lease: lwIP reports only changes. */
+        if (m != NETDEV_ADDR_STATIC && m != s->method) s->ip = s->mask = s->gw = 0;
         s->method = m;
-        if (m != NETDEV_ADDR_STATIC) s->ip = s->mask = s->gw = 0;
     }
     osal_critical_exit(&s_mux);
     return rc != 0 ? rc : apply(s);

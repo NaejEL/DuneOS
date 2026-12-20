@@ -116,12 +116,18 @@ static int route_ioctl(int cmd, struct duneos_rtentry *rt)
         if (gw == 0) return -EINVAL;
         int h = route_iface(rt, gw);
         if (h < 0) return h;
+        netdev_info_t in;
+        if (netdev_info(h, &in) != 0) return -ENODEV;
+        if (!in.ip || (gw & in.mask) != (in.ip & in.mask)) return -ENETUNREACH;
         return netdev_set_gateway(h, gw);
     }
 
     int h = -ENODEV;
     if (rt->rt_dev) {
         h = route_iface(rt, gw);
+        netdev_info_t in;
+        if (h >= 0 && (netdev_info(h, &in) != 0 || !in.gw || (gw != 0 && in.gw != gw)))
+            return -ESRCH;
     } else {
         for (int i = 0; i < netdev_count(); i++) {
             netdev_info_t in;

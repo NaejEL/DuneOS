@@ -288,7 +288,8 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
     },
     "net": {
         # Marker, link-agnostic: the board has any network interface (ADR 077), so an app that
-        # reads or sets interfaces (ifconfig, a network daemon) is skipped on a board with none.
+        # needs a link (a network daemon) is skipped on a board with none. ifconfig does not
+        # declare it: it loads everywhere and lists no interface there.
         "board_check": board_has_network,
         "requires": "board.yaml wifi: true or a network: list",
         "sources": [],

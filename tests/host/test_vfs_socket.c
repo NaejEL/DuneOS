@@ -1412,8 +1412,15 @@ static void test_route_ioctls(void)
     rt.rt_gateway.sin_addr = IP4(172, 31, 0, 1);
     CHECK_INT(duneos_vfs_ioctl(&g_v, fd, DUNEOS_SIOCADDRT, &rt), -ENETUNREACH);
 
-    /* The delete clears that interface's gateway, and the default moves on. */
+    /* A named interface does not make an off-link gateway reachable, and a delete must match. */
     rt.rt_dev = dev;
+    CHECK_INT(duneos_vfs_ioctl(&g_v, fd, DUNEOS_SIOCADDRT, &rt), -ENETUNREACH);
+    rt.rt_gateway.sin_addr = IP4(10, 0, 0, 9);
+    CHECK_INT(duneos_vfs_ioctl(&g_v, fd, DUNEOS_SIOCDELRT, &rt), -ESRCH);
+    CHECK_INT(netdev_info(H_eth, &in), 0);
+    CHECK_INT(in.gw, IP4(10, 0, 0, 1));
+
+    /* The delete clears that interface's gateway, and the default moves on. */
     rt.rt_gateway.sin_addr = 0;
     CHECK_INT(duneos_vfs_ioctl(&g_v, fd, DUNEOS_SIOCDELRT, &rt), 0);
     CHECK_INT(netdev_info(H_eth, &in), 0);

@@ -51,9 +51,9 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_kernel/src/drivers/input/hal_encoder_fallback.c` | inc, rtos | HAL | keep | GPIO polling fallback, no ISA code |
 | `kernel/duneos_kernel/src/drivers/ir/drv_ir.c` | inc, rtos | none | keep | |
 | `kernel/duneos_kernel/src/drivers/ir/drv_subghz_rx.c` | inc, rtos | none | keep | |
-| `kernel/duneos_kernel/src/drivers/net/wifi_netif.c` | inc | none | keep | lwIP `struct netif` glue over `hal_wifi.h`, no esp_* type; host-tested |
+| `kernel/duneos_kernel/src/drivers/net/wifi_netif.c` | inc | none | keep | link driver: registers `wlan0` with the netdev registry over `hal_wifi.h`, no `struct netif` of its own, no esp_* type; host-tested |
 | `kernel/duneos_kernel/src/drivers/net/netdev.c` | inc | none | keep | netdev registry: owns each lwIP `struct netif`, reconciled on the TCP/IP thread through `tcpip_callback`; host-tested |
-| `kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c` | inc | none | keep | soft-AP `struct netif` (192.168.4.1/24) over `hal_wifi.h` and `hal_lwip.h`, no esp_* type; host-tested |
+| `kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c` | inc | none | keep | link driver: registers the soft-AP `ap0` (192.168.4.1/24) with the netdev registry over `hal_wifi.h`, no `struct netif` of its own, no esp_* type; host-tested |
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb.c` | api, cfg, inc | none | port | `RTC_CNTL_OPTION1/STORE6` writes for download-boot flag; P4 register map differs |
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc.c` | api, inc, rtos | none | keep | esp_tinyusb; P4 has OTG HS |
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc_priv.h` | inc | none | keep | |
