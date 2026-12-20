@@ -4,6 +4,7 @@ Priority: 3
 Files scope: specs/SPEC-led-ring-01-encoder-ring-feedback.md, lib/ledstrip/**, lib/ledfx/**, apps/user/leds/**, apps/user/settings/**, sdk/ui/**, kernel/duneos_kernel/include/duneos/ledstrip.h, kernel/duneos_kernel/src/drivers/led/**, kernel/duneos_kernel/src/drivers/input/drv_input.c, kernel/duneos_kernel/src/drivers/input/drv_input_priv.h, kernel/duneos_kernel/src/power/screen_power.c, kernel/duneos_kernel/src/power/screen_power.h, kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/sources.cmake, kernel/duneos_kernel/CMakeLists.txt, boards/lilygo-t-embed-cc1101/board.yaml, tools/duneos-bspgen.py, tools/dbt/boardgen.py, tools/dbt/board_facts.py, sdk/led/**, apps/user/launcher/**, apps/user/launcher_core/**, apps/user/settings/**, apps/user/ledbench/**, arch/xtensa_esp32s3/hal/hal_ledstrip.c, kernel/duneos_kernel/include/duneos/hal_ledstrip.h, tests/host/Makefile, tests/host/.gitignore, tests/host/**, tests/board/**, tools/dbt/tests/**, .github/workflows/ci.yml, docs/dev/**, docs/user/**, docs/adr/**, mkdocs.yml, ROADMAP.md, project/roadmap/**, CHANGELOG.md, CLAUDE.md, .knowledge/** (commit hook only)
 Depends on: LED-01 (code on `main`: `/dev/ledstrip0`, ADR 077, `sdk/led`). LED-01's own board runs (AC27/AC28) may still be open; the T-Embed strip's pin, count and order are proved on the bench by this spec's AC17 if LED-01's AC28 has not run yet.
 Delivered when: the verifier approves AC1-AC16 and AC18-AC21. Before merge, the headless board script of AC16 passes on the T-Embed (`--usb 3-4`) and the CardPuter step of AC16 passes on the CardPuter (`--usb 3-2`); both kernels link the changed strip driver (LEG-37). The owner's visual checks (AC17) may still be pending at merge; if so they are listed in ROADMAP.md §6 "Pending board runs".
+Verified: factory-run-20261220-203800
 
 Not in scope: `kernel/duneos_kernel/include/duneos/abi.h` and `kernel/duneos_kernel/src/symbols.c` (no ABI bump, AC7), every bspgen/boardgen output (`sdkconfig.board`, `board_config.h`, `partitions.csv`, `idf_target.txt`, `_board.h`), `dependencies.lock`, `boards/m5stack-cardputer/**` and every other `boards/<name>/**` except the T-Embed, `kernel/duneos_kernel/src/drivers/audio/**`, `arch/riscv32/**`, the GPIO15 rail handling in `kernel/duneos_boot/**`.
 
@@ -111,7 +112,7 @@ The owner rejected the first draft: "a whole library to get one single-colour do
 - `theme` (default): built from the current theme record, through `led_palette16_from_stops` in OKLab. The stops are `accent`, `vif` and the `cat[]` category colours, in theme order, skipping entries too dark to show on an LED (a documented luminance floor). The base spec's "colour = accent" is superseded.
 - The built-in FastLED palettes: rainbow, party, ocean, forest, cloud, lava, heat.
 - `custom`: 2-4 stops from a pref.
-- Changing theme recomputes the theme palette. The palette crosses the ioctl as 16 × `led_rgb16_t` (96 B), resolved in userspace by the `sdk/led` helper.
+- Changing theme recomputes the theme palette. dbt generates the theme palette table at build time (`board_facts.py`, the `led_palette16_from_stops` maths on integers) and the kernel looks it up from a theme index sent by the launcher and Settings, which carry no colour code (Amendments B2, C).
 
 **A4 — ioctl.** `LEDSTRIP_SET_TRIGGER`'s struct (base AC7) carries:
 - mode (none|comet|wheel|gauge|rainbow|ambient);
