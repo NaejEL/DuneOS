@@ -17472,6 +17472,11 @@
   },
   {
    "count": 1,
+   "dst": "test_the_roadmap_targets_pse52_plus_extensions",
+   "src": "specs/SPEC-docs-front-01-roadmap-and-readme.md"
+  },
+  {
+   "count": 1,
    "dst": "test_leg_18_records_the_board_that_closed_it",
    "src": "specs/SPEC-docs-sync-01.md"
   },
@@ -47350,6 +47355,7 @@
    "specs/SPEC-dbt-sdkconfig-02-kconfig-defaults.md",
    "specs/SPEC-deploy-01-mtp-msc.md",
    "specs/SPEC-docs-dev-wiki.md",
+   "specs/SPEC-docs-front-01-roadmap-and-readme.md",
    "specs/SPEC-docs-sync-01.md",
    "specs/SPEC-dup-01-elf-parse-dedup.md",
    "specs/SPEC-dup-02-st7789-shared-layer.md",
