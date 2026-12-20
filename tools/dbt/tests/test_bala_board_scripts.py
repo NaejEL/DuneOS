@@ -5,6 +5,7 @@ tests/board may start `bala` with no argument or `probe ...`, and stop or kill i
 argument, or the word `enable` next to `bala`, fails here. Reads the git index (LEG-38).
 """
 
+import re
 import shlex
 import subprocess
 from pathlib import Path
@@ -31,6 +32,11 @@ def _commands(steps):
             yield step["command"]
         elif step["kind"] == "repeat":
             yield from _commands(step["steps"])
+
+
+def _raw_commands(text):
+    return [m.group(1).strip().strip("'\"")
+            for m in re.finditer(r"^\s*(?:-\s*)?command:\s*(.+)$", text, re.M)]
 
 
 def violation(command: str) -> str | None:
@@ -77,10 +83,10 @@ def test_no_board_script_can_enable_the_motors(tmp_path):
         copy = tmp_path / Path(path).name
         copy.write_text(_git("show", f":{path}"), encoding="utf-8")
         try:
-            steps = shell.parse_script(copy)
+            commands = list(_commands(shell.parse_script(copy)))
         except shell.ScriptError:
-            continue
-        for command in _commands(steps):
+            commands = _raw_commands(copy.read_text(encoding="utf-8"))
+        for command in commands:
             assert violation(command) is None, f"{path}: {command!r} {violation(command)}"
 
 
@@ -102,8 +108,74 @@ def test_the_headless_script_parses_and_covers_h1_to_h8(tmp_path):
     assert "stop launcher" in commands and "run -b bala" in commands
     assert "stop bala" in commands and "kill bala" in commands
     assert "start launcher" in commands
-    assert [s["kind"] for s in steps].count("reboot") == 3
+    assert [s["kind"] for s in steps].count("reboot") == 4
     klogs = [s for s in steps if s["kind"] == "klog"]
     assert len(klogs) == 3
     assert all(k["alerts"] == "none" and k["this_boot"] for k in klogs)
     assert any(s["kind"] == "sleep" and s["seconds"] == 60 for s in steps)
+
+
+_BUILTINS = {"cd", "pwd", "echo", "run", "test", "set", "exit", "help", "true", "false"}
+
+
+def _needed_programs(command: str):
+    """Programs the shell must find on the image to run `command` (builtins need none)."""
+    for part in command.split("|"):
+        words = shlex.split(part)
+        if not words:
+            continue
+        if words[0] == "run":
+            rest = [w for w in words[1:] if not w.startswith("-")]
+            if rest:
+                yield rest[0]
+        elif words[0] not in _BUILTINS:
+            yield words[0]
+
+
+def test_every_command_of_the_headless_script_is_in_the_core_image(tmp_path):
+    import yaml
+    from dbt import shell
+
+    copy = tmp_path / "bala-headless.yaml"
+    copy.write_text(_git("show", f":{HEADLESS}"), encoding="utf-8")
+    commands = list(_commands(shell.parse_script(copy)))
+    profile = yaml.safe_load(_git("show", ":profiles/m5stack-core-default/profile.yaml"))
+    image = set(profile["apps_flash"])
+    for command in commands:
+        for program in _needed_programs(command):
+            assert program in image, f"{command!r}: {program!r} is not in m5stack-core-default"
+
+
+def _parse_headless(tmp_path):
+    from dbt import shell
+
+    copy = tmp_path / "bala-headless.yaml"
+    copy.write_text(_git("show", f":{HEADLESS}"), encoding="utf-8")
+    return shell.parse_script(copy)
+
+
+def test_no_expect_relies_on_matching_across_lines(tmp_path):
+    for step in _parse_headless(tmp_path):
+        for rx in step.get("expect", []) + step.get("expect_not", []):
+            assert not rx.flags & re.DOTALL, rx.pattern
+            assert "(?s" not in rx.pattern and "\\n" not in rx.pattern, rx.pattern
+
+
+def _judge(step, output):
+    from dbt import shell
+
+    return shell._Runner._judge(step, shell.RunResult(output, 0, "ok"))
+
+
+def test_the_runner_accepts_a_good_transcript_of_h4_h5_and_h7(tmp_path):
+    steps = _parse_headless(tmp_path)
+    klogs = [s for s in steps if s["kind"] == "run" and s["command"] == "klog"]
+    assert len(klogs) == 5
+    h4, h5, *h7 = klogs
+    safe = ("I (1200) supervisor: 'bala' stopped at a safe point after 40 ms\n"
+            "I (1201) bala: motors 0 (stop)\n")
+    assert _judge(h4, safe) is None
+    assert _judge(h5, "I (900) boot: start\n" + safe) is None
+    for step in h7:
+        assert _judge(step, "I (700) bala_safe: base zeroed\n") is None
+    assert _judge(h5, "I (900) boot: start\n") is not None

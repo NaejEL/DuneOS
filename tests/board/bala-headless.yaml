@@ -13,10 +13,10 @@
 #   - H6, `free` within 1 KiB of its value before H3: a step's `expect` is a regex over its own
 #     output, so two steps cannot be compared. The two `free` transcripts are the record and the
 #     reader compares them against 1 KiB.
-#   - H4, H5 and H7 must show a line of their own, not an older one. The klog ring survives a warm
-#     reset and the `klog` step has no `expect`, so each step reads the tail of the log through
-#     `klog | tail -n N`: a window shorter than what the step itself adds, so a line from an
-#     earlier step or boot falls outside it.
+#   - H4, H5 and H7 must show a line of their own, not an older one. A step's `expect` is matched
+#     one output line at a time, so a count of two cannot be asked. On the plain ESP32 the klog
+#     ring is in DRAM (DUNEOS_KLOG_RING_RTC defaults to the ESP32-S3 only), so a reboot empties
+#     it: H5 follows a reboot, and each H7 `klog` shows its own boot alone.
 description: bala probe, 60 s of the app with motors off, stop and kill zero the base, boot-time zero, three boots.
 steps:
   - kind: wait_prompt
@@ -68,13 +68,20 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: klog | tail -n 8
+    command: klog
     status: 0
     expect:
       - "'bala' stopped at a safe point after"
       - 'bala: motors 0 \(stop\)'
 
-  # H5
+  # H5, after a reboot so the klog holds H5's lines alone
+  - kind: reboot
+    timeout: 120
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: stop launcher
+    status: any
   - kind: run
     command: run -b bala
     status: 0
@@ -86,7 +93,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: klog | tail -n 8
+    command: klog
     status: 0
     expect:
       - "'bala' stopped at a safe point after"
@@ -118,7 +125,7 @@ steps:
   - kind: sleep
     seconds: 8
   - kind: run
-    command: klog | tail -n 120
+    command: klog
     status: 0
     expect:
       - 'bala_safe: base zeroed'
@@ -134,7 +141,7 @@ steps:
   - kind: sleep
     seconds: 8
   - kind: run
-    command: klog | tail -n 120
+    command: klog
     status: 0
     expect:
       - 'bala_safe: base zeroed'
@@ -149,7 +156,7 @@ steps:
   - kind: sleep
     seconds: 8
   - kind: run
-    command: klog | tail -n 120
+    command: klog
     status: 0
     expect:
       - 'bala_safe: base zeroed'

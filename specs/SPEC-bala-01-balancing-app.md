@@ -4,6 +4,7 @@ Priority: 3
 Files scope: specs/SPEC-bala-01-balancing-app.md, apps/user/bala/**, apps/system/bala_safe/**, sdk/control/**, sdk/sensor/**, sdk/motor/**, sdk/ui/**, tools/dbt/capabilities.py, tools/dbt/boardgen.py, tools/duneos-bspgen.py, boards/m5stack-core/board.yaml, tests/host/**, tests/board/**, tools/dbt/tests/**, .github/workflows/ci.yml, profiles/m5stack-core-default/**, docs/dev/**, docs/user/**, mkdocs.yml, ROADMAP.md, CHANGELOG.md, kernel/duneos_kernel/src/drivers/drv_klog.c, kernel/duneos_kernel/src/klog*.c, kernel/duneos_kernel/include/duneos/klog.h, docs/adr/047-*.md, .knowledge/**
 Depends on: M5CORE-01
 Delivered when: the verifier approves, and the motors-off headless board run AC31 passes on the M5Stack Core. The owner sessions AC32-AC37 (motors on, owner at the bench) may be pending at merge and are recorded in ROADMAP §6 "Pending board runs"; BALA-01 is ticked `[x]` only once they pass.
+Verified: factory-run-20261220-041805
 
 # SPEC — BALA-01: `bala`, a self-balancing app for the M5Stack Core on the M5Bala base, built on reusable SDK pieces
 

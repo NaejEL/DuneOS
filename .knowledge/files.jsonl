@@ -1,4 +1,4 @@
-{"lang": "markdown", "lines": 540, "path": "CHANGELOG.md", "sha256": "da65816944a3f66102cbd59ca5992fd5900ea8b74aeec05a4f402ab661a4d060", "size": 65923}
+{"lang": "markdown", "lines": 540, "path": "CHANGELOG.md", "sha256": "f3d17fc57fce83683393ef559cb7f692a100b66c10b751382bf310da8d8bd206", "size": 66214}
 {"lang": "markdown", "lines": 356, "path": "CLAUDE.md", "sha256": "8d619b1c8ba4efb87eeb3addf65015e6293cf672594293a8399915a8439c2c99", "size": 62413}
 {"lang": "other", "lines": 71, "path": "CMakeLists.txt", "sha256": "03c882dbb6fe5a590f06a6340177daa8ed1d74141dc460da2355d575bd2654d9", "size": 3042}
 {"lang": "markdown", "lines": 83, "path": "CONTRIBUTING.md", "sha256": "f74312c7795e2a26248539e3896bdc65cbd25752cb9280241bbd1b60d0b1ac5c", "size": 3868}
@@ -7,7 +7,7 @@
 {"lang": "other", "lines": 202, "path": "LICENSES/Apache-2.0.txt", "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30", "size": 11358}
 {"lang": "other", "lines": 88, "path": "NOTICE", "sha256": "b539cd5db4359417f53d7247c15b4c9e9b8634bea9756e3761a3ce6a49cd62a6", "size": 4831}
 {"lang": "markdown", "lines": 124, "path": "README.md", "sha256": "a2adc0bbb318903c56bc914a98fd2a8510b4bd81de6793a92b53682a71453973", "size": 10060}
-{"lang": "markdown", "lines": 1991, "path": "ROADMAP.md", "sha256": "61b2b75e930344183e43da4e4476a7cc1dc2b275cea81976acd7253be8d8b64b", "size": 257156}
+{"lang": "markdown", "lines": 1991, "path": "ROADMAP.md", "sha256": "bfaa727f4a64506bbd24d3b43b7a34cbfb14598248f5c129b4fb5352c1f1b89e", "size": 257446}
 {"lang": "cpp", "lines": 33, "path": "apps/system/bala_safe/bala_safe.c", "sha256": "babd74dbbabd8fbb81abe49ff6d89e475e9f2b10ebf21b02409b9bd1149fd3b9", "size": 901}
 {"lang": "cpp", "lines": 41, "path": "apps/system/bala_safe/bala_safe_core.c", "sha256": "183c9582328fe9375f499d65a43d23355dacefe8228752364e4ca84ae7b4770d", "size": 855}
 {"lang": "cpp", "lines": 23, "path": "apps/system/bala_safe/bala_safe_core.h", "sha256": "75defb177c42a3d35a9951fc08b641bf4b04f283f3ba2c5d2a463f721880d0e8", "size": 931}
@@ -161,7 +161,7 @@
 {"lang": "cpp", "lines": 305, "path": "apps/user/bala/bala_ctrl.c", "sha256": "f4416316d1e38ae9f7a9542bb6d31f032270da4e6147965ea05773877dad821e", "size": 10064}
 {"lang": "cpp", "lines": 129, "path": "apps/user/bala/bala_ctrl.h", "sha256": "3aea97654c2e9a535570c0ad9c0403698b29b1df329f15f88df4bdc3d4ed5ba9", "size": 5035}
 {"lang": "cpp", "lines": 69, "path": "apps/user/bala/bala_est.c", "sha256": "14a00f6417f824942428d7285e9aee9dc998a575ca15a3d9b4e226222d1d7772", "size": 2523}
-{"lang": "cpp", "lines": 43, "path": "apps/user/bala/bala_est.h", "sha256": "804d45dac3630b27e3703c690a53b2394d00c69aad8365998ee458bcf8ab5025", "size": 1567}
+{"lang": "cpp", "lines": 43, "path": "apps/user/bala/bala_est.h", "sha256": "0aa391bb750c2c7e1ae2ac5d783282142bb69df5dd3c966935cc3f1339ff03c8", "size": 1567}
 {"lang": "cpp", "lines": 103, "path": "apps/user/bala/bala_frame.c", "sha256": "88308e79acaa2080645c19b964b143f4f5ff0ddb9a548c067a89d0bb30e7fdd5", "size": 3059}
 {"lang": "cpp", "lines": 51, "path": "apps/user/bala/bala_frame.h", "sha256": "013ee03207c639d3325d4c2f919ef90a42f4a815fc66a43c9f278b661a779ba9", "size": 2371}
 {"lang": "cpp", "lines": 11, "path": "apps/user/bala/bala_gains.h", "sha256": "4d2d6903f79ce3c2b5b77b15c5cc945a0e99579858c45996f01d7fbb42f1261b", "size": 469}
@@ -1071,7 +1071,7 @@
 {"lang": "markdown", "lines": 100, "path": "specs/SPEC-assets-01-flash-minimal-sd-assets.md", "sha256": "fe54b670abbf9ecd8dc7a77c93a190b94d81d131a2590275019bdd2424298665", "size": 15875}
 {"lang": "markdown", "lines": 192, "path": "specs/SPEC-audio-01-i2s-audio.md", "sha256": "d1b0d5ecb57f5a5c3e7d212906ab181c760271c5ccfd911ebb5b6a5468e3039c", "size": 24445}
 {"lang": "markdown", "lines": 78, "path": "specs/SPEC-audio-02-universal-player.md", "sha256": "184b4d37ea88547fedf7944a594e8d46f3586884d070fe9f55192249c2aecd3c", "size": 13902}
-{"lang": "markdown", "lines": 477, "path": "specs/SPEC-bala-01-balancing-app.md", "sha256": "2573941313733ab1e203b7f2d8fa75b6733cb2095a7294eb9aee9a80a678bb74", "size": 35735}
+{"lang": "markdown", "lines": 478, "path": "specs/SPEC-bala-01-balancing-app.md", "sha256": "8711c5690fcc4a3084a60292083554621c0e017e2a927237e64be2539d510afd", "size": 35773}
 {"lang": "markdown", "lines": 66, "path": "specs/SPEC-ble-01-measure-ble-cost.md", "sha256": "53bf18ba33f66b004886896546c5f9ec6ed82ccbd9bc739a3f02b9e7096e2d00", "size": 9891}
 {"lang": "markdown", "lines": 169, "path": "specs/SPEC-brick-01-no-unrecoverable-board.md", "sha256": "e0023a28f69f4956f075d1f70847d1b7ccf33ff88e6129be10b6546d1318655b", "size": 15947}
 {"lang": "markdown", "lines": 104, "path": "specs/SPEC-cc1101-01-subghz-scan.md", "sha256": "b850213d5499a9bf423e9df0e4eddf3ccc4a93cd42df532a6804ab7f8a78b51d", "size": 14683}
@@ -1249,7 +1249,7 @@
 {"lang": "markdown", "lines": 244, "path": "specs/SPEC-vfs-native-01.md", "sha256": "79a278ad863b545fad4d263797f24db616f9513c231bac55656116624df6f905", "size": 31085}
 {"lang": "markdown", "lines": 343, "path": "specs/SPEC-wifi-ap-01-soft-ap.md", "sha256": "230f1508f05ea6924ce9e25290dfa1be47ab8b0ce26f6f69267b08246db90a9a", "size": 25732}
 {"lang": "markdown", "lines": 117, "path": "specs/SPEC-wifiscan-01-wifi-analyser-app.md", "sha256": "7ee33f02c7209cc8d4515a38202576c68bdd8eb77fd8958b4e5f88f18fb64781", "size": 19731}
-{"lang": "yaml", "lines": 160, "path": "tests/board/bala-headless.yaml", "sha256": "43a352dceaba1da02482953ec8ef956200fc95d5a60ae00d10ec38a885edb75d", "size": 4205}
+{"lang": "yaml", "lines": 167, "path": "tests/board/bala-headless.yaml", "sha256": "f0864e293f44c975970234ec7a18c901cbfe04ea23e29e09d85281f270843002", "size": 4345}
 {"lang": "yaml", "lines": 111, "path": "tests/board/guition-audio.yaml", "sha256": "3f8e5c9f125763438378a3035e93476e0c13a64645ebde0f4f7f2832434a99db", "size": 2682}
 {"lang": "yaml", "lines": 108, "path": "tests/board/m5core-01.yaml", "sha256": "97c28e031eef9b494297a14b441c97a71812bec4dc28548e4ab4d523602af705", "size": 2990}
 {"lang": "yaml", "lines": 70, "path": "tests/board/posix-05-06.yaml", "sha256": "688636bd56fbe52aff8b282c8acd262dd1d7b275f9ad6aea322f525709a87147", "size": 1938}
@@ -1351,7 +1351,7 @@
 {"lang": "cpp", "lines": 172, "path": "tests/host/test_bala_log.c", "sha256": "39c2b30143deb356cbc816770e511dfd30f5a05d00ec126587589a36501a98aa", "size": 5075}
 {"lang": "cpp", "lines": 228, "path": "tests/host/test_bala_run.c", "sha256": "987619f180882613b9f59db64ddf3872689a54e9bb431769577730e24f3d6bb7", "size": 6269}
 {"lang": "cpp", "lines": 111, "path": "tests/host/test_bala_safe.c", "sha256": "9d95a6aacce0298c917f1fbbdc691c8f7c772a64326958777bd1ac2fee0a6993", "size": 2855}
-{"lang": "cpp", "lines": 556, "path": "tests/host/test_bala_sim.c", "sha256": "8bfedf198ac29b2eaccd1d3b8550c1c3d32909e728f1071109f35e8609072c63", "size": 20430}
+{"lang": "cpp", "lines": 556, "path": "tests/host/test_bala_sim.c", "sha256": "00db5cca68216f243723c70948c4b370f3c6261e99d2695ce19a8b57e059deb0", "size": 20453}
 {"lang": "cpp", "lines": 49, "path": "tests/host/test_battery_adc.c", "sha256": "d15ac0128b83a3582527a3acf8d24d01caaf38b3dbdf40976761c088b2d07ba2", "size": 1264}
 {"lang": "cpp", "lines": 86, "path": "tests/host/test_bin_noargs.c", "sha256": "15c040959f2c130895762472d80cfdf9f7b20ed7e134c14ef42acb2ce3459d60", "size": 2699}
 {"lang": "cpp", "lines": 276, "path": "tests/host/test_bin_pipeline.c", "sha256": "a5e0b695d1ab1958371b554090c289a1b2eccc68c704a253846457c966b16d44", "size": 8144}
@@ -1603,7 +1603,7 @@
 {"lang": "python", "lines": 330, "path": "tools/dbt/tests/test_audio_bspgen.py", "sha256": "63562d32a61b8fbce58926c30737e28b28f5b1fa08f3e6238a78c02c9a3370f7", "size": 12882}
 {"lang": "python", "lines": 182, "path": "tools/dbt/tests/test_audio_capability.py", "sha256": "19cf272e43411f843acc81cfe6bcaf99014e8f54c50f6dcee34181c583137d0b", "size": 6767}
 {"lang": "python", "lines": 161, "path": "tools/dbt/tests/test_bala_app.py", "sha256": "430d646f985906617cac0babf3f092583e2c90412e3c27941bb881c151127465", "size": 5858}
-{"lang": "python", "lines": 109, "path": "tools/dbt/tests/test_bala_board_scripts.py", "sha256": "6d2cbeca5194c1d932c5993416bd665491336d155b1e0f0bc28a0005998a8272", "size": 3683}
+{"lang": "python", "lines": 181, "path": "tools/dbt/tests/test_bala_board_scripts.py", "sha256": "6a7345006ddc974bbe8423d373a2f6fb6757b3bc2292c4cf251a6443d1dadc15", "size": 6321}
 {"lang": "python", "lines": 78, "path": "tools/dbt/tests/test_battery_snapshot_path.py", "sha256": "6ce6e5cd217465cd51abde8f6704ff515cf7a072dd1d1e4b01668fd1bc2852c3", "size": 2547}
 {"lang": "python", "lines": 69, "path": "tools/dbt/tests/test_bin_args_need_fs_read.py", "sha256": "156eddf50e3287362644981fe9d27d7aff6a6b7dd48b565f06b7336cd7f5106e", "size": 2362}
 {"lang": "python", "lines": 144, "path": "tools/dbt/tests/test_board_facts_cited.py", "sha256": "4cec58aac221753f66721489255aa410ee8732fb98e25c0305a1d2caa71e52d5", "size": 6640}

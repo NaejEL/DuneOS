@@ -386,8 +386,8 @@ static void test_s2_corners(void)
      * at 0.5, 1.0 and 1.5 of its nominal value, from the three starting leans of S1.
      *
      * Corners 4 and 12 (body mass, CoM height 0.7, motor gain 1.3: the lightest, strongest robot, with
-     * the dead zone at 0.5 and 1.5) keep a residual limit cycle of 0.95..1.6 deg that the shipped design
-     * does not remove: held to 2 deg, not 1 deg. The other 22 corners meet S1 as written. */
+     * the dead zone at 0.5 and 1.5) keep a residual limit cycle (measured worst 1.09 deg, at corner 12) that
+     * the shipped design does not remove: held to 2 deg, not 1 deg. The other 22 corners meet S1 as written. */
     static const double leans[3] = { 5.0, -5.0, 10.0 };
     for (int li = 0; li < 3; li++) {
         for (int i = 0; i < 24; i++) {

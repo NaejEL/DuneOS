@@ -20,7 +20,7 @@ typedef enum { BALA_EST_KALMAN = 0, BALA_EST_COMP = 1 } bala_est_kind_t;
 
 /* The accelerometer is not used while |a| differs from 1 g by more than this. */
 #define BALA_ACC_GATE_G     0.15f
-#define BALA_SPEED_FC_HZ    10.0f
+#define BALA_SPEED_FC_HZ    15.0f
 
 typedef struct {
     bala_est_kind_t kind;

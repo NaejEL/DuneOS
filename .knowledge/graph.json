@@ -11412,11 +11412,6 @@
   },
   {
    "count": 1,
-   "dst": "display_row_offset",
-   "src": "kernel/duneos_kernel/src/board_info.h"
-  },
-  {
-   "count": 1,
    "dst": "duneos_cappool_lend",
    "src": "kernel/duneos_kernel/src/captured_pool.c"
   },
@@ -13076,11 +13071,6 @@
    "src": "kernel/duneos_kernel/src/drivers/input/drv_input.c"
   },
   {
-   "count": 2,
-   "dst": "drv_input_register",
-   "src": "kernel/duneos_kernel/src/drivers/input/drv_input.c"
-  },
-  {
    "count": 1,
    "dst": "drv_input_state_lock",
    "src": "kernel/duneos_kernel/src/drivers/input/drv_input.c"
@@ -13453,11 +13443,6 @@
   {
    "count": 2,
    "dst": "LOGIC_MAX_CHANNELS",
-   "src": "kernel/duneos_kernel/src/drivers/logic/drv_logic.c"
-  },
-  {
-   "count": 2,
-   "dst": "drv_logic_register",
    "src": "kernel/duneos_kernel/src/drivers/logic/drv_logic.c"
   },
   {
@@ -18767,11 +18752,6 @@
   },
   {
    "count": 1,
-   "dst": "drv_logic_register",
-   "src": "project/legacy-audit.md"
-  },
-  {
-   "count": 1,
    "dst": "duneos_supervisor_arena_alloc",
    "src": "project/legacy-audit.md"
   },
@@ -22532,11 +22512,6 @@
   },
   {
    "count": 1,
-   "dst": "drv_logic_register",
-   "src": "specs/SPEC-leg-31-32-33-board-config-correctness.md"
-  },
-  {
-   "count": 1,
    "dst": "duneos_dev_register",
    "src": "specs/SPEC-leg-31-32-33-board-config-correctness.md"
   },
@@ -22568,11 +22543,6 @@
   {
    "count": 2,
    "dst": "LOGIC_MAX_CHANNELS",
-   "src": "specs/SPEC-leg-32-drv-logic-emitted-for-every-board.md"
-  },
-  {
-   "count": 2,
-   "dst": "drv_logic_register",
    "src": "specs/SPEC-leg-32-drv-logic-emitted-for-every-board.md"
   },
   {
@@ -27038,11 +27008,6 @@
   {
    "count": 1,
    "dst": "display_col_offset",
-   "src": "tests/host/test_board_info.c"
-  },
-  {
-   "count": 1,
-   "dst": "display_row_offset",
    "src": "tests/host/test_board_info.c"
   },
   {
@@ -36406,11 +36371,6 @@
    "src": "tools/dbt/board_facts.py"
   },
   {
-   "count": 1,
-   "dst": "display_row_offset",
-   "src": "tools/dbt/board_facts.py"
-  },
-  {
    "count": 2,
    "dst": "icon_sizes_for_screen",
    "src": "tools/dbt/board_facts.py"
@@ -36508,11 +36468,6 @@
   {
    "count": 1,
    "dst": "display_col_offset",
-   "src": "tools/dbt/boardgen.py"
-  },
-  {
-   "count": 1,
-   "dst": "display_row_offset",
    "src": "tools/dbt/boardgen.py"
   },
   {
@@ -38542,7 +38497,17 @@
   },
   {
    "count": 1,
+   "dst": "test_every_command_of_the_headless_script_is_in_the_core_image",
+   "src": "tools/dbt/tests/test_bala_board_scripts.py"
+  },
+  {
+   "count": 1,
    "dst": "test_no_board_script_can_enable_the_motors",
+   "src": "tools/dbt/tests/test_bala_board_scripts.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_no_expect_relies_on_matching_across_lines",
    "src": "tools/dbt/tests/test_bala_board_scripts.py"
   },
   {
@@ -38563,6 +38528,11 @@
   {
    "count": 1,
    "dst": "test_the_rule_is_stated_at_the_top_of_the_headless_script",
+   "src": "tools/dbt/tests/test_bala_board_scripts.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_runner_accepts_a_good_transcript_of_h4_h5_and_h7",
    "src": "tools/dbt/tests/test_bala_board_scripts.py"
   },
   {
@@ -51206,11 +51176,6 @@
    "src": "tools/duneos-bspgen.py"
   },
   {
-   "count": 1,
-   "dst": "display_row_offset",
-   "src": "tools/duneos-bspgen.py"
-  },
-  {
    "count": 2,
    "dst": "generate_input_topology",
    "src": "tools/duneos-bspgen.py"
@@ -54171,7 +54136,6 @@
    "dhcpserver_include_violations",
    "display_col_offset",
    "display_in_userspace",
-   "display_row_offset",
    "double_click_validate",
    "drv_backlight_register",
    "drv_battery_adc_simple_register",
@@ -54186,10 +54150,8 @@
    "drv_gpiochip_sx1509_register",
    "drv_input_dropped_events",
    "drv_input_push_event",
-   "drv_input_register",
    "drv_input_state_lock",
    "drv_input_state_unlock",
-   "drv_logic_register",
    "drv_raw80211_register",
    "drv_shellpipe_register",
    "drv_subghz_rx_register",
@@ -56033,6 +55995,7 @@
    "test_every_cell_has_a_label_that_fits",
    "test_every_changed_pixel_is_inside_the_move_rectangles",
    "test_every_channel_pair_stays_within_two_levels_of_the_exact_mix",
+   "test_every_command_of_the_headless_script_is_in_the_core_image",
    "test_every_constant_of_socket_h_is_named_by_an_assertion",
    "test_every_constraint_is_an_exact_pin",
    "test_every_declared_function_is_defined",
@@ -56636,6 +56599,7 @@
    "test_no_document_overstates_the_guard_rule",
    "test_no_drawing_source_sizes_a_stack_buffer_by_a_screen_or_drops_a_wide_row",
    "test_no_esp_wifi_call_under_kernel_but_the_ble_probe",
+   "test_no_expect_relies_on_matching_across_lines",
    "test_no_file_outside_the_sdk_directory_defines_app_main",
    "test_no_flipper_library_file_is_tracked",
    "test_no_gpl_licensed_test_code_is_in_the_suite",
@@ -57871,6 +57835,7 @@
    "test_the_root_cmake_names_no_sdk_and_no_tool",
    "test_the_rule_is_stated_at_the_top_of_the_headless_script",
    "test_the_runnable_set_is_not_vacuous",
+   "test_the_runner_accepts_a_good_transcript_of_h4_h5_and_h7",
    "test_the_runner_sends_every_step_in_order_and_waits",
    "test_the_s3_arch_cmake_also_serves_a_dbt_plain_esp32_build",
    "test_the_s3_psram_branch_is_what_it_was",
