@@ -88,7 +88,7 @@
  *     DHCP server, and reads its stations. <duneos/wifi.h> gains
  *     duneos_wifi_ap_status_t and duneos_wifi_ap_client_t. Additive and
  *     backward-compatible — apps declaring <=11 still load.
- * v13: the network-interface layer (NET-CORE-01, ADR 077). Adds the exported
+ * v13: the network-interface layer (NET-CORE-01, ADR 079). Adds the exported
  *     symbols getifaddrs, freeifaddrs, if_nametoindex and if_indextoname
  *     (permission NET; always exported, an empty list on a board without
  *     the network layer), the Linux SIOC* interface ioctls on a socket fd with their private DuneOS requests, the structs
@@ -145,7 +145,7 @@ typedef struct {
 #define DUNEOS_PERM_AUDIO       (1u << 11)  /* PCM playback via /dev/dsp (ADR 049) */
 #define DUNEOS_PERM_TIME        (1u << 12)  /* set the wall clock: settimeofday (ADR 053) */
 #define DUNEOS_PERM_FIRMWARE    (1u << 13)  /* read and update companion chip firmware via /dev/companion<N> (ADR 076) */
-#define DUNEOS_PERM_NET_ADMIN   (1u << 14)  /* change interface addressing, routes and DHCP servers: the SIOC* writes (ADR 077) */
+#define DUNEOS_PERM_NET_ADMIN   (1u << 14)  /* change interface addressing, routes and DHCP servers: the SIOC* writes (ADR 079) */
 
 /*
  * One entry in the kernel export symbol table.

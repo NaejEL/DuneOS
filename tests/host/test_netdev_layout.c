@@ -2,7 +2,7 @@
  * The layouts an app sees (sdk/net/include/posix: <net/if.h>, <ifaddrs.h>, <net/route.h>) are
  * the kernel's (<duneos/net.h>): every size and every offset the interface calls use, compared
  * pair by pair at compile time, so a header that drifts fails the build instead of corrupting
- * the argument of an ioctl on a board. The ILP32 numbers are the ones ADR 077 records and
+ * the argument of an ioctl on a board. The ILP32 numbers are the ones ADR 079 records and
  * socket_abi_freeze.c freezes against the real lwIP.
  */
 #include <stddef.h>
@@ -66,7 +66,7 @@ SAME("rt_mtu", offsetof(struct rtentry, rt_mtu), offsetof(struct duneos_rtentry,
 SAME("rt_window", offsetof(struct rtentry, rt_window), offsetof(struct duneos_rtentry, rt_window));
 SAME("rt_irtt", offsetof(struct rtentry, rt_irtt), offsetof(struct duneos_rtentry, rt_irtt));
 
-/* The values ADR 077 records, on the 32-bit target. */
+/* The values ADR 079 records, on the 32-bit target. */
 #if __SIZEOF_POINTER__ == 4
 SAME("ILP32 ifreq", sizeof(struct ifreq), 32);
 SAME("ILP32 ifaddrs", sizeof(struct ifaddrs), 28);

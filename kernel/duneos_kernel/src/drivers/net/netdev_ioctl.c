@@ -1,5 +1,5 @@
 /*
- * The userspace face of the network-interface layer (ADR 077): the Linux SIOC*
+ * The userspace face of the network-interface layer (ADR 079): the Linux SIOC*
  * interface ioctls an app issues on any socket fd, getifaddrs and the index
  * calls. Pure registry code, no lwIP: it is host-tested against fake links.
  *

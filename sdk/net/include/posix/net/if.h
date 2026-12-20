@@ -1,6 +1,6 @@
 #pragma once
 /*
- * Network interfaces, Linux shapes (ADR 077): names, indexes, flags and the SIOC*
+ * Network interfaces, Linux shapes (ADR 079): names, indexes, flags and the SIOC*
  * requests an app issues with ioctl() on any socket fd. A read needs the NET
  * permission, a write the NET_ADMIN permission. The numbers and the private
  * DuneOS requests are <duneos/net.h>'s.

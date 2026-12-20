@@ -1932,7 +1932,7 @@ interim API; its AP-specific board runs are replaced by NET-SVC-01's.
 
 Specified, in order:
 
-- [~] **NET-CORE-01** — delivered on the host and build gates (**ABI 13**, [ADR 077](docs/adr/077-network-interfaces-netdev-layer.md)); board runs open (§6 "Pending board runs"): LEG-37 on both boards and the Guition, the AP kill loop (`tests/board/net-core-01-kill-loop.yaml`) and the RAM record. Generic network interfaces (`wlan0`, `ap0`, `eth0`, `lo`), Linux `SIOC*` ioctls, per-interface addressing and default route, `NET_ADMIN` permission, the dead-stack fix of a caller killed in a TCP/IP request ([spec](specs/SPEC-net-core-01-netdev-layer.md)).
+- [~] **NET-CORE-01** — delivered on the host and build gates (**ABI 13**, [ADR 079](docs/adr/079-network-interfaces-netdev-layer.md)); board runs open (§6 "Pending board runs"): LEG-37 on both boards and the Guition, the AP kill loop (`tests/board/net-core-01-kill-loop.yaml`) and the RAM record. Generic network interfaces (`wlan0`, `ap0`, `eth0`, `lo`), Linux `SIOC*` ioctls, per-interface addressing and default route, `NET_ADMIN` permission, the dead-stack fix of a caller killed in a TCP/IP request ([spec](specs/SPEC-net-core-01-netdev-layer.md)).
 - [ ] **NET-SVC-01** — declarative network config under `/etc` overridable in `/data`, a station daemon and a hostapd-like AP daemon, the `ap` command and the Settings panel; STA, AP, STA+AP are configuration ([spec](specs/SPEC-net-svc-01-network-mode-and-web-services.md)).
 - [ ] **NET-CORE-02** — Ethernet on the same layer, one TCP/IP start; needs the kincony-A16 on the bench ([spec](specs/SPEC-net-core-02-ethernet-on-netdev.md)).
 
@@ -2021,3 +2021,17 @@ moved to the Finished Xtensa product milestone (PWR-01..03, 2026-12-13). What st
 - [ ] **Shared libraries (`.dsl`)**: feasibility study of shared libraries (PIC/GOT) if the need for pooled RAM becomes critical against the simplicity of static linking.
 - [ ] **Multi-core support (SMP)**: exploiting the second core on the ESP32-S3 and P4.
 - [ ] **Streaming shell pipelines** (threaded model, [ADR 034](docs/adr/034-shell-pipelines-redirection.md)): no scratch file, so a pipe is no longer capped by free RAM on no-PSRAM boards. Until then (TMPFS-02) an oversized pipe fails safely and is reported.
+
+---
+
+### Phase 34 — Network ([ADR 078](docs/adr/078-third-party-stacks.md))
+
+#### WiFi on the blob alone (WIFI-BLOB-01..05)
+
+Spec: `specs/SPEC-wifi-blob-01-blob-only-wifi.md`. The WiFi driver reaches the radio through the Espressif blob and DuneOS's own OS adapter, with no `esp_event`, `nvs_flash`, `esp_wifi` wrapper or (on the WiFi path) `esp_netif`. Stages 03 to 05 wait for NET-CORE-01.
+
+- [ ] **WIFI-BLOB-01**: `third_party/DEPENDENCIES.yaml` and its gates, `dbt deps --check` / `dbt deps report`, a tracing build option, `project/wifi-blob-inventory.md` and the RAM baseline. Code delivered; the baseline board runs are open, and `dbt release` does not ship the manifest's `notice` texts yet (only `NOTICE`).
+- [ ] **WIFI-BLOB-02**: the OSAL grows what the adapter needs (event groups, recursive mutexes, queue send-to-front, in-ISR query, per-task semaphore, tick conversion, max priority, a microsecond one-shot timer) and a ratchet on the Espressif-only FreeRTOS identifiers. Code delivered; the LEG-37 boot run on the four bench boards is open.
+- [ ] **WIFI-BLOB-03**: DuneOS's adapter on ESP32-S3; events reach `hal_wifi` without `esp_event`.
+- [ ] **WIFI-BLOB-04**: the blob's NVS is served from RAM; the PHY calibration record lives in the `phy_init` partition; `nvs_flash` leaves the S3 images.
+- [ ] **WIFI-BLOB-05**: the plain-ESP32 adapter; the M5Stack Core image carries no `esp_event`, `nvs_flash`, `esp_wifi` wrapper or `esp_netif` object.

@@ -1,5 +1,5 @@
 /*
- * The network-interface registry (NET-CORE-01, ADR 077): netdev.c and netdev_ioctl.c compiled from
+ * The network-interface registry (NET-CORE-01, ADR 079): netdev.c and netdev_ioctl.c compiled from
  * the shipped sources against the simulated lwIP (stubs/lwip/lwip_sim.c), fake link drivers and a
  * fake DHCP-server seam. Each acceptance case of the spec is one function below. The radio, the
  * TCP/IP thread and ESP-IDF's DHCP server are the board's.

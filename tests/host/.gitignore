@@ -71,6 +71,9 @@ test_splash_geom
 test_usb_boot_mode
 test_usb_touch
 test_osal_mem
+test_osal_evgrp
+test_osal_utimer
+test_osal_misc
 test_screen_idle
 test_glob
 test_smbus

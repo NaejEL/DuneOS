@@ -287,7 +287,7 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         "description": "WiFi STA radio, driven through wifi_daemon",
     },
     "net": {
-        # Marker, link-agnostic: the board has any network interface (ADR 077), so an app that
+        # Marker, link-agnostic: the board has any network interface (ADR 079), so an app that
         # needs a link (a network daemon) is skipped on a board with none. ifconfig does not
         # declare it: it loads everywhere and lists no interface there.
         "board_check": board_has_network,

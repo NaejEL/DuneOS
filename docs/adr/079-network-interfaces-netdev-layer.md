@@ -1,4 +1,4 @@
-# ADR 077 — Network interfaces: one netdev layer in the kernel, policy in userspace
+# ADR 079 — Network interfaces: one netdev layer in the kernel, policy in userspace
 
 Status: Accepted 2026-12-20. Extends [ADR 013](013-network-architecture.md); the kernel/userspace split follows [ADR 009](009-driver-boundary.md).
 

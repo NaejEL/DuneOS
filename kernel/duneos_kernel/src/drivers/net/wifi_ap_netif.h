@@ -1,7 +1,7 @@
 #pragma once
 
 /*
- * The WiFi soft-AP link driver (WIFI-AP-01, ADR 013 addendum, ADR 077).
+ * The WiFi soft-AP link driver (WIFI-AP-01, ADR 013 addendum, ADR 079).
  *
  * Registers "ap0" with the netdev registry, which owns its lwIP interface, its
  * address and its DHCP server. The interface is listed from registration on and its

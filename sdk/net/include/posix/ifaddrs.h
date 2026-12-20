@@ -1,6 +1,6 @@
 #pragma once
 /*
- * Interface enumeration (ADR 077). The list is one allocation the app releases with
+ * Interface enumeration (ADR 079). The list is one allocation the app releases with
  * freeifaddrs; one entry per interface, the kernel's registry order. ifa_addr and
  * ifa_netmask are AF_INET, or NULL while the interface has no address. ifa_data
  * points to a struct duneos_if_stats (<duneos/net.h>), the interface's counters.

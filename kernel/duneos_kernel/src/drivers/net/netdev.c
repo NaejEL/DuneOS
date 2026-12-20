@@ -1,5 +1,5 @@
 /*
- * The network-interface registry — see duneos/netdev.h and ADR 077.
+ * The network-interface registry — see duneos/netdev.h and ADR 079.
  *
  * Threads: every call into lwIP that changes an interface runs on the TCP/IP
  * thread, through netdev_call(); the registry's own state is guarded by one

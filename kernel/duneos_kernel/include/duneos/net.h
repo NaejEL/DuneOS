@@ -23,7 +23,7 @@ typedef struct {
 int duneos_eth_get_info(duneos_net_info_t *info);
 
 /*
- * Network-interface layer ABI (ADR 077). Linux numbers and layouts, so <net/if.h>,
+ * Network-interface layer ABI (ADR 079). Linux numbers and layouts, so <net/if.h>,
  * <ifaddrs.h> and net-tools style code port as they are. The structs below are
  * the kernel's copies: an app's `struct ifreq` / `struct ifaddrs` / `struct
  * rtentry` (sdk/net/include/posix) are byte-for-byte the same, and

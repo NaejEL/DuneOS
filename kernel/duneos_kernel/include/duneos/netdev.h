@@ -1,7 +1,7 @@
 #pragma once
 
 /*
- * The network-interface layer (NET-CORE-01, ADR 077). Kernel-internal.
+ * The network-interface layer (NET-CORE-01, ADR 079). Kernel-internal.
  *
  * A link driver (WiFi station, WiFi soft-AP, later Ethernet, PPP, USB) registers
  * one named interface and feeds frames into netdev_rx(); the registry owns what

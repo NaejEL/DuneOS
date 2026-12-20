@@ -1,6 +1,6 @@
 #pragma once
 /*
- * The routing request of SIOCADDRT and SIOCDELRT (ADR 077). Only the default route
+ * The routing request of SIOCADDRT and SIOCDELRT (ADR 079). Only the default route
  * of one interface exists: rt_dst and rt_genmask are 0.0.0.0, rt_gateway the router,
  * rt_dev the interface or NULL for the one whose subnet holds the gateway. Any other
  * destination fails with ENOTSUP. The layout is the kernel's struct duneos_rtentry.

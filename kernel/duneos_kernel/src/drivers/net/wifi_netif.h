@@ -1,7 +1,7 @@
 #pragma once
 
 /*
- * The WiFi station link driver (ADR 013, ADR 077).
+ * The WiFi station link driver (ADR 013, ADR 079).
  *
  * Registers "wlan0" with the netdev registry, which owns its lwIP interface, its
  * DHCP client (method dhcp, started on carrier) and the default route. This file

@@ -73,6 +73,7 @@ local selection, so nobody's setup leaks into git:
 | `test` | Run the pre-PR gates the machine can run | `--fuzz`, `--qemu`, `--allow-missing` |
 | `posix` | Regenerate the POSIX conformance page ([POSIX conformance](../posix-conformance.md)) from `symbols.c`, libdune and the recorded header probe | `--check` (stale page exits non-zero), `--probe` (rebuild the probe record, needs `xtensa-esp32s3-elf-gcc`), `--out`, `--record <transcript> --board <board>` (store a conformance-suite run in the results file; `--results` picks another file, `--kernel` notes the kernel commit) |
 | `port-inventory` | Print `path:line:kind` for every ESP-IDF/FreeRTOS/Xtensa touchpoint; `--check` fails when the committed inventory (`project/port-inventory.md`) disagrees with the scan | `--check` |
+| `deps` | Check `third_party/DEPENDENCIES.yaml` against the tree, the submodule worktrees (clean, at their recorded commit) and the ESP-IDF install (`--check`), or print the per-board size and import report of the WiFi blob (`deps report --board <board>`) | `--check`, `report`, `--board`, `--idf` |
 | `system <verb>` | Compose, validate and flash an image from a profile — see [system images](system-images.md) | `list`, `use`, `check`, `build`, `flash`, `deploy`, `size`, `diff` |
 | `release` | Build a release profile into a merged flash `.bin`, an ESP Web Tools `manifest.json` and a `.dap` catalogue — see [releasing](../release.md) | `--profile` (required), `--out`, `--tag` |
 | `img <verb>` | Image asset utilities | `convert <in> <out>`, `splash <out>` |

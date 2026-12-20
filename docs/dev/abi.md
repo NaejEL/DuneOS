@@ -195,7 +195,7 @@ The history recorded in `abi.h` shows what each bump meant:
   `duneos_wifi_ap_status_t` and `duneos_wifi_ap_client_t`. Additive and
   backward-compatible: an app that declares v11 or lower still loads.
 - **v13** — network interfaces
-  ([ADR 077](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/077-network-interfaces-netdev-layer.md)).
+  ([ADR 079](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/079-network-interfaces-netdev-layer.md)).
   Adds the exported symbols `getifaddrs`, `freeifaddrs`, `if_nametoindex` and
   `if_indextoname` (permission `NET`), the permission bit `DUNEOS_PERM_NET_ADMIN`
   (`1u << 14`, checked at call time, for changing an interface, a route or a

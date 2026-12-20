@@ -103,7 +103,7 @@ Not in scope: every bspgen-generated file, `dependencies.lock`, `boards/**`, `pr
  - `wifi` unchanged.
 10. **ABI and docs.**
   - `DUNEOS_ABI_VERSION` goes to the next free number (13 unless something lands first). It is additive: new exports, the new flag, the new bit, the new structs with frozen layouts (`socket_abi_freeze.c`).
-  - A new ADR at the next free number (077 unless taken): "Network interfaces: one netdev layer in the kernel, policy in userspace".
+  - A new ADR at the next free number (079: 077 and 078 were taken on `main`): "Network interfaces: one netdev layer in the kernel, policy in userspace".
   - Plus ADR 013 addendum pointers, `docs/dev` networking pages, `docs/dev/abi.md`, the POSIX conformance page, CHANGELOG, ROADMAP, `project/port-inventory.md` rows, and CLAUDE.md where it lists `net/`.
 11. **Builder rules.**
   - Never `git commit --amend`.

@@ -592,6 +592,23 @@ def cmd_companion(args) -> None:
     sys.exit(companion.cmd_companion(args))
 
 
+def _deps_entries(deps) -> list[dict]:
+    path = DUNEOS_ROOT / deps.MANIFEST_PATH
+    if not path.is_file():
+        sys.exit(f"ERROR: {deps.MANIFEST_PATH} is missing")
+    return deps.parse_manifest(path.read_text(encoding="utf-8"))
+
+
+def cmd_deps(args) -> None:
+    from . import deps
+    entries = _deps_entries(deps)
+    if getattr(args, "deps_cmd", None) == "report":
+        sys.exit(deps.run_report(DUNEOS_ROOT, args.board, args.idf))
+    if not args.check:
+        sys.exit("ERROR: dbt deps needs --check or the `report` subcommand")
+    sys.exit(deps.run_check(entries, args.idf, DUNEOS_ROOT))
+
+
 def cmd_port_inventory(args) -> None:
     import subprocess
     from . import port_inventory
@@ -937,6 +954,19 @@ def main(argv=None) -> None:
                             help="Exit non-zero when project/port-inventory.md "
                                  "and the scan disagree")
     p_port_inv.set_defaults(func=cmd_port_inventory)
+
+    # --- deps (ADR 078) ---
+    p_deps = sub.add_parser(
+        "deps", help="Third-party dependency manifest: --check, or `report --board B`")
+    p_deps.add_argument("--check", action="store_true",
+                        help="Exit non-zero when the manifest and the SDK tree disagree")
+    p_deps.add_argument("--idf", default=None, help="SDK tree (default: the one dbt setup recorded)")
+    deps_sub = p_deps.add_subparsers(dest="deps_cmd")
+    p_deps_report = deps_sub.add_parser(
+        "report", help="Blob imports and per-archive static sizes from a board's linker map")
+    p_deps_report.add_argument("--board", required=True)
+    p_deps_report.add_argument("--idf", default=argparse.SUPPRESS, help="SDK tree (default: the one dbt setup recorded)")
+    p_deps.set_defaults(func=cmd_deps)
 
     # --- companion (PORT-P4-10) ---
     p_comp = sub.add_parser(

@@ -1036,7 +1036,7 @@ static const duneos_symbol_t s_symbol_table[] = {
     SYM_P("duneos_wifi_get_info",        duneos_wifi_get_info,        DUNEOS_PERM_NET),
     SYM_P("duneos_eth_get_info",         duneos_eth_get_info,         DUNEOS_PERM_NET),
 
-    /* Interface enumeration (ADR 077) — always exported, an empty list when the
+    /* Interface enumeration (ADR 079) — always exported, an empty list when the
      * board has no network layer, so ifconfig loads everywhere. */
     SYM_P("getifaddrs",                  duneos_getifaddrs,           DUNEOS_PERM_NET),
     SYM_P("freeifaddrs",                 duneos_freeifaddrs,          DUNEOS_PERM_NET),

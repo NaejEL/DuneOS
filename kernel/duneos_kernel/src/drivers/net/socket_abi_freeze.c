@@ -169,10 +169,10 @@ _Static_assert(sizeof(unsigned long) == 4, "fd_mask is unsigned long");
 _Static_assert(NFDBITS == 32, "NFDBITS (fd_mask is unsigned long, 4 bytes)");
 #endif /* picolibc defines it; lwIP's own fd_set has no such constant */
 
-/* ---- network interfaces (NET-CORE-01, ADR 077) -------------------------------------------
+/* ---- network interfaces (NET-CORE-01, ADR 079) -------------------------------------------
  * <duneos/net.h> carries the Linux numbers and layouts the app headers <net/if.h>,
  * <net/route.h> and <ifaddrs.h> copy. An app's struct ifreq, ifaddrs and rtentry are these
- * bytes; the sizes and offsets below are recorded in ADR 077 and asserted again by
+ * bytes; the sizes and offsets below are recorded in ADR 079 and asserted again by
  * tests/host/test_netdev.c. The interface ioctls carry a struct sockaddr_in in
  * ifr_addr, which is lwIP's layout checked above.
  */
