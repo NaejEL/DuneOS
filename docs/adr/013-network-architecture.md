@@ -198,6 +198,8 @@ to reuse, against an interface already confined.
 share one API line) arrives with the first non-ESP-IDF target (Phase 29, or the host simulator), with a
 DuneOS `sys_arch` on the OSAL and the options record below as its configuration. Not before.
 
+See [ADR 078](078-third-party-stacks.md) for how the vendored lwIP and mbedTLS are pinned and tracked (`third_party/DEPENDENCIES.yaml`), and for the owner's 2026-12-20 order: vendored on the ESP-IDF targets first, never two copies in one image.
+
 **The seam, enforced by tests** (`tools/dbt/tests/`):
 
 - *Include confinement* (`test_lwip_confinement.py`). Only the socket bridge (`vfs/vfs_socket.c`), the

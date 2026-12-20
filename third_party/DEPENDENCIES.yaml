@@ -1,0 +1,263 @@
+# One entry per third-party dependency of every class (ADR 078), not only the ones under
+# third_party/. Read by tools/dbt/deps.py: `dbt deps --check`, `dbt deps report`, and
+# tools/dbt/tests/test_dependencies_manifest.py (which reads the git index).
+#
+# Fields: name, class (A, A', B, C, D, E), upstream, version, commit (the gitlink, or the
+# SDK's submodule commit; null for a component-manager pin), license (SPDX; each id has a
+# LICENSES/<id>.txt), notice (the licence text a release is to ship), patches (none|owned),
+# consumers (globs), port_layer (paths), switch (the trigger that moves it to the vendored
+# copy).
+# Optional: path (tracked location of a class A / A' entry), sdk_path (location inside the
+# ESP-IDF tree, checked by `dbt deps --check`), component (component-manager name),
+# adapter_version (the blob's OS adapter version).
+#
+# Raising ESP-IDF, a blob commit or the OS adapter version means changing this file in the
+# same change: `dbt deps --check` refuses a build whose IDF tree differs from it.
+
+dependencies:
+  - name: cjson
+    class: A
+    upstream: https://github.com/DaveGamble/cJSON
+    version: v1.7.19
+    commit: c859b25da02955fef659d658b8f324b5cde87be3
+    license: MIT
+    notice: third_party/cjson/LICENSE
+    patches: none
+    path: third_party/cjson
+    consumers: ["kernel/duneos_loader/**"]
+    port_layer: ["kernel/duneos_loader/CMakeLists.txt"]
+    switch: vendored everywhere already
+
+  - name: littlefs
+    class: A
+    upstream: https://github.com/littlefs-project/littlefs
+    version: v2.11.3
+    commit: 6cb4e86540eca0d9ba62500a298385c9d863c8be
+    license: BSD-3-Clause
+    notice: third_party/littlefs/LICENSE.md
+    patches: none
+    path: third_party/littlefs
+    consumers: ["kernel/duneos_kernel/src/vfs/vfs_lfs.c"]
+    port_layer: ["kernel/duneos_kernel/src/vfs/vfs_lfs.c", "kernel/duneos_kernel/include/duneos/hal_flash.h"]
+    switch: vendored everywhere already
+
+  - name: picolibc
+    class: A
+    upstream: https://github.com/picolibc/picolibc
+    version: "1.8.10"
+    commit: 51a8b32857e75345c37652a80b5cda98b28d69e5
+    license: BSD-3-Clause
+    notice: third_party/picolibc/COPYING.picolibc
+    patches: none
+    path: third_party/picolibc
+    consumers: ["tools/dbt/applibc.py", "libdune/**"]
+    port_layer: ["tools/dbt/applibc.py", "tools/dbt/libc_pure.yaml"]
+    switch: apps already use the vendored copy; the kernel takes it at the first non-ESP-IDF target (ADR 063)
+
+  - name: nanosvg
+    class: A'
+    upstream: https://github.com/memononen/nanosvg
+    version: master
+    commit: 239e102ec2c691f2902e20ace2ed36ee4a35cfe6
+    license: Zlib
+    notice: third_party/nanosvg/LICENSE.txt
+    patches: owned
+    path: third_party/nanosvg
+    consumers: ["apps/system/iconcache/**", "apps/system/execbench/**"]
+    port_layer: ["third_party/nanosvg/README.md"]
+    switch: never; the copy is altered on purpose (freestanding, no malloc)
+
+  - name: esp-idf
+    class: D
+    upstream: https://github.com/espressif/esp-idf
+    version: v6.0.1
+    commit: 8c19b156084a0753687347cca1f5355782893533
+    license: Apache-2.0
+    notice: LICENSES/Apache-2.0.txt
+    patches: none
+    consumers: ["arch/**", "platform/esp_idf/**"]
+    port_layer: ["arch/xtensa_esp32s3/**", "arch/xtensa_esp32/**", "arch/riscv32/**", "platform/esp_idf/**"]
+    switch: leaving ESP-IDF is Phase 29
+
+  - name: esp-lwip
+    class: D
+    upstream: https://github.com/espressif/esp-lwip
+    version: "2.2.0 (Espressif fork)"
+    commit: fd432e4ee2cfb7f7f1c7eb7227e0173412e7b84e
+    sdk_path: components/lwip/lwip
+    license: BSD-3-Clause
+    notice: LICENSES/BSD-3-Clause.txt
+    patches: none
+    consumers: ["arch/xtensa_esp32s3/hal/lwip_start_idf.c", "arch/xtensa_esp32s3/hal/hal_lwip*.c"]
+    port_layer: ["arch/xtensa_esp32s3/hal/lwip_start_idf.c", "arch/xtensa_esp32s3/hal/hal_lwip_glue.c", "arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c"]
+    switch: upstream lwIP 2.2.x vendored on the ESP-IDF targets after NET-CORE-01 (ADR 078)
+
+  - name: espressif-mbedtls
+    class: D
+    upstream: https://github.com/espressif/mbedtls
+    version: "4.0.0 (Espressif fork)"
+    commit: 582ff482038db6e4010dbf6f943d97b05ad06ea5
+    sdk_path: components/mbedtls/mbedtls
+    license: Apache-2.0
+    notice: LICENSES/Apache-2.0.txt
+    patches: none
+    consumers: ["sdkconfig.defaults"]
+    port_layer: ["sdkconfig.defaults"]
+    switch: upstream 4.x with TF-PSA-Crypto vendored with the TLS work (ADR 078)
+
+  - name: esp-idf-freertos
+    class: C
+    upstream: https://github.com/espressif/esp-idf
+    version: v6.0.1 (dual-core fork)
+    commit: 8c19b156084a0753687347cca1f5355782893533
+    sdk_path: components/freertos/FreeRTOS-Kernel
+    license: MIT
+    notice: LICENSES/MIT.txt
+    patches: none
+    consumers: ["kernel/duneos_kernel/src/osal_freertos.c"]
+    port_layer: ["kernel/duneos_kernel/src/osal_freertos.c", "kernel/duneos_kernel/include/duneos/osal.h"]
+    switch: upstream FreeRTOS-Kernel at the first non-Espressif FreeRTOS target (ADR 078, class C)
+
+  - name: esp32-wifi-lib
+    class: B
+    upstream: https://github.com/espressif/esp32-wifi-lib
+    version: v6.0.1 (submodule)
+    commit: cd66d383a2634e2c7a1998a7d82c5ea41074c5af
+    sdk_path: components/esp_wifi/lib
+    adapter_version: "0x00000008"
+    license: Apache-2.0
+    notice: LICENSES/Apache-2.0.txt
+    patches: none
+    consumers: ["arch/xtensa_esp32s3/hal/hal_wifi.c", "arch/xtensa_esp32s3/hal/hal_raw80211.c"]
+    port_layer: ["arch/xtensa_esp32s3/hal/hal_wifi.c"]
+    switch: never; DuneOS's own OS adapter replaces esp_adapter.c (ADR 078)
+
+  - name: esp-phy-lib
+    class: B
+    upstream: https://github.com/espressif/esp-phy-lib
+    version: v6.0.1 (submodule)
+    commit: ac744ff2c5c39c63f8cdd503d4074905647fdbb6
+    sdk_path: components/esp_phy/lib
+    license: Apache-2.0
+    notice: LICENSES/Apache-2.0.txt
+    patches: none
+    consumers: ["arch/xtensa_esp32s3/hal/hal_wifi.c"]
+    port_layer: ["arch/xtensa_esp32s3/hal/hal_wifi.c"]
+    switch: never; linked unmodified
+
+  - name: esp-coex-lib
+    class: B
+    upstream: https://github.com/espressif/esp-coex-lib
+    version: v6.0.1 (submodule)
+    commit: 28761900446e46452e252c46092f54ec52fb4707
+    sdk_path: components/esp_coex/lib
+    license: Apache-2.0
+    notice: LICENSES/Apache-2.0.txt
+    patches: none
+    consumers: ["arch/xtensa_esp32s3/hal/hal_wifi.c"]
+    port_layer: ["arch/xtensa_esp32s3/hal/hal_wifi.c"]
+    switch: never; linked unmodified
+
+  - name: wpa_supplicant
+    class: B
+    upstream: https://github.com/espressif/esp-idf
+    version: v6.0.1 (SDK source, tied to the blob's internal API)
+    commit: 8c19b156084a0753687347cca1f5355782893533
+    sdk_path: components/wpa_supplicant/esp_supplicant
+    license: BSD-3-Clause
+    notice: LICENSES/BSD-3-Clause.txt
+    patches: none
+    consumers: ["arch/xtensa_esp32s3/hal/hal_wifi.c"]
+    port_layer: ["arch/xtensa_esp32s3/hal/hal_wifi.c"]
+    switch: consumed unmodified, pinned with the blob
+
+  - name: tinyusb
+    class: E
+    upstream: https://github.com/espressif/idf-extra-components
+    component: espressif/tinyusb
+    version: 0.19.0~3
+    commit: null
+    license: MIT
+    notice: LICENSES/MIT.txt
+    patches: none
+    consumers: ["kernel/duneos_kernel/src/drivers/usb/**"]
+    port_layer: ["kernel/duneos_kernel/idf_component.yml", "dependencies.lock"]
+    switch: none; an SDK-managed component
+
+  - name: esp_tinyusb
+    class: E
+    upstream: https://github.com/espressif/idf-extra-components
+    component: espressif/esp_tinyusb
+    version: 2.2.0
+    commit: null
+    license: Apache-2.0
+    notice: LICENSES/Apache-2.0.txt
+    patches: none
+    consumers: ["kernel/duneos_kernel/src/drivers/usb/**"]
+    port_layer: ["kernel/duneos_kernel/idf_component.yml", "dependencies.lock"]
+    switch: none; an SDK-managed component
+
+  - name: esp_hosted
+    class: E
+    upstream: https://github.com/espressif/esp-hosted-mcu
+    component: espressif/esp_hosted
+    version: 2.11.7
+    commit: null
+    license: Apache-2.0
+    notice: LICENSES/Apache-2.0.txt
+    patches: none
+    consumers: ["arch/xtensa_esp32s3/hal/hal_wifi_hosted.c"]
+    port_layer: ["platform/esp_idf/duneos_hosted/idf_component.yml"]
+    switch: none; the hosted path of the Guition board
+
+  - name: esp_wifi_remote
+    class: E
+    upstream: https://github.com/espressif/esp-wifi-remote
+    component: espressif/esp_wifi_remote
+    version: 1.6.5
+    commit: null
+    license: Apache-2.0
+    notice: LICENSES/Apache-2.0.txt
+    patches: none
+    consumers: ["arch/xtensa_esp32s3/hal/hal_wifi_hosted.c"]
+    port_layer: ["platform/esp_idf/duneos_hosted/idf_component.yml"]
+    switch: none; the hosted path of the Guition board
+
+  - name: wifi_remote_over_eppp
+    class: E
+    upstream: https://github.com/espressif/esp-wifi-remote
+    component: espressif/wifi_remote_over_eppp
+    version: 0.3.2
+    commit: null
+    license: Apache-2.0
+    notice: LICENSES/Apache-2.0.txt
+    patches: none
+    consumers: []
+    port_layer: ["platform/esp_idf/duneos_hosted/idf_component.yml"]
+    switch: none; a transitive pin, unused
+
+  - name: eppp_link
+    class: E
+    upstream: https://github.com/espressif/esp-protocols
+    component: espressif/eppp_link
+    version: 1.1.5
+    commit: null
+    license: Apache-2.0
+    notice: LICENSES/Apache-2.0.txt
+    patches: none
+    consumers: []
+    port_layer: ["platform/esp_idf/duneos_hosted/idf_component.yml"]
+    switch: none; a transitive pin, unused
+
+  - name: esp_serial_slave_link
+    class: E
+    upstream: https://github.com/espressif/idf-extra-components
+    component: espressif/esp_serial_slave_link
+    version: 1.1.2
+    commit: null
+    license: Apache-2.0
+    notice: LICENSES/Apache-2.0.txt
+    patches: none
+    consumers: []
+    port_layer: ["platform/esp_idf/duneos_hosted/idf_component.yml"]
+    switch: none; a transitive pin, unused

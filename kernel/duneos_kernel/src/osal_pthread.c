@@ -37,6 +37,8 @@
  *     osal_mem_info reports zeros; osal_task_stack_high_water reports
  *     UINT32_MAX (no stack introspection); osal_timer_* run the callback from
  *     a detached thread per started timer.
+ *   - osal_in_isr is always false, osal_ms_to_ticks counts 1 kHz ticks and
+ *     osal_max_priority is 24 (the ESP-IDF default, 25 levels).
  *   - osal_panic_print writes to stderr (fprintf), never to klog/dprintf.
  */
 #ifndef ESP_PLATFORM
@@ -496,6 +498,38 @@ int osal_queue_send(osal_queue_t queue, const void *item, uint32_t timeout_ms)
     return rc;
 }
 
+int osal_queue_send_front(osal_queue_t queue, const void *item, uint32_t timeout_ms)
+{
+    if (!queue || !item) {
+        return -EINVAL;
+    }
+    osal_host_queue_t *q = (osal_host_queue_t *)queue;
+    int rc = 0;
+    pthread_mutex_lock(&q->m);
+    if (timeout_ms == OSAL_WAIT_FOREVER) {
+        while (q->count == q->length) {
+            pthread_cond_wait(&q->not_full, &q->m);
+        }
+    } else {
+        struct timespec deadline;
+        deadline_from_now_ms(&deadline, timeout_ms);
+        while (q->count == q->length) {
+            if (pthread_cond_timedwait(&q->not_full, &q->m, &deadline) == ETIMEDOUT) {
+                rc = -ETIMEDOUT;
+                break;
+            }
+        }
+    }
+    if (rc == 0) {
+        q->head = (q->head + q->length - 1) % q->length;
+        memcpy(q->buf + (size_t)q->head * q->item_size, item, q->item_size);
+        q->count++;
+        pthread_cond_signal(&q->not_empty);
+    }
+    pthread_mutex_unlock(&q->m);
+    return rc;
+}
+
 int osal_queue_send_from_isr(osal_queue_t queue, const void *item,
                              bool *higher_prio_task_woken)
 {
@@ -547,6 +581,373 @@ void osal_queue_destroy(osal_queue_t queue)
         free(q->buf);
         free(q);
     }
+}
+
+/* --- Recursive mutexes ----------------------------------------------------- */
+
+osal_rmutex_t osal_rmutex_create(void)
+{
+    pthread_mutexattr_t attr;
+    pthread_mutex_t *m = malloc(sizeof(*m));
+    if (!m) {
+        return NULL;
+    }
+    pthread_mutexattr_init(&attr);
+    pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_RECURSIVE);
+    int rc = pthread_mutex_init(m, &attr);
+    pthread_mutexattr_destroy(&attr);
+    if (rc != 0) {
+        free(m);
+        return NULL;
+    }
+    return (osal_rmutex_t)m;
+}
+
+int osal_rmutex_lock(osal_rmutex_t mutex, uint32_t timeout_ms)
+{
+    if (!mutex) {
+        return -EINVAL;
+    }
+    pthread_mutex_t *m = (pthread_mutex_t *)mutex;
+    if (timeout_ms == OSAL_WAIT_FOREVER) {
+        return pthread_mutex_lock(m) == 0 ? 0 : -EBUSY;
+    }
+    struct timespec deadline;
+    deadline_from_now_ms(&deadline, timeout_ms);
+    return pthread_mutex_timedlock(m, &deadline) == 0 ? 0 : -ETIMEDOUT;
+}
+
+int osal_rmutex_unlock(osal_rmutex_t mutex)
+{
+    if (!mutex) {
+        return -EINVAL;
+    }
+    return pthread_mutex_unlock((pthread_mutex_t *)mutex) == 0 ? 0 : -EPERM;
+}
+
+void osal_rmutex_destroy(osal_rmutex_t mutex)
+{
+    osal_mutex_destroy(mutex);
+}
+
+/* --- Event groups ----------------------------------------------------------- */
+
+typedef struct {
+    pthread_mutex_t m;
+    pthread_cond_t  cv;
+    uint32_t        bits;
+} osal_host_evgrp_t;
+
+osal_evgrp_t osal_evgrp_create(void)
+{
+    osal_host_evgrp_t *g = calloc(1, sizeof(*g));
+    if (!g) {
+        return NULL;
+    }
+    if (pthread_mutex_init(&g->m, NULL) != 0) {
+        free(g);
+        return NULL;
+    }
+    if (pthread_cond_init(&g->cv, NULL) != 0) {
+        pthread_mutex_destroy(&g->m);
+        free(g);
+        return NULL;
+    }
+    return (osal_evgrp_t)g;
+}
+
+void osal_evgrp_destroy(osal_evgrp_t group)
+{
+    if (group) {
+        osal_host_evgrp_t *g = (osal_host_evgrp_t *)group;
+        pthread_cond_destroy(&g->cv);
+        pthread_mutex_destroy(&g->m);
+        free(g);
+    }
+}
+
+int osal_evgrp_set(osal_evgrp_t group, uint32_t bits)
+{
+    if (!group || (bits & ~OSAL_EVGRP_BITS)) {
+        return -EINVAL;
+    }
+    osal_host_evgrp_t *g = (osal_host_evgrp_t *)group;
+    pthread_mutex_lock(&g->m);
+    g->bits |= bits;
+    pthread_cond_broadcast(&g->cv);
+    pthread_mutex_unlock(&g->m);
+    return 0;
+}
+
+int osal_evgrp_set_from_isr(osal_evgrp_t group, uint32_t bits, bool *higher_prio_task_woken)
+{
+    if (higher_prio_task_woken) {
+        *higher_prio_task_woken = false;
+    }
+    return osal_evgrp_set(group, bits);
+}
+
+int osal_evgrp_clear(osal_evgrp_t group, uint32_t bits)
+{
+    if (!group || (bits & ~OSAL_EVGRP_BITS)) {
+        return -EINVAL;
+    }
+    osal_host_evgrp_t *g = (osal_host_evgrp_t *)group;
+    pthread_mutex_lock(&g->m);
+    g->bits &= ~bits;
+    pthread_mutex_unlock(&g->m);
+    return 0;
+}
+
+int osal_evgrp_get(osal_evgrp_t group, uint32_t *out_bits)
+{
+    if (!group || !out_bits) {
+        return -EINVAL;
+    }
+    osal_host_evgrp_t *g = (osal_host_evgrp_t *)group;
+    pthread_mutex_lock(&g->m);
+    *out_bits = g->bits;
+    pthread_mutex_unlock(&g->m);
+    return 0;
+}
+
+static bool evgrp_met(uint32_t have, uint32_t want, bool wait_all)
+{
+    return wait_all ? (have & want) == want : (have & want) != 0;
+}
+
+int osal_evgrp_wait(osal_evgrp_t group, uint32_t bits, bool clear_on_exit,
+                    bool wait_all, uint32_t timeout_ms, uint32_t *out_bits)
+{
+    if (!group || bits == 0 || (bits & ~OSAL_EVGRP_BITS)) {
+        return -EINVAL;
+    }
+    osal_host_evgrp_t *g = (osal_host_evgrp_t *)group;
+    int rc = 0;
+    pthread_mutex_lock(&g->m);
+    if (timeout_ms == OSAL_WAIT_FOREVER) {
+        while (!evgrp_met(g->bits, bits, wait_all)) {
+            pthread_cond_wait(&g->cv, &g->m);
+        }
+    } else {
+        struct timespec deadline;
+        deadline_from_now_ms(&deadline, timeout_ms);
+        while (!evgrp_met(g->bits, bits, wait_all)) {
+            if (pthread_cond_timedwait(&g->cv, &g->m, &deadline) == ETIMEDOUT) {
+                rc = evgrp_met(g->bits, bits, wait_all) ? 0 : -ETIMEDOUT;
+                break;
+            }
+        }
+    }
+    if (out_bits) {
+        *out_bits = g->bits;
+    }
+    if (rc == 0 && clear_on_exit) {
+        g->bits &= ~bits;
+    }
+    pthread_mutex_unlock(&g->m);
+    return rc;
+}
+
+/* --- Microsecond one-shot timer ----------------------------------------------
+ * One thread per arming: it sleeps on a condition variable until the deadline
+ * and runs the callback unless a stop or a re-arm got there first. */
+
+typedef struct {
+    pthread_mutex_t m;
+    pthread_cond_t  cv;
+    osal_timer_cb_t cb;
+    void           *arg;
+    struct timespec deadline;
+    uint32_t        generation;
+    bool            armed;
+    bool            have_thread;
+    pthread_t       thread;
+} osal_host_utimer_t;
+
+typedef struct {
+    osal_host_utimer_t *t;
+    uint32_t            generation;
+} utimer_run_t;
+
+static void *utimer_thread(void *raw)
+{
+    utimer_run_t run = *(utimer_run_t *)raw;
+    free(raw);
+    osal_host_utimer_t *t = run.t;
+    bool fire = false;
+
+    pthread_mutex_lock(&t->m);
+    while (t->armed && t->generation == run.generation) {
+        if (pthread_cond_timedwait(&t->cv, &t->m, &t->deadline) == ETIMEDOUT) {
+            if (t->armed && t->generation == run.generation) {
+                t->armed = false;
+                fire = true;
+            }
+            break;
+        }
+    }
+    pthread_mutex_unlock(&t->m);
+    if (fire) {
+        t->cb(t->arg);
+    }
+    return NULL;
+}
+
+osal_utimer_t osal_utimer_create(const char *name, osal_timer_cb_t cb, void *arg)
+{
+    (void)name;
+    if (!cb) {
+        return NULL;
+    }
+    osal_host_utimer_t *t = calloc(1, sizeof(*t));
+    if (!t) {
+        return NULL;
+    }
+    pthread_condattr_t attr;
+    pthread_condattr_init(&attr);
+    pthread_condattr_setclock(&attr, CLOCK_MONOTONIC);
+    int rc = pthread_cond_init(&t->cv, &attr);
+    pthread_condattr_destroy(&attr);
+    if (rc != 0) {
+        free(t);
+        return NULL;
+    }
+    if (pthread_mutex_init(&t->m, NULL) != 0) {
+        pthread_cond_destroy(&t->cv);
+        free(t);
+        return NULL;
+    }
+    t->cb  = cb;
+    t->arg = arg;
+    return t;
+}
+
+static void utimer_reap(osal_host_utimer_t *t)
+{
+    if (!t->have_thread) {
+        return;
+    }
+    t->have_thread = false;
+    if (pthread_equal(t->thread, pthread_self())) {
+        pthread_detach(t->thread);
+    } else {
+        pthread_join(t->thread, NULL);
+    }
+}
+
+int osal_utimer_stop(osal_utimer_t timer)
+{
+    if (!timer) {
+        return -EINVAL;
+    }
+    osal_host_utimer_t *t = (osal_host_utimer_t *)timer;
+    pthread_mutex_lock(&t->m);
+    t->armed = false;
+    t->generation++;
+    pthread_cond_broadcast(&t->cv);
+    pthread_mutex_unlock(&t->m);
+    utimer_reap(t);
+    return 0;
+}
+
+int osal_utimer_start_once(osal_utimer_t timer, uint64_t delay_us)
+{
+    if (!timer) {
+        return -EINVAL;
+    }
+    osal_host_utimer_t *t = (osal_host_utimer_t *)timer;
+    osal_utimer_stop(t);
+
+    utimer_run_t *run = malloc(sizeof(*run));
+    if (!run) {
+        return -ENOMEM;
+    }
+    pthread_mutex_lock(&t->m);
+    clock_gettime(CLOCK_MONOTONIC, &t->deadline);
+    t->deadline.tv_sec  += (time_t)(delay_us / 1000000u);
+    t->deadline.tv_nsec += (long)(delay_us % 1000000u) * 1000L;
+    if (t->deadline.tv_nsec >= 1000000000L) {
+        t->deadline.tv_sec  += 1;
+        t->deadline.tv_nsec -= 1000000000L;
+    }
+    t->armed = true;
+    run->t = t;
+    run->generation = t->generation;
+    int rc = pthread_create(&t->thread, NULL, utimer_thread, run);
+    if (rc != 0) {
+        t->armed = false;
+        free(run);
+    } else {
+        t->have_thread = true;
+    }
+    pthread_mutex_unlock(&t->m);
+    return rc == 0 ? 0 : -EAGAIN;
+}
+
+void osal_utimer_destroy(osal_utimer_t timer)
+{
+    if (timer) {
+        osal_host_utimer_t *t = (osal_host_utimer_t *)timer;
+        osal_utimer_stop(t);
+        pthread_cond_destroy(&t->cv);
+        pthread_mutex_destroy(&t->m);
+        free(t);
+    }
+}
+
+/* --- Per-task semaphore, scheduler facts ------------------------------------ */
+
+static pthread_key_t  g_task_sem_key;
+static pthread_once_t g_task_sem_once = PTHREAD_ONCE_INIT;
+static bool           g_task_sem_key_ok;
+
+static void task_sem_free(void *sem)
+{
+    osal_sem_destroy(sem);
+}
+
+static void task_sem_key_init(void)
+{
+    g_task_sem_key_ok = (pthread_key_create(&g_task_sem_key, task_sem_free) == 0);
+}
+
+osal_sem_t osal_task_sem(void)
+{
+    pthread_once(&g_task_sem_once, task_sem_key_init);
+    if (!g_task_sem_key_ok) {
+        return NULL;
+    }
+    osal_sem_t sem = pthread_getspecific(g_task_sem_key);
+    if (!sem) {
+        sem = osal_sem_create_binary();
+        if (sem && pthread_setspecific(g_task_sem_key, sem) != 0) {
+            osal_sem_destroy(sem);
+            sem = NULL;
+        }
+    }
+    return sem;
+}
+
+bool osal_in_isr(void)
+{
+    return false;
+}
+
+/* The host scheduler tick is one millisecond. */
+uint32_t osal_ms_to_ticks(uint32_t ms)
+{
+    return ms;
+}
+
+uint32_t osal_ticks_to_ms(uint32_t ticks)
+{
+    return ticks;
+}
+
+uint32_t osal_max_priority(void)
+{
+    return 24;
 }
 
 /* --- Critical sections -----------------------------------------------------
