@@ -1,0 +1,13 @@
+name: bala_safe
+version: "0.1.0"
+required_abi_version: 1
+# I2C (8) only: it opens /dev/i2c-0 and nothing else. /dev/klog is open to every app.
+permissions: 8
+# The base only exists under an M5Stack Core, whose IMU this keys on: boards without one
+# do not build it and the full profiles do not owe it.
+requires:
+  imu: true
+sources:
+  - $SDK/motor/libm5bala.c
+  - $SDK/i2c/smbus.c
+description: "Zeroes an M5Bala base's motors at boot, so a reset never leaves the wheels turning."

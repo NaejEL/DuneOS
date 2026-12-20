@@ -429,7 +429,11 @@ FALSIFIED = ("a presence flag is not a pin", "shares a concept segment",
 # that lets blind spot (g) in, so a document stating the rule without it is
 # overstating the rule again.
 REQUIRED = ("generator-known", "(g)")
-DOCUMENTS = ("tools/dbt/magic.py", "docs/testing.md", "ROADMAP.md")
+ROADMAP_FILES = ("ROADMAP.md", "project/roadmap/delivered.md", "project/roadmap/apps.md",
+                 "project/roadmap/platform.md", "project/roadmap/board-runs-passed.md")
+# The roadmap's section 4quater now lives in project/roadmap/delivered.md.
+REQUIRING = ("tools/dbt/magic.py", "docs/testing.md", "project/roadmap/delivered.md")
+DOCUMENTS = ("tools/dbt/magic.py", "docs/testing.md") + ROADMAP_FILES
 
 
 @pytest.mark.parametrize("path", DOCUMENTS)
@@ -437,17 +441,19 @@ def test_no_document_overstates_the_guard_rule(path):
     text = " ".join(blob(path).split())
     for claim in FALSIFIED:
         assert claim not in text, f"{path} still asserts: {claim}"
+    if path not in REQUIRING:
+        return
     for required in REQUIRED:
         assert required in text, (
             f"{path} does not state the rule that replaced it: {required}")
 
 
 def test_roadmap_no_longer_owes_magic01():
-    roadmap = blob("ROADMAP.md")
+    roadmap = blob("project/roadmap/delivered.md")
     entry = re.search(r"\*\*MAGIC-01\*\*(.{0,40})", roadmap, re.DOTALL)
-    assert entry, "MAGIC-01 is no longer named in ROADMAP.md at all"
+    assert entry, "MAGIC-01 is no longer named in the roadmap at all"
     assert "DONE" in entry.group(1), (
-        "ROADMAP.md still describes MAGIC-01 as owed: " + entry.group(1))
+        "the roadmap still describes MAGIC-01 as owed: " + entry.group(1))
     assert "MAGIC-05" in roadmap, (
         "the ADC_FULL_SCALE_MV finding this gate produced is not recorded")
 

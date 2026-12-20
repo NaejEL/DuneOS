@@ -61,6 +61,14 @@ TESTS += $(LED_TESTS)
 $(LED_TESTS): %: %.c $(LED_SRC) $(LED_HDR) tassert.h
 	$(CC) $(CFLAGS) $(LED_INC) $< $(LED_SRC) -lm -Wl,--wrap=ioctl -o $@
 
+# BALA-01 (rules at the end of the file)
+TESTS += test_control test_m5bala test_bala_sim test_bala_ctrl test_bala_cmd test_bala_conf
+TESTS += test_bala_log test_bala_cli test_bala_ident test_bala_safe test_bala_run
+TESTS += test_ui_gauge
+
+# BALA-01 IMU
+TESTS += test_imu_mpu
+
 # SUBGHZ-04
 TESTS += test_rf_tx_pack test_sub_rolling test_sub_decode test_sub_encode test_sub_region
 
@@ -701,6 +709,13 @@ test_ui_statusbar: test_ui_statusbar.c $(ROOT)/sdk/ui/ui_statusbar.c $(ROOT)/sdk
                    $(ROOT)/sdk/display/gfx.c $(ROOT)/sdk/display/gfx_alpha.c tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include test_ui_statusbar.c -o $@
+
+# BALA-01: the gauge widgets' placement and their rectangle, from the shipped sources.
+test_ui_gauge: test_ui_gauge.c $(ROOT)/sdk/ui/ui_gauge.c $(ROOT)/sdk/ui/include/duneos/ui_gauge.h \
+               $(ROOT)/sdk/ui/ui.c theme_model.c theme_model.h $(ROOT)/sdk/ui/ui_themes.c \
+               $(ROOT)/sdk/display/gfx.c $(ROOT)/sdk/display/gfx_alpha.c tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
+	    -I$(ROOT)/kernel/duneos_kernel/include test_ui_gauge.c -lm -o $@
 
 test_tone_ui: test_tone_ui.c $(ROOT)/apps/user/tone/tone_ui.h \
               $(ROOT)/sdk/input/libinput.c tassert.h
@@ -1477,6 +1492,22 @@ test_vfs_devfs: test_vfs_devfs.c $(KSRC)/vfs_dev.c $(VFS_DIR)/vfs_dispatch.c $(V
 	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc \
 	    test_vfs_devfs.c $(VFS_DIR)/vfs_dispatch.c $(VFS_DIR)/vfs_mount.c \
 	    $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c $(OSAL_SRC) -o $@
+
+# Build and run one suite: make run-test_control
+run-%: %
+	./$*
+
+# BALA-01
+test_control: test_control.c $(ROOT)/sdk/control/control.c $(ROOT)/sdk/control/include/duneos/control.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/control/include test_control.c $(ROOT)/sdk/control/control.c -lm -o $@
+
+# The IMU generic half and the MPU backend, from the shipped sources, against a fake SMBus.
+test_imu_mpu: test_imu_mpu.c $(ROOT)/sdk/sensor/imu.c $(ROOT)/sdk/sensor/libmpu9250.c \
+              $(ROOT)/sdk/sensor/include/duneos/imu.h stubs_imu/_board.h tassert.h
+	$(CC) $(CFLAGS) -Istubs_imu -I$(ROOT)/sdk/sensor/include -I$(ROOT)/sdk/i2c/include -I$(KINC) \
+	    test_imu_mpu.c $(ROOT)/sdk/sensor/imu.c $(ROOT)/sdk/sensor/libmpu9250.c -lm -o $@
+
+include bala.mk
 
 test: all
 	@rc=0; \

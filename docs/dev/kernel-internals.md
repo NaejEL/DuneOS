@@ -371,7 +371,15 @@ Writes always succeed (overwrite
 oldest on wrap) under a `portMUX` spinlock, so `klog_write()` is callable from
 any task context. Readers track an absolute position and are clamped to the
 oldest available byte if they fall behind; `/dev/klog` in `vfs_dev.c` exposes the
-ring read-only so a shell can `cat` it without touching app stdout.
+ring so a shell can `cat` it without touching app stdout.
+
+An app can also `write()` to `/dev/klog`, as to Linux's `/dev/kmsg`: each write
+is one record. A leading `<N>` (0..7) sets the level (default info), the record
+is prefixed with the writing app's name, control characters become spaces,
+the text is cut at 160 characters, and a task may write 20 records per second;
+the excess is dropped and counted, and the next record that gets through says
+how many were lost. `klog_record_parse()` and `klog_rate_admit()` in
+`klog_ring.c` hold the pure part.
 
 Two deliberate asymmetries:
 
