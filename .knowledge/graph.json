@@ -54621,7 +54621,6 @@
    "tests/host/test_gfx_font_pin.c",
    "tests/host/test_gfx_wide.c",
    "tests/host/test_glob.c",
-   "tests/host/test_i2c_cli",
    "tests/host/test_i2c_cli.c",
    "tests/host/test_i2c_decode.c",
    "tests/host/test_icon_pack.c",

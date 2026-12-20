@@ -1326,7 +1326,6 @@
 {"lang": "cpp", "lines": 276, "path": "tests/host/test_gfx_font_pin.c", "sha256": "a8d45971480b82be50497329791dec483642375c1d42a7ccce5d0d4709e27574", "size": 12143}
 {"lang": "cpp", "lines": 273, "path": "tests/host/test_gfx_wide.c", "sha256": "b48ed8c242b45b42be0d5857a99e77578a13ede88654689648a0f15a7b029b81", "size": 8700}
 {"lang": "cpp", "lines": 57, "path": "tests/host/test_glob.c", "sha256": "7caf83b2a39c28d424f41070d78ad1fdbb71682d3f28b6ead3a4bf773fdcee0b", "size": 1799}
-{"lang": "other", "lines": 184, "path": "tests/host/test_i2c_cli", "sha256": "ef03bf14f10b248cc6ce29b70fc94ec1c7cfaab7c2c0850fa7f915f557dc6345", "size": 76392}
 {"lang": "cpp", "lines": 167, "path": "tests/host/test_i2c_cli.c", "sha256": "e8b55a61db7b99bbbc78a97d0c8553bb1318690f20afa53724107c0baa82c40b", "size": 6755}
 {"lang": "cpp", "lines": 205, "path": "tests/host/test_i2c_decode.c", "sha256": "8b7a6af58e7b59513b19de56e90cad89be71492cf629bf18541b669eea5f402b", "size": 5262}
 {"lang": "cpp", "lines": 341, "path": "tests/host/test_icon_pack.c", "sha256": "47c65b3e18a3f4cc624f2c75eca93228a23ed44d4eb713ce4aa9fb9ead2dc5b3", "size": 11255}

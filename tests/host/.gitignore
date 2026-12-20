@@ -1,5 +1,6 @@
 test_re
 test_i2c_decode
+test_i2c_cli
 test_known_yaml
 *.tmp
 elf_parse.o
