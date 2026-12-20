@@ -271,7 +271,14 @@ static void fx_status(const ctx_t *c)
     case LED_STATUS_ERROR: s8 = (led_rgb8_t){ 255, 0, 0 };   break;
     default:               s8 = (led_rgb8_t){ 0, 0, 0 };     break;
     }
+#ifdef LED_FX_SUBSET
+    /* The status colours are 0, 255 and one amber green: linear values of led_tab_srgb_lin16,
+     * so the 512-byte table stays out of an app that uses nothing else of it. */
+    col = (led_rgb16_t){ s8.r ? 65535u : 0u, s8.g == 176 ? 28452u : (s8.g ? 65535u : 0u),
+                         s8.b ? 65535u : 0u };
+#else
     col = led_rgb8_to_rgb16(s8);
+#endif
     if (c->p->flags & LED_FX_COLOR_OVERRIDE) col = c->p->color[0];
 
     led_rgb16_t out = black;
@@ -452,7 +459,7 @@ static void fx_level(const ctx_t *c)
     if (marker >= c->len) marker = c->len - 1u;
     for (uint32_t i = 0; i < c->len; i++) {
         led_rgb16_t col = c->p->palette
-            ? led_palette16_get16(c->p->palette, (uint16_t)(((uint64_t)i * 65536u) / c->len), 255, LED_PAL_CLAMP)
+            ? led_palette16_get16(c->p->palette, (uint16_t)(((wide_t)i * 65536u) / c->len), 255, LED_PAL_CLAMP)
             : c->p->color[0];
         led_rgb16_t out = black;
         if (i < whole) out = col;

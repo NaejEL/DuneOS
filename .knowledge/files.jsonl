@@ -1032,7 +1032,7 @@
 {"lang": "cpp", "lines": 48, "path": "sdk/led/include/duneos/led_strip.h", "sha256": "9576daf70f507ba2bbbffdf47b9aa0f0acc892e5ae8a9f2009e6480f182ffc2b", "size": 2015}
 {"lang": "cpp", "lines": 186, "path": "sdk/led/led_blend.c", "sha256": "b90c91bd4d75609f890ffcad67cf92250587cb8497fa50e76d92fc2cf337d41b", "size": 5906}
 {"lang": "cpp", "lines": 331, "path": "sdk/led/led_color.c", "sha256": "b95fc3daa39e3c6769d089ed954cb5675246458bf9eba19a10764ff4754b7105", "size": 11037}
-{"lang": "cpp", "lines": 498, "path": "sdk/led/led_fx.c", "sha256": "b1f04d02773e535058f4c311dcb7c1e6902c219a7c5d3a079d01aae1e2288849", "size": 16770}
+{"lang": "cpp", "lines": 505, "path": "sdk/led/led_fx.c", "sha256": "f75778b32b3abd921d2fa568c1f0cd49caf055fac85b4cdba7afc52280fe7760", "size": 17116}
 {"lang": "cpp", "lines": 326, "path": "sdk/led/led_gradient.c", "sha256": "2982605f17b52b2ec522179112673c2e8534dd96e25d04494c885a76e28a05fd", "size": 12004}
 {"lang": "cpp", "lines": 222, "path": "sdk/led/led_math.c", "sha256": "e6d62bdcd6ef9c79877e007a24d6866465ff15282ec9cbae7d5263ada2a3cc09", "size": 6588}
 {"lang": "cpp", "lines": 106, "path": "sdk/led/led_noise.c", "sha256": "08e78c735c92b1d0f9485213cb6c49dbdc2987778ba14ae6a52d6ab3c2aae370", "size": 3146}
@@ -1199,7 +1199,7 @@
 {"lang": "markdown", "lines": 235, "path": "specs/SPEC-launcher-03-core-and-fronts.md", "sha256": "3c62cd6745edf4a377cc058ea6683abfd3a7914c44871327c66b13fd098581e0", "size": 23586}
 {"lang": "markdown", "lines": 39, "path": "specs/SPEC-launcher-speed-01.md", "sha256": "728db3552dccbe4971517b221e76678de07264e6a6dd00e673e907bc3741640e", "size": 2311}
 {"lang": "markdown", "lines": 463, "path": "specs/SPEC-led-01-addressable-leds.md", "sha256": "b16aa896bbc6d04fbe6e819b64342b39cbb512e55913a495e0c1fde0269839cd", "size": 33574}
-{"lang": "markdown", "lines": 190, "path": "specs/SPEC-led-02-bala-status-bars.md", "sha256": "5e73875b82f9be164710a5a4bd4c1e0322b9d8c37611c7c2a49fee6b4a88d533", "size": 36235}
+{"lang": "markdown", "lines": 191, "path": "specs/SPEC-led-02-bala-status-bars.md", "sha256": "638632a0423e2be0c6cac4978be63e9240c90a12866f76bb176d79c58511e6a9", "size": 36408}
 {"lang": "markdown", "lines": 107, "path": "specs/SPEC-led-fix-01-ledbench-board-run.md", "sha256": "b568b40ff1a2ba4f4d52afaa2e9a172491b2c291a3958a85a2b3f02081a7ce52", "size": 12220}
 {"lang": "markdown", "lines": 89, "path": "specs/SPEC-leg-01-harden-elf-validation.md", "sha256": "0b926516496bf70e39f48fadac6c18cfd7103df33e386f1ba05933ee84a8aac9", "size": 4840}
 {"lang": "markdown", "lines": 166, "path": "specs/SPEC-leg-04-calloc-overflow.md", "sha256": "ac8492374951a174c4e7036786e79f92a0d5655c92114a6650f1660671ee6343", "size": 9851}
