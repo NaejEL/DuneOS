@@ -36,11 +36,14 @@ apps_flash:
   - ifconfig
   - ping
   - wifiscan
+  - bala
+  - bala_safe
 
 init_flash:
   - { path: /bin/uart_shell.dap, restart: always }
   - { path: /bin/btn_gpio.dap, restart: always }
   - { path: /bin/battery_daemon.dap, restart: always }
+  - { path: /bin/bala_safe.dap, restart: "no" }
   - { path: /bin/launcher.dap, restart: always }
 
 apps_sd: []

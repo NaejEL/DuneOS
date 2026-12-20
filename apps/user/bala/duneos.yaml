@@ -1,0 +1,31 @@
+name: bala
+version: "0.1.0"
+required_abi_version: 1
+icon: bala
+# GPIO (1) | SPI (4) | I2C (8) | FS_READ (32) | FS_WRITE (64) | INPUT (256) | FB (512)
+# The display needs GPIO|SPI|FB, the IMU and the base I2C, bala.conf and the fault log FS.
+permissions: 877
+# Spawned mode: the control loop is its own pthread, which a captured run refuses. The pool
+# holds the thread's stack (8 KiB), the fault recorder (6.4 KiB), the interface state and
+# the UI context.
+heap_size: 32768
+capabilities:
+  - display
+  - imu
+requires:
+  imu: true
+sources:
+  - $SDK/control/control.c
+  - $SDK/motor/libm5bala.c
+  - $SDK/i2c/smbus.c
+  - $SDK/input/libinput.c
+  - $SDK/input/libinput_fd.c
+  - $SDK/display/gfx.c
+  - $SDK/ui/ui.c
+  - $SDK/ui/ui_themes.c
+  - $SDK/ui/ui_statusbar.c
+  - $SDK/ui/ui_action_menu.c
+  - $SDK/ui/ui_action_menu_draw.c
+  - $SDK/ui/ui_gauge.c
+category: tools
+description: "Self-balancing control for the M5Stack Core on the M5Bala base, with a headless sensor probe."

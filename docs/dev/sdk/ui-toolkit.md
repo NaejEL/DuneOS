@@ -368,6 +368,36 @@ logic capture or VCD produces (buffers can be cast across). Pan and zoom along
 time; apps overlay their own protocol decode aligned via `ui_wave_time_x()`.
 Generic to any digital signals (I2C, SPI, UART, GPIO).
 
+### `ui_gauge` — live readouts
+
+Three small widgets for a value that changes many times a second. Each draws
+only inside the rectangle you give it, in scale-1 text and in the theme's
+colours, so an app repaints one row with `ui_flush_rect()` instead of the screen.
+Link `$SDK/ui/ui_gauge.c` and `#include <duneos/ui_gauge.h>`.
+
+| Widget | Draws |
+| --- | --- |
+| `ui_value_row(ui, &r, label, value, unit)` | the label on the left, `value unit` right-aligned (`unit` may be `NULL`) |
+| `ui_signed_bar(ui, &r, v, vmax)` | a bar from the middle of `r`: right for `v > 0`, left for `v < 0`, half the width at `\|v\| = vmax`; larger values are clamped |
+| `ui_tilt_indicator(ui, &r, deg)` | a line from the bottom centre of `r`, tilted `deg` degrees to the right (negative to the left, clamped to ±90), over a vertical reference mark |
+
+```c
+ui_rect_t row  = { 0, 40, 200, 8 };
+ui_rect_t bar  = { 0, 50, 200, 10 };
+ui_rect_t tilt = { 210, 40, 41, 21 };
+
+char v[16];
+snprintf(v, sizeof v, "%.1f", tilt_deg);
+ui_value_row(ui, &row, "Tilt", v, "deg");
+ui_signed_bar(ui, &bar, out_left, 1.0f);
+ui_tilt_indicator(ui, &tilt, tilt_deg);
+ui_flush_rect(ui, &row);
+```
+
+The placement is also available without drawing: `ui_gauge_bar_extent()` gives
+the filled `x` and `width` of a bar, `ui_gauge_tilt_points()` the two ends of the
+tilt line; both always lie inside the rectangle.
+
 ### `ui_text_entry` + `ui_vkbd` — portable string entry
 
 `ui_text_entry` is the portable way to ask for a string. It resolves at runtime:

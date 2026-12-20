@@ -1,4 +1,5 @@
 #include "duneos/klog_ring.h"
+#include "duneos/klog.h"
 
 #include <string.h>
 
@@ -76,4 +77,55 @@ size_t klog_ring_copy(const klog_ring_t *r, size_t *abs_pos, char *buf,
     if (first < n) memcpy(buf + first, r->data, n - first);
     *abs_pos += n;
     return n;
+}
+
+static char level_of(int n)
+{
+    if (n <= 3) return 'E';
+    if (n == 4) return 'W';
+    if (n <= 6) return 'I';
+    return 'D';
+}
+
+size_t klog_record_parse(const char *buf, size_t len, char *level, char *out, size_t outsz)
+{
+    *level = 'I';
+    if (outsz == 0) return 0;
+    out[0] = '\0';
+    if (!buf) return 0;
+
+    if (len >= 3 && buf[0] == '<' && buf[1] >= '0' && buf[1] <= '7' && buf[2] == '>') {
+        *level = level_of(buf[1] - '0');
+        buf += 3;
+        len -= 3;
+    }
+    while (len > 0 && (buf[len - 1] == '\n' || buf[len - 1] == '\r')) len--;
+
+    size_t cap = outsz - 1;
+    if (cap > KLOG_REC_TEXT_MAX) cap = KLOG_REC_TEXT_MAX;
+    size_t n = len < cap ? len : cap;
+    for (size_t i = 0; i < n; i++) {
+        unsigned char c = (unsigned char)buf[i];
+        out[i] = (c < 0x20 || c == 0x7f) ? ' ' : (char)c;
+    }
+    out[n] = '\0';
+    return n;
+}
+
+bool klog_rate_admit(klog_rate_t *r, uint32_t now_ms, uint32_t *dropped)
+{
+    *dropped = 0;
+    if (!r->started || (uint32_t)(now_ms - r->window_start_ms) >= KLOG_RATE_WINDOW_MS) {
+        r->started         = true;
+        r->window_start_ms = now_ms;
+        r->used            = 0;
+    }
+    if (r->used >= KLOG_RATE_MAX) {
+        r->dropped++;
+        return false;
+    }
+    r->used++;
+    *dropped   = r->dropped;
+    r->dropped = 0;
+    return true;
 }

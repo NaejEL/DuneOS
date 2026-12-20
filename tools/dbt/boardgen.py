@@ -427,7 +427,7 @@ def _nfc_block(board: dict, lines: list[str]) -> None:
 
 
 def _imu_block(board: dict, lines: list[str]) -> None:
-    """The IMU's bus and address, for the sdk/imu/lib<type>.c that will drive it."""
+    """The IMU's bus and address, for sdk/sensor/lib<type>.c, and the axis map when imu.axes is declared."""
     imu = board_facts.imu(board)
     if imu is None:
         return
@@ -435,6 +435,10 @@ def _imu_block(board: dict, lines: list[str]) -> None:
     lines.append(f'#define DUNEOS_IMU_DRIVER            "{imu["type"]}"')
     lines.append(f'#define DUNEOS_IMU_I2C_DEV           "/dev/i2c-{imu["i2c_id"]}"')
     lines.append(f"#define DUNEOS_IMU_ADDR              {imu['addr']:#04x}")
+    axes = board_facts.imu_axes(imu)
+    if axes is not None:
+        cells = ", ".join("{ %d, %d }" % cell for cell in axes.values())
+        lines.append("#define DUNEOS_IMU_AXES_INIT         { %s }" % cells)
     lines.append("")
 
 
