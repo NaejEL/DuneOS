@@ -1,7 +1,7 @@
 Status: APPROVED (orchestrator, under the owner's autonomy mandate of 2026-12-19; drafted by factory-planner; Q16-Q17 and AC32(e) from owner exchanges of 2026-12-20)
 Blocking questions: none
 Priority: 3
-Files scope: specs/SPEC-bala-01-balancing-app.md, apps/user/bala/**, apps/system/bala_safe/**, sdk/control/**, sdk/sensor/**, sdk/motor/**, sdk/ui/** (new widget files and their declarations in sdk/ui/include/duneos/), tools/dbt/capabilities.py, tools/dbt/boardgen.py, tools/duneos-bspgen.py, boards/m5stack-core/board.yaml (the `imu:` mapping only), tests/host/**, tests/board/**, tools/dbt/tests/**, .github/workflows/ci.yml, profiles/m5stack-core-default/**, docs/dev/**, docs/user/**, mkdocs.yml, ROADMAP.md, CHANGELOG.md, .knowledge/** (commit hook only)
+Files scope: specs/SPEC-bala-01-balancing-app.md, apps/user/bala/**, apps/system/bala_safe/**, sdk/control/**, sdk/sensor/**, sdk/motor/**, sdk/ui/**, tools/dbt/capabilities.py, tools/dbt/boardgen.py, tools/duneos-bspgen.py, boards/m5stack-core/board.yaml, tests/host/**, tests/board/**, tools/dbt/tests/**, .github/workflows/ci.yml, profiles/m5stack-core-default/**, docs/dev/**, docs/user/**, mkdocs.yml, ROADMAP.md, CHANGELOG.md, .knowledge/**
 Depends on: M5CORE-01
 Delivered when: the verifier approves, and the motors-off headless board run AC31 passes on the M5Stack Core. The owner sessions AC32-AC37 (motors on, owner at the bench) may be pending at merge and are recorded in ROADMAP §6 "Pending board runs"; BALA-01 is ticked `[x]` only once they pass.
 
