@@ -23781,6 +23781,31 @@
    "src": "specs/SPEC-osal-04-wifi-blob-behind-hal.md"
   },
   {
+   "count": 2,
+   "dst": "DUNEOS_ABI_VERSION",
+   "src": "specs/SPEC-osal-05-scheduler-swap-readiness.md"
+  },
+  {
+   "count": 2,
+   "dst": "captured_free_stack",
+   "src": "specs/SPEC-osal-05-scheduler-swap-readiness.md"
+  },
+  {
+   "count": 2,
+   "dst": "osal_critical_enter",
+   "src": "specs/SPEC-osal-05-scheduler-swap-readiness.md"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_getspecific",
+   "src": "specs/SPEC-osal-05-scheduler-swap-readiness.md"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_setspecific",
+   "src": "specs/SPEC-osal-05-scheduler-swap-readiness.md"
+  },
+  {
    "count": 4,
    "dst": "DUNEOS_ABI_VERSION",
    "src": "specs/SPEC-osal-s1-seam.md"
@@ -53390,6 +53415,7 @@
    "specs/SPEC-osal-02-core-purge.md",
    "specs/SPEC-osal-03-picolibc.md",
    "specs/SPEC-osal-04-wifi-blob-behind-hal.md",
+   "specs/SPEC-osal-05-scheduler-swap-readiness.md",
    "specs/SPEC-osal-s1-seam.md",
    "specs/SPEC-perm-01-fs-write-enforcement.md",
    "specs/SPEC-perm-02-read-and-device-bits.md",
