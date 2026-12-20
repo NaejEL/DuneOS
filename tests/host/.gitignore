@@ -253,3 +253,5 @@ netmem_host.o
 test_wifi_policy
 test_iw_join
 test_lwipstats
+test_share_path
+test_share_path.o

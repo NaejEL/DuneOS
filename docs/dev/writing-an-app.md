@@ -66,7 +66,7 @@ declare `required_abi_version: 3` or higher (the typed dispatch table — see
 | `opens` | file extensions this app handles, for file-type association — [ADR 026] |
 | `capabilities` | capability tokens that pull in the matching SDK libraries |
 | `sources` | extra source files to compile in (SDK libs, via `$SDK`/`$ROOT`) |
-| `data` | files to copy to the SD card alongside the app |
+| `data` | files installed under `share/<app>/`, in flash or on the SD — [Shipping data with your app](#shipping-data-with-your-app) |
 
 A richer manifest, from `apps/user/snake/duneos.yaml`:
 
@@ -89,6 +89,60 @@ category: games
 
 Here `heap_size: 8192` puts the app in **spawned mode** (its own task and heap
 pool), and the `sources` list compiles in the SDK libraries the app uses.
+
+## Shipping data with your app
+
+An app that reads files at run time (scenarios, a web page, a table) declares them in `data:` and
+looks them up by name, rather than hard-coding a path on the card:
+
+```yaml
+data:
+  - { src: scenarios }                       # share/<app>/<files of the directory>
+  - { src: $SDK/net/www/page.html, dst: www } # share/<app>/www/page.html
+```
+
+**Where it lands.** Everything goes to `share/<app>/`. `dbt` puts it where the profile puts the app:
+in the sysbin image as `/share/<app>/` for an app in `apps_flash` (the only place on a board with no
+card), on the SD as `/sd/share/<app>/` for an app in `apps_sd`. A profile can send a flash app's data
+to the card with `data_on_sd: [<app>]`, for data the app can run without. `dbt deploy` of one app
+writes its data to the card.
+
+**Finding a file.** The SD is searched first, then flash, so a file on the card overrides the shipped
+one:
+
+```c
+#include <duneos/libdune.h>
+
+char path[96];
+if (DUNEOS_SHARE_PATH("page.html", path, sizeof(path)) == 0)
+    serve(path);                       /* /sd/share/<app>/page.html or /share/<app>/page.html */
+
+char dir[48];
+for (int i = 0; DUNEOS_SHARE_DIR(i, dir, sizeof(dir)) == 0; i++)
+    list(dir);                         /* the SD directory first, then the flash one */
+```
+
+`DUNEOS_SHARE_PATH` and `DUNEOS_SHARE_DIR` pass your own manifest name, which `dbt build` defines for
+your sources. `duneos_share_path(app, file, out, outsz)` and `duneos_share_dir(app, index, out, outsz)`
+take the name explicitly. They return `0`, `-ENOENT` when neither place has it, `-EINVAL` for a bad
+name, and `-ENAMETOOLONG` when `out` is too small, and they leave `out` empty on an error. An absent
+card is not an error: the lookup falls through to flash. They allocate nothing, so they are safe in
+any run mode. The app needs **FS_READ** (`permissions` bit 32).
+
+**What belongs there.** A file read or served in chunks, never a table compiled into the binary: an
+app's read-only data is resident RAM for as long as it runs. A test fails a tracked C source under
+`apps/` or `sdk/` that embeds a string over 2048 bytes, an initializer of over 1024 values, a
+non-source `#include` or `.incbin`.
+
+**Rules.** Names are case-sensitive in flash and not on the card: keep them lowercase and never
+depend on case. A shipped file on the card is replaced when its app is redeployed; put your own
+files under a new name. The names `icons`, `wallpapers` and `themes.bin` are reserved under
+`share/`.
+
+**Room in the sysbin.** Data in `apps_flash` costs blocks of the image, and `dbt system size` counts
+them and prints each app's data and where it goes. A board that needs more room sets
+`sysbin_size_kb` in its `board.yaml` (a multiple of 4, at least 1024), re-runs bspgen and reflashes
+the partition table once; the user data partition shrinks and keeps at least 1 MiB.
 
 ## Starting another app
 

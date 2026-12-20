@@ -1,11 +1,12 @@
 /*
  * scenario.c — SD-loaded probe scenarios.
  *
- * A scenario is a small text file on /sd/i2cscope/<name>.scn describing a device
+ * A scenario is a small text file in share/i2cscope/<name>.scn describing a device
  * address and a list of register reads to run and interpret. The engine lists
  * the files, runs the selected one through the SDK libsmbus, and shows the
- * decoded values — so a new chip is "supported" by dropping a text file on the
- * SD card, no rebuild. See the scenarios/ directory for examples.
+ * decoded values — so a new chip is "supported" by dropping a text file in
+ * /sd/share/i2cscope/, no rebuild. The shipped ones are in flash; a file of the
+ * same name on the SD wins. See the scenarios/ directory for examples.
  *
  * Line format (blank lines and '#' comments ignored):
  *   name <free text>
@@ -22,11 +23,12 @@
 
 #include "i2cscope.h"
 #include "duneos/smbus.h"
+#include "duneos/libdune.h"
 
 #include <dirent.h>
 #include <stdint.h>
+#include <strings.h>
 
-#define SC_DIR        "/sd/i2cscope"
 #define SC_MAX_FILES  24
 #define SC_NAMELEN    32
 #define SC_MAX_STEPS  16
@@ -202,14 +204,24 @@ static void fmt_value(const scn_step_t *st, int val, char *out, int outsz)
 
 /* ----- screens ----------------------------------------------------------- */
 
+static bool listed(const char *name)
+{
+    for (int i = 0; i < s_nfiles; i++)
+        if (strcasecmp(s_files[i], name) == 0) return true;
+    return false;
+}
+
 static void scan_files(void)
 {
     s_nfiles = 0;
-    DIR *d = opendir(SC_DIR);
-    if (d) {
+    char dir[48];
+    /* SD first: a name found there hides the flash copy of the same name. */
+    for (int i = 0; DUNEOS_SHARE_DIR(i, dir, sizeof(dir)) == 0; i++) {
+        DIR *d = opendir(dir);
+        if (!d) continue;
         struct dirent *e;
         while (s_nfiles < SC_MAX_FILES && (e = readdir(d)) != NULL) {
-            if (!has_scn_ext(e->d_name)) continue;
+            if (!has_scn_ext(e->d_name) || listed(e->d_name)) continue;
             strncpy(s_files[s_nfiles], e->d_name, SC_NAMELEN - 1);
             s_files[s_nfiles][SC_NAMELEN - 1] = '\0';
             s_fileptr[s_nfiles] = s_files[s_nfiles];
@@ -227,7 +239,7 @@ static void draw_list(void)
     char lh[24], msg[48];
     if (s_nfiles == 0) {
         snprintf(msg, sizeof(msg), "%s=back", scope_ctl(INPUT_INTENT_BACK));
-        ui_message(g_ui, "No .scn on " SC_DIR, msg);
+        ui_message(g_ui, "No .scn in share/i2cscope", msg);
     } else {
         ui_list_draw(g_ui, &s_list);
     }
@@ -308,8 +320,8 @@ int scenario_event(const duneos_intent_t *it)
         case UI_LIST_SELECT:
             if (s_nfiles > 0) {
                 char path[64];
-                snprintf(path, sizeof(path), "%s/%s", SC_DIR, s_files[s_list.sel]);
-                if (scn_load(path) == 0) { scn_run(); s_sub = SUB_RUN; draw_run(); }
+                if (DUNEOS_SHARE_PATH(s_files[s_list.sel], path, sizeof(path)) == 0 &&
+                    scn_load(path) == 0) { scn_run(); s_sub = SUB_RUN; draw_run(); }
                 else { ui_statusbar(g_ui, "need addr + steps"); ui_flush(g_ui); }
             }
             break;

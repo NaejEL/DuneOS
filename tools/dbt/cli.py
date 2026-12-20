@@ -518,7 +518,7 @@ def sd_init_yaml_text(name: str, profile: dict) -> str:
 def cmd_system_deploy(args) -> None:
     """Build (if needed) and deploy the profile.apps_sd onto an SD mount."""
     import tempfile
-    from .system import resolve_profile, _app_map, copy_tree_to_card
+    from .system import resolve_profile, _app_map, copy_tree_to_card, sweep_stale_data
     from .flashimg import stage_sd_tree
     name, profile = resolve_profile(getattr(args, "profile", None))
     target = open_target(args, auto=True)
@@ -541,12 +541,14 @@ def cmd_system_deploy(args) -> None:
     targets = profile.get("apps_sd", [])
     print(f"Deploying {len(targets)} app(s) from profile '{name}' → {target.describe()}\n")
     counts = {"ok": 0, "fail": 0}
+    not_deployed: set[str] = set()
 
     def stage_apps(stage: Path) -> None:
         for app_name in targets:
             if app_name not in app_map:
                 print(f"  ✗ '{app_name}' missing — skipping")
                 counts["fail"] += 1
+                not_deployed.add(app_name)
                 continue
             app_dir = app_map[app_name]
             if deploy_single(app_dir, stage, _is_bin_app(app_dir),
@@ -554,6 +556,7 @@ def cmd_system_deploy(args) -> None:
                 counts["ok"] += 1
             else:
                 counts["fail"] += 1
+                not_deployed.add(app_name)
 
     # The tree is built on the PC (icons rendered, PNGs converted there) and
     # copied as it is: flash keeps no image beyond the generic application icon,
@@ -564,6 +567,11 @@ def cmd_system_deploy(args) -> None:
         n_assets = stage_sd_tree(profile, stage, stage_apps)
         print(f"  {n_assets} asset(s) staged for {target.display('share/icons')} and /etc")
         failure = copy_tree_to_card(stage, target)
+        if not failure:
+            try:
+                sweep_stale_data(stage, target, profile, skip=not_deployed)
+            except DeployError as exc:
+                failure = str(exc)
     if failure:
         abort(failure)
     n_ok, n_fail = counts["ok"], counts["fail"]
