@@ -1187,7 +1187,7 @@
 {"lang": "markdown", "lines": 235, "path": "specs/SPEC-launcher-03-core-and-fronts.md", "sha256": "3c62cd6745edf4a377cc058ea6683abfd3a7914c44871327c66b13fd098581e0", "size": 23586}
 {"lang": "markdown", "lines": 39, "path": "specs/SPEC-launcher-speed-01.md", "sha256": "728db3552dccbe4971517b221e76678de07264e6a6dd00e673e907bc3741640e", "size": 2311}
 {"lang": "markdown", "lines": 463, "path": "specs/SPEC-led-01-addressable-leds.md", "sha256": "b16aa896bbc6d04fbe6e819b64342b39cbb512e55913a495e0c1fde0269839cd", "size": 33574}
-{"lang": "markdown", "lines": 166, "path": "specs/SPEC-led-02-bala-status-bars.md", "sha256": "e7958a3fedd8e2d7170153497857f80ed0cd872c751b7ad678d98a12cad2034d", "size": 33077}
+{"lang": "markdown", "lines": 166, "path": "specs/SPEC-led-02-bala-status-bars.md", "sha256": "81065d6aa3e2d60ba9bd63a6f0a7b21e10904f8a25991f0ad620d9d0817f2c4c", "size": 33219}
 {"lang": "markdown", "lines": 107, "path": "specs/SPEC-led-fix-01-ledbench-board-run.md", "sha256": "b568b40ff1a2ba4f4d52afaa2e9a172491b2c291a3958a85a2b3f02081a7ce52", "size": 12220}
 {"lang": "markdown", "lines": 89, "path": "specs/SPEC-leg-01-harden-elf-validation.md", "sha256": "0b926516496bf70e39f48fadac6c18cfd7103df33e386f1ba05933ee84a8aac9", "size": 4840}
 {"lang": "markdown", "lines": 166, "path": "specs/SPEC-leg-04-calloc-overflow.md", "sha256": "ac8492374951a174c4e7036786e79f92a0d5655c92114a6650f1660671ee6343", "size": 9851}

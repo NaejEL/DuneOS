@@ -22,7 +22,7 @@ Not in scope: `kernel/duneos_kernel/include/duneos/abi.h`, `kernel/duneos_kernel
 - **BALA-02** (draft, waits on APP-DATA-01): a remote state machine (off, waiting for network, listening, driver connected), a 2000 ms driver lease, extensions to `/tmp/bala.txt` and the status JSON; its Files scope includes `apps/user/bala/**`.
 - **LED-RING-01** (in flight): a kernel input trigger only on a strip with `ring:`; write opens stay single and preempt the trigger, read-only opens become observers; it also extends `LED_KEYS`/`validate_leds`.
 
-**Hardware facts for the bars.** The repository holds no vendor source for them; every fact below is **to be confirmed by the owner on the bench** (AC21 a), and the `board.yaml` comments say so until then.
+**Hardware facts for the bars.** The repository holds no vendor source for them. The owner said on 2026-12-20 that the robot's base is that M5GO-type bottom (two SK6812 bars), so the values below are the expected ones, but every fact below is **to be confirmed by the owner on the bench** (AC21 a), and the `board.yaml` comments say so until then.
 
 | Fact | Value used | Status |
 |---|---|---|
