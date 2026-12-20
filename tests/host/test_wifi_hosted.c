@@ -18,6 +18,7 @@
 
 #include "duneos/hal_lwip.h"
 #include "duneos/klog.h"
+#include "duneos/net_stack.h"
 #include "duneos/osal.h"
 #include "duneos/wifi.h"
 #include "lwip/lwip_sim.h"
@@ -83,7 +84,8 @@ void osal_mem_info(uint32_t flags, osal_mem_info_t *out)
     out->largest_free = g.mem_free;
 }
 
-int hal_lwip_start(void) { return -ENOSYS; }
+static bool s_lwip_ok;
+int hal_lwip_start(void) { return s_lwip_ok ? 0 : -ENOSYS; }
 int duneos_getpid(void) { return 2; }
 
 /* ---- the fake companion ------------------------------------------------- */
@@ -520,6 +522,26 @@ static void test_the_update_link_is_brought_up_once_and_left_alone_by_the_wifi_s
     CHECK_INT((int)s_connect_calls, 1);
 }
 
+
+static void test_the_companion_radio_cannot_be_released_and_the_driver_keeps_it_up(void)
+{
+    fresh();
+    CHECK_INT(hal_wifi_deinit(), -EOPNOTSUPP);
+    up();
+    s_lwip_ok = true;
+
+    s_log[0] = '\0';
+    CHECK_INT(duneos_wifi_init(), 0);
+    int inits = g.wifi_init_calls;
+    duneos_wifi_ap_reap(2);
+    duneos_wifi_ap_reap(2);
+    CHECK_INT(g.wifi_init_calls, inits);
+    CHECK(strstr(s_log, "radio cannot be released") != NULL);
+    CHECK(strstr(strstr(s_log, "radio cannot be released") + 1, "radio cannot be released") == NULL);
+    CHECK_INT(duneos_wifi_init(), 0);
+    CHECK_INT(g.wifi_init_calls, inits);
+}
+
 int main(void)
 {
     test_count_is_the_reported_one_not_the_buffer_size();
@@ -539,5 +561,6 @@ int main(void)
     test_the_event_callback_gets_only_the_four_link_events();
     test_the_boot_log_says_what_the_slave_runs_against_the_pin();
     test_the_update_link_is_brought_up_once_and_left_alone_by_the_wifi_stack();
+    test_the_companion_radio_cannot_be_released_and_the_driver_keeps_it_up();
     return t_report("test_wifi_hosted");
 }

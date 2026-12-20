@@ -23,6 +23,13 @@
  * the interface sends and receives through hal_wifi_tx_packet() and
  * hal_wifi_set_rx_cb(), and DHCP is lwIP's own.
  *
+ * Teardown: a process holds the radio from its first WiFi call until it ends, an
+ * open /dev/raw80211 until it is closed, and an administratively up interface
+ * keeps its users' hold meaningful. When none is left (or both interfaces are
+ * administratively down), the driver is released through hal_wifi_deinit(); the
+ * next call brings it back. lwIP's TCP/IP thread, NVS and the default event loop
+ * are shared services that stay.
+ *
  * OSAL-04: this file reaches the radio only through duneos/hal_wifi.h, memory
  * only through duneos/osal.h and lwIP only through netdev.h and wifi_netif.c,
  * so it compiles with no SDK present (tests/host/test_drv_wifi.c).
@@ -76,6 +83,140 @@ static void sta_wanted_set(bool v)
     osal_critical_exit(&s_mux);
 }
 
+/* Who needs the radio. Guarded by s_mux. A holder is a pid with the kinds of use it
+ * made; a kernel task (no pid) pins the radio for good. A full table pins it too
+ * rather than lose a holder. */
+#define HOLD_STA     0x1
+#define HOLD_AP      0x2
+#define HOLDERS_MAX  8
+
+static struct {
+    int     pid;
+    uint8_t kinds;
+} s_hold[HOLDERS_MAX];
+static bool     s_pinned;
+static unsigned s_raw_open;
+static bool     s_sta_admin_down, s_ap_admin_down;
+
+/* A teardown in progress refuses new entries; s_inflight counts the calls inside the
+ * radio (a connect, a scan) so the driver is not released under them. s_gen tells a
+ * call that began before a teardown from the ones after it: a task the supervisor
+ * deleted inside the radio never leaves, and its count must not outlive it. */
+static bool     s_tearing;
+static unsigned s_inflight, s_gen;
+
+/* Longer than a passive survey (13 channels of about 360 ms), the longest call that
+ * can be inside the radio when the last holder goes. */
+#define TEARDOWN_DRAIN_MS  6000
+#define TEARDOWN_POLL_MS   10
+
+static void holder_mark_locked(int pid, uint8_t kind)
+{
+    if (pid <= 0) {
+        s_pinned = true;
+    } else {
+        int free_i = -1, at = -1;
+        for (int i = 0; i < HOLDERS_MAX; i++) {
+            if (s_hold[i].pid == pid) at = i;
+            else if (s_hold[i].pid == 0 && free_i < 0) free_i = i;
+        }
+        if (at >= 0) s_hold[at].kinds |= kind;
+        else if (free_i >= 0) { s_hold[free_i].pid = pid; s_hold[free_i].kinds = kind; }
+        else s_pinned = true;
+    }
+}
+
+static void holder_mark(uint8_t kind)
+{
+    int pid = duneos_getpid();
+    osal_critical_enter(&s_mux);
+    holder_mark_locked(pid, kind);
+    osal_critical_exit(&s_mux);
+}
+
+static void holder_unmark(int pid, uint8_t kind)
+{
+    osal_critical_enter(&s_mux);
+    for (int i = 0; pid > 0 && i < HOLDERS_MAX; i++) {
+        if (s_hold[i].pid != pid) continue;
+        s_hold[i].kinds &= (uint8_t)~kind;
+        if (s_hold[i].kinds == 0) s_hold[i].pid = 0;
+    }
+    osal_critical_exit(&s_mux);
+}
+
+static bool holder_remove(int pid)
+{
+    bool found = false;
+    osal_critical_enter(&s_mux);
+    for (int i = 0; i < HOLDERS_MAX; i++) {
+        if (pid > 0 && s_hold[i].pid == pid) {
+            s_hold[i].pid = 0;
+            s_hold[i].kinds = 0;
+            found = true;
+        }
+    }
+    osal_critical_exit(&s_mux);
+    return found;
+}
+
+static bool radio_needed_locked(void)
+{
+    if (s_raw_open > 0 || s_ap.state != AP_DOWN || s_pinned) return true;
+    for (int i = 0; i < HOLDERS_MAX; i++) {
+        if (s_hold[i].pid == 0) continue;
+        if ((s_hold[i].kinds & HOLD_STA) && !s_sta_admin_down) return true;
+        if ((s_hold[i].kinds & HOLD_AP) && !s_ap_admin_down) return true;
+    }
+    return false;
+}
+
+static bool radio_enter(unsigned *gen)
+{
+    osal_critical_enter(&s_mux);
+    bool ok = s_initialized && !s_tearing;
+    if (ok) {
+        s_inflight++;
+        *gen = s_gen;
+    }
+    osal_critical_exit(&s_mux);
+    return ok;
+}
+
+static void radio_leave(unsigned gen)
+{
+    osal_critical_enter(&s_mux);
+    if (gen == s_gen && s_inflight > 0) s_inflight--;
+    osal_critical_exit(&s_mux);
+}
+
+static bool radio_usable(void)
+{
+    osal_critical_enter(&s_mux);
+    bool ok = s_initialized && !s_tearing;
+    osal_critical_exit(&s_mux);
+    return ok;
+}
+
+static bool sta_admin_is_down(void)
+{
+    osal_critical_enter(&s_mux);
+    bool down = s_sta_admin_down;
+    osal_critical_exit(&s_mux);
+    return down;
+}
+
+static void ap_teardown(void);
+static void radio_teardown(void);
+
+static void radio_release_if_idle(void)
+{
+    osal_critical_enter(&s_mux);
+    bool idle = s_initialized && !s_tearing && !radio_needed_locked();
+    osal_critical_exit(&s_mux);
+    if (idle) radio_teardown();
+}
+
 /* ------------------------------------------------------------------ */
 /* Public API                                                          */
 /* ------------------------------------------------------------------ */
@@ -88,11 +229,19 @@ static void sta_wanted_set(bool v)
 #define WIFI_INIT_MIN_FREE_INTERNAL   (55 * 1024)
 #define WIFI_INIT_MIN_LARGEST_BLOCK   (16 * 1024)
 
-int duneos_wifi_init(void)
+static int sta_admin(void *ctx, bool up);
+static int ap_admin(void *ctx, bool up);
+
+static int wifi_bring_up(void)
 {
     osal_critical_enter(&s_mux);
     bool already = s_initialized;
+    bool tearing = s_tearing;
     osal_critical_exit(&s_mux);
+    if (tearing) {
+        errno = EBUSY;
+        return -1;
+    }
     if (already) return 0;
 
     osal_mem_info_t mem;
@@ -147,6 +296,11 @@ int duneos_wifi_init(void)
     if (hal_wifi_get_ap_mac(ap_mac) == 0 && wifi_ap_netif_register(ap_mac) != 0)
         klog_w(TAG, "ap0 not listed");
 
+    int sh = netdev_find("wlan0");
+    if (sh >= 0) netdev_set_admin_hook(sh, sta_admin, NULL);
+    int ah = netdev_find("ap0");
+    if (ah >= 0) netdev_set_admin_hook(ah, ap_admin, NULL);
+
     osal_critical_enter(&s_mux);
     s_initialized = true;
     osal_critical_exit(&s_mux);
@@ -155,12 +309,16 @@ int duneos_wifi_init(void)
     return 0;
 }
 
-int duneos_wifi_sta_connect(const char *ssid, const char *password,
-                             uint32_t timeout_ms)
+int duneos_wifi_init(void)
 {
-    if (!ssid || !password) { errno = EINVAL; return -1; }
-    if (duneos_wifi_init() != 0) return -1;
-    sta_wanted_set(true);
+    if (sta_admin_is_down()) return -ENETDOWN;
+    int rc = wifi_bring_up();
+    if (rc == 0) holder_mark(HOLD_STA);
+    return rc;
+}
+
+static int sta_connect_inner(const char *ssid, const char *password, uint32_t timeout_ms)
+{
     netmem_mark_t step = netmem_begin();
 
     /* Arm the attempt and drain any stale signal as late as the bundled seam
@@ -168,6 +326,11 @@ int duneos_wifi_sta_connect(const char *ssid, const char *password,
      * cannot fail this one. Genuine association events arrive after connect
      * (inside hal_wifi_connect_sta), so the attempt is armed before the call. */
     wifi_netif_connect_begin();
+    if (!radio_usable()) {
+        wifi_netif_connect_abort();
+        errno = ENODEV;
+        return -1;
+    }
 
     int rc = hal_wifi_connect_sta(ssid, password);
     if (rc != 0) {
@@ -193,6 +356,11 @@ int duneos_wifi_sta_connect(const char *ssid, const char *password,
         return 0;
     }
 
+    if (result == WIFI_CONNECT_CANCELED) {
+        klog_w(TAG, "connect cancelled: the radio is going down");
+        errno = ENODEV;
+        return -1;
+    }
     if (result == WIFI_CONNECT_FAIL)
         klog_w(TAG, "connection refused by AP");
     else
@@ -205,12 +373,22 @@ int duneos_wifi_sta_connect(const char *ssid, const char *password,
     return -1;
 }
 
-int duneos_wifi_scan(duneos_wifi_ap_t *out, int max)
+int duneos_wifi_sta_connect(const char *ssid, const char *password,
+                             uint32_t timeout_ms)
 {
-    if (!out || max <= 0) return -EINVAL;
-    if (duneos_wifi_init() != 0) return -EIO;
+    if (!ssid || !password) { errno = EINVAL; return -1; }
+    if (sta_admin_is_down()) { errno = ENETDOWN; return -1; }
+    if (duneos_wifi_init() != 0) return -1;
+    unsigned gen;
+    if (!radio_enter(&gen)) { errno = ENODEV; return -1; }
     sta_wanted_set(true);
+    int rc = sta_connect_inner(ssid, password, timeout_ms);
+    radio_leave(gen);
+    return rc;
+}
 
+static int scan_inner(duneos_wifi_ap_t *out, int max)
+{
     /* Bound the transient buffer: callers consume at most 16 records and a
      * dense RF environment can report 50+ APs — an unbounded buffer would
      * fragment the small no-PSRAM kernel heap. Extra headroom over max lets
@@ -271,12 +449,21 @@ static duneos_wifi_auth_t map_auth(hal_wifi_auth_t m)
     }
 }
 
-int duneos_wifi_survey(duneos_wifi_bss_t *out, int max, int passive)
+int duneos_wifi_scan(duneos_wifi_ap_t *out, int max)
 {
     if (!out || max <= 0) return -EINVAL;
+    if (sta_admin_is_down()) return -ENETDOWN;
     if (duneos_wifi_init() != 0) return -EIO;
+    unsigned gen;
+    if (!radio_enter(&gen)) return -EIO;
     sta_wanted_set(true);
+    int rc = scan_inner(out, max);
+    radio_leave(gen);
+    return rc;
+}
 
+static int survey_inner(duneos_wifi_bss_t *out, int max, int passive)
+{
     /* Same bound as duneos_wifi_scan: a dense RF environment reports 50+ APs
      * and the no-PSRAM kernel heap cannot take an unbounded transient list. */
     int want = max < DUNEOS_WIFI_SURVEY_MAX ? max : DUNEOS_WIFI_SURVEY_MAX;
@@ -307,9 +494,23 @@ int duneos_wifi_survey(duneos_wifi_bss_t *out, int max, int passive)
     return n;
 }
 
+int duneos_wifi_survey(duneos_wifi_bss_t *out, int max, int passive)
+{
+    if (!out || max <= 0) return -EINVAL;
+    if (sta_admin_is_down()) return -ENETDOWN;
+    if (duneos_wifi_init() != 0) return -EIO;
+    unsigned gen;
+    if (!radio_enter(&gen)) return -EIO;
+    sta_wanted_set(true);
+    int rc = survey_inner(out, max, passive);
+    radio_leave(gen);
+    return rc;
+}
+
 int duneos_wifi_sta_disconnect(void)
 {
-    if (!s_initialized) return 0;
+    unsigned gen;
+    if (!radio_enter(&gen)) return 0;
     netmem_mark_t step = netmem_begin();
     hal_wifi_disconnect();
     osal_critical_enter(&s_mux);
@@ -319,6 +520,7 @@ int duneos_wifi_sta_disconnect(void)
     if (!ap_alive) hal_wifi_stop();
     wifi_netif_down();
     netmem_end(NETMEM_STEP_STA_DISCONNECTED, "wlan0", step);
+    radio_leave(gen);
     klog_i(TAG, "disconnected");
     return 0;
 }
@@ -379,6 +581,13 @@ static void ap_teardown(void)
     netmem_end(NETMEM_STEP_AP_DOWN, "ap0", step);
 }
 
+static void ap_start_failed(int me)
+{
+    holder_unmark(me, HOLD_AP);
+    ap_state_set(AP_DOWN);
+    radio_release_if_idle();
+}
+
 int duneos_wifi_ap_start(const char *ssid, const char *psk, int channel, unsigned flags)
 {
     if (flags & ~(DUNEOS_WIFI_AP_OPEN | DUNEOS_WIFI_AP_LINK_ONLY)) return -EINVAL;
@@ -399,19 +608,22 @@ int duneos_wifi_ap_start(const char *ssid, const char *psk, int channel, unsigne
 
     int me = duneos_getpid();
     osal_critical_enter(&s_mux);
+    bool ap_down = s_ap_admin_down;
     bool taken = s_ap.state != AP_DOWN;
     unsigned reaped_at = s_ap.reaped;
-    if (!taken) {
+    if (!taken && !ap_down) {
         s_ap.state = AP_BUSY;
         s_ap.owner = me;
+        holder_mark_locked(me, HOLD_AP);
     }
     osal_critical_exit(&s_mux);
+    if (ap_down) return -ENETDOWN;
     if (taken) return -EBUSY;
 
     errno = 0;
-    if (duneos_wifi_init() != 0) {
+    if (wifi_bring_up() != 0) {
         int e = errno > 0 ? errno : EIO;
-        ap_state_set(AP_DOWN);
+        ap_start_failed(me);
         return -e;
     }
 
@@ -420,13 +632,13 @@ int duneos_wifi_ap_start(const char *ssid, const char *psk, int channel, unsigne
     if (mem.total_free < WIFI_AP_MIN_FREE_INTERNAL) {
         klog_w(TAG, "soft-AP refused: internal RAM tight (%zu free, %zu needed)",
                mem.total_free, (size_t)WIFI_AP_MIN_FREE_INTERNAL);
-        ap_state_set(AP_DOWN);
+        ap_start_failed(me);
         return -ENOMEM;
     }
 
     uint32_t sta_ip = wifi_netif_ipv4();
     if (!link_only && sta_ip && (sta_ip & WIFI_AP_NETMASK) == (WIFI_AP_IP & WIFI_AP_NETMASK)) {
-        ap_state_set(AP_DOWN);
+        ap_start_failed(me);
         return -EADDRINUSE;
     }
 
@@ -442,7 +654,7 @@ int duneos_wifi_ap_start(const char *ssid, const char *psk, int channel, unsigne
     }
     if (rc != 0) {
         klog_w(TAG, "soft-AP start failed: %d", rc);
-        ap_state_set(AP_DOWN);
+        ap_start_failed(me);
         return rc == -ENOTSUP || rc == -ENOMEM || rc == -EINVAL ? rc : -EIO;
     }
 
@@ -465,6 +677,7 @@ int duneos_wifi_ap_start(const char *ssid, const char *psk, int channel, unsigne
             ap_teardown();
             ap_state_set(AP_DOWN);
         }
+        radio_release_if_idle();
         return -ECANCELED;
     }
 
@@ -491,20 +704,129 @@ int duneos_wifi_ap_stop(void)
     return 0;
 }
 
-void duneos_wifi_ap_reap(int pid)
+/* Stops a live AP owned by pid, or whoever owns it with any_owner. */
+static bool ap_stop_owned(int pid, bool any_owner)
 {
     osal_critical_enter(&s_mux);
-    bool mine = s_ap.state != AP_DOWN && s_ap.owner == pid;
+    bool mine = s_ap.state != AP_DOWN && (any_owner || s_ap.owner == pid);
     if (mine) {
         s_ap.state = AP_BUSY;
         s_ap.reaped++;
     }
     osal_critical_exit(&s_mux);
-    if (!mine) return;
+    if (!mine) return false;
 
     ap_teardown();
     ap_state_set(AP_DOWN);
-    klog_i(TAG, "soft-AP stopped with its app");
+    return true;
+}
+
+void duneos_wifi_ap_reap(int pid)
+{
+    bool held = holder_remove(pid);
+    bool stopped = ap_stop_owned(pid, false);
+    if (stopped) klog_i(TAG, "soft-AP stopped with its app");
+    if (held || stopped) radio_release_if_idle();
+}
+
+int duneos_wifi_raw_acquire(void)
+{
+    osal_critical_enter(&s_mux);
+    bool ok = s_initialized && !s_tearing;
+    if (ok) s_raw_open++;
+    osal_critical_exit(&s_mux);
+    return ok ? 0 : -ENODEV;
+}
+
+void duneos_wifi_raw_release(void)
+{
+    osal_critical_enter(&s_mux);
+    if (s_raw_open > 0) s_raw_open--;
+    osal_critical_exit(&s_mux);
+    radio_release_if_idle();
+}
+
+static int sta_admin(void *ctx, bool up)
+{
+    (void)ctx;
+    osal_critical_enter(&s_mux);
+    s_sta_admin_down = !up;
+    osal_critical_exit(&s_mux);
+    if (up) return 0;
+
+    wifi_netif_connect_cancel();
+    unsigned gen;
+    if (radio_enter(&gen)) {
+        netmem_mark_t step = netmem_begin();
+        hal_wifi_disconnect();
+        sta_wanted_set(false);
+        wifi_netif_down();
+        netmem_end(NETMEM_STEP_STA_DISCONNECTED, "wlan0", step);
+        radio_leave(gen);
+    }
+    radio_release_if_idle();
+    return 0;
+}
+
+static int ap_admin(void *ctx, bool up)
+{
+    (void)ctx;
+    osal_critical_enter(&s_mux);
+    s_ap_admin_down = !up;
+    osal_critical_exit(&s_mux);
+    if (up) return 0;
+
+    if (ap_stop_owned(0, true)) klog_i(TAG, "soft-AP stopped: ap0 is down");
+    radio_release_if_idle();
+    return 0;
+}
+
+static void radio_teardown(void)
+{
+    osal_critical_enter(&s_mux);
+    bool go = s_initialized && !s_tearing && !radio_needed_locked();
+    if (go) s_tearing = true;
+    osal_critical_exit(&s_mux);
+    if (!go) return;
+
+    for (unsigned waited = 0; waited < TEARDOWN_DRAIN_MS; waited += TEARDOWN_POLL_MS) {
+        osal_critical_enter(&s_mux);
+        unsigned busy = s_inflight;
+        osal_critical_exit(&s_mux);
+        if (busy == 0) break;
+        wifi_netif_connect_cancel();
+        osal_delay_ms(TEARDOWN_POLL_MS);
+    }
+
+    netmem_mark_t step = netmem_begin();
+    hal_wifi_disconnect();
+    wifi_netif_down();
+    int rc = hal_wifi_deinit();
+    if (rc != 0) {
+        osal_critical_enter(&s_mux);
+        s_tearing = false;
+        osal_critical_exit(&s_mux);
+        static bool kept_logged;
+        if (rc == -EOPNOTSUPP) {
+            if (!kept_logged) klog_i(TAG, "radio cannot be released: kept up");
+            kept_logged = true;
+        } else klog_w(TAG, "hal_wifi_deinit: %d", rc);
+        return;
+    }
+
+    netmem_mark_t detach = netmem_begin();
+    wifi_netif_detach();
+    netmem_end(NETMEM_STEP_STA_DETACH, "wlan0", detach);
+
+    osal_critical_enter(&s_mux);
+    s_initialized = false;
+    s_sta_wanted  = false;
+    s_inflight    = 0;
+    s_gen++;
+    s_tearing     = false;
+    osal_critical_exit(&s_mux);
+    netmem_end(NETMEM_STEP_DRIVER_DEINIT, "", step);
+    klog_i(TAG, "WiFi driver released");
 }
 
 int duneos_wifi_ap_status(duneos_wifi_ap_status_t *out)

@@ -56,6 +56,27 @@ int hal_lwip_task_reap(const void *task);
 /* The address the server of `netif` leased to mac: 0 and *ip set, or -ENOENT. */
 int hal_lwip_dhcps_lease(void *netif, const uint8_t mac[6], uint32_t *ip);
 
+/*
+ * lwIP's own counters, for the calibration build only (the probe build, never
+ * shipped): one row per memp pool and one for the heap, as the stack keeps them.
+ * -EOPNOTSUPP when the stack was built without statistics.
+ */
+#define HAL_LWIP_STATS_POOLS 24
+
+typedef struct {
+    char     name[16];
+    uint32_t avail, used, max, err;
+} hal_lwip_stat_row_t;
+
+typedef struct {
+    unsigned            npools;
+    hal_lwip_stat_row_t pool[HAL_LWIP_STATS_POOLS];
+    int                 has_mem;
+    hal_lwip_stat_row_t mem;
+} hal_lwip_stats_t;
+
+int hal_lwip_stats(hal_lwip_stats_t *out);
+
 #ifdef __cplusplus
 }
 #endif

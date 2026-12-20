@@ -37,6 +37,8 @@ typedef struct {
     bool            dhcp_running;  /* lwIP's client is started on it */
     bool            foreign;       /* lwIP's own interface: listed, never managed */
     bool            pushing;       /* this layer is writing the netif's gateway */
+    bool            admin_down;    /* SIOCSIFFLAGS cleared IFF_UP */
+    bool            detached;      /* the link driver gave its radio back */
     uint8_t         rx_busy;       /* frames between the readiness check and the hand-off */
     netdev_type_t   type;
     netdev_method_t method;
@@ -57,6 +59,8 @@ typedef struct {
     char            name[NETDEV_NAME_MAX];
     int           (*tx)(void *ctx, const uint8_t *frame, size_t len);
     void           *ctx;
+    int           (*admin)(void *ctx, bool up);
+    void           *admin_ctx;
     struct duneos_if_stats st;
     struct netif    nif;
 } slot_t;
@@ -414,13 +418,14 @@ static void reconcile(void *arg)
     osal_critical_enter(&s_mux);
     const bool carrier   = s->carrier;
     const bool transient = (s->flags & NETDEV_F_TRANSIENT) != 0;
+    const bool held_down = s->admin_down || s->detached;
     bool present         = s->present;
     bool dhcp_run        = s->dhcp_running;
     const netdev_method_t m = s->method;
     const uint32_t ip = s->ip, mask = s->mask, gw = s->gw;
     osal_critical_exit(&s_mux);
 
-    const bool want = !transient || carrier;
+    const bool want = (!transient || carrier) && !held_down;
     if (want && !present) {
         rx_drain(s);
         memset(&s->nif, 0, sizeof(s->nif));
@@ -760,6 +765,49 @@ int netdev_set_carrier(int h, bool up)
     if (s->foreign) return -EOPNOTSUPP;
     osal_critical_enter(&s_mux);
     s->carrier = up;
+    osal_critical_exit(&s_mux);
+    return apply(s);
+}
+
+int netdev_set_admin_hook(int h, int (*cb)(void *ctx, bool up), void *ctx)
+{
+    slot_t *s = slot_at(h);
+    if (!s) return -ENODEV;
+    osal_critical_enter(&s_mux);
+    s->admin     = cb;
+    s->admin_ctx = ctx;
+    osal_critical_exit(&s_mux);
+    return 0;
+}
+
+int netdev_set_admin(int h, bool up)
+{
+    slot_t *s = slot_at(h);
+    if (!s) return -ENODEV;
+    if (s->foreign) return -EPERM;
+
+    osal_critical_enter(&s_mux);
+    int (*hook)(void *, bool) = s->admin;
+    void *hctx = s->admin_ctx;
+    osal_critical_exit(&s_mux);
+    if (!hook) return -EOPNOTSUPP;
+
+    int rc = hook(hctx, up);
+    if (rc != 0) return rc;
+
+    osal_critical_enter(&s_mux);
+    s->admin_down = !up;
+    osal_critical_exit(&s_mux);
+    return apply(s);
+}
+
+int netdev_set_attached(int h, bool attached)
+{
+    slot_t *s = slot_at(h);
+    if (!s) return -ENODEV;
+    if (s->foreign) return -EOPNOTSUPP;
+    osal_critical_enter(&s_mux);
+    s->detached = !attached;
     osal_critical_exit(&s_mux);
     return apply(s);
 }

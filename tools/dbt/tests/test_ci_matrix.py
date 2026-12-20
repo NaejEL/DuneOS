@@ -33,6 +33,7 @@ EXPECTED = {
                        "esp32c3-devkitc-default", "esp32p4-devkitm-default",
                        "esp32s3-devkitc-default", "guition-jc4880p443c-default",
                        "kincony-a16-default", "m5stack-core-default",
+                       "m5stack-core-netram",
                        "t-embed-default", "t-embed-full", "t-embed-gfx",
                        "t-embed-recovery", "t-embed-release"],
     "build_profiles": ["cardputer-full", "guition-jc4880p443c-default",

@@ -57,7 +57,7 @@ steps:
     count: 20
     steps:
       - kind: run
-        command: start ap_smoke duneos-fix-test --open
+        command: run -b ap_smoke duneos-fix-test --open
       - kind: sleep
         seconds: 2
       - kind: run

@@ -152,7 +152,7 @@ def bring_up_violations(sources):
 
 
 def test_bring_up_has_one_caller_per_backend():
-    sources = {p: strip_comments(blob(p)) for p in git("ls-files", "--", "*.c").split() if not p.startswith("tests/")}
+    sources = {p: strip_comments(blob(p)) for p in git("ls-files", "--", "*.c").split() if not p.startswith(("tests/", "tools/netref/"))}
     assert set(BACKENDS) <= set(sources)
     assert bring_up_violations(sources) == []
     # The plain-ESP32 Ethernet HAL makes its own default event loop; each WiFi backend

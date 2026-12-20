@@ -97,6 +97,8 @@ typedef struct {
     int          sock_opens, sock_closes, iface_calls_with_sock;
     char         out[1024];
     size_t       used;
+    int          set_rc, set_calls, set_up_seen;
+    char         set_name[16];
 } fake_t;
 
 static int f_open(void *c)
@@ -149,10 +151,20 @@ static void f_out(void *c, const char *t)
     }
 }
 
+static int f_set_up(void *c, int sock, const char *name, bool up)
+{
+    fake_t *f = c;
+    (void)sock;
+    f->set_calls++;
+    f->set_up_seen = up;
+    strncpy(f->set_name, name, sizeof(f->set_name) - 1);
+    return f->set_rc;
+}
+
 static int run(fake_t *f, const char *only)
 {
     ifc_env_t env = { .ctx = f, .sock_open = f_open, .sock_close = f_close, .iface = f_iface,
-                      .default_route = f_route, .out = f_out };
+                      .default_route = f_route, .out = f_out, .set_up = f_set_up };
     f->out[0] = '\0';
     f->used = 0;
     return ifc_run(&env, only);
@@ -204,6 +216,60 @@ static void test_run_for_one_name(void)
     CHECK(strstr(f.out, "wlan0") == NULL);
 }
 
+
+static int parse(const char *a1, const char *a2, ifc_cmd_t *c)
+{
+    char *argv[4] = { "ifconfig", (char *)a1, (char *)a2, NULL };
+    int argc = a1 ? (a2 ? 3 : 2) : 1;
+    return ifc_parse(argc, argv, c);
+}
+
+static void test_the_argument_unit_accepts_up_and_down(void)
+{
+    ifc_cmd_t c;
+    CHECK_INT(parse(NULL, NULL, &c), 0);
+    CHECK_INT(c.act, IFC_LIST);
+    CHECK(c.name == NULL);
+    CHECK_INT(parse("wlan0", NULL, &c), 0);
+    CHECK_INT(c.act, IFC_LIST);
+    CHECK_STR(c.name, "wlan0");
+    CHECK_INT(parse("wlan0", "down", &c), 0);
+    CHECK_INT(c.act, IFC_SET_DOWN);
+    CHECK_STR(c.name, "wlan0");
+    CHECK_INT(parse("ap0", "up", &c), 0);
+    CHECK_INT(c.act, IFC_SET_UP);
+    CHECK_INT(parse("wlan0", "sideways", &c), 2);
+    char *many[5] = { "ifconfig", "wlan0", "down", "now", NULL };
+    CHECK_INT(ifc_parse(4, many, &c), 2);
+}
+
+static void test_down_and_up_reach_the_kernel_and_an_unknown_interface_fails(void)
+{
+    fake_t f = { .sock = 5, .n_ifaces = 2, .names = { "lo", "wlan0" } };
+    ifc_env_t env = { .ctx = &f, .sock_open = f_open, .sock_close = f_close, .iface = f_iface,
+                      .default_route = f_route, .out = f_out, .set_up = f_set_up };
+
+    CHECK_INT(ifc_run_set(&env, "wlan0", false), 0);
+    CHECK_INT(f.set_calls, 1);
+    CHECK_STR(f.set_name, "wlan0");
+    CHECK_INT(f.set_up_seen, 0);
+    CHECK_INT(ifc_run_set(&env, "wlan0", true), 0);
+    CHECK_INT(f.set_up_seen, 1);
+    CHECK_INT(f.sock_closes, 2);
+
+    f.out[0] = '\0';
+    f.used = 0;
+    CHECK_INT(ifc_run_set(&env, "nope0", false), 1);
+    CHECK_STR(f.out, "ifconfig: nope0: no such interface\r\n");
+    CHECK_INT(f.set_calls, 2);
+
+    f.out[0] = '\0';
+    f.used = 0;
+    f.set_rc = -1;
+    CHECK_INT(ifc_run_set(&env, "lo", false), 1);
+    CHECK_STR(f.out, "ifconfig: lo: operation not permitted\r\n");
+}
+
 int main(void)
 {
     test_run_without_a_network_layer_lists_nothing();
@@ -215,5 +281,7 @@ int main(void)
     test_loopback_and_no_mac();
     test_default_route_line();
     test_a_small_buffer_is_cut_and_terminated();
+    test_the_argument_unit_accepts_up_and_down();
+    test_down_and_up_reach_the_kernel_and_an_unknown_interface_fails();
     return t_report("test_netdev_ifconfig");
 }

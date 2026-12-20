@@ -222,7 +222,7 @@ int netdev_ioctl(int cmd, void *arg)
     }
 
     case DUNEOS_SIOCSIFFLAGS:
-        return -EOPNOTSUPP;
+        return netdev_set_admin(h, (r->u.flags & DUNEOS_IFF_UP) != 0);
     case DUNEOS_SIOCSIFADDR:
         if (r->u.in.sin_family != AF_INET_VALUE) return -EAFNOSUPPORT;
         return netdev_set_addr(h, r->u.in.sin_addr, in.mask ? in.mask : MASK_24);

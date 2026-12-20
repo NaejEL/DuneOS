@@ -14,5 +14,12 @@ bool duneos_net_stack_up(void);
 int duneos_sock_task_reap(const void *task);
 
 /* The supervisor, when it reaps the slot of pid: stops the soft-AP if that pid
- * started it, and does nothing for any other pid. */
+ * started it and drops the pid's hold on the radio, which is given back once no
+ * process, open /dev/raw80211 or administratively up interface needs it. Does
+ * nothing for a pid that never used WiFi. */
 void duneos_wifi_ap_reap(int pid);
+
+/* /dev/raw80211's open and close: an open descriptor holds the radio. acquire
+ * answers -ENODEV when the driver is not up (or going down). */
+int  duneos_wifi_raw_acquire(void);
+void duneos_wifi_raw_release(void);

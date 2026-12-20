@@ -164,6 +164,10 @@ idf_component_register(
 # error a mount returns, which is what the old component's ESP_LOG lines gave.
 target_compile_definitions(${COMPONENT_LIB} PRIVATE LFS_NO_DEBUG LFS_NO_WARN LFS_NO_ERROR)
 
+if(DUNEOS_NET_COUNTERS)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE NETMEM_LWIPSTATS=1)
+endif()
+
 # VFS-NATIVE-01 S1 (ADR 062): every libc file call reaches duneos_vfs. The vfs
 # component defines _open_r and the rest strongly (vfs_calls.c), so a second
 # strong definition would not link; --wrap sends each reference to

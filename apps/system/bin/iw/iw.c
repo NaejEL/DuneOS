@@ -4,6 +4,7 @@
  *   wifi scan                 scan via wifi_daemon, print visible networks
  *   wifi status               link state + ssid/rssi/ip
  *   wifi join <ssid> [psk]    remember psk in known.yaml, then connect
+ *   wifi join --temp <ssid>   connect to an open network for this session only
  *   wifi disconnect           drop the link (no auto-reconnect)
  *   wifi reconnect            re-enable auto-connect to best known network
  *
@@ -25,10 +26,12 @@
 #include "duneos/known_yaml.h"
 #include "duneos/wifi.h"
 
+#include "iw_join.h"
+
 /* Not exposed by the toolchain's headers under default feature macros. */
 extern int usleep(unsigned int usec);
 
-#define USAGE "usage: iw scan | status | join <ssid> [psk] | disconnect | reconnect"
+#define USAGE "usage: iw scan | status | join [--temp] <ssid> [psk] | disconnect | reconnect"
 
 #define NET_STATUS     "/tmp/net_status"
 #define WIFI_SCAN_PATH "/tmp/state/wifi_scan"
@@ -183,12 +186,8 @@ static int update_known(const char *ssid, const char *psk)
     return known_yaml_save(path, nets, n, fbuf, sizeof(fbuf));
 }
 
-static int cmd_join(const char *ssid, const char *psk)
+static int cmd_join(const char *ssid, const char *psk, const char *line)
 {
-    if (strlen(ssid) > 32) {
-        duneos_bin_err("iw", "ssid too long (max 32)");
-        return 1;
-    }
     if (psk) {
         int rc = update_known(ssid, psk);
         if (rc < 0) {
@@ -199,9 +198,13 @@ static int cmd_join(const char *ssid, const char *psk)
             return 1;
         }
     }
-    char cmd[64];
-    snprintf(cmd, sizeof(cmd), "JOIN %s", ssid);
-    return (send_cmd(cmd) == 0) ? 0 : 1;
+    return (send_cmd(line) == 0) ? 0 : 1;
+}
+
+/* Nothing here reads or writes known.yaml: the daemon forgets the network. */
+static int cmd_join_temp(const char *line)
+{
+    return (send_cmd(line) == 0) ? 0 : 1;
 }
 
 /* ---------------------------------------------------------------- main -- */
@@ -221,8 +224,14 @@ int app_main(void)
     if (strcmp(argv[1], "disconnect") == 0) return (send_cmd("DISCONNECT") == 0) ? 0 : 1;
     if (strcmp(argv[1], "reconnect") == 0)  return (send_cmd("RECONNECT") == 0) ? 0 : 1;
     if (strcmp(argv[1], "join") == 0) {
-        if (argc < 3) { out(USAGE "\n"); return 2; }
-        return cmd_join(argv[2], argc > 3 ? argv[3] : NULL);
+        iw_join_t j;
+        int rc = iw_join_parse(argc, argv, &j);
+        if (rc == IW_JOIN_USAGE) { out(USAGE "\n"); return 2; }
+        if (rc == IW_JOIN_TOO_LONG) {
+            duneos_bin_err("iw", "ssid too long (max 32)");
+            return 1;
+        }
+        return j.temp ? cmd_join_temp(j.cmd) : cmd_join(j.ssid, j.psk, j.cmd);
     }
 
     out(USAGE "\n");

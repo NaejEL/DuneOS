@@ -129,7 +129,10 @@ static void on_wifi_event(int event, void *ctx)
 
 int wifi_netif_attach(const uint8_t mac[6])
 {
-    if (s_attached) return 0;
+    if (s_attached) {
+        netdev_set_attached(s_h, true);
+        return 0;
+    }
 
     if (!s_connect_sem) {
         s_connect_sem = osal_sem_create_binary();
@@ -200,6 +203,18 @@ void wifi_netif_connect_abort(void)
     osal_critical_exit(&s_mux);
 }
 
+void wifi_netif_connect_cancel(void)
+{
+    bool signal = false;
+    osal_critical_enter(&s_mux);
+    if (s_connecting && s_connect_result == WIFI_CONNECT_NONE) {
+        s_connect_result = WIFI_CONNECT_CANCELED;
+        signal = true;
+    }
+    osal_critical_exit(&s_mux);
+    if (signal) osal_sem_give(s_connect_sem);
+}
+
 wifi_connect_result_t wifi_netif_connect_wait(uint32_t timeout_ms)
 {
     uint32_t to = (timeout_ms == 0) ? OSAL_WAIT_FOREVER : timeout_ms;
@@ -246,4 +261,9 @@ void wifi_netif_down(void)
     memcpy(mac, s_info.mac, sizeof(mac));
     memset(&s_info, 0, sizeof(s_info));
     memcpy(s_info.mac, mac, sizeof(mac));
+}
+
+void wifi_netif_detach(void)
+{
+    if (s_attached) netdev_set_attached(s_h, false);
 }

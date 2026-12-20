@@ -109,3 +109,53 @@ int ifc_run(const ifc_env_t *e, const char *only)
     if (sock >= 0) e->sock_close(e->ctx, sock);
     return 0;
 }
+
+int ifc_parse(int argc, char *const argv[], ifc_cmd_t *out)
+{
+    out->act  = IFC_LIST;
+    out->name = NULL;
+    if (argc <= 1) return 0;
+    out->name = argv[1];
+    if (argc == 2) return 0;
+    if (argc != 3) return 2;
+    if (strcmp(argv[2], "up") == 0) out->act = IFC_SET_UP;
+    else if (strcmp(argv[2], "down") == 0) out->act = IFC_SET_DOWN;
+    else return 2;
+    return 0;
+}
+
+static const char *errno_name(int e)
+{
+    switch (e) {
+    case 1:   return "operation not permitted";
+    case 19:  return "no such device";
+    case 95:  return "not supported";
+    default:  return "refused";
+    }
+}
+
+int ifc_run_set(const ifc_env_t *e, const char *name, bool up)
+{
+    const int sock = e->sock_open(e->ctx);
+    bool found = false;
+    ifc_view_t v;
+    for (int i = 0; sock >= 0 && e->iface(e->ctx, i, sock, &v); i++)
+        if (strcmp(name, v.name) == 0) found = true;
+
+    char buf[160];
+    int status = 0;
+    if (!found) {
+        snprintf(buf, sizeof(buf), "ifconfig: %s: no such interface\r\n", name);
+        e->out(e->ctx, buf);
+        status = 1;
+    } else {
+        int rc = e->set_up ? e->set_up(e->ctx, sock, name, up) : -95;
+        if (rc != 0) {
+            snprintf(buf, sizeof(buf), "ifconfig: %s: %s\r\n", name, errno_name(-rc));
+            e->out(e->ctx, buf);
+            status = 1;
+        }
+    }
+    if (sock >= 0) e->sock_close(e->ctx, sock);
+    return status;
+}
