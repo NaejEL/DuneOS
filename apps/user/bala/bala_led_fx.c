@@ -4,4 +4,4 @@
 
 #define LED_FX_SUBSET ((1u << LED_FX_SOLID) | (1u << LED_FX_BREATHE) | (1u << LED_FX_LEVEL) | (1u << LED_FX_STATUS))
 
-#include "../../../sdk/led/led_fx.c"
+#include "../../../lib/ledfx/led_fx.c"

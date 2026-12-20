@@ -1,6 +1,7 @@
 # LED-RING-01 board run on the T-Embed (the board whose strip is a ring around the knob):
 #   python3 tools/dbt.py shell script tests/board/ledring.yaml --usb 3-4 --log run.log
-# The CardPuter has no ring: `run ledbench ring` there prints `ledring absent` and exits 0.
+# The CardPuter has no ring and runs tests/board/ledring-absent.yaml instead (`run ledbench ring` there
+# prints `ledring absent` and exits 0).
 # Needs leds and ledbench on the card (*-full profile). Every step goes through `run`, which also
 # searches /sd/apps. ledbench injects the knob through INPUT_INJECT_EVENT, so the carousel behind
 # it scrolls while this runs; the turns net to zero and no press is injected (it would launch an

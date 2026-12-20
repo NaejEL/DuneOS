@@ -46256,6 +46256,7 @@
    "tests/board/bala-headless.yaml",
    "tests/board/guition-audio.yaml",
    "tests/board/led-m5.yaml",
+   "tests/board/ledring-absent.yaml",
    "tests/board/ledring.yaml",
    "tests/board/ledstrip.yaml",
    "tests/board/m5core-01.yaml",

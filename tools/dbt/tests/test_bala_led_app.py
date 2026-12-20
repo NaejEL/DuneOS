@@ -143,9 +143,9 @@ def test_the_unit_has_no_io_and_no_way_to_change_the_motors():
 
 def test_the_app_links_four_effects_not_the_whole_engine():
     manifest = yaml.safe_load(_blob(f"{BALA}/duneos.yaml"))
-    assert "$SDK/led/led_fx.c" not in manifest["sources"]
+    assert "$ROOT/lib/ledfx/led_fx.c" not in manifest["sources"]
     text = _strip(_blob(f"{BALA}/bala_led_fx.c"))
-    assert '#include "../../../sdk/led/led_fx.c"' in text
+    assert '#include "../../../lib/ledfx/led_fx.c"' in text
     assert set(re.findall(r"LED_FX_[A-Z_]+", text.split("#define LED_FX_SUBSET")[1].split("\n")[0])) == {
         "LED_FX_SOLID", "LED_FX_BREATHE", "LED_FX_LEVEL", "LED_FX_STATUS"}
     used = set(re.findall(r"LED_FX_[A-Z_]+", _strip(_blob(f"{BALA}/bala_led.c"))))
@@ -192,7 +192,7 @@ def test_bala_declares_the_strip_as_optional():
     assert manifest["requires"] == {"imu": True}
     assert manifest["heap_size"] == 32768
     assert manifest["permissions"] & 1                       # GPIO
-    assert "$SDK/led/led_fx.c" not in manifest["sources"]        # bala_led_fx.c builds it, four effects only
+    assert "$ROOT/lib/ledfx/led_fx.c" not in manifest["sources"]        # bala_led_fx.c builds it, four effects only
     assert "$SDK/led/led_strip.c" not in manifest["sources"]
 
 

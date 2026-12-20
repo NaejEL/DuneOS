@@ -38,6 +38,7 @@ apps_flash:
   - tetris
   - waves
   - hello_world
+  - test_share
   - test_fb
   - wifi_daemon
   - iw

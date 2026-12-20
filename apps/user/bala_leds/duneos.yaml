@@ -26,13 +26,13 @@ sources:
   - $ROOT/apps/user/bala/bala_model.c
   - $ROOT/apps/user/bala/bala_frame.c
   - $ROOT/apps/user/bala/bala_trick.c
-  - $SDK/led/led_blend.c
-  - $SDK/led/led_color.c
-  - $SDK/led/led_gradient.c
-  - $SDK/led/led_math.c
-  - $SDK/led/led_noise.c
+  - $ROOT/lib/ledfx/led_blend.c
+  - $ROOT/lib/ledfx/led_color.c
+  - $ROOT/lib/ledfx/led_gradient.c
+  - $ROOT/lib/ledfx/led_math.c
+  - $ROOT/lib/ledfx/led_noise.c
   - $SDK/led/led_output.c
-  - $SDK/led/led_tables.c
+  - $ROOT/lib/ledfx/led_tables.c
   - $ROOT/lib/ledstrip/ledstrip_core.c
   - $SDK/control/control.c
   - $SDK/motor/libm5bala.c
