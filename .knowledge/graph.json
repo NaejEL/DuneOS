@@ -35001,6 +35001,11 @@
    "src": "tools/dbt/kernel.py"
   },
   {
+   "count": 2,
+   "dst": "check_build_sdkconfig",
+   "src": "tools/dbt/kernel.py"
+  },
+  {
    "count": 1,
    "dst": "find_toolchain_root",
    "src": "tools/dbt/kernel.py"

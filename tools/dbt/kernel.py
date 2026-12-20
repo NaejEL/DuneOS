@@ -7,11 +7,14 @@ board (pico-sdk plugin) works without changing this file.
 import functools
 import os
 import sys
+from pathlib import Path
 
 from . import board_reset, serial_ports
 from .builddir import kernel_build_dir, kernel_sdkconfig, legacy_notice
 from .constants import DUNEOS_ROOT
 from .sdkconfig_check import enforce as enforce_sdkconfig
+from .sdkconfig_check import (check_build_sdkconfig, declared_config, default_sources,
+                              format_conflicts)
 from .setup import ensure_board, ensure_port, run_bspgen, _msg
 from .toolchain import get_board_plugin
 
@@ -64,6 +67,15 @@ def net_tune_overlay(name: str, root=DUNEOS_ROOT) -> tuple[str, dict[str, str]]:
 
 
 _OVERLAY_ENV = (NO_PSRAM_EXEC_ENV, NET_TUNE_PROBE_ENV, NET_TUNE_ENV)
+
+
+def _enforce_net_tune(board: str, sdkconfig, extra: list) -> None:
+    tuned = declared_config(extra)
+    conflicts = [c for c in check_build_sdkconfig(board, sdkconfig, extra)
+                 if c[0] not in tuned]
+    if conflicts:
+        print(format_conflicts(conflicts, Path(sdkconfig), default_sources(board, extra)))
+        raise SystemExit(1)
 
 
 def _overlay_env(fn):
@@ -154,7 +166,11 @@ def cmd_flash_kernel(args) -> None:
     # 3b. A cached sdkconfig outranks the freshly generated fragment, silently.
     # Checked before the flash path too, not just the build: --flash-only reuses
     # a binary whose Kconfig may already be the stale one.
-    if extra:
+    # A tuning knob Kconfig refused is kept clamped in the variant's sdkconfig by
+    # design (docs/dev/network-memory.md), so the overlay's own symbols are exempt.
+    if net_tune:
+        _enforce_net_tune(board, sdkconfig, extra)
+    elif extra:
         enforce_sdkconfig(board, sdkconfig, extra_sources=extra)
     else:
         enforce_sdkconfig(board, sdkconfig)
