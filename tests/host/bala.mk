@@ -2,11 +2,12 @@
 # Included by the Makefile; `make run-<suite>` builds and runs one.
 
 BALA_DIR := $(ROOT)/apps/user/bala
-BALA_INC := -I$(BALA_DIR) -I$(ROOT)/sdk/control/include
+BALA_OFF := $(BALA_DIR)/offline
+BALA_INC := -I$(BALA_DIR) -I$(BALA_OFF) -I$(ROOT)/sdk/control/include
 CONTROL  := $(ROOT)/sdk/control/control.c
 BALA_CORE := $(BALA_DIR)/bala_ctrl.c $(BALA_DIR)/bala_est.c $(BALA_DIR)/bala_model.c \
              $(BALA_DIR)/bala_frame.c $(BALA_DIR)/bala_trick.c
-BALA_HDRS := $(wildcard $(BALA_DIR)/*.h) $(ROOT)/sdk/control/include/duneos/control.h tassert.h
+BALA_HDRS := $(wildcard $(BALA_DIR)/*.h) $(wildcard $(BALA_OFF)/*.h) $(ROOT)/sdk/control/include/duneos/control.h tassert.h
 
 test_m5bala: test_m5bala.c $(ROOT)/sdk/motor/libm5bala.c $(ROOT)/sdk/motor/include/duneos/m5bala.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/motor/include -I$(ROOT)/sdk/i2c/include \
@@ -30,8 +31,8 @@ test_bala_log: test_bala_log.c $(BALA_DIR)/bala_log.c $(BALA_CORE) $(CONTROL) $(
 test_bala_cli: test_bala_cli.c $(BALA_DIR)/bala_cli.c $(BALA_CORE) $(BALA_DIR)/bala_log.c $(CONTROL) $(BALA_HDRS)
 	$(CC) $(CFLAGS) $(BALA_INC) test_bala_cli.c $(BALA_DIR)/bala_cli.c $(BALA_DIR)/bala_log.c $(BALA_CORE) $(CONTROL) -lm -o $@
 
-test_bala_ident: test_bala_ident.c $(BALA_DIR)/bala_ident.c $(BALA_DIR)/bala_model.c $(CONTROL) $(BALA_HDRS)
-	$(CC) $(CFLAGS) $(BALA_INC) test_bala_ident.c $(BALA_DIR)/bala_ident.c $(BALA_DIR)/bala_model.c $(CONTROL) -lm -o $@
+test_bala_ident: test_bala_ident.c $(BALA_OFF)/bala_ident.c $(BALA_DIR)/bala_model.c $(CONTROL) $(BALA_HDRS)
+	$(CC) $(CFLAGS) $(BALA_INC) test_bala_ident.c $(BALA_OFF)/bala_ident.c $(BALA_DIR)/bala_model.c $(CONTROL) -lm -o $@
 
 test_bala_safe: test_bala_safe.c $(ROOT)/apps/system/bala_safe/bala_safe_core.c $(ROOT)/apps/system/bala_safe/bala_safe_core.h \
                 $(ROOT)/sdk/motor/libm5bala.c tassert.h

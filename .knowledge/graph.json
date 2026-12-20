@@ -2012,46 +2012,6 @@
   },
   {
    "count": 1,
-   "dst": "bala_ident_apply_length",
-   "src": "apps/user/bala/bala_ident.c"
-  },
-  {
-   "count": 1,
-   "dst": "bala_ident_from_growth",
-   "src": "apps/user/bala/bala_ident.c"
-  },
-  {
-   "count": 1,
-   "dst": "bala_ident_from_swing",
-   "src": "apps/user/bala/bala_ident.c"
-  },
-  {
-   "count": 1,
-   "dst": "bala_ident_growth_rate",
-   "src": "apps/user/bala/bala_ident.c"
-  },
-  {
-   "count": 1,
-   "dst": "bala_ident_apply_length",
-   "src": "apps/user/bala/bala_ident.h"
-  },
-  {
-   "count": 1,
-   "dst": "bala_ident_from_growth",
-   "src": "apps/user/bala/bala_ident.h"
-  },
-  {
-   "count": 1,
-   "dst": "bala_ident_from_swing",
-   "src": "apps/user/bala/bala_ident.h"
-  },
-  {
-   "count": 1,
-   "dst": "bala_ident_growth_rate",
-   "src": "apps/user/bala/bala_ident.h"
-  },
-  {
-   "count": 1,
    "dst": "bala_rec_csv_header",
    "src": "apps/user/bala/bala_log.c"
   },
@@ -2314,6 +2274,46 @@
    "count": 1,
    "dst": "ui_action_menu_draw",
    "src": "apps/user/bala/duneos.yaml"
+  },
+  {
+   "count": 1,
+   "dst": "bala_ident_apply_length",
+   "src": "apps/user/bala/offline/bala_ident.c"
+  },
+  {
+   "count": 1,
+   "dst": "bala_ident_from_growth",
+   "src": "apps/user/bala/offline/bala_ident.c"
+  },
+  {
+   "count": 1,
+   "dst": "bala_ident_from_swing",
+   "src": "apps/user/bala/offline/bala_ident.c"
+  },
+  {
+   "count": 1,
+   "dst": "bala_ident_growth_rate",
+   "src": "apps/user/bala/offline/bala_ident.c"
+  },
+  {
+   "count": 1,
+   "dst": "bala_ident_apply_length",
+   "src": "apps/user/bala/offline/bala_ident.h"
+  },
+  {
+   "count": 1,
+   "dst": "bala_ident_from_growth",
+   "src": "apps/user/bala/offline/bala_ident.h"
+  },
+  {
+   "count": 1,
+   "dst": "bala_ident_from_swing",
+   "src": "apps/user/bala/offline/bala_ident.h"
+  },
+  {
+   "count": 1,
+   "dst": "bala_ident_growth_rate",
+   "src": "apps/user/bala/offline/bala_ident.h"
   },
   {
    "count": 3,
@@ -11407,11 +11407,6 @@
   },
   {
    "count": 1,
-   "dst": "display_col_offset",
-   "src": "kernel/duneos_kernel/src/board_info.h"
-  },
-  {
-   "count": 1,
    "dst": "duneos_cappool_lend",
    "src": "kernel/duneos_kernel/src/captured_pool.c"
   },
@@ -12117,11 +12112,6 @@
   },
   {
    "count": 1,
-   "dst": "companion_get_info",
-   "src": "kernel/duneos_kernel/src/drivers/companion/companion_core.c"
-  },
-  {
-   "count": 1,
    "dst": "companion_version_format",
    "src": "kernel/duneos_kernel/src/drivers/companion/companion_core.c"
   },
@@ -12212,11 +12202,6 @@
   },
   {
    "count": 1,
-   "dst": "companion_get_info",
-   "src": "kernel/duneos_kernel/src/drivers/companion/companion_core.h"
-  },
-  {
-   "count": 1,
    "dst": "COMPANION_GET_INFO",
    "src": "kernel/duneos_kernel/src/drivers/companion/drv_companion.c"
   },
@@ -12278,11 +12263,6 @@
   {
    "count": 2,
    "dst": "companion_dev_write",
-   "src": "kernel/duneos_kernel/src/drivers/companion/drv_companion.c"
-  },
-  {
-   "count": 1,
-   "dst": "companion_get_info",
    "src": "kernel/duneos_kernel/src/drivers/companion/drv_companion.c"
   },
   {
@@ -27006,11 +26986,6 @@
    "src": "tests/host/test_board_info.c"
   },
   {
-   "count": 1,
-   "dst": "display_col_offset",
-   "src": "tests/host/test_board_info.c"
-  },
-  {
    "count": 2,
    "dst": "test_a_dsi_panel_prints_its_size_and_no_spi_line",
    "src": "tests/host/test_board_info.c"
@@ -27793,11 +27768,6 @@
   {
    "count": 3,
    "dst": "companion_activate_needed",
-   "src": "tests/host/test_companion.c"
-  },
-  {
-   "count": 6,
-   "dst": "companion_get_info",
    "src": "tests/host/test_companion.c"
   },
   {
@@ -36361,11 +36331,6 @@
    "src": "tools/dbt/board_facts.py"
   },
   {
-   "count": 1,
-   "dst": "display_col_offset",
-   "src": "tools/dbt/board_facts.py"
-  },
-  {
    "count": 2,
    "dst": "display_in_userspace",
    "src": "tools/dbt/board_facts.py"
@@ -36463,11 +36428,6 @@
   {
    "count": 3,
    "dst": "_check_taper_agrees_with_charger",
-   "src": "tools/dbt/boardgen.py"
-  },
-  {
-   "count": 1,
-   "dst": "display_col_offset",
    "src": "tools/dbt/boardgen.py"
   },
   {
@@ -38502,6 +38462,11 @@
   },
   {
    "count": 1,
+   "dst": "test_launcher_is_stopped_before_bala_and_the_telemetry_file_exists_before_it_runs",
+   "src": "tools/dbt/tests/test_bala_board_scripts.py"
+  },
+  {
+   "count": 1,
    "dst": "test_no_board_script_can_enable_the_motors",
    "src": "tools/dbt/tests/test_bala_board_scripts.py"
   },
@@ -38523,6 +38488,11 @@
   {
    "count": 1,
    "dst": "test_the_headless_script_parses_and_covers_h1_to_h8",
+   "src": "tools/dbt/tests/test_bala_board_scripts.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_identification_code_is_not_in_the_device_image",
    "src": "tools/dbt/tests/test_bala_board_scripts.py"
   },
   {
@@ -51171,11 +51141,6 @@
    "src": "tools/duneos-bspgen.py"
   },
   {
-   "count": 1,
-   "dst": "display_col_offset",
-   "src": "tools/duneos-bspgen.py"
-  },
-  {
    "count": 2,
    "dst": "generate_input_topology",
    "src": "tools/duneos-bspgen.py"
@@ -51582,8 +51547,6 @@
    "apps/user/bala/bala_gains.h",
    "apps/user/bala/bala_hw.c",
    "apps/user/bala/bala_hw.h",
-   "apps/user/bala/bala_ident.c",
-   "apps/user/bala/bala_ident.h",
    "apps/user/bala/bala_keys.c",
    "apps/user/bala/bala_keys.h",
    "apps/user/bala/bala_log.c",
@@ -51598,6 +51561,8 @@
    "apps/user/bala/bala_ui.h",
    "apps/user/bala/duneos.yaml",
    "apps/user/bala/icon.svg",
+   "apps/user/bala/offline/bala_ident.c",
+   "apps/user/bala/offline/bala_ident.h",
    "apps/user/bqinfo/bqinfo.c",
    "apps/user/bqinfo/duneos.yaml",
    "apps/user/bqprov/bqprov.c",
@@ -54122,7 +54087,6 @@
    "companion_dev_ioctl",
    "companion_dev_open",
    "companion_dev_write",
-   "companion_get_info",
    "companion_verdict_name",
    "companion_version_cmp",
    "companion_version_format",
@@ -54134,7 +54098,6 @@
    "devfs_wait_readable",
    "device_catalogue_json",
    "dhcpserver_include_violations",
-   "display_col_offset",
    "display_in_userspace",
    "double_click_validate",
    "drv_backlight_register",
@@ -56420,6 +56383,7 @@
    "test_launch_policy_keeping_returns_no_silent_enomem",
    "test_launch_proceeds_when_nothing_was_due_or_a_block_came",
    "test_launchable_is_a_known_field_so_it_does_not_warn",
+   "test_launcher_is_stopped_before_bala_and_the_telemetry_file_exists_before_it_runs",
    "test_launchers_write_args_first_and_return_before_spawning",
    "test_layout_is_frozen",
    "test_leading_space_is_dropped",
@@ -57645,6 +57609,7 @@
    "test_the_i2cscope_scenario_agrees_with_the_backend",
    "test_the_icon_exists_with_its_svg",
    "test_the_icons_02_launcher_fails_with_a_whole_section_buffer",
+   "test_the_identification_code_is_not_in_the_device_image",
    "test_the_idf_environment_keeps_its_own_variables",
    "test_the_idle_tick_presents_the_top_bar_it_repainted",
    "test_the_image_check_catches_a_wrong_chip_version_or_size",

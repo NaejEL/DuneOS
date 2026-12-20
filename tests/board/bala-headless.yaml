@@ -24,6 +24,17 @@ steps:
   - kind: sleep
     seconds: 8
 
+  # H3 baseline. The launcher is still up, so this `free` is the one H6 compares against.
+  - kind: run
+    command: free
+    status: 0
+
+  # bala's code (35 KB) does not fit in the exec pool beside the launcher (largest free
+  # extent 24 KB), so the launcher is stopped for the whole bala session and restarted at H6.
+  - kind: run
+    command: stop launcher
+    status: any
+
   # H1
   - kind: run
     command: bala probe
@@ -40,13 +51,12 @@ steps:
     expect:
       - 'cycle_us mean=\d+ max=([0-4]\d{0,3}|5000)\b'
 
-  # H3
+  # H3. /tmp/bala.txt is created here, while the heap is free: once bala holds its 32 KiB pool
+  # a new /tmp file is refused (ADR 034, the reserve), but an existing one keeps its first
+  # chunk across the app's O_TRUNC.
   - kind: run
-    command: free
+    command: echo ready > /tmp/bala.txt
     status: 0
-  - kind: run
-    command: stop launcher
-    status: any
   - kind: run
     command: run -b bala
     status: 0

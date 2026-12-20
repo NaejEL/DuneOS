@@ -18,6 +18,10 @@ every launch. The first seconds are a calibration of the gyro: keep the robot st
 100 ms (acceleration, rotation rate, tilt, wheel counts, heading), which is how you check
 the signs by hand with the motors off. `bala probe --timing <n>` measures the control cycle.
 
+The app's code is about 35 KB, more than the launcher leaves free in the code pool on the
+Core. Run `stop launcher` first and `start launcher` when you are done, for `bala` and for
+`bala probe` alike.
+
 ## Enabling the motors
 
 Two steps, both on the device, by a person:
@@ -84,5 +88,8 @@ or when the board is reset.
 
 While running, `/tmp/bala.txt` holds one line: mode, motors, tilt, trim, heading,
 position, speed, both outputs, the longest control cycle, overruns, I2C errors and the
-calibration. After a fall or a fault, the last two seconds are written to
+calibration. The file has to exist before `bala` starts, because the app holds a large
+memory pool and `/tmp` refuses to create a new file when memory is that low: run
+`echo ready > /tmp/bala.txt` first (the app tells you on screen when it cannot write it).
+After a fall or a fault, the last two seconds are written to
 `/sd/bala/fault-<n>.csv` when an SD card is mounted.

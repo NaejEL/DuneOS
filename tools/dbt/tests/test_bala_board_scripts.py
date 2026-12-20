@@ -179,3 +179,16 @@ def test_the_runner_accepts_a_good_transcript_of_h4_h5_and_h7(tmp_path):
     for step in h7:
         assert _judge(step, "I (700) bala_safe: base zeroed\n") is None
     assert _judge(h5, "I (900) boot: start\n") is not None
+
+
+def test_launcher_is_stopped_before_bala_and_the_telemetry_file_exists_before_it_runs(tmp_path):
+    cmds = [s["command"] for s in _parse_headless(tmp_path) if s["kind"] == "run"]
+    first_bala = next(i for i, c in enumerate(cmds) if c.startswith("bala "))
+    assert cmds.index("stop launcher") < first_bala
+    assert cmds.index("free") < cmds.index("stop launcher")
+    assert cmds.index("echo ready > /tmp/bala.txt") < cmds.index("run -b bala")
+
+
+def test_the_identification_code_is_not_in_the_device_image():
+    files = _git("ls-files", "apps/user/bala").splitlines()
+    assert not [f for f in files if "/" not in f[len("apps/user/bala/"):] and "bala_ident" in f]

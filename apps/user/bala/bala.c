@@ -111,15 +111,16 @@ static const char *save_conf(const bala_run_snap_t *s)
     return "settings saved";
 }
 
-static void write_telemetry(const bala_run_snap_t *s)
+static bool write_telemetry(const bala_run_snap_t *s)
 {
     char line[BALA_LOG_LINE_MAX];
     int n = bala_log_line(&s->s, line, sizeof(line));
-    if (n <= 0) return;
+    if (n <= 0) return true;
     int fd = open(TELEMETRY_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (fd < 0) return;
-    (void)write(fd, line, (size_t)n);
+    if (fd < 0) return false;
+    int w = (int)write(fd, line, (size_t)n);
     close(fd);
+    return w == n;
 }
 
 static const char *dump_recorder(void)
@@ -315,7 +316,7 @@ void app_main(void)
     bala_ui_main(&s_ui, &snap, 0, true);
     uint32_t last_tel = 0;
     bala_mode_t prev_mode = snap.s.mode;
-    bool wheel_shown = false, gains_shown = false;
+    bool wheel_shown = false, gains_shown = false, tel_failed = false;
 
     for (;;) {
         if (s_term) leave("stop", 0, NULL);
@@ -368,7 +369,10 @@ void app_main(void)
         }
         if (now_ms - last_tel >= TELEMETRY_MS) {
             last_tel = now_ms;
-            write_telemetry(&snap);
+            if (!write_telemetry(&snap) && !tel_failed) {
+                tel_failed = true;
+                set_status("no /tmp/bala.txt: create it first");
+            }
         }
     }
 }
