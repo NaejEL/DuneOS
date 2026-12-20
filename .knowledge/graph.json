@@ -24396,6 +24396,21 @@
    "src": "specs/SPEC-reset-01-usb-touch-recovery.md"
   },
   {
+   "count": 2,
+   "dst": "test_no_tracked_file_exceeds_the_size_bound",
+   "src": "specs/SPEC-roadmap-split-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_roadmap_no_longer_owes_magic01",
+   "src": "specs/SPEC-roadmap-split-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_roadmap_targets_pse52_plus_extensions",
+   "src": "specs/SPEC-roadmap-split-01.md"
+  },
+  {
    "count": 1,
    "dst": "CapabilityNotApplicable",
    "src": "specs/SPEC-safe-01-recovery-console.md"
@@ -53078,6 +53093,7 @@
    "specs/SPEC-req-01-manifest-requires.md",
    "specs/SPEC-req-02-keyboard-marker.md",
    "specs/SPEC-reset-01-usb-touch-recovery.md",
+   "specs/SPEC-roadmap-split-01.md",
    "specs/SPEC-safe-01-recovery-console.md",
    "specs/SPEC-script-01.md",
    "specs/SPEC-script-04.md",
