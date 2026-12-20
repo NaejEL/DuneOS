@@ -370,7 +370,7 @@ def test_the_docs_are_wired_in():
 
 
 def test_the_roadmap_targets_pse52_plus_extensions():
-    roadmap = blob("ROADMAP.md")
+    roadmap = blob("project/roadmap/workstreams.md")
     assert "PSE51/PSE52 interface" not in roadmap
     lines = roadmap.splitlines()
     target = next(l for l in lines if l.startswith("The target is a **named"))

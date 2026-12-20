@@ -1,6 +1,6 @@
 # Roadmap — the pocket multitool and the app collection
 
-Sections 6bis and 6ter (app layer) of the former single-file `ROADMAP.md`, moved verbatim by ROADMAP-SPLIT-01. The headings stay in [`ROADMAP.md`](../../ROADMAP.md) as stubs.
+Sections 6bis and 6ter (app layer) of the former single-file `ROADMAP.md`, moved verbatim by ROADMAP-SPLIT-01. The front page [`ROADMAP.md`](../../ROADMAP.md) links here.
 
 ## 6bis. The pocket multitool — Flipper-class firmware on the T-Embed 🟣 MILESTONE
 

@@ -237,51 +237,6 @@
   },
   {
    "count": 1,
-   "dst": "CONFIG_DUNEOS_MTP_WRITE_BUF",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 2,
-   "dst": "DUNEOS_VERSION_STRING",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_netif_wait_ip",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_supervisor_arena_alloc",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_vfs_mount_flash",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_vfs_path_busy",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_vfs_provision_flash",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_wifi_ap_start",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
-   "dst": "vApplicationStackOverflowHook",
-   "src": "ROADMAP.md"
-  },
-  {
-   "count": 1,
    "dst": "AMBIENT_BATTERY_PATH",
    "src": "apps/system/battery_daemon/battery_daemon.c"
   },
@@ -14966,12 +14921,12 @@
    "src": "platform/esp_idf/duneos_entry/vfs_esp.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "DUNEOS_VERSION_STRING",
    "src": "project/legacy-audit.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "duneos_supervisor_arena_alloc",
    "src": "project/legacy-audit.md"
   },
@@ -15087,56 +15042,6 @@
   },
   {
    "count": 1,
-   "dst": "CAPABILITY_TO_BLOCKS",
-   "src": "project/roadmap-closed.md"
-  },
-  {
-   "count": 3,
-   "dst": "DUNEOS_DRIVER_REGISTER",
-   "src": "project/roadmap-closed.md"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_MAX_REGISTERED_DRIVERS",
-   "src": "project/roadmap-closed.md"
-  },
-  {
-   "count": 2,
-   "dst": "_duneos_driver_record",
-   "src": "project/roadmap-closed.md"
-  },
-  {
-   "count": 2,
-   "dst": "duneos_drivers_run_init",
-   "src": "project/roadmap-closed.md"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_hal_monotonic_us",
-   "src": "project/roadmap-closed.md"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_loader_run_captured",
-   "src": "project/roadmap-closed.md"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_supervisor_captured_active",
-   "src": "project/roadmap-closed.md"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_symbol_table_get",
-   "src": "project/roadmap-closed.md"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_sys_free_heap",
-   "src": "project/roadmap-closed.md"
-  },
-  {
-   "count": 1,
    "dst": "ESP_ERR_INVALID_STATE",
    "src": "project/roadmap/apps.md"
   },
@@ -15201,6 +15106,11 @@
    "src": "project/roadmap/apps.md"
   },
   {
+   "count": 1,
+   "dst": "CAPABILITY_TO_BLOCKS",
+   "src": "project/roadmap/delivered.md"
+  },
+  {
    "count": 2,
    "dst": "DUNEOS_BATTERY_GAUGE_ADDR",
    "src": "project/roadmap/delivered.md"
@@ -15211,13 +15121,23 @@
    "src": "project/roadmap/delivered.md"
   },
   {
-   "count": 1,
+   "count": 4,
    "dst": "DUNEOS_DRIVER_REGISTER",
    "src": "project/roadmap/delivered.md"
   },
   {
    "count": 1,
+   "dst": "DUNEOS_MAX_REGISTERED_DRIVERS",
+   "src": "project/roadmap/delivered.md"
+  },
+  {
+   "count": 1,
    "dst": "SDCTL_STATE_UNMOUNTABLE",
+   "src": "project/roadmap/delivered.md"
+  },
+  {
+   "count": 2,
+   "dst": "_duneos_driver_record",
    "src": "project/roadmap/delivered.md"
   },
   {
@@ -15231,13 +15151,33 @@
    "src": "project/roadmap/delivered.md"
   },
   {
+   "count": 2,
+   "dst": "duneos_drivers_run_init",
+   "src": "project/roadmap/delivered.md"
+  },
+  {
    "count": 1,
    "dst": "duneos_hal_adc_read_mv",
    "src": "project/roadmap/delivered.md"
   },
   {
    "count": 1,
+   "dst": "duneos_hal_monotonic_us",
+   "src": "project/roadmap/delivered.md"
+  },
+  {
+   "count": 1,
    "dst": "duneos_image_blit_dr",
+   "src": "project/roadmap/delivered.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_loader_run_captured",
+   "src": "project/roadmap/delivered.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_captured_active",
    "src": "project/roadmap/delivered.md"
   },
   {
@@ -15257,6 +15197,16 @@
   },
   {
    "count": 1,
+   "dst": "duneos_symbol_table_get",
+   "src": "project/roadmap/delivered.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_sys_free_heap",
+   "src": "project/roadmap/delivered.md"
+  },
+  {
+   "count": 1,
    "dst": "shell_open_above_stdio",
    "src": "project/roadmap/delivered.md"
   },
@@ -15264,6 +15214,21 @@
    "count": 1,
    "dst": "vApplicationStackOverflowHook",
    "src": "project/roadmap/delivered.md"
+  },
+  {
+   "count": 1,
+   "dst": "CONFIG_DUNEOS_MTP_WRITE_BUF",
+   "src": "project/roadmap/milestone-xtensa.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_VERSION_STRING",
+   "src": "project/roadmap/milestone-xtensa.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_vfs_path_busy",
+   "src": "project/roadmap/milestone-xtensa.md"
   },
   {
    "count": 1,
@@ -15299,6 +15264,21 @@
    "count": 1,
    "dst": "write_toolchain_path_marker",
    "src": "project/roadmap/platform.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_vfs_mount_flash",
+   "src": "project/roadmap/workstreams.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_vfs_provision_flash",
+   "src": "project/roadmap/workstreams.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_wifi_ap_start",
+   "src": "project/roadmap/workstreams.md"
   },
   {
    "count": 3,
@@ -47155,11 +47135,13 @@
    "project/port-inventory.md",
    "project/psram-app-exec-study.md",
    "project/roadmap-archive.md",
-   "project/roadmap-closed.md",
    "project/roadmap/apps.md",
    "project/roadmap/board-runs-passed.md",
+   "project/roadmap/board-runs-pending.md",
    "project/roadmap/delivered.md",
+   "project/roadmap/milestone-xtensa.md",
    "project/roadmap/platform.md",
+   "project/roadmap/workstreams.md",
    "project/wifi-blob-inventory.md",
    "pytest.ini",
    "sdk/app/include/duneos/appmeta.h",

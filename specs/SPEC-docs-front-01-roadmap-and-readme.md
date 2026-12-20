@@ -1,9 +1,10 @@
-Status: APPROVED (orchestrator, owner complaint 2026-12-20; owner correction of 2026-12-20: no new tests)
+Status: DELIVERED
 Blocking questions: none
 Priority: 1
 Depends on: none. Base origin/main `1be2eef9` (PR #276). If NET-RAM-03, LED-02, LED-RING-01 or BALA-02 merge first, Now and Next show the state on the PR day.
 Delivered when: the verifier approves AC1-AC14. No board run: nothing is built or linked differently.
 Files scope: specs/SPEC-docs-front-01-roadmap-and-readme.md, ROADMAP.md, README.md, CLAUDE.md, project/roadmap/**, project/roadmap-closed.md, project/legacy-audit.md, project/psram-app-exec-study.md, docs/index.md, docs/user/what-is-duneos.md, mkdocs.yml, tools/dbt/magic.py, tools/dbt/tests/test_posix_inventory.py, tools/dbt/tests/test_magic_literals.py, tools/dbt/tests/test_net_ram_tune_and_rules.py, tools/dbt/tests/test_roadmap_split.py, tests/board/posix-05-06.yaml, .claude/agents/factory-builder.md, CHANGELOG.md, .knowledge/**
+Verified: factory-run-20261220-193610
 Not in scope: every other spec (frozen; their "ROADMAP §6" mentions resolve by heading name, AC4), `docs/adr/**`, `project/roadmap-archive.md` (its `#r-0xx` anchors are cited from many files), every source, build, board or profile file, `.github/workflows/ci.yml` (no FLOOR change), `kernel/duneos_kernel/include/duneos/abi.h`.
 
 # SPEC — DOCS-FRONT-01: a short, current ROADMAP front page and an honest README

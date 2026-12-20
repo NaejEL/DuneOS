@@ -74,7 +74,7 @@ Build and tests, depending on what the spec touches (Linux host; everything goes
 
 - **Kernel / HAL / main**: `python3 tools/dbt.py flash kernel --build-only`. The build must pass **with no new warning**.
 - **`.dap` apps / libdune / sdk**: `python3 tools/dbt.py buildall`. For a single app: `python3 tools/dbt.py build` from its directory.
-- **Gates**: `python3 tools/dbt.py test` runs the pre-PR gates (pytest `tools/dbt/tests` and the host C suite); `make -C tests/host test` runs the host C suite alone. A new host suite is added to `tests/host/Makefile` and counted in ROADMAP's LEG-17 row.
+- **Gates**: `python3 tools/dbt.py test` runs the pre-PR gates (pytest `tools/dbt/tests` and the host C suite); `make -C tests/host test` runs the host C suite alone. A new host suite is added to `tests/host/Makefile` and counted in the LEG-17 row of `project/legacy-audit.md`.
 
 Additional prohibitions: no `NoWarn`, no skipped test, no suppressed warning, no `#if 0`, no commented-out code; never touch bspgen-generated files other than by re-generating them.
 
