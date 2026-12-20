@@ -1840,7 +1840,7 @@
 {"lang": "python", "lines": 71, "path": "tools/dbt/tests/test_bspgen_i2c_bus_zero.py", "sha256": "a5a1c4cf9020597b212a87901a4b81ca1c37b1449b7e58415fbd34a0c8ef50d0", "size": 2116}
 {"lang": "python", "lines": 106, "path": "tools/dbt/tests/test_bspgen_ir.py", "sha256": "d591f450f7a6e9e84017bbd4ace871e0ca592ec717c82fadfe11e9419a520345", "size": 3778}
 {"lang": "python", "lines": 90, "path": "tools/dbt/tests/test_bspgen_ir_tx.py", "sha256": "9eaf4cabf662af1c39c435d0918e53f0edff7585540cfc29673cb93a7372e4f6", "size": 2954}
-{"lang": "python", "lines": 562, "path": "tools/dbt/tests/test_bspgen_led_ring.py", "sha256": "f441679091e9e47830f1da93e97ced9aefbcb9bcab6ac826a6d740e0a6a72570", "size": 24487}
+{"lang": "python", "lines": 563, "path": "tools/dbt/tests/test_bspgen_led_ring.py", "sha256": "d081231f5a02adb9ad6cb7dadcc32d65e2a65f8c8986d8f957da238329d23c76", "size": 24617}
 {"lang": "python", "lines": 190, "path": "tools/dbt/tests/test_bspgen_led_segments.py", "sha256": "6f5dcda8a82f5937cd26cae966bbfcb5b0fe8565f85b9cf5de0aacdb11533da2", "size": 7083}
 {"lang": "python", "lines": 230, "path": "tools/dbt/tests/test_bspgen_leds.py", "sha256": "7eea04db089d01e3550694445cf7a3a2694805acbaacd82c6ef752a200a4b784", "size": 8997}
 {"lang": "python", "lines": 266, "path": "tools/dbt/tests/test_bspgen_main_task_stack.py", "sha256": "658446042b52b3c94b3ef548d09cf0856bc2456a7271aa02b7bd70438cdd6ea8", "size": 10518}

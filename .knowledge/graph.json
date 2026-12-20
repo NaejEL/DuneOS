@@ -31906,6 +31906,11 @@
    "src": "tools/dbt/tests/test_bspgen_led_ring.py"
   },
   {
+   "count": 1,
+   "dst": "wifi_min_free_internal",
+   "src": "tools/dbt/tests/test_bspgen_led_ring.py"
+  },
+  {
    "count": 2,
    "dst": "generate_sdkconfig_board",
    "src": "tools/dbt/tests/test_bspgen_led_segments.py"

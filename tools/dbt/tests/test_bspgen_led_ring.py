@@ -297,6 +297,7 @@ def test_every_board_without_a_ring_is_byte_identical_to_the_generators_before_t
         if re.search(rb"^\s+segments:", raw, re.M):
             continue  # a key newer than the ring: the generators before the feature refuse it
         (boards / name).mkdir(parents=True)
+        raw = re.sub(rb"^[ \t]+wifi_min_free_internal:.*\n", b"", raw, flags=re.M)  # a key newer than the ring, orthogonal to it
         (boards / name / "board.yaml").write_bytes(raw)
     stripped = tmp_path / "boards_without_rings"
     for src in sorted(boards.glob("*/board.yaml")):
