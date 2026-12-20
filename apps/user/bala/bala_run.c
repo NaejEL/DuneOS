@@ -148,6 +148,7 @@ static void fill_snap(bala_run_snap_t *s, const bala_ctrl_t *c, const bala_ctrl_
     s->s.overruns = overruns;
     s->s.i2c_err = i2c_err;
     s->trick_running = c->trick.id != BALA_TRICK_NONE;
+    s->trick_id = c->trick.id;
     s->learn_trim = c->cfg.learn_trim;
     s->user_trim_deg = bala_ctrl_trim_user_deg(c);
     s->learned_trim_deg = bala_ctrl_trim_learned_deg(c);
@@ -295,6 +296,8 @@ static void *control_main(void *arg)
         pthread_mutex_lock(&r->mu);
         bala_run_snap_t *sn = &r->snap;
         fill_snap(sn, &c, &out, enabled && !gains_refused, dt_us, dt_max, overruns, i2c_err);
+        sn->cmd_speed = speed;
+        sn->cmd_turn = turn;
         if (!sn->rec_ready) {
             bala_rec_push(&r->rec, &sn->s);
             bool ended = (c.mode == BALA_FALLEN || c.mode == BALA_FAULT) && before != c.mode &&
@@ -371,11 +374,16 @@ void bala_run_post(bala_run_t *r, bala_src_t src, float speed, float turn)
     pthread_mutex_unlock(&r->mu);
 }
 
-void bala_run_trick(bala_run_t *r, bala_trick_id_t id)
+void bala_run_trick_src(bala_run_t *r, bala_src_t src, bala_trick_id_t id)
 {
     pthread_mutex_lock(&r->mu);
-    bala_cmd_trick(&r->cmd, BALA_SRC_LOCAL, id, now_ms());
+    bala_cmd_trick(&r->cmd, src, id, now_ms());
     pthread_mutex_unlock(&r->mu);
+}
+
+void bala_run_trick(bala_run_t *r, bala_trick_id_t id)
+{
+    bala_run_trick_src(r, BALA_SRC_LOCAL, id);
 }
 
 void bala_run_trim_step(bala_run_t *r, int steps)

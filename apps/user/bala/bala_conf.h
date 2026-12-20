@@ -19,6 +19,8 @@
  *   w_cmd_max     rad/s at a full turn command, 0.2..4
  *   dz_factor     dead-zone compensation factor, 0.5..3
  *   cmd_timeout   ms a command source may stay silent, 100..2000
+ *   remote        0 or 1, serve the web remote from launch (default 0)
+ *   remote_port   TCP port of the web remote, 1..65535 (default 80)
  */
 
 #include <stdbool.h>
@@ -37,7 +39,11 @@ typedef struct {
     int             w_cmd_mrads;
     int             dz_factor_milli;
     int             cmd_timeout_ms;
+    bool            remote;
+    int             remote_port;
 } bala_conf_t;
+
+#define BALA_REMOTE_PORT_DEFAULT 80
 
 bala_conf_t bala_conf_default(void);
 

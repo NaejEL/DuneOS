@@ -37,6 +37,8 @@ typedef struct {
     bala_wheel_result_t wheel;
     bool          learn_trim;
     float         user_trim_deg, learned_trim_deg;
+    bala_trick_id_t trick_id;     /* the running trick, NONE when idle */
+    float         cmd_speed, cmd_turn;   /* the arbitrated, slewed command the controller was fed, -1..1 */
 } bala_run_snap_t;
 
 typedef struct {
@@ -74,6 +76,8 @@ void bala_run_snapshot(bala_run_t *r, bala_run_snap_t *out);
 void bala_run_set_enabled(bala_run_t *r, bool on);
 void bala_run_post(bala_run_t *r, bala_src_t src, float speed, float turn);
 void bala_run_trick(bala_run_t *r, bala_trick_id_t id);
+/* A trick requested by `src`: it is aborted when that source goes silent. */
+void bala_run_trick_src(bala_run_t *r, bala_src_t src, bala_trick_id_t id);
 void bala_run_trim_step(bala_run_t *r, int steps);
 void bala_run_set_learn(bala_run_t *r, bool on);
 void bala_run_wheel_test(bala_run_t *r);

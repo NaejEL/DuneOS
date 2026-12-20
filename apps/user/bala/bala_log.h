@@ -22,11 +22,13 @@ typedef struct {
     float pos_m, vel_mps;
     float out_l, out_r;           /* -1..1 */
     uint32_t dt_us, dt_max_us, overruns, i2c_err;
+    uint8_t  remote;              /* 0 off, 1 wait, 2 on (listening), 3 drive */
+    uint32_t rcmd, rrej;          /* remote commands accepted, requests refused */
 } bala_snap_t;
 
 /* "mode=RUN motors=on tilt=+01.25 ..." fixed width, NUL-terminated, ending in a newline.
  * Length, or -ENOSPC. */
-#define BALA_LOG_LINE_MAX 200
+#define BALA_LOG_LINE_MAX 240
 int bala_log_line(const bala_snap_t *s, char *buf, size_t n);
 
 #define BALA_REC_N       400

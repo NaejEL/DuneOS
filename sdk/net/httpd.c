@@ -49,16 +49,15 @@ int httpd_percent_decode(const char *src, size_t n, char *dst, size_t dstsz)
 
 const char *httpd_reason(int status)
 {
-    switch (status) {
-    case 200: return "OK";
-    case 400: return "Bad Request";
-    case 404: return "Not Found";
-    case 405: return "Method Not Allowed";
-    case 408: return "Request Timeout";
-    case 431: return "Request Header Fields Too Large";
-    case 500: return "Internal Server Error";
-    default:  return "";
+    static const uint16_t code[] = { 200, 400, 403, 404, 405, 408, 409, 429, 431, 500 };
+    static const char text[] =
+        "OK\0Bad Request\0Forbidden\0Not Found\0Method Not Allowed\0Request Timeout\0Conflict\0"
+        "Too Many Requests\0Request Header Fields Too Large\0Internal Server Error";
+    const char *t = text;
+    for (size_t i = 0; i < sizeof(code) / sizeof(code[0]); i++, t += strlen(t) + 1) {
+        if (code[i] == status) return t;
     }
+    return "";
 }
 
 static bool is_token_char(char c)
@@ -161,25 +160,11 @@ int httpd_query_get(const httpd_request_t *r, const char *name, char *out, size_
 int httpd_format_head(char *out, size_t outsz, int status, const char *content_type,
                       size_t body_len)
 {
-    size_t w = 0;
-    int n = snprintf(out, outsz, "HTTP/1.1 %d %s\r\n", status, httpd_reason(status));
-    if (n < 0 || (size_t)n >= outsz) return -E2BIG;
-    w += (size_t)n;
-
-    if (status == 405) {
-        n = snprintf(out + w, outsz - w, "Allow: GET, HEAD\r\n");
-        if (n < 0 || (size_t)n >= outsz - w) return -E2BIG;
-        w += (size_t)n;
-    }
-    if (content_type) {
-        n = snprintf(out + w, outsz - w, "Content-Type: %s\r\n", content_type);
-        if (n < 0 || (size_t)n >= outsz - w) return -E2BIG;
-        w += (size_t)n;
-    }
-    n = snprintf(out + w, outsz - w, "Content-Length: %lu\r\nConnection: close\r\n\r\n",
-                 (unsigned long)body_len);
-    if (n < 0 || (size_t)n >= outsz - w) return -E2BIG;
-    return (int)(w + (size_t)n);
+    int n = snprintf(out, outsz, "HTTP/1.1 %d %s\r\n%s%s%s%sContent-Length: %lu\r\nConnection: close\r\n\r\n",
+                     status, httpd_reason(status), status == 405 ? "Allow: GET, HEAD\r\n" : "",
+                     content_type ? "Content-Type: " : "", content_type ? content_type : "",
+                     content_type ? "\r\n" : "", (unsigned long)body_len);
+    return n < 0 || (size_t)n >= outsz ? -E2BIG : n;
 }
 
 int httpd_routes_add(httpd_routes_t *t, const char *path, httpd_handler_t fn, void *ctx)
@@ -193,12 +178,44 @@ int httpd_routes_add(httpd_routes_t *t, const char *path, httpd_handler_t fn, vo
     return 0;
 }
 
+const char *httpd_content_type_for(const char *path)
+{
+    static const struct {
+        const char *ext;
+        const char *type;
+    } table[] = {
+        { ".html", "text/html; charset=utf-8" },
+        { ".js",   "text/javascript; charset=utf-8" },
+        { ".css",  "text/css; charset=utf-8" },
+        { ".svg",  "image/svg+xml" },
+        { ".json", "application/json" },
+        { ".png",  "image/png" },
+    };
+    const char *dot = strrchr(path, '.');
+    const char *slash = strrchr(path, '/');
+    if (dot && (!slash || dot > slash)) {
+        for (size_t i = 0; i < sizeof(table) / sizeof(table[0]); i++) {
+            if (strcmp(dot, table[i].ext) == 0) return table[i].type;
+        }
+    }
+    return "application/octet-stream";
+}
+
+void httpd_file_response(httpd_response_t *resp, const char *path)
+{
+    resp->file_path    = path;
+    resp->content_type = httpd_content_type_for(path);
+    resp->body         = NULL;
+    resp->body_len     = 0;
+}
+
 void httpd_dispatch(const httpd_routes_t *t, const httpd_request_t *req, httpd_response_t *resp)
 {
     resp->status       = 200;
     resp->content_type = "text/plain";
     resp->body         = NULL;
     resp->body_len     = 0;
+    resp->file_path    = NULL;
 
     for (int i = 0; i < t->n; i++) {
         if (strcmp(t->route[i].path, req->path) != 0) continue;
@@ -213,21 +230,25 @@ void httpd_dispatch(const httpd_routes_t *t, const httpd_request_t *req, httpd_r
 
 #ifndef HTTPD_PURE_ONLY
 
+#include <fcntl.h>
+#include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
 
 #include "duneos/socket.h"
 
-#define HTTPD_SEND_TIMEOUT_MS 2000
 #define HTTPD_HEAD_MAX        256
 #define HTTPD_READ_CHUNK      256
 #define HTTPD_BACKLOG         4
+#define HTTPD_PUMP_CHUNKS     4   /* pieces of a file one connection sends per service call */
 
-static int64_t now_ms(void)
+_Static_assert(HTTPD_FILE_CHUNK >= HTTPD_HEAD_MAX, "the head is formatted into the chunk buffer");
+
+static uint32_t now_ms(void)
 {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+    return (uint32_t)ts.tv_sec * 1000u + (uint32_t)ts.tv_nsec / 1000000u;
 }
 
 static int last_errno(void)
@@ -239,7 +260,10 @@ void httpd_init(httpd_t *s)
 {
     memset(s, 0, sizeof(*s));
     s->listen_fd = -1;
-    for (int i = 0; i < HTTPD_MAX_CONNECTIONS; i++) s->conn[i].fd = -1;
+    for (int i = 0; i < HTTPD_MAX_CONNECTIONS; i++) {
+        s->conn[i].fd = -1;
+        s->conn[i].file_fd = -1;
+    }
 }
 
 int httpd_route(httpd_t *s, const char *path, httpd_handler_t fn, void *ctx)
@@ -271,7 +295,7 @@ int httpd_listen(httpd_t *s, uint16_t port)
 
 static int send_all(int fd, const char *p, size_t n)
 {
-    int64_t deadline = now_ms() + HTTPD_SEND_TIMEOUT_MS;
+    uint32_t start = now_ms();
     while (n > 0) {
         ssize_t w = send(fd, p, n, MSG_DONTWAIT);
         if (w > 0) {
@@ -281,24 +305,98 @@ static int send_all(int fd, const char *p, size_t n)
         }
         if (w < 0 && errno != EAGAIN && errno != EWOULDBLOCK) return -last_errno();
 
-        int64_t left = deadline - now_ms();
-        if (left <= 0) return -ETIMEDOUT;
+        uint32_t used = now_ms() - start;
+        if (used >= HTTPD_SEND_TIMEOUT_MS) return -ETIMEDOUT;
+        int32_t left = (int32_t)(HTTPD_SEND_TIMEOUT_MS - used);
         fd_set wr;
         FD_ZERO(&wr);
         FD_SET(fd, &wr);
-        struct timeval tv = { .tv_sec = (long)(left / 1000), .tv_usec = (long)(left % 1000) * 1000 };
+        struct timeval tv = { .tv_sec = left / 1000, .tv_usec = (left % 1000) * 1000 };
         if (select(fd + 1, NULL, &wr, NULL, &tv) < 0) return -last_errno();
     }
     return 0;
 }
 
-static void answer(httpd_t *s, httpd_conn_t *c, int status)
+static void drop(httpd_conn_t *c)
+{
+    if (c->file_fd >= 0) close(c->file_fd);
+    close(c->fd);
+    c->fd = -1;
+    c->file_fd = -1;
+    c->sending = false;
+}
+
+/* Starts streaming resp.file_path on c. False when the file cannot be opened. A HEAD
+ * request gets the head alone, sent at once. */
+static bool begin_file(httpd_conn_t *c, const httpd_response_t *resp, bool head_only)
+{
+    int fd = open(resp->file_path, O_RDONLY);
+    if (fd < 0) return false;
+    struct stat st;
+    if (fstat(fd, &st) != 0 || st.st_size < 0) {
+        close(fd);
+        return false;
+    }
+    int n = httpd_format_head(c->out, sizeof(c->out), resp->status, resp->content_type,
+                              (size_t)st.st_size);
+    if (n < 0) {
+        close(fd);
+        return false;
+    }
+    if (head_only) {
+        close(fd);
+        send_all(c->fd, c->out, (size_t)n);
+        return true;
+    }
+    c->file_fd    = fd;
+    c->file_left  = (size_t)st.st_size;
+    c->out_len    = (size_t)n;
+    c->out_off    = 0;
+    c->sending    = true;
+    c->progress_ms = now_ms();
+    return true;
+}
+
+/* Sends what it can without waiting. False once the response is complete or failed. */
+static bool pump(httpd_conn_t *c)
+{
+    for (int round = 0; round < HTTPD_PUMP_CHUNKS; round++) {
+        if (c->out_off < c->out_len) {
+            ssize_t w = send(c->fd, c->out + c->out_off, c->out_len - c->out_off, MSG_DONTWAIT);
+            if (w < 0) return errno == EAGAIN || errno == EWOULDBLOCK;
+            if (w == 0) return false;
+            c->out_off += (size_t)w;
+            c->progress_ms = now_ms();
+            if (c->out_off < c->out_len) return true;
+        }
+        if (c->file_left == 0) return false;
+        size_t want = c->file_left < sizeof(c->out) ? c->file_left : sizeof(c->out);
+        ssize_t r = read(c->file_fd, c->out, want);
+        if (r <= 0) return false;
+        c->out_len = (size_t)r;
+        c->out_off = 0;
+        c->file_left -= (size_t)r;
+    }
+    return true;
+}
+
+/* Answers c's request. True while a file is still being streamed (the connection stays
+ * open); false once the response is out and the connection can be dropped. */
+static bool answer(httpd_t *s, httpd_conn_t *c, int status)
 {
     httpd_response_t resp = { .status = 200, .content_type = "text/plain" };
     if (status == HTTPD_FEED_DONE)
         httpd_dispatch(&s->routes, &c->req, &resp);
     else
         resp.status = status;
+    bool head_only = status == HTTPD_FEED_DONE && c->req.method == HTTPD_HEAD;
+
+    if (resp.file_path) {
+        if (begin_file(c, &resp, head_only)) return c->sending;
+        resp.status       = 404;
+        resp.content_type = "text/plain";
+        resp.body         = NULL;
+    }
     if (resp.status != 200 && !resp.body) {
         resp.body     = httpd_reason(resp.status);
         resp.body_len = strlen(resp.body);
@@ -306,17 +404,11 @@ static void answer(httpd_t *s, httpd_conn_t *c, int status)
 
     char head[HTTPD_HEAD_MAX];
     int n = httpd_format_head(head, sizeof(head), resp.status, resp.content_type, resp.body_len);
-    if (n < 0) return;
-    if (send_all(c->fd, head, (size_t)n) != 0) return;
-    bool head_only = status == HTTPD_FEED_DONE && c->req.method == HTTPD_HEAD;
+    if (n < 0) return false;
+    if (send_all(c->fd, head, (size_t)n) != 0) return false;
     if (!head_only && resp.body && resp.body_len > 0)
         send_all(c->fd, resp.body, resp.body_len);
-}
-
-static void drop(httpd_conn_t *c)
-{
-    close(c->fd);
-    c->fd = -1;
+    return false;
 }
 
 static void read_request(httpd_t *s, httpd_conn_t *c, int *served)
@@ -331,72 +423,111 @@ static void read_request(httpd_t *s, httpd_conn_t *c, int *served)
 
     int rc = httpd_request_feed(&c->req, chunk, (size_t)n);
     if (rc == HTTPD_FEED_MORE) return;
-    answer(s, c, rc);
-    drop(c);
     (*served)++;
+    if (answer(s, c, rc) && pump(c)) return;
+    drop(c);
 }
 
-int httpd_poll(httpd_t *s, int timeout_ms)
+void httpd_fd_set(httpd_t *s, fd_set *rd, fd_set *wr, int *maxfd)
 {
-    if (s->listen_fd < 0) return -EBADF;
-
-    fd_set rd;
-    FD_ZERO(&rd);
-    int maxfd = -1;
     bool free_slot = false;
-    int64_t now = now_ms();
-    int64_t wait = timeout_ms > 0 ? timeout_ms : 0;
-
     for (int i = 0; i < HTTPD_MAX_CONNECTIONS; i++) {
         httpd_conn_t *c = &s->conn[i];
         if (c->fd < 0) {
             free_slot = true;
             continue;
         }
-        FD_SET(c->fd, &rd);
-        if (c->fd > maxfd) maxfd = c->fd;
-        int64_t left = c->started_ms + HTTPD_REQUEST_TIMEOUT_MS - now;
-        if (left < wait) wait = left > 0 ? left : 0;
+        FD_SET(c->fd, c->sending ? wr : rd);
+        if (c->fd > *maxfd) *maxfd = c->fd;
     }
-    if (free_slot) {
-        FD_SET(s->listen_fd, &rd);
-        if (s->listen_fd > maxfd) maxfd = s->listen_fd;
+    if (free_slot && s->listen_fd >= 0) {
+        FD_SET(s->listen_fd, rd);
+        if (s->listen_fd > *maxfd) *maxfd = s->listen_fd;
     }
+}
 
-    struct timeval tv = { .tv_sec = (long)(wait / 1000), .tv_usec = (long)(wait % 1000) * 1000 };
-    int r = select(maxfd + 1, &rd, NULL, NULL, &tv);
-    if (r < 0) return -last_errno();
+bool httpd_busy(const httpd_t *s)
+{
+    for (int i = 0; i < HTTPD_MAX_CONNECTIONS; i++) {
+        if (s->conn[i].fd >= 0 && s->conn[i].sending) return true;
+    }
+    return false;
+}
+
+int httpd_service(httpd_t *s, fd_set *rd, fd_set *wr)
+{
+    (void)wr;
+    if (s->listen_fd < 0) return -EBADF;
 
     int served = 0;
-    if (r > 0 && free_slot && FD_ISSET(s->listen_fd, &rd)) {
-        int fd = accept(s->listen_fd, NULL, NULL);
-        if (fd >= 0) {
-            for (int i = 0; i < HTTPD_MAX_CONNECTIONS; i++) {
-                if (s->conn[i].fd >= 0) continue;
-                s->conn[i].fd = fd;
-                s->conn[i].started_ms = now_ms();
-                httpd_request_init(&s->conn[i].req);
-                fd = -1;
-                break;
-            }
-            if (fd >= 0) close(fd);
+    if (FD_ISSET(s->listen_fd, rd)) {
+        bool free_slot = false;
+        for (int i = 0; i < HTTPD_MAX_CONNECTIONS; i++) free_slot = free_slot || s->conn[i].fd < 0;
+        int fd = free_slot ? accept(s->listen_fd, NULL, NULL) : -1;
+        for (int i = 0; fd >= 0 && i < HTTPD_MAX_CONNECTIONS; i++) {
+            if (s->conn[i].fd >= 0) continue;
+            httpd_conn_t *c = &s->conn[i];
+            c->fd = fd;
+            c->file_fd = -1;
+            c->sending = false;
+            c->started_ms = now_ms();
+            httpd_request_init(&c->req);
+            fd = -1;
         }
     }
 
     for (int i = 0; i < HTTPD_MAX_CONNECTIONS; i++) {
         httpd_conn_t *c = &s->conn[i];
-        if (c->fd >= 0 && r > 0 && FD_ISSET(c->fd, &rd)) read_request(s, c, &served);
+        if (c->fd < 0) continue;
+        if (c->sending) {
+            if (!pump(c)) drop(c);
+        } else if (FD_ISSET(c->fd, rd)) {
+            read_request(s, c, &served);
+        }
     }
 
-    now = now_ms();
+    uint32_t now = now_ms();
     for (int i = 0; i < HTTPD_MAX_CONNECTIONS; i++) {
         httpd_conn_t *c = &s->conn[i];
-        if (c->fd >= 0 && now - c->started_ms >= HTTPD_REQUEST_TIMEOUT_MS) {
+        if (c->fd < 0) continue;
+        if (c->sending) {
+            if (now - c->progress_ms >= HTTPD_SEND_TIMEOUT_MS) drop(c);
+        } else if (now - c->started_ms >= HTTPD_REQUEST_TIMEOUT_MS) {
             answer(s, c, 408);
             drop(c);
         }
     }
     return served;
+}
+
+int httpd_poll(httpd_t *s, int timeout_ms)
+{
+    if (s->listen_fd < 0) return -EBADF;
+
+    fd_set rd, wr;
+    FD_ZERO(&rd);
+    FD_ZERO(&wr);
+    int maxfd = -1;
+    httpd_fd_set(s, &rd, &wr, &maxfd);
+
+    uint32_t now = now_ms();
+    int32_t wait = timeout_ms > 0 ? timeout_ms : 0;
+    for (int i = 0; i < HTTPD_MAX_CONNECTIONS; i++) {
+        const httpd_conn_t *c = &s->conn[i];
+        if (c->fd < 0) continue;
+        int32_t left = c->sending ? (int32_t)(c->progress_ms + HTTPD_SEND_TIMEOUT_MS - now)
+                                  : (int32_t)(c->started_ms + HTTPD_REQUEST_TIMEOUT_MS - now);
+        if (left < wait) wait = left > 0 ? left : 0;
+    }
+
+    struct timeval tv = { .tv_sec = wait / 1000, .tv_usec = (wait % 1000) * 1000 };
+    int r = select(maxfd + 1, &rd, &wr, NULL, &tv);
+    if (r < 0) return -last_errno();
+    if (r == 0) {
+        FD_ZERO(&rd);
+        FD_ZERO(&wr);
+    }
+    return httpd_service(s, &rd, &wr);
 }
 
 void httpd_close(httpd_t *s)

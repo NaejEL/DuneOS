@@ -158,7 +158,8 @@ jobs:
           # APP-DATA-01 added 67 (the data: manifest rules and refusals, the profile checks and data_on_sd, the per-app compile define,
           # the placement in sysbin and on the SD, the size gate over the data, stale removal on redeploy over a directory and MTP, FS_READ for the lookup,
           # the embedded-asset scan, the board script) and raised it by 67; test_share_path is a host C suite, which has no CI floor.
-          FLOOR=2863
+          # BALA-02 added 67 collected tests (test_bala_remote_static.py 19: the remote cannot enable the motors and is link-agnostic over six sources, the page, the routes, the control thread's source names no network call, no app file names the WiFi driver, the manifest; test_net_services_ledger.py 8: the services ledger section, the profile's network.with key and the NET bala remote scenario; test_bala_board_scripts.py 8: the remote's argument forms and the two remote board scripts; test_sdk_drive_remote.py 14: the drive-remote unit allocates nothing, holds no mutable file-scope state and includes no I/O header; test_remote_page.py 17: the page loads nothing from outside, stores nothing, reads its token from the URL and zeroes on every release path; test_net_ram_ledger.py 1: driving stays under budget) and raised it by 67; test_bala_remote, test_bala_remote_client, test_drive_remote, test_httpc, test_httpd_sock and test_getentropy are host C suites, which have no CI floor.
+          FLOOR=2930
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

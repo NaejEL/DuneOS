@@ -13,8 +13,11 @@ test_m5bala: test_m5bala.c $(ROOT)/sdk/motor/libm5bala.c $(ROOT)/sdk/motor/inclu
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/motor/include -I$(ROOT)/sdk/i2c/include \
 	    test_m5bala.c $(ROOT)/sdk/motor/libm5bala.c -o $@
 
-test_bala_sim: test_bala_sim.c $(BALA_CORE) $(CONTROL) $(BALA_HDRS)
-	$(CC) $(CFLAGS) $(BALA_INC) test_bala_sim.c $(BALA_CORE) $(CONTROL) -lm -o $@
+BALA_REMOTE_SRC := $(BALA_DIR)/bala_remote.c $(BALA_DIR)/bala_cmd.c $(ROOT)/sdk/net/drive_remote.c $(ROOT)/sdk/net/httpd.c
+BALA_REMOTE_INC := -I$(ROOT)/sdk/net/include -I$(ROOT)/sdk/sensor/include -I$(ROOT)/sdk/motor/include -DHTTPD_PURE_ONLY -pthread
+
+test_bala_sim: test_bala_sim.c $(BALA_CORE) $(CONTROL) $(BALA_REMOTE_SRC) $(BALA_HDRS)
+	$(CC) $(CFLAGS) $(BALA_INC) $(BALA_REMOTE_INC) test_bala_sim.c $(BALA_CORE) $(BALA_REMOTE_SRC) $(CONTROL) -lm -o $@
 
 test_bala_ctrl: test_bala_ctrl.c $(BALA_CORE) $(BALA_DIR)/bala_keys.c $(CONTROL) $(BALA_HDRS)
 	$(CC) $(CFLAGS) $(BALA_INC) -I$(KINC) test_bala_ctrl.c $(BALA_CORE) $(BALA_DIR)/bala_keys.c $(CONTROL) -lm -o $@
@@ -45,3 +48,18 @@ test_bala_run: test_bala_run.c $(BALA_DIR)/bala_run.c $(BALA_DIR)/bala_cmd.c $(B
 	$(CC) $(CFLAGS) $(BALA_INC) -I$(ROOT)/sdk/sensor/include -I$(ROOT)/sdk/motor/include -pthread \
 	    test_bala_run.c $(BALA_DIR)/bala_run.c $(BALA_DIR)/bala_cmd.c $(BALA_DIR)/bala_log.c \
 	    $(BALA_DIR)/bala_conf.c $(BALA_CORE) $(CONTROL) -lm -o $@
+
+# BALA-02: the remote's state machine and handlers on fake ops (bala_remote.c has no I/O of its own).
+test_bala_remote: test_bala_remote.c $(BALA_DIR)/bala_remote.c $(ROOT)/sdk/net/drive_remote.c \
+                  $(ROOT)/sdk/net/httpd.c $(BALA_HDRS) $(ROOT)/sdk/net/include/duneos/httpd.h \
+                  $(ROOT)/sdk/net/include/duneos/drive_remote.h
+	$(CC) $(CFLAGS) $(BALA_INC) -I$(ROOT)/sdk/sensor/include -I$(ROOT)/sdk/motor/include \
+	    -I$(ROOT)/sdk/net/include $(CJSON_INC) -DHTTPD_PURE_ONLY -pthread \
+	    test_bala_remote.c $(BALA_DIR)/bala_remote.c $(BALA_DIR)/bala_log.c $(BALA_DIR)/bala_cmd.c $(BALA_CORE) $(CONTROL) \
+	    $(ROOT)/sdk/net/drive_remote.c $(ROOT)/sdk/net/httpd.c $(CJSON_SRC) -lm -o $@
+
+# BALA-02: the test client's parser, URLs and statistics.
+test_bala_remote_client: test_bala_remote_client.c $(ROOT)/apps/user/test_bala_remote/tbr_core.c \
+                         $(ROOT)/apps/user/test_bala_remote/tbr_core.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/apps/user/test_bala_remote test_bala_remote_client.c \
+	    $(ROOT)/apps/user/test_bala_remote/tbr_core.c -o $@

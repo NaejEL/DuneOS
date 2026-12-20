@@ -150,6 +150,39 @@ static void test_the_same_setup_with_solved_gains_does_arm(void)
     bala_run_stop(&r);
 }
 
+static void test_remote_commands_leave_the_enabled_flag_alone(void)
+{
+    reset(CAL_OK);
+    bala_conf_t conf = bala_conf_default();
+    conf.rate_hz = 200;
+    bala_hw_t hw;
+    memset(&hw, 0, sizeof(hw));
+    bala_run_t r;
+    CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
+    bala_run_set_enabled(&r, true);
+    usleep(1700 * 1000);
+    bala_run_snap_t s;
+    bala_run_snapshot(&r, &s);
+    CHECK(s.s.motors_on);
+    CHECK(s.s.mode == BALA_RUN);
+
+    /* Everything the remote can do to the run: a speed command, a trick, then silence. */
+    for (int i = 0; i < 6; i++) {
+        bala_run_post(&r, BALA_SRC_REMOTE, 0.5f, 0.0f);
+        bala_run_trick_src(&r, BALA_SRC_REMOTE, BALA_TRICK_STEP_FWD);
+        usleep(50 * 1000);
+        bala_run_snapshot(&r, &s);
+        CHECK(s.s.motors_on);
+        CHECK(s.s.mode == BALA_RUN);
+    }
+    usleep(800 * 1000);
+    bala_run_snapshot(&r, &s);
+    CHECK(s.s.motors_on);
+    CHECK(s.s.mode == BALA_RUN);
+    CHECK(s.cmd_speed == 0.0f);
+    bala_run_stop(&r);
+}
+
 static void test_stop_during_calibration_samples(void)
 {
     reset(CAL_BUSY);
@@ -221,6 +254,7 @@ int main(void)
     test_cfg_reports_a_failed_solve();
     test_a_failed_solve_never_arms_and_keeps_the_motors_at_zero();
     test_the_same_setup_with_solved_gains_does_arm();
+    test_remote_commands_leave_the_enabled_flag_alone();
     test_stop_during_calibration_samples();
     test_stop_during_the_retry_pause();
     test_a_calibration_that_never_succeeds_fails_with_a_listed_reason();

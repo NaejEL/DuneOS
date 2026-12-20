@@ -1,6 +1,8 @@
 #include "bala_conf.h"
 
 #include <errno.h>
+#include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -16,6 +18,8 @@ bala_conf_t bala_conf_default(void)
         .w_cmd_mrads = 2000,
         .dz_factor_milli = BALA_DZ_FACTOR_MILLI,
         .cmd_timeout_ms = 300,
+        .remote = false,
+        .remote_port = BALA_REMOTE_PORT_DEFAULT,
     };
     return c;
 }
@@ -69,14 +73,46 @@ static bool set_axis(const char *val, int8_t *out)
     return true;
 }
 
+/* The keys that are one integer in a range: `whole` ones take no decimals and are stored in
+ * units, the others in thousandths. */
+static const struct {
+    const char *key;
+    int         hi;
+    int16_t     lo;
+    uint8_t     whole;
+    uint8_t     off;
+} s_int_keys[] = {
+    { "rate",        200,   50,     1, offsetof(bala_conf_t, rate_hz) },
+    { "trim",        10000, -10000, 0, offsetof(bala_conf_t, trim_mdeg) },
+    { "v_cmd_max",   1000,  50,     0, offsetof(bala_conf_t, v_cmd_mmps) },
+    { "w_cmd_max",   4000,  200,    0, offsetof(bala_conf_t, w_cmd_mrads) },
+    { "dz_factor",   3000,  500,    0, offsetof(bala_conf_t, dz_factor_milli) },
+    { "cmd_timeout", 2000,  100,    1, offsetof(bala_conf_t, cmd_timeout_ms) },
+    { "remote_port", 65535, 1,      1, offsetof(bala_conf_t, remote_port) },
+};
+
+static bool set_flag(const char *val, bool *out)
+{
+    int m;
+    if (!parse_milli(val, &m) || (m != 0 && m != 1000)) return false;
+    *out = m != 0;
+    return true;
+}
+
 /* 1: applied, 0: unknown key, -1: known key, bad value. */
 static int apply(bala_conf_t *c, const char *key, const char *val)
 {
     int m;
-    if (!strcmp(key, "rate")) {
-        if (!parse_milli(val, &m) || m % 1000 || !in(m / 1000, 50, 200)) return -1;
-        c->rate_hz = m / 1000;
-    } else if (!strcmp(key, "fwd")) {
+    for (size_t i = 0; i < sizeof(s_int_keys) / sizeof(s_int_keys[0]); i++) {
+        if (strcmp(key, s_int_keys[i].key) != 0) continue;
+        if (!parse_milli(val, &m) || (s_int_keys[i].whole && m % 1000)) return -1;
+        if (s_int_keys[i].whole) m /= 1000;
+        if (!in(m, s_int_keys[i].lo, s_int_keys[i].hi)) return -1;
+        *(int *)((char *)c + s_int_keys[i].off) = m;
+        return 1;
+    }
+    bool f;
+    if (!strcmp(key, "fwd")) {
         return set_axis(val, &c->frame.fwd) ? 1 : -1;
     } else if (!strcmp(key, "up")) {
         return set_axis(val, &c->frame.up) ? 1 : -1;
@@ -87,30 +123,16 @@ static int apply(bala_conf_t *c, const char *key, const char *val)
     } else if (!strcmp(key, "motor_sign")) {
         return set_sign(val, &c->frame.motor_sign) ? 1 : -1;
     } else if (!strcmp(key, "swap")) {
-        if (!parse_milli(val, &m) || (m != 0 && m != 1000)) return -1;
-        c->frame.swap = (int8_t)(m / 1000);
+        if (!set_flag(val, &f)) return -1;
+        c->frame.swap = f;
     } else if (!strcmp(key, "est")) {
         if (!strcmp(val, "kalman")) c->est = BALA_EST_KALMAN;
         else if (!strcmp(val, "comp")) c->est = BALA_EST_COMP;
         else return -1;
     } else if (!strcmp(key, "learn_trim")) {
-        if (!parse_milli(val, &m) || (m != 0 && m != 1000)) return -1;
-        c->learn_trim = m != 0;
-    } else if (!strcmp(key, "trim")) {
-        if (!parse_milli(val, &m) || !in(m, -10000, 10000)) return -1;
-        c->trim_mdeg = m;
-    } else if (!strcmp(key, "v_cmd_max")) {
-        if (!parse_milli(val, &m) || !in(m, 50, 1000)) return -1;
-        c->v_cmd_mmps = m;
-    } else if (!strcmp(key, "w_cmd_max")) {
-        if (!parse_milli(val, &m) || !in(m, 200, 4000)) return -1;
-        c->w_cmd_mrads = m;
-    } else if (!strcmp(key, "dz_factor")) {
-        if (!parse_milli(val, &m) || !in(m, 500, 3000)) return -1;
-        c->dz_factor_milli = m;
-    } else if (!strcmp(key, "cmd_timeout")) {
-        if (!parse_milli(val, &m) || m % 1000 || !in(m / 1000, 100, 2000)) return -1;
-        c->cmd_timeout_ms = m / 1000;
+        return set_flag(val, &c->learn_trim) ? 1 : -1;
+    } else if (!strcmp(key, "remote")) {
+        return set_flag(val, &c->remote) ? 1 : -1;
     } else {
         return 0;
     }
@@ -172,11 +194,12 @@ int bala_conf_write(const bala_conf_t *c, char *buf, size_t n)
     int w = snprintf(buf, n,
                      "rate = %d\nfwd = %s\nup = %s\ngyro_sign = %d\nyaw_sign = %d\n"
                      "motor_sign = %d\nswap = %d\nest = %s\nlearn_trim = %d\ntrim = %s\n"
-                     "v_cmd_max = %s\nw_cmd_max = %s\ndz_factor = %s\ncmd_timeout = %d\n",
+                     "v_cmd_max = %s\nw_cmd_max = %s\ndz_factor = %s\ncmd_timeout = %d\n"
+                     "remote = %d\nremote_port = %d\n",
                      c->rate_hz, bala_frame_axis_name(c->frame.fwd), bala_frame_axis_name(c->frame.up),
                      c->frame.gyro_sign, c->frame.yaw_sign, c->frame.motor_sign, c->frame.swap,
                      c->est == BALA_EST_KALMAN ? "kalman" : "comp", c->learn_trim ? 1 : 0, trim, vmax,
-                     wmax, dz, c->cmd_timeout_ms);
+                     wmax, dz, c->cmd_timeout_ms, c->remote ? 1 : 0, c->remote_port);
     if (w < 0 || (size_t)w >= n) return -ENOSPC;
     return w;
 }

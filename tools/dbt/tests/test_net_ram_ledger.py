@@ -149,3 +149,15 @@ def test_the_table_carries_the_returned_and_the_permanent_columns():
     sta = next(line for line in table.splitlines() if line.startswith("| m5stack-cardputer | sta |"))
     assert "| 41304 |" in sta and f"| {41304 - 9308} | 9308 |" in sta
     assert "Permanent: what stopping WiFi does not return" in table
+
+
+def test_the_remotes_driving_cost_stays_under_its_budget():
+    """BALA-02 AC17: the remote's peak increment is bounded by the budget row, per board."""
+    seen = 0
+    for board, raw in _budgets().items():
+        services = ((raw.get("network") or {}).get("services") or {})
+        for svc, fig in services.items():
+            assert fig["driving"]["value"] <= fig["budget"]["value"], f"{board} {svc}"
+            assert fig["idle"]["value"] <= fig["one_client"]["value"] <= fig["driving"]["value"]
+            seen += 1
+    assert seen >= 1

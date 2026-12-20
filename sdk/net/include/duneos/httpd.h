@@ -29,6 +29,13 @@
 #define HTTPD_MAX_CONNECTIONS    2
 #define HTTPD_MAX_ROUTES         8
 #define HTTPD_REQUEST_TIMEOUT_MS 5000
+#define HTTPD_SEND_TIMEOUT_MS    2000   /* a response that makes no progress this long is dropped */
+
+/* The per-connection buffer a file is streamed through, in bytes (at least 256: the
+ * response head is formatted into it first). */
+#ifndef HTTPD_FILE_CHUNK
+#define HTTPD_FILE_CHUNK         512
+#endif
 
 typedef enum {
     HTTPD_GET = 0,
@@ -85,13 +92,27 @@ int httpd_format_head(char *out, size_t outsz, int status, const char *content_t
                       size_t body_len);
 
 /* What a handler fills in. body is read after the handler returns and before
- * httpd_poll() returns: static storage or a buffer of the handler's caller. */
+ * httpd_poll() / httpd_service() returns: static storage or a buffer of the handler's
+ * caller. file_path, when set, answers with that file instead of body (see
+ * httpd_file_response()); it is read until the response has been sent, so it must
+ * stay valid as long as the server runs (a static buffer, not a stack one). */
 typedef struct {
     int         status;         /* default 200 */
     const char *content_type;   /* default "text/plain" */
     const char *body;           /* default none */
     size_t      body_len;
+    const char *file_path;      /* default none */
 } httpd_response_t;
+
+/* The content type of a file name by its extension: .html .js .css .svg .json .png,
+ * "application/octet-stream" for any other. */
+const char *httpd_content_type_for(const char *path);
+
+/* Answer with the file at `path`: sets file_path and the content type from the
+ * extension. The server opens the file after the handler returns, sends its size as
+ * Content-Length and streams it in HTTPD_FILE_CHUNK pieces; a file that cannot be
+ * opened is answered 404. */
+void httpd_file_response(httpd_response_t *resp, const char *path);
 
 typedef void (*httpd_handler_t)(const httpd_request_t *req, httpd_response_t *resp, void *ctx);
 
@@ -113,10 +134,22 @@ int httpd_routes_add(httpd_routes_t *t, const char *path, httpd_handler_t fn, vo
 void httpd_dispatch(const httpd_routes_t *t, const httpd_request_t *req, httpd_response_t *resp);
 
 #ifndef HTTPD_PURE_ONLY
+#include <sys/select.h>
+
 typedef struct {
     int             fd;
-    int64_t         started_ms;
-    httpd_request_t req;
+    uint32_t        started_ms;
+    bool            sending;        /* a file response is being streamed */
+    int             file_fd;
+    size_t          file_left;
+    size_t          out_len, out_off;
+    uint32_t        progress_ms;
+    /* The request is dead once its answer is chosen, and the chunk buffer is only used
+     * from then on: they share the storage. */
+    union {
+        httpd_request_t req;
+        char            out[HTTPD_FILE_CHUNK];
+    };
 } httpd_conn_t;
 
 typedef struct {
@@ -141,6 +174,24 @@ int httpd_listen(httpd_t *s, uint16_t port);
  * leave the loop; any other error: wait out the interval yourself, do not spin).
  */
 int httpd_poll(httpd_t *s, int timeout_ms);
+
+/*
+ * The same server in a caller's own wait. httpd_fd_set() adds the listener (while a
+ * connection slot is free) and every connection still reading its request to *rd, every
+ * connection with a response to send to *wr, and raises *maxfd to the highest fd added.
+ * The caller waits in its own select() over those sets and its own fds, then hands the
+ * sets back to httpd_service(), which accepts, reads and answers for the fds marked ready,
+ * sends the next pieces of every file being streamed (a non-blocking send each time, so
+ * a caller whose wait cannot watch a write set may pass an empty one and call again
+ * soon: httpd_busy() says when) and drops timed-out connections. It never waits. The
+ * number of requests answered, or -EBADF with no listener. Call it at least every
+ * HTTPD_REQUEST_TIMEOUT_MS so a timed-out connection is dropped.
+ */
+void httpd_fd_set(httpd_t *s, fd_set *rd, fd_set *wr, int *maxfd);
+int  httpd_service(httpd_t *s, fd_set *rd, fd_set *wr);
+
+/* True while a file is being streamed to a connection. */
+bool httpd_busy(const httpd_t *s);
 
 /* Close the listener and every connection. */
 void httpd_close(httpd_t *s);

@@ -180,6 +180,57 @@ static void test_imu_error_during_watch(void)
     CHECK_INT(f.nonzero_writes, 0);
 }
 
+static void test_remote_args(void)
+{
+    bool remote = false;
+    int port = 0;
+    char *none[] = { "bala" };
+    CHECK_INT(bala_cli_remote_args(1, none, &remote, &port), 1);
+    CHECK(!remote && port == 0);
+
+    char *plain[] = { "bala", "--remote" };
+    CHECK_INT(bala_cli_remote_args(2, plain, &remote, &port), 0);
+    CHECK(remote && port == 0);
+
+    remote = false;
+    char *with_port[] = { "bala", "--remote", "--port", "8080" };
+    CHECK_INT(bala_cli_remote_args(4, with_port, &remote, &port), 0);
+    CHECK(remote);
+    CHECK_INT(port, 8080);
+
+    char *edge_lo[] = { "bala", "--remote", "--port", "1" };
+    char *edge_hi[] = { "bala", "--remote", "--port", "65535" };
+    CHECK_INT(bala_cli_remote_args(4, edge_lo, &remote, &port), 0);
+    CHECK_INT(port, 1);
+    CHECK_INT(bala_cli_remote_args(4, edge_hi, &remote, &port), 0);
+    CHECK_INT(port, 65535);
+}
+
+static void test_remote_args_refuse_everything_else(void)
+{
+    bool remote = false;
+    int port = 0;
+    char *bad[][5] = {
+        { "bala", "--remote", "enable" },
+        { "bala", "--remote", "--enable" },
+        { "bala", "--motors" },
+        { "bala", "--port", "80" },
+        { "bala", "--remote", "--port" },
+        { "bala", "--remote", "--port", "0" },
+        { "bala", "--remote", "--port", "65536" },
+        { "bala", "--remote", "--port", "abc" },
+        { "bala", "--remote", "--port", "80", "extra" },
+        { "bala", "enable" },
+    };
+    const int argcs[] = { 3, 3, 2, 3, 3, 4, 4, 4, 5, 2 };
+    for (size_t i = 0; i < sizeof(argcs) / sizeof(argcs[0]); i++) {
+        remote = false;
+        port = 0;
+        CHECK_INT(bala_cli_remote_args(argcs[i], bad[i], &remote, &port), -EINVAL);
+        CHECK(!remote && port == 0);
+    }
+}
+
 int main(void)
 {
     test_is_probe();
@@ -189,5 +240,7 @@ int main(void)
     test_timing_reports_mean_and_max();
     test_bad_arguments_still_zero_the_motors();
     test_imu_error_during_watch();
+    test_remote_args();
+    test_remote_args_refuse_everything_else();
     return t_report("test_bala_cli");
 }

@@ -27,6 +27,8 @@
 #include "bala_hw.h"
 #include "bala_keys.h"
 #include "bala_log.h"
+#include "bala_remote.h"
+#include "bala_remote_net.h"
 #include "bala_run.h"
 #include "bala_ui.h"
 
@@ -34,6 +36,8 @@ extern void duneos_exit(int code);
 extern int  usleep(unsigned int useconds);
 
 #define TICK_US          100000
+#define BUSY_TICK_US     5000        /* a page is being streamed */
+#define BATTERY_MS       2000
 #define TELEMETRY_MS     500
 #define TELEMETRY_PATH   "/tmp/bala.txt"
 #define FAULT_DIR        "/sd/bala"
@@ -47,6 +51,7 @@ static bala_conf_t  s_conf;
 static duneos_input_t s_in;
 static bala_screen_t s_screen = BALA_SCREEN_MAIN;
 static bool s_run_started, s_in_open;
+static bala_remote_t *s_remote;
 static char s_status[48];
 
 static void on_signal(int sig)
@@ -54,14 +59,22 @@ static void on_signal(int sig)
     s_term = sig;
 }
 
+void bala_klog_line(void *ctx, const char *line)
+{
+    (void)ctx;
+    char buf[96];
+    int n = snprintf(buf, sizeof(buf), "%s\n", line);
+    int fd = open("/dev/klog", O_WRONLY);
+    if (fd < 0) return;
+    (void)write(fd, buf, (size_t)n);
+    close(fd);
+}
+
 static void klog_zero(const char *reason)
 {
     char line[64];
-    int n = snprintf(line, sizeof(line), "bala: motors 0 (%s)\n", reason);
-    int fd = open("/dev/klog", O_WRONLY);
-    if (fd < 0) return;
-    (void)write(fd, line, (size_t)n);
-    close(fd);
+    snprintf(line, sizeof(line), "bala: motors 0 (%s)", reason);
+    bala_klog_line(NULL, line);
 }
 
 static void say(const char *s)
@@ -69,7 +82,7 @@ static void say(const char *s)
     (void)write(STDOUT_FILENO, s, strlen(s));
 }
 
-static void out_line(void *octx, const char *line)
+void bala_out_line(void *octx, const char *line)
 {
     (void)octx;
     say(line);
@@ -147,8 +160,19 @@ static const char *dump_recorder(void)
     return "fault log saved";
 }
 
+/* The pool may be too short for the remote's state: bala then runs with the remote off. */
+static void show_remote(char *buf, size_t n)
+{
+    if (s_remote) bala_ui_remote(&s_ui, bala_remote_row(s_remote, buf, n), s_remote->enabled);
+    else bala_ui_remote(&s_ui, "remote: no memory", false);
+}
+
 static void leave(const char *reason, int code, const char *message)
 {
+    if (s_remote) {
+        bala_remote_shutdown(s_remote, reason);
+        bala_remote_net_close();
+    }
     if (s_run_started) bala_run_stop(&s_run);
     if (s_hw.base_fd >= 0) (void)m5bala_stop(s_hw.base_fd);
     klog_zero(reason);
@@ -201,6 +225,9 @@ static void do_menu(int id, const bala_run_snap_t *s, uint32_t now_ms)
         s_screen = BALA_SCREEN_CONFIRM_WHEEL;
         bala_ui_confirm(&s_ui, BALA_CONFIRM_WHEEL);
         return;
+    case BALA_M_REMOTE:
+        if (s_remote) bala_remote_switch(s_remote, !s_remote->enabled, "menu");
+        break;
     case BALA_M_EXIT:
         leave("exit", 0, NULL);
         return;
@@ -275,7 +302,7 @@ static int run_probe(int argc, char **argv)
         return 2;
     }
     bala_hw_ops_t ops = bala_hw_ops(&s_hw);
-    int rc = bala_cli_probe(&ops, &conf.frame, argc, argv, out_line, NULL);
+    int rc = bala_cli_probe(&ops, &conf.frame, argc, argv, bala_out_line, NULL);
     (void)m5bala_stop(s_hw.base_fd);
     bala_hw_close(&s_hw);
     return rc;
@@ -288,12 +315,14 @@ void app_main(void)
     int argc = duneos_bin_args(abuf, sizeof(abuf), &cwd, argv, 8);
     s_hw.base_fd = -1;
 
+    bool remote_flag = false;
+    int port_arg = 0;
     if (argc >= 2) {
-        if (!bala_cli_is_probe(argc, argv)) {
-            say("usage: bala [probe [--watch <s>] [--timing <n>]]\r\n");
+        if (bala_cli_is_probe(argc, argv)) duneos_exit(run_probe(argc, argv));
+        if (bala_cli_remote_args(argc, argv, &remote_flag, &port_arg) != 0) {
+            say("usage: bala [probe | --remote [--port <n>]]\r\n");
             duneos_exit(2);
         }
-        duneos_exit(run_probe(argc, argv));
     }
 
     signal(SIGTERM, on_signal);
@@ -311,8 +340,15 @@ void app_main(void)
     if (rc != 0) leave("start", 4, "bala: cannot start the control thread");
     s_run_started = true;
 
+    s_remote = bala_remote_net_init(&s_run, (uint16_t)(port_arg ? port_arg : s_conf.remote_port));
+    if (s_remote && (remote_flag || s_conf.remote)) bala_remote_switch(s_remote, true, "start");
+    char remote_row[BALA_UI_FIELD_LEN];
+    int battery = -1;
+    uint32_t last_battery = 0;
+
     bala_run_snap_t snap;
     bala_run_snapshot(&s_run, &snap);
+    show_remote(remote_row, sizeof(remote_row));
     bala_ui_main(&s_ui, &snap, 0, true);
     uint32_t last_tel = 0;
     bala_mode_t prev_mode = snap.s.mode;
@@ -322,17 +358,27 @@ void app_main(void)
         if (s_term) leave("stop", 0, NULL);
 
         int ifd = duneos_input_fd(&s_in);
-        fd_set rf;
+        fd_set rf, wf;
         FD_ZERO(&rf);
+        FD_ZERO(&wf);
         FD_SET(ifd, &rf);
-        struct timeval tv = { 0, TICK_US };
-        int ready = duneos_input_select(ifd + 1, &rf, &tv);
+        int maxfd = ifd;
+        bala_remote_net_fds(&rf, &wf, &maxfd);
+        struct timeval tv = { 0, bala_remote_net_busy() ? BUSY_TICK_US : TICK_US };
+        int ready = duneos_input_select(maxfd + 1, &rf, &tv);
         struct timespec ts;
         clock_gettime(CLOCK_MONOTONIC, &ts);
         uint32_t now_ms = (uint32_t)((uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u);
 
         bala_run_snapshot(&s_run, &snap);
         if (snap.failed) leave(snap.fail_reason ? snap.fail_reason : "fault", 5, "bala: control thread stopped");
+
+        if (now_ms - last_battery >= BATTERY_MS || last_battery == 0) {
+            last_battery = now_ms ? now_ms : 1;
+            battery = bala_remote_net_battery();
+        }
+        if (s_remote) bala_remote_set_status(s_remote, &snap, battery);
+        if (ready >= 0) (void)bala_remote_net_service(&rf, &wf);
 
         if (ready > 0 && FD_ISSET(ifd, &rf)) {
             duneos_intent_t it[INPUT_INTENT_BATCH_MAX];
@@ -362,6 +408,14 @@ void app_main(void)
         if (snap.s.mode != prev_mode && (snap.s.mode == BALA_FALLEN || snap.s.mode == BALA_FAULT))
             klog_zero(snap.s.mode == BALA_FAULT ? "fault" : "fall");
         prev_mode = snap.s.mode;
+
+        if (s_remote) {
+            bala_remote_tick(s_remote);
+            snap.s.remote = (uint8_t)bala_remote_code(s_remote);
+            snap.s.rcmd = s_remote->cmds;
+            snap.s.rrej = s_remote->rej;
+        }
+        show_remote(remote_row, sizeof(remote_row));
 
         if (s_screen == BALA_SCREEN_MAIN) {
             ui_statusbar_top_poll(s_ui.ui, "Bala");

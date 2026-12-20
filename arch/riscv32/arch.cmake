@@ -24,6 +24,7 @@ list(APPEND DUNEOS_KERNEL_SRCS
     "${_DUNEOS_PORTABLE_HAL}/hal_uart.c"
     "${_DUNEOS_PORTABLE_HAL}/hal_gpio.c"
     "${_DUNEOS_PORTABLE_HAL}/hal_time.c"
+    "${_DUNEOS_PORTABLE_HAL}/hal_random.c"
     "${_DUNEOS_PORTABLE_HAL}/hal_flash.c"
     "${_DUNEOS_PORTABLE_HAL}/hal_lwip_glue.c"
 )

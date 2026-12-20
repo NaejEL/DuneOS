@@ -10,7 +10,7 @@ The user must never have to touch CMake or the kernel internals. One YAML file a
 
 Owner priorities, 2026-12-20: 1. RAM. 2. The network (Phase 34). 3. The Finished Xtensa product milestone. 4. Ports: finish the Guition, then the Flipper Zero. 5. Robots: bala, then a spider robot.
 
-The current ABI is 14 and the version 0.14.0 (`kernel/duneos_kernel/include/duneos/abi.h`); the latest tag is `v0.5.0`.
+The current ABI is 15 and the version 0.15.0 (`kernel/duneos_kernel/include/duneos/abi.h`); the latest tag is `v0.5.0`.
 
 ## Where it runs today
 
@@ -47,7 +47,7 @@ Test bench: `esp32s3-qemu` and `esp32s3-qemu-psram` have no profile; the QEMU ga
 
 ## Next
 
-- [ ] **BALA-02**: a web remote for bala; approved, waits on NET-RAM-03 and LED-02 (`specs/SPEC-bala-02-web-remote.md`).
+- [~] **BALA-02**: a web remote for bala (`specs/SPEC-bala-02-web-remote.md`). Code and host gates delivered (**ABI 15**, `getentropy`); the static cost of bala grew by 8873 B against the 8192 B bound (681 B over after the size cuts) (AC19, ledger `services.bala_remote`), and the board runs AC23-AC25 are pending ([row](project/roadmap/board-runs-pending.md)). LED-02 is not merged: the remote's state is one small struct, wired to the LED bars in one place later.
 - [ ] **WIFI-BLOB-01**: approved, WiFi on the blob alone; removes NVS and the event loop, 5292 B on the CardPuter ([spec](specs/SPEC-wifi-blob-01-blob-only-wifi.md)).
 - [ ] **NET-SVC-01**: proposed; declarative network config, station and AP daemons ([spec](specs/SPEC-net-svc-01-network-mode-and-web-services.md)).
 - [ ] **NET-CORE-02**: proposed; Ethernet on the netdev layer, needs the `kincony-A16` on the bench ([spec](specs/SPEC-net-core-02-ethernet-on-netdev.md)).
@@ -72,6 +72,10 @@ In priority order.
 Specs merge on green CI and their hardware runs are done together. M = CardPuter, T = T-Embed. Each line is one open check, marked headless (a script over serial) or owner (a person at the board), and links the detail row.
 
 ### Pending board runs
+
+M5Stack Core (with a T-Embed or CardPuter as the open-network peer):
+
+- headless + owner: **BALA-02** AC20 and AC23 (web remote on an open network, motors off), AC24 owner session, AC25 LEG-37 boot checks on four boards ([row](project/roadmap/board-runs-pending.md)).
 
 CardPuter and T-Embed:
 
