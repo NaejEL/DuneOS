@@ -311,6 +311,7 @@ static int wifi_bring_up(void)
 
 int duneos_wifi_init(void)
 {
+    if (sta_admin_is_down()) return -ENETDOWN;
     int rc = wifi_bring_up();
     if (rc == 0) holder_mark(HOLD_STA);
     return rc;

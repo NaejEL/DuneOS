@@ -35,11 +35,22 @@ def derive_kconfig(*fragments: str) -> str:
     return "".join(f"{chosen[k]}\n" for k in sorted(chosen))
 
 
+USB_CONSOLE_TARGETS = ("esp32s3", "esp32c3", "esp32c6", "esp32h2")
+
+
+def console_defaults(target: str) -> str:
+    """Where the NETREF lines come out: the chip's USB-Serial/JTAG where it has one (the
+    CardPuter has no UART header), otherwise the UART (the Core's USB bridge)."""
+    if target in USB_CONSOLE_TARGETS:
+        return "CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y\n"
+    return "CONFIG_ESP_CONSOLE_UART_DEFAULT=y\n"
+
+
 def board_target(board: str) -> str:
     target = REPO / "boards" / board / "idf_target.txt"
     if not target.is_file():
         raise SystemExit(f"netref: {target} is missing, run `python3 tools/dbt.py bspgen "
-                         f"boards/{board}/board.yaml`")
+                         f"{board}`")
     return target.read_text(encoding="utf-8").strip()
 
 
@@ -47,7 +58,7 @@ def derived_defaults(board: str) -> str:
     fragment = REPO / "boards" / board / "sdkconfig.board"
     if not fragment.is_file():
         raise SystemExit(f"netref: {fragment} is missing, run `python3 tools/dbt.py bspgen "
-                         f"boards/{board}/board.yaml`")
+                         f"{board}`")
     return derive_kconfig((REPO / "sdkconfig.defaults").read_text(encoding="utf-8"),
                           fragment.read_text(encoding="utf-8"))
 
@@ -89,7 +100,8 @@ def main() -> int:
         build = args.build_root / f"netref-{args.board}-{mode}"
         build.mkdir(parents=True, exist_ok=True)
         defaults = build / "sdkconfig.stack"
-        defaults.write_text(derived_defaults(args.board), encoding="utf-8")
+        defaults.write_text(derived_defaults(args.board) + console_defaults(board_target(args.board)),
+                            encoding="utf-8")
 
         steps = [["build"]] if args.build_only else [["build"], ["-p", args.port, "flash"]]
         for step in steps:

@@ -37,7 +37,7 @@ EXPECTED = {
                        "t-embed-default", "t-embed-full", "t-embed-gfx",
                        "t-embed-recovery", "t-embed-release"],
     "build_profiles": ["cardputer-full", "guition-jc4880p443c-default",
-                       "kincony-a16-default", "m5stack-core-netram", "t-embed-full"],
+                       "kincony-a16-default", "m5stack-core-default", "t-embed-full"],
     "pack_boards": ["guition-jc4880p443c", "kincony-A16", "lilygo-t-embed-cc1101",
                     "m5stack-cardputer", "m5stack-core"],
     "excluded": [],
@@ -441,5 +441,5 @@ def test_a_scalar_apps_flash_does_not_win_the_election(tmp_path):
     assert discover(root)["build_profiles"] == ["cardputer-full",
                                                 "guition-jc4880p443c-default",
                                                 "kincony-a16-default",
-                                                "m5stack-core-netram",
+                                                "m5stack-core-default",
                                                 "t-embed-full"]

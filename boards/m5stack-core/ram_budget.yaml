@@ -125,4 +125,4 @@ known_shortfalls:
     row: "NET network"
     reason: "the measurement profile starts ap_smoke, so its network scenario is apsta, and the largest block an access point leaves on this board has no figure yet"
     tracked_by: NET-RAM-02
-    measured: "none: the largest block left by the soft-AP is unmeasured on the M5Stack Core (internal free in apsta is a 50176 B estimate); the AC17 and AC18 board runs measure it"
+    measured: "board run pending (AC17, AC18): the largest block left by the soft-AP has no figure on the M5Stack Core. Static fit measured: kernel 1019.2 KB of 1536 KB, sysbin 155 of 256 blocks (margin 26), network floor need 58368 B internal free (estimate; 50176 B in apsta)"

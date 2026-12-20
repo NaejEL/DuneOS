@@ -1067,6 +1067,7 @@ static void test_ifconfig_down_frees_the_radio_and_blocks_connects_until_up(void
     CHECK_INT(duneos_wifi_ap_start("lab-ap", "passphrase1", 6, 0), -ENETDOWN);
     duneos_wifi_ap_t recs[2];
     CHECK_INT(duneos_wifi_scan(recs, 2), -ENETDOWN);
+    CHECK_INT(duneos_wifi_init(), -ENETDOWN);
     CHECK_INT(g.init_calls, inits);
 
     CHECK_INT(flags_ioctl("wlan0", DUNEOS_SIOCSIFFLAGS, DUNEOS_IFF_UP), 0);

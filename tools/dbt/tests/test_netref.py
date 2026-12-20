@@ -57,3 +57,9 @@ def test_each_mode_is_a_separate_firmware_and_the_build_is_outside_the_tree():
     assert args[args.index("-B") + 1] == str(build)
     assert mod.default_build_root().name == "wt"
     assert mod.default_build_root().parent.name == "_tmp"
+
+
+def test_the_console_follows_the_chip():
+    mod = _netref()
+    assert mod.console_defaults("esp32s3") == "CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y\n"
+    assert mod.console_defaults("esp32") == "CONFIG_ESP_CONSOLE_UART_DEFAULT=y\n"

@@ -80,13 +80,17 @@ steps:
     command: free
     status: 0
   - kind: run
-    command: rm /tmp/state/wifi
+    command: rm -f /tmp/state/wifi
+    status: 0
   - kind: run
-    command: rm /tmp/state/wifi_scan
+    command: rm -f /tmp/state/wifi_scan
+    status: 0
   - kind: run
-    command: rm /tmp/state/wifi_survey
+    command: rm -f /tmp/state/wifi_survey
+    status: 0
   - kind: run
-    command: rm /tmp/net_status
+    command: rm -f /tmp/net_status
+    status: 0
   - kind: run
     command: free
     status: 0

@@ -2,19 +2,21 @@
 
 name: m5stack-core-netram
 board: m5stack-core
-description: "M5Stack Core network measurement image — m5stack-core-default without bala, plus ap_smoke and test_netmem"
+ci_elect: false
+description: "M5Stack Core network measurement image — m5stack-core-default without bala, plus rm, ap_smoke and test_netmem"
 
 # Why a separate profile: the default ships neither ap_smoke nor test_netmem and the Core has no
 # SD card, so the NET-RAM measurements (tests/board/net_ram_*.yaml) have no way to load them. `bala`
-# (the motor base driver) is left out so no measurement run can ever drive a motor; bala_safe stays in
-# init_flash, identical to the default's, as the boot safety. It carries one app more than the
-# default, so CI's build_profiles election picks it for the board; the default is still checked
-# and packed through check_profiles and pack_boards. Never flashed for daily use.
+# (the motor base driver) is left out so no measurement run can ever drive a motor; `rm` clears the files `wifi_daemon` publishes between measurements; bala_safe stays in
+# init_flash, identical to the default's, as the boot safety. `ci_elect: false` keeps it out of CI's
+# build_profiles election (it would win on app count and the default would no longer be built); it is still
+# checked and packed through check_profiles and pack_boards. Never flashed for daily use.
 
 apps_flash:
   - uart_shell
   - ls
   - cat
+  - rm
   - free
   - klog
   - ps

@@ -1147,11 +1147,6 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_WIFI_AP_OPEN",
-   "src": "apps/user/ap_smoke/ap_smoke.c"
-  },
-  {
-   "count": 1,
    "dst": "duneos_wifi_ap_clients",
    "src": "apps/user/ap_smoke/ap_smoke.c"
   },
@@ -5702,11 +5697,6 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_WIFI_AP_OPEN",
-   "src": "docs/dev/sdk/http-server.md"
-  },
-  {
-   "count": 1,
    "dst": "duneos_wifi_ap_clients",
    "src": "docs/dev/sdk/http-server.md"
   },
@@ -6044,11 +6034,6 @@
    "count": 1,
    "dst": "lc_iconcache_handoff",
    "src": "docs/dev/writing-a-launcher-front.md"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_WIFI_AP_OPEN",
-   "src": "docs/dev/writing-an-app.md"
   },
   {
    "count": 1,
@@ -9131,11 +9116,6 @@
    "src": "kernel/duneos_kernel/include/duneos/wifi.h"
   },
   {
-   "count": 3,
-   "dst": "DUNEOS_WIFI_AP_OPEN",
-   "src": "kernel/duneos_kernel/include/duneos/wifi.h"
-  },
-  {
    "count": 2,
    "dst": "DUNEOS_WIFI_SURVEY_MAX",
    "src": "kernel/duneos_kernel/include/duneos/wifi.h"
@@ -10948,11 +10928,6 @@
   {
    "count": 5,
    "dst": "DUNEOS_WIFI_AP_MAX_STATIONS",
-   "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
-  },
-  {
-   "count": 2,
-   "dst": "DUNEOS_WIFI_AP_OPEN",
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
   {
@@ -12878,11 +12853,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_THREAD_REAP_WAIT_MS",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
-   "count": 2,
-   "dst": "DUNEOS_WDT_CHECK_MS",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -19202,11 +19172,6 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_WIFI_AP_OPEN",
-   "src": "specs/SPEC-net-svc-01-network-mode-and-web-services.md"
-  },
-  {
-   "count": 1,
    "dst": "duneos_data_path_lookup",
    "src": "specs/SPEC-net-svc-01-network-mode-and-web-services.md"
   },
@@ -20853,11 +20818,6 @@
   {
    "count": 2,
    "dst": "DUNEOS_VERSION_STRING",
-   "src": "specs/SPEC-wifi-ap-01-soft-ap.md"
-  },
-  {
-   "count": 2,
-   "dst": "DUNEOS_WIFI_AP_OPEN",
    "src": "specs/SPEC-wifi-ap-01-soft-ap.md"
   },
   {
@@ -23448,11 +23408,6 @@
   {
    "count": 3,
    "dst": "DUNEOS_WIFI_AP_LINK_ONLY",
-   "src": "tests/host/test_drv_wifi.c"
-  },
-  {
-   "count": 3,
-   "dst": "DUNEOS_WIFI_AP_OPEN",
    "src": "tests/host/test_drv_wifi.c"
   },
   {
@@ -31391,11 +31346,6 @@
    "src": "tests/host/test_wifi_ap.c"
   },
   {
-   "count": 9,
-   "dst": "DUNEOS_WIFI_AP_OPEN",
-   "src": "tests/host/test_wifi_ap.c"
-  },
-  {
    "count": 3,
    "dst": "HAL_LWIP_DHCPS_ROUTER",
    "src": "tests/host/test_wifi_ap.c"
@@ -38977,6 +38927,11 @@
   },
   {
    "count": 1,
+   "dst": "test_the_teardown_down_residue_and_lwipstats_scripts_are_checked_in",
+   "src": "tools/dbt/tests/test_net_ram_board_scripts.py"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_DRIVER_REGISTER",
    "src": "tools/dbt/tests/test_net_ram_hooks.py"
   },
@@ -39238,6 +39193,11 @@
   {
    "count": 1,
    "dst": "test_only_the_stack_keys_are_taken_and_the_board_fragment_wins",
+   "src": "tools/dbt/tests/test_netref.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_console_follows_the_chip",
    "src": "tools/dbt/tests/test_netref.py"
   },
   {
@@ -48374,7 +48334,10 @@
    "tests/board/net-core-01-kill-loop.yaml",
    "tests/board/net-fix-01.yaml",
    "tests/board/net_ram_baseline.yaml",
+   "tests/board/net_ram_down.yaml",
+   "tests/board/net_ram_lwipstats.yaml",
    "tests/board/net_ram_peer.yaml",
+   "tests/board/net_ram_residue.yaml",
    "tests/board/net_ram_tune.yaml",
    "tests/board/net_ram_units.yaml",
    "tests/board/net_tune/ampdu_rx_on.defaults",
@@ -49322,10 +49285,8 @@
    "DUNEOS_VFS_WAIT_MAX",
    "DUNEOS_VFS_WAIT_READ",
    "DUNEOS_VFS_WAIT_WRITE",
-   "DUNEOS_WDT_CHECK_MS",
    "DUNEOS_WIFI_AP_LINK_ONLY",
    "DUNEOS_WIFI_AP_MAX_STATIONS",
-   "DUNEOS_WIFI_AP_OPEN",
    "DUNEOS_WIFI_SURVEY_MAX",
    "DuplicateReleaseBoard",
    "EF_RISCV_FLOAT_ABI_MASK",
@@ -53247,6 +53208,7 @@
    "test_the_components_file_names_every_scope_component",
    "test_the_cond_handle_carries_the_clock_the_wait_is_measured_against",
    "test_the_console_devices_stay_reachable_below_dev",
+   "test_the_console_follows_the_chip",
    "test_the_console_patterns_anchor_per_line_not_per_capture",
    "test_the_const_data_of_the_sdk_fits_its_budget",
    "test_the_constant_is_read_from_the_kernel_source",
@@ -53710,6 +53672,7 @@
    "test_the_table_of_the_ledger_is_the_one_the_command_generates",
    "test_the_table_refuses_the_ninth_waiter",
    "test_the_task_watchdog_report_is_only_for_the_task_watchdog",
+   "test_the_teardown_down_residue_and_lwipstats_scripts_are_checked_in",
    "test_the_tembed_board_yaml_opts_in",
    "test_the_tembed_gets_the_node_and_the_pin",
    "test_the_tembed_heap_is_the_sum_of_its_uses_within_four_kib",

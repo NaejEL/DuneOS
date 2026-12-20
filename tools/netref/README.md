@@ -7,10 +7,13 @@ joins the open network `net-ram-peer` and the soft-AP is the open `net-ram-ref`:
 no saved network. The figures go in the "DuneOS against stock ESP-IDF" table of
 `project/net-ram-ledger.md`.
 
+The console goes to the chip's USB-Serial/JTAG where it has one (the CardPuter) and to the UART
+otherwise (the Core), set by `console_defaults`.
+
 The lwIP, WiFi and netif Kconfig values are not copied by hand: `netref.py` takes the
 `CONFIG_LWIP_*`, `CONFIG_ESP_WIFI_*` and `CONFIG_ESP_NETIF*` lines of `sdkconfig.defaults` and of the
 board's generated `boards/<board>/sdkconfig.board`, so the two stacks differ in code, not in tuning.
-Run `python3 tools/dbt.py bspgen boards/<board>/board.yaml` first if the board's fragment is absent.
+Run `python3 tools/dbt.py bspgen <board>` first if the board's fragment is absent.
 
 ```text
 python3 tools/netref/netref.py --board m5stack-cardputer --port /dev/ttyACM0

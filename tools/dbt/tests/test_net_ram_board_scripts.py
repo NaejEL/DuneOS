@@ -67,6 +67,17 @@ def test_the_audit_sees_the_variants_and_the_board_scripts():
     assert any(re.fullmatch(r"tests/board/net_ram_[^/]+\.yaml", p) for p in scripts)
 
 
+def test_the_teardown_down_residue_and_lwipstats_scripts_are_checked_in():
+    scripts = set(_scripts())
+    for name in ("down", "residue", "lwipstats"):
+        assert f"tests/board/net_ram_{name}.yaml" in scripts
+    down = _git("show", ":tests/board/net_ram_down.yaml")
+    assert "ifconfig wlan0 down" in down and "iw status" in down
+    assert "ifconfig wlan0 up" in down and "iw join --temp" in down
+    assert "/tmp/state/lwipstats" in _git("show", ":tests/board/net_ram_lwipstats.yaml")
+    assert "run -b wifi_daemon" in _git("show", ":tests/board/net_ram_residue.yaml")
+
+
 def test_no_script_names_a_credential_a_bus_a_pin_or_a_sound():
     offenders = {p: audit(_git("show", f":{p}"), _probe_max_seconds()) for p in _scripts()}
     offenders = {p: words for p, words in offenders.items() if words}
