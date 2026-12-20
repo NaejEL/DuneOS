@@ -167,3 +167,14 @@ Bisection plan: flash `140cd52e`, run `ping -v <gateway> 4`; then the shell of `
 ### AC20 — static cost of the kernel changes (layout, not a map diff)
 
 `slot_t` in `netdev.c` gains `adm_gw` and `lease_gw` (4 B each) and the one-byte `pushing` and `rx_busy`. The two bytes fill the padding that already preceded `type` (six `bool`s, then a 4-byte enum), so only the two words count: 8 B per slot times `NETDEV_MAX` = 4, **32 B of `.bss`**, under the 64 B ceiling. Nothing else in the kernel is static RAM: `supervisor.c` gains a function and a header declaration, `netdev_nosocket.c` and `netdev_perm.c` are code. The flash cost of the `socket` stub export and the map diff on the M5Stack Core are left to the board build in the PR (not measured by the Builder).
+
+### AC19 — orchestrator board run, 2026-12-20 (T-Embed, USB 3-4)
+
+- **The earlier bisection runs did not test `ping`.** `ping` ships in `apps_sd` of `t-embed-full`, and those runs reflashed only the kernel and sysbin, so every one of them ran the same SD copy. The `140cd52e` run (100% loss) therefore says the kernel at `140cd52e` with the SD `ping` fails too; it clears no commit. A bisection must run `dbt system deploy --profile t-embed-full` at each step.
+- **At `1ed017ca` (kernel, sysbin and SD apps):**
+  - `ping -v 10.30.0.254 3`: only `Request timeout` lines. No ICMP of any type reaches the socket.
+  - `ifconfig wlan0` around `ping 10.30.0.254 10`: TX packets 12 → 25, RX packets 54 → 124, errors and drops 0.
+  - `ping -v 127.0.0.1 2` and `ping -v 10.30.0.138 2` (the board's own address): 2/2 replies, 3-4 ms, with the board's own echo request seen and ignored before each reply.
+  - Pings of the bench PC (routed, another subnet), of its gateway and of 1.1.1.1: 0 replies. The PC pings the board: replies.
+- **What that proves:** the raw-socket receive path, `select()` readiness, reply matching and the ICMP checksum are correct, because lwIP checks the checksum on input and the loopback round trip passes. What is left is that the echo request leaves lwIP but no reply comes back from the wire. Either the request never reaches the radio's air interface intact, or the network drops ICMP echo requests from the WiFi client subnet (stateful firewall: the inbound PC → board ping is allowed).
+- **Deciding check (owner, needs root on the PC):** `sudo tcpdump -ni any icmp and host 10.30.0.138` while the board runs `ping 192.168.50.139 5`. No request seen → the board or the router drops it; requests seen without replies → the PC's own firewall. Until then AC16 cannot name a code cause, and the PR must say so, not claim a fix.
