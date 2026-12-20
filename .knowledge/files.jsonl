@@ -1847,7 +1847,7 @@
 {"lang": "python", "lines": 51, "path": "tools/dbt/tests/test_net_ram_board_scripts.py", "sha256": "d0aa578978fc2593d719230341985dba36008124f68564b89298e6c09bd834d0", "size": 1853}
 {"lang": "python", "lines": 83, "path": "tools/dbt/tests/test_net_ram_hooks.py", "sha256": "eedc85033f301ceb75d9079651ee692cfdb6dc131ec26a061929556f5fc2ffdb", "size": 2982}
 {"lang": "python", "lines": 123, "path": "tools/dbt/tests/test_net_ram_ledger.py", "sha256": "07f859a5f3c873d89d70b8c1b7518151d6161f5de41dfb8e8623e37ccc9ca937", "size": 5289}
-{"lang": "python", "lines": 112, "path": "tools/dbt/tests/test_net_ram_tune_and_rules.py", "sha256": "beabd53b088672bffb3e900e3ed812c8098f09c4d5f9d8d0e9eaa256b65e63a0", "size": 4093}
+{"lang": "python", "lines": 112, "path": "tools/dbt/tests/test_net_ram_tune_and_rules.py", "sha256": "704ae8a2498fd72bf9224685a89c976a55f5eb41b4f61b3a87d26c889fe02498", "size": 4110}
 {"lang": "python", "lines": 212, "path": "tools/dbt/tests/test_netledger_static.py", "sha256": "150825a01bcfed896e8c21e11962f75cb39e3a444944aa7004ad3edd29fa8196", "size": 8506}
 {"lang": "python", "lines": 61, "path": "tools/dbt/tests/test_netmem_probe_app.py", "sha256": "d26eda8f3e5630757c0973fb9b224b5bc30cc1eceb3d7866a59c2506f0568924", "size": 1910}
 {"lang": "python", "lines": 91, "path": "tools/dbt/tests/test_nfc_app_manifest.py", "sha256": "aab137845cfc8459a9df077a15920b2901d025ed636003070133de81acf1bc4b", "size": 2842}

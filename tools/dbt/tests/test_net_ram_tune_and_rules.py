@@ -92,7 +92,7 @@ def test_the_overlay_variables_are_cleared_around_a_default_build():
 
 
 def test_the_roadmap_states_the_ram_cost_rule_and_the_row_follows_net_core_01():
-    roadmap = _show("ROADMAP.md")
+    roadmap = _show("project/roadmap/platform.md")
     assert "**RAM cost rule.**" in roadmap
     core = roadmap.index("**NET-CORE-01** — delivered")
     ram = roadmap.index("**NET-RAM-01**")
