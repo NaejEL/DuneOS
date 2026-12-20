@@ -1691,7 +1691,7 @@
 {"lang": "python", "lines": 40, "path": "tools/dbt/elfinfo.py", "sha256": "23bc6b577670fc5c5c560b47b827f02b431cbdcb97de4a47bebb875319814fc7", "size": 1194}
 {"lang": "yaml", "lines": 7, "path": "tools/dbt/embedded_assets_allow.yaml", "sha256": "0ba84bff3c82da6329fd86d77a819926de4230a263eda84109d67a6ba86c19b4", "size": 321}
 {"lang": "python", "lines": 228, "path": "tools/dbt/firmware.py", "sha256": "6c29b502560396b441c4f22171580766c08015f4578b719a219e705b5dbbed4d", "size": 10572}
-{"lang": "python", "lines": 866, "path": "tools/dbt/flashimg.py", "sha256": "09d76ac57801b33cf0a2f2c45e794690d1ff90d075965795195aa7a8e8aa485a", "size": 36504}
+{"lang": "python", "lines": 867, "path": "tools/dbt/flashimg.py", "sha256": "fde51d84d311a6f2cd57d92ae0eaa43adbf2371c86a37443e2dec56760ec397b", "size": 36561}
 {"lang": "python", "lines": 392, "path": "tools/dbt/icons.py", "sha256": "d0bf6bef41aa7e9768cde46f77698b9d4695155df9bfdcde7dca72121dec1065", "size": 17178}
 {"lang": "python", "lines": 280, "path": "tools/dbt/img.py", "sha256": "a82a6b07c881150a82eec8ec40dfcb13e8992bf4f64b61e648e3a4d0fea46c6c", "size": 9750}
 {"lang": "python", "lines": 251, "path": "tools/dbt/input_map.py", "sha256": "22021cd2e8c230616e571a337837eb7285b2d7988b95e340a8f0201e244445ce", "size": 9760}
@@ -1742,7 +1742,7 @@
 {"lang": "python", "lines": 99, "path": "tools/dbt/tests/test_app_data_build.py", "sha256": "dc881fdc92387a202766ad9bd48e86b0933e0faa642580369d3ab5033bc780dc", "size": 4033}
 {"lang": "python", "lines": 207, "path": "tools/dbt/tests/test_app_data_deploy.py", "sha256": "be09a663353335d5bf966faaaf37b96b9a759e06cc87ae55751aa3cdd9da4cdb", "size": 8000}
 {"lang": "python", "lines": 223, "path": "tools/dbt/tests/test_app_data_manifest.py", "sha256": "ecbfd3d4c187b712b2add5fe1c47b3285926b35f0bd0ef12b96e3250cddebd93", "size": 8446}
-{"lang": "python", "lines": 209, "path": "tools/dbt/tests/test_app_data_placement.py", "sha256": "ac2b029bb7791d711cb0020a2becc34ee3d84a3a68750e97c25266c4a1e5502c", "size": 8323}
+{"lang": "python", "lines": 216, "path": "tools/dbt/tests/test_app_data_placement.py", "sha256": "620d90fb139d1d46a70c743823a1ec66fa60f66325e152529863890afe3f87f7", "size": 8623}
 {"lang": "python", "lines": 99, "path": "tools/dbt/tests/test_app_icon_glyphs.py", "sha256": "b17f08fab476bbac0b75e40bba427c457ffdb04182e05dd79fa442170dd76ebf", "size": 3516}
 {"lang": "python", "lines": 249, "path": "tools/dbt/tests/test_applibc.py", "sha256": "53031dc109237f00b439a6a6cd41aab43ec6948a276b84737722c992909c6a91", "size": 10782}
 {"lang": "python", "lines": 51, "path": "tools/dbt/tests/test_apps_present_frames.py", "sha256": "69a9a48cf63780042df291a2cb6c83ff8fbc574b3af5537a5fa7d68032b2c47f", "size": 1842}

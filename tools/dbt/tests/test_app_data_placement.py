@@ -132,7 +132,8 @@ def test_the_release_sd_tree_carries_the_data(tree, tmp_path):
     out = tmp_path / "out" / BOARD
     release.package_release(
         out, BOARD, "9.8.7", "esp32s3", b"\xaa" * 64, [],
-        stage_sd=lambda s, apps: flashimg.stage_sd_tree(profile, s, apps))
+        stage_sd=lambda s, apps: flashimg.stage_sd_tree(
+            profile, s, lambda st: (apps(st), _stage_apps_of(tree, profile)(st))))
     with zipfile.ZipFile(out / f"duneos-{BOARD}-v9.8.7-sd.zip") as zf:
         names = set(zf.namelist())
     assert set(SHIPPED) <= names
@@ -148,6 +149,12 @@ def test_a_release_catalogue_app_gets_its_data_on_the_card(tree, tmp_path):
     assert set(SHIPPED) <= set(_members(sd))
 
 
+def test_an_sd_app_the_deploy_could_not_stage_gets_no_data(tree, tmp_path):
+    sd = tmp_path / "sd"
+    flashimg.stage_sd_tree(_profile(apps_sd=["alpha"]), sd, lambda stage: None)
+    assert not (sd / "share" / "alpha").exists()
+
+
 # --- reserved names --------------------------------------------------------------
 
 def test_what_the_stagers_write_directly_under_share_is_reserved_or_an_app(tree, tmp_path):
@@ -156,7 +163,7 @@ def test_what_the_stagers_write_directly_under_share_is_reserved_or_an_app(tree,
     flashimg._stage(staging, BOARD, profile, no_init=True)
     sd = tmp_path / "sd"
     flashimg.stage_sd_assets(sd, BOARD, profile)
-    flashimg.stage_sd_data(sd, _profile(apps_sd=["alpha"]))
+    flashimg.stage_sd_data(sd, _profile(data_on_sd=["alpha"]))
 
     seen = set()
     for root in (staging, sd):

@@ -678,9 +678,10 @@ def _stage_app_data(root: Path, app_name: str, app_dir: Path, manifest: dict) ->
 
 def stage_sd_data(sd_root: Path, profile: dict) -> int:
     """<sd>/share/<app>/ for the apps whose data belongs on the card: the profile's
-    `data_on_sd` flash apps, the `apps_sd` ones, and every app staged under <sd>/apps
-    or <sd>/bin (a release catalogue). Returns the number of files written."""
-    names = list(profile.get("data_on_sd", [])) + list(profile.get("apps_sd", []))
+    `data_on_sd` flash apps and every app staged under <sd>/apps or <sd>/bin (the
+    deployed `apps_sd` ones, a release catalogue). An `apps_sd` app the deploy could
+    not stage has no .dap there and gets no data. Returns the number of files written."""
+    names = list(profile.get("data_on_sd", []))
     for sub in ("apps", "bin"):
         d = sd_root / sub
         if d.is_dir():

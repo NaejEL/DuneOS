@@ -8047,11 +8047,6 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_STDIO_CLOSED",
-   "src": "kernel/duneos_kernel/include/duneos/spawn_core.h"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_STDIO_DEFAULT",
    "src": "kernel/duneos_kernel/include/duneos/spawn_core.h"
   },
@@ -12511,11 +12506,6 @@
    "src": "kernel/duneos_kernel/src/spawn_core.c"
   },
   {
-   "count": 1,
-   "dst": "DUNEOS_STDIO_CLOSED",
-   "src": "kernel/duneos_kernel/src/spawn_core.c"
-  },
-  {
    "count": 3,
    "dst": "DUNEOS_STDIO_DEFAULT",
    "src": "kernel/duneos_kernel/src/spawn_core.c"
@@ -12698,11 +12688,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_SPAWN_SEARCH",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
-   "count": 2,
-   "dst": "DUNEOS_STDIO_CLOSED",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -28307,11 +28292,6 @@
   },
   {
    "count": 2,
-   "dst": "DUNEOS_STDIO_CLOSED",
-   "src": "tests/host/test_spawn_actions.c"
-  },
-  {
-   "count": 2,
    "dst": "DUNEOS_STDIO_DEFAULT",
    "src": "tests/host/test_spawn_actions.c"
   },
@@ -32763,6 +32743,11 @@
   {
    "count": 1,
    "dst": "test_an_sd_app_puts_its_data_under_share_on_the_card_and_nothing_in_the_sysbin",
+   "src": "tools/dbt/tests/test_app_data_placement.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_an_sd_app_the_deploy_could_not_stage_gets_no_data",
    "src": "tools/dbt/tests/test_app_data_placement.py"
   },
   {
@@ -49063,7 +49048,6 @@
    "DUNEOS_SPAWN_ARGS_MAX",
    "DUNEOS_SPAWN_PATH_MAX",
    "DUNEOS_SPAWN_SEARCH",
-   "DUNEOS_STDIO_CLOSED",
    "DUNEOS_STDIO_DEFAULT",
    "DUNEOS_STDOUT_RELAY_CAP",
    "DUNEOS_STOP_DEFER_MAX_MS",
@@ -50780,6 +50764,7 @@
    "test_an_oversized_image_writes_no_manifest",
    "test_an_oversum_names_the_resource_scenario_and_shortfall",
    "test_an_sd_app_puts_its_data_under_share_on_the_card_and_nothing_in_the_sysbin",
+   "test_an_sd_app_the_deploy_could_not_stage_gets_no_data",
    "test_an_sdk_unit_that_calls_the_lookup_binds_the_apps_that_compile_it",
    "test_an_sdmmc_probe_timeout_is_one_info_line_and_real_failures_stay_errors",
    "test_an_spi_panel_prints_the_text_it_always_did",
