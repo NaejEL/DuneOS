@@ -880,6 +880,8 @@
 {"lang": "cpp", "lines": 234, "path": "sdk/audio/librtttl.c", "sha256": "4519c8c2af20e96b7cffbffd498e95740f8382768f0ff37bf60b7fb2a5e2a99c", "size": 7453}
 {"lang": "cpp", "lines": 68, "path": "sdk/audio/libtone.c", "sha256": "0de56ac7f48db8852c4674eacf22252a6d7d739fd115deb398ce8088f7c2cbc9", "size": 2049}
 {"lang": "cpp", "lines": 177, "path": "sdk/audio/libwav.c", "sha256": "0e59e2251ae33f4e92d9696e500ad07fe0751a237e2065259a42449c962539e8", "size": 5830}
+{"lang": "cpp", "lines": 364, "path": "sdk/control/control.c", "sha256": "0803eda076465a2bede788269217a3a7cdd7b53a437ca13f34ac86644afc8cc1", "size": 10300}
+{"lang": "cpp", "lines": 155, "path": "sdk/control/include/duneos/control.h", "sha256": "43e602b07e1f0b3e6f159da3dff8c1e7ea1526ae6d4936aeee24e9ababcd48d6", "size": 6540}
 {"lang": "cpp", "lines": 72, "path": "sdk/display/backlight.c", "sha256": "bb9f57faab1eadd8eac9be98af9864918518597fd82d5686dd352a9579f3837d", "size": 1533}
 {"lang": "cpp", "lines": 640, "path": "sdk/display/gfx.c", "sha256": "0dcf23adbf8a6fa74fb1c9eb73bb0971b0376e13d23c45fe15521d2fd4b5c8dd", "size": 25804}
 {"lang": "cpp", "lines": 135, "path": "sdk/display/gfx_alpha.c", "sha256": "a43783d0be6ac9b0a6a4061b4b06d1a9fac305d2260642ac7144f0d8fe3c4273", "size": 4576}
@@ -1022,7 +1024,7 @@
 {"lang": "markdown", "lines": 100, "path": "specs/SPEC-assets-01-flash-minimal-sd-assets.md", "sha256": "fe54b670abbf9ecd8dc7a77c93a190b94d81d131a2590275019bdd2424298665", "size": 15875}
 {"lang": "markdown", "lines": 192, "path": "specs/SPEC-audio-01-i2s-audio.md", "sha256": "d1b0d5ecb57f5a5c3e7d212906ab181c760271c5ccfd911ebb5b6a5468e3039c", "size": 24445}
 {"lang": "markdown", "lines": 78, "path": "specs/SPEC-audio-02-universal-player.md", "sha256": "184b4d37ea88547fedf7944a594e8d46f3586884d070fe9f55192249c2aecd3c", "size": 13902}
-{"lang": "markdown", "lines": 477, "path": "specs/SPEC-bala-01-balancing-app.md", "sha256": "37085b53d22eec13528c6436eeaa64aec0e5a4f928465eb4c58104a486d74bc2", "size": 34526}
+{"lang": "markdown", "lines": 477, "path": "specs/SPEC-bala-01-balancing-app.md", "sha256": "dec497321a42ac8d59a81744ad7833201cfb1cba51dcc766617e4063ee75fa2a", "size": 34476}
 {"lang": "markdown", "lines": 66, "path": "specs/SPEC-ble-01-measure-ble-cost.md", "sha256": "53bf18ba33f66b004886896546c5f9ec6ed82ccbd9bc739a3f02b9e7096e2d00", "size": 9891}
 {"lang": "markdown", "lines": 169, "path": "specs/SPEC-brick-01-no-unrecoverable-board.md", "sha256": "e0023a28f69f4956f075d1f70847d1b7ccf33ff88e6129be10b6546d1318655b", "size": 15947}
 {"lang": "markdown", "lines": 104, "path": "specs/SPEC-cc1101-01-subghz-scan.md", "sha256": "b850213d5499a9bf423e9df0e4eddf3ccc4a93cd42df532a6804ab7f8a78b51d", "size": 14683}
@@ -1206,7 +1208,7 @@
 {"lang": "yaml", "lines": 190, "path": "tests/board/posix-suite.yaml", "sha256": "4d2121d4ee6b283fb4da7c82eaffbd8da9df02c9d89d36ba663b362c31833224", "size": 4793}
 {"lang": "shell", "lines": 84, "path": "tests/board/script04.sh", "sha256": "95870ebc701b869f72afa49d45f6c157e13ba4c037fdc752a1b999e789de39de", "size": 1691}
 {"lang": "yaml", "lines": 31, "path": "tests/board/smoke.yaml", "sha256": "2bf9461a1168c87f45ae6837408d366301c7a510a8a257d20825e5888121ee38", "size": 736}
-{"lang": "other", "lines": 1462, "path": "tests/host/Makefile", "sha256": "6c0b0a4dee69d5525bc885bc8681e9ab1cec8321aec0afbf8f9d085f0a5abb9d", "size": 87698}
+{"lang": "other", "lines": 1473, "path": "tests/host/Makefile", "sha256": "e7bfad13851b894fd04857015941f9a2d4b3d8b26cfdb0dc74bf7af88bae89f1", "size": 88054}
 {"lang": "cpp", "lines": 22, "path": "tests/host/bin_host_main.c", "sha256": "f508116405d78f1b2dc814a559fb56c91b8b18ea4f95e7400fab15c6cf6a1050", "size": 390}
 {"lang": "cpp", "lines": 58, "path": "tests/host/dap_open_check.c", "sha256": "00e5fee44f74e1f69ca953c7595a091443a65c06d2cdbc3c9648a43bfe47331e", "size": 2303}
 {"lang": "cpp", "lines": 501, "path": "tests/host/elf_corpus.c", "sha256": "3f8c1b3bf167e6088c0f903761593c0a09623459e6d516ccdea23f79f50d37cc", "size": 18319}
@@ -1304,6 +1306,7 @@
 {"lang": "cpp", "lines": 653, "path": "tests/host/test_cc1101.c", "sha256": "bb1720994b52c33ab8b2e03873c326fa4346b0fb2aad4bb24f3acee0badb6b10", "size": 22651}
 {"lang": "cpp", "lines": 425, "path": "tests/host/test_child_wait.c", "sha256": "d5209cc5874448a68101523d7f974279c2b20298b4c2d4eca1f2a0ad72210d18", "size": 15251}
 {"lang": "cpp", "lines": 477, "path": "tests/host/test_companion.c", "sha256": "f868998044c43d383f15f2d46bd35dbce23a0cc19d8cfe75158bf30a881055a6", "size": 15296}
+{"lang": "cpp", "lines": 285, "path": "tests/host/test_control.c", "sha256": "b2c70b3d193166bafa0f9b07b03d29813503a18de4454fe7728fbaa47a594dae", "size": 10603}
 {"lang": "cpp", "lines": 297, "path": "tests/host/test_data_path.c", "sha256": "f013853074a10b67e69df01ca36fa8d88529a8d2b31fecb0a7dc2d7f4bfcf29d", "size": 9091}
 {"lang": "cpp", "lines": 131, "path": "tests/host/test_dlog.c", "sha256": "15e0227c54fe059e4cdef790b28aa982b8f9f520b2c100fb1e923c1013503e8e", "size": 3405}
 {"lang": "cpp", "lines": 509, "path": "tests/host/test_drv_wifi.c", "sha256": "a2cae92dfc954f24ab44a4673f92f36c76881675d91f77ca41f7324d2db3a148", "size": 14410}
