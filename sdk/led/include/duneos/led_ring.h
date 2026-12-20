@@ -15,10 +15,10 @@
 #include "duneos/ledstrip.h"
 
 #define LED_RING_PREF_ON      "led.ring"          /* "0" off; absent or anything else on */
-#define LED_RING_PREF_MODE    "led.ring.mode"     /* comet wheel gauge rainbow ambient */
-#define LED_RING_PREF_PALETTE "led.ring.palette"  /* theme, a built-in's name, custom */
+#define LED_RING_PREF_MODE    "led.ring.mode"     /* LEDSTRIP_TRIG_COMET..AMBIENT, 1..5 */
+#define LED_RING_PREF_PALETTE "led.ring.palette"  /* led_ring_pal_t, 0..8 */
 #define LED_RING_PREF_LEVEL   "led.ring.level"    /* decimal 8..255 */
-#define LED_RING_PREF_FX      "led.ring.fx"       /* an ambient effect's name */
+#define LED_RING_PREF_FX      "led.ring.fx"       /* an ambient effect's led_fx_id_t */
 #define LED_RING_PREF_STOPS   "led.ring.stops"    /* RRGGBB,RRGGBB[,RRGGBB[,RRGGBB]] */
 
 #define LED_RING_LEVEL_DEFAULT 64
@@ -53,8 +53,8 @@ static inline int led_ring_enabled(const char *pref_value)
     return !(pref_value && pref_value[0] == '0' && pref_value[1] == '\0');
 }
 
-/* Pref string to value; NULL, "" and a name the table lacks give the default
- * (comet, theme, LED_RING_LEVEL_DEFAULT, breathe). */
+/* Pref string (a decimal number) to value; NULL, "", text and a number out of range give the
+ * default (comet, theme, LED_RING_LEVEL_DEFAULT, breathe). */
 uint8_t led_ring_mode_parse(const char *s);
 uint8_t led_ring_palette_parse(const char *s);
 uint8_t led_ring_level_parse(const char *s);

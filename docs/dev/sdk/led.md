@@ -65,9 +65,9 @@ A board whose `leds:` entry carries `ring: {around: encoder, offset: N, directio
 
 | Ioctl | Behaviour |
 |---|---|
-| `LEDSTRIP_SET_TRIGGER` (0x02) | Sets the mode (`LEDSTRIP_TRIG_NONE`, `COMET`, `WHEEL`, `GAUGE`, `RAINBOW`, `AMBIENT`), the ambient effect, speed, intensity, the level and the 16-colour palette. An unknown mode or effect is `EINVAL`; any mode but none on a strip that is not a ring is `ENOTSUP`. It also restarts the ring from its reference position: the head under the board's `offset`, a half-full gauge. |
-| `LEDSTRIP_GET_TRIGGER` (0x03) | Reads the same structure back, with the read-only `frames` counter (frames the trigger has sent since boot) and `claimed` flag (the ring holds its transmit channel). |
-| `LEDSTRIP_GET_FRAME` (0x04) | The last frame sent by anyone, after the limits, for tests. |
+| `LEDSTRIP_SET_TRIGGER` (0x02) | Sets the mode (`LEDSTRIP_TRIG_NONE`, `COMET`, `WHEEL`, `GAUGE`, `RAINBOW`, `AMBIENT`), the ambient effect, speed, intensity, the level and the palette (a raw 16-colour one, a built-in, a theme's row of the kernel's table, or 2 to 12 sRGB stops). An unknown mode, effect or palette is `EINVAL`; any mode but none on a strip that is not a ring is `ENOTSUP`. It also restarts the ring from its reference position: the head under the board's `offset`, a half-full gauge. |
+| `LEDSTRIP_GET_TRIGGER` (0x03) | Reads the same structure back, with the read-only `frames` counter (frames the trigger has sent since boot) and `claimed` flag (the ring holds its transmit channel); the palette comes back raw. |
+| `LEDSTRIP_GET_FRAME` (0x04) | The last frame sent by anyone, after the limits, with the time of each stage of its path, what the trigger took to draw it (`render_us`) and the clock it was built at (`at_ms`). For tests. |
 
 An `O_RDONLY` open is an observer and may call all three; any number coexist. A write open preempts the trigger until it closes. Frames go through the same brightness and current limits as an app's. The transmit channel is claimed when an effect starts and released a second after it ends. No ABI change.
 
@@ -81,12 +81,13 @@ An `O_RDONLY` open is an observer and may call all three; any number coexist. A 
 
 Every mode, ambient included, is dark while the screen is off: the screen going off blanks a lit ring within one tick of the screen policy (250 ms) and the event that wakes the screen lights nothing. A press adds a ripple in the palette's contrasting colour in every mode.
 
-The preferences `led.ring`, `led.ring.mode`, `led.ring.palette`, `led.ring.level`, `led.ring.fx` and `led.ring.stops` select the policy. Two halves of the SDK handle it, so an app that only applies the policy does not carry the colour engine:
+The preferences `led.ring`, `led.ring.mode`, `led.ring.palette`, `led.ring.level`, `led.ring.fx` and `led.ring.stops` select the policy. The values are decimal numbers (`led.ring` `0` or `1`; mode 1 to 5, `LEDSTRIP_TRIG_COMET` to `AMBIENT`; palette 0 to 8, `led_ring_pal_t`; level 8 to 255; fx a `led_fx_id_t`; stops `RRGGBB` joined by commas), so the launcher, which holds the parser for the whole run, carries no table of names; only Settings has the names, to show them. `sdk/led/led_ring.c` and `ring_prefs.c` are the whole of the policy, and an app that applies it carries no colour engine:
 
-- `led_ring_cfg_load()` reads the prefs, `led_ring_palette()` resolves the palette (the theme's colours through `led_palette16_from_stops` in OKLab, a built-in through `led_palette16_builtin`, or custom stops) and `led_ring_trigger()` builds the whole trigger, which `led_ring_stored_save()` stores in `/data/settings/ring.cfg`. Settings does this whenever the panel opens, a setting changes or the theme is saved. It links `lib/ledfx`.
-- `led_ring_apply_stored()` reads that file back and sends it to the node. The launcher does this once at start and links neither the engine, its tables, the prefs nor the parsers. Until Settings has stored a config the kernel's neutral white stays.
+- `led_ring_cfg_load()` reads the prefs (`led_ring_cfg_parse()` is the same from strings), `led_ring_trigger()` builds the `LEDSTRIP_SET_TRIGGER` request and `led_ring_apply()` opens the node read-only and sends it. The request names its palette instead of carrying one: `LEDSTRIP_PAL_THEME` with the theme's row in `/share/themes.bin` (`led_ring_theme_index()`, `ring_theme.c`), `LEDSTRIP_PAL_BUILTIN` with a FastLED palette id, `LEDSTRIP_PAL_STOPS` with 2 to 4 custom sRGB colours (`led.ring.stops`, `RRGGBB` each, exactly six hex digits), or `LEDSTRIP_PAL_RAW` with the 16 entries.
+- The theme palettes are a table in the kernel's flash, one 16-entry row per system theme, which dbt writes into `board_config.h` of a ring board: `tools/dbt/board_facts.py` runs the integer maths of `lib/ledfx` (the theme's accent, `vif` and category colours, minus those too dark for an LED, as an OKLab gradient) on the host. `tests/host/test_led_ring_policy.c` compares the table with `lib/ledfx` for every theme of `ui_themes_table.h`, byte for byte, so a change on either side that is not made on the other fails the host suite.
+- The launcher applies the policy once at start and Settings on every change (its LED ring panel opening, a row changing, a theme saved). Before either has run, the kernel's palette is the default theme's row of the table, not white.
 
-`ledbench ring` prints the geometry, the observers, the head and back pixels (checked against the board's offset and direction), the time to go dark and release the channel, the cap, the rate, the heap after 200 turns, the screen-off blanking and the frame checksum of every mode. `ledbench write <n>` sends `n` bare frames and prints the per-frame time next to the wire time of the strip.
+`ledbench ring` prints the geometry, the observers, the head and back pixels (checked against the board's offset and direction), the time to go dark and release the channel, the cap, the rate, the heap after 200 turns, the screen-off blanking and, per mode, the frame the kernel sent for three injected turns next to the host unit's frame for the same turns (`sum`, `host`, `maxdiff`) with the kernel's own time to draw it (`render_us`, from `LEDSTRIP_GET_FRAME`). `ledbench write <n>` sends `n` bare frames and prints the per-frame time next to the wire time of the strip.
 
 An app that holds the GPIO permission can also drive the data pin directly while the strip is open. That is documented, not prevented.
 
@@ -334,26 +335,26 @@ Measured on both boards with `ledbench frames 200` (uncapped), `ledbench capped 
 | budget on a full-white frame | `est_ma=199 max_ma=200` | `est_ma=43 max_ma=100` |
 | a second opener | `EBUSY` | `EBUSY` |
 
-The wire time of a frame is the bits at the chip's rate plus the latch (1.25 us per bit and 280 us for a WS2812): 520 us for 8 pixels, 310 us for one. The two uncapped figures are 2079 us and 521 us per frame. Taking a frame to cost `a + b x pixels`, the two boards give `a` of about 300 us (the latch and the fixed cost of a write: the ioctl-free path through the VFS, the lock, the brightness and current stage) and `b` of about 223 us per pixel, against 30 us of wire time per pixel. What grows with the strip is not the arithmetic: the kernel's frame stage is a few microseconds of integer work for 8 pixels, and the SDK's output stage costs 1.2 us per pixel (table above). It follows the transmit path: the encoder callback refills the peripheral's 48-symbol memory block half by half, one interrupt per 24 symbols, which is one pixel, and the interrupt runs code in flash. That is the working explanation of the slope, read off two points and from the code, not yet a measurement of each stage. An 8-pixel strip measured 481 frames per second on the T-Embed against the board script's band of 500, not the 1900 its wire time would allow. `ledbench frames` now prints the time of each stage of a frame (a `ledstrip stages` line) so that the next board run settles whether the loss is the driver's or the transmit path's; the band stays at 500 until those figures are in.
+The wire time of a frame is the bits at the chip's rate plus the latch (1.25 us per bit and 280 us for a WS2812): 520 us for 8 pixels, 310 us for one. The two uncapped figures are 2079 us and 521 us per frame. Taking a frame to cost `a + b x pixels`, the two boards give `a` of about 300 us (the latch and the fixed cost of a write: the ioctl-free path through the VFS, the lock, the brightness and current stage) and `b` of about 223 us per pixel, against 30 us of wire time per pixel. What grows with the strip is not the arithmetic: the kernel's frame stage is a few microseconds of integer work for 8 pixels, and the SDK's output stage costs 1.2 us per pixel (table above). It follows the transmit path: the encoder callback refills the peripheral's 48-symbol memory block half by half, one interrupt per 24 symbols, which is one pixel, and the interrupt runs code in flash. That is the working explanation of the slope, read off two points and from the code, not yet a measurement of each stage. An 8-pixel strip measured 481 frames per second on the T-Embed against the board script's band of 500, not the 1900 its wire time would allow. `ledbench frames` now prints the time of each stage of a frame (a `ledstrip stages` line) so that the next measurement on the board settles whether the loss is the driver's or the transmit path's; the band stays at 500 until those figures are in.
 
 `ledbench write <n>` isolates the node from the SDK: `n` bare `write()` calls, printed as `ns_per_frame`, `wire_us` and `overhead_us` (the per-frame time less the wire time), so the next measurement on a board separates the transmit path from the rest.
 
 ### What the ring costs
 
-Sizes from the T-Embed build (linker map and the apps' `app.elf`). The kernel part exists only on a board that declares a `ring:`.
+Measured against the tree before the ring, on the T-Embed build (linker map of the kernel, `.text` plus `.rodata` of each app's `app.elf`). The kernel part exists only on a board that declares a `ring:`.
 
-| Item | Size |
+| Item | Growth |
 |---|---|
-| input trigger state (`ledtrig_input`) | 205 B `.bss`, no `.data` |
-| input trigger code | about 1.3 KB `.text` |
-| pure ring unit (`lib/ledstrip/ledring.c`) | about 2.3 KB `.text` |
-| colour engine in the kernel (`lib/ledfx`: effects, colour, gradient, noise, tables) | about 11 KB `.text`, 0.7 KB tables |
-| kernel flash, all of the above | about 15.5 KB, executed from flash |
-| heap at init | one one-shot timer from the OSAL; not measured on a board, expected below 100 B |
-| launcher (`ring_stored.c`) | 172 B of functions, under 300 B with its strings |
-| Settings (engine, parsers, palette resolution, stored config) | about 4.7 KB of library code before the panel itself |
+| kernel `.bss`, whole kernel | +224 B (the input trigger's own state is 208 B), no `.data` |
+| kernel `.flash.text` | +16380 B, executed from flash |
+| kernel `.flash.rodata` | +2144 B, of which 1056 B is the theme palette table |
+| kernel binary | +18512 B |
+| launcher, `.text` + `.rodata` | +934 B (allowance 1024 B) |
+| Settings, `.text` + `.rodata` | +2468 B (allowance 3072 B) |
+| CardPuter kernel (no `ring:`) | no trigger symbol in the map; `.dram0.bss` and `.dram0.data` unchanged |
+| heap at init | one one-shot timer from the OSAL; not measured on a board |
 
-The launcher stays well inside its 1 KB allowance because it only reads the stored config and sends it to the node. Settings carries the OKLab palette path, so its growth is above the 3 KB it was allowed; the heavy part is the colour engine's conversions (`led_oklab_to_rgb16`, `led_rgb16_to_oklab`) and the 512 B sRGB table.
+The launcher and Settings link no colour engine: a theme is a row of the kernel's table, chosen by index, and the stored configuration holds numbers, so neither app parses a name or builds a palette.
 
 ## Licensing
 

@@ -31,38 +31,38 @@ static const char *nth(const char *tab, int i)
     return tab;
 }
 
-static int find(const char *tab, int n, const char *s)
+/* A pref is a decimal number, a name only on a panel: the launcher parses it for the whole run,
+ * so it carries no table of names. NULL, empty, trailing text or a value over `max` give `dflt`. */
+static unsigned num(const char *s, unsigned max, unsigned dflt)
 {
-    if (!s) return -1;
-    for (int i = 0; i < n; i++, tab += strlen(tab) + 1)
-        if (strcmp(s, tab) == 0) return i;
-    return -1;
+    char *end = NULL;
+    unsigned long v = s ? strtoul(s, &end, 10) : 0;
+    return !s || !s[0] || *end || v > max ? dflt : (unsigned)v;
 }
 
 uint8_t led_ring_mode_parse(const char *s)
 {
-    int i = find(k_modes, N_MODES, s);
-    return i < 1 ? LEDSTRIP_TRIG_COMET : (uint8_t)i;
+    unsigned m = num(s, N_MODES - 1, LEDSTRIP_TRIG_COMET);
+    return m < LEDSTRIP_TRIG_COMET ? LEDSTRIP_TRIG_COMET : (uint8_t)m;
 }
 
 uint8_t led_ring_palette_parse(const char *s)
 {
-    int i = find(k_pals, LED_RING_PAL_COUNT, s);
-    return i < 0 ? LED_RING_PAL_THEME : (uint8_t)i;
+    return (uint8_t)num(s, LED_RING_PAL_COUNT - 1, LED_RING_PAL_THEME);
 }
 
 uint8_t led_ring_level_parse(const char *s)
 {
-    char *end = NULL;
-    unsigned long v = s ? strtoul(s, &end, 10) : 0;
-    if (!s || !s[0] || *end || v > 255ul) return LED_RING_LEVEL_DEFAULT;
+    unsigned v = num(s, 255, LED_RING_LEVEL_DEFAULT);
     return v < LED_RING_LEVEL_MIN ? LED_RING_LEVEL_MIN : (uint8_t)v;
 }
 
 uint8_t led_ring_fx_parse(const char *s)
 {
-    int i = find(k_fx, N_FX, s);
-    return i < 0 ? LED_FX_BREATHE : k_fx_id[i];
+    unsigned fx = num(s, 255, LED_FX_BREATHE);
+    for (int i = 0; i < N_FX; i++)
+        if (k_fx_id[i] == fx) return (uint8_t)fx;
+    return LED_FX_BREATHE;
 }
 
 static int hex6(const char *s, uint32_t *out)

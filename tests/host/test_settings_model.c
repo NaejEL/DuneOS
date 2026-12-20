@@ -639,7 +639,8 @@ static void test_led_ring_panel(void)
     CHECK_INT(sm_lr_rows(&cfg, rows), 5);
     CHECK_INT(rows[4], SM_LR_FX);
     CHECK_STR(sm_lr_pref(SM_LR_MODE, &cfg, val, sizeof(val)), "led.ring.mode");
-    CHECK_STR(val, "ambient");
+    CHECK_STR(val, "5");
+    CHECK_INT(led_ring_mode_parse(val), LEDSTRIP_TRIG_AMBIENT);
     sm_lr_step(SM_LR_MODE, &cfg);
     CHECK_INT(cfg.mode, LEDSTRIP_TRIG_COMET);
     CHECK_INT(sm_lr_rows(&cfg, rows), 4);

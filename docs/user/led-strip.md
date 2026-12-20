@@ -48,7 +48,7 @@ page: switch it on or off, pick a mode (comet, wheel, gauge, rainbow or ambient)
 a palette (the board's own, your theme's colours, or custom colours), and the
 brightness. Pressing the knob adds a ripple. When the screen is off the ring goes
 dark too, whatever the mode. An app that opens the strip takes it over until
-it closes. Until you have opened the **LED ring** page once, or saved a theme, the
-ring uses plain white rather than your theme's colours.
+it closes. From power-on the ring already glows in the colours of the default
+theme, and the launcher sets it to your own theme and settings as soon as it starts.
 
 For writing your own effects, see [LED strips and colour maths](../dev/sdk/led.md).

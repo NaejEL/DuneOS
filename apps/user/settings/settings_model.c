@@ -470,16 +470,16 @@ const char *sm_lr_pref(int row, const led_ring_cfg_t *cfg, char *val, int cap)
         snprintf(val, (size_t)cap, "%s", cfg->enabled ? "1" : "0");
         return LED_RING_PREF_ON;
     case SM_LR_MODE:
-        snprintf(val, (size_t)cap, "%s", led_ring_mode_name(cfg->mode));
+        snprintf(val, (size_t)cap, "%u", (unsigned)cfg->mode);
         return LED_RING_PREF_MODE;
     case SM_LR_PALETTE:
-        snprintf(val, (size_t)cap, "%s", led_ring_palette_name(cfg->palette));
+        snprintf(val, (size_t)cap, "%u", (unsigned)cfg->palette);
         return LED_RING_PREF_PALETTE;
     case SM_LR_LEVEL:
         snprintf(val, (size_t)cap, "%u", (unsigned)cfg->level);
         return LED_RING_PREF_LEVEL;
     case SM_LR_FX:
-        snprintf(val, (size_t)cap, "%s", led_ring_fx_name(cfg->fx));
+        snprintf(val, (size_t)cap, "%u", (unsigned)cfg->fx);
         return LED_RING_PREF_FX;
     default:
         val[0] = '\0';

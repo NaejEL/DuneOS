@@ -19,6 +19,8 @@ extern int led_test_has_ring;
 
 /* The prefs the loader reads, served from a table. */
 static const char *s_pref[6];
+static char s_fire[8];
+#define FIRE ((const char *)s_fire)
 static const char *const k_pref_keys[6] = {
     "led.ring", "led.ring.mode", "led.ring.palette", "led.ring.level", "led.ring.fx", "led.ring.stops",
 };
@@ -75,18 +77,30 @@ static void test_stops_parse_wants_six_hex_digits(void)
 static void test_parse(void)
 {
     CHECK_INT(led_ring_mode_parse(NULL), LEDSTRIP_TRIG_COMET);
-    CHECK_INT(led_ring_mode_parse("wheel"), LEDSTRIP_TRIG_WHEEL);
-    CHECK_INT(led_ring_mode_parse("gauge"), LEDSTRIP_TRIG_GAUGE);
-    CHECK_INT(led_ring_mode_parse("rainbow"), LEDSTRIP_TRIG_RAINBOW);
-    CHECK_INT(led_ring_mode_parse("ambient"), LEDSTRIP_TRIG_AMBIENT);
-    CHECK_INT(led_ring_mode_parse("nonsense"), LEDSTRIP_TRIG_COMET);
-    for (uint8_t m = LEDSTRIP_TRIG_COMET; m <= LEDSTRIP_TRIG_AMBIENT; m++)
-        CHECK_INT(led_ring_mode_parse(led_ring_mode_name(m)), m);
+    CHECK_INT(led_ring_mode_parse("2"), LEDSTRIP_TRIG_WHEEL);
+    CHECK_INT(led_ring_mode_parse("3"), LEDSTRIP_TRIG_GAUGE);
+    CHECK_INT(led_ring_mode_parse("4"), LEDSTRIP_TRIG_RAINBOW);
+    CHECK_INT(led_ring_mode_parse("5"), LEDSTRIP_TRIG_AMBIENT);
+    CHECK_INT(led_ring_mode_parse("0"), LEDSTRIP_TRIG_COMET);
+    CHECK_INT(led_ring_mode_parse("6"), LEDSTRIP_TRIG_COMET);
+    CHECK_INT(led_ring_mode_parse("wheel"), LEDSTRIP_TRIG_COMET);
+    CHECK_INT(led_ring_mode_parse("3x"), LEDSTRIP_TRIG_COMET);
+    for (uint8_t m = LEDSTRIP_TRIG_COMET; m <= LEDSTRIP_TRIG_AMBIENT; m++) {
+        char v[8];
+        snprintf(v, sizeof(v), "%u", (unsigned)m);
+        CHECK_INT(led_ring_mode_parse(v), m);
+        CHECK(led_ring_mode_name(m)[0] != '?');
+    }
 
-    for (uint8_t p = 0; p < LED_RING_PAL_COUNT; p++)
-        CHECK_INT(led_ring_palette_parse(led_ring_palette_name(p)), p);
+    for (uint8_t p = 0; p < LED_RING_PAL_COUNT; p++) {
+        char v[8];
+        snprintf(v, sizeof(v), "%u", (unsigned)p);
+        CHECK_INT(led_ring_palette_parse(v), p);
+        CHECK(led_ring_palette_name(p)[0] != '?');
+    }
     CHECK_INT(led_ring_palette_parse(NULL), LED_RING_PAL_THEME);
     CHECK_INT(led_ring_palette_parse("neon"), LED_RING_PAL_THEME);
+    CHECK_INT(led_ring_palette_parse("9"), LED_RING_PAL_THEME);
 
     CHECK_INT(led_ring_level_parse(NULL), LED_RING_LEVEL_DEFAULT);
     CHECK_INT(led_ring_level_parse("128"), 128);
@@ -96,9 +110,15 @@ static void test_parse(void)
     CHECK_INT(led_ring_level_parse("12x"), LED_RING_LEVEL_DEFAULT);
     CHECK_INT(led_ring_level_parse("99999999999"), LED_RING_LEVEL_DEFAULT);
 
-    for (size_t i = 0; i < led_ring_fx_count(); i++)
-        CHECK_INT(led_ring_fx_parse(led_ring_fx_name(led_ring_fx_at(i))), led_ring_fx_at(i));
+    for (size_t i = 0; i < led_ring_fx_count(); i++) {
+        char v[8];
+        snprintf(v, sizeof(v), "%u", (unsigned)led_ring_fx_at(i));
+        CHECK_INT(led_ring_fx_parse(v), led_ring_fx_at(i));
+        CHECK(led_ring_fx_name(led_ring_fx_at(i))[0] != '?');
+    }
     CHECK_INT(led_ring_fx_parse("nope"), LED_FX_BREATHE);
+    CHECK_INT(led_ring_fx_parse(NULL), LED_FX_BREATHE);
+    CHECK_INT(led_ring_fx_parse("255"), LED_FX_BREATHE);
 
     uint32_t st[4];
     CHECK_INT(led_ring_stops_parse("ff0000,00ff00", st), 2);
@@ -121,14 +141,14 @@ static void test_parse(void)
     }
 
     led_ring_cfg_t cfg;
-    led_ring_cfg_parse(&cfg, "0", "gauge", "custom", "200", "fire", "ff0000,0000ff");
+    led_ring_cfg_parse(&cfg, "0", "3", "8", "200", FIRE, "ff0000,0000ff");
     CHECK_INT(cfg.enabled, 0);
     CHECK_INT(cfg.mode, LEDSTRIP_TRIG_GAUGE);
     CHECK_INT(cfg.palette, LED_RING_PAL_CUSTOM);
     CHECK_INT(cfg.level, 200);
     CHECK_INT(cfg.fx, LED_FX_FIRE);
     CHECK_INT(cfg.nstops, 2);
-    led_ring_cfg_parse(&cfg, NULL, NULL, "custom", NULL, NULL, "zz");
+    led_ring_cfg_parse(&cfg, NULL, NULL, "8", NULL, NULL, "zz");
     CHECK_INT(cfg.enabled, 1);
     CHECK_INT(cfg.palette, LED_RING_PAL_THEME);
 }
@@ -208,14 +228,16 @@ static void test_builtin_and_custom_palettes(void)
     led_ring_cfg_t cfg;
     led_palette16_t pal, again, ref;
     for (uint8_t p = LED_RING_PAL_RAINBOW; p <= LED_RING_PAL_HEAT; p++) {
-        led_ring_cfg_parse(&cfg, NULL, NULL, led_ring_palette_name(p), NULL, NULL, NULL);
+        char pv[8];
+        snprintf(pv, sizeof(pv), "%u", (unsigned)p);
+        led_ring_cfg_parse(&cfg, NULL, NULL, pv, NULL, NULL, NULL);
         CHECK_INT(palette_of(&cfg, 0, &pal), 0);
         CHECK_INT(palette_of(&cfg, 5, &again), 0);
         CHECK(memcmp(&pal, &again, sizeof(pal)) == 0);
         led_palette16_builtin(&ref, (led_palette_id_t)(p - LED_RING_PAL_RAINBOW));
         CHECK(memcmp(&pal, &ref, sizeof(pal)) == 0);
     }
-    led_ring_cfg_parse(&cfg, NULL, NULL, "custom", NULL, NULL, "ff0000,0000ff");
+    led_ring_cfg_parse(&cfg, NULL, NULL, "8", NULL, NULL, "ff0000,0000ff");
     CHECK_INT(palette_of(&cfg, 0, &pal), 0);
     led_gradient_stop_t gs[2] = { { 0, 255, 0, 0 }, { 240, 0, 0, 255 } };
     led_palette16_from_stops(&ref, gs, 2, LED_SPACE_OKLAB, LED_HUE_SHORTEST);
@@ -264,7 +286,7 @@ static void test_trigger_and_apply(void)
     led_ring_trigger(&cfg, 3, &t);
     CHECK_INT(t.mode, LEDSTRIP_TRIG_NONE);
 
-    led_ring_cfg_parse(&cfg, "1", "wheel", NULL, "100", NULL, NULL);
+    led_ring_cfg_parse(&cfg, "1", "2", NULL, "100", NULL, NULL);
     led_ring_trigger(&cfg, 3, &t);
     CHECK_INT(t.mode, LEDSTRIP_TRIG_WHEEL);
     CHECK_INT(t.level, 100);
@@ -272,14 +294,14 @@ static void test_trigger_and_apply(void)
     CHECK_INT(t.pal_src, LEDSTRIP_PAL_THEME);
     CHECK_INT(t.pal_arg, 3);
 
-    led_ring_cfg_parse(&cfg, "1", "wheel", "custom", "100", NULL, "ff0000,0000ff");
+    led_ring_cfg_parse(&cfg, "1", "2", "8", "100", NULL, "ff0000,0000ff");
     led_ring_trigger(&cfg, 3, &t);
     CHECK_INT(t.pal_src, LEDSTRIP_PAL_STOPS);
     CHECK_INT(t.pal_arg, 2);
     CHECK_INT(t.stops[0], 0xff0000);
     CHECK_INT(t.stops[1], 0x0000ff);
 
-    led_ring_cfg_parse(&cfg, "1", "wheel", "ocean", "100", NULL, NULL);
+    led_ring_cfg_parse(&cfg, "1", "2", "3", "100", NULL, NULL);
     led_ring_trigger(&cfg, 3, &t);
     CHECK_INT(t.pal_src, LEDSTRIP_PAL_BUILTIN);
     CHECK_INT(t.pal_arg, LED_PALETTE_OCEAN);
@@ -309,10 +331,10 @@ static void test_cfg_load(void)
     CHECK_INT(cfg.mode, LEDSTRIP_TRIG_COMET);
     CHECK_INT(cfg.palette, LED_RING_PAL_THEME);
     s_pref[0] = "0";
-    s_pref[1] = "gauge";
-    s_pref[2] = "lava";
+    s_pref[1] = "3";
+    s_pref[2] = "6";
     s_pref[3] = "90";
-    s_pref[4] = "fire";
+    s_pref[4] = FIRE;
     s_pref[5] = "ff0000,0000ff";
     led_ring_cfg_load(&cfg);
     CHECK_INT(cfg.enabled, 0);
@@ -356,8 +378,8 @@ static void test_launcher_policy_at_start(void)
     CHECK_INT(led_test_trigger.mode, LEDSTRIP_TRIG_NONE);
 
     s_pref[0] = NULL;
-    s_pref[1] = "gauge";
-    s_pref[2] = "heat";
+    s_pref[1] = "3";
+    s_pref[2] = "7";
     led_ring_cfg_load(&cfg);
     CHECK_INT(apply_theme(&cfg, theme), 0);
     CHECK_INT(led_test_trigger.mode, LEDSTRIP_TRIG_GAUGE);
@@ -373,6 +395,7 @@ static void test_launcher_policy_at_start(void)
 
 int main(void)
 {
+    snprintf(s_fire, sizeof(s_fire), "%u", (unsigned)LED_FX_FIRE);
     test_cfg_load();
     test_enabled();
     test_parse();

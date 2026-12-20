@@ -2451,7 +2451,7 @@
    "src": "apps/user/settings/settings_model.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "led_ring_palette_name",
    "src": "apps/user/settings/settings_model.c"
   },
@@ -4866,18 +4866,13 @@
    "src": "docs/adr/079-network-interfaces-netdev-layer.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "LEDSTRIP_SET_TRIGGER",
    "src": "docs/adr/081-led-triggers-input-ring.md"
   },
   {
    "count": 1,
    "dst": "drv_input_push_event",
-   "src": "docs/adr/081-led-triggers-input-ring.md"
-  },
-  {
-   "count": 1,
-   "dst": "led_palette16_builtin",
    "src": "docs/adr/081-led-triggers-input-ring.md"
   },
   {
@@ -5762,6 +5757,11 @@
   },
   {
    "count": 1,
+   "dst": "LEDSTRIP_PAL_BUILTIN",
+   "src": "docs/dev/sdk/led.md"
+  },
+  {
+   "count": 2,
    "dst": "LEDSTRIP_SET_TRIGGER",
    "src": "docs/dev/sdk/led.md"
   },
@@ -5816,13 +5816,18 @@
    "src": "docs/dev/sdk/led.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "led_palette16_builtin",
    "src": "docs/dev/sdk/led.md"
   },
   {
    "count": 2,
    "dst": "led_power_estimate_ma",
+   "src": "docs/dev/sdk/led.md"
+  },
+  {
+   "count": 1,
+   "dst": "led_ring_theme_index",
    "src": "docs/dev/sdk/led.md"
   },
   {
@@ -25816,12 +25821,12 @@
    "src": "tests/host/test_led_ring_policy.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "led_ring_palette_name",
    "src": "tests/host/test_led_ring_policy.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "led_ring_palette_parse",
    "src": "tests/host/test_led_ring_policy.c"
   },
@@ -28181,7 +28186,7 @@
    "src": "tests/host/test_sd_cli.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "LEDSTRIP_TRIG_AMBIENT",
    "src": "tests/host/test_settings_model.c"
   },
