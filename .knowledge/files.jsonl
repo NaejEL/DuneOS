@@ -1117,7 +1117,7 @@
 {"lang": "markdown", "lines": 78, "path": "specs/SPEC-magic-05-adc-calibrated-mv.md", "sha256": "a7830ad9f28e89711ba444853a21f82ee4a3dbbe82ce1f452179b954a7d48d8d", "size": 9684}
 {"lang": "markdown", "lines": 189, "path": "specs/SPEC-mem-01-launch-memory.md", "sha256": "d8e37d49810ca23925d1e2348b2d133d3f124165b2352bf4cb2302ef67e7f530", "size": 31173}
 {"lang": "markdown", "lines": 162, "path": "specs/SPEC-mtp-02-stable-handles.md", "sha256": "dfc74e7a7987727c7f73d736a80a8b3fdb7f2ff69292af9799c11fb143eaf987", "size": 22783}
-{"lang": "markdown", "lines": 265, "path": "specs/SPEC-net-core-01-netdev-layer.md", "sha256": "77b971a5d972c6c225447811e55c68c65b1405dd0af038f1bb2b319459a93793", "size": 24799}
+{"lang": "markdown", "lines": 266, "path": "specs/SPEC-net-core-01-netdev-layer.md", "sha256": "99c36af8caeab42b6c905f400b99820228a17549675851a6b7ef0d258cf1dda0", "size": 24837}
 {"lang": "markdown", "lines": 67, "path": "specs/SPEC-net-core-02-ethernet-on-netdev.md", "sha256": "1892fdc6d3f8cec5509ea3ee93c9ffc26ff9c6930a9bc8088f7b9780bf1ddc3d", "size": 5412}
 {"lang": "markdown", "lines": 108, "path": "specs/SPEC-net-lwip-01-stack-decision.md", "sha256": "0e5af951093bec61926693c6dd82de775fb6b1c143983166f157fb38c89057fe", "size": 12835}
 {"lang": "markdown", "lines": 45, "path": "specs/SPEC-net-n1-hal-wifi-seam.md", "sha256": "e55b57052b5545338c461228060e9668f86cdf49cc95682255322305f6214260", "size": 6103}
