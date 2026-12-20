@@ -23957,6 +23957,16 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_APP_TASK_PRIORITY",
+   "src": "specs/SPEC-led-fix-01-ledbench-board-run.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_select",
+   "src": "specs/SPEC-led-fix-01-ledbench-board-run.md"
+  },
+  {
+   "count": 1,
    "dst": "duneos_loader_load",
    "src": "specs/SPEC-leg-01-harden-elf-validation.md"
   },
@@ -54307,6 +54317,7 @@
    "specs/SPEC-launcher-03-core-and-fronts.md",
    "specs/SPEC-launcher-speed-01.md",
    "specs/SPEC-led-01-addressable-leds.md",
+   "specs/SPEC-led-fix-01-ledbench-board-run.md",
    "specs/SPEC-leg-01-harden-elf-validation.md",
    "specs/SPEC-leg-04-calloc-overflow.md",
    "specs/SPEC-leg-05-split-loader-load.md",
