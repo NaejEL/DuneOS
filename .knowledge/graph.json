@@ -19252,6 +19252,26 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_LEDSTRIP_DEV",
+   "src": "specs/SPEC-led-ring-01-encoder-ring-feedback.md"
+  },
+  {
+   "count": 1,
+   "dst": "INPUT_SET_SCREEN_OFF_S",
+   "src": "specs/SPEC-led-ring-01-encoder-ring-feedback.md"
+  },
+  {
+   "count": 3,
+   "dst": "drv_input_push_event",
+   "src": "specs/SPEC-led-ring-01-encoder-ring-feedback.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_check_app_writable_ptr",
+   "src": "specs/SPEC-led-ring-01-encoder-ring-feedback.md"
+  },
+  {
+   "count": 1,
    "dst": "duneos_supervisor_app_calloc",
    "src": "specs/SPEC-leg-04-calloc-overflow.md"
   },
@@ -48791,6 +48811,7 @@
    "specs/SPEC-launcher-speed-01.md",
    "specs/SPEC-led-01-addressable-leds.md",
    "specs/SPEC-led-fix-01-ledbench-board-run.md",
+   "specs/SPEC-led-ring-01-encoder-ring-feedback.md",
    "specs/SPEC-leg-01-harden-elf-validation.md",
    "specs/SPEC-leg-04-calloc-overflow.md",
    "specs/SPEC-leg-05-split-loader-load.md",
