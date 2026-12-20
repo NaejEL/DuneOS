@@ -10,7 +10,7 @@
 {"lang": "other", "lines": 21, "path": "LICENSES/Zlib.txt", "sha256": "b03c007c5378f0a9c63e4b4a2564ed9282317fe13e22c85218d0b117bf39c67d", "size": 866}
 {"lang": "other", "lines": 95, "path": "NOTICE", "sha256": "97ae9f0564b47486fb5993592b814f62496a8c6fda73c4c66590ad5c8c9751b2", "size": 5224}
 {"lang": "markdown", "lines": 131, "path": "README.md", "sha256": "3bcf6b7b329e0e2e7aae6ad9844cf1e042e43bf748bed6bec78bb25ff4bbee30", "size": 11575}
-{"lang": "markdown", "lines": 155, "path": "ROADMAP.md", "sha256": "f90bf9a3de2c7e3ca788910480c72d4b620e7287274b132f8e82e9d56a2eb77a", "size": 12539}
+{"lang": "markdown", "lines": 155, "path": "ROADMAP.md", "sha256": "0d2fe4f5ad3be2ff0b2e6d9decb2ce338c1208bb007773f0a554182f9bb777bc", "size": 12540}
 {"lang": "cpp", "lines": 33, "path": "apps/system/bala_safe/bala_safe.c", "sha256": "babd74dbbabd8fbb81abe49ff6d89e475e9f2b10ebf21b02409b9bd1149fd3b9", "size": 901}
 {"lang": "cpp", "lines": 41, "path": "apps/system/bala_safe/bala_safe_core.c", "sha256": "183c9582328fe9375f499d65a43d23355dacefe8228752364e4ca84ae7b4770d", "size": 855}
 {"lang": "cpp", "lines": 23, "path": "apps/system/bala_safe/bala_safe_core.h", "sha256": "75defb177c42a3d35a9951fc08b641bf4b04f283f3ba2c5d2a463f721880d0e8", "size": 931}
@@ -966,8 +966,8 @@
 {"lang": "markdown", "lines": 294, "path": "project/psram-app-exec-study.md", "sha256": "4b87b4dda756d354ad67578a641381130635f5503a2258106a2bb43e99ee1983", "size": 22335}
 {"lang": "markdown", "lines": 559, "path": "project/roadmap-archive.md", "sha256": "e1ed0549e8775df1d214a40970241050fd54d58e98ba2d06295ba8349b7d95fe", "size": 48173}
 {"lang": "markdown", "lines": 476, "path": "project/roadmap/apps.md", "sha256": "4473c66f6680aeddf862a61a7d3d4ee14638cebdad8f73fd56add6f30a791ecf", "size": 41141}
-{"lang": "markdown", "lines": 29, "path": "project/roadmap/board-runs-passed.md", "sha256": "760030f3d6cbce9597129506e26015557b27aa2cb42b8e80266fcae426c9c814", "size": 14543}
-{"lang": "markdown", "lines": 89, "path": "project/roadmap/board-runs-pending.md", "sha256": "34060a753552cf24c2f18be5a916b1a36260e442d42267c4b381cb0c9d8af5da", "size": 53995}
+{"lang": "markdown", "lines": 30, "path": "project/roadmap/board-runs-passed.md", "sha256": "e83c4210937fb37f5c87856576977dc6de9ea59f1f7dac7475180b388c66e032", "size": 15018}
+{"lang": "markdown", "lines": 89, "path": "project/roadmap/board-runs-pending.md", "sha256": "1783e91cb331499d21c181449ea6896edc9c35e6ed1a880988bc327a53862731", "size": 53874}
 {"lang": "markdown", "lines": 840, "path": "project/roadmap/delivered.md", "sha256": "96b1b8df5e9a54a9cc02dbc69ac3f3a729f98d4bc0fb55e557263e1cb90caa44", "size": 98748}
 {"lang": "markdown", "lines": 204, "path": "project/roadmap/milestone-xtensa.md", "sha256": "ef05b9b903aaa8590de2ba15d53e430151f4a2c760e2d0b3e1fe5b572c783d77", "size": 23604}
 {"lang": "markdown", "lines": 342, "path": "project/roadmap/platform.md", "sha256": "404b875548c63cb9a580e11b83148e47217a8c1118978eeda480a4a3d8c0b3ae", "size": 44959}
