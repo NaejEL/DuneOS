@@ -9,11 +9,12 @@ BALA_CORE := $(BALA_DIR)/bala_ctrl.c $(BALA_DIR)/bala_est.c $(BALA_DIR)/bala_mod
              $(BALA_DIR)/bala_frame.c $(BALA_DIR)/bala_trick.c
 # LED-02: what the bars show and the device side that holds the strip. sdk/led/led_strip.c stays out:
 # the app has its own 16-pixel handle, and that file is compiled for 256 pixels.
-BALA_LED_SRC  := $(filter-out $(ROOT)/sdk/led/led_strip.c,$(wildcard $(ROOT)/sdk/led/led_*.c)) $(LEDSTRIP_SRC)
+# The effect engine comes through bala_led_fx.c, as the app links it (four effects only).
+BALA_LED_SRC  := $(filter-out $(ROOT)/sdk/led/led_strip.c $(ROOT)/sdk/led/led_fx.c,$(wildcard $(ROOT)/sdk/led/led_*.c)) $(LEDSTRIP_SRC)
 BALA_LED_INC  := -I$(ROOT)/sdk/led/include -I$(ROOT)/lib/ledstrip/include -I$(KINC)
-BALA_LED_UNIT := $(BALA_DIR)/bala_led.c $(BALA_DIR)/bala_led_dev.c
+BALA_LED_UNIT := $(BALA_DIR)/bala_led.c $(BALA_DIR)/bala_led_dev.c $(BALA_DIR)/bala_led_fx.c
 LED_HDR       ?= $(wildcard $(ROOT)/sdk/led/include/duneos/*.h)
-BALA_HDRS := $(wildcard $(BALA_DIR)/*.h) $(wildcard $(BALA_OFF)/*.h) $(ROOT)/sdk/control/include/duneos/control.h tassert.h
+BALA_HDRS := $(wildcard $(BALA_DIR)/*.h) $(wildcard $(BALA_OFF)/*.h) $(ROOT)/sdk/control/include/duneos/control.h $(ROOT)/sdk/led/led_fx.c tassert.h
 
 test_m5bala: test_m5bala.c $(ROOT)/sdk/motor/libm5bala.c $(ROOT)/sdk/motor/include/duneos/m5bala.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/motor/include -I$(ROOT)/sdk/i2c/include \

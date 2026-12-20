@@ -73,6 +73,25 @@ int  led_strip_close(led_strip_t *strip);
 
 `led_strip_show()` runs `led_output()` with the handle's `brightness16` and dither, then writes at most `fps` frames per second: it returns 0 when it wrote, 1 when the cap skipped the frame, `-errno` on a write error. The first call always writes, and a long gap never banks a burst. The handle carries a 768-byte output buffer (`LED_STRIP_MAX_PIXELS`, 256 by default, defined before the include to change it); a strip with more pixels is refused with `-E2BIG`.
 
+### Segments and status bars
+
+A board that declares `segments:` on its strip (the M5Stack Core's two bars, `left` and `right`) gives an app `DUNEOS_LEDSTRIP_SEG_<NAME>_START`, `_LEN` and `_REVERSE` and `DUNEOS_LEDSTRIP_SEGMENT_COUNT` through `<duneos/board.h>`; build a `led_segment_t` from them rather than hard-coding pixel numbers. To show an app's state on bars, keep the mapping from state to effect a pure function and let a thin layer own the strip: `apps/user/bala/bala_led.c` maps the robot's snapshot (mode, fault, tilt, references, battery) to one `LED_FX_STATUS`, `LED_FX_BREATHE` or `LED_FX_LEVEL` call per segment, and `bala_led_dev.c` opens the strip, renders at 25 fps from the app's main task and closes it on every exit path.
+
+### Linking only the effects an app uses
+
+`led_fx_render()` dispatches every effect from one `switch`, so an app that calls it links all seventeen effects. An app that needs a few compiles `led_fx.c` from a small file of its own that names them:
+
+```c
+#include "duneos/led_fx.h"
+
+#define LED_FX_SUBSET ((1u << LED_FX_SOLID) | (1u << LED_FX_BREATHE) | (1u << LED_FX_LEVEL) | (1u << LED_FX_STATUS))
+
+#include "../../../sdk/led/led_fx.c"
+```
+
+and lists that file, not `$SDK/led/led_fx.c`, in its `sources`. The dispatcher then calls only those effects and `--gc-sections` drops the rest; rendering an effect outside the mask draws nothing. Without `LED_FX_SUBSET` the object is byte-for-byte the one it always was. `bala` does this (`apps/user/bala/bala_led_fx.c`). `LED_FX_STATE_HDR_BYTES` is the size of the state header (the whole state of `LED_FX_LEVEL`), for an app that sizes a state buffer at compile time.
+Measured on the M5Stack Core (`.text` + `.rodata`, bytes), `bala` with its lights against the same app before them: 55,611 − 39,719 = +15,892 with the whole engine, +11,908 with the four effects, +9,912 with the gauge palette baked into a table as well (`bala_led.c`), which leaves the gradient, HSV and OKLCh code out. What is left is about 3.5 KB of SDK code (the four effects 1.0 KB, the OKLab pair that turns the driving colour half a turn round the hue circle 1.1 KB, the sRGB table 0.5 KB, the output stage 0.3 KB, the breathing sine, palette lookup and helpers 0.6 KB) and about 4.1 KB of the app's own (the mapping 1.3 KB, the device side 0.9 KB, the two headless modes 1.4 KB, the main loop and its pacing 0.4 KB), plus the literal pools they bring. `bala_safe` grows by 131 B, and `.data` + `.bss` of `bala` by 48 B.
+
 ## Reference
 
 Error bounds are measured by the host tests against a floating-point reference, over the whole domain when it is small enough and over random cases otherwise.
@@ -261,36 +280,36 @@ Run `ledbench math` on a board to get its own figures: one `bench <function> ns_
 
 `ledbench math` prints nanoseconds per pixel (`ns_per_px`); multiply by the CPU clock in GHz (240 MHz on the ESP32-S3, so 0.24) to get cycles per pixel. The benchmark sleeps between batches of pixels and leaves the sleep out of the figure, so the other tasks keep running during the run. Start it with `run ledbench math`: `ledbench` is a user app on the SD card, and only `run` searches `/sd/apps`.
 
-| Function | T-Embed ns per pixel | T-Embed cycles per pixel at 240 MHz | CardPuter ns per pixel | CardPuter cycles per pixel at 240 MHz |
-|---|---|---|---|---|
-| `led_scale8` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `led_blend_rgb8` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `led_blend_rgb16` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `led_blend_oklab` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `led_hsv8_to_rgb8_rainbow` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `led_hsv16_to_rgb16` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `led_palette16_get` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `led_palette16_get16` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `led_noise8_2d` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `led_output` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `led_blur1d` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx solid` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx breathe` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx blink` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx rainbow` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx rainbow_cycle` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx wipe` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx theater_chase` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx scanner` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx comet` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx twinkle` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx sparkle` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx fire` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx meteor` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx gradient` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx palette_flow` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx level` | not yet measured | not yet measured | not yet measured | not yet measured |
-| `fx status` | not yet measured | not yet measured | not yet measured | not yet measured |
+| Function | T-Embed ns per pixel | T-Embed cycles per pixel at 240 MHz | CardPuter ns per pixel | CardPuter cycles per pixel at 240 MHz | M5Stack Core ns per pixel | M5Stack Core cycles per pixel at the clock of its sdkconfig |
+|---|---|---|---|---|---|---|
+| `led_scale8` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `led_blend_rgb8` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `led_blend_rgb16` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `led_blend_oklab` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `led_hsv8_to_rgb8_rainbow` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `led_hsv16_to_rgb16` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `led_palette16_get` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `led_palette16_get16` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `led_noise8_2d` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `led_output` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `led_blur1d` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx solid` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx breathe` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx blink` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx rainbow` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx rainbow_cycle` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx wipe` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx theater_chase` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx scanner` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx comet` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx twinkle` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx sparkle` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx fire` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx meteor` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx gradient` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx palette_flow` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx level` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx status` | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured | not yet measured |
 
 OKLab is the costly path. The 8-bit and linear paths remain for code that cannot afford it.
 

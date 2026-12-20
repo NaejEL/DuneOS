@@ -154,6 +154,12 @@ _LETTER = ("a single-letter pin label whose quantity word is PIN; alone it "
 
 EXCLUDED_SEGMENTS = {
     "DUNEOS": "the generators' own namespace prefix",
+    "SEG": _SUBSYSTEM, "SEGMENT": _SUBSYSTEM, "BARS": _SUBSYSTEM,
+    "LEFT": _QUALIFIER + "; names a LED segment, its START and LEN beside it fire",
+    "RIGHT": _QUALIFIER + "; names a LED segment, its START and LEN beside it fire",
+    "REVERSE": _FLAG,
+    "START": _QUALIFIER + "; promoted, it costs one false positive, LWIP_START_TIMEOUT_MS",
+    "LEN": _QUALIFIER + "; a LED segment's length, its segment name beside it is what a bench correction edits",
     "A": _LETTER, "B": _LETTER,
     "A0": _LETTER, "A1": _LETTER, "A2": _LETTER,
     "ADC": _SUBSYSTEM, "BATTERY": _SUBSYSTEM, "BTN": _SUBSYSTEM,

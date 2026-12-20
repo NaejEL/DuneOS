@@ -6,16 +6,19 @@
 #define SPEED_BREATHE_READY  64
 #define BREATHE_INTENSITY    200
 
-static const led_gradient_stop_t k_gauge[] = {
-    { 0,   0, 255, 0 },
-    { 96,  255, 176, 0 },
-    { 192, 255, 0, 0 },
-};
+/* led_palette16_from_stops() of green (0), amber (96) and red (192) in OKLab, baked: building it
+ * at run time would link the gradient, HSV and OKLCh code into the app for 16 colours. The host
+ * test compares it with the generator. */
+static const led_palette16_t k_gauge = { {
+    { 0, 65535, 0 },     { 11177, 59044, 0 }, { 22247, 52680, 4 }, { 33215, 46441, 3 },
+    { 44079, 40327, 0 }, { 54849, 34331, 0 }, { 65535, 28452, 0 }, { 65535, 22143, 0 },
+    { 65535, 16512, 0 }, { 65535, 11514, 1 }, { 65535, 7114, 2 },  { 65535, 3290, 0 },
+    { 65535, 0, 0 },     { 65535, 0, 0 },     { 65535, 0, 0 },     { 65535, 0, 0 },
+} };
 
 void bala_led_gauge_palette(led_palette16_t *out)
 {
-    led_palette16_from_stops(out, k_gauge, sizeof(k_gauge) / sizeof(k_gauge[0]), LED_SPACE_OKLAB,
-                             LED_HUE_SHORTEST);
+    *out = k_gauge;
 }
 
 led_rgb16_t bala_led_color(uint32_t rgb24)

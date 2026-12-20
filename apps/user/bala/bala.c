@@ -111,6 +111,8 @@ static void led_free(void)
     s_led = NULL;
 }
 
+enum { FALLBACK_ACCENT = 0x3b82f6, FALLBACK_FG = 0xe5e7eb };
+
 static void theme_colours(led_rgb16_t *accent, led_rgb16_t *fg)
 {
     ui_theme_def_t def;
@@ -119,8 +121,8 @@ static void theme_colours(led_rgb16_t *accent, led_rgb16_t *fg)
         *fg = bala_led_color(def.fg);
         return;
     }
-    *accent = bala_led_color(0x3b82f6);
-    *fg = bala_led_color(0xe5e7eb);
+    *accent = bala_led_color(FALLBACK_ACCENT);
+    *fg = bala_led_color(FALLBACK_FG);
 }
 
 /* /tmp/battery is read at most every BATTERY_MS: the IP5306 reports in 25 % steps. */
@@ -398,6 +400,7 @@ static int run_leds(int argc, char **argv)
     c.battery = read_battery;
     s_led = led_new(true, s_conf.led_brightness);
     c.dev = s_led;
+    c.stop = &s_term;
     int rc;
     if (demo) {
         bala_led_clock_t clk = { NULL, clk_now, clk_sleep };
@@ -421,6 +424,9 @@ void app_main(void)
     int argc = duneos_bin_args(abuf, sizeof(abuf), &cwd, argv, 8);
     s_hw.base_fd = -1;
 
+    signal(SIGTERM, on_signal);
+    signal(SIGINT, on_signal);
+
     if (argc >= 2) {
         if (bala_led_cli_is_leds(argc, argv)) duneos_exit(run_leds(argc, argv));
         if (!bala_cli_is_probe(argc, argv)) {
@@ -430,8 +436,6 @@ void app_main(void)
         duneos_exit(run_probe(argc, argv));
     }
 
-    signal(SIGTERM, on_signal);
-    signal(SIGINT, on_signal);
     load_conf();
 
     int rc = bala_hw_open(&s_hw);

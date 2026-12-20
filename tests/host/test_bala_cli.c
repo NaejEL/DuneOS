@@ -393,6 +393,39 @@ static void test_demo_default_hold_is_three_seconds(void)
     free(d);
 }
 
+static int parse_watch_line(const char *line, unsigned *frames, unsigned *dt, unsigned *over, unsigned *i2c);
+
+static void test_a_stop_signal_ends_demo_and_watch_in_order(void)
+{
+    static volatile sig_atomic_t stop;
+    stop = 1;
+    reset_leds();
+    fake_t f = healthy();
+    bala_led_dev_t *d = strip_dev();
+    bala_led_cli_t c = cli_ctx(d);
+    c.stop = &stop;
+    clock_fake_t clk = { 0, 0 };
+    bala_led_clock_t ck = { &clk, c_now, c_sleep };
+    char *dargv[] = { "bala", "leds", "demo" };
+    CHECK_INT(bala_led_cli_demo(&c, &ck, 3, dargv, out, &f), 0);
+    CHECK_INT(f.nlines, 0);
+
+    static bala_run_t run;
+    bala_hw_t hw;
+    memset(&hw, 0, sizeof(hw));
+    hw.base_fd = 7;
+    bala_conf_t conf = bala_conf_default();
+    char *wargv[] = { "bala", "leds", "watch", "600" };
+    CHECK_INT(bala_led_cli_watch(&c, &run, &hw, &conf, 4, wargv, out, &f), 0);
+    CHECK(f.nlines >= 1);
+    unsigned frames, dt, over, i2c;
+    CHECK(parse_watch_line(f.lines[f.nlines - 1], &frames, &dt, &over, &i2c));
+    CHECK_INT(frames, 0);
+    (void)drain_pipe();
+    bala_led_dev_close(d);
+    free(d);
+}
+
 static void test_bad_led_arguments_exit_2_with_the_usage_line(void)
 {
     char *demo_bad[][6] = {
@@ -512,6 +545,7 @@ int main(void)
     test_demo_walks_the_nine_states_and_three_markers();
     test_demo_lights_the_strip_for_each_hold();
     test_demo_default_hold_is_three_seconds();
+    test_a_stop_signal_ends_demo_and_watch_in_order();
     test_bad_led_arguments_exit_2_with_the_usage_line();
     test_watch_runs_the_real_thread_with_the_motors_disabled();
     test_watch_off_and_gauge();

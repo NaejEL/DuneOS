@@ -13,6 +13,7 @@
  * Both return 0, 2 for a bad argument, 1 when the hardware cannot be used.
  */
 
+#include <signal.h>
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -27,6 +28,7 @@ typedef struct {
     led_rgb16_t     accent, fg;
     bala_led_dev_t *dev;                         /* NULL: the lines are printed, nothing is lit */
     void          (*battery)(bala_led_in_t *in); /* fills the battery fields; may be NULL */
+    const volatile sig_atomic_t *stop;           /* set by SIGTERM/SIGINT: the mode ends in order; may be NULL */
 } bala_led_cli_t;
 
 typedef struct {

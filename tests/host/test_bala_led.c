@@ -39,7 +39,7 @@ static void render_at(const bala_led_geom_t *g, const bala_led_in_t *in, uint32_
 {
     bala_led_plan_t plan;
     bala_led_plan(g, in, &plan);
-    uint32_t st[BALA_LED_BARS][4];
+    uint32_t st[BALA_LED_BARS][BALA_LED_FX_STATE_WORDS];
     memset(st, 0, sizeof(st));
     void *state[BALA_LED_BARS] = { st[0], st[1] };
     bala_led_render(&plan, now, state, frame);
@@ -595,9 +595,30 @@ static void test_the_brightness_is_a_percent_of_full(void)
     CHECK_INT(bala_led_brightness16(500), 65535);
 }
 
+static void test_the_baked_gauge_palette_is_the_generators_output(void)
+{
+    static const led_gradient_stop_t stops[] = { { 0, 0, 255, 0 }, { 96, 255, 176, 0 }, { 192, 255, 0, 0 } };
+    led_palette16_t want;
+    led_palette16_from_stops(&want, stops, 3, LED_SPACE_OKLAB, LED_HUE_SHORTEST);
+    CHECK(memcmp(&want, &s_pal, sizeof(want)) == 0);
+}
+
+static void test_the_effect_state_of_a_bar_holds_sdk_leds_level_state(void)
+{
+    bala_led_dev_t *d = NULL;
+    (void)d;
+    CHECK(sizeof(d->fx_state[0]) >= led_fx_state_size(LED_FX_LEVEL, BALA_LED_PIXELS_MAX));
+    CHECK_INT(led_fx_state_size(LED_FX_LEVEL, BALA_LED_PIXELS_MAX), LED_FX_STATE_HDR_BYTES);
+    CHECK_INT(led_fx_state_size(LED_FX_SOLID, BALA_LED_PIXELS_MAX), 0);
+    CHECK_INT(led_fx_state_size(LED_FX_STATUS, BALA_LED_PIXELS_MAX), 0);
+    CHECK_INT(led_fx_state_size(LED_FX_BREATHE, BALA_LED_PIXELS_MAX), 0);
+}
+
 int main(void)
 {
     bala_led_gauge_palette(&s_pal);
+    test_the_effect_state_of_a_bar_holds_sdk_leds_level_state();
+    test_the_baked_gauge_palette_is_the_generators_output();
     ACCENT = bala_led_color(0x6a8fb5);
     FG = bala_led_color(0xe5e7eb);
     test_every_row_selects_its_effect_and_the_lower_row_wins();

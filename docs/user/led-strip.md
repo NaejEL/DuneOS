@@ -32,6 +32,10 @@ single LED the app steps through red, green, blue and white, one second each, an
 names the colour on screen. If the colours come out in another order, the strip's
 `order` in `board.yaml` is wrong.
 
+## The M5Stack Core
+
+On the M5Stack Core with the M5Bala base, the base's two LED bars are the strip (10 pixels, 5 per side). The `leds` demo drives them like any strip; the balancing app uses them to show what the robot is doing, see [the M5Bala](bala.md). Only one app holds the bars at a time.
+
 ## Limits the board enforces
 
 Every board has a brightness ceiling and a current budget, set in its

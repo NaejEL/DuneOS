@@ -19,6 +19,7 @@
 #define BALA_LED_PIXELS_MAX 16
 #define BALA_LED_FRAME_MS   40u       /* 25 frames a second */
 #define BALA_LED_RETRY_MS   2000u
+#define BALA_LED_FX_STATE_WORDS (LED_FX_STATE_HDR_BYTES / 4u)
 
 /* Opens the node and reads its info: 0, or -errno (-E2BIG when it has more than
  * BALA_LED_PIXELS_MAX pixels). */
@@ -39,10 +40,15 @@ typedef struct {
     bala_led_state_t state;
     bool      state_known;
     led_palette16_t pal;
-    uint32_t  fx_state[BALA_LED_BARS][4];
+    uint32_t  fx_state[BALA_LED_BARS][BALA_LED_FX_STATE_WORDS];
     led_rgb16_t frame[BALA_LED_PIXELS_MAX];
     uint8_t   out[3 * BALA_LED_PIXELS_MAX];
 } bala_led_dev_t;
+
+/* The only stateful effect of the bars is LED_FX_LEVEL, whose state is the bare header: if sdk/led's
+ * state grows, LED_FX_STATE_HDR_BYTES follows (led_fx.c asserts it) and this stops compiling. */
+_Static_assert(sizeof(((bala_led_dev_t *)0)->fx_state[0]) >= LED_FX_STATE_HDR_BYTES,
+               "the per-bar effect state is smaller than sdk/led's");
 
 /* `enabled` false (bala.conf `leds = 0`) or a board with no bars: the node is never opened. */
 void bala_led_dev_init(bala_led_dev_t *d, const bala_led_geom_t *geom, bool enabled, int brightness_pct,

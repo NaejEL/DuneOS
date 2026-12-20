@@ -13,6 +13,8 @@ typedef struct {
     uint8_t pad[3];
 } hdr_t;
 
+_Static_assert(sizeof(hdr_t) == LED_FX_STATE_HDR_BYTES, "LED_FX_STATE_HDR_BYTES is the state header");
+
 typedef struct {
     const led_segment_t *seg;
     const led_fx_params_t *p;
@@ -460,29 +462,37 @@ static void fx_level(const ctx_t *c)
     }
 }
 
+/* An app that names a subset (see led_fx.h) links only those effects: the others are no longer
+ * referenced, so --gc-sections drops them. Without LED_FX_SUBSET every effect is dispatched. */
+#ifdef LED_FX_SUBSET
+#define FX_CASE(id, fn) case id: if ((LED_FX_SUBSET >> (id)) & 1u) fn(&c); break;
+#else
+#define FX_CASE(id, fn) case id: fn(&c); break;
+#endif
+
 void led_fx_render(led_fx_id_t fx, const led_segment_t *seg, const led_fx_params_t *p,
                    uint32_t now_ms, void *state, led_rgb16_t *frame)
 {
     if (!seg || seg->len == 0 || fx >= LED_FX_COUNT) return;
     ctx_t c = { seg, p, now_ms, state, frame, seg->len };
     switch (fx) {
-    case LED_FX_SOLID:         fx_solid(&c); break;
-    case LED_FX_BREATHE:       fx_breathe(&c); break;
-    case LED_FX_BLINK:         fx_blink(&c); break;
-    case LED_FX_RAINBOW:       fx_rainbow(&c); break;
-    case LED_FX_RAINBOW_CYCLE: fx_rainbow_cycle(&c); break;
-    case LED_FX_WIPE:          fx_wipe(&c); break;
-    case LED_FX_THEATER_CHASE: fx_theater_chase(&c); break;
-    case LED_FX_SCANNER:       fx_scanner(&c); break;
-    case LED_FX_COMET:         fx_comet(&c); break;
-    case LED_FX_TWINKLE:       fx_twinkle(&c); break;
-    case LED_FX_SPARKLE:       fx_sparkle(&c); break;
-    case LED_FX_FIRE:          fx_fire(&c); break;
-    case LED_FX_METEOR:        fx_meteor(&c); break;
-    case LED_FX_GRADIENT:      fx_gradient(&c); break;
-    case LED_FX_PALETTE_FLOW:  fx_palette_flow(&c); break;
-    case LED_FX_LEVEL:         fx_level(&c); break;
-    case LED_FX_STATUS:        fx_status(&c); break;
+    FX_CASE(LED_FX_SOLID,         fx_solid)
+    FX_CASE(LED_FX_BREATHE,       fx_breathe)
+    FX_CASE(LED_FX_BLINK,         fx_blink)
+    FX_CASE(LED_FX_RAINBOW,       fx_rainbow)
+    FX_CASE(LED_FX_RAINBOW_CYCLE, fx_rainbow_cycle)
+    FX_CASE(LED_FX_WIPE,          fx_wipe)
+    FX_CASE(LED_FX_THEATER_CHASE, fx_theater_chase)
+    FX_CASE(LED_FX_SCANNER,       fx_scanner)
+    FX_CASE(LED_FX_COMET,         fx_comet)
+    FX_CASE(LED_FX_TWINKLE,       fx_twinkle)
+    FX_CASE(LED_FX_SPARKLE,       fx_sparkle)
+    FX_CASE(LED_FX_FIRE,          fx_fire)
+    FX_CASE(LED_FX_METEOR,        fx_meteor)
+    FX_CASE(LED_FX_GRADIENT,      fx_gradient)
+    FX_CASE(LED_FX_PALETTE_FLOW,  fx_palette_flow)
+    FX_CASE(LED_FX_LEVEL,         fx_level)
+    FX_CASE(LED_FX_STATUS,        fx_status)
     default: break;
     }
 }

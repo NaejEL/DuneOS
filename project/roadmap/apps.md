@@ -33,8 +33,9 @@ come up on SWRESET alone after a cold power-on and after a shell `reboot`.
 **LED-01 (code landed; AC27 and AC28 open, see "Pending board runs").** The strip row above is
 served by a kernel node, `/dev/ledstrip<N>` ([ADR 077](../../docs/adr/077-addressable-led-strip-node.md)), and
 the colour-maths SDK `sdk/led` (`docs/dev/sdk/led.md`), with the `leds` demo and the `ledbench` measurements
-on the `*-full` profiles. **LED-02 (open, after M5CORE-01 is on `main`):** the M5Bala's SK6812 bars on the
-M5Stack Core and the plain-ESP32 benchmark numbers; the balancing app's use of the LEDs stays out of LED-01.
+on the `*-full` profiles. **LED-02 (code landed; board runs open, see "Pending board runs"):** the M5Bala's SK6812 bars on the
+M5Stack Core show the balancing robot's state (`bala_led.c`, ADR 077 addendum) and the plain-ESP32 benchmark numbers
+fill the M5Stack Core columns of `docs/dev/sdk/led.md`.
 
 The ambition is the developer experience of a Flipper Zero or a Bruce build: a handheld
 that reads and replays sub-GHz, reads and emulates NFC, speaks IR, records and plays audio,

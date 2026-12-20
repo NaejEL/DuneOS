@@ -1392,6 +1392,11 @@
   },
   {
    "count": 1,
+   "dst": "BALA_LED_FX_STATE_WORDS",
+   "src": "apps/user/bala/bala_led_cli.c"
+  },
+  {
+   "count": 1,
    "dst": "bala_led_cli_is_leds",
    "src": "apps/user/bala/bala_led_cli.c"
   },
@@ -1444,6 +1449,16 @@
    "count": 1,
    "dst": "bala_led_gauge_palette",
    "src": "apps/user/bala/bala_led_dev.c"
+  },
+  {
+   "count": 2,
+   "dst": "BALA_LED_FX_STATE_WORDS",
+   "src": "apps/user/bala/bala_led_dev.h"
+  },
+  {
+   "count": 3,
+   "dst": "LED_FX_STATE_HDR_BYTES",
+   "src": "apps/user/bala/bala_led_dev.h"
   },
   {
    "count": 1,
@@ -4791,6 +4806,16 @@
    "src": "docs/adr/076-companion-firmware.md"
   },
   {
+   "count": 2,
+   "dst": "LED_FX_STATE_HDR_BYTES",
+   "src": "docs/adr/077-addressable-led-strip-node.md"
+  },
+  {
+   "count": 1,
+   "dst": "LED_STRIP_MAX_PIXELS",
+   "src": "docs/adr/077-addressable-led-strip-node.md"
+  },
+  {
    "count": 1,
    "dst": "WIFI_INIT_CONFIG_DEFAULT",
    "src": "docs/adr/078-third-party-stacks.md"
@@ -5673,6 +5698,11 @@
   {
    "count": 1,
    "dst": "LED_FX_COLOR_OVERRIDE",
+   "src": "docs/dev/sdk/led.md"
+  },
+  {
+   "count": 1,
+   "dst": "LED_FX_STATE_HDR_BYTES",
    "src": "docs/dev/sdk/led.md"
   },
   {
@@ -16002,6 +16032,11 @@
   },
   {
    "count": 1,
+   "dst": "LED_FX_STATE_HDR_BYTES",
+   "src": "sdk/led/include/duneos/led_fx.h"
+  },
+  {
+   "count": 1,
    "dst": "led_fx_params_default",
    "src": "sdk/led/include/duneos/led_fx.h"
   },
@@ -16063,6 +16098,11 @@
   {
    "count": 1,
    "dst": "LED_FX_COLOR_OVERRIDE",
+   "src": "sdk/led/led_fx.c"
+  },
+  {
+   "count": 2,
+   "dst": "LED_FX_STATE_HDR_BYTES",
    "src": "sdk/led/led_fx.c"
   },
   {
@@ -21202,6 +21242,11 @@
   },
   {
    "count": 2,
+   "dst": "test_a_stop_signal_ends_demo_and_watch_in_order",
+   "src": "tests/host/test_bala_cli.c"
+  },
+  {
+   "count": 2,
    "dst": "test_bad_arguments_still_zero_the_motors",
    "src": "tests/host/test_bala_cli.c"
   },
@@ -21621,6 +21666,16 @@
    "src": "tests/host/test_bala_ident.c"
   },
   {
+   "count": 1,
+   "dst": "BALA_LED_FX_STATE_WORDS",
+   "src": "tests/host/test_bala_led.c"
+  },
+  {
+   "count": 1,
+   "dst": "LED_FX_STATE_HDR_BYTES",
+   "src": "tests/host/test_bala_led.c"
+  },
+  {
    "count": 8,
    "dst": "bala_led_brightness16",
    "src": "tests/host/test_bala_led.c"
@@ -21697,12 +21752,22 @@
   },
   {
    "count": 2,
+   "dst": "test_the_baked_gauge_palette_is_the_generators_output",
+   "src": "tests/host/test_bala_led.c"
+  },
+  {
+   "count": 2,
    "dst": "test_the_battery_and_remote_markers",
    "src": "tests/host/test_bala_led.c"
   },
   {
    "count": 2,
    "dst": "test_the_brightness_is_a_percent_of_full",
+   "src": "tests/host/test_bala_led.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_the_effect_state_of_a_bar_holds_sdk_leds_level_state",
    "src": "tests/host/test_bala_led.c"
   },
   {
@@ -22648,11 +22713,6 @@
   {
    "count": 2,
    "dst": "test_service_is_not_a_child",
-   "src": "tests/host/test_child_wait.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_spawn_registers",
    "src": "tests/host/test_child_wait.c"
   },
   {
@@ -25617,11 +25677,6 @@
   },
   {
    "count": 2,
-   "dst": "test_the_counts_read",
-   "src": "tests/host/test_m5bala.c"
-  },
-  {
-   "count": 2,
    "dst": "test_the_write_is_clamped",
    "src": "tests/host/test_m5bala.c"
   },
@@ -27666,11 +27721,6 @@
    "src": "tests/host/test_shell_complete.c"
   },
   {
-   "count": 3,
-   "dst": "test_subshell_groups",
-   "src": "tests/host/test_shell_complete.c"
-  },
-  {
    "count": 2,
    "dst": "test_success_keeps_the_format",
    "src": "tests/host/test_shell_exec_args.c"
@@ -27853,11 +27903,6 @@
   {
    "count": 3,
    "dst": "test_subshell_placement",
-   "src": "tests/host/test_shell_script.c"
-  },
-  {
-   "count": 3,
-   "dst": "test_subshell_status",
    "src": "tests/host/test_shell_script.c"
   },
   {
@@ -28313,11 +28358,6 @@
   {
    "count": 2,
    "dst": "test_stack_stays_in_the_arena_over_ten_restarts",
-   "src": "tests/host/test_stack_stash.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_stash_roundtrip",
    "src": "tests/host/test_stack_stash.c"
   },
   {
@@ -31592,6 +31632,11 @@
   },
   {
    "count": 1,
+   "dst": "LWIP_START_TIMEOUT_MS",
+   "src": "tools/dbt/magic.py"
+  },
+  {
+   "count": 1,
    "dst": "MTP_OP_GET_NUM_OBJECTS",
    "src": "tools/dbt/magic.py"
   },
@@ -33003,6 +33048,11 @@
   {
    "count": 1,
    "dst": "test_one_thread_is_created_in_the_whole_app",
+   "src": "tools/dbt/tests/test_bala_led_app.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_app_links_four_effects_not_the_whole_engine",
    "src": "tools/dbt/tests/test_bala_led_app.py"
   },
   {
@@ -44187,11 +44237,6 @@
   },
   {
    "count": 1,
-   "dst": "test_the_sh_manifest",
-   "src": "tools/dbt/tests/test_shell_sh.py"
-  },
-  {
-   "count": 1,
    "dst": "duneos_supervisor_child_args_open",
    "src": "tools/dbt/tests/test_shell_spawn_regressions.py"
   },
@@ -46528,6 +46573,7 @@
    "apps/user/bala/bala_led_cli.h",
    "apps/user/bala/bala_led_dev.c",
    "apps/user/bala/bala_led_dev.h",
+   "apps/user/bala/bala_led_fx.c",
    "apps/user/bala/bala_log.c",
    "apps/user/bala/bala_log.h",
    "apps/user/bala/bala_model.c",
@@ -48375,6 +48421,7 @@
    "BACKLIGHT_PWM_FREQ_MAX_HZ",
    "BACKLIGHT_PWM_FREQ_MIN_HZ",
    "BALA_DZ_FACTOR_MILLI",
+   "BALA_LED_FX_STATE_WORDS",
    "BALA_LED_IDLE_DIM_Q16",
    "BALA_LED_LEAN_FULL_DEG",
    "BALA_LED_LOW_PERCENT",
@@ -48656,6 +48703,7 @@
    "LEDSTRIP_CHIP_WS2812_ID",
    "LEDSTRIP_DEFAULT_MAX_MA",
    "LED_FX_COLOR_OVERRIDE",
+   "LED_FX_STATE_HDR_BYTES",
    "LED_GRADIENT_MAX_STOPS",
    "LED_STRIP_DEFAULT_FPS",
    "LED_STRIP_MAX_PIXELS",
@@ -50114,6 +50162,7 @@
    "test_a_stop_pending_before_the_wait_is_seen",
    "test_a_stop_request_ends_a_socket_wait",
    "test_a_stop_request_ends_the_calibration_and_keeps_the_bias",
+   "test_a_stop_signal_ends_demo_and_watch_in_order",
    "test_a_stop_still_has_a_deadline_whatever_a_handler_does",
    "test_a_stop_wake_ends_a_blocked_read_without_data",
    "test_a_stop_wake_ends_a_devfs_wait_with_eintr",
@@ -52254,7 +52303,6 @@
    "test_source_include_dir_is_none_without_a_sibling_include",
    "test_sources_come_from_the_index_not_the_working_tree",
    "test_spawn_is_mapped_and_fork_exec_are_answered_in_prose",
-   "test_spawn_registers",
    "test_splash_logo_points_at_the_sd",
    "test_split_input_parses_like_one_read",
    "test_square_crossings",
@@ -52275,7 +52323,6 @@
    "test_staging_the_sd_tree_writes_one_pack_per_theme_beside_the_images",
    "test_stale_absent_port_is_replaced_by_the_rom_device",
    "test_stale_generation_ignored",
-   "test_stash_roundtrip",
    "test_state_table_bound",
    "test_stateful_frame_rate_independence",
    "test_stateless_replay",
@@ -52319,9 +52366,7 @@
    "test_submodule_pin_is_declared_and_matches_the_layout_record",
    "test_submodule_without_entry_fails",
    "test_subshell_depth_and_ram",
-   "test_subshell_groups",
    "test_subshell_placement",
-   "test_subshell_status",
    "test_substring_collisions_do_not_fire",
    "test_success_does_not_send_shot_off",
    "test_success_is_built_in_green",
@@ -52439,6 +52484,7 @@
    "test_the_app_header_names_fb0_and_no_spi_node",
    "test_the_app_headers_match_the_kernel_layouts",
    "test_the_app_libc_of_a_hard_float_cpu_is_built_for_that_abi",
+   "test_the_app_links_four_effects_not_the_whole_engine",
    "test_the_app_partition_offset_is_found",
    "test_the_app_side_environment_frees_what_it_replaces",
    "test_the_app_side_names_are_not_kernel_exports_and_have_one_definition",
@@ -52458,6 +52504,7 @@
    "test_the_backend_registers_nothing_with_the_esp_vfs_and_names_no_lwip",
    "test_the_background_scenario_is_reported_and_does_not_gate",
    "test_the_bad_cases_are_refused_naming_the_cause",
+   "test_the_baked_gauge_palette_is_the_generators_output",
    "test_the_bar_per_state",
    "test_the_bash_fallback_without_an_idf_python_also_carries_the_policy",
    "test_the_batch_clamp_matches_the_c_header",
@@ -52567,7 +52614,6 @@
    "test_the_core_is_never_built_as_an_app",
    "test_the_core_is_tracked_and_has_sources",
    "test_the_core_profile_ships_both_and_zeroes_the_base_before_the_launcher",
-   "test_the_counts_read",
    "test_the_coverage_check_can_fail",
    "test_the_coverage_check_rejects_an_unknown_or_absent_name",
    "test_the_credential_check_catches_a_leak",
@@ -52606,6 +52652,7 @@
    "test_the_driver_calls_the_pure_unit_instead_of_redoing_it",
    "test_the_driver_registers_at_priority_five_and_claims_nothing_at_registration",
    "test_the_dsi_driver_includes_no_esp_idf_header",
+   "test_the_effect_state_of_a_bar_holds_sdk_leds_level_state",
    "test_the_eleven_themes_are_in_the_table_and_dune_is_the_default",
    "test_the_embedded_manifest_reader_names_a_truncated_elf",
    "test_the_embedded_manifest_reader_refuses_a_file_without_the_section",
@@ -52970,7 +53017,6 @@
    "test_the_second_link_pass_hands_libdune_to_the_member_selection",
    "test_the_segments_never_reach_the_kernel_header",
    "test_the_sequence_and_window_have_exactly_two_callers",
-   "test_the_sh_manifest",
    "test_the_shared_unit_lives_under_lib_and_is_tracked",
    "test_the_shared_units_include_dir_lands_on_the_compiler_command",
    "test_the_shared_units_include_dir_reaches_the_compile_line",

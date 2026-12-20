@@ -21,7 +21,6 @@ requires:
 sources:
   - $SDK/led/led_blend.c
   - $SDK/led/led_color.c
-  - $SDK/led/led_fx.c
   - $SDK/led/led_gradient.c
   - $SDK/led/led_math.c
   - $SDK/led/led_noise.c

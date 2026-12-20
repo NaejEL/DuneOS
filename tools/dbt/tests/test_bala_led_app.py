@@ -19,7 +19,8 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 BALA = "apps/user/bala"
 SAFE = "apps/system/bala_safe"
 SCRIPT = "tests/board/led-m5.yaml"
-LED_UNIT = ("bala_led.c", "bala_led.h", "bala_led_dev.c", "bala_led_dev.h", "bala_led_cli.c", "bala_led_cli.h")
+LED_UNIT = ("bala_led.c", "bala_led.h", "bala_led_dev.c", "bala_led_dev.h", "bala_led_cli.c", "bala_led_cli.h",
+            "bala_led_fx.c")
 
 
 def _git(*args):
@@ -114,6 +115,19 @@ def test_the_unit_has_no_io_and_no_way_to_change_the_motors():
         assert not re.search(r"enable|set_motors|bala_run_|\bopen\(|\bwrite\(|malloc|printf|usleep", text), name
 
 
+# --- AC14 --------------------------------------------------------------------
+
+def test_the_app_links_four_effects_not_the_whole_engine():
+    manifest = yaml.safe_load(_blob(f"{BALA}/duneos.yaml"))
+    assert "$SDK/led/led_fx.c" not in manifest["sources"]
+    text = _strip(_blob(f"{BALA}/bala_led_fx.c"))
+    assert '#include "../../../sdk/led/led_fx.c"' in text
+    assert set(re.findall(r"LED_FX_[A-Z_]+", text.split("#define LED_FX_SUBSET")[1].split("\n")[0])) == {
+        "LED_FX_SOLID", "LED_FX_BREATHE", "LED_FX_LEVEL", "LED_FX_STATUS"}
+    used = set(re.findall(r"LED_FX_[A-Z_]+", _strip(_blob(f"{BALA}/bala_led.c"))))
+    assert used - {"LED_FX_SOLID", "LED_FX_BREATHE", "LED_FX_LEVEL", "LED_FX_STATUS"} == set()
+
+
 # --- AC12 --------------------------------------------------------------------
 
 def test_the_leds_mode_has_no_way_to_enable_the_motors():
@@ -144,7 +158,7 @@ def test_bala_declares_the_strip_as_optional():
     assert manifest["requires"] == {"imu": True}
     assert manifest["heap_size"] == 32768
     assert manifest["permissions"] & 1                       # GPIO
-    assert "$SDK/led/led_fx.c" in manifest["sources"]
+    assert "$SDK/led/led_fx.c" not in manifest["sources"]        # bala_led_fx.c builds it, four effects only
     assert "$SDK/led/led_strip.c" not in manifest["sources"]
 
 
@@ -256,9 +270,14 @@ def test_the_runner_accepts_a_good_demo_and_a_good_watch_and_refuses_a_missing_s
 # --- AC23 --------------------------------------------------------------------
 
 def test_nothing_this_change_adds_names_the_speaker_or_a_credential():
-    files = [f"{BALA}/{n}" for n in LED_UNIT] + [f"{SAFE}/bala_safe.c", f"{SAFE}/bala_safe_core.c", SCRIPT,
-                                                 "tests/host/test_bala_led.c", "profiles/m5stack-core-led/profile.yaml"]
-    for p in files:
+    own = [p for prefix in (BALA, SAFE) for p in _tracked(prefix) if p.endswith((".c", ".h", ".yaml", ".md"))]
+    named = [SCRIPT, "profiles/m5stack-core-led/profile.yaml", "docs/user/bala.md", "docs/user/led-strip.md",
+             "docs/dev/sdk/led.md", "tests/host/bala.mk", "tests/host/test_bala_led.c",
+             "tests/host/test_bala_cli.c", "tests/host/test_bala_log.c", "tests/host/test_bala_conf.c",
+             "tests/host/test_bala_safe.c", "tools/dbt/tests/test_bspgen_led_segments.py",
+             "tools/dbt/tests/test_bala_board_scripts.py"]
+    assert len(own) >= 30
+    for p in own + named:
         text = _blob(p)
         assert not re.search(r"GPIO ?25|gpio_?25|/dev/dsp|\bdsp\b", text, re.I), p
     board = _blob("boards/m5stack-core/board.yaml")

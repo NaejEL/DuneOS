@@ -1,7 +1,7 @@
 Status: APPROVED (orchestrator, owner request 2026-12-20; drafted by factory-planner)
 Blocking questions: none
 Priority: 2
-Files scope: specs/SPEC-led-02-bala-status-bars.md, boards/m5stack-core/board.yaml, boards/m5stack-core/ram_budget.yaml, tools/duneos-bspgen.py, tools/dbt/boardgen.py, tools/dbt/board_facts.py, tools/dbt/capabilities.py, tools/dbt/magic.py (only the vocabulary rows the new generated macros need), apps/user/bala/**, apps/system/bala_safe/**, apps/user/ledbench/**, sdk/led/** (only the Q15 subset entry, existing callers byte-for-byte unchanged), profiles/m5stack-core-led/**, arch/xtensa_esp32s3/hal/hal_ledstrip.c and kernel/duneos_kernel/src/drivers/led/** (only for a plain-ESP32 defect, Q16), tests/host/Makefile, tests/host/.gitignore, tests/host/**, tests/board/**, tools/dbt/tests/**, .github/workflows/ci.yml, docs/dev/**, docs/user/**, docs/adr/077-addressable-led-strip-node.md, mkdocs.yml, ROADMAP.md, project/roadmap/**, project/port-inventory.md, CHANGELOG.md, .knowledge/** (commit hook only)
+Files scope: specs/SPEC-led-02-bala-status-bars.md, boards/m5stack-core/board.yaml, boards/m5stack-core/ram_budget.yaml, tools/duneos-bspgen.py, tools/dbt/boardgen.py, tools/dbt/board_facts.py, tools/dbt/capabilities.py, tools/dbt/magic.py (only the vocabulary rows the new generated macros need), apps/user/bala/**, apps/user/bala_leds/**, apps/system/bala_safe/**, apps/user/ledbench/**, sdk/led/** (only the Q15 subset entry, existing callers byte-for-byte unchanged), profiles/m5stack-core-led/**, arch/xtensa_esp32s3/hal/hal_ledstrip.c and kernel/duneos_kernel/src/drivers/led/** (only for a plain-ESP32 defect, Q16), tests/host/Makefile, tests/host/.gitignore, tests/host/**, tests/board/**, tools/dbt/tests/**, .github/workflows/ci.yml, docs/dev/**, docs/user/**, docs/adr/077-addressable-led-strip-node.md, mkdocs.yml, ROADMAP.md, project/roadmap/**, project/port-inventory.md, CHANGELOG.md, .knowledge/** (commit hook only)
 Depends on: LED-01 (merged: `/dev/ledstrip<N>`, ADR 077, `sdk/led`, `ledbench`), M5CORE-01 (merged, PR #265), BALA-01 (merged, PR #270). Not on BALA-02 or LED-RING-01 (see "Ordering").
 Delivered when: the verifier approves AC1-AC20 and AC22-AC23; before merge the orchestrator runs the headless script of AC18 on the M5Stack Core (`/dev/ttyUSB0`, profile `m5stack-core-led`) and the three cold boots of AC19, and both pass (LEG-37: first plain-ESP32 kernel to link the strip driver and the RMT HAL). The owner's visual session (AC21) may still be pending at merge; it is then listed in ROADMAP.md §6 "Pending board runs", and LED-02 is ticked `[x]` only once it passed.
 
@@ -126,6 +126,28 @@ Not in scope: `kernel/duneos_kernel/include/duneos/abi.h`, `kernel/duneos_kernel
 - [ ] AC21 — **Owner visual session** (wheels in the air, owner present, no sound, nothing enables the motors except (e)): (a) the `leds` test pattern: pin, count (10), order (pixels 0-3 red, green, blue, white); (b) `bala leds demo`: `left` is the robot's left bar, index 0 of each at the bottom, each state looks as its row says; (c) `bala leds watch 60 --gauge`: tilting by hand fills both bars from the bottom green→red, dark upright; (d) exit, `stop bala`, `kill bala` each leave the bars dark; after a reset during `watch`, dark once `bala_safe` ran; (e) optional, only if the owner runs a BALA-01 balance session anyway: the balancing gauge and the "driving" bars. Corrections go into `board.yaml` only, then AC1, AC18 (c) and the `# source:` comments are redone. Recorded in ROADMAP §6.
 - [ ] AC22 — **Docs.** `docs/user/bala.md` "What the lights mean" table matching decision 4, plus `leds` and `led_brightness`; `docs/user/led-strip.md` names the M5Stack Core's bars; `docs/dev/sdk/led.md` segments from `board.yaml`, the M5Stack Core columns, a short "status bars from an app's state" example pointing at bala's pure unit; `docs/dev/adding-a-board.md` the `segments:` keys; ADR 077 addendum (segments are a board fact for apps, the kernel ignores them; the plain ESP32 on the shared HAL with its RMT figures; any driver change, Q16); `project/roadmap/apps.md:36`, ROADMAP.md §6 rows for AC18, AC19, AC21, `CHANGELOG.md` `Added`. `test_wiki_is_product_docs.py` passes.
 - [ ] AC23 — **No sound, no credentials.** A pytest on the index: no file this spec adds or changes, outside `board.yaml`'s existing `hold_low_pins` line, names GPIO25 or `/dev/dsp`; no board step reads `/data/wifi*` or the NVS.
+
+## Amendment A — code budget (orchestrator, 2026-12-20; supersedes AC14's code line, decision 8's placement and decision 4's backward colour)
+
+Round 2 measured bala's code growth at 9912 B against 4096 B: about 3.5 KB from `sdk/led` (four effects) and about 4.1 KB from bala's own LED code, including about 1.4 KB for the headless modes and about 1.1 KB for the OKLCh rotation. bala's code is resident in the exec pool, which is RAM, on the board with the least of it. NET-RAM-03 is working to find WiFi room there at the same time. The budget is not raised to 10 KB. Instead:
+
+- **A1 — Headless modes out of bala.**
+  - `bala leds demo` and `bala leds watch` move to a separate test bin, `apps/user/bala_leds/`. It links the pure unit `bala_led.c` and the glue, plus, for `watch`, what it needs of bala's hardware and control path, so it never sits in bala's resident image.
+  - The command forms become `bala_leds demo …` and `bala_leds watch …`. AC11, AC12, AC18 and AC21 follow the rename.
+  - The safety pytest of AC12 covers `bala_leds`, with the same rules: no motors-enabled path, and the base zero frame first and last.
+  - `bala_leds` goes in `profiles/m5stack-core-led` `apps_flash` only.
+- **A2 — No OKLCh at run time.**
+  - The backward colour of row 6 is computed once at start, when the theme is read, with the cheapest exact method that keeps AC5 (e)'s 180° ±2° hue check. If no such method fits, it comes from a fixed table per theme generated by dbt at build time.
+  - No OKLab or OKLCh code is linked into bala; the PR shows it with `nm`.
+- **A3 — Trim `sdk/led`'s share.**
+  - bala links only what the four effects need. Tables and helpers the effects do not reach must not be linked (`nm` list in the PR).
+  - Prefer the effects' 8-bit paths when they meet AC5's tolerances.
+  - Existing callers stay byte-identical (the Q15 rule).
+- **A4 — Budget.**
+  - bala's `.text` + `.rodata` (+ `.literal`) growth must be at most **5120 B** over `origin/main`. `.data` + `.bss` stays at most 256 B.
+  - `bala_leds` has no budget of its own beyond loading on the M5 with the launcher stopped.
+  - If 5120 B is still missed, stop and report the itemised figures again, and do not raise the budget.
+- Scope gains `apps/user/bala_leds/**`.
 
 ## Out of scope
 - The web remote (BALA-02): server, lease, page. LED-02 only provides the `remote` field, always `NONE`.

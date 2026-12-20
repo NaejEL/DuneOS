@@ -31,6 +31,11 @@ static int parse_uint(const char *s, int max)
     return (int)v;
 }
 
+static bool stopped(const bala_led_cli_t *c)
+{
+    return c->stop && *c->stop;
+}
+
 static void say(bala_out_fn out, void *octx, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
 
 static void say(bala_out_fn out, void *octx, const char *fmt, ...)
@@ -101,7 +106,7 @@ static unsigned pixels_of(const bala_led_geom_t *g)
 /* The bytes /dev/ledstrip0 would take at full brightness, as hex, for a fresh effect state. */
 static void frame_hex(const bala_led_geom_t *g, const bala_led_plan_t *plan, uint32_t now_ms, char *buf, size_t n)
 {
-    uint32_t st[BALA_LED_BARS][4] = { { 0 } };
+    uint32_t st[BALA_LED_BARS][BALA_LED_FX_STATE_WORDS] = { { 0 } };
     void *state[BALA_LED_BARS] = { st[0], st[1] };
     led_rgb16_t frame[BALA_LED_PIXELS_MAX];
     uint8_t bytes[3 * BALA_LED_PIXELS_MAX];
@@ -130,7 +135,7 @@ int bala_led_cli_demo(const bala_led_cli_t *c, const bala_led_clock_t *clk, int 
     led_palette16_t pal;
     bala_led_gauge_palette(&pal);
     if (c->dev) bala_led_dev_open(c->dev, clk->now_ms(clk->ctx));
-    for (unsigned step = 0; step < BALA_LED_DEMO_STEPS; step++) {
+    for (unsigned step = 0; step < BALA_LED_DEMO_STEPS && !stopped(c); step++) {
         bala_led_in_t in;
         bala_led_demo_input(step, &in);
         in.accent = c->accent;
@@ -147,7 +152,7 @@ int bala_led_cli_demo(const bala_led_cli_t *c, const bala_led_clock_t *clk, int 
         uint32_t t0 = clk->now_ms(clk->ctx);
         for (;;) {
             uint32_t t = clk->now_ms(clk->ctx);
-            if (t - t0 >= (uint32_t)hold_ms) break;
+            if (t - t0 >= (uint32_t)hold_ms || stopped(c)) break;
             in.now_ms = t;
             (void)bala_led_dev_tick(c->dev, &in, t);
             clk->sleep_ms(clk->ctx, BALA_LED_FRAME_MS);
@@ -196,7 +201,7 @@ int bala_led_cli_watch(const bala_led_cli_t *c, bala_run_t *run, bala_hw_t *hw, 
     bala_run_snap_t snap;
     for (;;) {
         uint32_t now = wall_ms();
-        if (now - t0 >= (uint32_t)seconds * 1000u) break;
+        if (now - t0 >= (uint32_t)seconds * 1000u || stopped(c)) break;
         bala_run_snapshot(run, &snap);
         if (snap.failed) break;
         bala_led_in_t in;
