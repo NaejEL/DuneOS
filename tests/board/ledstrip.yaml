@@ -1,10 +1,12 @@
 # LED-01 board run on a board with an addressable strip (CardPuter, T-Embed):
 #   python3 tools/dbt.py shell script tests/board/ledstrip.yaml --usb <port> --log run.log
-# Needs leds and ledbench on the card (cardputer-full and t-embed-full ship them).
+# Needs leds and ledbench on the card: the *-full profiles deploy them to /sd/apps. A bare command
+# resolves only in /bin and /sd/bin, so every step goes through `run`, which also searches /sd/apps.
 # The patterns pin the shape and the rate bands: frames >= 500 fps, capped 60 +/- 3 fps.
 # Read the log for the two comparisons a pattern cannot make: cap shows est_ma <= max_ma, and
 # the two free lines (before and after twenty runs) differ by at most 256 B. The math lines go
 # into the benchmark table of docs/dev/sdk/led.md. The owner's visual checks are separate.
+# The math lines are in ns_per_px; the doc table derives cycles per pixel at 240 MHz (ns x 0.24).
 description: The node exists, frame rate and cap, EBUSY, RMT coexistence, the maths benchmark, and no leak or alert.
 steps:
   - kind: wait_prompt
@@ -18,37 +20,37 @@ steps:
     command: free
     status: 0
   - kind: run
-    command: ledbench frames 200
+    command: run ledbench frames 200
     status: 0
     timeout: 60
     expect:
       - 'ledstrip frames=200 fps=([5-9]\d\d|\d{4,})\.'
   - kind: run
-    command: ledbench capped 120
+    command: run ledbench capped 120
     status: 0
     timeout: 60
     expect:
       - 'ledstrip capped frames=120 fps=(5[7-9]\.|6[0-2]\.|63\.0)'
   - kind: run
-    command: ledbench cap
+    command: run ledbench cap
     status: 0
     timeout: 30
     expect:
       - 'ledstrip cap scale=\d+ est_ma=\d+ max_ma=\d+'
   - kind: run
-    command: ledbench busy
+    command: run ledbench busy
     status: 0
     timeout: 30
     expect:
       - 'ledstrip busy errno=EBUSY'
   - kind: run
-    command: ledbench rmt
+    command: run ledbench rmt
     status: 0
     timeout: 60
     expect:
       - 'rmt strip rc=0'
   - kind: run
-    command: ledbench math
+    command: run ledbench math
     status: 0
     timeout: 300
     expect:
@@ -81,121 +83,121 @@ steps:
       - 'bench fx level ns_per_px=\d+'
       - 'bench fx status ns_per_px=\d+'
   - kind: run
-    command: ledbench frames 10
+    command: run ledbench frames 10
     status: 0
     timeout: 30
     expect:
       - 'ledstrip frames=10'
   - kind: run
-    command: ledbench frames 10
+    command: run ledbench frames 10
     status: 0
     timeout: 30
     expect:
       - 'ledstrip frames=10'
   - kind: run
-    command: ledbench frames 10
+    command: run ledbench frames 10
     status: 0
     timeout: 30
     expect:
       - 'ledstrip frames=10'
   - kind: run
-    command: ledbench frames 10
+    command: run ledbench frames 10
     status: 0
     timeout: 30
     expect:
       - 'ledstrip frames=10'
   - kind: run
-    command: ledbench frames 10
+    command: run ledbench frames 10
     status: 0
     timeout: 30
     expect:
       - 'ledstrip frames=10'
   - kind: run
-    command: ledbench frames 10
+    command: run ledbench frames 10
     status: 0
     timeout: 30
     expect:
       - 'ledstrip frames=10'
   - kind: run
-    command: ledbench frames 10
+    command: run ledbench frames 10
     status: 0
     timeout: 30
     expect:
       - 'ledstrip frames=10'
   - kind: run
-    command: ledbench frames 10
+    command: run ledbench frames 10
     status: 0
     timeout: 30
     expect:
       - 'ledstrip frames=10'
   - kind: run
-    command: ledbench frames 10
+    command: run ledbench frames 10
     status: 0
     timeout: 30
     expect:
       - 'ledstrip frames=10'
   - kind: run
-    command: ledbench frames 10
+    command: run ledbench frames 10
     status: 0
     timeout: 30
     expect:
       - 'ledstrip frames=10'
   - kind: run
-    command: ledbench frames 10
+    command: run ledbench frames 10
     status: 0
     timeout: 30
     expect:
       - 'ledstrip frames=10'
   - kind: run
-    command: ledbench frames 10
+    command: run ledbench frames 10
     status: 0
     timeout: 30
     expect:
       - 'ledstrip frames=10'
   - kind: run
-    command: ledbench frames 10
+    command: run ledbench frames 10
     status: 0
     timeout: 30
     expect:
       - 'ledstrip frames=10'
   - kind: run
-    command: ledbench frames 10
+    command: run ledbench frames 10
     status: 0
     timeout: 30
     expect:
       - 'ledstrip frames=10'
   - kind: run
-    command: ledbench frames 10
+    command: run ledbench frames 10
     status: 0
     timeout: 30
     expect:
       - 'ledstrip frames=10'
   - kind: run
-    command: ledbench frames 10
+    command: run ledbench frames 10
     status: 0
     timeout: 30
     expect:
       - 'ledstrip frames=10'
   - kind: run
-    command: ledbench frames 10
+    command: run ledbench frames 10
     status: 0
     timeout: 30
     expect:
       - 'ledstrip frames=10'
   - kind: run
-    command: ledbench frames 10
+    command: run ledbench frames 10
     status: 0
     timeout: 30
     expect:
       - 'ledstrip frames=10'
   - kind: run
-    command: ledbench frames 10
+    command: run ledbench frames 10
     status: 0
     timeout: 30
     expect:
       - 'ledstrip frames=10'
   - kind: run
-    command: ledbench frames 10
+    command: run ledbench frames 10
     status: 0
     timeout: 30
     expect:

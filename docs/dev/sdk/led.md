@@ -259,16 +259,38 @@ The constant data of `sdk/led` is the tables (sRGB to linear 512 B, 8-bit gamma 
 
 Run `ledbench math` on a board to get its own figures: one `bench <function> ns_per_px=<n>` line for the arithmetic, blending, HSV, palette, noise, output and blur functions, and one `bench fx <effect> ns_per_px=<n>` line for every effect, each timed over at least 100 000 pixel operations. `ledbench frames N` and `ledbench capped N` report the frame rate the node reaches uncapped and under the default cap, and `ledbench cap` shows the current budget at work on a full-white frame.
 
-`ledbench math` prints nanoseconds per pixel; multiply by the CPU clock in GHz (240 MHz on the ESP32-S3, so 0.24) to get cycles per pixel.
+`ledbench math` prints nanoseconds per pixel (`ns_per_px`); multiply by the CPU clock in GHz (240 MHz on the ESP32-S3, so 0.24) to get cycles per pixel. The benchmark sleeps between batches of pixels and leaves the sleep out of the figure, so the other tasks keep running during the run. Start it with `run ledbench math`: `ledbench` is a user app on the SD card, and only `run` searches `/sd/apps`.
 
-| Function | cycles per pixel at 240 MHz |
-|---|---|
-| `led_scale8` | from `ledbench math` |
-| `led_blend_rgb8` / `_rgb16` / `_oklab` | from `ledbench math` |
-| `led_hsv8_to_rgb8_rainbow`, `led_hsv16_to_rgb16` | from `ledbench math` |
-| `led_palette16_get`, `led_palette16_get16` | from `ledbench math` |
-| `led_noise8_2d`, `led_output`, `led_blur1d` | from `ledbench math` |
-| `fx <effect>` | from `ledbench math` |
+| Function | T-Embed ns per pixel | T-Embed cycles per pixel at 240 MHz | CardPuter ns per pixel | CardPuter cycles per pixel at 240 MHz |
+|---|---|---|---|---|
+| `led_scale8` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `led_blend_rgb8` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `led_blend_rgb16` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `led_blend_oklab` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `led_hsv8_to_rgb8_rainbow` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `led_hsv16_to_rgb16` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `led_palette16_get` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `led_palette16_get16` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `led_noise8_2d` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `led_output` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `led_blur1d` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx solid` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx breathe` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx blink` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx rainbow` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx rainbow_cycle` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx wipe` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx theater_chase` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx scanner` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx comet` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx twinkle` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx sparkle` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx fire` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx meteor` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx gradient` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx palette_flow` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx level` | not yet measured | not yet measured | not yet measured | not yet measured |
+| `fx status` | not yet measured | not yet measured | not yet measured | not yet measured |
 
 OKLab is the costly path. The 8-bit and linear paths remain for code that cannot afford it.
 

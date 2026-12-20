@@ -9887,16 +9887,6 @@
   },
   {
    "count": 1,
-   "dst": "osal_queue_destroy",
-   "src": "kernel/duneos_kernel/include/duneos/osal.h"
-  },
-  {
-   "count": 1,
-   "dst": "osal_queue_receive",
-   "src": "kernel/duneos_kernel/include/duneos/osal.h"
-  },
-  {
-   "count": 1,
    "dst": "osal_sem_create_binary",
    "src": "kernel/duneos_kernel/include/duneos/osal.h"
   },
@@ -15437,16 +15427,6 @@
   },
   {
    "count": 1,
-   "dst": "osal_queue_destroy",
-   "src": "kernel/duneos_kernel/src/osal_freertos.c"
-  },
-  {
-   "count": 1,
-   "dst": "osal_queue_receive",
-   "src": "kernel/duneos_kernel/src/osal_freertos.c"
-  },
-  {
-   "count": 1,
    "dst": "osal_sem_create_binary",
    "src": "kernel/duneos_kernel/src/osal_freertos.c"
   },
@@ -15528,16 +15508,6 @@
   {
    "count": 1,
    "dst": "osal_mutex_trylock",
-   "src": "kernel/duneos_kernel/src/osal_pthread.c"
-  },
-  {
-   "count": 1,
-   "dst": "osal_queue_destroy",
-   "src": "kernel/duneos_kernel/src/osal_pthread.c"
-  },
-  {
-   "count": 1,
-   "dst": "osal_queue_receive",
    "src": "kernel/duneos_kernel/src/osal_pthread.c"
   },
   {
@@ -16621,16 +16591,6 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 3,
-   "dst": "osal_queue_destroy",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
-   "count": 5,
-   "dst": "osal_queue_receive",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
    "count": 7,
    "dst": "osal_sem_create_binary",
    "src": "kernel/duneos_kernel/src/supervisor.c"
@@ -16653,11 +16613,6 @@
   {
    "count": 3,
    "dst": "osal_task_stack_high_water",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
-   "count": 2,
-   "dst": "owned_thread_entry",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -21061,11 +21016,6 @@
    "src": "sdk/net/httpd.c"
   },
   {
-   "count": 2,
-   "dst": "parse_request_line",
-   "src": "sdk/net/httpd.c"
-  },
-  {
    "count": 3,
    "dst": "HTTPD_MAX_CONNECTIONS",
    "src": "sdk/net/include/duneos/httpd.h"
@@ -23954,6 +23904,16 @@
    "count": 1,
    "dst": "led_srgb8_to_linear16",
    "src": "specs/SPEC-led-01-addressable-leds.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_APP_TASK_PRIORITY",
+   "src": "specs/SPEC-led-fix-01-ledbench-board-run.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_select",
+   "src": "specs/SPEC-led-fix-01-ledbench-board-run.md"
   },
   {
    "count": 1,
@@ -32684,16 +32644,6 @@
    "count": 2,
    "dst": "test_no_lost_updates",
    "src": "tests/host/test_osal_mutex.c"
-  },
-  {
-   "count": 5,
-   "dst": "osal_queue_destroy",
-   "src": "tests/host/test_osal_queue.c"
-  },
-  {
-   "count": 7,
-   "dst": "osal_queue_receive",
-   "src": "tests/host/test_osal_queue.c"
   },
   {
    "count": 2,
@@ -44357,6 +44307,26 @@
   },
   {
    "count": 1,
+   "dst": "test_a_figure_covers_at_least_100000_operations",
+   "src": "tools/dbt/tests/test_ledbench_yields.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_every_bench_loop_is_stepped",
+   "src": "tools/dbt/tests/test_ledbench_yields.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_checker_rejects_a_mutation",
+   "src": "tools/dbt/tests/test_ledbench_yields.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_delivered_source_yields",
+   "src": "tools/dbt/tests/test_ledbench_yields.py"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_DRIVER_REGISTER",
    "src": "tools/dbt/tests/test_ledstrip_driver_source.py"
   },
@@ -54307,6 +54277,7 @@
    "specs/SPEC-launcher-03-core-and-fronts.md",
    "specs/SPEC-launcher-speed-01.md",
    "specs/SPEC-led-01-addressable-leds.md",
+   "specs/SPEC-led-fix-01-ledbench-board-run.md",
    "specs/SPEC-leg-01-harden-elf-validation.md",
    "specs/SPEC-leg-04-calloc-overflow.md",
    "specs/SPEC-leg-05-split-loader-load.md",
@@ -54881,6 +54852,7 @@
    "tools/dbt/tests/test_launcher_core_neutral.py",
    "tools/dbt/tests/test_led_apps.py",
    "tools/dbt/tests/test_led_sdk_hygiene.py",
+   "tools/dbt/tests/test_ledbench_yields.py",
    "tools/dbt/tests/test_ledstrip_driver_source.py",
    "tools/dbt/tests/test_lfs_fixture.py",
    "tools/dbt/tests/test_libc_layout.py",
@@ -56509,8 +56481,6 @@
    "osal_mem_class_valid",
    "osal_mutex_destroy",
    "osal_mutex_trylock",
-   "osal_queue_destroy",
-   "osal_queue_receive",
    "osal_sem_create_binary",
    "osal_sem_create_counting",
    "osal_sem_give_from_isr",
@@ -56518,9 +56488,7 @@
    "osal_task_create_static",
    "osal_task_stack_high_water",
    "outside_own_directory",
-   "owned_thread_entry",
    "parse_partition_sizes",
-   "parse_request_line",
    "pass_path_to_editor",
    "pn532_hsu_chip_to_host",
    "pn532_tag_op_modifies",
@@ -56806,6 +56774,7 @@
    "test_a_fat_uppercase_extension_is_scanned",
    "test_a_fd_out_of_range_notifies_nobody",
    "test_a_few_skips_above_the_floor_still_pass",
+   "test_a_figure_covers_at_least_100000_operations",
    "test_a_file_fd_is_not_a_socket",
    "test_a_file_name_resolves_to_its_path",
    "test_a_file_over_64k_parses_through_a_2k_buffer",
@@ -57821,6 +57790,7 @@
    "test_every_app_that_opens_gfx_presents_its_frames",
    "test_every_area_has_a_parsing_manifest",
    "test_every_area_is_built_by_the_host_suite",
+   "test_every_bench_loop_is_stepped",
    "test_every_blocking_entry_is_a_safe_point",
    "test_every_board_declaring_both_is_consistent",
    "test_every_board_defines_the_four_capability_facts",
@@ -59296,6 +59266,7 @@
    "test_the_check_is_silent_only_where_silence_is_harmless",
    "test_the_checker_catches_a_silent_return",
    "test_the_checker_flags_an_uncited_pin_and_accepts_a_cited_one",
+   "test_the_checker_rejects_a_mutation",
    "test_the_checker_reports_the_pre_change_xtensa_esp32_file",
    "test_the_chip_note_is_not_emitted",
    "test_the_citation_checker_flags_an_uncited_fact_and_accepts_a_cited_one",
@@ -59329,6 +59300,7 @@
    "test_the_default_name_is_the_lowest_free",
    "test_the_default_still_flattens_over_the_background",
    "test_the_default_token_can_only_read_contents",
+   "test_the_delivered_source_yields",
    "test_the_derivation_does_not_claim_the_watchpoint_is_free",
    "test_the_device_catalogue_is_one_flat_object_per_line",
    "test_the_devkit_profiles_still_have_no_apps",

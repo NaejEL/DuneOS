@@ -72,10 +72,10 @@ def test_both_apps_ship_in_the_two_full_profiles():
 def test_the_board_script_is_the_one_the_spec_names():
     script = yaml.safe_load((REPO_ROOT / "tests" / "board" / "ledstrip.yaml").read_text())
     commands = [s.get("command") for s in script["steps"] if s["kind"] == "run"]
-    for needle in ("ls /dev", "ledbench frames 200", "ledbench capped 120", "ledbench cap",
-                   "ledbench busy", "ledbench rmt", "ledbench math"):
+    for needle in ("ls /dev", "run ledbench frames 200", "run ledbench capped 120", "run ledbench cap",
+                   "run ledbench busy", "run ledbench rmt", "run ledbench math"):
         assert needle in commands
-    assert commands.count("ledbench frames 10") == 20
+    assert commands.count("run ledbench frames 10") == 20
     assert commands.count("free") == 2
 
 

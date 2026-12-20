@@ -33,6 +33,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Fixed
 
+- `ledbench math` rebooted the board on the task watchdog: its timed loops never blocked, so IDLE0 starved beside `battery_daemon` (both priority 2). The loops now run in batches of 4096 operations with a 1 ms sleep between them, left out of the figure. The LED board script starts `ledbench` with `run`, since a bare command resolves only in `/bin` and `/sd/bin`. No ABI change.
 - A shell line that reached the board as exactly 64 bytes (a whole USB packet; `dbt shell run` hung on every 38-character command) waited for the next keystroke: TinyUSB armed the CDC OUT endpoint for 512 bytes, and a full-speed transfer only ends on a short packet. bspgen now sets the CDC endpoint buffer to the 64-byte packet on the ESP32-S2/S3. No ABI change.
 - `tetris` moved on the T-Embed only under the pause overlay: it drew into `/dev/fb0` and never flushed. It now presents the well and the score after each frame, and a dbt test fails any app that draws but never presents. No ABI change.
 - `radar` no longer offers "demo" in its control line when no sensor is attached (it is already in demo and cannot leave it). No ABI change.
