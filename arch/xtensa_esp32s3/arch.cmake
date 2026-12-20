@@ -61,6 +61,10 @@ if(CONFIG_DUNEOS_DRV_I2S)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_i2s.c")
 endif()
 
+if(CONFIG_DUNEOS_DRV_LEDSTRIP)
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_ledstrip.c")
+endif()
+
 if(CONFIG_DUNEOS_DRV_BACKLIGHT)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_pwm.c")
 endif()
@@ -71,6 +75,30 @@ endif()
 if(CONFIG_DUNEOS_DRV_WIFI)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/lwip_start_idf.c"
                                    "${CMAKE_CURRENT_LIST_DIR}/hal/hal_lwip_dhcps.c")  # WIFI-AP-01: ESP-IDF's dhcpserver behind hal_lwip.h
+
+    # Tracing build, no shipped profile: DUNEOS_WIFI_BLOB_TRACE=1 in the environment of the
+    # configure logs every NVS call and esp_event_post the WiFi stack makes (wifi_blob_trace.c).
+    # The environment is re-read on every configure and recorded in the cache, so a
+    # build directory that traced earlier says so instead of keeping it silently.
+    if(DEFINED ENV{DUNEOS_WIFI_BLOB_TRACE} AND NOT "$ENV{DUNEOS_WIFI_BLOB_TRACE}" STREQUAL "0")
+        set(_wifi_blob_trace ON)
+    else()
+        set(_wifi_blob_trace OFF)
+    endif()
+    if(NOT "${_wifi_blob_trace}" STREQUAL "${DUNEOS_WIFI_BLOB_TRACE_BUILT}")
+        message(STATUS "DUNEOS_WIFI_BLOB_TRACE: ${DUNEOS_WIFI_BLOB_TRACE_BUILT} -> ${_wifi_blob_trace}")
+    endif()
+    set(DUNEOS_WIFI_BLOB_TRACE_BUILT "${_wifi_blob_trace}" CACHE INTERNAL "WiFi blob tracing of the last configure")
+    if(_wifi_blob_trace)
+        message(WARNING "DUNEOS_WIFI_BLOB_TRACE: this is a tracing build, not a shipped image")
+        list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/wifi_blob_trace.c")
+        list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_event_post nvs_open nvs_close nvs_commit
+             nvs_erase_key nvs_erase_all
+             nvs_set_i8 nvs_set_u8 nvs_set_i16 nvs_set_u16 nvs_set_i32 nvs_set_u32
+             nvs_set_i64 nvs_set_u64 nvs_set_str nvs_set_blob
+             nvs_get_i8 nvs_get_u8 nvs_get_i16 nvs_get_u16 nvs_get_i32 nvs_get_u32
+             nvs_get_i64 nvs_get_u64 nvs_get_str nvs_get_blob)
+    endif()
 endif()
 
 if(CONFIG_DUNEOS_DRV_RAW80211)

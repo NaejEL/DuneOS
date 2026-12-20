@@ -164,6 +164,12 @@ steps:
     expect:
       - '^POSIXTS-END posixts_spawn \d+ \d+$'
   - kind: run
+    command: run posixts_ifaces
+    status: any
+    timeout: 60
+    expect:
+      - '^POSIXTS-END posixts_ifaces \d+ \d+$'
+  - kind: run
     command: run posixts_sockets
     status: any
     timeout: 120

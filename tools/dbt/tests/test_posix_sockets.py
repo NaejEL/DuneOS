@@ -157,7 +157,7 @@ def socket_rows():
 
 def test_every_socket_row_is_declared_by_a_standard_header():
     found = socket_rows()
-    assert len(found) == 27
+    assert len(found) == 31
     for cells in found:
         assert "duneos/socket.h" not in cells[8], cells[0]
         assert cells[4] in ("provided", "partial"), cells[0]
@@ -182,7 +182,7 @@ def test_the_probe_records_the_standard_header_for_every_socket_row():
     import json
     probe = json.loads(blob(P.PROBE))["interfaces"]
     catalog = [e for e in P.load_catalog(blob(P.CATALOG)) if e.level == "EXT-SOCKETS"]
-    assert len(catalog) == 27
+    assert len(catalog) == 31
     for e in catalog:
         record = probe[e.name]
         assert record["compiles"], e.name

@@ -67,6 +67,8 @@ owns is the coupling of its own driver, and that coupling is now behind two seam
   `ESP_ERROR_CHECK`s on allocation never see an out-of-memory.
 - A backend with different memory needs refuses with `-ENOMEM` from `hal_wifi_init()` on its own.
 
+See [ADR 078](078-third-party-stacks.md): it reverses the "DuneOS does not reimplement the blob's OS adapter" line above on Espressif chips with an on-chip radio (WIFI-BLOB), and records the manifest that pins the blob.
+
 
 ## Addendum: the boot is no longer on raw FreeRTOS (Phase 28.5, 2026-12)
 

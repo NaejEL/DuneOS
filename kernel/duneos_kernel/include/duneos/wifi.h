@@ -133,6 +133,13 @@ int duneos_netif_wait_ip(uint32_t timeout_ms);
 /* duneos_wifi_ap_start() flag: an open network. Without it a PSK is required. */
 #define DUNEOS_WIFI_AP_OPEN         0x1u
 
+/* duneos_wifi_ap_start() flag: bring the link up and nothing else. The interface
+ * "ap0" keeps whatever address and DHCP server a daemon configured on it (ioctl
+ * SIOCSIFADDR, DUNEOS_SIOCSDHCPSTART), and the stop leaves them in place. Without
+ * it the start applies 192.168.4.1/24 and a DHCP pool of .2 to .9, and the stop
+ * removes them. */
+#define DUNEOS_WIFI_AP_LINK_ONLY    0x2u
+
 #define DUNEOS_WIFI_AP_MAX_STATIONS 4
 
 typedef struct {
@@ -153,7 +160,7 @@ typedef struct {
 } duneos_wifi_ap_client_t;
 
 /*
- * Start the soft-AP and its DHCP server. ssid is 1 to 32 bytes; psk is a WPA2
+ * Start the soft-AP and, unless DUNEOS_WIFI_AP_LINK_ONLY, its address and DHCP server. ssid is 1 to 32 bytes; psk is a WPA2
  * passphrase of 8 to 63 bytes, or NULL together with DUNEOS_WIFI_AP_OPEN; channel
  * is 0 (meaning 1) to 13. Initialises the WiFi subsystem first.
  *

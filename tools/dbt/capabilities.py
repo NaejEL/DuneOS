@@ -126,6 +126,13 @@ def board_has_ir_tx(board_cfg: dict) -> bool:
     return board_get(board_cfg, ["ir", "tx_pin"]) is not None
 
 
+def board_has_ledstrip(board_cfg: dict) -> bool:
+    """/dev/ledstrip0 exists only on a board whose leds: lists a ws2812 or sk6812 entry."""
+    leds = board_get(board_cfg, ["leds"])
+    return isinstance(leds, list) and any(
+        isinstance(led, dict) and led.get("type") in ("ws2812", "sk6812") for led in leds)
+
+
 def board_has_companion(board_cfg: dict) -> bool:
     """`fwupd` talks to /dev/companion<N>, which exists only for a board that declares one."""
     from . import board_facts
@@ -171,6 +178,12 @@ def board_declares_uart_console(board_cfg: dict) -> bool:
     the implicit default also covers boards where UART0 has no header."""
     explicit = board_get(board_cfg, ["console"])
     return isinstance(explicit, str) and explicit.lower() == "uart"
+
+
+def board_has_network(board_cfg: dict) -> bool:
+    """Some link drives the kernel's network-interface layer: a WiFi radio (`wifi: true`, or the
+    section a hosted radio declares) or a wired port (a non-empty `network:` list)."""
+    return bool(board_get(board_cfg, ["wifi"])) or bool(board_get(board_cfg, ["network"]))
 
 
 CAPABILITY_MAP: dict[str, CapabilitySpec] = {
@@ -273,6 +286,21 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         "sources": [],
         "description": "WiFi STA radio, driven through wifi_daemon",
     },
+    "net": {
+        # Marker, link-agnostic: the board has any network interface (ADR 079), so an app that
+        # needs a link (a network daemon) is skipped on a board with none. ifconfig does not
+        # declare it: it loads everywhere and lists no interface there.
+        "board_check": board_has_network,
+        "requires": "board.yaml wifi: true or a network: list",
+        "sources": [],
+        "description": "A network interface: WiFi, Ethernet or another link behind the netdev layer",
+    },
+    "eth": {
+        # Marker: the board declares a wired port (`network:`), kernel-driven.
+        "board_key": ["network"],
+        "sources": [],
+        "description": "A wired Ethernet port (board.yaml network:)",
+    },
     "ir": {
         # Marker, on the `wifi` precedent: /dev/lirc0 is kernel-driven, and an
         # app links the decoders it wants ($SDK/ir/ir_decode.c) itself.
@@ -293,6 +321,14 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         "requires": "board.yaml ir.tx_pin",
         "sources": [],
         "description": "Infrared emitter, LIRC mode2 words written to /dev/lirc0",
+    },
+    "ledstrip": {
+        # Marker: /dev/ledstrip<N> is kernel-driven; the app links the sdk/led
+        # files it uses itself.
+        "board_check": board_has_ledstrip,
+        "requires": "board.yaml leds: with a ws2812 or sk6812 entry",
+        "sources": [],
+        "description": "Addressable LED strip node /dev/ledstrip0",
     },
     "nfc": {
         # board.yaml names the section `rfid:`; its chip selects

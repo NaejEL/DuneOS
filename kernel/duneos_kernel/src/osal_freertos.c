@@ -13,6 +13,7 @@
 #include "duneos/osal.h"
 
 #include <errno.h>
+#include <pthread.h>
 #include <string.h>
 
 #include "freertos/FreeRTOS.h"
@@ -20,6 +21,7 @@
 #include "freertos/queue.h"
 #include "freertos/semphr.h"
 #include "freertos/timers.h"
+#include "freertos/event_groups.h"
 #include "esp_heap_caps.h"
 #include "esp_system.h"
 #include "esp_attr.h"
@@ -257,6 +259,15 @@ int osal_queue_receive(osal_queue_t queue, void *out_item, uint32_t timeout_ms)
                ? 0 : -ETIMEDOUT;
 }
 
+int osal_queue_send_front(osal_queue_t queue, const void *item, uint32_t timeout_ms)
+{
+    if (!queue || !item) {
+        return -EINVAL;
+    }
+    return (xQueueSendToFront((QueueHandle_t)queue, item, osal_ticks(timeout_ms)) == pdTRUE)
+               ? 0 : -ETIMEDOUT;
+}
+
 void osal_queue_destroy(osal_queue_t queue)
 {
     if (queue) {
@@ -324,6 +335,229 @@ int osal_timer_start(osal_timer_t timer)
         return -EINVAL;
     }
     return (xTimerStart(((osal_timer_impl_t *)timer)->handle, 0) == pdPASS) ? 0 : -ENOSPC;
+}
+
+/* --- Recursive mutexes ----------------------------------------------------- */
+
+osal_rmutex_t osal_rmutex_create(void)
+{
+    return (osal_rmutex_t)xSemaphoreCreateRecursiveMutex();
+}
+
+int osal_rmutex_lock(osal_rmutex_t mutex, uint32_t timeout_ms)
+{
+    if (!mutex) {
+        return -EINVAL;
+    }
+    return (xSemaphoreTakeRecursive((SemaphoreHandle_t)mutex, osal_ticks(timeout_ms)) == pdTRUE)
+               ? 0 : -ETIMEDOUT;
+}
+
+int osal_rmutex_unlock(osal_rmutex_t mutex)
+{
+    if (!mutex) {
+        return -EINVAL;
+    }
+    return (xSemaphoreGiveRecursive((SemaphoreHandle_t)mutex) == pdTRUE) ? 0 : -EPERM;
+}
+
+void osal_rmutex_destroy(osal_rmutex_t mutex)
+{
+    if (mutex) {
+        vSemaphoreDelete((SemaphoreHandle_t)mutex);
+    }
+}
+
+/* --- Event groups ---------------------------------------------------------- */
+
+osal_evgrp_t osal_evgrp_create(void)
+{
+    return (osal_evgrp_t)xEventGroupCreate();
+}
+
+void osal_evgrp_destroy(osal_evgrp_t group)
+{
+    if (group) {
+        vEventGroupDelete((EventGroupHandle_t)group);
+    }
+}
+
+int osal_evgrp_set(osal_evgrp_t group, uint32_t bits)
+{
+    if (!group || (bits & ~OSAL_EVGRP_BITS)) {
+        return -EINVAL;
+    }
+    xEventGroupSetBits((EventGroupHandle_t)group, (EventBits_t)bits);
+    return 0;
+}
+
+int osal_evgrp_set_from_isr(osal_evgrp_t group, uint32_t bits, bool *higher_prio_task_woken)
+{
+    if (!group || (bits & ~OSAL_EVGRP_BITS)) {
+        return -EINVAL;
+    }
+    BaseType_t woken = pdFALSE;
+    BaseType_t ok = xEventGroupSetBitsFromISR((EventGroupHandle_t)group, (EventBits_t)bits, &woken);
+    if (higher_prio_task_woken) {
+        *higher_prio_task_woken = (woken == pdTRUE);
+    }
+    return (ok == pdPASS) ? 0 : -ENOSPC;
+}
+
+int osal_evgrp_clear(osal_evgrp_t group, uint32_t bits)
+{
+    if (!group || (bits & ~OSAL_EVGRP_BITS)) {
+        return -EINVAL;
+    }
+    xEventGroupClearBits((EventGroupHandle_t)group, (EventBits_t)bits);
+    return 0;
+}
+
+int osal_evgrp_get(osal_evgrp_t group, uint32_t *out_bits)
+{
+    if (!group || !out_bits) {
+        return -EINVAL;
+    }
+    *out_bits = (uint32_t)xEventGroupGetBits((EventGroupHandle_t)group);
+    return 0;
+}
+
+int osal_evgrp_wait(osal_evgrp_t group, uint32_t bits, bool clear_on_exit,
+                    bool wait_all, uint32_t timeout_ms, uint32_t *out_bits)
+{
+    if (!group || bits == 0 || (bits & ~OSAL_EVGRP_BITS)) {
+        return -EINVAL;
+    }
+    uint32_t got = (uint32_t)xEventGroupWaitBits((EventGroupHandle_t)group, (EventBits_t)bits,
+                                                 clear_on_exit ? pdTRUE : pdFALSE,
+                                                 wait_all ? pdTRUE : pdFALSE,
+                                                 osal_ticks(timeout_ms));
+    if (out_bits) {
+        *out_bits = got;
+    }
+    bool met = wait_all ? ((got & bits) == bits) : ((got & bits) != 0);
+    return met ? 0 : -ETIMEDOUT;
+}
+
+/* --- Microsecond one-shot timer -------------------------------------------- */
+
+typedef struct {
+    esp_timer_handle_t handle;
+    osal_timer_cb_t    cb;
+    void              *arg;
+} osal_utimer_impl_t;
+
+static void utimer_trampoline(void *raw)
+{
+    const osal_utimer_impl_t *impl = raw;
+    impl->cb(impl->arg);
+}
+
+osal_utimer_t osal_utimer_create(const char *name, osal_timer_cb_t cb, void *arg)
+{
+    if (!cb) {
+        return NULL;
+    }
+    osal_utimer_impl_t *impl = heap_caps_calloc(1, sizeof(*impl),
+                                                MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    if (!impl) {
+        return NULL;
+    }
+    impl->cb  = cb;
+    impl->arg = arg;
+    const esp_timer_create_args_t args = {
+        .callback = utimer_trampoline,
+        .arg      = impl,
+        .name     = name,
+    };
+    if (esp_timer_create(&args, &impl->handle) != ESP_OK) {
+        heap_caps_free(impl);
+        return NULL;
+    }
+    return impl;
+}
+
+int osal_utimer_stop(osal_utimer_t timer)
+{
+    if (!timer) {
+        return -EINVAL;
+    }
+    esp_timer_stop(((osal_utimer_impl_t *)timer)->handle);
+    return 0;
+}
+
+int osal_utimer_start_once(osal_utimer_t timer, uint64_t delay_us)
+{
+    if (!timer) {
+        return -EINVAL;
+    }
+    osal_utimer_impl_t *impl = timer;
+    esp_timer_stop(impl->handle);
+    return (esp_timer_start_once(impl->handle, delay_us) == ESP_OK) ? 0 : -ENOSPC;
+}
+
+void osal_utimer_destroy(osal_utimer_t timer)
+{
+    if (timer) {
+        osal_utimer_impl_t *impl = timer;
+        esp_timer_stop(impl->handle);
+        esp_timer_delete(impl->handle);
+        heap_caps_free(impl);
+    }
+}
+
+/* --- Per-task semaphore, scheduler facts ------------------------------------ */
+
+static pthread_key_t  s_task_sem_key;
+static pthread_once_t s_task_sem_once = PTHREAD_ONCE_INIT;
+static bool           s_task_sem_key_ok;
+
+static void task_sem_free(void *sem)
+{
+    osal_sem_destroy(sem);
+}
+
+static void task_sem_key_init(void)
+{
+    s_task_sem_key_ok = (pthread_key_create(&s_task_sem_key, task_sem_free) == 0);
+}
+
+osal_sem_t osal_task_sem(void)
+{
+    pthread_once(&s_task_sem_once, task_sem_key_init);
+    if (!s_task_sem_key_ok) {
+        return NULL;
+    }
+    osal_sem_t sem = pthread_getspecific(s_task_sem_key);
+    if (!sem) {
+        sem = osal_sem_create_binary();
+        if (sem && pthread_setspecific(s_task_sem_key, sem) != 0) {
+            osal_sem_destroy(sem);
+            sem = NULL;
+        }
+    }
+    return sem;
+}
+
+bool osal_in_isr(void)
+{
+    return xPortInIsrContext() != 0;
+}
+
+uint32_t osal_ms_to_ticks(uint32_t ms)
+{
+    return (ms == OSAL_WAIT_FOREVER) ? OSAL_WAIT_FOREVER : (uint32_t)pdMS_TO_TICKS(ms);
+}
+
+uint32_t osal_ticks_to_ms(uint32_t ticks)
+{
+    return (ticks == OSAL_WAIT_FOREVER) ? OSAL_WAIT_FOREVER
+                                        : (uint32_t)((uint64_t)ticks * 1000u / configTICK_RATE_HZ);
+}
+
+uint32_t osal_max_priority(void)
+{
+    return configMAX_PRIORITIES - 1;
 }
 
 /* --- Memory ---------------------------------------------------------------- */

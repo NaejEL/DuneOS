@@ -1,0 +1,13 @@
+name: posixts_ifaces
+version: "0.1.0"
+required_abi_version: 13
+# FS_READ (32) for the argument file that selects one case.
+permissions: 48
+heap_size: 16384
+description: "Conformance suite, network interface enumeration."
+category: tools
+requires:
+  wifi: true
+sources:
+  - ../harness/psx.c
+  - ../harness/psx_net.c

@@ -90,6 +90,7 @@ nav:
       - Deploying apps from your PC: user/deploying.md
       - The SD card: user/sd-card.md
       - Infrared remotes: user/infrared.md
+      - LED strip demo: user/led-strip.md
       - Updating a companion chip: user/companion-firmware.md
       - Balancing robot (M5Bala): user/bala.md
   - App developer guide:
@@ -97,6 +98,7 @@ nav:
       - Writing an app: dev/writing-an-app.md
       - Writing a launcher front: dev/writing-a-launcher-front.md
       - The ABI: dev/abi.md
+      - Network interfaces: dev/networking.md
       - POSIX conformance: dev/posix-conformance.md
       - App manifest & capabilities: dev/sdk/app-manifest.md
       - Graphics & display: dev/sdk/graphics.md
@@ -107,6 +109,7 @@ nav:
       - Control and estimation blocks: dev/sdk/control.md
       - Motor base (M5Bala): dev/sdk/motor.md
       - Access point & HTTP server: dev/sdk/http-server.md
+      - LED strips & colour maths: dev/sdk/led.md
   - Build system (dbt):
       - dbt overview: dev/dbt/overview.md
       - Build and flash: dev/build-and-flash.md

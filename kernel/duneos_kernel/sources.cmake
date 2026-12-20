@@ -154,6 +154,13 @@ if(CONFIG_DUNEOS_DRV_SPI)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/drv_spi.c" "src/drivers/spidev_msg.c")
 endif()
 
+# Strip arithmetic shared with sdk/led's power estimate (ADR 043).
+if(CONFIG_DUNEOS_DRV_LEDSTRIP)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/led/drv_ledstrip.c"
+                                   "${DUNEOS_ROOT}/lib/ledstrip/ledstrip_core.c")
+    list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS "${DUNEOS_ROOT}/lib/ledstrip/include")
+endif()
+
 if(CONFIG_DUNEOS_DRV_INPUT)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/drv_input.c")
     # Screen inactivity policy (PWR-01): pure state machine + kernel glue.
@@ -201,6 +208,8 @@ endif()
 
 if(CONFIG_DUNEOS_DRV_WIFI)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/drv_wifi.c"
+                                   "src/drivers/net/netdev.c"
+                                   "src/drivers/net/netdev_ioctl.c"
                                    "src/drivers/net/wifi_netif.c"
                                    "src/drivers/net/wifi_ap_netif.c")
     # VFS-NATIVE-01 S3: sockets as native fds (the only socket code that calls lwip_*),

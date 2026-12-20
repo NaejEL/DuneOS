@@ -115,5 +115,8 @@ apps_sd:
 # The CardPuter has an IR emitter only: infrared learns nothing there but sends and browses.
 - infrared
 - tvbgone
+# LED-01: the addressable strip demo and its headless measurements.
+- leds
+- ledbench
 
 init_sd: []

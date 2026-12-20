@@ -29,6 +29,7 @@ SOURCE_SUFFIXES = (".c", ".h", ".cpp", ".hpp")
 LWIP_INCLUDERS = (
     "kernel/duneos_kernel/src/drivers/net/wifi_netif.c",
     "kernel/duneos_kernel/src/drivers/net/*_netif.c",
+    "kernel/duneos_kernel/src/drivers/net/netdev.c",
     "kernel/duneos_kernel/src/vfs/vfs_socket.c",
     "kernel/duneos_kernel/include/duneos/vfs_socket.h",
     "kernel/duneos_kernel/src/drivers/net/socket_abi_freeze.c",
@@ -168,6 +169,13 @@ def test_a_stray_lwip_include_is_caught():
              "arch/xtensa_esp32s3/hal/hal_x.c": "#include <lwip/netif.h>\n",
              "sdk/net/x.c": "#  include \"lwip/inet.h\"\n"}
     assert sorted(lwip_include_violations(files)) == sorted(files)
+
+
+def test_the_registers_userspace_face_is_not_an_includer():
+    """NET-CORE-01: netdev.c owns lwIP's netif; netdev_ioctl.c is registry code with no lwIP in it."""
+    files = {"kernel/duneos_kernel/src/drivers/net/netdev.c": '#include "lwip/netif.h"\n',
+             "kernel/duneos_kernel/src/drivers/net/netdev_ioctl.c": '#include "lwip/netif.h"\n'}
+    assert lwip_include_violations(files) == ["kernel/duneos_kernel/src/drivers/net/netdev_ioctl.c"]
 
 
 def test_an_allowed_or_commented_include_is_not_flagged():

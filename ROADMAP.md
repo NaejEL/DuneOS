@@ -779,6 +779,7 @@ phase. Every row is DONE or FIXED except the three below, whose live status is t
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
 | LEG-23 | No git tag across 213 commits, no VERSION and no CHANGELOG | minor | S | — | [specs/SPEC-release-01-version-and-dbt-release.md](specs/SPEC-release-01-version-and-dbt-release.md) | DONE — version source (`DUNEOS_VERSION_STRING`) and `CHANGELOG.md`; tag `v0.5.0` pushed 2026-12-14, GitHub pre-release with both boards' images |
+| NET-STACK-01 | The socket layer hands lwIP its `api_msg` on the **calling task's stack** (`tcpip_api_call` from `vfs_socket.c` and lwIP's socket calls): a caller killed or timed out inside a socket call leaves the TCP/IP thread pointing at a dead stack, the same defect NET-CORE-01 removed from the netdev layer and the DHCP-server seam. | major | M | NET-CORE-01 | — | OPEN: recorded by NET-CORE-01 (`netdev_call` and `hal_lwip_dhcps.c` now use a driver-owned block and a sequence number); the socket layer keeps its own. |
 
 | ID | Finding | Reason |
 |---|---|---|
@@ -975,7 +976,7 @@ utilities.h` — is the backlog:
 | Digital mic (PDM) | DATA 42, CLK 39 | `audio.mic` declared and validated; no capture driver yet (AUDIO-04 (capture)) |
 | Speaker (MAX98357A, I2S) | BCLK 46, LRCLK 40, DIN 7 | `audio.speaker` declared; kernel `/dev/dsp` (ADR 049), `tone` app |
 | nRF24 (2nd 2.4 GHz radio, header) | SPI shared, CE 43, CS 44 | nothing |
-| WS2812 ×8 | DATA 14 | `leds:` declared — verify the pin |
+| WS2812 ×8 | DATA 14 | `leds:` declared; kernel `/dev/ledstrip0` (RMT, ADR 077, LED-01) + `sdk/led`. Pin and count still to verify on the strip (owner's visual checks) |
 | BLE 5.0 | ESP32-S3 radio | only `wifi: true` |
 
 **One conflict the audio work had to resolve** (resolved by AUDIO-01, hardware run open): the
@@ -987,6 +988,12 @@ LRCLK. AUDIO-01 moved the display RST to `-1` and made GPIO40 the LRCLK, and bsp
 refuses an audio pin any other section declares. Still to verify on hardware (AC18 of
 `specs/SPEC-audio-01-i2s-audio.md`): the panel, which used to reset on a GPIO pulse, must
 come up on SWRESET alone after a cold power-on and after a shell `reboot`.
+
+**LED-01 (code landed; AC27 and AC28 open, see "Pending board runs").** The strip row above is
+served by a kernel node, `/dev/ledstrip<N>` ([ADR 077](docs/adr/077-addressable-led-strip-node.md)), and
+the colour-maths SDK `sdk/led` (`docs/dev/sdk/led.md`), with the `leds` demo and the `ledbench` measurements
+on the `*-full` profiles. **LED-02 (open, after M5CORE-01 is on `main`):** the M5Bala's SK6812 bars on the
+M5Stack Core and the plain-ESP32 benchmark numbers; the balancing app's use of the LEDs stays out of LED-01.
 
 The ambition is the developer experience of a Flipper Zero or a Bruce build: a handheld
 that reads and replays sub-GHz, reads and emulates NFC, speaks IR, records and plays audio,
@@ -1738,6 +1745,7 @@ end-of-stack watchpoint report, no watchdog reboot.
 | EDIT-01 ([spec](specs/SPEC-edit-01.md)) | M + T | **AC19-AC21 passed 2026-12-18** (headless, `*-full`, branch at `9cb5cef0`): `edit` usage + `2`; `e13k.txt` (12289 B) too large, `ebin.bin` binary, `/sd` directory, each `1`; `run -b edit /sd/e12k.txt`, `ps` lists `edit` (M heap 16548/20480, stack 4288/6336; T 16512/20480, 3488/6336); `free` M 137348 -> 108524 B (largest 94208 -> 67584, exec pool 42992 -> 57284 / 65536, arena free 4384 -> 1564), T 231575 -> 223231 (data and heap in PSRAM); 0 `alloc failed`; `kill edit` ends it; `wc -c` 12288, no `.tmp`. 3 boots each, peaks M 4452/4484/4516, T 4520/4600/4536 of 5632 (`WORST_PEAK` T raised to 4600), 0 alerts, `test_crash` returns. **Open, human:** AC22-AC25 human: files -> a `.txt` -> Enter opens edit; type, Enter, Backspace across a line join, arrows; Esc on a dirty buffer opens the menu and Save and quit returns to files in that folder with the file selected; Esc at files' root returns to the launcher; `edit /sd/new.txt` creates a file, "Quit without saving" leaves it unchanged, typing past the 4 KiB room shows `Buffer full`; T: the knob moves one line per detent, a press edits the line through the on-screen keyboard, a hold opens the menu (Insert line below, Delete line, Save), the back key on a dirty buffer opens the quit menu; both: a saved file survives a power cycle, a `.tmp` left by an unplug during a save holds the complete new text. LEG-37: the app is new, 20 KiB pool, 6336 B stack: no watchdog or watchpoint report. |
 | SCRIPT-01 ([spec](specs/SPEC-script-01.md), ADR 037) | M + T | AC22 of the spec, `cardputer-full` over CDC `usb_shell` and `t-embed-release`: `script01.sh a 'b c'` from `/sd/bin` prints only `PASS`, `$?` 0; a multi-line block typed at the prompt shows `> `, Ctrl-C at it drops it; the deepest path runs and one level more prints `shell: nested too deep`; after it `ps` `stack_used` is under `stack_size` minus 512, `free` within 1 KiB, no watchpoint report in `klog`; M: a multi-line `for` in `g_shell`; `selftest.sh` passes. **M passed 2026-12-18 (headless re-run, `cardputer-full`, fix `10c576b0`: the `$(...)` capture is read through a stack chunk):** 3 boots (boot stack peak 4388/4404/4356 of 5632, 0 alerts), `echo A$(echo hi)B` prints `AhiB`, `x=$(echo one two); echo "[$x]"` prints `[one two]`; (1) `script01.sh a 'b c'` prints 14 `PASS`, 0 `FAIL`, `ALL PASS`, `$?` 0; `selftest.sh` runs to `=== done ===` with `subst: hello world`; (5) `usb_shell` stack 7952/11264; (6) `free` 137352 -> 137352 B; (7) `klog` has no `EFAULT`/`outside app` line and no stack or watchpoint report; `test_crash` returns to the prompt. The earlier run on the same day had failed on both boards: `$(...)` returned an empty string because the heap capture buffer was refused with EFAULT (`usb_shell` has no heap pool); that run passed (2) a `for` block typed line by line shows `> ` and prints `L1 L2`, (3) Ctrl-C at `> ` drops the block, (4) depth 3 stops with `shell: nested too deep` without a crash, which this re-run did not repeat. **Open:** T (`t-embed-release`) re-run of the fix, and (8) the multi-line `for` in `g_shell` (M). |
 | IR-03 ([spec](specs/SPEC-ir-03-flipper-parity.md)) | T | Owner's TV: Learn New Remote captures a power button (decoded or raw), naming it and the remote saves `/sd/infrared/<name>.ir`; Saved Remotes lists it, Send turns the TV off/on, rename and delete of a button and of the remote work, and a power cut mid-save leaves a whole file (AC27, AC31 partial). `ps` heap of `infrared` under its 16384 B, no watchpoint report, no watchdog reboot (LEG-37). **S3/S5 runs:** the CardPuter emits (a phone camera or the T-Embed in Learn sees GPIO44), `run infrared send` on the CardPuter and `run infrared learn 10` on the T-Embed agree on protocol, address and command (AC29), the CardPuter's read-access open fails with `ENODEV`, three cold boots per board with no canary, watchpoint, `alloc failed` or task-watchdog line (AC30, LEG-37), and 20 aborted universal sweeps with `free` within 1 KiB (AC31). **Headless run passed 2026-12-19** (T-Embed, #255): launch and `kill` of `infrared`, `ir_remote` and `ir_read` clean, no alert. AC27 still pending. **IR-03b (#256) run, both boards:** smoke 8/8, 3 reboots clean, boot-stack free 1132-1180 B on the CardPuter and 1080-1096 B on the T-Embed, INTERNAL free about 137.0 KB (CardPuter) and 245.6 KB (T-Embed); with the RMT TX encoder and ISR in flash the T-Embed `subghz txtest` is +0.10% and `noisetest` has 0 overflows; `run infrared learn 1` on the CardPuter prints `error: no receiver (19)`; CardPuter GPIO44 sent to the T-Embed in learn matched NEC 04/08, Samsung32 07/02, NECext 7C87/F40B and Kaseikyo 200280/3D0 (the GPIO44 emitter is confirmed). **Raw learn, cross-board 2026-12-19:** CardPuter to T-Embed raw records of 601 and 1001 durations were learned exactly (0% error, two tries each, no overflow, T-Embed `free` unchanged); a 201-duration record with two 40000 us spaces learned as `raw 101` because learn stopped at the first long gap, so RADIO-FOLLOWUP-01 implements SPEC-ir-03 Q6 (frames within 150 ms are one raw record, each gap kept as the app measured it, in both Learn and `infrared learn`); its board re-run is pending. **Still open:** the universal sweep and the BACK latency on screen, the AC14 corpus run, and `infrared` beside the resident set on the CardPuter (RADIO-FOLLOWUP-01: the launcher hands off to it, so the carousel path loads; from `run infrared` with the launcher resident it needs 24412 B of exec against a largest free extent of 15996 B, so it still says `Not enough space` until `kill launcher`). |
+| LED-01 AC27-AC28 ([spec](specs/SPEC-led-01-addressable-leds.md), ADR 077) | M + T | **AC27, headless (LED-FIX-01 fixed the script's bare `ledbench` lookup and the `math` task-watchdog reset; its T-Embed run of `tests/board/ledstrip.yaml --usb 3-4` and the CardPuter run `--usb 3-2` are still pending, and with them the measured figures of the benchmark table of `docs/dev/sdk/led.md`, still "not yet measured"):** `dbt shell script tests/board/ledstrip.yaml --usb <port>` with the `*-full` SD apps: `ls /dev` lists `ledstrip0`; `ledbench frames 200` at least 500 fps, `capped 120` 60 +/- 3 fps; `cap` shows `est_ma` at most `max_ma`; `busy` EBUSY; `rmt` exits 0 with the strip open beside `/dev/lirc*` (T: the IR and sub-GHz emitters hold the other RMT blocks); `math` prints every line (fx at most 3900 ns/px, the figures go into the benchmark table of `docs/dev/sdk/led.md`); `free` before and after 20 `ledbench frames 10` within 256 B; no alert or `alloc failed`; `dbt system size` passes for `cardputer-full` and `t-embed-full`. LEG-37: a new driver, `.bss` and registration. **AC28, owner, no sound:** the test pattern shows the named colours in order (wire order, and on T the pin and the count of 8); `breathe` at brightness 10 flickers or steps nowhere; on T full white at full brightness stays visibly capped for 60 s with no reset and no USB drop; the strip is dark after BACK; fire, palette flow and rainbow cycle look smooth. A correction goes in `board.yaml` only. |
 | SCRIPT-04 ([spec](specs/SPEC-script-04.md), ADR 074) | T (done 2026-12-18) | AC31 on `t-embed-full` passed headless over CDC; the figures are in the spec ("AC31 result"). The CardPuter keeps `main`'s shell, no run. |
 | PWR-01 ([spec](specs/SPEC-pwr-01-screen-off-idle.md), ADR 051) | M + T | The idle knob works. Still to see: dark 60-62 s after last input, idle launcher and a drawing app; any key/detent/button wakes it; the waking input is swallowed in the launcher; no garbage after wake. **Also re-check `drv_fb_st7789` on T** (launcher, waves and gfx_demo draw, screen-off/on keeps the content). |
 | SAFE-01 criterion 13 / 24.7 | T | Hold the side key at boot: the recovery pin reaches the shell console (`usb_shell` on the T-Embed since USB-04; criterion 16 passed on `jtag_shell`, before it). |
@@ -1917,6 +1925,32 @@ def setup_cmake() -> Path: ...                 # the file the root CMakeLists.tx
 
 ---
 
+### Phase 34 — Network stack and wireless links — HIGH PRIORITY (owner, 2026-12-20)
+
+The network stack was left behind for too long. The model is Linux's: the kernel exposes link-agnostic
+interfaces and mechanisms, userspace daemons and declarative config files hold the policy, apps are plain
+socket programs that never know which link a client came through. WIFI-AP-01's app-owned access point is an
+interim API; its AP-specific board runs are replaced by NET-SVC-01's.
+
+Specified, in order:
+
+- [~] **NET-CORE-01** — delivered on the host and build gates (**ABI 13**, [ADR 079](docs/adr/079-network-interfaces-netdev-layer.md)); board runs open (§6 "Pending board runs"): LEG-37 on both boards and the Guition, the AP kill loop (`tests/board/net-core-01-kill-loop.yaml`) and the RAM record. Generic network interfaces (`wlan0`, `ap0`, `eth0`, `lo`), Linux `SIOC*` ioctls, per-interface addressing and default route, `NET_ADMIN` permission, the dead-stack fix of a caller killed in a TCP/IP request ([spec](specs/SPEC-net-core-01-netdev-layer.md)).
+- [ ] **NET-SVC-01** — declarative network config under `/etc` overridable in `/data`, a station daemon and a hostapd-like AP daemon, the `ap` command and the Settings panel; STA, AP, STA+AP are configuration ([spec](specs/SPEC-net-svc-01-network-mode-and-web-services.md)).
+- [ ] **NET-CORE-02** — Ethernet on the same layer, one TCP/IP start; needs the kincony-A16 on the bench ([spec](specs/SPEC-net-core-02-ethernet-on-netdev.md)).
+
+To specify, roughly in this order:
+
+- [ ] **TLS** — mbedTLS behind an SDK/kernel seam, a certificate store, HTTPS and MQTT over TLS clients, time sync (SNTP) as its prerequisite.
+- [ ] **Name services** — DNS resolver API, mDNS (`<board>.local`) and service discovery.
+- [ ] **Application protocols in the SDK** — HTTP client, MQTT client, WebSocket, an optional web portal service that gathers app backends under one address.
+- [ ] **IPv6**, then **NAT / forwarding and a packet filter** between interfaces (uplink + AP for clients).
+- [ ] **Network update** — fetch and install a signed image or app over the network (ties to Phase 32 signatures).
+- [ ] **Bluetooth** — BLE (GATT server/client, advertising, HID) and Classic on the ESP32, then nRF52 boards (owner has some); a link-agnostic `/dev` or socket shape decided by its own ADR.
+- [ ] **LoRa** — SX127x/SX126x drivers (`/dev` radio node, the CC1101 precedent), then LoRaWAN; owner has boards.
+- [ ] **Other links** — cellular modem over PPP, USB networking (CDC-NCM/ECM), each a link driver on NET-CORE-01's layer.
+
+---
+
 ### Phase 29 — First non-ESP-IDF port: ARM Cortex-M (RP2040, Pico W)
 
 **Goal: validate that the kernel builds without ESP-IDF.** This is the real portability test of the build system. Requires Phase 26 (OSAL + PicoLibc in `third_party/`) and Phase 27 (native VFS if the target app uses sockets; otherwise the ESP-IDF socket layer is absent and that is fine for a first hello_world).
@@ -1989,3 +2023,17 @@ moved to the Finished Xtensa product milestone (PWR-01..03, 2026-12-13). What st
 - [ ] **Shared libraries (`.dsl`)**: feasibility study of shared libraries (PIC/GOT) if the need for pooled RAM becomes critical against the simplicity of static linking.
 - [ ] **Multi-core support (SMP)**: exploiting the second core on the ESP32-S3 and P4.
 - [ ] **Streaming shell pipelines** (threaded model, [ADR 034](docs/adr/034-shell-pipelines-redirection.md)): no scratch file, so a pipe is no longer capped by free RAM on no-PSRAM boards. Until then (TMPFS-02) an oversized pipe fails safely and is reported.
+
+---
+
+### Phase 34 — Network ([ADR 078](docs/adr/078-third-party-stacks.md))
+
+#### WiFi on the blob alone (WIFI-BLOB-01..05)
+
+Spec: `specs/SPEC-wifi-blob-01-blob-only-wifi.md`. The WiFi driver reaches the radio through the Espressif blob and DuneOS's own OS adapter, with no `esp_event`, `nvs_flash`, `esp_wifi` wrapper or (on the WiFi path) `esp_netif`. Stages 03 to 05 wait for NET-CORE-01.
+
+- [ ] **WIFI-BLOB-01**: `third_party/DEPENDENCIES.yaml` and its gates, `dbt deps --check` / `dbt deps report`, a tracing build option, `project/wifi-blob-inventory.md` and the RAM baseline. Code delivered; the baseline board runs are open, and `dbt release` does not ship the manifest's `notice` texts yet (only `NOTICE`).
+- [ ] **WIFI-BLOB-02**: the OSAL grows what the adapter needs (event groups, recursive mutexes, queue send-to-front, in-ISR query, per-task semaphore, tick conversion, max priority, a microsecond one-shot timer) and a ratchet on the Espressif-only FreeRTOS identifiers. Code delivered; the LEG-37 boot run on the four bench boards is open.
+- [ ] **WIFI-BLOB-03**: DuneOS's adapter on ESP32-S3; events reach `hal_wifi` without `esp_event`.
+- [ ] **WIFI-BLOB-04**: the blob's NVS is served from RAM; the PHY calibration record lives in the `phy_init` partition; `nvs_flash` leaves the S3 images.
+- [ ] **WIFI-BLOB-05**: the plain-ESP32 adapter; the M5Stack Core image carries no `esp_event`, `nvs_flash`, `esp_wifi` wrapper or `esp_netif` object.

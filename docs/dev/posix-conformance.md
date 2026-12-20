@@ -44,10 +44,10 @@ Only callable interfaces are listed. Other interfaces (`strlcpy`, `usleep`,
 | --- | --- | --- | --- | --- |
 | PSE51 | 182 | 16 | 147 | 345 |
 | PSE52 | 303 | 17 | 375 | 695 |
-| EXT-SOCKETS | 6 | 21 | 0 | 27 |
+| EXT-SOCKETS | 10 | 21 | 0 | 31 |
 | EXT-SPAWN | 6 | 19 | 0 | 25 |
 | EXT-TERMIOS | 8 | 2 | 0 | 10 |
-| DuneOS target | 323 | 59 | 375 | 757 |
+| DuneOS target | 327 | 59 | 375 | 761 |
 
 PSE52 counts the PSE51 and PSE52 rows; each extension counts its own rows;
 DuneOS target counts all of them.
@@ -807,13 +807,17 @@ in one call. Its status is in the table below.
 | `bind` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
 | `connect` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
 | `freeaddrinfo` | BSD_SOCKETS | EXT-SOCKETS | `netdb.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `freeifaddrs` | BSD_SOCKETS | EXT-SOCKETS | `ifaddrs.h` | provided | kernel | NET |  |  | untested (stale) | untested (stale) |
 | `gai_strerror` | BSD_SOCKETS | EXT-SOCKETS | `netdb.h` | provided | libdune |  |  |  | pass | pass |
 | `getaddrinfo` | BSD_SOCKETS | EXT-SOCKETS | `netdb.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `getifaddrs` | BSD_SOCKETS | EXT-SOCKETS | `ifaddrs.h` | provided | kernel | NET |  |  | untested (stale) | untested (stale) |
 | `getpeername` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
 | `getsockname` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
 | `getsockopt` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
 | `htonl` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | header |  |  |  | pass | pass |
 | `htons` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | header |  |  |  | pass | pass |
+| `if_indextoname` | BSD_SOCKETS | EXT-SOCKETS | `net/if.h` | provided | kernel | NET |  |  | untested (stale) | untested (stale) |
+| `if_nametoindex` | BSD_SOCKETS | EXT-SOCKETS | `net/if.h` | provided | kernel | NET |  |  | untested (stale) | untested (stale) |
 | `inet_addr` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
 | `inet_ntoa` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | libdune |  |  |  | pass | pass |
 | `inet_ntop` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
