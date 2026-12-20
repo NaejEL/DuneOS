@@ -969,9 +969,9 @@
 {"lang": "markdown", "lines": 29, "path": "project/roadmap/board-runs-passed.md", "sha256": "760030f3d6cbce9597129506e26015557b27aa2cb42b8e80266fcae426c9c814", "size": 14543}
 {"lang": "markdown", "lines": 89, "path": "project/roadmap/board-runs-pending.md", "sha256": "34060a753552cf24c2f18be5a916b1a36260e442d42267c4b381cb0c9d8af5da", "size": 53995}
 {"lang": "markdown", "lines": 840, "path": "project/roadmap/delivered.md", "sha256": "96b1b8df5e9a54a9cc02dbc69ac3f3a729f98d4bc0fb55e557263e1cb90caa44", "size": 98748}
-{"lang": "markdown", "lines": 204, "path": "project/roadmap/milestone-xtensa.md", "sha256": "afb57bf5c57aa6fd2f5311e75454592ad8fba5b4c688948b7cd8b832889ca283", "size": 22844}
+{"lang": "markdown", "lines": 204, "path": "project/roadmap/milestone-xtensa.md", "sha256": "ef05b9b903aaa8590de2ba15d53e430151f4a2c760e2d0b3e1fe5b572c783d77", "size": 23604}
 {"lang": "markdown", "lines": 342, "path": "project/roadmap/platform.md", "sha256": "404b875548c63cb9a580e11b83148e47217a8c1118978eeda480a4a3d8c0b3ae", "size": 44959}
-{"lang": "markdown", "lines": 173, "path": "project/roadmap/workstreams.md", "sha256": "17746b166a7f3921df05b6d8efafee38bc8d41a40d1192561c026ce3098f0562", "size": 18911}
+{"lang": "markdown", "lines": 173, "path": "project/roadmap/workstreams.md", "sha256": "86081d27574e4febe457591b39e49aa981441848bf4fc79e42ff4004b66a2a65", "size": 19208}
 {"lang": "markdown", "lines": 76, "path": "project/wifi-blob-inventory.md", "sha256": "72f91a3a9a80360cbe75a13ba6ffeeb817a4983bf2fb9dd0bf6276ea6f60c8b2", "size": 3601}
 {"lang": "other", "lines": 6, "path": "pytest.ini", "sha256": "abbfe9857ccbb55b0894399727dda2372d63309ee6054a539996a4d5e3f96c00", "size": 231}
 {"lang": "cpp", "lines": 101, "path": "sdk/app/include/duneos/appmeta.h", "sha256": "d0502c495663540de0edfd08b19d5ae0accb8bb368e2dc55090775ec2f0383e1", "size": 4657}
