@@ -146,6 +146,9 @@ different hardware:
 - **On a rotary board (e.g. the T-Embed CC1101):** turning the wheel moves along
   the carousel one item per detent, pressing it selects, and the side button
   goes back.
+- **On a three-button board (the M5Stack Core):** the left button (A) moves to the
+  previous item and the right one (C) to the next, the middle one (B) selects. Hold
+  A or C for about half a second to go back, and hold B to open the menu.
 
 Because it is driven by intents, a fast spin of the wheel or a held arrow moves
 through several items at once without the display falling behind.

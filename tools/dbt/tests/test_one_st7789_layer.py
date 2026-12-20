@@ -22,7 +22,7 @@ EXPECTED_CALLERS = {
 }
 
 # Assembled from pieces so this file is not itself a hit for its own searches.
-COMMANDS = ("SWRESET", "SLPIN", "SLPOUT", "NORON", "INVON", "DISPON",
+COMMANDS = ("SWRESET", "SLPIN", "SLPOUT", "NORON", "INVOFF", "INVON", "DISPON",
             "CASET", "RASET", "RAMWR", "MADCTL", "COLMOD", "RAMCTRL")
 PREFIX = "ST" + "7789_"
 CALLS = tuple(PREFIX.lower() + "seq_" + n + "(" for n in ("init", "window"))
@@ -71,7 +71,7 @@ def test_the_unit_includes_nothing_but_libc_and_itself(path, blob):
 def test_the_unit_reports_errors_as_int_errno(blob):
     src = blob(UNIT_SOURCE)
     assert "-EINVAL" in src
-    for fn in ("init", "sleep_in", "sleep_out", "window"):
+    for fn in ("init", "invert", "sleep_in", "sleep_out", "window"):
         assert re.search(r"^int\s+st7789_seq_" + fn + r"\s*\(", src, re.MULTILINE)
 
 

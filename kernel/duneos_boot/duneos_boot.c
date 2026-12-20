@@ -166,6 +166,16 @@ void duneos_boot_run(void)
 
     duneos_platform_early_console();
 
+#ifdef DUNEOS_BOARD_HOLD_LOW_PINS
+    {
+        static const int hold_low[] = DUNEOS_BOARD_HOLD_LOW_PINS;
+        for (unsigned i = 0; i < sizeof(hold_low) / sizeof(hold_low[0]); i++) {
+            duneos_hal_gpio_set_dir(hold_low[i], DUNEOS_GPIO_DIR_OUTPUT);
+            duneos_hal_gpio_set_level(hold_low[i], 0);
+        }
+    }
+#endif
+
 #ifdef DUNEOS_BOARD_PWR_EN_PIN
     /* Raise the peripheral rail before any bus comes up. The 50 ms is the
      * card's power-up ramp, not decoration: SD needs a clean rail before CMD0. */

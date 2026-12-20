@@ -1,0 +1,132 @@
+board:
+  name: "m5stack-core"
+  arch: xtensa-esp32
+  sdk: esp-idf
+  cpu: esp32
+
+  # source: bench 2026-12-19 (esptool: ESP32-D0WDQ6 rev1.0, 16 MB flash)
+  flash_size_mb: 16
+  # source: bench 2026-12-19 (esptool: no PSRAM reported)
+  psram_size_mb: 0
+  console: uart
+
+  main_task_stack: 5120
+
+  # GPIO25 (DAC1) feeds the speaker amplifier. Left undriven it beeps with SPI traffic
+  # (heard on the bench); driving it low from early boot silences it.
+  # source: bench 2026-12-19; M5Stack Core schematic, speaker amplifier input on GPIO25
+  hold_low_pins: [25]
+
+  # CP2104 USB-UART bridge on UART0.
+  uart:
+    - id: 0
+      # source: bench 2026-12-19 (DuneOS boots with uart_shell on UART0 TX 1, RX 3)
+      tx_pin: 1
+      # source: bench 2026-12-19
+      rx_pin: 3
+      default_baud: 115200
+
+  # One SPI bus for the panel and the SD slot. SPI3 on purpose: GPIO18/19/23 are VSPI's
+  # IOMUX pins, so on SPI3 the bus runs 40 MHz without the GPIO matrix. On SPI2 the first
+  # spi_bus_add_device returned ESP_ERR_NOT_SUPPORTED, and every add after three failures
+  # returned ESP_ERR_NO_MEM (bench 2026-12-19).
+  spi:
+    - id: 3
+      # source: bench 2026-12-19; M5Stack Core pinout (TFT and SD share MOSI 23, MISO 19, SCK 18)
+      mosi_pin: 23
+      # source: bench 2026-12-19
+      miso_pin: 19
+      # source: bench 2026-12-19
+      clk_pin: 18
+      # source: M5Stack Core pinout, SD slot chip select
+      cs_pin: 4
+      role: raw
+      max_freq_hz: 40000000
+
+  sd_card:
+    interface: spi
+    spi_id: 3
+    # source: M5Stack Core pinout, the SD slot has no card-detect line
+    cd_pin: -1
+
+  # Internal bus, also on the Grove port and the M-Bus: MPU9250, IP5306 power chip, and
+  # the M5Bala base when plugged in. 100 kHz: the base's controller is untested above it.
+  i2c:
+    - id: 0
+      # source: bench 2026-12-19 (i2c scan 0 finds 0x68 and 0x75)
+      sda_pin: 21
+      # source: bench 2026-12-19
+      scl_pin: 22
+      freq_hz: 100000
+
+  # ILI9342C. It takes the lib/st7789 init sequence, but INVON shows a negative image on it
+  # (white background, blue title where black and yellow are drawn): invert false sends
+  # INVOFF after the init.
+  display:
+    driver: st7789
+    # source: bench 2026-12-19 (ILI9342C, landscape by default)
+    width: 320
+    # source: bench 2026-12-19
+    height: 240
+    rotation: 0
+    # source: bench 2026-12-19 (MADCTL 0x08: BGR order, no rotation)
+    madctl: 0x08
+    invert: false
+    spi_host: SPI3_HOST
+    # source: bench 2026-12-19
+    mosi_pin: 23
+    # source: bench 2026-12-19
+    clk_pin: 18
+    # source: bench 2026-12-19
+    cs_pin: 14
+    # source: bench 2026-12-19
+    dc_pin: 27
+    # source: bench 2026-12-19
+    rst_pin: 33
+    # source: bench 2026-12-19
+    bl_pin: 32
+    freq_hz: 40000000
+    col_offset: 0
+    row_offset: 0
+
+  # Buttons A/B/C under the screen, active low. GPIO37-39 are input-only pads with no
+  # internal pull-up; the board has external ones. A and C step through a list, a long
+  # press of either goes back; B validates, a long press of B opens the menu.
+  buttons:
+    # source: bench 2026-12-19 (button A)
+    - pin: 39
+      active_low: true
+      pull_up: false
+      intent: PREV
+      intent_long: BACK
+      long_ms: 600
+    # source: bench 2026-12-19 (button B)
+    - pin: 38
+      active_low: true
+      pull_up: false
+      intent: VALIDATE
+      intent_long: MENU
+      long_ms: 600
+    # source: bench 2026-12-19 (button C)
+    - pin: 37
+      active_low: true
+      pull_up: false
+      intent: NEXT
+      intent_long: BACK
+      long_ms: 600
+
+  # IP5306 power chip: level in 25 % steps and charge state, no voltage.
+  battery:
+    type: ip5306
+    i2c_id: 0
+    # source: bench 2026-12-19 (0x75); register meanings from m5stack/M5Stack src/utility/Power.cpp
+    gauge_addr: 0x75
+
+  # The MPU9250 is a board fact for a later SDK library; the kernel does not read it.
+  imu:
+    type: mpu9250
+    i2c_id: 0
+    # source: bench 2026-12-19 (WHO_AM_I 0x71 at 0x68)
+    addr: 0x68
+
+  wifi: true

@@ -463,11 +463,12 @@ def test_reboot_and_usbmode_are_in_flash(name):
     assert "reboot" in flash and "usbmode" in flash
 
 
-# kincony-a16-default has a shell and no usbmode on purpose: its board is a plain
-# ESP32 (cpu: esp32, console: uart, no usb section), which has no USB-Serial/JTAG
-# peripheral for usbmode to switch. The exemption is checked against board.yaml
-# below so it cannot outlive that fact.
-USBMODE_EXEMPT = {"kincony-a16-default": "kincony-A16"}
+# kincony-a16-default and m5stack-core-default have a shell and no usbmode on purpose:
+# their boards are plain ESP32s (cpu: esp32, console: uart, no usb section), which have no
+# USB-Serial/JTAG peripheral for usbmode to switch. The exemption is checked against
+# board.yaml below so it cannot outlive that fact.
+USBMODE_EXEMPT = {"kincony-a16-default": "kincony-A16",
+                  "m5stack-core-default": "m5stack-core"}
 
 
 def _shell_profiles_that_are_not_recovery() -> list[str]:

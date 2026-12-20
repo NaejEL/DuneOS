@@ -68,6 +68,8 @@ python tools/duneos-bspgen.py boards/m5stack-cardputer/board.yaml
 - **Linux:** usually `/dev/ttyACM0` (native-USB boards like the CardPuter) or
   `/dev/ttyUSB0` (boards behind a USB-UART bridge). Run `ls /dev/ttyACM* /dev/ttyUSB*`
   before and after plugging the board in to see which one appears.
+  The M5Stack Core is a `/dev/ttyUSB0` board: its CP2104 USB-UART bridge carries
+  both the flashing and the shell, and opening the port resets the board.
 - **macOS:** `/dev/cu.usbmodem*` or `/dev/cu.usbserial-*` (check `ls /dev/cu.*`).
 - **Windows:** a `COM` port (e.g. `COM13`) shown in Device Manager. On Windows,
   run `dbt` from PowerShell.

@@ -21,6 +21,7 @@
 #define ST7789_SLPIN    0x10
 #define ST7789_SLPOUT   0x11
 #define ST7789_NORON    0x13
+#define ST7789_INVOFF   0x20
 #define ST7789_INVON    0x21
 #define ST7789_DISPON   0x29
 #define ST7789_CASET    0x2A
@@ -45,6 +46,10 @@ typedef struct {
 /* SWRESET .. DISPON, ending with the panel on. The caller owns the hardware
  * reset line, the backlight and any clear. */
 int st7789_seq_init(const st7789_io_t *io, void *ctx, uint8_t madctl);
+
+/* INVON or INVOFF. Init turns inversion on, as the ST7789 IPS panels need;
+ * a panel that shows a negative (the M5Stack Core's ILI9342C) is sent 0 after. */
+int st7789_seq_invert(const st7789_io_t *io, void *ctx, int on);
 
 /* SLPIN, then the 5 ms the panel needs before its next command. */
 int st7789_seq_sleep_in(const st7789_io_t *io, void *ctx);

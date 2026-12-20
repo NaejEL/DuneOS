@@ -232,7 +232,7 @@ KNOWN_BOARD_KEYS = {
     "flash_size_mb", "sysbin_size_kb", "psram_size_mb", "psram_type", "psram_kernel_exec", "psram_app_exec",
     "main_task_stack", "chip_rev_min",
     # console and boot
-    "console", "recovery_pin", "pwr_enable_pin",
+    "console", "recovery_pin", "pwr_enable_pin", "hold_low_pins",
     # buses and peripherals
     # `ir` is read by both generators: bspgen for the kernel's /dev/lirc0,
     # boardgen for the app-side `ir` capability (IR-01)
@@ -240,9 +240,9 @@ KNOWN_BOARD_KEYS = {
     "sd_card", "has_sd", "display", "leds", "buttons", "encoder",
     "keyboard", "keyboard_matrix", "battery", "charger", "network", "wifi",
     "power", "companions",
-    # `lora` and `rfid` are read by dbt's boardgen (the `radio` and `nfc`
-    # capabilities), not by bspgen
-    "lora", "rfid",
+    # `lora`, `rfid` and `imu` are read by dbt's boardgen (the `radio`, `nfc`
+    # and `imu` capabilities), not by bspgen
+    "lora", "rfid", "imu",
     # untyped escape hatch (ADR 040)
     "kconfig",
 }
@@ -781,9 +781,55 @@ def _dsi_int(disp: dict, key: str, yaml_path: Path, lo: int, hi: int) -> int:
     return v
 
 
+# Pins the plain ESP32 cannot be asked to drive low before the VFS is up:
+# output-capable GPIOs are 0..33, 6..11 carry the flash, and the strapping
+# pins decide the boot mode at reset.
+HOLD_LOW_CPUS = ("esp32",)
+ESP32_OUTPUT_PINS = range(0, 34)
+ESP32_FLASH_PINS = range(6, 12)
+ESP32_STRAPPING_PINS = (0, 2, 5, 12, 15)
+
+
+def validate_hold_low_pins(board: dict, yaml_path: Path) -> None:
+    low = board.get("hold_low_pins")
+    if low is None:
+        return
+    where = f"'{yaml_path}' hold_low_pins"
+    cpu = board["cpu"]
+    if cpu not in HOLD_LOW_CPUS:
+        die(f"{where} is accepted on cpu {', '.join(HOLD_LOW_CPUS)} only, not '{cpu}': "
+            f"that is the only pin table written.")
+    if (not isinstance(low, list) or not low
+            or not all(isinstance(p, int) and not isinstance(p, bool) for p in low)):
+        die(f"{where} must be a non-empty list of GPIO numbers, got {low!r}.")
+    if len(set(low)) != len(low):
+        die(f"{where} lists a pin twice: {low!r}.")
+    for pin in low:
+        if pin not in ESP32_OUTPUT_PINS:
+            die(f"{where}: GPIO{pin} is not an output-capable pin of the esp32 (0..33).")
+        if pin in ESP32_FLASH_PINS:
+            die(f"{where}: GPIO{pin} carries the flash on the esp32.")
+        if pin in ESP32_STRAPPING_PINS:
+            die(f"{where}: GPIO{pin} is a strapping pin of the esp32; driving it at boot "
+                f"can stop the next boot.")
+    others = list(_declared_pins({k: v for k, v in board.items() if k != "hold_low_pins"}, ""))
+    for pin in low:
+        for other_pin, owner in others:
+            if other_pin == pin:
+                die(f"{where}: GPIO{pin} is also claimed by {owner}; two sections "
+                    f"cannot share one pin.")
+
+
 def validate_display(board: dict, yaml_path: Path) -> None:
     disp = board.get("display")
-    if not isinstance(disp, dict) or "bus" not in disp:
+    if not isinstance(disp, dict):
+        return
+    if board_facts.display_is_dsi(disp):
+        if "invert" in disp:
+            die(f"'{yaml_path}' display.invert is not accepted on a bus: mipi_dsi display.")
+    else:
+        board_facts.display_invert(disp)
+    if "bus" not in disp:
         return
     bus = board_facts.display_bus(disp)
     if bus not in board_facts.DISPLAY_BUSES:
@@ -896,6 +942,8 @@ def validate(board: dict, yaml_path: Path) -> None:
     validate_audio(board, yaml_path)
     validate_wifi(board, yaml_path)
     validate_power(board, yaml_path)
+    validate_hold_low_pins(board, yaml_path)
+    board_facts.imu(board)
     validate_display(board, yaml_path)
     validate_backlight(board, yaml_path)
     validate_companions(board, yaml_path)
@@ -1357,6 +1405,7 @@ def generate(board: dict) -> str:
                 _define("DUNEOS_DISPLAY_ROTATION",   rotation),
                 _define("DUNEOS_DISPLAY_MADCTL",     hex(madctl)),
                 _define("DUNEOS_DISPLAY_SWAP_XY",    swap_xy),
+                _define("DUNEOS_DISPLAY_INVERT",     board_facts.display_invert(disp)),
                 _define("DUNEOS_DISPLAY_COL_OFFSET", board_facts.display_col_offset(disp)),
                 _define("DUNEOS_DISPLAY_ROW_OFFSET", board_facts.display_row_offset(disp)),
                 _define("DUNEOS_DISPLAY_BUS_SHARED", 1 if bus_shared else 0),
@@ -1458,6 +1507,15 @@ def generate(board: dict) -> str:
             " * Driven high before any bus is brought up; without it those chips run",
             " * on leakage and fail in ways that look like bus or protocol bugs. */",
             _define("DUNEOS_BOARD_PWR_EN_PIN", pwr),
+            "",
+        ]
+
+    low = board.get("hold_low_pins")
+    if low is not None:
+        lines += [
+            "/* ---------- Pins held low from boot ---------- */",
+            "/* An undriven amplifier input picks up bus noise as clicks and beeps. */",
+            _define("DUNEOS_BOARD_HOLD_LOW_PINS", "{ " + ", ".join(str(p) for p in low) + " }"),
             "",
         ]
 
