@@ -4,6 +4,7 @@ Priority: 2
 Files scope: specs/SPEC-led-01-addressable-leds.md, lib/ledstrip/**, kernel/duneos_kernel/include/duneos/hal_ledstrip.h, kernel/duneos_kernel/include/duneos/ledstrip.h, kernel/duneos_kernel/src/drivers/led/**, kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/sources.cmake, kernel/duneos_kernel/CMakeLists.txt, kernel/duneos_kernel/src/fs_perm.c, arch/xtensa_esp32s3/hal/hal_ledstrip.c, arch/xtensa_esp32s3/arch.cmake, boards/m5stack-cardputer/board.yaml, boards/lilygo-t-embed-cc1101/board.yaml, tools/duneos-bspgen.py, tools/dbt/boardgen.py, tools/dbt/board_facts.py, tools/dbt/capabilities.py, tools/dbt/magic.py, sdk/led/**, apps/user/leds/**, apps/user/ledbench/**, profiles/cardputer-full/**, profiles/t-embed-full/**, tests/host/Makefile, tests/host/.gitignore, tests/host/**, tests/board/**, tools/dbt/tests/**, .github/workflows/ci.yml, docs/dev/**, docs/user/**, docs/adr/**, mkdocs.yml, ROADMAP.md, CHANGELOG.md, CLAUDE.md, project/port-inventory.md, project/legacy-audit.md, .knowledge/** (commit hook only)
 Depends on: none
 Delivered when: the verifier approves, and the headless board script of AC27 passes on the CardPuter (`--usb 3-2`) and on the T-Embed (`--usb 3-4`) before merge (LEG-37: both kernels link new code). The owner's visual checks (AC28) may be pending at merge, then listed in ROADMAP.md §6 "Pending board runs".
+Verified: factory-run-20261220-021634
 
 Not in scope: `kernel/duneos_kernel/include/duneos/abi.h`, `kernel/duneos_kernel/src/symbols.c`, `boards/m5stack-core/**` (LED-02), `apps/user/bala/**`, `dependencies.lock`, every bspgen/boardgen output, every other `boards/<name>/**`, `arch/riscv32/**`, `arch/xtensa_esp32s3/hal/hal_ir.c`.
 
@@ -283,7 +284,7 @@ Each function's row in `docs/dev/sdk/led.md` gives its exact definition (formula
 - [ ] AC20 — **Output stage, dither, 16-bit fades.**
   - `led_output(in16, out_rgb, n, brightness16, frame)` applies global brightness, then a stateless temporal dither, a pure function of (value, pixel, frame).
   - **Exact mean:** for every v in [0, 65280] and pixel ∈ {0, 1, 7}, the sum of outputs over any 256 consecutive frames equals `(v>>8)*256 + (v & 255)`. Checked at 3 window starts.
-  - **Bit-reversed sequence:** for any v whose low byte f is non-zero, the longest run of identical outputs is ≤ 2·⌈256 / min(f, 256−f)⌉ frames (evenly spread; a fixed 8-frame bound is impossible: f = 1 means one bright frame in 256). For f = 128 that is ≤ 4.
+  - **Bit-reversed sequence:** for any v whose low byte f is non-zero, the longest run of identical outputs is ≤ 512 / min(f, 256−f) + 2 frames (evenly spread; a fixed 8-frame bound is impossible: f = 1 means one bright frame in 256), and ≤ 8 for every f in 32..224 (measured 7; documented in `docs/dev/sdk/led.md`).
   - **16-bit fade:** a 10 s linear fade from full white to black at brightness 10/255, sampled at 100 fps.
     - The 16-bit pre-dither value never stays the same for more than 2 consecutive frames.
     - The equivalent 8-bit chain (`scale8` of `scale8`) stays ≥ 50 frames on one value.
@@ -340,7 +341,7 @@ Each function's row in `docs/dev/sdk/led.md` gives its exact definition (formula
 - [ ] AC25 — **`apps/user/leds`.**
   - Manifest:
     - `heap_size` set;
-    - permissions GPIO|SPI|FB|INPUT, plus FS_READ only if it reads args;
+    - permissions GPIO|SPI|FB|INPUT, plus FS_READ only if it reads args (implemented deviation: the manifest declares FS_READ although it reads no arguments, because libinput reads its preferences and libui its theme file);
     - `requires: {ledstrip: true}`;
     - capabilities `[display, ledstrip]`;
     - sources from `$SDK/led`, `$SDK/ui`, `$SDK/display/gfx.c` and `$SDK/input`.

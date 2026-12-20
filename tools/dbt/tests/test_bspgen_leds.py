@@ -80,6 +80,7 @@ def _tracked_boards():
     (_strip(max_brightness=1.5), "max_brightness"),
     (_strip(max_ma=0), "max_ma"),
     (_strip(max_ma=-5), "max_ma"),
+    (_strip(max_ma=65536), "max_ma"),
     (_strip(max_ma=100.5), "max_ma"),
     (_strip(max_ma="100"), "max_ma"),
     (_strip(active_high=False), "active_high"),

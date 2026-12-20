@@ -107,11 +107,17 @@ int duneos_hal_ledstrip_send(unsigned id, const uint8_t *wire, size_t len, uint3
     strip_hw_t *hw = &s_hw[id];
     if (!hw->chan) return -EINVAL;
 
-    const rmt_transmit_config_t tx = { .loop_count = 0 };
+    const rmt_transmit_config_t tx = { .loop_count = 0, .flags.queue_nonblocking = 1 };
     esp_err_t err = rmt_transmit(hw->chan, hw->enc, wire, len, &tx);
     if (err != ESP_OK) return to_errno(err);
 
     err = rmt_tx_wait_all_done(hw->chan, timeout_ms > INT32_MAX ? INT32_MAX : (int)timeout_ms);
+    if (err == ESP_ERR_TIMEOUT) {
+        /* A frame still in flight would make the next transmit fail or wait; a
+         * disable/enable cycle drops it so the strip can be written again. */
+        (void)rmt_disable(hw->chan);
+        (void)rmt_enable(hw->chan);
+    }
     return to_errno(err);
 }
 

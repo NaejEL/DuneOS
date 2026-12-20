@@ -940,8 +940,8 @@ def validate_leds(board: dict, yaml_path: Path) -> None:
         if isinstance(mb, bool) or not isinstance(mb, int) or not 1 <= mb <= 255:
             die(f"{where}.max_brightness must be an integer in 1..255, got {mb!r}.")
         ma = led.get("max_ma", LED_DEFAULT_MAX_MA)
-        if isinstance(ma, bool) or not isinstance(ma, int) or ma < 1:
-            die(f"{where}.max_ma must be an integer of at least 1, got {ma!r}.")
+        if isinstance(ma, bool) or not isinstance(ma, int) or not 1 <= ma <= 65535:
+            die(f"{where}.max_ma must be an integer in 1..65535, got {ma!r}.")
         if led.get("active_high", True) is not True:
             die(f"{where}.active_high is {led['active_high']!r} on a {typ}: a strip has no polarity.")
         pin = led.get("pin")

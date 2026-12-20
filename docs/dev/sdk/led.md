@@ -255,11 +255,13 @@ Fire is a reimplementation of the Fire2012 scheme (cool, drift upward, spark, ma
 
 ## Size and speed
 
-The constant data of `sdk/led` is the tables (sRGB to linear 512 B, 8-bit gamma 256 B, sine and arctangent about 160 B) and the nine palettes' stops: about 1.2 KiB. An app pays only for the files it links.
+The constant data of `sdk/led` is the tables (sRGB to linear 512 B, 8-bit gamma 256 B, sine and arctangent about 160 B) and the nine palettes' stops: about 1.2 KiB (measured 1230 B with `xtensa-esp32s3-elf-size -A`, summing `.rodata*` and `.data.rel.ro*` over the `sdk/led` objects of the `ledbench` build; the host test reports the same arrays). An app pays only for the files it links.
 
 Run `ledbench math` on a board to get its own figures: one `bench <function> ns_per_px=<n>` line for the arithmetic, blending, HSV, palette, noise, output and blur functions, and one `bench fx <effect> ns_per_px=<n>` line for every effect, each timed over at least 100 000 pixel operations. `ledbench frames N` and `ledbench capped N` report the frame rate the node reaches uncapped and under the default cap, and `ledbench cap` shows the current budget at work on a full-white frame.
 
-| Function | ns per pixel |
+`ledbench math` prints nanoseconds per pixel; multiply by the CPU clock in GHz (240 MHz on the ESP32-S3, so 0.24) to get cycles per pixel.
+
+| Function | cycles per pixel at 240 MHz |
 |---|---|
 | `led_scale8` | from `ledbench math` |
 | `led_blend_rgb8` / `_rgb16` / `_oklab` | from `ledbench math` |

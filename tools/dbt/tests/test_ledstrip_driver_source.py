@@ -29,6 +29,14 @@ def test_no_wait_is_unbounded():
     assert len(waits) == 1 and "timeout_ms" in waits[0] and "-1" not in waits[0]
 
 
+def test_a_stalled_frame_cannot_block_the_next_transmit():
+    code = _code(HAL)
+    assert re.search(r"\.flags\.queue_nonblocking\s*=\s*1", code)
+    send = code.split("duneos_hal_ledstrip_send", 1)[1].split("duneos_hal_ledstrip_release", 1)[0]
+    timeout_branch = send.split("ESP_ERR_TIMEOUT", 1)[1]
+    assert "rmt_disable" in timeout_branch and "rmt_enable" in timeout_branch
+
+
 def test_a_stalled_transmitter_reports_etimedout():
     assert "-ETIMEDOUT" in HAL
 

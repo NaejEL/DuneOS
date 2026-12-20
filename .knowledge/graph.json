@@ -27052,6 +27052,16 @@
   },
   {
    "count": 1,
+   "dst": "led_hsv16_to_rgb16",
+   "src": "tests/board/ledstrip.yaml"
+  },
+  {
+   "count": 1,
+   "dst": "led_hsv8_to_rgb8_rainbow",
+   "src": "tests/board/ledstrip.yaml"
+  },
+  {
+   "count": 1,
    "dst": "LLVMFuzzerTestOneInput",
    "src": "tests/host/Makefile"
   },
@@ -38181,11 +38191,6 @@
    "src": "tools/dbt/firmware.py"
   },
   {
-   "count": 2,
-   "dst": "validate_catalogue",
-   "src": "tools/dbt/firmware.py"
-  },
-  {
    "count": 3,
    "dst": "_board_display_size",
    "src": "tools/dbt/flashimg.py"
@@ -42967,11 +42972,6 @@
   },
   {
    "count": 1,
-   "dst": "validate_catalogue",
-   "src": "tools/dbt/tests/test_firmware_catalogue.py"
-  },
-  {
-   "count": 1,
    "dst": "_resolve_flash_port",
    "src": "tools/dbt/tests/test_flash_kernel_psram_exec.py"
   },
@@ -44361,12 +44361,12 @@
    "src": "tools/dbt/tests/test_ledstrip_driver_source.py"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "duneos_hal_ledstrip_release",
    "src": "tools/dbt/tests/test_ledstrip_driver_source.py"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "duneos_hal_ledstrip_send",
    "src": "tools/dbt/tests/test_ledstrip_driver_source.py"
   },
@@ -44378,6 +44378,11 @@
   {
    "count": 1,
    "dst": "ledstrip_write_pixels",
+   "src": "tools/dbt/tests/test_ledstrip_driver_source.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_stalled_frame_cannot_block_the_next_transmit",
    "src": "tools/dbt/tests/test_ledstrip_driver_source.py"
   },
   {
@@ -56872,6 +56877,7 @@
    "test_a_stale_failure_is_not_held_against_the_row",
    "test_a_stale_sdkconfig_refuses_only_its_own_board",
    "test_a_stale_waiver_reddens",
+   "test_a_stalled_frame_cannot_block_the_next_transmit",
    "test_a_stalled_transmitter_reports_etimedout",
    "test_a_standard_header_name_includes_the_one_copy",
    "test_a_status_bar_poll_is_the_top_bar_only",
@@ -59776,7 +59782,6 @@
    "usbd_app_driver_get_cb",
    "vApplicationStackOverflowHook",
    "validate_backlight",
-   "validate_catalogue",
    "validate_companions",
    "vocabulary_problems",
    "wait_validate_or_back",
