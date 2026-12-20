@@ -34,6 +34,7 @@
 #include "duneos/osal.h"
 #include "duneos/hal_wifi.h"
 #include "duneos/netdev.h"
+#include "duneos/netmem.h"
 
 #include "duneos/supervisor.h"
 
@@ -108,11 +109,13 @@ int duneos_wifi_init(void)
 
     /* NVS, event loop, radio driver and mode: one bring-up in the backend. */
     hal_wifi_config_t hcfg = { .mode = HAL_WIFI_MODE_STA };
+    netmem_mark_t step = netmem_begin();
     int hrc = hal_wifi_init(&hcfg);
     if (hrc != 0) {
         klog_e(TAG, "hal_wifi_init: %d", hrc);
         return -1;
     }
+    netmem_end(NETMEM_STEP_DRIVER_INIT, "", step);
 
     uint8_t mac[6] = {0};
     if (hal_wifi_get_mac(mac) == 0)
@@ -122,17 +125,21 @@ int duneos_wifi_init(void)
 
     /* Idempotent: a failure later in this function leaves init incomplete, and
      * the TCP/IP thread must not be started twice on the retry. */
+    step = netmem_begin();
     int rc = netdev_stack_start();
     if (rc != 0) {
         klog_e(TAG, "lwip start: %d", rc);
         return -1;
     }
+    netmem_end(NETMEM_STEP_LWIP_START, "", step);
 
+    step = netmem_begin();
     rc = wifi_netif_attach(mac);
     if (rc != 0) {
         klog_e(TAG, "netif attach: %d", rc);
         return -1;
     }
+    netmem_end(NETMEM_STEP_STA_ATTACH, "wlan0", step);
 
     /* "ap0" is listed from here on, so a daemon can configure it before the AP
      * link comes up. A radio that cannot host an AP has none to list. */
@@ -154,6 +161,7 @@ int duneos_wifi_sta_connect(const char *ssid, const char *password,
     if (!ssid || !password) { errno = EINVAL; return -1; }
     if (duneos_wifi_init() != 0) return -1;
     sta_wanted_set(true);
+    netmem_mark_t step = netmem_begin();
 
     /* Arm the attempt and drain any stale signal as late as the bundled seam
      * call permits, so a DISCONNECTED left over from a prior aborted attempt
@@ -172,6 +180,7 @@ int duneos_wifi_sta_connect(const char *ssid, const char *password,
     wifi_connect_result_t result = wifi_netif_connect_wait(timeout_ms);
 
     if (result == WIFI_CONNECT_OK) {
+        netmem_end(NETMEM_STEP_STA_ASSOCIATED, "wlan0", step);
         /* Refresh SSID+RSSI now that we're confirmed connected. */
         duneos_net_info_t *info = wifi_netif_info();
         hal_wifi_ap_info_t ap;
@@ -301,6 +310,7 @@ int duneos_wifi_survey(duneos_wifi_bss_t *out, int max, int passive)
 int duneos_wifi_sta_disconnect(void)
 {
     if (!s_initialized) return 0;
+    netmem_mark_t step = netmem_begin();
     hal_wifi_disconnect();
     osal_critical_enter(&s_mux);
     bool ap_alive = s_ap.state != AP_DOWN;
@@ -308,6 +318,7 @@ int duneos_wifi_sta_disconnect(void)
     osal_critical_exit(&s_mux);
     if (!ap_alive) hal_wifi_stop();
     wifi_netif_down();
+    netmem_end(NETMEM_STEP_STA_DISCONNECTED, "wlan0", step);
     klog_i(TAG, "disconnected");
     return 0;
 }
@@ -356,6 +367,7 @@ static void ap_state_set(ap_state_t st)
 /* Each step is safe to repeat, so a teardown also finishes a half-built AP. */
 static void ap_teardown(void)
 {
+    netmem_mark_t step = netmem_begin();
     wifi_ap_netif_stop();
     hal_wifi_stop_ap();
     hal_wifi_set_mode(HAL_WIFI_MODE_STA);
@@ -364,6 +376,7 @@ static void ap_teardown(void)
     bool sta = s_sta_wanted;
     osal_critical_exit(&s_mux);
     if (!sta) hal_wifi_stop();
+    netmem_end(NETMEM_STEP_AP_DOWN, "ap0", step);
 }
 
 int duneos_wifi_ap_start(const char *ssid, const char *psk, int channel, unsigned flags)
@@ -418,10 +431,12 @@ int duneos_wifi_ap_start(const char *ssid, const char *psk, int channel, unsigne
     }
 
     uint8_t mac[6];
+    netmem_mark_t step = netmem_begin();
     int rc = hal_wifi_set_mode(HAL_WIFI_MODE_APSTA);
     if (rc == 0) {
         rc = hal_wifi_start_ap(ssid, psk, ch);
         if (rc == 0) rc = hal_wifi_get_ap_mac(mac);
+        if (rc == 0) netmem_end(NETMEM_STEP_AP_LINK_UP, "ap0", step);
         if (rc == 0) rc = wifi_ap_netif_start(mac, link_only);
         if (rc != 0) ap_teardown();
     }

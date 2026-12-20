@@ -73,6 +73,7 @@ DuneOS is a minimalist OS for ESP32-S3 microcontrollers (C17, ESP-IDF v6.0.1, CM
 4. For each acceptance criterion, state how it is verified: pytest test for Python code, a passing `python3 tools/dbt.py flash kernel --build-only`, a host C test under `tests/host`, behaviour observable through `dbt`, ELF inspection, etc.
 5. *Out of scope* names what the Builder must not touch, in particular bspgen-generated files, frozen phases, and the ABI unless required.
 6. *Risks* covers regressions, memory constraints (no PSRAM, ~50-80 KiB of kernel heap free on the CardPuter), ABI impact, and the traps listed in the "Hard-Won Lessons" section of `CLAUDE.md`.
+7. RAM cost rule: a spec that adds a network feature (a socket kind, a service, a mode, a link) states its predicted internal-RAM cost, static and per mode/unit, in its Context; it fills or updates the `network:` rows of each board's `ram_budget.yaml` (figure with source `map`, `measured`, `computed` or `estimate`, never a guess presented as measured) from a board measurement before merge; and it keeps `python3 tools/dbt.py ram-ledger static --check` and `dbt system size` green, naming the criterion that checks it.
 
 <!-- rgkb:debut -->
 <!-- rgkb: claude-skills 2.1.3 (rgkb 1.0.1) -->

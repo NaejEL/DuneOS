@@ -153,7 +153,8 @@ jobs:
           # BALA-01 fix round 2 added 2 (every other board's boardgen header and bspgen outputs byte-identical to the generators without the axis map) and raised it by 2.
           # ROADMAP-SPLIT-01 added 7 collected tests (test_roadmap_split.py 3: the roadmap files stay under the early-warning bound, every stub link names an indexed file, the size check fails on an oversized copy; 4 more cases of test_no_document_overstates_the_guard_rule, one per roadmap file now in DOCUMENTS) and raised it by 7.
           # NET-FIX-01 added 17 collected tests (test_ifconfig_every_board.py 14: ifconfig's imports against each of the ten boards' tables and four single cases; test_net_ptr_checks_full_length.py 2; the socket export outside the WiFi guard, 1) and raised it by 17; test_netdev, test_supervisor_perm and test_ping_match are host C suites, which have no CI floor.
-          FLOOR=2697
+                    # NET-RAM-01 added 84 collected tests (53 in nine new files: ledger tables and commit hashes, static attribution, kernel hooks, probe app, board scripts, tuning overlay and rules, the WiFi pre-flight constants; 31 in test_rambudget.py: the network section of the capacity files, the scenario and its profile key) and raised it by 84; test_netmem, test_netmem_silent, test_netmem_free and test_netmem_probe are host C suites, which have no CI floor.
+          FLOOR=2781
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
@@ -333,6 +334,20 @@ jobs:
           pip install -c tools/constraints.txt pyyaml
           echo "$BOARD" > .duneos_board
           python tools/dbt.py flash kernel --build-only
+
+      # NET-RAM-01: the static RAM of each network component, from this build's map, against
+      # boards/<board>/ram_budget.yaml `network.static`. A board with no record is not checked here;
+      # one with a record fails on growth beyond the tolerance or on an unattributed blob input.
+      - name: Network RAM ledger for ${{ matrix.board }}
+        env:
+          BOARD: ${{ matrix.board }}
+        run: |
+          . $IDF_PATH/export.sh
+          if python -c 'import sys,yaml; d=yaml.safe_load(open(sys.argv[1])) or {}; sys.exit(0 if (d.get("network") or {}).get("static") else 1)' "boards/$BOARD/ram_budget.yaml" 2>/dev/null; then
+            python tools/dbt.py ram-ledger static --board "$BOARD" --check
+          else
+            echo "boards/$BOARD/ram_budget.yaml has no network.static: nothing to check"
+          fi
 
   # Hardware-free boot + loader smoke test (ADR 039 / SPEC-leg-27).
   # One job per board: sdkconfig is board-specific and CMake aborts on an

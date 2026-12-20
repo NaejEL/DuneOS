@@ -1,4 +1,5 @@
 #include "duneos/vfs_socket.h"
+#include "duneos/netmem.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -76,7 +77,9 @@ static int fail(void)
 static int sk_close(void *ctx, int h)
 {
     (void)ctx;
-    return lwip_close(h) < 0 ? fail() : 0;
+    int rc = lwip_close(h);
+    netmem_socket_event(-1);
+    return rc < 0 ? fail() : 0;
 }
 
 /*
@@ -323,6 +326,8 @@ const duneos_vfs_backend_t duneos_vfs_socket_backend = {
 static int adopt(int h)
 {
     hook(h);
+    /* Counted first: a refused adopt closes the socket through sk_close, which counts it out. */
+    netmem_socket_event(1);
     int fd = duneos_vfs_adopt(duneos_vfs_get(), &duneos_vfs_socket_backend, NULL, h);
     if (fd < 0) {
         errno = -fd;

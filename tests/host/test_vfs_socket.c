@@ -33,6 +33,7 @@
 #include "duneos/klog.h"
 #include "duneos/net.h"
 #include "duneos/netdev.h"
+#include "duneos/netmem.h"
 #include "duneos/vfs_posix.h"
 #include "duneos/supervisor_policy.h"
 #include "duneos/vfs_socket.h"
@@ -551,6 +552,22 @@ static void test_a_killed_apps_sockets_are_reclaimed(void)
     }
     CHECK_INT(fake_closes, 30);
     for (int i = 0; i < NSOCK; i++) CHECK(!fs[i].used);
+}
+
+/* The open-socket count of the network memory record follows every fd, including a
+ * close that lwIP refuses: the fd is gone either way. */
+static void test_the_netmem_socket_count_follows_every_close(void)
+{
+    reset();
+    unsigned open0 = netmem_record()->sockets_open;
+    int a = mksock();
+    int b = mksock();
+    CHECK_INT(netmem_record()->sockets_open, open0 + 2);
+    CHECK_INT(duneos_vfs_close(&g_v, a), 0);
+    CHECK_INT(netmem_record()->sockets_open, open0 + 1);
+    fs[1].used = false;                          /* lwIP lost it: its close fails */
+    CHECK(duneos_vfs_close(&g_v, b) != 0);
+    CHECK_INT(netmem_record()->sockets_open, open0);
 }
 
 static void test_the_fd_calls_reach_lwip(void)
@@ -1559,6 +1576,7 @@ int main(void)
     test_a_file_fd_is_not_a_socket();
     test_a_full_table_releases_the_lwip_socket();
     test_a_killed_apps_sockets_are_reclaimed();
+    test_the_netmem_socket_count_follows_every_close();
     test_the_fd_calls_reach_lwip();
     test_poll_reports_each_kind_for_a_socket();
     test_a_closed_socket_is_ebadf();

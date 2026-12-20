@@ -1,0 +1,110 @@
+# Network memory
+
+The network stack is the largest single user of internal RAM on a board without PSRAM, so every network feature has a cost that is written down, measured on a board and checked when an image is built. This page is how to read those costs, how to declare what an image needs, and which knobs trade memory for speed.
+
+## What the network holds
+
+Three kinds of cost, all in internal RAM:
+
+- **Static**: the `.data` and `.bss` and the IRAM that the network's code and tables take at link time, whether or not WiFi ever starts. `dbt ram-ledger static --board <board>` reads the linker map of the last kernel build and prints it per component: the WiFi blob and its supplicant, `esp_wifi`, lwIP, the DHCP server, the event loop, and DuneOS's own driver, registry, socket bridge and soft-AP link.
+- **Per mode**: what the stack holds once it is up. A *mode* is `sta` (the station, associated and idle), `ap` (the soft access point, no station), `apsta` (both) or `eth`. A mode lists the internal bytes it holds and the largest free block it leaves.
+- **Per unit**: what each open UDP socket, TCP socket, established TCP connection and associated AP station adds, and the extra that traffic in flight can hold.
+
+The largest block matters as much as the total: on a board without PSRAM an app's heap pool is one contiguous allocation, and the network leaves the heap fragmented.
+
+## Reading `free`
+
+After the memory lines, `free` prints a network section: the ledger is created at boot, so it is there from the first `free`, with only the steps that have run so far (the figures here only show the layout):
+
+```
+--- network ---
+  -      driver init   free  91432 ->  76104  (-15328)  largest  31744
+  -      lwip start    free  76104 ->  71920  (-4184)   largest  31744
+  wlan0  attach        free  71920 ->  71608  (-312)    largest  31744
+  wlan0  associated    free  71608 ->  52840  (-18768)  largest  27648
+  ap0    link up       free  52840 ->  39912  (-12928)  largest  16384
+  ap0    addressed     free  39912 ->  39200  (-712)    largest  16384
+sockets open 2 peak 5
+```
+
+Each line is one bring-up or tear-down step, with the internal free memory before and after it, the signed change, and the largest block left. The table keeps the 16 most recent steps; the kernel updates it in place, so it costs the same however long the board stays up. `sockets open` counts the socket descriptors held now, `peak` the most since boot. With no network driver on the board the section is absent and `free` prints what it always did.
+
+The kernel also writes each step to the log at debug level, but the table does not depend on it: a build that silences the log still fills it.
+
+## Declaring what an image needs
+
+A profile may declare its network use in `profile.yaml`:
+
+```yaml
+network:
+  modes: [sta, ap]      # the modes the image can bring up
+  tcp_connections: 2    # established connections held at once
+  sockets: 4            # open sockets held at once
+  ap_stations: 2        # stations associated to the soft-AP at once
+```
+
+Every key is optional. Modes are also inferred from what the profile ships: `wifi_daemon` gives `sta`, an access-point app gives `ap`, and both together give `apsta`. A declaration only adds to the inference, never removes from it. `modes` accepts `sta`, `ap`, `apsta` and `eth`; any other name, any other key, or a negative or non-integer count is refused by name.
+
+`dbt system size --profile <name>` adds a **network** scenario for the combination. It charges the modes' bytes plus the per-unit cost times the counts against what is left of the board's measured boot once the profile's apps are resident, and fails when what remains is below the floor, or when the mode's largest block is below the floor for blocks. A mode whose only figure is an estimate is charged and labelled `(estimate)`. A mode or unit with no figure at all fails as `cost unknown`: a feature does not ship uncosted. A shortfall that is known and tracked is listed under `known_shortfalls` in the board's capacity file, which turns the failure into a warning that names its reason.
+
+## The capacity file
+
+`boards/<board>/ram_budget.yaml` holds the measured capacity of the board. Its `network` section is the ledger:
+
+| Section | Holds |
+| --- | --- |
+| `static` | for each component, the internal `dram` and `iram` bytes from the map |
+| `modes` | for `sta`, `ap`, `apsta`, `eth`: `internal_bytes` held and `internal_largest_after` |
+| `per_unit` | `udp_socket`, `tcp_socket`, `tcp_connection`, `ap_station`, `in_flight` |
+| `floor` | `internal_free` and `internal_largest` that must remain with the network up; they default to the board's internal margin and to the 16 KiB block the WiFi driver demands |
+| `psram` | for each component, whether its dynamic part goes to PSRAM: `yes`, `no` or `unknown` |
+
+Every figure is `{value, source, date, commit}`. `source` is `map` (read from a linker map), `measured` (read from a running board), `computed` (derived from a knob value or another figure) or `estimate`. An estimate names its `basis` instead of a commit. A figure that has not been measured is left out of the file; it is never `null`.
+
+`dbt ram-ledger table` prints the whole ledger as one table. `dbt ram-ledger static --board <board> --check` compares the map with the recorded static figures: it fails when a component grew by more than 256 bytes, when an object of the WiFi blob is linked that no component claims, or when the board has no `network.static` record. A change that grows the network's static cost updates `network.static` in the same change.
+
+## Tuning knobs
+
+The defaults in `sdkconfig.defaults` are frugal: they favour a board without PSRAM over throughput. These are the knobs, and what moving each costs.
+
+| Knob | Lower | Higher |
+| --- | --- | --- |
+| `ESP_WIFI_STATIC_RX_BUFFER_NUM` | less memory held always | fewer dropped frames under load |
+| `ESP_WIFI_DYNAMIC_RX_BUFFER_NUM`, `ESP_WIFI_DYNAMIC_TX_BUFFER_NUM` | a lower in-flight peak | more throughput, a higher peak while traffic flows |
+| `ESP_WIFI_CACHE_TX_BUFFER_NUM` | less memory | more frames queued while the link is busy |
+| `LWIP_TCP_WND_DEFAULT`, `LWIP_TCP_SND_BUF_DEFAULT` | less memory per connection | more throughput per connection |
+| `LWIP_MAX_SOCKETS` | fewer sockets, less memory | more concurrent sockets |
+| `LWIP_TCPIP_TASK_STACK_SIZE` | less memory | headroom for the stack's own work |
+| `LWIP_DHCPS_MAX_STATION_NUM` | fewer stations on the access point (the radio admits no more than the DHCP server serves) | more stations |
+| `ESP_WIFI_AMPDU_RX_ENABLED` | off: the block-ack window buffers stay free | on: much better receive throughput, the biggest single buffer cost |
+
+Chips differ. On the plain ESP32 the IRAM is not heap, so moving code between IRAM and flash trades differently than on the ESP32-S3, whose IRAM is the same SRAM as the heap. Figures never carry from one chip to another.
+
+### Trying a knob set
+
+A tuning variant is a `.defaults` file in `tests/board/net_tune/`. Build one into its own directory, leaving the default build and its `sdkconfig` untouched:
+
+```
+python3 tools/dbt.py flash kernel --build-only --net-tune dyn_rx_4
+```
+
+The result is `build-<board>.net-dyn_rx_4/`. `--net-tune probe` builds the calibration variant (`sdkconfig.net-ram-probe`): it turns on lwIP's statistics so the per-unit costs can be cross-checked. It is for measuring and is never shipped. A value ESP-IDF refuses does not fail the build: Kconfig drops or clamps it, so read the resulting `sdkconfig` of the variant to see what was applied.
+
+No default has changed yet, so no per-board key exists. The first knob that wins on one board is added as a typed `network_memory:` block of that board's `board.yaml`, translated by bspgen, so it changes that board's build and no other (bspgen refuses a raw `kconfig:` line for the same symbol); a value that is better on every board goes to `sdkconfig.defaults` instead.
+
+## The probe app
+
+`test_netmem` is a side-loaded app (`apps/user/test_netmem`) that exercises the stack and prints one `netmem:` line per step with the internal free, largest and low-water figures and their change from the start of the run:
+
+```
+run test_netmem sockets tcp 4          # open 4 TCP sockets, then close them
+run test_netmem sink 5601 60           # accept connections and drain them, for 60 s
+run test_netmem source 192.168.4.2 5601 30   # send for 30 s, report KB/s
+run test_netmem conns 192.168.4.2 5601 2     # hold 2 established connections
+```
+
+It keeps its own buffer in its heap pool, so its own memory stays out of the kernel's figures.
+
+## Adding a network feature
+
+A new network feature states its predicted internal-RAM cost, static and per mode or unit, before it is built; fills or updates the `network` rows of the boards it runs on from a measurement; and keeps `dbt ram-ledger static --check` and `dbt system size` green. The components list is `tools/dbt/net_ram_components.yaml`: a feature with objects of its own adds a component there.

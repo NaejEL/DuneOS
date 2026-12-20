@@ -1,0 +1,5 @@
+# NET-RAM-01 tuning variant `stations_2`: the DHCP server and the soft-AP admit 2 stations (LWIP_DHCPS_MAX_STATION_NUM 4 -> 2)
+# Built with `python3 tools/dbt.py flash kernel --build-only --net-tune stations_2` into
+# build-<board>.net-stations_2/, applied after sdkconfig.defaults and the board fragment. Never shipped:
+# a value that wins on a board is adopted through that board's board.yaml, not by this file.
+CONFIG_LWIP_DHCPS_MAX_STATION_NUM=2

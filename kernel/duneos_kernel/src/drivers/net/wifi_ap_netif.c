@@ -12,6 +12,7 @@
 #include "duneos/hal_wifi.h"
 #include "duneos/klog.h"
 #include "duneos/netdev.h"
+#include "duneos/netmem.h"
 #include "duneos/wifi.h"
 
 #include "lwip/ip4_addr.h"
@@ -87,6 +88,7 @@ int wifi_ap_netif_start(const uint8_t mac[6], bool link_only)
     s_started  = true;
     s_defaults = !link_only;
 
+    netmem_mark_t step = netmem_begin();
     rc = hal_wifi_set_ap_rx_cb(ap_rx_cb, NULL);
     if (rc == 0 && !link_only) rc = apply_defaults();
     if (rc == 0) rc = netdev_set_carrier(s_h, true);
@@ -95,6 +97,7 @@ int wifi_ap_netif_start(const uint8_t mac[6], bool link_only)
         wifi_ap_netif_stop();
         return rc;
     }
+    netmem_end(NETMEM_STEP_AP_ADDRESSED, "ap0", step);
     return 0;
 }
 

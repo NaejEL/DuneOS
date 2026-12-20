@@ -32,6 +32,9 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_twdt_report test_gfx_band test_klog_ring \
            test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_netdev test_netdev_layout test_lwip_dhcps test_netdev_ifconfig test_drv_wifi test_wifi_ap test_httpd test_psk_file test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_boot_core_hold_low test_ip5306 test_btn_gpio_pullup test_btn_gpio_nopullup test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash posix_suite/test_psx_harness
 
+# NET-RAM-01
+TESTS += test_netmem test_netmem_silent test_netmem_free test_netmem_probe
+
 # WIFI-BLOB-02
 TESTS += test_osal_evgrp test_osal_utimer test_osal_misc
 
@@ -421,10 +424,18 @@ test_wifi_survey: test_wifi_survey.c $(ROOT)/apps/system/wifi_daemon/wifi_survey
                   $(KINC)/duneos/wifi.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/wifi_daemon -I$(KINC) test_wifi_survey.c -o $@
 
+# NET-RAM-01: the network memory ledger's shipped source, as the object the network tests link.
+# The host build publishes nowhere (NETMEM_FILE) and registers no driver (NETMEM_HOST).
+NETMEM_SRC := $(KSRC)/drivers/net/netmem.c
+NETMEM_HDR := $(KINC)/duneos/netmem.h $(KINC)/duneos/ambient.h
+NETMEM_OBJ := netmem_host.o
+$(NETMEM_OBJ): $(NETMEM_SRC) $(NETMEM_HDR)
+	$(CC) $(CFLAGS) -pthread -I$(KINC) -DNETMEM_HOST '-DNETMEM_FILE="/nonexistent/netmem"' -c $(NETMEM_SRC) -o $@
+
 # N3: the WiFi STA link driver on the netdev registry, compiled from the shipped
 # sources against a simulated lwIP (stubs/lwip) and a fake hal_wifi seam defined in the test.
 NETDEV_SRC := $(KSRC)/drivers/net/netdev.c
-NETDEV_DEPS := $(NETDEV_SRC) $(KINC)/duneos/netdev.h $(KINC)/duneos/net.h $(KINC)/duneos/hal_lwip.h \
+NETDEV_DEPS := $(NETDEV_SRC) $(NETMEM_OBJ) $(KINC)/duneos/netdev.h $(KINC)/duneos/net.h $(KINC)/duneos/hal_lwip.h \
                stubs/lwip/lwip_sim.c stubs/lwip/lwip_sim.h stubs/lwip/lwip_fake.h
 LWIP_SIM := stubs/lwip/lwip_sim.c
 
@@ -1126,7 +1137,7 @@ test_drv_wifi: test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c \
                $(KINC)/duneos/wifi.h $(NETDEV_DEPS) tassert.h
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -Istubs -I$(KINC) -I$(KSRC)/drivers/net \
 	    test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
-	    $(KSRC)/drivers/net/wifi_ap_netif.c $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) -o $@
+	    $(KSRC)/drivers/net/wifi_ap_netif.c $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) -o $@
 
 # WIFI-AP-01: the soft-AP state machine and its lwIP interface, from the shipped sources, against
 # a fake lwIP, a fake hal_wifi, a fake DHCP seam and a fake pid.
@@ -1138,7 +1149,7 @@ test_wifi_ap: test_wifi_ap.c $(KSRC)/drivers/net/drv_wifi.c \
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -Istubs -I$(KINC) -I$(KSRC)/drivers/net \
 	    test_wifi_ap.c $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
 	    $(KSRC)/drivers/net/wifi_ap_netif.c $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c \
-	    $(LWIP_SIM) $(OSAL_NOMEM_OBJ) -o $@
+	    $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) -o $@
 
 # WIFI-AP-01: the SDK HTTP server's parser and formatter (no socket call), and the passphrase file
 # reader. httpd.c is compiled with HTTPD_PURE_ONLY, so the socket glue is not in this binary.
@@ -1163,7 +1174,7 @@ test_wifi_hosted: test_wifi_hosted.c $(ROOT)/arch/xtensa_esp32s3/hal/hal_wifi_ho
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -Istubs_hosted -Istubs -I$(KINC) \
 	    -I$(KSRC)/drivers/net test_wifi_hosted.c $(KSRC)/drivers/net/drv_wifi.c \
 	    $(KSRC)/drivers/net/wifi_netif.c $(KSRC)/drivers/net/wifi_ap_netif.c \
-	    $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) -o $@
+	    $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) -o $@
 
 test_osal_sem: test_osal_sem.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
 	$(CC) $(CFLAGS) -pthread -I$(KINC) test_osal_sem.c $(OSAL_SRC) -o $@
@@ -1502,7 +1513,7 @@ test_vfs_socket: test_vfs_socket.c $(VFS_DIR)/vfs_socket.c $(VFS_DIR)/vfs_dispat
 	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc \
 	    test_vfs_socket.c $(VFS_DIR)/vfs_socket.c $(VFS_DIR)/vfs_dispatch.c \
 	    $(VFS_DIR)/vfs_mount.c $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c \
-	    $(NETDEV_SOCK_OBJ) $(KSRC)/drivers/net/netdev_ioctl.c $(LWIP_SIM) $(OSAL_SRC) -o $@
+	    $(NETDEV_SOCK_OBJ) $(KSRC)/drivers/net/netdev_ioctl.c $(LWIP_SIM) $(OSAL_SRC) $(NETMEM_OBJ) -o $@
 
 # VFS-NATIVE-01 S2: the SHIPPED vfs_dev.c, #included, mounted on the real dispatch
 # (mount, fd and wait tables) with fake drivers: the open/read/write path, select
@@ -1571,7 +1582,7 @@ fuzz-run: fuzz_elf_validate test_elf_validate
 
 clean:
 	rm -rf posix_suite/scratch
-	rm -f $(PSX_BINS) irdb_corpus lfs_core.o lfs_util.o osal_pthread_nomem.o netdev_for_socket.o bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
+	rm -f $(PSX_BINS) irdb_corpus lfs_core.o lfs_util.o osal_pthread_nomem.o netdev_for_socket.o netmem_host.o test_netmem.out test_netmem_silent.out bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
 	      elf_scan_*/* appmeta_*/* \
 	      .fuzzprobe .fuzzprobe.c fuzz_ran.marker
 	rm -rf $(FUZZ_CORPUS) $(FUZZ_ARTIFACTS) elf_scan_* appmeta_*
@@ -1608,3 +1619,24 @@ test_reloc_riscv: test_reloc_riscv.c $(ROOT)/arch/riscv32/reloc/loader_reloc_ris
                   $(ROOT)/arch/riscv32/reloc/loader_reloc_riscv.h $(ELF_HDR) tassert.h
 	$(CC) $(CFLAGS) $(ELF_INC) -I$(ROOT)/arch/riscv32/reloc test_reloc_riscv.c \
 	    $(ROOT)/arch/riscv32/reloc/loader_reloc_riscv.c -o $@
+
+# NET-RAM-01: the network memory ledger from its shipped source, with klog and then with the
+# kernel silenced (the record must not depend on klog_d); `free`'s formatting unit; the probe app's
+# pure unit. The ledger's own file is a scratch path of the test (NETMEM_FILE).
+test_netmem: test_netmem.c $(NETMEM_SRC) $(NETMEM_HDR) $(OSAL_NOMEM_OBJ) tassert.h
+	$(CC) $(CFLAGS) -pthread -I$(KINC) -DNETMEM_HOST '-DNETMEM_FILE="test_netmem.out"' '-DPUBLISHED="test_netmem.out"' \
+	    test_netmem.c $(NETMEM_SRC) $(OSAL_NOMEM_OBJ) -o $@
+
+test_netmem_silent: test_netmem.c $(NETMEM_SRC) $(NETMEM_HDR) $(OSAL_NOMEM_OBJ) tassert.h
+	$(CC) $(CFLAGS) -pthread -I$(KINC) -DCONFIG_DUNEOS_KERNEL_SILENT -DNETMEM_HOST \
+	    '-DNETMEM_FILE="test_netmem_silent.out"' '-DPUBLISHED="test_netmem_silent.out"' test_netmem.c $(NETMEM_SRC) \
+	    $(OSAL_NOMEM_OBJ) -o $@
+
+NETMEM_FREE_DIR := $(ROOT)/apps/system/bin/free
+test_netmem_free: test_netmem_free.c $(NETMEM_FREE_DIR)/free_netmem.c $(NETMEM_FREE_DIR)/free_netmem.h \
+                  $(KINC)/duneos/netmem.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) -I$(NETMEM_FREE_DIR) test_netmem_free.c $(NETMEM_FREE_DIR)/free_netmem.c -o $@
+
+NETMEM_PROBE_DIR := $(ROOT)/apps/user/test_netmem
+test_netmem_probe: test_netmem_probe.c $(NETMEM_PROBE_DIR)/probe_core.c $(NETMEM_PROBE_DIR)/probe_core.h tassert.h
+	$(CC) $(CFLAGS) -I$(NETMEM_PROBE_DIR) test_netmem_probe.c $(NETMEM_PROBE_DIR)/probe_core.c -o $@

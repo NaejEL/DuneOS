@@ -1,0 +1,73 @@
+# NET-RAM-01 baseline ledger, one serial session per board (headless; no credential passes through it):
+#   python3 tools/dbt.py shell script tests/board/net_ram_baseline.yaml --usb /dev/ttyUSB0   # M5Stack Core
+#   python3 tools/dbt.py shell script tests/board/net_ram_baseline.yaml --usb 3-2            # CardPuter
+# The board must already be configured to join its usual network: the script only runs `iw reconnect`
+# and never adds one. The access point is the open test network `net-ram-test`.
+# Each `free` is read for INTERNAL free, largest and low-water, and for the network section the kernel
+# publishes (one line per step with its change, and the open and peak socket counts). Points:
+#   1 idle, no WiFi            2 station associated, idle     3 soft-AP up, no station
+#   4 station and AP together  5 AP with one station          6 everything stopped, back to point 1
+# Point 5 needs the peer board: run tests/board/net_ram_peer.yaml on it inside the 60 s window.
+# Record the figures in boards/<board>/ram_budget.yaml `network.modes` with the commit and the date.
+description: Idle, station, AP, station and AP, AP with one station, and back to idle, with `free` at each point.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 10
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: iw reconnect
+    status: 0
+    timeout: 60
+  - kind: sleep
+    seconds: 15
+  - kind: run
+    command: iw status
+    status: 0
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: iw disconnect
+    status: 0
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: start ap_smoke net-ram-test --open
+  - kind: sleep
+    seconds: 10
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: iw reconnect
+    status: 0
+    timeout: 60
+  - kind: sleep
+    seconds: 15
+  - kind: run
+    command: free
+    status: 0
+  - kind: sleep
+    seconds: 60
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: kill ap_smoke
+  - kind: run
+    command: iw disconnect
+    status: 0
+  - kind: sleep
+    seconds: 10
+  - kind: run
+    command: free
+    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: net-ram-baseline-klog.txt

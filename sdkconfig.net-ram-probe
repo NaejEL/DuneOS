@@ -1,0 +1,9 @@
+# NET-RAM-01 calibration overlay — NOT a shipped configuration.
+# Applied after sdkconfig.defaults and the board fragment only when DUNEOS_NET_RAM_PROBE=1 is set
+# (platform/esp_idf/setup.cmake), which `python3 tools/dbt.py flash kernel --build-only --net-tune probe`
+# does in its own build directory, build-<board>.net-probe/. project/net-ram-ledger.md quotes this
+# file verbatim and has the procedure.
+
+# lwIP statistics. LWIP_STATS turns on the memp, mem and pbuf counters (lwIP's MEMP_STATS and
+# MEM_STATS default to it), which cross-check the per-unit figures of the ledger.
+CONFIG_LWIP_STATS=y

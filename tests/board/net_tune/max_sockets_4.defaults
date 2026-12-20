@@ -1,0 +1,5 @@
+# NET-RAM-01 tuning variant `max_sockets_4`: LWIP_MAX_SOCKETS 8 -> 4
+# Built with `python3 tools/dbt.py flash kernel --build-only --net-tune max_sockets_4` into
+# build-<board>.net-max_sockets_4/, applied after sdkconfig.defaults and the board fragment. Never shipped:
+# a value that wins on a board is adopted through that board's board.yaml, not by this file.
+CONFIG_LWIP_MAX_SOCKETS=4

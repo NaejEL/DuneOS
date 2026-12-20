@@ -212,7 +212,8 @@ if(CONFIG_DUNEOS_DRV_WIFI)
                                    "src/drivers/net/netdev_ioctl.c"
                                    "src/drivers/net/netdev_perm.c"
                                    "src/drivers/net/wifi_netif.c"
-                                   "src/drivers/net/wifi_ap_netif.c")
+                                   "src/drivers/net/wifi_ap_netif.c"
+                                   "src/drivers/net/netmem.c")
     # VFS-NATIVE-01 S3: sockets as native fds (the only socket code that calls lwip_*),
     # and the compile-time freeze of duneos/socket.h against the lwIP linked (NET-LWIP-01 P4).
     list(APPEND DUNEOS_KERNEL_SRCS "src/vfs/vfs_socket.c"

@@ -245,7 +245,9 @@ int hal_wifi_disconnect(void)
 #define AP_SSID_MAX 32
 #define AP_PSK_MIN  8
 #define AP_PSK_MAX  63
-#define AP_MAX_CONNECTIONS 4
+/* A station the DHCP server cannot lease to is no use, so the radio admits no more
+ * than the server serves: one Kconfig value sizes both. */
+#define AP_MAX_CONNECTIONS CONFIG_LWIP_DHCPS_MAX_STATION_NUM
 
 int hal_wifi_start_ap(const char *ssid, const char *psk, uint8_t channel)
 {

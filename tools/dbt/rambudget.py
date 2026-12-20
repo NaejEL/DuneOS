@@ -33,13 +33,28 @@ SLOT_OVERHEAD = 2048
 # kernel/duneos_kernel/include/duneos/supervisor.h DUNEOS_APP_DEFAULT_STACK.
 DEFAULT_STACK = 8192
 
-# kernel/duneos_kernel/src/drivers/net/drv_wifi.c WIFI_INIT_MIN_FREE_INTERNAL and
-# WIFI_INIT_MIN_LARGEST_BLOCK: below either, duneos_wifi_init() refuses with -ENOMEM.
-WIFI_MIN_FREE_INTERNAL = 55 * 1024
-WIFI_MIN_LARGEST_BLOCK = 16 * 1024
-
+DRV_WIFI_C = "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
 APP_HEAP_H = "kernel/duneos_kernel/include/duneos/app_heap.h"
 _POOL_EXTERNAL_MIN = re.compile(r"#define\s+DUNEOS_POOL_EXTERNAL_MIN\s+(\d+)u?")
+_C_SIZE = r"\(?\s*(\d+)(?:\s*\*\s*(\d+))?\s*\)?"
+
+
+def drv_wifi_constant(name: str, text: str | None = None, root: Path | None = None) -> int:
+    """A byte constant of drv_wifi.c (`(55 * 1024)` or a plain number), read from the
+    kernel source so the model cannot drift from the pre-flight it models."""
+    if text is None:
+        text = (Path(root if root is not None else Path(__file__).resolve().parents[2])
+                / DRV_WIFI_C).read_text(encoding="utf-8")
+    match = re.search(rf"#define\s+{name}\s+{_C_SIZE}\s*$", text, re.MULTILINE)
+    if match is None:
+        raise ValueError(f"{DRV_WIFI_C}: no {name}")
+    return int(match.group(1)) * (int(match.group(2)) if match.group(2) else 1)
+
+
+# drv_wifi.c WIFI_INIT_MIN_FREE_INTERNAL and WIFI_INIT_MIN_LARGEST_BLOCK: below either,
+# duneos_wifi_init() refuses with -ENOMEM.
+WIFI_MIN_FREE_INTERNAL = drv_wifi_constant("WIFI_INIT_MIN_FREE_INTERNAL")
+WIFI_MIN_LARGEST_BLOCK = drv_wifi_constant("WIFI_INIT_MIN_LARGEST_BLOCK")
 
 
 def pool_external_min(root: Path | None = None) -> int:
@@ -160,7 +175,14 @@ def load_capacity(path: Path) -> dict | None:
     margins.update(raw.get("margins") or {})
     cap["margins"] = margins
     cap["wifi_baseline"] = raw.get("wifi_baseline") or None
-    cap["wifi_stack"] = raw.get("wifi_stack") or {}
+    if "wifi_stack" in raw:
+        raise ValueError(f"{path}: `wifi_stack` is gone; the station's cost is "
+                         f"network.modes.sta (internal_bytes, internal_largest_after)")
+    from . import netledger
+    errors = netledger.validate_network(raw.get("network") or {}, f"{path}: network")
+    if errors:
+        raise ValueError("\n".join(errors))
+    cap["network"] = raw.get("network") or {}
     cap["known_shortfalls"] = _known_shortfalls(raw.get("known_shortfalls") or [], path)
     return cap
 
@@ -217,6 +239,69 @@ def boots_wifi(profile: dict) -> bool:
     return "wifi_daemon" in services(profile)
 
 
+NETWORK_KEYS = ("modes", "tcp_connections", "sockets", "ap_stations")
+NETWORK_MODES = ("sta", "ap", "apsta", "eth")
+NETWORK_LABEL = "NET network up"
+AP_APPS = ("ap_daemon", "ap_smoke")
+
+
+def network_decl(profile: dict) -> dict:
+    """The validated `network:` key of a profile: `{modes, tcp_connections, sockets,
+    ap_stations}`, absent keys defaulted. Raises ValueError naming what is wrong."""
+    raw = profile.get("network")
+    name = profile.get("name", "?")
+    if raw is None:
+        raw = {}
+    if not isinstance(raw, dict):
+        raise ValueError(f"profile '{name}': network must be a mapping")
+    for key in raw:
+        if key not in NETWORK_KEYS:
+            raise ValueError(f"profile '{name}': unknown network key '{key}' "
+                             f"(allowed: {', '.join(NETWORK_KEYS)})")
+    modes = raw.get("modes") or []
+    if not isinstance(modes, list):
+        raise ValueError(f"profile '{name}': network.modes must be a list")
+    for mode in modes:
+        if mode not in NETWORK_MODES:
+            raise ValueError(f"profile '{name}': unknown network mode '{mode}' "
+                             f"(allowed: {', '.join(NETWORK_MODES)})")
+    out = {"modes": list(modes)}
+    for key in NETWORK_KEYS[1:]:
+        value = raw.get(key, 0)
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError(f"profile '{name}': network.{key} must be a non-negative integer")
+        out[key] = value
+    return out
+
+
+def _ships(profile: dict, names: tuple[str, ...]) -> bool:
+    paths = ([e.get("path", "") for e in profile.get("init_flash", [])]
+             + list(profile.get("apps_flash", [])) + list(profile.get("apps_sd", []))
+             + [e.get("path", "") for e in profile.get("init_sd", [])])
+    return any(Path(p).name.removesuffix(".dap") in names for p in paths)
+
+
+def network_modes(profile: dict) -> list[str]:
+    """The modes a profile can bring up: the inference of what it ships (wifi_daemon
+    gives `sta`, an AP app `ap`, both `apsta`) plus the declaration, which only adds.
+    A station and an AP together are `apsta`, whose own figure is charged."""
+    decl = network_decl(profile)
+    found = set(decl["modes"])
+    if ships_wifi(profile):
+        found.add("sta")
+    if _ships(profile, AP_APPS):
+        found.add("ap")
+    if "sta" in found and "ap" in found:
+        found |= {"apsta"}
+    if "apsta" in found:
+        found -= {"sta", "ap"}
+    return [m for m in NETWORK_MODES if m in found]
+
+
+def network_label(profile: dict) -> str:
+    return f"{NETWORK_LABEL} ({'+'.join(network_modes(profile))})"
+
+
 S4_LABEL = "S4 script (sh and one command beside the boot set)"
 
 
@@ -256,6 +341,10 @@ def scenarios(profile: dict, sizes: dict[str, int] | None = None,
         # wifi_daemon and the WiFi stack still up.
         out.append((WIFI_UP_LABEL,
                     s1 + (["wifi_daemon"] if "wifi_daemon" not in s1 else []), True))
+    if network_modes(profile):
+        out.append((network_label(profile),
+                    s1 + (["wifi_daemon"] if ships_wifi(profile) and "wifi_daemon" not in s1
+                          else []), True))
     if ships_sh(profile):
         # SCRIPT-04: a resident shell hands a line to /bin/sh, which then starts a
         # command: the boot set, sh and that command are resident at once. On a board
@@ -269,19 +358,43 @@ def scenarios(profile: dict, sizes: dict[str, int] | None = None,
     return out
 
 
+def _figure(cap: dict, *path):
+    """A network figure of the capacity file ({value, source, ...}), or None."""
+    node = cap.get("network") or {}
+    for key in path:
+        node = node.get(key) if isinstance(node, dict) else None
+        if node is None:
+            return None
+    return node
+
+
 def _with_wifi_stack(cap: dict) -> dict:
-    """The capacity left once the WiFi stack is resident. Its cost is a measured
-    field of ram_budget.yaml (`wifi_stack`); `null` leaves the internal-RAM
+    """The capacity left once the station stack is resident. Its cost is the measured
+    (or estimated) `network.modes.sta`; a missing figure leaves the internal-RAM
     figures it would reduce unmeasured, never silently unchanged."""
-    stack = cap.get("wifi_stack") or {}
+    held = _figure(cap, "modes", "sta", "internal_bytes")
+    left = _figure(cap, "modes", "sta", "internal_largest_after")
     out = dict(cap)
-    used = stack.get("internal_bytes")
-    free, largest = cap["internal_free_at_kernel_ready"], cap["internal_largest_at_kernel_ready"]
+    free = cap["internal_free_at_kernel_ready"]
     out["internal_free_at_kernel_ready"] = (
-        None if used is None or free is None else free - used)
-    left = stack.get("internal_largest_after")
-    out["internal_largest_at_kernel_ready"] = left if left is not None else None
+        None if held is None or free is None else free - held["value"])
+    out["internal_largest_at_kernel_ready"] = left["value"] if left is not None else None
     return out
+
+
+def _charged(cap: dict, apps: list[AppRam]) -> tuple[int, str]:
+    """What the apps cost beyond the measured boot (`wifi_baseline.apps`): their slot
+    and every pool, as if all of it landed in internal RAM."""
+    base = cap.get("wifi_baseline") or {}
+    psram, ext = bool(cap.get("psram")), pool_external_min()
+    added = [a for a in apps if a.name not in set(base.get("apps") or [])]
+
+    def charge(a: AppRam) -> int:
+        return SLOT_OVERHEAD + a.data + internal_heap(a, psram, ext) + a.stack
+
+    return (sum(charge(a) for a in added),
+            ", ".join(f"{a.name} {charge(a)} B" for a in added)
+            or "no app beyond the measured boot")
 
 
 def _wifi_rows(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | None, int | None, str]]:
@@ -292,15 +405,7 @@ def _wifi_rows(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | None, int
     an app measured but absent earns no credit. With the measured set itself the
     prediction is the measurement."""
     base = cap.get("wifi_baseline") or {}
-    psram, ext = bool(cap.get("psram")), pool_external_min()
-    added = [a for a in apps if a.name not in set(base.get("apps") or [])]
-
-    def charge(a: AppRam) -> int:
-        return SLOT_OVERHEAD + a.data + internal_heap(a, psram, ext) + a.stack
-
-    cost = sum(charge(a) for a in added)
-    who = ", ".join(f"{a.name} {charge(a)} B" for a in added) \
-        or "no app beyond the measured boot"
+    cost, who = _charged(cap, apps)
     rows = []
     for label, key, floor in (("WiFi floor: internal free", "internal_free", WIFI_MIN_FREE_INTERNAL),
                               ("WiFi floor: internal largest", "internal_largest", WIFI_MIN_LARGEST_BLOCK)):
@@ -310,7 +415,98 @@ def _wifi_rows(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | None, int
     return rows
 
 
+COST_UNKNOWN = object()
 CODE_IN_DATA_POOL = object()
+
+# The per-unit figures and the profile counts they multiply.
+_UNIT_OF = (("tcp_connections", "tcp_connection"), ("ap_stations", "ap_station"))
+
+
+def _unit_cost(cap: dict, count_key: str, decl: dict):
+    """(unit name, per-unit figure) a count is charged at; sockets take the dearer of the
+    UDP and TCP figures present."""
+    if count_key == "sockets":
+        figs = [(u, _figure(cap, "per_unit", u)) for u in ("udp_socket", "tcp_socket")]
+        figs = [(u, f) for u, f in figs if f is not None]
+        return max(figs, key=lambda uf: uf[1]["value"]) if figs else ("tcp_socket", None)
+    unit = dict(_UNIT_OF)[count_key]
+    return unit, _figure(cap, "per_unit", unit)
+
+
+def _network_rows(profile: dict, cap: dict, apps: list[AppRam]):
+    """The NET scenario: what the declared modes and units hold, against what is left of
+    the measured boot, and the largest block each mode leaves. A figure that is only an
+    estimate is charged and labelled; a mode or unit with none is `cost unknown`."""
+    modes = network_modes(profile)
+    decl = network_decl(profile)
+    margin = cap["margins"]["internal"]
+    floor_free = _figure(cap, "floor", "internal_free")
+    floor_free = floor_free["value"] if floor_free else margin
+    floor_largest = _figure(cap, "floor", "internal_largest")
+    floor_largest = floor_largest["value"] if floor_largest else WIFI_MIN_LARGEST_BLOCK
+
+    items: list[tuple[str, int]] = []
+    unknown: list[str] = []
+    estimate = False
+    largest: list[int | None] = []
+    for mode in modes:
+        held = _figure(cap, "modes", mode, "internal_bytes")
+        if held is None:
+            unknown.append(f"mode {mode}")
+        else:
+            items.append((f"mode {mode}", held["value"]))
+            estimate |= held["source"] == "estimate"
+        left = _figure(cap, "modes", mode, "internal_largest_after")
+        largest.append(None if left is None else left["value"])
+        estimate |= left is not None and left["source"] == "estimate"
+
+    traffic = decl["tcp_connections"] or decl["sockets"]
+    for key in ("tcp_connections", "sockets", "ap_stations"):
+        count = decl[key]
+        if not count:
+            continue
+        unit, fig = _unit_cost(cap, key, decl)
+        if fig is None:
+            unknown.append(f"unit {unit}")
+            continue
+        items.append((f"{unit} x{count}", count * fig["value"]))
+        estimate |= fig["source"] == "estimate"
+    if traffic:
+        flight = _figure(cap, "per_unit", "in_flight")
+        if flight is None:
+            unknown.append("unit in_flight")
+        else:
+            items.append(("in_flight", flight["value"]))
+            estimate |= flight["source"] == "estimate"
+
+    base = cap.get("wifi_baseline") or {}
+    free0 = base.get("internal_free", cap["internal_free_at_kernel_ready"])
+    cost, _who = _charged(cap, apps)
+    have_free = None if free0 is None else free0 - cost
+    need_free = sum(v for _, v in items) + floor_free
+
+    named = sorted(items, key=lambda kv: -kv[1])
+    per_unit = [kv for kv in named if not kv[0].startswith("mode ")]
+    who = ", ".join(f"{n} {v} B" for n, v in named[:3])
+    who = f"modes {'+'.join(modes)}; " + who
+    if per_unit:
+        who += f"; largest per-unit: {per_unit[0][0]}"
+    tag = " (estimate)" if estimate else ""
+
+    rows = []
+    if unknown:
+        rows.append(("Network cost", 0, COST_UNKNOWN, "cost unknown: " + ", ".join(unknown)))
+    rows.append((f"Network floor: internal free{tag}", need_free, have_free, who))
+    no_largest = [m for m, v in zip(modes, largest) if v is None and "ap" in m]
+    if no_largest:
+        have_largest = COST_UNKNOWN
+        who_largest = "cost unknown: largest block left by mode " + ", ".join(no_largest)
+    else:
+        have_largest = (None if not largest or None in largest else min(largest))
+        who_largest = f"modes {'+'.join(modes)}"
+    rows.append((f"Network floor: internal largest{tag}", floor_largest, have_largest,
+                 who_largest))
+    return rows
 
 
 def exec_in_data_pool(board_yaml: Path) -> bool:
@@ -414,11 +610,26 @@ def check_scenarios(profile: dict, cap: dict, built: dict, unbuilt: list[str],
         apps = [built[n] for n in names if n in built]
         out(f"  RAM budget — {label}: {len(apps)} app(s)")
         scenario_failed = False
-        rows = _scenario_checks(_with_wifi_stack(cap) if label == WIFI_UP_LABEL else cap,
-                                apps)
+        if label.startswith(NETWORK_LABEL):
+            rows = _network_rows(profile, cap, apps)
+        else:
+            rows = _scenario_checks(_with_wifi_stack(cap) if label == WIFI_UP_LABEL else cap,
+                                    apps)
         if label == "S1 boot" and boots_wifi(profile):
             rows += _wifi_rows(cap, apps)
         for resource, need, have, contributors in rows:
+            if have is COST_UNKNOWN:
+                ack = _acknowledgement(cap, profile["name"], label, resource)
+                if ack is not None:
+                    used.add(id(ack))
+                    out(f"    {resource:<40} ⚠ {contributors} in {label} "
+                        f"(known, tracked by {ack['tracked_by']})")
+                    out(f"      reason: {ack['reason']}")
+                    out(f"      measured: {ack['measured']}")
+                    continue
+                scenario_failed = True
+                out(f"    {resource:<40} ✗ {contributors} in {label}")
+                continue
             if have is CODE_IN_DATA_POOL:
                 out(f"    {resource:<40} need {need:>7} B   none on this cpu: code is in the data pool (PSRAM)")
                 continue

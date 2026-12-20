@@ -50,6 +50,18 @@ if(NOT "$ENV{DUNEOS_NO_PSRAM_EXEC}" STREQUAL "" AND NOT "$ENV{DUNEOS_NO_PSRAM_EX
     list(APPEND SDKCONFIG_DEFAULTS "sdkconfig.no-psram-exec")
 endif()
 
+# NET-RAM-01 calibration build: lwIP and memp statistics, opt-in and never shipped. Reached only
+# through `dbt flash kernel --net-tune probe`, which gives it its own build dir and sdkconfig.
+if(NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "" AND NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "0")
+    list(APPEND SDKCONFIG_DEFAULTS "sdkconfig.net-ram-probe")
+endif()
+
+# NET-RAM-01 tuning study: one tests/board/net_tune/<variant>.defaults knob set, applied last. Reached
+# only through `dbt flash kernel --net-tune <variant>`, in its own build dir.
+if(NOT "$ENV{DUNEOS_NET_TUNE}" STREQUAL "")
+    list(APPEND SDKCONFIG_DEFAULTS "$ENV{DUNEOS_NET_TUNE}")
+endif()
+
 # Bench builds that must make no sound (CONFIG_DUNEOS_AUDIO_PA_HOLD_OFF): opt-in, never the
 # default and never a profile setting. An sdkconfig that already holds the symbol keeps its
 # value, so the overlay takes effect on a build directory configured with it set.
