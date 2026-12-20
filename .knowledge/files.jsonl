@@ -10,7 +10,7 @@
 {"lang": "other", "lines": 21, "path": "LICENSES/Zlib.txt", "sha256": "b03c007c5378f0a9c63e4b4a2564ed9282317fe13e22c85218d0b117bf39c67d", "size": 866}
 {"lang": "other", "lines": 95, "path": "NOTICE", "sha256": "97ae9f0564b47486fb5993592b814f62496a8c6fda73c4c66590ad5c8c9751b2", "size": 5224}
 {"lang": "markdown", "lines": 124, "path": "README.md", "sha256": "a2adc0bbb318903c56bc914a98fd2a8510b4bd81de6793a92b53682a71453973", "size": 10060}
-{"lang": "markdown", "lines": 721, "path": "ROADMAP.md", "sha256": "27bc9af441a773ac76a89971613bc0133ec60f26bca25891232a1cbead2b04cd", "size": 105733}
+{"lang": "markdown", "lines": 721, "path": "ROADMAP.md", "sha256": "33e5514db29b2eaf0e4c920443e3d3d3b87119a2da0f1ee762f337eb218d4572", "size": 106873}
 {"lang": "cpp", "lines": 33, "path": "apps/system/bala_safe/bala_safe.c", "sha256": "babd74dbbabd8fbb81abe49ff6d89e475e9f2b10ebf21b02409b9bd1149fd3b9", "size": 901}
 {"lang": "cpp", "lines": 41, "path": "apps/system/bala_safe/bala_safe_core.c", "sha256": "183c9582328fe9375f499d65a43d23355dacefe8228752364e4ca84ae7b4770d", "size": 855}
 {"lang": "cpp", "lines": 23, "path": "apps/system/bala_safe/bala_safe_core.h", "sha256": "75defb177c42a3d35a9951fc08b641bf4b04f283f3ba2c5d2a463f721880d0e8", "size": 931}
@@ -479,7 +479,7 @@
 {"lang": "other", "lines": 5, "path": "boards/m5stack-cardputer/etc/wifi/known.yaml.example", "sha256": "9586320188a4cbe78903bd8d613a22a62e5e77269e16bf59ac7ea25172a3eec5", "size": 200}
 {"lang": "other", "lines": 8, "path": "boards/m5stack-cardputer/etc/wifi_daemon/config.yaml.example", "sha256": "1571834e8404c64cfa0daadc8d3f2b37ac7ca04b3258af370364be30e7c2da9b", "size": 342}
 {"lang": "yaml", "lines": 11, "path": "boards/m5stack-cardputer/init.yaml", "sha256": "a7298799d34776858b2dfc653e8cd8fc8e0ae22f6fba7a07fa6adb473284580c", "size": 303}
-{"lang": "yaml", "lines": 128, "path": "boards/m5stack-cardputer/ram_budget.yaml", "sha256": "dd65c201494dd0707a277dfe894913c4dc111f14278df6411d4d16a70874020c", "size": 10452}
+{"lang": "yaml", "lines": 128, "path": "boards/m5stack-cardputer/ram_budget.yaml", "sha256": "b1bb0c01263ef6b3a2aa6b5c6f3b797704aa24ac22208a32c51e8f044a0c7ca4", "size": 10756}
 {"lang": "yaml", "lines": 134, "path": "boards/m5stack-core/board.yaml", "sha256": "fa80da81c397fb3d3b5ee584541b035bf51ac535ab479ec66579575d1d705930", "size": 4110}
 {"lang": "yaml", "lines": 11, "path": "boards/m5stack-core/init.yaml", "sha256": "07852ef884f0d03ea54b907191d4a4424f625f7235a6eb8998e902857849aa78", "size": 303}
 {"lang": "yaml", "lines": 128, "path": "boards/m5stack-core/ram_budget.yaml", "sha256": "44b3099de69e6731182598684d7dc9a31ec4cbe4816c25d0c87e264dc4fcf0ec", "size": 10119}
@@ -956,7 +956,7 @@
 {"lang": "yaml", "lines": 78, "path": "profiles/t-embed-release/profile.yaml", "sha256": "f1f50cbcfe1e27427c06437edd33209efab00202d0c0c73dbf73495dab743fdc", "size": 1391}
 {"lang": "markdown", "lines": 75, "path": "project/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
 {"lang": "markdown", "lines": 252, "path": "project/legacy-audit.md", "sha256": "8f9ef0c66880d068f574f738a66d05394468e35fe0b3433e59db6e71fd3e27f3", "size": 32059}
-{"lang": "markdown", "lines": 294, "path": "project/net-ram-ledger.md", "sha256": "6b20f5570044c175ea6bb341cd58ad0416de83bd0ca0d8357a3fcffa7b330956", "size": 26262}
+{"lang": "markdown", "lines": 313, "path": "project/net-ram-ledger.md", "sha256": "90a23144133675d58fcd87d028c0a5c53fd83edfabbbdae8ed56471fc4b2d8f5", "size": 27933}
 {"lang": "markdown", "lines": 246, "path": "project/port-inventory.md", "sha256": "78993dede9b8f3b2f374ba0af663225fe844b64b2267578d67d6c9303cd4021c", "size": 23252}
 {"lang": "markdown", "lines": 294, "path": "project/psram-app-exec-study.md", "sha256": "9f065e52ed532b64e6b44cdeabe44d41385c956c8d269484f3e06cf73e292dfb", "size": 22289}
 {"lang": "markdown", "lines": 559, "path": "project/roadmap-archive.md", "sha256": "e1ed0549e8775df1d214a40970241050fd54d58e98ba2d06295ba8349b7d95fe", "size": 48173}
@@ -1490,7 +1490,7 @@
 {"lang": "cpp", "lines": 356, "path": "tests/host/test_elf_validate.c", "sha256": "5572b8da432d7ddf2dd06067d58f474d79c2e4b70384ec5fa5def9d10f1e5810", "size": 12992}
 {"lang": "cpp", "lines": 241, "path": "tests/host/test_enc_decode.c", "sha256": "fc7a31bf7d5407f3a3e6dfa339753d4eda759ff92e43adcadda683d264f27eb0", "size": 7012}
 {"lang": "cpp", "lines": 388, "path": "tests/host/test_enc_replay.c", "sha256": "927afb729a85e26016e7fd1fce1c799b7012d0163fd4cf7a0aec1fc2abfb5d9b", "size": 12158}
-{"lang": "other", "lines": 130, "path": "tests/host/test_es8311_seq", "sha256": "e9b4f0e4619a384c8aa6edc37ac9f6ae2d5b1111bf488c6d2a4b67a23ead26c7", "size": 38848}
+{"lang": "other", "lines": 132, "path": "tests/host/test_es8311_seq", "sha256": "7118d46fa0902f034968122dc77865afc6d482b26319ec8d129f12c0e6d6364f", "size": 38832}
 {"lang": "cpp", "lines": 186, "path": "tests/host/test_es8311_seq.c", "sha256": "92c24c2b2849f529a36df95ac457f5876e2c2c5922d9aa49ccee19f44a8d35ab", "size": 7029}
 {"lang": "cpp", "lines": 174, "path": "tests/host/test_exec_pool.c", "sha256": "97d217a640a84173262fbc605620a9214e01d11db852eae4734c6e06a2bf8394", "size": 5836}
 {"lang": "cpp", "lines": 79, "path": "tests/host/test_exec_psram.c", "sha256": "86a3bab5fcadfb98158fb78a87b3225b353273615693cda091a1f6acf70ffe73", "size": 2605}
@@ -1860,7 +1860,7 @@
 {"lang": "python", "lines": 32, "path": "tools/dbt/tests/test_net_ptr_checks_full_length.py", "sha256": "28e9e8b5f2fc9f9563eeb8371e9f0a5111c76a75e6704fc2c2ae5751166d3e95", "size": 1214}
 {"lang": "python", "lines": 108, "path": "tools/dbt/tests/test_net_ram_board_scripts.py", "sha256": "89f9414b70df620f89b3e5e428c21bdca54b68c3821bea9f01dd679442afa848", "size": 4747}
 {"lang": "python", "lines": 85, "path": "tools/dbt/tests/test_net_ram_hooks.py", "sha256": "8c09b9006ff815a877f62592605ec1f65e8f7f84bb1bc9e9e03c7c78a18242ae", "size": 3057}
-{"lang": "python", "lines": 151, "path": "tools/dbt/tests/test_net_ram_ledger.py", "sha256": "913a4afde99c9a347737f85bcb6f120d9e8d94e46241907da58639fc7cc2ea29", "size": 6817}
+{"lang": "python", "lines": 151, "path": "tools/dbt/tests/test_net_ram_ledger.py", "sha256": "8250d04d632d729b556fe6a256d6ab8d4f62925d77b3153640c2457bb9ea7b3b", "size": 6817}
 {"lang": "python", "lines": 112, "path": "tools/dbt/tests/test_net_ram_tune_and_rules.py", "sha256": "704ae8a2498fd72bf9224685a89c976a55f5eb41b4f61b3a87d26c889fe02498", "size": 4110}
 {"lang": "python", "lines": 212, "path": "tools/dbt/tests/test_netledger_static.py", "sha256": "150825a01bcfed896e8c21e11962f75cb39e3a444944aa7004ad3edd29fa8196", "size": 8506}
 {"lang": "python", "lines": 61, "path": "tools/dbt/tests/test_netmem_probe_app.py", "sha256": "d26eda8f3e5630757c0973fb9b224b5bc30cc1eceb3d7866a59c2506f0568924", "size": 1910}
@@ -1893,7 +1893,7 @@
 {"lang": "python", "lines": 290, "path": "tools/dbt/tests/test_ram02_static_ram.py", "sha256": "3f077afe47a5eb05aebbb8f40fb1243c22d492e7b5764949cf308e2ad55e2640", "size": 10695}
 {"lang": "python", "lines": 36, "path": "tools/dbt/tests/test_ram03_klog_gdb.py", "sha256": "51c16c01832d45d643bc03ec774cf8673c23587cdadc711ae4aceb7643de00ec", "size": 1362}
 {"lang": "python", "lines": 85, "path": "tools/dbt/tests/test_ram03_restart_no.py", "sha256": "73cb9d5000d4eca03824f7a048c8f7d67a654b29fc08d21ce08ce96dae02dab6", "size": 3189}
-{"lang": "python", "lines": 918, "path": "tools/dbt/tests/test_rambudget.py", "sha256": "c098ce44076014bd730247f3e2bdbf78c0cc7ca3e7e5752027d54a8f8c304f92", "size": 38548}
+{"lang": "python", "lines": 918, "path": "tools/dbt/tests/test_rambudget.py", "sha256": "281247a6485ab5e1a05e9453226e996e544bb83df485b5389d3b203cab60d1b4", "size": 38548}
 {"lang": "python", "lines": 142, "path": "tools/dbt/tests/test_read_guard.py", "sha256": "546c6020e4d5caab54214e6120387f41158584967d59b5dac4af61e88c9e1273", "size": 5679}
 {"lang": "python", "lines": 140, "path": "tools/dbt/tests/test_recovery_path.py", "sha256": "f75c0e23aa906f0c52a0ef22ab88105104da4bee94fad91b2e5cffcadc2bff77", "size": 5763}
 {"lang": "python", "lines": 275, "path": "tools/dbt/tests/test_release_catalogue.py", "sha256": "250528aabaf7d14023fd3624b5c41a08e475ff6f53daf1c1c8dab0e9c6cc8a6d", "size": 11154}
