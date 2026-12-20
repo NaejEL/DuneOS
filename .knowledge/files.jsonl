@@ -512,7 +512,7 @@
 {"lang": "markdown", "lines": 67, "path": "docs/backlog.md", "sha256": "a56f7a673b747280e7adf7ec023d692e586c58990ff81f1473bb1e734d876a4f", "size": 21261}
 {"lang": "markdown", "lines": 137, "path": "docs/cli-audit-2026-06.md", "sha256": "2b3e2c048b1f46da45da9dd5ea3585dea19b43b9080dd170617a1d84286d00c6", "size": 7824}
 {"lang": "markdown", "lines": 219, "path": "docs/dev/abi.md", "sha256": "94f8ce15b3eaedb8845890e137e03583dd4b19e8664afe7660170df8c4568b15", "size": 12198}
-{"lang": "markdown", "lines": 249, "path": "docs/dev/adding-a-board.md", "sha256": "e61c5aef99cd721d54d8fec5aaba64b6b621625a736e1ed1698d10d79c44595b", "size": 17801}
+{"lang": "markdown", "lines": 249, "path": "docs/dev/adding-a-board.md", "sha256": "02a02dc2fa23317c49cef5e0ff9c34db3f3427fd236616afd82d81db98b0a07d", "size": 17801}
 {"lang": "markdown", "lines": 192, "path": "docs/dev/adding-a-driver.md", "sha256": "379148ebff611f16342924d7409db78b5360cd6c72d6f724c45e6e208eb9d668", "size": 8611}
 {"lang": "markdown", "lines": 204, "path": "docs/dev/adding-an-architecture.md", "sha256": "12d7e570e91a553a72a27fe8ea5bc8fd220878c0c3422dc122ed59a8bc102595", "size": 11964}
 {"lang": "markdown", "lines": 148, "path": "docs/dev/architecture.md", "sha256": "8edce7cfebd4d31547aebb4092bfa81b8c0637eff61c19341fa6f8045a6ae422", "size": 8313}
