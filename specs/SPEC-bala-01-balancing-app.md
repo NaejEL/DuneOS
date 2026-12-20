@@ -476,3 +476,11 @@ Verified: factory-run-20261220-041805
   - **LQR weights:** state order (p, ṗ, θ, θ̇), R = [1]. Start Q with a strong q_θ and a moderate q_θ̇, then raise q_p and q_ṗ until the position drift in S1 is met. The final values are written next to the gains (AC18).
   - **Yaw:** a separate loop, adding +w to one wheel and −w to the other, under the headroom rule of AC16. It is not part of the LQR state.
   - **Pacing:** the loop is paced by `clock_nanosleep(TIMER_ABSTIME)`, the app-side equivalent of `vTaskDelayUntil` (which apps cannot call).
+
+## Board-run findings of 2026-12-20 (orchestrator, M5Stack Core, branch at 9b871a65, `tests/board/bala-headless.yaml`)
+
+33 of 36 steps passed: `bala_safe: base zeroed` at each of the three boots, `bala: motors 0 (stop)` written through the new `/dev/klog` write, kill and stop paths, `free` 67300 B internal, boot stack peak 4320 of 5632, 0 `alloc failed` after boot. Three failures, to fix in this spec before merge:
+
+- [ ] AC39 — **`bala probe` cannot load beside the launcher.** Both probe steps end with `E duneos/loader: alloc failed: exec pool 37276 B (largest free extent 24384 B, free 24384 B)` and `bala: cannot start (Not enough space)`, exit 126, because the launcher holds the exec pool. Decide and apply the right fix, in this order of preference: make `bala` smaller (37 KB of code is large for this app: check what the SDK pieces pull in, `-Os`, the simulator or model code that must not be in the device image, unused UI); if it still cannot fit beside the launcher, the app is launched the way the board's RAM allows and the script follows that (e.g. `stop launcher` before `bala probe`, documented in the app's docs). The probe steps pass on the board.
+- [ ] AC40 — **`/tmp/bala.txt` is empty** 5 s after `run -b bala` (launcher stopped, motors off), so step H3 fails (`motors=off`, `overruns`, `i2c_err`, `dt_max_us` patterns). Find why (not written, written then truncated, tmpfs chunk rule of the ADR 034 addendum, write period, file opened before the first record) and fix it; the H3 patterns match on the board.
+- [ ] AC41 — The whole `tests/board/bala-headless.yaml` passes on the M5Stack Core (`--port /dev/ttyUSB0`), motors never enabled. The orchestrator runs it; the Builder cannot.
