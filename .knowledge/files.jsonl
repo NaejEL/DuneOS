@@ -10,7 +10,7 @@
 {"lang": "other", "lines": 21, "path": "LICENSES/Zlib.txt", "sha256": "b03c007c5378f0a9c63e4b4a2564ed9282317fe13e22c85218d0b117bf39c67d", "size": 866}
 {"lang": "other", "lines": 95, "path": "NOTICE", "sha256": "97ae9f0564b47486fb5993592b814f62496a8c6fda73c4c66590ad5c8c9751b2", "size": 5224}
 {"lang": "markdown", "lines": 124, "path": "README.md", "sha256": "a2adc0bbb318903c56bc914a98fd2a8510b4bd81de6793a92b53682a71453973", "size": 10060}
-{"lang": "markdown", "lines": 721, "path": "ROADMAP.md", "sha256": "27bc9af441a773ac76a89971613bc0133ec60f26bca25891232a1cbead2b04cd", "size": 105733}
+{"lang": "markdown", "lines": 721, "path": "ROADMAP.md", "sha256": "33e5514db29b2eaf0e4c920443e3d3d3b87119a2da0f1ee762f337eb218d4572", "size": 106873}
 {"lang": "cpp", "lines": 33, "path": "apps/system/bala_safe/bala_safe.c", "sha256": "babd74dbbabd8fbb81abe49ff6d89e475e9f2b10ebf21b02409b9bd1149fd3b9", "size": 901}
 {"lang": "cpp", "lines": 41, "path": "apps/system/bala_safe/bala_safe_core.c", "sha256": "183c9582328fe9375f499d65a43d23355dacefe8228752364e4ca84ae7b4770d", "size": 855}
 {"lang": "cpp", "lines": 23, "path": "apps/system/bala_safe/bala_safe_core.h", "sha256": "75defb177c42a3d35a9951fc08b641bf4b04f283f3ba2c5d2a463f721880d0e8", "size": 931}
@@ -479,7 +479,7 @@
 {"lang": "other", "lines": 5, "path": "boards/m5stack-cardputer/etc/wifi/known.yaml.example", "sha256": "9586320188a4cbe78903bd8d613a22a62e5e77269e16bf59ac7ea25172a3eec5", "size": 200}
 {"lang": "other", "lines": 8, "path": "boards/m5stack-cardputer/etc/wifi_daemon/config.yaml.example", "sha256": "1571834e8404c64cfa0daadc8d3f2b37ac7ca04b3258af370364be30e7c2da9b", "size": 342}
 {"lang": "yaml", "lines": 11, "path": "boards/m5stack-cardputer/init.yaml", "sha256": "a7298799d34776858b2dfc653e8cd8fc8e0ae22f6fba7a07fa6adb473284580c", "size": 303}
-{"lang": "yaml", "lines": 128, "path": "boards/m5stack-cardputer/ram_budget.yaml", "sha256": "dd65c201494dd0707a277dfe894913c4dc111f14278df6411d4d16a70874020c", "size": 10452}
+{"lang": "yaml", "lines": 128, "path": "boards/m5stack-cardputer/ram_budget.yaml", "sha256": "b1bb0c01263ef6b3a2aa6b5c6f3b797704aa24ac22208a32c51e8f044a0c7ca4", "size": 10756}
 {"lang": "yaml", "lines": 134, "path": "boards/m5stack-core/board.yaml", "sha256": "fa80da81c397fb3d3b5ee584541b035bf51ac535ab479ec66579575d1d705930", "size": 4110}
 {"lang": "yaml", "lines": 11, "path": "boards/m5stack-core/init.yaml", "sha256": "07852ef884f0d03ea54b907191d4a4424f625f7235a6eb8998e902857849aa78", "size": 303}
 {"lang": "yaml", "lines": 128, "path": "boards/m5stack-core/ram_budget.yaml", "sha256": "44b3099de69e6731182598684d7dc9a31ec4cbe4816c25d0c87e264dc4fcf0ec", "size": 10119}
@@ -956,7 +956,7 @@
 {"lang": "yaml", "lines": 78, "path": "profiles/t-embed-release/profile.yaml", "sha256": "f1f50cbcfe1e27427c06437edd33209efab00202d0c0c73dbf73495dab743fdc", "size": 1391}
 {"lang": "markdown", "lines": 75, "path": "project/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
 {"lang": "markdown", "lines": 252, "path": "project/legacy-audit.md", "sha256": "8f9ef0c66880d068f574f738a66d05394468e35fe0b3433e59db6e71fd3e27f3", "size": 32059}
-{"lang": "markdown", "lines": 294, "path": "project/net-ram-ledger.md", "sha256": "6b20f5570044c175ea6bb341cd58ad0416de83bd0ca0d8357a3fcffa7b330956", "size": 26262}
+{"lang": "markdown", "lines": 313, "path": "project/net-ram-ledger.md", "sha256": "90a23144133675d58fcd87d028c0a5c53fd83edfabbbdae8ed56471fc4b2d8f5", "size": 27933}
 {"lang": "markdown", "lines": 246, "path": "project/port-inventory.md", "sha256": "78993dede9b8f3b2f374ba0af663225fe844b64b2267578d67d6c9303cd4021c", "size": 23252}
 {"lang": "markdown", "lines": 294, "path": "project/psram-app-exec-study.md", "sha256": "9f065e52ed532b64e6b44cdeabe44d41385c956c8d269484f3e06cf73e292dfb", "size": 22289}
 {"lang": "markdown", "lines": 559, "path": "project/roadmap-archive.md", "sha256": "e1ed0549e8775df1d214a40970241050fd54d58e98ba2d06295ba8349b7d95fe", "size": 48173}

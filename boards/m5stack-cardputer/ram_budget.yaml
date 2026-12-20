@@ -94,12 +94,12 @@ network:
       dram: { value: 0, source: estimate, date: 2026-12-20, basis: "the kernel side of one httpd connection is the tcp_connection per-unit figure; the buffers are in the app's own pool" }
   modes:
     sta:
-      internal_bytes: { value: 41100, source: measured, date: 2026-12-15, commit: "222c9337", note: "cardputer-default, `iw scan` started the driver: INTERNAL free 80844 -> 39744; not re-isolated in RAM-03, whose run measured idle 119080 -> 60684 with wifi_daemon resident (58396 B, daemon included)" }
+      internal_bytes: { value: 41304, source: measured, date: 2026-12-20, commit: "5937e080", note: "cardputer-full, tests/board/net_ram_baseline.yaml point 1 -> 2: INTERNAL free 113420 -> 72116, wifi_daemon resident and associated to the peer's open AP; the permanent part was already taken by an earlier bring-up of this boot" }
       internal_largest_after: { value: 31744, source: measured, date: 2026-12-16, commit: "e2ae6b1c", note: "cardputer-full, WiFi up, also after launcher stop/start" }
     ap:
-      internal_bytes: { value: 57484, source: estimate, date: 2026-12-20, basis: "sta 41100 B (measured) + the provisional AP increment WIFI_AP_MIN_FREE_INTERNAL 16384 B of drv_wifi.c; no soft-AP run has been recorded on this board" }
+      internal_bytes: { value: 54324, source: measured, date: 2026-12-20, commit: "5937e080", note: "cardputer-full, net_ram_baseline.yaml point 1 -> 3: 113420 -> 59096, soft-AP up after `iw disconnect`, wifi_daemon and ap_smoke resident" }
     apsta:
-      internal_bytes: { value: 57484, source: estimate, date: 2026-12-20, basis: "sta 41100 B (measured) + the provisional AP increment WIFI_AP_MIN_FREE_INTERNAL 16384 B of drv_wifi.c; no soft-AP run has been recorded on this board" }
+      internal_bytes: { value: 54400, source: measured, date: 2026-12-20, commit: "5937e080", note: "cardputer-full, net_ram_baseline.yaml point 1 -> 4: 113420 -> 59020, soft-AP up and the station associated again; ap_smoke started while the station is associated exits with code 1 (the repeat cycles)" }
   per_unit:
     udp_socket: { value: 384, source: estimate, date: 2026-12-20, basis: "lwIP netconn + UDP pcb + two mailboxes, about 100 + 70 + 2 x 6 x 4 B and the sys_mbox/sys_sem objects; calibrate with the probe build" }
     tcp_socket: { value: 512, source: estimate, date: 2026-12-20, basis: "lwIP netconn + TCP pcb + three mailboxes (accept 6, recv 6), about 100 + 200 + mailboxes; calibrate with the probe build" }
@@ -107,8 +107,8 @@ network:
     ap_station: { value: 2048, source: estimate, date: 2026-12-20, basis: "one hostap station entry, its DHCP lease and one set of PTK/GTK keys, rounded up" }
     in_flight: { value: 25600, source: computed, date: 2026-12-20, commit: "96e9f731", note: "ESP_WIFI_DYNAMIC_RX_BUFFER_NUM 8 + DYNAMIC_TX_BUFFER_NUM 8, 1600 B each, the most the radio can hold while traffic flows (sdkconfig.defaults:80-120)" }
   permanent:
-    lwip_tcpip_thread: { value: 4024, source: measured, date: 2026-12-20, commit: "ecb4eb1f", note: "the lwIP start row of the netmem record on cardputer-full: the TCP/IP thread has no stop in lwIP, so it stays once started" }
-    nvs_and_event_loop: { value: 1024, source: estimate, date: 2026-12-20, basis: "a placeholder bound for NVS init plus the default event loop (its task and queue), kept after the driver is released because other services may use them; unmeasured, the NET-RAM-02 board run measures it" }
+    lwip_tcpip_thread: { value: 4016, source: measured, date: 2026-12-20, commit: "5937e080", note: "the lwip start row of the netmem record (75552 -> 71536) on the first bring-up of the boot; +0 on every later one" }
+    nvs_and_event_loop: { value: 5292, source: measured, date: 2026-12-20, commit: "5937e080", note: "the first driver init row of the boot costs 31936 B, every later one 26644 B: 5292 B are taken once and kept after deinit (NVS, the default event loop, esp_netif). Beside it, 3364 B of the 12672 B a full stop leaves against a fresh boot (132244 -> 119572 after stop and the /tmp files removed) are not attributed; each later cycle loses about 100 B (111364, 111244, 111148, 111048 after stop)" }
   psram:
     wifi_blob: { value: "no", source: computed, date: 2026-12-20, commit: "96e9f731", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }
     esp_wifi: { value: "no", source: computed, date: 2026-12-20, commit: "96e9f731", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }

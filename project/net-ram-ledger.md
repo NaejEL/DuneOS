@@ -118,9 +118,9 @@ date and commit.
 | lilygo-t-embed-cc1101 | sta | 51164 | 53248 | - | - | measured | 2026-12-16 | bffeb6ff |
 | lilygo-t-embed-cc1101 | ap | 67548 | - | - | - | estimate | 2026-12-20 | sta 51164 B (measured) + the provisional AP increment WIFI_AP_MIN_FREE_INTERNAL 16384 B of drv_wifi.c; no soft-AP run has been recorded on this board |
 | lilygo-t-embed-cc1101 | apsta | 67548 | - | - | - | estimate | 2026-12-20 | sta 51164 B (measured) + the provisional AP increment WIFI_AP_MIN_FREE_INTERNAL 16384 B of drv_wifi.c; no soft-AP run has been recorded on this board |
-| m5stack-cardputer | sta | 41100 | 31744 | 36052 | 5048 | measured | 2026-12-15 | 222c9337 |
-| m5stack-cardputer | ap | 57484 | - | 52436 | 5048 | estimate | 2026-12-20 | sta 41100 B (measured) + the provisional AP increment WIFI_AP_MIN_FREE_INTERNAL 16384 B of drv_wifi.c; no soft-AP run has been recorded on this board |
-| m5stack-cardputer | apsta | 57484 | - | 52436 | 5048 | estimate | 2026-12-20 | sta 41100 B (measured) + the provisional AP increment WIFI_AP_MIN_FREE_INTERNAL 16384 B of drv_wifi.c; no soft-AP run has been recorded on this board |
+| m5stack-cardputer | sta | 41304 | 31744 | 31996 | 9308 | measured | 2026-12-20 | 5937e080 |
+| m5stack-cardputer | ap | 54324 | - | 45016 | 9308 | measured | 2026-12-20 | 5937e080 |
+| m5stack-cardputer | apsta | 54400 | - | 45092 | 9308 | measured | 2026-12-20 | 5937e080 |
 | m5stack-core | sta | 46080 | - | 41032 | 5048 | estimate | 2026-12-20 | about 45 KiB for WiFi plus lwIP, the figure of the WIFI-AP-01 spec and the comment of drv_wifi.c; ADR 030 says 70 KiB. Not measured on this board |
 | m5stack-core | ap | 50176 | - | 45128 | 5048 | estimate | 2026-12-20 | the caller's reading: ~67.5 KB idle minus ~18.5 KB with the soft-AP up = ~49 KB, which includes the driver's own bring-up; not recorded by a run of this repository |
 | m5stack-core | apsta | 50176 | - | 45128 | 5048 | estimate | 2026-12-20 | the caller's reading: ~67.5 KB idle minus ~18.5 KB with the soft-AP up = ~49 KB, which includes the driver's own bring-up; not recorded by a run of this repository |
@@ -129,8 +129,8 @@ date and commit.
 
 | Board | Part | Bytes | Source | Date | Commit or basis |
 | --- | --- | --- | --- | --- | --- |
-| m5stack-cardputer | lwip_tcpip_thread | 4024 | measured | 2026-12-20 | ecb4eb1f |
-| m5stack-cardputer | nvs_and_event_loop | 1024 | estimate | 2026-12-20 | a placeholder bound for NVS init plus the default event loop (its task and queue), kept after the driver is released because other services may use them; unmeasured, the NET-RAM-02 board run measures it |
+| m5stack-cardputer | lwip_tcpip_thread | 4016 | measured | 2026-12-20 | 5937e080 |
+| m5stack-cardputer | nvs_and_event_loop | 5292 | measured | 2026-12-20 | 5937e080 |
 | m5stack-core | lwip_tcpip_thread | 4024 | estimate | 2026-12-20 | the CardPuter measured lwIP start row (4024 B, ecb4eb1f): same lwIP and same thread stack; the NET-RAM-02 board run measures this board |
 | m5stack-core | nvs_and_event_loop | 1024 | estimate | 2026-12-20 | a placeholder bound for NVS init plus the default event loop (its task and queue), kept after the driver is released because other services may use them; unmeasured, the NET-RAM-02 board run measures it |
 
@@ -238,10 +238,29 @@ minus free in the mode.
 
 | Board | Mode | DuneOS cost | Stock cost | DuneOS largest | Stock largest | Returned: DuneOS | Returned: stock |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| m5stack-cardputer | sta | pending board run | pending board run | | | | |
-| m5stack-cardputer | ap | pending board run | pending board run | | | | |
-| m5stack-core | sta | pending board run | pending board run | | | | |
-| m5stack-core | ap | pending board run | pending board run | | | | |
+| m5stack-cardputer | sta | 41304 (wifi_daemon included; first bring-up of the boot: 38232 in the netmem rows) | pending board run | 31744 | pending board run | 111364 after stop (12672 below a fresh boot of 132244 with the /tmp files removed) | pending board run |
+| m5stack-cardputer | ap | 54324 (wifi_daemon and ap_smoke included) | pending board run | 31744 | pending board run | as sta | pending board run |
+| m5stack-core | sta | not reached: `wifi init deferred: internal RAM tight` (36028-52148 B free, 23552-36864 B largest with wifi_daemon resident) | 38112 | not reached | 110592 | not reached | 26500 of 38112 (deinit leaves 11612 below boot) |
+| m5stack-core | ap | not reached: `ap_smoke` exits with code 1, the driver never starts | 39596 | not reached | 110592 | not reached | 27956 of 39596 (deinit leaves 11640 below boot) |
+
+Board run of 2026-12-20, `origin/main` 5937e080 (stock: `tools/netref` with the same lwIP, WiFi and netif
+Kconfig lines). Stock M5Stack Core, internal free and largest at its five points:
+
+| Mode | boot | after `esp_netif_init` | after `esp_wifi_init` | link up | after stop and deinit |
+| --- | --- | --- | --- | --- | --- |
+| sta (joined the open `net-ram-peer`) | 279136 / 147456 | 268960 / 139264 | 243388 / 114688 | 241024 / 110592 | 267524 / 110592 |
+| ap (open `net-ram-ref`) | 279136 / 147456 | 268960 / 139264 | 243304 / 114688 | 239540 / 110592 | 267496 / 110592 |
+
+On the same board DuneOS (`m5stack-core-netram`) boots to 61892 B free, and with `wifi_daemon` resident
+(12612 B for the daemon, 8208 B for the files it publishes in `/tmp`) the driver refuses to start below its
+bring-up watermark, so no DuneOS mode figure exists on the M5 yet: the comparison there is between a stack
+that runs and one that does not fit. Attribution on the stock side: `esp_netif_init` 10176 B, `esp_wifi_init`
+25572 B (sta) / 25656 B (ap), the link 2364 B (sta) / 3764 B (ap); after deinit, 11612 B stay (the netif
+layer and the lwIP thread, which have no stop). On the CardPuter the DuneOS netmem rows of the first
+bring-up are driver init 31936 B, lwIP start 4016 B, attach 532 B, associated 1748 B (38232 B), and a
+full stop returns all of it but 9308 B measured permanent and 3364 B not attributed. The CardPuter stock
+reference is pending: the board stayed in its ROM loader after the run (a reset by hand is needed) and
+its stock build had been left by an earlier worktree, so it did not run.
 
 ## M5 Core idle regression, attributed
 
