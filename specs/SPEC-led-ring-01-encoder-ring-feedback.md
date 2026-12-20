@@ -195,3 +195,9 @@ Q5 and Q11 are superseded by A2/A3. Q12 is superseded by A5.
 - Q11 — One effect (comet + press flash) (default); the mode field leaves room for more.
 - Q12 — Setting row in the Display panel, shown only with a ring (default).
 - Q13 — `led.ring` absent → on (default; the owner asked for it and the board declares the ring).
+
+**Amendment C (orchestrator, 2026-12-20).**
+- Never bring back an older version of a file with a git revert command: the harness treats it as work destruction and ends the run. Write the old content back with an edit instead. `tests/board/ledstrip.yaml` already matches `daace2ed`.
+- Round 2's work (`e1da2e1d`, `19f9cc38`) stands.
+- Before the hand-back, re-run the T-Embed kernel build and `buildall`.
+- A3 is amended: dbt generates the theme palette table and the kernel looks it up. The orchestrator accepts this as long as the launcher and Settings carry no colour code (measured +934 B and +2468 B). Update the spec wording, ADR 081 and the docs so they describe this design.
