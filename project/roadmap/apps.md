@@ -1,6 +1,6 @@
 # Roadmap — the pocket multitool and the app collection
 
-Sections 6bis and 6ter (app layer) of the former single-file `ROADMAP.md`, moved verbatim by ROADMAP-SPLIT-01. The headings stay in [`ROADMAP.md`](../../ROADMAP.md) as stubs.
+Sections 6bis and 6ter (app layer) of the former single-file `ROADMAP.md`, moved verbatim by ROADMAP-SPLIT-01. The front page [`ROADMAP.md`](../../ROADMAP.md) links here.
 
 ## 6bis. The pocket multitool — Flipper-class firmware on the T-Embed 🟣 MILESTONE
 
@@ -241,6 +241,16 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
 
 ### Infrastructure, in dependency order
 
+- [~] **APP-DATA-01 — One data directory per app, in flash or on the SD, looked up SD first.**
+  ([spec](../../specs/SPEC-app-data-01-app-data-in-flash-or-sd.md), [ADR 080](../../docs/adr/080-per-app-data-directories.md)),
+  ABI unchanged. `data:` in `duneos.yaml` installs an app's files under `share/<app>/`: in the sysbin for an
+  `apps_flash` app (the only place on a card-less board), on the SD for an `apps_sd` app or a flash app in the
+  profile's new `data_on_sd`. libdune's `duneos_share_path()`/`duneos_share_dir()` (and the `DUNEOS_SHARE_*`
+  macros, with the app name `dbt build` defines) look a file up SD first, then flash. The sysbin size gate counts
+  the data, the deploy manifest records which app owns each file and removes what a redeploy stops shipping, and a
+  test refuses assets compiled into an app. `i2cscope` is migrated (`/sd/i2cscope/` becomes
+  `/sd/share/i2cscope/`); BALA-02 ships its page through `data:`. Delivered on the host, dbt and build gates; board
+  runs open (§6 "Pending board runs").
 - [x] **CTRL-01 — Daemon control-plane ADR** ([ADR 044](../../docs/adr/044-daemon-control-plane.md)). [detail](../roadmap-archive.md#r-021)
 - [ ] **REQ-01 — Manifest `requires:` and an incompatibility warning.** ADR-worthy; it rests on
   [ADR 006](../../docs/adr/006-manifest-extensibility.md) (unknown manifest fields are ignored, so older

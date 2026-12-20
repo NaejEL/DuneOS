@@ -73,6 +73,10 @@ $ iw scan
 $ stop wifi_daemon
 ```
 
+`iw join --temp <ssid>` joins an open network through the daemon without saving it: nothing is remembered, and the daemon does not retry it after a failure or a lost link. It refuses a network the last scan shows as secured. `iw join <ssid> <password>` still saves the network.
+
+`ifconfig wlan0 down` (or `ap0 down`) takes the interface down by hand and `ifconfig wlan0 up` brings it back; while it is down, scans and joins fail and the daemon does not reconnect. When nothing needs the radio any more, WiFi gives back its memory.
+
 `ps` lists a background app and `stop <name>` ends it. What a background app prints is **dropped**: it
 never reaches the shell's line, and it is not sent to the kernel log either. Arguments are handed over
 through `/tmp/.exec_args`, which is one shared file, so a background app must read them at startup; a

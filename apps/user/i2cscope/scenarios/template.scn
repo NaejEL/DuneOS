@@ -1,4 +1,4 @@
-# i2cscope scenario template — copy to /sd/i2cscope/<name>.scn and edit.
+# i2cscope scenario template — copy to /sd/share/i2cscope/<name>.scn and edit.
 #
 # Header:
 #   name <free text shown in the title>

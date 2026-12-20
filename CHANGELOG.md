@@ -7,17 +7,24 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Changed
+
+- The README lists every board that has a profile and marks the two the web flasher offers; the tagline now names ESP32-S3, ESP32 and ESP32-P4.
+
 ### Removed
 
 - The retired radio apps `ir_read`, `ir_remote`, `nfc_read`, `subghz_replay` and `subghz_scan` are gone, with their profile lines and icon rows; `infrared`, `nfc` and `subghz` replace them.
 
 ### Changed
 
+- APP-DATA-01: `data:` in `duneos.yaml` now installs an app's files under `share/<app>/`, in the sysbin for an app in `apps_flash` and on the SD for an app in `apps_sd`; the old `dst` forms (absolute, `sd/...`, the app's own name) are refused with a message naming the new meaning. `i2cscope`'s scenarios moved from `/sd/i2cscope/` to `/sd/share/i2cscope/` (a `.scn` of your own in the old folder is not read any more: move it by hand once).
 - SD-FAST-01: every card read is one transaction shorter. ESP-IDF follows each read with a status command whose answer it uses only to explain a failed read; the kernel now answers it for the task that just read successfully, without sending it to the card (0.5 ms of about 2.5 ms per single-sector read). A CardPuter launcher move is 8-16 ms faster, and every app load, file read and icon open gains the same share. No ABI change.
 - LAUNCHER-SPEED-01: a launcher move on the CardPuter is about 28 ms faster (apps screen 181 to 153 ms per move, steady state). `gfx_text` sends up to four glyphs of a row as one rectangle instead of one SPI transaction per glyph (every app that draws text), and the launcher rewrites only the "n/N" field of its bottom bar on a move instead of the whole bar. The icon opens (about 19 ms each, 7 single-sector card commands) are the remaining cost. Every app grows by about 170 B of code and `gfx_text` uses 0.5 KB more stack. No ABI change.
 
 ### Added
 
+- NET-RAM-02: WiFi gives its memory back. The driver keeps a table of holders and, when the last one exits or an interface is taken down, cancels a connect in flight, stops and de-initialises the radio and detaches `wlan0`; the next call brings it back (a hosted radio stays up and says so once). `SIOCSIFFLAGS` now carries `IFF_UP` (`ifconfig <if> up|down`, `NET_ADMIN`; `lo` refuses with `EPERM`) and scan, survey, connect and AP start answer `ENETDOWN` while an interface is down. `iw join --temp <ssid>` joins an open network without saving it. The network ledger gains a permanent part (lwIP's TCP/IP thread, NVS and the event loop) and a returned-on-teardown column; the probe build publishes `/tmp/state/lwipstats`; `dbt` tooling for the stock ESP-IDF comparison lives in `tools/netref`. No ABI change.
+- APP-DATA-01: one data directory per app. libdune's `duneos_share_path()` and `duneos_share_dir()` (and the `DUNEOS_SHARE_PATH`/`DUNEOS_SHARE_DIR` macros, which pass the app's own name) find a shipped file in `/sd/share/<app>/` first and `/share/<app>/` after, with no kernel export and no ABI change; `data:` accepts `$SDK/` and `$ROOT/` sources and sub-directories; a profile key `data_on_sd` sends a flash app's data to the card; `dbt system size` counts the data in the sysbin gate and prints each app's share; redeploying an app removes the data files it no longer ships; a test refuses assets compiled into an app; `test_share` is the board-run probe. [ADR 080](docs/adr/080-per-app-data-directories.md).
 - OSAL-05A: the OSAL has a written backend contract. ADR 050 gains eighteen numbered clauses (task delete and reclaim, suspend, priorities, ISR-safe subset, timers, critical sections, stacks, time, task-local storage, core affinity, idle and tickless), `osal.h` cites them, and `tests/host/osal_conformance_suite.c` tests them against any backend; the host backend runs it (`test_osal_conformance`). The host backend now stops a deleted task blocked in an OSAL call and parks a suspended one, and its `osal_mutex` refuses an unlock by a non-holder, as FreeRTOS does. No target change, no ABI change.
 - NET-RAM-01: a network RAM ledger. `ram_budget.yaml` gains a `network:` section (static cost from the linker map, cost per mode, per unit, floors; every figure carries its source and date) that replaces `wifi_stack`; `dbt system size` charges a profile for the modes it ships and refuses an unknown cost; `dbt ram-ledger static|table`; `free` prints a `--- network ---` table from `/tmp/state/netmem`; `dbt flash kernel --net-tune <variant>` builds sizing variants. See `docs/dev/network-memory.md`.
 - `/dev/klog` accepts writes, with the semantics of Linux's `/dev/kmsg`: one `write()` is one record, a leading `<0>`..`<7>` sets the level (default info), the record carries the writing app's name, is cut at 160 characters and is limited to 20 records per second per task (the excess is counted and reported once). No export and no ABI change.

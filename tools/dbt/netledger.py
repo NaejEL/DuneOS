@@ -25,7 +25,10 @@ FLOORS = ("internal_free", "internal_largest")
 REGIONS = ("dram", "iram")
 COMMIT_RE = re.compile(r"[0-9a-f]{7,40}")
 PSRAM_VALUES =("yes", "no", "unknown")
-SECTIONS = ("static", "modes", "per_unit", "floor", "psram")
+SECTIONS = ("static", "modes", "per_unit", "permanent", "floor", "psram")
+# What stopping WiFi cannot return (NET-RAM-02): lwIP has no way to stop its TCP/IP thread, and NVS and
+# the default event loop stay for the other services that may use them.
+PERMANENT = ("lwip_tcpip_thread", "nvs_and_event_loop")
 
 # The growth a component may show over its recorded value before `--check` fails. Beyond
 # it the PR updates network.static, which puts the cost in front of the reviewer.
@@ -103,6 +106,8 @@ def _walk(network: dict):
             yield f"modes.{mode}.{field}", fig, "bytes"
     for unit, fig in (network.get("per_unit") or {}).items():
         yield f"per_unit.{unit}", fig, "bytes"
+    for part, fig in (network.get("permanent") or {}).items():
+        yield f"permanent.{part}", fig, "bytes"
     for floor, fig in (network.get("floor") or {}).items():
         yield f"floor.{floor}", fig, "bytes"
     for comp, fig in (network.get("psram") or {}).items():
@@ -116,6 +121,7 @@ def validate_network(network, where: str = "network") -> list[str]:
     errors = [f"{where}: unknown section '{k}' (allowed: {', '.join(SECTIONS)})"
               for k in network if k not in SECTIONS]
     for section, allowed, label in (("modes", MODES, "mode"), ("per_unit", UNITS, "unit"),
+                                    ("permanent", PERMANENT, "permanent part"),
                                     ("floor", FLOORS, "floor")):
         for key in network.get(section) or {}:
             if key not in allowed:
@@ -136,6 +142,12 @@ def validate_network(network, where: str = "network") -> list[str]:
     for path, fig, kind in _walk(network):
         errors += figure_errors(fig, f"{where}.{path}", kind)
     return errors
+
+
+def permanent_total(network: dict) -> int | None:
+    """The sum of the `permanent` figures, or None when the board records none."""
+    figs = (network or {}).get("permanent") or {}
+    return sum(f["value"] for f in figs.values()) if figs else None
 
 
 def missing_components(network: dict, components: list[dict]) -> list[str]:
@@ -339,12 +351,24 @@ def render_table(budgets: dict[str, dict], components: list[dict]) -> str:
 
     rows = []
     for board in boards:
-        for mode, fields in (budgets[board]["network"].get("modes") or {}).items():
+        network = budgets[board]["network"]
+        kept = permanent_total(network)
+        for mode, fields in (network.get("modes") or {}).items():
             held, largest = fields.get("internal_bytes"), fields.get("internal_largest_after")
             first = held or largest
-            rows.append(f"| {board} | {mode} | {_cell(held)} | {_cell(largest)} | {_meta(first)} |")
-    section("Modes: internal bytes held and largest block left",
-            "| Board | Mode | Held | Largest left | Source | Date | Commit or basis |", rows)
+            returned = "-" if held is None or kept is None else str(max(held["value"] - kept, 0))
+            rows.append(f"| {board} | {mode} | {_cell(held)} | {_cell(largest)} | {returned} | "
+                        f"{'-' if kept is None else kept} | {_meta(first)} |")
+    section("Modes: internal bytes held, largest block left, returned on teardown and permanent",
+            "| Board | Mode | Held | Largest left | Returned on teardown | Permanent | Source | Date "
+            "| Commit or basis |", rows)
+
+    rows = []
+    for board in boards:
+        for part, fig in (budgets[board]["network"].get("permanent") or {}).items():
+            rows.append(f"| {board} | {part} | {_cell(fig)} | {_meta(fig)} |")
+    section("Permanent: what stopping WiFi does not return, bytes",
+            "| Board | Part | Bytes | Source | Date | Commit or basis |", rows)
 
     rows = []
     for board in boards:

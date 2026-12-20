@@ -1,0 +1,69 @@
+# APP-DATA-01 board run, one serial session. The image carries `test_share` in apps_flash with
+# `data: [{src: greeting.txt}]`, so /share/test_share/greeting.txt is in the sysbin:
+#   python3 tools/dbt.py shell script tests/board/app-data-01.yaml --usb <port> --log app-data-01.log
+# Flash section (the M5Stack Core, no card, profile m5stack-core-default): the data is listed,
+# resolved to the flash path, and a missing name answers -ENOENT with status 1.
+# SD section (the CardPuter, profile cardputer-full after `dbt system flash` and an MTP
+# `dbt system deploy`, i2cscope in apps_sd): the SD copy of a file hides the flash one until it is
+# removed. On the Core, run a copy of this file that stops before the SD section marker.
+# Step 5 of the SD run is on the PC, not here: a second `dbt system deploy` reports the i2cscope
+# data files as skipped, not resent.
+description: A data file resolved from flash, a missing one, then the SD copy overriding it and going away.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: ls /share/test_share
+    status: 0
+    expect:
+      - 'greeting\.txt'
+  - kind: run
+    command: test_share greeting.txt
+    status: 0
+    expect:
+      - '^path: /share/test_share/greeting\.txt$'
+      - '^hello from flash$'
+  - kind: run
+    command: test_share nope.txt
+    status: 1
+    expect:
+      - '^error: -2$'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: app-data-01-klog-flash.txt
+
+  # --- SD section: needs a card ---------------------------------------------------------
+  - kind: run
+    command: ls /sd/share/i2cscope
+    status: 0
+    expect:
+      - '(?i)bq27220\.scn'
+      - '(?i)template\.scn'
+  - kind: run
+    command: mkdir /sd/share/test_share
+    status: any
+  - kind: run
+    command: echo override > /sd/share/test_share/greeting.txt
+    status: 0
+  - kind: run
+    command: test_share greeting.txt
+    status: 0
+    expect:
+      - '^path: /sd/share/test_share/greeting\.txt$'
+      - '^override$'
+  - kind: run
+    command: rm /sd/share/test_share/greeting.txt
+    status: 0
+  - kind: run
+    command: test_share greeting.txt
+    status: 0
+    expect:
+      - '^path: /share/test_share/greeting\.txt$'
+      - '^hello from flash$'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: app-data-01-klog-sd.txt

@@ -200,7 +200,7 @@ The history recorded in `abi.h` shows what each bump meant:
   `if_indextoname` (permission `NET`), the permission bit `DUNEOS_PERM_NET_ADMIN`
   (`1u << 14`, checked at call time, for changing an interface, a route or a
   DHCP server) and the interface ioctls on any socket
-  descriptor: Linux's `SIOCGIFFLAGS`, `SIOCSIFFLAGS` (always `EOPNOTSUPP`),
+  descriptor: Linux's `SIOCGIFFLAGS`, `SIOCSIFFLAGS` (`IFF_UP` up or down, `NET_ADMIN`; `EPERM` on `lo`, `EOPNOTSUPP` where the link has no administrative state),
   `SIOCGIFADDR`, `SIOCSIFADDR`, `SIOCGIFNETMASK`, `SIOCSIFNETMASK`,
   `SIOCGIFMTU`, `SIOCGIFHWADDR`, `SIOCGIFINDEX`, `SIOCGIFMETRIC`,
   `SIOCSIFMETRIC`, `SIOCADDRT`, `SIOCDELRT`, and DuneOS's own `SIOCDEVPRIVATE + 0..5` (address

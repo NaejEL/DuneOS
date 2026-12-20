@@ -13,7 +13,7 @@ Open any socket and use the interface ioctls from `<duneos/net.h>` (or the Linux
 | `SIOCADDRT`, `SIOCDELRT` | set or clear the default route | `NET_ADMIN` |
 | `SIOCDEVPRIVATE + 0..5` | address method (none, DHCP, static), start or stop an interface's DHCP server, read a lease, read the default route | `NET` to read the method and the default route, `NET_ADMIN` for the rest |
 
-`SIOCSIFFLAGS` answers `EOPNOTSUPP`: a WiFi interface is brought up and down by the WiFi calls, not by a flag. Interfaces are listed with `getifaddrs`. The loopback interface `lo` is listed when the stack has one, read-only.
+`SIOCSIFFLAGS` with `IFF_UP` clear takes a WiFi interface administratively down (needs `NET_ADMIN`): the link is dropped, the interface leaves the stack, and once nothing needs the radio the driver is released; with `IFF_UP` set it comes back. While down, scan, survey, connect and access-point start answer `ENETDOWN`. `lo` answers `EPERM`, and a link driver with no administrative state answers `EOPNOTSUPP`. Interfaces are listed with `getifaddrs`. The loopback interface `lo` is listed when the stack has one, read-only.
 
 `getifaddrs`, `freeifaddrs`, `if_nametoindex` and `if_indextoname` work as on Linux; the list `getifaddrs` returns is released when the app ends if it forgets. `NET_ADMIN` is bit 14 of the manifest `permissions` and is checked at every call: an app without it gets `EPERM` and one line in `klog`.
 

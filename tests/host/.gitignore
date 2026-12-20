@@ -254,3 +254,8 @@ test_netmem_silent.out
 netmem_host.o
 test_ledstrip_stage
 ledring_theme_table.gen.h
+test_wifi_policy
+test_iw_join
+test_lwipstats
+test_share_path
+test_share_path.o

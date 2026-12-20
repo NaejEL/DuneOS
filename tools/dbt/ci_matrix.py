@@ -111,6 +111,7 @@ def _profiles(root: Path) -> dict[str, dict]:
         out[path.parent.name] = {
             "board": profile.get("board"),
             "n_apps": len(set(apps)),
+            "elect": profile.get("ci_elect", True) is not False,
         }
     return out
 
@@ -139,7 +140,7 @@ def discover(root: Path = REPO_ROOT) -> dict:
         # emitted matrix is stable across runs and machines, which a set or a
         # dict-order pick would not be.
         candidates = sorted((n for n, p in profiles.items()
-                             if p["board"] == board and p["n_apps"] >= 1),
+                             if p["board"] == board and p["n_apps"] >= 1 and p["elect"]),
                             key=lambda n: (-profiles[n]["n_apps"], n))
         if candidates:
             build_profiles.append(candidates[0])

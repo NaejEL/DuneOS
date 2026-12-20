@@ -121,3 +121,31 @@ def test_unknown_sections_modes_units_and_fields_are_refused():
     for word in ("section 'extra'", "mode 'wimax'", "unit 'udp'", "floor 'x'"):
         assert word in errors
     assert netledger.validate_network({"modes": {"sta": {"typo": {}}}})
+
+
+@pytest.mark.parametrize("board", FULL_BOARDS)
+def test_the_permanent_part_of_the_network_is_recorded_with_a_well_formed_figure_each(board):
+    """NET-RAM-02 AC6: what teardown cannot return is named apart from what it returns."""
+    network = _budgets()[board]["network"]
+    permanent = network["permanent"]
+    assert "lwip_tcpip_thread" in permanent
+    assert set(permanent) <= set(netledger.PERMANENT)
+    assert netledger.validate_network({"permanent": permanent}) == []
+    assert netledger.permanent_total(network) == sum(f["value"] for f in permanent.values())
+
+
+def test_a_permanent_part_that_is_unnamed_or_unsourced_is_refused():
+    errors = "\n".join(netledger.validate_network({
+        "permanent": {"lwip_tcpip_thread": {"value": 10, "source": "measured", "date": "2026-12-20"},
+                      "tcp_stack": {"value": 5, "source": "estimate", "date": "2026-12-20", "basis": "x"}}}))
+    assert "network.permanent.lwip_tcpip_thread: no commit" in errors
+    assert "unknown permanent part 'tcp_stack'" in errors
+    assert netledger.permanent_total({}) is None
+
+
+def test_the_table_carries_the_returned_and_the_permanent_columns():
+    table = netledger.render_table(_budgets(), _components())
+    assert "Returned on teardown" in table and "Permanent" in table
+    sta = next(line for line in table.splitlines() if line.startswith("| m5stack-cardputer | sta |"))
+    assert "| 41304 |" in sta and f"| {41304 - 9308} | 9308 |" in sta
+    assert "Permanent: what stopping WiFi does not return" in table

@@ -1192,6 +1192,107 @@ static void test_dhcps_lease_errnos(void)
     CHECK_INT(netdev_dhcps_lease(H_eth, mac, NULL), -EINVAL);
 }
 
+
+/* ---- NET-RAM-02: a detached or administratively down interface ------------------------------- */
+
+static int g_hook_up = -1, g_hook_calls, g_hook_rc;
+
+static int admin_hook(void *ctx, bool up)
+{
+    (void)ctx;
+    g_hook_calls++;
+    g_hook_up = up;
+    return g_hook_rc;
+}
+
+static void test_a_detached_interface_leaves_the_stack_and_comes_back(void)
+{
+    quiesce();
+    int lo = netdev_find("lo");
+    CHECK(info_of(H_wlan).flags & DUNEOS_IFF_UP);
+
+    int removes = lwip_sim.removes, adds = lwip_sim.adds;
+    CHECK_INT(netdev_set_attached(H_wlan, false), 0);
+    CHECK_INT(lwip_sim.removes, removes + 1);
+    CHECK((info_of(H_wlan).flags & DUNEOS_IFF_UP) == 0);
+    CHECK_INT(info_of(lo).flags, DUNEOS_IFF_UP | DUNEOS_IFF_RUNNING | DUNEOS_IFF_LOOPBACK);
+    CHECK(netdev_find("wlan0") >= 0);
+    CHECK_INT(netdev_rx(H_wlan, (const uint8_t *)"x", 1), -ENETDOWN);
+
+    CHECK_INT(netdev_set_attached(H_wlan, true), 0);
+    CHECK_INT(lwip_sim.adds, adds + 1);
+    CHECK(info_of(H_wlan).flags & DUNEOS_IFF_UP);
+    CHECK_INT(netdev_set_attached(lo, false), -EOPNOTSUPP);
+
+    CHECK_INT(netdev_set_carrier(H_ap, true), 0);
+    CHECK(info_of(H_ap).flags & DUNEOS_IFF_UP);
+    removes = lwip_sim.removes;
+    adds = lwip_sim.adds;
+    CHECK_INT(netdev_set_attached(H_ap, false), 0);
+    CHECK_INT(lwip_sim.removes, removes + 1);
+    CHECK((info_of(H_ap).flags & DUNEOS_IFF_UP) == 0);
+    CHECK(netdev_find("ap0") >= 0);
+    CHECK_INT(info_of(lo).flags, DUNEOS_IFF_UP | DUNEOS_IFF_RUNNING | DUNEOS_IFF_LOOPBACK);
+
+    CHECK_INT(netdev_set_attached(H_ap, true), 0);
+    CHECK_INT(lwip_sim.adds, adds + 1);
+    CHECK(info_of(H_ap).flags & DUNEOS_IFF_UP);
+    CHECK_INT(netdev_set_carrier(H_ap, false), 0);
+}
+
+static void test_administrative_down_goes_through_the_link_drivers_hook(void)
+{
+    quiesce();
+    int lo = netdev_find("lo");
+
+    CHECK_INT(netdev_set_admin(lo, false), -EPERM);
+    CHECK_INT(netdev_set_admin(H_eth, false), -EOPNOTSUPP);
+    CHECK(info_of(H_eth).flags & DUNEOS_IFF_UP);
+
+    CHECK_INT(netdev_set_admin_hook(H_wlan, admin_hook, NULL), 0);
+    g_hook_calls = 0;
+    CHECK_INT(netdev_set_admin(H_wlan, false), 0);
+    CHECK_INT(g_hook_calls, 1);
+    CHECK_INT(g_hook_up, 0);
+    CHECK((info_of(H_wlan).flags & DUNEOS_IFF_UP) == 0);
+
+    CHECK_INT(netdev_set_attached(H_wlan, false), 0);
+    CHECK_INT(netdev_set_attached(H_wlan, true), 0);
+    CHECK((info_of(H_wlan).flags & DUNEOS_IFF_UP) == 0);
+
+    CHECK_INT(netdev_set_admin(H_wlan, true), 0);
+    CHECK_INT(g_hook_up, 1);
+    CHECK(info_of(H_wlan).flags & DUNEOS_IFF_UP);
+
+    g_hook_rc = -EBUSY;
+    CHECK_INT(netdev_set_admin(H_wlan, false), -EBUSY);
+    CHECK(info_of(H_wlan).flags & DUNEOS_IFF_UP);
+    g_hook_rc = 0;
+    CHECK_INT(netdev_set_admin_hook(H_wlan, NULL, NULL), 0);
+}
+
+static void test_the_flags_ioctl_clears_and_sets_up_through_the_registry(void)
+{
+    quiesce();
+    CHECK_INT(netdev_set_admin_hook(H_wlan, admin_hook, NULL), 0);
+    struct duneos_ifreq r;
+    memset(&r, 0, sizeof(r));
+    memcpy(r.ifr_name, "wlan0", 6);
+    r.u.flags = 0;
+    CHECK_INT(netdev_ioctl(DUNEOS_SIOCSIFFLAGS, &r), 0);
+    CHECK_INT(netdev_ioctl(DUNEOS_SIOCGIFFLAGS, &r), 0);
+    CHECK((r.u.flags & DUNEOS_IFF_UP) == 0);
+    r.u.flags = DUNEOS_IFF_UP;
+    CHECK_INT(netdev_ioctl(DUNEOS_SIOCSIFFLAGS, &r), 0);
+    CHECK_INT(netdev_ioctl(DUNEOS_SIOCGIFFLAGS, &r), 0);
+    CHECK(r.u.flags & DUNEOS_IFF_UP);
+
+    memset(&r, 0, sizeof(r));
+    memcpy(r.ifr_name, "lo", 3);
+    CHECK_INT(netdev_ioctl(DUNEOS_SIOCSIFFLAGS, &r), -EPERM);
+    CHECK_INT(netdev_set_admin_hook(H_wlan, NULL, NULL), 0);
+}
+
 int main(void)
 {
     test_wait_with_no_interface();
@@ -1221,5 +1322,8 @@ int main(void)
     test_delete_route_names_only_the_administrators_gateway();
     test_a_new_lease_whose_router_is_the_administrators_gateway_forgets_the_old_router();
     test_dhcps_lease_errnos();
+    test_a_detached_interface_leaves_the_stack_and_comes_back();
+    test_administrative_down_goes_through_the_link_drivers_hook();
+    test_the_flags_ioctl_clears_and_sets_up_through_the_registry();
     return t_report("test_netdev");
 }

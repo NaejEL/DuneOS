@@ -187,6 +187,16 @@ int hal_wifi_stop(void)
     return 0;
 }
 
+int hal_wifi_deinit(void)
+{
+    esp_err_t err = esp_wifi_stop();
+    if (err != ESP_OK && err != ESP_ERR_WIFI_NOT_INIT) return errno_of(err);
+
+    err = esp_wifi_deinit();
+    if (err != ESP_OK && err != ESP_ERR_WIFI_NOT_INIT) return errno_of(err);
+    return 0;
+}
+
 int hal_wifi_get_mac(uint8_t mac[6])
 {
     if (!mac) return -EINVAL;

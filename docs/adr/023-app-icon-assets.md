@@ -158,6 +158,12 @@ attempt, keeps this to one attempt per boot and theme, so a refused handoff cann
 when any image failed or any app was unreadable; its heap pool is sized from its
 buffers (26624 B) rather than the former 32768.
 
+## Addendum — APP-DATA-01: the same search order for app data (2026-12-20)
+
+Icons are one case of shared data under `share/`, looked up SD first, then flash. An app's own
+files follow the same order in `share/<app>/`: [ADR 080](080-per-app-data-directories.md). The
+icon pipelines and caches are unchanged.
+
 ## Addendum — ICONS-PACK-01: one pack per theme (2026-12-18)
 
 A carousel move opened about 7.5 files on the card (about 18 ms each, 251 ms a move). `dbt

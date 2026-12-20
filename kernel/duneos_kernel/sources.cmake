@@ -234,6 +234,12 @@ else()
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/netdev_nosocket.c")
 endif()
 
+# NET-RAM-02: the network counters as a file, calibration build only.
+if(CONFIG_DUNEOS_DRV_WIFI AND NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "" AND NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "0")
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/lwipstats.c")
+    set(DUNEOS_NET_COUNTERS ON)
+endif()
+
 # PORT-P4-10 (ADR 076): /dev/companion<N>, the firmware facts and update transport of the
 # chips beside the main one. companion_core.c is the protocol, host-tested.
 if(CONFIG_DUNEOS_DRV_COMPANION)
