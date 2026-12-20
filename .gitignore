@@ -79,6 +79,7 @@ factory-logs/
 pytest-report.xml
 .harness/runs/
 .harness/tmp/
+.harness/tmp-*
 site/
 .docs-venv/
 apps/user/launcher/.harness/

@@ -246,7 +246,7 @@ board run on 2026-12-14. Left: the board runs of TLSF-01 (every task of a pooled
 included, allocates from the app's pool).
 
 **This table lists open items only.** A phase absent from it is not unknown — it is done. The full
-phase status, the ones below plus every closed one, lives in [`ROADMAP.md`](ROADMAP.md), which also
+phase status, the ones below plus every closed one, lives in [`ROADMAP.md`](ROADMAP.md) and [`project/roadmap/`](project/roadmap/), which also
 tracks the open rows of the legacy-audit debt (LEG-01…LEG-41) in its section 5; the full record is
 [`project/legacy-audit.md`](project/legacy-audit.md).
 
@@ -355,6 +355,6 @@ tracks the open rows of the legacy-audit debt (LEG-01…LEG-41) in its section 5
 
 - **Architecture Decision Records** — [`docs/adr/`](docs/adr/) (**76** ADRs, 000 to 066, 068, 071, 072 and 074 to 079, as of 2026-12). Authoritative for design intent. Note ADRs 025-038 describe delivered work that no roadmap phase accounts for; the gap is recorded in `ROADMAP.md`, not resolved.
 - **Unscheduled ideas** — [`docs/backlog.md`](docs/backlog.md)
-- **Roadmap** — [`ROADMAP.md`](ROADMAP.md). Phases (delivered and next) plus the open rows of the 2026-09 legacy-audit debt; the full record (LEG-01…LEG-41) is [`project/legacy-audit.md`](project/legacy-audit.md). Single file; `ROADMAP_v2.md` and `ROADMAP-legacy.md` were merged into it on 2026-09-06.
+- **Roadmap** — [`ROADMAP.md`](ROADMAP.md) plus [`project/roadmap/`](project/roadmap/). Phases (delivered and next) plus the open rows of the 2026-09 legacy-audit debt; the full record (LEG-01…LEG-41) is [`project/legacy-audit.md`](project/legacy-audit.md). `ROADMAP.md` keeps every section heading and the live sections; the delivered, app-layer and platform sections and the passed board-run rows moved to `project/roadmap/` to stay under the tracked-file size bound, each heading left as a stub linking its file. `ROADMAP_v2.md` and `ROADMAP-legacy.md` were merged into it on 2026-09-06.
 - Flipper Zero FAP loader: [flipperzero-firmware](https://github.com/flipperdevices/flipperzero-firmware)
 - ESP-IDF VFS: [ESP-IDF VFS docs](https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-reference/storage/vfs.html)
