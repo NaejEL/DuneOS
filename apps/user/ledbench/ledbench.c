@@ -701,13 +701,16 @@ static int cmd_ring(void)
     usleep(2000000);
     dprintf(OUT, "ledring idle frames_delta=%u\n", (unsigned)(trig_frames() - i0));
 
+    /* One second of turns, read the moment it ends: at a frame every 20 ms at most a window
+     * holds 1000 / 20 + 1 frames, so a tail after the last turn would count against the bound. */
     uint32_t r0 = trig_frames();
-    for (int i = 0; i < 80; i++) {
+    uint32_t w0 = now_ms();
+    for (int i = 0; now_ms() - w0 < 1000u; i++) {
         inject(i & 1 ? -1 : 1);
         usleep(12000);
     }
-    usleep(50000);
-    dprintf(OUT, "ledring rate frames=%u\n", (unsigned)(trig_frames() - r0));
+    unsigned rate = (unsigned)(trig_frames() - r0);
+    dprintf(OUT, "ledring rate frames=%u window_ms=%u\n", rate, (unsigned)(now_ms() - w0));
 
     {
         inject(1);

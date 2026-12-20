@@ -737,11 +737,6 @@
   },
   {
    "count": 1,
-   "dst": "SHELL_FLUSH_ON_START",
-   "src": "apps/system/jtag_shell/jtag_shell.c"
-  },
-  {
-   "count": 1,
    "dst": "shell_open_above_stdio",
    "src": "apps/system/jtag_shell/jtag_shell.c"
   },
@@ -811,11 +806,6 @@
    "src": "apps/system/shell_core/shell_core.c"
   },
   {
-   "count": 2,
-   "dst": "SHELL_FLUSH_ON_START",
-   "src": "apps/system/shell_core/shell_core.c"
-  },
-  {
    "count": 1,
    "dst": "shell_open_above_stdio",
    "src": "apps/system/shell_core/shell_core.c"
@@ -862,18 +852,8 @@
   },
   {
    "count": 1,
-   "dst": "SHELL_FLUSH_ON_START",
-   "src": "apps/system/uart_shell/uart_shell.c"
-  },
-  {
-   "count": 1,
    "dst": "shell_open_above_stdio",
    "src": "apps/system/uart_shell/uart_shell.c"
-  },
-  {
-   "count": 1,
-   "dst": "SHELL_FLUSH_ON_START",
-   "src": "apps/system/usb_shell/usb_shell.c"
   },
   {
    "count": 1,
@@ -3069,11 +3049,6 @@
    "count": 1,
    "dst": "duneos_hal_monotonic_us",
    "src": "arch/xtensa_esp32s3/hal/hal_time.c"
-  },
-  {
-   "count": 1,
-   "dst": "SHELL_FLUSH_ON_START",
-   "src": "arch/xtensa_esp32s3/hal/hal_uart.c"
   },
   {
    "count": 1,
@@ -17478,11 +17453,6 @@
   {
    "count": 1,
    "dst": "CapabilityNotApplicable",
-   "src": "specs/SPEC-safe-01-recovery-console.md"
-  },
-  {
-   "count": 1,
-   "dst": "SHELL_FLUSH_ON_START",
    "src": "specs/SPEC-safe-01-recovery-console.md"
   },
   {
@@ -34312,6 +34282,11 @@
   },
   {
    "count": 1,
+   "dst": "test_no_i2c_master_call_waits_for_ever",
+   "src": "tools/dbt/tests/test_hal_i2c_bounded.py"
+  },
+  {
+   "count": 1,
    "dst": "test_i2c_bin_declares_i2c_and_fs_read",
    "src": "tools/dbt/tests/test_i2c_bin_perms.py"
   },
@@ -40671,11 +40646,6 @@
    "src": "tools/dbt/tests/test_safe_init.py"
   },
   {
-   "count": 1,
-   "dst": "SHELL_FLUSH_ON_START",
-   "src": "tools/dbt/tests/test_safe_init.py"
-  },
-  {
    "count": 5,
    "dst": "_assert_every_safe_path_is_staged",
    "src": "tools/dbt/tests/test_safe_init.py"
@@ -46195,6 +46165,7 @@
    "tools/dbt/tests/test_full_profiles_ship_every_bin.py",
    "tools/dbt/tests/test_gates_cover.py",
    "tools/dbt/tests/test_gfx_apps_flush.py",
+   "tools/dbt/tests/test_hal_i2c_bounded.py",
    "tools/dbt/tests/test_i2c_bin_perms.py",
    "tools/dbt/tests/test_icon_pack.py",
    "tools/dbt/tests/test_icon_pack_compat.py",
@@ -46826,7 +46797,6 @@
    "SHELL_ARGS_BYTES_MAX",
    "SHELL_BLOCK_DEPTH_MAX",
    "SHELL_CONSOLE_BLOCKS",
-   "SHELL_FLUSH_ON_START",
    "SHELL_NEST_CAPTURE_MAX",
    "SHELL_NEST_SOURCE_MAX",
    "SINGLE_DIGIT_EXPECTED",
@@ -49519,6 +49489,7 @@
    "test_no_hand_written_elf_field_offsets_survive",
    "test_no_hardware_board_generates_the_symbol",
    "test_no_host_test_binary_is_tracked",
+   "test_no_i2c_master_call_waits_for_ever",
    "test_no_icon_name_is_not_a_miss",
    "test_no_idf_lwip_port_identifier_in_the_kernel",
    "test_no_init_stages_no_safe_shell",
