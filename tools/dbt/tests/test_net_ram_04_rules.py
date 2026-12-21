@@ -129,8 +129,8 @@ def _rambudget():
 def _exec(cap, sizes):
     ram = _rambudget()
     apps = [ram.AppRam(n, exec=e) for n, e in sizes]
-    rows, spill = ram._exec_rows(cap, apps)
-    return {r[0]: r for r in rows}, spill
+    rows, spill, held = ram._exec_rows(cap, apps)
+    return {r[0]: r for r in rows}, spill, held
 
 
 def _fits(rows):
@@ -138,43 +138,63 @@ def _fits(rows):
 
 
 def test_an_exec_need_inside_the_iram_only_part_spills_nothing():
-    rows, spill = _exec(_capacity(), [("a", 20000), ("b", 10000)])
-    assert spill == 0 and _fits(rows)
+    rows, spill, held = _exec(_capacity(), [("a", 20000), ("b", 10000)])
+    assert spill == 0 and held == 0 and _fits(rows)
 
 
-def test_an_app_that_does_not_fit_the_iram_only_part_goes_to_the_overflow_whole_and_charges_the_bound():
-    rows, spill = _exec(_capacity(), [("a", 30000), ("b", 8000)])
-    assert spill == 12288 and _fits(rows)
+def test_an_app_that_does_not_fit_the_iram_only_part_goes_to_the_overflow_whole_and_charges_its_size():
+    rows, spill, held = _exec(_capacity(), [("a", 30000), ("b", 8000)])
+    assert spill == 8000 and held == 8000 and _fits(rows)
     assert rows["exec pool overflow"][1] == 8000
 
 
 def test_an_app_above_the_overflow_bound_that_fits_no_extent_fails_whatever_the_sum():
-    rows, spill = _exec(_capacity(), [("a", 30000), ("big", 20000)])
+    rows, spill, _ = _exec(_capacity(), [("a", 30000), ("big", 20000)])
     assert not _fits(rows) and "exec pool placement of big" in rows
     assert sum([30000, 20000]) <= 36864 + 12288 + 4096
 
 
 def test_the_apps_beside_the_biggest_one_are_placed_in_load_order_not_summed():
     sizes = [("shell", 19496), ("btn", 432), ("battery", 1252), ("wifi", 5948), ("bala", 47212)]
-    plain = _capacity(exec_pool=67920)
-    rows, _ = _exec(plain, sizes)
+    plain = _capacity(exec_pool=68832)
+    rows, _, _ = _exec(plain, sizes)
     assert not _fits(rows) and "exec pool placement of bala" in rows
-    rows, spill = _exec(_capacity(exec_pool=67920, exec_keep=48128), sizes)
-    assert _fits(rows) and spill == 12288
-    assert rows["exec pool"][1] == 19496 + 47212
-    assert rows["exec pool overflow"][1] == 432 + 1252 + 5948 + 4096
+    rows, spill, held = _exec(_capacity(exec_pool=68832, exec_keep=47216), sizes)
+    assert _fits(rows) and held == 5948
+    assert spill == held + 4096
+    assert rows["exec pool"][1] == 19496 + 432 + 1252 + 47212
+    assert rows["exec pool overflow"][1] == 5948 + 4096
+
+
+def test_the_boot_set_holds_nothing_in_the_overflow_and_the_station_target_charges_none():
+    sizes = [("shell", 19496), ("btn", 432), ("battery", 1252), ("launcher", 19972)]
+    rows, _, held = _exec(_capacity(exec_pool=68832, exec_keep=47216), sizes)
+    assert held == 0 and _fits(rows)
+    ram = _rambudget()
+    floor = {"idle_free_min": {"value": 1, "source": "measured", "date": "2026-12-21"}}
+    cap = _capacity(exec_pool=68832, exec_keep=47216, internal_free_at_kernel_ready=100000,
+                    network={"floor": floor})
+    apps = [ram.AppRam(n, exec=e) for n, e in sizes]
+    (row,) = [r for r in ram._target_rows(cap, apps) if r[0] == "Target: idle internal free"]
+    assert row[2] == 100000 - ram._charged(cap, apps)[0]
+
+
+def test_the_spill_floor_matches_the_loaders():
+    header = _show("kernel/duneos_loader/include/duneos/exec_pool.h")
+    value = int(re.search(r"DUNEOS_EXEC_POOL_SPILL_MIN\s+(\d+)u", header).group(1))
+    assert value == _rambudget().EXEC_SPILL_MIN
 
 
 def test_a_kept_extent_that_leaves_the_overflow_no_room_for_the_small_apps_fails():
     sizes = [("shell", 19496), ("a", 6000), ("b", 6000), ("c", 6000), ("bala", 47212)]
-    rows, _ = _exec(_capacity(exec_pool=67920, exec_keep=48128), sizes)
+    rows, _, _ = _exec(_capacity(exec_pool=68832, exec_keep=47216), sizes)
     assert not _fits(rows)
 
 
 def test_a_board_with_no_overflow_figure_keeps_one_pool_and_spills_nothing():
-    rows, spill = _exec(_capacity(exec_overflow_max=None), [("a", 50000)])
+    rows, spill, _ = _exec(_capacity(exec_overflow_max=None), [("a", 50000)])
     assert spill == 0 and rows["exec pool"][2] == 36864
-    rows, spill = _exec(_capacity(exec_pool=None), [("a", 1)])
+    rows, spill, _ = _exec(_capacity(exec_pool=None), [("a", 1)])
     assert rows["exec pool"][2] is None
 
 
@@ -245,8 +265,11 @@ def test_the_new_levers_are_decided_with_the_figures_the_spec_names():
     assert "station" in reclaim["remote_network_mode"]["reason"]
     assert reclaim["bala_heap_size"]["decision"] == "pending_board_run"
     assert "AC18" in reclaim["bala_heap_size"]["hook"]
-    assert "uart_shell 20480 B" in reclaim["task_stacks"]["reason"]
-    assert "wifi_daemon 10064 B" in reclaim["task_stacks"]["reason"]
+    assert reclaim["task_stacks"]["decision"] == "adopted"
+    assert reclaim["task_stacks"]["bytes"] == 20480 - 11264
+    assert "uart_shell 20480 B -> 11264 B" in reclaim["task_stacks"]["reason"]
+    manifest = yaml.safe_load(_show("apps/system/uart_shell/duneos.yaml"))
+    assert manifest["stack_size"] == 11264
 
 
 def test_the_m5_gate_carries_no_acknowledged_shortfall_and_the_remote_floors():

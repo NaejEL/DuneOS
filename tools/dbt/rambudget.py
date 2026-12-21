@@ -95,6 +95,10 @@ def _boot_free(cap: dict) -> int | None:
     return None if free0 is None else free0 + (cap.get("exec_pool_8bit_released") or 0)
 
 
+# An app under this many bytes never spills first (DUNEOS_EXEC_POOL_SPILL_MIN in exec_pool.h).
+EXEC_SPILL_MIN = 4096
+
+
 def _round4(n: int) -> int:
     return (n + 3) & ~3
 
@@ -477,7 +481,10 @@ def _target_rows(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | None, i
     sta_largest = _figure(cap, "floor", "sta_largest_min")
     free0 = _boot_free(cap)
     cost, who = _charged(cap, apps)
-    have_idle = None if free0 is None else free0 - cost
+    resident = 0
+    if not cap.get("exec_in_data_pool") and cap.get("exec_pool") is not None:
+        resident = _exec_rows(cap, apps)[2]
+    have_idle = None if free0 is None else free0 - cost - resident
     held = _figure(cap, "modes", "sta", "internal_bytes")
     left = _figure(cap, "modes", "sta", "internal_largest_after")
     have_sta = None if have_idle is None or held is None else have_idle - held["value"]
@@ -584,7 +591,7 @@ def _network_rows(profile: dict, cap: dict, apps: list[AppRam], serving: bool = 
     exec_rows: list = []
     spill = 0
     if serving and not cap.get("exec_in_data_pool"):
-        exec_rows, spill = _exec_rows(cap, apps)
+        exec_rows, spill, _held = _exec_rows(cap, apps)
         need_free += spill
 
     named = sorted(items, key=lambda kv: -kv[1])
@@ -646,24 +653,26 @@ def exec_in_data_pool(board_yaml: Path) -> bool:
 
 
 def _exec_rows(cap: dict, apps: list[AppRam]):
-    """(rows, 8-bit bytes the load holds) of the exec pool check. With one pool the apps' code
-    is summed against it less its margin. With the plain ESP32's two ranges each app is placed
-    whole, in the order given (the order they load in), by the loader's rule: a block never
-    straddles the IRAM-only range (`exec_pool`) and the overflow (an 8-bit heap range of
-    `exec_overflow_max` held whole while any app lives in it, so the whole bound is charged), only an
-    app within the bound goes to the overflow, and with `exec_keep` (CONFIG_DUNEOS_EXEC_KEEP_KB)
-    an app that would leave the IRAM-only range without an extent of that size goes there
-    first. An app that fits neither range whole is a row of its own. The IRAM-only range is taken as
-    one extent: an app stopped before a bigger one loads is assumed to sit at the end of the
-    used part (the launcher, loaded last of the boot set, is the case that matters)."""
+    """(rows, 8-bit bytes the scenario may hold, 8-bit bytes its apps hold resident) of the exec
+    pool check. With one pool the apps' code is summed against it less its margin. With the
+    plain ESP32's IRAM-only range plus overflow ranges, each app is placed whole, in the order
+    given (the order they load in), by the loader's rule: a block never straddles two ranges,
+    only an app within `exec_overflow_max` goes to the overflow (one 8-bit heap range sized to
+    the app, held while it lives), and with `exec_keep` (CONFIG_DUNEOS_EXEC_KEEP_BYTES) an app
+    of at least EXEC_SPILL_MIN bytes that would leave the IRAM-only range without an extent of that size goes there first. An
+    app that fits neither range whole is a row of its own. The IRAM-only range is taken as one
+    extent: an app stopped before a bigger one loads is assumed to sit at the end of the used
+    part (the launcher, loaded last of the boot set, is the case that matters). The second
+    figure is what the scenario can hold at most, with the margin a command that loads later may
+    take; the third is held at rest, what the apps alone put there."""
     need = sum(a.exec for a in apps)
     top = _top(apps, lambda a: a.exec)
     margin = cap["margins"]["exec"]
     if cap["exec_pool"] is None:
-        return [("exec pool", need, None, top)], 0
+        return [("exec pool", need, None, top)], 0, 0
     bound = cap.get("exec_overflow_max") or 0
     if not bound:
-        return [("exec pool", need, cap["exec_pool"] - margin, top)], 0
+        return [("exec pool", need, cap["exec_pool"] - margin, top)], 0, 0
 
     keep = cap.get("exec_keep") or 0
     iram_have = cap["exec_pool"] - (0 if keep else margin)
@@ -673,29 +682,29 @@ def _exec_rows(cap: dict, apps: list[AppRam]):
         s = a.exec
         if s == 0:
             continue
-        spill_first = keep and s <= bound and s <= free1 and free1 - s < keep
-        if spill_first and ov + s <= bound:
-            ov += s
+        spill_first = keep and EXEC_SPILL_MIN <= s <= bound and s <= free1 and free1 - s < keep
+        if spill_first and ov + _round4(s) <= bound:
+            ov += _round4(s)
             over.append(a)
         elif s <= free1:
             free1 -= s
             iram.append(a)
-        elif s <= bound and ov + s <= bound:
-            ov += s
+        elif s <= bound and ov + _round4(s) <= bound:
+            ov += _round4(s)
             over.append(a)
         else:
             lost.append(a)
     # Commands that load later (the biggest bin is 3620 B) take the margin: from the overflow
     # when the rule sends small apps there, from the IRAM-only range otherwise.
+    charge = min(bound, ov + (margin if keep else 0))
     rows = [("exec pool", sum(a.exec for a in iram), iram_have, _top(iram, lambda a: a.exec))]
     if over or keep:
-        rows.append(("exec pool overflow", ov + (margin if keep else 0), bound,
-                     _top(over, lambda a: a.exec) or "no app"))
+        rows.append(("exec pool overflow", charge, bound, _top(over, lambda a: a.exec) or "no app"))
     for a in lost:
         rows.append((f"exec pool placement of {a.name}", a.exec, max(free1, bound - ov),
                      f"{a.name} fits no range whole (IRAM-only extent {free1} B, overflow bound "
                      f"{bound} B with {ov} B taken)"))
-    return rows, (bound if over else 0)
+    return rows, (charge if over or keep else 0), ov
 
 
 def _top(apps: list[AppRam], pick) -> str:
@@ -715,7 +724,7 @@ def _scenario_checks(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | Non
     if cap.get("exec_in_data_pool"):
         rows.append(("exec pool", exec_need, CODE_IN_DATA_POOL, _top(apps, lambda a: a.exec)))
     else:
-        exec_rows, spill = _exec_rows(cap, apps)
+        exec_rows, spill, _held = _exec_rows(cap, apps)
         rows += exec_rows
 
     peak = max((a.transient for a in apps), default=0)

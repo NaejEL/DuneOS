@@ -26,7 +26,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_msc_guard test_mtp test_sd_admin test_sd_cli test_i2c_cli test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref test_backlight_dsi_order \
-           test_board_info test_input_prefs test_shell_bg test_shell_bg_sh test_shellpipe test_kill_cli test_idle_cli test_exec_pool test_exec_write \
+           test_board_info test_input_prefs test_shell_bg test_shell_bg_sh test_shellpipe test_kill_cli test_idle_cli test_exec_pool test_exec_pool_single test_exec_write \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_shell_complete test_shell_complete_sh test_shell_script test_shell_script_full test_shell_handoff test_shell_handoff_full test_shell_jobs test_tmpfs_control test_bin_noargs \
            test_twdt_report test_gfx_band test_klog_ring \
@@ -1081,6 +1081,12 @@ test_captured_stdout: test_captured_stdout.c \
 test_exec_pool: test_exec_pool.c $(ROOT)/kernel/duneos_loader/src/exec_pool.c \
                 $(ROOT)/kernel/duneos_loader/include/duneos/exec_pool.h tassert.h
 	$(CC) $(CFLAGS) $(LOADER_INC) test_exec_pool.c \
+	    $(ROOT)/kernel/duneos_loader/src/exec_pool.c -o $@
+
+# NET-RAM-04: the pool as the targets without overflow ranges compile it.
+test_exec_pool_single: test_exec_pool_single.c $(ROOT)/kernel/duneos_loader/src/exec_pool.c \
+                $(ROOT)/kernel/duneos_loader/include/duneos/exec_pool.h tassert.h
+	$(CC) $(CFLAGS) $(LOADER_INC) -DDUNEOS_EXEC_POOL_MAX_OVERFLOW=0 test_exec_pool_single.c \
 	    $(ROOT)/kernel/duneos_loader/src/exec_pool.c -o $@
 
 # NET-RAM-04: the word-only writes into the plain ESP32's IRAM-only exec pool, against a

@@ -92,11 +92,6 @@
   },
   {
    "count": 1,
-   "dst": "pthread_setcanceltype",
-   "src": "CHANGELOG.md"
-  },
-  {
-   "count": 1,
    "dst": "shell_open_above_stdio",
    "src": "CHANGELOG.md"
   },
@@ -803,11 +798,6 @@
   {
    "count": 1,
    "dst": "known_yaml_store_lookup",
-   "src": "apps/system/wifi_daemon/wifi_daemon.c"
-  },
-  {
-   "count": 3,
-   "dst": "publish_initial_state",
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
@@ -1807,11 +1797,6 @@
   },
   {
    "count": 2,
-   "dst": "pthread_condattr_init",
-   "src": "apps/user/posix_suite/sync/sync.c"
-  },
-  {
-   "count": 2,
    "dst": "pthread_condattr_setclock",
    "src": "apps/user/posix_suite/sync/sync.c"
   },
@@ -1852,21 +1837,6 @@
   },
   {
    "count": 2,
-   "dst": "pthread_condattr_init",
-   "src": "apps/user/posix_suite/threads/threads.c"
-  },
-  {
-   "count": 2,
-   "dst": "pthread_mutex_destroy",
-   "src": "apps/user/posix_suite/threads/threads.c"
-  },
-  {
-   "count": 3,
-   "dst": "pthread_mutex_trylock",
-   "src": "apps/user/posix_suite/threads/threads.c"
-  },
-  {
-   "count": 2,
    "dst": "pthread_mutexattr_destroy",
    "src": "apps/user/posix_suite/threads/threads.c"
   },
@@ -1878,11 +1848,6 @@
   {
    "count": 3,
    "dst": "pthread_setcancelstate",
-   "src": "apps/user/posix_suite/threads/threads.c"
-  },
-  {
-   "count": 2,
-   "dst": "pthread_setcanceltype",
    "src": "apps/user/posix_suite/threads/threads.c"
   },
   {
@@ -1928,11 +1893,6 @@
   {
    "count": 1,
    "dst": "ld2450_set_multi_target",
-   "src": "apps/user/radar/radar.c"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_mutex_destroy",
    "src": "apps/user/radar/radar.c"
   },
   {
@@ -2246,18 +2206,8 @@
    "src": "apps/user/test_posix_threads/test_posix_threads.c"
   },
   {
-   "count": 1,
-   "dst": "pthread_condattr_init",
-   "src": "apps/user/test_posix_threads/test_posix_threads.c"
-  },
-  {
    "count": 2,
    "dst": "pthread_condattr_setclock",
-   "src": "apps/user/test_posix_threads/test_posix_threads.c"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_mutex_destroy",
    "src": "apps/user/test_posix_threads/test_posix_threads.c"
   },
   {
@@ -4472,22 +4422,7 @@
   },
   {
    "count": 1,
-   "dst": "pthread_condattr_init",
-   "src": "docs/dev/posix-conformance.md"
-  },
-  {
-   "count": 1,
    "dst": "pthread_condattr_setclock",
-   "src": "docs/dev/posix-conformance.md"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_mutex_destroy",
-   "src": "docs/dev/posix-conformance.md"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_mutex_trylock",
    "src": "docs/dev/posix-conformance.md"
   },
   {
@@ -4513,11 +4448,6 @@
   {
    "count": 1,
    "dst": "pthread_setcancelstate",
-   "src": "docs/dev/posix-conformance.md"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_setcanceltype",
    "src": "docs/dev/posix-conformance.md"
   },
   {
@@ -4852,11 +4782,6 @@
   },
   {
    "count": 1,
-   "dst": "pthread_setcanceltype",
-   "src": "docs/dev/the-sdk.md"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_MSC_BUS_WAIT_MS",
    "src": "docs/dev/usb-msc-shared-spi.md"
   },
@@ -5143,16 +5068,6 @@
   {
    "count": 1,
    "dst": "duneos_symbol_table_get",
-   "src": "kernel/duneos_kernel/include/duneos/api.h"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_mutex_destroy",
-   "src": "kernel/duneos_kernel/include/duneos/api.h"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_mutex_trylock",
    "src": "kernel/duneos_kernel/include/duneos/api.h"
   },
   {
@@ -6336,16 +6251,6 @@
    "src": "kernel/duneos_kernel/include/duneos/osal.h"
   },
   {
-   "count": 2,
-   "dst": "osal_mem_exec_only_alloc",
-   "src": "kernel/duneos_kernel/include/duneos/osal.h"
-  },
-  {
-   "count": 2,
-   "dst": "osal_mem_exec_only_largest",
-   "src": "kernel/duneos_kernel/include/duneos/osal.h"
-  },
-  {
    "count": 1,
    "dst": "osal_queue_send_front",
    "src": "kernel/duneos_kernel/include/duneos/osal.h"
@@ -7513,16 +7418,6 @@
   {
    "count": 1,
    "dst": "duneos_vfs_sd_available",
-   "src": "kernel/duneos_kernel/src/api.c"
-  },
-  {
-   "count": 2,
-   "dst": "pthread_mutex_destroy",
-   "src": "kernel/duneos_kernel/src/api.c"
-  },
-  {
-   "count": 2,
-   "dst": "pthread_mutex_trylock",
    "src": "kernel/duneos_kernel/src/api.c"
   },
   {
@@ -9961,16 +9856,6 @@
    "src": "kernel/duneos_kernel/src/osal_freertos.c"
   },
   {
-   "count": 2,
-   "dst": "osal_mem_exec_only_alloc",
-   "src": "kernel/duneos_kernel/src/osal_freertos.c"
-  },
-  {
-   "count": 1,
-   "dst": "osal_mem_exec_only_largest",
-   "src": "kernel/duneos_kernel/src/osal_freertos.c"
-  },
-  {
    "count": 1,
    "dst": "osal_queue_send_front",
    "src": "kernel/duneos_kernel/src/osal_freertos.c"
@@ -10047,16 +9932,6 @@
   },
   {
    "count": 1,
-   "dst": "osal_mem_exec_only_alloc",
-   "src": "kernel/duneos_kernel/src/osal_pthread.c"
-  },
-  {
-   "count": 1,
-   "dst": "osal_mem_exec_only_largest",
-   "src": "kernel/duneos_kernel/src/osal_pthread.c"
-  },
-  {
-   "count": 1,
    "dst": "osal_queue_send_front",
    "src": "kernel/duneos_kernel/src/osal_pthread.c"
   },
@@ -10102,22 +9977,7 @@
   },
   {
    "count": 1,
-   "dst": "pthread_condattr_init",
-   "src": "kernel/duneos_kernel/src/osal_pthread.c"
-  },
-  {
-   "count": 1,
    "dst": "pthread_condattr_setclock",
-   "src": "kernel/duneos_kernel/src/osal_pthread.c"
-  },
-  {
-   "count": 8,
-   "dst": "pthread_mutex_destroy",
-   "src": "kernel/duneos_kernel/src/osal_pthread.c"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_mutex_trylock",
    "src": "kernel/duneos_kernel/src/osal_pthread.c"
   },
   {
@@ -11242,16 +11102,6 @@
   },
   {
    "count": 2,
-   "dst": "pthread_mutex_destroy",
-   "src": "kernel/duneos_kernel/src/symbols.c"
-  },
-  {
-   "count": 2,
-   "dst": "pthread_mutex_trylock",
-   "src": "kernel/duneos_kernel/src/symbols.c"
-  },
-  {
-   "count": 2,
    "dst": "osal_task_create_static",
    "src": "kernel/duneos_kernel/src/task.c"
   },
@@ -11802,12 +11652,27 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_EXEC_POOL_MAX_OVERFLOW",
+   "src": "kernel/duneos_loader/CMakeLists.txt"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_EXEC_POOL_ALIGN",
    "src": "kernel/duneos_loader/include/duneos/exec_pool.h"
   },
   {
    "count": 2,
    "dst": "DUNEOS_EXEC_POOL_MAX_EXTENTS",
+   "src": "kernel/duneos_loader/include/duneos/exec_pool.h"
+  },
+  {
+   "count": 6,
+   "dst": "DUNEOS_EXEC_POOL_MAX_OVERFLOW",
+   "src": "kernel/duneos_loader/include/duneos/exec_pool.h"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_EXEC_POOL_SPILL_MIN",
    "src": "kernel/duneos_loader/include/duneos/exec_pool.h"
   },
   {
@@ -11827,7 +11692,7 @@
   },
   {
    "count": 1,
-   "dst": "duneos_exec_pool_drop_range",
+   "dst": "duneos_exec_pool_drop_free_range",
    "src": "kernel/duneos_loader/include/duneos/exec_pool.h"
   },
   {
@@ -11858,6 +11723,11 @@
   {
    "count": 1,
    "dst": "duneos_exec_pool_overflow_need",
+   "src": "kernel/duneos_loader/include/duneos/exec_pool.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_exec_pool_overflow_of",
    "src": "kernel/duneos_loader/include/duneos/exec_pool.h"
   },
   {
@@ -11976,13 +11846,23 @@
    "src": "kernel/duneos_loader/src/captured_stdout.c"
   },
   {
-   "count": 6,
+   "count": 7,
    "dst": "DUNEOS_EXEC_POOL_ALIGN",
    "src": "kernel/duneos_loader/src/exec_pool.c"
   },
   {
    "count": 4,
    "dst": "DUNEOS_EXEC_POOL_MAX_EXTENTS",
+   "src": "kernel/duneos_loader/src/exec_pool.c"
+  },
+  {
+   "count": 7,
+   "dst": "DUNEOS_EXEC_POOL_MAX_OVERFLOW",
+   "src": "kernel/duneos_loader/src/exec_pool.c"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_EXEC_POOL_SPILL_MIN",
    "src": "kernel/duneos_loader/src/exec_pool.c"
   },
   {
@@ -12002,7 +11882,7 @@
   },
   {
    "count": 1,
-   "dst": "duneos_exec_pool_drop_range",
+   "dst": "duneos_exec_pool_drop_free_range",
    "src": "kernel/duneos_loader/src/exec_pool.c"
   },
   {
@@ -12033,6 +11913,11 @@
   {
    "count": 3,
    "dst": "duneos_exec_pool_overflow_need",
+   "src": "kernel/duneos_loader/src/exec_pool.c"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_exec_pool_overflow_of",
    "src": "kernel/duneos_loader/src/exec_pool.c"
   },
   {
@@ -12212,7 +12097,7 @@
   },
   {
    "count": 1,
-   "dst": "duneos_exec_pool_drop_range",
+   "dst": "duneos_exec_pool_drop_free_range",
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
@@ -12226,7 +12111,7 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "duneos_exec_pool_in_range2",
    "src": "kernel/duneos_loader/src/loader.c"
   },
@@ -12246,12 +12131,17 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
+   "count": 1,
+   "dst": "duneos_exec_pool_overflow_of",
+   "src": "kernel/duneos_loader/src/loader.c"
+  },
+  {
    "count": 2,
    "dst": "duneos_exec_pool_place",
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "duneos_exec_pool_range_size",
    "src": "kernel/duneos_loader/src/loader.c"
   },
@@ -12381,18 +12271,8 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 6,
+   "count": 5,
    "dst": "osal_mem_aligned_alloc",
-   "src": "kernel/duneos_loader/src/loader.c"
-  },
-  {
-   "count": 1,
-   "dst": "osal_mem_exec_only_alloc",
-   "src": "kernel/duneos_loader/src/loader.c"
-  },
-  {
-   "count": 1,
-   "dst": "osal_mem_exec_only_largest",
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
@@ -12751,11 +12631,6 @@
    "src": "libdune/src/libdune_lock.c"
   },
   {
-   "count": 1,
-   "dst": "pthread_mutex_destroy",
-   "src": "libdune/src/libdune_lock.c"
-  },
-  {
    "count": 2,
    "dst": "DUNEOS_PTHREAD_STACK_DEFAULT",
    "src": "libdune/src/libdune_pthread.c"
@@ -12807,11 +12682,6 @@
   },
   {
    "count": 1,
-   "dst": "pthread_condattr_init",
-   "src": "libdune/src/libdune_pthread.c"
-  },
-  {
-   "count": 1,
    "dst": "pthread_condattr_setclock",
    "src": "libdune/src/libdune_pthread.c"
   },
@@ -12848,11 +12718,6 @@
   {
    "count": 1,
    "dst": "pthread_setcancelstate",
-   "src": "libdune/src/libdune_pthread.c"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_setcanceltype",
    "src": "libdune/src/libdune_pthread.c"
   },
   {
@@ -13028,16 +12893,6 @@
   {
    "count": 3,
    "dst": "duneos_key_thread_exit",
-   "src": "libdune/src/libdune_thread.c"
-  },
-  {
-   "count": 2,
-   "dst": "pthread_mutex_destroy",
-   "src": "libdune/src/libdune_thread.c"
-  },
-  {
-   "count": 2,
-   "dst": "pthread_mutex_trylock",
    "src": "libdune/src/libdune_thread.c"
   },
   {
@@ -14176,11 +14031,6 @@
    "src": "sdk/nfc/include/duneos/nfc_dict.h"
   },
   {
-   "count": 1,
-   "dst": "pn532_tag_op_modifies",
-   "src": "sdk/nfc/include/duneos/nfc_reader.h"
-  },
-  {
    "count": 2,
    "dst": "PN532_CMD_GET_FIRMWARE_VERSION",
    "src": "sdk/nfc/include/duneos/pn532.h"
@@ -14242,11 +14092,6 @@
   },
   {
    "count": 1,
-   "dst": "pn532_tag_op_modifies",
-   "src": "sdk/nfc/include/duneos/pn532.h"
-  },
-  {
-   "count": 1,
    "dst": "pn532_hsu_chip_to_host",
    "src": "sdk/nfc/include/duneos/pn532_hsu.h"
   },
@@ -14288,11 +14133,6 @@
   {
    "count": 1,
    "dst": "PN532_RESP_TIMEOUT_MS",
-   "src": "sdk/nfc/libpn532.c"
-  },
-  {
-   "count": 3,
-   "dst": "pn532_tag_op_modifies",
    "src": "sdk/nfc/libpn532.c"
   },
   {
@@ -16207,11 +16047,6 @@
   },
   {
    "count": 2,
-   "dst": "pthread_condattr_init",
-   "src": "specs/SPEC-posix-03-threads-and-time.md"
-  },
-  {
-   "count": 2,
    "dst": "pthread_condattr_setclock",
    "src": "specs/SPEC-posix-03-threads-and-time.md"
   },
@@ -16228,11 +16063,6 @@
   {
    "count": 3,
    "dst": "pthread_setcancelstate",
-   "src": "specs/SPEC-posix-03-threads-and-time.md"
-  },
-  {
-   "count": 3,
-   "dst": "pthread_setcanceltype",
    "src": "specs/SPEC-posix-03-threads-and-time.md"
   },
   {
@@ -18004,16 +17834,6 @@
    "count": 1,
    "dst": "DUNEOS_BATTERY_I2C_DEV",
    "src": "tests/host/stubs_ip5306/_board.h"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_mutex_destroy",
-   "src": "tests/host/test_api_layout.c"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_mutex_trylock",
-   "src": "tests/host/test_api_layout.c"
   },
   {
    "count": 2,
@@ -20361,22 +20181,32 @@
    "src": "tests/host/test_exec_pool.c"
   },
   {
-   "count": 9,
+   "count": 1,
+   "dst": "DUNEOS_EXEC_POOL_MAX_OVERFLOW",
+   "src": "tests/host/test_exec_pool.c"
+  },
+  {
+   "count": 2,
+   "dst": "DUNEOS_EXEC_POOL_SPILL_MIN",
+   "src": "tests/host/test_exec_pool.c"
+  },
+  {
+   "count": 3,
    "dst": "duneos_exec_pool_add_range",
    "src": "tests/host/test_exec_pool.c"
   },
   {
-   "count": 34,
+   "count": 36,
    "dst": "duneos_exec_pool_alloc",
    "src": "tests/host/test_exec_pool.c"
   },
   {
-   "count": 5,
-   "dst": "duneos_exec_pool_drop_range",
+   "count": 8,
+   "dst": "duneos_exec_pool_drop_free_range",
    "src": "tests/host/test_exec_pool.c"
   },
   {
-   "count": 22,
+   "count": 24,
    "dst": "duneos_exec_pool_free",
    "src": "tests/host/test_exec_pool.c"
   },
@@ -20386,12 +20216,12 @@
    "src": "tests/host/test_exec_pool.c"
   },
   {
-   "count": 11,
+   "count": 7,
    "dst": "duneos_exec_pool_in_range2",
    "src": "tests/host/test_exec_pool.c"
   },
   {
-   "count": 18,
+   "count": 20,
    "dst": "duneos_exec_pool_init",
    "src": "tests/host/test_exec_pool.c"
   },
@@ -20401,17 +20231,17 @@
    "src": "tests/host/test_exec_pool.c"
   },
   {
-   "count": 6,
+   "count": 10,
    "dst": "duneos_exec_pool_overflow_need",
    "src": "tests/host/test_exec_pool.c"
   },
   {
-   "count": 4,
+   "count": 3,
    "dst": "duneos_exec_pool_place",
    "src": "tests/host/test_exec_pool.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "duneos_exec_pool_range_size",
    "src": "tests/host/test_exec_pool.c"
   },
@@ -20421,12 +20251,12 @@
    "src": "tests/host/test_exec_pool.c"
   },
   {
-   "count": 7,
+   "count": 8,
    "dst": "duneos_exec_pool_spill_first",
    "src": "tests/host/test_exec_pool.c"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "duneos_exec_pool_used",
    "src": "tests/host/test_exec_pool.c"
   },
@@ -20477,17 +20307,17 @@
   },
   {
    "count": 2,
-   "dst": "test_range2_is_released_when_its_last_block_is_freed",
-   "src": "tests/host/test_exec_pool.c"
-  },
-  {
-   "count": 2,
    "dst": "test_range2_is_used_only_when_range1_cannot_serve",
    "src": "tests/host/test_exec_pool.c"
   },
   {
    "count": 2,
-   "dst": "test_spill_first_only_for_a_small_app_that_would_break_the_kept_extent",
+   "dst": "test_ranges_are_released_when_their_last_block_is_freed",
+   "src": "tests/host/test_exec_pool.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_spill_first_only_for_an_app_that_would_break_the_kept_extent",
    "src": "tests/host/test_exec_pool.c"
   },
   {
@@ -20497,7 +20327,17 @@
   },
   {
    "count": 2,
-   "dst": "test_the_overflow_serves_one_range_held_whole_and_never_a_second",
+   "dst": "test_the_boot_set_holds_nothing_in_the_overflow",
+   "src": "tests/host/test_exec_pool.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_the_overflow_never_holds_more_than_its_bound",
+   "src": "tests/host/test_exec_pool.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_the_slots_are_bounded",
    "src": "tests/host/test_exec_pool.c"
   },
   {
@@ -20509,6 +20349,51 @@
    "count": 2,
    "dst": "test_without_a_kept_extent_the_same_loads_leave_the_biggest_app_no_room",
    "src": "tests/host/test_exec_pool.c"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_EXEC_POOL_MAX_OVERFLOW",
+   "src": "tests/host/test_exec_pool_single.c"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_exec_pool_alloc",
+   "src": "tests/host/test_exec_pool_single.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_exec_pool_free",
+   "src": "tests/host/test_exec_pool_single.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_exec_pool_init",
+   "src": "tests/host/test_exec_pool_single.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_exec_pool_largest",
+   "src": "tests/host/test_exec_pool_single.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_exec_pool_range_size",
+   "src": "tests/host/test_exec_pool_single.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_exec_pool_range_used",
+   "src": "tests/host/test_exec_pool_single.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_exec_pool_used",
+   "src": "tests/host/test_exec_pool_single.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_the_pool_has_no_overflow_members_and_still_allocates",
+   "src": "tests/host/test_exec_pool_single.c"
   },
   {
    "count": 7,
@@ -23918,11 +23803,6 @@
   {
    "count": 1,
    "dst": "PN532_CMD_SAM_CONFIGURATION",
-   "src": "tests/host/test_pn532.c"
-  },
-  {
-   "count": 2,
-   "dst": "pn532_tag_op_modifies",
    "src": "tests/host/test_pn532.c"
   },
   {
@@ -28212,22 +28092,7 @@
   },
   {
    "count": 2,
-   "dst": "pthread_condattr_init",
-   "src": "tools/dbt/posix_probe.json"
-  },
-  {
-   "count": 2,
    "dst": "pthread_condattr_setclock",
-   "src": "tools/dbt/posix_probe.json"
-  },
-  {
-   "count": 2,
-   "dst": "pthread_mutex_destroy",
-   "src": "tools/dbt/posix_probe.json"
-  },
-  {
-   "count": 2,
-   "dst": "pthread_mutex_trylock",
    "src": "tools/dbt/posix_probe.json"
   },
   {
@@ -28253,11 +28118,6 @@
   {
    "count": 2,
    "dst": "pthread_setcancelstate",
-   "src": "tools/dbt/posix_probe.json"
-  },
-  {
-   "count": 2,
-   "dst": "pthread_setcanceltype",
    "src": "tools/dbt/posix_probe.json"
   },
   {
@@ -28377,22 +28237,7 @@
   },
   {
    "count": 1,
-   "dst": "pthread_condattr_init",
-   "src": "tools/dbt/posix_profile.yaml"
-  },
-  {
-   "count": 1,
    "dst": "pthread_condattr_setclock",
-   "src": "tools/dbt/posix_profile.yaml"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_mutex_destroy",
-   "src": "tools/dbt/posix_profile.yaml"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_mutex_trylock",
    "src": "tools/dbt/posix_profile.yaml"
   },
   {
@@ -28418,11 +28263,6 @@
   {
    "count": 2,
    "dst": "pthread_setcancelstate",
-   "src": "tools/dbt/posix_profile.yaml"
-  },
-  {
-   "count": 2,
-   "dst": "pthread_setcanceltype",
    "src": "tools/dbt/posix_profile.yaml"
   },
   {
@@ -28488,6 +28328,11 @@
   {
    "count": 1,
    "dst": "DUNEOS_APP_DEFAULT_STACK",
+   "src": "tools/dbt/rambudget.py"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_EXEC_POOL_SPILL_MIN",
    "src": "tools/dbt/rambudget.py"
   },
   {
@@ -35027,6 +34872,11 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_EXEC_POOL_SPILL_MIN",
+   "src": "tools/dbt/tests/test_net_ram_04_rules.py"
+  },
+  {
+   "count": 1,
    "dst": "exec_psram_round_size",
    "src": "tools/dbt/tests/test_net_ram_04_rules.py"
   },
@@ -35092,7 +34942,7 @@
   },
   {
    "count": 1,
-   "dst": "test_an_app_that_does_not_fit_the_iram_only_part_goes_to_the_overflow_whole_and_charges_the_bound",
+   "dst": "test_an_app_that_does_not_fit_the_iram_only_part_goes_to_the_overflow_whole_and_charges_its_size",
    "src": "tools/dbt/tests/test_net_ram_04_rules.py"
   },
   {
@@ -35103,6 +34953,11 @@
   {
    "count": 1,
    "dst": "test_the_apps_beside_the_biggest_one_are_placed_in_load_order_not_summed",
+   "src": "tools/dbt/tests/test_net_ram_04_rules.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_boot_set_holds_nothing_in_the_overflow_and_the_station_target_charges_none",
    "src": "tools/dbt/tests/test_net_ram_04_rules.py"
   },
   {
@@ -35128,6 +34983,11 @@
   {
    "count": 1,
    "dst": "test_the_new_levers_are_decided_with_the_figures_the_spec_names",
+   "src": "tools/dbt/tests/test_net_ram_04_rules.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_spill_floor_matches_the_loaders",
    "src": "tools/dbt/tests/test_net_ram_04_rules.py"
   },
   {
@@ -36921,11 +36781,6 @@
    "src": "tools/dbt/tests/test_posix_threads_time.py"
   },
   {
-   "count": 2,
-   "dst": "pthread_condattr_init",
-   "src": "tools/dbt/tests/test_posix_threads_time.py"
-  },
-  {
    "count": 3,
    "dst": "pthread_condattr_setclock",
    "src": "tools/dbt/tests/test_posix_threads_time.py"
@@ -36963,11 +36818,6 @@
   {
    "count": 2,
    "dst": "pthread_setcancelstate",
-   "src": "tools/dbt/tests/test_posix_threads_time.py"
-  },
-  {
-   "count": 2,
-   "dst": "pthread_setcanceltype",
    "src": "tools/dbt/tests/test_posix_threads_time.py"
   },
   {
@@ -38004,11 +37854,6 @@
    "count": 1,
    "dst": "test_xosc_out_of_range_is_refused",
    "src": "tools/dbt/tests/test_radio_capability.py"
-  },
-  {
-   "count": 2,
-   "dst": "publish_initial_state",
-   "src": "tools/dbt/tests/test_ram02_static_ram.py"
   },
   {
    "count": 1,
@@ -43752,6 +43597,7 @@
    "arch/riscv32/reloc/loader_reloc_riscv.h",
    "arch/xtensa_esp32/arch.cmake",
    "arch/xtensa_esp32/hal/hal_eth.c",
+   "arch/xtensa_esp32/hal/hal_exec_ram.c",
    "arch/xtensa_esp32/hal/hal_phy.c",
    "arch/xtensa_esp32s3/arch.cmake",
    "arch/xtensa_esp32s3/hal/hal_adc.c",
@@ -43994,6 +43840,7 @@
    "kernel/duneos_kernel/include/duneos/hal_dsi_display.h",
    "kernel/duneos_kernel/include/duneos/hal_encoder.h",
    "kernel/duneos_kernel/include/duneos/hal_eth.h",
+   "kernel/duneos_kernel/include/duneos/hal_exec_ram.h",
    "kernel/duneos_kernel/include/duneos/hal_flash.h",
    "kernel/duneos_kernel/include/duneos/hal_gpio.h",
    "kernel/duneos_kernel/include/duneos/hal_heap.h",
@@ -44876,6 +44723,7 @@
    "tests/host/test_es8311_seq",
    "tests/host/test_es8311_seq.c",
    "tests/host/test_exec_pool.c",
+   "tests/host/test_exec_pool_single.c",
    "tests/host/test_exec_psram.c",
    "tests/host/test_exec_write.c",
    "tests/host/test_fb_xform.c",
@@ -45546,6 +45394,8 @@
    "DUNEOS_EXEC_ARGS_PATH",
    "DUNEOS_EXEC_POOL_ALIGN",
    "DUNEOS_EXEC_POOL_MAX_EXTENTS",
+   "DUNEOS_EXEC_POOL_MAX_OVERFLOW",
+   "DUNEOS_EXEC_POOL_SPILL_MIN",
    "DUNEOS_EXIT_STACK_OVF",
    "DUNEOS_FS_PERM_UNMAPPED",
    "DUNEOS_GETENTROPY_MAX",
@@ -45998,13 +45848,14 @@
    "duneos_exec_pool_add_range",
    "duneos_exec_pool_alloc",
    "duneos_exec_pool_alloc_overflow",
-   "duneos_exec_pool_drop_range",
+   "duneos_exec_pool_drop_free_range",
    "duneos_exec_pool_free",
    "duneos_exec_pool_free_bytes",
    "duneos_exec_pool_in_range2",
    "duneos_exec_pool_init",
    "duneos_exec_pool_largest",
    "duneos_exec_pool_overflow_need",
+   "duneos_exec_pool_overflow_of",
    "duneos_exec_pool_place",
    "duneos_exec_pool_range_size",
    "duneos_exec_pool_range_used",
@@ -46368,8 +46219,6 @@
    "osal_host_stack_overflow_dispatch",
    "osal_host_task_sem_released",
    "osal_mem_aligned_alloc",
-   "osal_mem_exec_only_alloc",
-   "osal_mem_exec_only_largest",
    "osal_queue_send_front",
    "osal_sem_create_binary",
    "osal_sem_create_counting",
@@ -46384,7 +46233,6 @@
    "parse_adapter_version",
    "parse_partition_sizes",
    "pn532_hsu_chip_to_host",
-   "pn532_tag_op_modifies",
    "pool_alloc_cache_aligned",
    "posix_spawn_file_actions_addclose",
    "posix_spawn_file_actions_adddup2",
@@ -46412,10 +46260,7 @@
    "pthread_attr_setstacksize",
    "pthread_condattr_destroy",
    "pthread_condattr_getclock",
-   "pthread_condattr_init",
    "pthread_condattr_setclock",
-   "pthread_mutex_destroy",
-   "pthread_mutex_trylock",
    "pthread_mutexattr_destroy",
    "pthread_mutexattr_gettype",
    "pthread_mutexattr_init",
@@ -46423,9 +46268,7 @@
    "pthread_rwlockattr_destroy",
    "pthread_rwlockattr_init",
    "pthread_setcancelstate",
-   "pthread_setcanceltype",
    "publish_boot_stack_mark",
-   "publish_initial_state",
    "pytest_runtest_logfinish",
    "qemu_platform_supported",
    "read_embedded_manifest",
@@ -47195,7 +47038,7 @@
    "test_an_app_calling_kill_or_the_sets_links",
    "test_an_app_declaring_net_is_skipped_on_a_board_with_no_link",
    "test_an_app_measured_in_the_baseline_but_absent_earns_no_credit",
-   "test_an_app_that_does_not_fit_the_iram_only_part_goes_to_the_overflow_whole_and_charges_the_bound",
+   "test_an_app_that_does_not_fit_the_iram_only_part_goes_to_the_overflow_whole_and_charges_its_size",
    "test_an_app_the_deploy_skipped_keeps_its_recorded_data",
    "test_an_app_without_an_end_line_is_unresolved",
    "test_an_app_without_libdune_links_and_has_no_undefined_api_pointer",
@@ -48872,8 +48715,8 @@
    "test_rambudget_models_the_init_pre_flight_from_the_same_file",
    "test_random_garbage_is_cold",
    "test_random_sequence_never_overlaps_or_leaks",
-   "test_range2_is_released_when_its_last_block_is_freed",
    "test_range2_is_used_only_when_range1_cannot_serve",
+   "test_ranges_are_released_when_their_last_block_is_freed",
    "test_rank_follows_ascending_chip_select",
    "test_rate_is_written_back_as_asked",
    "test_rate_window_survives_clock_wrap",
@@ -49221,7 +49064,7 @@
    "test_source_include_dir_is_none_without_a_sibling_include",
    "test_sources_come_from_the_index_not_the_working_tree",
    "test_spawn_is_mapped_and_fork_exec_are_answered_in_prose",
-   "test_spill_first_only_for_a_small_app_that_would_break_the_kept_extent",
+   "test_spill_first_only_for_an_app_that_would_break_the_kept_extent",
    "test_splash_logo_points_at_the_sd",
    "test_split_input_parses_like_one_read",
    "test_square_edges_have_no_intermediate_colour",
@@ -49454,6 +49297,8 @@
    "test_the_boot_blank_follows_the_base_and_holds_gpio_too",
    "test_the_boot_core_names_no_sdk",
    "test_the_boot_log_says_what_the_slave_runs_against_the_pin",
+   "test_the_boot_set_holds_nothing_in_the_overflow",
+   "test_the_boot_set_holds_nothing_in_the_overflow_and_the_station_target_charges_none",
    "test_the_bound_is_512_bytes",
    "test_the_bound_is_the_named_constant",
    "test_the_bound_refuses_and_leaves_the_record",
@@ -49833,7 +49678,7 @@
    "test_the_opt_out_is_clear_after_zeroing",
    "test_the_other_riscv_cpus_stay_ilp32",
    "test_the_output_is_exactly_the_documented_files",
-   "test_the_overflow_serves_one_range_held_whole_and_never_a_second",
+   "test_the_overflow_never_holds_more_than_its_bound",
    "test_the_overlay_variables_are_cleared_around_a_default_build",
    "test_the_overview_documents_the_posix_flags",
    "test_the_p4_app_libc_float_math_needs_no_software_double",
@@ -49875,6 +49720,7 @@
    "test_the_policy_header_no_longer_lists_the_environment_as_a_criterion",
    "test_the_policy_names_no_exported_symbol_and_no_libdune_function",
    "test_the_policy_never_allows_what_touches_kernel_state",
+   "test_the_pool_has_no_overflow_members_and_still_allocates",
    "test_the_pool_is_the_buffer_plus_slack",
    "test_the_pool_stays_under_the_ceiling",
    "test_the_port_is_found_again_after_a_flash_by_serial_then_location",
@@ -50030,6 +49876,7 @@
    "test_the_sizes_a_wide_screen_asks_for_render_in_the_arena",
    "test_the_slice_is_well_inside_the_stop_grace",
    "test_the_slot_row_is_the_peak_concurrency_of_the_baseline_script_not_a_fitted_constant",
+   "test_the_slots_are_bounded",
    "test_the_smoke_payload_marker_cannot_pass_for_the_calloc_one",
    "test_the_socket_bridge_is_the_one_caller_of_the_lwip_socket_calls",
    "test_the_socket_counts_follow_the_fd_table",
@@ -50041,6 +49888,7 @@
    "test_the_source_closes_its_descriptor_on_every_exit_path",
    "test_the_spawn_hands_the_environment_over_before_it_launches",
    "test_the_speaker_amplifier_pin_is_still_held_low",
+   "test_the_spill_floor_matches_the_loaders",
    "test_the_stack_defaults_libdune_assumes_are_not_overridden",
    "test_the_stack_mark_is_the_real_total_less_the_free_bytes",
    "test_the_stack_recommendation_adds_the_fpu_save_area",

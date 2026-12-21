@@ -13,15 +13,24 @@
  * can serve a later, smaller or equal load, and neighbours coalesce, so a hole
  * under a live app is no longer lost until reboot.
  *
- * A pool is one range, or two (NET-RAM-04): range 1 is the IRAM-only block the
- * kernel carves at boot, range 2 the bounded overflow the loader takes from the
- * 8-bit heap while a load needs it. Both live in one offset space, with a hole
- * of one alignment unit between them, so extents of the two never touch and
- * never coalesce, and a block never straddles them. Allocation prefers range 1.
+ * A pool is one range, or several (NET-RAM-04): range 1 is the IRAM-only block the
+ * kernel carves at boot, the overflow ranges are small blocks the loader takes from the
+ * 8-bit heap, each sized to the load that opens it and handed back when it is empty. They
+ * all live in one offset space, with a hole of one alignment unit between them, so extents
+ * of two ranges never touch and never coalesce, and a block never straddles two. Allocation
+ * prefers range 1.
  */
 
-#define DUNEOS_EXEC_POOL_MAX_EXTENTS 32u
-#define DUNEOS_EXEC_POOL_ALIGN       4u
+#define DUNEOS_EXEC_POOL_MAX_EXTENTS  32u
+/* Only the plain ESP32 opens overflow ranges: the other targets build with 0 (CMakeLists.txt), which
+ * compiles the overflow members and functions out and leaves their pool as small as it was. */
+#ifndef DUNEOS_EXEC_POOL_MAX_OVERFLOW
+#define DUNEOS_EXEC_POOL_MAX_OVERFLOW 4u
+#endif
+#define DUNEOS_EXEC_POOL_ALIGN        4u
+/* An app under this many bytes never spills to the overflow: it is a command, gone before the
+ * biggest app loads, and spilling it would hold 8-bit heap at an idle prompt. */
+#define DUNEOS_EXEC_POOL_SPILL_MIN    4096u
 
 typedef struct {
     size_t off;
@@ -29,42 +38,56 @@ typedef struct {
 } duneos_exec_extent_t;
 
 typedef struct {
+    size_t base;    /* offset of the range in the pool's offset space */
+    size_t size;    /* usable bytes, a multiple of the alignment      */
+    void  *mem;     /* the caller's own handle on the memory behind it */
+} duneos_exec_range_t;
+
+typedef struct {
     size_t               size;     /* range 1 usable bytes, a multiple of the alignment */
-    size_t               base2;    /* offset of range 2, 0 when absent */
-    size_t               size2;    /* range 2 usable bytes, 0 when absent */
-    size_t               live;     /* blocks handed out and not yet freed       */
+#if DUNEOS_EXEC_POOL_MAX_OVERFLOW > 0
+    size_t               nover;    /* overflow ranges held, sorted by base              */
+    size_t               size2;    /* bytes held by all overflow ranges                 */
+    duneos_exec_range_t  over[DUNEOS_EXEC_POOL_MAX_OVERFLOW];
+#endif
+    size_t               live;     /* blocks handed out and not yet freed               */
     size_t               nfree;
     duneos_exec_extent_t free[DUNEOS_EXEC_POOL_MAX_EXTENTS];
 } duneos_exec_pool_t;
 
 void duneos_exec_pool_init(duneos_exec_pool_t *p, size_t size);
 
-/* Adds range 2 of `size` bytes. 0 with its base offset in *base, -EBUSY when a
- * second range exists, -EINVAL for a size of zero. */
-int duneos_exec_pool_add_range(duneos_exec_pool_t *p, size_t size, size_t *base);
+#if DUNEOS_EXEC_POOL_MAX_OVERFLOW > 0
+/* Adds an overflow range of `size` bytes that `mem` backs. 0 with its base offset in
+ * *base, -EBUSY when every slot is taken, -EINVAL for a size of zero. */
+int duneos_exec_pool_add_range(duneos_exec_pool_t *p, size_t size, void *mem, size_t *base);
 
-/* Removes range 2 once nothing is live in it. 0, -ENOENT when there is none,
- * -EBUSY while a block lives there. */
-int duneos_exec_pool_drop_range(duneos_exec_pool_t *p);
+/* Removes one overflow range that nothing lives in. 0 with its `mem` in *mem, -ENOENT when
+ * there is none to remove. The loader calls it until it fails, handing each `mem` back. */
+int duneos_exec_pool_drop_free_range(duneos_exec_pool_t *p, void **mem);
 
-/* 1 when `off` lies in range 2. */
+/* 1 when `off` lies in an overflow range, with that range's index in *idx when not NULL. */
+int duneos_exec_pool_overflow_of(const duneos_exec_pool_t *p, size_t off, size_t *idx);
 int duneos_exec_pool_in_range2(const duneos_exec_pool_t *p, size_t off);
 
-/* Bytes range 2 must have to serve `len` that no extent serves: `len` rounded up,
- * or 0 when a second range is already held (it cannot grow) or `len` is over
- * `bound`, the most the 8-bit heap may hold for exec. */
+/* Bytes a new overflow range must have to serve `len` that no extent serves: `len` rounded
+ * up, or 0 when an extent already serves it, when `len` is over `bound` (the most the 8-bit
+ * heap may hold for exec in all the overflow ranges together, this one included) or when
+ * every range slot is taken. */
 size_t duneos_exec_pool_overflow_need(const duneos_exec_pool_t *p, size_t len, size_t bound);
+#endif
 
 /* Best fit, taken from the low end of the extent so a hole never splits in two.
  * 0 with the offset in *off, -EINVAL for a zero length, -ENOMEM when no extent
  * is large enough (or the bookkeeping is full). */
 int duneos_exec_pool_alloc(duneos_exec_pool_t *p, size_t len, size_t *off);
 
-/* Same, from range 2 only. -ENOMEM when there is no range 2 or nothing in it fits. */
+#if DUNEOS_EXEC_POOL_MAX_OVERFLOW > 0
+/* Same, from the overflow ranges only. -ENOMEM when there is none or nothing in them fits. */
 int duneos_exec_pool_alloc_overflow(duneos_exec_pool_t *p, size_t len, size_t *off);
 
 /* 1 when a load of `len` that range 1 could serve should still go to the overflow:
- * `keep` is not 0, `len` is within `bound`, and taking it from range 1 would leave no
+ * `keep` is not 0, `len` is within `bound` and not under DUNEOS_EXEC_POOL_SPILL_MIN, and taking it from range 1 would leave no
  * extent of `keep` bytes there. The biggest app a board runs needs one whole extent of
  * range 1 (a block never straddles the ranges), so the small ones that would break
  * it up go to the overflow first. 0 when range 1 cannot serve `len` anyway. */
@@ -72,10 +95,11 @@ int duneos_exec_pool_spill_first(const duneos_exec_pool_t *p, size_t len, size_t
 
 /* The loader's placement rule in one pure place: the overflow first when
  * spill_first says so, else range 1, else the overflow. 0 with the offset, or
- * -EAGAIN when only a range 2 the caller has yet to open (overflow_need above 0) could
- * serve, or -ENOMEM. After opening it, call again; if opening failed, call with
+ * -EAGAIN when only an overflow range the caller has yet to open (overflow_need above 0)
+ * could serve, or -ENOMEM. After opening it, call again; if opening failed, call with
  * keep 0. */
 int duneos_exec_pool_place(duneos_exec_pool_t *p, size_t len, size_t bound, size_t keep, size_t *off);
+#endif
 
 /* `len` is the length passed to alloc. 0, or -EINVAL when the range is outside
  * the pool or overlaps free space (a double free). */

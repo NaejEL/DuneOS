@@ -5,16 +5,16 @@
 # m5stack-core-default and on the probe build, logs nr03-idle-*). `network.static` is read from the linker
 # map of the kernel built at commit 829a768c.
 exec_pool:
-  value: 67920
-  source: "computed: the IRAM-only region's free block of the NET-RAM-03 probe dump (region 2, 68444 B free, caps 0x803) less the loader's 512 B guard, rounded to 16 B; the pool is sized at boot from that region (boot log 'exec pool: iram-only <n> B, dram 0 B') and holds no 8-bit RAM; AC15 replaces it with the boot-log figure"
+  value: 68832
+  source: "measured: boot log of this branch's m5stack-core-default kernel on the M5 Core, 2026-12-21: 'exec pool: iram-only 68832 B, dram 0 B (IRAM=0x4008f120, reserved range 69344 B, guard 512 B)'; `free` 'exec pool ... (iram-only <used> / 68832, dram 0 / 0)'. The range is [_iram_end, 0x400A0000) of the linker map (_iram_end 0x4008f11c), reserved from the heap by the HAL (arch/xtensa_esp32/hal/hal_exec_ram.c, SOC_RESERVE_MEMORY_REGION) so TLSF's control block and bucket rounding do not take any of it; the loader keeps a 512 B guard. It moves with the kernel's IRAM text, and the loader reads it at boot"
   date: 2026-12-21
 exec_overflow_max:
   value: 12288
-  source: "the loader's bound on the 8-bit heap held for exec (EXEC_OVERFLOW_MAX, loader.c): 0 B at idle, taken only while a load needs it and released when its last block is freed"
+  source: "the loader's bound on the 8-bit heap held for exec, all overflow ranges together (EXEC_OVERFLOW_MAX, loader.c): a range is opened for one load that no IRAM-only extent serves, or for an app of 4096 B or more that would break the kept extent (wifi_daemon, 5948 B), sized to that app, and handed back with its last block, so the heap holds 0 B at idle and only what such an app takes while it runs"
   date: 2026-12-21
 exec_keep:
-  value: 48128
-  source: "CONFIG_DUNEOS_EXEC_KEEP_KB 47 (board.yaml exec_keep_kb: 47, bspgen): the loader keeps one whole IRAM-only extent of 47 KiB for the largest app (bala, 47212 B) and sends a smaller app to the overflow range when placing it would leave the extent below this figure; `dbt system size` places the boot set the same way"
+  value: 47216
+  source: "CONFIG_DUNEOS_EXEC_KEEP_BYTES 47216 (board.yaml exec_keep_bytes: 47216, bspgen): the loader keeps one whole IRAM-only extent for the largest app (bala, 47212 B, rounded up to 16 B) and sends an app of 4096 B or more to an overflow range when placing it would leave the extent below this figure. On the 68832 B pool uart_shell 19496 + btn_gpio 432 + battery_daemon 1252 + bala 47212 = 68392 B fit together (440 B spare) and wifi_daemon (5948 B) is the one app that spills; a command under 4096 B (the biggest bin is 3620 B) is placed in the pool. Board run of 2026-12-21: `bala probe` loads with wifi_daemon resident and the launcher stopped"
   date: 2026-12-21
 exec_pool_8bit_released:
   value: 65536
@@ -65,7 +65,7 @@ idle_itemized:
   consumers:
     kernel_static: { value: 16814, source: map, date: 2026-12-20, basis: "DRAM .data+.bss of libduneos_kernel.a (17154 B) minus the netmem ledger's 340 B (own row), from the NET-RAM-03 branch map (the linker map of the m5stack-core kernel built from this branch, where the klog ring is in RTC SLOW and so not in the archive); the klog ring is not in it (own row); display_buffers' s_chunk (4096 B) is in it" }
     app_arena: { value: 65536, source: computed, date: 2026-12-20, basis: "CONFIG_DUNEOS_APP_ARENA_KB=64 (sdkconfig.defaults:131), halved only when DRAM is tight at boot; the AC15 region dump confirms; the 8192 B captured pool is carved inside it" }
-    exec_pool: { value: 0, source: computed, date: 2026-12-21, basis: "NET-RAM-04: the pool is IRAM-only memory (region 2 of the probe dump, caps 0x803, 67920 B after the 512 B guard) and its DRAM part is 0 B at idle: the 65536 B block the pool took from the 8-bit heap on 6d6dd330 is gone; the overflow extent (at most 12288 B) is taken only while a load needs it. AC15 re-reads duneos_idle_free on this layout" }
+    exec_pool: { value: 0, source: measured, date: 2026-12-21, basis: "NET-RAM-04: the pool is the IRAM-only range reserved from the heap (68832 B, boot log 'exec pool: iram-only 68832 B, dram 0 B'), so the 65536 B block the pool took from the 8-bit heap on 6d6dd330 is gone and nothing replaces it: `free` at idle on the M5 reads 'exec pool 42172 / 68832 used (iram-only 42172 / 68832, dram 0 / 0)' with the launcher resident. AC15 re-reads duneos_idle_free on this layout" }
     display_buffers: { value: 0, source: computed, date: 2026-12-20, basis: "drv_fb_st7789.c s_chunk (4096 B) is a static of libduneos_kernel.a, counted in kernel_static; no framebuffer is allocated" }
     klog_ring: { value: 0, source: map, date: 2026-12-21, commit: "6d6dd330", basis: "the ring is in RTC SLOW on the shipped build (duneos.elf .rtc_noinit 7844 B, main 6d6dd330), so it takes no heap; it was 16384 B of DRAM .bss on 5937e080, where the old duneos_idle_free was read (reclaim.rtc_memory)" }
     tmp_files: { value: null, source: pending, date: 2026-12-20, hook: "AC15: free before and after the boot set's files, from the idle `free`" }
@@ -103,13 +103,14 @@ reclaim:
     bytes_source: computed
     cost: "none: the pool is the measured IRAM-only figure, so a smaller one returns no 8-bit RAM, and an app whose code exceeds pool plus overflow is refused at load with ENOMEM"
     decision: rejected
-    reason: "NET-RAM-04 Q7: the capacity is what the IRAM-only region holds at boot (67920 B computed from the probe dump, re-read from the boot log at AC15); the memory is useless for anything but code, so there is nothing to give back; `dbt system size` reads it as exec_pool with the overflow bound exec_overflow_max"
+    reason: "NET-RAM-04 Q7: the capacity is the IRAM-only range the HAL reserves at boot (68832 B on the shipped build, read from its boot log); the memory is useless for anything but code, so there is nothing to give back; `dbt system size` reads it as exec_pool with the overflow bound exec_overflow_max"
   task_stacks:
-    bytes: null
-    cost: "a stack too small overflows into the heap (LEG-37): each lowered value is the measured peak plus max(25 %, 512 B), the watchpoint and the canary stay on, never below the stack dbt computes"
-    decision: pending_board_run
-    reason: "NET-RAM-04 Q6: uart_shell 20480 B (peak 5232 B) and wifi_daemon 10064 B (peak 6864 B) are the candidates; no stack is lowered without a `ps` stack_used peak taken over tests/board/smoke.yaml and the NET-RAM and bala scripts on the M5"
-    hook: "AC15/AC18 `ps` peaks over smoke.yaml, net_ram_*.yaml and bala-remote*.yaml"
+    bytes: 9216
+    bytes_source: measured
+    cost: "a stack too small overflows into the heap (LEG-37): uart_shell keeps 2048 B above the peak measured at the interpreter's nesting bound, the watchpoint and the canary stay on; wifi_daemon (peak 6784 B in a 10064 B stack, 8192 B of manifest plus its control block) is not lowered"
+    decision: adopted
+    reason: "NET-RAM-04 Q6 and the owner decision of cycle 1: uart_shell 20480 B -> 11264 B on the M5 Core (and kincony-A16, the other board that runs it, same code and compiler; no other board runs uart_shell). Measured peak 8688 B, headless on the M5 (`dbt shell script` after `reboot`, `ps` high-water mark): source once (6976 B), source then a function then $(...) (7760 B), three nested functions (8448 B), two nested $(...) under a function and a function under $(...) (no higher), and the 8688 B of a script whose inner command is not found (the error path is the deepest); peak + 2048 B = 10736 B, rounded up to 1024 B = 11264 B, which closes the 3083 B shortfall of `dbt system size` in the WiFi-up scenario. wifi_daemon: peak 6784 B reached at start and unchanged through a scan, a join that finds no peer, a disconnect, ifconfig wlan0 down and up and a stop; its association path was not run (the open peer network was not up on the bench), so its 8192 B stays as it was, 3280 B above the peak"
+    hook: "AC15/AC18 `ps` peaks over smoke.yaml, net_ram_*.yaml and bala-remote*.yaml: uart_shell stack_used under 10752 B (new size minus 512 B) and wifi_daemon through an associated join and leave"
   iram_to_flash:
     bytes: 11453
     bytes_source: map
@@ -168,7 +169,7 @@ reclaim:
     bytes_source: computed
     cost: "the IRAM-only memory accepts 32-bit access only, so the loader writes every code word with an aligned 32-bit store (exec_write.c); app .rodata and data stay in the 8-bit heap"
     decision: adopted
-    reason: "NET-RAM-04 AC1: the pool comes from the IRAM-only heap region (68444 B free, caps 0x803, idle on every boot of the probe dump) instead of 65536 B of 8-bit DRAM (CONFIG_DUNEOS_EXEC_POOL_KB 64 on 6d6dd330); the 8-bit free RAM rises by that block"
+    reason: "NET-RAM-04 AC1: the pool is the IRAM-only range from the kernel's text to the D/IRAM alias (69344 B, 68832 B after the guard on the shipped build), reserved from the heap, instead of 65536 B of 8-bit DRAM (CONFIG_DUNEOS_EXEC_POOL_KB 64 on 6d6dd330); the 8-bit free RAM rises by that block"
   exec_staging:
     bytes: 47212
     bytes_source: computed
@@ -248,7 +249,7 @@ network:
       internal_largest_after: { value: 3712, source: measured, date: 2026-12-21, commit: "6d6dd330", note: "net_ram_baseline.yaml point 3, wifi_daemon and ap_smoke resident" }
     apsta:
       internal_bytes: { value: 50176, source: estimate, date: 2026-12-20, basis: "the caller's reading: ~67.5 KB idle minus ~18.5 KB with the soft-AP up = ~49 KB; the board run of 2026-12-21 could not measure it: with the soft-AP up and wifi_daemon resident 5436 B were left and `iw join` could not load (alloc failed: relocation chunk 1020 B, heap largest 608 B), so no station joined beside the AP" }
-      internal_largest_after: { value: 21504, source: estimate, date: 2026-12-21, basis: "the largest block the soft-AP left with ap_smoke alone (net_ram_ap_m5.yaml, 21504 B measured); the daemon's resident blocks take from the heap, they do not open a larger hole. The exec pool no longer sits in the 8-bit heap, so this reading is the old layout's floor. The soft-AP beside the station is reported, not gated, and its board run replaces this row" }
+      internal_largest_after: { value: 21504, source: estimate, date: 2026-12-21, basis: "the largest block the soft-AP left with ap_smoke alone (net_ram_ap_m5.yaml, 21504 B measured); the daemon's resident blocks take from the heap, they do not open a larger hole. The exec pool no longer sits in the 8-bit heap, so this reading is the old layout's floor. An ESTIMATE carried over from the old layout, not measured on this one: the AC22 board run (soft-AP beside bala) measures it and replaces this row; the soft-AP beside the station is reported, not gated" }
   per_unit:
     udp_socket: { value: 384, source: estimate, date: 2026-12-20, basis: "lwIP netconn + UDP pcb + two mailboxes, about 100 + 70 + 2 x 6 x 4 B and the sys_mbox/sys_sem objects; calibrate with the probe build" }
     tcp_socket: { value: 512, source: estimate, date: 2026-12-20, basis: "lwIP netconn + TCP pcb + three mailboxes (accept 6, recv 6), about 100 + 200 + mailboxes; calibrate with the probe build" }

@@ -49,9 +49,10 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
   wifi_static_rx_buffers int  ESP_WIFI_STATIC_RX_BUFFER_NUM (2..16, ESP-IDF's minimum): the receive
                          buffers the radio holds from start. A per-board RAM
                          choice; omit it and ESP-IDF's default stays. Needs `wifi`.
-  exec_keep_kb           int  Plain ESP32 only: the IRAM-only exec memory (KB) kept in one
-                         piece for the board's biggest app, so the small resident ones go
-                         to the 8-bit overflow first (CONFIG_DUNEOS_EXEC_KEEP_KB). Omit it
+  exec_keep_bytes        int  Plain ESP32 only: the IRAM-only exec memory (bytes) kept in one
+                         piece for the board's biggest app, so the small resident ones that
+                         would break it up go to the 8-bit overflow first
+                         (CONFIG_DUNEOS_EXEC_KEEP_BYTES). Omit it
                          and the IRAM-only part is simply used first.
   uart:
     - id: N
@@ -261,7 +262,7 @@ KNOWN_BOARD_KEYS = {
     # memory and flash
     "flash_size_mb", "sysbin_size_kb", "psram_size_mb", "psram_type", "psram_kernel_exec", "psram_app_exec",
     "main_task_stack", "chip_rev_min", "wifi_min_free_internal",
-    "wifi_min_largest_block", "wifi_static_rx_buffers", "exec_keep_kb",
+    "wifi_min_largest_block", "wifi_static_rx_buffers", "exec_keep_bytes",
     # console and boot
     "console", "recovery_pin", "pwr_enable_pin", "hold_low_pins",
     # buses and peripherals
@@ -846,12 +847,12 @@ def validate_wifi_threshold(board: dict, yaml_path: Path, key: str, low: int, hi
 
 
 def validate_exec_keep(board: dict, yaml_path: Path) -> None:
-    value = board.get("exec_keep_kb")
+    value = board.get("exec_keep_bytes")
     if value is None:
         return
-    where = f"'{yaml_path}' exec_keep_kb"
-    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 128:
-        die(f"{where} must be an integer between 1 and 128, got {value!r}.")
+    where = f"'{yaml_path}' exec_keep_bytes"
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 131072:
+        die(f"{where} must be an integer between 1 and 131072, got {value!r}.")
     if board["cpu"] != "esp32":
         die(f"{where} is declared on a board whose cpu is not the plain ESP32.")
 
@@ -2274,10 +2275,10 @@ def generate_sdkconfig_board(board: dict) -> str:
                   f"CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM={rx}", ""]
 
     # ---- Exec placement ----
-    keep = board.get("exec_keep_kb")
+    keep = board.get("exec_keep_bytes")
     if keep is not None:
-        lines += ["# IRAM-only exec memory kept in one piece for the biggest app (board.yaml exec_keep_kb)",
-                  f"CONFIG_DUNEOS_EXEC_KEEP_KB={keep}", ""]
+        lines += ["# IRAM-only exec memory kept in one piece for the biggest app (board.yaml exec_keep_bytes)",
+                  f"CONFIG_DUNEOS_EXEC_KEEP_BYTES={keep}", ""]
 
     # ---- Emulator target ----
     # `qemu: true` means "this board only ever runs under an emulator". Its one

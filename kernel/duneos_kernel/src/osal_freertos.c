@@ -23,7 +23,6 @@
 #include "freertos/timers.h"
 #include "freertos/event_groups.h"
 #include "esp_heap_caps.h"
-#include "esp_memory_utils.h"
 #include "esp_system.h"
 #include "esp_attr.h"
 #include "esp_timer.h"
@@ -632,45 +631,6 @@ void osal_mem_info(uint32_t flags, osal_mem_info_t *out)
     out->total_allocated = in.total_allocated_bytes;
     out->largest_free    = in.largest_free_block;
     out->min_free        = in.minimum_free_bytes;
-}
-
-/* MALLOC_CAP_EXEC tries the IRAM-only heap first and falls to the D/IRAM region
- * (8-bit heap memory) when it is full; no caps combination excludes the second,
- * so the result is told apart by its address. */
-void *osal_mem_exec_only_alloc(size_t align, size_t size)
-{
-#ifdef CONFIG_IDF_TARGET_ESP32
-    void *p = heap_caps_aligned_alloc(align, size, MALLOC_CAP_EXEC);
-    if (p && !esp_ptr_in_iram(p)) {
-        heap_caps_free(p);
-        return NULL;
-    }
-    return p;
-#else
-    (void)align; (void)size;
-    return NULL;
-#endif
-}
-
-size_t osal_mem_exec_only_largest(size_t limit)
-{
-#ifdef CONFIG_IDF_TARGET_ESP32
-    size_t lo = 0, hi = limit;
-    while (hi - lo > 64u) {
-        size_t mid = lo + (hi - lo) / 2u;
-        void *p = osal_mem_exec_only_alloc(16, mid);
-        if (p) {
-            heap_caps_free(p);
-            lo = mid;
-        } else {
-            hi = mid;
-        }
-    }
-    return lo;
-#else
-    (void)limit;
-    return 0;
-#endif
 }
 
 /* --- Task-watchdog record (TWDT-01 D1) -------------------------------------- */

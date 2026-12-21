@@ -109,6 +109,7 @@ test_input_prefs
 test_gfx_band
 test_exec_psram
 test_exec_pool
+test_exec_pool_single
 test_exec_write
 test_kill_cli
 test_idle_cli

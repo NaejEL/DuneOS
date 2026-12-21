@@ -60,29 +60,36 @@ boot. `ap_smoke` alone as a soft-AP leaves about 26 KB, enough to serve a statio
 
 ## Where the M5's code lives
 
-On the plain ESP32 the loader's exec pool is carved from the IRAM-only region of internal RAM, the part of
-the chip's memory that holds code and cannot hold data. It is sized at boot from that region's largest free
-block less a 512 B guard, and `CONFIG_DUNEOS_EXEC_POOL_KB` (128 on this chip) caps it. The boot log names both
+On the plain ESP32 the loader's exec pool is the IRAM-only range of internal RAM, the part of the chip's
+memory that holds code and cannot hold data: from the end of the kernel's own code (`_iram_end`) up to the
+D/IRAM alias. The HAL reserves that range from the heap at boot (`arch/xtensa_esp32/hal/hal_exec_ram.c`), so
+the allocator never sees it and takes none of it for its own bookkeeping. The pool is that range less a 512 B
+guard, and `CONFIG_DUNEOS_EXEC_POOL_KB` (128 on this chip) caps it. On the M5 Core it is 68832 B. The boot log names both
 parts (`exec pool: iram-only <n> B, dram 0 B`), and `free` prints them on one line
 (`exec pool <used> / <size> used  (iram-only <used> / <size>, dram <used> / <size>)`). The loader writes
 code there with aligned 32-bit stores only, so a load needs no copy of the code image in data RAM: the
-transient of a launch no longer grows with the app's code. If the IRAM-only region is smaller than 8 KiB plus
+transient of a launch no longer grows with the app's code. If the range is smaller than 8 KiB plus
 the guard, the loader falls back to a D/IRAM pool and logs one warning, so such a board still loads apps.
 
 A load whose code does not fit the IRAM-only part may take an overflow range from the 8-bit heap, never more
-than 12288 B at a time. The range is opened whole on the first overflow load (or only the size that load needs
-when the heap cannot give the whole), served by the same best-fit placement as the IRAM-only part, and goes
-back to the heap when the last app in it exits. A block never straddles the two ranges: an app whose single
-code image is larger than the IRAM-only part's largest free extent must fit the overflow bound, and the overflow
+than 12288 B in all. Each range is opened for the load that needs it and sized to that app, served by the same
+best-fit placement as the IRAM-only part, and goes back to the heap when the last app in it exits, so the heap
+holds nothing for code while no app lives there. A block never straddles two ranges: an app whose single code
+image is larger than the IRAM-only part's largest free extent must fit the overflow bound, and the overflow
 logs one warning naming the app and its size.
 
-The M5 declares `exec_keep_kb: 47` in `board.yaml` (`CONFIG_DUNEOS_EXEC_KEEP_KB`). The loader keeps one whole
-IRAM-only extent of that size for the biggest app, `bala` (47212 B), and sends a smaller app to the overflow
-range when placing it in the IRAM-only part would leave its largest extent below the figure. Without it the
-resident apps fragment the region and `bala` finds no extent. Beside `uart_shell`, `btn_gpio`, `battery_daemon`,
-`wifi_daemon` and the launcher, the IRAM-only part holds what leaves `bala` its extent and the rest runs from the
-overflow; `dbt system size` places the boot set in launch order with the same rule and fails a scenario in
-which an app finds neither range.
+The M5 declares `exec_keep_bytes: 47216` in `board.yaml` (`CONFIG_DUNEOS_EXEC_KEEP_BYTES`). The loader keeps one
+whole IRAM-only extent of that size for the biggest app, `bala` (47212 B), and sends an app of 4096 B or more to
+an overflow range when placing it in the IRAM-only part would leave its largest extent below the figure; a
+smaller app is a command and stays in the pool. On the M5 `uart_shell` (19496 B), `btn_gpio` (432 B),
+`battery_daemon` (1252 B) and `bala` (47212 B) fit together in 68392 B, so at idle the heap holds nothing for
+code, and `wifi_daemon` (5948 B) is the one resident that runs from the overflow while it lives. `dbt system
+size` places the boot set in launch order with the same rule and fails a scenario in which an app finds
+neither range.
+
+The gate's overflow row adds the exec margin (4096 B, the biggest command that loads later) to what the resident
+apps hold, so it reads more than the resident apps keep there at rest; the idle free-RAM target counts
+only the resident part.
 
 In a board's `ram_budget.yaml`, `exec_pool` is the IRAM-only capacity, `exec_overflow_max` the 12288 B bound, `exec_keep` the kept extent, and `exec_pool_8bit_released` the 65536 B of 8-bit heap that the former pool took, which `dbt system size` adds back to the free RAM measured before this layout until a run on the new one replaces the figure.
 
