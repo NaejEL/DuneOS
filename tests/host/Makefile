@@ -644,8 +644,6 @@ test_stack_stash: test_stack_stash.c $(KSRC)/stack_stash.c \
                   $(KINC)/duneos/stack_stash.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_stack_stash.c $(KSRC)/stack_stash.c -o $@
 
-# BRICK-01: the liveness sections, from the SHIPPED source. -Werror here keeps
-# liveness.c free of ESP-IDF and FreeRTOS.
 # The pin-group arbitration, from the shipped source, against a fake HAL and a stub group table.
 test_pinmux: test_pinmux.c $(KSRC)/drivers/pinmux.c $(KSRC)/drivers/pinmux.h \
              stubs_pinmux/board_config.h tassert.h
@@ -653,8 +651,10 @@ test_pinmux: test_pinmux.c $(KSRC)/drivers/pinmux.c $(KSRC)/drivers/pinmux.h \
 
 test_drv_i2c_ungrouped: test_drv_i2c_ungrouped.c $(KSRC)/drivers/drv_i2c.c \
                         stubs_i2c_plain/board_config.h tassert.h
-	$(CC) $(CFLAGS) -Wno-unused-function -Istubs_i2c_plain -I$(KINC) -I$(KSRC)/drivers test_drv_i2c_ungrouped.c -o $@
+	$(CC) $(CFLAGS) -Istubs_i2c_plain -I$(KINC) -I$(KSRC)/drivers test_drv_i2c_ungrouped.c -o $@
 
+# BRICK-01: the liveness sections, from the SHIPPED source. -Werror here keeps
+# liveness.c free of ESP-IDF and FreeRTOS.
 test_liveness: test_liveness.c $(KSRC)/liveness.c $(KINC)/duneos/liveness.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_liveness.c $(KSRC)/liveness.c -o $@
 

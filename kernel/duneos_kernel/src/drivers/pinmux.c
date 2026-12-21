@@ -24,17 +24,16 @@ static const pinmux_group_t k_groups[DUNEOS_SHARED_COUNT] = { DUNEOS_SHARED_LIST
 
 /* Calls in flight on one group at once. A further call waits for a slot rather
  * than run untracked. */
-#define PINMUX_CALLS 3
+#define PINMUX_CALLS 2
 
 typedef struct {
-    const pinmux_fn_t *holder;
-    const pinmux_fn_t *initing;      /* the function whose hw_init is running */
-    const char        *observer;     /* node of the last observer, for the log */
+    const pinmux_fn_t *holder;       /* during hw_init, the function being opened */
     const void        *busy_task;    /* the task running hw_init or hw_deinit */
     const void        *calls[PINMUX_CALLS];   /* the task inside each call in flight */
     uint16_t           opens;
     uint8_t            observers;
     uint8_t            busy : 1;     /* hw_init or hw_deinit is running */
+    uint8_t            initing : 1;  /* it is hw_init */
     uint8_t            release_pending : 1;
 } pinmux_state_t;
 
@@ -45,6 +44,9 @@ static pinmux_state_t  s_state[DUNEOS_SHARED_COUNT];
 static osal_spinlock_t s_lock = OSAL_SPINLOCK_INIT;
 
 static const char *TAG = "pinmux";
+
+/* Only /dev/logic0 observes a group. */
+static const char k_observer[] = "logic0";
 
 /* A hw_init reports -1 with errno set, or -errno itself. */
 static int init_error(int rc)
@@ -108,7 +110,7 @@ static void teardown(const pinmux_fn_t *fn, pinmux_state_t *st)
     if (!observed) release_pins(&k_groups[fn->group], fn->pins, fn->npins);
     osal_critical_enter(&s_lock);
     st->holder = NULL;
-    st->initing = NULL;
+    st->initing = 0;
     st->busy_task = NULL;
     st->opens = 0;
     st->release_pending = 0;
@@ -136,11 +138,10 @@ int pinmux_open(const pinmux_fn_t *fn)
 
         osal_critical_enter(&s_lock);
         if (st->busy) {
-            if ((!st->initing || st->initing == fn) && init_waited < PINMUX_INIT_WAIT_MS)
+            if ((!st->initing || st->holder == fn) && init_waited < PINMUX_INIT_WAIT_MS)
                 wait = 1;
             else
-                holder = st->initing ? st->initing->node
-                       : st->holder  ? st->holder->node : fn->node;
+                holder = st->holder ? st->holder->node : fn->node;
         } else if (st->holder == fn) {
             st->opens++;
             st->release_pending = 0;
@@ -154,11 +155,12 @@ int pinmux_open(const pinmux_fn_t *fn)
         } else if (st->holder) {
             holder = st->holder->node;
         } else if (st->observers && !fn->observable) {
-            holder = st->observer;
+            holder = k_observer;
         }
         if (!holder && !wait) {
             begin_busy(st);
-            st->initing = fn;
+            st->holder = fn;
+            st->initing = 1;
         }
         osal_critical_exit(&s_lock);
 
@@ -180,11 +182,9 @@ int pinmux_open(const pinmux_fn_t *fn)
     if (rc != 0) rc = init_error(rc);
 
     osal_critical_enter(&s_lock);
-    if (rc == 0) {
-        st->holder = fn;
-        st->opens  = 1;
-    }
-    st->initing = NULL;
+    if (rc == 0) st->opens = 1;
+    else         st->holder = NULL;
+    st->initing = 0;
     st->busy_task = NULL;
     st->busy = 0;
     osal_critical_exit(&s_lock);
@@ -291,7 +291,7 @@ int pinmux_task_reap(const void *task)
         osal_critical_enter(&s_lock);
         while (call_remove(st, task)) here++;
         if (st->busy && st->busy_task == task) {
-            fn = st->initing ? st->initing : st->holder;
+            fn = st->holder;
             here++;
         } else if (here && !st->busy && st->holder && st->release_pending &&
                    st->opens == 0 && ncalls(st) == 0) {
@@ -326,13 +326,11 @@ int pinmux_observe_begin(int g, const char *who)
 
     osal_critical_enter(&s_lock);
     if (st->busy)
-        holder = st->initing ? st->initing->node
-               : st->holder  ? st->holder->node : who;
+        holder = st->holder ? st->holder->node : who;
     else if (st->holder && !st->holder->observable)
         holder = st->holder->node;
     if (!holder) {
         st->observers++;
-        st->observer = who;
     }
     osal_critical_exit(&s_lock);
     if (holder) {

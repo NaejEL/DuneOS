@@ -116,7 +116,7 @@ single-bus and names `/dev/i2c-0` literally).
 
 | Section | Key fields |
 | --- | --- |
-| `uart` | `id`, `tx_pin`, `rx_pin`, `default_baud`, `pin_group`. Exposed as `/dev/uartN`. `default_baud` is the rate the port boots at; a program changes it at run time with `tcsetattr` and the change lasts until reboot. |
+| `uart` | `id`, `tx_pin`, `rx_pin`, `default_baud`, `pin_group`. Exposed as `/dev/uartN`. `default_baud` is the rate the port boots at; a program changes it at run time with `tcsetattr` and the change lasts until reboot, except on a port in a pin group, which returns to `default_baud` at each fresh open. |
 | `i2c` | `id`, `sda_pin`, `scl_pin`, `freq_hz`, `pin_group`. Enables `CONFIG_DUNEOS_DRV_I2C`. |
 | `spi` | `id` (2=SPI2_HOST, 3=SPI3_HOST), `mosi_pin`, `miso_pin`, `clk_pin`, `cs_pin`, `max_freq_hz`, `role`. `role: raw` makes the bus available to userspace drivers: each device the board declares on it with a chip-select (`lora:` with `spi_id` and `cs_pin`, and a `display:` the kernel does not drive) becomes one node, `/dev/spidev<B>.<C>`, where `B` counts the raw buses from 1 in declaration order and `C` ranks the devices on that bus by ascending chip-select. Two devices on one chip-select are refused. A raw bus with no declared device gets no node. `role: master` is kernel-internal (e.g. the SD card). |
 

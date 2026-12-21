@@ -214,7 +214,7 @@ def _base_tools(tmp_path):
     dest = tmp_path / "base"
     dest.mkdir()
     tar = subprocess.run(["git", "-C", str(REPO_ROOT), "archive", BASE_COMMIT,
-                          "tools/duneos-bspgen.py", "tools/dbt", "firmware", "NOTICE"],
+                          "tools/duneos-bspgen.py", "tools/dbt", "firmware", "NOTICE", "sdk", "lib"],
                          capture_output=True)
     assert tar.returncode == 0, tar.stderr
     unpack = subprocess.run(["tar", "-x", "-C", str(dest)], input=tar.stdout, capture_output=True)
@@ -250,15 +250,16 @@ def test_every_board_but_the_cardputer_is_byte_identical_to_the_base_generator(t
 
         before = tmp_path / "before" / name
         before.mkdir(parents=True)
-        if _run_bspgen(base_tool, yml, before).returncode != 0:
-            refused_by_base.append(name)  # a key newer than the base: orthogonal to this change
+        refused = _run_bspgen(base_tool, yml, before)
+        if refused.returncode != 0:
+            refused_by_base.append((name, refused.stderr[-300:]))
             continue
         for fname in ("board_config.h", "sdkconfig.board"):
             assert (now / fname).read_bytes() == (before / fname).read_bytes(), (name, fname)
         compared += 1
     assert "m5stack-cardputer" in boards
-    assert compared >= 5, (compared, refused_by_base)
-    assert len(refused_by_base) <= 3, refused_by_base
+    assert not refused_by_base, refused_by_base
+    assert compared == len(boards) - 1, (compared, sorted(boards))
 
 
 def test_the_boards_that_share_pins_between_sections_are_not_refused(regenerated_root):

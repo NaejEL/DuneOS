@@ -482,7 +482,7 @@ static void test_a_task_reaped_inside_a_release_leaves_the_group_free(void)
 
 static void *enter_as_task_thread(void *arg)
 {
-    as_task(4);
+    as_task(3);
     *(int *)arg = pinmux_enter(&k_uart);
     return NULL;
 }
@@ -491,7 +491,7 @@ static void test_a_full_call_table_makes_the_next_call_wait_for_a_slot(void)
 {
     reset_world();
     CHECK_INT(pinmux_open(&k_uart), 0);
-    for (int i = 1; i <= 3; i++) { as_task(i); CHECK(pinmux_enter(&k_uart)); }
+    for (int i = 1; i <= 2; i++) { as_task(i); CHECK(pinmux_enter(&k_uart)); }
 
     int ok = -1;
     pthread_t t;
@@ -504,7 +504,6 @@ static void test_a_full_call_table_makes_the_next_call_wait_for_a_slot(void)
 
     pinmux_reap_id(2);
     pinmux_reap_id(3);
-    pinmux_reap_id(4);
     pinmux_close(&k_uart);
     CHECK_INT(s_uart_deinit, 1);
 }
