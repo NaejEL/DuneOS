@@ -90,12 +90,14 @@ void app_main(void)
             (unsigned)mi.psram_largest);
         put(b, n);
     }
+    duneos_exec_split_t es = { 0, 0 };
+    duneos_meminfo_exec_split(&es);
     n = snprintf(b, sizeof(b),
         "exec pool %u / %u used  (iram-only %u / %u, dram %u / %u)\r\n",
         (unsigned)mi.exec_pool_used, (unsigned)mi.exec_pool_size,
-        (unsigned)mi.exec_pool_iram_used, (unsigned)mi.exec_pool_iram_size,
-        (unsigned)(mi.exec_pool_used - mi.exec_pool_iram_used),
-        (unsigned)(mi.exec_pool_size - mi.exec_pool_iram_size));
+        (unsigned)es.iram_used, (unsigned)es.iram_size,
+        (unsigned)(mi.exec_pool_used - es.iram_used),
+        (unsigned)(mi.exec_pool_size - es.iram_size));
     put(b, n);
 
     /* Consumption breakdown from the boot baselines (if marked):
@@ -110,7 +112,7 @@ void app_main(void)
             "services      %6u  (apps + WiFi)\r\n",
             (unsigned)(mi.internal_total       - mi.internal_entry_free),
             (unsigned)(mi.internal_entry_free  - mi.internal_kernel_free),
-            (unsigned)(mi.exec_pool_size - mi.exec_pool_iram_size),
+            (unsigned)(mi.exec_pool_size - es.iram_size),
             (unsigned)(mi.internal_kernel_free - mi.internal_free));
         put(b, n);
     }

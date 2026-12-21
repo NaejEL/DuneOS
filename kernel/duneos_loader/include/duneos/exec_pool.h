@@ -60,6 +60,23 @@ size_t duneos_exec_pool_overflow_need(const duneos_exec_pool_t *p, size_t len, s
  * is large enough (or the bookkeeping is full). */
 int duneos_exec_pool_alloc(duneos_exec_pool_t *p, size_t len, size_t *off);
 
+/* Same, from range 2 only. -ENOMEM when there is no range 2 or nothing in it fits. */
+int duneos_exec_pool_alloc_overflow(duneos_exec_pool_t *p, size_t len, size_t *off);
+
+/* 1 when a load of `len` that range 1 could serve should still go to the overflow:
+ * `keep` is not 0, `len` is within `bound`, and taking it from range 1 would leave no
+ * extent of `keep` bytes there. The biggest app a board runs needs one whole extent of
+ * range 1 (a block never straddles the ranges), so the small ones that would break
+ * it up go to the overflow first. 0 when range 1 cannot serve `len` anyway. */
+int duneos_exec_pool_spill_first(const duneos_exec_pool_t *p, size_t len, size_t bound, size_t keep);
+
+/* The loader's placement rule in one pure place: the overflow first when
+ * spill_first says so, else range 1, else the overflow. 0 with the offset, or
+ * -EAGAIN when only a range 2 the caller has yet to open (overflow_need above 0) could
+ * serve, or -ENOMEM. After opening it, call again; if opening failed, call with
+ * keep 0. */
+int duneos_exec_pool_place(duneos_exec_pool_t *p, size_t len, size_t bound, size_t keep, size_t *off);
+
 /* `len` is the length passed to alloc. 0, or -EINVAL when the range is outside
  * the pool or overlaps free space (a double free). */
 int duneos_exec_pool_free(duneos_exec_pool_t *p, size_t off, size_t len);

@@ -24,6 +24,7 @@
 #include "duneos/netdev.h"
 #include "duneos/netmem.h"
 #include "duneos/wifi.h"
+#include "duneos/supervisor_policy.h"
 #include "lwip/lwip_sim.h"
 #include "tassert.h"
 
@@ -82,6 +83,8 @@ static struct {
     volatile bool survey_in_flight;
     bool   deinit_during_survey;
     size_t free_after_init;
+    bool   deiniting;
+    int    tx_calls, tx_into_released;
 } g;
 
 enum { SEQ_STOP_AP = 1, SEQ_DEINIT };
@@ -164,6 +167,8 @@ static int  s_io_depth;
 static int  s_io_depth_in_deinit = -1;
 static bool s_io_left_after_deinit;
 static bool s_deinit_seen;
+static bool s_stop_pending;
+bool duneos_supervisor_stop_pending(void) { return s_stop_pending; }
 void duneos_supervisor_io_enter(void) { s_io_depth++; }
 void duneos_supervisor_io_leave(void)
 {
@@ -210,9 +215,11 @@ int hal_wifi_deinit(void)
     s_io_depth_in_deinit = s_io_depth;
     s_deinit_seen = true;
     g.deinit_calls++;
+    g.deiniting = true;
     if (g.survey_in_flight) g.deinit_during_survey = true;
     if (g.on_deinit) g.on_deinit();
     g.seq[g.seq_n++] = SEQ_DEINIT;
+    g.deiniting = false;
     if (g.deinit_rc == 0) g.deinitialised = true;
     return g.deinit_rc;
 }
@@ -313,9 +320,13 @@ int hal_wifi_set_rx_cb(hal_wifi_rx_cb_t cb, void *ctx)
     (void)cb; (void)ctx;
     return 0;
 }
+/* esp_wifi_internal_tx posts the frame to a queue the radio owns; from the first call of
+ * esp_wifi_deinit() that queue is freed, and a post is a send on a stale handle. */
 int hal_wifi_tx_packet(const uint8_t *data, size_t len)
 {
     (void)data; (void)len;
+    g.tx_calls++;
+    if (g.deiniting || g.deinitialised) g.tx_into_released++;
     return 0;
 }
 
@@ -583,6 +594,98 @@ static void test_a_refused_deinit_leaves_the_io_section_too(void)
     duneos_wifi_ap_reap(11);
 }
 
+/* lwIP keeps the pointer of the netif it was given, whatever the registry does later. */
+static struct netif *s_tcpip_netif;
+
+static void send_a_frame_from_the_tcpip_thread(void)
+{
+    uint8_t frame[60] = { 0 };
+    struct pbuf one = { NULL, frame, sizeof frame, sizeof frame };
+    (void)s_tcpip_netif->linkoutput(s_tcpip_netif, &one);
+}
+
+/* The stop crash of the M5: the daemon is inside the radio release when the TCP/IP thread hands a
+ * frame down (an RST for a socket the stopped app left, a DHCP release), and again after the
+ * release. Both reached esp_wifi_internal_tx on a driver whose queues were freed. */
+static void test_a_frame_handed_down_while_or_after_the_radio_is_released_never_reaches_the_driver(void)
+{
+    quiesce();
+    g.pid = 11;
+    CHECK_INT(duneos_wifi_init(), 0);
+    ev(HAL_WIFI_EVENT_STA_CONNECTED);
+    s_tcpip_netif = station();
+    CHECK(s_tcpip_netif != NULL);
+    g.tx_calls = g.tx_into_released = 0;
+    send_a_frame_from_the_tcpip_thread();
+    CHECK_INT(g.tx_calls, 1);
+
+    g.on_deinit = send_a_frame_from_the_tcpip_thread;
+    duneos_wifi_ap_reap(11);
+    g.on_deinit = NULL;
+    send_a_frame_from_the_tcpip_thread();
+    CHECK(g.deinitialised);
+    CHECK_INT(g.tx_into_released, 0);
+    CHECK_INT(g.tx_calls, 1);
+}
+
+static void test_the_transmit_path_reopens_with_the_next_association(void)
+{
+    quiesce();
+    g.pid = 11;
+    CHECK_INT(duneos_wifi_init(), 0);
+    ev(HAL_WIFI_EVENT_STA_CONNECTED);
+    s_tcpip_netif = station();
+    duneos_wifi_ap_reap(11);
+    CHECK_INT(duneos_wifi_init(), 0);
+    s_tcpip_netif = station();
+    g.tx_calls = 0;
+    send_a_frame_from_the_tcpip_thread();
+    ev(HAL_WIFI_EVENT_STA_CONNECTED);
+    send_a_frame_from_the_tcpip_thread();
+    CHECK_INT(g.tx_calls, 1);
+    quiesce();
+}
+
+static void *survey_thread(void *arg);
+
+/* A stop that lands while the teardown waits for a call still inside the radio: the drain ends,
+ * the state is restored and the section left (where the stop completes), the driver is not
+ * released half way, and the reap of the stopped task retries the release. */
+static void test_a_stop_during_the_drain_ends_the_teardown_and_the_reap_retries_it(void)
+{
+    quiesce();
+    g.pid = 11;
+    g.survey_n = 2;
+    g.survey_delay_ms = 600;
+    int deinits = g.deinit_calls;
+    CHECK_INT(duneos_wifi_init(), 0);
+
+    int rc = -99;
+    pthread_t th;
+    CHECK_INT(pthread_create(&th, NULL, survey_thread, &rc), 0);
+    for (int i = 0; i < 500 && !g.survey_in_flight; i++) usleep(2000);
+    CHECK(g.survey_in_flight);
+
+    s_stop_pending = true;
+    duneos_wifi_ap_reap(11);
+    s_stop_pending = false;
+    CHECK_INT(g.deinit_calls, deinits);
+    CHECK_INT(s_io_depth, 0);
+    pthread_join(th, NULL);
+
+    duneos_wifi_raw_release();
+    CHECK_INT(g.deinit_calls, deinits + 1);
+    CHECK_INT(s_io_depth, 0);
+    g.survey_delay_ms = 0;
+    g.survey_n = 0;
+}
+
+static void test_the_stop_deferral_covers_the_radio_release(void)
+{
+    CHECK(DUNEOS_STOP_DEFER_MAX_MS >= 1500u + 2u * DUNEOS_STOP_GRACE_MS);
+    CHECK(DUNEOS_STOP_DEFER_MAX_MS < 5000u);
+}
+
 static void test_the_registry_after_teardown_lists_the_station_down_and_back_up(void)
 {
     quiesce();
@@ -826,6 +929,10 @@ int main(void)
     test_reaping_the_only_holder_releases_the_driver();
     test_the_teardown_is_a_kernel_io_section_that_ends_after_the_deinit();
     test_a_refused_deinit_leaves_the_io_section_too();
+    test_a_frame_handed_down_while_or_after_the_radio_is_released_never_reaches_the_driver();
+    test_the_transmit_path_reopens_with_the_next_association();
+    test_a_stop_during_the_drain_ends_the_teardown_and_the_reap_retries_it();
+    test_the_stop_deferral_covers_the_radio_release();
     test_the_registry_after_teardown_lists_the_station_down_and_back_up();
     test_a_station_user_keeps_the_radio_while_the_ap_owner_leaves_and_the_reverse();
     test_an_open_raw_descriptor_holds_the_radio();

@@ -249,6 +249,101 @@ static void test_range2_is_released_when_its_last_block_is_freed(void)
     CHECK_INT(duneos_exec_pool_add_range(&p, 4000, &base), 0);
 }
 
+#define IRAM_ONLY 67920u
+#define BOUND     12288u
+#define KEEP      48128u
+
+/* The loader's take: the pure placement, the overflow range opened (whole) when it says so. */
+static int place(duneos_exec_pool_t *p, size_t len, size_t keep, size_t *off)
+{
+    int rc = duneos_exec_pool_place(p, len, BOUND, keep, off);
+    if (rc != -EAGAIN) return rc;
+    size_t base;
+    if (duneos_exec_pool_add_range(p, BOUND, &base) != 0) return -ENOMEM;
+    return duneos_exec_pool_place(p, len, BOUND, keep, off);
+}
+
+static void test_spill_first_only_for_a_small_app_that_would_break_the_kept_extent(void)
+{
+    duneos_exec_pool_t p;
+    duneos_exec_pool_init(&p, IRAM_ONLY);
+    CHECK_INT(duneos_exec_pool_spill_first(&p, 19496, BOUND, KEEP), 0);
+    CHECK_INT(duneos_exec_pool_spill_first(&p, 432, BOUND, 0), 0);
+    CHECK_INT(duneos_exec_pool_spill_first(&p, 432, BOUND, KEEP), 0);
+    CHECK_INT(duneos_exec_pool_spill_first(&p, 1252, BOUND, IRAM_ONLY - 1000), 1);
+    CHECK_INT(duneos_exec_pool_spill_first(&p, BOUND + 4, BOUND, IRAM_ONLY), 0);
+    CHECK_INT(duneos_exec_pool_spill_first(&p, BOUND, BOUND, IRAM_ONLY), 1);
+    CHECK_INT(duneos_exec_pool_spill_first(&p, 0, BOUND, IRAM_ONLY), 0);
+}
+
+static void test_the_biggest_app_finds_one_whole_extent_beside_the_resident_ones(void)
+{
+    duneos_exec_pool_t p;
+    size_t shell, btn, battery, launcher, wifi, cmd, bala;
+    duneos_exec_pool_init(&p, IRAM_ONLY);
+    CHECK_INT(place(&p, 19496, KEEP, &shell), 0);
+    CHECK_INT(duneos_exec_pool_in_range2(&p, shell), 0);
+    CHECK_INT(place(&p, 432, KEEP, &btn), 0);
+    CHECK_INT(duneos_exec_pool_in_range2(&p, btn), 1);
+    CHECK_INT(place(&p, 1252, KEEP, &battery), 0);
+    CHECK_INT(duneos_exec_pool_in_range2(&p, battery), 1);
+    CHECK_INT(place(&p, 19972, KEEP, &launcher), 0);
+    CHECK_INT(duneos_exec_pool_in_range2(&p, launcher), 0);
+    CHECK_INT(duneos_exec_pool_free(&p, launcher, 19972), 0);
+    CHECK_INT(place(&p, 5948, KEEP, &wifi), 0);
+    CHECK_INT(duneos_exec_pool_in_range2(&p, wifi), 1);
+    CHECK_INT(place(&p, 3620, KEEP, &cmd), 0);
+    CHECK_INT(duneos_exec_pool_in_range2(&p, cmd), 1);
+    CHECK_INT(place(&p, 47212, KEEP, &bala), 0);
+    CHECK_INT(duneos_exec_pool_in_range2(&p, bala), 0);
+    CHECK_INT(duneos_exec_pool_range_size(&p, 2), BOUND);
+}
+
+static void test_without_a_kept_extent_the_same_loads_leave_the_biggest_app_no_room(void)
+{
+    duneos_exec_pool_t p;
+    size_t shell, btn, battery, launcher, wifi, bala;
+    duneos_exec_pool_init(&p, IRAM_ONLY);
+    CHECK_INT(place(&p, 19496, 0, &shell), 0);
+    CHECK_INT(place(&p, 432, 0, &btn), 0);
+    CHECK_INT(place(&p, 1252, 0, &battery), 0);
+    CHECK_INT(place(&p, 19972, 0, &launcher), 0);
+    CHECK_INT(duneos_exec_pool_free(&p, launcher, 19972), 0);
+    CHECK_INT(place(&p, 5948, 0, &wifi), 0);
+    CHECK_INT(duneos_exec_pool_in_range2(&p, wifi), 0);
+    CHECK_INT(place(&p, 47212, 0, &bala), -ENOMEM);
+}
+
+static void test_a_pool_with_no_iram_only_part_is_served_by_the_overflow(void)
+{
+    duneos_exec_pool_t p;
+    size_t a, b;
+    duneos_exec_pool_init(&p, 0);
+    CHECK_INT(place(&p, 5000, 0, &a), 0);
+    CHECK_INT(duneos_exec_pool_in_range2(&p, a), 1);
+    CHECK_INT(place(&p, 6000, 0, &b), 0);
+    CHECK_INT(duneos_exec_pool_range_used(&p, 2), 11000);
+    CHECK_INT(place(&p, BOUND + 4, 0, &b), -ENOMEM);
+    CHECK_INT(duneos_exec_pool_free(&p, a, 5000), 0);
+    CHECK_INT(duneos_exec_pool_free(&p, b, 6000), 0);
+    CHECK_INT(duneos_exec_pool_drop_range(&p), 0);
+}
+
+static void test_the_overflow_serves_one_range_held_whole_and_never_a_second(void)
+{
+    duneos_exec_pool_t p;
+    size_t a, b, c;
+    duneos_exec_pool_init(&p, 2000);
+    CHECK_INT(duneos_exec_pool_place(&p, 9000, BOUND, 0, &a), -EAGAIN);
+    CHECK_INT(place(&p, 9000, 0, &a), 0);
+    CHECK_INT(p.size2, BOUND);
+    CHECK_INT(place(&p, 4000, 0, &b), -ENOMEM);
+    CHECK_INT(place(&p, 3000, 0, &b), 0);
+    CHECK_INT(duneos_exec_pool_place(&p, 288, BOUND, 0, &c), 0);
+    CHECK_INT(duneos_exec_pool_in_range2(&p, c), 0);
+    CHECK_INT(duneos_exec_pool_range_used(&p, 2), 12000);
+}
+
 int main(void)
 {
     test_fresh_pool();
@@ -264,5 +359,10 @@ int main(void)
     test_a_block_never_straddles_the_two_ranges();
     test_overflow_is_bounded();
     test_range2_is_released_when_its_last_block_is_freed();
+    test_spill_first_only_for_a_small_app_that_would_break_the_kept_extent();
+    test_the_biggest_app_finds_one_whole_extent_beside_the_resident_ones();
+    test_without_a_kept_extent_the_same_loads_leave_the_biggest_app_no_room();
+    test_a_pool_with_no_iram_only_part_is_served_by_the_overflow();
+    test_the_overflow_serves_one_range_held_whole_and_never_a_second();
     return t_report("test_exec_pool");
 }

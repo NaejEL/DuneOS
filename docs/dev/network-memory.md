@@ -63,21 +63,40 @@ boot. `ap_smoke` alone as a soft-AP leaves about 26 KB, enough to serve a statio
 On the plain ESP32 the loader's exec pool is carved from the IRAM-only region of internal RAM, the part of
 the chip's memory that holds code and cannot hold data. It is sized at boot from that region's largest free
 block less a 512 B guard, and `CONFIG_DUNEOS_EXEC_POOL_KB` (128 on this chip) caps it. The boot log names both
-parts (`exec pool: iram-only <n> B, dram 0 B`), and `free` prints them on separate lines. The loader writes
+parts (`exec pool: iram-only <n> B, dram 0 B`), and `free` prints them on one line
+(`exec pool <used> / <size> used  (iram-only <used> / <size>, dram <used> / <size>)`). The loader writes
 code there with aligned 32-bit stores only, so a load needs no copy of the code image in data RAM: the
-transient of a launch no longer grows with the app's code.
+transient of a launch no longer grows with the app's code. If the IRAM-only region is smaller than 8 KiB plus
+the guard, the loader falls back to a D/IRAM pool and logs one warning, so such a board still loads apps.
 
-A load whose code does not fit the IRAM-only part may take an overflow block from the 8-bit heap, never more
-than 12288 B at a time. The overflow is logged with one warning naming the app and its size, and goes back to
-the heap when the last app using it exits. It is a separate block, so one app's code is never split across the
-two parts: an app whose single code image is larger than the IRAM-only part's largest free extent must still
-fit the overflow bound.
+A load whose code does not fit the IRAM-only part may take an overflow range from the 8-bit heap, never more
+than 12288 B at a time. The range is opened whole on the first overflow load (or only the size that load needs
+when the heap cannot give the whole), served by the same best-fit placement as the IRAM-only part, and goes
+back to the heap when the last app in it exits. A block never straddles the two ranges: an app whose single
+code image is larger than the IRAM-only part's largest free extent must fit the overflow bound, and the overflow
+logs one warning naming the app and its size.
+
+The M5 declares `exec_keep_kb: 47` in `board.yaml` (`CONFIG_DUNEOS_EXEC_KEEP_KB`). The loader keeps one whole
+IRAM-only extent of that size for the biggest app, `bala` (47212 B), and sends a smaller app to the overflow
+range when placing it in the IRAM-only part would leave its largest extent below the figure. Without it the
+resident apps fragment the region and `bala` finds no extent. Beside `uart_shell`, `btn_gpio`, `battery_daemon`,
+`wifi_daemon` and the launcher, the IRAM-only part holds what leaves `bala` its extent and the rest runs from the
+overflow; `dbt system size` places the boot set in launch order with the same rule and fails a scenario in
+which an app finds neither range.
+
+In a board's `ram_budget.yaml`, `exec_pool` is the IRAM-only capacity, `exec_overflow_max` the 12288 B bound, `exec_keep` the kept extent, and `exec_pool_8bit_released` the 65536 B of 8-bit heap that the former pool took, which `dbt system size` adds back to the free RAM measured before this layout until a run on the new one replaces the figure.
 
 The pool's free-RAM floor and largest-block floor are board figures. `wifi_min_free_internal` and
 `wifi_min_largest_block` in `board.yaml` become `DUNEOS_WIFI_MIN_FREE_INTERNAL` and
-`DUNEOS_WIFI_MIN_LARGEST_BLOCK`; a board that declares neither keeps 56320 B and 16384 B. The M5 also asks for
-two static receive buffers (`wifi_static_rx_buffers: 2`), which frees about 3.3 KB while associated and is the
-only measured setting whose sustained TCP send completes.
+`DUNEOS_WIFI_MIN_LARGEST_BLOCK`; a board that declares neither keeps 56320 B and 16384 B. These are the WiFi
+driver's start thresholds, not the pool's. The M5 also asks for two static receive buffers
+(`wifi_static_rx_buffers: 2`, the smallest value bspgen accepts), which frees about 3.3 KB while associated and
+is the only measured setting whose sustained TCP send completes.
+
+What WiFi needs on the M5: 30268 B for the driver's first start and 4036 B for lwIP's, plus the 8192 B margin
+make the 42496 B floor; with the station associated and `wifi_daemon` resident the board holds about 21 KB free.
+What `bala` needs: its 47212 B of code in one IRAM-only extent (none of the 8-bit heap), and its own heap pool
+declared in `apps/user/bala/duneos.yaml`.
 
 The M5's remote for `bala` runs over the station. A soft-AP beside `wifi_daemon` leaves too little internal RAM
 for the remote's connections, and a station is what a phone or the headless peer already has.

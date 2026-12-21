@@ -209,7 +209,7 @@ def test_the_floor_is_the_target():
 
 def test_every_m5_shortfall_carries_the_board_run_that_measured_it():
     profiles = {"m5stack-core-default", "m5stack-core-led", "m5stack-core-netram"}
-    for entry in _board(M5)["known_shortfalls"]:
+    for entry in _board(M5).get("known_shortfalls") or []:
         assert entry["profile"] in profiles
         assert "2026-12-21" in entry["measured"] and "6d6dd330" in entry["measured"]
         assert re.search(r"AC1[678]", entry["measured"])

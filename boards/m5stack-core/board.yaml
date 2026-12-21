@@ -162,3 +162,6 @@ board:
   # The largest-block pre-flight, kept at the 16 KiB default until the probe build's bring-up
   # allocation figures re-derive it (ram_budget.yaml reclaim.wifi_preflight_watermark).
   wifi_min_largest_block: 16384
+  # The IRAM-only exec memory (KB) kept in one piece for bala, the biggest app (47212 B): the
+  # small resident apps go to the 8-bit overflow first (ram_budget.yaml exec_keep).
+  exec_keep_kb: 47

@@ -46,9 +46,13 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
                          WiFi driver refuses to start: the largest single bring-up
                          allocation measured on this board plus 4096 B. Omit it
                          and the driver keeps its 16384 B default. Needs `wifi`.
-  wifi_static_rx_buffers int  ESP_WIFI_STATIC_RX_BUFFER_NUM (1..16): the receive
+  wifi_static_rx_buffers int  ESP_WIFI_STATIC_RX_BUFFER_NUM (2..16, ESP-IDF's minimum): the receive
                          buffers the radio holds from start. A per-board RAM
                          choice; omit it and ESP-IDF's default stays. Needs `wifi`.
+  exec_keep_kb           int  Plain ESP32 only: the IRAM-only exec memory (KB) kept in one
+                         piece for the board's biggest app, so the small resident ones go
+                         to the 8-bit overflow first (CONFIG_DUNEOS_EXEC_KEEP_KB). Omit it
+                         and the IRAM-only part is simply used first.
   uart:
     - id: N
       tx_pin: N
@@ -257,7 +261,7 @@ KNOWN_BOARD_KEYS = {
     # memory and flash
     "flash_size_mb", "sysbin_size_kb", "psram_size_mb", "psram_type", "psram_kernel_exec", "psram_app_exec",
     "main_task_stack", "chip_rev_min", "wifi_min_free_internal",
-    "wifi_min_largest_block", "wifi_static_rx_buffers",
+    "wifi_min_largest_block", "wifi_static_rx_buffers", "exec_keep_kb",
     # console and boot
     "console", "recovery_pin", "pwr_enable_pin", "hold_low_pins",
     # buses and peripherals
@@ -841,6 +845,17 @@ def validate_wifi_threshold(board: dict, yaml_path: Path, key: str, low: int, hi
         die(f"{where} is declared on a board with no WiFi radio.")
 
 
+def validate_exec_keep(board: dict, yaml_path: Path) -> None:
+    value = board.get("exec_keep_kb")
+    if value is None:
+        return
+    where = f"'{yaml_path}' exec_keep_kb"
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 128:
+        die(f"{where} must be an integer between 1 and 128, got {value!r}.")
+    if board["cpu"] != "esp32":
+        die(f"{where} is declared on a board whose cpu is not the plain ESP32.")
+
+
 def validate_hold_low_pins(board: dict, yaml_path: Path) -> None:
     low = board.get("hold_low_pins")
     if low is None:
@@ -1166,7 +1181,8 @@ def validate(board: dict, yaml_path: Path) -> None:
     validate_wifi(board, yaml_path)
     validate_wifi_min_free_internal(board, yaml_path)
     validate_wifi_threshold(board, yaml_path, "wifi_min_largest_block", 1, None)
-    validate_wifi_threshold(board, yaml_path, "wifi_static_rx_buffers", 1, 16)
+    validate_wifi_threshold(board, yaml_path, "wifi_static_rx_buffers", 2, 16)
+    validate_exec_keep(board, yaml_path)
     validate_power(board, yaml_path)
     validate_hold_low_pins(board, yaml_path)
     board_facts.imu(board)
@@ -2256,6 +2272,12 @@ def generate_sdkconfig_board(board: dict) -> str:
     if rx is not None:
         lines += ["# WiFi static receive buffers (board.yaml wifi_static_rx_buffers)",
                   f"CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM={rx}", ""]
+
+    # ---- Exec placement ----
+    keep = board.get("exec_keep_kb")
+    if keep is not None:
+        lines += ["# IRAM-only exec memory kept in one piece for the biggest app (board.yaml exec_keep_kb)",
+                  f"CONFIG_DUNEOS_EXEC_KEEP_KB={keep}", ""]
 
     # ---- Emulator target ----
     # `qemu: true` means "this board only ever runs under an emulator". Its one

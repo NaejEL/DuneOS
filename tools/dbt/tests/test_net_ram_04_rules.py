@@ -75,6 +75,7 @@ def test_a_declared_largest_block_reaches_board_config_and_an_omitted_one_emits_
 @pytest.mark.parametrize("key,value", [("wifi_min_largest_block", 0),
                                        ("wifi_min_largest_block", "big"),
                                        ("wifi_static_rx_buffers", 0),
+                                       ("wifi_static_rx_buffers", 1),
                                        ("wifi_static_rx_buffers", 17),
                                        ("wifi_static_rx_buffers", True)])
 def test_a_bad_threshold_is_refused_by_name(key, value):
@@ -125,21 +126,145 @@ def _rambudget():
     return rambudget
 
 
+def _exec(cap, sizes):
+    ram = _rambudget()
+    apps = [ram.AppRam(n, exec=e) for n, e in sizes]
+    rows, spill = ram._exec_rows(cap, apps)
+    return {r[0]: r for r in rows}, spill
+
+
+def _fits(rows):
+    return all(have is not None and need <= have for _, need, have, _ in rows.values())
+
+
 def test_an_exec_need_inside_the_iram_only_part_spills_nothing():
-    have, spill = _rambudget()._exec_capacity(_capacity(), 30000)
-    assert (have, spill) == (36864 + 12288, 0)
+    rows, spill = _exec(_capacity(), [("a", 20000), ("b", 10000)])
+    assert spill == 0 and _fits(rows)
 
 
-def test_an_exec_need_above_the_iram_only_part_is_charged_to_dram_up_to_the_bound():
-    budget = _rambudget()
-    have, spill = budget._exec_capacity(_capacity(), 36864 + 5000)
-    assert spill == 5000 and have == 36864 + 12288
-    have, spill = budget._exec_capacity(_capacity(), 36864 + 20000)
-    assert spill == 12288
-    assert 36864 + 20000 > have
+def test_an_app_that_does_not_fit_the_iram_only_part_goes_to_the_overflow_whole_and_charges_the_bound():
+    rows, spill = _exec(_capacity(), [("a", 30000), ("b", 8000)])
+    assert spill == 12288 and _fits(rows)
+    assert rows["exec pool overflow"][1] == 8000
+
+
+def test_an_app_above_the_overflow_bound_that_fits_no_extent_fails_whatever_the_sum():
+    rows, spill = _exec(_capacity(), [("a", 30000), ("big", 20000)])
+    assert not _fits(rows) and "exec pool placement of big" in rows
+    assert sum([30000, 20000]) <= 36864 + 12288 + 4096
+
+
+def test_the_apps_beside_the_biggest_one_are_placed_in_load_order_not_summed():
+    sizes = [("shell", 19496), ("btn", 432), ("battery", 1252), ("wifi", 5948), ("bala", 47212)]
+    plain = _capacity(exec_pool=67920)
+    rows, _ = _exec(plain, sizes)
+    assert not _fits(rows) and "exec pool placement of bala" in rows
+    rows, spill = _exec(_capacity(exec_pool=67920, exec_keep=48128), sizes)
+    assert _fits(rows) and spill == 12288
+    assert rows["exec pool"][1] == 19496 + 47212
+    assert rows["exec pool overflow"][1] == 432 + 1252 + 5948 + 4096
+
+
+def test_a_kept_extent_that_leaves_the_overflow_no_room_for_the_small_apps_fails():
+    sizes = [("shell", 19496), ("a", 6000), ("b", 6000), ("c", 6000), ("bala", 47212)]
+    rows, _ = _exec(_capacity(exec_pool=67920, exec_keep=48128), sizes)
+    assert not _fits(rows)
 
 
 def test_a_board_with_no_overflow_figure_keeps_one_pool_and_spills_nothing():
-    budget = _rambudget()
-    assert budget._exec_capacity(_capacity(exec_overflow_max=None), 50000) == (36864, 0)
-    assert budget._exec_capacity(_capacity(exec_pool=None), 1) == (None, 0)
+    rows, spill = _exec(_capacity(exec_overflow_max=None), [("a", 50000)])
+    assert spill == 0 and rows["exec pool"][2] == 36864
+    rows, spill = _exec(_capacity(exec_pool=None), [("a", 1)])
+    assert rows["exec pool"][2] is None
+
+
+def _two_part_capacity(tmp_path, **figures):
+    import yaml
+    raw = {
+        "exec_pool": {"value": 40960, "source": "computed", "date": "2026-12-21"},
+        "exec_overflow_max": {"value": 12288, "source": "computed", "date": "2026-12-21"},
+        "arena": {"value": 65536, "source": "computed", "date": "2026-12-21"},
+        "captured_pool": {"value": 8192, "source": "computed", "date": "2026-12-21"},
+        "psram": {"value": 0, "source": "computed", "date": "2026-12-21"},
+        "internal_free_at_kernel_ready": {"value": 100000, "source": "computed", "date": "2026-12-21"},
+        "internal_largest_at_kernel_ready": {"value": 40000, "source": "computed", "date": "2026-12-21"},
+    }
+    raw.update(figures)
+    path = tmp_path / "ram_budget.yaml"
+    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    return _rambudget().load_capacity(path)
+
+
+def _app(name, exec_bytes):
+    return _rambudget().AppRam(name, exec=exec_bytes, data=100, stack=1024, transient_blocks={
+        "section headers": 0, "section names": 0, "manifest buffer": 0, "symtab": 0,
+        "strtab": 0, "relocation chunk": 0})
+
+
+def _rows(cap, apps):
+    return {r[0]: r for r in _rambudget()._scenario_checks(cap, apps)}
+
+
+def test_a_capacity_file_with_a_two_part_pool_passes_a_need_inside_the_iram_only_part(tmp_path):
+    cap = _two_part_capacity(tmp_path)
+    _, need, have, _ = _rows(cap, [_app("a", 30000)])["exec pool"]
+    assert need <= have
+
+
+def test_a_need_above_the_iram_only_part_is_charged_to_the_8_bit_heap_and_fails_above_the_bound(tmp_path):
+    cap = _two_part_capacity(tmp_path)
+    roomy = _two_part_capacity(tmp_path, exec_pool={"value": 100000, "source": "computed", "date": "2026-12-21"})
+    apps = [_app("a", 30000), _app("b", 12288)]
+    spilled = _rows(cap, apps)["internal RAM + arena"][1]
+    assert spilled - _rows(roomy, apps)["internal RAM + arena"][1] == 12288
+    rows = _rows(cap, apps)
+    assert rows["exec pool overflow"][1] <= rows["exec pool overflow"][2]
+    rows = _rows(cap, [_app("a", 36864 + 12288)])
+    assert any(name.startswith("exec pool placement") for name in rows)
+
+
+def test_a_boot_measured_with_the_pool_in_the_8_bit_heap_earns_its_block_back(tmp_path):
+    baseline = {"internal_free": 50000, "apps": []}
+    plain = _two_part_capacity(tmp_path, wifi_baseline=baseline)
+    released = _two_part_capacity(
+        tmp_path, wifi_baseline=baseline,
+        exec_pool_8bit_released={"value": 65536, "source": "computed", "date": "2026-12-21"})
+    ram = _rambudget()
+    assert ram._boot_free(released) - ram._boot_free(plain) == 65536
+
+
+def test_the_new_levers_are_decided_with_the_figures_the_spec_names():
+    import yaml
+    reclaim = yaml.safe_load(_show("boards/m5stack-core/ram_budget.yaml"))["reclaim"]
+    for name in ("exec_pool_iram_only", "exec_staging", "remote_network_mode", "kconfig_choices"):
+        assert reclaim[name]["decision"] == "adopted", name
+        assert isinstance(reclaim[name]["bytes"], int), name
+        assert reclaim[name]["bytes_source"] in ("map", "measured", "computed"), name
+        assert reclaim[name]["cost"].strip() and reclaim[name]["reason"].strip(), name
+    assert reclaim["kconfig_choices"]["bytes"] == 3372
+    assert "station" in reclaim["remote_network_mode"]["reason"]
+    assert reclaim["bala_heap_size"]["decision"] == "pending_board_run"
+    assert "AC18" in reclaim["bala_heap_size"]["hook"]
+    assert "uart_shell 20480 B" in reclaim["task_stacks"]["reason"]
+    assert "wifi_daemon 10064 B" in reclaim["task_stacks"]["reason"]
+
+
+def test_the_m5_gate_carries_no_acknowledged_shortfall_and_the_remote_floors():
+    import yaml
+    raw = yaml.safe_load(_show("boards/m5stack-core/ram_budget.yaml"))
+    assert not raw.get("known_shortfalls")
+    floor = raw["network"]["floor"]
+    assert floor["bala_remote_free_min"]["value"] == 32768
+    assert floor["bala_remote_largest_min"]["value"] == 16384
+    assert floor["idle_free_min"]["value"] >= 98304 and floor["sta_free_min"]["value"] >= 33792
+    assert floor["sta_largest_min"]["value"] >= 16384
+
+
+def test_the_idle_itemisation_names_the_heap_caps_both_figures_are_read_with():
+    import sys
+    import yaml
+    sys.path.insert(0, str(REPO_ROOT / "tools"))
+    from dbt import netledger
+    idle = yaml.safe_load(_show("boards/m5stack-core/ram_budget.yaml"))["idle_itemized"]
+    assert "MALLOC_CAP_INTERNAL" in idle["heap_caps"] and "MALLOC_CAP_8BIT" in idle["heap_caps"]
+    assert any("heap_caps" in e for e in netledger.idle_errors(dict(idle, heap_caps="")))

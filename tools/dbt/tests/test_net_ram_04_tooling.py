@@ -32,26 +32,38 @@ def _netref():
 
 
 def _scripts() -> list[str]:
-    return [p for p in _git("ls-files", "tests/board").splitlines()
-            if p.endswith(".yaml") and (re.fullmatch(r"tests/board/net_ram_[^/]+\.yaml", p)
-                                        or p.startswith("tests/board/net_tune/")
-                                        or re.fullmatch(r"tests/board/bala-[^/]+\.yaml", p))]
+    return [p for p in _git("ls-files", "tests/board").splitlines() if p.endswith(".yaml")]
 
 
-def _services() -> set[str]:
-    names: set[str] = set()
-    for path in _git("ls-files", "profiles").splitlines():
-        if not path.endswith("profile.yaml"):
-            continue
-        text = _git("show", f":{path}")
-        block = re.search(r"^init_flash:\n((?:[ \t]+.*\n|\n)+)", text, re.M)
-        if block:
-            names.update(re.findall(r"/bin/([\w-]+)\.dap", block.group(1)))
-    return names
+# The profile a script's board runs. A script may declare it on a `# profile: <name>` line; the
+# ones written before that line existed are named here. A script with a `start` step and neither
+# is a failure of its own: the step cannot be judged.
+LEGACY_PROFILE = {
+    "tests/board/bala-headless.yaml": "m5stack-core-default",
+    "tests/board/bala-remote-headless.yaml": "m5stack-core-default",
+    "tests/board/led-m5.yaml": "m5stack-core-led",
+    "tests/board/net-core-01-kill-loop.yaml": "cardputer-net",
+}
+
+# Written for the CardPuter before `start` was limited to services: ap_smoke is no service of any
+# CardPuter profile. Outside this spec's files, so it is named and kept visible rather than fixed.
+STALE_SCRIPTS = {"tests/board/net-core-01-kill-loop.yaml"}
+
+
+def _profile_of(path: str, text: str) -> str | None:
+    m = re.search(r"^#\s*profile:\s*(\S+)", text, re.M)
+    return m.group(1) if m else LEGACY_PROFILE.get(path)
+
+
+def _services(profile: str) -> set[str]:
+    """The services of one profile: its init_flash entries."""
+    text = _git("show", f":profiles/{profile}/profile.yaml")
+    block = re.search(r"^init_flash:\n((?:[ \t]+.*\n|\n)+)", text, re.M)
+    return set(re.findall(r"/bin/([\w-]+)\.dap", block.group(1))) if block else set()
 
 
 def started_apps(text: str, services: set[str]) -> list[str]:
-    """The `start <name>` steps whose name is not a service of any profile's init_flash."""
+    """The `start <name>` steps whose name is not a service of the profile's init_flash."""
     out = []
     for m in re.finditer(r"^\s*command:\s*start\s+(\S+)", text, re.M):
         if m.group(1) not in services:
@@ -59,17 +71,40 @@ def started_apps(text: str, services: set[str]) -> list[str]:
     return out
 
 
-def test_scripts_start_only_services_and_launch_apps_with_run_b():
-    services = _services()
-    assert {"launcher", "uart_shell"} <= services
-    bad = {p: started_apps(_git("show", f":{p}"), services) for p in _scripts()}
-    assert {p: v for p, v in bad.items() if v} == {}
+def test_every_board_script_starts_only_services_of_its_own_profile():
+    scripts = _scripts()
+    assert len(scripts) >= 25
+    bad = {}
+    for path in scripts:
+        text = _git("show", f":{path}")
+        if not re.search(r"^\s*command:\s*start\s", text, re.M):
+            continue
+        profile = _profile_of(path, text)
+        if profile is None:
+            bad[path] = "has a `start` step and names no profile (`# profile: <name>`)"
+            continue
+        wrong = started_apps(text, _services(profile))
+        if wrong and path not in STALE_SCRIPTS:
+            bad[path] = f"starts {sorted(set(wrong))}, not services of {profile}"
+    assert bad == {}
 
 
-def test_a_start_step_for_an_app_is_refused():
+def test_the_stale_script_is_still_stale_so_the_list_cannot_rot():
+    path = "tests/board/net-core-01-kill-loop.yaml"
+    text = _git("show", f":{path}")
+    assert started_apps(text, _services("cardputer-net")) == ["ap_smoke"] * text.count("start ap_smoke")
+    assert STALE_SCRIPTS == {path}
+
+
+def test_a_start_step_is_judged_against_the_scripts_own_profile_not_the_union():
+    services = _services("m5stack-core-default")
+    assert started_apps("    command: start launcher\n", services) == []
+    assert started_apps("    command: start ap_smoke --open\n", services) == ["ap_smoke"]
     assert started_apps("    command: start snake\n    command: start launcher\n",
                         {"launcher"}) == ["snake"]
     assert "command: run -b snake" in _git("show", ":tests/board/net_ram_m5.yaml")
+    assert _profile_of("tests/board/x.yaml", "# profile: cardputer-net\n") == "cardputer-net"
+    assert _profile_of("tests/board/x.yaml", "# nothing\n") is None
 
 
 def test_esptool_is_found_beside_the_idf_interpreter_under_the_system_python(tmp_path, monkeypatch):
@@ -176,3 +211,14 @@ def test_netref_pulses_en_only_on_a_bridge_class():
     assert BR.needs_en_reset(CP210X)
     assert not BR.needs_en_reset(JTAG) and not BR.needs_en_reset(CDC)
     assert not BR.needs_en_reset(None)
+
+
+@pytest.mark.parametrize("vid,pid", [(0x10C4, 0xEA60), (0x1A86, 0x7523), (0x0403, 0x6001)])
+def test_the_known_usb_uart_bridge_vendors_are_pulsed(vid, pid):
+    assert BR.needs_en_reset(SP.PortRecord("/dev/ttyUSB1", vid, pid))
+
+
+def test_an_unknown_vendor_or_an_unknown_espressif_pid_is_not_taken_for_a_bridge():
+    assert not BR.needs_en_reset(SP.PortRecord("/dev/ttyUSB1", 0x1234, 0x5678))
+    assert not BR.needs_en_reset(SP.PortRecord("/dev/ttyACM9", 0x303A, 0x4001))
+    assert not BR.needs_en_reset(SP.PortRecord("/dev/ttyS0"))

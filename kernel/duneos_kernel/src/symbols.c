@@ -942,6 +942,7 @@ static const duneos_symbol_t s_symbol_table[] = {
     SYM("esp_restart",           esp_restart               ),
     SYM("esp_get_free_heap_size", esp_get_free_heap_size    ),
     SYM("duneos_meminfo",        duneos_meminfo            ),
+    SYM("duneos_meminfo_exec_split", duneos_meminfo_exec_split),
 
 #ifdef CONFIG_DUNEOS_DRV_USB_CDC
     /* SPEC-usb-01 — native-USB download-mode entry + one-shot USB-mode switch.

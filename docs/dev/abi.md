@@ -218,12 +218,11 @@ The history recorded in `abi.h` shows what each bump meant:
   random bytes from the platform's hardware generator, `-1` with `EINVAL` above
   that and with `EFAULT` for a buffer the app may not write. Additive: an app
   that declares v14 or lower still loads.
-- **v16** — `duneos_meminfo_t` gains `exec_pool_iram_size` and
-  `exec_pool_iram_used` at its end: the part of the exec pool that sits in the
-  plain ESP32's IRAM-only memory, zero on every other chip. The struct is larger,
-  so an app built against v15 that calls `duneos_meminfo` would let the kernel
-  write past its buffer and must be rebuilt. `free` prints the two parts of the
-  pool separately from them.
+- **v16** — adds the exported symbol `duneos_meminfo_exec_split`, which fills a
+  `duneos_exec_split_t` (`iram_size`, `iram_used`): the part of the exec pool that
+  sits in the plain ESP32's IRAM-only memory, zero on every other chip. `free`
+  prints the two parts of the pool separately from it. `duneos_meminfo_t` keeps
+  its layout. Additive: an app that declares v15 or lower still loads.
 
 ## ioctls on existing nodes
 

@@ -334,3 +334,9 @@ Common setup for the board runs:
   Default: none. Exec placement and the loader are kernel-internal. If an export is unavoidable, it is an additive bump stated in the PR.
 - Q14 — bala on `m5stack-core-netram` for AC22.
   Default: add `bala` to that profile's `apps_flash` only (not `init_flash`). `bala_safe` stays in `init_flash` of `m5stack-core-default`.
+
+## Owner decisions after cycle 1 (2026-12-21)
+
+- **The 3083 B "WiFi up" shortfall on the M5 is closed by stack sizing, not by an acknowledged shortfall.** Measured on the M5 with today's main: `uart_shell` uses 4688 B of its 20480 B stack after boot, `ps`, `free` and the smoke script. The builder measures the peaks itself, headless on the M5 (`dbt shell run|script --port /dev/ttyUSB0`; the M5 has no SD card, so a deep script is written to `/tmp` through the shell): `uart_shell` at the shell's deepest nesting bound (`shell_nest_ok`), `wifi_daemon` through a station join and leave. It then sets each stack to the measured peak plus 2048 B, rounded up to 1024 B. If the build system has no per-board stack override, a manifest change applies to every board only when the same deep run on the CardPuter and the T-Embed stays under the new size minus 512 B. Otherwise it adds the smallest per-board override. The measured peaks and the new sizes go in the PR body and in the board-run record.
+- **AC10** (the CardPuter's 2096 B remainder and the 128/92/76 B steps) may stay `pending_board_run` if the cause is not visible in code or maps. The board run names it.
+- **Builders and verifiers never run `git reset`, `git checkout -- <path>`, `git restore` or `git worktree remove`**: the harness blocks them and the run stops. Scratch worktrees go under `DuneOS.harness-wt/_tmp/wt/` and are left in place for the orchestrator to remove.

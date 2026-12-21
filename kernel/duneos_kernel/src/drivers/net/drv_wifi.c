@@ -112,6 +112,11 @@ static unsigned s_inflight, s_gen;
  * can be inside the radio when the last holder goes. */
 #define TEARDOWN_DRAIN_MS  6000
 #define TEARDOWN_POLL_MS   10
+/* esp_wifi_stop + esp_wifi_deinit + the netif detach, measured at about a second. */
+#define TEARDOWN_RELEASE_MS 1500
+
+_Static_assert(DUNEOS_STOP_DEFER_MAX_MS >= TEARDOWN_RELEASE_MS + 2 * DUNEOS_STOP_GRACE_MS,
+               "a forced stop must not land inside the radio release: widen the stop deferral");
 
 static void holder_mark_locked(int pid, uint8_t kind)
 {
@@ -806,12 +811,24 @@ static int ap_admin(void *ctx, bool up)
     return 0;
 }
 
-/* The teardown runs in the task whose call released the last holder, often wifi_daemon's own:
- * about a second of blocking calls (the drain, the radio stop, the deinit) that are no safe
- * point. A stop landing there was forced at DUNEOS_STOP_GRACE_MS and deleted the task between
- * two of them, leaving the driver state, the netif and the lwIP callbacks half-released
- * (NET-RAM-04, ADR 060 addendum). It is a kernel I/O section: the force waits for it, bounded by
- * DUNEOS_STOP_DEFER_MAX_MS, and the leave is the safe point where the pending stop completes. */
+/* The teardown runs in the task whose call released the last holder, often wifi_daemon's own,
+ * and its calls are no safe point. A stop landing there was forced at DUNEOS_STOP_GRACE_MS and
+ * deleted the task with s_tearing set and the radio half released (NET-RAM-04, ADR 060
+ * addendum). Two rules now. The drain of a call still inside the radio, which can last
+ * seconds, polls a pending stop and gives the teardown up: the state is restored, the leave
+ * is the safe point where the stop completes, and the reap of the stopped task retries the
+ * release. The release itself (stop, deinit, detach: about a second) is a kernel I/O section,
+ * so the force waits for it, bounded by DUNEOS_STOP_DEFER_MAX_MS. */
+static bool teardown_gives_way_to_a_stop(void)
+{
+    if (!duneos_supervisor_stop_pending()) return false;
+    osal_critical_enter(&s_mux);
+    s_tearing = false;
+    osal_critical_exit(&s_mux);
+    duneos_supervisor_io_leave();
+    return true;
+}
+
 static void radio_teardown(void)
 {
     osal_critical_enter(&s_mux);
@@ -827,9 +844,11 @@ static void radio_teardown(void)
         unsigned busy = s_inflight;
         osal_critical_exit(&s_mux);
         if (busy == 0) break;
+        if (teardown_gives_way_to_a_stop()) return;
         wifi_netif_connect_cancel();
         osal_delay_ms(TEARDOWN_POLL_MS);
     }
+    if (teardown_gives_way_to_a_stop()) return;
 
     netmem_mark_t step = netmem_begin();
     hal_wifi_disconnect();

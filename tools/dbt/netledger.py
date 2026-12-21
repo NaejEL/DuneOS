@@ -496,7 +496,8 @@ UNATTRIBUTED_MAX = 4096
 LEVERS = (
     "bt_controller_mem", "app_arena", "captured_pool", "exec_pool", "task_stacks", "iram_to_flash",
     "rtc_memory", "lazy_daemons", "wifi_preflight_watermark", "kconfig_choices",
-    "netmem_ledger_shipped", "daemon_tmp_files",
+    "netmem_ledger_shipped", "daemon_tmp_files", "exec_pool_iram_only", "exec_staging",
+    "bala_heap_size", "remote_network_mode",
 )
 DECISIONS = ("adopted", "rejected")
 LEVER_PENDING = "pending_board_run"
@@ -542,6 +543,10 @@ def idle_errors(idle, where: str = "idle_itemized") -> list[str]:
         return [f"{where}: status {status!r} is not one of {', '.join(IDLE_STATUSES)}"]
     pending = status == "pending_board_run"
     errors = []
+    caps = str(idle.get("heap_caps") or "")
+    if "MALLOC_CAP_INTERNAL" not in caps or "MALLOC_CAP_8BIT" not in caps:
+        errors.append(f"{where}.heap_caps: names the heap caps both figures are read with "
+                      f"(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)")
     for key in ("stock_boot_free", "duneos_idle_free"):
         errors += _row_errors(idle.get(key), f"{where}.{key}", pending)
     consumers = idle.get("consumers") or {}

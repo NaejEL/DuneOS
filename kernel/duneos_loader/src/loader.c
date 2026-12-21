@@ -185,6 +185,7 @@ static uint8_t *s_exec_pool      = NULL;
 static size_t   s_exec_pool_size = 0;
 static duneos_exec_pool_t s_exec_extents;
 static uint8_t *s_exec_overflow  = NULL;
+static bool     s_exec_pool_dram = false;   /* the pool is 8-bit D/IRAM, not IRAM-only */
 #endif
 
 #if defined(CONFIG_IDF_TARGET_ESP32) && !defined(CONFIG_DUNEOS_PSRAM_APP_EXEC)
@@ -542,10 +543,14 @@ static uint8_t *exec_pool_addr(size_t off)
 }
 
 #ifdef EXEC_WORD_ONLY
-static int __attribute__((noinline)) exec_overflow_alloc(const char *who, size_t len, size_t *off)
+/* Takes the overflow range for a load that needs it. The range is held whole
+ * (EXEC_OVERFLOW_MAX, the figure the RAM gate charges) so the small apps that
+ * come after share it; only a heap too fragmented for that is served with the
+ * need alone, and such a range cannot grow. */
+static int __attribute__((noinline)) exec_overflow_open(size_t len)
 {
     size_t need = duneos_exec_pool_overflow_need(&s_exec_extents, len, EXEC_OVERFLOW_MAX);
-    if (need == 0) return -ENOMEM;
+    if (need == 0) return -E2BIG;
 
     size_t bytes = EXEC_OVERFLOW_MAX;
     void *blk = osal_mem_aligned_alloc(16, bytes, OSAL_MEM_EXEC);
@@ -553,23 +558,20 @@ static int __attribute__((noinline)) exec_overflow_alloc(const char *who, size_t
         bytes = (need + 15u) & ~(size_t)15u;
         blk = osal_mem_aligned_alloc(16, bytes, OSAL_MEM_EXEC);
     }
-    if (!blk) return -ENOMEM;
+    if (!blk) {
+        osal_mem_info_t mi;
+        osal_mem_info(OSAL_MEM_EXEC, &mi);
+        klog_e(TAG, "alloc failed: exec overflow %zu B (D/IRAM heap: largest %zu B, free %zu B)",
+               bytes, mi.largest_free, mi.total_free);
+        return -ENOMEM;
+    }
 
     size_t base;
     if (duneos_exec_pool_add_range(&s_exec_extents, bytes, &base) != 0) {
         osal_mem_free(blk);
-        return -ENOMEM;
+        return -EBUSY;
     }
     s_exec_overflow = blk;
-    int rc = duneos_exec_pool_alloc(&s_exec_extents, len, off);
-    if (rc != 0) {
-        duneos_exec_pool_drop_range(&s_exec_extents);
-        s_exec_overflow = NULL;
-        osal_mem_free(blk);
-        return rc;
-    }
-    klog_w(TAG, "exec overflow: '%s' needs %zu B beyond the IRAM-only pool, %zu B of the 8-bit heap held",
-           who, len, bytes);
     return 0;
 }
 
@@ -580,17 +582,29 @@ static void exec_overflow_release(void)
     s_exec_overflow = NULL;
     klog_d(TAG, "exec overflow released");
 }
+
 #endif
 
 static int exec_pool_take(const char *who, size_t len, size_t *off)
 {
-    int rc = duneos_exec_pool_alloc(&s_exec_extents, len, off);
 #ifdef EXEC_WORD_ONLY
-    if (rc != 0) rc = exec_overflow_alloc(who, len, off);
+    size_t keep = (size_t)CONFIG_DUNEOS_EXEC_KEEP_KB * 1024u;
+    int rc = duneos_exec_pool_place(&s_exec_extents, len, EXEC_OVERFLOW_MAX, keep, off);
+    int opened = 0;
+    if (rc == -EAGAIN) {
+        opened = exec_overflow_open(len) == 0;
+        rc = duneos_exec_pool_place(&s_exec_extents, len, EXEC_OVERFLOW_MAX, opened ? keep : 0, off);
+        if (rc == -EAGAIN) rc = -ENOMEM;
+        if (rc != 0 && opened) exec_overflow_release();
+    }
+    if (rc == 0 && duneos_exec_pool_in_range2(&s_exec_extents, *off))
+        klog_w(TAG, "exec overflow: '%s' takes %zu B of the 8-bit heap (range holds %zu B)",
+               who, len, s_exec_extents.size2);
+    return rc;
 #else
     (void)who;
+    return duneos_exec_pool_alloc(&s_exec_extents, len, off);
 #endif
-    return rc;
 }
 #endif
 
@@ -688,7 +702,13 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
 #else
     if (exec_total > 0) {
         size_t exec_off;
-        if (!s_exec_pool || exec_pool_take(app->manifest.name, exec_total, &exec_off) != 0) {
+#ifdef EXEC_WORD_ONLY
+        /* No pool (an IRAM-only region too small) still leaves the overflow. */
+        const bool no_pool = false;
+#else
+        const bool no_pool = !s_exec_pool;
+#endif
+        if (no_pool || exec_pool_take(app->manifest.name, exec_total, &exec_off) != 0) {
             klog_e(TAG, "alloc failed: exec pool %zu B (largest free extent %zu B, free %zu B)",
                    exec_total, duneos_exec_pool_largest(&s_exec_extents),
                    duneos_exec_pool_free_bytes(&s_exec_extents));
@@ -1432,8 +1452,8 @@ static void duneos_loader_exec_pool_stats(size_t *used, size_t *size)
 static void duneos_loader_exec_pool_iram_stats(size_t *used, size_t *size)
 {
 #ifdef EXEC_WORD_ONLY
-    if (used) *used = duneos_exec_pool_range_used(&s_exec_extents, 1);
-    if (size) *size = s_exec_pool_size;
+    if (used) *used = s_exec_pool_dram ? 0 : duneos_exec_pool_range_used(&s_exec_extents, 1);
+    if (size) *size = s_exec_pool_dram ? 0 : s_exec_pool_size;
 #else
     if (used) *used = 0;
     if (size) *size = 0;
@@ -1470,8 +1490,24 @@ void duneos_loader_init(void)
     if (bytes >= 8 * 1024u)
         s_exec_pool = osal_mem_exec_only_alloc(16, bytes);
     if (!s_exec_pool) {
-        klog_e(TAG, "exec pool alloc failed (IRAM-only largest %zu B) — apps cannot be loaded",
-               largest);
+        /* A chip whose IRAM-only region is too small (kincony-A16 is not measured):
+         * the pool comes from the D/IRAM 8-bit heap, as before, and is written through
+         * the same per-word alias. Without it only the overflow could serve a load. */
+        size_t dram = cap;
+        while (dram >= 8 * 1024u) {
+            s_exec_pool = osal_mem_aligned_alloc(16, dram, OSAL_MEM_EXEC);
+            if (s_exec_pool) break;
+            dram /= 2;
+        }
+        if (!s_exec_pool) {
+            klog_e(TAG, "exec pool alloc failed (IRAM-only largest %zu B) — only the overflow can load apps",
+                   largest);
+        } else {
+            s_exec_pool_size = dram;
+            s_exec_pool_dram = true;
+            klog_w(TAG, "exec pool: iram-only 0 B (largest block %zu B), dram %zu B (IRAM=%p)",
+                   largest, dram, s_exec_pool);
+        }
     } else {
         s_exec_pool_size = bytes;
         klog_i(TAG, "exec pool: iram-only %zu B, dram 0 B (IRAM=%p, largest block %zu B, guard %u B, cap %u KB)",

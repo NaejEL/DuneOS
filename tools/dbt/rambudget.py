@@ -82,8 +82,17 @@ def internal_heap(app: "AppRam", psram: bool, external_min: int) -> int:
 
 
 DEFAULT_MARGINS = {"internal": 8192, "arena": 8192, "exec": 4096}
-FIGURES = ("exec_pool", "exec_overflow_max", "arena", "captured_pool", "psram",
+FIGURES = ("exec_pool", "exec_overflow_max", "exec_keep", "exec_pool_8bit_released", "arena", "captured_pool", "psram",
            "internal_free_at_kernel_ready", "internal_largest_at_kernel_ready")
+
+
+def _boot_free(cap: dict) -> int | None:
+    """The 8-bit free RAM of the measured boot (`wifi_baseline`, else the kernel-ready figure),
+    on the exec layout this tree builds: a boot measured while the exec pool still took its block
+    from the 8-bit heap earns that block back (`exec_pool_8bit_released`)."""
+    base = cap.get("wifi_baseline") or {}
+    free0 = base.get("internal_free", cap["internal_free_at_kernel_ready"])
+    return None if free0 is None else free0 + (cap.get("exec_pool_8bit_released") or 0)
 
 
 def _round4(n: int) -> int:
@@ -419,17 +428,22 @@ def _with_wifi_stack(cap: dict) -> dict:
     return out
 
 
-def _charged(cap: dict, apps: list[AppRam]) -> tuple[int, str]:
+def _charged(cap: dict, apps: list[AppRam], owned: tuple[str, ...] = (),
+             handed_off: dict[str, AppRam] | None = None) -> tuple[int, str]:
     """What the apps cost beyond the measured boot (`wifi_baseline.apps`): their slot
-    and every pool, as if all of it landed in internal RAM."""
+    and every pool, as if all of it landed in internal RAM. `owned` names apps whose
+    resident cost is already inside a measured network figure (not charged twice);
+    `handed_off` are measured-boot apps the scenario stops (ADR 031), whose charge is
+    returned."""
     base = cap.get("wifi_baseline") or {}
     psram, ext = bool(cap.get("psram")), pool_external_min()
-    added = [a for a in apps if a.name not in set(base.get("apps") or [])]
+    added = [a for a in apps if a.name not in set(base.get("apps") or []) and a.name not in owned]
 
     def charge(a: AppRam) -> int:
         return SLOT_OVERHEAD + a.data + internal_heap(a, psram, ext) + a.stack
 
-    return (sum(charge(a) for a in added),
+    back = [a for a in (handed_off or {}).values()]
+    return (sum(charge(a) for a in added) - sum(charge(a) for a in back),
             ", ".join(f"{a.name} {charge(a)} B" for a in added)
             or "no app beyond the measured boot")
 
@@ -461,8 +475,7 @@ def _target_rows(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | None, i
     idle = _figure(cap, "floor", "idle_free_min")
     sta_free = _figure(cap, "floor", "sta_free_min")
     sta_largest = _figure(cap, "floor", "sta_largest_min")
-    base = cap.get("wifi_baseline") or {}
-    free0 = base.get("internal_free", cap["internal_free_at_kernel_ready"])
+    free0 = _boot_free(cap)
     cost, who = _charged(cap, apps)
     have_idle = None if free0 is None else free0 - cost
     held = _figure(cap, "modes", "sta", "internal_bytes")
@@ -499,12 +512,14 @@ def _unit_cost(cap: dict, count_key: str, decl: dict):
     return unit, _figure(cap, "per_unit", unit)
 
 
-def _network_rows(profile: dict, cap: dict, apps: list[AppRam], serving: bool = False):
+def _network_rows(profile: dict, cap: dict, apps: list[AppRam], serving: bool = False,
+                  built_apps: dict[str, AppRam] | None = None):
     """The NET scenario: what the declared modes and units hold, against what is left of
     the measured boot, and the largest block each mode leaves. A figure that is only an
     estimate is charged and labelled; a mode or unit with none is `cost unknown`."""
     modes = network_modes(profile)
     decl = network_decl(profile)
+    built_apps = built_apps or {}
     margin = cap["margins"]["internal"]
     floor_free = _figure(cap, "floor", "internal_free")
     floor_free = floor_free["value"] if floor_free else margin
@@ -555,17 +570,22 @@ def _network_rows(profile: dict, cap: dict, apps: list[AppRam], serving: bool = 
             items.append((f"{svc} driving", driving["value"]))
             estimate |= driving["source"] == "estimate"
 
-    base = cap.get("wifi_baseline") or {}
-    free0 = base.get("internal_free", cap["internal_free_at_kernel_ready"])
-    cost, _who = _charged(cap, apps)
+    free0 = _boot_free(cap)
+    owned: tuple[str, ...] = ()
+    handed_off = None
+    if serving:
+        owned = ("wifi_daemon",) if modes else ()
+        present = {a.name for a in apps}
+        handed_off = {n: built_apps[n] for n in (cap.get("wifi_baseline") or {}).get("apps") or []
+                      if n not in present and n in built_apps}
+    cost, _who = _charged(cap, apps, owned, handed_off)
     have_free = None if free0 is None else free0 - cost
     need_free = sum(v for _, v in items) + floor_free
-    exec_row = None
+    exec_rows: list = []
+    spill = 0
     if serving and not cap.get("exec_in_data_pool"):
-        exec_need = sum(a.exec for a in apps)
-        exec_have, spill = _exec_capacity(cap, exec_need)
+        exec_rows, spill = _exec_rows(cap, apps)
         need_free += spill
-        exec_row = ("exec pool", exec_need, exec_have, _top(apps, lambda a: a.exec))
 
     named = sorted(items, key=lambda kv: -kv[1])
     per_unit = [kv for kv in named if not kv[0].startswith("mode ")]
@@ -575,9 +595,7 @@ def _network_rows(profile: dict, cap: dict, apps: list[AppRam], serving: bool = 
         who += f"; largest per-unit: {per_unit[0][0]}"
     tag = " (estimate)" if estimate else ""
 
-    rows = []
-    if exec_row:
-        rows.append(exec_row)
+    rows = list(exec_rows)
     if unknown:
         rows.append(("Network cost", 0, COST_UNKNOWN, "cost unknown: " + ", ".join(unknown)))
     rows.append((f"Network floor: internal free{tag}", need_free, have_free, who))
@@ -590,6 +608,27 @@ def _network_rows(profile: dict, cap: dict, apps: list[AppRam], serving: bool = 
         who_largest = f"modes {'+'.join(modes)}"
     rows.append((f"Network floor: internal largest{tag}", floor_largest, have_largest,
                  who_largest))
+    if serving:
+        rows += _remote_target_rows(cap, have_free, items, spill, have_largest, tag)
+    return rows
+
+
+def _remote_target_rows(cap, have_free, items, spill, have_largest, tag):
+    """The measured target of the served remote (`network.floor.bala_remote_free_min` and
+    `bala_remote_largest_min`): what is left after the modes, units and services, and the
+    exec overflow the load holds, against the figure the 30 minute run must keep at each sample
+    (steady state: the `in_flight` worst case is charged by the network floor row, not here)."""
+    free_min = _figure(cap, "floor", "bala_remote_free_min")
+    largest_min = _figure(cap, "floor", "bala_remote_largest_min")
+    rows = []
+    if free_min:
+        steady = sum(v for name, v in items if name != "in_flight")
+        left = None if have_free is None else have_free - steady - spill
+        rows.append((f"Target: remote internal free{tag}", free_min["value"], left,
+                     "what the network, the remote and the exec overflow leave; the in-flight worst case is the floor row above"))
+    if largest_min and have_largest is not COST_UNKNOWN:
+        rows.append((f"Target: remote internal largest{tag}", largest_min["value"],
+                     have_largest, "the largest block the station leaves"))
     return rows
 
 
@@ -606,17 +645,57 @@ def exec_in_data_pool(board_yaml: Path) -> bool:
     return cpu is not None and cpu not in XTENSA_CPUS
 
 
-def _exec_capacity(cap: dict, exec_need: int) -> tuple[int | None, int]:
-    """(exec bytes the board can hold, 8-bit bytes the need spills into). On a plain ESP32 the
-    pool is the IRAM-only region (`exec_pool`, which holds no 8-bit RAM) plus an overflow taken
-    from the 8-bit heap while a load needs it, at most `exec_overflow_max`; the part of the
-    need above the IRAM-only region (less its margin) is charged to internal RAM. A board
-    with no overflow figure keeps one pool and spills nothing."""
+def _exec_rows(cap: dict, apps: list[AppRam]):
+    """(rows, 8-bit bytes the load holds) of the exec pool check. With one pool the apps' code
+    is summed against it less its margin. With the plain ESP32's two ranges each app is placed
+    whole, in the order given (the order they load in), by the loader's rule: a block never
+    straddles the IRAM-only range (`exec_pool`) and the overflow (an 8-bit heap range of
+    `exec_overflow_max` held whole while any app lives in it, so the whole bound is charged), only an
+    app within the bound goes to the overflow, and with `exec_keep` (CONFIG_DUNEOS_EXEC_KEEP_KB)
+    an app that would leave the IRAM-only range without an extent of that size goes there
+    first. An app that fits neither range whole is a row of its own. The IRAM-only range is taken as
+    one extent: an app stopped before a bigger one loads is assumed to sit at the end of the
+    used part (the launcher, loaded last of the boot set, is the case that matters)."""
+    need = sum(a.exec for a in apps)
+    top = _top(apps, lambda a: a.exec)
+    margin = cap["margins"]["exec"]
     if cap["exec_pool"] is None:
-        return None, 0
-    iram_have = cap["exec_pool"] - cap["margins"]["exec"]
-    overflow = cap.get("exec_overflow_max") or 0
-    return iram_have + overflow, min(overflow, max(0, exec_need - iram_have))
+        return [("exec pool", need, None, top)], 0
+    bound = cap.get("exec_overflow_max") or 0
+    if not bound:
+        return [("exec pool", need, cap["exec_pool"] - margin, top)], 0
+
+    keep = cap.get("exec_keep") or 0
+    iram_have = cap["exec_pool"] - (0 if keep else margin)
+    free1, ov = iram_have, 0
+    iram, over, lost = [], [], []
+    for a in apps:
+        s = a.exec
+        if s == 0:
+            continue
+        spill_first = keep and s <= bound and s <= free1 and free1 - s < keep
+        if spill_first and ov + s <= bound:
+            ov += s
+            over.append(a)
+        elif s <= free1:
+            free1 -= s
+            iram.append(a)
+        elif s <= bound and ov + s <= bound:
+            ov += s
+            over.append(a)
+        else:
+            lost.append(a)
+    # Commands that load later (the biggest bin is 3620 B) take the margin: from the overflow
+    # when the rule sends small apps there, from the IRAM-only range otherwise.
+    rows = [("exec pool", sum(a.exec for a in iram), iram_have, _top(iram, lambda a: a.exec))]
+    if over or keep:
+        rows.append(("exec pool overflow", ov + (margin if keep else 0), bound,
+                     _top(over, lambda a: a.exec) or "no app"))
+    for a in lost:
+        rows.append((f"exec pool placement of {a.name}", a.exec, max(free1, bound - ov),
+                     f"{a.name} fits no range whole (IRAM-only extent {free1} B, overflow bound "
+                     f"{bound} B with {ov} B taken)"))
+    return rows, (bound if over else 0)
 
 
 def _top(apps: list[AppRam], pick) -> str:
@@ -636,8 +715,8 @@ def _scenario_checks(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | Non
     if cap.get("exec_in_data_pool"):
         rows.append(("exec pool", exec_need, CODE_IN_DATA_POOL, _top(apps, lambda a: a.exec)))
     else:
-        exec_have, spill = _exec_capacity(cap, exec_need)
-        rows.append(("exec pool", exec_need, exec_have, _top(apps, lambda a: a.exec)))
+        exec_rows, spill = _exec_rows(cap, apps)
+        rows += exec_rows
 
     peak = max((a.transient for a in apps), default=0)
     peak_app = max(apps, key=lambda a: a.transient, default=None)
@@ -709,7 +788,8 @@ def check_scenarios(profile: dict, cap: dict, built: dict, unbuilt: list[str],
         out(f"  RAM budget — {label}: {len(apps)} app(s)")
         scenario_failed = False
         if label.startswith(NETWORK_LABEL) or label.startswith(SERVICE_LABEL):
-            rows = _network_rows(profile, cap, apps, serving=label.startswith(SERVICE_LABEL))
+            rows = _network_rows(profile, cap, apps, serving=label.startswith(SERVICE_LABEL),
+                                 built_apps=built)
         else:
             rows = _scenario_checks(_with_wifi_stack(cap) if label == WIFI_UP_LABEL else cap,
                                     apps)

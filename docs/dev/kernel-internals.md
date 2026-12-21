@@ -541,11 +541,11 @@ before load …`. That pair is the first thing to read when an app answers `ENOM
   block): it has no data alias, so the loader writes it with aligned 32-bit stores (`exec_write.c`) and a
   relocation that patches bytes reads and rewrites the words it touches. A second range, taken from the
   8-bit heap on demand, holds an overflow of at most 12288 B and is released when empty. `free` reports the
-  IRAM-only part apart (`exec_pool_iram_size` and `exec_pool_iram_used` of `duneos_meminfo_t`). A PSRAM app
+  IRAM-only part apart (`duneos_meminfo_exec_split`). A PSRAM app
   exec board allocates no pool at all.
 - **The exec pool reuses holes** (`duneos_loader/src/exec_pool.c`). It is a sorted list of
   free extents over offsets (pure C, host-tested; nothing is stored in the IRAM pool). A
-  load takes the smallest extent that fits, from its low end; an unload returns its
+  load takes the smallest extent that fits, from its low end (on a board with `exec_keep_kb`, an app that would leave the IRAM-only part's largest extent below that figure goes to the overflow range instead); an unload returns its
   extent and neighbours coalesce, so an app freed under a live one can serve the next
   load. The failure line reports the largest free extent, not the total.
 - **A declared heap is not optional.** See the app manifest page.

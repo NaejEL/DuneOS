@@ -107,11 +107,10 @@
  *     into a buffer the app may write; -1 with EINVAL above 256 bytes, with
  *     EFAULT for a bad buffer. Additive and backward-compatible: apps declaring
  *     <=14 still load.
- * v16: duneos_meminfo_t gains exec_pool_iram_size and exec_pool_iram_used at its
- *     end (NET-RAM-04), the IRAM-only part of the exec pool that `free` prints
- *     apart from the 8-bit part. The struct is larger, so an app built against
- *     v15 would let the kernel write past its buffer: apps declaring <=15 and
- *     calling duneos_meminfo must be rebuilt; every in-tree app is.
+ * v16: adds the exported symbol duneos_meminfo_exec_split (NET-RAM-04): the IRAM-only
+ *     part of the exec pool that `free` prints apart from the 8-bit part, in a struct
+ *     of its own. duneos_meminfo_t keeps its layout. Additive and backward-compatible:
+ *     apps declaring <=15 still load.
  *
  * DUNEOS_VERSION_STRING is the only place the release version is written
  * (`dbt release` reads it here). Its minor number equals DUNEOS_ABI_VERSION;
