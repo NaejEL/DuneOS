@@ -448,7 +448,9 @@ void app_main(void)
         }
 
         if (snap.rec_ready) {
-            set_status(dump_recorder());
+            const char *done = dump_recorder();
+            set_status(done);
+            bala_klog_line(NULL, done);
             bala_run_rec_done(&s_run);
         }
         if (snap.wheel.done && !wheel_shown) {
@@ -464,7 +466,7 @@ void app_main(void)
         }
 
         if (snap.s.mode != prev_mode && (snap.s.mode == BALA_FALLEN || snap.s.mode == BALA_FAULT))
-            klog_zero(snap.s.mode == BALA_FAULT ? "fault" : "fall");
+            klog_zero(snap.s.mode == BALA_FAULT ? bala_fault_name(snap.s.fault) : "fall");
         prev_mode = snap.s.mode;
 
         if (s_remote) {

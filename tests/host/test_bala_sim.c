@@ -380,7 +380,7 @@ static void run(const scn_t *sc, res_t *res)
             lifted_seen = true;
             t_lift = ts;
         }
-        if (lifted_seen && c.mode == BALA_FAULT && res->fault_after_s == 0.0) {
+        if (lifted_seen && c.fault != BALA_FAULT_NONE && res->fault_after_s == 0.0) {
             res->fault_after_s = ts - t_lift;
             res->out_zero_after_fault = out.m0 == 0 && out.m1 == 0;
         }
@@ -403,7 +403,7 @@ static void run(const scn_t *sc, res_t *res)
         if (sc->kind == SC_REMOTE && ts >= 2.5 && ts < 2.5 + T_CTL / 2) res->v_at_check = s.v;
         if (sc->kind == SC_TURN && fabs(lean_deg) > res->max_lean_turn) res->max_lean_turn = fabs(lean_deg);
         if (c.mode == BALA_FALLEN || fabs(lean_deg) > 60.0) res->fell = true;
-        if (c.mode == BALA_FAULT) {
+        if (c.fault != BALA_FAULT_NONE) {
             res->faulted = true;
             res->fault_steps++;
             if (out.m0 != 0 || out.m1 != 0) res->out_nonzero_in_fault = true;

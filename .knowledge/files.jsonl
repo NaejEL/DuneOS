@@ -164,14 +164,14 @@
 {"lang": "cpp", "lines": 293, "path": "apps/user/audio_player/audio_player.c", "sha256": "25b3c1aafee08be56e9d7a948e5b0e317ccf84c6317fbdfa040e34a6e7e59468", "size": 8750}
 {"lang": "yaml", "lines": 27, "path": "apps/user/audio_player/duneos.yaml", "sha256": "4fc31c611d1c3a81185a25d9bc48b5fbecad67e8cff9b3618d405b8a3b8d3cfd", "size": 877}
 {"lang": "other", "lines": 0, "path": "apps/user/audio_player/icon.svg", "sha256": "d71d55f7136199e8d0e265ff2e53583e8d8b883b180a926921c438c21576e3fb", "size": 183}
-{"lang": "cpp", "lines": 503, "path": "apps/user/bala/bala.c", "sha256": "4f40a6c2312f95242772abfab68f07babd75caaad8d6772e6342040575b2e200", "size": 16400}
+{"lang": "cpp", "lines": 505, "path": "apps/user/bala/bala.c", "sha256": "d5f2b92e135a3928c842f823cb190cab006e935c61eae6e0fbd9ca27860f5643", "size": 16499}
 {"lang": "cpp", "lines": 128, "path": "apps/user/bala/bala_cli.c", "sha256": "8162df79db6e19d65ee19a1496467dce702ca93f6bc05ea6b8831c2e785ba2f2", "size": 4005}
 {"lang": "cpp", "lines": 38, "path": "apps/user/bala/bala_cli.h", "sha256": "01feab6e03a0f24f69b5036ddf57f941bba4c339aa6ed7dea875d0882d164df7", "size": 1607}
 {"lang": "cpp", "lines": 70, "path": "apps/user/bala/bala_cmd.c", "sha256": "024f7a7b599af81ef282344da73aa9c9408872f6d02967638dc6344b83eca359", "size": 2074}
 {"lang": "cpp", "lines": 58, "path": "apps/user/bala/bala_cmd.h", "sha256": "ced001afac7e54fbce5713d500ce1cb57f7797756b57c478eb35db2db316301e", "size": 2129}
 {"lang": "cpp", "lines": 246, "path": "apps/user/bala/bala_conf.c", "sha256": "1d31bbe838f6a9077842ba41bd86b6c6b32b90dbe608d47c26d0e2fcc448dba9", "size": 8588}
 {"lang": "cpp", "lines": 79, "path": "apps/user/bala/bala_conf.h", "sha256": "c996a514a1dedd97a48c51be59f91dc4d505eb0da688647cd8d020594510742a", "size": 3338}
-{"lang": "cpp", "lines": 361, "path": "apps/user/bala/bala_ctrl.c", "sha256": "517d97e9a86058ac5403cb9f64f080adf7193671aca4d3a502dd7bbc670f79bb", "size": 11842}
+{"lang": "cpp", "lines": 364, "path": "apps/user/bala/bala_ctrl.c", "sha256": "b14529e6be900efcb38d18e7aeb4979b764e7e44f5c1351ea73f6499e07a040f", "size": 12063}
 {"lang": "cpp", "lines": 141, "path": "apps/user/bala/bala_ctrl.h", "sha256": "d9e62de79718bfb5ef632192fee64d8052f6317d14224d5c491c27477125c195", "size": 5951}
 {"lang": "cpp", "lines": 69, "path": "apps/user/bala/bala_est.c", "sha256": "7bcfec3af14cb83e75c7e85110049a3bb6e436a8adca57e6d87f7178f4ef5761", "size": 2545}
 {"lang": "cpp", "lines": 44, "path": "apps/user/bala/bala_est.h", "sha256": "ff72ce81b5b9383390c4c9e463e243508d85887688fe670e3b61e288bb547da4", "size": 1715}
@@ -1551,7 +1551,7 @@
 {"lang": "cpp", "lines": 612, "path": "tests/host/test_bala_cli.c", "sha256": "fe369f1ac07047b112c5b14f96c5998e4949f048463492fa8c08d826c4ea3362", "size": 19767}
 {"lang": "cpp", "lines": 181, "path": "tests/host/test_bala_cmd.c", "sha256": "2ebade2c69adcf803e91aa84300c3c83efb3d97e0b440c690c01f8071cef9b83", "size": 5596}
 {"lang": "cpp", "lines": 245, "path": "tests/host/test_bala_conf.c", "sha256": "4e036c09d886a239105caba453c70086375fa0679dba376a4e89e1111ec28d81", "size": 8250}
-{"lang": "cpp", "lines": 727, "path": "tests/host/test_bala_ctrl.c", "sha256": "f8d917790d3462b68daa42e4e52ce0015b763fce0a0393cc6e6a8625511dbb75", "size": 22554}
+{"lang": "cpp", "lines": 727, "path": "tests/host/test_bala_ctrl.c", "sha256": "aa3ae227fd45b54a634f9fc8201b93f3060829c0913406fcb9e9d19c2636e77c", "size": 22562}
 {"lang": "cpp", "lines": 142, "path": "tests/host/test_bala_ident.c", "sha256": "650762f9081d6b8b1f3f4f49bfd76db9db0a319ee0824fa3ae8ac865eddc9119", "size": 5104}
 {"lang": "cpp", "lines": 673, "path": "tests/host/test_bala_led.c", "sha256": "2d633e655c3553eb03c626fdaa3e9a819df7a93d42aedf7725687b8700eea178", "size": 23369}
 {"lang": "cpp", "lines": 112, "path": "tests/host/test_bala_led_remote.c", "sha256": "86b89ffd57f920051a0097e7f53cdecf59208d0b6983b713843218945b05d98d", "size": 3431}
@@ -1561,7 +1561,7 @@
 {"lang": "cpp", "lines": 118, "path": "tests/host/test_bala_remote_client.c", "sha256": "99c33979aa76c9b73bae922398c7dbaddc3773a28fac90cb141b1ad9e7a02470", "size": 4320}
 {"lang": "cpp", "lines": 321, "path": "tests/host/test_bala_run.c", "sha256": "6300096e6ca49312ccb4fbf4551f450aeb7d6773012ee5704ac0a2ee8d6ecd1a", "size": 9094}
 {"lang": "cpp", "lines": 184, "path": "tests/host/test_bala_safe.c", "sha256": "a6a2c6545ef200fb6904a8b01ffee91b95deb33679dfbec1c490477614395a05", "size": 4956}
-{"lang": "cpp", "lines": 657, "path": "tests/host/test_bala_sim.c", "sha256": "f0905c456fb65c07e4e17708749381830adca6db1ea30080751d7768e396c0b7", "size": 25082}
+{"lang": "cpp", "lines": 657, "path": "tests/host/test_bala_sim.c", "sha256": "a2160a52d660b143f99112b4e770f22693cea644657c6bf4b54ba25fad12267b", "size": 25094}
 {"lang": "cpp", "lines": 49, "path": "tests/host/test_battery_adc.c", "sha256": "d15ac0128b83a3582527a3acf8d24d01caaf38b3dbdf40976761c088b2d07ba2", "size": 1264}
 {"lang": "cpp", "lines": 86, "path": "tests/host/test_bin_noargs.c", "sha256": "15c040959f2c130895762472d80cfdf9f7b20ed7e134c14ef42acb2ce3459d60", "size": 2699}
 {"lang": "cpp", "lines": 276, "path": "tests/host/test_bin_pipeline.c", "sha256": "a5e0b695d1ab1958371b554090c289a1b2eccc68c704a253846457c966b16d44", "size": 8144}

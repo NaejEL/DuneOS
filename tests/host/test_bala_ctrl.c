@@ -321,12 +321,12 @@ static void test_f_i2c_failures(void)
     rig_step(&r);
     CHECK_INT(r.c.mode, BALA_RUN);
     rig_step(&r);
-    CHECK_INT(r.c.mode, BALA_FAULT);
+    CHECK_INT(r.c.mode, BALA_FALLEN);
     CHECK_INT(r.c.fault, BALA_FAULT_I2C);
     CHECK(out_is_zero(&r.out));
     r.in.i2c_ok = true;
-    rig_run(&r, 1.0f);
-    CHECK_INT(r.c.mode, BALA_FAULT);
+    rig_run(&r, 3.0f);
+    CHECK(r.c.mode != BALA_FAULT);
 }
 
 static void test_g_runaway_faults_after_half_a_second(void)
@@ -342,7 +342,7 @@ static void test_g_runaway_faults_after_half_a_second(void)
         r.in.imu.lean = target * DEG;
         rig_step(&r);
         if (sat_from < 0 && r.out.saturated) sat_from = i;
-        if (r.c.mode == BALA_FAULT) fault_at = i;
+        if (r.c.fault == BALA_FAULT_RUNAWAY) fault_at = i;
     }
     CHECK(sat_from >= 0 && fault_at > sat_from);
     CHECK_INT(r.c.fault, BALA_FAULT_RUNAWAY);

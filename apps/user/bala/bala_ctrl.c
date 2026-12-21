@@ -138,9 +138,11 @@ static void zero_out(bala_ctrl_out_t *o, bool computed)
     o->computed = computed;
 }
 
+/* A late loop is the only fault that needs a relaunch: a runaway or a few failed bus reads are
+ * a fall, cleared by standing the robot up again. */
 static void fault(bala_ctrl_t *c, bala_fault_t f)
 {
-    c->mode = BALA_FAULT;
+    c->mode = f == BALA_FAULT_DT ? BALA_FAULT : BALA_FALLEN;
     c->fault = f;
     reset_run(c);
 }
@@ -279,6 +281,7 @@ void bala_ctrl_step(bala_ctrl_t *c, const bala_ctrl_in_t *in, bala_ctrl_out_t *o
         reset_run(c);
         c->p_ref = c->est.x;
         c->mode = BALA_RUN;
+        c->fault = BALA_FAULT_NONE;
         osc_reset(c);
         break;
     case BALA_FALLEN:
