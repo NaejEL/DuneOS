@@ -22,6 +22,17 @@ bala_conf_t bala_conf_default(void)
         .remote_port = BALA_REMOTE_PORT_DEFAULT,
         .leds = true,
         .led_brightness = 40,
+        .k_tilt_pct = 100,
+        .k_rate_pct = 100,
+        .arm_lean_mdeg = 10000,
+        .arm_rate_mdps = 10000,
+        .arm_time_ms = 1000,
+        .fall_lean_mdeg = 40000,
+        .calib_still_mrads = 30,
+        .calib_hand_mrads = 500,
+        .osc_min_mdeg = 1500,
+        .osc_step_pct = 85,
+        .gain_pct = 100,
     };
     return c;
 }
@@ -92,6 +103,17 @@ static const struct {
     { "cmd_timeout", 2000,  100,    1, offsetof(bala_conf_t, cmd_timeout_ms) },
     { "remote_port", 65535, 1,      1, offsetof(bala_conf_t, remote_port) },
     { "led_brightness", 100, 1,     1, offsetof(bala_conf_t, led_brightness) },
+    { "k_tilt",      300,   10,     1, offsetof(bala_conf_t, k_tilt_pct) },
+    { "k_rate",      300,   10,     1, offsetof(bala_conf_t, k_rate_pct) },
+    { "arm_lean", 30000, 1000, 0, offsetof(bala_conf_t, arm_lean_mdeg) },
+    { "arm_rate", 60000, 1000, 0, offsetof(bala_conf_t, arm_rate_mdps) },
+    { "arm_time", 5000, 200, 1, offsetof(bala_conf_t, arm_time_ms) },
+    { "fall_lean", 80000, 15000, 0, offsetof(bala_conf_t, fall_lean_mdeg) },
+    { "calib_still", 1000, 5, 0, offsetof(bala_conf_t, calib_still_mrads) },
+    { "calib_hand", 3000, 30, 0, offsetof(bala_conf_t, calib_hand_mrads) },
+    { "osc_min", 10000, 300, 0, offsetof(bala_conf_t, osc_min_mdeg) },
+    { "osc_step", 95, 50, 1, offsetof(bala_conf_t, osc_step_pct) },
+    { "gain", 200, 30, 1, offsetof(bala_conf_t, gain_pct) },
 };
 
 static bool set_flag(const char *val, bool *out)
@@ -207,6 +229,18 @@ int bala_conf_write(const bala_conf_t *c, char *buf, size_t n)
                      wmax, dz, c->cmd_timeout_ms, c->remote ? 1 : 0, c->remote_port,
                      c->leds ? 1 : 0, c->led_brightness);
     if (w < 0 || (size_t)w >= n) return -ENOSPC;
+    bool tuning = false;
+    for (size_t i = 0; i < sizeof(s_int_keys) / sizeof(s_int_keys[0]); i++) {
+        if (!strcmp(s_int_keys[i].key, "k_tilt")) tuning = true;
+        if (!tuning) continue;
+        int v = *(const int *)((const char *)c + s_int_keys[i].off);
+        char num[24];
+        if (s_int_keys[i].whole) snprintf(num, sizeof(num), "%d", v);
+        else milli(num, sizeof(num), v);
+        int k = snprintf(buf + w, n - (size_t)w, "%s = %s\n", s_int_keys[i].key, num);
+        if (k < 0 || (size_t)k >= n - (size_t)w) return -ENOSPC;
+        w += k;
+    }
     return w;
 }
 

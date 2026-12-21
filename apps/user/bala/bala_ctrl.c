@@ -39,6 +39,10 @@ bala_ctrl_cfg_t bala_ctrl_cfg_default(void)
     cfg.learn_trim = true;
     cfg.est_kind = BALA_EST_COMP;
     cfg.dz_factor = BALA_DZ_FACTOR;
+    cfg.fall_lean = BALA_FALL_LEAN;
+    cfg.gain = 1.0f;
+    cfg.osc_min = BALA_OSC_MIN;
+    cfg.osc_step = BALA_OSC_STEP;
     return cfg;
 }
 
@@ -83,7 +87,40 @@ void bala_ctrl_init(bala_ctrl_t *c, const bala_ctrl_cfg_t *cfg)
     ctl_slew_init(&c->v_slew, V_ACCEL, 0.0f);
     ctl_slew_init(&c->w_slew, W_ACCEL, 0.0f);
     ctl_pi_init(&c->yaw_pi, YAW_KP, YAW_KI, 1.0f);
+    c->gain = cfg->gain;
     c->mode = BALA_CALIB;
+}
+
+/* A balancing robot whose swings grow from one half-swing to the next is over-driven: three
+ * growing swings in a row, or a fall at the end of a growing one, lower the gain one step. */
+static void osc_reset(bala_ctrl_t *c)
+{
+    c->osc_peak = c->osc_last = 0.0f;
+    c->osc_sign = 0;
+    c->osc_grow = 0;
+}
+
+static void osc_lower(bala_ctrl_t *c)
+{
+    float g = c->gain * c->cfg.osc_step;
+    c->gain = g < BALA_GAIN_MIN ? BALA_GAIN_MIN : g;
+    c->osc_grow = 0;
+}
+
+static void osc_step(bala_ctrl_t *c, float err)
+{
+    int sign = err > 0.0f ? 1 : -1;
+    float a = fabsf(err);
+    if (c->osc_sign == 0) c->osc_sign = sign;
+    if (sign != c->osc_sign) {
+        if (c->osc_peak > c->cfg.osc_min && c->osc_peak > c->osc_last * BALA_OSC_GROWTH) c->osc_grow++;
+        else c->osc_grow = 0;
+        c->osc_last = c->osc_peak;
+        c->osc_peak = 0.0f;
+        c->osc_sign = sign;
+        if (c->osc_grow >= BALA_OSC_SWINGS) osc_lower(c);
+    }
+    if (a > c->osc_peak) c->osc_peak = a;
 }
 
 static void zero_out(bala_ctrl_out_t *o, bool computed)
@@ -140,7 +177,10 @@ static void drive(bala_ctrl_t *c, const bala_ctrl_in_t *in, bala_ctrl_out_t *out
     float trim = c->trim_user + c->trim_learned;
     float z[BALA_NX] = { c->est.x, c->est.v, lean, c->est.rate, c->u_prev };
     float ref[BALA_NX] = { c->p_ref, v_ref, trim, 0.0f, c->u_ff };
-    float u_raw = c->u_ff + ctl_sfb(cfg->K, z, ref, BALA_NX);
+    float k[BALA_NX];
+    for (int i = 0; i < BALA_NX; i++) k[i] = cfg->K[i] * c->gain;
+    osc_step(c, lean - trim);
+    float u_raw = c->u_ff + ctl_sfb(k, z, ref, BALA_NX);
     bool sat = fabsf(u_raw) >= 1.0f;
     float gain = ctl_slew_step(&c->ramp, 1.0f, dt);
     float u_bal = ctl_clampf(u_raw, -1.0f, 1.0f) * gain;
@@ -230,9 +270,10 @@ void bala_ctrl_step(bala_ctrl_t *c, const bala_ctrl_in_t *in, bala_ctrl_out_t *o
         reset_run(c);
         c->p_ref = c->est.x;
         c->mode = BALA_RUN;
+        osc_reset(c);
         break;
     case BALA_FALLEN:
-        if (fabsf(c->est.lean) < BALA_FALL_CLEAR) c->mode = BALA_IDLE;
+        if (fabsf(c->est.lean) < 0.5f * c->cfg.fall_lean) c->mode = BALA_IDLE;
         return;
     case BALA_RUN:
         break;
@@ -240,7 +281,8 @@ void bala_ctrl_step(bala_ctrl_t *c, const bala_ctrl_in_t *in, bala_ctrl_out_t *o
         return;
     }
 
-    if (fabsf(c->est.lean) > BALA_FALL_LEAN) {
+    if (fabsf(c->est.lean) > c->cfg.fall_lean) {
+        if (c->osc_grow >= 1) osc_lower(c);
         c->mode = BALA_FALLEN;
         reset_run(c);
         return;
@@ -280,6 +322,11 @@ void bala_ctrl_trim_set_deg(bala_ctrl_t *c, float user_deg)
 float bala_ctrl_trim_user_deg(const bala_ctrl_t *c)
 {
     return c->trim_user / BALA_DEG;
+}
+
+float bala_ctrl_gain(const bala_ctrl_t *c)
+{
+    return c->gain;
 }
 
 float bala_ctrl_trim_learned_deg(const bala_ctrl_t *c)

@@ -23,6 +23,16 @@
  *   remote_port   TCP port of the web remote, 1..65535 (default 80)
  *   leds          0 or 1: light the LED bars (default 1)
  *   led_brightness  percent of full output, 1..100 (default 40)
+ *   k_tilt, k_rate  percent of the solved tilt and tilt-rate gains, 10..300 (default 100)
+ *   arm_lean      degrees from upright the robot arms within, 1..30 (default 10)
+ *   arm_rate      deg/s of tilt rate it arms below, 1..60 (default 10)
+ *   arm_time      ms it must stay calm to arm, 200..5000 (default 1000)
+ *   fall_lean     degrees past which it has fallen, 15..80 (default 40)
+ *   calib_still   rad/s of gyro swing a still robot shows, 0.005..1 (default 0.03)
+ *   calib_hand    rad/s accepted after 3 tries, held by hand, 0.03..3 (default 0.5)
+ *   osc_min       degrees below which a swing is not an oscillation, 0.3..10 (default 1.5)
+ *   osc_step      percent the gain keeps on each growing oscillation, 50..95 (default 85)
+ *   gain          percent of the balance gains, learned and saved, 30..200 (default 100)
  */
 
 #include <stdbool.h>
@@ -45,6 +55,17 @@ typedef struct {
     int             remote_port;
     bool            leds;
     int             led_brightness;   /* percent of the strip's full output */
+    int             k_tilt_pct;
+    int             k_rate_pct;
+    int             arm_lean_mdeg;
+    int             arm_rate_mdps;
+    int             arm_time_ms;
+    int             fall_lean_mdeg;
+    int             calib_still_mrads;
+    int             calib_hand_mrads;
+    int             osc_min_mdeg;
+    int             osc_step_pct;
+    int             gain_pct;
 } bala_conf_t;
 
 #define BALA_REMOTE_PORT_DEFAULT 80

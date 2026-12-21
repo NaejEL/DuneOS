@@ -8,7 +8,7 @@
 
 enum { F_MODE, F_MOTORS, F_TILT, F_TRIM, F_HEADING, F_OUT_L, F_OUT_R, F_COUNTERS, F_STATUS, F_REMOTE };
 
-static const char *s_mode_text[] = { "CALIB", "IDLE", "ARMING", "RUN", "FALLEN", "FAULT" };
+static const char *s_mode_text[] = { "HOLD STILL", "STAND UP", "ARMING", "RUN", "FALLEN", "FAULT" };
 
 static void fx1(char *b, size_t n, float v)
 {

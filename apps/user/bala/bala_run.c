@@ -13,7 +13,7 @@ extern int usleep(unsigned int useconds);
 #define STACK_BYTES      8192
 #define CALIB_SAMPLES    200
 #define CALIB_PERIOD_US  5000
-#define CALIB_MAX_P2P    0.03f
+#define CALIB_STRICT     3
 #define CALIB_TRIES      5
 #define WHEEL_STEP_MS    20
 #define STOP_SLICE_MS    20
@@ -44,8 +44,17 @@ int bala_run_cfg(const bala_conf_t *conf, const bala_weights_t *weights, bala_ct
     cfg.v_cmd_max = (float)conf->v_cmd_mmps / 1000.0f;
     cfg.w_cmd_max = (float)conf->w_cmd_mrads / 1000.0f;
     cfg.dz_factor = (float)conf->dz_factor_milli / 1000.0f;
+    cfg.arm_lean = (float)conf->arm_lean_mdeg / 1000.0f * BALA_DEG;
+    cfg.arm_rate = (float)conf->arm_rate_mdps / 1000.0f * BALA_DEG;
+    cfg.arm_s = (float)conf->arm_time_ms / 1000.0f;
+    cfg.fall_lean = (float)conf->fall_lean_mdeg / 1000.0f * BALA_DEG;
+    cfg.gain = (float)conf->gain_pct / 100.0f;
+    cfg.osc_min = (float)conf->osc_min_mdeg / 1000.0f * BALA_DEG;
+    cfg.osc_step = (float)conf->osc_step_pct / 100.0f;
     bala_weights_t w = weights ? *weights : bala_weights_default();
     int rc = bala_ctrl_cfg_solve(&cfg, &w);
+    cfg.K[2] *= (float)conf->k_tilt_pct / 100.0f;
+    cfg.K[3] *= (float)conf->k_rate_pct / 100.0f;
     *out = cfg;
     return rc;
 }
@@ -160,6 +169,7 @@ static void fill_snap(bala_run_snap_t *s, const bala_ctrl_t *c, const bala_ctrl_
     s->learn_trim = c->cfg.learn_trim;
     s->user_trim_deg = bala_ctrl_trim_user_deg(c);
     s->learned_trim_deg = bala_ctrl_trim_learned_deg(c);
+    s->gain_pct = (int)(bala_ctrl_gain(c) * 100.0f + 0.5f);
     s->ref_speed = ref_frac(c->v_ref, c->cfg.v_cmd_max);
     s->ref_turn = ref_frac(c->rate_cmd, c->cfg.w_cmd_max);
     s->arm_frac = c->mode == BALA_ARMING ? ref_frac(c->arm_t, c->cfg.arm_s) : 0.0f;
@@ -180,11 +190,15 @@ static void *control_main(void *arg)
     bala_ctrl_init(&c, &cfg);
     bala_ctrl_trim_set_deg(&c, (float)r->conf.trim_mdeg / 1000.0f);
 
+    /* A robot that moves only delays the start (-EAGAIN retries for as long as it takes); only
+     * a sensor error counts against CALIB_TRIES. */
     int calib = -EAGAIN;
-    for (int i = 0; i < CALIB_TRIES && calib != 0; i++) {
-        calib = imu_calibrate_gyro_stoppable(&hw->imu, CALIB_SAMPLES, CALIB_PERIOD_US, CALIB_MAX_P2P,
+    for (int errs = 0, tries = 0; errs < CALIB_TRIES && calib != 0; tries++) {
+        float p2p = (float)(tries < CALIB_STRICT ? r->conf.calib_still_mrads : r->conf.calib_hand_mrads) / 1000.0f;
+        calib = imu_calibrate_gyro_stoppable(&hw->imu, CALIB_SAMPLES, CALIB_PERIOD_US, p2p,
                                              stop_requested, r);
         if (calib == -ECANCELED) break;
+        if (calib != 0 && calib != -EAGAIN) errs++;
         if (calib != 0 && !sleep_unless_stopped(r, CALIB_RETRY_MS)) {
             calib = -ECANCELED;
             break;

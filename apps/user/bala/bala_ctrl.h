@@ -38,11 +38,15 @@ typedef enum {
 /* Thresholds. Named constants; the limits on dt and on bus errors are not
  * configurable (bala_conf only reaches the others, within bounds). */
 #define BALA_ARM_S           1.0f
-#define BALA_ARM_LEAN        (3.0f * BALA_DEG)
+#define BALA_ARM_LEAN        (10.0f * BALA_DEG)
 #define BALA_ARM_RATE        (10.0f * BALA_DEG)
 #define BALA_ARM_SPEED       0.10f      /* m/s */
 #define BALA_FALL_LEAN       (40.0f * BALA_DEG)
-#define BALA_FALL_CLEAR      (20.0f * BALA_DEG)
+#define BALA_OSC_MIN         (1.5f * BALA_DEG)
+#define BALA_OSC_STEP        0.85f
+#define BALA_OSC_GROWTH      1.05f      /* a swing this much bigger than the last one grows */
+#define BALA_OSC_SWINGS      3
+#define BALA_GAIN_MIN        0.3f
 #define BALA_RAMP_S          0.25f
 #define BALA_HOT_S           0.5f       /* saturated or past the speed ceiling for this long */
 #define BALA_RUNAWAY_FRAC    0.9f
@@ -66,6 +70,10 @@ typedef struct {
     bala_est_kind_t est_kind;
     float dz_factor;              /* compensation lifts to model.dz * this: over-compensating
                                    * costs a little chatter, under-compensating a limit cycle */
+    float fall_lean;              /* rad: past this the robot has fallen; it re-arms below half */
+    float gain;                   /* the balance gains' starting scale (the last learned one) */
+    float osc_min;                /* rad: smaller swings are never treated as an oscillation */
+    float osc_step;               /* the scale is multiplied by this on each growing oscillation */
 } bala_ctrl_cfg_t;
 
 typedef struct {
@@ -103,6 +111,9 @@ typedef struct {
     float rate_cmd, v_ref;
     float out_bal, out_yaw;
     float lift_l, lift_r;            /* the dead-zone lift, low-passed */
+    float gain;                      /* the scale on K, lowered while the robot oscillates */
+    float osc_peak, osc_last;        /* this half-swing's peak and the previous one, rad */
+    int   osc_sign, osc_grow;        /* side of the current half-swing; growing swings in a row */
 } bala_ctrl_t;
 
 bala_ctrl_cfg_t bala_ctrl_cfg_default(void);
@@ -124,6 +135,7 @@ void  bala_ctrl_trim_set_deg(bala_ctrl_t *c, float user_deg);
 float bala_ctrl_trim_deg(const bala_ctrl_t *c);        /* effective: user + learned */
 float bala_ctrl_trim_user_deg(const bala_ctrl_t *c);
 float bala_ctrl_trim_learned_deg(const bala_ctrl_t *c);
+float bala_ctrl_gain(const bala_ctrl_t *c);
 
 const char *bala_mode_name(bala_mode_t m);
 const char *bala_fault_name(bala_fault_t f);

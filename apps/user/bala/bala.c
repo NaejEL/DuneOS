@@ -3,8 +3,9 @@
  *
  * `bala` opens the interface; `bala probe [--watch s] [--timing n]` checks the sensors
  * headless and never drives (`bala_leds` is the same for the LED bars, its own test bin).
- * The motors start disabled on every launch, and only a person at the device enables them
- * (menu, then a confirmation). Every way out zeroes the base first.
+ * The motors are enabled at launch: the controller arms itself only once the robot is held
+ * upright and still, and stops when it falls. The menu can still disable them. Every way out
+ * zeroes the base first.
  *
  * The bars are lit from this task, from the snapshot the interface reads: the control thread
  * never touches them.
@@ -112,7 +113,7 @@ static void load_conf(void)
     if (duneos_data_path_lookup("bala", "bala.conf", path, sizeof(path)) != 0) return;
     int fd = open(path, O_RDONLY);
     if (fd < 0) return;
-    char buf[640];
+    char buf[1024];
     int n = (int)read(fd, buf, sizeof(buf) - 1);
     close(fd);
     if (n <= 0) return;
@@ -127,7 +128,8 @@ static const char *save_conf(const bala_run_snap_t *s)
     float t = s->user_trim_deg * 1000.0f;
     c.trim_mdeg = (int)(t >= 0.0f ? t + 0.5f : t - 0.5f);
     c.learn_trim = s->learn_trim;
-    char path[64], buf[640];
+    c.gain_pct = s->gain_pct;
+    char path[64], buf[1024];
     if (duneos_data_path("bala", "bala.conf", path, sizeof(path)) != 0) return "save failed: no /data";
     int n = bala_conf_write(&c, buf, sizeof(buf));
     if (n < 0) return "save failed";
@@ -387,6 +389,7 @@ void app_main(void)
         leave("start", 4, msg);
     }
     s_run_started = true;
+    bala_run_set_enabled(&s_run, true);
     say_pool_free();
 
     s_remote = bala_remote_net_init(&s_run, (uint16_t)(port_arg ? port_arg : s_conf.remote_port));

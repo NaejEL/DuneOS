@@ -33,7 +33,7 @@ static int  g_calib_calls;
 static int  g_nonzero_writes, g_stops;
 static int  g_last_stop_after_calib;
 
-enum { CAL_OK, CAL_EAGAIN, CAL_BUSY };
+enum { CAL_OK, CAL_EAGAIN, CAL_BUSY, CAL_EIO };
 
 int imu_calibrate_gyro_stoppable(imu_t *d, unsigned n, unsigned period_us, float max_p2p_rads,
                                  int (*stop)(void *ctx), void *ctx)
@@ -42,6 +42,7 @@ int imu_calibrate_gyro_stoppable(imu_t *d, unsigned n, unsigned period_us, float
     g_calib_calls++;
     if (g_calib_mode == CAL_OK) return 0;
     if (g_calib_mode == CAL_EAGAIN) return -EAGAIN;
+    if (g_calib_mode == CAL_EIO) return -EIO;
     g_calib_running = 1;
     for (unsigned k = 0; k < n; k++) {
         if (stop(ctx)) {
@@ -237,9 +238,26 @@ static void test_stop_during_the_retry_pause(void)
     CHECK(!s.failed);
 }
 
-static void test_a_calibration_that_never_succeeds_fails_with_a_listed_reason(void)
+static void test_a_robot_that_keeps_moving_only_delays_the_start(void)
 {
     reset(CAL_EAGAIN);
+    bala_conf_t conf = bala_conf_default();
+    bala_hw_t hw;
+    memset(&hw, 0, sizeof(hw));
+    bala_run_t r;
+    CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
+    bala_run_snap_t s;
+    usleep(2500 * 1000);
+    bala_run_snapshot(&r, &s);
+    CHECK(!s.failed);
+    CHECK(g_calib_calls > 5);
+    bala_run_stop(&r);
+    CHECK(g_stops >= 1);
+}
+
+static void test_a_sensor_error_at_calibration_fails_with_a_listed_reason(void)
+{
+    reset(CAL_EIO);
     bala_conf_t conf = bala_conf_default();
     bala_hw_t hw;
     memset(&hw, 0, sizeof(hw));
@@ -295,7 +313,8 @@ int main(void)
     test_remote_commands_leave_the_enabled_flag_alone();
     test_stop_during_calibration_samples();
     test_stop_during_the_retry_pause();
-    test_a_calibration_that_never_succeeds_fails_with_a_listed_reason();
+    test_a_robot_that_keeps_moving_only_delays_the_start();
+    test_a_sensor_error_at_calibration_fails_with_a_listed_reason();
     test_no_memory_for_the_recorder_refuses_to_start();
     test_the_recorder_is_one_allocation_freed_at_stop();
     return t_report("test_bala_run");

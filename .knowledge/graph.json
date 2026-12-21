@@ -5777,11 +5777,6 @@
   },
   {
    "count": 1,
-   "dst": "duneos_msc_host_event",
-   "src": "kernel/duneos_kernel/include/duneos/msc_guard.h"
-  },
-  {
-   "count": 1,
    "dst": "MTP_NOTICE_IDX_FALLBACK",
    "src": "kernel/duneos_kernel/include/duneos/mtp.h"
   },
@@ -8991,11 +8986,6 @@
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
   },
   {
-   "count": 3,
-   "dst": "duneos_msc_host_event",
-   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
-  },
-  {
    "count": 2,
    "dst": "duneos_reboot_download",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
@@ -9213,11 +9203,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_SCSI_SENSE_NOT_READY",
-   "src": "kernel/duneos_kernel/src/drivers/usb/msc_guard.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_msc_host_event",
    "src": "kernel/duneos_kernel/src/drivers/usb/msc_guard.c"
   },
   {
@@ -17947,12 +17932,17 @@
   },
   {
    "count": 2,
-   "dst": "test_a_calibration_that_never_succeeds_fails_with_a_listed_reason",
+   "dst": "test_a_failed_solve_never_arms_and_keeps_the_motors_at_zero",
    "src": "tests/host/test_bala_run.c"
   },
   {
    "count": 2,
-   "dst": "test_a_failed_solve_never_arms_and_keeps_the_motors_at_zero",
+   "dst": "test_a_robot_that_keeps_moving_only_delays_the_start",
+   "src": "tests/host/test_bala_run.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_sensor_error_at_calibration_fails_with_a_listed_reason",
    "src": "tests/host/test_bala_run.c"
   },
   {
@@ -21848,11 +21838,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_SCSI_SENSE_NOT_READY",
-   "src": "tests/host/test_msc_guard.c"
-  },
-  {
-   "count": 5,
-   "dst": "duneos_msc_host_event",
    "src": "tests/host/test_msc_guard.c"
   },
   {
@@ -45103,7 +45088,6 @@
    "duneos_loader_name_is_app",
    "duneos_loader_run_captured",
    "duneos_meminfo_exec_split",
-   "duneos_msc_host_event",
    "duneos_platform_boot_stack_bytes",
    "duneos_platform_console_backend",
    "duneos_platform_early_console",
@@ -45481,7 +45465,6 @@
    "test_a_busy_node_is_retried_every_two_seconds_and_noted_once",
    "test_a_button_pull_up_must_be_a_bool",
    "test_a_button_with_no_long_intent_fires_whatever_the_duration",
-   "test_a_calibration_that_never_succeeds_fails_with_a_listed_reason",
    "test_a_call_whose_task_is_reaped_releases_the_group",
    "test_a_calloc_payload_exiting_non_zero_is_seen_as_an_app_failure",
    "test_a_cancelled_run_is_neither_pass_nor_fail",
@@ -45901,6 +45884,7 @@
    "test_a_riscv_board_reports_code_in_the_data_pool_not_an_unmeasured_exec_pool",
    "test_a_riscv_object_holds_no_small_data_section",
    "test_a_riscv_relocation_the_loader_does_not_apply_is_refused_at_build_time",
+   "test_a_robot_that_keeps_moving_only_delays_the_start",
    "test_a_rotary_and_two_buttons_emit_the_expected_map",
    "test_a_row_no_case_names_is_untested",
    "test_a_run_at_the_floor_passes",
@@ -45924,6 +45908,7 @@
    "test_a_second_run_is_byte_identical",
    "test_a_second_run_skips_what_the_card_already_has",
    "test_a_send_goes_on_until_it_all_moved",
+   "test_a_sensor_error_at_calibration_fails_with_a_listed_reason",
    "test_a_serial_carried_by_two_devices_is_ambiguous",
    "test_a_serial_selects_the_only_device_that_carries_it",
    "test_a_service_figure_is_validated_like_any_other",
