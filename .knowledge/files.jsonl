@@ -596,7 +596,7 @@
 {"lang": "markdown", "lines": 276, "path": "docs/dev/adding-a-board.md", "sha256": "fdf90d7c4e9b1de08b76e7b1ee4091b5949f03e6c77f7dd27a8ceaee416c0aef", "size": 21661}
 {"lang": "markdown", "lines": 192, "path": "docs/dev/adding-a-driver.md", "sha256": "379148ebff611f16342924d7409db78b5360cd6c72d6f724c45e6e208eb9d668", "size": 8611}
 {"lang": "markdown", "lines": 204, "path": "docs/dev/adding-an-architecture.md", "sha256": "12d7e570e91a553a72a27fe8ea5bc8fd220878c0c3422dc122ed59a8bc102595", "size": 11964}
-{"lang": "markdown", "lines": 162, "path": "docs/dev/architecture.md", "sha256": "08843bd0c9ebb978f4ba01164dd53f63d9a9af5e20070b015efd0c0af37350e5", "size": 9507}
+{"lang": "markdown", "lines": 162, "path": "docs/dev/architecture.md", "sha256": "60b7a501f3c636c586770d48ba74f479e354622e8606c26ff7413568061c1db0", "size": 9571}
 {"lang": "markdown", "lines": 228, "path": "docs/dev/build-and-flash.md", "sha256": "adf7267d180809d75775ee2818a1917ef7844b5d54cc95777baf857cc64ea31d", "size": 11785}
 {"lang": "markdown", "lines": 77, "path": "docs/dev/companion-firmware.md", "sha256": "092a2471b6b6bd36c6c14b49a3316c0e607019f5fef1ad51006be58d4498061d", "size": 3870}
 {"lang": "markdown", "lines": 117, "path": "docs/dev/contributing.md", "sha256": "1e166e03af0717c59672888f137ed58cdf0ab7a97d9302341bfa017d81d2644c", "size": 6062}
