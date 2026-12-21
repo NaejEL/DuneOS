@@ -6,6 +6,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "bala_calib.h"
 #include "bala_loopstat.h"
 #include "duneos/m5bala.h"
 
@@ -26,7 +27,7 @@ extern int usleep(unsigned int useconds);
 #define STACK_BYTES      8192
 #define CALIB_SAMPLES    200
 #define CALIB_PERIOD_US  5000
-#define CALIB_MAX_P2P    0.03f
+#define CALIB_MAX_P2P    BALA_CALIB_MAX_P2P_RADS
 #define CALIB_TRIES      5
 #define WHEEL_STEP_MS    20
 #define STOP_SLICE_MS    20
@@ -147,15 +148,6 @@ static bool sleep_unless_stopped(bala_run_t *r, unsigned ms)
     return !stop_requested(r);
 }
 
-static void fail(bala_run_t *r, const char *why)
-{
-    (void)m5bala_stop(r->hw->base_fd);
-    pthread_mutex_lock(&r->mu);
-    r->snap.failed = true;
-    r->snap.fail_reason = why;
-    pthread_mutex_unlock(&r->mu);
-}
-
 static float ref_frac(float v, float full)
 {
     if (full <= 0.0f) return 0.0f;
@@ -208,22 +200,39 @@ static void *control_main(void *arg)
     bala_ctrl_trim_set_deg(&c, (float)r->conf.trim_mdeg / 1000.0f);
 
     int calib = -EAGAIN;
-    for (int i = 0; i < CALIB_TRIES && calib != 0; i++) {
-        calib = imu_calibrate_gyro_stoppable(&hw->imu, CALIB_SAMPLES, CALIB_PERIOD_US, CALIB_MAX_P2P,
-                                             stop_requested, r);
-        if (calib == -ECANCELED) break;
-        if (calib != 0 && !sleep_unless_stopped(r, CALIB_RETRY_MS)) {
-            calib = -ECANCELED;
-            break;
+    while (calib != 0) {
+        for (int i = 0; i < CALIB_TRIES && calib != 0; i++) {
+            calib = imu_calibrate_gyro_stoppable(&hw->imu, CALIB_SAMPLES, CALIB_PERIOD_US, CALIB_MAX_P2P,
+                                                 stop_requested, r);
+            if (calib == -ECANCELED) break;
+            if (calib != 0 && !sleep_unless_stopped(r, CALIB_RETRY_MS)) {
+                calib = -ECANCELED;
+                break;
+            }
         }
-    }
-    if (calib == -ECANCELED) {
+        if (calib == -ECANCELED) {
+            (void)m5bala_stop(hw->base_fd);
+            return NULL;
+        }
+        if (calib == 0) break;
         (void)m5bala_stop(hw->base_fd);
-        return NULL;
-    }
-    if (calib != 0) {
-        fail(r, "start");
-        return NULL;
+        pthread_mutex_lock(&r->mu);
+        r->snap.calib_failed = true;
+        r->calib_retry = false;
+        pthread_mutex_unlock(&r->mu);
+        bala_calib_step_t step = BALA_CALIB_WAIT;
+        while (step == BALA_CALIB_WAIT) {
+            usleep(STOP_SLICE_MS * 1000u);
+            pthread_mutex_lock(&r->mu);
+            bool retry = r->calib_retry;
+            bool stop = r->stop;
+            pthread_mutex_unlock(&r->mu);
+            step = bala_calib_after_fail(stop, retry);
+        }
+        if (step == BALA_CALIB_STOP) return NULL;
+        pthread_mutex_lock(&r->mu);
+        r->snap.calib_failed = false;
+        pthread_mutex_unlock(&r->mu);
     }
 
     const uint32_t period_us = 1000000u / (uint32_t)r->conf.rate_hz;
@@ -397,6 +406,13 @@ int bala_run_start_weights(bala_run_t *r, bala_hw_t *hw, const bala_conf_t *conf
     }
     r->started = true;
     return 0;
+}
+
+void bala_run_calib_retry(bala_run_t *r)
+{
+    pthread_mutex_lock(&r->mu);
+    r->calib_retry = true;
+    pthread_mutex_unlock(&r->mu);
 }
 
 void bala_run_stop(bala_run_t *r)

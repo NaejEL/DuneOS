@@ -96,7 +96,7 @@ test_led_ring_policy: test_led_ring_policy.c ledring_theme_table.gen.h $(ROOT)/l
 
 # BALA-01 (rules at the end of the file)
 TESTS += test_control test_m5bala test_bala_sim test_bala_ctrl test_bala_cmd test_bala_conf
-TESTS += test_bala_log test_bala_cli test_bala_ident test_bala_safe test_bala_run test_bala_led test_bala_loopstat
+TESTS += test_bala_log test_bala_cli test_bala_ident test_bala_safe test_bala_run test_bala_led test_bala_loopstat test_bala_calib
 TESTS += test_ui_gauge
 
 # BALA-NET-01

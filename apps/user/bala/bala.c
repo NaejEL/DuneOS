@@ -25,6 +25,7 @@
 #include "duneos/libdune.h"
 #include "duneos/m5bala.h"
 
+#include "bala_calib.h"
 #include "bala_cli.h"
 #include "bala_conf.h"
 #include "bala_hw.h"
@@ -410,9 +411,10 @@ void app_main(void)
     bala_run_snapshot(&s_run, &snap);
     show_remote(remote_row, sizeof(remote_row));
     bala_ui_main(&s_ui, &snap, 0, true);
+    if (snap.s.mode == BALA_CALIB) set_status(BALA_CALIB_HINT);
     uint32_t last_tel = 0, last_ui = 0;
     bala_mode_t prev_mode = snap.s.mode;
-    bool wheel_shown = false, gains_shown = false, tel_failed = false;
+    bool wheel_shown = false, gains_shown = false, tel_failed = false, calib_shown = false;
 
     for (;;) {
         if (s_term) leave("stop", 0, NULL);
@@ -431,6 +433,14 @@ void app_main(void)
         uint32_t now_ms = bala_led_mono_ms();
 
         bala_run_snapshot(&s_run, &snap);
+        if (snap.calib_failed && !calib_shown) {
+            char msg[BALA_CALIB_MSG_BYTES];
+            (void)bala_calib_msg(msg, sizeof(msg), BALA_CALIB_MAX_P2P_RADS);
+            bala_klog_line(NULL, msg);
+            set_status("gyro not still: set down, press a key");
+            calib_shown = true;
+        }
+        if (!snap.calib_failed) calib_shown = false;
         if (snap.failed) leave(snap.fail_reason ? snap.fail_reason : "fault", 5, "bala: control thread stopped");
 
         if (now_ms - last_battery >= BATTERY_MS || last_battery == 0) {
@@ -444,6 +454,11 @@ void app_main(void)
             duneos_intent_t it[INPUT_INTENT_BATCH_MAX];
             int n = duneos_input_read(&s_in, it, INPUT_INTENT_BATCH_MAX);
             for (int i = 0; i < n; i++) {
+                if (snap.calib_failed) {
+                    bala_run_calib_retry(&s_run);
+                    set_status(BALA_CALIB_HINT);
+                    continue;
+                }
                 on_intent(&it[i], &snap, now_ms);
                 bala_run_snapshot(&s_run, &snap);
             }

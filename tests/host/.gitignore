@@ -280,6 +280,7 @@ test_bala_led_remote
 test_netmem_bringup
 test_app_logline
 test_bala_loopstat
+test_bala_calib
 test_tetris_well
 test_thread_place
 test_wifi_release

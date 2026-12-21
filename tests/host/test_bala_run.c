@@ -237,7 +237,7 @@ static void test_stop_during_the_retry_pause(void)
     CHECK(!s.failed);
 }
 
-static void test_a_calibration_that_never_succeeds_fails_with_a_listed_reason(void)
+static void test_a_refused_calibration_waits_for_a_retry_instead_of_ending(void)
 {
     reset(CAL_EAGAIN);
     bala_conf_t conf = bala_conf_default();
@@ -249,12 +249,47 @@ static void test_a_calibration_that_never_succeeds_fails_with_a_listed_reason(vo
     for (int i = 0; i < 40; i++) {
         usleep(100 * 1000);
         bala_run_snapshot(&r, &s);
-        if (s.failed) break;
+        if (s.calib_failed) break;
     }
-    CHECK(s.failed);
-    CHECK(s.fail_reason && !strcmp(s.fail_reason, "start"));
+    CHECK(s.calib_failed);
+    CHECK(!s.failed);
+    int tries = g_calib_calls;
+    usleep(100 * 1000);
+    CHECK_INT(g_calib_calls, tries);
+    g_calib_mode = CAL_OK;
+    bala_run_calib_retry(&r);
+    for (int i = 0; i < 20; i++) {
+        usleep(50 * 1000);
+        bala_run_snapshot(&r, &s);
+        if (!s.calib_failed) break;
+    }
+    CHECK(!s.calib_failed);
+    CHECK(!s.failed);
+    CHECK_INT(g_calib_calls, tries + 1);
     bala_run_stop(&r);
     CHECK(g_stops >= 1);
+}
+
+static void test_stop_while_waiting_for_a_retry(void)
+{
+    reset(CAL_EAGAIN);
+    bala_conf_t conf = bala_conf_default();
+    bala_hw_t hw;
+    memset(&hw, 0, sizeof(hw));
+    bala_run_t r;
+    CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
+    bala_run_snap_t s;
+    for (int i = 0; i < 40; i++) {
+        usleep(100 * 1000);
+        bala_run_snapshot(&r, &s);
+        if (s.calib_failed) break;
+    }
+    CHECK(s.calib_failed);
+    struct timespec t0, t1;
+    clock_gettime(CLOCK_MONOTONIC, &t0);
+    bala_run_stop(&r);
+    clock_gettime(CLOCK_MONOTONIC, &t1);
+    CHECK(elapsed_ms(&t0, &t1) < 150);
 }
 
 static void test_no_memory_for_the_recorder_refuses_to_start()
@@ -295,7 +330,8 @@ int main(void)
     test_remote_commands_leave_the_enabled_flag_alone();
     test_stop_during_calibration_samples();
     test_stop_during_the_retry_pause();
-    test_a_calibration_that_never_succeeds_fails_with_a_listed_reason();
+    test_a_refused_calibration_waits_for_a_retry_instead_of_ending();
+    test_stop_while_waiting_for_a_retry();
     test_no_memory_for_the_recorder_refuses_to_start();
     test_the_recorder_is_one_allocation_freed_at_stop();
     return t_report("test_bala_run");

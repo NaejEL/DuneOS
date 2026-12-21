@@ -541,11 +541,6 @@
    "src": "apps/system/bin/sd/sd_cli.c"
   },
   {
-   "count": 2,
-   "dst": "SDCTL_USB_MTP_SESSION",
-   "src": "apps/system/bin/sd/sd_cli.c"
-  },
-  {
    "count": 1,
    "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
    "src": "apps/system/bin/sed/sed.c"
@@ -706,11 +701,6 @@
    "src": "apps/system/shell_core/shell_cmds.c"
   },
   {
-   "count": 6,
-   "dst": "SHELL_BLOCK_DEPTH_MAX",
-   "src": "apps/system/shell_core/shell_complete.h"
-  },
-  {
    "count": 1,
    "dst": "shell_open_above_stdio",
    "src": "apps/system/shell_core/shell_core.c"
@@ -832,6 +822,11 @@
   },
   {
    "count": 1,
+   "dst": "BALA_CALIB_MAX_P2P_RADS",
+   "src": "apps/user/bala/bala.c"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
    "src": "apps/user/bala/bala.c"
   },
@@ -879,6 +874,11 @@
    "count": 1,
    "dst": "duneos_supervisor_list_mem",
    "src": "apps/user/bala/bala.c"
+  },
+  {
+   "count": 1,
+   "dst": "BALA_CALIB_MAX_P2P_RADS",
+   "src": "apps/user/bala/bala_calib.h"
   },
   {
    "count": 1,
@@ -1109,6 +1109,11 @@
    "count": 2,
    "dst": "bala_remote_net_service",
    "src": "apps/user/bala/bala_remote_net.h"
+  },
+  {
+   "count": 1,
+   "dst": "BALA_CALIB_MAX_P2P_RADS",
+   "src": "apps/user/bala/bala_run.c"
   },
   {
    "count": 1,
@@ -1737,11 +1742,6 @@
   },
   {
    "count": 1,
-   "dst": "SDCTL_USB_MTP_SESSION",
-   "src": "apps/user/settings/settings_model.c"
-  },
-  {
-   "count": 1,
    "dst": "sm_battery_service_off",
    "src": "apps/user/settings/settings_model.c"
   },
@@ -1804,16 +1804,6 @@
    "count": 1,
    "dst": "duneos_input_has_keyboard",
    "src": "apps/user/subghz/sg_screens.c"
-  },
-  {
-   "count": 2,
-   "dst": "SELFTEST_HALF_STEP_US",
-   "src": "apps/user/subghz/sg_tests.c"
-  },
-  {
-   "count": 2,
-   "dst": "SELFTEST_TOLERANCE_US",
-   "src": "apps/user/subghz/sg_tests.c"
   },
   {
    "count": 1,
@@ -3016,11 +3006,6 @@
    "src": "docs/adr/037-shell-scripting.md"
   },
   {
-   "count": 3,
-   "dst": "SHELL_BLOCK_DEPTH_MAX",
-   "src": "docs/adr/037-shell-scripting.md"
-  },
-  {
    "count": 1,
    "dst": "SHELL_NEST_CAPTURE_MAX",
    "src": "docs/adr/037-shell-scripting.md"
@@ -3399,11 +3384,6 @@
    "count": 1,
    "dst": "RISCV_ACCEPTED_RELOCS",
    "src": "docs/adr/072-riscv32-arch-layer.md"
-  },
-  {
-   "count": 1,
-   "dst": "SHELL_BLOCK_DEPTH_MAX",
-   "src": "docs/adr/074-script-interpreter-is-a-bin.md"
   },
   {
    "count": 1,
@@ -4033,11 +4013,6 @@
   {
    "count": 1,
    "dst": "SDCTL_STATE_UNMOUNTABLE",
-   "src": "docs/dev/sd-card-admin.md"
-  },
-  {
-   "count": 1,
-   "dst": "SDCTL_USB_MTP_SESSION",
    "src": "docs/dev/sd-card-admin.md"
   },
   {
@@ -5778,11 +5753,6 @@
   {
    "count": 1,
    "dst": "SDCTL_STATE_UNMOUNTABLE",
-   "src": "kernel/duneos_kernel/include/duneos/sd_ioctl.h"
-  },
-  {
-   "count": 1,
-   "dst": "SDCTL_USB_MTP_SESSION",
    "src": "kernel/duneos_kernel/include/duneos/sd_ioctl.h"
   },
   {
@@ -10308,11 +10278,6 @@
   {
    "count": 1,
    "dst": "SDCTL_STATE_UNMOUNTABLE",
-   "src": "kernel/duneos_kernel/src/vfs.c"
-  },
-  {
-   "count": 1,
-   "dst": "SDCTL_USB_MTP_SESSION",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
@@ -15006,11 +14971,6 @@
    "src": "specs/SPEC-script-04.md"
   },
   {
-   "count": 2,
-   "dst": "SHELL_BLOCK_DEPTH_MAX",
-   "src": "specs/SPEC-script-04.md"
-  },
-  {
    "count": 1,
    "dst": "duneos_child_args_open_path",
    "src": "specs/SPEC-script-04.md"
@@ -15073,11 +15033,6 @@
   {
    "count": 5,
    "dst": "SDCTL_STATE_UNMOUNTABLE",
-   "src": "specs/SPEC-sdtool-01-sd-shell-command.md"
-  },
-  {
-   "count": 1,
-   "dst": "SDCTL_USB_MTP_SESSION",
    "src": "specs/SPEC-sdtool-01-sd-shell-command.md"
   },
   {
@@ -16527,6 +16482,21 @@
   },
   {
    "count": 1,
+   "dst": "BALA_CALIB_MAX_P2P_RADS",
+   "src": "tests/host/test_bala_calib.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_hint_tells_the_person_to_hold_still",
+   "src": "tests/host/test_bala_calib.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_message_names_the_cause_and_the_bound",
+   "src": "tests/host/test_bala_calib.c"
+  },
+  {
+   "count": 1,
    "dst": "bala_led_gauge_palette",
    "src": "tests/host/test_bala_cli.c"
   },
@@ -17242,12 +17212,12 @@
   },
   {
    "count": 2,
-   "dst": "test_a_calibration_that_never_succeeds_fails_with_a_listed_reason",
+   "dst": "test_a_failed_solve_never_arms_and_keeps_the_motors_at_zero",
    "src": "tests/host/test_bala_run.c"
   },
   {
    "count": 2,
-   "dst": "test_a_failed_solve_never_arms_and_keeps_the_motors_at_zero",
+   "dst": "test_a_refused_calibration_waits_for_a_retry_instead_of_ending",
    "src": "tests/host/test_bala_run.c"
   },
   {
@@ -17273,6 +17243,11 @@
   {
    "count": 2,
    "dst": "test_stop_during_the_retry_pause",
+   "src": "tests/host/test_bala_run.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_stop_while_waiting_for_a_retry",
    "src": "tests/host/test_bala_run.c"
   },
   {
@@ -22951,11 +22926,6 @@
    "src": "tests/host/test_sd_cli.c"
   },
   {
-   "count": 2,
-   "dst": "SDCTL_USB_MTP_SESSION",
-   "src": "tests/host/test_sd_cli.c"
-  },
-  {
    "count": 3,
    "dst": "LEDSTRIP_TRIG_AMBIENT",
    "src": "tests/host/test_settings_model.c"
@@ -22963,11 +22933,6 @@
   {
    "count": 2,
    "dst": "SDCTL_STATE_UNMOUNTABLE",
-   "src": "tests/host/test_settings_model.c"
-  },
-  {
-   "count": 2,
-   "dst": "SDCTL_USB_MTP_SESSION",
    "src": "tests/host/test_settings_model.c"
   },
   {
@@ -23014,11 +22979,6 @@
    "count": 2,
    "dst": "test_sd_failure_falls_through",
    "src": "tests/host/test_share_path.c"
-  },
-  {
-   "count": 1,
-   "dst": "SHELL_BLOCK_DEPTH_MAX",
-   "src": "tests/host/test_shell_complete.c"
   },
   {
    "count": 2,
@@ -41650,6 +41610,7 @@
    "apps/user/audio_player/duneos.yaml",
    "apps/user/audio_player/icon.svg",
    "apps/user/bala/bala.c",
+   "apps/user/bala/bala_calib.h",
    "apps/user/bala/bala_cli.c",
    "apps/user/bala/bala_cli.h",
    "apps/user/bala/bala_cmd.c",
@@ -43048,6 +43009,7 @@
    "tests/host/test_backlight_dsi_order.c",
    "tests/host/test_backlight_level.c",
    "tests/host/test_backlight_pref.c",
+   "tests/host/test_bala_calib.c",
    "tests/host/test_bala_cli.c",
    "tests/host/test_bala_cmd.c",
    "tests/host/test_bala_conf.c",
@@ -43662,6 +43624,7 @@
    "BACKLIGHT_PULSE_STEPS",
    "BACKLIGHT_PWM_FREQ_MAX_HZ",
    "BACKLIGHT_PWM_FREQ_MIN_HZ",
+   "BALA_CALIB_MAX_P2P_RADS",
    "BALA_LED_FX_STATE_WORDS",
    "BALA_LED_IDLE_DIM_Q16",
    "BALA_LED_LEAN_FULL_DEG",
@@ -44010,11 +43973,7 @@
    "SCSI_ASC_INVALID_FIELD",
    "SCSI_ASC_MEDIUM_NOT_PRESENT",
    "SDCTL_STATE_UNMOUNTABLE",
-   "SDCTL_USB_MTP_SESSION",
    "SECONDARY_CONSOLE_CPUS",
-   "SELFTEST_HALF_STEP_US",
-   "SELFTEST_TOLERANCE_US",
-   "SHELL_BLOCK_DEPTH_MAX",
    "SHELL_NEST_CAPTURE_MAX",
    "SPIDEV_DEFAULT_SPEED_HZ",
    "SPIDEV_MAX_MESSAGE_BYTES",
@@ -44643,7 +44602,6 @@
    "test_a_busy_node_is_retried_every_two_seconds_and_noted_once",
    "test_a_button_pull_up_must_be_a_bool",
    "test_a_button_with_no_long_intent_fires_whatever_the_duration",
-   "test_a_calibration_that_never_succeeds_fails_with_a_listed_reason",
    "test_a_call_whose_task_is_reaped_releases_the_group",
    "test_a_caller_past_the_table_goes_to_the_overflow_row",
    "test_a_calloc_payload_exiting_non_zero_is_seen_as_an_app_failure",
@@ -45033,6 +44991,7 @@
    "test_a_record_follows_its_elf_only",
    "test_a_rectangle_off_the_image_is_all_background",
    "test_a_redraw_opens_the_pack_once",
+   "test_a_refused_calibration_waits_for_a_retry_instead_of_ending",
    "test_a_refused_check_does_not_raise_the_flag",
    "test_a_refused_deinit_leaves_the_io_section_too",
    "test_a_refused_first_scan_is_retried_after_a_disconnect",
@@ -46338,6 +46297,7 @@
    "test_high_speed_clock_is_accepted",
    "test_hint_fits_both_panels",
    "test_hint_labels_exist",
+   "test_hint_tells_the_person_to_hold_still",
    "test_hints_and_refusals",
    "test_hold_1000_moves_the_threshold_up",
    "test_hold_400_moves_the_threshold_down",
@@ -46562,6 +46522,7 @@
    "test_menu_bindings_and_dispatch_agree",
    "test_menu_is_accepted_as_a_long_intent",
    "test_menu_reaches_the_kernel_map_as_a_long_intent",
+   "test_message_names_the_cause_and_the_bound",
    "test_message_size_field",
    "test_met_on_the_tembed",
    "test_mic_and_speaker_may_share_a_pin",
@@ -47458,6 +47419,7 @@
    "test_stop_wake_only_touches_its_owner",
    "test_stop_wake_returns_eintr_whatever_is_watched",
    "test_stop_while_blocked_leaves_at_the_safe_point_after_the_wait",
+   "test_stop_while_waiting_for_a_retry",
    "test_stops_at_the_replay_bound",
    "test_stops_parse_wants_six_hex_digits",
    "test_store_data_missing",

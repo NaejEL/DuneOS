@@ -32,6 +32,7 @@ typedef struct {
     bala_trick_reason_t trick_reason;
     bool          trick_running;
     bool          rec_ready;      /* the fault recorder holds a run to write */
+    bool          calib_failed;   /* every calibration try was refused; the thread waits for a retry */
     bool          failed;         /* the thread ended on its own; see fail_reason */
     const char   *fail_reason;
     bool          wheel_busy;
@@ -61,6 +62,7 @@ typedef struct {
     int        trim_steps;
     int        learn_req;         /* 0 none, 1 on, -1 off */
     bool       rec_ack;
+    bool       calib_retry;       /* measure the gyro again after a refusal */
     bala_cmd_t cmd;
 
     /* written by the thread under mu, read by the interface */
@@ -84,6 +86,9 @@ int  bala_run_start(bala_run_t *r, bala_hw_t *hw, const bala_conf_t *conf);
 /* The worst case of each loop phase over the run, as the line bala logs at stop. Valid after
  * bala_run_stop. */
 int bala_run_loop_line(const bala_run_t *r, char *out, size_t cap);
+
+/* Asks for another gyro calibration after snap.calib_failed. */
+void bala_run_calib_retry(bala_run_t *r);
 
 /* Asks the thread to end and joins it; its last act is the zero frame. */
 void bala_run_stop(bala_run_t *r);
