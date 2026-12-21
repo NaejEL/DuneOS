@@ -566,6 +566,90 @@ static void test_releasing_i2c_under_an_observer_keeps_the_observer_pull(void)
     CHECK_INT(g_released_pull[0], DUNEOS_GPIO_PULL_UP);
 }
 
+static void *reinit_as_task_thread(void *arg)
+{
+    as_task(4);
+    *(int *)arg = pinmux_reinit(&k_i2c);
+    return NULL;
+}
+
+static void *enter_i2c_as_task_thread(void *arg)
+{
+    as_task(2);
+    *(int *)arg = pinmux_enter(&k_i2c);
+    return NULL;
+}
+
+static void test_reinit_waits_for_a_live_call_of_another_task(void)
+{
+    reset_world();
+    as_task(0);
+    CHECK_INT(pinmux_open(&k_i2c), 0);
+    as_task(1);
+    CHECK(pinmux_enter(&k_i2c));
+    g_in_call = 1;
+
+    int rc = -99, entered = -1;
+    pthread_t t, e;
+    pthread_create(&t, NULL, reinit_as_task_thread, &rc);
+    osal_delay_ms(100);
+    pthread_create(&e, NULL, enter_i2c_as_task_thread, &entered);
+    osal_delay_ms(100);
+    CHECK_INT(s_i2c_deinit, 0);
+    CHECK_INT(g_deinit_during_call, 0);
+    CHECK_INT(rc, -99);
+    CHECK_INT(entered, -1);
+
+    g_in_call = 0;
+    pinmux_leave(&k_i2c);
+    pthread_join(t, NULL);
+    pthread_join(e, NULL);
+    CHECK_INT(rc, 0);
+    CHECK_INT(s_i2c_deinit, 1);
+    CHECK_INT(s_i2c_init, 2);
+    CHECK_INT(g_deinit_during_call, 0);
+    CHECK_INT(entered, 1);
+
+    as_task(2);
+    pinmux_leave(&k_i2c);
+    as_task(0);
+    pinmux_close(&k_i2c);
+    CHECK_INT(s_i2c_deinit, 2);
+}
+
+static void test_a_reinit_task_reaped_while_another_call_is_live_leaves_the_hal_alone(void)
+{
+    reset_world();
+    as_task(0);
+    CHECK_INT(pinmux_open(&k_i2c), 0);
+    as_task(1);
+    CHECK(pinmux_enter(&k_i2c));
+    g_in_call = 1;
+
+    int rc = -99;
+    pthread_t t;
+    pthread_create(&t, NULL, reinit_as_task_thread, &rc);
+    osal_delay_ms(100);
+
+    CHECK_INT(pinmux_reap_id(4), 1);
+    pthread_join(t, NULL);
+    CHECK_INT(rc, -EINTR);
+    CHECK_INT(s_i2c_deinit, 0);
+    CHECK_INT(g_deinit_during_call, 0);
+
+    as_task(2);
+    CHECK(pinmux_enter(&k_i2c));
+    pinmux_leave(&k_i2c);
+
+    g_in_call = 0;
+    as_task(1);
+    pinmux_leave(&k_i2c);
+    as_task(0);
+    pinmux_close(&k_i2c);
+    CHECK_INT(s_i2c_deinit, 1);
+    CHECK_INT(g_deinit_during_call, 0);
+}
+
 int main(void)
 {
     test_no_init_before_first_open_and_first_open_inits_once();
@@ -592,5 +676,7 @@ int main(void)
     test_refusal_during_another_init_names_the_function_being_initialised();
     test_concurrent_open_of_the_same_function_shares_its_init();
     test_releasing_i2c_under_an_observer_keeps_the_observer_pull();
+    test_reinit_waits_for_a_live_call_of_another_task();
+    test_a_reinit_task_reaped_while_another_call_is_live_leaves_the_hal_alone();
     return t_report("test_pinmux");
 }

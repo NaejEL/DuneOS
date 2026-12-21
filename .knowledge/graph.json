@@ -32,11 +32,6 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_STOP_SLICE_MS",
-   "src": "CHANGELOG.md"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_VERSION_STRING",
    "src": "CHANGELOG.md"
   },
@@ -138,11 +133,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_SD_CMD_TIMEOUT_MS",
-   "src": "CLAUDE.md"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_STOP_GRACE_MS",
    "src": "CLAUDE.md"
   },
   {
@@ -3362,11 +3352,6 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_STOP_SLICE_MS",
-   "src": "docs/adr/013-network-architecture.md"
-  },
-  {
-   "count": 1,
    "dst": "WIFI_AP_MIN_FREE_INTERNAL",
    "src": "docs/adr/013-network-architecture.md"
   },
@@ -3782,16 +3767,6 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_STOP_GRACE_MS",
-   "src": "docs/adr/060-stop-is-a-request.md"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_STOP_SLICE_MS",
-   "src": "docs/adr/060-stop-is-a-request.md"
-  },
-  {
-   "count": 1,
    "dst": "duneos_dev_select_notify",
    "src": "docs/adr/060-stop-is-a-request.md"
   },
@@ -3833,16 +3808,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_FAT_FILES_MAX",
-   "src": "docs/adr/062-native-vfs.md"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_STOP_GRACE_MS",
-   "src": "docs/adr/062-native-vfs.md"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_STOP_SLICE_MS",
    "src": "docs/adr/062-native-vfs.md"
   },
   {
@@ -3904,11 +3869,6 @@
    "count": 2,
    "dst": "sd_transaction_guarded",
    "src": "docs/adr/062-native-vfs.md"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_STOP_GRACE_MS",
-   "src": "docs/adr/064-signals-are-stop-requests.md"
   },
   {
    "count": 2,
@@ -4058,11 +4018,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_PERM_FIRMWARE",
-   "src": "docs/adr/README.md"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_STOP_GRACE_MS",
    "src": "docs/adr/README.md"
   },
   {
@@ -4303,11 +4258,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_PERM_FS_WRITE",
-   "src": "docs/dev/kernel-internals.md"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_STOP_GRACE_MS",
    "src": "docs/dev/kernel-internals.md"
   },
   {
@@ -6462,11 +6412,6 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_SIOCSIFMETRIC",
-   "src": "kernel/duneos_kernel/include/duneos/net.h"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_SIOCSIFNETMASK",
    "src": "kernel/duneos_kernel/include/duneos/net.h"
   },
@@ -6632,11 +6577,6 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_STOP_GRACE_MS",
-   "src": "kernel/duneos_kernel/include/duneos/posix_signal.h"
-  },
-  {
-   "count": 1,
    "dst": "duneos_sig_default_ignored",
    "src": "kernel/duneos_kernel/include/duneos/posix_signal.h"
   },
@@ -6763,11 +6703,6 @@
   {
    "count": 5,
    "dst": "DUNEOS_SPAWN_PATH_MAX",
-   "src": "kernel/duneos_kernel/include/duneos/spawn_core.h"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_STDIO_DEFAULT",
    "src": "kernel/duneos_kernel/include/duneos/spawn_core.h"
   },
   {
@@ -7182,16 +7117,6 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_STOP_GRACE_MS",
-   "src": "kernel/duneos_kernel/include/duneos/supervisor_policy.h"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_STOP_SLICE_MS",
-   "src": "kernel/duneos_kernel/include/duneos/supervisor_policy.h"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_THREAD_REAP_WAIT_MS",
    "src": "kernel/duneos_kernel/include/duneos/supervisor_policy.h"
   },
@@ -7544,11 +7469,6 @@
    "count": 1,
    "dst": "duneos_vfs_mount_native",
    "src": "kernel/duneos_kernel/include/duneos/vfs_posix.h"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_STOP_SLICE_MS",
-   "src": "kernel/duneos_kernel/include/duneos/vfs_socket.h"
   },
   {
    "count": 1,
@@ -9477,11 +9397,6 @@
   },
   {
    "count": 3,
-   "dst": "DUNEOS_SIOCSIFMETRIC",
-   "src": "kernel/duneos_kernel/src/drivers/net/netdev_ioctl.c"
-  },
-  {
-   "count": 3,
    "dst": "DUNEOS_SIOCSIFNETMASK",
    "src": "kernel/duneos_kernel/src/drivers/net/netdev_ioctl.c"
   },
@@ -10706,11 +10621,6 @@
    "src": "kernel/duneos_kernel/src/spawn_core.c"
   },
   {
-   "count": 3,
-   "dst": "DUNEOS_STDIO_DEFAULT",
-   "src": "kernel/duneos_kernel/src/spawn_core.c"
-  },
-  {
    "count": 1,
    "dst": "duneos_exit_is_kernel_end",
    "src": "kernel/duneos_kernel/src/spawn_core.c"
@@ -10868,21 +10778,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_SPAWN_ARGS_MAX",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
-   "count": 2,
-   "dst": "DUNEOS_STDIO_DEFAULT",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
-   "count": 2,
-   "dst": "DUNEOS_STOP_GRACE_MS",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
-   "count": 2,
-   "dst": "DUNEOS_STOP_SLICE_MS",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -11383,11 +11278,6 @@
   {
    "count": 4,
    "dst": "DUNEOS_PERM_FS_WRITE",
-   "src": "kernel/duneos_kernel/src/symbols.c"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_STOP_SLICE_MS",
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
   {
@@ -12089,11 +11979,6 @@
    "count": 1,
    "dst": "duneos_vfs_mount_native",
    "src": "kernel/duneos_kernel/src/vfs/vfs_posix.c"
-  },
-  {
-   "count": 3,
-   "dst": "DUNEOS_STOP_SLICE_MS",
-   "src": "kernel/duneos_kernel/src/vfs/vfs_socket.c"
   },
   {
    "count": 2,
@@ -14292,11 +14177,6 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_SIOCSIFMETRIC",
-   "src": "sdk/net/include/posix/net/if.h"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_SIOCSIFNETMASK",
    "src": "sdk/net/include/posix/net/if.h"
   },
@@ -15262,11 +15142,6 @@
   },
   {
    "count": 1,
-   "dst": "DUNEOS_STOP_GRACE_MS",
-   "src": "specs/SPEC-bala-01-balancing-app.md"
-  },
-  {
-   "count": 1,
    "dst": "pthread_attr_setstacksize",
    "src": "specs/SPEC-bala-01-balancing-app.md"
   },
@@ -16146,11 +16021,6 @@
    "src": "specs/SPEC-net-core-01-netdev-layer.md"
   },
   {
-   "count": 1,
-   "dst": "DUNEOS_STOP_GRACE_MS",
-   "src": "specs/SPEC-net-core-01-netdev-layer.md"
-  },
-  {
    "count": 2,
    "dst": "DUNEOS_WIFI_AP_LINK_ONLY",
    "src": "specs/SPEC-net-core-01-netdev-layer.md"
@@ -16556,11 +16426,6 @@
    "src": "specs/SPEC-port-p4-10-companion-firmware.md"
   },
   {
-   "count": 1,
-   "dst": "DUNEOS_STOP_GRACE_MS",
-   "src": "specs/SPEC-posix-03-threads-and-time.md"
-  },
-  {
    "count": 2,
    "dst": "DUNEOS_VERSION_STRING",
    "src": "specs/SPEC-posix-03-threads-and-time.md"
@@ -16641,11 +16506,6 @@
    "src": "specs/SPEC-posix-04-env-and-signals.md"
   },
   {
-   "count": 2,
-   "dst": "DUNEOS_STOP_GRACE_MS",
-   "src": "specs/SPEC-posix-04-env-and-signals.md"
-  },
-  {
    "count": 1,
    "dst": "DUNEOS_VERSION_STRING",
    "src": "specs/SPEC-posix-04-env-and-signals.md"
@@ -16709,11 +16569,6 @@
    "count": 4,
    "dst": "duneos_supervisor_launch",
    "src": "specs/SPEC-posix-05-spawn-and-wait.md"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_STOP_GRACE_MS",
-   "src": "specs/SPEC-posix-06-sockets.md"
   },
   {
    "count": 1,
@@ -17649,11 +17504,6 @@
    "count": 1,
    "dst": "duneos_supervisor_arena_alloc",
    "src": "specs/SPEC-tlsf-03-captured-pool-psram.md"
-  },
-  {
-   "count": 3,
-   "dst": "DUNEOS_STOP_GRACE_MS",
-   "src": "specs/SPEC-twdt-01-kill-watchdog.md"
   },
   {
    "count": 1,
@@ -23316,11 +23166,6 @@
    "src": "tests/host/test_netdev.c"
   },
   {
-   "count": 2,
-   "dst": "DUNEOS_SIOCSIFMETRIC",
-   "src": "tests/host/test_netdev.c"
-  },
-  {
    "count": 3,
    "dst": "HAL_LWIP_DHCPS_ROUTER",
    "src": "tests/host/test_netdev.c"
@@ -24037,7 +23882,17 @@
   },
   {
    "count": 2,
+   "dst": "enter_i2c_as_task_thread",
+   "src": "tests/host/test_pinmux.c"
+  },
+  {
+   "count": 2,
    "dst": "open_uart_as_task_thread",
+   "src": "tests/host/test_pinmux.c"
+  },
+  {
+   "count": 3,
+   "dst": "reinit_as_task_thread",
    "src": "tests/host/test_pinmux.c"
   },
   {
@@ -24063,6 +23918,11 @@
   {
    "count": 2,
    "dst": "test_a_live_call_longer_than_a_quarter_second_is_never_deinitialised",
+   "src": "tests/host/test_pinmux.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_reinit_task_reaped_while_another_call_is_live_leaves_the_hal_alone",
    "src": "tests/host/test_pinmux.c"
   },
   {
@@ -24138,6 +23998,11 @@
   {
    "count": 2,
    "dst": "test_refusal_during_another_init_names_the_function_being_initialised",
+   "src": "tests/host/test_pinmux.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_reinit_waits_for_a_live_call_of_another_task",
    "src": "tests/host/test_pinmux.c"
   },
   {
@@ -24478,11 +24343,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_CHILD_EXIT_TERM",
-   "src": "tests/host/test_posix_signal.c"
-  },
-  {
-   "count": 4,
-   "dst": "DUNEOS_STOP_GRACE_MS",
    "src": "tests/host/test_posix_signal.c"
   },
   {
@@ -25336,11 +25196,6 @@
    "src": "tests/host/test_spawn_actions.c"
   },
   {
-   "count": 2,
-   "dst": "DUNEOS_STDIO_DEFAULT",
-   "src": "tests/host/test_spawn_actions.c"
-  },
-  {
    "count": 10,
    "dst": "duneos_spawn_action_check",
    "src": "tests/host/test_spawn_actions.c"
@@ -25928,11 +25783,6 @@
   {
    "count": 4,
    "dst": "DUNEOS_STOP_DEFER_MAX_MS",
-   "src": "tests/host/test_svc_policy.c"
-  },
-  {
-   "count": 13,
-   "dst": "DUNEOS_STOP_GRACE_MS",
    "src": "tests/host/test_svc_policy.c"
   },
   {
@@ -27386,18 +27236,8 @@
    "src": "tests/host/test_vfs_socket.c"
   },
   {
-   "count": 4,
-   "dst": "DUNEOS_SIOCSIFMETRIC",
-   "src": "tests/host/test_vfs_socket.c"
-  },
-  {
    "count": 2,
    "dst": "DUNEOS_SIOCSIFNETMASK",
-   "src": "tests/host/test_vfs_socket.c"
-  },
-  {
-   "count": 3,
-   "dst": "DUNEOS_STOP_SLICE_MS",
    "src": "tests/host/test_vfs_socket.c"
   },
   {
@@ -37046,11 +36886,6 @@
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
   {
-   "count": 2,
-   "dst": "DUNEOS_STOP_SLICE_MS",
-   "src": "tools/dbt/tests/test_posix_sockets.py"
-  },
-  {
    "count": 1,
    "dst": "DUNEOS_VERSION_STRING",
    "src": "tools/dbt/tests/test_posix_sockets.py"
@@ -37348,16 +37183,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_PTHREAD_STACK_MIN",
-   "src": "tools/dbt/tests/test_posix_threads_time.py"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_STOP_GRACE_MS",
-   "src": "tools/dbt/tests/test_posix_threads_time.py"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_STOP_SLICE_MS",
    "src": "tools/dbt/tests/test_posix_threads_time.py"
   },
   {
@@ -46138,18 +45963,14 @@
    "DUNEOS_SIOCSDHCPSTART",
    "DUNEOS_SIOCSDHCPSTOP",
    "DUNEOS_SIOCSIFMETHOD",
-   "DUNEOS_SIOCSIFMETRIC",
    "DUNEOS_SIOCSIFNETMASK",
    "DUNEOS_SPAWN_ACT_CLOSE",
    "DUNEOS_SPAWN_ACT_DUP2",
    "DUNEOS_SPAWN_ACT_OPEN",
    "DUNEOS_SPAWN_ARGS_MAX",
    "DUNEOS_SPAWN_PATH_MAX",
-   "DUNEOS_STDIO_DEFAULT",
    "DUNEOS_STDOUT_RELAY_CAP",
    "DUNEOS_STOP_DEFER_MAX_MS",
-   "DUNEOS_STOP_GRACE_MS",
-   "DUNEOS_STOP_SLICE_MS",
    "DUNEOS_TERMIOS_NSPEEDS",
    "DUNEOS_THREAD_REAP_WAIT_MS",
    "DUNEOS_USB_BOOT_MAGIC",
@@ -46756,6 +46577,7 @@
    "duneos_wifi_raw_release",
    "duneos_wifi_sta_disconnect",
    "edit_line_insert_below",
+   "enter_i2c_as_task_thread",
    "errno_through_function",
    "esp_hosted_connect_to_slave",
    "esp_hosted_get_coprocessor_fwversion",
@@ -46942,6 +46764,7 @@
    "radio_release_if_idle",
    "read_embedded_manifest",
    "register_exc_handlers",
+   "reinit_as_task_thread",
    "resolve_all_match_the_table",
    "riscv_float_abi_flags",
    "riscv_kernel_elf_flags",
@@ -47440,6 +47263,7 @@
    "test_a_redraw_opens_the_pack_once",
    "test_a_refused_check_does_not_raise_the_flag",
    "test_a_refused_first_scan_is_retried_after_a_disconnect",
+   "test_a_reinit_task_reaped_while_another_call_is_live_leaves_the_hal_alone",
    "test_a_rejected_value_leaves_the_board_topology",
    "test_a_release_catalogue_app_gets_its_data_on_the_card",
    "test_a_release_missing_an_asset_is_refused_naming_board_and_asset",
@@ -49477,6 +49301,7 @@
    "test_region_flush_does_nothing_on_libdisp",
    "test_region_flush_is_one_rect_on_fb0",
    "test_region_of_a_buffered_context_sends_only_its_rows",
+   "test_reinit_waits_for_a_live_call_of_another_task",
    "test_reinit_while_held_keeps_the_hold_and_the_count",
    "test_rejects_bad_arguments",
    "test_rejects_long_or_multiline",

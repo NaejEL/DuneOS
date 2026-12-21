@@ -35,6 +35,7 @@ typedef struct {
     uint8_t            busy : 1;     /* hw_init or hw_deinit is running */
     uint8_t            initing : 1;  /* it is hw_init */
     uint8_t            release_pending : 1;
+    uint8_t            draining : 1; /* a reinit waits for the calls in flight to end */
 } pinmux_state_t;
 
 _Static_assert(sizeof(void *) != 4 || sizeof(pinmux_state_t) <= 32,
@@ -114,6 +115,7 @@ static void teardown(const pinmux_fn_t *fn, pinmux_state_t *st)
     st->busy_task = NULL;
     st->opens = 0;
     st->release_pending = 0;
+    st->draining = 0;
     for (int i = 0; i < PINMUX_CALLS; i++) st->calls[i] = NULL;
     st->busy = 0;
     bool late = observed && st->observers == 0;
@@ -217,8 +219,8 @@ bool pinmux_enter(const pinmux_fn_t *fn)
 
     for (int waited = 0;; waited += PINMUX_POLL_MS) {
         osal_critical_enter(&s_lock);
-        bool held = st->holder == fn && st->opens > 0 && !st->busy;
-        if (held) {
+        bool held = st->holder == fn && st->opens > 0;
+        if (held && !st->busy) {
             for (int i = 0; i < PINMUX_CALLS; i++) {
                 if (!st->calls[i]) {
                     st->calls[i] = task;
@@ -255,9 +257,26 @@ int pinmux_reinit(const pinmux_fn_t *fn)
 
     osal_critical_enter(&s_lock);
     bool ok = st->holder == fn && st->opens > 0 && !st->busy;
-    if (ok) begin_busy(st);
+    if (ok) {
+        begin_busy(st);
+        st->draining = 1;
+    }
     osal_critical_exit(&s_lock);
     if (!ok) return -EBADF;
+
+    /* No new call enters while busy; the HAL is reset only once the calls in
+     * flight have returned or been reaped. A reap of this task ends the wait. */
+    const void *me = osal_task_current();
+    for (;;) {
+        osal_critical_enter(&s_lock);
+        bool mine = st->draining && st->busy_task == me;
+        bool idle = mine && ncalls(st) == 0;
+        if (idle) st->draining = 0;
+        osal_critical_exit(&s_lock);
+        if (!mine) return -EINTR;
+        if (idle) break;
+        osal_delay_ms(PINMUX_POLL_MS);
+    }
 
     fn->hw_deinit();
     errno = 0;
@@ -290,11 +309,21 @@ int pinmux_task_reap(const void *task)
 
         osal_critical_enter(&s_lock);
         while (call_remove(st, task)) here++;
+        bool recheck = here && !st->busy;
         if (st->busy && st->busy_task == task) {
-            fn = st->holder;
             here++;
-        } else if (here && !st->busy && st->holder && st->release_pending &&
-                   st->opens == 0 && ncalls(st) == 0) {
+            if (st->draining) {
+                /* Still waiting on other tasks' calls: the HAL was not touched. */
+                st->draining = 0;
+                st->busy = 0;
+                st->busy_task = NULL;
+                recheck = true;
+            } else {
+                fn = st->holder;
+            }
+        }
+        if (recheck && st->holder && st->release_pending &&
+            st->opens == 0 && ncalls(st) == 0) {
             st->release_pending = 0;
             begin_busy(st);
             fn = st->holder;
