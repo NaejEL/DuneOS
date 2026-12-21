@@ -106,8 +106,8 @@ the loader's scan for defined symbols skips those.
 The current version is defined at the top of `abi.h`:
 
 ```c
-#define DUNEOS_ABI_VERSION      14
-#define DUNEOS_VERSION_STRING   "0.14.0"
+#define DUNEOS_ABI_VERSION      15
+#define DUNEOS_VERSION_STRING   "0.15.0"
 ```
 
 The release version follows the ABI: the **minor** number of
@@ -214,6 +214,10 @@ The history recorded in `abi.h` shows what each bump meant:
   only lists interfaces (`ifconfig`) loads on a board with no WiFi and finds
   none; with the network layer nothing changes. Additive: an app that declares
   v13 or lower still loads.
+- **v15** — `getentropy(buf, len)` is exported with no permission bit: up to 256
+  random bytes from the platform's hardware generator, `-1` with `EINVAL` above
+  that and with `EFAULT` for a buffer the app may not write. Additive: an app
+  that declares v14 or lower still loads.
 
 ## ioctls on existing nodes
 

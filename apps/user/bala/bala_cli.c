@@ -1,5 +1,6 @@
 #include "bala_cli.h"
 
+#include <errno.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -111,4 +112,17 @@ int bala_cli_probe(const bala_hw_ops_t *hw, const bala_frame_t *frame, int argc,
 
     zero_motors(hw);
     return imu_ok && base_ok ? 0 : 1;
+}
+
+int bala_cli_remote_args(int argc, char **argv, bool *remote, int *port)
+{
+    if (argc <= 1) return 1;
+    if (strcmp(argv[1], "--remote") != 0) return -EINVAL;
+    if (argc != 2) {
+        int p = argc == 4 && strcmp(argv[2], "--port") == 0 ? parse_uint(argv[3], 65535) : 0;
+        if (p < 1) return -EINVAL;
+        *port = p;
+    }
+    *remote = true;
+    return 0;
 }

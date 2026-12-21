@@ -782,7 +782,8 @@ def test_load_profile_accepts_the_network_key(tmp_path, monkeypatch):
                          "network: {modes: [sta, ap, apsta, eth], tcp_connections: 2, sockets: 4, "
                          "ap_stations: 1}\n")
     assert rambudget.network_decl(prof) == {
-        "modes": ["sta", "ap", "apsta", "eth"], "tcp_connections": 2, "sockets": 4, "ap_stations": 1}
+        "modes": ["sta", "ap", "apsta", "eth"], "tcp_connections": 2, "sockets": 4, "ap_stations": 1,
+        "with": []}
 
 
 @pytest.mark.parametrize("decl, named", [
@@ -801,7 +802,7 @@ def test_load_profile_refuses_a_bad_network_key_by_name(tmp_path, monkeypatch, d
 
 def test_a_profile_without_a_network_key_declares_nothing():
     assert rambudget.network_decl(profile(["a"])) == {
-        "modes": [], "tcp_connections": 0, "sockets": 0, "ap_stations": 0}
+        "modes": [], "tcp_connections": 0, "sockets": 0, "ap_stations": 0, "with": []}
 
 
 def test_modes_are_inferred_from_what_the_profile_ships():

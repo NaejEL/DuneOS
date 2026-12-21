@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Drive</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; font: 15px system-ui, sans-serif; background: #14161a; color: #e6e8ec; touch-action: none; user-select: none; -webkit-user-select: none; }
+main { max-width: 480px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; }
+#banner { min-height: 2.2em; padding: 8px 12px; border-radius: 8px; background: #242830; text-align: center; }
+#banner.bad { background: #6b2020; }
+#banner.ok { background: #1f4a2c; }
+#pad { position: relative; width: 100%; aspect-ratio: 1; border-radius: 16px; background: #1d2026; border: 2px solid #3a3f4a; touch-action: none; }
+#pad.held { border-color: #4da3ff; }
+#knob { position: absolute; width: 22%; height: 22%; left: 39%; top: 39%; border-radius: 50%; background: #4da3ff; opacity: .85; pointer-events: none; }
+#stop { padding: 18px; font-size: 20px; font-weight: 700; border: 0; border-radius: 12px; background: #c0392b; color: #fff; }
+#acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+#acts button { padding: 12px 4px; border: 0; border-radius: 8px; background: #2d3340; color: #e6e8ec; font-size: 14px; }
+#acts button:active { background: #4da3ff; }
+#st { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-variant-numeric: tabular-nums; }
+#st div { background: #1d2026; border-radius: 6px; padding: 6px 8px; }
+#st small { display: block; color: #8b93a1; }
+</style>
+</head>
+<body>
+<main>
+<div id="banner">connecting</div>
+<div id="pad"><div id="knob"></div></div>
+<button id="stop" type="button">STOP</button>
+<div id="acts"></div>
+<div id="st"></div>
+</main>
+<script>
+"use strict";
+(function () {
+  var TICK_MS = 100, ABANDON_MS = 250, POLL_MS = 500, TRICK_GRACE_MS = 1500;
+  var token = new URLSearchParams(location.search).get("k") || "";
+  var client = (function () {
+    var a = new Uint8Array(8), s = "", set = "0123456789abcdefghijklmnopqrstuvwxyz";
+    crypto.getRandomValues(a);
+    for (var i = 0; i < a.length; i++) s += set[a[i] % set.length];
+    return s;
+  })();
+  var seq = 0, held = false, speed = 0, turn = 0;
+  var inflight = null, linkLost = false, trickUntil = 0, trickRunning = false;
+  var lat = [];
+  var $ = function (id) { return document.getElementById(id); };
+  var pad = $("pad"), knob = $("knob"), banner = $("banner");
+
+  function say(text, cls) { banner.textContent = text; banner.className = cls || ""; }
+
+  function query(s, t, action) {
+    var q = "k=" + encodeURIComponent(token) + "&c=" + client + "&s=" + s.toFixed(2) +
+            "&t=" + t.toFixed(2) + "&q=" + (++seq);
+    if (action) q += "&a=" + encodeURIComponent(action);
+    return q;
+  }
+
+  function show(j) {
+    var box = $("st"), keys = Object.keys(j);
+    if (box.children.length !== keys.length) {
+      box.textContent = "";
+      keys.forEach(function (k) {
+        var d = document.createElement("div"), l = document.createElement("small"), v = document.createElement("span");
+        l.textContent = k; d.appendChild(l); d.appendChild(v); box.appendChild(d);
+      });
+    }
+    keys.forEach(function (k, i) { box.children[i].lastChild.textContent = j[k] === null ? "-" : String(j[k]); });
+    trickRunning = !!j.trick;
+  }
+
+  function finish(res, t0) {
+    var ms = performance.now() - t0;
+    lat.push(ms); if (lat.length > 50) lat.shift();
+    if (res.status === 403) { say("wrong token: use the address shown on the robot", "bad"); return null; }
+    if (res.status === 429) { say("locked out for a few seconds", "bad"); return null; }
+    if (res.status === 409) {
+      say("another client is driving", "bad");
+      return res.json().then(function (j) { j.stale409 = true; return j; });
+    }
+    if (!res.ok) { say("error " + res.status, "bad"); return null; }
+    return res.json();
+  }
+
+  function send(path, force) {
+    if (inflight) {
+      if (!force) return;
+      inflight.replaced = true;
+      inflight.abort();
+    }
+    var ctl = new AbortController(), t0 = performance.now();
+    inflight = ctl;
+    var timer = setTimeout(function () { ctl.abort(); }, ABANDON_MS);
+    fetch(path, { signal: ctl.signal, cache: "no-store", keepalive: true })
+      .then(function (res) { return finish(res, t0); })
+      .then(function (j) {
+        clearTimeout(timer);
+        if (inflight === ctl) inflight = null;
+        if (j) {
+          var other = j.stale409;
+          delete j.stale409;
+          show(j);
+          if (!other) {
+            var s = lat.slice().sort(function (a, b) { return a - b; });
+            say((j.drv ? (held ? "driving" : "driver") : "connected") + ", p95 " +
+                Math.round(s[Math.floor(s.length * 0.95)]) + " ms", "ok");
+          }
+        }
+      })
+      .catch(function () {
+        clearTimeout(timer);
+        if (ctl.replaced) return;
+        if (inflight === ctl) inflight = null;
+        linkLost = true;
+        say("link lost", "bad");
+      });
+  }
+
+  function sendZero() {
+    speed = 0; turn = 0;
+    knob.style.left = "39%"; knob.style.top = "39%";
+    send("/c?" + query(0, 0), true);
+  }
+
+  function release() {
+    held = false;
+    linkLost = false;
+    pad.classList.remove("held");
+    sendZero();
+  }
+
+  function aim(ev) {
+    var r = pad.getBoundingClientRect();
+    var x = (ev.clientX - r.left) / r.width * 2 - 1, y = (ev.clientY - r.top) / r.height * 2 - 1;
+    x = Math.max(-1, Math.min(1, x)); y = Math.max(-1, Math.min(1, y));
+    speed = -y; turn = x;
+    knob.style.left = (39 + x * 39) + "%"; knob.style.top = (39 + y * 39) + "%";
+  }
+
+  pad.addEventListener("pointerdown", function (ev) {
+    held = true; linkLost = false;
+    pad.classList.add("held");
+    pad.setPointerCapture(ev.pointerId);
+    aim(ev);
+  });
+  pad.addEventListener("pointermove", function (ev) { if (held) aim(ev); });
+  pad.addEventListener("pointerup", release);
+  pad.addEventListener("pointercancel", release);
+  window.addEventListener("blur", release);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) release(); });
+  window.addEventListener("pagehide", release);
+  $("stop").addEventListener("click", release);
+
+  function runAction(name) {
+    trickUntil = Date.now() + TRICK_GRACE_MS;
+    send("/c?" + query(0, 0, name), true);
+  }
+
+  fetch("/a", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+    (j.actions || []).slice(0, 8).forEach(function (name) {
+      var b = document.createElement("button");
+      b.type = "button"; b.textContent = name;
+      b.addEventListener("click", function () { runAction(name); });
+      $("acts").appendChild(b);
+    });
+  }).catch(function () {});
+
+  setInterval(function () {
+    var keepTrick = trickRunning || Date.now() < trickUntil;
+    if (held || keepTrick) {
+      var s = linkLost || !held ? 0 : speed, t = linkLost || !held ? 0 : turn;
+      send("/c?" + query(s, t));
+    }
+  }, TICK_MS);
+
+  setInterval(function () {
+    if (!held && !trickRunning && Date.now() >= trickUntil)
+      send("/s?k=" + encodeURIComponent(token) + "&c=" + client);
+  }, POLL_MS);
+
+  send("/s?k=" + encodeURIComponent(token) + "&c=" + client);
+})();
+</script>
+</body>
+</html>

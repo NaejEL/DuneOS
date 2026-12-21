@@ -91,6 +91,14 @@ change ([release process](docs/dev/release.md)).
 
 - 24.12: termios on `/dev/uart*` and `/dev/ttyUSB0`. `<termios.h>` compiles in an app, with Linux's values (`B115200` is `010002`, custom rates such as 256000 through `BOTHER` and `c_ospeed`), and libdune implements `tcgetattr`, `tcsetattr`, `cfgetispeed`, `cfgetospeed`, `cfsetispeed`, `cfsetospeed`, `cfsetspeed`, `cfmakeraw`, `tcflush` and `tcdrain`. `tcsetattr` changes the live line (rate, size, parity, stop bits) until reboot; the board's `default_baud` is the boot value. A `read()` still returns within 100 ms whatever `VMIN` and `VTIME` say. The LD2450 library sets its 256000 8N1 line itself. No ABI change.
 
+## [0.15.0]
+
+Kernel ABI 15.
+
+### Added
+
+- BALA-02: a web remote for `bala`. `bala --remote [--port <n>]` (or the menu's remote row) serves a page on the robot's own address, whatever network the board is on; the URL and a fresh eight-character token appear on the screen and once on stdout. The page and the commands are plain HTTP GETs at 10 Hz, each one also the deadman heartbeat: a silent driver zeroes the command after 300 ms. A person at the device still enables the motors; nothing the remote sends can. The remote has one driver at a time (a second client is refused with 409 until the lease of 2 s ends) and locks a client out for 10 s after five wrong tokens. New: `getentropy()` (**ABI 15**, additive; apps declare the prototype themselves, as `<unistd.h>` does not, at most 256 bytes) behind the new `hal_random.h`; `sdk/net` gains a shared wait for the HTTP server (`httpd_fd_set`/`httpd_service`/`httpd_busy`), file responses streamed in fixed pieces (`httpd_file_response`), a pure command-protocol unit (`drive_remote`) and an HTTP/1.0 client (`httpc`); `test_bala_remote` is a browser-less client for the peer boards. The network ledger gains a `services` section and `dbt system size` a `NET bala remote` scenario for a profile that names `network.with: [bala]`.
+
 ## [0.14.0]
 
 Kernel ABI 14.
