@@ -10,7 +10,7 @@
 {"lang": "other", "lines": 21, "path": "LICENSES/Zlib.txt", "sha256": "b03c007c5378f0a9c63e4b4a2564ed9282317fe13e22c85218d0b117bf39c67d", "size": 866}
 {"lang": "other", "lines": 95, "path": "NOTICE", "sha256": "97ae9f0564b47486fb5993592b814f62496a8c6fda73c4c66590ad5c8c9751b2", "size": 5224}
 {"lang": "markdown", "lines": 131, "path": "README.md", "sha256": "3bcf6b7b329e0e2e7aae6ad9844cf1e042e43bf748bed6bec78bb25ff4bbee30", "size": 11575}
-{"lang": "markdown", "lines": 162, "path": "ROADMAP.md", "sha256": "7e3cf91f4fb43d7625ba237e6f865714ef44cfbad3fbf7f64a79508a3da257a0", "size": 13654}
+{"lang": "markdown", "lines": 166, "path": "ROADMAP.md", "sha256": "1887792f6cc23022a28f13eaa4a4eb07ef239303b52cb94946c69c61d7779c50", "size": 15110}
 {"lang": "cpp", "lines": 49, "path": "apps/system/bala_safe/bala_safe.c", "sha256": "5e1aa7422d130e6aa7e3f31f9a586495e6838d6f5daeb93d3210c4e9d40116c5", "size": 1338}
 {"lang": "cpp", "lines": 48, "path": "apps/system/bala_safe/bala_safe_core.c", "sha256": "fdab43a17390bdc82b3799d3ee39fcc34f5e526d4250576589dbb4a9a1a1e0d6", "size": 1080}
 {"lang": "cpp", "lines": 32, "path": "apps/system/bala_safe/bala_safe_core.h", "sha256": "c1fcd7f9290c4e698fa96976a3507b06b4276649e073601b9098e2c0841c30a3", "size": 1474}
@@ -608,7 +608,7 @@
 {"lang": "markdown", "lines": 276, "path": "docs/dev/adding-a-board.md", "sha256": "fdf90d7c4e9b1de08b76e7b1ee4091b5949f03e6c77f7dd27a8ceaee416c0aef", "size": 21661}
 {"lang": "markdown", "lines": 192, "path": "docs/dev/adding-a-driver.md", "sha256": "379148ebff611f16342924d7409db78b5360cd6c72d6f724c45e6e208eb9d668", "size": 8611}
 {"lang": "markdown", "lines": 204, "path": "docs/dev/adding-an-architecture.md", "sha256": "12d7e570e91a553a72a27fe8ea5bc8fd220878c0c3422dc122ed59a8bc102595", "size": 11964}
-{"lang": "markdown", "lines": 162, "path": "docs/dev/architecture.md", "sha256": "08843bd0c9ebb978f4ba01164dd53f63d9a9af5e20070b015efd0c0af37350e5", "size": 9507}
+{"lang": "markdown", "lines": 162, "path": "docs/dev/architecture.md", "sha256": "60b7a501f3c636c586770d48ba74f479e354622e8606c26ff7413568061c1db0", "size": 9571}
 {"lang": "markdown", "lines": 228, "path": "docs/dev/build-and-flash.md", "sha256": "adf7267d180809d75775ee2818a1917ef7844b5d54cc95777baf857cc64ea31d", "size": 11785}
 {"lang": "markdown", "lines": 77, "path": "docs/dev/companion-firmware.md", "sha256": "092a2471b6b6bd36c6c14b49a3316c0e607019f5fef1ad51006be58d4498061d", "size": 3870}
 {"lang": "markdown", "lines": 117, "path": "docs/dev/contributing.md", "sha256": "1e166e03af0717c59672888f137ed58cdf0ab7a97d9302341bfa017d81d2644c", "size": 6062}
@@ -1012,12 +1012,12 @@
 {"lang": "markdown", "lines": 251, "path": "project/port-inventory.md", "sha256": "950f6db3671322cb4d224bf98bec18c3a51576250a46b3e48c84823d14d88eb3", "size": 23849}
 {"lang": "markdown", "lines": 294, "path": "project/psram-app-exec-study.md", "sha256": "4b87b4dda756d354ad67578a641381130635f5503a2258106a2bb43e99ee1983", "size": 22335}
 {"lang": "markdown", "lines": 559, "path": "project/roadmap-archive.md", "sha256": "e1ed0549e8775df1d214a40970241050fd54d58e98ba2d06295ba8349b7d95fe", "size": 48173}
-{"lang": "markdown", "lines": 480, "path": "project/roadmap/apps.md", "sha256": "3f9954c5aa32a82be1b517165254b31c691f98754d8ac9777ea1334efd722b6e", "size": 41500}
+{"lang": "markdown", "lines": 501, "path": "project/roadmap/apps.md", "sha256": "0b6bb8adcdc556b9c28419ec22642dc1dee4968839ffa0d4487c2ae99ce97bfe", "size": 44206}
 {"lang": "markdown", "lines": 30, "path": "project/roadmap/board-runs-passed.md", "sha256": "e83c4210937fb37f5c87856576977dc6de9ea59f1f7dac7475180b388c66e032", "size": 15018}
 {"lang": "markdown", "lines": 93, "path": "project/roadmap/board-runs-pending.md", "sha256": "8fbf1e88122bb91f5b598754347de97ad76e94f366aab417a513af7f4d2879e9", "size": 63551}
 {"lang": "markdown", "lines": 840, "path": "project/roadmap/delivered.md", "sha256": "96b1b8df5e9a54a9cc02dbc69ac3f3a729f98d4bc0fb55e557263e1cb90caa44", "size": 98748}
 {"lang": "markdown", "lines": 204, "path": "project/roadmap/milestone-xtensa.md", "sha256": "ef05b9b903aaa8590de2ba15d53e430151f4a2c760e2d0b3e1fe5b572c783d77", "size": 23604}
-{"lang": "markdown", "lines": 342, "path": "project/roadmap/platform.md", "sha256": "cf079011717168641b194dc746b619ea5a0a768ee5327d529e2c010223a29924", "size": 44981}
+{"lang": "markdown", "lines": 357, "path": "project/roadmap/platform.md", "sha256": "d91f500cb91a5fe450d8902374a52589fbf187bd993b49702e4f11f3fadde5ab", "size": 47390}
 {"lang": "markdown", "lines": 173, "path": "project/roadmap/workstreams.md", "sha256": "86081d27574e4febe457591b39e49aa981441848bf4fc79e42ff4004b66a2a65", "size": 19208}
 {"lang": "markdown", "lines": 76, "path": "project/wifi-blob-inventory.md", "sha256": "72f91a3a9a80360cbe75a13ba6ffeeb817a4983bf2fb9dd0bf6276ea6f60c8b2", "size": 3601}
 {"lang": "other", "lines": 6, "path": "pytest.ini", "sha256": "abbfe9857ccbb55b0894399727dda2372d63309ee6054a539996a4d5e3f96c00", "size": 231}
