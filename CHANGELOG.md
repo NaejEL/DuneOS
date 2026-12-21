@@ -13,6 +13,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Changed
 
+- The M5Stack Core starts WiFi from 42496 B of free internal RAM (`wifi_min_free_internal`, its measured first bring-up plus 8 KiB) instead of the 56320 B default.
 - The M5Stack Core's network memory ledger gains an itemised idle, the reclaim levers and a WiFi floor; the klog ring now lives in RTC SLOW memory on the plain ESP32 too, and a probe build can dump one klog line per heap region.
 - The README lists every board that has a profile and marks the two the web flasher offers; the tagline now names ESP32-S3, ESP32 and ESP32-P4.
 

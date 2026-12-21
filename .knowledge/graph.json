@@ -107,6 +107,11 @@
   },
   {
    "count": 1,
+   "dst": "wifi_min_free_internal",
+   "src": "CHANGELOG.md"
+  },
+  {
+   "count": 1,
    "dst": "CAPABILITY_TO_BLOCKS",
    "src": "CLAUDE.md"
   },
@@ -3357,6 +3362,11 @@
   },
   {
    "count": 1,
+   "dst": "wifi_min_free_internal",
+   "src": "boards/m5stack-core/board.yaml"
+  },
+  {
+   "count": 1,
    "dst": "CONFIG_DUNEOS_APP_ARENA_KB",
    "src": "boards/m5stack-core/ram_budget.yaml"
   },
@@ -3371,12 +3381,12 @@
    "src": "boards/m5stack-core/ram_budget.yaml"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "WIFI_INIT_MIN_FREE_INTERNAL_DEFAULT",
    "src": "boards/m5stack-core/ram_budget.yaml"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "wifi_min_free_internal",
    "src": "boards/m5stack-core/ram_budget.yaml"
   },
@@ -13721,7 +13731,7 @@
    "src": "project/net-ram-ledger.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "WIFI_INIT_MIN_FREE_INTERNAL_DEFAULT",
    "src": "project/net-ram-ledger.md"
   },
@@ -13886,7 +13896,7 @@
    "src": "project/roadmap/apps.md"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "wifi_min_free_internal",
    "src": "project/roadmap/board-runs-pending.md"
   },
@@ -36382,7 +36392,7 @@
   },
   {
    "count": 1,
-   "dst": "test_only_the_cardputer_carries_the_measured_free_threshold",
+   "dst": "test_every_m5_shortfall_carries_the_board_run_that_measured_it",
    "src": "tools/dbt/tests/test_net_ram_reclaim.py"
   },
   {
@@ -36398,6 +36408,11 @@
   {
    "count": 1,
    "dst": "test_the_adopted_klog_lever_is_what_the_kconfig_does",
+   "src": "tools/dbt/tests/test_net_ram_reclaim.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_boards_with_a_measured_bring_up_carry_their_own_free_threshold",
    "src": "tools/dbt/tests/test_net_ram_reclaim.py"
   },
   {
@@ -36447,17 +36462,12 @@
   },
   {
    "count": 1,
-   "dst": "test_the_m5_row_of_the_derivation_is_a_named_proxy_that_ac17_replaces",
+   "dst": "test_the_m5_row_of_the_derivation_is_its_ac17_measurement",
    "src": "tools/dbt/tests/test_net_ram_reclaim.py"
   },
   {
    "count": 1,
    "dst": "test_the_netmem_ledger_lever_is_decided_and_the_roadmap_row_is_closed_by_it",
-   "src": "tools/dbt/tests/test_net_ram_reclaim.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_the_netram_shortfall_stays_only_with_the_figure_the_board_run_will_measure",
    "src": "tools/dbt/tests/test_net_ram_reclaim.py"
   },
   {
@@ -48876,6 +48886,7 @@
    "test_every_line_reader_feeds_the_shared_block_accumulator",
    "test_every_listed_frequency_is_a_chip_frequency",
    "test_every_listed_source_is_tracked",
+   "test_every_m5_shortfall_carries_the_board_run_that_measured_it",
    "test_every_macro_the_enabled_drivers_reference_is_defined",
    "test_every_manifest_part_resolves_inside_the_laid_out_tree",
    "test_every_mapped_capability_block_is_actually_reachable",
@@ -49624,7 +49635,6 @@
    "test_only_publish_writes_contents_and_only_pages_runs_actions",
    "test_only_the_allow_list_includes_lwip",
    "test_only_the_arch_hal_includes_the_dhcp_server",
-   "test_only_the_cardputer_carries_the_measured_free_threshold",
    "test_only_the_carousel_front_names_the_core",
    "test_only_the_helper_spells_a_kernel_build_path",
    "test_only_the_high_nibble_counts",
@@ -50412,6 +50422,7 @@
    "test_the_board_script_parses_and_covers_the_run",
    "test_the_board_script_runs_every_app",
    "test_the_boards_that_carry_a_radio_are_the_four_expected_ones",
+   "test_the_boards_with_a_measured_bring_up_carry_their_own_free_threshold",
    "test_the_boot_blank_follows_the_base_and_holds_gpio_too",
    "test_the_boot_core_names_no_sdk",
    "test_the_boot_log_says_what_the_slave_runs_against_the_pin",
@@ -50726,7 +50737,7 @@
    "test_the_lock_brackets_every_mutation",
    "test_the_lock_is_recursive",
    "test_the_lock_rewrite_note_names_the_guition",
-   "test_the_m5_row_of_the_derivation_is_a_named_proxy_that_ac17_replaces",
+   "test_the_m5_row_of_the_derivation_is_its_ac17_measurement",
    "test_the_m5stack_core_declares_its_bars",
    "test_the_manifest_accepts_the_permission_mask_of_fwupd",
    "test_the_manifest_asks_for_net_and_fs_read_and_a_pool_of_its_own",
@@ -50761,7 +50772,6 @@
    "test_the_nested_gitignore_files_are_in_the_cache_signature",
    "test_the_netmem_ledger_lever_is_decided_and_the_roadmap_row_is_closed_by_it",
    "test_the_netmem_socket_count_follows_every_close",
-   "test_the_netram_shortfall_stays_only_with_the_figure_the_board_run_will_measure",
    "test_the_network_floor_targets_gate_the_measured_boot",
    "test_the_new_exports_are_plain_rows_with_no_permission_bit",
    "test_the_new_rule_rejects_no_existing_board",

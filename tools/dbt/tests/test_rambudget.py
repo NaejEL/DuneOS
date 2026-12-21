@@ -758,9 +758,10 @@ def test_the_tracked_capacity_files_load_and_keep_their_measured_values(tmp_path
     assert sta["m5stack-cardputer"]["internal_largest_after"]["value"] == 31744
     assert sta["lilygo-t-embed-cc1101"]["internal_bytes"]["value"] == 51164
     assert sta["lilygo-t-embed-cc1101"]["internal_largest_after"]["value"] == 53248
-    for board in ("m5stack-cardputer", "lilygo-t-embed-cc1101", "guition-jc4880p443c"):
+    assert sta["m5stack-core"]["internal_bytes"]["value"] == 57544
+    assert sta["m5stack-core"]["internal_largest_after"]["value"] == 16384
+    for board in ("m5stack-cardputer", "lilygo-t-embed-cc1101", "guition-jc4880p443c", "m5stack-core"):
         assert sta[board]["internal_bytes"]["source"] == "measured"
-    assert sta["m5stack-core"]["internal_bytes"]["source"] == "estimate"
     assert caps["m5stack-core"]["psram"] == 0
 
 

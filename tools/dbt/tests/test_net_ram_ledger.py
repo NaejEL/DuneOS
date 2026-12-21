@@ -188,7 +188,8 @@ def test_the_tracked_itemisation_is_well_formed_and_names_every_consumer():
     assert netledger.idle_errors(raw["idle_itemized"]) == []
     assert set(raw["idle_itemized"]["consumers"]) == set(netledger.IDLE_CONSUMERS)
     idle = raw["idle_itemized"]
-    assert idle["stock_boot_free"]["value"] - idle["duneos_idle_free"]["value"] == 217244
+    # The board run of 2026-12-21 (main 6d6dd330, m5stack-core-default): 279136 - 78968.
+    assert idle["stock_boot_free"]["value"] - idle["duneos_idle_free"]["value"] == 200168
     assert idle["stock_boot_free"]["source"] == "measured"
 
 
@@ -349,9 +350,10 @@ def test_the_itemised_kernel_rows_are_one_build_basis():
     consumers = _board(M5)["idle_itemized"]["consumers"]
     klog_src = _show("kernel/duneos_kernel/src/klog.c")
     plain_cap = int(re.search(r"#else\s+#define KLOG_RING_CAP\s+(\d+)", klog_src).group(1))
-    assert consumers["klog_ring"]["value"] == plain_cap
+    # duneos_idle_free is read on the shipped build, where the ring is in RTC SLOW: no heap.
+    assert consumers["klog_ring"]["value"] == 0
+    assert str(plain_cap) in consumers["klog_ring"]["basis"] and "RTC SLOW" in consumers["klog_ring"]["basis"]
     archive = int(re.search(r"\((\d+) B\) minus", consumers["kernel_static"]["basis"]).group(1))
     assert consumers["kernel_static"]["value"] + consumers["netmem_ledger"]["value"] == archive
-    for row in ("kernel_static", "klog_ring"):
-        assert "NET-RAM-03 branch map" in consumers[row]["basis"], row
+    assert "NET-RAM-03 branch map" in consumers["kernel_static"]["basis"]
     assert "5937e080" not in consumers["kernel_static"]["basis"]
