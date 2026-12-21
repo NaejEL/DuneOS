@@ -142,10 +142,11 @@ def test_the_core_declares_the_facts_of_the_spec(board):
     assert board["wifi"] is True
     for absent in ("recovery_pin", "power", "pwr_enable_pin"):
         assert absent not in board
-    # NET-RAM-01 created the capacity file; every capacity row is still unmeasured.
+    # NET-RAM-01 created the capacity file; the NET-RAM-03 board run of 2026-12-21 measured it.
     budget = yaml.safe_load(_git_show("boards/m5stack-core/ram_budget.yaml"))
     assert budget["psram"]["value"] == 0
-    assert budget["internal_free_at_kernel_ready"]["value"] is None
+    assert budget["internal_free_at_kernel_ready"]["value"] == 103236
+    assert budget["wifi_baseline"]["internal_free"] == 78968
 
 
 # --- AC2 -------------------------------------------------------------------

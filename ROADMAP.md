@@ -41,8 +41,8 @@ Test bench: `esp32s3-qemu` and `esp32s3-qemu-psram` have no profile; the QEMU ga
 
 ## Now
 
-- [ ] **NET-RAM-03**, priority 1: WiFi fits on the M5Stack Core, plus the NET-RAM-02 teardown and measurement gaps (`specs/SPEC-net-ram-03-m5-ram-and-teardown-gaps.md`). Verified, PR #283; board runs next.
-- [ ] **LED-02**, priority 2: the M5Bala's SK6812 bars show the balancing robot's state (`specs/SPEC-led-02-bala-status-bars.md`). Verified, PR #281; board runs next.
+- [ ] **NET-RAM-03**, priority 1: WiFi fits on the M5Stack Core, plus the NET-RAM-02 teardown and measurement gaps (`specs/SPEC-net-ram-03-m5-ram-and-teardown-gaps.md`). Merged (PR #283); board run of 2026-12-21: the Core station starts and holds 10 min, its soft-AP serves `GET /`, down is down on both boards, LEG-37 passed on the three boards. Open: the RAM targets (idle 78968 of 98304 B, associated 21424 of 33792 B), the Core transfer stall, the restart after a soft-AP, the CardPuter residue (2096 B over the 1024 B bound), a crash on `stop wifi_daemon` on the Core ([row](project/roadmap/board-runs-pending.md)).
+- [ ] **LED-02**, priority 2: the M5Bala's SK6812 bars show the balancing robot's state (`specs/SPEC-led-02-bala-status-bars.md`). Merged (PR #281); headless run passed 66/66 and LEG-37 (2026-12-21); only the owner's visual checks (AC21) are open.
 - [ ] **LED-RING-01**, priority 3: the T-Embed's LED ring follows the rotary encoder (`specs/SPEC-led-ring-01-encoder-ring-feedback.md`). Verified, PR #280; board runs next.
 
 ## Next
@@ -127,13 +127,13 @@ CardPuter:
 - owner: **MAGIC-05** battery reading against a multimeter ([row](project/roadmap/board-runs-pending.md)).
 - owner: **DUP-05** WiFi known networks, **DUP-01** launcher grid ([row](project/roadmap/board-runs-pending.md)).
 - headless + owner: **BRICK-01** partial, hang recovery ([row](project/roadmap/board-runs-pending.md)).
-- headless: **NET-RAM-03** AC15-AC23 residue figures and the kernel builds' deltas ([row](project/roadmap/board-runs-pending.md)).
+- headless: **NET-RAM-03** AC19 residue remainder (2096 B open), the `mem` line of `lwipstats` ([row](project/roadmap/board-runs-pending.md)).
 - headless: **M5CORE-01** the LEG-37 smoke with `--usb 3-2` ([row](project/roadmap/board-runs-pending.md)).
 
 M5Stack Core:
-- headless: **NET-RAM-03** AC15-AC23 Core idle, WiFi, AP and down scripts; set the Core's WiFi floor ([row](project/roadmap/board-runs-pending.md)).
-- headless + owner: **LED-02** `tests/board/led-m5.yaml` on profile `m5stack-core-led`, AC21 bar visuals ([row](project/roadmap/board-runs-pending.md)).
-- headless: **BALA-02** AC23 web remote over an open network with motors off, and AC20's figures ([row](project/roadmap/board-runs-pending.md)).
+- headless: **NET-RAM-03** the Core's RAM targets, transfer stall, restart after a soft-AP and the crash on `stop wifi_daemon`, carried by NET-RAM-04; the itemisation rows ([row](project/roadmap/board-runs-pending.md)).
+- owner: **LED-02** AC21 bar visuals on profile `m5stack-core-led` ([row](project/roadmap/board-runs-pending.md)).
+- headless: **BALA-02** AC23 web remote over an open network with motors off, run inside NET-RAM-04 AC18 (bala does not fit beside the station today) ([row](project/roadmap/board-runs-pending.md)).
 - owner: **BALA-02** AC24 the session with a phone and a PC ([row](project/roadmap/board-runs-pending.md)).
 - headless: **BALA-02** AC25 LEG-37, three boots each on the Core, T-Embed, CardPuter and Guition ([row](project/roadmap/board-runs-pending.md)).
 
