@@ -429,6 +429,16 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
 Chip libraries come from §6bis: 6bis.1 (CC1101) first, then 6bis.2 to 6bis.5. Each adds its
 capability token to `tools/dbt/capabilities.py`, which REQ-01 checks against.
 
+### Robots
+
+- [ ] **bala** (M5Stack Core + M5Bala base): the balancing app (BALA-01, delivered), the status bars (LED-02, delivered, the owner's visual check open), the web remote (BALA-02, verified, PR open).
+- [ ] **Spider robot** (owner, 2026-12-20): an 8-servo quadruped that came on a NodeMCU ESP8266. The owner chose to move it to an ESP32-S3 DevKitC on an adapter PCB of their own, not to port DuneOS to the ESP8266. The ESP8266 is a poor target: call0 ABI, about 80 KB of DRAM, DRAM not executable, about 32 KB of IRAM. No spec yet. In order:
+  1. A PWM HAL written on the LEDC low-level layer (`ledc_ll`), not on the ESP-IDF driver (Phase 35). Today's `hal_pwm.h` has one channel, for the backlight.
+  2. A `/dev/pwm` node, eight or more channels, with a duty and period ioctl.
+  3. A servo library in the SDK (pulse width to angle, per-servo trim and limits).
+  4. A gait library in the SDK (leg kinematics, walk, turn, stand).
+  5. Its `board.yaml` once the owner's PCB pinout exists.
+
 ### App families
 
 | Family | Boards | Board capability (`board.yaml`) | Prerequisite |
