@@ -44,7 +44,7 @@ Test bench: `esp32s3-qemu` and `esp32s3-qemu-psram` have no profile; the QEMU ga
 - [ ] **NET-RAM-03**, priority 1: WiFi fits on the M5Stack Core, plus the NET-RAM-02 teardown and measurement gaps (`specs/SPEC-net-ram-03-m5-ram-and-teardown-gaps.md`). Merged (PR #283); board run of 2026-12-21: the Core station starts and holds 10 min, its soft-AP serves `GET /`, down is down on both boards, LEG-37 passed on the three boards. Open: the RAM targets (idle 78968 of 98304 B, associated 21424 of 33792 B), the Core transfer stall, the restart after a soft-AP, the CardPuter residue (2096 B over the 1024 B bound), a crash on `stop wifi_daemon` on the Core ([row](project/roadmap/board-runs-pending.md)).
 - [ ] **LED-02**, priority 2: the M5Bala's SK6812 bars show the balancing robot's state (`specs/SPEC-led-02-bala-status-bars.md`). Merged (PR #281); headless run passed 66/66 and LEG-37 (2026-12-21); only the owner's visual checks (AC21) are open.
 - [ ] **LED-RING-01**, priority 3: the T-Embed's LED ring follows the rotary encoder (`specs/SPEC-led-ring-01-encoder-ring-feedback.md`). Verified, PR #280; board runs next.
-- [ ] **PINMUX-01**, priority 3: the CardPuter's Grove port is a UART or an I2C bus, taken at open and released at close (`specs/SPEC-pinmux-01-shared-port-functions.md`, ADR 082). Built; verifier and board runs next.
+- [ ] **PINMUX-01**, priority 3: the CardPuter's Grove port is a UART or an I2C bus, taken at open and released at close (`specs/SPEC-pinmux-01-shared-port-functions.md`, ADR 082). Merged (PR #287); headless board runs and LEG-37 passed 2026-12-21 on the CardPuter, T-Embed and M5Stack Core; only the owner's i2cscope view (AC21 point 3) is open.
 
 ## Next
 
@@ -53,7 +53,6 @@ Test bench: `esp32s3-qemu` and `esp32s3-qemu-psram` have no profile; the QEMU ga
 - [ ] **NET-SVC-01**: proposed; declarative network config, station and AP daemons ([spec](specs/SPEC-net-svc-01-network-mode-and-web-services.md)).
 - [ ] **NET-CORE-02**: proposed; Ethernet on the netdev layer, needs the `kincony-A16` on the bench ([spec](specs/SPEC-net-core-02-ethernet-on-netdev.md)).
 - [ ] **OSAL-05**: approved; the OSAL contract, hermetic header and pthread layer ([spec](specs/SPEC-osal-05-scheduler-swap-readiness.md)).
-- [ ] **SPEC-pinmux-01-shared-port-functions**: in cycle; one port, several functions taken at open and released at close (the CardPuter's Grove: radar UART and i2cscope I2C without reflashing) (`specs/SPEC-pinmux-01-shared-port-functions.md`).
 - [ ] **Board-run follow-ups, 2026-12-21 (to spec):** I2C bus recovery in the HAL (9 clocks and a stop on a held SDA, seen on the M5 base); `bala_safe` logs when the base does not answer; `dbt flash --flash-only` refuses an image older than a refused or failed build; `dbt test` passes on a fresh clone without a prior `buildall`.
 
 ## Later
@@ -85,7 +84,6 @@ CardPuter and T-Embed:
 - headless: **Phase 28.5** release profiles, boot-stack margin ([row](project/roadmap/board-runs-pending.md)).
 - headless + owner: **EDIT-01** the rest of AC19-AC21 ([row](project/roadmap/board-runs-pending.md)).
 - headless: **SCRIPT-01** AC22 `sh` subset on both boards ([row](project/roadmap/board-runs-pending.md)).
-- headless + owner: **PINMUX-01** `tests/board/pinmux-01.yaml` on the CardPuter, LEG-37 cold boots on the CardPuter, T-Embed and M5Stack Core, i2cscope on screen ([row](project/roadmap/board-runs-pending.md)).
 - headless + owner: **LED-RING-01** `tests/board/ledring.yaml` on the T-Embed and CardPuter, AC17 ring visuals ([row](project/roadmap/board-runs-pending.md)).
 - headless + owner: **LED-01** AC27 T-Embed 480.9 fps against at least 500, AC28 ([row](project/roadmap/board-runs-pending.md)).
 - owner: **PWR-01** screen off on idle, wake on input ([row](project/roadmap/board-runs-pending.md)).
@@ -131,6 +129,7 @@ CardPuter:
 - headless + owner: **BRICK-01** partial, hang recovery ([row](project/roadmap/board-runs-pending.md)).
 - headless: **NET-RAM-03** AC19 residue remainder (2096 B open), the `mem` line of `lwipstats` ([row](project/roadmap/board-runs-pending.md)).
 - headless: **M5CORE-01** the LEG-37 smoke with `--usb 3-2` ([row](project/roadmap/board-runs-pending.md)).
+- owner: **PINMUX-01** AC21 point 3, i2cscope on screen after the radar ran ([row](project/roadmap/board-runs-pending.md)).
 
 M5Stack Core:
 - headless: **NET-RAM-03** the Core's RAM targets, transfer stall, restart after a soft-AP and the crash on `stop wifi_daemon`, carried by NET-RAM-04; the itemisation rows ([row](project/roadmap/board-runs-pending.md)).

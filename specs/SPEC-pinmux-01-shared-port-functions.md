@@ -1,4 +1,4 @@
-Status: APPROVED (orchestrator, owner request 2026-12-20)
+Status: DELIVERED
 Blocking questions: none
 Priority: 3
 Depends on: none.
@@ -269,3 +269,8 @@ Not in scope: every bspgen-generated file (`board_config.h`, `sdkconfig.board`, 
 - A call is counted ended only when it returns or its task is reaped, never by a timeout. The HAL is never deinitialised under a live call, however long it runs.
 - A task reaped inside `hw_init` or a release returns the group to idle.
 - Amendment A's probe is corrected: the board run checks that the radar took the port by opening a function that conflicts with uart1 (`/dev/i2c-0`, or `/dev/logic0` on pins 1 2) and seeing `EBUSY`, not by reopening `/dev/uart1`, which is the same function and is shared.
+
+**Board-run note (2026-12-21, main `4a1f76de`, headless).**
+- AC18-AC20: `tests/board/pinmux-01.yaml` 50/50 on the CardPuter (`cardputer-full`, USB 3-2), after three script errors were fixed: `test_pinmux` must also be in `/sd/bin` for the bare command, the `i2c` bin exits 0 after `cannot open`, and i2cscope (18956 B of code) needs the launcher stopped to fit in the exec pool. Handoff 622 ms; `cycle 50` 0 failures, free 124140 B before and after; `free` 129120 B before and after.
+- AC21: idle free 10 s after boot 132764 / 132772 / 132768 B, against 132208 / 132212 / 132220 B on the merge base `764f9054` (same board, same profile): about 556 B gained. Point 3 (owner) is open.
+- AC22: 3 boots each, shell reached, 0 alerts. Boot stack peak of 5632 B: CardPuter 4436-4516, T-Embed 4520-4536, Core 4308-4372. `i2c scan`: T-Embed 0x55 and 0x6B, Core 0x56, 0x68 and 0x75.
