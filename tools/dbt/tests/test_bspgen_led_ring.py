@@ -294,7 +294,7 @@ def test_every_board_without_a_ring_is_byte_identical_to_the_generators_before_t
     for rel in _tracked_board_files():
         name = Path(rel).parent.name
         raw = _index_bytes(rel)
-        if re.search(rb"^\s+segments:", raw, re.M):
+        if re.search(rb"^\s+segments:|^\s+pin_groups:", raw, re.M):
             continue  # a key newer than the ring: the generators before the feature refuse it
         (boards / name).mkdir(parents=True)
         raw = re.sub(rb"^[ \t]+wifi_min_free_internal:.*\n", b"", raw, flags=re.M)  # a key newer than the ring, orthogonal to it
@@ -324,7 +324,7 @@ def test_every_board_without_a_ring_is_byte_identical_to_the_generators_before_t
                 continue
             assert now.read_bytes() == before.read_bytes(), (board, fname)
     assert ring_boards == [T_EMBED]
-    assert "m5stack-cardputer" in plain and len(plain) >= 5
+    assert "esp32s3-devkitc" in plain and len(plain) >= 5
 
     only_ring_lines = ("board_config.h", "sdkconfig.board", "_board.h")
     for fname in _OUTPUT_FILES:

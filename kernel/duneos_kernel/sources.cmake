@@ -58,6 +58,7 @@ set(DUNEOS_KERNEL_SRCS
     "src/twdt_report.c"
     "src/drivers/usb/msc_guard.c"
     "src/drivers/drv_null.c"
+    "src/drivers/pinmux.c"
     "src/drivers/drv_uart.c"
     "src/drivers/termios_dev.c"
     "src/drivers/drv_klog.c"

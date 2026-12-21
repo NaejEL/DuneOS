@@ -49,6 +49,7 @@
 #include "duneos/klog.h"
 #include "duneos/meminfo.h"
 #include "duneos/osal.h"
+#include "drivers/pinmux.h"
 
 #include "esp_system.h"
 #include "multi_heap.h"
@@ -1211,6 +1212,7 @@ static void supervisor_task(void *arg)
          * TCB is unlinked and portCLEAN_UP_TCB has run by the time it
          * returns — slot->tcb and slot->stack_mem are safe to reuse. */
         osal_task_delete(msg.task);
+        pinmux_task_reap(msg.task);
         const int reaped = duneos_vfs_task_reap(msg.task);
 #ifdef CONFIG_DUNEOS_DRV_WIFI
         duneos_sock_task_reap(msg.task);
@@ -2312,9 +2314,11 @@ static void threads_reap(app_slot_t *slot, uint32_t gen, const char *name)
         osal_critical_enter(&s_thr_mux);
         duneos_thread_reg_node_t *v =
             duneos_thread_reg_next_victim(&s_thr_reg, slot, gen, &pending);
-        if (v) osal_task_delete((osal_task_t)v->task);
+        void *victim = v ? (void *)v->task : NULL;
+        if (v) osal_task_delete((osal_task_t)victim);
         osal_critical_exit(&s_thr_mux);
         if (v) {
+            pinmux_task_reap(victim);
             killed++;
             continue;
         }

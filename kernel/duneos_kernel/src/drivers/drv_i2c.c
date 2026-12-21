@@ -2,6 +2,8 @@
 #include "duneos/driver_init.h"
 #include "duneos/i2c_ioctl.h"
 #include "i2c_bus.h"
+#include "pinmux.h"
+#include "board_config.h"
 
 #include <errno.h>
 #include <stdint.h>
@@ -13,6 +15,50 @@ typedef struct {
 
 _Static_assert(sizeof(i2c_priv_t) <= DUNEOS_DEV_PRIV_SIZE, "i2c_priv_t too large");
 
+#ifdef DUNEOS_I2C0_SHARED_ID
+static const int8_t k_i2c_pins[] = { DUNEOS_I2C0_SDA_PIN, DUNEOS_I2C0_SCL_PIN };
+static const pinmux_fn_t s_i2c_pm = {
+    .node       = "i2c-0",
+    .group      = DUNEOS_I2C0_SHARED_ID,
+    .observable = true,
+    .npins      = sizeof(k_i2c_pins),
+    .pins       = k_i2c_pins,
+    .hw_init    = i2c_bus_init,
+    .hw_deinit  = i2c_bus_deinit,
+};
+
+static int i2c_open_cb(duneos_devfd_t *fd, int flags)
+{
+    (void)fd; (void)flags;
+    return pinmux_open(&s_i2c_pm);
+}
+
+static int i2c_close_cb(duneos_devfd_t *fd)
+{
+    (void)fd;
+    pinmux_close(&s_i2c_pm);
+    return 0;
+}
+
+static int i2c_run(const struct i2c_msg *msgs, int num)
+{
+    if (!pinmux_enter(&s_i2c_pm)) { errno = ENODEV; return -1; }
+    int n = i2c_transfer(msgs, num);
+    pinmux_leave(&s_i2c_pm);
+    return n;
+}
+
+static int i2c_reset(void)
+{
+    int rc = pinmux_reinit(&s_i2c_pm);
+    if (rc < 0) { errno = -rc; return -1; }
+    return 0;
+}
+#else
+static int i2c_run(const struct i2c_msg *msgs, int num) { return i2c_transfer(msgs, num); }
+static int i2c_reset(void) { return i2c_bus_reinit(); }
+#endif
+
 static int i2c_ioctl_cb(duneos_devfd_t *fd, int cmd, void *arg)
 {
     i2c_priv_t *p = (i2c_priv_t *)fd->priv;
@@ -23,12 +69,12 @@ static int i2c_ioctl_cb(duneos_devfd_t *fd, int cmd, void *arg)
     case I2C_RDWR: {
         struct i2c_rdwr_ioctl_data *d = arg;
         if (!d || !d->msgs || d->nmsgs == 0) { errno = EINVAL; return -1; }
-        int n = i2c_transfer(d->msgs, (int)d->nmsgs);
+        int n = i2c_run(d->msgs, (int)d->nmsgs);
         if (n < (int)d->nmsgs) { errno = EIO; return -1; }
         return 0;
     }
     case I2C_RESET:
-        return i2c_bus_reinit();
+        return i2c_reset();
     default:
         errno = ENOTTY;
         return -1;
@@ -45,7 +91,7 @@ static ssize_t i2c_write_cb(duneos_devfd_t *fd, const void *buf, size_t len)
         .len   = (uint16_t)len,
         .buf   = (uint8_t *)(uintptr_t)buf,
     };
-    if (i2c_transfer(&m, 1) != 1) { errno = EIO; return -1; }
+    if (i2c_run(&m, 1) != 1) { errno = EIO; return -1; }
     return (ssize_t)len;
 }
 
@@ -59,12 +105,16 @@ static ssize_t i2c_read_cb(duneos_devfd_t *fd, void *buf, size_t len)
         .len   = (uint16_t)len,
         .buf   = (uint8_t *)buf,
     };
-    if (i2c_transfer(&m, 1) != 1) { errno = EIO; return -1; }
+    if (i2c_run(&m, 1) != 1) { errno = EIO; return -1; }
     return (ssize_t)len;
 }
 
 static const duneos_dev_driver_t s_drv_i2c = {
     .name  = "i2c-0",
+#ifdef DUNEOS_I2C0_SHARED_ID
+    .open  = i2c_open_cb,
+    .close = i2c_close_cb,
+#endif
     .read  = i2c_read_cb,
     .write = i2c_write_cb,
     .ioctl = i2c_ioctl_cb,
@@ -72,7 +122,9 @@ static const duneos_dev_driver_t s_drv_i2c = {
 
 void drv_i2c_register(void)
 {
+#ifndef DUNEOS_I2C0_SHARED_ID
     i2c_bus_init();
+#endif
     duneos_dev_register(&s_drv_i2c);
 }
 
