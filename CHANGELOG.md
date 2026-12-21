@@ -7,6 +7,10 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Added
+
+- The CardPuter's Grove port is `/dev/uart1` or `/dev/i2c-0`, one at a time, with no reflash: a `pin_groups:` entry in `board.yaml` makes each function take the pins when an app opens it and give them back at the last close, the other function answers `EBUSY` with one log line, `/dev/logic0` may observe beside I2C, and radar shows "busy" and retries instead of falling into demo mode.
+
 ### Fixed
 
 - `wifi_daemon` no longer scans or reconnects while `wlan0` is down, `iw status` reads `down` at once after `ifconfig wlan0 down` (the interface flags carry a new `DUNEOS_IFF_ADMIN_DOWN` bit, so a radio the kernel released is not mistaken for a user's down), `ap_smoke` names each refusal with its own exit code, and a JTAG board is reset with `--after watchdog-reset` after a flash.

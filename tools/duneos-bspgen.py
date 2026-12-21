@@ -59,6 +59,7 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
       tx_pin: N
       rx_pin: N
       default_baud: N
+      pin_group: NAME  optional, see pin_groups below
   spi:
     - id: N             SPI host number (2=SPI2_HOST, 3=SPI3_HOST)
       mosi_pin: N
@@ -84,6 +85,16 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
       sda_pin: N       single-bus and names bus 0 literally (i2c_bus.c,
       scl_pin: N       drv_i2c.c "/dev/i2c-0", vfs.c board.info).
       freq_hz: N
+      pin_group: NAME  optional, see pin_groups below
+  pin_groups:          ADR 082. Functions that share one port's pins: each takes
+    NAME:              them on its first open and gives them back on its last
+      idle_pull: none|up|down   close (a released pin is an input with this
+                       pull, default none). A group has two or more members, the
+                       `uart` entries and the `i2c` id 0 entry that name it with
+                       `pin_group: NAME`; it may not name a console UART or an
+                       I2C bus a kernel consumer (audio codec, gpio_expanders)
+                       uses. Two uart/i2c sections claim one pin only inside a
+                       group, and a group pin is claimed by nothing else.
   logic:               Bare key, no value. Presence enables /dev/logic0
                        (CONFIG_DUNEOS_DRV_LOGIC, ADR 020).
   audio:               ADR 049. `speaker` enables /dev/dsp (CONFIG_DUNEOS_DRV_I2S);
@@ -268,7 +279,7 @@ KNOWN_BOARD_KEYS = {
     # buses and peripherals
     # `ir` is read by both generators: bspgen for the kernel's /dev/lirc0,
     # boardgen for the app-side `ir` capability (IR-01)
-    "uart", "i2c", "spi", "usb", "gpio_expanders", "logic", "audio", "ir",
+    "uart", "i2c", "pin_groups", "spi", "usb", "gpio_expanders", "logic", "audio", "ir",
     "sd_card", "has_sd", "display", "leds", "buttons", "encoder",
     "keyboard", "keyboard_matrix", "battery", "charger", "network", "wifi",
     "power", "companions",
@@ -855,6 +866,105 @@ def validate_exec_keep(board: dict, yaml_path: Path) -> None:
         die(f"{where} must be an integer between 1 and 131072, got {value!r}.")
     if board["cpu"] != "esp32":
         die(f"{where} is declared on a board whose cpu is not the plain ESP32.")
+PIN_GROUP_NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
+_SECTION_OWNER_RE = re.compile(r"^(uart|i2c)\[(\d+)\]")
+
+
+def _find_pin_group_keys(node, owner: str):
+    if isinstance(node, dict):
+        for key, value in node.items():
+            here = f"{owner}.{key}" if owner else str(key)
+            if key == "pin_group":
+                yield here
+            else:
+                yield from _find_pin_group_keys(value, here)
+    elif isinstance(node, list):
+        for i, item in enumerate(node):
+            yield from _find_pin_group_keys(item, f"{owner}[{i}]")
+
+
+def validate_pin_groups(board: dict, yaml_path: Path) -> None:
+    where = f"'{yaml_path}'"
+    decl = board.get("pin_groups")
+    if decl is not None and not isinstance(decl, dict):
+        die(f"{where} pin_groups must map a group name to its properties, got {decl!r}.")
+    decl = decl or {}
+    for name, props in decl.items():
+        if not isinstance(name, str) or not PIN_GROUP_NAME_RE.match(name):
+            die(f"{where} pin_groups: group name {name!r} must be lower case letters, "
+                f"digits and underscores, starting with a letter.")
+        if props is not None and not isinstance(props, dict):
+            die(f"{where} pin_groups.{name} must be a mapping, got {props!r}.")
+        extra = sorted(set(props or {}) - {"idle_pull"})
+        if extra:
+            die(f"{where} pin_groups.{name} has unknown key(s) {', '.join(extra)}; "
+                f"valid: idle_pull")
+        pull = (props or {}).get("idle_pull", "none")
+        if pull not in board_facts.PIN_GROUP_PULLS:
+            die(f"{where} pin_groups.{name}.idle_pull must be one of "
+                f"{', '.join(board_facts.PIN_GROUP_PULLS)}, got {pull!r}.")
+
+    for section in ("uart", "i2c"):
+        for i, entry in enumerate(board.get(section) or []):
+            if not isinstance(entry, dict) or "pin_group" not in entry:
+                continue
+            owner = f"{section}[{i}] (id {entry.get('id')})"
+            group = entry["pin_group"]
+            if group not in decl:
+                die(f"{where} {owner} names pin_group {group!r}, which pin_groups does not "
+                    f"declare (declared: {', '.join(decl) or 'none'}).")
+            if section == "uart" and entry.get("id") == 0:
+                die(f"{where} {owner} cannot join pin_group {group!r}: the kernel uses UART0 "
+                    f"as its console and takes its pins at boot.")
+            if section == "i2c" and entry.get("id") != 0:
+                die(f"{where} {owner} cannot join pin_group {group!r}: the kernel I2C stack "
+                    f"serves bus 0 only.")
+            if section == "i2c":
+                codec = (board.get("audio") or {}).get("codec")
+                if isinstance(codec, dict) and codec.get("i2c_id") == entry.get("id"):
+                    die(f"{where} {owner} cannot join pin_group {group!r}: audio.codec "
+                        f"uses this bus from the kernel.")
+                for k, exp in enumerate(board.get("gpio_expanders") or []):
+                    if isinstance(exp, dict) and exp.get("i2c_id", 0) == entry.get("id"):
+                        die(f"{where} {owner} cannot join pin_group {group!r}: "
+                            f"gpio_expanders[{k}] uses this bus from the kernel.")
+
+    for key, value in board.items():
+        if key in ("uart", "i2c", "pin_groups"):
+            continue
+        for owner in _find_pin_group_keys(value, str(key)):
+            die(f"{where} {owner}: pin_group is accepted on uart and i2c entries only.")
+
+    claims: dict = {}
+    for section in ("uart", "i2c"):
+        for i, entry in enumerate(board.get(section) or []):
+            if not isinstance(entry, dict):
+                continue
+            label = f"{section}[{i}] (id {entry.get('id')})"
+            for pin, _ in _declared_pins(entry, ""):
+                claims.setdefault(pin, []).append((label, entry.get("pin_group")))
+    for pin, owners in sorted(claims.items()):
+        for a in range(len(owners)):
+            for b in range(a + 1, len(owners)):
+                if owners[a][1] is None or owners[a][1] != owners[b][1]:
+                    die(f"{where}: GPIO{pin} is claimed by {owners[a][0]} and {owners[b][0]} "
+                        f"without a shared pin_group; two sections cannot share one pin "
+                        f"unless both name the same group.")
+
+    rest = {k: v for k, v in board.items() if k != "pin_groups"}
+    for group in board_facts.pin_groups(board):
+        if len(group["members"]) < 2:
+            die(f"{where} pin_groups.{group['name']} has {len(group['members'])} member(s): "
+                f"a group needs two or more uart/i2c entries naming it with "
+                f"pin_group: {group['name']}.")
+        for pin, owner in _declared_pins(rest, ""):
+            if pin not in group["pins"]:
+                continue
+            m = _SECTION_OWNER_RE.match(owner)
+            if m and (board.get(m.group(1)) or [])[int(m.group(2))].get("pin_group") == group["name"]:
+                continue
+            die(f"{where} pin_groups.{group['name']}: GPIO{pin} is also claimed by {owner}, "
+                f"a section outside the group; a group's pins belong to its members alone.")
 
 
 def validate_hold_low_pins(board: dict, yaml_path: Path) -> None:
@@ -1186,6 +1296,7 @@ def validate(board: dict, yaml_path: Path) -> None:
     validate_exec_keep(board, yaml_path)
     validate_power(board, yaml_path)
     validate_hold_low_pins(board, yaml_path)
+    validate_pin_groups(board, yaml_path)
     board_facts.imu(board)
     validate_display(board, yaml_path)
     validate_backlight(board, yaml_path)
@@ -1352,6 +1463,32 @@ def _define(name: str, value) -> str:
     return f"#define {name:<40} {value}"
 
 
+def _pin_group_index(board: dict, name: str) -> int:
+    return [g["name"] for g in board_facts.pin_groups(board)].index(name)
+
+
+def _pin_group_lines(board: dict) -> list[str]:
+    groups = board_facts.pin_groups(board)
+    if not groups:
+        return []
+    # The macro names carry only segments tools/dbt/magic.py already classifies.
+    lines = [
+        "/* ---------- Pin groups (ADR 082): ports whose pins one function holds at a time ---------- */",
+        _define("DUNEOS_SHARED_COUNT", len(groups)),
+    ]
+    rows = []
+    for g in groups:
+        members = ",".join(m["node"] for m in g["members"])
+        pins = ", ".join(str(p) for p in g["pins"])
+        rows.append(f'    {{ "{g["name"]}", "{members}", {g["idle_pull"]}, {len(g["pins"])}, '
+                    f'(const int8_t[]){{ {pins} }} }}')
+    lines.append("/* { name, members, idle pull (0 none, 1 up, 2 down), npins, pins } per group, in index order. */")
+    lines.append("#define DUNEOS_SHARED_LIST \\")
+    lines.append(", \\\n".join(rows))
+    lines.append("")
+    return lines
+
+
 def generate(board: dict) -> str:
     lines = []
     name = board["name"]
@@ -1392,8 +1529,10 @@ def generate(board: dict) -> str:
             _define(f"{pfx}_TX_PIN",  u["tx_pin"]),
             _define(f"{pfx}_RX_PIN",  u["rx_pin"]),
             _define(f"{pfx}_BAUD",    u.get("default_baud", 115200)),
-            "",
         ]
+        if "pin_group" in u:
+            lines.append(_define(f"{pfx}_SHARED_ID", _pin_group_index(board, u["pin_group"])))
+        lines.append("")
 
     # ----- SD presence -----
     lines += [_define("DUNEOS_HAS_SD", 1 if board_facts.has_sd(board) else 0), ""]
@@ -1583,8 +1722,11 @@ def generate(board: dict) -> str:
             _define(f"{pfx}_SDA_PIN",  i2c["sda_pin"]),
             _define(f"{pfx}_SCL_PIN",  i2c["scl_pin"]),
             _define(f"{pfx}_FREQ_HZ",  i2c.get("freq_hz", 400_000)),
-            "",
         ]
+        if "pin_group" in i2c:
+            lines.append(_define(f"{pfx}_SHARED_ID", _pin_group_index(board, i2c["pin_group"])))
+        lines.append("")
+    lines += _pin_group_lines(board)
 
     # ----- Battery -----
     #

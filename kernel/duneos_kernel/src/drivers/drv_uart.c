@@ -4,6 +4,7 @@
 #include "duneos/klog.h"
 #include "duneos/supervisor.h"
 #include "termios_dev.h"
+#include "pinmux.h"
 #include "board_config.h"
 
 #include <errno.h>
@@ -16,20 +17,35 @@ typedef struct {
     duneos_hal_uart_t       *h;
     duneos_hal_uart_config_t cfg;
     struct termios           tio;       /* what the line is set to, until reboot */
+    const pinmux_fn_t       *pm;        /* NULL: the port is no group's, taken at boot */
 } uart_dev_t;
+
+#ifdef DUNEOS_UART1_SHARED_ID
+static bool uart_enter(const uart_dev_t *d) { return !d->pm || pinmux_enter(d->pm); }
+static void uart_leave(const uart_dev_t *d) { if (d->pm) pinmux_leave(d->pm); }
+#else
+static bool uart_enter(const uart_dev_t *d) { (void)d; return true; }
+static void uart_leave(const uart_dev_t *d) { (void)d; }
+#endif
 
 #define UART_DRAIN_TIMEOUT_MS 500
 
 static ssize_t uart_read_cb(duneos_devfd_t *fd, void *buf, size_t len)
 {
     uart_dev_t *d = (uart_dev_t *)fd->drv;
-    return duneos_hal_uart_read(d->h, buf, len);
+    if (!uart_enter(d)) { errno = EBADF; return -1; }
+    ssize_t n = duneos_hal_uart_read(d->h, buf, len);
+    uart_leave(d);
+    return n;
 }
 
 static ssize_t uart_write_cb(duneos_devfd_t *fd, const void *buf, size_t len)
 {
     uart_dev_t *d = (uart_dev_t *)fd->drv;
-    return duneos_hal_uart_write(d->h, buf, len);
+    if (!uart_enter(d)) { errno = EBADF; return -1; }
+    ssize_t n = duneos_hal_uart_write(d->h, buf, len);
+    uart_leave(d);
+    return n;
 }
 
 static int uart_apply(void *ctx, const duneos_hal_uart_line_t *line)
@@ -61,7 +77,10 @@ static int uart_ioctl_cb(duneos_devfd_t *fd, int cmd, void *arg)
         .arg_writable = duneos_supervisor_check_app_writable_ptr,
     };
     uart_dev_t *d = (uart_dev_t *)fd->drv;
-    return duneos_termios_ioctl(&d->tio, &ops, d, cmd, arg);
+    if (!uart_enter(d)) { errno = EBADF; return -1; }
+    int rc = duneos_termios_ioctl(&d->tio, &ops, d, cmd, arg);
+    uart_leave(d);
+    return rc;
 }
 
 static int uart_dev_init(uart_dev_t *d)
@@ -109,10 +128,20 @@ static int uart0_init(void) { return uart_dev_init(&s_uart0); }
  * connector) — never a console candidate, so no stdio byte may ever leak to
  * the wire. */
 static int uart1_init(void);
+#ifdef DUNEOS_UART1_SHARED_ID
+static int uart1_open(duneos_devfd_t *fd, int flags);
+static int uart1_close(duneos_devfd_t *fd);
+static const pinmux_fn_t s_uart1_pm;
+#endif
 static uart_dev_t s_uart1 = {
     .drv = {
         .name  = "uart1",
+#ifdef DUNEOS_UART1_SHARED_ID
+        .open  = uart1_open,
+        .close = uart1_close,
+#else
         .init  = uart1_init,
+#endif
         .read  = uart_read_cb,
         .write = uart_write_cb,
         .ioctl = uart_ioctl_cb,
@@ -125,8 +154,43 @@ static uart_dev_t s_uart1 = {
         .rx_buf_size    = 0,
         .use_as_console = false,
     },
+#ifdef DUNEOS_UART1_SHARED_ID
+    .pm = &s_uart1_pm,
+#endif
 };
 static int uart1_init(void) { return uart_dev_init(&s_uart1); }
+
+#ifdef DUNEOS_UART1_SHARED_ID
+static void uart1_deinit(void)
+{
+    duneos_hal_uart_deinit(s_uart1.h);
+    s_uart1.h = NULL;
+}
+
+static const int8_t k_uart1_pins[] = { DUNEOS_UART1_TX_PIN, DUNEOS_UART1_RX_PIN };
+static const pinmux_fn_t s_uart1_pm = {
+    .node       = "uart1",
+    .group      = DUNEOS_UART1_SHARED_ID,
+    .observable = false,
+    .npins      = sizeof(k_uart1_pins),
+    .pins       = k_uart1_pins,
+    .hw_init    = uart1_init,
+    .hw_deinit  = uart1_deinit,
+};
+
+static int uart1_open(duneos_devfd_t *fd, int flags)
+{
+    (void)fd; (void)flags;
+    return pinmux_open(&s_uart1_pm);
+}
+
+static int uart1_close(duneos_devfd_t *fd)
+{
+    (void)fd;
+    pinmux_close(&s_uart1_pm);
+    return 0;
+}
+#endif
 #endif
 
 void drv_uart_register(void)

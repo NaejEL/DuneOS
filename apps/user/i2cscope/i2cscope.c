@@ -17,6 +17,8 @@
 
 #include "i2cscope.h"
 
+#include <errno.h>
+
 extern void duneos_exit(int code);
 
 #define DEFAULT_SCL_PIN 1        /* fallback if board.info has no i2c pins */
@@ -219,13 +221,10 @@ void app_main(void)
 
     g_i2c = open("/dev/i2c-0", O_RDWR);
     if (g_i2c < 0) {
-        /* Board without an I2C bus — e.g. CardPuter with the Grove port
-         * reassigned to the radar UART (boards/m5stack-cardputer/board.yaml,
-         * PO decision Q1). Report cleanly instead of dying with a bare code. */
+        const bool busy = errno == EBUSY;
         ui_message(g_ui, "i2cscope",
-                   "no /dev/i2c-0 on this board\n"
-                   "Grove port is radar UART\n"
-                   "any input quits");
+                   busy ? "I2C port in use by\nanother function\nany input quits"
+                        : "no I2C bus on\nthis board\nany input quits");
         ui_flush(g_ui);
         duneos_intent_t it[INPUT_INTENT_BATCH_MAX];
         while (duneos_input_read(&g_in, it, INPUT_INTENT_BATCH_MAX) == 0)
