@@ -12,7 +12,7 @@ Phases 26, 27, 28, 28.5, 29 to 34 and M5CORE-01 of the former single-file `ROADM
 - **S3 — Migrate the 6 public signatures + ABI bump (merged; both boards validated).** `task.h` (1: `duneos_task_create`) and `supervisor.h` (5: `duneos_load_fn_t`, `duneos_run_fn_t`, `duneos_supervisor_init`, `_launch`, `_launch_policy`) → `int`/-errno, `esp_err.h` dropped from both headers, loader's `duneos_loader_load`/`duneos_loader_run` and every core caller (supervisor.c, init.c, api.c, symbols.c) converted, api.c dispatch-table casts removed, `DUNEOS_ABI_VERSION` 3→4 (`0.4.0`). _(detail: the spec's "Roadmap record")_
 - **S4 — Host backend + host tests (merged).** `osal_pthread.c` (the POSIX-pthread backend, `#ifndef ESP_PLATFORM`, excluded from the ESP-IDF kernel build) + `tests/host/test_osal_{sem,queue,mutex}.c` wired into the host Makefile `TESTS` and picked up by `dbt test` (which runs `make -C tests/host test`). No ABI bump. Proves AC7 (`make -C tests/host` passes on gcc) and AC8 (`pytest` green).
 
-Abstract FreeRTOS behind a clean interface. **DuneOS does not reimplement a scheduler** — FreeRTOS stays the scheduler on every target that supports it. The OSAL lets targets without native FreeRTOS (the Linux simulator, future architectures) use an alternative implementation. **API frozen by ADR 002, 003, 004 — do not deviate without a new ADR.**
+Abstract FreeRTOS behind a clean interface, so the scheduler can be swapped. FreeRTOS stays the scheduler until DuneOS's own micro-scheduler measures better: see Phase 35, the owner's horizon (2026-12-20). The OSAL lets targets without native FreeRTOS (the Linux simulator, future architectures) use an alternative implementation. **API frozen by ADR 002, 003, 004 — do not deviate without a new ADR.**
 
 - [x] **`duneos_osal.h`** (shipped as `kernel/duneos_kernel/include/duneos/osal.h`, S1/S2, OSAL-02): task (plus `osal_task_current`/`_name`/`_stack_high_water`, `osal_core_id`, `osal_yield_from_isr`), mutex, sem, queue, time, critical-section (incl. _(detail: the spec's "Roadmap record")_
 - [x] **`freertos_osal.c`** (shipped as `osal_freertos.c`, S1): the FreeRTOS backend, built into the ESP-IDF kernel. Re-used across Xtensa + Espressif RISC-V; RP2040 SMP is Phase 29.
@@ -334,6 +334,21 @@ moved to the Finished Xtensa product milestone (PWR-01..03, 2026-12-13). What st
 - [ ] **App store CLI**: `dbt system install author/repo` — download community apps and fold them into a `system.yaml`.
 
 ---
+
+### Phase 35 — Off FreeRTOS and off ESP-IDF: DuneOS's own micro-scheduler on the vendors' LL layers (owner horizon, 2026-12-20)
+
+**Goal.** DuneOS runs on its own small scheduler, in the spirit of Travis Geiselbrecht's LK (littlekernel). It drives the hardware through the vendors' low-level register layers (ESP-IDF's `hal/*_ll.h` and `soc/`, STM32 LL, and so on) instead of the vendors' RTOS-bound drivers. FreeRTOS and the ESP-IDF driver layer then become optional backends, not foundations.
+
+**Why it is possible.** On Espressif chips, `soc/` and the `hal/*_ll.h` inline register layers have no OS dependency. Only the driver layer (`driver/*`, `esp_driver_*`) needs FreeRTOS. The WiFi/BT blob reaches the OS through one adapter table (`wifi_osi_funcs_t`), which WIFI-BLOB-02/03 already move onto the OSAL.
+
+**Steps, in order. Each step builds on the one before.**
+1. **The OSAL is a real contract.** OSAL-05 A-E (Phase 26): the conformance suite, a hermetic `osal.h`, the supervisor and drivers on the contract only, and pthreads on the OSAL. Stage A is done.
+2. **The blob depends only on the OSAL.** WIFI-BLOB-01..05 (Phase 34): DuneOS's own `wifi_osi_funcs_t` adapter, no `esp_event`, no NVS.
+3. **HAL implementations on `*_ll.h`.** The `arch/<chip>/hal/hal_*.c` files are rewritten on the LL layers instead of `driver/*`: GPIO, UART, I2C, SPI, LEDC/PWM, RMT, ADC, timers, then USB and SD. Each one is measured for RAM and board-run like any driver change. A new HAL (`hal_pwm` for the spider robot's servos) starts on LL directly.
+4. **A minimal scheduler as a second OSAL backend.** An LK-style design: fixed-priority preemptive threads, wait queues, timers, a tickless idle, no heap inside the kernel. First on the Flipper Zero (Phase 29), next to upstream FreeRTOS-Kernel, run through the same conformance suite. It is adopted only if it measures better on RAM, latency and code size. LK is MIT, compatible with DuneOS's LGPL-3.0-or-later; the candidate list is in Phase 29.
+5. **Back-port to Espressif.** Once 1-4 are true, Xtensa and RISC-V boot DuneOS's scheduler with the ESP-IDF entry point reduced to the bootloader and the LL/`soc` headers. FreeRTOS stays available as a backend.
+
+**Not decided yet:** whether DuneOS writes its own scheduler or adopts LK's core; and SMP (the S3 and P4 have two cores; the first version can run on one).
 
 ### Phase 33 — Future research
 

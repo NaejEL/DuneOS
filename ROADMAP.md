@@ -62,6 +62,7 @@ In priority order.
 - The POSIX section, POSIX-04 to POSIX-07 board runs, and the first announced release RELEASE-02 ([milestone-xtensa.md](project/roadmap/milestone-xtensa.md)).
 - Phase 28: finish the Guition (GT911 touch, battery, USB HS OTG, crash containment on RISC-V), the C6 reference board ([platform.md](project/roadmap/platform.md)).
 - Phase 29: the Flipper Zero (STM32WB55), the first port off ESP-IDF, then Cortex-M ([platform.md](project/roadmap/platform.md)).
+- Phase 35, the owner's horizon: leave FreeRTOS and the ESP-IDF drivers. DuneOS's own LK-style micro-scheduler as an OSAL backend, and HALs on the vendors' `*_ll.h` register layers. The path: OSAL-05, WIFI-BLOB, LL HALs, the scheduler on the Flipper, then the back-port to Espressif ([platform.md](project/roadmap/platform.md)).
 - Robots and apps: bala, a spider robot on an ESP32-S3 DevKitC (no spec yet, owner 2026-12-20), the app collection ([apps.md](project/roadmap/apps.md)).
 - Phases 30 to 33: audio and multimedia, power, security, research ([platform.md](project/roadmap/platform.md)).
 - Workstreams: SCRIPT, DOC-IN-DEPTH, Phase 25.9 config layering, Phase 25.10 distribution ([workstreams.md](project/roadmap/workstreams.md)).
