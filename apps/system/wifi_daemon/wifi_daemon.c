@@ -298,7 +298,7 @@ static void sntp_maybe_sync(daemon_state_t *st) {
   if (rc == 0)
     DLOGI("sntp %s: clock set to %lld", SNTP_SERVER, (long long)t.unix_sec);
   else
-    DLOGW("sntp %s failed (errno %d)", SNTP_SERVER, -rc);
+    DLOGW_SD("sntp %s failed (errno %d)", SNTP_SERVER, -rc);
 }
 
 static void mark_connected(daemon_state_t *st, const char *temp_ssid) {

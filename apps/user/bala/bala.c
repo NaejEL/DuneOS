@@ -195,7 +195,7 @@ static void leave(const char *reason, int code, const char *message)
     }
     if (s_run_started) {
         bala_run_stop(&s_run);
-        char loop[96];
+        char loop[BALA_LOOP_LINE_BYTES];
         (void)bala_run_loop_line(&s_run, loop, sizeof(loop));
         bala_klog_line(NULL, loop);
     }

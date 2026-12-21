@@ -107,8 +107,18 @@ static void test_assembly_buffer_is_bounded(void)
     CHECK(sizeof(duneos_logline_t) <= 128);
 }
 
+static void test_stderr_of_a_parentless_app_joins_stdout(void)
+{
+    CHECK_INT(duneos_logline_write_fd(2, 1, 0), 1);
+    CHECK_INT(duneos_logline_write_fd(2, 1, 1), 2);
+    CHECK_INT(duneos_logline_write_fd(2, 0, 0), 2);
+    CHECK_INT(duneos_logline_write_fd(1, 1, 0), 1);
+    CHECK_INT(duneos_logline_write_fd(5, 1, 0), 5);
+}
+
 int main(void)
 {
+    test_stderr_of_a_parentless_app_joins_stdout();
     test_split_writes_join_into_one_record();
     test_crlf_is_one_record_and_text_then_crlf_too();
     test_empty_lines_make_no_record();

@@ -1022,6 +1022,11 @@ def main(argv=None) -> None:
     for flag in ("stock-free", "free", "ps", "tmp", "stock-regions", "regions", "config"):
         p_items.add_argument(f"--{flag}", required=True, metavar="FILE")
     p_items.add_argument("--cores", type=int, default=2)
+    p_items.add_argument("--stock-map", metavar="FILE", help="stock netref linker map (D/IRAM boundary)")
+    p_items.add_argument("--map", metavar="FILE", help="DuneOS linker map (D/IRAM boundary)")
+    p_items.add_argument("--budget", metavar="FILE",
+                         help="ram_budget.yaml whose known consumers are summed")
+    p_items.add_argument("--label", help="region dump label to read (default: the last one)")
     p_ledger.set_defaults(func=cmd_ram_ledger)
 
     # --- companion (PORT-P4-10) ---

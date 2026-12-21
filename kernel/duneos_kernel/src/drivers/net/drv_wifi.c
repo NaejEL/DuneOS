@@ -40,6 +40,9 @@
 #include "duneos/klog.h"
 #include "duneos/osal.h"
 #include "duneos/oneshot_task.h"
+#ifdef CONFIG_DUNEOS_HEAP_REGION_DUMP
+#include "duneos/heap_blocks_probe.h"
+#endif
 #include "duneos/hal_wifi.h"
 #include "duneos/netdev.h"
 #include "duneos/netmem.h"
@@ -227,12 +230,14 @@ static void radio_teardown(void);
 #define RELEASE_TASK_NAME   "wifi_release"
 static unsigned s_release;
 
-#ifndef HOST_WIFI_RELEASE_INLINE
 static void release_worker(void *arg)
 {
     (void)arg;
     for (;;) {
         radio_teardown();
+#ifdef CONFIG_DUNEOS_HEAP_REGION_DUMP
+        duneos_heap_blocks_log("radio-released", false);
+#endif
         osal_critical_enter(&s_mux);
         bool again = s_release == 2;
         s_release = again ? 1 : 0;
@@ -241,13 +246,9 @@ static void release_worker(void *arg)
     }
     osal_task_delete(NULL);
 }
-#endif
 
 static void radio_release_request(void)
 {
-#ifdef HOST_WIFI_RELEASE_INLINE
-    radio_teardown();
-#else
     osal_critical_enter(&s_mux);
     bool spawn = s_release == 0;
     s_release = 1 + (s_release != 0);
@@ -262,7 +263,6 @@ static void radio_release_request(void)
     s_release = 0;
     osal_critical_exit(&s_mux);
     radio_teardown();
-#endif
 }
 
 static void radio_release_if_idle(void)

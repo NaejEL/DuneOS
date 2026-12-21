@@ -26,6 +26,22 @@ typedef struct {
  * allocator's walk. */
 size_t hal_heap_regions(hal_heap_region_t *out, size_t max);
 
+/* One live block of the traced heap: its size and the call site that allocated it, with that
+ * site's own caller (0 when the trace holds one frame). */
+typedef struct {
+    uintptr_t caller;
+    uintptr_t parent;
+    size_t    size;
+} hal_heap_live_t;
+
+/* Starts the allocator's tracing of live blocks (DUNEOS_NET_RAM_PROBE only: it reserves the
+ * record buffer in .bss). 0 or -errno. */
+int hal_heap_trace_start(void);
+
+/* Calls `fn` for each block the trace holds live. The trace is paused while it runs and resumed
+ * after; `fn` must not allocate. Returns 1 when the record buffer overflowed (the list is then short), else 0. */
+size_t hal_heap_trace_each(void (*fn)(void *ctx, const hal_heap_live_t *blk), void *ctx);
+
 /* The largest single allocation the allocator served since the last call, 0 when unsupported.
  * Resets the figure. Bring-up probe only (netmem.c under NETMEM_BRINGUP_PROBE). */
 size_t hal_heap_largest_alloc_take(void);

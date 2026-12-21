@@ -15,3 +15,9 @@ CONFIG_DUNEOS_HEAP_REGION_DUMP=y
 # The allocator's alloc hook (arch hal_heap.c): the largest single allocation of each WiFi
 # bring-up step, one klog line per step (netmem.c, NETMEM_BRINGUP_PROBE).
 CONFIG_HEAP_USE_HOOKS=y
+
+# The live heap blocks by allocating caller (kernel heap_blocks_probe.c): the allocator keeps one
+# record per live block, 300 records of about 56 B in .bss (about 16.8 KB of internal RAM, this build
+# only).
+CONFIG_HEAP_TRACING_STANDALONE=y
+CONFIG_HEAP_TRACING_STACK_DEPTH=4

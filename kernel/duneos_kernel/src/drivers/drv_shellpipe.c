@@ -5,9 +5,9 @@
  * The loader points a captured app's fd 1 here; each write() is forwarded to
  * the sink the shell registered, but only when the writing task is the one that
  * set it. A foreground child's task (SHELL-SPAWN-01) reaches the router the
- * supervisor registered, which relays its bytes to the parent. Any other task (a
- * background app sharing the global fd 1) is dropped, so its output cannot land
- * on another command's line. With nothing to forward to, writes are silently
+ * supervisor registered, which relays its bytes to the parent or, for an app with
+ * no parent, writes them to klog by line. Any other task is dropped, so its output
+ * cannot land on another command's line. With nothing to forward to, writes are silently
  * dropped too (the device always reports the bytes as accepted), so an app that
  * prints without a shell attached never blocks or errors. A read serves the stage
  * of a streaming pipeline that names /dev/shellpipe as its input file.

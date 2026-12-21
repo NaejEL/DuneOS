@@ -9,6 +9,18 @@
 #include "bala_loopstat.h"
 #include "duneos/m5bala.h"
 
+/* Above lwIP's task (18), below the WiFi task; on a dual-core chip the other core from the radio's.
+ * The kernel lowers the priority to its ceiling and drops the core on a single-core chip. */
+#ifdef __XTENSA__
+#include "duneos/thread_place.h"
+#define BALA_THREAD_PRIO 20
+#define BALA_THREAD_CORE 1
+#define bala_place_thread(a) \
+    ((a)->schedparam.sched_priority = (int)(BALA_THREAD_PRIO | DUNEOS_SCHED_CORE(BALA_THREAD_CORE)))
+#else
+#define bala_place_thread(a) ((void)(a))
+#endif
+
 extern int usleep(unsigned int useconds);
 
 #define STACK_BYTES      8192
@@ -20,11 +32,25 @@ extern int usleep(unsigned int useconds);
 #define STOP_SLICE_MS    20
 #define CALIB_RETRY_MS   200
 
+__attribute__((noinline)) static uint32_t ts_us(const struct timespec *ts)
+{
+    return (uint32_t)((uint64_t)ts->tv_sec * 1000000u + (uint64_t)ts->tv_nsec / 1000u);
+}
+
 static uint32_t now_us(void)
 {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (uint32_t)((uint64_t)ts.tv_sec * 1000000u + (uint64_t)ts.tv_nsec / 1000u);
+    return ts_us(&ts);
+}
+
+/* One out-of-line call per phase edge: the exec pool of the plain ESP32 has no bytes for four
+ * inlined clock reads and compares. */
+__attribute__((noinline)) static uint32_t lap(uint32_t *slot, uint32_t since)
+{
+    uint32_t t = now_us();
+    bala_loopstat_note(slot, since, t);
+    return t;
 }
 
 /* Not now_us() / 1000: that wraps at 2^32 / 1000, which the modular age test of bala_cmd breaks on. */
@@ -33,11 +59,6 @@ static uint32_t now_ms(void)
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (uint32_t)((uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u);
-}
-
-static uint32_t ts_us(const struct timespec *ts)
-{
-    return (uint32_t)((uint64_t)ts->tv_sec * 1000000u + (uint64_t)ts->tv_nsec / 1000u);
 }
 
 int bala_run_cfg(const bala_conf_t *conf, const bala_weights_t *weights, bala_ctrl_cfg_t *out)
@@ -223,8 +244,7 @@ static void *control_main(void *arg)
         while (next.tv_nsec >= 1000000000L) { next.tv_nsec -= 1000000000L; next.tv_sec++; }
         clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &next, NULL);
 
-        uint32_t t = now_us();
-        bala_loopstat_max(&r->loop.wake, bala_loopstat_span(ts_us(&next), t));
+        uint32_t t = lap(&r->loop.wake, ts_us(&next));
         uint32_t dt_us = t - prev;
         prev = t;
         if (dt_us > dt_max) dt_max = dt_us;
@@ -238,7 +258,7 @@ static void *control_main(void *arg)
         float speed, turn;
         uint32_t t_mu = now_us();
         pthread_mutex_lock(&r->mu);
-        bala_loopstat_max(&r->loop.mu, bala_loopstat_span(t_mu, now_us()));
+        (void)lap(&r->loop.mu, t_mu);
         stop = r->stop;
         enabled = r->motors_enabled;
         wheel_req = r->wheel_req;
@@ -281,10 +301,9 @@ static void *control_main(void *arg)
         int e0 = 0, e1 = 0;
         uint32_t t_io = now_us();
         bool imu_ok = imu_read(&hw->imu, &s) == 0;
-        uint32_t t_imu = now_us();
-        bala_loopstat_max(&r->loop.imu, bala_loopstat_span(t_io, t_imu));
+        uint32_t t_imu = lap(&r->loop.imu, t_io);
         bool base_ok = m5bala_read_counts(hw->base_fd, &e0, &e1) == 0;
-        bala_loopstat_max(&r->loop.base, bala_loopstat_span(t_imu, now_us()));
+        (void)lap(&r->loop.base, t_imu);
         in.i2c_ok = imu_ok && base_ok && write_ok;
         if (!in.i2c_ok) i2c_err++;
         if (imu_ok) bala_frame_imu(&cfg.frame, s.accel, s.gyro, &in.imu);
@@ -309,7 +328,7 @@ static void *control_main(void *arg)
         if (write) {
             uint32_t t_w = now_us();
             write_ok = m5bala_set_motors(hw->base_fd, want0, want1) == 0;
-            bala_loopstat_max(&r->loop.write, bala_loopstat_span(t_w, now_us()));
+            (void)lap(&r->loop.write, t_w);
             if (write_ok) {
                 last0 = want0;
                 last1 = want1;
@@ -368,6 +387,7 @@ int bala_run_start_weights(bala_run_t *r, bala_hw_t *hw, const bala_conf_t *conf
     pthread_attr_t a;
     pthread_attr_init(&a);
     pthread_attr_setstacksize(&a, STACK_BYTES);
+    bala_place_thread(&a);
     rc = pthread_create(&r->thread, &a, control_main, r);
     pthread_attr_destroy(&a);
     if (rc != 0) {

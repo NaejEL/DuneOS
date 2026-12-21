@@ -9,14 +9,29 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- Kernel ABI 17, additive: `duneos_supervisor_thread_place_get`; `ps` shows the effective priority and core of an app's placed thread. An app built for ABI 16 still loads. `DUNEOS_VERSION_STRING` is 0.17.0.
+- `bala` logs the worst case of each control-loop phase at stop (`bala: loop max wake=... mu=... imu=... base=... write=... overruns=...`) and asks the kernel for priority 20 on the second core of a dual-core chip; `pthread_attr_t.schedparam.sched_priority` is honoured by `pthread_create`, bounded below the WiFi task, with `DUNEOS_SCHED_CORE(n)` as a non-portable core hint (no new export, ABI stays 16).
+- A background app's stdout and stderr (an init service, `run -b`) are klog records, one per line tagged with the app's name, cut at 120 bytes; `klog` shows `bala --remote`'s address.
+- `dbt ram-ledger itemize`, `dbt shell` through an explicit USB-UART bridge port or `--usb <path>` (with the EN pulse), a wrong-board refusal in `dbt flash kernel` and `dbt system flash`, and a download-mode step and bounded wait in `tools/netref/netref.py`.
+- The calibration build lists live heap blocks by allocating caller and diffs them against the boot (`heap delta reap:<app>`).
 - The CardPuter's Grove port is `/dev/uart1` or `/dev/i2c-0`, one at a time, with no reflash: a `pin_groups:` entry in `board.yaml` makes each function take the pins when an app opens it and give them back at the last close, the other function answers `EBUSY` with one log line, `/dev/logic0` may observe beside I2C, and radar shows "busy" and retries instead of falling into demo mode.
 
 ### Fixed
 
+- A background app's stderr (fd 2) reaches klog with its stdout.
+- `dlog`'s flash fallback flushes the count of held-back lines when the app closes it.
+- `dbt ram-ledger itemize` takes the two linker maps (`--stock-map`, `--map`), the board's `ram_budget.yaml` (`--budget`) and a region label (`--label`), prints each row as measured, computed or map, derives `heap_overhead` as region sizes minus free minus the probe's listed blocks and `iram_displaced_dram` from the D/IRAM boundary of the two maps; the task control block is 232 B.
+- The radio release runs in its own kernel task, so a stop of `wifi_daemon` after `iw disconnect` reaches its safe point inside `DUNEOS_STOP_GRACE_MS`.
+- tetris sizes its well to what its heap pool has left, so it no longer exits with code 11 on the 320x240 M5Stack Core.
+- `dlog`'s flash fallback writes one line per 30 s and `wifi_daemon` no longer logs a failed SNTP query to the flash, which stalled other tasks' flash reads.
+- `bala --remote` also prints its listen errors (`remote: port 80 in use`) and `tests/board/bala-remote-softap.yaml` listens on 8080 beside `ap_smoke`.
 - `wifi_daemon` no longer scans or reconnects while `wlan0` is down, `iw status` reads `down` at once after `ifconfig wlan0 down` (the interface flags carry a new `DUNEOS_IFF_ADMIN_DOWN` bit, so a radio the kernel released is not mistaken for a user's down), `ap_smoke` names each refusal with its own exit code, and a JTAG board is reset with `--after watchdog-reset` after a flash.
 
 ### Changed
 
+- Static `.dram0.data` + `.dram0.bss` + `.noinit` against the parent main (`456cebb6`), from the linker maps of the same build: m5stack-core 52712 -> 52720 B (+8), m5stack-cardputer 60432 -> 60432 B (0), lilygo-t-embed-cc1101 68016 -> 68016 B (0), guition-jc4880p443c 56236 -> 56244 B (+8: the kernel statics of the thread placement and the line router), kincony-A16 51404 -> 51404 B (0). The default build carries no heap-block tracing; the calibration build adds about 16.8 KB of `.bss` (300 records of about 56 B).
+- Heap while active: the radio-release task costs a 4 KiB stack for the 1 s of a teardown and is freed after; ESP-IDF's thread configuration is about 32 B per placing task (a task that asks for a priority or core, freed with the task); a background app's line buffer is 128 B for as long as it runs; bala's loop record is 20 B in its own heap; dlog's limiter is 8 B of the app's `.bss` and is idle on an SD card.
+- `bala` in the `m5stack-core-default` "NET bala remote" scenario needs 68800 of the 68832 B of the exec pool: 32 B of headroom (it was 444 B before this change; the loop timing, dlog's limiter and the thread placement account for the rest).
 - The M5Stack Core starts WiFi from 42496 B of free internal RAM (`wifi_min_free_internal`, its measured first bring-up plus 8 KiB) instead of the 56320 B default.
 - The M5Stack Core's network memory ledger gains an itemised idle, the reclaim levers and a WiFi floor; the klog ring now lives in RTC SLOW memory on the plain ESP32 too, and a probe build can dump one klog line per heap region.
 - The README lists every board that has a profile and marks the two the web flasher offers; the tagline now names ESP32-S3, ESP32 and ESP32-P4.
@@ -95,6 +110,10 @@ change ([release process](docs/dev/release.md)).
 ### Added
 
 - 24.12: termios on `/dev/uart*` and `/dev/ttyUSB0`. `<termios.h>` compiles in an app, with Linux's values (`B115200` is `010002`, custom rates such as 256000 through `BOTHER` and `c_ospeed`), and libdune implements `tcgetattr`, `tcsetattr`, `cfgetispeed`, `cfgetospeed`, `cfsetispeed`, `cfsetospeed`, `cfsetspeed`, `cfmakeraw`, `tcflush` and `tcdrain`. `tcsetattr` changes the live line (rate, size, parity, stop bits) until reboot; the board's `default_baud` is the boot value. A `read()` still returns within 100 ms whatever `VMIN` and `VTIME` say. The LD2450 library sets its 256000 8N1 line itself. No ABI change.
+
+## [0.17.0]
+
+Kernel ABI 17 (additive): `duneos_supervisor_thread_place_get`.
 
 ## [0.16.0]
 

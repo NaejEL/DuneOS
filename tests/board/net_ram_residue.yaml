@@ -5,6 +5,9 @@
 # stopped with its /tmp files still there, 4 those files removed. Point 3 minus point 4 is the footprint
 # of the files; point 4 must be within 1024 B of point 1. Each cycle repeats the sequence, so a steady
 # loss shows as a trend.
+# Probe build (DUNEOS_NET_RAM_PROBE=1): the klog saved at the end holds `heap blocks kernel-ready ...` (the
+# baseline, callers holding 1000 B or more) and `heap delta reap:wifi_daemon ...` after each stop, the
+# callers whose live bytes changed since boot; resolve the addresses with addr2line against the build's elf.
 description: Start and stop wifi_daemon with the driver never started, remove its /tmp files, and compare free with idle.
 steps:
   - kind: wait_prompt

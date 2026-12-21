@@ -35,3 +35,8 @@ void duneos_logline_push(duneos_logline_t *l, const char *data, size_t len,
         }
     }
 }
+
+int duneos_logline_write_fd(int fd, int has_slot, int has_child)
+{
+    return (fd == 2 && has_slot && !has_child) ? 1 : fd;
+}

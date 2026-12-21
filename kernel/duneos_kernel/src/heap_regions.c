@@ -1,5 +1,8 @@
 #include "duneos/heap_regions.h"
 
+#include <string.h>
+
+#include "duneos/heap_blocks_probe.h"
 #include "duneos/klog.h"
 
 #define HEAP_REGIONS_MAX 16
@@ -19,4 +22,5 @@ void duneos_heap_regions_log(const char *label)
         if (duneos_heap_region_line(line, sizeof(line), label, (unsigned)i, &s_regions[i]))
             klog_i("duneos/heap", "%s", line);
     }
+    if (strcmp(label, "kernel-ready") == 0) duneos_heap_blocks_log(label, true);
 }

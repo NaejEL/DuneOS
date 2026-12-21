@@ -234,7 +234,9 @@ uint32_t   osal_max_priority(void);            /* the highest valid task priorit
 uint32_t   osal_core_count(void);              /* 1 on a single-core chip */
 
 /* The next pthread_create of the calling task starts at `prio` (0: the backend's default) and
- * pinned to `core` (-1: no affinity); osal_thread_place_clear drops the request. A backend with
+ * pinned to `core` (-1: no affinity); osal_thread_place_clear puts the backend's default back.
+ * ESP-IDF has no way to delete a pthread config: the first call allocates one small block that
+ * the calling task keeps until it exits, and clear overwrites it with the default. A backend with
  * no such control accepts both and does nothing. 0 or -errno. */
 int        osal_thread_place_next(int prio, int core);
 void       osal_thread_place_clear(void);

@@ -29,6 +29,17 @@ static inline uint32_t bala_loopstat_span(uint32_t earlier, uint32_t later)
     return d > 0x80000000u ? 0u : d;
 }
 
+/* One call site per phase in the loop would inline the compare and the wrap four times over; the
+ * exec pool of the plain ESP32 has no bytes to spare for it. */
+__attribute__((noinline, unused)) static void bala_loopstat_note(uint32_t *slot, uint32_t earlier,
+                                                         uint32_t later)
+{
+    bala_loopstat_max(slot, bala_loopstat_span(earlier, later));
+}
+
+/* The widest line (six 10-digit fields) and its NUL. */
+#define BALA_LOOP_LINE_BYTES 120
+
 static inline int bala_loopstat_format(char *out, size_t cap, const bala_loopstat_t *s, uint32_t overruns)
 {
     return snprintf(out, cap, "bala: loop max wake=%u mu=%u imu=%u base=%u write=%u overruns=%u",

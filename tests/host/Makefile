@@ -100,7 +100,7 @@ TESTS += test_bala_log test_bala_cli test_bala_ident test_bala_safe test_bala_ru
 TESTS += test_ui_gauge
 
 # BALA-NET-01
-TESTS += test_app_logline test_thread_place test_wifi_release test_tetris_well
+TESTS += test_app_logline test_thread_place test_wifi_release test_tetris_well test_heap_blocks
 
 # BALA-02: the web remote (rules at the end of the file)
 TESTS += test_getentropy test_httpd_sock test_drive_remote test_httpc test_bala_remote test_bala_remote_client test_bala_remote_addrs test_bala_led_remote
@@ -480,6 +480,9 @@ test_lwipstats: test_lwipstats.c $(KSRC)/drivers/net/lwipstats.c $(KSRC)/drivers
                 $(KINC)/duneos/hal_lwip.h tassert.h
 	$(CC) $(CFLAGS) -DLWIPSTATS_HOST -I$(KINC) -I$(KSRC)/drivers/net test_lwipstats.c \
 	    $(KSRC)/drivers/net/lwipstats.c -o $@
+
+test_heap_blocks: test_heap_blocks.c $(KSRC)/heap_blocks.c $(KINC)/duneos/heap_blocks.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_heap_blocks.c $(KSRC)/heap_blocks.c -o $@
 
 test_heap_regions: test_heap_regions.c $(KSRC)/heap_regions_fmt.c $(KINC)/duneos/heap_regions.h \
                    $(KINC)/duneos/hal_heap.h tassert.h
@@ -1226,6 +1229,16 @@ OSAL_HDR := $(KINC)/duneos/osal.h $(KINC)/duneos/hal_time.h
 
 OSAL_NOMEM_OBJ := osal_pthread_nomem.o
 
+# The WiFi driver starts its radio release in a one-shot kernel task. The suites that are not about
+# that task compile drv_wifi.c as shipped but with the two OSAL task calls renamed to a fake that
+# runs the task body inside the start call (host_release_task.c); test_wifi_release runs it on a
+# real thread. Nothing in the driver is compiled out.
+RELEASE_FAKE_OBJ := host_release_task.o
+RELEASE_FAKE_DEF := -Dosal_task_create=host_release_task_create -Dosal_task_delete=host_release_task_delete
+
+$(RELEASE_FAKE_OBJ): host_release_task.c $(OSAL_HDR)
+	$(CC) $(CFLAGS) -I$(KINC) -c host_release_task.c -o $@
+
 # OSAL-04: the WiFi control plane (drv_wifi.c) with its lwIP interface, compiled
 # from the shipped sources against the pthread OSAL, a fake lwIP and a fake
 # hal_wifi. osal_mem_info is the test's own, so the OSAL's copy is renamed away.
@@ -1235,25 +1248,25 @@ $(OSAL_NOMEM_OBJ): $(OSAL_SRC) $(OSAL_HDR)
 test_drv_wifi: test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c \
                $(KSRC)/drivers/net/wifi_netif.c $(KSRC)/drivers/net/wifi_netif.h \
                $(KSRC)/drivers/net/wifi_ap_netif.c $(KSRC)/drivers/net/wifi_ap_netif.h \
-               $(OSAL_NOMEM_OBJ) $(KINC)/duneos/hal_wifi.h $(KINC)/duneos/hal_lwip.h \
+               $(OSAL_NOMEM_OBJ) $(RELEASE_FAKE_OBJ) $(KINC)/duneos/hal_wifi.h $(KINC)/duneos/hal_lwip.h \
                $(KINC)/duneos/wifi.h $(NETDEV_DEPS) tassert.h
-	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -DHOST_WIFI_RELEASE_INLINE -pthread -Istubs -I$(KINC) -I$(KSRC)/drivers/net \
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE $(RELEASE_FAKE_DEF) -pthread -Istubs -I$(KINC) -I$(KSRC)/drivers/net \
 	    test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
-	    $(KSRC)/drivers/net/wifi_ap_netif.c $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) -o $@
+	    $(KSRC)/drivers/net/wifi_ap_netif.c $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) $(RELEASE_FAKE_OBJ) -o $@
 
 # The same suite with the board figure board.yaml's `wifi_min_free_internal` gives the pre-flight
 # (the CardPuter's 44144 B), so both sides of each threshold run.
 test_drv_wifi_board: test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c \
                $(KSRC)/drivers/net/wifi_netif.c $(KSRC)/drivers/net/wifi_netif.h \
                $(KSRC)/drivers/net/wifi_ap_netif.c $(KSRC)/drivers/net/wifi_ap_netif.h \
-               $(OSAL_NOMEM_OBJ) $(KINC)/duneos/hal_wifi.h $(KINC)/duneos/hal_lwip.h \
+               $(OSAL_NOMEM_OBJ) $(RELEASE_FAKE_OBJ) $(KINC)/duneos/hal_wifi.h $(KINC)/duneos/hal_lwip.h \
                $(KINC)/duneos/wifi.h $(NETDEV_DEPS) tassert.h
-	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -DHOST_WIFI_RELEASE_INLINE -pthread -DDUNEOS_WIFI_MIN_FREE_INTERNAL=44144 -DDUNEOS_WIFI_MIN_LARGEST_BLOCK=12288 -Istubs -I$(KINC) \
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE $(RELEASE_FAKE_DEF) -pthread -DDUNEOS_WIFI_MIN_FREE_INTERNAL=44144 -DDUNEOS_WIFI_MIN_LARGEST_BLOCK=12288 -Istubs -I$(KINC) \
 	    -I$(KSRC)/drivers/net \
 	    test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
-	    $(KSRC)/drivers/net/wifi_ap_netif.c $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) -o $@
+	    $(KSRC)/drivers/net/wifi_ap_netif.c $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) $(RELEASE_FAKE_OBJ) -o $@
 
-# BALA-NET-01: the same driver without HOST_WIFI_RELEASE_INLINE, so the release runs in its own task.
+# BALA-NET-01: the same driver, the release running in its own (real) task.
 test_wifi_release: test_wifi_release.c test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c \
                $(KSRC)/drivers/net/wifi_netif.c $(KSRC)/drivers/net/wifi_netif.h \
                $(KSRC)/drivers/net/wifi_ap_netif.c $(KSRC)/drivers/net/wifi_ap_netif.h \
@@ -1268,12 +1281,12 @@ test_wifi_release: test_wifi_release.c test_drv_wifi.c $(KSRC)/drivers/net/drv_w
 test_wifi_ap: test_wifi_ap.c $(KSRC)/drivers/net/drv_wifi.c \
               $(KSRC)/drivers/net/wifi_netif.c $(KSRC)/drivers/net/wifi_netif.h \
               $(KSRC)/drivers/net/wifi_ap_netif.c $(KSRC)/drivers/net/wifi_ap_netif.h \
-              $(OSAL_NOMEM_OBJ) $(KINC)/duneos/hal_wifi.h $(KINC)/duneos/hal_lwip.h \
+              $(OSAL_NOMEM_OBJ) $(RELEASE_FAKE_OBJ) $(KINC)/duneos/hal_wifi.h $(KINC)/duneos/hal_lwip.h \
               $(KINC)/duneos/wifi.h $(NETDEV_DEPS) tassert.h
-	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -DHOST_WIFI_RELEASE_INLINE -pthread -Istubs -I$(KINC) -I$(KSRC)/drivers/net \
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE $(RELEASE_FAKE_DEF) -pthread -Istubs -I$(KINC) -I$(KSRC)/drivers/net \
 	    test_wifi_ap.c $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
 	    $(KSRC)/drivers/net/wifi_ap_netif.c $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c \
-	    $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) -o $@
+	    $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) $(RELEASE_FAKE_OBJ) -o $@
 
 # WIFI-AP-01: the SDK HTTP server's parser and formatter (no socket call), and the passphrase file
 # reader. httpd.c is compiled with HTTPD_PURE_ONLY, so the socket glue is not in this binary.
@@ -1292,13 +1305,13 @@ test_psk_file: test_psk_file.c $(ROOT)/sdk/net/psk_file.c $(ROOT)/sdk/net/includ
 test_wifi_hosted: test_wifi_hosted.c $(ROOT)/arch/xtensa_esp32s3/hal/hal_wifi_hosted.c \
                   $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
                   $(KSRC)/drivers/net/wifi_netif.h $(KSRC)/drivers/net/wifi_ap_netif.c \
-                  $(KSRC)/drivers/net/wifi_ap_netif.h $(OSAL_NOMEM_OBJ) $(KINC)/duneos/hal_wifi.h \
+                  $(KSRC)/drivers/net/wifi_ap_netif.h $(OSAL_NOMEM_OBJ) $(RELEASE_FAKE_OBJ) $(KINC)/duneos/hal_wifi.h \
                   $(KINC)/duneos/hal_lwip.h $(KINC)/duneos/wifi.h $(NETDEV_DEPS) \
                   $(wildcard stubs_hosted/*.h stubs_hosted/*/*.h) tassert.h
-	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -DHOST_WIFI_RELEASE_INLINE -pthread -Istubs_hosted -Istubs -I$(KINC) \
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE $(RELEASE_FAKE_DEF) -pthread -Istubs_hosted -Istubs -I$(KINC) \
 	    -I$(KSRC)/drivers/net test_wifi_hosted.c $(KSRC)/drivers/net/drv_wifi.c \
 	    $(KSRC)/drivers/net/wifi_netif.c $(KSRC)/drivers/net/wifi_ap_netif.c \
-	    $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) -o $@
+	    $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) $(RELEASE_FAKE_OBJ) -o $@
 
 test_osal_sem: test_osal_sem.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
 	$(CC) $(CFLAGS) -pthread -I$(KINC) test_osal_sem.c $(OSAL_SRC) -o $@

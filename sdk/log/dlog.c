@@ -21,7 +21,15 @@
 #include <time.h>
 #include <sys/stat.h>
 
-static int  s_ready;
+/* On the internal flash a write can suspend the cache of both cores for the length of a sector
+ * erase, which a real-time thread in another app feels (BALA-NET-01). The fallback therefore
+ * writes one line per gap and counts what it held back; the SD backend is not limited. */
+#ifndef DLOG_FLASH_MIN_GAP_S
+#define DLOG_FLASH_MIN_GAP_S 30
+#endif
+static int      s_ready;
+static time_t   s_flash_next;
+static unsigned s_flash_held;
 /* Nonzero once dlog_open() found the SD backend; read by dlog_sd() in <duneos/dlog.h>. */
 int dlog_on_sd;
 static char s_app[32];
@@ -39,6 +47,8 @@ int dlog_open(const char *app_name)
     snprintf(s_app,  sizeof(s_app),  "%s", app_name);
     snprintf(s_path, sizeof(s_path), "%s/%s.log", base, app_name);
     s_ready = 1;
+    s_flash_next = 0;
+    s_flash_held = 0;
     return 0;
 }
 
@@ -53,11 +63,23 @@ void dlog(dlog_level_t level, const char *fmt, ...)
     struct timespec ts = { 0, 0 };
     clock_gettime(CLOCK_MONOTONIC, &ts);
 
+    unsigned held = 0;
+    if (!dlog_on_sd) {
+        if (ts.tv_sec < s_flash_next) {
+            s_flash_held++;
+            return;
+        }
+        held = s_flash_held;
+        s_flash_held = 0;
+        s_flash_next = ts.tv_sec + DLOG_FLASH_MIN_GAP_S;
+    }
+
     int n = snprintf(line, sizeof(line), "[%lu.%03lu] %c %s: ",
                      (unsigned long)ts.tv_sec,
                      (unsigned long)(ts.tv_nsec / 1000000),
                      LC[level], s_app);
     if (n < 0) return;                       /* the prefix is at most 52 bytes */
+    if (held) n += snprintf(line + n, sizeof(line) - (size_t)n, "(+%u held back) ", held);
 
     int rem = (int)sizeof(line) - n - 1;     /* leave room for '\n' */
     va_list ap; va_start(ap, fmt);
@@ -75,4 +97,11 @@ void dlog(dlog_level_t level, const char *fmt, ...)
     close(fd);
 }
 
-void dlog_close(void) { s_ready = 0; }
+void dlog_close(void)
+{
+    if (s_ready && !dlog_on_sd && s_flash_held) {
+        s_flash_next = 0;
+        dlog(DLOG_INFO, "closed");
+    }
+    s_ready = 0;
+}

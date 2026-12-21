@@ -1124,6 +1124,31 @@ static void test_a_raw_user_keeps_the_radio_through_an_administrative_down(void)
     reap_everyone();
 }
 
+extern int host_release_task_starts;
+extern int host_release_task_fail;
+
+static void test_the_release_runs_in_its_task_and_in_the_caller_when_the_task_cannot_start(void)
+{
+    reap_everyone();
+    fresh_ap();
+    CHECK_INT(duneos_wifi_init(), 0);
+    int deinits = g.deinit_calls, starts = host_release_task_starts;
+    reap_everyone();
+    CHECK(host_release_task_starts > starts);
+    CHECK_INT(g.deinit_calls, deinits + 1);
+    CHECK(!duneos_wifi_release_busy());
+
+    host_release_task_fail = 1;
+    starts = host_release_task_starts;
+    CHECK_INT(duneos_wifi_init(), 0);
+    deinits = g.deinit_calls;
+    reap_everyone();
+    host_release_task_fail = 0;
+    CHECK_INT(host_release_task_starts, starts);
+    CHECK_INT(g.deinit_calls, deinits + 1);
+    CHECK(!duneos_wifi_release_busy());
+}
+
 static void test_a_radio_that_cannot_be_released_stays_up_and_says_so_once(void)
 {
     reap_everyone();
@@ -1173,6 +1198,7 @@ int main(void)
     test_ifconfig_down_frees_the_radio_and_blocks_connects_until_up();
     test_ap0_down_stops_an_access_point_its_owner_started();
     test_a_raw_user_keeps_the_radio_through_an_administrative_down();
+    test_the_release_runs_in_its_task_and_in_the_caller_when_the_task_cannot_start();
     test_a_radio_that_cannot_be_released_stays_up_and_says_so_once();
     return t_report("test_wifi_ap");
 }

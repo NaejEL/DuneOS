@@ -40,7 +40,7 @@ STRUCT_FIELDS = {
                   "tm_wday", "tm_yday", "tm_isdst"),
     "struct dirent": ("d_ino", "d_type", "d_name"),
     # The fields libdune writes and the kernel reads back (POSIX-03).
-    "pthread_attr_t": ("is_initialized", "stacksize", "detachstate"),
+    "pthread_attr_t": ("is_initialized", "stacksize", "schedparam", "detachstate"),
     "pthread_mutexattr_t": ("is_initialized", "type"),
     "pthread_condattr_t": ("is_initialized", "clock"),
     "pthread_rwlockattr_t": ("is_initialized",),

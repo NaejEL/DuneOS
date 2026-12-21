@@ -259,7 +259,7 @@ Everything beyond POSIX lives in `<duneos/libdune.h>`:
   route fixed-size messages through the destination app's mailbox. No shared
   memory.
 - **Supervisor** — `duneos_supervisor_launch`, `_running_count`,
-  `_wait_for_completion`, `_list_slots`, `_list_mem`, `_restart_by_name`,
+  `_wait_for_completion`, `_list_slots`, `_list_mem`, `_thread_place_get`, `_restart_by_name`,
   `_chain`. Prefer `duneos_supervisor_wait_for_completion(target)` over polling
   `running_count` in a `usleep` loop — the former blocks on a semaphore instead
   of busy-waiting.

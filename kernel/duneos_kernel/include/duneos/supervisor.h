@@ -407,6 +407,11 @@ typedef struct {
 /* Fill out[] with up to count per-app memory snapshots; returns entries filled. */
 int duneos_supervisor_list_mem(duneos_proc_mem_t *out, int count);
 
+/* Where the named app's last placed pthread runs: its effective priority (0: the default) and
+ * core (-1: no affinity; always -1 on a single-core chip). 0, -ENOENT when no running slot has
+ * that name, -EINVAL for a NULL argument. Additive (ABI 17); `ps` prints it. */
+int duneos_supervisor_thread_place_get(const char *name, int *prio, int *core);
+
 /*
  * Navigation-stack handoff (ADR 031). The calling app registers child_path as
  * its successor and then exits (duneos_exit): the supervisor frees the caller,

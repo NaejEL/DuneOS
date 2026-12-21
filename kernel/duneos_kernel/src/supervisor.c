@@ -46,6 +46,9 @@
 #include "duneos/stdout_relay.h"
 #include "duneos/thread_place.h"
 #include "duneos/app_logline.h"
+#ifdef CONFIG_DUNEOS_HEAP_REGION_DUMP
+#include "duneos/heap_blocks_probe.h"
+#endif
 #include "duneos/spawn_core.h"
 #include "duneos/fs_perm.h"
 #include "duneos/klog.h"
@@ -393,6 +396,9 @@ typedef struct app_slot {
 
     /* Phase 20: crash recovery — set by exception/overflow/WDT handlers */
     bool                crashed;    /* prevents double-post from WDT on already-killed slot */
+    /* Where the app's last placed pthread runs (0 / -1: the default), for `ps`. */
+    uint8_t             thr_prio;
+    int8_t              thr_core;
     uint32_t            exc_cause;  /* Xtensa EXCCAUSE at crash */
     uint32_t            exc_pc;     /* PC at crash */
 
@@ -752,6 +758,8 @@ static void app_task_entry(void *arg)
 
     klog_d(TAG, "starting '%s'", slot->name);
     slot->crashed = false;
+    slot->thr_prio = 0;
+    slot->thr_core = -1;
     env_install(slot);
     s_loader_ops.run(slot->app);
     /* app_main returned without calling duneos_exit — treat as exit(0).
@@ -1112,7 +1120,10 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
                                  duneos_stack_stash_t *keep, duneos_child_t *child);
 static void slot_borrow_cappool(app_slot_t *slot, const char *who);
 static void child_stdout_route(void *task, const char *data, size_t len);
-static void logline_emit(void *tag, const char *line);
+static void logline_emit(void *tag, const char *line)
+{
+    klog_i((const char *)tag, "%s", line);
+}
 static ssize_t child_stdin_read(void *task, void *buf, size_t len);
 
 /* RAM-03: the supervisor's stack has never been measured (LEG-37). The peak is
@@ -1287,6 +1298,13 @@ static void supervisor_task(void *arg)
 
 #ifdef CONFIG_DUNEOS_DRV_WIFI
         duneos_wifi_ap_reap(reaped_pid);
+#endif
+#ifdef CONFIG_DUNEOS_HEAP_REGION_DUMP
+        {
+            char label[8 + DUNEOS_APP_NAME_MAX];
+            snprintf(label, sizeof(label), "reap:%s", name);
+            duneos_heap_blocks_log(label, false);
+        }
 #endif
 
         for (int i = 0; i < n_gone; i++) {
@@ -2316,7 +2334,13 @@ int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
                                                              (int)osal_core_count())
                                        : (duneos_thread_place_t){ 0, -1 };
     bool placed = (place.prio > 0 || place.core >= 0) && osal_thread_place_next(place.prio, place.core) == 0;
-    if (placed) klog_i(TAG, "'%s' thread: priority %d, core %d", name, place.prio, place.core);
+    if (placed) {
+        app_slot_t *me = slot_by_name(name);
+        if (me) {
+            me->thr_prio = (uint8_t)place.prio;
+            me->thr_core = (int8_t)place.core;
+        }
+    }
     int rc = pthread_create(t, attr, owned_thread_entry, o);
     if (placed) osal_thread_place_clear();
     if (rc != 0) {
@@ -2555,6 +2579,19 @@ int duneos_supervisor_list_slots(duneos_slot_info_t *out, int count)
     return n;
 }
 
+int duneos_supervisor_thread_place_get(const char *name, int *prio, int *core)
+{
+    if (!name || !prio || !core) return -EINVAL;
+    osal_mutex_lock(s_lock);
+    app_slot_t *s = slot_by_name(name);
+    if (s) {
+        *prio = s->thr_prio;
+        *core = s->thr_core;
+    }
+    osal_mutex_unlock(s_lock);
+    return s ? 0 : -ENOENT;
+}
+
 int duneos_supervisor_list_mem(duneos_proc_mem_t *out, int count)
 {
     if (!out || count <= 0) return 0;
@@ -2635,12 +2672,9 @@ static void write_all(int fd, const char *data, size_t len)
 /* Where a spawned child's default stdout goes (POSIX-05, Q4): where its
  * parent's goes — a file the parent's own actions chose, else the relay or
  * pipe of the nearest ancestor the shell reads. The chain is held by
- * references, so the ancestor's block outlives the write. */
-static void logline_emit(void *tag, const char *line)
-{
-    klog_i((const char *)tag, "%s", line);
-}
-
+ * references, so the ancestor's block outlives the write. An app launched with
+ * no parent to read it (init service, `run -b`) has no record: its lines go to
+ * klog, one record per line. */
 static void child_stdout_route(void *task, const char *data, size_t len)
 {
     app_slot_t     *slot = slot_by_task_unsafe(task);
@@ -2685,6 +2719,7 @@ int duneos_supervisor_child_stdio(int *fd, bool is_write)
     app_slot_t     *slot = slot_by_task_unsafe(osal_task_current());
     duneos_child_t *c    = slot ? slot->child : NULL;
     child_ext_t    *x    = c ? c->ext : NULL;
+    if (is_write) *fd = duneos_logline_write_fd(*fd, slot != NULL, c != NULL);
     if (!x || !x->stdio_live) return 0;
 
     int m = x->smap[*fd];

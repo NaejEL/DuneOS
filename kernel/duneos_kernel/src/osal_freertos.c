@@ -574,6 +574,8 @@ int osal_thread_place_next(int prio, int core)
     return esp_pthread_set_cfg(&cfg) == ESP_OK ? 0 : -ENOMEM;
 }
 
+/* esp_pthread_set_cfg refuses NULL and updates the block it already made: the default config is
+ * what a task with no block gets, so this restores the behaviour without a second allocation. */
 void osal_thread_place_clear(void)
 {
     esp_pthread_cfg_t cfg = esp_pthread_get_default_config();

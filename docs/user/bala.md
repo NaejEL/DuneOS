@@ -82,8 +82,13 @@ put the phone or PC on the network the board is already on (start WiFi first, fo
 `run -b wifi_daemon` and `iw join <ssid>`, or let the board host its own).
 
 1. Start the remote. The screen shows a line like `http://192.168.1.23/?k=7QXM2P4Z`, and the
-   same line is printed once on the console. `--port <n>` serves on another port; the URL
-   then carries `:<n>`.
+   same line is printed once on the console. When bala runs in the background
+   (`run -b bala --remote`) the line is in the kernel log instead: read it with `klog`. `--port <n>`
+   serves on another port; the URL then carries `:<n>`. On a board hosting its own network with
+   another web server on port 80 (the `ap_smoke` test app, for instance), bala's listen fails with
+   `remote: port 80 in use`: start it with `--port 8080`. Every state the row shows (the address,
+   `remote: port <n> in use`, `remote: no entropy`, an error name) is also printed, so a background
+   run reports it in `klog` too.
 2. Open that URL on the phone or PC. The page has a drive pad, a stop button, the tricks
    (turn right or left 90 or 180 degrees, spin, a step forward or back) and the robot's tilt,
    mode and battery.

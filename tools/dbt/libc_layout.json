@@ -33,6 +33,7 @@
   "offsets": {
    "pthread_attr_t_detachstate": 28,
    "pthread_attr_t_is_initialized": 0,
+   "pthread_attr_t_schedparam": 24,
    "pthread_attr_t_stacksize": 8,
    "pthread_condattr_t_clock": 4,
    "pthread_condattr_t_is_initialized": 0,
@@ -444,6 +445,7 @@
   "offsets": {
    "pthread_attr_t_detachstate": 28,
    "pthread_attr_t_is_initialized": 0,
+   "pthread_attr_t_schedparam": 24,
    "pthread_attr_t_stacksize": 8,
    "pthread_condattr_t_clock": 4,
    "pthread_condattr_t_is_initialized": 0,

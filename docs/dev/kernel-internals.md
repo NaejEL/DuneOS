@@ -172,6 +172,31 @@ linked TCB. Deleting a *suspended* task from the supervisor is synchronous and
 closes that window. If `app_main()` returns without calling `duneos_exit()`, the
 wrapper treats it as `duneos_exit(0)`.
 
+### Where an app's threads run
+
+`pthread_create` honours the app's `pthread_attr_t` for the stack size, the detach state and, since
+the placement rule, `attr.schedparam.sched_priority`. The value is a request, read by
+`duneos_thread_place()` (`duneos/thread_place.h`, host-tested): its low 8 bits are a FreeRTOS
+priority (0 keeps the default of 5) and `DUNEOS_SCHED_CORE(n)` OR-ed in pins the thread to core
+`n`. The kernel lowers the priority to a ceiling two below `osal_max_priority()`, so an app thread
+is never at or above the WiFi task, and drops a core request on a chip with one core or when `n` is
+out of range. The effective priority and core are logged once, at the thread's creation, as
+`'<app>' thread: priority <p>, core <c>`; `ps` lists slots, not threads. The request goes through the
+OSAL (`osal_thread_place_next`, one `pthread_create` of the calling task); a backend with no such
+control accepts it and does nothing. An app sets the field directly on its own `pthread_attr_t`
+(`apps/user/bala/bala_run.c`); its offset is in `tools/dbt/libc_layout.json`, so a change of either
+libc layout fails `dbt libc-layout`.
+
+### Background output
+
+An app started with no parent to read it (an init service or `run -b`) has its stdout and stderr
+written to the kernel log: `child_stdout_route` finds no relay and feeds the app's slot to a line
+assembler (`duneos/app_logline.h`, host-tested). One record per line, tagged with the app's name;
+CR and LF end a line, an empty line makes no record, a line over 120 bytes is cut and marked `...`,
+a partial line at exit is flushed as one record. The assembler is a 124-byte block taken on the
+first write and returned at the reap, so an app that prints nothing costs nothing. A foreground
+child and a `&` job keep their own routing.
+
 ### Captured vs spawned ([ADR 016](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/016-captured-app-exit.md))
 
 The lifecycle above is **spawned** mode — the app gets its own task and slot,
@@ -193,9 +218,11 @@ a run only switches the sink, and fds the app leaves open are closed when it end
 (ADR 016 addendum).
 `/dev/shellpipe` forwards a write to the sink only when the writing task is the one
 that set the sink (ADR 032 addendum): fd 1 is global, so a spawned or
-background app writes the same device, and its bytes are dropped (the full length is
-still reported) instead of landing in the shell's current command, except a
-foreground child's, which the supervisor relays to its parent. The shell's
+background app writes the same device, and its bytes never land in the shell's current
+command (the full length is still reported): a foreground child's are relayed by the
+supervisor to its parent, and an app with no child record (an init service, `run -b`)
+has its stdout and stderr (fd 2 is mapped onto fd 1) assembled into one klog record per
+line, tagged with its name. The shell's
 `run` starts a foreground child like a `/bin` command; `run -b` launches spawned,
 without waiting (a lone trailing `&` is the same launch), and `/bin/sh` starts the children of a job, which the shell hands it with the line.
 

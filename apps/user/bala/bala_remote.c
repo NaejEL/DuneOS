@@ -114,11 +114,10 @@ static void clear_err(bala_remote_t *r)
 }
 
 /* What the screen's remote row says goes to stdout too: a background bala has no screen to read. */
-static void say_row(bala_remote_t *r)
+__attribute__((noinline)) static void say_row(bala_remote_t *r)
 {
-    char row[64], line[80];
-    snprintf(line, sizeof(line), "bala: %s", bala_remote_row(r, row, sizeof(row)));
-    r->ops->out(r->ops->ctx, line);
+    char row[64];
+    r->ops->out(r->ops->ctx, bala_remote_row(r, row, sizeof(row)));
 }
 
 static void log_off(bala_remote_t *r, const char *reason)

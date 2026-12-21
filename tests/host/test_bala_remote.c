@@ -192,7 +192,7 @@ static void test_listen_errors(void)
     CHECK_INT(F.listens, 1);
     CHECK_STR(bala_remote_row(&R, row, sizeof(row)), "remote: port 8080 in use");
     CHECK_INT(F.nouts, 1);
-    CHECK_STR(F.outs[0], "bala: remote: port 8080 in use");
+    CHECK_STR(F.outs[0], "remote: port 8080 in use");
 
     F.now += 1000;
     bala_remote_tick(&R);
@@ -206,7 +206,7 @@ static void test_listen_errors(void)
     F.now += 2500;
     bala_remote_tick(&R);
     CHECK_INT(F.nouts, 2);
-    CHECK_STR(F.outs[1], "bala: remote: ENOMEM");
+    CHECK_STR(F.outs[1], "remote: ENOMEM");
     F.listen_rc = 0;
     F.now += 2500;
     bala_remote_tick(&R);
@@ -230,7 +230,7 @@ static void test_no_entropy(void)
     CHECK_INT(bala_remote_code(&R), 0);
     CHECK_STR(bala_remote_row(&R, row, sizeof(row)), "remote: no entropy");
     CHECK_INT(F.nouts, 1);
-    CHECK_STR(F.outs[0], "bala: remote: no entropy");
+    CHECK_STR(F.outs[0], "remote: no entropy");
     add_addr("wlan0", IP(192, 168, 1, 20));
     bala_remote_tick(&R);
     CHECK_INT(F.listens, 0);

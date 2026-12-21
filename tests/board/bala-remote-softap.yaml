@@ -1,0 +1,56 @@
+# bala's web remote on the M5Stack Core's own soft-AP (`m5stack-core-netram`, headless), motors off:
+#   python3 tools/dbt.py shell script tests/board/bala-remote-softap.yaml --usb /dev/ttyUSB0
+# ap_smoke serves port 80 of the soft-AP, so bala listens on 8080 beside it. A background app's stdout is
+# in klog: the URL and the token are read from there, and the station side (a CardPuter joined to
+# `net-ram-m5`) runs `test_bala_remote --host 192.168.4.1 --port 8080 --token <token> --pattern status
+# --seconds 120`. No step turns the motors on (tools/dbt/tests/test_bala_board_scripts.py).
+description: Start the open soft-AP net-ram-m5, run bala --remote --port 8080 beside it and read its URL from klog.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 30
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: run -b ap_smoke net-ram-m5 --open
+    status: 0
+  - kind: sleep
+    seconds: 20
+  - kind: run
+    command: run -b bala --remote --port 8080
+    status: 0
+  - kind: sleep
+    seconds: 30
+  - kind: run
+    command: klog
+    status: 0
+    expect:
+      - 'bala: remote http://\d+\.\d+\.\d+\.\d+:8080/\?k=[2-9A-HJKMNP-Zr]{8}'
+  - kind: run
+    command: free
+    status: 0
+  - kind: sleep
+    seconds: 130
+  - kind: run
+    command: cat /tmp/bala.txt
+    status: 0
+    expect:
+      - 'motors=off'
+      - 'remote=on'
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: stop bala
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: kill ap_smoke
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'soft-AP refused|ENOMEM|backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: bala-remote-softap-klog.txt

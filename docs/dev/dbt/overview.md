@@ -160,6 +160,26 @@ accepts `--port`, `--baud` and `--no-build`. Full detail is on the
 | `img convert <in> <out>` | Convert a PNG/JPEG to DuneOS `.dr` (RGB565) format | `--resize WxH`, `--background R,G,B`, `--alpha keep` (write a `.dr` with an alpha plane) |
 | `img splash <out>` | Render the procedural DuneOS splash art (output format follows the extension) | `--size WxH`, `--scale N`, `--also-dr` |
 
+## Ports and boards
+
+- An explicit `--port` that the system lists keeps its record, so a USB-UART bridge (CP210x, CH34x,
+  FTDI: the plain ESP32 boards) gets its EN pulse before a `dbt shell run|script` session;
+  `--no-reset` opts out. `--usb <path>` also accepts one such bridge on that USB port, and refuses two
+  candidates on one path, naming both.
+- `dbt flash kernel` and `dbt system flash` with neither `--port` nor `--usb` identify the board on the
+  resolved port, by the `board:` line of `/board.info` read through the running shell, else by
+  esptool's chip type against the board's `idf_target.txt`. They refuse, naming both boards, when it is
+  not the profile's board or `.duneos_board`, and refuse when it cannot be identified and several
+  Espressif or bridge devices are attached. An explicit `--port` or `--usb` still flashes, after a chip
+  check.
+- `tools/netref/netref.py` takes a running DuneOS CDC to download mode before it writes, then waits
+  (30 s at most) for the port to leave and come back on the same USB location instead of a fixed
+  sleep.
+- `dbt ram-ledger itemize` reads the transcripts of `tests/board/net_ram_idle.yaml` and a build's
+  `sdkconfig.h` and prints the five itemisation rows (`tmp_files`, `task_stacks`,
+  `iram_displaced_dram`, `heap_overhead`, `unattributed`), the last one being the exact remainder of
+  the gap between the stock and the DuneOS idle free RAM.
+
 ## The `setup` wizard
 
 `python tools/dbt.py setup` is an interactive three-step wizard:

@@ -25,3 +25,7 @@ void duneos_logline_push(duneos_logline_t *l, const char *data, size_t len,
                          duneos_logline_emit_fn emit, void *ctx);
 /* The app has ended: a partial line is one more record. */
 void duneos_logline_flush(duneos_logline_t *l, duneos_logline_emit_fn emit, void *ctx);
+
+/* The fd a write by an app's own task lands on: stderr of an app launched with no parent to read
+ * it (no child record) goes where its stdout goes, so both reach klog. Anything else is unchanged. */
+int duneos_logline_write_fd(int fd, int has_slot, int has_child);

@@ -20,7 +20,7 @@ ADR 016 rejected "always spawn" for lack of stack and RAM. The measurements abov
 - `duneos_child_wait(pid, &code, sink, ctx, timeout_ms)`: calls `sink` on the caller's task with what the child wrote, and returns 0 with the code only once the child is fully reaped (task deleted, data pool unloaded, heap or pool returned, fds closed). It sleeps on a semaphore the child's writes and its reap give: no polling of the running count. `-ETIMEDOUT` lets the shell watch the console between waits.
 - `duneos_child_stop(pid)`: a forced stop of the caller's own child (Ctrl-C), code 130. A stop by name (`kill`, `stop`) gives 143 and leaves no stopped record; a child whose parent slot is reaped is stopped.
 
-**Child stdout**: a write to `/dev/shellpipe` by the child's task is relayed through a bounded buffer (512 B, `stdout_relay.c`) that `duneos_child_wait` drains; the child blocks while it is full and its parent lives, and is dropped once the parent is gone. A pthread of the child has no slot and is dropped. `fd 2` stays unrouted.
+**Child stdout**: a write to `/dev/shellpipe` by the child's task is relayed through a bounded buffer (512 B, `stdout_relay.c`) that `duneos_child_wait` drains; the child blocks while it is full and its parent lives, and is dropped once the parent is gone. A pthread of the child has no slot and is dropped. A foreground child's `fd 2` stays unrouted; an app with no child record has its `fd 2` mapped onto fd 1 (addendum below).
 
 **Streaming pipelines.** A pipeline of two to four stages, each a plain `/bin` command (decided on the raw text, before any expansion can run something), with `<` only on the first and `>` only on the last stage, runs its stages together. Each upstream stage is spawned with `pipe_out`: its stdout fills a pipe buffer instead of its parent's relay. Every later stage, a middle one included, is spawned with `upstream` and the shell appends `/dev/shellpipe` as its input file (`shell_stream_stage_input`; board run 2 found a middle stage reading fd 0 for want of it). `duneos_bin_args()` opens that argument, a serial `/tmp/.pipe*` scratch, or a `<` file (`DUNEOS_STDIN_MARK` + path) on a descriptor of its own (`STDIN_FILENO` names it in a bin; never `dup2` onto fd 0, the fd table is global and another stage or the shell reads it: board run 3 lost the data of every stage but one that way) and drops it from `argv`, so a bin reads stdin and prints no file name; `ls` lists one entry per line so line tools see entries. Reading it: a read of that device by the stage's task is served from the buffer (`child_stdin_read`), blocking until a byte or the end of the stream, which comes when the writer is reaped. Once the reader is reaped the writer's output is dropped. The shell waits for the last stage, then reaps the others. Anything else (a builtin stage, a command word with `$` or quotes, a redirection in the middle, more than four stages) keeps the serial `/tmp` path. `&`, `jobs`, `wait` and subshells came with SCRIPT-04 (addendum below). An endless producer whose reader exited runs until Ctrl-C (no SIGPIPE).
 
@@ -100,6 +100,18 @@ The interpreter runs in `/bin/sh` ([074](074-script-interpreter-is-a-bin.md)), o
 
 A job is the same set of children a foreground pipeline spawns, kept in a small heap table instead of being waited for: `cmd &` returns after the spawn, and every later wait `sh` does (a foreground command, `wait`) polls each live job stage with `duneos_child_wait(pid, ..., 0)`, which drains the relay into the console and reaps an ended child. A job's output is therefore shown only while `sh` waits, and `sh` waits for every job before it exits. Jobs share `sh`'s `DUNEOS_CHILD_PER_PARENT` budget of 6 with a foreground pipeline: three jobs plus four stages is 7, so the limit is three jobs and a fourth foreground stage can still see `-EBUSY`. A job is stopped with `sh` when its slot is reaped. `sh` borrows the 8 KiB captured pool, so its children's allocations fall to the kernel heap while it runs. The runner's own trailing `&` on one simple command is the detached launch of `run -b`, as before.
 
+
+## Addendum - a background app's output is in the kernel log (BALA-NET-01)
+
+An app launched through `duneos_supervisor_launch` with no child record (an init service, `run -b`)
+used to have its stdout dropped by `child_stdout_route`, so `bala --remote` run in the background
+never showed its address. Its stdout and stderr now become klog records, one per line, tagged with the
+app name (`duneos/app_logline.h`): CR and LF end a line, an empty line makes none, a line past 120
+bytes is cut and marked, a partial line is flushed at the reap. The assembler is a 124-byte internal
+block made by the app's first write and freed at the reap: a silent app costs nothing, a chatty one
+124 B while it runs. The ring is small, so a chatty app pushes older lines out; redirection of a
+background app to a file is not offered (a tmpfs chunk is 2048 B on the M5 Core). A foreground child
+and a `&` job keep the routing above.
 
 ## Addendum - the exit log of a relaying child, and what a `kill` leaves behind (2026-12-19)
 
