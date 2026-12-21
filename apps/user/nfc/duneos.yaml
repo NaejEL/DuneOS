@@ -1,0 +1,43 @@
+name: nfc
+icon: nfc
+version: "0.1.0"
+required_abi_version: 1
+permissions: 877          # GPIO | SPI | I2C | FS_READ | FS_WRITE | INPUT | FB
+# Spawned mode: its own task, so the card poll never holds the shell's. The
+# card model is one static 4.7 KiB block; the .nfc text is streamed, never held.
+# FS_READ also carries `run nfc probe`, which reads its argument off /tmp.
+heap_size: 16384
+# Reads ISO14443-A cards with a PN532 (NTAG and Ultralight, MIFARE Classic by
+# key dictionary, ISO14443-4A), saves them as Flipper .nfc files under
+# /sd/nfc, lists, renames and deletes the saved ones, clones a saved Classic
+# dump onto a magic Gen1a or Gen2 card, and serves a saved NDEF message as a
+# Type 4 tag. GPIO drives the PN532 reset line high. Side-loaded with `dbt deploy`, in no profile; a board
+# without a PN532 skips it at build time by capability.
+requires:
+  nfc: pn532
+capabilities:
+  - display
+  - nfc
+sources:
+  - $SDK/nfc/nfc_card.c
+  - $SDK/nfc/nfc_file.c
+  - $SDK/nfc/nfc_dict.c
+  - $SDK/nfc/nfc_ndef.c
+  - $SDK/nfc/nfc_names.c
+  - $SDK/nfc/nfc_reader.c
+  - $SDK/nfc/nfc_write.c
+  - $SDK/nfc/nfc_emulate.c
+  - $SDK/nfc/nfc_probe.c
+  - $SDK/display/gfx.c
+  - $SDK/input/libinput.c
+  - $SDK/input/libinput_fd.c
+  - $SDK/ui/ui.c
+  - $SDK/ui/ui_themes.c
+  - $SDK/ui/ui_pager.c
+  - $SDK/ui/ui_text_entry.c
+  - $SDK/ui/ui_vkbd.c
+  - $SDK/ui/ui_vkbd_draw.c
+  - $SDK/ui/ui_action_menu.c
+  - $SDK/ui/ui_action_menu_draw.c
+category: nfc
+description: "Reads NFC cards with a PN532, saves Flipper .nfc files, clones Classic dumps, emulates NDEF tags."

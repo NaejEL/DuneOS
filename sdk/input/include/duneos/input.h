@@ -29,7 +29,7 @@
  * i2cscope (INPUT-03b: hex prompts through ui_text_entry and the vkbd), snake
  * and tetris through sdk/game (INPUT-03c, which reversed the "2-D control
  * is not expressible as intents" ruling and set alt_latch_off), plus settings,
- * subghz_scan and test_requires_psram, which were written on intents. wifi
+ * subghz and test_requires_psram, which were written on intents. wifi
  * shows the full pattern: every action it has is reachable by intents alone;
  * what a keyboard does with a letter (r/d/f), a board without
  * one does through INPUT_INTENT_MENU and the action menu in

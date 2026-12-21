@@ -11,6 +11,7 @@
 #include <stdlib.h>
 #include <stdbool.h>
 #include <ctype.h>
+#include <stdio.h>
 
 #ifdef DUNEOS_HAVE_RECOVERY_PIN
 #include "duneos/hal_gpio.h"
@@ -308,13 +309,20 @@ static pending_entry_t   s_pending[INIT_MAX_PENDING];
 static int               s_pending_count = 0;
 static osal_mutex_t      s_pending_lock = NULL;
 
+static void on_service_exit(const char *name, int code);
+
 static void launch_one(const duneos_service_desc_t *s)
 {
     klog_i(TAG, "starting service '%s' (restart=%d)",
            s->path, (int)s->restart);
     int err = duneos_supervisor_launch_policy(s->path, s->restart);
-    if (err != 0)
+    if (err != 0) {
         klog_e(TAG, "failed to start '%s': %s", s->path, strerror(-err));
+        /* A predecessor that never started never exits: release what waits on it. */
+        char base[DUNEOS_APP_NAME_MAX];
+        app_name_from_path(s->path, base, sizeof(base));
+        on_service_exit(base, err);
+    }
     /* No meminfo dump here: this runs in the init task on the boot path, and a
      * fault here is silent (console comes up after init) and boot-loops. Read
      * the memory picture interactively with `free` instead — it runs in its own
@@ -403,17 +411,19 @@ int duneos_init_run(const duneos_init_config_t *cfg)
         }
     }
 
-    /* First pass: classify each service into immediate vs deferred.
-     * A service with `after: X` is deferred iff X is in cfg AND X eventually
-     * exits (i.e. restart != always). Otherwise we log and launch at boot. */
+    /* Classify every service before launching any. A predecessor such as splash
+     * can exit before this task has launched the rest of the list; the pending
+     * entries and the exit observer must already be in place by then or the
+     * exit is missed and its dependents never start. A service with `after: X`
+     * is deferred iff X is in cfg AND X eventually exits (restart != always).
+     * Otherwise we log and launch at boot. */
+    bool immediate[DUNEOS_MAX_SERVICES] = { false };
     s_pending_count = 0;
-    int scheduled = 0;
-    for (int i = 0; i < cfg->count; i++) {
+    for (int i = 0; i < cfg->count && i < DUNEOS_MAX_SERVICES; i++) {
         const duneos_service_desc_t *s = &cfg->services[i];
 
         if (s->after[0] == '\0') {
-            launch_one(s);
-            scheduled++;
+            immediate[i] = true;
             continue;
         }
 
@@ -421,23 +431,20 @@ int duneos_init_run(const duneos_init_config_t *cfg)
         if (!pred) {
             klog_w(TAG, "'%s' after '%s' but predecessor not in init.yaml — launching immediately",
                    s->path, s->after);
-            launch_one(s);
-            scheduled++;
+            immediate[i] = true;
             continue;
         }
         if (pred->restart == DUNEOS_RESTART_ALWAYS) {
             klog_w(TAG, "'%s' after '%s' but predecessor has restart:always (never exits) — launching immediately",
                    s->path, s->after);
-            launch_one(s);
-            scheduled++;
+            immediate[i] = true;
             continue;
         }
 
         if (s_pending_count >= INIT_MAX_PENDING) {
             klog_w(TAG, "'%s' deferred but pending list full — launching immediately",
                    s->path);
-            launch_one(s);
-            scheduled++;
+            immediate[i] = true;
             continue;
         }
 
@@ -448,12 +455,15 @@ int duneos_init_run(const duneos_init_config_t *cfg)
         p->launched = false;
         klog_i(TAG, "service '%s' deferred until '%s' exits",
                s->path, s->after);
-        scheduled++;
     }
 
-    /* Register the observer only if we actually have deferred services. */
-    if (s_pending_count > 0) {
-        duneos_supervisor_set_exit_observer(on_service_exit);
+    if (s_pending_count > 0) duneos_supervisor_set_exit_observer(on_service_exit);
+
+    int scheduled = s_pending_count;
+    for (int i = 0; i < cfg->count && i < DUNEOS_MAX_SERVICES; i++) {
+        if (!immediate[i]) continue;
+        launch_one(&cfg->services[i]);
+        scheduled++;
     }
 
     return scheduled;

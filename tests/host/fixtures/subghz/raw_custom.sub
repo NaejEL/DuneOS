@@ -1,0 +1,8 @@
+Filetype: Flipper SubGhz RAW File
+Version: 1
+Frequency: 315000000
+Preset: FuriHalSubGhzPresetCustom
+Custom_preset_module: CC1101
+Custom_preset_data: 02 0D 03 47 08 32 0B 06 10 17 12 30 11 32 15 04 00 00 00 12 0E 34 60 C5 C1 C0
+Protocol: RAW
+RAW_Data: 300 -310 295 -305 600 -590 310 -2000

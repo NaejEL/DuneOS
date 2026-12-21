@@ -10,9 +10,11 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "duneos/led_ring.h"
+
 /* Must equal `version:` in duneos.yaml — test_settings_model reads the manifest
  * and fails when they part, since an app has no handle on its own manifest. */
-#define SM_APP_VERSION  "0.4.0"
+#define SM_APP_VERSION  "0.5.0"
 
 enum {
     SM_ABOUT = 0,
@@ -26,6 +28,7 @@ enum {
     SM_BATTERY,
     SM_NETWORK,
     SM_INPUT,
+    SM_LEDRING,
     SM_TIME,
     SM_RESTART,
     SM_PANEL_COUNT,
@@ -46,6 +49,7 @@ typedef struct {
     bool wifi_app;      /* wifi.dap found in a scan dir   */
     bool backlight_dimmable;  /* /dev/backlight0 opens and reports dimming */
     bool sdctl;         /* /dev/sdctl exists              */
+    bool led_ring;      /* _board.h declares a ring       */
     sm_fact_t battery_fact;   /* board.info battery:      */
     sm_fact_t sd_fact;        /* board.info sd_slot:      */
     sm_fact_t wifi_fact;      /* board.info wifi:         */
@@ -112,9 +116,7 @@ void sm_sd_fail_msg(const char *action, int err, const char *err_text,
 
 /* The format confirmation's title: "29.7 GiB: erases everything". */
 void sm_sd_format_title(uint64_t card_bytes, char *out, int cap);
-/* The Theme panel's rows: the system themes in ui_theme_def_at() order. */
-int         sm_theme_count(void);
-const char *sm_theme_name(int index);
+/* The Theme panel's rows: the system themes of /share/themes.bin, in file order. */
 int         sm_theme_index(const char *name);   /* -1 when it names none */
 
 /* Row text: "* name" when `active` names row `index`, "  name" otherwise. */
@@ -187,3 +189,16 @@ void sm_fmt_utc(int64_t epoch, char *out, int cap);
 /* First visible row of a `visible`-row window over `count` rows that keeps
  * `sel` in view, moving the previous `top` as little as possible. */
 int sm_window_top(int sel, int top, int count, int visible);
+
+/* The LED ring panel (LED-RING-01): one row per setting, VALIDATE steps the row to its
+ * next value. The ambient effect row is there only while the mode is ambient. */
+enum { SM_LR_ON = 0, SM_LR_MODE, SM_LR_PALETTE, SM_LR_LEVEL, SM_LR_FX, SM_LR_ROWS };
+
+/* Fills out[SM_LR_ROWS] with the visible row ids, in order; returns how many. */
+int  sm_lr_rows(const led_ring_cfg_t *cfg, int *out);
+/* "mode: comet" style row text. */
+void sm_lr_row(int row, const led_ring_cfg_t *cfg, char *out, int cap);
+/* The row's value moved on to its next one, wrapping. */
+void sm_lr_step(int row, led_ring_cfg_t *cfg);
+/* The pref the row stores in and the value to store. */
+const char *sm_lr_pref(int row, const led_ring_cfg_t *cfg, char *val, int cap);

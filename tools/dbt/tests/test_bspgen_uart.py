@@ -83,7 +83,7 @@ def test_cardputer_board_yaml_declares_radar_uart():
     assert uarts[1]["tx_pin"] == 2
     assert uarts[1]["rx_pin"] == 1
     assert uarts[1]["default_baud"] == 256000
-    assert "i2c" not in board
+    assert uarts[1]["pin_group"] == "grove"
 
 
 # ---------------------------------------------------------------------------

@@ -99,3 +99,70 @@ i2s}`) is keyed on the speaker's bus and links nothing; boardgen gives the app
   a use (two sounds at once) nothing in the tree has.
 - **Allocating the ring at boot** — the budget would be paid by every app on
   every boot, whether or not anything plays.
+
+## Addendum 2026-12-19: boards with a codec behind the port (PORT-P4-09)
+
+The Guition JC4880P443C has no bare I2S amplifier: an ES8311 codec sits on the
+port, an NS4150 class-D amplifier behind its DAC, and the on-board microphone
+feeds the codec's ADC. `/dev/dsp` stays the one interface; its reach grows.
+
+- **Declared in `board.yaml`.** `audio.speaker` gains `mclk_pin` and `pa_pin`
+  (`pa_active: high|low`), `audio.mic` may be `type: codec` with a `din_pin`
+  (it takes the speaker's clocks), and `audio.codec` names the chip
+  (`es8311`), its `i2c_id` (the kernel I2C stack is single-bus: 0) and its
+  7-bit `addr`. bspgen refuses a codec on a bus the board does not declare,
+  an address outside 0x08..0x77, an unknown chip, a codec-backed mic without a
+  codec or with clock pins of its own, a PDM mic with `din_pin`, an `mclk_pin`
+  or `pa_pin` without a codec, and any of these pins another section owns. It
+  emits the MCLK, PA (and polarity), DIN, codec chip, bus and address defines
+  and `CONFIG_DUNEOS_DRV_I2S_CODEC=y` only for a board that declares them; the
+  two Xtensa boards' generated files do not change by one byte.
+- **The kernel programs the codec.** Register sequences are a pure unit
+  (`lib/es8311`), written from Espressif's esp_codec_dev ES8311 driver (the
+  `coeff_div` rows with MCLK = 256 x rate, slave mode, MCLK from the pin,
+  16-bit I2S on both serial ports) and held to it by a host test. `open()`
+  programs the path for the direction, reads every register back (a mismatch
+  fails the open with `EIO` and names the register) and `SNDCTL_DSP_SPEED`
+  reprograms the dividers. At registration the driver reads 0xFD/0xFE/0xFF once
+  over the kernel I2C bus and logs `es8311 on i2c-0 0x18: id 83 11, rev xx`;
+  with no answer the node is still registered and `open()` returns `ENODEV`.
+  Nothing is allocated at boot.
+- **Rates (Q4).** With MCLK = 256 x rate every rate of 8000..48000 uses the same
+  dividers; only the DAC oversampling changes (0x20 up to 16 kHz, 0x10 above).
+  Every rate is therefore accepted as asked and written back unchanged, as on
+  the other boards.
+- **The power amplifier** (`pa_pin`) follows the clock: low at registration and
+  after every stream, high only after the first `write()` of a stream (the
+  clock runs and the DAC is unmuted), low before a reset, a rate change or a
+  close stops the clock. Capture never raises it. The sequencing is a pure
+  state machine (`pcm_codec.c`), host-tested. `CONFIG_DUNEOS_AUDIO_PA_HOLD_OFF`
+  (default n, set by no profile and by no bspgen output) keeps the line low and
+  logs `pa: would raise` / `pa: would drop` instead, for bench runs that must
+  make no sound.
+- **Capture.** On a board whose mic is behind the codec `open(O_RDONLY)` creates
+  the RX direction on the same port (DIN from `mic.din_pin`, BCLK, WS and MCLK
+  from the speaker's pins) and programs the ADC path; `read()` blocks and
+  returns at most one DMA ring of S16_LE. Access modes:
+
+  | Mode | Codec board | PDM or no-mic board |
+  | --- | --- | --- |
+  | `O_WRONLY` | playback | playback |
+  | `O_RDONLY` | capture | `EINVAL` |
+  | `O_RDWR` | `EINVAL` | `EINVAL` |
+
+  One opener at a time still holds: a second `open()` of any mode gets `EBUSY`;
+  `write()` on a capture fd and `read()` on a playback fd get `EBADF`.
+  `DUNEOS_PERM_AUDIO` now covers capture. Full-duplex waits for a mixer and an
+  echo-cancelling use.
+- **Evidence.** On close the HAL logs the TX starvation count of a playback
+  stream or the RX overflow count of a capture stream.
+- **Gains.** There is no mixer, so the codec unit fixes them: DAC volume
+  register 0xA8 (-11.5 dB; 0xBF is 0 dB), ADC volume 0xBF (0 dB), PGA 30 dB and
+  ADC scale 24 dB, the values esp_codec_dev leaves after open, judged on the
+  board.
+- **Why PDM capture stays out.** The CardPuter and T-Embed microphones are PDM
+  and the CardPuter's mic clock shares G43 with the speaker's word select; their
+  capture remains the open item named in the first part of this ADR.
+- **Deviation.** Userspace can still reach the codec's address through
+  `/dev/i2c-0` while the kernel owns it: no claim mechanism exists, and the
+  headless test app reads the registers that way.

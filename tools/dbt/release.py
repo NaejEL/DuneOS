@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Callable
 
 from .builddir import kernel_build_dir
+from . import firmware
 from .constants import DUNEOS_ROOT, MANIFEST_SECTION
 
 ABI_HEADER = DUNEOS_ROOT / "kernel" / "duneos_kernel" / "include" / "duneos" / "abi.h"
@@ -331,6 +332,20 @@ def catalogue_entry(app: AppCandidate, board: str, data: bytes) -> dict:
     return entry
 
 
+def companion_entries(board: dict, root: Path | None = None) -> list[dict]:
+    """The companion images a board's release carries, for its catalogue: what each is, its
+    hash and licence and the host components it pairs with. [] for a board with none."""
+    from . import board_facts
+    if not board_facts.has_companions(board):
+        return []
+    catalogue = firmware.load_catalogue(root)
+    return [{"id": e["id"], "chip": e["chip"], "version": e["version"], "sha256": e["sha256"],
+             "size": e["size"], "licence": e["licence"],
+             "host_components": dict(e.get("host_components") or {}),
+             "file": f"lib/firmware/{firmware.image_name(e)}"}
+            for e in firmware.board_images(board, catalogue)]
+
+
 def index_markdown(entries: list[dict], board: str, version: str) -> str:
     lines = [f"# DuneOS {version} apps for {board}", "",
              "| App | Version | Category | Description | File |",
@@ -380,8 +395,8 @@ def stage_assets(artifacts: Path, dest: Path, boards: list[str],
 def package_release(out_board_dir: Path, board: str, version: str,
                     idf_target: str, image: bytes,
                     catalogue: list[AppCandidate],
-                    stage_sd: Callable[[Path, Callable[[Path], None]], None] | None = None
-                    ) -> list[Path]:
+                    stage_sd: Callable[[Path, Callable[[Path], None]], None] | None = None,
+                    companions: list[dict] | None = None) -> list[Path]:
     """Write the release files under out_board_dir; returns them, SHA256SUMS last.
     `stage_sd(stage, stage_apps)` builds the SD tree the zip carries."""
     manifest = web_tools_manifest(board, version, idf_target)
@@ -413,10 +428,13 @@ def package_release(out_board_dir: Path, board: str, version: str,
         data = app.dap.read_bytes()
         entries.append(catalogue_entry(app, board, data))
         put(apps_dir / f"{app.name}.dap", data)
-    put(apps_dir / "index.json",
-        (json.dumps({"version": version, "board": board, "apps": entries},
-                    indent=2) + "\n").encode())
+    index = {"version": version, "board": board, "apps": entries}
+    if companions:
+        index["companions"] = companions
+    put(apps_dir / "index.json", (json.dumps(index, indent=2) + "\n").encode())
     put(apps_dir / "index.md", index_markdown(entries, board, version).encode())
+    if companions:
+        put(out_board_dir / "NOTICE", (DUNEOS_ROOT / "NOTICE").read_bytes())
 
     def stage_apps(stage: Path) -> None:
         shutil.copytree(apps_dir, stage / "apps", dirs_exist_ok=True)
@@ -525,6 +543,16 @@ def make_steps() -> Steps:
                  partitions_csv=partitions_csv, stage_sd=flashimg.stage_sd_tree)
 
 
+def trace_build_error(cache_text: str) -> str | None:
+    match = re.search(r"^DUNEOS_WIFI_BLOB_TRACE_BUILT(?::\w+)?=(\S*)\s*$", cache_text, re.M)
+    if match and match.group(1).upper() in ("ON", "1", "TRUE", "YES", "Y"):
+        return ("the kernel build is configured with DUNEOS_WIFI_BLOB_TRACE: it wraps the "
+                "NVS and esp_event calls and must not ship; reconfigure without the "
+                "variable (remove DUNEOS_WIFI_BLOB_TRACE from the environment and "
+                "delete the build directory's CMakeCache.txt) and release again")
+    return None
+
+
 def run_release(profile: dict, tag: str | None, out_dir: Path, steps: Steps,
                 abi_text: str, changelog_text: str) -> Path:
     version = check_release(tag, abi_text, changelog_text)
@@ -534,6 +562,11 @@ def run_release(profile: dict, tag: str | None, out_dir: Path, steps: Steps,
         raise ReleaseError(f"profile '{profile['name']}' fails `dbt system check`")
 
     build_dir = steps.build_firmware()
+    cache = build_dir / "CMakeCache.txt"
+    if cache.is_file():
+        error = trace_build_error(cache.read_text(errors="replace"))
+        if error:
+            raise ReleaseError(error)
     built = steps.build_apps(profile)
     sysbin = steps.build_sysbin(profile)
 
@@ -554,8 +587,13 @@ def run_release(profile: dict, tag: str | None, out_dir: Path, steps: Steps,
     if steps.stage_sd is not None:
         def stage_sd(stage, stage_apps):
             steps.stage_sd(profile, stage, stage_apps)
+    from .capabilities import load_board_yaml
+    try:
+        companions = companion_entries(load_board_yaml(DUNEOS_ROOT, board))
+    except (OSError, SystemExit):
+        companions = []
     files = package_release(out_board_dir, board, version,
-                            steps.idf_target(board), image, catalogue, stage_sd)
+                            steps.idf_target(board), image, catalogue, stage_sd, companions)
     for path in files:
         print(f"  {path.relative_to(out_dir).as_posix():<60} {path.stat().st_size} B")
     return out_board_dir

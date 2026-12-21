@@ -82,6 +82,7 @@ static uint32_t dev_node_perm(const char *node)
 
     if (numbered(node, len, "gpiochip"))   return DUNEOS_PERM_GPIO;
     if (numbered(node, len, "lirc"))       return DUNEOS_PERM_GPIO;
+    if (numbered(node, len, "ledstrip"))   return DUNEOS_PERM_GPIO;
     if (numbered(node, len, "i2c-"))       return DUNEOS_PERM_I2C;
     if (spidev_node(node, len))            return DUNEOS_PERM_SPI;
     /* "uart" alone is ESP-IDF's "/dev/uart" mount ("/dev/uart/<N>"), and
@@ -102,6 +103,9 @@ static uint32_t dev_node_perm(const char *node)
     /* SETTINGS-05: reading the card's state is FS_READ; the actions ask for
      * FS_WRITE themselves, at call time (drv_sdctl.c). */
     if (named(node, len, "sdctl"))         return DUNEOS_PERM_FS_READ;
+#ifdef CONFIG_DUNEOS_DRV_COMPANION
+    if (numbered(node, len, "companion"))  return DUNEOS_PERM_FIRMWARE;
+#endif
     if (named(node, len, "null") || named(node, len, "zero") ||
         named(node, len, "klog") || named(node, len, "shellpipe") ||
         named(node, len, "logic0"))        return 0;
@@ -177,6 +181,7 @@ static const struct { uint32_t bit; const char *name; } s_perm_names[] = {
     { DUNEOS_PERM_NET_RAW,  "NET_RAW" },
     { DUNEOS_PERM_AUDIO,    "AUDIO" },
     { DUNEOS_PERM_TIME,     "TIME" },
+    { DUNEOS_PERM_NET_ADMIN, "NET_ADMIN" },
 };
 
 static size_t append(char *out, size_t outsz, size_t at, const char *s)

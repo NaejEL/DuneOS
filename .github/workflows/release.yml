@@ -41,8 +41,19 @@ jobs:
       matrix: ${{ fromJSON(needs.check.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
+      - name: Fetch submodules (retry)
+        run: |
+          git config --global --add safe.directory '*'
+          # A timed-out attempt can leave a submodule cloned but not checked out, which the
+          # next update then skips: wipe partial state before each retry and accept only a
+          # tree where every submodule is at its recorded commit.
+          for i in 1 2 3; do
+            if git submodule update --init --recursive --depth 1 --jobs 4 \
+               && ! git submodule status --recursive | grep -q '^[-+U]'; then exit 0; fi
+            echo "retry $i"; git submodule deinit -f --all >/dev/null 2>&1 || true
+            rm -rf .git/modules; sleep 20
+          done
+          exit 1
 
       # `--tag` is interpolated, not read from the environment, but only runs
       # after `check` accepted it: a tag that is not v<MAJOR.MINOR.PATCH> never

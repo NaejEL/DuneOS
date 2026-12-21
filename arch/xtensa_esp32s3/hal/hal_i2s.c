@@ -8,6 +8,7 @@
 #include "driver/i2s_std.h"
 #include "esp_err.h"
 #include "esp_heap_caps.h"
+#include "board_config.h"
 
 #include <errno.h>
 #include <stdbool.h>
@@ -30,6 +31,21 @@ static bool              s_broken;
 static uint32_t          s_desc_num;
 static uint32_t          s_frame_num;
 
+#ifdef DUNEOS_AUDIO_CODEC_ES8311
+/* A board with a codec behind the port: MCLK out, and a capture direction on
+ * the same pins. Every line of it is compiled out of a board that has none. */
+static bool              s_open_capture;
+static bool              s_is_rx;
+static volatile uint32_t s_overflows;
+
+static bool on_queue_overflow(i2s_chan_handle_t h, i2s_event_data_t *ev, void *arg)
+{
+    (void)h; (void)ev; (void)arg;
+    s_overflows++;
+    return false;
+}
+#endif
+
 static int errno_of(esp_err_t err)
 {
     switch (err) {
@@ -49,6 +65,11 @@ static size_t buf_bytes(uint32_t channels)
 
 static i2s_std_slot_config_t slot_cfg(uint32_t channels)
 {
+#ifdef DUNEOS_AUDIO_CODEC_ES8311
+    /* The codec drives both slots on capture and the controller delivers both, so a
+     * mono read is the left slot taken out of a stereo stream. */
+    if (s_is_rx) channels = 2;
+#endif
     i2s_std_slot_config_t slot = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(
         I2S_DATA_BIT_WIDTH_16BIT,
         channels == 1 ? I2S_SLOT_MODE_MONO : I2S_SLOT_MODE_STEREO);
@@ -67,6 +88,10 @@ int duneos_hal_i2s_open(const duneos_hal_i2s_config_t *cfg)
 {
     if (s_tx) return -EBUSY;
     if (cfg->channels < 1 || cfg->channels > 2) return -EINVAL;
+#ifdef DUNEOS_AUDIO_CODEC_ES8311
+    const bool capture = s_open_capture;
+    s_open_capture = false;
+#endif
 
     s_desc_num  = cfg->dma_desc_num;
     s_frame_num = cfg->dma_frame_num;
@@ -85,13 +110,21 @@ int duneos_hal_i2s_open(const duneos_hal_i2s_config_t *cfg)
     chan.dma_desc_num  = cfg->dma_desc_num;
     chan.dma_frame_num = cfg->dma_frame_num;
     chan.auto_clear    = true;
+#ifdef DUNEOS_AUDIO_CODEC_ES8311
+    esp_err_t err = capture ? i2s_new_channel(&chan, NULL, &s_tx)
+                            : i2s_new_channel(&chan, &s_tx, NULL);
+#else
     esp_err_t err = i2s_new_channel(&chan, &s_tx, NULL);
+#endif
     if (err != ESP_OK) {
         s_tx = NULL;
         klog_e(TAG, "i2s_new_channel: %s", esp_err_to_name(err));
         return errno_of(err);
     }
 
+#ifdef DUNEOS_AUDIO_CODEC_ES8311
+    s_is_rx = capture;
+#endif
     i2s_std_config_t std = {
         .clk_cfg  = I2S_STD_CLK_DEFAULT_CONFIG(cfg->rate_hz),
         .slot_cfg = slot_cfg(cfg->channels),
@@ -103,6 +136,13 @@ int duneos_hal_i2s_open(const duneos_hal_i2s_config_t *cfg)
             .din  = I2S_GPIO_UNUSED,
         },
     };
+#ifdef DUNEOS_AUDIO_CODEC_ES8311
+    std.gpio_cfg.mclk = (gpio_num_t)DUNEOS_AUDIO_MCLK_PIN;
+    if (capture) {
+        std.gpio_cfg.dout = I2S_GPIO_UNUSED;
+        std.gpio_cfg.din  = (gpio_num_t)DUNEOS_AUDIO_DIN_PIN;
+    }
+#endif
     err = i2s_channel_init_std_mode(s_tx, &std);
     if (err != ESP_OK) {
         klog_e(TAG, "i2s_channel_init_std_mode: %s", esp_err_to_name(err));
@@ -114,6 +154,16 @@ int duneos_hal_i2s_open(const duneos_hal_i2s_config_t *cfg)
     s_rate     = cfg->rate_hz;
     s_running  = false;
     s_broken   = false;
+#ifdef DUNEOS_AUDIO_CODEC_ES8311
+    s_is_rx     = capture;
+    s_overflows = 0;
+    const i2s_event_callbacks_t cbs = {
+        .on_send_q_ovf = on_queue_overflow,
+        .on_recv_q_ovf = on_queue_overflow,
+    };
+    if (i2s_channel_register_event_callback(s_tx, &cbs, NULL) != ESP_OK)
+        klog_w(TAG, "no overflow counter");
+#endif
 
     size_t after = heap_caps_get_free_size(INTERNAL_CAPS);
     klog_i(TAG, "open: %u B internal held (budget %u B)",
@@ -166,6 +216,9 @@ int duneos_hal_i2s_set_format(uint32_t rate_hz, uint32_t channels)
 int duneos_hal_i2s_write(const void *buf, size_t len)
 {
     if (!s_tx) return -EBADF;
+#ifdef DUNEOS_AUDIO_CODEC_ES8311
+    if (s_is_rx) return -EBADF;
+#endif
     if (s_broken) return -EIO;
     size_t ring = duneos_hal_i2s_ring_bytes();
     if (len > ring) len = ring;
@@ -183,6 +236,9 @@ int duneos_hal_i2s_write(const void *buf, size_t len)
 int duneos_hal_i2s_drain(void)
 {
     if (!s_tx || !s_running) return 0;
+#ifdef DUNEOS_AUDIO_CODEC_ES8311
+    if (s_is_rx) return 0;
+#endif
     if (s_broken) return -EIO;
     /* ESP-IDF has no "played out" event a writer can wait on. A ring of
      * silence plus one buffer cannot be queued until every buffer holding
@@ -217,6 +273,11 @@ int duneos_hal_i2s_close(void)
     s_tx       = NULL;
     s_channels = 0;
     s_broken   = false;
+#ifdef DUNEOS_AUDIO_CODEC_ES8311
+    klog_i(TAG, "close: %u %s", (unsigned)s_overflows,
+           s_is_rx ? "RX overflows" : "TX starvation events");
+    s_is_rx = false;
+#endif
     return 0;
 }
 
@@ -224,3 +285,51 @@ size_t duneos_hal_i2s_ring_bytes(void)
 {
     return s_tx && !s_broken ? (size_t)s_desc_num * buf_bytes(s_channels) : 0;
 }
+
+#ifdef DUNEOS_AUDIO_CODEC_ES8311
+int duneos_hal_i2s_open_capture(const duneos_hal_i2s_config_t *cfg)
+{
+    s_open_capture = true;
+    int rc = duneos_hal_i2s_open(cfg);
+    s_open_capture = false;
+    return rc;
+}
+
+int duneos_hal_i2s_start(void)
+{
+    if (!s_tx) return -EBADF;
+    if (s_broken) return -EIO;
+    if (s_running) return 0;
+    esp_err_t err = i2s_channel_enable(s_tx);
+    if (err != ESP_OK) return errno_of(err);
+    s_running = true;
+    return 0;
+}
+
+int duneos_hal_i2s_read(void *buf, size_t len)
+{
+    if (!s_tx || !s_is_rx) return -EBADF;
+    if (s_broken) return -EIO;
+    size_t ring = duneos_hal_i2s_ring_bytes();
+    if (len > ring) len = ring;
+    int rc = duneos_hal_i2s_start();
+    if (rc < 0) return rc;
+    if (s_channels == 2) {
+        size_t done = 0;
+        esp_err_t err = i2s_channel_read(s_tx, buf, len & ~(size_t)3, &done, WRITE_TIMEOUT_MS);
+        if (done > 0) return (int)done;
+        return errno_of(err);
+    }
+    int16_t pair[256];
+    int16_t *out = buf;
+    size_t frames = len / sizeof(int16_t);
+    if (frames > 128) frames = 128;
+    size_t done = 0;
+    esp_err_t err = i2s_channel_read(s_tx, pair, frames * 2 * sizeof(int16_t), &done,
+                                     WRITE_TIMEOUT_MS);
+    size_t got = done / (2 * sizeof(int16_t));
+    for (size_t i = 0; i < got; i++) out[i] = pair[2 * i];
+    if (got > 0) return (int)(got * sizeof(int16_t));
+    return errno_of(err);
+}
+#endif

@@ -24,7 +24,7 @@ Delivered when: the WiFi board run (AC11) passes on the CardPuter and the T-Embe
 - **What N3 already confined.** `wifi_netif.c` has no `esp_*` call (comments only). `hal_wifi.c` is the only user of `esp_wifi_internal_*`.
 - **The other DuneOS blob user.** `drv_raw80211.c` includes `esp_wifi.h`, calls `esp_wifi_get_mode` and `esp_wifi_80211_tx` (`:60, :73`), and overrides the blob's weak `ieee80211_raw_frame_sanity_check` (`:36`), which relies on `-Wl,-zmuldefs` (`kernel/duneos_kernel/CMakeLists.txt:337`).
 - `diag/ble_probe.c` also includes `esp_wifi` (diagnostic, off by default).
-- **The port.** The P4 has no radio. The Guition JC4880P433C pairs it with an ESP32-C6 (`ROADMAP.md:2150`), and `project/port-inventory.md` marks `hal_wifi.c` "port: esp_hosted/companion backend or a stub returning `-ENODEV`". Today a new backend would have to touch `drv_wifi.c` as well. After this spec it only replaces `hal_wifi.c`.
+- **The port.** The P4 has no radio. The Guition JC4880P443C pairs it with an ESP32-C6 (`ROADMAP.md:2150`), and `project/port-inventory.md` marks `hal_wifi.c` "port: esp_hosted/companion backend or a stub returning `-ENODEV`". Today a new backend would have to touch `drv_wifi.c` as well. After this spec it only replaces `hal_wifi.c`.
 
 ## Scope
 

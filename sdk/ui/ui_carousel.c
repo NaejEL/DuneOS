@@ -9,6 +9,7 @@
 #include "duneos/ui_carousel.h"
 #include "duneos/ui_themes.h"
 #include "duneos/image.h"
+#include "duneos/icon_pack.h"
 #include "duneos/input_ioctl.h"
 
 #include <stdint.h>
@@ -45,7 +46,7 @@ static void draw_at(ui_t *ui, const ui_carousel_t *c, int idx,
         return;
     }
     if (path) s_file_opens++;
-    if (path && duneos_image_blit_dr_over(g, x, y, path, ui_theme(ui)->bg) == 0) return;
+    if (path && c->blit_fn(g, x, y, path, ui_theme(ui)->bg) == 0) return;
     draw_placeholder(g, c, idx, x, y, size);
 }
 
@@ -71,6 +72,7 @@ static void draw_badge(gfx_ctx_t *g, int cx, int cy, int size)
 void ui_carousel_init(ui_carousel_t *c, int x, int y, int w, int h)
 {
     memset(c, 0, sizeof(*c));
+    c->blit_fn = duneos_image_blit_dr_over;
     c->x = x; c->y = y; c->w = w; c->h = h;
 }
 
@@ -91,11 +93,14 @@ typedef struct {
 } layout_t;
 
 #define LABEL_GAP 6        /* between the focused icon and its label */
-#define LABEL_H   8
 
 static void layout_of(const ui_carousel_t *c, layout_t *l)
 {
+#ifdef UI_TEXT_SCALE_FIXED_ONE
     ui_icon_sizes(c->h, l->sizes);
+#else
+    ui_icon_sizes_scaled(c->h, c->icon_scale, l->sizes);
+#endif
     l->big    = l->sizes[0];
     l->radius = (c->radius > 0 && c->radius < UI_ICON_SIZES) ? c->radius : UI_ICON_SIZES - 1;
     l->gap    = l->big / 12 + 2;
@@ -171,7 +176,7 @@ void ui_carousel_redraw(ui_t *ui, const ui_carousel_t *c)
     band_of(c, &l, &b);
     paint_bg(ui, c, b.x, b.y, b.w, b.h);
     /* A label with no box leaves the old one under the new: wipe it first. */
-    if (ui_over(ui)) paint_bg(ui, c, c->x, l.cy + l.big / 2 + LABEL_GAP, c->w, LABEL_H);
+    if (ui_over(ui)) paint_bg(ui, c, c->x, l.cy + l.big / 2 + LABEL_GAP, c->w, ui_glyph_h(ui));
     draw_items(ui, c);
 }
 
@@ -191,7 +196,8 @@ int ui_carousel_dirty(const ui_carousel_t *c, int screen_w, int screen_h, int ba
     layout_t l;
     layout_of(c, &l);
     band_of(c, &l, &out[0]);
-    out[1] = (ui_rect_t){ c->x, l.cy + l.big / 2 + LABEL_GAP, c->w, LABEL_H };
+    out[1] = (ui_rect_t){ c->x, l.cy + l.big / 2 + LABEL_GAP, c->w,
+                          GFX_FONT_H * ui_text_scale(ui_short_side(screen_w, screen_h)) };
     return 3;
 }
 
@@ -243,32 +249,38 @@ static bool file_exists(const char *p)
 
 #define SD_ICON_FMT    "/sd/share/icons/%s/%d/%s.dr"
 #define FLASH_ICON_FMT "/share/icons/%s/%d/%s.dr"
+#define PACK_ICON_FMT  "/sd/share/icons/%s/" ICON_PACK_FILE "#%d:%s"
 #define GENERIC_ICON   "application"
 
 /* One candidate per answer, in search order: the cache remembers which one
- * answered so a repaint builds the path without probing the card again. */
+ * answered so a repaint builds the path without probing the card again. A pack
+ * candidate's "path" is a pack reference (<duneos/icon_pack.h>). */
 enum {
-    SRC_SD_NAMED = 0, SRC_FLASH_NAMED, SRC_SD_GENERIC, SRC_FLASH_GENERIC,
-    SRC_FLASH_DEFAULT_GENERIC, SRC_NONE,
+    SRC_PACK_NAMED = 0, SRC_SD_NAMED, SRC_FLASH_NAMED, SRC_PACK_GENERIC, SRC_SD_GENERIC,
+    SRC_FLASH_GENERIC, SRC_FLASH_DEFAULT_GENERIC, SRC_NONE,
 };
 #define CACHE_MISSED 0x80u
 
-static void src_path(unsigned src, const char *theme, const char *icon_name,
+static bool src_path(unsigned src, const char *theme, const char *icon_name,
                      int size, char *out, int outsz)
 {
-    bool named = src == SRC_SD_NAMED || src == SRC_FLASH_NAMED;
-    bool sd = src == SRC_SD_NAMED || src == SRC_SD_GENERIC;
+    bool named = src <= SRC_FLASH_NAMED;
+    const char *name = named ? icon_name : GENERIC_ICON;
     if (src == SRC_FLASH_DEFAULT_GENERIC) theme = UI_THEME_DEFAULT;
-    snprintf(out, outsz, sd ? SD_ICON_FMT : FLASH_ICON_FMT, theme, size,
-             named ? icon_name : GENERIC_ICON);
+    if (src == SRC_PACK_NAMED || src == SRC_PACK_GENERIC)
+        return snprintf(out, outsz, PACK_ICON_FMT, theme, size, name) < outsz;
+    return snprintf(out, outsz, src == SRC_SD_NAMED || src == SRC_SD_GENERIC ?
+                    SD_ICON_FMT : FLASH_ICON_FMT, theme, size, name) < outsz;
 }
 
 static unsigned resolve_src(const char *theme, const char *icon_name, int size,
-                            ui_exists_fn exists, bool want, char *out, int outsz)
+                            ui_exists_fn exists, ui_exists_fn has_pack, bool want,
+                            char *out, int outsz)
 {
-    for (unsigned src = want ? SRC_SD_NAMED : SRC_SD_GENERIC; src < SRC_NONE; src++) {
-        src_path(src, theme, icon_name, size, out, outsz);
-        if (exists(out)) return src;
+    for (unsigned src = want ? SRC_PACK_NAMED : SRC_PACK_GENERIC; src < SRC_NONE; src++) {
+        bool pack = src == SRC_PACK_NAMED || src == SRC_PACK_GENERIC;
+        if (!src_path(src, theme, icon_name, size, out, outsz)) continue;
+        if (pack ? has_pack && has_pack(out) : exists(out)) return src;
     }
     return SRC_NONE;
 }
@@ -285,16 +297,24 @@ bool ui_icon_path_cached(uint8_t *entry, const char *theme, const char *icon_nam
                          int size, char *out, int outsz, ui_exists_fn exists,
                          bool *missed)
 {
+    return ui_icon_path_packed(entry, theme, icon_name, size, out, outsz, exists, NULL,
+                               missed);
+}
+
+bool ui_icon_path_packed(uint8_t *entry, const char *theme, const char *icon_name,
+                         int size, char *out, int outsz, ui_exists_fn exists,
+                         ui_exists_fn has_pack, bool *missed)
+{
     bool want = icon_name && icon_name[0];
     if (*entry == UI_ICON_UNRESOLVED) {
-        unsigned src = resolve_src(theme, icon_name, size, exists, want, out, outsz);
-        *entry = (uint8_t)(src | (want && src >= SRC_SD_GENERIC ? CACHE_MISSED : 0));
+        unsigned src = resolve_src(theme, icon_name, size, exists, has_pack, want, out,
+                                   outsz);
+        *entry = (uint8_t)(src | (want && src >= SRC_PACK_GENERIC ? CACHE_MISSED : 0));
     }
     unsigned src = *entry & ~CACHE_MISSED;
     if (missed) *missed = (*entry & CACHE_MISSED) != 0;
     if (src == SRC_NONE) return false;
-    src_path(src, theme, icon_name, size, out, outsz);
-    return true;
+    return src_path(src, theme, icon_name, size, out, outsz);
 }
 
 bool ui_icon_path(const char *icon_name, int size, char *out, int outsz,
@@ -305,8 +325,8 @@ bool ui_icon_path(const char *icon_name, int size, char *out, int outsz,
 }
 
 bool ui_icon_path_theme(uint8_t *entry, const char *icon_name, int size, char *out,
-                        int outsz, bool *missed)
+                        int outsz, ui_exists_fn has_pack, bool *missed)
 {
-    return ui_icon_path_cached(entry, ui_icon_theme(), icon_name, size, out, outsz,
-                               file_exists, missed);
+    return ui_icon_path_packed(entry, ui_icon_theme(), icon_name, size, out, outsz,
+                               file_exists, has_pack, missed);
 }

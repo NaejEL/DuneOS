@@ -1,0 +1,9 @@
+# DuneOS /init.yaml for m5stack-core
+# Services that start at boot, even without an SD card.
+services:
+  - path: /bin/uart_shell.dap
+    restart: always
+  - path: /bin/battery_daemon.dap
+    restart: always
+  - path: /bin/launcher.dap
+    restart: always

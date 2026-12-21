@@ -1,0 +1,52 @@
+# Peer board for the station points of tests/board/net_ram_baseline.yaml (headless):
+#   python3 tools/dbt.py shell script tests/board/net_ram_peer.yaml --usb <port of the OTHER board>
+# It offers the open network `net-ram-peer` for the first board to join, then, in the first board's
+# 60 s window with `ap_smoke net-ram-test --open` up, joins that one with `iw join --temp`: nothing is
+# saved and no secret is involved. It fetches nothing beyond a few pings, and leaves.
+description: Offer the open peer AP, join the open test AP of the other board, ping its gateway, read free, and leave.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: run -b wifi_daemon
+    status: 0
+  - kind: run
+    command: run -b ap_smoke net-ram-peer --open
+    status: 0
+  - kind: sleep
+    seconds: 120
+  - kind: run
+    command: iw scan
+    status: 0
+    timeout: 30
+  - kind: run
+    command: iw join --temp net-ram-test
+    status: 0
+    timeout: 60
+  - kind: sleep
+    seconds: 10
+  - kind: run
+    command: ifconfig
+    status: 0
+  - kind: run
+    command: ping 192.168.4.1 5
+    status: 0
+    timeout: 60
+  - kind: run
+    command: free
+    status: 0
+  - kind: sleep
+    seconds: 20
+  - kind: run
+    command: iw disconnect
+    status: 0
+  - kind: run
+    command: kill ap_smoke
+  - kind: run
+    command: stop wifi_daemon
+    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: net-ram-peer-klog.txt

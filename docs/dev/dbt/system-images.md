@@ -28,7 +28,9 @@ sized to the board's `sysbin` partition:
 | `/init.yaml` | rendered from `init_flash` | boot services (see below) |
 | `/init.yaml.safe` | always staged | safe-mode recovery, used only when the board's recovery pin is held |
 | `/share/icons/dune/<size>/application.dr` | `assets/icons/application.svg`, rendered at each carousel size of the board | the only image flash keeps: the generic app icon in the default theme (ADR 023) |
+| `/share/themes.bin` | `sdk/ui/include/duneos/ui_themes_table.h`, one fixed-size record per theme behind a version header | staged on every image of a board that declares a display; each app reads only the active theme's record, and without the file apps fall back to the navy palette |
 | `/etc/…` | `boards/<board>/etc/` text files, copied verbatim | per-board runtime config; images (PNG, `.dr`) are **not** staged, they go to the SD |
+| `/share/<app>/…` | the `data:` of each app in `apps_flash` that the profile does not list in `data_on_sd` | the app's read-only data, found by `duneos_share_path()` after the SD copy; counted in the size gate |
 
 Flash is boot-critical only: the image holds no per-app icon and no splash logo.
 Those are written to the SD card by `dbt system deploy` (next section), and the
@@ -41,14 +43,21 @@ app icon, the procedural mark for the logo — so a card-less boot still works.
 | --- | --- | --- |
 | `/sd/apps/<app>.dap` (or `/sd/bin/`) | each app in `apps_sd` | no icon file travels with it |
 | `/sd/share/icons/<theme>/<size>/<name>.dr` | every theme x displayed size x (category icons, `application`, the manifest `icon:` of each `apps_flash` and `apps_sd` app, from its `icon_svg`) | rendered on the PC by the device's own renderer (`tools/iconproto`), looked up before flash; `iconcache` on the device renders what is missing |
+| `/sd/share/icons/<theme>/icons.pack` | the same images of one theme, every displayed size, in one file | written beside the per-file images by `dbt system deploy` and `dbt release`; the launcher opens it once per redraw (format: `sdk/image/include/duneos/icon_pack.h`) |
+| `/sd/share/<app>/…` | the `data:` of each app in `apps_sd`, and of each flash app in `data_on_sd` | an SD file hides the flash file of the same name; `dbt system deploy` removes the files it recorded for an app that the new deploy no longer ships, and the ones of an app whose data the profile now puts in the sysbin |
 | `/sd/etc/<same relative path as boards/<board>/etc/>` | the board's `etc/` images, PNGs converted to a panel-sized `.dr` | e.g. `/sd/etc/splash/logo.dr`, which `etc/splash/config.yaml` names |
 | `/sd/init.yaml` | `init_sd` | always rewritten |
 
 The assets are written even when `apps_sd` is empty. The launcher resolves an icon
-of the slot's exact size in this order: `/sd/share/icons/<theme>/<size>/<icon>.dr`,
-the same path in flash, then the `application` icon the same way, then a
+of the slot's exact size in this order: the theme's `icons.pack`,
+`/sd/share/icons/<theme>/<size>/<icon>.dr`, the same path in flash, then the `application` icon the same way, then a
 placeholder; a miss starts `iconcache`. The launcher lists the apps of `/bin`,
 `/sd/bin` and `/sd/apps` together, one per display name, the flash copy winning.
+
+The icons, the themes and the wallpapers are shared data under `share/` too, looked up SD first and
+then flash like an app's own files, but they are rendered per board, theme and size rather than
+copied, so they keep their own pipelines and the names `icons`, `wallpapers` and `themes.bin` are
+reserved: no app can be named after one.
 
 `/init.yaml.safe` boots only `usb_shell` so the device always returns to a CDC
 console no matter how broken the regular `init.yaml` is. The kernel consults it
@@ -81,6 +90,9 @@ apps_sd:                           # apps deployed to the SD card
 
 init_sd:                           # rendered to /sd/init.yaml (often empty)
 - { path: /sd/apps/g_shell.dap, restart: always, after: splash }
+
+data_on_sd:                        # optional: flash apps whose data goes to /sd/share/<app>/
+- i2cscope
 ```
 
 | Key | Type | Meaning |
@@ -92,6 +104,7 @@ init_sd:                           # rendered to /sd/init.yaml (often empty)
 | `init_flash` | list of entries | Boot services for `/init.yaml`. |
 | `apps_sd` | list of names | Apps copied to the SD card by `dbt system deploy`. |
 | `init_sd` | list of entries | Boot services for `/sd/init.yaml`. |
+| `data_on_sd` | list of names | Optional. Apps of `apps_flash` whose `data:` goes to `/sd/share/<app>/` instead of the image, for data the app can run without. `dbt system check` refuses a name that is not in `apps_flash`, and the key on a board with `has_sd: false`. |
 
 An **init entry** is a mapping:
 
@@ -202,6 +215,7 @@ each bit maps to the `CONFIG_DUNEOS_DRV_*` that must be `=y` in the board's
 | `DUNEOS_PERM_NET` | `CONFIG_DUNEOS_DRV_WIFI` |
 | `DUNEOS_PERM_INPUT` | `CONFIG_DUNEOS_DRV_INPUT` |
 | `DUNEOS_PERM_FB` | `CONFIG_DUNEOS_DRV_FB` |
+| `DUNEOS_PERM_NET_ADMIN` | `CONFIG_DUNEOS_DRV_WIFI` |
 | `DUNEOS_PERM_NET_RAW` | `CONFIG_DUNEOS_DRV_RAW80211` |
 | `DUNEOS_PERM_FS_READ` / `FS_WRITE` | none — served by VFS core, always present |
 | `DUNEOS_PERM_BATTERY` | none — ADC driver *or* a userspace daemon |
@@ -220,8 +234,8 @@ offending numbers:
 - the staged bytes exceed the partition; or
 - the raw bytes fit but LittleFS block rounding and metadata push it over.
 
-`dbt system size` does not estimate that: it stages the exact tree `flash` would
-(`flashimg._stage`) and packs it into a LittleFS of the same geometry (4096-byte
+`dbt system size` does not estimate that: it stages the exact tree `flash` would, the apps' `data:`
+included (`flashimg._stage`), and packs it into a LittleFS of the same geometry (4096-byte
 blocks, `_create_image`'s), then reports `used/total blocks`. It fails — exit
 code 1 — on overflow, and also when fewer than `SYSBIN_MARGIN_PERCENT` (10 %,
 `tools/dbt/system.py`) of the blocks are free, so a profile never ships with
@@ -232,10 +246,12 @@ builds the union of that board's profiles' apps once (`dbt system build --board
 <board>`), then runs `system size` for each of the board's profiles, failing the
 job if any does.
 
-The partition has no knob in `board.yaml`: to grow it, raise `_SYSBIN_SIZE` in
-`tools/duneos-bspgen.py` and re-run bspgen — but the answer to a profile that no
-longer fits is to move apps to `apps_sd`, not to grow the partition.
-`dbt system size` lists the biggest apps.
+The first answer to a profile that no longer fits is to move apps to `apps_sd`, or an
+app's data to the card with `data_on_sd`. A board that really needs more sets
+`sysbin_size_kb` in its `board.yaml` (a multiple of 4, at least 1024, default 1024), re-runs
+bspgen and flashes the new partition table once; the user data partition shrinks and keeps at
+least 1 MiB. `dbt system size` lists the biggest apps and, below them, each app's data and where
+it goes.
 
 ### What stays in `apps_flash`
 
@@ -369,7 +385,7 @@ addendum) puts a per-app heap pool above 8 KiB in PSRAM on a PSRAM board. The ga
 
 WiFi has two cases, because the launcher is never resident while a child app runs
 ([ADR 031](../../adr/031-navigation-stack-handoff.md) handoff). (a) A profile with `wifi_daemon`
-among its boot services: S1 also gates INTERNAL free (55 KiB) and largest block (16 KiB)
+among its boot services: S1 also gates INTERNAL free (55 KiB, or the board's `wifi_min_free_internal`) and largest block (16 KiB)
 against the floor `duneos_wifi_init()` refuses below (`drv_wifi.c`
 `WIFI_INIT_MIN_FREE_INTERNAL`, `WIFI_INIT_MIN_LARGEST_BLOCK`). The anchor is
 `wifi_baseline` in `ram_budget.yaml`: a boot measured on the board (`internal_free`,
@@ -378,9 +394,15 @@ charged its slot and every pool as if all of it landed in the general heap; for 
 set itself the prediction is the measurement, and the headroom is printed.
 (b) A profile that ships `wifi_daemon` and the launcher: scenario **S3 WiFi up** is the
 launcher loading again, after the user left the wifi app, beside the running `wifi_daemon`
-and WiFi stack. Its capacity is the board's, less `wifi_stack.internal_bytes`, with the
-largest block replaced by `wifi_stack.internal_largest_after`; both are measured fields
-(`free` with WiFi connected) and `null` prints `not measured` and passes.
+and WiFi stack. Its capacity is the board's, less `network.modes.sta.internal_bytes`, with the
+largest block replaced by `network.modes.sta.internal_largest_after`. Each network figure
+carries its source: `measured` (`free` with WiFi connected), `map`, `computed` or `estimate`.
+Network figures may not be `null`; an estimate is charged and the row is labelled
+`(estimate)`. A station-only profile with no `internal_largest_after` keeps the default
+largest-block floor and prints `not measured` for that row. A profile that can bring up the
+access point (an AP app, or a declared `ap` or `apsta` mode) fails the largest-block row as
+`cost unknown` while its board has no `internal_largest_after` for that mode, unless the row is
+an acknowledged shortfall.
 
 ### Acknowledged shortfalls
 

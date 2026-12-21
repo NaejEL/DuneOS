@@ -4,6 +4,7 @@
 
 #include "duneos/meminfo.h"
 #include "duneos/ambient.h"
+#include "free_netmem.h"
 
 extern int esp_get_free_heap_size(void);
 
@@ -27,6 +28,25 @@ static void put_boot_stack(void)
         (unsigned)st.peak, (unsigned)st.total,
         (unsigned)(st.total - st.peak));
     put(b, n);
+}
+
+/* The network ledger the kernel publishes. An absent file means the board has no
+ * network driver: print nothing. */
+static void put_netmem(void)
+{
+    netmem_record_t rec;
+    char b[96];
+    int n;
+
+    if (!free_netmem_load(AMBIENT_NETMEM_PATH, &rec)) return;
+
+    put("--- network ---\r\n", 17);
+    for (unsigned i = 0; i < rec.count; i++) {
+        n = free_netmem_line(b, sizeof(b), &rec.entries[i]);
+        if (n > 0 && n < (int)sizeof(b)) put(b, n);
+    }
+    n = free_netmem_sockets_line(b, sizeof(b), &rec);
+    if (n > 0 && n < (int)sizeof(b)) put(b, n);
 }
 
 void app_main(void)
@@ -63,9 +83,21 @@ void app_main(void)
         "DMA       free %6u  largest %6u\r\n",
         (unsigned)mi.dma_free, (unsigned)mi.dma_largest);
     put(b, n);
+    if (mi.psram_total) {
+        n = snprintf(b, sizeof(b),
+            "PSRAM     total %6u  free %6u  largest %6u\r\n",
+            (unsigned)mi.psram_total, (unsigned)mi.psram_free,
+            (unsigned)mi.psram_largest);
+        put(b, n);
+    }
+    duneos_exec_split_t es = { 0, 0 };
+    duneos_meminfo_exec_split(&es);
     n = snprintf(b, sizeof(b),
-        "exec pool %u / %u used\r\n",
-        (unsigned)mi.exec_pool_used, (unsigned)mi.exec_pool_size);
+        "exec pool %u / %u used  (iram-only %u / %u, dram %u / %u)\r\n",
+        (unsigned)mi.exec_pool_used, (unsigned)mi.exec_pool_size,
+        (unsigned)es.iram_used, (unsigned)es.iram_size,
+        (unsigned)(mi.exec_pool_used - es.iram_used),
+        (unsigned)(mi.exec_pool_size - es.iram_size));
     put(b, n);
 
     /* Consumption breakdown from the boot baselines (if marked):
@@ -76,11 +108,11 @@ void app_main(void)
         n = snprintf(b, sizeof(b),
             "--- consumed by ---\r\n"
             "IDF/startup   %6u\r\n"
-            "DuneOS kernel %6u  (incl %u exec pool)\r\n"
+            "DuneOS kernel %6u  (incl %u exec pool in 8-bit RAM)\r\n"
             "services      %6u  (apps + WiFi)\r\n",
             (unsigned)(mi.internal_total       - mi.internal_entry_free),
             (unsigned)(mi.internal_entry_free  - mi.internal_kernel_free),
-            (unsigned)mi.exec_pool_size,
+            (unsigned)(mi.exec_pool_size - es.iram_size),
             (unsigned)(mi.internal_kernel_free - mi.internal_free));
         put(b, n);
     }
@@ -91,4 +123,5 @@ void app_main(void)
             (unsigned)mi.arena_size);
         put(b, n);
     }
+    put_netmem();
 }

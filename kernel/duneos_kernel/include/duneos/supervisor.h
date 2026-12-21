@@ -65,8 +65,9 @@ typedef const duneos_app_manifest_t *(*duneos_get_manifest_fn_t)(const duneos_ap
 typedef void (*duneos_get_data_pool_fn_t)(const duneos_app_t *app,
                                           uintptr_t *base, size_t *size);
 /* Exec-pool diagnostics (ADR 008): report the app exec pool's used/size so the
- * kernel can surface it without including loader.h. */
-typedef void      (*duneos_exec_pool_stats_fn_t)(size_t *used, size_t *size);
+ * kernel can surface it without including loader.h. With iram set, only the IRAM-only
+ * part of the pool (the plain ESP32; zero elsewhere), the part that holds no 8-bit RAM. */
+typedef void      (*duneos_exec_pool_stats_fn_t)(size_t *used, size_t *size, bool iram);
 
 /* MEM-01: what one load took, for the supervisor's `launch mem:` line. The
  * transient peak is computed from the sizes the loader held at once, not read
@@ -170,6 +171,21 @@ bool duneos_supervisor_captured_active(void);
  * node ADR 047's table does not list (PERM-03). Never sets errno.
  */
 int duneos_supervisor_fs_permit(duneos_fs_op_t op, const char *path, int flags);
+
+/*
+ * The same attribution for one call that needs `perm` bits at call time (the
+ * interface-changing ioctls: DUNEOS_PERM_NET_ADMIN, ADR 079). 0, or -EPERM after
+ * one klog_w line naming the app, `what` and the missing bits. Never sets errno.
+ */
+int duneos_supervisor_perm_permit(uint32_t perm, const char *what);
+
+/*
+ * Who the calling task acts for, the one rule behind fs_permit and perm_permit:
+ * a captured run by its own manifest, an app's slot task by its manifest, a
+ * thread by its creator's. Kernel-internal, not exported. 0 with `perms` and
+ * `name` set, or -ESRCH for a task no app owns (perms 0, name the task's own).
+ */
+int duneos_supervisor_current_owner(uint32_t *perms, const char **name);
 
 /*
  * The loader's captured run, on the task running it (ADR 016, EXIT-01):

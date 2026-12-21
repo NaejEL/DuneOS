@@ -11,6 +11,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import cli, flashimg, system  # noqa: E402
+from dbt import board_record  # noqa: E402
 from dbt import manifest as manifest_mod  # noqa: E402
 
 BOARD = "tb-devkit"
@@ -40,6 +41,7 @@ def test_writers_emit_no_for_yaml_false(monkeypatch, tmp_path):
         app_dir = tmp_path / "apps" / app
         (app_dir / "build").mkdir(parents=True)
         (app_dir / "build" / "app.elf").write_bytes(b"\x7fELF" + b"\0" * 124)
+        board_record.write(app_dir / "build", BOARD)
         entries.append((app_dir, True))
     monkeypatch.setattr(flashimg, "find_apps", lambda: entries)
     monkeypatch.setattr(manifest_mod, "load_manifest",

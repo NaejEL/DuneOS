@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "duneos/klog.h"
 #include "duneos/klog_ring.h"
 #include "tassert.h"
 
@@ -235,8 +236,85 @@ static void test_reader_behind_oldest_is_clamped(void)
     CHECK_INT(n, 8);
 }
 
+static void test_record_level_prefix(void)
+{
+    char level, out[KLOG_REC_TEXT_MAX + 1];
+    CHECK_INT(klog_record_parse("hello\n", 6, &level, out, sizeof out), 5);
+    CHECK_STR(out, "hello");
+    CHECK_INT(level, 'I');
+    const struct { const char *in; char lv; } cases[] = {
+        { "<0>x", 'E' }, { "<3>x", 'E' }, { "<4>x", 'W' },
+        { "<5>x", 'I' }, { "<6>x", 'I' }, { "<7>x", 'D' },
+    };
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        CHECK_INT(klog_record_parse(cases[i].in, 4, &level, out, sizeof out), 1);
+        CHECK_INT(level, cases[i].lv);
+        CHECK_STR(out, "x");
+    }
+    klog_record_parse("<8>x", 4, &level, out, sizeof out);
+    CHECK_STR(out, "<8>x");
+    CHECK_INT(level, 'I');
+    klog_record_parse("<4", 2, &level, out, sizeof out);
+    CHECK_STR(out, "<4");
+}
+
+static void test_record_is_one_line(void)
+{
+    char level, out[KLOG_REC_TEXT_MAX + 1];
+    CHECK_INT(klog_record_parse("a\nb\r\nc\n\n", 8, &level, out, sizeof out), 6);
+    CHECK_STR(out, "a b  c");
+    CHECK_INT(klog_record_parse("\n\n", 2, &level, out, sizeof out), 0);
+    CHECK_INT(klog_record_parse("<4>\n", 4, &level, out, sizeof out), 0);
+    CHECK_INT(klog_record_parse("a\0b", 3, &level, out, sizeof out), 3);
+    CHECK_INT(out[1], ' ');
+    CHECK_INT(klog_record_parse("x", 1, &level, out, 0), 0);
+}
+
+static void test_record_truncation(void)
+{
+    char level, out[KLOG_REC_TEXT_MAX + 1], big[400];
+    memset(big, 'z', sizeof big);
+    CHECK_INT(klog_record_parse(big, sizeof big, &level, out, sizeof out), KLOG_REC_TEXT_MAX);
+    CHECK_INT(strlen(out), KLOG_REC_TEXT_MAX);
+    char small[8];
+    CHECK_INT(klog_record_parse(big, sizeof big, &level, small, sizeof small), 7);
+    CHECK_INT(small[7], 0);
+}
+
+static void test_rate_limit(void)
+{
+    klog_rate_t r = {0};
+    uint32_t dropped = 99;
+    for (unsigned i = 0; i < KLOG_RATE_MAX; i++) {
+        CHECK(klog_rate_admit(&r, 5000 + i, &dropped));
+        CHECK_INT(dropped, 0);
+    }
+    CHECK(!klog_rate_admit(&r, 5500, &dropped));
+    CHECK(!klog_rate_admit(&r, 5999, &dropped));
+    CHECK(!klog_rate_admit(&r, 5999, &dropped));
+    CHECK(klog_rate_admit(&r, 5000 + KLOG_RATE_WINDOW_MS, &dropped));
+    CHECK_INT(dropped, 3);
+    CHECK(klog_rate_admit(&r, 6001, &dropped));
+    CHECK_INT(dropped, 0);
+}
+
+static void test_rate_window_survives_clock_wrap(void)
+{
+    klog_rate_t r = {0};
+    uint32_t dropped;
+    uint32_t t = 0xFFFFFF00u;
+    for (unsigned i = 0; i < KLOG_RATE_MAX; i++) CHECK(klog_rate_admit(&r, t, &dropped));
+    CHECK(!klog_rate_admit(&r, t + 100u, &dropped));
+    CHECK(klog_rate_admit(&r, t + KLOG_RATE_WINDOW_MS, &dropped));
+}
+
 int main(void)
 {
+    test_record_level_prefix();
+    test_record_is_one_line();
+    test_record_truncation();
+    test_rate_limit();
+    test_rate_window_survives_clock_wrap();
     test_zeroed_memory_is_cold();
     test_random_garbage_is_cold();
     test_valid_header_is_warm();

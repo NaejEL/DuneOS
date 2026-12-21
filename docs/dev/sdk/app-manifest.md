@@ -43,7 +43,7 @@ Before an app runs, `duneos_loader` validates the manifest (`loader.c`):
 
 | Check | Rule | On failure |
 | --- | --- | --- |
-| ABI | `required_abi_version <= DUNEOS_ABI_VERSION` (currently **10**) | app rejected |
+| ABI | `required_abi_version <= DUNEOS_ABI_VERSION` (currently **13**) | app rejected |
 | Architecture | `arch` matches the running kernel's ISA, when present | app rejected |
 | Permissions | each kernel symbol's `required_perm` bits ⊆ `permissions` | app rejected (`-EACCES`) |
 
@@ -73,6 +73,7 @@ else is optional with a documented default.
 | `permissions` | int bitmask | `0` | OR of the `DUNEOS_PERM_*` bits the app is granted — [see below](#the-permission-bitmask) |
 | `heap_size` | int (bytes) | `0` | `> 0` gives the app its own heap pool **and its own task** (spawned mode); `0` runs it on the captured pool the shell lends while it is free, else the kernel heap (ADR 059) |
 | `heap_size_psram` | int (bytes) | absent | dbt-only: on a board with `psram_size_mb > 0` the build embeds it as `heap_size`, then drops the field; on any other board `heap_size` stays. A pool above `DUNEOS_POOL_EXTERNAL_MIN` (8,192 B) is placed in PSRAM, and `dbt system size` charges it to PSRAM, not to internal RAM. The launcher uses it for its decoded wallpaper and icon cache |
+| `stack_size_psram` | int (bytes) | absent | dbt-only: on a board with `psram_size_mb > 0` it replaces the `stack_size` override (dbt still takes the larger of it and the computed size); on any other board `stack_size` stays. The resident `usb_shell` uses it: a thin line runner needs 6,656 B where the full interpreter of a board without PSRAM needs 11,264 B |
 | `stack_size` | int (bytes) | computed | task stack; dbt **auto-sizes** this (ADR 029) and the manifest value is only a floor/override |
 | `wdt_timeout_ms` | int (ms) | `0` | per-app software watchdog timeout; `0` disables it. Kick it with `duneos_wdt_reset()` |
 
@@ -112,6 +113,12 @@ the escape hatch for files no capability pulls in — note that `launcher` lists
 `$SDK/input/libinput.c` and friends explicitly because no single capability owns
 them.
 
+The `imu` token needs a `board.yaml` `imu:` block (see
+[Adding a board](../adding-a-board.md)). It links `$SDK/sensor/imu.c` and the chip
+backend `$SDK/sensor/lib<imu.type>.c`, and puts the bus, address and axis map in
+`<duneos/board.h>`. The backend speaks SMBus, so the app also lists
+`$SDK/i2c/smbus.c`. The API is on the [IMU page](imu.md).
+
 ### Launcher & deploy metadata
 
 These travel in the embedded JSON but the **kernel never reads them** — they are
@@ -124,12 +131,33 @@ for `dbt` and the launcher (`libappmeta`).
 | `icon_svg` | string (≤ 2 KB) | — | the app's icon as a restricted SVG, or an `icon.svg` file beside `duneos.yaml` that dbt embeds as this field (both at once is an error). `path`, `circle` and `rect` only, at most 8 shapes, ASCII, a `viewBox`; `fill` is a theme role (`cat`, `fg`, `accent`, `tile`, `border`), never RGB. dbt validates it with the device's parser and renders `/sd/share/icons/<theme>/<size>/<icon>.dr` for every theme and carousel size; `iconcache` renders what is missing on the device ([ADR 023](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/023-app-icon-assets.md)) |
 | `launchable` | bool | `true` | `false` marks a boot asset (splash) or the launcher itself so it is not a menu entry |
 | `requires` | mapping | `{}` | hardware the app needs — warned about, never hidden ([ADR 045](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/045-manifest-requires.md), [below](#the-requires-marker)) |
-| `data` | list of `{src, dst}` | — | app-dir files/dirs copied onto the SD card at `dbt deploy` (e.g. `i2cscope` scenarios → `/sd/i2cscope/`); deploy-time only |
+| `data` | list of `{src, dst?}` | — | the app's read-only data, installed under `share/<app>/`: in the sysbin as `/share/<app>/` for an app in `apps_flash`, on the SD as `/sd/share/<app>/` for an app in `apps_sd` (or one a profile lists in `data_on_sd`). dbt-only: it is not embedded in the binary. [Rules below](#the-data-field) |
 | `opens` | list of extensions | — | file-type associations (e.g. `[".scn"]`); a resolver matches a file to its handler app (ADR 026) |
 
 `validate_manifest()` type-checks `icon`, `icon_svg`, `launchable`, `category` and
 `requires`, and prints a non-fatal `WARNING` for any key it does not recognise —
 so a typo like `stak_size:` is visible without failing the build.
+
+## The `data` field
+
+`data` lists the files an app reads at run time. Each entry is `{src, dst}`:
+
+- `src` is an app-relative path, `$SDK/…` or `$ROOT/…` (resolved and bounded like `sources`).
+  It is a file, a directory (its files, recursively, keeping their relative paths) or a glob.
+  A `src` that matches nothing is an error.
+- `dst` is optional: a relative sub-directory under `share/<app>/` (default: the root of that
+  directory).
+
+dbt installs the files under `share/<app>/`, where `<app>` is the manifest `name`. The profile
+decides the place: the sysbin image for an app in `apps_flash`, the SD card for an app in `apps_sd`
+or for a flash app the profile lists in `data_on_sd`. The app finds a file with
+`duneos_share_path()`: the SD copy first, then flash ([Shipping data with your
+app](../writing-an-app.md#shipping-data-with-your-app)).
+
+These are refused, and the error says what `dst` means now: an absolute `dst`, a `dst` starting
+with `sd/` or containing `..`, a `dst` equal to the app's own name, two entries that produce the
+same file, and a `src` that matches nothing. The names `icons`, `wallpapers` and `themes.bin` are
+used directly under `share/` by the system, so an app cannot be named after one.
 
 ## The permission bitmask
 
@@ -151,6 +179,8 @@ so a typo like `stak_size:` is visible without failing the build.
 | 10 | 1024 | `NET_RAW` | `/dev/raw80211` (frame injection) | `RAW80211` |
 | 11 | 2048 | `AUDIO` | `/dev/dsp` PCM (ADR 049) | `I2S` |
 | 12 | 4096 | `TIME` | `settimeofday` (ADR 053) | — (kernel core) |
+| 13 | 8192 | `FIRMWARE` | `/dev/companion*` (companion chip firmware) | `COMPANION` |
+| 14 | 16384 | `NET_ADMIN` | changing an interface address, a route or a DHCP server (the `SIOC*` writes), checked at call time | `WIFI` |
 
 So `permissions: 869` is `GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB`
 (1+4+32+64+256+512) — the typical graphical app. `permissions: 112` is

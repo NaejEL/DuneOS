@@ -1,0 +1,66 @@
+# NET-RAM-01 per-unit ledger with the probe app (headless). Deploy it first:
+#   cd apps/user/test_netmem && python3 ../../../tools/dbt.py build && python3 ../../../tools/dbt.py deploy <sd target>
+# The board runs this script; its peer runs `run test_netmem sink 5601 400` before it starts. Replace
+# PEER_IP below with the peer's address (`ifconfig` on the peer). Each step prints `netmem:` lines with
+# the internal free, largest and low-water change; copy them into boards/<board>/ram_budget.yaml
+# `network.per_unit` with the commit and the date:
+#   udp_socket, tcp_socket   from the 1, 4 and 8 socket runs (the change per socket)
+#   tcp_connection           from the 1 and 2 connection runs
+#   in_flight                from the 30 s source run: connected-idle free minus the low-water of source-peak
+# The throughput of each direction is the `kBps=` of the source line and of the sink line.
+description: Open 1, 4 and 8 UDP and TCP sockets, hold 1 and 2 connections, and move 30 s of TCP each way.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: run -b wifi_daemon
+    status: 0
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: iw join --temp net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: sleep
+    seconds: 15
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: run test_netmem --peer PEER_IP sockets udp 1
+    timeout: 60
+  - kind: run
+    command: run test_netmem --peer PEER_IP sockets udp 4
+    timeout: 60
+  - kind: run
+    command: run test_netmem --peer PEER_IP sockets udp 8
+    timeout: 60
+  - kind: run
+    command: run test_netmem --peer PEER_IP sockets tcp 1
+    timeout: 60
+  - kind: run
+    command: run test_netmem --peer PEER_IP sockets tcp 4
+    timeout: 60
+  - kind: run
+    command: run test_netmem --peer PEER_IP sockets tcp 8
+    timeout: 60
+  - kind: run
+    command: run test_netmem --peer PEER_IP conns PEER_IP 5601 1 3
+    timeout: 60
+  - kind: run
+    command: run test_netmem --peer PEER_IP conns PEER_IP 5601 2 3
+    timeout: 60
+  - kind: run
+    command: run test_netmem --peer PEER_IP source PEER_IP 5601 30
+    timeout: 90
+  - kind: run
+    command: run test_netmem --peer PEER_IP sink 5601 60
+    timeout: 120
+  - kind: run
+    command: free
+    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: net-ram-units-klog.txt

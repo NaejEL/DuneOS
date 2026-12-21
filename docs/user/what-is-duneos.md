@@ -1,7 +1,7 @@
 # What is DuneOS
 
-DuneOS is a small operating system for ESP32-S3 handheld devices — pocket
-computers like the **M5Stack CardPuter** (a tiny keyboard and a colour screen)
+DuneOS is a small operating system for Espressif microcontroller boards
+(ESP32-S3, ESP32 and ESP32-P4) — pocket computers like the **M5Stack CardPuter** (a tiny keyboard and a colour screen)
 and the **LilyGo T-Embed CC1101** (a rotary wheel, two buttons, and a sub-GHz
 radio). It also runs on boards with no screen at all. It turns a board that
 would normally run one fixed firmware into something closer to a little console:
@@ -66,8 +66,11 @@ DuneOS targets the ESP32-S3 family. The two lead devices are:
 | **M5Stack CardPuter** | Full keyboard, colour TFT screen, native USB, 8 MB flash |
 | **LilyGo T-Embed CC1101** | Rotary wheel + buttons, colour screen, CC1101 sub-GHz radio, battery gauge |
 
-The ESP32-S3-DevKitC serves as a reference/bring-up board, and more boards
-(including Espressif RISC-V parts) are in progress. If your board is supported,
+The ESP32-S3-DevKitC serves as a reference/bring-up board. The **Guition
+JC4880P443C** (an ESP32-P4 with 16 MB flash and 32 MB PSRAM) is supported
+headless only: you get a shell on its USB-Serial/JTAG port and the commands and
+apps that need no touch panel or speaker; the SD card and WiFi (through the board's ESP32-C6 companion chip, scan and join like on the other boards, no access-point mode and no raw frames) are supported. Those parts of
+the board are not driven yet. More boards are in progress. If your board is supported,
 You can [flash it from your browser](web-flash.md) with no toolchain;
 [Flashing a device](flashing.md) covers the other routes.
 

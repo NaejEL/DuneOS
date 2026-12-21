@@ -31,6 +31,10 @@ typedef struct {
     void        (*write_area)(disp_ctx_t *, uint16_t x, uint16_t y,
                               uint16_t w, uint16_t h, const uint16_t *pixels);
     void        (*close)(disp_ctx_t *);
+    /* Optional: one colour over a rectangle without a pixel buffer. NULL, or a
+     * non-zero return, leaves the caller to write the area. */
+    int         (*fill_area)(disp_ctx_t *, uint16_t x, uint16_t y,
+                             uint16_t w, uint16_t h, uint16_t color);
 } disp_backend_ops_t;
 
 extern const disp_backend_ops_t duneos_disp_ops;
@@ -55,6 +59,14 @@ void disp_write_area(disp_ctx_t *ctx,
                      uint16_t x, uint16_t y,
                      uint16_t w, uint16_t h,
                      const uint16_t *pixels);
+
+/*
+ * Fill a rectangle with one host-endian RGB565 colour. 0 when the chip did it;
+ * -1 when it cannot (no fill in the chip library, or a capture is armed and
+ * needs the pixels): write the area with disp_write_area() instead.
+ */
+int disp_fill_area(disp_ctx_t *ctx, uint16_t x, uint16_t y, uint16_t w, uint16_t h,
+                   uint16_t color);
 
 /* Close and free the display context. */
 void disp_close(disp_ctx_t *ctx);

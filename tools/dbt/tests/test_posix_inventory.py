@@ -32,9 +32,17 @@ def indexed_libdune():
     return {n: blob(n) for n in names if n.endswith(".c")}
 
 
+def indexed_suite():
+    names = subprocess.run(
+        ["git", "-C", str(REPO_ROOT), "ls-files", "apps/user/posix_suite"],
+        capture_output=True, check=True, text=True).stdout.split()
+    return {n: blob(n) for n in names if n.endswith((".c", ".h", ".yaml"))}
+
+
 def inputs():
     return (blob("kernel/duneos_kernel/src/symbols.c"), indexed_libdune(),
-            blob(P.CATALOG), blob(P.PROBE), blob(P.LIBC_POLICY))
+            blob(P.CATALOG), blob(P.PROBE), blob(P.LIBC_POLICY),
+            indexed_suite(), blob("tools/dbt/posix_results.json"))
 
 
 def table(page):
@@ -238,9 +246,11 @@ def test_spawn_is_mapped_and_fork_exec_are_answered_in_prose():
 
 def test_sockets_are_classified():
     rows = committed_rows()
-    assert rows["socket"][4] == P.PARTIAL
-    assert rows["socket"][7] == "CONFIG_DUNEOS_DRV_WIFI"
+    assert rows["socket"][4] == P.PROVIDED
+    assert rows["socket"][7] == ""
     assert rows["socket"][6] == "NET"
+    assert rows["connect"][4] == P.PARTIAL
+    assert rows["connect"][7] == "CONFIG_DUNEOS_DRV_WIFI"
     assert rows["poll"][4] == P.PROVIDED
     assert rows["poll"][5] == "kernel"
     assert "NET" not in rows["poll"] and "CONFIG_DUNEOS_DRV_WIFI" not in rows["poll"]
@@ -254,11 +264,12 @@ def test_the_committed_page_matches_a_fresh_generation(tmp_path):
 
 
 def test_the_page_comparison_can_fail(tmp_path):
-    symbols, libdune, catalog, probe, libc = inputs()
+    symbols, libdune, catalog, probe, libc, suite_files, results = inputs()
     kept = "\n".join(l for l in symbols.splitlines()
                      if 'SYM("sem_post"' not in l)
     assert kept != symbols
-    assert P.generate(kept, libdune, catalog, probe, libc) != blob(P.PAGE)
+    assert P.generate(kept, libdune, catalog, probe, libc,
+                      suite_files, results) != blob(P.PAGE)
 
 
 def test_the_page_holds_no_date_or_timestamp():
@@ -359,7 +370,7 @@ def test_the_docs_are_wired_in():
 
 
 def test_the_roadmap_targets_pse52_plus_extensions():
-    roadmap = blob("ROADMAP.md")
+    roadmap = blob("project/roadmap/workstreams.md")
     assert "PSE51/PSE52 interface" not in roadmap
     lines = roadmap.splitlines()
     target = next(l for l in lines if l.startswith("The target is a **named"))
@@ -369,7 +380,7 @@ def test_the_roadmap_targets_pse52_plus_extensions():
     bullet = next(l for l in lines if l.startswith("- [x] **POSIX-01"))
     assert "PSE52 + sockets + spawn" in bullet
     assert "docs/dev/posix-conformance.md" in bullet
-    seven = next(l for l in lines if l.startswith("- [ ] **POSIX-07"))
+    seven = next(l for l in lines if l.startswith(("- [ ] **POSIX-07", "- [~] **POSIX-07", "- [x] **POSIX-07")))
     assert "PSE52 + sockets + spawn" in seven
 
 
@@ -381,3 +392,103 @@ def test_the_page_documents_how_to_add_an_interface():
 def test_the_docs_link_the_page():
     for doc in ("docs/dev/the-sdk.md", "docs/dev/writing-an-app.md"):
         assert "posix-conformance.md" in blob(doc), doc
+
+
+# --- POSIX-07: the suite outcome in the table ---------------------------------
+
+SUITE_SRC = {
+    "apps/user/posix_suite/x/x.c": (
+        'PSX_CASE(c_ok, "pipe")\n{\n}\n'
+        'PSX_CASE(c_two, "pipe")\n{\n}\n'
+        'PSX_MAIN("posixts_x", t)\n'),
+}
+SYNTH_PROBE = {"toolchain": "test", "interfaces": {
+    "pipe": {"compiles": True, "declared_by": "unistd.h", "undefined": ["pipe"]},
+    "gone": {"compiles": True, "declared_by": "unistd.h", "undefined": ["gone", "__nobody"]}}}
+SYNTH_CATALOG = """\
+groups:
+  - unit: U_TEST
+    level: PSE51
+    headers:
+      unistd.h: [pipe, gone]
+"""
+EXPORT = '    SYM("pipe", x),\n'
+
+
+def synth_results(board_cases, digest=None, boards=("b1",), src=None):
+    from dbt import posix_suite as S
+    src = src or SUITE_SRC
+    digest = digest or S.app_digests(src, S.parse_suite(src))["posixts_x"]
+    return json.dumps({"version": 1, "boards": {
+        b: {"apps": {"posixts_x": {"digest": digest, "cases": board_cases}}}
+        for b in boards}})
+
+
+def synth_page(results, src=None, export=EXPORT):
+    return P.generate(export, {}, SYNTH_CATALOG, json.dumps(SYNTH_PROBE), "",
+                      src or SUITE_SRC, results)
+
+
+def test_a_passing_suite_shows_pass_per_board():
+    page = synth_page(synth_results({"c_ok": "PASS", "c_two": "PASS"}, boards=("b1", "b2")))
+    row = table(page)["pipe"]
+    assert row[4] == P.PROVIDED and row[9:] == ["pass", "pass"]
+    assert "Suite b1 |" in page and "Suite b2 |" in page
+    assert "| b1 | 1 | 1 |" in page
+
+
+def test_a_failing_case_downgrades_provided_and_names_case_and_board():
+    page = synth_page(synth_results({"c_ok": "PASS", "c_two": "FAIL"}))
+    row = table(page)["pipe"]
+    assert row[4] == P.PARTIAL and row[9] == "fail"
+    assert "c_two" in row[8] and "b1" in row[8]
+
+
+def test_a_result_never_upgrades_a_status():
+    page = synth_page(synth_results({"c_ok": "PASS", "c_two": "PASS"}), export="")
+    assert table(page)["pipe"][4] == P.ABSENT
+    page = synth_page(synth_results({"c_ok": "FAIL", "c_two": "FAIL"}), export="")
+    assert table(page)["pipe"][4] == P.ABSENT
+    assert table(page)["gone"][4] == P.ABSENT
+
+
+def test_unresolved_and_unsupported_are_shown_and_do_not_downgrade():
+    page = synth_page(synth_results({"c_ok": "UNSUPPORTED", "c_two": "PASS"}))
+    row = table(page)["pipe"]
+    assert row[4] == P.PROVIDED and row[9] == "unsupported"
+    page = synth_page(synth_results({"c_ok": "UNRESOLVED", "c_two": "PASS"}))
+    assert table(page)["pipe"][9] == "unresolved"
+
+
+def test_a_row_no_case_names_is_untested():
+    page = synth_page(synth_results({"c_ok": "PASS", "c_two": "PASS"}))
+    assert table(page)["gone"][9] == "untested"
+
+
+def test_a_result_for_changed_sources_is_stale_never_pass():
+    page = synth_page(synth_results({"c_ok": "PASS", "c_two": "PASS"}, digest="0" * 16))
+    row = table(page)["pipe"]
+    assert row[9] == "untested (stale)" and row[4] == P.PROVIDED
+    assert "| b1 | 0 | 0 |" in page
+
+
+def test_a_stale_failure_is_not_held_against_the_row():
+    page = synth_page(synth_results({"c_ok": "FAIL", "c_two": "FAIL"}, digest="0" * 16))
+    assert table(page)["pipe"][4] == P.PROVIDED
+
+
+def test_the_page_changes_when_a_recorded_result_changes():
+    one = synth_page(synth_results({"c_ok": "PASS", "c_two": "PASS"}))
+    two = synth_page(synth_results({"c_ok": "FAIL", "c_two": "PASS"}))
+    assert one != two
+
+
+def test_without_a_recorded_board_the_page_says_so():
+    page = synth_page('{"version": 1, "boards": {}}')
+    assert "No suite run is recorded yet." in page
+    assert "| Suite " not in page
+
+
+def test_the_page_without_suite_inputs_has_no_suite_section():
+    page = P.generate(EXPORT, {}, SYNTH_CATALOG, json.dumps(SYNTH_PROBE))
+    assert "conformance suite" not in page

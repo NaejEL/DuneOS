@@ -18,6 +18,8 @@ apps_flash:
 # flash and SD apps together, so they are there with or without a card.
 - settings
 - wifi
+# APP-DATA-01 board run: its data is in the sysbin, the SD copy overrides it.
+- test_share
 # CLI coreutils — land in /bin so the shell is useful with no SD card.
 # grep/sed/find share the ADR 036 regex engine; the rest follow ADR 033.
 - ls
@@ -82,6 +84,7 @@ apps_sd:
 - ping
 - input
 - gpio
+- i2c
 - du
 - battery
 - g_shell
@@ -101,11 +104,21 @@ apps_sd:
 - tone
 - audio_player
 - hello_world
+# POSIX-05/06 board runs: idles in sleep, recv or select (tests/board/posix-05-06.yaml).
+- test_idle
 - uart_echo
 - tcp_client
 - sock_smoke
 - execbench
 # SHOTS-01: kept off flash, the sysbin margin is the limit.
 - shot
+# EDIT-01: the text editor, on SD; the launcher does not list it (it needs a file).
+- edit
+# The CardPuter has an IR emitter only: infrared learns nothing there but sends and browses.
+- infrared
+- tvbgone
+# LED-01: the addressable strip demo and its headless measurements.
+- leds
+- ledbench
 
 init_sd: []

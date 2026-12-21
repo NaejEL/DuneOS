@@ -1,0 +1,14 @@
+name: test_audio
+version: "0.1.0"
+required_abi_version: 3
+# GPIO | I2C | FS_READ (the argument file) | AUDIO. Spawned mode: write() to /dev/dsp blocks.
+permissions: 2089
+heap_size: 4096
+# Headless checks of /dev/dsp on a board with a codec behind it (PORT-P4-09). Run by hand, in
+# the Guition profile only; a board without audio.speaker skips it at build time.
+requires:
+  audio: i2s
+capabilities:
+  - audio
+category: tools
+description: "Headless checks of /dev/dsp: codec probe, playback timing, capture statistics."

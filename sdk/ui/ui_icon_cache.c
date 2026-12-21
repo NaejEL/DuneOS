@@ -14,6 +14,7 @@
 #include <unistd.h>
 
 #include "duneos/gfx_blend.h"
+#include "duneos/icon_pack.h"
 #include "duneos/ui_themes.h"
 
 #define DR_HEADER_BYTES 8
@@ -22,7 +23,7 @@
 #define DR_FMT_RGB565_A4 1u
 /* One row of the widest icon with its alpha bytes: the stack buffer a decode reads
  * through. */
-#define ROW_BYTES_MAX   (UI_ICON_SIZE_MAX * 2 + GFX_ALPHA_STRIDE(UI_ICON_SIZE_MAX))
+#define ROW_BYTES_MAX   (UI_ICON_SIZE_LIMIT * 2 + GFX_ALPHA_STRIDE(UI_ICON_SIZE_LIMIT))
 #define THEME_NAME_MAX  32
 #define ITEM_NONE       (-1)
 #define MAX_CLASSES     8
@@ -141,16 +142,17 @@ static bool read_full(int fd, void *buf, size_t n)
 static bool load(ui_icon_cache_t *c, const char *path, int size, uint16_t *dst,
                  uint8_t *al, bool *has_alpha)
 {
-    c->opens++;
+    uint32_t off;
     *has_alpha = false;
-    int fd = open(path, O_RDONLY);
+    if (!strchr(path, '#')) c->opens++;   /* a pack is counted by icon_pack_opens() */
+    int fd = icon_pack_ref_open(path, &off);
     if (fd < 0) return false;
     uint16_t hdr[DR_HEADER_BYTES / 2];
     bool ok = read_full(fd, hdr, sizeof hdr) && hdr[0] == DR_MAGIC &&
               hdr[1] == size && hdr[2] == size;
     if (ok && hdr[3] == DR_FMT_RGB565) {
         ok = read_full(fd, dst, slot_px(size) * sizeof(uint16_t));
-    } else if (ok && hdr[3] == DR_FMT_RGB565_A4 && size <= UI_ICON_SIZE_MAX) {
+    } else if (ok && hdr[3] == DR_FMT_RGB565_A4 && size <= UI_ICON_SIZE_LIMIT) {
         uint8_t row[ROW_BYTES_MAX];
         size_t rb = (size_t)size * sizeof(uint16_t), ab = GFX_ALPHA_STRIDE(size);
         for (int y = 0; ok && y < size; y++) {
@@ -163,7 +165,7 @@ static bool load(ui_icon_cache_t *c, const char *path, int size, uint16_t *dst,
     } else {
         ok = false;
     }
-    close(fd);
+    icon_pack_ref_done(fd);
     return ok;
 }
 

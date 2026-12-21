@@ -62,10 +62,15 @@ duneos_breaker_verdict_t duneos_supervisor_breaker_record(duneos_breaker_window_
     return v;
 }
 
-duneos_exit_log_t duneos_supervisor_exit_log_level(bool foreground_child, int code)
+duneos_exit_log_t duneos_supervisor_exit_log_level(bool foreground_child, int code,
+                                                   bool followed_by_restart,
+                                                   bool kernel_ended)
 {
-    if (!foreground_child) return DUNEOS_EXIT_LOG_ERROR;
-    if (code == 125 || code == 126 || code == 127) return DUNEOS_EXIT_LOG_ERROR;
+    if (!foreground_child)
+        return (code == 0 && !followed_by_restart) ? DUNEOS_EXIT_LOG_INFO
+                                                   : DUNEOS_EXIT_LOG_ERROR;
+    if (code == 125 || code == 126 || code == 127)
+        return kernel_ended ? DUNEOS_EXIT_LOG_ERROR : DUNEOS_EXIT_LOG_WARN;
     return DUNEOS_EXIT_LOG_DEBUG;
 }
 

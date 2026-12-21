@@ -1,0 +1,39 @@
+Filetype: IR signals file
+Version: 1
+# Hand-written for the DuneOS host tests; not taken from Flipper-IRDB or flipperzero-firmware.
+#
+name: Power
+type: parsed
+protocol: NEC
+address: 04 00 00 00
+command: 08 00 00 00
+#
+name: Mute
+type: parsed
+protocol: NECext
+address: 87 7C 00 00
+command: 0B F4 00 00
+#
+name: Source
+type: parsed
+protocol: Samsung32
+address: 07 00 00 00
+command: 02 00 00 00
+#
+name: Guide
+type: parsed
+protocol: Kaseikyo
+address: 80 02 20 00
+command: D0 03 00 00
+#
+name: Odd
+type: parsed
+protocol: Proto9000
+address: 01 02 03 04
+command: 05 06 07 08
+#
+name: Learned
+type: raw
+frequency: 36000
+duty_cycle: 0.250000
+data: 9000 4500 560 560 560 1690 560 560 560 1690

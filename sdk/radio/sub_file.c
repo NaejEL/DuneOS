@@ -12,10 +12,7 @@
 
 #define FILETYPE_RAW "Flipper SubGhz RAW File"
 #define FILETYPE_KEY "Flipper SubGhz Key File"
-
-/* Samples written per RAW_Data line; re-parse concatenates across lines, so
- * the chunk size does not change the parsed sequence. */
-#define RAW_CHUNK 32
+#define MODULE_CC1101 "CC1101"
 
 static const struct {
     sub_preset_t preset;
@@ -27,6 +24,7 @@ static const struct {
     { SUB_PRESET_OOK_650,  "FuriHalSubGhzPresetOok650Async",     "OOK650",  CC1101_MOD_OOK  },
     { SUB_PRESET_2FSK_238, "FuriHalSubGhzPreset2FSKDev238Async", "2FSK238", CC1101_MOD_2FSK },
     { SUB_PRESET_2FSK_476, "FuriHalSubGhzPreset2FSKDev476Async", "2FSK476", CC1101_MOD_2FSK },
+    { SUB_PRESET_CUSTOM,   "FuriHalSubGhzPresetCustom",          "Custom",  CC1101_MOD_OOK  },
 };
 #define N_PRESETS (sizeof(PRESETS) / sizeof(PRESETS[0]))
 
@@ -63,6 +61,19 @@ cc1101_mod_t sub_preset_mod(sub_preset_t preset)
     return CC1101_MOD_OOK;
 }
 
+cc1101_rx_preset_t sub_preset_rx(sub_preset_t preset)
+{
+    switch (preset) {
+    case SUB_PRESET_OOK_270:  return CC1101_RX_OOK_270;
+    case SUB_PRESET_OOK_650:  return CC1101_RX_OOK_650;
+    case SUB_PRESET_2FSK_238: return CC1101_RX_2FSK_238;
+    case SUB_PRESET_2FSK_476: return CC1101_RX_2FSK_476;
+    case SUB_PRESET_COUNT:
+    case SUB_PRESET_CUSTOM:   break;
+    }
+    return CC1101_RX_PRESET_COUNT;
+}
+
 bool sub_is_sub_filename(const char *name)
 {
     if (!name) return false;
@@ -77,197 +88,413 @@ bool sub_is_sub_filename(const char *name)
 
 /* ----- parsing ----------------------------------------------------------- */
 
-/* Copy [b,e) into dst[0..cap), NUL terminated. Returns 1 when it fit. */
-static int copy_bounded(char *dst, size_t cap, const char *b, const char *e)
+enum { L_NAME = 0, L_VALUE, L_SKIP };
+enum { FT_NONE = 0, FT_RAW, FT_KEY, FT_BAD };
+enum {
+    F_NONE = 0, F_FILETYPE, F_FREQ, F_PRESET, F_MODULE, F_CDATA, F_PROTO,
+    F_BIT, F_KEY, F_TE, F_RAW,
+};
+
+static const struct {
+    const char *name;
+    int         field;
+} FIELDS[] = {
+    { "Filetype",             F_FILETYPE },
+    { "Frequency",            F_FREQ },
+    { "Preset",               F_PRESET },
+    { "Custom_preset_module", F_MODULE },
+    { "Custom_preset_data",   F_CDATA },
+    { "Protocol",             F_PROTO },
+    { "Bit",                  F_BIT },
+    { "Key",                  F_KEY },
+    { "TE",                   F_TE },
+    { "RAW_Data",             F_RAW },
+};
+
+static int field_of(const char *name)
 {
-    size_t n = (size_t)(e - b);
-    if (n >= cap) return 0;
-    memcpy(dst, b, n);
-    dst[n] = '\0';
-    return 1;
+    for (size_t i = 0; i < sizeof(FIELDS) / sizeof(FIELDS[0]); i++)
+        if (strcmp(name, FIELDS[i].name) == 0) return FIELDS[i].field;
+    return F_NONE;
 }
 
-/* Match "<key>:" at the head of [b,e). On a match, returns the value start
- * (one past the ':', a single leading space skipped) through *val; else NULL. */
-static const char *field(const char *b, const char *e, const char *key)
+static int parse_u32(const char *s, uint32_t *out)
 {
-    size_t klen = strlen(key);
-    if ((size_t)(e - b) < klen + 1) return NULL;
-    if (memcmp(b, key, klen) != 0 || b[klen] != ':') return NULL;
-    const char *v = b + klen + 1;
-    if (v < e && *v == ' ') v++;
-    return v;
-}
-
-/* Parse one signed integer token [b,e) with no trailing garbage. */
-static int parse_i32(const char *b, const char *e, int32_t *out)
-{
-    if (b >= e) return -EINVAL;
-    char buf[16];
-    if (!copy_bounded(buf, sizeof(buf), b, e)) return -EINVAL;
-    errno = 0;
-    char *endp;
-    long v = strtol(buf, &endp, 10);
-    if (errno != 0 || *endp != '\0' || endp == buf) return -EINVAL;
-    if (v < INT32_MIN || v > INT32_MAX) return -EINVAL;
-    *out = (int32_t)v;
-    return 0;
-}
-
-static int parse_u32(const char *b, const char *e, uint32_t *out)
-{
-    if (b >= e) return -EINVAL;
-    char buf[16];
-    if (!copy_bounded(buf, sizeof(buf), b, e)) return -EINVAL;
-    errno = 0;
-    char *endp;
-    unsigned long v = strtoul(buf, &endp, 10);
-    if (errno != 0 || *endp != '\0' || endp == buf || buf[0] == '-') return -EINVAL;
-    if (v > UINT32_MAX) return -EINVAL;
+    if (!*s) return -EINVAL;
+    uint64_t v = 0;
+    for (; *s; s++) {
+        if (*s < '0' || *s > '9') return -EINVAL;
+        v = v * 10u + (uint64_t)(*s - '0');
+        if (v > UINT32_MAX) return -EINVAL;
+    }
     *out = (uint32_t)v;
     return 0;
 }
 
-/* Walk the space-separated tokens of a RAW_Data value, appending each to
- * samples. Sets *bad on a non-integer token, *overflow when the array is full.
- * Keeps scanning so the caller can report the first hard error in field
- * order. */
-static void raw_tokens(const char *b, const char *e, int32_t *samples,
-                       size_t max_samples, size_t *ns, int *bad, int *overflow)
+static int hex_nibble(char c)
 {
-    const char *p = b;
-    while (p < e) {
-        while (p < e && *p == ' ') p++;
-        if (p >= e) break;
-        const char *tok = p;
-        while (p < e && *p != ' ') p++;
-        int32_t v;
-        if (parse_i32(tok, p, &v) < 0) { *bad = 1; return; }
-        if (!samples || *ns >= max_samples) { *overflow = 1; continue; }
-        samples[(*ns)++] = v;
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+/* "00 1A ff" -> bytes. Returns the count, or -1 on a malformed token or an
+ * overrun of `max`. */
+static int parse_hex_bytes(const char *s, uint8_t *out, size_t max)
+{
+    size_t n = 0;
+    while (*s) {
+        while (*s == ' ') s++;
+        if (!*s) break;
+        int hi = hex_nibble(s[0]);
+        int lo = hi < 0 ? -1 : hex_nibble(s[1]);
+        if (hi < 0 || lo < 0) return -1;
+        if (s[2] != ' ' && s[2] != '\0') return -1;
+        if (n >= max) return -1;
+        out[n++] = (uint8_t)(hi << 4 | lo);
+        s += 2;
     }
+    return (int)n;
+}
+
+static void copy_bounded(char *dst, size_t cap, const char *src)
+{
+    size_t n = strlen(src);
+    if (n >= cap) { dst[0] = '\0'; return; }
+    memcpy(dst, src, n + 1);
+}
+
+void sub_parser_init(sub_parser_t *p, sub_meta_t *meta, int32_t *samples,
+                     size_t max_samples)
+{
+    memset(p, 0, sizeof(*p));
+    memset(meta, 0, sizeof(*meta));
+    p->meta        = meta;
+    p->samples     = samples;
+    p->max_samples = max_samples;
+}
+
+static void raw_token_end(sub_parser_t *p)
+{
+    if (!p->in_token) return;
+    p->in_token = false;
+    if (p->token_bad || p->token_digits == 0) {
+        p->bad_token = true;
+    } else {
+        int64_t v = p->token_neg ? -p->token_acc : p->token_acc;
+        if (v == 0) {
+            p->bad_token = true;
+        } else if (!p->samples || p->ns >= p->max_samples) {
+            p->overflow = true;
+        } else {
+            p->samples[p->ns++] = (int32_t)v;
+        }
+    }
+    p->token_neg    = false;
+    p->token_bad    = false;
+    p->token_digits = 0;
+    p->token_acc    = 0;
+}
+
+static void raw_char(sub_parser_t *p, char c)
+{
+    if (c == ' ' || c == '\t') { raw_token_end(p); return; }
+    p->in_token = true;
+    if (c >= '0' && c <= '9') {
+        p->token_digits++;
+        p->token_acc = p->token_acc * 10 + (c - '0');
+        if (p->token_acc > INT32_MAX) {
+            p->token_bad = true;
+            p->token_acc = 0;
+        }
+    } else if (c == '-' && p->token_digits == 0 && !p->token_neg) {
+        p->token_neg = true;
+    } else {
+        p->token_bad = true;
+    }
+}
+
+static void apply_field(sub_parser_t *p)
+{
+    sub_meta_t *m = p->meta;
+    const char *v = p->value;
+    p->value[p->value_len] = '\0';
+
+    switch (p->field) {
+    case F_FILETYPE:
+        if (strcmp(v, FILETYPE_RAW) == 0) p->filetype = FT_RAW;
+        else if (strcmp(v, FILETYPE_KEY) == 0) p->filetype = FT_KEY;
+        else p->filetype = FT_BAD;
+        break;
+    case F_FREQ:
+        if (parse_u32(v, &m->frequency_hz) == 0) p->have_freq = true;
+        break;
+    case F_PRESET:
+        if (p->value_trunc) { p->preset_unknown = true; break; }
+        copy_bounded(m->preset_name, sizeof(m->preset_name), v);
+        if (sub_preset_from_name(v, &m->preset) == 0) p->have_preset = true;
+        else p->preset_unknown = true;
+        break;
+    case F_MODULE:
+        copy_bounded(m->custom_module, sizeof(m->custom_module), v);
+        break;
+    case F_CDATA: {
+        int n = p->value_trunc ? -1 : parse_hex_bytes(v, m->custom_data, SUB_CUSTOM_MAX);
+        if (n < 0) { p->bad_custom = true; break; }
+        m->custom_len = (uint8_t)n;
+        p->have_custom_data = true;
+        break;
+    }
+    case F_PROTO:
+        if (!p->value_trunc) copy_bounded(m->protocol, sizeof(m->protocol), v);
+        break;
+    case F_BIT:
+        (void)parse_u32(v, &m->bit);
+        break;
+    case F_KEY: {
+        if (p->value_trunc) break;
+        copy_bounded(m->key, sizeof(m->key), v);
+        int n = parse_hex_bytes(v, m->key_bytes, SUB_KEY_BYTES);
+        m->key_len = n > 0 ? (uint8_t)n : 0;
+        break;
+    }
+    case F_TE:
+        (void)parse_u32(v, &m->te);
+        break;
+    default:
+        break;
+    }
+}
+
+static void end_line(sub_parser_t *p)
+{
+    if (p->line == L_VALUE) {
+        if (p->field == F_RAW) raw_token_end(p);
+        else apply_field(p);
+    }
+    p->line      = L_NAME;
+    p->name_len  = 0;
+    p->value_len = 0;
+    p->value_trunc = false;
+}
+
+static void feed_char(sub_parser_t *p, char c)
+{
+    if (c == '\r') return;
+    if (c == '\n') { end_line(p); return; }
+
+    switch (p->line) {
+    case L_NAME:
+        if (c == ':') {
+            p->name[p->name_len] = '\0';
+            p->field = field_of(p->name);
+            p->line  = p->field == F_NONE ? L_SKIP : L_VALUE;
+            p->value_len = 0;
+            p->value_trunc = false;
+        } else if (p->name_len + 1 < sizeof(p->name)) {
+            p->name[p->name_len++] = c;
+        } else {
+            p->line = L_SKIP;
+        }
+        break;
+    case L_VALUE:
+        if (p->field == F_RAW) {
+            raw_char(p, c);
+        } else if (p->value_len == 0 && c == ' ') {
+            /* the single space after the colon */
+        } else if (p->value_len + 1 < sizeof(p->value)) {
+            p->value[p->value_len++] = c;
+        } else {
+            p->value_trunc = true;
+        }
+        break;
+    default:
+        break;
+    }
+}
+
+void sub_parser_feed(sub_parser_t *p, const char *buf, size_t len)
+{
+    for (size_t i = 0; i < len; i++) feed_char(p, buf[i]);
+}
+
+int sub_custom_decode(const sub_meta_t *meta, cc1101_reg_t *regs, size_t max,
+                      size_t *n_regs, uint8_t patable[CC1101_PATABLE_MAX])
+{
+    if (!meta || !regs || !n_regs || !patable) return -EINVAL;
+    const uint8_t *d = meta->custom_data;
+    size_t len = meta->custom_len, i = 0, n = 0;
+    for (;;) {
+        if (i + 2 > len) return -EINVAL;
+        if (d[i] == 0 && d[i + 1] == 0) { i += 2; break; }
+        if (d[i] > CC1101_LAST_CONFIG_REG) return -EINVAL;
+        if (n >= max) return -E2BIG;
+        regs[n].addr = d[i];
+        regs[n].val  = d[i + 1];
+        n++;
+        i += 2;
+    }
+    if (len - i != CC1101_PATABLE_MAX) return -EINVAL;
+    memcpy(patable, d + i, CC1101_PATABLE_MAX);
+    *n_regs = n;
+    return 0;
+}
+
+int sub_parser_finish(sub_parser_t *p, size_t *n_samples)
+{
+    sub_meta_t *m = p->meta;
+    if (n_samples) *n_samples = 0;
+    end_line(p);
+
+    if (p->filetype != FT_RAW && p->filetype != FT_KEY) return -EINVAL;
+    m->is_raw = (p->filetype == FT_RAW);
+
+    if (!p->have_freq) return -EINVAL;
+    uint32_t word;
+    if (cc1101_freq_word(CC1101_DEFAULT_XOSC_HZ, m->frequency_hz, &word) < 0)
+        return -EINVAL;
+
+    if (p->preset_unknown || !p->have_preset) return -ENOTSUP;
+
+    if (m->preset == SUB_PRESET_CUSTOM) {
+        if (p->bad_custom || !p->have_custom_data) return -EINVAL;
+        if (strcmp(m->custom_module, MODULE_CC1101) != 0) return -ENOTSUP;
+        cc1101_reg_t regs[CC1101_LAST_CONFIG_REG + 1];
+        uint8_t      pa[CC1101_PATABLE_MAX];
+        size_t       nr;
+        int rc = sub_custom_decode(m, regs, sizeof(regs) / sizeof(regs[0]), &nr, pa);
+        if (rc < 0) return -EINVAL;
+    }
+
+    if (m->is_raw) {
+        if (p->bad_token) return -EINVAL;
+        if (p->overflow) return -E2BIG;
+        if (p->ns == 0) return -EINVAL;
+        m->replayable = true;
+        if (n_samples) *n_samples = p->ns;
+    }
+    return 0;
 }
 
 int sub_parse(const char *text, size_t len, sub_meta_t *meta,
               int32_t *samples, size_t max_samples, size_t *n_samples)
 {
     if (!text || !meta) return -EINVAL;
-    memset(meta, 0, sizeof(*meta));
-    if (n_samples) *n_samples = 0;
-
-    enum { FT_NONE, FT_RAW, FT_KEY, FT_BAD } ft = FT_NONE;
-    int have_freq = 0, have_preset = 0, preset_unknown = 0;
-    int bad_token = 0, overflow = 0;
-    size_t ns = 0;
-
-    const char *p = text, *end = text + len;
-    while (p < end) {
-        const char *nl = p;
-        while (nl < end && *nl != '\n') nl++;
-        if (nl == end) nl = NULL;
-        const char *le = nl ? nl : end;
-        const char *ls = p;
-        p = nl ? nl + 1 : end;
-        if (le > ls && le[-1] == '\r') le--;
-        if (ls == le) continue;
-
-        const char *v;
-        if ((v = field(ls, le, "Filetype")) != NULL) {
-            size_t n = (size_t)(le - v);
-            if (n == strlen(FILETYPE_RAW) && memcmp(v, FILETYPE_RAW, n) == 0)
-                ft = FT_RAW;
-            else if (n == strlen(FILETYPE_KEY) && memcmp(v, FILETYPE_KEY, n) == 0)
-                ft = FT_KEY;
-            else
-                ft = FT_BAD;
-        } else if ((v = field(ls, le, "Frequency")) != NULL) {
-            if (parse_u32(v, le, &meta->frequency_hz) == 0) have_freq = 1;
-        } else if ((v = field(ls, le, "Preset")) != NULL) {
-            copy_bounded(meta->preset_name, sizeof(meta->preset_name), v, le);
-            if (sub_preset_from_name(meta->preset_name, &meta->preset) == 0)
-                have_preset = 1;
-            else
-                preset_unknown = 1;
-        } else if ((v = field(ls, le, "Protocol")) != NULL) {
-            copy_bounded(meta->protocol, sizeof(meta->protocol), v, le);
-        } else if ((v = field(ls, le, "RAW_Data")) != NULL) {
-            raw_tokens(v, le, samples, max_samples, &ns, &bad_token, &overflow);
-        } else if ((v = field(ls, le, "Bit")) != NULL) {
-            parse_u32(v, le, &meta->bit);
-        } else if ((v = field(ls, le, "Key")) != NULL) {
-            copy_bounded(meta->key, sizeof(meta->key), v, le);
-        }
-        /* Version and any other line (TE, Add_data, …) are ignored. */
-    }
-
-    if (ft != FT_RAW && ft != FT_KEY) return -EINVAL;
-    meta->is_raw = (ft == FT_RAW);
-
-    if (!have_freq) return -EINVAL;
-    uint32_t word;
-    if (cc1101_freq_word(CC1101_DEFAULT_XOSC_HZ, meta->frequency_hz, &word) < 0)
-        return -EINVAL;
-
-    if (preset_unknown || !have_preset) return -ENOTSUP;
-
-    if (meta->is_raw) {
-        if (bad_token) return -EINVAL;
-        if (overflow) return -E2BIG;
-        if (ns == 0) return -EINVAL;
-        meta->replayable = true;
-        if (n_samples) *n_samples = ns;
-    }
-    return 0;
+    sub_parser_t p;
+    sub_parser_init(&p, meta, samples, max_samples);
+    sub_parser_feed(&p, text, len);
+    return sub_parser_finish(&p, n_samples);
 }
 
 /* ----- serialising ------------------------------------------------------- */
 
-/* Append a printf'd chunk to out, tracking the running length. Never writes
- * past cap; sets *full when it would. */
-static void append(char *out, size_t cap, size_t *len, int *full,
-                   const char *fmt, ...)
-    __attribute__((format(printf, 5, 6)));
+#define W_BUF 256
 
-static void append(char *out, size_t cap, size_t *len, int *full,
-                   const char *fmt, ...)
+typedef struct {
+    sub_sink_t sink;
+    void      *ctx;
+    int        rc;
+    size_t     len;
+    char       buf[W_BUF];
+} writer_t;
+
+static void w_flush(writer_t *w)
 {
-    if (*full) return;
+    if (w->rc == 0 && w->len > 0) w->rc = w->sink(w->ctx, w->buf, w->len);
+    w->len = 0;
+}
+
+static void w_printf(writer_t *w, const char *fmt, ...)
+    __attribute__((format(printf, 2, 3)));
+
+static void w_printf(writer_t *w, const char *fmt, ...)
+{
+    if (w->rc != 0) return;
+    char tmp[96];
     va_list ap;
     va_start(ap, fmt);
-    size_t room = (*len < cap) ? cap - *len : 0;
-    int w = vsnprintf(out + *len, room, fmt, ap);
+    int n = vsnprintf(tmp, sizeof(tmp), fmt, ap);
     va_end(ap);
-    if (w < 0 || (size_t)w >= room) { *full = 1; return; }
-    *len += (size_t)w;
+    if (n < 0 || (size_t)n >= sizeof(tmp)) { w->rc = -EINVAL; return; }
+    if (w->len + (size_t)n > W_BUF) w_flush(w);
+    memcpy(w->buf + w->len, tmp, (size_t)n);
+    w->len += (size_t)n;
+}
+
+static void w_hex(writer_t *w, const uint8_t *b, size_t n)
+{
+    for (size_t i = 0; i < n; i++) w_printf(w, i ? " %02X" : "%02X", b[i]);
+}
+
+int sub_serialize_to(const sub_meta_t *meta, const int32_t *samples, size_t n,
+                     sub_sink_t sink, void *ctx)
+{
+    if (!meta || !sink || (meta->is_raw && n > 0 && !samples)) return -EINVAL;
+
+    writer_t w = { .sink = sink, .ctx = ctx };
+    const char *proto = meta->protocol[0] ? meta->protocol : (meta->is_raw ? "RAW" : "");
+
+    w_printf(&w, "Filetype: %s\n", meta->is_raw ? FILETYPE_RAW : FILETYPE_KEY);
+    w_printf(&w, "Version: 1\n");
+    w_printf(&w, "Frequency: %lu\n", (unsigned long)meta->frequency_hz);
+    w_printf(&w, "Preset: %s\n", sub_preset_canonical(meta->preset));
+    if (meta->preset == SUB_PRESET_CUSTOM) {
+        w_printf(&w, "Custom_preset_module: %s\n",
+                 meta->custom_module[0] ? meta->custom_module : MODULE_CC1101);
+        w_printf(&w, "Custom_preset_data: ");
+        w_hex(&w, meta->custom_data, meta->custom_len);
+        w_printf(&w, "\n");
+    }
+    w_printf(&w, "Protocol: %s\n", proto);
+
+    if (meta->is_raw) {
+        for (size_t i = 0; i < n; i += SUB_RAW_LINE_VALUES) {
+            size_t end = i + SUB_RAW_LINE_VALUES < n ? i + SUB_RAW_LINE_VALUES : n;
+            w_printf(&w, "RAW_Data:");
+            for (size_t j = i; j < end; j++) w_printf(&w, " %ld", (long)samples[j]);
+            w_printf(&w, "\n");
+        }
+    } else {
+        w_printf(&w, "Bit: %lu\n", (unsigned long)meta->bit);
+        if (meta->key_len > 0) {
+            w_printf(&w, "Key: ");
+            w_hex(&w, meta->key_bytes, meta->key_len);
+            w_printf(&w, "\n");
+        } else {
+            w_printf(&w, "Key: %s\n", meta->key);
+        }
+        if (meta->te > 0) w_printf(&w, "TE: %lu\n", (unsigned long)meta->te);
+    }
+    w_flush(&w);
+    return w.rc;
+}
+
+typedef struct {
+    char   *out;
+    size_t  cap;
+    size_t  len;
+} buf_sink_t;
+
+static int buf_sink(void *ctx, const char *b, size_t n)
+{
+    buf_sink_t *s = ctx;
+    if (s->len + n + 1 > s->cap) return -ENOSPC;
+    memcpy(s->out + s->len, b, n);
+    s->len += n;
+    s->out[s->len] = '\0';
+    return 0;
 }
 
 int sub_serialize(const sub_meta_t *meta, const int32_t *samples, size_t n,
                   char *out, size_t cap, size_t *written)
 {
-    if (!meta || !out || cap == 0 || (n > 0 && !samples)) return -EINVAL;
-
-    const char *proto = meta->protocol[0] ? meta->protocol : "RAW";
-    size_t len = 0;
-    int full = 0;
-
-    append(out, cap, &len, &full, "Filetype: %s\n", FILETYPE_RAW);
-    append(out, cap, &len, &full, "Version: 1\n");
-    append(out, cap, &len, &full, "Frequency: %lu\n",
-           (unsigned long)meta->frequency_hz);
-    append(out, cap, &len, &full, "Preset: %s\n",
-           sub_preset_canonical(meta->preset));
-    append(out, cap, &len, &full, "Protocol: %s\n", proto);
-
-    for (size_t i = 0; i < n; i += RAW_CHUNK) {
-        append(out, cap, &len, &full, "RAW_Data:");
-        size_t end = (i + RAW_CHUNK < n) ? i + RAW_CHUNK : n;
-        for (size_t j = i; j < end; j++)
-            append(out, cap, &len, &full, " %ld", (long)samples[j]);
-        append(out, cap, &len, &full, "\n");
-    }
-
-    if (full) return -ENOSPC;
-    if (written) *written = len;
+    if (!out || cap == 0) return -EINVAL;
+    buf_sink_t s = { out, cap, 0 };
+    out[0] = '\0';
+    int rc = sub_serialize_to(meta, samples, n, buf_sink, &s);
+    if (rc < 0) return rc;
+    if (written) *written = s.len;
     return 0;
 }
 

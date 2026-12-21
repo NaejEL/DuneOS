@@ -10,6 +10,11 @@ from here. Standard library only: bspgen runs in the ESP-IDF Python env, where
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parents[2]
+
 SPI_HOST_IDS = {"SPI2_HOST": 2, "SPI3_HOST": 3, "SPI1_HOST": 1}
 
 DEFAULT_DISPLAY_FREQ_HZ = 20_000_000
@@ -27,13 +32,27 @@ ICON_THEME_PAD = 3
 ICON_BAR_GLYPH = 8
 ICON_SIZE_MIN = 16
 ICON_SIZE_MAX = 64
+# The short side of the screen one step of text scale (and of icon cap) takes, and the
+# largest scale: sdk/ui/include/duneos/ui_text_scale.h. 1 on a 135 or 170 px panel, 2
+# on a 480 px one, held either way (a 480x800 portrait has the scale of an 800x480).
+TEXT_SCALE_STEP_H = 240
+TEXT_SCALE_MAX = 4
 
 
-def icon_sizes_for_height(screen_h: int) -> list[int]:
+def text_scale(short_side: int) -> int:
+    """The integer glyph scale of the launcher path on a panel whose short side is
+    `short_side` px."""
+    return min(max(1, short_side // TEXT_SCALE_STEP_H), TEXT_SCALE_MAX)
+
+
+def icon_sizes_for_screen(screen_w: int, screen_h: int) -> list[int]:
     """The three pixel sizes of the carousel slots (focused, next, next-next) on a
-    panel `screen_h` px high — the sizes every icon is pre-rendered at."""
-    area_h = screen_h - 2 * (ICON_BAR_GLYPH + 2 * ICON_THEME_PAD)
-    big = min(max(area_h * 52 // 100, 40), ICON_SIZE_MAX)
+    `screen_w` x `screen_h` panel — the sizes every icon is pre-rendered at. The cap on
+    the focused one grows with the text scale (of the short side), so it stays 64 px on
+    a 135 or 170 px panel."""
+    scale = text_scale(min(screen_w, screen_h))
+    area_h = screen_h - 2 * (ICON_BAR_GLYPH * scale + 2 * ICON_THEME_PAD)
+    big = min(max(area_h * 52 // 100, 40), ICON_SIZE_MAX * scale)
     big = (big + 4) & ~7
     return [big, (big * 5 // 8 + 2) & ~3, (big // 2 + 2) & ~3]
 
@@ -42,9 +61,9 @@ def icon_sizes(board: dict) -> list[int]:
     """The icon sizes a board displays, largest first; empty when it has no
     display (nothing to pre-render)."""
     disp = board.get("display")
-    if not isinstance(disp, dict) or "height" not in disp:
+    if not isinstance(disp, dict) or "height" not in disp or "width" not in disp:
         return []
-    return icon_sizes_for_height(int(disp["height"]))
+    return icon_sizes_for_screen(int(disp["width"]), int(disp["height"]))
 
 
 def raw_spi_buses(board: dict) -> list:
@@ -131,14 +150,58 @@ def display_spi_id(board: dict):
     """The SPI host id the display sits on, or None when there is no display.
 
     Two declaration styles are in use: `display.spi_id` (points at a `spi:`
-    entry) and the legacy inline `display.spi_host` (T-Embed).
+    entry) and the legacy inline `display.spi_host` (T-Embed). A MIPI-DSI panel
+    is on no SPI bus: DSI_NO_SPI_HOST, which equals no real host id and no
+    absent `sd_card.spi_id`.
     """
     disp = board.get("display")
     if not disp:
         return None
+    if display_is_dsi(disp):
+        return DSI_NO_SPI_HOST
     if "spi_id" in disp:
         return disp["spi_id"]
     return SPI_HOST_IDS.get(disp.get("spi_host", "SPI3_HOST"), 3)
+
+
+PIN_GROUP_PULLS = ("none", "up", "down")
+
+
+def pin_groups(board: dict) -> list[dict]:
+    """The board's pin groups (ADR 082), in declaration order: name, idle_pull
+    (0 none, 1 up, 2 down), members (the uart/i2c entries naming the group, each
+    with node, section, id and pins) and pins (the members' GPIOs, first-seen
+    order). The caller validates; this only reads."""
+    decl = board.get("pin_groups")
+    if not isinstance(decl, dict):
+        return []
+    groups = []
+    for name, props in decl.items():
+        pull = props.get("idle_pull", "none") if isinstance(props, dict) else "none"
+        members = []
+        for section, node_fmt, pin_keys in (
+                ("uart", "uart{id}", ("tx_pin", "rx_pin")),
+                ("i2c", "i2c-{id}", ("sda_pin", "scl_pin"))):
+            for entry in board.get(section) or []:
+                if isinstance(entry, dict) and entry.get("pin_group") == name:
+                    members.append({
+                        "section": section,
+                        "id": entry.get("id"),
+                        "node": node_fmt.format(id=entry.get("id")),
+                        "pins": [entry[k] for k in pin_keys if isinstance(entry.get(k), int)],
+                    })
+        pins: list[int] = []
+        for m in members:
+            for pin in m["pins"]:
+                if pin not in pins:
+                    pins.append(pin)
+        groups.append({
+            "name": name,
+            "idle_pull": PIN_GROUP_PULLS.index(pull) if pull in PIN_GROUP_PULLS else 0,
+            "members": members,
+            "pins": pins,
+        })
+    return groups
 
 
 def has_sd(board: dict) -> bool:
@@ -146,18 +209,191 @@ def has_sd(board: dict) -> bool:
     return bool(board.get("has_sd", True))
 
 
+def has_psram(board: dict) -> bool:
+    """`psram_size_mb` above zero: the board's PSRAM fact, not a chip name."""
+    return int(board.get("psram_size_mb", 0) or 0) > 0
+
+
 def has_battery(board: dict) -> bool:
     """A `battery:` section of any type, userspace gauges included."""
     return bool(board.get("battery"))
 
 
+# `wifi:` is `true` (the chip's own radio) or a mapping naming how a companion chip's radio is
+# reached. The one transport so far is ESP-Hosted over SDIO, to an ESP32-C6 (PORT-P4-05).
+WIFI_TRANSPORT_HOSTED_SDIO = "esp_hosted_sdio"
+WIFI_TRANSPORTS = (WIFI_TRANSPORT_HOSTED_SDIO,)
+WIFI_COMPANIONS = ("esp32c6",)
+WIFI_HOSTED_CPUS = ("esp32p4",)
+WIFI_HOSTED_SLOT = 1
+WIFI_HOSTED_WIDTHS = (1, 4)
+WIFI_HOSTED_FREQS_KHZ = (20000, 40000)
+WIFI_HOSTED_DATA_PINS = ("d0_pin", "d1_pin", "d2_pin", "d3_pin")
+WIFI_HOSTED_KEYS = (
+    "transport", "companion", "slot", "width", "clk_pin", "cmd_pin", *WIFI_HOSTED_DATA_PINS,
+    "reset_pin", "reset_active_high", "freq_khz",
+)
+# GPIO6 is the companion's C6_IO2: never driven by another block.
+WIFI_HOSTED_RESERVED_PINS = (6,)
+
+
+def wifi_hosted(board: dict):
+    """The `wifi:` mapping of a board whose radio sits on a companion chip, else None."""
+    wifi = board.get("wifi")
+    if isinstance(wifi, dict) and wifi.get("transport") == WIFI_TRANSPORT_HOSTED_SDIO:
+        return wifi
+    return None
+
+
 def has_wifi(board: dict) -> bool:
-    return board.get("wifi") is True
+    return board.get("wifi") is True or wifi_hosted(board) is not None
+
+
+# ---- Companion chips (PORT-P4-10) -------------------------------------------
+# A `companions:` list names every chip beside the main one whose firmware DuneOS ships and
+# offers to update. The catalogue (firmware/catalogue.yaml, tools/dbt/firmware.py) is the other
+# half: an entry's `image` and `version` must agree with it.
+COMPANION_KEYS = ("id", "chip", "role", "transport", "update", "image", "version", "max_size")
+COMPANION_REQUIRED_KEYS = COMPANION_KEYS[:-1]
+COMPANION_ID = r"[a-z0-9_]+"
+COMPANION_ROLES = ("radio",)
+COMPANION_MAX = 4
+# The block of board.yaml that carries the link an entry's firmware travels over.
+COMPANION_TRANSPORT_WIFI = "wifi"
+COMPANION_TRANSPORTS = (COMPANION_TRANSPORT_WIFI,)
+# Update backends the kernel implements. The others in the catalogue are interface only.
+BACKEND_ESP_HOSTED_OTA = "esp_hosted_ota"
+COMPANION_BACKENDS = (BACKEND_ESP_HOSTED_OTA,)
+# What a failed update leaves behind; the numbers are duneos/companion.h COMPANION_RECOVERY_*.
+RECOVERY_CLASSES = ("none", "physical", "automatic")
+
+
+def companions(board: dict) -> list:
+    """The `companions:` entries of a board, [] when it declares none."""
+    inner = board.get("board")
+    if isinstance(inner, dict):   # board.yaml as parsed keeps everything under `board:`
+        board = inner
+    entries = board.get("companions")
+    return entries if isinstance(entries, list) else []
+
+
+def has_companions(board: dict) -> bool:
+    return bool(companions(board))
+
+
+IMU_KEYS = ("type", "i2c_id", "addr", "axes")
+IMU_TYPES = ("mpu9250",)
+IMU_ADDR_RANGE = (0x08, 0x77)
+IMU_AXES = ("x", "y", "z")
+
+
+def imu_axes(node: dict) -> dict | None:
+    """The validated `imu.axes` map as {board axis: (chip axis index, sign)}, None when absent.
+
+    Each board axis names the chip axis it reads, with a sign: `x: "-z"` means the board's
+    X is the chip's Z negated. The three must be a permutation of x/y/z.
+    """
+    axes = node.get("axes")
+    if axes is None:
+        return None
+    if not isinstance(axes, dict):
+        raise SystemExit(f"ERROR: imu.axes must be a mapping of x, y, z, got {axes!r}")
+    unknown = sorted(str(k) for k in axes if k not in IMU_AXES)
+    if unknown:
+        raise SystemExit(f"ERROR: imu.axes has unknown key(s): "
+                         f"{', '.join('imu.axes.' + k for k in unknown)}. Valid: x, y, z")
+    out = {}
+    for name in IMU_AXES:
+        val = axes.get(name)
+        if not (isinstance(val, str) and len(val) == 2 and val[0] in "+-"
+                and val[1] in IMU_AXES):
+            raise SystemExit(f"ERROR: imu.axes.{name} must be a signed chip axis "
+                             f"('+x', '-y', ...), got {val!r}")
+        out[name] = (IMU_AXES.index(val[1]), 1 if val[0] == "+" else -1)
+    used = sorted(i for i, _ in out.values())
+    if used != [0, 1, 2]:
+        raise SystemExit("ERROR: imu.axes must be a permutation of x, y, z: "
+                         "each chip axis is used exactly once "
+                         f"(got {', '.join(f'{k}: {axes[k]}' for k in IMU_AXES)})")
+    return out
+
+
+def imu(board: dict) -> dict | None:
+    """The validated `imu:` block, None when the board declares none.
+
+    The block is a board fact for SDK libraries; no kernel macro derives from it.
+    """
+    inner = board.get("board")
+    if isinstance(inner, dict):
+        board = inner
+    node = board.get("imu")
+    if node is None:
+        return None
+    if not isinstance(node, dict):
+        raise SystemExit(f"ERROR: imu must be a mapping with {', '.join(IMU_KEYS)}, got {node!r}")
+    unknown = sorted(str(k) for k in node if k not in IMU_KEYS)
+    if unknown:
+        raise SystemExit(f"ERROR: imu has unknown key(s): "
+                         f"{', '.join('imu.' + k for k in unknown)}. Valid: {', '.join(IMU_KEYS)}")
+    if node.get("type") not in IMU_TYPES:
+        raise SystemExit(f"ERROR: imu.type must be one of {', '.join(IMU_TYPES)}, "
+                         f"got {node.get('type')!r}")
+    ids = [b.get("id") for b in (board.get("i2c") or []) if isinstance(b, dict)]
+    i2c_id = node.get("i2c_id")
+    if isinstance(i2c_id, bool) or not isinstance(i2c_id, int) or i2c_id not in ids:
+        raise SystemExit(f"ERROR: imu.i2c_id {i2c_id!r} is not an i2c bus this board "
+                         f"declares (declared: {ids or 'none'})")
+    addr = node.get("addr")
+    lo, hi = IMU_ADDR_RANGE
+    if isinstance(addr, bool) or not isinstance(addr, int) or not lo <= addr <= hi:
+        raise SystemExit(f"ERROR: imu.addr must be a 7-bit I2C address "
+                         f"{lo:#04x}..{hi:#04x}, got {addr!r}")
+    imu_axes(node)
+    return node
 
 
 def has_backlight(board: dict) -> bool:
     disp = board.get("display")
     return bool(disp) and display_bl_pin(disp) >= 0
+
+
+# ---- MIPI-DSI panels (ESP32-P4) --------------------------------------------
+
+BUS_SPI = "spi"
+BUS_MIPI_DSI = "mipi_dsi"
+DISPLAY_BUSES = (BUS_SPI, BUS_MIPI_DSI)
+DSI_NO_SPI_HOST = -1
+
+# fb_info_t.stride is a uint16_t holding width * 2 (kernel/.../fb_ioctl.h).
+FB_STRIDE_MAX = 65535
+FB_MAX_WIDTH = FB_STRIDE_MAX // 2
+ROTATION_MAX = 3
+
+# Keys of a DSI `display:` block, besides `bus`: the shared ones (`width`, `height`,
+# `rotation`, `driver`, `rst_pin`, `bl_pin`, `backlight`) and the DSI-only ones.
+DSI_SHARED_KEYS = ("bus", "driver", "width", "height", "rotation", "rst_pin", "bl_pin",
+                   "backlight")
+DSI_ONLY_KEYS = ("panel_width", "panel_height", "lanes", "lane_rate_mbps", "dpi_clock_hz",
+                 "hsync_pulse_width", "hsync_back_porch", "hsync_front_porch",
+                 "vsync_pulse_width", "vsync_back_porch", "vsync_front_porch",
+                 "phy_ldo_channel", "phy_ldo_mv")
+DSI_KEYS = DSI_SHARED_KEYS + DSI_ONLY_KEYS
+DSI_LANES = (1, 2)
+DSI_TIMING_KEYS = DSI_ONLY_KEYS[5:11]
+
+
+def display_bus(disp: dict) -> str:
+    return str(disp.get("bus", BUS_SPI))
+
+
+def display_is_dsi(disp) -> bool:
+    return isinstance(disp, dict) and display_bus(disp) == BUS_MIPI_DSI
+
+
+def dsi_fb_size(disp: dict) -> tuple[int, int]:
+    """(width, height) of /dev/fb0 for a DSI panel turned by `rotation` quarter turns."""
+    pw, ph = int(disp["panel_width"]), int(disp["panel_height"])
+    return (ph, pw) if display_rotation(disp) % 2 else (pw, ph)
 
 
 def display_rotation(disp: dict) -> int:
@@ -167,6 +403,14 @@ def display_rotation(disp: dict) -> int:
 def display_madctl(disp: dict) -> int:
     rotation = display_rotation(disp)
     return int(disp.get("madctl", _MADCTL_BY_ROTATION.get(rotation, 0x00)))
+
+
+def display_invert(disp: dict) -> int:
+    """1 unless the board says `invert: false`: ST7789 IPS panels need INVON."""
+    v = disp.get("invert", True)
+    if not isinstance(v, bool):
+        raise SystemExit(f"ERROR: display.invert must be true or false, got {v!r}")
+    return 1 if v else 0
 
 
 def display_swap_xy(disp: dict) -> int:
@@ -207,3 +451,171 @@ def display_col_offset(disp: dict) -> int:
 
 def display_row_offset(disp: dict) -> int:
     return int(disp.get("row_offset", 0))
+
+
+# ---------------------------------------------------------------------------
+# The LED ring's theme palettes (LED-RING-01, ADR 081)
+#
+# The kernel holds one 16-entry palette per system theme, built here with the integer maths
+# of lib/ledfx (led_color.c, led_gradient.c) so that no app links the colour engine to set the
+# ring. tests/host/test_led_ring_policy.c compares the table this writes with lib/ledfx, entry
+# for entry, for every theme: a change to either side that is not made to the other fails there.
+# ---------------------------------------------------------------------------
+
+LEDRING_LUMA_FLOOR = 40        # ledring.h: a theme colour darker than this does not show on an LED
+LEDRING_STOPS_MAX = 12         # ledstrip.h LEDSTRIP_STOPS_MAX
+_THEME_TABLE = Path("sdk/ui/include/duneos/ui_themes_table.h")
+_THEME_HEADER = Path("sdk/ui/include/duneos/ui_themes.h")
+_SRGB_TABLE = Path("lib/ledfx/led_tables.c")
+_THEME_ROW = re.compile(r'UI_THEME_ROW\("([^"]+)",\s*([^)]*)\)')
+
+
+def ledring_theme_rows(root: Path = _ROOT) -> list[tuple[str, list[int]]]:
+    """(name, [accent, vif, cat0..cat7]) of every system theme, in table order."""
+    rows = []
+    for m in _THEME_ROW.finditer((root / _THEME_TABLE).read_text(encoding="utf-8")):
+        v = [int(x, 0) for x in m.group(2).split(",")]
+        if len(v) != 18:
+            raise ValueError(f"UI_THEME_ROW {m.group(1)!r} has {len(v)} values, not 18")
+        rows.append((m.group(1), [v[4], v[6]] + v[10:18]))
+    if not rows:
+        raise ValueError(f"no UI_THEME_ROW in {root / _THEME_TABLE}")
+    return rows
+
+
+def _default_theme_name(root: Path) -> str:
+    m = re.search(r'#define\s+UI_THEME_DEFAULT\s+"([^"]+)"',
+                  (root / _THEME_HEADER).read_text(encoding="utf-8"))
+    if not m:
+        raise ValueError(f"UI_THEME_DEFAULT not defined in {root / _THEME_HEADER}")
+    return m.group(1)
+
+
+def _srgb_to_linear16(root: Path) -> list[int]:
+    text = (root / _SRGB_TABLE).read_text(encoding="utf-8")
+    body = text.split("led_tab_srgb_lin16[256] = {", 1)[1].split("};", 1)[0]
+    tab = [int(x) for x in re.findall(r"\d+", body)]
+    if len(tab) != 256:
+        raise ValueError(f"led_tab_srgb_lin16 has {len(tab)} entries, not 256")
+    return tab
+
+
+def _shr_round(x: int, n: int) -> int:
+    return (x + (1 << (n - 1))) >> n
+
+
+def _tdiv(a: int, b: int) -> int:
+    q = abs(a) // abs(b)
+    return q if (a >= 0) == (b >= 0) else -q
+
+
+def _cbrt_q16(x: int) -> int:
+    if x <= 0:
+        return 0
+    n = x << 32
+    y = 0
+    for bit in range(19, -1, -1):
+        cand = y | (1 << bit)
+        if cand * cand * cand <= n:
+            y = cand
+    return y
+
+
+def _to_oklab(c: tuple[int, int, int]) -> tuple[int, int, int]:
+    r, g, b = c
+    l = _shr_round(27015 * r + 35149 * g + 3372 * b, 16)
+    m = _shr_round(13887 * r + 44610 * g + 7038 * b, 16)
+    s = _shr_round(5787 * r + 18463 * g + 41286 * b, 16)
+    l_, m_, s_ = _cbrt_q16(l), _cbrt_q16(m), _cbrt_q16(s)
+    return (_shr_round(13792 * l_ + 52011 * m_ - 267 * s_, 16),
+            _shr_round(129630 * l_ - 159160 * m_ + 29530 * s_, 16),
+            _shr_round(1698 * l_ + 51300 * m_ - 52997 * s_, 16))
+
+
+def _from_oklab(lab: tuple[int, int, int]) -> tuple[int, int, int]:
+    big_l, a, b = lab
+    l_ = big_l + _shr_round(25974 * a + 14143 * b, 16)
+    m_ = big_l + _shr_round(-6918 * a - 4185 * b, 16)
+    s_ = big_l + _shr_round(-5864 * a - 84639 * b, 16)
+    l, m, s = (_shr_round(y * y * y, 32) for y in (l_, m_, s_))
+
+    def clamp(v: int) -> int:
+        return 0 if v < 0 else 65535 if v > 65535 else v
+
+    return (clamp(_shr_round(267173 * l - 216774 * m + 15137 * s, 16)),
+            clamp(_shr_round(-83128 * l + 171033 * m - 22369 * s, 16)),
+            clamp(_shr_round(-275 * l - 46099 * m + 111910 * s, 16)))
+
+
+def _lerp32(a: int, b: int, f: int) -> int:
+    num = (b - a) * f
+    return a + _tdiv(num + 32767 if num >= 0 else num - 32767, 65535)
+
+
+def _luma(c: int) -> int:
+    return (54 * ((c >> 16) & 255) + 183 * ((c >> 8) & 255) + 19 * (c & 255)) >> 8
+
+
+def ledring_theme_stops(colours: list[int], maximum: int = LEDRING_STOPS_MAX) -> list[int]:
+    """lib/ledstrip ledring_theme_stops: the colours an LED can show, once each, in order."""
+    keep: list[int] = []
+    for c in colours:
+        c &= 0xFFFFFF
+        if len(keep) >= maximum:
+            break
+        if _luma(c) < LEDRING_LUMA_FLOOR or c in keep:
+            continue
+        keep.append(c)
+    if not keep:
+        keep.append(0xFFFFFF)
+    if len(keep) == 1:
+        keep.append(0xFFD080 if keep[0] == 0xFFFFFF else 0xFFFFFF)
+    return keep
+
+
+def ledring_palette16(colours: list[int], srgb: list[int]) -> list[tuple[int, int, int]]:
+    """led_palette16_from_stops(OKLab, shortest hue) of sRGB `colours` spread over 0..240."""
+    n = len(colours)
+    stops = [(i * 240 // (n - 1), tuple(srgb[(c >> sh) & 255] for sh in (16, 8, 0)))
+             for i, c in enumerate(colours)]
+
+    def sample(pos: int) -> tuple[int, int, int]:
+        if pos < stops[0][0]:
+            return stops[0][1]
+        for (p0, c0), (p1, c1) in zip(stops, stops[1:]):
+            if p0 <= pos < p1:
+                if pos == p0:
+                    return c0
+                f = ((pos - p0) * 65535 + (p1 - p0) // 2) // (p1 - p0)
+                if f == 0:
+                    return c0
+                if f == 65535:
+                    return c1
+                a, b = _to_oklab(c0), _to_oklab(c1)
+                return _from_oklab(tuple(_lerp32(x, y, f) for x, y in zip(a, b)))
+        return stops[-1][1]
+
+    return [sample(k * 16) for k in range(16)]
+
+
+def ledring_theme_palettes(root: Path = _ROOT) -> tuple[int, list[list[int]]]:
+    """(index of the default theme, one row of 48 words per theme): 16 entries of R,G,B."""
+    rows = ledring_theme_rows(root)
+    srgb = _srgb_to_linear16(root)
+    names = [name for name, _ in rows]
+    default = _default_theme_name(root)
+    if default not in names:
+        raise ValueError(f"default theme {default!r} is not in the theme table")
+    tab = [[w for entry in ledring_palette16(ledring_theme_stops(cols), srgb) for w in entry]
+           for _, cols in rows]
+    return names.index(default), tab
+
+
+def ledring_theme_defines(root: Path = _ROOT) -> list[str]:
+    """The three `board_config.h` lines of a ring board: the count of themes, the default's
+    row, and the table itself (also what tests/host/Makefile hands the policy test)."""
+    default, table = ledring_theme_palettes(root)
+    rows = ",".join("{" + ",".join(map(str, row)) + "}" for row in table)
+    return [f"#define {'DUNEOS_LEDRING_THEME_COUNT':<40} {len(table)}",
+            f"#define {'DUNEOS_LEDRING_THEME_DEFAULT':<40} {default}",
+            f"#define {'DUNEOS_LEDRING_THEME_PALS':<40} {{{rows}}}"]

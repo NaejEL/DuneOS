@@ -443,20 +443,32 @@ static void test_card_type(void)
     CHECK_STR(pn532_card_type(0x28), "Unknown");
 }
 
-static void test_read_only(void)
+/* The vocabulary, written out here on purpose: it must not follow whatever the
+ * header says, or a command added by mistake would also pass the test. */
+static const uint8_t WHITELIST[] = { 0x02, 0x14, 0x4A, 0x06, 0x08, 0x32,
+                                     0x40, 0x42, 0x52, 0x8C, 0x86, 0x8E };
+
+static int in_whitelist(int c)
+{
+    for (size_t i = 0; i < sizeof(WHITELIST); i++)
+        if (WHITELIST[i] == c) return 1;
+    return 0;
+}
+
+static void test_whitelist(void)
 {
     pn532_t dev;
     fake_t f;
     uint8_t out[PN532_FRAME_MAX];
 
-    /* InDataExchange, InCommunicateThru, InDeselect, InRelease, InSelect,
-     * InPSL, TgInitAsTarget, TgGetData, TgSetData, TgResponseToInitiator,
-     * TgGetInitiatorCommand, and every other byte outside the three. */
+    static const uint8_t header_list[] = { PN532_CMD_ALLOWED };
+    CHECK_INT(sizeof(header_list), sizeof(WHITELIST));
+    for (size_t i = 0; i < sizeof(header_list); i++) CHECK(in_whitelist(header_list[i]));
+
     for (int c = 0; c < 256; c++) {
         uint8_t pd[3] = { (uint8_t)c, 0x01, 0x00 };
-        int allowed = c == PN532_CMD_GET_FIRMWARE_VERSION
-                   || c == PN532_CMD_SAM_CONFIGURATION
-                   || c == PN532_CMD_IN_LIST_PASSIVE_TARGET;
+        int allowed = in_whitelist(c);
+        CHECK_INT(pn532_cmd_allowed((uint8_t)c), allowed);
         setup(&dev, &f);
         PUSH(&f, R_ACK);
         int rc = pn532_send(&dev, pd, sizeof(pd), PN532_ACK_TIMEOUT_MS);
@@ -469,6 +481,109 @@ static void test_read_only(void)
             CHECK_INT(pn532_frame_encode(pd, sizeof(pd), out, sizeof(out)), -EPERM);
         }
     }
+
+    /* Diagnose, PowerDown and WriteGPIO by name. */
+    static const uint8_t diag[] = { 0x00, 0x00 }, power[] = { 0x16, 0xF0 }, gpio[] = { 0x0C, 0x80 };
+    setup(&dev, &f);
+    CHECK_INT(pn532_send(&dev, diag, sizeof(diag), PN532_ACK_TIMEOUT_MS), -EPERM);
+    CHECK_INT(pn532_send(&dev, power, sizeof(power), PN532_ACK_TIMEOUT_MS), -EPERM);
+    CHECK_INT(pn532_send(&dev, gpio, sizeof(gpio), PN532_ACK_TIMEOUT_MS), -EPERM);
+    CHECK_INT(f.n_writes, 0);
+}
+
+static void test_original_frames_unchanged(void)
+{
+    uint8_t out[PN532_FRAME_MAX];
+    static const uint8_t fw[]  = { 0x02 };
+    static const uint8_t sam[] = { 0x14, 0x01, 0x14, 0x01 };
+    static const uint8_t lst[] = { 0x4A, 0x01, 0x00 };
+    int n = pn532_frame_encode(fw, sizeof(fw), out, sizeof(out));
+    CHECK_BYTES(out, n, 0x00, 0x00, 0xFF, 0x02, 0xFE, 0xD4, 0x02, 0x2A, 0x00);
+    n = pn532_frame_encode(sam, sizeof(sam), out, sizeof(out));
+    CHECK_BYTES(out, n, 0x00, 0x00, 0xFF, 0x05, 0xFB, 0xD4, 0x14, 0x01, 0x14, 0x01, 0x02, 0x00);
+    n = pn532_frame_encode(lst, sizeof(lst), out, sizeof(out));
+    CHECK_BYTES(out, n, 0x00, 0x00, 0xFF, 0x04, 0xFC, 0xD4, 0x4A, 0x01, 0x00, 0xE1, 0x00);
+}
+
+static void test_tag_opcodes(void)
+{
+    uint8_t out[PN532_FRAME_MAX];
+    static const uint8_t bad[] = { 0xA0, 0xA2, 0xA8, 0xB0, 0xC0, 0xC1, 0xC2, 0x40, 0x43 };
+    for (size_t i = 0; i < sizeof(bad); i++) {
+        const uint8_t thru[] = { PN532_CMD_IN_COMMUNICATE_THRU, bad[i], 0x04 };
+        const uint8_t dx[] = { PN532_CMD_IN_DATA_EXCHANGE, 0x01, bad[i], 0x04 };
+        CHECK_INT(pn532_tag_op_modifies(bad[i]), 1);
+        CHECK_INT(pn532_frame_encode(thru, sizeof(thru), out, sizeof(out)), -EPERM);
+        CHECK_INT(pn532_frame_encode(dx, sizeof(dx), out, sizeof(out)), -EPERM);
+    }
+    static const uint8_t good[] = { 0x30, 0x60, 0x61, 0x1B, 0x3C, 0x39, 0x1A, 0x90 };
+    for (size_t i = 0; i < sizeof(good); i++) {
+        const uint8_t thru[] = { PN532_CMD_IN_COMMUNICATE_THRU, good[i], 0x04 };
+        CHECK_INT(pn532_tag_op_modifies(good[i]), 0);
+        CHECK(pn532_frame_encode(thru, sizeof(thru), out, sizeof(out)) > 0);
+    }
+
+    pn532_t dev;
+    fake_t f;
+    setup(&dev, &f);
+    static const uint8_t wr[] = { 0xA2, 0x04, 1, 2, 3, 4 };
+    uint8_t rx[4];
+    CHECK_INT(pn532_communicate_thru(&dev, wr, sizeof(wr), rx, sizeof(rx)), -EPERM);
+    static const uint8_t mfw[] = { 0xA0, 0x04 };
+    CHECK_INT(pn532_data_exchange(&dev, 1, mfw, sizeof(mfw), rx, sizeof(rx)), -EPERM);
+    CHECK_INT(f.n_writes, 0);
+}
+
+static void test_parse_ats_and_felica(void)
+{
+    pn532_target_t t;
+
+    /* 4B NbTg Tg ATQA(2) SAK NFCIDLen UID ATS(len includes itself) */
+    static const uint8_t iso4[] = { 0x4B, 0x01, 0x01, 0x03, 0x44, 0x20, 0x04, 0xDE, 0xAD, 0xBE, 0xEF,
+                                    0x06, 0x75, 0x77, 0x81, 0x02, 0x80 };
+    CHECK_INT(pn532_parse_target(iso4, sizeof(iso4), &t), 1);
+    CHECK_INT(t.ats_len, 6);
+    CHECK_INT(t.ats[0], 0x06);
+    CHECK_INT(t.ats[5], 0x80);
+    CHECK_INT(t.sak, 0x20);
+    CHECK_INT(t.uid_len, 4);
+    CHECK_INT(t.kind, PN532_TARGET_A);
+
+    static const uint8_t plain[] = { 0x4B, 0x01, 0x01, 0x00, 0x04, 0x08, 0x04, 1, 2, 3, 4 };
+    CHECK_INT(pn532_parse_target(plain, sizeof(plain), &t), 1);
+    CHECK_INT(t.ats_len, 0);
+
+    uint8_t over[sizeof(iso4)];
+    memcpy(over, iso4, sizeof(iso4));
+    over[11] = 0x07;
+    CHECK_INT(pn532_parse_target(over, sizeof(over), &t), -EBADMSG);
+    over[11] = 0x00;
+    CHECK_INT(pn532_parse_target(over, sizeof(over), &t), -EBADMSG);
+    over[11] = 0x29;
+    CHECK_INT(pn532_parse_target(over, sizeof(over), &t), -EBADMSG);
+
+    /* 4B NbTg Tg POL_RES-len RespCode IDm(8) PMm(8) SysCode(2) */
+    static const uint8_t fel[] = { 0x4B, 0x01, 0x01, 0x14, 0x01,
+                                   0x01, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
+                                   0x10, 0x0B, 0x4B, 0x42, 0x84, 0x85, 0xD0, 0xFF,
+                                   0x12, 0xFC };
+    CHECK_INT(pn532_parse_target_brty(fel, sizeof(fel), PN532_BRTY_212F, &t), 1);
+    CHECK_INT(t.kind, PN532_TARGET_FELICA);
+    CHECK_INT(t.uid_len, 8);
+    CHECK_INT(t.uid[0], 0x01);
+    CHECK_INT(t.uid[7], 0x07);
+    CHECK_INT(t.pmm[0], 0x10);
+    CHECK_INT(t.pmm[7], 0xFF);
+    CHECK_INT(t.sys_code, 0x12FC);
+    CHECK_INT(pn532_parse_target_brty(fel, sizeof(fel) - 4, PN532_BRTY_212F, &t), -EBADMSG);
+
+    static const uint8_t none[] = { 0x4B, 0x00 };
+    CHECK_INT(pn532_parse_target_brty(none, sizeof(none), PN532_BRTY_212F, &t), 0);
+
+    static const uint8_t typeb[] = { 0x4B, 0x01, 0x01, 0x50, 0xAA, 0xBB, 0xCC, 0xDD, 0, 0, 0, 0, 0, 0, 0 };
+    CHECK_INT(pn532_parse_target_brty(typeb, sizeof(typeb), PN532_BRTY_106B, &t), 1);
+    CHECK_INT(t.kind, PN532_TARGET_B);
+    CHECK_INT(t.uid[0], 0xAA);
 }
 
 int main(void)
@@ -480,6 +595,9 @@ int main(void)
     test_firmware();
     test_list();
     test_card_type();
-    test_read_only();
+    test_whitelist();
+    test_original_frames_unchanged();
+    test_tag_opcodes();
+    test_parse_ats_and_felica();
     return t_report("test_pn532");
 }

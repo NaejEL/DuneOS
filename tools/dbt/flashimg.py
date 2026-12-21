@@ -27,11 +27,12 @@ from .capabilities import (board_declares_uart_console, board_get,
 from .builddir import kernel_build_dir
 from .constants import DUNEOS_ROOT
 from . import board_reset, icons, serial_ports
-from .manifest import find_apps
+from .manifest import (PLACE_SYSBIN, DataError, data_placement, find_apps, resolve_data,
+                       stage_data)
 from .toolchain import get_board_plugin
 from .builder import build_single
 from .deploy import deploy_single
-from . import requires
+from . import board_record, firmware, requires
 
 _LFS_BLOCK_SIZE = 4096
 _LFS_READ_SIZE  = 256
@@ -302,7 +303,8 @@ def _pack(staging_dir: Path, capacity: int):
         prog_size=_LFS_PROG_SIZE,
     )
 
-    for root, _dirs, files in os.walk(staging_dir):
+    for root, dirs, files in os.walk(staging_dir):
+        dirs.sort()
         rel_root = Path(root).relative_to(staging_dir)
         lfs_dir = "/" + str(rel_root).replace("\\", "/") if str(rel_root) != "." else ""
         if lfs_dir:
@@ -311,7 +313,7 @@ def _pack(staging_dir: Path, capacity: int):
             except LittleFSError as exc:
                 if exc.code != LittleFSError.Error.LFS_ERR_EXIST:
                     raise
-        for fname in files:
+        for fname in sorted(files):
             src = Path(root) / fname
             lfs_path = (lfs_dir + "/" + fname) if lfs_dir else ("/" + fname)
             data = src.read_bytes()
@@ -455,6 +457,10 @@ def _stage_safe_init(staging_dir: Path, board_name: str, board_cfg: dict,
                      f"'{board_name}', but it is not built ({elf}).\n"
                      f"  Build it: python tools/dbt.py build "
                      f"(from {app_dir}).")
+        found = board_record.mismatches([(app, app_dir)], board_name)
+        if found:
+            sys.exit(board_record.refusal(
+                found, board_name, f"dbt build, from {app_dir}"))
         shutil.copy2(elf, dest)
         print(f"  staged → /bin/{app}.dap  (added for /init.yaml.safe)")
         added = 1
@@ -462,6 +468,31 @@ def _stage_safe_init(staging_dir: Path, board_name: str, board_cfg: dict,
     (staging_dir / "init.yaml.safe").write_text(_safe_init_yaml(app))
     print(f"  staged → /init.yaml.safe  (starts {app} when recovery_pin is held)")
     return added
+
+
+def stage_companion_tree(dest_root: Path, board_name: str | None, where: str) -> int:
+    """The companion catalogue and images of the board (`<dest>/lib/firmware/`): written to the
+    flash image and to the SD tree alike, so `fwupd` finds them on either. A board with no
+    companion gets nothing; an image that is not the catalogue's stops the build."""
+    if not board_name:
+        return 0
+    try:
+        board = load_board_yaml(DUNEOS_ROOT, board_name)
+    except (OSError, SystemExit):
+        return 0
+    notes: list = []
+    try:
+        files = firmware.stage_companion_files(board, DUNEOS_ROOT, notes)
+    except (firmware.StageError, firmware.CatalogueError) as exc:
+        sys.exit(f"ERROR: {exc}")
+    for note in notes:
+        print(f"  [warn] {note}")
+    for rel, data in files.items():
+        dest = dest_root / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(data)
+        print(f"  {where} -> /{rel}  ({len(data)} bytes)")
+    return len(files)
 
 
 def _stage(staging_dir: Path, board_name: str, profile: dict,
@@ -487,6 +518,12 @@ def _stage(staging_dir: Path, board_name: str, profile: dict,
 
     flash_set = set(profile.get("apps_flash", []))
     board_cfg = requires.load_board_cfg(board_name, DUNEOS_ROOT) if board_name else {}
+    found = board_record.mismatches(
+        [(n, manifests[n][0]) for n in sorted(flash_set) if n in manifests],
+        board_name)
+    if found:
+        sys.exit(board_record.refusal(
+            found, board_name, f"dbt system build --profile {profile['name']}"))
 
     for app_name, (app_dir, manifest) in manifests.items():
         if app_name in flash_set:
@@ -504,6 +541,10 @@ def _stage(staging_dir: Path, board_name: str, profile: dict,
         print(f"  staged → /bin/{app_name}.dap")
         staged.append(app_name)
         requires.warn_unmet(manifest, board_name, board_cfg)
+        if data_placement(profile, app_name) == PLACE_SYSBIN:
+            n_data = _stage_app_data(staging_dir, app_name, app_dir, manifest)
+            if n_data:
+                print(f"  staged → /share/{app_name}/  ({n_data} data file(s))")
 
     dest_init = staging_dir / "init.yaml"
     if no_init:
@@ -560,6 +601,10 @@ def _stage(staging_dir: Path, board_name: str, profile: dict,
         sizes = ", ".join(str(s) for s in icons.board_icon_sizes(board_name, DUNEOS_ROOT))
         print(f"  staged → /share/icons/{icons.DEFAULT_THEME}/<size>/"
               f"{icons.GENERIC_ICON}.dr  ({sizes} px)")
+    if icons.render_themes_file(staging_dir, board_name, DUNEOS_ROOT):
+        print(f"  staged → /{icons.THEMES_FILE.as_posix()}")
+
+    stage_companion_tree(staging_dir, board_name, "staged")
 
     return len(staged) + staged_safe
 
@@ -575,7 +620,8 @@ def stage_sd_assets(sd_root: Path, board_name: str, profile: dict) -> int:
     icon cache (every theme x displayed size x category, generic and declared app
     icon of a profile app or of any .dap already staged in <sd>/apps, rendered on
     the PC by the device's own renderer) to
-    <sd>/share/icons/<theme>/<size>/<name>.dr, and the board's etc/ images (PNG
+    <sd>/share/icons/<theme>/<size>/<name>.dr plus one <sd>/share/icons/<theme>/icons.pack
+    per theme holding the same images, and the board's etc/ images (PNG
     converted to a panel-sized .dr) to <sd>/etc/ at the same relative path, and
     assets/wallpapers/*.png to <sd>/share/wallpapers/ (_stage_wallpapers).
     Returns the number of files written."""
@@ -589,6 +635,7 @@ def stage_sd_assets(sd_root: Path, board_name: str, profile: dict) -> int:
                        if p.is_file() and p.suffix.lower() == ".dap"}
     apps =[pair for name, pair in _manifests_by_name().items() if name in in_profile]
     cache = icons.render_cache(sd_root, board_name, apps, root=DUNEOS_ROOT)
+    cache += icons.render_packs(sd_root, board_name, root=DUNEOS_ROOT)
     if cache:
         print(f"  ->  {sd_root / 'share' / 'icons'}  ({len(cache)} icon image(s))")
         written += len(cache)
@@ -617,16 +664,47 @@ def stage_sd_assets(sd_root: Path, board_name: str, profile: dict) -> int:
                 print(f"  ->  {dest}")
                 written += 1
     written += _stage_wallpapers(sd_root, board_name)
+    written += stage_companion_tree(sd_root, board_name, "staged")
+    return written
+
+
+def _stage_app_data(root: Path, app_name: str, app_dir: Path, manifest: dict) -> int:
+    try:
+        files = resolve_data(app_dir, manifest)
+    except DataError as exc:
+        sys.exit(f"ERROR: {exc}")
+    return stage_data(root, app_name, files)
+
+
+def stage_sd_data(sd_root: Path, profile: dict) -> int:
+    """<sd>/share/<app>/ for the apps whose data belongs on the card: the profile's
+    `data_on_sd` flash apps and every app staged under <sd>/apps or <sd>/bin (the
+    deployed `apps_sd` ones, a release catalogue). An `apps_sd` app the deploy could
+    not stage has no .dap there and gets no data. Returns the number of files written."""
+    names = list(profile.get("data_on_sd", []))
+    for sub in ("apps", "bin"):
+        d = sd_root / sub
+        if d.is_dir():
+            names += [p.stem for p in sorted(d.iterdir())
+                      if p.is_file() and p.suffix.lower() == ".dap"]
+    manifests = _manifests_by_name()
+    written = 0
+    for name in dict.fromkeys(names):
+        if name in manifests:
+            written += _stage_app_data(sd_root, name, *manifests[name])
+    if written:
+        print(f"  ->  {sd_root / 'share'}  ({written} app data file(s))")
     return written
 
 
 def stage_sd_tree(profile: dict, stage: Path,
                   stage_apps: Callable[[Path], None]) -> int:
-    """The SD tree of a profile in `stage`: the apps `stage_apps` puts there, then
-    the icons and etc/ art. `dbt system deploy` copies it to the card and
+    """The SD tree of a profile in `stage`: the apps `stage_apps` puts there, their
+    data, then the icons and etc/ art. `dbt system deploy` copies it to the card and
     `dbt release` zips it, so the two cannot drift apart. Returns the asset count."""
     stage.mkdir(parents=True, exist_ok=True)
     stage_apps(stage)
+    stage_sd_data(stage, profile)
     return stage_sd_assets(stage, profile["board"], profile)
 
 

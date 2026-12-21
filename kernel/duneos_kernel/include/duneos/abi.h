@@ -77,13 +77,47 @@
  *     netinet/in.h, netinet/tcp.h, arpa/inet.h, netdb.h, sys/uio.h) include it.
  *     A blocking socket call is a stop and signal safe point. Additive
  *     and backward-compatible: apps declaring <=9 still load.
+ * v11: duneos_meminfo_t gains psram_total, psram_free and psram_largest at its
+ *     end (SMALL-FIXES-01), which `free` prints on a board with PSRAM. The
+ *     struct is larger, so an app built against v10 would let the kernel write
+ *     past its buffer: apps declaring <=10 and calling duneos_meminfo must be
+ *     rebuilt; every in-tree app is.
+ * v12: adds the exported symbols duneos_wifi_ap_start, duneos_wifi_ap_stop,
+ *     duneos_wifi_ap_status and duneos_wifi_ap_clients (WIFI-AP-01), permission
+ *     NET, WiFi builds only: an app starts the board's own WiFi network, with a
+ *     DHCP server, and reads its stations. <duneos/wifi.h> gains
+ *     duneos_wifi_ap_status_t and duneos_wifi_ap_client_t. Additive and
+ *     backward-compatible — apps declaring <=11 still load.
+ * v13: the network-interface layer (NET-CORE-01, ADR 079). Adds the exported
+ *     symbols getifaddrs, freeifaddrs, if_nametoindex and if_indextoname
+ *     (permission NET; always exported, an empty list on a board without
+ *     the network layer), the Linux SIOC* interface ioctls on a socket fd with their private DuneOS requests, the structs
+ *     struct duneos_ifreq, duneos_ifaddrs, duneos_rtentry and duneos_if_stats
+ *     (<duneos/net.h>, layouts frozen), the flag DUNEOS_WIFI_AP_LINK_ONLY of
+ *     duneos_wifi_ap_start, and the permission bit DUNEOS_PERM_NET_ADMIN
+ *     (1u << 14), checked at call time on every interface-changing ioctl.
+ *     Additive and backward-compatible: apps declaring <=12 still load.
+ * v14: adds the exported symbol `socket` on every build (permission NET). On a
+ *     build without the network layer it returns -1 with errno EAFNOSUPPORT,
+ *     so an app that only lists interfaces (ifconfig) loads there and finds
+ *     none; with the network layer it is unchanged. Additive and
+ *     backward-compatible: apps declaring <=13 still load.
+ * v15: adds the exported symbol `getentropy` (no permission bit): up to 256
+ *     random bytes from the platform's hardware generator (duneos/hal_random.h)
+ *     into a buffer the app may write; -1 with EINVAL above 256 bytes, with
+ *     EFAULT for a bad buffer. Additive and backward-compatible: apps declaring
+ *     <=14 still load.
+ * v16: adds the exported symbol duneos_meminfo_exec_split (NET-RAM-04): the IRAM-only
+ *     part of the exec pool that `free` prints apart from the 8-bit part, in a struct
+ *     of its own. duneos_meminfo_t keeps its layout. Additive and backward-compatible:
+ *     apps declaring <=15 still load.
  *
  * DUNEOS_VERSION_STRING is the only place the release version is written
  * (`dbt release` reads it here). Its minor number equals DUNEOS_ABI_VERSION;
  * the patch counts releases with no ABI change.
  */
-#define DUNEOS_ABI_VERSION      10
-#define DUNEOS_VERSION_STRING   "0.10.0"
+#define DUNEOS_ABI_VERSION      16
+#define DUNEOS_VERSION_STRING   "0.16.0"
 
 /* ELF section name where the app embeds its manifest JSON */
 #define DUNEOS_MANIFEST_SECTION ".duneos_manifest"
@@ -124,6 +158,8 @@ typedef struct {
 #define DUNEOS_PERM_NET_RAW     (1u << 10)  /* raw 802.11 frame injection via /dev/raw80211 */
 #define DUNEOS_PERM_AUDIO       (1u << 11)  /* PCM playback via /dev/dsp (ADR 049) */
 #define DUNEOS_PERM_TIME        (1u << 12)  /* set the wall clock: settimeofday (ADR 053) */
+#define DUNEOS_PERM_FIRMWARE    (1u << 13)  /* read and update companion chip firmware via /dev/companion<N> (ADR 076) */
+#define DUNEOS_PERM_NET_ADMIN   (1u << 14)  /* change interface addressing, routes and DHCP servers: the SIOC* writes (ADR 079) */
 
 /*
  * One entry in the kernel export symbol table.

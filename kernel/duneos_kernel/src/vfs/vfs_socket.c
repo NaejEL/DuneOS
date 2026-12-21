@@ -1,4 +1,5 @@
 #include "duneos/vfs_socket.h"
+#include "duneos/netmem.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -10,6 +11,7 @@
 #include "lwip/api.h"
 #include "lwip/priv/sockets_priv.h"
 
+#include "duneos/netdev.h"
 #include "duneos/osal.h"
 #include "duneos/supervisor.h"
 #include "duneos/supervisor_policy.h"
@@ -75,7 +77,9 @@ static int fail(void)
 static int sk_close(void *ctx, int h)
 {
     (void)ctx;
-    return lwip_close(h) < 0 ? fail() : 0;
+    int rc = lwip_close(h);
+    netmem_socket_event(-1);
+    return rc < 0 ? fail() : 0;
 }
 
 /*
@@ -276,6 +280,14 @@ static int sk_fcntl(void *ctx, int h, int cmd, int arg)
 static int sk_ioctl(void *ctx, int h, int cmd, void *arg)
 {
     (void)ctx;
+    if (netdev_ioctl_claims(cmd)) {
+        /* The interface requests are the app's struct ifreq or rtentry, whichever
+         * is larger being the bound: a pointer that does not hold either is refused. */
+        const size_t need = cmd == DUNEOS_SIOCADDRT || cmd == DUNEOS_SIOCDELRT
+                                ? sizeof(struct duneos_rtentry) : sizeof(struct duneos_ifreq);
+        if (!arg || !duneos_supervisor_check_app_writable_ptr(arg, need)) return -EFAULT;
+        return netdev_ioctl(cmd, arg);
+    }
     int rc = lwip_ioctl(h, cmd, arg);
     return rc < 0 ? fail() : rc;
 }
@@ -314,6 +326,8 @@ const duneos_vfs_backend_t duneos_vfs_socket_backend = {
 static int adopt(int h)
 {
     hook(h);
+    /* Counted first: a refused adopt closes the socket through sk_close, which counts it out. */
+    netmem_socket_event(1);
     int fd = duneos_vfs_adopt(duneos_vfs_get(), &duneos_vfs_socket_backend, NULL, h);
     if (fd < 0) {
         errno = -fd;
@@ -652,5 +666,5 @@ int duneos_sock_task_reap(const void *task)
             freed++;
         }
     }
-    return freed;
+    return freed + netdev_task_reap(task);
 }

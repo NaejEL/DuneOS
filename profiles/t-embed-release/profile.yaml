@@ -10,6 +10,7 @@ description: "T-Embed release image — flash-minimal: launcher, settings, wifi,
 # wifi_daemon is staged for the wifi app but not started at boot, as in t-embed-gfx.
 apps_flash:
 - usb_shell
+- sh
 - splash
 - launcher
 - iconcache
@@ -35,6 +36,7 @@ apps_flash:
 - input
 - klog
 - gpio
+- i2c
 - battery
 - tail
 - mkdir

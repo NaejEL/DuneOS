@@ -13,12 +13,17 @@ run. It exposes nothing the physically-present reader cannot already do.
 
 ## What this is, and is not
 
-`nfc_bridge` is **not** the NFC-01 read library (`sdk/nfc/libpn532.c`). That one
-is deliberately read-only and refuses `InDataExchange`/`InCommunicateThru`
-before they reach the bus. The relay carries its **own** raw-frame transport
-(`sdk/nfc/libpn532_hsu.c`) with **no command whitelist**, because a transport
-must pass whatever the host sends. The whitelist stays confined to the read
-library.
+`nfc_bridge` is **not** the on-device library (`sdk/nfc/libpn532.c`). That one
+has a command whitelist (data exchange, registers, release, target mode and the
+three original commands), and refuses a tag-modifying opcode inside a data
+exchange, so the `nfc` app cannot alter a card by accident. The relay carries
+its **own** raw-frame transport (`sdk/nfc/libpn532_hsu.c`) with **no command
+whitelist**, because a transport must pass whatever the host sends. The
+whitelist stays confined to the on-device library.
+
+Key recovery (`mfoc`, `mfcuk`) is deliberately not done on the device: the
+`nfc` app reads with a key dictionary only. The documented PC path for recovery
+stays this relay plus libnfc, with the limit in the table below.
 
 ## Operations table — what the relay can and cannot do
 
@@ -34,6 +39,9 @@ decides the table below (Risk R1 of the spec).
 | APDU relay to an ISO14443-4 card | `InDataExchange` / `InCommunicateThru` | **Supported** for commands that tolerate latency |
 | `mfoc` — nested-key recovery | `mfoc` | **NOT reliable** — the nested attack times card nonces on a tight host→reader→card loop that CDC+I2C+poll jitter breaks |
 | `mfcuk` — darkside recovery | `mfcuk` | **NOT reliable** — same timing reason |
+
+The `nfc` app on the board runs no such attack either: it opens a Classic card with
+known keys from a dictionary only.
 
 The relay is scoped to the achievable set. It is **not** a Proxmark-class
 nested-attack platform; the command bytes pass, but the timing those attacks

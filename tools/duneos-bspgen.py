@@ -19,8 +19,14 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
   name          string   Board identifier (directory name, no spaces)
   cpu           string   esp32s3 | esp32 | esp32s2 | esp32c3
   flash_size_mb int
+  sysbin_size_kb int     Optional: the sysbin partition's size, a multiple of 4 and at least
+                         1024 (default 1024). A board that carries a companion chip's firmware
+                         image in flash needs the room.
   psram_size_mb int      0 if no PSRAM
-  psram_type    string   opi | qspi   (ignored if psram_size_mb == 0)
+  psram_type    string   opi | qspi | hex   (ignored if psram_size_mb == 0; hex is the
+                         ESP32-P4's only mode and its default there, opi elsewhere)
+  chip_rev_min  string   ESP32-P4 only: minimum silicon revision, '0.0' '0.1' '1.0'
+                         '3.0' or '3.1'. Unset keeps ESP-IDF's default (v3.1)
   psram_kernel_exec string  flash | psram  (OPI only; default psram). 'flash'
                          runs the kernel from the flash cache instead of copying
                          code+rodata into PSRAM — faster, valid on DIO/QIO flash.
@@ -33,11 +39,27 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
   main_task_stack int    Bytes for main_task on this board (multiple of 4).
                          Omit to keep the SDK default. Per-board measurement,
                          never a project-wide default — ADR 040.
+  wifi_min_free_internal int  Internal RAM (bytes) below which the WiFi driver
+                         refuses to start. A per-board measurement; omit it and
+                         the driver keeps its 56320 B default. Needs `wifi`.
+  wifi_min_largest_block int  Largest free internal block (bytes) below which the
+                         WiFi driver refuses to start: the largest single bring-up
+                         allocation measured on this board plus 4096 B. Omit it
+                         and the driver keeps its 16384 B default. Needs `wifi`.
+  wifi_static_rx_buffers int  ESP_WIFI_STATIC_RX_BUFFER_NUM (2..16, ESP-IDF's minimum): the receive
+                         buffers the radio holds from start. A per-board RAM
+                         choice; omit it and ESP-IDF's default stays. Needs `wifi`.
+  exec_keep_bytes        int  Plain ESP32 only: the IRAM-only exec memory (bytes) kept in one
+                         piece for the board's biggest app, so the small resident ones that
+                         would break it up go to the 8-bit overflow first
+                         (CONFIG_DUNEOS_EXEC_KEEP_BYTES). Omit it
+                         and the IRAM-only part is simply used first.
   uart:
     - id: N
       tx_pin: N
       rx_pin: N
       default_baud: N
+      pin_group: NAME  optional, see pin_groups below
   spi:
     - id: N             SPI host number (2=SPI2_HOST, 3=SPI3_HOST)
       mosi_pin: N
@@ -49,28 +71,79 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
       interface: spi
       spi_id: N        references spi[].id
       cd_pin: N        -1 if not present
+      An SDMMC card (cpu esp32p4 only) replaces spi_id with:
+      interface: sdmmc
+      slot: 0          SDMMC controller slot
+      width: 4         1 or 4 data lines
+      clk_pin / cmd_pin / d0_pin [/ d1_pin d2_pin d3_pin when width is 4]
+      ldo_chan: N      on-chip LDO channel that powers the card (1..4)
+      ldo_mv: 3300     the only voltage this port drives
+  Either interface takes `freq_khz: N` (20000 default, or 40000): the SD host clock.
+  On SPI it is the card's clock, not the bus's max_freq_hz, which can be higher.
   i2c:
     - id: N            One bus MUST carry id: 0 — the kernel I2C stack is
       sda_pin: N       single-bus and names bus 0 literally (i2c_bus.c,
       scl_pin: N       drv_i2c.c "/dev/i2c-0", vfs.c board.info).
       freq_hz: N
+      pin_group: NAME  optional, see pin_groups below
+  pin_groups:          ADR 082. Functions that share one port's pins: each takes
+    NAME:              them on its first open and gives them back on its last
+      idle_pull: none|up|down   close (a released pin is an input with this
+                       pull, default none). A group has two or more members, the
+                       `uart` entries and the `i2c` id 0 entry that name it with
+                       `pin_group: NAME`; it may not name a console UART or an
+                       I2C bus a kernel consumer (audio codec, gpio_expanders)
+                       uses. Two uart/i2c sections claim one pin only inside a
+                       group, and a group pin is claimed by nothing else.
   logic:               Bare key, no value. Presence enables /dev/logic0
                        (CONFIG_DUNEOS_DRV_LOGIC, ADR 020).
   audio:               ADR 049. `speaker` enables /dev/dsp (CONFIG_DUNEOS_DRV_I2S);
-                       `mic` is validated, not modelled yet (no capture).
+                       a PDM `mic` is validated, not modelled (no capture).
     speaker: { type: i2s, bclk_pin: N, ws_pin: N, dout_pin: N, chip: <text> }
     mic:     { type: pdm, clk_pin: N, data_pin: N, chip: <text> }
+                       A codec board (ADR 049 addendum) adds, together:
+    speaker: { ..., mclk_pin: N, pa_pin: N, pa_active: high|low }
+    mic:     { type: codec, din_pin: N, chip: <text> }   (clocks are the speaker's)
+    codec:   { chip: es8311, i2c_id: 0, addr: 0x18 }
+                       and enables CONFIG_DUNEOS_DRV_I2S_CODEC and capture.
                        `chip` is a free-text note, never emitted. An audio pin
                        equal to a pin any other section declares, or to
                        another pin of its own block, is refused; mic and
                        speaker may share one (the CardPuter's G43).
-  ir:                  Infrared receiver. Presence enables /dev/lirc0
-      rx_pin: N        (CONFIG_DUNEOS_DRV_IR), captured by the RMT.
+  ir:                  Infrared receiver and/or emitter. Presence enables
+      rx_pin: N        /dev/lirc0 (CONFIG_DUNEOS_DRV_IR), driven by the RMT.
+      tx_pin: N        At least one of the two pins; rx_pin adds the
+                       receiver (CONFIG_DUNEOS_DRV_IR_RX), tx_pin the emitter.
       active_low: bool Receiver output idles high and pulls low on a mark
                        (default true, a TSOP-style demodulator).
+  lora:                CC1101 sub-GHz radio (userspace, sdk/radio). Its
+      type: cc1101     `gdo2_pin` additionally enables /dev/lirc1
+      gdo2_pin: N      (CONFIG_DUNEOS_DRV_SUBGHZ_RX): the RMT captures the
+                       demodulated data on that pin (ADR 071). With `gdo0_pin`
+                       too, write() on that node keys words out on it through
+                       a second RMT channel. The other lora keys are read by
+                       dbt's boardgen.
   wifi          bool   Opt-in: the radio is enabled only on `wifi: true`.
                        Every other peripheral block is presence-tested; this
                        key used to default to True and gave an ESP32-P4 a radio.
+  wifi:                A radio on a companion chip (PORT-P4-05): a mapping instead of
+      transport: esp_hosted_sdio   `true`, which stays the chip's own radio. The P4
+      companion: esp32c6           reaches its ESP32-C6 through ESP-Hosted over the
+      slot: 1                      SDMMC controller's slot 1; the mapping names the
+      width: 1 | 4                 link and the C6's reset line, and bspgen turns it
+      clk_pin / cmd_pin / d0_pin.. into the esp_hosted Kconfig. esp32p4 only.
+      reset_pin: N                 `wifi: true` on an esp32p4 is refused.
+      reset_active_high: bool
+      freq_khz: 20000 | 40000
+  companions:          Other chips whose firmware DuneOS ships and updates (PORT-P4-10): a list,
+      - id: c6         each entry naming the link (`transport`, a declared block: `wifi`),
+        chip: esp32c6  the update backend and the catalogue image and version
+        role: radio    (firmware/catalogue.yaml; a name or version it does not carry is
+        transport: wifi  refused). A `wifi.transport: esp_hosted_*` without its entry is
+        update: esp_hosted_ota  refused. Emits CONFIG_DUNEOS_DRV_COMPANION and the
+        image: esp_hosted_slave_c6_sdio  DUNEOS_COMPANION* facts; a board without the
+        version: 2.11.7  key emits none of them. `max_size` (bytes) overrides the
+        max_size: N    catalogue's slot size for this board.
   display:
       driver: st7789 | ili9341 | ...
       width: N
@@ -101,7 +174,23 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
     - id: status | ...
       pin: N
       active_high: true|false
-      type: gpio | ws2812    (optional, default gpio)
+      type: gpio | ws2812 | sk6812   (optional, default gpio)
+      size: N                (strips only, 1..512, default 1)
+      order: grb | rgb | brg | rbg | gbr | bgr   (strips only, default grb)
+      max_brightness: N      (strips only, 1..255, default 255)
+      max_ma: N              (strips only, current budget, default 100)
+      ring:                  (strips only, size >= 2; the strip is a ring around the encoder)
+        around: encoder
+        offset: N            (pixel under the knob's reference, 0..size-1, default 0)
+        direction: cw|ccw    (which way pixel indices run for a clockwise turn, default cw)
+                             A ws2812/sk6812 entry enables /dev/ledstrip<N>
+                             (CONFIG_DUNEOS_DRV_LEDSTRIP), N in declaration order.
+      segments:              (strips only, optional, at most 8) named runs of the strip, a
+                             board fact for apps: the kernel ignores them. The first strip's
+                             go into the apps' <duneos/board.h>.
+        - { name: left, start: 0, len: 5, reverse: false }
+                             name [a-z][a-z0-9_]*, start/len inside size, no overlap; pixel 0
+                             of a segment (after reverse) is the end an app treats as its base.
 
 Requirements:
     pip install pyyaml
@@ -135,11 +224,12 @@ from datetime import datetime, timezone
 # sys.path when it is run directly; the insert covers being loaded by path
 # (tools/dbt/tests load it with spec_from_file_location).
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from dbt import board_facts  # noqa: E402
+from dbt import board_facts, firmware  # noqa: E402
 from dbt.input_map import (  # noqa: E402
     BATCH_CLAMP,
     InputTopologyError,
     button_codes,
+    button_pull_ups,
     topology as input_topology,
     unreachable_intents,
 )
@@ -183,20 +273,21 @@ KNOWN_BOARD_KEYS = {
     # identity / toolchain selection
     "name", "cpu", "arch", "sdk", "qemu",
     # memory and flash
-    "flash_size_mb", "psram_size_mb", "psram_type", "psram_kernel_exec", "psram_app_exec",
-    "main_task_stack",
+    "flash_size_mb", "sysbin_size_kb", "psram_size_mb", "psram_type", "psram_kernel_exec", "psram_app_exec",
+    "main_task_stack", "chip_rev_min", "wifi_min_free_internal",
+    "wifi_min_largest_block", "wifi_static_rx_buffers", "exec_keep_bytes",
     # console and boot
-    "console", "recovery_pin", "pwr_enable_pin",
+    "console", "recovery_pin", "pwr_enable_pin", "hold_low_pins",
     # buses and peripherals
     # `ir` is read by both generators: bspgen for the kernel's /dev/lirc0,
     # boardgen for the app-side `ir` capability (IR-01)
-    "uart", "i2c", "spi", "usb", "gpio_expanders", "logic", "audio", "ir",
+    "uart", "i2c", "pin_groups", "spi", "usb", "gpio_expanders", "logic", "audio", "ir",
     "sd_card", "has_sd", "display", "leds", "buttons", "encoder",
     "keyboard", "keyboard_matrix", "battery", "charger", "network", "wifi",
-    "power",
-    # `lora` and `rfid` are read by dbt's boardgen (the `radio` and `nfc`
-    # capabilities), not by bspgen
-    "lora", "rfid",
+    "power", "companions",
+    # `lora`, `rfid` and `imu` are read by dbt's boardgen (the `radio`, `nfc`
+    # and `imu` capabilities), not by bspgen
+    "lora", "rfid", "imu",
     # untyped escape hatch (ADR 040)
     "kconfig",
 }
@@ -266,10 +357,14 @@ def is_watchdog_policy_symbol(sym: str) -> bool:
             and canon not in WATCHDOG_POLICY_ALLOWED)
 
 
-AUDIO_BLOCKS = {
-    "speaker": ("i2s", ("bclk_pin", "ws_pin", "dout_pin")),
-    "mic":     ("pdm", ("clk_pin", "data_pin")),
-}
+AUDIO_SECTIONS = ("speaker", "mic", "codec")
+AUDIO_SPEAKER_PINS = ("bclk_pin", "ws_pin", "dout_pin")
+AUDIO_SPEAKER_CODEC_PINS = ("mclk_pin", "pa_pin")
+AUDIO_PDM_MIC_PINS = ("clk_pin", "data_pin")
+AUDIO_CODEC_MIC_PINS = ("din_pin",)
+AUDIO_CODEC_CHIPS = ("es8311",)
+AUDIO_PA_ACTIVE = ("high", "low")
+AUDIO_I2C_ADDR_RANGE = (0x08, 0x77)
 
 
 def _declared_pins(node, owner: str):
@@ -295,54 +390,301 @@ def _declared_pins(node, owner: str):
             yield from _declared_pins(item, f"{owner}[{i}]")
 
 
+def _has_subghz_rx(board: dict) -> bool:
+    lora = board.get("lora")
+    return (isinstance(lora, dict) and lora.get("type") == "cc1101"
+            and "gdo2_pin" in lora)
+
+
+def _audio_gpio(audio, block, key, yaml_path, optional=False):
+    v = audio[block].get(key)
+    if v is None and optional:
+        return None
+    if isinstance(v, bool) or not isinstance(v, int) or v < 0:
+        die(f"'{yaml_path}' audio.{block}.{key} must be a GPIO number, got {v!r}")
+    return v
+
+
 def validate_audio(board: dict, yaml_path: Path) -> None:
     audio = board.get("audio")
     if audio is None:
         return
     if not isinstance(audio, dict) or not audio:
-        die(f"'{yaml_path}' audio must map 'speaker' and/or 'mic' to a block")
-    unknown = sorted(set(audio) - set(AUDIO_BLOCKS))
+        die(f"'{yaml_path}' audio must map 'speaker', 'mic' and/or 'codec' to a block")
+    unknown = sorted(set(audio) - set(AUDIO_SECTIONS))
     if unknown:
         die(f"'{yaml_path}' audio has unknown block(s) {', '.join(unknown)}; "
-            f"valid: {', '.join(AUDIO_BLOCKS)}")
-    for block, (bus, pins) in AUDIO_BLOCKS.items():
-        cfg = audio.get(block)
-        if cfg is None:
-            continue
-        if not isinstance(cfg, dict):
+            f"valid: {', '.join(AUDIO_SECTIONS)}")
+    for block in AUDIO_SECTIONS:
+        if block in audio and not isinstance(audio[block], dict):
             die(f"'{yaml_path}' audio.{block} must be a mapping")
-        extra = sorted(set(cfg) - set(pins) - {"type", "chip"})
+
+    spk = audio.get("speaker")
+    mic = audio.get("mic")
+    codec = audio.get("codec")
+
+    pins: dict = {}   # block -> [key, ...] of the GPIOs it declares
+    if spk is not None:
+        extra = sorted(set(spk) - set(AUDIO_SPEAKER_PINS) - set(AUDIO_SPEAKER_CODEC_PINS)
+                       - {"type", "chip", "pa_active"})
         if extra:
-            die(f"'{yaml_path}' audio.{block} has unknown key(s) {', '.join(extra)}; "
-                f"valid: type, {', '.join(pins)}, chip")
-        if cfg.get("type") != bus:
-            die(f"'{yaml_path}' audio.{block}.type must be '{bus}', "
-                f"got {cfg.get('type')!r}")
-        for key in pins:
-            v = cfg.get(key)
-            if isinstance(v, bool) or not isinstance(v, int) or v < 0:
-                die(f"'{yaml_path}' audio.{block}.{key} must be a GPIO number, got {v!r}")
+            die(f"'{yaml_path}' audio.speaker has unknown key(s) {', '.join(extra)}; "
+                f"valid: type, {', '.join(AUDIO_SPEAKER_PINS)}, "
+                f"{', '.join(AUDIO_SPEAKER_CODEC_PINS)}, pa_active, chip")
+        if spk.get("type") != "i2s":
+            die(f"'{yaml_path}' audio.speaker.type must be 'i2s', got {spk.get('type')!r}")
+        keys = list(AUDIO_SPEAKER_PINS)
+        for key in AUDIO_SPEAKER_PINS:
+            _audio_gpio(audio, "speaker", key, yaml_path)
+        for key in AUDIO_SPEAKER_CODEC_PINS:
+            if key in spk:
+                if codec is None:
+                    die(f"'{yaml_path}' audio.speaker.{key} is only meaningful behind a "
+                        f"codec: declare audio.codec or remove it.")
+                _audio_gpio(audio, "speaker", key, yaml_path)
+                keys.append(key)
+        if "pa_active" in spk:
+            if "pa_pin" not in spk:
+                die(f"'{yaml_path}' audio.speaker.pa_active needs audio.speaker.pa_pin")
+            if spk["pa_active"] not in AUDIO_PA_ACTIVE:
+                die(f"'{yaml_path}' audio.speaker.pa_active must be one of "
+                    f"{', '.join(AUDIO_PA_ACTIVE)}, got {spk['pa_active']!r}")
+        pins["speaker"] = keys
+
+    if mic is not None:
+        mtype = mic.get("type")
+        if mtype not in ("pdm", "codec"):
+            die(f"'{yaml_path}' audio.mic.type must be 'pdm' or 'codec', got {mtype!r}")
+        if mtype == "pdm":
+            allowed = AUDIO_PDM_MIC_PINS
+            if "din_pin" in mic:
+                die(f"'{yaml_path}' audio.mic.din_pin belongs to a codec-backed mic; a "
+                    f"PDM mic has clk_pin and data_pin.")
+        else:
+            allowed = AUDIO_CODEC_MIC_PINS
+            for key in AUDIO_PDM_MIC_PINS:
+                if key in mic:
+                    die(f"'{yaml_path}' audio.mic.{key} is not allowed on a codec-backed "
+                        f"mic: it takes the speaker's clocks and only needs din_pin.")
+            if codec is None:
+                die(f"'{yaml_path}' audio.mic of type codec needs an audio.codec block")
+            if spk is None:
+                die(f"'{yaml_path}' audio.mic of type codec needs audio.speaker: it "
+                    f"shares the speaker's clocks")
+        extra = sorted(set(mic) - set(allowed) - {"type", "chip"})
+        if extra:
+            die(f"'{yaml_path}' audio.mic has unknown key(s) {', '.join(extra)}; "
+                f"valid: type, {', '.join(allowed)}, chip")
+        for key in allowed:
+            _audio_gpio(audio, "mic", key, yaml_path)
+        pins["mic"] = list(allowed)
+
+    if codec is not None:
+        extra = sorted(set(codec) - {"chip", "i2c_id", "addr"})
+        if extra:
+            die(f"'{yaml_path}' audio.codec has unknown key(s) {', '.join(extra)}; "
+                f"valid: chip, i2c_id, addr")
+        if codec.get("chip") not in AUDIO_CODEC_CHIPS:
+            die(f"'{yaml_path}' audio.codec.chip must be one of "
+                f"{', '.join(AUDIO_CODEC_CHIPS)}, got {codec.get('chip')!r}")
+        i2c_id = codec.get("i2c_id")
+        declared = [b.get("id") for b in (board.get("i2c") or []) if isinstance(b, dict)]
+        if isinstance(i2c_id, bool) or not isinstance(i2c_id, int) or i2c_id not in declared:
+            die(f"'{yaml_path}' audio.codec.i2c_id {i2c_id!r} is not an i2c bus this board "
+                f"declares (declared: {declared or 'none'})")
+        if i2c_id != 0:
+            die(f"'{yaml_path}' audio.codec.i2c_id must be 0: the kernel I2C stack is "
+                f"single-bus")
+        addr = codec.get("addr")
+        lo, hi = AUDIO_I2C_ADDR_RANGE
+        if isinstance(addr, bool) or not isinstance(addr, int) or not lo <= addr <= hi:
+            die(f"'{yaml_path}' audio.codec.addr must be a 7-bit I2C address "
+                f"{lo:#04x}..{hi:#04x}, got {addr!r}")
+        if spk is None or "mclk_pin" not in spk:
+            die(f"'{yaml_path}' audio.codec needs audio.speaker.mclk_pin: the kernel "
+                f"sends MCLK to the codec")
+        if mic is None or mic.get("type") != "codec":
+            die(f"'{yaml_path}' audio.codec needs an audio.mic of type codec")
+
+    for block, keys in pins.items():
         seen = {}
-        for key in pins:
-            if cfg[key] in seen:
-                die(f"'{yaml_path}' GPIO{cfg[key]} is claimed by both "
-                    f"audio.{block}.{seen[cfg[key]]} and audio.{block}.{key}; "
+        for key in keys:
+            pin = audio[block][key]
+            if pin in seen:
+                die(f"'{yaml_path}' GPIO{pin} is claimed by both "
+                    f"audio.{block}.{seen[pin]} and audio.{block}.{key}; "
                     f"each signal needs its own pin.")
-            seen[cfg[key]] = key
+            seen[pin] = key
 
     others = list(_declared_pins({k: v for k, v in board.items() if k != "audio"}, ""))
-    for block, (_, pins) in AUDIO_BLOCKS.items():
-        cfg = audio.get(block)
-        if cfg is None:
-            continue
-        for key in pins:
-            pin = cfg[key]
+    for block, keys in pins.items():
+        for key in keys:
+            pin = audio[block][key]
             for other_pin, owner in others:
                 if other_pin == pin:
                     die(f"'{yaml_path}' GPIO{pin} is claimed by both "
                         f"audio.{block}.{key} and {owner}. Give the other "
                         f"section -1 or remove it; two peripherals cannot "
                         f"share one pin.")
+
+
+def validate_wifi(board: dict, yaml_path: Path) -> None:
+    wifi = board.get("wifi")
+    where = f"'{yaml_path}' wifi"
+    cpu = board["cpu"]
+    if wifi is None or isinstance(wifi, bool):
+        if wifi is True and cpu in board_facts.WIFI_HOSTED_CPUS:
+            die(f"{where}: `wifi: true` means the chip's own radio and cpu {cpu} has none. "
+                f"Declare the companion's link as a mapping with wifi.transport "
+                f"({', '.join(board_facts.WIFI_TRANSPORTS)}).")
+        return
+    if not isinstance(wifi, dict):
+        die(f"{where} must be true, false or a mapping with wifi.transport, got {wifi!r}.")
+    unknown = sorted(k for k in wifi if k not in board_facts.WIFI_HOSTED_KEYS)
+    if unknown:
+        hints = []
+        for k in unknown:
+            close = difflib.get_close_matches(str(k), board_facts.WIFI_HOSTED_KEYS, n=1, cutoff=0.6)
+            hints.append(f"wifi.{k}" + (f" (did you mean 'wifi.{close[0]}'?)" if close else ""))
+        die(f"{where} has unknown key(s): {', '.join(hints)}. "
+            f"Valid: {', '.join(board_facts.WIFI_HOSTED_KEYS)}")
+    transport = wifi.get("transport")
+    if transport not in board_facts.WIFI_TRANSPORTS:
+        die(f"{where}.transport must be one of {', '.join(board_facts.WIFI_TRANSPORTS)}, "
+            f"got {transport!r}.")
+    if cpu not in board_facts.WIFI_HOSTED_CPUS:
+        die(f"{where}.transport {transport} is built and run on cpu "
+            f"{', '.join(board_facts.WIFI_HOSTED_CPUS)} only, not '{cpu}'.")
+    if wifi.get("companion") not in board_facts.WIFI_COMPANIONS:
+        die(f"{where}.companion must be one of {', '.join(board_facts.WIFI_COMPANIONS)}, "
+            f"got {wifi.get('companion')!r}.")
+    if wifi.get("slot") != board_facts.WIFI_HOSTED_SLOT or isinstance(wifi.get("slot"), bool):
+        die(f"{where}.slot must be {board_facts.WIFI_HOSTED_SLOT} (slot 0 is the SD card's), "
+            f"got {wifi.get('slot')!r}.")
+    width = wifi.get("width")
+    if isinstance(width, bool) or width not in board_facts.WIFI_HOSTED_WIDTHS:
+        die(f"{where}.width must be 1 or 4, got {width!r}.")
+    keys = ("clk_pin", "cmd_pin", *board_facts.WIFI_HOSTED_DATA_PINS[:width], "reset_pin")
+    pins = {}
+    for key in keys:
+        pin = wifi.get(key)
+        if isinstance(pin, bool) or not isinstance(pin, int) or not 0 <= pin <= 54:
+            die(f"{where}.{key} must be an integer GPIO in 0..54 for width {width}, "
+                f"got {pin!r}.")
+        pins[key] = pin
+    seen: dict = {}
+    for key, pin in pins.items():
+        if pin in seen:
+            die(f"{where}.{key} and {where}.{seen[pin]} are the same GPIO ({pin}).")
+        seen[pin] = key
+    if not isinstance(wifi.get("reset_active_high"), bool):
+        die(f"{where}.reset_active_high must be true or false, "
+            f"got {wifi.get('reset_active_high')!r}.")
+    freq = wifi.get("freq_khz")
+    if isinstance(freq, bool) or freq not in board_facts.WIFI_HOSTED_FREQS_KHZ:
+        die(f"{where}.freq_khz must be one of "
+            f"{', '.join(map(str, board_facts.WIFI_HOSTED_FREQS_KHZ))}, got {freq!r}.")
+    others = list(_declared_pins({k: v for k, v in board.items() if k != "wifi"}, ""))
+    mine = dict(pins)
+    for reserved in board_facts.WIFI_HOSTED_RESERVED_PINS:
+        mine[f"reserved GPIO{reserved}"] = reserved
+    for key, pin in mine.items():
+        for other_pin, owner in others:
+            if other_pin == pin:
+                label = key if key.startswith("reserved") else f"wifi.{key}"
+                die(f"{where}: GPIO{pin} ({label}) is also claimed by {owner}. The companion's "
+                    f"link pins and GPIO6 (C6_IO2) belong to the ESP32-C6 link; two "
+                    f"peripherals cannot share one pin.")
+
+
+def validate_companions(board: dict, yaml_path: Path) -> None:
+    entries = board.get("companions")
+    where = f"'{yaml_path}' companions"
+    hosted = board_facts.wifi_hosted(board)
+    if entries is None:
+        if hosted:
+            die(f"{where}: `wifi.transport: {hosted['transport']}` implies a companion chip "
+                f"and the board declares no `companions:` entry for it. Add one with "
+                f"transport: wifi, update and image from firmware/catalogue.yaml.")
+        return
+    if not isinstance(entries, list) or not entries:
+        die(f"{where} must be a non-empty list of mappings, got {entries!r}.")
+    if len(entries) > board_facts.COMPANION_MAX:
+        die(f"{where} lists {len(entries)} entries, at most {board_facts.COMPANION_MAX}.")
+    try:
+        catalogue = firmware.load_catalogue()
+    except firmware.CatalogueError as exc:
+        die(str(exc))
+    ids = set()
+    seen_transports = {}
+    for i, entry in enumerate(entries):
+        at = f"{where}[{i}]"
+        if not isinstance(entry, dict):
+            die(f"{at} must be a mapping, got {entry!r}.")
+        unknown = sorted(k for k in entry if k not in board_facts.COMPANION_KEYS)
+        if unknown:
+            hints = []
+            for k in unknown:
+                close = difflib.get_close_matches(str(k), board_facts.COMPANION_KEYS, n=1,
+                                                  cutoff=0.6)
+                hints.append(f"companions.{k}" + (f" (did you mean '{close[0]}'?)" if close else ""))
+            die(f"{at} has unknown key(s): {', '.join(hints)}. "
+                f"Valid: {', '.join(board_facts.COMPANION_KEYS)}")
+        for key in board_facts.COMPANION_REQUIRED_KEYS:
+            if not isinstance(entry.get(key), str) or not entry[key]:
+                die(f"{at}.{key} is required and must be a string, got {entry.get(key)!r}.")
+        cid = entry["id"]
+        if not re.fullmatch(board_facts.COMPANION_ID, cid):
+            die(f"{at}.id must match {board_facts.COMPANION_ID}, got {cid!r}.")
+        if cid in ids:
+            die(f"{at}.id '{cid}' is declared twice; each companion has its own id.")
+        ids.add(cid)
+        if entry["role"] not in board_facts.COMPANION_ROLES:
+            die(f"{at}.role must be one of {', '.join(board_facts.COMPANION_ROLES)}, "
+                f"got {entry['role']!r}.")
+        transport = entry["transport"]
+        if transport not in board_facts.COMPANION_TRANSPORTS:
+            die(f"{at}.transport must name the block carrying the link, one of "
+                f"{', '.join(board_facts.COMPANION_TRANSPORTS)}, got {transport!r}.")
+        if not board.get(transport):
+            die(f"{at}.transport names the block '{transport}' and the board does not "
+                f"declare it.")
+        if transport == board_facts.COMPANION_TRANSPORT_WIFI and not hosted:
+            die(f"{at}.transport 'wifi' is a companion link only when the block is a "
+                f"mapping with wifi.transport ({', '.join(board_facts.WIFI_TRANSPORTS)}).")
+        if transport in seen_transports:
+            die(f"{at}.transport 'wifi' is already carried by {seen_transports[transport]}: one "
+                f"companion per transport link.")
+        seen_transports[transport] = at
+        if hosted and entry["chip"] != hosted.get("companion"):
+            die(f"{at}.chip {entry['chip']!r} is not the chip wifi.companion names "
+                f"({hosted.get('companion')!r}).")
+        if entry["update"] not in board_facts.COMPANION_BACKENDS:
+            die(f"{at}.update must be one of {', '.join(board_facts.COMPANION_BACKENDS)}, "
+                f"got {entry['update']!r}.")
+        image = catalogue.get(entry["image"])
+        if image is None:
+            die(f"{at}.image {entry['image']!r} is not in firmware/catalogue.yaml "
+                f"({', '.join(sorted(catalogue))}).")
+        if image["status"] != firmware.STATUS_SHIPPED:
+            die(f"{at}.image {entry['image']!r} is only planned in the catalogue: it has no "
+                f"image to update to.")
+        if image["backend"] != entry["update"] or image["chip"] != entry["chip"]:
+            die(f"{at}: image {entry['image']!r} is a {image['chip']} image for backend "
+                f"{image['backend']}, the entry says chip {entry['chip']} and update "
+                f"{entry['update']}.")
+        if entry["version"] != image["version"]:
+            die(f"{at}.version {entry['version']!r} differs from the catalogue's "
+                f"{image['version']!r} for {entry['image']}: the pinned version and the "
+                f"image move together.")
+        if "max_size" in entry:
+            size = entry["max_size"]
+            if isinstance(size, bool) or not isinstance(size, int) or size <= 0:
+                die(f"{at}.max_size must be a positive integer, got {size!r}.")
+    if hosted and not any(e["transport"] == board_facts.COMPANION_TRANSPORT_WIFI
+                          for e in entries):
+        die(f"{where}: `wifi.transport: {hosted['transport']}` implies a companion chip and "
+            f"no entry has transport: wifi.")
 
 
 POWER_KEYS = {"screen_off_s"}
@@ -416,6 +758,520 @@ def validate_backlight(board: dict, yaml_path: Path) -> None:
                 f"display.backlight.mode is {mode!r}: only mode pwm has a frequency.")
 
 
+SD_INTERFACES = ("spi", "sdmmc")
+SDMMC_CPUS = ("esp32p4",)
+LDO_CPUS = ("esp32p4",)
+SDMMC_FREQS_KHZ = (20000, 40000)
+SDMMC_DATA_PINS = ("d0_pin", "d1_pin", "d2_pin", "d3_pin")
+
+
+def validate_sd_card(board: dict, sd: dict, yaml_path: Path) -> None:
+    where = f"'{yaml_path}' sd_card"
+    if not isinstance(sd, dict):
+        die(f"{where} must be a mapping, got {sd!r}.")
+    if board.get("has_sd") is False:
+        die(f"{where} is declared but has_sd is false: a board with an SD card has one.")
+    interface = sd.get("interface", "spi")
+    if interface not in SD_INTERFACES:
+        die(f"{where}.interface must be one of {', '.join(SD_INTERFACES)}, got {interface!r}.")
+    if "ldo_chan" in sd and board["cpu"] not in LDO_CPUS:
+        die(f"{where}.ldo_chan: cpu '{board['cpu']}' has no on-chip LDO.")
+    freq = sd.get("freq_khz", 20000)
+    if isinstance(freq, bool) or freq not in SDMMC_FREQS_KHZ:
+        die(f"{where}.freq_khz must be one of {', '.join(map(str, SDMMC_FREQS_KHZ))}, "
+            f"got {freq!r}.")
+    if interface == "spi":
+        return
+    if board["cpu"] not in SDMMC_CPUS:
+        die(f"{where}.interface sdmmc is built and run on cpu {', '.join(SDMMC_CPUS)} only, "
+            f"not '{board['cpu']}'.")
+    if "spi_id" in sd:
+        die(f"{where}.spi_id is an SPI key and does not belong with interface sdmmc.")
+    width = sd.get("width")
+    if isinstance(width, bool) or width not in (1, 4):
+        die(f"{where}.width must be 1 or 4, got {width!r}.")
+    slot = sd.get("slot")
+    if isinstance(slot, bool) or slot not in (0, 1):
+        die(f"{where}.slot must be 0 or 1, got {slot!r}.")
+    pins = {"clk_pin": sd.get("clk_pin"), "cmd_pin": sd.get("cmd_pin")}
+    for key in SDMMC_DATA_PINS[:width]:
+        pins[key] = sd.get(key)
+    for key, pin in pins.items():
+        if isinstance(pin, bool) or not isinstance(pin, int) or not 0 <= pin <= 54:
+            die(f"{where}.{key} must be an integer GPIO in 0..54 for width {width}, "
+                f"got {pin!r}.")
+    seen: dict = {}
+    for key, pin in pins.items():
+        if pin in seen:
+            die(f"{where}.{key} and {where}.{seen[pin]} are the same GPIO ({pin}).")
+        seen[pin] = key
+    cd = sd.get("cd_pin", -1)
+    if isinstance(cd, bool) or not isinstance(cd, int) or not -1 <= cd <= 54:
+        die(f"{where}.cd_pin must be -1 or a GPIO in 0..54, got {cd!r}.")
+    chan = sd.get("ldo_chan")
+    if chan is not None:
+        if isinstance(chan, bool) or not isinstance(chan, int) or not 1 <= chan <= 4:
+            die(f"{where}.ldo_chan must be an LDO channel in 1..4, got {chan!r}.")
+        if sd.get("ldo_mv") != 3300:
+            die(f"{where}.ldo_mv must be 3300 (the card's VDD; no 1.8 V signalling here), "
+                f"got {sd.get('ldo_mv')!r}.")
+    elif "ldo_mv" in sd:
+        die(f"{where}.ldo_mv is set without ldo_chan.")
+
+
+def _dsi_int(disp: dict, key: str, yaml_path: Path, lo: int, hi: int) -> int:
+    v = disp.get(key)
+    if isinstance(v, bool) or not isinstance(v, int) or not lo <= v <= hi:
+        die(f"'{yaml_path}' display.{key} must be an integer in {lo}..{hi}, got {v!r}.")
+    return v
+
+
+# Pins the plain ESP32 cannot be asked to drive low before the VFS is up:
+# output-capable GPIOs are 0..33, 6..11 carry the flash, and the strapping
+# pins decide the boot mode at reset.
+HOLD_LOW_CPUS = ("esp32",)
+ESP32_OUTPUT_PINS = range(0, 34)
+ESP32_FLASH_PINS = range(6, 12)
+ESP32_STRAPPING_PINS = (0, 2, 5, 12, 15)
+
+
+def validate_wifi_min_free_internal(board: dict, yaml_path: Path) -> None:
+    floor = board.get("wifi_min_free_internal")
+    if floor is None:
+        return
+    where = f"'{yaml_path}' wifi_min_free_internal"
+    if isinstance(floor, bool) or not isinstance(floor, int) or floor <= 0:
+        die(f"{where} must be a positive integer number of bytes, got {floor!r}.")
+    if not board_facts.has_wifi(board):
+        die(f"{where} is declared on a board with no WiFi radio.")
+
+
+def validate_wifi_threshold(board: dict, yaml_path: Path, key: str, low: int, high: int | None) -> None:
+    value = board.get(key)
+    if value is None:
+        return
+    where = f"'{yaml_path}' {key}"
+    if isinstance(value, bool) or not isinstance(value, int) or value < low or \
+            (high is not None and value > high):
+        bound = f"between {low} and {high}" if high is not None else f"at least {low}"
+        die(f"{where} must be an integer {bound}, got {value!r}.")
+    if not board_facts.has_wifi(board):
+        die(f"{where} is declared on a board with no WiFi radio.")
+
+
+def validate_exec_keep(board: dict, yaml_path: Path) -> None:
+    value = board.get("exec_keep_bytes")
+    if value is None:
+        return
+    where = f"'{yaml_path}' exec_keep_bytes"
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 131072:
+        die(f"{where} must be an integer between 1 and 131072, got {value!r}.")
+    if board["cpu"] != "esp32":
+        die(f"{where} is declared on a board whose cpu is not the plain ESP32.")
+PIN_GROUP_NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
+_SECTION_OWNER_RE = re.compile(r"^(uart|i2c)\[(\d+)\]")
+
+
+def _find_pin_group_keys(node, owner: str):
+    if isinstance(node, dict):
+        for key, value in node.items():
+            here = f"{owner}.{key}" if owner else str(key)
+            if key == "pin_group":
+                yield here
+            else:
+                yield from _find_pin_group_keys(value, here)
+    elif isinstance(node, list):
+        for i, item in enumerate(node):
+            yield from _find_pin_group_keys(item, f"{owner}[{i}]")
+
+
+def validate_pin_groups(board: dict, yaml_path: Path) -> None:
+    where = f"'{yaml_path}'"
+    decl = board.get("pin_groups")
+    if decl is not None and not isinstance(decl, dict):
+        die(f"{where} pin_groups must map a group name to its properties, got {decl!r}.")
+    decl = decl or {}
+    for name, props in decl.items():
+        if not isinstance(name, str) or not PIN_GROUP_NAME_RE.match(name):
+            die(f"{where} pin_groups: group name {name!r} must be lower case letters, "
+                f"digits and underscores, starting with a letter.")
+        if props is not None and not isinstance(props, dict):
+            die(f"{where} pin_groups.{name} must be a mapping, got {props!r}.")
+        extra = sorted(set(props or {}) - {"idle_pull"})
+        if extra:
+            die(f"{where} pin_groups.{name} has unknown key(s) {', '.join(extra)}; "
+                f"valid: idle_pull")
+        pull = (props or {}).get("idle_pull", "none")
+        if pull not in board_facts.PIN_GROUP_PULLS:
+            die(f"{where} pin_groups.{name}.idle_pull must be one of "
+                f"{', '.join(board_facts.PIN_GROUP_PULLS)}, got {pull!r}.")
+
+    for section in ("uart", "i2c"):
+        for i, entry in enumerate(board.get(section) or []):
+            if not isinstance(entry, dict) or "pin_group" not in entry:
+                continue
+            owner = f"{section}[{i}] (id {entry.get('id')})"
+            group = entry["pin_group"]
+            if group not in decl:
+                die(f"{where} {owner} names pin_group {group!r}, which pin_groups does not "
+                    f"declare (declared: {', '.join(decl) or 'none'}).")
+            if section == "uart" and entry.get("id") == 0:
+                die(f"{where} {owner} cannot join pin_group {group!r}: the kernel uses UART0 "
+                    f"as its console and takes its pins at boot.")
+            if section == "i2c" and entry.get("id") != 0:
+                die(f"{where} {owner} cannot join pin_group {group!r}: the kernel I2C stack "
+                    f"serves bus 0 only.")
+            if section == "i2c":
+                codec = (board.get("audio") or {}).get("codec")
+                if isinstance(codec, dict) and codec.get("i2c_id") == entry.get("id"):
+                    die(f"{where} {owner} cannot join pin_group {group!r}: audio.codec "
+                        f"uses this bus from the kernel.")
+                for k, exp in enumerate(board.get("gpio_expanders") or []):
+                    if isinstance(exp, dict) and exp.get("i2c_id", 0) == entry.get("id"):
+                        die(f"{where} {owner} cannot join pin_group {group!r}: "
+                            f"gpio_expanders[{k}] uses this bus from the kernel.")
+
+    for key, value in board.items():
+        if key in ("uart", "i2c", "pin_groups"):
+            continue
+        for owner in _find_pin_group_keys(value, str(key)):
+            die(f"{where} {owner}: pin_group is accepted on uart and i2c entries only.")
+
+    claims: dict = {}
+    for section in ("uart", "i2c"):
+        for i, entry in enumerate(board.get(section) or []):
+            if not isinstance(entry, dict):
+                continue
+            label = f"{section}[{i}] (id {entry.get('id')})"
+            for pin, _ in _declared_pins(entry, ""):
+                claims.setdefault(pin, []).append((label, entry.get("pin_group")))
+    for pin, owners in sorted(claims.items()):
+        for a in range(len(owners)):
+            for b in range(a + 1, len(owners)):
+                if owners[a][1] is None or owners[a][1] != owners[b][1]:
+                    die(f"{where}: GPIO{pin} is claimed by {owners[a][0]} and {owners[b][0]} "
+                        f"without a shared pin_group; two sections cannot share one pin "
+                        f"unless both name the same group.")
+
+    rest = {k: v for k, v in board.items() if k != "pin_groups"}
+    for group in board_facts.pin_groups(board):
+        if len(group["members"]) < 2:
+            die(f"{where} pin_groups.{group['name']} has {len(group['members'])} member(s): "
+                f"a group needs two or more uart/i2c entries naming it with "
+                f"pin_group: {group['name']}.")
+        for pin, owner in _declared_pins(rest, ""):
+            if pin not in group["pins"]:
+                continue
+            m = _SECTION_OWNER_RE.match(owner)
+            if m and (board.get(m.group(1)) or [])[int(m.group(2))].get("pin_group") == group["name"]:
+                continue
+            die(f"{where} pin_groups.{group['name']}: GPIO{pin} is also claimed by {owner}, "
+                f"a section outside the group; a group's pins belong to its members alone.")
+
+
+def validate_hold_low_pins(board: dict, yaml_path: Path) -> None:
+    low = board.get("hold_low_pins")
+    if low is None:
+        return
+    where = f"'{yaml_path}' hold_low_pins"
+    cpu = board["cpu"]
+    if cpu not in HOLD_LOW_CPUS:
+        die(f"{where} is accepted on cpu {', '.join(HOLD_LOW_CPUS)} only, not '{cpu}': "
+            f"that is the only pin table written.")
+    if (not isinstance(low, list) or not low
+            or not all(isinstance(p, int) and not isinstance(p, bool) for p in low)):
+        die(f"{where} must be a non-empty list of GPIO numbers, got {low!r}.")
+    if len(set(low)) != len(low):
+        die(f"{where} lists a pin twice: {low!r}.")
+    for pin in low:
+        if pin not in ESP32_OUTPUT_PINS:
+            die(f"{where}: GPIO{pin} is not an output-capable pin of the esp32 (0..33).")
+        if pin in ESP32_FLASH_PINS:
+            die(f"{where}: GPIO{pin} carries the flash on the esp32.")
+        if pin in ESP32_STRAPPING_PINS:
+            die(f"{where}: GPIO{pin} is a strapping pin of the esp32; driving it at boot "
+                f"can stop the next boot.")
+    others = list(_declared_pins({k: v for k, v in board.items() if k != "hold_low_pins"}, ""))
+    for pin in low:
+        for other_pin, owner in others:
+            if other_pin == pin:
+                die(f"{where}: GPIO{pin} is also claimed by {owner}; two sections "
+                    f"cannot share one pin.")
+
+
+def validate_display(board: dict, yaml_path: Path) -> None:
+    disp = board.get("display")
+    if not isinstance(disp, dict):
+        return
+    if board_facts.display_is_dsi(disp):
+        if "invert" in disp:
+            die(f"'{yaml_path}' display.invert is not accepted on a bus: mipi_dsi display.")
+    else:
+        board_facts.display_invert(disp)
+    if "bus" not in disp:
+        return
+    bus = board_facts.display_bus(disp)
+    if bus not in board_facts.DISPLAY_BUSES:
+        die(f"'{yaml_path}' display.bus must be one of "
+            f"{', '.join(board_facts.DISPLAY_BUSES)}, got {bus!r}.")
+    if bus != board_facts.BUS_MIPI_DSI:
+        return
+    if board["cpu"] != "esp32p4":
+        die(f"'{yaml_path}' display.bus is mipi_dsi on cpu {board['cpu']}: only the "
+            f"esp32p4 has a MIPI-DSI host.")
+    if int(board.get("psram_size_mb", 0) or 0) <= 0:
+        die(f"'{yaml_path}' declares a mipi_dsi display but no psram_size_mb: the "
+            f"logical back-buffer and the scan-out buffer live in PSRAM.")
+    keys = board_facts.DSI_KEYS
+    unknown = sorted(k for k in disp if k not in keys)
+    if unknown:
+        hints = []
+        for k in unknown:
+            close = difflib.get_close_matches(str(k), sorted(keys), n=1, cutoff=0.6)
+            hints.append(f"display.{k}"
+                         + (f" (did you mean 'display.{close[0]}'?)" if close else ""))
+        die(f"'{yaml_path}' declares unknown display key(s) for a mipi_dsi panel: "
+            f"{', '.join(hints)}. Valid: {', '.join(sorted(keys))}")
+    for k in ("driver", "width", "height", "panel_width", "panel_height", "lanes",
+              "lane_rate_mbps", "dpi_clock_hz", *board_facts.DSI_TIMING_KEYS,
+              "phy_ldo_channel", "phy_ldo_mv", "rst_pin", "bl_pin"):
+        if k not in disp:
+            die(f"'{yaml_path}' display.{k} is required for a mipi_dsi panel.")
+    if disp["lanes"] not in board_facts.DSI_LANES or isinstance(disp["lanes"], bool):
+        die(f"'{yaml_path}' display.lanes must be one of "
+            f"{', '.join(str(n) for n in board_facts.DSI_LANES)}, got {disp['lanes']!r}.")
+    rot = disp.get("rotation", 0)
+    if isinstance(rot, bool) or not isinstance(rot, int) or not 0 <= rot <= board_facts.ROTATION_MAX:
+        die(f"'{yaml_path}' display.rotation must be a quarter-turn count in "
+            f"0..{board_facts.ROTATION_MAX}, got {rot!r}.")
+    for k in ("width", "height", "panel_width", "panel_height"):
+        _dsi_int(disp, k, yaml_path, 1, 0xFFFF)
+    if disp["width"] > board_facts.FB_MAX_WIDTH:
+        die(f"'{yaml_path}' display.width {disp['width']} is above {board_facts.FB_MAX_WIDTH}: "
+            f"fb_info_t.stride is a uint16_t holding width * 2.")
+    want = board_facts.dsi_fb_size(disp)
+    if (disp["width"], disp["height"]) != want:
+        die(f"'{yaml_path}' display.width x height is {disp['width']}x{disp['height']} but a "
+            f"{disp['panel_width']}x{disp['panel_height']} panel turned by rotation {rot} is "
+            f"{want[0]}x{want[1]}: width and height are the size of /dev/fb0 after the rotation.")
+    _dsi_int(disp, "lane_rate_mbps", yaml_path, 80, 2500)
+    _dsi_int(disp, "dpi_clock_hz", yaml_path, 1_000_000, 200_000_000)
+    for k in board_facts.DSI_TIMING_KEYS:
+        _dsi_int(disp, k, yaml_path, 1, 0xFFF)
+    _dsi_int(disp, "phy_ldo_channel", yaml_path, 1, 4)
+    _dsi_int(disp, "phy_ldo_mv", yaml_path, 500, 3300)
+    _dsi_int(disp, "rst_pin", yaml_path, -1, 54)
+    _dsi_int(disp, "bl_pin", yaml_path, -1, 54)
+
+
+def _dsi_display_defines(disp: dict) -> list:
+    """Display macros of a MIPI-DSI panel. DUNEOS_DISPLAY_ROTATION is the one rotation
+    fact: the kernel's fb transform unit is its only consumer."""
+    lines = [
+        "/* ---------- Display (MIPI-DSI) ---------- */",
+        _define("DUNEOS_HAVE_DISPLAY",            1),
+        _define("DUNEOS_DISPLAY_BUS_MIPI_DSI",    1),
+        _define("DUNEOS_DISPLAY_WIDTH",           disp["width"]),
+        _define("DUNEOS_DISPLAY_HEIGHT",          disp["height"]),
+        _define("DUNEOS_DISPLAY_NATIVE_COLS",     disp["panel_width"]),
+        _define("DUNEOS_DISPLAY_NATIVE_ROWS",     disp["panel_height"]),
+        _define("DUNEOS_DISPLAY_ROTATION",        board_facts.display_rotation(disp)),
+        _define("DUNEOS_DISPLAY_DSI_LANES",       disp["lanes"]),
+        _define("DUNEOS_DISPLAY_DSI_LANE_MBPS",   disp["lane_rate_mbps"]),
+        _define("DUNEOS_DISPLAY_DPI_CLOCK_HZ",    disp["dpi_clock_hz"]),
+        _define("DUNEOS_DISPLAY_HSYNC_PULSE",     disp["hsync_pulse_width"]),
+        _define("DUNEOS_DISPLAY_HSYNC_BACK",      disp["hsync_back_porch"]),
+        _define("DUNEOS_DISPLAY_HSYNC_FRONT",     disp["hsync_front_porch"]),
+        _define("DUNEOS_DISPLAY_VSYNC_PULSE",     disp["vsync_pulse_width"]),
+        _define("DUNEOS_DISPLAY_VSYNC_BACK",      disp["vsync_back_porch"]),
+        _define("DUNEOS_DISPLAY_VSYNC_FRONT",     disp["vsync_front_porch"]),
+        _define("DUNEOS_DISPLAY_PHY_LDO_CHAN",    disp["phy_ldo_channel"]),
+        _define("DUNEOS_DISPLAY_PHY_LDO_MV",      disp["phy_ldo_mv"]),
+        _define("DUNEOS_DISPLAY_RST_PIN",         disp["rst_pin"]),
+        _define("DUNEOS_DISPLAY_BL_PIN",          board_facts.display_bl_pin(disp)),
+    ]
+    if board_facts.display_bl_pin(disp) >= 0:
+        bl = board_facts.display_backlight(disp)
+        lines.append(_define(f"DUNEOS_DISPLAY_BL_MODE_{bl['mode'].upper()}", 1))
+        lines.append(_define("DUNEOS_DISPLAY_BL_ACTIVE_LOW", bl["active_low"]))
+        if bl["mode"] == "pwm":
+            lines.append(_define("DUNEOS_DISPLAY_BL_PWM_FREQ_HZ", bl["pwm_freq_hz"]))
+    lines.append("")
+    return lines
+
+
+LED_TYPES = ("gpio", "ws2812", "sk6812")
+LED_STRIP_TYPES = ("ws2812", "sk6812")
+LED_KEYS = ("id", "pin", "active_high", "type", "size", "order", "max_brightness", "max_ma", "segments", "ring")
+LED_SEGMENT_KEYS = ("name", "start", "len", "reverse")
+LED_SEGMENT_MAX = 8
+LED_RING_KEYS = ("around", "offset", "direction")
+LED_RING_DIRECTIONS = ("cw", "ccw")
+LED_RING_MAX = 16     # LEDRING_MAX in lib/ledstrip/include/duneos/ledring.h
+# Values shared with lib/ledstrip/include/duneos/ledstrip_core.h (test_bspgen_leds.py compares them).
+LED_CHIP_IDS = {"ws2812": 0, "sk6812": 1}
+LED_ORDER_IDS = {"grb": 0, "rgb": 1, "brg": 2, "rbg": 3, "gbr": 4, "bgr": 5}
+LED_STRIP_MAX_SIZE = 512
+LED_STRIP_MAX_COUNT = 4
+LED_DEFAULT_MAX_MA = 100
+
+
+def led_strips(board: dict) -> list:
+    return [led for led in board.get("leds") or [] if led.get("type") in LED_STRIP_TYPES]
+
+
+def validate_led_segments(segments, size: int, where: str) -> None:
+    """Named runs of a strip, a board fact the apps read (the kernel ignores them)."""
+    if not isinstance(segments, list) or not segments:
+        die(f"{where}.segments must be a non-empty list, got {segments!r}.")
+    if len(segments) > LED_SEGMENT_MAX:
+        die(f"{where}.segments declares {len(segments)} segments, at most {LED_SEGMENT_MAX}.")
+    names, taken = set(), {}
+    for k, seg in enumerate(segments):
+        here = f"{where}.segments[{k}]"
+        if not isinstance(seg, dict):
+            die(f"{here} must be a mapping, got {seg!r}.")
+        unknown = sorted(str(key) for key in seg if key not in LED_SEGMENT_KEYS)
+        if unknown:
+            die(f"{here} declares unknown key(s): {', '.join(unknown)}. "
+                f"Valid: {', '.join(LED_SEGMENT_KEYS)}")
+        name = seg.get("name")
+        if not isinstance(name, str) or not re.fullmatch(r"[a-z][a-z0-9_]*", name):
+            die(f"{here}.name must match [a-z][a-z0-9_]*, got {name!r}.")
+        if name in names:
+            die(f"{here}.name {name!r} is declared twice.")
+        names.add(name)
+        start, length = seg.get("start"), seg.get("len")
+        if isinstance(start, bool) or not isinstance(start, int) or start < 0:
+            die(f"{here}.start must be a non-negative integer, got {start!r}.")
+        if isinstance(length, bool) or not isinstance(length, int) or length < 1:
+            die(f"{here}.len must be an integer >= 1, got {length!r}.")
+        if start + length > size:
+            die(f"{here}: start {start} + len {length} exceeds the strip's size {size}.")
+        if not isinstance(seg.get("reverse", False), bool):
+            die(f"{here}.reverse must be true or false, got {seg['reverse']!r}.")
+        for px in range(start, start + length):
+            if px in taken:
+                die(f"{here} overlaps segment {taken[px]!r} at pixel {px}.")
+            taken[px] = name
+
+
+def led_ring(board: dict):
+    """(index among the strips, entry) of the strip that declares `ring:`, or None."""
+    for n, led in enumerate(led_strips(board)):
+        if "ring" in led:
+            return n, led
+    return None
+
+
+def led_ring_geometry(led: dict) -> tuple:
+    ring = led["ring"]
+    return ring.get("offset", 0), ring.get("direction", "cw")
+
+
+def validate_led_ring(board: dict, led: dict, where: str) -> None:
+    ring = led["ring"]
+    if not isinstance(ring, dict):
+        die(f"{where}.ring must be a mapping, got {ring!r}.")
+    unknown = sorted(str(k) for k in ring if k not in LED_RING_KEYS)
+    if unknown:
+        die(f"{where}.ring declares unknown key(s): {', '.join(unknown)}. "
+            f"Valid: {', '.join(LED_RING_KEYS)}")
+    if ring.get("around") != "encoder":
+        die(f"{where}.ring.around must be 'encoder', got {ring.get('around')!r}.")
+    if not board.get("encoder"):
+        die(f"{where}.ring.around: the board declares no encoder: to put a ring around.")
+    size = led.get("size", 1)
+    if size < 2:
+        die(f"{where}.ring: a ring needs size of at least 2, got {size!r}.")
+    if size > LED_RING_MAX:
+        die(f"{where}.ring: a ring has at most {LED_RING_MAX} pixels (lib/ledstrip ledring.h), got {size!r}.")
+    offset = ring.get("offset", 0)
+    if isinstance(offset, bool) or not isinstance(offset, int) or not 0 <= offset < size:
+        die(f"{where}.ring.offset must be an integer in 0..{size - 1}, got {offset!r}.")
+    direction = ring.get("direction", "cw")
+    if direction not in LED_RING_DIRECTIONS:
+        die(f"{where}.ring.direction must be one of {', '.join(LED_RING_DIRECTIONS)}, "
+            f"got {direction!r}.")
+
+
+def validate_leds(board: dict, yaml_path: Path) -> None:
+    leds = board.get("leds")
+    if leds is None:
+        return
+    if not isinstance(leds, list):
+        die(f"'{yaml_path}' leds must be a list of entries, got {leds!r}.")
+    seen = set()
+    for i, led in enumerate(leds):
+        where = f"'{yaml_path}' leds[{i}]"
+        if not isinstance(led, dict):
+            die(f"{where} must be a mapping, got {led!r}.")
+        unknown = sorted(str(k) for k in led if k not in LED_KEYS)
+        if unknown:
+            die(f"{where} declares unknown key(s): {', '.join(unknown)}. "
+                f"Valid: {', '.join(LED_KEYS)}")
+        lid = led.get("id")
+        if not isinstance(lid, str) or not lid:
+            die(f"{where}.id must be a non-empty name, got {lid!r}.")
+        if lid in seen:
+            die(f"{where}.id {lid!r} is declared twice.")
+        seen.add(lid)
+        typ = led.get("type", "gpio")
+        if typ not in LED_TYPES:
+            hint = (" RGBW strips are not supported." if isinstance(typ, str) and "rgbw" in typ.lower()
+                    else "")
+            die(f"{where}.type must be one of {', '.join(LED_TYPES)}, got {typ!r}.{hint}")
+        strip = typ in LED_STRIP_TYPES
+        if not strip:
+            for key in ("size", "order", "max_brightness", "max_ma", "segments", "ring"):
+                if key in led:
+                    die(f"{where}.{key} is set but type is {typ!r}: only ws2812 and sk6812 take it.")
+            continue
+        size = led.get("size", 1)
+        if isinstance(size, bool) or not isinstance(size, int) or not 1 <= size <= LED_STRIP_MAX_SIZE:
+            die(f"{where}.size must be an integer in 1..{LED_STRIP_MAX_SIZE}, got {size!r}.")
+        order = led.get("order", "grb")
+        if order not in LED_ORDER_IDS:
+            hint = (" RGBW orders are not supported." if isinstance(order, str) and "w" in order.lower()
+                    else "")
+            die(f"{where}.order must be one of {', '.join(LED_ORDER_IDS)}, got {order!r}.{hint}")
+        mb = led.get("max_brightness", 255)
+        if isinstance(mb, bool) or not isinstance(mb, int) or not 1 <= mb <= 255:
+            die(f"{where}.max_brightness must be an integer in 1..255, got {mb!r}.")
+        ma = led.get("max_ma", LED_DEFAULT_MAX_MA)
+        if isinstance(ma, bool) or not isinstance(ma, int) or not 1 <= ma <= 65535:
+            die(f"{where}.max_ma must be an integer in 1..65535, got {ma!r}.")
+        if "segments" in led:
+            validate_led_segments(led["segments"], size, where)
+        if led.get("active_high", True) is not True:
+            die(f"{where}.active_high is {led['active_high']!r} on a {typ}: a strip has no polarity.")
+        if "ring" in led:
+            validate_led_ring(board, led, where)
+        pin = led.get("pin")
+        if isinstance(pin, bool) or not isinstance(pin, int) or pin < 0:
+            die(f"{where}.pin must be a GPIO number, got {pin!r}.")
+        for other_pin, owner in _declared_pins(
+                {k: v for k, v in board.items() if k != "leds"}, ""):
+            if other_pin == pin:
+                die(f"{where}.pin: GPIO{pin} is also claimed by {owner}.")
+        for j, other in enumerate(leds):
+            if j != i and isinstance(other, dict) and other.get("pin") == pin:
+                die(f"{where}.pin: GPIO{pin} is also claimed by leds[{j}].")
+    if len(led_strips(board)) > LED_STRIP_MAX_COUNT:
+        die(f"'{yaml_path}' declares more than {LED_STRIP_MAX_COUNT} addressable strips "
+            f"(the kernel node table holds {LED_STRIP_MAX_COUNT}).")
+    rings = [led.get("id") for led in led_strips(board) if "ring" in led]
+    if len(rings) > 1:
+        die(f"'{yaml_path}' leds {rings[0]!r} and {rings[1]!r} both declare ring: around the "
+            f"same encoder; one encoder has one ring.")
+    if rings:
+        screen_off = (board.get("power") or {}).get("screen_off_s")
+        if not board.get("display") or isinstance(screen_off, bool) or not screen_off:
+            die(f"'{yaml_path}' leds {rings[0]!r} declares ring: but the board has no display "
+                f"with power.screen_off_s above 0: the encoder interrupt starts the ring's "
+                f"renderer through the screen-power task, which only exists then.")
+
+
 def validate(board: dict, yaml_path: Path) -> None:
     for k in REQUIRED_BOARD_KEYS:
         if k not in board:
@@ -435,8 +1291,19 @@ def validate(board: dict, yaml_path: Path) -> None:
             f"       Valid keys: {', '.join(sorted(KNOWN_BOARD_KEYS))}")
 
     validate_audio(board, yaml_path)
+    validate_wifi(board, yaml_path)
+    validate_wifi_min_free_internal(board, yaml_path)
+    validate_wifi_threshold(board, yaml_path, "wifi_min_largest_block", 1, None)
+    validate_wifi_threshold(board, yaml_path, "wifi_static_rx_buffers", 2, 16)
+    validate_exec_keep(board, yaml_path)
     validate_power(board, yaml_path)
+    validate_hold_low_pins(board, yaml_path)
+    validate_pin_groups(board, yaml_path)
+    board_facts.imu(board)
+    validate_display(board, yaml_path)
     validate_backlight(board, yaml_path)
+    validate_companions(board, yaml_path)
+    validate_leds(board, yaml_path)
 
     i2c_buses = board.get("i2c") or []
     if i2c_buses:
@@ -451,6 +1318,7 @@ def validate(board: dict, yaml_path: Path) -> None:
 
     if "sd_card" in board:
         sd = board["sd_card"]
+        validate_sd_card(board, sd, yaml_path)
         spi_id = sd.get("spi_id")
         if spi_id is not None:
             spi_ids = [s.get("id") for s in board.get("spi", [])]
@@ -461,8 +1329,11 @@ def validate(board: dict, yaml_path: Path) -> None:
         ir = board["ir"]
         if not isinstance(ir, dict):
             die(f"'{yaml_path}' ir must be a mapping with ir.rx_pin, got {ir!r}.")
+        if "rx_pin" not in ir and "tx_pin" not in ir:
+            die(f"'{yaml_path}' ir needs ir.rx_pin, ir.tx_pin or both, got {ir!r}.")
         pin = ir.get("rx_pin")
-        if isinstance(pin, bool) or not isinstance(pin, int) or not 0 <= pin <= 48:
+        if "rx_pin" in ir and (isinstance(pin, bool) or not isinstance(pin, int)
+                               or not 0 <= pin <= 48):
             die(f"'{yaml_path}' ir.rx_pin must be an integer GPIO in 0..48, "
                 f"got {pin!r}.")
         if "active_low" in ir and not isinstance(ir["active_low"], bool):
@@ -476,6 +1347,20 @@ def validate(board: dict, yaml_path: Path) -> None:
             if tx == pin:
                 die(f"'{yaml_path}' ir.tx_pin ({tx}) must differ from ir.rx_pin.")
 
+    lora = board.get("lora")
+    if isinstance(lora, dict) and "gdo2_pin" in lora:
+        gdo2 = lora["gdo2_pin"]
+        if isinstance(gdo2, bool) or not isinstance(gdo2, int) or not 0 <= gdo2 <= 48:
+            die(f"'{yaml_path}' lora.gdo2_pin must be an integer GPIO in 0..48, "
+                f"got {gdo2!r}.")
+        if "gdo0_pin" in lora:
+            gdo0 = lora["gdo0_pin"]
+            if isinstance(gdo0, bool) or not isinstance(gdo0, int) or not 0 <= gdo0 <= 48:
+                die(f"'{yaml_path}' lora.gdo0_pin must be an integer GPIO in 0..48, "
+                    f"got {gdo0!r}.")
+            if gdo0 == gdo2:
+                die(f"'{yaml_path}' lora.gdo0_pin ({gdo0}) must differ from lora.gdo2_pin.")
+
     enc = board.get("encoder")
     if isinstance(enc, dict) and "glitch_filter_ns" in enc:
         g = enc["glitch_filter_ns"]
@@ -485,6 +1370,15 @@ def validate(board: dict, yaml_path: Path) -> None:
         if isinstance(g, bool) or not isinstance(g, int) or not (0 < g <= 12000):
             die(f"'{yaml_path}' encoder.glitch_filter_ns must be an integer in "
                 f"1..12000 ns (PCNT hardware window at 80 MHz APB), got {g!r}.")
+
+    if "psram_type" in board:
+        ptype = str(board["psram_type"]).lower()
+        if ptype not in ("opi", "qspi", "hex"):
+            die(f"'{yaml_path}' psram_type must be 'opi', 'qspi' or 'hex', "
+                f"got '{board['psram_type']}'.")
+        if (ptype == "hex") != (board["cpu"] == "esp32p4"):
+            die(f"'{yaml_path}' psram_type '{ptype}' does not fit cpu {board['cpu']}: "
+                f"'hex' is the ESP32-P4's only PSRAM mode and exists nowhere else.")
 
     if "psram_kernel_exec" in board:
         ke = str(board["psram_kernel_exec"]).lower()
@@ -503,7 +1397,7 @@ def validate(board: dict, yaml_path: Path) -> None:
                 die(f"'{yaml_path}' sets psram_kernel_exec: flash but the board has "
                     f"no PSRAM — the FETCH_INSTRUCTIONS/RODATA copy only exists on OPI "
                     f"PSRAM, so the key has nothing to turn off here. Remove it.")
-            if board.get("psram_type", "opi").lower() != "opi":
+            if str(board.get("psram_type", "opi")).lower() != "opi":
                 die(f"'{yaml_path}' sets psram_kernel_exec: flash but psram_type is not "
                     f"'opi' — the FETCH_INSTRUCTIONS/RODATA copy only exists on OPI PSRAM, "
                     f"so the key has nothing to turn off here. Remove it.")
@@ -571,6 +1465,32 @@ def _define(name: str, value) -> str:
     return f"#define {name:<40} {value}"
 
 
+def _pin_group_index(board: dict, name: str) -> int:
+    return [g["name"] for g in board_facts.pin_groups(board)].index(name)
+
+
+def _pin_group_lines(board: dict) -> list[str]:
+    groups = board_facts.pin_groups(board)
+    if not groups:
+        return []
+    # The macro names carry only segments tools/dbt/magic.py already classifies.
+    lines = [
+        "/* ---------- Pin groups (ADR 082): ports whose pins one function holds at a time ---------- */",
+        _define("DUNEOS_SHARED_COUNT", len(groups)),
+    ]
+    rows = []
+    for g in groups:
+        members = ",".join(m["node"] for m in g["members"])
+        pins = ", ".join(str(p) for p in g["pins"])
+        rows.append(f'    {{ "{g["name"]}", "{members}", {g["idle_pull"]}, {len(g["pins"])}, '
+                    f'(const int8_t[]){{ {pins} }} }}')
+    lines.append("/* { name, members, idle pull (0 none, 1 up, 2 down), npins, pins } per group, in index order. */")
+    lines.append("#define DUNEOS_SHARED_LIST \\")
+    lines.append(", \\\n".join(rows))
+    lines.append("")
+    return lines
+
+
 def generate(board: dict) -> str:
     lines = []
     name = board["name"]
@@ -611,8 +1531,10 @@ def generate(board: dict) -> str:
             _define(f"{pfx}_TX_PIN",  u["tx_pin"]),
             _define(f"{pfx}_RX_PIN",  u["rx_pin"]),
             _define(f"{pfx}_BAUD",    u.get("default_baud", 115200)),
-            "",
         ]
+        if "pin_group" in u:
+            lines.append(_define(f"{pfx}_SHARED_ID", _pin_group_index(board, u["pin_group"])))
+        lines.append("")
 
     # ----- SD presence -----
     lines += [_define("DUNEOS_HAS_SD", 1 if board_facts.has_sd(board) else 0), ""]
@@ -625,14 +1547,93 @@ def generate(board: dict) -> str:
         "",
     ]
 
+    wifi_floor = board.get("wifi_min_free_internal")
+    if wifi_floor is not None:
+        lines += [
+            "/* The measured internal-RAM floor of duneos_wifi_init() on this board. */",
+            _define("DUNEOS_WIFI_MIN_FREE_INTERNAL", wifi_floor),
+            "",
+        ]
+    wifi_largest = board.get("wifi_min_largest_block")
+    if wifi_largest is not None:
+        lines += [
+            "/* The measured largest-block floor of duneos_wifi_init() on this board. */",
+            _define("DUNEOS_WIFI_MIN_LARGEST_BLOCK", wifi_largest),
+            "",
+        ]
+
+    # ----- WiFi on a companion chip -----
+    hosted = board_facts.wifi_hosted(board)
+    if hosted:
+        lines += [
+            "/* ---------- WiFi companion (ESP-Hosted over SDIO) ---------- */",
+            _define("DUNEOS_WIFI_HOSTED_SDIO", 1),
+            _define("DUNEOS_WIFI_HOSTED_SLOT", hosted["slot"]),
+            _define("DUNEOS_WIFI_HOSTED_BUS_WIDTH", hosted["width"]),
+            _define("DUNEOS_WIFI_HOSTED_CLK_PIN", hosted["clk_pin"]),
+            _define("DUNEOS_WIFI_HOSTED_CMD_PIN", hosted["cmd_pin"]),
+        ]
+        for i in range(hosted["width"]):
+            lines.append(_define(f"DUNEOS_WIFI_HOSTED_D{i}_PIN", hosted[f"d{i}_pin"]))
+        lines += [
+            _define("DUNEOS_WIFI_HOSTED_RESET_PIN", hosted["reset_pin"]),
+            _define("DUNEOS_WIFI_HOSTED_RESET_ACTIVE_HIGH",
+                    1 if hosted["reset_active_high"] else 0),
+            _define("DUNEOS_WIFI_HOSTED_FREQ_KHZ", hosted["freq_khz"]),
+            "",
+        ]
+
+    # ----- Companion chips (PORT-P4-10) -----
+    comps = board_facts.companions(board)
+    if comps:
+        catalogue = firmware.load_catalogue()
+        lines += [
+            "/* ---------- Companion chips (firmware catalogue, /dev/companion<N>) ---------- */",
+            _define("DUNEOS_HAS_COMPANIONS", 1),
+            _define("DUNEOS_COMPANION_COUNT", len(comps)),
+        ]
+        for i, c in enumerate(comps):
+            image = catalogue[c["image"]]
+            recovery = board_facts.RECOVERY_CLASSES.index(image["recovery"])
+            lines += [
+                _define(f"DUNEOS_COMPANION{i}_ID", f'"{c["id"]}"'),
+                _define(f"DUNEOS_COMPANION{i}_CHIP", f'"{c["chip"]}"'),
+                _define(f"DUNEOS_COMPANION{i}_ROLE", f'"{c["role"]}"'),
+                _define(f"DUNEOS_COMPANION{i}_BACKEND", f'"{c["update"]}"'),
+                _define(f"DUNEOS_COMPANION{i}_IMAGE", f'"{c["image"]}"'),
+                _define(f"DUNEOS_COMPANION{i}_VERSION", f'"{c["version"]}"'),
+                _define(f"DUNEOS_COMPANION{i}_RECOVERY", recovery),
+                _define(f"DUNEOS_COMPANION{i}_MAX_SIZE", c.get("max_size", image["max_size"])),
+            ]
+        lines.append("")
+
     # ----- SD card -----
     sd = board.get("sd_card")
-    if sd:
+    if sd and sd.get("interface", "spi") == "sdmmc":
+        width = sd["width"]
+        lines += [
+            "/* ---------- SDMMC SD card ---------- */",
+            _define("DUNEOS_SD_SDMMC", 1),
+            _define("DUNEOS_SD_SDMMC_SLOT", sd["slot"]),
+            _define("DUNEOS_SD_BUS_WIDTH", width),
+            _define("DUNEOS_SD_CLK_PIN", sd["clk_pin"]),
+            _define("DUNEOS_SD_CMD_PIN", sd["cmd_pin"]),
+        ]
+        for i in range(width):
+            lines.append(_define(f"DUNEOS_SD_D{i}_PIN", sd[f"d{i}_pin"]))
+        lines += [
+            _define("DUNEOS_SD_CD_PIN", sd.get("cd_pin", -1)),
+            _define("DUNEOS_SD_FREQ_KHZ", sd.get("freq_khz", 20000)),
+        ]
+        if "ldo_chan" in sd:
+            lines += [_define("DUNEOS_SD_LDO_CHAN", sd["ldo_chan"]),
+                      _define("DUNEOS_SD_LDO_MV", sd["ldo_mv"])]
+        lines.append("")
+    elif sd:
         spi_id  = sd.get("spi_id")
         cd_pin  = sd.get("cd_pin", -1)
         spi_bus = next((s for s in board.get("spi", []) if s.get("id") == spi_id), None)
         if spi_bus:
-            freq_khz  = spi_bus.get("max_freq_hz", 20_000_000) // 1000
             lines += [
                 "/* ---------- SPI SD card ---------- */",
                 _define("DUNEOS_SD_SPI_HOST",  SPI_HOST_ENUM.get(spi_id, spi_id - 1)),
@@ -640,7 +1641,7 @@ def generate(board: dict) -> str:
                 _define("DUNEOS_SD_MISO_PIN",  spi_bus["miso_pin"]),
                 _define("DUNEOS_SD_CLK_PIN",   spi_bus["clk_pin"]),
                 _define("DUNEOS_SD_CS_PIN",    spi_bus["cs_pin"]),
-                _define("DUNEOS_SD_FREQ_KHZ",  freq_khz),
+                _define("DUNEOS_SD_FREQ_KHZ",  sd.get("freq_khz", 20000)),
                 _define("DUNEOS_SD_CD_PIN",    cd_pin),
             ]
             # Does anything else sit on the SD's SPI host? On a shared bus the
@@ -723,8 +1724,11 @@ def generate(board: dict) -> str:
             _define(f"{pfx}_SDA_PIN",  i2c["sda_pin"]),
             _define(f"{pfx}_SCL_PIN",  i2c["scl_pin"]),
             _define(f"{pfx}_FREQ_HZ",  i2c.get("freq_hz", 400_000)),
-            "",
         ]
+        if "pin_group" in i2c:
+            lines.append(_define(f"{pfx}_SHARED_ID", _pin_group_index(board, i2c["pin_group"])))
+        lines.append("")
+    lines += _pin_group_lines(board)
 
     # ----- Battery -----
     #
@@ -756,62 +1760,66 @@ def generate(board: dict) -> str:
     # ----- Display -----
     disp = board.get("display")
     if disp:
-        # SPI bus resolution.
-        #   Modern style: display.spi_id points at a spi[] entry; mosi/clk
-        #     come from that entry. Used by CardPuter (Phase 24-debt #6).
-        #   Legacy style: display.spi_host + display.mosi_pin/clk_pin inline.
-        #     Used by T-Embed (display on the SD-shared SPI2). Kept working
-        #     so existing boards don't need migrating until they need to.
-        if "spi_id" in disp:
-            spi_id_ref = disp["spi_id"]
-            matching = next((s for s in board.get("spi", []) if s.get("id") == spi_id_ref), None)
-            if not matching:
-                raise SystemExit(
-                    f"ERROR: board.yaml display.spi_id={spi_id_ref} "
-                    f"does not match any spi: entry"
-                )
-            disp_mosi = matching["mosi_pin"]
-            disp_clk  = matching["clk_pin"]
+        if board_facts.display_is_dsi(disp):
+            lines += _dsi_display_defines(disp)
         else:
-            disp_mosi = disp["mosi_pin"]
-            disp_clk  = disp["clk_pin"]
+            # SPI bus resolution.
+            #   Modern style: display.spi_id points at a spi[] entry; mosi/clk
+            #     come from that entry. Used by CardPuter (Phase 24-debt #6).
+            #   Legacy style: display.spi_host + display.mosi_pin/clk_pin inline.
+            #     Used by T-Embed (display on the SD-shared SPI2). Kept working
+            #     so existing boards don't need migrating until they need to.
+            if "spi_id" in disp:
+                spi_id_ref = disp["spi_id"]
+                matching = next((s for s in board.get("spi", []) if s.get("id") == spi_id_ref), None)
+                if not matching:
+                    raise SystemExit(
+                        f"ERROR: board.yaml display.spi_id={spi_id_ref} "
+                        f"does not match any spi: entry"
+                    )
+                disp_mosi = matching["mosi_pin"]
+                disp_clk  = matching["clk_pin"]
+            else:
+                disp_mosi = disp["mosi_pin"]
+                disp_clk  = disp["clk_pin"]
 
-        # Same helper the SD block uses, so the two bus_shared flags cannot
-        # disagree about one bus.
-        display_spi_id = _display_spi_id(board)
-        sd_spi_id    = board.get("sd_card", {}).get("spi_id", -1)
-        bus_shared   = (display_spi_id == sd_spi_id)
-        rotation     = board_facts.display_rotation(disp)
-        madctl       = board_facts.display_madctl(disp)
-        swap_xy      = board_facts.display_swap_xy(disp)
+            # Same helper the SD block uses, so the two bus_shared flags cannot
+            # disagree about one bus.
+            display_spi_id = _display_spi_id(board)
+            sd_spi_id    = board.get("sd_card", {}).get("spi_id", -1)
+            bus_shared   = (display_spi_id == sd_spi_id)
+            rotation     = board_facts.display_rotation(disp)
+            madctl       = board_facts.display_madctl(disp)
+            swap_xy      = board_facts.display_swap_xy(disp)
 
-        lines += [
-            "/* ---------- Display ---------- */",
-            _define("DUNEOS_HAVE_DISPLAY",       1),
-            _define("DUNEOS_DISPLAY_WIDTH",      disp["width"]),
-            _define("DUNEOS_DISPLAY_HEIGHT",     disp["height"]),
-            _define("DUNEOS_DISPLAY_SPI_HOST",   SPI_HOST_ENUM.get(display_spi_id, display_spi_id - 1)),
-            _define("DUNEOS_DISPLAY_MOSI_PIN",   disp_mosi),
-            _define("DUNEOS_DISPLAY_CLK_PIN",    disp_clk),
-            _define("DUNEOS_DISPLAY_CS_PIN",     disp["cs_pin"]),
-            _define("DUNEOS_DISPLAY_DC_PIN",     disp["dc_pin"]),
-            _define("DUNEOS_DISPLAY_RST_PIN",    disp["rst_pin"]),
-            _define("DUNEOS_DISPLAY_BL_PIN",     board_facts.display_bl_pin(disp)),
-            _define("DUNEOS_DISPLAY_FREQ_HZ",    board_facts.display_freq_hz(disp)),
-            _define("DUNEOS_DISPLAY_ROTATION",   rotation),
-            _define("DUNEOS_DISPLAY_MADCTL",     hex(madctl)),
-            _define("DUNEOS_DISPLAY_SWAP_XY",    swap_xy),
-            _define("DUNEOS_DISPLAY_COL_OFFSET", board_facts.display_col_offset(disp)),
-            _define("DUNEOS_DISPLAY_ROW_OFFSET", board_facts.display_row_offset(disp)),
-            _define("DUNEOS_DISPLAY_BUS_SHARED", 1 if bus_shared else 0),
-        ]
-        if board_facts.display_bl_pin(disp) >= 0:
-            bl = board_facts.display_backlight(disp)
-            lines.append(_define(f"DUNEOS_DISPLAY_BL_MODE_{bl['mode'].upper()}", 1))
-            lines.append(_define("DUNEOS_DISPLAY_BL_ACTIVE_LOW", bl["active_low"]))
-            if bl["mode"] == "pwm":
-                lines.append(_define("DUNEOS_DISPLAY_BL_PWM_FREQ_HZ", bl["pwm_freq_hz"]))
-        lines.append("")
+            lines += [
+                "/* ---------- Display ---------- */",
+                _define("DUNEOS_HAVE_DISPLAY",       1),
+                _define("DUNEOS_DISPLAY_WIDTH",      disp["width"]),
+                _define("DUNEOS_DISPLAY_HEIGHT",     disp["height"]),
+                _define("DUNEOS_DISPLAY_SPI_HOST",   SPI_HOST_ENUM.get(display_spi_id, display_spi_id - 1)),
+                _define("DUNEOS_DISPLAY_MOSI_PIN",   disp_mosi),
+                _define("DUNEOS_DISPLAY_CLK_PIN",    disp_clk),
+                _define("DUNEOS_DISPLAY_CS_PIN",     disp["cs_pin"]),
+                _define("DUNEOS_DISPLAY_DC_PIN",     disp["dc_pin"]),
+                _define("DUNEOS_DISPLAY_RST_PIN",    disp["rst_pin"]),
+                _define("DUNEOS_DISPLAY_BL_PIN",     board_facts.display_bl_pin(disp)),
+                _define("DUNEOS_DISPLAY_FREQ_HZ",    board_facts.display_freq_hz(disp)),
+                _define("DUNEOS_DISPLAY_ROTATION",   rotation),
+                _define("DUNEOS_DISPLAY_MADCTL",     hex(madctl)),
+                _define("DUNEOS_DISPLAY_SWAP_XY",    swap_xy),
+                _define("DUNEOS_DISPLAY_INVERT",     board_facts.display_invert(disp)),
+                _define("DUNEOS_DISPLAY_COL_OFFSET", board_facts.display_col_offset(disp)),
+                _define("DUNEOS_DISPLAY_ROW_OFFSET", board_facts.display_row_offset(disp)),
+                _define("DUNEOS_DISPLAY_BUS_SHARED", 1 if bus_shared else 0),
+            ]
+            if board_facts.display_bl_pin(disp) >= 0:
+                bl = board_facts.display_backlight(disp)
+                lines.append(_define(f"DUNEOS_DISPLAY_BL_MODE_{bl['mode'].upper()}", 1))
+                lines.append(_define("DUNEOS_DISPLAY_BL_ACTIVE_LOW", bl["active_low"]))
+                if bl["mode"] == "pwm":
+                    lines.append(_define("DUNEOS_DISPLAY_BL_PWM_FREQ_HZ", bl["pwm_freq_hz"]))
+            lines.append("")
 
     # ----- Audio (speaker only; the mic is validated, not modelled) -----
     spk = (board.get("audio") or {}).get("speaker")
@@ -821,8 +1829,24 @@ def generate(board: dict) -> str:
             _define("DUNEOS_AUDIO_BCLK_PIN", spk["bclk_pin"]),
             _define("DUNEOS_AUDIO_WS_PIN",   spk["ws_pin"]),
             _define("DUNEOS_AUDIO_DOUT_PIN", spk["dout_pin"]),
-            "",
         ]
+        codec = (board.get("audio") or {}).get("codec")
+        if codec:
+            mic = board["audio"]["mic"]
+            lines += [
+                _define("DUNEOS_AUDIO_MCLK_PIN", spk["mclk_pin"]),
+                _define("DUNEOS_AUDIO_DIN_PIN", mic["din_pin"]),
+                _define("DUNEOS_AUDIO_CODEC_ES8311", 1),
+                _define("DUNEOS_AUDIO_CODEC_I2C_ID", codec["i2c_id"]),
+                _define("DUNEOS_AUDIO_CODEC_ADDR", f"{codec['addr']:#04x}"),
+            ]
+            if "pa_pin" in spk:
+                lines += [
+                    _define("DUNEOS_AUDIO_PA_PIN", spk["pa_pin"]),
+                    _define("DUNEOS_AUDIO_PA_ACTIVE_HIGH",
+                            spk.get("pa_active", "high") == "high"),
+                ]
+        lines.append("")
 
     # ----- Power: screen idle policy (PWR-01) -----
     power = board.get("power") or {}
@@ -861,8 +1885,20 @@ def generate(board: dict) -> str:
             _define("DUNEOS_BTN_GPIO_CODES", "{ " + ", ".join(codes) + " }"),
             "/* 1 when a button reads low while pressed (pull-up), 0 when high. */",
             _define("DUNEOS_BTN_GPIO_ACTIVE_LOW", "{ " + lows + " }"),
-            "",
         ]
+        try:
+            pulls = button_pull_ups(board)
+        except InputTopologyError as exc:
+            die(f"board '{board.get('name', '?')}' buttons: {exc}")
+        # Only an input-only pad with an external pull resistor asks for this;
+        # every other board's header stays as it was.
+        if not all(pulls):
+            lines += [
+                "/* 0 when the pad has an external pull and the SoC must not enable one. */",
+                _define("DUNEOS_BTN_GPIO_PULLUP",
+                        "{ " + ", ".join("1" if p else "0" for p in pulls) + " }"),
+            ]
+        lines.append("")
 
     # ----- Rotary encoder -----
     enc = board.get("encoder")
@@ -909,16 +1945,38 @@ def generate(board: dict) -> str:
             "",
         ]
 
+    low = board.get("hold_low_pins")
+    if low is not None:
+        lines += [
+            "/* ---------- Pins held low from boot ---------- */",
+            "/* An undriven amplifier input picks up bus noise as clicks and beeps. */",
+            _define("DUNEOS_BOARD_HOLD_LOW_PINS", "{ " + ", ".join(str(p) for p in low) + " }"),
+            "",
+        ]
+
     ir = board.get("ir")
     if ir is not None:
         lines += [
             "/* ---------- Infrared (/dev/lirc0) ---------- */",
             _define("DUNEOS_HAVE_IR",       1),
-            _define("DUNEOS_IR_RX_PIN",     ir["rx_pin"]),
-            _define("DUNEOS_IR_ACTIVE_LOW", 1 if ir.get("active_low", True) else 0),
         ]
+        if "rx_pin" in ir:
+            lines += [
+                _define("DUNEOS_IR_RX_PIN",     ir["rx_pin"]),
+                _define("DUNEOS_IR_ACTIVE_LOW", 1 if ir.get("active_low", True) else 0),
+            ]
         if "tx_pin" in ir:
             lines += [_define("DUNEOS_IR_TX_PIN", ir["tx_pin"])]
+        lines += [""]
+
+    if _has_subghz_rx(board):
+        lines += [
+            "/* ---------- Sub-GHz capture (/dev/lirc1) ---------- */",
+            _define("DUNEOS_HAVE_RADIO_RX", 1),
+            _define("DUNEOS_RADIO_RX_PIN",  board["lora"]["gdo2_pin"]),
+        ]
+        if "gdo0_pin" in board["lora"]:
+            lines += [_define("DUNEOS_RADIO_TX_PIN", board["lora"]["gdo0_pin"])]
         lines += [""]
 
     rec = board.get("recovery_pin")
@@ -1060,6 +2118,33 @@ def generate(board: dict) -> str:
             lines.append(_define(f"DUNEOS_LED_{lid}_WS2812", 1))
         lines.append("")
 
+    strips = led_strips(board)
+    if strips:
+        lines += ["/* ---------- Addressable strips (/dev/ledstrip<N>, declaration order) ---------- */",
+                  _define("DUNEOS_LEDSTRIP_COUNT", len(strips))]
+        for n, led in enumerate(strips):
+            lines += [
+                _define(f"DUNEOS_LEDSTRIP{n}_PIN", led["pin"]),
+                _define(f"DUNEOS_LEDSTRIP{n}_SIZE", led.get("size", 1)),
+                _define(f"DUNEOS_LEDSTRIP{n}_CHIP", LED_CHIP_IDS[led["type"]]),
+                _define(f"DUNEOS_LEDSTRIP{n}_ORDER", LED_ORDER_IDS[led.get("order", "grb")]),
+                _define(f"DUNEOS_LEDSTRIP{n}_MAX_BRIGHTNESS", led.get("max_brightness", 255)),
+                _define(f"DUNEOS_LEDSTRIP{n}_MAX_MA", led.get("max_ma", LED_DEFAULT_MAX_MA)),
+            ]
+            if "ring" in led:
+                offset, direction = led_ring_geometry(led)
+                lines += [
+                    _define(f"DUNEOS_LEDSTRIP{n}_RING", 1),
+                    _define(f"DUNEOS_LEDSTRIP{n}_RING_OFFSET", offset),
+                    _define(f"DUNEOS_LEDSTRIP{n}_RING_CCW", 1 if direction == "ccw" else 0),
+                    _define("DUNEOS_LEDRING_STRIP", n),
+                    _define("DUNEOS_LEDRING_SIZE", led.get("size", 1)),
+                    _define("DUNEOS_LEDRING_OFFSET", offset),
+                    _define("DUNEOS_LEDRING_CCW", 1 if direction == "ccw" else 0),
+                ]
+                lines += board_facts.ledring_theme_defines()
+        lines.append("")
+
     return "\n".join(lines)
 
 
@@ -1160,11 +2245,23 @@ def generate_partitions(board: dict) -> str:
     # that must survive `dbt system flash` (which regenerates all of /flash).
     # Replaces the historical `storage` FAT partition, which nothing mounted.
     if flash_size_mb >= _MIN_FLASH_MB_FOR_SYSBIN:
+        sysbin_size = _SYSBIN_SIZE
+        declared = board.get("sysbin_size_kb")
+        if declared is not None:
+            if isinstance(declared, bool) or not isinstance(declared, int) \
+                    or declared < _SYSBIN_SIZE // 1024 or declared % 4:
+                die(f"board.sysbin_size_kb on board '{name}' must be an integer multiple of 4, "
+                    f"at least {_SYSBIN_SIZE // 1024}, got {declared!r}.")
+            sysbin_size = declared * 1024
         sysbin_offset   = factory_end
-        userdata_offset = sysbin_offset + _SYSBIN_SIZE
+        userdata_offset = sysbin_offset + sysbin_size
         userdata_size   = flash_bytes - userdata_offset
+        if userdata_size < _SYSBIN_SIZE:
+            die(f"board.sysbin_size_kb on board '{name}' leaves {userdata_size // 1024} KiB "
+                f"for userdata in {flash_size_mb} MB of flash; keep at least "
+                f"{_SYSBIN_SIZE // 1024} KiB.")
         lines += [
-            f"sysbin,   data, spiffs,   0x{sysbin_offset:x},  0x{_SYSBIN_SIZE:x}",
+            f"sysbin,   data, spiffs,   0x{sysbin_offset:x},  0x{sysbin_size:x}",
             f"userdata, data, spiffs,   0x{userdata_offset:x},  0x{userdata_size:x}",
         ]
     else:
@@ -1184,6 +2281,33 @@ def generate_partitions(board: dict) -> str:
 
 # Maps CPU to IDF_TARGET string.
 CPU_IDF_TARGET = {cpu: cpu for cpu in VALID_CPUS}  # esp32s3 → "esp32s3", etc.
+
+# Chips whose USB OTG controller is full-speed only: bulk packets are 64 B.
+USB_FULL_SPEED_CPUS = frozenset({"esp32s2", "esp32s3"})
+USB_FS_MAX_PACKET = 64
+
+
+# board.chip_rev_min -> (needs the "< v3" option set, REV_MIN symbol suffix), ESP32-P4 only.
+P4_CHIP_REVISIONS = {
+    "0.0": (True, "0"), "0.1": (True, "1"), "1.0": (True, "100"),
+    "3.0": (False, "300"), "3.1": (False, "301"),
+}
+
+
+def chip_rev_kconfig(board: dict, rev) -> list[str]:
+    name = board["name"]
+    if board["cpu"] != "esp32p4":
+        die(f"board.chip_rev_min on board '{name}' is only supported on cpu esp32p4, "
+            f"not '{board['cpu']}'.")
+    if not isinstance(rev, str) or rev not in P4_CHIP_REVISIONS:
+        die(f"board.chip_rev_min on board '{name}' must be one of "
+            f"{', '.join(repr(r) for r in P4_CHIP_REVISIONS)} (a quoted string), got {rev!r}.")
+    less_v3, suffix = P4_CHIP_REVISIONS[rev]
+    lines = [f"# Minimum chip revision v{rev}"]
+    if less_v3:
+        lines.append("CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y")
+    lines += [f"CONFIG_ESP32P4_REV_MIN_{suffix}=y", ""]
+    return lines
 
 
 def generate_sdkconfig_board(board: dict) -> str:
@@ -1212,7 +2336,8 @@ def generate_sdkconfig_board(board: dict) -> str:
 
     # ---- PSRAM ----
     psram_mb   = board.get("psram_size_mb", 0)
-    psram_type = board.get("psram_type", "opi").lower()
+    psram_type = board.get(
+        "psram_type", "hex" if board["cpu"] == "esp32p4" else "opi").lower()
     # Where the kernel executes from, on an OPI PSRAM board. The default copies
     # code+rodata into PSRAM (FETCH_INSTRUCTIONS/RODATA) — required only when an
     # OPI flash and an OPI PSRAM share the one MSPI. A DIO/QIO-flash board runs
@@ -1222,7 +2347,11 @@ def generate_sdkconfig_board(board: dict) -> str:
     kernel_in_psram = str(board.get("psram_kernel_exec", "psram")).lower() != "flash"
     if psram_mb > 0:
         lines += ["# PSRAM", "CONFIG_SPIRAM=y"]
-        if psram_type == "opi":
+        if psram_type == "hex":
+            # ESP32-P4: the only line mode ESP-IDF offers is HEX, and the 80M default the
+            # S3 branch writes below is valid on the P4 too, so it must not leak here.
+            lines += ["CONFIG_SPIRAM_MODE_HEX=y", "CONFIG_SPIRAM_SPEED_200M=y"]
+        elif psram_type == "opi":
             exec_flag = "y" if kernel_in_psram else "n"
             lines += [
                 "CONFIG_SPIRAM_MODE_OCT=y",
@@ -1237,6 +2366,13 @@ def generate_sdkconfig_board(board: dict) -> str:
     else:
         lines += ["# PSRAM", "CONFIG_SPIRAM=n"]
     lines.append("")
+
+    # ---- Chip revision (ESP32-P4) ----
+    # ESP-IDF refuses silicon older than its default minimum (v3.1 on the P4) before any
+    # DuneOS line prints; the v0.x/v1.x parts need a different option set altogether.
+    rev = board.get("chip_rev_min")
+    if rev is not None:
+        lines += chip_rev_kconfig(board, rev)
 
     # ---- Console ----
     # "console" controls the ESP-IDF early-boot serial console (CONFIG_ESP_CONSOLE_*).
@@ -1306,6 +2442,20 @@ def generate_sdkconfig_board(board: dict) -> str:
         lines += ["# Main task stack (measured on this board — see board.yaml)",
                   f"CONFIG_ESP_MAIN_TASK_STACK_SIZE={stack}", ""]
 
+    # ---- WiFi receive buffers ----
+    # `wifi_static_rx_buffers: N` is a per-board RAM choice (NET-RAM-04, Q4): the radio holds
+    # N static receive buffers from start. Validated with the other WiFi keys.
+    rx = board.get("wifi_static_rx_buffers")
+    if rx is not None:
+        lines += ["# WiFi static receive buffers (board.yaml wifi_static_rx_buffers)",
+                  f"CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM={rx}", ""]
+
+    # ---- Exec placement ----
+    keep = board.get("exec_keep_bytes")
+    if keep is not None:
+        lines += ["# IRAM-only exec memory kept in one piece for the biggest app (board.yaml exec_keep_bytes)",
+                  f"CONFIG_DUNEOS_EXEC_KEEP_BYTES={keep}", ""]
+
     # ---- Emulator target ----
     # `qemu: true` means "this board only ever runs under an emulator". Its one
     # effect is the loader's exec write path (SPEC-leg-29): qemu-xtensa does not
@@ -1342,14 +2492,27 @@ def generate_sdkconfig_board(board: dict) -> str:
     if "logic" in board:
         lines += ["CONFIG_DUNEOS_DRV_LOGIC=y", ""]
 
+    if led_strips(board):
+        lines += ["CONFIG_DUNEOS_DRV_LEDSTRIP=y", ""]
+        if led_ring(board):
+            lines += ["CONFIG_DUNEOS_LEDTRIG_INPUT=y", ""]
+
     if "ir" in board:
-        lines += ["CONFIG_DUNEOS_DRV_IR=y", ""]
+        lines += ["CONFIG_DUNEOS_DRV_IR=y"]
+        if "rx_pin" in board["ir"]:
+            lines += ["CONFIG_DUNEOS_DRV_IR_RX=y"]
+        lines += [""]
+
+    if _has_subghz_rx(board):
+        lines += ["CONFIG_DUNEOS_DRV_SUBGHZ_RX=y", ""]
 
     if board.get("i2c"):
         lines += ["CONFIG_DUNEOS_DRV_I2C=y", ""]
 
     if (board.get("audio") or {}).get("speaker"):
         lines += ["CONFIG_DUNEOS_DRV_I2S=y", ""]
+    if (board.get("audio") or {}).get("codec"):
+        lines += ["CONFIG_DUNEOS_DRV_I2S_CODEC=y", ""]
 
     raw_buses = board_facts.raw_spi_buses(board)
     if raw_buses:
@@ -1373,6 +2536,8 @@ def generate_sdkconfig_board(board: dict) -> str:
         # The drv_disp_st7789.c (/dev/disp0) path was retired in 24-debt #6+#2.
         if psram_mb > 0:
             lines.append("CONFIG_DUNEOS_DRV_FB=y")
+            if board_facts.display_is_dsi(disp):
+                lines.append("CONFIG_DUNEOS_DRV_FB_DSI=y")
         if board_facts.display_bl_pin(disp) >= 0:
             lines.append("CONFIG_DUNEOS_DRV_BACKLIGHT=y")
         lines.append("")
@@ -1434,6 +2599,53 @@ def generate_sdkconfig_board(board: dict) -> str:
     if board.get("wifi") is True:
         lines += ["CONFIG_DUNEOS_DRV_WIFI=y", ""]
 
+    if board_facts.has_companions(board):
+        lines += ["# Companion chips: /dev/companion<N> (firmware catalogue, PORT-P4-10)",
+                  "CONFIG_DUNEOS_DRV_COMPANION=y", ""]
+
+    hosted = board_facts.wifi_hosted(board)
+    if hosted:
+        w = hosted["width"]
+        lines += [
+            "# WiFi on the ESP32-C6 companion: ESP-Hosted over SDIO (managed components",
+            "# espressif/esp_hosted + espressif/esp_wifi_remote, platform/esp_idf/duneos_hosted)",
+            "CONFIG_DUNEOS_DRV_WIFI=y",
+            "CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO=y",
+            "CONFIG_ESP_WIFI_REMOTE_ENABLED=y",
+            "CONFIG_ESP_WIFI_REMOTE_LIBRARY_HOSTED=y",
+            "CONFIG_SLAVE_IDF_TARGET_ESP32C6=y",
+            "CONFIG_ESP_HOSTED_ENABLED=y",
+            "CONFIG_ESP_HOSTED_SDIO_HOST_INTERFACE=y",
+            # sdkconfig.defaults tunes the radio's buffers through CONFIG_ESP_WIFI_*; with a
+            # companion those are derived from the WIFI_RMT_* symbols (esp_wifi_remote), which
+            # would silently keep esp_wifi_remote's own defaults. Same values, new names.
+            "CONFIG_WIFI_RMT_STATIC_RX_BUFFER_NUM=4",
+            "CONFIG_WIFI_RMT_DYNAMIC_RX_BUFFER_NUM=8",
+            "CONFIG_WIFI_RMT_DYNAMIC_TX_BUFFER_NUM=8",
+            "CONFIG_WIFI_RMT_MGMT_SBUF_NUM=8",
+            "# CONFIG_WIFI_RMT_AMPDU_TX_ENABLED is not set",
+            "# CONFIG_WIFI_RMT_AMPDU_RX_ENABLED is not set",
+            "# CONFIG_WIFI_RMT_IRAM_OPT is not set",
+            "# CONFIG_WIFI_RMT_RX_IRAM_OPT is not set",
+            "# CONFIG_ESP_HOSTED_TRANSPORT_RESTART_ON_FAILURE is not set",
+            "# CONFIG_ESP_HOSTED_WIFI_AUTO_CONNECT_ON_STA_START is not set",
+            f"CONFIG_ESP_HOSTED_SDIO_SLOT_{hosted['slot']}=y",
+            f"CONFIG_ESP_HOSTED_SDIO_{w}_BIT_BUS=y",
+            f"CONFIG_ESP_HOSTED_SDIO_CLOCK_FREQ_KHZ={hosted['freq_khz']}",
+            f"CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_CLK_SLOT_{hosted['slot']}={hosted['clk_pin']}",
+            f"CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_CMD_SLOT_{hosted['slot']}={hosted['cmd_pin']}",
+            f"CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D0_SLOT_{hosted['slot']}={hosted['d0_pin']}",
+        ]
+        suffix = "4BIT_BUS" if w == 4 else "1BIT_BUS"
+        for i in range(1, w):
+            lines.append(f"CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D{i}_{suffix}_SLOT_{hosted['slot']}="
+                         f"{hosted[f'd{i}_pin']}")
+        lines += [
+            f"CONFIG_ESP_HOSTED_SDIO_GPIO_RESET_SLAVE={hosted['reset_pin']}",
+            "CONFIG_ESP_HOSTED_SDIO_RESET_ACTIVE_" + ("HIGH" if hosted["reset_active_high"] else "LOW") + "=y",
+            "",
+        ]
+
     # usb_mode already computed above for console selection
     if usb_mode in ("otg", "device"):  # "device" is the legacy name for "otg"
         lines += ["# USB OTG (TinyUSB — esp_tinyusb managed component)"]
@@ -1445,6 +2657,11 @@ def generate_sdkconfig_board(board: dict) -> str:
         if usb.get("cdc", {}).get("enabled"):
             lines.append("CONFIG_DUNEOS_DRV_USB_CDC=y")
             lines.append("CONFIG_TINYUSB_CDC_ENABLED=y")
+            if board.get("cpu") in USB_FULL_SPEED_CPUS:
+                # One OUT transfer per max-size packet. With esp_tinyusb's 512 B
+                # default a host write of exactly 64 B is a full packet that does
+                # not end the transfer, so the line waits for the next keystroke.
+                lines.append(f"CONFIG_TINYUSB_CDC_EP_BUFSIZE={USB_FS_MAX_PACKET}")
         lines.append("")
     elif usb_mode == "jtag":
         lines += ["# USB JTAG/Serial (built-in — no TinyUSB)", ""]

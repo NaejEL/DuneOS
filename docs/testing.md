@@ -50,6 +50,22 @@ parsers did. Extract, then test the extract.
 
 Suites build with `-Werror` and `-D_POSIX_C_SOURCE=200809L`.
 
+### The POSIX conformance suite
+
+`apps/user/posix_suite/` holds one app per area. Its cases build twice: as a
+`.dap` that runs on a board, and, through `tests/host/posix_suite/`, against the
+host libc, where `make -C tests/host test` runs them as an oracle that the cases
+assert POSIX behaviour. How to run the suite on a board and where its results
+land is on the [POSIX conformance](dev/posix-conformance.md) page.
+
+### An opt-in corpus run
+
+`make -C tests/host irdb-corpus IRDB_DIR=/path/to/Flipper-IRDB` passes every `.ir`
+file of a checkout through the shipped reader and prints
+`files=<n> records=<m> structural_errors=<k>` plus the buttons it cannot send, by
+protocol. With `IRDB_DIR` unset it is skipped. It is not a CI gate and the corpus
+is never committed: fetch it yourself.
+
 ## A pytest case
 
 `pytest.ini` collects `tools/**/test_*.py`, so a new file under

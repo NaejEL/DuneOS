@@ -92,12 +92,15 @@ CFLAGS_XTENSA_SIZE = ["-mno-target-align", "-fno-jump-tables", "-fno-tree-sra"]
 # Xtensa: long calls required when code may run from PSRAM
 CFLAGS_XTENSA = ["-mlongcalls"] + CFLAGS_XTENSA_SIZE + CFLAGS_SECTION_GC
 
-# RISC-V: ilp32 ABI; -mno-relax keeps ET_REL output predictable
-CFLAGS_RISCV = ["-mabi=ilp32", "-mno-relax"]
+# RISC-V: -mno-relax keeps ET_REL output predictable. The float ABI is not here: it follows
+# the cpu's ISA string (riscv_float_abi).
+# -msmall-data-limit=0: GCC's default puts small globals in .sdata/.sbss, which the
+# loader does not place (lib/elf classifies them SEC_IGNORE), so every such symbol
+# relocated to address 0 and jtag_shell faulted on its first __duneos_api_ptr load.
+CFLAGS_RISCV = ["-mno-relax", "-msmall-data-limit=0"]
 
-# GCC knows no `-mcpu=esp32c3`; each chip is named by its ISA string. The ABI
-# stays soft-float ilp32 on the P4 too: its F extension is usable, its calling
-# convention is not what the loader's relocations were written for.
+# GCC knows no `-mcpu=esp32c3`; each chip is named by its ISA string. The float ABI follows
+# the F and D letters of that string (riscv_float_abi), the way ESP-IDF picks the kernel's.
 RISCV_MARCH = {
     "esp32c2": "rv32imc_zicsr_zifencei",
     "esp32c3": "rv32imc_zicsr_zifencei",
@@ -106,6 +109,33 @@ RISCV_MARCH = {
     "esp32h2": "rv32imac_zicsr_zifencei",
     "esp32p4": "rv32imafc_zicsr_zifencei",
 }
+
+# e_flags & EF_RISCV_FLOAT_ABI_MASK of an object built for each -mabi.
+RISCV_FLOAT_ABI_EFLAGS = {"ilp32": 0x0, "ilp32f": 0x2}
+
+
+def riscv_float_abi(cpu: str) -> str:
+    """`-mabi` for a RISC-V cpu: ilp32f where the base ISA has F and no D, else ilp32.
+
+    The kernel and every app share one float ABI, checked at build and at load.
+    """
+    march = RISCV_MARCH[cpu]
+    base = march.split("_", 1)[0].removeprefix("rv32")
+    if "d" in base:
+        raise ValueError(
+            f"{cpu}: -march={march} has the D extension; no float ABI is defined for it")
+    return "ilp32f" if "f" in base else "ilp32"
+
+
+# FreeRTOS RISC-V `RvFPUSaveArea`: 32 registers and fcsr, carved from the bottom of the stack
+# of every task that touches the FPU (riscv/rvruntime-frames.h in ESP-IDF 6.0.1).
+RISCV_FPU_SAVE_BYTES = 132
+
+
+def fpu_save_bytes(cpu: str) -> int:
+    """Stack a task needs for its FPU context: 0 unless the cpu is RISC-V with F."""
+    return RISCV_FPU_SAVE_BYTES if cpu in RISCV_MARCH and riscv_float_abi(cpu) != "ilp32" else 0
+
 
 LDFLAGS = [
     "-r",          # ET_REL output

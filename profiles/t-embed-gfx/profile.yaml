@@ -41,6 +41,7 @@ apps_flash:
 - settings
 # usb_shell and a few coreutils for it to run in safe mode
 - usb_shell
+- sh
 - ls
 - cat
 - free

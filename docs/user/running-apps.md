@@ -36,12 +36,13 @@ $ ping 1.1.1.1
 ```
 
 The shell has a few built-in commands: `cd`, `pwd`, `echo`, `run`, `exit`, `help`,
-`test` (and `[`), `set`, `source` (and `.`), `break` and `continue`. Everything else
+`test` (and `[`), `set`, `true`, `false`, `source` (and `.`), `break`, `continue`, `shift`, `local` and `return`. Everything else
 is an app in `/bin`: `ls` lists files, `cat` reads one, `free` shows memory, `klog`
 reads the kernel log (the last 7.5 KB or so; on the S3 boards it survives a reboot, with a `ring kept from previous boot` line, and starts empty after a power cycle), and about thirty more. The `sd` app in `/bin` ejects, remounts,
-checks or formats the SD card ([The SD card](sd-card.md)). You start an app and a `/bin`
+checks or formats the SD card ([The SD card](sd-card.md)). The `i2c` app probes and talks to an I2C bus during board bring-up: `i2c scan [bus]` lists the addresses that answer (0x08 to 0x77), `i2c read <bus> <addr> <reg> [count]` writes the register pointer and prints `count` bytes in hex, and `i2c write <bus> <addr> <reg> <byte>...` writes the register and the bytes. A register is one byte by default; add `-w16` to `read`, `write` or `watch` for a 16-bit register (0 to 0xFFFF) sent as two bytes, high byte first, so `i2c read -w16 0 0x5A 0xd000 4` puts the bytes `D0 00` on the wire. `i2c watch <bus> <addr> [reg] [count] [interval_ms] [seconds]` polls the device every `interval_ms` (default 50) for `seconds` (default 30), reading `count` bytes (default 1) of `reg` or, with no register, only probing for an acknowledge, and prints a line only when something changes: `t=<ms> ACK <bytes>` when it answers or its bytes change, `t=<ms> NACK` when it stops answering, then a summary of polls and acknowledges; Ctrl-C ends it early. Numbers are decimal or `0x` hexadecimal. You start an app and a `/bin`
 command the same way; the shell looks in `/bin`, `/sd/bin` and `/sd/apps` for any name
-that is not a built-in.
+that is not a built-in. A script (`NAME.sh`) is found the same way ([Shell scripting](shell-scripting.md)). A word with a `/` (`./tool`, `/sd/apps/tool`) runs that app by path. `edit <file>` opens a text file in the
+small text editor ([Editing text](editing-text.md)).
 
 The built-in `run` does the same lookup: `run test_crash` (or `run test_crash.dap`)
 searches `/bin`, then `/sd/bin`, then `/sd/apps`, and runs the first match. With a
@@ -62,9 +63,8 @@ reach the next prompt.
 
 `run -b <app> [args]` starts the app in its own task and returns to the prompt at once, printing
 `[bg] <name>`; `$?` is 0 when it started and 1 when it did not (not found, cannot load, or an app with
-that name is already running). `<cmd> [args] &` is shorthand for the same thing. The `&` must end a
-simple command: combined with a pipe or a redirection, or anywhere but the end, it is refused, and a
-quoted `&` stays literal.
+that name is already running). It is **not** the same as a trailing `&`: `run -b` is for services and
+apps that outlive the shell's attention, while `&` starts a job of the shell (below).
 
 ```text
 $ run -b wifi_daemon
@@ -72,6 +72,10 @@ $ run -b wifi_daemon
 $ iw scan
 $ stop wifi_daemon
 ```
+
+`iw join --temp <ssid>` joins an open network through the daemon without saving it: nothing is remembered, and the daemon does not retry it after a failure or a lost link. It refuses a network the last scan shows as secured. `iw join <ssid> <password>` still saves the network.
+
+`ifconfig wlan0 down` (or `ap0 down`) takes the interface down by hand and `ifconfig wlan0 up` brings it back; while it is down, scans and joins fail and the daemon does not reconnect. When nothing needs the radio any more, WiFi gives back its memory.
 
 `ps` lists a background app and `stop <name>` ends it. What a background app prints is **dropped**: it
 never reaches the shell's line, and it is not sent to the kernel log either. Arguments are handed over
@@ -82,6 +86,34 @@ When the arguments cannot be written, the command does not run. The shell prints
 `<cmd>: cannot pass arguments (/tmp full, <N> B free) — command not run` (status 126). The
 arguments file is the one thing `/tmp` still accepts when it is full for data (the heap keeps 8 KiB),
 so `kill`, `stop`, `start` and `ps` keep working; only a heap below that refuses them.
+
+### Jobs: `&`, `jobs`, `wait`
+
+A line with `&` anywhere but at the end of one plain command (a pipeline, a redirect, `a & b`, a
+`wait` after it) is run by `/bin/sh`, the shell's interpreter, which starts the command or the
+pipeline of up to four commands as a **job**, returns at once and prints `[1] <pid>`. `$!` holds the
+pid of the last job. At most three jobs run at a time; a fourth prints `shell: too many jobs`. A lone
+`<cmd> [args] &` is the detached launch of `run -b`, as before. A job lives as long as the line that
+started it: `sh` waits for the jobs of a line before it ends, so `wait` is how a later part of the same
+line waits for one.
+
+```text
+$ ls /sd/photos | wc -l > /tmp/count &
+[1] 17
+$ jobs
+[1] 17 Running ls /sd/photos | wc -l > /tmp/count
+$ wait %1
+$ echo $?
+0
+```
+
+- A job's output appears on the console while the line is waiting. Redirect it (`> file`) to keep
+  it quiet. When a job ends, `[1] Done …` (or `[1] Exit N …`) is printed.
+- `wait` waits for every job; `wait %1` or `wait <pid>` for one, and sets `$?` to its status
+  (127 for an unknown job). Ctrl-C stops the whole line, jobs included, and `$?` is 130.
+- Jobs are children of `sh`, so they stop with it. A job cannot be a shell builtin, a function,
+  a script or a `( … )` group: those print `shell: only an external command or pipeline can run in
+  the background` (status 1).
 
 ### Listing and stopping apps
 
@@ -133,7 +165,8 @@ lives in RAM. On a board without PSRAM, such as the CardPuter, the size of such 
 the free RAM, about 24 KB there. A pipe that does not fit prints
 `shell: write to redirection target failed (/tmp full?)`, the later commands of the pipeline are
 not started, and the scratch file is removed, so the shell keeps working. `source` does not nest
-(a sourced script cannot `source`), and `$(...)` nests twice.
+(a sourced script cannot `source`), and `$(...)` nests twice; functions, scripts and `$(...)`
+together go three levels deep ([Shell scripting](shell-scripting.md)).
 
 `cmd > /tmp/file` or `cmd >> /tmp/file` that runs out of memory is cleaned up the
 same way: `>` removes the partial file (`shell: /tmp/file removed (out of memory)`),
@@ -170,6 +203,61 @@ The same apps on the LilyGo T-Embed CC1101 (320×170):
 
 To capture your own screen, run `shot arm`, draw what you want to keep, then `shot NAME`;
 `dbt screenshot` does it from the PC ([how](../dev/screenshots.md)).
+
+### Sub-GHz remotes (T-Embed CC1101)
+
+`subghz` reads, records, decodes and sends the remotes and sensors around you, in
+the manner of the Flipper Zero's Sub-GHz app, and reads and writes the same `.sub`
+files (RAW captures and Key files, including files that carry their own radio
+settings and files of several thousand samples). It is in the full T-Embed image;
+on any other build, copy it to the SD card like any other app. Files live in
+`/sd/subghz`.
+
+The menu:
+
+- **Read** listens on one frequency, or hops through a short list (315, 390,
+  433.92, 868.35 and 915 MHz) while nothing is heard and stays on a frequency while
+  a signal is there. A remote that uses Princeton, CAME, Nice FLO, Linear, GateTX
+  or Holtek is decoded: protocol, number of bits, key and base time. *Save key*
+  writes it as a Key file named `<Protocol>_000`, the next free number. A
+  rolling-code remote (KeeLoq) is only labelled: no key is shown or saved, and its
+  code cannot be sent.
+- **Read RAW** records the signal as it is. Set the frequency (from the list, or
+  free entry in steps of 1, 10 or 100 kHz or 1 MHz anywhere the chip reaches:
+  300-348, 387-464 and 779-928 MHz), the preset (OOK270, OOK650, 2FSK238 or
+  2FSK476) and the minimum signal strength (default 433.92 MHz, OOK650, -80 dBm).
+  Press your remote near the antenna; only what is heard at or above the minimum
+  is kept, so a quiet band records nothing. Press select to stop, then *Save*,
+  which asks for a name (the proposed `RAW_000` can be edited with the dial or the
+  keyboard: letters, digits, `_` and `-`, up to 40; a name already in use is
+  refused). A capture keeps up to 16384 samples.
+- **Saved** lists the files, sorted by name. Select one for *Send*, *Info*,
+  *Rename* and *Delete* (which asks first). *Send* shows the frequency and asks
+  before it transmits once (a RAW file) or five times over (a Key file). *Info*
+  shows the frequency, preset, protocol, samples and duration, or bits, base time
+  and key.
+- **Frequency Analyzer** sweeps the frequency list and holds the strongest one for
+  two seconds. Select offers *Use in Read* or *Use in Read RAW*, which opens that
+  screen on the found frequency.
+- **Spectrum** sweeps a span (the 433 ISM band, 300-348, 387-464, 863-870 or
+  902-928 MHz) as bars; the dial moves a cursor that reads out its frequency and
+  level.
+- **Add Manually** builds a Key file without a remote: pick the protocol and its
+  bit count, the frequency, then type the key digit by digit in hexadecimal.
+- **Settings** sets the transmit power (the preset's own, -10 dBm or -30 dBm) and
+  the default preset.
+
+When a RAW capture looks like a rolling-code remote (KeeLoq), sending it needs a
+second confirmation after one sentence: replaying it rarely works and can put the
+original remote out of step with its receiver.
+
+The timings of the six protocols are the nominal ones of their public descriptions;
+a real remote drifts, so a decoded key is saved with the base time that was
+measured and sent back with it.
+
+You are responsible for following the radio rules where you are: which frequencies
+and power levels you may transmit on, and what you may send. The app shows the
+frequency before it sends and does not limit it beyond what the chip can tune.
 
 ## Sideloading apps
 

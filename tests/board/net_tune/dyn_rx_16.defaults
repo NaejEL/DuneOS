@@ -1,0 +1,5 @@
+# NET-RAM-01 tuning variant `dyn_rx_16`: ESP_WIFI_DYNAMIC_RX_BUFFER_NUM 8 -> 16
+# Built with `python3 tools/dbt.py flash kernel --build-only --net-tune dyn_rx_16` into
+# build-<board>.net-dyn_rx_16/, applied after sdkconfig.defaults and the board fragment. Never shipped:
+# a value that wins on a board is adopted through that board's board.yaml, not by this file.
+CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=16

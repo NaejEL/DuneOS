@@ -54,7 +54,7 @@ Two things are deliberately **not** in the table:
 
 The table holds what touches kernel state. A function that keeps none (the
 rest of `string.h` and `strings.h`, `qsort`, `bsearch`, the `div` and `abs`
-families, `ctype.h`, and the compiler's integer and soft-float helpers such as
+families, `ctype.h`, the float and double functions of `math.h`, and the compiler's integer and soft-float helpers such as
 `__ashldi3`) is not exported: `dbt build` links it into the app from the
 app libc and the toolchain's `libgcc.a`, taking only the archive members the
 app imports. The app libc is PicoLibc, pinned at `third_party/picolibc` and
@@ -62,7 +62,9 @@ built by `dbt` without thread-local storage, with `errno` reached through
 `__errno()`, the same function the kernel answers per task. The kernel keeps
 the SDK's own PicoLibc; the two never link together, so the layouts that cross
 the table are kept equal by `dbt libc-layout`. `tools/dbt/libc_pure.yaml`
-lists the names allowed.
+lists the names allowed. On a RISC-V cpu with single-precision hardware and no
+double (the ESP32-P4) the app libc is built for `-mabi=ilp32f` and its `*f`
+functions use PicoLibc's single-precision code, so `sinf` and the rest run on the FPU.
 
 Three rules decide what that list can hold:
 
@@ -104,8 +106,8 @@ the loader's scan for defined symbols skips those.
 The current version is defined at the top of `abi.h`:
 
 ```c
-#define DUNEOS_ABI_VERSION      10
-#define DUNEOS_VERSION_STRING   "0.10.0"
+#define DUNEOS_ABI_VERSION      16
+#define DUNEOS_VERSION_STRING   "0.16.0"
 ```
 
 The release version follows the ABI: the **minor** number of
@@ -114,7 +116,7 @@ releases with no ABI change ([Releasing](release.md)).
 
 > Always read the live value from `abi.h` rather than trusting a number quoted
 > elsewhere — the README and older notes can lag. At the time this page was
-> written the version is **10**.
+> written the version is **11**.
 
 The loader's compatibility rule is simple: it **rejects an app whose
 `required_abi_version` is greater than the kernel's `DUNEOS_ABI_VERSION`**. An
@@ -181,6 +183,46 @@ The history recorded in `abi.h` shows what each bump meant:
   `<sys/uio.h>` include it. `recv`, `send`, `accept`, `connect` and their
   siblings return `EINTR` at a safe point. Later POSIX work
   adds to this entry; the version is bumped once for the series.
+- **v11** — `duneos_meminfo_t` gains `psram_total`, `psram_free` and
+  `psram_largest` at its end: the external heap on a board with PSRAM, all zero
+  on one without. The struct is larger, so an app built against v10 that calls
+  `duneos_meminfo` would let the kernel write past its buffer and must be
+  rebuilt. `free` prints a `PSRAM` row from them.
+- **v12** — adds the exported symbols `duneos_wifi_ap_start`,
+  `duneos_wifi_ap_stop`, `duneos_wifi_ap_status` and `duneos_wifi_ap_clients`
+  (permission `NET`, WiFi builds only): an app starts the board's own WiFi
+  network, with a DHCP server, and reads its stations. `<duneos/wifi.h>` gains
+  `duneos_wifi_ap_status_t` and `duneos_wifi_ap_client_t`. Additive and
+  backward-compatible: an app that declares v11 or lower still loads.
+- **v13** — network interfaces
+  ([ADR 079](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/079-network-interfaces-netdev-layer.md)).
+  Adds the exported symbols `getifaddrs`, `freeifaddrs`, `if_nametoindex` and
+  `if_indextoname` (permission `NET`), the permission bit `DUNEOS_PERM_NET_ADMIN`
+  (`1u << 14`, checked at call time, for changing an interface, a route or a
+  DHCP server) and the interface ioctls on any socket
+  descriptor: Linux's `SIOCGIFFLAGS`, `SIOCSIFFLAGS` (`IFF_UP` up or down, `NET_ADMIN`; `EPERM` on `lo`, `EOPNOTSUPP` where the link has no administrative state),
+  `SIOCGIFADDR`, `SIOCSIFADDR`, `SIOCGIFNETMASK`, `SIOCSIFNETMASK`,
+  `SIOCGIFMTU`, `SIOCGIFHWADDR`, `SIOCGIFINDEX`, `SIOCGIFMETRIC`,
+  `SIOCSIFMETRIC`, `SIOCADDRT`, `SIOCDELRT`, and DuneOS's own `SIOCDEVPRIVATE + 0..5` (address
+  method, DHCP server start and stop, lease, default route). `<duneos/net.h>` gains
+  `struct duneos_ifreq` (32 bytes), `duneos_ifaddrs` (28), `duneos_rtentry` (84)
+  and `duneos_if_stats` (32); the layouts are frozen at compile time.
+  `duneos_wifi_ap_start` accepts the flag `DUNEOS_WIFI_AP_LINK_ONLY`. Additive:
+  an app that declares v12 or lower still loads.
+- **v14** — `socket` is exported on every build (permission `NET`). Without the
+  network layer it returns -1 with `errno` set to `EAFNOSUPPORT`, so an app that
+  only lists interfaces (`ifconfig`) loads on a board with no WiFi and finds
+  none; with the network layer nothing changes. Additive: an app that declares
+  v13 or lower still loads.
+- **v15** — `getentropy(buf, len)` is exported with no permission bit: up to 256
+  random bytes from the platform's hardware generator, `-1` with `EINVAL` above
+  that and with `EFAULT` for a buffer the app may not write. Additive: an app
+  that declares v14 or lower still loads.
+- **v16** — adds the exported symbol `duneos_meminfo_exec_split`, which fills a
+  `duneos_exec_split_t` (`iram_size`, `iram_used`): the part of the exec pool that
+  sits in the plain ESP32's IRAM-only memory, zero on every other chip. `free`
+  prints the two parts of the pool separately from it. `duneos_meminfo_t` keeps
+  its layout. Additive: an app that declares v15 or lower still loads.
 
 ## ioctls on existing nodes
 
@@ -196,6 +238,18 @@ The screen-off timeout, for example, is read and set with two commands on
 | `INPUT_SET_SCREEN_OFF_S` | `0x04` | `const uint32_t *`: new timeout, 0 disables, max 86400; restarts the countdown |
 
 Both fail with `ENOTTY` on a board whose `board.yaml` has no `power:` key.
+
+The addressable strip node `/dev/ledstrip<N>` has had one command since it
+shipped; the ring around the encoder adds three, with fixed-size argument
+structs that `_Static_assert` pins in `<duneos/ledstrip.h>`. They work on
+either kind of descriptor, a read-only open included, and are gated by the GPIO
+permission bit like `LEDSTRIP_GET_INFO`:
+
+| Command | Value | Argument |
+| --- | --- | --- |
+| `LEDSTRIP_SET_TRIGGER` | `0x02` | `const duneos_ledstrip_trigger_t *` (156 B): mode (none, comet, wheel, gauge, rainbow, ambient), ambient effect, speed, intensity, peak level and the palette, named by `pal_src` / `pal_arg` (a raw 16-entry linear palette, a built-in, a system theme's row of the kernel's table, or `stops`, 2 to 12 sRGB colours the kernel turns into a gradient); `ENOTSUP` for a mode other than none on a strip with no ring, `EINVAL` for an unknown mode, effect or palette, `EFAULT` for a bad pointer; restarts the ring from its reference position |
+| `LEDSTRIP_GET_TRIGGER` | `0x03` | `duneos_ledstrip_trigger_t *`: the policy in force (the palette as a raw 16-entry one), plus the read-only `frames` counter (frames the trigger has sent since boot) and `claimed` flag |
+| `LEDSTRIP_GET_FRAME` | `0x04` | `duneos_ledstrip_frame_t *` (64 B): the last frame sent by anyone, R,G,B per pixel after the board's limits, where its time went (`emit_us`, `queue_us`, `wait_us`), what the ring trigger took to draw it (`render_us`, 0 for an app's frame) and the clock it was built at (`at_ms`) |
 
 ## When to bump
 

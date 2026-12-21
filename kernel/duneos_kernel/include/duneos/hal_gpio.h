@@ -40,6 +40,10 @@ int duneos_hal_gpio_count(void);
 int duneos_hal_gpio_set_dir  (int gpio_num, duneos_gpio_dir_t dir);
 int duneos_hal_gpio_set_pull (int gpio_num, duneos_gpio_pull_t pull);
 
+/* Detach the pin from every peripheral and leave it an input with `pull`
+ * (PULL_NONE, PULL_UP or PULL_DOWN). The undo of a peripheral's pin routing. */
+int duneos_hal_gpio_release  (int gpio_num, duneos_gpio_pull_t pull);
+
 /* Read GPIO level. Returns 0 or 1 on success, -1 on error (errno set). */
 int duneos_hal_gpio_get_level(int gpio_num);
 int duneos_hal_gpio_set_level(int gpio_num, int value);

@@ -1,7 +1,7 @@
 """MAGIC-01 — the hardware-literal gate over `kernel/` and `arch/`.
 
 ADR 015 and ADR 018 already forbid a board-varying constant in kernel or arch
-code; three violations landed anyway (`ROADMAP.md` §4quater). This module is the
+code; three violations landed anyway (`project/roadmap/delivered.md` section 4quater). This module is the
 check that section asked for. bspgen owns the `DUNEOS_*` macro vocabulary, so a
 board-varying quantity reaching `kernel/` or `arch/` without passing through a
 generated macro is mechanically detectable.
@@ -107,14 +107,17 @@ LEXICON = frozenset({
     "COLS", "DETENT", "COUNTS", "COUNT", "NUM", "N", "GLITCH",
     "CAPACITY", "CURRENT", "VOLTAGE", "VDIV", "FACTOR", "CHANNEL", "UNIT",
     "HOST", "CODES",
+    # a MIPI-DSI link's lane count and rate, and the porch of its timing
+    "LANES", "MBPS", "HSYNC", "VSYNC", "BACK", "FRONT", "CHAN",
     # the unit it is expressed in
     "HZ", "KHZ", "FREQ", "BAUD", "MV", "MA", "MAH", "MB", "NS", "S",
     # the bus address, and the signal a pin carries
     "ADDR", "PIN", "PINS", "SDA", "SCL", "MOSI", "MISO", "CLK", "CS", "DC",
     "RST", "TX", "RX", "MDC", "MDIO", "BL", "PWR", "EN", "CHRG", "CD",
     "GDO0", "GDO2", "SW1", "SW2",
-    # an I2S speaker's bit clock, word select and data out
-    "BCLK", "WS", "DOUT",
+    # an I2S speaker's bit clock, word select and data out, and a codec's master clock
+    # and data in
+    "BCLK", "WS", "DOUT", "MCLK", "DIN",
     # the crystal a radio's frequency maths is derived from
     "XOSC",
     # identifiers a board owns outright
@@ -151,6 +154,12 @@ _LETTER = ("a single-letter pin label whose quantity word is PIN; alone it "
 
 EXCLUDED_SEGMENTS = {
     "DUNEOS": "the generators' own namespace prefix",
+    "SEG": _SUBSYSTEM, "SEGMENT": _SUBSYSTEM, "BARS": _SUBSYSTEM,
+    "LEFT": _QUALIFIER + "; names a LED segment, its START and LEN beside it fire",
+    "RIGHT": _QUALIFIER + "; names a LED segment, its START and LEN beside it fire",
+    "REVERSE": _FLAG,
+    "START": _QUALIFIER + "; promoted, it costs one false positive, LWIP_START_TIMEOUT_MS",
+    "LEN": _QUALIFIER + "; a LED segment's length, its segment name beside it is what a bench correction edits",
     "A": _LETTER, "B": _LETTER,
     "A0": _LETTER, "A1": _LETTER, "A2": _LETTER,
     "ADC": _SUBSYSTEM, "BATTERY": _SUBSYSTEM, "BTN": _SUBSYSTEM,
@@ -164,10 +173,29 @@ EXCLUDED_SEGMENTS = {
     "RECOVERY": _SUBSYSTEM, "SD": _SUBSYSTEM, "SPI": _SUBSYSTEM,
     "SPI1": _SUBSYSTEM, "SPIDEV": _SUBSYSTEM, "UART0": _SUBSYSTEM,
     "UART1": _SUBSYSTEM, "USB": _SUBSYSTEM, "WS2812": _SUBSYSTEM,
-    "WIFI": _SUBSYSTEM, "BACKLIGHT": _SUBSYSTEM,
+    "WIFI": _SUBSYSTEM, "BACKLIGHT": _SUBSYSTEM, "LEDSTRIP": _SUBSYSTEM, "LEDSTRIP0": _SUBSYSTEM,
+    "LEDRING": _SUBSYSTEM, "RING": _FLAG + "; DUNEOS_LEDSTRIP<n>_RING is 1 when the strip circles the encoder",
+    "STRIP": _QUALIFIER + "; DUNEOS_LEDRING_STRIP is the index of the strip that is the ring",
+    "CCW": _FLAG + "; DUNEOS_LEDRING_CCW is 1 when pixel indices run against a clockwise turn",
+    "THEME": _QUALIFIER + "; DUNEOS_LEDRING_THEME_* describe the theme table, which is the same on every board",
+    "PALS": "the theme table's rows, derived from the theme definitions and identical on every board; a table, not a quantity",
+    "DEFAULT": _QUALIFIER + "; DUNEOS_LEDRING_THEME_DEFAULT is the row of the default theme, not a board quantity",
+    "COMPANION": _SUBSYSTEM, "COMPANION0": _SUBSYSTEM, "COMPANIONS": _SUBSYSTEM,
     "RADIO": _SUBSYSTEM, "NFC": _SUBSYSTEM, "AUDIO": _SUBSYSTEM,
+    "CODEC": _SUBSYSTEM, "ES8311": _SUBSYSTEM, "PA": _SUBSYSTEM, "IMU": _SUBSYSTEM,
+    "HOLD": _QUALIFIER + "; DUNEOS_BOARD_HOLD_LOW_PINS is the pin list, whose PINS segment fires",
+    "SWITCH": _QUALIFIER + "; DISPLAY_BL_MODE_SWITCH is the backlight's mode, a 0/1 selector",
+    "INVERT": _FLAG, "PULLUP": _FLAG,
+    "ID": _QUALIFIER + "; DUNEOS_AUDIO_CODEC_I2C_ID names the bus, whose I2C and ADDR beside it are the facts",
     "IR": _SUBSYSTEM, "POWER": _SUBSYSTEM, "SCREEN": _SUBSYSTEM,
     "OFF": _QUALIFIER,
+    "DPI": _SUBSYSTEM, "DSI": _SUBSYSTEM, "MIPI": _SUBSYSTEM, "LDO": _SUBSYSTEM,
+    "SDMMC": _SUBSYSTEM, "SDIO": _SUBSYSTEM, "HOSTED": _SUBSYSTEM,
+    "SLOT": _QUALIFIER, "CMD": _QUALIFIER,
+    "D0": _QUALIFIER, "D1": _QUALIFIER, "D2": _QUALIFIER, "D3": _QUALIFIER,
+    "NATIVE": _QUALIFIER + "; DISPLAY_NATIVE_COLS and _ROWS, the COLS and ROWS beside it fire",
+    "LANE": _QUALIFIER + "; DSI_LANE_MBPS, the rate is the MBPS beside it",
+    "CLOCK": _QUALIFIER + "; DPI_CLOCK_HZ, the HZ beside it fires",
     "BUS": _SUBSYSTEM, "BUSES": _SUBSYSTEM,
     "ESP32": _SUBSYSTEM, "ESP32C3": _SUBSYSTEM, "ESP32P4": _SUBSYSTEM,
     "ESP32S3": _SUBSYSTEM,
@@ -187,14 +215,22 @@ EXCLUDED_SEGMENTS = {
     "ARCH": _STRUCTURAL, "BACKEND": _STRUCTURAL, "BOARD": _STRUCTURAL,
     "DIR": _STRUCTURAL, "DRIVER": _STRUCTURAL, "ELF": _STRUCTURAL,
     "INIT": _STRUCTURAL, "LIST": _STRUCTURAL, "MACHINE": _STRUCTURAL,
+    "ORDER": _STRUCTURAL + "; DUNEOS_LEDSTRIP<n>_ORDER is an enum value naming a wire order (0 grb .. 5 bgr)",
     "MODE": _STRUCTURAL, "PULSE": _FLAG, "PWM": _FLAG, "MOUNT": _STRUCTURAL, "NAME": _STRUCTURAL,
     "OUTPUT": _STRUCTURAL, "RAW": _STRUCTURAL,
     "NODES": _STRUCTURAL + "; DUNEOS_SPIDEV_NODES is a brace-initialiser list",
     "SIMPLE": _STRUCTURAL, "STATUS": _STRUCTURAL, "TOPOLOGY": _STRUCTURAL,
     "TYPE": _STRUCTURAL,
-    "MAX": _CAPACITY, "SIZE": _CAPACITY,
+    "CHIP": _STRUCTURAL, "ID": _STRUCTURAL, "IMAGE": _STRUCTURAL, "ROLE": _STRUCTURAL,
+    "VERSION": _STRUCTURAL,
+    "MAX": _CAPACITY, "SIZE": _CAPACITY, "BRIGHTNESS": _CAPACITY + "; DUNEOS_LEDSTRIP<n>_MAX_BRIGHTNESS is a ceiling the kernel applies, 1..255",
     "AXES": _CAPACITY + "; its only tracked bearer is INPUT_MAP_MAX_AXES",
     "KEYS": _CAPACITY + "; its only tracked bearer is INPUT_MAP_MAX_KEYS",
+    "MIN": _CAPACITY + "; DUNEOS_WIFI_MIN_FREE_INTERNAL is a RAM floor the WiFi driver tests, not wiring",
+    "FREE": _CAPACITY + "; only DUNEOS_WIFI_MIN_FREE_INTERNAL carries it",
+    "INTERNAL": _CAPACITY + "; only DUNEOS_WIFI_MIN_FREE_INTERNAL carries it",
+    "LARGEST": _CAPACITY + "; DUNEOS_WIFI_MIN_LARGEST_BLOCK is a RAM floor the WiFi driver tests, not wiring",
+    "BLOCK": _CAPACITY + "; only DUNEOS_WIFI_MIN_LARGEST_BLOCK carries it",
     "GPIO": ("the pin's *signal* names it (CS, BL, CHRG, SDA); GPIO alone costs "
              "five false positives on the tree — the GPIO_PULL_* and GPIO_EDGE_* "
              "ioctl enumerations and GPIO_EV_RING's capacity"),
@@ -249,6 +285,18 @@ class Waiver:
 # entry that no longer matches a finding — the list can only shrink by fixing
 # the code, and it cannot carry dead weight.
 WAIVERS = (
+    Waiver(
+        "kernel/duneos_kernel/include/duneos/rf_tx_pack.h",
+        "RF_TX_MAX_RUN_US", "32767",
+        "False positive: the largest run one RMT item can carry (a 15-bit duration "
+        "field), a property of the RMT item format and not of the board.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/ir/drv_subghz_rx.c",
+        "TX_MAX_WORDS", "32768",
+        "False positive: the transmit request limit, sized from the app's "
+        "16384-sample capture buffer (two words per sample) and not a board property.",
+    ),
     Waiver(
         "kernel/duneos_kernel/include/duneos/spidev.h",
         "SPIDEV_DEFAULT_SPEED_HZ", "1000000",
@@ -312,23 +360,6 @@ WAIVERS = (
         "and of its counting semaphore (drv_usb_cdc.c:54,190). Same class as "
         "DEFAULT_RX_BUF_SIZE above — a capacity matched through the RX segment, "
         "which the lexicon carries for the UART pins.",
-    ),
-    Waiver(
-        "arch/xtensa_esp32s3/hal/hal_ir.c",
-        "IR_TX_MAX_SYMBOLS", "512",
-        "False positive (IR-02): the RMT symbol budget a transmitted frame may "
-        "not exceed — a RAM capacity of the TX buffer, matched through the TX "
-        "segment the lexicon carries for tx_pin. It is not a board quantity: "
-        "the pin is DUNEOS_IR_TX_PIN, the frame length is the app's. Same class "
-        "as CDC_RX_BUF_SIZE / DEFAULT_RX_BUF_SIZE above.",
-    ),
-    Waiver(
-        "arch/xtensa_esp32s3/hal/hal_ir.c",
-        "IR_TX_MAX_DURATION", "32767",
-        "False positive (IR-02): the 15-bit width of the RMT duration field, a "
-        "hardware register limit used to clamp a run, not a board value. Matched "
-        "through the TX segment; same ceiling as LIRC_DUNEOS_TIMEOUT_MAX_US, "
-        "whose name carries no lexicon segment and so never fired.",
     ),
     Waiver(
         "kernel/duneos_kernel/src/drivers/ir/drv_ir.c",

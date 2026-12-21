@@ -268,16 +268,24 @@ static void test_exit_log_level(void)
 {
     /* A command that ends is routine, whatever its code, and so is a stop. */
     for (int code = 0; code < 125; code++)
-        CHECK_INT(duneos_supervisor_exit_log_level(true, code), DUNEOS_EXIT_LOG_DEBUG);
-    CHECK_INT(duneos_supervisor_exit_log_level(true, 130), DUNEOS_EXIT_LOG_DEBUG);
-    CHECK_INT(duneos_supervisor_exit_log_level(true, 143), DUNEOS_EXIT_LOG_DEBUG);
-    /* The kernel's own kill codes (WDT, stack overflow, CPU exception) are not. */
-    CHECK_INT(duneos_supervisor_exit_log_level(true, 125), DUNEOS_EXIT_LOG_ERROR);
-    CHECK_INT(duneos_supervisor_exit_log_level(true, 126), DUNEOS_EXIT_LOG_ERROR);
-    CHECK_INT(duneos_supervisor_exit_log_level(true, 127), DUNEOS_EXIT_LOG_ERROR);
+        CHECK_INT(duneos_supervisor_exit_log_level(true, code, false, false), DUNEOS_EXIT_LOG_DEBUG);
+    CHECK_INT(duneos_supervisor_exit_log_level(true, 130, false, false), DUNEOS_EXIT_LOG_DEBUG);
+    CHECK_INT(duneos_supervisor_exit_log_level(true, 143, false, false), DUNEOS_EXIT_LOG_DEBUG);
+    /* The kernel's own kill codes (WDT, stack overflow, CPU exception) are errors
+     * when the kernel ended the task... */
+    CHECK_INT(duneos_supervisor_exit_log_level(true, 125, false, true), DUNEOS_EXIT_LOG_ERROR);
+    CHECK_INT(duneos_supervisor_exit_log_level(true, 126, false, true), DUNEOS_EXIT_LOG_ERROR);
+    CHECK_INT(duneos_supervisor_exit_log_level(true, 127, false, true), DUNEOS_EXIT_LOG_ERROR);
+    /* ...and a warning when the child chose them: `sh` relaying "command not found". */
+    CHECK_INT(duneos_supervisor_exit_log_level(true, 125, false, false), DUNEOS_EXIT_LOG_WARN);
+    CHECK_INT(duneos_supervisor_exit_log_level(true, 126, false, false), DUNEOS_EXIT_LOG_WARN);
+    CHECK_INT(duneos_supervisor_exit_log_level(true, 127, false, false), DUNEOS_EXIT_LOG_WARN);
     /* A service that exits is always an error-level line. */
-    CHECK_INT(duneos_supervisor_exit_log_level(false, 0), DUNEOS_EXIT_LOG_ERROR);
-    CHECK_INT(duneos_supervisor_exit_log_level(false, 1), DUNEOS_EXIT_LOG_ERROR);
+    CHECK_INT(duneos_supervisor_exit_log_level(false, 0, false, false), DUNEOS_EXIT_LOG_INFO);
+    CHECK_INT(duneos_supervisor_exit_log_level(false, 0, true, false), DUNEOS_EXIT_LOG_ERROR);
+    CHECK_INT(duneos_supervisor_exit_log_level(false, 1, false, false), DUNEOS_EXIT_LOG_ERROR);
+    CHECK_INT(duneos_supervisor_exit_log_level(false, 125, false, false), DUNEOS_EXIT_LOG_ERROR);
+    CHECK_INT(duneos_supervisor_exit_log_level(false, 127, false, false), DUNEOS_EXIT_LOG_ERROR);
 }
 
 static void test_stop_at_safe_point_exits(void)

@@ -113,6 +113,10 @@ mode.** A captured app that calls it gets `EPERM` from the kernel, see the
 contract below. Raw FreeRTOS primitives (`xTaskCreate`, `vTaskDelay`) are not
 part of the ABI; FreeRTOS is an implementation detail.
 
+A thread does not outlive its app: when the app ends, the kernel stops every
+thread the app created that is still running before the app's memory is
+released, so join or stop your threads yourself if they have cleanup to do.
+
 What an app can use: threads (`pthread_create`, `_join`, `_detach`, `_exit`,
 `_self`, `_equal`) and their attributes (`pthread_attr_*`: stack size and detach
 state), mutexes with `pthread_mutexattr_settype`, `pthread_mutex_timedlock`,
@@ -300,11 +304,36 @@ They split into a handful of areas, each documented on its own page:
 | [UI widget toolkit](sdk/ui-toolkit.md) | `<duneos/ui.h>`, `<duneos/ui_carousel.h>` | `libui` — lists, title/status bars, text entry, on-screen keyboard — and the launcher's reusable icon carousel |
 | [Input & intents](sdk/input-intents.md) | `<duneos/input.h>` | `libinput` — portable input: raw hardware events translated into a small vocabulary of **intents** so apps are not keyboard-bound (ADR 042) |
 | [Sensors & battery](sdk/sensors-battery.md) | `<duneos/battery.h>` | `libbattery` — chip-agnostic fuel-gauge reads, backend selected from the board YAML |
+| [Access point & HTTP server](sdk/http-server.md) | `<duneos/httpd.h>`, `<duneos/psk_file.h>` | the soft-AP calls, the poll-driven HTTP server and reading a passphrase from a file |
 | [App manifest & capabilities](sdk/app-manifest.md) | `<duneos/appmeta.h>` | the `duneos.yaml` manifest, the permission bitmask, `capabilities`/`requires`, and `libappmeta` for launchers |
 
 Other areas under `sdk/` follow the same shape — `sdk/game`, `sdk/ir`,
-`sdk/radio`, `sdk/nfc`, `sdk/net` (including `sntp.c`, the SNTPv4 client `wifi_daemon` uses to set the clock, `<duneos/sntp.h>`, and `known_yaml.c`, the one reader and writer of `/data/wifi/known.yaml` shared by `wifi_daemon`, `iw` and the wifi app), `sdk/log`, `sdk/re` (the regex matcher `re.c` and the one shell/`find` glob matcher `glob.c`, `<duneos/glob.h>`), `sdk/image` — each with a
+`sdk/radio`, `sdk/nfc`, `sdk/net` (including `sntp.c`, the SNTPv4 client `wifi_daemon` uses to set the clock, `<duneos/sntp.h>`, and `known_yaml.c`, the one reader and writer of `/data/wifi/known.yaml` shared by `wifi_daemon`, `iw` and the wifi app, `httpd.c`, the small poll-driven HTTP server, and `psk_file.c`, which reads a passphrase from a file; see [Access point & HTTP server](sdk/http-server.md)), `sdk/log`, `sdk/re` (the regex matcher `re.c` and the one shell/`find` glob matcher `glob.c`, `<duneos/glob.h>`), `sdk/image` — each with a
 header in its `include/duneos/` directory.
+
+### Infrared (`sdk/ir`)
+
+Userspace, pure C, no allocation, linked by the app that wants it:
+
+| File | Header | What it does |
+| --- | --- | --- |
+| `ir_decode.c` | `<duneos/ir_decode.h>` | `ir_decode()` and `ir_decode_proto()` turn LIRC mode2 samples from `/dev/lirc0` into a frame for one of 14 protocols (NEC, NECext, NEC42, NEC42ext, Samsung32, RC5, RC5X, RC6, SIRC, SIRC15, SIRC20, Kaseikyo, RCA, Pioneer); `ir_proto_*` give names, field widths, carrier, duty and repeats |
+| `ir_encode.c` | `<duneos/ir_encode.h>` | the inverse, `ir_encode()`, plus `ir_encode_raw()` for a raw waveform; the words go to `write()` on `/dev/lirc0` |
+| `ir_file.c` | `<duneos/ir_file.h>` | the Flipper `.ir` format: a streaming reader (`ir_reader_next`, one record per call from a fixed buffer, a `data:` line of any length), an exact serializer, and crash-safe edits (`ir_edit_*`: write `<path>.tmp`, unlink, rename; `ir_edit_recover` completes an interrupted one) over a file-system table the app supplies |
+| `ir_learn.c` | `<duneos/ir_learn.h>` | Learn: `ir_learn_raw_append` joins the frames of one signal into a raw record (the silence between two frames kept as a space duration, 1024-duration bound), `ir_learn_gap_us` measures that silence from the receive timeout and the app's own clock |
+
+The kernel side, `/dev/lirc0`, follows the board's `ir:` block: `rx_pin` adds the receiver
+(`CONFIG_DUNEOS_DRV_IR_RX`), `tx_pin` the emitter, either alone is enough. On a transmit-only board
+`LIRC_GET_FEATURES` reports only `LIRC_CAN_SEND_PULSE` and a read-access `open()` fails with
+`ENODEV`. Apps ask for a side with the capabilities `ir_rx` and `ir_tx` (`ir` keeps meaning "any");
+`optional_capabilities: [ir_rx]` lets one app build without the receiver, and the generated
+`<duneos/board.h>` says which sides exist (`DUNEOS_IR_HAS_RX`, `DUNEOS_IR_HAS_TX`). A write may carry
+up to 1024 words; a run over 32 767 us is split into several RMT symbols instead of clamped. A raw
+capture of up to 1024 runs is read with repeated `read()` calls until the `LIRC_MODE2_TIMEOUT` word,
+because the driver wakes the reader mid-frame.
+
+An address or command is the value Flipper writes in its file: the first 4 bytes, little-endian. Send
+a protocol's repeats with `ir_proto_repeats()`. The `infrared` app is the reference user.
 
 ### SPI and serial devices
 
@@ -329,6 +358,42 @@ code apply ([ADR 019](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/019-li
   still returns within 100 ms, with no bytes when the line is idle.
   `/dev/ttyUSB0` accepts the same calls and keeps the values, with no effect on
   the wire.
+
+- **Sub-GHz capture and transmit** (`<duneos/lirc_ioctl.h>`, permission `GPIO`). On a board
+  whose CC1101 declares `gdo2_pin`, `/dev/lirc1` returns the pulse and space widths of the
+  chip's demodulated output as LIRC mode2 words, the format `/dev/lirc0` uses for infrared; the
+  board macro `DUNEOS_RADIO_RX_DEV` names it. Put the chip in async receive first
+  (`cc1101_config_rx_async()` loads the full register set and PATABLE of a preset;
+  `cc1101_config_custom_rx()` loads a `Custom` preset's own pairs), open the node with
+  `O_NONBLOCK`, and `read()`. A line with no carrier is noise and never idles, so the kernel
+  wakes the reader every 128 queued words and an overrun is one `LIRC_MODE2_OVERFLOW` word, after
+  which capture resumes. Drop the noise with the RSSI gate (`sub_gate_*`, `<duneos/sub_capture.h>`:
+  poll `cc1101_read_rssi_raw()` and filter), then `sub_cap_feed()` yields the signed microsecond
+  samples (up to 16384) that `sub_serialize_to()` streams into a Flipper `.sub` file; `sub_parser_*`
+  reads one back a chunk at a time. A silence longer than the receive timeout (at most 32767 us,
+  the default on this node) is one space of that length.
+  Opened with `O_WRONLY` the same node transmits, where the board declares `gdo0_pin`
+  (`DUNEOS_RADIO_TX_PIN` in the kernel, `LIRC_CAN_SEND_PULSE` in the features): configure the
+  chip with `cc1101_config_tx_preset()` (or `cc1101_config_custom_tx()`), tune, open the node,
+  strobe `STX`, wait the calibration time, then one `write()` of mode2 words is one blocking
+  transmission, timed by the RMT, with no carrier. The node is either receiving or transmitting:
+  one opener at a time. `cc1101_transmit_raw()` toggles GDO0 from the task and is only the
+  fallback for a transport without the node. A frequency outside the chip's bands is refused with
+  `-EINVAL` by `cc1101_freq_word()`; there is no region table. `sub_is_rolling_code()`
+  recognises a KeeLoq-shaped frame so an app can warn before it replays one.
+  Above the RAW samples sit the pure units the `subghz` app is built from, all host-tested:
+  `sub_proto_decode()` finds a frame of Princeton, CAME, Nice FLO, Linear, GateTX or Holtek
+  in a sample array (the shape is pulse-width bits of one to two or three base times, closed by
+  a one-TE pulse and a gap; the base time is measured over the whole frame and a result needs a
+  second frame with the same key) and labels a KeeLoq-shaped capture `KeeLoq`;
+  `sub_proto_encode()` builds the frames of a Key file back (five repeats by default) and answers
+  `-EPERM` for a rolling-code protocol, which is never encoded; `sub_proto_fill_meta()` and
+  `sub_proto_meta_key()` move between a decode and the `sub_meta_t` of a Key file.
+  `sub_names.h` holds the file-name rules (`[A-Za-z0-9_-]`, 1 to 40, no overwrite, lowest free
+  `<Prefix>_NNN`), the frequency list the analyzer sweeps, the short list Read hops through
+  (`sub_hop_tick()` keeps a frequency while a reading at or above the threshold is recent) and the
+  analyzer's peak hold. The nominal times of the six protocols are re-entered from public
+  descriptions; the measured time travels in the Key file's `TE:` line.
 
 !!! note "These libraries are userspace, by design"
     A display or radio chip on an SPI/I2C bus is a *userspace* library that

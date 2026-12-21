@@ -29,6 +29,11 @@
 
 #include "lwip/api.h"
 #include "lwip/priv/sockets_priv.h"
+#include "duneos/abi.h"
+#include "duneos/klog.h"
+#include "duneos/net.h"
+#include "duneos/netdev.h"
+#include "duneos/netmem.h"
 #include "duneos/vfs_posix.h"
 #include "duneos/supervisor_policy.h"
 #include "duneos/vfs_socket.h"
@@ -62,6 +67,10 @@ typedef struct {
     int            rcvtimeo_ms;
     long           sndspace;      /* bytes lwIP takes before a send would block; -1: no limit */
     size_t         sent;
+    uint8_t        rx[128];       /* a datagram the socket holds (raw ICMP): returned whole */
+    size_t         rx_len;
+    struct sockaddr_in rx_from;
+    bool           rx_has_from;
 } fsock_t;
 
 /* Calls that would have waited inside lwIP on a semaphore no stop can wake. The
@@ -206,6 +215,12 @@ static ssize_t recv_impl(int h, void *m, size_t n, int f)
         return -1;
     }
     s->rcv = false;
+    if (s->rx_len > 0) {
+        if (n > s->rx_len) n = s->rx_len;
+        memcpy(m, s->rx, n);
+        s->rx_len = 0;
+        return (ssize_t)n;
+    }
     if (n > 3) n = 3;
     memcpy(m, "abc", n);
     return (ssize_t)n;
@@ -216,7 +231,15 @@ ssize_t lwip_recv(int h, void *m, size_t n, int f)            { return recv_impl
 ssize_t lwip_sendto(int h, const void *d, size_t n, int f, const struct sockaddr *t, socklen_t tl)
 { (void)d; (void)t; (void)tl; return send_impl(h, n, f); }
 ssize_t lwip_recvfrom(int h, void *m, size_t n, int f, struct sockaddr *fr, socklen_t *fl)
-{ (void)fr; (void)fl; return recv_impl(h, m, n, f); }
+{
+    fsock_t *s = sock_of(h);
+    ssize_t rc = recv_impl(h, m, n, f);
+    if (rc >= 0 && s && s->rx_has_from && fr && fl && *fl >= sizeof(struct sockaddr_in)) {
+        memcpy(fr, &s->rx_from, sizeof(struct sockaddr_in));
+        *fl = sizeof(struct sockaddr_in);
+    }
+    return rc;
+}
 
 ssize_t lwip_sendmsg(int h, const struct msghdr *msg, int f)
 {
@@ -341,9 +364,14 @@ int lwip_fcntl(int h, int cmd, int val)
     return 0;
 }
 
+static long lwip_ioctl_last = -1;
+static int  lwip_ioctl_calls;
+
 int lwip_ioctl(int h, long cmd, void *arg)
 {
-    (void)cmd; (void)arg;
+    (void)arg;
+    lwip_ioctl_last = cmd;
+    lwip_ioctl_calls++;
     return sock_of(h) ? 0 : -1;
 }
 
@@ -411,6 +439,24 @@ bool duneos_supervisor_check_user_ptr(const void *p, size_t len)
 bool duneos_net_stack_up(void)
 {
     return g_stack_up;
+}
+
+/* The interface ioctls judge the calling app's manifest: g_perms is what it holds. */
+static unsigned g_perms = ~0u;
+static int      g_warns;
+
+void klog_write(char level, const char *tag, const char *fmt, ...)
+{
+    (void)tag; (void)fmt;
+    if (level == 'W' || level == 'w') g_warns++;
+}
+
+int duneos_supervisor_perm_permit(uint32_t perm, const char *what)
+{
+    (void)what;
+    if ((perm & ~g_perms) == 0) return 0;
+    klog_w("test", "denied");
+    return -EPERM;
 }
 
 static void reset(void)
@@ -506,6 +552,22 @@ static void test_a_killed_apps_sockets_are_reclaimed(void)
     }
     CHECK_INT(fake_closes, 30);
     for (int i = 0; i < NSOCK; i++) CHECK(!fs[i].used);
+}
+
+/* The open-socket count of the network memory record follows every fd, including a
+ * close that lwIP refuses: the fd is gone either way. */
+static void test_the_netmem_socket_count_follows_every_close(void)
+{
+    reset();
+    unsigned open0 = netmem_record()->sockets_open;
+    int a = mksock();
+    int b = mksock();
+    CHECK_INT(netmem_record()->sockets_open, open0 + 2);
+    CHECK_INT(duneos_vfs_close(&g_v, a), 0);
+    CHECK_INT(netmem_record()->sockets_open, open0 + 1);
+    fs[1].used = false;                          /* lwIP lost it: its close fails */
+    CHECK(duneos_vfs_close(&g_v, b) != 0);
+    CHECK_INT(netmem_record()->sockets_open, open0);
 }
 
 static void test_the_fd_calls_reach_lwip(void)
@@ -1113,6 +1175,400 @@ static void test_a_full_addrinfo_table_fails_the_lookup(void)
     CHECK_INT(ai_live, 0);
 }
 
+/* ---- the raw ICMP path ping reads -------------------------------------------------------------- */
+
+#define ICMP_REPLY_LEN (20 + 8 + 56)
+
+static void stage_echo_reply(fsock_t *s, uint16_t id, uint16_t seq, uint32_t src)
+{
+    memset(s->rx, 0, sizeof(s->rx));
+    s->rx[0] = 0x45;
+    s->rx[8] = 63;
+    s->rx[9] = 1;
+    memcpy(s->rx + 12, &src, 4);
+    uint8_t *icmp = s->rx + 20;
+    icmp[0] = 0;
+    icmp[4] = (uint8_t)(id >> 8);
+    icmp[5] = (uint8_t)id;
+    icmp[6] = (uint8_t)(seq >> 8);
+    icmp[7] = (uint8_t)seq;
+    memset(icmp + 8, 0x42, 56);
+    s->rx_len = ICMP_REPLY_LEN;
+    s->rx_has_from = true;
+    memset(&s->rx_from, 0, sizeof(s->rx_from));
+    s->rx_from.sin_family = AF_INET;
+    s->rx_from.sin_addr.s_addr = src;
+}
+
+static void test_a_raw_icmp_reply_wakes_select_and_recvfrom_keeps_the_ip_header(void)
+{
+    reset();
+    int fd = duneos_sock_socket(AF_INET, SOCK_RAW, IPPROTO_ICMP);
+    CHECK(fd >= 0);
+    fsock_t *s = sock_of(SOCKET_OFFSET);
+    CHECK(s != NULL);
+    CHECK_INT(s->type, SOCK_RAW);
+
+    const uint32_t gw = 0x0101a8c0u;   /* 192.168.1.1, first octet in the low byte */
+    struct sockaddr_in dst = { .sin_family = AF_INET };
+    dst.sin_addr.s_addr = gw;
+    uint8_t request[64] = { 8 };
+    CHECK_INT(duneos_sock_sendto(fd, request, sizeof(request), 0, (struct sockaddr *)&dst,
+                                 sizeof(dst)), 64);
+    CHECK_INT(s->sent, 64);
+
+    /* No reply: select() gives up, and only once the whole second has passed. */
+    const struct timeval one = { 1, 0 };
+    unsigned t0 = now_ms();
+    CHECK_INT(sel(fd, true, false, false, &one), 0);
+    CHECK(now_ms() - t0 >= 990);
+
+    /* The reply arrives while select() waits: it wakes well before the timeout. */
+    stage_echo_reply(s, 0xD0E5, 2, gw);
+    event_t ev = { SOCKET_OFFSET, NETCONN_EVT_RCVPLUS, 100000 };
+    pthread_t th;
+    pthread_create(&th, NULL, fire_later, &ev);
+    t0 = now_ms();
+    CHECK_INT(sel(fd, true, false, false, &one), 1);
+    CHECK(now_ms() - t0 < 900);
+    pthread_join(th, NULL);
+
+    uint8_t buf[128];
+    struct sockaddr_in from;
+    socklen_t fromlen = sizeof(from);
+    memset(&from, 0, sizeof(from));
+    CHECK_INT(duneos_sock_recvfrom(fd, buf, sizeof(buf), 0, (struct sockaddr *)&from, &fromlen),
+              ICMP_REPLY_LEN);
+    CHECK_INT(buf[0], 0x45);
+    CHECK_INT(buf[9], 1);
+    CHECK_INT(buf[20], 0);
+    CHECK_INT((buf[24] << 8) | buf[25], 0xD0E5);
+    CHECK_INT((buf[26] << 8) | buf[27], 2);
+    CHECK_INT(from.sin_family, AF_INET);
+    CHECK_INT(from.sin_addr.s_addr, gw);
+    CHECK_INT(in_lwip_waits, 0);
+
+    /* A reply already queued is readable at once. */
+    stage_echo_reply(s, 0xD0E5, 3, gw);
+    fire(SOCKET_OFFSET, NETCONN_EVT_RCVPLUS);
+    const struct timeval zero = { 0, 0 };
+    CHECK_INT(sel(fd, true, false, false, &zero), 1);
+}
+
+/* ---- the interface layer through a socket fd (NET-CORE-01) ----------------------------------- */
+
+#define IP4(a, b, c, d) ((uint32_t)(a) | (uint32_t)(b) << 8 | (uint32_t)(c) << 16 | (uint32_t)(d) << 24)
+#define MASK24 IP4(255, 255, 255, 0)
+
+static int nd_tx(void *ctx, const uint8_t *f, size_t n)
+{
+    (void)ctx; (void)f; (void)n;
+    return 0;
+}
+
+static int H_wlan, H_ap, H_eth;
+
+static void netdev_fixture(void)
+{
+    static bool done;
+    if (!done) {
+        done = true;
+        CHECK_INT(netdev_stack_start(), 0);
+        netdev_desc_t w = { .name = "wlan0", .type = NETDEV_WIFI_STA, .mtu = 1500, .metric = 600,
+                            .method = NETDEV_ADDR_NONE, .tx = nd_tx, .mac = { 2, 0, 0, 0, 0, 1 } };
+        netdev_desc_t a = { .name = "ap0", .type = NETDEV_WIFI_AP, .mtu = 1500, .metric = 700,
+                            .flags = NETDEV_F_TRANSIENT, .tx = nd_tx, .mac = { 2, 0, 0, 0, 0, 2 } };
+        netdev_desc_t e = { .name = "eth0", .type = NETDEV_ETHERNET, .mtu = 1500, .metric = 100,
+                            .tx = nd_tx, .mac = { 2, 0, 0, 0, 0, 3 } };
+        H_wlan = netdev_register(&w);
+        H_ap   = netdev_register(&a);
+        H_eth  = netdev_register(&e);
+        CHECK(H_wlan >= 0 && H_ap >= 0 && H_eth >= 0);
+    }
+    const int hs[3] = { H_wlan, H_ap, H_eth };
+    for (int i = 0; i < 3; i++) {
+        netdev_dhcps_stop(hs[i]);
+        netdev_set_carrier(hs[i], false);
+        netdev_set_method(hs[i], NETDEV_ADDR_NONE);
+    }
+    netdev_set_metric(H_eth, 100);
+    g_perms = ~0u;
+}
+
+static struct duneos_ifreq named(const char *name)
+{
+    struct duneos_ifreq r;
+    memset(&r, 0, sizeof(r));
+    snprintf(r.ifr_name, sizeof(r.ifr_name), "%s", name);
+    return r;
+}
+
+static int sioc(int fd, int cmd, struct duneos_ifreq *r)
+{
+    return duneos_vfs_ioctl(&g_v, fd, cmd, r);
+}
+
+static void test_interface_ioctls_through_a_socket_fd(void)
+{
+    reset();
+    netdev_fixture();
+    int fd = mksock();
+
+    CHECK_INT(netdev_set_addr(H_eth, IP4(10, 0, 0, 2), MASK24), 0);
+    CHECK_INT(netdev_set_gateway(H_eth, IP4(10, 0, 0, 1)), 0);
+    CHECK_INT(netdev_set_carrier(H_eth, true), 0);
+
+    struct duneos_ifreq r = named("eth0");
+    CHECK_INT(sioc(fd, DUNEOS_SIOCGIFFLAGS, &r), 0);
+    CHECK_INT(r.u.flags & (DUNEOS_IFF_UP | DUNEOS_IFF_RUNNING | DUNEOS_IFF_BROADCAST | DUNEOS_IFF_MULTICAST),
+              DUNEOS_IFF_UP | DUNEOS_IFF_RUNNING | DUNEOS_IFF_BROADCAST | DUNEOS_IFF_MULTICAST);
+    r = named("ap0");
+    CHECK_INT(sioc(fd, DUNEOS_SIOCGIFFLAGS, &r), 0);
+    CHECK_INT(r.u.flags & (DUNEOS_IFF_UP | DUNEOS_IFF_RUNNING), 0);
+
+    r = named("eth0");
+    CHECK_INT(sioc(fd, DUNEOS_SIOCGIFHWADDR, &r), 0);
+    CHECK_INT(r.u.hw.family, DUNEOS_ARPHRD_ETHER);
+    CHECK_INT(r.u.hw.data[0], 2);
+    CHECK_INT(r.u.hw.data[5], 3);
+    r = named("eth0");
+    CHECK_INT(sioc(fd, DUNEOS_SIOCGIFADDR, &r), 0);
+    CHECK_INT(r.u.in.sin_family, 2);
+    CHECK_INT(r.u.in.sin_addr, IP4(10, 0, 0, 2));
+    r = named("eth0");
+    CHECK_INT(sioc(fd, DUNEOS_SIOCGIFNETMASK, &r), 0);
+    CHECK_INT(r.u.in.sin_addr, MASK24);
+    r = named("eth0");
+    CHECK_INT(sioc(fd, DUNEOS_SIOCGIFMTU, &r), 0);
+    CHECK_INT(r.u.ivalue, 1500);
+    r = named("eth0");
+    CHECK_INT(sioc(fd, DUNEOS_SIOCGIFINDEX, &r), 0);
+    CHECK_INT(r.u.ivalue, H_eth + 1);
+    r = named("eth0");
+    CHECK_INT(sioc(fd, DUNEOS_SIOCGIFMETRIC, &r), 0);
+    CHECK_INT(r.u.ivalue, 100);
+    r = named("eth0");
+    CHECK_INT(sioc(fd, DUNEOS_SIOCGIFMETHOD, &r), 0);
+    CHECK_INT(r.u.ivalue, DUNEOS_IF_METHOD_STATIC);
+    r = named("ap0");
+    CHECK_INT(sioc(fd, DUNEOS_SIOCGIFADDR, &r), -EADDRNOTAVAIL);
+
+    /* Each write changes the registry. */
+    r = named("eth0");
+    r.u.in.sin_family = 2;
+    r.u.in.sin_addr   = IP4(10, 0, 9, 2);
+    CHECK_INT(sioc(fd, DUNEOS_SIOCSIFADDR, &r), 0);
+    netdev_info_t in;
+    CHECK_INT(netdev_info(H_eth, &in), 0);
+    CHECK_INT(in.ip, IP4(10, 0, 9, 2));
+    CHECK_INT(in.mask, MASK24);
+    r = named("eth0");
+    r.u.in.sin_family = 2;
+    r.u.in.sin_addr   = IP4(255, 255, 0, 0);
+    CHECK_INT(sioc(fd, DUNEOS_SIOCSIFNETMASK, &r), 0);
+    CHECK_INT(netdev_info(H_eth, &in), 0);
+    CHECK_INT(in.mask, IP4(255, 255, 0, 0));
+    r = named("eth0");
+    r.u.ivalue = 250;
+    CHECK_INT(sioc(fd, DUNEOS_SIOCSIFMETRIC, &r), 0);
+    CHECK_INT(netdev_info(H_eth, &in), 0);
+    CHECK_INT(in.metric, 250);
+    r = named("eth0");
+    r.u.ivalue = -1;
+    CHECK_INT(sioc(fd, DUNEOS_SIOCSIFMETRIC, &r), -EINVAL);
+
+    r = named("eth0");
+    r.u.flags = 0;
+    CHECK_INT(sioc(fd, DUNEOS_SIOCSIFFLAGS, &r), -EOPNOTSUPP);
+
+    r = named("eth0");
+    r.u.in.sin_family = 2;
+    r.u.in.sin_addr   = IP4(10, 0, 0, 1);
+    CHECK_INT(sioc(fd, DUNEOS_SIOCSIFADDR, &r), 0);
+    r = named("eth0");
+    r.u.dhcps.first = IP4(10, 0, 0, 20);
+    r.u.dhcps.last  = IP4(10, 0, 0, 30);
+    r.u.dhcps.flags = DUNEOS_DHCPS_ROUTER;
+    CHECK_INT(sioc(fd, DUNEOS_SIOCSDHCPSTART, &r), 0);
+    CHECK_INT(netdev_info(H_eth, &in), 0);
+    CHECK(in.dhcps);
+    CHECK_INT(sioc(fd, DUNEOS_SIOCSDHCPSTART, &r), -EBUSY);
+    r = named("eth0");
+    CHECK_INT(sioc(fd, DUNEOS_SIOCSDHCPSTOP, &r), 0);
+    CHECK_INT(netdev_info(H_eth, &in), 0);
+    CHECK(!in.dhcps);
+
+    r = named("eth0");
+    r.u.ivalue = DUNEOS_IF_METHOD_NONE;
+    CHECK_INT(sioc(fd, DUNEOS_SIOCSIFMETHOD, &r), 0);
+    CHECK_INT(netdev_info(H_eth, &in), 0);
+    CHECK_INT(in.method, NETDEV_ADDR_NONE);
+    CHECK_INT(in.ip, 0);
+
+    /* An unknown interface; an unknown request still reaches lwIP. */
+    r = named("nope0");
+    CHECK_INT(sioc(fd, DUNEOS_SIOCGIFFLAGS, &r), -ENODEV);
+    r = named("nope0");
+    CHECK_INT(sioc(fd, DUNEOS_SIOCSIFMETRIC, &r), -ENODEV);
+
+    int before = lwip_ioctl_calls;
+    int arg = 1;
+    CHECK_INT(duneos_vfs_ioctl(&g_v, fd, 0x8004667e, &arg), 0);
+    CHECK_INT(lwip_ioctl_calls, before + 1);
+    CHECK_INT(lwip_ioctl_last, (int)0x8004667e);
+
+    /* Neither a null nor a bad argument reaches the registry. */
+    CHECK_INT(duneos_vfs_ioctl(&g_v, fd, DUNEOS_SIOCGIFFLAGS, NULL), -EFAULT);
+    CHECK_INT(duneos_vfs_close(&g_v, fd), 0);
+}
+
+/* AC11: the writes need NET_ADMIN at call time, one klog_w each; the reads need NET alone. */
+static void test_net_admin_is_judged_at_call_time(void)
+{
+    reset();
+    netdev_fixture();
+    int fd = mksock();
+    CHECK_INT(netdev_set_addr(H_eth, IP4(10, 0, 0, 2), MASK24), 0);
+    g_perms = DUNEOS_PERM_NET;
+
+    static const int writes[] = {
+        DUNEOS_SIOCSIFADDR, DUNEOS_SIOCSIFNETMASK, DUNEOS_SIOCSIFMETRIC, DUNEOS_SIOCSIFFLAGS,
+        DUNEOS_SIOCSIFMETHOD, DUNEOS_SIOCSDHCPSTART, DUNEOS_SIOCSDHCPSTOP, DUNEOS_SIOCGDHCPLEASE,
+    };
+    for (size_t i = 0; i < sizeof(writes) / sizeof(writes[0]); i++) {
+        struct duneos_ifreq r = named("eth0");
+        r.u.in.sin_family = 2;
+        r.u.in.sin_addr   = IP4(10, 0, 5, 5);
+        g_warns = 0;
+        CHECK_INT(sioc(fd, writes[i], &r), -EPERM);
+        CHECK_INT(g_warns, 1);
+    }
+    struct duneos_rtentry rt;
+    for (int k = 0; k < 2; k++) {
+        memset(&rt, 0, sizeof(rt));
+        g_warns = 0;
+        CHECK_INT(duneos_vfs_ioctl(&g_v, fd, k ? DUNEOS_SIOCDELRT : DUNEOS_SIOCADDRT, &rt), -EPERM);
+        CHECK_INT(g_warns, 1);
+    }
+    netdev_info_t in;
+    CHECK_INT(netdev_info(H_eth, &in), 0);
+    CHECK_INT(in.ip, IP4(10, 0, 0, 2));
+    CHECK_INT(in.metric, 100);
+    CHECK(!in.dhcps);
+
+    static const int reads[] = {
+        DUNEOS_SIOCGIFFLAGS, DUNEOS_SIOCGIFADDR, DUNEOS_SIOCGIFNETMASK, DUNEOS_SIOCGIFMETRIC,
+        DUNEOS_SIOCGIFMTU, DUNEOS_SIOCGIFHWADDR, DUNEOS_SIOCGIFINDEX, DUNEOS_SIOCGIFMETHOD,
+    };
+    g_warns = 0;
+    for (size_t i = 0; i < sizeof(reads) / sizeof(reads[0]); i++) {
+        struct duneos_ifreq r = named("eth0");
+        CHECK_INT(sioc(fd, reads[i], &r), 0);
+    }
+    CHECK_INT(g_warns, 0);
+
+    g_perms = 0;
+    struct duneos_ifreq r = named("eth0");
+    g_warns = 0;
+    CHECK_INT(sioc(fd, DUNEOS_SIOCGIFFLAGS, &r), -EPERM);
+    CHECK_INT(g_warns, 1);
+    g_perms = ~0u;
+    CHECK_INT(duneos_vfs_close(&g_v, fd), 0);
+}
+
+/* AC14: only the default route of one interface exists. */
+static void test_route_ioctls(void)
+{
+    reset();
+    netdev_fixture();
+    int fd = mksock();
+    CHECK_INT(netdev_set_addr(H_eth, IP4(10, 0, 0, 2), MASK24), 0);
+    CHECK_INT(netdev_set_carrier(H_eth, true), 0);
+    CHECK_INT(netdev_set_addr(H_wlan, IP4(192, 168, 1, 50), MASK24), 0);
+    CHECK_INT(netdev_set_gateway(H_wlan, IP4(192, 168, 1, 1)), 0);
+    CHECK_INT(netdev_set_carrier(H_wlan, true), 0);
+
+    struct duneos_ifreq d = named("");
+    CHECK_INT(sioc(fd, DUNEOS_SIOCGDEFROUTE, &d), 0);
+    CHECK_STR(d.ifr_name, "wlan0");
+    CHECK_INT(d.u.in.sin_addr, IP4(192, 168, 1, 1));
+
+    char dev[] = "eth0";
+    struct duneos_rtentry rt;
+    memset(&rt, 0, sizeof(rt));
+    rt.rt_gateway.sin_family = 2;
+    rt.rt_gateway.sin_addr   = IP4(10, 0, 0, 1);
+    rt.rt_flags              = DUNEOS_RTF_UP | DUNEOS_RTF_GATEWAY;
+    rt.rt_dev                = dev;
+    CHECK_INT(duneos_vfs_ioctl(&g_v, fd, DUNEOS_SIOCADDRT, &rt), 0);
+    netdev_info_t in;
+    CHECK_INT(netdev_info(H_eth, &in), 0);
+    CHECK_INT(in.gw, IP4(10, 0, 0, 1));
+
+    /* eth0 (metric 100) now has a gateway and carrier: it is the default. */
+    d = named("");
+    CHECK_INT(sioc(fd, DUNEOS_SIOCGDEFROUTE, &d), 0);
+    CHECK_STR(d.ifr_name, "eth0");
+    CHECK_INT(d.u.in.sin_addr, IP4(10, 0, 0, 1));
+
+    /* A destination other than the default is not supported. */
+    rt.rt_dst.sin_family = 2;
+    rt.rt_dst.sin_addr   = IP4(172, 16, 0, 0);
+    CHECK_INT(duneos_vfs_ioctl(&g_v, fd, DUNEOS_SIOCADDRT, &rt), -ENOTSUP);
+    CHECK_INT(duneos_vfs_ioctl(&g_v, fd, DUNEOS_SIOCDELRT, &rt), -ENOTSUP);
+    rt.rt_dst.sin_addr = 0;
+
+    /* Without an interface name the one whose subnet holds the gateway is chosen. */
+    rt.rt_dev = NULL;
+    rt.rt_gateway.sin_addr = IP4(192, 168, 1, 254);
+    CHECK_INT(duneos_vfs_ioctl(&g_v, fd, DUNEOS_SIOCADDRT, &rt), 0);
+    CHECK_INT(netdev_info(H_wlan, &in), 0);
+    CHECK_INT(in.gw, IP4(192, 168, 1, 254));
+    rt.rt_gateway.sin_addr = IP4(172, 31, 0, 1);
+    CHECK_INT(duneos_vfs_ioctl(&g_v, fd, DUNEOS_SIOCADDRT, &rt), -ENETUNREACH);
+
+    /* A named interface does not make an off-link gateway reachable, and a delete must match. */
+    rt.rt_dev = dev;
+    CHECK_INT(duneos_vfs_ioctl(&g_v, fd, DUNEOS_SIOCADDRT, &rt), -ENETUNREACH);
+    rt.rt_gateway.sin_addr = IP4(10, 0, 0, 9);
+    CHECK_INT(duneos_vfs_ioctl(&g_v, fd, DUNEOS_SIOCDELRT, &rt), -ESRCH);
+    CHECK_INT(netdev_info(H_eth, &in), 0);
+    CHECK_INT(in.gw, IP4(10, 0, 0, 1));
+
+    /* The delete clears that interface's gateway, and the default moves on. */
+    rt.rt_gateway.sin_addr = 0;
+    CHECK_INT(duneos_vfs_ioctl(&g_v, fd, DUNEOS_SIOCDELRT, &rt), 0);
+    CHECK_INT(netdev_info(H_eth, &in), 0);
+    CHECK_INT(in.gw, 0);
+    d = named("");
+    CHECK_INT(sioc(fd, DUNEOS_SIOCGDEFROUTE, &d), 0);
+    CHECK_STR(d.ifr_name, "wlan0");
+
+    CHECK_INT(netdev_set_carrier(H_wlan, false), 0);
+    d = named("");
+    CHECK_INT(sioc(fd, DUNEOS_SIOCGDEFROUTE, &d), -ENETUNREACH);
+    CHECK_INT(duneos_vfs_close(&g_v, fd), 0);
+}
+
+/* AC12: a list the app never freed is released by the reap, counted like getaddrinfo's. */
+static void test_getifaddrs_lists_are_reclaimed_at_reap(void)
+{
+    reset();
+    netdev_fixture();
+    duneos_sock_task_reap(osal_task_current());
+
+    struct duneos_ifaddrs *a = NULL, *b = NULL;
+    CHECK_INT(duneos_getifaddrs(&a), 0);
+    CHECK_INT(duneos_getifaddrs(&b), 0);
+    CHECK(a != NULL && b != NULL);
+    duneos_freeifaddrs(a);
+
+    int other;
+    CHECK_INT(duneos_sock_task_reap(&other), 0);
+    CHECK_INT(duneos_sock_task_reap(osal_task_current()), 1);
+    CHECK_INT(duneos_sock_task_reap(osal_task_current()), 0);
+}
+
 int main(void)
 {
     any_addr.sin_family = AF_INET;
@@ -1120,6 +1576,7 @@ int main(void)
     test_a_file_fd_is_not_a_socket();
     test_a_full_table_releases_the_lwip_socket();
     test_a_killed_apps_sockets_are_reclaimed();
+    test_the_netmem_socket_count_follows_every_close();
     test_the_fd_calls_reach_lwip();
     test_poll_reports_each_kind_for_a_socket();
     test_a_closed_socket_is_ebadf();
@@ -1145,5 +1602,10 @@ int main(void)
     test_socket_before_lwip_is_enetdown();
     test_addrinfo_lists_are_reclaimed_at_reap();
     test_a_full_addrinfo_table_fails_the_lookup();
+    test_a_raw_icmp_reply_wakes_select_and_recvfrom_keeps_the_ip_header();
+    test_interface_ioctls_through_a_socket_fd();
+    test_net_admin_is_judged_at_call_time();
+    test_route_ioctls();
+    test_getifaddrs_lists_are_reclaimed_at_reap();
     return t_report("test_vfs_socket");
 }

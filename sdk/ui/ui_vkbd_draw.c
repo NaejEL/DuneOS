@@ -46,6 +46,7 @@ const ui_vkbd_backend_t *ui_vkbd_backend(void)
         .init   = ui_vkbd_init,
         .intent = ui_vkbd_intent,
         .draw   = ui_vkbd_draw,
+        .prefill = ui_vkbd_prefill,
     };
     return &ops;
 }

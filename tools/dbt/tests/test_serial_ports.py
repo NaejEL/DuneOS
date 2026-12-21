@@ -43,10 +43,10 @@ def test_stale_absent_port_is_replaced_by_the_rom_device():
     assert res.reset_args() == ROM_FLAGS
 
 
-def test_usb_serial_jtag_alone_uses_the_default_reset():
+def test_usb_serial_jtag_alone_uses_the_default_reset_before_and_a_watchdog_reset_after():
     res = _resolve([_rec("/dev/ttyACM0", JTAG)], file_port="/dev/ttyACM0")
     assert res.cls == "usb-serial-jtag"
-    assert res.reset_args() == []
+    assert res.reset_args() == ["--after", "watchdog-reset"]
 
 
 def test_cdc_alone_is_returned_as_the_board_to_recover():
@@ -73,7 +73,7 @@ def test_missing_configured_port_with_two_candidates_is_refused():
 def test_explicit_listed_port_is_used_as_given_with_its_own_flags():
     recs = [_rec("/dev/ttyACM0", ROM), _rec("/dev/ttyACM1", JTAG)]
     jtag = _resolve(recs, cli_port="/dev/ttyACM1", file_port="/dev/ttyACM0")
-    assert (jtag.device, jtag.reset_args()) == ("/dev/ttyACM1", [])
+    assert (jtag.device, jtag.reset_args()) == ("/dev/ttyACM1", ["--after", "watchdog-reset"])
     rom = _resolve(recs, cli_port="/dev/ttyACM0")
     assert (rom.device, rom.reset_args()) == ("/dev/ttyACM0", ROM_FLAGS)
 
@@ -271,18 +271,24 @@ def test_flash_kernel_uses_the_shared_resolver_for_a_rom_port(monkeypatch, tmp_p
     assert idf_args == []
 
 
-def test_flash_kernel_keeps_idf_py_on_usb_serial_jtag(monkeypatch, tmp_path):
+def test_flash_kernel_leaves_usb_serial_jtag_through_a_watchdog_reset(monkeypatch, tmp_path):
     _ports(monkeypatch, tmp_path, [("/dev/ttyACM0", *JTAG)], file_port="/dev/ttyACM0")
     rec, idf_args = _flash_kernel(monkeypatch, tmp_path, [])
-    assert rec.cmds == []
-    assert idf_args == [_target(tmp_path) + ["-p", "/dev/ttyACM0", "flash"]]
+    (cmd,) = rec.cmds
+    j = cmd.index("write_flash")
+    assert cmd[cmd.index("--port") + 1] == "/dev/ttyACM0"
+    assert cmd[j - 2:j] == ["--after", "watchdog-reset"]
+    assert idf_args == []
 
 
 def test_flash_kernel_takes_an_explicit_port(monkeypatch, tmp_path):
     _ports(monkeypatch, tmp_path,
            [("/dev/ttyACM0", *ROM), ("/dev/ttyACM1", *JTAG)])
     rec, idf_args = _flash_kernel(monkeypatch, tmp_path, ["--port", "/dev/ttyACM1"])
-    assert idf_args == [_target(tmp_path) + ["-p", "/dev/ttyACM1", "flash"]]
+    (cmd,) = rec.cmds
+    assert cmd[cmd.index("--port") + 1] == "/dev/ttyACM1"
+    assert cmd[cmd.index("write_flash") - 2:cmd.index("write_flash")] == ["--after", "watchdog-reset"]
+    assert idf_args == []
 
 
 CDC_JTAG = [("/dev/ttyACM0", *CDC), ("/dev/ttyACM1", *JTAG)]
@@ -508,3 +514,47 @@ def test_configured_cdc_beside_a_jtag_board_recovers_the_named_board(
     assert bench.calls == [("write", ACM0, 115200, b"reboot download\r")]
     (cmd,) = rec.cmds
     assert cmd[cmd.index("--port") + 1] == ACM1
+
+
+def _at(device, ids, location, devnum=None):
+    return SP.PortRecord(device, ids[0], ids[1], location=location, devnum=devnum)
+
+
+def test_resolve_by_usb_path_picks_the_board_on_that_path():
+    a = _at("/dev/ttyACM0", CDC, "3-2:1.0")
+    b = _at("/dev/ttyACM1", CDC, "3-4:1.0")
+    for records in ([a, b], [b, a]):
+        res = SP.resolve_usb(records, "3-2")
+        assert res.refusal is None
+        assert res.device == "/dev/ttyACM0" and res.cls == SP.CLASS_CDC
+        assert res.record is a
+        assert SP.resolve_usb(records, "3-4").device == "/dev/ttyACM1"
+
+
+def test_resolve_by_usb_path_takes_a_jtag_console_too():
+    res = SP.resolve_usb([_at("/dev/ttyACM2", JTAG, "1-1.2:1.0")], "1-1.2")
+    assert res.device == "/dev/ttyACM2" and res.cls == SP.CLASS_JTAG
+
+
+def test_resolve_by_usb_path_without_a_board_lists_what_is_attached():
+    res = SP.resolve_usb([_at("/dev/ttyACM0", CDC, "3-2:1.0"),
+                          _at("/dev/ttyACM1", ROM, "3-4:1.0"),
+                          _rec("/dev/ttyS0")], "9-9")
+    assert res.device is None
+    assert "9-9" in res.refusal
+    assert "usb 3-2" in res.refusal and "usb 3-4" in res.refusal
+    assert "ttyS0" not in res.refusal
+
+
+def test_resolve_by_usb_path_ignores_a_rom_device_on_the_path():
+    res = SP.resolve_usb([_at("/dev/ttyACM1", ROM, "3-4:1.0")], "3-4")
+    assert res.refusal and res.device is None
+
+
+def test_ambiguous_refusal_suggests_usb_for_each_board():
+    res = _resolve([_at("/dev/ttyACM0", CDC, "3-2:1.0"),
+                    _at("/dev/ttyACM1", CDC, "3-4:1.0")])
+    assert "--usb 3-2" in res.refusal and "--usb 3-4" in res.refusal
+    mixed = _resolve([_at("/dev/ttyACM0", CDC, "3-2:1.0"),
+                      _at("/dev/ttyACM1", JTAG, "3-4:1.0")])
+    assert "--usb 3-2" in mixed.refusal and "--usb 3-4" in mixed.refusal

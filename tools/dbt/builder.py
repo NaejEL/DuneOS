@@ -8,9 +8,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .constants import (APP_BUILD_DIR, APP_ELF_NAME, DUNEOS_ROOT, MANIFEST_SECTION,
-                        SDK_INCLUDE, SDK_DIR, LIBDUNE_DIR, APP_STD_INCLUDE)
+                        SDK_INCLUDE, SDK_DIR, LIBDUNE_DIR, APP_STD_INCLUDE,
+                        RISCV_FLOAT_ABI_EFLAGS, fpu_save_bytes, riscv_float_abi)
+from . import board_record
 from .manifest import load_manifest, validate_manifest
-from .relocprune import prune_noop_relocs, unsupported_relocs
+from .relocprune import (FLOAT_ABI_NAMES, prune_noop_relocs, riscv_float_abi_flags,
+                         unsupported_relocs)
 
 
 def run(cmd: list, capture: bool = False) -> str:
@@ -182,7 +185,8 @@ def skip_reason(exc: Exception, board_cfg: dict) -> str:
     return f"{exc} [no board selected — see the .duneos_board warning]"
 
 
-DBT_ONLY_FIELDS = ("optional_capabilities", "description", "heap_size_psram")
+DBT_ONLY_FIELDS = ("optional_capabilities", "description", "heap_size_psram", "stack_size_psram",
+                   "data")
 
 
 def embedded_manifest(manifest: dict, arch: str, board_cfg: dict | None = None) -> dict:
@@ -262,6 +266,20 @@ def check_app_tls(elf: Path, tc: dict) -> bool:
     return not bad
 
 
+def imports_need_absent_driver(elf: Path, board_cfg: dict) -> list:
+    """The imports of `elf` the kernel exports only behind a driver this board lacks:
+    an app for a WiFi board built on a board with no radio is not applicable there, it
+    is not a gap in the export table."""
+    from .symcheck import (SYMBOLS_C, ElfFormatError, board_configs,
+                           missing_for_absent_driver)
+    try:
+        return missing_for_absent_driver(
+            elf.read_bytes(), (DUNEOS_ROOT / SYMBOLS_C).read_text(),
+            board_configs(board_cfg.get("board", {})))
+    except ElfFormatError:
+        return []
+
+
 def check_app_imports(elf: Path, board_cfg: dict, permissions: int = 0) -> bool:
     """LOADER-01 post-link gate; deletes the ELF when it imports an unexported
     name or one whose permission bit the manifest lacks."""
@@ -315,6 +333,20 @@ def strip_app_elf(elf: Path, objcopy) -> bool:
     except SystemExit:
         return False
     return True
+
+
+def check_app_float_abi(elf: Path, cpu: str) -> bool:
+    """The kernel and every app of a RISC-V cpu share one float ABI: an image built for another
+    reads its float arguments from registers the kernel does not fill. Deletes the ELF."""
+    got = riscv_float_abi_flags(elf.read_bytes())
+    want = RISCV_FLOAT_ABI_EFLAGS[riscv_float_abi(cpu)]
+    if got is None or got == want:
+        return True
+    print(f"  ERROR: float ABI '{FLOAT_ABI_NAMES[got]}' in {elf.name}, but {cpu} apps are "
+          f"'{FLOAT_ABI_NAMES[want]}' (-mabi={riscv_float_abi(cpu)}): the loader would refuse it",
+          file=sys.stderr)
+    elf.unlink()
+    return False
 
 
 def check_app_relocs(elf: Path) -> bool:
@@ -412,10 +444,14 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
     # Compile the app + SDK sources first — this produces the .ci files the
     # stack analysis needs. The manifest (which carries the computed stack) is
     # generated and compiled afterwards, once we know the size.
+    # The app's own name, for DUNEOS_SHARE_PATH. Never reaches the libdune archive,
+    # whose cache key is the flag set alone.
+    name_define = f"-DDUNEOS_APP_NAME={json.dumps(str(manifest['name']))}"
     objects = []
     for src in sources:
         obj = build_dir / (src.stem + ".o")
-        compile_cmd = [str(cc)] + cflags + includes + stack_flags + ["-c", str(src), "-o", str(obj)]
+        compile_cmd = ([str(cc)] + cflags + [name_define] + includes + stack_flags
+                       + ["-c", str(src), "-o", str(obj)])
         print(f"  CC  {src.name}")
         try:
             run(compile_cmd)
@@ -426,8 +462,11 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
     # --- Stack auto-sizing (ADR 029): dbt owns the stack, not the manifest ---
     from .stackusage import analyze as _stack_analyze, recommend as _stack_recommend
     analysis = _stack_analyze(build_dir)
-    auto, reason = _stack_recommend(analysis)
+    auto, reason = _stack_recommend(analysis, fpu_save_bytes(cpu))
     manual = int(manifest.get("stack_size", 0))   # optional override / fallback
+    if "stack_size_psram" in manifest and int(
+            ((board_cfg or {}).get("board", {}).get("psram_size_mb", 0)) or 0) > 0:
+        manual = int(manifest["stack_size_psram"])
     if auto is not None:
         final_stack = max(auto, manual)
         if manual and manual > auto:
@@ -485,6 +524,16 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
     if not check_app_tls(elf, tc):
         return FAILED
 
+    needs_driver = imports_need_absent_driver(elf, board_cfg)
+    if needs_driver:
+        elf.unlink()
+        reason = skip_reason(
+            CapabilityNotApplicable(
+                f"imports {', '.join(needs_driver)}, which the kernel exports only "
+                f"when the board enables the WiFi or USB CDC driver"), board_cfg)
+        print(f"  SKIPPED {reason}")
+        return BuildResult(BuildStatus.SKIPPED, reason)
+
     if not check_app_imports(elf, board_cfg,
                              int(manifest.get("permissions", 0))):
         return FAILED
@@ -492,9 +541,13 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
     if not strip_app_elf(elf, tc["objcopy"]):
         return FAILED
 
+    if arch == "riscv32" and not check_app_float_abi(elf, cpu):
+        return FAILED
+
     if not check_app_relocs(elf):
         return FAILED
 
+    board_record.write(build_dir, board_cfg.get("board", {}).get("name", "unknown"))
     print(f"  OK  {elf.stat().st_size} bytes")
     return BUILT
 

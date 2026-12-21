@@ -22,7 +22,7 @@ from pathlib import Path
 
 from ..constants import (
     DUNEOS_ROOT, CFLAGS_COMMON, CFLAGS_XTENSA, CFLAGS_RISCV, LDFLAGS,
-    RISCV_CPUS, RISCV_MARCH,
+    RISCV_CPUS, RISCV_MARCH, riscv_float_abi,
 )
 from . import _esp_idf_env as _env
 
@@ -74,8 +74,10 @@ def find_compiler(arch: str, cpu: str) -> dict[str, Path]:
 
     if arch == "riscv32" or cpu in RISCV_CPUS:
         prefixes = ["riscv32-esp-elf-", "riscv32-unknown-elf-"]
+        family = "riscv32-esp-elf"   # the directory the IDF tools installer unpacks it into
     else:
         prefixes = [f"xtensa-{cpu}-elf-", "xtensa-esp-elf-"]
+        family = "xtensa-esp-elf"
 
     tool_names = ["gcc", "ld", "objcopy", "readelf", "nm", "ar"]
     keys       = ["cc",  "ld", "objcopy", "readelf", "nm", "ar"]
@@ -97,11 +99,11 @@ def find_compiler(arch: str, cpu: str) -> dict[str, Path]:
     # 2. Derive from IDF_PATH env var
     idf_path = os.environ.get("IDF_PATH")
     if idf_path:
-        tools_root = Path(idf_path).parent.parent.parent / "tools" / "xtensa-esp-elf"
+        tools_root = Path(idf_path).parent.parent.parent / "tools" / family
         if not tools_root.exists():
-            tools_root = Path(idf_path).parent / "tools" / "xtensa-esp-elf"
+            tools_root = Path(idf_path).parent / "tools" / family
         for version_dir in sorted(tools_root.glob("*"), reverse=True):
-            bin_dir = version_dir / "xtensa-esp-elf" / "bin"
+            bin_dir = version_dir / family / "bin"
             for prefix in prefixes:
                 result = try_bin_dir(bin_dir, prefix)
                 if result:
@@ -110,20 +112,20 @@ def find_compiler(arch: str, cpu: str) -> dict[str, Path]:
     # 3. Common install locations
     if is_win:
         candidates = [
-            Path("C:/Espressif/tools/xtensa-esp-elf"),
-            Path(os.environ.get("USERPROFILE", "C:/Users")) / ".espressif" / "tools" / "xtensa-esp-elf",
+            Path("C:/Espressif/tools") / family,
+            Path(os.environ.get("USERPROFILE", "C:/Users")) / ".espressif" / "tools" / family,
         ]
     else:
         candidates = [
-            Path.home() / ".espressif" / "tools" / "xtensa-esp-elf",
-            Path("/opt/espressif/tools/xtensa-esp-elf"),
+            Path.home() / ".espressif" / "tools" / family,
+            Path("/opt/espressif/tools") / family,
         ]
 
     for base in candidates:
         if not base.exists():
             continue
         for version_dir in sorted(base.glob("*"), reverse=True):
-            bin_dir = version_dir / "xtensa-esp-elf" / "bin"
+            bin_dir = version_dir / family / "bin"
             for prefix in prefixes:
                 result = try_bin_dir(bin_dir, prefix)
                 if result:
@@ -151,7 +153,8 @@ def cflags(board_cfg: dict, tc: dict | None = None) -> list[str]:
     cpu  = b.get("cpu", "esp32s3")
 
     flags = CFLAGS_COMMON + (
-        CFLAGS_RISCV + [f"-march={RISCV_MARCH[cpu]}"] if arch == "riscv32"
+        CFLAGS_RISCV + [f"-mabi={riscv_float_abi(cpu)}", f"-march={RISCV_MARCH[cpu]}"]
+        if arch == "riscv32"
         else CFLAGS_XTENSA
     )
     if tc:

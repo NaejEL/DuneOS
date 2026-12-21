@@ -116,9 +116,45 @@ int hal_wifi_disconnect(void);
 
 /*
  * Start a soft-AP advertising ssid with psk (NULL or "" for an open AP) on the
- * given channel.
+ * given channel. The radio must already be in HAL_WIFI_MODE_APSTA
+ * (hal_wifi_set_mode()); this call does not change the mode. The backend keeps
+ * no copy of psk and never stores it. A backend whose radio cannot host an AP
+ * returns -ENOTSUP before it touches the radio.
  */
 int hal_wifi_start_ap(const char *ssid, const char *psk, uint8_t channel);
+
+/*
+ * Change the operating mode at run time. Only HAL_WIFI_MODE_STA and
+ * HAL_WIFI_MODE_APSTA are accepted (-EINVAL otherwise); going back to STA stops
+ * the soft-AP. -ENOTSUP on a backend with no AP.
+ */
+int hal_wifi_set_mode(hal_wifi_mode_t mode);
+
+/*
+ * Stop what hal_wifi_start_ap() started: drop every station and the AP's RX
+ * path. The mode is changed back by hal_wifi_set_mode(). Not an error when no AP
+ * is up. -ENOTSUP on a backend with no AP.
+ */
+int hal_wifi_stop_ap(void);
+
+/* Read the soft-AP interface's MAC address into mac. */
+int hal_wifi_get_ap_mac(uint8_t mac[6]);
+
+/* Read the channel the soft-AP is actually on (a STA association moves it). */
+int hal_wifi_get_ap_channel(uint8_t *out);
+
+/*
+ * Write the MAC of each associated station into macs, at most max of them, and
+ * return how many were written (>= 0) or -errno.
+ */
+int hal_wifi_ap_stations(uint8_t (*macs)[6], int max);
+
+/*
+ * AP data path, the twin of hal_wifi_set_rx_cb()/hal_wifi_tx_packet() for the
+ * soft-AP interface. -ENOTSUP on a backend with no AP.
+ */
+int hal_wifi_set_ap_rx_cb(hal_wifi_rx_cb_t cb, void *ctx);
+int hal_wifi_ap_tx_packet(const uint8_t *data, size_t len);
 
 /* Read the current STA link RSSI in dBm into *out. out must be non-NULL. */
 int hal_wifi_get_rssi(int8_t *out);
@@ -150,6 +186,15 @@ int hal_wifi_survey(hal_wifi_ap_info_t *out, size_t max, int *count, bool passiv
 
 /* Stop the radio (after hal_wifi_disconnect()). Not an error when already stopped. */
 int hal_wifi_stop(void);
+
+/*
+ * Stop the radio and release the driver's own memory: the inverse of
+ * hal_wifi_init() for the WiFi driver alone (the shared services hal_wifi_init()
+ * started stay up). Not an error when the driver is not initialised. A later
+ * hal_wifi_init() brings it back. -EOPNOTSUPP on a backend that cannot give the
+ * driver back, which then stays initialised.
+ */
+int hal_wifi_deinit(void);
 
 /* Read the station interface's MAC address into mac. */
 int hal_wifi_get_mac(uint8_t mac[6]);

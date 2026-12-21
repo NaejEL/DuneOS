@@ -133,6 +133,21 @@ def _long_intent(button: dict, index: int) -> tuple[str, int]:
     return long_intent, long_ms
 
 
+def button_pull_ups(board: dict) -> list[bool]:
+    """Whether btn_gpio enables each button's internal pull-up, in declaration order.
+
+    `pull_up: false` is for an input-only pad with an external pull-up.
+    """
+    ups = []
+    for i, b in enumerate(_buttons(board)):
+        v = b.get("pull_up", True)
+        if not isinstance(v, bool):
+            raise InputTopologyError(
+                f"buttons[{i}].pull_up must be true or false, got {v!r}")
+        ups.append(v)
+    return ups
+
+
 def button_codes(board: dict) -> list[str]:
     """The key code each declared button injects, in declaration order."""
     return [INTENT_TO_KEY[intent_of(b, i)] for i, b in enumerate(_buttons(board))]
@@ -151,6 +166,7 @@ def topology(board: dict) -> dict | None:
     if not (btns or enc or has_keyboard):
         return None
 
+    button_pull_ups(board)
     keys = []
     seen = {}
     for i, b in enumerate(btns):

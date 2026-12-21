@@ -97,10 +97,10 @@ def test_a_bare_ir_key_is_refused():
         BSPGEN.validate(_board(ir=None), Path("t.yaml"))
 
 
-def test_the_t_embed_declares_its_receiver_and_the_cardputer_does_not():
+def test_the_t_embed_declares_both_pins_and_the_cardputer_its_emitter_only():
     def board(name):
         text = (REPO_ROOT / "boards" / name / "board.yaml").read_text(encoding="utf-8")
         return yaml.safe_load(text)["board"]
 
     assert board("lilygo-t-embed-cc1101")["ir"] == {"rx_pin": 1, "tx_pin": 2}
-    assert "ir" not in board("m5stack-cardputer")
+    assert board("m5stack-cardputer")["ir"] == {"tx_pin": 44}

@@ -17,14 +17,14 @@
 
 #include "duneos/ir_decode.h"
 
-/* The longest frame any encoder here emits is NEC's 67 words (2 header + 64
- * bit + 1 stop); this gives callers a safe fixed buffer. */
+/* The longest frame any encoder here emits is Kaseikyo's 99 words (2 header +
+ * 96 bit + 1 stop); this gives callers a safe fixed buffer. */
 #define IR_ENCODE_MAX_WORDS 128
 
 /* Encodes `frame` into tagged mode2 words in out[0..cap). Returns the number
  * of words written, -EINVAL on a NULL argument, a buffer too small, or a
- * protocol the encoders do not produce (IR_PROTO_UNKNOWN and any value the
- * matching decoder does not know). A frame with repeat set and proto NEC
+ * protocol the encoders do not produce (IR_PROTO_UNKNOWN and any value out of
+ * range). Address and command are masked to the protocol's widths. A frame with repeat set and proto NEC
  * emits the NEC repeat burst. */
 int ir_encode(const ir_frame_t *frame, uint32_t *out, size_t cap);
 

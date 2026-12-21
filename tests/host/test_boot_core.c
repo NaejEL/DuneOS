@@ -14,6 +14,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "board_config.h"
 #include "duneos/abi.h"
 #include "duneos/ambient.h"
 #include "duneos/boot.h"
@@ -277,6 +278,10 @@ static void test_nominal_is_the_sixteen_steps_in_order(void)
         "capture_rom_output",
         "liveness_start",
         "early_console",
+#ifdef DUNEOS_BOARD_HOLD_LOW_PINS
+        "gpio_set_dir(25,1)",
+        "gpio_set_level(25,0)",
+#endif
         "gpio_set_dir(10,1)",
         "gpio_set_level(10,1)",
         "delay_ms(50)",
@@ -485,5 +490,9 @@ int main(void)
 
     unlink(s_stack_file);
     rmdir(s_tmpdir);
+#ifdef DUNEOS_BOARD_HOLD_LOW_PINS
+    return t_report("test_boot_core_hold_low");
+#else
     return t_report("test_boot_core");
+#endif
 }

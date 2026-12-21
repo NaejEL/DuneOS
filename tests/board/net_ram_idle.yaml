@@ -1,0 +1,24 @@
+# Idle itemisation of the M5Stack Core (headless), one serial session per cold boot, run three times:
+#   python3 tools/dbt.py shell script tests/board/net_ram_idle.yaml --usb /dev/ttyUSB0
+# Build the probe kernel for the region dump (`flash kernel --build-only --net-tune probe`, then flash it) and
+# run the script on it and on the shipped `m5stack-core-default` image. The klog step keeps the
+# `heap <label> region <n> start= size= free= largest= caps=` lines of kernel-ready and of the launched boot set
+# (probe build only); `free` and `ps` give the idle free figure and the stack peaks. Nothing is joined or
+# started: the numbers are the board's idle, before any WiFi.
+description: Read the idle free, the task stacks and the heap region dump of a cold boot.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 30
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: ps
+    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: net-ram-idle-klog.txt

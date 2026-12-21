@@ -186,6 +186,9 @@ static void test_dev_nodes(void)
         { "gpiochip0",    DUNEOS_PERM_GPIO },
         { "gpiochip1",    DUNEOS_PERM_GPIO },
         { "lirc0",        DUNEOS_PERM_GPIO },
+        { "lirc1",        DUNEOS_PERM_GPIO },
+        { "ledstrip0",    DUNEOS_PERM_GPIO },
+        { "ledstrip1",    DUNEOS_PERM_GPIO },
         { "i2c-0",        DUNEOS_PERM_I2C },
         { "spidev1.0",    DUNEOS_PERM_SPI },
         { "spidev2.13",   DUNEOS_PERM_SPI },
@@ -199,6 +202,8 @@ static void test_dev_nodes(void)
         { "dsp",          DUNEOS_PERM_AUDIO },
         { "logic0",       0 },
         { "sdctl",        DUNEOS_PERM_FS_READ },
+        { "companion0",   DUNEOS_PERM_FIRMWARE },
+        { "companion3",   DUNEOS_PERM_FIRMWARE },
     };
     static const int modes[] = { O_RDONLY, O_RDWR };
 
@@ -258,8 +263,9 @@ static void test_dev_nodes(void)
         "/dev/net/tap", "/dev/disp0", "/dev/consolex", "/dev/uartx",
         "/dev/logic1", "/dev/nullx", "/dev/", "/dev/.", "/dev/dsp0",
         "/dev/dspx", "/dev/pcm", "/dev/audio",
-        "/dev/lirc", "/dev/lircx", "/dev/sdctl0", "/dev/sdctlx", "/dev/sdctl-1",
+        "/dev/lirc", "/dev/lircx", "/dev/ledstrip", "/dev/ledstripx","/dev/sdctl0", "/dev/sdctlx", "/dev/sdctl-1",
         "/dev/shot", "/dev/shotx", "/dev/shot-1",
+        "/dev/companion", "/dev/companionx", "/dev/companion-1", "/dev/companion0.1",
     };
     for (size_t i = 0; i < sizeof(unmatched) / sizeof(unmatched[0]); i++) {
         const char *p = unmatched[i];
@@ -281,6 +287,14 @@ static void test_dev_nodes(void)
      * not; the actions ask for FS_WRITE themselves at call time. */
     check_case(R, DUNEOS_FS_OP_OPEN, "/dev/sdctl", O_RDWR, 0, "sdctl, FS_READ");
     check_case(W, DUNEOS_FS_OP_OPEN, "/dev/sdctl", O_RDWR, -EACCES, "sdctl, FS_WRITE only");
+    /* PORT-P4-10: the companion firmware node asks for FIRMWARE alone: the file permissions do
+     * not open it, and FIRMWARE does not open files. */
+    check_case(R | W, DUNEOS_FS_OP_OPEN, "/dev/companion0", O_RDWR, -EACCES,
+               "companion0, file bits only");
+    check_case(DUNEOS_PERM_FIRMWARE, DUNEOS_FS_OP_OPEN, "/dev/companion0", O_RDWR, 0,
+               "companion0, FIRMWARE");
+    check_case(DUNEOS_PERM_FIRMWARE, DUNEOS_FS_OP_OPEN, "/data/x", O_RDONLY, -EACCES,
+               "FIRMWARE is not FS_READ");
     check_case(R, DUNEOS_FS_OP_MKDIR, "/sd", 0, -EACCES, "mutation of /sd needs FS_WRITE");
     check_case(W, DUNEOS_FS_OP_MKDIR, "/sd", 0, 0, "mutation of /sd with FS_WRITE");
 

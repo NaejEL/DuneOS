@@ -38,6 +38,9 @@ static const char *TAG = "duneos/btn";
 static const int     s_pins[DUNEOS_BTN_GPIO_COUNT]   = DUNEOS_BTN_GPIO_PINS;
 static const uint8_t s_codes[DUNEOS_BTN_GPIO_COUNT]  = DUNEOS_BTN_GPIO_CODES;
 static const uint8_t s_active_low[DUNEOS_BTN_GPIO_COUNT] = DUNEOS_BTN_GPIO_ACTIVE_LOW;
+#ifdef DUNEOS_BTN_GPIO_PULLUP
+static const uint8_t s_pullup[DUNEOS_BTN_GPIO_COUNT] = DUNEOS_BTN_GPIO_PULLUP;
+#endif
 
 static btn_deb_t         s_deb[DUNEOS_BTN_GPIO_COUNT];
 static portMUX_TYPE      s_lock = portMUX_INITIALIZER_UNLOCKED;
@@ -112,6 +115,10 @@ static void btn_arm_edge(int i)
     duneos_hal_gpio_set_dir(s_pins[i], DUNEOS_GPIO_DIR_INPUT);
     duneos_hal_gpio_set_intr(s_pins[i], DUNEOS_GPIO_INTR_ANYEDGE, btn_isr,
                              (void *)(intptr_t)i);
+#ifdef DUNEOS_BTN_GPIO_PULLUP
+    if (!s_pullup[i])
+        return;
+#endif
     duneos_hal_gpio_set_pull(s_pins[i], s_active_low[i] ? DUNEOS_GPIO_PULL_UP
                                                         : DUNEOS_GPIO_PULL_DOWN);
 }

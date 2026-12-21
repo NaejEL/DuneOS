@@ -7,6 +7,7 @@ modules with tools/ on sys.path (`dbt.cli.main`), never `tools/dbt.py`
 
 import json
 import struct
+import subprocess
 import sys
 from pathlib import Path
 
@@ -16,6 +17,11 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import cli, rambudget, system  # noqa: E402
+
+
+def _index_text(path):
+    return subprocess.run(["git", "-C", str(REPO_ROOT), "show", f":{path}"],
+                          capture_output=True, check=True).stdout.decode("utf-8")
 
 SHT_PROGBITS, SHT_SYMTAB, SHT_STRTAB, SHT_NOBITS = 1, 2, 3, 8
 ALLOC = 2
@@ -358,7 +364,7 @@ def wifi_elfs(names):
 
 
 def test_the_measured_boot_set_reports_its_margin_over_the_wifi_floor(tmp_path):
-    write_board(tmp_path / "root", CARDPUTER_CAPACITY + WIFI_BASELINE.replace(
+    write_board(tmp_path / "root", CARDPUTER_CAPACITY + STA_ESTIMATE + WIFI_BASELINE.replace(
         "[a, b]", "[a, b, wifi_daemon]"))
     rc, out = run(tmp_path, wifi_boot_profile(["a", "b"]), wifi_elfs("ab"))
     assert rc == 0
@@ -378,7 +384,7 @@ def test_an_added_boot_service_that_pushes_free_under_the_wifi_floor_fails(tmp_p
 
 
 def test_a_profile_without_a_wifi_boot_service_has_no_wifi_floor_row(tmp_path):
-    write_board(tmp_path / "root", CARDPUTER_CAPACITY + WIFI_BASELINE)
+    write_board(tmp_path / "root", CARDPUTER_CAPACITY + STA_ESTIMATE + WIFI_BASELINE)
     rc, out = run(tmp_path, profile(["a", "b"]), {"a": app_elf(), "b": app_elf()})
     assert rc == 0 and "WiFi floor" not in out
     rc, out = run(tmp_path, wifi_later_profile(["a", "b"]), wifi_elfs("ab"))
@@ -386,28 +392,90 @@ def test_a_profile_without_a_wifi_boot_service_has_no_wifi_floor_row(tmp_path):
 
 
 def test_an_unmeasured_wifi_baseline_prints_not_measured(tmp_path):
+    write_board(tmp_path / "root", CARDPUTER_CAPACITY + STA_ESTIMATE)
     rc, out = run(tmp_path, wifi_boot_profile(["a"]), wifi_elfs("a"))
     assert rc == 0
     assert "WiFi floor: internal free" in out and "not measured" in out
 
 
 def test_a_measured_boot_under_the_wifi_floor_fails_by_the_exact_shortfall(tmp_path):
-    below = WIFI_BASELINE.replace("60000", "56068").replace("[a, b]", "[a, b, wifi_daemon]")
+    under = rambudget.WIFI_MIN_FREE_INTERNAL - 252
+    below = WIFI_BASELINE.replace("60000", str(under)).replace("[a, b]", "[a, b, wifi_daemon]")
     write_board(tmp_path / "root", CARDPUTER_CAPACITY + below)
     rc, out = run(tmp_path, wifi_boot_profile(["a", "b"]), wifi_elfs("ab"))
     assert rc >= 1
-    assert f"short by {rambudget.WIFI_MIN_FREE_INTERNAL - 56068} B" in out
+    assert "short by 252 B" in out
 
+
+TARGET_FLOOR = """\
+network:
+  modes:
+    sta:
+      internal_bytes: {value: 41100, source: estimate, date: 2026-12-16, basis: test}
+      internal_largest_after: {value: 20000, source: measured, date: 2026-12-16, commit: "5937e080"}
+  floor:
+    idle_free_min: {value: 50000, source: computed, date: 2026-12-20, commit: "5937e080"}
+    sta_free_min: {value: 10000, source: computed, date: 2026-12-20, commit: "5937e080"}
+    sta_largest_min: {value: 16384, source: computed, date: 2026-12-20, commit: "5937e080"}
+"""
+
+
+def test_the_network_floor_targets_gate_the_measured_boot(tmp_path):
+    write_board(tmp_path / "root", CARDPUTER_CAPACITY + TARGET_FLOOR + WIFI_BASELINE)
+    rc, out = run(tmp_path, profile(["a", "b"]), {"a": app_elf(), "b": app_elf()})
+    assert rc == 0
+    assert "Target: idle internal free" in out and "Target: station internal free" in out
+    assert "Target: station internal largest" in out and "✗" not in out
+
+
+def test_a_station_target_over_an_estimated_cost_is_marked_an_estimate(tmp_path):
+    write_board(tmp_path / "root", CARDPUTER_CAPACITY + TARGET_FLOOR + WIFI_BASELINE)
+    rc, out = run(tmp_path, profile(["a", "b"]), {"a": app_elf(), "b": app_elf()})
+    assert "Target: station internal free (estimate)" in out
+    assert "Target: station internal largest (estimate)" not in out
+    measured = TARGET_FLOOR.replace("41100, source: estimate, date: 2026-12-16, basis: test",
+                                    '41100, source: measured, date: 2026-12-16, commit: "5937e080"')
+    (tmp_path / "root" / "boards" / "b" / "ram_budget.yaml").write_text(
+        CARDPUTER_CAPACITY + measured + WIFI_BASELINE, encoding="utf-8")
+    rc, out = run(tmp_path, profile(["a", "b"]), {"a": app_elf(), "b": app_elf()})
+    assert "Target: station internal free (estimate)" not in out
+
+
+def test_a_boot_under_the_idle_target_fails_by_the_exact_shortfall(tmp_path):
+    below = WIFI_BASELINE.replace("60000", "49748")
+    write_board(tmp_path / "root", CARDPUTER_CAPACITY + TARGET_FLOOR + below)
+    rc, out = run(tmp_path, profile(["a", "b"]), {"a": app_elf(), "b": app_elf()})
+    assert rc >= 1
+    line = next(l for l in out.splitlines() if "Target: idle internal free" in l)
+    assert "short by 252 B" in line
+
+
+def test_an_unmeasured_boot_reads_not_measured_against_the_targets(tmp_path):
+    write_board(tmp_path / "root", CARDPUTER_CAPACITY + TARGET_FLOOR)
+    rc, out = run(tmp_path, profile(["a", "b"]), {"a": app_elf(), "b": app_elf()})
+    line = next(l for l in out.splitlines() if "Target: idle internal free" in l)
+    assert "not measured" in line or "headroom" in line
+
+
+STA_ESTIMATE = """\
+network:
+  modes:
+    sta:
+      internal_bytes: {value: 41100, source: estimate, date: 2026-12-16, basis: test}
+"""
 
 WIFI_STACK = """\
-wifi_stack:
-  internal_bytes: %d
-  internal_largest_after: %s
+network:
+  modes:
+    sta:
+      internal_bytes: {value: %d, source: measured, date: 2026-12-16, commit: abc1234}
+      internal_largest_after: {value: %s, source: measured, date: 2026-12-16, commit: abc1234}
 """
 
 
 def test_the_launcher_beside_a_running_wifi_stack_is_its_own_scenario(tmp_path):
     names = ["a", "launcher"]
+    write_board(tmp_path / "root", CARDPUTER_CAPACITY + STA_ESTIMATE)
     rc, out = run(tmp_path, wifi_later_profile(names), wifi_elfs(names))
     assert rc == 0
     assert "S3 WiFi up" in out and "not measured" in out.split("S3 WiFi up")[1]
@@ -464,6 +532,11 @@ known_shortfalls:
     reason: "WiFi init is refused while the launcher is resident"
     tracked_by: SHELL-SPAWN-01
     measured: "42012 free, 31744 largest"
+  - profile: %s
+    row: "NET network"
+    reason: "the station stack leaves no room beside the launcher"
+    tracked_by: SHELL-SPAWN-01
+    measured: "42012 free, 31744 largest"
 """
 
 
@@ -474,7 +547,7 @@ def _s3_short(tmp_path, shortfall, big=90000, largest="9000"):
 
 
 def test_an_acknowledged_shortfall_warns_with_its_reason_and_passes(tmp_path):
-    rc, out = _s3_short(tmp_path, SHORTFALL % "p")
+    rc, out = _s3_short(tmp_path, SHORTFALL % ("p", "p"))
     assert rc == 0
     assert "⚠ short by" in out and "✗ short by" not in out
     assert "SHELL-SPAWN-01" in out and "42012 free, 31744 largest" in out
@@ -482,18 +555,417 @@ def test_an_acknowledged_shortfall_warns_with_its_reason_and_passes(tmp_path):
 
 
 def test_an_unacknowledged_shortfall_still_fails(tmp_path):
-    rc, out = _s3_short(tmp_path, SHORTFALL % "another-profile")
+    rc, out = _s3_short(tmp_path, SHORTFALL % ("another-profile", "another-profile"))
     assert rc >= 1
     assert "✗ short by" in out and "⚠" not in out
 
 
 def test_an_acknowledgement_whose_row_now_passes_asks_to_be_removed(tmp_path):
-    rc, out = _s3_short(tmp_path, SHORTFALL % "p", big=1000, largest="31744")
+    rc, out = _s3_short(tmp_path, SHORTFALL % ("p", "p"), big=1000, largest="31744")
     assert rc == 0
     assert "no longer applies" in out and "SHELL-SPAWN-01" in out
 
 
 def test_an_acknowledgement_without_its_tracking_id_is_refused(tmp_path):
-    bad = SHORTFALL.replace("    tracked_by: SHELL-SPAWN-01\n", "") % "p"
+    bad = SHORTFALL.replace("    tracked_by: SHELL-SPAWN-01\n", "") % ("p", "p")
     with pytest.raises(ValueError, match="tracked_by"):
         _s3_short(tmp_path, bad)
+
+
+# --- PORT-P4-01 AC10: no exec pool on a cpu that carves none ------------------
+
+PSRAM_NO_EXEC_POOL = (CARDPUTER_CAPACITY
+                      .replace("exec_pool: {value: 65536,", "exec_pool: {value: null,")
+                      .replace("arena: {value: 65536,", "arena: {value: null,")
+                      .replace("psram: {value: 0,", "psram: {value: 33554432,"))
+
+
+def _with_cpu(tmp_path, cpu):
+    root = tmp_path / "root"
+    write_board(root, PSRAM_NO_EXEC_POOL)
+    if cpu is not None:
+        (root / "boards" / "b" / "board.yaml").write_text(
+            f"board:\n  name: b\n  cpu: {cpu}\n", encoding="utf-8")
+    return run(tmp_path, profile(["a"]), {"a": app_elf(text=2000)})
+
+
+def test_a_riscv_board_reports_code_in_the_data_pool_not_an_unmeasured_exec_pool(tmp_path):
+    rc, out = _with_cpu(tmp_path, "esp32p4")
+    exec_lines = [line for line in out.splitlines() if "exec pool" in line]
+    assert exec_lines and all("not measured" not in line for line in exec_lines)
+    assert all("code is in the data pool (PSRAM)" in line for line in exec_lines)
+    assert rc == 0
+
+
+def test_an_xtensa_board_with_a_null_exec_pool_still_prints_not_measured(tmp_path):
+    rc, out = _with_cpu(tmp_path, "esp32s3")
+    rc_none, out_none = _with_cpu(tmp_path / "none", None)
+    assert out == out_none and rc == rc_none
+    exec_lines = [line for line in out.splitlines() if "exec pool" in line]
+    assert exec_lines and all("not measured" in line for line in exec_lines)
+
+
+def test_only_the_tracked_non_xtensa_boards_lose_the_exec_pool_row():
+    from dbt.constants import XTENSA_CPUS
+    import yaml
+    for board_yaml in sorted((REPO_ROOT / "boards").glob("*/board.yaml")):
+        cpu = (yaml.safe_load(board_yaml.read_text(encoding="utf-8"))["board"]).get("cpu")
+        assert rambudget.exec_in_data_pool(board_yaml) == (cpu not in XTENSA_CPUS), board_yaml
+    assert rambudget.exec_in_data_pool(REPO_ROOT / "boards/guition-jc4880p443c/board.yaml")
+    assert not rambudget.exec_in_data_pool(REPO_ROOT / "boards/lilygo-t-embed-cc1101/board.yaml")
+
+# --- SCRIPT-04: a script beside the boot set ---------------------------------
+
+def _all_bins(name):
+    return name not in ("usb_shell", "sh")
+
+
+def test_the_script_scenario_holds_the_services_sh_and_the_largest_flash_bin():
+    prof = profile(["usb_shell"], apps_flash=["usb_shell", "sh", "ls", "grep", "sed"])
+    sizes = {"ls": 3000, "grep": 5000, "sed": 5000, "sh": 21000}
+    s4 = [s for s in rambudget.scenarios(prof, sizes, _all_bins) if s[0] == rambudget.S4_LABEL]
+    assert s4 == [(rambudget.S4_LABEL, ["usb_shell", "sh", "grep"], True)]
+
+
+def test_without_sizes_the_script_scenario_lists_sh_alone():
+    prof = profile(["usb_shell"], apps_flash=["usb_shell", "sh", "ls"])
+    s4 = [s for s in rambudget.scenarios(prof, None, _all_bins) if s[0] == rambudget.S4_LABEL]
+    assert s4 == [(rambudget.S4_LABEL, ["usb_shell", "sh"], True)]
+
+
+def test_a_profile_without_sh_has_no_script_scenario():
+    prof = profile(["usb_shell"], apps_flash=["usb_shell", "ls"])
+    assert all(s[0] != rambudget.S4_LABEL for s in rambudget.scenarios(prof))
+
+
+def test_sh_on_the_sd_card_still_makes_the_scenario():
+    prof = dict(profile(["usb_shell"], apps_flash=["usb_shell", "ls"]), apps_sd=["sh"])
+    assert any(s[0] == rambudget.S4_LABEL for s in rambudget.scenarios(prof))
+
+
+def test_a_bin_that_is_already_resident_is_not_added_twice():
+    prof = profile(["usb_shell", "ls"], apps_flash=["sh", "ls", "grep"])
+    sizes = {"ls": 9000, "grep": 100}
+    (s4,) = [s for s in rambudget.scenarios(prof, sizes, _all_bins) if s[0] == rambudget.S4_LABEL]
+    assert s4[1] == ["usb_shell", "ls", "sh", "grep"]
+
+
+def test_the_script_scenario_gates_on_the_arena(tmp_path):
+    elfs = {"usb_shell": app_elf(stack=6656), "sh": app_elf(stack=11264, bss=7000),
+            "ls": app_elf(stack=8192)}
+    prof = profile(["usb_shell"], apps_flash=["usb_shell", "sh", "ls"])
+    rc, out = run(tmp_path, prof, elfs, is_bin=_all_bins)
+    assert rc == 0
+    assert "S4 script (sh and one command beside the boot set)" in out
+
+    huge = dict(elfs, sh=app_elf(stack=11264, bss=60000))
+    rc, out = run(tmp_path / "x", prof, huge, is_bin=_all_bins)
+    assert rc >= 1
+    assert "in S4 script" in out
+
+
+# --- NET-RAM-01: the network section, the profile key and the NET scenario ---
+
+def _fig(value, source="measured"):
+    stamp = "basis: test" if source == "estimate" else "commit: abc1234"
+    return f"{{value: {value}, source: {source}, date: 2026-12-20, {stamp}}}"
+
+
+def network_capacity(sta=None, ap=None, apsta=None, largest=None, units=None, floor=None,
+                     sources=None):
+    """A capacity file with the given `network` figures; `sta`, `ap`, `apsta` are the internal
+    bytes a mode holds, `largest` what the station leaves, `units` {name: bytes}, `floor` {name: bytes}."""
+    sources = sources or {}
+    lines = ["network:", "  modes:"]
+    for mode, held in (("sta", sta), ("ap", ap), ("apsta", apsta)):
+        if held is None:
+            continue
+        lines.append(f"    {mode}:")
+        lines.append(f"      internal_bytes: {_fig(held, sources.get(mode, 'measured'))}")
+        if mode == "sta" and largest is not None:
+            lines.append(f"      internal_largest_after: {_fig(largest)}")
+    if units:
+        lines.append("  per_unit:")
+        lines += [f"    {u}: {_fig(v, sources.get(u, 'measured'))}" for u, v in units.items()]
+    if floor:
+        lines.append("  floor:")
+        lines += [f"    {u}: {_fig(v)}" for u, v in floor.items()]
+    return CARDPUTER_CAPACITY + "\n".join(lines) + "\n"
+
+
+# Two apps charged beside the measured kernel-ready mark: each holds its data (500 B), its
+# stack (4096 B) and a slot (2048 B), so 105256 - 2 * 6644 is left for the network.
+NET_LEFT = 105256 - 2 * (500 + 4096 + 2048)
+NET_FLOOR = 8192
+
+
+def net_run(tmp_path, capacity, prof=None, **kw):
+    write_board(tmp_path / "root", capacity)
+    prof = prof or wifi_later_profile(["a"])
+    rc, out = run(tmp_path, prof, wifi_elfs("a"), **kw)
+    section = out.split("NET network up", 1)[1] if "NET network up" in out else ""
+    return rc, out, section
+
+
+def test_load_capacity_reads_the_network_section(tmp_path):
+    path = tmp_path / "ram_budget.yaml"
+    path.write_text(network_capacity(sta=41100, largest=31744, units={"tcp_connection": 6144},
+                                     floor={"internal_free": 9000}), encoding="utf-8")
+    cap = rambudget.load_capacity(path)
+    assert cap["network"]["modes"]["sta"]["internal_bytes"]["value"] == 41100
+    assert cap["network"]["modes"]["sta"]["internal_largest_after"]["value"] == 31744
+    assert cap["network"]["per_unit"]["tcp_connection"]["value"] == 6144
+    assert cap["network"]["floor"]["internal_free"]["value"] == 9000
+
+
+def test_a_file_still_carrying_wifi_stack_is_refused_naming_the_new_key(tmp_path):
+    path = tmp_path / "ram_budget.yaml"
+    path.write_text(CARDPUTER_CAPACITY + "wifi_stack:\n  internal_bytes: 41100\n", encoding="utf-8")
+    with pytest.raises(ValueError, match=r"network\.modes\.sta"):
+        rambudget.load_capacity(path)
+
+
+BAD_FIGURES = {
+    "static": "network:\n  static:\n    lwip:\n      dram: {value: 1, source: map, date: 2026-12-20}\n",
+    "modes": "network:\n  modes:\n    sta:\n      internal_bytes: {value: -4, source: measured, "
+             "date: 2026-12-20, commit: a}\n",
+    "per_unit": "network:\n  per_unit:\n    tcp_socket: {value: 4, source: guess, date: 2026-12-20, "
+                "commit: a}\n",
+    "floor": "network:\n  floor:\n    internal_free: {source: measured, date: 2026-12-20, commit: a}\n",
+    "psram": "network:\n  psram:\n    lwip: {value: maybe, source: measured, date: 2026-12-20, "
+             "commit: a}\n",
+}
+
+
+@pytest.mark.parametrize("kind", sorted(BAD_FIGURES))
+def test_a_malformed_figure_of_each_kind_is_refused(tmp_path, kind):
+    path = tmp_path / "ram_budget.yaml"
+    path.write_text(CARDPUTER_CAPACITY + BAD_FIGURES[kind], encoding="utf-8")
+    with pytest.raises(ValueError, match=f"network.{kind}"):
+        rambudget.load_capacity(path)
+
+
+def test_the_tracked_capacity_files_load_and_keep_their_measured_values(tmp_path):
+    caps = {}
+    for b in ("m5stack-cardputer", "lilygo-t-embed-cc1101", "guition-jc4880p443c",
+              "m5stack-core"):
+        staged = tmp_path / b / "ram_budget.yaml"
+        staged.parent.mkdir()
+        staged.write_text(_index_text(f"boards/{b}/ram_budget.yaml"), encoding="utf-8")
+        caps[b] = rambudget.load_capacity(staged)
+    sta = {b: c["network"]["modes"]["sta"] for b, c in caps.items()}
+    assert sta["m5stack-cardputer"]["internal_bytes"]["value"] == 41304
+    assert sta["m5stack-cardputer"]["internal_largest_after"]["value"] == 31744
+    assert sta["lilygo-t-embed-cc1101"]["internal_bytes"]["value"] == 51164
+    assert sta["lilygo-t-embed-cc1101"]["internal_largest_after"]["value"] == 53248
+    assert sta["m5stack-core"]["internal_bytes"]["value"] == 57544
+    assert sta["m5stack-core"]["internal_largest_after"]["value"] == 16384
+    for board in ("m5stack-cardputer", "lilygo-t-embed-cc1101", "guition-jc4880p443c", "m5stack-core"):
+        assert sta[board]["internal_bytes"]["source"] == "measured"
+    assert caps["m5stack-core"]["psram"] == 0
+
+
+# --- the profile key ----------------------------------------------------------
+
+def _load_profile(tmp_path, monkeypatch, text):
+    d = tmp_path / "profiles" / "p"
+    d.mkdir(parents=True)
+    (d / "profile.yaml").write_text(text, encoding="utf-8")
+    monkeypatch.setattr(system, "PROFILES_DIR", tmp_path / "profiles")
+    return system.load_profile("p")
+
+
+BASE_PROFILE = "name: p\nboard: b\n"
+
+
+def test_load_profile_accepts_the_network_key(tmp_path, monkeypatch):
+    prof = _load_profile(tmp_path, monkeypatch, BASE_PROFILE +
+                         "network: {modes: [sta, ap, apsta, eth], tcp_connections: 2, sockets: 4, "
+                         "ap_stations: 1}\n")
+    assert rambudget.network_decl(prof) == {
+        "modes": ["sta", "ap", "apsta", "eth"], "tcp_connections": 2, "sockets": 4, "ap_stations": 1,
+        "with": []}
+
+
+@pytest.mark.parametrize("decl, named", [
+    ("{mode: [sta]}", "mode"),
+    ("{modes: [wimax]}", "wimax"),
+    ("{tcp_connections: -1}", "tcp_connections"),
+    ("{sockets: 2.5}", "sockets"),
+    ("{ap_stations: true}", "ap_stations"),
+    ("[sta]", "mapping"),
+])
+def test_load_profile_refuses_a_bad_network_key_by_name(tmp_path, monkeypatch, decl, named):
+    with pytest.raises(SystemExit) as exc:
+        _load_profile(tmp_path, monkeypatch, BASE_PROFILE + f"network: {decl}\n")
+    assert named in str(exc.value)
+
+
+def test_a_profile_without_a_network_key_declares_nothing():
+    assert rambudget.network_decl(profile(["a"])) == {
+        "modes": [], "tcp_connections": 0, "sockets": 0, "ap_stations": 0, "with": []}
+
+
+def test_modes_are_inferred_from_what_the_profile_ships():
+    assert rambudget.network_modes(profile(["a"])) == []
+    assert rambudget.network_modes(wifi_later_profile(["a"])) == ["sta"]
+    ap_only = profile(["a"], apps_flash=["ap_smoke"])
+    assert rambudget.network_modes(ap_only) == ["ap"]
+    both = wifi_later_profile(["a"])
+    both["apps_flash"] += ["ap_smoke"]
+    assert rambudget.network_modes(both) == ["apsta"]
+    assert rambudget.network_modes(profile(["a"], apps_flash=["ap_daemon"])) == ["ap"]
+
+
+def test_a_declaration_adds_to_the_inference_and_never_removes():
+    prof = wifi_later_profile(["a"])
+    prof["network"] = {"modes": ["apsta"]}
+    assert rambudget.network_modes(prof) == ["apsta"]
+    prof["network"] = {"modes": ["eth"]}
+    assert rambudget.network_modes(prof) == ["sta", "eth"]
+    prof["network"] = {"modes": ["ap"]}
+    assert rambudget.network_modes(prof) == ["apsta"]
+    declared_only = profile(["a"])
+    declared_only["network"] = {"modes": ["sta"]}
+    assert rambudget.network_modes(declared_only) == ["sta"]
+
+
+# --- the NET scenario ----------------------------------------------------------
+
+def test_exactly_at_the_floor_passes(tmp_path):
+    rc, out, net = net_run(tmp_path, network_capacity(sta=NET_LEFT - NET_FLOOR))
+    assert rc == 0, out
+    line = next(l for l in net.splitlines() if "Network floor: internal free" in l)
+    assert "headroom 0 B" in line
+
+
+def test_one_byte_under_the_floor_fails_naming_the_mode_and_the_largest_unit(tmp_path):
+    cap = network_capacity(sta=NET_LEFT - NET_FLOOR + 1 - 2 * 6144 - 100,
+                           units={"tcp_connection": 6144, "in_flight": 100})
+    prof = wifi_later_profile(["a"])
+    prof["network"] = {"tcp_connections": 2}
+    rc, out, net = net_run(tmp_path, cap, prof)
+    assert rc >= 1
+    assert "short by 1 B" in net
+    assert "modes sta" in net
+    assert "largest per-unit: tcp_connection x2" in net
+
+
+def test_a_declared_tcp_connection_count_adds_the_per_unit_cost(tmp_path):
+    base = NET_LEFT - NET_FLOOR - 2 * 6144
+    cap = network_capacity(sta=base, units={"tcp_connection": 6144, "in_flight": 0})
+    prof = wifi_later_profile(["a"])
+    rc, _, _ = net_run(tmp_path, cap, prof)
+    assert rc == 0
+    prof["network"] = {"tcp_connections": 2}
+    rc, out, net = net_run(tmp_path / "two", cap, prof)
+    assert rc == 0, out
+    assert "headroom 0 B" in next(l for l in net.splitlines() if "internal free" in l)
+    prof["network"] = {"tcp_connections": 3}
+    rc, out, net = net_run(tmp_path / "three", cap, prof)
+    assert rc >= 1 and "short by 6144 B" in net
+
+
+def test_a_mode_with_only_an_estimate_passes_with_the_label(tmp_path):
+    cap = network_capacity(sta=1000, sources={"sta": "estimate"})
+    rc, out, net = net_run(tmp_path, cap)
+    assert rc == 0
+    assert "Network floor: internal free (estimate)" in net
+
+
+def test_a_measured_mode_carries_no_estimate_label(tmp_path):
+    rc, _, net = net_run(tmp_path, network_capacity(sta=1000))
+    assert rc == 0 and "estimate" not in net
+
+
+def test_a_mode_with_neither_figure_fails_as_cost_unknown(tmp_path):
+    rc, out, net = net_run(tmp_path, CARDPUTER_CAPACITY)
+    assert rc >= 1
+    assert "cost unknown: mode sta" in net
+
+
+def test_an_ap_mode_without_a_largest_block_figure_fails(tmp_path):
+    prof = wifi_later_profile(["a"])
+    prof["network"] = {"modes": ["ap"]}
+    rc, out, net = net_run(tmp_path, network_capacity(sta=1000, apsta=1000, largest=20000), prof)
+    assert rc >= 1
+    line = next(l for l in net.splitlines() if "internal largest" in l)
+    assert "✗" in line and "cost unknown: largest block left by mode apsta" in line
+    assert "not measured" not in line
+
+
+def test_a_station_only_profile_keeps_the_default_largest_block_floor(tmp_path):
+    rc, _, net = net_run(tmp_path, network_capacity(sta=1000))
+    assert rc == 0
+    assert "not measured" in next(l for l in net.splitlines() if "internal largest" in l)
+
+
+def test_a_unit_without_a_figure_fails_as_cost_unknown(tmp_path):
+    prof = wifi_later_profile(["a"])
+    prof["network"] = {"ap_stations": 2}
+    rc, _, net = net_run(tmp_path, network_capacity(sta=1000), prof)
+    assert rc >= 1 and "cost unknown: unit ap_station" in net
+
+
+def test_a_known_shortfall_for_the_new_row_is_the_acknowledged_warning(tmp_path):
+    shortfall = """\
+known_shortfalls:
+  - profile: p
+    row: "NET network"
+    reason: "the AP leaves no room beside the launcher"
+    tracked_by: NET-RAM-01
+    measured: "18500 free, 16384 largest"
+"""
+    cap = network_capacity(sta=NET_LEFT) + shortfall
+    rc, out, net = net_run(tmp_path, cap)
+    assert rc == 0
+    assert "⚠ short by" in net and "NET-RAM-01" in net and "✗" not in net
+
+    unknown = CARDPUTER_CAPACITY + shortfall
+    rc, out, net = net_run(tmp_path / "unknown", unknown)
+    assert rc == 0 and "⚠ cost unknown" in net
+
+
+def test_the_largest_block_floor_is_the_station_figure(tmp_path):
+    cap = network_capacity(sta=1000, largest=rambudget.WIFI_MIN_LARGEST_BLOCK - 1)
+    rc, _, net = net_run(tmp_path, cap)
+    assert rc >= 1
+    line = next(l for l in net.splitlines() if "internal largest" in l)
+    assert "short by 1 B" in line
+    cap = network_capacity(sta=1000, largest=rambudget.WIFI_MIN_LARGEST_BLOCK)
+    rc, _, _ = net_run(tmp_path / "ok", cap)
+    assert rc == 0
+
+
+def test_a_board_that_declares_its_floor_overrides_the_default(tmp_path):
+    cap = network_capacity(sta=NET_LEFT - 20000, floor={"internal_free": 30000})
+    rc, _, net = net_run(tmp_path, cap)
+    assert rc >= 1 and "short by 10000 B" in net
+
+
+def test_a_profile_that_ships_no_network_has_no_net_scenario(tmp_path):
+    rc, out = run(tmp_path, profile(["a"]), {"a": app_elf()})
+    assert rc == 0 and "NET network up" not in out
+
+
+def test_s3_uses_the_station_figure_of_the_network_section(tmp_path):
+    names = ["a", "launcher"]
+    write_board(tmp_path / "root", network_capacity(sta=90000, largest=9000))
+    rc, out = run(tmp_path, wifi_later_profile(names), wifi_elfs(names))
+    assert rc >= 1
+    s3 = out.split("S3 WiFi up")[1].split("NET network up")[0]
+    assert "short by" in s3
+    write_board(tmp_path / "ok" / "root", network_capacity(sta=20000, largest=20000))
+    rc, out = run(tmp_path / "ok", wifi_later_profile(names), wifi_elfs(names))
+    assert rc == 0
+    assert "short by" not in out.split("S3 WiFi up")[1]
+
+
+def test_the_wifi_pre_flight_constants_are_read_from_the_kernel_source():
+    text = _index_text(rambudget.DRV_WIFI_C)
+    assert rambudget.drv_wifi_constant("WIFI_INIT_MIN_FREE_INTERNAL_DEFAULT", text) == \
+        rambudget.WIFI_MIN_FREE_INTERNAL
+    assert rambudget.drv_wifi_constant("X", "#define X (3 * 1024)\n") == 3072
+    assert rambudget.drv_wifi_constant("X", "#define X 4096\n") == 4096
+    with pytest.raises(ValueError, match="no Y"):
+        rambudget.drv_wifi_constant("Y", "#define X 1\n")

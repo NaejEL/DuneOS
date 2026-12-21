@@ -116,6 +116,29 @@ def board_has_usb_cdc(board_cfg: dict) -> bool:
     return bool(board_get(board_cfg, ["usb", "cdc", "enabled"]))
 
 
+def board_has_ir_rx(board_cfg: dict) -> bool:
+    """/dev/lirc0 reads only on a board whose ir: declares rx_pin (pin 0 counts)."""
+    return board_get(board_cfg, ["ir", "rx_pin"]) is not None
+
+
+def board_has_ir_tx(board_cfg: dict) -> bool:
+    """/dev/lirc0 writes only on a board whose ir: declares tx_pin."""
+    return board_get(board_cfg, ["ir", "tx_pin"]) is not None
+
+
+def board_has_ledstrip(board_cfg: dict) -> bool:
+    """/dev/ledstrip0 exists only on a board whose leds: lists a ws2812 or sk6812 entry."""
+    leds = board_get(board_cfg, ["leds"])
+    return isinstance(leds, list) and any(
+        isinstance(led, dict) and led.get("type") in ("ws2812", "sk6812") for led in leds)
+
+
+def board_has_companion(board_cfg: dict) -> bool:
+    """`fwupd` talks to /dev/companion<N>, which exists only for a board that declares one."""
+    from . import board_facts
+    return board_facts.has_companions(board_cfg)
+
+
 def board_usb_mode(board_cfg: dict) -> str:
     """usb.mode, lowercased; "" when the board declares none. `device` is the
     legacy spelling of `otg` and is returned as written."""
@@ -155,6 +178,12 @@ def board_declares_uart_console(board_cfg: dict) -> bool:
     the implicit default also covers boards where UART0 has no header."""
     explicit = board_get(board_cfg, ["console"])
     return isinstance(explicit, str) and explicit.lower() == "uart"
+
+
+def board_has_network(board_cfg: dict) -> bool:
+    """Some link drives the kernel's network-interface layer: a WiFi radio (`wifi: true`, or the
+    section a hosted radio declares) or a wired port (a non-empty `network:` list)."""
+    return bool(board_get(board_cfg, ["wifi"])) or bool(board_get(board_cfg, ["network"]))
 
 
 CAPABILITY_MAP: dict[str, CapabilitySpec] = {
@@ -221,6 +250,12 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         ],
         "description": "Battery charger — userspace backend for I2C chargers",
     },
+    "companion": {
+        "board_check": board_has_companion,
+        "requires": "board.yaml companions",
+        "sources": [],
+        "description": "A companion chip beside the main one: /dev/companion<N>, firmware update",
+    },
     "usb_cdc": {
         "board_check": board_has_usb_cdc,
         "requires": "board.yaml usb.cdc.enabled",
@@ -250,12 +285,49 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         "sources": [],
         "description": "WiFi STA radio, driven through wifi_daemon",
     },
+    "net": {
+        # Marker, link-agnostic: the board has any network interface (ADR 079), so an app that
+        # needs a link (a network daemon) is skipped on a board with none. ifconfig does not
+        # declare it: it loads everywhere and lists no interface there.
+        "board_check": board_has_network,
+        "requires": "board.yaml wifi: true or a network: list",
+        "sources": [],
+        "description": "A network interface: WiFi, Ethernet or another link behind the netdev layer",
+    },
+    "eth": {
+        # Marker: the board declares a wired port (`network:`), kernel-driven.
+        "board_key": ["network"],
+        "sources": [],
+        "description": "A wired Ethernet port (board.yaml network:)",
+    },
     "ir": {
         # Marker, on the `wifi` precedent: /dev/lirc0 is kernel-driven, and an
         # app links the decoders it wants ($SDK/ir/ir_decode.c) itself.
         "board_key": ["ir"],
         "sources": [],
-        "description": "Infrared receiver, LIRC mode2 samples on /dev/lirc0",
+        "description": "Infrared node /dev/lirc0 (receiver, emitter or both)",
+    },
+    "ir_rx": {
+        # Receive side of `ir`: a board whose ir: declares only tx_pin lacks it.
+        "board_check": board_has_ir_rx,
+        "requires": "board.yaml ir.rx_pin",
+        "sources": [],
+        "description": "Infrared receiver, LIRC mode2 samples read from /dev/lirc0",
+    },
+    "ir_tx": {
+        # Transmit side of `ir`: keyed on ir.tx_pin.
+        "board_check": board_has_ir_tx,
+        "requires": "board.yaml ir.tx_pin",
+        "sources": [],
+        "description": "Infrared emitter, LIRC mode2 words written to /dev/lirc0",
+    },
+    "ledstrip": {
+        # Marker: /dev/ledstrip<N> is kernel-driven; the app links the sdk/led
+        # files it uses itself.
+        "board_check": board_has_ledstrip,
+        "requires": "board.yaml leds: with a ws2812 or sk6812 entry",
+        "sources": [],
+        "description": "Addressable LED strip node /dev/ledstrip0",
     },
     "nfc": {
         # board.yaml names the section `rfid:`; its chip selects
@@ -265,6 +337,17 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
             "{sdk}/nfc/lib{driver}.c",
         ],
         "description": "NFC controller — userspace backend on a shared I2C bus",
+    },
+    "imu": {
+        # imu.c is the generic <duneos/imu.h> (axis map, bias calibration), and
+        # the chip backend (libmpu9250.c, ...) is selected by imu.type. The backend
+        # speaks SMBus: the app lists $SDK/i2c/smbus.c itself.
+        "board_key": ["imu", "type"],
+        "sources": [
+            "{sdk}/sensor/imu.c",
+            "{sdk}/sensor/lib{driver}.c",
+        ],
+        "description": "Inertial sensor on a shared I2C bus",
     },
     "audio": {
         # Marker: playback is the kernel's /dev/dsp (ADR 049), so nothing is

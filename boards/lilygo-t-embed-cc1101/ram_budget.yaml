@@ -35,12 +35,35 @@ wifi_baseline:
   apps: []
   source: "board run 2026-12-16 (RAM-02 + main + SHELL-ARGS-01), t-embed-release, idle, before any WiFi init: INTERNAL free 184259, largest 110592"
   date: 2026-12-16
-# The internal RAM the WiFi stack holds once up (wifi_daemon's app costs are modelled separately),
-# and the largest internal block left, read by the "WiFi up" scenario of `dbt system size`: the launcher
-# loads again beside a running WiFi stack when the user returns home from the wifi app. `null` = not
-# measured: the gate prints "not measured" and passes. Fill from `free` with WiFi connected, before/after.
-wifi_stack:
-  internal_bytes: 51164
-  internal_largest_after: 53248
-  source: "board run 2026-12-16 (RAM-02 + main + SHELL-ARGS-01), t-embed-release: free 184259 idle -> 133095 with WiFi up (wifi_daemon app included), largest 53248"
-  date: 2026-12-16
+
+# The network ledger (NET-RAM-01, `dbt ram-ledger`, project/net-ram-ledger.md): every figure is
+# `{value, source, date, commit}`, `source` being map | measured | computed | estimate, and an
+# estimate names its `basis` instead of a commit. `modes.sta` is what the S3 "WiFi up" scenario of
+# `dbt system size` charges (the launcher loads again beside a running station stack); a missing
+# figure is left out, never null.
+network:
+  modes:
+    sta:
+      internal_bytes: { value: 51164, source: measured, date: 2026-12-16, commit: "bffeb6ff", note: "t-embed-release: free 184259 idle -> 133095 with WiFi up, wifi_daemon app included" }
+      internal_largest_after: { value: 53248, source: measured, date: 2026-12-16, commit: "bffeb6ff" }
+    ap:
+      internal_bytes: { value: 67548, source: estimate, date: 2026-12-20, basis: "sta 51164 B (measured) + the provisional AP increment WIFI_AP_MIN_FREE_INTERNAL 16384 B of drv_wifi.c; no soft-AP run has been recorded on this board" }
+    apsta:
+      internal_bytes: { value: 67548, source: estimate, date: 2026-12-20, basis: "sta 51164 B (measured) + the provisional AP increment WIFI_AP_MIN_FREE_INTERNAL 16384 B of drv_wifi.c; no soft-AP run has been recorded on this board" }
+  psram:
+    wifi_blob: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    esp_wifi: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    lwip: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    dhcps_glue: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    esp_netif: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    esp_event: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    duneos_wifi_driver: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    netdev_registry: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    socket_vfs_bridge: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    lwip_start: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    soft_ap: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    netmem_ledger: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    tls_session: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    mdns: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    net_svc_daemons: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    httpd_connection: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }

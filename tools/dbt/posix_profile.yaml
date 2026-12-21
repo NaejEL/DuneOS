@@ -64,6 +64,8 @@ groups:
         [strcasecmp, strcasecmp_l, strncasecmp, strncasecmp_l]
       time.h:
         [asctime, clock, ctime, difftime, gmtime, localtime, mktime, strftime, strftime_l, time, tzset]
+      unistd.h:
+        [getentropy]
   - unit: POSIX_C_LANG_MATH
     level: PSE52
     headers:
@@ -326,6 +328,10 @@ groups:
     headers:
       arpa/inet.h:
         [htonl, htons, inet_addr, inet_ntoa, inet_ntop, inet_pton, ntohl, ntohs]
+      ifaddrs.h:
+        [freeifaddrs, getifaddrs]
+      net/if.h:
+        [if_indextoname, if_nametoindex]
       netdb.h:
         [freeaddrinfo, gai_strerror, getaddrinfo]
       sys/socket.h:
@@ -360,6 +366,8 @@ notes:
     partial: "no cancellation request is ever pending"
   sigaction:
     partial: "handlers run only at safe points, on the app's own task; sa_flags other than 0 and SA_RESETHAND are refused"
+  abort:
+    partial: "ends the app with exit status 134 (128 + SIGABRT); a parent's waitpid reports it as an exit, not WIFSIGNALED"
   kill:
     partial: "reaches the caller's children only; signals 0, SIGINT, SIGTERM, SIGKILL"
   sigprocmask:

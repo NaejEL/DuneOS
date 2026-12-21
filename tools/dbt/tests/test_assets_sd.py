@@ -18,20 +18,25 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import board_facts, ci_matrix, cli, flashimg, icons, system  # noqa: E402
+from dbt import board_record  # noqa: E402
 from dbt.tests.icon_tree import link_icon_sources, write_board  # noqa: E402
 
 BOARD = "tb-gfx"
 PANEL_HEIGHT = 135
-SIZES = board_facts.icon_sizes_for_height(PANEL_HEIGHT)
+SIZES = board_facts.icon_sizes_for_screen(240, PANEL_HEIGHT)
 DR_MAGIC = 0xD12E
 BLOCK = 4096
 
 BOARDS_WITH_SPLASH = ("m5stack-cardputer", "lilygo-t-embed-cc1101")
-# every theme x displayed size x (7 category icons, application, snake_icon)
-CACHE_IMAGES = len(icons.load_themes(REPO_ROOT)) * len(SIZES) * 9
+# every theme x displayed size x (7 category icons, application, snake_icon), and the
+# one icons.pack of each theme
+CACHE_IMAGES = len(icons.load_themes(REPO_ROOT)) * (len(SIZES) * 9 + 1)
 OWNER_FLASH_PROFILES = ("cardputer-default", "cardputer-full", "cardputer-net",
                         "t-embed-default", "t-embed-gfx")
+# test_share: the board-run probe of `data:` in the sysbin (APP-DATA-01 AC18/AC19); a card-less
+# board has nowhere else to hold its data, and the owner may drop it after the run.
 NON_SYSTEM_FLASH_APPS = {"splash", "launcher", "settings", "wifi", "bqinfo", "bqprov"}
+FLASH_APP_EXEMPTIONS = {"cardputer-full": {"test_share"}}
 
 
 # --- fixtures ----------------------------------------------------------------
@@ -58,6 +63,7 @@ def _make_tree(tmp_path: Path, monkeypatch) -> dict:
     app_dir = root / "apps" / "snake"
     (app_dir / "build").mkdir(parents=True)
     (app_dir / "build" / "app.elf").write_bytes(b"\x7fELF" + b"\0" * 124)
+    board_record.write(app_dir / "build", BOARD)
 
     svg = (REPO_ROOT / "apps" / "user" / "snake" / "icon.svg").read_text(encoding="utf-8")
     manifests = {"snake": (app_dir, {"name": "snake", "icon": "snake_icon",
@@ -444,7 +450,8 @@ def _system_app_names() -> set[str]:
 
 @pytest.mark.parametrize("name", OWNER_FLASH_PROFILES)
 def test_flash_holds_only_boot_critical_apps(name):
-    allowed = _system_app_names() | NON_SYSTEM_FLASH_APPS
+    allowed = (_system_app_names() | NON_SYSTEM_FLASH_APPS
+               | FLASH_APP_EXEMPTIONS.get(name, set()))
     stray = [a for a in _profile_yaml(name)["apps_flash"] if a not in allowed]
     assert stray == [], f"{name}: not boot-critical, belongs on the SD: {stray}"
 
@@ -460,11 +467,14 @@ def test_reboot_and_usbmode_are_in_flash(name):
     assert "reboot" in flash and "usbmode" in flash
 
 
-# kincony-a16-default has a shell and no usbmode on purpose: its board is a plain
-# ESP32 (cpu: esp32, console: uart, no usb section), which has no USB-Serial/JTAG
-# peripheral for usbmode to switch. The exemption is checked against board.yaml
-# below so it cannot outlive that fact.
-USBMODE_EXEMPT = {"kincony-a16-default": "kincony-A16"}
+# kincony-a16-default and m5stack-core-default have a shell and no usbmode on purpose:
+# their boards are plain ESP32s (cpu: esp32, console: uart, no usb section), which have no
+# USB-Serial/JTAG peripheral for usbmode to switch. The exemption is checked against
+# board.yaml below so it cannot outlive that fact.
+USBMODE_EXEMPT = {"kincony-a16-default": "kincony-A16",
+                  "m5stack-core-default": "m5stack-core",
+                  "m5stack-core-netram": "m5stack-core",
+                  "m5stack-core-led": "m5stack-core"}
 
 
 def _shell_profiles_that_are_not_recovery() -> list[str]:

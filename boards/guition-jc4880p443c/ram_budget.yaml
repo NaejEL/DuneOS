@@ -1,0 +1,73 @@
+# Measured RAM capacity of the board, read by `dbt system size` (MEM-01, tools/dbt/rambudget.py).
+# Hand-edited, not bspgen-generated. `null` = not measured: the gate prints "not measured".
+# Filled from the first board run (PORT-P4-01 AC13, 2026-12-18); exec_pool and arena stay null by design.
+# WiFi through the ESP32-C6 (board run 2026-12-19, `free` at the first prompt, boot set loaded): internal free
+# 491403 B, largest 385024 B; after the first `iw scan` (hosted bring-up) 444863 B, largest 360448 B, i.e. the
+# lazy bring-up costs 46540 B of internal RAM and the largest block 24576 B. The values below are the
+# kernel-ready marks and do not include it.
+# Audio (board run 2026-12-19, PORT-P4-09, kernel with the ES8311 driver and the PA held off,
+# `dbt shell script tests/board/guition-audio.yaml`): `free` at the first prompt, WiFi daemon up,
+# boot set loaded, no audio device open: internal free 488091 B, i.e. 3312 B under the 491403 B of the
+# WiFi run above (different image, the difference was not itemised). Each /dev/dsp open holds
+# 2664 to 2680 B of internal RAM (klog `hal_i2s open: ... B internal held`, budget 6144 B) and gives
+# all of it back on close: seven open and close cycles in the run, no drift.
+exec_pool:
+  value: null
+  source: "not applicable: no IRAM exec pool is carved on this board; loaded code shares the data pool, PSRAM first (loader.c, RISC-V path). Board run 2026-12-18: klog `exec: 'hello_world' 900 B at 0x48014080 (data-pool)`, `free`: `exec pool 0 / 0 used`"
+  date: 2026-12-18
+arena:
+  value: null
+  source: "not applicable: no app arena is carved on a PSRAM board"
+  date: 2026-12-18
+captured_pool:
+  value: 32768
+  source: "board run 2026-12-18 (PORT-P4-01 AC13), kernel v0.5.0-565-gf279011e-dirty (merge f279011e + the board-run fixes), profile guition-jc4880p443c-default: klog `captured pool: 32 KB @ 0x48001a78` (PSRAM)"
+  date: 2026-12-18
+psram:
+  value: 33554432
+  source: "board run 2026-12-18 (PORT-P4-01 AC13), kernel v0.5.0-565-gf279011e-dirty (merge f279011e + the board-run fixes), profile guition-jc4880p443c-default: boot log `esp_psram: Found 32MB PSRAM device`, `Adding pool of 32768K of PSRAM memory to heap allocator`"
+  date: 2026-12-18
+internal_free_at_kernel_ready:
+  value: 538831
+  source: "derived, the combined run is pending: 542127 measured with the display (board run 2026-12-18, PORT-P4-03 R5: `free` INTERNAL total 609291 - IDF/startup 48420 - DuneOS kernel 18744) minus the 3296 B the SD host adds to the kernel-ready mark (PORT-P4-02 board run: 20512 with the card mounted, 17216 without)"
+  date: 2026-12-18
+internal_largest_at_kernel_ready:
+  value: 385024
+  source: "board run 2026-12-18 (PORT-P4-02), kernel build 6ae97c11, SD card mounted: klog `launch mem: 'jtag_shell' exec 0 B (exec pool), data 36196 B (psram), heap 0 B (none), stack 20480 B (heap), load transient 10729 B, internal largest before load 385024 B`"
+  date: 2026-12-18
+margins:
+  internal: 8192
+  arena: 8192
+  exec: 4096
+
+# The network ledger (NET-RAM-01, `dbt ram-ledger`, project/net-ram-ledger.md): every figure is
+# `{value, source, date, commit}`, `source` being map | measured | computed | estimate, and an
+# estimate names its `basis` instead of a commit. `modes.sta` is what the S3 "WiFi up" scenario of
+# `dbt system size` charges (the launcher loads again beside a running station stack); a missing
+# figure is left out, never null.
+network:
+  modes:
+    sta:
+      internal_bytes: { value: 46540, source: measured, date: 2026-12-19, commit: "8eccd099", note: "the lazy bring-up of the hosted radio at the first `iw scan`: 491403 -> 444863 B free" }
+      internal_largest_after: { value: 360448, source: measured, date: 2026-12-19, commit: "8eccd099", note: "largest block after the first `iw scan`, 385024 before" }
+    ap:
+      internal_bytes: { value: 62924, source: estimate, date: 2026-12-20, basis: "sta 46540 B (measured) + the provisional AP increment WIFI_AP_MIN_FREE_INTERNAL 16384 B of drv_wifi.c; the hosted radio has no soft-AP run recorded" }
+    apsta:
+      internal_bytes: { value: 62924, source: estimate, date: 2026-12-20, basis: "sta 46540 B (measured) + the provisional AP increment WIFI_AP_MIN_FREE_INTERNAL 16384 B of drv_wifi.c; the hosted radio has no soft-AP run recorded" }
+  psram:
+    wifi_blob: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    esp_wifi: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    lwip: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    dhcps_glue: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    esp_netif: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    esp_event: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    duneos_wifi_driver: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    netdev_registry: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    socket_vfs_bridge: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    lwip_start: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    soft_ap: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    netmem_ledger: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    tls_session: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    mdns: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    net_svc_daemons: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }
+    httpd_connection: { value: "unknown", source: estimate, date: 2026-12-20, basis: "not measured on a PSRAM board: whether ESP-IDF puts this component's dynamic part in PSRAM is read from a board run, not assumed" }

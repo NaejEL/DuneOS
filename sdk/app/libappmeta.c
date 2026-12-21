@@ -367,6 +367,11 @@ int appmeta_read(const char *dap_path, appmeta_t *out)
     return 0;
 }
 
+static __attribute__((noinline)) unsigned hex_digit(char c)
+{
+    return (unsigned)(c >= 'a' ? c - 'a' + 10 : c >= 'A' ? c - 'A' + 10 : c - '0');
+}
+
 /* Decode the JSON string at v (its opening quote) into out, NUL-terminated.
  * Returns its length, or -1 when it does not fit, is unterminated, or holds an
  * escape that is not plain ASCII (the icon subset has no use for one). */
@@ -388,8 +393,7 @@ static int json_decode_str(const char *v, char *out, size_t outsz)
             case 'u':
                 if (strncmp(v + 1, "00", 2) != 0 || !v[3] || !v[4]) return -1;
                 {
-                    unsigned hi = (unsigned)(v[3] >= 'a' ? v[3] - 'a' + 10 : v[3] >= 'A' ? v[3] - 'A' + 10 : v[3] - '0');
-                    unsigned lo = (unsigned)(v[4] >= 'a' ? v[4] - 'a' + 10 : v[4] >= 'A' ? v[4] - 'A' + 10 : v[4] - '0');
+                    unsigned hi = hex_digit(v[3]), lo = hex_digit(v[4]);
                     if (hi > 7 || lo > 15) return -1;
                     c = (char)(hi * 16u + lo);
                 }

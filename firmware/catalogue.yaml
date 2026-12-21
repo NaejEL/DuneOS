@@ -1,0 +1,62 @@
+# Firmware catalogue: every companion-chip image DuneOS ships or plans to carry.
+# Hand-edited. A board's `companions:` entry names one of these images and its version
+# (bspgen refuses a name or a version this file does not carry), and tools/dbt/firmware.py
+# validates the schema (tools/dbt/tests/test_firmware_catalogue.py).
+#
+#   status      shipped: has an image today.  planned: interface only, no image.
+#   source      build: rebuilt from pinned Apache-2.0 source by the recipe directory.
+#               blob: a proprietary image the user fetches; it is never vendored and
+#               only its hash is pinned.
+#   recovery    what a failed update leaves behind: none (no way back), physical (a
+#               wire and a tool on the board), automatic (the chip's own bootloader).
+#   max_size    the slot the image must fit, in bytes; a board's companions[].max_size
+#               overrides it for that board.
+
+images:
+  - id: esp_hosted_slave_c6_sdio
+    chip: esp32c6
+    role: radio
+    backend: esp_hosted_ota
+    version: 2.11.7
+    status: shipped
+    source:
+      kind: build
+      recipe: firmware/esp_hosted_slave_c6/
+    licence: Apache-2.0
+    notice: NOTICE
+    host_components:
+      espressif/esp_hosted: 2.11.7
+    sha256: "9e6c0b52746d20f901a904bf5aa6c95a4eb0f83b0f0e10c4387bde621269c6a4"
+    size: 1237744
+    # The upstream C6 table: ota_0 and ota_1 of 1920 KiB (slave/partitions.esp32c6.csv).
+    max_size: 1966080
+    # The 2.3.x slave answers the OTA begin/write/end RPCs (firmware/esp_hosted_slave_c6/README.md).
+    min_running_version: 2.3.0
+    recovery: physical
+    recovery_note: "No automatic rollback: an image that boots but never answers on SDIO stays active; restore over the C6 UART ROM bootloader (JP1) with esptool."
+
+  - id: stm32wb_ble_stack
+    chip: stm32wb55
+    role: ble
+    backend: st_fus
+    version: 0.0.0
+    status: planned
+    source:
+      kind: blob
+      fetch: "ST's STM32CubeWB wireless stack binary, downloaded by the user after accepting SLA0048; never committed."
+    licence: LicenseRef-ST-SLA0048
+    recovery: automatic
+    recovery_note: "The Firmware Upgrade Service survives a failed stack install."
+
+  - id: esp_uart_rom
+    chip: esp32
+    role: radio
+    backend: esp_rom_uart
+    version: 0.0.0
+    status: planned
+    source:
+      kind: blob
+      fetch: "Any ESP image the board's author supplies; flashed through the chip's ROM bootloader."
+    licence: Apache-2.0
+    recovery: automatic
+    recovery_note: "The ROM bootloader cannot be overwritten, so a bad image is always recoverable."

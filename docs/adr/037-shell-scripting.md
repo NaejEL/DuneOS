@@ -25,10 +25,8 @@ paragraph*),
 integer arithmetic `$((expr))` (`+ - * / %`, parens, vars — enables counting
 loops `i=$((i+1))`), and `break`/`continue` in `for`/`while`.
 
-Still out: `case`, and interactive multi-line block entry (a block must be one
-logical line or live in a `source`d file — the statement engine supports
-multi-line, only the continuation-prompt reader is pending). Line-continuation
-`\<newline>` is also not handled.
+Still out at this point (since delivered, see the SCRIPT-01 addendum): `case`, interactive
+multi-line block entry and line continuation `\<newline>`.
 
 ## Context
 
@@ -74,8 +72,9 @@ useful half and the prerequisite for it.
 
 ### Non-goals
 
-- **Job control / background `&` / subshells.** Need a process model DuneOS does
-  not have (no `fork`).
+- **`fg`/`bg`/`kill %N` job control, and concurrent subshells.** Need a process
+  model DuneOS does not have (no `fork`). `&`, `jobs`, `wait` and a sequential
+  `( list )` subshell came with SCRIPT-04 (addendum below).
 - **Post-expansion word splitting.** `$VAR` containing spaces stays one argument
   (safer; a deviation from POSIX noted in `help`).
 - **Command substitution `$(...)`.** Feasible on the streaming sink ([[ADR-032]])
@@ -99,7 +98,10 @@ useful half and the prerequisite for it.
 - **Push all scripting to MicroPython ([[ADR-035]]).** That's PSRAM-only; the
   always-present shell needs light glue on every board.
 - **A separate `sh` scripting bin.** Duplicates the dispatcher; the shells
-  already share `shell_cmds.c` — the natural home.
+  already share `shell_cmds.c` — the natural home. *Reversed by SCRIPT-04
+  ([074](074-script-interpreter-is-a-bin.md)): `/bin/sh` is built from that same
+  `shell_cmds.c`, so nothing is duplicated, and the resident shells stop carrying the
+  interpreter.*
 
 ## Cross-references
 
@@ -112,3 +114,69 @@ useful half and the prerequisite for it.
 ## Addendum — SHELL-SPAWN-01: nesting bounds (2026-12-15)
 
 The interpreter's frames are the only ones left on the shell's stack ([059](059-shell-spawn-and-wait.md)), so its recursion is bounded: `source` does not nest (a refusal and `$?` 1), `$(...)` nests twice, and a pipeline's buffers are per-level workspaces in the data pool. A `source` reads into one static 3 KiB buffer.
+
+## Addendum — SCRIPT-01: the rest of the `sh` subset (2026-12-18)
+
+The shell now has positional parameters (`$1`…`$9`, `$#`, `$@`, `"$@"`, `shift`), functions (`name() { …; }`, `local`, `return`), `case … esac`, `\<newline>` continuation, an interactive continuation prompt `> ` (the four `shell_core` shells and `g_shell`, through one shared `shell_feed()`), and scripts run by name (`NAME.sh`, `run NAME.sh`, found on `/bin` → `/sd/bin` → `/sd/apps`, or by a path with a slash). `source FILE [ARGS]` passes arguments the same way. The completeness check (`shell_complete.h`) is pure and is the one place that decides whether a typed or loaded text is a whole command; the host suites are `test_shell_complete` and `test_shell_script` (the shipped `shell_cmds.c` built against a sandbox directory and stub children).
+
+Deviations from a desktop `sh`:
+
+- A script run by name leaves the functions it defined behind it, but the variables it set stay (the cheapest of the options weighed; no per-script variable table).
+- There is no word splitting except `"$@"` and `for` lists; `$VAR` is one word.
+- A quoted `case` pattern still globs.
+- A script cannot run in the background.
+- A function named like a built-in is refused; any other name shadows a bin of the same name.
+
+Bounds, all named macros:
+
+| Macro | Value | Where |
+| --- | --- | --- |
+| `SHELL_NEST_DEPTH_MAX` | 3 | `shell_wait.h`: levels open below the typed line, of every kind (functions, scripts, `$(...)`) |
+| `SHELL_NEST_SOURCE_MAX` | 1 | scripts by name count with `source` |
+| `SHELL_NEST_CAPTURE_MAX` | 2 | `$(...)` |
+| `SHELL_PIPE_LEVELS` | 1 + `SHELL_NEST_DEPTH_MAX` | per-level pipeline workspaces |
+| `SHELL_BLOCK_DEPTH_MAX` | 3 | `shell_complete.h`: control blocks nested inside one text |
+| `SHELL_FUNC_MAX` | 16 | `shell_script.h`: functions alive at once |
+| `SHELL_FUNC_BYTES_MAX` | 3072 | stored function bodies, summed |
+| `SHELL_POSITIONAL_MAX` | 9 | `$1`…`$9` |
+| `SHELL_PROMPT2` | `"> "` | `shell_complete.h` |
+
+Past a bound the shell prints `shell: nested too deep` (or the table-full / block-too-long line) and sets `$?` to 1 or 2; it never crashes.
+
+**Stack (LEG-37).** The interpreter is recursive, so the new levels share one budget and the engine is built to keep each level's frame small. A level's big buffers live on the heap: function and parameter frames, the statements of a script or body (an array of pointers, built per run), the `for` word list, the `$(...)` command and capture buffers (`subst_append`), an assignment's value (`run_assign`) and the redirection names of a pipeline (`pipe_ws_t`). `dispatch` is out of line so the builtins' locals do not sit under a recursion. A script is read through a 192 B stack chunk into a heap buffer. The `-fstack-usage` frames of the Xtensa `usb_shell` build (`cardputer-full`) on the deepest admissible path, with the three levels at their maximum (function, function, then a script by name: `SHELL_NEST_SOURCE_MAX` is 1) and every text nesting `SHELL_BLOCK_DEPTH_MAX` blocks:
+
+| Part | Frames (B) | Sum |
+| --- | --- | --- |
+| entry: `shell_run` 592 + `exec_line` 32 | | 624 |
+| typed line: `run_script` 80, `ctrl_exec` 80, 3 × (`ctrl_case` 48 + `ctrl_run_range` 32 + `ctrl_exec` 80), `run_stmt_str` 288, `run_andor` 32, `run_pipeline` 560, `dispatch` 48 | | 1568 |
+| function level 1: `call_func` 32 + the same 1568 | | 1600 |
+| function level 2: `call_func` 32 + the same 1568 | | 1600 |
+| script level: `run_app` 1008, `script_exec` 64, `script_run` 32 | | 1104 |
+| last text: the 640 + 288 + 32 of the blocks and `run_stmt_str`/`run_andor`, then `run_bg_stmt` 640, `run_app` 1008, `run_app_path` 352 | | 2960 |
+| **through `run_app_path`** | | **9456** |
+| the wait and write chain below it, ADR 059's estimate | | 1200 |
+| **total** | | **10656** |
+
+That leaves 608 B under `usb_shell`'s 11264 B, so no manifest `stack_size` changes (`test_shell_script01.py` holds the ceilings: `usb_shell` ≤ 12288, `telnet_shell` ≤ 12288, no shell grows by more than 1024 B). The sum comes from a longest-path search over the call graph (`-fcallgraph-info=su`) where the only back edges followed are the level edges (bounded by the three counters above) and the block edge (bounded per level by `SHELL_BLOCK_DEPTH_MAX`); a pipeline's streaming branch reaches its expansion only with plain words, so it never re-enters. The ADR 059 note that the interpreter's frames are the only ones on the stack still holds. The board check (high-water mark after the deepest path, `ps` `stack_used` under `stack_size` − 512) is in the SCRIPT-01 board-run row of `ROADMAP.md`.
+
+**RAM.** `shell_cmds.c` is resident app text on the CardPuter (no PSRAM): the usb_shell exec grew by 4.8 KB (14668 to 19436 B) and its data by 656 B (`.data` + `.bss` by 20 B), against ceilings of 5120, 768 and 64. The earlier roadmap line "no new resident RAM" was wrong for exactly that reason.
+
+
+## Addendum - SCRIPT-04 (background jobs, subshells, and the interpreter moves to `/bin/sh`, 2026-12-18)
+
+**Where it runs.** The interpreter of this ADR now lives in `/bin/sh` ([074](074-script-interpreter-is-a-bin.md)): a board with PSRAM runs the resident shells as line runners that hand `sh` any line with a keyword, `$(...)`, a group, a `.sh` word or a non-trailing `&`, and a board without PSRAM keeps this interpreter in the shell, unchanged, with no `sh` (ADR 074, revision 4). What follows is what `sh` does.
+
+**Features.** `cmd [| cmd]... &` (an external command or a pipeline of up to four) starts the shell's own spawned children as a **job**: `[N] pid` is printed at the prompt, `$!` is the last pid, `jobs` lists the table, `wait [%N|PID]` waits (127 for an unknown job), and a finished job is reported as `[N] Done|Exit S text` after the line that follows it. A foreground wait drains a job's relay too (`jobs_pump`), and `sh` waits for and reports every live job before it exits. `( list )` runs the list in a subshell: a frame with a variable journal, the functions it defines retired when it ends and the working directory restored, so nothing leaks out, `exit` leaves only the subshell and `$?` is the list's status. A script run by name is a subshell too. The splitter keeps a `( ... )` group in one statement (quote, comment and `case` pattern aware) and `shell_input_check` asks for more input until it closes. A statement-level `&` ends the statement and stays on it, so `a & b` is two statements; `a&b` stays one. Variables and the working directory a prompt line sets persist; its functions do not (one line).
+
+**Deviations.** `&` is refused (status 1) on in-shell constructs: a builtin, a function, a script, `( ... )`, a pipeline with a builtin stage. A subshell is not concurrent and is only the first stage of a pipeline. No `fg`, `bg` or `kill %N`. A job is a child of `sh` and stops with it; `run -b` stays the detached launch. `wait` is not interrupted by Ctrl-C in `sh`: the runner's Ctrl-C stops `sh` and its jobs.
+
+**Bounds.**
+
+| Macro | Value | Where |
+| --- | --- | --- |
+| `SHELL_JOBS_MAX` | 3 | `shell_jobs.h`: jobs alive at once |
+| `SHELL_JOB_TEXT_MAX` | 40 | `shell_jobs.h`: command text kept per job |
+| `SHELL_STREAM_MAX` | 4 | stages per pipeline; `SHELL_JOBS_MAX + SHELL_STREAM_MAX - 1` = 6 = `DUNEOS_CHILD_PER_PARENT` |
+| `SHELL_NEST_DEPTH_MAX` | 3 | a subshell takes one of the levels |
+
+The job table (`shell_jobs_t`) is heap-allocated while a job exists and freed when the last one is dropped. The stack and RAM figures are in ADR 074.

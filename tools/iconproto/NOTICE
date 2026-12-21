@@ -21,14 +21,11 @@ role aside). The MDI name used:
   apps/user/g_shell/icon.svg  console
   apps/user/gfx_demo/icon.svg  palette
   apps/user/i2cscope/icon.svg  serial-port
-  apps/user/ir_read/icon.svg  remote
-  apps/user/ir_remote/icon.svg  remote-tv
-  apps/user/nfc_read/icon.svg  nfc-search-variant
+  apps/user/infrared/icon.svg  led-on
   apps/user/radar/icon.svg  radar
   apps/user/settings/icon.svg  cog
   apps/user/snake/icon.svg  snake
-  apps/user/subghz_replay/icon.svg  broadcast
-  apps/user/subghz_scan/icon.svg  antenna
+  apps/user/subghz/icon.svg  access-point
   apps/user/tetris/icon.svg  toy-brick
   apps/user/tone/icon.svg  music-note
   apps/user/tvbgone/icon.svg  television-off

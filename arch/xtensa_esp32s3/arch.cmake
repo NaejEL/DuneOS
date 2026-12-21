@@ -26,10 +26,18 @@ list(APPEND DUNEOS_KERNEL_SRCS
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_uart.c"
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio.c"
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_time.c"
+    "${CMAKE_CURRENT_LIST_DIR}/hal/hal_random.c"  # getentropy: esp_fill_random behind hal_random.h
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_flash.c"  # VFS-NATIVE-01 S4 — the LittleFS block device
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_lwip_glue.c"  # VFS-NATIVE-01 S3 — lwIP's esp_vfs registration made empty (the --wrap below)
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_wifi.c"  # WiFi control-plane HAL: NVS, event loop, esp_wifi (the portable driver calls only hal_wifi.h)
 )
+
+# NET-RAM-03 calibration build only (DUNEOS_NET_RAM_PROBE): the heap region walk behind
+# duneos/hal_heap.h. A shipped image has neither this file nor the heap component reference.
+if(NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "" AND NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "0")
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_heap.c")
+    list(APPEND DUNEOS_KERNEL_REQUIRES heap)  # hal/hal_heap.c:8 — esp_heap_caps.h, heap_memory_layout.h
+endif()
 
 # References the kernel's link must send to this arch's __wrap_<name> (hal_lwip_glue.c).
 list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_vfs_lwip_sockets_register)
@@ -45,7 +53,7 @@ if(CONFIG_DUNEOS_DRV_LOGIC)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_logic.c")
 endif()
 
-if(CONFIG_DUNEOS_DRV_IR)
+if(CONFIG_DUNEOS_DRV_IR OR CONFIG_DUNEOS_DRV_SUBGHZ_RX)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_ir.c")
 endif()
 
@@ -61,6 +69,10 @@ if(CONFIG_DUNEOS_DRV_I2S)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_i2s.c")
 endif()
 
+if(CONFIG_DUNEOS_DRV_LEDSTRIP)
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_ledstrip.c")
+endif()
+
 if(CONFIG_DUNEOS_DRV_BACKLIGHT)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_pwm.c")
 endif()
@@ -69,7 +81,32 @@ endif()
 # transmit (with the blob-internal frame-check override that -zmuldefs allows)
 # only through these two files.
 if(CONFIG_DUNEOS_DRV_WIFI)
-    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/lwip_start_idf.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/lwip_start_idf.c"
+                                   "${CMAKE_CURRENT_LIST_DIR}/hal/hal_lwip_dhcps.c")  # WIFI-AP-01: ESP-IDF's dhcpserver behind hal_lwip.h
+
+    # Tracing build, no shipped profile: DUNEOS_WIFI_BLOB_TRACE=1 in the environment of the
+    # configure logs every NVS call and esp_event_post the WiFi stack makes (wifi_blob_trace.c).
+    # The environment is re-read on every configure and recorded in the cache, so a
+    # build directory that traced earlier says so instead of keeping it silently.
+    if(DEFINED ENV{DUNEOS_WIFI_BLOB_TRACE} AND NOT "$ENV{DUNEOS_WIFI_BLOB_TRACE}" STREQUAL "0")
+        set(_wifi_blob_trace ON)
+    else()
+        set(_wifi_blob_trace OFF)
+    endif()
+    if(NOT "${_wifi_blob_trace}" STREQUAL "${DUNEOS_WIFI_BLOB_TRACE_BUILT}")
+        message(STATUS "DUNEOS_WIFI_BLOB_TRACE: ${DUNEOS_WIFI_BLOB_TRACE_BUILT} -> ${_wifi_blob_trace}")
+    endif()
+    set(DUNEOS_WIFI_BLOB_TRACE_BUILT "${_wifi_blob_trace}" CACHE INTERNAL "WiFi blob tracing of the last configure")
+    if(_wifi_blob_trace)
+        message(WARNING "DUNEOS_WIFI_BLOB_TRACE: this is a tracing build, not a shipped image")
+        list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/wifi_blob_trace.c")
+        list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_event_post nvs_open nvs_close nvs_commit
+             nvs_erase_key nvs_erase_all
+             nvs_set_i8 nvs_set_u8 nvs_set_i16 nvs_set_u16 nvs_set_i32 nvs_set_u32
+             nvs_set_i64 nvs_set_u64 nvs_set_str nvs_set_blob
+             nvs_get_i8 nvs_get_u8 nvs_get_i16 nvs_get_u16 nvs_get_i32 nvs_get_u32
+             nvs_get_i64 nvs_get_u64 nvs_get_str nvs_get_blob)
+    endif()
 endif()
 
 if(CONFIG_DUNEOS_DRV_RAW80211)

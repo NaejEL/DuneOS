@@ -198,6 +198,8 @@ to reuse, against an interface already confined.
 share one API line) arrives with the first non-ESP-IDF target (Phase 29, or the host simulator), with a
 DuneOS `sys_arch` on the OSAL and the options record below as its configuration. Not before.
 
+See [ADR 078](078-third-party-stacks.md) for how the vendored lwIP and mbedTLS are pinned and tracked (`third_party/DEPENDENCIES.yaml`), and for the owner's 2026-12-20 order: vendored on the ESP-IDF targets first, never two copies in one image.
+
 **The seam, enforced by tests** (`tools/dbt/tests/`):
 
 - *Include confinement* (`test_lwip_confinement.py`). Only the socket bridge (`vfs/vfs_socket.c`), the
@@ -229,6 +231,9 @@ with. `sdkconfig.defaults` is their ESP-IDF realisation (`test_lwip_options.py` 
 | `CONFIG_LWIP_TCP_WND_DEFAULT` | `2880` | A 2-MSS receive window (ADR 030, WiFi frugal memory) |
 | `CONFIG_LWIP_TCP_SND_BUF_DEFAULT` | `2880` | The matching send buffer |
 | `CONFIG_LWIP_SO_RCVBUF` | `y` | `ioctl(FIONREAD)` counts the bytes queued on a TCP socket through the receive counter this option compiles in; without it lwIP answers the request with an error |
+| `CONFIG_LWIP_DHCPS` | `y` | The soft-AP's DHCP server (WIFI-AP-01); pinned so a changed default cannot remove it |
+| `CONFIG_LWIP_DHCPS_MAX_STATION_NUM` | `4` | The soft-AP serves at most four stations, the radio's `max_connection` |
+| `CONFIG_LWIP_DHCPS_REPORT_CLIENT_HOSTNAME` | `n` | Saves 64 B of RAM per lease; no DuneOS code reads a client's name |
 
 **Open, stated plainly.** Whether `esp_wifi_remote` / `esp_hosted` on the ESP32-P4 expose the raw-frame
 hooks N3's data path uses (`esp_wifi_internal_tx` and `reg_rxcb` behind `hal_wifi_tx_packet` and
@@ -294,3 +299,20 @@ ESP-IDF's TCP ISN hook, is the one-function seam `hal_lwip_start()` (`duneos/hal
 file under `arch/xtensa_esp32s3/hal/` is where the lwIP options of this addendum's seam stay confined. The header
 stays free of any `esp_*` type and every prototype returns `int` 0 / -errno. No ABI change.
 
+
+## Addendum — WiFi through a companion chip (PORT-P4-05)
+
+The Guition JC4880P443C has no radio on its ESP32-P4; an ESP32-C6 on the SDMMC controller's slot 1 carries it. `hal_wifi_hosted.c` implements `hal_wifi.h` over esp_hosted 2.11.7 and esp_wifi_remote 1.6.5 (pinned): control through the remote `esp_wifi_*` calls, frames through the weak `esp_wifi_internal_tx` / `esp_wifi_internal_reg_rxcb` hooks the remote component supplies, so lwIP stays ours and no esp_netif exists on the WiFi path. The driver, `wifi_netif.c` and the seam are unchanged. The controller is created once, by whoever asks first (the SD card or the companion), through a linker wrap on `sdmmc_host_init`.
+
+## Addendum — the soft-AP (WIFI-AP-01)
+
+The kernel can run an access point next to the station. `duneos_wifi_ap_start/stop/status/clients` (permission `NET`, ABI 12, additive) drive `drv_wifi.c`, whose AP state machine (down, busy, up) has one owner pid and is stopped by the supervisor when that slot is reaped. The driver, not the HAL, switches the radio to APSTA and back, so a backend that answers `-ENOTSUP` (the hosted ESP32-C6) is refused before any netif exists. `wifi_ap_netif.c` is a second static `struct netif` at 192.168.4.1/24 with no gateway; it is never the default netif. The DHCP server crosses a seam, `hal_lwip_dhcps_start/stop/lease` (`hal_lwip.h`), implemented over ESP-IDF's `dhcpserver` under `arch/xtensa_esp32s3/hal/` only and run on the TCP/IP thread; the pool is .2 to .9 and neither a router nor a DNS option is offered, so a phone keeps its mobile data.
+
+- `duneos_wifi_ap_status_t` is 76 bytes (`owner_pid` 0, `ssid` 4, `ip` 37, `netmask` 53, `up` 69, `open` 70, `channel` 71, `stations` 72, `reserved` 73) and `duneos_wifi_ap_client_t` is 22 (`mac` 0, `ip` 6); a host test freezes both.
+- The station keeps the default route. An address overlap between the station and 192.168.4.0/24 refuses the start with `-EADDRINUSE`; no router fallback is offered.
+- Bring-up needs 16 KiB of free internal RAM (`WIFI_AP_MIN_FREE_INTERNAL`), refusing with `-ENOMEM` before the radio is touched. The value is a placeholder until the board measurement.
+- WiFi credentials are kept in RAM (`esp_wifi_set_storage(WIFI_STORAGE_RAM)`) and the `wifi_config_t` copy is wiped after use; the passphrase is never logged.
+
+## Addendum — interfaces are a kernel layer (NET-CORE-01)
+
+Every link registers a named interface with one registry that owns its lwIP `struct netif`, address, flags, metric, DHCP server and default route; apps see it through Linux's interface ioctls on any socket, `getifaddrs` and the `NET_ADMIN` bit, all in [ADR 079](079-network-interfaces-netdev-layer.md) (ABI 13). A request to the TCP/IP thread is driver-owned and bounded, never on the caller's stack.

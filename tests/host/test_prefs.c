@@ -134,8 +134,11 @@ int open(const char *path, int flags, ...)
     return fd;
 }
 
+static size_t s_read_cap;   /* a read() above it is refused, as for a heap buffer */
+
 ssize_t read(int fd, void *buf, size_t n)
 {
+    if (s_read_cap && n > s_read_cap) { errno = EFAULT; return -1; }
     mfile_t *f = &s_files[s_fd[fd].slot];
     size_t left = f->len - s_fd[fd].pos;
     if (n > left) n = left;
@@ -531,9 +534,27 @@ static void test_without_data_nothing_happens(void)
     CHECK_INT(s_unlink_calls, 0);
 }
 
+static void test_reads_through_a_small_chunk(void)
+{
+    char out[64];
+    reset();
+    put(PREFS, "theme: dune\nother: y\n");
+    s_read_cap = 128;
+    CHECK_INT(duneos_pref_get("theme", out, sizeof out), 0);
+    CHECK_STR(out, "dune");
+    CHECK_INT(duneos_pref_set("theme", "nord"), 0);
+    CHECK_INT(duneos_pref_get("theme", out, sizeof out), 0);
+    CHECK_STR(out, "nord");
+    reset();
+    put_n(PREFS, 1025);
+    CHECK_INT(duneos_pref_get("theme", out, sizeof out), -EFBIG);
+    s_read_cap = 0;
+}
+
 int main(void)
 {
     test_get_basic();
+    test_reads_through_a_small_chunk();
     test_get_matching_is_exact();
     test_get_errors();
     test_value_bounds();

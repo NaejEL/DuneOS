@@ -27,6 +27,9 @@ Schema (validated by `dbt system check`):
       - snake
 
     init_sd: []                        # /sd/init.yaml content (often empty)
+
+    data_on_sd:                        # optional: apps_flash apps whose `data:` goes to
+      - i2cscope                       # /sd/share/<app>/ instead of the sysbin image
 """
 
 from __future__ import annotations
@@ -38,7 +41,8 @@ from .builddir import kernel_build_dir
 from .constants import DUNEOS_ROOT
 from .capabilities import load_board_yaml, unavailable
 from .capability_map import check_app, decode_perms, required_configs
-from .manifest import find_apps, load_manifest, validate_manifest
+from .manifest import (DataError, app_name_error, data_bytes, data_placement,
+                       find_apps, load_manifest, resolve_data, validate_manifest)
 from . import requires
 
 try:
@@ -51,7 +55,8 @@ PROFILES_DIR        = DUNEOS_ROOT / "profiles"
 ACTIVE_PROFILE_FILE = DUNEOS_ROOT / ".duneos_profile"
 
 REQUIRED_KEYS = {"name", "board"}
-OPTIONAL_KEYS = {"description", "apps_flash", "init_flash", "apps_sd", "init_sd"}
+OPTIONAL_KEYS = {"description", "apps_flash", "init_flash", "apps_sd", "init_sd",
+                 "data_on_sd"}
 
 
 # ---------------------------------------------------------------------------
@@ -95,7 +100,7 @@ def load_profile(name: str) -> dict:
             if isinstance(entry, dict) and entry.get("restart") is False:
                 entry["restart"] = "no"
     # Normalise list fields
-    for k in ("apps_flash", "apps_sd"):
+    for k in ("apps_flash", "apps_sd", "data_on_sd"):
         cfg.setdefault(k, [])
         if not isinstance(cfg[k], list):
             sys.exit(f"ERROR: profile '{name}': '{k}' must be a list")
@@ -103,6 +108,12 @@ def load_profile(name: str) -> dict:
         cfg.setdefault(k, [])
         if not isinstance(cfg[k], list):
             sys.exit(f"ERROR: profile '{name}': '{k}' must be a list")
+    if "network" in cfg:
+        from . import rambudget
+        try:
+            rambudget.network_decl({"name": name, "network": cfg["network"]})
+        except ValueError as exc:
+            sys.exit(f"ERROR: {exc}")
     return cfg
 
 
@@ -197,6 +208,39 @@ def _check_safe_init(profile_name: str, board: str, board_cfg: dict,
         return 1
     print(f"  · /init.yaml.safe starts {app}")
     return 0
+
+
+def _check_data(profile: dict, board_cfg: dict, app_map: dict[str, Path]) -> int:
+    """Errors in the `data:` declarations of the profile's apps and in `data_on_sd`.
+    Needs no built app."""
+    from . import board_facts
+    errors = 0
+    for app in dedup(list(profile.get("apps_flash", [])) + list(profile.get("apps_sd", []))):
+        why = app_name_error(app)
+        if why:
+            print(f"  ✗ profile '{profile['name']}': {why}")
+            errors += 1
+        if app not in app_map:
+            continue
+        try:
+            m = load_manifest(app_map[app])
+            resolve_data(app_map[app], m)
+        except DataError as exc:
+            print(f"  ✗ {exc}")
+            errors += 1
+        except SystemExit:
+            continue
+    on_sd = profile.get("data_on_sd", [])
+    if on_sd and not board_facts.has_sd(board_cfg.get("board", board_cfg)):
+        print(f"  ✗ profile '{profile['name']}': data_on_sd needs an SD card, but board "
+              f"'{profile['board']}' declares has_sd: false")
+        errors += 1
+    for app in on_sd:
+        if app not in profile.get("apps_flash", []):
+            print(f"  ✗ data_on_sd names '{app}', which is not in apps_flash "
+                  f"(an apps_sd app's data is on the SD already)")
+            errors += 1
+    return errors
 
 
 def recovery_path_error(profile: dict, board_cfg: dict | None = None) -> str | None:
@@ -324,6 +368,8 @@ def check_profile(profile: dict) -> int:
             warnings += 1
         warnings += requires.warn_unmet(m, board, board_cfg)
 
+    errors += _check_data(profile, board_cfg, app_map)
+
     errors += _check_safe_init(profile["name"], board, board_cfg, app_map)
 
     why = recovery_path_error(profile, board_cfg)
@@ -428,6 +474,25 @@ def copy_tree_to_card(stage: Path, sd) -> str | None:
         except DeployError as exc:
             return str(exc)
     return None
+
+
+def sweep_stale_data(stage: Path, sd, profile: dict, skip=()) -> list[str]:
+    """After the staged tree is on the card: remove the data files the deploy manifest
+    recorded for a profile app that the tree no longer carries. An app whose data this
+    profile puts in the sysbin loses its SD copy, which would shadow the flash one
+    (the SD is searched first). An app in `skip` (not deployed in this run) keeps its
+    recorded files. Returns the paths removed."""
+    from .sdtarget import DirTarget, Target
+    target = sd if isinstance(sd, Target) else DirTarget(Path(sd))
+    removed: list[str] = []
+    apps = dedup(list(profile.get("apps_flash", [])) + list(profile.get("apps_sd", [])))
+    for app in apps:
+        if app in skip:
+            continue
+        keep = {p.relative_to(stage).as_posix()
+                for p in (stage / "share" / app).rglob("*") if p.is_file()}
+        removed += target.sweep_app(app, keep)
+    return removed
 
 
 def parse_csv_int(text: str) -> int | None:
@@ -605,6 +670,35 @@ def _bar(used: int, total: int, width: int = 32) -> str:
     return f"[{bar}] {_fmt_kb(used)} / {_fmt_kb(total)} ({pct}%)"
 
 
+def data_sizes(profile: dict) -> list[tuple[str, int, str]]:
+    """[(app, data bytes, placement)] for every profile app that ships `data:`."""
+    app_map = _app_map()
+    out = []
+    for name in dedup(list(profile.get("apps_flash", [])) + list(profile.get("apps_sd", []))):
+        if name not in app_map:
+            continue
+        try:
+            manifest = load_manifest(app_map[name])
+            size = data_bytes(app_map[name], manifest)
+        except (DataError, SystemExit):
+            continue
+        place = data_placement(profile, name)
+        if size or manifest.get("data"):
+            out.append((name, size, place))
+    return out
+
+
+def report_data_sizes(profile: dict) -> None:
+    rows = data_sizes(profile)
+    if not rows:
+        return
+    print()
+    print("  data      per-app files under share/<app>/ (counted in the sysbin fit above "
+          "when placed there)")
+    for name, size, place in sorted(rows, key=lambda r: -r[1]):
+        print(f"              {name:<24}  {_fmt_kb(size)}  -> {place}")
+
+
 def report_sizes(profile: dict) -> int:
     """Print the size report for a profile. Returns non-zero if overflow detected."""
     info = compute_image_sizes(profile)
@@ -628,6 +722,8 @@ def report_sizes(profile: dict) -> int:
         print("            top apps:")
         for n, s in info["per_app_flash"][:5]:
             print(f"              {n:<24}  {_fmt_kb(s)}")
+
+    report_data_sizes(profile)
 
     # SD (informational only — depends on the actual SD card)
     print()

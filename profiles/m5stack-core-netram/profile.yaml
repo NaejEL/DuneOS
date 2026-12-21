@@ -1,0 +1,60 @@
+# DuneOS image profile — M5Stack Core (plain ESP32): 320x240 display, buttons A/B/C, UART shell.
+
+name: m5stack-core-netram
+board: m5stack-core
+ci_elect: false
+description: "M5Stack Core network measurement image — m5stack-core-default plus rm, ap_smoke and test_netmem"
+
+# Why a separate profile: the default ships neither ap_smoke nor test_netmem and the Core has no
+# SD card, so the NET-RAM measurements (tests/board/net_ram_*.yaml) have no way to load them. `bala`
+# is in apps_flash only, for the soft-AP remote measurement (`bala --remote`, which never switches the
+# motors on), never in init_flash; `rm` clears the files `wifi_daemon` publishes between measurements; bala_safe stays in
+# init_flash, identical to the default's, as the boot safety. `ci_elect: false` keeps it out of CI's
+# build_profiles election (it would win on app count and the default would no longer be built); it is still
+# checked and packed through check_profiles and pack_boards. Never flashed for daily use.
+
+apps_flash:
+  - uart_shell
+  - ls
+  - cat
+  - rm
+  - free
+  - klog
+  - ps
+  - reboot
+  - kill
+  - stop
+  - start
+  - services
+  - sd
+  - gpio
+  - i2c
+  - battery
+  - battery_daemon
+  - launcher
+  - settings
+  - splash
+  - gfx_demo
+  - snake
+  - tetris
+  - waves
+  - hello_world
+  - test_fb
+  - wifi_daemon
+  - iw
+  - ifconfig
+  - ping
+  - wifiscan
+  - bala
+  - bala_safe
+  - ap_smoke
+  - test_netmem
+
+init_flash:
+  - { path: /bin/uart_shell.dap, restart: always }
+  - { path: /bin/battery_daemon.dap, restart: always }
+  - { path: /bin/bala_safe.dap, restart: "no" }
+  - { path: /bin/launcher.dap, restart: always }
+
+apps_sd: []
+init_sd: []

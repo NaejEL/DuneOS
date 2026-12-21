@@ -5,6 +5,7 @@
 #include "../drivers/input/drv_input_priv.h"
 #include "../drivers/backlight/backlight.h"
 #include "../drivers/input/input_sources.h"
+#include "../drivers/led/ledtrig_input.h"
 #include "duneos/hal_time.h"
 #include "duneos/klog.h"
 #include "duneos/osal.h"
@@ -12,7 +13,10 @@
 
 #include <errno.h>
 
-#ifdef CONFIG_DUNEOS_DRV_FB
+/* The panel sleep command is the ST7789's; a MIPI-DSI panel is only darkened by its
+ * backlight until a DSI sleep path exists. */
+#if defined(CONFIG_DUNEOS_DRV_FB) && !defined(CONFIG_DUNEOS_DRV_FB_DSI)
+#define SCREEN_POWER_FB_PANEL 1
 #include "../drivers/display/drv_fb_st7789.h"
 #endif
 
@@ -21,7 +25,7 @@
  * call. The BL-only panel call is one backlight update (an LEDC write or a
  * pulse train); the fb path adds the full repaint through the SPI driver,
  * hence the larger stack there. */
-#ifdef CONFIG_DUNEOS_DRV_FB
+#ifdef SCREEN_POWER_FB_PANEL
 #define SCREEN_POWER_STACK_BYTES  3072u
 #else
 #define SCREEN_POWER_STACK_BYTES  2560u
@@ -41,7 +45,7 @@ static uint32_t now_ms(void)
 
 static void panel_off(void)
 {
-#ifdef CONFIG_DUNEOS_DRV_FB
+#ifdef SCREEN_POWER_FB_PANEL
     drv_fb_st7789_set_sleep(true);
 #else
     backlight_screen_off();
@@ -50,7 +54,7 @@ static void panel_off(void)
 
 static void panel_on(void)
 {
-#ifdef CONFIG_DUNEOS_DRV_FB
+#ifdef SCREEN_POWER_FB_PANEL
     drv_fb_st7789_set_sleep(false);
 #else
     backlight_screen_on();
@@ -83,6 +87,7 @@ static void screen_power_task(void *arg)
     (void)arg;
     for (;;) {
         osal_sem_take(s_wake_sem, SCREEN_POWER_TICK_MS);
+        ledtrig_input_kick_service();
 
         drv_input_state_lock();
         screen_idle_transition_t tr = SCREEN_IDLE_NO_CHANGE;
@@ -103,9 +108,11 @@ static void screen_power_task(void *arg)
 
         if (tr == SCREEN_IDLE_TO_OFF) {
             panel_off();
+            ledtrig_input_screen_off();
             klog_i(TAG, "screen off");
         } else if (tr == SCREEN_IDLE_TO_ON) {
             panel_on();
+            ledtrig_input_screen_on();
             klog_i(TAG, "screen on");
         }
         input_sources_step(tr, line_active);
@@ -158,6 +165,11 @@ bool screen_power_kick(bool from_isr)
     }
     osal_sem_give(s_wake_sem);
     return false;
+}
+
+bool screen_power_is_off(void)
+{
+    return s_idle.state == SCREEN_IDLE_OFF;
 }
 
 int screen_power_get_timeout(uint32_t *seconds)
