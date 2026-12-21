@@ -55,6 +55,8 @@ int bala_remote_urls(const bala_net_addr_t *addrs, int n, uint16_t port, const c
 }
 
 /* v with `dec` decimals, rounded away from zero, as text; |v| is held to 99999. */
+enum { FIXED_SZ = 24 };
+
 static void fixed(char *b, float v, int dec)
 {
     if (v != v) v = 0.0f;
@@ -63,13 +65,13 @@ static void fixed(char *b, float v, int dec)
     int scale = dec == 2 ? 100 : 10;
     long c = (long)(v * (float)scale + (v >= 0.0f ? 0.5f : -0.5f));
     long a = c < 0 ? -c : c;
-    snprintf(b, 16, "%s%ld.%0*ld", c < 0 ? "-" : "", a / scale, dec, a % scale);
+    snprintf(b, FIXED_SZ, "%s%ld.%0*ld", c < 0 ? "-" : "", a / scale, dec, a % scale);
 }
 
 int bala_remote_status_json(const bala_remote_status_t *st, bool drv, uint32_t seq, char *out,
                             size_t outsz)
 {
-    char tilt[16], trim[16], head[16], spd[16], trn[16], bat[8];
+    char tilt[FIXED_SZ], trim[FIXED_SZ], head[FIXED_SZ], spd[FIXED_SZ], trn[FIXED_SZ], bat[8];
     fixed(tilt, st->tilt, 1);
     fixed(trim, st->trim, 1);
     fixed(head, st->heading, 1);
