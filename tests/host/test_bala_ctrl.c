@@ -645,6 +645,20 @@ static void test_keys_menu_navigation(void)
     CHECK_INT(bala_keys_map(BALA_SCREEN_MENU, false, false, INPUT_INTENT_BACK), BALA_ACT_MENU_CLOSE);
 }
 
+/* The "Remote: on/off" menu item (BALA_M_REMOTE) is chosen like any other: the map hands the
+ * selection to the menu in every state, balancing and motors on included, and the one thing
+ * BACK does with the motors on is the stop, never a menu selection. */
+static void test_keys_remote_menu_item_is_a_plain_selection(void)
+{
+    static const bool states[4][2] = { { false, false }, { true, false }, { true, true }, { false, true } };
+    for (int i = 0; i < 4; i++) {
+        CHECK_INT(bala_keys_map(BALA_SCREEN_MENU, states[i][0], states[i][1], INPUT_INTENT_VALIDATE),
+                  BALA_ACT_MENU_SELECT);
+        CHECK_INT(bala_keys_map(BALA_SCREEN_MENU, states[i][0], states[i][1], INPUT_INTENT_NEXT),
+                  BALA_ACT_MENU_NEXT);
+    }
+}
+
 static void test_keys_back_is_the_stop(void)
 {
     static const bala_screen_t screens[] = { BALA_SCREEN_MAIN, BALA_SCREEN_MENU,
@@ -705,6 +719,7 @@ int main(void)
     test_tilt_paths_are_identity_at_5hz();
     test_keys_trim_only_while_balancing();
     test_keys_menu_navigation();
+    test_keys_remote_menu_item_is_a_plain_selection();
     test_keys_back_is_the_stop();
     test_keys_confirm_needs_validate_and_nothing_else();
     test_names();

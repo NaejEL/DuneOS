@@ -758,9 +758,10 @@ def test_the_tracked_capacity_files_load_and_keep_their_measured_values(tmp_path
     assert sta["m5stack-cardputer"]["internal_largest_after"]["value"] == 31744
     assert sta["lilygo-t-embed-cc1101"]["internal_bytes"]["value"] == 51164
     assert sta["lilygo-t-embed-cc1101"]["internal_largest_after"]["value"] == 53248
-    for board in ("m5stack-cardputer", "lilygo-t-embed-cc1101", "guition-jc4880p443c"):
+    assert sta["m5stack-core"]["internal_bytes"]["value"] == 57544
+    assert sta["m5stack-core"]["internal_largest_after"]["value"] == 16384
+    for board in ("m5stack-cardputer", "lilygo-t-embed-cc1101", "guition-jc4880p443c", "m5stack-core"):
         assert sta[board]["internal_bytes"]["source"] == "measured"
-    assert sta["m5stack-core"]["internal_bytes"]["source"] == "estimate"
     assert caps["m5stack-core"]["psram"] == 0
 
 
@@ -782,7 +783,8 @@ def test_load_profile_accepts_the_network_key(tmp_path, monkeypatch):
                          "network: {modes: [sta, ap, apsta, eth], tcp_connections: 2, sockets: 4, "
                          "ap_stations: 1}\n")
     assert rambudget.network_decl(prof) == {
-        "modes": ["sta", "ap", "apsta", "eth"], "tcp_connections": 2, "sockets": 4, "ap_stations": 1}
+        "modes": ["sta", "ap", "apsta", "eth"], "tcp_connections": 2, "sockets": 4, "ap_stations": 1,
+        "with": []}
 
 
 @pytest.mark.parametrize("decl, named", [
@@ -801,7 +803,7 @@ def test_load_profile_refuses_a_bad_network_key_by_name(tmp_path, monkeypatch, d
 
 def test_a_profile_without_a_network_key_declares_nothing():
     assert rambudget.network_decl(profile(["a"])) == {
-        "modes": [], "tcp_connections": 0, "sockets": 0, "ap_stations": 0}
+        "modes": [], "tcp_connections": 0, "sockets": 0, "ap_stations": 0, "with": []}
 
 
 def test_modes_are_inferred_from_what_the_profile_ships():

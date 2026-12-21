@@ -429,6 +429,27 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
 Chip libraries come from §6bis: 6bis.1 (CC1101) first, then 6bis.2 to 6bis.5. Each adds its
 capability token to `tools/dbt/capabilities.py`, which REQ-01 checks against.
 
+### Robots
+
+- [ ] **bala** (M5Stack Core + M5Bala base): the balancing app (BALA-01, delivered), the status bars (LED-02, delivered, the owner's visual check open), the web remote (BALA-02, verified, PR open).
+- [ ] **Spider robot** (owner, 2026-12-20): an 8-servo quadruped that came on a NodeMCU ESP8266. The owner chose to move it to an ESP32-S3 DevKitC on an adapter PCB of their own, not to port DuneOS to the ESP8266. The ESP8266 is a poor target: call0 ABI, about 80 KB of DRAM, DRAM not executable, about 32 KB of IRAM. No spec yet. In order:
+  1. A PWM HAL written on the LEDC low-level layer (`ledc_ll`), not on the ESP-IDF driver (Phase 35). Today's `hal_pwm.h` has one channel, for the backlight.
+  2. A `/dev/pwm` node, eight or more channels, with a duty and period ioctl.
+  3. A servo library in the SDK (pulse width to angle, per-servo trim and limits).
+  4. A gait library in the SDK (leg kinematics, walk, turn, stand).
+  5. Its `board.yaml` once the owner's PCB pinout exists.
+
+### Acquisition and instruments (owner, 2026-12-21)
+
+The kernel and SDK should serve many kinds of projects, measurement included. Today the only instrument is i2cscope, on `/dev/logic0` ([ADR 020](../../docs/adr/020-logic-capture-device.md)). waves opens `.vcd` (the `opens:` association of [ADR 026](../../docs/adr/026-file-type-associations.md)). No spec yet. In order:
+
+1. **ADC acquisition done properly.** A sampled `/dev/adc*` node, with a sample rate, a channel list, buffered DMA capture through the HAL on the LL layer (Phase 35), timestamps and calibration in volts. An app can then log or display an analog channel. Today the ADC only serves the battery reading.
+2. **A real logic analyser.** `/dev/logic0` grows from i2cscope's sniffer into a general capture node: several channels, sample-rate selection, triggers (edge, pattern), a pre-trigger buffer, and capture through the LL peripherals (RMT/PARLIO/I2S/DMA, depending on the chip). The SDK gets protocol decoders: I2C (already in `sdk/proto`), SPI, UART, 1-Wire, CAN.
+3. **Recordings in sigrok's `.sr` format.** A zip of the metadata and the logic and analog sample chunks, written by the capture apps on the SD, so PulseView opens them. waves opens `.sr` beside `.vcd`.
+4. **The board as a USB instrument**, once DuneOS owns its USB stack (Phase 35). An app makes the board enumerate as a logic analyser that sigrok drives (a fx2lafw- or SUMP-compatible protocol), or as a CAN adapter in the socketCAN/candleLight (gs_usb) or Cyphal/canard style.
+   - On the Espressif boards this is a nice-to-have.
+   - It matters on the Atmel/SAM and STM32 boards of the later ports, where the chip has the USB device and CAN peripherals and no radio.
+
 ### App families
 
 | Family | Boards | Board capability (`board.yaml`) | Prerequisite |

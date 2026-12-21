@@ -134,7 +134,7 @@ and `osal_pthread.c` (the host build used by the C test suites). The core
 `freertos/*.h` nor `esp_heap_caps.h`. The WiFi driver (`drv_wifi.c`,
 `wifi_netif.c`, `drv_raw80211.c`) includes no ESP-IDF header either: it reaches the
 radio through `hal_wifi.h`, the lwIP start through `hal_lwip.h` and memory through
-the OSAL, so it also builds and runs on the host. FreeRTOS stays the scheduler on every target that has it.
+the OSAL, so it also builds and runs on the host. FreeRTOS is the scheduler today; the OSAL is the boundary that lets DuneOS replace it with its own small scheduler later.
 See [ADR 050](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/050-osal-boundary.md).
 
 ### The OSAL contract and its conformance suite

@@ -18,8 +18,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "bala_cmd.h"
 #include "bala_ctrl.h"
 #include "bala_gains.h"
+#include "bala_remote.h"
 #include "tassert.h"
 
 #define PI_D   3.14159265358979
@@ -117,7 +119,7 @@ static void plant_step(sim_t *s, double dt)
 }
 
 typedef enum {
-    SC_STAND, SC_KICK, SC_TRIM, SC_SPEED, SC_TURN, SC_HELD, SC_LIFT, SC_DROPOUT
+    SC_STAND, SC_KICK, SC_TRIM, SC_SPEED, SC_TURN, SC_HELD, SC_LIFT, SC_DROPOUT, SC_REMOTE
 } scn_kind_t;
 
 typedef struct {
@@ -148,6 +150,11 @@ typedef struct {
     bool   out_nonzero_in_fault;
     long   fault_steps;
     double settle_s;                 /* last time |lean| exceeded 1 deg */
+    bool   left_run;                 /* the mode was not RUN at some step after the release */
+    double v_after_silence;
+    double v_after_release;          /* S5: 3 s after the speed command is let go */
+    bool   enabled_kept;             /* the motors-enabled flag was never changed by the remote's traffic */
+    bool   drove;                    /* the controller put out a command while the remote was driving */
 } res_t;
 
 static scn_t base_scn(scn_kind_t k, double lean0, double secs)
@@ -163,7 +170,7 @@ static scn_t base_scn(scn_kind_t k, double lean0, double secs)
     return s;
 }
 
-static void read_sensors(sim_t *s, bala_ctrl_t *c, bala_ctrl_in_t *in, bool ok)
+static void read_sensors(sim_t *s, bala_ctrl_t *c, bala_ctrl_in_t *in, bool ok, bool enabled)
 {
     double asig = 0.10, gsig = 0.0026;
     float acc[3], gyr[3];
@@ -181,7 +188,7 @@ static void read_sensors(sim_t *s, bala_ctrl_t *c, bala_ctrl_in_t *in, bool ok)
     in->dt = (float)T_CTL;
     in->i2c_ok = ok;
     in->calibrated = true;
-    in->motors_enabled = true;
+    in->motors_enabled = enabled;
 }
 
 static void apply(sim_t *s, const bala_ctrl_out_t *o)
@@ -190,8 +197,47 @@ static void apply(sim_t *s, const bala_ctrl_out_t *o)
     s->u_r = o->m1 / 255.0;
 }
 
+/* The remote of S10: the shipped handlers, posting into the shipped arbitration. */
+typedef struct {
+    uint32_t   now_ms;
+    bala_cmd_t cmd;
+    bool       motors_enabled;   /* the person at the device; no op of the remote reaches it */
+} rem_glue_t;
+
+static uint32_t rg_now(void *c) { return ((rem_glue_t *)c)->now_ms; }
+static int rg_listen(void *c, uint16_t p) { (void)c; (void)p; return 0; }
+static void rg_unlisten(void *c) { (void)c; }
+static int rg_addrs(void *c, bala_net_addr_t *o, int m) { (void)c; (void)o; (void)m; return 0; }
+static int rg_entropy(void *c, uint8_t *b, size_t n)
+{
+    (void)c;
+    for (size_t i = 0; i < n; i++) b[i] = (uint8_t)(i + 1);
+    return 0;
+}
+static void rg_post(void *c, float s, float t)
+{
+    rem_glue_t *g = c;
+    bala_cmd_post(&g->cmd, BALA_SRC_REMOTE, s, t, g->now_ms);
+}
+static void rg_trick(void *c, bala_trick_id_t id) { (void)c; (void)id; }
+static void rg_line(void *c, const char *l) { (void)c; (void)l; }
+
 static void run(const scn_t *sc, res_t *res)
 {
+    rem_glue_t rg;
+    memset(&rg, 0, sizeof(rg));
+    bala_cmd_init(&rg.cmd, BALA_CMD_TIMEOUT_MS);
+    rg.motors_enabled = true;
+    bala_remote_ops_t rops = {
+        .ctx = &rg, .now_ms = rg_now, .listen = rg_listen, .unlisten = rg_unlisten,
+        .addrs = rg_addrs, .entropy = rg_entropy, .post = rg_post, .trick = rg_trick,
+        .log = rg_line, .out = rg_line,
+    };
+    bala_remote_t remote;
+    bala_remote_init(&remote, &rops, 8080);
+    bala_remote_switch(&remote, true, "");
+    long post_n = 0;
+
     sim_t s;
     memset(&s, 0, sizeof(s));
     memset(res, 0, sizeof(*res));
@@ -236,11 +282,36 @@ static void run(const scn_t *sc, res_t *res)
 
         bool ok = true;
         if (sc->kind == SC_DROPOUT && released && ts >= 2.0 && ts < 2.0 + 3 * T_CTL - 1e-9) ok = false;
-        read_sensors(&s, &c, &in, ok);
+        read_sensors(&s, &c, &in, ok, rg.motors_enabled);
         in.speed = in.turn = 0.0f;
         if (sc->kind == SC_SPEED && released) {
             if (ts >= 3.0 && ts < 8.0) in.speed = 0.5f;
             if (ts >= 8.0 && !cmd_released) { cmd_released = true; res->pos_at_release = s.x; }
+        }
+
+        if (sc->kind == SC_REMOTE) {
+            rg.now_ms = (uint32_t)(k * 10);
+            if (released && ts >= 0.0 && ts < 3.0 - 1e-9 && ((long)llround(ts / T_CTL)) % 10 == 0) {
+                char q[96];
+                snprintf(q, sizeof(q), "k=%s&s=0.5&t=0&q=%ld&c=sim", drive_remote_token(&remote.dr),
+                         ++post_n);
+                httpd_request_t rq;
+                httpd_request_init(&rq);
+                rq.query = q;
+                httpd_response_t rs;
+                memset(&rs, 0, sizeof(rs));
+                bala_remote_h_cmd(&rq, &rs, &remote);
+
+                memset(&rs, 0, sizeof(rs));
+                bala_remote_h_status(&rq, &rs, &remote);
+                memset(&rs, 0, sizeof(rs));
+                bala_remote_h_actions(&rq, &rs, &remote);
+            }
+            float sp, tn;
+            bala_cmd_step(&rg.cmd, rg.now_ms, (float)T_CTL, &sp, &tn);
+            in.speed = sp;
+            in.turn = tn;
+            if (released && c.mode != BALA_RUN) res->left_run = true;
         }
 
         if (sc->kind == SC_TURN && released && ts >= 3.0 && ts < 3.0 + T_CTL / 2) {
@@ -249,6 +320,8 @@ static void run(const scn_t *sc, res_t *res)
         }
 
         bala_ctrl_step(&c, &in, &out);
+        if (sc->kind == SC_REMOTE && released && ts >= 0.0 && ts < 3.0 && (out.m0 != 0 || out.m1 != 0))
+            res->drove = true;
         double ul_prev = s.u_l, ur_prev = s.u_r;
         (void)ul_prev; (void)ur_prev;
 
@@ -325,6 +398,9 @@ static void run(const scn_t *sc, res_t *res)
         if (cmd_released && fabs(s.x - res->pos_at_release) > res->max_pos_after_release)
             res->max_pos_after_release = fabs(s.x - res->pos_at_release);
         if (sc->kind == SC_SPEED && ts >= 6.0 && ts < 6.0 + T_CTL / 2) res->v_at_check = s.v;
+        if (sc->kind == SC_REMOTE && ts >= 5.9 && ts < 5.9 + T_CTL / 2) res->v_after_silence = s.v;
+        if (sc->kind == SC_SPEED && ts >= 11.0 && ts < 11.0 + T_CTL / 2) res->v_after_release = s.v;
+        if (sc->kind == SC_REMOTE && ts >= 2.5 && ts < 2.5 + T_CTL / 2) res->v_at_check = s.v;
         if (sc->kind == SC_TURN && fabs(lean_deg) > res->max_lean_turn) res->max_lean_turn = fabs(lean_deg);
         if (c.mode == BALA_FALLEN || fabs(lean_deg) > 60.0) res->fell = true;
         if (c.mode == BALA_FAULT) {
@@ -339,6 +415,8 @@ static void run(const scn_t *sc, res_t *res)
     res->final_v = s.v;
     res->final_lean = s.th * 180.0 / PI_D;
     res->trim_learned_deg = bala_ctrl_trim_learned_deg(&c);
+    bala_remote_shutdown(&remote, "end");
+    res->enabled_kept = rg.motors_enabled;
     res->est_err_rms_deg = err_n ? sqrt(err2 / (double)err_n) * 180.0 / PI_D : 0.0;
     res->heading_deg = s.psi * 180.0 / PI_D;
     res->est_heading_deg = c.est.heading * 180.0 / PI_D;
@@ -440,7 +518,7 @@ static void test_s5_speed(void)
     res_t r;
     run(&sc, &r);
     double want = 0.5 * 0.4;
-    printf("S5: v at 3 s of command=%.4f (want %.3f) travel after release=%.3f fell=%d\n",
+    printf("S5: max lean=%.3f v at 3 s of command=%.4f (want %.3f) travel after release=%.3f fell=%d\n", r.max_abs_lean,
            r.v_at_check, want, r.max_pos_after_release, r.fell);
     CHECK(r.armed && !r.fell && !r.faulted);
     CHECK(fabs(r.v_at_check - want) <= 0.1 * want);
@@ -487,6 +565,28 @@ static void test_s9_dropout_faults(void)
     CHECK(r.armed && r.faulted);
     CHECK(r.fault_steps > 100);
     CHECK(!r.out_nonzero_in_fault);
+}
+
+static void test_s10_remote_goes_silent(void)
+{
+    scn_t sc = base_scn(SC_REMOTE, 0.0, 10.0);
+    res_t r;
+    run(&sc, &r);
+    scn_t local = base_scn(SC_SPEED, 0.0, 14.0);
+    res_t l;
+    run(&local, &l);
+    double want = 0.5 * 0.4;
+    printf("S10: v at 2.5 s=%.4f, v 3 s after the last post=%.4f (local release: %.4f), max lean=%.3f (local release: %.3f) fell=%d fault=%d\n",
+           r.v_at_check, r.v_after_silence, l.v_after_release, r.max_abs_lean, l.max_abs_lean, r.fell, r.faulted);
+    CHECK(r.armed && !r.fell && !r.faulted && !r.left_run);
+    CHECK(r.drove);
+    CHECK(r.enabled_kept);
+    /* The controller is out of scope: a silent remote must stop the robot exactly as a released
+     * key does, so every bound is referenced to S5, the same stop commanded locally. */
+    CHECK(r.max_abs_lean <= l.max_abs_lean + 0.5);
+    CHECK(fabs(r.v_at_check - want) <= 0.1 * want);
+    CHECK(fabs(r.v_after_silence) <= 0.12 * want);
+    CHECK(fabs(r.v_after_silence) <= fabs(l.v_after_release) + 0.01);
 }
 
 static void test_s3_estimators(void)
@@ -551,6 +651,7 @@ int main(void)
     test_s7_never_arms_from_45();
     test_s8_lifted_faults();
     test_s9_dropout_faults();
+    test_s10_remote_goes_silent();
     test_s3_estimators();
     return t_report("test_bala_sim");
 }

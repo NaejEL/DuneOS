@@ -153,3 +153,6 @@ board:
         - { name: right, start: 5, len: 5, reverse: true }
 
   wifi: true
+  # Measured here: first driver init 30268 B + lwIP start 4036 B + 8192 B margin
+  # (ram_budget.yaml reclaim.wifi_preflight_watermark).
+  wifi_min_free_internal: 42496

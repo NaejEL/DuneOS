@@ -74,6 +74,38 @@ still, and one at a time; otherwise the screen says why it was refused. A turn f
 smooth speed profile and ends on the measured heading. A fall, a fault, disabling the
 motors or a manual turn aborts it.
 
+## Drive from a phone or a PC
+
+`bala --remote` (or the **Remote: off** entry of the menu) serves a control page on the robot's own
+network address, whatever network the board is on. It never joins or creates a network:
+put the phone or PC on the network the board is already on (start WiFi first, for example
+`run -b wifi_daemon` and `iw join <ssid>`, or let the board host its own).
+
+1. Start the remote. The screen shows a line like `http://192.168.1.23/?k=7QXM2P4Z`, and the
+   same line is printed once on the console. `--port <n>` serves on another port; the URL
+   then carries `:<n>`.
+2. Open that URL on the phone or PC. The page has a drive pad, a stop button, the tricks
+   (turn right or left 90 or 180 degrees, spin, a step forward or back) and the robot's tilt,
+   mode and battery.
+3. Hold the pad to drive; release it and the robot stops. **Stop** stops at once.
+
+What happens when the link goes away: the robot stands still and keeps balancing. Every
+request the page sends is also a heartbeat, so closing the tab, locking the phone or
+leaving the network stops the command within 0.3 s.
+
+- **The motors are enabled on the robot only.** The page has no button for it and no
+  remote command can do it; the remote only sends speed, turn and tricks.
+- The token in the URL is new each time the remote starts. Anyone who has the URL can drive
+  while the remote is on, so keep it to yourself and turn the remote off when you are done.
+- One person drives at a time. A second browser is told "another client is driving" until
+  the first has been silent for 2 s.
+- Five wrong tokens in 10 s lock every client out for 10 s, the right token included.
+- The remote shares the robot's memory with the network stack. Without enough free memory the
+  row says why (for example `remote: ENOMEM`) and the robot is unaffected.
+
+The remote can also be tried without a browser: `test_bala_remote --host <addr> --token <t>
+--pattern status|drive|badtoken|second` on another DuneOS board prints the answers and latency it saw.
+
 ## Stopping
 
 `stop bala`, `kill bala` and Ctrl-C all zero the motors before the app ends, and so does

@@ -45,12 +45,18 @@ caps=`), which is how the rows are filled; a shipped image carries neither the l
 
 On this board the klog ring is kept in RTC SLOW memory, as on the ESP32-S3: 7680 B there instead of 16 KiB of
 DRAM, and it survives a warm reset. WiFi needs about 36 KB of free internal RAM at its first bring-up
-(31936 B for the driver and 4016 B for lwIP's start, measured on the CardPuter). The driver's free-RAM floor is
-a figure per board: the CardPuter declares 44144 B (that measurement plus an 8 KiB margin), and a board with
-no measurement of its own, the M5 included, keeps 56320 B until one is made. Below its floor, or below a
-16 KiB largest block, the driver refuses to start. The
-target for the M5 is 96 KiB free at idle (boot set and launcher, no WiFi) and, with the station associated and
-`wifi_daemon` resident, at least 33792 B free with a 16 KiB largest block.
+(31936 B for the driver and 4016 B for lwIP's start on the CardPuter, 30268 B and 4036 B on the M5). The
+driver's free-RAM floor is a figure per board: the CardPuter declares 44144 B and the M5 42496 B (each its
+measurement plus an 8 KiB margin), and a board with no measurement of its own keeps 56320 B until one is
+made. Below its floor, or below a 16 KiB largest block, the driver refuses to start.
+
+On the M5 with `m5stack-core-default`, the boot set and the launcher leave about 79 KB free with a 46 KiB
+largest block. The station starts beside them and holds its link, leaving about 21 KB free and a 16 KiB
+largest block once associated with `wifi_daemon` resident. That is short of the target (96 KiB free at idle,
+33792 B with the station associated), and it shows: a sustained TCP send stalls, a game cannot load beside
+the station, a soft-AP next to `wifi_daemon` leaves too little to start another command, and after a stop
+that followed a soft-AP the largest block is below 16 KiB, so the radio does not start again until the next
+boot. `ap_smoke` alone as a soft-AP leaves about 26 KB, enough to serve a station.
 
 ## What WiFi returns when it stops
 

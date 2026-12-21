@@ -102,13 +102,18 @@
  *     so an app that only lists interfaces (ifconfig) loads there and finds
  *     none; with the network layer it is unchanged. Additive and
  *     backward-compatible: apps declaring <=13 still load.
+ * v15: adds the exported symbol `getentropy` (no permission bit): up to 256
+ *     random bytes from the platform's hardware generator (duneos/hal_random.h)
+ *     into a buffer the app may write; -1 with EINVAL above 256 bytes, with
+ *     EFAULT for a bad buffer. Additive and backward-compatible: apps declaring
+ *     <=14 still load.
  *
  * DUNEOS_VERSION_STRING is the only place the release version is written
  * (`dbt release` reads it here). Its minor number equals DUNEOS_ABI_VERSION;
  * the patch counts releases with no ABI change.
  */
-#define DUNEOS_ABI_VERSION      14
-#define DUNEOS_VERSION_STRING   "0.14.0"
+#define DUNEOS_ABI_VERSION      15
+#define DUNEOS_VERSION_STRING   "0.15.0"
 
 /* ELF section name where the app embeds its manifest JSON */
 #define DUNEOS_MANIFEST_SECTION ".duneos_manifest"

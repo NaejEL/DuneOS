@@ -30,3 +30,9 @@ bool bala_cli_is_probe(int argc, char **argv);
 /* Runs the probe: 0 on success, 2 for a bad argument, 1 when a sensor is missing. */
 int bala_cli_probe(const bala_hw_ops_t *hw, const bala_frame_t *frame, int argc, char **argv,
                    bala_out_fn out, void *octx);
+
+/* `bala --remote [--port <n>]`: serve the web remote from launch. Returns 1 for no argument
+ * at all (*remote and *port are left alone), 0 for exactly the two forms above (*remote
+ * true, *port set when given, 1..65535), -EINVAL for anything else, `--port` without
+ * `--remote` included. There is no argument that enables the motors. */
+int bala_cli_remote_args(int argc, char **argv, bool *remote, int *port);

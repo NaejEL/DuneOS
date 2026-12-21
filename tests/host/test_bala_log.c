@@ -82,6 +82,38 @@ static void test_line_counters_saturate(void)
     CHECK(strstr(b, "overruns=99999") != NULL);
 }
 
+static void test_line_carries_the_remote_fields_at_a_fixed_width(void)
+{
+    static const char *const names[4] = { "remote=off  ", "remote=wait ", "remote=on   ", "remote=drive" };
+    char first[BALA_LOG_LINE_MAX];
+    int width = -1;
+    for (int code = 0; code < 4; code++) {
+        char b[BALA_LOG_LINE_MAX];
+        bala_snap_t s = sample(1.25f);
+        s.remote = (uint8_t)code;
+        s.rcmd = 7;
+        s.rrej = 12;
+        int n = bala_log_line(&s, b, sizeof(b));
+        CHECK(n > 0);
+        CHECK(strstr(b, names[code]) != NULL);
+        CHECK(strstr(b, "rcmd=00007") != NULL);
+        CHECK(strstr(b, "rrej=00012") != NULL);
+        if (width < 0) {
+            width = n;
+            memcpy(first, b, sizeof(first));
+        }
+        CHECK_INT(n, width);
+    }
+    bala_snap_t big = sample(1.25f);
+    big.remote = 3;
+    big.rcmd = 4000000000u;
+    big.rrej = 4000000000u;
+    char b[BALA_LOG_LINE_MAX];
+    CHECK_INT(bala_log_line(&big, b, sizeof(b)), width);
+    CHECK(strstr(b, "rcmd=99999") != NULL);
+    CHECK(strstr(b, "rrej=99999") != NULL);
+}
+
 static void test_line_too_small(void)
 {
     char b[20];
@@ -187,6 +219,7 @@ int main(void)
     test_line_is_fixed_width();
     test_line_stays_fixed_width_for_huge_values();
     test_line_counters_saturate();
+    test_line_carries_the_remote_fields_at_a_fixed_width();
     test_line_too_small();
     test_recorder_fixed_memory();
     test_recorder_keeps_the_last_samples();

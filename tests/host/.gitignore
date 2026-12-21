@@ -267,3 +267,11 @@ test_share_path
 test_share_path.o
 test_pinmux
 test_drv_i2c_ungrouped
+test_bala_remote
+test_bala_remote_client
+test_bala_remote_addrs
+test_drive_remote
+test_getentropy
+test_httpc
+test_httpd_sock
+test_bala_led_remote

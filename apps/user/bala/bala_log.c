@@ -36,11 +36,15 @@ int bala_log_line(const bala_snap_t *s, char *buf, size_t n)
     fx2(orr, sizeof(orr), s->out_r, 1);
     int w = snprintf(buf, n,
                      "mode=%-7s motors=%-3s tilt=%s trim=%s heading=%s pos_m=%s vel=%s out_l=%s "
-                     "out_r=%s dt_max_us=%05u overruns=%05u i2c_err=%05u calib=%s led=%-7s\n",
+                     "out_r=%s dt_max_us=%05u overruns=%05u i2c_err=%05u "
+                     "remote=%-5s rcmd=%05u rrej=%05u calib=%s led=%-7s\n",
                      bala_mode_name(s->mode), s->motors_on ? "on" : "off", tilt, trim, head, pos, vel,
                      ol, orr, (unsigned)(s->dt_max_us > 99999 ? 99999 : s->dt_max_us),
                      (unsigned)(s->overruns > 99999 ? 99999 : s->overruns),
-                     (unsigned)(s->i2c_err > 99999 ? 99999 : s->i2c_err), s->calibrated ? "ok" : "no",
+                     (unsigned)(s->i2c_err > 99999 ? 99999 : s->i2c_err),
+                     s->remote == 3 ? "drive" : s->remote == 2 ? "on" : s->remote == 1 ? "wait" : "off",
+                     (unsigned)(s->rcmd > 99999 ? 99999 : s->rcmd),
+                     (unsigned)(s->rrej > 99999 ? 99999 : s->rrej), s->calibrated ? "ok" : "no",
                      s->led ? s->led : "off");
     if (w < 0 || (size_t)w >= n) return -ENOSPC;
     return w;

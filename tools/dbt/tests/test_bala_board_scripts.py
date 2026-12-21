@@ -60,6 +60,10 @@ def _segment_violation(command: str) -> str | None:
     rest = words[words.index("bala") + 1:]
     if not rest or rest[0] == "probe":
         return None
+    if rest == ["--remote"]:
+        return None
+    if len(rest) == 3 and rest[:2] == ["--remote", "--port"] and rest[2].isdigit():
+        return None
     return f"runs bala with {rest[0]!r}"
 
 
@@ -77,7 +81,7 @@ def violation(command: str) -> str | None:
 
 @pytest.mark.parametrize("command", [
     "bala", "bala probe", "bala probe --watch 5", "run -b bala", "run -b bala probe --timing 100",
-    "stop bala", "kill bala", "ps", "bala_leds demo", "run bala_leds demo --hold 200", "run bala_leds watch 60",
+    "stop bala", "kill bala", "ps", "run -b bala --remote", "bala --remote --port 8080", "bala_leds demo", "run bala_leds demo --hold 200", "run bala_leds watch 60",
     "run bala_leds watch 60 --off", "run bala_leds watch 5 --gauge",
     "run bala_leds demo && run bala_leds watch 5", "bala probe; ps",
 ])
@@ -87,7 +91,9 @@ def test_the_allowed_forms_pass(command):
 
 @pytest.mark.parametrize("command", [
     "bala enable", "run -b bala enable", "bala --motors", "run bala go", "bala probe enable",
-    "echo enable | bala", "bala leds", "bala leds demo", "bala leds watch 5", "bala_leds", "bala_leds enable",
+    "echo enable | bala", "bala --remote enable", "bala --remote --enable", "bala --remote --port",
+    "bala --remote --port 80 --motors",
+    "bala leds", "bala leds demo", "bala leds watch 5", "bala_leds", "bala_leds enable",
     "run bala_leds demo enable", "run bala_leds drive", "run bala_leds watch 5 --enable", "bala demo",
     "run bala_leds demo && bala go", "run bala_leds watch 5; bala_leds drive", "bala probe || run bala go",
     "run bala_leds demo | bala go", "run bala_leds demo & bala go",
@@ -214,3 +220,22 @@ def test_launcher_is_stopped_before_bala_and_the_telemetry_file_exists_before_it
 def test_the_identification_code_is_not_in_the_device_image():
     files = _git("ls-files", "apps/user/bala").splitlines()
     assert not [f for f in files if "/" not in f[len("apps/user/bala/"):] and "bala_ident" in f]
+
+
+REMOTE_SCRIPTS = ("tests/board/bala-remote-headless.yaml", "tests/board/bala-remote-peer.yaml")
+
+
+def test_the_remote_scripts_are_tracked_and_state_the_rule():
+    tracked = _scripts()
+    for path in REMOTE_SCRIPTS:
+        assert path in tracked
+        head = "\n".join(_git("show", f":{path}").splitlines()[:8])
+        assert "RULE" in head and "motors" in head
+
+
+def test_the_remote_sources_and_scripts_never_name_the_motor_enable():
+    paths = [p for p in _git("ls-files", "apps/user/test_bala_remote").splitlines()
+             if p.endswith((".c", ".h", ".yaml"))]
+    assert paths, "the test client's sources are not tracked"
+    for path in paths + list(REMOTE_SCRIPTS):
+        assert "enable" not in _git("show", f":{path}").lower(), path

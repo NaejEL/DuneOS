@@ -121,9 +121,9 @@ date and commit.
 | m5stack-cardputer | sta | 41304 | 31744 | 30772 | 10532 | measured | 2026-12-20 | 5937e080 |
 | m5stack-cardputer | ap | 54324 | - | 43792 | 10532 | measured | 2026-12-20 | 5937e080 |
 | m5stack-cardputer | apsta | 54400 | - | 43868 | 10532 | measured | 2026-12-20 | 5937e080 |
-| m5stack-core | sta | 46080 | - | 41032 | 5048 | estimate | 2026-12-20 | about 45 KiB for WiFi plus lwIP, the figure of the WIFI-AP-01 spec and the comment of drv_wifi.c; ADR 030 says 70 KiB. Not measured on this board |
-| m5stack-core | ap | 50176 | - | 45128 | 5048 | estimate | 2026-12-20 | the caller's reading: ~67.5 KB idle minus ~18.5 KB with the soft-AP up = ~49 KB, which includes the driver's own bring-up; not recorded by a run of this repository |
-| m5stack-core | apsta | 50176 | - | 45128 | 5048 | estimate | 2026-12-20 | the caller's reading: ~67.5 KB idle minus ~18.5 KB with the soft-AP up = ~49 KB, which includes the driver's own bring-up; not recorded by a run of this repository |
+| m5stack-core | sta | 57544 | 16384 | 46644 | 10900 | measured | 2026-12-21 | 6d6dd330 |
+| m5stack-core | ap | 73532 | 3712 | 62632 | 10900 | measured | 2026-12-21 | 6d6dd330 |
+| m5stack-core | apsta | 50176 | - | 39276 | 10900 | estimate | 2026-12-20 | the caller's reading: ~67.5 KB idle minus ~18.5 KB with the soft-AP up = ~49 KB; the board run of 2026-12-21 could not measure it: with the soft-AP up and wifi_daemon resident 5436 B were left and `iw join` could not load (alloc failed: relocation chunk 1020 B, heap largest 608 B), so no station joined beside the AP |
 
 #### Permanent: what stopping WiFi does not return, bytes
 
@@ -132,8 +132,8 @@ date and commit.
 | m5stack-cardputer | lwip_tcpip_thread | 4016 | measured | 2026-12-20 | 5937e080 |
 | m5stack-cardputer | nvs_and_event_loop | 5292 | measured | 2026-12-20 | 5937e080 |
 | m5stack-cardputer | supervisor_app_slots | 1224 | computed | 2026-12-20 | 5937e080 |
-| m5stack-core | lwip_tcpip_thread | 4024 | estimate | 2026-12-20 | the CardPuter measured lwIP start row (4024 B, ecb4eb1f): same lwIP and same thread stack; the NET-RAM-02 board run measures this board |
-| m5stack-core | nvs_and_event_loop | 1024 | estimate | 2026-12-20 | a placeholder bound for NVS init plus the default event loop (its task and queue), kept after the driver is released because other services may use them; unmeasured, the NET-RAM-02 board run measures it |
+| m5stack-core | lwip_tcpip_thread | 4036 | measured | 2026-12-21 | 6d6dd330 |
+| m5stack-core | nvs_and_event_loop | 6864 | measured | 2026-12-21 | 6d6dd330 |
 
 #### Per unit, bytes
 
@@ -146,7 +146,7 @@ date and commit.
 | m5stack-cardputer | in_flight | 25600 | computed | 2026-12-20 | 96e9f731 |
 | m5stack-core | udp_socket | 384 | estimate | 2026-12-20 | lwIP netconn + UDP pcb + two mailboxes, about 100 + 70 + 2 x 6 x 4 B and the sys_mbox/sys_sem objects; calibrate with the probe build |
 | m5stack-core | tcp_socket | 512 | estimate | 2026-12-20 | lwIP netconn + TCP pcb + three mailboxes (accept 6, recv 6), about 100 + 200 + mailboxes; calibrate with the probe build |
-| m5stack-core | tcp_connection | 6144 | estimate | 2026-12-20 | TCP_WND 2880 + TCP_SND_BUF 2880 (sdkconfig.defaults) plus a segment queue, upper bound |
+| m5stack-core | tcp_connection | 720 | measured | 2026-12-21 | 6d6dd330 |
 | m5stack-core | ap_station | 2048 | estimate | 2026-12-20 | one hostap station entry, its DHCP lease and one set of PTK/GTK keys, rounded up |
 | m5stack-core | in_flight | 25600 | computed | 2026-12-20 | 8ea19e72 |
 
@@ -227,22 +227,32 @@ date and commit.
 | m5stack-core | net_svc_daemons | no | computed | 2026-12-20 | 8ea19e72 |
 | m5stack-core | httpd_connection | no | computed | 2026-12-20 | 8ea19e72 |
 
+#### Services: what an app that serves over the network costs, bytes
+
+| Board | Service | Figure | Bytes | Source | Date | Commit or basis |
+| --- | --- | --- | --- | --- | --- | --- |
+| m5stack-core | bala_remote | static_app | 2698 | computed | 2026-12-21 | 6d6dd330 |
+| m5stack-core | bala_remote | idle | 512 | estimate | 2026-12-20 | the remote listening with no client: one listening TCP socket, the tcp_socket per-unit figure (512 B). The server (2304 B) and the remote's state (about 700 B) come from bala's own pool, which bala reserves whether the remote runs or not. The AC20 board run (P2 minus P1) measures it |
+| m5stack-core | bala_remote | one_client | 1024 | estimate | 2026-12-20 | idle plus one accepted connection held for the few ms of a request: the tcp_socket unit again (512 B); the segment buffers are the tcp_connection unit the profile's network.tcp_connections already charges. The AC20 board run (P3 minus P1) measures it |
+| m5stack-core | bala_remote | driving | 2048 | estimate | 2026-12-20 | one client polling /s while another request is in flight on /c: the listener plus two accepted sockets (3 x 512 B) and the page stream's open file (512 B); the buffers are in the app's own pool. The AC20 board run (P4 minus P1) measures it |
+| m5stack-core | bala_remote | budget | 16384 | estimate | 2026-12-20 | the owner's bound on the remote's peak increment over bala alone with the network up (specs/SPEC-bala-02-web-remote.md AC17); driving must stay under it |
+
 #### Idle itemisation, m5stack-core (status: pending_board_run)
 
 | Row | Bytes | Source | Date | Commit, basis or hook |
 | --- | --- | --- | --- | --- |
-| stock_boot_free | 279136 | measured | 2026-12-20 | 5937e080 |
-| duneos_idle_free | 61892 | measured | 2026-12-20 | 5937e080 |
+| stock_boot_free | 279136 | measured | 2026-12-21 | 6d6dd330 |
+| duneos_idle_free | 78968 | measured | 2026-12-21 | 6d6dd330 |
 | kernel_static | 16814 | map | 2026-12-20 | DRAM .data+.bss of libduneos_kernel.a (17154 B) minus the netmem ledger's 340 B (own row), from the NET-RAM-03 branch map (the linker map of the m5stack-core kernel built from this branch, where the klog ring is in RTC SLOW and so not in the archive); the klog ring is not in it (own row); display_buffers' s_chunk (4096 B) is in it |
 | app_arena | 65536 | computed | 2026-12-20 | CONFIG_DUNEOS_APP_ARENA_KB=64 (sdkconfig.defaults:131), halved only when DRAM is tight at boot; the AC15 region dump confirms; the 8192 B captured pool is carved inside it |
 | exec_pool | 65536 | computed | 2026-12-20 | CONFIG_DUNEOS_EXEC_POOL_KB 64 (kernel/duneos_loader/Kconfig), a block taken from the internal heap through the D/IRAM alias on the plain ESP32 (loader.c); the AC15 dump confirms |
 | display_buffers | 0 | computed | 2026-12-20 | drv_fb_st7789.c s_chunk (4096 B) is a static of libduneos_kernel.a, counted in kernel_static; no framebuffer is allocated |
-| klog_ring | 16384 | computed | 2026-12-20 | klog.c KLOG_RING_CAP of the plain DRAM ring (CONFIG_DUNEOS_KLOG_RING_RTC off), read at the NET-RAM-03 branch map basis: the branch kernel with the ring in DRAM is kernel_static + this row. duneos_idle_free was measured on 5937e080, where the ring was in DRAM, so the two sides of the itemisation are one ring-in-DRAM footprint; the AC15 runs retake duneos_idle_free on the branch build, where the ring is in RTC SLOW and this row reads 0 (reclaim.rtc_memory) |
+| klog_ring | 0 | map | 2026-12-21 | 6d6dd330 |
 | tmp_files | pending | pending | 2026-12-20 | AC15: free before and after the boot set's files, from the idle `free` |
 | task_stacks | pending | pending | 2026-12-20 | AC15: `ps` stack sizes of the supervisor, duneos_pwr, input, main, IDLE x2, esp_timer, IPC x2 and each boot-set app at idle |
 | freertos_idf_statics | pending | pending | 2026-12-20 | AC15: the difference of the DRAM statics of the stock netref map and the DuneOS map outside libduneos_kernel.a |
 | iram_displaced_dram | pending | pending | 2026-12-20 | AC15: the region dump's IRAM-aliased regions against stock's |
-| bt_controller | pending | pending | 2026-12-20 | AC15: the region dump says whether the BT controller's DRAM is in the heap with BT disabled |
+| bt_controller | 0 | map | 2026-12-21 | 6d6dd330 |
 | netmem_ledger | 340 | map | 2026-12-20 | 829a768c |
 | heap_overhead | pending | pending | 2026-12-20 | AC15: the region dump's size minus free minus the listed allocations |
 | unattributed | pending | pending | 2026-12-20 | AC15: stock_boot_free - duneos_idle_free - the consumers, at most 4096 B |
@@ -251,7 +261,7 @@ date and commit.
 
 | Lever | Bytes | Decision | Cost | Reason |
 | --- | --- | --- | --- | --- |
-| bt_controller_mem | pending | pending_board_run | none: no build links BT (CONFIG_BT_ENABLED is unset) | whether the plain ESP32 keeps the BT controller's DRAM out of the heap with BT disabled is read from the AC15 region dump, not assumed |
+| bt_controller_mem | 0 (map) | rejected | none: no build links BT (CONFIG_BT_ENABLED is unset) | nothing to release: with BT disabled the link starts DRAM at the BT controller's base (duneos.map _data_start 0x3ffb0000 = ORIGIN(dram0_0_seg), main 6d6dd330) and the probe build's region dump of 2026-12-21 puts the heap right after .bss (region 4 at 0x3ffbda80), so no BT memory is held out of the heap; esp_bt_controller_mem_release would only add the BT component to the link |
 | app_arena | pending | pending_board_run | an app that no longer fits logs ENOMEM at launch (MEM-01); snake and tetris are launched on the board to check | Q4: the profile's peak from `dbt system size` plus margins.arena 8192; the peak needs the built apps and the board's arena figure |
 | captured_pool | 8192 (computed) | rejected | none today | it is carved inside the app arena (CONFIG_DUNEOS_CAPTURED_POOL_KB 8), so it is not a second consumer; Q4 keeps it while the arena holds 4 times it |
 | exec_pool | pending | pending_board_run | an app whose code exceeds the pool is refused at load with ENOMEM | Q4: the profile's largest code from `dbt system size` plus margins.exec 4096 |
@@ -259,8 +269,8 @@ date and commit.
 | iram_to_flash | 11453 (map) | rejected | RAM-02: no IRAM ISR may call the heap and nothing reached with the flash cache disabled may sit in flash; ESP_WIFI_IRAM_OPT and ESP_WIFI_RX_IRAM_OPT are already off (sdkconfig.defaults:98-99), so what is left in IRAM is the blob's own code | the 11453 B IRAM of the wifi blob (map) is code no Kconfig knob moves, and an ISR moved to flash crashes during a flash write (LittleFS, NVS) |
 | rtc_memory | 16384 (computed) | adopted | the klog ring shrinks from 16384 B to 7680 B; RTC SLOW (8 KiB, reachable by both CPUs on the plain ESP32) also holds the liveness and TWDT records, and 284 B of it are left after the link (linker map) (the link fails on overflow); the ring now survives a warm reset | CONFIG_DUNEOS_KLOG_RING_RTC defaults on for IDF_TARGET_ESP32 as it did for the S3 (kernel Kconfig); the m5stack-core link fits, the ESP32-S3 boards are unchanged, and kincony-A16 (plain ESP32) gains the same bytes. It fits there for the same reason it fits here: the only RTC SLOW users in the tree are this ring, liveness_guard.c and the TWDT record, all kernel code common to both boards; kincony-A16 declares no ULP coprocessor, deep sleep or Bluetooth in board.yaml and its extra Ethernet driver places nothing in RTC memory, so its RTC SLOW map is the m5stack-core's and the 284 B margin holds; CI's kernel build matrix links it before merge |
 | lazy_daemons | 0 (computed) | rejected | none | Q6: wifi_daemon (12612 B resident) is already not in init_flash of m5stack-core-default, it starts with `run -b wifi_daemon` or the wifi app; btn_gpio and battery_daemon serve the buttons and the battery state, and starting them on first use would change what the launcher shows |
-| wifi_preflight_watermark | 12176 (computed) | adopted | a bring-up under a thinner margin: the pre-flight still refuses with ENOMEM and one klog_w, and the 8192 B margin covers the largest single allocation of the first bring-up measured on the CardPuter | The threshold is per board (board.yaml wifi_min_free_internal, bspgen DUNEOS_WIFI_MIN_FREE_INTERNAL). The CardPuter declares 44144 B = driver init 31936 + lwIP start 4016 (its netmem record, first bring-up of the boot) + 8192 margin (Q7), where it was measured. A board with no declared figure, this one included, keeps the kernel default 56320 B (WIFI_INIT_MIN_FREE_INTERNAL_DEFAULT): a lower figure with no measurement could let ESP-IDF abort mid-init. The M5 Core row below is a stock-ESP-IDF proxy (35748 B, without DuneOS's NVS and event-loop share); AC17 replaces the proxy with the M5's DuneOS rows and the M5 figures are set from that run |
-| kconfig_choices | pending | pending_board_run | fewer receive buffers lower throughput | static_rx_2 and dyn_rx_4 have not run (AC21 d); a Kconfig default is not changed without their figures |
+| wifi_preflight_watermark | 12176 (computed) | adopted | a bring-up under a thinner margin: the pre-flight still refuses with ENOMEM and one klog_w, and the 8192 B margin covers the largest single allocation of the first bring-up measured on the CardPuter | The threshold is per board (board.yaml wifi_min_free_internal, bspgen DUNEOS_WIFI_MIN_FREE_INTERNAL). The CardPuter declares 44144 B = driver init 31936 + lwIP start 4016 (its netmem record, first bring-up of the boot) + 8192 margin (Q7), where it was measured. A board with no declared figure, this one included, keeps the kernel default 56320 B (WIFI_INIT_MIN_FREE_INTERNAL_DEFAULT): a lower figure with no measurement could let ESP-IDF abort mid-init. The M5 Core declares 42496 B = driver init 30268 + lwIP start 4036 (its netmem record on m5stack-core-netram, tests/board/net_ram_baseline.yaml, board run 2026-12-21, main 6d6dd330; the net_ram_m5.yaml run of the same day read 30276 + 4016) + 8192 margin. Every other board keeps the kernel default 56320 B (WIFI_INIT_MIN_FREE_INTERNAL_DEFAULT) until its own bring-up is measured |
+| kconfig_choices | pending | pending_board_run | fewer receive buffers lower throughput | measured 2026-12-21 (main 6d6dd330, tests/board/net_ram_tune.yaml, m5stack-core-netram): static_rx_2 leaves 24796 B free associated (default 21424 B, +3372 B) and its 30 s TCP source completes at 44 kBps, where the default and dyn_rx_4 (21424 B, +0) stall with no source line in 90 s; CardPuter static_rx_2 75560 B, dyn_rx_4 72268 B associated, 70 and 69 kBps. The decision (a board.yaml key for the Core's static RX count) is the owner's, not this run's |
 | netmem_ledger_shipped | 340 (map) | rejected | the per-step record (/tmp/state/netmem, 336 B) that every NET-RAM board script and `free` read on the shipped kernel would be gone from a shipped build | 676 B (340 B of DRAM plus the 336 B file) against the measurement flow of AC16/AC17 on m5stack-core-netram, which runs the shipped kernel; the lever is closed by this decision |
 | daemon_tmp_files | 4096 (computed) | rejected | a file created lazily cannot publish once WiFi is up (free internal RAM under tmpfs's chunk threshold): `iw scan` timed out for that reason | the daemon pre-creates its four files at start so each owns a 2 KiB chunk for its rewrites (RAM-02); dropping the scan and survey seeds would save 2 chunks |
 
@@ -278,33 +288,60 @@ minus free in the mode.
 
 | Board | Mode | DuneOS cost | Stock cost | DuneOS largest | Stock largest | Returned: DuneOS | Returned: stock |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| m5stack-cardputer | sta | 41304 (wifi_daemon included; first bring-up of the boot: 38232 in the netmem rows) | pending board run | 31744 | pending board run | 111364 after stop (12672 below a fresh boot of 132244 with the /tmp files removed) | pending board run |
-| m5stack-cardputer | ap | 54324 (wifi_daemon and ap_smoke included) | pending board run | 31744 | pending board run | as sta | pending board run |
-| m5stack-core | sta | not reached: `wifi init deferred: internal RAM tight` (36028-52148 B free, 23552-36864 B largest with wifi_daemon resident) | 38112 | not reached | 110592 | not reached | 26500 of 38112 (deinit leaves 11612 below boot) |
-| m5stack-core | ap | not reached: `ap_smoke` exits with code 1, the driver never starts | 39596 | not reached | 110592 | not reached | 27956 of 39596 (deinit leaves 11640 below boot) |
+| m5stack-cardputer | sta | 41304 (wifi_daemon included; first bring-up of the boot: 38232 in the netmem rows) | 39668 | 31744 | 278528 | 111380 after stop (12628 below a fresh boot of 132216 with the /tmp files removed, 2026-12-21) | 28588 of 39668 (deinit leaves 11080 below boot) |
+| m5stack-cardputer | ap | 54324 (wifi_daemon and ap_smoke included) | 41216 | 31744 | 278528 | as sta | 30084 of 41216 (deinit leaves 11132 below boot) |
+| m5stack-core | sta | 57544 (wifi_daemon included; first bring-up 37132 in the netmem rows: driver init 30268, lwIP start 4036, attach 544, associated 2284) | 38112 | 16384 | 110592 | 58512 after stop with the /tmp files (66720 with them removed: 12248 below a fresh boot of 78968); after a stop that followed a soft-AP the largest block is 14336 B and the driver does not start again in that boot | 26500 of 38112 (deinit leaves 11612 below boot) |
+| m5stack-core | ap | 73532 (wifi_daemon and ap_smoke included; 52704 with ap_smoke alone) | 39596 | 3712 (21504 with ap_smoke alone) | 110592 | as sta | 27956 of 39596 (deinit leaves 11640 below boot) |
 
-Board run of 2026-12-20, `origin/main` 5937e080 (stock: `tools/netref` with the same lwIP, WiFi and netif
-Kconfig lines). Stock M5Stack Core, internal free and largest at its five points:
+Board run of 2026-12-21, `origin/main` 6d6dd330 (stock: `tools/netref` with the same lwIP, WiFi and netif
+Kconfig lines; DuneOS: `cardputer-full`, `m5stack-core-default` and `m5stack-core-netram`). Stock internal
+free and largest at its five points; the M5Stack Core figures are identical to those of 2026-12-20:
 
-| Mode | boot | after `esp_netif_init` | after `esp_wifi_init` | link up | after stop and deinit |
+| Board | Mode | boot | after `esp_netif_init` | after `esp_wifi_init` | link up | after stop and deinit |
+| --- | --- | --- | --- | --- | --- | --- |
+| m5stack-cardputer | sta (joined the open `net-ram-peer`) | 361028 / 294912 | 351356 / 294912 | 323568 / 278528 | 321360 / 278528 | 349948 / 278528 |
+| m5stack-cardputer | ap (open `net-ram-ref`) | 361028 / 294912 | 351356 / 294912 | 323488 / 278528 | 319812 / 278528 | 349896 / 278528 |
+| m5stack-core | sta | 279136 / 147456 | 268960 / 139264 | 243388 / 114688 | 241024 / 110592 | 267524 / 110592 |
+| m5stack-core | ap | 279136 / 147456 | 268960 / 139264 | 243304 / 114688 | 239540 / 110592 | 267496 / 110592 |
+
+Attribution on the stock side: on the CardPuter `esp_netif_init` 9672 B, `esp_wifi_init` 27788 B (sta) /
+27868 B (ap), the link 2208 B (sta) / 3676 B (ap); on the M5Stack Core `esp_netif_init` 10176 B,
+`esp_wifi_init` 25572 B (sta) / 25656 B (ap), the link 2364 B (sta) / 3764 B (ap). After deinit about
+11 KiB stay on both boards (the netif layer and the lwIP thread, which have no stop).
+
+DuneOS on the M5Stack Core boots to 78968 B free on `m5stack-core-default` (73628 B on the probe build),
+47104 B largest. The station starts beside the boot set with `run -b wifi_daemon` and `iw join --temp`,
+holds its link for 10 minutes, and leaves 21424 B free and 16384 B largest. What it does not do:
+
+- A 30 s TCP send to the peer stalls: `test_netmem` connects with 11740 B free and prints no `source`
+  line in 90 s; the `static_rx_2` variant (3372 B more free) completes it at 44 kBps.
+- With the soft-AP up beside `wifi_daemon`, 5436 B are left (3712 B largest) and no other command can
+  load; `ap_smoke` alone leaves 26272 B and a station can fetch `GET /` from it.
+- After a stop that followed a soft-AP, the largest block is 14336 B, under the 16 KiB start threshold,
+  and every later start in that boot is refused (`wifi init deferred`, 8192-14336 B largest).
+
+On the CardPuter a full stop leaves 12628 B below a fresh boot (132216 -> 119588, 2026-12-21), of which
+10532 B are attributed (lwIP thread 4016 B, NVS and event loop 5292 B, two supervisor app slots 1224 B,
+608 B each plus the 4 B heap header: the slot list grows to the peak concurrency of the run, 3 live slots
+against 1) and 2096 B are open. Three more start/stop cycles lose 128, 92 and 76 B (296 B, against
+3 x 108 B for the `wpa_cb` allocation that `esp_supplicant_deinit()` is read as never freeing).
+
+## Tuning variants, board run of 2026-12-21
+
+`tests/board/net_ram_tune.yaml` on each variant kernel (`flash kernel --net-tune <variant>`), main 6d6dd330,
+peer T-Embed (`net-ram-peer`, `test_netmem sink`). Free and largest in bytes; the TCP source is 30 s to the
+peer; the AP column is free with this board's own soft-AP up.
+
+| Board | Variant | Associated free / largest | TCP source | Source low-water | AP free / largest |
 | --- | --- | --- | --- | --- | --- |
-| sta (joined the open `net-ram-peer`) | 279136 / 147456 | 268960 / 139264 | 243388 / 114688 | 241024 / 110592 | 267524 / 110592 |
-| ap (open `net-ram-ref`) | 279136 / 147456 | 268960 / 139264 | 243304 / 114688 | 239540 / 110592 | 267496 / 110592 |
+| m5stack-cardputer | static_rx_2 | 75560 / 31744 | 70 kBps | 55548 | 62380 / 31744 |
+| m5stack-cardputer | dyn_rx_4 | 72268 / 31744 | 69 kBps | 52060 | 59104 / 31744 |
+| m5stack-core | default | 21424 / 16384 | stalls (no source line in 90 s) | 1092 | 5436 / 3712 (with wifi_daemon) |
+| m5stack-core | static_rx_2 | 24796 / 20480 | 44 kBps | 3784 | not measured: `ap_smoke` refused with code 3 (the station address was still in 192.168.4.0/24 after `iw disconnect`) |
+| m5stack-core | dyn_rx_4 | 21424 / 16384 | stalls (no source line in 90 s) | 908 | 5272 / 4864 (with wifi_daemon) |
 
-On the same board DuneOS (`m5stack-core-netram`) boots to 61892 B free, and with `wifi_daemon` resident
-(12612 B for the daemon, 8208 B for the files it publishes in `/tmp`) the driver refuses to start below its
-bring-up watermark, so no DuneOS mode figure exists on the M5 yet: the comparison there is between a stack
-that runs and one that does not fit. Attribution on the stock side: `esp_netif_init` 10176 B, `esp_wifi_init`
-25572 B (sta) / 25656 B (ap), the link 2364 B (sta) / 3764 B (ap); after deinit, 11612 B stay (the netif
-layer and the lwIP thread, which have no stop). On the CardPuter the DuneOS netmem rows of the first
-bring-up are driver init 31936 B, lwIP start 4016 B, attach 532 B, associated 1748 B (38232 B), and a
-full stop leaves 12672 B below a fresh boot, of which 10532 B are attributed (lwIP thread 4016 B, NVS and
-event loop 5292 B, two supervisor app slots 1224 B, 608 B each plus the 4 B heap header: the slot list grows to the peak concurrency of the
-run, 3 live slots against 1) and 2140 B are open until the AC19 board run attributes them. A loss of
-about 100 B per start/stop cycle is a hypothesis, not yet confirmed: `esp_supplicant_init()` allocates
-`wpa_cb` (108 B) and `esp_supplicant_deinit()` is read as never freeing it. The CardPuter stock
-reference is pending: the board stayed in its ROM loader after the run (a reset by hand is needed) and
-its stock build had been left by an earlier worktree, so it did not run.
+The CardPuter default run of the same day (`net_ram_m5_transfer.yaml`) sent at 70 kBps. On the M5Stack
+Core `static_rx_2` is the only variant measured that lets a transfer complete.
 
 ## M5 Core idle regression, attributed
 
@@ -342,8 +379,11 @@ for a record only the measurement runs read. ROADMAP carries a row to compile it
 
 No default changes in this delivery. Reasons, figure by figure:
 
-- Receive buffers (`ESP_WIFI_DYNAMIC_RX_BUFFER_NUM`, `ESP_WIFI_STATIC_RX_BUFFER_NUM`): no variant
-  was measured, so the current values stay. A smaller dynamic count is the first candidate.
+- Receive buffers (`ESP_WIFI_DYNAMIC_RX_BUFFER_NUM`, `ESP_WIFI_STATIC_RX_BUFFER_NUM`): measured on
+  2026-12-21 (tuning table above). `static_rx_2` gives the M5Stack Core 3372 B and a transfer that
+  completes, and costs the CardPuter nothing measurable (70 kBps either way); `dyn_rx_4` changes nothing
+  on the Core. No default is changed by the board-run record: adopting `static_rx_2` on the Core is a
+  board.yaml decision.
 - Transmit buffers (`ESP_WIFI_DYNAMIC_TX_BUFFER_NUM`, `ESP_WIFI_CACHE_TX_BUFFER_NUM`): unmeasured, kept.
 - TCP window and send buffer (`LWIP_TCP_WND_DEFAULT`, `LWIP_TCP_SND_BUF_DEFAULT`): the 2880 B pair
   is the per-connection estimate of the ledger; 1440 and 5760 are unmeasured, kept.
@@ -356,6 +396,19 @@ No default changes in this delivery. Reasons, figure by figure:
 Recommended set per board until the runs are recorded: the M5Stack Core and the CardPuter keep the
 current set; the PSRAM boards (T-Embed, Guition) keep the current set.
 
-## Kernel builds of the other boards (not made in the NET-RAM-03 cycle)
+## Kernel builds of the other boards
 
-`dbt flash kernel --build-only` builds the board named by `.duneos_board` and has no `--board` option, so the cycle built m5stack-core only. The `.data`+`.bss` delta of the CardPuter, T-Embed, Guition and kincony-A16 kernels, and `ram-ledger static --board m5stack-cardputer --check` (it reads the CardPuter's linker map), are open until each board is built; the row is in `project/roadmap/board-runs-pending.md`.
+Built on 2026-12-21 from main 6d6dd330; DRAM `.dram0.data` + `.dram0.bss` of `duneos.elf` (`size -A`)
+against main 922d905c, the commit before the NET-RAM-03 merge.
+
+| Board | 922d905c | 6d6dd330 | Delta |
+| --- | --- | --- | --- |
+| m5stack-core | 69048 | 52640 | -16408 (`.dram0.bss`: the klog ring moved to RTC SLOW) |
+| kincony-A16 | 67732 | 51324 | -16408 (`.dram0.bss`, the same ring) |
+| m5stack-cardputer | 106960 | 106960 | 0 |
+| lilygo-t-embed-cc1101 | 123056 | 123056 | 0 |
+| guition-jc4880p443c | 56228 | 56228 | 0 |
+
+No board loses static DRAM. The ESP32-S3 and ESP32-P4 images still changed (`.flash.text` +12 B on the
+CardPuter, +240 B on the T-Embed, +270 B on the Guition). `python3 tools/dbt.py ram-ledger static --board
+m5stack-cardputer --check` and `--board m5stack-core --check` pass on these maps.

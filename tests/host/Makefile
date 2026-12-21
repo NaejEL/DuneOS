@@ -99,6 +99,9 @@ TESTS += test_control test_m5bala test_bala_sim test_bala_ctrl test_bala_cmd tes
 TESTS += test_bala_log test_bala_cli test_bala_ident test_bala_safe test_bala_run test_bala_led
 TESTS += test_ui_gauge
 
+# BALA-02: the web remote (rules at the end of the file)
+TESTS += test_getentropy test_httpd_sock test_drive_remote test_httpc test_bala_remote test_bala_remote_client test_bala_remote_addrs test_bala_led_remote
+
 # BALA-01 IMU
 TESTS += test_imu_mpu
 
@@ -1724,3 +1727,22 @@ test_netmem_free: test_netmem_free.c $(NETMEM_FREE_DIR)/free_netmem.c $(NETMEM_F
 NETMEM_PROBE_DIR := $(ROOT)/apps/user/test_netmem
 test_netmem_probe: test_netmem_probe.c $(NETMEM_PROBE_DIR)/probe_core.c $(NETMEM_PROBE_DIR)/probe_core.h tassert.h
 	$(CC) $(CFLAGS) -I$(NETMEM_PROBE_DIR) test_netmem_probe.c $(NETMEM_PROBE_DIR)/probe_core.c -o $@
+
+# BALA-02: getentropy's kernel wrapper over a fake HAL and a fake pointer check.
+test_getentropy: test_getentropy.c $(KSRC)/entropy.c $(KINC)/duneos/hal_random.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_getentropy.c $(KSRC)/entropy.c -o $@
+
+# BALA-02: httpd.c's socket half over the host's loopback sockets (stubs/duneos/socket.h);
+# the malloc wraps count allocations while the server runs.
+test_httpd_sock: test_httpd_sock.c $(ROOT)/sdk/net/httpd.c $(ROOT)/sdk/net/include/duneos/httpd.h \
+                 stubs/duneos/socket.h tassert.h
+	$(CC) $(CFLAGS) -D_GNU_SOURCE -Wl,--wrap=malloc -Wl,--wrap=calloc -Wl,--wrap=realloc \
+	    -I$(ROOT)/sdk/net/include -idirafter stubs test_httpd_sock.c $(ROOT)/sdk/net/httpd.c -o $@
+
+test_drive_remote: test_drive_remote.c $(ROOT)/sdk/net/drive_remote.c \
+                   $(ROOT)/sdk/net/include/duneos/drive_remote.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include test_drive_remote.c $(ROOT)/sdk/net/drive_remote.c -lm -o $@
+
+# BALA-02: httpc.c's pure half; the socket glue is compiled out.
+test_httpc: test_httpc.c $(ROOT)/sdk/net/httpc.c $(ROOT)/sdk/net/include/duneos/httpc.h tassert.h
+	$(CC) $(CFLAGS) -DHTTPC_PURE_ONLY -I$(ROOT)/sdk/net/include test_httpc.c $(ROOT)/sdk/net/httpc.c -o $@

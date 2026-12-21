@@ -1315,6 +1315,10 @@
     "getdelim"
    ]
   },
+  "getentropy": {
+   "compiles": false,
+   "undefined": []
+  },
   "getenv": {
    "compiles": true,
    "declared_by": "stdlib.h",

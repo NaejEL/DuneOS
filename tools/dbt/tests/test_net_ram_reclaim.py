@@ -129,15 +129,18 @@ def test_the_kernel_constants_are_the_ones_the_ledger_derives():
     assert rambudget.WIFI_MIN_FREE_INTERNAL == d["free_internal_default"] == 56320
 
 
-def test_only_the_cardputer_carries_the_measured_free_threshold():
+def test_the_boards_with_a_measured_bring_up_carry_their_own_free_threshold():
     d = _derivation()
-    assert _board_yaml("m5stack-cardputer")["wifi_min_free_internal"] == d["free_internal"] == 44144
-    assert rambudget.wifi_min_free_internal(_board_yaml("m5stack-cardputer")) == 44144
+    for name, row in d["measured"].items():
+        own = row["driver_init_first"] + row["lwip_start"] + d["margin"]
+        assert d["free_internal_per_board"][name] == own
+        assert _board_yaml(name)["wifi_min_free_internal"] == own
+        assert rambudget.wifi_min_free_internal(_board_yaml(name)) == own
+    assert d["free_internal_per_board"] == {"m5stack-cardputer": 44144, "m5stack-core": 42496}
     declared = sorted(p.split("/")[1] for p in _git("ls-files", "boards/*/board.yaml").split()
                       if "wifi_min_free_internal" in _show(p))
-    assert declared == ["m5stack-cardputer"]
-    for name in ("m5stack-core", "lilygo-t-embed-cc1101"):
-        assert rambudget.wifi_min_free_internal(_board_yaml(name)) == 56320
+    assert declared == ["m5stack-cardputer", "m5stack-core"]
+    assert rambudget.wifi_min_free_internal(_board_yaml("lilygo-t-embed-cc1101")) == 56320
 
 
 def test_the_driver_takes_the_board_figure_from_board_config_and_nothing_from_the_sdk():
@@ -148,14 +151,15 @@ def test_the_driver_takes_the_board_figure_from_board_config_and_nothing_from_th
     assert "CONFIG_IDF_TARGET" not in text and "sdkconfig.h" not in text
 
 
-def test_the_m5_row_of_the_derivation_is_a_named_proxy_that_ac17_replaces():
+def test_the_m5_row_of_the_derivation_is_its_ac17_measurement():
     d = _derivation()
     row = d["measured"]["m5stack-core"]
-    assert (row["driver_init_first"], row["lwip_start"]) == (25572, 10176)
-    assert "PROXY pending AC17" in row["basis"] and "stock" in row["basis"]
-    assert "NVS" in row["basis"] and "event loop" in row["basis"]
-    assert "AC17" in d["rederive_at"] and "BOTH thresholds" in d["rederive_at"]
+    assert (row["driver_init_first"], row["lwip_start"]) == (30268, 4036)
+    assert "AC17" in row["basis"] and "PROXY" not in row["basis"]
+    assert row["commit"] == "6d6dd330"
+    assert "AC17 ran" in d["rederive_at"] and "BOTH thresholds" in d["rederive_at"]
     assert "largest single bring-up allocation" in d["rederive_at"] and "4096" in d["rederive_at"]
+    assert "not re-derived" in d["largest_block_basis"]
 
 
 def test_the_ac17_board_script_says_to_rederive_both_thresholds():
@@ -203,10 +207,12 @@ def test_the_floor_is_the_target():
     assert floor["sta_free_min"]["value"] >= margins + in_flight
 
 
-def test_the_netram_shortfall_stays_only_with_the_figure_the_board_run_will_measure():
+def test_every_m5_shortfall_carries_the_board_run_that_measured_it():
+    profiles = {"m5stack-core-default", "m5stack-core-led", "m5stack-core-netram"}
     for entry in _board(M5)["known_shortfalls"]:
-        assert entry["profile"] == "m5stack-core-netram"
-        assert "AC17" in entry["measured"] or "AC18" in entry["measured"]
+        assert entry["profile"] in profiles
+        assert "2026-12-21" in entry["measured"] and "6d6dd330" in entry["measured"]
+        assert re.search(r"AC1[678]", entry["measured"])
 
 
 # ---- AC10 ------------------------------------------------------------------

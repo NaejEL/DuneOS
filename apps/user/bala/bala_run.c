@@ -1,6 +1,7 @@
 #include "bala_run.h"
 
 #include <errno.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
@@ -155,6 +156,7 @@ static void fill_snap(bala_run_snap_t *s, const bala_ctrl_t *c, const bala_ctrl_
     s->s.overruns = overruns;
     s->s.i2c_err = i2c_err;
     s->trick_running = c->trick.id != BALA_TRICK_NONE;
+    s->trick_id = c->trick.id;
     s->learn_trim = c->cfg.learn_trim;
     s->user_trim_deg = bala_ctrl_trim_user_deg(c);
     s->learned_trim_deg = bala_ctrl_trim_learned_deg(c);
@@ -305,8 +307,10 @@ static void *control_main(void *arg)
         pthread_mutex_lock(&r->mu);
         bala_run_snap_t *sn = &r->snap;
         fill_snap(sn, &c, &out, enabled && !gains_refused, dt_us, dt_max, overruns, i2c_err);
+        sn->cmd_speed = speed;
+        sn->cmd_turn = turn;
         if (!sn->rec_ready) {
-            bala_rec_push(&r->rec, &sn->s);
+            bala_rec_push(r->rec, &sn->s);
             bool ended = (c.mode == BALA_FALLEN || c.mode == BALA_FAULT) && before != c.mode &&
                          (before == BALA_RUN || before == BALA_ARMING || c.mode == BALA_FAULT);
             if (ended) sn->rec_ready = true;
@@ -334,17 +338,27 @@ int bala_run_start_weights(bala_run_t *r, bala_hw_t *hw, const bala_conf_t *conf
     r->hw = hw;
     r->conf = *conf;
     bala_cmd_init(&r->cmd, (uint32_t)conf->cmd_timeout_ms);
-    bala_rec_init(&r->rec);
+    r->rec = malloc(sizeof(*r->rec));
+    if (!r->rec) return BALA_RUN_ERR_REC;
+    bala_rec_init(r->rec);
     r->snap.s.mode = BALA_CALIB;
     r->snap.learn_trim = conf->learn_trim;
     int rc = pthread_mutex_init(&r->mu, NULL);
-    if (rc != 0) return -rc;
+    if (rc != 0) {
+        free(r->rec);
+        r->rec = NULL;
+        return -rc;
+    }
     pthread_attr_t a;
     pthread_attr_init(&a);
     pthread_attr_setstacksize(&a, STACK_BYTES);
     rc = pthread_create(&r->thread, &a, control_main, r);
     pthread_attr_destroy(&a);
-    if (rc != 0) return -rc;
+    if (rc != 0) {
+        free(r->rec);
+        r->rec = NULL;
+        return -rc;
+    }
     r->started = true;
     return 0;
 }
@@ -358,6 +372,8 @@ void bala_run_stop(bala_run_t *r)
     pthread_mutex_unlock(&r->mu);
     pthread_join(r->thread, NULL);
     r->started = false;
+    free(r->rec);
+    r->rec = NULL;
 }
 
 void bala_run_snapshot(bala_run_t *r, bala_run_snap_t *out)
@@ -381,11 +397,16 @@ void bala_run_post(bala_run_t *r, bala_src_t src, float speed, float turn)
     pthread_mutex_unlock(&r->mu);
 }
 
-void bala_run_trick(bala_run_t *r, bala_trick_id_t id)
+void bala_run_trick_src(bala_run_t *r, bala_src_t src, bala_trick_id_t id)
 {
     pthread_mutex_lock(&r->mu);
-    bala_cmd_trick(&r->cmd, BALA_SRC_LOCAL, id, now_ms());
+    bala_cmd_trick(&r->cmd, src, id, now_ms());
     pthread_mutex_unlock(&r->mu);
+}
+
+void bala_run_trick(bala_run_t *r, bala_trick_id_t id)
+{
+    bala_run_trick_src(r, BALA_SRC_LOCAL, id);
 }
 
 void bala_run_trim_step(bala_run_t *r, int steps)
@@ -418,5 +439,5 @@ void bala_run_rec_done(bala_run_t *r)
 
 const bala_rec_t *bala_run_rec(const bala_run_t *r)
 {
-    return &r->rec;
+    return r->rec;
 }
