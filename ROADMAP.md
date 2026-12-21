@@ -53,7 +53,7 @@ Test bench: `esp32s3-qemu` and `esp32s3-qemu-psram` have no profile; the QEMU ga
 - [ ] **NET-SVC-01**: proposed; declarative network config, station and AP daemons ([spec](specs/SPEC-net-svc-01-network-mode-and-web-services.md)).
 - [ ] **NET-CORE-02**: proposed; Ethernet on the netdev layer, needs the `kincony-A16` on the bench ([spec](specs/SPEC-net-core-02-ethernet-on-netdev.md)).
 - [ ] **OSAL-05**: approved; the OSAL contract, hermetic header and pthread layer ([spec](specs/SPEC-osal-05-scheduler-swap-readiness.md)).
-- [ ] **Board-run follow-ups, 2026-12-21 (to spec):** I2C bus recovery in the HAL (9 clocks and a stop on a held SDA, seen on the M5 base); `bala_safe` logs when the base does not answer; `dbt flash --flash-only` refuses an image older than a refused or failed build; `dbt test` passes on a fresh clone without a prior `buildall`.
+- [ ] **Board-run follow-ups, 2026-12-21 (to spec):** I2C bus recovery in the HAL (9 clocks and a stop on a held SDA, seen on the M5 base); `bala_safe` logs when the base does not answer; `dbt flash --flash-only` refuses an image older than a refused or failed build; `dbt test` passes on a fresh clone without a prior `buildall`; from the PINMUX-01 runs: a killed radar leaves a thread running and radar and i2cscope leave 5 fds open each when killed, radar writes one klog line a second while the port is busy, and on the CardPuter i2cscope's code does not fit the exec pool beside the launcher.
 
 ## Later
 
