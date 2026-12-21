@@ -10,6 +10,11 @@ from here. Standard library only: bspgen runs in the ESP-IDF Python env, where
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parents[2]
+
 SPI_HOST_IDS = {"SPI2_HOST": 2, "SPI3_HOST": 3, "SPI1_HOST": 1}
 
 DEFAULT_DISPLAY_FREQ_HZ = 20_000_000
@@ -406,3 +411,171 @@ def display_col_offset(disp: dict) -> int:
 
 def display_row_offset(disp: dict) -> int:
     return int(disp.get("row_offset", 0))
+
+
+# ---------------------------------------------------------------------------
+# The LED ring's theme palettes (LED-RING-01, ADR 081)
+#
+# The kernel holds one 16-entry palette per system theme, built here with the integer maths
+# of lib/ledfx (led_color.c, led_gradient.c) so that no app links the colour engine to set the
+# ring. tests/host/test_led_ring_policy.c compares the table this writes with lib/ledfx, entry
+# for entry, for every theme: a change to either side that is not made to the other fails there.
+# ---------------------------------------------------------------------------
+
+LEDRING_LUMA_FLOOR = 40        # ledring.h: a theme colour darker than this does not show on an LED
+LEDRING_STOPS_MAX = 12         # ledstrip.h LEDSTRIP_STOPS_MAX
+_THEME_TABLE = Path("sdk/ui/include/duneos/ui_themes_table.h")
+_THEME_HEADER = Path("sdk/ui/include/duneos/ui_themes.h")
+_SRGB_TABLE = Path("lib/ledfx/led_tables.c")
+_THEME_ROW = re.compile(r'UI_THEME_ROW\("([^"]+)",\s*([^)]*)\)')
+
+
+def ledring_theme_rows(root: Path = _ROOT) -> list[tuple[str, list[int]]]:
+    """(name, [accent, vif, cat0..cat7]) of every system theme, in table order."""
+    rows = []
+    for m in _THEME_ROW.finditer((root / _THEME_TABLE).read_text(encoding="utf-8")):
+        v = [int(x, 0) for x in m.group(2).split(",")]
+        if len(v) != 18:
+            raise ValueError(f"UI_THEME_ROW {m.group(1)!r} has {len(v)} values, not 18")
+        rows.append((m.group(1), [v[4], v[6]] + v[10:18]))
+    if not rows:
+        raise ValueError(f"no UI_THEME_ROW in {root / _THEME_TABLE}")
+    return rows
+
+
+def _default_theme_name(root: Path) -> str:
+    m = re.search(r'#define\s+UI_THEME_DEFAULT\s+"([^"]+)"',
+                  (root / _THEME_HEADER).read_text(encoding="utf-8"))
+    if not m:
+        raise ValueError(f"UI_THEME_DEFAULT not defined in {root / _THEME_HEADER}")
+    return m.group(1)
+
+
+def _srgb_to_linear16(root: Path) -> list[int]:
+    text = (root / _SRGB_TABLE).read_text(encoding="utf-8")
+    body = text.split("led_tab_srgb_lin16[256] = {", 1)[1].split("};", 1)[0]
+    tab = [int(x) for x in re.findall(r"\d+", body)]
+    if len(tab) != 256:
+        raise ValueError(f"led_tab_srgb_lin16 has {len(tab)} entries, not 256")
+    return tab
+
+
+def _shr_round(x: int, n: int) -> int:
+    return (x + (1 << (n - 1))) >> n
+
+
+def _tdiv(a: int, b: int) -> int:
+    q = abs(a) // abs(b)
+    return q if (a >= 0) == (b >= 0) else -q
+
+
+def _cbrt_q16(x: int) -> int:
+    if x <= 0:
+        return 0
+    n = x << 32
+    y = 0
+    for bit in range(19, -1, -1):
+        cand = y | (1 << bit)
+        if cand * cand * cand <= n:
+            y = cand
+    return y
+
+
+def _to_oklab(c: tuple[int, int, int]) -> tuple[int, int, int]:
+    r, g, b = c
+    l = _shr_round(27015 * r + 35149 * g + 3372 * b, 16)
+    m = _shr_round(13887 * r + 44610 * g + 7038 * b, 16)
+    s = _shr_round(5787 * r + 18463 * g + 41286 * b, 16)
+    l_, m_, s_ = _cbrt_q16(l), _cbrt_q16(m), _cbrt_q16(s)
+    return (_shr_round(13792 * l_ + 52011 * m_ - 267 * s_, 16),
+            _shr_round(129630 * l_ - 159160 * m_ + 29530 * s_, 16),
+            _shr_round(1698 * l_ + 51300 * m_ - 52997 * s_, 16))
+
+
+def _from_oklab(lab: tuple[int, int, int]) -> tuple[int, int, int]:
+    big_l, a, b = lab
+    l_ = big_l + _shr_round(25974 * a + 14143 * b, 16)
+    m_ = big_l + _shr_round(-6918 * a - 4185 * b, 16)
+    s_ = big_l + _shr_round(-5864 * a - 84639 * b, 16)
+    l, m, s = (_shr_round(y * y * y, 32) for y in (l_, m_, s_))
+
+    def clamp(v: int) -> int:
+        return 0 if v < 0 else 65535 if v > 65535 else v
+
+    return (clamp(_shr_round(267173 * l - 216774 * m + 15137 * s, 16)),
+            clamp(_shr_round(-83128 * l + 171033 * m - 22369 * s, 16)),
+            clamp(_shr_round(-275 * l - 46099 * m + 111910 * s, 16)))
+
+
+def _lerp32(a: int, b: int, f: int) -> int:
+    num = (b - a) * f
+    return a + _tdiv(num + 32767 if num >= 0 else num - 32767, 65535)
+
+
+def _luma(c: int) -> int:
+    return (54 * ((c >> 16) & 255) + 183 * ((c >> 8) & 255) + 19 * (c & 255)) >> 8
+
+
+def ledring_theme_stops(colours: list[int], maximum: int = LEDRING_STOPS_MAX) -> list[int]:
+    """lib/ledstrip ledring_theme_stops: the colours an LED can show, once each, in order."""
+    keep: list[int] = []
+    for c in colours:
+        c &= 0xFFFFFF
+        if len(keep) >= maximum:
+            break
+        if _luma(c) < LEDRING_LUMA_FLOOR or c in keep:
+            continue
+        keep.append(c)
+    if not keep:
+        keep.append(0xFFFFFF)
+    if len(keep) == 1:
+        keep.append(0xFFD080 if keep[0] == 0xFFFFFF else 0xFFFFFF)
+    return keep
+
+
+def ledring_palette16(colours: list[int], srgb: list[int]) -> list[tuple[int, int, int]]:
+    """led_palette16_from_stops(OKLab, shortest hue) of sRGB `colours` spread over 0..240."""
+    n = len(colours)
+    stops = [(i * 240 // (n - 1), tuple(srgb[(c >> sh) & 255] for sh in (16, 8, 0)))
+             for i, c in enumerate(colours)]
+
+    def sample(pos: int) -> tuple[int, int, int]:
+        if pos < stops[0][0]:
+            return stops[0][1]
+        for (p0, c0), (p1, c1) in zip(stops, stops[1:]):
+            if p0 <= pos < p1:
+                if pos == p0:
+                    return c0
+                f = ((pos - p0) * 65535 + (p1 - p0) // 2) // (p1 - p0)
+                if f == 0:
+                    return c0
+                if f == 65535:
+                    return c1
+                a, b = _to_oklab(c0), _to_oklab(c1)
+                return _from_oklab(tuple(_lerp32(x, y, f) for x, y in zip(a, b)))
+        return stops[-1][1]
+
+    return [sample(k * 16) for k in range(16)]
+
+
+def ledring_theme_palettes(root: Path = _ROOT) -> tuple[int, list[list[int]]]:
+    """(index of the default theme, one row of 48 words per theme): 16 entries of R,G,B."""
+    rows = ledring_theme_rows(root)
+    srgb = _srgb_to_linear16(root)
+    names = [name for name, _ in rows]
+    default = _default_theme_name(root)
+    if default not in names:
+        raise ValueError(f"default theme {default!r} is not in the theme table")
+    tab = [[w for entry in ledring_palette16(ledring_theme_stops(cols), srgb) for w in entry]
+           for _, cols in rows]
+    return names.index(default), tab
+
+
+def ledring_theme_defines(root: Path = _ROOT) -> list[str]:
+    """The three `board_config.h` lines of a ring board: the count of themes, the default's
+    row, and the table itself (also what tests/host/Makefile hands the policy test)."""
+    default, table = ledring_theme_palettes(root)
+    rows = ",".join("{" + ",".join(map(str, row)) + "}" for row in table)
+    return [f"#define {'DUNEOS_LEDRING_THEME_COUNT':<40} {len(table)}",
+            f"#define {'DUNEOS_LEDRING_THEME_DEFAULT':<40} {default}",
+            f"#define {'DUNEOS_LEDRING_THEME_PALS':<40} {{{rows}}}"]

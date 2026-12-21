@@ -7,6 +7,13 @@
  * (default /data/wifi/ap.psk, read by the SDK loader), never from the command
  * line. It prints the AP status, then one line per station that joins or
  * leaves, and runs until it is stopped; the kernel stops the AP when it ends.
+ *
+ * Exit codes: 0 stopped, 1 passphrase unreadable or the HTTP listener failed, 2 usage,
+ * 3 the board's station address is inside 192.168.4.0/24 (the soft-AP's own network: a
+ * station associated to another DuneOS access point holds one), 4 too little internal RAM,
+ * 5 an access point is already up, 6 the interface is administratively down, 7 any other
+ * refusal. Beside an associated station the soft-AP shares the station's channel; the
+ * line "ap_smoke: AP up" prints the channel in use.
  */
 
 #include <errno.h>
@@ -45,7 +52,31 @@ static void say(const char *fmt, ...)
 
 static void usage(void)
 {
-    say("usage: ap_smoke <ssid> [--open] [--psk-file <path>] [--channel <n>]\r\n");
+    say("usage: ap_smoke <ssid> [--open] [--psk-file <path>] [--channel <n>]\r\n"
+        "exit: 0 stopped, 1 key or listener, 2 usage, 3 station address in 192.168.4.0/24,\r\n"
+        "      4 too little RAM, 5 AP already up, 6 interface down, 7 other refusal\r\n");
+}
+
+static int start_failure(int err)
+{
+    switch (err) {
+    case EADDRINUSE:
+        say("ap_smoke: the station's address is inside 192.168.4.0/24, the soft-AP's network "
+            "(error %d)\r\n", err);
+        return 3;
+    case ENOMEM:
+        say("ap_smoke: too little internal RAM for the access point (error %d)\r\n", err);
+        return 4;
+    case EBUSY:
+        say("ap_smoke: an access point is already up (error %d)\r\n", err);
+        return 5;
+    case ENETDOWN:
+        say("ap_smoke: the interface is administratively down (error %d)\r\n", err);
+        return 6;
+    default:
+        say("ap_smoke: cannot start the access point (error %d)\r\n", err);
+        return 7;
+    }
 }
 
 static void on_root(const httpd_request_t *req, httpd_response_t *resp, void *ctx)
@@ -177,16 +208,19 @@ void app_main(void)
     volatile char *w = psk;
     for (size_t i = 0; i < sizeof(psk); i++) w[i] = 0;
     if (rc < 0) {
-        say("ap_smoke: cannot start the access point (error %d)\r\n", -rc);
-        duneos_exit(1);
+        duneos_exit(start_failure(-rc));
         return;
     }
 
     duneos_wifi_ap_status_t st;
     memset(&st, 0, sizeof(st));
-    if (duneos_wifi_ap_status(&st) == 0)
+    if (duneos_wifi_ap_status(&st) == 0) {
         say("ap_smoke: AP up ssid=%s ch=%d ip=%s %s\r\n", st.ssid, st.channel, st.ip,
             st.open ? "open" : "WPA2");
+        if (st.channel != (channel ? channel : 1))
+            say("ap_smoke: channel %d is the station's, not the requested %d\r\n", st.channel,
+                channel ? channel : 1);
+    }
 
     httpd_init(&s_srv);
     httpd_route(&s_srv, "/", on_root, NULL);

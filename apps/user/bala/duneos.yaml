@@ -15,9 +15,21 @@ heap_size: 32768
 capabilities:
   - display
   - imu
+  - ledstrip
+# The LED bars light only on a board whose leds: names them; any other builds without.
+optional_capabilities:
+  - ledstrip
 requires:
   imu: true
 sources:
+  - $ROOT/lib/ledfx/led_blend.c
+  - $ROOT/lib/ledfx/led_color.c
+  - $ROOT/lib/ledfx/led_gradient.c
+  - $ROOT/lib/ledfx/led_math.c
+  - $ROOT/lib/ledfx/led_noise.c
+  - $SDK/led/led_output.c
+  - $ROOT/lib/ledfx/led_tables.c
+  - $ROOT/lib/ledstrip/ledstrip_core.c
   - $SDK/control/control.c
   - $SDK/motor/libm5bala.c
   - $SDK/i2c/smbus.c

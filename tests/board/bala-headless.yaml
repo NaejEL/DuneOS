@@ -14,9 +14,10 @@
 #     output, so two steps cannot be compared. The two `free` transcripts are the record and the
 #     reader compares them against 1 KiB.
 #   - H4, H5 and H7 must show a line of their own, not an older one. A step's `expect` is matched
-#     one output line at a time, so a count of two cannot be asked. On the plain ESP32 the klog
-#     ring is in DRAM (DUNEOS_KLOG_RING_RTC defaults to the ESP32-S3 only), so a reboot empties
-#     it: H5 follows a reboot, and each H7 `klog` shows its own boot alone.
+#     one output line at a time, so a count of two cannot be asked. The klog ring
+#     is in RTC SLOW on both ESP32 variants (DUNEOS_KLOG_RING_RTC), so it survives a reboot: H5
+#     follows a reboot, and each H7 `klog` (this_boot) reads only what follows the
+#     previous-boot line.
 description: bala probe, 60 s of the app with motors off, stop and kill zero the base, boot-time zero, three boots.
 steps:
   - kind: wait_prompt
@@ -77,14 +78,14 @@ steps:
     status: 0
   - kind: sleep
     seconds: 3
-  - kind: run
-    command: klog
-    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: any
     expect:
       - "'bala' stopped at a safe point after"
       - 'bala: motors 0 \(stop\)'
 
-  # H5, after a reboot so the klog holds H5's lines alone
+  # H5, after a reboot; the klog steps read this boot's lines only (the ring survives a reboot)
   - kind: reboot
     timeout: 120
   - kind: sleep
@@ -102,9 +103,9 @@ steps:
     status: 0
   - kind: sleep
     seconds: 3
-  - kind: run
-    command: klog
-    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: any
     expect:
       - "'bala' stopped at a safe point after"
       - 'bala: motors 0 \(stop\)'
@@ -134,14 +135,11 @@ steps:
     timeout: 120
   - kind: sleep
     seconds: 8
-  - kind: run
-    command: klog
-    status: 0
-    expect:
-      - 'bala_safe: base zeroed'
   # H8
   - kind: klog
     this_boot: true
+    expect:
+      - 'bala_safe: base zeroed'
     alerts: none
     alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
     save: bala-headless-klog-1.txt
@@ -150,13 +148,10 @@ steps:
     timeout: 120
   - kind: sleep
     seconds: 8
-  - kind: run
-    command: klog
-    status: 0
-    expect:
-      - 'bala_safe: base zeroed'
   - kind: klog
     this_boot: true
+    expect:
+      - 'bala_safe: base zeroed'
     alerts: none
     alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
     save: bala-headless-klog-2.txt
@@ -165,13 +160,10 @@ steps:
     timeout: 120
   - kind: sleep
     seconds: 8
-  - kind: run
-    command: klog
-    status: 0
-    expect:
-      - 'bala_safe: base zeroed'
   - kind: klog
     this_boot: true
+    expect:
+      - 'bala_safe: base zeroed'
     alerts: none
     alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
     save: bala-headless-klog-3.txt

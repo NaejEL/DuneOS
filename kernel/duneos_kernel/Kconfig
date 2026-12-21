@@ -128,6 +128,18 @@ config DUNEOS_DRV_LEDSTRIP
         Board must define DUNEOS_LEDSTRIP_COUNT and DUNEOS_LEDSTRIP<n>_* in
         board_config.h (bspgen writes them).
 
+config DUNEOS_LEDTRIG_INPUT
+    bool "LED ring that follows the rotary encoder"
+    default n
+    depends on DUNEOS_DRV_LEDSTRIP && DUNEOS_DRV_INPUT
+    help
+        The input-events trigger of the strip whose board.yaml leds: entry
+        declares ring: around the encoder: a turn moves a lit pixel with a
+        fading tail, a press of the VALIDATE button flashes the ring. The
+        kernel draws only while no app holds the strip open for writing.
+        Board must define DUNEOS_LEDRING_STRIP and DUNEOS_LEDSTRIP<n>_RING_*
+        in board_config.h (bspgen writes them).
+
 config DUNEOS_DRV_SPI
     bool "SPI devices (/dev/spidev<B>.<C>)"
     default n
@@ -472,9 +484,18 @@ config DUNEOS_TMPFS_RESERVE_KB
         about 25.3 KB. 32 KiB leaves it about 6.7 KB of margin. The largest
         pipe on the CardPuter becomes about 24 KB. Override per board.
 
+config DUNEOS_HEAP_REGION_DUMP
+    bool "Log the heap regions at boot (calibration build)"
+    default n
+    help
+        One klog line per heap region (start, size, free, largest block,
+        capabilities) at kernel-ready and once the boot set is launched, to
+        itemise a board's idle internal RAM. Set by sdkconfig.net-ram-probe
+        only; the code behind it is compiled only in that build.
+
 config DUNEOS_KLOG_RING_RTC
     bool "Keep the klog ring in RTC SLOW memory"
-    default y if IDF_TARGET_ESP32S3
+    default y if IDF_TARGET_ESP32S3 || IDF_TARGET_ESP32
     default n
     help
         RAM-03: the ring lives in RTC SLOW (RTC_NOINIT_ATTR) instead of DRAM

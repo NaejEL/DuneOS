@@ -12,6 +12,12 @@
 #include <string.h>
 
 #ifndef LWIPSTATS_HOST
+#ifndef LWIPSTATS_FILE
+#define LWIPSTATS_FILE AMBIENT_LWIPSTATS_PATH
+#endif
+#ifndef LWIPSTATS_DIR
+#define LWIPSTATS_DIR AMBIENT_STATE_DIR
+#endif
 #include <errno.h>
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -30,6 +36,14 @@ size_t lwipstats_format(char *out, size_t cap, const hal_lwip_stats_t *s)
     if (cap < 64u) return 0;
 
     size_t at = 0;
+    if (s->npools == 0 && !s->has_mem) {
+        /* ESP-IDF's lwIP allocates its pools from the heap (MEMP_MEM_MALLOC) and the heap
+         * with libc malloc, which turns MEMP_STATS and MEM_STATS off even with LWIP_STATS:
+         * the file used to read back as 1535 spaces. Say so rather than look empty. */
+        int n = snprintf(out, cap, "lwipstats unavailable: this lwIP build keeps no pool or heap counters\n");
+        at = (n > 0 && (size_t)n < cap - 1u) ? (size_t)n : 0;
+        goto full;
+    }
     for (int pass = 0; pass < 2; pass++) {
         for (unsigned i = 0; i < s->npools; i++) {
             const hal_lwip_stat_row_t *r = &s->pool[i];
@@ -72,9 +86,9 @@ static int render(void)
 
 int lwipstats_create(void)
 {
-    mkdir(AMBIENT_STATE_DIR, 0755);
+    mkdir(LWIPSTATS_DIR, 0755);
     render();
-    int fd = open(AMBIENT_LWIPSTATS_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    int fd = open(LWIPSTATS_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (fd < 0) return -errno;
     ssize_t n = write(fd, s_text, sizeof(s_text));
     close(fd);
@@ -84,7 +98,7 @@ int lwipstats_create(void)
 void lwipstats_publish(void)
 {
     render();
-    int fd = open(AMBIENT_LWIPSTATS_PATH, O_WRONLY);
+    int fd = open(LWIPSTATS_FILE, O_WRONLY);
     if (fd < 0) return;
     ssize_t n = write(fd, s_text, sizeof(s_text));
     (void)n;

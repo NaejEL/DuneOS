@@ -21,6 +21,8 @@
  *   cmd_timeout   ms a command source may stay silent, 100..2000
  *   remote        0 or 1, serve the web remote from launch (default 0)
  *   remote_port   TCP port of the web remote, 1..65535 (default 80)
+ *   leds          0 or 1: light the LED bars (default 1)
+ *   led_brightness  percent of full output, 1..100 (default 40)
  */
 
 #include <stdbool.h>
@@ -41,6 +43,8 @@ typedef struct {
     int             cmd_timeout_ms;
     bool            remote;
     int             remote_port;
+    bool            leds;
+    int             led_brightness;   /* percent of the strip's full output */
 } bala_conf_t;
 
 #define BALA_REMOTE_PORT_DEFAULT 80

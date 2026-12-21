@@ -20,6 +20,8 @@ bala_conf_t bala_conf_default(void)
         .cmd_timeout_ms = 300,
         .remote = false,
         .remote_port = BALA_REMOTE_PORT_DEFAULT,
+        .leds = true,
+        .led_brightness = 40,
     };
     return c;
 }
@@ -89,6 +91,7 @@ static const struct {
     { "dz_factor",   3000,  500,    0, offsetof(bala_conf_t, dz_factor_milli) },
     { "cmd_timeout", 2000,  100,    1, offsetof(bala_conf_t, cmd_timeout_ms) },
     { "remote_port", 65535, 1,      1, offsetof(bala_conf_t, remote_port) },
+    { "led_brightness", 100, 1,     1, offsetof(bala_conf_t, led_brightness) },
 };
 
 static bool set_flag(const char *val, bool *out)
@@ -133,6 +136,8 @@ static int apply(bala_conf_t *c, const char *key, const char *val)
         return set_flag(val, &c->learn_trim) ? 1 : -1;
     } else if (!strcmp(key, "remote")) {
         return set_flag(val, &c->remote) ? 1 : -1;
+    } else if (!strcmp(key, "leds")) {
+        return set_flag(val, &c->leds) ? 1 : -1;
     } else {
         return 0;
     }
@@ -195,11 +200,12 @@ int bala_conf_write(const bala_conf_t *c, char *buf, size_t n)
                      "rate = %d\nfwd = %s\nup = %s\ngyro_sign = %d\nyaw_sign = %d\n"
                      "motor_sign = %d\nswap = %d\nest = %s\nlearn_trim = %d\ntrim = %s\n"
                      "v_cmd_max = %s\nw_cmd_max = %s\ndz_factor = %s\ncmd_timeout = %d\n"
-                     "remote = %d\nremote_port = %d\n",
+                     "remote = %d\nremote_port = %d\nleds = %d\nled_brightness = %d\n",
                      c->rate_hz, bala_frame_axis_name(c->frame.fwd), bala_frame_axis_name(c->frame.up),
                      c->frame.gyro_sign, c->frame.yaw_sign, c->frame.motor_sign, c->frame.swap,
                      c->est == BALA_EST_KALMAN ? "kalman" : "comp", c->learn_trim ? 1 : 0, trim, vmax,
-                     wmax, dz, c->cmd_timeout_ms, c->remote ? 1 : 0, c->remote_port);
+                     wmax, dz, c->cmd_timeout_ms, c->remote ? 1 : 0, c->remote_port,
+                     c->leds ? 1 : 0, c->led_brightness);
     if (w < 0 || (size_t)w >= n) return -ENOSPC;
     return w;
 }

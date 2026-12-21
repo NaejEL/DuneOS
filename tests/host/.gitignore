@@ -222,6 +222,7 @@ test_bala_cli
 test_bala_ident
 test_bala_safe
 test_bala_run
+test_bala_led
 test_netdev
 test_lwip_dhcps
 test_netdev_ifconfig
@@ -242,6 +243,8 @@ test_led_output
 test_led_fx
 test_led_strip
 test_led_snippet
+test_ledring
+test_led_ring_policy
 test_netdev_nosocket
 test_netmem
 test_netmem_silent
@@ -250,9 +253,16 @@ test_netmem_probe
 test_netmem.out
 test_netmem_silent.out
 netmem_host.o
+test_ledstrip_stage
+ledring_theme_table.gen.h
 test_wifi_policy
 test_iw_join
 test_lwipstats
+test_lwipstats_file
+test_lwipstats_file.out
+test_lwipstats_dir/
+test_heap_regions
+test_drv_wifi_board
 test_share_path
 test_share_path.o
 test_bala_remote
@@ -262,3 +272,4 @@ test_drive_remote
 test_getentropy
 test_httpc
 test_httpd_sock
+test_bala_led_remote

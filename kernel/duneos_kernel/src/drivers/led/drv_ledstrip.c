@@ -1,14 +1,18 @@
 #include "duneos/dev_driver.h"
 #include "duneos/driver_init.h"
 #include "duneos/hal_ledstrip.h"
+#include "duneos/hal_time.h"
 #include "duneos/klog.h"
 #include "duneos/ledstrip.h"
 #include "duneos/ledstrip_core.h"
 #include "duneos/osal.h"
 #include "duneos/supervisor.h"
 #include "board_config.h"
+#include "drv_ledstrip_priv.h"
+#include "ledtrig_input.h"
 
 #include <errno.h>
+#include <fcntl.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -19,8 +23,9 @@
  * One /dev/ledstrip<N> node per addressable strip board.yaml declares, in
  * declaration order. The arithmetic (wire order, brightness, current budget,
  * write lengths, timing) lives in lib/ledstrip; this file owns the node, its two
- * frame buffers and the one-opener rule. Nothing is claimed at registration: the
- * RMT channel belongs to an open descriptor.
+ * frame buffers and the one-writer rule. Nothing is claimed at registration: the
+ * RMT channel belongs to the writer's descriptor, or to the ring trigger while it
+ * has something to show (ledtrig_input.c). A read-only open is an observer.
  */
 
 #define container_of(ptr, type, member) \
@@ -81,9 +86,14 @@ typedef struct {
     uint8_t            *pix;
     uint8_t            *wire;
     osal_mutex_t        lock;
-    bool                opened;
+    bool                opened;         /* a writer holds the node */
+#ifdef CONFIG_DUNEOS_LEDTRIG_INPUT
+    bool                trig_claim;     /* the trigger holds the RMT channel */
+#endif
     uint8_t             cap_scale;
     uint16_t            est_ma;
+    uint16_t            emit_us, queue_us, wait_us, render_us;
+    uint32_t            at_ms;
 } strip_t;
 
 static strip_t s_strips[STRIP_COUNT];
@@ -104,6 +114,7 @@ static int emit(strip_t *s)
 {
     const strip_cfg_t *c = s->cfg;
     size_t bytes = 3u * c->size;
+    uint64_t t0 = duneos_hal_monotonic_us();
 
     memcpy(s->wire, s->pix, bytes);
     if (c->max_brightness != 255u) {
@@ -120,12 +131,25 @@ static int emit(strip_t *s)
         ledstrip_permute((ledstrip_order_t)c->order, &s->wire[3 * i], out);
         memcpy(&s->wire[3 * i], out, 3);
     }
-    return duneos_hal_ledstrip_send(s->id, s->wire, bytes, send_timeout_ms(s));
+    uint64_t spent = duneos_hal_monotonic_us() - t0;
+    s->at_ms = (uint32_t)(t0 / 1000u);
+    s->render_us = 0;
+    s->emit_us = spent > UINT16_MAX ? UINT16_MAX : (uint16_t)spent;
+    duneos_hal_ledstrip_times_t times = { 0, 0 };
+    int rc = duneos_hal_ledstrip_send(s->id, s->wire, bytes, send_timeout_ms(s), &times);
+    s->queue_us = times.queue_us;
+    s->wait_us = times.wait_us;
+    return rc;
+}
+
+static bool is_observer(const duneos_devfd_t *fd)
+{
+    return (fd->oflags & O_ACCMODE) == O_RDONLY;
 }
 
 static int strip_open(duneos_devfd_t *fd, int flags)
 {
-    (void)flags;
+    if ((flags & O_ACCMODE) == O_RDONLY) return 0;
     strip_t *s = strip_from_fd(fd);
 
     osal_mutex_lock(s->lock);
@@ -133,22 +157,36 @@ static int strip_open(duneos_devfd_t *fd, int flags)
         osal_mutex_unlock(s->lock);
         return -EBUSY;
     }
-    int rc = duneos_hal_ledstrip_claim(s->id, s->cfg->pin, s->cfg->chip);
-    if (rc != 0) {
-        osal_mutex_unlock(s->lock);
-        klog_w(TAG, "%s: RMT channel claim failed (%d)", s->name_buf, rc);
-        return rc == -ENOMEM ? -ENOMEM : -EBUSY;
+#ifdef CONFIG_DUNEOS_LEDTRIG_INPUT
+    if (s->trig_claim) {
+        /* The trigger's channel passes to the writer; what it left lit goes dark. */
+        s->trig_claim = false;
+        memset(s->pix, 0, 3u * s->cfg->size);
+        emit(s);
+    } else
+#endif
+    {
+        int rc = duneos_hal_ledstrip_claim(s->id, s->cfg->pin, s->cfg->chip);
+        if (rc != 0) {
+            osal_mutex_unlock(s->lock);
+            klog_w(TAG, "%s: RMT channel claim failed (%d)", s->name_buf, rc);
+            return rc == -ENOMEM ? -ENOMEM : -EBUSY;
+        }
     }
     s->opened = true;
     memset(s->pix, 0, 3u * s->cfg->size);
     s->cap_scale = 255;
     s->est_ma = (uint16_t)s->cfg->size;
     osal_mutex_unlock(s->lock);
+#ifdef CONFIG_DUNEOS_LEDTRIG_INPUT
+    if (s->id == DUNEOS_LEDRING_STRIP) ledtrig_input_set_suspended(true);
+#endif
     return 0;
 }
 
 static int strip_close(duneos_devfd_t *fd)
 {
+    if (is_observer(fd)) return 0;
     strip_t *s = strip_from_fd(fd);
 
     duneos_supervisor_io_enter();
@@ -161,11 +199,15 @@ static int strip_close(duneos_devfd_t *fd)
     }
     osal_mutex_unlock(s->lock);
     duneos_supervisor_io_leave();
+#ifdef CONFIG_DUNEOS_LEDTRIG_INPUT
+    if (s->id == DUNEOS_LEDRING_STRIP) ledtrig_input_set_suspended(false);
+#endif
     return 0;
 }
 
 static ssize_t strip_write(duneos_devfd_t *fd, const void *buf, size_t len)
 {
+    if (is_observer(fd)) return -EBADF;
     strip_t *s = strip_from_fd(fd);
     int px = ledstrip_write_pixels(len, s->cfg->size);
     if (px < 0) return px;
@@ -179,13 +221,8 @@ static ssize_t strip_write(duneos_devfd_t *fd, const void *buf, size_t len)
     return rc == 0 ? (ssize_t)(3 * px) : rc;
 }
 
-static int strip_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
+static int ioctl_info(strip_t *s, void *arg)
 {
-    strip_t *s = strip_from_fd(fd);
-    if (cmd != LEDSTRIP_GET_INFO) return -ENOTTY;
-    if (!duneos_supervisor_check_app_writable_ptr(arg, sizeof(duneos_ledstrip_info_t)))
-        return -EFAULT;
-
     duneos_ledstrip_info_t info = {
         .count          = s->cfg->size,
         .chip           = s->cfg->chip,
@@ -200,6 +237,108 @@ static int strip_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
     memcpy(arg, &info, sizeof(info));
     return 0;
 }
+
+static int ioctl_frame(strip_t *s, void *arg)
+{
+    duneos_ledstrip_frame_t out;
+    memset(&out, 0, sizeof(out));
+    out.count = s->cfg->size;
+    out.n = s->cfg->size < LEDSTRIP_FRAME_MAX ? s->cfg->size : LEDSTRIP_FRAME_MAX;
+    osal_mutex_lock(s->lock);
+    for (unsigned i = 0; i < out.n; i++)
+        ledstrip_unpermute((ledstrip_order_t)s->cfg->order, &s->wire[3 * i], &out.rgb[3 * i]);
+    out.emit_us = s->emit_us;
+    out.queue_us = s->queue_us;
+    out.wait_us = s->wait_us;
+    out.render_us = s->render_us;
+    out.at_ms = s->at_ms;
+    osal_mutex_unlock(s->lock);
+    memcpy(arg, &out, sizeof(out));
+    return 0;
+}
+
+static bool has_ring(const strip_t *s)
+{
+#ifdef CONFIG_DUNEOS_LEDTRIG_INPUT
+    return s->id == DUNEOS_LEDRING_STRIP;
+#else
+    (void)s;
+    return false;
+#endif
+}
+
+static int strip_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
+{
+    strip_t *s = strip_from_fd(fd);
+
+    switch (cmd) {
+    case LEDSTRIP_GET_INFO:
+        if (!duneos_supervisor_check_app_writable_ptr(arg, sizeof(duneos_ledstrip_info_t)))
+            return -EFAULT;
+        return ioctl_info(s, arg);
+    case LEDSTRIP_GET_FRAME:
+        if (!duneos_supervisor_check_app_writable_ptr(arg, sizeof(duneos_ledstrip_frame_t)))
+            return -EFAULT;
+        return ioctl_frame(s, arg);
+    case LEDSTRIP_GET_TRIGGER: {
+        if (!duneos_supervisor_check_app_writable_ptr(arg, sizeof(duneos_ledstrip_trigger_t)))
+            return -EFAULT;
+        duneos_ledstrip_trigger_t t;
+        ledtrig_input_get(&t);
+        if (!has_ring(s)) t.mode = LEDSTRIP_TRIG_NONE;
+        memcpy(arg, &t, sizeof(t));
+        return 0;
+    }
+    case LEDSTRIP_SET_TRIGGER: {
+        if (!duneos_supervisor_check_app_writable_ptr(arg, sizeof(duneos_ledstrip_trigger_t)))
+            return -EFAULT;
+        duneos_ledstrip_trigger_t t;
+        memcpy(&t, arg, sizeof(t));
+        if (t.mode > LEDSTRIP_TRIG_AMBIENT) return -EINVAL;
+        if (!has_ring(s)) return t.mode != LEDSTRIP_TRIG_NONE ? -ENOTSUP : 0;
+        return ledtrig_input_set(&t);
+    }
+    default:
+        return -ENOTTY;
+    }
+}
+
+#ifdef CONFIG_DUNEOS_LEDTRIG_INPUT
+int ledstrip_trig_frame(unsigned id, const uint8_t *rgb, uint32_t render_us)
+{
+    strip_t *s = &s_strips[id];
+    int rc = 0;
+
+    osal_mutex_lock(s->lock);
+    if (s->opened) {
+        rc = -EBUSY;
+    } else {
+        if (!s->trig_claim) {
+            rc = duneos_hal_ledstrip_claim(s->id, s->cfg->pin, s->cfg->chip);
+            if (rc == 0) s->trig_claim = true;
+        }
+        if (rc == 0) {
+            memcpy(s->pix, rgb, 3u * s->cfg->size);
+            rc = emit(s);
+            s->render_us = render_us > UINT16_MAX ? UINT16_MAX : (uint16_t)render_us;
+        }
+    }
+    osal_mutex_unlock(s->lock);
+    return rc;
+}
+
+void ledstrip_trig_release(unsigned id)
+{
+    strip_t *s = &s_strips[id];
+
+    osal_mutex_lock(s->lock);
+    if (s->trig_claim && !s->opened) {
+        duneos_hal_ledstrip_release(s->id);
+        s->trig_claim = false;
+    }
+    osal_mutex_unlock(s->lock);
+}
+#endif
 
 void drv_ledstrip_register(void)
 {
@@ -252,6 +391,7 @@ void drv_ledstrip_register(void)
         if (duneos_dev_register(&s->drv) != 0)
             klog_e(TAG, "%s: dev_register failed", s->name_buf);
     }
+    ledtrig_input_init();
 }
 
 #else  /* a board with no addressable strip exposes no node */

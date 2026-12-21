@@ -41,13 +41,13 @@ Test bench: `esp32s3-qemu` and `esp32s3-qemu-psram` have no profile; the QEMU ga
 
 ## Now
 
-- [ ] **NET-RAM-03**, priority 1: WiFi fits on the M5Stack Core, plus the NET-RAM-02 teardown and measurement gaps (`specs/SPEC-net-ram-03-m5-ram-and-teardown-gaps.md`). In cycle.
-- [ ] **LED-02**, priority 2: the M5Bala's SK6812 bars show the balancing robot's state (`specs/SPEC-led-02-bala-status-bars.md`). In cycle.
-- [ ] **LED-RING-01**, priority 3: the T-Embed's LED ring follows the rotary encoder (`specs/SPEC-led-ring-01-encoder-ring-feedback.md`). In cycle.
+- [ ] **NET-RAM-03**, priority 1: WiFi fits on the M5Stack Core, plus the NET-RAM-02 teardown and measurement gaps (`specs/SPEC-net-ram-03-m5-ram-and-teardown-gaps.md`). Verified, PR #283; board runs next.
+- [ ] **LED-02**, priority 2: the M5Bala's SK6812 bars show the balancing robot's state (`specs/SPEC-led-02-bala-status-bars.md`). Verified, PR #281; board runs next.
+- [ ] **LED-RING-01**, priority 3: the T-Embed's LED ring follows the rotary encoder (`specs/SPEC-led-ring-01-encoder-ring-feedback.md`). Verified, PR #280; board runs next.
 
 ## Next
 
-- [~] **BALA-02**: a web remote for bala (`specs/SPEC-bala-02-web-remote.md`). Code and host gates delivered (**ABI 15**, `getentropy`); the static cost of bala grew by 2681 B, inside the 8192 B bound, with the fault recorder ring now allocated from the pool (AC19, ledger `services.bala_remote`), and the board runs AC23-AC25 are pending ([row](project/roadmap/board-runs-pending.md)). LED-02 is not merged: the remote's state is one small struct, wired to the LED bars in one place later.
+- [~] **BALA-02**: a web remote for bala; verified, PR #PRNUM; board runs after NET-RAM-03's M5 figures (`specs/SPEC-bala-02-web-remote.md`, ABI 15 with `getentropy`).
 - [ ] **WIFI-BLOB-01**: approved, WiFi on the blob alone; removes NVS and the event loop, 5292 B on the CardPuter ([spec](specs/SPEC-wifi-blob-01-blob-only-wifi.md)).
 - [ ] **NET-SVC-01**: proposed; declarative network config, station and AP daemons ([spec](specs/SPEC-net-svc-01-network-mode-and-web-services.md)).
 - [ ] **NET-CORE-02**: proposed; Ethernet on the netdev layer, needs the `kincony-A16` on the bench ([spec](specs/SPEC-net-core-02-ethernet-on-netdev.md)).
@@ -73,10 +73,6 @@ Specs merge on green CI and their hardware runs are done together. M = CardPuter
 
 ### Pending board runs
 
-M5Stack Core (with a T-Embed or CardPuter as the open-network peer):
-
-- headless + owner: **BALA-02** AC20 and AC23 (web remote on an open network, motors off), AC24 owner session, AC25 LEG-37 boot checks on four boards ([row](project/roadmap/board-runs-pending.md)).
-
 CardPuter and T-Embed:
 
 - headless: **NET-RAM-01** AC17-AC21 ledger runs, **NET-RAM-02** AC15-AC21 teardown figures ([row](project/roadmap/board-runs-pending.md)).
@@ -84,6 +80,7 @@ CardPuter and T-Embed:
 - headless: **Phase 28.5** release profiles, boot-stack margin ([row](project/roadmap/board-runs-pending.md)).
 - headless + owner: **EDIT-01** the rest of AC19-AC21 ([row](project/roadmap/board-runs-pending.md)).
 - headless: **SCRIPT-01** AC22 `sh` subset on both boards ([row](project/roadmap/board-runs-pending.md)).
+- headless + owner: **LED-RING-01** `tests/board/ledring.yaml` on the T-Embed and CardPuter, AC17 ring visuals ([row](project/roadmap/board-runs-pending.md)).
 - headless + owner: **LED-01** AC27 T-Embed 480.9 fps against at least 500, AC28 ([row](project/roadmap/board-runs-pending.md)).
 - owner: **PWR-01** screen off on idle, wake on input ([row](project/roadmap/board-runs-pending.md)).
 - owner: **AUDIO-01** AC17-AC20 audible tone, `/dev/dsp` EBUSY ([row](project/roadmap/board-runs-pending.md)).
@@ -126,9 +123,15 @@ CardPuter:
 - owner: **MAGIC-05** battery reading against a multimeter ([row](project/roadmap/board-runs-pending.md)).
 - owner: **DUP-05** WiFi known networks, **DUP-01** launcher grid ([row](project/roadmap/board-runs-pending.md)).
 - headless + owner: **BRICK-01** partial, hang recovery ([row](project/roadmap/board-runs-pending.md)).
+- headless: **NET-RAM-03** AC15-AC23 residue figures and the kernel builds' deltas ([row](project/roadmap/board-runs-pending.md)).
 - headless: **M5CORE-01** the LEG-37 smoke with `--usb 3-2` ([row](project/roadmap/board-runs-pending.md)).
 
 M5Stack Core:
+- headless: **NET-RAM-03** AC15-AC23 Core idle, WiFi, AP and down scripts; set the Core's WiFi floor ([row](project/roadmap/board-runs-pending.md)).
+- headless + owner: **LED-02** `tests/board/led-m5.yaml` on profile `m5stack-core-led`, AC21 bar visuals ([row](project/roadmap/board-runs-pending.md)).
+- headless: **BALA-02** AC23 web remote over an open network with motors off, and AC20's figures ([row](project/roadmap/board-runs-pending.md)).
+- owner: **BALA-02** AC24 the session with a phone and a PC ([row](project/roadmap/board-runs-pending.md)).
+- headless: **BALA-02** AC25 LEG-37, three boots each on the Core, T-Embed, CardPuter and Guition ([row](project/roadmap/board-runs-pending.md)).
 
 - owner: **M5CORE-01** AC17 launcher colours, buttons, silence ([row](project/roadmap/board-runs-pending.md)).
 - owner: **BALA-01** AC32-AC37 sessions at the bench, motors only by the owner ([row](project/roadmap/board-runs-pending.md)).

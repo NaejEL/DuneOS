@@ -40,6 +40,8 @@ typedef struct {
     float         user_trim_deg, learned_trim_deg;
     bala_trick_id_t trick_id;     /* the running trick, NONE when idle */
     float         cmd_speed, cmd_turn;   /* the arbitrated, slewed command the controller was fed, -1..1 */
+    float         ref_speed, ref_turn;   /* the controller's references over v_cmd_max and w_cmd_max, -1..1 */
+    float         arm_frac;              /* 0..1: the arming timer over its duration, 0 outside ARMING */
 } bala_run_snap_t;
 
 typedef struct {

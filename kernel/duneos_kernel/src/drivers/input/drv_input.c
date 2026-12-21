@@ -14,6 +14,7 @@
 #include "drv_input_priv.h"
 #include "board_config.h"
 #include "../../power/screen_power.h"
+#include "../led/ledtrig_input.h"
 
 #ifdef CONFIG_DUNEOS_DRV_INPUT_ENCODER
 extern void enc_quadrature_init(void);
@@ -43,6 +44,10 @@ static SemaphoreHandle_t s_data_sem;
 
 static const duneos_dev_driver_t s_drv_input;   /* fwd ref for select notify */
 
+#ifdef CONFIG_DUNEOS_LEDTRIG_INPUT
+static bool is_validate_press(const input_event_t *ev);
+#endif
+
 #ifdef CONFIG_DUNEOS_ENCODER_TRACE
 static volatile uint32_t s_dropped;
 
@@ -71,10 +76,18 @@ void drv_input_push_event(const input_event_t *ev)
     bool wake = false;
     bool deliver = true;
     bool was_empty = false;
+#ifdef CONFIG_DUNEOS_LEDTRIG_INPUT
+    bool trig_kick = false;
+    uint32_t trig_now = (uint32_t)(duneos_hal_monotonic_us() / 1000);
+    bool trig_press = is_validate_press(&stamped);
+#endif
 
     portENTER_CRITICAL_SAFE(&s_mux);
     deliver = screen_power_decide(&stamped, &wake);
     if (deliver) {
+#ifdef CONFIG_DUNEOS_LEDTRIG_INPUT
+        trig_kick = ledtrig_input_event(&stamped, trig_now, trig_press);
+#endif
         was_empty = (s_head == s_tail);
         int next = (s_head + 1) % INPUT_RING_SIZE;
         if (next != s_tail) {
@@ -97,12 +110,21 @@ void drv_input_push_event(const input_event_t *ev)
             xSemaphoreGiveFromISR(s_data_sem, &woken);
         if (deliver)
             duneos_dev_select_notify_isr(&s_drv_input, &sel_woken);
-        bool pwr_woken = wake && screen_power_kick(true);
+        /* The ISR cannot start the renderer's timer: the power task does, once woken. */
+        bool pwr_wake = wake;
+#ifdef CONFIG_DUNEOS_LEDTRIG_INPUT
+        pwr_wake = pwr_wake || trig_kick;
+#endif
+        bool pwr_woken = pwr_wake && screen_power_kick(true);
         if (woken == pdTRUE || sel_woken || pwr_woken)
             portYIELD_FROM_ISR();
         return;
     }
 
+#ifdef CONFIG_DUNEOS_LEDTRIG_INPUT
+    if (trig_kick)
+        ledtrig_input_kick();
+#endif
     if (wake)
         screen_power_kick(false);
     if (!deliver)
@@ -191,6 +213,18 @@ static const input_topology_t s_topology = {
     .axes      = DUNEOS_INPUT_AXES_INIT,
 #endif
 };
+
+#ifdef CONFIG_DUNEOS_LEDTRIG_INPUT
+/* The knob's press is whichever button the board maps to VALIDATE. */
+static bool is_validate_press(const input_event_t *ev)
+{
+    if (ev->type != INPUT_EV_KEY || ev->value != INPUT_VAL_PRESS) return false;
+    for (unsigned i = 0; i < s_topology.n_keys; i++)
+        if (s_topology.keys[i].code == ev->code && s_topology.keys[i].intent == INPUT_INTENT_VALIDATE)
+            return true;
+    return false;
+}
+#endif
 
 _Static_assert(DUNEOS_INPUT_N_KEYS <= INPUT_MAP_MAX_KEYS,
                "board declares more buttons than input_topology_t carries");

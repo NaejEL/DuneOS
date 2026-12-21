@@ -30,6 +30,9 @@
 #include "duneos/task.h"
 #include "duneos/twdt_report.h"
 #include "duneos/vfs.h"
+#ifdef CONFIG_DUNEOS_HEAP_REGION_DUMP
+#include "duneos/heap_regions.h"
+#endif
 
 static const char *TAG = "duneos";
 
@@ -210,6 +213,9 @@ void duneos_boot_run(void)
     /* Baseline after kernel init, before any service → DuneOS kernel cost is
      * (entry − kernel); everything after is running services (apps + WiFi). */
     duneos_meminfo_mark(1);
+#ifdef CONFIG_DUNEOS_HEAP_REGION_DUMP
+    duneos_heap_regions_log("kernel-ready");
+#endif
 
     int launched = launch_from_init_yaml();
     if (launched < 0) {
@@ -222,6 +228,9 @@ void duneos_boot_run(void)
      * duneos_loader_load() — the deepest chain of the boot. Publishing after
      * the bail-out would lose the mark on exactly the boots that reach furthest. */
     publish_boot_stack_mark();
+#ifdef CONFIG_DUNEOS_HEAP_REGION_DUMP
+    duneos_heap_regions_log("boot-set");
+#endif
 
     if (launched == 0) {
         klog_w(TAG, "nothing to run");

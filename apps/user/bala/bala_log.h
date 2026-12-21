@@ -24,6 +24,7 @@ typedef struct {
     uint32_t dt_us, dt_max_us, overruns, i2c_err;
     uint8_t  remote;              /* 0 off, 1 wait, 2 on (listening), 3 drive */
     uint32_t rcmd, rrej;          /* remote commands accepted, requests refused */
+    const char *led;              /* the state the LED bars show, a constant string; NULL reads "off" */
 } bala_snap_t;
 
 /* "mode=RUN motors=on tilt=+01.25 ..." fixed width, NUL-terminated, ending in a newline.

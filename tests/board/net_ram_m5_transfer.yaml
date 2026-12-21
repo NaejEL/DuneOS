@@ -1,0 +1,49 @@
+# A 30 s TCP transfer to the peer from the M5Stack Core on `m5stack-core-netram` (the profile that ships
+# `test_netmem`), headless:
+#   python3 tools/dbt.py shell script tests/board/net_ram_m5_transfer.yaml --usb /dev/ttyUSB0
+# The peer board runs tests/board/net_ram_peer.yaml, then `run test_netmem sink 5601 120` once its AP is up. The
+# peer's access point gives no default route, so the probe takes `--peer` and waits for an address of its own
+# station interface. The `netmem:` lines carry the free, largest and low-water figures; the run must complete
+# with no `connect failed` line.
+description: Join the open peer and send for 30 s with test_netmem, free before and after.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 30
+  - kind: run
+    command: run -b wifi_daemon
+    status: 0
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: iw join --temp net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: sleep
+    seconds: 15
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 30
+    status: 0
+    timeout: 90
+    expect:
+      - 'netmem: source bytes='
+    expect_not:
+      - 'connect failed'
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: iw disconnect
+    status: 0
+  - kind: run
+    command: stop wifi_daemon
+    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'wifi init deferred|ENOMEM|backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: net-ram-m5-transfer-klog.txt

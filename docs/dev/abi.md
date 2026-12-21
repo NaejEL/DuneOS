@@ -234,6 +234,18 @@ The screen-off timeout, for example, is read and set with two commands on
 
 Both fail with `ENOTTY` on a board whose `board.yaml` has no `power:` key.
 
+The addressable strip node `/dev/ledstrip<N>` has had one command since it
+shipped; the ring around the encoder adds three, with fixed-size argument
+structs that `_Static_assert` pins in `<duneos/ledstrip.h>`. They work on
+either kind of descriptor, a read-only open included, and are gated by the GPIO
+permission bit like `LEDSTRIP_GET_INFO`:
+
+| Command | Value | Argument |
+| --- | --- | --- |
+| `LEDSTRIP_SET_TRIGGER` | `0x02` | `const duneos_ledstrip_trigger_t *` (156 B): mode (none, comet, wheel, gauge, rainbow, ambient), ambient effect, speed, intensity, peak level and the palette, named by `pal_src` / `pal_arg` (a raw 16-entry linear palette, a built-in, a system theme's row of the kernel's table, or `stops`, 2 to 12 sRGB colours the kernel turns into a gradient); `ENOTSUP` for a mode other than none on a strip with no ring, `EINVAL` for an unknown mode, effect or palette, `EFAULT` for a bad pointer; restarts the ring from its reference position |
+| `LEDSTRIP_GET_TRIGGER` | `0x03` | `duneos_ledstrip_trigger_t *`: the policy in force (the palette as a raw 16-entry one), plus the read-only `frames` counter (frames the trigger has sent since boot) and `claimed` flag |
+| `LEDSTRIP_GET_FRAME` | `0x04` | `duneos_ledstrip_frame_t *` (64 B): the last frame sent by anyone, R,G,B per pixel after the board's limits, where its time went (`emit_us`, `queue_us`, `wait_us`), what the ring trigger took to draw it (`render_us`, 0 for an app's frame) and the clock it was built at (`at_ms`) |
+
 ## When to bump
 
 `DUNEOS_ABI_VERSION` must be bumped on any **breaking** change to:

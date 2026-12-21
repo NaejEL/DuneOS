@@ -54,6 +54,9 @@ uint32_t ledstrip_frame_us(ledstrip_chip_t chip, size_t count);
 /* rgb[0..2] is R,G,B; out receives the three bytes in wire order. */
 void ledstrip_permute(ledstrip_order_t order, const uint8_t rgb[3], uint8_t out[3]);
 
+/* The inverse: wire holds three bytes in wire order, rgb receives R,G,B. */
+void ledstrip_unpermute(ledstrip_order_t order, const uint8_t wire[3], uint8_t rgb[3]);
+
 /* (x * (s + 1)) >> 8: s = 255 is the identity. */
 uint8_t ledstrip_scale8(uint8_t x, uint8_t s);
 

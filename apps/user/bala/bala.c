@@ -2,9 +2,12 @@
  * bala — a self-balancing app for the M5Stack Core on the M5Bala base.
  *
  * `bala` opens the interface; `bala probe [--watch s] [--timing n]` checks the sensors
- * headless and never drives. The motors start disabled on every launch, and only a
- * person at the device enables them (menu, then a confirmation). Every way out zeroes
- * the base first.
+ * headless and never drives (`bala_leds` is the same for the LED bars, its own test bin).
+ * The motors start disabled on every launch, and only a person at the device enables them
+ * (menu, then a confirmation). Every way out zeroes the base first.
+ *
+ * The bars are lit from this task, from the snapshot the interface reads: the control thread
+ * never touches them.
  */
 
 #include <errno.h>
@@ -26,6 +29,10 @@
 #include "bala_conf.h"
 #include "bala_hw.h"
 #include "bala_keys.h"
+#include "bala_led_board.h"
+#include "bala_led_dev.h"
+#include "bala_led_remote.h"
+#include "bala_led_snap.h"
 #include "bala_log.h"
 #include "bala_remote.h"
 #include "bala_remote_net.h"
@@ -38,6 +45,7 @@ extern int  usleep(unsigned int useconds);
 #define TICK_US          100000
 #define BUSY_TICK_US     5000        /* a page is being streamed */
 #define BATTERY_MS       2000
+#define UI_PERIOD_MS     (TICK_US / 1000)
 #define TELEMETRY_MS     500
 #define TELEMETRY_PATH   "/tmp/bala.txt"
 #define FAULT_DIR        "/sd/bala"
@@ -53,6 +61,8 @@ static bala_screen_t s_screen = BALA_SCREEN_MAIN;
 static bool s_run_started, s_in_open;
 static bala_remote_t *s_remote;
 static char s_status[48];
+static bala_led_dev_t *s_led;
+static bala_led_batt_t s_batt;
 
 static void on_signal(int sig)
 {
@@ -68,6 +78,12 @@ void bala_klog_line(void *ctx, const char *line)
     if (fd < 0) return;
     (void)write(fd, buf, (size_t)n);
     close(fd);
+}
+
+static void led_free(void)
+{
+    bala_led_board_free(s_led);
+    s_led = NULL;
 }
 
 static void klog_zero(const char *reason)
@@ -181,6 +197,7 @@ static void leave(const char *reason, int code, const char *message)
     if (s_hw.base_fd >= 0) (void)m5bala_stop(s_hw.base_fd);
     klog_zero(reason);
     if (message) { say(message); say("\r\n"); }
+    led_free();
     if (s_ui.ui) bala_ui_close(&s_ui);
     if (s_in_open) duneos_input_close(&s_in);
     bala_hw_close(&s_hw);
@@ -378,11 +395,17 @@ void app_main(void)
     int battery = -1;
     uint32_t last_battery = 0;
 
+    s_led = bala_led_board_new(s_conf.leds, s_conf.led_brightness);
+    bala_led_in_t lin;
+    memset(&lin, 0, sizeof(lin));
+    bala_led_board_theme(&lin.accent, &lin.fg, &lin.accent_back);
+    if (s_led) bala_led_dev_open(s_led, bala_led_mono_ms());
+
     bala_run_snap_t snap;
     bala_run_snapshot(&s_run, &snap);
     show_remote(remote_row, sizeof(remote_row));
     bala_ui_main(&s_ui, &snap, 0, true);
-    uint32_t last_tel = 0;
+    uint32_t last_tel = 0, last_ui = 0;
     bala_mode_t prev_mode = snap.s.mode;
     bool wheel_shown = false, gains_shown = false, tel_failed = false;
 
@@ -396,11 +419,11 @@ void app_main(void)
         FD_SET(ifd, &rf);
         int maxfd = ifd;
         bala_remote_net_fds(&rf, &wf, &maxfd);
-        struct timeval tv = { 0, bala_remote_net_busy() ? BUSY_TICK_US : TICK_US };
+        uint32_t wait_ms = s_led ? bala_led_dev_wait_ms(s_led, bala_led_mono_ms(), UI_PERIOD_MS) : UI_PERIOD_MS;
+        if (bala_remote_net_busy() && wait_ms > BUSY_TICK_US / 1000) wait_ms = BUSY_TICK_US / 1000;
+        struct timeval tv = { 0, (long)wait_ms * 1000L };
         int ready = duneos_input_select(maxfd + 1, &rf, &tv);
-        struct timespec ts;
-        clock_gettime(CLOCK_MONOTONIC, &ts);
-        uint32_t now_ms = (uint32_t)((uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u);
+        uint32_t now_ms = bala_led_mono_ms();
 
         bala_run_snapshot(&s_run, &snap);
         if (snap.failed) leave(snap.fail_reason ? snap.fail_reason : "fault", 5, "bala: control thread stopped");
@@ -449,12 +472,25 @@ void app_main(void)
         }
         show_remote(remote_row, sizeof(remote_row));
 
-        if (s_screen == BALA_SCREEN_MAIN) {
-            ui_statusbar_top_poll(s_ui.ui, "Bala");
-            bala_ui_main(&s_ui, &snap, now_ms, false);
+        bala_led_in_from_snap(&lin, &snap);
+        bala_led_board_battery(&s_batt, &lin);
+        lin.now_ms = now_ms;
+        if (s_remote) bala_led_in_remote(&lin, s_remote, now_ms);
+        if (s_led) {
+            (void)bala_led_dev_tick(s_led, &lin, now_ms);
+            if (bala_led_dev_busy_notice(s_led)) set_status("leds: busy");
+        }
+
+        if (ready > 0 || now_ms - last_ui >= UI_PERIOD_MS) {
+            last_ui = now_ms;
+            if (s_screen == BALA_SCREEN_MAIN) {
+                ui_statusbar_top_poll(s_ui.ui, "Bala");
+                bala_ui_main(&s_ui, &snap, now_ms, false);
+            }
         }
         if (now_ms - last_tel >= TELEMETRY_MS) {
             last_tel = now_ms;
+            snap.s.led = bala_led_state_name(bala_led_classify(&lin));
             if (!write_telemetry(&snap) && !tel_failed) {
                 tel_failed = true;
                 set_status("no /tmp/bala.txt: create it first");

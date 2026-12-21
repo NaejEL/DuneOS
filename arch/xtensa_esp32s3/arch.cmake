@@ -32,6 +32,13 @@ list(APPEND DUNEOS_KERNEL_SRCS
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_wifi.c"  # WiFi control-plane HAL: NVS, event loop, esp_wifi (the portable driver calls only hal_wifi.h)
 )
 
+# NET-RAM-03 calibration build only (DUNEOS_NET_RAM_PROBE): the heap region walk behind
+# duneos/hal_heap.h. A shipped image has neither this file nor the heap component reference.
+if(NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "" AND NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "0")
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_heap.c")
+    list(APPEND DUNEOS_KERNEL_REQUIRES heap)  # hal/hal_heap.c:8 — esp_heap_caps.h, heap_memory_layout.h
+endif()
+
 # References the kernel's link must send to this arch's __wrap_<name> (hal_lwip_glue.c).
 list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_vfs_lwip_sockets_register)
 

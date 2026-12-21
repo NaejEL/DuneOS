@@ -15,7 +15,7 @@ static bool same(const bala_conf_t *a, const bala_conf_t *b)
            a->est == b->est && a->learn_trim == b->learn_trim && a->trim_mdeg == b->trim_mdeg &&
            a->v_cmd_mmps == b->v_cmd_mmps && a->w_cmd_mrads == b->w_cmd_mrads &&
            a->dz_factor_milli == b->dz_factor_milli && a->cmd_timeout_ms == b->cmd_timeout_ms && a->remote == b->remote &&
-           a->remote_port == b->remote_port;
+           a->remote_port == b->remote_port && a->leds == b->leds && a->led_brightness == b->led_brightness;
 }
 
 static void test_defaults_and_empty(void)
@@ -120,6 +120,8 @@ static void test_round_trip(void)
     c.w_cmd_mrads = 3999;
     c.dz_factor_milli = 501;
     c.cmd_timeout_ms = 2000;
+    c.leds = false;
+    c.led_brightness = 73;
     char buf[512];
     int n = bala_conf_write(&c, buf, sizeof(buf));
     CHECK(n > 0 && (size_t)n == strlen(buf));
@@ -133,6 +135,31 @@ static void test_round_trip(void)
     CHECK(n > 0);
     CHECK_INT(bala_conf_parse(&back2, buf), 0);
     CHECK(same(&back2, &def));
+}
+
+static void test_led_keys(void)
+{
+    bala_conf_t c = bala_conf_default();
+    CHECK(c.leds);
+    CHECK_INT(c.led_brightness, 40);
+    CHECK_INT(bala_conf_parse(&c, "leds = 0\nled_brightness = 100\n"), 0);
+    CHECK(!c.leds);
+    CHECK_INT(c.led_brightness, 100);
+    CHECK_INT(bala_conf_parse(&c, "leds = 1\nled_brightness = 1\n"), 0);
+    CHECK(c.leds);
+    CHECK_INT(c.led_brightness, 1);
+
+    const char *bad[] = { "led_brightness = 0\n", "led_brightness = 101\n", "led_brightness = 40.5\n",
+                          "led_brightness = -3\n", "led_brightness = x\n", "leds = 2\n", "leds = yes\n",
+                          "leds = -1\n" };
+    for (unsigned i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
+        bala_conf_t k = bala_conf_default();
+        k.leds = false;
+        k.led_brightness = 55;
+        CHECK_INT(bala_conf_parse(&k, bad[i]), 1);
+        CHECK(!k.leds);
+        CHECK_INT(k.led_brightness, 55);
+    }
 }
 
 static void test_write_too_small(void)
@@ -207,6 +234,7 @@ int main(void)
     test_motors_key_has_no_effect();
     test_crlf_and_spacing();
     test_round_trip();
+    test_led_keys();
     test_write_too_small();
     test_written_file_has_no_motor_key();
     test_save_refused_while_arming_or_running();

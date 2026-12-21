@@ -1,7 +1,7 @@
 name: ledbench
 version: "0.1.0"
 required_abi_version: 1
-permissions: 33           # GPIO | FS_READ (the argument file)
+permissions: 289          # GPIO | FS_READ (the argument file) | INPUT (ledbench ring injects the knob)
 # Spawned mode: a frame write blocks until the pulse train and the latch are out.
 heap_size: 4096
 # Headless measurements of /dev/ledstrip0 and of sdk/led, run by hand or from
@@ -11,15 +11,16 @@ requires:
 capabilities:
   - ledstrip
 sources:
-  - $SDK/led/led_blend.c
-  - $SDK/led/led_color.c
-  - $SDK/led/led_fx.c
-  - $SDK/led/led_gradient.c
-  - $SDK/led/led_math.c
-  - $SDK/led/led_noise.c
+  - $ROOT/lib/ledfx/led_blend.c
+  - $ROOT/lib/ledfx/led_color.c
+  - $ROOT/lib/ledfx/led_fx.c
+  - $ROOT/lib/ledfx/led_gradient.c
+  - $ROOT/lib/ledfx/led_math.c
+  - $ROOT/lib/ledfx/led_noise.c
   - $SDK/led/led_output.c
   - $SDK/led/led_strip.c
-  - $SDK/led/led_tables.c
+  - $ROOT/lib/ledfx/led_tables.c
   - $ROOT/lib/ledstrip/ledstrip_core.c
+  - $ROOT/lib/ledstrip/ledring.c
 category: tools
 description: "Frame rate, current cap, RMT coexistence and colour-maths timings of the LED strip."

@@ -77,7 +77,7 @@ static void test_visibility(void)
     sm_caps_t none = { 0 };
     sm_caps_t all  = { .battery = true, .sd_available = true, .wifi_state = true,
                        .wifi_app = true, .sdctl = true,
-                       .backlight_dimmable = true };
+                       .backlight_dimmable = true, .led_ring = true };
 
     CHECK(!sm_panel_visible(SM_BATTERY, &none));
     CHECK(sm_panel_visible(SM_BATTERY, &all));
@@ -106,7 +106,7 @@ static void test_visibility(void)
     CHECK_INT(sm_visible_panels(&all, ids), SM_PANEL_COUNT);
     CHECK_INT(ids[0], SM_ABOUT);
     CHECK_INT(ids[SM_PANEL_COUNT - 1], SM_RESTART);
-    CHECK_INT(sm_visible_panels(&none, ids), SM_PANEL_COUNT - 5);
+    CHECK_INT(sm_visible_panels(&none, ids), SM_PANEL_COUNT - 6);
     CHECK_INT(ids[3], SM_THEME);
     CHECK_INT(count_visible(&none, SM_BATTERY), 0);
     CHECK_INT(count_visible(&none, SM_NETWORK), 0);
@@ -560,8 +560,8 @@ static void test_brightness_panel(void)
     CHECK_INT(SM_BRIGHTNESS, SM_WALLPAPER + 1);
 
     int ids[SM_PANEL_COUNT];
-    CHECK_INT(sm_visible_panels(&off, ids), SM_PANEL_COUNT - 2);
-    CHECK_INT(sm_visible_panels(&on, ids), SM_PANEL_COUNT - 1);
+    CHECK_INT(sm_visible_panels(&off, ids), SM_PANEL_COUNT - 3);
+    CHECK_INT(sm_visible_panels(&on, ids), SM_PANEL_COUNT - 2);
 
     CHECK_INT(sm_brightness_snap(0), 10);
     CHECK_INT(sm_brightness_snap(9), 10);
@@ -596,8 +596,91 @@ static void test_brightness_panel(void)
     CHECK_STR(row, "30");
 }
 
+/* LED-RING-01: the LED ring panel exists only where _board.h declares a ring, and every row
+ * steps through its values and names the pref it stores in. */
+static void test_led_ring_panel(void)
+{
+    sm_caps_t ring = { .led_ring = true };
+    sm_caps_t none = { 0 };
+    int ids[SM_PANEL_COUNT];
+
+    CHECK(sm_panel_visible(SM_LEDRING, &ring));
+    CHECK(!sm_panel_visible(SM_LEDRING, &none));
+    CHECK_INT(count_visible(&ring, SM_LEDRING), 1);
+    CHECK_INT(count_visible(&none, SM_LEDRING), 0);
+    CHECK_STR(sm_panel_title(SM_LEDRING), "LED ring");
+    CHECK_INT(SM_LEDRING, SM_INPUT + 1);
+    int n = sm_visible_panels(&ring, ids);
+    int at = -1;
+    for (int i = 0; i < n; i++)
+        if (ids[i] == SM_LEDRING) at = i;
+    CHECK(at > 0);
+    CHECK_INT(ids[at - 1], SM_INPUT);
+
+    led_ring_cfg_t cfg;
+    led_ring_cfg_parse(&cfg, NULL, NULL, NULL, NULL, NULL, NULL);
+    int rows[SM_LR_ROWS];
+    CHECK_INT(sm_lr_rows(&cfg, rows), 4);
+    char text[40], val[24];
+    sm_lr_row(SM_LR_ON, &cfg, text, sizeof(text));
+    CHECK_STR(text, "light: on");
+
+    sm_lr_step(SM_LR_ON, &cfg);
+    CHECK_INT(cfg.enabled, 0);
+    CHECK_STR(sm_lr_pref(SM_LR_ON, &cfg, val, sizeof(val)), "led.ring");
+    CHECK_STR(val, "0");
+    sm_lr_step(SM_LR_ON, &cfg);
+    CHECK_STR(sm_lr_pref(SM_LR_ON, &cfg, val, sizeof(val)), "led.ring");
+    CHECK_STR(val, "1");
+
+    /* the mode walks comet .. ambient and wraps; the effect row shows only for ambient */
+    for (int i = 0; i < 4; i++) sm_lr_step(SM_LR_MODE, &cfg);
+    CHECK_INT(cfg.mode, LEDSTRIP_TRIG_AMBIENT);
+    CHECK_INT(sm_lr_rows(&cfg, rows), 5);
+    CHECK_INT(rows[4], SM_LR_FX);
+    CHECK_STR(sm_lr_pref(SM_LR_MODE, &cfg, val, sizeof(val)), "led.ring.mode");
+    CHECK_STR(val, "5");
+    CHECK_INT(led_ring_mode_parse(val), LEDSTRIP_TRIG_AMBIENT);
+    sm_lr_step(SM_LR_MODE, &cfg);
+    CHECK_INT(cfg.mode, LEDSTRIP_TRIG_COMET);
+    CHECK_INT(sm_lr_rows(&cfg, rows), 4);
+
+    /* the palette skips custom until there are stops, and wraps back to the theme */
+    int seen_custom = 0;
+    for (int i = 0; i < 12; i++) {
+        sm_lr_step(SM_LR_PALETTE, &cfg);
+        if (cfg.palette == LED_RING_PAL_CUSTOM) seen_custom = 1;
+    }
+    CHECK(!seen_custom);
+    CHECK_STR(sm_lr_pref(SM_LR_PALETTE, &cfg, val, sizeof(val)), "led.ring.palette");
+    cfg.nstops = 2;
+    cfg.palette = LED_RING_PAL_HEAT;
+    sm_lr_step(SM_LR_PALETTE, &cfg);
+    CHECK_INT(cfg.palette, LED_RING_PAL_CUSTOM);
+
+    /* the level rises through its list and wraps; the pref value round-trips the parser */
+    cfg.level = 255;
+    sm_lr_step(SM_LR_LEVEL, &cfg);
+    CHECK_INT(cfg.level, 16);
+    for (int i = 0; i < 20; i++) {
+        sm_lr_step(SM_LR_LEVEL, &cfg);
+        sm_lr_pref(SM_LR_LEVEL, &cfg, val, sizeof(val));
+        CHECK_INT(led_ring_level_parse(val), cfg.level);
+    }
+
+    cfg.mode = LEDSTRIP_TRIG_AMBIENT;
+    for (size_t i = 0; i < led_ring_fx_count(); i++) {
+        sm_lr_step(SM_LR_FX, &cfg);
+        sm_lr_pref(SM_LR_FX, &cfg, val, sizeof(val));
+        CHECK_INT(led_ring_fx_parse(val), cfg.fx);
+    }
+    sm_lr_row(SM_LR_FX, &cfg, text, sizeof(text));
+    CHECK(strncmp(text, "effect: ", 8) == 0);
+}
+
 int main(void)
 {
+    test_led_ring_panel();
     test_info_lookup();
     test_visibility();
     test_facts_parse();

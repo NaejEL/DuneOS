@@ -55,6 +55,8 @@
 #include <time.h>
 #include "duneos/dlog.h"
 #include "duneos/libdune.h"
+#include "duneos/board.h"
+#include "duneos/led_ring.h"
 
 #include "launcher_model.h"
 
@@ -563,6 +565,20 @@ static int queued_intents(void *ctx, duneos_intent_t *it, int cap)
     return input_ready(in, 0) ? duneos_input_read(in, it, cap) : 0;
 }
 
+#ifdef DUNEOS_LEDRING_DEV
+/* The kernel lights the ring for the knob; this says whether and how, from the led.ring prefs
+ * and the system theme (no pref set: comet in the theme's palette). The palettes are the
+ * kernel's, so the launcher links no colour engine. */
+static void ring_policy(void)
+{
+    led_ring_cfg_t cfg;
+    led_ring_cfg_load(&cfg);
+    (void)led_ring_apply(DUNEOS_LEDRING_DEV, &cfg, led_ring_theme_index());
+}
+#else
+static void ring_policy(void) {}
+#endif
+
 void app_main(void)
 {
     /* Diagnostic exit codes mirror g_shell's convention:
@@ -591,6 +607,7 @@ void app_main(void)
     ui_t *ui = ui_create(gfx);
     if (!ui) { DLOGE("ui_create failed"); duneos_input_close(&in); gfx_close(gfx); duneos_exit(10); }
 
+    ring_policy();
     scan_apps(&in.topo);
     if (s_cat.capped)
         DLOGW("app list truncated at %d — more apps installed than shown", MAX_APPS);

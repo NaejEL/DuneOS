@@ -55,7 +55,7 @@ def test_the_manifest_declares_what_the_spec_says(manifest):
     want = (PERM["GPIO"] | PERM["SPI"] | PERM["I2C"] | PERM["FS_READ"] | PERM["FS_WRITE"]
             | PERM["INPUT"] | PERM["FB"] | PERM["NET"])
     assert manifest["permissions"] == want
-    assert manifest["capabilities"] == ["display", "imu"]
+    assert manifest["capabilities"] == ["display", "imu", "ledstrip"]
     assert manifest["requires"] == {"imu": True}
 
 
@@ -135,7 +135,7 @@ def test_no_config_key_enables_the_motors():
 
 def test_bala_safe_is_i2c_only_with_no_display_and_no_heap_pool():
     m = yaml.safe_load(_blob(f"{SAFE}/duneos.yaml"))
-    assert m["permissions"] == PERM["I2C"]
+    assert m["permissions"] == PERM["I2C"] | PERM["GPIO"]
     assert not m.get("heap_size")
     assert "display" not in (m.get("capabilities") or [])
     assert "$SDK/motor/libm5bala.c" in "\n".join(m["sources"])

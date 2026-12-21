@@ -103,6 +103,7 @@ typedef struct {
     uint32_t            addr_at_ms;
     bool                no_entropy;
     uint32_t            cmds, rej;
+    uint32_t            lost_ms;        /* when the last driver was lost, 0 never */
     bala_remote_status_t st;
     char                page_path[BALA_REMOTE_PATH_MAX];
     char                body[BALA_REMOTE_BODY_MAX];

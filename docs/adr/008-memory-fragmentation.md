@@ -112,7 +112,9 @@ owner fixed. All are static placements or lifetimes, so [ADR 003](003-allocation
 (allocation classes) is unchanged.
 
 1. **The klog ring lives in RTC SLOW memory** (`RTC_NOINIT_ATTR`, `CONFIG_DUNEOS_KLOG_RING_RTC`,
-   on by default for the ESP32-S3; other targets keep a 16 KiB DRAM ring behind the same code).
+   on by default for the ESP32-S3 and, since the M5Stack Core's RAM work, the plain ESP32; other targets
+   keep a 16 KiB DRAM ring behind the same code. The plain ESP32's RTC SLOW is the same 8 KiB, reachable by
+   both CPUs, and the link of the `m5stack-core` kernel leaves 284 B of it free, from its linker map).
    RTC SLOW is 8 KiB and already holds the liveness and TWDT records, so the ring shrinks from
    16384 B to 7680 B plus a 20 B header, and all of it leaves DRAM `.bss` (`_heap_start` drops by
    about 16 KB). The header (magic, layout version, capacity, a check word over those, and the

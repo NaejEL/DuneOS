@@ -21,3 +21,12 @@ int bala_safe_run_fd(int fd, bala_safe_log_fn log);
 /* 0 in every case but a base that answers and cannot be zeroed (1). With no base it
  * probes once and writes nothing. */
 int bala_safe_run(const bala_safe_ops_t *ops);
+
+/* Opens and closes the board's LED strip node, which blanks it: 0, or -errno. */
+typedef int (*bala_safe_blank_fn)(void);
+
+/* The base first (skipped for fd < 0), then the strip: after a warm reset the bars keep their
+ * last frame, and a balancing light on a robot that is not running says the wrong thing. A strip
+ * that is missing or busy is ignored and logged once. `blank` may be NULL (a board with no
+ * bars). Returns what bala_safe_run_fd returns. */
+int bala_safe_run_blank(int fd, bala_safe_log_fn log, bala_safe_blank_fn blank);

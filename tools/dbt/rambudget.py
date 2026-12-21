@@ -51,10 +51,16 @@ def drv_wifi_constant(name: str, text: str | None = None, root: Path | None = No
     return int(match.group(1)) * (int(match.group(2)) if match.group(2) else 1)
 
 
-# drv_wifi.c WIFI_INIT_MIN_FREE_INTERNAL and WIFI_INIT_MIN_LARGEST_BLOCK: below either,
-# duneos_wifi_init() refuses with -ENOMEM.
-WIFI_MIN_FREE_INTERNAL = drv_wifi_constant("WIFI_INIT_MIN_FREE_INTERNAL")
+# drv_wifi.c WIFI_INIT_MIN_FREE_INTERNAL_DEFAULT and WIFI_INIT_MIN_LARGEST_BLOCK: below either,
+# duneos_wifi_init() refuses with -ENOMEM. A board.yaml `wifi_min_free_internal` replaces the
+# first, for that board only.
+WIFI_MIN_FREE_INTERNAL = drv_wifi_constant("WIFI_INIT_MIN_FREE_INTERNAL_DEFAULT")
 WIFI_MIN_LARGEST_BLOCK = drv_wifi_constant("WIFI_INIT_MIN_LARGEST_BLOCK")
+
+
+def wifi_min_free_internal(board: dict | None) -> int:
+    declared = (board or {}).get("wifi_min_free_internal")
+    return WIFI_MIN_FREE_INTERNAL if declared is None else int(declared)
 
 
 def pool_external_min(root: Path | None = None) -> int:
@@ -175,6 +181,11 @@ def load_capacity(path: Path) -> dict | None:
     margins.update(raw.get("margins") or {})
     cap["margins"] = margins
     cap["wifi_baseline"] = raw.get("wifi_baseline") or None
+    board_yaml = path.parent / "board.yaml"
+    board = None
+    if board_yaml.exists():
+        board = (yaml.safe_load(board_yaml.read_text(encoding="utf-8")) or {}).get("board")
+    cap["wifi_min_free"] = wifi_min_free_internal(board)
     if "wifi_stack" in raw:
         raise ValueError(f"{path}: `wifi_stack` is gone; the station's cost is "
                          f"network.modes.sta (internal_bytes, internal_largest_after)")
@@ -182,6 +193,9 @@ def load_capacity(path: Path) -> dict | None:
     errors = netledger.validate_network(raw.get("network") or {}, f"{path}: network")
     if errors:
         raise ValueError("\n".join(errors))
+    problems = netledger.board_errors(raw, str(path))
+    if problems:
+        raise ValueError("\n".join(problems))
     cap["network"] = raw.get("network") or {}
     cap["known_shortfalls"] = _known_shortfalls(raw.get("known_shortfalls") or [], path)
     return cap
@@ -430,11 +444,40 @@ def _wifi_rows(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | None, int
     base = cap.get("wifi_baseline") or {}
     cost, who = _charged(cap, apps)
     rows = []
-    for label, key, floor in (("WiFi floor: internal free", "internal_free", WIFI_MIN_FREE_INTERNAL),
+    for label, key, floor in (("WiFi floor: internal free", "internal_free",
+                               cap.get("wifi_min_free", WIFI_MIN_FREE_INTERNAL)),
                               ("WiFi floor: internal largest", "internal_largest", WIFI_MIN_LARGEST_BLOCK)):
         measured = base.get(key)
         have = None if measured is None else measured - cost
         rows.append((label, floor, have, who))
+    return rows
+
+
+def _target_rows(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | None, int | None, str]]:
+    """The measured target of `network.floor` (`idle_free_min`, `sta_free_min`,
+    `sta_largest_min`) against the measured boot, charged like `_wifi_rows`: the boot set
+    with no WiFi, then with the station stack resident. A figure not measured yet reads
+    `not measured`, never a pass."""
+    idle = _figure(cap, "floor", "idle_free_min")
+    sta_free = _figure(cap, "floor", "sta_free_min")
+    sta_largest = _figure(cap, "floor", "sta_largest_min")
+    base = cap.get("wifi_baseline") or {}
+    free0 = base.get("internal_free", cap["internal_free_at_kernel_ready"])
+    cost, who = _charged(cap, apps)
+    have_idle = None if free0 is None else free0 - cost
+    held = _figure(cap, "modes", "sta", "internal_bytes")
+    left = _figure(cap, "modes", "sta", "internal_largest_after")
+    have_sta = None if have_idle is None or held is None else have_idle - held["value"]
+    rows = []
+    if idle:
+        rows.append(("Target: idle internal free", idle["value"], have_idle, who))
+    if sta_free:
+        tag = " (estimate)" if held is not None and held["source"] == "estimate" else ""
+        rows.append((f"Target: station internal free{tag}", sta_free["value"], have_sta, who))
+    if sta_largest:
+        tag = " (estimate)" if left is not None and left["source"] == "estimate" else ""
+        rows.append((f"Target: station internal largest{tag}", sta_largest["value"],
+                     None if left is None else left["value"], who))
     return rows
 
 
@@ -650,6 +693,8 @@ def check_scenarios(profile: dict, cap: dict, built: dict, unbuilt: list[str],
                                     apps)
         if label == "S1 boot" and boots_wifi(profile):
             rows += _wifi_rows(cap, apps)
+        if label == "S1 boot":
+            rows += _target_rows(cap, apps)
         for resource, need, have, contributors in rows:
             if have is COST_UNKNOWN:
                 ack = _acknowledgement(cap, profile["name"], label, resource)

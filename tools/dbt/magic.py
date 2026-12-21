@@ -154,6 +154,12 @@ _LETTER = ("a single-letter pin label whose quantity word is PIN; alone it "
 
 EXCLUDED_SEGMENTS = {
     "DUNEOS": "the generators' own namespace prefix",
+    "SEG": _SUBSYSTEM, "SEGMENT": _SUBSYSTEM, "BARS": _SUBSYSTEM,
+    "LEFT": _QUALIFIER + "; names a LED segment, its START and LEN beside it fire",
+    "RIGHT": _QUALIFIER + "; names a LED segment, its START and LEN beside it fire",
+    "REVERSE": _FLAG,
+    "START": _QUALIFIER + "; promoted, it costs one false positive, LWIP_START_TIMEOUT_MS",
+    "LEN": _QUALIFIER + "; a LED segment's length, its segment name beside it is what a bench correction edits",
     "A": _LETTER, "B": _LETTER,
     "A0": _LETTER, "A1": _LETTER, "A2": _LETTER,
     "ADC": _SUBSYSTEM, "BATTERY": _SUBSYSTEM, "BTN": _SUBSYSTEM,
@@ -168,6 +174,12 @@ EXCLUDED_SEGMENTS = {
     "SPI1": _SUBSYSTEM, "SPIDEV": _SUBSYSTEM, "UART0": _SUBSYSTEM,
     "UART1": _SUBSYSTEM, "USB": _SUBSYSTEM, "WS2812": _SUBSYSTEM,
     "WIFI": _SUBSYSTEM, "BACKLIGHT": _SUBSYSTEM, "LEDSTRIP": _SUBSYSTEM, "LEDSTRIP0": _SUBSYSTEM,
+    "LEDRING": _SUBSYSTEM, "RING": _FLAG + "; DUNEOS_LEDSTRIP<n>_RING is 1 when the strip circles the encoder",
+    "STRIP": _QUALIFIER + "; DUNEOS_LEDRING_STRIP is the index of the strip that is the ring",
+    "CCW": _FLAG + "; DUNEOS_LEDRING_CCW is 1 when pixel indices run against a clockwise turn",
+    "THEME": _QUALIFIER + "; DUNEOS_LEDRING_THEME_* describe the theme table, which is the same on every board",
+    "PALS": "the theme table's rows, derived from the theme definitions and identical on every board; a table, not a quantity",
+    "DEFAULT": _QUALIFIER + "; DUNEOS_LEDRING_THEME_DEFAULT is the row of the default theme, not a board quantity",
     "COMPANION": _SUBSYSTEM, "COMPANION0": _SUBSYSTEM, "COMPANIONS": _SUBSYSTEM,
     "RADIO": _SUBSYSTEM, "NFC": _SUBSYSTEM, "AUDIO": _SUBSYSTEM,
     "CODEC": _SUBSYSTEM, "ES8311": _SUBSYSTEM, "PA": _SUBSYSTEM, "IMU": _SUBSYSTEM,
@@ -214,6 +226,9 @@ EXCLUDED_SEGMENTS = {
     "MAX": _CAPACITY, "SIZE": _CAPACITY, "BRIGHTNESS": _CAPACITY + "; DUNEOS_LEDSTRIP<n>_MAX_BRIGHTNESS is a ceiling the kernel applies, 1..255",
     "AXES": _CAPACITY + "; its only tracked bearer is INPUT_MAP_MAX_AXES",
     "KEYS": _CAPACITY + "; its only tracked bearer is INPUT_MAP_MAX_KEYS",
+    "MIN": _CAPACITY + "; DUNEOS_WIFI_MIN_FREE_INTERNAL is a RAM floor the WiFi driver tests, not wiring",
+    "FREE": _CAPACITY + "; only DUNEOS_WIFI_MIN_FREE_INTERNAL carries it",
+    "INTERNAL": _CAPACITY + "; only DUNEOS_WIFI_MIN_FREE_INTERNAL carries it",
     "GPIO": ("the pin's *signal* names it (CS, BL, CHRG, SDA); GPIO alone costs "
              "five false positives on the tree — the GPIO_PULL_* and GPIO_EDGE_* "
              "ioctl enumerations and GPIO_EV_RING's capacity"),

@@ -137,6 +137,9 @@ board:
     tx_pin: 44
 
   wifi: true
+  # Measured here: first driver init 31936 B + lwIP start 4016 B + 8192 B margin
+  # (ram_budget.yaml reclaim.wifi_preflight_watermark). A board without its own measurement omits it.
+  wifi_min_free_internal: 44144
 
   # Screen off after this many seconds without input; any input wakes it
   # and is swallowed (PWR-01, ADR 051).

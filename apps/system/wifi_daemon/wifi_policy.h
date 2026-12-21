@@ -54,3 +54,35 @@ bool wp_auto_connect_allowed(const wp_state_t *st, int nknown);
  * scan record the attempt is allowed and fails on its own against a secured AP. The
  * network is never added to the saved list. */
 int wp_temp_join_check(const uint8_t *scan_blob, size_t len, const char *ssid);
+
+/* What the daemon publishes in /tmp/state/wifi when it is not connected. */
+typedef enum {
+    WP_PUB_DOWN = 0,
+    WP_PUB_CONNECTING,
+} wp_pub_t;
+
+/* The interface is administratively down (ifconfig <if> down): the user's drop, not a
+ * transient loss, so no scan and no connect run until RECONNECT or a JOIN. Bringing the
+ * interface back up alone changes nothing (ADR 079: up does not reconnect by itself). */
+void wp_iface_down(wp_state_t *st);
+
+/* The link was lost with the interface up or down (iface_up from SIOCGIFFLAGS). What to
+ * publish: down when the interface is down or nothing is saved, connecting otherwise. */
+wp_pub_t wp_on_link_lost(wp_state_t *st, bool iface_up, int nknown);
+
+/* What a STATUS request publishes when the station is not connected. */
+wp_pub_t wp_status_idle(wp_state_t *st, bool iface_up, int nknown);
+
+/* What SIOCGIFFLAGS says about the user's choice: only the administrative-down bit counts,
+ * never a missing IFF_UP, which the kernel also shows whenever it released the radio. */
+bool wp_iface_up_from_flags(int flags);
+
+typedef enum {
+    WP_ACT_NONE = 0,
+    WP_ACT_AUTO_CONNECT, /* scan, then connect to the best saved network */
+    WP_ACT_PUBLISH_DOWN, /* the interface is down: publish it, attempt nothing */
+} wp_action_t;
+
+/* One receive timeout while the station is not connected. iface_up is asked only when an
+ * auto-connect would otherwise run, so the idle wakeups cost nothing. */
+wp_action_t wp_timeout_step(wp_state_t *st, int nknown, bool (*iface_up)(void *ctx), void *ctx);

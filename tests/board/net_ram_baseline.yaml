@@ -12,6 +12,12 @@
 # The stop at the end releases the radio: the free after it is point 6, and the three cycles show the
 # bring-up and release come out even. Record the figures in boards/<board>/ram_budget.yaml with the
 # commit and the date.
+# On m5stack-core-netram this run is AC17 and re-derives the pre-flight (NET-RAM-03 AC5/Q7): replace the
+# proxy row `reclaim.wifi_preflight_watermark.derivation.measured.m5stack-core` of its ram_budget.yaml
+# with the first driver-init and lwIP-start rows of /tmp/state/netmem, then recompute BOTH thresholds from
+# the larger of the two boards: WIFI_INIT_MIN_FREE_INTERNAL = driver_init_first + lwip_start + 8192, and
+# WIFI_INIT_MIN_LARGEST_BLOCK = the largest single bring-up allocation of the probe build's region dump
+# + 4096. Change drv_wifi.c, the host test and rambudget.py to the same values.
 description: Idle, station, AP, station and AP, AP with one station, stop, and three more cycles, with `free` at each point.
 steps:
   - kind: wait_prompt

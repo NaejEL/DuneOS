@@ -174,6 +174,7 @@ void bala_remote_tick(bala_remote_t *r)
     if (r->state == BALA_REMOTE_DRIVE && drive_remote_expired(&r->dr, now)) {
         o->log(o->ctx, "bala: remote driver lost");
         o->post(o->ctx, 0.0f, 0.0f);
+        r->lost_ms = now ? now : 1;
         r->state = BALA_REMOTE_LISTEN;
     }
     if (r->addr_polled && (int32_t)(now - r->addr_at_ms) < BALA_REMOTE_ADDR_POLL_MS) return;

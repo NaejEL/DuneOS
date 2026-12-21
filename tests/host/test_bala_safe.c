@@ -100,8 +100,81 @@ static void test_a_base_that_cannot_be_zeroed_is_reported(void)
     CHECK(strstr(s_logs[0], "did not stop") != NULL);
 }
 
+static int s_blank_calls, s_blank_rc, s_writes_at_blank, s_reads_at_blank;
+
+static int fake_blank(void)
+{
+    s_blank_calls++;
+    s_writes_at_blank = g.writes;
+    s_reads_at_blank = g.reads;
+    return s_blank_rc;
+}
+
+static void reset_blank(int rc)
+{
+    reset();
+    s_blank_calls = s_writes_at_blank = s_reads_at_blank = 0;
+    s_blank_rc = rc;
+}
+
+static void test_the_strip_is_blanked_after_the_base_is_zeroed(void)
+{
+    reset_blank(0);
+    CHECK_INT(bala_safe_run_blank(5, log_line, fake_blank), 0);
+    CHECK_INT(s_blank_calls, 1);
+    CHECK_INT(s_writes_at_blank, 1);
+    CHECK_INT(s_nlogs, 1);
+    CHECK_STR(s_logs[0], "bala_safe: base zeroed");
+}
+
+static void test_the_strip_is_blanked_with_no_base_or_no_bus(void)
+{
+    reset_blank(0);
+    g.read_rc = -ENXIO;
+    CHECK_INT(bala_safe_run_blank(5, log_line, fake_blank), 0);
+    CHECK_INT(s_blank_calls, 1);
+    CHECK_INT(s_reads_at_blank, 1);
+    CHECK_INT(g.writes, 0);
+
+    reset_blank(0);
+    CHECK_INT(bala_safe_run_blank(-1, log_line, fake_blank), 0);
+    CHECK_INT(s_blank_calls, 1);
+    CHECK_INT(g.reads + g.writes, 0);
+}
+
+static void test_a_missing_or_busy_strip_is_ignored_and_logged_once(void)
+{
+    reset_blank(-EBUSY);
+    CHECK_INT(bala_safe_run_blank(5, log_line, fake_blank), 0);
+    CHECK_INT(s_blank_calls, 1);
+    CHECK_INT(s_nlogs, 2);
+    CHECK_STR(s_logs[1], "bala_safe: ledstrip not blanked");
+
+    reset_blank(-ENOENT);
+    g.fail_writes = 99;
+    CHECK_INT(bala_safe_run_blank(5, log_line, fake_blank), 1);
+    CHECK_INT(s_blank_calls, 1);
+}
+
+static void test_a_board_without_bars_behaves_as_before(void)
+{
+    reset();
+    CHECK_INT(bala_safe_run_blank(5, log_line, NULL), 0);
+    CHECK_INT(g.writes, 1);
+    CHECK_INT(s_nlogs, 1);
+    reset();
+    g.read_rc = -ENXIO;
+    CHECK_INT(bala_safe_run_blank(5, log_line, NULL), 0);
+    CHECK_INT(g.writes, 0);
+    CHECK_INT(s_nlogs, 0);
+}
+
 int main(void)
 {
+    test_the_strip_is_blanked_after_the_base_is_zeroed();
+    test_the_strip_is_blanked_with_no_base_or_no_bus();
+    test_a_missing_or_busy_strip_is_ignored_and_logged_once();
+    test_a_board_without_bars_behaves_as_before();
     test_no_base_probes_once_and_writes_nothing();
     test_a_base_is_zeroed_and_logged();
     test_a_base_answering_garbage_is_still_zeroed();

@@ -1,7 +1,7 @@
 """No automated board step ever enables the balancing app's motors.
 
 The motors are enabled by a person at the device, through two screens. A script under
-tests/board may start `bala` with no argument or `probe ...`, and stop or kill it; any other
+tests/board may start `bala` with no argument or `probe ...`, `bala_leds demo|watch ...`, and stop or kill; any other
 argument, or the word `enable` next to `bala`, fails here. Reads the git index (LEG-38).
 """
 
@@ -39,20 +39,25 @@ def _raw_commands(text):
             for m in re.finditer(r"^\s*(?:-\s*)?command:\s*(.+)$", text, re.M)]
 
 
-def violation(command: str) -> str | None:
-    """Why `command` could enable the motors, or None."""
+def _words(command: str) -> list[str]:
     try:
-        words = shlex.split(command)
+        return shlex.split(command)
     except ValueError:
-        words = command.split()
+        return command.split()
+
+
+def _segment_violation(command: str) -> str | None:
+    words = _words(command)
+    if "bala_leds" in words:
+        rest = words[words.index("bala_leds") + 1:]
+        if rest and rest[0] in ("demo", "watch"):
+            return None
+        return f"runs bala_leds with {rest[0] if rest else 'nothing'!r}"
     if "bala" not in words:
         return None
-    if "enable" in words or any("enable" in w for w in words):
-        return "mentions enable next to bala"
     if words[0] in ("stop", "kill"):
         return None
-    at = words.index("bala")
-    rest = words[at + 1:]
+    rest = words[words.index("bala") + 1:]
     if not rest or rest[0] == "probe":
         return None
     if rest == ["--remote"]:
@@ -62,9 +67,23 @@ def violation(command: str) -> str | None:
     return f"runs bala with {rest[0]!r}"
 
 
+def violation(command: str) -> str | None:
+    """Why `command` could enable the motors, or None. Every segment of a pipeline or chain is judged."""
+    words = _words(command)
+    if ("bala_leds" in words or "bala" in words) and any("enable" in w for w in words):
+        return "mentions enable next to bala"
+    for segment in re.split(r"&&|\|\||;|\||&", command):
+        why = _segment_violation(segment)
+        if why:
+            return why
+    return None
+
+
 @pytest.mark.parametrize("command", [
     "bala", "bala probe", "bala probe --watch 5", "run -b bala", "run -b bala probe --timing 100",
-    "stop bala", "kill bala", "ps", "run -b bala --remote", "bala --remote --port 8080",
+    "stop bala", "kill bala", "ps", "run -b bala --remote", "bala --remote --port 8080", "bala_leds demo", "run bala_leds demo --hold 200", "run bala_leds watch 60",
+    "run bala_leds watch 60 --off", "run bala_leds watch 5 --gauge",
+    "run bala_leds demo && run bala_leds watch 5", "bala probe; ps",
 ])
 def test_the_allowed_forms_pass(command):
     assert violation(command) is None
@@ -74,6 +93,10 @@ def test_the_allowed_forms_pass(command):
     "bala enable", "run -b bala enable", "bala --motors", "run bala go", "bala probe enable",
     "echo enable | bala", "bala --remote enable", "bala --remote --enable", "bala --remote --port",
     "bala --remote --port 80 --motors",
+    "bala leds", "bala leds demo", "bala leds watch 5", "bala_leds", "bala_leds enable",
+    "run bala_leds demo enable", "run bala_leds drive", "run bala_leds watch 5 --enable", "bala demo",
+    "run bala_leds demo && bala go", "run bala_leds watch 5; bala_leds drive", "bala probe || run bala go",
+    "run bala_leds demo | bala go", "run bala_leds demo & bala go",
 ])
 def test_the_forbidden_forms_are_caught(command):
     assert violation(command) is not None
@@ -115,8 +138,9 @@ def test_the_headless_script_parses_and_covers_h1_to_h8(tmp_path):
     assert "start launcher" in commands
     assert [s["kind"] for s in steps].count("reboot") == 4
     klogs = [s for s in steps if s["kind"] == "klog"]
-    assert len(klogs) == 3
-    assert all(k["alerts"] == "none" and k["this_boot"] for k in klogs)
+    assert len(klogs) == 5
+    assert all(k["this_boot"] for k in klogs)
+    assert sum(k["alerts"] == "none" for k in klogs) == 3
     assert any(s["kind"] == "sleep" and s["seconds"] == 60 for s in steps)
 
 
@@ -166,24 +190,23 @@ def test_no_expect_relies_on_matching_across_lines(tmp_path):
             assert "(?s" not in rx.pattern and "\\n" not in rx.pattern, rx.pattern
 
 
-def _judge(step, output):
+def test_h4_h5_and_h7_read_only_this_boots_klog_lines(tmp_path):
     from dbt import shell
 
-    return shell._Runner._judge(step, shell.RunResult(output, 0, "ok"))
-
-
-def test_the_runner_accepts_a_good_transcript_of_h4_h5_and_h7(tmp_path):
     steps = _parse_headless(tmp_path)
-    klogs = [s for s in steps if s["kind"] == "run" and s["command"] == "klog"]
-    assert len(klogs) == 5
+    assert not [s for s in steps if s["kind"] == "run" and s["command"] == "klog"]
+    klogs = [s for s in steps if s["kind"] == "klog"]
     h4, h5, *h7 = klogs
+    marker = "I (1) klog: ring kept from previous boot\n"
     safe = ("I (1200) supervisor: 'bala' stopped at a safe point after 40 ms\n"
             "I (1201) bala: motors 0 (stop)\n")
-    assert _judge(h4, safe) is None
-    assert _judge(h5, "I (900) boot: start\n" + safe) is None
+    assert shell.klog_missing(h4, marker + safe) is None
+    assert shell.klog_missing(h5, "I (900) boot: start\n" + marker + safe) is None
     for step in h7:
-        assert _judge(step, "I (700) bala_safe: base zeroed\n") is None
-    assert _judge(h5, "I (900) boot: start\n") is not None
+        assert shell.klog_missing(step, marker + "I (700) bala_safe: base zeroed\n") is None
+    # the previous boot's lines must not satisfy a step
+    assert shell.klog_missing(h5, safe + marker + "I (900) boot: start\n") is not None
+    assert shell.klog_missing(h7[0], "I (7) bala_safe: base zeroed\n" + marker) is not None
 
 
 def test_launcher_is_stopped_before_bala_and_the_telemetry_file_exists_before_it_runs(tmp_path):
