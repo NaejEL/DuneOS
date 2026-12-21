@@ -14106,6 +14106,16 @@
    "src": "specs/SPEC-bala-02-web-remote.md"
   },
   {
+   "count": 3,
+   "dst": "duneos_supervisor_launch",
+   "src": "specs/SPEC-bala-net-01-control-loop-beside-wifi.md"
+  },
+  {
+   "count": 1,
+   "dst": "klog_capture_rom_output",
+   "src": "specs/SPEC-bala-net-01-control-loop-beside-wifi.md"
+  },
+  {
    "count": 1,
    "dst": "app_exception_handler",
    "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
@@ -43492,6 +43502,7 @@
    "specs/SPEC-audio-02-universal-player.md",
    "specs/SPEC-bala-01-balancing-app.md",
    "specs/SPEC-bala-02-web-remote.md",
+   "specs/SPEC-bala-net-01-control-loop-beside-wifi.md",
    "specs/SPEC-ble-01-measure-ble-cost.md",
    "specs/SPEC-brick-01-no-unrecoverable-board.md",
    "specs/SPEC-cc1101-01-subghz-scan.md",
