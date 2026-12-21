@@ -5,10 +5,9 @@
 
 #include <errno.h>
 
-/* source: the M5Stack Balance base's I2C protocol, as measured on the bench and recorded in
- * <duneos/m5bala.h>; no M5Stack document for it was reachable when this was written. */
+/* source: bench measurement recorded in <duneos/m5bala.h>; no M5Stack document was reachable */
 #define REG_MOTORS  0x00
-/* source: same as REG_MOTORS */
+/* source: bench measurement recorded in <duneos/m5bala.h>, as REG_MOTORS */
 #define REG_COUNTS  0x04
 
 static int clamp_pwm(int v)
