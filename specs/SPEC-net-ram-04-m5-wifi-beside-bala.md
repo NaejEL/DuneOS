@@ -228,7 +228,7 @@ Common setup for the board runs:
   - Idle `free` ≥ `idle_free_min` (98304 B).
   - The AC4 rows are filled from these runs and from `ps`.
   - The stock figure is retaken with `tools/netref` the same day.
-- [ ] AC16 — **WiFi restarts after a soft-AP stop.**
+- [x] AC16 — **WiFi restarts after a soft-AP stop.**
   - On `m5stack-core-netram`, repeated 3 times in one boot:
     1. station up and down;
     2. `ap_smoke --open` 60 s, then stop;
@@ -236,7 +236,7 @@ Common setup for the board runs:
   - Each start associates, with no `wifi init deferred`.
   - The probe build records the bring-up allocation figures of AC7.
   - The largest block after each stop is recorded. The third is within 4096 B of the first.
-- [ ] AC17 — **Transfer and tools under load.** On `m5stack-core-netram` with the boot set and launcher:
+- [x] AC17 — **Transfer and tools under load.** On `m5stack-core-netram` with the boot set and launcher:
   - a 30 s `test_netmem` source to the peer completes;
   - during it, `free`, `cat /tmp/state/lwipstats` (probe build) and `ps` run;
   - afterwards no `leaked ... fd(s)` line and no `cannot pass arguments` line appear in klog.
@@ -365,3 +365,22 @@ Common setup for the board runs:
 No ESP32-S3 or ESP32-P4 board loses static DRAM: `.data`, `.bss` and `.noinit` are byte-identical in size. Two things keep it so: the loader's exec-pool statistics hook is one function with an `iram` flag instead of a second hook (a new `duneos_loader_ops_t` field cost 4 B of `.bss`), and the TX-path flags `s_tx_closed` and `s_tx_busy` (a `uint8_t`) are declared next to `s_attached` so the three bytes fill that word's padding. The two plain-ESP32 boards grow by the loader's exec-pool state (`s_exec_extents` +56 B for the overflow range, `s_exec_mem` 12 B, `s_exec_overflow_bound` 4 B, `s_exec_pool_dram` 1 B, the 8 B `reserved_region_duneos_exec_ram` descriptor, less the 1 B `s_build_scratch_owned`; plain ESP32 only), the price of the IRAM-only pool; the board runs read the effect on free RAM.
 
 The AC15 re-measure is essential, not a formality: the `bala remote` scenario of `dbt system size` passes with 444 B of exec pool headroom (68388 of 68832 B), and the idle and station targets rest on computed figures.
+
+## Board run of 2026-12-21 (orchestrator, main `6600abef`)
+
+Headless. Core `/dev/ttyUSB0`, CardPuter USB 3-2 (`cardputer-full`), T-Embed USB 3-4 (`t-embed-full`, the open peer AP `net-ram-peer` and the remote client). bala ran with the motors off throughout; no motor command but a stop was sent. Not delivered: AC15 and AC18-AC23 are open.
+
+| AC | Result | Figures |
+| --- | --- | --- |
+| AC15 | measured, open | `exec pool: iram-only 68832 B, dram 0 B` on every boot; the probe's region dump lists DRAM regions only (no IRAM-only range). Idle free 154664/154672/154672 B, largest 110592 B (`m5stack-core-default`), 149316 B x3 (probe build). With bala beside the boot set the pool reads `iram-only 68388 / 68832` (444 B spare) and the overflow `dram 6968 / 6968`. Stock retaken 279136 B. The AC4 rows `tmp_files`, `task_stacks`, `iram_displaced_dram`, `heap_overhead`, `unattributed` are not filled. |
+| AC16 | pass | 88/88 in one boot on `m5stack-core-netram` with the probe kernel. Largest after the stops 94208 B, then 90112 B (the third within 4096 B of the first). Bring-up largest single allocation 6656 B (driver init); every other step at most 1696 B. Q9: the M5 threshold is 6656 + 4096 = 10752 B, not applied in this run. |
+| AC17 | pass | 89144 B associated, 61084 B (59392 B largest) during the 30 s source; `lwipstats` and `ps` run during it; `test_netmem` exits 0; no `leaked` or `cannot pass arguments` line. |
+| AC18 | fail | Client `ok=17996 err=5`, `p95` 72 ms over 1800 s. Telemetry `mode=FAULT overruns=00115 dt_max_us=63143`, motors off. Low-water since boot 36880 B. After `stop bala`: 99092 B against 99200 B, sockets 0 against 0. The 60 s samples did not run: `run -b bala --remote` shows no URL (a background launch drops the app's stdout), so bala ran in the foreground and held the shell. `heap_size` (Q5) stays 32768 B: the pool high-water was not readable. |
+| AC19 | fail in part | No headless launcher entry (owner session, BALA-02 AC24). `snake` loads and runs beside the station; `tetris` loads, then exits with code 11 within 10 s. |
+| AC20 | fail | No exception, no `previous reset:`. Core: the 5 immediate stops at a safe point in 727-824 ms; the 15 stops 3 s after `iw disconnect`: 9 forced after 1000 ms, 6 at a safe point after 1113-1305 ms. CardPuter: 2 forced, 3 after 1159-1163 ms. |
+| AC21 | fail | Fresh 132768 B, after the stop and removals 121048 B: 1188 B above `network.permanent` (bound 1024 B). Repeat cycles -96/-96/-88 B, within `per_cycle`. |
+| AC22 | reported | AP up, launcher stopped: 106928 B free, 102400 B largest. `bala --remote` loads but prints no URL in 30 s on the soft-AP; no client figure. With the launcher resident bala does not load (47208 B against a 27680 B extent). |
+| AC23 | fail in part | Core: system Python, relative `--build-root`, sta 279136 -> 244384 B, ap 279136 -> 242900 B, reflashed, shell reached. CardPuter: netref opens the old tty 2 s after the flash (the S3 is still re-enumerating) and does not enter download mode itself; sta 361520 -> 321852 B, ap 361520 -> 320304 B read with a scratch reader; reflashed, shell reached. |
+| AC24 | pass on the bench | Core 4364/4380/4268 (default) and 4324/4308/4420 (probe) of 5632 B, `bala probe` ok each boot; CardPuter 4452/4452/4532; T-Embed 4600 x3. Guition and kincony-A16 pending. |
+
+Also measured: `wifi_daemon` stack peak through a join and a leave, 6992 B on the Core and 7120 B on the CardPuter, of 10064 B. Peak + 2048 B rounded up to 1024 B is 9216 B, not under 8192 B: the stack is unchanged. `dbt shell --port /dev/ttyUSB0` does not pulse EN (no port record for an explicit path, and `--usb 3-1` refuses the CP2104): the Core sessions used an RTS pulse before each script. `m5stack-core-netram` now carries `bala` in `apps_flash` (Q14), for AC22.
