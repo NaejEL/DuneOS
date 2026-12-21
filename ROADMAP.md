@@ -66,6 +66,7 @@ In priority order.
 - Phase 29: the Flipper Zero (STM32WB55), the first port off ESP-IDF, then Cortex-M ([platform.md](project/roadmap/platform.md)).
 - Phase 35, the owner's horizon: leave FreeRTOS and the ESP-IDF drivers. DuneOS's own LK-style micro-scheduler as an OSAL backend, and HALs on the vendors' `*_ll.h` register layers. The path: OSAL-05, WIFI-BLOB, LL HALs, the scheduler on the Flipper, then the back-port to Espressif ([platform.md](project/roadmap/platform.md)).
 - Robots and apps: bala; the spider robot, an 8-servo quadruped moved from its ESP8266 to an ESP32-S3 DevKitC on the owner's adapter PCB (PWM HAL on LL, a `/dev/pwm` node, servo and gait libraries in the SDK, its `board.yaml` once the PCB pinout exists); the app collection ([apps.md](project/roadmap/apps.md)).
+- Acquisition and instruments, owner 2026-12-21: sampled ADC capture, a real multi-channel logic analyser with triggers and protocol decoders, recordings in sigrok's `.sr` format that waves opens, and later the board as a USB instrument: a sigrok logic analyser, or a socketCAN or Cyphal/canard CAN adapter, which matters most on the SAM and STM32 ports ([apps.md](project/roadmap/apps.md)).
 - Phases 30 to 33: audio and multimedia, power, security, research ([platform.md](project/roadmap/platform.md)).
 - Workstreams: SCRIPT, DOC-IN-DEPTH, Phase 25.9 config layering, Phase 25.10 distribution ([workstreams.md](project/roadmap/workstreams.md)).
 - Audit rows NET-STACK-01 and TLSF-ARENA ([legacy-audit.md](project/legacy-audit.md)).

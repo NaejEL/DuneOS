@@ -439,6 +439,17 @@ capability token to `tools/dbt/capabilities.py`, which REQ-01 checks against.
   4. A gait library in the SDK (leg kinematics, walk, turn, stand).
   5. Its `board.yaml` once the owner's PCB pinout exists.
 
+### Acquisition and instruments (owner, 2026-12-21)
+
+The kernel and SDK should serve many kinds of projects, measurement included. Today the only instrument is i2cscope, on `/dev/logic0` ([ADR 020](../../docs/adr/020-logic-capture-device.md)). waves opens `.vcd` ([ADR 026](../../docs/adr/026-vcd-viewer.md)). No spec yet. In order:
+
+1. **ADC acquisition done properly.** A sampled `/dev/adc*` node, with a sample rate, a channel list, buffered DMA capture through the HAL on the LL layer (Phase 35), timestamps and calibration in volts. An app can then log or display an analog channel. Today the ADC only serves the battery reading.
+2. **A real logic analyser.** `/dev/logic0` grows from i2cscope's sniffer into a general capture node: several channels, sample-rate selection, triggers (edge, pattern), a pre-trigger buffer, and capture through the LL peripherals (RMT/PARLIO/I2S/DMA, depending on the chip). The SDK gets protocol decoders: I2C (already in `sdk/proto`), SPI, UART, 1-Wire, CAN.
+3. **Recordings in sigrok's `.sr` format.** A zip of the metadata and the logic and analog sample chunks, written by the capture apps on the SD, so PulseView opens them. waves opens `.sr` beside `.vcd`.
+4. **The board as a USB instrument**, once DuneOS owns its USB stack (Phase 35). An app makes the board enumerate as a logic analyser that sigrok drives (a fx2lafw- or SUMP-compatible protocol), or as a CAN adapter in the socketCAN/candleLight (gs_usb) or Cyphal/canard style.
+   - On the Espressif boards this is a nice-to-have.
+   - It matters on the Atmel/SAM and STM32 boards of the later ports, where the chip has the USB device and CAN peripherals and no radio.
+
 ### App families
 
 | Family | Boards | Board capability (`board.yaml`) | Prerequisite |
