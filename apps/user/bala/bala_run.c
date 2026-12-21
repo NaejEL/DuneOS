@@ -53,8 +53,6 @@ int bala_run_cfg(const bala_conf_t *conf, const bala_weights_t *weights, bala_ct
     cfg.osc_step = (float)conf->osc_step_pct / 100.0f;
     bala_weights_t w = weights ? *weights : bala_weights_default();
     int rc = bala_ctrl_cfg_solve(&cfg, &w);
-    cfg.K[2] *= (float)conf->k_tilt_pct / 100.0f;
-    cfg.K[3] *= (float)conf->k_rate_pct / 100.0f;
     *out = cfg;
     return rc;
 }

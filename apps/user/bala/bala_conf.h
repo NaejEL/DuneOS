@@ -23,7 +23,6 @@
  *   remote_port   TCP port of the web remote, 1..65535 (default 80)
  *   leds          0 or 1: light the LED bars (default 1)
  *   led_brightness  percent of full output, 1..100 (default 40)
- *   k_tilt, k_rate  percent of the solved tilt and tilt-rate gains, 10..300 (default 100)
  *   arm_lean      degrees from upright the robot arms within, 1..30 (default 10)
  *   arm_rate      deg/s of tilt rate it arms below, 1..60 (default 10)
  *   arm_time      ms it must stay calm to arm, 200..5000 (default 1000)
@@ -55,8 +54,6 @@ typedef struct {
     int             remote_port;
     bool            leds;
     int             led_brightness;   /* percent of the strip's full output */
-    int             k_tilt_pct;
-    int             k_rate_pct;
     int             arm_lean_mdeg;
     int             arm_rate_mdps;
     int             arm_time_ms;

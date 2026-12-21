@@ -1,3 +1,4 @@
+#include <errno.h>
 #include "bala_ctrl.h"
 
 #include <math.h>
@@ -56,7 +57,15 @@ int bala_ctrl_cfg_solve(bala_ctrl_cfg_t *cfg, const bala_weights_t *w)
         for (int i = 0; i < BALA_NX; i++) cfg->K[i] = k[i];
         return 0;
     }
+#if defined(__XTENSA__) || defined(__riscv)
+    /* On the board the app carries only the gains solved offline (bala_gains.h): the solver
+     * costs exec memory the M5 Core does not have. Any other rate, model or weights is refused.
+     * The host build keeps it, for the tests and to solve new gains offline. */
+    (void)w;
+    return -ENOTSUP;
+#else
     return bala_model_gains(&cfg->model, w, cfg->period, cfg->K);
+#endif
 }
 
 static void reset_run(bala_ctrl_t *c)
