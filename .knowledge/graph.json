@@ -14092,6 +14092,26 @@
   },
   {
    "count": 1,
+   "dst": "BALA_TRIM_FREEZE_LEAN",
+   "src": "specs/SPEC-bala-03-usable-toy.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_VERSION_STRING",
+   "src": "specs/SPEC-bala-03-usable-toy.md"
+  },
+  {
+   "count": 1,
+   "dst": "bala_conf_save_allowed",
+   "src": "specs/SPEC-bala-03-usable-toy.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_e_bad_dt_faults_for_good",
+   "src": "specs/SPEC-bala-03-usable-toy.md"
+  },
+  {
+   "count": 1,
    "dst": "app_exception_handler",
    "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
   },
@@ -43477,6 +43497,7 @@
    "specs/SPEC-audio-02-universal-player.md",
    "specs/SPEC-bala-01-balancing-app.md",
    "specs/SPEC-bala-02-web-remote.md",
+   "specs/SPEC-bala-03-usable-toy.md",
    "specs/SPEC-ble-01-measure-ble-cost.md",
    "specs/SPEC-brick-01-no-unrecoverable-board.md",
    "specs/SPEC-cc1101-01-subghz-scan.md",
