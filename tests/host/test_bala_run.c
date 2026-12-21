@@ -18,6 +18,14 @@
 
 extern int usleep(unsigned int useconds);
 
+extern void *__real_malloc(size_t n);
+static size_t g_fail_malloc_size;
+void *__wrap_malloc(size_t n)
+{
+    if (g_fail_malloc_size && n == g_fail_malloc_size) return NULL;
+    return __real_malloc(n);
+}
+
 static pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
 static int  g_calib_mode;          /* 0 ok at once, 1 -EAGAIN at once, 2 still sampling */
 static int  g_calib_running;
@@ -249,6 +257,36 @@ static void test_a_calibration_that_never_succeeds_fails_with_a_listed_reason(vo
     CHECK(g_stops >= 1);
 }
 
+static void test_no_memory_for_the_recorder_refuses_to_start()
+{
+    bala_conf_t conf = bala_conf_default();
+    bala_hw_t hw;
+    memset(&hw, 0, sizeof(hw));
+    bala_run_t r;
+    int calls_before = g_calib_calls;
+    g_fail_malloc_size = BALA_REC_BYTES;
+    CHECK_INT(bala_run_start(&r, &hw, &conf), BALA_RUN_ERR_REC);
+    CHECK(BALA_RUN_ERR_REC != -ENOMEM);
+    g_fail_malloc_size = 0;
+    CHECK(!r.started);
+    CHECK(bala_run_rec(&r) == NULL);
+    usleep(50 * 1000);
+    CHECK_INT(g_calib_calls, calls_before);
+}
+
+static void test_the_recorder_is_one_allocation_freed_at_stop()
+{
+    bala_conf_t conf = bala_conf_default();
+    bala_hw_t hw;
+    memset(&hw, 0, sizeof(hw));
+    bala_run_t r;
+    CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
+    CHECK(bala_run_rec(&r) != NULL);
+    CHECK_INT(bala_rec_count(bala_run_rec(&r)), 0);
+    bala_run_stop(&r);
+    CHECK(bala_run_rec(&r) == NULL);
+}
+
 int main(void)
 {
     test_cfg_reports_a_failed_solve();
@@ -258,5 +296,7 @@ int main(void)
     test_stop_during_calibration_samples();
     test_stop_during_the_retry_pause();
     test_a_calibration_that_never_succeeds_fails_with_a_listed_reason();
+    test_no_memory_for_the_recorder_refuses_to_start();
+    test_the_recorder_is_one_allocation_freed_at_stop();
     return t_report("test_bala_run");
 }

@@ -1,6 +1,7 @@
 #include "bala_run.h"
 
 #include <errno.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
@@ -299,7 +300,7 @@ static void *control_main(void *arg)
         sn->cmd_speed = speed;
         sn->cmd_turn = turn;
         if (!sn->rec_ready) {
-            bala_rec_push(&r->rec, &sn->s);
+            bala_rec_push(r->rec, &sn->s);
             bool ended = (c.mode == BALA_FALLEN || c.mode == BALA_FAULT) && before != c.mode &&
                          (before == BALA_RUN || before == BALA_ARMING || c.mode == BALA_FAULT);
             if (ended) sn->rec_ready = true;
@@ -327,17 +328,27 @@ int bala_run_start_weights(bala_run_t *r, bala_hw_t *hw, const bala_conf_t *conf
     r->hw = hw;
     r->conf = *conf;
     bala_cmd_init(&r->cmd, (uint32_t)conf->cmd_timeout_ms);
-    bala_rec_init(&r->rec);
+    r->rec = malloc(sizeof(*r->rec));
+    if (!r->rec) return BALA_RUN_ERR_REC;
+    bala_rec_init(r->rec);
     r->snap.s.mode = BALA_CALIB;
     r->snap.learn_trim = conf->learn_trim;
     int rc = pthread_mutex_init(&r->mu, NULL);
-    if (rc != 0) return -rc;
+    if (rc != 0) {
+        free(r->rec);
+        r->rec = NULL;
+        return -rc;
+    }
     pthread_attr_t a;
     pthread_attr_init(&a);
     pthread_attr_setstacksize(&a, STACK_BYTES);
     rc = pthread_create(&r->thread, &a, control_main, r);
     pthread_attr_destroy(&a);
-    if (rc != 0) return -rc;
+    if (rc != 0) {
+        free(r->rec);
+        r->rec = NULL;
+        return -rc;
+    }
     r->started = true;
     return 0;
 }
@@ -351,6 +362,8 @@ void bala_run_stop(bala_run_t *r)
     pthread_mutex_unlock(&r->mu);
     pthread_join(r->thread, NULL);
     r->started = false;
+    free(r->rec);
+    r->rec = NULL;
 }
 
 void bala_run_snapshot(bala_run_t *r, bala_run_snap_t *out)
@@ -416,5 +429,5 @@ void bala_run_rec_done(bala_run_t *r)
 
 const bala_rec_t *bala_run_rec(const bala_run_t *r)
 {
-    return &r->rec;
+    return r->rec;
 }

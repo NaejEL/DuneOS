@@ -47,7 +47,7 @@ Test bench: `esp32s3-qemu` and `esp32s3-qemu-psram` have no profile; the QEMU ga
 
 ## Next
 
-- [~] **BALA-02**: a web remote for bala (`specs/SPEC-bala-02-web-remote.md`). Code and host gates delivered (**ABI 15**, `getentropy`); the static cost of bala grew by 8873 B against the 8192 B bound (681 B over after the size cuts) (AC19, ledger `services.bala_remote`), and the board runs AC23-AC25 are pending ([row](project/roadmap/board-runs-pending.md)). LED-02 is not merged: the remote's state is one small struct, wired to the LED bars in one place later.
+- [~] **BALA-02**: a web remote for bala (`specs/SPEC-bala-02-web-remote.md`). Code and host gates delivered (**ABI 15**, `getentropy`); the static cost of bala grew by 2681 B, inside the 8192 B bound, with the fault recorder ring now allocated from the pool (AC19, ledger `services.bala_remote`), and the board runs AC23-AC25 are pending ([row](project/roadmap/board-runs-pending.md)). LED-02 is not merged: the remote's state is one small struct, wired to the LED bars in one place later.
 - [ ] **WIFI-BLOB-01**: approved, WiFi on the blob alone; removes NVS and the event loop, 5292 B on the CardPuter ([spec](specs/SPEC-wifi-blob-01-blob-only-wifi.md)).
 - [ ] **NET-SVC-01**: proposed; declarative network config, station and AP daemons ([spec](specs/SPEC-net-svc-01-network-mode-and-web-services.md)).
 - [ ] **NET-CORE-02**: proposed; Ethernet on the netdev layer, needs the `kincony-A16` on the bench ([spec](specs/SPEC-net-core-02-ethernet-on-netdev.md)).

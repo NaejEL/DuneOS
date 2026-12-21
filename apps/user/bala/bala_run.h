@@ -10,6 +10,7 @@
  * set only from the interface (a person at the device) and starts false.
  */
 
+#include <errno.h>
 #include <pthread.h>
 #include <stdbool.h>
 
@@ -62,11 +63,15 @@ typedef struct {
     /* written by the thread under mu, read by the interface */
     bala_run_snap_t snap;
 
-    /* owned by the thread, handed to the interface while rec_ready */
-    bala_rec_t rec;
+    /* one allocation from the app's pool made by bala_run_start, owned by the thread, handed to
+     * the interface while rec_ready, freed by bala_run_stop */
+    bala_rec_t *rec;
 } bala_run_t;
 
-/* Starts the thread. 0 or -errno. */
+/* Starts the thread. 0 or -errno. BALA_RUN_ERR_REC when the recorder's ring (BALA_REC_BYTES)
+ * cannot be allocated, in which case no thread runs: the controller never arms without its
+ * recorder. Any other -errno (-ENOMEM included) is the mutex or the thread failing. */
+#define BALA_RUN_ERR_REC (-ENOBUFS)
 int  bala_run_start(bala_run_t *r, bala_hw_t *hw, const bala_conf_t *conf);
 
 /* Asks the thread to end and joins it; its last act is the zero frame. */
@@ -84,6 +89,7 @@ void bala_run_wheel_test(bala_run_t *r);
 
 /* The interface has written the recorder out. */
 void bala_run_rec_done(bala_run_t *r);
+/* NULL once bala_run_stop has freed it. */
 const bala_rec_t *bala_run_rec(const bala_run_t *r);
 
 /* `bala_run_start` with other LQR weights than the default ones. */

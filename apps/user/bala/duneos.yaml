@@ -6,9 +6,9 @@ icon: bala
 # The display needs GPIO|SPI|FB, the IMU and the base I2C, bala.conf and the fault log FS,
 # the web remote NET (a listening socket, the interface list; the link itself is somebody else's).
 permissions: 893
-# Spawned mode: the control loop is its own pthread, which a captured run refuses. The fault
-# recorder (6.4 KiB) is part of the app's .bss, not of the pool. The pool holds the thread's
-# stack (8 KiB), the interface state, the UI context, the remote's state (about 0.7 KiB, only
+# Spawned mode: the control loop is its own pthread, which a captured run refuses. The pool
+# holds the fault recorder's ring (6.4 KiB, one allocation at start: without it bala does not
+# arm), the thread's stack (8 KiB), the interface state, the UI context, the remote's state (about 0.7 KiB, only
 # if the pool has room: bala runs with the remote off otherwise) and, while it listens, its
 # HTTP server (2.3 KiB).
 heap_size: 32768

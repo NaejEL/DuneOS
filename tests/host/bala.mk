@@ -46,6 +46,7 @@ test_bala_run: test_bala_run.c $(BALA_DIR)/bala_run.c $(BALA_DIR)/bala_cmd.c $(B
                $(BALA_DIR)/bala_conf.c $(BALA_CORE) $(CONTROL) $(BALA_HDRS) \
                $(ROOT)/sdk/sensor/include/duneos/imu.h $(ROOT)/sdk/motor/include/duneos/m5bala.h
 	$(CC) $(CFLAGS) $(BALA_INC) -I$(ROOT)/sdk/sensor/include -I$(ROOT)/sdk/motor/include -pthread \
+	    -Wl,--wrap=malloc \
 	    test_bala_run.c $(BALA_DIR)/bala_run.c $(BALA_DIR)/bala_cmd.c $(BALA_DIR)/bala_log.c \
 	    $(BALA_DIR)/bala_conf.c $(BALA_CORE) $(CONTROL) -lm -o $@
 
@@ -57,6 +58,11 @@ test_bala_remote: test_bala_remote.c $(BALA_DIR)/bala_remote.c $(ROOT)/sdk/net/d
 	    -I$(ROOT)/sdk/net/include $(CJSON_INC) -DHTTPD_PURE_ONLY -pthread \
 	    test_bala_remote.c $(BALA_DIR)/bala_remote.c $(BALA_DIR)/bala_log.c $(BALA_DIR)/bala_cmd.c $(BALA_CORE) $(CONTROL) \
 	    $(ROOT)/sdk/net/drive_remote.c $(ROOT)/sdk/net/httpd.c $(CJSON_SRC) -lm -o $@
+
+test_bala_remote_addrs: test_bala_remote_addrs.c $(BALA_DIR)/bala_remote_addrs.c $(BALA_DIR)/bala_remote_addrs.h \
+                        $(BALA_HDRS) tassert.h
+	$(CC) $(CFLAGS) $(BALA_INC) -I$(ROOT)/sdk/net/include -I$(ROOT)/sdk/sensor/include -I$(ROOT)/sdk/motor/include \
+	    -Istubs test_bala_remote_addrs.c $(BALA_DIR)/bala_remote_addrs.c -o $@
 
 # BALA-02: the test client's parser, URLs and statistics.
 test_bala_remote_client: test_bala_remote_client.c $(ROOT)/apps/user/test_bala_remote/tbr_core.c \

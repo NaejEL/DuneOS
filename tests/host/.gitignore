@@ -257,6 +257,7 @@ test_share_path
 test_share_path.o
 test_bala_remote
 test_bala_remote_client
+test_bala_remote_addrs
 test_drive_remote
 test_getentropy
 test_httpc

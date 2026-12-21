@@ -217,11 +217,6 @@
   },
   {
    "count": 1,
-   "dst": "image_kernel_version",
-   "src": "CLAUDE.md"
-  },
-  {
-   "count": 1,
    "dst": "klog_capture_rom_output",
    "src": "CLAUDE.md"
   },
@@ -1147,6 +1142,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_supervisor_list_mem",
+   "src": "apps/user/bala/bala.c"
+  },
+  {
+   "count": 1,
    "dst": "ui_action_menu_intent",
    "src": "apps/user/bala/bala.c"
   },
@@ -1452,12 +1452,27 @@
   },
   {
    "count": 1,
+   "dst": "bala_remote_addrs_collect",
+   "src": "apps/user/bala/bala_remote_addrs.c"
+  },
+  {
+   "count": 1,
+   "dst": "bala_remote_addrs_collect",
+   "src": "apps/user/bala/bala_remote_addrs.h"
+  },
+  {
+   "count": 1,
    "dst": "AMBIENT_BATTERY_PATH",
    "src": "apps/user/bala/bala_remote_net.c"
   },
   {
    "count": 1,
    "dst": "BALA_REMOTE_PATH_MAX",
+   "src": "apps/user/bala/bala_remote_net.c"
+  },
+  {
+   "count": 1,
+   "dst": "bala_remote_addrs_collect",
    "src": "apps/user/bala/bala_remote_net.c"
   },
   {
@@ -1938,11 +1953,6 @@
   {
    "count": 1,
    "dst": "duneos_supervisor_list_slots",
-   "src": "apps/user/launcher_core/lc_session.c"
-  },
-  {
-   "count": 2,
-   "dst": "icon_storage_present",
    "src": "apps/user/launcher_core/lc_session.c"
   },
   {
@@ -4642,11 +4652,6 @@
   },
   {
    "count": 1,
-   "dst": "image_kernel_version",
-   "src": "docs/adr/065-sdk-boundary.md"
-  },
-  {
-   "count": 1,
    "dst": "write_toolchain_path_marker",
    "src": "docs/adr/065-sdk-boundary.md"
   },
@@ -4943,11 +4948,6 @@
   {
    "count": 1,
    "dst": "duneos_hal_adc_read_mv",
-   "src": "docs/dev/adding-an-architecture.md"
-  },
-  {
-   "count": 1,
-   "dst": "image_kernel_version",
    "src": "docs/dev/adding-an-architecture.md"
   },
   {
@@ -15072,6 +15072,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_supervisor_list_mem",
+   "src": "project/roadmap/board-runs-pending.md"
+  },
+  {
+   "count": 1,
    "dst": "CAPABILITY_TO_BLOCKS",
    "src": "project/roadmap/delivered.md"
   },
@@ -15597,16 +15602,6 @@
   },
   {
    "count": 1,
-   "dst": "ir_file_write_header",
-   "src": "sdk/ir/include/duneos/ir_file.h"
-  },
-  {
-   "count": 1,
-   "dst": "ir_file_write_record",
-   "src": "sdk/ir/include/duneos/ir_file.h"
-  },
-  {
-   "count": 1,
    "dst": "LIRC_DUNEOS_TIMEOUT_MAX_US",
    "src": "sdk/ir/include/duneos/ir_learn.h"
   },
@@ -15623,16 +15618,6 @@
   {
    "count": 1,
    "dst": "ir_file_sanitize_name",
-   "src": "sdk/ir/ir_file.c"
-  },
-  {
-   "count": 2,
-   "dst": "ir_file_write_header",
-   "src": "sdk/ir/ir_file.c"
-  },
-  {
-   "count": 2,
-   "dst": "ir_file_write_record",
    "src": "sdk/ir/ir_file.c"
   },
   {
@@ -21421,6 +21406,26 @@
    "src": "tests/host/test_bala_remote.c"
   },
   {
+   "count": 4,
+   "dst": "bala_remote_addrs_collect",
+   "src": "tests/host/test_bala_remote_addrs.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_empty_list_and_the_cap",
+   "src": "tests/host/test_bala_remote_addrs.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_ipv4_entries_in_list_order",
+   "src": "tests/host/test_bala_remote_addrs.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_skips_entries_without_an_ipv4_address",
+   "src": "tests/host/test_bala_remote_addrs.c"
+  },
+  {
    "count": 3,
    "dst": "bala_run_set_enabled",
    "src": "tests/host/test_bala_run.c"
@@ -21447,6 +21452,11 @@
   },
   {
    "count": 2,
+   "dst": "test_no_memory_for_the_recorder_refuses_to_start",
+   "src": "tests/host/test_bala_run.c"
+  },
+  {
+   "count": 2,
    "dst": "test_remote_commands_leave_the_enabled_flag_alone",
    "src": "tests/host/test_bala_run.c"
   },
@@ -21458,6 +21468,11 @@
   {
    "count": 2,
    "dst": "test_stop_during_the_retry_pause",
+   "src": "tests/host/test_bala_run.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_the_recorder_is_one_allocation_freed_at_stop",
    "src": "tests/host/test_bala_run.c"
   },
   {
@@ -21503,6 +21518,21 @@
   {
    "count": 1,
    "dst": "bala_ctrl_trim_learned_deg",
+   "src": "tests/host/test_bala_sim.c"
+  },
+  {
+   "count": 1,
+   "dst": "bala_remote_h_actions",
+   "src": "tests/host/test_bala_sim.c"
+  },
+  {
+   "count": 1,
+   "dst": "bala_remote_h_status",
+   "src": "tests/host/test_bala_sim.c"
+  },
+  {
+   "count": 1,
+   "dst": "bala_remote_shutdown",
    "src": "tests/host/test_bala_sim.c"
   },
   {
@@ -24148,16 +24178,6 @@
   {
    "count": 5,
    "dst": "ir_file_sanitize_name",
-   "src": "tests/host/test_ir_file.c"
-  },
-  {
-   "count": 5,
-   "dst": "ir_file_write_header",
-   "src": "tests/host/test_ir_file.c"
-  },
-  {
-   "count": 7,
-   "dst": "ir_file_write_record",
    "src": "tests/host/test_ir_file.c"
   },
   {
@@ -30911,11 +30931,6 @@
    "src": "tools/dbt/flashimg.py"
   },
   {
-   "count": 1,
-   "dst": "image_kernel_version",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
    "count": 2,
    "dst": "parse_partition_sizes",
    "src": "tools/dbt/flashimg.py"
@@ -30979,11 +30994,6 @@
    "count": 1,
    "dst": "write_toolchain_path_marker",
    "src": "tools/dbt/kernel.py"
-  },
-  {
-   "count": 2,
-   "dst": "idf_platform_include",
-   "src": "tools/dbt/libclayout.py"
   },
   {
    "count": 1,
@@ -40486,11 +40496,6 @@
    "src": "tools/dbt/tests/test_radio_capability.py"
   },
   {
-   "count": 5,
-   "dst": "iram_heap_violations",
-   "src": "tools/dbt/tests/test_ram02_static_ram.py"
-  },
-  {
    "count": 2,
    "dst": "publish_initial_state",
    "src": "tools/dbt/tests/test_ram02_static_ram.py"
@@ -42943,11 +42948,6 @@
   {
    "count": 1,
    "dst": "_local_kernel_version",
-   "src": "tools/dbt/tests/test_sdk_boundary.py"
-  },
-  {
-   "count": 1,
-   "dst": "image_kernel_version",
    "src": "tools/dbt/tests/test_sdk_boundary.py"
   },
   {
@@ -45537,11 +45537,6 @@
   },
   {
    "count": 2,
-   "dst": "image_kernel_version",
-   "src": "tools/dbt/toolchain/__init__.py"
-  },
-  {
-   "count": 2,
    "dst": "write_toolchain_path_marker",
    "src": "tools/dbt/toolchain/__init__.py"
   },
@@ -45573,11 +45568,6 @@
   {
    "count": 3,
    "dst": "_reap_live_idf_procs",
-   "src": "tools/dbt/toolchain/esp_idf.py"
-  },
-  {
-   "count": 1,
-   "dst": "image_kernel_version",
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
   {
@@ -46133,6 +46123,8 @@
    "apps/user/bala/bala_model.h",
    "apps/user/bala/bala_remote.c",
    "apps/user/bala/bala_remote.h",
+   "apps/user/bala/bala_remote_addrs.c",
+   "apps/user/bala/bala_remote_addrs.h",
    "apps/user/bala/bala_remote_net.c",
    "apps/user/bala/bala_remote_net.h",
    "apps/user/bala/bala_run.c",
@@ -47440,6 +47432,7 @@
    "tests/host/test_bala_ident.c",
    "tests/host/test_bala_log.c",
    "tests/host/test_bala_remote.c",
+   "tests/host/test_bala_remote_addrs.c",
    "tests/host/test_bala_remote_client.c",
    "tests/host/test_bala_run.c",
    "tests/host/test_bala_safe.c",
@@ -48569,6 +48562,7 @@
    "bala_ident_from_growth",
    "bala_ident_from_swing",
    "bala_ident_growth_rate",
+   "bala_remote_addrs_collect",
    "bala_remote_h_actions",
    "bala_remote_h_status",
    "bala_remote_net_battery",
@@ -49034,18 +49028,12 @@
    "httpd_percent_decode",
    "icon_dr_row_bytes_a4",
    "icon_sizes_for_screen",
-   "icon_storage_present",
    "identifier_violations",
-   "idf_platform_include",
    "ieee80211_raw_frame_sanity_check",
-   "image_kernel_version",
    "imports_need_absent_driver",
    "ir_edit_delete_remote",
    "ir_edit_rename_remote",
    "ir_file_sanitize_name",
-   "ir_file_write_header",
-   "ir_file_write_record",
-   "iram_heap_violations",
    "is_watchdog_policy_symbol",
    "klog_capture_rom_output",
    "known_yaml_copy_value",
@@ -50516,6 +50504,7 @@
    "test_empty_card_renders_builtins_and_apps",
    "test_empty_catalogue_navigation",
    "test_empty_environment_is_an_empty_block",
+   "test_empty_list_and_the_cap",
    "test_empty_output_matches_nothing",
    "test_empty_topology_has_no_label",
    "test_encode_then_decode_returns_the_same_key",
@@ -50941,6 +50930,7 @@
    "test_io_error_is_a_medium_error_and_is_not_retried",
    "test_ioctl_permissions_and_names",
    "test_ip_options_move_the_icmp_header",
+   "test_ipv4_entries_in_list_order",
    "test_ir_is_a_marker_capability",
    "test_ir_is_presence_tested",
    "test_isr_notify_wakes_a_waiter",
@@ -51217,6 +51207,7 @@
    "test_no_live_guarded_region_swallows_an_injected_pin",
    "test_no_live_reference_to_the_old_location",
    "test_no_logging_line_names_a_secret",
+   "test_no_memory_for_the_recorder_refuses_to_start",
    "test_no_mode_is_refused",
    "test_no_mount_ever_formats_by_itself",
    "test_no_navigation_path_pushes_the_whole_frame",
@@ -51866,6 +51857,7 @@
    "test_skip_logs_amber_with_the_app_name_and_no_modal",
    "test_skip_names_the_board_when_one_is_known",
    "test_skipped_by_capability_without_a_pn532",
+   "test_skips_entries_without_an_ipv4_address",
    "test_slash_is_used_as_given",
    "test_slew_limits_the_change",
    "test_slot_is_reusable_and_stale_token_is_ignored",
@@ -52537,6 +52529,7 @@
    "test_the_record_covers_the_spec_types_and_values",
    "test_the_record_does_not_depend_on_klog",
    "test_the_record_is_small_and_fixed",
+   "test_the_recorder_is_one_allocation_freed_at_stop",
    "test_the_recovery_image_carries_the_command",
    "test_the_recovery_profiles_are_covered",
    "test_the_reference_keeps_no_stack_tuning_of_its_own",

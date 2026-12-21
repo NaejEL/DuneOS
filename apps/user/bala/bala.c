@@ -149,6 +149,10 @@ static const char *dump_recorder(void)
     }
     if (fd < 0) return "fault log failed";
     const bala_rec_t *r = bala_run_rec(&s_run);
+    if (!r) {
+        close(fd);
+        return "fault log failed";
+    }
     char row[120];
     int n = bala_rec_csv_header(row, sizeof(row));
     if (n > 0) (void)write(fd, row, (size_t)n);
@@ -181,6 +185,22 @@ static void leave(const char *reason, int code, const char *message)
     if (s_in_open) duneos_input_close(&s_in);
     bala_hw_close(&s_hw);
     duneos_exit(code);
+}
+
+static void say_pool_free(void)
+{
+    duneos_proc_mem_t p[8];
+    int n = duneos_supervisor_list_mem(p, 8);
+    for (int i = 0; i < n; i++) {
+        if (strcmp(p[i].name, "bala") != 0) continue;
+        char line[64];
+        snprintf(line, sizeof(line), "bala: pool %u of %u B free after the recorder",
+                 (unsigned)(p[i].heap_size - p[i].heap_used), (unsigned)p[i].heap_size);
+        bala_klog_line(NULL, line);
+        say(line);
+        say("\r\n");
+        return;
+    }
 }
 
 static void set_status(const char *text)
@@ -337,8 +357,20 @@ void app_main(void)
     s_in_open = true;
 
     rc = bala_run_start(&s_run, &s_hw, &s_conf);
-    if (rc != 0) leave("start", 4, "bala: cannot start the control thread");
+    if (rc == BALA_RUN_ERR_REC) {
+        char msg[80];
+        snprintf(msg, sizeof(msg), "bala: no memory for the fault recorder (%u B), not arming", BALA_REC_BYTES);
+        bala_klog_line(NULL, msg);
+        leave("start", 4, msg);
+    }
+    if (rc != 0) {
+        char msg[64];
+        snprintf(msg, sizeof(msg), "bala: cannot start the control thread (%d)", rc);
+        bala_klog_line(NULL, msg);
+        leave("start", 4, msg);
+    }
     s_run_started = true;
+    say_pool_free();
 
     s_remote = bala_remote_net_init(&s_run, (uint16_t)(port_arg ? port_arg : s_conf.remote_port));
     if (s_remote && (remote_flag || s_conf.remote)) bala_remote_switch(s_remote, true, "start");

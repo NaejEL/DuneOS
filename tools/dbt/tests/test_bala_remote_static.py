@@ -12,6 +12,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 APP = "apps/user/bala"
 REMOTE_SOURCES = (f"{APP}/bala_remote.c", f"{APP}/bala_remote.h",
                   f"{APP}/bala_remote_net.c", f"{APP}/bala_remote_net.h",
+                  f"{APP}/bala_remote_addrs.c", f"{APP}/bala_remote_addrs.h",
                   "sdk/net/drive_remote.c", "sdk/net/include/duneos/drive_remote.h")
 PAGE = "sdk/net/www/drive_remote.html"
 

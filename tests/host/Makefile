@@ -76,7 +76,7 @@ TESTS += test_bala_log test_bala_cli test_bala_ident test_bala_safe test_bala_ru
 TESTS += test_ui_gauge
 
 # BALA-02: the web remote (rules at the end of the file)
-TESTS += test_getentropy test_httpd_sock test_drive_remote test_httpc test_bala_remote test_bala_remote_client
+TESTS += test_getentropy test_httpd_sock test_drive_remote test_httpc test_bala_remote test_bala_remote_client test_bala_remote_addrs
 
 # BALA-01 IMU
 TESTS += test_imu_mpu

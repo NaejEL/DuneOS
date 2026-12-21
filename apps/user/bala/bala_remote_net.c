@@ -15,6 +15,8 @@
 #include "duneos/libdune.h"
 #include "duneos/socket.h"
 
+#include "bala_remote_addrs.h"
+
 #define PAGE_FILE "drive_remote.html"
 
 extern int getentropy(void *buf, size_t len);
@@ -70,13 +72,7 @@ static int op_addrs(void *ctx, bala_net_addr_t *out, int max)
     (void)ctx;
     struct ifaddrs *list = NULL;
     if (getifaddrs(&list) != 0) return -1;
-    int n = 0;
-    for (const struct ifaddrs *ifa = list; ifa && n < max; ifa = ifa->ifa_next) {
-        if (!ifa->ifa_addr || ifa->ifa_addr->sa_family != AF_INET) continue;
-        uint32_t be = ((const struct sockaddr_in *)ifa->ifa_addr)->sin_addr.s_addr;
-        out[n].addr = ntohl(be);
-        n++;
-    }
+    int n = bala_remote_addrs_collect(list, out, max);
     freeifaddrs(list);
     return n;
 }
