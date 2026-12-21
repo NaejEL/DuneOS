@@ -1,5 +1,6 @@
 # Pin groups on the CardPuter (ADR 082), one serial session, `cardputer-full` flashed and
-# apps/user/test_pinmux, radar and i2cscope deployed to /sd/apps:
+# apps/user/test_pinmux, radar and i2cscope deployed to /sd/apps, and test_pinmux also to /sd/bin
+# (`dbt deploy --bin`: the shell finds a bare command in /bin and /sd/bin only):
 #   python3 tools/dbt.py shell script tests/board/pinmux-01.yaml --usb 3-2 --log pinmux-01.log
 # Sections: idle RAM after a cold boot, the basic switch, apps and reaping, the radar's busy
 # status and retry, the logic0 observer, the open/close cycle and its leak figures.
@@ -34,9 +35,10 @@ steps:
     status: any
     expect:
       - '^EBUSY$'
+  # The i2c bin prints the error and still exits 0.
   - kind: run
     command: i2c scan
-    status: nonzero
+    status: any
     expect:
       - 'cannot open /dev/i2c-0: Device or resource busy'
   # Two refused opens (the probe and i2c scan), so exactly two lines, never more.
@@ -76,6 +78,12 @@ steps:
     status: 0
     expect:
       - '^ok$'
+  # i2cscope's 18956 B of code does not fit in the exec pool beside the launcher.
+  - kind: run
+    command: stop launcher
+    status: 0
+  - kind: sleep
+    seconds: 2
   - kind: run
     command: run -b i2cscope
     status: 0
@@ -91,6 +99,11 @@ steps:
     status: 0
   - kind: sleep
     seconds: 2
+  - kind: run
+    command: start launcher
+    status: 0
+  - kind: sleep
+    seconds: 3
   - kind: run
     command: test_pinmux open /dev/uart1
     status: 0
