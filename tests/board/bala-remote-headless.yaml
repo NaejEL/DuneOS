@@ -1,0 +1,171 @@
+# The web remote of bala, M5Stack Core side: one session, the robot on its base on the bench.
+#   python3 tools/dbt.py shell script tests/board/bala-remote-headless.yaml --usb <port-of-the-CP2104> --log bala-remote-headless.log
+#
+# RULE: no step of any script under tests/board runs `bala` with an argument other than `probe ...`,
+# `--remote` or `--remote --port <n>`, and none switches the motors on. That is two screens on the
+# device, by a person (specs/SPEC-bala-01-balancing-app.md AC24). Nothing here uses a WiFi password:
+# the network is an open access point started on a peer board (`run -b ap_smoke <ssid> --open`).
+# tools/dbt/tests/test_bala_board_scripts.py fails a script that breaks this.
+#
+# The orchestrator substitutes the placeholder OPEN_SSID below (the open AP the T-Embed hosts), reads
+# `bala: remote http://<addr>/?k=<token>` from the transcript of R3 and substitutes ROBOT_ADDR and
+# ROBOT_TOKEN in tests/board/bala-remote-peer.yaml with it.
+#
+# R10: the orchestrator runs R3 to R9 (this script from "R3" down to "R9", and the peer script in step)
+# three times, with a fresh token each time, and compares the free figures after R9 with P0 each time.
+description: bala remote on an open network, motors off, listening and idle, free at P0-P2, stop zeroes the base.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 8
+
+  # R1, this board's half
+  - kind: run
+    command: stop launcher
+    status: any
+  - kind: run
+    command: run -b wifi_daemon
+    status: any
+  - kind: run
+    command: iw join --temp OPEN_SSID
+    status: 0
+    timeout: 30
+  - kind: sleep
+    seconds: 5
+  # P0
+  - kind: run
+    command: free
+    status: 0
+
+  # R2: the remote is off unless asked for
+  - kind: run
+    command: echo ready > /tmp/bala.txt
+    status: 0
+  - kind: run
+    command: run -b bala
+    status: 0
+  - kind: sleep
+    seconds: 5
+  # P1
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: cat /tmp/bala.txt
+    status: 0
+    expect:
+      - 'motors=off'
+      - 'remote=off'
+  - kind: run
+    command: stop bala
+    status: 0
+  - kind: sleep
+    seconds: 3
+
+  # R3: the URL and the token are printed once, on stdout
+  - kind: run
+    command: run -b bala --remote
+    status: 0
+    expect:
+      - 'bala: remote http://\d+\.\d+\.\d+\.\d+/\?k=[2-9A-HJKMNP-Zr]{8}'
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: cat /tmp/bala.txt
+    status: 0
+    expect:
+      - 'motors=off'
+      - 'remote=on'
+  # P2
+  - kind: run
+    command: free
+    status: 0
+
+  # R4..R8 run from the peer boards, against the address and token of R3: the peer script holds
+  # the steps. This board only waits and reads its telemetry.
+  - kind: sleep
+    seconds: 75
+  # P3: the peer's status pattern has run for 60 s
+  - kind: run
+    command: free
+    status: 0
+  - kind: sleep
+    seconds: 70
+  - kind: run
+    command: cat /tmp/bala.txt
+    status: 0
+    expect:
+      - 'motors=off'
+      - 'overruns=00000\b'
+      - 'i2c_err=00000\b'
+      - 'dt_max_us=(0\d{4}|1[0-4]\d{3}|15000)\b'
+  # P4, after the drive pattern
+  - kind: run
+    command: free
+    status: 0
+
+  # R6: the peer killed its client in the middle of a drive; the lease runs out and the telemetry
+  # leaves `drive` for `on` by itself
+  - kind: sleep
+    seconds: 25
+  - kind: run
+    command: cat /tmp/bala.txt
+    status: 0
+    expect:
+      - 'motors=off'
+      - 'remote=on\b'
+    expect_not:
+      - 'remote=drive'
+  - kind: run
+    command: klog
+    status: 0
+    expect:
+      - 'bala: remote driver lost'
+
+  # R7 is the CardPuter's: while the T-Embed drives, its commands answer 409. This board only
+  # checks that it kept serving the first driver.
+  - kind: sleep
+    seconds: 40
+  - kind: run
+    command: cat /tmp/bala.txt
+    status: 0
+    expect:
+      - 'rrej=\d+'
+
+  # R8: five wrong tokens, then the lockout; the robot counts the refusals
+  - kind: sleep
+    seconds: 30
+  - kind: run
+    command: cat /tmp/bala.txt
+    status: 0
+    expect:
+      - 'rrej=0*[1-9]\d*'
+
+  # R9: the peer drives; stopping the app turns the remote off and zeroes the base
+  - kind: sleep
+    seconds: 15
+  - kind: run
+    command: stop bala
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: klog
+    status: 0
+    expect:
+      - 'bala: remote off'
+      - 'bala: motors 0 \(stop\)'
+  - kind: run
+    command: free
+    status: 0
+
+  # R11
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: bala-remote-headless-klog.txt
+  - kind: run
+    command: start launcher
+    status: 0

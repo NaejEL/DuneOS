@@ -14,8 +14,8 @@ static bool same(const bala_conf_t *a, const bala_conf_t *b)
            a->frame.motor_sign == b->frame.motor_sign && a->frame.swap == b->frame.swap &&
            a->est == b->est && a->learn_trim == b->learn_trim && a->trim_mdeg == b->trim_mdeg &&
            a->v_cmd_mmps == b->v_cmd_mmps && a->w_cmd_mrads == b->w_cmd_mrads &&
-           a->dz_factor_milli == b->dz_factor_milli && a->cmd_timeout_ms == b->cmd_timeout_ms &&
-           a->leds == b->leds && a->led_brightness == b->led_brightness;
+           a->dz_factor_milli == b->dz_factor_milli && a->cmd_timeout_ms == b->cmd_timeout_ms && a->remote == b->remote &&
+           a->remote_port == b->remote_port && a->leds == b->leds && a->led_brightness == b->led_brightness;
 }
 
 static void test_defaults_and_empty(void)
@@ -183,6 +183,46 @@ static void test_save_refused_while_arming_or_running(void)
     CHECK(!bala_conf_save_allowed(true));
 }
 
+static void test_remote_keys(void)
+{
+    bala_conf_t c = bala_conf_default();
+    CHECK(!c.remote);
+    CHECK_INT(c.remote_port, 80);
+    CHECK_INT(bala_conf_parse(&c, "remote = 1\nremote_port = 8080\n"), 0);
+    CHECK(c.remote);
+    CHECK_INT(c.remote_port, 8080);
+    CHECK_INT(bala_conf_parse(&c, "remote = 0\nremote_port = 1\n"), 0);
+    CHECK(!c.remote);
+    CHECK_INT(c.remote_port, 1);
+    CHECK_INT(bala_conf_parse(&c, "remote_port = 65535\n"), 0);
+    CHECK_INT(c.remote_port, 65535);
+}
+
+static void test_remote_out_of_range_keeps_the_default(void)
+{
+    bala_conf_t c = bala_conf_default(), d = bala_conf_default();
+    CHECK_INT(bala_conf_parse(&c, "remote_port = 0\nremote_port = 65536\nremote_port = -1\n"
+                                  "remote_port = 80.5\nremote_port = abc\nremote = 2\nremote = on\n"), 7);
+    CHECK(same(&c, &d));
+    c.remote_port = 8080;
+    CHECK_INT(bala_conf_parse(&c, "remote_port = 70000\n"), 1);
+    CHECK_INT(c.remote_port, 8080);
+}
+
+static void test_remote_round_trip(void)
+{
+    bala_conf_t c = bala_conf_default();
+    c.remote = true;
+    c.remote_port = 8080;
+    char buf[512];
+    CHECK(bala_conf_write(&c, buf, sizeof(buf)) > 0);
+    bala_conf_t back = bala_conf_default();
+    CHECK_INT(bala_conf_parse(&back, buf), 0);
+    CHECK(back.remote);
+    CHECK_INT(back.remote_port, 8080);
+    CHECK(same(&back, &c));
+}
+
 int main(void)
 {
     test_defaults_and_empty();
@@ -198,5 +238,8 @@ int main(void)
     test_write_too_small();
     test_written_file_has_no_motor_key();
     test_save_refused_while_arming_or_running();
+    test_remote_keys();
+    test_remote_out_of_range_keeps_the_default();
+    test_remote_round_trip();
     return t_report("test_bala_conf");
 }

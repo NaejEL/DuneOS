@@ -29,22 +29,26 @@ typedef enum {
     BALA_M_TRICK_STEP_F,
     BALA_M_TRICK_STEP_B,
     BALA_M_WHEEL,
+    BALA_M_REMOTE,            /* the label says Remote: on or Remote: off */
     BALA_M_EXIT,
     BALA_M_COUNT
 } bala_menu_id_t;
 
-#define BALA_UI_FIELDS 9
+#define BALA_UI_FIELDS    10
+#define BALA_UI_FIELD_LEN 48
 
 typedef struct {
     gfx_ctx_t *gfx;
     ui_t      *ui;
     uint16_t   w, h;
     int        bar_h;
-    char       shown[BALA_UI_FIELDS][48];
+    char       shown[BALA_UI_FIELDS][BALA_UI_FIELD_LEN];
     int        shown_tilt, shown_out_l, shown_out_r;
     ui_action_menu_t menu;
     ui_action_t      items[BALA_M_COUNT];
-    char       enable_label[24], learn_label[24];
+    char       enable_label[24], learn_label[24], remote_label[24];
+    const char *remote_text;
+    bool       remote_on;
     const char *status;
     uint32_t   last_ms;
 } bala_ui_t;
@@ -61,6 +65,11 @@ void bala_ui_menu_draw(bala_ui_t *u);
 
 typedef enum { BALA_CONFIRM_ENABLE, BALA_CONFIRM_WHEEL } bala_confirm_t;
 void bala_ui_confirm(bala_ui_t *u, bala_confirm_t which);
+
+/* The remote's row on the main screen (a state, an error, or the URL with its token) and
+ * whether the menu offers to turn it off. Repainted with the next bala_ui_main. `text` is
+ * kept by pointer, not copied: it must outlive the screen. */
+void bala_ui_remote(bala_ui_t *u, const char *text, bool on);
 
 /* A one-line result on the main screen's last row, e.g. "saved" or a trick refusal. */
 void bala_ui_status(bala_ui_t *u, const char *text);

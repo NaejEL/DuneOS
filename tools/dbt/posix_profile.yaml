@@ -64,6 +64,8 @@ groups:
         [strcasecmp, strcasecmp_l, strncasecmp, strncasecmp_l]
       time.h:
         [asctime, clock, ctime, difftime, gmtime, localtime, mktime, strftime, strftime_l, time, tzset]
+      unistd.h:
+        [getentropy]
   - unit: POSIX_C_LANG_MATH
     level: PSE52
     headers:

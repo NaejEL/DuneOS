@@ -357,3 +357,15 @@ def test_the_itemised_kernel_rows_are_one_build_basis():
     assert consumers["kernel_static"]["value"] + consumers["netmem_ledger"]["value"] == archive
     assert "NET-RAM-03 branch map" in consumers["kernel_static"]["basis"]
     assert "5937e080" not in consumers["kernel_static"]["basis"]
+
+
+def test_the_remotes_driving_cost_stays_under_its_budget():
+    """BALA-02 AC17: the remote's peak increment is bounded by the budget row, per board."""
+    seen = 0
+    for board, raw in _budgets().items():
+        services = ((raw.get("network") or {}).get("services") or {})
+        for svc, fig in services.items():
+            assert fig["driving"]["value"] <= fig["budget"]["value"], f"{board} {svc}"
+            assert fig["idle"]["value"] <= fig["one_client"]["value"] <= fig["driving"]["value"]
+            seen += 1
+    assert seen >= 1

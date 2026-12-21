@@ -253,9 +253,14 @@ def boots_wifi(profile: dict) -> bool:
     return "wifi_daemon" in services(profile)
 
 
-NETWORK_KEYS = ("modes", "tcp_connections", "sockets", "ap_stations")
+NETWORK_KEYS = ("modes", "tcp_connections", "sockets", "ap_stations", "with")
+NETWORK_COUNTS = ("tcp_connections", "sockets", "ap_stations")
 NETWORK_MODES = ("sta", "ap", "apsta", "eth")
 NETWORK_LABEL = "NET network up"
+# An app that serves over the network runs in the launcher's place (ADR 031), beside the
+# station stack: `network.with` names it and the figures of its `services` entry are charged.
+SERVICE_LABEL = "NET bala remote"
+SERVICE_APPS = {"bala": "bala_remote"}
 AP_APPS = ("ap_daemon", "ap_smoke")
 
 
@@ -280,7 +285,11 @@ def network_decl(profile: dict) -> dict:
             raise ValueError(f"profile '{name}': unknown network mode '{mode}' "
                              f"(allowed: {', '.join(NETWORK_MODES)})")
     out = {"modes": list(modes)}
-    for key in NETWORK_KEYS[1:]:
+    apps = raw.get("with") or []
+    if not isinstance(apps, list) or not all(isinstance(a, str) and a for a in apps):
+        raise ValueError(f"profile '{name}': network.with must be a list of app names")
+    out["with"] = list(apps)
+    for key in NETWORK_COUNTS:
         value = raw.get(key, 0)
         if isinstance(value, bool) or not isinstance(value, int) or value < 0:
             raise ValueError(f"profile '{name}': network.{key} must be a non-negative integer")
@@ -314,6 +323,15 @@ def network_modes(profile: dict) -> list[str]:
 
 def network_label(profile: dict) -> str:
     return f"{NETWORK_LABEL} ({'+'.join(network_modes(profile))})"
+
+
+def service_apps(profile: dict) -> list[str]:
+    """The `network.with` apps that have a service ledger entry."""
+    return [a for a in network_decl(profile)["with"] if a in SERVICE_APPS]
+
+
+def service_label(profile: dict) -> str:
+    return f"{SERVICE_LABEL} ({'+'.join(network_modes(profile))})"
 
 
 S4_LABEL = "S4 script (sh and one command beside the boot set)"
@@ -359,6 +377,11 @@ def scenarios(profile: dict, sizes: dict[str, int] | None = None,
         out.append((network_label(profile),
                     s1 + (["wifi_daemon"] if ships_wifi(profile) and "wifi_daemon" not in s1
                           else []), True))
+    if network_modes(profile) and service_apps(profile):
+        out.append((service_label(profile),
+                    [n for n in s1 if n != "launcher"]
+                    + (["wifi_daemon"] if ships_wifi(profile) and "wifi_daemon" not in s1 else [])
+                    + [a for a in service_apps(profile) if a not in s1], True))
     if ships_sh(profile):
         # SCRIPT-04: a resident shell hands a line to /bin/sh, which then starts a
         # command: the boot set, sh and that command are resident at once. On a board
@@ -476,7 +499,7 @@ def _unit_cost(cap: dict, count_key: str, decl: dict):
     return unit, _figure(cap, "per_unit", unit)
 
 
-def _network_rows(profile: dict, cap: dict, apps: list[AppRam]):
+def _network_rows(profile: dict, cap: dict, apps: list[AppRam], serving: bool = False):
     """The NET scenario: what the declared modes and units hold, against what is left of
     the measured boot, and the largest block each mode leaves. A figure that is only an
     estimate is charged and labelled; a mode or unit with none is `cost unknown`."""
@@ -521,6 +544,16 @@ def _network_rows(profile: dict, cap: dict, apps: list[AppRam]):
         else:
             items.append(("in_flight", flight["value"]))
             estimate |= flight["source"] == "estimate"
+
+    if serving:
+        for app in service_apps(profile):
+            svc = SERVICE_APPS[app]
+            driving = _figure(cap, "services", svc, "driving")
+            if driving is None:
+                unknown.append(f"service {svc}")
+                continue
+            items.append((f"{svc} driving", driving["value"]))
+            estimate |= driving["source"] == "estimate"
 
     base = cap.get("wifi_baseline") or {}
     free0 = base.get("internal_free", cap["internal_free_at_kernel_ready"])
@@ -653,8 +686,8 @@ def check_scenarios(profile: dict, cap: dict, built: dict, unbuilt: list[str],
         apps = [built[n] for n in names if n in built]
         out(f"  RAM budget — {label}: {len(apps)} app(s)")
         scenario_failed = False
-        if label.startswith(NETWORK_LABEL):
-            rows = _network_rows(profile, cap, apps)
+        if label.startswith(NETWORK_LABEL) or label.startswith(SERVICE_LABEL):
+            rows = _network_rows(profile, cap, apps, serving=label.startswith(SERVICE_LABEL))
         else:
             rows = _scenario_checks(_with_wifi_stack(cap) if label == WIFI_UP_LABEL else cap,
                                     apps)

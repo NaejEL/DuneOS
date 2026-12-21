@@ -47,5 +47,12 @@ init_flash:
   - { path: /bin/bala_safe.dap, restart: "no" }
   - { path: /bin/launcher.dap, restart: always }
 
+# The web remote of bala runs over the station, two connections at a time (BALA-02).
+network:
+  modes: [sta]
+  sockets: 1
+  tcp_connections: 2
+  with: [bala]
+
 apps_sd: []
 init_sd: []

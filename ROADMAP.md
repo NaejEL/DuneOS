@@ -10,7 +10,7 @@ The user must never have to touch CMake or the kernel internals. One YAML file a
 
 Owner priorities, 2026-12-20: 1. RAM. 2. The network (Phase 34). 3. The Finished Xtensa product milestone. 4. Ports: finish the Guition, then the Flipper Zero. 5. Robots: bala, then a spider robot.
 
-The current ABI is 14 and the version 0.14.0 (`kernel/duneos_kernel/include/duneos/abi.h`); the latest tag is `v0.5.0`.
+The current ABI is 15 and the version 0.15.0 (`kernel/duneos_kernel/include/duneos/abi.h`); the latest tag is `v0.5.0`.
 
 ## Where it runs today
 
@@ -47,11 +47,13 @@ Test bench: `esp32s3-qemu` and `esp32s3-qemu-psram` have no profile; the QEMU ga
 
 ## Next
 
-- [ ] **BALA-02**: a web remote for bala; approved, waits on NET-RAM-03 and LED-02 (`specs/SPEC-bala-02-web-remote.md`).
+- [~] **BALA-02**: a web remote for bala; verified, PR #285; board runs after NET-RAM-03's M5 figures (`specs/SPEC-bala-02-web-remote.md`, ABI 15 with `getentropy`).
 - [ ] **WIFI-BLOB-01**: approved, WiFi on the blob alone; removes NVS and the event loop, 5292 B on the CardPuter ([spec](specs/SPEC-wifi-blob-01-blob-only-wifi.md)).
 - [ ] **NET-SVC-01**: proposed; declarative network config, station and AP daemons ([spec](specs/SPEC-net-svc-01-network-mode-and-web-services.md)).
 - [ ] **NET-CORE-02**: proposed; Ethernet on the netdev layer, needs the `kincony-A16` on the bench ([spec](specs/SPEC-net-core-02-ethernet-on-netdev.md)).
 - [ ] **OSAL-05**: approved; the OSAL contract, hermetic header and pthread layer ([spec](specs/SPEC-osal-05-scheduler-swap-readiness.md)).
+- [ ] **SPEC-pinmux-01-shared-port-functions**: in cycle; one port, several functions taken at open and released at close (the CardPuter's Grove: radar UART and i2cscope I2C without reflashing) (`specs/SPEC-pinmux-01-shared-port-functions.md`).
+- [ ] **Board-run follow-ups, 2026-12-21 (to spec):** I2C bus recovery in the HAL (9 clocks and a stop on a held SDA, seen on the M5 base); `bala_safe` logs when the base does not answer; `dbt flash --flash-only` refuses an image older than a refused or failed build; `dbt test` passes on a fresh clone without a prior `buildall`.
 
 ## Later
 
@@ -62,7 +64,9 @@ In priority order.
 - The POSIX section, POSIX-04 to POSIX-07 board runs, and the first announced release RELEASE-02 ([milestone-xtensa.md](project/roadmap/milestone-xtensa.md)).
 - Phase 28: finish the Guition (GT911 touch, battery, USB HS OTG, crash containment on RISC-V), the C6 reference board ([platform.md](project/roadmap/platform.md)).
 - Phase 29: the Flipper Zero (STM32WB55), the first port off ESP-IDF, then Cortex-M ([platform.md](project/roadmap/platform.md)).
-- Robots and apps: bala, a spider robot on an ESP32-S3 DevKitC (no spec yet, owner 2026-12-20), the app collection ([apps.md](project/roadmap/apps.md)).
+- Phase 35, the owner's horizon: leave FreeRTOS and the ESP-IDF drivers. DuneOS's own LK-style micro-scheduler as an OSAL backend, and HALs on the vendors' `*_ll.h` register layers. The path: OSAL-05, WIFI-BLOB, LL HALs, the scheduler on the Flipper, then the back-port to Espressif ([platform.md](project/roadmap/platform.md)).
+- Robots and apps: bala; the spider robot, an 8-servo quadruped moved from its ESP8266 to an ESP32-S3 DevKitC on the owner's adapter PCB (PWM HAL on LL, a `/dev/pwm` node, servo and gait libraries in the SDK, its `board.yaml` once the PCB pinout exists); the app collection ([apps.md](project/roadmap/apps.md)).
+- Acquisition and instruments, owner 2026-12-21: sampled ADC capture, a real multi-channel logic analyser with triggers and protocol decoders, recordings in sigrok's `.sr` format that waves opens, and later the board as a USB instrument: a sigrok logic analyser, or a socketCAN or Cyphal/canard CAN adapter, which matters most on the SAM and STM32 ports ([apps.md](project/roadmap/apps.md)).
 - Phases 30 to 33: audio and multimedia, power, security, research ([platform.md](project/roadmap/platform.md)).
 - Workstreams: SCRIPT, DOC-IN-DEPTH, Phase 25.9 config layering, Phase 25.10 distribution ([workstreams.md](project/roadmap/workstreams.md)).
 - Audit rows NET-STACK-01 and TLSF-ARENA ([legacy-audit.md](project/legacy-audit.md)).
@@ -127,8 +131,11 @@ CardPuter:
 - headless: **M5CORE-01** the LEG-37 smoke with `--usb 3-2` ([row](project/roadmap/board-runs-pending.md)).
 
 M5Stack Core:
-- headless: **NET-RAM-03** the Core's RAM targets, transfer stall, restart after a soft-AP and the crash on `stop wifi_daemon`; the itemisation rows ([row](project/roadmap/board-runs-pending.md)).
+- headless: **NET-RAM-03** the Core's RAM targets, transfer stall, restart after a soft-AP and the crash on `stop wifi_daemon`, carried by NET-RAM-04; the itemisation rows ([row](project/roadmap/board-runs-pending.md)).
 - owner: **LED-02** AC21 bar visuals on profile `m5stack-core-led` ([row](project/roadmap/board-runs-pending.md)).
+- headless: **BALA-02** AC23 web remote over an open network with motors off, run inside NET-RAM-04 AC18 (bala does not fit beside the station today) ([row](project/roadmap/board-runs-pending.md)).
+- owner: **BALA-02** AC24 the session with a phone and a PC ([row](project/roadmap/board-runs-pending.md)).
+- headless: **BALA-02** AC25 LEG-37, three boots each on the Core, T-Embed, CardPuter and Guition ([row](project/roadmap/board-runs-pending.md)).
 
 - owner: **M5CORE-01** AC17 launcher colours, buttons, silence ([row](project/roadmap/board-runs-pending.md)).
 - owner: **BALA-01** AC32-AC37 sessions at the bench, motors only by the owner ([row](project/roadmap/board-runs-pending.md)).

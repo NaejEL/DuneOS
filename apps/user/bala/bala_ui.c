@@ -6,7 +6,7 @@
 #define MIN_REPAINT_MS 200
 #define ROW_PAD        3
 
-enum { F_MODE, F_MOTORS, F_TILT, F_TRIM, F_HEADING, F_OUT_L, F_OUT_R, F_COUNTERS, F_STATUS };
+enum { F_MODE, F_MOTORS, F_TILT, F_TRIM, F_HEADING, F_OUT_L, F_OUT_R, F_COUNTERS, F_STATUS, F_REMOTE };
 
 static const char *s_mode_text[] = { "CALIB", "IDLE", "ARMING", "RUN", "FALLEN", "FAULT" };
 
@@ -20,6 +20,7 @@ static void fx1(char *b, size_t n, float v)
 int bala_ui_open(bala_ui_t *u)
 {
     memset(u, 0, sizeof(*u));
+    u->remote_text = "";
     u->gfx = gfx_open_mode(GFX_MODE_STREAM);
     if (!u->gfx) return -1;
     u->ui = ui_create(u->gfx);
@@ -84,6 +85,14 @@ static void paint_row(bala_ui_t *u, int field, int row, const char *label, const
     ui_flush_rect(u->ui, &r);
 }
 
+static void paint_line(bala_ui_t *u, int field, int line, const char *label, const char *text, bool force)
+{
+    if (!changed(u, field, text, force)) return;
+    ui_rect_t r = line_rect(u, line);
+    ui_value_row(u->ui, &r, label, text, NULL);
+    ui_flush_rect(u->ui, &r);
+}
+
 void bala_ui_main(bala_ui_t *u, const bala_run_snap_t *s, uint32_t now_ms, bool force)
 {
     if (!force && (uint32_t)(now_ms - u->last_ms) < MIN_REPAINT_MS) return;
@@ -135,18 +144,15 @@ void bala_ui_main(bala_ui_t *u, const bala_run_snap_t *s, uint32_t now_ms, bool 
 
     char cnt[28];
     snprintf(cnt, sizeof(cnt), "%u/%u", (unsigned)s->s.overruns, (unsigned)s->s.i2c_err);
-    if (changed(u, F_COUNTERS, cnt, force)) {
-        ui_rect_t r = line_rect(u, 0);
-        ui_value_row(u->ui, &r, "overruns/i2c err", cnt, NULL);
-        ui_flush_rect(u->ui, &r);
-    }
+    paint_line(u, F_COUNTERS, 0, "overruns/i2c err", cnt, force);
+    paint_line(u, F_STATUS, 1, "", u->status ? u->status : "", force);
+    paint_line(u, F_REMOTE, 2, "", u->remote_text, force);
+}
 
-    const char *st = u->status ? u->status : "";
-    if (changed(u, F_STATUS, st, force)) {
-        ui_rect_t r = line_rect(u, 1);
-        ui_value_row(u->ui, &r, "", st, NULL);
-        ui_flush_rect(u->ui, &r);
-    }
+void bala_ui_remote(bala_ui_t *u, const char *text, bool on)
+{
+    u->remote_text = text;
+    u->remote_on = on;
 }
 
 void bala_ui_status(bala_ui_t *u, const char *text)
@@ -160,7 +166,8 @@ void bala_ui_menu_open(bala_ui_t *u, const bala_run_snap_t *s)
     snprintf(u->learn_label, sizeof(u->learn_label), "Learn trim: %s", s->learn_trim ? "on" : "off");
     static const char *const fixed[BALA_M_COUNT] = {
         NULL, "Trim +0.1", "Trim -0.1", NULL, "Save settings", "Turn right 90", "Turn left 90",
-        "Turn right 180", "Turn left 180", "Spin 360", "Step forward", "Step back", "Wheel test", "Exit",
+        "Turn right 180", "Turn left 180", "Spin 360", "Step forward", "Step back", "Wheel test", NULL,
+        "Exit",
     };
     for (int i = 0; i < BALA_M_COUNT; i++) {
         u->items[i].id = i;
@@ -168,6 +175,8 @@ void bala_ui_menu_open(bala_ui_t *u, const bala_run_snap_t *s)
     }
     u->items[BALA_M_ENABLE].label = u->enable_label;
     u->items[BALA_M_LEARN].label = u->learn_label;
+    snprintf(u->remote_label, sizeof(u->remote_label), "Remote: %s", u->remote_on ? "on" : "off");
+    u->items[BALA_M_REMOTE].label = u->remote_label;
     int pad = ui_theme(u->ui)->pad;
     int mh = (BALA_M_COUNT + 1) * UI_ACTION_MENU_ROW_H + 2 * pad;
     if (mh > (int)u->h - u->bar_h) mh = (int)u->h - u->bar_h;

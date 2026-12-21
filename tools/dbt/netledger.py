@@ -25,7 +25,12 @@ FLOORS = ("internal_free", "internal_largest", "idle_free_min", "sta_free_min", 
 REGIONS = ("dram", "iram")
 COMMIT_RE = re.compile(r"[0-9a-f]{7,40}")
 PSRAM_VALUES =("yes", "no", "unknown")
-SECTIONS = ("static", "modes", "per_unit", "permanent", "per_cycle", "residue", "floor", "psram")
+SECTIONS = ("static", "modes", "per_unit", "permanent", "per_cycle", "residue", "floor", "psram", "services")
+# What an app that serves over the network costs beyond its ELF (BALA-02): `static_app` is the
+# growth of its exec + data + bss the service caused; `idle`, `one_client` and `driving` the kernel-side
+# bytes it holds listening, with one client and while driving; `budget` the bound `driving` must keep.
+SERVICES = ("bala_remote",)
+SERVICE_FIELDS = ("static_app", "idle", "one_client", "driving", "budget")
 # What stopping WiFi cannot return (NET-RAM-02): lwIP has no way to stop its TCP/IP thread, and NVS and
 # the default event loop stay for the other services that may use them, and the supervisor's slot list
 # only grows.
@@ -121,6 +126,9 @@ def _walk(network: dict):
         yield f"floor.{floor}", fig, "bytes"
     for comp, fig in (network.get("psram") or {}).items():
         yield f"psram.{comp}", fig, "choice"
+    for svc, fields in (network.get("services") or {}).items():
+        for field, fig in (fields or {}).items():
+            yield f"services.{svc}.{field}", fig, "bytes"
 
 
 def validate_network(network, where: str = "network") -> list[str]:
@@ -146,6 +154,15 @@ def validate_network(network, where: str = "network") -> list[str]:
             if field not in MODE_FIELDS:
                 errors.append(f"{where}.modes.{mode}: unknown field '{field}' "
                               f"(allowed: {', '.join(MODE_FIELDS)})")
+    for svc, fields in (network.get("services") or {}).items():
+        if svc not in SERVICES:
+            errors.append(f"{where}.services: unknown service '{svc}' (allowed: {', '.join(SERVICES)})")
+        if not fields:
+            errors.append(f"{where}.services.{svc}: records no field")
+        for field in fields or {}:
+            if field not in SERVICE_FIELDS:
+                errors.append(f"{where}.services.{svc}: unknown field '{field}' "
+                              f"(allowed: {', '.join(SERVICE_FIELDS)})")
     for comp, regions in (network.get("static") or {}).items():
         if not regions:
             errors.append(f"{where}.static.{comp}: records no region")
@@ -402,6 +419,14 @@ def render_table(budgets: dict[str, dict], components: list[dict]) -> str:
         for comp, fig in (budgets[board]["network"].get("psram") or {}).items():
             rows.append(f"| {board} | {comp} | {fig['value']} | {_meta(fig)} |")
     section("Dynamic part in PSRAM", "| Board | Component | In PSRAM | Source | Date | Commit or basis |", rows)
+
+    rows = []
+    for board in boards:
+        for svc, fields in (budgets[board]["network"].get("services") or {}).items():
+            for field, fig in fields.items():
+                rows.append(f"| {board} | {svc} | {field} | {_cell(fig)} | {_meta(fig)} |")
+    section("Services: what an app that serves over the network costs, bytes",
+            "| Board | Service | Figure | Bytes | Source | Date | Commit or basis |", rows)
 
     lines.extend(render_idle(budgets))
     lines.append(TABLE_END)

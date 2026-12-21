@@ -1,0 +1,78 @@
+# The web remote of bala, peer side: a T-Embed (or CardPuter) on the same open network as the
+# M5Stack Core, running the browser-less client against the address and token the M5 printed.
+#   python3 tools/dbt.py shell script tests/board/bala-remote-peer.yaml --usb <port-of-the-peer> --log bala-remote-peer.log
+#
+# RULE: no step of any script under tests/board runs `bala` with an argument other than `probe ...`,
+# `--remote` or `--remote --port <n>`, and none switches the motors on; the client below has no way to
+# do it (it sends speed and turn, and a trick name). Open networks only, no WiFi password.
+#
+# The orchestrator substitutes the placeholders OPEN_SSID, ROBOT_ADDR and ROBOT_TOKEN. On the T-Embed
+# the open AP is started first (`run -b ap_smoke OPEN_SSID --open`); the CardPuter joins it with
+# `iw join --temp OPEN_SSID`. The T-Embed runs this script from R4 to R6, R8 and R9; the CardPuter
+# runs the R7 step while the T-Embed drives. R10: the orchestrator runs the whole sequence three
+# times with a fresh token each time.
+description: test_bala_remote against the robot - status 60 s, drive 60 s, a second client refused, a bad token locked out.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 8
+
+  # R4
+  - kind: run
+    command: run -b test_bala_remote --host ROBOT_ADDR --token ROBOT_TOKEN --pattern status --seconds 60
+    status: 0
+    timeout: 90
+    expect:
+      - 'ok=\d+ err=0 s200=(59\d|[6-9]\d\d)\b'
+      - 'p95=([0-9]|[1-9]\d|100)\b'
+
+  # R5
+  - kind: run
+    command: run -b test_bala_remote --host ROBOT_ADDR --token ROBOT_TOKEN --pattern drive --seconds 60
+    status: 0
+    timeout: 90
+    expect:
+      - 'err=0\b'
+      - 'p95=([0-9]|[1-9]\d|100)\b'
+
+  # R6: the client is killed in the middle of a drive, with no zero command from a clean exit
+  - kind: run
+    command: run -b test_bala_remote --host ROBOT_ADDR --token ROBOT_TOKEN --pattern drive --seconds 60
+    status: any
+    interrupt_after: 15
+    timeout: 40
+
+  # R7 (CardPuter only, started while the T-Embed drives): every command is refused
+  - kind: run
+    command: run -b test_bala_remote --host ROBOT_ADDR --token ROBOT_TOKEN --pattern second --seconds 10
+    status: 0
+    timeout: 30
+    expect:
+      - 'err=0 s200=0 s403=0 s409=[1-9]\d*'
+
+  # R8: five wrong tokens are 403, then 429; the right token is refused for the lockout
+  - kind: run
+    command: run -b test_bala_remote --host ROBOT_ADDR --token ROBOT_TOKEN --pattern badtoken --seconds 3
+    status: 0
+    timeout: 30
+    expect:
+      - 's403=[1-5]\b'
+      - 's429=[1-9]'
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: run -b test_bala_remote --host ROBOT_ADDR --token ROBOT_TOKEN --pattern status --seconds 3
+    status: 0
+    timeout: 30
+    expect:
+      - 'err=0 s200=\d+ s403=0 s409=0 s429=0'
+
+  # R9: the M5 stops bala during this drive: the client reports connection errors and ends on its
+  # own, it does not hang
+  - kind: run
+    command: run -b test_bala_remote --host ROBOT_ADDR --token ROBOT_TOKEN --pattern drive --seconds 30
+    status: any
+    timeout: 60
+    expect:
+      - 'err=[1-9]\d*'

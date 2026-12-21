@@ -7,6 +7,7 @@
 #include "duneos/posix_time.h"
 #include "duneos/supervisor_policy.h"
 #include "duneos/sd_admin.h"
+#include "duneos/hal_random.h"
 
 #include <string.h>
 #include <stdlib.h>
@@ -979,6 +980,7 @@ static const duneos_symbol_t s_symbol_table[] = {
     SYM("kill",                                duneos_kill                           ),
     SYM("getpid",                              duneos_getpid                         ),
     SYM("getppid",                             duneos_getppid                        ),
+    SYM("getentropy",                          duneos_getentropy                     ),
     SYM("waitpid",                             duneos_waitpid                        ),
     SYM("duneos_spawn",                        duneos_spawn                          ),
     SYM("pause",                               duneos_pause                          ),

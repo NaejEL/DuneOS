@@ -42,12 +42,12 @@ Only callable interfaces are listed. Other interfaces (`strlcpy`, `usleep`,
 
 | Profile | Provided | Partial | Absent | Total |
 | --- | --- | --- | --- | --- |
-| PSE51 | 182 | 16 | 147 | 345 |
-| PSE52 | 303 | 17 | 375 | 695 |
+| PSE51 | 182 | 16 | 148 | 346 |
+| PSE52 | 303 | 17 | 376 | 696 |
 | EXT-SOCKETS | 11 | 20 | 0 | 31 |
 | EXT-SPAWN | 6 | 19 | 0 | 25 |
 | EXT-TERMIOS | 8 | 2 | 0 | 10 |
-| DuneOS target | 328 | 58 | 375 | 761 |
+| DuneOS target | 328 | 58 | 376 | 762 |
 
 PSE52 counts the PSE51 and PSE52 rows; each extension counts its own rows;
 DuneOS target counts all of them.
@@ -138,6 +138,7 @@ in one call. Its status is in the table below.
 | `exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  | pass | pass |
 | `free` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  | pass | pass |
 | `freelocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: freelocale | untested | untested |
+| `getentropy` | POSIX_C_LANG_SUPPORT | PSE51 | `unistd.h` | absent | kernel |  |  | not declared by <unistd.h>; the app must declare the prototype itself | untested | untested |
 | `gmtime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
 | `imaxabs` | POSIX_C_LANG_SUPPORT | PSE51 | `inttypes.h` | absent | - |  |  | undefined: imaxabs | untested | untested |
 | `imaxdiv` | POSIX_C_LANG_SUPPORT | PSE51 | `inttypes.h` | absent | - |  |  | undefined: imaxdiv | untested | untested |
