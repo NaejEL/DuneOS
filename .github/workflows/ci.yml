@@ -167,7 +167,8 @@ jobs:
           # A board run found an unbounded I2C wait: test_hal_i2c_bounded adds 1.
           # NET-RAM-04 added 42 collected tests (test_net_ram_04_tooling.py 15: the board scripts launch apps with run -b, netref's esptool lookup, relative build root and port re-resolution, the EN pulse on a USB-UART bridge only; test_net_ram_04_rules.py 27: no exec-sized allocation in the loader, the per-board WiFi thresholds, the probe-only bring-up record, the two-part exec pool scenario and the ledger rows) and raised it by 42; test_exec_write and test_netmem_bringup are host C suites, which have no CI floor.
                     # PINMUX-01 added 22 (test_bspgen_pin_groups.py: the group accepted and described, the idle pull, no emission without a group, the eight refusals, the boards that share pins between sections, byte identity of every other board against the base generator, the CardPuter's group, boardgen and board_facts, the boot-time init of an ungrouped function, the board script) and raised it by 22; test_pinmux is a host C suite, which has no CI floor.
-          FLOOR=3184
+          # BALA-03 added 26 (test_bala_data.py 15: pull over a fake shell, truncated and split files, skip of whole files, the analysis metrics against recordings of known truth, the PNG; test_bala_app.py 5: no file call in the control loop, the write targets, the exit codes, the thread placement, no threshold macro in the controller's decisions; test_bala_board_scripts.py 6: a script must pass --motors-off) and raised it by 26; its host suites are C suites, which have no CI floor.
+          FLOOR=3210
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

@@ -96,6 +96,19 @@ change ([release process](docs/dev/release.md)).
 
 - 24.12: termios on `/dev/uart*` and `/dev/ttyUSB0`. `<termios.h>` compiles in an app, with Linux's values (`B115200` is `010002`, custom rates such as 256000 through `BOTHER` and `c_ospeed`), and libdune implements `tcgetattr`, `tcsetattr`, `cfgetispeed`, `cfgetospeed`, `cfsetispeed`, `cfsetospeed`, `cfsetspeed`, `cfmakeraw`, `tcflush` and `tcdrain`. `tcsetattr` changes the live line (rate, size, parity, stop bits) until reboot; the board's `default_baud` is the boot value. A `read()` still returns within 100 ms whatever `VMIN` and `VTIME` say. The LD2450 library sets its 256000 8N1 line itself. No ABI change.
 
+## [0.17.0]
+
+Kernel ABI 17.
+
+### Added
+
+- BALA-03, `bala` as a toy to play with: it records every run to `/sd/bala/<run>-<part>.csv` (a bounded ring drained by the interface task, split by size, footer `# end rows=<n> drops=<n>`, one `bala: rec ...` klog line per open and close); `dbt bala pull` fetches the files over the serial shell and checks each against its footer, `dbt bala analyse` prints the oscillation, balance lean, saturation share, loop jitter and delay of a run (`--png` plots it). The main screen says what to do in plain words (HOLD STILL, STAND UP, BASE ASLEEP, SENSOR PROBLEM...), a base or IMU that does not answer is retried every `retry_ms` and never ends the app, a short press of NEXT with the motors off captures the balance point into `trim`, every threshold of the controller is a `bala.conf` key, and the base is written to every `keepalive_ms` in every mode.
+- `DUNEOS_ABI_VERSION` 17 (additive): the pthread wrapper honours `attr->schedparam.sched_priority` through the pure `duneos_thread_place()` (priority clamped below the WiFi task, the core hint dropped on a single-core chip); `bala`'s control thread asks for priority 20 on core 1, and its `required_abi_version` is 17. The content is the thread-placement part of BALA-NET-01.
+
+### Fixed
+
+- `bala` never wrote to the SD card because its only writer, `dump_recorder()`, was reached from the interface loop only after the control thread had set `rec_ready`, which it did solely on a RUN or ARMING to FALLEN or FAULT edge: a run that ended any other way (exit, stop, a fall from IDLE, a robot that never armed) wrote nothing, and a fall dumped a 400-sample ring after the fact. The recording now starts at launch and every exit path writes the footer and closes the file. Every fault, including a late control step, is now a fall cleared by standing the robot up, not a latch that needs a relaunch.
+
 ## [0.16.0]
 
 Kernel ABI 16.

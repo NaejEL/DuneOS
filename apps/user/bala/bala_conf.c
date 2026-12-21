@@ -8,9 +8,8 @@
 
 bala_conf_t bala_conf_default(void)
 {
-    bala_conf_t c = {
+    static const bala_conf_t k = {
         .rate_hz = 100,
-        .frame = bala_frame_default(),
         .est = BALA_EST_COMP,
         .learn_trim = true,
         .trim_mdeg = 0,
@@ -31,7 +30,28 @@ bala_conf_t bala_conf_default(void)
         .osc_min_mdeg = 1500,
         .osc_step_pct = 85,
         .gain_pct = 100,
+        .arm_speed_mmps = 100,
+        .osc_growth_milli = 1050,
+        .osc_swings = 3,
+        .gain_min_pct = 30,
+        .ramp_ms = 250,
+        .hot_ms = 500,
+        .runaway_pct = 90,
+        .dt_max_milli = 2500,
+        .i2c_fail_max = 3,
+        .trim_step_mdeg = 100,
+        .trim_max_mdeg = 10000,
+        .trim_rate_mdps = 200,
+        .trim_freeze_mdeg = 5000,
+        .rec_buf_ms = 1500,
+        .rec_chunk = 1024,
+        .rec_split_kb = 512,
+        .keepalive_ms = 500,
+        .retry_ms = 1000,
+        .capture_time_ms = 2000,
     };
+    bala_conf_t c = k;
+    c.frame = bala_frame_default();
     return c;
 }
 
@@ -94,7 +114,7 @@ static const struct {
     uint8_t     off;
 } s_int_keys[] = {
     { "rate",        200,   50,     1, offsetof(bala_conf_t, rate_hz) },
-    { "trim",        10000, -10000, 0, offsetof(bala_conf_t, trim_mdeg) },
+    { "trim",        30000, -30000, 0, offsetof(bala_conf_t, trim_mdeg) },
     { "v_cmd_max",   1000,  50,     0, offsetof(bala_conf_t, v_cmd_mmps) },
     { "w_cmd_max",   4000,  200,    0, offsetof(bala_conf_t, w_cmd_mrads) },
     { "dz_factor",   3000,  500,    0, offsetof(bala_conf_t, dz_factor_milli) },
@@ -108,8 +128,27 @@ static const struct {
     { "calib_still", 1000, 5, 0, offsetof(bala_conf_t, calib_still_mrads) },
     { "calib_hand", 3000, 30, 0, offsetof(bala_conf_t, calib_hand_mrads) },
     { "osc_min", 10000, 300, 0, offsetof(bala_conf_t, osc_min_mdeg) },
-    { "osc_step", 95, 50, 1, offsetof(bala_conf_t, osc_step_pct) },
+    { "osc_step", 100, 50, 1, offsetof(bala_conf_t, osc_step_pct) },
     { "gain", 200, 30, 1, offsetof(bala_conf_t, gain_pct) },
+    { "arm_speed", 1000, 10, 0, offsetof(bala_conf_t, arm_speed_mmps) },
+    { "osc_growth", 2000, 1010, 0, offsetof(bala_conf_t, osc_growth_milli) },
+    { "osc_swings", 10, 1, 1, offsetof(bala_conf_t, osc_swings) },
+    { "gain_min", 100, 10, 1, offsetof(bala_conf_t, gain_min_pct) },
+    { "ramp", 2000, 50, 0, offsetof(bala_conf_t, ramp_ms) },
+    { "hot_time", 5000, 100, 0, offsetof(bala_conf_t, hot_ms) },
+    { "runaway", 100, 50, 1, offsetof(bala_conf_t, runaway_pct) },
+    { "dt_max", 10000, 1500, 0, offsetof(bala_conf_t, dt_max_milli) },
+    { "i2c_fail", 20, 1, 1, offsetof(bala_conf_t, i2c_fail_max) },
+    { "trim_step", 1000, 10, 0, offsetof(bala_conf_t, trim_step_mdeg) },
+    { "trim_max", 30000, 1000, 0, offsetof(bala_conf_t, trim_max_mdeg) },
+    { "trim_rate", 2000, 20, 0, offsetof(bala_conf_t, trim_rate_mdps) },
+    { "trim_freeze", 30000, 500, 0, offsetof(bala_conf_t, trim_freeze_mdeg) },
+    { "rec_buf_ms", 5000, 200, 1, offsetof(bala_conf_t, rec_buf_ms) },
+    { "rec_chunk", 2048, 256, 1, offsetof(bala_conf_t, rec_chunk) },
+    { "rec_split_kb", 4096, 64, 1, offsetof(bala_conf_t, rec_split_kb) },
+    { "keepalive_ms", 10000, 0, 1, offsetof(bala_conf_t, keepalive_ms) },
+    { "retry_ms", 10000, 200, 1, offsetof(bala_conf_t, retry_ms) },
+    { "capture_time", 10000, 500, 1, offsetof(bala_conf_t, capture_time_ms) },
 };
 
 static bool set_flag(const char *val, bool *out)
@@ -197,6 +236,10 @@ int bala_conf_parse(bala_conf_t *c, const char *text)
         next.frame = c->frame;
         rejected++;
     }
+    if (next.trim_mdeg > next.trim_max_mdeg || next.trim_mdeg < -next.trim_max_mdeg) {
+        next.trim_mdeg = c->trim_mdeg;
+        rejected++;
+    }
     *c = next;
     return rejected;
 }
@@ -209,26 +252,14 @@ static int milli(char *b, size_t n, int v)
 
 int bala_conf_write(const bala_conf_t *c, char *buf, size_t n)
 {
-    char trim[24], vmax[24], wmax[24], dz[24];
-    milli(trim, sizeof(trim), c->trim_mdeg);
-    milli(vmax, sizeof(vmax), c->v_cmd_mmps);
-    milli(wmax, sizeof(wmax), c->w_cmd_mrads);
-    milli(dz, sizeof(dz), c->dz_factor_milli);
-    int w = snprintf(buf, n,
-                     "rate = %d\nfwd = %s\nup = %s\ngyro_sign = %d\nyaw_sign = %d\n"
-                     "motor_sign = %d\nswap = %d\nest = %s\nlearn_trim = %d\ntrim = %s\n"
-                     "v_cmd_max = %s\nw_cmd_max = %s\ndz_factor = %s\ncmd_timeout = %d\n"
-                     "remote = %d\nremote_port = %d\nleds = %d\nled_brightness = %d\n",
-                     c->rate_hz, bala_frame_axis_name(c->frame.fwd), bala_frame_axis_name(c->frame.up),
+    int w = snprintf(buf, n, "fwd = %s\nup = %s\ngyro_sign = %d\nyaw_sign = %d\nmotor_sign = %d\n"
+                     "swap = %d\nest = %s\nlearn_trim = %d\nremote = %d\nleds = %d\n",
+                     bala_frame_axis_name(c->frame.fwd), bala_frame_axis_name(c->frame.up),
                      c->frame.gyro_sign, c->frame.yaw_sign, c->frame.motor_sign, c->frame.swap,
-                     c->est == BALA_EST_KALMAN ? "kalman" : "comp", c->learn_trim ? 1 : 0, trim, vmax,
-                     wmax, dz, c->cmd_timeout_ms, c->remote ? 1 : 0, c->remote_port,
-                     c->leds ? 1 : 0, c->led_brightness);
+                     c->est == BALA_EST_KALMAN ? "kalman" : "comp", c->learn_trim ? 1 : 0,
+                     c->remote ? 1 : 0, c->leds ? 1 : 0);
     if (w < 0 || (size_t)w >= n) return -ENOSPC;
-    bool tuning = false;
     for (size_t i = 0; i < sizeof(s_int_keys) / sizeof(s_int_keys[0]); i++) {
-        if (!strcmp(s_int_keys[i].key, "arm_lean")) tuning = true;
-        if (!tuning) continue;
         int v = *(const int *)((const char *)c + s_int_keys[i].off);
         char num[24];
         if (s_int_keys[i].whole) snprintf(num, sizeof(num), "%d", v);

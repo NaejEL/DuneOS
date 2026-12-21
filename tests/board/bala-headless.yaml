@@ -1,10 +1,10 @@
 # Balancing app, headless run on the M5Stack Core, motors never enabled, one serial session:
 #   python3 tools/dbt.py shell script tests/board/bala-headless.yaml --usb <port-of-the-CP2104> --log bala-headless.log
 #
-# RULE: no step of any script under tests/board runs `bala` with an argument other than
-# `probe ...`, and none enables the motors. Enabling is two screens on the device, by a person
-# (specs/SPEC-bala-01-balancing-app.md AC24). tools/dbt/tests/test_bala_board_scripts.py fails
-# a script that breaks this.
+# RULE: no step of any script under tests/board runs `bala` except as `probe ...` or with
+# `--motors-off` (a bare `bala` enables the motors at launch, and arms itself once the robot is held
+# upright), and none enables the motors. Enabling is a person at the device (specs/SPEC-bala-01-balancing-app.md
+# AC24). tools/dbt/tests/test_bala_board_scripts.py fails a script that breaks this.
 #
 # Each open of the CP2104 port resets the board, so the run is one session. Put the robot on
 # its base on the bench.
@@ -59,7 +59,7 @@ steps:
     command: echo ready > /tmp/bala.txt
     status: 0
   - kind: run
-    command: run -b bala
+    command: run -b bala --motors-off
     status: 0
   - kind: sleep
     seconds: 60
@@ -94,7 +94,7 @@ steps:
     command: stop launcher
     status: any
   - kind: run
-    command: run -b bala
+    command: run -b bala --motors-off
     status: 0
   - kind: sleep
     seconds: 5

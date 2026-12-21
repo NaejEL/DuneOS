@@ -97,6 +97,7 @@ test_led_ring_policy: test_led_ring_policy.c ledring_theme_table.gen.h $(ROOT)/l
 # BALA-01 (rules at the end of the file)
 TESTS += test_control test_m5bala test_bala_sim test_bala_ctrl test_bala_cmd test_bala_conf
 TESTS += test_bala_log test_bala_cli test_bala_ident test_bala_safe test_bala_run test_bala_led
+TESTS += test_bala_rec test_bala_screen test_thread_place
 TESTS += test_ui_gauge
 
 # BALA-02: the web remote (rules at the end of the file)
@@ -762,6 +763,9 @@ test_spawn_actions: test_spawn_actions.c $(KSRC)/spawn_core.c $(KSRC)/fs_perm.c 
 
 test_stdout_relay: test_stdout_relay.c $(KSRC)/stdout_relay.c $(KINC)/duneos/stdout_relay.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_stdout_relay.c $(KSRC)/stdout_relay.c -o $@
+
+test_thread_place: test_thread_place.c $(KSRC)/thread_place.c $(KINC)/duneos/thread_place.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_thread_place.c $(KSRC)/thread_place.c -o $@
 
 test_shell_wait: test_shell_wait.c $(ROOT)/apps/system/shell_core/shell_wait.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_wait.c -o $@

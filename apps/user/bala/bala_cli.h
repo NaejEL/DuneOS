@@ -31,8 +31,9 @@ bool bala_cli_is_probe(int argc, char **argv);
 int bala_cli_probe(const bala_hw_ops_t *hw, const bala_frame_t *frame, int argc, char **argv,
                    bala_out_fn out, void *octx);
 
-/* `bala --remote [--port <n>]`: serve the web remote from launch. Returns 1 for no argument
- * at all (*remote and *port are left alone), 0 for exactly the two forms above (*remote
- * true, *port set when given, 1..65535), -EINVAL for anything else, `--port` without
- * `--remote` included. There is no argument that enables the motors. */
-int bala_cli_remote_args(int argc, char **argv, bool *remote, int *port);
+/* `bala [--motors-off] [--remote [--port <n>]]`: the motors start enabled unless `--motors-off`
+ * (the form automation uses), and the web remote is served from launch with `--remote`. Returns
+ * 1 for no argument at all (the outputs are left alone), 0 for exactly the forms above (*remote
+ * true, *port set when given, 1..65535, *motors_off true), -EINVAL for anything else, `--port`
+ * without `--remote` included. There is no argument that enables what was not enabled. */
+int bala_cli_remote_args(int argc, char **argv, bool *remote, int *port, bool *motors_off);

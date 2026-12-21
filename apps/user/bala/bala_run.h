@@ -4,10 +4,14 @@
  * The control thread and the state it shares with the interface. The thread owns the
  * robot's I2C traffic: it reads the IMU and the base, runs the controller at the
  * configured rate and writes the motors. It makes no display, file or formatting call;
- * the interface reads a snapshot copied under a mutex held for that copy alone.
+ * the interface reads a snapshot copied under a mutex held for that copy alone, and drains
+ * the run recording from a ring the thread pushes to without waiting.
+ *
+ * A base or an IMU that stops answering is not an exit: the motors stay at 0, the snapshot says
+ * which one is missing and the thread tries again every retry_ms until it answers.
  *
  * Every way out of the thread ends with the motors zeroed. The motors-enabled flag is
- * set only from the interface (a person at the device) and starts false.
+ * set only from the interface (a person at the device).
  */
 
 #include <errno.h>
@@ -19,6 +23,7 @@
 #include "bala_ctrl.h"
 #include "bala_hw.h"
 #include "bala_log.h"
+#include "bala_rec.h"
 
 typedef struct {
     int pwm_dead;                 /* smallest PWM that moved the wheels, 0 when none did */
@@ -30,9 +35,10 @@ typedef struct {
     bala_snap_t   s;
     bala_trick_reason_t trick_reason;
     bool          trick_running;
-    bool          rec_ready;      /* the fault recorder holds a run to write */
-    bool          failed;         /* the thread ended on its own; see fail_reason */
+    bool          failed;         /* never set: the thread no longer ends on its own */
     const char   *fail_reason;
+    bool          imu_ok;         /* the IMU answered at the last try */
+    bool          base_ok;        /* the base answered at the last try */
     bool          wheel_busy;
     bool          gains_failed;   /* the gains did not solve: the motors stay at 0 */
     bala_wheel_result_t wheel;
@@ -43,6 +49,8 @@ typedef struct {
     float         cmd_speed, cmd_turn;   /* the arbitrated, slewed command the controller was fed, -1..1 */
     float         ref_speed, ref_turn;   /* the controller's references over v_cmd_max and w_cmd_max, -1..1 */
     float         arm_frac;              /* 0..1: the arming timer over its duration, 0 outside ARMING */
+    bala_cap_t    cap;                   /* the balance-point capture */
+    float         cap_deg;               /* the lean it captured, valid while cap == BALA_CAP_OK */
 } bala_run_snap_t;
 
 typedef struct {
@@ -53,32 +61,38 @@ typedef struct {
     bala_conf_t     conf;
     bala_weights_t  weights;      /* a test's LQR weights, used when weights_set */
     bool            weights_set;
+    bala_ctrl_cfg_t cfg;          /* the controller's config, from conf, solved at start */
+    int             cfg_rc;       /* bala_run_cfg's result: the controller never arms when not 0 */
 
     /* written by the interface under mu, read by the thread */
     bool       stop;
     bool       motors_enabled;
     bool       wheel_req;
+    bool       capture_req;
     int        trim_steps;
     int        learn_req;         /* 0 none, 1 on, -1 off */
-    bool       rec_ack;
     bala_cmd_t cmd;
 
     /* written by the thread under mu, read by the interface */
     bala_run_snap_t snap;
 
-    /* one allocation from the app's pool made by bala_run_start, owned by the thread, handed to
-     * the interface while rec_ready, freed by bala_run_stop */
-    bala_rec_t *rec;
+    /* the run recording's ring: one allocation from the app's pool made by bala_run_start, pushed by
+     * the thread, drained by the interface, freed by bala_run_stop */
+    bala_ring_t ring;
+
+    uint32_t wr_ms;               /* the last write to the base; the thread's only */
 } bala_run_t;
 
-/* Starts the thread. 0 or -errno. BALA_RUN_ERR_REC when the recorder's ring (BALA_REC_BYTES)
- * cannot be allocated, in which case no thread runs: the controller never arms without its
- * recorder. Any other -errno (-ENOMEM included) is the mutex or the thread failing. */
+/* Starts the thread. 0 or -errno. BALA_RUN_ERR_REC when the recording's ring cannot be
+ * allocated, in which case no thread runs: the controller never arms without its recorder.
+ * Any other -errno (-ENOMEM included) is the mutex or the thread failing. */
 #define BALA_RUN_ERR_REC (-ENOBUFS)
 int  bala_run_start(bala_run_t *r, bala_hw_t *hw, const bala_conf_t *conf);
 
 /* Asks the thread to end and joins it; its last act is the zero frame. */
 void bala_run_stop(bala_run_t *r);
+/* Gives the ring back, once the recording has drained it (after bala_run_stop). */
+void bala_run_free(bala_run_t *r);
 
 void bala_run_snapshot(bala_run_t *r, bala_run_snap_t *out);
 void bala_run_set_enabled(bala_run_t *r, bool on);
@@ -89,11 +103,11 @@ void bala_run_trick_src(bala_run_t *r, bala_src_t src, bala_trick_id_t id);
 void bala_run_trim_step(bala_run_t *r, int steps);
 void bala_run_set_learn(bala_run_t *r, bool on);
 void bala_run_wheel_test(bala_run_t *r);
+/* Averages the lean over capture_time with the motors off; the result is snap.cap. */
+void bala_run_capture(bala_run_t *r);
 
-/* The interface has written the recorder out. */
-void bala_run_rec_done(bala_run_t *r);
-/* NULL once bala_run_stop has freed it. */
-const bala_rec_t *bala_run_rec(const bala_run_t *r);
+/* The recording's ring, valid between bala_run_start and bala_run_free. */
+bala_ring_t *bala_run_ring(bala_run_t *r);
 
 /* `bala_run_start` with other LQR weights than the default ones. */
 int  bala_run_start_weights(bala_run_t *r, bala_hw_t *hw, const bala_conf_t *conf,

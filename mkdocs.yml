@@ -109,6 +109,7 @@ nav:
       - IMU: dev/sdk/imu.md
       - Control and estimation blocks: dev/sdk/control.md
       - Motor base (M5Bala): dev/sdk/motor.md
+      - Balancing app recordings and analysis: dev/bala-recordings.md
       - Access point & HTTP server: dev/sdk/http-server.md
       - LED strips & colour maths: dev/sdk/led.md
   - Build system (dbt):

@@ -69,7 +69,7 @@ def test_the_control_thread_does_not_reach_the_network():
 
 def test_the_manifest_declares_the_net_permission_and_the_abi():
     manifest = blob(f"{APP}/duneos.yaml")
-    assert re.search(r"^required_abi_version:\s*15\s*$", manifest, re.M)
+    assert re.search(r"^required_abi_version:\s*17\s*$", manifest, re.M)
     perms = int(re.search(r"^permissions:\s*(\d+)", manifest, re.M).group(1))
     assert perms & 16
 

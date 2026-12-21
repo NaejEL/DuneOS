@@ -1,14 +1,14 @@
 #include "bala_ui.h"
 
+#include "bala_screen.h"
+
 #include <stdio.h>
 #include <string.h>
 
 #define MIN_REPAINT_MS 200
 #define ROW_PAD        3
 
-enum { F_MODE, F_MOTORS, F_TILT, F_TRIM, F_HEADING, F_OUT_L, F_OUT_R, F_COUNTERS, F_STATUS, F_REMOTE };
-
-static const char *s_mode_text[] = { "HOLD STILL", "STAND UP", "ARMING", "RUN", "FALLEN", "FAULT" };
+enum { F_MODE, F_MOTORS, F_TILT, F_TRIM, F_HEADING, F_OUT_L, F_OUT_R, F_COUNTERS, F_STATUS, F_REMOTE, F_HELP, F_NOTE };
 
 static void fx1(char *b, size_t n, float v)
 {
@@ -107,7 +107,9 @@ void bala_ui_main(bala_ui_t *u, const bala_run_snap_t *s, uint32_t now_ms, bool 
     }
 
     char b[28];
-    paint_row(u, F_MODE, 0, "mode", (unsigned)s->s.mode < 6 ? s_mode_text[s->s.mode] : "?", NULL, force);
+    bala_screen_in_t si = { s->s.mode, s->s.motors_on, s->base_ok, s->imu_ok, u->no_sd };
+    bala_screen_text_t tx = bala_screen_text(&si);
+    paint_row(u, F_MODE, 0, "state", tx.headline, NULL, force);
     paint_row(u, F_MOTORS, 1, "motors", s->s.motors_on ? "ON" : "off", NULL, force);
 
     fx1(b, sizeof(b), s->s.tilt_deg);
@@ -147,6 +149,8 @@ void bala_ui_main(bala_ui_t *u, const bala_run_snap_t *s, uint32_t now_ms, bool 
     paint_line(u, F_COUNTERS, 0, "overruns/i2c err", cnt, force);
     paint_line(u, F_STATUS, 1, "", u->status ? u->status : "", force);
     paint_line(u, F_REMOTE, 2, "", u->remote_text, force);
+    paint_line(u, F_HELP, 3, "", tx.instruction, force);
+    paint_line(u, F_NOTE, 4, "", tx.note ? tx.note : "", force);
 }
 
 void bala_ui_remote(bala_ui_t *u, const char *text, bool on)

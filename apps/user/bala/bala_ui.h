@@ -3,7 +3,7 @@
 /*
  * The interface, in the colours of the system theme: a main screen made of the gauge
  * widgets that repaints only the fields that changed (a rectangle at a time, at most
- * 5 Hz), the action menu and the two confirmation screens. Device glue; the intent
+ * 5 Hz, the state in plain words from bala_screen), the action menu and the two confirmation screens. Device glue; the intent
  * map it follows is bala_keys.
  */
 
@@ -34,7 +34,7 @@ typedef enum {
     BALA_M_COUNT
 } bala_menu_id_t;
 
-#define BALA_UI_FIELDS    10
+#define BALA_UI_FIELDS    12
 #define BALA_UI_FIELD_LEN 48
 
 typedef struct {
@@ -49,6 +49,7 @@ typedef struct {
     char       enable_label[24], learn_label[24], remote_label[24];
     const char *remote_text;
     bool       remote_on;
+    bool       no_sd;            /* the recording was skipped for want of a card */
     const char *status;
     uint32_t   last_ms;
 } bala_ui_t;

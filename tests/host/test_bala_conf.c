@@ -5,6 +5,8 @@
 #include "tassert.h"
 
 #include <errno.h>
+#include <stddef.h>
+#include <stdio.h>
 #include <string.h>
 
 static bool same(const bala_conf_t *a, const bala_conf_t *b)
@@ -122,7 +124,7 @@ static void test_round_trip(void)
     c.cmd_timeout_ms = 2000;
     c.leds = false;
     c.led_brightness = 73;
-    char buf[512];
+    char buf[BALA_CONF_TEXT_MAX];
     int n = bala_conf_write(&c, buf, sizeof(buf));
     CHECK(n > 0 && (size_t)n == strlen(buf));
     bala_conf_t back = bala_conf_default();
@@ -172,7 +174,7 @@ static void test_write_too_small(void)
 static void test_written_file_has_no_motor_key(void)
 {
     bala_conf_t c = bala_conf_default();
-    char buf[512];
+    char buf[BALA_CONF_TEXT_MAX];
     CHECK(bala_conf_write(&c, buf, sizeof(buf)) > 0);
     CHECK(strstr(buf, "motors") == NULL && strstr(buf, "enable") == NULL);
 }
@@ -214,13 +216,134 @@ static void test_remote_round_trip(void)
     bala_conf_t c = bala_conf_default();
     c.remote = true;
     c.remote_port = 8080;
-    char buf[512];
+    char buf[BALA_CONF_TEXT_MAX];
     CHECK(bala_conf_write(&c, buf, sizeof(buf)) > 0);
     bala_conf_t back = bala_conf_default();
     CHECK_INT(bala_conf_parse(&back, buf), 0);
     CHECK(back.remote);
     CHECK_INT(back.remote_port, 8080);
     CHECK(same(&back, &c));
+}
+
+/* AC16: every threshold is a key; one row each: its default, a value in range, one out of range. */
+static const struct {
+    const char *key;
+    size_t      off;
+    int         def;
+    const char *good;
+    int         good_val;
+    const char *bad;
+} s_keys[] = {
+    { "rate", offsetof(bala_conf_t, rate_hz), 100, "120", 120, "49" },
+    { "trim", offsetof(bala_conf_t, trim_mdeg), 0, "-1.5", -1500, "10.5" },
+    { "v_cmd_max", offsetof(bala_conf_t, v_cmd_mmps), 400, "0.6", 600, "1.1" },
+    { "w_cmd_max", offsetof(bala_conf_t, w_cmd_mrads), 2000, "3", 3000, "4.5" },
+    { "dz_factor", offsetof(bala_conf_t, dz_factor_milli), BALA_DZ_FACTOR_MILLI, "1.125", 1125, "0.4" },
+    { "cmd_timeout", offsetof(bala_conf_t, cmd_timeout_ms), 300, "500", 500, "99" },
+    { "remote_port", offsetof(bala_conf_t, remote_port), 80, "8080", 8080, "0" },
+    { "led_brightness", offsetof(bala_conf_t, led_brightness), 40, "73", 73, "101" },
+    { "arm_lean", offsetof(bala_conf_t, arm_lean_mdeg), 10000, "12.5", 12500, "31" },
+    { "arm_rate", offsetof(bala_conf_t, arm_rate_mdps), 10000, "20", 20000, "61" },
+    { "arm_time", offsetof(bala_conf_t, arm_time_ms), 1000, "1500", 1500, "199" },
+    { "fall_lean", offsetof(bala_conf_t, fall_lean_mdeg), 40000, "45", 45000, "81" },
+    { "calib_still", offsetof(bala_conf_t, calib_still_mrads), 30, "0.05", 50, "1.1" },
+    { "calib_hand", offsetof(bala_conf_t, calib_hand_mrads), 500, "1.5", 1500, "3.1" },
+    { "osc_min", offsetof(bala_conf_t, osc_min_mdeg), 1500, "2", 2000, "0.2" },
+    { "osc_step", offsetof(bala_conf_t, osc_step_pct), 85, "100", 100, "101" },
+    { "gain", offsetof(bala_conf_t, gain_pct), 100, "150", 150, "29" },
+    { "arm_speed", offsetof(bala_conf_t, arm_speed_mmps), 100, "0.25", 250, "1.1" },
+    { "osc_growth", offsetof(bala_conf_t, osc_growth_milli), 1050, "1.2", 1200, "2.1" },
+    { "osc_swings", offsetof(bala_conf_t, osc_swings), 3, "5", 5, "11" },
+    { "gain_min", offsetof(bala_conf_t, gain_min_pct), 30, "50", 50, "9" },
+    { "ramp", offsetof(bala_conf_t, ramp_ms), 250, "0.5", 500, "0.04" },
+    { "hot_time", offsetof(bala_conf_t, hot_ms), 500, "1", 1000, "5.1" },
+    { "runaway", offsetof(bala_conf_t, runaway_pct), 90, "80", 80, "49" },
+    { "dt_max", offsetof(bala_conf_t, dt_max_milli), 2500, "3.5", 3500, "1.4" },
+    { "i2c_fail", offsetof(bala_conf_t, i2c_fail_max), 3, "6", 6, "21" },
+    { "trim_step", offsetof(bala_conf_t, trim_step_mdeg), 100, "0.2", 200, "1.5" },
+    { "trim_max", offsetof(bala_conf_t, trim_max_mdeg), 10000, "15", 15000, "0.5" },
+    { "trim_rate", offsetof(bala_conf_t, trim_rate_mdps), 200, "0.5", 500, "2.5" },
+    { "trim_freeze", offsetof(bala_conf_t, trim_freeze_mdeg), 5000, "7", 7000, "31" },
+    { "rec_buf_ms", offsetof(bala_conf_t, rec_buf_ms), 1500, "2000", 2000, "199" },
+    { "rec_chunk", offsetof(bala_conf_t, rec_chunk), 1024, "512", 512, "255" },
+    { "rec_split_kb", offsetof(bala_conf_t, rec_split_kb), 512, "1024", 1024, "63" },
+    { "keepalive_ms", offsetof(bala_conf_t, keepalive_ms), 500, "0", 0, "10001" },
+    { "retry_ms", offsetof(bala_conf_t, retry_ms), 1000, "2000", 2000, "199" },
+    { "capture_time", offsetof(bala_conf_t, capture_time_ms), 2000, "3000", 3000, "499" },
+};
+#define N_KEYS (sizeof(s_keys) / sizeof(s_keys[0]))
+
+static int field(const bala_conf_t *c, size_t off)
+{
+    return *(const int *)((const char *)c + off);
+}
+
+static void put_field(bala_conf_t *c, size_t off, int v)
+{
+    *(int *)((char *)c + off) = v;
+}
+
+static void test_every_threshold_key_default_range_and_round_trip(void)
+{
+    char before[BALA_CONF_TEXT_MAX], after[BALA_CONF_TEXT_MAX], line[96];
+    for (size_t i = 0; i < N_KEYS; i++) {
+        bala_conf_t d = bala_conf_default();
+        CHECK_INT(field(&d, s_keys[i].off), s_keys[i].def);
+
+        bala_conf_t c = bala_conf_default();
+        CHECK(bala_conf_write(&c, before, sizeof(before)) > 0);
+        snprintf(line, sizeof(line), "%s = %s\n", s_keys[i].key, s_keys[i].bad);
+        CHECK_INT(bala_conf_parse(&c, line), 1);
+        CHECK_INT(field(&c, s_keys[i].off), s_keys[i].def);
+        CHECK(bala_conf_write(&c, after, sizeof(after)) > 0);
+        CHECK_STR(before, after);
+
+        snprintf(line, sizeof(line), "%s = %s\n", s_keys[i].key, s_keys[i].good);
+        CHECK_INT(bala_conf_parse(&c, line), 0);
+        CHECK_INT(field(&c, s_keys[i].off), s_keys[i].good_val);
+
+        bala_conf_t back = bala_conf_default();
+        CHECK(bala_conf_write(&c, before, sizeof(before)) > 0);
+        CHECK_INT(bala_conf_parse(&back, before), 0);
+        CHECK_INT(field(&back, s_keys[i].off), s_keys[i].good_val);
+        CHECK(bala_conf_write(&back, after, sizeof(after)) > 0);
+        CHECK_STR(before, after);
+        CHECK(strstr(before, s_keys[i].key) != NULL);
+    }
+}
+
+static void test_the_trim_is_bounded_by_trim_max_whatever_the_order(void)
+{
+    bala_conf_t c = bala_conf_default();
+    CHECK_INT(bala_conf_parse(&c, "trim = 12\ntrim_max = 15\n"), 0);
+    CHECK_INT(c.trim_mdeg, 12000);
+    c = bala_conf_default();
+    CHECK_INT(bala_conf_parse(&c, "trim_max = 5\ntrim = 7\n"), 1);
+    CHECK_INT(c.trim_mdeg, 0);
+    CHECK_INT(c.trim_max_mdeg, 5000);
+    CHECK_INT(bala_conf_parse(&c, "trim = -5\n"), 0);
+    CHECK_INT(c.trim_mdeg, -5000);
+}
+
+static void test_osc_step_100_switches_the_detector_off_and_is_accepted(void)
+{
+    bala_conf_t c = bala_conf_default();
+    CHECK_INT(bala_conf_parse(&c, "osc_step = 100\n"), 0);
+    CHECK_INT(c.osc_step_pct, 100);
+    CHECK_INT(bala_conf_parse(&c, "osc_step = 49\nosc_step = 101\n"), 2);
+    CHECK_INT(c.osc_step_pct, 100);
+}
+
+static void test_the_longest_form_of_every_value_fits_the_buffer(void)
+{
+    bala_conf_t c = bala_conf_default();
+    for (size_t i = 0; i < N_KEYS; i++) put_field(&c, s_keys[i].off, -99999);
+    c.frame.fwd = -3;
+    c.frame.up = -2;
+    char buf[BALA_CONF_TEXT_MAX];
+    int n = bala_conf_write(&c, buf, sizeof(buf));
+    CHECK(n > 0);
+    CHECK(n + 256 < (int)sizeof(buf));
 }
 
 int main(void)
@@ -241,5 +364,9 @@ int main(void)
     test_remote_keys();
     test_remote_out_of_range_keeps_the_default();
     test_remote_round_trip();
+    test_every_threshold_key_default_range_and_round_trip();
+    test_the_trim_is_bounded_by_trim_max_whatever_the_order();
+    test_osc_step_100_switches_the_detector_off_and_is_accepted();
+    test_the_longest_form_of_every_value_fits_the_buffer();
     return t_report("test_bala_conf");
 }

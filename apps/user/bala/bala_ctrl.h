@@ -10,7 +10,8 @@
  *   RUN      balancing: state feedback on (p, v, lean, rate, previous command), a yaw
  *            loop on the headroom the balance term leaves
  *   FALLEN   leaned past the fall limit; output 0 until picked up and armed again
- *   FAULT    a timing, bus or runaway fault; output 0 until the app is restarted
+ *   FAULT    unused by the controller: every fault (late step, bus, runaway) is a FALLEN with the
+ *            cause in `fault`, cleared by standing the robot up and holding it calm for arm_s
  *
  * "Motors enabled" is a separate flag the caller passes in and this module only
  * reads; nothing here, and nothing in bala_cmd, can set it.
@@ -35,8 +36,15 @@ typedef enum {
 
 #define BALA_DEG   0.017453292f
 
-/* Thresholds. Named constants; the limits on dt and on bus errors are not
- * configurable (bala_conf only reaches the others, within bounds). */
+/* The balance-point capture: the robot is held still at its balance lean with the motors off. */
+typedef enum {
+    BALA_CAP_NONE = 0, BALA_CAP_BUSY, BALA_CAP_OK,
+    BALA_CAP_MOVING,      /* a sample's rate reached arm_rate */
+    BALA_CAP_LEAN,        /* a sample's lean was past trim_max */
+    BALA_CAP_MOTORS       /* the motors were enabled */
+} bala_cap_t;
+
+/* The defaults of the thresholds bala.conf holds: the controller reads them from its config only. */
 #define BALA_ARM_S           1.0f
 #define BALA_ARM_LEAN        (10.0f * BALA_DEG)
 #define BALA_ARM_RATE        (10.0f * BALA_DEG)
@@ -74,6 +82,16 @@ typedef struct {
     float gain;                   /* the balance gains' starting scale (the last learned one) */
     float osc_min;                /* rad: smaller swings are never treated as an oscillation */
     float osc_step;               /* the scale is multiplied by this on each growing oscillation */
+    float osc_growth;             /* a swing this much bigger than the last one grows */
+    int   osc_swings;             /* growing swings in a row that lower the gain */
+    float gain_min;
+    float ramp_s;                 /* the output comes up over this long after arming */
+    float hot_s;                  /* saturated or past the speed ceiling for this long is a runaway */
+    float runaway_frac;           /* of the top speed */
+    float dt_max_periods;
+    int   i2c_fail_max;
+    float trim_step, trim_max, trim_rate, trim_freeze;   /* rad, rad, rad/s, rad */
+    float capture_s;              /* how long the balance point is averaged over */
 } bala_ctrl_cfg_t;
 
 typedef struct {
@@ -114,6 +132,8 @@ typedef struct {
     float gain;                      /* the scale on K, lowered while the robot oscillates */
     float osc_peak, osc_last;        /* this half-swing's peak and the previous one, rad */
     int   osc_sign, osc_grow;        /* side of the current half-swing; growing swings in a row */
+    bala_cap_t cap;
+    float cap_t, cap_sum, cap_deg;   /* seconds, rad*s, the captured lean in degrees */
 } bala_ctrl_t;
 
 bala_ctrl_cfg_t bala_ctrl_cfg_default(void);
@@ -129,9 +149,14 @@ void bala_ctrl_step(bala_ctrl_t *c, const bala_ctrl_in_t *in, bala_ctrl_out_t *o
 bala_trick_reason_t bala_ctrl_trick(bala_ctrl_t *c, bala_trick_id_t id);
 void bala_ctrl_trick_abort(bala_ctrl_t *c);
 
-/* User trim in steps of BALA_TRIM_STEP_DEG, clamped to +-BALA_TRIM_MAX_DEG. */
+/* User trim in steps of cfg.trim_step, clamped to +-cfg.trim_max. */
 void  bala_ctrl_trim_step(bala_ctrl_t *c, int steps);
 void  bala_ctrl_trim_set_deg(bala_ctrl_t *c, float user_deg);
+/* The balance point captured by a person: user trim = lean_deg (clamped), learned trim = 0. */
+void  bala_ctrl_trim_capture_deg(bala_ctrl_t *c, float lean_deg);
+/* Averages the lean over cfg.capture_s, refusing at the first sample that moves, leans too far or
+ * sees the motors enabled. On BALA_CAP_OK the trims are set (bala_ctrl_trim_capture_deg). */
+void  bala_ctrl_capture_start(bala_ctrl_t *c);
 float bala_ctrl_trim_deg(const bala_ctrl_t *c);        /* effective: user + learned */
 float bala_ctrl_trim_user_deg(const bala_ctrl_t *c);
 float bala_ctrl_trim_learned_deg(const bala_ctrl_t *c);

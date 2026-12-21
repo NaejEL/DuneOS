@@ -14,7 +14,7 @@
  *   swap          0 or 1
  *   est           kalman or comp
  *   learn_trim    0 or 1
- *   trim          user trim in degrees, +-10
+ *   trim          user trim in degrees, within +-trim_max (default 0)
  *   v_cmd_max     m/s at a full speed command, 0.05..1
  *   w_cmd_max     rad/s at a full turn command, 0.2..4
  *   dz_factor     dead-zone compensation factor, 0.5..3
@@ -30,8 +30,27 @@
  *   calib_still   rad/s of gyro swing a still robot shows, 0.005..1 (default 0.03)
  *   calib_hand    rad/s accepted after 3 tries, held by hand, 0.03..3 (default 0.5)
  *   osc_min       degrees below which a swing is not an oscillation, 0.3..10 (default 1.5)
- *   osc_step      percent the gain keeps on each growing oscillation, 50..95 (default 85)
+ *   osc_step      percent the gain keeps on each growing oscillation, 50..100, 100 is off (default 85)
  *   gain          percent of the balance gains, learned and saved, 30..200 (default 100)
+ *   arm_speed     m/s of wheel speed it arms below, 0.01..1 (default 0.1)
+ *   osc_growth    ratio of a swing to the last one that counts as growing, 1.01..2 (default 1.05)
+ *   osc_swings    growing swings in a row that lower the gain, 1..10 (default 3)
+ *   gain_min      percent the gain never goes below, 10..100 (default 30)
+ *   ramp          seconds the output takes to come up after arming, 0.05..2 (default 0.25)
+ *   hot_time      seconds saturated or too fast before it counts as a runaway, 0.1..5 (default 0.5)
+ *   runaway       percent of the top speed that counts as too fast, 50..100 (default 90)
+ *   dt_max        control periods a late step may last before it is a fall, 1.5..10 (default 2.5)
+ *   i2c_fail      failed bus reads in a row before it is a fall, 1..20 (default 3)
+ *   trim_step     degrees of one trim press, 0.01..1 (default 0.1)
+ *   trim_max      degrees the trim, the learned trim and the capture are bounded by, 1..30 (default 10)
+ *   trim_rate     deg/s the learned trim moves at most, 0.02..2 (default 0.2)
+ *   trim_freeze   degrees of lean past which the trim stops learning, 0.5..30 (default 5)
+ *   rec_buf_ms    ms of samples the recording buffer holds, 200..5000 (default 1500)
+ *   rec_chunk     bytes of recording written per interface tick, 256..2048 (default 1024)
+ *   rec_split_kb  KiB after which a recording continues in a new file, 64..4096 (default 512)
+ *   keepalive_ms  ms between writes that keep the base awake, 0 is off, 0..10000 (default 500)
+ *   retry_ms      ms between tries to reach a silent base or IMU, 200..10000 (default 1000)
+ *   capture_time  ms the robot is held still to capture the balance point, 500..10000 (default 2000)
  */
 
 #include <stdbool.h>
@@ -63,7 +82,29 @@ typedef struct {
     int             osc_min_mdeg;
     int             osc_step_pct;
     int             gain_pct;
+    int             arm_speed_mmps;
+    int             osc_growth_milli;
+    int             osc_swings;
+    int             gain_min_pct;
+    int             ramp_ms;
+    int             hot_ms;
+    int             runaway_pct;
+    int             dt_max_milli;      /* control periods, in thousandths */
+    int             i2c_fail_max;
+    int             trim_step_mdeg;
+    int             trim_max_mdeg;
+    int             trim_rate_mdps;
+    int             trim_freeze_mdeg;
+    int             rec_buf_ms;
+    int             rec_chunk;
+    int             rec_split_kb;
+    int             keepalive_ms;
+    int             retry_ms;
+    int             capture_time_ms;
 } bala_conf_t;
+
+/* A config with every value at its longest form is shorter than this. */
+#define BALA_CONF_TEXT_MAX 1536
 
 #define BALA_REMOTE_PORT_DEFAULT 80
 

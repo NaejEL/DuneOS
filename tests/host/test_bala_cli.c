@@ -189,33 +189,63 @@ static void test_imu_error_during_watch(void)
 
 static void test_remote_args(void)
 {
-    bool remote = false;
+    bool remote = false, off = false;
     int port = 0;
     char *none[] = { "bala" };
-    CHECK_INT(bala_cli_remote_args(1, none, &remote, &port), 1);
-    CHECK(!remote && port == 0);
+    CHECK_INT(bala_cli_remote_args(1, none, &remote, &port, &off), 1);
+    CHECK(!remote && port == 0 && !off);
 
     char *plain[] = { "bala", "--remote" };
-    CHECK_INT(bala_cli_remote_args(2, plain, &remote, &port), 0);
-    CHECK(remote && port == 0);
+    CHECK_INT(bala_cli_remote_args(2, plain, &remote, &port, &off), 0);
+    CHECK(remote && port == 0 && !off);
 
     remote = false;
     char *with_port[] = { "bala", "--remote", "--port", "8080" };
-    CHECK_INT(bala_cli_remote_args(4, with_port, &remote, &port), 0);
-    CHECK(remote);
+    CHECK_INT(bala_cli_remote_args(4, with_port, &remote, &port, &off), 0);
+    CHECK(remote && !off);
     CHECK_INT(port, 8080);
 
     char *edge_lo[] = { "bala", "--remote", "--port", "1" };
     char *edge_hi[] = { "bala", "--remote", "--port", "65535" };
-    CHECK_INT(bala_cli_remote_args(4, edge_lo, &remote, &port), 0);
+    CHECK_INT(bala_cli_remote_args(4, edge_lo, &remote, &port, &off), 0);
     CHECK_INT(port, 1);
-    CHECK_INT(bala_cli_remote_args(4, edge_hi, &remote, &port), 0);
+    CHECK_INT(bala_cli_remote_args(4, edge_hi, &remote, &port, &off), 0);
     CHECK_INT(port, 65535);
+}
+
+static void test_motors_off_flag(void)
+{
+    bool remote = false, off = false;
+    int port = 0;
+    char *alone[] = { "bala", "--motors-off" };
+    CHECK_INT(bala_cli_remote_args(2, alone, &remote, &port, &off), 0);
+    CHECK(off && !remote);
+
+    off = false;
+    char *with_remote[] = { "bala", "--motors-off", "--remote" };
+    CHECK_INT(bala_cli_remote_args(3, with_remote, &remote, &port, &off), 0);
+    CHECK(off && remote);
+
+    off = remote = false;
+    char *with_port[] = { "bala", "--motors-off", "--remote", "--port", "8080" };
+    CHECK_INT(bala_cli_remote_args(5, with_port, &remote, &port, &off), 0);
+    CHECK(off && remote);
+    CHECK_INT(port, 8080);
+
+    /* motors-off alone or in front only: the flag is not accepted behind the remote's arguments */
+    char *behind[] = { "bala", "--remote", "--motors-off" };
+    off = remote = false;
+    CHECK_INT(bala_cli_remote_args(3, behind, &remote, &port, &off), -EINVAL);
+    CHECK(!off && !remote);
+    char *twice[] = { "bala", "--motors-off", "--motors-off" };
+    CHECK_INT(bala_cli_remote_args(3, twice, &remote, &port, &off), -EINVAL);
+    char *port_only[] = { "bala", "--motors-off", "--port", "80" };
+    CHECK_INT(bala_cli_remote_args(4, port_only, &remote, &port, &off), -EINVAL);
 }
 
 static void test_remote_args_refuse_everything_else(void)
 {
-    bool remote = false;
+    bool remote = false, off = false;
     int port = 0;
     char *bad[][5] = {
         { "bala", "--remote", "enable" },
@@ -231,10 +261,10 @@ static void test_remote_args_refuse_everything_else(void)
     };
     const int argcs[] = { 3, 3, 2, 3, 3, 4, 4, 4, 5, 2 };
     for (size_t i = 0; i < sizeof(argcs) / sizeof(argcs[0]); i++) {
-        remote = false;
+        remote = off = false;
         port = 0;
-        CHECK_INT(bala_cli_remote_args(argcs[i], bad[i], &remote, &port), -EINVAL);
-        CHECK(!remote && port == 0);
+        CHECK_INT(bala_cli_remote_args(argcs[i], bad[i], &remote, &port, &off), -EINVAL);
+        CHECK(!remote && port == 0 && !off);
     }
 }
 
@@ -254,6 +284,23 @@ int imu_calibrate_gyro_stoppable(imu_t *d, unsigned n, unsigned period_us, float
                                  int (*stop)(void *ctx), void *ctx)
 {
     (void)d; (void)n; (void)period_us; (void)max_p2p_rads; (void)stop; (void)ctx;
+    return 0;
+}
+
+int imu_open(imu_t *d, const imu_config_t *cfg)
+{
+    (void)d; (void)cfg;
+    return 0;
+}
+
+void imu_close(imu_t *d)
+{
+    (void)d;
+}
+
+int m5bala_probe(int fd)
+{
+    (void)fd;
     return 0;
 }
 
@@ -607,6 +654,7 @@ int main(void)
     test_bad_arguments_still_zero_the_motors();
     test_imu_error_during_watch();
     test_remote_args();
+    test_motors_off_flag();
     test_remote_args_refuse_everything_else();
     return t_report("test_bala_cli");
 }

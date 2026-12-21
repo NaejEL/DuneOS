@@ -2,8 +2,8 @@
 # M5Stack Core, running the browser-less client against the address and token the M5 printed.
 #   python3 tools/dbt.py shell script tests/board/bala-remote-peer.yaml --usb <port-of-the-peer> --log bala-remote-peer.log
 #
-# RULE: no step of any script under tests/board runs `bala` with an argument other than `probe ...`,
-# `--remote` or `--remote --port <n>`, and none switches the motors on; the client below has no way to
+# RULE: no step of any script under tests/board runs `bala` except as `probe ...` or with
+# `--motors-off`, and none switches the motors on; the client below has no way to
 # do it (it sends speed and turn, and a trick name). Open networks only, no WiFi password.
 #
 # The orchestrator substitutes the placeholders OPEN_SSID, ROBOT_ADDR and ROBOT_TOKEN. On the T-Embed

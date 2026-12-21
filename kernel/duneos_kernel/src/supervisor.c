@@ -44,6 +44,7 @@
 #include "duneos/net_stack.h"
 #include "duneos/supervisor_policy.h"
 #include "duneos/stdout_relay.h"
+#include "duneos/thread_place.h"
 #include "duneos/spawn_core.h"
 #include "duneos/fs_perm.h"
 #include "duneos/klog.h"
@@ -2297,7 +2298,14 @@ int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
     duneos_thread_reg_add(&s_thr_reg, &o->reg, o->heap.slot, o->heap.gen);
     osal_critical_exit(&s_thr_mux);
 
+    /* The WiFi task runs at osal_max_priority() - 1: an app thread stays below it. */
+    duneos_thread_place_t place = attr ? duneos_thread_place(attr->schedparam.sched_priority,
+                                                             (int)osal_max_priority() - 2,
+                                                             (int)osal_core_count())
+                                       : (duneos_thread_place_t){ 0, -1 };
+    bool placed = (place.prio > 0 || place.core >= 0) && osal_thread_place_next(place.prio, place.core) == 0;
     int rc = pthread_create(t, attr, owned_thread_entry, o);
+    if (placed) osal_thread_place_clear();
     if (rc != 0) {
         thread_owner_release(o);
         if (rec) join_rec_free(rec);

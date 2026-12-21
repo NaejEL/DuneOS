@@ -1,0 +1,61 @@
+#pragma once
+
+/*
+ * The run recording. The control thread pushes one binary sample per period into a fixed ring and
+ * never makes a file call; the interface task drains the ring, formats the rows and writes them to
+ * the SD card in chunks, from launch to exit, in files that split by size:
+ *
+ *   /sd/bala/<run>-<part>.csv      <run> the next free 4-digit number, <part> from 0
+ *
+ * Every part opens with `#` header lines (the bala.conf text, the build, the gains), then the
+ * column names, then one row per sample, and ends with `# cont` (another part follows) or
+ * `# end rows=<n> drops=<n>` (the run's last part). Fixed-point integers only.
+ *
+ * Pure: the file calls go through bala_rec_io_t, so the host tests run it on a fake card.
+ */
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "bala_conf.h"
+#include "bala_ctrl.h"
+#include "bala_log.h"
+
+typedef struct {
+    void *ctx;
+    bool (*sd_present)(void *ctx);
+    int  (*mkdir)(void *ctx, const char *path);                    /* 0 or -errno; -EEXIST is fine */
+    int  (*open)(void *ctx, const char *path);                     /* create, exclusive: fd or -errno */
+    int  (*write)(void *ctx, int fd, const void *buf, size_t n);   /* bytes written or -errno */
+    int  (*close)(void *ctx, int fd);
+    void (*log)(void *ctx, const char *line);
+} bala_rec_io_t;
+
+typedef enum { BALA_REC_OFF = 0, BALA_REC_ON, BALA_REC_SKIPPED, BALA_REC_FAILED, BALA_REC_CLOSED } bala_rec_state_t;
+
+typedef struct {
+    bala_rec_io_t     io;
+    const bala_conf_t *conf;
+    float             K[BALA_NX];
+    const char       *build;
+    bala_ring_t      *ring;
+    char             *buf;
+    unsigned          cap, len;
+    int               fd;
+    unsigned          run, part, rows, part_rows, part_bytes;
+    bala_rec_state_t  state;
+    char              path[40];
+} bala_recw_t;
+
+/* `buf` is bala_rec_buf_bytes(conf) long. */
+void bala_recw_init(bala_recw_t *w, const bala_rec_io_t *io, const bala_conf_t *conf, const float K[BALA_NX],
+                    const char *build, bala_ring_t *ring, char *buf);
+/* At launch: checks the card, makes the directory, opens part 0 and writes its header. */
+void bala_recw_open(bala_recw_t *w);
+/* Formats and writes up to conf->rec_chunk bytes of rows; splits when the part is full. The one
+ * exception to the chunk bound is a part's header, written whole (at most the buffer) in the tick
+ * that opens the part, with the previous part's footer before it. */
+void bala_recw_service(bala_recw_t *w);
+/* Every exit path: the rows still in the ring, the footer, the close. */
+void bala_recw_close(bala_recw_t *w);

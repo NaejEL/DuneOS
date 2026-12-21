@@ -1,0 +1,491 @@
+/*
+ * test_bala_rec.c — the run recording (apps/user/bala/bala_rec.c) on a fake card: a directory the
+ * test creates, with the card's paths rooted in it.
+ *
+ * The golden file tests/host/data/bala_run_sample.csv is what test_golden_file builds, byte for
+ * byte; BALA_REC_REGEN=1 rewrites it (after a version or column change).
+ */
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+#include "bala_rec.h"
+#include "tassert.h"
+
+#define GOLDEN "data/bala_run_sample.csv"
+
+typedef struct {
+    char root[64];
+    bool sd;
+    int  open_rc, mkdir_rc, write_fail_after;   /* a forced errno, 0 for none; writes before it fail */
+    int  writes;
+    size_t max_write;                           /* the largest single write */
+    char log[16][120];
+    int  nlog;
+} card_t;
+
+static bool c_sd(void *ctx) { return ((card_t *)ctx)->sd; }
+
+static void full(card_t *c, const char *path, char *out, size_t n)
+{
+    snprintf(out, n, "%s%s", c->root, path);
+}
+
+static int c_mkdir(void *ctx, const char *path)
+{
+    card_t *c = ctx;
+    if (c->mkdir_rc) return c->mkdir_rc;
+    char f[160];
+    full(c, path, f, sizeof(f));
+    return mkdir(f, 0755) == 0 ? 0 : -errno;
+}
+
+static int c_open(void *ctx, const char *path)
+{
+    card_t *c = ctx;
+    if (c->open_rc) return c->open_rc;
+    char f[160];
+    full(c, path, f, sizeof(f));
+    int fd = open(f, O_WRONLY | O_CREAT | O_EXCL, 0644);
+    return fd >= 0 ? fd : -errno;
+}
+
+static int c_write(void *ctx, int fd, const void *buf, size_t n)
+{
+    card_t *c = ctx;
+    c->writes++;
+    if (n > c->max_write) c->max_write = n;
+    if (c->write_fail_after && c->writes > c->write_fail_after) return -EIO;
+    ssize_t w = write(fd, buf, n);
+    return w < 0 ? -errno : (int)w;
+}
+
+static int c_close(void *ctx, int fd)
+{
+    (void)ctx;
+    return close(fd) == 0 ? 0 : -errno;
+}
+
+static void c_log(void *ctx, const char *line)
+{
+    card_t *c = ctx;
+    if (c->nlog < 16) snprintf(c->log[c->nlog++], sizeof(c->log[0]), "%s", line);
+}
+
+static bool logged(const card_t *c, const char *want)
+{
+    for (int i = 0; i < c->nlog; i++)
+        if (!strcmp(c->log[i], want)) return true;
+    return false;
+}
+
+static bool logged_prefix(const card_t *c, const char *want)
+{
+    for (int i = 0; i < c->nlog; i++)
+        if (!strncmp(c->log[i], want, strlen(want))) return true;
+    return false;
+}
+
+static void card_new(card_t *c)
+{
+    memset(c, 0, sizeof(*c));
+    strcpy(c->root, "bala_rec_tmpXXXXXX");
+    CHECK(mkdtemp(c->root) != NULL);
+    char d[100];
+    snprintf(d, sizeof(d), "%s/sd", c->root);
+    CHECK_INT(mkdir(d, 0755), 0);
+    c->sd = true;
+}
+
+static void card_free(card_t *c)
+{
+    char cmd[200];
+    snprintf(cmd, sizeof(cmd), "rm -rf %s", c->root);
+    CHECK_INT(system(cmd), 0);
+}
+
+static char *slurp(const char *path, long *len)
+{
+    FILE *f = fopen(path, "rb");
+    if (!f) return NULL;
+    fseek(f, 0, SEEK_END);
+    long n = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    char *b = malloc((size_t)n + 1);
+    CHECK(fread(b, 1, (size_t)n, f) == (size_t)n);
+    b[n] = '\0';
+    fclose(f);
+    if (len) *len = n;
+    return b;
+}
+
+static char *slurp_card(card_t *c, const char *path)
+{
+    char f[160];
+    full(c, path, f, sizeof(f));
+    return slurp(f, NULL);
+}
+
+static const float KV[BALA_NX] = { -0.449588f, -3.671036f, -3.434816f, -0.247334f, 0.275007f };
+
+typedef struct {
+    card_t          card;
+    bala_conf_t     conf;
+    bala_ring_t     ring;
+    bala_rec_sample_t *mem;
+    bala_recw_t     w;
+    char           *buf;
+} rig_t;
+
+static void rig_new(rig_t *g, const bala_conf_t *conf)
+{
+    memset(g, 0, sizeof(*g));
+    card_new(&g->card);
+    g->conf = *conf;
+    unsigned n = bala_rec_ring_samples(&g->conf);
+    g->mem = malloc(n * sizeof(*g->mem));
+    bala_ring_init(&g->ring, g->mem, n);
+    g->buf = malloc(bala_rec_buf_bytes(&g->conf));
+    bala_rec_io_t io = { &g->card, c_sd, c_mkdir, c_open, c_write, c_close, c_log };
+    bala_recw_init(&g->w, &io, &g->conf, KV, "test0001", &g->ring, g->buf);
+}
+
+static void rig_free(rig_t *g)
+{
+    card_free(&g->card);
+    free(g->mem);
+    free(g->buf);
+}
+
+static bala_rec_sample_t sample(uint32_t t)
+{
+    bala_rec_sample_t s;
+    memset(&s, 0, sizeof(s));
+    s.t_ms = t;
+    s.dt_us = 10000;
+    s.gain_pct = 100;
+    s.mode = BALA_RUN;
+    s.lean_cdeg = (int16_t)(t % 200) - 100;
+    s.rate_cdps = -5;
+    s.pos_mm = 12;
+    s.vel_mmps = -3;
+    s.u_l = 250;
+    s.u_r = -250;
+    s.c_l = 320;
+    s.c_r = -320;
+    s.trim_user_cdeg = 50;
+    s.trim_learned_cdeg = -10;
+    s.cmd_speed = 400;
+    s.cmd_turn = -100;
+    s.src = 2;
+    return s;
+}
+
+static void test_ring_never_blocks_and_counts_drops(void)
+{
+    bala_rec_sample_t mem[4], s = sample(0), out;
+    bala_ring_t r;
+    bala_ring_init(&r, mem, 4);
+    for (uint32_t i = 0; i < 10; i++) {
+        s.t_ms = i;
+        bala_ring_push(&r, &s);
+    }
+    CHECK_INT(bala_ring_drops(&r), 6);
+    for (uint32_t i = 0; i < 4; i++) {
+        CHECK(bala_ring_pop(&r, &out));
+        CHECK_INT(out.t_ms, i);
+    }
+    CHECK(!bala_ring_pop(&r, &out));
+    s.t_ms = 99;
+    bala_ring_push(&r, &s);
+    CHECK(bala_ring_pop(&r, &out));
+    CHECK_INT(out.t_ms, 99);
+    CHECK_INT(bala_ring_drops(&r), 6);
+}
+
+static void test_the_pool_bound_holds_for_every_rate_and_buffer(void)
+{
+    bala_conf_t c = bala_conf_default();
+    CHECK_INT(bala_rec_ring_samples(&c), 150);
+    CHECK(bala_rec_ring_samples(&c) * sizeof(bala_rec_sample_t) + bala_rec_buf_bytes(&c) <= BALA_REC_POOL_MAX);
+    for (int rate = 50; rate <= 200; rate += 50) {
+        for (int ms = 200; ms <= 5000; ms += 1200) {
+            for (int chunk = 256; chunk <= 2048; chunk += 896) {
+                c.rate_hz = rate;
+                c.rec_buf_ms = ms;
+                c.rec_chunk = chunk;
+                CHECK(bala_rec_ring_samples(&c) * sizeof(bala_rec_sample_t) + bala_rec_buf_bytes(&c) <= BALA_REC_POOL_MAX);
+                CHECK(bala_rec_ring_samples(&c) >= 10);
+            }
+        }
+    }
+    CHECK(BALA_REC_BUF_MIN > BALA_CONF_TEXT_MAX);
+}
+
+static void test_golden_file(void)
+{
+    bala_conf_t c = bala_conf_default();
+    rig_t g;
+    rig_new(&g, &c);
+    bala_recw_open(&g.w);
+    CHECK_INT(g.w.state, BALA_REC_ON);
+    for (uint32_t i = 0; i < 4; i++) {
+        bala_rec_sample_t s = sample(i * 10);
+        s.mode = i < 2 ? BALA_ARMING : BALA_RUN;
+        s.fault = i == 3 ? BALA_FAULT_RUNAWAY : 0;
+        bala_ring_push(&g.ring, &s);
+    }
+    bala_recw_service(&g.w);
+    bala_recw_close(&g.w);
+    char *got = slurp_card(&g.card, "/sd/bala/0000-0.csv");
+    CHECK(got != NULL);
+    if (getenv("BALA_REC_REGEN")) {
+        FILE *f = fopen(GOLDEN, "wb");
+        CHECK(f != NULL);
+        fputs(got, f);
+        fclose(f);
+    }
+    char *want = slurp(GOLDEN, NULL);
+    CHECK(want != NULL);
+    if (got && want) CHECK_STR(got, want);
+
+    /* the header: the conf text as bala_conf_write makes it, each line behind "# " */
+    char text[BALA_CONF_TEXT_MAX];
+    int n = bala_conf_write(&c, text, sizeof(text));
+    CHECK(n > 0);
+    char *p = got ? strstr(got, "# conf\n") : NULL;
+    CHECK(p != NULL);
+    if (p) {
+        p += strlen("# conf\n");
+        const char *t = text;
+        while (*t) {
+            const char *nl = strchr(t, '\n');
+            CHECK(strncmp(p, "# ", 2) == 0);
+            CHECK(strncmp(p + 2, t, (size_t)(nl - t) + 1) == 0);
+            p += 2 + (nl - t) + 1;
+            t = nl + 1;
+        }
+    }
+    if (got) {
+        CHECK(strstr(got, "# build test0001\n") != NULL);
+        CHECK(strstr(got, "# rate_hz 100\n") != NULL);
+        CHECK(strstr(got, "# K -0.449588 -3.671036 -3.434816 -0.247334 0.275007\n") != NULL);
+        CHECK(strstr(got, "# abi ") != NULL && strstr(got, "# version ") != NULL);
+        CHECK(strstr(got, "\nt_ms,mode,fault,lean_cdeg,rate_cdps,pos_mm,vel_mmps,u_l,u_r,c_l,c_r,gain_pct,"
+                          "trim_user_cdeg,trim_learned_cdeg,cmd_speed,cmd_turn,src,dt_us\n") != NULL);
+        /* every column of one row, in order */
+        CHECK(strstr(got, "\n10,ARMING,0,-90,-5,12,-3,250,-250,320,-320,100,50,-10,400,-100,2,10000\n") != NULL);
+        CHECK(strstr(got, "\n30,RUN,3,-70,-5,12,-3,250,-250,320,-320,100,50,-10,400,-100,2,10000\n") != NULL);
+        size_t len = strlen(got);
+        CHECK(len > 30 && strcmp(got + len - strlen("# end rows=4 drops=0\n"), "# end rows=4 drops=0\n") == 0);
+    }
+    free(got);
+    free(want);
+    rig_free(&g);
+}
+
+static void test_ten_thousand_rows_in_order_with_no_drops(void)
+{
+    bala_conf_t c = bala_conf_default();
+    rig_t g;
+    rig_new(&g, &c);
+    bala_recw_open(&g.w);
+    for (uint32_t i = 0; i < 10000; i++) {
+        bala_rec_sample_t s = sample(i);
+        bala_ring_push(&g.ring, &s);
+        if (i % 10 == 9) bala_recw_service(&g.w);
+    }
+    bala_recw_close(&g.w);
+    CHECK_INT(bala_ring_drops(&g.ring), 0);
+    CHECK_INT(g.w.rows, 10000);
+    FILE *f = NULL;
+    unsigned part = 0, expect = 0;
+    long total = 0;
+    for (;; part++) {
+        char path[160];
+        snprintf(path, sizeof(path), "%s/sd/bala/0000-%u.csv", g.card.root, part);
+        f = fopen(path, "r");
+        if (!f) break;
+        char line[256];
+        while (fgets(line, sizeof(line), f)) {
+            if (line[0] == '#' || line[0] == 't') continue;
+            CHECK_INT(strtoul(line, NULL, 10), expect);
+            expect++;
+            total++;
+        }
+        fclose(f);
+    }
+    CHECK_INT(total, 10000);
+    CHECK_INT(expect, 10000);
+    CHECK(logged_prefix(&g.card, "bala: rec /sd/bala/0000-0.csv closed") || part > 1);
+    rig_free(&g);
+}
+
+static void test_a_stalled_writer_never_blocks_the_loop(void)
+{
+    bala_conf_t c = bala_conf_default();
+    rig_t g;
+    rig_new(&g, &c);
+    bala_recw_open(&g.w);
+    unsigned cap = g.ring.cap;
+    /* no drain for three times what the ring holds */
+    for (uint32_t i = 0; i < 3 * cap; i++) {
+        bala_rec_sample_t s = sample(i);
+        bala_ring_push(&g.ring, &s);
+    }
+    CHECK_INT(bala_ring_drops(&g.ring), 2 * cap);
+    bala_recw_close(&g.w);
+    char *got = slurp_card(&g.card, "/sd/bala/0000-0.csv");
+    CHECK(got != NULL);
+    if (got) {
+        char tail[48];
+        snprintf(tail, sizeof(tail), "# end rows=%u drops=%u\n", cap, 2 * cap);
+        CHECK(strcmp(got + strlen(got) - strlen(tail), tail) == 0);
+        unsigned expect = 0;
+        for (char *l = strstr(got, "\n0,"); l && expect < cap; l = strchr(l + 1, '\n')) {
+            if (l[1] == '#') break;
+            CHECK_INT(strtoul(l + 1, NULL, 10), expect);
+            expect++;
+        }
+        CHECK_INT(expect, cap);
+    }
+    free(got);
+    rig_free(&g);
+}
+
+static void test_the_recording_splits_by_size_and_keeps_its_header(void)
+{
+    bala_conf_t c = bala_conf_default();
+    c.rec_split_kb = 64;
+    rig_t g;
+    rig_new(&g, &c);
+    bala_recw_open(&g.w);
+    for (uint32_t i = 0; i < 3000; i++) {
+        bala_rec_sample_t s = sample(i);
+        bala_ring_push(&g.ring, &s);
+        if (i % 10 == 9) bala_recw_service(&g.w);
+    }
+    bala_recw_close(&g.w);
+    CHECK(g.w.part >= 2);
+    unsigned expect = 0;
+    for (unsigned part = 0; part <= g.w.part; part++) {
+        char path[64];
+        snprintf(path, sizeof(path), "/sd/bala/0000-%u.csv", part);
+        char *got = slurp_card(&g.card, path);
+        CHECK(got != NULL);
+        if (!got) continue;
+        char head[48];
+        snprintf(head, sizeof(head), "# bala run 0000 part %u\n# conf\n", part);
+        CHECK(strncmp(got, head, strlen(head)) == 0);
+        CHECK(strstr(got, "# build test0001\n") != NULL);
+        size_t len = strlen(got);
+        if (part < g.w.part) CHECK(strcmp(got + len - 7, "# cont\n") == 0);
+        else CHECK(strstr(got + len - 40, "# end rows=") != NULL);
+        for (char *l = strstr(got, "dt_us\n"); l; ) {
+            l = strchr(l, '\n') + 1;
+            if (*l == '#' || *l == '\0') break;
+            CHECK_INT(strtoul(l, NULL, 10), expect);
+            expect++;
+        }
+        free(got);
+    }
+    CHECK_INT(expect, 3000);
+    /* The exception to rec_chunk: the header of a part is written whole (the conf text and the
+     * columns, at most the buffer), in the tick that opens the part. Rows never exceed rec_chunk. */
+    CHECK(g.card.max_write <= bala_rec_buf_bytes(&c));
+    CHECK(g.card.max_write > (size_t)c.rec_chunk / 2);
+    CHECK(logged(&g.card, "bala: rec /sd/bala/0000-1.csv"));
+    rig_free(&g);
+}
+
+static void test_the_next_free_run_number_is_taken(void)
+{
+    bala_conf_t c = bala_conf_default();
+    rig_t g;
+    rig_new(&g, &c);
+    char d[100], f[120];
+    snprintf(d, sizeof(d), "%s/sd/bala", g.card.root);
+    CHECK_INT(mkdir(d, 0755), 0);
+    for (int i = 0; i < 2; i++) {
+        snprintf(f, sizeof(f), "%s/000%d-0.csv", d, i);
+        FILE *fp = fopen(f, "w");
+        CHECK(fp != NULL);
+        fclose(fp);
+    }
+    bala_recw_open(&g.w);
+    CHECK_INT(g.w.run, 2);
+    CHECK_STR(g.w.path, "/sd/bala/0002-0.csv");
+    bala_recw_close(&g.w);
+    CHECK(logged(&g.card, "bala: rec /sd/bala/0002-0.csv"));
+    CHECK(logged(&g.card, "bala: rec /sd/bala/0002-0.csv closed rows=0 drops=0"));
+    rig_free(&g);
+}
+
+static void test_no_card_skips_and_writes_nothing(void)
+{
+    bala_conf_t c = bala_conf_default();
+    rig_t g;
+    rig_new(&g, &c);
+    g.card.sd = false;
+    bala_recw_open(&g.w);
+    CHECK_INT(g.w.state, BALA_REC_SKIPPED);
+    CHECK(logged(&g.card, "bala: rec skipped: no SD"));
+    bala_rec_sample_t s = sample(1);
+    bala_ring_push(&g.ring, &s);
+    bala_recw_service(&g.w);
+    bala_recw_close(&g.w);
+    CHECK_INT(g.card.writes, 0);
+    char p[120];
+    snprintf(p, sizeof(p), "%s/sd/bala", g.card.root);
+    CHECK(access(p, F_OK) != 0);
+    rig_free(&g);
+}
+
+static void test_failures_are_logged_with_their_step_and_errno(void)
+{
+    bala_conf_t c = bala_conf_default();
+    rig_t g;
+    rig_new(&g, &c);
+    g.card.mkdir_rc = -ENOSPC;
+    bala_recw_open(&g.w);
+    CHECK_INT(g.w.state, BALA_REC_FAILED);
+    CHECK(logged(&g.card, "bala: rec failed: mkdir errno 28"));
+    rig_free(&g);
+
+    rig_new(&g, &c);
+    g.card.open_rc = -EACCES;
+    bala_recw_open(&g.w);
+    CHECK_INT(g.w.state, BALA_REC_FAILED);
+    CHECK(logged(&g.card, "bala: rec failed: open errno 13"));
+    rig_free(&g);
+
+    rig_new(&g, &c);
+    bala_recw_open(&g.w);
+    CHECK_INT(g.w.state, BALA_REC_ON);
+    g.card.write_fail_after = g.card.writes;
+    bala_rec_sample_t s = sample(1);
+    bala_ring_push(&g.ring, &s);
+    bala_recw_service(&g.w);
+    CHECK_INT(g.w.state, BALA_REC_FAILED);
+    CHECK(logged(&g.card, "bala: rec failed: write errno 5"));
+    bala_recw_close(&g.w);
+    rig_free(&g);
+}
+
+int main(void)
+{
+    test_ring_never_blocks_and_counts_drops();
+    test_the_pool_bound_holds_for_every_rate_and_buffer();
+    test_golden_file();
+    test_ten_thousand_rows_in_order_with_no_drops();
+    test_a_stalled_writer_never_blocks_the_loop();
+    test_the_recording_splits_by_size_and_keeps_its_header();
+    test_the_next_free_run_number_is_taken();
+    test_no_card_skips_and_writes_nothing();
+    test_failures_are_logged_with_their_step_and_errno();
+    return t_report("test_bala_rec");
+}

@@ -1,8 +1,9 @@
 /*
  * test_bala_run.c — the control thread (apps/user/bala/bala_run.c) over stubbed sensors and
- * a stubbed base: a gain solve that fails keeps the motors at zero, and a stop request
+ * a stubbed base: a gain solve that fails keeps the motors at zero, a stop request
  * during the gyro calibration or its retry pauses ends the thread at once with the base
- * zeroed.
+ * zeroed, the base is written to at its keep-alive period whatever the motors do, and a base or
+ * an IMU that does not answer is retried, never an exit.
  */
 #include <errno.h>
 #include <pthread.h>
@@ -27,6 +28,43 @@ void *__wrap_malloc(size_t n)
 }
 
 static pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
+static int  g_probe_fails, g_probe_calls, g_imu_open_fails, g_imu_open_calls, g_base_down;
+static float g_accel_y, g_accel_z = 9.80665f;
+#define WR_MAX 512
+static long g_wr_ms[WR_MAX];
+static int  g_wr_n;
+
+static long mono_ms(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
+}
+
+int imu_open(imu_t *d, const imu_config_t *cfg)
+{
+    (void)d; (void)cfg;
+    pthread_mutex_lock(&g_mu);
+    g_imu_open_calls++;
+    int rc = g_imu_open_fails > 0 ? (g_imu_open_fails--, -ENODEV) : 0;
+    pthread_mutex_unlock(&g_mu);
+    return rc;
+}
+
+void imu_close(imu_t *d)
+{
+    (void)d;
+}
+
+int m5bala_probe(int fd)
+{
+    (void)fd;
+    pthread_mutex_lock(&g_mu);
+    g_probe_calls++;
+    int rc = g_base_down ? -EIO : g_probe_fails > 0 ? (g_probe_fails--, -EIO) : 0;
+    pthread_mutex_unlock(&g_mu);
+    return rc;
+}
 static int  g_calib_mode;          /* 0 ok at once, 1 -EAGAIN at once, 2 still sampling */
 static int  g_calib_running;
 static int  g_calib_calls;
@@ -59,7 +97,8 @@ int imu_read(imu_t *d, imu_sample_t *out)
 {
     (void)d;
     memset(out, 0, sizeof(*out));
-    out->accel[2] = 9.80665f;
+    out->accel[1] = g_accel_y;
+    out->accel[2] = g_accel_z;
     return 0;
 }
 
@@ -67,16 +106,20 @@ int m5bala_set_motors(int fd, int m0, int m1)
 {
     (void)fd;
     pthread_mutex_lock(&g_mu);
-    if (m0 != 0 || m1 != 0) g_nonzero_writes++;
+    int rc = g_base_down ? -EIO : 0;
+    if (!rc) {
+        if (m0 != 0 || m1 != 0) g_nonzero_writes++;
+        if (g_wr_n < WR_MAX) g_wr_ms[g_wr_n++] = mono_ms();
+    }
     pthread_mutex_unlock(&g_mu);
-    return 0;
+    return rc;
 }
 
 int m5bala_read_counts(int fd, int *e0, int *e1)
 {
     (void)fd;
     *e0 = *e1 = 0;
-    return 0;
+    return g_base_down ? -EIO : 0;
 }
 
 int m5bala_stop(int fd)
@@ -96,6 +139,10 @@ static void reset(int calib_mode)
     g_calib_calls = 0;
     g_nonzero_writes = g_stops = 0;
     g_last_stop_after_calib = 0;
+    g_probe_fails = g_probe_calls = g_imu_open_fails = g_imu_open_calls = g_base_down = 0;
+    g_accel_y = 0.0f;
+    g_accel_z = 9.80665f;
+    g_wr_n = 0;
 }
 
 static long elapsed_ms(const struct timespec *a, const struct timespec *b)
@@ -255,23 +302,28 @@ static void test_a_robot_that_keeps_moving_only_delays_the_start(void)
     CHECK(g_stops >= 1);
 }
 
-static void test_a_sensor_error_at_calibration_fails_with_a_listed_reason(void)
+static void test_a_sensor_error_at_calibration_is_retried_not_fatal(void)
 {
     reset(CAL_EIO);
     bala_conf_t conf = bala_conf_default();
+    conf.retry_ms = 200;
     bala_hw_t hw;
     memset(&hw, 0, sizeof(hw));
     bala_run_t r;
     CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
     bala_run_snap_t s;
+    bool saw_problem = false;
     for (int i = 0; i < 40; i++) {
-        usleep(100 * 1000);
+        usleep(50 * 1000);
         bala_run_snapshot(&r, &s);
-        if (s.failed) break;
+        CHECK(!s.failed);
+        if (!s.imu_ok) saw_problem = true;
     }
-    CHECK(s.failed);
-    CHECK(s.fail_reason && !strcmp(s.fail_reason, "start"));
+    CHECK(saw_problem);
+    CHECK(g_calib_calls >= 3);
+    CHECK(g_imu_open_calls >= 3);
     bala_run_stop(&r);
+    bala_run_free(&r);
     CHECK(g_stops >= 1);
 }
 
@@ -282,27 +334,248 @@ static void test_no_memory_for_the_recorder_refuses_to_start()
     memset(&hw, 0, sizeof(hw));
     bala_run_t r;
     int calls_before = g_calib_calls;
-    g_fail_malloc_size = BALA_REC_BYTES;
+    g_fail_malloc_size = bala_rec_ring_samples(&conf) * sizeof(bala_rec_sample_t);
     CHECK_INT(bala_run_start(&r, &hw, &conf), BALA_RUN_ERR_REC);
     CHECK(BALA_RUN_ERR_REC != -ENOMEM);
     g_fail_malloc_size = 0;
     CHECK(!r.started);
-    CHECK(bala_run_rec(&r) == NULL);
     usleep(50 * 1000);
     CHECK_INT(g_calib_calls, calls_before);
 }
 
-static void test_the_recorder_is_one_allocation_freed_at_stop()
+static void test_the_ring_is_one_allocation_within_the_pool_bound_freed_by_the_owner()
 {
     bala_conf_t conf = bala_conf_default();
     bala_hw_t hw;
     memset(&hw, 0, sizeof(hw));
     bala_run_t r;
     CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
-    CHECK(bala_run_rec(&r) != NULL);
-    CHECK_INT(bala_rec_count(bala_run_rec(&r)), 0);
+    CHECK(bala_run_ring(&r)->s != NULL);
+    CHECK(bala_run_ring(&r)->cap * sizeof(bala_rec_sample_t) <= 6416 + 1024);
     bala_run_stop(&r);
-    CHECK(bala_run_rec(&r) == NULL);
+    CHECK(bala_run_ring(&r)->s != NULL);
+    bala_run_free(&r);
+    CHECK(bala_run_ring(&r)->s == NULL);
+}
+
+static void test_every_period_is_recorded_and_the_loop_never_waits_on_the_reader(void)
+{
+    reset(CAL_OK);
+    bala_conf_t conf = bala_conf_default();
+    bala_hw_t hw;
+    memset(&hw, 0, sizeof(hw));
+    bala_run_t r;
+    CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
+    usleep(2000 * 1000);
+    bala_run_stop(&r);
+    bala_ring_t *ring = bala_run_ring(&r);
+    unsigned held = 0;
+    bala_rec_sample_t s, prev;
+    memset(&prev, 0, sizeof(prev));
+    while (bala_ring_pop(ring, &s)) {
+        if (held) CHECK(s.t_ms >= prev.t_ms);
+        prev = s;
+        held++;
+    }
+    CHECK_INT(held, ring->cap);
+    CHECK(bala_ring_drops(ring) > 0);
+    bala_run_free(&r);
+}
+
+/* AC10: the base is written to at the keep-alive period in IDLE and in FALLEN, with the motors at 0. */
+static void check_keepalive_period(int from, int to, long period)
+{
+    CHECK(to - from >= 5);
+    for (int i = from + 1; i < to; i++) {
+        long d = g_wr_ms[i] - g_wr_ms[i - 1];
+        CHECK(d >= period - 15 && d <= period + 25);
+    }
+}
+
+static void test_keepalive_writes_in_idle_and_in_fallen(void)
+{
+    reset(CAL_OK);
+    bala_conf_t conf = bala_conf_default();
+    conf.keepalive_ms = 100;
+    bala_hw_t hw;
+    memset(&hw, 0, sizeof(hw));
+    bala_run_t r;
+    CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
+    usleep(300 * 1000);
+    int from = g_wr_n;
+    usleep(1000 * 1000);
+    int to = g_wr_n;
+    bala_run_snap_t s;
+    bala_run_snapshot(&r, &s);
+    CHECK(!s.s.motors_on);
+    CHECK(s.s.mode == BALA_IDLE || s.s.mode == BALA_CALIB);
+    CHECK_INT(g_nonzero_writes, 0);
+    CHECK(to - from >= 9 && to - from <= 11);
+    check_keepalive_period(from, to, 100);
+
+    bala_run_set_enabled(&r, true);
+    usleep(1500 * 1000);
+    bala_run_snapshot(&r, &s);
+    CHECK_INT(s.s.mode, BALA_RUN);
+    g_accel_y = 9.80665f;
+    g_accel_z = 0.0f;
+    usleep(1500 * 1000);
+    bala_run_snapshot(&r, &s);
+    CHECK_INT(s.s.mode, BALA_FALLEN);
+    from = g_wr_n;
+    usleep(1000 * 1000);
+    to = g_wr_n;
+    CHECK(to - from >= 9 && to - from <= 11);
+    check_keepalive_period(from, to, 100);
+    bala_run_stop(&r);
+    bala_run_free(&r);
+}
+
+static void test_keepalive_continues_while_the_gyro_is_calibrating(void)
+{
+    reset(CAL_BUSY);
+    bala_conf_t conf = bala_conf_default();
+    conf.keepalive_ms = 100;
+    bala_hw_t hw;
+    memset(&hw, 0, sizeof(hw));
+    bala_run_t r;
+    CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
+    usleep(300 * 1000);
+    int from = g_wr_n;
+    usleep(1000 * 1000);
+    int to = g_wr_n;
+    CHECK(g_calib_calls >= 1);
+    CHECK(to - from >= 9 && to - from <= 11);
+    check_keepalive_period(from, to, 100);
+    CHECK_INT(g_nonzero_writes, 0);
+    bala_run_stop(&r);
+    bala_run_free(&r);
+}
+
+static void test_a_zero_keepalive_period_writes_nothing_while_still(void)
+{
+    reset(CAL_OK);
+    bala_conf_t conf = bala_conf_default();
+    conf.keepalive_ms = 0;
+    bala_hw_t hw;
+    memset(&hw, 0, sizeof(hw));
+    bala_run_t r;
+    CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
+    usleep(600 * 1000);
+    int from = g_wr_n;
+    usleep(600 * 1000);
+    CHECK_INT(g_wr_n - from, 0);
+    bala_run_stop(&r);
+    bala_run_free(&r);
+}
+
+/* AC11: a base or an IMU that does not answer is shown and retried; the thread never ends on it. */
+static void test_a_sleeping_base_is_retried_until_it_answers_then_rearms(void)
+{
+    reset(CAL_OK);
+    g_probe_fails = 3;
+    bala_conf_t conf = bala_conf_default();
+    conf.retry_ms = 200;
+    bala_hw_t hw;
+    memset(&hw, 0, sizeof(hw));
+    bala_run_t r;
+    CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
+    bala_run_set_enabled(&r, true);
+    bala_run_snap_t s;
+    usleep(120 * 1000);
+    bala_run_snapshot(&r, &s);
+    CHECK(s.imu_ok && !s.base_ok);
+    CHECK(!s.failed);
+    CHECK(s.s.mode != BALA_RUN && s.s.mode != BALA_ARMING);
+    usleep(1000 * 1000);
+    bala_run_snapshot(&r, &s);
+    CHECK(s.imu_ok && s.base_ok);
+    CHECK_INT(g_probe_calls, 4);
+    CHECK(g_stops >= 1);
+    usleep(1500 * 1000);
+    bala_run_snapshot(&r, &s);
+    CHECK_INT(s.s.mode, BALA_RUN);
+    CHECK(!s.failed);
+    bala_run_stop(&r);
+    bala_run_free(&r);
+}
+
+static void test_an_imu_that_does_not_answer_is_reopened_until_it_does(void)
+{
+    reset(CAL_OK);
+    g_imu_open_fails = 2;
+    bala_conf_t conf = bala_conf_default();
+    conf.retry_ms = 200;
+    bala_hw_t hw;
+    memset(&hw, 0, sizeof(hw));
+    bala_run_t r;
+    CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
+    bala_run_snap_t s;
+    usleep(100 * 1000);
+    bala_run_snapshot(&r, &s);
+    CHECK(!s.imu_ok);
+    CHECK_INT(g_calib_calls, 0);
+    usleep(900 * 1000);
+    bala_run_snapshot(&r, &s);
+    CHECK(s.imu_ok && s.base_ok);
+    CHECK_INT(g_imu_open_calls, 3);
+    CHECK(g_calib_calls >= 1);
+    CHECK(!s.failed);
+    bala_run_stop(&r);
+    bala_run_free(&r);
+}
+
+static void test_a_base_that_falls_asleep_mid_run_is_a_fall_and_comes_back(void)
+{
+    reset(CAL_OK);
+    bala_conf_t conf = bala_conf_default();
+    conf.retry_ms = 200;
+    bala_hw_t hw;
+    memset(&hw, 0, sizeof(hw));
+    bala_run_t r;
+    CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
+    bala_run_set_enabled(&r, true);
+    usleep(1700 * 1000);
+    bala_run_snap_t s;
+    bala_run_snapshot(&r, &s);
+    CHECK_INT(s.s.mode, BALA_RUN);
+    g_base_down = 1;
+    usleep(400 * 1000);
+    bala_run_snapshot(&r, &s);
+    CHECK(!s.base_ok);
+    CHECK_INT(s.s.mode, BALA_FALLEN);
+    CHECK(!s.failed);
+    g_base_down = 0;
+    usleep(2200 * 1000);
+    bala_run_snapshot(&r, &s);
+    CHECK(s.base_ok);
+    CHECK_INT(s.s.mode, BALA_RUN);
+    bala_run_stop(&r);
+    bala_run_free(&r);
+}
+
+/* AC17: the capture runs in the control thread with the motors off. */
+static void test_a_capture_with_the_motors_off_sets_the_result(void)
+{
+    reset(CAL_OK);
+    g_accel_y = 9.80665f * 0.0523f;   /* about 3 degrees of lean */
+    g_accel_z = 9.80665f;
+    bala_conf_t conf = bala_conf_default();
+    conf.capture_time_ms = 500;
+    bala_hw_t hw;
+    memset(&hw, 0, sizeof(hw));
+    bala_run_t r;
+    CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
+    usleep(4500 * 1000);
+    bala_run_capture(&r);
+    usleep(1000 * 1000);
+    bala_run_snap_t s;
+    bala_run_snapshot(&r, &s);
+    CHECK_INT(s.cap, BALA_CAP_OK);
+    CHECK(s.cap_deg < -2.4f && s.cap_deg > -3.6f);
+    CHECK(s.user_trim_deg < -2.4f && s.user_trim_deg > -3.6f);
+    bala_run_stop(&r);
+    bala_run_free(&r);
 }
 
 int main(void)
@@ -314,8 +587,16 @@ int main(void)
     test_stop_during_calibration_samples();
     test_stop_during_the_retry_pause();
     test_a_robot_that_keeps_moving_only_delays_the_start();
-    test_a_sensor_error_at_calibration_fails_with_a_listed_reason();
+    test_a_sensor_error_at_calibration_is_retried_not_fatal();
     test_no_memory_for_the_recorder_refuses_to_start();
-    test_the_recorder_is_one_allocation_freed_at_stop();
+    test_the_ring_is_one_allocation_within_the_pool_bound_freed_by_the_owner();
+    test_every_period_is_recorded_and_the_loop_never_waits_on_the_reader();
+    test_keepalive_writes_in_idle_and_in_fallen();
+    test_keepalive_continues_while_the_gyro_is_calibrating();
+    test_a_zero_keepalive_period_writes_nothing_while_still();
+    test_a_sleeping_base_is_retried_until_it_answers_then_rearms();
+    test_an_imu_that_does_not_answer_is_reopened_until_it_does();
+    test_a_base_that_falls_asleep_mid_run_is_a_fall_and_comes_back();
+    test_a_capture_with_the_motors_off_sets_the_result();
     return t_report("test_bala_run");
 }

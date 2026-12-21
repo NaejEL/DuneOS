@@ -266,7 +266,27 @@ static void test_d_fall_stops_and_rearming_needs_the_window(void)
     CHECK(n >= 30 && n < 100);
 }
 
-static void test_e_bad_dt_faults_for_good(void)
+/* The same recovery for every fault: a fall that zeroes the output in the step it happens, and a
+ * robot that arms again once it is upright and calm for arm_s. */
+static void expect_rearms(rig_t *r)
+{
+    CHECK_INT(r->c.mode, BALA_FALLEN);
+    CHECK(out_is_zero(&r->out));
+    CHECK(r->out.computed);
+    r->in.dt = DT;
+    r->in.i2c_ok = true;
+    r->in.imu.lean = 0.0f;
+    r->in.imu.lean_rate = 0.0f;
+    for (int i = 0; i < 300 && r->c.mode == BALA_FALLEN; i++) rig_step(r);
+    CHECK(r->c.mode == BALA_IDLE || r->c.mode == BALA_ARMING);
+    CHECK(out_is_zero(&r->out));
+    int n = rig_arm(r);
+    CHECK(n >= 90 && n <= 250);
+    CHECK_INT(r->c.mode, BALA_RUN);
+    CHECK_INT(r->c.fault, BALA_FAULT_NONE);
+}
+
+static void test_e_every_fault_is_a_fall_cleared_by_standing_up(void)
 {
     for (int kind = 0; kind < 2; kind++) {
         rig_t r;
@@ -275,13 +295,8 @@ static void test_e_bad_dt_faults_for_good(void)
         rig_run(&r, 0.3f);
         r.in.dt = kind == 0 ? 0.0f : 3.0f * DT;
         rig_step(&r);
-        CHECK_INT(r.c.mode, BALA_FAULT);
         CHECK_INT(r.c.fault, BALA_FAULT_DT);
-        CHECK(out_is_zero(&r.out));
-        r.in.dt = DT;
-        rig_run(&r, 5.0f);
-        CHECK_INT(r.c.mode, BALA_FAULT);
-        CHECK(out_is_zero(&r.out));
+        expect_rearms(&r);
     }
     rig_t r;
     rig_init(&r, BALA_EST_COMP);
@@ -291,7 +306,60 @@ static void test_e_bad_dt_faults_for_good(void)
     CHECK_INT(r.c.mode, BALA_RUN);
     r.in.dt = -DT;
     rig_step(&r);
-    CHECK_INT(r.c.mode, BALA_FAULT);
+    CHECK_INT(r.c.fault, BALA_FAULT_DT);
+    expect_rearms(&r);
+
+    rig_init(&r, BALA_EST_COMP);
+    rig_arm(&r);
+    rig_run(&r, 0.3f);
+    r.in.i2c_ok = false;
+    for (int i = 0; i < 3; i++) rig_step(&r);
+    CHECK_INT(r.c.fault, BALA_FAULT_I2C);
+    expect_rearms(&r);
+
+    rig_init(&r, BALA_EST_COMP);
+    rig_arm(&r);
+    rig_run(&r, 0.3f);
+    for (int i = 0; i < 400 && r.c.fault != BALA_FAULT_RUNAWAY; i++) {
+        float target = i < 30 ? (float)(i + 1) : 30.0f;
+        r.in.imu.lean_rate = (target * DEG - r.in.imu.lean) / DT;
+        r.in.imu.lean = target * DEG;
+        rig_step(&r);
+    }
+    CHECK_INT(r.c.fault, BALA_FAULT_RUNAWAY);
+    expect_rearms(&r);
+}
+
+static void test_a_fault_threshold_is_the_configs(void)
+{
+    rig_t r;
+    memset(&r, 0, sizeof(r));
+    bala_ctrl_cfg_t cfg = bala_ctrl_cfg_default();
+    cfg.i2c_fail_max = 6;
+    cfg.dt_max_periods = 5.0f;
+    bala_ctrl_init(&r.c, &cfg);
+    r.in.imu.acc_norm = 1.0f;
+    r.in.dt = DT;
+    r.in.i2c_ok = true;
+    r.in.calibrated = true;
+    r.in.motors_enabled = true;
+    rig_arm(&r);
+    r.in.dt = 4.0f * DT;
+    rig_step(&r);
+    CHECK_INT(r.c.mode, BALA_RUN);
+    r.in.dt = 5.5f * DT;
+    rig_step(&r);
+    CHECK_INT(r.c.fault, BALA_FAULT_DT);
+
+    rig_arm(&r);
+    CHECK(r.c.mode != BALA_RUN);
+    r.in.dt = DT;
+    expect_rearms(&r);
+    r.in.i2c_ok = false;
+    for (int i = 0; i < 5; i++) rig_step(&r);
+    CHECK_INT(r.c.mode, BALA_RUN);
+    rig_step(&r);
+    CHECK_INT(r.c.fault, BALA_FAULT_I2C);
 }
 
 static void test_f_i2c_failures(void)
@@ -631,7 +699,9 @@ static void test_keys_trim_only_while_balancing(void)
     CHECK_INT(bala_keys_map(BALA_SCREEN_MAIN, true, true, INPUT_INTENT_PREV), BALA_ACT_TRIM_DOWN);
     CHECK_INT(bala_keys_map(BALA_SCREEN_MAIN, true, true, INPUT_INTENT_NEXT), BALA_ACT_TRIM_UP);
     CHECK_INT(bala_keys_map(BALA_SCREEN_MAIN, false, false, INPUT_INTENT_PREV), BALA_ACT_NONE);
-    CHECK_INT(bala_keys_map(BALA_SCREEN_MAIN, false, false, INPUT_INTENT_NEXT), BALA_ACT_NONE);
+    CHECK_INT(bala_keys_map(BALA_SCREEN_MAIN, false, false, INPUT_INTENT_NEXT), BALA_ACT_CAPTURE);
+    CHECK_INT(bala_keys_map(BALA_SCREEN_MAIN, false, true, INPUT_INTENT_NEXT), BALA_ACT_NONE);
+    CHECK_INT(bala_keys_map(BALA_SCREEN_MENU, false, false, INPUT_INTENT_NEXT), BALA_ACT_MENU_NEXT);
 }
 
 static void test_keys_menu_navigation(void)
@@ -690,6 +760,107 @@ static void test_names(void)
     CHECK_STR(bala_fault_name(BALA_FAULT_RUNAWAY), "runaway");
 }
 
+
+/* AC21 ---------------------------------------------------------------------- */
+
+static void test_arming_is_gated_by_the_pose_and_the_config(void)
+{
+    rig_t r;
+    rig_init(&r, BALA_EST_COMP);
+    r.in.imu.lean = 80.0f * DEG;
+    rig_run(&r, 5.0f);
+    CHECK(r.c.mode != BALA_ARMING && r.c.mode != BALA_RUN);
+    CHECK(out_is_zero(&r.out));
+
+    rig_init(&r, BALA_EST_COMP);
+    r.in.imu.lean = 90.0f * DEG;
+    rig_run(&r, 5.0f);
+    CHECK(r.c.mode != BALA_ARMING && r.c.mode != BALA_RUN);
+
+    memset(&r, 0, sizeof(r));
+    bala_ctrl_cfg_t cfg = bala_ctrl_cfg_default();
+    cfg.arm_s = 2.0f;
+    cfg.arm_lean = 20.0f * DEG;
+    bala_ctrl_init(&r.c, &cfg);
+    r.in.imu.acc_norm = 1.0f;
+    r.in.dt = DT;
+    r.in.i2c_ok = true;
+    r.in.calibrated = true;
+    r.in.motors_enabled = true;
+    r.in.imu.lean = 15.0f * DEG;
+    int n = rig_arm(&r);
+    CHECK(n >= 190 && n <= 215);
+    CHECK_INT(r.c.mode, BALA_RUN);
+}
+
+/* AC17 ---------------------------------------------------------------------- */
+
+static void capture_rig(rig_t *r, float lean_deg)
+{
+    rig_init(r, BALA_EST_COMP);
+    r->in.motors_enabled = false;
+    r->in.imu.lean = lean_deg * DEG;
+    rig_run(r, 0.5f);
+}
+
+static void test_capture_averages_the_lean_and_sets_the_trim(void)
+{
+    rig_t r;
+    capture_rig(&r, 3.0f);
+    bala_ctrl_trim_set_deg(&r.c, 1.0f);
+    r.c.trim_learned = 0.5f * DEG;
+    bala_ctrl_capture_start(&r.c);
+    CHECK_INT(r.c.cap, BALA_CAP_BUSY);
+    rig_run(&r, 1.0f);
+    CHECK_INT(r.c.cap, BALA_CAP_BUSY);
+    rig_run(&r, 1.2f);
+    CHECK_INT(r.c.cap, BALA_CAP_OK);
+    CHECK(fabsf(r.c.cap_deg - 3.0f) < 0.1f);
+    CHECK(fabsf(bala_ctrl_trim_user_deg(&r.c) - r.c.cap_deg) < 1e-4f);
+    CHECK(bala_ctrl_trim_learned_deg(&r.c) == 0.0f);
+}
+
+static void test_capture_refuses_for_a_reason_each(void)
+{
+    rig_t r;
+    capture_rig(&r, 3.0f);
+    bala_ctrl_capture_start(&r.c);
+    rig_run(&r, 0.5f);
+    r.in.imu.lean_rate = 20.0f * DEG;
+    rig_step(&r);
+    CHECK_INT(r.c.cap, BALA_CAP_MOVING);
+    CHECK(bala_ctrl_trim_user_deg(&r.c) == 0.0f);
+
+    capture_rig(&r, 12.0f);
+    bala_ctrl_capture_start(&r.c);
+    rig_step(&r);
+    CHECK_INT(r.c.cap, BALA_CAP_LEAN);
+
+    capture_rig(&r, 3.0f);
+    bala_ctrl_capture_start(&r.c);
+    r.in.motors_enabled = true;
+    rig_step(&r);
+    CHECK_INT(r.c.cap, BALA_CAP_MOTORS);
+    CHECK(bala_ctrl_trim_user_deg(&r.c) == 0.0f);
+}
+
+static void test_trim_capture_and_learned_trim_clamp_to_trim_max(void)
+{
+    rig_t r;
+    memset(&r, 0, sizeof(r));
+    bala_ctrl_cfg_t cfg = bala_ctrl_cfg_default();
+    cfg.trim_max = 4.0f * DEG;
+    bala_ctrl_init(&r.c, &cfg);
+    bala_ctrl_trim_set_deg(&r.c, 9.0f);
+    CHECK(fabsf(bala_ctrl_trim_user_deg(&r.c) - 4.0f) < 1e-4f);
+    bala_ctrl_trim_set_deg(&r.c, -9.0f);
+    CHECK(fabsf(bala_ctrl_trim_user_deg(&r.c) + 4.0f) < 1e-4f);
+    bala_ctrl_trim_capture_deg(&r.c, 7.5f);
+    CHECK(fabsf(bala_ctrl_trim_user_deg(&r.c) - 4.0f) < 1e-4f);
+    bala_ctrl_trim_step(&r.c, 1000);
+    CHECK(fabsf(bala_ctrl_trim_user_deg(&r.c) - 4.0f) < 1e-4f);
+}
+
 int main(void)
 {
     test_frame_lean_from_accelerometer();
@@ -701,7 +872,8 @@ int main(void)
     test_b_every_violation_restarts_the_window();
     test_c_output_ramps_from_zero();
     test_d_fall_stops_and_rearming_needs_the_window();
-    test_e_bad_dt_faults_for_good();
+    test_e_every_fault_is_a_fall_cleared_by_standing_up();
+    test_a_fault_threshold_is_the_configs();
     test_f_i2c_failures();
     test_g_runaway_faults_after_half_a_second();
     test_g_a_short_saturation_is_survived();
@@ -722,6 +894,10 @@ int main(void)
     test_keys_remote_menu_item_is_a_plain_selection();
     test_keys_back_is_the_stop();
     test_keys_confirm_needs_validate_and_nothing_else();
+    test_arming_is_gated_by_the_pose_and_the_config();
+    test_capture_averages_the_lean_and_sets_the_trim();
+    test_capture_refuses_for_a_reason_each();
+    test_trim_capture_and_learned_trim_clamp_to_trim_max();
     test_names();
     return t_report("test_bala_ctrl");
 }

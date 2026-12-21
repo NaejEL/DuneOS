@@ -54,3 +54,21 @@ m5bala_stop(fd);
 ```
 
 Always zero the motors on every exit path of an app that drives them.
+
+## Keeping the base awake
+
+The base goes to sleep after a while without traffic, and a run that sits fallen and idle wakes
+nothing. `bala` therefore writes to the base at least every `keepalive_ms` (default 500 ms, 0 is
+off) from its control thread, in every mode: idle, fallen, with the motors off, during the gyro
+calibration and during the retry waits. The write is the ordinary motor write with both PWM at the
+value the controller last asked for (0 when it is not driving), so it changes nothing the base is
+doing.
+
+What makes the base sleep, and which register or traffic keeps it awake, is **not settled by a
+source available to this repository**: the M5Stack firmware, `Power.cpp` and the IP5306 datasheet
+that would name it are not in the tree, and `sdk/sensor/libip5306.c` cites only the read registers
+(`0x70`, `0x71`, `0x78`). No IP5306 register is written, because no register may be written
+without a cited source. The periodic write is the one mechanism implemented; whether it is what
+keeps the base up (against a boost keep-on on the power chip) is decided by leaving the robot idle
+on the bench for longer than the base took to fall asleep, with `keepalive_ms` at its default and
+at 0.

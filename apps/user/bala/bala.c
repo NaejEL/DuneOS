@@ -3,9 +3,11 @@
  *
  * `bala` opens the interface; `bala probe [--watch s] [--timing n]` checks the sensors
  * headless and never drives (`bala_leds` is the same for the LED bars, its own test bin).
- * The motors are enabled at launch: the controller arms itself only once the robot is held
- * upright and still, and stops when it falls. The menu can still disable them. Every way out
- * zeroes the base first.
+ * The motors are enabled at launch (`--motors-off` for automation): the controller arms itself
+ * only once the robot is held upright and still, and stops when it falls. The menu can still
+ * disable them. A base or an IMU that does not answer is shown on the screen and retried, never
+ * an exit. The run is recorded to /sd/bala from launch to exit (bala_rec). Every way out zeroes
+ * the base first.
  *
  * The bars are lit from this task, from the snapshot the interface reads: the control thread
  * never touches them.
@@ -15,6 +17,7 @@
 #include <fcntl.h>
 #include <signal.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/select.h>
 #include <sys/stat.h>
@@ -35,9 +38,11 @@
 #include "bala_led_remote.h"
 #include "bala_led_snap.h"
 #include "bala_log.h"
+#include "bala_rec.h"
 #include "bala_remote.h"
 #include "bala_remote_net.h"
 #include "bala_run.h"
+#include "bala_screen.h"
 #include "bala_ui.h"
 
 extern void duneos_exit(int code);
@@ -49,8 +54,10 @@ extern int  usleep(unsigned int useconds);
 #define UI_PERIOD_MS     (TICK_US / 1000)
 #define TELEMETRY_MS     500
 #define TELEMETRY_PATH   "/tmp/bala.txt"
-#define FAULT_DIR        "/sd/bala"
-#define FAULT_FILES_MAX  99
+
+#ifndef DUNEOS_BUILD_ID
+#define DUNEOS_BUILD_ID  "unknown"
+#endif
 
 static volatile sig_atomic_t s_term;
 static bala_hw_t    s_hw;
@@ -64,6 +71,8 @@ static bala_remote_t *s_remote;
 static char s_status[48];
 static bala_led_dev_t *s_led;
 static bala_led_batt_t s_batt;
+static bala_recw_t s_recw;
+static char *s_recbuf;
 
 static void on_signal(int sig)
 {
@@ -113,7 +122,7 @@ static void load_conf(void)
     if (duneos_data_path_lookup("bala", "bala.conf", path, sizeof(path)) != 0) return;
     int fd = open(path, O_RDONLY);
     if (fd < 0) return;
-    char buf[1024];
+    char buf[BALA_CONF_TEXT_MAX];
     int n = (int)read(fd, buf, sizeof(buf) - 1);
     close(fd);
     if (n <= 0) return;
@@ -121,25 +130,49 @@ static void load_conf(void)
     (void)bala_conf_parse(&s_conf, buf);
 }
 
-static const char *save_conf(const bala_run_snap_t *s)
+static const char *write_conf(const bala_conf_t *c)
 {
-    if (!bala_conf_save_allowed(s->s.mode == BALA_ARMING || s->s.mode == BALA_RUN)) return "save refused: balancing";
-    bala_conf_t c = s_conf;
-    float t = s->user_trim_deg * 1000.0f;
-    c.trim_mdeg = (int)(t >= 0.0f ? t + 0.5f : t - 0.5f);
-    c.learn_trim = s->learn_trim;
-    c.gain_pct = s->gain_pct;
-    char path[64], buf[1024];
+    char path[64], buf[BALA_CONF_TEXT_MAX];
     if (duneos_data_path("bala", "bala.conf", path, sizeof(path)) != 0) return "save failed: no /data";
-    int n = bala_conf_write(&c, buf, sizeof(buf));
+    int n = bala_conf_write(c, buf, sizeof(buf));
     if (n < 0) return "save failed";
     int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (fd < 0) return "save failed";
     int w = (int)write(fd, buf, (size_t)n);
     close(fd);
     if (w != n) return "save failed";
-    s_conf = c;
+    s_conf = *c;
     return "settings saved";
+}
+
+static bool balancing(const bala_run_snap_t *s)
+{
+    return s->s.mode == BALA_ARMING || s->s.mode == BALA_RUN;
+}
+
+static int mdeg(float deg)
+{
+    float t = deg * 1000.0f;
+    return (int)(t >= 0.0f ? t + 0.5f : t - 0.5f);
+}
+
+static const char *save_conf(const bala_run_snap_t *s)
+{
+    if (!bala_conf_save_allowed(balancing(s))) return "save refused: balancing";
+    bala_conf_t c = s_conf;
+    c.trim_mdeg = mdeg(s->user_trim_deg);
+    c.learn_trim = s->learn_trim;
+    c.gain_pct = s->gain_pct;
+    return write_conf(&c);
+}
+
+/* The balance point a person held the robot at: only the trim changes in the file. */
+static const char *save_capture(const bala_run_snap_t *s)
+{
+    if (!bala_conf_save_allowed(balancing(s))) return "save refused: balancing";
+    bala_conf_t c = s_conf;
+    c.trim_mdeg = mdeg(s->cap_deg);
+    return write_conf(&c);
 }
 
 static bool write_telemetry(const bala_run_snap_t *s)
@@ -154,32 +187,50 @@ static bool write_telemetry(const bala_run_snap_t *s)
     return w == n;
 }
 
-static const char *dump_recorder(void)
+static bool rec_sd_present(void *ctx)
 {
+    (void)ctx;
     struct stat st;
-    if (stat("/sd", &st) != 0) return "no SD: fault log skipped";
-    (void)mkdir(FAULT_DIR, 0755);
-    char path[40];
-    int fd = -1;
-    for (unsigned n = 0; n <= FAULT_FILES_MAX && fd < 0; n++) {
-        if (bala_rec_path(n, path, sizeof(path)) < 0) break;
-        fd = open(path, O_WRONLY | O_CREAT | O_EXCL, 0644);
+    return stat("/sd", &st) == 0;
+}
+
+static int rec_mkdir(void *ctx, const char *path)
+{
+    (void)ctx;
+    return mkdir(path, 0755) == 0 ? 0 : -errno;
+}
+
+static int rec_open(void *ctx, const char *path)
+{
+    (void)ctx;
+    int fd = open(path, O_WRONLY | O_CREAT | O_EXCL, 0644);
+    return fd >= 0 ? fd : -errno;
+}
+
+static int rec_write(void *ctx, int fd, const void *buf, size_t n)
+{
+    (void)ctx;
+    ssize_t w = write(fd, buf, n);
+    return w >= 0 ? (int)w : -errno;
+}
+
+static int rec_close(void *ctx, int fd)
+{
+    (void)ctx;
+    return close(fd) == 0 ? 0 : -errno;
+}
+
+static void rec_start(void)
+{
+    static const bala_rec_io_t io = { NULL, rec_sd_present, rec_mkdir, rec_open, rec_write, rec_close, bala_klog_line };
+    s_recbuf = malloc(bala_rec_buf_bytes(&s_conf));
+    if (!s_recbuf) {
+        bala_klog_line(NULL, "bala: rec failed: alloc errno 12");
+        return;
     }
-    if (fd < 0) return "fault log failed";
-    const bala_rec_t *r = bala_run_rec(&s_run);
-    if (!r) {
-        close(fd);
-        return "fault log failed";
-    }
-    char row[120];
-    int n = bala_rec_csv_header(row, sizeof(row));
-    if (n > 0) (void)write(fd, row, (size_t)n);
-    for (unsigned i = 0; i < bala_rec_count(r); i++) {
-        n = bala_rec_csv_row(r, i, row, sizeof(row));
-        if (n > 0) (void)write(fd, row, (size_t)n);
-    }
-    close(fd);
-    return "fault log saved";
+    bala_recw_init(&s_recw, &io, &s_conf, s_run.cfg.K, DUNEOS_BUILD_ID, bala_run_ring(&s_run), s_recbuf);
+    bala_recw_open(&s_recw);
+    s_ui.no_sd = s_recw.state == BALA_REC_SKIPPED;
 }
 
 /* The pool may be too short for the remote's state: bala then runs with the remote off. */
@@ -197,6 +248,9 @@ static void leave(const char *reason, int code, const char *message)
     }
     if (s_run_started) bala_run_stop(&s_run);
     if (s_hw.base_fd >= 0) (void)m5bala_stop(s_hw.base_fd);
+    if (s_recbuf) bala_recw_close(&s_recw);
+    if (s_run_started) bala_run_free(&s_run);
+    free(s_recbuf);
     klog_zero(reason);
     if (message) { say(message); say("\r\n"); }
     led_free();
@@ -204,22 +258,6 @@ static void leave(const char *reason, int code, const char *message)
     if (s_in_open) duneos_input_close(&s_in);
     bala_hw_close(&s_hw);
     duneos_exit(code);
-}
-
-static void say_pool_free(void)
-{
-    duneos_proc_mem_t p[8];
-    int n = duneos_supervisor_list_mem(p, 8);
-    for (int i = 0; i < n; i++) {
-        if (strcmp(p[i].name, "bala") != 0) continue;
-        char line[64];
-        snprintf(line, sizeof(line), "bala: pool %u of %u B free after the recorder",
-                 (unsigned)(p[i].heap_size - p[i].heap_used), (unsigned)p[i].heap_size);
-        bala_klog_line(NULL, line);
-        say(line);
-        say("\r\n");
-        return;
-    }
 }
 
 static void set_status(const char *text)
@@ -289,8 +327,7 @@ static void do_menu(int id, const bala_run_snap_t *s, uint32_t now_ms)
 
 static void on_intent(const duneos_intent_t *it, const bala_run_snap_t *s, uint32_t now_ms)
 {
-    bool balancing = s->s.mode == BALA_ARMING || s->s.mode == BALA_RUN;
-    bala_action_t act = bala_keys_map(s_screen, balancing, s->s.motors_on, it->kind);
+    bala_action_t act = bala_keys_map(s_screen, balancing(s), s->s.motors_on, it->kind);
     switch (act) {
     case BALA_ACT_NONE:
         break;
@@ -329,6 +366,10 @@ static void on_intent(const duneos_intent_t *it, const bala_run_snap_t *s, uint3
     case BALA_ACT_EXIT:
         leave("exit", 0, NULL);
         break;
+    case BALA_ACT_CAPTURE:
+        bala_run_capture(&s_run);
+        set_status("capturing: hold still");
+        break;
     }
 }
 
@@ -354,12 +395,12 @@ void app_main(void)
     int argc = duneos_bin_args(abuf, sizeof(abuf), &cwd, argv, 8);
     s_hw.base_fd = -1;
 
-    bool remote_flag = false;
+    bool remote_flag = false, motors_off = false;
     int port_arg = 0;
     if (argc >= 2) {
         if (bala_cli_is_probe(argc, argv)) duneos_exit(run_probe(argc, argv));
-        if (bala_cli_remote_args(argc, argv, &remote_flag, &port_arg) != 0) {
-            say("usage: bala [probe | --remote [--port <n>]]\r\n");
+        if (bala_cli_remote_args(argc, argv, &remote_flag, &port_arg, &motors_off) != 0) {
+            say("usage: bala [probe | [--motors-off] [--remote [--port <n>]]]\r\n");
             duneos_exit(2);
         }
     }
@@ -368,8 +409,8 @@ void app_main(void)
     signal(SIGINT, on_signal);
     load_conf();
 
-    int rc = bala_hw_open(&s_hw);
-    if (rc != 0) leave("start", 3, "bala: IMU or base missing (try `bala probe`)");
+    int rc = bala_hw_open_bus(&s_hw);
+    if (rc != 0) leave("start", 3, "bala: no I2C bus");
 
     if (bala_ui_open(&s_ui) != 0) leave("start", 10, "bala: no display");
     if (duneos_input_open(&s_in) != 0) leave("start", 11, "bala: no input");
@@ -378,7 +419,8 @@ void app_main(void)
     rc = bala_run_start(&s_run, &s_hw, &s_conf);
     if (rc == BALA_RUN_ERR_REC) {
         char msg[80];
-        snprintf(msg, sizeof(msg), "bala: no memory for the fault recorder (%u B), not arming", BALA_REC_BYTES);
+        snprintf(msg, sizeof(msg), "bala: no memory for the recording (%u B), not arming",
+                 bala_rec_ring_samples(&s_conf) * (unsigned)sizeof(bala_rec_sample_t));
         bala_klog_line(NULL, msg);
         leave("start", 4, msg);
     }
@@ -389,8 +431,8 @@ void app_main(void)
         leave("start", 4, msg);
     }
     s_run_started = true;
-    bala_run_set_enabled(&s_run, true);
-    say_pool_free();
+    if (!motors_off) bala_run_set_enabled(&s_run, true);
+    rec_start();
 
     s_remote = bala_remote_net_init(&s_run, (uint16_t)(port_arg ? port_arg : s_conf.remote_port));
     if (s_remote && (remote_flag || s_conf.remote)) bala_remote_switch(s_remote, true, "start");
@@ -411,6 +453,7 @@ void app_main(void)
     uint32_t last_tel = 0, last_ui = 0;
     bala_mode_t prev_mode = snap.s.mode;
     bool wheel_shown = false, gains_shown = false, tel_failed = false;
+    bala_cap_t prev_cap = BALA_CAP_NONE;
 
     for (;;) {
         if (s_term) leave("stop", 0, NULL);
@@ -429,7 +472,10 @@ void app_main(void)
         uint32_t now_ms = bala_led_mono_ms();
 
         bala_run_snapshot(&s_run, &snap);
-        if (snap.failed) leave(snap.fail_reason ? snap.fail_reason : "fault", 5, "bala: control thread stopped");
+        if (s_recbuf) {
+            bala_recw_service(&s_recw);
+            s_ui.no_sd = s_recw.state == BALA_REC_SKIPPED;
+        }
 
         if (now_ms - last_battery >= BATTERY_MS || last_battery == 0) {
             last_battery = now_ms ? now_ms : 1;
@@ -447,11 +493,10 @@ void app_main(void)
             }
         }
 
-        if (snap.rec_ready) {
-            const char *done = dump_recorder();
-            set_status(done);
-            bala_klog_line(NULL, done);
-            bala_run_rec_done(&s_run);
+        if (snap.cap != prev_cap) {
+            prev_cap = snap.cap;
+            const char *why = bala_screen_capture(snap.cap);
+            if (why) set_status(snap.cap == BALA_CAP_OK ? save_capture(&snap) : why);
         }
         if (snap.wheel.done && !wheel_shown) {
             snprintf(s_status, sizeof(s_status), "wheels: dead %d, %d/%d/%d c/s", snap.wheel.pwm_dead,
@@ -465,8 +510,8 @@ void app_main(void)
             gains_shown = true;
         }
 
-        if (snap.s.mode != prev_mode && (snap.s.mode == BALA_FALLEN || snap.s.mode == BALA_FAULT))
-            klog_zero(snap.s.mode == BALA_FAULT ? bala_fault_name(snap.s.fault) : "fall");
+        if (snap.s.mode != prev_mode && snap.s.mode == BALA_FALLEN)
+            klog_zero(snap.s.fault != BALA_FAULT_NONE ? bala_fault_name(snap.s.fault) : "fall");
         prev_mode = snap.s.mode;
 
         if (s_remote) {

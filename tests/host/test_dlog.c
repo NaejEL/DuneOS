@@ -121,11 +121,21 @@ static void test_nothing_is_written_before_dlog_open_or_after_dlog_close(void)
     CHECK_INT(dlog_open(""), -1);
 }
 
+static void test_dlog_resolves_to_the_sd_log_while_a_card_is_mounted_and_never_to_flash(void)
+{
+    start(1);
+    dlog(DLOG_INFO, "x");
+    CHECK_INT(s_opens, 1);
+    CHECK_STR(s_opened, "/sd/log/launcher.log");
+    CHECK(strncmp(s_opened, "/log/", 5) != 0 && strncmp(s_opened, "/data", 5) != 0);
+}
+
 int main(void)
 {
     test_without_a_card_the_sd_only_path_opens_nothing();
     test_with_a_card_the_sd_only_path_appends_to_the_sd_log();
     test_plain_dlog_still_falls_back_to_the_flash_log();
     test_nothing_is_written_before_dlog_open_or_after_dlog_close();
+    test_dlog_resolves_to_the_sd_log_while_a_card_is_mounted_and_never_to_flash();
     return t_report("test_dlog");
 }

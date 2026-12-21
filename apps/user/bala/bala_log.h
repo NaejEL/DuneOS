@@ -1,10 +1,8 @@
 #pragma once
 
 /*
- * Telemetry text, pure: the one-line state published to /tmp/bala.txt and the
- * fault recorder, a fixed ring of the last samples kept in memory and dumped as CSV
- * once the motors are at zero after a fall or a fault. Fixed-point formatting only,
- * no float conversion in snprintf. The fixed memory is BALA_REC_BYTES.
+ * Telemetry text, pure: the one-line state published to /tmp/bala.txt. Fixed-point
+ * formatting only, no float conversion in snprintf. The run recording is bala_rec.
  */
 
 #include <stdbool.h>
@@ -32,31 +30,46 @@ typedef struct {
 #define BALA_LOG_LINE_MAX 240
 int bala_log_line(const bala_snap_t *s, char *buf, size_t n);
 
-#define BALA_REC_N       400
-#define BALA_REC_MIN_S   2
+/*
+ * The run recording's samples and the ring they are pushed into by the control thread (the writer
+ * that drains it is bala_rec). They live here because the control thread is compiled with this file.
+ */
+#include "bala_conf.h"
 
 typedef struct {
-    int16_t  tilt_cdeg, rate_cdps, pos_mm, vel_mmps, out_l_milli, out_r_milli;
-    uint16_t dt_us;
-    uint8_t  mode, flags;
+    uint32_t t_ms;
+    uint16_t dt_us, gain_pct;
+    int16_t  lean_cdeg, rate_cdps, pos_mm, vel_mmps;
+    int16_t  u_l, u_r, c_l, c_r;            /* thousandths, before and after the dead-zone lift */
+    int16_t  trim_user_cdeg, trim_learned_cdeg;
+    int16_t  cmd_speed, cmd_turn;           /* thousandths */
+    uint8_t  mode, fault, src, pad;
 } bala_rec_sample_t;
 
+#define BALA_REC_POOL_MAX   (6416u + 1024u)   /* the recording's whole allocation from the pool */
+#define BALA_REC_ROW_MAX    112
+#define BALA_REC_BUF_MIN    (BALA_CONF_TEXT_MAX + 256)
+#define BALA_REC_DIR        "/sd/bala"
+
+/* One producer, one consumer, no lock: the producer owns head, the consumer owns tail. */
 typedef struct {
-    bala_rec_sample_t s[BALA_REC_N];
-    unsigned head, count;
-} bala_rec_t;
+    bala_rec_sample_t *s;
+    unsigned           cap;
+    unsigned           head, tail;          /* free-running counters */
+    uint32_t           drops;
+} bala_ring_t;
 
-#define BALA_REC_BYTES ((unsigned)sizeof(bala_rec_t))
+void     bala_ring_init(bala_ring_t *r, bala_rec_sample_t *mem, unsigned cap);
+/* Never waits: a full ring drops the sample and counts it. */
+void     bala_ring_push(bala_ring_t *r, const bala_rec_sample_t *s);
+bool     bala_ring_pop(bala_ring_t *r, bala_rec_sample_t *out);
+uint32_t bala_ring_drops(const bala_ring_t *r);
 
-void bala_rec_init(bala_rec_t *r);
-void bala_rec_push(bala_rec_t *r, const bala_snap_t *s);
+/* The sizes of what the recording takes from the pool for this config. */
+size_t   bala_rec_buf_bytes(const bala_conf_t *c);
+unsigned bala_rec_ring_samples(const bala_conf_t *c);
 
-/* Samples held, at most BALA_REC_N. */
-unsigned bala_rec_count(const bala_rec_t *r);
-
-/* CSV header, then row i counted from the oldest. Length, or -ENOSPC / -EINVAL. */
-int bala_rec_csv_header(char *buf, size_t n);
-int bala_rec_csv_row(const bala_rec_t *r, unsigned i, char *buf, size_t n);
-
-/* A path for the n-th record: "/sd/bala/fault-<n>.csv". */
-int bala_rec_path(unsigned n, char *buf, size_t n_buf);
+/* A sample from the controller's state of this period. */
+void bala_rec_sample_fill(bala_rec_sample_t *d, uint32_t t_ms, const bala_ctrl_t *c,
+                          const bala_ctrl_out_t *o, uint32_t dt_us, float cmd_speed, float cmd_turn,
+                          uint8_t src);

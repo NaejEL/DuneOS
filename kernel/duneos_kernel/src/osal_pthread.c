@@ -1093,6 +1093,22 @@ uint32_t osal_max_priority(void)
     return 24;
 }
 
+uint32_t osal_core_count(void)
+{
+    return 1;
+}
+
+int osal_thread_place_next(int prio, int core)
+{
+    (void)prio;
+    (void)core;
+    return 0;
+}
+
+void osal_thread_place_clear(void)
+{
+}
+
 /* --- Critical sections -----------------------------------------------------
  * One process-global recursive mutex stands in for every portMUX spinlock. */
 

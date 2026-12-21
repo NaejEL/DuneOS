@@ -28,7 +28,8 @@ typedef enum {
     BALA_ACT_CONFIRM,
     BALA_ACT_CANCEL,
     BALA_ACT_DISABLE_MOTORS,
-    BALA_ACT_EXIT
+    BALA_ACT_EXIT,
+    BALA_ACT_CAPTURE         /* NEXT with the motors off: capture the balance point */
 } bala_action_t;
 
 /* `balancing`: the controller is ARMING or RUN. `intent` is an INPUT_INTENT_* value. */

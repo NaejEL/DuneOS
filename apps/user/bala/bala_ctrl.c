@@ -11,7 +11,6 @@
 #define V_ACCEL       0.8f      /* m/s^2, the slew of the speed reference */
 #define W_ACCEL       8.0f      /* rad/s^2, the slew of the turn-rate reference */
 #define TRIM_KP_RAD   0.0698f   /* rad/s of learned trim per metre of drift: 0.2 deg/s at 5 cm */
-#define LEARN_RATE_MAX (BALA_TRIM_RATE_DPS * BALA_DEG)
 #define SPEED_EPS     1e-3f
 /* The dead-zone lift is a steep, high-gain step around zero; unfiltered it makes the light, strong
  * corners of the plant chatter from one period to the next. A short lag on the lift alone, not on
@@ -24,26 +23,39 @@
 
 bala_ctrl_cfg_t bala_ctrl_cfg_default(void)
 {
-    bala_ctrl_cfg_t cfg;
-    memset(&cfg, 0, sizeof(cfg));
-    cfg.period = 1.0f / (float)BALA_K_RATE_HZ;
-    const float k[BALA_NX] = BALA_K_100HZ;
-    for (int i = 0; i < BALA_NX; i++) cfg.K[i] = k[i];
+    static const bala_ctrl_cfg_t k = {
+        .period = 1.0f / (float)BALA_K_RATE_HZ,
+        .K = BALA_K_100HZ,
+        .arm_s = BALA_ARM_S,
+        .arm_lean = BALA_ARM_LEAN,
+        .arm_rate = BALA_ARM_RATE,
+        .arm_speed = BALA_ARM_SPEED,
+        .v_cmd_max = 0.4f,
+        .w_cmd_max = 2.0f,
+        .learn_trim = true,
+        .est_kind = BALA_EST_COMP,
+        .dz_factor = BALA_DZ_FACTOR,
+        .fall_lean = BALA_FALL_LEAN,
+        .gain = 1.0f,
+        .osc_min = BALA_OSC_MIN,
+        .osc_step = BALA_OSC_STEP,
+        .osc_growth = BALA_OSC_GROWTH,
+        .osc_swings = BALA_OSC_SWINGS,
+        .gain_min = BALA_GAIN_MIN,
+        .ramp_s = BALA_RAMP_S,
+        .hot_s = BALA_HOT_S,
+        .runaway_frac = BALA_RUNAWAY_FRAC,
+        .dt_max_periods = BALA_DT_MAX_PERIODS,
+        .i2c_fail_max = BALA_I2C_FAIL_MAX,
+        .trim_step = BALA_TRIM_STEP_DEG * BALA_DEG,
+        .trim_max = BALA_TRIM_MAX_DEG * BALA_DEG,
+        .trim_rate = BALA_TRIM_RATE_DPS * BALA_DEG,
+        .trim_freeze = BALA_TRIM_FREEZE_LEAN,
+        .capture_s = 2.0f,
+    };
+    bala_ctrl_cfg_t cfg = k;
     cfg.model = bala_model_default();
     cfg.frame = bala_frame_default();
-    cfg.arm_s = BALA_ARM_S;
-    cfg.arm_lean = BALA_ARM_LEAN;
-    cfg.arm_rate = BALA_ARM_RATE;
-    cfg.arm_speed = BALA_ARM_SPEED;
-    cfg.v_cmd_max = 0.4f;
-    cfg.w_cmd_max = 2.0f;
-    cfg.learn_trim = true;
-    cfg.est_kind = BALA_EST_COMP;
-    cfg.dz_factor = BALA_DZ_FACTOR;
-    cfg.fall_lean = BALA_FALL_LEAN;
-    cfg.gain = 1.0f;
-    cfg.osc_min = BALA_OSC_MIN;
-    cfg.osc_step = BALA_OSC_STEP;
     return cfg;
 }
 
@@ -92,7 +104,7 @@ void bala_ctrl_init(bala_ctrl_t *c, const bala_ctrl_cfg_t *cfg)
     ctl_deadzone_t dz = { .dz = cfg->model.dz * cfg->dz_factor, .w = cfg->model.dz_w,
                           .knee = DZ_KNEE, .dz_far = cfg->model.dz * DZ_FAR_FACTOR };
     c->dz = dz;
-    ctl_slew_init(&c->ramp, 1.0f / BALA_RAMP_S, 0.0f);
+    ctl_slew_init(&c->ramp, 1.0f / cfg->ramp_s, 0.0f);
     ctl_slew_init(&c->v_slew, V_ACCEL, 0.0f);
     ctl_slew_init(&c->w_slew, W_ACCEL, 0.0f);
     ctl_pi_init(&c->yaw_pi, YAW_KP, YAW_KI, 1.0f);
@@ -112,7 +124,7 @@ static void osc_reset(bala_ctrl_t *c)
 static void osc_lower(bala_ctrl_t *c)
 {
     float g = c->gain * c->cfg.osc_step;
-    c->gain = g < BALA_GAIN_MIN ? BALA_GAIN_MIN : g;
+    c->gain = g < c->cfg.gain_min ? c->cfg.gain_min : g;
     c->osc_grow = 0;
 }
 
@@ -122,12 +134,12 @@ static void osc_step(bala_ctrl_t *c, float err)
     float a = fabsf(err);
     if (c->osc_sign == 0) c->osc_sign = sign;
     if (sign != c->osc_sign) {
-        if (c->osc_peak > c->cfg.osc_min && c->osc_peak > c->osc_last * BALA_OSC_GROWTH) c->osc_grow++;
+        if (c->osc_peak > c->cfg.osc_min && c->osc_peak > c->osc_last * c->cfg.osc_growth) c->osc_grow++;
         else c->osc_grow = 0;
         c->osc_last = c->osc_peak;
         c->osc_peak = 0.0f;
         c->osc_sign = sign;
-        if (c->osc_grow >= BALA_OSC_SWINGS) osc_lower(c);
+        if (c->osc_grow >= c->cfg.osc_swings) osc_lower(c);
     }
     if (a > c->osc_peak) c->osc_peak = a;
 }
@@ -138,13 +150,36 @@ static void zero_out(bala_ctrl_out_t *o, bool computed)
     o->computed = computed;
 }
 
-/* A late loop is the only fault that needs a relaunch: a runaway or a few failed bus reads are
- * a fall, cleared by standing the robot up again. */
+/* No fault needs a relaunch: a late step, a runaway or a few failed bus reads are a fall,
+ * cleared by standing the robot up and holding it calm again. */
 static void fault(bala_ctrl_t *c, bala_fault_t f)
 {
-    c->mode = f == BALA_FAULT_DT ? BALA_FAULT : BALA_FALLEN;
+    c->mode = BALA_FALLEN;
     c->fault = f;
     reset_run(c);
+}
+
+static void capture_step(bala_ctrl_t *c, const bala_ctrl_in_t *in)
+{
+    if (c->cap != BALA_CAP_BUSY) return;
+    float lean = c->est.lean;
+    if (in->motors_enabled) c->cap = BALA_CAP_MOTORS;
+    else if (fabsf(c->est.rate) >= c->cfg.arm_rate) c->cap = BALA_CAP_MOVING;
+    else if (fabsf(lean) > c->cfg.trim_max) c->cap = BALA_CAP_LEAN;
+    else {
+        c->cap_sum += lean * in->dt;
+        c->cap_t += in->dt;
+        if (c->cap_t < c->cfg.capture_s) return;
+        c->cap_deg = c->cap_sum / c->cap_t / BALA_DEG;
+        bala_ctrl_trim_capture_deg(c, c->cap_deg);
+        c->cap = BALA_CAP_OK;
+    }
+}
+
+void bala_ctrl_capture_start(bala_ctrl_t *c)
+{
+    c->cap = BALA_CAP_BUSY;
+    c->cap_t = c->cap_sum = 0.0f;
 }
 
 static bool calm(const bala_ctrl_t *c)
@@ -211,16 +246,15 @@ static void drive(bala_ctrl_t *c, const bala_ctrl_in_t *in, bala_ctrl_out_t *out
     c->v_ref = v_ref;
     c->rate_cmd = rate_ref;
 
-    bool hot = sat || fabsf(c->est.v) > BALA_RUNAWAY_FRAC * vmax;
+    bool hot = sat || fabsf(c->est.v) > cfg->runaway_frac * vmax;
     c->hot_t = hot ? c->hot_t + dt : 0.0f;
 
     bool learn_ok = cfg->learn_trim && !sat && !trick_on && !c->moving &&
                     fabsf(in->speed) < SPEED_EPS && fabsf(in->turn) < SPEED_EPS &&
-                    fabsf(lean) < BALA_TRIM_FREEZE_LEAN && gain >= 1.0f;
+                    fabsf(lean) < cfg->trim_freeze && gain >= 1.0f;
     if (learn_ok) {
-        float rate = ctl_clampf(-TRIM_KP_RAD * (c->est.x - c->p_ref), -LEARN_RATE_MAX, LEARN_RATE_MAX);
-        c->trim_learned = ctl_clampf(c->trim_learned + rate * dt,
-                                     -BALA_TRIM_MAX_DEG * BALA_DEG, BALA_TRIM_MAX_DEG * BALA_DEG);
+        float rate = ctl_clampf(-TRIM_KP_RAD * (c->est.x - c->p_ref), -cfg->trim_rate, cfg->trim_rate);
+        c->trim_learned = ctl_clampf(c->trim_learned + rate * dt, -cfg->trim_max, cfg->trim_max);
     }
 
     out->computed = true;
@@ -238,17 +272,16 @@ static void drive(bala_ctrl_t *c, const bala_ctrl_in_t *in, bala_ctrl_out_t *out
 void bala_ctrl_step(bala_ctrl_t *c, const bala_ctrl_in_t *in, bala_ctrl_out_t *out)
 {
     zero_out(out, false);
-    if (c->mode == BALA_FAULT) { out->computed = true; return; }
 
     if (!in->i2c_ok) {
-        if (++c->i2c_fails >= BALA_I2C_FAIL_MAX) {
+        if (++c->i2c_fails >= c->cfg.i2c_fail_max) {
             fault(c, BALA_FAULT_I2C);
             out->computed = true;
         }
         return;
     }
     c->i2c_fails = 0;
-    if (!(in->dt > 0.0f) || in->dt > BALA_DT_MAX_PERIODS * c->cfg.period) {
+    if (!(in->dt > 0.0f) || in->dt > c->cfg.dt_max_periods * c->cfg.period) {
         fault(c, BALA_FAULT_DT);
         out->computed = true;
         return;
@@ -256,6 +289,7 @@ void bala_ctrl_step(bala_ctrl_t *c, const bala_ctrl_in_t *in, bala_ctrl_out_t *o
 
     zero_out(out, true);
     bala_est_step(&c->est, &in->imu, in->left_counts, in->right_counts, in->dt);
+    capture_step(c, in);
 
     if (!in->motors_enabled) {
         if (c->mode == BALA_ARMING || c->mode == BALA_RUN) c->mode = BALA_IDLE;
@@ -300,7 +334,7 @@ void bala_ctrl_step(bala_ctrl_t *c, const bala_ctrl_in_t *in, bala_ctrl_out_t *o
         return;
     }
     drive(c, in, out);
-    if (c->hot_t >= BALA_HOT_S) {
+    if (c->hot_t >= c->cfg.hot_s) {
         fault(c, BALA_FAULT_RUNAWAY);
         zero_out(out, true);
     }
@@ -322,13 +356,18 @@ void bala_ctrl_trick_abort(bala_ctrl_t *c)
 
 void bala_ctrl_trim_step(bala_ctrl_t *c, int steps)
 {
-    bala_ctrl_trim_set_deg(c, bala_ctrl_trim_user_deg(c) + (float)steps * BALA_TRIM_STEP_DEG);
+    bala_ctrl_trim_set_deg(c, bala_ctrl_trim_user_deg(c) + (float)steps * c->cfg.trim_step / BALA_DEG);
 }
 
 void bala_ctrl_trim_set_deg(bala_ctrl_t *c, float user_deg)
 {
-    float d = ctl_clampf(user_deg, -BALA_TRIM_MAX_DEG, BALA_TRIM_MAX_DEG);
-    c->trim_user = d * BALA_DEG;
+    c->trim_user = ctl_clampf(user_deg * BALA_DEG, -c->cfg.trim_max, c->cfg.trim_max);
+}
+
+void bala_ctrl_trim_capture_deg(bala_ctrl_t *c, float lean_deg)
+{
+    bala_ctrl_trim_set_deg(c, lean_deg);
+    c->trim_learned = 0.0f;
 }
 
 float bala_ctrl_trim_user_deg(const bala_ctrl_t *c)

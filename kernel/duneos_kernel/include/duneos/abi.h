@@ -111,13 +111,18 @@
  *     part of the exec pool that `free` prints apart from the 8-bit part, in a struct
  *     of its own. duneos_meminfo_t keeps its layout. Additive and backward-compatible:
  *     apps declaring <=15 still load.
+ * v17: an app's pthread honours attr->schedparam.sched_priority (BALA-03): the low 8 bits are a
+ *     priority, DUNEOS_SCHED_CORE(n) pins the thread to core n (<duneos/thread_place.h>). The
+ *     priority is clamped below the WiFi task and the core hint is dropped on a single-core
+ *     chip; a thread that asks for neither keeps the default placement. No symbol changes.
+ *     Additive and backward-compatible: apps declaring <=16 still load.
  *
  * DUNEOS_VERSION_STRING is the only place the release version is written
  * (`dbt release` reads it here). Its minor number equals DUNEOS_ABI_VERSION;
  * the patch counts releases with no ABI change.
  */
-#define DUNEOS_ABI_VERSION      16
-#define DUNEOS_VERSION_STRING   "0.16.0"
+#define DUNEOS_ABI_VERSION      17
+#define DUNEOS_VERSION_STRING   "0.17.0"
 
 /* ELF section name where the app embeds its manifest JSON */
 #define DUNEOS_MANIFEST_SECTION ".duneos_manifest"

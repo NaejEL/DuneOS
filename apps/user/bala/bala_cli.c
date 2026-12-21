@@ -114,15 +114,23 @@ int bala_cli_probe(const bala_hw_ops_t *hw, const bala_frame_t *frame, int argc,
     return imu_ok && base_ok ? 0 : 1;
 }
 
-int bala_cli_remote_args(int argc, char **argv, bool *remote, int *port)
+int bala_cli_remote_args(int argc, char **argv, bool *remote, int *port, bool *motors_off)
 {
     if (argc <= 1) return 1;
-    if (strcmp(argv[1], "--remote") != 0) return -EINVAL;
-    if (argc != 2) {
-        int p = argc == 4 && strcmp(argv[2], "--port") == 0 ? parse_uint(argv[3], 65535) : 0;
+    int i = 1;
+    bool off = !strcmp(argv[i], "--motors-off");
+    if (off && ++i == argc) {
+        *motors_off = true;
+        return 0;
+    }
+    if (strcmp(argv[i], "--remote") != 0) return -EINVAL;
+    int left = argc - i;
+    if (left != 1) {
+        int p = left == 3 && strcmp(argv[i + 1], "--port") == 0 ? parse_uint(argv[i + 2], 65535) : 0;
         if (p < 1) return -EINVAL;
         *port = p;
     }
     *remote = true;
+    *motors_off = off;
     return 0;
 }
