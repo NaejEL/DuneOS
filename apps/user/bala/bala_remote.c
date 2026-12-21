@@ -109,7 +109,16 @@ static void clear_err(bala_remote_t *r)
 {
     r->retry_pending = false;
     r->err = 0;
+    r->err_said = 0;
     r->err_logged = false;
+}
+
+/* What the screen's remote row says goes to stdout too: a background bala has no screen to read. */
+static void say_row(bala_remote_t *r)
+{
+    char row[64], line[80];
+    snprintf(line, sizeof(line), "bala: %s", bala_remote_row(r, row, sizeof(row)));
+    r->ops->out(r->ops->ctx, line);
 }
 
 static void log_off(bala_remote_t *r, const char *reason)
@@ -137,6 +146,7 @@ void bala_remote_switch(bala_remote_t *r, bool on, const char *reason)
         if (o->entropy(o->ctx, bytes, sizeof(bytes)) != 0) {
             r->no_entropy = true;
             r->state = BALA_REMOTE_OFF;
+            say_row(r);
             return;
         }
         r->no_entropy = false;
@@ -202,6 +212,10 @@ void bala_remote_tick(bala_remote_t *r)
             return;
         }
         r->err = rc < 0 ? -rc : rc;
+        if (r->err != r->err_said) {
+            r->err_said = r->err;
+            say_row(r);
+        }
         r->retry_pending = true;
         r->retry_at_ms = now + BALA_REMOTE_RETRY_MS;
         if (!r->err_logged) {

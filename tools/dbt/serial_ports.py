@@ -29,6 +29,9 @@ CLASS_JTAG = "usb-serial-jtag"
 CLASS_CDC = "duneos-cdc"
 CLASS_OTHER = "other"
 
+# Silicon Labs CP210x, WCH CH340/CH341 and FTDI: the USB-UART bridges on the boards' DTR/RTS lines.
+BRIDGE_VIDS = frozenset({0x10C4, 0x1A86, 0x0403})
+
 _PID_CLASS = {0x0009: CLASS_ROM, 0x1001: CLASS_JTAG, 0x4DAE: CLASS_CDC}
 _BY_ID_GLOB = "/dev/serial/by-id/*"
 
@@ -193,7 +196,7 @@ def resolve_port(records, cli_port: str | None, file_port: str | None,
         r = _find(records, cli_port, os_name, realpath)
         if r and r.cls == CLASS_CDC:
             return _named_cdc(r, records)
-        return Resolution(device=cli_port, cls=r.cls if r else CLASS_OTHER)
+        return Resolution(device=cli_port, cls=r.cls if r else CLASS_OTHER, record=r)
     configured = file_port or env_port
     rec = _find(records, configured, os_name, realpath) if configured else None
     if rec:
@@ -313,20 +316,31 @@ def read_port_file() -> str | None:
     return None
 
 
-def resolve_usb(records, usb_path: str) -> Resolution:
+def resolve_usb(records, usb_path: str, allow_bridge: bool = False) -> Resolution:
     """The running DuneOS board (CDC or USB-Serial-JTAG console) on the USB port
     `usb_path` ("3-2"). Every DuneOS board reports the same USB serial number, so
-    the physical port is the one stable selector between two attached boards."""
+    the physical port is the one stable selector between two attached boards.
+
+    `allow_bridge` also accepts a USB-UART bridge (CP210x, CH34x, FTDI) on that port,
+    which is how a plain ESP32 board is wired: `dbt shell` talks to it, flashing is
+    the one thing that does not take the path."""
     records = list(records)
     here = [r for r in records
             if usb_port_path(r.location) == usb_path
-            and r.cls in (CLASS_CDC, CLASS_JTAG)]
+            and (r.cls in (CLASS_CDC, CLASS_JTAG)
+                 or (allow_bridge and r.vid in BRIDGE_VIDS))]
     if len(here) == 1:
         r = here[0]
         if r.cls == CLASS_CDC:
             return Resolution(device=r.device, cls=CLASS_CDC, record=r)
         return Resolution(device=r.device, cls=r.cls, record=r)
-    attached = [r for r in records if r.cls != CLASS_OTHER]
+    if len(here) > 1:
+        return Resolution(refusal=(
+            f"ERROR: {len(here)} serial devices are on USB port {usb_path}; refusing "
+            f"to guess which one is the board:\n" + "\n".join(_describe(r) for r in here)
+            + "\n  Pass --port <device>."))
+    attached = [r for r in records if r.cls != CLASS_OTHER
+                or (allow_bridge and r.vid in BRIDGE_VIDS)]
     listing = "\n".join(_describe(r) for r in attached) or "    (none)"
     return Resolution(refusal=(
         f"ERROR: no running DuneOS board is on USB port {usb_path}; "

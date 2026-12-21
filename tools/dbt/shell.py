@@ -299,7 +299,7 @@ class Session:
         self._write(b"reboot\r\n")
         record = self.record
         self._close_port()
-        if record is not None:
+        if record is not None and record.cls == SP.CLASS_CDC:
             BR._gone_then_back(record, min(GONE_WAIT_S, budget), self.seams, budget)
         else:
             self.seams.sleep(NO_RECORD_SETTLE_S)
@@ -337,7 +337,7 @@ def make_locator(args, seams: BR.Seams):
     def locate():
         records = seams.list_records()
         if usb:
-            return SP.resolve_usb(records, usb)
+            return SP.resolve_usb(records, usb, allow_bridge=True)
         return SP.resolve_port(records, port, SP.read_port_file(),
                                os.environ.get("DUNEOS_PORT"))
     return locate

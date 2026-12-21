@@ -39,6 +39,9 @@ test_bala_conf: test_bala_conf.c $(BALA_DIR)/bala_conf.c $(BALA_DIR)/bala_frame.
 test_bala_log: test_bala_log.c $(BALA_DIR)/bala_log.c $(BALA_CORE) $(CONTROL) $(BALA_HDRS)
 	$(CC) $(CFLAGS) $(BALA_INC) test_bala_log.c $(BALA_DIR)/bala_log.c $(BALA_CORE) $(CONTROL) -lm -o $@
 
+test_bala_loopstat: test_bala_loopstat.c $(BALA_DIR)/bala_loopstat.h tassert.h
+	$(CC) $(CFLAGS) -I$(BALA_DIR) test_bala_loopstat.c -o $@
+
 test_bala_cli: test_bala_cli.c $(BALA_DIR)/bala_cli.c $(LEDS_DIR)/bala_led_cli.c $(BALA_DIR)/bala_run.c \
                $(BALA_DIR)/bala_cmd.c $(BALA_DIR)/bala_conf.c $(BALA_LED_UNIT) $(BALA_LED_SRC) \
                $(BALA_CORE) $(BALA_DIR)/bala_log.c $(CONTROL) $(BALA_HDRS) $(LED_HDR) \

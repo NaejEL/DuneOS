@@ -63,14 +63,17 @@ steps:
   - kind: sleep
     seconds: 3
 
-  # R3: the URL and the token are printed once, on stdout
+  # R3: the URL and the token are printed once, on stdout; a background app's stdout is in klog
   - kind: run
     command: run -b bala --remote
     status: 0
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: klog
+    status: 0
     expect:
       - 'bala: remote http://\d+\.\d+\.\d+\.\d+/\?k=[2-9A-HJKMNP-Zr]{8}'
-  - kind: sleep
-    seconds: 5
   - kind: run
     command: cat /tmp/bala.txt
     status: 0

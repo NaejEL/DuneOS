@@ -85,6 +85,8 @@ static struct {
     size_t free_after_init;
     bool   deiniting;
     int    tx_calls, tx_into_released;
+    int    deinit_delay_ms;
+    pthread_t deinit_thread;
 } g;
 
 enum { SEQ_STOP_AP = 1, SEQ_DEINIT };
@@ -167,7 +169,7 @@ static int  s_io_depth;
 static int  s_io_depth_in_deinit = -1;
 static bool s_io_left_after_deinit;
 static bool s_deinit_seen;
-static bool s_stop_pending;
+static _Thread_local bool s_stop_pending;
 bool duneos_supervisor_stop_pending(void) { return s_stop_pending; }
 void duneos_supervisor_io_enter(void) { s_io_depth++; }
 void duneos_supervisor_io_leave(void)
@@ -215,6 +217,8 @@ int hal_wifi_deinit(void)
     s_io_depth_in_deinit = s_io_depth;
     s_deinit_seen = true;
     g.deinit_calls++;
+    g.deinit_thread = pthread_self();
+    for (int waited = 0; waited < g.deinit_delay_ms; waited += 10) usleep(10000);
     g.deiniting = true;
     if (g.survey_in_flight) g.deinit_during_survey = true;
     if (g.on_deinit) g.on_deinit();

@@ -10,6 +10,8 @@
 #include <stdio.h>
 #include <string.h>
 #include "duneos/game.h"
+#include "duneos/libdune.h"
+#include "tetris_well.h"
 
 extern void duneos_exit(int code);
 
@@ -173,19 +175,20 @@ void app_main(void)
     if (game_open(&gm) != 0) duneos_exit(10);
     s_rng = game_now_ms() | 1u;
 
-    cell = (gm.h - BAR) / ROWS;
-    if (cell * COLS > gm.w) cell = gm.w / COLS;
-    ox = (gm.w - COLS * cell) / 2;
     oy = BAR;
 
-#ifdef UI_TEXT_SCALE_FIXED_ONE
-    well = gfx_canvas_new(COLS * cell, ROWS * cell);
-#else
-    /* The pool is sized for the 8 px cell of the small boards; a larger screen asks
-     * for a bigger well than it holds, so the cell shrinks until the well fits. */
-    while (!(well = gfx_canvas_new(COLS * cell, ROWS * cell)) && cell > 4) cell--;
+    /* The well is one canvas from the app's pool, whose size is the manifest's, not the screen's: a
+     * 320x240 screen asks for 48 KB of a 20 KB pool, so the cell is the largest that fits what is left. */
+    int pool_free = 0;
+    duneos_proc_mem_t mem[8];
+    int nmem = duneos_supervisor_list_mem(mem, 8);
+    for (int i = 0; i < nmem; i++) {
+        if (strcmp(mem[i].name, "tetris") == 0 && mem[i].heap_size > mem[i].heap_used)
+            pool_free = (int)(mem[i].heap_size - mem[i].heap_used);
+    }
+    cell = tetris_well_cell(gm.w, gm.h, pool_free);
+    while (!(well = gfx_canvas_new(COLS * cell, ROWS * cell)) && cell > TETRIS_CELL_MIN) cell--;
     ox = (gm.w - COLS * cell) / 2;
-#endif
     if (!well) { game_close(&gm); duneos_exit(11); }
 
     reset();

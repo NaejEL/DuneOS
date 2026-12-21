@@ -193,7 +193,12 @@ static void leave(const char *reason, int code, const char *message)
         bala_remote_shutdown(s_remote, reason);
         bala_remote_net_close();
     }
-    if (s_run_started) bala_run_stop(&s_run);
+    if (s_run_started) {
+        bala_run_stop(&s_run);
+        char loop[96];
+        (void)bala_run_loop_line(&s_run, loop, sizeof(loop));
+        bala_klog_line(NULL, loop);
+    }
     if (s_hw.base_fd >= 0) (void)m5bala_stop(s_hw.base_fd);
     klog_zero(reason);
     if (message) { say(message); say("\r\n"); }

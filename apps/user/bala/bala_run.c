@@ -6,6 +6,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "bala_loopstat.h"
 #include "duneos/m5bala.h"
 
 extern int usleep(unsigned int useconds);
@@ -32,6 +33,11 @@ static uint32_t now_ms(void)
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (uint32_t)((uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u);
+}
+
+static uint32_t ts_us(const struct timespec *ts)
+{
+    return (uint32_t)((uint64_t)ts->tv_sec * 1000000u + (uint64_t)ts->tv_nsec / 1000u);
 }
 
 int bala_run_cfg(const bala_conf_t *conf, const bala_weights_t *weights, bala_ctrl_cfg_t *out)
@@ -218,6 +224,7 @@ static void *control_main(void *arg)
         clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &next, NULL);
 
         uint32_t t = now_us();
+        bala_loopstat_max(&r->loop.wake, bala_loopstat_span(ts_us(&next), t));
         uint32_t dt_us = t - prev;
         prev = t;
         if (dt_us > dt_max) dt_max = dt_us;
@@ -229,7 +236,9 @@ static void *control_main(void *arg)
         bool stop, enabled, wheel_req;
         int steps, learn;
         float speed, turn;
+        uint32_t t_mu = now_us();
         pthread_mutex_lock(&r->mu);
+        bala_loopstat_max(&r->loop.mu, bala_loopstat_span(t_mu, now_us()));
         stop = r->stop;
         enabled = r->motors_enabled;
         wheel_req = r->wheel_req;
@@ -270,8 +279,12 @@ static void *control_main(void *arg)
 
         imu_sample_t s;
         int e0 = 0, e1 = 0;
+        uint32_t t_io = now_us();
         bool imu_ok = imu_read(&hw->imu, &s) == 0;
+        uint32_t t_imu = now_us();
+        bala_loopstat_max(&r->loop.imu, bala_loopstat_span(t_io, t_imu));
         bool base_ok = m5bala_read_counts(hw->base_fd, &e0, &e1) == 0;
+        bala_loopstat_max(&r->loop.base, bala_loopstat_span(t_imu, now_us()));
         in.i2c_ok = imu_ok && base_ok && write_ok;
         if (!in.i2c_ok) i2c_err++;
         if (imu_ok) bala_frame_imu(&cfg.frame, s.accel, s.gyro, &in.imu);
@@ -294,7 +307,9 @@ static void *control_main(void *arg)
             want1 = out.m1;
         }
         if (write) {
+            uint32_t t_w = now_us();
             write_ok = m5bala_set_motors(hw->base_fd, want0, want1) == 0;
+            bala_loopstat_max(&r->loop.write, bala_loopstat_span(t_w, now_us()));
             if (write_ok) {
                 last0 = want0;
                 last1 = want1;
@@ -318,6 +333,7 @@ static void *control_main(void *arg)
         pthread_mutex_unlock(&r->mu);
     }
 
+    r->loop_overruns = overruns;
     (void)m5bala_stop(hw->base_fd);
     return NULL;
 }
@@ -440,4 +456,9 @@ void bala_run_rec_done(bala_run_t *r)
 const bala_rec_t *bala_run_rec(const bala_run_t *r)
 {
     return r->rec;
+}
+
+int bala_run_loop_line(const bala_run_t *r, char *out, size_t cap)
+{
+    return bala_loopstat_format(out, cap, &r->loop, r->loop_overruns);
 }

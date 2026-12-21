@@ -231,6 +231,13 @@ bool       osal_in_isr(void);                  /* [C7] */
 uint32_t   osal_ms_to_ticks(uint32_t ms);      /* OSAL_WAIT_FOREVER stays itself [C15] */
 uint32_t   osal_ticks_to_ms(uint32_t ticks);
 uint32_t   osal_max_priority(void);            /* the highest valid task priority, >= 7 [C5] */
+uint32_t   osal_core_count(void);              /* 1 on a single-core chip */
+
+/* The next pthread_create of the calling task starts at `prio` (0: the backend's default) and
+ * pinned to `core` (-1: no affinity); osal_thread_place_clear drops the request. A backend with
+ * no such control accepts both and does nothing. 0 or -errno. */
+int        osal_thread_place_next(int prio, int core);
+void       osal_thread_place_clear(void);
 
 /* --- Delays / time, critical sections, panic print -------------------------
  * Hot-/boot-path wrappers are static inline on target so they add no call

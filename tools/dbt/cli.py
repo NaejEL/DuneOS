@@ -487,6 +487,7 @@ def cmd_system_flash(args) -> None:
     a = _A()
     a.build   = False
     a.port    = getattr(args, "port", None)
+    a.usb     = getattr(args, "usb", None)
     a.baud    = getattr(args, "baud", 460800)
     a.profile = profile
     cmd_flashimg(a)
@@ -627,6 +628,9 @@ def cmd_ram_ledger(args) -> None:
     from . import netledger
     if args.ledger_cmd == "table":
         sys.exit(netledger.run_table())
+    if args.ledger_cmd == "itemize":
+        from . import netledger_items
+        sys.exit(netledger_items.run_itemize(args))
     sys.exit(netledger.run_static(args.board, check=args.check))
 
 
@@ -749,6 +753,10 @@ def main(argv=None) -> None:
         help="Open serial monitor after flashing")
     p_flash_kernel.add_argument(
         "--port", help="Serial port (overrides .duneos_port)")
+    p_flash_kernel.add_argument(
+        "--usb", metavar="PATH",
+        help="USB port of the running DuneOS board to flash (e.g. 3-2); a flash with neither "
+             "--port nor --usb refuses when the resolved port is another board")
     p_flash_kernel.add_argument(
         "--no-psram-exec", dest="no_psram_exec", action="store_true",
         help="PSRAM-EXEC-01 A/B build: app code back in the IRAM exec pool on a "
@@ -1009,6 +1017,11 @@ def main(argv=None) -> None:
                                       "the board has no record")
     ledger_sub.add_parser(
         "table", help="Print the ledger table from the tracked ram_budget.yaml files")
+    p_items = ledger_sub.add_parser(
+        "itemize", help="Split the stock-vs-idle internal RAM gap into named rows, from transcripts")
+    for flag in ("stock-free", "free", "ps", "tmp", "stock-regions", "regions", "config"):
+        p_items.add_argument(f"--{flag}", required=True, metavar="FILE")
+    p_items.add_argument("--cores", type=int, default=2)
     p_ledger.set_defaults(func=cmd_ram_ledger)
 
     # --- companion (PORT-P4-10) ---
@@ -1062,6 +1075,10 @@ def main(argv=None) -> None:
     )
     p_sys_flash.add_argument("--profile", help="Profile name (default: active)")
     p_sys_flash.add_argument("--port", help="Serial port (overrides .duneos_port)")
+    p_sys_flash.add_argument(
+        "--usb", metavar="PATH",
+        help="USB port of the running DuneOS board to flash (e.g. 3-2); a flash with neither "
+             "--port nor --usb refuses when the resolved port is another board")
     p_sys_flash.add_argument("--baud", type=int, default=460800)
     p_sys_flash.add_argument("--no-build", action="store_true",
                              help="Skip rebuilding the profile's apps before flashing")

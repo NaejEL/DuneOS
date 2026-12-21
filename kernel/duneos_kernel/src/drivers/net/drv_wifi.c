@@ -39,6 +39,7 @@
 #include "duneos/net_stack.h"
 #include "duneos/klog.h"
 #include "duneos/osal.h"
+#include "duneos/oneshot_task.h"
 #include "duneos/hal_wifi.h"
 #include "duneos/netdev.h"
 #include "duneos/netmem.h"
@@ -217,12 +218,67 @@ static bool sta_admin_is_down(void)
 static void ap_teardown(void);
 static void radio_teardown(void);
 
+/* The release runs in a short-lived kernel task, never in the caller: the caller is an app that may
+ * be asked to stop, or the supervisor reaping one, and the release is about a second of calls that
+ * are no safe point (BALA-NET-01, ADR 060 addendum). `s_release` is 0 idle, 1 a worker running,
+ * 2 a worker running that must look again before it ends. */
+#define RELEASE_STACK_BYTES 4096
+#define RELEASE_PRIORITY    3
+#define RELEASE_TASK_NAME   "wifi_release"
+static unsigned s_release;
+
+#ifndef HOST_WIFI_RELEASE_INLINE
+static void release_worker(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        radio_teardown();
+        osal_critical_enter(&s_mux);
+        bool again = s_release == 2;
+        s_release = again ? 1 : 0;
+        osal_critical_exit(&s_mux);
+        if (!again) break;
+    }
+    osal_task_delete(NULL);
+}
+#endif
+
+static void radio_release_request(void)
+{
+#ifdef HOST_WIFI_RELEASE_INLINE
+    radio_teardown();
+#else
+    osal_critical_enter(&s_mux);
+    bool spawn = s_release == 0;
+    s_release = 1 + (s_release != 0);
+    osal_critical_exit(&s_mux);
+    if (!spawn) return;
+
+    if (duneos_oneshot_start(RELEASE_TASK_NAME, release_worker, RELEASE_STACK_BYTES,
+                             RELEASE_PRIORITY) == 0) return;
+
+    klog_w(TAG, "release task not started: releasing in the caller");
+    osal_critical_enter(&s_mux);
+    s_release = 0;
+    osal_critical_exit(&s_mux);
+    radio_teardown();
+#endif
+}
+
 static void radio_release_if_idle(void)
 {
     osal_critical_enter(&s_mux);
     bool idle = s_initialized && !s_tearing && !radio_needed_locked();
     osal_critical_exit(&s_mux);
-    if (idle) radio_teardown();
+    if (idle) radio_release_request();
+}
+
+bool duneos_wifi_release_busy(void)
+{
+    osal_critical_enter(&s_mux);
+    bool busy = s_release != 0 || s_tearing;
+    osal_critical_exit(&s_mux);
+    return busy;
 }
 
 /* ------------------------------------------------------------------ */
@@ -811,14 +867,17 @@ static int ap_admin(void *ctx, bool up)
     return 0;
 }
 
-/* The teardown runs in the task whose call released the last holder, often wifi_daemon's own,
- * and its calls are no safe point. A stop landing there was forced at DUNEOS_STOP_GRACE_MS and
- * deleted the task with s_tearing set and the radio half released (NET-RAM-04, ADR 060
- * addendum). Two rules now. The drain of a call still inside the radio, which can last
- * seconds, polls a pending stop and gives the teardown up: the state is restored, the leave
- * is the safe point where the stop completes, and the reap of the stopped task retries the
- * release. The release itself (stop, deinit, detach: about a second) is a kernel I/O section,
- * so the force waits for it, bounded by DUNEOS_STOP_DEFER_MAX_MS. */
+/* The teardown's calls are no safe point, and a stop landing in them was forced at
+ * DUNEOS_STOP_GRACE_MS, deleting the task with s_tearing set and the radio half released
+ * (NET-RAM-04, ADR 060 addendum). The release now runs in its own kernel task
+ * (radio_release_request), so the app that dropped the last hold, or the supervisor reaping it,
+ * is never inside it. The task is no app and sees no stop; the rules below still hold for a
+ * teardown run in the caller (the fallback when the task cannot be created). The drain of a
+ * call still inside the radio, which can last seconds, polls a pending stop and gives the
+ * teardown up: the state is restored, the leave is the safe point where the stop completes, and
+ * the reap of the stopped task retries the release. The release itself (stop, deinit, detach:
+ * about a second) is a kernel I/O section, so the force waits for it, bounded by
+ * DUNEOS_STOP_DEFER_MAX_MS. */
 static bool teardown_gives_way_to_a_stop(void)
 {
     if (!duneos_supervisor_stop_pending()) return false;

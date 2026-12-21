@@ -154,6 +154,7 @@ def _system_flash(monkeypatch, tmp_path, rec, ready=lambda device: True):
     (tmp_path / ".duneos_board").write_text("m5stack-cardputer\n")
     monkeypatch.setattr(flashimg, "_get_board_name", lambda: "m5stack-cardputer")
     monkeypatch.setattr(flashimg, "_stage", lambda *a, **kw: 0)
+    monkeypatch.setattr(flashimg.port_board, "guard", lambda *a, **kw: None)
     monkeypatch.setattr(flashimg, "_get_sysbin_size", lambda b: 1 << 20)
     monkeypatch.setattr(flashimg, "_get_sysbin_offset", lambda b: 0x190000)
     monkeypatch.setattr(flashimg, "_app_offset", lambda b: 0x10000)

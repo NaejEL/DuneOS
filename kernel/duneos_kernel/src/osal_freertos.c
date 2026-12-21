@@ -14,6 +14,7 @@
 
 #include <errno.h>
 #include <pthread.h>
+#include "esp_pthread.h"
 #include <string.h>
 
 #include "freertos/FreeRTOS.h"
@@ -558,6 +559,25 @@ uint32_t osal_ticks_to_ms(uint32_t ticks)
 uint32_t osal_max_priority(void)
 {
     return configMAX_PRIORITIES - 1;
+}
+
+uint32_t osal_core_count(void)
+{
+    return configNUMBER_OF_CORES;
+}
+
+int osal_thread_place_next(int prio, int core)
+{
+    esp_pthread_cfg_t cfg = esp_pthread_get_default_config();
+    if (prio > 0) cfg.prio = (size_t)prio;
+    cfg.pin_to_core = core;
+    return esp_pthread_set_cfg(&cfg) == ESP_OK ? 0 : -ENOMEM;
+}
+
+void osal_thread_place_clear(void)
+{
+    esp_pthread_cfg_t cfg = esp_pthread_get_default_config();
+    (void)esp_pthread_set_cfg(&cfg);
 }
 
 /* --- Memory ---------------------------------------------------------------- */

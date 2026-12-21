@@ -70,8 +70,7 @@ def touch(device: str, rate: int, seams: Seams) -> None:
 EN_RESET_S = 0.2
 
 
-# Silicon Labs CP210x, WCH CH340/CH341 and FTDI: the USB-UART bridges on the boards' DTR/RTS lines.
-BRIDGE_VIDS = frozenset({0x10C4, 0x1A86, 0x0403})
+BRIDGE_VIDS = SP.BRIDGE_VIDS
 
 
 def needs_en_reset(record: SP.PortRecord | None) -> bool:
@@ -254,3 +253,26 @@ def cmd_reboot(args, seams: Seams | None = None) -> None:
             print(str(exc), file=sys.stderr)
             sys.exit(exc.code)
         seams.say(f"  Shell prompt answered on {device}")
+
+
+CHIP_RE = r"(?:Chip type|Chip is|Detected chip type)[:\s]+(ESP32[-\w]*)"
+
+
+def probe_chip(device, res):
+    """The chip the ROM reports on `device`, leaving the board as found. None when the tool is
+    missing or the board does not answer."""
+    import re
+    import subprocess
+
+    from .toolchain.esp_idf import _find_esptool
+
+    tool = _find_esptool()
+    if not tool:
+        return None
+    cmd = [tool, "--port", device, *res.reset_args(after="no-reset"), "chip_id"]
+    try:
+        out = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    m = re.search(CHIP_RE, out.stdout + out.stderr, re.I)
+    return m.group(1) if m else None

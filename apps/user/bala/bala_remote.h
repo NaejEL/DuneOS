@@ -98,6 +98,7 @@ typedef struct {
     bool                retry_pending;
     uint32_t            retry_at_ms;
     int                 err;            /* the last listen error, as a positive errno; 0 none */
+    int                 err_said;       /* the error last written to stdout, 0 none */
     bool                err_logged;
     bool                addr_polled;
     uint32_t            addr_at_ms;

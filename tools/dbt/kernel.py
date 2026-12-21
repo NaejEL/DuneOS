@@ -10,7 +10,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import board_reset, serial_ports
+from . import board_reset, port_board, serial_ports
 from .builddir import kernel_build_dir, kernel_sdkconfig, legacy_notice
 from .constants import DUNEOS_ROOT
 from .sdkconfig_check import enforce as enforce_sdkconfig
@@ -22,7 +22,8 @@ from .toolchain import get_board_plugin
 
 def _resolve_flash_port(args, console) -> "serial_ports.Resolution":
     """The port `flash kernel` writes through; prompts only when nothing is configured."""
-    res = serial_ports.resolve(getattr(args, "port", None))
+    explicit = bool(getattr(args, "port", None) or getattr(args, "usb", None))
+    res = serial_ports.resolve(getattr(args, "port", None), getattr(args, "usb", None))
     if res.refusal:
         sys.exit(res.refusal)
     if not res.device:
@@ -30,7 +31,14 @@ def _resolve_flash_port(args, console) -> "serial_ports.Resolution":
         res = serial_ports.resolve()
         if res.refusal:
             sys.exit(res.refusal)
-    return board_reset.ensure_flashable(res)
+    board_file = DUNEOS_ROOT / ".duneos_board"
+    board = board_file.read_text().strip() if board_file.is_file() else None
+    if board and not explicit:
+        port_board.guard(board, res, False)
+    res = board_reset.ensure_flashable(res)
+    if board and explicit:
+        port_board.guard(board, res, True)
+    return res
 
 
 NO_PSRAM_EXEC_ENV = "DUNEOS_NO_PSRAM_EXEC"

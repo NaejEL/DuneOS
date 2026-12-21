@@ -44,6 +44,8 @@
 #include "duneos/net_stack.h"
 #include "duneos/supervisor_policy.h"
 #include "duneos/stdout_relay.h"
+#include "duneos/thread_place.h"
+#include "duneos/app_logline.h"
 #include "duneos/spawn_core.h"
 #include "duneos/fs_perm.h"
 #include "duneos/klog.h"
@@ -398,6 +400,9 @@ typedef struct app_slot {
      * at launch and cleared at reap, both under s_lock; the stdout router reads
      * it without (the instance's own task, alive). */
     duneos_child_t     *child;
+    /* An app launched with no parent to read it (init service, run -b): its stdout is assembled
+     * into klog records here. Made by its first write, released at reap. */
+    duneos_logline_t   *log;
     /* POSIX-05: every launch takes its pid from the child table's counter. */
     int                 pid;
 
@@ -1107,6 +1112,7 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
                                  duneos_stack_stash_t *keep, duneos_child_t *child);
 static void slot_borrow_cappool(app_slot_t *slot, const char *who);
 static void child_stdout_route(void *task, const char *data, size_t len);
+static void logline_emit(void *tag, const char *line);
 static ssize_t child_stdin_read(void *task, void *buf, size_t len);
 
 /* RAM-03: the supervisor's stack has never been measured (LEG-37). The peak is
@@ -1250,6 +1256,8 @@ static void supervisor_task(void *arg)
         osal_critical_exit(&s_gen_mux);
         slot->child              = NULL;
         slot->environ_slot       = NULL;
+        duneos_logline_t *app_log = slot->log;
+        slot->log                = NULL;
         s_active_count--;
         if (should_restart) {
             slot->restart_count++;
@@ -1271,6 +1279,11 @@ static void supervisor_task(void *arg)
         }
 
         osal_mutex_unlock(s_lock);
+
+        if (app_log) {
+            duneos_logline_flush(app_log, logline_emit, name);
+            osal_mem_free(app_log);
+        }
 
 #ifdef CONFIG_DUNEOS_DRV_WIFI
         duneos_wifi_ap_reap(reaped_pid);
@@ -2297,7 +2310,15 @@ int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
     duneos_thread_reg_add(&s_thr_reg, &o->reg, o->heap.slot, o->heap.gen);
     osal_critical_exit(&s_thr_mux);
 
+    /* The WiFi task runs at osal_max_priority() - 1: an app thread stays below it. */
+    duneos_thread_place_t place = attr ? duneos_thread_place(attr->schedparam.sched_priority,
+                                                             (int)osal_max_priority() - 2,
+                                                             (int)osal_core_count())
+                                       : (duneos_thread_place_t){ 0, -1 };
+    bool placed = (place.prio > 0 || place.core >= 0) && osal_thread_place_next(place.prio, place.core) == 0;
+    if (placed) klog_i(TAG, "'%s' thread: priority %d, core %d", name, place.prio, place.core);
     int rc = pthread_create(t, attr, owned_thread_entry, o);
+    if (placed) osal_thread_place_clear();
     if (rc != 0) {
         thread_owner_release(o);
         if (rec) join_rec_free(rec);
@@ -2615,12 +2636,26 @@ static void write_all(int fd, const char *data, size_t len)
  * parent's goes — a file the parent's own actions chose, else the relay or
  * pipe of the nearest ancestor the shell reads. The chain is held by
  * references, so the ancestor's block outlives the write. */
+static void logline_emit(void *tag, const char *line)
+{
+    klog_i((const char *)tag, "%s", line);
+}
+
 static void child_stdout_route(void *task, const char *data, size_t len)
 {
     app_slot_t     *slot = slot_by_task_unsafe(task);
     duneos_child_t *c    = slot ? slot->child : NULL;
     child_ext_t    *x    = c ? c->ext : NULL;
-    if (!x) return;
+    if (!x) {
+        if (slot && !c) {
+            if (!slot->log) {
+                slot->log = osal_mem_alloc(sizeof(*slot->log), OSAL_MEM_INTERNAL);
+                if (slot->log) duneos_logline_init(slot->log);
+            }
+            if (slot->log) duneos_logline_push(slot->log, data, len, logline_emit, slot->name);
+        }
+        return;
+    }
 
     child_ext_t *t = x;
     while (t->route_to) {

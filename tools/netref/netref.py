@@ -114,6 +114,53 @@ def reresolve_port(records, before: serial_ports.PortRecord | None, fallback: st
     return fallback
 
 
+WRITE_BACK_S = 30.0
+WRITE_BACK_POLL_S = 0.2
+BRIDGE_SETTLE_S = 2.0
+
+
+def flash_target(records, port: str, seams=None) -> serial_ports.Resolution:
+    """The port esptool writes through. A running DuneOS CDC is first taken to download mode:
+    the firmware cannot be flashed while it runs, and the ROM device it becomes has another
+    tty name."""
+    res = serial_ports.resolve_port(records, port, None, None, "posix")
+    if res.refusal:
+        raise SystemExit(res.refusal)
+    return board_reset.ensure_flashable(res, seams)
+
+
+def wait_back(list_records, before: serial_ports.PortRecord | None, fallback: str,
+              timeout: float = WRITE_BACK_S, sleep=time.sleep, monotonic=time.monotonic) -> str:
+    """The port of the board after the write: where it is once it left USB and came back on the
+    same physical port (or the same serial number), or at once for a USB-UART bridge, whose tty
+    never leaves. Bounded by `timeout`; the fallback is the port the flash used."""
+    if before is None:
+        sleep(BRIDGE_SETTLE_S)
+        return fallback
+    if before.vid in board_reset.BRIDGE_VIDS:
+        sleep(BRIDGE_SETTLE_S)
+        return reresolve_port(list_records(), before, fallback)
+
+    path = serial_ports.usb_port_path(before.location)
+    deadline = monotonic() + timeout
+    gone = False
+    while True:
+        records = list_records()
+        here = [r for r in records
+                if (path and serial_ports.usb_port_path(r.location) == path)
+                or (not path and before.serial and r.serial == before.serial)]
+        # The ROM loader the write ran in is no answer: the board is back once the firmware's own
+        # device (not 303a:0009) shows up on the physical port.
+        running = [r for r in here if r.cls != serial_ports.CLASS_ROM]
+        if not running:
+            gone = True
+        elif gone or running[0].devnum != before.devnum or running[0].device != before.device:
+            return running[0].by_id or running[0].device
+        if monotonic() >= deadline:
+            return reresolve_port(records, before, fallback)
+        sleep(WRITE_BACK_POLL_S)
+
+
 def reset_flags(port: str, records=None) -> list[str]:
     """esptool's reset options for `port`, the ones dbt's own flashes use: a USB-Serial-JTAG
     chip leaves through a watchdog reset, because the default hard reset can leave it in its ROM
@@ -164,18 +211,19 @@ def main() -> int:
 
         records = serial_ports.list_records()
         before = serial_ports.resolve_port(records, args.port, None, None, "posix").record
-        flags = reset_flags(args.port, records)
+        target = flash_target(records, args.port)
+        flash_port = target.device or args.port
+        flags = target.reset_args()
         if flags:
-            if esp_idf_plugin._flash_kernel_esptool(build, args.port, 460800, flags) != 0:
+            if esp_idf_plugin._flash_kernel_esptool(build, flash_port, 460800, flags) != 0:
                 return 1
-        elif subprocess.run(idf_py + build_args(build, defaults, mode) + ["-p", args.port, "flash"],
+        elif subprocess.run(idf_py + build_args(build, defaults, mode) + ["-p", flash_port, "flash"],
                             env=env).returncode != 0:
             return 1
 
         import serial  # pyserial is a dbt dependency
 
-        time.sleep(2)
-        device = reresolve_port(serial_ports.list_records(), before, args.port)
+        device = wait_back(serial_ports.list_records, before, args.port)
         record = next((r for r in serial_ports.list_records()
                        if device in (r.device, r.by_id)), before)
         print(f"netref: {args.board} {mode} on {device}")

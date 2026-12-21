@@ -19,6 +19,10 @@ int duneos_sock_task_reap(const void *task);
  * nothing for a pid that never used WiFi. */
 void duneos_wifi_ap_reap(int pid);
 
+/* The radio is given back by a short-lived kernel task, so the call that dropped the last hold
+ * returns at once. True while one runs or the driver is being torn down. */
+bool duneos_wifi_release_busy(void);
+
 /* /dev/raw80211's open and close: an open descriptor holds the radio. acquire
  * answers -ENODEV when the driver is not up (or going down). */
 int  duneos_wifi_raw_acquire(void);
