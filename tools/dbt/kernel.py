@@ -5,13 +5,17 @@ Dispatches to the active board's toolchain plugin so that a future RP2040
 board (pico-sdk plugin) works without changing this file.
 """
 import functools
+import hashlib
 import os
 import sys
+from pathlib import Path
 
 from . import board_reset, serial_ports
 from .builddir import kernel_build_dir, kernel_sdkconfig, legacy_notice
 from .constants import DUNEOS_ROOT
 from .sdkconfig_check import enforce as enforce_sdkconfig
+from .sdkconfig_check import (check_build_sdkconfig, declared_config, default_sources,
+                              format_conflicts)
 from .setup import ensure_board, ensure_port, run_bspgen, _msg
 from .toolchain import get_board_plugin
 
@@ -38,25 +42,74 @@ def _board_psram_app_exec(board_cfg: dict) -> bool:
     return (board_cfg or {}).get("board", {}).get("psram_app_exec") is True
 
 
-def _overlay_env(fn):
-    """Run `fn` with DUNEOS_NO_PSRAM_EXEC as the --no-psram-exec flag says, then restore it.
+# NET-RAM-01: a kernel variant with a named knob set, in its own build directory.
+# `probe` is the calibration build (sdkconfig.net-ram-probe: lwIP and memp statistics);
+# any other name is a tracked tests/board/net_tune/<name>.defaults overlay.
+NET_TUNE_PROBE = "probe"
+NET_TUNE_PROBE_ENV = "DUNEOS_NET_RAM_PROBE"
+NET_TUNE_ENV = "DUNEOS_NET_TUNE"
+NET_TUNE_PROBE_OVERLAY = "sdkconfig.net-ram-probe"
+NET_TUNE_DIR = "tests/board/net_tune"
 
-    The env var is the only thing that selects the overlay (root CMakeLists.txt):
-    the default build clears it, so one left in the shell cannot turn the product
-    build into the A/B build, and the flag leaves nothing behind for the next call
-    in this process.
+
+def net_tune_variants(root=DUNEOS_ROOT) -> list[str]:
+    return sorted(p.stem for p in (root / NET_TUNE_DIR).glob("*.defaults"))
+
+
+def net_tune_overlay(name: str, root=DUNEOS_ROOT) -> tuple[str, dict[str, str]]:
+    """(overlay path relative to the repository root, the environment that selects it)."""
+    if name == NET_TUNE_PROBE:
+        return NET_TUNE_PROBE_OVERLAY, {NET_TUNE_PROBE_ENV: "1"}
+    rel = f"{NET_TUNE_DIR}/{name}.defaults"
+    if not (root / rel).is_file():
+        known = ", ".join([NET_TUNE_PROBE] + net_tune_variants(root))
+        sys.exit(f"ERROR: no network tuning variant '{name}' ({rel} is missing). Known: {known}")
+    return rel, {NET_TUNE_ENV: rel}
+
+
+_OVERLAY_ENV = (NO_PSRAM_EXEC_ENV, NET_TUNE_PROBE_ENV, NET_TUNE_ENV)
+
+
+def _enforce_net_tune(board: str, sdkconfig, extra: list) -> None:
+    # A clamped knob and a stale one look alike in the sdkconfig; the stamp of the
+    # overlay it was configured with tells them apart.
+    sdkconfig = Path(sdkconfig)
+    stamp = sdkconfig.with_name(sdkconfig.name + ".net-tune")
+    digest = hashlib.sha256(b"".join(Path(p).read_bytes() for p in extra)).hexdigest()
+    same = stamp.is_file() and stamp.read_text(encoding="utf-8").strip() == digest
+    tuned = declared_config(extra) if same else {}
+    conflicts = [c for c in check_build_sdkconfig(board, sdkconfig, extra)
+                 if c[0] not in tuned]
+    if conflicts:
+        print(format_conflicts(conflicts, sdkconfig, default_sources(board, extra)))
+        raise SystemExit(1)
+    stamp.parent.mkdir(parents=True, exist_ok=True)
+    stamp.write_text(digest + "\n", encoding="utf-8")
+
+
+def _overlay_env(fn):
+    """Run `fn` with the overlay variables as the flags say, then restore them.
+
+    The env vars are the only things that select an overlay (the platform's setup.cmake):
+    the default build clears them, so one left in the shell cannot turn the product
+    build into an A/B or measurement build, and a flag leaves nothing behind for the
+    next call in this process.
     """
     @functools.wraps(fn)
     def wrapper(args):
-        prior = os.environ.pop(NO_PSRAM_EXEC_ENV, None)
+        prior = {k: os.environ.pop(k, None) for k in _OVERLAY_ENV}
         if getattr(args, "no_psram_exec", False):
             os.environ[NO_PSRAM_EXEC_ENV] = "1"
+        tune = getattr(args, "net_tune", None)
+        if tune:
+            os.environ.update(net_tune_overlay(tune)[1])
         try:
             return fn(args)
         finally:
-            os.environ.pop(NO_PSRAM_EXEC_ENV, None)
-            if prior is not None:
-                os.environ[NO_PSRAM_EXEC_ENV] = prior
+            for k in _OVERLAY_ENV:
+                os.environ.pop(k, None)
+                if prior[k] is not None:
+                    os.environ[k] = prior[k]
     return wrapper
 
 
@@ -105,10 +158,15 @@ def cmd_flash_kernel(args) -> None:
         sys.exit(f"ERROR: --no-psram-exec has nothing to turn off: "
                  f"boards/{board}/board.yaml does not set psram_app_exec: true.")
 
-    variant = NO_PSRAM_EXEC_VARIANT if no_psram_exec else None
+    net_tune = getattr(args, "net_tune", None)
+    if net_tune and no_psram_exec:
+        sys.exit("ERROR: --net-tune and --no-psram-exec are two different variants; pick one.")
+    variant = NO_PSRAM_EXEC_VARIANT if no_psram_exec else (f"net-{net_tune}" if net_tune else None)
     build_dir = kernel_build_dir(board, variant)
     sdkconfig = kernel_sdkconfig(board, variant)
     extra = [DUNEOS_ROOT / NO_PSRAM_EXEC_OVERLAY] if no_psram_exec else []
+    if net_tune:
+        extra = [DUNEOS_ROOT / net_tune_overlay(net_tune)[0]]
 
     notice = legacy_notice()
     if notice:
@@ -117,7 +175,12 @@ def cmd_flash_kernel(args) -> None:
     # 3b. A cached sdkconfig outranks the freshly generated fragment, silently.
     # Checked before the flash path too, not just the build: --flash-only reuses
     # a binary whose Kconfig may already be the stale one.
-    if extra:
+    # A tuning knob Kconfig refused is kept clamped in the variant's sdkconfig by
+    # design (docs/dev/network-memory.md), so the overlay's own symbols are exempt
+    # while the overlay is the one that sdkconfig was configured with.
+    if net_tune:
+        _enforce_net_tune(board, sdkconfig, extra)
+    elif extra:
         enforce_sdkconfig(board, sdkconfig, extra_sources=extra)
     else:
         enforce_sdkconfig(board, sdkconfig)

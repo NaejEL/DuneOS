@@ -31,6 +31,9 @@
 #include "duneos/task.h"
 #include "duneos/twdt_report.h"
 #include "duneos/vfs.h"
+#ifdef CONFIG_DUNEOS_HEAP_REGION_DUMP
+#include "duneos/heap_regions.h"
+#endif
 
 static const char *TAG = "duneos";
 
@@ -181,6 +184,16 @@ void duneos_boot_run(void)
 
     duneos_platform_early_console();
 
+#ifdef DUNEOS_BOARD_HOLD_LOW_PINS
+    {
+        static const int hold_low[] = DUNEOS_BOARD_HOLD_LOW_PINS;
+        for (unsigned i = 0; i < sizeof(hold_low) / sizeof(hold_low[0]); i++) {
+            duneos_hal_gpio_set_dir(hold_low[i], DUNEOS_GPIO_DIR_OUTPUT);
+            duneos_hal_gpio_set_level(hold_low[i], 0);
+        }
+    }
+#endif
+
 #ifdef DUNEOS_BOARD_PWR_EN_PIN
     /* Raise the peripheral rail before any bus comes up. The 50 ms is the
      * card's power-up ramp, not decoration: SD needs a clean rail before CMD0. */
@@ -215,6 +228,9 @@ void duneos_boot_run(void)
     /* Baseline after kernel init, before any service → DuneOS kernel cost is
      * (entry − kernel); everything after is running services (apps + WiFi). */
     duneos_meminfo_mark(1);
+#ifdef CONFIG_DUNEOS_HEAP_REGION_DUMP
+    duneos_heap_regions_log("kernel-ready");
+#endif
 
     int launched = launch_from_init_yaml();
     if (launched < 0) {
@@ -227,6 +243,9 @@ void duneos_boot_run(void)
      * duneos_loader_load() — the deepest chain of the boot. Publishing after
      * the bail-out would lose the mark on exactly the boots that reach furthest. */
     publish_boot_stack_mark();
+#ifdef CONFIG_DUNEOS_HEAP_REGION_DUMP
+    duneos_heap_regions_log("boot-set");
+#endif
 
     if (launched == 0) {
         klog_w(TAG, "nothing to run");

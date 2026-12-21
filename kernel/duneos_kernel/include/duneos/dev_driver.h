@@ -26,8 +26,12 @@
  * Enough for: klog (size_t pos = 4B), i2c (uint16_t addr = 2B), gpio (1B). */
 #define DUNEOS_DEV_PRIV_SIZE   16
 
-/* Maximum number of concurrently registered device drivers. */
-#define DUNEOS_DEV_MAX_DRIVERS 20
+/* Maximum number of concurrently registered device drivers (one pointer each).
+ * The registry runs before the manually wired USB nodes, so a table that
+ * fills up silently takes /dev/ttyUSB0 and with it the shell on a TinyUSB
+ * board: tools/dbt/tests/test_devfs_table_fits.py fails the build while the
+ * registration sites could outgrow this. */
+#define DUNEOS_DEV_MAX_DRIVERS 40
 
 struct duneos_devfd;
 

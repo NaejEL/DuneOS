@@ -44,7 +44,7 @@ def fake_download(repo, tag, asset, dest):
 
 RELEASES = [
     fake_release("0.4.0", [CARD], date="2026-11-01"),
-    fake_release("0.11.0", pre=True, date="2026-12-20"),
+    fake_release("0.99.0", pre=True, date="2026-12-20"),
     fake_release("0.8.3", date="2026-12-14"),
     fake_release("0.9.5", draft=True),
     {"tagName": "nightly", "isDraft": False, "isPrerelease": False, "assets": []},
@@ -68,7 +68,7 @@ def run(tmp_path, releases=RELEASES):
 def test_every_release_is_laid_out_under_its_version_and_board(tmp_path):
     site, _index = run(tmp_path)
     files = {"manifest.json", "manifest-update.json", "sd.zip", "SHA256SUMS"}
-    for version, boards in (("0.11.0", BOTH), ("0.8.3", BOTH), ("0.4.0", [CARD])):
+    for version, boards in (("0.99.0", BOTH), ("0.8.3", BOTH), ("0.4.0", [CARD])):
         for b in boards:
             d = site / "flash" / version / b
             assert {p.name for p in d.iterdir()} == files | {release.image_name(b, version)}
@@ -78,11 +78,11 @@ def test_every_release_is_laid_out_under_its_version_and_board(tmp_path):
 
 def test_the_index_lists_versions_newest_first_with_their_flags(tmp_path):
     _site, index = run(tmp_path)
-    assert [v["version"] for v in index["versions"]] == ["0.11.0", "0.8.3", "0.4.0"]
+    assert [v["version"] for v in index["versions"]] == ["0.99.0", "0.8.3", "0.4.0"]
     top = index["versions"][0]
-    assert top["tag"] == "v0.11.0" and top["prerelease"] is True
+    assert top["tag"] == "v0.99.0" and top["prerelease"] is True
     assert top["date"] == "2026-12-20"
-    assert top["url"] == "https://github.com/o/r/releases/tag/v0.11.0"
+    assert top["url"] == "https://github.com/o/r/releases/tag/v0.99.0"
     assert index["versions"][1]["date"] == "2026-12-14"
 
 

@@ -42,6 +42,7 @@ apps_flash:
 - ifconfig
 - ping
 - gpio
+- i2c
 - battery
 - services
 - restart

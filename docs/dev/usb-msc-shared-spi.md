@@ -103,7 +103,7 @@ a DuneOS lock, and the 5 s `sd/xfer` section is the backstop behind it.
 
 **Every tenant of a shared bus polls.** `sdspi` only issues polling
 transactions under `spi_device_acquire_bus()`. Mixed with an interrupt-driven
-tenant, ESP-IDF's bus lock lost a wake-up on the board: with `subghz_scan`
+tenant, ESP-IDF's bus lock lost a wake-up on the board: with `subghz`
 sweeping the CC1101 and an SD read starting (an MTP transfer on the TinyUSB task),
 the SPI2 interrupt was left disabled in the interrupt matrix with the CC1101's
 transfer already finished (`trans_done` raised, `CMD.USR` clear). The SD read then

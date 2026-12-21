@@ -333,7 +333,7 @@ the property rather than fix it. The minimal bidirectional GDB reproduction abov
 file upstream.
 
 **The honest cost, stated rather than mitigated: two divergent write paths.** If someone later
-breaks the alias arithmetic (`iram_word_dram_alias`, `build_install_exec`), this bench stays
+breaks the alias arithmetic (`iram_word_dram_alias`, `exec_write.c`), this bench stays
 green and says nothing. That is the standard test-double trade-off. It is bounded, the guard in
 `loader.c` carries a comment saying exactly this, and a periodic hardware run remains the only
 proof of the DRAM-alias path.

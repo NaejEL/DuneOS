@@ -286,17 +286,17 @@ def test_every_tracked_board_generates(path):
     BSPGEN.generate(flatten(path))
 
 
-def test_only_the_t_embed_declares_a_buttons_list():
-    """One board, not two. The spec says "only two boards declare buttons", but
-    the CardPuter declares `keyboard_matrix:` — it has no `buttons:` entry at
-    all, so exactly one board's buttons carry an `intent:`.
+def test_only_the_t_embed_and_the_core_declare_a_buttons_list():
+    """Two boards. The CardPuter declares `keyboard_matrix:` — it has no `buttons:`
+    entry at all — so the boards whose buttons carry an `intent:` are the T-Embed
+    and the M5Stack Core.
 
     If this grows, the new board's buttons need `intent:` and its reachability
     needs looking at; failing here is what makes that a decision.
     """
     with_buttons = [p for p in tracked_board_yamls() if flatten(p).get("buttons")]
-    assert len(with_buttons) == 1, with_buttons
-    assert "lilygo-t-embed-cc1101" in with_buttons[0]
+    assert [Path(p).parent.name for p in with_buttons] == [
+        "lilygo-t-embed-cc1101", "m5stack-core"], with_buttons
 
 
 # --- Criterion 9: vocabulary reachability ----------------------------------

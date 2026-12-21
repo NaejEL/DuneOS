@@ -37,7 +37,7 @@ def _yaml_at(path: str) -> dict:
 
 
 def _is_fixture(name: str) -> bool:
-    return name.startswith(("test_", "qemu_"))
+    return name.startswith(("test_", "qemu_", "posixts_"))
 
 
 # Not shipped by a full profile even where the capability logic says it runs.
@@ -47,6 +47,7 @@ EXCLUDED = {
     "telnet_shell": "alternative console shell: a network login service of cardputer-net",
     "jtag_shell": "alternative console shell: needs a usb_jtag board",
     "poll_smoke": "board check for poll(), side-loaded with `dbt deploy` and deleted after the run",
+    "ap_smoke": "board check for the soft-AP, side-loaded with `dbt deploy` and deleted after the run",
 }
 # Producers of /dev/input/event0 for one board topology: the marker capability
 # `input` has no board key, so dbt cannot tell a keyboard board from a button one.
@@ -88,6 +89,8 @@ def runnable(board: str) -> dict[str, str]:
     for name, m in sorted(MANIFESTS.items()):
         if _is_fixture(name) or name in EXCLUDED:
             continue
+        if name == "sh" and not _facts(cfg).get("psram_size_mb"):
+            continue   # SCRIPT-04: sh is a PSRAM-board capability (ADR 074)
         if unavailable(m.get("capabilities"), cfg, m.get("optional_capabilities")):
             continue
         if requires.unmet(m, cfg):
@@ -113,7 +116,9 @@ def test_the_runnable_set_is_not_vacuous():
     assert {"tone", "launcher", "usb_shell", "ls", "snake"} <= set(run)
     assert "tone" not in runnable("kincony-A16")
     assert "tvbgone" in runnable("lilygo-t-embed-cc1101")
-    assert "tvbgone" not in run
+    assert "tvbgone" in run
+    assert "subghz" in runnable("lilygo-t-embed-cc1101")
+    assert "subghz" not in run
 
 
 @pytest.mark.parametrize("path", FULL_PROFILES)

@@ -5,6 +5,7 @@ apps_flash:
 - cat
 - free
 - gpio
+- i2c
 - ifconfig
 - klog
 - ls

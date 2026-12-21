@@ -28,6 +28,16 @@ cheap even over SPI.
 
 ## The context and theme model
 
+### Text scale
+
+On a screen whose short side is 480 px or more the 8 px glyph is too small to read, so the launcher's
+statusbar, labels and carousel draw it at an integer scale: `ui_text_scale(ui_short_side(w, h))` is
+`max(1, short side / 240)`, capped at 4, and `ui_set_text_scale()` applies it to a `ui_t`
+(`ui_glyph_h()` is then the glyph height to lay out with, never a literal 8). The
+carousel's focused icon may grow to `64 x scale` px, and `ui_icon_sizes_scaled()` gives
+the three slot sizes for a scale. A screen under 480 px on its short side keeps scale 1, whichever way it is held, the 64 px cap
+and today's layout exactly.
+
 ### `ui_t` — a borrowed gfx context
 
 Everything starts from a `ui_t`, created over an already-open gfx context:
@@ -56,17 +66,33 @@ Two accessors bridge to the layers underneath:
 
 `ui_create()` starts on the **system theme**: the `theme` pref
 (`/data/settings/prefs`, [ADR 054](../../adr/054-persisted-system-preferences.md)),
-one of the eleven palettes of `<duneos/ui_themes.h>`, or `dune` when the pref is
-absent, unreadable or names no theme (for instance when `/data` is not mounted).
+one of the palettes in `/share/themes.bin`, or `dune` when the pref is absent,
+unreadable or names no theme of the file (for instance when `/data` is not mounted).
 It is read once per process; `ui_icon_theme()` returns the same name and picks the
 icon directory. `ui_set_theme()` still overrides the palette for one app, and
 `ui_theme_default()` keeps its navy palette for apps that copy it.
 
+The palettes are not compiled into the apps. `dbt system build` writes them to
+`/share/themes.bin` on every image of a board with a display, from
+`sdk/ui/include/duneos/ui_themes_table.h`, and an app reads only the record it
+needs, with no heap allocation:
+
+- `int ui_theme_count(void)` is the number of themes in the file (0 without a usable file);
+- `int ui_theme_def_at(int index, ui_theme_def_t *out)` and
+  `int ui_theme_def_find(const char *name, ui_theme_def_t *out)` copy a record
+  and return 0, or `-ENOENT` past the end, for an unknown name or without a usable
+  file, or `-EINVAL` for a NULL name. `ui_theme_def_t.name` is an inline `char[UI_THEME_NAME_MAX]`.
+
+Adding a theme is one row in `ui_themes_table.h` and a rebuilt image: no app is
+rebuilt. Without the file (an app run on an older image) `ui_create()` falls back
+to `ui_theme_default()`, `ui_icon_theme()` to `dune`, and Settings lists no theme.
+
 `int ui_theme_save(const char *name)` persists a choice and makes it the process's
-theme: `-EINVAL` for an unknown name, otherwise `duneos_pref_set()`'s result
-(`-ENODEV` without `/data`), with the theme unchanged on error. It needs FS_WRITE;
-only Settings calls it. Other apps pick the new theme at their next start. An app
-that lists `$SDK/ui/ui.c` must also list `$SDK/ui/ui_themes.c`.
+theme: `-ENOENT` for a name the file does not list or without a usable file,
+`-EINVAL` for a NULL name, otherwise `duneos_pref_set()`'s result (`-ENODEV` without `/data`), with the
+theme unchanged on error. It needs FS_WRITE; only Settings calls it. Other apps
+pick the new theme at their next start. An app that lists `$SDK/ui/ui.c` must
+also list `$SDK/ui/ui_themes.c`, and declare FS_READ (it opens the file).
 
 ### The wallpaper
 
@@ -82,8 +108,8 @@ a bare file name, `/sd/share/wallpapers/<name>`, ending in `.dr` in any case.
   process's value unchanged on error.
 - `ui_wallpaper_draw(ui, x, y, w, h)` paints a rectangle of the screen from the
   chosen file, `ui_wallpaper_blit(g, path, sw, sh, rx, ry, rw, rh, bg)` from any
-  path. By default it streams one clipped row at a time through a `GFX_MAX_ROW_PX`
-  stack buffer (no `malloc`, no canvas; `lseek` per row, so a cropped image costs no
+  path. By default it streams one clipped row at a time through a `GFX_ROW_PIECE_PX`
+  stack buffer, a wider row in pieces (no `malloc`, no canvas; `lseek` per row, so a cropped image costs no
   extra read, and the picture's size is read once per process), centres an image
   smaller than the screen on `bg` and crops a larger one. A missing, malformed or
   short file fills the rectangle with `bg` and returns a negative errno: the caller
@@ -134,7 +160,7 @@ let it show through:
   every call keeps its opaque form, a carousel's streamed icon lays its transparent
   pixels over the theme `bg`.
 
-The theme's three roles come from the table in `ui_themes_table.h`: `bar` (a grey,
+The theme's three roles come from the record in `/share/themes.bin` (the table in `ui_themes_table.h`): `bar` (a grey,
 chosen per theme so the bar reads against the text colour), `bar_pct` (how opaque it
 lays over the picture, 70 on dark themes and 75 on light ones) and `shadow`.
 `ui_theme_from_def()` turns them into `bar_over`, `bar_alpha` (0..15) and `shadow`;
@@ -275,6 +301,12 @@ render. `ui_icon_path(icon_name, size, out, outsz, &missed)` resolves an app's
 icon in the active theme (`ui_icon_theme()`): `/sd/share/icons/<theme>/<size>/`,
 then flash, then the generic `application` icon; `missed` reports that only the
 generic one answered, so the caller can ask `iconcache` to render the image.
+`ui_icon_path_packed(&entry, ..., has_pack, &missed)` asks the theme's icon pack
+(`<duneos/icon_pack.h>`, `libicon_pack.c`) first and returns a pack reference
+(`<pack path>#<size>:<name>`) in place of a path; the app sets `blit_fn` of the
+carousel to `icon_pack_blit` (`libicon_pack_blit.c`) to draw it and calls
+`icon_pack_end()` after a draw, which closes the one pack a redraw opens. An app
+that does neither (drview) links no pack code.
 `ui_icon_path_cached(&entry, ...)` does the same and remembers, in one byte per
 (item, size), which candidate answered, so a repaint formats the path instead of
 probing the card (on the T-Embed the SD shares the display's SPI bus); reset the byte to
@@ -336,6 +368,36 @@ logic capture or VCD produces (buffers can be cast across). Pan and zoom along
 time; apps overlay their own protocol decode aligned via `ui_wave_time_x()`.
 Generic to any digital signals (I2C, SPI, UART, GPIO).
 
+### `ui_gauge` — live readouts
+
+Three small widgets for a value that changes many times a second. Each draws
+only inside the rectangle you give it, in scale-1 text and in the theme's
+colours, so an app repaints one row with `ui_flush_rect()` instead of the screen.
+Link `$SDK/ui/ui_gauge.c` and `#include <duneos/ui_gauge.h>`.
+
+| Widget | Draws |
+| --- | --- |
+| `ui_value_row(ui, &r, label, value, unit)` | the label on the left, `value unit` right-aligned (`unit` may be `NULL`) |
+| `ui_signed_bar(ui, &r, v, vmax)` | a bar from the middle of `r`: right for `v > 0`, left for `v < 0`, half the width at `\|v\| = vmax`; larger values are clamped |
+| `ui_tilt_indicator(ui, &r, deg)` | a line from the bottom centre of `r`, tilted `deg` degrees to the right (negative to the left, clamped to ±90), over a vertical reference mark |
+
+```c
+ui_rect_t row  = { 0, 40, 200, 8 };
+ui_rect_t bar  = { 0, 50, 200, 10 };
+ui_rect_t tilt = { 210, 40, 41, 21 };
+
+char v[16];
+snprintf(v, sizeof v, "%.1f", tilt_deg);
+ui_value_row(ui, &row, "Tilt", v, "deg");
+ui_signed_bar(ui, &bar, out_left, 1.0f);
+ui_tilt_indicator(ui, &tilt, tilt_deg);
+ui_flush_rect(ui, &row);
+```
+
+The placement is also available without drawing: `ui_gauge_bar_extent()` gives
+the filled `x` and `width` of a bar, `ui_gauge_tilt_points()` the two ends of the
+tilt line; both always lie inside the rectangle.
+
 ### `ui_text_entry` + `ui_vkbd` — portable string entry
 
 `ui_text_entry` is the portable way to ask for a string. It resolves at runtime:
@@ -352,11 +414,22 @@ knob-only board: any board that can navigate a list can type. It is reached
 reference and no registry — so an app that never asks for the keyboard does not
 link it.
 
+To start from existing text rather than an empty string, call
+`ui_text_entry_prefill(&te, s)` right after `ui_text_entry_init()`. It copies `s`
+into the caller's buffer (cut at `cap - 1`, so it can never overflow), puts the
+cursor after it, and works the same on the line editor and the on-screen
+keyboard; `s` may be `NULL` or the buffer itself. `ui_vkbd_prefill()` is the same
+for a bare `ui_vkbd_t`. Callers that do not prefill behave exactly as before, and
+the SDK is compiled into each app, so this changes no ABI. The `edit` app uses it
+to edit one line at a time on a board with no keyboard.
+
 ## The system status bar
 
 `ui_statusbar_top(ui, title)` draws a system bar at the top: an optional app
-title on the left, and on the right the **ambient indicators** — WiFi signal,
-battery, modifier locks, and the wall clock. It reads each signal from its
+title on the left, the wall clock in the middle, and on the right the **ambient
+indicators** — WiFi signal, battery and modifier locks. When the indicators
+reach the middle (four modifier locks on a narrow panel), the clock moves to
+their left. It reads each signal from its
 well-known tmpfs path published by another component (ADR 027) and renders only
 the slots whose producer is present: no WiFi glyph until WiFi runs, no clock
 until the realtime clock is set. Nothing here owns or polls a device — the

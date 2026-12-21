@@ -13,12 +13,19 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 TASK_EXTRA_STACK_SIZE = 512  # ESP-IDF adds it to the Kconfig value; picolibc build
 FLOOR_FREE_BYTES = 844       # LEG-05 / LEG-41 worst measured free margin
 
-# Worst measured main_task peak (bytes): the Phase 28.5 board run of 2026-12-17,
-# three boots per board on the SDK-neutral boot core (M 4500/4452/4420,
-# T 4488/4552/4504; before it 4468 and 4456, and 4388 and 4392 on 2026-12-13).
+# Worst measured main_task peak (bytes): M from the release-profile run on main of
+# 2026-12-18 (4532/4436/4452), T from the EDIT-01 board run of 2026-12-18
+# (4520/4600/4536; Phase 28.5 on 2026-12-17 4488/4552/4504; M then
+# 4500/4452/4420; before it 4468 and 4456, and 4388 and 4392 on 2026-12-13).
+# G from the first Guition run of 2026-12-18, at the ESP-IDF default stack
+# (3724/3724/3740 by reboot, 3660/3724/3724 by reset); with the WiFi companion brought up
+# (PORT-P4-05 board run of 2026-12-19, esp_hosted's tasks are its own) 3816 and 3752 of 5632.
 WORST_PEAK = {
-    "m5stack-cardputer": 4500,
-    "lilygo-t-embed-cc1101": 4552,
+    "m5stack-cardputer": 4532,
+    "lilygo-t-embed-cc1101": 4600,
+    "guition-jc4880p443c": 3816,
+    # M5CORE-01 board run of 2026-12-20, three boots (flash, reboot, reboot): 4288/4176/4224 of 5632.
+    "m5stack-core": 4288,
 }
 
 

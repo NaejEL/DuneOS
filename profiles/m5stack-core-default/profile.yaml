@@ -1,0 +1,58 @@
+# DuneOS image profile — M5Stack Core (plain ESP32): 320x240 display, buttons A/B/C, UART shell.
+
+name: m5stack-core-default
+board: m5stack-core
+description: "M5Stack Core — uart_shell on the CP2104 port, the 320x240 display apps in flash, three buttons, WiFi"
+
+apps_flash:
+  - uart_shell
+  - ls
+  - cat
+  - free
+  - klog
+  - ps
+  - reboot
+  - kill
+  - stop
+  - start
+  - services
+  - sd
+  - gpio
+  - i2c
+  - battery
+  - btn_gpio
+  - battery_daemon
+  - launcher
+  - settings
+  - splash
+  - gfx_demo
+  - snake
+  - tetris
+  - waves
+  - hello_world
+  - test_fb
+  - test_share
+  - wifi_daemon
+  - iw
+  - ifconfig
+  - ping
+  - wifiscan
+  - bala
+  - bala_safe
+
+init_flash:
+  - { path: /bin/uart_shell.dap, restart: always }
+  - { path: /bin/btn_gpio.dap, restart: always }
+  - { path: /bin/battery_daemon.dap, restart: always }
+  - { path: /bin/bala_safe.dap, restart: "no" }
+  - { path: /bin/launcher.dap, restart: always }
+
+# The web remote of bala runs over the station, two connections at a time (BALA-02).
+network:
+  modes: [sta]
+  sockets: 1
+  tcp_connections: 2
+  with: [bala]
+
+apps_sd: []
+init_sd: []

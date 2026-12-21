@@ -1,0 +1,47 @@
+# ST7701S init table of the Guition JC4880P443 panel, one command per line:
+# hex command, hex parameters, then delay=<ms> when the command is followed by a wait.
+# Transcribed from ESPHome PR #12068, esphome/components/mipi_dsi/models/guition.py,
+# DriverChip "JC4880P443" initsequence, commit b4b98505baed1fea37c1e2e5da11c2c8ea7d2e26
+# (https://github.com/esphome/esphome). The last two lines are the sleep-out and display-on
+# the ESPHome driver issues after any such table (SBS docs/09_board_constants carries the same
+# table and the same ending). There is no COLMOD (0x3A) entry: the DSI packet type carries
+# the pixel format.
+FF 77 01 00 00 13
+EF 08
+FF 77 01 00 00 10
+C0 63 00
+C1 0D 02
+C2 10 08
+CC 10
+B0 80 09 53 0C D0 07 0C 09 09 28 06 D4 13 69 2B 71
+B1 80 94 5A 10 D3 06 0A 08 08 25 03 D3 12 66 6A 0D
+FF 77 01 00 00 11
+B0 5D
+B1 58
+B2 87
+B3 80
+B5 4E
+B7 85
+B8 21
+B9 10 1F
+BB 03
+BC 00
+C1 78
+C2 78
+D0 88
+E0 00 3A 02
+E1 04 A0 00 A0 05 A0 00 A0 00 40 40
+E2 30 00 40 40 32 A0 00 A0 00 A0 00 A0 00
+E3 00 00 33 33
+E4 44 44
+E5 09 2E A0 A0 0B 30 A0 A0 05 2A A0 A0 07 2C A0 A0
+E6 00 00 33 33
+E7 44 44
+E8 08 2D A0 A0 0A 2F A0 A0 04 29 A0 A0 06 2B A0 A0
+EB 00 00 4E 4E 00 00 00
+EC 08 01
+ED B0 2B 98 A4 56 7F FF FF FF FF F7 65 4A 89 B2 0B
+EF 08 08 08 45 3F 54
+FF 77 01 00 00 00
+11 delay=120
+29 delay=20

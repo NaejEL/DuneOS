@@ -24,7 +24,8 @@ UNCONDITIONAL = {"CONFIG_DUNEOS_DRV_NULL", "CONFIG_DUNEOS_DRV_UART",
                  "CONFIG_DUNEOS_DRV_KLOG", "CONFIG_DUNEOS_DRV_GPIO"}
 
 RADIO_BOARDS = {"m5stack-cardputer", "esp32s3-devkitc",
-                "lilygo-t-embed-cc1101", "kincony-A16"}
+                "lilygo-t-embed-cc1101", "kincony-A16", "guition-jc4880p443c",
+                "m5stack-core"}
 
 
 def _load_bspgen():
@@ -76,10 +77,13 @@ def test_ir_is_presence_tested():
     assert "CONFIG_DUNEOS_DRV_IR" in _emitted(declared)
 
 
-def test_exactly_one_tracked_board_enables_ir():
+def test_both_tracked_boards_enable_ir_and_only_the_t_embed_its_receiver():
     with_ir = {p.parent.name for p in _tracked_boards()
                if "CONFIG_DUNEOS_DRV_IR" in _emitted(_board_dict(p))}
-    assert with_ir == {"lilygo-t-embed-cc1101"}
+    assert with_ir == {"lilygo-t-embed-cc1101", "m5stack-cardputer"}
+    with_rx = {p.parent.name for p in _tracked_boards()
+               if "CONFIG_DUNEOS_DRV_IR_RX" in _emitted(_board_dict(p))}
+    assert with_rx == {"lilygo-t-embed-cc1101"}
 
 
 def test_only_four_driver_symbols_are_emitted_for_every_board():
@@ -146,13 +150,13 @@ def test_wifi_is_absent_when_the_key_is_absent():
 def test_wifi_per_tracked_board_matches_the_declaration():
     for path in _tracked_boards():
         board = _board_dict(path)
-        assert ("CONFIG_DUNEOS_DRV_WIFI" in _emitted(board)) is (board.get("wifi") is True), \
+        assert ("CONFIG_DUNEOS_DRV_WIFI" in _emitted(board)) is (board.get("wifi") is True or isinstance(board.get("wifi"), dict)), \
             path.parent.name
 
 
 def test_the_boards_that_carry_a_radio_are_the_four_expected_ones():
     """The flip is a no-op for these; it only takes the symbol away from the
-    two paper RISC-V boards, one of which has no radio at all."""
+    paper RISC-V board with no radio. The Guition has one, on a companion chip."""
     enabled = {p.parent.name for p in _tracked_boards()
                if "CONFIG_DUNEOS_DRV_WIFI" in _emitted(_board_dict(p))}
     assert enabled == RADIO_BOARDS

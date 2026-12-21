@@ -357,6 +357,170 @@ int cc1101_transmit_raw(cc1101_t *dev, const int32_t *durations_us, size_t n)
     return cc1101_strobe(dev, CC1101_SIDLE);
 }
 
+/* ----- presets and receive (async serial on GDO2) ----------------------- */
+
+/*
+ * The four async presets, as register sets. Register meanings and every value
+ * are from the TI CC1101 data sheet SWRS061 (section 29 register description:
+ * MDMCFG4 CHANBW/DRATE_E, MDMCFG2 MOD_FORMAT, DEVIATN, AGCCTRL, FREND0, ...),
+ * set to the asynchronous-serial configurations the Flipper Zero documents for
+ * its sub-GHz presets (OOK 270 / 650 kHz receive filter, 2-FSK 2.38 / 47.6 kHz
+ * deviation): continuous async serial (PKTCTRL0 0x32), no sync word, IF
+ * 152.3 kHz, 3.79 / 4.80 kBaud. They are listed here as hardware facts, one
+ * constant at a time, never copied as a block of another project's code.
+ */
+#define IOCFG0_HIGH_Z 0x2E
+#define R_FIFOTHR  0x03
+#define R_MDMCFG1  0x13
+#define R_MDMCFG0  0x14
+#define R_FOCCFG   0x19
+#define R_WORCTRL  0x20
+#define R_FREND1   0x21
+
+static const cc1101_reg_t PRESET_OOK_270[] = {
+    { CC1101_IOCFG0, 0x0D },   { R_FIFOTHR, 0x47 },  { CC1101_PKTCTRL0, 0x32 },
+    { CC1101_FSCTRL1, 0x06 },  { R_MDMCFG0, 0x00 },  { R_MDMCFG1, 0x00 },
+    { CC1101_MDMCFG2, 0x30 }, { CC1101_MDMCFG3, 0x32 }, { CC1101_MDMCFG4, 0x67 },
+    { CC1101_MCSM0, 0x18 }, { R_FOCCFG, 0x18 },
+    { CC1101_AGCCTRL0, 0x40 }, { CC1101_AGCCTRL1, 0x00 }, { CC1101_AGCCTRL2, 0x03 },
+    { R_WORCTRL, 0xFB },  { CC1101_FREND0, 0x11 }, { R_FREND1, 0xB6 },
+};
+
+static const cc1101_reg_t PRESET_OOK_650[] = {
+    { CC1101_IOCFG0, 0x0D },   { R_FIFOTHR, 0x47 },  { CC1101_PKTCTRL0, 0x32 },
+    { CC1101_FSCTRL1, 0x06 },  { R_MDMCFG0, 0x00 },  { R_MDMCFG1, 0x00 },
+    { CC1101_MDMCFG2, 0x30 }, { CC1101_MDMCFG3, 0x32 }, { CC1101_MDMCFG4, 0x17 },
+    { CC1101_MCSM0, 0x18 }, { R_FOCCFG, 0x18 },
+    { CC1101_AGCCTRL0, 0x91 }, { CC1101_AGCCTRL1, 0x00 }, { CC1101_AGCCTRL2, 0x07 },
+    { R_WORCTRL, 0xFB },  { CC1101_FREND0, 0x11 }, { R_FREND1, 0xB6 },
+};
+
+static const cc1101_reg_t PRESET_2FSK_238[] = {
+    { CC1101_IOCFG0, 0x0D },   { R_FIFOTHR, 0x47 },  { CC1101_PKTCTRL0, 0x32 },
+    { CC1101_FSCTRL1, 0x06 },  { R_MDMCFG0, 0x00 },  { R_MDMCFG1, 0x02 },
+    { CC1101_MDMCFG2, 0x04 }, { CC1101_MDMCFG3, 0x93 }, { CC1101_MDMCFG4, 0x67 },
+    { CC1101_DEVIATN, 0x04 },
+    { CC1101_MCSM0, 0x18 }, { R_FOCCFG, 0x16 },
+    { CC1101_AGCCTRL0, 0x91 }, { CC1101_AGCCTRL1, 0x00 }, { CC1101_AGCCTRL2, 0x07 },
+    { R_WORCTRL, 0xFB },  { CC1101_FREND0, 0x10 }, { R_FREND1, 0x56 },
+};
+
+static const cc1101_reg_t PRESET_2FSK_476[] = {
+    { CC1101_IOCFG0, 0x0D },   { R_FIFOTHR, 0x47 },  { CC1101_PKTCTRL0, 0x32 },
+    { CC1101_FSCTRL1, 0x06 },  { R_MDMCFG0, 0x00 },  { R_MDMCFG1, 0x02 },
+    { CC1101_MDMCFG2, 0x04 }, { CC1101_MDMCFG3, 0x93 }, { CC1101_MDMCFG4, 0x67 },
+    { CC1101_DEVIATN, 0x47 },
+    { CC1101_MCSM0, 0x18 }, { R_FOCCFG, 0x16 },
+    { CC1101_AGCCTRL0, 0x91 }, { CC1101_AGCCTRL1, 0x00 }, { CC1101_AGCCTRL2, 0x07 },
+    { R_WORCTRL, 0xFB },  { CC1101_FREND0, 0x10 }, { R_FREND1, 0x56 },
+};
+
+/* OOK keys between PATABLE[0] (off) and PATABLE[1] (on, FREND0 PA_POWER=1);
+ * 2-FSK transmits at PATABLE[0]. 0xC0 is +10 dBm at 433 MHz (SWRS061 table of
+ * recommended PATABLE values). */
+static const uint8_t PATABLE_OOK[CC1101_PATABLE_MAX]  = { 0x00, 0xC0, 0, 0, 0, 0, 0, 0 };
+static const uint8_t PATABLE_2FSK[CC1101_PATABLE_MAX] = { 0xC0, 0, 0, 0, 0, 0, 0, 0 };
+
+#define NREGS(a) (sizeof(a) / sizeof((a)[0]))
+
+static const struct {
+    const cc1101_reg_t *regs;
+    size_t              n;
+    const uint8_t      *patable;
+    int                 ook;
+} PRESETS[CC1101_RX_PRESET_COUNT] = {
+    [CC1101_RX_OOK_270]  = { PRESET_OOK_270,  NREGS(PRESET_OOK_270),  PATABLE_OOK,  1 },
+    [CC1101_RX_OOK_650]  = { PRESET_OOK_650,  NREGS(PRESET_OOK_650),  PATABLE_OOK,  1 },
+    [CC1101_RX_2FSK_238] = { PRESET_2FSK_238, NREGS(PRESET_2FSK_238), PATABLE_2FSK, 0 },
+    [CC1101_RX_2FSK_476] = { PRESET_2FSK_476, NREGS(PRESET_2FSK_476), PATABLE_2FSK, 0 },
+};
+
+int cc1101_preset_regs(cc1101_rx_preset_t preset, const cc1101_reg_t **regs,
+                       size_t *n, const uint8_t **patable)
+{
+    if ((unsigned)preset >= CC1101_RX_PRESET_COUNT) return -EINVAL;
+    if (regs) *regs = PRESETS[preset].regs;
+    if (n) *n = PRESETS[preset].n;
+    if (patable) *patable = PRESETS[preset].patable;
+    return 0;
+}
+
+int cc1101_load_regs(cc1101_t *dev, const cc1101_reg_t *regs, size_t n,
+                     const uint8_t patable[CC1101_PATABLE_MAX])
+{
+    if (!dev || (n > 0 && !regs) || !patable) return -EINVAL;
+    for (size_t i = 0; i < n; i++)
+        if (regs[i].addr > CC1101_LAST_CONFIG_REG) return -EINVAL;
+    int rc;
+    for (size_t i = 0; i < n; i++)
+        if ((rc = cc1101_write_reg(dev, regs[i].addr, regs[i].val)) < 0) return rc;
+    return cc1101_write_patable(dev, patable, CC1101_PATABLE_MAX);
+}
+
+/* The T-Embed taps the demodulated data on GDO2 and keeps GDO0 (a strapping
+ * pin, the async-TX data input) released while receiving. */
+static int rx_pin_map(cc1101_t *dev)
+{
+    int rc = cc1101_write_reg(dev, CC1101_IOCFG2, CC1101_IOCFG2_SERIAL_DATA);
+    if (rc < 0) return rc;
+    return cc1101_write_reg(dev, CC1101_IOCFG0, IOCFG0_HIGH_Z);
+}
+
+int cc1101_config_rx_async(cc1101_t *dev, cc1101_rx_preset_t preset, uint32_t hz)
+{
+    if (!dev || (unsigned)preset >= CC1101_RX_PRESET_COUNT) return -EINVAL;
+    uint32_t w;
+    int rc = cc1101_freq_word(dev->xosc_hz, hz, &w);
+    if (rc < 0) return rc;
+
+    if ((rc = cc1101_strobe(dev, CC1101_SIDLE)) < 0) return rc;
+    if ((rc = cc1101_load_regs(dev, PRESETS[preset].regs, PRESETS[preset].n,
+                               PRESETS[preset].patable)) < 0) return rc;
+    if ((rc = rx_pin_map(dev)) < 0) return rc;
+    if ((rc = cc1101_set_freq(dev, hz)) < 0) return rc;
+    return cc1101_strobe(dev, CC1101_SRX);
+}
+
+int cc1101_config_custom_rx(cc1101_t *dev, const cc1101_reg_t *regs, size_t n,
+                            const uint8_t patable[CC1101_PATABLE_MAX], uint32_t hz)
+{
+    if (!dev) return -EINVAL;
+    uint32_t w;
+    int rc = cc1101_freq_word(dev->xosc_hz, hz, &w);
+    if (rc < 0) return rc;
+    if ((rc = cc1101_strobe(dev, CC1101_SIDLE)) < 0) return rc;
+    if ((rc = cc1101_load_regs(dev, regs, n, patable)) < 0) return rc;
+    if ((rc = rx_pin_map(dev)) < 0) return rc;
+    if ((rc = cc1101_set_freq(dev, hz)) < 0) return rc;
+    return cc1101_strobe(dev, CC1101_SRX);
+}
+
+int cc1101_config_tx_preset(cc1101_t *dev, cc1101_rx_preset_t preset, uint8_t power)
+{
+    if (!dev || (unsigned)preset >= CC1101_RX_PRESET_COUNT) return -EINVAL;
+    uint8_t pa[CC1101_PATABLE_MAX];
+    memcpy(pa, PRESETS[preset].patable, sizeof(pa));
+    if (power != 0) pa[PRESETS[preset].ook ? 1 : 0] = power;
+    int rc = cc1101_strobe(dev, CC1101_SIDLE);
+    if (rc < 0) return rc;
+    return cc1101_load_regs(dev, PRESETS[preset].regs, PRESETS[preset].n, pa);
+}
+
+int cc1101_config_custom_tx(cc1101_t *dev, const cc1101_reg_t *regs, size_t n,
+                            const uint8_t patable[CC1101_PATABLE_MAX])
+{
+    if (!dev) return -EINVAL;
+    int rc = cc1101_strobe(dev, CC1101_SIDLE);
+    if (rc < 0) return rc;
+    return cc1101_load_regs(dev, regs, n, patable);
+}
+
+int cc1101_force_gdo2(cc1101_t *dev, int level)
+{
+    return cc1101_write_reg(dev, CC1101_IOCFG2,
+                            level ? CC1101_IOCFG2_FORCE_HIGH : CC1101_IOCFG2_FORCE_LOW);
+}
+
 /* ----- production transport --------------------------------------------- */
 
 static int neg_errno(void)

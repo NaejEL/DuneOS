@@ -238,6 +238,20 @@ static int tmpfs_fstat(void *ctx, int fd, struct stat *st)
     return 0;
 }
 
+static int tmpfs_fcntl(void *ctx, int fd, int cmd, int arg)
+{
+    (void)ctx;
+    tmpfs_fd_t *f = fd_get(fd);
+    if (!f) return -EBADF;
+    switch (cmd) {
+    case F_GETFL: return f->oflags;
+    case F_SETFL:
+        f->oflags = (f->oflags & ~O_NONBLOCK) | (arg & O_NONBLOCK);
+        return 0;
+    default: return -EINVAL;
+    }
+}
+
 static int tmpfs_ioctl(void *ctx, int fd, int cmd, void *arg)
 {
     (void)ctx;
@@ -307,6 +321,11 @@ static int tmpfs_rename(void *ctx, const char *src, const char *dst)
         osal_mutex_unlock(s_lock);
         return -ENOENT;
     }
+    tmpfs_inode_t *victim = inode_find(dname);
+    if (victim && victim != inode) {
+        tmpfs_file_clear(&victim->file, &s_ops);
+        memset(victim, 0, sizeof(*victim));
+    }
     strlcpy(inode->name, dname, TMPFS_NAME_MAX);
     inode->file.control = tmpfs_name_is_control(inode->name);
     osal_mutex_unlock(s_lock);
@@ -375,6 +394,7 @@ const duneos_vfs_backend_t duneos_tmpfs_backend = {
     .lseek    = tmpfs_lseek,
     .fstat    = tmpfs_fstat,
     .ioctl    = tmpfs_ioctl,
+    .fcntl    = tmpfs_fcntl,
     .poll     = tmpfs_poll,
     .stat     = tmpfs_stat,
     .unlink   = tmpfs_unlink,

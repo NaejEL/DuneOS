@@ -1,0 +1,248 @@
+# Guition JC4880P443C (ESP32-P4 + ESP32-C6 companion, 4.3" 480x800 MIPI-DSI), headless first slice.
+# SKU on the bench: JC4880P443C_I_W_Y (the _Y suffix is the shell). The vendor spells the
+# model P443C; "P433" in early press coverage was a typo.
+#
+# Declared: the 4.3" ST7701S MIPI-DSI display (the `display:` block) and the audio path (the
+# `audio:` block: ES8311 codec, NS4150 amplifier, on-board mic). Touch, WiFi/BLE (C6
+# co-processor), battery, camera and USB OTG are left for the next slices, listed at the end of
+# this file.
+#
+# Every pin and every size below carries a `# source:` comment on its own line or the line
+# above (tools/dbt/tests/test_board_facts_cited.py). Tags:
+#   GSPEC  Guition spec sheet "JC4880P443C_I_W Specifications-EN-V1.0" (vendor PDF)
+#   SCH-n  Guition schematic, sheet n (1 audio+SD, 2 amp/3V3/UART/battery, 3 JP1/USB/backlight,
+#          4 RS-485, 5 mic), as mirrored in github.com/ultramcu/guition-jc4880p443c-i-w
+#   UMP    github.com/ultramcu/guition-jc4880p4-bsp src/board_p4_pins.h ("verified on hardware")
+#   SBS    github.com/seobaeksol/JC4880P443C_I_W docs 02_pinmap, 09_board_constants
+#   IDF    ESP-IDF v6.0.1 source tree
+#   VEN3   Guition vendor schematic sheet 3, 3_ESP32-P4.png, right-hand net table (the net names)
+#   GBSP   Guition's demo BSP, bsp.h / bsp.c (an Espressif BSP with the pins changed)
+#   ALX    alexex1993's board_pins.h and netlist trace of the JC4880P443C
+#   EPH    ESPHome PR #12068, esphome/components/mipi_dsi/models/guition.py, commit
+#          b4b98505baed1fea37c1e2e5da11c2c8ea7d2e26 ("JC4880P443" DriverChip)
+#   bench  <date>: <command> read-out; none yet, the board was not on USB when this was written
+board:
+  name: "guition-jc4880p443c"
+  arch: riscv32
+  sdk: esp-idf
+  cpu: esp32p4
+
+  # source: GSPEC p.3 "Flash size is 16MB"
+  flash_size_mb: 16
+  # source: SPEC-port-p4-10 AC12(b): the C6's 1.2 MB firmware image rides in the flash image beside the apps
+  sysbin_size_kb: 3072
+  # source: GSPEC p.3 "32M PSRAM", module label ESP32P4NRW32
+  psram_size_mb: 32
+  # source: IDF components/esp_psram/esp32p4/Kconfig.spiram offers SPIRAM_MODE_HEX only; the
+  # in-package PSRAM of the NRW32 is a 16-line part
+  psram_type: hex
+
+  # Minimum silicon revision ESP-IDF v6.0.1 accepts at boot. Unset, the SDK default (v3.1)
+  # refuses older silicon before any DuneOS line prints.
+  # source: bench 2026-12-18: esptool chip_id on USB 3-1 reads "ESP32-P4 (revision v1.3)",
+  # 40 MHz crystal. "1.0" accepts v1.x silicon (the NRW32 is the v1.x part).
+  chip_rev_min: "1.0"
+
+  # Measured on hardware 2026-12-18 (first board run, USB 3-1): with the ESP-IDF default
+  # (3584 + 512 TASK_EXTRA_STACK_SIZE = 4096 B real) the boot-stack peaks of six boots were
+  # 3724/3724/3740 (reboot) and 3660/3724/3724 (reset): 356 B free at worst, under the
+  # 844 B floor of the Xtensa boards (test_main_task_stack_floor.py). 5120 gives
+  # 5632 real - 3740 = 1892 B free.
+  main_task_stack: 5120
+
+  # source: SCH-3 "Full Speed USB" block is the P4 USB-Serial/JTAG unit (flashing + console, no
+  # USB-UART bridge); the owner's bench notes saw 303a:1001 on this connector
+  console: usb_jtag
+
+  # SDMMC slot 0, 4-bit. The kernel brings it up with the legacy SDMMC host and powers the
+  # card from the P4's on-chip LDO (vfs.c). There is no card-detect or write-protect line (SCH-1).
+  sd_card:
+    interface: sdmmc
+    slot: 0
+    # source: SCH-1 TF socket wires CLK, CMD and D0-D3
+    width: 4
+    # source: SCH-1 TF socket; GPIO from UMP board_p4_pins.h, SBS 09_board_constants.md, IDF soc/sdmmc_pins.h (slot 0 CLK)
+    clk_pin: 43
+    # source: SCH-1 TF socket; UMP, SBS; IDF soc/sdmmc_pins.h slot 0 CMD GPIO44
+    cmd_pin: 44
+    # source: SCH-1 TF socket; UMP, SBS; IDF soc/sdmmc_pins.h slot 0 D0 GPIO39
+    d0_pin: 39
+    # source: SCH-1 TF socket; UMP, SBS; IDF soc/sdmmc_pins.h slot 0 D1 GPIO40
+    d1_pin: 40
+    # source: SCH-1 TF socket; UMP, SBS; IDF soc/sdmmc_pins.h slot 0 D2 GPIO41
+    d2_pin: 41
+    # source: SCH-1 TF socket; UMP, SBS; IDF soc/sdmmc_pins.h slot 0 D3 GPIO42
+    d3_pin: 42
+    # source: SCH-1 the TF socket has no card-detect line
+    cd_pin: -1
+    # source: SCH-1 ESP_LDO_VO4 -> R4 -> Q1 (AO3401, gate to GND) -> TF_VCC; UMP
+    # BOARD_P4_SD_LDO_CHAN 4 and SBS JC4880_SD_LDO_CHAN 4
+    ldo_chan: 4
+    # source: SCH-1 TF_VCC is the card's 3.3 V supply; UMP BOARD_P4_SD_LDO_MV 3300
+    ldo_mv: 3300
+
+  uart:
+    # CN2 "MX1.25 4P UART0". Same pins as the P4 default UART0 and boards/esp32p4-devkitm.
+    - id: 0
+      # source: SCH-2 net UART0_TXD, GPIO number from UMP BOARD_P4_UART0_TX and SBS
+      tx_pin: 37
+      # source: SCH-2 net UART0_RXD, GPIO number from UMP BOARD_P4_UART0_RX and SBS
+      rx_pin: 38
+      default_baud: 115200
+    # J5 "MX1.25 4P UART". TX1 also drives the MAX485 data input (SCH-4): bytes written here go
+    # out on the J4 RS-485 pair too, with automatic direction and no DE/RE GPIO.
+    - id: 1
+      # source: SCH-4 net TX1, GPIO number from UMP BOARD_P4_RS485_TX and SBS
+      tx_pin: 26
+      # source: SCH-4 net RX1, GPIO number from UMP BOARD_P4_RS485_RX and SBS
+      rx_pin: 27
+      default_baud: 115200
+
+  # One bus shared by the GT911 touch controller (0x5D), the ES8311 codec (0x18), the camera
+  # SCCB (0x36), connector CN3 and JP1.
+  i2c:
+    - id: 0
+      # source: SCH-1 / SCH-2 nets ES_I2C_SDA / ES_I2C_SCL, GPIO7/8 from UMP and SBS
+      sda_pin: 7
+      # source: SCH-1 / SCH-2 nets ES_I2C_SDA / ES_I2C_SCL, GPIO7/8 from UMP and SBS
+      scl_pin: 8
+      freq_hz: 100000
+
+  display:
+    bus: mipi_dsi
+    driver: st7701s
+    # The panel is 480 wide and 800 high (portrait). `width` and `height` are the size of
+    # /dev/fb0 AFTER `rotation` quarter turns, as on the ST7789 boards: here 480x800
+    # portrait, the board held like a phone with the camera on top. bspgen refuses a pair
+    # that is not the panel size rotated.
+    # source: owner decision 2026-12-18 (portrait 480x800, camera up)
+    width: 480
+    # source: owner decision 2026-12-18 (portrait 480x800, camera up)
+    height: 800
+    # source: EPH DriverChip width=480
+    panel_width: 480
+    # source: EPH DriverChip height=800
+    panel_height: 800
+    # Clockwise quarter turns from the panel's scan to fb0. 0 = fb0 is what the panel scans,
+    # so there is no rotating copy (the DPI buffers are flipped on vsync). The touch controller maps through the same value.
+    # source: bench 2026-12-18, owner check (rotation 1 showed the pattern turned 90 degrees with the board held camera up, so 0 is upright)
+    rotation: 0
+    # source: UMP BOARD_P4_LCD_DSI_LANES, EPH comment "2-Lane DSI configuration"
+    lanes: 2
+    # source: EPH DriverChip lane_bit_rate=500Mbps; UMP verified on hardware (TMS says 750)
+    lane_rate_mbps: 500
+    # source: EPH DriverChip pclk_frequency=34MHz
+    dpi_clock_hz: 34000000
+    # source: EPH DriverChip hsync_pulse_width=12
+    hsync_pulse_width: 12
+    # source: EPH DriverChip hsync_back_porch=42
+    hsync_back_porch: 42
+    # source: EPH DriverChip hsync_front_porch=42
+    hsync_front_porch: 42
+    # source: EPH DriverChip vsync_pulse_width=2
+    vsync_pulse_width: 2
+    # source: EPH DriverChip vsync_back_porch=8
+    vsync_back_porch: 8
+    # source: EPH DriverChip vsync_front_porch=166
+    vsync_front_porch: 166
+    # source: SCH-3 / UMP: the DSI PHY is powered by the P4's internal LDO channel 3
+    phy_ldo_channel: 3
+    # source: SCH-3 / UMP: 2.5 V on the PHY rail
+    phy_ldo_mv: 2500
+    # source: EPH DriverChip reset_pin=5; UMP BOARD_P4_LCD_RST
+    rst_pin: 5
+    # source: SCH-3 net LCD_BL_EN drives the MP3202 EN pin (10k pull-down, active high)
+    bl_pin: 23
+    backlight:
+      mode: pwm
+
+  # Audio: an ES8311 codec on the I2S port, the NS4150 class-D amplifier behind it, and the
+  # analog mic wired to the codec's ADC (GBSP builds the mic through the ES8311, ALX traces
+  # "MIC1 -> ES8311 MIC1, no ES7210"; the `ES7210_SDOUT` label on GPIO48 is inherited). The
+  # kernel programs the codec behind /dev/dsp (ADR 049 addendum); capture is standard I2S RX on
+  # the speaker's own BCLK and WS. One source disagrees: kdmukai's board_config.h gives DIN 11
+  # and PA 53, but disables audio itself and says the pins "need a trace pass"; VEN3 puts
+  # PA_CTRL on GPIO11 and no audio net on GPIO53.
+  audio:
+    speaker:
+      type: i2s
+      chip: NS4150
+      # source: VEN3 net CODEC_I2S0_SCLK; GBSP bsp.h:73 BSP_I2S_SCLK; UMP board_p4_pins.h:113; ALX PIN_I2S_BCLK
+      bclk_pin: 12
+      # source: VEN3 net CODEC_I2S0_LRCK; GBSP bsp.h:75 BSP_I2S_LCLK; UMP board_p4_pins.h:116; ALX
+      ws_pin: 10
+      # source: VEN3 net CODEC_I2S0_DSDIN; GBSP bsp.h:76; UMP board_p4_pins.h:119; ALX
+      dout_pin: 9
+      # source: VEN3 net CODEC_I2S0_MCLK; GBSP bsp.h:74 BSP_I2S_MCLK; UMP board_p4_pins.h:110; ALX PIN_I2S_MCLK 13
+      mclk_pin: 13
+      # source: VEN3 chip pin 15, net PA_CTRL (NS4150 STD); GBSP bsp.h:78 BSP_POWER_AMP_IO, bsp.c:283-284 pa_reverted=false; UMP board_p4_pins.h:125 BOARD_P4_AMP_PA_EN; ALX active high, R19 10K pull-down
+      pa_pin: 11
+      pa_active: high
+    mic:
+      type: codec
+      chip: MSM381A3729H9CP
+      # source: VEN3 net ES7210_SDOUT (inherited label, the codec's ASDOUT); GBSP bsp.h:77 BSP_I2S_DSIN; UMP board_p4_pins.h:122; ALX
+      din_pin: 48
+    codec:
+      chip: es8311
+      i2c_id: 0
+      # source: bench 2026-12-19: ES8311 ACKs at 0x18 on i2c 0, register 0xFD reads 0x83; GBSP bsp.c:268 ES8311_CODEC_DEFAULT_ADDR; ALX I2C_ADDR_ES8311
+      addr: 0x18
+
+  # The WiFi and BLE radio is an ESP32-C6 on the P4's SDMMC slot 1, driven through ESP-Hosted
+  # (the P4 has no radio of its own, so `wifi: true` is refused here). BLE is not driven.
+  # GPIO6 (C6_IO2) and the C6's UART boot lines on JP1 belong to that link: never declared by
+  # another block (bspgen refuses it).
+  wifi:
+    # source: UMP board_p4_pins.h:83-103; ESPHome esp32_hosted (agillis jc4880p443.yaml:45-54); alexex1993 board-hardware.md 2.1/2.2/15
+    transport: esp_hosted_sdio
+    # source: ESPHome esp32_hosted variant ESP32C6 (agillis jc4880p443.yaml:45-54); alexex1993 board-hardware.md 2.1
+    companion: esp32c6
+    # source: UMP board_p4_pins.h:83-103 (SDIO slot 1); the TF socket is slot 0 (sd_card above)
+    slot: 1
+    # source: alexex1993 board-hardware.md 2.2 (4-bit); UMP board_p4_pins.h:83-103 (D0-D3)
+    width: 4
+    # source: UMP board_p4_pins.h:83-103; alexex1993 template board_pins.h:97-105; ESPHome clk_pin 18
+    clk_pin: 18
+    # source: UMP board_p4_pins.h:83-103; alexex1993 template board_pins.h:97-105; ESPHome cmd_pin 19
+    cmd_pin: 19
+    # source: UMP board_p4_pins.h:83-103; alexex1993 template board_pins.h:97-105; ESPHome d0_pin 14
+    d0_pin: 14
+    # source: UMP board_p4_pins.h:83-103; alexex1993 template board_pins.h:97-105; ESPHome d1_pin 15
+    d1_pin: 15
+    # source: UMP board_p4_pins.h:83-103; alexex1993 template board_pins.h:97-105; ESPHome d2_pin 16
+    d2_pin: 16
+    # source: UMP board_p4_pins.h:83-103; alexex1993 template board_pins.h:97-105; ESPHome d3_pin 17
+    d3_pin: 17
+    # source: UMP board_p4_pins.h C6_CHIP_PU; ESPHome reset_pin 54; alexex1993 board-hardware.md 2.1 (R81 10k pull-up)
+    reset_pin: 54
+    # source: alexex1993 board-hardware.md 2.1 / kaber420 jc4880p443_hardware_verified.md:36-39 (C6_CHIP_PU is the C6's EN, active high)
+    reset_active_high: true
+    # source: esp_hosted default for the P4 host; dated bench: 40000 kHz first, drop to 20000 on CRC errors (2026-12-19)
+    freq_khz: 40000
+
+  # Left undeclared, for the next slices (see docs in ROADMAP Phase 28):
+  #   touch      GT911 on i2c 0; RST/INT disputed between sources (22/21 vs 3/none)
+  #   ble        the ESP32-C6's Bluetooth over the same link: DuneOS has no BLE stack
+  #   battery    IP5306 + divider on GPIO53 (ADC2 ch4, ratio 1.68: needs a num/den pair)
+  #   usb otg    P4 HS controller on the second USB-C
+  #   buttons    BOOT = GPIO35, a strapping pin: no recovery_pin is possible
+  #   camera     MIPI-CSI OV02C10
+
+  # The ESP32-C6 is the one companion chip: DuneOS ships its esp_hosted slave firmware
+  # (firmware/catalogue.yaml) and offers its update through /dev/companion0 and `fwupd`.
+  companions:
+    # source: SPEC-port-p4-10 Scope 1; the C6 of the wifi block above
+    - id: c6
+      # source: ESPHome esp32_hosted variant ESP32C6 (agillis jc4880p443.yaml:45-54); alexex1993 board-hardware.md 2.1
+      chip: esp32c6
+      # source: UMP board_p4_pins.h:83-103; the C6 is the board's WiFi and BLE radio
+      role: radio
+      # source: SPEC-port-p4-10 Scope 1; the link is the wifi block's ESP-Hosted SDIO slot 1
+      transport: wifi
+      # source: esp_hosted 2.11.7 host_performs_slave_ota (esp_hosted_slave_ota_begin/write/end/activate)
+      update: esp_hosted_ota
+      # source: firmware/catalogue.yaml image built from espressif/esp_hosted 2.11.7 slave, SDIO, esp32c6
+      image: esp_hosted_slave_c6_sdio
+      # source: firmware/catalogue.yaml; equal to the host pin in platform/esp_idf/duneos_hosted/idf_component.yml
+      version: 2.11.7

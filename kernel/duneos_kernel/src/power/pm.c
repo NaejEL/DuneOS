@@ -99,7 +99,7 @@ void duneos_pm_status(pm_status_t *out)
     out->display_count = pm_lock_count(&s_lock, PM_LOCK_DISPLAY);
     out->holder_count  = pm_lock_report(&s_lock, out->holder, PM_HOLDERS_REPORT);
     osal_mutex_unlock(s_mutex);
-    out->screen_off = screen_power_is_off() ? 1u : 0u;
+    out->screen_off = screen_power_query_off() ? 1u : 0u;
 #ifdef DUNEOS_POWER_WAKE_PIN
     out->wake_pin        = DUNEOS_POWER_WAKE_PIN;
     out->wake_active_low = DUNEOS_POWER_WAKE_ACTIVE_LOW;

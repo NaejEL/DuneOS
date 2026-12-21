@@ -18,9 +18,10 @@ Direct CLI commands:
     dbt screenshot              Capture the board's screen as a PNG (--app NAME)
     dbt qemu                    Boot under QEMU and assert boot + .dap load
     dbt test                    Run the test gates (see docs/testing.md)
-    dbt posix                   Regenerate the POSIX conformance page (--check, --probe)
+    dbt posix                   Regenerate the POSIX conformance page (--check, --probe, --record)
     dbt libc-layout             Compare the app libc and the kernel libc layouts (--probe)
     dbt port-inventory          List every port touchpoint (--check: gate the doc)
+    dbt companion               build / list / update the firmware of a companion chip
     dbt clean / cleanall        Remove build artefacts
 """
 
@@ -35,19 +36,46 @@ from .toolchain import get_board_plugin
 from .builder import build_single, clean_single, run
 from .elfinfo import section_footprint
 from .deploy import deploy_single
+from . import board_record, requires
 from .sdtarget import DeployError, add_target_args, finish_target, open_target
 from .setup import cmd_setup
 from .board_reset import cmd_reboot
+from . import shell as shell_cmds
 from .screenshot import cmd_screenshot, DEFAULT_DELAY_S
 from .kernel import cmd_flash_kernel
 from .bspgen import cmd_bspgen
 from .qemu import (cmd_qemu, DEFAULT_TIMEOUT_S as DEFAULT_QEMU_TIMEOUT_S,
                    PAYLOADS as QEMU_PAYLOADS)
 from .img import cmd_img_convert, cmd_img_splash
+from .irlibrary import cmd_ir_library_fetch
 from .testing import cmd_test
 from .release import cmd_release
 from .libclayout import cmd_libc_layout
 from .posix_inventory import cmd_posix
+
+
+def _add_board_selection(parser) -> None:
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument(
+        "--port", help="Serial port of the board (overrides .duneos_port)")
+    group.add_argument(
+        "--usb", metavar="PATH",
+        help="USB port the board is plugged into (for example 3-2): the one "
+             "stable selector between two attached DuneOS boards")
+
+
+def _add_shell_port_args(parser) -> None:
+    _add_board_selection(parser)
+    parser.add_argument(
+        "--prompt-timeout", type=float, default=shell_cmds.DEFAULT_PROMPT_S,
+        help="Seconds to wait for the shell prompt before sending "
+             f"(default {shell_cmds.DEFAULT_PROMPT_S:g})")
+
+
+def _add_no_reset_arg(parser) -> None:
+    parser.add_argument(
+        "--no-reset", action="store_true",
+        help="Do not pulse EN (DTR/RTS) before the session on a USB-UART bridge board")
 
 
 def _print_skipped(skip_list) -> None:
@@ -174,6 +202,13 @@ def cmd_deploy(args) -> None:
     elf = app_dir / APP_BUILD_DIR / APP_ELF_NAME
     if not elf.exists():
         sys.exit("ERROR: app.elf not found — run 'dbt build' first")
+
+    active = requires.active_board(DUNEOS_ROOT)
+    if active:
+        found = board_record.mismatches([(app_dir.name, app_dir)], active)
+        if found:
+            sys.exit(board_record.refusal(found, active,
+                                          f"dbt build, from {app_dir}"))
 
     target = open_target(args, auto=True, must_exist=False)
     try:
@@ -489,10 +524,17 @@ def sd_init_yaml_text(name: str, profile: dict) -> str:
 def cmd_system_deploy(args) -> None:
     """Build (if needed) and deploy the profile.apps_sd onto an SD mount."""
     import tempfile
-    from .system import resolve_profile, _app_map, copy_tree_to_card
+    from .system import resolve_profile, _app_map, copy_tree_to_card, sweep_stale_data
     from .flashimg import stage_sd_tree
     name, profile = resolve_profile(getattr(args, "profile", None))
     target = open_target(args, auto=True)
+    app_map = _app_map()
+    found = board_record.mismatches(
+        [(n, app_map[n]) for n in profile.get("apps_sd", []) if n in app_map],
+        profile["board"])
+    if found:
+        sys.exit(board_record.refusal(
+            found, profile["board"], f"dbt system build --profile {name}"))
 
     def abort(msg: str) -> None:
         # Record what was already sent, so a rerun resends only the rest.
@@ -502,16 +544,17 @@ def cmd_system_deploy(args) -> None:
             pass
         sys.exit(f"ERROR: {msg}")
 
-    app_map = _app_map()
     targets = profile.get("apps_sd", [])
     print(f"Deploying {len(targets)} app(s) from profile '{name}' → {target.describe()}\n")
     counts = {"ok": 0, "fail": 0}
+    not_deployed: set[str] = set()
 
     def stage_apps(stage: Path) -> None:
         for app_name in targets:
             if app_name not in app_map:
                 print(f"  ✗ '{app_name}' missing — skipping")
                 counts["fail"] += 1
+                not_deployed.add(app_name)
                 continue
             app_dir = app_map[app_name]
             if deploy_single(app_dir, stage, _is_bin_app(app_dir),
@@ -519,6 +562,7 @@ def cmd_system_deploy(args) -> None:
                 counts["ok"] += 1
             else:
                 counts["fail"] += 1
+                not_deployed.add(app_name)
 
     # The tree is built on the PC (icons rendered, PNGs converted there) and
     # copied as it is: flash keeps no image beyond the generic application icon,
@@ -529,6 +573,11 @@ def cmd_system_deploy(args) -> None:
         n_assets = stage_sd_tree(profile, stage, stage_apps)
         print(f"  {n_assets} asset(s) staged for {target.display('share/icons')} and /etc")
         failure = copy_tree_to_card(stage, target)
+        if not failure:
+            try:
+                sweep_stale_data(stage, target, profile, skip=not_deployed)
+            except DeployError as exc:
+                failure = str(exc)
     if failure:
         abort(failure)
     n_ok, n_fail = counts["ok"], counts["fail"]
@@ -550,6 +599,35 @@ def cmd_system_deploy(args) -> None:
 
     print(f"\n{n_ok}/{len(targets)} deployed" + (f"  {n_fail} FAILED" if n_fail else ""))
     sys.exit(1 if n_fail or send_failed else 0)
+
+
+def cmd_companion(args) -> None:
+    from . import companion
+    sys.exit(companion.cmd_companion(args))
+
+
+def _deps_entries(deps) -> list[dict]:
+    path = DUNEOS_ROOT / deps.MANIFEST_PATH
+    if not path.is_file():
+        sys.exit(f"ERROR: {deps.MANIFEST_PATH} is missing")
+    return deps.parse_manifest(path.read_text(encoding="utf-8"))
+
+
+def cmd_deps(args) -> None:
+    from . import deps
+    entries = _deps_entries(deps)
+    if getattr(args, "deps_cmd", None) == "report":
+        sys.exit(deps.run_report(DUNEOS_ROOT, args.board, args.idf))
+    if not args.check:
+        sys.exit("ERROR: dbt deps needs --check or the `report` subcommand")
+    sys.exit(deps.run_check(entries, args.idf, DUNEOS_ROOT))
+
+
+def cmd_ram_ledger(args) -> None:
+    from . import netledger
+    if args.ledger_cmd == "table":
+        sys.exit(netledger.run_table())
+    sys.exit(netledger.run_static(args.board, check=args.check))
 
 
 def cmd_port_inventory(args) -> None:
@@ -675,6 +753,11 @@ def main(argv=None) -> None:
         "--no-psram-exec", dest="no_psram_exec", action="store_true",
         help="PSRAM-EXEC-01 A/B build: app code back in the IRAM exec pool on a "
              "board whose board.yaml sets psram_app_exec (build-<board>.no-psram-exec/)")
+    p_flash_kernel.add_argument(
+        "--net-tune", dest="net_tune", metavar="VARIANT", default=None,
+        help="NET-RAM-01 variant build in build-<board>.net-<VARIANT>/: `probe` (lwIP and memp "
+             "statistics) or a tests/board/net_tune/<VARIANT>.defaults knob set; the default "
+             "build directory and sdkconfig are untouched")
     p_flash_kernel.set_defaults(func=cmd_flash_kernel)
 
     p_flash_sd = flash_sub.add_parser(
@@ -689,9 +772,60 @@ def main(argv=None) -> None:
     p_reboot.add_argument(
         "--download", action="store_true",
         help="Reboot into ROM download mode so it can be flashed")
+    _add_board_selection(p_reboot)
     p_reboot.add_argument(
-        "--port", help="Serial port of the board (overrides .duneos_port)")
+        "--wait-prompt", action="store_true",
+        help="After a plain reboot, wait until the shell prompt answers again "
+             "(exit 124 when it does not)")
     p_reboot.set_defaults(func=cmd_reboot)
+
+    # --- shell ---
+    p_shell = sub.add_parser(
+        "shell", help="Drive a running board's serial shell without a person")
+    shell_sub = p_shell.add_subparsers(dest="shell_command", required=True)
+
+    p_srun = shell_sub.add_parser(
+        "run", help="Run one command on the board, print its output, exit with its status")
+    p_srun.add_argument("command", help="One shell line (no newline)")
+    p_srun.add_argument("--timeout", type=float, default=shell_cmds.DEFAULT_TIMEOUT_S,
+                        help="Seconds before Ctrl-C and exit 124 "
+                             f"(default {shell_cmds.DEFAULT_TIMEOUT_S:g})")
+    p_srun.add_argument("--interrupt-after", type=float, default=None, metavar="S",
+                        help="Send Ctrl-C after S seconds, then report the status "
+                             "the shell gives")
+    _add_shell_port_args(p_srun)
+    _add_no_reset_arg(p_srun)
+    p_srun.set_defaults(func=shell_cmds.cmd_run)
+
+    p_swait = shell_sub.add_parser("wait", help="Block until the shell prompt answers")
+    p_swait.add_argument("--timeout", type=float, default=shell_cmds.DEFAULT_PROMPT_S,
+                         help="Seconds to wait for the port and the prompt "
+                              f"(default {shell_cmds.DEFAULT_PROMPT_S:g})")
+    _add_board_selection(p_swait)
+    p_swait.set_defaults(func=shell_cmds.cmd_wait)
+
+    p_sklog = shell_sub.add_parser("klog", help="Print the board's klog dump")
+    p_sklog.add_argument("--this-boot", action="store_true",
+                         help="Only the lines after the last 'ring kept from "
+                              "previous boot' marker")
+    p_sklog.add_argument("--out", metavar="FILE",
+                         help="Write the text to FILE instead of stdout")
+    p_sklog.add_argument("--timeout", type=float, default=shell_cmds.DEFAULT_TIMEOUT_S)
+    _add_shell_port_args(p_sklog)
+    p_sklog.set_defaults(func=shell_cmds.cmd_klog)
+
+    p_sscript = shell_sub.add_parser(
+        "script", help="Run a checked-in board-run script (tests/board/*.yaml)")
+    p_sscript.add_argument("file", help="Script file")
+    p_sscript.add_argument("--check", action="store_true",
+                           help="Validate the script only; no port is opened")
+    p_sscript.add_argument("--log", metavar="FILE",
+                           help="Write the full transcript to FILE (saved klogs go next to it)")
+    p_sscript.add_argument("--fail-fast", action="store_true",
+                           help="Stop at the first failed step")
+    _add_shell_port_args(p_sscript)
+    _add_no_reset_arg(p_sscript)
+    p_sscript.set_defaults(func=shell_cmds.cmd_script)
 
     # --- screenshot ---
     p_shot = sub.add_parser(
@@ -816,6 +950,15 @@ def main(argv=None) -> None:
     p_posix.add_argument("--probe", action="store_true",
                          help="Rebuild tools/dbt/posix_probe.json first (needs "
                               "xtensa-esp32s3-elf-gcc)")
+    p_posix.add_argument("--record", default=None, metavar="TRANSCRIPT",
+                         help="Record the suite transcript of `dbt shell script "
+                              "tests/board/posix-suite.yaml --log` into the results file")
+    p_posix.add_argument("--board", default=None,
+                         help="Board the transcript was taken on (with --record)")
+    p_posix.add_argument("--results", default=None, metavar="PATH",
+                         help="Results file (default: tools/dbt/posix_results.json)")
+    p_posix.add_argument("--kernel", default=None, metavar="COMMIT",
+                         help="Kernel commit to store with the run; never shown on the page")
     p_posix.add_argument("--out", default=None, metavar="PATH",
                          help="Page to write or check (default: docs/dev/posix-conformance.md)")
     p_posix.set_defaults(func=cmd_posix)
@@ -839,6 +982,55 @@ def main(argv=None) -> None:
                             help="Exit non-zero when project/port-inventory.md "
                                  "and the scan disagree")
     p_port_inv.set_defaults(func=cmd_port_inventory)
+
+    # --- deps (ADR 078) ---
+    p_deps = sub.add_parser(
+        "deps", help="Third-party dependency manifest: --check, or `report --board B`")
+    p_deps.add_argument("--check", action="store_true",
+                        help="Exit non-zero when the manifest and the SDK tree disagree")
+    p_deps.add_argument("--idf", default=None, help="SDK tree (default: the one dbt setup recorded)")
+    deps_sub = p_deps.add_subparsers(dest="deps_cmd")
+    p_deps_report = deps_sub.add_parser(
+        "report", help="Blob imports and per-archive static sizes from a board's linker map")
+    p_deps_report.add_argument("--board", required=True)
+    p_deps_report.add_argument("--idf", default=argparse.SUPPRESS, help="SDK tree (default: the one dbt setup recorded)")
+    p_deps.set_defaults(func=cmd_deps)
+
+    # --- ram-ledger (NET-RAM-01) ---
+    p_ledger = sub.add_parser(
+        "ram-ledger", help="Network RAM ledger: static cost from a board's linker map, and the table")
+    ledger_sub = p_ledger.add_subparsers(dest="ledger_cmd", required=True)
+    p_ledger_static = ledger_sub.add_parser(
+        "static", help="Attribute build-<board>/duneos.map to the network components")
+    p_ledger_static.add_argument("--board", required=True)
+    p_ledger_static.add_argument("--check", action="store_true",
+                                 help="Exit non-zero when a component exceeds network.static by "
+                                      "more than the tolerance, a blob input is unattributed, or "
+                                      "the board has no record")
+    ledger_sub.add_parser(
+        "table", help="Print the ledger table from the tracked ram_budget.yaml files")
+    p_ledger.set_defaults(func=cmd_ram_ledger)
+
+    # --- companion (PORT-P4-10) ---
+    p_comp = sub.add_parser(
+        "companion", help="Build, list and update the firmware of a companion chip")
+    comp_sub = p_comp.add_subparsers(dest="companion_cmd", required=True)
+    p_cbuild = comp_sub.add_parser(
+        "build", help="Build a catalogue image from its recipe (firmware/catalogue.yaml)")
+    p_cbuild.add_argument("id", help="Catalogue image id, e.g. esp_hosted_slave_c6_sdio")
+    p_clist = comp_sub.add_parser(
+        "list", help="Show each companion's running and pinned version (through fwupd)")
+    _add_shell_port_args(p_clist)
+    p_cupd = comp_sub.add_parser(
+        "update", help="Update a companion on the attached board (typed confirmation)")
+    p_cupd.add_argument("id", help="Companion id on the board, e.g. c6")
+    p_cupd.add_argument("--dry-run", action="store_true",
+                        help="Check and describe the update, send nothing")
+    p_cupd.add_argument("--force", action="store_true",
+                        help="Allow a downgrade or a chip with no way back (needs --reason)")
+    p_cupd.add_argument("--reason", help="Why a forced update is taken; it is logged")
+    _add_shell_port_args(p_cupd)
+    p_comp.set_defaults(func=cmd_companion)
 
     # --- system <verb> (Phase 25 — declarative image recipes) ---
     p_system = sub.add_parser(
@@ -919,6 +1111,32 @@ def main(argv=None) -> None:
     p_release.set_defaults(func=cmd_release)
 
     # --- img <verb> (Phase 25.5 — image asset converter) ---
+    p_ir = sub.add_parser("ir", help="Infrared helpers")
+    ir_sub = p_ir.add_subparsers(dest="ir_cmd", required=True)
+    p_ir_lib = ir_sub.add_parser("library", help="Flipper infrared libraries for the SD card")
+    ir_lib_sub = p_ir_lib.add_subparsers(dest="ir_lib_cmd", required=True)
+    p_ir_fetch = ir_lib_sub.add_parser(
+        "fetch",
+        help="Download Flipper-IRDB (CC0) onto the SD card; never part of a release image",
+    )
+    p_ir_fetch.add_argument(
+        "--ref", default=None, metavar="R",
+        help="Flipper-IRDB commit or branch (default: the commit pinned in "
+             "tools/dbt/ir_library.yaml, whose archive digest is checked)")
+    p_ir_fetch.add_argument(
+        "--with-flipper-universal", action="store_true",
+        help="Also fetch Flipper's universal remote files (GPL-3.0) for the "
+             "Universal Remotes menu")
+    sd_group = p_ir_fetch.add_mutually_exclusive_group()
+    sd_group.add_argument("--sd", "--to", dest="to", metavar="TARGET", default=None,
+                          help="SD card directory (default: auto-detected)")
+    sd_group.add_argument("--mtp", nargs="?", const="", default=None,
+                          metavar="BUS:DEVNUM|SERIAL",
+                          help="Write the board over MTP (libmtp)")
+    p_ir_fetch.add_argument("--force", action="store_true",
+                            help="Send every file, ignoring the deploy manifest on the card")
+    p_ir_fetch.set_defaults(func=cmd_ir_library_fetch)
+
     p_img = sub.add_parser(
         "img",
         help="Image asset utilities (PNG/JPEG → .dr RGB565 raster)",

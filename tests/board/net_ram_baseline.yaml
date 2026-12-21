@@ -1,0 +1,143 @@
+# Network ledger baseline, one serial session per board (headless; no credential passes through it):
+#   python3 tools/dbt.py shell script tests/board/net_ram_baseline.yaml --usb /dev/ttyUSB0   # M5Stack Core
+#   python3 tools/dbt.py shell script tests/board/net_ram_baseline.yaml --usb 3-2            # CardPuter
+# The peer board runs tests/board/net_ram_peer.yaml and offers the open network `net-ram-peer`; this
+# board joins it for the station points with `iw join --temp`, which saves nothing and sends no secret.
+# This board's own access point is the open network `net-ram-test`.
+# Each `free` is read for INTERNAL free, largest and low-water, and for the network section the kernel
+# publishes (one line per step with its change, and the open and peak socket counts). Points:
+#   1 idle, no WiFi            2 station associated, idle     3 soft-AP up, no station
+#   4 station and AP together  5 AP with one station          6 everything stopped, back to point 1
+# Point 5 needs the peer's `net_ram_peer.yaml` to join `net-ram-test` inside the 60 s window.
+# The stop at the end releases the radio: the free after it is point 6, and the three cycles show the
+# bring-up and release come out even. Record the figures in boards/<board>/ram_budget.yaml with the
+# commit and the date.
+# On m5stack-core-netram this run is AC17 and re-derives the pre-flight (NET-RAM-03 AC5/Q7): replace the
+# proxy row `reclaim.wifi_preflight_watermark.derivation.measured.m5stack-core` of its ram_budget.yaml
+# with the first driver-init and lwIP-start rows of /tmp/state/netmem, then recompute BOTH thresholds from
+# the larger of the two boards: WIFI_INIT_MIN_FREE_INTERNAL = driver_init_first + lwip_start + 8192, and
+# WIFI_INIT_MIN_LARGEST_BLOCK = the largest single bring-up allocation of the probe build's region dump
+# + 4096. Change drv_wifi.c, the host test and rambudget.py to the same values.
+description: Idle, station, AP, station and AP, AP with one station, stop, and three more cycles, with `free` at each point.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 10
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: run -b wifi_daemon
+    status: 0
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: iw scan
+    status: 0
+    timeout: 30
+  - kind: run
+    command: iw join --temp net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: sleep
+    seconds: 15
+  - kind: run
+    command: iw status
+    status: 0
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: iw disconnect
+    status: 0
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: run -b ap_smoke net-ram-test --open
+    status: 0
+  - kind: sleep
+    seconds: 10
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: iw join --temp net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: sleep
+    seconds: 15
+  - kind: run
+    command: free
+    status: 0
+  - kind: sleep
+    seconds: 60
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: kill ap_smoke
+  - kind: run
+    command: stop wifi_daemon
+    status: 0
+  - kind: sleep
+    seconds: 10
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: rm -f /tmp/state/wifi
+    status: 0
+  - kind: run
+    command: rm -f /tmp/state/wifi_scan
+    status: 0
+  - kind: run
+    command: rm -f /tmp/state/wifi_survey
+    status: 0
+  - kind: run
+    command: rm -f /tmp/net_status
+    status: 0
+  - kind: run
+    command: free
+    status: 0
+  - kind: repeat
+    count: 3
+    steps:
+      - kind: run
+        command: run -b wifi_daemon
+        status: 0
+      - kind: sleep
+        seconds: 5
+      - kind: run
+        command: iw scan
+        status: 0
+        timeout: 30
+      - kind: run
+        command: iw join --temp net-ram-peer
+        status: 0
+        timeout: 60
+      - kind: sleep
+        seconds: 10
+      - kind: run
+        command: run -b ap_smoke net-ram-test --open
+        status: 0
+      - kind: sleep
+        seconds: 5
+      - kind: run
+        command: free
+        status: 0
+      - kind: run
+        command: kill ap_smoke
+      - kind: run
+        command: stop wifi_daemon
+        status: 0
+      - kind: sleep
+        seconds: 5
+      - kind: run
+        command: free
+        status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: net-ram-baseline-klog.txt

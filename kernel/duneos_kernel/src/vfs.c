@@ -11,12 +11,27 @@
 #include "duneos/vfs_fat.h"
 #include "duneos/vfs_lfs.h"
 #include "duneos/vfs_posix.h"
+#include "board_config.h"
+
+#ifndef DUNEOS_SD_SDMMC
+#define DUNEOS_SD_SDMMC 0
+#endif
+
 #include "driver/spi_master.h"
 #include "driver/gpio.h"
+#if DUNEOS_SD_SDMMC
+#include "driver/sdmmc_host.h"
+#include "sd_pwr_ctrl_by_on_chip_ldo.h"
+#else
 #include "driver/sdspi_host.h"
+#endif
 #include "sdmmc_cmd.h"
+#include "sd_protocol_defs.h"
+#include "esp_log.h"
 
-#include "board_config.h"
+#ifdef DUNEOS_DISPLAY_BUS_MIPI_DSI
+#define BOARD_INFO_WITH_DSI 1
+#endif
 #include "board_info.h"
 
 #include <fcntl.h>
@@ -300,6 +315,16 @@ static bool host_owns_medium_now(void)
     return s_host_owns_medium && s_host_owns_medium();
 }
 
+/* sdmmc_read_sectors follows every read with a status command and uses the answer
+ * only to explain a read that failed. After a read that succeeded it is a whole
+ * transaction (0.5 ms against about 2 ms for the read) whose answer is dropped, so
+ * it is answered here, for the task that just read, and never reaches the card.
+ * Skipping it loses nothing: in SPI mode a read error comes back in the command's
+ * R1 (sdspi_transaction.c, r1_response_to_err) or as a data error token or CRC
+ * mismatch (sdspi_host.c, start_command_read_blocks); each leaves err non-zero, and
+ * the shortcut is armed only for a read whose err is zero. */
+static volatile osal_task_t s_after_read_ok;
+
 /* Installed as the host's do_transaction, which the card copies at init: every
  * SD command of FatFS, an app's open/read/write and the USB MSC sector callbacks
  * (all go through card->host) is one bounded section, never a whole action.
@@ -310,6 +335,11 @@ static bool host_owns_medium_now(void)
  * already waiting when the host took over must not run its command. */
 static esp_err_t sd_transaction_guarded(int slot, sdmmc_command_t *cmd)
 {
+    if (cmd->opcode == MMC_SEND_STATUS && s_after_read_ok == osal_task_current()) {
+        s_after_read_ok = NULL;
+        cmd->response[0] = 0;
+        return ESP_OK;
+    }
     bool holder = s_sd_bus && s_sd_bus_owner == osal_task_current();
     if (s_sd_bus && !holder) {
         if (osal_sem_take(s_sd_bus, DUNEOS_LIVENESS_SD_XFER_MS) != 0)
@@ -326,8 +356,15 @@ static esp_err_t sd_transaction_guarded(int slot, sdmmc_command_t *cmd)
     }
 
     int live = duneos_liveness_guard_enter("sd/xfer", DUNEOS_LIVENESS_SD_XFER_MS);
+#if DUNEOS_SD_SDMMC
+    esp_err_t err = sdmmc_host_do_transaction(slot, cmd);
+#else
     esp_err_t err = sdspi_host_do_transaction(slot, cmd);
+#endif
     duneos_liveness_guard_leave(live);
+    s_after_read_ok = err == ESP_OK && (cmd->opcode == MMC_READ_BLOCK_SINGLE ||
+                                        cmd->opcode == MMC_READ_BLOCK_MULTIPLE)
+                          ? osal_task_current() : NULL;
 
     if (s_sd_bus && !holder) osal_sem_give(s_sd_bus);
     return err;
@@ -339,7 +376,9 @@ static uint8_t      s_sd_state = SDCTL_STATE_NO_CARD;
 /* The CSD and CID of a card that answered but did not mount, for `sd info`. */
 static uint64_t     s_unmountable_bytes;
 static char         s_unmountable_name[SDCTL_NAME_MAX];
+#if DUNEOS_SD_SDMMC == 0
 static bool         s_spi_bus_up;
+#endif
 static osal_mutex_t s_sd_mgmt;
 static osal_mutex_t s_ledger_mutex;
 
@@ -364,6 +403,9 @@ int duneos_vfs_mount_sd(void)
  * touched. The one place an sdmmc_host_t is built, so every card, mounted at boot,
  * remounted or formatted, issues its commands through sd_transaction_guarded. On a
  * failure the IDF helper has already released the sdspi device. */
+#if DUNEOS_SD_SDMMC == 0
+#define SD_HOST_DEFAULT() SDSPI_HOST_DEFAULT()
+
 static void sd_host_release(const sdmmc_host_t *host)
 {
     if (host->flags & SDMMC_HOST_FLAG_DEINIT_ARG)
@@ -371,24 +413,130 @@ static void sd_host_release(const sdmmc_host_t *host)
     else
         host->deinit();
 }
+#endif
+
+#if DUNEOS_SD_SDMMC
+#define DUNEOS_SD_POWER_UP_MS 10u
+#define SD_HOST_DEFAULT() SDMMC_HOST_DEFAULT()
+
+static bool                 s_sdmmc_host_up;
+static bool                 s_sdmmc_up;
+static bool                 s_sdmmc_slot_used;
+static bool                 s_sd_no_card;
+static sd_pwr_ctrl_handle_t s_sd_pwr;
+
+/* Once, and never undone (ADR 055 addendum): the card's VDD is the on-chip LDO
+ * channel itself, and the controller's slot 1 belongs to the WiFi companion later,
+ * so an eject, a remount or a format leaves the LDO, the controller and the slot
+ * alone and only forgets the card. */
+static esp_err_t sd_sdmmc_host_ensure(void)
+{
+    if (s_sdmmc_up) return ESP_OK;
+
+    esp_err_t err;
+#ifdef DUNEOS_SD_LDO_CHAN
+    if (!s_sd_pwr) {
+        sd_pwr_ctrl_ldo_config_t ldo = { .ldo_chan_id = DUNEOS_SD_LDO_CHAN };
+        err = sd_pwr_ctrl_new_on_chip_ldo(&ldo, &s_sd_pwr);
+        if (err != ESP_OK) {
+            klog_e(TAG, "SD LDO channel %d failed: %s", DUNEOS_SD_LDO_CHAN,
+                   esp_err_to_name(err));
+            return err;
+        }
+        /* The card is not powered before the channel is: let VDD settle. */
+        osal_delay_ms(DUNEOS_SD_POWER_UP_MS);
+    }
+#endif
+
+    if (!s_sdmmc_host_up) {
+        err = sdmmc_host_init();
+        if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
+            klog_e(TAG, "SDMMC host init failed: %s", esp_err_to_name(err));
+            return err;
+        }
+        s_sdmmc_host_up = true;
+    }
+
+    sdmmc_slot_config_t slot = SDMMC_SLOT_CONFIG_DEFAULT();
+    slot.width = DUNEOS_SD_BUS_WIDTH;
+    slot.clk = DUNEOS_SD_CLK_PIN;
+    slot.cmd = DUNEOS_SD_CMD_PIN;
+    slot.d0 = DUNEOS_SD_D0_PIN;
+#if DUNEOS_SD_BUS_WIDTH == 4
+    slot.d1 = DUNEOS_SD_D1_PIN;
+    slot.d2 = DUNEOS_SD_D2_PIN;
+    slot.d3 = DUNEOS_SD_D3_PIN;
+#endif
+#if DUNEOS_SD_CD_PIN >= 0
+    slot.cd = DUNEOS_SD_CD_PIN;
+#endif
+    err = sdmmc_host_init_slot(DUNEOS_SD_SDMMC_SLOT, &slot);
+    if (err != ESP_OK) {
+        klog_e(TAG, "SDMMC slot init failed: %s", esp_err_to_name(err));
+        return err;
+    }
+    s_sdmmc_up = true;
+    return ESP_OK;
+}
+
+/* The mount, format and remount paths ask for "the bus"; on an SDMMC board that is
+ * the controller, its slot and the LDO. */
+static esp_err_t sd_spi_bus_ensure(void)
+{
+    return sd_sdmmc_host_ensure();
+}
+#endif
 
 static esp_err_t sd_card_bring_up(sdmmc_card_t **out)
 {
-    sdmmc_host_t host = SDSPI_HOST_DEFAULT();
+    sdmmc_host_t host = SD_HOST_DEFAULT();
+#if DUNEOS_SD_SDMMC
+    host.flags = SDMMC_HOST_FLAG_1BIT | SDMMC_HOST_FLAG_DEINIT_ARG;
+#if DUNEOS_SD_BUS_WIDTH == 4
+    host.flags |= SDMMC_HOST_FLAG_4BIT;
+#endif
+    host.slot = DUNEOS_SD_SDMMC_SLOT;
+    host.pwr_ctrl_handle = s_sd_pwr;
+#endif
+#if DUNEOS_SD_SDMMC == 0
     host.slot = DUNEOS_SD_SPI_HOST;
+#endif
+    host.max_freq_khz = DUNEOS_SD_FREQ_KHZ;
     host.do_transaction = sd_transaction_guarded;
     host.command_timeout_ms = DUNEOS_SD_CMD_TIMEOUT_MS;
 
+#if DUNEOS_SD_SDMMC == 0
     sdspi_device_config_t slot_cfg = SDSPI_DEVICE_CONFIG_DEFAULT();
     slot_cfg.gpio_cs = DUNEOS_SD_CS_PIN;
     slot_cfg.host_id = DUNEOS_SD_SPI_HOST;
 #if DUNEOS_SD_CD_PIN >= 0
     slot_cfg.gpio_cd = DUNEOS_SD_CD_PIN;
 #endif
+#endif
 
     sdmmc_card_t *card = malloc(sizeof *card);
     if (!card) return ESP_ERR_NO_MEM;
 
+#if DUNEOS_SD_SDMMC
+    esp_err_t err;
+    /* A slot that ran a card is rebuilt, not reset: set_card_clk on it before the
+     * first transaction asserts in the driver, and after it the data path stays
+     * wedged (send_scr 0xffffffff, then idle-state timeouts) whatever width and
+     * clock are put back. The LDO stays up. */
+    if (s_sdmmc_slot_used) {
+        err = sdmmc_host_deinit_slot(DUNEOS_SD_SDMMC_SLOT);
+        if (err != ESP_OK)
+            klog_w(TAG, "SDMMC slot release failed: %s", esp_err_to_name(err));
+        s_sdmmc_up = false;
+        s_sdmmc_host_up = false;
+    }
+    err = sd_sdmmc_host_ensure();
+    if (err != ESP_OK) {
+        free(card);
+        return err;
+    }
+#endif
+#if DUNEOS_SD_SDMMC == 0
     esp_err_t err = host.init();
     if (err != ESP_OK) {
         klog_e(TAG, "SD host init failed: %s", esp_err_to_name(err));
@@ -407,10 +555,28 @@ static esp_err_t sd_card_bring_up(sdmmc_card_t **out)
     /* The device handle replaces the slot number from here on, and the card keeps
      * a copy of the host it was initialised with. */
     host.slot = handle;
+#endif
+#if DUNEOS_SD_SDMMC
+    /* A board with no card-detect line learns "no card" from CMD0/CMD8 timing out;
+     * the driver logs that as three errors, which reads as a fault at every boot. */
+    esp_log_level_t common_level = esp_log_level_get("sdmmc_common");
+    esp_log_level_set("sdmmc_common", ESP_LOG_NONE);
     err = sdmmc_card_init(&host, card);
+    esp_log_level_set("sdmmc_common", common_level);
+    s_sdmmc_slot_used = true;
+    s_sd_no_card = (err == ESP_ERR_TIMEOUT);
+    if (s_sd_no_card) {
+        free(card);
+        return err;
+    }
+#else
+    err = sdmmc_card_init(&host, card);
+#endif
     if (err != ESP_OK) {
         klog_e(TAG, "sdmmc_card_init failed: %s", esp_err_to_name(err));
+#if DUNEOS_SD_SDMMC == 0
         sd_host_release(&host);
+#endif
         free(card);
         return err;
     }
@@ -421,7 +587,9 @@ static esp_err_t sd_card_bring_up(sdmmc_card_t **out)
 static void sd_card_release(sdmmc_card_t *card)
 {
     if (!card) return;
+#if DUNEOS_SD_SDMMC == 0
     sd_host_release(&card->host);
+#endif
     free(card);
 }
 
@@ -455,11 +623,21 @@ static void sd_adopt_card(sdmmc_card_t *card)
     s_sd_mounted = true;
     s_sd_state   = SDCTL_STATE_MOUNTED;
     register_mount(SD_MOUNT_POINT);
+#if DUNEOS_SD_SDMMC
+    klog_i(TAG, "SD mounted at %s — %s %.1f GB, %d-bit, %d kHz",
+           SD_MOUNT_POINT,
+           s_card->cid.name,
+           (double)((uint64_t)s_card->csd.capacity * s_card->csd.sector_size)
+               / (1024.0 * 1024.0 * 1024.0),
+           1 << s_card->log_bus_width,
+           s_card->real_freq_khz);
+#else
     klog_i(TAG, "SD mounted at %s — %s %.1f GB",
            SD_MOUNT_POINT,
            s_card->cid.name,
            (double)((uint64_t)s_card->csd.capacity * s_card->csd.sector_size)
                / (1024.0 * 1024.0 * 1024.0));
+#endif
 }
 
 /* A volume that would not mount is -EIO to the callers, as it always was; the
@@ -475,6 +653,9 @@ static int sd_mount_card(bool boot)
     esp_err_t err = sd_card_bring_up(&card);
     if (err != ESP_OK) {
         s_sd_state = sd_admin_state_after_mount(SD_MOUNT_NO_CARD, boot, s_sd_state);
+#if DUNEOS_SD_SDMMC
+        if (s_sd_no_card) return duneos_esp_err_to_errno(err);
+#endif
         klog_e(TAG, "SD mount failed: %s", esp_err_to_name(err));
         return duneos_esp_err_to_errno(err);
     }
@@ -533,6 +714,8 @@ static int sd_mount_sequence(bool boot)
     if (bus != ESP_OK) return duneos_esp_err_to_errno(bus);
 
     int err = sd_mount_card(boot);
+/* An SDMMC board has no SPI bus to give back: its host and LDO are never released. */
+#if DUNEOS_SD_SDMMC == 0
 #if !DUNEOS_SD_BUS_SHARED
     if (err != 0 && boot) {
         /* Only when this bus is ours alone. On a shared bus the SD mount owns
@@ -545,11 +728,13 @@ static int sd_mount_sequence(bool boot)
         s_spi_bus_up = false;
     }
 #endif
+#endif
     return err;
 }
 
 /* A failed boot mount on a bus that is ours alone gives it back, so a remount or a
  * format of an unmounted card must bring it up again before attaching the card. */
+#if DUNEOS_SD_SDMMC == 0
 static esp_err_t sd_spi_bus_ensure(void)
 {
     if (s_spi_bus_up) return ESP_OK;
@@ -571,6 +756,7 @@ static esp_err_t sd_spi_bus_ensure(void)
     s_spi_bus_up = true;
     return ESP_OK;
 }
+#endif
 
 /* ----- SETTINGS-05: eject, remount, format, info (ADR 055) ------------------
  * None of these frees the SPI bus: on the T-Embed the display and the CC1101 are
@@ -603,9 +789,23 @@ int duneos_vfs_sd_eject(void)
     return rc;
 }
 
+#if DUNEOS_SD_SDMMC
+bool duneos_vfs_sd_card_gone(void)
+{
+    osal_mutex_lock(s_sd_mgmt);
+    bool gone = s_sd_mounted && s_card && sdmmc_get_status(s_card) != ESP_OK;
+    osal_mutex_unlock(s_sd_mgmt);
+    return gone;
+}
+#endif
+
 int duneos_vfs_sd_remount(void)
 {
     osal_mutex_lock(s_sd_mgmt);
+#if DUNEOS_SD_SDMMC
+    if (s_sd_mounted && s_card && sdmmc_get_status(s_card) != ESP_OK)
+        sd_unmount_locked();
+#endif
     int rc = s_sd_mounted ? -EALREADY : sd_mount_sequence(false);
     osal_mutex_unlock(s_sd_mgmt);
     return rc;
@@ -840,6 +1040,12 @@ static const board_info_display_t k_info_display = {
 #ifdef CONFIG_DUNEOS_DRV_FB
     .fb         = true,
 #endif
+#ifdef DUNEOS_DISPLAY_BUS_MIPI_DSI
+    .spi_host   = BOARD_INFO_NO_SPI,
+    .rst        = DUNEOS_DISPLAY_RST_PIN,
+    .bl         = DUNEOS_DISPLAY_BL_PIN,
+    .rotation   = DUNEOS_DISPLAY_ROTATION,
+#else
     .spi_host   = (int)DUNEOS_DISPLAY_SPI_HOST,
     .mosi       = DUNEOS_DISPLAY_MOSI_PIN,
     .clk        = DUNEOS_DISPLAY_CLK_PIN,
@@ -854,6 +1060,7 @@ static const board_info_display_t k_info_display = {
     .col_offset = DUNEOS_DISPLAY_COL_OFFSET,
     .row_offset = DUNEOS_DISPLAY_ROW_OFFSET,
     .bus_shared = DUNEOS_DISPLAY_BUS_SHARED,
+#endif
 };
 #endif
 
@@ -940,8 +1147,14 @@ int duneos_vfs_init(void)
 #if DUNEOS_HAS_SD
     /* SD is secondary — failure is non-fatal (flash is sufficient) */
     err = duneos_vfs_mount_sd();
-    if (err != 0)
+    if (err != 0) {
+#if DUNEOS_SD_SDMMC
+        if (s_sd_no_card)
+            klog_i(TAG, "no SD card — running from root LittleFS only");
+        else
+#endif
         klog_w(TAG, "SD unavailable — running from root LittleFS only");
+    }
 #endif
 
     err = duneos_vfs_mount_tmp();
@@ -976,9 +1189,11 @@ int duneos_vfs_deinit(void)
     if (s_sd_mounted) {
         duneos_fat_unmount(s_fat);
         sd_card_release(s_card);
+#if DUNEOS_SD_SDMMC == 0
 #if !DUNEOS_SD_BUS_SHARED
         spi_bus_free(DUNEOS_SD_SPI_HOST);   /* see the mount path above */
         s_spi_bus_up = false;
+#endif
 #endif
         s_card       = NULL;
         s_sd_mounted = false;

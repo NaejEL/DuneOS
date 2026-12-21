@@ -1,8 +1,9 @@
 /*
  * sdk/ui — the system theme (SETTINGS-02): ui_icon_theme() resolves the `theme`
  * pref once, ui_create() starts on it, and ui_theme_save() persists a choice.
- * The shipped ui_themes.c is included here so each case can clear its process
- * state; the shipped ui.c is linked, with gfx and the pref calls stubbed.
+ * The palettes come from a theme file the test writes (theme_model.c, which
+ * compiles the shipped ui_themes.c, included here so each case can clear its
+ * process state); the shipped ui.c is linked, with gfx and the pref calls stubbed.
  */
 
 #include <errno.h>
@@ -13,7 +14,7 @@
 #include "duneos/ui.h"
 #include "tassert.h"
 
-#include "../../sdk/ui/ui_themes.c"
+#include "theme_model.c"
 
 static int  s_get_rc;
 static char s_get_value[64];
@@ -51,9 +52,13 @@ void gfx_rect(gfx_ctx_t *c, int x, int y, int w, int h, uint16_t col)
 void gfx_text(gfx_ctx_t *c, int x, int y, const char *s, uint16_t fg, uint16_t bg)
 { (void)c; (void)x; (void)y; (void)s; (void)fg; s_texts++; s_text_bg = bg; }
 
+void gfx_text_scaled(gfx_ctx_t *c, int x, int y, const char *s, uint16_t fg, uint16_t bg, int k)
+{ (void)k; gfx_text(c, x, y, s, fg, bg); }
+
 static void fresh(int get_rc, const char *value)
 {
     s_icon_theme = NULL;
+    theme_model_use_table();
     s_get_rc = get_rc;
     snprintf(s_get_value, sizeof s_get_value, "%s", value ? value : "");
     s_get_calls = 0;
@@ -62,12 +67,20 @@ static void fresh(int get_rc, const char *value)
     s_set_key[0] = s_set_value[0] = '\0';
 }
 
+static ui_theme_t palette_of(const char *name)
+{
+    ui_theme_def_t def;
+    CHECK_INT(ui_theme_def_find(name, &def), 0);
+    return ui_theme_from_def(&def);
+}
+
 static void test_a_known_pref_is_the_theme(void)
 {
-    for (int i = 0; i < UI_THEME_COUNT; i++) {
-        const char *name = ui_theme_def_at(i)->name;
-        fresh(0, name);
-        CHECK_STR(ui_icon_theme(), name);
+    for (int i = 0; i < ui_theme_count(); i++) {
+        ui_theme_def_t def;
+        CHECK_INT(ui_theme_def_at(i, &def), 0);
+        fresh(0, def.name);
+        CHECK_STR(ui_icon_theme(), def.name);
     }
 }
 
@@ -111,7 +124,7 @@ static void test_create_starts_on_the_system_theme(void)
     fresh(0, "nord-light");
     ui_t *ui = ui_create(g);
     CHECK(ui != NULL);
-    ui_theme_t want = ui_theme_from_def(ui_theme_def_find("nord-light"));
+    ui_theme_t want = palette_of("nord-light");
     const ui_theme_t *got = ui_theme(ui);
     CHECK_INT(got->bg, want.bg);
     CHECK_INT(got->fg, want.fg);
@@ -125,7 +138,7 @@ static void test_create_starts_on_the_system_theme(void)
     fresh(-ENOENT, "");
     ui = ui_create(g);
     CHECK(ui != NULL);
-    want = ui_theme_from_def(ui_theme_def_find("dune"));
+    want = palette_of("dune");
     CHECK_INT(ui_theme(ui)->bg, want.bg);
     CHECK_INT(ui_theme(ui)->fg, want.fg);
     CHECK_INT(ui_theme(ui)->accent, want.accent);
@@ -137,7 +150,7 @@ static void test_create_starts_on_the_system_theme(void)
 static void test_save(void)
 {
     fresh(-ENOENT, "");
-    CHECK_INT(ui_theme_save("no-such-theme"), -EINVAL);
+    CHECK_INT(ui_theme_save("no-such-theme"), -ENOENT);   /* a file without it */
     CHECK_INT(ui_theme_save(NULL), -EINVAL);
     CHECK_INT(s_set_calls, 0);
     CHECK_STR(ui_icon_theme(), "dune");
@@ -169,8 +182,10 @@ static uint16_t rgb565(uint32_t c)
 
 static void test_every_theme_carries_translucent_bar_roles(void)
 {
-    for (int i = 0; i < UI_THEME_COUNT; i++) {
-        const ui_theme_def_t *d = ui_theme_def_at(i);
+    for (int i = 0; i < ui_theme_count(); i++) {
+        ui_theme_def_t def;
+        CHECK_INT(ui_theme_def_at(i, &def), 0);
+        const ui_theme_def_t *d = &def;
         CHECK(d->bar_pct > 0 && d->bar_pct < 100);          /* translucent, never invisible */
         CHECK(d->bar != d->panel || d->bar == 0);           /* a role of its own */
         CHECK(abs(lum(d->bar) - lum(d->fg)) > 100);         /* the text reads on the bar */
@@ -282,6 +297,123 @@ static void test_bars_and_labels_follow_over_only_where_pixels_can_be_read(void)
     (void)s_text_bg;
 }
 
+/* ---- the theme file ------------------------------------------------------ */
+
+#define TWELFTH_NAME "test-twelfth"
+#define TWELFTH_BG   0x123456
+
+static uint8_t s_file[THEME_MODEL_IMAGE_MAX];
+
+static void test_the_file_lists_the_table_in_order_dune_first(void)
+{
+    fresh(-ENOENT, "");
+    CHECK_INT(ui_theme_count(), theme_model_table_count());
+    CHECK_INT(ui_theme_count(), 11);
+    ui_theme_def_t def;
+    CHECK_INT(ui_theme_def_at(0, &def), 0);
+    CHECK_STR(def.name, "dune");
+    CHECK_INT(ui_theme_def_at(ui_theme_count() - 1, &def), 0);
+    CHECK_STR(def.name, "catppuccin-light");
+    CHECK_INT(ui_theme_def_at(ui_theme_count(), &def), -ENOENT);
+    CHECK_INT(ui_theme_def_at(-1, &def), -ENOENT);
+    CHECK_INT(ui_theme_def_find("no-such-theme", &def), -ENOENT);
+    CHECK_INT(ui_theme_def_find(NULL, &def), -EINVAL);
+}
+
+static void test_a_twelfth_theme_in_the_file_reaches_the_app_unrebuilt(void)
+{
+    static int token;
+    ui_theme_def_t extra;
+    memset(&extra, 0, sizeof extra);
+    strcpy(extra.name, TWELFTH_NAME);
+    extra.bg = TWELFTH_BG;
+    extra.fg = 0xFFFFFF;
+    extra.bar_pct = 50;
+    theme_model_set(s_file, theme_model_image(s_file, sizeof s_file, UI_THEMES_VERSION, &extra));
+
+    s_icon_theme = NULL;
+    s_get_rc = 0;
+    snprintf(s_get_value, sizeof s_get_value, "%s", TWELFTH_NAME);
+    CHECK_INT(ui_theme_count(), 12);
+    CHECK_STR(ui_icon_theme(), TWELFTH_NAME);
+
+    ui_t *ui = ui_create((gfx_ctx_t *)&token);
+    CHECK(ui != NULL);
+    CHECK_INT(ui_theme(ui)->bg, rgb565(TWELFTH_BG));
+    ui_destroy(ui);
+}
+
+static void test_no_usable_file_leaves_the_defaults(void)
+{
+    static int token;
+    uint8_t wrong[THEME_MODEL_IMAGE_MAX];
+    const struct { const uint8_t *img; size_t len; } bad[] = {
+        { NULL, 0 },
+        { wrong, theme_model_image(wrong, sizeof wrong, UI_THEMES_VERSION + 1, NULL) },
+        { wrong, sizeof(ui_themes_header_t) - 1 },
+    };
+    for (unsigned i = 0; i < sizeof bad / sizeof bad[0]; i++) {
+        fresh(0, "nord-light");
+        theme_model_set(bad[i].img, bad[i].len);
+        CHECK_INT(ui_theme_count(), 0);
+        CHECK_STR(ui_icon_theme(), "dune");
+        ui_t *ui = ui_create((gfx_ctx_t *)&token);
+        CHECK(ui != NULL);
+        ui_theme_t def = ui_theme_default();
+        CHECK_INT(ui_theme(ui)->bg, def.bg);
+        CHECK_INT(ui_theme(ui)->accent, def.accent);
+        ui_destroy(ui);
+        CHECK_INT(ui_theme_save("dune"), -ENOENT);
+        CHECK_INT(s_set_calls, 0);
+        ui_theme_def_t d;
+        CHECK_INT(ui_theme_def_at(0, &d), -ENOENT);
+    }
+}
+
+static void test_a_file_with_another_magic_is_refused(void)
+{
+    uint8_t img[THEME_MODEL_IMAGE_MAX];
+    size_t n = theme_model_image(img, sizeof img, UI_THEMES_VERSION, NULL);
+    ui_themes_header_t hdr;
+    memcpy(&hdr, img, sizeof hdr);
+    hdr.magic ^= 1;
+    memcpy(img, &hdr, sizeof hdr);
+    fresh(0, "nord-light");
+    theme_model_set(img, n);
+    CHECK_INT(ui_theme_count(), 0);
+    CHECK_STR(ui_icon_theme(), "dune");
+}
+
+static void test_a_truncated_record_is_not_a_theme(void)
+{
+    uint8_t img[THEME_MODEL_IMAGE_MAX];
+    size_t n = theme_model_image(img, sizeof img, UI_THEMES_VERSION, NULL);
+    fresh(0, "nord-light");
+    theme_model_set(img, n - 1);
+    ui_theme_def_t def;
+    CHECK_INT(ui_theme_def_at(theme_model_table_count() - 1, &def), -EIO);
+    CHECK_INT(ui_theme_def_at(0, &def), 0);
+}
+
+static void test_the_theme_path_never_allocates(void)
+{
+    static int token;
+    ui_theme_def_t def;
+    fresh(0, "nord-light");
+    unsigned before = theme_model_mallocs();
+    (void)ui_theme_count();
+    CHECK_INT(ui_theme_def_at(3, &def), 0);
+    CHECK_INT(ui_theme_def_find("nord-dark", &def), 0);
+    (void)ui_icon_theme();
+    ui_icon_theme_set("dune");
+    CHECK_INT(ui_theme_save("nord-dark"), 0);
+    ui_t *ui = ui_create((gfx_ctx_t *)&token);   /* ui.c's own calloc is not the theme path's */
+    unsigned during_create = theme_model_mallocs() - before;
+    ui_destroy(ui);
+    CHECK_INT(during_create, 0);
+    CHECK(theme_model_opens() > 0);
+}
+
 int main(void)
 {
     test_every_theme_carries_translucent_bar_roles();
@@ -291,5 +423,11 @@ int main(void)
     test_the_pref_is_read_once();
     test_create_starts_on_the_system_theme();
     test_save();
+    test_the_file_lists_the_table_in_order_dune_first();
+    test_a_twelfth_theme_in_the_file_reaches_the_app_unrebuilt();
+    test_no_usable_file_leaves_the_defaults();
+    test_a_file_with_another_magic_is_refused();
+    test_a_truncated_record_is_not_a_theme();
+    test_the_theme_path_never_allocates();
     return t_report("test_ui_theme_pref");
 }

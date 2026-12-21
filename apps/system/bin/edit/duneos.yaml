@@ -1,0 +1,24 @@
+name: edit
+version: "0.1.0"
+required_abi_version: 1
+permissions: 869          # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB
+# The pool is the gap buffer (EDIT_BUF_CAP, 16 KiB) plus 4 KiB for the allocator's
+# headers, the gfx and ui contexts and the file read; tools/dbt/tests/test_edit_ram_ceiling.py
+# pins it to that sum. The same value on every board: one .dap, one limit.
+heap_size: 20480
+capabilities:
+  - display
+sources:
+  - $SDK/input/libinput.c
+  - $SDK/input/libinput_fd.c
+  - $SDK/display/gfx.c
+  - $SDK/ui/ui.c
+  - $SDK/ui/ui_themes.c
+  - $SDK/ui/ui_action_menu.c
+  - $SDK/ui/ui_action_menu_draw.c
+  - $SDK/ui/ui_text_entry.c
+  - $SDK/ui/ui_vkbd.c
+  - $SDK/ui/ui_vkbd_draw.c
+# A file is always named: the launcher has nothing to open it on.
+launchable: false
+description: "Minimalist text editor: edit <file>."

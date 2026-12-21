@@ -90,7 +90,9 @@ void game_cell(game_t *gm, int ox, int oy, int gx, int gy, int px, uint16_t colo
  * or gm->gfx to draw a single cell straight to the display (incremental update).
  * Drawing per-cell straight to a STREAM display is itself flicker-free: an 8x8
  * rect is one tiny atomic SPI write, so games that only touch a few cells per
- * tick (snake) need no canvas at all — just redraw the cells that changed. */
+ * tick (snake) need no canvas at all — just redraw the cells that changed.
+ * On a board with a kernel framebuffer (/dev/fb0) STREAM draws reach the panel
+ * only through gfx_region()/gfx_flush(): call one after drawing. */
 void game_cell_at(gfx_ctx_t *g, int ox, int oy, int gx, int gy, int px, uint16_t color);
 
 /* Centred "Game Over" style overlay (title + score line), then block until

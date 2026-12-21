@@ -112,7 +112,9 @@ owner fixed. All are static placements or lifetimes, so [ADR 003](003-allocation
 (allocation classes) is unchanged.
 
 1. **The klog ring lives in RTC SLOW memory** (`RTC_NOINIT_ATTR`, `CONFIG_DUNEOS_KLOG_RING_RTC`,
-   on by default for the ESP32-S3; other targets keep a 16 KiB DRAM ring behind the same code).
+   on by default for the ESP32-S3 and, since the M5Stack Core's RAM work, the plain ESP32; other targets
+   keep a 16 KiB DRAM ring behind the same code. The plain ESP32's RTC SLOW is the same 8 KiB, reachable by
+   both CPUs, and the link of the `m5stack-core` kernel leaves 284 B of it free, from its linker map).
    RTC SLOW is 8 KiB and already holds the liveness and TWDT records, so the ring shrinks from
    16384 B to 7680 B plus a 20 B header, and all of it leaves DRAM `.bss` (`_heap_start` drops by
    about 16 KB). The header (magic, layout version, capacity, a check word over those, and the
@@ -146,3 +148,8 @@ writers and the diff print `no`. The kernel is unchanged.
 
 Board figures and the supervisor resize are recorded in the PR and `ROADMAP.md` once the board
 run is done.
+
+
+## Addendum - exec placement on the plain ESP32
+
+The plain ESP32 has no linear data alias for the part of its internal RAM that only holds code, and it spent the executable pool in 8-bit RAM through the per-word D/IRAM alias, with a code-sized staging copy for every load. The pool is now the IRAM-only range from the end of the kernel's code to the D/IRAM alias, reserved from the heap by the HAL (`SOC_RESERVE_MEMORY_REGION`, `hal_exec_ram.c`: carved through the allocator it lost about 3 KB to its control block and bucket rounding), sized at boot to that range less a 512 B guard and capped by `CONFIG_DUNEOS_EXEC_POOL_KB` (128 on the ESP32); it is 68832 B on the M5 Core. The loader writes it with aligned 32-bit accesses only (`exec_write.c`, tested against a memory that aborts on any other access) and the staging copy is gone. When one app's code does not fit, an overflow range, sized to that app, is taken from the 8-bit heap for as long as the app lives (at most 12288 B across all the ranges), with one warning, and returned when its last block is freed. The pool is the IRAM-only range plus up to four overflow ranges and a block never straddles two, so a code image larger than the IRAM-only part's largest free extent must still fit the overflow bound. Placement is the pool's best fit across the ranges, so an app of 4096 B or more is sent to the overflow when placing it in the IRAM-only part would break the one whole extent a board keeps for its biggest app (`CONFIG_DUNEOS_EXEC_KEEP_BYTES`, `exec_keep_bytes` in `board.yaml`; 47216 on the M5 Core for `bala`). On the M5 Core `uart_shell`, `btn_gpio`, `battery_daemon` and `bala` fit together in the 68832 B pool, so the 8-bit heap holds no code at idle and `wifi_daemon` is the one resident that runs from the overflow. A board whose IRAM-only region is under 8 KiB plus the guard falls back to a D/IRAM pool. `duneos_meminfo_exec_split()` reports the IRAM-only part apart; `duneos_meminfo_t` is unchanged, so the ABI stays 16.

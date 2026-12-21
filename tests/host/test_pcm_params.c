@@ -7,11 +7,13 @@
  */
 
 #include "pcm_params.h"
+#include "pcm_codec.h"
 #include "duneos/soundcard.h"
 #include "tassert.h"
 
 #include <assert.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <stddef.h>
 
 static_assert((unsigned)SNDCTL_DSP_RESET    == 0x00005000u, "Linux SNDCTL_DSP_RESET");
@@ -158,8 +160,65 @@ static void test_dispatch_through_int(void)
     }
 }
 
+/* Codec boards (ADR 049 addendum): which access modes open. */
+static void test_access_modes(void)
+{
+    pcm_dir_t dir = PCM_DIR_CAPTURE;
+    CHECK_INT(pcm_open_dir(O_WRONLY, false, &dir), 0);
+    CHECK_INT(dir, PCM_DIR_PLAYBACK);
+    CHECK_INT(pcm_open_dir(O_WRONLY, true, &dir), 0);
+    CHECK_INT(dir, PCM_DIR_PLAYBACK);
+    CHECK_INT(pcm_open_dir(O_RDONLY, false, &dir), -EINVAL);
+    CHECK_INT(pcm_open_dir(O_RDONLY, true, &dir), 0);
+    CHECK_INT(dir, PCM_DIR_CAPTURE);
+    CHECK_INT(pcm_open_dir(O_RDWR, false, &dir), -EINVAL);
+    CHECK_INT(pcm_open_dir(O_RDWR, true, &dir), -EINVAL);
+    CHECK_INT(pcm_open_dir(O_WRONLY | O_CREAT | O_TRUNC, true, &dir), 0);
+    CHECK_INT(pcm_open_dir(O_RDONLY | O_NONBLOCK, true, &dir), 0);
+}
+
+/* Q4: every rate in 8000..48000 is accepted as asked, so a codec board writes
+ * back what was requested, not a snapped rate. */
+static void test_rate_is_written_back_as_asked(void)
+{
+    static const int rates[] = { 8000, 11025, 12345, 16000, 22050, 32000, 44100, 48000 };
+    for (size_t i = 0; i < sizeof(rates) / sizeof(rates[0]); i++) {
+        pcm_params_t p;
+        pcm_action_t act;
+        int out;
+        pcm_params_default(&p);
+        CHECK_INT(ioctl_int(&p, SNDCTL_DSP_SPEED, rates[i], &out, &act), 0);
+        CHECK_INT(out, rates[i]);
+    }
+}
+
+/* The PA is high only between the first write of a playback stream and the
+ * moment its clock is about to stop. */
+static void test_pa_sequencer(void)
+{
+    pa_seq_t s = { false };
+    CHECK_INT(pa_seq_event(&s, PA_EV_STOPPING, PCM_DIR_PLAYBACK), PA_NONE);
+    CHECK_INT(pa_seq_event(&s, PA_EV_WRITTEN, PCM_DIR_PLAYBACK), PA_RAISE);
+    CHECK(s.high);
+    CHECK_INT(pa_seq_event(&s, PA_EV_WRITTEN, PCM_DIR_PLAYBACK), PA_NONE);
+    CHECK_INT(pa_seq_event(&s, PA_EV_STOPPING, PCM_DIR_PLAYBACK), PA_DROP);
+    CHECK(!s.high);
+    CHECK_INT(pa_seq_event(&s, PA_EV_STOPPING, PCM_DIR_PLAYBACK), PA_NONE);
+    /* reset, then the next write restarts the stream: raised again */
+    CHECK_INT(pa_seq_event(&s, PA_EV_WRITTEN, PCM_DIR_PLAYBACK), PA_RAISE);
+    CHECK_INT(pa_seq_event(&s, PA_EV_STOPPING, PCM_DIR_PLAYBACK), PA_DROP);
+
+    pa_seq_t c = { false };
+    CHECK_INT(pa_seq_event(&c, PA_EV_WRITTEN, PCM_DIR_CAPTURE), PA_NONE);
+    CHECK(!c.high);
+    CHECK_INT(pa_seq_event(&c, PA_EV_STOPPING, PCM_DIR_CAPTURE), PA_NONE);
+}
+
 int main(void)
 {
+    test_access_modes();
+    test_rate_is_written_back_as_asked();
+    test_pa_sequencer();
     test_defaults();
     test_speed();
     test_setfmt();

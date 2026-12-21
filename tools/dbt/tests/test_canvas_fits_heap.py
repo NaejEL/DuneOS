@@ -83,7 +83,7 @@ def test_radar_heap_holds_its_wedge_on_every_board():
 
 def _largest_internal_block(board: str) -> int:
     budget = yaml.safe_load(_show(f"boards/{board}/ram_budget.yaml"))
-    return int(budget["wifi_stack"]["internal_largest_after"])
+    return int(budget["network"]["modes"]["sta"]["internal_largest_after"]["value"])
 
 
 def test_radar_pool_fits_the_largest_block_of_a_board_without_psram():

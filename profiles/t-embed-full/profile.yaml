@@ -43,6 +43,7 @@ apps_flash:
 - settings
 # usb_shell and a few coreutils for it to run in safe mode
 - usb_shell
+- sh
 - ls
 - cat
 - free
@@ -108,14 +109,17 @@ apps_sd:
 - radar
 - tone
 - audio_player
-- subghz_scan
-- subghz_replay
-- nfc_read
+- subghz
+- nfc
 - nfc_bridge
-- ir_read
-- ir_remote
+- infrared
 - tvbgone
+# LED-01: the addressable strip demo and its headless measurements.
+- leds
+- ledbench
 - hello_world
+# POSIX-05/06 board runs: idles in sleep, recv or select (tests/board/posix-05-06.yaml).
+- test_idle
 - uart_echo
 - tcp_client
 - sock_smoke
@@ -136,7 +140,9 @@ apps_sd:
 - tail
 - touch
 - wc
+- edit
 - gpio
+- i2c
 - restart
 # SHOTS-01: screen capture (`shot arm` / `shot NAME`, driven by `dbt screenshot`).
 - shot

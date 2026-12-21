@@ -1,0 +1,17 @@
+# NET-RAM-01 calibration overlay — NOT a shipped configuration.
+# Applied after sdkconfig.defaults and the board fragment only when DUNEOS_NET_RAM_PROBE=1 is set
+# (platform/esp_idf/setup.cmake), which `python3 tools/dbt.py flash kernel --build-only --net-tune probe`
+# does in its own build directory, build-<board>.net-probe/. project/net-ram-ledger.md quotes this
+# file verbatim and has the procedure.
+
+# lwIP statistics. LWIP_STATS turns on the memp, mem and pbuf counters (lwIP's MEMP_STATS and
+# MEM_STATS default to it), which cross-check the per-unit figures of the ledger.
+CONFIG_LWIP_STATS=y
+
+# One klog line per heap region at kernel-ready and once the boot set is launched
+# (kernel/duneos_boot, duneos/heap_regions.h).
+CONFIG_DUNEOS_HEAP_REGION_DUMP=y
+
+# The allocator's alloc hook (arch hal_heap.c): the largest single allocation of each WiFi
+# bring-up step, one klog line per step (netmem.c, NETMEM_BRINGUP_PROBE).
+CONFIG_HEAP_USE_HOOKS=y

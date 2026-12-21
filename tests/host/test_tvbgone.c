@@ -22,7 +22,7 @@
 static int same(const ir_frame_t *a, const ir_frame_t *b)
 {
     return a->proto == b->proto && a->address == b->address &&
-           a->command == b->command && a->extended == b->extended &&
+           a->command == b->command &&
            a->bits == b->bits && a->repeat == b->repeat &&
            a->toggle == b->toggle;
 }
@@ -92,10 +92,10 @@ static void test_roundtrip_all(void)
         CHECK(same(&c->frame, &out));
         if (!same(&c->frame, &out))
             fprintf(stderr, "    [%zu] %s proto %d/%d addr %04x/%04x "
-                            "cmd %04x/%04x ext %02x/%02x tgl %d/%d\n",
+                            "cmd %04x/%04x tgl %d/%d\n",
                     i, c->label, c->frame.proto, out.proto,
                     c->frame.address, out.address, c->frame.command,
-                    out.command, c->frame.extended, out.extended,
+                    out.command,
                     c->frame.toggle, out.toggle);
     }
 }

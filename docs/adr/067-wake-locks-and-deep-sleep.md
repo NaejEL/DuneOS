@@ -51,8 +51,8 @@ All SDK sleep vocabulary lives in `arch/xtensa_esp32s3/hal/hal_sleep.c` behind `
 
 ## Consequences
 
-- `DUNEOS_PERM_POWER` is a new permission bit; the manifest of `power` and `settings` declares it. `abi.h` changes only by that bit and its comment; the CHANGELOG records it under the release that carries it.
-- `DUNEOS_DEV_MAX_DRIVERS` goes from 16 to 20: `/dev/power` is one more driver, and the T-Embed's count was within a slot of the old ceiling.
+- `DUNEOS_PERM_POWER` is a new permission bit; the manifest of `power` and `settings` declares it. `abi.h` gains that bit (15, after main's FIRMWARE and NET_ADMIN) and DUNEOS_ABI_VERSION goes to 17; no export is added.
+- `/dev/power` is one more driver in the device table; `DUNEOS_DEV_MAX_DRIVERS` is 40 since `main` raised it, and `test_devfs_table_fits.py` keeps the headroom.
 - No new task: the suspend path runs on the caller's stack (the bin's or Settings'), as `/dev/sdctl` does.
 - A leaked display lock keeps the screen on and drains the battery. Mitigations: release on close, `power status` names the holders, the `POWER` bit.
 - A forced sleep during an MTP transfer leaves the host's copy incomplete. That is the user's explicit choice (`-f`).

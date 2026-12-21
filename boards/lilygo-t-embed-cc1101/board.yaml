@@ -251,7 +251,15 @@ board:
       pin: 14
       type: ws2812
       size: 8
+      max_ma: 200
       active_high: true
+      # The 8 pixels circle the knob: the kernel lights them for the encoder. offset is
+      # the pixel under the knob's reference and direction the way indices run for a
+      # clockwise turn; both are unproved until the owner's visual check.
+      ring:
+        around: encoder
+        offset: 0
+        direction: cw
 
   # Power switch (GPIO15): controls the VCC3V3 rail for the CC1101, the WS2812
   # LEDs, the IR LED + receiver and the MAX98357 speaker amp.

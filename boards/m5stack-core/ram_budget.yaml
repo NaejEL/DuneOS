@@ -1,0 +1,291 @@
+# Measured RAM capacity of the board, read by `dbt system size` (MEM-01, tools/dbt/rambudget.py).
+# Hand-edited, not bspgen-generated. `null` = not measured: the gate prints "not measured".
+# Plain ESP32 (M5Stack Core, no PSRAM, `boards/m5stack-core/board.yaml` psram_size_mb: 0). The capacity
+# rows come from the NET-RAM-03 board run of 2026-12-21 (main 6d6dd330, tests/board/net_ram_idle.yaml on
+# m5stack-core-default and on the probe build, logs nr03-idle-*). `network.static` is read from the linker
+# map of the kernel built at commit 829a768c.
+exec_pool:
+  value: 68832
+  source: "measured: boot log of this branch's m5stack-core-default kernel on the M5 Core, 2026-12-21: 'exec pool: iram-only 68832 B, dram 0 B (IRAM=0x4008f120, reserved range 69344 B, guard 512 B)'; `free` 'exec pool ... (iram-only <used> / 68832, dram 0 / 0)'. The range is [_iram_end, 0x400A0000) of the linker map (_iram_end 0x4008f11c), reserved from the heap by the HAL (arch/xtensa_esp32/hal/hal_exec_ram.c, SOC_RESERVE_MEMORY_REGION) so TLSF's control block and bucket rounding do not take any of it; the loader keeps a 512 B guard. It moves with the kernel's IRAM text, and the loader reads it at boot"
+  date: 2026-12-21
+exec_overflow_max:
+  value: 12288
+  source: "the loader's bound on the 8-bit heap held for exec, all overflow ranges together (EXEC_OVERFLOW_MAX, loader.c): a range is opened for one load that no IRAM-only extent serves, or for an app of 4096 B or more that would break the kept extent (wifi_daemon, 5948 B), sized to that app, and handed back with its last block, so the heap holds 0 B at idle and only what such an app takes while it runs"
+  date: 2026-12-21
+exec_keep:
+  value: 47216
+  source: "CONFIG_DUNEOS_EXEC_KEEP_BYTES 47216 (board.yaml exec_keep_bytes: 47216, bspgen): the loader keeps one whole IRAM-only extent for the largest app (bala, 47208 B, rounded up to 16 B) and sends an app of 4096 B or more to an overflow range when placing it would leave the extent below this figure. On the 68832 B pool uart_shell 19496 + btn_gpio 432 + battery_daemon 1252 + bala 47208 = 68388 B fit together (444 B spare) and wifi_daemon (5948 B) is the one app that spills; a command under 4096 B (the biggest bin is 3620 B) is placed in the pool. Board run of 2026-12-21: `bala probe` loads with wifi_daemon resident and the launcher stopped"
+  date: 2026-12-21
+exec_pool_8bit_released:
+  value: 65536
+  source: "computed: CONFIG_DUNEOS_EXEC_POOL_KB 64 took 65536 B of the 8-bit heap through the D/IRAM alias on main 6d6dd330 (boot log 'exec pool IRAM=0x400ab930', `free` 'exec pool 42120 / 65536'), where wifi_baseline and network.modes were measured; the IRAM-only pool returns them, so the gate adds them to the measured boot free. AC15 re-measures and retires this row"
+  date: 2026-12-21
+arena:
+  value: 65536
+  source: "measured: `free` 'arena ... (size 65536)' and the boot log 'app arena: 64 KB', m5stack-core-default, main 6d6dd330, board run 2026-12-21"
+  date: 2026-12-21
+captured_pool:
+  value: 8192
+  source: "measured: boot log 'captured pool: 8 KB', carved from the arena, main 6d6dd330, board run 2026-12-21"
+  date: 2026-12-21
+psram:
+  value: 0
+  source: "board.yaml psram_size_mb: 0 (plain ESP32, no PSRAM)"
+  date: 2026-12-20
+internal_free_at_kernel_ready:
+  value: 103236
+  source: "computed from two measurements of 2026-12-21 (main 6d6dd330): the probe build's heap region dump at kernel-ready, 8-bit internal regions 0+14620+47412+35864 = 97896 B, plus the 5340 B more the shipped build has at idle (78968 against 73628, `free` on m5stack-core-default, three boots each)"
+  date: 2026-12-21
+internal_largest_at_kernel_ready:
+  value: 47104
+  source: "measured: INTERNAL largest 47104 at idle with the boot set and the launcher, m5stack-core-default, main 6d6dd330, three boots (the probe dump's kernel-ready largest is 47396 B)"
+  date: 2026-12-21
+margins:
+  internal: 8192
+  arena: 8192
+  exec: 4096
+# A boot measured on the board, the anchor of the WiFi-floor check (duneos_wifi_init() refuses below
+# `wifi_min_free_internal` (42496 B here) free / 16 KiB largest), taken before WiFi starts with `apps` resident.
+wifi_baseline:
+  internal_free: 78968
+  internal_largest: 47104
+  apps: [uart_shell, btn_gpio, battery_daemon, launcher]
+
+# NET-RAM-03: where the 217244 B between stock ESP-IDF's boot free (279136) and DuneOS's (61892) go.
+# `status: pending_board_run` until the AC15 runs (3 cold boots on m5stack-core-default and the probe
+# build, region dump from `flash kernel --build-only --net-tune probe`, `free`, `ps`) fill every `pending`
+# row; the arithmetic of tools/dbt/tests/test_net_ram_ledger.py (consumers + unattributed = stock - DuneOS,
+# unattributed <= 4096 B, no estimate) is enforced the moment the status reads `measured`. The rows that
+# are code or map facts are filled now.
+idle_itemized:
+  status: pending_board_run
+  heap_caps: "MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT (stock_boot_free: tools/netref/netref.c:27; duneos_idle_free: the `free` INTERNAL row, the same caps)"
+  stock_boot_free: { value: 279136, source: measured, date: 2026-12-21, commit: "6d6dd330", note: "retaken on the board run of 2026-12-21: tools/netref sta and ap both boot to 279136 B free, 147456 B largest (identical to 2026-12-20)" }
+  duneos_idle_free: { value: 78968, source: measured, date: 2026-12-21, commit: "6d6dd330", note: "m5stack-core-default, tests/board/net_ram_idle.yaml, three boots: 78968 B free, 47104 B largest every time (73628 B on the probe build); 61892 B on 5937e080 had the klog ring in DRAM and the old boot set" }
+  consumers:
+    kernel_static: { value: 16814, source: map, date: 2026-12-20, basis: "DRAM .data+.bss of libduneos_kernel.a (17154 B) minus the netmem ledger's 340 B (own row), from the NET-RAM-03 branch map (the linker map of the m5stack-core kernel built from this branch, where the klog ring is in RTC SLOW and so not in the archive); the klog ring is not in it (own row); display_buffers' s_chunk (4096 B) is in it" }
+    app_arena: { value: 65536, source: computed, date: 2026-12-20, basis: "CONFIG_DUNEOS_APP_ARENA_KB=64 (sdkconfig.defaults:131), halved only when DRAM is tight at boot; the AC15 region dump confirms; the 8192 B captured pool is carved inside it" }
+    exec_pool: { value: 0, source: measured, date: 2026-12-21, basis: "NET-RAM-04: the pool is the IRAM-only range reserved from the heap (68832 B, boot log 'exec pool: iram-only 68832 B, dram 0 B'), so the 65536 B block the pool took from the 8-bit heap on 6d6dd330 is gone and nothing replaces it: `free` at idle on the M5 reads 'exec pool 42172 / 68832 used (iram-only 42172 / 68832, dram 0 / 0)' with the launcher resident. AC15 re-reads duneos_idle_free on this layout" }
+    display_buffers: { value: 0, source: computed, date: 2026-12-20, basis: "drv_fb_st7789.c s_chunk (4096 B) is a static of libduneos_kernel.a, counted in kernel_static; no framebuffer is allocated" }
+    klog_ring: { value: 0, source: map, date: 2026-12-21, commit: "6d6dd330", basis: "the ring is in RTC SLOW on the shipped build (duneos.elf .rtc_noinit 7844 B, main 6d6dd330), so it takes no heap; it was 16384 B of DRAM .bss on 5937e080, where the old duneos_idle_free was read (reclaim.rtc_memory)" }
+    tmp_files: { value: null, source: pending, date: 2026-12-20, hook: "AC15: free before and after the boot set's files, from the idle `free`" }
+    task_stacks: { value: null, source: pending, date: 2026-12-20, hook: "AC15: `ps` stack sizes of the supervisor, duneos_pwr, input, main, IDLE x2, esp_timer, IPC x2 and each boot-set app at idle" }
+    freertos_idf_statics: { value: 1112, source: map, date: 2026-12-21, basis: "DRAM .data+.bss of the DuneOS map outside libduneos_kernel.a (32376 B: the m5stack-core kernel built from this branch, build-m5stack-core/duneos.map) minus the stock netref map (31264 B: tools/netref/netref.py --board m5stack-core --mode sta --build-only, same ESP-IDF v6.0.1), summed per input archive; the larger ones are identical in both (libnet80211 11044, libpp 4275, libmesh 4156), the gap is liblwip +297, libfreertos +312 and the smaller IDF archives" }
+    iram_displaced_dram: { value: null, source: pending, date: 2026-12-20, hook: "AC15: the region dump's IRAM-aliased regions against stock's" }
+    bt_controller: { value: 0, source: map, date: 2026-12-21, commit: "6d6dd330", basis: "with BT disabled the link starts DRAM at the BT controller's base (duneos.map _data_start 0x3ffb0000 = ORIGIN(dram0_0_seg)) and the heap starts right after .bss (probe dump region 4 at 0x3ffbda80): nothing is reserved for BT" }
+    netmem_ledger: { value: 340, source: map, date: 2026-12-20, commit: "829a768c" }
+    heap_overhead: { value: null, source: pending, date: 2026-12-20, hook: "AC15: the region dump's size minus free minus the listed allocations" }
+  unattributed: { value: null, source: pending, date: 2026-12-20, hook: "AC15: stock_boot_free - duneos_idle_free - the consumers, at most 4096 B" }
+
+# NET-RAM-03: every lever decided with its figure and its cost. `pending_board_run` is allowed only while
+# idle_itemized is pending: those levers are decided from the AC15 dump and `ps`, never from an estimate.
+reclaim:
+  bt_controller_mem:
+    bytes: 0
+    bytes_source: map
+    cost: "none: no build links BT (CONFIG_BT_ENABLED is unset)"
+    decision: rejected
+    reason: "nothing to release: with BT disabled the link starts DRAM at the BT controller's base (duneos.map _data_start 0x3ffb0000 = ORIGIN(dram0_0_seg), main 6d6dd330) and the probe build's region dump of 2026-12-21 puts the heap right after .bss (region 4 at 0x3ffbda80), so no BT memory is held out of the heap; esp_bt_controller_mem_release would only add the BT component to the link"
+  app_arena:
+    bytes: 0
+    bytes_source: computed
+    cost: "none: the arena stays 65536 B, the measured figure; snake and tetris keep the room they have"
+    decision: rejected
+    reason: "NET-RAM-04 Q7: the arena shrinks only by what Q6 frees inside it. task_stacks is adopted (uart_shell 20480 -> 11264 B, 9216 B freed inside the arena) and `dbt system size --profile m5stack-core-default` passes every M5 scenario with margins.arena 8192 (largest block, arena 11264 of 49152 B), so a 9216 B shrink would pass the gate. It is rejected because CONFIG_DUNEOS_APP_ARENA_KB is one global Kconfig (sdkconfig.defaults:131) with no per-board key: lowering it would shrink the CardPuter, T-Embed and kincony-A16 arenas too, whose stacks this decision did not measure, and a per-board key is outside this spec's scope"
+  captured_pool:
+    bytes: 8192
+    bytes_source: computed
+    cost: "none today"
+    decision: rejected
+    reason: "it is carved inside the app arena (CONFIG_DUNEOS_CAPTURED_POOL_KB 8), so it is not a second consumer; Q4 keeps it while the arena holds 4 times it"
+  exec_pool:
+    bytes: 0
+    bytes_source: computed
+    cost: "none: the pool is the measured IRAM-only figure, so a smaller one returns no 8-bit RAM, and an app whose code exceeds pool plus overflow is refused at load with ENOMEM"
+    decision: rejected
+    reason: "NET-RAM-04 Q7: the capacity is the IRAM-only range the HAL reserves at boot (68832 B on the shipped build, read from its boot log); the memory is useless for anything but code, so there is nothing to give back; `dbt system size` reads it as exec_pool with the overflow bound exec_overflow_max"
+  task_stacks:
+    bytes: 9216
+    bytes_source: measured
+    cost: "a stack too small overflows into the heap (LEG-37): uart_shell keeps 2048 B above the peak measured at the interpreter's nesting bound, the watchpoint and the canary stay on; wifi_daemon (peak 6784 B in a 10064 B stack, 8192 B of manifest plus its control block) is not lowered"
+    decision: adopted
+    reason: "NET-RAM-04 Q6 and the owner decision of cycle 1: uart_shell 20480 B -> 11264 B on the M5 Core (and kincony-A16, the other board that runs it, same code and compiler; no other board runs uart_shell). Measured peak 8688 B, headless on the M5 (`dbt shell script` after `reboot`, `ps` high-water mark): source once (6976 B), source then a function then $(...) (7760 B), three nested functions (8448 B), two nested $(...) under a function and a function under $(...) (no higher), and the 8688 B of a script whose inner command is not found (the error path is the deepest); peak + 2048 B = 10736 B, rounded up to 1024 B = 11264 B, which closes the 3083 B shortfall of `dbt system size` in the WiFi-up scenario. wifi_daemon: peak 6784 B reached at start and unchanged through a scan, a join that finds no peer, a disconnect, ifconfig wlan0 down and up and a stop; its association path was not run (the open peer network was not up on the bench), so its 8192 B stays as it was, 3280 B above the peak"
+    hook: "AC15/AC18 `ps` peaks over smoke.yaml, net_ram_*.yaml and bala-remote*.yaml: uart_shell stack_used under 10752 B (new size minus 512 B) and wifi_daemon through an associated join and leave"
+  iram_to_flash:
+    bytes: 11453
+    bytes_source: map
+    cost: "RAM-02: no IRAM ISR may call the heap and nothing reached with the flash cache disabled may sit in flash; ESP_WIFI_IRAM_OPT and ESP_WIFI_RX_IRAM_OPT are already off (sdkconfig.defaults:98-99), so what is left in IRAM is the blob's own code"
+    decision: rejected
+    reason: "the 11453 B IRAM of the wifi blob (map) is code no Kconfig knob moves, and an ISR moved to flash crashes during a flash write (LittleFS, NVS)"
+  rtc_memory:
+    bytes: 16384
+    bytes_source: computed
+    cost: "the klog ring shrinks from 16384 B to 7680 B; RTC SLOW (8 KiB, reachable by both CPUs on the plain ESP32) also holds the liveness and TWDT records, and 284 B of it are left after the link (linker map) (the link fails on overflow); the ring now survives a warm reset"
+    decision: adopted
+    reason: "CONFIG_DUNEOS_KLOG_RING_RTC defaults on for IDF_TARGET_ESP32 as it did for the S3 (kernel Kconfig); the m5stack-core link fits, the ESP32-S3 boards are unchanged, and kincony-A16 (plain ESP32) gains the same bytes. It fits there for the same reason it fits here: the only RTC SLOW users in the tree are this ring, liveness_guard.c and the TWDT record, all kernel code common to both boards; kincony-A16 declares no ULP coprocessor, deep sleep or Bluetooth in board.yaml and its extra Ethernet driver places nothing in RTC memory, so its RTC SLOW map is the m5stack-core's and the 284 B margin holds; CI's kernel build matrix links it before merge"
+  lazy_daemons:
+    bytes: 0
+    bytes_source: computed
+    cost: "none"
+    decision: rejected
+    reason: "Q6: wifi_daemon (12612 B resident) is already not in init_flash of m5stack-core-default, it starts with `run -b wifi_daemon` or the wifi app; btn_gpio and battery_daemon serve the buttons and the battery state, and starting them on first use would change what the launcher shows"
+  wifi_preflight_watermark:
+    bytes: 12176
+    bytes_source: computed
+    cost: "a bring-up under a thinner margin: the pre-flight still refuses with ENOMEM and one klog_w, and the 8192 B margin covers the largest single allocation of the first bring-up measured on the CardPuter"
+    decision: adopted
+    reason: "The threshold is per board (board.yaml wifi_min_free_internal, bspgen DUNEOS_WIFI_MIN_FREE_INTERNAL). The CardPuter declares 44144 B = driver init 31936 + lwIP start 4016 (its netmem record, first bring-up of the boot) + 8192 margin (Q7), where it was measured. A board with no declared figure, this one included, keeps the kernel default 56320 B (WIFI_INIT_MIN_FREE_INTERNAL_DEFAULT): a lower figure with no measurement could let ESP-IDF abort mid-init. The M5 Core declares 42496 B = driver init 30268 + lwIP start 4036 (its netmem record on m5stack-core-netram, tests/board/net_ram_baseline.yaml, board run 2026-12-21, main 6d6dd330; the net_ram_m5.yaml run of the same day read 30276 + 4016) + 8192 margin. Every other board keeps the kernel default 56320 B (WIFI_INIT_MIN_FREE_INTERNAL_DEFAULT) until its own bring-up is measured. NET-RAM-04 AC7: the largest-block threshold is per board too (board.yaml wifi_min_largest_block, bspgen DUNEOS_WIFI_MIN_LARGEST_BLOCK), 16384 B here until the probe build's per-step largest allocation (netmem bring-up rows) sets it to that figure + 4096 B"
+    derivation:
+      margin: 8192
+      measured:
+        m5stack-cardputer: { driver_init_first: 31936, lwip_start: 4016, date: 2026-12-20, commit: "5937e080" }
+        m5stack-core: { driver_init_first: 30268, lwip_start: 4036, date: 2026-12-21, commit: "6d6dd330", basis: "AC17, the DuneOS netmem record of the first bring-up of the boot on m5stack-core-netram (tests/board/net_ram_baseline.yaml): driver init 69644 -> 39376, lwIP start 39376 -> 35340; it replaces the stock-ESP-IDF proxy (25572 + 10176) of 2026-12-20" }
+      free_internal: 44144
+      free_internal_per_board: { m5stack-cardputer: 44144, m5stack-core: 42496 }
+      free_internal_default: 56320
+      largest_block: 16384
+      rederive_at: "AC17 ran on 2026-12-21 (main 6d6dd330): the free threshold of each board is its own driver_init_first + lwip_start + margin (8192 B), and free_internal stays the larger of the two boards (44144 B). BOTH thresholds were to be re-derived; the largest block = the largest single bring-up allocation of the probe build's region dump + 4096 B (Q7) could not be: the region dump is written at kernel-ready and once the boot set is up, never inside the bring-up, so no run has measured that allocation"
+      largest_block_basis: "kept at 16 KiB, not re-derived: no log holds the largest single bring-up allocation (see rederive_at). What the 2026-12-21 runs show on the M5: the first bring-up started at 47104 B largest and left 36864 B after driver init (net_ram_m5.yaml); after a soft-AP stop the largest block was 14336 B and every later start was refused at 8192-14336 B largest (net_ram_baseline.yaml repeat cycles), so no run has tried a start below 16 KiB. The stock M5 bring-up leaves 139264 -> 114688 B of largest block (a stock figure, a proxy only)"
+  kconfig_choices:
+    bytes: 3372
+    bytes_source: measured
+    cost: "fewer receive buffers lower throughput; the M5's 30 s TCP send is measured at 44 kBps"
+    decision: adopted
+    reason: "NET-RAM-04 Q4: static_rx_2 leaves 24796 B free associated against 21424 B (+3372 B, tests/board/net_ram_tune.yaml, m5stack-core-netram, main 6d6dd330) and is the only variant whose 30 s TCP source completes, where the default and dyn_rx_4 (+0 B) stall; it is the board.yaml key wifi_static_rx_buffers: 2, which bspgen translates into sdkconfig.board (no raw kconfig: override); AC17 re-checks the transfer. CardPuter: static_rx_2 75560 B, dyn_rx_4 72268 B associated, so the CardPuter keeps its defaults"
+  netmem_ledger_shipped:
+    bytes: 340
+    bytes_source: map
+    cost: "the per-step record (/tmp/state/netmem, 336 B) that every NET-RAM board script and `free` read on the shipped kernel would be gone from a shipped build"
+    decision: rejected
+    reason: "676 B (340 B of DRAM plus the 336 B file) against the measurement flow of AC16/AC17 on m5stack-core-netram, which runs the shipped kernel; the lever is closed by this decision"
+  daemon_tmp_files:
+    bytes: 4096
+    bytes_source: computed
+    cost: "a file created lazily cannot publish once WiFi is up (free internal RAM under tmpfs's chunk threshold): `iw scan` timed out for that reason"
+    decision: rejected
+    reason: "the daemon pre-creates its four files at start so each owns a 2 KiB chunk for its rewrites (RAM-02); dropping the scan and survey seeds would save 2 chunks"
+  exec_pool_iram_only:
+    bytes: 65536
+    bytes_source: computed
+    cost: "the IRAM-only memory accepts 32-bit access only, so the loader writes every code word with an aligned 32-bit store (exec_write.c); app .rodata and data stay in the 8-bit heap"
+    decision: adopted
+    reason: "NET-RAM-04 AC1: the pool is the IRAM-only range from the kernel's text to the D/IRAM alias (69344 B, 68832 B after the guard on the shipped build), reserved from the heap, instead of 65536 B of 8-bit DRAM (CONFIG_DUNEOS_EXEC_POOL_KB 64 on 6d6dd330); the 8-bit free RAM rises by that block"
+  exec_staging:
+    bytes: 47212
+    bytes_source: computed
+    cost: "none beyond the word-store loader: relocations that patch bytes are aligned 32-bit read-modify-writes (exec_write.c, test_exec_write)"
+    decision: adopted
+    reason: "NET-RAM-04 AC2: the plain ESP32 loader no longer allocates a DRAM buffer the size of the app's code (bala's .text + literals, 47212 B, against a 16384 B largest block beside the station); the figure is the largest transient it removed"
+  bala_heap_size:
+    bytes: null
+    cost: "a pool below the app's high-water makes its malloc fail; apps/user/bala/duneos.yaml heap_size changes only by this rule"
+    decision: pending_board_run
+    reason: "NET-RAM-04 Q5: lower heap_size from 32768 B to the pool high-water of the BALA-02 Amendment C probe line over the 30 minute run plus max(25 %, 2048 B), only if that saves 4096 B or more; otherwise it stays 32768 B"
+    hook: "AC18 `bala probe` pool high-water line"
+  remote_network_mode:
+    bytes: 4840
+    bytes_source: computed
+    cost: "the phone must join the same network as the M5 (the station), so it keeps its usual network and internet only if that network is the one the M5 joins"
+    decision: adopted
+    reason: "NET-RAM-04 Q1: the remote is gated over the station through wifi_daemon; the station costs 57544 B (78968 to 21424 on 6d6dd330), the soft-AP 52704 B with ap_smoke alone, a gap of 4840 B in the AP's favour, 7 % of the 65536 B the exec pool returns; an AP-only remote needs an AP owner that is interim (ap_smoke) or proposed (ap_daemon) and bala may not call duneos_wifi_*; the soft-AP beside bala is measured and reported by AC22, not gated"
+
+# The network ledger (NET-RAM-01, `dbt ram-ledger`, project/net-ram-ledger.md): every figure is
+# `{value, source, date, commit}`, `source` being map | measured | computed | estimate, and an
+# estimate names its `basis` instead of a commit. `modes.sta` is what the S3 "WiFi up" scenario of
+# `dbt system size` charges (the launcher loads again beside a running station stack); a missing
+# figure is left out, never null.
+network:
+  static:
+    wifi_blob:
+      dram: { value: 16294, source: map, date: 2026-12-20, commit: "829a768c" }
+      iram: { value: 11453, source: map, date: 2026-12-20, commit: "829a768c" }
+    esp_wifi:
+      dram: { value: 494, source: map, date: 2026-12-20, commit: "829a768c" }
+      iram: { value: 303, source: map, date: 2026-12-20, commit: "829a768c" }
+    lwip:
+      dram: { value: 2084, source: map, date: 2026-12-20, commit: "829a768c" }
+      iram: { value: 0, source: map, date: 2026-12-20, commit: "829a768c" }
+    dhcps_glue:
+      dram: { value: 136, source: map, date: 2026-12-20, commit: "829a768c" }
+      iram: { value: 0, source: map, date: 2026-12-20, commit: "829a768c" }
+    esp_netif:
+      dram: { value: 0, source: map, date: 2026-12-20, commit: "829a768c" }
+      iram: { value: 0, source: map, date: 2026-12-20, commit: "829a768c" }
+    esp_event:
+      dram: { value: 4, source: map, date: 2026-12-20, commit: "829a768c" }
+      iram: { value: 0, source: map, date: 2026-12-20, commit: "829a768c" }
+    duneos_wifi_driver:
+      dram: { value: 218, source: map, date: 2026-12-20, commit: "829a768c" }
+      iram: { value: 0, source: map, date: 2026-12-20, commit: "829a768c" }
+    netdev_registry:
+      dram: { value: 934, source: map, date: 2026-12-20, commit: "829a768c" }
+      iram: { value: 0, source: map, date: 2026-12-20, commit: "829a768c" }
+    socket_vfs_bridge:
+      dram: { value: 140, source: map, date: 2026-12-20, commit: "829a768c" }
+      iram: { value: 0, source: map, date: 2026-12-20, commit: "829a768c" }
+    lwip_start:
+      dram: { value: 0, source: map, date: 2026-12-20, commit: "829a768c" }
+      iram: { value: 0, source: map, date: 2026-12-20, commit: "829a768c" }
+    soft_ap:
+      dram: { value: 6, source: map, date: 2026-12-20, commit: "829a768c" }
+      iram: { value: 0, source: map, date: 2026-12-20, commit: "829a768c" }
+    netmem_ledger:
+      dram: { value: 340, source: map, date: 2026-12-20, commit: "829a768c" }
+      iram: { value: 0, source: map, date: 2026-12-20, commit: "829a768c" }
+    tls_session:
+      dram: { value: 40960, source: estimate, date: 2026-12-20, basis: "mbedTLS session: two 16 KiB record buffers plus handshake state, the usual ESP-IDF figure (about 40 KiB); the TLS spec measures it" }
+    mdns:
+      dram: { value: 8192, source: estimate, date: 2026-12-20, basis: "ESP-IDF mdns component: a 4 KiB task stack plus its tables; unmeasured, the mDNS spec measures it" }
+    net_svc_daemons:
+      dram: { value: 10240, source: estimate, date: 2026-12-20, basis: "8-12 KiB per daemon, kernel side, from specs/SPEC-net-svc-01; NET-SVC-01 measures it" }
+    httpd_connection:
+      dram: { value: 0, source: estimate, date: 2026-12-20, basis: "the kernel side of one httpd connection is the tcp_connection per-unit figure; the buffers are in the app's own pool" }
+  modes:
+    sta:
+      internal_bytes: { value: 57544, source: measured, date: 2026-12-21, commit: "6d6dd330", note: "m5stack-core-netram, tests/board/net_ram_baseline.yaml point 1 -> 2: INTERNAL free 78968 -> 21424, wifi_daemon resident and associated to the peer's open AP, first bring-up of the boot (driver init 30268, lwIP start 4036, attach 544, associated 2284 in the netmem rows); net_ram_m5.yaml on m5stack-core-default read the same 78976 -> 21424" }
+      internal_largest_after: { value: 16384, source: measured, date: 2026-12-21, commit: "6d6dd330", note: "the same two runs: INTERNAL largest 16384 B associated" }
+    ap:
+      internal_bytes: { value: 73532, source: measured, date: 2026-12-21, commit: "6d6dd330", note: "m5stack-core-netram, net_ram_baseline.yaml point 1 -> 3: 78968 -> 5436 (largest 3712), soft-AP up after `iw disconnect`, wifi_daemon and ap_smoke resident; without wifi_daemon (net_ram_ap_m5.yaml) 78976 -> 26272 (largest 21504) with ap_smoke alone" }
+      internal_largest_after: { value: 3712, source: measured, date: 2026-12-21, commit: "6d6dd330", note: "net_ram_baseline.yaml point 3, wifi_daemon and ap_smoke resident" }
+    apsta:
+      internal_bytes: { value: 50176, source: estimate, date: 2026-12-20, basis: "the caller's reading: ~67.5 KB idle minus ~18.5 KB with the soft-AP up = ~49 KB; the board run of 2026-12-21 could not measure it: with the soft-AP up and wifi_daemon resident 5436 B were left and `iw join` could not load (alloc failed: relocation chunk 1020 B, heap largest 608 B), so no station joined beside the AP" }
+      internal_largest_after: { value: 21504, source: estimate, date: 2026-12-21, basis: "the largest block the soft-AP left with ap_smoke alone (net_ram_ap_m5.yaml, 21504 B measured); the daemon's resident blocks take from the heap, they do not open a larger hole. The exec pool no longer sits in the 8-bit heap, so this reading is the old layout's floor. An ESTIMATE carried over from the old layout, not measured on this one: the AC22 board run (soft-AP beside bala) measures it and replaces this row; the soft-AP beside the station is reported, not gated" }
+  per_unit:
+    udp_socket: { value: 384, source: estimate, date: 2026-12-20, basis: "lwIP netconn + UDP pcb + two mailboxes, about 100 + 70 + 2 x 6 x 4 B and the sys_mbox/sys_sem objects; calibrate with the probe build" }
+    tcp_socket: { value: 512, source: estimate, date: 2026-12-20, basis: "lwIP netconn + TCP pcb + three mailboxes (accept 6, recv 6), about 100 + 200 + mailboxes; calibrate with the probe build" }
+    tcp_connection: { value: 720, source: measured, date: 2026-12-21, commit: "6d6dd330", note: "an idle connected TCP connection to the peer, kernel side: test_netmem `connected-idle` dfree -720 (net_ram_m5_transfer.yaml, m5stack-core-netram; conn-1 -716 on static_rx_2, -720 on dyn_rx_4). In flight it costs more: the default build's 30 s source never sent (see known_shortfalls)" }
+    ap_station: { value: 2048, source: estimate, date: 2026-12-20, basis: "one hostap station entry, its DHCP lease and one set of PTK/GTK keys, rounded up" }
+    in_flight: { value: 25600, source: computed, date: 2026-12-20, commit: "8ea19e72", note: "ESP_WIFI_DYNAMIC_RX_BUFFER_NUM 8 + DYNAMIC_TX_BUFFER_NUM 8, 1600 B each, the most the radio can hold while traffic flows (sdkconfig.defaults:80-120)" }
+  services:
+    bala_remote:
+      static_app: { value: 2698, source: computed, date: 2026-12-21, commit: "6d6dd330", note: "bala exec + data + bss from `dbt info`: 52559 B at the merge base 6d6dd330 (origin/main, LED-02 included: .text 39767, .rodata 4768, .data 4, .bss 8020 B), 55257 B at the branch head with the merge (.text 47209, .rodata 6280, .data 4, .bss 1764 B), the difference being 2698 B, inside the 8192 B bound. .bss falls by 6256 B because the fault recorder ring (6416 B) is now one allocation from bala own pool at start, made before the controller arms (bala refuses to arm when it fails). The remote state and its HTTP server are also allocated from the pool. The page itself is a flash file: 7346 B in the sysbin, 2 of its 4 KiB blocks; it costs no RAM" }
+      idle: { value: 512, source: estimate, date: 2026-12-20, basis: "the remote listening with no client: one listening TCP socket, the tcp_socket per-unit figure (512 B). The server (2304 B) and the remote's state (about 700 B) come from bala's own pool, which bala reserves whether the remote runs or not. The AC20 board run (P2 minus P1) measures it" }
+      one_client: { value: 1024, source: estimate, date: 2026-12-20, basis: "idle plus one accepted connection held for the few ms of a request: the tcp_socket unit again (512 B); the segment buffers are the tcp_connection unit the profile's network.tcp_connections already charges. The AC20 board run (P3 minus P1) measures it" }
+      driving: { value: 2048, source: estimate, date: 2026-12-20, basis: "one client polling /s while another request is in flight on /c: the listener plus two accepted sockets (3 x 512 B) and the page stream's open file (512 B); the buffers are in the app's own pool. The AC20 board run (P4 minus P1) measures it" }
+      budget: { value: 16384, source: estimate, date: 2026-12-20, basis: "the owner's bound on the remote's peak increment over bala alone with the network up (specs/SPEC-bala-02-web-remote.md AC17); driving must stay under it" }
+  permanent:
+    lwip_tcpip_thread: { value: 4036, source: measured, date: 2026-12-21, commit: "6d6dd330", note: "the lwip start row of the netmem record (39376 -> 35340) on the first bring-up of the boot, net_ram_baseline.yaml on m5stack-core-netram (4016 on the net_ram_m5.yaml run)" }
+    nvs_and_event_loop: { value: 6864, source: measured, date: 2026-12-21, commit: "6d6dd330", note: "net_ram_down.yaml on m5stack-core-netram: free 58708 with wifi_daemon resident before the driver started, 47808 once `ifconfig wlan0 down` released it, so 10900 B are kept; minus the lwIP thread (4036) that is 6864 B, which also holds any growth of the supervisor's slot list during the run (not split by this run). A full stop and the four rm -f leave 12248 B below a fresh boot (78968 -> 66720, net_ram_baseline.yaml)" }
+  floor:
+    idle_free_min: { value: 98304, source: computed, date: 2026-12-20, commit: "d92e1d50", note: "NET-RAM-03 target: internal free with the boot set and the launcher up and no WiFi, 96 KiB" }
+    sta_free_min: { value: 33792, source: computed, date: 2026-12-20, commit: "d92e1d50", note: "NET-RAM-03 target: associated station with wifi_daemon resident = margins.internal 8192 + per_unit.in_flight 25600" }
+    sta_largest_min: { value: 16384, source: computed, date: 2026-12-20, commit: "d92e1d50", note: "NET-RAM-03 target: largest block with the station associated, the pre-flight's largest-block threshold" }
+    bala_remote_free_min: { value: 32768, source: computed, date: 2026-12-21, commit: "82532ad8", note: "NET-RAM-04 Q8: internal free to hold at every 60 s sample with bala running its remote beside the station (the station target 33792 less one 1024 B client, rounded down to 32 KiB)" }
+    bala_remote_largest_min: { value: 16384, source: computed, date: 2026-12-21, commit: "82532ad8", note: "NET-RAM-04 Q8: largest internal block to hold with bala running its remote beside the station, the pre-flight's largest-block threshold" }
+  psram:
+    wifi_blob: { value: "no", source: computed, date: 2026-12-20, commit: "8ea19e72", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }
+    esp_wifi: { value: "no", source: computed, date: 2026-12-20, commit: "8ea19e72", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }
+    lwip: { value: "no", source: computed, date: 2026-12-20, commit: "8ea19e72", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }
+    dhcps_glue: { value: "no", source: computed, date: 2026-12-20, commit: "8ea19e72", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }
+    esp_netif: { value: "no", source: computed, date: 2026-12-20, commit: "8ea19e72", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }
+    esp_event: { value: "no", source: computed, date: 2026-12-20, commit: "8ea19e72", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }
+    duneos_wifi_driver: { value: "no", source: computed, date: 2026-12-20, commit: "8ea19e72", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }
+    netdev_registry: { value: "no", source: computed, date: 2026-12-20, commit: "8ea19e72", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }
+    socket_vfs_bridge: { value: "no", source: computed, date: 2026-12-20, commit: "8ea19e72", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }
+    lwip_start: { value: "no", source: computed, date: 2026-12-20, commit: "8ea19e72", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }
+    soft_ap: { value: "no", source: computed, date: 2026-12-20, commit: "8ea19e72", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }
+    netmem_ledger: { value: "no", source: computed, date: 2026-12-20, commit: "8ea19e72", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }
+    tls_session: { value: "no", source: computed, date: 2026-12-20, commit: "8ea19e72", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }
+    mdns: { value: "no", source: computed, date: 2026-12-20, commit: "8ea19e72", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }
+    net_svc_daemons: { value: "no", source: computed, date: 2026-12-20, commit: "8ea19e72", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }
+    httpd_connection: { value: "no", source: computed, date: 2026-12-20, commit: "8ea19e72", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }

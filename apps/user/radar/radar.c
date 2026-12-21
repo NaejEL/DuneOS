@@ -37,6 +37,8 @@
 #include "duneos/dlog.h"
 #include "duneos/input.h"
 #include "duneos/ld2450.h"
+#include "radar_hint.h"
+#include "radar_pace.h"
 
 extern void duneos_exit(int code);
 extern int  dprintf(int fd, const char *fmt, ...);
@@ -44,6 +46,7 @@ extern int  dprintf(int fd, const char *fmt, ...);
 #define RADAR_DEV        "/dev/uart1"
 #define TICK_MS          40
 #define DEMO_PERIOD_MS   100
+#define RETRY_MS         1000
 #define WEDGE_HALF_DEG   60          /* LD2450 field of view is +/-60 deg */
 #define RX_STALE_MS      1500
 #define HIST_LEN         8
@@ -174,6 +177,8 @@ static uint32_t        s_rx_seq;
 static volatile int    s_stop;
 
 static int             s_demo;
+static int             s_busy;       /* RADAR_DEV open refused with EBUSY: retried */
+static uint32_t        s_retry_ms;
 static ld2450_parser_t s_demo_parser;
 static uint32_t        s_demo_last;
 
@@ -493,6 +498,7 @@ static void panel_status(uint32_t now)
     const char *mode;
     uint16_t fg;
     if (s_demo)                              { mode = "DEMO";  fg = k_tcol[2]; }
+    else if (s_busy)                         { mode = "BUSY";  fg = C_ALERT; }
     else if (now - s_cur_ms < RX_STALE_MS && s_cur_ms) { mode = "LIVE"; fg = C_TEXT; }
     else                                     { mode = "NO RX"; fg = C_ALERT; }
     snprintf(st, sizeof(st), "%s R%dm", mode, k_range_mm[s_zoom] / 1000);
@@ -547,14 +553,9 @@ static void draw_chrome(void)
     /* keep every line above s_cvy — the canvas blit repaints that region */
     gfx_text(s_gfx, 4, 3,  "RADAR PPI",      C_GRID,     C_BG);
     char h[32];
-    if (duneos_input_has_keyboard(&s_in.topo)) {
-        snprintf(h, sizeof(h), "z zoom  d demo");
-    } else {
-        const char *zoom = duneos_input_intent_label(&s_in.topo, INPUT_INTENT_NEXT);
-        const char *demo = duneos_input_intent_label(&s_in.topo, INPUT_INTENT_VALIDATE);
-        snprintf(h, sizeof(h), "%s%s%s%s%s", zoom ? zoom : "", zoom ? " zoom" : "",
-                 zoom && demo ? "  " : "", demo ? demo : "", demo ? " demo" : "");
-    }
+    radar_hint(h, sizeof(h), duneos_input_has_keyboard(&s_in.topo), s_fd >= 0 || s_busy,
+               duneos_input_intent_label(&s_in.topo, INPUT_INTENT_NEXT),
+               duneos_input_intent_label(&s_in.topo, INPUT_INTENT_VALIDATE));
     gfx_text(s_gfx, 4, 13, h, C_GRID_DIM, C_BG);
     const char *quit = duneos_input_intent_label(&s_in.topo, INPUT_INTENT_BACK);
     if (quit) {
@@ -563,6 +564,10 @@ static void draw_chrome(void)
     }
     if (!s_st_ok)
         gfx_text(s_gfx, 4, 33, "selftest FAIL", C_ALERT, C_BG);
+    if (s_busy && !s_demo) {
+        snprintf(h, sizeof(h), "%s busy", RADAR_DEV);
+        gfx_text(s_gfx, 4, 43, h, C_ALERT, C_BG);
+    }
 }
 
 /* One whole frame per tick; the library bands it. The canvas was composed in
@@ -576,11 +581,53 @@ static void radar_frame(gfx_ctx_t *g, void *user)
     else      render_scope(g, s_cvx, s_cvy, s_frame_ms);
 }
 
+/* ----- sensor attach ------------------------------------------------------ */
+
+/* 0 once the sensor is open and its reader runs. -EBUSY: another function holds
+ * the port, which is retried; any other failure leaves the app in demo mode. */
+static int sensor_attach(void)
+{
+    int fd = ld2450_open(RADAR_DEV);
+    if (fd < 0) return fd;
+
+    int r = ld2450_set_multi_target(fd);
+    if (r < 0)
+        dprintf(STDOUT_FILENO, "radar: multi-target cmd failed (%d)\n", r);
+    pthread_mutex_init(&s_mu, NULL);
+    s_fd = fd;
+    s_thr_ok = pthread_create(&s_thr, NULL, rx_thread, NULL) == 0;
+    if (!s_thr_ok) {
+        dprintf(STDOUT_FILENO, "radar: rx thread failed, demo mode\n");
+        pthread_mutex_destroy(&s_mu);
+        ld2450_close(fd);
+        s_fd = -1;
+        return -EAGAIN;
+    }
+    return 0;
+}
+
+static void sensor_retry(uint32_t now)
+{
+    if (!s_busy || s_demo || now - s_retry_ms < RETRY_MS) return;
+    s_retry_ms = now;
+    int r = sensor_attach();
+    if (r == -EBUSY) return;
+    s_busy = 0;
+    if (r == 0) {
+        reset_tracks();
+        panel_targets();
+    } else {
+        s_demo = 1;
+    }
+}
+
 /* ----- main loop ---------------------------------------------------------- */
 
 static void do_tick(uint32_t now)
 {
     int fresh = 0;
+
+    sensor_retry(now);
 
     if (s_demo) {
         if (now - s_demo_last >= DEMO_PERIOD_MS) {
@@ -616,7 +663,7 @@ static void do_tick(uint32_t now)
 
 static void toggle_demo(void)
 {
-    if (s_fd < 0) return;
+    if (s_fd < 0 && !s_busy) return;
     s_demo = !s_demo;
     reset_tracks();
     if (s_demo) ld2450_parser_init(&s_demo_parser);
@@ -706,23 +753,16 @@ void app_main(void)
         s_pl[i].y = (i == 0) ? 16 : 30 + ((i - 1) / 3) * 32 + ((i - 1) % 3) * 10;
     }
 
-    s_fd = ld2450_open(RADAR_DEV);
-    if (s_fd >= 0) {
-        int r = ld2450_set_multi_target(s_fd);
-        if (r < 0)
-            dprintf(STDOUT_FILENO, "radar: multi-target cmd failed (%d)\n", r);
-        pthread_mutex_init(&s_mu, NULL);
-        s_thr_ok = pthread_create(&s_thr, NULL, rx_thread, NULL) == 0;
-        if (!s_thr_ok) {
-            dprintf(STDOUT_FILENO, "radar: rx thread failed, demo mode\n");
-            ld2450_close(s_fd);
-            s_fd = -1;
-        }
-    } else {
+    int attached = sensor_attach();
+    if (attached == -EBUSY) {
+        s_busy = 1;
+        s_retry_ms = now_ms();
+        dprintf(STDOUT_FILENO, "radar: %s busy (EBUSY)\n", RADAR_DEV);
+    } else if (attached != 0) {
         dprintf(STDOUT_FILENO, "radar: %s unavailable (%d), demo mode\n",
-                RADAR_DEV, s_fd);
+                RADAR_DEV, attached);
     }
-    s_demo = s_fd < 0;
+    s_demo = attached != 0 && !s_busy;
 
     reset_tracks();
     panel_targets();
@@ -737,19 +777,19 @@ void app_main(void)
     uint32_t next_tick = now_ms() + TICK_MS;
     for (;;) {
         uint32_t now = now_ms();
-        int32_t  dt  = (int32_t)(next_tick - now);
-        if (dt <= 0) {
+        if ((int32_t)(next_tick - now) <= 0) {
             do_tick(now);
             next_tick += TICK_MS;
+            now = now_ms();
             if ((int32_t)(next_tick - now) <= 0) next_tick = now + TICK_MS;
-            continue;
         }
 
+        uint32_t wait = radar_wait_ms(next_tick, now);
         int ifd = duneos_input_fd(&s_in);
         fd_set rf;
         FD_ZERO(&rf);
         FD_SET(ifd, &rf);
-        struct timeval tv = { 0, dt * 1000 };
+        struct timeval tv = { wait / 1000, (wait % 1000) * 1000 };
         int n = select(ifd + 1, &rf, NULL, NULL, &tv);
         if (n < 0) break;
         if (n == 0) continue;

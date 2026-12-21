@@ -37,6 +37,7 @@
 #include "duneos/app_heap.h"
 #include "duneos/captured_pool.h"
 #include "duneos/stack_stash.h"
+#include "duneos/thread_reg.h"
 #include "duneos/captured_state.h"
 #include "duneos/child_table.h"
 #include "duneos/vfs_posix.h"
@@ -48,6 +49,7 @@
 #include "duneos/klog.h"
 #include "duneos/meminfo.h"
 #include "duneos/osal.h"
+#include "drivers/pinmux.h"
 
 #include "esp_system.h"
 #include "multi_heap.h"
@@ -253,6 +255,16 @@ void duneos_meminfo_mark(int phase)
     else            s_ram_kernel_free = f;
 }
 
+int duneos_meminfo_exec_split(duneos_exec_split_t *out)
+{
+    if (!out) return -1;
+    size_t used = 0, size = 0;
+    if (s_loader_ops.exec_pool_stats) s_loader_ops.exec_pool_stats(&used, &size, true);
+    out->iram_used = (uint32_t)used;
+    out->iram_size = (uint32_t)size;
+    return 0;
+}
+
 int duneos_meminfo(duneos_meminfo_t *out)
 {
     if (!out) return -1;
@@ -272,7 +284,7 @@ int duneos_meminfo(duneos_meminfo_t *out)
     out->dma_largest  = dma.largest_free;
 
     size_t used = 0, size = 0;
-    if (s_loader_ops.exec_pool_stats) s_loader_ops.exec_pool_stats(&used, &size);
+    if (s_loader_ops.exec_pool_stats) s_loader_ops.exec_pool_stats(&used, &size, false);
     out->exec_pool_used = (uint32_t)used;
     out->exec_pool_size = (uint32_t)size;
 
@@ -288,6 +300,15 @@ int duneos_meminfo(duneos_meminfo_t *out)
 
     out->internal_entry_free  = s_ram_entry_free;
     out->internal_kernel_free = s_ram_kernel_free;
+
+    out->psram_total = out->psram_free = out->psram_largest = 0;
+#ifdef CONFIG_SPIRAM
+    osal_mem_info_t xt;
+    osal_mem_info(OSAL_MEM_EXTERNAL, &xt);
+    out->psram_total   = (uint32_t)(xt.total_free + xt.total_allocated);
+    out->psram_free    = (uint32_t)xt.total_free;
+    out->psram_largest = (uint32_t)xt.largest_free;
+#endif
     return 0;
 }
 
@@ -447,6 +468,7 @@ static duneos_captured_state_t s_cap;
 static osal_spinlock_t            s_cap_mux = OSAL_SPINLOCK_INIT;
 
 static void captured_reap(osal_task_t task);
+static void threads_reap(app_slot_t *slot, uint32_t gen, const char *name);
 
 /* SHELL-SPAWN-01: the parent's side of a child's life — its stdout relay and the
  * two events a wait sleeps on. Allocated at spawn, released once the parent has
@@ -1200,9 +1222,11 @@ static void supervisor_task(void *arg)
          * TCB is unlinked and portCLEAN_UP_TCB has run by the time it
          * returns — slot->tcb and slot->stack_mem are safe to reuse. */
         osal_task_delete(msg.task);
+        pinmux_task_reap(msg.task);
         const int reaped = duneos_vfs_task_reap(msg.task);
 #ifdef CONFIG_DUNEOS_DRV_WIFI
         duneos_sock_task_reap(msg.task);
+        const int reaped_pid = slot->pid;
 #endif
         captured_reap(msg.task);
 
@@ -1248,6 +1272,10 @@ static void supervisor_task(void *arg)
 
         osal_mutex_unlock(s_lock);
 
+#ifdef CONFIG_DUNEOS_DRV_WIFI
+        duneos_wifi_ap_reap(reaped_pid);
+#endif
+
         for (int i = 0; i < n_gone; i++) {
             if (gone[i].stop && gone_task[i]) {
                 klog_d(TAG, "'%s' reaped with a child running — stopping it", name);
@@ -1278,8 +1306,18 @@ static void supervisor_task(void *arg)
                 klog_w(TAG, "'%s' stopped with %lu thread(s) still running", name,
                        (unsigned long)live_threads);
         }
-        else if (duneos_supervisor_exit_log_level(fg_child, code) == DUNEOS_EXIT_LOG_DEBUG)
+        else if (duneos_supervisor_exit_log_level(fg_child, code,
+                                                  should_restart || breaker_tripping,
+                                                  crashed) == DUNEOS_EXIT_LOG_DEBUG)
             klog_d(TAG, "'%s' exited (code %d)", name, code);
+        else if (duneos_supervisor_exit_log_level(fg_child, code,
+                                                  should_restart || breaker_tripping,
+                                                  crashed) == DUNEOS_EXIT_LOG_INFO)
+            klog_i(TAG, "'%s' exited (code %d)", name, code);
+        else if (duneos_supervisor_exit_log_level(fg_child, code,
+                                                  should_restart || breaker_tripping,
+                                                  crashed) == DUNEOS_EXIT_LOG_WARN)
+            klog_w(TAG, "'%s' exited (code %d)", name, code);
         else
             klog_e(TAG, "'%s' exited (code %d)%s", name, code,
                    should_restart ? " — restarting"
@@ -1296,12 +1334,14 @@ static void supervisor_task(void *arg)
         if (crashed && code == DUNEOS_EXIT_CRASHED) {
             klog_e(TAG, "'%s' CPU exception: cause=%lu PC=0x%08lx",
                    name, (unsigned long)exc_cause, (unsigned long)exc_pc);
+#ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
             if (g_panic_abort) {
                 klog_e(TAG, "  abort: %s",
                        g_panic_abort_details ? g_panic_abort_details : "(no details)");
                 g_panic_abort         = false;
                 g_panic_abort_details = NULL;
             }
+#endif
         }
 
         /* Close any fds the app left open BEFORE unloading, so device
@@ -1330,6 +1370,9 @@ static void supervisor_task(void *arg)
          * protocol comment at the top of this file. With the suspend+delete
          * protocol the TCB is fully released before we get here, so the
          * yields are gone.) */
+        /* POSIX-07: a thread the app left running would execute the code and
+         * data pools freed just below. */
+        threads_reap(slot, slot_gen, name);
         s_loader_ops.unload(app);
         slot_heap_free(slot);           /* free per-app heap pool */
         /* Phase 22: free the static stack buffer — the unconditional
@@ -1993,7 +2036,11 @@ typedef struct {
     char      name[DUNEOS_APP_NAME_MAX];
     heap_owner_t heap;
     join_rec_t  *join;
+    duneos_thread_reg_node_t reg;
 } thread_owner_t;
+
+static duneos_thread_reg_t s_thr_reg;
+static osal_spinlock_t     s_thr_mux = OSAL_SPINLOCK_INIT;
 
 static join_rec_t     *s_joins;
 static osal_spinlock_t s_join_mux = OSAL_SPINLOCK_INIT;
@@ -2018,6 +2065,9 @@ static void heap_owner_uncount(heap_owner_t *h)
 static void thread_owner_release(void *p)
 {
     thread_owner_t *o = p;
+    osal_critical_enter(&s_thr_mux);
+    duneos_thread_reg_remove(&s_thr_reg, &o->reg);
+    osal_critical_exit(&s_thr_mux);
     heap_owner_uncount(&o->heap);
     free(o);
 }
@@ -2048,7 +2098,7 @@ static const heap_owner_t *heap_owner(heap_owner_t *tmp)
     return o && o->heap.slot ? &o->heap : NULL;
 }
 
-static int current_owner(uint32_t *perms, const char **name)
+int duneos_supervisor_current_owner(uint32_t *perms, const char **name)
 {
     osal_task_t self = osal_task_current();
     /* Unlocked: only this task enters or leaves its own capture, and the
@@ -2104,7 +2154,7 @@ int duneos_supervisor_fs_permit(duneos_fs_op_t op, const char *path, int flags)
 
     uint32_t    perms;
     const char *name;
-    int owned = current_owner(&perms, &name);
+    int owned = duneos_supervisor_current_owner(&perms, &name);
     uint32_t missing = need == DUNEOS_FS_PERM_UNMAPPED ? need : need & ~perms;
     if (missing == 0) return 0;
     fs_deny_log(name, owned == 0, op, path, missing);
@@ -2188,6 +2238,9 @@ static void *owned_thread_entry(void *p)
         thread_owner_release(o);
         return NULL;
     }
+    osal_critical_enter(&s_thr_mux);
+    o->reg.task = osal_task_current();
+    osal_critical_exit(&s_thr_mux);
     join_rec_t *join = o->join;
     void *ret = fn(arg);
     o->join = NULL;
@@ -2223,7 +2276,7 @@ int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
 {
     uint32_t    perms;
     const char *name;
-    if (current_owner(&perms, &name) != 0)
+    if (duneos_supervisor_current_owner(&perms, &name) != 0)
         return pthread_create(t, attr, fn, arg);
 
     pthread_once(&s_owner_once, owner_key_init);
@@ -2240,6 +2293,9 @@ int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
     bool joinable = !attr || attr->detachstate != PTHREAD_CREATE_DETACHED;
     join_rec_t *rec = joinable ? join_rec_new() : NULL;
     o->join = rec;
+    osal_critical_enter(&s_thr_mux);
+    duneos_thread_reg_add(&s_thr_reg, &o->reg, o->heap.slot, o->heap.gen);
+    osal_critical_exit(&s_thr_mux);
 
     int rc = pthread_create(t, attr, owned_thread_entry, o);
     if (rc != 0) {
@@ -2255,6 +2311,36 @@ int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
         osal_critical_exit(&s_join_mux);
     }
     return 0;
+}
+
+/* Deletes every thread the exiting instance created, before its pools go. The
+ * delete runs under s_thr_mux: a thread that ends by itself unlinks first (in
+ * its key destructor), so a handle taken here is never a finished task's. A
+ * thread created or started while the reap runs is caught by the next pass. */
+static void threads_reap(app_slot_t *slot, uint32_t gen, const char *name)
+{
+    unsigned killed = 0, pending = 0;
+    for (int waited = 0; waited < DUNEOS_THREAD_REAP_WAIT_MS;) {
+        osal_critical_enter(&s_thr_mux);
+        duneos_thread_reg_node_t *v =
+            duneos_thread_reg_next_victim(&s_thr_reg, slot, gen, &pending);
+        void *victim = v ? (void *)v->task : NULL;
+        if (v) osal_task_delete((osal_task_t)victim);
+        osal_critical_exit(&s_thr_mux);
+        if (v) {
+            pinmux_task_reap(victim);
+            killed++;
+            continue;
+        }
+        if (!pending) break;
+        osal_delay_ms(1);
+        waited++;
+    }
+    if (pending)
+        klog_e(TAG, "'%s': %u thread(s) did not end before the app's memory was freed",
+               name, pending);
+    else if (killed)
+        klog_w(TAG, "'%s' exited with %u thread(s) still running — stopped", name, killed);
 }
 
 bool duneos_supervisor_in_app_task(void)
@@ -2856,15 +2942,11 @@ int duneos_child_stop(int pid)
     int rc = !c ? -ECHILD : (c->state != DUNEOS_CHILD_RUNNING ? -ESRCH : 0);
     if (rc == 0) {
         app_slot_t *s = (app_slot_t *)c->slot;
-        if (!s->task) {
-            rc = -EAGAIN;   /* still loading: no task to post a forced exit for */
-        } else {
-            const void *slot;
-            uint32_t    gen;
-            rc = duneos_child_request_stop(&s_children, self, pid,
-                                           DUNEOS_CHILD_EXIT_INTR, &slot, &gen);
-            if (rc == 0) target = slot_request_stop(s, SIGINT);
-        }
+        const void *slot;
+        uint32_t    gen;
+        rc = duneos_child_request_stop(&s_children, self, pid,
+                                       DUNEOS_CHILD_EXIT_INTR, &slot, &gen);
+        if (rc == 0) target = slot_request_stop(s, SIGINT);
     }
     osal_mutex_unlock(s_lock);
     if (rc != 0) return rc;
@@ -2889,8 +2971,9 @@ int duneos_kill(int pid, int sig)
     rc = duneos_child_signal(&s_children, self, pid, sig, &slot, &gen);
     if (rc == 0 && slot) {
         app_slot_t *s = (app_slot_t *)slot;
-        if (!s->task) rc = -EAGAIN;   /* still loading: no task to post a forced exit for */
-        else target = slot_request_stop(s, sig);
+        /* A child whose task has not run yet has no task to wake: the request
+         * stays pending on the slot and its first safe point ends it. */
+        target = slot_request_stop(s, sig);
     }
     osal_mutex_unlock(s_lock);
     if (rc != 0) {
@@ -3054,7 +3137,7 @@ int duneos_signal_register(duneos_signal_dispatch_t dispatch, uint32_t caught,
 
     osal_mutex_lock(s_lock);
     app_slot_t *slot = slot_by_task(osal_task_current());
-    if (!slot && current_owner(&perms, &name) == 0) slot = slot_by_name(name);
+    if (!slot && duneos_supervisor_current_owner(&perms, &name) == 0) slot = slot_by_name(name);
     bool store;
     int rc = duneos_signal_register_check(captured, slot != NULL, dispatch != NULL,
                                           caught, ignored, &store);
@@ -3084,12 +3167,20 @@ int duneos_pause(void)
 
 /* Under s_lock. The slot a restart or stop by name may post a forced exit
  * for, or NULL with *rc saying why; nothing is changed on refusal. */
+static const void *svc_slot_of_task(const void *task, void *ctx)
+{
+    (void)ctx;
+    return slot_by_task((osal_task_t)task);
+}
+
+/* "Self" is the caller's slot or any shell above it: a `kill` run as a
+ * foreground child (SHELL-SPAWN-01) must not take down the shell that runs it. */
 static app_slot_t *svc_target(duneos_svc_request_t req, const char *name, int *rc)
 {
     app_slot_t *slot = (name && name[0]) ? slot_by_name(name) : NULL;
-    *rc = duneos_supervisor_target_check(req, name, slot != NULL,
-                                         slot && slot->task,
-                                         slot && slot->task == osal_task_current());
+    const bool is_self = slot && duneos_child_chain_reaches(
+        &s_children, slot_by_task(osal_task_current()), slot, svc_slot_of_task, NULL);
+    *rc = duneos_supervisor_target_check(req, name, slot != NULL, slot && slot->task, is_self);
     return *rc == 0 ? slot : NULL;
 }
 

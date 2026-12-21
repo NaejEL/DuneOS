@@ -59,8 +59,8 @@ with no icon of its own gets the generic application icon, so the carousel
 always looks complete.
 
 The images live on the SD card (`/sd/share/icons`), which `dbt system deploy`
-fills in, one set per colour theme; the device's flash keeps only a generic app
-icon. An icon that is missing (an app you added later) is drawn in the
+fills in, one set per colour theme, each also gathered in one file so the carousel
+reads them faster; the device's flash keeps only a generic app icon. An icon that is missing (an app you added later) is drawn in the
 background by the `iconcache` helper while the generic icon shows (not at all without
 a card: it has nowhere to write). So without the
 card the launcher still lists the apps stored in flash (such as Settings) and
@@ -146,6 +146,9 @@ different hardware:
 - **On a rotary board (e.g. the T-Embed CC1101):** turning the wheel moves along
   the carousel one item per detent, pressing it selects, and the side button
   goes back.
+- **On a three-button board (the M5Stack Core):** the left button (A) moves to the
+  previous item and the right one (C) to the next, the middle one (B) selects. Hold
+  A or C for about half a second to go back, and hold B to open the menu.
 
 Because it is driven by intents, a fast spin of the wheel or a held arrow moves
 through several items at once without the display falling behind.

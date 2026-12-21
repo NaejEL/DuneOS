@@ -115,14 +115,27 @@ duneos_breaker_verdict_t duneos_supervisor_breaker_record(duneos_breaker_window_
  * shell's command) that ends on its own, with whatever code, or by a requested
  * stop is routine: debug level. The kernel's own kill codes (125 WDT, 126 stack
  * overflow, 127 CPU exception) are errors for it as for every service, and so
- * is every exit of a slot that is not a foreground child.
+ * is every exit of a slot that is not a foreground child, except a clean exit
+ * (code 0) that is not followed by a restart or a tripped breaker: a one-shot
+ * service finishing its job is information, not a fault.
  */
 typedef enum {
     DUNEOS_EXIT_LOG_DEBUG,
+    DUNEOS_EXIT_LOG_INFO,
+    DUNEOS_EXIT_LOG_WARN,
     DUNEOS_EXIT_LOG_ERROR,
 } duneos_exit_log_t;
 
-duneos_exit_log_t duneos_supervisor_exit_log_level(bool foreground_child, int code);
+/*
+ * `kernel_ended` is the supervisor's own verdict that it killed the task (WDT,
+ * stack overflow, CPU exception). A foreground child that calls exit() with 125,
+ * 126 or 127 on its own is relaying a status, as `sh` does when the last command
+ * of a line it was handed is not found: the operator already read that on the
+ * terminal, so the log line is a warning, not a fault of the child.
+ */
+duneos_exit_log_t duneos_supervisor_exit_log_level(bool foreground_child, int code,
+                                                   bool followed_by_restart,
+                                                   bool kernel_ended);
 
 /*
  * A stop is a request, completed at a safe point (TWDT-01, ADR 060). The
@@ -131,6 +144,10 @@ duneos_exit_log_t duneos_supervisor_exit_log_level(bool foreground_child, int co
  * the supervisor deletes it only when none is reached inside the grace period.
  */
 #define DUNEOS_STOP_GRACE_MS 1000u
+
+/* POSIX-07: how long an exiting app's reap waits for a thread that has not yet
+ * recorded its task, before the app's memory is freed regardless. */
+#define DUNEOS_THREAD_REAP_WAIT_MS 100
 
 /* POSIX-03: a blocking wait of an app's own task (cond var, semaphore, join,
  * sleep) is cut into slices of this length; the task reaches a safe point
@@ -154,6 +171,10 @@ duneos_stop_verdict_t duneos_supervisor_stop_decide(bool pending, bool at_safe_p
  * delete there leaves them owned by a dead task and the next SD access reboots the
  * board. The force waits for the section to end, never past DUNEOS_STOP_DEFER_MAX_MS
  * from the request (one SD command is bounded by 2 s, the liveness budget is 5 s).
+ * The radio release (drv_wifi.c radio_teardown) is such a section too: esp_wifi_stop
+ * and esp_wifi_deinit, about a second; drv_wifi.c asserts the bound covers it. Its drain
+ * of a call still inside the radio (up to 6 s) is not part of the section: it polls a
+ * pending stop and gives up, so it never outlasts this bound.
  */
 #define DUNEOS_STOP_DEFER_MAX_MS 4000u
 

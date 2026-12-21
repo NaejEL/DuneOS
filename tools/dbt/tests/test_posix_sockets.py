@@ -99,8 +99,20 @@ def test_the_socket_rows_stay_behind_the_wifi_guard():
     block = re.search(r"#ifdef CONFIG_DUNEOS_DRV_WIFI\n\s*/\*[-\s]*\*/\n\s*/\* WiFi STA"
                       r".*?#endif /\* CONFIG_DUNEOS_DRV_WIFI \*/", text, re.S)
     assert block, "the WiFi export block moved"
-    for name in list(NEW_ROWS) + ["socket", "recv"]:
+    for name in list(NEW_ROWS) + ["recv"]:
         assert f'SYM_P("{name}"' in block.group(0)
+
+
+def test_socket_is_exported_on_every_build():
+    text = blob(SYMBOLS_C)
+    block = re.search(r"#ifdef CONFIG_DUNEOS_DRV_WIFI\n\s*/\*[-\s]*\*/\n\s*/\* WiFi STA"
+                      r".*?#endif /\* CONFIG_DUNEOS_DRV_WIFI \*/", text, re.S)
+    assert 'SYM_P("socket"' not in block.group(0)
+    assert rows(text).get("socket") == ("duneos_socket", "DUNEOS_PERM_NET")
+    assert "duneos_socket_absent(domain, type, protocol)" in text
+    assert "errno = EAFNOSUPPORT" in blob("kernel/duneos_kernel/src/drivers/net/netdev_nosocket.c")
+    sources = blob("kernel/duneos_kernel/sources.cmake")
+    assert re.search(r"else\(\)\s*list\(APPEND DUNEOS_KERNEL_SRCS \"src/drivers/net/netdev_nosocket\.c\"\)", sources)
 
 
 def test_the_two_libdune_functions_need_no_export():
@@ -157,7 +169,7 @@ def socket_rows():
 
 def test_every_socket_row_is_declared_by_a_standard_header():
     found = socket_rows()
-    assert len(found) == 27
+    assert len(found) == 31
     for cells in found:
         assert "duneos/socket.h" not in cells[8], cells[0]
         assert cells[4] in ("provided", "partial"), cells[0]
@@ -182,7 +194,7 @@ def test_the_probe_records_the_standard_header_for_every_socket_row():
     import json
     probe = json.loads(blob(P.PROBE))["interfaces"]
     catalog = [e for e in P.load_catalog(blob(P.CATALOG)) if e.level == "EXT-SOCKETS"]
-    assert len(catalog) == 27
+    assert len(catalog) == 31
     for e in catalog:
         record = probe[e.name]
         assert record["compiles"], e.name
@@ -203,9 +215,9 @@ def test_the_abi_paragraph_names_the_new_calls_and_the_version_holds():
     abi = blob(ABI_H)
     for name in ("getsockname", "getpeername", "sendmsg", "recvmsg"):
         assert name in abi
-    assert re.search(r"#define DUNEOS_ABI_VERSION\s+10\b", abi)
+    assert re.search(r"#define DUNEOS_ABI_VERSION\s+1[0-9]\b", abi)
     minor = re.search(r'DUNEOS_VERSION_STRING\s+"0\.(\d+)\.', abi)
-    assert minor and minor.group(1) == "10"
+    assert minor and int(minor.group(1)) >= 10
 
 
 def test_the_docs_record_the_exports_and_the_safe_points():

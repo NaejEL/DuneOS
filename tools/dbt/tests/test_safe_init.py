@@ -16,6 +16,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import capabilities, flashimg, system  # noqa: E402
+from dbt import board_record  # noqa: E402
 from dbt.tests.icon_tree import link_icon_sources  # noqa: E402
 
 BOARD = "tb-safe"
@@ -53,6 +54,7 @@ def _root(monkeypatch, tmp_path: Path, board_yaml: str,
         if app_dir.name in built:
             (app_dir / "build").mkdir()
             (app_dir / "build" / "app.elf").write_bytes(b"\x7fELF" + b"\0" * 60)
+            board_record.write(app_dir / "build", BOARD)
 
     monkeypatch.setattr(flashimg, "find_apps", lambda: entries)
     monkeypatch.setattr(system, "_app_map",
@@ -337,6 +339,7 @@ def _stage_tracked_counted(monkeypatch, tmp_path,
         (fake / "build").mkdir(parents=True)
         shutil.copyfile(app_dir / "duneos.yaml", fake / "duneos.yaml")
         (fake / "build" / "app.elf").write_bytes(b"\x7fELF")
+        board_record.write(fake / "build", board)
         entries.append((fake, is_bin))
     monkeypatch.setattr(flashimg, "find_apps", lambda: entries)
     staging = tmp_path / "staging"

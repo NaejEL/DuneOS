@@ -1,0 +1,5 @@
+# NET-RAM-01 tuning variant `tcpip_stack_minus_1k`: the TCP/IP task stack 1 KiB below the current 3072 B
+# Built with `python3 tools/dbt.py flash kernel --build-only --net-tune tcpip_stack_minus_1k` into
+# build-<board>.net-tcpip_stack_minus_1k/, applied after sdkconfig.defaults and the board fragment. Never shipped:
+# a value that wins on a board is adopted through that board's board.yaml, not by this file.
+CONFIG_LWIP_TCPIP_TASK_STACK_SIZE=2048

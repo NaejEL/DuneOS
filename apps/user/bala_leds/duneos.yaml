@@ -1,0 +1,42 @@
+name: bala_leds
+version: "0.1.0"
+required_abi_version: 1
+# GPIO (1) for the strip, I2C (8) for the IMU and the base, FS_READ (32) for the arguments, bala.conf
+# and /tmp/battery; /dev/klog is open to every app.
+permissions: 41
+# Spawned mode, like bala: `watch` runs the control loop as its own pthread.
+heap_size: 32768
+capabilities:
+  - imu
+  - ledstrip
+requires:
+  imu: true
+# Test bin: it shows what the bala bars would show, headless, and never enables the motors.
+sources:
+  - $ROOT/apps/user/bala/bala_led.c
+  - $ROOT/apps/user/bala/bala_led_dev.c
+  - $ROOT/apps/user/bala/bala_led_fx.c
+  - $ROOT/apps/user/bala/bala_run.c
+  - $ROOT/apps/user/bala/bala_hw.c
+  - $ROOT/apps/user/bala/bala_conf.c
+  - $ROOT/apps/user/bala/bala_log.c
+  - $ROOT/apps/user/bala/bala_cmd.c
+  - $ROOT/apps/user/bala/bala_ctrl.c
+  - $ROOT/apps/user/bala/bala_est.c
+  - $ROOT/apps/user/bala/bala_model.c
+  - $ROOT/apps/user/bala/bala_frame.c
+  - $ROOT/apps/user/bala/bala_trick.c
+  - $ROOT/lib/ledfx/led_blend.c
+  - $ROOT/lib/ledfx/led_color.c
+  - $ROOT/lib/ledfx/led_gradient.c
+  - $ROOT/lib/ledfx/led_math.c
+  - $ROOT/lib/ledfx/led_noise.c
+  - $SDK/led/led_output.c
+  - $ROOT/lib/ledfx/led_tables.c
+  - $ROOT/lib/ledstrip/ledstrip_core.c
+  - $SDK/control/control.c
+  - $SDK/motor/libm5bala.c
+  - $SDK/i2c/smbus.c
+  - $SDK/ui/ui_themes.c
+category: tools
+description: "Headless test bin: shows what the M5Bala's LED bars would show, without the robot's interface."

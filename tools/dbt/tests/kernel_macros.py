@@ -83,7 +83,8 @@ def header_defined_names():
     return names
 
 
-_CMAKE_NON_AND = re.compile(r"\b(?:OR|NOT)\b")
+_CMAKE_OR = re.compile(r"\bOR\b")
+_CMAKE_NOT_SYMBOL = re.compile(r"\bNOT\s+((?:CONFIG_)?DUNEOS_[A-Z0-9_]+)\b")
 
 
 def _cmake_gate(stripped):
@@ -113,11 +114,23 @@ def _cmake_gate(stripped):
     about the module: a dropped source and a skipped #else branch both
     under-report, which is why the self-checks in this file exist.
     """
-    if _CMAKE_NON_AND.search(stripped):
+    if _CMAKE_OR.search(stripped):
         return frozenset()
     if stripped.count("(") != stripped.count(")"):
         return frozenset()
-    return frozenset(t for t in _TOKEN.findall(stripped) if t.startswith("CONFIG_"))
+    negated = {m.group(1) for m in _CMAKE_NOT_SYMBOL.finditer(stripped)}
+    rest = _CMAKE_NOT_SYMBOL.sub("", stripped)
+    if re.search(r"\bNOT\b", rest):
+        return frozenset()
+    positive = {t for t in _TOKEN.findall(rest) if t.startswith("CONFIG_")}
+    return frozenset(positive | {"!" + t for t in negated if t.startswith("CONFIG_")})
+
+
+def gate_holds(gate, configs):
+    """A gate is a conjunction: each CONFIG_ symbol enabled, each `!CONFIG_`
+    one absent (`if(A AND NOT B)`, the ST7789 sources beside the DSI panel)."""
+    return all((t[1:] not in configs) if t.startswith("!") else (t in configs)
+               for t in gate)
 
 
 def _expand(text, variables):
@@ -347,7 +360,7 @@ def missing_macros(cpu, fragment_text, header_path, known_names=None):
     board_defines = board_config_defines(header_path)
     missing = set()
     for path, gates in kernel_sources(cpu).items():
-        if not any(g <= configs for g in gates):
+        if not any(gate_holds(g, configs) for g in gates):
             continue
         for name in _live_refs(path, board_defines, configs):
             if name.startswith("CONFIG_") or name in known or name in board_defines:

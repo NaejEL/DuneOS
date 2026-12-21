@@ -1,0 +1,93 @@
+# The components of the network RAM ledger (NET-RAM-01). `dbt ram-ledger static` attributes the
+# static internal RAM (DRAM .data + .bss, IRAM) of a board's linker map to them; the same ids key
+# `network.static` and `network.psram` in boards/<board>/ram_budget.yaml.
+#
+# Each `match` entry names an archive by a glob on its file name and, optionally, objects in it by
+# globs on their file names; one entry may list several of each. The first component that matches
+# an input wins, so a narrow entry goes before a whole-archive one. A `placeholder` has no object
+# of its own: its row is an `estimate` until the spec that adds the feature measures it (the
+# Phase 34 RAM cost rule).
+components:
+  - id: wifi_blob
+    label: "WiFi blob, supplicant, PHY and coexistence (libnet80211, libpp, libcore, libphy, libwpa_supplicant, ...)"
+    kind: static
+    match:
+      - archive: [libnet80211.a, libpp.a, libcore.a, libphy.a, libwpa_supplicant.a, libcoexist.a,
+                  libmesh.a, libespnow.a, libsmartconfig.a, libwapi.a, libregulatory.a,
+                  libesp_phy.a, libesp_coex.a]
+  - id: esp_wifi
+    label: "esp_wifi glue (libesp_wifi; esp_wifi_remote and esp_hosted on a hosted radio)"
+    kind: static
+    match:
+      - archive: ["lib*esp_wifi*.a", "libesp_hosted*.a"]
+  - id: lwip
+    label: "lwIP"
+    kind: static
+    match:
+      - archive: [liblwip.a]
+  - id: dhcps_glue
+    label: "DHCP server library and its DuneOS glue (hal_lwip_dhcps)"
+    kind: static
+    match:
+      - archive: [libdhcpserver.a]
+      - archive: [libduneos_kernel.a]
+        member: [hal_lwip_dhcps.c.obj]
+  - id: esp_netif
+    label: "esp_netif remnants"
+    kind: static
+    match:
+      - archive: [libesp_netif.a]
+  - id: esp_event
+    label: "ESP-IDF event loop"
+    kind: static
+    match:
+      - archive: [libesp_event.a]
+  - id: duneos_wifi_driver
+    label: "DuneOS WiFi driver (drv_wifi, wifi_netif, the HAL backends)"
+    kind: static
+    match:
+      - archive: [libduneos_kernel.a]
+        member: [drv_wifi.c.obj, wifi_netif.c.obj, hal_wifi.c.obj, hal_wifi_hosted.c.obj,
+                 wifi_blob_trace.c.obj]
+  - id: netdev_registry
+    label: "netdev registry and its ioctls"
+    kind: static
+    match:
+      - archive: [libduneos_kernel.a]
+        member: [netdev.c.obj, netdev_ioctl.c.obj]
+  - id: socket_vfs_bridge
+    label: "socket VFS bridge (vfs_socket) and the socket ABI freeze"
+    kind: static
+    match:
+      - archive: [libduneos_kernel.a]
+        member: [vfs_socket.c.obj, socket_abi_freeze.c.obj]
+  - id: lwip_start
+    label: "lwIP start files (lwip_start_idf, hal_lwip_glue)"
+    kind: static
+    match:
+      - archive: [libduneos_kernel.a]
+        member: [lwip_start_idf.c.obj, hal_lwip_glue.c.obj]
+  - id: soft_ap
+    label: "soft-AP link (wifi_ap_netif)"
+    kind: static
+    match:
+      - archive: [libduneos_kernel.a]
+        member: [wifi_ap_netif.c.obj]
+  - id: netmem_ledger
+    label: "the network memory ledger's own runtime table (netmem)"
+    kind: static
+    match:
+      - archive: [libduneos_kernel.a]
+        member: [netmem.c.obj]
+  - id: tls_session
+    label: "TLS / mbedTLS session (placeholder)"
+    kind: placeholder
+  - id: mdns
+    label: "mDNS responder (placeholder)"
+    kind: placeholder
+  - id: net_svc_daemons
+    label: "NET-SVC-01 daemons, kernel side (placeholder; their app cost is modelled from their ELF)"
+    kind: placeholder
+  - id: httpd_connection
+    label: "sdk/net/httpd, kernel side per connection (placeholder; its buffers are in the app's pool)"
+    kind: placeholder

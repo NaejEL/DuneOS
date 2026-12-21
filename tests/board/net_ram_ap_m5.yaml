@@ -1,0 +1,39 @@
+# The M5Stack Core's soft-AP on `m5stack-core-netram` (headless), the AP side of the pair:
+#   python3 tools/dbt.py shell script tests/board/net_ram_ap_m5.yaml --usb /dev/ttyUSB0
+# The open network is `net-ram-m5`. The station side (the T-Embed or the CardPuter) runs
+# tests/board/net_ram_ap_get.yaml in the first minute of the window below; this side stays up for 60 s, reads
+# `ps` and `free` with the AP up, and stops. `ap_smoke` must still be listed by the second `ps`.
+description: Start the open soft-AP net-ram-m5 with ap_smoke, hold it for 60 s, read ps and free, stop it.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 30
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: run -b ap_smoke net-ram-m5 --open
+    status: 0
+  - kind: sleep
+    seconds: 20
+  - kind: run
+    command: free
+    status: 0
+  - kind: sleep
+    seconds: 40
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - 'ap_smoke'
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: kill ap_smoke
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'soft-AP refused|ENOMEM|backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: net-ram-ap-m5-klog.txt

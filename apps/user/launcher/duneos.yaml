@@ -8,8 +8,9 @@ permissions: 869          # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB
 # one open file (~0.6 KiB on FAT) while appmeta_read mallocs the manifest, at most
 # 4097 B (MANIFEST_MAX; the largest shipped manifest is 1200 B), beside the ~100 B
 # kept for gfx and ui: 5.4 KiB, rounded up to 6 KiB. Where nothing more is granted the
-# wallpaper and icons stream through a stack row. Below this, malloc returns NULL and
-# the app drops out of the grid.
+# wallpaper streams through a stack row, and an icon through the 4 KiB block
+# duneos_image_blit_dr borrows beside one open file (~4.8 KiB). Below this, malloc
+# returns NULL and the app drops out of the grid.
 heap_size: 6144
 # TEMBED-UI-02: on a board with PSRAM the pool is that baseline plus the decoded
 # wallpaper (320 x 170 x 2 = 108,800 B), a back-buffer of the same size the frame is
@@ -50,7 +51,16 @@ sources:
   # The shared ELF32 reader libappmeta reads .duneos_manifest through (ADR 043).
   - $ROOT/lib/elf/elf_parse.c
   - $SDK/image/libimage.c
+  - $SDK/image/libicon_pack.c
+  - $SDK/image/libicon_pack_blit.c
   - $SDK/log/dlog.c
+  # The LED ring's policy, applied once at start (LED-RING-01): the prefs and the theme's index go to the kernel, which holds the palettes.
+  - $SDK/led/led_ring.c
+  - $SDK/led/ring_prefs.c
+  - $SDK/led/ring_theme.c
+  # The front-end-neutral core (ADR 068): compiled into this app, never a library.
+  - ../launcher_core/lc_catalog.c
+  - ../launcher_core/lc_session.c
 
 # LAUNCH-01: the launcher is not an entry in its own menu.
 launchable: false

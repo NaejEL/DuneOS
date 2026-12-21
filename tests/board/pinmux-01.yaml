@@ -1,0 +1,190 @@
+# profile: cardputer-full
+# Pin groups on the CardPuter (ADR 082), one serial session, `cardputer-full` flashed and
+# apps/user/test_pinmux, radar and i2cscope deployed to /sd/apps, and test_pinmux also to /sd/bin
+# (`dbt deploy --bin`: the shell finds a bare command in /bin and /sd/bin only):
+#   python3 tools/dbt.py shell script tests/board/pinmux-01.yaml --usb 3-2 --log pinmux-01.log
+# Sections: idle RAM after a cold boot, the basic switch, apps and reaping, the radar's busy
+# status and retry, the logic0 observer, the open/close cycle and its leak figures.
+# The figures the script cannot compare are read from the log: the two `free` outputs around
+# `test_pinmux cycle 50` and the `cycle:` line must differ by at most 256 B, and the first
+# `free` after the reboot is recorded against the merge base's.
+description: The Grove port as /dev/uart1 or /dev/i2c-0, one at a time, with the observer and the leak check.
+steps:
+  - kind: reboot
+    timeout: 120
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 10
+  - kind: run
+    command: free
+    status: 0
+
+  # Basic switch.
+  - kind: run
+    command: i2c scan
+    status: 0
+    expect_not:
+      - 'cannot open'
+  - kind: run
+    command: run -b test_pinmux hold /dev/uart1 120
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: test_pinmux open /dev/i2c-0
+    status: any
+    expect:
+      - '^EBUSY$'
+  # The i2c bin prints the error and still exits 0.
+  - kind: run
+    command: i2c scan
+    status: any
+    expect:
+      - 'cannot open /dev/i2c-0: Device or resource busy'
+  # Two refused opens (the probe and i2c scan), so exactly two lines, never more.
+  - kind: klog
+    this_boot: true
+    expect:
+      - '(?s)\A(?:(?!group grove: i2c-0 refused, held by uart1).)*group grove: i2c-0 refused, held by uart1(?:(?!group grove: i2c-0 refused, held by uart1).)*group grove: i2c-0 refused, held by uart1(?:(?!group grove: i2c-0 refused, held by uart1).)*\Z'
+  - kind: run
+    command: kill test_pinmux
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: i2c scan
+    status: 0
+    expect_not:
+      - 'cannot open'
+
+  # Apps and reaping: the radar holds /dev/uart1, a kill gives the port back.
+  - kind: run
+    command: run -b radar
+    status: 0
+  - kind: sleep
+    seconds: 4
+  - kind: run
+    command: test_pinmux open /dev/i2c-0
+    status: any
+    expect:
+      - '^EBUSY$'
+  - kind: run
+    command: kill radar
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: test_pinmux open /dev/i2c-0
+    status: 0
+    expect:
+      - '^ok$'
+  # i2cscope's 18956 B of code does not fit in the exec pool beside the launcher.
+  - kind: run
+    command: stop launcher
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: run -b i2cscope
+    status: 0
+  - kind: sleep
+    seconds: 4
+  - kind: run
+    command: test_pinmux open /dev/uart1
+    status: any
+    expect:
+      - '^EBUSY$'
+  - kind: run
+    command: kill i2cscope
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: start launcher
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: test_pinmux open /dev/uart1
+    status: 0
+    expect:
+      - '^ok$'
+
+  # The radar behind a held I2C port is busy (klog names the holder), not in demo mode: a demo
+  # radar never opens /dev/uart1, so /dev/i2c-0 (a function that conflicts with uart1) answering
+  # EBUSY within 2 s of the release proves the radar took the port, that is kept retrying. The
+  # radar draws its mode on screen only; its stdout of a background run is not readable from here.
+  - kind: run
+    command: run -b test_pinmux hold /dev/i2c-0 8
+    status: 0
+  - kind: sleep
+    seconds: 1
+  - kind: run
+    command: run -b radar
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: klog
+    this_boot: true
+    expect:
+      - 'group grove: uart1 refused, held by i2c-0'
+  - kind: run
+    command: test_pinmux handoff /dev/uart1 /dev/i2c-0 2000
+    status: 0
+    timeout: 60
+    expect:
+      - 'handoff: taken after \d+ ms'
+  - kind: run
+    command: kill radar
+    status: 0
+  - kind: sleep
+    seconds: 2
+
+  # The observer: logic0 is compatible with I2C and refused beside the UART, both ways.
+  - kind: run
+    command: run -b test_pinmux hold /dev/i2c-0 15
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: test_pinmux logic 1 2
+    status: 0
+    expect:
+      - '^ok$'
+  - kind: sleep
+    seconds: 14
+  - kind: run
+    command: run -b test_pinmux hold /dev/uart1 15
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: test_pinmux logic 1 2
+    status: any
+    expect:
+      - '^EBUSY$'
+  - kind: run
+    command: kill test_pinmux
+    status: 0
+  - kind: sleep
+    seconds: 2
+
+  # The leak check: 50 cycles, no failure, the free heap before and after within 256 B.
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: test_pinmux cycle 50
+    status: 0
+    timeout: 120
+    expect:
+      - 'cycle: failures=0 '
+  - kind: run
+    command: free
+    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: pinmux-01-klog.txt

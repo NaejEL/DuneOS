@@ -1,5 +1,5 @@
 site_name: DuneOS
-site_description: A minimalist OS for ESP32-S3 microcontrollers with runtime-loaded apps.
+site_description: A minimalist OS for Espressif microcontrollers (ESP32-S3, ESP32, ESP32-P4) with runtime-loaded apps.
 repo_url: https://github.com/NaejEL/DuneOS
 repo_name: NaejEL/DuneOS
 docs_dir: docs
@@ -82,21 +82,36 @@ nav:
       - Flash from your browser: user/web-flash.md
       - Flashing: user/flashing.md
       - Running apps: user/running-apps.md
+      - Shell scripting: user/shell-scripting.md
+      - Editing text: user/editing-text.md
+      - Reading and saving NFC cards: user/nfc.md
       - The launcher: user/the-launcher.md
       - Copying files over USB (MTP): user/usb-file-transfer.md
       - Deploying apps from your PC: user/deploying.md
       - The SD card: user/sd-card.md
       - Sleeping the board: user/sleep.md
+      - Infrared remotes: user/infrared.md
+      - LED strip demo: user/led-strip.md
+      - Updating a companion chip: user/companion-firmware.md
+      - Balancing robot (M5Bala): user/bala.md
   - App developer guide:
       - The SDK: dev/the-sdk.md
       - Writing an app: dev/writing-an-app.md
+      - Writing a launcher front: dev/writing-a-launcher-front.md
       - The ABI: dev/abi.md
+      - Network interfaces: dev/networking.md
+      - Network memory: dev/network-memory.md
       - POSIX conformance: dev/posix-conformance.md
       - App manifest & capabilities: dev/sdk/app-manifest.md
       - Graphics & display: dev/sdk/graphics.md
       - UI widget toolkit: dev/sdk/ui-toolkit.md
       - Input & intents: dev/sdk/input-intents.md
       - Sensors & battery: dev/sdk/sensors-battery.md
+      - IMU: dev/sdk/imu.md
+      - Control and estimation blocks: dev/sdk/control.md
+      - Motor base (M5Bala): dev/sdk/motor.md
+      - Access point & HTTP server: dev/sdk/http-server.md
+      - LED strips & colour maths: dev/sdk/led.md
   - Build system (dbt):
       - dbt overview: dev/dbt/overview.md
       - Build and flash: dev/build-and-flash.md
@@ -111,6 +126,7 @@ nav:
       - USB MTP file transfer: dev/usb-mtp.md
       - USB MSC on a shared SPI bus: dev/usb-msc-shared-spi.md
       - SD card administration: dev/sd-card-admin.md
+      - Companion firmware: dev/companion-firmware.md
       - App code in PSRAM: dev/psram-app-exec.md
       - Adding a driver: dev/adding-a-driver.md
       - Adding a board: dev/adding-a-board.md

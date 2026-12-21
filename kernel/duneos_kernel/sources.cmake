@@ -37,6 +37,7 @@ set(DUNEOS_KERNEL_SRCS
     "src/api.c"
     "src/osal_freertos.c"
     "src/fs_perm.c"
+    "src/entropy.c"
     "src/settime.c"
     "src/sd_admin.c"
     "src/drivers/storage/drv_sdctl.c"
@@ -51,11 +52,13 @@ set(DUNEOS_KERNEL_SRCS
     "src/spawn_core.c"
     "src/stdout_relay.c"
     "src/stack_stash.c"
+    "src/thread_reg.c"
     "src/liveness.c"
     "src/liveness_guard.c"
     "src/twdt_report.c"
     "src/drivers/usb/msc_guard.c"
     "src/drivers/drv_null.c"
+    "src/drivers/pinmux.c"
     "src/drivers/drv_uart.c"
     "src/drivers/termios_dev.c"
     "src/drivers/drv_klog.c"
@@ -113,7 +116,18 @@ if(CONFIG_DUNEOS_DRV_LOGIC)
 endif()
 
 if(CONFIG_DUNEOS_DRV_IR)
-    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/ir/drv_ir.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/ir/drv_ir.c"
+                                   "src/drivers/ir/rf_tx_pack.c")
+endif()
+
+if(CONFIG_DUNEOS_DRV_SUBGHZ_RX)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/ir/drv_subghz_rx.c")
+    if(NOT CONFIG_DUNEOS_DRV_IR)
+        list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/ir/rf_tx_pack.c")
+    endif()
+endif()
+
+if(CONFIG_DUNEOS_DRV_IR_RX OR CONFIG_DUNEOS_DRV_SUBGHZ_RX)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/ir/ir_mode2.c")
 endif()
 
@@ -128,6 +142,15 @@ if(CONFIG_DUNEOS_DRV_I2S)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/audio/pcm_params.c")
 endif()
 
+# An ES8311 behind /dev/dsp (ADR 049 addendum): the register sequences are a pure unit shared
+# with the host test, the codec file speaks them over the kernel I2C bus.
+if(CONFIG_DUNEOS_DRV_I2S AND CONFIG_DUNEOS_DRV_I2S_CODEC)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/audio/codec_es8311.c"
+                                   "src/drivers/audio/pcm_codec.c"
+                                   "${DUNEOS_ROOT}/lib/es8311/es8311_seq.c")
+    list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS "${DUNEOS_ROOT}/lib/es8311/include")
+endif()
+
 if(CONFIG_DUNEOS_DRV_BATTERY_ADC_SIMPLE)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/battery/drv_battery_adc_simple.c"
                                    "src/drivers/battery/battery_math.c")
@@ -135,6 +158,25 @@ endif()
 
 if(CONFIG_DUNEOS_DRV_SPI)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/drv_spi.c" "src/drivers/spidev_msg.c")
+endif()
+
+# Strip arithmetic shared with sdk/led's power estimate (ADR 043).
+if(CONFIG_DUNEOS_DRV_LEDSTRIP)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/led/drv_ledstrip.c"
+                                   "${DUNEOS_ROOT}/lib/ledstrip/ledstrip_core.c")
+    list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS "${DUNEOS_ROOT}/lib/ledstrip/include")
+    if(CONFIG_DUNEOS_LEDTRIG_INPUT)
+        list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/led/ledtrig_input.c"
+                                       "${DUNEOS_ROOT}/lib/ledstrip/ledring.c"
+                                       "${DUNEOS_ROOT}/lib/ledfx/led_blend.c"
+                                       "${DUNEOS_ROOT}/lib/ledfx/led_color.c"
+                                       "${DUNEOS_ROOT}/lib/ledfx/led_fx.c"
+                                       "${DUNEOS_ROOT}/lib/ledfx/led_gradient.c"
+                                       "${DUNEOS_ROOT}/lib/ledfx/led_math.c"
+                                       "${DUNEOS_ROOT}/lib/ledfx/led_noise.c"
+                                       "${DUNEOS_ROOT}/lib/ledfx/led_tables.c")
+        list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS "${DUNEOS_ROOT}/sdk/led/include")
+    endif()
 endif()
 
 if(CONFIG_DUNEOS_DRV_INPUT)
@@ -156,11 +198,19 @@ endif()
 # for drv_fb_st7789.c (PSRAM back-buffer / /dev/fb0). Non-PSRAM boards
 # drive the display from userspace libst7789 via /dev/spidev<B>.<C> — no kernel
 # driver involved.
-if(CONFIG_DUNEOS_DRV_FB)
+if(CONFIG_DUNEOS_DRV_FB AND NOT CONFIG_DUNEOS_DRV_FB_DSI)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/display/st7789_hw.c")
     # ADR 043: the command layer shared with sdk/display/libst7789.c.
     list(APPEND DUNEOS_KERNEL_SRCS "${DUNEOS_ROOT}/lib/st7789/st7789_seq.c")
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/display/drv_fb_st7789.c")
+endif()
+
+# A MIPI-DSI panel behind /dev/fb0 (ESP32-P4): the rotation arithmetic and the ST7701S
+# command table are pure units shared with the host tests; the ESP-IDF side is the arch HAL.
+if(CONFIG_DUNEOS_DRV_FB AND CONFIG_DUNEOS_DRV_FB_DSI)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/display/drv_fb_dsi.c"
+                                   "${DUNEOS_ROOT}/lib/fb_xform/fb_xform.c"
+                                   "${DUNEOS_ROOT}/lib/st7701/st7701_init.c")
 endif()
 
 # SETTINGS-04 (ADR 056): /dev/backlight0, the single owner of the display's BL
@@ -176,11 +226,38 @@ endif()
 
 if(CONFIG_DUNEOS_DRV_WIFI)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/drv_wifi.c"
-                                   "src/drivers/net/wifi_netif.c")
+                                   "src/drivers/net/netdev.c"
+                                   "src/drivers/net/netdev_ioctl.c"
+                                   "src/drivers/net/netdev_perm.c"
+                                   "src/drivers/net/wifi_netif.c"
+                                   "src/drivers/net/wifi_ap_netif.c"
+                                   "src/drivers/net/netmem.c")
     # VFS-NATIVE-01 S3: sockets as native fds (the only socket code that calls lwip_*),
     # and the compile-time freeze of duneos/socket.h against the lwIP linked (NET-LWIP-01 P4).
     list(APPEND DUNEOS_KERNEL_SRCS "src/vfs/vfs_socket.c"
                                    "src/drivers/net/socket_abi_freeze.c")
+else()
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/netdev_nosocket.c")
+endif()
+
+# NET-RAM-03: one klog line per heap region, calibration build only (the caller is
+# kernel/duneos_boot, guarded by CONFIG_DUNEOS_HEAP_REGION_DUMP, which the same probe overlay sets).
+if(NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "" AND NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "0")
+    list(APPEND DUNEOS_KERNEL_SRCS "src/heap_regions_fmt.c" "src/heap_regions.c")
+endif()
+
+# NET-RAM-02: the network counters as a file, calibration build only.
+if(CONFIG_DUNEOS_DRV_WIFI AND NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "" AND NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "0")
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/lwipstats.c")
+    set(DUNEOS_NET_COUNTERS ON)
+    set(DUNEOS_NET_BRINGUP_PROBE ON)
+endif()
+
+# PORT-P4-10 (ADR 076): /dev/companion<N>, the firmware facts and update transport of the
+# chips beside the main one. companion_core.c is the protocol, host-tested.
+if(CONFIG_DUNEOS_DRV_COMPANION)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/companion/drv_companion.c"
+                                   "src/drivers/companion/companion_core.c")
 endif()
 
 if(CONFIG_DUNEOS_DRV_RAW80211)

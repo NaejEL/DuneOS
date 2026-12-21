@@ -14,6 +14,8 @@ set(DUNEOS_LOADER_SRCS
     "src/manifest_depth.c"
     "src/load_imports.c"
     "src/exec_pool.c"
+    "src/exec_write.c"
+    "src/reloc_slot0.c"
     "src/exec_psram.c"
     "${DUNEOS_ROOT}/lib/elf/elf_parse.c"
     "${DUNEOS_ROOT}/third_party/cjson/cJSON.c"
@@ -25,4 +27,6 @@ set(DUNEOS_LOADER_INCLUDE_DIRS
 set(DUNEOS_LOADER_PRIV_INCLUDE_DIRS
     "src"
     "${DUNEOS_ROOT}/third_party/cjson"
+    # Header only here: the RISC-V relocation arithmetic is compiled by arch/riscv32/arch.cmake.
+    "${DUNEOS_ROOT}/arch/riscv32/reloc"
 )

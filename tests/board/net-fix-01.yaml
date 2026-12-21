@@ -1,0 +1,66 @@
+# NET-FIX-01 board run, one serial session (no credential anywhere; the orchestrator redacts SSID,
+# BSSID and MAC from the transcript). Precondition: the session starts right after boot with a WiFi
+# profile saved, so the first `ifconfig` runs before the daemon has associated; if the board is
+# already associated the 'no default route' step fails by design (power-cycle and rerun):
+#   python3 tools/dbt.py shell script tests/board/net-fix-01.yaml --usb <port> --log net-fix-01.log
+# The script cannot know the gateway: copy it with the router's address in place of GATEWAY (the
+# address `ifconfig` prints after `default via`) and run the copy. `ap_smoke` is the soft-AP app of
+# net-core-01-kill-loop.yaml: the board needs it on the card or in flash for the stop/start loop.
+# Boot reaches the prompt with a clean klog, `ifconfig` shows the default route, `ping` gets replies
+# and says what it ignored, `ifconfig wlan0` counters move, `run tcp_client` gets its page.
+description: ifconfig before and after association, ping and ping -v at the gateway, a TCP fetch, an AP stop/start loop, then a clean klog.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: ifconfig
+    status: 0
+    expect:
+      - 'no default route'
+  - kind: sleep
+    seconds: 15
+  - kind: klog
+    alerts: none
+  - kind: run
+    command: ifconfig
+    status: 0
+    expect:
+      - 'default via \S+ dev wlan0'
+  - kind: run
+    command: ifconfig wlan0
+    status: 0
+  - kind: run
+    command: ping GATEWAY 10
+    status: 0
+    timeout: 40
+    expect:
+      - 'bytes from'
+  - kind: run
+    command: ifconfig wlan0
+    status: 0
+  - kind: run
+    command: ping -v GATEWAY 4
+    status: 0
+    expect:
+      - 'bytes from'
+  - kind: run
+    command: ping 1.1.1.1 3
+    status: 0
+    expect:
+      - 'bytes from'
+  - kind: run
+    command: run tcp_client
+    status: 0
+    expect:
+      - '(?i)http/1\.[01] 200|<html|<!doctype'
+  - kind: repeat
+    count: 20
+    steps:
+      - kind: run
+        command: run -b ap_smoke duneos-fix-test --open
+      - kind: sleep
+        seconds: 2
+      - kind: run
+        command: kill ap_smoke
+  - kind: klog
+    alerts: none

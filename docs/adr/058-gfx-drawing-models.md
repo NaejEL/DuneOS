@@ -115,3 +115,7 @@ format 0 files read as before.
 The launcher keeps its modes: BUFFERED where the pixel caches are built (the T-Embed), STREAM
 elsewhere. Moving the CardPuter launcher to BANDED would let it blend too, but its wallpaper
 would then have to be repainted for each band, which this change does not take on.
+
+## Addendum, PORT-P4-03: a row piece instead of a widest screen
+
+`GFX_MAX_ROW_PX` (320, "the widest row any board supports") no longer exists. The per-row stack buffers of `gfx_rect`, `blit_alpha`, `ui_wallpaper`, `splash` and `gfx_demo` are `GFX_ROW_PIECE_PX` pixels, a fixed piece, and a row wider than that is drawn in pieces, so a STREAM draw covers every column of an 800 px `/dev/fb0` and no stack buffer grows with the screen. See [074](075-mipi-dsi-framebuffer-and-wide-screens.md).

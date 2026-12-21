@@ -1,0 +1,11 @@
+name: test_bala_remote
+version: "0.1.0"
+required_abi_version: 15
+# NET (16) | FS_READ (32): the sockets, and the argument file the shell writes.
+permissions: 48
+requires:
+  net: true
+sources:
+  - $SDK/net/httpc.c
+category: tools
+description: "Browser-less client of bala's web remote: drives or reads status at a fixed rate and prints latency figures."

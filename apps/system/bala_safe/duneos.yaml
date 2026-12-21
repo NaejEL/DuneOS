@@ -1,0 +1,18 @@
+name: bala_safe
+version: "0.1.0"
+required_abi_version: 1
+# I2C (8) for the base, GPIO (1) for the LED strip node; /dev/klog is open to every app.
+permissions: 9
+# The base only exists under an M5Stack Core, whose IMU this keys on: boards without one
+# do not build it and the full profiles do not owe it.
+requires:
+  imu: true
+# The bars on the base are blanked only where board.yaml declares them.
+capabilities:
+  - ledstrip
+optional_capabilities:
+  - ledstrip
+sources:
+  - $SDK/motor/libm5bala.c
+  - $SDK/i2c/smbus.c
+description: "Zeroes an M5Bala base's motors and blanks its LED bars at boot, so a reset leaves no wheel turning."

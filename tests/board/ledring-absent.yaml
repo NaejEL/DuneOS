@@ -1,0 +1,33 @@
+# LED-RING-01 on a board with no ring (the CardPuter):
+#   python3 tools/dbt.py shell script tests/board/ledring-absent.yaml --usb 3-2 --log run.log
+# `run ledbench ring` prints `ledring absent` and exits 0 there; the strip checks of ledring.yaml
+# (`write 200`, `busy`) and the klog check still apply. The T-Embed runs tests/board/ledring.yaml.
+description: A board without a ring says so, and its strip still writes and refuses a second writer.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: run ledbench ring
+    status: 0
+    timeout: 30
+    expect:
+      - 'ledring absent'
+    expect_not:
+      - 'BAD'
+      - 'ledring geometry'
+  - kind: run
+    command: run ledbench write 200
+    status: 0
+    timeout: 60
+    expect:
+      - 'ledstrip write frames=200 ns_per_frame=\d+'
+  - kind: run
+    command: run ledbench busy
+    status: 0
+    timeout: 30
+    expect:
+      - 'ledstrip busy errno=EBUSY'
+  - kind: klog
+    alerts: none
+    alerts_pattern: '[WE] .*duneos/(ledstrip|input|power)'
+    save: ledring-absent-klog.txt

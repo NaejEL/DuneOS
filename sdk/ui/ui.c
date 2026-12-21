@@ -13,8 +13,8 @@
 #include "duneos/ui_themes.h"
 #include "duneos/input_ioctl.h"
 
-#define GLYPH_W 8
-#define GLYPH_H 8
+#define GLYPH_W GFX_FONT_W
+#define GLYPH_H GFX_FONT_H
 
 struct ui {
     gfx_ctx_t *gfx;     /* borrowed */
@@ -24,7 +24,29 @@ struct ui {
     ui_backdrop_fn backdrop;
     void      *backdrop_ctx;
     bool       over;
+#ifndef UI_TEXT_SCALE_FIXED_ONE
+    uint8_t    text_scale;
+#endif
 };
+
+_Static_assert(UI_TEXT_SCALE_MAX == GFX_TEXT_SCALE_MAX, "one clamp for the scale");
+
+#ifdef UI_TEXT_SCALE_FIXED_ONE
+#define glyph_w(ui)  ((void)(ui), GFX_FONT_W)
+#define glyph_h(ui)  ((void)(ui), GFX_FONT_H)
+#else
+static int glyph_w(const ui_t *ui) { return GFX_FONT_W * ui->text_scale; }
+static int glyph_h(const ui_t *ui) { return GFX_FONT_H * ui->text_scale; }
+
+void ui_set_text_scale(ui_t *ui, int scale)
+{
+    if (!ui) return;
+    ui->text_scale = (uint8_t)(scale < 1 ? 1 : (scale > UI_TEXT_SCALE_MAX ? UI_TEXT_SCALE_MAX : scale));
+}
+
+int ui_glyph_w(const ui_t *ui) { return ui ? glyph_w(ui) : GFX_FONT_W; }
+int ui_glyph_h(const ui_t *ui) { return ui ? glyph_h(ui) : GFX_FONT_H; }
+#endif
 
 static uint16_t rgb565_of(uint32_t rgb)
 {
@@ -73,8 +95,12 @@ ui_t *ui_create(gfx_ctx_t *gfx)
     ui_t *ui = calloc(1, sizeof(*ui));
     if (!ui) return NULL;
     ui->gfx   = gfx;
-    const ui_theme_def_t *def = ui_theme_def_find(ui_icon_theme());
-    ui->theme = def ? ui_theme_from_def(def) : ui_theme_default();
+#ifndef UI_TEXT_SCALE_FIXED_ONE
+    ui->text_scale = 1;
+#endif
+    ui_theme_def_t def;
+    ui->theme = ui_theme_def_find(ui_icon_theme(), &def) == 0 ? ui_theme_from_def(&def)
+                                                              : ui_theme_default();
     gfx_get_info(gfx, &ui->w, &ui->h);
     return ui;
 }
@@ -151,7 +177,11 @@ void ui_text(ui_t *ui, int x, int y, const char *s, uint16_t fg, uint16_t bg)
     if (!ui) return;
     const gfx_blend_ops_t *ops = ui_over(ui) ? ui_blend(ui) : NULL;
     if (ops) ops->text_over(ui->gfx, x, y, s, fg, ui->theme.shadow);
+#ifdef UI_TEXT_SCALE_FIXED_ONE
     else     gfx_text(ui->gfx, x, y, s, fg, bg);
+#else
+    else     gfx_text_scaled(ui->gfx, x, y, s, fg, bg, ui->text_scale);
+#endif
 }
 
 /* ----- primitives -------------------------------------------------------- */
@@ -180,9 +210,9 @@ void ui_label(ui_t *ui, int x, int y, int w, const char *s,
 {
     if (!ui || !s || w <= 0) return;
 
-    if (!ui_over(ui)) gfx_rect(ui->gfx, x, y, w, GLYPH_H, bg);
+    if (!ui_over(ui)) gfx_rect(ui->gfx, x, y, w, glyph_h(ui), bg);
 
-    int max_chars = w / GLYPH_W;
+    int max_chars = w / glyph_w(ui);
     if (max_chars <= 0) return;
 
     char buf[64];
@@ -192,7 +222,7 @@ void ui_label(ui_t *ui, int x, int y, int w, const char *s,
     memcpy(buf, s, len);
     buf[len] = '\0';
 
-    int tw = len * GLYPH_W;
+    int tw = len * glyph_w(ui);
     int tx = x;
     if (align == UI_ALIGN_CENTER) tx = x + (w - tw) / 2;
     else if (align == UI_ALIGN_RIGHT) tx = x + w - tw;
@@ -203,7 +233,7 @@ void ui_label(ui_t *ui, int x, int y, int w, const char *s,
 void ui_titlebar(ui_t *ui, const char *title)
 {
     if (!ui) return;
-    int bar_h = GLYPH_H + 2 * ui->theme.pad;
+    int bar_h = glyph_h(ui) + 2 * ui->theme.pad;
     ui_bar_fill(ui, 0, 0, ui->w, bar_h);
     ui_label(ui, ui->theme.pad, ui->theme.pad, ui->w - 2 * ui->theme.pad,
              title ? title : "", UI_ALIGN_CENTER,
@@ -213,7 +243,7 @@ void ui_titlebar(ui_t *ui, const char *title)
 void ui_statusbar(ui_t *ui, const char *text)
 {
     if (!ui) return;
-    int bar_h = GLYPH_H + 2 * ui->theme.pad;
+    int bar_h = glyph_h(ui) + 2 * ui->theme.pad;
     int y = ui->h - bar_h;
     ui_bar_fill(ui, 0, y, ui->w, bar_h);
     ui_label(ui, ui->theme.pad, y + ui->theme.pad, ui->w - 2 * ui->theme.pad,
@@ -228,14 +258,14 @@ void ui_message(ui_t *ui, const char *title, const char *body)
 
     int lines = 1;
     if (body) { lines++; for (const char *p = body; *p; p++) if (*p == '\n') lines++; }
-    int block_h = lines * (GLYPH_H + 2);
+    int block_h = lines * (glyph_h(ui) + 2);
     int y = (ui->h - block_h) / 2;
     if (y < 0) y = 0;
 
     if (title) {
         ui_label(ui, 0, y, ui->w, title, UI_ALIGN_CENTER,
                  ui->theme.fg, ui->theme.bg);
-        y += GLYPH_H + 2;
+        y += glyph_h(ui) + 2;
     }
     if (body) {
         const char *p = body;
@@ -247,7 +277,7 @@ void ui_message(ui_t *ui, const char *title, const char *body)
             line[n] = '\0';
             ui_label(ui, 0, y, ui->w, line, UI_ALIGN_CENTER,
                      ui->theme.fg, ui->theme.bg);
-            y += GLYPH_H + 2;
+            y += glyph_h(ui) + 2;
             p += n;
             if (*p == '\n') p++;
         }

@@ -95,8 +95,10 @@ field. The permission bits are defined in `abi.h`:
 | `DUNEOS_PERM_INPUT` | input events |
 | `DUNEOS_PERM_FB` | framebuffer |
 | `DUNEOS_PERM_NET_RAW` | raw 802.11 frame injection (`/dev/raw80211`) |
-| `DUNEOS_PERM_AUDIO` | PCM playback (`/dev/dsp`) |
+| `DUNEOS_PERM_AUDIO` | PCM playback and capture (`/dev/dsp`) |
 | `DUNEOS_PERM_TIME` | set the wall clock (`settimeofday`, [ADR 053](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/053-wall-clock-sntp-in-userspace.md)) |
+| `DUNEOS_PERM_FIRMWARE` | companion chip firmware (`/dev/companion*`) |
+| `DUNEOS_PERM_NET_ADMIN` | change an interface address, a route or a DHCP server (the `SIOC*` writes), checked at call time |
 
 Not every check happens at symbol-resolution time. The filesystem calls are a
 single `open` symbol that an app defines itself (in `libdune`), so the loader

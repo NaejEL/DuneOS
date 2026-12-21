@@ -114,6 +114,11 @@ CONFIG_LWIP_TCP_WND_DEFAULT=2880
 CONFIG_LWIP_TCP_SND_BUF_DEFAULT=2880
 CONFIG_LWIP_SO_RCVBUF=y
 
+# Soft-AP DHCP server (WIFI-AP-01): 4 stations, and no 64-byte hostname per lease.
+CONFIG_LWIP_DHCPS=y
+CONFIG_LWIP_DHCPS_MAX_STATION_NUM=4
+CONFIG_LWIP_DHCPS_REPORT_CLIENT_HOSTNAME=n
+
 # App arena (ADR 008/025/031): a contiguous DRAM block reserved at boot for every
 # per-app backing allocation (data pool + stack + heap pool), so the foreground
 # app always gets its big contiguous blocks (waves' 18K data, tetris' 20K canvas)
@@ -131,6 +136,12 @@ CONFIG_DUNEOS_APP_ARENA_KB=64
 # calls the heap: kept true by tools/dbt/tests/test_ram02_static_ram.py, and by the
 # LEG-37 board run before this reaches main.
 CONFIG_HEAP_PLACE_FUNCTION_INTO_FLASH=y
+
+# The RMT transmit path (IR on every board, sub-GHz on the T-Embed) costs 3.7 KiB of
+# IRAM on the CardPuter when its encoder and ISR live there. In flash, a transmit that
+# overlaps a flash write only waits for the cache: no frame is sent during one.
+# CONFIG_RMT_ENCODER_FUNC_IN_IRAM is not set
+# CONFIG_RMT_TX_ISR_HANDLER_IN_IRAM is not set
 
 # Every esp_vfs registration consumes one table entry, and ESP-IDF's console drivers
 # abort the boot when none is left. Since VFS-NATIVE-01 S5 DuneOS registers nothing

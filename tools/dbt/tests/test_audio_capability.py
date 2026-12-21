@@ -156,3 +156,27 @@ def test_tone_ships_in_every_full_profile(path):
     """FULL-01: a full profile ships every app its board runs, tone included."""
     prof = yaml.safe_load(_indexed(path))
     assert "tone" in prof["apps_sd"] + prof["apps_flash"], path
+
+
+# --- PORT-P4-09: the Guition ----------------------------------------------------
+
+def test_the_guition_serves_the_audio_capability():
+    board = _indexed_board("guition-jc4880p443c")
+    assert capabilities.unavailable(["audio"], board) is None
+    assert requires.unmet({"requires": {"audio": "i2s"}}, board) == []
+    lines = []
+    boardgen._audio_block(board["board"], lines)
+    assert any("DUNEOS_AUDIO_DEV" in line for line in lines)
+
+
+def test_test_audio_manifest_and_profile():
+    m = yaml.safe_load(_indexed("apps/user/test_audio/duneos.yaml"))
+    assert m["requires"] == {"audio": "i2s"}
+    assert m["permissions"] & AUDIO
+    assert m["permissions"] & (1 << 5)          # FS_READ
+    assert m["heap_size"] > 0
+    prof = yaml.safe_load(_indexed("profiles/guition-jc4880p443c-default/profile.yaml"))
+    assert "test_audio" in prof["apps_flash"]
+    for path in ("profiles/cardputer-full/profile.yaml", "profiles/t-embed-full/profile.yaml"):
+        other = yaml.safe_load(_indexed(path))
+        assert "test_audio" not in other["apps_flash"] + other["apps_sd"], path

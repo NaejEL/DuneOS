@@ -29,6 +29,10 @@ if(CONFIG_DUNEOS_DRV_ETH)
     )
 endif()
 
+# The exec pool's IRAM-only range, reserved from the heap (duneos/hal_exec_ram.h).
+list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_exec_ram.c")
+list(APPEND DUNEOS_KERNEL_REQUIRES heap)  # hal/hal_exec_ram.c:6 — heap_memory_layout.h
+
 # Unguarded on purpose, to keep the no-CONFIG-guard-on-REQUIRES rule one rule
 # with no exception worth arguing about. It costs nothing: idf_component.yml
 # publishes all four only for target esp32, which is also the only target that

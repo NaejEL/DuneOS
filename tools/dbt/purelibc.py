@@ -87,10 +87,14 @@ def index_archive(tc: dict, path: Path) -> Archive:
 
 
 def _closure(root: str, archives: list, exported: set, provided: set,
-             chosen: dict):
+             chosen: dict, conflicts: set | None = None):
     """Members that satisfy `root`, or None when one name cannot be satisfied.
 
-    `chosen` (member -> archive, already accepted) is not touched.
+    `chosen` (member -> archive, already accepted) is not touched. A member
+    that defines a name `provided` already has is a second copy of an object
+    the first link took part of (its other functions were collected): linking
+    it again would define them twice. Such a name goes to `conflicts`, for the
+    caller to keep in the first link instead.
     """
     picked, todo, seen = {}, [root], set()
     while todo:
@@ -107,6 +111,11 @@ def _closure(root: str, archives: list, exported: set, provided: set,
             return None
         if member in chosen or member in picked:
             continue
+        if provided.intersection(n for n, m in archive.defs.items()
+                                 if m == member):
+            if conflicts is not None:
+                conflicts.add(name)
+            return None
         picked[member] = archive
         todo.extend(archive.refs.get(member, ()))
     return picked
@@ -114,14 +123,17 @@ def _closure(root: str, archives: list, exported: set, provided: set,
 
 def select_members(undefined, defined: set, exported: set, policy: dict,
                    libc: Archive | None, libgcc: Archive | None,
-                   libdune: Archive | None = None) -> dict:
+                   libdune: Archive | None = None,
+                   conflicts: set | None = None) -> dict:
     """member -> Archive to link in, for the undefined names the policy allows.
 
     `libdune` is searched first: a libc member that needs `getenv` or the
     `__retarget_lock_*` functions is satisfied by the app's own definitions
     (the environment and the lock layer), not by the libc's, which the app
     libc leaves unbacked. The pass-1 link only pulled the libdune members the
-    app itself named, so the ones a libc member names are pulled here.
+    app itself named, so the ones a libc member names are pulled here. A name
+    whose member the first link already holds in part is not pulled again: it
+    is added to `conflicts`, to be kept in the first link (`--undefined`).
     """
     archives = [a for a in (libdune, libc, libgcc) if a is not None]
     chosen = {}
@@ -135,7 +147,8 @@ def select_members(undefined, defined: set, exported: set, policy: dict,
         provided = set(defined)
         for member, a in chosen.items():
             provided.update(n for n, m in a.defs.items() if m == member)
-        picked = _closure(name, archives, exported, provided, chosen)
+        picked = _closure(name, archives, exported, provided, chosen,
+                          conflicts)
         if picked is not None:
             chosen.update(picked)
     return chosen

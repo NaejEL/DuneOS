@@ -76,7 +76,7 @@ def test_tx_pin_equal_to_rx_pin_is_refused():
         BSPGEN.validate(_board(ir={"rx_pin": 2, "tx_pin": 2}), Path("t.yaml"))
 
 
-def test_the_t_embed_header_has_tx_pin_and_the_cardputer_has_none(regenerated_root):
+def test_the_t_embed_header_has_both_pins_and_the_cardputer_the_emitter_only(regenerated_root):
     def defines(name):
         text = (regenerated_root / "boards" / name / "board_config.h").read_text(
             encoding="utf-8")
@@ -86,4 +86,5 @@ def test_the_t_embed_header_has_tx_pin_and_the_cardputer_has_none(regenerated_ro
     assert _define_value(tembed, "DUNEOS_IR_TX_PIN") == "2"
 
     cardputer = defines("m5stack-cardputer")
-    assert "DUNEOS_IR_TX_PIN" not in cardputer
+    assert _define_value(cardputer, "DUNEOS_IR_TX_PIN") == "44"
+    assert "DUNEOS_IR_RX_PIN" not in cardputer

@@ -1,0 +1,275 @@
+# LED-02 board run on the M5Stack Core with the M5Bala base under it, one serial session:
+#   python3 tools/dbt.py shell script tests/board/led-m5.yaml --usb <port-of-the-CP2104> --log led-m5.log
+# Needs the m5stack-core-led image (ledbench, leds and bala_leds in flash, bala and bala_safe as in the default).
+#
+# RULE: no step here runs bala with an argument other than `probe ...`, and bala_leds only with
+# `demo ...` or `watch ...`; none enables the motors. The motors are enabled by a person, on the device,
+# through two screens; `bala_leds demo` and `bala_leds watch` cannot enable them. No step touches
+# the speaker amplifier pin or the audio device. tools/dbt/tests/test_bala_board_scripts.py fails a script that breaks this.
+#
+# Each open of the CP2104 port resets the board, so the run is one session. Put the robot on its
+# base, wheels in the air. What a pattern cannot compare is read from the log:
+#   - cap: est_ma <= max_ma (the pattern pins the shape only);
+#   - the two `free` lines around the twenty `frames 10` runs differ by at most 256 B;
+#   - the two `bala_leds watch 60` lines: dt_max_us with the bars on at most 1000 us above the one
+#     with --off, both at most 15000, overruns=0 on both; frames with the bars on 25 fps +- 2;
+#   - the math lines fill the M5Stack Core column of docs/dev/sdk/led.md, in cycles per pixel at the
+#     CPU clock of the M5's sdkconfig.
+# The frames printed by `bala_leds demo` for fault, fallen, wheel, balance, battery and lost do not depend
+# on the theme, so they are pinned to the host known answers (tests/host/test_bala_cli.c); the others
+# take the theme's colours and are pinned in shape only.
+description: The strip node, frame rate and cap, EBUSY, RMT, the maths benchmark, bala_leds demo and watch with and without lights, bala beside the strip, release on stop and kill, a clean klog.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 8
+
+  # (a)
+  - kind: run
+    command: ls /dev
+    status: 0
+    expect:
+      - 'ledstrip0'
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: stop launcher
+    status: any
+
+  # (b)
+  - kind: run
+    command: run ledbench frames 200
+    status: 0
+    timeout: 60
+    expect:
+      - 'ledstrip frames=200 fps=([2-9]\d\d|\d{4,})\.'
+  - kind: run
+    command: run ledbench capped 120
+    status: 0
+    timeout: 60
+    expect:
+      - 'ledstrip capped frames=120 fps=(5[7-9]\.|6[0-2]\.|63\.0)'
+  - kind: run
+    command: run ledbench cap
+    status: 0
+    timeout: 30
+    expect:
+      - 'ledstrip cap scale=\d+ est_ma=\d+ max_ma=\d+'
+  - kind: run
+    command: run ledbench busy
+    status: 0
+    timeout: 30
+    expect:
+      - 'ledstrip busy errno=EBUSY'
+  - kind: run
+    command: run ledbench rmt
+    status: 0
+    timeout: 60
+    expect:
+      - 'rmt strip rc=0'
+  - kind: run
+    command: run ledbench math
+    status: 0
+    timeout: 300
+    expect:
+      - 'bench led_scale8 ns_per_px=\d+'
+      - 'bench led_blend_rgb8 ns_per_px=\d+'
+      - 'bench led_blend_rgb16 ns_per_px=\d+'
+      - 'bench led_blend_oklab ns_per_px=\d+'
+      - 'bench led_hsv8_to_rgb8_rainbow ns_per_px=\d+'
+      - 'bench led_hsv16_to_rgb16 ns_per_px=\d+'
+      - 'bench led_palette16_get ns_per_px=\d+'
+      - 'bench led_palette16_get16 ns_per_px=\d+'
+      - 'bench led_noise8_2d ns_per_px=\d+'
+      - 'bench led_output ns_per_px=\d+'
+      - 'bench led_blur1d ns_per_px=\d+'
+      - 'bench fx solid ns_per_px=\d+'
+      - 'bench fx breathe ns_per_px=\d+'
+      - 'bench fx blink ns_per_px=\d+'
+      - 'bench fx rainbow ns_per_px=\d+'
+      - 'bench fx rainbow_cycle ns_per_px=\d+'
+      - 'bench fx wipe ns_per_px=\d+'
+      - 'bench fx theater_chase ns_per_px=\d+'
+      - 'bench fx scanner ns_per_px=\d+'
+      - 'bench fx comet ns_per_px=\d+'
+      - 'bench fx twinkle ns_per_px=\d+'
+      - 'bench fx sparkle ns_per_px=\d+'
+      - 'bench fx fire ns_per_px=\d+'
+      - 'bench fx meteor ns_per_px=\d+'
+      - 'bench fx gradient ns_per_px=\d+'
+      - 'bench fx palette_flow ns_per_px=\d+'
+      - 'bench fx level ns_per_px=\d+'
+      - 'bench fx status ns_per_px=\d+'
+  - kind: repeat
+    count: 20
+    steps:
+      - kind: run
+        command: run ledbench frames 10
+        status: 0
+        timeout: 30
+        expect:
+          - 'ledstrip frames=10'
+  - kind: run
+    command: free
+    status: 0
+
+  # (c) the 12 lines of the demo; each frame is 10 pixels x 3 bytes in hex
+  - kind: run
+    command: run bala_leds demo --hold 200
+    status: 0
+    timeout: 60
+    expect:
+      - 'led state=fault fx=status marker=none frame=ff0000ff0000ff0000ff0000ff0000ff0000ff0000ff0000ff0000ff0000$'
+      - 'led state=fallen fx=status marker=none frame=ff6f00ff6f00ff6f00ff6f00ff6f00ff6f00ff6f00ff6f00ff6f00ff6f00$'
+      - 'led state=wheel fx=status marker=none frame=0{60}$'
+      - 'led state=calib fx=breathe marker=none frame=[0-9a-f]{60}$'
+      - 'led state=arming fx=level marker=none frame=[0-9a-f]{60}$'
+      - 'led state=drive fx=level marker=none frame=[0-9a-f]{60}$'
+      - 'led state=balance fx=level marker=none frame=00ff008ab1008033000000000000000000000000008033008ab10000ff00$'
+      - 'led state=ready fx=breathe marker=none frame=[0-9a-f]{60}$'
+      - 'led state=off fx=solid marker=none frame=[0-9a-f]{60}$'
+      - 'led state=balance fx=level marker=battery frame=000000000000000000000000ff6f00ff6f00000000000000000000000000$'
+      - 'led state=balance fx=level marker=lost frame=000000000000000000000000ff0000ff0000000000000000000000000000$'
+      - 'led state=balance fx=level marker=driver frame=[0-9a-f]{60}$'
+
+  # (d) the jitter of the control loop with and without lights, 60 s each
+  - kind: run
+    command: run bala_leds watch 60 --off
+    status: 0
+    timeout: 90
+    expect:
+      - 'leds watch frames=0 dt_max_us=(0|[1-9]\d{0,3}|1[0-4]\d{3}|15000) overruns=0 i2c_err=0$'
+  - kind: run
+    command: run bala_leds watch 60
+    status: 0
+    timeout: 90
+    expect:
+      - 'leds watch frames=\d+ dt_max_us=(0|[1-9]\d{0,3}|1[0-4]\d{3}|15000) overruns=0 i2c_err=0$'
+
+  # (e) the app itself, motors off: the bars take the strip, nothing else can
+  - kind: run
+    command: echo ready > /tmp/bala.txt
+    status: 0
+  - kind: run
+    command: run -b bala
+    status: 0
+  - kind: sleep
+    seconds: 20
+  - kind: run
+    command: cat /tmp/bala.txt
+    status: 0
+    expect:
+      - 'motors=off'
+      - 'led=(calib|ready|off)'
+      - 'overruns=00000\b'
+      - 'dt_max_us=(0\d{4}|1[0-4]\d{3}|15000)\b'
+  # ledbench (15128 B of exec pool) cannot load beside bala (39764 B) and uart_shell (19496 B) in the
+  # 64 KB pool: the loader refuses it with ENOMEM and one `alloc failed` line, which is the outcome
+  # the spec foresees for this step. Either answer passes; a hang or a crash does not.
+  - kind: run
+    command: run ledbench busy
+    status: any
+    timeout: 30
+    expect:
+      - 'ledstrip open errno=EBUSY|ledbench: cannot start \(Not enough space\)'
+
+  # (f) stop releases the strip
+  - kind: run
+    command: stop bala
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: run ledbench busy
+    status: 0
+    timeout: 30
+    expect:
+      - 'ledstrip busy errno=EBUSY'
+  - kind: run
+    command: run -b bala
+    status: 0
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: kill bala
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: run ledbench busy
+    status: 0
+    timeout: 30
+    expect:
+      - 'ledstrip busy errno=EBUSY'
+
+  # (g)
+  - kind: run
+    command: klog
+    status: 0
+    expect:
+      - 'bala: motors 0'
+  # `alloc failed` is left out here only: the ledbench launch beside bala above is refused with it. The
+  # three boots below keep it.
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|ledstrip.*(fail|error)|rmt.*(fail|error)'
+    save: led-m5-klog.txt
+  - kind: run
+    command: start launcher
+    status: 0
+
+  # AC19: three cold boots of this image, each with the prompt, the base zeroed, a clean klog, free
+  - kind: reboot
+    timeout: 120
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: klog
+    status: 0
+    expect:
+      - 'bala_safe: base zeroed'
+  - kind: run
+    command: free
+    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed|ledstrip.*(fail|error)|rmt.*(fail|error)'
+    save: led-m5-boot-1.txt
+  - kind: reboot
+    timeout: 120
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: klog
+    status: 0
+    expect:
+      - 'bala_safe: base zeroed'
+  - kind: run
+    command: free
+    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed|ledstrip.*(fail|error)|rmt.*(fail|error)'
+    save: led-m5-boot-2.txt
+  - kind: reboot
+    timeout: 120
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: klog
+    status: 0
+    expect:
+      - 'bala_safe: base zeroed'
+  - kind: run
+    command: free
+    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed|ledstrip.*(fail|error)|rmt.*(fail|error)'
+    save: led-m5-boot-3.txt

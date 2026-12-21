@@ -35,6 +35,7 @@ static int  s_hist_nav   = -1;
 static int  s_fd_r       = -1;           /* read fd  (device, above fd 2) */
 static int  s_fd_w       = -1;           /* write fd (same device, above fd 2) */
 
+#include "shell_config.h"
 #include "shell_wait.h"
 
 /* Console bytes read while a command ran and not meant for it (ADR 059): the
@@ -217,16 +218,18 @@ static void load_history(char *buf, int max, int idx, int *np, int *pp)
 /*
  * read_line: blocking readline-style editor (emacs key bindings).
  * Prints `prompt`, edits in place, and returns the line length on Enter
- * (0 on an empty line or Ctrl-C). The buffer is always NUL-terminated.
+ * (0 on an empty line, Ctrl-C or the idle reprint; `*cancel` is 1 for Ctrl-C
+ * alone). The buffer is always NUL-terminated.
  *
  * Bindings: ← →, Ctrl-B/F  move by char;  Ctrl-A/E  home/end;
  * Backspace / Ctrl-H  delete left;  Ctrl-D / Del  delete right;
  * Ctrl-K kill to EOL;  Ctrl-U kill to start;  Ctrl-W kill word;
  * Ctrl-L clear screen;  ↑ ↓ history;  Tab completion;  Ctrl-C cancel.
  */
-static int read_line(char *buf, int max, const char *prompt)
+static int read_line(char *buf, int max, const char *prompt, int *cancel)
 {
     int n = 0, pos = 0;
+    *cancel = 0;
     s_hist_nav = -1;
     buf[0] = '\0';
     refresh_line(prompt, buf, n, pos);
@@ -251,7 +254,7 @@ static int read_line(char *buf, int max, const char *prompt)
         idle_ticks = 0;
 
         if (c == '\r' || c == '\n') { raw_write("\r\n", 2); buf[n] = '\0'; return n; }
-        if (c == '\x03') { raw_write("^C\r\n", 4); buf[0] = '\0'; return 0; }  /* Ctrl-C */
+        if (c == '\x03') { raw_write("^C\r\n", 4); buf[0] = '\0'; *cancel = 1; return 0; }  /* Ctrl-C */
         if (c == '\t')   { complete_line(prompt, buf, &n, &pos, max); continue; }
 
         if (c == 0x01) { pos = 0; refresh_line(prompt, buf, n, pos); continue; }            /* Ctrl-A */
@@ -389,12 +392,17 @@ static void shell_run(int fd_r, int fd_w)
 
     char line[LINE_MAX_LEN];
     char prompt[CWD_MAX + 8];
+    char *blk = NULL;               /* a block still open, only while there is one */
+    int   blen = 0;
     while (1) {
-        build_prompt(prompt, sizeof(prompt));
-        int n = read_line(line, sizeof(line), prompt);
-        if (n < 0) break;       /* connection closed (SHELL_EOF_ON_ZERO backends) */
-        if (n == 0) continue;   /* empty line / Ctrl-C — read_line already redrew */
+        if (blk) sh_strlcpy(prompt, SHELL_PROMPT2, sizeof(prompt));
+        else     build_prompt(prompt, sizeof(prompt));
+        int cancel;
+        int n = read_line(line, sizeof(line), prompt, &cancel);
+        if (n < 0) { free(blk); break; }   /* connection closed (SHELL_EOF_ON_ZERO backends) */
+        if (cancel) { free(blk); blk = NULL; continue; }   /* Ctrl-C drops the block */
+        if (n == 0) continue;   /* empty line / idle reprint — read_line already redrew */
         history_push(line);
-        exec_line(line);
+        shell_feed(&blk, &blen, line);
     }
 }

@@ -220,6 +220,20 @@ static int devfs_ioctl(void *ctx, int handle, int cmd, void *arg)
     return rc < 0 ? failure(rc) : rc;
 }
 
+static int devfs_fcntl(void *ctx, int handle, int cmd, int arg)
+{
+    (void)ctx;
+    duneos_devfd_t *f = handle_get(handle);
+    if (!f) return -EBADF;
+    switch (cmd) {
+    case F_GETFL: return f->oflags;
+    case F_SETFL:
+        f->oflags = (f->oflags & ~O_NONBLOCK) | (arg & O_NONBLOCK);
+        return 0;
+    default: return -EINVAL;
+    }
+}
+
 static int devfs_fstat(void *ctx, int handle, struct stat *st)
 {
     (void)ctx;
@@ -303,6 +317,7 @@ static const duneos_vfs_backend_t s_devfs_backend = {
     .lseek    = devfs_lseek,
     .fstat    = devfs_fstat,
     .ioctl    = devfs_ioctl,
+    .fcntl    = devfs_fcntl,
     .poll     = devfs_poll,
     .stat     = devfs_stat,
     .opendir  = devfs_opendir,

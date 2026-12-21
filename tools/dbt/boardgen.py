@@ -21,7 +21,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from . import board_facts
-from .input_map import button_codes
+from .input_map import InputTopologyError, button_codes, button_pull_ups
 
 
 def _flatten(board_cfg: dict) -> dict:
@@ -59,6 +59,10 @@ def _display_block(board: dict, lines: list[str]) -> None:
         lines.append(f"#define DUNEOS_DISPLAY_WIDTH     {int(disp['width'])}")
     if "height" in disp:
         lines.append(f"#define DUNEOS_DISPLAY_HEIGHT    {int(disp['height'])}")
+    if board_facts.display_is_dsi(disp) and "invert" in disp:
+        raise SystemExit("ERROR: display.invert is not accepted on a bus: mipi_dsi display")
+    if "invert" in disp:
+        board_facts.display_invert(disp)
     if psram > 0:
         lines.append('#define DUNEOS_DISPLAY_DEV       "/dev/fb0"')
     else:
@@ -75,6 +79,7 @@ def _display_block(board: dict, lines: list[str]) -> None:
         lines.append(f"#define DUNEOS_DISPLAY_ROTATION    {board_facts.display_rotation(disp)}")
         lines.append(f"#define DUNEOS_DISPLAY_MADCTL      {hex(board_facts.display_madctl(disp))}")
         lines.append(f"#define DUNEOS_DISPLAY_SWAP_XY     {board_facts.display_swap_xy(disp)}")
+        lines.append(f"#define DUNEOS_DISPLAY_INVERT      {board_facts.display_invert(disp)}")
         lines.append(f"#define DUNEOS_DISPLAY_COL_OFFSET  {board_facts.display_col_offset(disp)}")
         lines.append(f"#define DUNEOS_DISPLAY_ROW_OFFSET  {board_facts.display_row_offset(disp)}")
     lines.append("")
@@ -134,6 +139,15 @@ def _input_block(board: dict, lines: list[str]) -> None:
         codes_init = "{ " + ", ".join(button_codes(board)) + " }"
         lines.append(f"#define DUNEOS_BTN_GPIO_PINS     {pins_init}")
         lines.append(f"#define DUNEOS_BTN_GPIO_CODES    {codes_init}")
+        try:
+            pulls = button_pull_ups(board)
+        except InputTopologyError as exc:
+            raise SystemExit(f"ERROR: {exc}")
+        # Only an input-only pad with an external pull-up asks for this; every
+        # other board's header stays as it was.
+        if not all(pulls):
+            pulls_init = "{ " + ", ".join("1" if p else "0" for p in pulls) + " }"
+            lines.append(f"#define DUNEOS_BTN_GPIO_PULLUP   {pulls_init}")
 
     lines.append("")
 
@@ -205,6 +219,23 @@ def _battery_block(board: dict, lines: list[str]) -> None:
                 f"ERROR: battery.taper_current_ma={taper} out of range; the "
                 "gauge field accepts 1..1000 mA")
         lines.append(f"#define DUNEOS_BATTERY_TAPER_CURRENT_MA     {taper}")
+    lines.append("")
+
+
+def _companion_block(board: dict, lines: list[str]) -> None:
+    """The companion chips the board declares (`companions:`), as facts for an app. Emitted
+    only when there are some, so a board without one gets the header it always had."""
+    entries = board_facts.companions(board)
+    if not entries:
+        return
+    lines.append("/* ----- companion chips ----- */")
+    lines.append("#define DUNEOS_HAS_COMPANIONS        1")
+    lines.append(f"#define DUNEOS_COMPANION_COUNT       {len(entries)}")
+    for i, c in enumerate(entries):
+        lines.append(f'#define DUNEOS_COMPANION{i}_ID        "{c["id"]}"')
+        lines.append(f'#define DUNEOS_COMPANION{i}_CHIP      "{c["chip"]}"')
+        lines.append(f'#define DUNEOS_COMPANION{i}_BACKEND   "{c["update"]}"')
+        lines.append(f'#define DUNEOS_COMPANION{i}_VERSION   "{c["version"]}"')
     lines.append("")
 
 
@@ -307,6 +338,9 @@ def _check_taper_agrees_with_charger(board: dict) -> None:
 
 RADIO_DEFAULT_XOSC_HZ = 26_000_000
 RADIO_RF_SWITCH_BANDS = (315, 433, 868, 915)
+# The kernel's sub-GHz capture node (drv_subghz_rx.c), present where the board
+# wires the chip's GDO2 pin (ADR 071).
+RADIO_CAPTURE_NODE = "/dev/lirc1"
 
 
 def _radio_block(board: dict, lines: list[str]) -> None:
@@ -331,6 +365,8 @@ def _radio_block(board: dict, lines: list[str]) -> None:
                        ("sw2_pin", "SW2_PIN")):
         if radio.get(key) is not None:
             lines.append(f"#define DUNEOS_RADIO_{macro:<16} {int(radio[key])}")
+    if rtype == "cc1101" and radio.get("gdo2_pin") is not None:
+        lines.append(f'#define DUNEOS_RADIO_RX_DEV     "{RADIO_CAPTURE_NODE}"')
 
     xosc = int(radio.get("xosc_hz", RADIO_DEFAULT_XOSC_HZ))
     if not 26_000_000 <= xosc <= 27_000_000:
@@ -390,6 +426,22 @@ def _nfc_block(board: dict, lines: list[str]) -> None:
     lines.append("")
 
 
+def _imu_block(board: dict, lines: list[str]) -> None:
+    """The IMU's bus and address, for sdk/sensor/lib<type>.c, and the axis map when imu.axes is declared."""
+    imu = board_facts.imu(board)
+    if imu is None:
+        return
+    lines.append(f"/* ----- imu ({imu['type']}, userspace) ----- */")
+    lines.append(f'#define DUNEOS_IMU_DRIVER            "{imu["type"]}"')
+    lines.append(f'#define DUNEOS_IMU_I2C_DEV           "/dev/i2c-{imu["i2c_id"]}"')
+    lines.append(f"#define DUNEOS_IMU_ADDR              {imu['addr']:#04x}")
+    axes = board_facts.imu_axes(imu)
+    if axes is not None:
+        cells = ", ".join("{ %d, %d }" % cell for cell in axes.values())
+        lines.append("#define DUNEOS_IMU_AXES_INIT         { %s }" % cells)
+    lines.append("")
+
+
 AUDIO_DSP_DEV = "/dev/dsp"
 
 
@@ -415,7 +467,56 @@ def _ir_block(board: dict, lines: list[str]) -> None:
         return
     lines.append("/* ----- ir (kernel /dev/lirc0, LIRC mode2) ----- */")
     lines.append('#define DUNEOS_IR_DEV                "/dev/lirc0"')
+    ir = board["ir"]
+    lines.append(f"#define DUNEOS_IR_HAS_RX             {1 if 'rx_pin' in ir else 0}")
+    lines.append(f"#define DUNEOS_IR_HAS_TX             {1 if 'tx_pin' in ir else 0}")
     lines.append("")
+
+
+def _ledstrip_block(board: dict, lines: list[str]) -> None:
+    """The node the kernel registers for the first addressable strip of `leds:`."""
+    from .capabilities import board_get, board_has_ledstrip
+    if not board_has_ledstrip(board):
+        return
+    lines.append("/* ----- ledstrip (kernel /dev/ledstrip0) ----- */")
+    lines.append('#define DUNEOS_LEDSTRIP_DEV          "/dev/ledstrip0"')
+    first = next(led for led in board_get(board, ["leds"])
+                 if isinstance(led, dict) and led.get("type") in ("ws2812", "sk6812"))
+    segments = first.get("segments") or []
+    if segments:
+        lines.append(f"#define DUNEOS_LEDSTRIP_SEGMENT_COUNT {len(segments)}")
+        for seg in segments:
+            tag = str(seg["name"]).upper()
+            lines.append(f"#define DUNEOS_LEDSTRIP_SEG_{tag}_START {seg['start']}")
+            lines.append(f"#define DUNEOS_LEDSTRIP_SEG_{tag}_LEN {seg['len']}")
+            lines.append(f"#define DUNEOS_LEDSTRIP_SEG_{tag}_REVERSE {1 if seg.get('reverse') else 0}")
+    lines.append("")
+
+
+def _ledring_block(board: dict, lines: list[str]) -> None:
+    """The strip that is a ring around the encoder (`ring:` of a `leds:` entry).
+
+    Always on, not behind the ledstrip capability: the launcher and Settings apply
+    the ring's policy without needing a strip on every board they run on, and a
+    board with no ring gets no line at all.
+    """
+    leds = board.get("leds")
+    if not isinstance(leds, list):
+        return
+    strips = [led for led in leds
+              if isinstance(led, dict) and led.get("type") in ("ws2812", "sk6812")]
+    for n, led in enumerate(strips):
+        ring = led.get("ring")
+        if not isinstance(ring, dict):
+            continue
+        lines.append("/* ----- ledring (kernel trigger on /dev/ledstrip%d) ----- */" % n)
+        lines.append('#define DUNEOS_LEDRING_DEV           "/dev/ledstrip%d"' % n)
+        lines.append("#define DUNEOS_LEDRING_SIZE          %d" % led.get("size", 1))
+        lines.append("#define DUNEOS_LEDRING_OFFSET        %d" % ring.get("offset", 0))
+        lines.append("#define DUNEOS_LEDRING_CCW           %d"
+                     % (1 if ring.get("direction", "cw") == "ccw" else 0))
+        lines.append("")
+        return
 
 
 def _storage_block(board: dict, lines: list[str]) -> None:
@@ -424,6 +525,9 @@ def _storage_block(board: dict, lines: list[str]) -> None:
     lines.append(f"#define DUNEOS_HAS_SD            {1 if has_sd else 0}")
     lines.append('#define DUNEOS_FLASH_MOUNT       "/"')
     lines.append('#define DUNEOS_SD_MOUNT          "/sd"')
+    lines.append("")
+    lines.append("/* ----- memory ----- */")
+    lines.append(f"#define DUNEOS_HAS_PSRAM         {1 if board_facts.has_psram(board) else 0}")
     lines.append("")
 
 
@@ -441,8 +545,12 @@ CAPABILITY_TO_BLOCKS = {
     "charger": (_charger_block,),
     "radio":   (_radio_block,),
     "nfc":     (_nfc_block,),
+    "imu":     (_imu_block,),
     "audio":   (_audio_block,),
     "ir":      (_ir_block,),
+    "ir_rx":   (_ir_block,),
+    "ir_tx":   (_ir_block,),
+    "ledstrip": (_ledstrip_block,),
 }
 
 
@@ -468,6 +576,8 @@ def generate(board_cfg: dict, board_name: str, capabilities: list[str]) -> str:
     _storage_block(b, lines)
     _input_dev_block(b, lines)
     _i2c_block(b, lines)
+    _companion_block(b, lines)
+    _ledring_block(b, lines)
 
     # Capability-gated blocks.
     if capabilities:

@@ -376,6 +376,260 @@ static void test_tx(void)
     CHECK_INT(f.n, 0);
 }
 
+/* The value written to `addr` by a two-byte single-register write, or -1. */
+static int written_reg(const fake_t *f, uint8_t addr)
+{
+    for (int i = 0; i < f->n; i++)
+        if (f->len[i] == 2 && f->tx[i][0] == addr) return f->tx[i][1];
+    return -1;
+}
+
+static void test_rx_async(void)
+{
+    cc1101_t dev;
+    fake_t f;
+    setup(&dev, &f);
+    CHECK_INT(cc1101_config_rx_async(&dev, CC1101_RX_OOK_650, 433920000u), 0);
+
+    CHECK_INT(written_reg(&f, CC1101_IOCFG2), CC1101_IOCFG2_SERIAL_DATA);
+    int pkt = written_reg(&f, CC1101_PKTCTRL0);
+    CHECK(pkt >= 0);
+    CHECK_INT((pkt >> 4) & 3, 3);
+    int mdm2 = written_reg(&f, CC1101_MDMCFG2);
+    CHECK_INT((mdm2 >> 4) & 7, 3);
+
+    uint32_t w;
+    CHECK_INT(cc1101_freq_word(CC1101_DEFAULT_XOSC_HZ, 433920000u, &w), 0);
+    int found = 0;
+    for (int i = 0; i < f.n; i++) {
+        if (f.len[i] == 4 && f.tx[i][0] == (CC1101_BURST | CC1101_FREQ2)) {
+            found = 1;
+            CHECK_INT(f.tx[i][1], (w >> 16) & 0xFF);
+            CHECK_INT(f.tx[i][2], (w >> 8) & 0xFF);
+            CHECK_INT(f.tx[i][3], w & 0xFF);
+        }
+    }
+    CHECK_INT(found, 1);
+    CHECK_INT(f.len[f.n - 1], 1);
+    CHECK_INT(f.tx[f.n - 1][0], CC1101_SRX);
+}
+
+static void test_rx_async_fsk_selects_2fsk(void)
+{
+    cc1101_t dev;
+    fake_t f;
+    setup(&dev, &f);
+    CHECK_INT(cc1101_config_rx_async(&dev, CC1101_RX_2FSK_476, 868350000u), 0);
+    CHECK_INT((written_reg(&f, CC1101_MDMCFG2) >> 4) & 7, 0);
+    CHECK(written_reg(&f, CC1101_DEVIATN) >= 0);
+}
+
+static void test_rx_async_refusals_write_nothing(void)
+{
+    cc1101_t dev;
+    fake_t f;
+    setup(&dev, &f);
+    CHECK_INT(cc1101_config_rx_async(&dev, CC1101_RX_PRESET_COUNT, 433920000u), -EINVAL);
+    CHECK_INT(cc1101_config_rx_async(&dev, (cc1101_rx_preset_t)-1, 433920000u), -EINVAL);
+    CHECK_INT(cc1101_config_rx_async(&dev, CC1101_RX_OOK_270, 100000000u), -EINVAL);
+    CHECK_INT(f.n, 0);
+}
+
+static void test_force_gdo2(void)
+{
+    cc1101_t dev;
+    fake_t f;
+    setup(&dev, &f);
+    CHECK_INT(cc1101_force_gdo2(&dev, 0), 0);
+    CHECK_INT(cc1101_force_gdo2(&dev, 1), 0);
+    CHECK_INT(f.n, 2);
+    CHECK_INT(f.len[0], 2);
+    CHECK_INT(f.tx[0][0], CC1101_IOCFG2);
+    CHECK_INT(f.tx[0][1], 0x2F);
+    CHECK_INT(f.tx[1][0], CC1101_IOCFG2);
+    CHECK_INT(f.tx[1][1], 0x6F);
+}
+
+/*
+ * SUBGHZ-04 AC5/AC6 — the full async preset register sets.
+ *
+ * Source of the expected values: TI CC1101 data sheet SWRS061 (register map,
+ * section 29) and the asynchronous-serial preset configurations the Flipper
+ * Zero publishes for its sub-GHz radio (OOK 270 / 650 kHz, 2-FSK 2.38 / 47.6 kHz
+ * deviation), re-entered here by hand as hardware facts. A column per register,
+ * in the order the library writes them.
+ */
+typedef struct {
+    uint8_t regs[18][2];
+    int     n;
+    uint8_t patable[8];
+} want_t;
+
+static const want_t WANT_OOK_270 = {
+    { {0x02,0x0D},{0x03,0x47},{0x08,0x32},{0x0B,0x06},{0x14,0x00},{0x13,0x00},{0x12,0x30},
+      {0x11,0x32},{0x10,0x67},{0x18,0x18},{0x19,0x18},{0x1D,0x40},{0x1C,0x00},{0x1B,0x03},
+      {0x20,0xFB},{0x22,0x11},{0x21,0xB6} }, 17,
+    { 0x00, 0xC0, 0, 0, 0, 0, 0, 0 } };
+static const want_t WANT_OOK_650 = {
+    { {0x02,0x0D},{0x03,0x47},{0x08,0x32},{0x0B,0x06},{0x14,0x00},{0x13,0x00},{0x12,0x30},
+      {0x11,0x32},{0x10,0x17},{0x18,0x18},{0x19,0x18},{0x1D,0x91},{0x1C,0x00},{0x1B,0x07},
+      {0x20,0xFB},{0x22,0x11},{0x21,0xB6} }, 17,
+    { 0x00, 0xC0, 0, 0, 0, 0, 0, 0 } };
+static const want_t WANT_2FSK_238 = {
+    { {0x02,0x0D},{0x03,0x47},{0x08,0x32},{0x0B,0x06},{0x14,0x00},{0x13,0x02},{0x12,0x04},
+      {0x11,0x93},{0x10,0x67},{0x15,0x04},{0x18,0x18},{0x19,0x16},{0x1D,0x91},{0x1C,0x00},
+      {0x1B,0x07},{0x20,0xFB},{0x22,0x10},{0x21,0x56} }, 18,
+    { 0xC0, 0, 0, 0, 0, 0, 0, 0 } };
+static const want_t WANT_2FSK_476 = {
+    { {0x02,0x0D},{0x03,0x47},{0x08,0x32},{0x0B,0x06},{0x14,0x00},{0x13,0x02},{0x12,0x04},
+      {0x11,0x93},{0x10,0x67},{0x15,0x47},{0x18,0x18},{0x19,0x16},{0x1D,0x91},{0x1C,0x00},
+      {0x1B,0x07},{0x20,0xFB},{0x22,0x10},{0x21,0x56} }, 18,
+    { 0xC0, 0, 0, 0, 0, 0, 0, 0 } };
+
+static const want_t *want_for(cc1101_rx_preset_t p)
+{
+    switch (p) {
+    case CC1101_RX_OOK_270:  return &WANT_OOK_270;
+    case CC1101_RX_OOK_650:  return &WANT_OOK_650;
+    case CC1101_RX_2FSK_238: return &WANT_2FSK_238;
+    default:                 return &WANT_2FSK_476;
+    }
+}
+
+/* Transfers [first, first + w->n) are the pairs, the next is PATABLE. */
+static void check_table(const fake_t *f, int first, const want_t *w, const uint8_t *pa)
+{
+    for (int i = 0; i < w->n; i++) {
+        CHECK_INT(f->len[first + i], 2);
+        CHECK_INT(f->tx[first + i][0], w->regs[i][0]);
+        CHECK_INT(f->tx[first + i][1], w->regs[i][1]);
+    }
+    CHECK_INT(f->len[first + w->n], 9);
+    CHECK_INT(f->tx[first + w->n][0], 0x7E);
+    for (int i = 0; i < 8; i++) CHECK_INT(f->tx[first + w->n][1 + i], pa[i]);
+}
+
+static void test_presets_load_the_full_register_sets_on_rx(void)
+{
+    for (int p = 0; p < CC1101_RX_PRESET_COUNT; p++) {
+        cc1101_t dev;
+        fake_t f;
+        setup(&dev, &f);
+        const want_t *w = want_for((cc1101_rx_preset_t)p);
+        CHECK_INT(cc1101_config_rx_async(&dev, (cc1101_rx_preset_t)p, 433920000u), 0);
+        CHECK_INT(f.tx[0][0], CC1101_SIDLE);
+        check_table(&f, 1, w, w->patable);
+        int after = 1 + w->n + 1;
+        /* The T-Embed's pin map: demod data on GDO2, GDO0 released. */
+        CHECK_INT(f.tx[after][0], 0x00);     CHECK_INT(f.tx[after][1], 0x0D);
+        CHECK_INT(f.tx[after + 1][0], 0x02); CHECK_INT(f.tx[after + 1][1], 0x2E);
+        CHECK_INT(f.len[after + 2], 4);
+        CHECK_INT(f.tx[after + 2][0], 0x4D);
+        CHECK_INT(f.n, after + 4);
+        CHECK_INT(f.tx[f.n - 1][0], CC1101_SRX);
+    }
+}
+
+static void test_presets_load_the_full_register_sets_on_tx(void)
+{
+    for (int p = 0; p < CC1101_RX_PRESET_COUNT; p++) {
+        cc1101_t dev;
+        fake_t f;
+        setup_tx(&dev, &f);
+        const want_t *w = want_for((cc1101_rx_preset_t)p);
+        CHECK_INT(cc1101_config_tx_preset(&dev, (cc1101_rx_preset_t)p, 0), 0);
+        CHECK_INT(f.tx[0][0], CC1101_SIDLE);
+        check_table(&f, 1, w, w->patable);
+        CHECK_INT(f.n, 1 + w->n + 1);
+    }
+}
+
+static void test_tx_deviation_follows_the_preset_and_power_the_on_level(void)
+{
+    cc1101_t dev;
+    fake_t f;
+    setup_tx(&dev, &f);
+    CHECK_INT(cc1101_config_tx_preset(&dev, CC1101_RX_2FSK_238, 0x12), 0);
+    CHECK_INT(written_reg(&f, CC1101_DEVIATN), 0x04);
+    CHECK_INT(f.tx[f.n - 1][1], 0x12);       /* PATABLE[0] of 2-FSK */
+    CHECK_INT(f.tx[f.n - 1][2], 0x00);
+
+    setup_tx(&dev, &f);
+    CHECK_INT(cc1101_config_tx_preset(&dev, CC1101_RX_2FSK_476, 0), 0);
+    CHECK_INT(written_reg(&f, CC1101_DEVIATN), 0x47);
+    CHECK_INT(f.tx[f.n - 1][1], 0xC0);
+
+    setup_tx(&dev, &f);
+    CHECK_INT(cc1101_config_tx_preset(&dev, CC1101_RX_OOK_650, 0x12), 0);
+    CHECK_INT(f.tx[f.n - 1][1], 0x00);       /* PATABLE[0] stays off */
+    CHECK_INT(f.tx[f.n - 1][2], 0x12);
+
+    setup_tx(&dev, &f);
+    CHECK_INT(cc1101_config_tx_preset(&dev, CC1101_RX_PRESET_COUNT, 0), -EINVAL);
+    CHECK_INT(f.n, 0);
+}
+
+static void test_a_custom_preset_writes_exactly_its_pairs_and_patable(void)
+{
+    static const cc1101_reg_t regs[] = { {0x02, 0x0D}, {0x10, 0xF7}, {0x15, 0x30}, {0x2E, 0x09} };
+    static const uint8_t pa[8] = { 0x00, 0x12, 0x0E, 0x60, 0x50, 0x80, 0xC0, 0xC8 };
+    cc1101_t dev;
+    fake_t f;
+    setup_tx(&dev, &f);
+    CHECK_INT(cc1101_config_custom_tx(&dev, regs, 4, pa), 0);
+    CHECK_INT(f.n, 1 + 4 + 1);
+    CHECK_INT(f.tx[0][0], CC1101_SIDLE);
+    for (int i = 0; i < 4; i++) {
+        CHECK_INT(f.tx[1 + i][0], regs[i].addr);
+        CHECK_INT(f.tx[1 + i][1], regs[i].val);
+    }
+    CHECK_INT(f.len[5], 9);
+    for (int i = 0; i < 8; i++) CHECK_INT(f.tx[5][1 + i], pa[i]);
+
+    /* A register past 0x2E refuses the whole set before a byte goes out. */
+    static const cc1101_reg_t bad[] = { {0x02, 0x0D}, {0x2F, 0x01} };
+    setup_tx(&dev, &f);
+    CHECK_INT(cc1101_load_regs(&dev, bad, 2, pa), -EINVAL);
+    CHECK_INT(f.n, 0);
+
+    setup(&dev, &f);
+    CHECK_INT(cc1101_config_custom_rx(&dev, regs, 4, pa, 433920000u), 0);
+    CHECK_INT(f.tx[f.n - 1][0], CC1101_SRX);
+    CHECK_INT(cc1101_config_custom_rx(&dev, regs, 4, pa, 100000000u), -EINVAL);
+}
+
+static void test_preset_table_is_exposed(void)
+{
+    const cc1101_reg_t *r;
+    size_t n;
+    const uint8_t *pa;
+    CHECK_INT(cc1101_preset_regs(CC1101_RX_OOK_650, &r, &n, &pa), 0);
+    CHECK_INT(n, 17);
+    CHECK_INT(pa[1], 0xC0);
+    CHECK_INT(cc1101_preset_regs(CC1101_RX_PRESET_COUNT, &r, &n, &pa), -EINVAL);
+}
+
+/* SUBGHZ-04 AC14: no region lock; the chip's bands are the only limit. A
+ * frequency outside them is -EINVAL, edges included. */
+static void test_chip_band_edges(void)
+{
+    static const struct { uint32_t hz; int want; } c[] = {
+        { 299999999u, -EINVAL }, { 300000000u, 0 }, { 348000000u, 0 }, { 348000001u, -EINVAL },
+        { 386999999u, -EINVAL }, { 387000000u, 0 }, { 464000000u, 0 }, { 464000001u, -EINVAL },
+        { 778999999u, -EINVAL }, { 779000000u, 0 }, { 928000000u, 0 }, { 928000001u, -EINVAL },
+        { 0u, -EINVAL },
+    };
+    uint32_t w;
+    for (size_t i = 0; i < sizeof(c) / sizeof(c[0]); i++)
+        CHECK_INT(cc1101_freq_word(26000000u, c[i].hz, &w), c[i].want);
+    cc1101_t dev;
+    fake_t f;
+    setup(&dev, &f);
+    CHECK_INT(cc1101_set_freq(&dev, 500000000u), -EINVAL);
+    CHECK_INT(f.n, 0);
+    CHECK_INT(cc1101_set_freq(&dev, 915000000u), 0);
+}
+
 int main(void)
 {
     test_framing();
@@ -385,5 +639,15 @@ int main(void)
     test_rssi_sync();
     test_ids();
     test_tx();
+    test_rx_async();
+    test_rx_async_fsk_selects_2fsk();
+    test_rx_async_refusals_write_nothing();
+    test_force_gdo2();
+    test_presets_load_the_full_register_sets_on_rx();
+    test_presets_load_the_full_register_sets_on_tx();
+    test_tx_deviation_follows_the_preset_and_power_the_on_level();
+    test_a_custom_preset_writes_exactly_its_pairs_and_patable();
+    test_preset_table_is_exposed();
+    test_chip_band_edges();
     return t_report("test_cc1101");
 }

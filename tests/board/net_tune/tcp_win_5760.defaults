@@ -1,0 +1,6 @@
+# NET-RAM-01 tuning variant `tcp_win_5760`: LWIP_TCP_WND_DEFAULT and LWIP_TCP_SND_BUF_DEFAULT 2880 -> 5760 (four MSS)
+# Built with `python3 tools/dbt.py flash kernel --build-only --net-tune tcp_win_5760` into
+# build-<board>.net-tcp_win_5760/, applied after sdkconfig.defaults and the board fragment. Never shipped:
+# a value that wins on a board is adopted through that board's board.yaml, not by this file.
+CONFIG_LWIP_TCP_WND_DEFAULT=5760
+CONFIG_LWIP_TCP_SND_BUF_DEFAULT=5760

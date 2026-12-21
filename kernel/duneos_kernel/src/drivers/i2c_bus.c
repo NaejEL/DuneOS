@@ -18,12 +18,17 @@ int i2c_bus_init(void)
     return s_bus ? 0 : -1;
 }
 
-int i2c_bus_reinit(void)
+void i2c_bus_deinit(void)
 {
     if (s_bus) {
         duneos_hal_i2c_deinit(s_bus);
         s_bus = NULL;
     }
+}
+
+int i2c_bus_reinit(void)
+{
+    i2c_bus_deinit();
     return i2c_bus_init();
 }
 

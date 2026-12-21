@@ -51,3 +51,24 @@ int duneos_hal_i2s_close(void);
 
 /* Bytes the DMA ring holds at the current format, 0 when closed or unusable. */
 size_t duneos_hal_i2s_ring_bytes(void);
+
+/*
+ * Boards with a codec behind the port (board.yaml audio.codec): MCLK leaves on
+ * the declared pin, and one direction at a time is opened. The ESP-IDF
+ * implementation compiles these only for such a board.
+ */
+
+/* Like duneos_hal_i2s_open() for the RX direction: DIN on the declared pin,
+ * the clocks driven from this side. write() and drain() then answer -EBADF and
+ * 0; duneos_hal_i2s_close() logs the RX overflow count, as it logs the TX
+ * starvation count of a playback stream. */
+int duneos_hal_i2s_open_capture(const duneos_hal_i2s_config_t *cfg);
+
+/* Enable the channel so the clocks run; idempotent. A codec is programmed with
+ * the clocks running, and the first write() or read() starts them anyway. */
+int duneos_hal_i2s_start(void);
+
+/* Read up to len bytes of S16_LE, blocking until at least one DMA buffer is
+ * full; never more than duneos_hal_i2s_ring_bytes(). -EBADF on a playback
+ * channel. */
+int duneos_hal_i2s_read(void *buf, size_t len);

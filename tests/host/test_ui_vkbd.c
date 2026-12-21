@@ -288,6 +288,61 @@ static void test_null_arguments_are_refused_quietly(void)
     CHECK_INT(tiny[1], 0x5a);
 }
 
+static void test_prefill_loads_a_string_and_it_is_editable(void)
+{
+    char buf[16];
+    ui_vkbd_t k;
+    ui_vkbd_init(&k, 0, 0, 160, 80, buf, (int)sizeof(buf));
+
+    ui_vkbd_prefill(&k, "abc");
+    CHECK_STR(buf, "abc");
+    CHECK_INT(k.len, 3);
+
+    CHECK_INT(ui_vkbd_intent(&k, ERASE), UI_VKBD_CHANGED);
+    CHECK_STR(buf, "ab");
+    CHECK_INT(ui_vkbd_intent(&k, TEXT('z')), UI_VKBD_CHANGED);
+    CHECK_STR(buf, "abz");
+
+    k.sel = ui_vkbd_cell_count() - 1;
+    CHECK_INT(ui_vkbd_intent(&k, VALIDATE), UI_VKBD_SUBMIT);
+    CHECK_STR(k.buf, "abz");
+}
+
+static void test_prefill_is_cut_at_the_capacity_and_never_overflows(void)
+{
+    char buf[8 + 4];
+    memset(buf, 0x5a, sizeof(buf));
+    ui_vkbd_t k;
+    ui_vkbd_init(&k, 0, 0, 160, 80, buf, 8);
+
+    ui_vkbd_prefill(&k, "0123456789abcdef");
+    CHECK_INT(k.len, 7);
+    CHECK_STR(buf, "0123456");
+    CHECK_INT(buf[8], 0x5a);
+    CHECK_INT(buf[11], 0x5a);
+
+    CHECK_INT(ui_vkbd_intent(&k, TEXT('x')), UI_VKBD_NONE);
+
+    ui_vkbd_prefill(&k, 0);
+    CHECK_INT(k.len, 0);
+    CHECK_STR(buf, "");
+    ui_vkbd_prefill(0, "x");   /* must not fault */
+}
+
+static void test_prefill_from_the_buffer_itself_keeps_the_text(void)
+{
+    char buf[16] = "hello";
+    ui_vkbd_t k;
+    ui_vkbd_init(&k, 0, 0, 160, 80, buf, (int)sizeof(buf));
+    strcpy(buf, "hello");
+    ui_vkbd_prefill(&k, buf);
+    CHECK_STR(buf, "hello");
+    CHECK_INT(k.len, 5);
+    ui_vkbd_prefill(&k, buf + 2);
+    CHECK_STR(buf, "llo");
+    CHECK_INT(k.len, 3);
+}
+
 int main(void)
 {
     test_next_and_prev_wrap();
@@ -307,6 +362,10 @@ int main(void)
     test_a_one_byte_buffer_holds_only_the_nul();
     test_every_cell_has_a_label_that_fits();
     test_null_arguments_are_refused_quietly();
+
+    test_prefill_loads_a_string_and_it_is_editable();
+    test_prefill_is_cut_at_the_capacity_and_never_overflows();
+    test_prefill_from_the_buffer_itself_keeps_the_text();
 
     return t_report("test_ui_vkbd");
 }

@@ -7,6 +7,7 @@
 #include "duneos/posix_time.h"
 #include "duneos/supervisor_policy.h"
 #include "duneos/sd_admin.h"
+#include "duneos/hal_random.h"
 
 #include <string.h>
 #include <stdlib.h>
@@ -54,6 +55,22 @@ int duneos_eth_get_info(duneos_net_info_t *info) { (void)info; return -ENODEV; }
 #ifndef CONFIG_DUNEOS_DRV_WIFI
 int duneos_wifi_get_info(duneos_net_info_t *info);
 int duneos_wifi_get_info(duneos_net_info_t *info) { (void)info; return -ENODEV; }
+
+/* No network layer on this board: no interface to list. */
+int duneos_getifaddrs(struct duneos_ifaddrs **ifap)
+{
+    if (!ifap) { errno = EFAULT; return -1; }
+    *ifap = NULL;
+    return 0;
+}
+void duneos_freeifaddrs(struct duneos_ifaddrs *ifa) { (void)ifa; }
+unsigned duneos_if_nametoindex(const char *name) { (void)name; return 0; }
+char *duneos_if_indextoname(unsigned index, char *name)
+{
+    (void)index; (void)name;
+    errno = ENXIO;
+    return NULL;
+}
 #endif
 
 /*
@@ -84,6 +101,58 @@ extern s_di_t __divdi3(s_di_t, s_di_t);
 extern s_di_t __moddi3(s_di_t, s_di_t);
 extern u_di_t __udivdi3(u_di_t, u_di_t);
 extern u_di_t __umoddi3(u_di_t, u_di_t);
+
+/* rv32 without the A extension (ESP32-C3): GCC turns an atomic read-modify-write
+ * into an __atomic_* libcall. ESP-IDF's esp_libc stdatomic.c implements them by
+ * masking interrupts, which is kernel state, so they are exported rather than
+ * linked into the app (POSIX-02). The asm label keeps GCC's builtin
+ * declarations out of the way: only the address is taken. */
+#if defined(__riscv) && !defined(__riscv_atomic)
+#define DUNEOS_LIBCALL(name) extern void duneos_libcall_##name(void) __asm__(#name)
+DUNEOS_LIBCALL(__atomic_exchange_1);
+DUNEOS_LIBCALL(__atomic_compare_exchange_1);
+DUNEOS_LIBCALL(__atomic_fetch_add_1);
+DUNEOS_LIBCALL(__atomic_add_fetch_1);
+DUNEOS_LIBCALL(__atomic_fetch_sub_1);
+DUNEOS_LIBCALL(__atomic_sub_fetch_1);
+DUNEOS_LIBCALL(__atomic_fetch_and_1);
+DUNEOS_LIBCALL(__atomic_and_fetch_1);
+DUNEOS_LIBCALL(__atomic_fetch_or_1);
+DUNEOS_LIBCALL(__atomic_or_fetch_1);
+DUNEOS_LIBCALL(__atomic_fetch_xor_1);
+DUNEOS_LIBCALL(__atomic_xor_fetch_1);
+DUNEOS_LIBCALL(__atomic_fetch_nand_1);
+DUNEOS_LIBCALL(__atomic_nand_fetch_1);
+DUNEOS_LIBCALL(__atomic_exchange_2);
+DUNEOS_LIBCALL(__atomic_compare_exchange_2);
+DUNEOS_LIBCALL(__atomic_fetch_add_2);
+DUNEOS_LIBCALL(__atomic_add_fetch_2);
+DUNEOS_LIBCALL(__atomic_fetch_sub_2);
+DUNEOS_LIBCALL(__atomic_sub_fetch_2);
+DUNEOS_LIBCALL(__atomic_fetch_and_2);
+DUNEOS_LIBCALL(__atomic_and_fetch_2);
+DUNEOS_LIBCALL(__atomic_fetch_or_2);
+DUNEOS_LIBCALL(__atomic_or_fetch_2);
+DUNEOS_LIBCALL(__atomic_fetch_xor_2);
+DUNEOS_LIBCALL(__atomic_xor_fetch_2);
+DUNEOS_LIBCALL(__atomic_fetch_nand_2);
+DUNEOS_LIBCALL(__atomic_nand_fetch_2);
+DUNEOS_LIBCALL(__atomic_exchange_4);
+DUNEOS_LIBCALL(__atomic_compare_exchange_4);
+DUNEOS_LIBCALL(__atomic_fetch_add_4);
+DUNEOS_LIBCALL(__atomic_add_fetch_4);
+DUNEOS_LIBCALL(__atomic_fetch_sub_4);
+DUNEOS_LIBCALL(__atomic_sub_fetch_4);
+DUNEOS_LIBCALL(__atomic_fetch_and_4);
+DUNEOS_LIBCALL(__atomic_and_fetch_4);
+DUNEOS_LIBCALL(__atomic_fetch_or_4);
+DUNEOS_LIBCALL(__atomic_or_fetch_4);
+DUNEOS_LIBCALL(__atomic_fetch_xor_4);
+DUNEOS_LIBCALL(__atomic_xor_fetch_4);
+DUNEOS_LIBCALL(__atomic_fetch_nand_4);
+DUNEOS_LIBCALL(__atomic_nand_fetch_4);
+DUNEOS_LIBCALL(__atomic_test_and_set);
+#endif
 
 /* duneos_exit is defined in supervisor.c and declared in supervisor.h */
 
@@ -209,6 +278,18 @@ int duneos_usleep(useconds_t us)
     duneos_supervisor_stop_point();
     return 0;
 }
+
+/* ESP-IDF's pthread_rwlock_init answers ENOSYS to any non-NULL attribute
+ * object, and the only attribute a rwlock has (process-shared) means nothing
+ * here: an initialised attribute is the same lock as none. */
+static int duneos_pthread_rwlock_init(pthread_rwlock_t *rw, const pthread_rwlockattr_t *attr)
+{
+    (void)attr;
+    return pthread_rwlock_init(rw, NULL);
+}
+/* The export row keeps its name (the symbol table is the ABI, and its rows are
+ * compared as text); from here on the name means the wrapper. */
+#define pthread_rwlock_init duneos_pthread_rwlock_init
 
 unsigned int duneos_sleep(unsigned int s)
 {
@@ -607,6 +688,14 @@ static int duneos_accept(int s, struct sockaddr *addr, socklen_t *addrlen)
     if (fd >= 0) duneos_supervisor_track_fd(fd);
     return fd;
 }
+#else
+/* drivers/net/netdev_nosocket.c */
+int duneos_socket_absent(int domain, int type, int protocol);
+
+static int duneos_socket(int domain, int type, int protocol)
+{
+    return duneos_socket_absent(domain, type, protocol);
+}
 #endif /* CONFIG_DUNEOS_DRV_WIFI */
 
 /* A blocking read of a /dev node waits where a stop request can wake it and
@@ -798,12 +887,62 @@ static const duneos_symbol_t s_symbol_table[] = {
     SYM("__udivdi3", __udivdi3 ),
     SYM("__umoddi3", __umoddi3 ),
 
+#if defined(__riscv) && !defined(__riscv_atomic)
+    /* ------------------------------------------------------------------ */
+    /* GCC runtime — atomics on a RISC-V core without the A extension    */
+    /* ------------------------------------------------------------------ */
+    SYM("__atomic_exchange_1",          duneos_libcall___atomic_exchange_1),
+    SYM("__atomic_compare_exchange_1",  duneos_libcall___atomic_compare_exchange_1),
+    SYM("__atomic_fetch_add_1",         duneos_libcall___atomic_fetch_add_1),
+    SYM("__atomic_add_fetch_1",         duneos_libcall___atomic_add_fetch_1),
+    SYM("__atomic_fetch_sub_1",         duneos_libcall___atomic_fetch_sub_1),
+    SYM("__atomic_sub_fetch_1",         duneos_libcall___atomic_sub_fetch_1),
+    SYM("__atomic_fetch_and_1",         duneos_libcall___atomic_fetch_and_1),
+    SYM("__atomic_and_fetch_1",         duneos_libcall___atomic_and_fetch_1),
+    SYM("__atomic_fetch_or_1",          duneos_libcall___atomic_fetch_or_1),
+    SYM("__atomic_or_fetch_1",          duneos_libcall___atomic_or_fetch_1),
+    SYM("__atomic_fetch_xor_1",         duneos_libcall___atomic_fetch_xor_1),
+    SYM("__atomic_xor_fetch_1",         duneos_libcall___atomic_xor_fetch_1),
+    SYM("__atomic_fetch_nand_1",        duneos_libcall___atomic_fetch_nand_1),
+    SYM("__atomic_nand_fetch_1",        duneos_libcall___atomic_nand_fetch_1),
+    SYM("__atomic_exchange_2",          duneos_libcall___atomic_exchange_2),
+    SYM("__atomic_compare_exchange_2",  duneos_libcall___atomic_compare_exchange_2),
+    SYM("__atomic_fetch_add_2",         duneos_libcall___atomic_fetch_add_2),
+    SYM("__atomic_add_fetch_2",         duneos_libcall___atomic_add_fetch_2),
+    SYM("__atomic_fetch_sub_2",         duneos_libcall___atomic_fetch_sub_2),
+    SYM("__atomic_sub_fetch_2",         duneos_libcall___atomic_sub_fetch_2),
+    SYM("__atomic_fetch_and_2",         duneos_libcall___atomic_fetch_and_2),
+    SYM("__atomic_and_fetch_2",         duneos_libcall___atomic_and_fetch_2),
+    SYM("__atomic_fetch_or_2",          duneos_libcall___atomic_fetch_or_2),
+    SYM("__atomic_or_fetch_2",          duneos_libcall___atomic_or_fetch_2),
+    SYM("__atomic_fetch_xor_2",         duneos_libcall___atomic_fetch_xor_2),
+    SYM("__atomic_xor_fetch_2",         duneos_libcall___atomic_xor_fetch_2),
+    SYM("__atomic_fetch_nand_2",        duneos_libcall___atomic_fetch_nand_2),
+    SYM("__atomic_nand_fetch_2",        duneos_libcall___atomic_nand_fetch_2),
+    SYM("__atomic_exchange_4",          duneos_libcall___atomic_exchange_4),
+    SYM("__atomic_compare_exchange_4",  duneos_libcall___atomic_compare_exchange_4),
+    SYM("__atomic_fetch_add_4",         duneos_libcall___atomic_fetch_add_4),
+    SYM("__atomic_add_fetch_4",         duneos_libcall___atomic_add_fetch_4),
+    SYM("__atomic_fetch_sub_4",         duneos_libcall___atomic_fetch_sub_4),
+    SYM("__atomic_sub_fetch_4",         duneos_libcall___atomic_sub_fetch_4),
+    SYM("__atomic_fetch_and_4",         duneos_libcall___atomic_fetch_and_4),
+    SYM("__atomic_and_fetch_4",         duneos_libcall___atomic_and_fetch_4),
+    SYM("__atomic_fetch_or_4",          duneos_libcall___atomic_fetch_or_4),
+    SYM("__atomic_or_fetch_4",          duneos_libcall___atomic_or_fetch_4),
+    SYM("__atomic_fetch_xor_4",         duneos_libcall___atomic_fetch_xor_4),
+    SYM("__atomic_xor_fetch_4",         duneos_libcall___atomic_xor_fetch_4),
+    SYM("__atomic_fetch_nand_4",        duneos_libcall___atomic_fetch_nand_4),
+    SYM("__atomic_nand_fetch_4",        duneos_libcall___atomic_nand_fetch_4),
+    SYM("__atomic_test_and_set",        duneos_libcall___atomic_test_and_set),
+#endif
+
     /* ------------------------------------------------------------------ */
     /* System                                                              */
     /* ------------------------------------------------------------------ */
     SYM("esp_restart",           esp_restart               ),
     SYM("esp_get_free_heap_size", esp_get_free_heap_size    ),
     SYM("duneos_meminfo",        duneos_meminfo            ),
+    SYM("duneos_meminfo_exec_split", duneos_meminfo_exec_split),
 
 #ifdef CONFIG_DUNEOS_DRV_USB_CDC
     /* SPEC-usb-01 — native-USB download-mode entry + one-shot USB-mode switch.
@@ -842,6 +981,7 @@ static const duneos_symbol_t s_symbol_table[] = {
     SYM("kill",                                duneos_kill                           ),
     SYM("getpid",                              duneos_getpid                         ),
     SYM("getppid",                             duneos_getppid                        ),
+    SYM("getentropy",                          duneos_getentropy                     ),
     SYM("waitpid",                             duneos_waitpid                        ),
     SYM("duneos_spawn",                        duneos_spawn                          ),
     SYM("pause",                               duneos_pause                          ),
@@ -866,6 +1006,10 @@ static const duneos_symbol_t s_symbol_table[] = {
     SYM_P("duneos_wifi_sta_disconnect",  duneos_wifi_sta_disconnect,  DUNEOS_PERM_NET),
     SYM_P("duneos_wifi_scan",            duneos_wifi_scan,            DUNEOS_PERM_NET),
     SYM_P("duneos_wifi_survey",          duneos_wifi_survey,          DUNEOS_PERM_NET),
+    SYM_P("duneos_wifi_ap_start",        duneos_wifi_ap_start,        DUNEOS_PERM_NET),
+    SYM_P("duneos_wifi_ap_stop",         duneos_wifi_ap_stop,         DUNEOS_PERM_NET),
+    SYM_P("duneos_wifi_ap_status",       duneos_wifi_ap_status,       DUNEOS_PERM_NET),
+    SYM_P("duneos_wifi_ap_clients",      duneos_wifi_ap_clients,      DUNEOS_PERM_NET),
     SYM_P("duneos_netif_wait_ip",        duneos_netif_wait_ip,        DUNEOS_PERM_NET),
 
     /* ------------------------------------------------------------------ */
@@ -873,7 +1017,6 @@ static const duneos_symbol_t s_symbol_table[] = {
     /* Apps reference these as "socket", "connect", etc.  The lwip_       */
     /* prefix is the real link-time name in the ESP-IDF binary.           */
     /* ------------------------------------------------------------------ */
-    SYM_P("socket",       duneos_socket,   DUNEOS_PERM_NET),
     SYM_P("bind",         duneos_sock_bind,    DUNEOS_PERM_NET),
     SYM_P("listen",       duneos_sock_listen,  DUNEOS_PERM_NET),
     SYM_P("accept",       duneos_accept,   DUNEOS_PERM_NET),
@@ -902,6 +1045,17 @@ static const duneos_symbol_t s_symbol_table[] = {
      * board, then report the interface down instead of failing to start. */
     SYM_P("duneos_wifi_get_info",        duneos_wifi_get_info,        DUNEOS_PERM_NET),
     SYM_P("duneos_eth_get_info",         duneos_eth_get_info,         DUNEOS_PERM_NET),
+
+    /* Always exported: on a board without the network layer it answers
+     * -1/EAFNOSUPPORT, so ifconfig loads there and lists nothing. */
+    SYM_P("socket",       duneos_socket,   DUNEOS_PERM_NET),
+
+    /* Interface enumeration (ADR 079) — always exported, an empty list when the
+     * board has no network layer, so ifconfig loads everywhere. */
+    SYM_P("getifaddrs",                  duneos_getifaddrs,           DUNEOS_PERM_NET),
+    SYM_P("freeifaddrs",                 duneos_freeifaddrs,          DUNEOS_PERM_NET),
+    SYM_P("if_nametoindex",              duneos_if_nametoindex,       DUNEOS_PERM_NET),
+    SYM_P("if_indextoname",              duneos_if_indextoname,       DUNEOS_PERM_NET),
 
     /* Sentinel */
     { NULL, NULL, 0 },

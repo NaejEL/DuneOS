@@ -9,6 +9,12 @@ permissions: 96           # FS_READ | FS_WRITE
 # (the ELF section tables of a probe are freed before the manifest buffer is taken,
 # and fit under it). 28672 leaves 4094 B for block headers and the DIR handles.
 heap_size: 28672
+# A board with PSRAM (pool above DUNEOS_POOL_EXTERNAL_MIN is placed there, so no internal
+# RAM): its largest icon is up to 128 px (480x800 panel), which alone needs pixels
+# 128x128x2 32768 + alpha 128x64 8192 + arena 8192 + SVG 2049 + manifest read 4097
+# = 55298 B, over the plain pool. 131072 also covers the 192 px ICON_MAX_SIZE_WIDE
+# bound (106498 B). The CardPuter (no PSRAM, 64 px) keeps the plain heap_size.
+heap_size_psram: 131072
 # Floor, not the computed 4880 B: probe (appmeta_read -> ELF/manifest parse) and render
 # (icon_render -> rasterizer scanline buffers) are reached through ic_fs_t function
 # pointers that tools/dbt/stackusage.py cannot follow (ADR 029), so the deepest paths

@@ -11,7 +11,9 @@
  * runs on main_task, whose stack margin is measured per board (LEG-37), and a
  * channel nobody opened has no reason to cost a peripheral on every boot. TX
  * exists only on a board whose ir: declares tx_pin (DUNEOS_IR_TX_PIN); write()
- * returns ENODEV elsewhere.
+ * returns ENODEV elsewhere. A board whose ir: declares only tx_pin links no
+ * receiver and no ring, reports LIRC_CAN_SEND_PULSE alone, and refuses an open
+ * that asks for read access with ENODEV.
  */
 #include "duneos/dev_driver.h"
 #include "duneos/driver_init.h"
@@ -27,29 +29,27 @@
 #include <fcntl.h>
 #include <string.h>
 
-#ifndef DUNEOS_IR_RX_PIN
-#error "CONFIG_DUNEOS_DRV_IR needs an ir: block with rx_pin in board.yaml"
+#if !defined(DUNEOS_IR_RX_PIN) && !defined(DUNEOS_IR_TX_PIN)
+#error "CONFIG_DUNEOS_DRV_IR needs an ir: block with rx_pin or tx_pin in board.yaml"
 #endif
 
-/* 1 KiB: a NEC frame is 68 samples, so several frames queue up while an app
- * is busy drawing. */
-#define IR_RING_WORDS 256
-
-static uint32_t          s_ring[IR_RING_WORDS];
-static ir_mode2_t        s_m2;
 static portMUX_TYPE      s_mux = portMUX_INITIALIZER_UNLOCKED;
-static StaticSemaphore_t s_sem_buf;
-static SemaphoreHandle_t s_sem;
 static bool              s_open;
-static volatile uint32_t s_timeout_us = LIRC_DUNEOS_TIMEOUT_DEFAULT_US;
 
-/* Same bound as the HAL's symbol budget (512 symbols = 1024 runs). A frame is
- * copied here word-aligned before it reaches the HAL: an app's write() buffer
- * need not be aligned, and an unaligned 32-bit load faults on Xtensa. */
+/* The bound on the words one write() sends: the raw bound of a learned signal.
+ * The HAL packs them into RMT symbols from the interrupt with unaligned-safe
+ * loads, so the app's buffer is handed over as it is. */
 #define IR_TX_MAX_WORDS 1024
 
+#ifdef DUNEOS_IR_RX_PIN
+static uint32_t          s_ring[IR_MODE2_RING_WORDS];
+static ir_mode2_t        s_m2;
+static StaticSemaphore_t s_sem_buf;
+static SemaphoreHandle_t s_sem;
+static volatile uint32_t s_timeout_us = LIRC_DUNEOS_TIMEOUT_DEFAULT_US;
+#endif
+
 #ifdef DUNEOS_IR_TX_PIN
-static uint32_t          s_tx_words[IR_TX_MAX_WORDS];
 static uint32_t          s_carrier_hz = LIRC_DUNEOS_CARRIER_DEFAULT_HZ;
 static uint32_t          s_duty_pct   = LIRC_DUNEOS_DUTY_DEFAULT_PCT;
 #endif
@@ -68,6 +68,7 @@ static bool acc_wants_tx(int flags)
     return acc == O_WRONLY || acc == O_RDWR;
 }
 
+#ifdef DUNEOS_IR_RX_PIN
 static void ir_isr_run(void *ctx, int level, uint32_t duration_us)
 {
     (void)ctx;
@@ -92,14 +93,34 @@ static bool ir_isr_frame_end(void *ctx)
     return woken == pdTRUE || sel_woken;
 }
 
+static bool ir_isr_chunk_end(void *ctx)
+{
+    (void)ctx;
+    portENTER_CRITICAL_ISR(&s_mux);
+    bool due = ir_mode2_wake_due(&s_m2, IR_MODE2_WAKE_WORDS);
+    portEXIT_CRITICAL_ISR(&s_mux);
+    if (!due) return false;
+
+    BaseType_t woken = pdFALSE;
+    xSemaphoreGiveFromISR(s_sem, &woken);
+    int sel_woken = 0;
+    duneos_dev_select_notify_isr(&s_drv_ir, &sel_woken);
+    return woken == pdTRUE || sel_woken;
+}
+
 static const duneos_hal_ir_rx_ops_t s_ops = {
     .run       = ir_isr_run,
     .frame_end = ir_isr_frame_end,
+    .chunk_end = ir_isr_chunk_end,
 };
+#endif
 
 static int ir_open(duneos_devfd_t *fd, int flags)
 {
     (void)fd;
+#ifndef DUNEOS_IR_RX_PIN
+    if (acc_wants_rx(flags)) { errno = ENODEV; return -1; }
+#endif
     portENTER_CRITICAL(&s_mux);
     bool busy = s_open;
     s_open = true;
@@ -108,24 +129,26 @@ static int ir_open(duneos_devfd_t *fd, int flags)
 
     int rc = 0;
 
+#ifdef DUNEOS_IR_RX_PIN
     if (acc_wants_rx(flags)) {
         if (!s_sem) s_sem = xSemaphoreCreateBinaryStatic(&s_sem_buf);
         xSemaphoreTake(s_sem, 0);
         s_timeout_us = LIRC_DUNEOS_TIMEOUT_DEFAULT_US;
         portENTER_CRITICAL(&s_mux);
-        ir_mode2_init(&s_m2, s_ring, IR_RING_WORDS, DUNEOS_IR_ACTIVE_LOW);
+        ir_mode2_init(&s_m2, s_ring, IR_MODE2_RING_WORDS, DUNEOS_IR_ACTIVE_LOW);
         portEXIT_CRITICAL(&s_mux);
 
         /* Releases a channel an earlier close() failed to free. */
-        rc = duneos_hal_ir_rx_stop();
+        rc = duneos_hal_ir_rx_stop(DUNEOS_HAL_IR_RX_REMOTE);
         if (rc == 0)
-            rc = duneos_hal_ir_rx_start(DUNEOS_IR_RX_PIN, s_timeout_us, &s_ops, NULL);
+            rc = duneos_hal_ir_rx_start(DUNEOS_HAL_IR_RX_REMOTE, DUNEOS_IR_RX_PIN, s_timeout_us, &s_ops, NULL);
         if (rc < 0) {
             s_open = false;
             errno = -rc;
             return -1;
         }
     }
+#endif
 
 #ifdef DUNEOS_IR_TX_PIN
     if (acc_wants_tx(flags)) {
@@ -134,7 +157,9 @@ static int ir_open(duneos_devfd_t *fd, int flags)
         rc = duneos_hal_ir_tx_release();
         if (rc == 0) rc = duneos_hal_ir_tx_claim(DUNEOS_IR_TX_PIN);
         if (rc < 0) {
-            (void)duneos_hal_ir_rx_stop();
+#ifdef DUNEOS_IR_RX_PIN
+            (void)duneos_hal_ir_rx_stop(DUNEOS_HAL_IR_RX_REMOTE);
+#endif
             s_open = false;
             errno = -rc;
             return -1;
@@ -147,7 +172,10 @@ static int ir_open(duneos_devfd_t *fd, int flags)
 static int ir_close(duneos_devfd_t *fd)
 {
     (void)fd;
-    int rc = duneos_hal_ir_rx_stop();
+    int rc = 0;
+#ifdef DUNEOS_IR_RX_PIN
+    rc = duneos_hal_ir_rx_stop(DUNEOS_HAL_IR_RX_REMOTE);
+#endif
 #ifdef DUNEOS_IR_TX_PIN
     int tc = duneos_hal_ir_tx_release();
     if (rc == 0) rc = tc;
@@ -163,8 +191,7 @@ static ssize_t ir_write(duneos_devfd_t *fd, const void *buf, size_t len)
     if (!acc_wants_tx(fd->oflags)) { errno = EBADF; return -1; }
     size_t n = len / sizeof(uint32_t);
     if (n == 0 || n > IR_TX_MAX_WORDS) { errno = EINVAL; return -1; }
-    memcpy(s_tx_words, buf, n * sizeof(uint32_t));
-    int rc = duneos_hal_ir_tx_send(s_carrier_hz, s_duty_pct, s_tx_words, n);
+    int rc = duneos_hal_ir_tx_send(s_carrier_hz, s_duty_pct, buf, n);
     if (rc < 0) { errno = -rc; return -1; }
     return (ssize_t)(n * sizeof(uint32_t));
 #else
@@ -176,6 +203,7 @@ static ssize_t ir_write(duneos_devfd_t *fd, const void *buf, size_t len)
 #endif
 }
 
+#ifdef DUNEOS_IR_RX_PIN
 static bool ir_readable(duneos_devfd_t *fd)
 {
     (void)fd;
@@ -184,9 +212,17 @@ static bool ir_readable(duneos_devfd_t *fd)
     portEXIT_CRITICAL(&s_mux);
     return any;
 }
+#endif
 
 static ssize_t ir_read(duneos_devfd_t *fd, void *buf, size_t len)
 {
+#ifndef DUNEOS_IR_RX_PIN
+    (void)fd;
+    (void)buf;
+    (void)len;
+    errno = ENODEV;
+    return -1;
+#else
     /* A write-only open never started the receiver nor created s_sem; without
      * this guard a read() would block forever on (or take a NULL) semaphore.
      * Mirror of the acc_wants_tx check in ir_write. */
@@ -216,6 +252,7 @@ static ssize_t ir_read(duneos_devfd_t *fd, void *buf, size_t len)
         if (fd->oflags & O_NONBLOCK) { errno = EAGAIN; return -1; }
         xSemaphoreTake(s_sem, portMAX_DELAY);
     }
+#endif
 }
 
 static int ir_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
@@ -224,17 +261,23 @@ static int ir_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
     uint32_t v;
     switch (cmd) {
     case LIRC_GET_FEATURES:
-    case LIRC_GET_REC_MODE:
         if (!arg) { errno = EFAULT; return -1; }
+        v = 0;
+#ifdef DUNEOS_IR_RX_PIN
+        v |= LIRC_CAN_REC_MODE2;
+#endif
 #ifdef DUNEOS_IR_TX_PIN
-        v = cmd == LIRC_GET_FEATURES ? (LIRC_CAN_REC_MODE2 | LIRC_CAN_SEND_PULSE)
-                                     : LIRC_MODE_MODE2;
-#else
-        /* No transmitter on this board: don't advertise a send capability. */
-        v = cmd == LIRC_GET_FEATURES ? LIRC_CAN_REC_MODE2 : LIRC_MODE_MODE2;
+        v |= LIRC_CAN_SEND_PULSE;
 #endif
         memcpy(arg, &v, sizeof(v));
         return 0;
+#ifdef DUNEOS_IR_RX_PIN
+    case LIRC_GET_REC_MODE:
+        if (!arg) { errno = EFAULT; return -1; }
+        v = LIRC_MODE_MODE2;
+        memcpy(arg, &v, sizeof(v));
+        return 0;
+#endif
 #ifdef DUNEOS_IR_TX_PIN
     case LIRC_SET_SEND_CARRIER:
         if (!arg) { errno = EFAULT; return -1; }
@@ -255,6 +298,7 @@ static int ir_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
         s_duty_pct = v;
         return 0;
 #endif
+#ifdef DUNEOS_IR_RX_PIN
     case LIRC_SET_REC_TIMEOUT: {
         if (!arg) { errno = EFAULT; return -1; }
         memcpy(&v, arg, sizeof(v));
@@ -262,11 +306,12 @@ static int ir_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
             errno = EINVAL;
             return -1;
         }
-        int rc = duneos_hal_ir_rx_set_timeout(v);
+        int rc = duneos_hal_ir_rx_set_timeout(DUNEOS_HAL_IR_RX_REMOTE, v);
         if (rc < 0) { errno = -rc; return -1; }
         s_timeout_us = v;
         return 0;
     }
+#endif
     default:
         errno = ENOTTY;
         return -1;
@@ -280,7 +325,9 @@ static const duneos_dev_driver_t s_drv_ir = {
     .read     = ir_read,
     .write    = ir_write,
     .ioctl    = ir_ioctl,
+#ifdef DUNEOS_IR_RX_PIN
     .readable = ir_readable,
+#endif
 };
 
 void drv_ir_register(void)

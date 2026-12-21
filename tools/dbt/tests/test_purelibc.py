@@ -251,3 +251,97 @@ def test_libdune_members_are_extracted_into_their_own_directory(tmp_path, monkey
     objs = purelibc.extract({"ar": "ar"}, {"libdune_env.c.o": libdune}, tmp_path)
     assert objs == [tmp_path / "libdune" / "libdune_env.c.o"]
     assert calls[0][1] == tmp_path / "libdune"
+
+
+PARTIAL_DUNE_NM = """\
+libdune_env.o:
+00000000 D environ
+00000000 T getenv
+00000000 T setenv
+"""
+
+PARTIAL_TZ_NM = """\
+tzset.c.obj:
+00000000 T tzset
+         U getenv
+"""
+
+
+def test_a_member_the_first_link_holds_in_part_is_kept_not_linked_twice():
+    """libdune_env.o is in pass 1 for setenv, with getenv collected: taking
+    the object again would define setenv and environ a second time."""
+    dune = archive(PARTIAL_DUNE_NM, "", "/x/libdune.a")
+    libc = archive(PARTIAL_TZ_NM, "", "/x/libc.a")
+    conflicts = set()
+    chosen = purelibc.select_members(
+        ["tzset"], {"setenv", "environ"}, set(), policy("tzset"), libc, None,
+        dune, conflicts)
+    assert chosen == {}
+    assert conflicts == {"getenv"}
+
+
+def test_the_same_member_is_taken_when_the_first_link_has_none_of_it():
+    dune = archive(PARTIAL_DUNE_NM, "", "/x/libdune.a")
+    libc = archive(PARTIAL_TZ_NM, "", "/x/libc.a")
+    conflicts = set()
+    chosen = purelibc.select_members(
+        ["tzset"], set(), set(), policy("tzset"), libc, None, dune, conflicts)
+    assert set(chosen) == {"tzset.c.obj", "libdune_env.o"}
+    assert conflicts == set()
+
+
+MATH_NM = """\
+sf_sin.c.obj:
+00000000 T sinf
+         U __kernel_sinf
+         U __rem_pio2f
+         U __math_invalidf
+
+kf_sin.c.obj:
+00000000 T __kernel_sinf
+
+sf_rem_pio2.c.obj:
+00000000 T __rem_pio2f
+
+math_errf_invalidf.c.obj:
+00000000 T __math_invalidf
+         U __errno
+"""
+
+
+def test_a_math_function_is_linked_from_the_libc_and_the_kernel_exports_none_of_them():
+    pol = {"libc": frozenset(yaml.safe_load(git_show("tools/dbt/libc_pure.yaml"))["libc"]),
+           "libgcc": re.compile(".^")}
+    assert {"sinf", "sqrtf", "powf", "atan2f", "floorf", "fmaf", "sin", "pow"} <= pol["libc"]
+    defs, refs = purelibc.parse_nm(MATH_NM)
+    archive = purelibc.Archive("/x/libc.a", defs, refs, set())
+    chosen = purelibc.select_members({"sinf"}, {"__errno"}, exported(), pol, archive, None)
+    assert set(chosen) == {"sf_sin.c.obj", "kf_sin.c.obj", "sf_rem_pio2.c.obj",
+                           "math_errf_invalidf.c.obj"}
+
+
+def test_the_math_names_of_the_policy_are_declared_by_math_h_and_none_is_long_double():
+    import json
+    probe = json.loads(git_show("tools/dbt/posix_probe.json"))["interfaces"]
+    names = set(yaml.safe_load(git_show("tools/dbt/libc_pure.yaml"))["libc"])
+    math = {n for n, v in probe.items() if v.get("declared_by") == "math.h"}
+    for n in names & math:
+        assert not (n.endswith("l") and n[:-1] in math), f"{n} is long double"
+    assert {"sin", "sinf", "cosf", "expf", "logf", "atan2f", "floorf"} <= names & math
+
+
+def test_the_libgcc_selected_for_the_flags_matches_their_float_abi(monkeypatch):
+    from dbt import applibc
+    from dbt.toolchain import esp_idf
+    try:
+        tc = esp_idf.find_compiler("riscv32", "esp32p4")
+    except SystemExit:
+        pytest.skip("riscv32-esp-elf-gcc not found")
+    monkeypatch.setattr(applibc, "ensure", lambda tc, flags: applibc.Built(Path("/x/libc.a"), Path("/x")))
+
+    def libgcc(cpu):
+        cfg = {"board": {"arch": "riscv32", "cpu": cpu, "name": "fixture"}}
+        return purelibc.archives_for(tc, esp_idf.cflags(cfg))[1].as_posix()
+
+    assert libgcc("esp32p4").endswith("/ilp32f/libgcc.a")
+    assert libgcc("esp32c3").endswith("/ilp32/libgcc.a")

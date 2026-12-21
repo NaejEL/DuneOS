@@ -8,7 +8,7 @@
  * not fit a positive int, and a driver that compares them as unsigned against
  * the int the devfs ioctl callback receives would answer ENOTTY.
  *
- * Usage (playback only, blocking, interleaved S16_LE):
+ * Usage (blocking, interleaved S16_LE; capture only where the board has a codec mic):
  *
  *   int fd = open("/dev/dsp", O_WRONLY);       // EBUSY while another holds it
  *   int fmt = AFMT_S16_LE, ch = 1, rate = 16000;
@@ -23,7 +23,9 @@
  *     the only format; any other SETFMT request is written back as S16_LE;
  *   - one write() accepts at most one DMA ring of bytes and returns that short
  *     count, so a caller loops (the libc's stdio already does);
- *   - read access modes (O_RDONLY, O_RDWR) are refused with EINVAL: no capture.
+ *   - O_RDWR is refused with EINVAL, and so is O_RDONLY unless the board's mic sits behind
+ *     a codec (board.yaml audio.codec): then O_RDONLY captures and read() returns at most one
+ *     DMA ring of samples. A PDM mic is not served.
  */
 
 #include <stdint.h>

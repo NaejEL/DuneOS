@@ -17,7 +17,7 @@ import struct
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .constants import DUNEOS_ROOT
+from .constants import DUNEOS_ROOT, XTENSA_CPUS
 
 SHT_SYMTAB = 2
 SHT_NOBITS = 8
@@ -33,13 +33,34 @@ SLOT_OVERHEAD = 2048
 # kernel/duneos_kernel/include/duneos/supervisor.h DUNEOS_APP_DEFAULT_STACK.
 DEFAULT_STACK = 8192
 
-# kernel/duneos_kernel/src/drivers/net/drv_wifi.c WIFI_INIT_MIN_FREE_INTERNAL and
-# WIFI_INIT_MIN_LARGEST_BLOCK: below either, duneos_wifi_init() refuses with -ENOMEM.
-WIFI_MIN_FREE_INTERNAL = 55 * 1024
-WIFI_MIN_LARGEST_BLOCK = 16 * 1024
-
+DRV_WIFI_C = "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
 APP_HEAP_H = "kernel/duneos_kernel/include/duneos/app_heap.h"
 _POOL_EXTERNAL_MIN = re.compile(r"#define\s+DUNEOS_POOL_EXTERNAL_MIN\s+(\d+)u?")
+_C_SIZE = r"\(?\s*(\d+)(?:\s*\*\s*(\d+))?\s*\)?"
+
+
+def drv_wifi_constant(name: str, text: str | None = None, root: Path | None = None) -> int:
+    """A byte constant of drv_wifi.c (`(55 * 1024)` or a plain number), read from the
+    kernel source so the model cannot drift from the pre-flight it models."""
+    if text is None:
+        text = (Path(root if root is not None else Path(__file__).resolve().parents[2])
+                / DRV_WIFI_C).read_text(encoding="utf-8")
+    match = re.search(rf"#define\s+{name}\s+{_C_SIZE}\s*$", text, re.MULTILINE)
+    if match is None:
+        raise ValueError(f"{DRV_WIFI_C}: no {name}")
+    return int(match.group(1)) * (int(match.group(2)) if match.group(2) else 1)
+
+
+# drv_wifi.c WIFI_INIT_MIN_FREE_INTERNAL_DEFAULT and WIFI_INIT_MIN_LARGEST_BLOCK: below either,
+# duneos_wifi_init() refuses with -ENOMEM. A board.yaml `wifi_min_free_internal` replaces the
+# first, for that board only.
+WIFI_MIN_FREE_INTERNAL = drv_wifi_constant("WIFI_INIT_MIN_FREE_INTERNAL_DEFAULT")
+WIFI_MIN_LARGEST_BLOCK = drv_wifi_constant("WIFI_INIT_MIN_LARGEST_BLOCK")
+
+
+def wifi_min_free_internal(board: dict | None) -> int:
+    declared = (board or {}).get("wifi_min_free_internal")
+    return WIFI_MIN_FREE_INTERNAL if declared is None else int(declared)
 
 
 def pool_external_min(root: Path | None = None) -> int:
@@ -61,8 +82,21 @@ def internal_heap(app: "AppRam", psram: bool, external_min: int) -> int:
 
 
 DEFAULT_MARGINS = {"internal": 8192, "arena": 8192, "exec": 4096}
-FIGURES = ("exec_pool", "arena", "captured_pool", "psram",
+FIGURES = ("exec_pool", "exec_overflow_max", "exec_keep", "exec_pool_8bit_released", "arena", "captured_pool", "psram",
            "internal_free_at_kernel_ready", "internal_largest_at_kernel_ready")
+
+
+def _boot_free(cap: dict) -> int | None:
+    """The 8-bit free RAM of the measured boot (`wifi_baseline`, else the kernel-ready figure),
+    on the exec layout this tree builds: a boot measured while the exec pool still took its block
+    from the 8-bit heap earns that block back (`exec_pool_8bit_released`)."""
+    base = cap.get("wifi_baseline") or {}
+    free0 = base.get("internal_free", cap["internal_free_at_kernel_ready"])
+    return None if free0 is None else free0 + (cap.get("exec_pool_8bit_released") or 0)
+
+
+# An app under this many bytes never spills first (DUNEOS_EXEC_POOL_SPILL_MIN in exec_pool.h).
+EXEC_SPILL_MIN = 4096
 
 
 def _round4(n: int) -> int:
@@ -160,7 +194,22 @@ def load_capacity(path: Path) -> dict | None:
     margins.update(raw.get("margins") or {})
     cap["margins"] = margins
     cap["wifi_baseline"] = raw.get("wifi_baseline") or None
-    cap["wifi_stack"] = raw.get("wifi_stack") or {}
+    board_yaml = path.parent / "board.yaml"
+    board = None
+    if board_yaml.exists():
+        board = (yaml.safe_load(board_yaml.read_text(encoding="utf-8")) or {}).get("board")
+    cap["wifi_min_free"] = wifi_min_free_internal(board)
+    if "wifi_stack" in raw:
+        raise ValueError(f"{path}: `wifi_stack` is gone; the station's cost is "
+                         f"network.modes.sta (internal_bytes, internal_largest_after)")
+    from . import netledger
+    errors = netledger.validate_network(raw.get("network") or {}, f"{path}: network")
+    if errors:
+        raise ValueError("\n".join(errors))
+    problems = netledger.board_errors(raw, str(path))
+    if problems:
+        raise ValueError("\n".join(problems))
+    cap["network"] = raw.get("network") or {}
     cap["known_shortfalls"] = _known_shortfalls(raw.get("known_shortfalls") or [], path)
     return cap
 
@@ -217,8 +266,114 @@ def boots_wifi(profile: dict) -> bool:
     return "wifi_daemon" in services(profile)
 
 
-def scenarios(profile: dict) -> list[tuple[str, list[str], bool]]:
-    """(label, resident apps, gating)."""
+NETWORK_KEYS = ("modes", "tcp_connections", "sockets", "ap_stations", "with")
+NETWORK_COUNTS = ("tcp_connections", "sockets", "ap_stations")
+NETWORK_MODES = ("sta", "ap", "apsta", "eth")
+NETWORK_LABEL = "NET network up"
+# An app that serves over the network runs in the launcher's place (ADR 031), beside the
+# station stack: `network.with` names it and the figures of its `services` entry are charged.
+SERVICE_LABEL = "NET bala remote"
+SERVICE_APPS = {"bala": "bala_remote"}
+AP_APPS = ("ap_daemon", "ap_smoke")
+
+
+def network_decl(profile: dict) -> dict:
+    """The validated `network:` key of a profile: `{modes, tcp_connections, sockets,
+    ap_stations}`, absent keys defaulted. Raises ValueError naming what is wrong."""
+    raw = profile.get("network")
+    name = profile.get("name", "?")
+    if raw is None:
+        raw = {}
+    if not isinstance(raw, dict):
+        raise ValueError(f"profile '{name}': network must be a mapping")
+    for key in raw:
+        if key not in NETWORK_KEYS:
+            raise ValueError(f"profile '{name}': unknown network key '{key}' "
+                             f"(allowed: {', '.join(NETWORK_KEYS)})")
+    modes = raw.get("modes") or []
+    if not isinstance(modes, list):
+        raise ValueError(f"profile '{name}': network.modes must be a list")
+    for mode in modes:
+        if mode not in NETWORK_MODES:
+            raise ValueError(f"profile '{name}': unknown network mode '{mode}' "
+                             f"(allowed: {', '.join(NETWORK_MODES)})")
+    out = {"modes": list(modes)}
+    apps = raw.get("with") or []
+    if not isinstance(apps, list) or not all(isinstance(a, str) and a for a in apps):
+        raise ValueError(f"profile '{name}': network.with must be a list of app names")
+    out["with"] = list(apps)
+    for key in NETWORK_COUNTS:
+        value = raw.get(key, 0)
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError(f"profile '{name}': network.{key} must be a non-negative integer")
+        out[key] = value
+    return out
+
+
+def _ships(profile: dict, names: tuple[str, ...]) -> bool:
+    paths = ([e.get("path", "") for e in profile.get("init_flash", [])]
+             + list(profile.get("apps_flash", [])) + list(profile.get("apps_sd", []))
+             + [e.get("path", "") for e in profile.get("init_sd", [])])
+    return any(Path(p).name.removesuffix(".dap") in names for p in paths)
+
+
+def network_modes(profile: dict) -> list[str]:
+    """The modes a profile can bring up: the inference of what it ships (wifi_daemon
+    gives `sta`, an AP app `ap`, both `apsta`) plus the declaration, which only adds.
+    A station and an AP together are `apsta`, whose own figure is charged."""
+    decl = network_decl(profile)
+    found = set(decl["modes"])
+    if ships_wifi(profile):
+        found.add("sta")
+    if _ships(profile, AP_APPS):
+        found.add("ap")
+    if "sta" in found and "ap" in found:
+        found |= {"apsta"}
+    if "apsta" in found:
+        found -= {"sta", "ap"}
+    return [m for m in NETWORK_MODES if m in found]
+
+
+def network_label(profile: dict) -> str:
+    return f"{NETWORK_LABEL} ({'+'.join(network_modes(profile))})"
+
+
+def service_apps(profile: dict) -> list[str]:
+    """The `network.with` apps that have a service ledger entry."""
+    return [a for a in network_decl(profile)["with"] if a in SERVICE_APPS]
+
+
+def service_label(profile: dict) -> str:
+    return f"{SERVICE_LABEL} ({'+'.join(network_modes(profile))})"
+
+
+S4_LABEL = "S4 script (sh and one command beside the boot set)"
+
+
+def _is_bin(name: str) -> bool:
+    from .system import _app_entry
+    entry = _app_entry(name)
+    return entry is not None and entry[0].parent.name == "bin"
+
+
+def ships_sh(profile: dict) -> bool:
+    return "sh" in list(profile.get("apps_flash", [])) + list(profile.get("apps_sd", []))
+
+
+def s4_candidates(profile: dict, is_bin=None) -> list[str]:
+    """The flash bins a script line may start beside `sh`: every bin of the profile's
+    flash image that is not already resident."""
+    is_bin = _is_bin if is_bin is None else is_bin
+    s1 = services(profile)
+    return [n for n in profile.get("apps_flash", [])
+            if n != "sh" and n not in s1 and is_bin(n)]
+
+
+def scenarios(profile: dict, sizes: dict[str, int] | None = None,
+              is_bin=None) -> list[tuple[str, list[str], bool]]:
+    """(label, resident apps, gating). `sizes` maps an app to its exec bytes: with it
+    the S4 scenario adds the flash bin of the largest exec (ties go to the name
+    that sorts first); without it S4 lists `sh` alone."""
     s1 = services(profile)
     out = [("S1 boot", s1, True)]
     if "iconcache" in profile.get("apps_flash", []):
@@ -231,22 +386,70 @@ def scenarios(profile: dict) -> list[tuple[str, list[str], bool]]:
         # wifi_daemon and the WiFi stack still up.
         out.append((WIFI_UP_LABEL,
                     s1 + (["wifi_daemon"] if "wifi_daemon" not in s1 else []), True))
+    if network_modes(profile):
+        out.append((network_label(profile),
+                    s1 + (["wifi_daemon"] if ships_wifi(profile) and "wifi_daemon" not in s1
+                          else []), True))
+    if network_modes(profile) and service_apps(profile):
+        out.append((service_label(profile),
+                    [n for n in s1 if n != "launcher"]
+                    + (["wifi_daemon"] if ships_wifi(profile) and "wifi_daemon" not in s1 else [])
+                    + [a for a in service_apps(profile) if a not in s1], True))
+    if ships_sh(profile):
+        # SCRIPT-04: a resident shell hands a line to /bin/sh, which then starts a
+        # command: the boot set, sh and that command are resident at once. On a board
+        # with PSRAM the line is any scripting line; on one without, only a SCRIPT-04
+        # construct (`( list )`, a job, `wait`), the shell running the rest itself.
+        names = s1 + (["sh"] if "sh" not in s1 else [])
+        known = [n for n in s4_candidates(profile, is_bin) if sizes and n in sizes]
+        if known:
+            names.append(sorted(known, key=lambda n: (-sizes[n], n))[0])
+        out.append((S4_LABEL, names, True))
     return out
+
+
+def _figure(cap: dict, *path):
+    """A network figure of the capacity file ({value, source, ...}), or None."""
+    node = cap.get("network") or {}
+    for key in path:
+        node = node.get(key) if isinstance(node, dict) else None
+        if node is None:
+            return None
+    return node
 
 
 def _with_wifi_stack(cap: dict) -> dict:
-    """The capacity left once the WiFi stack is resident. Its cost is a measured
-    field of ram_budget.yaml (`wifi_stack`); `null` leaves the internal-RAM
+    """The capacity left once the station stack is resident. Its cost is the measured
+    (or estimated) `network.modes.sta`; a missing figure leaves the internal-RAM
     figures it would reduce unmeasured, never silently unchanged."""
-    stack = cap.get("wifi_stack") or {}
+    held = _figure(cap, "modes", "sta", "internal_bytes")
+    left = _figure(cap, "modes", "sta", "internal_largest_after")
     out = dict(cap)
-    used = stack.get("internal_bytes")
-    free, largest = cap["internal_free_at_kernel_ready"], cap["internal_largest_at_kernel_ready"]
+    free = cap["internal_free_at_kernel_ready"]
     out["internal_free_at_kernel_ready"] = (
-        None if used is None or free is None else free - used)
-    left = stack.get("internal_largest_after")
-    out["internal_largest_at_kernel_ready"] = left if left is not None else None
+        None if held is None or free is None else free - held["value"])
+    out["internal_largest_at_kernel_ready"] = left["value"] if left is not None else None
     return out
+
+
+def _charged(cap: dict, apps: list[AppRam], owned: tuple[str, ...] = (),
+             handed_off: dict[str, AppRam] | None = None) -> tuple[int, str]:
+    """What the apps cost beyond the measured boot (`wifi_baseline.apps`): their slot
+    and every pool, as if all of it landed in internal RAM. `owned` names apps whose
+    resident cost is already inside a measured network figure (not charged twice);
+    `handed_off` are measured-boot apps the scenario stops (ADR 031), whose charge is
+    returned."""
+    base = cap.get("wifi_baseline") or {}
+    psram, ext = bool(cap.get("psram")), pool_external_min()
+    added = [a for a in apps if a.name not in set(base.get("apps") or []) and a.name not in owned]
+
+    def charge(a: AppRam) -> int:
+        return SLOT_OVERHEAD + a.data + internal_heap(a, psram, ext) + a.stack
+
+    back = [a for a in (handed_off or {}).values()]
+    return (sum(charge(a) for a in added) - sum(charge(a) for a in back),
+            ", ".join(f"{a.name} {charge(a)} B" for a in added)
+            or "no app beyond the measured boot")
 
 
 def _wifi_rows(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | None, int | None, str]]:
@@ -257,22 +460,251 @@ def _wifi_rows(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | None, int
     an app measured but absent earns no credit. With the measured set itself the
     prediction is the measurement."""
     base = cap.get("wifi_baseline") or {}
-    psram, ext = bool(cap.get("psram")), pool_external_min()
-    added = [a for a in apps if a.name not in set(base.get("apps") or [])]
-
-    def charge(a: AppRam) -> int:
-        return SLOT_OVERHEAD + a.data + internal_heap(a, psram, ext) + a.stack
-
-    cost = sum(charge(a) for a in added)
-    who = ", ".join(f"{a.name} {charge(a)} B" for a in added) \
-        or "no app beyond the measured boot"
+    cost, who = _charged(cap, apps)
     rows = []
-    for label, key, floor in (("WiFi floor: internal free", "internal_free", WIFI_MIN_FREE_INTERNAL),
+    for label, key, floor in (("WiFi floor: internal free", "internal_free",
+                               cap.get("wifi_min_free", WIFI_MIN_FREE_INTERNAL)),
                               ("WiFi floor: internal largest", "internal_largest", WIFI_MIN_LARGEST_BLOCK)):
         measured = base.get(key)
         have = None if measured is None else measured - cost
         rows.append((label, floor, have, who))
     return rows
+
+
+def _target_rows(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | None, int | None, str]]:
+    """The measured target of `network.floor` (`idle_free_min`, `sta_free_min`,
+    `sta_largest_min`) against the measured boot, charged like `_wifi_rows`: the boot set
+    with no WiFi, then with the station stack resident. A figure not measured yet reads
+    `not measured`, never a pass."""
+    idle = _figure(cap, "floor", "idle_free_min")
+    sta_free = _figure(cap, "floor", "sta_free_min")
+    sta_largest = _figure(cap, "floor", "sta_largest_min")
+    free0 = _boot_free(cap)
+    cost, who = _charged(cap, apps)
+    resident = 0
+    if not cap.get("exec_in_data_pool") and cap.get("exec_pool") is not None:
+        resident = _exec_rows(cap, apps)[2]
+    have_idle = None if free0 is None else free0 - cost - resident
+    held = _figure(cap, "modes", "sta", "internal_bytes")
+    left = _figure(cap, "modes", "sta", "internal_largest_after")
+    have_sta = None if have_idle is None or held is None else have_idle - held["value"]
+    rows = []
+    if idle:
+        rows.append(("Target: idle internal free", idle["value"], have_idle, who))
+    if sta_free:
+        tag = " (estimate)" if held is not None and held["source"] == "estimate" else ""
+        rows.append((f"Target: station internal free{tag}", sta_free["value"], have_sta, who))
+    if sta_largest:
+        tag = " (estimate)" if left is not None and left["source"] == "estimate" else ""
+        rows.append((f"Target: station internal largest{tag}", sta_largest["value"],
+                     None if left is None else left["value"], who))
+    return rows
+
+
+COST_UNKNOWN = object()
+CODE_IN_DATA_POOL = object()
+
+# The per-unit figures and the profile counts they multiply.
+_UNIT_OF = (("tcp_connections", "tcp_connection"), ("ap_stations", "ap_station"))
+
+
+def _unit_cost(cap: dict, count_key: str, decl: dict):
+    """(unit name, per-unit figure) a count is charged at; sockets take the dearer of the
+    UDP and TCP figures present."""
+    if count_key == "sockets":
+        figs = [(u, _figure(cap, "per_unit", u)) for u in ("udp_socket", "tcp_socket")]
+        figs = [(u, f) for u, f in figs if f is not None]
+        return max(figs, key=lambda uf: uf[1]["value"]) if figs else ("tcp_socket", None)
+    unit = dict(_UNIT_OF)[count_key]
+    return unit, _figure(cap, "per_unit", unit)
+
+
+def _network_rows(profile: dict, cap: dict, apps: list[AppRam], serving: bool = False,
+                  built_apps: dict[str, AppRam] | None = None):
+    """The NET scenario: what the declared modes and units hold, against what is left of
+    the measured boot, and the largest block each mode leaves. A figure that is only an
+    estimate is charged and labelled; a mode or unit with none is `cost unknown`."""
+    modes = network_modes(profile)
+    decl = network_decl(profile)
+    built_apps = built_apps or {}
+    margin = cap["margins"]["internal"]
+    floor_free = _figure(cap, "floor", "internal_free")
+    floor_free = floor_free["value"] if floor_free else margin
+    floor_largest = _figure(cap, "floor", "internal_largest")
+    floor_largest = floor_largest["value"] if floor_largest else WIFI_MIN_LARGEST_BLOCK
+
+    items: list[tuple[str, int]] = []
+    unknown: list[str] = []
+    estimate = False
+    largest: list[int | None] = []
+    for mode in modes:
+        held = _figure(cap, "modes", mode, "internal_bytes")
+        if held is None:
+            unknown.append(f"mode {mode}")
+        else:
+            items.append((f"mode {mode}", held["value"]))
+            estimate |= held["source"] == "estimate"
+        left = _figure(cap, "modes", mode, "internal_largest_after")
+        largest.append(None if left is None else left["value"])
+        estimate |= left is not None and left["source"] == "estimate"
+
+    traffic = decl["tcp_connections"] or decl["sockets"]
+    for key in ("tcp_connections", "sockets", "ap_stations"):
+        count = decl[key]
+        if not count:
+            continue
+        unit, fig = _unit_cost(cap, key, decl)
+        if fig is None:
+            unknown.append(f"unit {unit}")
+            continue
+        items.append((f"{unit} x{count}", count * fig["value"]))
+        estimate |= fig["source"] == "estimate"
+    if traffic:
+        flight = _figure(cap, "per_unit", "in_flight")
+        if flight is None:
+            unknown.append("unit in_flight")
+        else:
+            items.append(("in_flight", flight["value"]))
+            estimate |= flight["source"] == "estimate"
+
+    if serving:
+        for app in service_apps(profile):
+            svc = SERVICE_APPS[app]
+            driving = _figure(cap, "services", svc, "driving")
+            if driving is None:
+                unknown.append(f"service {svc}")
+                continue
+            items.append((f"{svc} driving", driving["value"]))
+            estimate |= driving["source"] == "estimate"
+
+    free0 = _boot_free(cap)
+    owned: tuple[str, ...] = ()
+    handed_off = None
+    if serving:
+        owned = ("wifi_daemon",) if modes else ()
+        present = {a.name for a in apps}
+        handed_off = {n: built_apps[n] for n in (cap.get("wifi_baseline") or {}).get("apps") or []
+                      if n not in present and n in built_apps}
+    cost, _who = _charged(cap, apps, owned, handed_off)
+    have_free = None if free0 is None else free0 - cost
+    need_free = sum(v for _, v in items) + floor_free
+    exec_rows: list = []
+    spill = 0
+    if serving and not cap.get("exec_in_data_pool"):
+        exec_rows, spill, _held = _exec_rows(cap, apps)
+        need_free += spill
+
+    named = sorted(items, key=lambda kv: -kv[1])
+    per_unit = [kv for kv in named if not kv[0].startswith("mode ")]
+    who = ", ".join(f"{n} {v} B" for n, v in named[:3])
+    who = f"modes {'+'.join(modes)}; " + who
+    if per_unit:
+        who += f"; largest per-unit: {per_unit[0][0]}"
+    tag = " (estimate)" if estimate else ""
+
+    rows = list(exec_rows)
+    if unknown:
+        rows.append(("Network cost", 0, COST_UNKNOWN, "cost unknown: " + ", ".join(unknown)))
+    rows.append((f"Network floor: internal free{tag}", need_free, have_free, who))
+    no_largest = [m for m, v in zip(modes, largest) if v is None and "ap" in m]
+    if no_largest:
+        have_largest = COST_UNKNOWN
+        who_largest = "cost unknown: largest block left by mode " + ", ".join(no_largest)
+    else:
+        have_largest = (None if not largest or None in largest else min(largest))
+        who_largest = f"modes {'+'.join(modes)}"
+    rows.append((f"Network floor: internal largest{tag}", floor_largest, have_largest,
+                 who_largest))
+    if serving:
+        rows += _remote_target_rows(cap, have_free, items, spill, have_largest, tag)
+    return rows
+
+
+def _remote_target_rows(cap, have_free, items, spill, have_largest, tag):
+    """The measured target of the served remote (`network.floor.bala_remote_free_min` and
+    `bala_remote_largest_min`): what is left after the modes, units and services, and the
+    exec overflow the load holds, against the figure the 30 minute run must keep at each sample
+    (steady state: the `in_flight` worst case is charged by the network floor row, not here)."""
+    free_min = _figure(cap, "floor", "bala_remote_free_min")
+    largest_min = _figure(cap, "floor", "bala_remote_largest_min")
+    rows = []
+    if free_min:
+        steady = sum(v for name, v in items if name != "in_flight")
+        left = None if have_free is None else have_free - steady - spill
+        rows.append((f"Target: remote internal free{tag}", free_min["value"], left,
+                     "what the network, the remote and the exec overflow leave; the in-flight worst case is the floor row above"))
+    if largest_min and have_largest is not COST_UNKNOWN:
+        rows.append((f"Target: remote internal largest{tag}", largest_min["value"],
+                     have_largest, "the largest block the station leaves"))
+    return rows
+
+
+def exec_in_data_pool(board_yaml: Path) -> bool:
+    """True when the board's cpu carves no exec pool: CONFIG_DUNEOS_EXEC_POOL_KB
+    depends on IDF_TARGET_ARCH_XTENSA (kernel/duneos_loader/Kconfig), so on any
+    other cpu the loader puts code in the data pool, PSRAM first. The cpu is the
+    one bspgen classifies with the same XTENSA_CPUS; no board.yaml reads as Xtensa."""
+    import yaml
+    if not board_yaml.exists():
+        return False
+    cpu = ((yaml.safe_load(board_yaml.read_text(encoding="utf-8")) or {})
+           .get("board") or {}).get("cpu")
+    return cpu is not None and cpu not in XTENSA_CPUS
+
+
+def _exec_rows(cap: dict, apps: list[AppRam]):
+    """(rows, 8-bit bytes the scenario may hold, 8-bit bytes its apps hold resident) of the exec
+    pool check. With one pool the apps' code is summed against it less its margin. With the
+    plain ESP32's IRAM-only range plus overflow ranges, each app is placed whole, in the order
+    given (the order they load in), by the loader's rule: a block never straddles two ranges,
+    only an app within `exec_overflow_max` goes to the overflow (one 8-bit heap range sized to
+    the app, held while it lives), and with `exec_keep` (CONFIG_DUNEOS_EXEC_KEEP_BYTES) an app
+    of at least EXEC_SPILL_MIN bytes that would leave the IRAM-only range without an extent of that size goes there first. An
+    app that fits neither range whole is a row of its own. The IRAM-only range is taken as one
+    extent: an app stopped before a bigger one loads is assumed to sit at the end of the used
+    part (the launcher, loaded last of the boot set, is the case that matters). The second
+    figure is what the scenario can hold at most, with the margin a command that loads later may
+    take; the third is held at rest, what the apps alone put there."""
+    need = sum(a.exec for a in apps)
+    top = _top(apps, lambda a: a.exec)
+    margin = cap["margins"]["exec"]
+    if cap["exec_pool"] is None:
+        return [("exec pool", need, None, top)], 0, 0
+    bound = cap.get("exec_overflow_max") or 0
+    if not bound:
+        return [("exec pool", need, cap["exec_pool"] - margin, top)], 0, 0
+
+    keep = cap.get("exec_keep") or 0
+    iram_have = cap["exec_pool"] - (0 if keep else margin)
+    free1, ov = iram_have, 0
+    iram, over, lost = [], [], []
+    for a in apps:
+        s = a.exec
+        if s == 0:
+            continue
+        spill_first = keep and EXEC_SPILL_MIN <= s <= bound and s <= free1 and free1 - s < keep
+        if spill_first and ov + _round4(s) <= bound:
+            ov += _round4(s)
+            over.append(a)
+        elif s <= free1:
+            free1 -= s
+            iram.append(a)
+        elif s <= bound and ov + _round4(s) <= bound:
+            ov += _round4(s)
+            over.append(a)
+        else:
+            lost.append(a)
+    # Commands that load later (the biggest bin is 3620 B) take the margin: from the overflow
+    # when the rule sends small apps there, from the IRAM-only range otherwise.
+    charge = min(bound, ov + (margin if keep else 0))
+    rows = [("exec pool", sum(a.exec for a in iram), iram_have, _top(iram, lambda a: a.exec))]
+    if over or keep:
+        rows.append(("exec pool overflow", charge, bound, _top(over, lambda a: a.exec) or "no app"))
+    for a in lost:
+        rows.append((f"exec pool placement of {a.name}", a.exec, max(free1, bound - ov),
+                     f"{a.name} fits no range whole (IRAM-only extent {free1} B, overflow bound "
+                     f"{bound} B with {ov} B taken)"))
+    return rows, (charge if over or keep else 0), ov
 
 
 def _top(apps: list[AppRam], pick) -> str:
@@ -288,8 +720,12 @@ def _scenario_checks(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | Non
     rows = []
 
     exec_need = sum(a.exec for a in apps)
-    exec_have = None if cap["exec_pool"] is None else cap["exec_pool"] - m["exec"]
-    rows.append(("exec pool", exec_need, exec_have, _top(apps, lambda a: a.exec)))
+    spill = 0
+    if cap.get("exec_in_data_pool"):
+        rows.append(("exec pool", exec_need, CODE_IN_DATA_POOL, _top(apps, lambda a: a.exec)))
+    else:
+        exec_rows, spill, _held = _exec_rows(cap, apps)
+        rows += exec_rows
 
     peak = max((a.transient for a in apps), default=0)
     peak_app = max(apps, key=lambda a: a.transient, default=None)
@@ -303,7 +739,7 @@ def _scenario_checks(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | Non
                      _top(apps, lambda a: internal_heap(a, psram, ext) + a.stack)
                      + (f", load transient of {peak_app.name} {peak} B" if peak_app else "")))
     else:
-        need = sum(a.data + a.heap + a.stack + SLOT_OVERHEAD for a in apps) + peak
+        need = sum(a.data + a.heap + a.stack + SLOT_OVERHEAD for a in apps) + peak + spill
         have = (None if None in (free, arena, captured)
                 else free + arena - captured - m["arena"])
         rows.append(("internal RAM + arena", need, have,
@@ -348,7 +784,7 @@ def _scenario_checks(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | Non
 
 
 def check_scenarios(profile: dict, cap: dict, built: dict, unbuilt: list[str],
-                    out=print) -> int:
+                    out=print, sizes: dict[str, int] | None = None, is_bin=None) -> int:
     failures = 0
     used: set[int] = set()
     for name in unbuilt:
@@ -356,15 +792,36 @@ def check_scenarios(profile: dict, cap: dict, built: dict, unbuilt: list[str],
             f"(dbt system build --profile {profile['name']})")
         failures += 1
 
-    for label, names, gating in scenarios(profile):
+    for label, names, gating in scenarios(profile, sizes, is_bin):
         apps = [built[n] for n in names if n in built]
         out(f"  RAM budget — {label}: {len(apps)} app(s)")
         scenario_failed = False
-        rows = _scenario_checks(_with_wifi_stack(cap) if label == WIFI_UP_LABEL else cap,
-                                apps)
+        if label.startswith(NETWORK_LABEL) or label.startswith(SERVICE_LABEL):
+            rows = _network_rows(profile, cap, apps, serving=label.startswith(SERVICE_LABEL),
+                                 built_apps=built)
+        else:
+            rows = _scenario_checks(_with_wifi_stack(cap) if label == WIFI_UP_LABEL else cap,
+                                    apps)
         if label == "S1 boot" and boots_wifi(profile):
             rows += _wifi_rows(cap, apps)
+        if label == "S1 boot":
+            rows += _target_rows(cap, apps)
         for resource, need, have, contributors in rows:
+            if have is COST_UNKNOWN:
+                ack = _acknowledgement(cap, profile["name"], label, resource)
+                if ack is not None:
+                    used.add(id(ack))
+                    out(f"    {resource:<40} ⚠ {contributors} in {label} "
+                        f"(known, tracked by {ack['tracked_by']})")
+                    out(f"      reason: {ack['reason']}")
+                    out(f"      measured: {ack['measured']}")
+                    continue
+                scenario_failed = True
+                out(f"    {resource:<40} ✗ {contributors} in {label}")
+                continue
+            if have is CODE_IN_DATA_POOL:
+                out(f"    {resource:<40} need {need:>7} B   none on this cpu: code is in the data pool (PSRAM)")
+                continue
             if have is None:
                 out(f"    {resource:<40} need {need:>7} B   not measured")
                 continue
@@ -409,7 +866,7 @@ def locate_elf(name: str) -> Path | None:
 
 
 def check_profile(profile: dict, *, root: Path | None = None, locate=None,
-                  rela_buffer: int | None = None, out=print) -> int:
+                  rela_buffer: int | None = None, is_bin=None, out=print) -> int:
     """Number of gating failures; prints the report."""
     root = DUNEOS_ROOT if root is None else root
     locate = locate_elf if locate is None else locate
@@ -419,6 +876,7 @@ def check_profile(profile: dict, *, root: Path | None = None, locate=None,
     if cap is None:
         out("  RAM budget: board not measured")
         return 0
+    cap["exec_in_data_pool"] = exec_in_data_pool(Path(root) / "boards" / board / "board.yaml")
 
     board_file = Path(root) / ".duneos_board"
     active = board_file.read_text().strip() if board_file.exists() else None
@@ -438,4 +896,10 @@ def check_profile(profile: dict, *, root: Path | None = None, locate=None,
             unbuilt.append(name)
             continue
         built[name] = read_app(name, Path(elf).read_bytes(), rela_buffer)
-    return check_scenarios(profile, cap, built, unbuilt, out)
+    if ships_sh(profile):
+        for name in s4_candidates(profile, is_bin):
+            elf = name not in built and locate(name)
+            if elf:
+                built[name] = read_app(name, Path(elf).read_bytes(), rela_buffer)
+    return check_scenarios(profile, cap, built, unbuilt, out,
+                           sizes={n: a.exec for n, a in built.items()}, is_bin=is_bin)

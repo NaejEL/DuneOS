@@ -1,15 +1,29 @@
 # Legacy audit — the 2026-09 technical debt
 
 This page is the full record of the 2026-09 legacy audit: findings LEG-01 to LEG-41, STACK-01 and
-TLSF-ARENA, with their milestones and their status. It moved here from `ROADMAP.md` section 5
+TLSF-ARENA, with their milestones and their status. It moved here from the old fifth section of the roadmap
 (DOCS-SYNC-01) to keep the roadmap under the tracked-file size bound. The text below is unchanged,
 apart from the ID count and LEG-35's board run, brought up to date.
 
-`ROADMAP.md` section 5 tracks the live status of the three rows that are still open: LEG-23,
-LEG-24 and TLSF-ARENA. Every other row here is DONE or FIXED.
+The live status of the rows that were still open on 2026-12-20 is in "Open rows" below, which moved here from the
+front page `ROADMAP.md`. Every other row here is DONE or FIXED.
 
 The LEG-17 row states the number of host C suites in `tests/host/Makefile`;
 `tools/dbt/tests/test_gates_cover.py` reads it from this page. Bump it when a suite is added.
+
+## Open rows
+
+| ID | Finding | Severity | Size | Depends on | Spec | Status |
+|---|---|---|---|---|---|---|
+| LEG-23 | No git tag across 213 commits, no VERSION and no CHANGELOG | minor | S | — | [specs/SPEC-release-01-version-and-dbt-release.md](../specs/SPEC-release-01-version-and-dbt-release.md) | DONE — version source (`DUNEOS_VERSION_STRING`) and `CHANGELOG.md`; tag `v0.5.0` pushed 2026-12-14, GitHub pre-release with both boards' images |
+| NET-STACK-01 | The socket layer hands lwIP its `api_msg` on the **calling task's stack** (`tcpip_api_call` from `vfs_socket.c` and lwIP's socket calls): a caller killed or timed out inside a socket call leaves the TCP/IP thread pointing at a dead stack, the same defect NET-CORE-01 removed from the netdev layer and the DHCP-server seam. | major | M | NET-CORE-01 | — | OPEN: recorded by NET-CORE-01 (`netdev_call` and `hal_lwip_dhcps.c` now use a driver-owned block and a sequence number); the socket layer keeps its own. |
+
+| ID | Finding | Reason |
+|---|---|---|
+| TLSF-ARENA | The app arena's own `multi_heap` (`s_app_arena_heap`, `supervisor.c`) is registered with no lock, like the per-app pools were before TLSF-01. `duneos_supervisor_arena_alloc`/`_free` run from whichever task launches (init, a shell, a handoff) and from the supervisor's reap, so two launches, or a launch and a reap, can interleave on it | Confirmed by TLSF-01, out of its scope. Needs its own lock decision: the reap must never wait on a lock a killed task held |
+| LEG-24 | `arch/riscv32/` had no `arch.cmake` and no `hal/` | Closed by PORT-P4-01: `arch.cmake` and `reloc/` exist; the portable HAL files are shared, no `hal/` needed (ADR 074). |
+
+---
 
 
 **This section speaks a different language from the phases above and below it.** A phase is a
@@ -206,7 +220,7 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 
 | ID | Finding | Severity | Size | Depends on | Spec | Status |
 |---|---|---|---|---|---|---|
-| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **131 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](https://github.com/NaejEL/DuneOS/blob/main/specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
+| LEG-17 | ADR 012 prescribed Greatest, a `dbt test` verb and `docs/testing.md`; the tree grew `tassert.h` and **185 suites** instead. ADR 041 supersedes it clause by clause, `dbt test` ships in `tools/dbt/testing.py`, `docs/testing.md` is written. LEG-39 closes with it: `pytest` is in `_DEPS`, so the venv dbt bootstraps can run the gate | major | M | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](https://github.com/NaejEL/DuneOS/blob/main/specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-18 | `test_known_yaml.c` compiled a copy of the wifi_daemon parser that had already diverged on the missing-file return the seed fallback branches on. **Validated on-board** on an m5stack-cardputer, 2026-09-13. _(rest: the spec's "Roadmap record")_ | major | S | — | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](https://github.com/NaejEL/DuneOS/blob/main/specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-19 | Untested pure logic. `tests/host/test_ld2450.c` covers both protocol worked examples, absent slots, bad header/tail and resync; `tools/dbt/tests/test_pure_logic.py` covers `validate_manifest`, `decode_perms` and `resolve` with their rejection paths | major | M | LEG-08 | [specs/SPEC-leg-17-18-19-21-tests-that-cover.md](https://github.com/NaejEL/DuneOS/blob/main/specs/SPEC-leg-17-18-19-21-tests-that-cover.md) | DONE |
 | LEG-20 | `font8x8.h` duplicated byte-for-byte between `apps/user/g_shell` and `sdk/display/include/duneos`; plus the stale `/flash/...` path sweep (LEG-20.5, LEG-20.6) | minor | XS | — | [specs/SPEC-leg-20-doc-coherence-batch.md](https://github.com/NaejEL/DuneOS/blob/main/specs/SPEC-leg-20-doc-coherence-batch.md) | DONE — the `/flash` sweep (2026-12-13: ADR 005 body, ADRs 011/015/023/024/026/027/033/039, `docs/`, code comments, `main.c`'s autoboot comment) and the font duplication ([specs/SPEC-dup-10-small-duplication-sweep.md](https://github.com/NaejEL/DuneOS/blob/main/specs/SPEC-dup-10-small-duplication-sweep.md)) |
@@ -216,6 +230,7 @@ LEG-32 landed with `CONFIG_DUNEOS_DRV_GPIO` absorbed as agreed: emitted for ever
 | LEG-33 | REQUIRES over-declaration in `arch.cmake` / kernel `CMakeLists.txt`, plus the WiFi opt-out polarity in bspgen. `driver`, `esp_netif` and `esp_ringbuf` deleted — the `m5stack-cardputer` map holds the same 4741 symbols before and after; every surviving entry names a consumer by `file:line`. WiFi is opt-in, so `esp32p4-devkitm` stops claiming a radio it has no hardware for | minor | XS | — | [specs/SPEC-leg-31-32-33-board-config-correctness.md](https://github.com/NaejEL/DuneOS/blob/main/specs/SPEC-leg-31-32-33-board-config-correctness.md) | DONE |
 | LEG-40 | `dbt tui` exposes 13 actions and **no test action** (zero occurrences of qemu/pytest/test/fuzz in `tui.py`), though `_stream()` + `RichLog` already stream a `Popen` live. _(rest: the spec's "Roadmap record")_ | minor | M | LEG-17 | [specs/SPEC-leg-36-40-dbt-verbs.md](https://github.com/NaejEL/DuneOS/blob/main/specs/SPEC-leg-36-40-dbt-verbs.md) | **DONE** — `t` runs `dbt test`, `T` adds `--fuzz --qemu`, `x` cancels the child. ~~Second blocker~~: `testing._probe_qemu()` already reports the gate unavailable when `.duneos_board` names no QEMU board and never writes that file, so the TUI passes no `--board`. Exit 3 renders as "could not run", not as a failure |
 | LEG-41 | **Unbounded cJSON recursion on the boot stack, driven by file content.** `loader.c:1124` parses each `.dap`'s embedded manifest with `cJSON_ParseWithLength()`; _(rest: the spec's "Roadmap record")_ | major | S | — | [specs/SPEC-leg-41-manifest-json-recursion.md](https://github.com/NaejEL/DuneOS/blob/main/specs/SPEC-leg-41-manifest-json-recursion.md) | **DONE** — `duneos_manifest_scan_depth()` walks the raw section bytes in one loop with four scalar locals: no recursion, no VLA, no callee, verified a **32 B leaf** in the linked image (`entry a1, 32`, and `objdump -r` shows only self-referential branches). _(rest: the spec's "Roadmap record")_ |
+| NET-STACK-01 | The socket layer hands lwIP its `api_msg` on the **calling task's stack** (`tcpip_api_call` from `vfs_socket.c` and lwIP's socket calls): a caller killed or timed out inside a socket call leaves the TCP/IP thread pointing at a dead stack, the same defect NET-CORE-01 removed from the netdev layer and the DHCP-server seam. | major | M | NET-CORE-01 | — | OPEN: recorded by NET-CORE-01 (`netdev_call` and `hal_lwip_dhcps.c` now use a driver-owned block and a sequence number); the socket layer keeps its own. |
 
 LEG-33's deletions are proven by link identity, not by grep: the `driver` umbrella's transitive
 dependencies appear in no `#include`. `esp32s3-devkitc`, `lilygo-t-embed-cc1101` and `kincony-A16`

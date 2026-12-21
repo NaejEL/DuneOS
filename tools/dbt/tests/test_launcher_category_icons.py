@@ -137,14 +137,16 @@ def test_the_python_size_rule_is_the_c_rule(tmp_path):
         pytest.skip("no host C compiler")
     src = tmp_path / "sizes.c"
     src.write_text(
-        '#include <stdio.h>\n#include "duneos/ui_themes.h"\n'
+        '#include <stdio.h>\n#include "duneos/ui_themes.h"\n#include "duneos/ui_text_scale.h"\n'
         "int duneos_pref_get(const char *k, char *o, size_t n) { (void)k; (void)o; (void)n; return -1; }\n"
         "int duneos_pref_set(const char *k, const char *v) { (void)k; (void)v; return -1; }\n"
         "int main(void) {\n"
-        "  for (int h = 40; h <= 480; h++) {\n"
+        "  for (int h = 40; h <= 960; h += 8) {\n"
+        "    for (int w = 40; w <= 960; w += 40) {\n"
         "    int s[UI_ICON_SIZES];\n"
-        f"    ui_icon_sizes(ui_icon_area_h(h, {board_facts.ICON_THEME_PAD}), s);\n"
-        '    printf("%d %d %d %d\\n", h, s[0], s[1], s[2]);\n'
+        f"    ui_icon_sizes_scaled(ui_icon_area(w, h, {board_facts.ICON_THEME_PAD}), ui_text_scale(ui_short_side(w, h)), s);\n"
+        '    printf("%d %d %d %d %d\\n", w, h, s[0], s[1], s[2]);\n'
+        "    }\n"
         "  }\n  return 0;\n}\n")
     exe = tmp_path / "sizes"
     subprocess.run([cc, "-std=c17", f"-I{REPO_ROOT / 'sdk/ui/include'}",
@@ -153,10 +155,10 @@ def test_the_python_size_rule_is_the_c_rule(tmp_path):
                    check=True, capture_output=True, text=True)
     rows = subprocess.run([str(exe)], check=True, capture_output=True,
                           text=True).stdout.splitlines()
-    assert len(rows) == 441
+    assert len(rows) == len(range(40, 961, 8)) * len(range(40, 961, 40))
     for row in rows:
-        h, *c_sizes = (int(v) for v in row.split())
-        assert board_facts.icon_sizes_for_height(h) == c_sizes, f"panel height {h}"
+        w, h, *c_sizes = (int(v) for v in row.split())
+        assert board_facts.icon_sizes_for_screen(w, h) == c_sizes, f"panel {w}x{h}"
 
 
 def test_a_missing_host_compiler_names_the_prerequisite(tmp_path, monkeypatch):
@@ -331,6 +333,7 @@ def test_flash_keeps_only_the_generic_icon_in_the_default_theme(tmp_path):
     staged = icons.render_flash_icons(tmp_path / "flash", "tb", root)
     assert sorted(p.relative_to(tmp_path / "flash").as_posix() for p in staged) == [
         f"share/icons/dune/{s}/application.dr" for s in (32, 40, 64)]
+    assert not list((tmp_path / "flash").rglob("icons.pack"))   # flash keeps no pack
 
 
 def test_the_theme_colours_reach_the_pixels(tmp_path):

@@ -1,0 +1,124 @@
+# arch/riscv32/arch.cmake
+#
+# Self-selecting arch module for the Espressif RISC-V chips under ESP-IDF (C3, C6, H2, P4).
+# Included automatically by kernel/duneos_kernel/sources.cmake via file(GLOB).
+# Returns immediately when building for a different architecture.
+#
+# Guard uses three independent variables to survive both ESP-IDF build phases
+# (see arch/xtensa_esp32s3/arch.cmake): CONFIG_* is empty in the requirements phase,
+# IDF_TARGET_ARCH is the only signal there, DUNEOS_ARCH is set by non-IDF plugins.
+if(NOT CONFIG_IDF_TARGET_ARCH_RISCV
+   AND NOT IDF_TARGET_ARCH STREQUAL "riscv"
+   AND NOT DUNEOS_ARCH STREQUAL "riscv32")
+    return()
+endif()
+
+# ADR 072: the ESP-IDF peripheral APIs the HAL files call (driver/uart, i2c_master, esp_partition,
+# esp_timer, ...) are the same on every Espressif chip, so the RISC-V build compiles the HAL files
+# of arch/xtensa_esp32s3/hal/ that use only those portable APIs instead of copying them. The
+# directory name is a misnomer a later rename fixes. Only a file that needs a RISC-V register map
+# or ISA instruction would live under arch/riscv32/hal/.
+set(_DUNEOS_PORTABLE_HAL "${CMAKE_CURRENT_LIST_DIR}/../xtensa_esp32s3/hal")
+
+list(APPEND DUNEOS_KERNEL_SRCS
+    "${_DUNEOS_PORTABLE_HAL}/hal_uart.c"
+    "${_DUNEOS_PORTABLE_HAL}/hal_gpio.c"
+    "${_DUNEOS_PORTABLE_HAL}/hal_time.c"
+    "${_DUNEOS_PORTABLE_HAL}/hal_random.c"
+    "${_DUNEOS_PORTABLE_HAL}/hal_flash.c"
+    "${_DUNEOS_PORTABLE_HAL}/hal_lwip_glue.c"
+)
+
+# The RISC-V relocation arithmetic the loader calls (host-tested by tests/host/test_reloc_riscv.c).
+list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/reloc/loader_reloc_riscv.c")
+
+list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS
+    "${CMAKE_CURRENT_LIST_DIR}/reloc"
+    "${CMAKE_CURRENT_LIST_DIR}/../../lib/elf/include"  # duneos/elf.h, the R_RISCV_* numbers
+)
+
+list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_vfs_lwip_sockets_register)
+
+# Peripheral HALs gated on the symbol that gates their sole consumer, exactly as the Xtensa module
+# does (the kernel component is WHOLE_ARCHIVE: an unguarded entry is force-linked on every board).
+# hal_wifi.c drives the chip's own radio through esp_wifi; the P4 has none, so it is built only
+# when a board asks for the native WiFi driver on its own radio. A board whose radio is a
+# companion chip takes hal_wifi_hosted.c instead.
+if(CONFIG_DUNEOS_DRV_WIFI)
+    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/lwip_start_idf.c"
+                                   "${_DUNEOS_PORTABLE_HAL}/hal_lwip_dhcps.c")
+    if(CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO)
+        # The radio is an ESP32-C6 on the SDMMC controller's slot 1 (PORT-P4-05). esp_hosted
+        # creates the SDMMC controller with sdmmc_host_init(), which the SD card's own bring-up
+        # may already have done: the wrap accepts a controller that is already up.
+        list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_wifi_hosted.c")
+        list(APPEND DUNEOS_ARCH_LINK_WRAPS sdmmc_host_init)
+    else()
+        list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_wifi.c")
+    endif()
+endif()
+
+# The firmware update transport of a companion chip: the esp_hosted OTA calls, over the link
+# hal_wifi_hosted.c brings up.
+if(CONFIG_DUNEOS_DRV_COMPANION AND CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO)
+    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_companion_hosted.c")
+endif()
+
+if(CONFIG_DUNEOS_DRV_I2C)
+    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_i2c.c")
+endif()
+
+if(CONFIG_DUNEOS_DRV_SPI)
+    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_spi.c")
+endif()
+
+# /dev/dsp over the I2S peripheral (ADR 049), the same i2s_std API as on the S3.
+if(CONFIG_DUNEOS_DRV_I2S)
+    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_i2s.c")
+endif()
+
+if(CONFIG_DUNEOS_DRV_BATTERY_ADC_SIMPLE)
+    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_adc.c")
+endif()
+
+# The backlight driver's PWM output (LEDC is the same on every Espressif chip).
+if(CONFIG_DUNEOS_DRV_BACKLIGHT)
+    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_pwm.c")
+endif()
+
+# A MIPI-DSI panel behind /dev/fb0. DSI, the DPI scan-out and the PPA exist only on the P4, so
+# this HAL is RISC-V code of the arch (arch/riscv32/hal/), not one of the portable files above.
+if(CONFIG_DUNEOS_DRV_FB_DSI)
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_dsi_display.c")
+    list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS
+        "${CMAKE_CURRENT_LIST_DIR}/../../lib/fb_xform/include"   # duneos/fb_xform.h
+        "${CMAKE_CURRENT_LIST_DIR}/../../lib/st7701/include"     # duneos/st7701.h
+    )
+endif()
+
+list(APPEND DUNEOS_KERNEL_REQUIRES
+    riscv               # the RISC-V counterpart of the `xtensa` component
+    esp_hw_support
+    esp_driver_uart     # hal_uart.c
+    esp_driver_gpio     # hal_gpio.c
+    esp_driver_i2c      # hal_i2c.c
+    esp_driver_spi      # hal_spi.c
+    esp_partition       # hal_flash.c
+    esp_driver_sdspi    # kernel/duneos_kernel/src/vfs.c (SPI SD)
+    esp_driver_sdmmc    # kernel/duneos_kernel/src/vfs.c (SDMMC SD, boards that declare it)
+    sdmmc               # sd_pwr_ctrl_by_on_chip_ldo.h
+    esp_adc             # hal_adc.c
+    esp_timer           # hal_time.c
+    esp_driver_ledc     # hal_pwm.c
+    esp_driver_i2s      # hal_i2s.c
+)
+
+if(IDF_TARGET STREQUAL "esp32p4")
+    list(APPEND DUNEOS_KERNEL_REQUIRES
+        esp_lcd         # hal_dsi_display.c: DSI bus, DBI command channel, DPI panel
+        esp_driver_ppa  # hal_dsi_display.c: the rotating copy
+        esp_mm          # hal_dsi_display.c: esp_cache_msync
+    )
+endif()
+
+unset(_DUNEOS_PORTABLE_HAL)

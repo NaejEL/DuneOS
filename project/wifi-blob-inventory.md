@@ -1,0 +1,76 @@
+# WiFi blob inventory and RAM baseline
+
+What the Espressif WiFi blob asks of its surroundings, and what DuneOS links around it today.
+Policy: [ADR 078](../docs/adr/078-third-party-stacks.md), class B. Spec:
+`specs/SPEC-wifi-blob-01-blob-only-wifi.md`. Manifest: `third_party/DEPENDENCIES.yaml`.
+
+Regenerate a table with `python3 tools/dbt.py deps report --board <board>` after
+`python3 tools/dbt.py flash kernel --build-only` for that board.
+
+## Static sizes, m5stack-cardputer (ESP32-S3, kernel image `duneos.bin` 0x10e2f0 B)
+
+| Archive | flash | DRAM | IRAM |
+| --- | ---: | ---: | ---: |
+| `libesp_wifi.a` | 2518 | 486 | 297 |
+| `libesp_event.a` | 2801 | 4 | 0 |
+| `libnvs_flash.a` | 15788 | 24 | 0 |
+| `libesp_netif.a` | 0 | 0 | 0 |
+| `libesp_phy.a` | 3025 | 52 | 284 |
+| `libesp_coex.a` | 189 | 0 | 122 |
+| `libwpa_supplicant.a` | 74434 | 1338 | 0 |
+| `libtfpsacrypto.a` | 35741 | 468 | 80 |
+| `liblwip.a` | 73899 | 2084 | 0 |
+| `libcore.a` | 295 | 9 | 0 |
+| `libespnow.a` | 0 | 3 | 0 |
+| `libnet80211.a` | 153877 | 8623 | 0 |
+| `libphy.a` | 27916 | 3276 | 5061 |
+| `libpp.a` | 59622 | 3874 | 830 |
+
+`libesp_wifi.a` wrapper objects (the objects stage 03 removes from the S3 images):
+
+| Object | flash | DRAM | IRAM |
+| --- | ---: | ---: | ---: |
+| `wifi_init` | 701 | 1 | 0 |
+| `esp_adapter` | 854 | 485 | 297 |
+| `wifi_default` | 0 | 0 | 0 |
+| `wifi_netif` | 0 | 0 | 0 |
+
+## External imports of the five blob archives (CardPuter)
+
+| Group | Count | Notes |
+| --- | ---: | --- |
+| libc / libgcc | 28 | `memcpy`, `memset`, `strlen`, `sprintf`, `puts`, `free`, soft-float and 64-bit division helpers |
+| ROM-resolved | 65 | `ets_delay_us`, the `g_*_ptr` tables of the ROM WiFi core, `phy_get_romfuncs` |
+| adapter table | 1 | `g_osi_funcs_p`, a `wifi_osi_funcs_t` of 122 function-pointer members, every target's `#if` branch counted, plus `_version` and `_magic` (adapter version 0x8) |
+| SDK source | 23 | `WIFI_EVENT`, the mesh hooks, `*_printf`, `phy_enter_critical`/`phy_exit_critical`, `coex_pti_print`, `hexstr2bin`, `regdomain_table`, `regulatory_data` |
+
+## Other boards
+
+- lilygo-t-embed-cc1101: pending: needs a build of that board (`dbt deps report --board lilygo-t-embed-cc1101`).
+- m5stack-core: pending: needs a build of that board (`dbt deps report --board m5stack-core`).
+
+The report reads the board's own build directory, so a build of each is its precondition.
+
+## NVS keys and event ids seen with the tracing build
+
+Not recorded yet. The tracing build is selected at CMake configure time by setting
+`DUNEOS_WIFI_BLOB_TRACE=1` in the environment (`arch/xtensa_esp32s3/arch.cmake`,
+`arch/xtensa_esp32s3/hal/wifi_blob_trace.c`); no shipped profile sets it. Its output is read from a
+CardPuter run and pasted here.
+
+## Hosted path
+
+The Guition JC4880P443C drives an ESP32-C6 through esp_hosted and keeps `esp_event` there; it is
+outside this milestone.
+
+## RAM baseline
+
+`tests/board/wifi-blob.yaml` is run per board with `dbt shell script tests/board/wifi-blob.yaml --usb <port>`
+(CardPuter `3-2`, T-Embed `3-4`, M5Stack Core `/dev/ttyUSB0`). `GATEWAY` in the script is replaced by
+the board's gateway first. INTERNAL free and largest block, bytes:
+
+| Board | idle | after WiFi init | after `iw reconnect` + address | after `ping <gateway> 5` |
+| --- | --- | --- | --- | --- |
+| m5stack-cardputer | pending board run | pending board run | pending board run | pending board run |
+| lilygo-t-embed-cc1101 | pending board run | pending board run | pending board run | pending board run |
+| m5stack-core | pending board run | pending board run | pending board run | pending board run |

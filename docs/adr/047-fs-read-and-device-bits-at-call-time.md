@@ -34,6 +34,8 @@ with the calling task's permissions.
    | Node name after `/dev/` | Required bit |
    |---|---|
    | `gpiochip<digits>` | GPIO |
+   | `ledstrip<digits>` (LED-01: an addressable strip; GPIO already lets an app drive the pin raw) | GPIO |
+   | `lirc<digits>` (IR-01; `lirc1` is the sub-GHz capture and, opened for writing, transmit, SUBGHZ-03/04, [ADR 071](071-subghz-raw-capture.md)) | GPIO |
    | `i2c-<digits>` | I2C |
    | `spidev<digits>.<digits>` (24.12; was `spi-<digits>`) | SPI |
    | `uart<digits>`, `ttyUSB<digits>`, `usbserjtag` (Q4) | UART |
@@ -46,8 +48,10 @@ with the calling task's permissions.
    | `eth<digits>` | NET |
    | `raw80211` | NET_RAW |
    | `dsp` (AUDIO-01, [ADR 049](049-audio-pcm-device-interface.md)) | AUDIO |
+   | `companion<digits>` ([ADR 076](076-companion-firmware.md)) | FIRMWARE to open |
+   | `power` (PWR-03, [ADR 067](067-wake-locks-and-deep-sleep.md)) | POWER |
    | `sdctl` (SETTINGS-05, [ADR 055](055-sd-card-administration.md)) | FS_READ to open; FS_WRITE for eject, remount and format, asked by the driver at call time |
-   | `null`, `zero`, `klog`, `shellpipe`, `logic0` (Q4) | exempt |
+   | `null`, `zero`, `klog`, `shellpipe`, `logic0` (Q4) | exempt; `klog` is also writable (below) |
    | any other name (PERM-03) | refused to every app, all bits included |
 
    Empty and `.` components are skipped before the match, and only the first
@@ -55,6 +59,13 @@ with the calling task's permissions.
    `/dev/gpiochip0/x` all need GPIO, because the decision must not be weaker
    than whatever the VFS makes of the spelling. `unlink`, `rename`, `mkdir`
    and `rmdir` on a device path still need FS_WRITE (ADR 046).
+
+   `klog` takes writes from any app with no bit, with Linux `/dev/kmsg`
+   semantics: one `write()` is one record, an optional leading `<0>`..`<7>`
+   sets the level, the record is prefixed with the writing task's name,
+   truncated to 160 characters and limited to 20 records per second per task
+   (the excess is counted and reported once). It adds no authority: the ring is
+   already readable by every app.
 
    The PERM-03 rows are the ESP-IDF console wires: `/dev/uart` (`uart_vfs.c`),
    `/dev/secondary` (`usb_serial_jtag_vfs.c`), `/dev/cdcacm` (`vfs_cdcacm.c`)

@@ -18,6 +18,18 @@ static const char *TAG = "duneos/hal_i2c";
 
 #define HAL_I2C_MAX_DEVICES 16
 
+/* With -1 a transfer on a bus a slave holds low never returns: the task is blocked in a
+ * driver wait that is no safe point, so a stop of the app is forced and nothing reports it.
+ * The bound is twice the wire time of the frame (nine clocks a byte, address and stops
+ * counted as four bytes) plus 50 ms for a stretching slave. */
+#define HAL_I2C_SLACK_MS 50u
+
+static int xfer_timeout_ms(uint32_t freq_hz, size_t bytes)
+{
+    uint64_t wire_ms = ((uint64_t)(bytes + 4u) * 9u * 1000u) / (freq_hz ? freq_hz : 100000u);
+    return (int)(2u * wire_ms + HAL_I2C_SLACK_MS);
+}
+
 typedef struct {
     uint16_t                addr;
     i2c_master_dev_handle_t dev;
@@ -124,17 +136,20 @@ int duneos_hal_i2c_write_read(duneos_hal_i2c_t *h,
     }
 
     esp_err_t err = ESP_OK;
+    int to_ms = xfer_timeout_ms(h->freq_hz, (size_t)tx_len + rx_len);
     if (tx_len > 0 && rx_len > 0) {
         err = i2c_master_transmit_receive(dev, tx_buf, tx_len,
-                                          rx_buf, rx_len, -1);
+                                          rx_buf, rx_len, to_ms);
     } else if (tx_len > 0) {
-        err = i2c_master_transmit(dev, tx_buf, tx_len, -1);
+        err = i2c_master_transmit(dev, tx_buf, tx_len, to_ms);
     } else if (rx_len > 0) {
-        err = i2c_master_receive(dev, rx_buf, rx_len, -1);
+        err = i2c_master_receive(dev, rx_buf, rx_len, to_ms);
     }
+    if (err == ESP_ERR_TIMEOUT) (void)i2c_master_bus_reset(h->bus);
 
     xSemaphoreGive(h->lock);
 
+    if (err == ESP_ERR_TIMEOUT) { errno = ETIMEDOUT; return -1; }
     if (err != ESP_OK) { errno = EIO; return -1; }
     return 0;
 }

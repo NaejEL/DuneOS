@@ -196,8 +196,8 @@ that set the sink (ADR 032 addendum): fd 1 is global, so a spawned or
 background app writes the same device, and its bytes are dropped (the full length is
 still reported) instead of landing in the shell's current command, except a
 foreground child's, which the supervisor relays to its parent. The shell's
-`run` starts a foreground child like a `/bin` command; `run -b` and a trailing `&`
-launch spawned, without waiting.
+`run` starts a foreground child like a `/bin` command; `run -b` launches spawned,
+without waiting (a lone trailing `&` is the same launch), and `/bin/sh` starts the children of a job, which the shell hands it with the line.
 
 The two modes share one `duneos_exit(N)`, and its meaning differs
 catastrophically: in a captured app the default `vTaskDelete(NULL)` would delete
@@ -350,8 +350,8 @@ window, so a bad `init.yaml` cannot loop forever and lock the user out.
 ## klog ring and ROM capture
 
 `klog.c` is a circular buffer: 7680 B in RTC SLOW memory (`RTC_NOINIT_ATTR`) on
-the ESP32-S3, behind `CONFIG_DUNEOS_KLOG_RING_RTC` (default on for that target);
-16 KiB in DRAM on the others. RTC SLOW is 8 KiB and also holds the liveness and
+the ESP32-S3 and the plain ESP32, behind `CONFIG_DUNEOS_KLOG_RING_RTC` (default on for
+those two targets); 16 KiB in DRAM on the others. RTC SLOW is 8 KiB and also holds the liveness and
 TWDT records, so the ring plus its 20 B header leave about 300 B free
 (`rtc_slow_seg` in the link map; the link fails if it does not fit). The ring
 left DRAM `.bss`, so the heap starts 16 KiB lower.
@@ -371,7 +371,15 @@ Writes always succeed (overwrite
 oldest on wrap) under a `portMUX` spinlock, so `klog_write()` is callable from
 any task context. Readers track an absolute position and are clamped to the
 oldest available byte if they fall behind; `/dev/klog` in `vfs_dev.c` exposes the
-ring read-only so a shell can `cat` it without touching app stdout.
+ring so a shell can `cat` it without touching app stdout.
+
+An app can also `write()` to `/dev/klog`, as to Linux's `/dev/kmsg`: each write
+is one record. A leading `<N>` (0..7) sets the level (default info), the record
+is prefixed with the writing app's name, control characters become spaces,
+the text is cut at 160 characters, and a task may write 20 records per second;
+the excess is dropped and counted, and the next record that gets through says
+how many were lost. `klog_record_parse()` and `klog_rate_admit()` in
+`klog_ring.c` hold the pure part.
 
 Two deliberate asymmetries:
 
@@ -456,7 +464,7 @@ in `board.yaml`.
 ## Backlight
 
 `src/drivers/backlight/drv_backlight.c` registers `/dev/backlight0` (priority 2, before
-`fb0`) on any board with `display.bl_pin >= 0`
+`fb0`; priority 8, after it, on a MIPI-DSI panel, which must be scanning before the light comes on) on any board with `display.bl_pin >= 0`
 ([ADR 056](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/056-backlight-brightness.md)).
 `BACKLIGHT_GET_INFO`, `BACKLIGHT_GET` and `BACKLIGHT_SET` (`<duneos/backlight_ioctl.h>`) speak a
 percent, 0-100; the node needs FB. The driver is the only code that configures or writes the BL pin:
@@ -467,6 +475,32 @@ the panel is lit and the screen is on, so wake restores the level. The mode come
 `display.backlight` (`pwm` through `hal_pwm`, `pulse`, `switch`); `backlight_level.c` is the pure,
 host-tested mapping. Userspace helper: `sdk/display/backlight.c`, see
 [Graphics](sdk/graphics.md).
+
+### `/dev/fb0` on a MIPI-DSI panel
+
+A board whose `display:` says `bus: mipi_dsi` (the Guition JC4880P443C, ESP32-P4) gets
+`CONFIG_DUNEOS_DRV_FB_DSI` and `src/drivers/display/drv_fb_dsi.c` instead of the ST7789
+driver; the contract of `<duneos/fb_ioctl.h>` is the same. The screen is the one the board
+declares: the Guition is held portrait, camera up, 480x800, rotation 0. With rotation 0 the
+apps draw into one of the two frame buffers the DPI controller owns (2 x 768000 B of PSRAM,
+the one that is not scanned); `FB_FLUSH` and `FB_FLUSH_RECT` write back the touched rows, swap the
+scanned buffer at a frame boundary (no tearing, no rotation) and copy those rows into the buffer
+just left so both stay equal. Rows written but not yet flushed are shown by the next flush. With any
+other `display.rotation` the apps write a logical back-buffer in PSRAM, and a flush
+turns the flushed rectangle onto the scan-out: the PPA does the work
+(`duneos_hal_dsi_rotate`), or, if it is absent or fails, the CPU through `fbx_copy_rect()`
+and a cache write-back of the touched rows. The scan-out is a single buffer, so a frame
+being drawn while the panel reads it can tear.
+
+Three pieces are kept apart on purpose. `lib/fb_xform` holds the whole logical-to-panel
+transform, driven by `display.rotation` (clockwise quarter turns) and nothing else; the touch
+controller maps its coordinates back through `fbx_point_to_logical()`. `lib/st7701` is the
+panel's init table, held to its source by a test. `arch/riscv32/hal/hal_dsi_display.c` is the
+only code that touches ESP-IDF (PHY LDO, DSI bus, DBI commands, DPI scan-out, PPA) behind
+`<duneos/hal_dsi_display.h>`, with every failure an `-errno`. A bring-up that fails leaves
+`/dev/fb0` unregistered and logs the step that failed; the kernel boots on to the shell.
+The boot log prints the geometry, the lane rate, the pixel clock, which engine turns the
+image (or the vsync buffer flip), the PSRAM both buffers took, the panel's power-mode byte and the measured scan-out rate.
 
 ## How-to: add an exported ABI symbol
 
@@ -522,9 +556,17 @@ before load …`. That pair is the first thing to read when an app answers `ENOM
   2048 B, is freed before the symbol tables are read and only counts if it is larger) (about 12 KiB for the launcher), whatever the
   size of `.rela.text`. The launcher's `.rela.text` is 38988 B: read whole, it was the
   one allocation that no longer fit the CardPuter's 31744 B largest free block.
+- **Exec placement per chip.** On the ESP32-S3 the pool is a block of internal RAM reached through its
+  linear DRAM alias, so relocations write in place. On the plain ESP32 the pool is the IRAM-only range
+  from the end of the kernel's code to the D/IRAM alias, reserved from the heap by the HAL
+  (`CONFIG_DUNEOS_EXEC_POOL_KB`, 128 by default, caps it; a 512 B guard is left): it has no data alias, so the loader writes it with aligned 32-bit stores (`exec_write.c`) and a
+  relocation that patches bytes reads and rewrites the words it touches. A second range, taken from the
+  8-bit heap on demand, holds an overflow of at most 12288 B and is released when empty. `free` reports the
+  IRAM-only part apart (`duneos_meminfo_exec_split`). A PSRAM app
+  exec board allocates no pool at all.
 - **The exec pool reuses holes** (`duneos_loader/src/exec_pool.c`). It is a sorted list of
   free extents over offsets (pure C, host-tested; nothing is stored in the IRAM pool). A
-  load takes the smallest extent that fits, from its low end; an unload returns its
+  load takes the smallest extent that fits, from its low end (on a board with `exec_keep_bytes`, an app of 4096 B or more that would leave the IRAM-only part's largest extent below that figure goes to an overflow range instead); an unload returns its
   extent and neighbours coalesce, so an app freed under a live one can serve the next
   load. The failure line reports the largest free extent, not the total.
 - **A declared heap is not optional.** See the app manifest page.

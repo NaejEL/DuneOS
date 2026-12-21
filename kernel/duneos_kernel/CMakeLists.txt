@@ -66,6 +66,17 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     lwip                # src/drivers/net/wifi_netif.c:22
 )
 
+# ── WiFi through a companion chip (PORT-P4-05) ─────────────────────────────
+# hal_wifi_hosted.c calls esp_hosted_init(), which lives in the managed components
+# platform/esp_idf/duneos_hosted pulls in. The symbol is not available in this phase,
+# so the board's generated fragment is read as text, as platform/esp_idf/setup.cmake does.
+file(STRINGS "${DUNEOS_BOARD_CONFIG_DIR}/sdkconfig.board" _duneos_hosted_line
+     REGEX "^CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO=y$")
+if(_duneos_hosted_line)
+    list(APPEND DUNEOS_KERNEL_REQUIRES duneos_hosted) # arch/xtensa_esp32s3/hal/hal_wifi_hosted.c:206
+endif()
+unset(_duneos_hosted_line)
+
 # ── TinyUSB: ESP32-S2/S3/P4 only (no USB OTG on plain ESP32/C3/H2) ─────────
 # The one REQUIRES append in this tree that is allowed to sit under a
 # CONFIG_DUNEOS_* guard, and the test that forbids the pattern names it
@@ -135,6 +146,8 @@ idf_component_register(
         "src/drivers/usb"
         "${DUNEOS_ROOT}/lib/st7789/include"
         "${DUNEOS_ROOT}/third_party/littlefs"
+        # Include directories an arch module needs (arch/*/arch.cmake appends to it).
+        ${DUNEOS_ARCH_PRIV_INCLUDE_DIRS}
     REQUIRES
         ${DUNEOS_KERNEL_REQUIRES}
     EMBED_FILES
@@ -150,6 +163,14 @@ idf_component_register(
 # The LittleFS core logs through printf unless told not to; vfs_lfs.c reports the
 # error a mount returns, which is what the old component's ESP_LOG lines gave.
 target_compile_definitions(${COMPONENT_LIB} PRIVATE LFS_NO_DEBUG LFS_NO_WARN LFS_NO_ERROR)
+
+if(DUNEOS_NET_COUNTERS)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE NETMEM_LWIPSTATS=1)
+endif()
+
+if(DUNEOS_NET_BRINGUP_PROBE)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE NETMEM_BRINGUP_PROBE=1)
+endif()
 
 # VFS-NATIVE-01 S1 (ADR 062): every libc file call reaches duneos_vfs. The vfs
 # component defines _open_r and the rest strongly (vfs_calls.c), so a second

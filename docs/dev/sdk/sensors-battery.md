@@ -271,7 +271,7 @@ for (;;) {
 
 `apps/user/radar` is the worked example: a spawned-mode app (the reader runs in
 its own pthread, forbidden in a captured run) that draws a PPI scope, and falls
-back to a synthesised demo stream when `/dev/uart1` is absent. The scope wedge is
+back to a synthesised demo stream when `/dev/uart1` is absent. When the node exists but another function of its port holds it (`EBUSY`, as with the I2C bus on the CardPuter's Grove port), the app shows `/dev/uart1 busy`, stays out of demo mode and retries about once a second, so it switches to live data as soon as the holder exits. Demo mode is the `d` toggle, or the fallback when the node is absent. The scope wedge is
 composed in an offscreen canvas where the display is not banded (T-Embed, from a
 PSRAM pool) and drawn straight into each band on a board with no PSRAM (CardPuter),
 where a canvas does not fit the largest free block.

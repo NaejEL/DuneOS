@@ -8,9 +8,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .constants import (APP_BUILD_DIR, APP_ELF_NAME, DUNEOS_ROOT, MANIFEST_SECTION,
-                        SDK_INCLUDE, SDK_DIR, LIBDUNE_DIR, APP_STD_INCLUDE)
+                        SDK_INCLUDE, SDK_DIR, LIBDUNE_DIR, APP_STD_INCLUDE,
+                        RISCV_FLOAT_ABI_EFLAGS, fpu_save_bytes, riscv_float_abi)
+from . import board_record
 from .manifest import load_manifest, validate_manifest
-from .relocprune import prune_noop_relocs, unsupported_relocs
+from .relocprune import (FLOAT_ABI_NAMES, prune_noop_relocs, riscv_float_abi_flags,
+                         unsupported_relocs)
 
 
 def run(cmd: list, capture: bool = False) -> str:
@@ -182,7 +185,8 @@ def skip_reason(exc: Exception, board_cfg: dict) -> str:
     return f"{exc} [no board selected — see the .duneos_board warning]"
 
 
-DBT_ONLY_FIELDS = ("optional_capabilities", "description", "heap_size_psram")
+DBT_ONLY_FIELDS = ("optional_capabilities", "description", "heap_size_psram", "stack_size_psram",
+                   "data")
 
 
 def embedded_manifest(manifest: dict, arch: str, board_cfg: dict | None = None) -> dict:
@@ -198,11 +202,15 @@ def embedded_manifest(manifest: dict, arch: str, board_cfg: dict | None = None) 
 
 
 def link_pure_libc(elf: Path, build_dir: Path, plugin, tc: dict, cflags: list,
-                   board_cfg: dict, libdune: Path | None = None) -> list:
+                   board_cfg: dict, libdune: Path | None = None,
+                   relink_first=None) -> list:
     """POSIX-02: relink `elf` with the libc/libgcc members it imports and the
     kernel does not export. Returns the member names linked in. `libdune` is
     the archive of pass 1: a libc member that needs the app's `getenv` or lock
-    layer takes it from there (POSIX-03 slice B)."""
+    layer takes it from there (POSIX-03 slice B). `relink_first(names)` redoes
+    pass 1 keeping those names: the section collection of pass 1 dropped the
+    libdune functions the app did not name (`getenv` beside `setenv`), and a
+    libc member that needs one cannot take the object again."""
     from . import purelibc
     from .symcheck import (SYMBOLS_C, board_configs, defined_symbols,
                            exported_names, undefined_symbols)
@@ -211,16 +219,24 @@ def link_pure_libc(elf: Path, build_dir: Path, plugin, tc: dict, cflags: list,
     libc_a, libgcc_a = purelibc.archives_for(tc, cflags)
     if libc_a is None and libgcc_a is None:
         return []
-    data = elf.read_bytes()
     exported = exported_names((DUNEOS_ROOT / SYMBOLS_C).read_text(),
                               board_configs(board_cfg.get("board", {})))
     libc = purelibc.index_archive(tc, libc_a) if libc_a else None
     libgcc = purelibc.index_archive(tc, libgcc_a) if libgcc_a else None
     dune = (purelibc.index_archive(tc, libdune)
             if libdune and libdune.is_file() else None)
+    policy = purelibc.load_policy()
+    conflicts: set = set()
+    data = elf.read_bytes()
     chosen = purelibc.select_members(undefined_symbols(data),
                                      defined_symbols(data), exported,
-                                     purelibc.load_policy(), libc, libgcc, dune)
+                                     policy, libc, libgcc, dune, conflicts)
+    if conflicts and relink_first is not None:
+        relink_first(sorted(conflicts))
+        data = elf.read_bytes()
+        chosen = purelibc.select_members(undefined_symbols(data),
+                                         defined_symbols(data), exported,
+                                         policy, libc, libgcc, dune)
     if not chosen:
         return []
     objs = purelibc.extract(tc, chosen, build_dir / "purelibc")
@@ -248,6 +264,20 @@ def check_app_tls(elf: Path, tc: dict) -> bool:
     if bad:
         elf.unlink()
     return not bad
+
+
+def imports_need_absent_driver(elf: Path, board_cfg: dict) -> list:
+    """The imports of `elf` the kernel exports only behind a driver this board lacks:
+    an app for a WiFi board built on a board with no radio is not applicable there, it
+    is not a gap in the export table."""
+    from .symcheck import (SYMBOLS_C, ElfFormatError, board_configs,
+                           missing_for_absent_driver)
+    try:
+        return missing_for_absent_driver(
+            elf.read_bytes(), (DUNEOS_ROOT / SYMBOLS_C).read_text(),
+            board_configs(board_cfg.get("board", {})))
+    except ElfFormatError:
+        return []
 
 
 def check_app_imports(elf: Path, board_cfg: dict, permissions: int = 0) -> bool:
@@ -303,6 +333,20 @@ def strip_app_elf(elf: Path, objcopy) -> bool:
     except SystemExit:
         return False
     return True
+
+
+def check_app_float_abi(elf: Path, cpu: str) -> bool:
+    """The kernel and every app of a RISC-V cpu share one float ABI: an image built for another
+    reads its float arguments from registers the kernel does not fill. Deletes the ELF."""
+    got = riscv_float_abi_flags(elf.read_bytes())
+    want = RISCV_FLOAT_ABI_EFLAGS[riscv_float_abi(cpu)]
+    if got is None or got == want:
+        return True
+    print(f"  ERROR: float ABI '{FLOAT_ABI_NAMES[got]}' in {elf.name}, but {cpu} apps are "
+          f"'{FLOAT_ABI_NAMES[want]}' (-mabi={riscv_float_abi(cpu)}): the loader would refuse it",
+          file=sys.stderr)
+    elf.unlink()
+    return False
 
 
 def check_app_relocs(elf: Path) -> bool:
@@ -400,10 +444,14 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
     # Compile the app + SDK sources first — this produces the .ci files the
     # stack analysis needs. The manifest (which carries the computed stack) is
     # generated and compiled afterwards, once we know the size.
+    # The app's own name, for DUNEOS_SHARE_PATH. Never reaches the libdune archive,
+    # whose cache key is the flag set alone.
+    name_define = f"-DDUNEOS_APP_NAME={json.dumps(str(manifest['name']))}"
     objects = []
     for src in sources:
         obj = build_dir / (src.stem + ".o")
-        compile_cmd = [str(cc)] + cflags + includes + stack_flags + ["-c", str(src), "-o", str(obj)]
+        compile_cmd = ([str(cc)] + cflags + [name_define] + includes + stack_flags
+                       + ["-c", str(src), "-o", str(obj)])
         print(f"  CC  {src.name}")
         try:
             run(compile_cmd)
@@ -414,8 +462,11 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
     # --- Stack auto-sizing (ADR 029): dbt owns the stack, not the manifest ---
     from .stackusage import analyze as _stack_analyze, recommend as _stack_recommend
     analysis = _stack_analyze(build_dir)
-    auto, reason = _stack_recommend(analysis)
+    auto, reason = _stack_recommend(analysis, fpu_save_bytes(cpu))
     manual = int(manifest.get("stack_size", 0))   # optional override / fallback
+    if "stack_size_psram" in manifest and int(
+            ((board_cfg or {}).get("board", {}).get("psram_size_mb", 0)) or 0) > 0:
+        manual = int(manifest["stack_size_psram"])
     if auto is not None:
         final_stack = max(auto, manual)
         if manual and manual > auto:
@@ -456,24 +507,32 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
     libdune = build_libdune(plugin, arch, board_cfg, tc)
 
     elf = build_dir / APP_ELF_NAME
-    link_cmd = (
-        [str(cc)]
-        + cflags
-        + plugin.ldflags(board_cfg)
-        + [str(o) for o in objects]
-        + [str(libdune)]
-        + ["-o", str(elf)]
-    )
+
+    def link_first(keep=()):
+        run([str(cc)] + cflags + plugin.ldflags(board_cfg)
+            + [f"-Wl,--undefined={n}" for n in keep]
+            + [str(o) for o in objects] + [str(libdune)] + ["-o", str(elf)])
+
     print(f"  LD  {elf.name}")
     try:
-        run(link_cmd)
+        link_first()
         link_pure_libc(elf, build_dir, plugin, tc, cflags, board_cfg,
-                       libdune)
+                       libdune, link_first)
     except SystemExit:
         return FAILED
 
     if not check_app_tls(elf, tc):
         return FAILED
+
+    needs_driver = imports_need_absent_driver(elf, board_cfg)
+    if needs_driver:
+        elf.unlink()
+        reason = skip_reason(
+            CapabilityNotApplicable(
+                f"imports {', '.join(needs_driver)}, which the kernel exports only "
+                f"when the board enables the WiFi or USB CDC driver"), board_cfg)
+        print(f"  SKIPPED {reason}")
+        return BuildResult(BuildStatus.SKIPPED, reason)
 
     if not check_app_imports(elf, board_cfg,
                              int(manifest.get("permissions", 0))):
@@ -482,9 +541,13 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
     if not strip_app_elf(elf, tc["objcopy"]):
         return FAILED
 
+    if arch == "riscv32" and not check_app_float_abi(elf, cpu):
+        return FAILED
+
     if not check_app_relocs(elf):
         return FAILED
 
+    board_record.write(build_dir, board_cfg.get("board", {}).get("name", "unknown"))
     print(f"  OK  {elf.stat().st_size} bytes")
     return BUILT
 

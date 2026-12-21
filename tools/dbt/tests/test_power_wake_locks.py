@@ -66,7 +66,7 @@ def test_the_permission_bit_is_the_same_in_the_header_and_the_dbt_map():
     match = re.search(r"#define\s+DUNEOS_PERM_POWER\s+\(1u\s*<<\s*(\d+)\)", abi)
     assert match, "abi.h has no DUNEOS_PERM_POWER"
     bit = int(match.group(1))
-    assert bit == 13
+    assert bit == 15
     import sys
     sys.path.insert(0, str(REPO_ROOT / "tools"))
     from dbt import capability_map
@@ -75,8 +75,8 @@ def test_the_permission_bit_is_the_same_in_the_header_and_the_dbt_map():
 
 
 @pytest.mark.parametrize("path,needed", [
-    ("apps/system/bin/power/duneos.yaml", 8192 | 32),
-    ("apps/user/settings/duneos.yaml", 8192),
+    ("apps/system/bin/power/duneos.yaml", 32768 | 32),
+    ("apps/user/settings/duneos.yaml", 32768),
 ])
 def test_the_apps_that_open_the_power_node_declare_the_bit(path, needed):
     manifest = yaml.safe_load(blob(path))

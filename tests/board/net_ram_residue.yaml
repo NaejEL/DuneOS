@@ -1,0 +1,55 @@
+# What the daemon alone leaves behind (headless), one serial session per board:
+#   python3 tools/dbt.py shell script tests/board/net_ram_residue.yaml --usb 3-2            # CardPuter
+#   python3 tools/dbt.py shell script tests/board/net_ram_residue.yaml --usb /dev/ttyUSB0   # M5Stack Core, m5stack-core-netram
+# The driver is never started: no scan, no join. `free` points: 1 idle, 2 daemon resident, 3 daemon
+# stopped with its /tmp files still there, 4 those files removed. Point 3 minus point 4 is the footprint
+# of the files; point 4 must be within 1024 B of point 1. Each cycle repeats the sequence, so a steady
+# loss shows as a trend.
+description: Start and stop wifi_daemon with the driver never started, remove its /tmp files, and compare free with idle.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 10
+  - kind: run
+    command: free
+    status: 0
+  - kind: repeat
+    count: 3
+    steps:
+      - kind: run
+        command: run -b wifi_daemon
+        status: 0
+      - kind: sleep
+        seconds: 5
+      - kind: run
+        command: free
+        status: 0
+      - kind: run
+        command: stop wifi_daemon
+        status: 0
+      - kind: sleep
+        seconds: 5
+      - kind: run
+        command: free
+        status: 0
+      - kind: run
+        command: rm -f /tmp/state/wifi
+        status: 0
+      - kind: run
+        command: rm -f /tmp/state/wifi_scan
+        status: 0
+      - kind: run
+        command: rm -f /tmp/state/wifi_survey
+        status: 0
+      - kind: run
+        command: rm -f /tmp/net_status
+        status: 0
+      - kind: run
+        command: free
+        status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: net-ram-residue-klog.txt

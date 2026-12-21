@@ -1,0 +1,41 @@
+name: subghz
+icon: subghz
+version: "0.2.0"
+required_abi_version: 1
+permissions: 869          # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB
+# Spawned mode: its own task and heap. The 16384-sample capture array (64 KiB)
+# and the list of saved files (8 KiB) live on the heap; a file is parsed in 1 KiB
+# chunks, so only its sample count is bounded (-E2BIG beyond 16384). On the
+# T-Embed the heap, data and stack are in PSRAM.
+heap_size: 131072
+# Sub-GHz transceiver in the manner of Flipper's: Read (decodes the static
+# Princeton / CAME / Nice FLO / Linear / GateTX / Holtek remotes, labels KeeLoq),
+# Read RAW, Saved (send, info, rename, delete), Frequency Analyzer, Spectrum,
+# Add Manually and Settings (SUBGHZ-04). FS_WRITE saves a capture or a key.
+# `run subghz selftest | noisetest | txtest` are the headless board checks. A
+# board without a CC1101 skips it at build time by capability. libcc1101.c is
+# pulled by the radio capability, not listed here.
+requires:
+  radio: cc1101
+capabilities:
+  - display
+  - radio
+  - ir
+sources:
+  - $SDK/radio/sub_file.c
+  - $SDK/radio/sub_capture.c
+  - $SDK/radio/sub_rolling.c
+  - $SDK/radio/sub_proto.c
+  - $SDK/radio/sub_names.c
+  - $SDK/display/gfx.c
+  - $SDK/input/libinput.c
+  - $SDK/input/libinput_fd.c
+  - $SDK/ui/ui.c
+  - $SDK/ui/ui_themes.c
+  - $SDK/ui/ui_text_entry.c
+  - $SDK/ui/ui_vkbd.c
+  - $SDK/ui/ui_vkbd_draw.c
+  - $SDK/ui/ui_action_menu.c
+  - $SDK/ui/ui_action_menu_draw.c
+category: radio
+description: "Reads, records, decodes, sends and manages Sub-GHz remotes and Flipper .sub files with a CC1101."

@@ -2,6 +2,7 @@
  "app": {
   "aligns": {
    "clockid_t": 4,
+   "fd_set": 4,
    "mode_t": 4,
    "off_t": 4,
    "pid_t": 4,
@@ -70,6 +71,7 @@
   },
   "sizes": {
    "clockid_t": 4,
+   "fd_set": 8,
    "mode_t": 4,
    "off_t": 4,
    "pid_t": 4,
@@ -253,6 +255,7 @@
    "EXFULL": 52,
    "EXTPROC": 65536,
    "FD_CLOEXEC": 1,
+   "FD_SETSIZE": 64,
    "F_CNVT": 12,
    "F_DUPFD": 0,
    "F_DUPFD_CLOEXEC": 14,
@@ -410,6 +413,7 @@
  "kernel": {
   "aligns": {
    "clockid_t": 4,
+   "fd_set": 4,
    "mode_t": 4,
    "off_t": 4,
    "pid_t": 4,
@@ -478,6 +482,7 @@
   },
   "sizes": {
    "clockid_t": 4,
+   "fd_set": 8,
    "mode_t": 4,
    "off_t": 4,
    "pid_t": 4,
@@ -661,6 +666,7 @@
    "EXFULL": 52,
    "EXTPROC": 65536,
    "FD_CLOEXEC": 1,
+   "FD_SETSIZE": 64,
    "F_CNVT": 12,
    "F_DUPFD": 0,
    "F_DUPFD_CLOEXEC": 14,

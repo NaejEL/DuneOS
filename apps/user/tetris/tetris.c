@@ -111,6 +111,7 @@ static void draw_chrome(void)
     gfx_rect(gm.gfx, ox - 1, oy + ROWS * cell, COLS * cell + 2, 1, C_FRAME);
     gfx_rect(gm.gfx, ox - 1, oy, 1, ROWS * cell, C_FRAME);
     gfx_rect(gm.gfx, ox + COLS * cell, oy, 1, ROWS * cell, C_FRAME);
+    gfx_flush(gm.gfx);
 }
 
 /* Compose the whole play field in the offscreen canvas, then push it to the
@@ -134,6 +135,11 @@ static void render(void)
     char s[24];
     snprintf(s, sizeof(s), "tetris  %d", s_score);
     gfx_text(gm.gfx, 2, 1, s, GFX_WHITE, C_BG);
+
+    /* On a kernel framebuffer (/dev/fb0) a STREAM draw lands in the kernel's
+     * buffer and reaches the panel only when flushed. */
+    gfx_region(gm.gfx, ox, oy, COLS * cell, ROWS * cell);
+    gfx_region(gm.gfx, 0, 0, gm.w, BAR);
 }
 
 /* Drop one row; lock + respawn when it can't. Returns 0 on game over. */
@@ -172,7 +178,14 @@ void app_main(void)
     ox = (gm.w - COLS * cell) / 2;
     oy = BAR;
 
+#ifdef UI_TEXT_SCALE_FIXED_ONE
     well = gfx_canvas_new(COLS * cell, ROWS * cell);
+#else
+    /* The pool is sized for the 8 px cell of the small boards; a larger screen asks
+     * for a bigger well than it holds, so the cell shrinks until the well fits. */
+    while (!(well = gfx_canvas_new(COLS * cell, ROWS * cell)) && cell > 4) cell--;
+    ox = (gm.w - COLS * cell) / 2;
+#endif
     if (!well) { game_close(&gm); duneos_exit(11); }
 
     reset();

@@ -38,5 +38,11 @@ def test_there_is_a_full_profile_and_bins():
 def test_full_profile_ships_every_system_bin(profile):
     data = yaml.safe_load(_git("show", f":profiles/{profile}/profile.yaml"))
     shipped = set(data.get("apps_flash") or []) | set(data.get("apps_sd") or [])
-    missing = sorted(_system_bins() - shipped)
+    board = data["board"]
+    cfg = yaml.safe_load(_git("show", f":boards/{board}/board.yaml"))
+    cfg = cfg.get("board", cfg) or {}
+    psram = cfg.get("psram_size_mb", 0)
+    wanted = _system_bins() - (set() if psram else {"sh"})   # sh needs PSRAM (ADR 074)
+    wanted -= set() if cfg.get("companions") else {"fwupd"}   # fwupd needs a companion chip (ADR 076)
+    missing = sorted(wanted - shipped)
     assert not missing, f"{profile} does not ship: {missing}"
