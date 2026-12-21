@@ -509,7 +509,7 @@
 {"lang": "yaml", "lines": 134, "path": "boards/m5stack-cardputer/ram_budget.yaml", "sha256": "e8468320c3a14951aa58ff1299630c3f9592918f3c4a20221a73aef8ad3843d5", "size": 14608}
 {"lang": "yaml", "lines": 158, "path": "boards/m5stack-core/board.yaml", "sha256": "48351e5a92582bab7b47c17a94f74fd77a041d9d96e15df66e471cefe556768a", "size": 5364}
 {"lang": "yaml", "lines": 11, "path": "boards/m5stack-core/init.yaml", "sha256": "07852ef884f0d03ea54b907191d4a4424f625f7235a6eb8998e902857849aa78", "size": 303}
-{"lang": "yaml", "lines": 296, "path": "boards/m5stack-core/ram_budget.yaml", "sha256": "4852dcee2e57b744c2664ca09740e037e77141a5e05adf90e2919e462c9c4ccd", "size": 31662}
+{"lang": "yaml", "lines": 301, "path": "boards/m5stack-core/ram_budget.yaml", "sha256": "e645fb334ad18130add3feaa963b1ccd56bf89630e2498ccca6ce3161fd5911d", "size": 32211}
 {"lang": "markdown", "lines": 14, "path": "brand/README.md", "sha256": "319cd9e7308bad57e866abfee7292062cac8aa83318285c30d530b0a37894eb7", "size": 765}
 {"lang": "other", "lines": 177, "path": "brand/duneos-lockup.svg", "sha256": "d57f1adaa4f7de70154442c3da88897a4ce76123d53ad551e502d797ca1f5666", "size": 13726}
 {"lang": "other", "lines": 125, "path": "brand/duneos-mark-pcb.svg", "sha256": "9496360d809da5f990328a72afe1e3255c47ec4f1085ac2993395b0accc4e2bd", "size": 9852}

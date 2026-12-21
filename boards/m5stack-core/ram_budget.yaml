@@ -279,11 +279,6 @@ known_shortfalls:
     reason: "the station target (Q1, 33792 B free associated with wifi_daemon resident) is not reached; the station starts and holds its link, with 21424 B left"
     tracked_by: NET-RAM-03
     measured: "AC16/AC17 board runs 2026-12-21, main 6d6dd330: associated with wifi_daemon resident 21424 B free, 16384 B largest (net_ram_m5.yaml on m5stack-core-default, net_ram_baseline.yaml on m5stack-core-netram); 12368 B short"
-  - profile: m5stack-core-default
-    row: "Network floor: internal free"
-    reason: "the sta network floor charges wifi_daemon as an app and again inside the measured sta cost (78968 -> 21424 includes the daemon), so the gate reads 4 B short where the board kept 21424 B free associated"
-    tracked_by: NET-RAM-03
-    measured: "AC16 board run 2026-12-21, main 6d6dd330: the station associated and held 10 minutes with 21424 B free (net_ram_m5.yaml); the gate's need 65736 B (sta 57544 + margin 8192) against 65732 B"
   - profile: m5stack-core-led
     row: "Network floor: internal free"
     reason: "the sta network floor charges wifi_daemon as an app and again inside the measured sta cost (78968 -> 21424 includes the daemon), so the gate reads 4 B short where the board kept 21424 B free associated"
@@ -294,3 +289,13 @@ known_shortfalls:
     reason: "the measurement profile starts ap_smoke, so its network scenario is apsta, and apsta has no figure on this board: with the soft-AP up beside wifi_daemon 5436 B are left and no station command can load"
     tracked_by: NET-RAM-03
     measured: "AC17 board run 2026-12-21, main 6d6dd330 (net_ram_baseline.yaml on m5stack-core-netram): soft-AP up with wifi_daemon and ap_smoke resident 5436 B free, 3712 B largest; `iw join` beside it refused (alloc failed: relocation chunk 1020 B, heap largest 608 B), so apsta stays the 50176 B estimate. ap_smoke alone (net_ram_ap_m5.yaml, AC18) 26272 B free, 21504 B largest, and a CardPuter station fetched GET / from it"
+  - profile: m5stack-core-default
+    row: "NET network up"
+    reason: "with BALA-02 merged the sta floor also carries the remote's estimated units, so the row reads `(estimate)` and the NET-RAM-03 acknowledgement of the measured row no longer matches; the station itself associated and held its link with 21424 B left"
+    tracked_by: NET-RAM-04
+    measured: "AC16 board run 2026-12-21, main 6d6dd330: station associated 10 minutes with 21424 B free (net_ram_m5.yaml); the gate's estimate needs 93288 B of 65732 B"
+  - profile: m5stack-core-default
+    row: "NET bala remote"
+    reason: "bala (55 KB resident, 32 KiB pool, 7 KiB stack) does not fit beside the station on the M5 today: the exec pool sits in 8-bit DRAM and the loader stages the whole code image in DRAM; NET-RAM-04 moves the pool to the idle IRAM-only region and removes the staging copy"
+    tracked_by: NET-RAM-04
+    measured: "AC16 board run 2026-12-21, main 6d6dd330: beside the associated station snake leaves 360 B and tetris cannot load (net_ram_m5_games); the gate needs 95336 B of 15380 B"
