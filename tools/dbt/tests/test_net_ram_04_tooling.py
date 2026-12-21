@@ -58,7 +58,7 @@ def _profile_of(path: str, text: str) -> str | None:
 def _services(profile: str) -> set[str]:
     """The services of one profile: its init_flash entries."""
     text = _git("show", f":profiles/{profile}/profile.yaml")
-    block = re.search(r"^init_flash:\n((?:[ \t]+.*\n|\n)+)", text, re.M)
+    block = re.search(r"^init_flash:\n((?:[ \t-].*\n|\n)+)", text, re.M)
     return set(re.findall(r"/bin/([\w-]+)\.dap", block.group(1))) if block else set()
 
 

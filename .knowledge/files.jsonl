@@ -1444,7 +1444,7 @@
 {"lang": "other", "lines": 6, "path": "tests/board/net_tune/tcp_win_1440.defaults", "sha256": "b07c4327e789fcd44f23f8bd30b16d8b0545b79fb2728ef86c38f3b56ba8aba7", "size": 478}
 {"lang": "other", "lines": 6, "path": "tests/board/net_tune/tcp_win_5760.defaults", "sha256": "f12a2b12f158fb516ae1f897a1640f83b1186355f5081d3d050637aa9a92f38a", "size": 479}
 {"lang": "other", "lines": 5, "path": "tests/board/net_tune/tcpip_stack_minus_1k.defaults", "sha256": "036d2862d5bf15d974a6b4eb38f959a1b53ba3c39e63fcbd8c05813bb6685900", "size": 451}
-{"lang": "yaml", "lines": 189, "path": "tests/board/pinmux-01.yaml", "sha256": "4b91d306baf8c8d305201d8a04403e1864e47d483bbdb2fb499ce077e76c632a", "size": 5227}
+{"lang": "yaml", "lines": 190, "path": "tests/board/pinmux-01.yaml", "sha256": "90641e1fc52bd160e8b1069b2ca7468dba7c0340482e2ca9f4dc0ff678c1eab5", "size": 5253}
 {"lang": "yaml", "lines": 70, "path": "tests/board/posix-05-06.yaml", "sha256": "23aa6772b85ca948272c42a6b849267d09280747b5782cf34cd302ff30515eda", "size": 1964}
 {"lang": "yaml", "lines": 196, "path": "tests/board/posix-suite.yaml", "sha256": "a9723c93c50ae37a7eefae9d83bfac6d342573fb3fb01a67ba3cd27654160a6f", "size": 4930}
 {"lang": "shell", "lines": 84, "path": "tests/board/script04.sh", "sha256": "95870ebc701b869f72afa49d45f6c157e13ba4c037fdc752a1b999e789de39de", "size": 1691}
@@ -1985,7 +1985,7 @@
 {"lang": "python", "lines": 77, "path": "tools/dbt/tests/test_net_capability.py", "sha256": "271eeac912268b0631aa3aeaa7c1531e48aaf20304b001f1ae8200057047e7ad", "size": 3050}
 {"lang": "python", "lines": 32, "path": "tools/dbt/tests/test_net_ptr_checks_full_length.py", "sha256": "28e9e8b5f2fc9f9563eeb8371e9f0a5111c76a75e6704fc2c2ae5751166d3e95", "size": 1214}
 {"lang": "python", "lines": 293, "path": "tools/dbt/tests/test_net_ram_04_rules.py", "sha256": "50da411acc5796f2a2ffdf55f8b2020e44048cc2a259eeb039bd7bff546eb3f8", "size": 12896}
-{"lang": "python", "lines": 224, "path": "tools/dbt/tests/test_net_ram_04_tooling.py", "sha256": "2512ec664ae941cc885cbd1474a33945dbbcecc2233f7733021053cf16162ac5", "size": 9436}
+{"lang": "python", "lines": 224, "path": "tools/dbt/tests/test_net_ram_04_tooling.py", "sha256": "e4cdcd66175656b3e6a17309903081fc42967523732eaa02227741191de62275", "size": 9436}
 {"lang": "python", "lines": 116, "path": "tools/dbt/tests/test_net_ram_board_scripts.py", "sha256": "4530eada2f035eae72eefd87655d3e70f9645daf8fe5775ca1674de7f2a320d0", "size": 5287}
 {"lang": "python", "lines": 85, "path": "tools/dbt/tests/test_net_ram_hooks.py", "sha256": "8c09b9006ff815a877f62592605ec1f65e8f7f84bb1bc9e9e03c7c78a18242ae", "size": 3057}
 {"lang": "python", "lines": 371, "path": "tools/dbt/tests/test_net_ram_ledger.py", "sha256": "11cc102534605f64138701d239d86529ce47245a4885d81b448443fab74f20e1", "size": 16883}

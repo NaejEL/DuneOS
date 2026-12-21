@@ -1,3 +1,4 @@
+# profile: cardputer-full
 # Pin groups on the CardPuter (ADR 082), one serial session, `cardputer-full` flashed and
 # apps/user/test_pinmux, radar and i2cscope deployed to /sd/apps, and test_pinmux also to /sd/bin
 # (`dbt deploy --bin`: the shell finds a bare command in /bin and /sd/bin only):
