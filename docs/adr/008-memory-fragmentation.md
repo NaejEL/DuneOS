@@ -148,3 +148,8 @@ writers and the diff print `no`. The kernel is unchanged.
 
 Board figures and the supervisor resize are recorded in the PR and `ROADMAP.md` once the board
 run is done.
+
+
+## Addendum - exec placement on the plain ESP32
+
+The plain ESP32 has no linear data alias for the part of its internal RAM that only holds code, and it spent the executable pool in 8-bit RAM through the per-word D/IRAM alias, with a code-sized staging copy for every load. The pool is now carved from the IRAM-only heap region, sized at boot from that region's largest free block less a 512 B guard and capped by `CONFIG_DUNEOS_EXEC_POOL_KB` (128 on the ESP32). The loader writes it with aligned 32-bit accesses only (`exec_write.c`, tested against a memory that aborts on any other access) and the staging copy is gone. When one app's code does not fit, an overflow block of at most 12288 B is taken from the 8-bit heap for the length of the load, with one warning, and returned when its last block is freed. The pool is two ranges and a block never straddles them, so a code image larger than the IRAM-only part's largest free extent must still fit the overflow bound. `duneos_meminfo_t` reports the IRAM-only part apart (ABI 16).

@@ -38,7 +38,11 @@
 #else
 #define MIN_FREE_INTERNAL    56320u
 #endif
+#ifdef DUNEOS_WIFI_MIN_LARGEST_BLOCK
+#define MIN_LARGEST_BLOCK    ((size_t)DUNEOS_WIFI_MIN_LARGEST_BLOCK)
+#else
 #define MIN_LARGEST_BLOCK    (16u * KIB)
+#endif
 
 #define IP4(a, b, c, d) ((uint32_t)(a) | (uint32_t)(b) << 8 | (uint32_t)(c) << 16 | (uint32_t)(d) << 24)
 
@@ -154,6 +158,18 @@ int hal_lwip_start(void)
 
 /* A soft-AP the radio always raises, for the holder cases: test_wifi_ap.c drives its details. */
 int duneos_getpid(void) { return g.pid ? g.pid : 2; }
+
+/* The kernel I/O section of the supervisor: a stop is not forced while one is open. */
+static int  s_io_depth;
+static int  s_io_depth_in_deinit = -1;
+static bool s_io_left_after_deinit;
+static bool s_deinit_seen;
+void duneos_supervisor_io_enter(void) { s_io_depth++; }
+void duneos_supervisor_io_leave(void)
+{
+    s_io_depth--;
+    if (s_deinit_seen) s_io_left_after_deinit = true;
+}
 int hal_wifi_set_mode(hal_wifi_mode_t m) { (void)m; touch(); return 0; }
 int hal_wifi_start_ap(const char *s, const char *p, uint8_t c)
 {
@@ -191,6 +207,8 @@ int hal_wifi_init(const hal_wifi_config_t *cfg)
 
 int hal_wifi_deinit(void)
 {
+    s_io_depth_in_deinit = s_io_depth;
+    s_deinit_seen = true;
     g.deinit_calls++;
     if (g.survey_in_flight) g.deinit_during_survey = true;
     if (g.on_deinit) g.on_deinit();
@@ -533,6 +551,38 @@ static void test_reaping_the_only_holder_releases_the_driver(void)
     CHECK_INT(g.deinit_calls, deinits + 1);
 }
 
+/* NET-RAM-04: the teardown of the last holder blocks for about a second away from any safe
+ * point. A stop landing in it was forced at the grace and deleted the task mid-release; the
+ * release is now a kernel I/O section, so the force waits and the leave is the safe point. */
+static void test_the_teardown_is_a_kernel_io_section_that_ends_after_the_deinit(void)
+{
+    quiesce();
+    g.pid = 11;
+    CHECK_INT(duneos_wifi_init(), 0);
+    s_io_depth_in_deinit = -1;
+    s_io_left_after_deinit = false;
+    s_deinit_seen = false;
+
+    duneos_wifi_ap_reap(11);
+
+    CHECK(s_io_depth_in_deinit >= 1);
+    CHECK(s_io_left_after_deinit);
+    CHECK_INT(s_io_depth, 0);
+}
+
+static void test_a_refused_deinit_leaves_the_io_section_too(void)
+{
+    quiesce();
+    g.pid = 11;
+    CHECK_INT(duneos_wifi_init(), 0);
+    g.deinit_rc = -EOPNOTSUPP;
+    s_deinit_seen = false;
+    duneos_wifi_ap_reap(11);
+    CHECK_INT(s_io_depth, 0);
+    g.deinit_rc = 0;
+    duneos_wifi_ap_reap(11);
+}
+
 static void test_the_registry_after_teardown_lists_the_station_down_and_back_up(void)
 {
     quiesce();
@@ -774,6 +824,8 @@ int main(void)
     test_scan();
     test_survey();
     test_reaping_the_only_holder_releases_the_driver();
+    test_the_teardown_is_a_kernel_io_section_that_ends_after_the_deinit();
+    test_a_refused_deinit_leaves_the_io_section_too();
     test_the_registry_after_teardown_lists_the_station_down_and_back_up();
     test_a_station_user_keeps_the_radio_while_the_ap_owner_leaves_and_the_reverse();
     test_an_open_raw_descriptor_holds_the_radio();

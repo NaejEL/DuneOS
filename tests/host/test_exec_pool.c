@@ -160,6 +160,95 @@ static void test_random_sequence_never_overlaps_or_leaks(void)
     CHECK_INT(p.nfree, 1);
 }
 
+static void test_range2_is_used_only_when_range1_cannot_serve(void)
+{
+    duneos_exec_pool_t p;
+    size_t base, a, b;
+    duneos_exec_pool_init(&p, 20000);
+    CHECK_INT(duneos_exec_pool_add_range(&p, 8000, &base), 0);
+    CHECK(base > 20000);
+    CHECK_INT(duneos_exec_pool_alloc(&p, 12000, &a), 0);
+    CHECK(a < 20000);
+    CHECK_INT(duneos_exec_pool_alloc(&p, 4000, &b), 0);
+    CHECK(b < 20000);
+    CHECK_INT(duneos_exec_pool_range_used(&p, 1), 16000);
+    CHECK_INT(duneos_exec_pool_range_used(&p, 2), 0);
+    CHECK_INT(duneos_exec_pool_alloc(&p, 5000, &b), 0);
+    CHECK_INT(duneos_exec_pool_in_range2(&p, b), 1);
+    CHECK_INT(b, base);
+    CHECK_INT(duneos_exec_pool_range_used(&p, 2), 5000);
+}
+
+static void test_frees_coalesce_inside_a_range_only(void)
+{
+    duneos_exec_pool_t p;
+    size_t base, a, b;
+    duneos_exec_pool_init(&p, 8000);
+    CHECK_INT(duneos_exec_pool_add_range(&p, 8000, &base), 0);
+    CHECK_INT(duneos_exec_pool_alloc(&p, 8000, &a), 0);
+    CHECK_INT(duneos_exec_pool_alloc(&p, 8000, &b), 0);
+    CHECK_INT(a, 0);
+    CHECK_INT(b, base);
+    CHECK_INT(duneos_exec_pool_free(&p, a, 8000), 0);
+    CHECK_INT(duneos_exec_pool_free(&p, b, 8000), 0);
+    CHECK_INT(p.nfree, 2);
+    CHECK_INT(duneos_exec_pool_largest(&p), 8000);
+}
+
+static void test_a_block_never_straddles_the_two_ranges(void)
+{
+    duneos_exec_pool_t p;
+    size_t base, a, x;
+    duneos_exec_pool_init(&p, 8000);
+    CHECK_INT(duneos_exec_pool_add_range(&p, 8000, &base), 0);
+    CHECK_INT(duneos_exec_pool_alloc(&p, 4000, &a), 0);
+    CHECK_INT(duneos_exec_pool_alloc(&p, 8004, &x), -ENOMEM);
+    CHECK_INT(duneos_exec_pool_alloc(&p, 4000, &x), 0);
+    CHECK_INT(duneos_exec_pool_alloc(&p, 8000, &x), 0);
+    CHECK_INT(x, base);
+    CHECK_INT(duneos_exec_pool_free(&p, 7000, 2000), -EINVAL);
+}
+
+static void test_overflow_is_bounded(void)
+{
+    duneos_exec_pool_t p;
+    size_t base;
+    duneos_exec_pool_init(&p, 8000);
+    CHECK_INT(duneos_exec_pool_overflow_need(&p, 3620, 12288), 3620);
+    CHECK_INT(duneos_exec_pool_overflow_need(&p, 3617, 12288), 3620);
+    CHECK_INT(duneos_exec_pool_overflow_need(&p, 12288, 12288), 12288);
+    CHECK_INT(duneos_exec_pool_overflow_need(&p, 12289, 12288), 0);
+    CHECK_INT(duneos_exec_pool_overflow_need(&p, 0, 12288), 0);
+    CHECK_INT(duneos_exec_pool_add_range(&p, 4096, &base), 0);
+    CHECK_INT(duneos_exec_pool_overflow_need(&p, 100, 12288), 0);
+    CHECK_INT(duneos_exec_pool_add_range(&p, 4096, &base), -EBUSY);
+    CHECK_INT(duneos_exec_pool_add_range(&p, 0, &base), -EINVAL);
+}
+
+static void test_range2_is_released_when_its_last_block_is_freed(void)
+{
+    duneos_exec_pool_t p;
+    size_t base, a, b, c;
+    duneos_exec_pool_init(&p, 8000);
+    CHECK_INT(duneos_exec_pool_drop_range(&p), -ENOENT);
+    CHECK_INT(duneos_exec_pool_add_range(&p, 8000, &base), 0);
+    CHECK_INT(duneos_exec_pool_alloc(&p, 8000, &a), 0);
+    CHECK_INT(duneos_exec_pool_alloc(&p, 3000, &b), 0);
+    CHECK_INT(duneos_exec_pool_alloc(&p, 3000, &c), 0);
+    CHECK_INT(duneos_exec_pool_drop_range(&p), -EBUSY);
+    CHECK_INT(duneos_exec_pool_free(&p, b, 3000), 0);
+    CHECK_INT(duneos_exec_pool_drop_range(&p), -EBUSY);
+    CHECK_INT(duneos_exec_pool_free(&p, c, 3000), 0);
+    CHECK_INT(duneos_exec_pool_drop_range(&p), 0);
+    CHECK_INT(p.size2, 0);
+    CHECK_INT(duneos_exec_pool_range_size(&p, 2), 0);
+    CHECK_INT(duneos_exec_pool_free_bytes(&p), 0);
+    CHECK_INT(duneos_exec_pool_used(&p), 8000);
+    CHECK_INT(duneos_exec_pool_free(&p, a, 8000), 0);
+    CHECK_INT(duneos_exec_pool_used(&p), 0);
+    CHECK_INT(duneos_exec_pool_add_range(&p, 4000, &base), 0);
+}
+
 int main(void)
 {
     test_fresh_pool();
@@ -170,5 +259,10 @@ int main(void)
     test_offsets_are_aligned();
     test_bad_frees_are_refused();
     test_random_sequence_never_overlaps_or_leaks();
+    test_range2_is_used_only_when_range1_cannot_serve();
+    test_frees_coalesce_inside_a_range_only();
+    test_a_block_never_straddles_the_two_ranges();
+    test_overflow_is_bounded();
+    test_range2_is_released_when_its_last_block_is_freed();
     return t_report("test_exec_pool");
 }

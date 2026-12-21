@@ -122,6 +122,10 @@ void osal_mem_info(uint32_t flags, osal_mem_info_t *out)
 
 int duneos_getpid(void) { return g.pid; }
 
+static int s_io_depth;
+void duneos_supervisor_io_enter(void) { s_io_depth++; }
+void duneos_supervisor_io_leave(void) { s_io_depth--; }
+
 /* The interface ioctls judge the calling app; this suite's caller holds every permission. */
 int duneos_supervisor_perm_permit(uint32_t perm, const char *what)
 {

@@ -156,3 +156,9 @@ board:
   # Measured here: first driver init 30268 B + lwIP start 4036 B + 8192 B margin
   # (ram_budget.yaml reclaim.wifi_preflight_watermark).
   wifi_min_free_internal: 42496
+  # Two static receive buffers instead of ESP-IDF's four: +3372 B free associated, and the only
+  # measured variant whose 30 s TCP send completes (ram_budget.yaml reclaim.kconfig_choices).
+  wifi_static_rx_buffers: 2
+  # The largest-block pre-flight, kept at the 16 KiB default until the probe build's bring-up
+  # allocation figures re-derive it (ram_budget.yaml reclaim.wifi_preflight_watermark).
+  wifi_min_largest_block: 16384

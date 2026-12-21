@@ -58,7 +58,7 @@ steps:
     command: free
     status: 0
   - kind: run
-    command: start snake
+    command: run -b snake
     status: 0
   - kind: sleep
     seconds: 10
@@ -72,7 +72,7 @@ steps:
     command: stop snake
     status: 0
   - kind: run
-    command: start tetris
+    command: run -b tetris
     status: 0
   - kind: sleep
     seconds: 10

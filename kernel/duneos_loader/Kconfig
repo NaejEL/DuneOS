@@ -4,6 +4,7 @@ menu "DuneOS Loader"
         int "Executable section pool size (KB)"
         depends on IDF_TARGET_ARCH_XTENSA
         range 16 256
+        default 128 if IDF_TARGET_ESP32
         default 64
         help
             On Xtensa targets, executable sections (.text, .literal) are loaded
@@ -11,6 +12,10 @@ menu "DuneOS Loader"
             in true IRAM.  This avoids the DRAM-heap arithmetic that is
             chip-specific and can land allocations in the data-cache region.
             Set this large enough for the biggest .dap you expect to load.
+
+            On the plain ESP32 this is only a cap: the pool is sized at boot from
+            the largest block of the IRAM-only region minus a guard, so the
+            default is above any region that chip has.
 
     config DUNEOS_PSRAM_APP_EXEC
         bool "Run app code from PSRAM (PSRAM-EXEC-01)"

@@ -80,3 +80,8 @@ Decision 3's list of safe points grows by the blocking calls an app's own task c
 ## Addendum — POSIX-04 (signals)
 
 A signal is a stop request that carries its number (ADR 064). A registered handler runs at the safe point and the interrupted call returns `EINTR`; the deadline is unchanged and not cancelled by a handler or `SIG_IGN`. `select`, `poll`, the sleeps, the cond and sem waits, `pthread_join` and `duneos_recv` are the delivery points.
+
+
+## Addendum - the radio release is a kernel I/O section
+
+A daemon that stops the radio spends about a second in calls that are not stop safe points (`esp_wifi_stop`, `esp_wifi_deinit`, lwIP teardown). A stop forced after `DUNEOS_STOP_GRACE_MS` there deleted the task between two of those calls and left the driver's handles half released. The release now runs inside a kernel I/O section (`duneos_supervisor_io_enter` and `_leave`): a forced stop that arrives inside it is deferred until the section ends, for at most `DUNEOS_STOP_DEFER_MAX_MS` (4000 ms), after which it is forced as before. `DUNEOS_STOP_GRACE_MS` is unchanged and the rule of this ADR stands: a wait is a safe point or is bounded.

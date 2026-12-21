@@ -82,7 +82,7 @@ def internal_heap(app: "AppRam", psram: bool, external_min: int) -> int:
 
 
 DEFAULT_MARGINS = {"internal": 8192, "arena": 8192, "exec": 4096}
-FIGURES = ("exec_pool", "arena", "captured_pool", "psram",
+FIGURES = ("exec_pool", "exec_overflow_max", "arena", "captured_pool", "psram",
            "internal_free_at_kernel_ready", "internal_largest_at_kernel_ready")
 
 
@@ -560,6 +560,12 @@ def _network_rows(profile: dict, cap: dict, apps: list[AppRam], serving: bool = 
     cost, _who = _charged(cap, apps)
     have_free = None if free0 is None else free0 - cost
     need_free = sum(v for _, v in items) + floor_free
+    exec_row = None
+    if serving and not cap.get("exec_in_data_pool"):
+        exec_need = sum(a.exec for a in apps)
+        exec_have, spill = _exec_capacity(cap, exec_need)
+        need_free += spill
+        exec_row = ("exec pool", exec_need, exec_have, _top(apps, lambda a: a.exec))
 
     named = sorted(items, key=lambda kv: -kv[1])
     per_unit = [kv for kv in named if not kv[0].startswith("mode ")]
@@ -570,6 +576,8 @@ def _network_rows(profile: dict, cap: dict, apps: list[AppRam], serving: bool = 
     tag = " (estimate)" if estimate else ""
 
     rows = []
+    if exec_row:
+        rows.append(exec_row)
     if unknown:
         rows.append(("Network cost", 0, COST_UNKNOWN, "cost unknown: " + ", ".join(unknown)))
     rows.append((f"Network floor: internal free{tag}", need_free, have_free, who))
@@ -598,6 +606,19 @@ def exec_in_data_pool(board_yaml: Path) -> bool:
     return cpu is not None and cpu not in XTENSA_CPUS
 
 
+def _exec_capacity(cap: dict, exec_need: int) -> tuple[int | None, int]:
+    """(exec bytes the board can hold, 8-bit bytes the need spills into). On a plain ESP32 the
+    pool is the IRAM-only region (`exec_pool`, which holds no 8-bit RAM) plus an overflow taken
+    from the 8-bit heap while a load needs it, at most `exec_overflow_max`; the part of the
+    need above the IRAM-only region (less its margin) is charged to internal RAM. A board
+    with no overflow figure keeps one pool and spills nothing."""
+    if cap["exec_pool"] is None:
+        return None, 0
+    iram_have = cap["exec_pool"] - cap["margins"]["exec"]
+    overflow = cap.get("exec_overflow_max") or 0
+    return iram_have + overflow, min(overflow, max(0, exec_need - iram_have))
+
+
 def _top(apps: list[AppRam], pick) -> str:
     rows = sorted(((pick(a), a.name) for a in apps), reverse=True)[:3]
     return ", ".join(f"{n} {v} B" for v, n in rows)
@@ -611,10 +632,11 @@ def _scenario_checks(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | Non
     rows = []
 
     exec_need = sum(a.exec for a in apps)
+    spill = 0
     if cap.get("exec_in_data_pool"):
         rows.append(("exec pool", exec_need, CODE_IN_DATA_POOL, _top(apps, lambda a: a.exec)))
     else:
-        exec_have = None if cap["exec_pool"] is None else cap["exec_pool"] - m["exec"]
+        exec_have, spill = _exec_capacity(cap, exec_need)
         rows.append(("exec pool", exec_need, exec_have, _top(apps, lambda a: a.exec)))
 
     peak = max((a.transient for a in apps), default=0)
@@ -629,7 +651,7 @@ def _scenario_checks(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | Non
                      _top(apps, lambda a: internal_heap(a, psram, ext) + a.stack)
                      + (f", load transient of {peak_app.name} {peak} B" if peak_app else "")))
     else:
-        need = sum(a.data + a.heap + a.stack + SLOT_OVERHEAD for a in apps) + peak
+        need = sum(a.data + a.heap + a.stack + SLOT_OVERHEAD for a in apps) + peak + spill
         have = (None if None in (free, arena, captured)
                 else free + arena - captured - m["arena"])
         rows.append(("internal RAM + arena", need, have,

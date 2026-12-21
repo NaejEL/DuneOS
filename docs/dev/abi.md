@@ -106,8 +106,8 @@ the loader's scan for defined symbols skips those.
 The current version is defined at the top of `abi.h`:
 
 ```c
-#define DUNEOS_ABI_VERSION      15
-#define DUNEOS_VERSION_STRING   "0.15.0"
+#define DUNEOS_ABI_VERSION      16
+#define DUNEOS_VERSION_STRING   "0.16.0"
 ```
 
 The release version follows the ABI: the **minor** number of
@@ -218,6 +218,12 @@ The history recorded in `abi.h` shows what each bump meant:
   random bytes from the platform's hardware generator, `-1` with `EINVAL` above
   that and with `EFAULT` for a buffer the app may not write. Additive: an app
   that declares v14 or lower still loads.
+- **v16** — `duneos_meminfo_t` gains `exec_pool_iram_size` and
+  `exec_pool_iram_used` at its end: the part of the exec pool that sits in the
+  plain ESP32's IRAM-only memory, zero on every other chip. The struct is larger,
+  so an app built against v15 that calls `duneos_meminfo` would let the kernel
+  write past its buffer and must be rebuilt. `free` prints the two parts of the
+  pool separately from them.
 
 ## ioctls on existing nodes
 

@@ -25,6 +25,10 @@
 #include "lwipstats.h"
 #endif
 
+#ifdef NETMEM_BRINGUP_PROBE
+#include "duneos/hal_heap.h"
+#endif
+
 #define TAG "duneos/netmem"
 
 #ifndef NETMEM_FILE
@@ -68,6 +72,12 @@ static void publish(void)
 netmem_mark_t netmem_begin(void)
 {
     netmem_mark_t m = { .free = internal_free(NULL) };
+#ifdef NETMEM_BRINGUP_PROBE
+    size_t largest;
+    internal_free(&largest);
+    m.largest = (uint32_t)largest;
+    (void)hal_heap_largest_alloc_take();
+#endif
     return m;
 }
 
@@ -95,6 +105,11 @@ void netmem_end(netmem_step_t step, const char *ifname, netmem_mark_t mark)
     publish();
     rec_unlock();
 
+#ifdef NETMEM_BRINGUP_PROBE
+    klog_i(TAG, "bring-up step %u %s: largest single allocation %u B, largest free block %u -> %u B",
+           (unsigned)step, e.ifname, (unsigned)hal_heap_largest_alloc_take(),
+           (unsigned)mark.largest, (unsigned)largest);
+#endif
     klog_d(TAG, "step %u %s: internal free %u -> %u (%+d), largest %u",
            (unsigned)step, e.ifname, (unsigned)mark.free, (unsigned)after,
            (int)((int64_t)after - (int64_t)mark.free), (unsigned)largest);

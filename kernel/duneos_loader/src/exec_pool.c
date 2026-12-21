@@ -10,6 +10,8 @@ static size_t round_up(size_t n)
 void duneos_exec_pool_init(duneos_exec_pool_t *p, size_t size)
 {
     p->size  = size & ~(size_t)(DUNEOS_EXEC_POOL_ALIGN - 1u);
+    p->base2 = 0;
+    p->size2 = 0;
     p->live  = 0;
     p->nfree = 0;
     if (p->size > 0) {
@@ -19,10 +21,54 @@ void duneos_exec_pool_init(duneos_exec_pool_t *p, size_t size)
     }
 }
 
+static int in_range2(const duneos_exec_pool_t *p, size_t off)
+{
+    return p->size2 > 0 && off >= p->base2;
+}
+
+int duneos_exec_pool_add_range(duneos_exec_pool_t *p, size_t size, size_t *base)
+{
+    size &= ~(size_t)(DUNEOS_EXEC_POOL_ALIGN - 1u);
+    if (size == 0) return -EINVAL;
+    if (p->size2 > 0) return -EBUSY;
+    if (p->nfree >= DUNEOS_EXEC_POOL_MAX_EXTENTS) return -ENOMEM;
+    p->base2 = p->size + DUNEOS_EXEC_POOL_ALIGN;
+    p->size2 = size;
+    p->free[p->nfree].off = p->base2;
+    p->free[p->nfree].len = size;
+    p->nfree++;
+    if (base) *base = p->base2;
+    return 0;
+}
+
+int duneos_exec_pool_drop_range(duneos_exec_pool_t *p)
+{
+    if (p->size2 == 0) return -ENOENT;
+    if (p->nfree == 0 || p->free[p->nfree - 1u].off != p->base2 ||
+        p->free[p->nfree - 1u].len != p->size2)
+        return -EBUSY;
+    p->nfree--;
+    p->base2 = 0;
+    p->size2 = 0;
+    return 0;
+}
+
+int duneos_exec_pool_in_range2(const duneos_exec_pool_t *p, size_t off)
+{
+    return in_range2(p, off);
+}
+
+size_t duneos_exec_pool_overflow_need(const duneos_exec_pool_t *p, size_t len, size_t bound)
+{
+    if (len == 0 || p->size2 > 0) return 0;
+    len = round_up(len);
+    return len > bound ? 0 : len;
+}
+
 int duneos_exec_pool_alloc(duneos_exec_pool_t *p, size_t len, size_t *off)
 {
     if (len == 0) return -EINVAL;
-    if (len > p->size) return -ENOMEM;
+    if (len > (p->size > p->size2 ? p->size : p->size2)) return -ENOMEM;
     len = round_up(len);
 
     /* Every live block can border at most one more free extent than the last, so
@@ -31,9 +77,12 @@ int duneos_exec_pool_alloc(duneos_exec_pool_t *p, size_t len, size_t *off)
     if (p->live + 1u >= DUNEOS_EXEC_POOL_MAX_EXTENTS) return -ENOMEM;
 
     size_t best = p->nfree;
-    for (size_t i = 0; i < p->nfree; i++) {
-        if (p->free[i].len < len) continue;
-        if (best == p->nfree || p->free[i].len < p->free[best].len) best = i;
+    for (int pass = 0; pass < 2 && best == p->nfree; pass++) {
+        for (size_t i = 0; i < p->nfree; i++) {
+            if ((pass == 1) != in_range2(p, p->free[i].off)) continue;
+            if (p->free[i].len < len) continue;
+            if (best == p->nfree || p->free[i].len < p->free[best].len) best = i;
+        }
     }
     if (best == p->nfree) return -ENOMEM;
 
@@ -52,7 +101,11 @@ int duneos_exec_pool_free(duneos_exec_pool_t *p, size_t off, size_t len)
 {
     if (len == 0) return -EINVAL;
     len = round_up(len);
-    if (off % DUNEOS_EXEC_POOL_ALIGN || off > p->size || len > p->size - off) return -EINVAL;
+    if (off % DUNEOS_EXEC_POOL_ALIGN) return -EINVAL;
+    int fits1 = off <= p->size && len <= p->size - off;
+    int fits2 = p->size2 > 0 && off >= p->base2 && off - p->base2 <= p->size2 &&
+                len <= p->size2 - (off - p->base2);
+    if (!fits1 && !fits2) return -EINVAL;
 
     size_t at = 0;
     while (at < p->nfree && p->free[at].off < off) at++;
@@ -99,5 +152,18 @@ size_t duneos_exec_pool_largest(const duneos_exec_pool_t *p)
 
 size_t duneos_exec_pool_used(const duneos_exec_pool_t *p)
 {
-    return p->size - duneos_exec_pool_free_bytes(p);
+    return p->size + p->size2 - duneos_exec_pool_free_bytes(p);
+}
+
+size_t duneos_exec_pool_range_size(const duneos_exec_pool_t *p, int range)
+{
+    return range == 2 ? p->size2 : p->size;
+}
+
+size_t duneos_exec_pool_range_used(const duneos_exec_pool_t *p, int range)
+{
+    size_t free_in = 0;
+    for (size_t i = 0; i < p->nfree; i++)
+        if ((range == 2) == in_range2(p, p->free[i].off)) free_in += p->free[i].len;
+    return duneos_exec_pool_range_size(p, range) - free_in;
 }

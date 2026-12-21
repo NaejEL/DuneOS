@@ -67,6 +67,23 @@ def touch(device: str, rate: int, seams: Seams) -> None:
         ser.close()
 
 
+EN_RESET_S = 0.2
+
+
+def needs_en_reset(record: SP.PortRecord | None) -> bool:
+    """A USB-UART bridge (CP210x, CH340...) wires DTR/RTS to EN and IO0, and nothing else
+    resets the board; a native-USB class either resets by itself or must not be touched."""
+    return record is not None and record.cls == SP.CLASS_OTHER
+
+
+def en_reset(ser, sleep=time.sleep) -> None:
+    """Pulse EN through the bridge with IO0 released: DTR low, RTS high, RTS low."""
+    ser.dtr = False
+    ser.rts = True
+    sleep(EN_RESET_S)
+    ser.rts = False
+
+
 def _wait(pick, timeout: float, seams: Seams):
     deadline = seams.monotonic() + timeout
     while True:

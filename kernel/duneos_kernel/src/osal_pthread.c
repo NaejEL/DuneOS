@@ -368,6 +368,18 @@ void osal_mem_info(uint32_t flags, osal_mem_info_t *out)
     memset(out, 0, sizeof(*out));
 }
 
+void *osal_mem_exec_only_alloc(size_t align, size_t size)
+{
+    (void)align; (void)size;
+    return NULL;
+}
+
+size_t osal_mem_exec_only_largest(size_t limit)
+{
+    (void)limit;
+    return 0;
+}
+
 /* --- Delays / time --------------------------------------------------------- */
 
 void osal_delay_ms(uint32_t ms)

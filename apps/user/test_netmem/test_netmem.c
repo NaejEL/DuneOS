@@ -15,6 +15,7 @@
 #define _DUNEOS_SOCKET_NEED_SELECT
 #include <errno.h>
 #include <fcntl.h>
+#include <signal.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -144,29 +145,70 @@ static void run_conns(const probe_args_t *a)
     report("closed");
 }
 
+static volatile int g_stop;
+
+static void on_signal(int sig)
+{
+    (void)sig;
+    g_stop = 1;
+}
+
+typedef struct {
+    const probe_args_t *args;
+} source_ctx_t;
+
+static int src_open(void *ctx)
+{
+    return connect_to(((source_ctx_t *)ctx)->args);
+}
+
+static int src_wait_writable(void *ctx, int fd, uint32_t ms)
+{
+    (void)ctx;
+    fd_set wr;
+    FD_ZERO(&wr);
+    FD_SET(fd, &wr);
+    struct timeval tv = { .tv_sec = (time_t)(ms / 1000u), .tv_usec = (long)(ms % 1000u) * 1000 };
+    int r = select(fd + 1, NULL, &wr, NULL, &tv);
+    return r < 0 ? -1 : (r > 0 ? 1 : 0);
+}
+
+static long src_send(void *ctx, int fd, const void *buf, size_t n)
+{
+    (void)ctx;
+    ssize_t w = send(fd, buf, n, MSG_DONTWAIT);
+    if (w < 0 && errno == EAGAIN) return 0;
+    return (long)w;
+}
+
+static void src_close(void *ctx, int fd)
+{
+    (void)ctx;
+    report("source-peak");
+    close(fd);
+}
+
+static uint32_t src_now(void *ctx) { (void)ctx; return now_ms(); }
+static int src_stopped(void *ctx) { (void)ctx; return g_stop; }
+static void src_connected(void *ctx) { (void)ctx; report("connected-idle"); }
+
 static void run_source(const probe_args_t *a, char *buf)
 {
-    int fd = connect_to(a);
-    if (fd < 0) {
+    memset(buf, 'x', CHUNK);
+    signal(SIGTERM, on_signal);
+    signal(SIGINT, on_signal);
+
+    source_ctx_t sc = { a };
+    const probe_io_t io = { src_open, src_wait_writable, src_send, src_close, src_now,
+                            src_stopped, src_connected, &sc };
+    probe_source_result_t r;
+    if (probe_source_run(&io, (uint32_t)a->seconds, buf, CHUNK, &r) != 0) {
         say("netmem: connect failed\r\n");
         return;
     }
-    report("connected-idle");
-    memset(buf, 'x', CHUNK);
-
-    uint64_t total = 0;
-    uint32_t start = now_ms();
-    while (now_ms() - start < (uint32_t)a->seconds * 1000u) {
-        ssize_t n = write(fd, buf, CHUNK);
-        if (n <= 0) break;
-        total += (uint64_t)n;
-    }
-    uint32_t ms = now_ms() - start;
     char line[96];
-    int n = probe_format_rate(line, sizeof(line), "source", total, ms);
+    int n = probe_format_rate(line, sizeof(line), "source", r.total, r.ms);
     if (n > 0) write(STDOUT_FILENO, line, (size_t)n);
-    report("source-peak");
-    close(fd);
     pause_ms(500);
     report("closed");
 }

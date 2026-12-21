@@ -164,6 +164,13 @@ void *osal_mem_aligned_alloc(size_t align, size_t size, uint32_t flags);
 void  osal_mem_free(void *ptr);
 void  osal_mem_info(uint32_t flags, osal_mem_info_t *out);
 
+/* Instruction-only RAM that no byte class can reach (the plain ESP32's IRAM
+ * region, 32-bit access only; NET-RAM-04). osal_mem_exec_only_alloc serves from
+ * it and nowhere else, NULL when it cannot; osal_mem_exec_only_largest is the
+ * largest block it could serve up to `limit`, 0 on a target with no such memory. */
+void  *osal_mem_exec_only_alloc(size_t align, size_t size);
+size_t osal_mem_exec_only_largest(size_t limit);
+
 /* --- Mutexes: not recursive, unlock by a non-holder is -EPERM [C10] ---------- */
 osal_mutex_t osal_mutex_create(void);
 int  osal_mutex_lock(osal_mutex_t mutex);

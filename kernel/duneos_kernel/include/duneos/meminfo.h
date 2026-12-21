@@ -50,6 +50,10 @@ typedef struct {
     uint32_t psram_total;        /* free + allocated                            */
     uint32_t psram_free;
     uint32_t psram_largest;      /* largest free contiguous block               */
+    /* The exec pool's IRAM-only part (plain ESP32; zero elsewhere). It holds no
+     * 8-bit RAM: exec_pool_size - exec_pool_iram_size is the part that is. */
+    uint32_t exec_pool_iram_size;
+    uint32_t exec_pool_iram_used;
 } duneos_meminfo_t;
 
 /* Fill *out with current memory stats. Returns 0 on success, -1 on NULL arg. */

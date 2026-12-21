@@ -157,6 +157,8 @@ date and commit.
 | m5stack-core | idle_free_min | 98304 | computed | 2026-12-20 | d92e1d50 |
 | m5stack-core | sta_free_min | 33792 | computed | 2026-12-20 | d92e1d50 |
 | m5stack-core | sta_largest_min | 16384 | computed | 2026-12-20 | d92e1d50 |
+| m5stack-core | bala_remote_free_min | 32768 | computed | 2026-12-21 | 82532ad8 |
+| m5stack-core | bala_remote_largest_min | 16384 | computed | 2026-12-21 | 82532ad8 |
 
 #### Dynamic part in PSRAM
 

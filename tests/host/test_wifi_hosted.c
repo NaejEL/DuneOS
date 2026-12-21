@@ -88,6 +88,10 @@ static bool s_lwip_ok;
 int hal_lwip_start(void) { return s_lwip_ok ? 0 : -ENOSYS; }
 int duneos_getpid(void) { return 2; }
 
+static int s_io_depth;
+void duneos_supervisor_io_enter(void) { s_io_depth++; }
+void duneos_supervisor_io_leave(void) { s_io_depth--; }
+
 /* ---- the fake companion ------------------------------------------------- */
 
 static esp_err_t answer(esp_err_t ok)

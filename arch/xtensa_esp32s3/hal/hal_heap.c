@@ -54,6 +54,23 @@ static bool on_block(walker_heap_into_t heap, walker_block_info_t block, void *u
     return true;
 }
 
+/* The allocator's own hook (CONFIG_HEAP_USE_HOOKS, set by the probe overlay only): it runs inside
+ * every allocation, so it only keeps a maximum. */
+static volatile size_t s_largest_alloc;
+
+void esp_heap_trace_alloc_hook(void *ptr, size_t size, uint32_t caps)
+{
+    (void)ptr;
+    if ((caps & MALLOC_CAP_SPIRAM) == 0 && size > s_largest_alloc) s_largest_alloc = size;
+}
+
+size_t hal_heap_largest_alloc_take(void)
+{
+    size_t v = s_largest_alloc;
+    s_largest_alloc = 0;
+    return v;
+}
+
 size_t hal_heap_regions(hal_heap_region_t *out, size_t max)
 {
     walk_t w = { .out = out, .max = max, .n = 0, .more = false };

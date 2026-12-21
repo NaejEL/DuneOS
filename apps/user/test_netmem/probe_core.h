@@ -80,3 +80,33 @@ void probe_http_feed(probe_http_t *h, const char *data, size_t len);
 /* "netmem: get status=<code> line=<status line> body=<B> ms=<T>"; status=0 when no status line
  * arrived. */
 int probe_format_get_result(char *out, size_t n, const probe_http_t *h, uint32_t ms);
+
+/*
+ * The transfer loop of the `source` mode, over injected I/O so a host test counts descriptors.
+ * Every exit path (the time is up, a send that never completes, a send error, a stop request,
+ * a connect that fails) closes the descriptor it opened, exactly once. A send that makes no
+ * progress is retried against the clock, never waited for: the app reaches its safe point and
+ * its end whatever the radio does.
+ */
+typedef struct {
+    int      (*open_conn)(void *ctx);                         /* a connected fd, or -1 */
+    int      (*wait_writable)(void *ctx, int fd, uint32_t ms); /* 1 ready, 0 timed out, -1 error */
+    long     (*send)(void *ctx, int fd, const void *buf, size_t n); /* bytes; 0 would block; <0 error */
+    void     (*close_conn)(void *ctx, int fd);
+    uint32_t (*now_ms)(void *ctx);
+    int      (*stopped)(void *ctx);                           /* non-zero once a stop was asked */
+    void     (*connected)(void *ctx);                         /* may be NULL */
+    void     *ctx;
+} probe_io_t;
+
+typedef struct {
+    uint64_t total;
+    uint32_t ms;
+    int      connected;
+} probe_source_result_t;
+
+#define PROBE_WRITE_SLICE_MS 1000u
+
+/* 0 when it ran to its end or to a stop, -ECONNREFUSED when the connect failed. */
+int probe_source_run(const probe_io_t *io, uint32_t seconds, const char *chunk, size_t chunk_len,
+                     probe_source_result_t *out);

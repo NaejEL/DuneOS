@@ -37,7 +37,7 @@ A plain ESP32 with no PSRAM boots a stock ESP-IDF image to 279136 B of free inte
 image to 61892 B, 217244 B less, before any WiFi starts. `idle_itemized` in
 `boards/m5stack-core/ram_budget.yaml` itemises that gap row by row and `project/net-ram-ledger.md`
 renders it next to the reclaim decisions: the kernel's static data, the 64 KiB app arena (the 8 KiB
-captured pool is carved inside it), the 64 KiB executable pool, the klog ring, the `/tmp` files, the task
+captured pool is carved inside it), the executable pool (64 KiB before it moved to the IRAM-only region), the klog ring, the `/tmp` files, the task
 stacks, FreeRTOS and ESP-IDF statics, the IRAM that displaces DRAM on this chip, and the heap's own
 overhead. A calibration build (`flash kernel --build-only --net-tune probe`) also logs one line per heap
 region at kernel-ready and once the boot set is up (`heap <label> region <n> start= size= free= largest=
@@ -57,6 +57,30 @@ largest block once associated with `wifi_daemon` resident. That is short of the 
 the station, a soft-AP next to `wifi_daemon` leaves too little to start another command, and after a stop
 that followed a soft-AP the largest block is below 16 KiB, so the radio does not start again until the next
 boot. `ap_smoke` alone as a soft-AP leaves about 26 KB, enough to serve a station.
+
+## Where the M5's code lives
+
+On the plain ESP32 the loader's exec pool is carved from the IRAM-only region of internal RAM, the part of
+the chip's memory that holds code and cannot hold data. It is sized at boot from that region's largest free
+block less a 512 B guard, and `CONFIG_DUNEOS_EXEC_POOL_KB` (128 on this chip) caps it. The boot log names both
+parts (`exec pool: iram-only <n> B, dram 0 B`), and `free` prints them on separate lines. The loader writes
+code there with aligned 32-bit stores only, so a load needs no copy of the code image in data RAM: the
+transient of a launch no longer grows with the app's code.
+
+A load whose code does not fit the IRAM-only part may take an overflow block from the 8-bit heap, never more
+than 12288 B at a time. The overflow is logged with one warning naming the app and its size, and goes back to
+the heap when the last app using it exits. It is a separate block, so one app's code is never split across the
+two parts: an app whose single code image is larger than the IRAM-only part's largest free extent must still
+fit the overflow bound.
+
+The pool's free-RAM floor and largest-block floor are board figures. `wifi_min_free_internal` and
+`wifi_min_largest_block` in `board.yaml` become `DUNEOS_WIFI_MIN_FREE_INTERNAL` and
+`DUNEOS_WIFI_MIN_LARGEST_BLOCK`; a board that declares neither keeps 56320 B and 16384 B. The M5 also asks for
+two static receive buffers (`wifi_static_rx_buffers: 2`), which frees about 3.3 KB while associated and is the
+only measured setting whose sustained TCP send completes.
+
+The M5's remote for `bala` runs over the station. A soft-AP beside `wifi_daemon` leaves too little internal RAM
+for the remote's connections, and a station is what a phone or the headless peer already has.
 
 ## What WiFi returns when it stops
 

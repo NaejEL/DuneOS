@@ -54,7 +54,12 @@ typedef struct {
     netmem_entry_t entries[NETMEM_ENTRIES];
 } netmem_record_t;
 
-typedef struct { uint32_t free; } netmem_mark_t;
+typedef struct {
+    uint32_t free;
+#ifdef NETMEM_BRINGUP_PROBE
+    uint32_t largest;   /* the largest free block at the start of the step */
+#endif
+} netmem_mark_t;
 
 netmem_mark_t netmem_begin(void);
 void          netmem_end(netmem_step_t step, const char *ifname, netmem_mark_t mark);

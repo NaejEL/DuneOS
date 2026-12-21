@@ -231,6 +231,8 @@ network:
     idle_free_min: { value: 98304, source: computed, date: 2026-12-20, commit: "d92e1d50", note: "NET-RAM-03 target: internal free with the boot set and the launcher up and no WiFi, 96 KiB" }
     sta_free_min: { value: 33792, source: computed, date: 2026-12-20, commit: "d92e1d50", note: "NET-RAM-03 target: associated station with wifi_daemon resident = margins.internal 8192 + per_unit.in_flight 25600" }
     sta_largest_min: { value: 16384, source: computed, date: 2026-12-20, commit: "d92e1d50", note: "NET-RAM-03 target: largest block with the station associated, the pre-flight's largest-block threshold" }
+    bala_remote_free_min: { value: 32768, source: computed, date: 2026-12-21, commit: "82532ad8", note: "NET-RAM-04 Q8: internal free to hold at every 60 s sample with bala running its remote beside the station (the station target 33792 less one 1024 B client, rounded down to 32 KiB)" }
+    bala_remote_largest_min: { value: 16384, source: computed, date: 2026-12-21, commit: "82532ad8", note: "NET-RAM-04 Q8: largest internal block to hold with bala running its remote beside the station, the pre-flight's largest-block threshold" }
   psram:
     wifi_blob: { value: "no", source: computed, date: 2026-12-20, commit: "8ea19e72", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }
     esp_wifi: { value: "no", source: computed, date: 2026-12-20, commit: "8ea19e72", note: "board.yaml psram_size_mb: 0, so no dynamic part can be in PSRAM" }

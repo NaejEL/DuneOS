@@ -26,6 +26,10 @@ typedef struct {
  * allocator's walk. */
 size_t hal_heap_regions(hal_heap_region_t *out, size_t max);
 
+/* The largest single allocation the allocator served since the last call, 0 when unsupported.
+ * Resets the figure. Bring-up probe only (netmem.c under NETMEM_BRINGUP_PROBE). */
+size_t hal_heap_largest_alloc_take(void);
+
 #ifdef __cplusplus
 }
 #endif

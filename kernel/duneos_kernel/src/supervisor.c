@@ -276,6 +276,10 @@ int duneos_meminfo(duneos_meminfo_t *out)
     if (s_loader_ops.exec_pool_stats) s_loader_ops.exec_pool_stats(&used, &size);
     out->exec_pool_used = (uint32_t)used;
     out->exec_pool_size = (uint32_t)size;
+    used = size = 0;
+    if (s_loader_ops.exec_pool_iram_stats) s_loader_ops.exec_pool_iram_stats(&used, &size);
+    out->exec_pool_iram_used = (uint32_t)used;
+    out->exec_pool_iram_size = (uint32_t)size;
 
     out->arena_size = (uint32_t)s_app_arena_size;
     if (s_app_arena_heap) {

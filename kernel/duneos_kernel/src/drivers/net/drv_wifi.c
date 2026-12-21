@@ -245,6 +245,15 @@ static void radio_release_if_idle(void)
 #define WIFI_PREFLIGHT_FREE   WIFI_INIT_MIN_FREE_INTERNAL_DEFAULT
 #endif
 
+/* The largest-block threshold is per board too: board.yaml `wifi_min_largest_block`, written by
+ * bspgen as the macro tested below. A board that has not measured its largest single bring-up
+ * allocation keeps the 16 KiB default. */
+#ifdef DUNEOS_WIFI_MIN_LARGEST_BLOCK
+#define WIFI_PREFLIGHT_LARGEST   DUNEOS_WIFI_MIN_LARGEST_BLOCK
+#else
+#define WIFI_PREFLIGHT_LARGEST   WIFI_INIT_MIN_LARGEST_BLOCK
+#endif
+
 static int sta_admin(void *ctx, bool up);
 static int ap_admin(void *ctx, bool up);
 
@@ -265,7 +274,7 @@ static int wifi_bring_up(void)
     size_t free_int = mem.total_free;
     size_t largest  = mem.largest_free;
     if (free_int < WIFI_PREFLIGHT_FREE ||
-        largest  < WIFI_INIT_MIN_LARGEST_BLOCK) {
+        largest  < WIFI_PREFLIGHT_LARGEST) {
         klog_w(TAG, "wifi init deferred: internal RAM tight (%zu free, %zu largest)",
                free_int, largest);
         errno = ENOMEM;
@@ -797,6 +806,12 @@ static int ap_admin(void *ctx, bool up)
     return 0;
 }
 
+/* The teardown runs in the task whose call released the last holder, often wifi_daemon's own:
+ * about a second of blocking calls (the drain, the radio stop, the deinit) that are no safe
+ * point. A stop landing there was forced at DUNEOS_STOP_GRACE_MS and deleted the task between
+ * two of them, leaving the driver state, the netif and the lwIP callbacks half-released
+ * (NET-RAM-04, ADR 060 addendum). It is a kernel I/O section: the force waits for it, bounded by
+ * DUNEOS_STOP_DEFER_MAX_MS, and the leave is the safe point where the pending stop completes. */
 static void radio_teardown(void)
 {
     osal_critical_enter(&s_mux);
@@ -804,6 +819,8 @@ static void radio_teardown(void)
     if (go) s_tearing = true;
     osal_critical_exit(&s_mux);
     if (!go) return;
+
+    duneos_supervisor_io_enter();
 
     for (unsigned waited = 0; waited < TEARDOWN_DRAIN_MS; waited += TEARDOWN_POLL_MS) {
         osal_critical_enter(&s_mux);
@@ -827,6 +844,7 @@ static void radio_teardown(void)
             if (!kept_logged) klog_i(TAG, "radio cannot be released: kept up");
             kept_logged = true;
         } else klog_w(TAG, "hal_wifi_deinit: %d", rc);
+        duneos_supervisor_io_leave();
         return;
     }
 
@@ -843,6 +861,7 @@ static void radio_teardown(void)
     osal_critical_exit(&s_mux);
     netmem_end(NETMEM_STEP_DRIVER_DEINIT, "", step);
     klog_i(TAG, "WiFi driver released");
+    duneos_supervisor_io_leave();
 }
 
 int duneos_wifi_ap_status(duneos_wifi_ap_status_t *out)
