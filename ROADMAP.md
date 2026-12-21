@@ -47,7 +47,7 @@ Test bench: `esp32s3-qemu` and `esp32s3-qemu-psram` have no profile; the QEMU ga
 
 ## Next
 
-- [~] **BALA-02**: a web remote for bala; verified, PR #PRNUM; board runs after NET-RAM-03's M5 figures (`specs/SPEC-bala-02-web-remote.md`, ABI 15 with `getentropy`).
+- [~] **BALA-02**: a web remote for bala; verified, PR #285; board runs after NET-RAM-03's M5 figures (`specs/SPEC-bala-02-web-remote.md`, ABI 15 with `getentropy`).
 - [ ] **WIFI-BLOB-01**: approved, WiFi on the blob alone; removes NVS and the event loop, 5292 B on the CardPuter ([spec](specs/SPEC-wifi-blob-01-blob-only-wifi.md)).
 - [ ] **NET-SVC-01**: proposed; declarative network config, station and AP daemons ([spec](specs/SPEC-net-svc-01-network-mode-and-web-services.md)).
 - [ ] **NET-CORE-02**: proposed; Ethernet on the netdev layer, needs the `kincony-A16` on the bench ([spec](specs/SPEC-net-core-02-ethernet-on-netdev.md)).
