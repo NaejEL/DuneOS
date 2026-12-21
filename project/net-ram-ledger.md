@@ -231,7 +231,7 @@ date and commit.
 
 | Board | Service | Figure | Bytes | Source | Date | Commit or basis |
 | --- | --- | --- | --- | --- | --- | --- |
-| m5stack-core | bala_remote | static_app | 2681 | computed | 2026-12-21 | e8b7eb78 |
+| m5stack-core | bala_remote | static_app | 2698 | computed | 2026-12-21 | 6d6dd330 |
 | m5stack-core | bala_remote | idle | 512 | estimate | 2026-12-20 | the remote listening with no client: one listening TCP socket, the tcp_socket per-unit figure (512 B). The server (2304 B) and the remote's state (about 700 B) come from bala's own pool, which bala reserves whether the remote runs or not. The AC20 board run (P2 minus P1) measures it |
 | m5stack-core | bala_remote | one_client | 1024 | estimate | 2026-12-20 | idle plus one accepted connection held for the few ms of a request: the tcp_socket unit again (512 B); the segment buffers are the tcp_connection unit the profile's network.tcp_connections already charges. The AC20 board run (P3 minus P1) measures it |
 | m5stack-core | bala_remote | driving | 2048 | estimate | 2026-12-20 | one client polling /s while another request is in flight on /c: the listener plus two accepted sockets (3 x 512 B) and the page stream's open file (512 B); the buffers are in the app's own pool. The AC20 board run (P4 minus P1) measures it |
