@@ -45,8 +45,9 @@ def check(wanted_board: str, wanted_target: str | None, res: SP.Resolution, reco
     """The refusal text, or None when the flash may go ahead.
 
     `explicit` is a `--port` or `--usb` from the command line: it still flashes, after a chip check.
-    Otherwise the port is identified by `identify(record) -> board name | None`, and an unknown one
-    among several attached boards is refused."""
+    Otherwise the port is identified by `identify(record) -> board name | None`; one that answers
+    nothing is told by its chip against the board's IDF target, and an unknown one among several
+    attached boards is refused."""
     if not res.device:
         return None
     records = list(records)
@@ -67,6 +68,11 @@ def check(wanted_board: str, wanted_target: str | None, res: SP.Resolution, reco
                 f"for board '{wanted_board}'.\n  Refusing to write over the wrong board. Pass "
                 f"--port <device> or --usb <path> for the '{wanted_board}' board, or fix "
                 f".duneos_port.")
+
+    chip = normalise_chip(chip_probe(res.device, res))
+    if chip and wanted_target and chip != normalise_chip(wanted_target):
+        return (f"ERROR: {res.device} holds a {chip} chip and board '{wanted_board}' is "
+                f"{normalise_chip(wanted_target)}; refusing to write over another board.")
 
     others = attached_boards(records)
     if len(others) > 1:

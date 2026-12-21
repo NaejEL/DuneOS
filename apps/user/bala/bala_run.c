@@ -33,16 +33,11 @@ extern int usleep(unsigned int useconds);
 #define STOP_SLICE_MS    20
 #define CALIB_RETRY_MS   200
 
-__attribute__((noinline)) static uint32_t ts_us(const struct timespec *ts)
-{
-    return (uint32_t)((uint64_t)ts->tv_sec * 1000000u + (uint64_t)ts->tv_nsec / 1000u);
-}
-
-static uint32_t now_us(void)
+__attribute__((noinline)) static uint32_t now_us(void)
 {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
-    return ts_us(&ts);
+    return (uint32_t)((uint64_t)ts.tv_sec * 1000000u + (uint64_t)ts.tv_nsec / 1000u);
 }
 
 /* One out-of-line call per phase edge: the exec pool of the plain ESP32 has no bytes for four
@@ -77,6 +72,18 @@ int bala_run_cfg(const bala_conf_t *conf, const bala_weights_t *weights, bala_ct
     *out = cfg;
     return rc;
 }
+
+/* One out-of-line lock round per flag: the plain ESP32's exec pool has no bytes for each inlined. */
+__attribute__((noinline)) static bool flag_swap(bala_run_t *r, bool *flag, int v)
+{
+    pthread_mutex_lock(&r->mu);
+    bool old = *flag;
+    if (v >= 0) *flag = v;
+    pthread_mutex_unlock(&r->mu);
+    return old;
+}
+#define flag_set(r, f, v) ((void)flag_swap((r), (f), (v)))
+#define flag_get(r, f)    flag_swap((r), (f), -1)
 
 static bool wheel_stop_ok(bala_run_t *r)
 {
@@ -184,61 +191,46 @@ static void fill_snap(bala_run_snap_t *s, const bala_ctrl_t *c, const bala_ctrl_
     s->arm_frac = c->mode == BALA_ARMING ? ref_frac(c->arm_t, c->cfg.arm_s) : 0.0f;
 }
 
+/* False when a stop request ended it. A refusal of every try leaves the thread parked, with
+ * snap.calib_failed raised, until the interface asks for another round. */
+static bool calibrate(bala_run_t *r)
+{
+    for (int tries = 1;; tries++) {
+        int rc = imu_calibrate_gyro_stoppable(&r->hw->imu, CALIB_SAMPLES, CALIB_PERIOD_US, CALIB_MAX_P2P,
+                                              stop_requested, r);
+        if (rc == 0) return true;
+        bool again = rc != -ECANCELED && tries % CALIB_TRIES != 0;
+        if (again) again = sleep_unless_stopped(r, CALIB_RETRY_MS);
+        if (again) continue;
+        (void)m5bala_stop(r->hw->base_fd);
+        if (rc == -ECANCELED || stop_requested(r)) return false;
+        flag_set(r, &r->calib_retry, false);
+        flag_set(r, &r->snap.calib_failed, true);
+        do {
+            if (!sleep_unless_stopped(r, STOP_SLICE_MS)) return false;
+        } while (!flag_get(r, &r->calib_retry));
+        flag_set(r, &r->snap.calib_failed, false);
+    }
+}
+
 static void *control_main(void *arg)
 {
     bala_run_t *r = arg;
     bala_hw_t *hw = r->hw;
     bala_ctrl_cfg_t cfg;
     bool gains_refused = bala_run_cfg(&r->conf, r->weights_set ? &r->weights : NULL, &cfg) != 0;
-    if (gains_refused) {
-        pthread_mutex_lock(&r->mu);
-        r->snap.gains_failed = true;
-        pthread_mutex_unlock(&r->mu);
-    }
+    if (gains_refused) flag_set(r, &r->snap.gains_failed, true);
     bala_ctrl_t c;
     bala_ctrl_init(&c, &cfg);
     bala_ctrl_trim_set_deg(&c, (float)r->conf.trim_mdeg / 1000.0f);
 
-    int calib = -EAGAIN;
-    while (calib != 0) {
-        for (int i = 0; i < CALIB_TRIES && calib != 0; i++) {
-            calib = imu_calibrate_gyro_stoppable(&hw->imu, CALIB_SAMPLES, CALIB_PERIOD_US, CALIB_MAX_P2P,
-                                                 stop_requested, r);
-            if (calib == -ECANCELED) break;
-            if (calib != 0 && !sleep_unless_stopped(r, CALIB_RETRY_MS)) {
-                calib = -ECANCELED;
-                break;
-            }
-        }
-        if (calib == -ECANCELED) {
-            (void)m5bala_stop(hw->base_fd);
-            return NULL;
-        }
-        if (calib == 0) break;
-        (void)m5bala_stop(hw->base_fd);
-        pthread_mutex_lock(&r->mu);
-        r->snap.calib_failed = true;
-        r->calib_retry = false;
-        pthread_mutex_unlock(&r->mu);
-        bala_calib_step_t step = BALA_CALIB_WAIT;
-        while (step == BALA_CALIB_WAIT) {
-            usleep(STOP_SLICE_MS * 1000u);
-            pthread_mutex_lock(&r->mu);
-            bool retry = r->calib_retry;
-            bool stop = r->stop;
-            pthread_mutex_unlock(&r->mu);
-            step = bala_calib_after_fail(stop, retry);
-        }
-        if (step == BALA_CALIB_STOP) return NULL;
-        pthread_mutex_lock(&r->mu);
-        r->snap.calib_failed = false;
-        pthread_mutex_unlock(&r->mu);
-    }
+    if (!calibrate(r)) return NULL;
 
     const uint32_t period_us = 1000000u / (uint32_t)r->conf.rate_hz;
     struct timespec next;
     clock_gettime(CLOCK_MONOTONIC, &next);
     uint32_t prev = now_us(), dt_max = 0, overruns = 0, i2c_err = 0;
+    uint32_t next_us = prev;
     int last0 = 0, last1 = 0, want0 = 0, want1 = 0;
     bool write_ok = true, was_live = false;
     bala_ctrl_out_t out;
@@ -253,21 +245,22 @@ static void *control_main(void *arg)
         while (next.tv_nsec >= 1000000000L) { next.tv_nsec -= 1000000000L; next.tv_sec++; }
         clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &next, NULL);
 
-        uint32_t t = lap(&r->loop.wake, ts_us(&next));
+        next_us += period_us;
+        uint32_t t = lap(&r->loop.wake, next_us);
         uint32_t dt_us = t - prev;
         prev = t;
         if (dt_us > dt_max) dt_max = dt_us;
         if (dt_us > period_us + period_us / 2) {
             overruns++;
             clock_gettime(CLOCK_MONOTONIC, &next);
+            next_us = t;
         }
 
         bool stop, enabled, wheel_req;
         int steps, learn;
         float speed, turn;
-        uint32_t t_mu = now_us();
         pthread_mutex_lock(&r->mu);
-        (void)lap(&r->loop.mu, t_mu);
+        (void)lap(&r->loop.mu, t);
         stop = r->stop;
         enabled = r->motors_enabled;
         wheel_req = r->wheel_req;
@@ -297,12 +290,10 @@ static void *control_main(void *arg)
         if (learn) c.cfg.learn_trim = learn > 0;
 
         if (wheel_req && enabled && !gains_refused && c.mode != BALA_RUN && c.mode != BALA_ARMING) {
-            pthread_mutex_lock(&r->mu);
-            r->snap.wheel_busy = true;
-            pthread_mutex_unlock(&r->mu);
+            flag_set(r, &r->snap.wheel_busy, true);
             wheel_test(r, &cfg.frame);
             clock_gettime(CLOCK_MONOTONIC, &next);
-            prev = now_us();
+            next_us = prev = now_us();
             continue;
         }
 
@@ -410,9 +401,7 @@ int bala_run_start_weights(bala_run_t *r, bala_hw_t *hw, const bala_conf_t *conf
 
 void bala_run_calib_retry(bala_run_t *r)
 {
-    pthread_mutex_lock(&r->mu);
-    r->calib_retry = true;
-    pthread_mutex_unlock(&r->mu);
+    flag_set(r, &r->calib_retry, true);
 }
 
 void bala_run_stop(bala_run_t *r)
@@ -477,24 +466,15 @@ void bala_run_set_learn(bala_run_t *r, bool on)
 
 void bala_run_wheel_test(bala_run_t *r)
 {
-    pthread_mutex_lock(&r->mu);
-    r->wheel_req = true;
-    pthread_mutex_unlock(&r->mu);
+    flag_set(r, &r->wheel_req, true);
 }
 
 void bala_run_rec_done(bala_run_t *r)
 {
-    pthread_mutex_lock(&r->mu);
-    r->rec_ack = true;
-    pthread_mutex_unlock(&r->mu);
+    flag_set(r, &r->rec_ack, true);
 }
 
 const bala_rec_t *bala_run_rec(const bala_run_t *r)
 {
     return r->rec;
-}
-
-int bala_run_loop_line(const bala_run_t *r, char *out, size_t cap)
-{
-    return bala_loopstat_format(out, cap, &r->loop, r->loop_overruns);
 }

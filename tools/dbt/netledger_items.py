@@ -24,6 +24,8 @@ STACK_KEYS = (
 )
 PER_CORE_STACK_KEYS = (_P + "FREERTOS_IDLE_TASK_STACKSIZE", _P + "ESP_IPC_TASK_STACK_SIZE")
 
+# heap_blocks_probe.c CALLER_LOG_MIN_BYTES: a caller holding less is not listed, only summed.
+CALLER_LOG_MIN_BYTES = 1000
 ITEM_ROWS = ("tmp_files", "task_stacks", "iram_displaced_dram", "heap_overhead")
 
 _FREE = re.compile(r"INTERNAL\s+total\s+(\d+)\s+used\s+(\d+)\s+free\s+(\d+)")
@@ -32,8 +34,10 @@ _REGION = re.compile(r"heap\s+(\S+)\s+region\s+\d+\s+start=0x[0-9a-fA-F]+\s+size
                      r"free=(\d+)\s+largest=(\d+)\s+caps=0x([0-9a-fA-F]+)")
 _BLOCKS = re.compile(r"heap\s+blocks\s+(\S+)\s+caller=0x[0-9a-fA-F]+\s+parent=0x[0-9a-fA-F]+\s+"
                      r"count=(\d+)\s+bytes=(\d+)")
+_SMALL = re.compile(r"heap\s+small\s+(\S+)\s+callers=(\d+)\s+count=(\d+)\s+bytes=(\d+)")
 _FILE = re.compile(r"^\s*-\s+(\d+)\s+\S+", re.M)
-_PS_ROW = re.compile(r"^\s*\S+\s+\d+\s+\d+/\d+\s+\d+/\d+\s*$", re.M)
+# NAME DATA STACK use/rsv HEAP use/rsv [THREAD prio/core | -]: the last column is `ps` since ABI 17.
+_PS_ROW = re.compile(r"^\s*\S+\s+\d+\s+\d+/\d+\s+\d+/\d+(?:\s+(?:-|\d+/\d+))?\s*$", re.M)
 _IRAM_END = re.compile(r"0x([0-9a-fA-F]+)\s+_iram_end\b")
 CAP_EXEC = 1
 
@@ -56,10 +60,23 @@ def parse_regions(text: str, label: str | None = None) -> list[dict]:
 
 
 def last_label(text: str) -> str:
-    regs = parse_regions(text)
+    """The last snapshot that has both its region lines and its block lines: the boot set's
+    (`boot-set`), taken after the launches and so the closest to the idle `free`."""
+    regs = {r["label"] for r in parse_regions(text)}
     if not regs:
         raise ValueError("no `heap <label> region ..` line in the region transcript")
-    return regs[-1]["label"]
+    labelled = [m[1] for m in _BLOCKS.finditer(text) if m[1] in regs]
+    if not labelled:
+        raise ValueError("no `heap blocks <label> caller=..` line under a labelled region dump: "
+                         "take the snapshot on the probe build")
+    return labelled[-1]
+
+
+def small_callers(text: str, label: str) -> tuple[int, int, int] | None:
+    """(callers, blocks, bytes) the probe summed for the callers under CALLER_LOG_MIN_BYTES, or
+    None when the transcript has no `heap small` line for the label."""
+    found = [m for m in _SMALL.finditer(text) if m[1] == label]
+    return (int(found[-1][2]), int(found[-1][3]), int(found[-1][4])) if found else None
 
 
 def listed_allocations(text: str, label: str) -> int:
@@ -78,7 +95,7 @@ def tmp_files_bytes(text: str) -> int:
 
 
 def slot_count(ps_text: str) -> int:
-    return len(_PS_ROW.findall(ps_text))
+    return sum(1 for line in _PS_ROW.findall(ps_text) if line.split()[0] != "total")
 
 
 def _define(config_h: str, key: str) -> int:
@@ -155,19 +172,33 @@ def itemize(stock_free: str, duneos_free: str, duneos_ps: str, duneos_tmp: str,
     if overhead < 0:
         raise ValueError(f"listed allocations ({listed} B) exceed the regions' used bytes")
     rows["heap_overhead"], src["heap_overhead"] = overhead, "measured"
+    small = small_callers(duneos_regions, label)
+    if small is not None and small[2] > overhead:
+        raise ValueError(f"the small callers ({small[2]} B) exceed the unlisted heap ({overhead} B)")
     consumers = known_consumers(budget)
     rows["unattributed"] = gap - consumers - sum(rows.values())
     src["unattributed"] = "computed"
     return {"stock_boot_free": stock["free"], "duneos_idle_free": idle["free"], "gap": gap,
-            "consumers": consumers, "rows": rows, "sources": src, "label": label}
+            "consumers": consumers, "rows": rows, "sources": src, "label": label,
+            "small_callers": small}
 
 
 def render(result: dict) -> list[str]:
     lines = [f"stock_boot_free {result['stock_boot_free']}",
              f"duneos_idle_free {result['duneos_idle_free']}", f"gap {result['gap']}",
              f"consumers {result['consumers']}"]
-    lines += [f"{name:<22} {value:>8} {result['sources'][name]}"
-              for name, value in result["rows"].items()]
+    for name, value in result["rows"].items():
+        lines.append(f"{name:<22} {value:>8} {result['sources'][name]}")
+        if name != "heap_overhead":
+            continue
+        small = result.get("small_callers")
+        if small is None:
+            lines.append(f"  of which callers under {CALLER_LOG_MIN_BYTES} B: not in the transcript "
+                         f"(no `heap small {result['label']}` line), counted in the row above")
+            continue
+        lines.append(f"  of which {small[0]} callers under {CALLER_LOG_MIN_BYTES} B "
+                     f"({small[1]} blocks) {small[2]:>8} measured")
+        lines.append(f"  of which allocator overhead and untraced {value - small[2]:>8} computed")
     return lines
 
 

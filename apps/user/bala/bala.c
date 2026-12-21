@@ -197,7 +197,7 @@ static void leave(const char *reason, int code, const char *message)
     if (s_run_started) {
         bala_run_stop(&s_run);
         char loop[BALA_LOOP_LINE_BYTES];
-        (void)bala_run_loop_line(&s_run, loop, sizeof(loop));
+        (void)bala_loopstat_format(loop, sizeof(loop), &s_run.loop, s_run.loop_overruns);
         bala_klog_line(NULL, loop);
     }
     if (s_hw.base_fd >= 0) (void)m5bala_stop(s_hw.base_fd);
@@ -434,9 +434,7 @@ void app_main(void)
 
         bala_run_snapshot(&s_run, &snap);
         if (snap.calib_failed && !calib_shown) {
-            char msg[BALA_CALIB_MSG_BYTES];
-            (void)bala_calib_msg(msg, sizeof(msg), BALA_CALIB_MAX_P2P_RADS);
-            bala_klog_line(NULL, msg);
+            bala_klog_line(NULL, BALA_CALIB_MSG);
             set_status("gyro not still: set down, press a key");
             calib_shown = true;
         }
@@ -454,7 +452,7 @@ void app_main(void)
             duneos_intent_t it[INPUT_INTENT_BATCH_MAX];
             int n = duneos_input_read(&s_in, it, INPUT_INTENT_BATCH_MAX);
             for (int i = 0; i < n; i++) {
-                if (snap.calib_failed) {
+                if (snap.calib_failed && it[i].kind != INPUT_INTENT_BACK) {
                     bala_run_calib_retry(&s_run);
                     set_status(BALA_CALIB_HINT);
                     continue;

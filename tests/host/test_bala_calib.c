@@ -8,10 +8,12 @@
 
 static void test_message_names_the_cause_and_the_bound(void)
 {
-    char b[BALA_CALIB_MSG_BYTES];
-    int n = bala_calib_msg(b, sizeof(b), BALA_CALIB_MAX_P2P_RADS);
-    CHECK(n > 0 && (size_t)n < sizeof(b));
-    CHECK_STR(b, "bala: gyro not still (p2p > 30 mrad/s), set it down and retry");
+    CHECK_STR(BALA_CALIB_MSG, "bala: gyro not still (p2p > 30 mrad/s), set it down and retry");
+}
+
+static void test_the_bound_in_rad_s_matches_the_one_in_the_message(void)
+{
+    CHECK((int)(BALA_CALIB_MAX_P2P_RADS * 1000.0f + 0.5f) == BALA_CALIB_MAX_P2P_MRADS);
 }
 
 static void test_hint_tells_the_person_to_hold_still(void)
@@ -19,18 +21,10 @@ static void test_hint_tells_the_person_to_hold_still(void)
     CHECK(strstr(BALA_CALIB_HINT, "keep still") != NULL);
 }
 
-static void test_retry_state(void)
-{
-    CHECK_INT(bala_calib_after_fail(false, false), BALA_CALIB_WAIT);
-    CHECK_INT(bala_calib_after_fail(false, true), BALA_CALIB_AGAIN);
-    CHECK_INT(bala_calib_after_fail(true, true), BALA_CALIB_STOP);
-    CHECK_INT(bala_calib_after_fail(true, false), BALA_CALIB_STOP);
-}
-
 int main(void)
 {
     test_message_names_the_cause_and_the_bound();
+    test_the_bound_in_rad_s_matches_the_one_in_the_message();
     test_hint_tells_the_person_to_hold_still();
-    test_retry_state();
     return t_report("test_bala_calib");
 }

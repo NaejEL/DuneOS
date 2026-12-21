@@ -83,6 +83,24 @@ static void test_the_lines_carry_the_figures_and_refuse_a_short_buffer(void)
     CHECK_INT(heap_delta_line(tiny, sizeof(tiny), "reap", &d), 0);
 }
 
+static void test_the_small_line_sums_the_callers_the_log_leaves_out(void)
+{
+    heap_snapshot_t s;
+    heap_snapshot_clear(&s);
+    heap_snapshot_add(&s, 0x400d0000u, 0, 5000);
+    heap_snapshot_add(&s, 0x400d1000u, 0, 300);
+    heap_snapshot_add(&s, 0x400d1000u, 0, 100);
+    heap_snapshot_add(&s, 0x400d2000u, 0, 999);
+    heap_snapshot_add(&s, 0x400d3000u, 0, 1000);
+    s.other_count = 2;
+    s.other_bytes = 40;
+    char line[96];
+    CHECK(heap_snapshot_small_line(line, sizeof(line), "boot-set", &s, 1000) > 0);
+    CHECK_STR(line, "heap small boot-set callers=2 count=5 bytes=1439");
+    char tiny[16];
+    CHECK_INT(heap_snapshot_small_line(tiny, sizeof(tiny), "boot-set", &s, 1000), 0);
+}
+
 int main(void)
 {
     test_blocks_are_summed_by_caller();
@@ -90,5 +108,6 @@ int main(void)
     test_the_diff_lists_what_grew_what_shrank_and_what_vanished_biggest_first();
     test_the_diff_keeps_the_biggest_when_the_output_is_short();
     test_the_lines_carry_the_figures_and_refuse_a_short_buffer();
+    test_the_small_line_sums_the_callers_the_log_leaves_out();
     return t_report("test_heap_blocks");
 }

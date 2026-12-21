@@ -72,7 +72,8 @@ typedef struct {
      * the interface while rec_ready, freed by bala_run_stop */
     bala_rec_t *rec;
 
-    /* owned by the thread while it runs, read after the join */
+    /* the worst case of each loop phase over the run (bala_loopstat_format); owned by the thread
+     * while it runs, read after bala_run_stop */
     bala_loopstat_t loop;
     uint32_t        loop_overruns;
 } bala_run_t;
@@ -82,10 +83,6 @@ typedef struct {
  * recorder. Any other -errno (-ENOMEM included) is the mutex or the thread failing. */
 #define BALA_RUN_ERR_REC (-ENOBUFS)
 int  bala_run_start(bala_run_t *r, bala_hw_t *hw, const bala_conf_t *conf);
-
-/* The worst case of each loop phase over the run, as the line bala logs at stop. Valid after
- * bala_run_stop. */
-int bala_run_loop_line(const bala_run_t *r, char *out, size_t cap);
 
 /* Asks for another gyro calibration after snap.calib_failed. */
 void bala_run_calib_retry(bala_run_t *r);

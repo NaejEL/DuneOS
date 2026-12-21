@@ -13,7 +13,7 @@ exits with the motors at zero.
 Pick **bala** in the launcher, or run `bala` from the shell. The motors are **disabled** on
 every launch. The first seconds are a calibration of the gyro: keep the robot still. The screen says
 `calibrating: keep still`. If the robot moved, `bala` stays open, says `gyro not still`
-(the same line goes to `klog`) and measures again when you press a key, once the robot is set down.
+(the same line goes to `klog`) and measures again when you press a key (BACK still leaves), once the robot is set down.
 
 `bala probe` never drives: it prints whether the sensor and the base answer
 (`imu: who=0x71 ok`, `base: ok`). `bala probe --watch <seconds>` prints one line every

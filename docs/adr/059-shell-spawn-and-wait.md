@@ -107,9 +107,9 @@ An app launched through `duneos_supervisor_launch` with no child record (an init
 used to have its stdout dropped by `child_stdout_route`, so `bala --remote` run in the background
 never showed its address. Its stdout and stderr now become klog records, one per line, tagged with the
 app name (`duneos/app_logline.h`): CR and LF end a line, an empty line makes none, a line past 120
-bytes is cut and marked, a partial line is flushed at the reap. The assembler is a 124-byte internal
+bytes is cut and marked, a partial line is flushed at the reap. The assembler is a 126-byte internal
 block made by the app's first write and freed at the reap: a silent app costs nothing, a chatty one
-124 B while it runs. The ring is small, so a chatty app pushes older lines out; redirection of a
+126 B while it runs. The ring is small, so a chatty app pushes older lines out; redirection of a
 background app to a file is not offered (a tmpfs chunk is 2048 B on the M5 Core). A foreground child
 and a `&` job keep the routing above.
 

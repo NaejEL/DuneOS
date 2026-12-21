@@ -45,4 +45,9 @@ size_t heap_snapshot_diff(const heap_snapshot_t *base, const heap_snapshot_t *no
  * "heap delta <label> caller=0x<C> parent=0x<P> dcount=<+n> dbytes=<+b>"; the length written, or 0
  * when it does not fit. */
 size_t heap_snapshot_row_line(char *out, size_t cap, const char *label, const heap_caller_t *r);
+
+/* "heap small <label> callers=<n> count=<c> bytes=<b>": what the rows under `min_bytes` and the
+ * overflow row hold in all, the callers a log that lists only the big ones leaves out. */
+size_t heap_snapshot_small_line(char *out, size_t cap, const char *label, const heap_snapshot_t *s,
+                                uint32_t min_bytes);
 size_t heap_delta_line(char *out, size_t cap, const char *label, const heap_delta_t *d);

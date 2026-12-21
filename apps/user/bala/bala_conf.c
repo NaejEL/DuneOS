@@ -67,11 +67,11 @@ static bool set_sign(const char *val, int8_t *out)
     return true;
 }
 
-static bool set_axis(const char *val, int8_t *out)
+static bool set_flag(const char *val, int8_t *out)
 {
-    int8_t a;
-    if (!bala_frame_parse_axis(val, &a)) return false;
-    *out = a;
+    int m;
+    if (!parse_milli(val, &m) || (m != 0 && m != 1000)) return false;
+    *out = m != 0;
     return true;
 }
 
@@ -94,13 +94,23 @@ static const struct {
     { "led_brightness", 100, 1,     1, offsetof(bala_conf_t, led_brightness) },
 };
 
-static bool set_flag(const char *val, bool *out)
-{
-    int m;
-    if (!parse_milli(val, &m) || (m != 0 && m != 1000)) return false;
-    *out = m != 0;
-    return true;
-}
+/* The keys that are one byte: an axis, a sign or a 0/1 flag (a bool is one byte). */
+enum { K_AXIS, K_SIGN, K_FLAG };
+static const struct {
+    const char *key;
+    uint8_t     kind;
+    uint8_t     off;
+} s_byte_keys[] = {
+    { "fwd",        K_AXIS, offsetof(bala_conf_t, frame.fwd) },
+    { "up",         K_AXIS, offsetof(bala_conf_t, frame.up) },
+    { "gyro_sign",  K_SIGN, offsetof(bala_conf_t, frame.gyro_sign) },
+    { "yaw_sign",   K_SIGN, offsetof(bala_conf_t, frame.yaw_sign) },
+    { "motor_sign", K_SIGN, offsetof(bala_conf_t, frame.motor_sign) },
+    { "swap",       K_FLAG, offsetof(bala_conf_t, frame.swap) },
+    { "learn_trim", K_FLAG, offsetof(bala_conf_t, learn_trim) },
+    { "remote",     K_FLAG, offsetof(bala_conf_t, remote) },
+    { "leds",       K_FLAG, offsetof(bala_conf_t, leds) },
+};
 
 /* 1: applied, 0: unknown key, -1: known key, bad value. */
 static int apply(bala_conf_t *c, const char *key, const char *val)
@@ -114,33 +124,20 @@ static int apply(bala_conf_t *c, const char *key, const char *val)
         *(int *)((char *)c + s_int_keys[i].off) = m;
         return 1;
     }
-    bool f;
-    if (!strcmp(key, "fwd")) {
-        return set_axis(val, &c->frame.fwd) ? 1 : -1;
-    } else if (!strcmp(key, "up")) {
-        return set_axis(val, &c->frame.up) ? 1 : -1;
-    } else if (!strcmp(key, "gyro_sign")) {
-        return set_sign(val, &c->frame.gyro_sign) ? 1 : -1;
-    } else if (!strcmp(key, "yaw_sign")) {
-        return set_sign(val, &c->frame.yaw_sign) ? 1 : -1;
-    } else if (!strcmp(key, "motor_sign")) {
-        return set_sign(val, &c->frame.motor_sign) ? 1 : -1;
-    } else if (!strcmp(key, "swap")) {
-        if (!set_flag(val, &f)) return -1;
-        c->frame.swap = f;
-    } else if (!strcmp(key, "est")) {
-        if (!strcmp(val, "kalman")) c->est = BALA_EST_KALMAN;
-        else if (!strcmp(val, "comp")) c->est = BALA_EST_COMP;
-        else return -1;
-    } else if (!strcmp(key, "learn_trim")) {
-        return set_flag(val, &c->learn_trim) ? 1 : -1;
-    } else if (!strcmp(key, "remote")) {
-        return set_flag(val, &c->remote) ? 1 : -1;
-    } else if (!strcmp(key, "leds")) {
-        return set_flag(val, &c->leds) ? 1 : -1;
-    } else {
-        return 0;
+    for (size_t i = 0; i < sizeof(s_byte_keys) / sizeof(s_byte_keys[0]); i++) {
+        if (strcmp(key, s_byte_keys[i].key) != 0) continue;
+        int8_t v;
+        uint8_t kind = s_byte_keys[i].kind;
+        bool ok = kind == K_AXIS ? bala_frame_parse_axis(val, &v)
+                  : kind == K_SIGN ? set_sign(val, &v) : set_flag(val, &v);
+        if (!ok) return -1;
+        *((int8_t *)c + s_byte_keys[i].off) = v;
+        return 1;
     }
+    if (strcmp(key, "est") != 0) return 0;
+    if (!strcmp(val, "kalman")) c->est = BALA_EST_KALMAN;
+    else if (!strcmp(val, "comp")) c->est = BALA_EST_COMP;
+    else return -1;
     return 1;
 }
 

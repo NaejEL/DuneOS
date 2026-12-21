@@ -10,7 +10,7 @@ change ([release process](docs/dev/release.md)).
 ### Added
 
 - Kernel ABI 17, additive: `duneos_supervisor_thread_place_get`; `ps` shows the effective priority and core of an app's placed thread. An app built for ABI 16 still loads. `DUNEOS_VERSION_STRING` is 0.17.0.
-- `bala` logs the worst case of each control-loop phase at stop (`bala: loop max wake=... mu=... imu=... base=... write=... overruns=...`) and asks the kernel for priority 20 on the second core of a dual-core chip; `pthread_attr_t.schedparam.sched_priority` is honoured by `pthread_create`, bounded below the WiFi task, with `DUNEOS_SCHED_CORE(n)` as a non-portable core hint (no new export, ABI stays 16).
+- `bala` logs the worst case of each control-loop phase at stop (`bala: loop max wake=... mu=... imu=... base=... write=... overruns=...`) and asks the kernel for priority 20 on the second core of a dual-core chip; `pthread_attr_t.schedparam.sched_priority` is honoured by `pthread_create`, bounded below the WiFi task, with `DUNEOS_SCHED_CORE(n)` as a non-portable core hint (the attribute needs no export of its own; the export of ABI 17 is the read-back that `ps` uses).
 - A background app's stdout and stderr (an init service, `run -b`) are klog records, one per line tagged with the app's name, cut at 120 bytes; `klog` shows `bala --remote`'s address.
 - `dbt ram-ledger itemize`, `dbt shell` through an explicit USB-UART bridge port or `--usb <path>` (with the EN pulse), a wrong-board refusal in `dbt flash kernel` and `dbt system flash`, and a download-mode step and bounded wait in `tools/netref/netref.py`.
 - The calibration build lists live heap blocks by allocating caller and diffs them against the boot (`heap delta reap:<app>`).
@@ -19,6 +19,7 @@ change ([release process](docs/dev/release.md)).
 ### Fixed
 
 - A background app's stderr (fd 2) reaches klog with its stdout.
+- `bala` no longer exits with code 5 when the gyro calibration is refused: the screen says `calibrating: keep still`, a refusal leaves `bala: gyro not still (p2p > 30 mrad/s), set it down and retry` on screen and in `klog`, and a key measures again (BACK still leaves).
 - `dlog`'s flash fallback flushes the count of held-back lines when the app closes it.
 - `dbt ram-ledger itemize` takes the two linker maps (`--stock-map`, `--map`), the board's `ram_budget.yaml` (`--budget`) and a region label (`--label`), prints each row as measured, computed or map, derives `heap_overhead` as region sizes minus free minus the probe's listed blocks and `iram_displaced_dram` from the D/IRAM boundary of the two maps; the task control block is 232 B.
 - The radio release runs in its own kernel task, so a stop of `wifi_daemon` after `iw disconnect` reaches its safe point inside `DUNEOS_STOP_GRACE_MS`.
@@ -30,8 +31,8 @@ change ([release process](docs/dev/release.md)).
 ### Changed
 
 - Static `.dram0.data` + `.dram0.bss` + `.noinit` against the parent main (`456cebb6`), from the linker maps of the same build: m5stack-core 52712 -> 52720 B (+8), m5stack-cardputer 60432 -> 60432 B (0), lilygo-t-embed-cc1101 68016 -> 68016 B (0), guition-jc4880p443c 56236 -> 56244 B (+8: the kernel statics of the thread placement and the line router), kincony-A16 51404 -> 51404 B (0). The default build carries no heap-block tracing; the calibration build adds about 16.8 KB of `.bss` (300 records of about 56 B).
-- Heap while active: the radio-release task costs a 4 KiB stack for the 1 s of a teardown and is freed after; ESP-IDF's thread configuration is about 32 B per placing task (a task that asks for a priority or core, freed with the task); a background app's line buffer is 128 B for as long as it runs; bala's loop record is 20 B in its own heap; dlog's limiter is 8 B of the app's `.bss` and is idle on an SD card.
-- `bala` in the `m5stack-core-default` "NET bala remote" scenario needs 68800 of the 68832 B of the exec pool: 32 B of headroom (it was 444 B before this change; the loop timing, dlog's limiter and the thread placement account for the rest).
+- Heap while active: the radio-release task costs a 4 KiB stack for the 1 s of a teardown and is freed after; ESP-IDF's thread configuration is about 32 B per placing task (a task that asks for a priority or core, freed with the task); a background app's line buffer is 126 B for as long as it runs; bala's loop record is 20 B in its own heap; dlog's limiter is 8 B of the app's `.bss` and is idle on an SD card.
+- `bala` in the `m5stack-core-default` "NET bala remote" scenario needs 68736 of the 68832 B of the exec pool: 96 B of headroom (it was 444 B before this change; the loop timing, dlog's limiter, the thread placement and the calibration retry account for the rest).
 - The M5Stack Core starts WiFi from 42496 B of free internal RAM (`wifi_min_free_internal`, its measured first bring-up plus 8 KiB) instead of the 56320 B default.
 - The M5Stack Core's network memory ledger gains an itemised idle, the reclaim levers and a WiFi floor; the klog ring now lives in RTC SLOW memory on the plain ESP32 too, and a probe build can dump one klog line per heap region.
 - The README lists every board that has a profile and marks the two the web flasher offers; the tagline now names ESP32-S3, ESP32 and ESP32-P4.

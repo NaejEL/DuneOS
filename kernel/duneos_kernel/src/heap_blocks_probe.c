@@ -50,6 +50,8 @@ void duneos_heap_blocks_log(const char *label, bool baseline)
         if (snap->row[i].bytes >= CALLER_LOG_MIN_BYTES &&
             heap_snapshot_row_line(line, sizeof(line), label, &snap->row[i]))
             klog_i(TAG, "%s", line);
+    if (heap_snapshot_small_line(line, sizeof(line), label, snap, CALLER_LOG_MIN_BYTES))
+        klog_i(TAG, "%s", line);
     if (baseline || !s_have_base) return;
 
     heap_delta_t d[DELTAS_LOGGED];

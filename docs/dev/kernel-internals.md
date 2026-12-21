@@ -180,8 +180,8 @@ the placement rule, `attr.schedparam.sched_priority`. The value is a request, re
 priority (0 keeps the default of 5) and `DUNEOS_SCHED_CORE(n)` OR-ed in pins the thread to core
 `n`. The kernel lowers the priority to a ceiling two below `osal_max_priority()`, so an app thread
 is never at or above the WiFi task, and drops a core request on a chip with one core or when `n` is
-out of range. The effective priority and core are logged once, at the thread's creation, as
-`'<app>' thread: priority <p>, core <c>`; `ps` lists slots, not threads. The request goes through the
+out of range. The effective priority and core are read back with `duneos_supervisor_thread_place_get` and shown by
+`ps` in its THREAD column (`-` for an app with no placed thread). The request goes through the
 OSAL (`osal_thread_place_next`, one `pthread_create` of the calling task); a backend with no such
 control accepts it and does nothing. An app sets the field directly on its own `pthread_attr_t`
 (`apps/user/bala/bala_run.c`); its offset is in `tools/dbt/libc_layout.json`, so a change of either
@@ -193,7 +193,7 @@ An app started with no parent to read it (an init service or `run -b`) has its s
 written to the kernel log: `child_stdout_route` finds no relay and feeds the app's slot to a line
 assembler (`duneos/app_logline.h`, host-tested). One record per line, tagged with the app's name;
 CR and LF end a line, an empty line makes no record, a line over 120 bytes is cut and marked `...`,
-a partial line at exit is flushed as one record. The assembler is a 124-byte block taken on the
+a partial line at exit is flushed as one record. The assembler is a 126-byte block taken on the
 first write and returned at the reap, so an app that prints nothing costs nothing. A foreground
 child and a `&` job keep their own routing.
 

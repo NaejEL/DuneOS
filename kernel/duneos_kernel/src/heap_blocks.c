@@ -79,6 +79,21 @@ size_t heap_snapshot_row_line(char *out, size_t cap, const char *label, const he
     return n > 0 && (size_t)n < cap ? (size_t)n : 0;
 }
 
+size_t heap_snapshot_small_line(char *out, size_t cap, const char *label, const heap_snapshot_t *s,
+                                uint32_t min_bytes)
+{
+    uint32_t callers = 0, count = s->other_count, bytes = s->other_bytes;
+    for (size_t i = 0; i < s->n; i++) {
+        if (s->row[i].bytes >= min_bytes) continue;
+        callers++;
+        count += s->row[i].count;
+        bytes += s->row[i].bytes;
+    }
+    int n = snprintf(out, cap, "heap small %s callers=%u count=%u bytes=%u", label, (unsigned)callers,
+                     (unsigned)count, (unsigned)bytes);
+    return n > 0 && (size_t)n < cap ? (size_t)n : 0;
+}
+
 size_t heap_delta_line(char *out, size_t cap, const char *label, const heap_delta_t *d)
 {
     int n = snprintf(out, cap, "heap delta %s caller=0x%x parent=0x%x dcount=%+d dbytes=%+d", label,

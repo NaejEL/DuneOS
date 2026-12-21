@@ -23,4 +23,5 @@ void duneos_heap_regions_log(const char *label)
             klog_i("duneos/heap", "%s", line);
     }
     if (strcmp(label, "kernel-ready") == 0) duneos_heap_blocks_log(label, true);
+    else if (strcmp(label, "boot-set") == 0) duneos_heap_blocks_log(label, false);
 }

@@ -41,7 +41,10 @@ captured pool is carved inside it), the executable pool (64 KiB before it moved 
 stacks, FreeRTOS and ESP-IDF statics, the IRAM that displaces DRAM on this chip, and the heap's own
 overhead. A calibration build (`flash kernel --build-only --net-tune probe`) also logs one line per heap
 region at kernel-ready and once the boot set is up (`heap <label> region <n> start= size= free= largest=
-caps=`), which is how the rows are filled; a shipped image carries neither the lines nor the code.
+caps=`), which is how the rows are filled, each snapshot followed by its live heap blocks (`heap blocks <label> caller=
+... bytes=`, the callers holding 1000 B or more) and one `heap small <label> callers= count= bytes=` line for the rest.
+`dbt ram-ledger itemize` reads the last snapshot that has both, `boot-set`, and prints the small callers apart from the
+allocator overhead; a shipped image carries neither the lines nor the code.
 
 On this board the klog ring is kept in RTC SLOW memory, as on the ESP32-S3: 7680 B there instead of 16 KiB of
 DRAM, and it survives a warm reset. WiFi needs about 36 KB of free internal RAM at its first bring-up
