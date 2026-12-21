@@ -281,4 +281,5 @@ test_netmem_bringup
 test_bala_rec
 test_bala_screen
 test_thread_place
-test_livepipe
+test_tail_follow
+test_i2c_recover

@@ -181,9 +181,14 @@ void bala_recw_service(bala_recw_t *w)
     if (w->state != BALA_REC_ON) return;
     unsigned limit = (unsigned)w->conf->rec_chunk;
     bala_rec_sample_t s;
-    w->len = 0;
-    while (w->len + BALA_REC_ROW_MAX <= limit && bala_ring_pop(w->ring, &s)) row(w, &s);
-    if (!flush(w)) return;
+    /* A tick that finds more than a quarter of the ring waiting writes another chunk, up to
+     * BALA_REC_CHUNKS_MAX: the interface may turn slower than the control rate fills one chunk. */
+    for (unsigned k = 0; k < BALA_REC_CHUNKS_MAX; k++) {
+        w->len = 0;
+        while (w->len + BALA_REC_ROW_MAX <= limit && bala_ring_pop(w->ring, &s)) row(w, &s);
+        if (!flush(w)) return;
+        if ((__atomic_load_n(&w->ring->head, __ATOMIC_ACQUIRE) - w->ring->tail) * 4u < w->ring->cap) break;
+    }
     if (w->part_bytes < (unsigned)w->conf->rec_split_kb * 1024u) return;
     end_part(w, false);
     if (w->state != BALA_REC_ON) return;
@@ -199,4 +204,10 @@ void bala_recw_close(bala_recw_t *w)
     while (bala_ring_pop(w->ring, &s)) row(w, &s);
     end_part(w, true);
     if (w->state == BALA_REC_ON) w->state = BALA_REC_CLOSED;
+}
+
+size_t bala_live_cut(const char *p, size_t n)
+{
+    const char *nl = memchr(p, '\n', n);
+    return nl ? (size_t)(nl + 1 - p) : n;
 }

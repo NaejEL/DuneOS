@@ -97,9 +97,8 @@ static void test_reports_both_ok(void)
 {
     fake_t f = healthy();
     bala_hw_ops_t o = ops(&f);
-    bala_frame_t fr = bala_frame_default();
     char *argv[] = { "bala", "probe" };
-    CHECK_INT(bala_cli_probe(&o, &fr, 2, argv, out, &f), 0);
+    CHECK_INT(bala_cli_probe(&o, 2, argv, out, &f), 0);
     CHECK(has_line(&f, "imu: who=0x71 ok"));
     CHECK(has_line(&f, "base: ok"));
     CHECK(f.motor_writes >= 1);
@@ -113,31 +112,12 @@ static void test_reports_missing_parts(void)
     f.who = 0x00;
     f.base_rc = -EIO;
     bala_hw_ops_t o = ops(&f);
-    bala_frame_t fr = bala_frame_default();
     char *argv[] = { "bala", "probe" };
-    CHECK_INT(bala_cli_probe(&o, &fr, 2, argv, out, &f), 1);
+    CHECK_INT(bala_cli_probe(&o, 2, argv, out, &f), 1);
     CHECK(has_line(&f, "imu: who=0x00 missing"));
     CHECK(has_line(&f, "base: missing"));
     CHECK(f.motor_writes >= 1);
     CHECK_INT(f.nonzero_writes, 0);
-}
-
-static void test_watch_prints_one_line_per_100ms(void)
-{
-    fake_t f = healthy();
-    bala_hw_ops_t o = ops(&f);
-    bala_frame_t fr = bala_frame_default();
-    char *argv[] = { "bala", "probe", "--watch", "2" };
-    CHECK_INT(bala_cli_probe(&o, &fr, 4, argv, out, &f), 0);
-    int watch_lines = 0;
-    for (int i = 0; i < f.nlines; i++)
-        if (!strncmp(f.lines[i], "a=", 2)) watch_lines++;
-    CHECK_INT(watch_lines, 20);
-    CHECK_INT(f.slept_ms, 2000);
-    CHECK(strstr(f.lines[f.nlines - 1], "e0=-60 e1=60") != NULL);
-    CHECK(strstr(f.lines[f.nlines - 1], "tilt=") != NULL && strstr(f.lines[f.nlines - 1], "hdg=") != NULL);
-    CHECK_INT(f.nonzero_writes, 0);
-    CHECK(f.motor_writes >= 1);
 }
 
 static void test_timing_reports_mean_and_max(void)
@@ -145,9 +125,8 @@ static void test_timing_reports_mean_and_max(void)
     fake_t f = healthy();
     f.step_us = 500;
     bala_hw_ops_t o = ops(&f);
-    bala_frame_t fr = bala_frame_default();
     char *argv[] = { "bala", "probe", "--timing", "10" };
-    CHECK_INT(bala_cli_probe(&o, &fr, 4, argv, out, &f), 0);
+    CHECK_INT(bala_cli_probe(&o, 4, argv, out, &f), 0);
     CHECK(has_line(&f, "cycle_us mean=500 max=500"));
     CHECK_INT(f.imu_reads, 10);
     CHECK_INT(f.nonzero_writes, 0);
@@ -156,35 +135,23 @@ static void test_timing_reports_mean_and_max(void)
 static void test_bad_arguments_still_zero_the_motors(void)
 {
     static char *bad[][5] = {
-        { "bala", "probe", "--watch" },
-        { "bala", "probe", "--watch", "0" },
-        { "bala", "probe", "--watch", "x" },
+        { "bala", "probe", "--timing" },
+        { "bala", "probe", "--timing", "0" },
+        { "bala", "probe", "--timing", "x" },
         { "bala", "probe", "--timing", "-3" },
         { "bala", "probe", "--enable" },
-        { "bala", "probe", "--watch", "100000" },
+        { "bala", "probe", "--watch", "2" },
+        { "bala", "probe", "--timing", "100000" },
     };
-    static const int argcs[] = { 3, 4, 4, 4, 3, 4 };
-    for (int i = 0; i < 6; i++) {
+    static const int argcs[] = { 3, 4, 4, 4, 3, 4, 4 };
+    for (int i = 0; i < 7; i++) {
         fake_t f = healthy();
         bala_hw_ops_t o = ops(&f);
-        bala_frame_t fr = bala_frame_default();
-        CHECK_INT(bala_cli_probe(&o, &fr, argcs[i], bad[i], out, &f), 2);
+            CHECK_INT(bala_cli_probe(&o, argcs[i], bad[i], out, &f), 2);
         CHECK(has_line(&f, "usage:"));
         CHECK(f.motor_writes >= 1);
         CHECK_INT(f.nonzero_writes, 0);
     }
-}
-
-static void test_imu_error_during_watch(void)
-{
-    fake_t f = healthy();
-    f.imu_rc = -EIO;
-    bala_hw_ops_t o = ops(&f);
-    bala_frame_t fr = bala_frame_default();
-    char *argv[] = { "bala", "probe", "--watch", "1" };
-    CHECK_INT(bala_cli_probe(&o, &fr, 4, argv, out, &f), 0);
-    CHECK(strstr(f.lines[f.nlines - 1], "imu=err") != NULL);
-    CHECK_INT(f.nonzero_writes, 0);
 }
 
 static void test_remote_args(void)
@@ -287,15 +254,10 @@ int imu_calibrate_gyro_stoppable(imu_t *d, unsigned n, unsigned period_us, float
     return 0;
 }
 
-int imu_open(imu_t *d, const imu_config_t *cfg)
+int imu_init_bus(imu_t *d, int fd, const imu_config_t *cfg)
 {
-    (void)d; (void)cfg;
+    (void)d; (void)fd; (void)cfg;
     return 0;
-}
-
-void imu_close(imu_t *d)
-{
-    (void)d;
 }
 
 int m5bala_probe(int fd)
@@ -326,6 +288,12 @@ int m5bala_read_counts(int fd, int *e0, int *e1)
     (void)fd;
     *e0 = *e1 = 0;
     return 0;
+}
+
+int m5bala_boost_keep_on(int fd, bool on)
+{
+    (void)fd; (void)on;
+    return 1;
 }
 
 int m5bala_stop(int fd)
@@ -649,10 +617,8 @@ int main(void)
     test_is_probe();
     test_reports_both_ok();
     test_reports_missing_parts();
-    test_watch_prints_one_line_per_100ms();
     test_timing_reports_mean_and_max();
     test_bad_arguments_still_zero_the_motors();
-    test_imu_error_during_watch();
     test_remote_args();
     test_motors_off_flag();
     test_remote_args_refuse_everything_else();

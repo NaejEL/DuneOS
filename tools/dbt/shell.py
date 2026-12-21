@@ -290,27 +290,6 @@ class Session:
                 self.seams.sleep(INTERRUPT_SETTLE_S)
                 return RunResult(clean_output(text), None, "timeout")
 
-    def stream(self, command: str, on_line, stop) -> None:
-        """Types one long-running command and hands each complete output line to `on_line` until
-        `stop()` is true, then interrupts it (Ctrl-C) and waits for the prompt: the shell stays usable."""
-        problem = check_command(command)
-        if problem:
-            raise ShellError(f"ERROR: {problem}")
-        self.wait_prompt()
-        self._reset_input()
-        self._write(command.encode() + b"\r\n")
-        raw = b""
-        try:
-            while not stop():
-                raw += self._pump()
-                while b"\n" in raw:
-                    line, raw = raw.split(b"\n", 1)
-                    on_line(_normalise(line).strip("\n"))
-        finally:
-            self._write(b"\x03")
-            self.seams.sleep(INTERRUPT_SETTLE_S)
-            self.wait_prompt()
-
     def reboot(self, budget: float = DEFAULT_REBOOT_S) -> None:
         """Type `reboot`, follow the board through its re-enumeration, wait for
         the prompt of the new boot."""

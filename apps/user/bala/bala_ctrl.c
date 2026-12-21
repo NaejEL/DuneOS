@@ -41,6 +41,7 @@ bala_ctrl_cfg_t bala_ctrl_cfg_default(void)
         .osc_step = BALA_OSC_STEP,
         .osc_growth = BALA_OSC_GROWTH,
         .osc_swings = BALA_OSC_SWINGS,
+        .osc_half_s = BALA_OSC_HALF_S,
         .gain_min = BALA_GAIN_MIN,
         .ramp_s = BALA_RAMP_S,
         .hot_s = BALA_HOT_S,
@@ -112,13 +113,16 @@ void bala_ctrl_init(bala_ctrl_t *c, const bala_ctrl_cfg_t *cfg)
     c->mode = BALA_CALIB;
 }
 
-/* A balancing robot whose swings grow from one half-swing to the next is over-driven: three
- * growing swings in a row, or a fall at the end of a growing one, lower the gain one step. */
+/* A balancing robot whose swings grow from one half-swing to the next is over-driven. Only a swing of the
+ * loop's own band counts (at most osc_half long): a kick, a speed step or a push on the remote
+ * is a slow swing of its own, and the ring-down after it is smaller. osc_swings such swings in a row lower the
+ * gain one step; a fall at the end of one lowers it too. */
 static void osc_reset(bala_ctrl_t *c)
 {
     c->osc_peak = c->osc_last = 0.0f;
     c->osc_sign = 0;
     c->osc_grow = 0;
+    c->osc_t = 0.0f;
 }
 
 static void osc_lower(bala_ctrl_t *c)
@@ -128,16 +132,20 @@ static void osc_lower(bala_ctrl_t *c)
     c->osc_grow = 0;
 }
 
-static void osc_step(bala_ctrl_t *c, float err)
+static void osc_step(bala_ctrl_t *c, float err, float dt)
 {
     int sign = err > 0.0f ? 1 : -1;
     float a = fabsf(err);
     if (c->osc_sign == 0) c->osc_sign = sign;
+    c->osc_t += dt;
     if (sign != c->osc_sign) {
-        if (c->osc_peak > c->cfg.osc_min && c->osc_peak > c->osc_last * c->cfg.osc_growth) c->osc_grow++;
+        bool grew = c->osc_t <= c->cfg.osc_half_s && c->osc_peak > c->cfg.osc_min &&
+                    c->osc_peak > c->osc_last * c->cfg.osc_growth;
+        if (grew) c->osc_grow++;
         else c->osc_grow = 0;
         c->osc_last = c->osc_peak;
         c->osc_peak = 0.0f;
+        c->osc_t = 0.0f;
         c->osc_sign = sign;
         if (c->osc_grow >= c->cfg.osc_swings) osc_lower(c);
     }
@@ -225,7 +233,7 @@ static void drive(bala_ctrl_t *c, const bala_ctrl_in_t *in, bala_ctrl_out_t *out
     float ref[BALA_NX] = { c->p_ref, v_ref, trim, 0.0f, c->u_ff };
     float k[BALA_NX];
     for (int i = 0; i < BALA_NX; i++) k[i] = cfg->K[i] * c->gain;
-    osc_step(c, lean - trim);
+    osc_step(c, lean - trim, in->dt);
     float u_raw = c->u_ff + ctl_sfb(k, z, ref, BALA_NX);
     bool sat = fabsf(u_raw) >= 1.0f;
     float gain = ctl_slew_step(&c->ramp, 1.0f, dt);
@@ -249,9 +257,10 @@ static void drive(bala_ctrl_t *c, const bala_ctrl_in_t *in, bala_ctrl_out_t *out
     bool hot = sat || fabsf(c->est.v) > cfg->runaway_frac * vmax;
     c->hot_t = hot ? c->hot_t + dt : 0.0f;
 
+    c->still_t = fabsf(c->est.rate) < cfg->arm_rate ? c->still_t + dt : 0.0f;
     bool learn_ok = cfg->learn_trim && !sat && !trick_on && !c->moving &&
                     fabsf(in->speed) < SPEED_EPS && fabsf(in->turn) < SPEED_EPS &&
-                    fabsf(lean) < cfg->trim_freeze && gain >= 1.0f;
+                    (fabsf(lean - trim) < cfg->trim_freeze || c->still_t >= cfg->arm_s) && gain >= 1.0f;
     if (learn_ok) {
         float rate = ctl_clampf(-TRIM_KP_RAD * (c->est.x - c->p_ref), -cfg->trim_rate, cfg->trim_rate);
         c->trim_learned = ctl_clampf(c->trim_learned + rate * dt, -cfg->trim_max, cfg->trim_max);

@@ -39,6 +39,18 @@ int smbus_read_i2c_block(int fd, uint8_t addr, uint8_t command, uint8_t *buf, ui
     return len;
 }
 
+int smbus_read_byte_data(int fd, uint8_t addr, uint8_t command)
+{
+    (void)fd; (void)addr; (void)command;
+    return -ENOTSUP;
+}
+
+int smbus_write_byte_data(int fd, uint8_t addr, uint8_t command, uint8_t value)
+{
+    (void)fd; (void)addr; (void)command; (void)value;
+    return -ENOTSUP;
+}
+
 static void log_line(const char *line)
 {
     if (s_nlogs < 4) strncpy(s_logs[s_nlogs++], line, sizeof(s_logs[0]) - 1);

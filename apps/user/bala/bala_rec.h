@@ -23,6 +23,7 @@
 #include "bala_log.h"
 
 #define BALA_REC_LIVE_PIECE 512
+#define BALA_REC_CHUNKS_MAX 4   /* chunks one service call writes when the ring is filling */
 
 typedef struct {
     void *ctx;
@@ -58,9 +59,14 @@ void bala_recw_init(bala_recw_t *w, const bala_rec_io_t *io, const bala_conf_t *
                     const char *build, bala_ring_t *ring, char *buf);
 /* At launch: checks the card, makes the directory, opens part 0 and writes its header. */
 void bala_recw_open(bala_recw_t *w);
-/* Formats and writes up to conf->rec_chunk bytes of rows; splits when the part is full. The one
+/* Formats and writes up to conf->rec_chunk bytes of rows per write, and up to BALA_REC_CHUNKS_MAX
+ * writes while more than a quarter of the ring is waiting; splits when the part is full. The one
  * exception to the chunk bound is a part's header, written whole (at most the buffer) in the tick
  * that opens the part, with the previous part's footer before it. */
 void bala_recw_service(bala_recw_t *w);
 /* Every exit path: the rows still in the ring, the footer, the close. */
 void bala_recw_close(bala_recw_t *w);
+
+/* The live file starts over when the next piece would pass its cap; the new file begins on a row.
+ * The bytes of `p` to drop to get there: through the first newline, or all of them. */
+size_t bala_live_cut(const char *p, size_t n);

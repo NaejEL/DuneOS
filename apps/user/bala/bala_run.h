@@ -72,6 +72,8 @@ typedef struct {
     bala_ring_t ring;
 
     uint32_t wr_ms;               /* the last write to the base; the thread's only */
+    uint32_t ip_ms;               /* the last keep-on check of the power chip; the thread's only */
+    bool     ip_restore;          /* the thread set the keep-on bit, and puts it back at its end */
 } bala_run_t;
 
 /* Starts the thread. 0 or -errno. BALA_RUN_ERR_REC when the recording's ring cannot be
@@ -88,7 +90,6 @@ void bala_run_free(bala_run_t *r);
 void bala_run_snapshot(bala_run_t *r, bala_run_snap_t *out);
 void bala_run_set_enabled(bala_run_t *r, bool on);
 void bala_run_post(bala_run_t *r, bala_src_t src, float speed, float turn);
-void bala_run_trick(bala_run_t *r, bala_trick_id_t id);
 /* A trick requested by `src`: it is aborted when that source goes silent. */
 void bala_run_trick_src(bala_run_t *r, bala_src_t src, bala_trick_id_t id);
 void bala_run_trim_step(bala_run_t *r, int steps);

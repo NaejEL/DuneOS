@@ -108,7 +108,6 @@ static uint32_t dev_node_perm(const char *node)
 #endif
     if (named(node, len, "null") || named(node, len, "zero") ||
         named(node, len, "klog") || named(node, len, "shellpipe") ||
-        named(node, len, "livepipe") ||
         named(node, len, "logic0"))        return 0;
     /* Fail-closed: a node added without a row would otherwise be open to
      * every app, silently (PERM-03). */

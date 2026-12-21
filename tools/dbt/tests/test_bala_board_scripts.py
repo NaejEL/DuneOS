@@ -60,9 +60,9 @@ def _segment_violation(command: str) -> str | None:
     rest = words[words.index("bala") + 1:]
     if rest and rest[0] == "probe":
         return None
-    if "--motors-off" not in rest:
-        return "runs bala without --motors-off: it enables the motors at launch"
-    rest = [w for w in rest if w != "--motors-off"]
+    if rest[:1] != ["--motors-off"]:
+        return "runs bala without --motors-off as its first argument: it enables the motors at launch"
+    rest = rest[1:]
     if rest in ([], ["--remote"]):
         return None
     if len(rest) == 3 and rest[:2] == ["--remote", "--port"] and rest[2].isdigit():
@@ -83,8 +83,8 @@ def violation(command: str) -> str | None:
 
 
 @pytest.mark.parametrize("command", [
-    "bala --motors-off", "bala probe", "bala probe --watch 5", "run -b bala --motors-off", "run -b bala probe --timing 100",
-    "stop bala", "kill bala", "ps", "run -b bala --motors-off --remote", "bala --remote --motors-off --port 8080", "bala_leds demo", "run bala_leds demo --hold 200", "run bala_leds watch 60",
+    "bala --motors-off", "bala probe", "run -b bala --motors-off", "run -b bala probe --timing 100",
+    "stop bala", "kill bala", "ps", "run -b bala --motors-off --remote", "bala --motors-off --remote --port 8080", "bala_leds demo", "run bala_leds demo --hold 200", "run bala_leds watch 60",
     "run bala_leds watch 60 --off", "run bala_leds watch 5 --gauge",
     "run bala_leds demo && run bala_leds watch 5", "bala probe; ps",
 ])
@@ -93,7 +93,7 @@ def test_the_allowed_forms_pass(command):
 
 
 @pytest.mark.parametrize("command", [
-    "bala", "run -b bala", "bala --remote", "run -b bala --remote", "bala --remote --port 8080",
+    "bala", "run -b bala", "bala --remote", "bala --remote --motors-off", "bala --remote --motors-off --port 8080", "run -b bala --remote", "bala --remote --port 8080",
     "bala enable", "run -b bala enable", "bala --motors", "run bala go", "bala probe enable",
     "echo enable | bala", "bala --remote enable", "bala --remote --enable", "bala --remote --port",
     "bala --remote --port 80 --motors",

@@ -42,13 +42,13 @@ TESTS += test_wifi_policy test_iw_join test_lwipstats test_lwipstats_file test_h
 TESTS += test_osal_evgrp test_osal_utimer test_osal_misc
 
 # OSAL-05A
-TESTS += test_osal_conformance test_livepipe
+TESTS += test_osal_conformance
 
 # APP-DATA-01
 TESTS += test_share_path
 
 # PINMUX-01
-TESTS += test_pinmux test_drv_i2c_ungrouped
+TESTS += test_pinmux test_drv_i2c_ungrouped test_i2c_recover
 
 # LED-01: the strip arithmetic shared by the kernel node and the SDK, and the SDK's colour maths
 LEDSTRIP_INC := -I$(ROOT)/lib/ledstrip/include
@@ -97,7 +97,7 @@ test_led_ring_policy: test_led_ring_policy.c ledring_theme_table.gen.h $(ROOT)/l
 # BALA-01 (rules at the end of the file)
 TESTS += test_control test_m5bala test_bala_sim test_bala_ctrl test_bala_cmd test_bala_conf
 TESTS += test_bala_log test_bala_cli test_bala_ident test_bala_safe test_bala_run test_bala_led
-TESTS += test_bala_rec test_bala_screen test_thread_place
+TESTS += test_bala_rec test_bala_screen test_thread_place test_tail_follow
 TESTS += test_ui_gauge
 
 # BALA-02: the web remote (rules at the end of the file)
@@ -653,6 +653,12 @@ test_pinmux: test_pinmux.c $(KSRC)/drivers/pinmux.c $(KSRC)/drivers/pinmux.h \
              stubs_pinmux/board_config.h tassert.h
 	$(CC) $(CFLAGS) -pthread -Istubs_pinmux -I$(KINC) -I$(KSRC)/drivers test_pinmux.c $(KSRC)/drivers/pinmux.c -o $@
 
+test_i2c_recover: test_i2c_recover.c $(KSRC)/drivers/i2c_recover.c $(KSRC)/drivers/i2c_recover.h \
+                  $(KSRC)/drivers/i2c_bus.c $(KSRC)/drivers/i2c_bus.h $(KSRC)/osal_pthread.c tassert.h
+	$(CC) $(CFLAGS) -pthread -Istubs_i2c_plain -I$(KINC) -I$(KSRC)/drivers \
+	    -DDUNEOS_I2C0_SDA_PIN=21 -DDUNEOS_I2C0_SCL_PIN=22 -DDUNEOS_I2C0_FREQ_HZ=100000 \
+	    test_i2c_recover.c $(KSRC)/osal_pthread.c -o $@
+
 test_drv_i2c_ungrouped: test_drv_i2c_ungrouped.c $(KSRC)/drivers/drv_i2c.c \
                         stubs_i2c_plain/board_config.h tassert.h
 	$(CC) $(CFLAGS) -Istubs_i2c_plain -I$(KINC) -I$(KSRC)/drivers test_drv_i2c_ungrouped.c -o $@
@@ -763,6 +769,9 @@ test_spawn_actions: test_spawn_actions.c $(KSRC)/spawn_core.c $(KSRC)/fs_perm.c 
 
 test_stdout_relay: test_stdout_relay.c $(KSRC)/stdout_relay.c $(KINC)/duneos/stdout_relay.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_stdout_relay.c $(KSRC)/stdout_relay.c -o $@
+
+test_tail_follow: test_tail_follow.c $(ROOT)/apps/system/bin/tail/tail_follow.h tassert.h
+	$(CC) $(CFLAGS) test_tail_follow.c -o $@
 
 test_thread_place: test_thread_place.c $(KSRC)/thread_place.c $(KINC)/duneos/thread_place.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_thread_place.c $(KSRC)/thread_place.c -o $@
@@ -1284,10 +1293,6 @@ test_wifi_hosted: test_wifi_hosted.c $(ROOT)/arch/xtensa_esp32s3/hal/hal_wifi_ho
 
 test_osal_sem: test_osal_sem.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
 	$(CC) $(CFLAGS) -pthread -I$(KINC) test_osal_sem.c $(OSAL_SRC) -o $@
-
-# /dev/livepipe, from the shipped driver over the host OSAL backend.
-test_livepipe: test_livepipe.c $(KSRC)/drivers/drv_livepipe.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
-	$(CC) $(CFLAGS) -pthread -I$(KINC) test_livepipe.c $(OSAL_SRC) -o $@
 
 test_osal_queue: test_osal_queue.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
 	$(CC) $(CFLAGS) -pthread -I$(KINC) test_osal_queue.c $(OSAL_SRC) -o $@

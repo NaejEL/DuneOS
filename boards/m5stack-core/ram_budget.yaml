@@ -13,8 +13,8 @@ exec_overflow_max:
   source: "the loader's bound on the 8-bit heap held for exec, all overflow ranges together (EXEC_OVERFLOW_MAX, loader.c): a range is opened for one load that no IRAM-only extent serves, or for an app of 4096 B or more that would break the kept extent (wifi_daemon, 5948 B), sized to that app, and handed back with its last block, so the heap holds 0 B at idle and only what such an app takes while it runs"
   date: 2026-12-21
 exec_keep:
-  value: 47216
-  source: "CONFIG_DUNEOS_EXEC_KEEP_BYTES 47216 (board.yaml exec_keep_bytes: 47216, bspgen): the loader keeps one whole IRAM-only extent for the largest app (bala, 47208 B, rounded up to 16 B) and sends an app of 4096 B or more to an overflow range when placing it would leave the extent below this figure. On the 68832 B pool uart_shell 19496 + btn_gpio 432 + battery_daemon 1252 + bala 47208 = 68388 B fit together (444 B spare) and wifi_daemon (5948 B) is the one app that spills; a command under 4096 B (the biggest bin is 3620 B) is placed in the pool. Board run of 2026-12-21: `bala probe` loads with wifi_daemon resident and the launcher stopped"
+  value: 47504
+  source: "CONFIG_DUNEOS_EXEC_KEEP_BYTES 47504 (board.yaml exec_keep_bytes: 47504, bspgen): the loader keeps one whole IRAM-only extent for the largest app (bala, 47492 B, rounded up to 16 B) and sends an app of 4096 B or more to an overflow range when placing it would leave the extent below this figure. On the 68832 B pool uart_shell 19496 + btn_gpio 432 + battery_daemon 1252 + bala 47492 = 68672 B fit together (160 B spare) and wifi_daemon (5948 B) is the one app that spills; a command under 4096 B (the biggest bin is 3620 B) is placed in the pool. Board run of 2026-12-21: `bala probe` loads with wifi_daemon resident and the launcher stopped"
   date: 2026-12-21
 exec_pool_8bit_released:
   value: 65536
@@ -60,7 +60,7 @@ wifi_baseline:
 idle_itemized:
   status: pending_board_run
   heap_caps: "MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT (stock_boot_free: tools/netref/netref.c:27; duneos_idle_free: the `free` INTERNAL row, the same caps)"
-  stock_boot_free: { value: 279136, source: measured, date: 2026-12-21, commit: "6d6dd330", note: "retaken on the board run of 2026-12-21: tools/netref sta and ap both boot to 279136 B free, 147456 B largest (identical to 2026-12-20)" }
+  stock_boot_free: { value: 279136, source: measured, date: 2026-12-21, commit: "6d6dd330", note: "retaken on the board run of 2026-12-21: tools/netref sta and ap both boot to 279136 B free, 147504 B largest (identical to 2026-12-20)" }
   duneos_idle_free: { value: 78968, source: measured, date: 2026-12-21, commit: "6d6dd330", note: "m5stack-core-default, tests/board/net_ram_idle.yaml, three boots: 78968 B free, 47104 B largest every time (73628 B on the probe build); 61892 B on 5937e080 had the klog ring in DRAM and the old boot set" }
   consumers:
     kernel_static: { value: 16814, source: map, date: 2026-12-20, basis: "DRAM .data+.bss of libduneos_kernel.a (17154 B) minus the netmem ledger's 340 B (own row), from the NET-RAM-03 branch map (the linker map of the m5stack-core kernel built from this branch, where the klog ring is in RTC SLOW and so not in the archive); the klog ring is not in it (own row); display_buffers' s_chunk (4096 B) is in it" }

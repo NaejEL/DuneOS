@@ -58,17 +58,25 @@ Always zero the motors on every exit path of an app that drives them.
 ## Keeping the base awake
 
 The base goes to sleep after a while without traffic, and a run that sits fallen and idle wakes
-nothing. `bala` therefore writes to the base at least every `keepalive_ms` (default 500 ms, 0 is
-off) from its control thread, in every mode: idle, fallen, with the motors off, during the gyro
-calibration and during the retry waits. The write is the ordinary motor write with both PWM at the
-value the controller last asked for (0 when it is not driving), so it changes nothing the base is
-doing.
+nothing. What makes it sleep is not settled by a source this repository could reach: the cycle that
+wrote this had no network, so M5Stack's M5Bala firmware, `src/utility/Power.cpp` of the M5Stack
+Arduino library and the IP5306 datasheet were **not read**. Two hypotheses fit what was seen, and
+`bala` implements both, selected by the `keep_mode` key of `bala.conf` (bit 0 and bit 1, default 3,
+both), at the period `keepalive_ms` (default 500 ms, 0 turns both off), from the control thread, in
+every mode: idle, fallen, with the motors off, during the gyro calibration and during the retry
+waits.
 
-What makes the base sleep, and which register or traffic keeps it awake, is **not settled by a
-source available to this repository**: the M5Stack firmware, `Power.cpp` and the IP5306 datasheet
-that would name it are not in the tree, and `sdk/sensor/libip5306.c` cites only the read registers
-(`0x70`, `0x71`, `0x78`). No IP5306 register is written, because no register may be written
-without a cited source. The periodic write is the one mechanism implemented; whether it is what
-keeps the base up (against a boost keep-on on the power chip) is decided by leaving the robot idle
-on the bench for longer than the base took to fall asleep, with `keepalive_ms` at its default and
-at 0.
+| `keep_mode` bit | Action | Hypothesis |
+| --- | --- | --- |
+| 1 | The ordinary motor write to the base with both PWM at what the controller last asked for (0 when it is not driving) | The base's controller counts only writes. Source: none, the base's register map is the bench measurement in `m5bala.h` |
+| 2 | `m5bala_boost_keep_on()`: a read-modify-write of one bit of the power chip, checked by a read-back, asserted again every period and put back by the thread's last act when this run had to set it | The IP5306 switches its boost off under light load |
+
+The power chip's values are **from memory, not fetched, and not confirmed**: I2C address `0x75`,
+register `0x00` (SYS_CTL0), bit `0x02` (boost keep-on), as M5Stack's `setPowerBoostKeepOn()` is
+recalled to use them (a read-modify-write of that bit). Each constant in `sdk/motor/libm5bala.c`
+carries a `source:` comment saying so. The bench session confirms them, and which of the two
+actions the base needs: leave the robot fallen and idle for longer than the base took to fall
+asleep with `keep_mode` 1, then 2, then 3, then 0. What stays awake and what does not decides
+the key's default; the other action can then be removed. Writing the power chip is a risk (a wrong
+bit could stop charging or cut power), which is why only that bit is written, the write is read
+back, and `keep_mode = 1` or `0` leaves the chip alone.

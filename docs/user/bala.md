@@ -5,8 +5,8 @@ forward and back, turns, and does a few tricks, among them a 180 degree turn to 
 It reads the Core's inertial sensor (MPU9250) and the base's wheel encoders over I2C and
 drives the two motors at 100 Hz.
 
-It runs on the M5Stack Core with the base plugged in. Without the base the app says so and
-exits with the motors at zero.
+It runs on the M5Stack Core with the base plugged in. Without the base, or with it asleep, the
+screen says **BASE ASLEEP** and the app keeps trying (see below); the motors stay at zero.
 
 ## Starting it
 
@@ -43,9 +43,11 @@ shows when no card was found.
 
 ## The base button
 
-The M5Bala base falls asleep after a while without traffic. While `bala` runs it writes to the
-base every `keepalive_ms` (500 ms, 0 turns it off), in every mode and also with the motors off,
-so it stays awake. If the base is switched off with its button, the screen shows **BASE ASLEEP**:
+The M5Bala base falls asleep after a while without traffic. While `bala` runs it does two
+things every `keepalive_ms` (500 ms, 0 turns both off), in every mode and also with the motors
+off, so it stays awake: it writes to the base, and it asks the Core's power chip to keep its
+boost output on (put back when `bala` exits). `keep_mode` chooses: 1 the write, 2 the power
+chip, 3 both (default), 0 neither. If the base is switched off with its button, the screen shows **BASE ASLEEP**:
 press the button on the base again and the robot reaches **STAND UP** without a relaunch.
 
 ## The balance point
@@ -57,13 +59,13 @@ the robot at the angle it balances at and press **C** (next) on the main screen.
 The status line says what happened, for instance **capture refused: moving**.
 
 `bala probe` never drives: it prints whether the sensor and the base answer
-(`imu: who=0x71 ok`, `base: ok`). `bala probe --watch <seconds>` prints one line every
-100 ms (acceleration, rotation rate, tilt, wheel counts, heading), which is how you check
-the signs by hand with the motors off. `bala probe --timing <n>` measures the control cycle.
+(`imu: who=0x71 ok`, `base: ok`). `bala probe --timing <n>` measures the control cycle.
 
-The app's code is about 35 KB, more than the launcher leaves free in the code pool on the
-Core. Run `stop launcher` first and `start launcher` when you are done, for `bala` and for
-`bala probe` alike.
+The app's code is about 47 KB, more than the launcher leaves free in the code pool on the
+Core. Picking **bala** in the launcher works: the launcher exits and gives its code back before
+`bala` starts, and comes back when `bala` exits. From the shell, with the launcher running, run
+`stop launcher` first and `start launcher` when you are done, for `bala` and for `bala probe`
+alike.
 
 ## Enabling the motors
 
@@ -97,8 +99,8 @@ off the ground while balancing. Whatever stopped it, standing the robot up and h
 | Hold B | open the menu | |
 | Back (hold A or C) | disable the motors if they are on, else exit | close the menu |
 
-The menu offers **Enable/Disable motors**, **Trim**, **Learn trim**, **Save settings**, the
-tricks and **Exit**.
+The menu offers **Enable/Disable motors**, **Trim**, **Learn trim**, **Save settings**, **Remote**
+and **Exit**.
 
 ## Trim
 
@@ -111,8 +113,8 @@ motors setting is never read from the file.
 
 ## Tricks
 
-Turn right or left by 90 or 180 degrees, spin 360 degrees to the right, and a step forward
-or back. A trick starts only while balancing, within 5 degrees of upright and nearly
+The phone remote (below) offers turns by 90 or 180 degrees, a 360 degree spin and a step
+forward or back; the menu on the robot does not. A trick starts only while balancing, within 5 degrees of upright and nearly
 still, and one at a time; otherwise the screen says why it was refused. A turn follows a
 smooth speed profile and ends on the measured heading. A fall, a fault, disabling the
 motors or a manual turn aborts it.
@@ -188,19 +190,21 @@ time), a header with the whole `bala.conf`, the build and the gains, and a last 
 continues in the next part (`-1`, `-2`...) at `rec_split_kb`. Without a card, `bala` runs and
 writes nothing; the recording never touches the flash.
 
-Fetch the files to the PC over the serial shell and check them against their footers:
+Read the files from the card on a PC, or on the board with `cat /sd/bala/<run>-<part>.csv`. A
+file without its `# end` or `# cont` last line was cut short.
 
-    python3 tools/dbt.py bala pull                   # into bala-runs/
-    python3 tools/dbt.py bala pull --from /media/sd  # a card mounted on the PC
+### Live data
 
-A file cut before its footer is reported as truncated. Then read the run:
+The same rows are also kept in a small file in RAM, `/tmp/bala.live`, so they can be followed
+while the robot runs. `bala` creates it when it starts and removes it when it exits. Start `bala`, then in a second shell:
 
-    python3 tools/dbt.py bala analyse bala-runs --png run.png
+    tail -f /tmp/bala.live
 
-It prints, per balancing segment and for the whole run, the oscillation frequency and its
-growth per cycle, the lean the robot really balanced at, the share of time the output was
-saturated, the loop time (median, 99th percentile, longest, overruns) and the delay between
-the command and the response. The PNG plots lean, command and gain against time.
+When the file reaches `live_kb` it starts over with the newest rows, and `tail -f` carries on.
+`live_kb = 0` turns it off. `/tmp` grows a file only while the free memory stays above its
+reserve, and `bala` has taken its memory pool by then: if the file gets no room, the klog says
+`bala: live file: no room in /tmp` and the recording on the card is not affected. Creating the
+file first (`echo ready > /tmp/bala.live`, before the launch) gives it its first chunk.
 
 ## Settings: bala.conf
 
@@ -232,11 +236,12 @@ settings** and the balance-point capture write it, never while arming or balanci
 | `calib_still` | rad/s of gyro swing a still robot shows, 0.005..1 (default 0.03) |
 | `calib_hand` | rad/s accepted after 3 tries, held by hand, 0.03..3 (default 0.5) |
 | `osc_min` | degrees below which a swing is not an oscillation, 0.3..10 (default 1.5) |
-| `osc_step` | percent the gain keeps on each growing oscillation, 50..100, 100 is off (default 85) |
+| `osc_step` | percent the gain keeps on each growing oscillation, 50..100, 100 is off (default 70) |
 | `gain` | percent of the balance gains, learned and saved, 30..200 (default 100) |
 | `arm_speed` | m/s of wheel speed it arms below, 0.01..1 (default 0.1) |
-| `osc_growth` | ratio of a swing to the last one that counts as growing, 1.01..2 (default 1.05) |
-| `osc_swings` | growing swings in a row that lower the gain, 1..10 (default 3) |
+| `osc_growth` | ratio of a swing to the last one that counts as growing, 1.01..2 (default 1.3) |
+| `osc_swings` | growing swings in a row that lower the gain, 1..10 (default 2) |
+| `osc_half` | seconds a half-swing may last and still count as growing, 0.1..2 (default 0.5); a push or a speed step is slower, so it never counts |
 | `gain_min` | percent the gain never goes below, 10..100 (default 30) |
 | `ramp` | seconds the output takes to come up after arming, 0.05..2 (default 0.25) |
 | `hot_time` | seconds saturated or too fast before it counts as a runaway, 0.1..5 (default 0.5) |
@@ -246,11 +251,13 @@ settings** and the balance-point capture write it, never while arming or balanci
 | `trim_step` | degrees of one trim press, 0.01..1 (default 0.1) |
 | `trim_max` | degrees the trim, the learned trim and the capture are bounded by, 1..30 (default 10) |
 | `trim_rate` | deg/s the learned trim moves at most, 0.02..2 (default 0.2) |
-| `trim_freeze` | degrees of lean past which the trim stops learning, 0.5..30 (default 5) |
+| `trim_freeze` | degrees of lean from the balance point past which the trim stops learning, unless the robot has stood still for arm_time, 0.5..30 (default 5) |
 | `rec_buf_ms` | ms of samples the recording buffer holds, 200..5000 (default 1500) |
-| `rec_chunk` | bytes of recording written per interface tick, 256..2048 (default 1024) |
+| `rec_chunk` | bytes in one write of the recording, 256..2048 (default 1024); a tick makes one write, and up to four while more than a quarter of the ring is waiting |
 | `rec_split_kb` | KiB after which a recording continues in a new file, 64..4096 (default 512) |
-| `keepalive_ms` | ms between writes that keep the base awake, 0 is off, 0..10000 (default 500) |
+| `live_kb` | KiB of RAM the live file `/tmp/bala.live` may hold, 0 is off, 0..16 (default 4) |
+| `keepalive_ms` | ms between the keep-awake actions, 0 turns both off, 0..10000 (default 500) |
+| `keep_mode` | which keep-awake actions run: 1 a zero write to the base, 2 the power chip's boost keep-on (put back at exit), 3 both, 0..3 (default 3) |
 | `retry_ms` | ms between tries to reach a silent base or IMU, 200..10000 (default 1000) |
 | `capture_time` | ms the robot is held still to capture the balance point, 500..10000 (default 2000) |
 

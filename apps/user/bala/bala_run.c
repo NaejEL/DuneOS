@@ -54,6 +54,7 @@ static const struct {
     M(osc_min_mdeg, osc_min, 1000, 1),        M(osc_step_pct, osc_step, 100, 0),
     M(arm_speed_mmps, arm_speed, 1000, 0),    M(osc_growth_milli, osc_growth, 1000, 0),
     M(osc_swings, osc_swings, 0, 0),          M(gain_min_pct, gain_min, 100, 0),
+    M(osc_half_ms, osc_half_s, 1000, 0),
     M(ramp_ms, ramp_s, 1000, 0),              M(hot_ms, hot_s, 1000, 0),
     M(runaway_pct, runaway_frac, 100, 0),     M(dt_max_milli, dt_max_periods, 1000, 0),
     M(i2c_fail_max, i2c_fail_max, 0, 0),      M(trim_step_mdeg, trim_step, 1000, 1),
@@ -90,12 +91,31 @@ static bool stop_ok(bala_run_t *r)
     return ok;
 }
 
+#define KEEP_BASE   1
+#define KEEP_BOOST  2
+
+static bool keep_due(const bala_run_t *r, uint32_t t, uint32_t last, int what)
+{
+    return (r->conf.keep_mode & what) && r->conf.keepalive_ms > 0 &&
+           (uint32_t)(t - last) >= (uint32_t)r->conf.keepalive_ms;
+}
+
+/* The power chip's boost keep-on, asserted again every keepalive_ms (it is one read when the bit is
+ * already set). A bit this run had to set is put back by the thread's last act. */
+static void keep_boost(bala_run_t *r, uint32_t t)
+{
+    if (!keep_due(r, t, r->ip_ms, KEEP_BOOST)) return;
+    r->ip_ms = t;
+    if (m5bala_boost_keep_on(r->hw->base_fd, true) == 0) r->ip_restore = true;
+}
+
 /* The base is written to at least every keepalive_ms in every mode, calibration and the retry
  * sleeps included: they run on this thread, and the main loop is not turning meanwhile. */
 static void keep_awake(bala_run_t *r)
 {
     uint32_t t = now_ms();
-    if (r->conf.keepalive_ms <= 0 || (uint32_t)(t - r->wr_ms) < (uint32_t)r->conf.keepalive_ms) return;
+    keep_boost(r, t);
+    if (!keep_due(r, t, r->wr_ms, KEEP_BASE)) return;
     pthread_mutex_lock(&r->mu);
     bool up = r->snap.base_ok;
     pthread_mutex_unlock(&r->mu);
@@ -157,14 +177,13 @@ static void fill_snap(bala_run_snap_t *s, const bala_ctrl_t *c, const bala_ctrl_
     s->cap_deg = c->cap_deg;
 }
 
-/* One try at what is down: the IMU is opened again, the base probed and zeroed. */
+/* One try at what is down: the IMU initialised again on the bus the base holds (no file call on this
+ * thread), the base probed and zeroed. */
 static void link_try(bala_run_t *r, bool *imu_up, bool *base_up, bool *need_calib)
 {
     bala_hw_t *hw = r->hw;
     if (!*imu_up) {
-        if (hw->imu_open) imu_close(&hw->imu);
-        hw->imu_open = imu_open(&hw->imu, NULL) == 0;
-        *imu_up = hw->imu_open;
+        *imu_up = imu_init_bus(&hw->imu, hw->base_fd, NULL) == 0;
         if (*imu_up) *need_calib = true;
     }
     if (!*base_up) {
@@ -322,7 +341,7 @@ static void *control_main(void *arg)
         }
         /* The base is written to at least every keepalive_ms, whatever the motors do: see
          * docs/dev/sdk/motor.md for why. */
-        if (r->conf.keepalive_ms > 0 && (uint32_t)(t_ms - r->wr_ms) >= (uint32_t)r->conf.keepalive_ms) write = true;
+        if (keep_due(r, t_ms, r->wr_ms, KEEP_BASE)) write = true;
         if (base_up && write) {
             write_ok = m5bala_set_motors(hw->base_fd, want0, want1) == 0;
             if (write_ok) {
@@ -334,6 +353,8 @@ static void *control_main(void *arg)
                 i2c_err++;
             }
         }
+
+        keep_boost(r, t_ms);
 
         bala_rec_sample_t rs;
         bala_rec_sample_fill(&rs, t_ms, &c, &out, dt_us, speed, turn, (uint8_t)(r->cmd.newest + 1));
@@ -347,6 +368,7 @@ static void *control_main(void *arg)
     }
 
     (void)m5bala_stop(hw->base_fd);
+    if (r->ip_restore) (void)m5bala_boost_keep_on(hw->base_fd, false);
     return NULL;
 }
 
@@ -444,11 +466,6 @@ void bala_run_trick_src(bala_run_t *r, bala_src_t src, bala_trick_id_t id)
     pthread_mutex_lock(&r->mu);
     bala_cmd_trick(&r->cmd, src, id, now_ms());
     pthread_mutex_unlock(&r->mu);
-}
-
-void bala_run_trick(bala_run_t *r, bala_trick_id_t id)
-{
-    bala_run_trick_src(r, BALA_SRC_LOCAL, id);
 }
 
 void bala_run_trim_step(bala_run_t *r, int steps)

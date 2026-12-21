@@ -41,7 +41,6 @@ from .sdtarget import DeployError, add_target_args, finish_target, open_target
 from .setup import cmd_setup
 from .board_reset import cmd_reboot
 from . import shell as shell_cmds
-from . import bala_data
 from .screenshot import cmd_screenshot, DEFAULT_DELAY_S
 from .kernel import cmd_flash_kernel
 from .bspgen import cmd_bspgen
@@ -779,34 +778,6 @@ def main(argv=None) -> None:
         help="After a plain reboot, wait until the shell prompt answers again "
              "(exit 124 when it does not)")
     p_reboot.set_defaults(func=cmd_reboot)
-
-    # --- bala ---
-    p_bala = sub.add_parser("bala", help="The balancing app's run recordings: pull and analyse")
-    bala_sub = p_bala.add_subparsers(dest="bala_command", required=True)
-
-    p_bpull = bala_sub.add_parser(
-        "pull", help="Fetch /sd/bala over the serial shell and check each file against its footer")
-    p_bpull.add_argument("--out", default="bala-runs", metavar="DIR",
-                         help="Local directory (default bala-runs)")
-    p_bpull.add_argument("--from", dest="src", metavar="DIR",
-                         help="Read a card mounted on this PC instead of the serial shell")
-    _add_shell_port_args(p_bpull)
-    p_bpull.set_defaults(func=bala_data.cmd_pull)
-
-    p_blis = bala_sub.add_parser(
-        "listen", help="Stream the live run from the serial shell into a recording file (Ctrl-C ends it)")
-    p_blis.add_argument("--out", default="bala-runs", metavar="DIR",
-                        help="Local directory (default bala-runs)")
-    _add_shell_port_args(p_blis)
-    p_blis.set_defaults(func=bala_data.cmd_listen)
-
-    p_bana = bala_sub.add_parser(
-        "analyse", help="Oscillation, balance lean, saturation, loop jitter and delay of a recording")
-    p_bana.add_argument("path", help="A recording file, or a directory of parts")
-    p_bana.add_argument("--png", metavar="FILE", help="Plot lean, command and gain to this PNG")
-    p_bana.add_argument("--width", type=int, default=bala_data.DEFAULT_PNG_SIZE[0])
-    p_bana.add_argument("--height", type=int, default=bala_data.DEFAULT_PNG_SIZE[1])
-    p_bana.set_defaults(func=bala_data.cmd_analyse)
 
     # --- shell ---
     p_shell = sub.add_parser(

@@ -860,6 +860,29 @@ static void test_trim_capture_and_learned_trim_clamp_to_trim_max(void)
     CHECK(fabsf(bala_ctrl_trim_user_deg(&r.c) - 4.0f) < 1e-4f);
 }
 
+/* AC17: the learned trim, driven by a steady drift, stops at +-trim_max of the config, not at a constant. */
+static void test_the_learned_trim_driven_to_its_clamp_stops_at_trim_max(void)
+{
+    static const float drift[2] = { -0.3f, 0.3f };
+    for (int i = 0; i < 2; i++) {
+        rig_t r;
+        rig_init(&r, BALA_EST_COMP);
+        r.c.cfg.trim_max = 4.0f * DEG;
+        rig_arm(&r);
+        rig_run(&r, 0.5f);
+        float peak = 0.0f;
+        for (int k = 0; k < 4000; k++) {
+            feed_drift(&r, drift[i]);
+            rig_step(&r);
+            float t = bala_ctrl_trim_learned_deg(&r.c);
+            if (fabsf(t) > peak) peak = fabsf(t);
+        }
+        CHECK(peak <= 4.0f + 1e-3f);
+        CHECK(peak >= 4.0f - 1e-3f);
+        CHECK((bala_ctrl_trim_learned_deg(&r.c) > 0.0f) == (drift[i] < 0.0f));
+    }
+}
+
 int main(void)
 {
     test_frame_lean_from_accelerometer();
@@ -881,6 +904,7 @@ int main(void)
     test_headroom_never_clips_the_balance_term();
     test_integrators_hold_while_saturated();
     test_learned_trim_rate_and_clamp();
+    test_the_learned_trim_driven_to_its_clamp_stops_at_trim_max();
     test_learned_trim_frozen_when_driven();
     test_learning_can_be_switched_off();
     test_user_trim_steps_clamp_and_add();

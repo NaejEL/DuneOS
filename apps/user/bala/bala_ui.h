@@ -21,13 +21,6 @@ typedef enum {
     BALA_M_TRIM_DOWN,
     BALA_M_LEARN,
     BALA_M_SAVE,
-    BALA_M_TRICK_R90,
-    BALA_M_TRICK_L90,
-    BALA_M_TRICK_R180,
-    BALA_M_TRICK_L180,
-    BALA_M_TRICK_SPIN,
-    BALA_M_TRICK_STEP_F,
-    BALA_M_TRICK_STEP_B,
     BALA_M_REMOTE,            /* the label says Remote: on or Remote: off */
     BALA_M_EXIT,
     BALA_M_COUNT
@@ -70,8 +63,5 @@ void bala_ui_confirm(bala_ui_t *u);
  * kept by pointer, not copied: it must outlive the screen. */
 void bala_ui_remote(bala_ui_t *u, const char *text, bool on);
 
-/* A one-line result on the main screen's last row, e.g. "saved" or a trick refusal. */
+/* A one-line result on the main screen's last row, e.g. "saved". */
 void bala_ui_status(bala_ui_t *u, const char *text);
-
-/* The text for a refused trick, or NULL for OK. */
-const char *bala_ui_trick_reason(bala_trick_reason_t r);

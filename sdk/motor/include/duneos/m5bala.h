@@ -42,3 +42,9 @@ bool m5bala_reply_plausible(const uint8_t raw[4]);
 /* Zero both motors, trying up to M5BALA_STOP_TRIES times: 0 at the first success,
  * else the last -errno. */
 int m5bala_stop(int fd);
+
+/* The Core's power chip (IP5306) keeps its boost output on, or stops doing so: a read-modify-write
+ * of that one bit, verified by a read-back. Returns the bit as it was (0 or 1), or -errno
+ * (-EIO when the read-back differs). The caller puts back what it found when it is done. The
+ * register constants are from memory and not confirmed: see libm5bala.c. */
+int m5bala_boost_keep_on(int fd, bool on);

@@ -1,7 +1,7 @@
 #pragma once
 
 /*
- * The headless entry: `bala probe [--watch <s>] [--timing <n>]`, over a small hardware
+ * The headless entry: `bala probe [--timing <n>]`, over a small hardware
  * layer so it can be tested without a robot. It never drives: the only motor write on
  * any path is the zero frame, written first and again before returning. Nothing here
  * can enable the motors.
@@ -10,7 +10,6 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "bala_frame.h"
 
 typedef struct {
     void *ctx;
@@ -28,8 +27,7 @@ typedef void (*bala_out_fn)(void *octx, const char *line);
 bool bala_cli_is_probe(int argc, char **argv);
 
 /* Runs the probe: 0 on success, 2 for a bad argument, 1 when a sensor is missing. */
-int bala_cli_probe(const bala_hw_ops_t *hw, const bala_frame_t *frame, int argc, char **argv,
-                   bala_out_fn out, void *octx);
+int bala_cli_probe(const bala_hw_ops_t *hw, int argc, char **argv, bala_out_fn out, void *octx);
 
 /* `bala [--motors-off] [--remote [--port <n>]]`: the motors start enabled unless `--motors-off`
  * (the form automation uses), and the web remote is served from launch with `--remote`. Returns

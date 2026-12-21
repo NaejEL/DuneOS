@@ -50,7 +50,7 @@ with the calling task's permissions.
    | `dsp` (AUDIO-01, [ADR 049](049-audio-pcm-device-interface.md)) | AUDIO |
    | `companion<digits>` ([ADR 076](076-companion-firmware.md)) | FIRMWARE to open |
    | `sdctl` (SETTINGS-05, [ADR 055](055-sd-card-administration.md)) | FS_READ to open; FS_WRITE for eject, remount and format, asked by the driver at call time |
-   | `null`, `zero`, `klog`, `shellpipe`, `livepipe`, `logic0` (Q4) | exempt; `klog` is also writable (below); `livepipe` is a bounded one-reader byte pipe an app writes a live record stream to (2048 B, allocated at the first open, the oldest whole records dropped and counted when no reader keeps up) |
+   | `null`, `zero`, `klog`, `shellpipe`, `logic0` (Q4) | exempt; `klog` is also writable (below) |
    | any other name (PERM-03) | refused to every app, all bits included |
 
    Empty and `.` components are skipped before the match, and only the first

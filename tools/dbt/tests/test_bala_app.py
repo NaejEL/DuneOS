@@ -42,6 +42,37 @@ def test_the_control_loop_reaches_no_file_call():
             assert not found, f"{unit} calls {name}(): the control thread never makes a file call"
 
 
+def _body(text: str, name: str) -> str | None:
+    """The text of the function `name` defined at the start of a line of `text`, or None."""
+    m = re.search(rf"^[A-Za-z_][\w \t\*]*\b{name}\s*\([^;{{]*\)\s*\{{", text, re.M)
+    if not m:
+        return None
+    depth, i = 1, m.end()
+    while i < len(text) and depth:
+        depth += {"{": 1, "}": -1}.get(text[i], 0)
+        i += 1
+    return text[m.end():i]
+
+
+def test_nothing_the_control_loop_calls_in_the_sdk_makes_a_file_call():
+    """AC2, transitively: the IMU and base calls of bala_run.c, and the helpers that open or close a
+    device, are not file calls. The IMU is started again on the base's bus (imu_init_bus), not reopened."""
+    run = _sources()["bala_run.c"]
+    for name in ("imu_open", "imu_close", "bala_hw_open", "bala_hw_open_bus", "bala_hw_close"):
+        assert not list(_calls(run, name)), f"bala_run.c calls {name}(), which opens or closes a device"
+    checked = 0
+    for path in ("sdk/sensor/imu.c", "sdk/motor/libm5bala.c", "sdk/i2c/smbus.c"):
+        sdk = _git("show", f":{path}")
+        for name in sorted(set(re.findall(r"\b((?:imu|m5bala|smbus)_\w+)\s*\(", run))):
+            body = _body(sdk, name)
+            if body is None:
+                continue
+            checked += 1
+            for call in ("open", "write", "close", "mkdir"):
+                assert not list(_calls(body, call)), f"{path}: {name}() calls {call}()"
+    assert checked >= 5
+
+
 WRITE_FLAGS = re.compile(r"O_WRONLY|O_RDWR|O_CREAT|O_TRUNC|O_APPEND")
 
 
@@ -58,7 +89,7 @@ def test_every_write_or_mkdir_targets_the_card_the_telemetry_file_the_klog_or_th
             seen.add((unit, "mkdir", target))
     allowed = {
         ("bala.c", "open", '"/dev/klog"'),
-        ("bala.c", "open", '"/dev/livepipe"'),
+        ("bala.c", "open", "LIVE_PATH"),
         ("bala.c", "open", "TELEMETRY_PATH"),
         ("bala.c", "open", "path"),
         ("bala.c", "mkdir", "path"),

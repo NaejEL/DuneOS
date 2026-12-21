@@ -4,8 +4,11 @@
  * ESP-IDF types and FreeRTOS mutex stay completely inside this translation unit.
  */
 #include "duneos/hal_i2c.h"
+#include "duneos/hal_time.h"
 #include "duneos/klog.h"
+#include "i2c_recover.h"
 
+#include "driver/gpio.h"
 #include "driver/i2c_master.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
@@ -36,6 +39,7 @@ typedef struct {
 } i2c_dev_entry_t;
 
 struct duneos_hal_i2c {
+    int                     port, sda_pin, scl_pin;
     i2c_master_bus_handle_t bus;
     SemaphoreHandle_t       lock;
     uint32_t                freq_hz;
@@ -43,19 +47,61 @@ struct duneos_hal_i2c {
     int                     dev_count;
 };
 
-duneos_hal_i2c_t *duneos_hal_i2c_init(const duneos_hal_i2c_config_t *cfg)
+static esp_err_t bus_open(int port, int sda_pin, int scl_pin, i2c_master_bus_handle_t *bus)
 {
     i2c_master_bus_config_t bus_cfg = {
-        .i2c_port            = (i2c_port_num_t)cfg->port,
-        .sda_io_num          = (gpio_num_t)cfg->sda_pin,
-        .scl_io_num          = (gpio_num_t)cfg->scl_pin,
+        .i2c_port            = (i2c_port_num_t)port,
+        .sda_io_num          = (gpio_num_t)sda_pin,
+        .scl_io_num          = (gpio_num_t)scl_pin,
         .clk_source          = I2C_CLK_SRC_DEFAULT,
         .glitch_ignore_cnt   = 7,
         .flags.enable_internal_pullup = true,
     };
+    return i2c_new_master_bus(&bus_cfg, bus);
+}
 
+typedef struct { int sda, scl; } rec_pins_t;
+
+static void rec_scl(void *c, int level) { gpio_set_level((gpio_num_t)((rec_pins_t *)c)->scl, (uint32_t)level); }
+static void rec_sda(void *c, int level) { gpio_set_level((gpio_num_t)((rec_pins_t *)c)->sda, (uint32_t)level); }
+static int  rec_read(void *c) { return gpio_get_level((gpio_num_t)((rec_pins_t *)c)->sda); }
+static void rec_delay(void *c, unsigned us) { (void)c; duneos_hal_delay_us(us); }
+
+int duneos_hal_i2c_recover(int sda_pin, int scl_pin)
+{
+    rec_pins_t pins = { sda_pin, scl_pin };
+    gpio_config_t io = {
+        .pin_bit_mask = (1ULL << sda_pin) | (1ULL << scl_pin),
+        .mode         = GPIO_MODE_INPUT_OUTPUT_OD,
+        .pull_up_en   = GPIO_PULLUP_ENABLE,
+    };
+    if (gpio_config(&io) != ESP_OK) return -EIO;
+    i2c_recover_ops_t ops = { &pins, rec_scl, rec_sda, rec_read, rec_delay };
+    int rc = i2c_recover(&ops);
+    gpio_reset_pin((gpio_num_t)sda_pin);
+    gpio_reset_pin((gpio_num_t)scl_pin);
+    return rc;
+}
+
+/* The transfer timed out and the controller was reset; when SDA is still held low the slave is
+ * mid-byte: the bus is closed, clocked free and opened again, once per failed transfer. The device
+ * handles went with the bus and are added again on their next use. */
+static void bus_recover(duneos_hal_i2c_t *h)
+{
+    if (gpio_get_level((gpio_num_t)h->sda_pin)) return;
+    for (int i = 0; i < h->dev_count; i++) i2c_master_bus_rm_device(h->devs[i].dev);
+    h->dev_count = 0;
+    i2c_del_master_bus(h->bus);
+    h->bus = NULL;
+    int rc = duneos_hal_i2c_recover(h->sda_pin, h->scl_pin);
+    klog_w(TAG, "SDA held low after a timeout: bus recovery %s", rc == 0 ? "freed it" : "failed");
+    if (bus_open(h->port, h->sda_pin, h->scl_pin, &h->bus) != ESP_OK) h->bus = NULL;
+}
+
+duneos_hal_i2c_t *duneos_hal_i2c_init(const duneos_hal_i2c_config_t *cfg)
+{
     i2c_master_bus_handle_t bus = NULL;
-    esp_err_t err = i2c_new_master_bus(&bus_cfg, &bus);
+    esp_err_t err = bus_open(cfg->port, cfg->sda_pin, cfg->scl_pin, &bus);
     if (err != ESP_OK) {
         klog_e(TAG, "i2c_new_master_bus port=%d: %s",
                cfg->port, esp_err_to_name(err));
@@ -74,6 +120,9 @@ duneos_hal_i2c_t *duneos_hal_i2c_init(const duneos_hal_i2c_config_t *cfg)
         i2c_del_master_bus(bus);
         return NULL;
     }
+    h->port      = cfg->port;
+    h->sda_pin   = cfg->sda_pin;
+    h->scl_pin   = cfg->scl_pin;
     h->bus       = bus;
     h->lock      = lock;
     h->freq_hz   = cfg->freq_hz;
@@ -89,7 +138,7 @@ void duneos_hal_i2c_deinit(duneos_hal_i2c_t *h)
     if (!h) return;
     for (int i = 0; i < h->dev_count; i++)
         i2c_master_bus_rm_device(h->devs[i].dev);
-    i2c_del_master_bus(h->bus);
+    if (h->bus) i2c_del_master_bus(h->bus);
     vSemaphoreDelete(h->lock);
     free(h);
 }
@@ -102,6 +151,12 @@ int duneos_hal_i2c_write_read(duneos_hal_i2c_t *h,
     if (!h) { errno = EINVAL; return -1; }
 
     xSemaphoreTake(h->lock, portMAX_DELAY);
+    if (!h->bus && bus_open(h->port, h->sda_pin, h->scl_pin, &h->bus) != ESP_OK) {
+        h->bus = NULL;
+        xSemaphoreGive(h->lock);
+        errno = EIO;
+        return -1;
+    }
 
     /* Find or create a persistent device handle for this address.
      * add_device/rm_device per-transaction causes heap churn and races. */
@@ -145,7 +200,10 @@ int duneos_hal_i2c_write_read(duneos_hal_i2c_t *h,
     } else if (rx_len > 0) {
         err = i2c_master_receive(dev, rx_buf, rx_len, to_ms);
     }
-    if (err == ESP_ERR_TIMEOUT) (void)i2c_master_bus_reset(h->bus);
+    if (err == ESP_ERR_TIMEOUT) {
+        (void)i2c_master_bus_reset(h->bus);
+        bus_recover(h);
+    }
 
     xSemaphoreGive(h->lock);
 
@@ -158,7 +216,7 @@ int duneos_hal_i2c_probe(duneos_hal_i2c_t *h, uint16_t addr)
 {
     if (!h) { errno = EINVAL; return -1; }
     xSemaphoreTake(h->lock, portMAX_DELAY);
-    esp_err_t err = i2c_master_probe(h->bus, addr, 50 /* ms */);
+    esp_err_t err = h->bus ? i2c_master_probe(h->bus, addr, 50 /* ms */) : ESP_ERR_INVALID_STATE;
     xSemaphoreGive(h->lock);
     if (err != ESP_OK) { errno = ENXIO; return -1; }
     return 0;

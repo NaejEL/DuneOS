@@ -1,7 +1,7 @@
 /*
  * bala — a self-balancing app for the M5Stack Core on the M5Bala base.
  *
- * `bala` opens the interface; `bala probe [--watch s] [--timing n]` checks the sensors
+ * `bala` opens the interface; `bala probe [--timing n]` checks the sensors
  * headless and never drives (`bala_leds` is the same for the LED bars, its own test bin).
  * The motors are enabled at launch (`--motors-off` for automation): the controller arms itself
  * only once the robot is held upright and still, and stops when it falls. The menu can still
@@ -54,6 +54,7 @@ extern int  usleep(unsigned int useconds);
 #define UI_PERIOD_MS     (TICK_US / 1000)
 #define TELEMETRY_MS     500
 #define TELEMETRY_PATH   "/tmp/bala.txt"
+#define LIVE_PATH        "/tmp/bala.live"
 
 #ifndef DUNEOS_BUILD_ID
 #define DUNEOS_BUILD_ID  "unknown"
@@ -156,22 +157,19 @@ static int mdeg(float deg)
     return (int)(t >= 0.0f ? t + 0.5f : t - 0.5f);
 }
 
-static const char *save_conf(const bala_run_snap_t *s)
+/* The menu saves the trim, the learn switch and the gain; the capture only the balance point a
+ * person held the robot at: every other key stays as it was. */
+static const char *save_conf(const bala_run_snap_t *s, bool capture)
 {
     if (!bala_conf_save_allowed(balancing(s))) return "save refused: balancing";
     bala_conf_t c = s_conf;
-    c.trim_mdeg = mdeg(s->user_trim_deg);
-    c.learn_trim = s->learn_trim;
-    c.gain_pct = s->gain_pct;
-    return write_conf(&c);
-}
-
-/* The balance point a person held the robot at: only the trim changes in the file. */
-static const char *save_capture(const bala_run_snap_t *s)
-{
-    if (!bala_conf_save_allowed(balancing(s))) return "save refused: balancing";
-    bala_conf_t c = s_conf;
-    c.trim_mdeg = mdeg(s->cap_deg);
+    if (capture) {
+        c.trim_mdeg = mdeg(s->cap_deg);
+    } else {
+        c.trim_mdeg = mdeg(s->user_trim_deg);
+        c.learn_trim = s->learn_trim;
+        c.gain_pct = s->gain_pct;
+    }
     return write_conf(&c);
 }
 
@@ -220,19 +218,51 @@ static int rec_close(void *ctx, int fd)
     return close(fd) == 0 ? 0 : -errno;
 }
 
-static int s_live_fd = -1;
+static int      s_live_fd = -1;
+static unsigned s_live_len, s_live_cap;
+static bool     s_live_warned;
 
+/* /tmp takes a new chunk only while the heap stays above its reserve, and the app's pool has been
+ * taken from that heap by the time app_main runs: the file is made as early as the config is
+ * known. When it still has no room the klog says so; creating it by hand before the launch is the
+ * way round. */
+static void live_open(void)
+{
+    if (s_conf.live_kb <= 0) return;
+    s_live_cap = (unsigned)s_conf.live_kb * 1024u;
+    s_live_fd = open(LIVE_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (s_live_fd < 0) bala_klog_line(NULL, "bala: live file not opened");
+}
+
+/* The live file is a RAM file of at most live_kb: past that it starts over with the newest rows,
+ * dropping the oldest, and a reader that follows it (`tail -f`) carries on from the new start. */
 static void rec_live(void *ctx, const void *buf, size_t n)
 {
     (void)ctx;
-    if (s_live_fd >= 0) (void)write(s_live_fd, buf, n);
+    if (s_live_fd < 0) return;
+    const char *p = buf;
+    if (s_live_len + n > s_live_cap) {
+        close(s_live_fd);
+        s_live_fd = open(LIVE_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        s_live_len = 0;
+        if (s_live_fd < 0) return;
+        size_t cut = bala_live_cut(p, n);
+        p += cut;
+        n -= cut;
+    }
+    if (write(s_live_fd, p, n) == (ssize_t)n) {
+        s_live_len += (unsigned)n;
+        return;
+    }
+    s_live_len = s_live_cap;
+    if (!s_live_warned) bala_klog_line(NULL, "bala: live file: no room in /tmp");
+    s_live_warned = true;
 }
 
 static void rec_start(void)
 {
     static const bala_rec_io_t io = { NULL, rec_sd_present, rec_mkdir, rec_open, rec_write, rec_close, bala_klog_line,
                                       rec_live };
-    s_live_fd = open("/dev/livepipe", O_WRONLY | O_NONBLOCK);
     s_recbuf = malloc(bala_rec_buf_bytes(&s_conf));
     if (!s_recbuf) {
         bala_klog_line(NULL, "bala: rec failed: alloc errno 12");
@@ -260,6 +290,7 @@ static void leave(const char *reason, int code, const char *message)
     if (s_hw.base_fd >= 0) (void)m5bala_stop(s_hw.base_fd);
     if (s_recbuf) bala_recw_close(&s_recw);
     if (s_live_fd >= 0) close(s_live_fd);
+    if (s_live_cap) unlink(LIVE_PATH);
     if (s_run_started) bala_run_free(&s_run);
     free(s_recbuf);
     klog_zero(reason);
@@ -304,7 +335,7 @@ static void do_menu(int id, const bala_run_snap_t *s, uint32_t now_ms)
     case BALA_M_TRIM_UP:   bala_run_trim_step(&s_run, 1); break;
     case BALA_M_TRIM_DOWN: bala_run_trim_step(&s_run, -1); break;
     case BALA_M_LEARN:     bala_run_set_learn(&s_run, !s->learn_trim); break;
-    case BALA_M_SAVE:      set_status(save_conf(s)); break;
+    case BALA_M_SAVE:      set_status(save_conf(s, false)); break;
     case BALA_M_REMOTE:
         if (s_remote) bala_remote_switch(s_remote, !s_remote->enabled, "menu");
         break;
@@ -312,17 +343,6 @@ static void do_menu(int id, const bala_run_snap_t *s, uint32_t now_ms)
         leave("exit", 0, NULL);
         return;
     default:
-        if (id >= BALA_M_TRICK_R90 && id <= BALA_M_TRICK_STEP_B) {
-            static const bala_trick_id_t map[] = { BALA_TRICK_TURN_R90, BALA_TRICK_TURN_L90, BALA_TRICK_TURN_R180,
-                                                   BALA_TRICK_TURN_L180, BALA_TRICK_SPIN_R360, BALA_TRICK_STEP_FWD,
-                                                   BALA_TRICK_STEP_BACK };
-            bala_run_trick(&s_run, map[id - BALA_M_TRICK_R90]);
-            usleep(40000);
-            bala_run_snap_t after;
-            bala_run_snapshot(&s_run, &after);
-            const char *why = bala_ui_trick_reason(after.trick_reason);
-            set_status(why ? why : "trick started");
-        }
         break;
     }
     back_to_main(s, now_ms);
@@ -377,14 +397,13 @@ static void on_intent(const duneos_intent_t *it, const bala_run_snap_t *s, uint3
 
 static int run_probe(int argc, char **argv)
 {
-    bala_conf_t conf = bala_conf_default();
     (void)bala_hw_open(&s_hw);
     if (s_hw.base_fd < 0) {
         say("bala: no I2C bus\r\n");
         return 2;
     }
     bala_hw_ops_t ops = bala_hw_ops(&s_hw);
-    int rc = bala_cli_probe(&ops, &conf.frame, argc, argv, bala_out_line, NULL);
+    int rc = bala_cli_probe(&ops, argc, argv, bala_out_line, NULL);
     (void)m5bala_stop(s_hw.base_fd);
     bala_hw_close(&s_hw);
     return rc;
@@ -410,6 +429,7 @@ void app_main(void)
     signal(SIGTERM, on_signal);
     signal(SIGINT, on_signal);
     load_conf();
+    live_open();
 
     int rc = bala_hw_open_bus(&s_hw);
     if (rc != 0) leave("start", 3, "bala: no I2C bus");
@@ -498,7 +518,7 @@ void app_main(void)
         if (snap.cap != prev_cap) {
             prev_cap = snap.cap;
             const char *why = bala_screen_capture(snap.cap);
-            if (why) set_status(snap.cap == BALA_CAP_OK ? save_capture(&snap) : why);
+            if (why) set_status(snap.cap == BALA_CAP_OK ? save_conf(&snap, true) : why);
         }
         if (snap.gains_failed && !gains_shown) {
             set_status("gains: no solution, not arming");

@@ -3,7 +3,8 @@
  *
  *   tail [-n N] [-f] FILE
  *     -n N  print the last N lines (default 10, capped at 32)
- *     -f    follow: print new data as it is appended (Ctrl-C to stop)
+ *     -f    follow: print new data as it is appended, and start again from the top when the
+ *           writer truncates the file (Ctrl-C or SIGTERM to stop)
  */
 
 #include <unistd.h>
@@ -13,10 +14,16 @@
 #include <stdlib.h>
 #include <sys/stat.h>
 #include <errno.h>
+#include <signal.h>
+
+#include "tail_follow.h"
 
 extern int usleep(unsigned int useconds);
 
 #include <duneos/bin_args.h>
+
+static volatile sig_atomic_t s_term;
+static void on_term(int sig) { (void)sig; s_term = 1; }
 
 #define RING_MAX 32
 #define LINEW    128
@@ -79,14 +86,14 @@ void app_main(void)
             write(STDOUT_FILENO, "\n", 1);
         }
     } else {
-        lseek(fd, 0, SEEK_END);
+        off_t pos = lseek(fd, 0, SEEK_END);
         int flags = fcntl(STDIN_FILENO, F_GETFL, 0);
         fcntl(STDIN_FILENO, F_SETFL, flags | O_NONBLOCK);
-        fcntl(fd, F_SETFL, O_NONBLOCK);
+        signal(SIGTERM, on_term);
         write(STDOUT_FILENO, "[following -- Ctrl-C to stop]\n", 30);
         char rbuf[128];
-        while (1) {
-            ssize_t n = read(fd, rbuf, sizeof(rbuf));
+        while (!s_term) {
+            ssize_t n = tail_follow_step(fd, &pos, rbuf, sizeof(rbuf));
             if (n > 0) write(STDOUT_FILENO, rbuf, (size_t)n);
             char c;
             if (read(STDIN_FILENO, &c, 1) > 0 && c == '\x03') { write(STDOUT_FILENO, "^C\n", 3); break; }

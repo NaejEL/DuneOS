@@ -325,6 +325,39 @@ static void test_ten_thousand_rows_in_order_with_no_drops(void)
     rig_free(&g);
 }
 
+/* The interface may turn slower than 10 Hz: a service call finding the ring filling writes more
+ * than one chunk, and nothing is dropped at 150 or 200 ms between calls. */
+static void test_a_slow_interface_loop_still_drops_nothing(void)
+{
+    static const unsigned gap[] = { 15, 20, 30 };   /* samples pushed between two service calls, at 100 Hz */
+    for (unsigned k = 0; k < sizeof(gap) / sizeof(gap[0]); k++) {
+        bala_conf_t c = bala_conf_default();
+        rig_t g;
+        rig_new(&g, &c);
+        bala_recw_open(&g.w);
+        for (uint32_t i = 0; i < 6000; i++) {
+            bala_rec_sample_t s = sample(i);
+            bala_ring_push(&g.ring, &s);
+            if (i % gap[k] == gap[k] - 1) bala_recw_service(&g.w);
+        }
+        bala_recw_close(&g.w);
+        CHECK_INT(bala_ring_drops(&g.ring), 0);
+        CHECK_INT(g.w.rows, 6000);
+        rig_free(&g);
+    }
+}
+
+/* The live file starts over on a row: the cut is through the first newline of the piece. */
+static void test_the_live_file_restarts_on_a_row(void)
+{
+    const char piece[] = "12,RUN,0\n13,RUN,0\n14,RU";
+    CHECK_INT(bala_live_cut(piece, strlen(piece)), 9);
+    CHECK_INT(bala_live_cut(piece, 5), 5);
+    CHECK_INT(bala_live_cut("\nabc", 4), 1);
+    CHECK_INT(bala_live_cut("abc", 0), 0);
+    CHECK_INT(strcmp(piece + bala_live_cut(piece, strlen(piece)), "13,RUN,0\n14,RU"), 0);
+}
+
 static char   s_live[1 << 16];
 static size_t s_live_n, s_live_calls, s_live_max;
 
@@ -519,6 +552,8 @@ int main(void)
     test_golden_file();
     test_ten_thousand_rows_in_order_with_no_drops();
     test_the_live_sink_gets_the_bytes_the_file_gets_in_small_pieces();
+    test_a_slow_interface_loop_still_drops_nothing();
+    test_the_live_file_restarts_on_a_row();
     test_a_stalled_writer_never_blocks_the_loop();
     test_the_recording_splits_by_size_and_keeps_its_header();
     test_the_next_free_run_number_is_taken();

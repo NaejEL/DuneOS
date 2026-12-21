@@ -1,13 +1,14 @@
 # Balancing app recordings and analysis
 
-`bala` writes every run to the SD card as text, and `dbt bala` turns the files into numbers.
+`bala` writes every run to the SD card as text, and keeps the same rows in a small RAM file to follow live.
 
 ## The recording
 
 `/sd/bala/<run>-<part>.csv`, `<run>` the next free four-digit number, `<part>` from 0. The
 control thread pushes one fixed-size sample per period into a ring allocated once from the app's
 pool (`rec_buf_ms` of samples, 150 at 100 Hz); the interface task drains it, formats the rows and
-writes at most `rec_chunk` bytes per tick. The control thread never makes a file call, and a full
+writes at most `rec_chunk` bytes per write: one write per tick, and up to four while more than a
+quarter of the ring is waiting (the interface may turn slower than the control rate fills a chunk). The control thread never makes a file call, and a full
 ring drops the sample and counts it.
 
 Each part starts with `#` header lines: the run and part, the whole `bala.conf` as
@@ -24,25 +25,62 @@ with `# cont`; the last ends with `# end rows=<n> drops=<n>`. The recording clos
 path. Without a card nothing is written and `bala: rec skipped: no SD` is logged; each open,
 close and failure has a `bala: rec ...` line in the klog.
 
-## `dbt bala pull`
+## Reading a recording
 
-Lists `/sd/bala` over the serial shell, fetches each file with `cat` and writes it under
-`bala-runs/` (`--out`). A file is checked against its footer: a part with neither `# end` nor
-`# cont`, or whose `rows` differs from the rows it holds, is reported as truncated and the
-command exits 1. A file already fetched whole is not fetched again. `--from <dir>` reads a card
-mounted on the PC instead.
+Take the card to a PC, or read a file on the board with `cat /sd/bala/<run>-<part>.csv`. A part
+with neither `# end` nor `# cont` as its last line was cut short, and `rows` in the footer is the
+number of rows of that part.
 
-Over a serial line a long run takes minutes (about 9 KB/s of rows against about 11 KB/s of line),
-so for long runs pull the card with `--from`.
+## Live: `/tmp/bala.live`
 
-## `dbt bala analyse <file|dir>`
+The rows the SD writer takes are also appended, in pieces of at most 512 bytes, to
+`/tmp/bala.live` (`live_kb` KiB of RAM, 4 by default, 0 turns it off; the file is created as soon as the
+config is read and unlinked when `bala` exits; `/tmp` gives a file a chunk only while the heap stays
+above its reserve, so with no room the klog says `bala: live file: no room in /tmp`, the file
+restarts on the next piece, and `echo ready > /tmp/bala.live` before the launch gives it its first chunk). When the next
+piece would not fit, the file is truncated and starts again with the newest whole row: the
+oldest rows are dropped. It is written from the same drain as the SD file, on the interface task,
+so the control thread never waits on it. `tail -f /tmp/bala.live` follows it: `tail -f` reads
+what is appended, starts again from the top when the file gets shorter than what it has shown,
+and ends on Ctrl-C or SIGTERM. The footer's `drops` counts samples the ring lost, whatever the
+SD or the live file did.
 
-For each balancing segment and for the whole run it prints the oscillation frequency of the lean
-and its growth per cycle (the ratio of successive swings one cycle apart), the lean the robot
-balanced at (the mean lean where speed and command are small), the share of rows with the output
-saturated, the loop time (median, 99th percentile, longest, and the periods longer than one and a
-half) and the delay, the lag of the strongest correlation between the command and the lean
-acceleration. `--png <file>` draws lean, command and gain against time with the segments marked.
+## Replaying a recording and re-solving the gains
+
+The simulator, `tests/host/test_bala_sim.c`, replays a recording:
+
+    BALA_SIM_REPLAY=run.csv BALA_SIM_FIT_OUT=out make -C tests/host run-test_bala_sim
+
+The RUN rows drive the plant, with the commands after the dead-zone lift (`c_l`, `c_r`), in
+windows of eight periods that start from the recorded tilt, tilt rate and the wheel speed taken
+from the position (the pendulum is unstable: a long open-loop prediction only measures that). A
+search over the motor gain (`t_stall`), the dead zone (`dz`) and the command delay minimises the
+tilt error and prints the result. With `BALA_SIM_FIT_OUT=<dir>` it writes `bala_model_fit.h` (the
+three values) and `bala_gains.h` (the gains solved by `bala_model_gains` for the fitted model) into
+that directory and never touches the tree. A fall, a saturated stretch or a robot held in the hand
+biases the fit: replay a run that stood.
+
+To adopt a fit, copy `t_stall` and `dz` into `bala_model_default()` (`apps/user/bala/bala_model.c`)
+and the new `BALA_K_100HZ` into `apps/user/bala/bala_gains.h` in the same change:
+`bala_ctrl_cfg_solve` returns the shipped gains only while the model it is given equals the default
+model, and `test_gains_match_the_model` fails when the two drift apart by more than 1 %. A delay the
+fit finds is not in the model: it says how late the drive acts.
+
+## Bus recovery
+
+A slave that holds SDA low blocks the bus. `i2c_recover()` (`kernel/duneos_kernel/src/drivers/i2c_recover.c`)
+clocks SCL up to nine times until SDA is released, then sends a STOP, in at most 105 microseconds
+at 100 kHz; it returns `-EIO` when SDA stays low. The HAL runs it once after a transfer that timed
+out when SDA is still low (the bus is closed, clocked free and opened again; device handles are
+added again on their next use), and `I2C_RESET` runs it once between closing and opening the
+controller. `i2c_bus.c` serialises transfers and a reinit, so a reinit never frees a handle a
+transfer is using.
+
+## Keeping the base awake
+
+See [the motor library](sdk/motor.md): the control thread keeps the base awake every
+`keepalive_ms` in every mode, by a write to the base and by the power chip's boost keep-on
+(`keep_mode`).
 
 ## Thread placement
 

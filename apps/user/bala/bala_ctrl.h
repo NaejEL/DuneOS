@@ -51,9 +51,10 @@ typedef enum {
 #define BALA_ARM_SPEED       0.10f      /* m/s */
 #define BALA_FALL_LEAN       (40.0f * BALA_DEG)
 #define BALA_OSC_MIN         (1.5f * BALA_DEG)
-#define BALA_OSC_STEP        0.85f
-#define BALA_OSC_GROWTH      1.05f      /* a swing this much bigger than the last one grows */
-#define BALA_OSC_SWINGS      3
+#define BALA_OSC_STEP        0.7f
+#define BALA_OSC_GROWTH      1.3f      /* a swing this much bigger than the last one grows */
+#define BALA_OSC_SWINGS      2
+#define BALA_OSC_HALF_S      0.5f       /* a half-swing longer than this is a transient, not the loop ringing */
 #define BALA_GAIN_MIN        0.3f
 #define BALA_RAMP_S          0.25f
 #define BALA_HOT_S           0.5f       /* saturated or past the speed ceiling for this long */
@@ -84,6 +85,7 @@ typedef struct {
     float osc_step;               /* the scale is multiplied by this on each growing oscillation */
     float osc_growth;             /* a swing this much bigger than the last one grows */
     int   osc_swings;             /* growing swings in a row that lower the gain */
+    float osc_half_s;             /* s: a longer half-swing is a transient, never counted as growing */
     float gain_min;
     float ramp_s;                 /* the output comes up over this long after arming */
     float hot_s;                  /* saturated or past the speed ceiling for this long is a runaway */
@@ -122,6 +124,7 @@ typedef struct {
     ctl_slew_t      ramp, v_slew, w_slew;
     ctl_pi_t        yaw_pi;
     float arm_t, hot_t, sat_t;
+    float still_t;                   /* seconds the tilt rate has stayed under arm_rate */
     int   i2c_fails;
     float p_ref, u_prev, u_ff;
     bool  moving;
@@ -132,6 +135,7 @@ typedef struct {
     float gain;                      /* the scale on K, lowered while the robot oscillates */
     float osc_peak, osc_last;        /* this half-swing's peak and the previous one, rad */
     int   osc_sign, osc_grow;        /* side of the current half-swing; growing swings in a row */
+    float osc_t;                     /* how long this half-swing has lasted, s */
     bala_cap_t cap;
     float cap_t, cap_sum, cap_deg;   /* seconds, rad*s, the captured lean in degrees */
 } bala_ctrl_t;

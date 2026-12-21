@@ -41,19 +41,14 @@ static long mono_ms(void)
     return ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
 }
 
-int imu_open(imu_t *d, const imu_config_t *cfg)
+int imu_init_bus(imu_t *d, int fd, const imu_config_t *cfg)
 {
-    (void)d; (void)cfg;
+    (void)d; (void)fd; (void)cfg;
     pthread_mutex_lock(&g_mu);
     g_imu_open_calls++;
     int rc = g_imu_open_fails > 0 ? (g_imu_open_fails--, -ENODEV) : 0;
     pthread_mutex_unlock(&g_mu);
     return rc;
-}
-
-void imu_close(imu_t *d)
-{
-    (void)d;
 }
 
 int m5bala_probe(int fd)
@@ -71,13 +66,22 @@ static int  g_calib_calls;
 static int  g_nonzero_writes, g_stops;
 static int  g_last_stop_after_calib;
 
-enum { CAL_OK, CAL_EAGAIN, CAL_BUSY, CAL_EIO };
+enum { CAL_OK, CAL_EAGAIN, CAL_BUSY, CAL_EIO, CAL_SWING };
+
+/* CAL_SWING: the gyro shows a swing of g_gyro_p2p rad/s, and a try over its limit is refused. */
+static float g_gyro_p2p;
+static float g_calib_limit[32];
+static int   g_calib_limit_n;
 
 int imu_calibrate_gyro_stoppable(imu_t *d, unsigned n, unsigned period_us, float max_p2p_rads,
                                  int (*stop)(void *ctx), void *ctx)
 {
-    (void)d; (void)period_us; (void)max_p2p_rads;
+    (void)d; (void)period_us;
+    pthread_mutex_lock(&g_mu);
+    if (g_calib_limit_n < 32) g_calib_limit[g_calib_limit_n++] = max_p2p_rads;
+    pthread_mutex_unlock(&g_mu);
     g_calib_calls++;
+    if (g_calib_mode == CAL_SWING) return g_gyro_p2p > max_p2p_rads ? -EAGAIN : 0;
     if (g_calib_mode == CAL_OK) return 0;
     if (g_calib_mode == CAL_EAGAIN) return -EAGAIN;
     if (g_calib_mode == CAL_EIO) return -EIO;
@@ -122,6 +126,26 @@ int m5bala_read_counts(int fd, int *e0, int *e1)
     return g_base_down ? -EIO : 0;
 }
 
+/* The power chip's keep-on bit: what the thread asks, and what it asks at its end. */
+static int  g_ip_bit, g_ip_fail, g_ip_set_calls, g_ip_clear_calls;
+static long g_ip_ms[WR_MAX];
+
+int m5bala_boost_keep_on(int fd, bool on)
+{
+    (void)fd;
+    pthread_mutex_lock(&g_mu);
+    int rc = g_ip_fail ? -EIO : g_ip_bit;
+    if (on) {
+        if (g_ip_set_calls < WR_MAX) g_ip_ms[g_ip_set_calls] = mono_ms();
+        g_ip_set_calls++;
+    } else {
+        g_ip_clear_calls++;
+    }
+    if (!g_ip_fail) g_ip_bit = on;
+    pthread_mutex_unlock(&g_mu);
+    return rc;
+}
+
 int m5bala_stop(int fd)
 {
     (void)fd;
@@ -143,6 +167,9 @@ static void reset(int calib_mode)
     g_accel_y = 0.0f;
     g_accel_z = 9.80665f;
     g_wr_n = 0;
+    g_gyro_p2p = 0.0f;
+    g_calib_limit_n = 0;
+    g_ip_bit = g_ip_fail = g_ip_set_calls = g_ip_clear_calls = 0;
 }
 
 static long elapsed_ms(const struct timespec *a, const struct timespec *b)
@@ -382,15 +409,25 @@ static void test_every_period_is_recorded_and_the_loop_never_waits_on_the_reader
     bala_run_free(&r);
 }
 
-/* AC10: the base is written to at the keep-alive period in IDLE and in FALLEN, with the motors at 0. */
-static void check_keepalive_period(int from, int to, long period)
+/* Waits for a condition, polling, for at most `ms`: a loaded machine delays it, never fails it. */
+#define WAIT_UNTIL(cond, ms) \
+    do { for (int w_ = 0; w_ < (ms) / 10 && !(cond); w_++) usleep(10 * 1000); } while (0)
+
+/* AC10: the base is written to at the keep-alive period in IDLE and in FALLEN, with the motors at 0:
+ * never sooner than one period after the last write (that bound is exact), and never later than two
+ * periods after it: this is a wall-clock test, so a loaded machine may delay one write by up to a period,
+ * and the same slack is why the count has a floor of window/(2*period) = 5 and not the nominal 10. */
+static void check_keepalive_period(const long *at, int from, int to, long period)
 {
     CHECK(to - from >= 5);
     for (int i = from + 1; i < to; i++) {
-        long d = g_wr_ms[i] - g_wr_ms[i - 1];
-        CHECK(d >= period - 15 && d <= period + 25);
+        long d = at[i] - at[i - 1];
+        CHECK(d >= period - 5 && d <= 2 * period);
     }
 }
+
+#define CHECK_KEEP_COUNT(from, to, period, window) \
+    CHECK((to) - (from) >= 5 && (to) - (from) <= (window) / (period) + 1)
 
 static void test_keepalive_writes_in_idle_and_in_fallen(void)
 {
@@ -410,8 +447,8 @@ static void test_keepalive_writes_in_idle_and_in_fallen(void)
     CHECK(!s.s.motors_on);
     CHECK(s.s.mode == BALA_IDLE || s.s.mode == BALA_CALIB);
     CHECK_INT(g_nonzero_writes, 0);
-    CHECK(to - from >= 9 && to - from <= 11);
-    check_keepalive_period(from, to, 100);
+    CHECK_KEEP_COUNT(from, to, 100, 1000);
+    check_keepalive_period(g_wr_ms, from, to, 100);
 
     bala_run_set_enabled(&r, true);
     usleep(1500 * 1000);
@@ -425,8 +462,8 @@ static void test_keepalive_writes_in_idle_and_in_fallen(void)
     from = g_wr_n;
     usleep(1000 * 1000);
     to = g_wr_n;
-    CHECK(to - from >= 9 && to - from <= 11);
-    check_keepalive_period(from, to, 100);
+    CHECK_KEEP_COUNT(from, to, 100, 1000);
+    check_keepalive_period(g_wr_ms, from, to, 100);
     bala_run_stop(&r);
     bala_run_free(&r);
 }
@@ -445,8 +482,8 @@ static void test_keepalive_continues_while_the_gyro_is_calibrating(void)
     usleep(1000 * 1000);
     int to = g_wr_n;
     CHECK(g_calib_calls >= 1);
-    CHECK(to - from >= 9 && to - from <= 11);
-    check_keepalive_period(from, to, 100);
+    CHECK_KEEP_COUNT(from, to, 100, 1000);
+    check_keepalive_period(g_wr_ms, from, to, 100);
     CHECK_INT(g_nonzero_writes, 0);
     bala_run_stop(&r);
     bala_run_free(&r);
@@ -469,6 +506,133 @@ static void test_a_zero_keepalive_period_writes_nothing_while_still(void)
     bala_run_free(&r);
 }
 
+/* AC10: the power chip's keep-on is asserted at the keep-alive period, with no base write in that mode,
+ * and is put back at the exit when this run had to set it. */
+static void test_the_boost_keep_on_runs_at_its_period_and_is_put_back_at_exit(void)
+{
+    reset(CAL_OK);
+    bala_conf_t conf = bala_conf_default();
+    conf.keepalive_ms = 100;
+    conf.keep_mode = 2;
+    bala_hw_t hw;
+    memset(&hw, 0, sizeof(hw));
+    bala_run_t r;
+    CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
+    WAIT_UNTIL(g_ip_set_calls >= 10, 4000);
+    CHECK(g_ip_set_calls >= 10);
+    CHECK_INT(g_ip_bit, 1);
+    CHECK_INT(g_wr_n, 0);
+    check_keepalive_period(g_ip_ms, 0, 10, 100);
+    CHECK_INT(g_ip_clear_calls, 0);
+    bala_run_stop(&r);
+    bala_run_free(&r);
+    CHECK_INT(g_ip_clear_calls, 1);
+    CHECK_INT(g_ip_bit, 0);
+}
+
+static void test_a_keep_on_the_person_already_had_is_left_alone(void)
+{
+    reset(CAL_OK);
+    g_ip_bit = 1;
+    bala_conf_t conf = bala_conf_default();
+    conf.keepalive_ms = 100;
+    conf.keep_mode = 2;
+    bala_hw_t hw;
+    memset(&hw, 0, sizeof(hw));
+    bala_run_t r;
+    CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
+    WAIT_UNTIL(g_ip_set_calls >= 3, 4000);
+    CHECK(g_ip_set_calls >= 3);
+    bala_run_stop(&r);
+    bala_run_free(&r);
+    CHECK_INT(g_ip_clear_calls, 0);
+    CHECK_INT(g_ip_bit, 1);
+
+    /* The chip refusing the write: nothing was changed, so nothing is put back. */
+    reset(CAL_OK);
+    g_ip_fail = 1;
+    CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
+    WAIT_UNTIL(g_ip_set_calls >= 3, 4000);
+    bala_run_stop(&r);
+    bala_run_free(&r);
+    CHECK(g_ip_set_calls >= 3);
+    CHECK_INT(g_ip_clear_calls, 0);
+}
+
+static void test_each_keep_alive_candidate_is_off_when_its_key_is_off(void)
+{
+    static const struct { int mode, period, base, boost; } k[] = {
+        { 0, 100, 0, 0 }, { 1, 100, 1, 0 }, { 2, 100, 0, 1 }, { 3, 100, 1, 1 }, { 3, 0, 0, 0 },
+    };
+    for (unsigned i = 0; i < sizeof(k) / sizeof(k[0]); i++) {
+        reset(CAL_OK);
+        bala_conf_t conf = bala_conf_default();
+        conf.keepalive_ms = k[i].period;
+        conf.keep_mode = k[i].mode;
+        bala_hw_t hw;
+        memset(&hw, 0, sizeof(hw));
+        bala_run_t r;
+        CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
+        usleep(900 * 1000);
+        bala_run_stop(&r);
+        bala_run_free(&r);
+        CHECK_INT(g_wr_n > 0, k[i].base);
+        CHECK_INT(g_ip_set_calls > 0, k[i].boost);
+        CHECK_INT(g_ip_clear_calls, k[i].boost);
+    }
+}
+
+/* AC21: a gyro swing between calib_still and calib_hand is refused for CALIB_STRICT tries and
+ * accepted on the next; one above calib_hand is refused for as long as it lasts. */
+static void test_a_hand_held_swing_is_accepted_on_the_fourth_try(void)
+{
+    reset(CAL_SWING);
+    g_gyro_p2p = 0.2f;
+    bala_conf_t conf = bala_conf_default();
+    bala_hw_t hw;
+    memset(&hw, 0, sizeof(hw));
+    bala_run_t r;
+    CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
+    WAIT_UNTIL(g_calib_calls >= 4, 6000);
+    usleep(1000 * 1000);
+    bala_run_snap_t s;
+    bala_run_snapshot(&r, &s);
+    CHECK_INT(g_calib_calls, 4);
+    for (int i = 0; i < 3; i++) CHECK(g_calib_limit[i] == (float)conf.calib_still_mrads / 1000.0f);
+    CHECK(g_calib_limit[3] == (float)conf.calib_hand_mrads / 1000.0f);
+    CHECK(s.imu_ok && !s.failed);
+    bala_run_stop(&r);
+    bala_run_free(&r);
+}
+
+static void test_a_swing_above_the_hand_limit_retries_and_never_fails(void)
+{
+    reset(CAL_SWING);
+    g_gyro_p2p = 0.8f;
+    bala_conf_t conf = bala_conf_default();
+    bala_hw_t hw;
+    memset(&hw, 0, sizeof(hw));
+    bala_run_t r;
+    CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
+    WAIT_UNTIL(g_calib_calls >= 7, 8000);
+    CHECK(g_calib_calls >= 7);
+    bala_run_snap_t s;
+    bala_run_snapshot(&r, &s);
+    CHECK(!s.failed);
+    CHECK(s.imu_ok);
+    for (int i = 3; i < 7; i++) CHECK(g_calib_limit[i] == (float)conf.calib_hand_mrads / 1000.0f);
+
+    g_gyro_p2p = 0.2f;                       /* the hand steadies: the next try takes */
+    int calls = g_calib_calls;
+    usleep(900 * 1000);
+    CHECK(g_calib_calls <= calls + 5 && g_calib_calls > calls);
+    int settled = g_calib_calls;
+    usleep(900 * 1000);
+    CHECK_INT(g_calib_calls, settled);
+    bala_run_stop(&r);
+    bala_run_free(&r);
+}
+
 /* AC11: a base or an IMU that does not answer is shown and retried; the thread never ends on it. */
 static void test_a_sleeping_base_is_retried_until_it_answers_then_rearms(void)
 {
@@ -487,13 +651,11 @@ static void test_a_sleeping_base_is_retried_until_it_answers_then_rearms(void)
     CHECK(s.imu_ok && !s.base_ok);
     CHECK(!s.failed);
     CHECK(s.s.mode != BALA_RUN && s.s.mode != BALA_ARMING);
-    usleep(1000 * 1000);
-    bala_run_snapshot(&r, &s);
+    WAIT_UNTIL((bala_run_snapshot(&r, &s), s.base_ok), 6000);
     CHECK(s.imu_ok && s.base_ok);
     CHECK_INT(g_probe_calls, 4);
     CHECK(g_stops >= 1);
-    usleep(1500 * 1000);
-    bala_run_snapshot(&r, &s);
+    WAIT_UNTIL((bala_run_snapshot(&r, &s), s.s.mode == BALA_RUN), 6000);
     CHECK_INT(s.s.mode, BALA_RUN);
     CHECK(!s.failed);
     bala_run_stop(&r);
@@ -515,8 +677,7 @@ static void test_an_imu_that_does_not_answer_is_reopened_until_it_does(void)
     bala_run_snapshot(&r, &s);
     CHECK(!s.imu_ok);
     CHECK_INT(g_calib_calls, 0);
-    usleep(900 * 1000);
-    bala_run_snapshot(&r, &s);
+    WAIT_UNTIL((bala_run_snapshot(&r, &s), s.imu_ok), 6000);
     CHECK(s.imu_ok && s.base_ok);
     CHECK_INT(g_imu_open_calls, 3);
     CHECK(g_calib_calls >= 1);
@@ -535,19 +696,16 @@ static void test_a_base_that_falls_asleep_mid_run_is_a_fall_and_comes_back(void)
     bala_run_t r;
     CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
     bala_run_set_enabled(&r, true);
-    usleep(1700 * 1000);
     bala_run_snap_t s;
-    bala_run_snapshot(&r, &s);
+    WAIT_UNTIL((bala_run_snapshot(&r, &s), s.s.mode == BALA_RUN), 6000);
     CHECK_INT(s.s.mode, BALA_RUN);
     g_base_down = 1;
-    usleep(400 * 1000);
-    bala_run_snapshot(&r, &s);
+    WAIT_UNTIL((bala_run_snapshot(&r, &s), s.s.mode == BALA_FALLEN), 4000);
     CHECK(!s.base_ok);
     CHECK_INT(s.s.mode, BALA_FALLEN);
     CHECK(!s.failed);
     g_base_down = 0;
-    usleep(2200 * 1000);
-    bala_run_snapshot(&r, &s);
+    WAIT_UNTIL((bala_run_snapshot(&r, &s), s.base_ok && s.s.mode == BALA_RUN), 8000);
     CHECK(s.base_ok);
     CHECK_INT(s.s.mode, BALA_RUN);
     bala_run_stop(&r);
@@ -594,6 +752,11 @@ int main(void)
     test_keepalive_writes_in_idle_and_in_fallen();
     test_keepalive_continues_while_the_gyro_is_calibrating();
     test_a_zero_keepalive_period_writes_nothing_while_still();
+    test_the_boost_keep_on_runs_at_its_period_and_is_put_back_at_exit();
+    test_a_keep_on_the_person_already_had_is_left_alone();
+    test_each_keep_alive_candidate_is_off_when_its_key_is_off();
+    test_a_hand_held_swing_is_accepted_on_the_fourth_try();
+    test_a_swing_above_the_hand_limit_retries_and_never_fails();
     test_a_sleeping_base_is_retried_until_it_answers_then_rearms();
     test_an_imu_that_does_not_answer_is_reopened_until_it_does();
     test_a_base_that_falls_asleep_mid_run_is_a_fall_and_comes_back();

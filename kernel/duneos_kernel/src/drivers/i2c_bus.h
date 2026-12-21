@@ -29,6 +29,8 @@ void i2c_bus_deinit(void);
  */
 int i2c_bus_reinit(void);
 
+/* A reinit also clocks SDA free first (i2c_recover.c), once per call. */
+
 /*
  * Run num messages as one transaction. Returns the number of messages
  * transferred (== num on success), or a negative value on bus error.

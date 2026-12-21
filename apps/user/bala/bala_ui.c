@@ -169,9 +169,7 @@ void bala_ui_menu_open(bala_ui_t *u, const bala_run_snap_t *s)
     snprintf(u->enable_label, sizeof(u->enable_label), "%s", s->s.motors_on ? "Disable motors" : "Enable motors");
     snprintf(u->learn_label, sizeof(u->learn_label), "Learn trim: %s", s->learn_trim ? "on" : "off");
     static const char *const fixed[BALA_M_COUNT] = {
-        NULL, "Trim +0.1", "Trim -0.1", NULL, "Save settings", "Turn right 90", "Turn left 90",
-        "Turn right 180", "Turn left 180", "Spin 360", "Step forward", "Step back", NULL,
-        "Exit",
+        NULL, "Trim +0.1", "Trim -0.1", NULL, "Save settings", NULL, "Exit",
     };
     for (int i = 0; i < BALA_M_COUNT; i++) {
         u->items[i].id = i;
@@ -198,16 +196,4 @@ void bala_ui_confirm(bala_ui_t *u)
 {
     ui_message(u->ui, "Enable motors?", "The wheels will drive.\nHold the robot upright.\nOK confirms, BACK cancels");
     ui_flush(u->ui);
-}
-
-const char *bala_ui_trick_reason(bala_trick_reason_t r)
-{
-    switch (r) {
-    case BALA_TRICK_OK:          return NULL;
-    case BALA_TRICK_NOT_RUNNING: return "trick: not balancing";
-    case BALA_TRICK_NOT_UPRIGHT: return "trick: not upright";
-    case BALA_TRICK_TOO_FAST:    return "trick: too fast";
-    case BALA_TRICK_BUSY:        return "trick: busy";
-    default:                     return "trick: refused";
-    }
 }
