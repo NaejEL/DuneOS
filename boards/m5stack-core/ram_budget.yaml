@@ -14,7 +14,7 @@ exec_overflow_max:
   date: 2026-12-21
 exec_keep:
   value: 47216
-  source: "CONFIG_DUNEOS_EXEC_KEEP_BYTES 47216 (board.yaml exec_keep_bytes: 47216, bspgen): the loader keeps one whole IRAM-only extent for the largest app (bala, 47212 B, rounded up to 16 B) and sends an app of 4096 B or more to an overflow range when placing it would leave the extent below this figure. On the 68832 B pool uart_shell 19496 + btn_gpio 432 + battery_daemon 1252 + bala 47212 = 68392 B fit together (440 B spare) and wifi_daemon (5948 B) is the one app that spills; a command under 4096 B (the biggest bin is 3620 B) is placed in the pool. Board run of 2026-12-21: `bala probe` loads with wifi_daemon resident and the launcher stopped"
+  source: "CONFIG_DUNEOS_EXEC_KEEP_BYTES 47216 (board.yaml exec_keep_bytes: 47216, bspgen): the loader keeps one whole IRAM-only extent for the largest app (bala, 47208 B, rounded up to 16 B) and sends an app of 4096 B or more to an overflow range when placing it would leave the extent below this figure. On the 68832 B pool uart_shell 19496 + btn_gpio 432 + battery_daemon 1252 + bala 47208 = 68388 B fit together (444 B spare) and wifi_daemon (5948 B) is the one app that spills; a command under 4096 B (the biggest bin is 3620 B) is placed in the pool. Board run of 2026-12-21: `bala probe` loads with wifi_daemon resident and the launcher stopped"
   date: 2026-12-21
 exec_pool_8bit_released:
   value: 65536
@@ -87,11 +87,11 @@ reclaim:
     decision: rejected
     reason: "nothing to release: with BT disabled the link starts DRAM at the BT controller's base (duneos.map _data_start 0x3ffb0000 = ORIGIN(dram0_0_seg), main 6d6dd330) and the probe build's region dump of 2026-12-21 puts the heap right after .bss (region 4 at 0x3ffbda80), so no BT memory is held out of the heap; esp_bt_controller_mem_release would only add the BT component to the link"
   app_arena:
-    bytes: null
-    cost: "an app that no longer fits logs ENOMEM at launch (MEM-01); snake and tetris are launched on the board to check"
-    decision: pending_board_run
-    reason: "NET-RAM-04 Q7: the arena shrinks only by what the stack lowering of task_stacks frees inside it, and only if `dbt system size` still passes every M5 scenario with margins.arena 8192; with those stacks undecided it stays 65536"
-    hook: "AC15/AC18 `ps` peaks, then `dbt system size --profile m5stack-core-default` with the lowered stacks"
+    bytes: 0
+    bytes_source: computed
+    cost: "none: the arena stays 65536 B, the measured figure; snake and tetris keep the room they have"
+    decision: rejected
+    reason: "NET-RAM-04 Q7: the arena shrinks only by what Q6 frees inside it. task_stacks is adopted (uart_shell 20480 -> 11264 B, 9216 B freed inside the arena) and `dbt system size --profile m5stack-core-default` passes every M5 scenario with margins.arena 8192 (largest block, arena 11264 of 49152 B), so a 9216 B shrink would pass the gate. It is rejected because CONFIG_DUNEOS_APP_ARENA_KB is one global Kconfig (sdkconfig.defaults:131) with no per-board key: lowering it would shrink the CardPuter, T-Embed and kincony-A16 arenas too, whose stacks this decision did not measure, and a per-board key is outside this spec's scope"
   captured_pool:
     bytes: 8192
     bytes_source: computed

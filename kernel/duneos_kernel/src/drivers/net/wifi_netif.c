@@ -32,20 +32,21 @@ static osal_sem_t            s_netif_sem      = NULL;    /* wakes wifi_netif_wai
 static duneos_net_info_t     s_info;
 
 static int                   s_h = -1;
-static bool                  s_attached;
-NETIF_DECLARE_EXT_CALLBACK(s_ext_cb)
-
-/* The station's metric: a wired link (NET-CORE-02) sits below it and wins. */
-#define WLAN_METRIC 600
 
 /* The TX path into the radio. The TCP/IP thread keeps handing frames down (an RST for a
  * socket an app left, a DHCP release, an ARP) for as long as the netif exists, and
  * esp_wifi_internal_tx() posts each one to a queue the radio owns: once esp_wifi_deinit() has
  * freed that queue the post is a send on a stale handle (xQueueGenericSend, the fault of a
  * stopped wifi_daemon). The path is closed before the radio goes down and reopens on the next
- * association; a frame refused while it is closed is a dropped frame, as on a link that is down. */
-static bool     s_tx_closed;
-static unsigned s_tx_busy;
+ * association; a frame refused while it is closed is a dropped frame, as on a link that is down.
+ * Declared next to s_attached so the three bytes share one word. */
+static bool                  s_tx_closed;
+static uint8_t               s_tx_busy;
+static bool                  s_attached;
+NETIF_DECLARE_EXT_CALLBACK(s_ext_cb)
+
+/* The station's metric: a wired link (NET-CORE-02) sits below it and wins. */
+#define WLAN_METRIC 600
 
 #define FRAME_DRAIN_MS 180u
 
@@ -78,7 +79,7 @@ static void tx_close_and_drain(void)
     tx_set_closed(true);
     for (uint32_t waited = 0; waited < FRAME_DRAIN_MS; waited++) {
         osal_critical_enter(&s_mux);
-        unsigned busy = s_tx_busy;
+        unsigned busy = s_tx_busy;   /* the TCP/IP thread is the only sender: a handful at most */
         osal_critical_exit(&s_mux);
         if (busy == 0) return;
         osal_delay_ms(1);

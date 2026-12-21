@@ -15,6 +15,7 @@ set(DUNEOS_LOADER_SRCS
     "src/load_imports.c"
     "src/exec_pool.c"
     "src/exec_write.c"
+    "src/reloc_slot0.c"
     "src/exec_psram.c"
     "${DUNEOS_ROOT}/lib/elf/elf_parse.c"
     "${DUNEOS_ROOT}/third_party/cjson/cJSON.c"

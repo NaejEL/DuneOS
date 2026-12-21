@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "duneos/exec_write.h"
+#include "duneos/reloc_slot0.h"
 #include "tassert.h"
 
 #define BASE  0x40080000u
@@ -179,6 +180,61 @@ static void test_a_refused_patch_writes_nothing(void)
     CHECK(memcmp(ref, got, sizeof(ref)) == 0);
 }
 
+typedef struct { uint32_t pc, target; } slot0_arg_t;
+
+static int shipped_slot0(uint8_t *insn, void *arg)
+{
+    const slot0_arg_t *a = arg;
+    return duneos_reloc_slot0_op(insn, a->pc, a->target);
+}
+
+static void test_the_shipped_slot0_patch_on_word_only_memory(void)
+{
+    static const uint8_t ops[] = { 0x31, 0x05 };
+    for (unsigned c = 0; c < 2; c++) {
+        for (unsigned off = 0; off < 4; off++) {
+            fake_t f;
+            uint8_t ref[4 * WORDS], got[4 * WORDS];
+            seed(&f, ref);
+            uint32_t pc = BASE + 20 + off;
+            duneos_exec_mem_t m = mem_of(&f);
+            duneos_exec_mem_write(&m, pc, &ops[c], 1);
+            uint32_t aligned = (pc + (c == 0 ? 3u : 4u)) & ~3u;
+            slot0_arg_t a = { pc, aligned + 0x20u };
+            CHECK_INT(duneos_exec_mem_patch_bytes(&m, pc, 3, shipped_slot0, &a), 0);
+            to_bytes(&f, got);
+            int32_t words = (int32_t)(a.target - aligned) >> 2;
+            if (c == 0) {
+                ref[20 + off] = ops[c];
+                ref[20 + off + 1] = (uint8_t)(words & 0xFF);
+                ref[20 + off + 2] = (uint8_t)((words >> 8) & 0xFF);
+            } else {
+                ref[20 + off] = (uint8_t)((ops[c] & 0x3Fu) | ((uint32_t)(words & 3) << 6));
+                ref[20 + off + 1] = (uint8_t)((words >> 2) & 0xFF);
+                ref[20 + off + 2] = (uint8_t)((words >> 10) & 0xFF);
+            }
+            CHECK(memcmp(ref, got, sizeof(ref)) == 0);
+        }
+    }
+}
+
+static void test_the_shipped_slot0_refusal_writes_nothing(void)
+{
+    fake_t f;
+    uint8_t ref[4 * WORDS], got[4 * WORDS];
+    seed(&f, ref);
+    duneos_exec_mem_t m = mem_of(&f);
+    static const uint8_t l32r = 0x31;
+    duneos_exec_mem_write(&m, BASE + 21, &l32r, 1);
+    ref[21] = l32r;
+    unsigned stores = f.stores;
+    slot0_arg_t a = { BASE + 21, BASE + 26 };
+    CHECK(duneos_exec_mem_patch_bytes(&m, BASE + 21, 3, shipped_slot0, &a) != 0);
+    CHECK_INT(f.stores, stores);
+    to_bytes(&f, got);
+    CHECK(memcmp(ref, got, sizeof(ref)) == 0);
+}
+
 int main(void)
 {
     test_write_matches_a_bytewise_copy_at_every_offset_and_length();
@@ -187,5 +243,7 @@ int main(void)
     test_relocation_words_patch_at_every_alignment();
     test_a_three_byte_instruction_straddling_two_words();
     test_a_refused_patch_writes_nothing();
+    test_the_shipped_slot0_patch_on_word_only_memory();
+    test_the_shipped_slot0_refusal_writes_nothing();
     return t_report("test_exec_write");
 }

@@ -1092,9 +1092,11 @@ test_exec_pool_single: test_exec_pool_single.c $(ROOT)/kernel/duneos_loader/src/
 # NET-RAM-04: the word-only writes into the plain ESP32's IRAM-only exec pool, against a
 # fake memory that aborts on any access but an aligned 32-bit load or store.
 test_exec_write: test_exec_write.c $(ROOT)/kernel/duneos_loader/src/exec_write.c \
-                 $(ROOT)/kernel/duneos_loader/include/duneos/exec_write.h tassert.h
-	$(CC) $(CFLAGS) $(LOADER_INC) test_exec_write.c \
-	    $(ROOT)/kernel/duneos_loader/src/exec_write.c -o $@
+                 $(ROOT)/kernel/duneos_loader/src/reloc_slot0.c \
+                 $(ROOT)/kernel/duneos_loader/include/duneos/exec_write.h \
+                 $(ROOT)/kernel/duneos_loader/include/duneos/reloc_slot0.h tassert.h
+	$(CC) $(CFLAGS) $(LOADER_INC) -I$(KINC) -DCONFIG_DUNEOS_KERNEL_SILENT test_exec_write.c \
+	    $(ROOT)/kernel/duneos_loader/src/exec_write.c $(ROOT)/kernel/duneos_loader/src/reloc_slot0.c -o $@
 
 # LOADER-01: the shipped import check against a stub export table.
 test_load_imports: test_load_imports.c \

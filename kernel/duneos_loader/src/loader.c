@@ -3,6 +3,7 @@
 #include "duneos/elf_parse.h"
 #include "duneos/exec_pool.h"
 #include "duneos/exec_write.h"
+#include "duneos/reloc_slot0.h"
 #include "duneos/loader_limits.h"
 #include "duneos/manifest_depth.h"
 #include "load_imports.h"
@@ -617,7 +618,13 @@ static int __attribute__((noinline)) exec_load_section(const duneos_elf_io_t *io
         return 0;
     }
     uint8_t *chunk = malloc(EXEC_READ_CHUNK);
-    if (!chunk) return -ENOMEM;
+    if (!chunk) {
+        klog_e(TAG, "alloc failed: exec read chunk %u B (heap: largest %zu B, free %zu B)",
+               (unsigned)EXEC_READ_CHUNK,
+               duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+               duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
+        return -ENOMEM;
+    }
     int rc = 0;
     for (size_t done = 0; done < sh->sh_size; ) {
         size_t n = sh->sh_size - done;
@@ -932,121 +939,9 @@ static void *symbol_address(const elf32_sym_t  *sym,
  * ---------------------------------------------------------------------- */
 
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
-/* Apply R_XTENSA_SLOT0_OP to a loaded instruction word.
- *
- * The only SLOT0_OP case we see for a simple call through a literal pool is
- * L32R (opcode 0x1), which loads a 32-bit value from a PC-relative address.
- *
- * L32R encoding (24-bit, little-endian):
- *   byte[0] = (dest_reg << 4) | 0x1
- *   byte[1] = imm16[7:0]
- *   byte[2] = imm16[15:8]
- *
- * The 16-bit signed offset encodes: target = ((PC+3) & ~3) + imm16 * 4
- * So:  imm16 = (S + A - ((PC + 3) & ~3)) / 4
- */
-static esp_err_t apply_slot0_op(uint8_t  *insn_ptr,
-                                 uint32_t  insn_pc,
-                                 uint32_t  target_addr)
+static inline esp_err_t apply_slot0_op(uint8_t *insn_ptr, uint32_t insn_pc, uint32_t target_addr)
 {
-    uint8_t  opcode = insn_ptr[0] & 0x0F;
-    int32_t  offset;
-
-    switch (opcode) {
-
-    case 0x1: {
-        /* L32R: 16-bit signed offset in bytes[2:1], in units of 4 bytes from
-         * the next 4-byte-aligned PC.  offset = (target - aligned_PC) / 4  */
-        uint32_t aligned_pc = (insn_pc + 3) & ~3u;
-        offset = ((int32_t)target_addr - (int32_t)aligned_pc) / 4;
-        if ((offset * 4) != ((int32_t)target_addr - (int32_t)aligned_pc)) {
-            klog_e(TAG, "L32R target not aligned: 0x%08lx", (unsigned long)target_addr);
-            return ESP_ERR_INVALID_ARG;
-        }
-        if (offset < -32768 || offset > 32767) {
-            klog_e(TAG, "L32R offset out of 16-bit range: %ld", (long)offset);
-            return ESP_ERR_INVALID_ARG;
-        }
-        insn_ptr[1] = (uint8_t)(offset & 0xFF);
-        insn_ptr[2] = (uint8_t)((offset >> 8) & 0xFF);
-        break;
-    }
-
-    case 0x5: {
-        /* CALL0/4/8/12: 18-bit signed word-offset in bits[23:6].
-         * EA = ((PC+4) & ~3) + SE18 * 4  */
-        uint32_t aligned_pc = (insn_pc + 4) & ~3u;
-        offset = ((int32_t)target_addr - (int32_t)aligned_pc) >> 2;
-        if (offset < -(1<<17) || offset > (1<<17)-1) {
-            klog_e(TAG, "CALL offset out of 18-bit range at PC=0x%08lx target=0x%08lx (%ld words) — load aborted",
-                   (unsigned long)insn_pc, (unsigned long)target_addr, (long)offset);
-            return ESP_ERR_INVALID_ARG;
-        }
-        insn_ptr[0] = (insn_ptr[0] & 0x3F) | ((uint8_t)(offset & 0x3) << 6);
-        insn_ptr[1] = (uint8_t)((offset >>  2) & 0xFF);
-        insn_ptr[2] = (uint8_t)((offset >> 10) & 0xFF);
-        break;
-    }
-
-    case 0x6: {
-        /* op0=6 covers three distinct branch sub-formats, distinguished by
-         * bits[5:4] of byte[0] (= op1[1:0]):
-         *
-         *  0x00  J (RI16/CALL format): bits[23:6] = 18-bit signed byte-offset.
-         *        n=0 is always in bits[5:4]; bits[7:6] carry offset[1:0].
-         *
-         *  0x10  BRI12 (BEQZ/BNEZ/BLTZ/BGEZ, op1 ∈ {1,5,9,D}): 12-bit offset.
-         *        bits[23:12] = imm12, bits[11:8] = s (register).
-         *        byte[1] = {imm12[3:0], s[3:0]}; byte[2] = imm12[11:4].
-         *
-         *  0x20  BRI8 (BEQI/BNEI/BLTI/BGEI, op1 ∈ {2,6,A,E}): 8-bit offset.
-         *        bits[23:16] = imm8, bits[15:8] = {b4const, s} (both preserved).
-         *        Only byte[2] is updated; byte[1] is left intact. */
-        offset = (int32_t)target_addr - (int32_t)(insn_pc + 4);
-        uint8_t bits54 = insn_ptr[0] & 0x30;
-
-        if (bits54 == 0x00 && offset >= -(1<<17) && offset <= (1<<17)-1) {
-            /* J: 18-bit byte-offset in bits[23:6] */
-            insn_ptr[0] = (insn_ptr[0] & 0x3F) | ((uint8_t)(offset & 0x3) << 6);
-            insn_ptr[1] = (uint8_t)((offset >>  2) & 0xFF);
-            insn_ptr[2] = (uint8_t)((offset >> 10) & 0xFF);
-        } else if (bits54 == 0x10 && offset >= -2048 && offset <= 2047) {
-            /* BRI12: imm12 split across byte[1][7:4] and byte[2]; register preserved. */
-            insn_ptr[1] = (insn_ptr[1] & 0x0F) | ((uint8_t)(offset & 0x0F) << 4);
-            insn_ptr[2] = (uint8_t)((offset >> 4) & 0xFF);
-        } else if (bits54 == 0x20 && offset >= -128 && offset <= 127) {
-            /* BRI8: imm8 in byte[2] only; byte[1] (b4const + register) unchanged. */
-            insn_ptr[2] = (uint8_t)(int8_t)offset;
-        } else {
-            klog_d(TAG, "SLOT0_OP opcode 6: unhandled (bits54=0x%02x offset=%ld) at %p",
-                   bits54, (long)offset, insn_ptr);
-        }
-        break;
-    }
-
-    case 0x7: {
-        /* B format: BEQ/BNE/BLT/BGE/etc., 8-bit signed byte-offset in byte[2].
-         * EA = PC + 4 + offset  */
-        offset = (int32_t)target_addr - (int32_t)(insn_pc + 4);
-        if (offset < -128 || offset > 127) {
-            klog_d(TAG, "B-format offset out of 8-bit range at %p (%ld)", insn_ptr, (long)offset);
-            break;
-        }
-        insn_ptr[2] = (uint8_t)(int8_t)offset;
-        break;
-    }
-
-    case 0x8: case 0x9: case 0xa: case 0xb:
-    case 0xc: case 0xd: case 0xe: case 0xf:
-        /* Narrow (16-bit) instructions — SLOT0_OP unexpected here; skip. */
-        break;
-
-    default:
-        klog_d(TAG, "SLOT0_OP: unhandled opcode 0x%x at %p — skipping", opcode, insn_ptr);
-        break;
-    }
-
-    return ESP_OK;
+    return duneos_reloc_slot0_op(insn_ptr, insn_pc, target_addr) == 0 ? ESP_OK : ESP_ERR_INVALID_ARG;
 }
 
 #ifdef EXEC_WORD_ONLY
@@ -1435,25 +1330,24 @@ static esp_err_t extract_manifest(const duneos_elf_io_t    *io,
  * Public API
  * ---------------------------------------------------------------------- */
 
-static void duneos_loader_exec_pool_stats(size_t *used, size_t *size)
+static void duneos_loader_exec_pool_stats(size_t *used, size_t *size, bool iram)
 {
+    if (iram) {
+#ifdef EXEC_WORD_ONLY
+        if (used) *used = s_exec_pool_dram ? 0 : duneos_exec_pool_range_used(&s_exec_extents, 1);
+        if (size) *size = s_exec_pool_dram ? 0 : s_exec_pool_size;
+#else
+        if (used) *used = 0;
+        if (size) *size = 0;
+#endif
+        return;
+    }
 #ifdef CONFIG_DUNEOS_PSRAM_APP_EXEC
     if (used) *used = s_psram_exec_live;
     if (size) *size = 0;
 #elif defined(CONFIG_IDF_TARGET_ARCH_XTENSA)
     if (used) *used = duneos_exec_pool_used(&s_exec_extents);
     if (size) *size = s_exec_pool_size + duneos_exec_pool_range_size(&s_exec_extents, 2);
-#else
-    if (used) *used = 0;
-    if (size) *size = 0;
-#endif
-}
-
-static void duneos_loader_exec_pool_iram_stats(size_t *used, size_t *size)
-{
-#ifdef EXEC_WORD_ONLY
-    if (used) *used = s_exec_pool_dram ? 0 : duneos_exec_pool_range_used(&s_exec_extents, 1);
-    if (size) *size = s_exec_pool_dram ? 0 : s_exec_pool_size;
 #else
     if (used) *used = 0;
     if (size) *size = 0;
@@ -1565,7 +1459,6 @@ void duneos_loader_init(void)
         .get_manifest     = duneos_loader_get_manifest,
         .get_data_pool    = duneos_loader_get_data_pool,
         .exec_pool_stats  = duneos_loader_exec_pool_stats,
-        .exec_pool_iram_stats = duneos_loader_exec_pool_iram_stats,
         .bind_stdout      = loader_bind_stdout,
         .get_load_stats   = duneos_loader_load_stats,
         .get_environ      = duneos_loader_get_environ,
@@ -1853,8 +1746,11 @@ static size_t load_transient_peak(const load_state_t *st)
             break;
         }
     }
-    size_t symbols = (size_t)st->symcount * sizeof(elf32_sym_t) + st->strtab_size + 1u
-                     + RELA_CHUNK_BYTES;
+    size_t chunk = RELA_CHUNK_BYTES;
+#ifdef EXEC_WORD_ONLY
+    if (chunk < EXEC_READ_CHUNK) chunk = EXEC_READ_CHUNK;
+#endif
+    size_t symbols = (size_t)st->symcount * sizeof(elf32_sym_t) + st->strtab_size + 1u + chunk;
     return (size_t)st->img.hdr.e_shnum * sizeof(elf32_shdr_t) + st->img.shstrtab_size + 1u
            + (manifest > symbols ? manifest : symbols);
 }
