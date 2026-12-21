@@ -44,6 +44,7 @@ Test bench: `esp32s3-qemu` and `esp32s3-qemu-psram` have no profile; the QEMU ga
 - [ ] **NET-RAM-03**, priority 1: WiFi fits on the M5Stack Core, plus the NET-RAM-02 teardown and measurement gaps (`specs/SPEC-net-ram-03-m5-ram-and-teardown-gaps.md`). Verified, PR #283; board runs next.
 - [ ] **LED-02**, priority 2: the M5Bala's SK6812 bars show the balancing robot's state (`specs/SPEC-led-02-bala-status-bars.md`). Verified, PR #281; board runs next.
 - [ ] **LED-RING-01**, priority 3: the T-Embed's LED ring follows the rotary encoder (`specs/SPEC-led-ring-01-encoder-ring-feedback.md`). Verified, PR #280; board runs next.
+- [ ] **PINMUX-01**, priority 3: the CardPuter's Grove port is a UART or an I2C bus, taken at open and released at close (`specs/SPEC-pinmux-01-shared-port-functions.md`, ADR 082). Built; verifier and board runs next.
 
 ## Next
 
@@ -80,6 +81,7 @@ CardPuter and T-Embed:
 - headless: **Phase 28.5** release profiles, boot-stack margin ([row](project/roadmap/board-runs-pending.md)).
 - headless + owner: **EDIT-01** the rest of AC19-AC21 ([row](project/roadmap/board-runs-pending.md)).
 - headless: **SCRIPT-01** AC22 `sh` subset on both boards ([row](project/roadmap/board-runs-pending.md)).
+- headless + owner: **PINMUX-01** `tests/board/pinmux-01.yaml` on the CardPuter, LEG-37 cold boots on the CardPuter, T-Embed and M5Stack Core, i2cscope on screen ([row](project/roadmap/board-runs-pending.md)).
 - headless + owner: **LED-RING-01** `tests/board/ledring.yaml` on the T-Embed and CardPuter, AC17 ring visuals ([row](project/roadmap/board-runs-pending.md)).
 - headless + owner: **LED-01** AC27 T-Embed 480.9 fps against at least 500, AC28 ([row](project/roadmap/board-runs-pending.md)).
 - owner: **PWR-01** screen off on idle, wake on input ([row](project/roadmap/board-runs-pending.md)).

@@ -17,6 +17,8 @@ jobs:
       # empty and make stops before running any test, taking the pytest step
       # below down with it.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Fetch submodules (retry)
         run: |
           git config --global --add safe.directory '*'
@@ -162,7 +164,8 @@ jobs:
           # the embedded-asset scan, the board script) and raised it by 67; test_share_path is a host C suite, which has no CI floor.
           # NET-RAM-03 added 54 net collected tests over the 2796 floor of its base (44 through the earlier fix rounds, which replaced 3 residue tests by 5 and 1 pre-flight test by 2; this round added test_bspgen_wifi_min_free.py, 9: the per-board WiFi floor key, its define and its refusals, and replaced the plain-ESP32 pre-flight test of test_net_ram_reclaim.py by 2: net +10; 45 test functions added, 4 replaced before it, counted from the diff of tools/dbt/tests against the spec commit): the M5 itemisation and reclaim rows (test_net_ram_reclaim.py, test_net_ram_ledger.py, the latter carrying the itemisation arithmetic and the CardPuter residue rows), the daemon's down policy (test_wifi_daemon_down_policy.py), the esptool reset argv per port class (test_flash_reset_per_class.py), the network.floor targets (test_rambudget.py) and the board-script audits; test_wifi_policy, test_netdev, test_heap_regions, test_lwipstats_file and test_netmem_probe are host C suites, which have no CI floor.
           # A board run found an unbounded I2C wait: test_hal_i2c_bounded adds 1.
-          FLOOR=3053
+          # PINMUX-01 added 22 (test_bspgen_pin_groups.py: the group accepted and described, the idle pull, no emission without a group, the eight refusals, the boards that share pins between sections, byte identity of every other board against the base generator, the CardPuter's group, boardgen and board_facts, the boot-time init of an ungrouped function, the board script) and raised it by 22; test_pinmux is a host C suite, which has no CI floor.
+          FLOOR=3075
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

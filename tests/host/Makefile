@@ -47,6 +47,9 @@ TESTS += test_osal_conformance
 # APP-DATA-01
 TESTS += test_share_path
 
+# PINMUX-01
+TESTS += test_pinmux test_drv_i2c_ungrouped
+
 # LED-01: the strip arithmetic shared by the kernel node and the SDK, and the SDK's colour maths
 LEDSTRIP_INC := -I$(ROOT)/lib/ledstrip/include
 LEDSTRIP_SRC := $(ROOT)/lib/ledstrip/ledstrip_core.c
@@ -643,6 +646,15 @@ test_stack_stash: test_stack_stash.c $(KSRC)/stack_stash.c \
 
 # BRICK-01: the liveness sections, from the SHIPPED source. -Werror here keeps
 # liveness.c free of ESP-IDF and FreeRTOS.
+# The pin-group arbitration, from the shipped source, against a fake HAL and a stub group table.
+test_pinmux: test_pinmux.c $(KSRC)/drivers/pinmux.c $(KSRC)/drivers/pinmux.h \
+             stubs_pinmux/board_config.h tassert.h
+	$(CC) $(CFLAGS) -pthread -Istubs_pinmux -I$(KINC) -I$(KSRC)/drivers test_pinmux.c $(KSRC)/drivers/pinmux.c -o $@
+
+test_drv_i2c_ungrouped: test_drv_i2c_ungrouped.c $(KSRC)/drivers/drv_i2c.c \
+                        stubs_i2c_plain/board_config.h tassert.h
+	$(CC) $(CFLAGS) -Wno-unused-function -Istubs_i2c_plain -I$(KINC) -I$(KSRC)/drivers test_drv_i2c_ungrouped.c -o $@
+
 test_liveness: test_liveness.c $(KSRC)/liveness.c $(KINC)/duneos/liveness.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_liveness.c $(KSRC)/liveness.c -o $@
 

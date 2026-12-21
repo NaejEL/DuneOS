@@ -8,6 +8,8 @@
 
 #include "driver/gpio.h"
 #include "esp_err.h"
+#include "esp_rom_gpio.h"
+#include "soc/gpio_sig_map.h"
 
 #include <errno.h>
 #include <stdbool.h>
@@ -48,6 +50,28 @@ int duneos_hal_gpio_set_pull(int gpio_num, duneos_gpio_pull_t pull)
     if (gpio_set_pull_mode((gpio_num_t)gpio_num, mode) != ESP_OK) {
         errno = EINVAL; return -1;
     }
+    return 0;
+}
+
+int duneos_hal_gpio_release(int gpio_num, duneos_gpio_pull_t pull)
+{
+    if (pull != DUNEOS_GPIO_PULL_NONE && pull != DUNEOS_GPIO_PULL_UP &&
+        pull != DUNEOS_GPIO_PULL_DOWN) {
+        errno = EINVAL; return -1;
+    }
+    const gpio_num_t pin = (gpio_num_t)gpio_num;
+    /* gpio_reset_pin() selects the GPIO function but leaves a peripheral's output
+     * signal wired through the matrix, so a UART TX would keep driving the pad. */
+    if (gpio_reset_pin(pin) != ESP_OK) { errno = EINVAL; return -1; }
+    esp_rom_gpio_connect_out_signal(pin, SIG_GPIO_OUT_IDX, false, false);
+    gpio_config_t cfg = {
+        .pin_bit_mask = (1ULL << gpio_num),
+        .mode         = GPIO_MODE_INPUT,
+        .pull_up_en   = pull == DUNEOS_GPIO_PULL_UP   ? GPIO_PULLUP_ENABLE   : GPIO_PULLUP_DISABLE,
+        .pull_down_en = pull == DUNEOS_GPIO_PULL_DOWN ? GPIO_PULLDOWN_ENABLE : GPIO_PULLDOWN_DISABLE,
+        .intr_type    = GPIO_INTR_DISABLE,
+    };
+    if (gpio_config(&cfg) != ESP_OK) { errno = EINVAL; return -1; }
     return 0;
 }
 

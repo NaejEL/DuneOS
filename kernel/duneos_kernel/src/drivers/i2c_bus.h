@@ -19,6 +19,9 @@
 
 int i2c_bus_init(void);
 
+/* Release the controller. Only for a bus a pin group (ADR 082) opens and closes. */
+void i2c_bus_deinit(void);
+
 /*
  * Tear down and re-initialise the controller — restores the SCL/SDA pin mux
  * after another user (e.g. the i2cscope sniffer) has repurposed those GPIOs for

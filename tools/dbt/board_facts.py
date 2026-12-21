@@ -164,6 +164,46 @@ def display_spi_id(board: dict):
     return SPI_HOST_IDS.get(disp.get("spi_host", "SPI3_HOST"), 3)
 
 
+PIN_GROUP_PULLS = ("none", "up", "down")
+
+
+def pin_groups(board: dict) -> list[dict]:
+    """The board's pin groups (ADR 082), in declaration order: name, idle_pull
+    (0 none, 1 up, 2 down), members (the uart/i2c entries naming the group, each
+    with node, section, id and pins) and pins (the members' GPIOs, first-seen
+    order). The caller validates; this only reads."""
+    decl = board.get("pin_groups")
+    if not isinstance(decl, dict):
+        return []
+    groups = []
+    for name, props in decl.items():
+        pull = props.get("idle_pull", "none") if isinstance(props, dict) else "none"
+        members = []
+        for section, node_fmt, pin_keys in (
+                ("uart", "uart{id}", ("tx_pin", "rx_pin")),
+                ("i2c", "i2c-{id}", ("sda_pin", "scl_pin"))):
+            for entry in board.get(section) or []:
+                if isinstance(entry, dict) and entry.get("pin_group") == name:
+                    members.append({
+                        "section": section,
+                        "id": entry.get("id"),
+                        "node": node_fmt.format(id=entry.get("id")),
+                        "pins": [entry[k] for k in pin_keys if isinstance(entry.get(k), int)],
+                    })
+        pins: list[int] = []
+        for m in members:
+            for pin in m["pins"]:
+                if pin not in pins:
+                    pins.append(pin)
+        groups.append({
+            "name": name,
+            "idle_pull": PIN_GROUP_PULLS.index(pull) if pull in PIN_GROUP_PULLS else 0,
+            "members": members,
+            "pins": pins,
+        })
+    return groups
+
+
 def has_sd(board: dict) -> bool:
     """What the kernel does about /sd (vfs.c): `has_sd`, default True."""
     return bool(board.get("has_sd", True))
