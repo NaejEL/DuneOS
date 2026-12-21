@@ -281,3 +281,4 @@ test_netmem_bringup
 test_bala_rec
 test_bala_screen
 test_thread_place
+test_livepipe

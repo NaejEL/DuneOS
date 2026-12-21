@@ -28,7 +28,6 @@ typedef enum {
     BALA_M_TRICK_SPIN,
     BALA_M_TRICK_STEP_F,
     BALA_M_TRICK_STEP_B,
-    BALA_M_WHEEL,
     BALA_M_REMOTE,            /* the label says Remote: on or Remote: off */
     BALA_M_EXIT,
     BALA_M_COUNT
@@ -64,8 +63,7 @@ void bala_ui_main(bala_ui_t *u, const bala_run_snap_t *s, uint32_t now_ms, bool 
 void bala_ui_menu_open(bala_ui_t *u, const bala_run_snap_t *s);
 void bala_ui_menu_draw(bala_ui_t *u);
 
-typedef enum { BALA_CONFIRM_ENABLE, BALA_CONFIRM_WHEEL } bala_confirm_t;
-void bala_ui_confirm(bala_ui_t *u, bala_confirm_t which);
+void bala_ui_confirm(bala_ui_t *u);
 
 /* The remote's row on the main screen (a state, an error, or the URL with its token) and
  * whether the menu offers to turn it off. Repainted with the next bala_ui_main. `text` is

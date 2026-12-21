@@ -18,7 +18,6 @@ extern int usleep(unsigned int useconds);
 #define CALIB_SAMPLES    200
 #define CALIB_PERIOD_US  5000
 #define CALIB_STRICT     3
-#define WHEEL_STEP_MS    20
 #define STOP_SLICE_MS    20
 #define CALIB_RETRY_MS   200
 /* Above the default task priority, below the WiFi task (the kernel lowers it to the ceiling): the
@@ -83,59 +82,12 @@ int bala_run_cfg(const bala_conf_t *conf, const bala_weights_t *weights, bala_ct
     return rc;
 }
 
-static bool wheel_stop_ok(bala_run_t *r)
+static bool stop_ok(bala_run_t *r)
 {
     pthread_mutex_lock(&r->mu);
     bool ok = !r->stop;
     pthread_mutex_unlock(&r->mu);
     return ok;
-}
-
-static bool wheel_ok(bala_run_t *r)
-{
-    pthread_mutex_lock(&r->mu);
-    bool ok = !r->stop && r->motors_enabled;
-    pthread_mutex_unlock(&r->mu);
-    return ok;
-}
-
-/* Mean wheel counts over `ms`, polling the stop flag every WHEEL_STEP_MS. */
-static int wheel_counts(bala_run_t *r, const bala_frame_t *f, unsigned ms)
-{
-    int total = 0;
-    for (unsigned t = 0; t < ms && wheel_ok(r); t += WHEEL_STEP_MS) {
-        usleep(WHEEL_STEP_MS * 1000u);
-        int e0, e1, l, rt;
-        if (m5bala_read_counts(r->hw->base_fd, &e0, &e1) != 0) continue;
-        bala_frame_counts(f, e0, e1, &l, &rt);
-        total += (l + rt) / 2;
-    }
-    return total;
-}
-
-static void wheel_test(bala_run_t *r, const bala_frame_t *f)
-{
-    static const int levels[3] = { 40, 70, 100 };
-    bala_wheel_result_t res;
-    memset(&res, 0, sizeof(res));
-    int fd = r->hw->base_fd;
-    for (int pwm = 10; pwm <= 90 && wheel_ok(r); pwm += 5) {
-        (void)m5bala_set_motors(fd, pwm, pwm);
-        if (wheel_counts(r, f, 120) >= 3) { res.pwm_dead = pwm; break; }
-    }
-    (void)m5bala_stop(fd);
-    for (int i = 0; i < 3 && wheel_ok(r); i++) {
-        usleep(200000);
-        (void)m5bala_set_motors(fd, levels[i], levels[i]);
-        res.cps[i] = wheel_counts(r, f, 500) * 2;
-        (void)m5bala_stop(fd);
-    }
-    (void)m5bala_stop(fd);
-    res.done = true;
-    pthread_mutex_lock(&r->mu);
-    r->snap.wheel = res;
-    r->snap.wheel_busy = false;
-    pthread_mutex_unlock(&r->mu);
 }
 
 /* The base is written to at least every keepalive_ms in every mode, calibration and the retry
@@ -153,7 +105,7 @@ static void keep_awake(bala_run_t *r)
 static int stop_requested(void *ctx)
 {
     keep_awake(ctx);
-    return !wheel_stop_ok(ctx);
+    return !stop_ok(ctx);
 }
 
 /* Sleeps `ms` in short slices so a stop request is honoured within one slice. */
@@ -283,14 +235,12 @@ static void *control_main(void *arg)
             clock_gettime(CLOCK_MONOTONIC, &next);
         }
 
-        bool stop, enabled, wheel_req, capture_req;
+        bool stop, enabled, capture_req;
         int steps, learn;
         float speed, turn;
         pthread_mutex_lock(&r->mu);
         stop = r->stop;
         enabled = r->motors_enabled;
-        wheel_req = r->wheel_req;
-        r->wheel_req = false;
         capture_req = r->capture_req;
         r->capture_req = false;
         steps = r->trim_steps;
@@ -313,16 +263,6 @@ static void *control_main(void *arg)
         if (steps) bala_ctrl_trim_step(&c, steps);
         if (learn) c.cfg.learn_trim = learn > 0;
         if (capture_req) bala_ctrl_capture_start(&c);
-
-        if (wheel_req && enabled && !gains_refused && base_up && c.mode != BALA_RUN && c.mode != BALA_ARMING) {
-            pthread_mutex_lock(&r->mu);
-            r->snap.wheel_busy = true;
-            pthread_mutex_unlock(&r->mu);
-            wheel_test(r, &cfg->frame);
-            clock_gettime(CLOCK_MONOTONIC, &next);
-            prev = now_us();
-            continue;
-        }
 
         if ((!imu_up || !base_up) && (uint32_t)(t_ms - last_try) >= (uint32_t)r->conf.retry_ms) {
             last_try = t_ms;
@@ -522,13 +462,6 @@ void bala_run_set_learn(bala_run_t *r, bool on)
 {
     pthread_mutex_lock(&r->mu);
     r->learn_req = on ? 1 : -1;
-    pthread_mutex_unlock(&r->mu);
-}
-
-void bala_run_wheel_test(bala_run_t *r)
-{
-    pthread_mutex_lock(&r->mu);
-    r->wheel_req = true;
     pthread_mutex_unlock(&r->mu);
 }
 

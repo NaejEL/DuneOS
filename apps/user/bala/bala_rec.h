@@ -22,6 +22,8 @@
 #include "bala_ctrl.h"
 #include "bala_log.h"
 
+#define BALA_REC_LIVE_PIECE 512
+
 typedef struct {
     void *ctx;
     bool (*sd_present)(void *ctx);
@@ -30,6 +32,9 @@ typedef struct {
     int  (*write)(void *ctx, int fd, const void *buf, size_t n);   /* bytes written or -errno */
     int  (*close)(void *ctx, int fd);
     void (*log)(void *ctx, const char *line);
+    /* Optional: every byte that reaches the file also goes here, in pieces of at most
+     * BALA_REC_LIVE_PIECE, and its result is ignored (a live reader that is slow loses data, bala never waits). */
+    void (*live)(void *ctx, const void *buf, size_t n);
 } bala_rec_io_t;
 
 typedef enum { BALA_REC_OFF = 0, BALA_REC_ON, BALA_REC_SKIPPED, BALA_REC_FAILED, BALA_REC_CLOSED } bala_rec_state_t;

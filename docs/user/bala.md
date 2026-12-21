@@ -98,7 +98,7 @@ off the ground while balancing. Whatever stopped it, standing the robot up and h
 | Back (hold A or C) | disable the motors if they are on, else exit | close the menu |
 
 The menu offers **Enable/Disable motors**, **Trim**, **Learn trim**, **Save settings**, the
-tricks, **Wheel test** and **Exit**.
+tricks and **Exit**.
 
 ## Trim
 
@@ -168,7 +168,6 @@ On a base with LED bars, `bala` lights them from the robot's state. The bottom o
 | --- | --- | --- |
 | Fault, failed start or unusable gains | red, blinking fast | none |
 | Fallen | amber, blinking slowly | none |
-| A wheel test running | breathing | the marker below |
 | Calibrating | breathing, theme colour | the marker below |
 | Arming | fills from the bottom as the arming time passes | the marker below |
 | Driving | each bar fills with its wheel's share of the command; forward in the theme colour, backward in the opposite hue | the marker below |

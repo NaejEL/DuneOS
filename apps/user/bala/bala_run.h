@@ -26,12 +26,6 @@
 #include "bala_rec.h"
 
 typedef struct {
-    int pwm_dead;                 /* smallest PWM that moved the wheels, 0 when none did */
-    int cps[3];                   /* counts per second at 40, 70 and 100 PWM */
-    bool done;
-} bala_wheel_result_t;
-
-typedef struct {
     bala_snap_t   s;
     bala_trick_reason_t trick_reason;
     bool          trick_running;
@@ -39,9 +33,7 @@ typedef struct {
     const char   *fail_reason;
     bool          imu_ok;         /* the IMU answered at the last try */
     bool          base_ok;        /* the base answered at the last try */
-    bool          wheel_busy;
     bool          gains_failed;   /* the gains did not solve: the motors stay at 0 */
-    bala_wheel_result_t wheel;
     bool          learn_trim;
     float         user_trim_deg, learned_trim_deg;
     int           gain_pct;      /* the balance gain scale now, percent (learned while running) */
@@ -67,7 +59,6 @@ typedef struct {
     /* written by the interface under mu, read by the thread */
     bool       stop;
     bool       motors_enabled;
-    bool       wheel_req;
     bool       capture_req;
     int        trim_steps;
     int        learn_req;         /* 0 none, 1 on, -1 off */
@@ -102,7 +93,6 @@ void bala_run_trick(bala_run_t *r, bala_trick_id_t id);
 void bala_run_trick_src(bala_run_t *r, bala_src_t src, bala_trick_id_t id);
 void bala_run_trim_step(bala_run_t *r, int steps);
 void bala_run_set_learn(bala_run_t *r, bool on);
-void bala_run_wheel_test(bala_run_t *r);
 /* Averages the lean over capture_time with the motors off; the result is snap.cap. */
 void bala_run_capture(bala_run_t *r);
 

@@ -44,6 +44,12 @@ static bool flush(bala_recw_t *w)
         fail(w, "write", n < 0 ? n : EIO);
         return false;
     }
+    if (w->io.live) {
+        for (unsigned off = 0; off < w->len; off += BALA_REC_LIVE_PIECE) {
+            unsigned n = w->len - off;
+            w->io.live(w->io.ctx, w->buf + off, n < BALA_REC_LIVE_PIECE ? n : BALA_REC_LIVE_PIECE);
+        }
+    }
     w->part_bytes += w->len;
     w->len = 0;
     return true;

@@ -793,6 +793,13 @@ def main(argv=None) -> None:
     _add_shell_port_args(p_bpull)
     p_bpull.set_defaults(func=bala_data.cmd_pull)
 
+    p_blis = bala_sub.add_parser(
+        "listen", help="Stream the live run from the serial shell into a recording file (Ctrl-C ends it)")
+    p_blis.add_argument("--out", default="bala-runs", metavar="DIR",
+                        help="Local directory (default bala-runs)")
+    _add_shell_port_args(p_blis)
+    p_blis.set_defaults(func=bala_data.cmd_listen)
+
     p_bana = bala_sub.add_parser(
         "analyse", help="Oscillation, balance lean, saturation, loop jitter and delay of a recording")
     p_bana.add_argument("path", help="A recording file, or a directory of parts")

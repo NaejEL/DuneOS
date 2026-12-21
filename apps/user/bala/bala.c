@@ -220,9 +220,19 @@ static int rec_close(void *ctx, int fd)
     return close(fd) == 0 ? 0 : -errno;
 }
 
+static int s_live_fd = -1;
+
+static void rec_live(void *ctx, const void *buf, size_t n)
+{
+    (void)ctx;
+    if (s_live_fd >= 0) (void)write(s_live_fd, buf, n);
+}
+
 static void rec_start(void)
 {
-    static const bala_rec_io_t io = { NULL, rec_sd_present, rec_mkdir, rec_open, rec_write, rec_close, bala_klog_line };
+    static const bala_rec_io_t io = { NULL, rec_sd_present, rec_mkdir, rec_open, rec_write, rec_close, bala_klog_line,
+                                      rec_live };
+    s_live_fd = open("/dev/livepipe", O_WRONLY | O_NONBLOCK);
     s_recbuf = malloc(bala_rec_buf_bytes(&s_conf));
     if (!s_recbuf) {
         bala_klog_line(NULL, "bala: rec failed: alloc errno 12");
@@ -249,6 +259,7 @@ static void leave(const char *reason, int code, const char *message)
     if (s_run_started) bala_run_stop(&s_run);
     if (s_hw.base_fd >= 0) (void)m5bala_stop(s_hw.base_fd);
     if (s_recbuf) bala_recw_close(&s_recw);
+    if (s_live_fd >= 0) close(s_live_fd);
     if (s_run_started) bala_run_free(&s_run);
     free(s_recbuf);
     klog_zero(reason);
@@ -287,21 +298,13 @@ static void do_menu(int id, const bala_run_snap_t *s, uint32_t now_ms)
             back_to_main(s, now_ms);
         } else {
             s_screen = BALA_SCREEN_CONFIRM_ENABLE;
-            bala_ui_confirm(&s_ui, BALA_CONFIRM_ENABLE);
+            bala_ui_confirm(&s_ui);
         }
         return;
     case BALA_M_TRIM_UP:   bala_run_trim_step(&s_run, 1); break;
     case BALA_M_TRIM_DOWN: bala_run_trim_step(&s_run, -1); break;
     case BALA_M_LEARN:     bala_run_set_learn(&s_run, !s->learn_trim); break;
     case BALA_M_SAVE:      set_status(save_conf(s)); break;
-    case BALA_M_WHEEL:
-        if (!s->s.motors_on) {
-            set_status("wheel test: enable motors first");
-            break;
-        }
-        s_screen = BALA_SCREEN_CONFIRM_WHEEL;
-        bala_ui_confirm(&s_ui, BALA_CONFIRM_WHEEL);
-        return;
     case BALA_M_REMOTE:
         if (s_remote) bala_remote_switch(s_remote, !s_remote->enabled, "menu");
         break;
@@ -355,8 +358,7 @@ static void on_intent(const duneos_intent_t *it, const bala_run_snap_t *s, uint3
         back_to_main(s, now_ms);
         break;
     case BALA_ACT_CONFIRM:
-        if (s_screen == BALA_SCREEN_CONFIRM_ENABLE) bala_run_set_enabled(&s_run, true);
-        else bala_run_wheel_test(&s_run);
+        bala_run_set_enabled(&s_run, true);
         back_to_main(s, now_ms);
         break;
     case BALA_ACT_DISABLE_MOTORS:
@@ -452,7 +454,7 @@ void app_main(void)
     bala_ui_main(&s_ui, &snap, 0, true);
     uint32_t last_tel = 0, last_ui = 0;
     bala_mode_t prev_mode = snap.s.mode;
-    bool wheel_shown = false, gains_shown = false, tel_failed = false;
+    bool gains_shown = false, tel_failed = false;
     bala_cap_t prev_cap = BALA_CAP_NONE;
 
     for (;;) {
@@ -498,13 +500,6 @@ void app_main(void)
             const char *why = bala_screen_capture(snap.cap);
             if (why) set_status(snap.cap == BALA_CAP_OK ? save_capture(&snap) : why);
         }
-        if (snap.wheel.done && !wheel_shown) {
-            snprintf(s_status, sizeof(s_status), "wheels: dead %d, %d/%d/%d c/s", snap.wheel.pwm_dead,
-                     snap.wheel.cps[0], snap.wheel.cps[1], snap.wheel.cps[2]);
-            bala_ui_status(&s_ui, s_status);
-            wheel_shown = true;
-        }
-        if (snap.wheel_busy) wheel_shown = false;
         if (snap.gains_failed && !gains_shown) {
             set_status("gains: no solution, not arming");
             gains_shown = true;

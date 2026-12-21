@@ -12,8 +12,7 @@
 typedef enum {
     BALA_SCREEN_MAIN = 0,
     BALA_SCREEN_MENU,
-    BALA_SCREEN_CONFIRM_ENABLE,
-    BALA_SCREEN_CONFIRM_WHEEL
+    BALA_SCREEN_CONFIRM_ENABLE
 } bala_screen_t;
 
 typedef enum {

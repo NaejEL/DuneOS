@@ -646,11 +646,6 @@
    "src": "apps/system/iconcache/iconcache.c"
   },
   {
-   "count": 2,
-   "dst": "appmeta_read_icon_svg",
-   "src": "apps/system/iconcache/iconcache.c"
-  },
-  {
    "count": 1,
    "dst": "shell_open_above_stdio",
    "src": "apps/system/jtag_shell/jtag_shell.c"
@@ -862,11 +857,6 @@
   },
   {
    "count": 1,
-   "dst": "bala_led_in_from_snap",
-   "src": "apps/user/bala/bala.c"
-  },
-  {
-   "count": 1,
    "dst": "bala_remote_net_battery",
    "src": "apps/user/bala/bala.c"
   },
@@ -917,11 +907,6 @@
   },
   {
    "count": 1,
-   "dst": "bala_frame_parse_axis",
-   "src": "apps/user/bala/bala_conf.c"
-  },
-  {
-   "count": 1,
    "dst": "BALA_REMOTE_PORT_DEFAULT",
    "src": "apps/user/bala/bala_conf.h"
   },
@@ -938,16 +923,6 @@
   {
    "count": 1,
    "dst": "bala_ctrl_capture_start",
-   "src": "apps/user/bala/bala_ctrl.c"
-  },
-  {
-   "count": 1,
-   "dst": "bala_ctrl_cfg_default",
-   "src": "apps/user/bala/bala_ctrl.c"
-  },
-  {
-   "count": 1,
-   "dst": "bala_ctrl_trick_abort",
    "src": "apps/user/bala/bala_ctrl.c"
   },
   {
@@ -981,16 +956,6 @@
    "src": "apps/user/bala/bala_ctrl.h"
   },
   {
-   "count": 1,
-   "dst": "bala_ctrl_cfg_default",
-   "src": "apps/user/bala/bala_ctrl.h"
-  },
-  {
-   "count": 1,
-   "dst": "bala_ctrl_trick_abort",
-   "src": "apps/user/bala/bala_ctrl.h"
-  },
-  {
    "count": 2,
    "dst": "bala_ctrl_trim_capture_deg",
    "src": "apps/user/bala/bala_ctrl.h"
@@ -1009,16 +974,6 @@
    "count": 1,
    "dst": "bala_ctrl_trim_user_deg",
    "src": "apps/user/bala/bala_ctrl.h"
-  },
-  {
-   "count": 1,
-   "dst": "bala_frame_parse_axis",
-   "src": "apps/user/bala/bala_frame.c"
-  },
-  {
-   "count": 1,
-   "dst": "bala_frame_parse_axis",
-   "src": "apps/user/bala/bala_frame.h"
   },
   {
    "count": 1,
@@ -1056,11 +1011,6 @@
    "src": "apps/user/bala/bala_led_board.h"
   },
   {
-   "count": 2,
-   "dst": "bala_led_brightness16",
-   "src": "apps/user/bala/bala_led_dev.c"
-  },
-  {
    "count": 1,
    "dst": "bala_led_dev_busy_notice",
    "src": "apps/user/bala/bala_led_dev.c"
@@ -1082,11 +1032,6 @@
   },
   {
    "count": 1,
-   "dst": "bala_led_brightness16",
-   "src": "apps/user/bala/bala_led_dev.h"
-  },
-  {
-   "count": 1,
    "dst": "bala_led_dev_busy_notice",
    "src": "apps/user/bala/bala_led_dev.h"
   },
@@ -1094,11 +1039,6 @@
    "count": 2,
    "dst": "BALA_LED_REMOTE_LOST_MS",
    "src": "apps/user/bala/bala_led_remote.h"
-  },
-  {
-   "count": 1,
-   "dst": "bala_led_in_from_snap",
-   "src": "apps/user/bala/bala_led_snap.h"
   },
   {
    "count": 1,
@@ -1217,16 +1157,6 @@
   },
   {
    "count": 1,
-   "dst": "bala_ctrl_cfg_default",
-   "src": "apps/user/bala/bala_run.c"
-  },
-  {
-   "count": 1,
-   "dst": "bala_ctrl_trick_abort",
-   "src": "apps/user/bala/bala_run.c"
-  },
-  {
-   "count": 1,
    "dst": "bala_ctrl_trim_learned_deg",
    "src": "apps/user/bala/bala_run.c"
   },
@@ -1277,11 +1207,6 @@
   },
   {
    "count": 1,
-   "dst": "bala_ident_from_swing",
-   "src": "apps/user/bala/offline/bala_ident.c"
-  },
-  {
-   "count": 1,
    "dst": "bala_ident_growth_rate",
    "src": "apps/user/bala/offline/bala_ident.c"
   },
@@ -1297,11 +1222,6 @@
   },
   {
    "count": 1,
-   "dst": "bala_ident_from_swing",
-   "src": "apps/user/bala/offline/bala_ident.h"
-  },
-  {
-   "count": 1,
    "dst": "bala_ident_growth_rate",
    "src": "apps/user/bala/offline/bala_ident.h"
   },
@@ -1313,11 +1233,6 @@
   {
    "count": 2,
    "dst": "bala_led_gauge_palette",
-   "src": "apps/user/bala_leds/bala_led_cli.c"
-  },
-  {
-   "count": 1,
-   "dst": "bala_led_in_from_snap",
    "src": "apps/user/bala_leds/bala_led_cli.c"
   },
   {
@@ -1903,11 +1818,6 @@
   {
    "count": 3,
    "dst": "SPLASH_GEOM_TEST_ONLY",
-   "src": "apps/user/splash/splash.c"
-  },
-  {
-   "count": 1,
-   "dst": "backlight_apply_saved",
    "src": "apps/user/splash/splash.c"
   },
   {
@@ -3856,11 +3766,6 @@
    "src": "docs/dev/kernel-internals.md"
   },
   {
-   "count": 4,
-   "dst": "app_exception_handler",
-   "src": "docs/dev/kernel-internals.md"
-  },
-  {
    "count": 1,
    "dst": "drv_usb_cdc_line_coding_cb",
    "src": "docs/dev/kernel-internals.md"
@@ -4283,11 +4188,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_IMAGE_FMT_RGB565_A4",
-   "src": "docs/dev/sdk/graphics.md"
-  },
-  {
-   "count": 1,
-   "dst": "backlight_apply_saved",
    "src": "docs/dev/sdk/graphics.md"
   },
   {
@@ -7142,22 +7042,12 @@
   },
   {
    "count": 1,
-   "dst": "backlight_pulse_count",
-   "src": "kernel/duneos_kernel/src/drivers/backlight/backlight_level.c"
-  },
-  {
-   "count": 1,
    "dst": "BACKLIGHT_PERCENT_MAX",
    "src": "kernel/duneos_kernel/src/drivers/backlight/backlight_level.h"
   },
   {
    "count": 4,
    "dst": "BACKLIGHT_PULSE_STEPS",
-   "src": "kernel/duneos_kernel/src/drivers/backlight/backlight_level.h"
-  },
-  {
-   "count": 1,
-   "dst": "backlight_pulse_count",
    "src": "kernel/duneos_kernel/src/drivers/backlight/backlight_level.h"
   },
   {
@@ -7208,11 +7098,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_DRIVER_REGISTER",
-   "src": "kernel/duneos_kernel/src/drivers/backlight/drv_backlight.c"
-  },
-  {
-   "count": 1,
-   "dst": "backlight_pulse_count",
    "src": "kernel/duneos_kernel/src/drivers/backlight/drv_backlight.c"
   },
   {
@@ -7564,6 +7449,21 @@
    "count": 1,
    "dst": "duneos_hal_monotonic_us",
    "src": "kernel/duneos_kernel/src/drivers/drv_klog.c"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_DRIVER_REGISTER",
+   "src": "kernel/duneos_kernel/src/drivers/drv_livepipe.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_dev_select_notify",
+   "src": "kernel/duneos_kernel/src/drivers/drv_livepipe.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_sem_create_binary",
+   "src": "kernel/duneos_kernel/src/drivers/drv_livepipe.c"
   },
   {
    "count": 1,
@@ -9593,11 +9493,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_THREAD_REAP_WAIT_MS",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
-   "count": 4,
-   "dst": "app_exception_handler",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -12151,11 +12046,6 @@
    "src": "project/roadmap/delivered.md"
   },
   {
-   "count": 1,
-   "dst": "app_exception_handler",
-   "src": "project/roadmap/delivered.md"
-  },
-  {
    "count": 2,
    "dst": "duneos_drivers_run_init",
    "src": "project/roadmap/delivered.md"
@@ -12222,11 +12112,6 @@
   },
   {
    "count": 1,
-   "dst": "app_exception_handler",
-   "src": "project/roadmap/platform.md"
-  },
-  {
-   "count": 1,
    "dst": "duneos_supervisor_init",
    "src": "project/roadmap/platform.md"
   },
@@ -12272,11 +12157,6 @@
   },
   {
    "count": 1,
-   "dst": "appmeta_read_icon_svg",
-   "src": "sdk/app/include/duneos/appmeta.h"
-  },
-  {
-   "count": 1,
    "dst": "appmeta_requires_check",
    "src": "sdk/app/include/duneos/appmeta.h"
   },
@@ -12293,11 +12173,6 @@
   {
    "count": 1,
    "dst": "appmeta_keyboard_check",
-   "src": "sdk/app/libappmeta.c"
-  },
-  {
-   "count": 1,
-   "dst": "appmeta_read_icon_svg",
    "src": "sdk/app/libappmeta.c"
   },
   {
@@ -12321,19 +12196,9 @@
    "src": "sdk/control/include/duneos/control.h"
   },
   {
-   "count": 1,
-   "dst": "backlight_apply_saved",
-   "src": "sdk/display/backlight.c"
-  },
-  {
    "count": 3,
    "dst": "DUNEOS_DISPLAY_SPI_DEV",
    "src": "sdk/display/gfx_backends.h"
-  },
-  {
-   "count": 1,
-   "dst": "backlight_apply_saved",
-   "src": "sdk/display/include/duneos/backlight.h"
   },
   {
    "count": 1,
@@ -13634,11 +13499,6 @@
    "count": 1,
    "dst": "bala_conf_save_allowed",
    "src": "specs/SPEC-bala-03-usable-toy.md"
-  },
-  {
-   "count": 1,
-   "dst": "app_exception_handler",
-   "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
   },
   {
    "count": 1,
@@ -16631,11 +16491,6 @@
    "src": "tests/host/test_appmeta.c"
   },
   {
-   "count": 4,
-   "dst": "appmeta_read_icon_svg",
-   "src": "tests/host/test_appmeta.c"
-  },
-  {
    "count": 14,
    "dst": "appmeta_requires_check",
    "src": "tests/host/test_appmeta.c"
@@ -16703,11 +16558,6 @@
   {
    "count": 7,
    "dst": "BACKLIGHT_PULSE_STEPS",
-   "src": "tests/host/test_backlight_level.c"
-  },
-  {
-   "count": 11,
-   "dst": "backlight_pulse_count",
    "src": "tests/host/test_backlight_level.c"
   },
   {
@@ -16926,16 +16776,6 @@
    "src": "tests/host/test_bala_ctrl.c"
   },
   {
-   "count": 4,
-   "dst": "bala_ctrl_cfg_default",
-   "src": "tests/host/test_bala_ctrl.c"
-  },
-  {
-   "count": 1,
-   "dst": "bala_ctrl_trick_abort",
-   "src": "tests/host/test_bala_ctrl.c"
-  },
-  {
    "count": 1,
    "dst": "bala_ctrl_trim_capture_deg",
    "src": "tests/host/test_bala_ctrl.c"
@@ -16953,11 +16793,6 @@
   {
    "count": 11,
    "dst": "bala_ctrl_trim_user_deg",
-   "src": "tests/host/test_bala_ctrl.c"
-  },
-  {
-   "count": 4,
-   "dst": "bala_frame_parse_axis",
    "src": "tests/host/test_bala_ctrl.c"
   },
   {
@@ -17141,11 +16976,6 @@
    "src": "tests/host/test_bala_ident.c"
   },
   {
-   "count": 6,
-   "dst": "bala_ident_from_swing",
-   "src": "tests/host/test_bala_ident.c"
-  },
-  {
    "count": 9,
    "dst": "bala_ident_growth_rate",
    "src": "tests/host/test_bala_ident.c"
@@ -17198,11 +17028,6 @@
   {
    "count": 1,
    "dst": "LED_FX_STATE_HDR_BYTES",
-   "src": "tests/host/test_bala_led.c"
-  },
-  {
-   "count": 8,
-   "dst": "bala_led_brightness16",
    "src": "tests/host/test_bala_led.c"
   },
   {
@@ -17393,6 +17218,11 @@
   {
    "count": 2,
    "dst": "test_ten_thousand_rows_in_order_with_no_drops",
+   "src": "tests/host/test_bala_rec.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_the_live_sink_gets_the_bytes_the_file_gets_in_small_pieces",
    "src": "tests/host/test_bala_rec.c"
   },
   {
@@ -17654,11 +17484,6 @@
    "count": 2,
    "dst": "test_motors_off_never_says_stand_up",
    "src": "tests/host/test_bala_screen.c"
-  },
-  {
-   "count": 3,
-   "dst": "bala_ctrl_cfg_default",
-   "src": "tests/host/test_bala_sim.c"
   },
   {
    "count": 1,
@@ -21209,6 +21034,41 @@
    "count": 2,
    "dst": "test_two_expiring_at_once_each_fire_once",
    "src": "tests/host/test_liveness.c"
+  },
+  {
+   "count": 1,
+   "dst": "_duneos_driver_record",
+   "src": "tests/host/test_livepipe.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_dev_select_notify",
+   "src": "tests/host/test_livepipe.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_blocking_read_waits_for_the_writer",
+   "src": "tests/host/test_livepipe.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_full_ring_drops_the_oldest_whole_records_and_says_so",
+   "src": "tests/host/test_livepipe.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_writer_never_waits_with_no_reader",
+   "src": "tests/host/test_livepipe.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_written_record_reads_back_and_polls",
+   "src": "tests/host/test_livepipe.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_the_ring_exists_only_while_the_node_is_open",
+   "src": "tests/host/test_livepipe.c"
   },
   {
    "count": 1,
@@ -27852,12 +27712,12 @@
   },
   {
    "count": 1,
-   "dst": "bala_ctrl_cfg_default",
+   "dst": "test_every_exit_after_the_display_opens_is_zero_four_ten_or_eleven",
    "src": "tools/dbt/tests/test_bala_app.py"
   },
   {
    "count": 1,
-   "dst": "test_every_exit_after_the_display_opens_is_zero_four_ten_or_eleven",
+   "dst": "test_every_register_constant_of_the_base_and_the_power_chip_cites_its_source",
    "src": "tools/dbt/tests/test_bala_app.py"
   },
   {
@@ -27967,6 +27827,16 @@
   },
   {
    "count": 1,
+   "dst": "test_listen_takes_the_next_free_file_and_still_closes_the_file_on_ctrl_c",
+   "src": "tools/dbt/tests/test_bala_data.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_listen_writes_a_recording_the_analyser_reads_and_counts_the_gaps",
+   "src": "tools/dbt/tests/test_bala_data.py"
+  },
+  {
+   "count": 1,
    "dst": "test_pull_accepts_a_split_pair",
    "src": "tools/dbt/tests/test_bala_data.py"
   },
@@ -28008,6 +27878,11 @@
   {
    "count": 1,
    "dst": "test_the_delay_from_the_correlation_lag",
+   "src": "tools/dbt/tests/test_bala_data.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_listen_command_is_registered_and_streams_through_the_shell",
    "src": "tools/dbt/tests/test_bala_data.py"
   },
   {
@@ -42589,6 +42464,7 @@
    "kernel/duneos_kernel/src/drivers/display/st7789_hw.h",
    "kernel/duneos_kernel/src/drivers/drv_i2c.c",
    "kernel/duneos_kernel/src/drivers/drv_klog.c",
+   "kernel/duneos_kernel/src/drivers/drv_livepipe.c",
    "kernel/duneos_kernel/src/drivers/drv_null.c",
    "kernel/duneos_kernel/src/drivers/drv_shellpipe.c",
    "kernel/duneos_kernel/src/drivers/drv_spi.c",
@@ -43429,6 +43305,7 @@
    "tests/host/test_libdune_net.c",
    "tests/host/test_libdune_str.c",
    "tests/host/test_liveness.c",
+   "tests/host/test_livepipe.c",
    "tests/host/test_load_imports.c",
    "tests/host/test_lwip_dhcps.c",
    "tests/host/test_lwipstats.c",
@@ -44358,34 +44235,24 @@
    "api_loader_get_manifest",
    "api_loader_run_captured",
    "api_supervisor_list_slots",
-   "app_exception_handler",
    "appmeta_keyboard_check",
-   "appmeta_read_icon_svg",
    "appmeta_requires_check",
    "assert_expected_membership",
    "assert_matrix_is_derived",
-   "backlight_apply_saved",
-   "backlight_pulse_count",
    "bala_cmd_trick_orphaned",
    "bala_cmd_trick_started",
    "bala_conf_save_allowed",
    "bala_ctrl_capture_start",
-   "bala_ctrl_cfg_default",
-   "bala_ctrl_trick_abort",
    "bala_ctrl_trim_capture_deg",
    "bala_ctrl_trim_learned_deg",
    "bala_ctrl_trim_set_deg",
    "bala_ctrl_trim_user_deg",
-   "bala_frame_parse_axis",
    "bala_ident_apply_length",
    "bala_ident_from_growth",
-   "bala_ident_from_swing",
    "bala_ident_growth_rate",
    "bala_led_board_battery",
-   "bala_led_brightness16",
    "bala_led_dev_busy_notice",
    "bala_led_gauge_palette",
-   "bala_led_in_from_snap",
    "bala_remote_addrs_collect",
    "bala_remote_net_battery",
    "bala_remote_net_service",
@@ -44883,6 +44750,7 @@
    "test_a_blocked_read_allocates_nothing",
    "test_a_blocked_read_returns_data_when_it_arrives",
    "test_a_blocking_call_reports_a_delivered_signal",
+   "test_a_blocking_read_waits_for_the_writer",
    "test_a_board_carrying_bus_zero_or_no_bus_passes",
    "test_a_board_declaring_logic_passes_validate",
    "test_a_board_only_case_is_reported_not_run",
@@ -45068,6 +44936,7 @@
    "test_a_full_install_does_not_prompt_and_an_update_does",
    "test_a_full_job_table_and_a_foreground_pipeline_fit_the_child_budget",
    "test_a_full_namespace_is_reported",
+   "test_a_full_ring_drops_the_oldest_whole_records_and_says_so",
    "test_a_full_table_closes_what_the_backend_opened",
    "test_a_full_table_releases_the_lwip_socket",
    "test_a_full_table_replaces_the_oldest_and_the_file_keeps_its_size",
@@ -45530,6 +45399,8 @@
    "test_a_wifi_stack_that_leaves_no_room_for_the_launcher_fails",
    "test_a_wipe_that_does_not_zero_through_a_volatile_is_caught",
    "test_a_writer_added_to_the_temporary_path_is_found",
+   "test_a_writer_never_waits_with_no_reader",
+   "test_a_written_record_reads_back_and_polls",
    "test_a_wrong_archive_digest_writes_nothing",
    "test_a_wrong_heap_size_psram_is_refused",
    "test_a_wrong_image_is_refused_and_nothing_is_written",
@@ -46383,6 +46254,7 @@
    "test_every_profile_with_service_commands_ships_stop_and_start",
    "test_every_program_of_the_board_script_is_in_the_led_image",
    "test_every_read_mode_is_classified",
+   "test_every_register_constant_of_the_base_and_the_power_chip_cites_its_source",
    "test_every_registered_node_has_a_row",
    "test_every_release_is_laid_out_under_its_version_and_board",
    "test_every_released_board_has_a_release_profile",
@@ -46802,6 +46674,8 @@
    "test_list_parses_what_fwupd_prints",
    "test_listed_cdc_configured_port_is_recovered_not_swapped_for_jtag",
    "test_listed_cdc_configured_port_via_env_is_refused_with_a_rom_attached",
+   "test_listen_takes_the_next_free_file_and_still_closes_the_file_on_ctrl_c",
+   "test_listen_writes_a_recording_the_analyser_reads_and_counts_the_gaps",
    "test_listing_and_object_info",
    "test_lists_stop_at_max",
    "test_literal_status_bars_fit_the_narrowest_panel",
@@ -48247,6 +48121,8 @@
    "test_the_line_editor_carries_no_job_hook",
    "test_the_line_names_the_label_the_region_and_its_five_figures",
    "test_the_link_state_reaches_the_led_input",
+   "test_the_listen_command_is_registered_and_streams_through_the_shell",
+   "test_the_live_sink_gets_the_bytes_the_file_gets_in_small_pieces",
    "test_the_loader_allocates_nothing_sized_by_the_exec_total_outside_the_pool",
    "test_the_loader_applies_the_branch_relocations_the_build_accepts",
    "test_the_loader_compares_float_abi_and_rve_only_on_riscv",
@@ -48447,6 +48323,7 @@
    "test_the_result_type_tells_the_three_outcomes_apart",
    "test_the_retry_policy_has_a_finite_bound",
    "test_the_ring_adds_only_its_own_lines_to_the_t_embed",
+   "test_the_ring_exists_only_while_the_node_is_open",
    "test_the_ring_is_one_allocation_within_the_pool_bound_freed_by_the_owner",
    "test_the_ring_stamps_a_missing_timestamp",
    "test_the_ring_strip_index_counts_only_strips",

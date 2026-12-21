@@ -150,7 +150,7 @@ static void rig_new(rig_t *g, const bala_conf_t *conf)
     g->mem = malloc(n * sizeof(*g->mem));
     bala_ring_init(&g->ring, g->mem, n);
     g->buf = malloc(bala_rec_buf_bytes(&g->conf));
-    bala_rec_io_t io = { &g->card, c_sd, c_mkdir, c_open, c_write, c_close, c_log };
+    bala_rec_io_t io = { &g->card, c_sd, c_mkdir, c_open, c_write, c_close, c_log, NULL };
     bala_recw_init(&g->w, &io, &g->conf, KV, "test0001", &g->ring, g->buf);
 }
 
@@ -325,6 +325,42 @@ static void test_ten_thousand_rows_in_order_with_no_drops(void)
     rig_free(&g);
 }
 
+static char   s_live[1 << 16];
+static size_t s_live_n, s_live_calls, s_live_max;
+
+static void c_live(void *ctx, const void *buf, size_t n)
+{
+    (void)ctx;
+    memcpy(s_live + s_live_n, buf, n);
+    s_live_n += n;
+    s_live_calls++;
+    if (n > s_live_max) s_live_max = n;
+}
+
+static void test_the_live_sink_gets_the_bytes_the_file_gets_in_small_pieces(void)
+{
+    bala_conf_t c = bala_conf_default();
+    rig_t g;
+    rig_new(&g, &c);
+    g.w.io.live = c_live;
+    s_live_n = s_live_calls = s_live_max = 0;
+    bala_recw_open(&g.w);
+    for (uint32_t i = 0; i < 40; i++) {
+        bala_rec_sample_t s = sample(i);
+        bala_ring_push(&g.ring, &s);
+    }
+    bala_recw_service(&g.w);
+    bala_recw_close(&g.w);
+    char *file = slurp_card(&g.card, "/sd/bala/0000-0.csv");
+    CHECK(file != NULL);
+    CHECK_INT(s_live_n, strlen(file));
+    CHECK(memcmp(s_live, file, s_live_n) == 0);
+    CHECK(s_live_max <= BALA_REC_LIVE_PIECE);
+    CHECK(s_live_calls > 1);
+    free(file);
+    rig_free(&g);
+}
+
 static void test_a_stalled_writer_never_blocks_the_loop(void)
 {
     bala_conf_t c = bala_conf_default();
@@ -482,6 +518,7 @@ int main(void)
     test_the_pool_bound_holds_for_every_rate_and_buffer();
     test_golden_file();
     test_ten_thousand_rows_in_order_with_no_drops();
+    test_the_live_sink_gets_the_bytes_the_file_gets_in_small_pieces();
     test_a_stalled_writer_never_blocks_the_loop();
     test_the_recording_splits_by_size_and_keeps_its_header();
     test_the_next_free_run_number_is_taken();

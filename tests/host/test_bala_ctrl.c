@@ -732,8 +732,8 @@ static void test_keys_remote_menu_item_is_a_plain_selection(void)
 static void test_keys_back_is_the_stop(void)
 {
     static const bala_screen_t screens[] = { BALA_SCREEN_MAIN, BALA_SCREEN_MENU,
-                                             BALA_SCREEN_CONFIRM_ENABLE, BALA_SCREEN_CONFIRM_WHEEL };
-    for (int i = 0; i < 4; i++) {
+                                             BALA_SCREEN_CONFIRM_ENABLE };
+    for (int i = 0; i < 3; i++) {
         CHECK_INT(bala_keys_map(screens[i], true, true, INPUT_INTENT_BACK), BALA_ACT_DISABLE_MOTORS);
         CHECK_INT(bala_keys_map(screens[i], false, true, INPUT_INTENT_BACK), BALA_ACT_DISABLE_MOTORS);
     }
@@ -748,7 +748,6 @@ static void test_keys_confirm_needs_validate_and_nothing_else(void)
                                       INPUT_INTENT_ERASE, INPUT_INTENT_MENU };
     for (unsigned i = 0; i < sizeof(others); i++) {
         CHECK_INT(bala_keys_map(BALA_SCREEN_CONFIRM_ENABLE, false, false, others[i]), BALA_ACT_NONE);
-        CHECK_INT(bala_keys_map(BALA_SCREEN_CONFIRM_WHEEL, false, true, others[i]), BALA_ACT_NONE);
     }
     CHECK_INT(bala_keys_map(BALA_SCREEN_CONFIRM_ENABLE, false, false, INPUT_INTENT_VALIDATE), BALA_ACT_CONFIRM);
 }

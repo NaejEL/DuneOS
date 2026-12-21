@@ -22,7 +22,6 @@ bala_action_t bala_keys_map(bala_screen_t screen, bool balancing, bool motors_on
         if (intent == INPUT_INTENT_MENU) return BALA_ACT_MENU_CLOSE;
         return BALA_ACT_NONE;
     case BALA_SCREEN_CONFIRM_ENABLE:
-    case BALA_SCREEN_CONFIRM_WHEEL:
         return intent == INPUT_INTENT_VALIDATE ? BALA_ACT_CONFIRM : BALA_ACT_NONE;
     }
     return BALA_ACT_NONE;

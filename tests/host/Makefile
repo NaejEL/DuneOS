@@ -42,7 +42,7 @@ TESTS += test_wifi_policy test_iw_join test_lwipstats test_lwipstats_file test_h
 TESTS += test_osal_evgrp test_osal_utimer test_osal_misc
 
 # OSAL-05A
-TESTS += test_osal_conformance
+TESTS += test_osal_conformance test_livepipe
 
 # APP-DATA-01
 TESTS += test_share_path
@@ -1284,6 +1284,10 @@ test_wifi_hosted: test_wifi_hosted.c $(ROOT)/arch/xtensa_esp32s3/hal/hal_wifi_ho
 
 test_osal_sem: test_osal_sem.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
 	$(CC) $(CFLAGS) -pthread -I$(KINC) test_osal_sem.c $(OSAL_SRC) -o $@
+
+# /dev/livepipe, from the shipped driver over the host OSAL backend.
+test_livepipe: test_livepipe.c $(KSRC)/drivers/drv_livepipe.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
+	$(CC) $(CFLAGS) -pthread -I$(KINC) test_livepipe.c $(OSAL_SRC) -o $@
 
 test_osal_queue: test_osal_queue.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
 	$(CC) $(CFLAGS) -pthread -I$(KINC) test_osal_queue.c $(OSAL_SRC) -o $@

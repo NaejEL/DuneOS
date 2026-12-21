@@ -58,6 +58,7 @@ def test_every_write_or_mkdir_targets_the_card_the_telemetry_file_the_klog_or_th
             seen.add((unit, "mkdir", target))
     allowed = {
         ("bala.c", "open", '"/dev/klog"'),
+        ("bala.c", "open", '"/dev/livepipe"'),
         ("bala.c", "open", "TELEMETRY_PATH"),
         ("bala.c", "open", "path"),
         ("bala.c", "mkdir", "path"),
@@ -118,3 +119,13 @@ def test_no_threshold_macro_decides_in_the_controller():
     body = ctrl[:start] + ctrl[ctrl.index("\n}\n", start):]
     used = sorted(m for m in thresholds if re.search(rf"\b{m}\b", body))
     assert not used, f"bala_ctrl.c decides on {used}: give each a bala_ctrl_cfg_t field filled from bala_conf_t"
+
+
+def test_every_register_constant_of_the_base_and_the_power_chip_cites_its_source():
+    for path in ("sdk/motor/libm5bala.c", "sdk/sensor/libip5306.c"):
+        lines = _git("show", f":{path}").splitlines()
+        defs = [i for i, ln in enumerate(lines) if re.match(r"#define\s+\w*(REG|IP5306)_\w+\s+0x", ln)]
+        assert defs, path
+        for i in defs:
+            near = lines[i] + (lines[i - 1] if i else "")
+            assert "source:" in near, f"{path}:{i + 1} has no `source:` comment: {lines[i]}"

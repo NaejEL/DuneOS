@@ -211,3 +211,67 @@ def test_analyse_takes_a_directory_of_parts(tmp_path):
     (tmp_path / "0000-1.csv").write_text(golden_text(), encoding="utf-8")
     rec = bala_data.load_recordings(tmp_path)
     assert len(rec.rows) == 8
+
+
+class FakeLive:
+    def __init__(self, lines):
+        self.lines = lines
+        self.command = None
+
+    def stream(self, command, on_line, stop):
+        self.command = command
+        for line in self.lines:
+            on_line(line)
+        assert stop()
+
+
+def live_lines(rows, gap_after=None, gap=0):
+    row = "{t},RUN,0,10,0,0,0,100,100,120,120,100,0,0,0,0,0,10000"
+    out = ["__noise__", "# bala run 0000 part 0", f"# conf", COLUMNS]
+    for i in range(rows):
+        out.append(row.format(t=i * 10))
+        if gap_after == i:
+            out.append(f"# gap {gap}")
+    return out
+
+
+def test_listen_writes_a_recording_the_analyser_reads_and_counts_the_gaps(tmp_path):
+    node = FakeLive(live_lines(120, gap_after=40, gap=7) + ["cut,row"])
+    shown = []
+    path = bala_data.listen(node, tmp_path, lambda: True, say=shown.append)
+    assert node.command == "cat /dev/livepipe"
+    rec = bala_data.parse_file(path)
+    assert len(rec.rows) == 120
+    assert rec.footer_rows == 120 and rec.footer_drops == 7
+    assert bala_data.verdict(rec) is None
+    assert any("lean 0.10 deg" in line for line in shown)
+    assert "__noise__" not in path.read_text()
+    assert bala_data.analyse(rec)["whole"]
+
+
+def test_listen_takes_the_next_free_file_and_still_closes_the_file_on_ctrl_c(tmp_path):
+    class Interrupted(FakeLive):
+        def stream(self, command, on_line, stop):
+            for line in self.lines:
+                on_line(line)
+            raise KeyboardInterrupt
+
+    (tmp_path / "live-0000.csv").write_text("x")
+    with pytest.raises(KeyboardInterrupt):
+        bala_data.listen(Interrupted(live_lines(5)), tmp_path, lambda: False, say=lambda s: None)
+    assert bala_data.parse_file(tmp_path / "live-0001.csv").footer_rows == 5
+
+
+def test_the_listen_command_is_registered_and_streams_through_the_shell(tmp_path, monkeypatch):
+    import contextlib as cl
+    node = FakeLive(live_lines(3))
+
+    @cl.contextmanager
+    def opener(args):
+        yield node
+
+    monkeypatch.setattr(bala_data, "open_transport", opener)
+    real = bala_data.listen
+    monkeypatch.setattr(bala_data, "listen", lambda t, d, stop, say=print: real(t, d, lambda: True, say))
+    assert run_cli("bala", "listen", "--out", str(tmp_path)) == 0
+    assert (tmp_path / "live-0000.csv").exists()

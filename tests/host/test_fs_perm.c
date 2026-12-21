@@ -179,6 +179,7 @@ static void test_dev_nodes(void)
         { "zero",         0 },
         { "klog",         0 },
         { "shellpipe",    0 },
+        { "livepipe",     0 },
         { "uart0",        DUNEOS_PERM_UART },
         { "uart1",        DUNEOS_PERM_UART },
         { "ttyUSB0",      DUNEOS_PERM_UART },

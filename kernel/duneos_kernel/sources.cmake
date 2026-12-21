@@ -64,6 +64,7 @@ set(DUNEOS_KERNEL_SRCS
     "src/drivers/termios_dev.c"
     "src/drivers/drv_klog.c"
     "src/drivers/drv_shellpipe.c"
+    "src/drivers/drv_livepipe.c"
 )
 
 # ESP-IDF's requirements phase re-runs this file through `cmake -P`, where

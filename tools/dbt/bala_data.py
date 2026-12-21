@@ -339,6 +339,60 @@ def draw_png(rec: Recording, path: Path, size=DEFAULT_PNG_SIZE) -> None:
     img.save(path, "PNG")
 
 
+# --- listen ----------------------------------------------------------------------------
+
+LIVE_NODE = "/dev/livepipe"
+GAP = re.compile(r"^# gap (\d+)$")
+SHOW_EVERY = 50
+
+
+def next_live_path(dest: Path) -> Path:
+    n = 0
+    while (dest / f"live-{n:04d}.csv").exists():
+        n += 1
+    return dest / f"live-{n:04d}.csv"
+
+
+def listen(transport, dest: Path, stop, say=print, command: str = f"cat {LIVE_NODE}") -> Path:
+    """One long read of the live node, written in the recording format: the `#` header and column
+    lines as they come, every well-formed row, then `# end rows=<n> drops=<n>` (the drops are what the
+    node reported as gaps). Returns the file."""
+    dest.mkdir(parents=True, exist_ok=True)
+    path = next_live_path(dest)
+    state = {"rows": 0, "drops": 0, "lines": []}
+    names = list(COLUMNS)
+
+    def on_line(line: str) -> None:
+        line = line.strip()
+        if line.startswith("#"):
+            m = GAP.match(line)
+            if m:
+                state["drops"] += int(m.group(1))
+            elif not FOOTER.match(line) and line != "# cont":
+                state["lines"].append(line)
+            return
+        fields = line.split(",")
+        if line.startswith("t_ms"):
+            state["lines"].append(line)
+            return
+        if len(fields) != len(names) or not fields[0].isdigit():
+            return
+        state["lines"].append(line)
+        state["rows"] += 1
+        if state["rows"] % SHOW_EVERY == 0:
+            row = dict(zip(names, fields))
+            say(f"{row['t_ms']} ms {row['mode']} lean {int(row['lean_cdeg']) / 100:.2f} deg "
+                f"cmd {int(row['c_l']) / 1000:.2f} gain {row['gain_pct']} % dt {row['dt_us']} us")
+
+    try:
+        transport.stream(command, on_line, stop)
+    finally:
+        state["lines"].append(f"# end rows={state['rows']} drops={state['drops']}")
+        path.write_text("\n".join(state["lines"]) + "\n", encoding="utf-8")
+    say(f"{path}: {state['rows']} rows, {state['drops']} drops")
+    return path
+
+
 # --- the commands ----------------------------------------------------------------------
 
 def open_transport(args):
@@ -359,6 +413,9 @@ def open_transport(args):
         def run(self, command, timeout=120.0):
             res = session.run(command, timeout)
             return res.output, res.status
+
+        def stream(self, command, on_line, stop):
+            session.stream(command, on_line, stop)
 
     return Transport()
 
@@ -389,3 +446,18 @@ def cmd_analyse(args) -> None:
     sys.stdout.write(format_metrics(result["whole"], "whole run"))
     if args.png:
         draw_png(rec, Path(args.png), (args.width, args.height))
+
+
+def cmd_listen(args) -> None:
+    import threading
+    halt = threading.Event()
+    try:
+        with open_transport(args) as transport:
+            try:
+                listen(transport, Path(args.out), lambda: halt.is_set())
+            except KeyboardInterrupt:
+                halt.set()
+    except (RecordingError, OSError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        sys.exit(1)
+    sys.exit(0)

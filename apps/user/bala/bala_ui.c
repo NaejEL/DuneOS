@@ -170,7 +170,7 @@ void bala_ui_menu_open(bala_ui_t *u, const bala_run_snap_t *s)
     snprintf(u->learn_label, sizeof(u->learn_label), "Learn trim: %s", s->learn_trim ? "on" : "off");
     static const char *const fixed[BALA_M_COUNT] = {
         NULL, "Trim +0.1", "Trim -0.1", NULL, "Save settings", "Turn right 90", "Turn left 90",
-        "Turn right 180", "Turn left 180", "Spin 360", "Step forward", "Step back", "Wheel test", NULL,
+        "Turn right 180", "Turn left 180", "Spin 360", "Step forward", "Step back", NULL,
         "Exit",
     };
     for (int i = 0; i < BALA_M_COUNT; i++) {
@@ -194,12 +194,9 @@ void bala_ui_menu_draw(bala_ui_t *u)
     ui_flush(u->ui);
 }
 
-void bala_ui_confirm(bala_ui_t *u, bala_confirm_t which)
+void bala_ui_confirm(bala_ui_t *u)
 {
-    if (which == BALA_CONFIRM_ENABLE)
-        ui_message(u->ui, "Enable motors?", "The wheels will drive.\nHold the robot upright.\nOK confirms, BACK cancels");
-    else
-        ui_message(u->ui, "Wheel test", "The wheels will spin.\nKeep them in the air.\nOK confirms, BACK cancels");
+    ui_message(u->ui, "Enable motors?", "The wheels will drive.\nHold the robot upright.\nOK confirms, BACK cancels");
     ui_flush(u->ui);
 }
 
