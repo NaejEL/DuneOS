@@ -140,10 +140,13 @@ class RunResult:
 class Session:
     """One open shell on one board, found again by `locate` after a re-enumeration."""
 
-    def __init__(self, locate, seams: BR.Seams, prompt_budget: float = DEFAULT_PROMPT_S):
+    def __init__(self, locate, seams: BR.Seams, prompt_budget: float = DEFAULT_PROMPT_S,
+                 en_reset: bool = False):
         self.locate = locate
         self.seams = seams
         self.prompt_budget = prompt_budget
+        self.en_reset = en_reset
+        self._reset_done = False
         self.ser = None
         self.device = None
         self.record = None
@@ -187,6 +190,10 @@ class Session:
                     problem = f"could not open {res.device} ({exc})"
                 else:
                     self.device, self.record = res.device, res.record
+                    if self.en_reset and not self._reset_done \
+                            and BR.needs_en_reset(res.record):
+                        BR.en_reset(self.ser, self.seams.sleep)
+                        self._reset_done = True
                     self._last_rx = self.seams.monotonic()
                     return
             if self.seams.monotonic() >= deadline:
@@ -338,7 +345,8 @@ def make_locator(args, seams: BR.Seams):
 
 def _session(args, seams) -> Session:
     return Session(make_locator(args, seams), seams,
-                   getattr(args, "prompt_timeout", DEFAULT_PROMPT_S))
+                   getattr(args, "prompt_timeout", DEFAULT_PROMPT_S),
+                   en_reset=not getattr(args, "no_reset", True))
 
 
 def cmd_run(args) -> None:

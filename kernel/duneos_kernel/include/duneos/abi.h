@@ -107,13 +107,17 @@
  *     into a buffer the app may write; -1 with EINVAL above 256 bytes, with
  *     EFAULT for a bad buffer. Additive and backward-compatible: apps declaring
  *     <=14 still load.
+ * v16: adds the exported symbol duneos_meminfo_exec_split (NET-RAM-04): the IRAM-only
+ *     part of the exec pool that `free` prints apart from the 8-bit part, in a struct
+ *     of its own. duneos_meminfo_t keeps its layout. Additive and backward-compatible:
+ *     apps declaring <=15 still load.
  *
  * DUNEOS_VERSION_STRING is the only place the release version is written
  * (`dbt release` reads it here). Its minor number equals DUNEOS_ABI_VERSION;
  * the patch counts releases with no ABI change.
  */
-#define DUNEOS_ABI_VERSION      15
-#define DUNEOS_VERSION_STRING   "0.15.0"
+#define DUNEOS_ABI_VERSION      16
+#define DUNEOS_VERSION_STRING   "0.16.0"
 
 /* ELF section name where the app embeds its manifest JSON */
 #define DUNEOS_MANIFEST_SECTION ".duneos_manifest"

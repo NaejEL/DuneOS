@@ -21,7 +21,8 @@ FIGURE_SOURCES = ("map", "measured", "computed", "estimate")
 MODES = ("sta", "ap", "apsta", "eth")
 MODE_FIELDS = ("internal_bytes", "internal_largest_after")
 UNITS = ("udp_socket", "tcp_socket", "tcp_connection", "ap_station", "in_flight")
-FLOORS = ("internal_free", "internal_largest", "idle_free_min", "sta_free_min", "sta_largest_min")
+FLOORS = ("internal_free", "internal_largest", "idle_free_min", "sta_free_min", "sta_largest_min",
+          "bala_remote_free_min", "bala_remote_largest_min")
 REGIONS = ("dram", "iram")
 COMMIT_RE = re.compile(r"[0-9a-f]{7,40}")
 PSRAM_VALUES =("yes", "no", "unknown")
@@ -495,7 +496,8 @@ UNATTRIBUTED_MAX = 4096
 LEVERS = (
     "bt_controller_mem", "app_arena", "captured_pool", "exec_pool", "task_stacks", "iram_to_flash",
     "rtc_memory", "lazy_daemons", "wifi_preflight_watermark", "kconfig_choices",
-    "netmem_ledger_shipped", "daemon_tmp_files",
+    "netmem_ledger_shipped", "daemon_tmp_files", "exec_pool_iram_only", "exec_staging",
+    "bala_heap_size", "remote_network_mode",
 )
 DECISIONS = ("adopted", "rejected")
 LEVER_PENDING = "pending_board_run"
@@ -541,6 +543,10 @@ def idle_errors(idle, where: str = "idle_itemized") -> list[str]:
         return [f"{where}: status {status!r} is not one of {', '.join(IDLE_STATUSES)}"]
     pending = status == "pending_board_run"
     errors = []
+    caps = str(idle.get("heap_caps") or "")
+    if "MALLOC_CAP_INTERNAL" not in caps or "MALLOC_CAP_8BIT" not in caps:
+        errors.append(f"{where}.heap_caps: names the heap caps both figures are read with "
+                      f"(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)")
     for key in ("stock_boot_free", "duneos_idle_free"):
         errors += _row_errors(idle.get(key), f"{where}.{key}", pending)
     consumers = idle.get("consumers") or {}

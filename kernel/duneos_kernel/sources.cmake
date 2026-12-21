@@ -246,6 +246,7 @@ endif()
 if(CONFIG_DUNEOS_DRV_WIFI AND NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "" AND NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "0")
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/lwipstats.c")
     set(DUNEOS_NET_COUNTERS ON)
+    set(DUNEOS_NET_BRINGUP_PROBE ON)
 endif()
 
 # PORT-P4-10 (ADR 076): /dev/companion<N>, the firmware facts and update transport of the

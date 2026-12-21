@@ -42,6 +42,18 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
   wifi_min_free_internal int  Internal RAM (bytes) below which the WiFi driver
                          refuses to start. A per-board measurement; omit it and
                          the driver keeps its 56320 B default. Needs `wifi`.
+  wifi_min_largest_block int  Largest free internal block (bytes) below which the
+                         WiFi driver refuses to start: the largest single bring-up
+                         allocation measured on this board plus 4096 B. Omit it
+                         and the driver keeps its 16384 B default. Needs `wifi`.
+  wifi_static_rx_buffers int  ESP_WIFI_STATIC_RX_BUFFER_NUM (2..16, ESP-IDF's minimum): the receive
+                         buffers the radio holds from start. A per-board RAM
+                         choice; omit it and ESP-IDF's default stays. Needs `wifi`.
+  exec_keep_bytes        int  Plain ESP32 only: the IRAM-only exec memory (bytes) kept in one
+                         piece for the board's biggest app, so the small resident ones that
+                         would break it up go to the 8-bit overflow first
+                         (CONFIG_DUNEOS_EXEC_KEEP_BYTES). Omit it
+                         and the IRAM-only part is simply used first.
   uart:
     - id: N
       tx_pin: N
@@ -261,6 +273,7 @@ KNOWN_BOARD_KEYS = {
     # memory and flash
     "flash_size_mb", "sysbin_size_kb", "psram_size_mb", "psram_type", "psram_kernel_exec", "psram_app_exec",
     "main_task_stack", "chip_rev_min", "wifi_min_free_internal",
+    "wifi_min_largest_block", "wifi_static_rx_buffers", "exec_keep_bytes",
     # console and boot
     "console", "recovery_pin", "pwr_enable_pin", "hold_low_pins",
     # buses and peripherals
@@ -831,6 +844,28 @@ def validate_wifi_min_free_internal(board: dict, yaml_path: Path) -> None:
         die(f"{where} is declared on a board with no WiFi radio.")
 
 
+def validate_wifi_threshold(board: dict, yaml_path: Path, key: str, low: int, high: int | None) -> None:
+    value = board.get(key)
+    if value is None:
+        return
+    where = f"'{yaml_path}' {key}"
+    if isinstance(value, bool) or not isinstance(value, int) or value < low or \
+            (high is not None and value > high):
+        bound = f"between {low} and {high}" if high is not None else f"at least {low}"
+        die(f"{where} must be an integer {bound}, got {value!r}.")
+    if not board_facts.has_wifi(board):
+        die(f"{where} is declared on a board with no WiFi radio.")
+
+
+def validate_exec_keep(board: dict, yaml_path: Path) -> None:
+    value = board.get("exec_keep_bytes")
+    if value is None:
+        return
+    where = f"'{yaml_path}' exec_keep_bytes"
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 131072:
+        die(f"{where} must be an integer between 1 and 131072, got {value!r}.")
+    if board["cpu"] != "esp32":
+        die(f"{where} is declared on a board whose cpu is not the plain ESP32.")
 PIN_GROUP_NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 _SECTION_OWNER_RE = re.compile(r"^(uart|i2c)\[(\d+)\]")
 
@@ -1256,6 +1291,9 @@ def validate(board: dict, yaml_path: Path) -> None:
     validate_audio(board, yaml_path)
     validate_wifi(board, yaml_path)
     validate_wifi_min_free_internal(board, yaml_path)
+    validate_wifi_threshold(board, yaml_path, "wifi_min_largest_block", 1, None)
+    validate_wifi_threshold(board, yaml_path, "wifi_static_rx_buffers", 2, 16)
+    validate_exec_keep(board, yaml_path)
     validate_power(board, yaml_path)
     validate_hold_low_pins(board, yaml_path)
     validate_pin_groups(board, yaml_path)
@@ -1512,6 +1550,13 @@ def generate(board: dict) -> str:
         lines += [
             "/* The measured internal-RAM floor of duneos_wifi_init() on this board. */",
             _define("DUNEOS_WIFI_MIN_FREE_INTERNAL", wifi_floor),
+            "",
+        ]
+    wifi_largest = board.get("wifi_min_largest_block")
+    if wifi_largest is not None:
+        lines += [
+            "/* The measured largest-block floor of duneos_wifi_init() on this board. */",
+            _define("DUNEOS_WIFI_MIN_LARGEST_BLOCK", wifi_largest),
             "",
         ]
 
@@ -2362,6 +2407,20 @@ def generate_sdkconfig_board(board: dict) -> str:
                 f"of 4 bytes (stack words are 4-byte aligned), got {stack}")
         lines += ["# Main task stack (measured on this board — see board.yaml)",
                   f"CONFIG_ESP_MAIN_TASK_STACK_SIZE={stack}", ""]
+
+    # ---- WiFi receive buffers ----
+    # `wifi_static_rx_buffers: N` is a per-board RAM choice (NET-RAM-04, Q4): the radio holds
+    # N static receive buffers from start. Validated with the other WiFi keys.
+    rx = board.get("wifi_static_rx_buffers")
+    if rx is not None:
+        lines += ["# WiFi static receive buffers (board.yaml wifi_static_rx_buffers)",
+                  f"CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM={rx}", ""]
+
+    # ---- Exec placement ----
+    keep = board.get("exec_keep_bytes")
+    if keep is not None:
+        lines += ["# IRAM-only exec memory kept in one piece for the biggest app (board.yaml exec_keep_bytes)",
+                  f"CONFIG_DUNEOS_EXEC_KEEP_BYTES={keep}", ""]
 
     # ---- Emulator target ----
     # `qemu: true` means "this board only ever runs under an emulator". Its one

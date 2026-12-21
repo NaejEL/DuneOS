@@ -4,6 +4,7 @@ menu "DuneOS Loader"
         int "Executable section pool size (KB)"
         depends on IDF_TARGET_ARCH_XTENSA
         range 16 256
+        default 128 if IDF_TARGET_ESP32
         default 64
         help
             On Xtensa targets, executable sections (.text, .literal) are loaded
@@ -11,6 +12,27 @@ menu "DuneOS Loader"
             in true IRAM.  This avoids the DRAM-heap arithmetic that is
             chip-specific and can land allocations in the data-cache region.
             Set this large enough for the biggest .dap you expect to load.
+
+            On the plain ESP32 this is only a cap: the pool is sized at boot from
+            the largest block of the IRAM-only region minus a guard, so the
+            default is above any region that chip has.
+
+    config DUNEOS_EXEC_KEEP_BYTES
+        int "IRAM-only exec memory kept in one piece for the biggest app (bytes)"
+        depends on IDF_TARGET_ESP32
+        range 0 131072
+        default 0
+        help
+            On the plain ESP32 an app's code is one block that lives whole in the
+            IRAM-only part of the exec pool or whole in an overflow range (small
+            blocks of the 8-bit heap, at most 12 KiB together), never across the
+            two. Set from `exec_keep_bytes` in board.yaml by duneos-bspgen. With a
+            value above 0, an app of at most 12 KiB goes to the overflow whenever
+            placing it in the IRAM-only part would leave no extent of this size
+            there, so the biggest app of the board (bala, 47212 B on the M5Stack
+            Core) still finds one beside the resident ones. 0 keeps the plain
+            rule: the IRAM-only part first, the overflow only when no extent of it
+            fits.
 
     config DUNEOS_PSRAM_APP_EXEC
         bool "Run app code from PSRAM (PSRAM-EXEC-01)"

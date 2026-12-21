@@ -11,3 +11,7 @@ CONFIG_LWIP_STATS=y
 # One klog line per heap region at kernel-ready and once the boot set is launched
 # (kernel/duneos_boot, duneos/heap_regions.h).
 CONFIG_DUNEOS_HEAP_REGION_DUMP=y
+
+# The allocator's alloc hook (arch hal_heap.c): the largest single allocation of each WiFi
+# bring-up step, one klog line per step (netmem.c, NETMEM_BRINGUP_PROBE).
+CONFIG_HEAP_USE_HOOKS=y

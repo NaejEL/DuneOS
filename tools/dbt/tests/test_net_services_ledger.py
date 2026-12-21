@@ -95,9 +95,10 @@ def test_the_service_without_its_figure_fails_as_cost_unknown(tmp_path):
 
 
 def test_a_service_that_pushes_the_floor_under_fails_and_one_byte_less_passes(tmp_path):
-    # Two apps (launcher excluded, so a + wifi_daemon + bala) each cost data 500 + stack 4096 +
-    # slot 2048 of the 105256 measured; the mode and the units take the rest.
-    left = 105256 - 3 * (500 + 4096 + 2048)
+    # Two apps are charged (launcher excluded, so a + bala; wifi_daemon's resident cost is inside
+    # the measured mode figure, NET-RAM-04), each data 500 + stack 4096 + slot 2048 of the 105256
+    # measured; the mode and the units take the rest.
+    left = 105256 - 2 * (500 + 4096 + 2048)
     exact = left - FLOOR - 40000
     write_board(tmp_path / "over" / "root", capacity(driving=exact + 1))
     rc, out = run(tmp_path / "over", serving_profile(), elfs())

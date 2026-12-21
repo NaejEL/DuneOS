@@ -171,6 +171,10 @@ duneos_stop_verdict_t duneos_supervisor_stop_decide(bool pending, bool at_safe_p
  * delete there leaves them owned by a dead task and the next SD access reboots the
  * board. The force waits for the section to end, never past DUNEOS_STOP_DEFER_MAX_MS
  * from the request (one SD command is bounded by 2 s, the liveness budget is 5 s).
+ * The radio release (drv_wifi.c radio_teardown) is such a section too: esp_wifi_stop
+ * and esp_wifi_deinit, about a second; drv_wifi.c asserts the bound covers it. Its drain
+ * of a call still inside the radio (up to 6 s) is not part of the section: it polls a
+ * pending stop and gives up, so it never outlasts this bound.
  */
 #define DUNEOS_STOP_DEFER_MAX_MS 4000u
 

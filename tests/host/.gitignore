@@ -109,6 +109,8 @@ test_input_prefs
 test_gfx_band
 test_exec_psram
 test_exec_pool
+test_exec_pool_single
+test_exec_write
 test_kill_cli
 test_idle_cli
 test_child_wait
@@ -275,3 +277,4 @@ test_getentropy
 test_httpc
 test_httpd_sock
 test_bala_led_remote
+test_netmem_bringup

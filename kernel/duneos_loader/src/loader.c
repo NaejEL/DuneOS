@@ -2,6 +2,8 @@
 #include "duneos/elf.h"
 #include "duneos/elf_parse.h"
 #include "duneos/exec_pool.h"
+#include "duneos/exec_write.h"
+#include "duneos/reloc_slot0.h"
 #include "duneos/loader_limits.h"
 #include "duneos/manifest_depth.h"
 #include "load_imports.h"
@@ -30,6 +32,7 @@
 #include "freertos/task.h"
 #include "duneos/osal.h"
 #include "duneos/hal_time.h"
+#include "duneos/hal_exec_ram.h"
 #include "duneos/exec_psram.h"
 
 #ifdef CONFIG_IDF_TARGET_ARCH_RISCV
@@ -144,20 +147,19 @@ struct duneos_app {
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
 
 /* On Xtensa, the same physical SRAM is dual-mapped: D-bus (DRAM, r/w) and
- * I-bus (IRAM, exec-only).  D-bus stores cannot target IRAM addresses, so each
- * app's .text/.literal sections are staged in a contiguous DRAM scratch buffer,
- * relocated there, then installed into the IRAM exec pool — executed via the
- * IRAM address directly.
+ * I-bus (IRAM, exec-only).  D-bus stores cannot target IRAM addresses.
  *
- * The install must respect the per-SoC IRAM↔DRAM alias:
+ * Writing the exec block depends on the SoC:
  *   ESP32-S3 / S2 : DIRAM is linearly mapped — alias = IRAM - SOC_I_D_OFFSET,
- *                   valid for the whole region (contiguous in both views).
- *   ESP32 (LX6)   : SOC_DIRAM_INVERTED — the D-bus and I-bus views of SRAM1 are
- *                   in REVERSE word order across the entire region, so contiguous
- *                   IRAM is NON-contiguous in DRAM.  A single base-pointer memcpy
- *                   corrupts the image; every word must be aliased individually,
+ *                   valid for the whole region; relocations are written in place
+ *                   through it.
+ *   ESP32 (LX6)   : the pool is the IRAM-only region (no DRAM alias, 32-bit
+ *                   access at the IRAM address) plus a bounded D/IRAM overflow.
+ *                   SOC_DIRAM_INVERTED: the D/IRAM views are in REVERSE word
+ *                   order, so each word of the overflow is aliased individually,
  *                   per esp_ptr_diram_iram_to_dram() in ESP-IDF:
  *                     DRAM = SOC_DIRAM_DRAM_LOW + (SOC_DIRAM_IRAM_HIGH - IRAM) - 4
+ *                   Every store is an aligned word (exec_write.h).
  *
  * Requires CONFIG_ESP_SYSTEM_MEMPROT_FEATURE=n (sdkconfig.defaults). */
 
@@ -166,7 +168,7 @@ struct duneos_app {
 #endif
 
 /* DRAM alias of one word-aligned DIRAM IRAM address — used only by the final
- * install pass (build_install_exec).  Mirrors ESP-IDF esp_ptr_diram_iram_to_dram. */
+ * word stores of the exec block.  Mirrors ESP-IDF esp_ptr_diram_iram_to_dram. */
 static inline void *iram_word_dram_alias(uintptr_t iram)
 {
 #ifdef CONFIG_IDF_TARGET_ESP32
@@ -186,24 +188,30 @@ static size_t   s_exec_pool_size = 0;
 static duneos_exec_pool_t s_exec_extents;
 #endif
 
-/* While an app loads, its exec-pool (.text/.literal) sections are staged in this
- * contiguous DRAM scratch buffer, laid out 1:1 with the IRAM exec block.
- * to_write_ptr() redirects exec-pool writes here; build_install_exec() copies the
- * finished image into IRAM and frees the buffer before the app runs — transient,
- * so it leaves no lasting allocation and cannot fragment the exec pool. */
+#if defined(CONFIG_IDF_TARGET_ESP32) && !defined(CONFIG_DUNEOS_PSRAM_APP_EXEC)
+/* The plain ESP32's exec pool is IRAM-only memory first (NET-RAM-04): 32-bit
+ * accesses at the IRAM address, no byte store, no staging copy. The overflow
+ * ranges are D/IRAM, written through the per-word DRAM alias. */
+#define EXEC_WORD_ONLY 1
+
+#define EXEC_GUARD_BYTES    512u
+#define EXEC_OVERFLOW_MAX   12288u
+#define EXEC_READ_CHUNK     256u
+
+static bool   s_exec_pool_dram = false;   /* the pool is 8-bit D/IRAM, not IRAM-only */
+/* What the 8-bit heap may hold for exec in all, a DRAM pool of the fallback included. */
+static size_t s_exec_overflow_bound = EXEC_OVERFLOW_MAX;
+#endif
+
+/* Where a load-time write to the exec block lands: the block's linear DRAM alias
+ * on S2/S3, the PSRAM data-bus view with PSRAM exec, NULL on the plain ESP32 (its
+ * exec writes are word stores, exec_write.h). */
 static uint8_t  *s_build_scratch   = NULL;
 static uintptr_t s_build_exec_base = 0;   /* IRAM base of the app's exec block */
 static size_t    s_build_exec_size = 0;
-/* True when s_build_scratch is a malloc'd staging buffer that must be installed
- * into IRAM and freed (plain ESP32, inverted DIRAM). False when it points
- * straight at the exec block's linear DRAM alias (ESP32-S2/S3): writes land in
- * place, so there is nothing to copy or free — and load needs no contiguous DRAM
- * the size of the app's code. */
-static bool      s_build_scratch_owned = false;
 
 /* Writable address for a load-time store.  Exec-pool addresses are redirected to
- * the DRAM scratch buffer (contiguous, no inversion); everything else (data pool)
- * is written directly. */
+ * their writable alias; everything else (data pool) is written directly. */
 static inline void *to_write_ptr(const void *addr)
 {
     uintptr_t a = (uintptr_t)addr;
@@ -213,17 +221,34 @@ static inline void *to_write_ptr(const void *addr)
     return (void *)addr;
 }
 
-/* Install the relocated exec image from the DRAM scratch buffer into the IRAM
- * exec block, one word at a time via each word's DRAM alias (mandatory on ESP32,
- * where the DIRAM word order is inverted).  size must be a 4-byte multiple. */
-static void build_install_exec(uintptr_t iram_base, const uint8_t *scratch,
-                               size_t size)
+#ifdef EXEC_WORD_ONLY
+static inline volatile uint32_t *exec_word_ptr(uintptr_t word)
 {
-    const uint32_t *src   = (const uint32_t *)scratch;
-    size_t          words = size / 4u;
-    for (size_t k = 0; k < words; k++)
-        *(uint32_t *)iram_word_dram_alias(iram_base + 4u * k) = src[k];
+    if (word >= SOC_DIRAM_IRAM_LOW && word < SOC_DIRAM_IRAM_HIGH)
+        return (volatile uint32_t *)iram_word_dram_alias(word);
+    return (volatile uint32_t *)word;
 }
+
+static uint32_t exec_hw_load32(void *ctx, uintptr_t word)
+{
+    (void)ctx;
+    return *exec_word_ptr(word);
+}
+
+static void exec_hw_store32(void *ctx, uintptr_t word, uint32_t value)
+{
+    (void)ctx;
+    *exec_word_ptr(word) = value;
+}
+
+static const duneos_exec_mem_t s_exec_mem = { exec_hw_load32, exec_hw_store32, NULL };
+
+static inline bool exec_addr(uintptr_t a)
+{
+    return s_build_exec_size && a >= s_build_exec_base &&
+           a < s_build_exec_base + s_build_exec_size;
+}
+#endif
 
 #ifdef CONFIG_DUNEOS_PSRAM_APP_EXEC
 /* Relocations are written through the heap's data-bus pointer, in place; the
@@ -255,7 +280,6 @@ static esp_err_t exec_psram_place(duneos_app_t *app, size_t exec_total)
     s_build_exec_base     = ibus;
     s_build_exec_size     = exec_total;
     s_build_scratch       = (uint8_t *)dbus;
-    s_build_scratch_owned = false;
     return ESP_OK;
 }
 
@@ -514,6 +538,106 @@ static int esp_to_errno(esp_err_t e)
 #define LOADER_MAX_SECTION_BYTES (1u * 1024u * 1024u)
 #endif
 
+#if defined(CONFIG_IDF_TARGET_ARCH_XTENSA) && !defined(CONFIG_DUNEOS_PSRAM_APP_EXEC)
+static uint8_t *exec_pool_addr(size_t off)
+{
+#ifdef EXEC_WORD_ONLY
+    size_t i;
+    if (duneos_exec_pool_overflow_of(&s_exec_extents, off, &i))
+        return (uint8_t *)s_exec_extents.over[i].mem + (off - s_exec_extents.over[i].base);
+#endif
+    return s_exec_pool + off;
+}
+
+#ifdef EXEC_WORD_ONLY
+/* Opens an overflow range sized to the load that needs it: the 8-bit heap holds nothing for
+ * exec until an app that cannot sit in the IRAM-only part lives, and what it holds across all
+ * the ranges never passes the bound. */
+static int __attribute__((noinline)) exec_overflow_open(size_t len)
+{
+    size_t need = duneos_exec_pool_overflow_need(&s_exec_extents, len, s_exec_overflow_bound);
+    if (need == 0) return -E2BIG;
+
+    void *blk = osal_mem_aligned_alloc(16, need, OSAL_MEM_EXEC);
+    if (!blk) {
+        osal_mem_info_t mi;
+        osal_mem_info(OSAL_MEM_EXEC, &mi);
+        klog_e(TAG, "alloc failed: exec overflow %zu B (D/IRAM heap: largest %zu B, free %zu B)",
+               need, mi.largest_free, mi.total_free);
+        return -ENOMEM;
+    }
+
+    size_t base;
+    if (duneos_exec_pool_add_range(&s_exec_extents, need, blk, &base) != 0) {
+        osal_mem_free(blk);
+        return -EBUSY;
+    }
+    return 0;
+}
+
+static void exec_overflow_release(void)
+{
+    void *mem;
+    while (duneos_exec_pool_drop_free_range(&s_exec_extents, &mem) == 0) {
+        osal_mem_free(mem);
+        klog_d(TAG, "exec overflow released");
+    }
+}
+
+#endif
+
+static int exec_pool_take(const char *who, size_t len, size_t *off)
+{
+#ifdef EXEC_WORD_ONLY
+    size_t keep = (size_t)CONFIG_DUNEOS_EXEC_KEEP_BYTES;
+    int rc = duneos_exec_pool_place(&s_exec_extents, len, s_exec_overflow_bound, keep, off);
+    int opened = 0;
+    if (rc == -EAGAIN) {
+        opened = exec_overflow_open(len) == 0;
+        rc = duneos_exec_pool_place(&s_exec_extents, len, s_exec_overflow_bound, opened ? keep : 0, off);
+        if (rc == -EAGAIN) rc = -ENOMEM;
+        if (rc != 0 && opened) exec_overflow_release();
+    }
+    if (rc == 0 && duneos_exec_pool_in_range2(&s_exec_extents, *off))
+        klog_w(TAG, "exec overflow: '%s' takes %zu B of the 8-bit heap (%zu B held)",
+               who, len, s_exec_extents.size2);
+    return rc;
+#else
+    (void)who;
+    return duneos_exec_pool_alloc(&s_exec_extents, len, off);
+#endif
+}
+#endif
+
+#ifdef EXEC_WORD_ONLY
+static int __attribute__((noinline)) exec_load_section(const duneos_elf_io_t *io,
+                                                       const elf32_shdr_t *sh, void *mem)
+{
+    if (sh->sh_type == SHT_NOBITS) {
+        duneos_exec_mem_fill(&s_exec_mem, (uintptr_t)mem, 0, sh->sh_size);
+        return 0;
+    }
+    uint8_t *chunk = malloc(EXEC_READ_CHUNK);
+    if (!chunk) {
+        klog_e(TAG, "alloc failed: exec read chunk %u B (heap: largest %zu B, free %zu B)",
+               (unsigned)EXEC_READ_CHUNK,
+               duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
+               duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
+        return -ENOMEM;
+    }
+    int rc = 0;
+    for (size_t done = 0; done < sh->sh_size; ) {
+        size_t n = sh->sh_size - done;
+        if (n > EXEC_READ_CHUNK) n = EXEC_READ_CHUNK;
+        if (io->read(io->ctx, (long)(sh->sh_offset + done), chunk, n) != 0) { rc = -EIO; break; }
+        duneos_exec_mem_write(&s_exec_mem, (uintptr_t)mem + done, chunk, n);
+        done += n;
+    }
+    free(chunk);
+    return rc;
+}
+#endif
+
 static esp_err_t load_sections(const duneos_elf_io_t    *io,
                                 const duneos_elf_image_t *img,
                                 duneos_app_t             *app)
@@ -585,14 +709,20 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
 #else
     if (exec_total > 0) {
         size_t exec_off;
-        if (!s_exec_pool || duneos_exec_pool_alloc(&s_exec_extents, exec_total, &exec_off) != 0) {
+#ifdef EXEC_WORD_ONLY
+        /* No pool (an IRAM-only region too small) still leaves the overflow. */
+        const bool no_pool = false;
+#else
+        const bool no_pool = !s_exec_pool;
+#endif
+        if (no_pool || exec_pool_take(app->manifest.name, exec_total, &exec_off) != 0) {
             klog_e(TAG, "alloc failed: exec pool %zu B (largest free extent %zu B, free %zu B)",
                    exec_total, duneos_exec_pool_largest(&s_exec_extents),
                    duneos_exec_pool_free_bytes(&s_exec_extents));
             return ESP_ERR_NO_MEM;
         }
         app->exec_pool_off   = exec_off;
-        void *iram           = s_exec_pool + exec_off;  /* already IRAM — executable */
+        void *iram           = exec_pool_addr(exec_off);  /* already IRAM — executable */
         app->exec_block      = iram;
         app->exec_block_size = exec_total;
 
@@ -609,37 +739,27 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
          * TRADE-OFF, deliberate and bounded: this is a second write path that
          * only ever compiles into a board that never runs on silicon. The
          * QEMU bench therefore cannot catch a break in the hardware alias
-         * arithmetic (iram_word_dram_alias / build_install_exec) — a periodic
+         * arithmetic (iram_word_dram_alias) — a periodic
          * hardware run stays the only proof of that path. Everything else the
          * loader does (parse, relocate, resolve, scan, launch) is identical in
          * both builds. Never enable this symbol on a real board: IRAM is
          * 32-bit-access-only on ESP32-S3 and the unaligned byte stores below
          * would raise LoadStoreError. */
         s_build_scratch       = (uint8_t *)iram;
-        s_build_scratch_owned = false;
-#elif defined(CONFIG_IDF_TARGET_ESP32)
-        /* Plain ESP32: DIRAM word order is inverted, so there is no linear DRAM
-         * view of the exec block — stage relocations in a contiguous scratch and
-         * install per-word via the inverting alias (build_install_exec). */
-        s_build_scratch       = osal_mem_alloc(exec_total, OSAL_MEM_INTERNAL);
-        if (!s_build_scratch) {
-            klog_e(TAG, "alloc failed: exec staging %zu B (heap: largest %zu B, free %zu B)",
-                   exec_total, duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
-                   duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
-            return ESP_ERR_NO_MEM;
-        }
-        s_build_scratch_owned = true;
+#elif defined(EXEC_WORD_ONLY)
+        s_build_scratch       = NULL;
 #else
         /* ESP32-S2/S3: the exec block's DRAM alias is linear (fixed offset, no
          * word inversion), so relocations write straight through it — in place,
          * no scratch malloc, no install copy. Load is then bounded by the exec
          * pool, not by a contiguous DRAM block the size of the app's code. */
         s_build_scratch       = (uint8_t *)iram_word_dram_alias((uintptr_t)iram);
-        s_build_scratch_owned = false;
 #endif
         klog_d(TAG, "exec block: %zu B IRAM=%p write=%p pool=%zu/%zu",
                exec_total, iram, (void *)s_build_scratch,
-               duneos_exec_pool_used(&s_exec_extents), s_exec_pool_size);
+               duneos_exec_pool_used(&s_exec_extents),
+               duneos_exec_pool_range_size(&s_exec_extents, 1) +
+               duneos_exec_pool_range_size(&s_exec_extents, 2));
     }
 #endif /* CONFIG_DUNEOS_PSRAM_APP_EXEC */
 #endif
@@ -726,6 +846,15 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
 
         app->section_bases[i] = mem;
 
+#ifdef EXEC_WORD_ONLY
+        if (kind == SEC_TEXT) {
+            int xrc = exec_load_section(io, sh, mem);
+            if (xrc != 0) {
+                klog_e(TAG, "read failed: '%s'", name);
+                return xrc == -ENOMEM ? ESP_ERR_NO_MEM : ESP_ERR_INVALID_ARG;
+            }
+        } else
+#endif
         if (sh->sh_type == SHT_NOBITS) {
             /* .bss: zero-initialise via write pointer (D-bus safe on Xtensa) */
             memset(to_write_ptr(mem), 0, sh->sh_size);
@@ -810,122 +939,37 @@ static void *symbol_address(const elf32_sym_t  *sym,
  * ---------------------------------------------------------------------- */
 
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
-/* Apply R_XTENSA_SLOT0_OP to a loaded instruction word.
- *
- * The only SLOT0_OP case we see for a simple call through a literal pool is
- * L32R (opcode 0x1), which loads a 32-bit value from a PC-relative address.
- *
- * L32R encoding (24-bit, little-endian):
- *   byte[0] = (dest_reg << 4) | 0x1
- *   byte[1] = imm16[7:0]
- *   byte[2] = imm16[15:8]
- *
- * The 16-bit signed offset encodes: target = ((PC+3) & ~3) + imm16 * 4
- * So:  imm16 = (S + A - ((PC + 3) & ~3)) / 4
- */
-static esp_err_t apply_slot0_op(uint8_t  *insn_ptr,
-                                 uint32_t  insn_pc,
-                                 uint32_t  target_addr)
+static inline esp_err_t apply_slot0_op(uint8_t *insn_ptr, uint32_t insn_pc, uint32_t target_addr)
 {
-    uint8_t  opcode = insn_ptr[0] & 0x0F;
-    int32_t  offset;
-
-    switch (opcode) {
-
-    case 0x1: {
-        /* L32R: 16-bit signed offset in bytes[2:1], in units of 4 bytes from
-         * the next 4-byte-aligned PC.  offset = (target - aligned_PC) / 4  */
-        uint32_t aligned_pc = (insn_pc + 3) & ~3u;
-        offset = ((int32_t)target_addr - (int32_t)aligned_pc) / 4;
-        if ((offset * 4) != ((int32_t)target_addr - (int32_t)aligned_pc)) {
-            klog_e(TAG, "L32R target not aligned: 0x%08lx", (unsigned long)target_addr);
-            return ESP_ERR_INVALID_ARG;
-        }
-        if (offset < -32768 || offset > 32767) {
-            klog_e(TAG, "L32R offset out of 16-bit range: %ld", (long)offset);
-            return ESP_ERR_INVALID_ARG;
-        }
-        insn_ptr[1] = (uint8_t)(offset & 0xFF);
-        insn_ptr[2] = (uint8_t)((offset >> 8) & 0xFF);
-        break;
-    }
-
-    case 0x5: {
-        /* CALL0/4/8/12: 18-bit signed word-offset in bits[23:6].
-         * EA = ((PC+4) & ~3) + SE18 * 4  */
-        uint32_t aligned_pc = (insn_pc + 4) & ~3u;
-        offset = ((int32_t)target_addr - (int32_t)aligned_pc) >> 2;
-        if (offset < -(1<<17) || offset > (1<<17)-1) {
-            klog_e(TAG, "CALL offset out of 18-bit range at PC=0x%08lx target=0x%08lx (%ld words) — load aborted",
-                   (unsigned long)insn_pc, (unsigned long)target_addr, (long)offset);
-            return ESP_ERR_INVALID_ARG;
-        }
-        insn_ptr[0] = (insn_ptr[0] & 0x3F) | ((uint8_t)(offset & 0x3) << 6);
-        insn_ptr[1] = (uint8_t)((offset >>  2) & 0xFF);
-        insn_ptr[2] = (uint8_t)((offset >> 10) & 0xFF);
-        break;
-    }
-
-    case 0x6: {
-        /* op0=6 covers three distinct branch sub-formats, distinguished by
-         * bits[5:4] of byte[0] (= op1[1:0]):
-         *
-         *  0x00  J (RI16/CALL format): bits[23:6] = 18-bit signed byte-offset.
-         *        n=0 is always in bits[5:4]; bits[7:6] carry offset[1:0].
-         *
-         *  0x10  BRI12 (BEQZ/BNEZ/BLTZ/BGEZ, op1 ∈ {1,5,9,D}): 12-bit offset.
-         *        bits[23:12] = imm12, bits[11:8] = s (register).
-         *        byte[1] = {imm12[3:0], s[3:0]}; byte[2] = imm12[11:4].
-         *
-         *  0x20  BRI8 (BEQI/BNEI/BLTI/BGEI, op1 ∈ {2,6,A,E}): 8-bit offset.
-         *        bits[23:16] = imm8, bits[15:8] = {b4const, s} (both preserved).
-         *        Only byte[2] is updated; byte[1] is left intact. */
-        offset = (int32_t)target_addr - (int32_t)(insn_pc + 4);
-        uint8_t bits54 = insn_ptr[0] & 0x30;
-
-        if (bits54 == 0x00 && offset >= -(1<<17) && offset <= (1<<17)-1) {
-            /* J: 18-bit byte-offset in bits[23:6] */
-            insn_ptr[0] = (insn_ptr[0] & 0x3F) | ((uint8_t)(offset & 0x3) << 6);
-            insn_ptr[1] = (uint8_t)((offset >>  2) & 0xFF);
-            insn_ptr[2] = (uint8_t)((offset >> 10) & 0xFF);
-        } else if (bits54 == 0x10 && offset >= -2048 && offset <= 2047) {
-            /* BRI12: imm12 split across byte[1][7:4] and byte[2]; register preserved. */
-            insn_ptr[1] = (insn_ptr[1] & 0x0F) | ((uint8_t)(offset & 0x0F) << 4);
-            insn_ptr[2] = (uint8_t)((offset >> 4) & 0xFF);
-        } else if (bits54 == 0x20 && offset >= -128 && offset <= 127) {
-            /* BRI8: imm8 in byte[2] only; byte[1] (b4const + register) unchanged. */
-            insn_ptr[2] = (uint8_t)(int8_t)offset;
-        } else {
-            klog_d(TAG, "SLOT0_OP opcode 6: unhandled (bits54=0x%02x offset=%ld) at %p",
-                   bits54, (long)offset, insn_ptr);
-        }
-        break;
-    }
-
-    case 0x7: {
-        /* B format: BEQ/BNE/BLT/BGE/etc., 8-bit signed byte-offset in byte[2].
-         * EA = PC + 4 + offset  */
-        offset = (int32_t)target_addr - (int32_t)(insn_pc + 4);
-        if (offset < -128 || offset > 127) {
-            klog_d(TAG, "B-format offset out of 8-bit range at %p (%ld)", insn_ptr, (long)offset);
-            break;
-        }
-        insn_ptr[2] = (uint8_t)(int8_t)offset;
-        break;
-    }
-
-    case 0x8: case 0x9: case 0xa: case 0xb:
-    case 0xc: case 0xd: case 0xe: case 0xf:
-        /* Narrow (16-bit) instructions — SLOT0_OP unexpected here; skip. */
-        break;
-
-    default:
-        klog_d(TAG, "SLOT0_OP: unhandled opcode 0x%x at %p — skipping", opcode, insn_ptr);
-        break;
-    }
-
-    return ESP_OK;
+    return duneos_reloc_slot0_op(insn_ptr, insn_pc, target_addr) == 0 ? ESP_OK : ESP_ERR_INVALID_ARG;
 }
+
+#ifdef EXEC_WORD_ONLY
+typedef struct { uint32_t pc; uint32_t target; } slot0_arg_t;
+
+static int slot0_patch(uint8_t *insn, void *arg)
+{
+    const slot0_arg_t *a = arg;
+    return apply_slot0_op(insn, a->pc, a->target);
+}
+
+static esp_err_t __attribute__((noinline))
+apply_exec_word_reloc(uint8_t rel_type, uintptr_t at, uint32_t pc, void *S, uint32_t target_addr)
+{
+    if (rel_type == R_XTENSA_32) {
+        if (S) duneos_exec_mem_add_u32(&s_exec_mem, at, target_addr);
+        else   duneos_exec_mem_write_u32(&s_exec_mem, at, 0);
+        return ESP_OK;
+    }
+    if (rel_type == R_XTENSA_DIFF32) {
+        if (S) duneos_exec_mem_sub_u32(&s_exec_mem, at, target_addr);
+        return ESP_OK;
+    }
+    if (!S) return ESP_OK;
+    slot0_arg_t a = { pc, target_addr };
+    return duneos_exec_mem_patch_bytes(&s_exec_mem, at, 3, slot0_patch, &a);
+}
+#endif
 
 #endif /* CONFIG_IDF_TARGET_ARCH_XTENSA */
 
@@ -1071,6 +1115,17 @@ static esp_err_t apply_relocations(const duneos_elf_io_t    *io,
             uint8_t *patch_ptr  = (uint8_t *)to_write_ptr((uint8_t *)target_base + rel->r_offset);
             uint32_t patch_pc   = (uint32_t)((uintptr_t)target_base + rel->r_offset);
             uint32_t target_addr = (uint32_t)(uintptr_t)S + (uint32_t)rel->r_addend;
+
+#ifdef EXEC_WORD_ONLY
+            if (exec_addr((uintptr_t)target_base + rel->r_offset) &&
+                (rel_type == R_XTENSA_32 || rel_type == R_XTENSA_SLOT0_OP ||
+                 rel_type == R_XTENSA_DIFF32)) {
+                esp_err_t werr = apply_exec_word_reloc(rel_type, (uintptr_t)patch_ptr, patch_pc,
+                                                       S, target_addr);
+                if (werr != ESP_OK) { free(chunk); return werr; }
+                continue;
+            }
+#endif
 
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
             switch (rel_type) {
@@ -1275,14 +1330,24 @@ static esp_err_t extract_manifest(const duneos_elf_io_t    *io,
  * Public API
  * ---------------------------------------------------------------------- */
 
-static void duneos_loader_exec_pool_stats(size_t *used, size_t *size)
+static void duneos_loader_exec_pool_stats(size_t *used, size_t *size, bool iram)
 {
+    if (iram) {
+#ifdef EXEC_WORD_ONLY
+        if (used) *used = s_exec_pool_dram ? 0 : duneos_exec_pool_range_used(&s_exec_extents, 1);
+        if (size) *size = s_exec_pool_dram ? 0 : s_exec_pool_size;
+#else
+        if (used) *used = 0;
+        if (size) *size = 0;
+#endif
+        return;
+    }
 #ifdef CONFIG_DUNEOS_PSRAM_APP_EXEC
     if (used) *used = s_psram_exec_live;
     if (size) *size = 0;
 #elif defined(CONFIG_IDF_TARGET_ARCH_XTENSA)
     if (used) *used = duneos_exec_pool_used(&s_exec_extents);
-    if (size) *size = s_exec_pool_size;
+    if (size) *size = s_exec_pool_size + duneos_exec_pool_range_size(&s_exec_extents, 2);
 #else
     if (used) *used = 0;
     if (size) *size = 0;
@@ -1310,7 +1375,46 @@ void duneos_loader_init(void)
         klog_e(TAG, "loader lock alloc failed — concurrent load/unload will NOT "
                     "be serialized (exec pool may corrupt under memory pressure)");
 
-#if defined(CONFIG_IDF_TARGET_ARCH_XTENSA) && !defined(CONFIG_DUNEOS_PSRAM_APP_EXEC)
+#ifdef EXEC_WORD_ONLY
+    size_t cap     = CONFIG_DUNEOS_EXEC_POOL_KB * 1024u;
+    size_t largest = 0;
+    size_t bytes   = 0;
+    void  *range   = NULL;
+    if (hal_exec_ram_range(&range, &largest) == 0 && largest > EXEC_GUARD_BYTES) {
+        bytes = largest - EXEC_GUARD_BYTES;
+        if (bytes > cap) bytes = cap;
+        bytes &= ~(size_t)15u;
+        if (bytes >= 8 * 1024u) s_exec_pool = range;
+    }
+    if (!s_exec_pool) {
+        /* A chip whose IRAM-only region is too small (kincony-A16 is not measured):
+         * the pool comes from the D/IRAM 8-bit heap, as before, and is written through
+         * the same per-word alias, held within the same bound as the overflow (the
+         * 8-bit heap never holds more than EXEC_OVERFLOW_MAX for exec). */
+        size_t dram = EXEC_OVERFLOW_MAX;
+        while (dram >= 8 * 1024u) {
+            s_exec_pool = osal_mem_aligned_alloc(16, dram, OSAL_MEM_EXEC);
+            if (s_exec_pool) break;
+            dram /= 2;
+        }
+        if (!s_exec_pool) {
+            klog_e(TAG, "exec pool alloc failed (IRAM-only range %zu B) — only the overflow can load apps",
+                   largest);
+        } else {
+            s_exec_pool_size = dram;
+            s_exec_pool_dram = true;
+            s_exec_overflow_bound = EXEC_OVERFLOW_MAX - dram;
+            klog_w(TAG, "exec pool: iram-only 0 B (reserved range %zu B), dram %zu B (IRAM=%p)",
+                   largest, dram, s_exec_pool);
+        }
+    } else {
+        s_exec_pool_size = bytes;
+        klog_i(TAG, "exec pool: iram-only %zu B, dram 0 B (IRAM=%p, reserved range %zu B, guard %u B, cap %u KB)",
+               bytes, s_exec_pool, largest, (unsigned)EXEC_GUARD_BYTES,
+               (unsigned)CONFIG_DUNEOS_EXEC_POOL_KB);
+    }
+    duneos_exec_pool_init(&s_exec_extents, s_exec_pool_size);
+#elif defined(CONFIG_IDF_TARGET_ARCH_XTENSA) && !defined(CONFIG_DUNEOS_PSRAM_APP_EXEC)
     /* IRAM on ESP32 requires 32-bit aligned access — do NOT combine
      * MALLOC_CAP_EXEC with MALLOC_CAP_8BIT.  Writing always goes via the
      * DRAM alias (to_write_ptr); executing via the IRAM address directly.
@@ -1503,12 +1607,7 @@ typedef struct {
 static void load_release(load_state_t *st)
 {
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
-    /* Release the transient exec-staging buffer if an error left it held (only
-     * the malloc'd scratch is owned; the S2/S3 DRAM-alias pointer is not heap). */
-    if (s_build_scratch_owned && s_build_scratch)
-        osal_mem_free(s_build_scratch);
     s_build_scratch       = NULL;
-    s_build_scratch_owned = false;
     s_build_exec_base     = 0;
     s_build_exec_size     = 0;
 #endif
@@ -1647,8 +1746,11 @@ static size_t load_transient_peak(const load_state_t *st)
             break;
         }
     }
-    size_t symbols = (size_t)st->symcount * sizeof(elf32_sym_t) + st->strtab_size + 1u
-                     + RELA_CHUNK_BYTES;
+    size_t chunk = RELA_CHUNK_BYTES;
+#ifdef EXEC_WORD_ONLY
+    if (chunk < EXEC_READ_CHUNK) chunk = EXEC_READ_CHUNK;
+#endif
+    size_t symbols = (size_t)st->symcount * sizeof(elf32_sym_t) + st->strtab_size + 1u + chunk;
     return (size_t)st->img.hdr.e_shnum * sizeof(elf32_shdr_t) + st->img.shstrtab_size + 1u
            + (manifest > symbols ? manifest : symbols);
 }
@@ -1699,10 +1801,9 @@ static int load_check_float_abi(const elf32_hdr_t *hdr)
 
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
 /*
- * With a malloc'd scratch (plain ESP32), copy the relocated image into the
- * IRAM exec block and free it. On S2/S3 the relocations already landed in the
- * exec block via its DRAM alias — nothing to install or free. ISYNC makes the
- * freshly written instructions visible to the fetch pipeline either way.
+ * The relocations already landed in the exec block (word stores on the plain
+ * ESP32, its DRAM alias on S2/S3): nothing to install. ISYNC makes the freshly
+ * written instructions visible to the fetch pipeline.
  */
 static int load_commit_exec(duneos_app_t *app)
 {
@@ -1711,14 +1812,7 @@ static int load_commit_exec(duneos_app_t *app)
 #else
     int rc = 0;
 #endif
-    if (s_build_scratch_owned) {
-        if (app->exec_block_size > 0 && s_build_scratch)
-            build_install_exec((uintptr_t)app->exec_block,
-                                s_build_scratch, app->exec_block_size);
-        osal_mem_free(s_build_scratch);
-    }
     s_build_scratch       = NULL;
-    s_build_scratch_owned = false;
     s_build_exec_base     = 0;
     s_build_exec_size     = 0;
     asm volatile("isync" ::: "memory");
@@ -2261,6 +2355,9 @@ static void unload_locked(duneos_app_t *app)
         duneos_exec_pool_free(&s_exec_extents, app->exec_pool_off, app->exec_block_size) == 0)
         klog_d(TAG, "exec pool reclaimed: pool now %zu B used",
                duneos_exec_pool_used(&s_exec_extents));
+#ifdef EXEC_WORD_ONLY
+    exec_overflow_release();
+#endif
 #endif
     free(app->section_bases);
     free(app);

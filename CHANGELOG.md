@@ -96,6 +96,19 @@ change ([release process](docs/dev/release.md)).
 
 - 24.12: termios on `/dev/uart*` and `/dev/ttyUSB0`. `<termios.h>` compiles in an app, with Linux's values (`B115200` is `010002`, custom rates such as 256000 through `BOTHER` and `c_ospeed`), and libdune implements `tcgetattr`, `tcsetattr`, `cfgetispeed`, `cfgetospeed`, `cfsetispeed`, `cfsetospeed`, `cfsetspeed`, `cfmakeraw`, `tcflush` and `tcdrain`. `tcsetattr` changes the live line (rate, size, parity, stop bits) until reboot; the board's `default_baud` is the boot value. A `read()` still returns within 100 ms whatever `VMIN` and `VTIME` say. The LD2450 library sets its 256000 8N1 line itself. No ABI change.
 
+## [0.16.0]
+
+Kernel ABI 16.
+
+### Added
+
+- NET-RAM-04: WiFi beside `bala` on the M5Stack Core. On the plain ESP32 the exec pool is the IRAM-only range of internal RAM (the part data cannot use, from the end of the kernel code to the D/IRAM alias, 68832 B on the M5 Core), reserved from the heap by the HAL and capped by `CONFIG_DUNEOS_EXEC_POOL_KB` (128 on the ESP32), and the loader writes code with 32-bit accesses only; the D/IRAM region is touched only for an overflow of at most 12 KiB, taken when a load needs it and given back when the app exits. The staging copy of a load is gone. A new export, `duneos_meminfo_exec_split`, reports the IRAM-only part (**ABI 16**, additive: `duneos_meminfo_t` keeps its layout and an app that declares v15 or lower still loads), and `free` prints it apart. The WiFi largest-block pre-flight is per board (`wifi_min_largest_block` in `board.yaml`, next to `wifi_min_free_internal`), and `wifi_static_rx_buffers` sets `CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM` per board (2 on the Core).
+
+### Fixed
+
+- NET-RAM-04: the radio is released inside a kernel I/O section, so a stop request that lands while `wifi_daemon` tears the radio down waits (at most 4 s) instead of deleting the task half way, the wait for a call still inside the radio gives way to a pending stop, and the transmit path to the radio is shut before the driver is released (a frame handed down by the TCP/IP thread afterwards used to be posted to a queue the release had freed); `test_netmem`'s source ends every run with its sockets closed and no longer blocks in `write()` when the peer stops reading.
+- `dbt shell run` and `script` pulse EN (DTR low, RTS high 200 ms, RTS low) before a session on a USB-UART bridge board such as the M5Stack Core's CP210x, never on a native-USB board; `--no-reset` skips it. `tools/netref` finds esptool outside dbt's venv, resolves a relative `--build-root` against the current directory and finds the port again after a flash.
+
 ## [0.15.0]
 
 Kernel ABI 15.

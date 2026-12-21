@@ -52,6 +52,18 @@ typedef struct {
     uint32_t psram_largest;      /* largest free contiguous block               */
 } duneos_meminfo_t;
 
+/* The exec pool's IRAM-only part (plain ESP32; zero elsewhere), which holds no 8-bit
+ * RAM: duneos_meminfo_t's exec_pool_size - iram_size is the part that does. A
+ * separate struct and export (ABI 16), so an app that declares an older ABI keeps
+ * the duneos_meminfo_t layout it was built with. */
+typedef struct {
+    uint32_t iram_size;
+    uint32_t iram_used;
+} duneos_exec_split_t;
+
+/* Fill *out. Returns 0 on success, -1 on NULL arg. */
+int duneos_meminfo_exec_split(duneos_exec_split_t *out);
+
 /* Fill *out with current memory stats. Returns 0 on success, -1 on NULL arg. */
 int duneos_meminfo(duneos_meminfo_t *out);
 

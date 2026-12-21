@@ -67,6 +67,28 @@ def touch(device: str, rate: int, seams: Seams) -> None:
         ser.close()
 
 
+EN_RESET_S = 0.2
+
+
+# Silicon Labs CP210x, WCH CH340/CH341 and FTDI: the USB-UART bridges on the boards' DTR/RTS lines.
+BRIDGE_VIDS = frozenset({0x10C4, 0x1A86, 0x0403})
+
+
+def needs_en_reset(record: SP.PortRecord | None) -> bool:
+    """A USB-UART bridge wires DTR/RTS to EN and IO0, and nothing else resets the board. A
+    native-USB class either resets by itself or must not be touched, and a port whose vendor
+    is no known bridge (an unknown Espressif PID included) is left alone."""
+    return record is not None and record.vid in BRIDGE_VIDS
+
+
+def en_reset(ser, sleep=time.sleep) -> None:
+    """Pulse EN through the bridge with IO0 released: DTR low, RTS high, RTS low."""
+    ser.dtr = False
+    ser.rts = True
+    sleep(EN_RESET_S)
+    ser.rts = False
+
+
 def _wait(pick, timeout: float, seams: Seams):
     deadline = seams.monotonic() + timeout
     while True:

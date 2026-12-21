@@ -229,6 +229,8 @@ EXCLUDED_SEGMENTS = {
     "MIN": _CAPACITY + "; DUNEOS_WIFI_MIN_FREE_INTERNAL is a RAM floor the WiFi driver tests, not wiring",
     "FREE": _CAPACITY + "; only DUNEOS_WIFI_MIN_FREE_INTERNAL carries it",
     "INTERNAL": _CAPACITY + "; only DUNEOS_WIFI_MIN_FREE_INTERNAL carries it",
+    "LARGEST": _CAPACITY + "; DUNEOS_WIFI_MIN_LARGEST_BLOCK is a RAM floor the WiFi driver tests, not wiring",
+    "BLOCK": _CAPACITY + "; only DUNEOS_WIFI_MIN_LARGEST_BLOCK carries it",
     "GPIO": ("the pin's *signal* names it (CS, BL, CHRG, SDA); GPIO alone costs "
              "five false positives on the tree — the GPIO_PULL_* and GPIO_EDGE_* "
              "ioctl enumerations and GPIO_EV_RING's capacity"),

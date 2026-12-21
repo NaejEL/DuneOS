@@ -2,7 +2,9 @@
 """Build, flash and read the stock ESP-IDF reference of the network ledger (see README.md)."""
 
 import argparse
+import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -12,6 +14,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 sys.path.insert(0, str(HERE.parent))
 
+from dbt import board_reset  # noqa: E402
 from dbt import serial_ports  # noqa: E402
 from dbt.toolchain import _esp_idf_env as idf  # noqa: E402
 from dbt.toolchain import esp_idf as esp_idf_plugin  # noqa: E402
@@ -76,6 +79,41 @@ def build_args(build: Path, defaults: Path, mode: str) -> list[str]:
             "-D", f"NETREF_MODE={mode}"]
 
 
+def locate_esptool(python: Path, which=shutil.which) -> str | None:
+    """esptool the way dbt's flash flow finds it, then beside ESP-IDF's own interpreter and on
+    PATH: run under the system Python, dbt's venv is not the running interpreter."""
+    found = esp_idf_plugin._find_esptool()
+    if found:
+        return found
+    for name in ("esptool", "esptool.py"):
+        candidate = Path(python).parent / name
+        if candidate.exists():
+            return str(candidate)
+    return which("esptool") or which("esptool.py")
+
+
+def resolve_build_root(path: Path) -> Path:
+    """idf.py runs with -C into this directory, so a relative path must be fixed against the
+    caller's directory first."""
+    return Path(path).expanduser().resolve()
+
+
+def reresolve_port(records, before: serial_ports.PortRecord | None, fallback: str) -> str:
+    """The port after a flash: the tty name and the ACM number shift on re-enumeration, the
+    USB serial number or the physical USB port does not."""
+    if before is not None:
+        if before.serial:
+            same = [r for r in records if r.serial == before.serial]
+            if len(same) == 1:
+                return same[0].by_id or same[0].device
+        path = serial_ports.usb_port_path(before.location)
+        if path:
+            same = [r for r in records if serial_ports.usb_port_path(r.location) == path]
+            if len(same) == 1:
+                return same[0].by_id or same[0].device
+    return fallback
+
+
 def reset_flags(port: str, records=None) -> list[str]:
     """esptool's reset options for `port`, the ones dbt's own flashes use: a USB-Serial-JTAG
     chip leaves through a watchdog reset, because the default hard reset can leave it in its ROM
@@ -91,12 +129,15 @@ def main() -> int:
     ap.add_argument("--mode", choices=(*MODES, "both"), default="both")
     ap.add_argument("--seconds", type=int, default=40)
     ap.add_argument("--build-only", action="store_true")
+    ap.add_argument("--no-reset", action="store_true",
+                    help="do not pulse EN through a USB-UART bridge before reading")
     ap.add_argument("--build-root", type=Path, default=default_build_root(),
                     help="scratch directory for the builds (never /tmp)")
     args = ap.parse_args()
     if not args.build_only and not args.port:
         ap.error("--port is required unless --build-only")
 
+    args.build_root = resolve_build_root(args.build_root)
     root = idf.find_idf_root()
     if root is None:
         print("netref: no ESP-IDF found (see dbt's setup)", file=sys.stderr)
@@ -105,6 +146,9 @@ def main() -> int:
     env["IDF_TARGET"] = board_target(args.board)
     python = idf.idf_python(root) or Path(sys.executable)
     idf_py = [str(python), str(root / "tools" / "idf.py")]
+    tool = locate_esptool(python)
+    if tool:
+        os.environ.setdefault("DUNEOS_ESPTOOL", tool)
 
     for mode in (MODES if args.mode == "both" else (args.mode,)):
         build = args.build_root / f"netref-{args.board}-{mode}"
@@ -118,7 +162,9 @@ def main() -> int:
         if args.build_only:
             continue
 
-        flags = reset_flags(args.port)
+        records = serial_ports.list_records()
+        before = serial_ports.resolve_port(records, args.port, None, None, "posix").record
+        flags = reset_flags(args.port, records)
         if flags:
             if esp_idf_plugin._flash_kernel_esptool(build, args.port, 460800, flags) != 0:
                 return 1
@@ -128,10 +174,17 @@ def main() -> int:
 
         import serial  # pyserial is a dbt dependency
 
-        print(f"netref: {args.board} {mode}")
-        with serial.Serial(args.port, 115200, timeout=1) as port:
-            port.dtr = False
-            port.rts = False
+        time.sleep(2)
+        device = reresolve_port(serial_ports.list_records(), before, args.port)
+        record = next((r for r in serial_ports.list_records()
+                       if device in (r.device, r.by_id)), before)
+        print(f"netref: {args.board} {mode} on {device}")
+        with serial.Serial(device, 115200, timeout=1) as port:
+            if not args.no_reset and board_reset.needs_en_reset(record):
+                board_reset.en_reset(port)
+            else:
+                port.dtr = False
+                port.rts = False
             deadline = time.time() + args.seconds
             while time.time() < deadline:
                 line = port.readline().decode("utf-8", "replace").strip()

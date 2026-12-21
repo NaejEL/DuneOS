@@ -211,6 +211,100 @@ static void test_the_response_parser_reads_the_status_line_and_counts_the_body(v
     CHECK_STR(b, "netmem: get status=404 line=HTTP/1.1 404 Not Found body=3 ms=12\r\n");
 }
 
+typedef struct {
+    int      opened, closed, connect_fails, wait_rc, send_rc, stop_after_ms, wait_calls;
+    uint32_t now, step_per_wait, step_per_send;
+    uint64_t sent;
+} fake_io_t;
+
+static int f_open(void *c)
+{
+    fake_io_t *f = c;
+    if (f->connect_fails) return -1;
+    f->opened++;
+    return 7;
+}
+static int f_wait(void *c, int fd, uint32_t ms)
+{
+    fake_io_t *f = c;
+    (void)fd;
+    f->wait_calls++;
+    f->now += f->step_per_wait ? f->step_per_wait : ms;
+    return f->wait_rc;
+}
+static long f_send(void *c, int fd, const void *b, size_t n)
+{
+    fake_io_t *f = c;
+    (void)fd; (void)b;
+    f->now += f->step_per_send;
+    if (f->send_rc < 0) return f->send_rc;
+    f->sent += n;
+    return (long)n;
+}
+static void f_close(void *c, int fd)
+{
+    fake_io_t *f = c;
+    CHECK_INT(fd, 7);
+    f->closed++;
+}
+static uint32_t f_now(void *c) { return ((fake_io_t *)c)->now; }
+static int f_stopped(void *c)
+{
+    fake_io_t *f = c;
+    return f->stop_after_ms && f->now >= (uint32_t)f->stop_after_ms;
+}
+
+static probe_io_t io_of(fake_io_t *f)
+{
+    probe_io_t io = { f_open, f_wait, f_send, f_close, f_now, f_stopped, NULL, f };
+    return io;
+}
+
+static void test_the_source_closes_its_descriptor_on_every_exit_path(void)
+{
+    char chunk[8] = "xxxxxxx";
+    probe_source_result_t r;
+
+    fake_io_t normal = { .wait_rc = 1, .step_per_send = 100, .now = 0 };
+    probe_io_t io = io_of(&normal);
+    CHECK_INT(probe_source_run(&io, 2, chunk, sizeof(chunk), &r), 0);
+    CHECK_INT(normal.opened, 1);
+    CHECK_INT(normal.closed, 1);
+    CHECK(r.total > 0 && r.ms >= 2000);
+
+    fake_io_t stalled = { .wait_rc = 0 };
+    io = io_of(&stalled);
+    CHECK_INT(probe_source_run(&io, 30, chunk, sizeof(chunk), &r), 0);
+    CHECK_INT(stalled.opened, 1);
+    CHECK_INT(stalled.closed, 1);
+    CHECK_INT(r.total, 0);
+    CHECK(stalled.wait_calls <= 31);
+    CHECK(r.ms >= 30000);
+
+    fake_io_t failing = { .wait_rc = 1, .send_rc = -1 };
+    io = io_of(&failing);
+    CHECK_INT(probe_source_run(&io, 30, chunk, sizeof(chunk), &r), 0);
+    CHECK_INT(failing.opened, 1);
+    CHECK_INT(failing.closed, 1);
+
+    fake_io_t broken_wait = { .wait_rc = -1 };
+    io = io_of(&broken_wait);
+    CHECK_INT(probe_source_run(&io, 30, chunk, sizeof(chunk), &r), 0);
+    CHECK_INT(broken_wait.closed, 1);
+
+    fake_io_t stopped = { .wait_rc = 1, .step_per_wait = 10, .step_per_send = 50, .stop_after_ms = 500 };
+    io = io_of(&stopped);
+    CHECK_INT(probe_source_run(&io, 30, chunk, sizeof(chunk), &r), 0);
+    CHECK_INT(stopped.closed, 1);
+    CHECK(r.ms < 1000);
+
+    fake_io_t refused = { .connect_fails = 1 };
+    io = io_of(&refused);
+    CHECK_INT(probe_source_run(&io, 30, chunk, sizeof(chunk), &r), -ECONNREFUSED);
+    CHECK_INT(refused.opened, 0);
+    CHECK_INT(refused.closed, 0);
+}
+
 int main(void)
 {
     test_an_explicit_peer_leads_the_mode_and_no_peer_keeps_the_old_wait();
@@ -224,5 +318,6 @@ int main(void)
     test_no_mode_is_refused();
     test_the_memory_line_is_parsable();
     test_the_rate_line();
+    test_the_source_closes_its_descriptor_on_every_exit_path();
     return t_report("test_netmem_probe");
 }

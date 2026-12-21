@@ -65,8 +65,9 @@ typedef const duneos_app_manifest_t *(*duneos_get_manifest_fn_t)(const duneos_ap
 typedef void (*duneos_get_data_pool_fn_t)(const duneos_app_t *app,
                                           uintptr_t *base, size_t *size);
 /* Exec-pool diagnostics (ADR 008): report the app exec pool's used/size so the
- * kernel can surface it without including loader.h. */
-typedef void      (*duneos_exec_pool_stats_fn_t)(size_t *used, size_t *size);
+ * kernel can surface it without including loader.h. With iram set, only the IRAM-only
+ * part of the pool (the plain ESP32; zero elsewhere), the part that holds no 8-bit RAM. */
+typedef void      (*duneos_exec_pool_stats_fn_t)(size_t *used, size_t *size, bool iram);
 
 /* MEM-01: what one load took, for the supervisor's `launch mem:` line. The
  * transient peak is computed from the sizes the loader held at once, not read

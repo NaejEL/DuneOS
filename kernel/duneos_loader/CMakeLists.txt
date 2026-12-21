@@ -22,3 +22,9 @@ idf_component_register(
 # figure. So this is a net against a bug, not a second budget; the acceptance
 # criteria rest on the gate.
 target_compile_definitions(${COMPONENT_LIB} PRIVATE CJSON_NESTING_LIMIT=16)
+
+# NET-RAM-04: only the plain ESP32 opens exec overflow ranges (several, one per app that
+# cannot sit in its IRAM-only part); every other target compiles the overflow out and keeps the static RAM it had.
+if(NOT IDF_TARGET STREQUAL "esp32")
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE DUNEOS_EXEC_POOL_MAX_OVERFLOW=0)
+endif()

@@ -255,6 +255,16 @@ void duneos_meminfo_mark(int phase)
     else            s_ram_kernel_free = f;
 }
 
+int duneos_meminfo_exec_split(duneos_exec_split_t *out)
+{
+    if (!out) return -1;
+    size_t used = 0, size = 0;
+    if (s_loader_ops.exec_pool_stats) s_loader_ops.exec_pool_stats(&used, &size, true);
+    out->iram_used = (uint32_t)used;
+    out->iram_size = (uint32_t)size;
+    return 0;
+}
+
 int duneos_meminfo(duneos_meminfo_t *out)
 {
     if (!out) return -1;
@@ -274,7 +284,7 @@ int duneos_meminfo(duneos_meminfo_t *out)
     out->dma_largest  = dma.largest_free;
 
     size_t used = 0, size = 0;
-    if (s_loader_ops.exec_pool_stats) s_loader_ops.exec_pool_stats(&used, &size);
+    if (s_loader_ops.exec_pool_stats) s_loader_ops.exec_pool_stats(&used, &size, false);
     out->exec_pool_used = (uint32_t)used;
     out->exec_pool_size = (uint32_t)size;
 

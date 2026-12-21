@@ -100,6 +100,7 @@ leaving the network stops the command within 0.3 s.
 - One person drives at a time. A second browser is told "another client is driving" until
   the first has been silent for 2 s.
 - Five wrong tokens in 10 s lock every client out for 10 s, the right token included.
+- The remote works beside WiFi on the M5Stack Core: the app's code sits in the part of the Core's memory that data cannot use, so it fits next to the station connection. Join the Core to your network with `iw join` first, then start `bala --remote`.
 - The remote shares the robot's memory with the network stack. Without enough free memory the
   row says why (for example `remote: ENOMEM`) and the robot is unaffected.
 

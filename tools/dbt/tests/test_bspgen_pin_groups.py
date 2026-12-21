@@ -21,6 +21,14 @@ from dbt import board_facts, boardgen  # noqa: E402
 
 BSPGEN_PATH = REPO_ROOT / "tools" / "duneos-bspgen.py"
 BASE_COMMIT = "6d6dd330f49396aa3d7e8a0499a6620aab17e308"
+# board: keys added after BASE_COMMIT, with the block each one emits: the base generator never
+# sees them, and their block is dropped before the comparison.
+POST_BASE_KEYS = {
+    "exec_keep_bytes": r"# [^\n]*\(board\.yaml exec_keep_bytes\)\nCONFIG_DUNEOS_EXEC_KEEP_BYTES=\d+\n\n",
+    "wifi_static_rx_buffers":
+        r"# [^\n]*\(board\.yaml wifi_static_rx_buffers\)\nCONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=\d+\n\n",
+    "wifi_min_largest_block": r"/\* The measured largest-block floor [^\n]*\*/\n#define DUNEOS_WIFI_MIN_LARGEST_BLOCK[^\n]*\n\n",
+}
 YAML = Path("board.yaml")
 
 
@@ -250,12 +258,23 @@ def test_every_board_but_the_cardputer_is_byte_identical_to_the_base_generator(t
 
         before = tmp_path / "before" / name
         before.mkdir(parents=True)
-        refused = _run_bspgen(base_tool, yml, before)
+        data = yaml.safe_load(yml.read_text(encoding="utf-8"))
+        late = [k for k in POST_BASE_KEYS if k in data.get("board", {})]
+        base_yml = yml
+        if late:
+            base_yml = tmp_path / "before-yaml" / name / "board.yaml"
+            base_yml.parent.mkdir(parents=True)
+            data["board"] = {k: v for k, v in data["board"].items() if k not in late}
+            base_yml.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+        refused = _run_bspgen(base_tool, base_yml, before)
         if refused.returncode != 0:
             refused_by_base.append((name, refused.stderr[-300:]))
             continue
         for fname in ("board_config.h", "sdkconfig.board"):
-            assert (now / fname).read_bytes() == (before / fname).read_bytes(), (name, fname)
+            got = (now / fname).read_text(encoding="utf-8")
+            for k in late:
+                got = re.sub(POST_BASE_KEYS[k], "", got)
+            assert got == (before / fname).read_text(encoding="utf-8"), (name, fname)
         compared += 1
     assert "m5stack-cardputer" in boards
     assert not refused_by_base, refused_by_base

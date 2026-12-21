@@ -535,9 +535,17 @@ before load …`. That pair is the first thing to read when an app answers `ENOM
   2048 B, is freed before the symbol tables are read and only counts if it is larger) (about 12 KiB for the launcher), whatever the
   size of `.rela.text`. The launcher's `.rela.text` is 38988 B: read whole, it was the
   one allocation that no longer fit the CardPuter's 31744 B largest free block.
+- **Exec placement per chip.** On the ESP32-S3 the pool is a block of internal RAM reached through its
+  linear DRAM alias, so relocations write in place. On the plain ESP32 the pool is the IRAM-only range
+  from the end of the kernel's code to the D/IRAM alias, reserved from the heap by the HAL
+  (`CONFIG_DUNEOS_EXEC_POOL_KB`, 128 by default, caps it; a 512 B guard is left): it has no data alias, so the loader writes it with aligned 32-bit stores (`exec_write.c`) and a
+  relocation that patches bytes reads and rewrites the words it touches. A second range, taken from the
+  8-bit heap on demand, holds an overflow of at most 12288 B and is released when empty. `free` reports the
+  IRAM-only part apart (`duneos_meminfo_exec_split`). A PSRAM app
+  exec board allocates no pool at all.
 - **The exec pool reuses holes** (`duneos_loader/src/exec_pool.c`). It is a sorted list of
   free extents over offsets (pure C, host-tested; nothing is stored in the IRAM pool). A
-  load takes the smallest extent that fits, from its low end; an unload returns its
+  load takes the smallest extent that fits, from its low end (on a board with `exec_keep_bytes`, an app of 4096 B or more that would leave the IRAM-only part's largest extent below that figure goes to an overflow range instead); an unload returns its
   extent and neighbours coalesce, so an app freed under a live one can serve the next
   load. The failure line reports the largest free extent, not the total.
 - **A declared heap is not optional.** See the app manifest page.

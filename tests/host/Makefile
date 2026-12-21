@@ -26,14 +26,14 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_msc_guard test_mtp test_sd_admin test_sd_cli test_i2c_cli test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref test_backlight_dsi_order \
-           test_board_info test_input_prefs test_shell_bg test_shell_bg_sh test_shellpipe test_kill_cli test_idle_cli test_exec_pool \
+           test_board_info test_input_prefs test_shell_bg test_shell_bg_sh test_shellpipe test_kill_cli test_idle_cli test_exec_pool test_exec_pool_single test_exec_write \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_shell_complete test_shell_complete_sh test_shell_script test_shell_script_full test_shell_handoff test_shell_handoff_full test_shell_jobs test_tmpfs_control test_bin_noargs \
            test_twdt_report test_gfx_band test_klog_ring \
            test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_netdev test_netdev_layout test_lwip_dhcps test_netdev_ifconfig test_drv_wifi test_drv_wifi_board test_wifi_ap test_httpd test_psk_file test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_boot_core_hold_low test_ip5306 test_btn_gpio_pullup test_btn_gpio_nopullup test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash posix_suite/test_psx_harness
 
 # NET-RAM-01
-TESTS += test_netmem test_netmem_silent test_netmem_free test_netmem_probe
+TESTS += test_netmem test_netmem_silent test_netmem_free test_netmem_probe test_netmem_bringup
 
 # NET-RAM-02
 TESTS += test_wifi_policy test_iw_join test_lwipstats test_lwipstats_file test_heap_regions
@@ -1095,6 +1095,21 @@ test_exec_pool: test_exec_pool.c $(ROOT)/kernel/duneos_loader/src/exec_pool.c \
 	$(CC) $(CFLAGS) $(LOADER_INC) test_exec_pool.c \
 	    $(ROOT)/kernel/duneos_loader/src/exec_pool.c -o $@
 
+# NET-RAM-04: the pool as the targets without overflow ranges compile it.
+test_exec_pool_single: test_exec_pool_single.c $(ROOT)/kernel/duneos_loader/src/exec_pool.c \
+                $(ROOT)/kernel/duneos_loader/include/duneos/exec_pool.h tassert.h
+	$(CC) $(CFLAGS) $(LOADER_INC) -DDUNEOS_EXEC_POOL_MAX_OVERFLOW=0 test_exec_pool_single.c \
+	    $(ROOT)/kernel/duneos_loader/src/exec_pool.c -o $@
+
+# NET-RAM-04: the word-only writes into the plain ESP32's IRAM-only exec pool, against a
+# fake memory that aborts on any access but an aligned 32-bit load or store.
+test_exec_write: test_exec_write.c $(ROOT)/kernel/duneos_loader/src/exec_write.c \
+                 $(ROOT)/kernel/duneos_loader/src/reloc_slot0.c \
+                 $(ROOT)/kernel/duneos_loader/include/duneos/exec_write.h \
+                 $(ROOT)/kernel/duneos_loader/include/duneos/reloc_slot0.h tassert.h
+	$(CC) $(CFLAGS) $(LOADER_INC) -I$(KINC) -DCONFIG_DUNEOS_KERNEL_SILENT test_exec_write.c \
+	    $(ROOT)/kernel/duneos_loader/src/exec_write.c $(ROOT)/kernel/duneos_loader/src/reloc_slot0.c -o $@
+
 # LOADER-01: the shipped import check against a stub export table.
 test_load_imports: test_load_imports.c \
                    $(ROOT)/kernel/duneos_loader/src/load_imports.c \
@@ -1221,7 +1236,7 @@ test_drv_wifi_board: test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c \
                $(KSRC)/drivers/net/wifi_ap_netif.c $(KSRC)/drivers/net/wifi_ap_netif.h \
                $(OSAL_NOMEM_OBJ) $(KINC)/duneos/hal_wifi.h $(KINC)/duneos/hal_lwip.h \
                $(KINC)/duneos/wifi.h $(NETDEV_DEPS) tassert.h
-	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -DDUNEOS_WIFI_MIN_FREE_INTERNAL=44144 -Istubs -I$(KINC) \
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -DDUNEOS_WIFI_MIN_FREE_INTERNAL=44144 -DDUNEOS_WIFI_MIN_LARGEST_BLOCK=12288 -Istubs -I$(KINC) \
 	    -I$(KSRC)/drivers/net \
 	    test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
 	    $(KSRC)/drivers/net/wifi_ap_netif.c $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) -o $@
@@ -1713,6 +1728,11 @@ test_reloc_riscv: test_reloc_riscv.c $(ROOT)/arch/riscv32/reloc/loader_reloc_ris
 test_netmem: test_netmem.c $(NETMEM_SRC) $(NETMEM_HDR) $(OSAL_NOMEM_OBJ) tassert.h
 	$(CC) $(CFLAGS) -pthread -I$(KINC) -DNETMEM_HOST '-DNETMEM_FILE="test_netmem.out"' '-DPUBLISHED="test_netmem.out"' \
 	    test_netmem.c $(NETMEM_SRC) $(OSAL_NOMEM_OBJ) -o $@
+
+test_netmem_bringup: test_netmem_bringup.c $(NETMEM_SRC) $(NETMEM_HDR) $(OSAL_NOMEM_OBJ) \
+                     $(KINC)/duneos/hal_heap.h tassert.h
+	$(CC) $(CFLAGS) -pthread -I$(KINC) -DNETMEM_HOST -DNETMEM_BRINGUP_PROBE '-DNETMEM_FILE="/nonexistent/netmem"' \
+	    test_netmem_bringup.c $(NETMEM_SRC) $(OSAL_NOMEM_OBJ) -o $@
 
 test_netmem_silent: test_netmem.c $(NETMEM_SRC) $(NETMEM_HDR) $(OSAL_NOMEM_OBJ) tassert.h
 	$(CC) $(CFLAGS) -pthread -I$(KINC) -DCONFIG_DUNEOS_KERNEL_SILENT -DNETMEM_HOST \

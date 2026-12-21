@@ -185,3 +185,27 @@ int probe_format_get_result(char *out, size_t n, const probe_http_t *h, uint32_t
     return snprintf(out, n, "netmem: get status=%d line=%s body=%lu ms=%u\r\n", h->status,
                     h->line, (unsigned long)h->body, (unsigned)ms);
 }
+
+int probe_source_run(const probe_io_t *io, uint32_t seconds, const char *chunk, size_t chunk_len,
+                     probe_source_result_t *out)
+{
+    memset(out, 0, sizeof(*out));
+    int fd = io->open_conn(io->ctx);
+    if (fd < 0) return -ECONNREFUSED;
+    out->connected = 1;
+    if (io->connected) io->connected(io->ctx);
+
+    const uint32_t start = io->now_ms(io->ctx);
+    const uint32_t limit = seconds * 1000u;
+    while (!io->stopped(io->ctx) && io->now_ms(io->ctx) - start < limit) {
+        int ready = io->wait_writable(io->ctx, fd, PROBE_WRITE_SLICE_MS);
+        if (ready < 0) break;
+        if (ready == 0) continue;
+        long n = io->send(io->ctx, fd, chunk, chunk_len);
+        if (n < 0) break;
+        out->total += (uint64_t)n;
+    }
+    out->ms = io->now_ms(io->ctx) - start;
+    io->close_conn(io->ctx, fd);
+    return 0;
+}

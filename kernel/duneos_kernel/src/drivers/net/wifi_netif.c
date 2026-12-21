@@ -32,16 +32,59 @@ static osal_sem_t            s_netif_sem      = NULL;    /* wakes wifi_netif_wai
 static duneos_net_info_t     s_info;
 
 static int                   s_h = -1;
+
+/* The TX path into the radio. The TCP/IP thread keeps handing frames down (an RST for a
+ * socket an app left, a DHCP release, an ARP) for as long as the netif exists, and
+ * esp_wifi_internal_tx() posts each one to a queue the radio owns: once esp_wifi_deinit() has
+ * freed that queue the post is a send on a stale handle (xQueueGenericSend, the fault of a
+ * stopped wifi_daemon). The path is closed before the radio goes down and reopens on the next
+ * association; a frame refused while it is closed is a dropped frame, as on a link that is down.
+ * Declared next to s_attached so the three bytes share one word. */
+static bool                  s_tx_closed;
+static uint8_t               s_tx_busy;
 static bool                  s_attached;
 NETIF_DECLARE_EXT_CALLBACK(s_ext_cb)
 
 /* The station's metric: a wired link (NET-CORE-02) sits below it and wins. */
 #define WLAN_METRIC 600
 
+#define FRAME_DRAIN_MS 180u
+
 static int wlan_tx(void *ctx, const uint8_t *frame, size_t len)
 {
     (void)ctx;
-    return hal_wifi_tx_packet(frame, len);
+    osal_critical_enter(&s_mux);
+    bool closed = s_tx_closed;
+    if (!closed) s_tx_busy++;
+    osal_critical_exit(&s_mux);
+    if (closed) return -ENETDOWN;
+
+    int rc = hal_wifi_tx_packet(frame, len);
+    osal_critical_enter(&s_mux);
+    s_tx_busy--;
+    osal_critical_exit(&s_mux);
+    return rc;
+}
+
+static void tx_set_closed(bool closed)
+{
+    osal_critical_enter(&s_mux);
+    s_tx_closed = closed;
+    osal_critical_exit(&s_mux);
+}
+
+/* Closes the path and waits, bounded, for a frame already inside the radio to come out. */
+static void tx_close_and_drain(void)
+{
+    tx_set_closed(true);
+    for (uint32_t waited = 0; waited < FRAME_DRAIN_MS; waited++) {
+        osal_critical_enter(&s_mux);
+        unsigned busy = s_tx_busy;   /* the TCP/IP thread is the only sender: a handful at most */
+        osal_critical_exit(&s_mux);
+        if (busy == 0) return;
+        osal_delay_ms(1);
+    }
+    klog_w(TAG, "a frame did not leave the radio before it went down");
 }
 
 static void wlan_rx_cb(const uint8_t *data, size_t len, void *ctx)
@@ -102,6 +145,7 @@ static void on_wifi_event(int event, void *ctx)
          * associated, as esp_netif's glue did. Every association registers
          * again, which is harmless. */
         hal_wifi_set_rx_cb(wlan_rx_cb, NULL);
+        tx_set_closed(false);
         netdev_set_carrier(s_h, true);
         return;
     }
@@ -109,6 +153,7 @@ static void on_wifi_event(int event, void *ctx)
 
     s_info.ssid[0] = '\0';
     s_info.rssi    = 0;
+    tx_set_closed(true);
 
     bool signal_fail = false;
     osal_critical_enter(&s_mux);
@@ -248,6 +293,8 @@ int wifi_netif_wait_ip(uint32_t timeout_ms)
 
 void wifi_netif_down(void)
 {
+    tx_close_and_drain();
+    hal_wifi_set_rx_cb(NULL, NULL);
     /* esp_wifi_stop() does not always raise a disconnect event, and a lease
      * left on a dead link would have get_info() report a stale address. */
     netdev_set_carrier(s_h, false);

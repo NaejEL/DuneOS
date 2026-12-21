@@ -72,6 +72,12 @@ def _add_shell_port_args(parser) -> None:
              f"(default {shell_cmds.DEFAULT_PROMPT_S:g})")
 
 
+def _add_no_reset_arg(parser) -> None:
+    parser.add_argument(
+        "--no-reset", action="store_true",
+        help="Do not pulse EN (DTR/RTS) before the session on a USB-UART bridge board")
+
+
 def _print_skipped(skip_list) -> None:
     if skip_list:
         print("\n  Skipped apps (not applicable to this board):")
@@ -788,6 +794,7 @@ def main(argv=None) -> None:
                         help="Send Ctrl-C after S seconds, then report the status "
                              "the shell gives")
     _add_shell_port_args(p_srun)
+    _add_no_reset_arg(p_srun)
     p_srun.set_defaults(func=shell_cmds.cmd_run)
 
     p_swait = shell_sub.add_parser("wait", help="Block until the shell prompt answers")
@@ -817,6 +824,7 @@ def main(argv=None) -> None:
     p_sscript.add_argument("--fail-fast", action="store_true",
                            help="Stop at the first failed step")
     _add_shell_port_args(p_sscript)
+    _add_no_reset_arg(p_sscript)
     p_sscript.set_defaults(func=shell_cmds.cmd_script)
 
     # --- screenshot ---
