@@ -6377,6 +6377,11 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_THREAD_EXIT_WAIT_MS",
+   "src": "kernel/duneos_kernel/include/duneos/thread_reg.h"
+  },
+  {
+   "count": 1,
    "dst": "duneos_thread_reg_count",
    "src": "kernel/duneos_kernel/include/duneos/thread_reg.h"
   },

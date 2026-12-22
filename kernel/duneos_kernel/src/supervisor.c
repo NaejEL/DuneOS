@@ -1246,7 +1246,10 @@ static void supervisor_task(void *arg)
          * one blocked on it never reaches its safe point. Nothing else touches
          * this slot meanwhile: its task is gone (the handle is cleared so no
          * stop or wake by name reaches a deleted TCB), the queue is read by
-         * this task only, and it is still active. */
+         * this task only, and it is still active. For that window (about 150 ms
+         * when the app had threads) a start by name answers -EALREADY and a stop
+         * or restart by name finds a slot without a task and refuses it: the app
+         * is already gone, and the caller retries. */
         slot->task = NULL;
         osal_mutex_unlock(s_lock);
         const unsigned threads_stopped = threads_reap(slot, slot_gen, name);

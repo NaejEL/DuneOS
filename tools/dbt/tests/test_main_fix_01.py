@@ -216,11 +216,21 @@ def test_posix_rerun_script_runs_each_keeper_twice_with_free_between(tmp_path):
     steps, text = _script(tmp_path, "tests/board/posix-rerun.yaml")
     apps = ["threads", "sync", "fdio", "signals", "timeconv", "spawn", "sockets"]
     runs = [s["command"] for s in steps if s["kind"] == "run" and s["command"].startswith("run ")]
-    assert runs == [f"run posixts_{a}" for a in apps for _ in (1, 2)]
+    assert runs == [f"run posixts_{a}" for a in apps for _ in range(4 if a == "spawn" else 2)]
     shape = [s["command"] if s["kind"] == "run" else s["kind"] for s in steps]
     for i, cmd in enumerate(shape):
         if cmd.startswith("run posixts_"):
             assert shape[i + 1] == "free"
+    spawn = [i for i, c in enumerate(shape) if c == "run posixts_spawn"]
+    assert spawn[1] + 1 < spawn[2] and spawn[2] + 1 < spawn[3]
+    assert "spawn_2" in steps[spawn[1] + 1]["capture"]
+    losses = [(s["src"], s["dst"], s["limit"]) for s in steps if s["kind"] == "loss"]
+    assert losses == [("spawn_2", "spawn_3", 63), ("spawn_3", "spawn_4", 63)]
+    for name, at in (("spawn_3", spawn[2] + 1), ("spawn_4", spawn[3] + 1)):
+        assert name in steps[at]["capture"]
+    assert shape[spawn[2] + 2] == "loss" and shape[spawn[3] + 2] == "loss"
+    klog = [s for s in steps if s["kind"] == "klog"][-1]
+    assert klog["pattern"].search("'leakthread' exited with 3 thread(s) still running — stopped by force")
     assert shape[:3] == ["reboot", "sleep", "free"]
     sleep = [s for s in steps if s["kind"] == "sleep"]
     assert len(sleep) == 2 and sleep[0]["seconds"] >= 30 and sleep[1]["seconds"] > 120
@@ -435,6 +445,11 @@ def test_posix_suite_bounds_the_loss_outside_the_network_and_settles_before_its_
     assert sleeps and sleeps[-1] < last_free
     assert steps[sleeps[-1]]["seconds"] > 2 * 60
     assert shape.index("run posixts_sockets") < sleeps[-1]
+    captured = [i for i, s in enumerate(steps) if s["kind"] == "run" and s.get("capture")]
+    first_free = shape.index("free")
+    pass_one = [c for c in shape[first_free + 1:captured[0]] if c.startswith("run ")]
+    pass_two = [c for c in shape[captured[0] + 1:captured[1]] if c.startswith("run ")]
+    assert pass_two and sorted(pass_one) == sorted(pass_two)
 
 
 def test_a_loss_step_naming_a_capture_not_yet_declared_is_refused_at_parse_time(tmp_path):

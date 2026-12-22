@@ -11,8 +11,9 @@
  * the app's code, data and heap pools are freed when that task exits: a thread
  * left running (a worker that loops until told to stop, a joinable thread
  * nobody joined) then executes freed memory. The supervisor registers every
- * thread at creation and, at the app's exit, deletes each one registered for
- * that slot and generation before any pool is released.
+ * thread at creation and, at the app's exit, asks each one registered for that
+ * slot and generation to leave, and deletes only those that reach no safe point
+ * within DUNEOS_THREAD_EXIT_WAIT_MS, before any pool is released.
  *
  * Pure: no ESP-IDF, no FreeRTOS, so tests/host/test_thread_reg.c compiles the
  * shipped source. Locking belongs to the caller.
