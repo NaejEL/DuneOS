@@ -23,6 +23,19 @@ void klog_write(char level, const char *tag, const char *fmt, ...)
 
 bool duneos_supervisor_stop_pending(void) { return false; }
 
+/* The slot's fd_mask: what the supervisor closes when the app dies. */
+static uint64_t g_tracked;
+
+void duneos_supervisor_track_fd(int fd)
+{
+    if (fd >= 3 && fd < 64) g_tracked |= 1ULL << fd;
+}
+
+void duneos_supervisor_untrack_fd(int fd)
+{
+    if (fd >= 3 && fd < 64) g_tracked &= ~(1ULL << fd);
+}
+
 static duneos_vfs_t g_v;
 
 duneos_vfs_t *duneos_vfs_get(void) { return &g_v; }
@@ -349,6 +362,72 @@ static void test_set_config_changes_the_direction(void)
     duneos_vfs_close(&g_v, chip);
 }
 
+static void test_an_app_killed_with_a_request_open_gives_its_lines_back(void)
+{
+    int chip = chip_fd();
+    uint32_t off[1]   = { 33 };
+    uint64_t flags[1] = { GPIO_V2_LINE_FLAG_OUTPUT };
+    g_tracked = 0;
+
+    int reqs[GPIO_V2_REQ_MAX];
+    for (int i = 0; i < GPIO_V2_REQ_MAX; i++) {
+        uint32_t o[1] = { (uint32_t)(34 + i % 4) };
+        if (i >= 4) o[0] = (uint32_t)(20 + i);
+        reqs[i] = gpio_v2_request(chip, o, 1, flags, 0, "dead");
+        CHECK(reqs[i] >= 0);
+        CHECK(g_tracked & (1ULL << reqs[i]));
+    }
+    CHECK_INT(gpio_v2_request(chip, off, 1, flags, 0, "late"), -1);
+    CHECK_INT(errno, ENOMEM);
+
+    /* the supervisor closes every fd of the dead slot's mask */
+    for (int fd = 3; fd < 64; fd++)
+        if (g_tracked & (1ULL << fd)) CHECK_INT(duneos_vfs_close(&g_v, fd), 0);
+    g_tracked = 0;
+
+    int again = gpio_v2_request(chip, off, 1, flags, 0, "next");
+    CHECK(again >= 0);
+    duneos_vfs_close(&g_v, again);
+    duneos_vfs_close(&g_v, chip);
+}
+
+static void test_a_request_nobody_reads_cannot_fill_the_shared_ring(void)
+{
+    int chip = chip_fd();
+    uint32_t a_off[1] = { 13 }, b_off[1] = { 14 };
+    uint64_t f[1]     = { GPIO_V2_LINE_FLAG_EDGE_FALLING };
+    int a = gpio_v2_request(chip, a_off, 1, f, 0, "idle");
+    int b = gpio_v2_request(chip, b_off, 1, f, 0, "busy");
+    CHECK(a >= 0 && b >= 0);
+    CHECK_INT(duneos_vfs_fcntl(&g_v, b, F_SETFL, O_NONBLOCK), 0);
+
+    for (int i = 0; i < GPIO_V2_EV_RING * 2; i++) fire(13, 0);
+    fire(14, 0);
+    struct gpio_v2_line_event ev;
+    CHECK_INT(duneos_vfs_read(&g_v, b, &ev, sizeof ev), sizeof ev);
+    CHECK_INT(ev.offset, 14);
+
+    struct gpio_v2_line_event many[GPIO_V2_EV_PER_REQ + 8];
+    CHECK_INT(duneos_vfs_fcntl(&g_v, a, F_SETFL, O_NONBLOCK), 0);
+    CHECK_INT(duneos_vfs_read(&g_v, a, many, sizeof many), GPIO_V2_EV_PER_REQ * sizeof(many[0]));
+
+    duneos_vfs_close(&g_v, a);
+    duneos_vfs_close(&g_v, b);
+    duneos_vfs_close(&g_v, chip);
+}
+
+static void test_the_request_helper_refuses_when_the_output_values_do_not_fit(void)
+{
+    uint32_t off[GPIO_V2_LINE_NUM_ATTRS_MAX + 1];
+    uint64_t flags[GPIO_V2_LINE_NUM_ATTRS_MAX + 1];
+    for (unsigned i = 0; i < GPIO_V2_LINE_NUM_ATTRS_MAX + 1; i++) {
+        off[i]   = i;
+        flags[i] = GPIO_V2_LINE_FLAG_OUTPUT | ((uint64_t)i << 20);
+    }
+    CHECK_INT(gpio_v2_request(-1, off, GPIO_V2_LINE_NUM_ATTRS_MAX + 1, flags, 1, "x"), -1);
+    CHECK_INT(errno, E2BIG);
+}
+
 int main(void)
 {
     duneos_vfs_core_init(&g_v);
@@ -363,5 +442,8 @@ int main(void)
     test_the_pre_v2_ioctls_are_gone();
     test_chip_info_and_request_validation();
     test_set_config_changes_the_direction();
+    test_an_app_killed_with_a_request_open_gives_its_lines_back();
+    test_a_request_nobody_reads_cannot_fill_the_shared_ring();
+    test_the_request_helper_refuses_when_the_output_values_do_not_fit();
     return t_report("test_gpio_v2");
 }

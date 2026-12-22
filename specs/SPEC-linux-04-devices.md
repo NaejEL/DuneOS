@@ -229,3 +229,8 @@ The first run stopped on a scope drift (klog_ring.h); the scope is widened above
 - `CLAUDE.md` and `ram_budget.yaml`: update every mention of `/dev/klog`, `/dev/ttyUSB0` (device side), `/tmp/battery` and `battery_pub` (CLAUDE.md lesson: correct a claim everywhere).
 - `system size` stage shortfall on `cardputer-release`/`cardputer-full` (2288 B in launcher + iconcache): must be resolved or explained by a measured cause before approval; the CardPuter RAM is the priority.
 - Build the T-Embed, M5Stack Core and Guition kernels too, by passing the board without editing `.duneos_board` if dbt allows it; otherwise report and leave it to the orchestrator.
+
+## Orchestrator rulings after round 2 (2026-12-22)
+- The scratch worktree `.harness/tmp/base` stays until the owner removes it; never create another worktree, never try to remove one.
+- CardPuter exec pool: the launcher grew 716 B in this change and the launcher+iconcache stage shortfall went from 1844 B to 2280 B. Remove this change's growth (the 716 B) or offset it in the launcher path; RAM is the priority. Record the before/after figures.
+- `/sys` and `/proc` read permission: pending an owner decision; keep the current model (device bit to read) until it comes.

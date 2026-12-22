@@ -24,6 +24,13 @@
  *  - edge flags select the physical level change, whatever ACTIVE_LOW says;
  *  - the consumer label is not kept: GET_LINEINFO reports it empty;
  *  - closing a request releases the lines, it does not reset their direction.
+ *    The kernel closes the line fds an app leaves open when the app ends;
+ *  - GPIO_V2_LINE_GET_VALUES with mask 0 reads every line of the request (Linux:
+ *    -EINVAL);
+ *  - the same offset twice in one request is -EBUSY (Linux: -EINVAL);
+ *  - edge events of all requests share one 256-entry ring, each request keeping
+ *    at most 64 undelivered events (older ones stay, newer ones are dropped), so a
+ *    request nobody reads cannot starve the others; event_buffer_size is ignored.
  */
 
 #include <errno.h>
@@ -178,7 +185,8 @@ static inline int gpio_v2_request(int chip_fd, const uint32_t *offsets, unsigned
         rq->config.attrs[na].mask       = mask;
         na++;
     }
-    if (out_values && na < GPIO_V2_LINE_NUM_ATTRS_MAX) {
+    if (out_values) {
+        if (na == GPIO_V2_LINE_NUM_ATTRS_MAX) { free(rq); errno = E2BIG; return -1; }
         rq->config.attrs[na].attr.id     = GPIO_V2_LINE_ATTR_ID_OUTPUT_VALUES;
         rq->config.attrs[na].attr.values = out_values;
         rq->config.attrs[na].mask        = n >= 64 ? ~0ULL : (1ULL << n) - 1;

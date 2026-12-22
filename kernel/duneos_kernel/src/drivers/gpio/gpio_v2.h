@@ -15,7 +15,8 @@
 
 #define GPIO_V2_REQ_MAX    8    /* live requests, system-wide */
 #define GPIO_V2_REQ_LINES  16   /* lines in one request */
-#define GPIO_V2_EV_RING    512  /* deep enough to absorb select() latency at I2C edge rates */
+#define GPIO_V2_EV_RING    256  /* 8 B each; with GPIO_V2_EV_PER_REQ, enough for select() latency at I2C edge rates */
+#define GPIO_V2_EV_PER_REQ 64   /* undelivered events one request may hold in the ring */
 
 #define GPIO_V2_BIAS_NONE  0
 #define GPIO_V2_BIAS_UP    1

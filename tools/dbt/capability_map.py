@@ -49,7 +49,7 @@ PERM_TO_CONFIG = {
     1 << 4:  ["CONFIG_DUNEOS_DRV_WIFI"],
     1 << 5:  [],   # FS_READ — VFS core, always available
     1 << 6:  [],   # FS_WRITE — same
-    1 << 7:  [],   # BATTERY — either kernel ADC driver OR userspace daemon writes /tmp/battery
+    1 << 7:  [],   # BATTERY — either kernel ADC driver OR userspace daemon writes /sys/class/power_supply/battery
                    # We don't fail-check here; the userspace path doesn't need any CONFIG.
     1 << 8:  ["CONFIG_DUNEOS_DRV_INPUT"],
     1 << 9:  ["CONFIG_DUNEOS_DRV_FB"],

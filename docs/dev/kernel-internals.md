@@ -374,9 +374,11 @@ oldest available byte if they fall behind; `/dev/kmsg` (`drv_klog.c`) exposes th
 ring so a shell can read it without touching app stdout. A `read()` returns one Linux
 record, `pri,seq,ts_us,-;text`, followed by ` TAG=<tag>` on a second line of the
 same record when the line had a tag. `pri` is the syslog severity (error 3, warning 4,
-info 6, debug 7), `seq` counts the ring's lines, and `ts_us` is always 0 because the
-ring keeps no time. A buffer smaller than the record gets `EINVAL`; a reader that has
-caught up gets 0 (end of file) instead of blocking, so `cat /dev/kmsg` ends.
+info 6, debug 7), `seq` counts the ring's lines, and `ts_us` is the monotonic time the line was
+written, kept for the last 64 lines of the boot (0 for an older line, one from a previous boot
+and ROM panic output). A buffer smaller than the record gets `EINVAL`; a reader that has
+caught up blocks until the next line, or gets `EAGAIN` when it opened the node with
+`O_NONBLOCK`, as on Linux; the `klog` command and the other in-tree readers open it non-blocking.
 `lseek(0, SEEK_SET)` and `SEEK_DATA` go back to the oldest record, `SEEK_END` to the
 next one to be written. The `klog` command rebuilds the plain `[L][tag] text` lines.
 

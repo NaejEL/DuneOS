@@ -52,6 +52,19 @@ size_t klog_ring_read(size_t *abs_pos, char *buf, size_t max_len);
 size_t klog_ring_write_pos(void);
 size_t klog_ring_oldest(void);
 
+/*
+ * klog_line_time_us: the duneos_hal_monotonic_us() at which the line starting at
+ *   absolute ring position `pos` was written. The last KLOG_STAMPS klog_write()
+ *   lines of this boot are stamped; false for any other line (older, a previous
+ *   boot's, a ROM panic line), whose /dev/kmsg timestamp then reads 0.
+ *
+ * klog_set_listener: `fn` runs, in the writer's task and outside the ring lock, after
+ *   each line enters the ring; /dev/kmsg uses it to wake a blocked reader.
+ */
+#define KLOG_STAMPS 64
+bool klog_line_time_us(size_t pos, uint64_t *us);
+void klog_set_listener(void (*fn)(void));
+
 /* Route esp_rom_printf (panic/assert/abort output, normally lost on boards
  * with no UART0 header) into the klog ring. Call once at kernel init. */
 void klog_capture_rom_output(void);

@@ -32,7 +32,7 @@ typedef struct {
 
 #define BATTERY_SYS_DIR  "/sys/class/power_supply/battery/"
 
-static inline int battery_sys_get(const char *attr, char *buf, size_t n)
+static inline __attribute__((noinline)) int battery_sys_get(const char *attr, char *buf, size_t n)
 {
     char path[64];
     snprintf(path, sizeof(path), BATTERY_SYS_DIR "%s", attr);
@@ -42,6 +42,17 @@ static inline int battery_sys_get(const char *attr, char *buf, size_t n)
     close(fd);
     if (got <= 0) return -1;
     buf[got] = '\0';
+    return 0;
+}
+
+/* An unsigned decimal attribute; 0 on success. */
+static inline __attribute__((noinline)) int battery_sys_num(const char *attr, unsigned long *out)
+{
+    char v[16];
+    if (battery_sys_get(attr, v, sizeof(v)) != 0) return -1;
+    unsigned long n = 0;
+    for (const char *p = v; *p >= '0' && *p <= '9'; p++) n = n * 10 + (unsigned long)(*p - '0');
+    *out = n;
     return 0;
 }
 
@@ -57,22 +68,19 @@ static inline int battery_sys_put(const char *attr, const char *text)
     return put == (ssize_t)len ? 0 : -1;
 }
 
-/* 0 when a battery is present and its capacity could be read, -1 otherwise. */
-static inline int battery_sys_read(battery_info_t *out)
+/* 0 when a battery is present and its capacity could be read, -1 otherwise. noinline: the
+ * statusbar reads it from two places, and an inlined copy costs each app's exec pool. */
+static inline __attribute__((noinline)) int battery_sys_read(battery_info_t *out)
 {
+    unsigned long n;
     char v[16];
-    if (battery_sys_get("present", v, sizeof(v)) != 0 || v[0] != '1') return -1;
-    if (battery_sys_get("capacity", v, sizeof(v)) != 0) return -1;
+    if (battery_sys_num("present", &n) != 0 || n != 1) return -1;
+    if (battery_sys_num("capacity", &n) != 0) return -1;
     memset(out, 0, sizeof(*out));
-    unsigned long pct = 0;
-    for (const char *p = v; *p >= '0' && *p <= '9'; p++) pct = pct * 10 + (unsigned long)(*p - '0');
-    out->percent = pct > 100 ? 100 : (uint8_t)pct;
+    out->percent = n > 100 ? 100 : (uint8_t)n;
 
-    if (battery_sys_get("voltage_now", v, sizeof(v)) == 0) {
-        unsigned long uv = 0;
-        for (const char *p = v; *p >= '0' && *p <= '9'; p++) uv = uv * 10 + (unsigned long)(*p - '0');
-        out->voltage_mv = uv / 1000 > 0xFFFF ? 0xFFFF : (uint16_t)(uv / 1000);
-    }
+    if (battery_sys_num("voltage_now", &n) == 0)
+        out->voltage_mv = n / 1000 > 0xFFFF ? 0xFFFF : (uint16_t)(n / 1000);
     if (battery_sys_get("status", v, sizeof(v)) == 0)
         out->status = v[0] == 'C' ? BATTERY_CHARGING : v[0] == 'F' ? BATTERY_FULL
                                                                     : BATTERY_DISCHARGING;

@@ -33,6 +33,27 @@ static uint64_t    s_now_us;
 static const char *s_writer = "tagger";
 static const char *s_registered;
 
+static void   (*s_listener)(void);
+static unsigned s_notified;
+static size_t   s_stamp_pos[8];
+static uint64_t s_stamp_us[8];
+static unsigned s_stamps;
+static uint64_t s_write_us = 7000000;
+
+void klog_set_listener(void (*fn)(void)) { s_listener = fn; }
+void duneos_dev_select_notify(const duneos_dev_driver_t *drv) { (void)drv; s_notified++; }
+
+bool klog_line_time_us(size_t pos, uint64_t *us)
+{
+    for (unsigned i = 0; i < s_stamps; i++) {
+        if (s_stamp_pos[i] == pos) {
+            *us = s_stamp_us[i];
+            return true;
+        }
+    }
+    return false;
+}
+
 void klog_write(char level, const char *tag, const char *fmt, ...)
 {
     char line[256];
@@ -43,7 +64,13 @@ void klog_write(char level, const char *tag, const char *fmt, ...)
     va_end(ap);
     size_t total = (size_t)(p + m);
     line[total++] = '\n';
-    if (level != 'D') klog_ring_append(&s_ring, line, total);
+    if (level == 'D') return;
+    if (s_stamps < 8) {
+        s_stamp_pos[s_stamps] = klog_ring_pos_write(&s_ring);
+        s_stamp_us[s_stamps++] = s_write_us += 250000;
+    }
+    klog_ring_append(&s_ring, line, total);
+    if (s_listener) s_listener();
 }
 
 size_t klog_ring_read(size_t *abs_pos, char *buf, size_t max_len)
@@ -84,6 +111,8 @@ static void ring_reset(uint32_t cap)
     s_cp_pos = 0;
     s_cp_seq = 0;
     s_next_seq = 0;
+    s_stamps = 0;
+    s_write_us = 7000000;
 }
 
 static duneos_devfd_t open_node(void)
@@ -130,11 +159,11 @@ static void test_record_format(void)
     char first[64];
     snprintf(first, sizeof(first), "%.*s", (int)(nl - rec), rec);
     regex_t re;
-    CHECK_INT(regcomp(&re, "^3,[0-9]+,[0-9]+,-;boom$", REG_EXTENDED), 0);
+    CHECK_INT(regcomp(&re, "^3,[0-9]+,7250000,-;boom$", REG_EXTENDED), 0);
     CHECK_INT(regexec(&re, first, 0, NULL, 0), 0);
     regfree(&re);
     CHECK_STR(nl + 1, " TAG=tagger\n");
-    CHECK_INT(rd(&fd, rec, sizeof(rec)), 0);
+    CHECK_INT(rd(&fd, rec, sizeof(rec)), -EAGAIN);
 }
 
 static void test_levels_and_escapes(void)
@@ -150,7 +179,7 @@ static void test_levels_and_escapes(void)
     CHECK(n > 0 && strncmp(rec, "4,", 2) == 0);
     n = rd(&fd, rec, sizeof(rec));
     CHECK(n > 0 && strncmp(rec, "6,", 2) == 0);
-    CHECK_INT(rd(&fd, rec, sizeof(rec)), 0);
+    CHECK_INT(rd(&fd, rec, sizeof(rec)), -EAGAIN);
 
     ring_reset(CAP);
     put("a\\b");
@@ -180,18 +209,18 @@ static void test_sequence_and_seek_end(void)
         if (prev >= 0) CHECK_INT(seq, prev + 1);
         prev = seq;
     }
-    CHECK_INT(rd(&fd, rec, sizeof(rec)), 0);
+    CHECK_INT(rd(&fd, rec, sizeof(rec)), -EAGAIN);
 
     duneos_devfd_t late = open_node();
     CHECK_INT(s_drv_klog.lseek(&late, 0, SEEK_END), 0);
-    CHECK_INT(rd(&late, rec, sizeof(rec)), 0);
+    CHECK_INT(rd(&late, rec, sizeof(rec)), -EAGAIN);
     put("newer");
     long n = rd(&late, rec, sizeof(rec));
     CHECK(n > 0);
     rec[n > 0 ? n : 0] = '\0';
     CHECK(strstr(rec, ";newer\n") != NULL);
     CHECK_INT(seq_of_record(rec), prev + 1);
-    CHECK_INT(rd(&late, rec, sizeof(rec)), 0);
+    CHECK_INT(rd(&late, rec, sizeof(rec)), -EAGAIN);
 
     CHECK_INT(s_drv_klog.lseek(&late, 0, SEEK_SET), 0);
     n = rd(&late, rec, sizeof(rec));
@@ -237,6 +266,44 @@ static void test_wrap_keeps_sequence_rising(void)
     CHECK(prev >= 0);
 }
 
+static void test_the_timestamp_is_the_write_time_and_zero_when_unknown(void)
+{
+    ring_reset(CAP);
+    put("first");
+    put("second");
+    s_stamps = 1;                              /* the table kept only the first line */
+
+    duneos_devfd_t fd = open_node();
+    char rec[512];
+    long n = rd(&fd, rec, sizeof(rec));
+    CHECK(n > 0);
+    rec[n > 0 ? n : 0] = '\0';
+    CHECK(strstr(rec, ",7250000,-;first\n") != NULL);
+    n = rd(&fd, rec, sizeof(rec));
+    CHECK(n > 0);
+    rec[n > 0 ? n : 0] = '\0';
+    CHECK(strstr(rec, ",0,-;second\n") != NULL);
+}
+
+static void test_a_caught_up_reader_waits_for_the_next_line(void)
+{
+    ring_reset(CAP);
+    drv_klog_register();                       /* the listener is the wake-up */
+    CHECK(s_listener != NULL);
+
+    duneos_devfd_t fd = open_node();
+    CHECK(!s_drv_klog.readable(&fd));
+    char rec[512];
+    CHECK_INT(rd(&fd, rec, sizeof(rec)), -EAGAIN);
+
+    unsigned before = s_notified;
+    put("wake up");
+    CHECK(s_notified > before);
+    CHECK(s_drv_klog.readable(&fd));
+    CHECK(rd(&fd, rec, sizeof(rec)) > 0);
+    CHECK(!s_drv_klog.readable(&fd));
+}
+
 static void test_node_name(void)
 {
     s_registered = NULL;
@@ -252,6 +319,8 @@ int main(void)
     test_sequence_and_seek_end();
     test_short_buffer();
     test_wrap_keeps_sequence_rising();
+    test_the_timestamp_is_the_write_time_and_zero_when_unknown();
+    test_a_caught_up_reader_waits_for_the_next_line();
     test_node_name();
     return t_report("test_kmsg");
 }

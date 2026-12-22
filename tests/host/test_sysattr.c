@@ -118,6 +118,23 @@ static void test_a_short_buffer_reads_the_rest_next(void)
     BE.close(CTX, h);
 }
 
+static void test_a_value_that_shrinks_between_partial_reads_ends_the_line(void)
+{
+    int h = BE.open(CTX, PS "voltage_now", O_RDONLY, 0);
+    CHECK(h >= 0);
+    char a[4] = { 0 };
+    CHECK_INT(BE.read(CTX, h, a, 3), 3);
+
+    uint32_t was = g_ps.voltage_uv;
+    g_ps.voltage_uv = 5;                       /* renders "5\n", shorter than the 3 bytes taken */
+    char b[16];
+    memset(b, 0x7e, sizeof(b));
+    CHECK_INT(BE.read(CTX, h, b, sizeof(b)), 0);
+    CHECK_INT((unsigned char)b[0], 0x7e);      /* nothing was copied */
+    BE.close(CTX, h);
+    g_ps.voltage_uv = was;
+}
+
 static void test_read_only_attributes_refuse_writes(void)
 {
     CHECK_INT(write_text(PS "capacity", "40\n"), -EACCES);
@@ -255,6 +272,7 @@ int main(void)
 
     test_power_supply_reads();
     test_a_short_buffer_reads_the_rest_next();
+    test_a_value_that_shrinks_between_partial_reads_ends_the_line();
     test_read_only_attributes_refuse_writes();
     test_backlight();
     test_directories();

@@ -174,7 +174,7 @@ void app_main(void)
 
     load_config();   /* optional overrides win over the backend defaults */
 
-    if (sd) s_klog_fd = open("/dev/kmsg", O_RDONLY);
+    if (sd) s_klog_fd = open("/dev/kmsg", O_RDONLY | O_NONBLOCK);
 
     for (;;) {
         drain_klog();         /* tail kernel.log first so it's sized for the pass */

@@ -11,23 +11,30 @@ Status: Accepted 2026-12-22. Extends [ADR 019](019-linux-device-interface-semant
 1. **Two native pseudo file systems, one engine.** `/sys` and `/proc` are mounted at boot over a small generic engine (`vfs/vfs_attrfs.c`): a const node table in flash, providers that render one text line on demand, and a table of 6 handles per instance. Nothing is stored per node.
 2. **`/sys`** holds `class/power_supply/battery/{type,status,capacity,voltage_now,present}` and `class/backlight/backlight0/{brightness,max_brightness,actual_brightness}`. Values are text with a trailing newline, as on Linux. A driver registers an ops table; it does not create a node. On a board with a fuel-gauge chip the gauge daemon writes the attributes (a named deviation: the chip is read in userspace by `battery_daemon`), so they exist with `present` 0 until it does.
 3. **`/proc`** holds `meminfo`, `mounts`, `net/route` and `<pid>/status` (a pid is the supervisor slot index plus one). `/proc/net/route` is the Linux table; it replaces `DUNEOS_SIOCGDEFROUTE`, which is removed.
-4. **Permissions** ([ADR 047](047-fs-read-and-device-bits-at-call-time.md)): power_supply needs `BATTERY` (plus `FS_WRITE` to write), backlight needs `FB` (plus `FS_WRITE`), `/proc/net/route` needs `NET`, the other `/proc` files need `FS_READ`; the directories need nothing; every other path is refused (fail-closed).
+4. **Permissions** ([ADR 047](047-fs-read-and-device-bits-at-call-time.md)): power_supply needs `BATTERY` (plus `FS_WRITE` to write), backlight needs `FB` (plus `FS_WRITE`), `/proc/net/route` needs `NET`, the other `/proc` files need `FS_READ`; the directories need nothing; every other path is refused (fail-closed). Because the bit is the device's, the shell's `cat` (FS_READ only) cannot read the power_supply or backlight files: the `battery` bin (BATTERY) and the settings app (FB, FS_WRITE) do, and `splash` holds FS_WRITE with FB to apply the saved brightness at boot.
 5. **The old interfaces are removed in the same change, with no alias**: `GPIOCHIP_*` and `gpio_req_t` (now the GPIO v2 uAPI), `/dev/battery0`, `/dev/backlight0`, `/dev/klog` (now `/dev/kmsg`), `/dev/ttyUSB0` (now `/dev/ttyGS0`), `DUNEOS_SIOCGDEFROUTE`, the `/tmp/battery` snapshot and `battery_pub` with it. `DUNEOS_ABI_VERSION` is 17. The PC-side name of a USB adapter is not renamed.
 6. **`max_brightness` is 100 on a dimmable panel and 1 on a switch-only one**, as on Linux; the SDK reads it and falls back to 1 on `EINVAL`.
 
-## Resident RAM (the ceiling was 512 B)
+## Resident RAM (the ceiling was 512 B for `/sys` and `/proc`)
 
-Measured on the CardPuter kernel linker map (`build-m5stack-cardputer/duneos.map`), internal RAM only; the node tables, names and providers are `.rodata`, in flash:
+Measured on the CardPuter kernel linker map (`build-m5stack-cardputer/duneos.map`), internal RAM, `.data` + `.bss` + `.noinit` summed per object, against a baseline built from the spec's parent commit (975012e6) in a scratch worktree with the same toolchain. The node tables, names and providers are `.rodata`, in flash.
 
-| Object | Section | Bytes |
-| --- | --- | --- |
-| `vfs_sysfs.c` instance (`s_fs`) | `.data` | 64 |
-| `vfs_procfs.c` instance (`s_fs`) | `.data` | 64 |
-| `vfs_attrfs.c` lock | `.data` | 8 |
-| `vfs_sysfs.c` gauge store and two ops pointers | `.bss` | 16 |
-| **`/sys` + `/proc`** | | **152** |
+| Object | Baseline | Now | Change |
+| --- | --- | --- | --- |
+| `vfs_sysfs.c` (instance 64, gauge store and two ops pointers 16) | 0 | 80 | +80 |
+| `vfs_procfs.c` instance | 0 | 64 | +64 |
+| `vfs_attrfs.c` lock | 0 | 8 | +8 |
+| **`/sys` + `/proc`** | | | **+152** |
+| `drv_gpio.c` (the old 512-entry edge ring of 8 B, 4096 B, and its state) | 4116 | 0 | -4116 |
+| `gpio_v2.c` (256-entry ring 2048 B, 8 requests 512 B, state) | 0 | 2576 | +2576 |
+| `klog.c` (time stamps of the last 64 lines for the `/dev/kmsg` timestamp field) | 7709 | 8099 | +390 |
+| `drv_klog.c` | 172 | 188 | +16 |
+| other (`drv_spi`, `drv_ledstrip`, `drv_uart`, 4 B each) | | | +12 |
+| **Kernel total** | **68520** | **67550** | **-970** |
 
-The whole kernel moved by +3092 B (`.dram0.data` + `.dram0.bss` + `.noinit`, 61168 B against 58076 B of the main checkout's build); the difference is mostly the GPIO v2 request and event tables (4096 B ring, 512 B of requests), which are not part of this ADR's ceiling.
+The GPIO v2 engine replaces the old driver's ring and keeps a smaller one (256 entries, each request holding at most 64 undelivered events, so one request nobody reads cannot fill it); its request table is the only growth there. An earlier version of this ADR put the kernel at +3092 B against a main checkout build that was not the parent commit and blamed the GPIO tables; the parent-commit build shows the old ring was the same 4096 B, so the GPIO engine added 512 B at the time and the rest of that figure was the baseline's difference.
+
+App side, `dbt system size --profile cardputer-release` (S2a background: launcher + iconcache): the baseline is already short of the exec pool, by 1844 B, and is now short by 2280 B. The 436 B change is the launcher's `.text` (+716 B in the pool: the status bar reads the battery from `/sys/class/power_supply/battery` in place of the ambient blob, 4 small attribute reads, and two 64-bit shift helpers are linked in) against the retired `battery_pub` (it no longer counts). The sysbin grows from 179 to 186 of 256 blocks (settings +3 KB, launcher +1.7 KB, kb_iomatrix +1.1 KB, splash +1.1 KB; `battery_pub` leaves). The shortfall is not new: the launcher hands off to `iconcache` when it does not fit, as before.
 
 ## Consequences
 

@@ -148,7 +148,7 @@ with the calling task's permissions.
     `DUNEOS_CHARGER_I2C_DEV`).
   - `/dev/uart0` (UART): `uart_shell`, `uart_echo`, `qemu_smoke`,
     `qemu_calloc`. `/dev/uart1` (UART): `radar` (`libld2450.c`).
-    `/dev/ttyUSB0` (UART): `usb_shell`. `/dev/usbserjtag` (UART):
+    `/dev/ttyUSB0` (UART, now `/dev/ttyGS0`): `usb_shell`. `/dev/usbserjtag` (UART):
     `jtag_shell`.
   - `/dev/fb0` (FB): `gfx.c:42`, every display app. On a board without the
     framebuffer the probe still fails at the VFS (`ENOENT`) and `gfx.c`

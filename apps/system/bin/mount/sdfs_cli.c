@@ -52,6 +52,25 @@ static int list_mounts(const sdfs_io_t *io)
     return 0;
 }
 
+static bool sd_is_mounted(const sdfs_io_t *io)
+{
+    char text[768];
+    ssize_t n = io->read_mounts(text, sizeof text - 1);
+    if (n <= 0) return false;
+    text[n] = '\0';
+
+    for (char *line = text; *line;) {
+        char *nl = strchr(line, '\n');
+        if (nl) *nl = '\0';
+        char fs[32], dir[48];
+        if (sscanf(line, "%31s %47s", fs, dir) == 2 && strcmp(dir, MOUNT_POINT) == 0)
+            return true;
+        if (!nl) break;
+        line = nl + 1;
+    }
+    return false;
+}
+
 int sdfs_mount(const sdfs_io_t *io, int argc, char **argv)
 {
     if (argc == 1) return list_mounts(io);
@@ -95,6 +114,11 @@ int sdfs_mkfs_vfat(const sdfs_io_t *io, int argc, char **argv)
     }
     if (label && strlen(label) >= SDCTL_LABEL_MAX) {
         io->err("label too long (1-11 characters)");
+        return 1;
+    }
+
+    if (sd_is_mounted(io)) {
+        io->err(SDFS_DEVICE " is mounted on " MOUNT_POINT "; run `umount " MOUNT_POINT "` first");
         return 1;
     }
 

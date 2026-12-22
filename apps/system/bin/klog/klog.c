@@ -61,7 +61,7 @@ static size_t render(const char *rec, size_t n, char *out, size_t outsz)
 
 void app_main(void)
 {
-    int fd = open("/dev/kmsg", O_RDONLY);
+    int fd = open("/dev/kmsg", O_RDONLY | O_NONBLOCK);
     if (fd < 0) {
         char msg[64];
         int  n = snprintf(msg, sizeof(msg),

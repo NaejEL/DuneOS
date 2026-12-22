@@ -3,6 +3,7 @@
 #include "duneos/gpio_ioctl.h"
 #include "duneos/hal_time.h"
 #include "duneos/osal.h"
+#include "duneos/supervisor.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -23,6 +24,7 @@ typedef struct {
     uint16_t                  flags[GPIO_V2_REQ_LINES];   /* bits 0..10 of the line flags */
     uint8_t                   line[GPIO_V2_REQ_LINES];
     uint8_t                   n;
+    uint8_t                   pending;   /* live events in the ring, capped by GPIO_V2_EV_PER_REQ */
 } req_t;
 
 /* The ISR fills these 8-byte entries, so the ring holds the low 32 bits of the
@@ -232,7 +234,8 @@ static void edge_isr(void *arg)
 
     osal_critical_enter_isr(&s_lock);
     unsigned next = (s_head + 1) % GPIO_V2_EV_RING;
-    if (next != s_tail) {
+    if (next != s_tail && s_req[idx].pending < GPIO_V2_EV_PER_REQ) {
+        s_req[idx].pending++;
         event_t *e = &s_ring[s_head];
         e->ts_us = (uint32_t)duneos_hal_monotonic_us();
         e->req   = (uint8_t)idx;
@@ -283,6 +286,7 @@ static ssize_t line_read(duneos_devfd_t *fd, void *buf, size_t len)
         out[count].seqno        = ++r->seqno;
         out[count].line_seqno   = out[count].seqno;
         e->live = 0;
+        if (r->pending) r->pending--;
         count++;
     }
     while (s_tail != s_head && !s_ring[s_tail].live) s_tail = (s_tail + 1) % GPIO_V2_EV_RING;
@@ -397,6 +401,7 @@ static int get_line(const gpio_v2_chip_t *chip, struct gpio_v2_line_request *rq)
     if (rc == 0) {
         uint8_t slot = (uint8_t)idx;
         rc = duneos_dev_anon_open(&gpio_v2_line_driver, O_RDWR, &slot, sizeof(slot));
+        if (rc >= 0) duneos_supervisor_track_fd(rc);
     }
     if (rc < 0) {
         release((unsigned)idx);

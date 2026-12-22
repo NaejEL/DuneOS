@@ -41,7 +41,7 @@ Concretely, the contract per subsystem:
   `SPI_IOC_WR_MODE` / `WR_MAX_SPEED_HZ` / `WR_BITS_PER_WORD`, one node per
   chip-select (`/dev/spidev<B>.<C>`). **Done.**
 - **UART/serial** → POSIX `termios` (`tcgetattr`/`tcsetattr`, `cfsetspeed`),
-  over Linux's `TCGETS`/`TCSETS` ioctls on `/dev/uart*` and `/dev/ttyUSB0`.
+  over Linux's `TCGETS`/`TCSETS` ioctls on `/dev/uart*` and `/dev/ttyGS0`.
   **Done.**
 
 ### Where the line sits
@@ -83,13 +83,14 @@ constraint permits.
 | GPIO events | gpio chardev line-events | ✅ done (chip-fd delivery) |
 | I/O multiplexing | POSIX `select()` | ✅ `select()` on `/dev` (esp_vfs bridge, per-driver `readable`); `poll()` pending (no esp_vfs poll), native impl is Phase 27 |
 | SPI | spidev (`spi_ioc_transfer`, `SPI_IOC_MESSAGE`) | ✅ done. `/dev/spidev<B>.<C>`, one node per chip-select the board declares; the old `/dev/spi-N` and `SPI_SET_*` are gone, with no compatibility period. The named deviations (`cs_change` ignored, one chip-select cycle per transfer, modes 0-3 and 8 bits only, `rx_buf` checked against the caller's memory) are in `spidev.h` |
-| UART | termios | ✅ done. `TCGETS`/`TCSETS`/`TCSETSW`/`TCSETSF`/`TCFLSH`/`TCSBRK` carry a `struct termios` with Linux's values (`B115200` is `010002`, custom rates through `BOTHER` + `c_ospeed`), and libdune implements `tcgetattr`, `tcsetattr`, `cf*speed`, `cfmakeraw`, `tcflush`, `tcdrain` over them. Named deviations in `termios.h`: the ioctl carries the libc-level struct (no `termios2` split), only the line is applied, `VMIN`/`VTIME` are stored but a read still returns within 100 ms, `/dev/ttyUSB0` accepts a termios with no wire effect |
+| UART | termios | ✅ done. `TCGETS`/`TCSETS`/`TCSETSW`/`TCSETSF`/`TCFLSH`/`TCSBRK` carry a `struct termios` with Linux's values (`B115200` is `010002`, custom rates through `BOTHER` + `c_ospeed`), and libdune implements `tcgetattr`, `tcsetattr`, `cf*speed`, `cfmakeraw`, `tcflush`, `tcdrain` over them. Named deviations in `termios.h`: the ioctl carries the libc-level struct (no `termios2` split), only the line is applied, `VMIN`/`VTIME` are stored but a read still returns within 100 ms, `/dev/ttyGS0` accepts a termios with no wire effect |
 | Addressable LEDs | none: Linux has no userspace character device for WS2812/SK6812 strips | ✅ done, a named invention ([077](077-addressable-led-strip-node.md)): `/dev/ledstrip<N>`, `write()` of linear R,G,B triplets, `LEDSTRIP_GET_INFO`, one opener, a black frame at `close()` |
 | GPIO v2 | gpio chardev uAPI v2 (`GPIO_V2_GET_LINE_IOCTL`, line-request fd, `gpio_v2_line_event`) | ✅ done ([084](084-sysfs-and-proc-attribute-tree.md)). Replaces the chip-fd rows above: the `GPIOCHIP_*` ioctls and `gpio_req_t` are gone. Event timestamps are monotonic µs × 1000; a line has one owner (`EBUSY`) |
 | Battery | `/sys/class/power_supply/battery/{type,status,capacity,voltage_now,present}` | ✅ done (084). `/dev/battery0` and `BATTERY_GET_INFO` are gone. Named deviation: on a board with a fuel-gauge chip the gauge daemon writes the attributes, the kernel serves them only for an ADC battery |
 | Backlight | `/sys/class/backlight/backlight0/{brightness,max_brightness,actual_brightness}` | ✅ done (084). `/dev/backlight0` is gone; `max_brightness` is 100 on a dimmable panel and 1 on a switch-only one |
-| Kernel log | `/dev/kmsg` (`pri,seq,ts;text` records) | ✅ done (084). `/dev/klog` is gone, no alias. Named deviations: the timestamp field is 0, and a caught-up read returns 0 instead of blocking; a ` TAG=<tag>` continuation line carries the tag |
+| Kernel log | `/dev/kmsg` (`pri,seq,ts;text` records) | ✅ done (084). `/dev/klog` is gone, no alias. Named deviations: the timestamp is the monotonic time of the line for the last 64 lines of this boot and 0 for any other (older, a previous boot's, ROM panic output); a ` TAG=<tag>` continuation line carries the tag. A caught-up read blocks, or answers `EAGAIN` with `O_NONBLOCK`, as on Linux: the in-tree readers open it non-blocking |
 | USB serial gadget | `/dev/ttyGS0` | ✅ done (084). `/dev/ttyUSB0` is gone, no alias (the host-side name of a USB adapter keeps it) |
+| Ethernet | `/dev/eth0` and `ETH_GET_*` (audit #15), Ethernet link attributes | Not part of this change: NET-CORE-02a decides them, and this table refers to that decision rather than repeating it |
 | Default route | `/proc/net/route` | ✅ done (084). `DUNEOS_SIOCGDEFROUTE` is gone |
 | SD card | `mount`, `umount`, `mkfs.vfat` over `/dev/sdctl` | ✅ done ([055](055-sd-card-administration.md) addendum); `sd` stays and points at them |
 | input / fb | evdev / fbdev | 🔍 reviewed, drift recorded below; nothing changed now |

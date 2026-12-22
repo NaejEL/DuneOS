@@ -408,6 +408,19 @@ static void test_mkfs_vfat_refuses_other_device(void)
     CHECK_INT(g_nreq, 0);
 }
 
+static void test_mkfs_vfat_refuses_a_mounted_card(void)
+{
+    char *argv[] = { (char *)"mkfs.vfat", (char *)"/dev/mmcblk0p1" };
+    sdfs_reset("littlefs / littlefs rw 0 0\nvfat /sd vfat rw 0 0\n");
+    CHECK_INT(sdfs_mkfs_vfat(&IO, 2, argv), 1);
+    CHECK_INT(g_nreq, 0);
+    CHECK(strstr(g_err, "umount /sd") != NULL);
+
+    sdfs_reset("littlefs / littlefs rw 0 0\nvfat /sdx vfat rw 0 0\n");
+    CHECK_INT(sdfs_mkfs_vfat(&IO, 2, argv), 0);
+    CHECK_INT(g_nreq, 1);
+}
+
 static void test_mount_lists_vfat(void)
 {
     char *argv[] = { (char *)"mount" };
@@ -428,6 +441,7 @@ int main(void)
     test_mount_remounts();
     test_mkfs_vfat_label();
     test_mkfs_vfat_refuses_other_device();
+    test_mkfs_vfat_refuses_a_mounted_card();
     test_mount_lists_vfat();
     test_usage_errors();
     test_commands();

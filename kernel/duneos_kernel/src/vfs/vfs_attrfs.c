@@ -162,6 +162,13 @@ ssize_t attrfs_read(void *ctx, int handle, void *buf, size_t n)
         int len = fs->def->line(node->id, h->pid, h->line, line, sizeof(line));
         if (len < 0) return total ? (ssize_t)total : len;
         if (len == 0) break;
+        /* The line renders again at each call: a value that shrank since a partial read
+         * leaves the offset past its end, and that line is then finished. */
+        if ((size_t)len <= h->off) {
+            h->line++;
+            h->off = 0;
+            continue;
+        }
         size_t take = (size_t)len - h->off;
         if (take > n - total) take = n - total;
         memcpy((char *)buf + total, line + h->off, take);

@@ -17,10 +17,12 @@
 /*
  * /dev/kmsg (ADR 019): reads return Linux records "pri,seq,ts_us,-;text\n", one per
  * read(), over the klog ring, which stays plain "[L][tag] text\n" lines. Deviations
- * from Linux: ts_us is always 0 (the ring stores no time); the writer's tag rides on
- * a continuation line " TAG=<tag>\n" of the same record; a reader that has caught up
- * gets 0 (end of file) instead of blocking, so `cat /dev/kmsg` ends; the facility is
- * always 0 and pri is the severity only.
+ * from Linux: ts_us is the monotonic time the line was written, kept for the last
+ * KLOG_STAMPS lines of this boot only (0 for older lines, a previous boot's and ROM
+ * panic output); the writer's tag rides on a continuation line " TAG=<tag>\n" of the
+ * same record; the facility is always 0 and pri is the severity only. A reader that
+ * has caught up blocks until the next line, or gets -EAGAIN with O_NONBLOCK, as on
+ * Linux (`dmesg` opens it non-blocking and stops there).
  */
 
 /* Per-fd cursor: absolute ring position of a line start. `fresh` marks a position
@@ -42,10 +44,19 @@ static size_t       s_cp_pos;
 static uint32_t     s_cp_seq;
 static uint32_t     s_next_seq;
 
+static const duneos_dev_driver_t s_drv_klog;
+
+static void kmsg_wake(void)
+{
+    duneos_dev_select_notify(&s_drv_klog);
+}
+
 static int kmsg_init(void)
 {
     s_seq_lock = osal_mutex_create();
-    return s_seq_lock ? 0 : -1;
+    if (!s_seq_lock) return -1;
+    klog_set_listener(kmsg_wake);
+    return 0;
 }
 
 /* Length, newline included, of the complete line starting at pos; 0 when it is
@@ -152,7 +163,7 @@ static int kmsg_open(duneos_devfd_t *fd, int flags)
 static ssize_t kmsg_read(duneos_devfd_t *fd, void *buf, size_t len)
 {
     klog_priv_t *p   = (klog_priv_t *)fd->priv;
-    ssize_t      ret = 0;
+    ssize_t      ret = -EAGAIN;
 
     osal_mutex_lock(s_seq_lock);
     align_cursor(p, klog_ring_oldest());
@@ -163,7 +174,10 @@ static ssize_t kmsg_read(duneos_devfd_t *fd, void *buf, size_t len)
     size_t keep = n - 1;                       /* without the newline */
     if (keep > sizeof(line)) keep = sizeof(line);
     size_t at = p->pos;
-    if (klog_ring_read(&at, line, keep) != keep) goto out;
+    if (klog_ring_read(&at, line, keep) != keep) {
+        ret = -EIO;
+        goto out;
+    }
 
     char   level = 'I';
     const char *tag = NULL, *msg = line;
@@ -183,7 +197,10 @@ static ssize_t kmsg_read(duneos_devfd_t *fd, void *buf, size_t len)
     uint32_t seq = seq_of(p->pos);
 
     char *out = (char *)buf;
-    int   h   = snprintf(out, len, "%u,%u,0,-;", pri, (unsigned)seq);
+    uint64_t ts_us = 0;
+    (void)klog_line_time_us(p->pos, &ts_us);
+    int   h   = snprintf(out, len, "%u,%u,%llu,-;", pri, (unsigned)seq,
+                         (unsigned long long)ts_us);
     if (h < 0 || (size_t)h >= len) { ret = -EINVAL; goto out; }
     size_t o = (size_t)h;
     size_t e = put_escaped(out + o, len - o, msg, msg_len);
@@ -204,6 +221,17 @@ static ssize_t kmsg_read(duneos_devfd_t *fd, void *buf, size_t len)
 out:
     osal_mutex_unlock(s_seq_lock);
     return ret;
+}
+
+static bool kmsg_readable(duneos_devfd_t *fd)
+{
+    klog_priv_t *p = (klog_priv_t *)fd->priv;
+
+    osal_mutex_lock(s_seq_lock);
+    align_cursor(p, klog_ring_oldest());
+    bool ready = !p->fresh && line_len(p->pos) != 0;
+    osal_mutex_unlock(s_seq_lock);
+    return ready;
 }
 
 /* Linux's kmsg lseek: SEEK_SET 0 and SEEK_DATA go to the oldest record, SEEK_END to
@@ -307,6 +335,7 @@ static const duneos_dev_driver_t s_drv_klog = {
     .read  = kmsg_read,
     .write = klog_write_dev,
     .lseek = kmsg_lseek,
+    .readable = kmsg_readable,
 };
 
 void drv_klog_register(void)

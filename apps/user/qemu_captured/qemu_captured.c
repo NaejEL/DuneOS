@@ -198,7 +198,7 @@ static void host_main(void)
 {
     emit_uart(MARKER_ENTERED);
     emit(BANNER_BEGIN);
-    int fd = open("/dev/kmsg", O_RDONLY);
+    int fd = open("/dev/kmsg", O_RDONLY | O_NONBLOCK);
     if (fd >= 0) {
         /* Stack buffer on purpose: a static one lives in the app heap pool,
          * outside the slot bounds api_read validates against. One record per

@@ -92,9 +92,9 @@ int backlight_apply_saved(void)
     if (duneos_pref_get(BACKLIGHT_PREF_KEY, val, sizeof(val)) != 0 ||
         !backlight_pref_parse(val, &pct))
         return -ENOENT;
-    int fd = backlight_open();
+    int fd = open(BACKLIGHT_SYS "brightness", O_WRONLY);
     if (fd < 0)
-        return fd;
+        return -errno;
     int rc = backlight_set(fd, pct);
     close(fd);
     return rc;

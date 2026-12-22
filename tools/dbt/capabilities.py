@@ -440,7 +440,7 @@ def resolve(capabilities: list[str],
     `#ifdef DUNEOS_CHARGER_DRIVER` and a comment saying a missing charger must
     not cost the samples, yet declaring `charger` made the entire daemon
     disappear from the image on a gauge-only board. Silently: a SKIP line, no
-    /tmp/battery, no indicator, no error.
+    power_supply attributes, no indicator, no error.
 
     Hence `optional`: a capability listed there contributes its sources when
     the board has the hardware and is passed over when it does not, instead of
