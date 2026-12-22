@@ -176,9 +176,10 @@ void duneos_supervisor_io_leave(void)
     if (s_deinit_seen) s_io_left_after_deinit = true;
 }
 int hal_wifi_set_mode(hal_wifi_mode_t m) { (void)m; touch(); return 0; }
-int hal_wifi_start_ap(const char *s, const char *p, uint8_t c)
+unsigned hal_wifi_ap_caps(void) { return HAL_WIFI_AP_CAP_AP | HAL_WIFI_AP_CAP_SAE | HAL_WIFI_AP_CAP_GCMP; }
+int hal_wifi_start_ap(const char *s, const char *p, uint8_t c, const hal_wifi_ap_sec_t *sec)
 {
-    (void)s; (void)p; (void)c;
+    (void)s; (void)p; (void)c; (void)sec;
     touch();
     if (g.on_start_ap) g.on_start_ap();
     return 0;

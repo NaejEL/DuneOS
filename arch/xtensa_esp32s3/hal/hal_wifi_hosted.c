@@ -432,9 +432,14 @@ int hal_wifi_disconnect(void)
 
 /* A soft-AP over the companion chip is not supported (WIFI-AP-01): every AP call
  * answers before it touches the radio. */
-int hal_wifi_start_ap(const char *ssid, const char *psk, uint8_t channel)
+unsigned hal_wifi_ap_caps(void)
 {
-    (void)ssid; (void)psk; (void)channel;
+    return 0;
+}
+
+int hal_wifi_start_ap(const char *ssid, const char *psk, uint8_t channel, const hal_wifi_ap_sec_t *sec)
+{
+    (void)ssid; (void)psk; (void)channel; (void)sec;
     return -ENOTSUP;
 }
 
