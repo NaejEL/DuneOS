@@ -84,7 +84,7 @@ Gates and docs
 
 ## Out of scope
 
-bspgen-generated files, `boards/*/board.yaml`, profiles' `apps_flash`, any `init.yaml`; the ABI and `symbols.c`; the vfs wait core (`vfs_wait.c`, `vfs_dispatch.c`); `poll_smoke.c`; new dbt commands, new `dbt shell script` step kinds or fields (except G6's `capture` and `loss`, see Q5); kernel watchdog changes for the ROM loader; `firmware/esp_hosted_slave_c6/dependencies.lock` and the root `dependencies.lock` stay tracked.
+bspgen-generated files, `boards/*/board.yaml`, profiles' `apps_flash`, any `init.yaml`; the ABI (the symbol table's names and signatures); `symbols.c` except G1's lazy-sync wrappers; the vfs wait core (`vfs_wait.c`, `vfs_dispatch.c`); `poll_smoke.c`; new dbt commands, new `dbt shell script` step kinds or fields (except G6's `capture` and `loss`, see Q5); kernel watchdog changes for the ROM loader; `firmware/esp_hosted_slave_c6/dependencies.lock` and the root `dependencies.lock` stay tracked.
 
 ## Risks
 

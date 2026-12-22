@@ -661,7 +661,7 @@ class _Runner:
         lines = result.output.splitlines()
         for name, rx in step["capture"].items():
             hit = next((m for m in map(rx.search, lines) if m), None)
-            if hit is None or not hit.group(1).isdigit():
+            if hit is None or hit.group(1) is None or not hit.group(1).isdigit():
                 return f"no number for capture {name!r} ({rx.pattern!r})"
             self.captured[name] = int(hit.group(1))
         return None
