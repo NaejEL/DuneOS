@@ -1,0 +1,76 @@
+# SD-ESP32-01: a write to the SD card reaches the card, or the command says it did not.
+#   python3 tools/dbt.py shell script tests/board/sd-write-01.yaml --port /dev/ttyUSB0 --log sd-write-01.log
+# Touches only /sd/duneos-test: it never lists /sd. The data is read back through the file
+# system cache, after `sd eject` + `sd remount` (the volume is flushed and the cache dropped, so
+# the read comes from the card), and after a reboot. On a board where a daemon holds a file open
+# on /sd (e.g. logd), `sd eject` answers EBUSY: that is the profile, not the card; name it in the log.
+description: Write a file on the SD card, read it back through a remount and a reboot, remove it.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: sd info
+    status: 0
+    expect:
+      - 'state:\s+mounted'
+  - kind: run
+    command: mkdir -p /sd/duneos-test
+    status: 0
+    expect_not:
+      - 'mkdir:'
+  - kind: run
+    command: echo sdw01-4f2a9c > /sd/duneos-test/w.txt
+    status: 0
+    expect_not:
+      - 'failed'
+  - kind: run
+    command: cat /sd/duneos-test/w.txt
+    status: 0
+    expect:
+      - '^sdw01-4f2a9c'
+  - kind: run
+    command: sd eject
+    status: 0
+  - kind: run
+    command: sd remount
+    status: 0
+  - kind: run
+    command: cat /sd/duneos-test/w.txt
+    status: 0
+    expect:
+      - '^sdw01-4f2a9c'
+  - kind: reboot
+    timeout: 90
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: cat /sd/duneos-test/w.txt
+    status: 0
+    expect:
+      - '^sdw01-4f2a9c'
+  - kind: run
+    command: rm /sd/duneos-test/w.txt
+    status: 0
+    expect_not:
+      - 'rm:'
+  - kind: run
+    command: rm -r /sd/duneos-test
+    status: 0
+    expect_not:
+      - 'rm:'
+  - kind: run
+    command: test -e /sd/duneos-test
+    status: 1
+  - kind: run
+    command: sd info
+    status: 0
+    expect:
+      - 'state:\s+mounted'
+      - 'protect:'
+      - 'writes:\s+no error since mount'
+      - '^open:\s+0'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed|SD write failed'
+    save: sd-write-01-klog.txt

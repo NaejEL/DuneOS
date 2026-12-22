@@ -2,8 +2,9 @@
 
 Status: APPROVED (orchestrator, 2026-12-22: every default kept, none is structural)
 Blocking questions: none
-Files scope: apps/system/shell_core/**, apps/system/bin/cp/**, apps/system/bin/touch/**, apps/system/bin/sd/**, kernel/duneos_kernel/src/vfs.c, kernel/duneos_kernel/src/vfs/vfs_fat.c, kernel/duneos_kernel/src/vfs/vfs_fat_map.c, kernel/duneos_kernel/src/vfs/vfs_fat_map.h, kernel/duneos_kernel/src/drivers/storage/drv_sdctl.c, kernel/duneos_kernel/include/duneos/sd_ioctl.h, tests/host/**, tests/board/sd-write-01.yaml, specs/SPEC-sd-esp32-01.md, docs/dev/sd-card-admin.md, docs/user/sd-card.md, ROADMAP.md
+Files scope: apps/system/shell_core/**, apps/system/bin/cp/**, apps/system/bin/touch/**, apps/system/bin/sd/**, kernel/duneos_kernel/src/vfs.c, kernel/duneos_kernel/src/vfs/vfs_fat.c, kernel/duneos_kernel/src/vfs/vfs_fat_map.c, kernel/duneos_kernel/src/vfs/vfs_fat_map.h, kernel/duneos_kernel/src/drivers/storage/drv_sdctl.c, kernel/duneos_kernel/include/duneos/sd_ioctl.h, tests/host/**, tests/board/sd-write-01.yaml, profiles/m5stack-core-default/profile.yaml, specs/SPEC-sd-esp32-01.md, specs/sd-esp32-01-*, specs/sd-write-01-*, docs/dev/sd-card-admin.md, docs/user/sd-card.md, ROADMAP.md
 Delivered when: the verifier approves, and `tests/board/sd-write-01.yaml` has passed on the M5Stack Core (`--port /dev/ttyUSB0`), on the T-Embed (usb 3-4) and on the Guition JC4880P443C, with the three logs kept under `specs/` (or another tracked path the spec's Findings section names), and the Findings section names the root cause class (AC1). The owner forbids merging untested work into `main`, so the board runs are required before merge. No waiver.
+Verified: factory-run-20261222-091117
 
 ## Context
 
@@ -138,4 +139,51 @@ The code alone cannot decide between these three. The board steps of AC6 to AC8 
 - Q2: (a) a board-level parameter through `board.yaml`/bspgen only; anything touching the shared-bus model stops and asks the owner.
 - Q3 (a), Q4 (a), Q5 (a), Q6 (no), Q7 (a), Q8 (owner supplies a blank FAT32 card if class D).
 - Board runs: the Builder runs `sd-write-01.yaml` on the M5 only (`--port /dev/ttyUSB0`; flash with `python3 tools/dbt.py flash kernel --port /dev/ttyUSB0` and the `m5stack-core-default` sysbin). The raw UART0 capture is kept. The T-Embed and Guition runs (AC9) are the orchestrator's, after the other cycle using them is done; the Builder never opens /dev/ttyACM*.
+- Round 2 (orchestrator): `profiles/m5stack-core-default/profile.yaml` joins the scope so `mkdir` and `rm` ship on the M5 (the script needs them; the T-Embed and Guition profiles already carry both), checked by `dbt system size`/`check`. AC11's other boards are built by switching with `python3 tools/dbt.py system use <profile>` and switching back to `m5stack-core-default` at the end.
 - Builders never run `git reset`/`restore`/`checkout -- <path>`/`stash`/`worktree remove`; `dependencies.lock` changes during builds: leave it, never commit or restore it.
+
+## Findings
+
+Run on the M5Stack Core (`/dev/ttyUSB0`, card `SU02G`, 1.8 GiB SDSC, FAT32, 4096 B clusters), image built from this branch (`m5stack-core-default` sysbin, kernel from this tree). Logs, all tracked:
+
+- `specs/sd-esp32-01-m5core.log`: transcript of `tests/board/sd-write-01.yaml` from the delivered code (7 passed, 9 failed, see "Script status" below); `specs/sd-write-01-klog.txt` is the klog it saved.
+- `specs/sd-esp32-01-m5core-uart0.log`: raw UART0 capture from reset, then `sd info` and `klog` (taken with a throwaway pyserial reader, `ESP_LOG` goes to UART0 on this board).
+
+### Class
+
+**C and D**, A and B ruled out on this card by the evidence below. Class C is a code defect in DuneOS, fixed here; class D is a property of the owner's card.
+
+- **C (error swallowed), fixed.** `echo x > /sd/...` closed its target with an unchecked `close()` (`apps/system/shell_core/shell_cmds.c`, both run paths, formerly lines 2044-2046 and 2186-2188), `redir_ops_t.close_fd` returned `void` (`shell_redir_policy.h:46-52`), and `cp` (`apps/system/bin/cp/cp.c:40`), `touch` (`apps/system/bin/touch/touch.c:31`) dropped `close()` too. FAT keeps one sector buffer per open file (`CONFIG_FATFS_PER_FILE_CACHE`), so a small write reaches the disk only inside `f_close`, whose `FR_DISK_ERR` is mapped to `-EIO` and handed back by `fat_close`, `close_target` (`vfs_fdtable.c:41-45`) and `api_close`, then thrown away by the three writers. Now: `redir_close_checked()` (`shell_redir_policy.h`) makes the stage fail with status 1 and `shell: <path>: write failed on close (error N)`, the pipeline stops, and `cp`/`touch` print one `duneos_bin_err` line and `duneos_exit(1)`. `duneos_vfs_close` already returned the backend's error and freed the fd (AC3 pins it).
+- **D (card), observed.** On every mount the first write the kernel issues (CMD24 at block address `0x3ea200`, inside the FAT area) is followed by a CMD13 whose R2 status is `0x2000` = `SD_SPI_R2_WP_VIOLATION` ("tried to write a write-protected block"). `sd info` reports `protect: none set (write protect groups are enabled)`: the CSD has `PERM_WRITE_PROTECT` and `TMP_WRITE_PROTECT` clear and `WP_GRP_ENABLE` set. `WP_GRP_ENABLE` is normal on SDSC cards and is not evidence of a protected group; the evidence is the R2 status. The card is the cause of the refused write; DuneOS before this change hid it.
+- **C, below the shell (vfs.c), fixed in round 2.** ESP-IDF's `sdmmc_write_sectors_dma` (`sdmmc_cmd.c:579`) sends a first CMD13 after the write and keeps its status only to log a failed write, then sends a second one (`:622`) and fails the write only on that second status (`:632-636`). On this card the refusal (`0x2000`) is on the first status and the second is clean, so FatFS got `ESP_OK` for a lost write and a small `echo x > /sd/...` exited 0 with its data lost (the M5 UART0 capture of round 1 shows no `card status indicates an error` line, which is how this was found: the first status was bad and the second clean). `sd_note_transaction` (`vfs.c`, with `sdctl_wstat_*` in `sd_ioctl.h`) now ORs the first status into the second CMD13's response in SPI mode, so ESP-IDF returns `ESP_ERR_INVALID_RESPONSE`, FatFS `FR_DISK_ERR`, and the caller `-EIO` (the SDMMC branch is not judged this way: its CMD13 answer is the native R1 status). The pairing logic is host-tested (`test_csd_and_status_decoding` in `tests/host/test_sd_cli.c`).
+- **A ruled out on the data path**: the command transactions succeed (`err 0x0`), the card itself names the refusal in its R2 status; no timeout, CRC or bus error appears in klog or UART0. **B ruled out**: the write is refused, there is no accepted-but-unsynced state to flush.
+
+Quoted evidence (`specs/sd-esp32-01-m5core-uart0.log`, line 129, after `klog`):
+
+```
+[W][duneos/vfs] SD write failed: cmd 13 err 0x0, card status 0x2000 (write-protect-violation), write arg 0x3ea200
+```
+
+and `sd info` right after boot, before any command of the script ran:
+
+```
+protect:  none set (write protect groups are enabled)
+writes:   failed since mount (card status in klog)
+open:     0
+```
+
+With the round-2 fix the same UART0 capture now also holds ESP-IDF's own line, once per refused write (`E (813) sdmmc_cmd: sdmmc_write_sectors_dma: card status indicates an error after write operation: r2=0x2000`, then `diskio_sdmmc: sdmmc_write_blocks failed (0x108)`); in round 1 it was absent because the second status was clean. The kernel's klog line is kept (Q7(a)): on a `console: uart` board a failing SD write left no klog line before.
+
+### Script status
+
+Round 2 run, `m5stack-core-default` image (now carrying `mkdir` and `rm`), original card (class D), kernel and sysbin rebuilt and reflashed from this tree: `python3 tools/dbt.py shell script tests/board/sd-write-01.yaml --port /dev/ttyUSB0 --log specs/sd-esp32-01-m5core.log` ends `7 passed, 9 failed`. It fails at named steps and never exits 0 with a lost write: step 3 (`mkdir: /sd/duneos-test: I/O error`), step 4 (`echo ... > /sd/duneos-test/w.txt`, `expected status 0, got 1`, `shell: cannot open redirection target`), steps 5, 8, 11 (no content), steps 12-13, step 15 (`writes: failed since mount`) and step 16 (klog alert `SD write failed ... write-protect-violation`). `sd info` names the card (`SU02G`) and says `writes: failed since mount`. This is the AC7 alternative path, parts 1 and 2; part 3 (a second blank card) is the owner's.
+
+Notes: `mkdir` and `rm` exit 0 after printing an error (`apps/system/bin/mkdir/mkdir.c`, `rm`: outside this spec's scope), so the script also forbids their `mkdir:` / `rm:` error prefix with `expect_not`. `rm` after a failed write prints `I/O error` too.
+
+### Not done / follow-ups
+
+- AC7 part 3, AC9, AC10 on the other boards: the T-Embed and Guition runs belong to the orchestrator. AC11 round 2: the kernel builds for `m5stack-core`, `lilygo-t-embed-cc1101`, `m5stack-cardputer` and `guition-jc4880p443c` pass with no compiler warning (the only message is a pre-existing CMake author warning).
+- Other writers that drop `close()` (Q6, not audited): `edit`, `logd`, `sdk/log/dlog.c`, `libdune_prefs.c`, `bala_rec`. Also the shell's background-job redirect (`job_fd`, `shell_cmds.c` `close(job_fd)` near `job_register`) still closes unchecked: a job has no status to carry the error to, so it is out of scope here and a follow-up. `mkdir` and `rm` do not set a non-zero exit status on error.
+- The SDMMC (Guition) branch reads the CSD write-protect bits from ESP-IDF's raw R2 words with the masks `0x2000`, `0x1000`, `0x80000000` (`SD_CSD_PERM_WRITE_PROTECT`, `SD_CSD_TMP_WRITE_PROTECT`, `SD_CSD_WP_GRP_ENABLE`, `sd_protocol_defs.h:343,351-352`); it is untested on a board. No CMD13 judgement is applied on SDMMC (only a failing write command sets the flag), so a write acknowledged by the Guition's card with a bad status is not caught by this change.
+- Q3 deviation: `sdctl_info_t.reserved0` became `health` (same offset, same 56 bytes, no `DUNEOS_ABI_VERSION` bump). The decoded R2 stays out of the struct (Q3 default): `sd info` says whether a write failed since mount and the decoded status is in klog.
+- Stack (LEG-37): `sd_note_transaction`, `sd_log_write_failure` and `redir_close_checked` are `noinline` so their 96 B and 256 B buffers stay out of the frames of every SD command and of the recursive `run_pipeline`. The M5 booted, ran the script and rebooted on the new image.

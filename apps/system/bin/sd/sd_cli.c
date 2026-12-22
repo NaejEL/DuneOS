@@ -204,6 +204,13 @@ const char *sd_cli_render_info(const sdctl_info_t *info, char *buf, size_t cap)
     if (info->cluster_bytes > 0)
         append(buf, cap, "cluster:  %u bytes\r\n", (unsigned)info->cluster_bytes);
     append(buf, cap, "label:    %s\r\n", info->label[0] ? info->label : "none");
+    append(buf, cap, "protect:  %s\r\n",
+           (info->health & SDCTL_HEALTH_WP_PERM) ? "permanent write protect (CSD)" :
+           (info->health & SDCTL_HEALTH_WP_TEMP) ? "temporary write protect (CSD)" :
+           (info->health & SDCTL_HEALTH_WP_GROUP) ? "none set (write protect groups are enabled)" : "none");
+    append(buf, cap, "writes:   %s\r\n",
+           (info->health & SDCTL_HEALTH_WRITE_ERR)
+               ? "failed since mount (card status in klog)" : "no error since mount");
 
     append(buf, cap, "usb:      ");
     if (info->usb == 0) append(buf, cap, "none");

@@ -17,6 +17,8 @@ apps_flash:
   - start
   - services
   - sd
+  - mkdir
+  - rm
   - gpio
   - i2c
   - battery
