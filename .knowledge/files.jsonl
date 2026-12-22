@@ -1458,7 +1458,7 @@
 {"lang": "yaml", "lines": 189, "path": "tests/board/posix-rerun.yaml", "sha256": "d814db29d0befa1ad828d6e9b49f21175209019754eeb21c51152de7d036573b", "size": 4771}
 {"lang": "yaml", "lines": 398, "path": "tests/board/posix-suite.yaml", "sha256": "66f4c4992f818cf15d7c8661be72dee5cbeacdcf221ffb976396786e205d979d", "size": 10211}
 {"lang": "shell", "lines": 84, "path": "tests/board/script04.sh", "sha256": "95870ebc701b869f72afa49d45f6c157e13ba4c037fdc752a1b999e789de39de", "size": 1691}
-{"lang": "yaml", "lines": 86, "path": "tests/board/sd-write-01.yaml", "sha256": "b0feb37faaed1d84da697fa6b106776885328f2b89fb721589ca4991a9f72d48", "size": 2539}
+{"lang": "yaml", "lines": 102, "path": "tests/board/sd-write-01.yaml", "sha256": "a62cdbe1c40d3733551d856adb3fd2e740bed76ff57e64a222de16cf148401f1", "size": 2997}
 {"lang": "yaml", "lines": 31, "path": "tests/board/smoke.yaml", "sha256": "2bf9461a1168c87f45ae6837408d366301c7a510a8a257d20825e5888121ee38", "size": 736}
 {"lang": "yaml", "lines": 53, "path": "tests/board/wifi-blob.yaml", "sha256": "e0298addb2b70980885fc11b95454fd9b9e0d2bc78774fc349a466c9ba985740", "size": 1667}
 {"lang": "other", "lines": 292, "path": "tests/host/.gitignore", "sha256": "f4f9c3cf311814aeec22f4952d9aaea5bfbae5647bcb14249b8c55dadcfcde0d", "size": 4897}
