@@ -2,8 +2,8 @@
 # orchestrator redacts SSID, BSSID and MAC from the transcript). Precondition: a WiFi profile is
 # saved and the session starts right after boot:
 #   python3 tools/dbt.py shell script tests/board/net-core-02a.yaml --usb <port> --log net-core-02a.log
-# The script cannot know the gateway: copy it with the router's address in place of GATEWAY (the
-# address `ifconfig` prints after `default via`) and run the copy. There is no `wget` on main yet,
+# The ping target is GATEWAY: copy the script with an internet address (e.g. 1.1.1.1) in its place and
+# run the copy; it crosses the gateway, and some home routers do not answer ICMP from WiFi clients. There is no `wget` on main yet,
 # so the HTTP fetch is `run tcp_client`; swap it for `wget` once the command exists.
 # wifi_daemon joins the saved network, `ifconfig` shows wlan0 with an address, RUNNING and the
 # default route, `ifconfig wlan0` shows the MAC, `ping` gets replies, an HTTP fetch succeeds, and

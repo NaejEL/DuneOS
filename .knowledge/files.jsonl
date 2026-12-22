@@ -1313,7 +1313,7 @@
 {"lang": "markdown", "lines": 162, "path": "specs/SPEC-mtp-02-stable-handles.md", "sha256": "dfc74e7a7987727c7f73d736a80a8b3fdb7f2ff69292af9799c11fb143eaf987", "size": 22783}
 {"lang": "markdown", "lines": 266, "path": "specs/SPEC-net-core-01-netdev-layer.md", "sha256": "6e417fd78db33943bac0113ed1e47040cc29b6de45228b66d4cc8f31dc1dd9c7", "size": 24858}
 {"lang": "markdown", "lines": 67, "path": "specs/SPEC-net-core-02-ethernet-on-netdev.md", "sha256": "88020fb8247f1e77097e171bf865c8a03cffb76008223f40d91400b4059436b6", "size": 5804}
-{"lang": "markdown", "lines": 311, "path": "specs/SPEC-net-core-02a-one-stack-start-and-eth0-semantics.md", "sha256": "960c29944f9ba767789f9a94a5199f5d31ef9e6da9cd7ea1f214457c838eb1cd", "size": 30447}
+{"lang": "markdown", "lines": 317, "path": "specs/SPEC-net-core-02a-one-stack-start-and-eth0-semantics.md", "sha256": "9f4ab978a3348dab224e69ce586af5a3e3183a9238a441fe832a7ecb57da0312", "size": 31316}
 {"lang": "markdown", "lines": 196, "path": "specs/SPEC-net-fix-01-netdev-followups-and-ping.md", "sha256": "3c23b11cb94c3eb5111b021ff6fe4807035baeaa49b7173779be64b73eaf36ca", "size": 38274}
 {"lang": "markdown", "lines": 108, "path": "specs/SPEC-net-lwip-01-stack-decision.md", "sha256": "0e5af951093bec61926693c6dd82de775fb6b1c143983166f157fb38c89057fe", "size": 12835}
 {"lang": "markdown", "lines": 45, "path": "specs/SPEC-net-n1-hal-wifi-seam.md", "sha256": "e55b57052b5545338c461228060e9668f86cdf49cc95682255322305f6214260", "size": 6103}
@@ -1436,7 +1436,7 @@
 {"lang": "yaml", "lines": 210, "path": "tests/board/ledstrip.yaml", "sha256": "02f1837832c6e5c714e7605f4719854c68d1118ce7e094dadc387bcfc50537ec", "size": 5627}
 {"lang": "yaml", "lines": 108, "path": "tests/board/m5core-01.yaml", "sha256": "97c28e031eef9b494297a14b441c97a71812bec4dc28548e4ab4d523602af705", "size": 2990}
 {"lang": "yaml", "lines": 110, "path": "tests/board/net-core-01-kill-loop.yaml", "sha256": "251ac8f4d60db7a94d1ea480c559e6291bd15da6e21c577f9631d51c1ef929f0", "size": 3229}
-{"lang": "yaml", "lines": 41, "path": "tests/board/net-core-02a.yaml", "sha256": "b97a9b34b9e60c982e46c4a4eda54507b5c261e8bdd3454cd5f2f6e737ff56df", "size": 1576}
+{"lang": "yaml", "lines": 41, "path": "tests/board/net-core-02a.yaml", "sha256": "c73507f1637802585f75505b16524fa0883623ed0b7a38181fb2bae5624a4b69", "size": 1615}
 {"lang": "yaml", "lines": 66, "path": "tests/board/net-fix-01.yaml", "sha256": "7741fe6fd29619a4a2a0181335e9522d7a4be4fbf670ab7122f1fd8f8f389ca0", "size": 2159}
 {"lang": "yaml", "lines": 44, "path": "tests/board/net_ram_ap_beside_sta.yaml", "sha256": "e3e695f9528c38ede4d961b2e89398d5733422892d6ba3cf151d36b336c4aaab", "size": 1632}
 {"lang": "yaml", "lines": 37, "path": "tests/board/net_ram_ap_get.yaml", "sha256": "b4c148e82c8082bc884c5e603f638d677858dd83ea9dd3b2dd434256b03e3bbc", "size": 1273}

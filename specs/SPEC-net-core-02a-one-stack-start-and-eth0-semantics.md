@@ -309,3 +309,9 @@ Paths read (origin/main unless noted): /home/naej/repos/DuneOS/specs/SPEC-net-co
 - T-Embed (`t-embed-default`, kernel + sysbin flashed): 3 boots (flash reset, then two `reboot`s; the battery board has no cold boot without the owner), each with `smoke.yaml` 8/8, `ifconfig`/`iw status`/`ps`/`free` exit 0, no canary/watchpoint/task-watchdog line in `klog`. The profile starts no launcher (usb_shell, btn_gpio, battery_daemon), so "launcher reached" does not apply to it.
 - T-Embed WiFi (AC16, `wifi_daemon` started with `run -b`, not in this profile): wlan0 address, RUNNING, `default via … dev wlan0`, MAC shown; `run tcp_client` OK; klog clean. `ping GATEWAY 3` got no reply, but the same router answers the PC, and `ping 1.1.1.1 4` from the board through that gateway got 4/4: the box does not answer ICMP from its WiFi clients. Not a regression; the script's ping target should be an internet address or a peer.
 - CardPuter: not plugged in; AC15/AC16 on it are still open. No merge before they pass.
+
+## Board runs, round 2 (orchestrator, 2026-12-23), on c06a5a0c (merged with origin/main 857fbcd5)
+- CardPuter (`cardputer-default`): kernel + sysbin flashed, `smoke.yaml` 8/8 three times (each with its reboot), WiFi regression (`net-core-02a.yaml`, ping target 1.1.1.1) 7/7. AC15 + AC16 pass.
+- T-Embed (`t-embed-default`, `run -b wifi_daemon` first: the profile does not start it): smoke 8/8 ×3, WiFi regression 9/9. AC15 + AC16 pass.
+- AC14 RAM, CardPuter, same profile, main 857fbcd5 vs this branch, WiFi up (the profile starts wifi_daemon at boot): internal free 124516 → 124480 (−36 B), largest 63488 → 63488, low-water 118676 → 118644; lwIP start −4016 → −4024, WiFi driver init −31908 → −31920. Static `.dram0.bss`+`.data`: 60477 → 60477 B (0). Within the 1 KiB bound.
+- Builds: T-Embed, Guition 0 warnings; kincony-A16 3, equal to main.
