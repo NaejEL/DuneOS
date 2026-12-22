@@ -42161,6 +42161,7 @@
    "docs/adr/080-per-app-data-directories.md",
    "docs/adr/081-led-triggers-input-ring.md",
    "docs/adr/082-pin-groups.md",
+   "docs/adr/083-linux-userland-names-and-formats.md",
    "docs/adr/README.md",
    "docs/assets/screenshots/README.md",
    "docs/assets/splash_procedural.dr",
