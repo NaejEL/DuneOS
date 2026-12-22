@@ -69,8 +69,77 @@ static void test_a_reaping_thread_stays_pending_until_it_removes_itself(void)
     CHECK(pending == 0);
 }
 
+static void test_exit_request_marks_only_the_exiting_instance(void)
+{
+    duneos_thread_reg_t r = { 0 };
+    duneos_thread_reg_node_t n1, n2, n3, n4;
+
+    duneos_thread_reg_add(&r, &n1, &s_a, 1);
+    duneos_thread_reg_add(&r, &n2, &s_a, 1);
+    duneos_thread_reg_add(&r, &n3, &s_b, 1);
+    duneos_thread_reg_add(&r, &n4, &s_a, 2);
+    CHECK(!n1.exit_req && !n2.exit_req && !n3.exit_req && !n4.exit_req);
+
+    CHECK(duneos_thread_reg_request_exit(&r, &s_a, 1) == 2);
+    CHECK(n1.exit_req && n2.exit_req);
+    CHECK(!n3.exit_req && !n4.exit_req);
+    CHECK(duneos_thread_reg_request_exit(&r, &s_a, 9) == 0);
+}
+
+static void test_count_drops_as_threads_leave_by_themselves(void)
+{
+    duneos_thread_reg_t r = { 0 };
+    duneos_thread_reg_node_t n1, n2, n3;
+
+    duneos_thread_reg_add(&r, &n1, &s_a, 1);
+    duneos_thread_reg_add(&r, &n2, &s_a, 1);
+    duneos_thread_reg_add(&r, &n3, &s_b, 1);
+    CHECK(duneos_thread_reg_count(&r, &s_a, 1) == 2);
+
+    CHECK(duneos_thread_reg_remove(&r, &n1));
+    CHECK(duneos_thread_reg_count(&r, &s_a, 1) == 1);
+    CHECK(duneos_thread_reg_remove(&r, &n2));
+    CHECK(duneos_thread_reg_count(&r, &s_a, 1) == 0);
+    CHECK(duneos_thread_reg_count(&r, &s_b, 1) == 1);
+}
+
+static void test_a_node_added_again_starts_without_an_exit_request(void)
+{
+    duneos_thread_reg_t r = { 0 };
+    duneos_thread_reg_node_t n;
+
+    duneos_thread_reg_add(&r, &n, &s_a, 1);
+    CHECK(duneos_thread_reg_request_exit(&r, &s_a, 1) == 1);
+    CHECK(duneos_thread_reg_remove(&r, &n));
+    duneos_thread_reg_add(&r, &n, &s_a, 2);
+    CHECK(!n.exit_req);
+}
+
+static void test_a_leaving_thread_is_waited_for_not_deleted(void)
+{
+    duneos_thread_reg_t r = { 0 };
+    duneos_thread_reg_node_t n;
+    unsigned pending = 0;
+
+    duneos_thread_reg_add(&r, &n, &s_a, 4);
+    CHECK(!n.leaving);
+    n.task    = &n;
+    n.leaving = true;
+    CHECK(duneos_thread_reg_next_victim(&r, &s_a, 4, &pending) == NULL);
+    CHECK(pending == 1);
+    CHECK(!n.reaping);
+
+    CHECK(duneos_thread_reg_remove(&r, &n));
+    CHECK(duneos_thread_reg_next_victim(&r, &s_a, 4, &pending) == NULL);
+    CHECK(pending == 0);
+}
+
 int main(void)
 {
+    test_a_leaving_thread_is_waited_for_not_deleted();
+    test_exit_request_marks_only_the_exiting_instance();
+    test_count_drops_as_threads_leave_by_themselves();
+    test_a_node_added_again_starts_without_an_exit_request();
     test_reap_takes_only_the_exiting_instance();
     test_unstarted_thread_is_pending_not_a_victim();
     test_a_reaping_thread_stays_pending_until_it_removes_itself();

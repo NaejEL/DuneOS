@@ -275,9 +275,34 @@ def test_the_board_script_runs_every_app(suite, tmp_path):
     order = [s["command"] for s in steps if s["kind"] == "run" and s["command"].startswith("run posixts_")]
     assert order[-1] == "run posixts_sockets"
     kinds = [(s["kind"], s.get("command")) for s in steps]
-    assert kinds[1] == ("run", "free")
+    assert kinds[2] == ("run", "free")
     assert ("run", "free") in kinds[kinds.index(("run", "run posixts_sockets")):]
     assert steps[-1]["kind"] == "klog" and steps[-1]["alerts"] == "none"
+
+
+def test_the_board_script_first_checks_every_suite_app_is_on_the_sd(tmp_path):
+    script = tmp_path / "posix-suite.yaml"
+    script.write_text(blob(S.BOARD_SCRIPT))
+    steps = shell.parse_script(script)
+    assert steps[0]["kind"] == "wait_prompt"
+    listing = steps[1]
+    assert listing["kind"] == "run" and listing["command"] == "ls /sd/apps"
+    named = set()
+    for rx in listing["expect"]:
+        m = re.fullmatch(r"\\b(posixts_\w+)\\\.dap\\b", rx.pattern)
+        assert m, rx.pattern
+        named.add(m.group(1))
+    shipped = {re.search(r"^name:\s*(\S+)", blob(p), re.MULTILINE).group(1)
+               for p in git("ls-files", SUITE).split()
+               if p.endswith("/duneos.yaml") and "/harness/" not in p}
+    assert named == {n for n in shipped if n.startswith("posixts_")}
+    assert len(named) == len(listing["expect"])
+
+
+def test_the_suite_run_steps_deploy_with_the_one_existing_command():
+    steps = "\n".join(P.SUITE_RUN_STEPS)
+    assert "python3 tools/dbt.py buildall <sd>" in steps
+    assert "deploy <sd>" not in steps
 
 
 def test_the_board_script_checks_for_leftovers(tmp_path):

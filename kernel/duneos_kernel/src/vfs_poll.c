@@ -1,4 +1,5 @@
 #include "duneos/vfs_poll.h"
+#include "duneos/supervisor_policy.h"
 
 #include <errno.h>
 #include <stddef.h>
@@ -79,9 +80,21 @@ int duneos_poll_run(struct pollfd *fds, nfds_t nfds, int timeout_ms,
     if (sret < 0) {
         if (errno != EBADF) {
             int saved = errno;
-            if (timeout_ms != 0 && ops->wait_ms)
-                ops->wait_ms(ops->ctx, timeout_ms < 0 ? DUNEOS_POLL_FAIL_WAIT_MS
-                                                      : timeout_ms);
+            /* EINTR is the wake of a stop or signal, not a refusal: waiting
+             * out the timeout here would delay it past the stop grace. */
+            if (saved != EINTR && timeout_ms != 0 && ops->wait_ms) {
+                int left = timeout_ms < 0 ? DUNEOS_POLL_FAIL_WAIT_MS : timeout_ms;
+                while (left > 0) {
+                    int slice = left < (int)DUNEOS_STOP_SLICE_MS
+                                    ? left : (int)DUNEOS_STOP_SLICE_MS;
+                    ops->wait_ms(ops->ctx, slice);
+                    left -= slice;
+                    if (stop_point(ops)) {
+                        errno = EINTR;
+                        return -1;
+                    }
+                }
+            }
             errno = saved;
             if (stop_point(ops)) errno = EINTR;
             return -1;

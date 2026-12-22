@@ -1,3 +1,14 @@
+# Every built test binary is extensionless: ignore a name no suite has used yet.
+/*
+!/*.*
+!/Makefile
+!/*/
+# The negation above un-ignores every name with an extension: put the build products back.
+*.o
+*.a
+*.so
+*.elf
+*.out
 test_re
 test_i2c_decode
 test_i2c_cli
@@ -207,6 +218,7 @@ test_sub_decode
 test_sub_encode
 test_sub_region
 test_thread_reg
+test_lazy_sync
 test_wifi_ap
 test_httpd
 test_psk_file
