@@ -170,21 +170,31 @@ def _system_flash(monkeypatch, tmp_path, rec, ready=lambda device: True):
     cli.main(["system", "flash", "--no-build", "--profile", "cardputer-recovery"])
 
 
-def test_system_flash_read_and_write_share_port_and_flags(monkeypatch, tmp_path):
+def test_system_flash_on_a_rom_port_is_one_write_with_the_rom_flags(monkeypatch, tmp_path):
     _ports(monkeypatch, tmp_path,
            [("/dev/ttyACM1", *ROM)], file_port="/dev/ttyACM0")
     rec = _Recorder()
     _system_flash(monkeypatch, tmp_path, rec)
-    read, write = rec.esptool()
-    i = read.index("read_flash")
+    (write,) = rec.esptool()
     j = write.index("write_flash")
-    assert read[i - 4:i] == ["--before", "no-reset", "--after", "no-reset"]
-    assert read[1:3] == write[1:3] == ["--port", "/dev/ttyACM1"]
+    assert write[1:3] == ["--port", "/dev/ttyACM1"]
     assert write[j - 4:j] == ROM_FLAGS
 
 
+def test_system_flash_read_and_write_share_port_and_flags_off_a_rom_port(monkeypatch, tmp_path):
+    _ports(monkeypatch, tmp_path,
+           [("/dev/ttyACM1", *JTAG)], file_port="/dev/ttyACM0")
+    rec = _Recorder()
+    _system_flash(monkeypatch, tmp_path, rec)
+    read, write = rec.esptool()
+    i = read.index("read_flash")
+    assert read[i - 2:i] == ["--after", "no-reset"]
+    assert read[1:3] == write[1:3] == ["--port", "/dev/ttyACM1"]
+    assert write[write.index("write_flash") - 2:write.index("write_flash")] == ["--after", "watchdog-reset"]
+
+
 def test_system_flash_writes_even_when_the_staleness_read_fails(monkeypatch, tmp_path):
-    _ports(monkeypatch, tmp_path, [("/dev/ttyACM1", *ROM)], file_port="/dev/ttyACM1")
+    _ports(monkeypatch, tmp_path, [("/dev/ttyACM1", *JTAG)], file_port="/dev/ttyACM1")
     rec = _Recorder({"read_flash": 2})
     _system_flash(monkeypatch, tmp_path, rec)
     assert [c for c in rec.esptool() if "write_flash" in c]
@@ -346,31 +356,18 @@ def test_wait_for_port_gives_up_at_the_bound():
     assert 5.0 <= clock[0] < 5.2
 
 
-def test_system_flash_writes_only_after_the_rom_device_reappears(monkeypatch, tmp_path):
+def test_system_flash_on_a_rom_port_waits_for_nothing_before_the_write(monkeypatch, tmp_path):
     _ports(monkeypatch, tmp_path, [("/dev/ttyACM1", *ROM)], file_port="/dev/ttyACM1")
     rec = _Recorder()
     waited = []
 
     def ready(device):
-        assert any("read_flash" in c for c in rec.cmds)
-        assert not any("write_flash" in c for c in rec.cmds)
         waited.append(device)
         return True
 
     _system_flash(monkeypatch, tmp_path, rec, ready)
-    assert waited == ["/dev/ttyACM1"]
-    assert "write_flash" in rec.esptool()[-1]
-
-
-def test_system_flash_stops_without_writing_when_the_port_never_returns(monkeypatch,
-                                                                         tmp_path):
-    _ports(monkeypatch, tmp_path, [("/dev/ttyACM1", *ROM)], file_port="/dev/ttyACM1")
-    rec = _Recorder()
-    with pytest.raises(SystemExit) as exc:
-        _system_flash(monkeypatch, tmp_path, rec, lambda device: False)
-    assert exc.value.code != 0
-    assert "/dev/ttyACM1" in str(exc.value)
-    assert not any("write_flash" in c for c in rec.cmds)
+    assert waited == []
+    assert len(rec.esptool()) == 1 and "write_flash" in rec.esptool()[0]
 
 
 class _Bench:

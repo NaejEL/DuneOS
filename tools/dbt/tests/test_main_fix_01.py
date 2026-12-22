@@ -60,6 +60,7 @@ def flash_env(monkeypatch, tmp_path):
     monkeypatch.setattr(esp_idf, "_find_esptool", lambda: "esptool")
     monkeypatch.setattr(cli, "DUNEOS_ROOT", tmp_path)
     (tmp_path / ".duneos_board").write_text("tb\n")
+    (tmp_path / "build").mkdir()
     profile = {"name": "p", "board": "tb", "apps_flash": [], "init_flash": []}
     monkeypatch.setattr(system, "resolve_profile", lambda explicit: ("p", profile))
     monkeypatch.setattr(cli, "_refuse_unrecoverable", lambda p: None)
@@ -151,6 +152,7 @@ def test_flash_kernel_on_a_rom_port_is_one_write_flash_session(monkeypatch, tmp_
     esptool = _Esptool()
     monkeypatch.setattr(subprocess, "run", esptool.run)
     monkeypatch.setattr(esp_idf, "_find_esptool", lambda: "esptool")
+    monkeypatch.setattr(esp_idf, "_active_idf_target", lambda: "esp32s3")
     (tmp_path / "flash_args").write_text("0x0 a.bin\n")
     assert esp_idf.flash_kernel(tmp_path, "/dev/ttyACM9", 460800, ROM_FLAGS) == 0
     assert esptool.words() == ["write_flash"]

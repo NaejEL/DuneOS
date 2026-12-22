@@ -786,7 +786,7 @@ def _rom_write_failed(plugin, port: str, baud: int, rc: int, resolved) -> str:
     One read-only attempt with the same reset flags, never a loop and never a
     default (DTR/RTS) reset: the ROM USB-OTG port answers that with Errno 71 and
     each further session is another chance to wedge it."""
-    head = (f"ERROR: writing the sysbin to {port} failed (esptool exit {rc}); the "
+    head = (f"ERROR: writing the sysbin to {port} failed (exit {rc}); the "
             f"board was in ROM download mode.")
     recover = getattr(plugin, "recover_rom_download", None)
     if recover is not None and recover(port, baud, resolved.reset_args()) == 0:
@@ -869,11 +869,11 @@ def cmd_flashimg(args) -> None:
         print(f"  {note}")
     rom = resolved.cls == serial_ports.CLASS_ROM
     if rom:
-        # A ROM USB-OTG chip cannot be reset by software: a second esptool session
+        # A ROM USB-OTG chip cannot be reset by software: a second flashing session
         # (the staleness read) re-enumerates it and the write that follows can find
         # the loader silent. One session, for the write.
         print("  [info] kernel staleness check skipped on a ROM download port "
-              "(one esptool session only); flashing anyway")
+              "(one flashing session only); flashing anyway")
     else:
         try:
             warn_if_kernel_is_stale(port, baud, board_name,

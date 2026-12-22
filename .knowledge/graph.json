@@ -39597,22 +39597,22 @@
   },
   {
    "count": 1,
-   "dst": "test_system_flash_read_and_write_share_port_and_flags",
+   "dst": "test_system_flash_on_a_rom_port_is_one_write_with_the_rom_flags",
    "src": "tools/dbt/tests/test_serial_ports.py"
   },
   {
    "count": 1,
-   "dst": "test_system_flash_stops_without_writing_when_the_port_never_returns",
+   "dst": "test_system_flash_on_a_rom_port_waits_for_nothing_before_the_write",
+   "src": "tools/dbt/tests/test_serial_ports.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_system_flash_read_and_write_share_port_and_flags_off_a_rom_port",
    "src": "tools/dbt/tests/test_serial_ports.py"
   },
   {
    "count": 1,
    "dst": "test_system_flash_writes_even_when_the_staleness_read_fails",
-   "src": "tools/dbt/tests/test_serial_ports.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_system_flash_writes_only_after_the_rom_device_reappears",
    "src": "tools/dbt/tests/test_serial_ports.py"
   },
   {
@@ -47991,11 +47991,11 @@
    "test_system_deploy_to_a_directory_with_to",
    "test_system_deploy_with_no_target_finds_the_board",
    "test_system_deploy_writes_the_assets_with_no_apps_sd",
+   "test_system_flash_on_a_rom_port_is_one_write_with_the_rom_flags",
+   "test_system_flash_on_a_rom_port_waits_for_nothing_before_the_write",
    "test_system_flash_reaches_stage_with_a_profile",
-   "test_system_flash_read_and_write_share_port_and_flags",
-   "test_system_flash_stops_without_writing_when_the_port_never_returns",
+   "test_system_flash_read_and_write_share_port_and_flags_off_a_rom_port",
    "test_system_flash_writes_even_when_the_staleness_read_fails",
-   "test_system_flash_writes_only_after_the_rom_device_reappears",
    "test_system_size_exits_non_zero_when_the_ram_does_not_fit",
    "test_system_size_exits_non_zero_when_the_sysbin_does_not_pack",
    "test_t_embed_default_ships_g_shell",
