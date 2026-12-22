@@ -424,6 +424,8 @@ m5stack-cardputer --check` and `--board m5stack-core --check` pass on these maps
 
 Static figures from `build-<board>/duneos.elf` at `b3e6c31b` against the same tree with the `sdkconfig.defaults` lines of RAM-04 (ADR 008, RAM-04 addendum). The board runs of 2026-12-22 (spec AC1, AC11, AC13) decided the per-board levers: the CardPuter declares `dcache_kb: 16`, no board declares `flash_driver: rom` (every app loads ~60 % slower with it on the CardPuter).
 
+Only the M5 Core's `ram_budget.yaml` has a `reclaim:` section (one entry per lever, checked by `dbt ram-ledger`), so only its rows are also there; the CardPuter and T-Embed rows below live in this table alone, and their `ram_budget.yaml` capacity figures (`internal_free_at_kernel_ready`, `wifi_baseline`) are not re-measured by RAM-04: they predate it and understate the free RAM it returns.
+
 | Board | Lever | Bytes | Source | Decision | Basis |
 | --- | --- | --- | --- | --- | --- |
 | m5stack-cardputer | iram_to_flash | 6400 | static (map) | adopted | `.dram0.dummy` 47616 -> 41216 B (`.iram0.text` -6368 B); heap start 6400 B lower; board run AC11: free 132800 -> 139180 B (median of 3 boots) |

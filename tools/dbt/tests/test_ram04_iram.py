@@ -9,7 +9,7 @@ what moved; the audit is in ADR 008's RAM-04 addendum, this pins it from the git
 import re
 
 from test_ram02_static_ram import (  # noqa: E402
-    blob, function_bodies, matching_brace, strip_comments, tracked)
+    blob, function_bodies, strip_comments, tracked)
 
 MOVED_CALL = re.compile(
     r"\b(?:xRingbuffer\w*|vRingbuffer\w*|_lock_\w+|__retarget_lock_\w+|"
@@ -17,7 +17,7 @@ MOVED_CALL = re.compile(
 ENCODER = "arch/xtensa_esp32s3/hal/hal_encoder.c"
 INPUT = "kernel/duneos_kernel/src/drivers/input/drv_input.c"
 ADOPTED = ("RINGBUF_PLACE_ISR_FUNCTIONS_INTO_FLASH", "I2C_MASTER_ISR_HANDLER_IN_IRAM",
-           "GDMA_ISR_HANDLER_IN_IRAM", "LIBC_LOCKS_PLACE_IN_IRAM")
+           "SPI_SLAVE_ISR_IN_IRAM", "GDMA_ISR_HANDLER_IN_IRAM", "LIBC_LOCKS_PLACE_IN_IRAM")
 
 
 def iram_function_names(src):

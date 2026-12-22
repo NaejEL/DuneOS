@@ -1023,7 +1023,7 @@
 {"lang": "markdown", "lines": 75, "path": "project/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
 {"lang": "markdown", "lines": 70, "path": "project/idf-6.1.1-trial.md", "sha256": "0ffe565681159066b395a7b47e0683a55b30785f311d83e8cebd620c176258cb", "size": 5163}
 {"lang": "markdown", "lines": 266, "path": "project/legacy-audit.md", "sha256": "7493bf5e13bfdbd025be9bdf1a413c28b97ded8725a86c39d9a1d0a2a49d810a", "size": 33785}
-{"lang": "markdown", "lines": 434, "path": "project/net-ram-ledger.md", "sha256": "046af40ed27203e3e5a1627f790f1116f745875715c95d796d35bf9a66f377ce", "size": 47804}
+{"lang": "markdown", "lines": 436, "path": "project/net-ram-ledger.md", "sha256": "0571c10c30a68ca29d3c3caabb28cdc4d651b0da200e9748a9c9a2bc5bf2bcc2", "size": 48198}
 {"lang": "markdown", "lines": 253, "path": "project/port-inventory.md", "sha256": "7d3db2ea4479e115b8c8519be0c6066c263da8cc1f6213a785196ffa4ebd386e", "size": 24098}
 {"lang": "markdown", "lines": 294, "path": "project/psram-app-exec-study.md", "sha256": "4b87b4dda756d354ad67578a641381130635f5503a2258106a2bb43e99ee1983", "size": 22335}
 {"lang": "markdown", "lines": 559, "path": "project/roadmap-archive.md", "sha256": "e1ed0549e8775df1d214a40970241050fd54d58e98ba2d06295ba8349b7d95fe", "size": 48173}
@@ -1350,7 +1350,7 @@
 {"lang": "markdown", "lines": 90, "path": "specs/SPEC-radar-ld2450.md", "sha256": "abff90ce03f6b96dfb93225bd492fbe581d21ebcdd4f7fc7f4f1cd4d2a0367f1", "size": 10808}
 {"lang": "markdown", "lines": 256, "path": "specs/SPEC-ram-02-cardputer-wifi-ram.md", "sha256": "a785da51135be0e78cceef05ae3d01719da61b738f5f44ed4ac94b2fafa9008a", "size": 29369}
 {"lang": "markdown", "lines": 237, "path": "specs/SPEC-ram-03-internal-ram-levers.md", "sha256": "85196b2f10cdac4805533aff8d75ecd1a54b2583e2cf0249dda40aaf0860bfe8", "size": 26030}
-{"lang": "markdown", "lines": 192, "path": "specs/SPEC-ram-04-s3-iram-and-dcache.md", "sha256": "45ab8c1fcec3e87a62f3734a9759f9b1c21635d448d260a5f775313cfcd22f4a", "size": 26005}
+{"lang": "markdown", "lines": 177, "path": "specs/SPEC-ram-04-s3-iram-and-dcache.md", "sha256": "9fdee6647480278f245c0f4b600cdb488781e5a37b4a93cd3624ba46356d6f9c", "size": 25421}
 {"lang": "markdown", "lines": 52, "path": "specs/SPEC-ram-gc-01-dap-section-gc.md", "sha256": "9b62f33400c26e5972d6fc88f9355bdae32ce786daf411fb243e4be854b017b0", "size": 3836}
 {"lang": "markdown", "lines": 100, "path": "specs/SPEC-release-01-version-and-dbt-release.md", "sha256": "c2e07aa17fe49f57acfa309c45509e97e5418ebb088c31c330e6c64db7a5ed8c", "size": 15917}
 {"lang": "markdown", "lines": 245, "path": "specs/SPEC-release-02-online-flash.md", "sha256": "0c789c3eb7f7a7ae03f3545175ec9a746a28833c377b4f0e8494d295022f1d74", "size": 23516}
@@ -2035,7 +2035,7 @@
 {"lang": "python", "lines": 36, "path": "tools/dbt/tests/test_ram03_klog_gdb.py", "sha256": "51c16c01832d45d643bc03ec774cf8673c23587cdadc711ae4aceb7643de00ec", "size": 1362}
 {"lang": "python", "lines": 85, "path": "tools/dbt/tests/test_ram03_restart_no.py", "sha256": "73cb9d5000d4eca03824f7a048c8f7d67a654b29fc08d21ce08ce96dae02dab6", "size": 3189}
 {"lang": "python", "lines": 256, "path": "tools/dbt/tests/test_ram04_bspgen.py", "sha256": "5c0002b1d5269d8dddf5978d549aabd996cbbdaeacf69eef7e4dfa879dea7376", "size": 9544}
-{"lang": "python", "lines": 121, "path": "tools/dbt/tests/test_ram04_iram.py", "sha256": "951185c83fa4bcc1ad33902ac734783da96fbe701660ff5f21ac27c9348aee01", "size": 4927}
+{"lang": "python", "lines": 121, "path": "tools/dbt/tests/test_ram04_iram.py", "sha256": "afe8c30b41921a21493e27e9a7de349b3330fcc93d168cc212aa9c430052b17a", "size": 4936}
 {"lang": "python", "lines": 971, "path": "tools/dbt/tests/test_rambudget.py", "sha256": "809f23842883c32c4535dda87986bef41d2a8eb99809096a619737ad90f5b81f", "size": 41302}
 {"lang": "python", "lines": 142, "path": "tools/dbt/tests/test_read_guard.py", "sha256": "546c6020e4d5caab54214e6120387f41158584967d59b5dac4af61e88c9e1273", "size": 5679}
 {"lang": "python", "lines": 140, "path": "tools/dbt/tests/test_recovery_path.py", "sha256": "f75c0e23aa906f0c52a0ef22ab88105104da4bee94fad91b2e5cffcadc2bff77", "size": 5763}

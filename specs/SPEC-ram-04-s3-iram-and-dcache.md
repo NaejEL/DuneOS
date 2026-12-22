@@ -88,7 +88,7 @@ Verified: factory-run-20261222-090635
 
 ## Build record
 
-Read with a small ELF section and symbol reader (`xtensa-esp32s3-elf-size` is not on the build host's allowed command list), from `build-<board>/duneos.elf`. "Base" is `b3e6c31b` (main `456cebb6` plus this spec) with `sdkconfig.defaults` unchanged; "after" adds the lever-A' lines below. No board declares `flash_driver` or `dcache_kb`, so no figure includes lever A or B.
+Read with a small ELF section and symbol reader (`xtensa-esp32s3-elf-size` is not on the build host's allowed command list), from `build-<board>/duneos.elf`. "Base" is `b3e6c31b` (main `456cebb6` plus this spec) with `sdkconfig.defaults` unchanged; "after" adds the lever-A' lines below. At this build no board declared `flash_driver` or `dcache_kb`, so no figure includes lever A or B; the CardPuter's `dcache_kb: 16` was declared after the board runs below kept lever B.
 
 | Board | Section | Base | After | Delta |
 | --- | --- | --- | --- | --- |
@@ -132,21 +132,6 @@ AC4 audit: ADR 008, addendum RAM-04. Pinned by `tools/dbt/tests/test_ram04_iram.
 Final-tree kernel builds (AC7), `python3 tools/dbt.py flash kernel --build-only` with the final `sdkconfig.defaults`, `.duneos_board` switched per board and restored to `m5stack-cardputer` at the end (there is no board option on the command): m5stack-cardputer, lilygo-t-embed-cc1101, m5stack-core, guition-jc4880p443c and kincony-A16 all exit 0. The AC2 figures re-read from the fresh ELFs are the table above, unchanged (CardPuter `.iram0.text` 56371, `.dram0.dummy` 41216, `_heap_start` 0x3fca0d10; T-Embed 63935, 48640, 0x3fca47b0; Core `.iram0.text` 55199, `_iram_end` 0x4008dba4). Warnings: no compiler `warning:` line in any of the five logs; the logs carry CMake's author warning about `ExternalProject` (every board, none of this change) and, for kincony-A16 only, three `unknown kconfig symbol 'ETH_*'` lines from its own `sdkconfig.board`, whose `board.yaml` this change does not touch. The builds were incremental, so a compiler warning from an object compiled before this change is not in these logs; no base build log was kept to diff against. The Guition and kincony-A16 `.iram0.text`/`.dram0.dummy` were not read (no spec table row; the sdkconfig carries the lever-A' lines: ring buffer `=y`, I2C, SPI slave, libc locks not set, GDMA not set on the Guition; kincony has no GDMA symbol).
 
 Host gates: `python3 tools/dbt.py test` and `python3 tools/dbt.py test --qemu` results are in the builder's hand-back (a 10 minute run each).
-
-## Board run
-
-To be filled by the orchestrator. Each entry: date, commit, board, figure.
-
-- AC1 flash manufacturer/device ID, CardPuter: (pending)
-- AC1 flash manufacturer/device ID, T-Embed: (pending)
-- AC1 before-figures (idle INTERNAL free and largest, exec pool line, 3 boots), CardPuter / T-Embed / Core: (pending)
-- AC1 CardPuter launcher load time (median of 3) and TCP source rate (median of 3): (pending)
-- AC11 after-figures: (pending)
-- AC12 flash writes with the cache off: (pending)
-- AC13 lever-B gate (>= 90 % rate, <= 110 % load time): (pending)
-- AC14 LEG-37 boots, boot-stack peak: (pending)
-- AC15 `net_ram_down.yaml`: (pending)
-- AC16 owner feel check: (pending)
 
 ## Board run — M5Stack Core, 2026-12-22 (base 63e7185d → branch c83ff05d; `_tmp/boardruns-ram04-m5-2026-12-22.md`)
 
