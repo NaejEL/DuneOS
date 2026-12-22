@@ -2,7 +2,7 @@
 
 Status: APPROVED (orchestrator, 2026-12-22: every default kept, none is structural)
 Blocking questions: none
-Files scope: apps/system/shell_core/**, apps/system/bin/cp/**, apps/system/bin/touch/**, apps/system/bin/sd/**, kernel/duneos_kernel/src/vfs.c, kernel/duneos_kernel/src/vfs/vfs_fat.c, kernel/duneos_kernel/src/vfs/vfs_fat_map.c, kernel/duneos_kernel/src/vfs/vfs_fat_map.h, kernel/duneos_kernel/src/drivers/storage/drv_sdctl.c, kernel/duneos_kernel/include/duneos/sd_ioctl.h, tests/host/**, tests/board/sd-write-01.yaml, profiles/m5stack-core-default/profile.yaml, specs/SPEC-sd-esp32-01.md, specs/sd-esp32-01-*, specs/sd-write-01-*, docs/dev/sd-card-admin.md, docs/user/sd-card.md, ROADMAP.md
+Files scope: apps/system/shell_core/**, apps/system/bin/cp/**, apps/system/bin/touch/**, apps/system/bin/sd/**, kernel/duneos_kernel/src/vfs.c, kernel/duneos_kernel/src/vfs/vfs_fat.c, kernel/duneos_kernel/src/vfs/vfs_fat_map.c, kernel/duneos_kernel/src/vfs/vfs_fat_map.h, kernel/duneos_kernel/src/drivers/storage/drv_sdctl.c, kernel/duneos_kernel/include/duneos/sd_ioctl.h, tests/host/**, tests/board/sd-write-01.yaml, profiles/m5stack-core-default/profile.yaml, specs/SPEC-sd-esp32-01.md, specs/sd-esp32-01-*, specs/sd-write-01-*, project/legacy-audit.md, profiles/m5stack-core-led/profile.yaml, docs/dev/sd-card-admin.md, docs/user/sd-card.md, ROADMAP.md
 Delivered when: the verifier approves, and `tests/board/sd-write-01.yaml` has passed on the M5Stack Core (`--port /dev/ttyUSB0`), on the T-Embed (usb 3-4) and on the Guition JC4880P443C, with the three logs kept under `specs/` (or another tracked path the spec's Findings section names), and the Findings section names the root cause class (AC1). The owner forbids merging untested work into `main`, so the board runs are required before merge. No waiver.
 Verified: factory-run-20261222-091117
 
@@ -182,6 +182,8 @@ Notes: `mkdir` and `rm` exit 0 after printing an error (`apps/system/bin/mkdir/m
 
 ### Not done / follow-ups
 
+- Pre-existing flake, outside scope: `test_imu_capability.py` races on a minute stamp.
+- Pre-existing flake, outside scope: `test_bala_run.c:189` timing.
 - AC7 part 3, AC9, AC10 on the other boards: the T-Embed and Guition runs belong to the orchestrator. AC11 round 2: the kernel builds for `m5stack-core`, `lilygo-t-embed-cc1101`, `m5stack-cardputer` and `guition-jc4880p443c` pass with no compiler warning (the only message is a pre-existing CMake author warning).
 - Other writers that drop `close()` (Q6, not audited): `edit`, `logd`, `sdk/log/dlog.c`, `libdune_prefs.c`, `bala_rec`. Also the shell's background-job redirect (`job_fd`, `shell_cmds.c` `close(job_fd)` near `job_register`) still closes unchecked: a job has no status to carry the error to, so it is out of scope here and a follow-up. `mkdir` and `rm` do not set a non-zero exit status on error.
 - The SDMMC (Guition) branch reads the CSD write-protect bits from ESP-IDF's raw R2 words with the masks `0x2000`, `0x1000`, `0x80000000` (`SD_CSD_PERM_WRITE_PROTECT`, `SD_CSD_TMP_WRITE_PROTECT`, `SD_CSD_WP_GRP_ENABLE`, `sd_protocol_defs.h:343,351-352`); it is untested on a board. No CMD13 judgement is applied on SDMMC (only a failing write command sets the flag), so a write acknowledged by the Guition's card with a bad status is not caught by this change.
