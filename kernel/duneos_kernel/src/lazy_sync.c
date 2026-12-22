@@ -46,3 +46,11 @@ bool duneos_lazy_reg_full(const duneos_lazy_reg_t *r)
 {
     return r->count >= DUNEOS_LAZY_MAX;
 }
+
+bool duneos_lazy_reg_refuses(const duneos_lazy_reg_t *r, const void *addr)
+{
+    if (!duneos_lazy_reg_full(r)) return false;
+    for (const duneos_lazy_node_t *n = r->head; n; n = n->next)
+        if (n->addr == addr) return false;
+    return true;
+}

@@ -1356,7 +1356,7 @@ static void supervisor_task(void *arg)
             for (int fd = 3; fd < 64; fd++) {
                 if (fd_mask & (1ULL << fd)) { close(fd); leaked++; }
             }
-            if (duneos_supervisor_fd_reclaim_log_level(stopped, was_pending, forced_stop)
+            if (duneos_supervisor_fd_reclaim_log_level(stopped, was_pending, msg.forced)
                 == DUNEOS_EXIT_LOG_DEBUG)
                 klog_d(TAG, "'%s' stopped holding %d fd(s) — reclaimed", name, leaked);
             else
@@ -2376,6 +2376,9 @@ static unsigned threads_reap(app_slot_t *slot, uint32_t gen, const char *name)
 /* MAIN-FIX-01 G1: sync objects the calling app made, destroyed with it. */
 static duneos_lazy_reg_t s_lazy_reg;
 static osal_spinlock_t   s_lazy_mux = OSAL_SPINLOCK_INIT;
+/* The instance that last got the "not recorded" warning: one line per app, not per object. */
+static const void       *s_lazy_warn_slot;
+static uint32_t          s_lazy_warn_gen;
 
 void duneos_supervisor_lazy_note(duneos_lazy_kind_t kind, const void *addr, uintptr_t handle)
 {
@@ -2390,12 +2393,15 @@ void duneos_supervisor_lazy_note(duneos_lazy_kind_t kind, const void *addr, uint
     n->addr   = addr;
     n->handle = handle;
     osal_critical_enter(&s_lazy_mux);
-    bool full = duneos_lazy_reg_full(&s_lazy_reg);
+    bool full = duneos_lazy_reg_refuses(&s_lazy_reg, addr);
     duneos_lazy_node_t *old = full ? NULL : duneos_lazy_reg_add(&s_lazy_reg, n);
+    bool warn = full && (s_lazy_warn_slot != o->slot || s_lazy_warn_gen != o->gen);
+    if (warn) { s_lazy_warn_slot = o->slot; s_lazy_warn_gen = o->gen; }
     osal_critical_exit(&s_lazy_mux);
     if (full) {
         free(n);
-        klog_w(TAG, "sync object not recorded: %d already tracked", DUNEOS_LAZY_MAX);
+        if (warn)
+            klog_w(TAG, "sync object not recorded: %d already tracked", DUNEOS_LAZY_MAX);
         return;
     }
     if (old) {

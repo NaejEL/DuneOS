@@ -37,7 +37,7 @@ typedef struct duneos_lazy_node {
 } duneos_lazy_node_t;
 
 /* Bound of the records, so the scan `add` and `forget` make inside a critical section stays
- * short; an object made past it is not recorded and, never destroyed, stays lost (one debug line). */
+ * short; an object made past it is not recorded and, never destroyed, stays lost (one warning per app). */
 #define DUNEOS_LAZY_MAX 96
 
 typedef struct {
@@ -56,6 +56,9 @@ typedef enum {
 duneos_lazy_reap_action_t duneos_lazy_reap_action(unsigned threads_stopped);
 
 bool duneos_lazy_reg_full(const duneos_lazy_reg_t *r);
+
+/* Full, and `addr` has no record to replace: only then is an add refused. */
+bool duneos_lazy_reg_refuses(const duneos_lazy_reg_t *r, const void *addr);
 
 /* Links `n`. A node already linked for `addr` (an object initialised again) is
  * returned unlinked instead and must be freed by the caller; NULL otherwise. */

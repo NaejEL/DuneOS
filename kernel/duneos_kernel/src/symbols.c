@@ -7,6 +7,7 @@
 #include "duneos/posix_time.h"
 #include "duneos/supervisor_policy.h"
 #include "duneos/lazy_sync.h"
+#include "duneos/osal.h"
 #include "duneos/sd_admin.h"
 #include "duneos/hal_random.h"
 
@@ -290,6 +291,17 @@ static int duneos_pthread_rwlock_init(pthread_rwlock_t *rw, const pthread_rwlock
     if (rc == 0) duneos_supervisor_lazy_note(DUNEOS_LAZY_RWLOCK, rw, (uintptr_t)*rw);
     return rc;
 }
+
+/* The lazy init builds its object in a local and publishes it, so it must not record. */
+static int rwlock_make_unrecorded(pthread_rwlock_t *rw)
+{
+    return pthread_rwlock_init(rw, NULL);
+}
+
+static void rwlock_drop_unrecorded(pthread_rwlock_t *rw)
+{
+    pthread_rwlock_destroy(rw);
+}
 /* The export row keeps its name (the symbol table is the ABI, and its rows are
  * compared as text); from here on the name means the wrapper. */
 #define pthread_rwlock_init duneos_pthread_rwlock_init
@@ -365,7 +377,10 @@ typedef struct {
     clockid_t      clock;
 } dune_cond_t;
 
-static pthread_mutex_t s_cond_init_lock = PTHREAD_MUTEX_INITIALIZER;
+/* A static object's first use builds the object outside any lock and publishes it in a
+ * short spinlock section (as ESP-IDF does): no lock is held across an allocation, so a thread
+ * deleted mid-init can never leave one held. The loser of a race destroys its own copy. */
+static osal_spinlock_t s_lazy_publish = OSAL_SPINLOCK_INIT;
 
 static int dune_cond_new(const pthread_condattr_t *attr, dune_cond_t **out)
 {
@@ -391,18 +406,19 @@ static int dune_cond_get(pthread_cond_t *cond, dune_cond_t **out)
 {
     if (!cond) return EINVAL;
     if (*cond == PTHREAD_COND_INITIALIZER) {
-        int rc = 0;
-        pthread_mutex_lock(&s_cond_init_lock);
-        if (*cond == PTHREAD_COND_INITIALIZER) {
-            dune_cond_t *d;
-            rc = dune_cond_new(NULL, &d);
-            if (rc == 0) {
-                *cond = (pthread_cond_t)(uintptr_t)d;
-                duneos_supervisor_lazy_note(DUNEOS_LAZY_COND, cond, (uintptr_t)d);
-            }
-        }
-        pthread_mutex_unlock(&s_cond_init_lock);
+        dune_cond_t *d;
+        int rc = dune_cond_new(NULL, &d);
         if (rc != 0) return rc;
+        osal_critical_enter(&s_lazy_publish);
+        bool won = (*cond == PTHREAD_COND_INITIALIZER);
+        if (won) *cond = (pthread_cond_t)(uintptr_t)d;
+        osal_critical_exit(&s_lazy_publish);
+        if (won) {
+            duneos_supervisor_lazy_note(DUNEOS_LAZY_COND, cond, (uintptr_t)d);
+        } else {
+            pthread_cond_destroy(&d->inner);
+            free(d);
+        }
     }
     *out = (dune_cond_t *)(uintptr_t)*cond;
     return 0;
@@ -533,9 +549,7 @@ int duneos_sem_timedwait(void *sem, const struct timespec *abstime)
 
 /* MAIN-FIX-01 G1: a mutex or rwlock an app made is recorded, a static one at the
  * first lock, so the supervisor can destroy what the app never did when it exits.
- * The names below are ESP-IDF's until the defines that end this block: the lazy
- * init runs under a lock of its own, and `s_cond_init_lock` above must stay raw. */
-static pthread_mutex_t s_lazy_init_lock = PTHREAD_MUTEX_INITIALIZER;
+ * The names below are ESP-IDF's until the defines that end this block. */
 
 int duneos_lazy_sync_destroy(duneos_lazy_kind_t kind, uintptr_t handle)
 {
@@ -562,27 +576,32 @@ static int lazy_mutex_ready(pthread_mutex_t *m)
 {
     if (!m) return EINVAL;
     if (*m != PTHREAD_MUTEX_INITIALIZER) return 0;
-    int rc = 0;
-    pthread_mutex_lock(&s_lazy_init_lock);
-    if (*m == PTHREAD_MUTEX_INITIALIZER) {
-        rc = pthread_mutex_init(m, NULL);
-        if (rc == 0) duneos_supervisor_lazy_note(DUNEOS_LAZY_MUTEX, m, (uintptr_t)*m);
-    }
-    pthread_mutex_unlock(&s_lazy_init_lock);
-    return rc;
+    pthread_mutex_t fresh = PTHREAD_MUTEX_INITIALIZER;
+    int rc = pthread_mutex_init(&fresh, NULL);
+    if (rc != 0) return rc;
+    osal_critical_enter(&s_lazy_publish);
+    bool won = (*m == PTHREAD_MUTEX_INITIALIZER);
+    if (won) *m = fresh;
+    osal_critical_exit(&s_lazy_publish);
+    if (won) duneos_supervisor_lazy_note(DUNEOS_LAZY_MUTEX, m, (uintptr_t)fresh);
+    else pthread_mutex_destroy(&fresh);
+    return 0;
 }
 
 static int lazy_rwlock_ready(pthread_rwlock_t *rw)
 {
     if (!rw) return EINVAL;
     if (*rw != PTHREAD_RWLOCK_INITIALIZER) return 0;
-    int rc = 0;
-    pthread_mutex_lock(&s_lazy_init_lock);
-    if (*rw == PTHREAD_RWLOCK_INITIALIZER) {
-        rc = pthread_rwlock_init(rw, NULL);   /* the wrapper above, which records it */
-    }
-    pthread_mutex_unlock(&s_lazy_init_lock);
-    return rc;
+    pthread_rwlock_t fresh = PTHREAD_RWLOCK_INITIALIZER;
+    int rc = rwlock_make_unrecorded(&fresh);
+    if (rc != 0) return rc;
+    osal_critical_enter(&s_lazy_publish);
+    bool won = (*rw == PTHREAD_RWLOCK_INITIALIZER);
+    if (won) *rw = fresh;
+    osal_critical_exit(&s_lazy_publish);
+    if (won) duneos_supervisor_lazy_note(DUNEOS_LAZY_RWLOCK, rw, (uintptr_t)fresh);
+    else rwlock_drop_unrecorded(&fresh);
+    return 0;
 }
 
 int duneos_pthread_mutex_init(pthread_mutex_t *m, const pthread_mutexattr_t *attr)
@@ -660,6 +679,13 @@ static int duneos_pthread_rwlock_timedwrlock(pthread_rwlock_t *rw, const struct 
     return rc ? rc : pthread_rwlock_timedwrlock(rw, t);
 }
 
+static int duneos_pthread_rwlock_unlock(pthread_rwlock_t *rw)
+{
+    int rc = lazy_rwlock_ready(rw);
+    return rc ? rc : pthread_rwlock_unlock(rw);
+}
+
+#define pthread_rwlock_unlock     duneos_pthread_rwlock_unlock
 #define pthread_mutex_init        duneos_pthread_mutex_init
 #define pthread_mutex_destroy     duneos_pthread_mutex_destroy
 #define pthread_mutex_lock        duneos_pthread_mutex_lock

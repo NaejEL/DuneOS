@@ -5292,6 +5292,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_lazy_reg_refuses",
+   "src": "kernel/duneos_kernel/include/duneos/lazy_sync.h"
+  },
+  {
+   "count": 1,
    "dst": "duneos_lazy_sync_destroy",
    "src": "kernel/duneos_kernel/include/duneos/lazy_sync.h"
   },
@@ -9061,6 +9066,11 @@
    "src": "kernel/duneos_kernel/src/lazy_sync.c"
   },
   {
+   "count": 1,
+   "dst": "duneos_lazy_reg_refuses",
+   "src": "kernel/duneos_kernel/src/lazy_sync.c"
+  },
+  {
    "count": 5,
    "dst": "DUNEOS_LIVENESS_SLOTS",
    "src": "kernel/duneos_kernel/src/liveness.c"
@@ -9666,6 +9676,11 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
+   "count": 1,
+   "dst": "duneos_lazy_reg_refuses",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
    "count": 2,
    "dst": "duneos_lazy_sync_destroy",
    "src": "kernel/duneos_kernel/src/supervisor.c"
@@ -10192,6 +10207,11 @@
   },
   {
    "count": 2,
+   "dst": "duneos_pthread_rwlock_unlock",
+   "src": "kernel/duneos_kernel/src/symbols.c"
+  },
+  {
+   "count": 2,
    "dst": "duneos_pthread_rwlock_wrlock",
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
@@ -10301,7 +10321,7 @@
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "duneos_supervisor_lazy_note",
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
@@ -10431,7 +10451,7 @@
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "pthread_rwlock_destroy",
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
@@ -10453,6 +10473,16 @@
   {
    "count": 4,
    "dst": "pthread_rwlock_trywrlock",
+   "src": "kernel/duneos_kernel/src/symbols.c"
+  },
+  {
+   "count": 2,
+   "dst": "rwlock_drop_unrecorded",
+   "src": "kernel/duneos_kernel/src/symbols.c"
+  },
+  {
+   "count": 2,
+   "dst": "rwlock_make_unrecorded",
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
   {
@@ -13771,11 +13801,6 @@
    "src": "specs/SPEC-dbt-build-01-honest-capability-skip.md"
   },
   {
-   "count": 2,
-   "dst": "_local_kernel_version",
-   "src": "specs/SPEC-dbt-builddir-01.md"
-  },
-  {
    "count": 1,
    "dst": "_device_kernel_version",
    "src": "specs/SPEC-dbt-flash-01-rom-port.md"
@@ -14352,16 +14377,21 @@
   },
   {
    "count": 1,
+   "dst": "duneos_lazy_reg_refuses",
+   "src": "specs/SPEC-main-fix-01.md"
+  },
+  {
+   "count": 1,
    "dst": "pthread_rwlock_destroy",
    "src": "specs/SPEC-main-fix-01.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "test_every_app_mutex_entry_point_records_what_it_makes",
    "src": "specs/SPEC-main-fix-01.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "test_fd_reclaim_log_level",
    "src": "specs/SPEC-main-fix-01.md"
   },
@@ -20702,6 +20732,11 @@
   },
   {
    "count": 2,
+   "dst": "duneos_lazy_reg_refuses",
+   "src": "tests/host/test_lazy_sync.c"
+  },
+  {
+   "count": 2,
    "dst": "test_a_destroyed_object_is_not_destroyed_twice",
    "src": "tests/host/test_lazy_sync.c"
   },
@@ -26351,11 +26386,6 @@
    "src": "tools/dbt/cli.py"
   },
   {
-   "count": 3,
-   "dst": "_refuse_unrecoverable",
-   "src": "tools/dbt/cli.py"
-  },
-  {
    "count": 1,
    "dst": "EF_RISCV_FLOAT_ABI_MASK",
    "src": "tools/dbt/constants.py"
@@ -26373,11 +26403,6 @@
   {
    "count": 2,
    "dst": "_device_kernel_version",
-   "src": "tools/dbt/flashimg.py"
-  },
-  {
-   "count": 2,
-   "dst": "_local_kernel_version",
    "src": "tools/dbt/flashimg.py"
   },
   {
@@ -31452,11 +31477,6 @@
   },
   {
    "count": 1,
-   "dst": "_local_kernel_version",
-   "src": "tools/dbt/tests/test_flashimg_kernel_staleness.py"
-  },
-  {
-   "count": 1,
    "dst": "test_a_dirty_describe_survives_intact",
    "src": "tools/dbt/tests/test_flashimg_kernel_staleness.py"
   },
@@ -32281,11 +32301,6 @@
    "src": "tools/dbt/tests/test_ir_tx_only.py"
   },
   {
-   "count": 1,
-   "dst": "_hook_process_cleanup",
-   "src": "tools/dbt/tests/test_kconfig_defaults_policy.py"
-  },
-  {
    "count": 2,
    "dst": "find_idf_activate_script",
    "src": "tools/dbt/tests/test_kconfig_defaults_policy.py"
@@ -32384,11 +32399,6 @@
    "count": 1,
    "dst": "test_kernel_sdkconfig_lives_in_the_build_directory",
    "src": "tools/dbt/tests/test_kernel_build_dir.py"
-  },
-  {
-   "count": 2,
-   "dst": "_local_kernel_version",
-   "src": "tools/dbt/tests/test_kernel_build_dir_flow.py"
   },
   {
    "count": 1,
@@ -33324,16 +33334,6 @@
    "count": 1,
    "dst": "test_zero_and_one_are_excluded_before_the_name",
    "src": "tools/dbt/tests/test_magic_literals.py"
-  },
-  {
-   "count": 1,
-   "dst": "_local_kernel_version",
-   "src": "tools/dbt/tests/test_main_fix_01.py"
-  },
-  {
-   "count": 1,
-   "dst": "_refuse_unrecoverable",
-   "src": "tools/dbt/tests/test_main_fix_01.py"
   },
   {
    "count": 1,
@@ -36118,11 +36118,6 @@
   {
    "count": 2,
    "dst": "FLASH_ARGS_UNDERSCORE",
-   "src": "tools/dbt/tests/test_qemu.py"
-  },
-  {
-   "count": 2,
-   "dst": "_hook_process_cleanup",
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
@@ -39042,11 +39037,6 @@
   },
   {
    "count": 1,
-   "dst": "_local_kernel_version",
-   "src": "tools/dbt/tests/test_sdk_boundary.py"
-  },
-  {
-   "count": 1,
    "dst": "test_a_board_sdk_includes_that_sdks_setup_file",
    "src": "tools/dbt/tests/test_sdk_boundary.py"
   },
@@ -39369,11 +39359,6 @@
    "count": 1,
    "dst": "test_the_scan_sees_the_four_loops",
    "src": "tools/dbt/tests/test_select_error_no_spin.py"
-  },
-  {
-   "count": 1,
-   "dst": "_local_kernel_version",
-   "src": "tools/dbt/tests/test_serial_ports.py"
   },
   {
    "count": 1,
@@ -41581,16 +41566,6 @@
    "src": "tools/dbt/toolchain/esp_idf.py"
   },
   {
-   "count": 2,
-   "dst": "_flash_kernel_esptool",
-   "src": "tools/dbt/toolchain/esp_idf.py"
-  },
-  {
-   "count": 2,
-   "dst": "_hook_process_cleanup",
-   "src": "tools/dbt/toolchain/esp_idf.py"
-  },
-  {
    "count": 1,
    "dst": "qemu_platform_supported",
    "src": "tools/dbt/toolchain/esp_idf.py"
@@ -41874,11 +41849,6 @@
    "count": 1,
    "dst": "WIFI_INIT_CONFIG_DEFAULT",
    "src": "tools/netref/main/netref.c"
-  },
-  {
-   "count": 1,
-   "dst": "_flash_kernel_esptool",
-   "src": "tools/netref/netref.py"
   }
  ],
  "nodes": {
@@ -44448,16 +44418,12 @@
    "_check_taper_agrees_with_charger",
    "_device_kernel_version",
    "_duneos_driver_record",
-   "_flash_kernel_esptool",
    "_guarded_buffered_then_stream",
-   "_hook_process_cleanup",
    "_ignore_rules_signature",
    "_keeps_a_streamed_path",
    "_largest_internal_block",
-   "_local_kernel_version",
    "_parse_submodule_paths",
    "_real_release_profiles",
-   "_refuse_unrecoverable",
    "_sets_the_symbol_by_hand",
    "_shell_profiles_that_are_not_recovery",
    "_stage_tracked_counted",
@@ -44640,6 +44606,7 @@
    "duneos_launch_heap_check",
    "duneos_lazy_reap_action",
    "duneos_lazy_reg_forget",
+   "duneos_lazy_reg_refuses",
    "duneos_lazy_sync_destroy",
    "duneos_lfs_disk_version",
    "duneos_liveness_guard_enter",
@@ -44678,6 +44645,7 @@
    "duneos_pthread_rwlock_timedwrlock",
    "duneos_pthread_rwlock_tryrdlock",
    "duneos_pthread_rwlock_trywrlock",
+   "duneos_pthread_rwlock_unlock",
    "duneos_pthread_rwlock_wrlock",
    "duneos_read_safe_point",
    "duneos_reboot_arg_is_download",
@@ -44946,6 +44914,8 @@
    "read_embedded_manifest",
    "resolve_all_match_the_table",
    "riscv_kernel_elf_flags",
+   "rwlock_drop_unrecorded",
+   "rwlock_make_unrecorded",
    "screen_idle_set_timeout",
    "screen_power_get_timeout",
    "screen_power_set_timeout",

@@ -234,7 +234,7 @@ def test_every_app_mutex_entry_point_records_what_it_makes():
         assert f".pthread_mutex_{name}" in api
         assert f"= duneos_pthread_mutex_{name}," in api
         assert f"#define pthread_mutex_{name}" in sym
-    for name in ("rdlock", "tryrdlock", "timedrdlock", "wrlock", "trywrlock", "timedwrlock", "destroy"):
+    for name in ("rdlock", "tryrdlock", "timedrdlock", "wrlock", "trywrlock", "timedwrlock", "unlock", "destroy"):
         assert f"#define pthread_rwlock_{name} " in sym
     assert "lazy_sync.c" in _blob("kernel/duneos_kernel/sources.cmake")
     sup = _blob("kernel/duneos_kernel/src/supervisor.c")

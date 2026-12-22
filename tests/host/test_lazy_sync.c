@@ -115,6 +115,10 @@ static void test_the_registry_is_bounded_and_counts_what_it_holds(void)
     }
     CHECK(duneos_lazy_reg_full(&s_reg));
     CHECK_INT((int)s_reg.count, DUNEOS_LAZY_MAX);
+    CHECK(duneos_lazy_reg_refuses(&s_reg, &objs[DUNEOS_LAZY_MAX]));
+    CHECK(!duneos_lazy_reg_refuses(&s_reg, &objs[3]));
+    note(&s_a, 7, DUNEOS_LAZY_MUTEX, &objs[3], obj_create());
+    CHECK_INT((int)s_reg.count, DUNEOS_LAZY_MAX);
     free(duneos_lazy_reg_forget(&s_reg, &objs[0]));
     CHECK(!duneos_lazy_reg_full(&s_reg));
     CHECK_INT(reap(&s_a, 7), DUNEOS_LAZY_MAX - 1);
