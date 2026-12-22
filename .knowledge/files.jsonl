@@ -1312,7 +1312,7 @@
 {"lang": "markdown", "lines": 162, "path": "specs/SPEC-mtp-02-stable-handles.md", "sha256": "dfc74e7a7987727c7f73d736a80a8b3fdb7f2ff69292af9799c11fb143eaf987", "size": 22783}
 {"lang": "markdown", "lines": 266, "path": "specs/SPEC-net-core-01-netdev-layer.md", "sha256": "6e417fd78db33943bac0113ed1e47040cc29b6de45228b66d4cc8f31dc1dd9c7", "size": 24858}
 {"lang": "markdown", "lines": 67, "path": "specs/SPEC-net-core-02-ethernet-on-netdev.md", "sha256": "88020fb8247f1e77097e171bf865c8a03cffb76008223f40d91400b4059436b6", "size": 5804}
-{"lang": "markdown", "lines": 311, "path": "specs/SPEC-net-core-02a-one-stack-start-and-eth0-semantics.md", "sha256": "0490b7009fae9771987b234cbc7b6fa759f1f2ac4ae38de708faf3b67343e25f", "size": 30446}
+{"lang": "markdown", "lines": 311, "path": "specs/SPEC-net-core-02a-one-stack-start-and-eth0-semantics.md", "sha256": "960c29944f9ba767789f9a94a5199f5d31ef9e6da9cd7ea1f214457c838eb1cd", "size": 30447}
 {"lang": "markdown", "lines": 196, "path": "specs/SPEC-net-fix-01-netdev-followups-and-ping.md", "sha256": "3c23b11cb94c3eb5111b021ff6fe4807035baeaa49b7173779be64b73eaf36ca", "size": 38274}
 {"lang": "markdown", "lines": 108, "path": "specs/SPEC-net-lwip-01-stack-decision.md", "sha256": "0e5af951093bec61926693c6dd82de775fb6b1c143983166f157fb38c89057fe", "size": 12835}
 {"lang": "markdown", "lines": 45, "path": "specs/SPEC-net-n1-hal-wifi-seam.md", "sha256": "e55b57052b5545338c461228060e9668f86cdf49cc95682255322305f6214260", "size": 6103}
