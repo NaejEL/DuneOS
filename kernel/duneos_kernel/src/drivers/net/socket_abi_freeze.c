@@ -212,3 +212,8 @@ _Static_assert(offsetof(struct duneos_if_stats, rx_errors) == 16, "rx_errors");
 _Static_assert(offsetof(struct duneos_if_stats, tx_errors) == 20, "tx_errors");
 _Static_assert(offsetof(struct duneos_if_stats, rx_dropped) == 24, "rx_dropped");
 _Static_assert(offsetof(struct duneos_if_stats, tx_dropped) == 28, "tx_dropped");
+
+_Static_assert(offsetof(struct duneos_ifreq, u.data) == 16, "ifr_data");
+_Static_assert(sizeof(struct duneos_ethtool_value) == 8, "struct ethtool_value");
+_Static_assert(offsetof(struct duneos_ethtool_value, cmd) == 0, "ethtool_value.cmd");
+_Static_assert(offsetof(struct duneos_ethtool_value, data) == 4, "ethtool_value.data");

@@ -29,6 +29,9 @@ static void tcpip_ready(void *arg)
  * numbers and start the TCP/IP thread, returning once it runs. */
 int hal_lwip_start(void)
 {
+    /* esp_netif_init() (the Ethernet HAL) may have started the thread already; a
+     * second tcpip_init would start a second one. */
+    if (sys_thread_tcpip(LWIP_CORE_IS_TCPIP_INITIALIZED)) return 0;
 #ifdef CONFIG_LWIP_HOOK_TCP_ISN_DEFAULT
     uint8_t secret[16];
     esp_fill_random(secret, sizeof(secret));

@@ -103,6 +103,18 @@ change ([release process](docs/dev/release.md)).
 
 - 24.12: termios on `/dev/uart*` and `/dev/ttyUSB0`. `<termios.h>` compiles in an app, with Linux's values (`B115200` is `010002`, custom rates such as 256000 through `BOTHER` and `c_ospeed`), and libdune implements `tcgetattr`, `tcsetattr`, `cfgetispeed`, `cfgetospeed`, `cfsetispeed`, `cfsetospeed`, `cfsetspeed`, `cfmakeraw`, `tcflush` and `tcdrain`. `tcsetattr` changes the live line (rate, size, parity, stop bits) until reboot; the board's `default_baud` is the boot value. A `read()` still returns within 100 ms whatever `VMIN` and `VTIME` say. The LD2450 library sets its 256000 8N1 line itself. No ABI change.
 
+## [0.17.0]
+
+Kernel ABI 17.
+
+### Added
+
+- NET-CORE-02a: one lwIP start for every link and the network layer on any link. `netdev_stack_start()` is safe against concurrent callers and `hal_lwip_start()` no longer starts a second TCP/IP thread when one runs, so the WiFi and the Ethernet drivers can start the stack in either order; `drv_eth.c` starts it before the HAL. A new Kconfig symbol, `CONFIG_DUNEOS_NET` (WiFi or Ethernet), now builds the interface registry, the socket layer and the socket exports (`bind` to `inet_pton`, `duneos_netif_wait_ip`, the real `getifaddrs` family), so an Ethernet-only board has sockets (**ABI 17**, additive: an app that declares v16 or lower still loads). `SIOCETHTOOL` with `ETHTOOL_GLINK` (`<linux/ethtool.h>`) reads the carrier of any interface, `struct ifreq` gains `ifr_data`, and `ifconfig` lists a registered `eth0` from `getifaddrs` and `SIOCGIFHWADDR` instead of opening `/dev/eth0`. The `eth0` link driver unit (non-transient, DHCP and metric 100 by default, keeps its stanza across any number of replugs) is built and tested on the host; NET-CORE-02b moves the Ethernet HAL onto it. An administrator gateway on a non-transient DHCP interface is kept as a pending route while the address is gone, so one `dhcp` + `gateway` stanza holds across a replug.
+
+### Deprecated
+
+- `/dev/eth0`, `ETH_GET_MAC`, `ETH_GET_LINK_STATUS` (`<duneos/eth_ioctl.h>`) and the `duneos_eth_get_info` export have no Linux equivalent. They keep working, for apps built against that header and for boards whose `eth0` is not in the interface registry yet, and are removed, with an ABI bump, in the first release after the wired link is on the registry. Use `SIOCGIFHWADDR`, `IFF_RUNNING` or `SIOCETHTOOL`/`ETHTOOL_GLINK`.
+
 ## [0.16.0]
 
 Kernel ABI 16.
