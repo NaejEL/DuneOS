@@ -124,7 +124,7 @@ E (2897) diskio_sdmmc: sdmmc_write_blocks failed (0x108)
 
 DuneOS uart_shell -- type 'help' for commands
 cwd: /
-[K[/]$ W (3106) i2c.common: GPIO 21 is not usable, maybe conflict with others
+[/]$ W (3106) i2c.common: GPIO 21 is not usable, maybe conflict with others
 W (3108) i2c.common: GPIO 22 is not usable, maybe conflict with others
 E (3160) i2c.master: I2C software timeout
 W (5162) i2c.common: GPIO 21 is not usable, maybe conflict with others
@@ -133,13 +133,13 @@ E (5215) i2c.master: I2C software timeout
 W (7217) i2c.common: GPIO 21 is not usable, maybe conflict with others
 W (7219) i2c.common: GPIO 22 is not usable, maybe conflict with others
 E (7270) i2c.master: I2C software timeout
-[K[/]$ W (9272) i2c.common: GPIO 21 is not usable, maybe conflict with others
+[/]$ W (9272) i2c.common: GPIO 21 is not usable, maybe conflict with others
 W (9273) i2c.common: GPIO 22 is not usable, maybe conflict with others
 E (9325) i2c.master: I2C software timeout
 W (11327) i2c.common: GPIO 21 is not usable, maybe conflict with others
 W (11328) i2c.common: GPIO 22 is not usable, maybe conflict with others
 E (11380) i2c.master: I2C software timeout
-[K[/]$ s[K[/]$ sd[K[/]$ sd [K[/]$ sd i[K[/]$ sd in[K[/]$ sd inf[K[/]$ sd info
+[/]$ s[/]$ sd[/]$ sd [/]$ sd i[/]$ sd in[/]$ sd inf[/]$ sd info
 state:    mounted
 card:     SU02G, 1.8 GiB
 fs size:  1.8 GiB
@@ -151,14 +151,14 @@ protect:  none set (write protect groups are enabled)
 writes:   failed since mount (card status in klog)
 usb:      none
 open:     0
-[K[/]$ 
-[K[/]$ W (13382) i2c.common: GPIO 21 is not usable, maybe conflict with others
+[/]$ 
+[/]$ W (13382) i2c.common: GPIO 21 is not usable, maybe conflict with others
 W (13384) i2c.common: GPIO 22 is not usable, maybe conflict with others
 E (13436) i2c.master: I2C software timeout
 W (15438) i2c.common: GPIO 21 is not usable, maybe conflict with others
 W (15439) i2c.common: GPIO 22 is not usable, maybe conflict with others
 E (15491) i2c.master: I2C software timeout
-[K[/]$ k[K[/]$ kl[K[/]$ klo[K[/]$ klog
+[/]$ k[/]$ kl[/]$ klo[/]$ klog
 [I][duneos/vfs] LittleFS mounted at / (root)
 [I][duneos/vfs] LittleFS mounted at /data
 [I][duneos/vfs] SD mounted at /sd — SU02G 1.9 GB
@@ -225,8 +225,8 @@ argest before load 110592 B, arena after: largest 3968 B free 5620 B
 [I][duneos/loader] exec: 'klog' 360 B at 0x4009444c (iram) load 27688 us
 [I][duneos/supervisor] launch mem: 'klog' exec 360 B (exec pool), data 56 B (arena), heap 0 B (none), stack 4080 B (heap), load transient 2593 B, internal la
 rgest before load 110592 B, arena after: largest 3968 B free 7228 B
-[K[/]$ 
-[K[/]$ W (17493) i2c.common: GPIO 21 is not usable, maybe conflict with others
+[/]$ 
+[/]$ W (17493) i2c.common: GPIO 21 is not usable, maybe conflict with others
 W (17495) i2c.common: GPIO 22 is not usable, maybe conflict with others
 E (17547) i2c.master: I2C software timeout
 W (19549) i2c.common: GPIO 21 is not usable, maybe conflict with others
