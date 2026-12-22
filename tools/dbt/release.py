@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Callable
 
 from .builddir import kernel_build_dir
-from . import firmware
+from . import firmware, profile_groups
 from .constants import DUNEOS_ROOT, MANIFEST_SECTION
 
 ABI_HEADER = DUNEOS_ROOT / "kernel" / "duneos_kernel" / "include" / "duneos" / "abi.h"
@@ -495,7 +495,7 @@ def make_steps() -> Steps:
         tc = plugin.find_compiler(arch, cpu)
         if system.build_profile(profile, plugin, arch, cpu, board_cfg, tc) != 0:
             raise ReleaseError("a profile app failed to build")
-        flash = set(profile.get("apps_flash", []))
+        flash = set(profile_groups.apps_flash(profile))
         built = set()
         for app_dir, _is_bin in find_apps():
             if app_dir.relative_to(DUNEOS_ROOT).parts[:2] != ("apps", "user"):
@@ -581,7 +581,7 @@ def run_release(profile: dict, tag: str | None, out_dir: Path, steps: Steps,
     candidates = [AppCandidate(c.name, c.rel_dir, c.manifest,
                                c.dap if c.name in built else None)
                   for c in steps.candidates()]
-    catalogue = select_catalogue(candidates, profile.get("apps_flash", []))
+    catalogue = select_catalogue(candidates, profile_groups.apps_flash(profile))
     out_board_dir = out_dir / board
     stage_sd = None
     if steps.stage_sd is not None:

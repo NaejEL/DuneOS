@@ -36,7 +36,7 @@ from .toolchain import get_board_plugin
 from .builder import build_single, clean_single, run
 from .elfinfo import section_footprint
 from .deploy import deploy_single
-from . import board_record, requires
+from . import board_record, profile_groups, requires
 from .sdtarget import DeployError, add_target_args, finish_target, open_target
 from .setup import cmd_setup
 from .board_reset import cmd_reboot
@@ -472,6 +472,7 @@ def cmd_system_flash(args) -> None:
             f"  Run `dbt system use {name}` first."
         )
     print(f"`dbt system flash` — profile '{name}' (board: {profile['board']})\n")
+    profile_groups.report(profile)
 
     # A stale --port is refused before the minutes of building, not after.
     if getattr(args, "port", None):
@@ -537,7 +538,7 @@ def cmd_system_deploy(args) -> None:
     target = open_target(args, auto=True)
     app_map = _app_map()
     found = board_record.mismatches(
-        [(n, app_map[n]) for n in profile.get("apps_sd", []) if n in app_map],
+        [(n, app_map[n]) for n in profile_groups.apps_sd(profile) if n in app_map],
         profile["board"])
     if found:
         sys.exit(board_record.refusal(
@@ -551,7 +552,7 @@ def cmd_system_deploy(args) -> None:
             pass
         sys.exit(f"ERROR: {msg}")
 
-    targets = profile.get("apps_sd", [])
+    targets = profile_groups.apps_sd(profile)
     print(f"Deploying {len(targets)} app(s) from profile '{name}' → {target.describe()}\n")
     counts = {"ok": 0, "fail": 0}
     not_deployed: set[str] = set()

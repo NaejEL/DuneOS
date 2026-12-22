@@ -1,0 +1,43 @@
+# M5Stack Core board run of the cli-core group (profile groups): the image of m5stack-core-default
+# carries mkdir, cp, wc and rm only because the profile names the group.
+#   python3 tools/dbt.py system flash --profile m5stack-core-default --port /dev/ttyUSB0
+#   python3 tools/dbt.py shell script tests/board/profile-groups-m5.yaml --usb <port-of-the-CP2104> --log profile-groups-m5.log
+# Opening the CP2104 port resets the board, so the one boot is the one after the open.
+description: The four file commands the group added, the four services of the profile, and a clean klog.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: mkdir /tmp/pg
+    status: 0
+  - kind: run
+    command: cp /init.yaml /tmp/pg/i
+    status: 0
+  - kind: run
+    command: wc /tmp/pg/i
+    status: 0
+    expect:
+      - '^\s+\d+\s+\d+\s+\d+ /tmp/pg/i$'
+  - kind: run
+    command: rm /tmp/pg/i
+    status: 0
+  - kind: run
+    command: ls /tmp/pg
+    status: 0
+    expect_not:
+      - '^i$'
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - 'uart_shell'
+      - 'btn_gpio'
+      - 'battery_daemon'
+      - 'launcher'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: profile-groups-m5-klog.txt

@@ -3,7 +3,7 @@
 Status: APPROVED (owner answered Q1, Q2, Q5, Q7, 2026-12-22)
 Blocking questions: none
 Files scope: tools/dbt/system.py, tools/dbt/profile_groups.py, tools/dbt/flashimg.py, tools/dbt/release.py, tools/dbt/rambudget.py, tools/dbt/ci_matrix.py, tools/dbt/tui.py, tools/dbt/cli.py, tools/dbt/tests/**, profiles/groups/**, profiles/m5stack-core-default/profile.yaml, profiles/m5stack-core-led/profile.yaml, profiles/m5stack-core-netram/profile.yaml, profiles/cardputer-full/profile.yaml, profiles/cardputer-release/profile.yaml, profiles/t-embed-full/profile.yaml, profiles/t-embed-release/profile.yaml, tests/board/profile-groups-m5.yaml, docs/dev/dbt/system-images.md, docs/dev/build-and-flash.md, ROADMAP.md, CHANGELOG.md, .github/workflows/ci.yml
-Delivered when: the verifier approves AND the owner (or a headless run he accepts) records, before merge, the M5Stack Core board run of AC13 (flash `m5stack-core-default` built from this branch, then `tests/board/profile-groups-m5.yaml` passes on the CP2104 port, `/dev/ttyUSB0` on the bench machine). This is required by the owner rule that a board-affecting PR merges only after its board test. The PR body also records the `dbt system size` figures of AC12 for every changed profile.
+Delivered when: the verifier approves AND the owner (or a headless run he accepts) records, before merge, the M5Stack Core board run of AC13 (the owner first confirms the new M5 partition table, sysbin 0x100000 -> 0x200000, before its first flash; then flash the kernel from this branch, which carries the table, then flash `m5stack-core-default` built from this branch, then `tests/board/profile-groups-m5.yaml` passes on the CP2104 port, `/dev/ttyUSB0` on the bench machine). This is required by the owner rule that a board-affecting PR merges only after its board test. The PR body also records the `dbt system size` figures of AC12 for every changed profile.
 
 ## Context
 
@@ -119,7 +119,7 @@ Other recorded block figures, all dated:
   - If the M5 default does not fit with the full group, the PR applies the outcome Q6/Q7 decide (exclusions, SD placement or a raised `sysbin_size_kb` through `board.yaml` + bspgen) and records the figures of the option chosen. It never silently trims the group.
   - CI's "Size gate" step is green for every board.
 - [ ] AC13 — **M5 board run.**
-  - `python3 tools/dbt.py system flash --profile m5stack-core-default` from this branch succeeds on the M5 Core.
+  - The owner confirms the new M5 partition table, then `python3 tools/dbt.py flash kernel` from this branch is flashed to the M5 Core first (`system flash` writes only the sysbin, not the table), then `python3 tools/dbt.py system flash --profile m5stack-core-default` succeeds.
   - `python3 tools/dbt.py shell script tests/board/profile-groups-m5.yaml --usb <M5 CP2104 port>` passes, with the log attached to the PR. The script exists in the tree and runs, each with `status: 0`:
     1. `mkdir /tmp/pg`
     2. `cp /init.yaml /tmp/pg/i`
@@ -210,3 +210,28 @@ Other recorded block figures, all dated:
 - Q7 (owner): adopt on the M5 trio plus the no-change refactor of the four full/release profiles; if the M5 does not fit, grow its `sysbin_size_kb` through `board.yaml` + bspgen (16 MB flash). The Builder records the old and new partition table in the spec; the orchestrator shows it to the owner before the first M5 flash with the new table.
 - Q8 (default): (a) members shown tagged with their group, the reference saved unchanged. Q9 (default): flash wins, one printed line.
 - Board run (AC13) is the orchestrator's (M5 `/dev/ttyUSB0`, `--port`). Builders never run git reset/restore/checkout -- <path>/stash/worktree remove; `dependencies.lock` changes during builds: leave it, never commit or restore it.
+
+## Builder record (2026-12-22)
+
+`python3 tools/dbt.py system size`, blocks used of the 4 KiB LittleFS blocks, margin 10% of the partition. Built ELF sizes (B, xtensa-esp32, `apps/system/bin/<n>/build/app.elf`) of the bins the M5 trio gains: cp 5748, df 4768, du 4716, find 5492, grep 8528, head 4416, input 3060, logs 3560, mkdir 3704, mv 3432, restart 3276, rm 4780, sed 9348, shot 3832, tail 4892, touch 2912, wc 4464 (netram already shipped rm).
+
+| profile | before (merge base) | after, 1 MiB sysbin | after, 2 MiB sysbin |
+|---|---|---|---|
+| m5stack-core-default | 184/256, 72 free | 213/256, 43 free (margin 26) | 213/512, 299 free (margin 52) |
+| m5stack-core-led | 221/256, 35 free | 250/256, 6 free: refused | 250/512, 262 free |
+| m5stack-core-netram | 190/256, 66 free | 217/256, 39 free | 217/512, 295 free |
+
+`m5stack-core-led` does not fit 1 MiB with the whole group, so per Q7 `boards/m5stack-core/board.yaml` gains `sysbin_size_kb: 2048` (bspgen regenerated). The four full/release profiles expand to exactly their merge-base sets (checked against `git show 158d7188:profiles/<p>/profile.yaml`).
+
+Partition table of `m5stack-core` (16 MB), before and after:
+
+```
+name      offset      size           | offset      size
+nvs       0x9000      0x6000         | 0x9000      0x6000
+phy_init  0xf000      0x1000         | 0xf000      0x1000
+factory   0x10000     0x180000       | 0x10000     0x180000
+sysbin    0x190000    0x100000       | 0x190000    0x200000
+userdata  0x290000    0xd70000       | 0x390000    0xc70000
+```
+
+The owner confirms this table before the first M5 flash with it; the kernel flash that carries the new partition table must come with it (`dbt flash kernel`), not `system flash` alone.

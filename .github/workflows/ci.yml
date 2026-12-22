@@ -172,7 +172,9 @@ jobs:
           # MAIN-FIX-01 verifier round: +4 net (5 added, 1 removed: the posix rerun script runs each keeper twice, every app mutex entry point records what it makes, the explicit port that is gone after a re-enumeration is refused, the shell reconnect by port, the explicit unlisted port with no Espressif port attached replacing test_explicit_unlisted_port_keeps_todays_behaviour) and raised it by 4.
           # MAIN-FIX-01 round 2: +5 (stale explicit port refused before any app is built, loss step bound, capture/loss parse refusals, posix-suite shape, a loss naming an undeclared capture refused at parse time) and raised it by 5.
           # MAIN-FIX-01 round 3: +1 (a loss on a stale capture fails) and raised it by 1.
-          FLOOR=3225
+          # PROFILE-GROUPS-01 added 40 (the group definition and its refusals, the one expansion and every verb that reads it, no raw reader of a profile's app lists, the ci_matrix count, the bad-use errors, the fit refusal, the capability skip, the bins of cli-core, the editor keeping the reference, the M5 board script) and raised it by 40.
+          # PROFILE-GROUPS-01 fix round: +6 net (each converted guard proven to fail through a fixture group expansion 6, the tracked expansion filter and flash-wins 1; one vacuous test removed) and raised it by 6.
+          FLOOR=3271
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
