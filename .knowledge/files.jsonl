@@ -1346,7 +1346,7 @@
 {"lang": "markdown", "lines": 212, "path": "specs/SPEC-posix-06-sockets.md", "sha256": "8f7b87788d100b4e53f5663408e80d7724aafffb4e5cf2bb617657623a65c637", "size": 19657}
 {"lang": "markdown", "lines": 203, "path": "specs/SPEC-posix-07-conformance-suite.md", "sha256": "cd8c0acb28ea4e4ea75f86bfc8aac0c22c43f140feaa8e690b0a2f61ad6d3795", "size": 23146}
 {"lang": "markdown", "lines": 138, "path": "specs/SPEC-proc-01-kill-ps.md", "sha256": "56dae0c1c147024f1311d142b07f451cc229ae5e805ddf8c6d9d85e5e5233cfc", "size": 14716}
-{"lang": "markdown", "lines": 241, "path": "specs/SPEC-profile-groups-01.md", "sha256": "4a6110a95ca004c2632a655b3d4751af2310277ddda03006e2854291b2a160df", "size": 28211}
+{"lang": "markdown", "lines": 242, "path": "specs/SPEC-profile-groups-01.md", "sha256": "b7c5534eb23f67fce532931e193839a9bae6ac7f8291e49278be04a5e0cfb51e", "size": 28413}
 {"lang": "markdown", "lines": 328, "path": "specs/SPEC-psram-exec-01-study.md", "sha256": "dc789bd04685cc999c6de48e1fc5349a1353b539a41f3bf10cdbd84b4f6be7c3", "size": 38605}
 {"lang": "markdown", "lines": 94, "path": "specs/SPEC-pwr-01-screen-off-idle.md", "sha256": "5212bf9edbd8b29435dac9d516a71eb13406f5caba5ad6e057a49ff412754c0b", "size": 13946}
 {"lang": "markdown", "lines": 238, "path": "specs/SPEC-pwr-03-sleep-and-wake-locks.md", "sha256": "80f582a82825b672482769eab040395eb8136a08946143be80f46d333baca7d7", "size": 23560}
@@ -1416,7 +1416,7 @@
 {"lang": "markdown", "lines": 343, "path": "specs/SPEC-wifi-ap-01-soft-ap.md", "sha256": "230f1508f05ea6924ce9e25290dfa1be47ab8b0ce26f6f69267b08246db90a9a", "size": 25732}
 {"lang": "markdown", "lines": 174, "path": "specs/SPEC-wifi-blob-01-blob-only-wifi.md", "sha256": "46ddb5459ced559318b17bf43aecb39a310c34e9f0b04eb9a18d299ea207a1f5", "size": 20931}
 {"lang": "markdown", "lines": 117, "path": "specs/SPEC-wifiscan-01-wifi-analyser-app.md", "sha256": "7ee33f02c7209cc8d4515a38202576c68bdd8eb77fd8958b4e5f88f18fb64781", "size": 19731}
-{"lang": "other", "lines": 99, "path": "specs/profile-groups-01-m5.log", "sha256": "ae6ed6085fe3443a713ef4b321dcaab3629107c919c1dfa491c270bd0e94a032", "size": 8320}
+{"lang": "other", "lines": 112, "path": "specs/profile-groups-01-m5.log", "sha256": "7c0cb07db74c11f5952422d17b3e535af3d8baaef97ab6bf996484c9a2aa192e", "size": 7781}
 {"lang": "other", "lines": 234, "path": "specs/sd-esp32-01-m5core-uart0.log", "sha256": "cd80f2138d0019858d64c8580eb387318da15f789759029f9738fbc718eaf427", "size": 15637}
 {"lang": "other", "lines": 166, "path": "specs/sd-esp32-01-m5core.log", "sha256": "5267c5248c80ec9f29a15ea09a95f4b42fb66b1160af15569104471cb17de460", "size": 9634}
 {"lang": "other", "lines": 82, "path": "specs/sd-write-01-klog.txt", "sha256": "e4e0e97769cb16867516d1c70ef6cc3ac2696860b80010f524bc01f025e67f61", "size": 6642}
