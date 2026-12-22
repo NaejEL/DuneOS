@@ -150,6 +150,11 @@ steps:
     status: 0              # an integer, nonzero or any (default 0)
     expect: ['^hi$']       # regexes that must each match an output line
     expect_not: ['panic']  # regexes that must match no line
+    capture: {free: 'free\s+(\d+)'}  # optional: a number read from the output, one group
+  - kind: loss             # fails when the first capture minus the second exceeds max
+    from: free
+    to: free2
+    max: 1024
   - kind: reboot           # plain reboot; waits for the port and the prompt (timeout 120)
   - kind: klog
     this_boot: true        # only the lines after the last previous-boot marker

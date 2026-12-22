@@ -7,6 +7,11 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Fixed
+
+- An app that exits with a pthread still running now asks that thread to leave through its own exit path at its next safe point (50 ms grace, then the old forced stop), so ESP-IDF's pthread record is returned instead of lost (about 67 B per thread); `dbt shell script` gains `capture` on `run` and a `loss` step, which `posix-suite.yaml` uses for its 1 KiB bound; `system flash` refuses a stale `--port` before building (ABI unchanged).
+- Main-branch board-run defects (ABI unchanged): an app stopped at a safe point has its open fds reclaimed with a debug line, not a `leaked` warning, which now means the app ended on its own or the stop was forced; `dbt` refuses an explicit `--port` that is no longer attached (a native-USB board takes a new tty name after a kernel flash) and lists the ports to use; mutexes, rwlocks and conds an app never destroys, and the join record of a thread stopped with its app, are released when the app exits.
+
 ### Added
 
 - The CardPuter's Grove port is `/dev/uart1` or `/dev/i2c-0`, one at a time, with no reflash: a `pin_groups:` entry in `board.yaml` makes each function take the pins when an app opens it and give them back at the last close, the other function answers `EBUSY` with one log line, `/dev/logic0` may observe beside I2C, and radar shows "busy" and retries instead of falling into demo mode.

@@ -24,6 +24,7 @@
 #include "duneos/api.h"
 #include "duneos/abi.h"
 #include "duneos/supervisor.h"
+#include "duneos/lazy_sync.h"
 #include "duneos/vfs.h"
 #include "duneos/vfs_posix.h"
 #include "duneos/sd_admin.h"
@@ -381,10 +382,10 @@ static const duneos_api_t s_api = {
         .pthread_join          = duneos_supervisor_pthread_join,
         .pthread_exit          = duneos_supervisor_pthread_exit,
         .pthread_self          = duneos_supervisor_pthread_self,
-        .pthread_mutex_init    = pthread_mutex_init,
-        .pthread_mutex_destroy = pthread_mutex_destroy,
-        .pthread_mutex_lock    = pthread_mutex_lock,
-        .pthread_mutex_trylock = pthread_mutex_trylock,
+        .pthread_mutex_init    = duneos_pthread_mutex_init,
+        .pthread_mutex_destroy = duneos_pthread_mutex_destroy,
+        .pthread_mutex_lock    = duneos_pthread_mutex_lock,
+        .pthread_mutex_trylock = duneos_pthread_mutex_trylock,
         .pthread_mutex_unlock  = pthread_mutex_unlock,
         .sem_init    = api_sem_init,
         .sem_destroy = api_sem_destroy,

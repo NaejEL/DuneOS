@@ -18,7 +18,7 @@ steps:
   - kind: klog
     this_boot: true
     alerts: none
-    alerts_pattern: 'forced after'
+    alerts_pattern: 'forced after|leaked'
     expect:
       - '''poll_smoke'' stopped at a safe point after ([0-9]|[1-9][0-9]|1[0-4][0-9]) ms'
   - kind: reboot
@@ -33,6 +33,6 @@ steps:
   - kind: klog
     this_boot: true
     alerts: none
-    alerts_pattern: 'forced after'
+    alerts_pattern: 'forced after|leaked'
     expect:
       - '''poll_smoke'' stopped at a safe point after ([0-9]|[1-9][0-9]|1[0-4][0-9]) ms'

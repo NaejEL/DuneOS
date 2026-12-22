@@ -6,7 +6,11 @@
 # Every app ends with a POSIXTS-END line; a missing one is recorded as unresolved.
 description: Every conformance-suite app in turn, with the free heap and the klog checked around them.
 # posixts_sockets starts the TCP/IP stack and radio driver (about 40 KB of internal RAM) and nothing
-# stops them again: the `free` after the suite is lower by that much until the next reboot.
+# stops them again: the last `free` is lower by that much until the next reboot, and it is read after
+# a sleep over 2 x CONFIG_LWIP_TCP_MSL (60 s) so sockets in TIME_WAIT have returned.
+# The 1 KiB bound (AC14) is read on the apps outside the network stack: the `free` after the first pass
+# and the one after a second pass of every one of those apps must differ by at most 1024 B
+# (first-use state, taken once, is in the first pass; a leak at every run shows in the second).
 steps:
   - kind: wait_prompt
     timeout: 60
@@ -196,6 +200,170 @@ steps:
     expect:
       - '^POSIXTS-END posixts_spawn \d+ \d+$'
   - kind: run
+    command: free
+    status: 0
+    capture:
+      outside_net_1: '^INTERNAL\s+total\s+\d+\s+used\s+\d+\s+free\s+(\d+)'
+  - kind: run
+    command: run posixts_libc
+    status: any
+    timeout: 60
+    expect:
+      - '^POSIXTS-END posixts_libc \d+ \d+$'
+  - kind: run
+    command: run posixts_libcfmt
+    status: any
+    timeout: 60
+    expect:
+      - '^POSIXTS-END posixts_libcfmt \d+ \d+$'
+  - kind: run
+    command: run posixts_mathexp
+    status: any
+    timeout: 60
+    expect:
+      - '^POSIXTS-END posixts_mathexp \d+ \d+$'
+  - kind: run
+    command: run posixts_mathpow
+    status: any
+    timeout: 60
+    expect:
+      - '^POSIXTS-END posixts_mathpow \d+ \d+$'
+  - kind: run
+    command: run posixts_mathsin
+    status: any
+    timeout: 60
+    expect:
+      - '^POSIXTS-END posixts_mathsin \d+ \d+$'
+  - kind: run
+    command: run posixts_mathatan
+    status: any
+    timeout: 60
+    expect:
+      - '^POSIXTS-END posixts_mathatan \d+ \d+$'
+  - kind: run
+    command: run posixts_mathhyp
+    status: any
+    timeout: 60
+    expect:
+      - '^POSIXTS-END posixts_mathhyp \d+ \d+$'
+  - kind: run
+    command: run posixts_mathahyp
+    status: any
+    timeout: 60
+    expect:
+      - '^POSIXTS-END posixts_mathahyp \d+ \d+$'
+  - kind: run
+    command: run posixts_mathsinf
+    status: any
+    timeout: 60
+    expect:
+      - '^POSIXTS-END posixts_mathsinf \d+ \d+$'
+  - kind: run
+    command: run posixts_mathhypf
+    status: any
+    timeout: 60
+    expect:
+      - '^POSIXTS-END posixts_mathhypf \d+ \d+$'
+  - kind: run
+    command: run posixts_mathspecial
+    status: any
+    timeout: 60
+    expect:
+      - '^POSIXTS-END posixts_mathspecial \d+ \d+$'
+  - kind: run
+    command: run posixts_mathgamma
+    status: any
+    timeout: 60
+    expect:
+      - '^POSIXTS-END posixts_mathgamma \d+ \d+$'
+  - kind: run
+    command: run posixts_mathlgamma
+    status: any
+    timeout: 60
+    expect:
+      - '^POSIXTS-END posixts_mathlgamma \d+ \d+$'
+  - kind: run
+    command: run posixts_mathexpf
+    status: any
+    timeout: 60
+    expect:
+      - '^POSIXTS-END posixts_mathexpf \d+ \d+$'
+  - kind: run
+    command: run posixts_mathspecialf
+    status: any
+    timeout: 60
+    expect:
+      - '^POSIXTS-END posixts_mathspecialf \d+ \d+$'
+  - kind: run
+    command: run posixts_mathround
+    status: any
+    timeout: 60
+    expect:
+      - '^POSIXTS-END posixts_mathround \d+ \d+$'
+  - kind: run
+    command: run posixts_matharith
+    status: any
+    timeout: 60
+    expect:
+      - '^POSIXTS-END posixts_matharith \d+ \d+$'
+  - kind: run
+    command: run posixts_timeconv
+    status: any
+    timeout: 60
+    expect:
+      - '^POSIXTS-END posixts_timeconv \d+ \d+$'
+  - kind: run
+    command: run posixts_time
+    status: any
+    timeout: 90
+    expect:
+      - '^POSIXTS-END posixts_time \d+ \d+$'
+  - kind: run
+    command: run posixts_fs
+    status: any
+    timeout: 90
+    expect:
+      - '^POSIXTS-END posixts_fs \d+ \d+$'
+  - kind: run
+    command: run posixts_fdio
+    status: any
+    timeout: 60
+    expect:
+      - '^POSIXTS-END posixts_fdio \d+ \d+$'
+  - kind: run
+    command: run posixts_threads
+    status: any
+    timeout: 120
+    expect:
+      - '^POSIXTS-END posixts_threads \d+ \d+$'
+  - kind: run
+    command: run posixts_sync
+    status: any
+    timeout: 90
+    expect:
+      - '^POSIXTS-END posixts_sync \d+ \d+$'
+  - kind: run
+    command: run posixts_signals
+    status: any
+    timeout: 90
+    expect:
+      - '^POSIXTS-END posixts_signals \d+ \d+$'
+  - kind: run
+    command: run posixts_spawn
+    status: any
+    timeout: 120
+    expect:
+      - '^POSIXTS-END posixts_spawn \d+ \d+$'
+  - kind: run
+    command: free
+    status: 0
+    capture:
+      outside_net_2: '^INTERNAL\s+total\s+\d+\s+used\s+\d+\s+free\s+(\d+)'
+  - kind: loss
+    from: outside_net_1
+    to: outside_net_2
+    max: 1024
+  - kind: run
     command: run posixts_ifaces
     status: any
     timeout: 60
@@ -207,6 +375,8 @@ steps:
     timeout: 120
     expect:
       - '^POSIXTS-END posixts_sockets \d+ \d+$'
+  - kind: sleep
+    seconds: 130
   - kind: run
     command: free
     status: 0
