@@ -2,7 +2,7 @@
 
 Status: APPROVED (owner 2026-12-22)
 Blocking questions: Q1
-Files scope: kernel/duneos_kernel/include/duneos/gpio_ioctl.h, kernel/duneos_kernel/include/duneos/battery_ioctl.h, kernel/duneos_kernel/include/duneos/backlight_ioctl.h, kernel/duneos_kernel/include/duneos/sd_ioctl.h, kernel/duneos_kernel/include/duneos/klog.h, kernel/duneos_kernel/include/duneos/net.h, kernel/duneos_kernel/include/duneos/abi.h, kernel/duneos_kernel/include/duneos/fs_perm.h, kernel/duneos_kernel/include/duneos/vfs_mount.h, kernel/duneos_kernel/src/drivers/gpio/**, kernel/duneos_kernel/src/drivers/battery/**, kernel/duneos_kernel/src/drivers/backlight/**, kernel/duneos_kernel/src/drivers/drv_klog.c, kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc.c, kernel/duneos_kernel/src/drivers/usb/drv_usb.c, kernel/duneos_kernel/src/drivers/storage/**, kernel/duneos_kernel/src/vfs/**, kernel/duneos_kernel/src/vfs_dev.c, kernel/duneos_kernel/src/fs_perm.c, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/sources.cmake, kernel/duneos_kernel/CMakeLists.txt, apps/system/**, apps/user/**, sdk/**, libdune/src/**, tools/dbt/**, tests/host/**, tests/board/linux-04-devices.yaml, docs/**, ROADMAP.md, CHANGELOG.md, .github/workflows/ci.yml
+Files scope: kernel/duneos_kernel/src/klog_ring.h, kernel/duneos_kernel/src/klog.c, kernel/duneos_kernel/src/drivers/net/netdev_ioctl.c, kernel/duneos_kernel/include/duneos/ambient.h, kernel/duneos_kernel/include/duneos/dev_driver.h, kernel/duneos_kernel/include/duneos/termios*.h, libdune/include/**, profiles/**, boards/m5stack-cardputer/board.yaml (comments only), project/port-inventory.md, CLAUDE.md, boards/*/ram_budget.yaml, kernel/duneos_kernel/include/duneos/gpio_ioctl.h, kernel/duneos_kernel/include/duneos/battery_ioctl.h, kernel/duneos_kernel/include/duneos/backlight_ioctl.h, kernel/duneos_kernel/include/duneos/sd_ioctl.h, kernel/duneos_kernel/include/duneos/klog.h, kernel/duneos_kernel/include/duneos/net.h, kernel/duneos_kernel/include/duneos/abi.h, kernel/duneos_kernel/include/duneos/fs_perm.h, kernel/duneos_kernel/include/duneos/vfs_mount.h, kernel/duneos_kernel/src/drivers/gpio/**, kernel/duneos_kernel/src/drivers/battery/**, kernel/duneos_kernel/src/drivers/backlight/**, kernel/duneos_kernel/src/drivers/drv_klog.c, kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc.c, kernel/duneos_kernel/src/drivers/usb/drv_usb.c, kernel/duneos_kernel/src/drivers/storage/**, kernel/duneos_kernel/src/vfs/**, kernel/duneos_kernel/src/vfs_dev.c, kernel/duneos_kernel/src/fs_perm.c, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/sources.cmake, kernel/duneos_kernel/CMakeLists.txt, apps/system/**, apps/user/**, sdk/**, libdune/src/**, tools/dbt/**, tests/host/**, tests/board/linux-04-devices.yaml, docs/**, ROADMAP.md, CHANGELOG.md, .github/workflows/ci.yml
 Depends on:
 - Q1 answered by the owner. It is a structural choice (a new kernel pseudo-filesystem), which needs owner validation.
 - LINUX-01 (stderr, exit statuses).
@@ -190,7 +190,7 @@ ADR 019: when a Linux interface exists, the device interface copies its structs,
 
 ## Open questions
 
-- Q1 (blocking: a new kernel structure needs owner approval) — The Linux face for battery and backlight?
+- Q1 — (blocking: a new kernel structure needs owner approval) The Linux face for battery and backlight?
   - A. A minimal `/sys` pseudo-filesystem serving only `power_supply` and `backlight`. Estimated ≤ 128 B of internal RAM: one entry of the existing static mount table, a const node table in flash, a few bytes per open file. The ceiling is 512 B, measured by AC2. Kernel flash grows by about 2-3 KiB.
   - B. Option A plus `/proc` with `net/route`, `meminfo` and `mounts`. That replaces `DUNEOS_SIOCGDEFROUTE` and gives LINUX-02's `free`/`df` a Linux source. Estimated about the same RAM, plus about 2-4 KiB more kernel flash and more surface to keep exact.
   - C. No tree. Keep `/dev/battery0` and `/dev/backlight0` with power_supply-named fields and units in their ioctl structs, recorded as named deviations in ADR 019.
@@ -220,3 +220,12 @@ SPEC_TEXTS_END
 - Q7/Q8 (owner, 'removed straight away'): no aliases. /dev/klog becomes /dev/kmsg and /dev/ttyUSB0 becomes /dev/ttyGS0 in the same change, every in-tree user migrated. Do not rename the PC-side `/dev/ttyUSB0` in tests/board (the M5's CP2104).
 - Other defaults kept (Q2-Q6, Q9).
 - Builders never run git reset/restore/checkout -- <path>/stash/worktree remove/commit --amend; never commit or restore dependencies.lock; board runs are the orchestrator's. ABI: take the next free number at merge (PWR-03, BALA-03, NET-SVC-01, NET-CORE-02a also bump it).
+
+## Orchestrator review of round 1 (2026-12-22)
+The first run stopped on a scope drift (klog_ring.h); the scope is widened above to the paths the work needs. Resume from the staged work. Rulings on its departures:
+- `max_brightness` 1 on an on/off panel, 100 on a dimmable one: accepted (Linux leaves it per driver).
+- `/dev/kmsg`: the timestamp field must be the real monotonic µs (Linux format `prio,seq,usec,flags;msg`), and a read that has caught up must block (or return EAGAIN with O_NONBLOCK), as Linux does. Fix.
+- `battery_pub` deletion and the BATTERY bit on manifests: the verifier checks that nothing still needs `battery_pub` (profiles, init.yaml, docs, tests) and that every manifest gaining BATTERY reads the battery.
+- `CLAUDE.md` and `ram_budget.yaml`: update every mention of `/dev/klog`, `/dev/ttyUSB0` (device side), `/tmp/battery` and `battery_pub` (CLAUDE.md lesson: correct a claim everywhere).
+- `system size` stage shortfall on `cardputer-release`/`cardputer-full` (2288 B in launcher + iconcache): must be resolved or explained by a measured cause before approval; the CardPuter RAM is the priority.
+- Build the T-Embed, M5Stack Core and Guition kernels too, by passing the board without editing `.duneos_board` if dbt allows it; otherwise report and leave it to the orchestrator.

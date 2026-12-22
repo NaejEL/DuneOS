@@ -1,0 +1,86 @@
+# LINUX-04 board run, one serial session on a board with a battery and a backlight (CardPuter or T-Embed):
+#   python3 tools/dbt.py shell script tests/board/linux-04-devices.yaml --usb <port> --log linux-04-devices.log
+# Headless part: the attribute tree, the renamed nodes, `mount`, `gpio`, the route table.
+# Human checks that no script can do (batch them into one bench session):
+#   - every display app (launcher, settings, waves, drview, radar, snake, tetris, gfx_demo) paints and
+#     dims; gfx_demo's frame time is the one measured before the change;
+#   - CardPuter keyboard: a held modifier latches and releases as before (kb_iomatrix on GPIO v2);
+#   - with a real pin wired to a LED, `gpio set <pin> 1` then `0` toggles it, and a second `gpio mode`
+#     on a pin another app holds answers EBUSY.
+# On a switch-only backlight (max_brightness 1) the brightness steps below read 1, not 100 and 30.
+description: Battery and backlight attributes, kmsg, ttyGS0, mount, gpio and the route table behave as on Linux.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: cat /sys/class/power_supply/battery/capacity
+    status: 0
+    expect:
+      - '^(100|[1-9]?[0-9])$'
+  - kind: run
+    command: cat /sys/class/power_supply/battery/status
+    status: 0
+    expect:
+      - '^(Unknown|Charging|Discharging|Full)$'
+  - kind: run
+    command: cat /sys/class/backlight/backlight0/max_brightness
+    status: 0
+    expect:
+      - '^(100|1)$'
+  - kind: run
+    command: echo 30 > /sys/class/backlight/backlight0/brightness
+    status: 0
+  - kind: run
+    command: cat /sys/class/backlight/backlight0/actual_brightness
+    status: 0
+    expect:
+      - '^30$'
+  - kind: run
+    command: echo 100 > /sys/class/backlight/backlight0/brightness
+    status: 0
+  - kind: run
+    command: ls /dev
+    status: 0
+    expect:
+      - 'ttyGS0'
+      - 'kmsg'
+  - kind: run
+    command: ls /dev
+    status: 0
+    expect_not:
+      - 'klog'
+      - 'ttyUSB0'
+      - 'battery0'
+      - 'backlight0'
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemTotal:'
+      - '^MemFree:'
+  - kind: run
+    command: cat /proc/mounts
+    status: 0
+    expect:
+      - ' / '
+  - kind: run
+    command: mount
+    status: 0
+    expect:
+      - '/sd'
+  - kind: run
+    command: cat /proc/net/route
+    status: 0
+    expect:
+      - '^Iface'
+  - kind: run
+    command: gpio info
+    status: 0
+  - kind: run
+    command: klog
+    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: linux-04-devices-klog.txt

@@ -112,7 +112,7 @@ def board_get(board_cfg: dict, keys: list[str]):
 
 
 def board_has_usb_cdc(board_cfg: dict) -> bool:
-    """drv_usb_cdc creates /dev/ttyUSB0 only when the board enables CDC."""
+    """drv_usb_cdc creates /dev/ttyGS0 only when the board enables CDC."""
     return bool(board_get(board_cfg, ["usb", "cdc", "enabled"]))
 
 
@@ -232,7 +232,7 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
             "{sdk}/i2c/smbus.c",
         ],
         # ADC voltage-divider batteries are served by the kernel directly
-        # (/dev/battery0 via drv_battery_adc_simple.c) — there is no
+        # (/sys/class/power_supply via drv_battery_adc_simple.c) — there is no
         # userspace backend to pull in. Apps that declare `capabilities:
         # [battery]` and end up on such a board are skipped gracefully.
         "kernel_served": {"adc_simple"},
@@ -261,7 +261,7 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         "board_check": board_has_usb_cdc,
         "requires": "board.yaml usb.cdc.enabled",
         "sources": [],
-        "description": "TinyUSB CDC-ACM serial port, /dev/ttyUSB0",
+        "description": "TinyUSB CDC-ACM serial port, /dev/ttyGS0",
     },
     "usb_serial_jtag": {
         "board_check": board_has_usb_serial_jtag,

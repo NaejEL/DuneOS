@@ -27,6 +27,9 @@ apps_flash:
   - start
   - services
   - sd
+  - mount
+  - umount
+  - mkfs.vfat
   - gpio
   - i2c
   - battery

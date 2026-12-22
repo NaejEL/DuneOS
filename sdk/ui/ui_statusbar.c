@@ -125,7 +125,7 @@ void ui_statusbar_top(ui_t *ui, const char *title)
     int x = W - pad;   /* right cursor, items placed right-to-left */
 
     battery_info_t b;
-    if (read_blob(AMBIENT_BATTERY_PATH, &b, sizeof(b)) == 0) {
+    if (battery_sys_read(&b) == 0) {
         char pc[5];
         snprintf(pc, sizeof(pc), "%u%%", (unsigned)b.percent);
         x -= (int)strlen(pc) * SB_GLYPH_W(ui);
@@ -201,7 +201,7 @@ int ui_statusbar_top_poll(ui_t *ui, const char *title)
     read_blob(AMBIENT_KBD_PATH, &cur.kb, sizeof(cur.kb));
     read_blob(AMBIENT_WIFI_PATH, &cur.wf, sizeof(cur.wf));
     battery_info_t b;
-    if (read_blob(AMBIENT_BATTERY_PATH, &b, sizeof(b)) == 0) {
+    if (battery_sys_read(&b) == 0) {
         cur.batt_pc = b.percent;
         cur.batt_st = (uint8_t)b.status;
     }

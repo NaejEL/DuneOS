@@ -1,24 +1,24 @@
 #pragma once
 
+#include <fcntl.h>
 #include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
 
 /*
- * DuneOS battery device interface — /dev/battery0
+ * The battery, as Linux's power_supply class serves it (ADR 019, ADR 084):
  *
- * Usage:
- *   int fd = open("/dev/battery0", O_RDONLY);
- *   battery_info_t info;
- *   ioctl(fd, BATTERY_GET_INFO, &info);
- *   close(fd);
+ *   /sys/class/power_supply/battery/{type,status,capacity,voltage_now,present}
  *
- * The device is only present when the board BSP declares a battery section.
- * Backend is selected at build time from board_config.h (adc_simple, ip5306, …).
+ * text attributes, voltage in microvolts. Reading needs BATTERY, writing BATTERY and
+ * FS_WRITE. A board whose gauge is a kernel driver (an ADC divider) is read-only; where the
+ * gauge is a userspace library (battery_daemon) the daemon writes the attributes: a named
+ * deviation, Linux's kernel driver owns them. There is no device node and no ioctl.
+ *
+ * battery_info_t is the snapshot the SDK's backends fill and the helpers below move to and
+ * from the attributes. The file keeps its old name for the apps that include it.
  */
-
-/* ioctl() is exported by the kernel ABI; declare it here for -nostdlib apps. */
-extern int ioctl(int fd, unsigned long request, ...);
-
-#define BATTERY_GET_INFO  0x01  /* arg: battery_info_t* */
 
 #define BATTERY_DISCHARGING  0
 #define BATTERY_CHARGING     1
@@ -26,6 +26,70 @@ extern int ioctl(int fd, unsigned long request, ...);
 
 typedef struct {
     uint16_t voltage_mv;   /* raw cell voltage in millivolts */
-    uint8_t  percent;      /* 0–100, estimated from linear discharge curve */
+    uint8_t  percent;      /* 0–100 */
     uint8_t  status;       /* BATTERY_DISCHARGING | CHARGING | FULL */
 } battery_info_t;
+
+#define BATTERY_SYS_DIR  "/sys/class/power_supply/battery/"
+
+static inline int battery_sys_get(const char *attr, char *buf, size_t n)
+{
+    char path[64];
+    snprintf(path, sizeof(path), BATTERY_SYS_DIR "%s", attr);
+    int fd = open(path, O_RDONLY);
+    if (fd < 0) return -1;
+    ssize_t got = read(fd, buf, n - 1);
+    close(fd);
+    if (got <= 0) return -1;
+    buf[got] = '\0';
+    return 0;
+}
+
+static inline int battery_sys_put(const char *attr, const char *text)
+{
+    char path[64];
+    snprintf(path, sizeof(path), BATTERY_SYS_DIR "%s", attr);
+    int fd = open(path, O_WRONLY);
+    if (fd < 0) return -1;
+    size_t  len = strlen(text);
+    ssize_t put = write(fd, text, len);
+    close(fd);
+    return put == (ssize_t)len ? 0 : -1;
+}
+
+/* 0 when a battery is present and its capacity could be read, -1 otherwise. */
+static inline int battery_sys_read(battery_info_t *out)
+{
+    char v[16];
+    if (battery_sys_get("present", v, sizeof(v)) != 0 || v[0] != '1') return -1;
+    if (battery_sys_get("capacity", v, sizeof(v)) != 0) return -1;
+    memset(out, 0, sizeof(*out));
+    unsigned long pct = 0;
+    for (const char *p = v; *p >= '0' && *p <= '9'; p++) pct = pct * 10 + (unsigned long)(*p - '0');
+    out->percent = pct > 100 ? 100 : (uint8_t)pct;
+
+    if (battery_sys_get("voltage_now", v, sizeof(v)) == 0) {
+        unsigned long uv = 0;
+        for (const char *p = v; *p >= '0' && *p <= '9'; p++) uv = uv * 10 + (unsigned long)(*p - '0');
+        out->voltage_mv = uv / 1000 > 0xFFFF ? 0xFFFF : (uint16_t)(uv / 1000);
+    }
+    if (battery_sys_get("status", v, sizeof(v)) == 0)
+        out->status = v[0] == 'C' ? BATTERY_CHARGING : v[0] == 'F' ? BATTERY_FULL
+                                                                    : BATTERY_DISCHARGING;
+    return 0;
+}
+
+/* The gauge daemon's side; 0 when every attribute was written. */
+static inline int battery_sys_write(const battery_info_t *in)
+{
+    static const char *const status[] = { "Discharging", "Charging", "Full" };
+    char v[16];
+    int  rc = battery_sys_put("present", "1\n");
+    snprintf(v, sizeof(v), "%u\n", (unsigned)in->percent);
+    rc |= battery_sys_put("capacity", v);
+    snprintf(v, sizeof(v), "%lu\n", (unsigned long)in->voltage_mv * 1000ul);
+    rc |= battery_sys_put("voltage_now", v);
+    snprintf(v, sizeof(v), "%s\n", status[in->status < 3 ? in->status : 0]);
+    rc |= battery_sys_put("status", v);
+    return rc;
+}

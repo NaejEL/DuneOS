@@ -35,6 +35,7 @@ with the calling task's permissions.
    |---|---|
    | `gpiochip<digits>` | GPIO |
    | `ledstrip<digits>` (LED-01: an addressable strip; GPIO already lets an app drive the pin raw) | GPIO |
+   | `gpio-line` (a GPIO v2 line request: its fd is made by `GPIO_V2_GET_LINE_IOCTL` on `gpiochip<digits>`, never by a path, so the row only keeps the name closed) | GPIO |
    | `lirc<digits>` (IR-01; `lirc1` is the sub-GHz capture and, opened for writing, transmit, SUBGHZ-03/04, [ADR 071](071-subghz-raw-capture.md)) | GPIO |
    | `i2c-<digits>` | I2C |
    | `spidev<digits>.<digits>` (24.12; was `spi-<digits>`) | SPI |
@@ -198,3 +199,7 @@ is gone and is refused like any unmapped name. Where the audit above says
 same apps open them under the same SPI bit, and no manifest changed. `tcgetattr`
 and the other termios calls go through `ioctl()` on the UART nodes, so they need
 the UART bit the open already requires.
+
+## Addendum — attribute files and the renamed nodes (LINUX-04)
+
+[ADR 084](084-sysfs-and-proc-attribute-tree.md) retires `/dev/battery0` and `/dev/backlight0`, which the table above maps to BATTERY and FB, and renames `klog` to `kmsg` and `ttyUSB0` to `ttyGS0`; the old names are refused like any unmapped one. The same bits now gate paths: `/sys/class/power_supply/**` needs BATTERY, `/sys/class/backlight/**` needs FB, a write adds FS_WRITE; `/proc/net/route` needs NET; `/proc/meminfo`, `/proc/mounts` and `/proc/<pid>/status` need FS_READ; the directories need nothing; any other path under `/sys` or `/proc` is refused (fail-closed). `kmsg` stays exempt and writable by any app.

@@ -11,7 +11,7 @@ Open any socket and use the interface ioctls from `<duneos/net.h>` (or the Linux
 | `SIOCGIFFLAGS`, `SIOCGIFADDR`, `SIOCGIFNETMASK`, `SIOCGIFMTU`, `SIOCGIFHWADDR`, `SIOCGIFMETRIC` | read one interface | `NET` |
 | `SIOCSIFADDR`, `SIOCSIFNETMASK`, `SIOCSIFMETRIC` | change one interface | `NET_ADMIN` |
 | `SIOCADDRT`, `SIOCDELRT` | set or clear the default route | `NET_ADMIN` |
-| `SIOCDEVPRIVATE + 0..5` | address method (none, DHCP, static), start or stop an interface's DHCP server, read a lease, read the default route | `NET` to read the method and the default route, `NET_ADMIN` for the rest |
+| `SIOCDEVPRIVATE + 0..5` | address method (none, DHCP, static), start or stop an interface's DHCP server, read a lease (the default route is read from `/proc/net/route`, the Linux table, which needs `NET`) | `NET` to read the method, `NET_ADMIN` for the rest |
 
 `SIOCSIFFLAGS` with `IFF_UP` clear takes a WiFi interface administratively down (needs `NET_ADMIN`): the link is dropped, the interface leaves the stack, and once nothing needs the radio the driver is released; with `IFF_UP` set it comes back. While down, scan, survey, connect and access-point start answer `ENETDOWN`. `lo` answers `EPERM`, and a link driver with no administrative state answers `EOPNOTSUPP`. Interfaces are listed with `getifaddrs`. The loopback interface `lo` is listed when the stack has one, read-only.
 

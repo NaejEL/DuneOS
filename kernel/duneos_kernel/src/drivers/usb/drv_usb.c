@@ -288,7 +288,7 @@ void drv_usb_preinit(void)
 #endif
 
 #if defined(CONFIG_DUNEOS_DRV_USB_CDC) && !defined(CONFIG_ESP_CONSOLE_USB_CDC)
-    /* Ring buffer + semaphore for /dev/ttyUSB0 — only when DuneOS owns CDC I/O.
+    /* Ring buffer + semaphore for /dev/ttyGS0 — only when DuneOS owns CDC I/O.
      * Skipped when the ESP console subsystem owns CDC (console mode). */
     drv_usb_cdc_preinit();
 #endif
@@ -344,7 +344,7 @@ void drv_usb_preinit(void)
 #ifdef CONFIG_ESP_CONSOLE_USB_CDC
                "console mode (printf -> /dev/ttyACM0; UART0 free for apps)"
 #else
-               "/dev/ttyUSB0 ready"
+               "/dev/ttyGS0 ready"
 #endif
                );
 #ifndef CONFIG_ESP_CONSOLE_USB_CDC

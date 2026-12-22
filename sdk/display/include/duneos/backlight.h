@@ -3,9 +3,10 @@
 /*
  * DuneOS SDK — backlight brightness helper (SETTINGS-04, ADR 056).
  *
- * Wraps /dev/backlight0 and the `brightness` pref. Needs FB (the node) and
- * FS_READ (the pref); saving the pref is the caller's duneos_pref_set and needs
- * FS_WRITE. Add $SDK/display/backlight.c to the app's sources.
+ * Wraps /sys/class/backlight/backlight0/ and the `brightness` pref. Reading needs
+ * FB and FS_READ (the pref); setting the level needs FB and FS_WRITE, as does
+ * saving the pref (the caller's duneos_pref_set). Add $SDK/display/backlight.c to
+ * the app's sources.
  */
 
 #include <stdbool.h>
@@ -19,10 +20,11 @@
 /* A saved value: decimal digits only, nothing around them, 10..100. */
 bool backlight_pref_parse(const char *s, uint32_t *pct);
 
-/* The fd of /dev/backlight0, or -errno. Close it with close(). */
+/* The fd of the `brightness` attribute, or -errno. Close it with close(). */
 int  backlight_open(void);
 
-/* 1 when the level changes the light, 0 when it is on/off only, -errno. */
+/* 1 when the level changes the light (max_brightness above 1), 0 when it is on/off
+ * only, -errno. */
 int  backlight_dimmable(int fd);
 
 int  backlight_get(int fd, uint32_t *pct);

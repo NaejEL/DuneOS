@@ -1,5 +1,5 @@
 /*
- * drv_usb_cdc.c — USB CDC-ACM VFS device (/dev/ttyUSB0)
+ * drv_usb_cdc.c — USB CDC-ACM VFS device (/dev/ttyGS0)
  *
  * TX path: mutex-serialized write_queue + single non-blocking flush.
  *
@@ -114,7 +114,7 @@ void drv_usb_cdc_line_coding_cb(int itf, cdcacm_event_t *event)
 }
 
 /* -------------------------------------------------------------------------
- * duneos_dev_driver_t callbacks — routes through devfs (/dev/ttyUSB0)
+ * duneos_dev_driver_t callbacks — routes through devfs (/dev/ttyGS0)
  * ---------------------------------------------------------------------- */
 
 static int cdc_open(duneos_devfd_t *fd, int flags)
@@ -229,7 +229,7 @@ void drv_usb_cdc_preinit(void)
 void drv_usb_cdc_register(void)
 {
     static const duneos_dev_driver_t drv = {
-        .name  = "ttyUSB0",
+        .name  = "ttyGS0",
         .init  = NULL,
         .open  = cdc_open,
         .close = cdc_close,

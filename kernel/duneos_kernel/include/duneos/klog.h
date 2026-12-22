@@ -4,12 +4,12 @@
  * Kernel-internal logging API.
  *
  * All kernel subsystems use klog_* instead of ESP_LOGx so that:
- *   1. Messages are captured in the in-RAM ring buffer, readable via /dev/klog
+ *   1. Messages are captured in the in-RAM ring buffer, readable via /dev/kmsg
  *   2. The UART is kept clean for the shell (no interleaved log spam)
  *   3. Production builds can silence the kernel entirely with DUNEOS_KERNEL_SILENT
  *
  * Only errors (klog_e) are forwarded to ESP_LOGx — I/W/D stay in the ring
- * buffer only, readable via /dev/klog (cat /dev/klog in the shell).
+ * buffer only, readable via /dev/kmsg (the `klog` command in the shell).
  *
  * To silence: add CONFIG_DUNEOS_KERNEL_SILENT=y to sdkconfig.defaults.
  */
@@ -38,7 +38,7 @@ void klog_write(char level, const char *tag, const char *fmt, ...)
 #endif /* CONFIG_DUNEOS_KERNEL_SILENT */
 
 /*
- * Ring buffer access — used internally by vfs_dev.c to serve /dev/klog.
+ * Ring buffer access — used internally by drv_klog.c to serve /dev/kmsg.
  * Not part of the kernel ABI exposed to apps.
  *
  * klog_ring_read: copy up to max_len bytes starting at *abs_pos into buf.
@@ -57,7 +57,7 @@ size_t klog_ring_oldest(void);
 void klog_capture_rom_output(void);
 
 /*
- * /dev/klog write, with Linux /dev/kmsg semantics (ADR 019): one write() is one
+ * /dev/kmsg write, with Linux /dev/kmsg semantics (ADR 019): one write() is one
  * record. A leading "<N>" (syslog level 0..7) picks the level, default info; the
  * record is one line, truncated to KLOG_REC_TEXT_MAX. Pure, in klog_ring.c.
  *

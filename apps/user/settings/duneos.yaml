@@ -2,7 +2,7 @@ name: settings
 version: "0.5.0"
 required_abi_version: 1
 icon: settings
-permissions: 869          # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB
+permissions: 997          # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB | BATTERY
 # heap_size keeps the app in spawned mode: its own task, and BSS inside its own
 # slot's bounds. FS_WRITE is for the theme, wallpaper, brightness and input prefs (SETTINGS-02/04/07/08) and for the SD card
 # panel's eject, remount and format (/dev/sdctl, SETTINGS-05).

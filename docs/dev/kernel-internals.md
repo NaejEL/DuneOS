@@ -27,7 +27,7 @@ Files under `kernel/duneos_kernel/src/` unless noted.
 | `vfs_dev.c` | The native devfs backend at `/dev`: routes each call to the registered `duneos_dev_driver_t`, owns the devfd table and the readiness notify that wakes `select()`/`poll()` waiters. |
 | `vfs_poll.c` | The exported `poll()`: a translation of the `pollfd` array onto `select()`, with the stop point of `select()` around the wait. The translation is pure (`duneos_poll_run`) and host-tested. |
 | `vfs_tmp.c` | RAM-backed tmpfs at `/tmp`. Flat namespace, chunked heap-backed files (`duneos/tmpfs_store.h`), one mutex. |
-| `klog.c` | Ring logger behind `/dev/klog` (7680 B in RTC SLOW memory on the ESP32-S3, 16 KiB in DRAM elsewhere), plus the `esp_rom_printf` capture hook. `klog_ring.c` is its pure core. |
+| `klog.c` | Ring logger behind `/dev/kmsg` (7680 B in RTC SLOW memory on the ESP32-S3, 16 KiB in DRAM elsewhere), plus the `esp_rom_printf` capture hook. `klog_ring.c` is its pure core. |
 | `symbols.c` | The name-keyed export table (`duneos_symbol_t[]`) the loader resolves app imports against. One of the two ABI surfaces. |
 | `api.c` | The typed `duneos_api_t` dispatch table handed to libdune apps. The other ABI surface. |
 | `duneos_loader/src/loader.c` | Full ET_REL loader: parse, relocate, resolve against `symbols.c`, run (spawned or captured). Registers its ops with the supervisor at init. |
@@ -71,7 +71,7 @@ Two points worth knowing before you reorder anything:
 - **`klog_capture_rom_output()` is first on purpose.** Panic, assert and abort
   details go out through `esp_rom_printf` to UART0, which has no header on the
   CardPuter. The hook routes that channel into the klog ring so the output is
-  readable post-mortem via `cat /dev/klog`. Capture it before anything can fault.
+  readable post-mortem via `klog`. Capture it before anything can fault.
 - **The deepest point of the boot is the init launch**, because
   `duneos_supervisor_launch()` runs a full `duneos_loader_load()` on the
   `main_task` stack. `publish_boot_stack_mark()` is taken right after it
@@ -370,10 +370,17 @@ still shows the lines from before. The QEMU GDB report reads
 Writes always succeed (overwrite
 oldest on wrap) under a `portMUX` spinlock, so `klog_write()` is callable from
 any task context. Readers track an absolute position and are clamped to the
-oldest available byte if they fall behind; `/dev/klog` in `vfs_dev.c` exposes the
-ring so a shell can `cat` it without touching app stdout.
+oldest available byte if they fall behind; `/dev/kmsg` (`drv_klog.c`) exposes the
+ring so a shell can read it without touching app stdout. A `read()` returns one Linux
+record, `pri,seq,ts_us,-;text`, followed by ` TAG=<tag>` on a second line of the
+same record when the line had a tag. `pri` is the syslog severity (error 3, warning 4,
+info 6, debug 7), `seq` counts the ring's lines, and `ts_us` is always 0 because the
+ring keeps no time. A buffer smaller than the record gets `EINVAL`; a reader that has
+caught up gets 0 (end of file) instead of blocking, so `cat /dev/kmsg` ends.
+`lseek(0, SEEK_SET)` and `SEEK_DATA` go back to the oldest record, `SEEK_END` to the
+next one to be written. The `klog` command rebuilds the plain `[L][tag] text` lines.
 
-An app can also `write()` to `/dev/klog`, as to Linux's `/dev/kmsg`: each write
+An app can also `write()` to `/dev/kmsg`: each write
 is one record. A leading `<N>` (0..7) sets the level (default info), the record
 is prefixed with the writing app's name, control characters become spaces,
 the text is cut at 160 characters, and a task may write 20 records per second;
@@ -440,16 +447,30 @@ only the backlight changes, and `/dev/gpiochip0` writes to the backlight pin are
 recorded, not applied, while the screen is off. A board without the key compiles
 all of it to no-ops.
 
+## `/sys` and `/proc`
+
+`src/vfs/vfs_attrfs.c` is one small engine, mounted twice by `vfs_pseudo.c`: `/sys`
+(`vfs_sysfs.c`: `class/power_supply/battery` and `class/backlight/backlight0`) and `/proc`
+(`vfs_procfs.c`: `meminfo`, `mounts`, `net/route` and `<pid>/status`, the pid being the supervisor slot
+index plus one). A node is a row of a const table in flash; its provider renders one text line when the
+file is read, so nothing is stored per node, and each instance holds 6 open handles. A driver adds an
+attribute by registering an ops table (`duneos_sysfs_power_supply_register`,
+`duneos_sysfs_backlight_register`), never a `/dev` node. The permission rows are in `fs_perm.c`
+(`sys_node_perm`, `proc_node_perm`); a path with no row is refused
+([ADR 084](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/084-sysfs-and-proc-attribute-tree.md)).
+
 ## Backlight
 
-`src/drivers/backlight/drv_backlight.c` registers `/dev/backlight0` (priority 2, before
-`fb0`; priority 8, after it, on a MIPI-DSI panel, which must be scanning before the light comes on) on any board with `display.bl_pin >= 0`
-([ADR 056](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/056-backlight-brightness.md)).
-`BACKLIGHT_GET_INFO`, `BACKLIGHT_GET` and `BACKLIGHT_SET` (`<duneos/backlight_ioctl.h>`) speak a
-percent, 0-100; the node needs FB. The driver is the only code that configures or writes the BL pin:
+`src/drivers/backlight/drv_backlight.c` registers its ops with the `/sys` tree as
+`class/backlight/backlight0` (priority 2, before `fb0`; priority 8, after it, on a MIPI-DSI panel,
+which must be scanning before the light comes on) on any board with `display.bl_pin >= 0`
+([ADR 056](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/056-backlight-brightness.md),
+[ADR 084](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/084-sysfs-and-proc-attribute-tree.md)).
+`brightness` and `actual_brightness` speak a percent, 0-100 (`max_brightness` is 1 on an on/off
+panel); the files need FB. The driver is the only code that configures or writes the BL pin:
 `st7789_hw` asks for light, `screen_power` and the fb sleep path call `backlight_screen_off/on`, and
-`drv_gpio.c` hands it every `GPIOCHIP_SET_DIR` and `GPIOCHIP_SET_VALUE` on that pin (1 = lit at the
-current level, 0 = dark), so `libst7789`'s `SET_DIR` cannot detach LEDC. It applies the level only while
+`drv_gpio.c` hands it every direction change and value write a GPIO line request makes on that pin (1 = lit at the
+current level, 0 = dark), so `libst7789`'s request cannot detach LEDC. It applies the level only while
 the panel is lit and the screen is on, so wake restores the level. The mode comes from
 `display.backlight` (`pwm` through `hal_pwm`, `pulse`, `switch`); `backlight_level.c` is the pure,
 host-tested mapping. Userspace helper: `sdk/display/backlight.c`, see

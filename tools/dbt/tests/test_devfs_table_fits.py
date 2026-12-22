@@ -2,7 +2,7 @@
 
 `duneos_dev_register()` fails when the table is full, and the manually wired
 USB nodes register after the whole self-registering registry, so an overflow
-silently removes /dev/ttyUSB0 (and with it usb_shell) on a TinyUSB board: the
+silently removes /dev/ttyGS0 (and with it usb_shell) on a TinyUSB board: the
 T-Embed lost its shell that way when /dev/lirc1 became the 17th of 16. Every
 `duneos_dev_register()` call site in the kernel is counted as one node (the
 worst case: every driver enabled), plus the nodes a board repeats per instance,

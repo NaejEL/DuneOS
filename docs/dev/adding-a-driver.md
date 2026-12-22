@@ -182,6 +182,15 @@ select notify for `poll()`); `drv_gpio.c` and `drv_ir.c` follow the same shape.
     (`EINVAL`, until S3). A task asked to stop leaves `poll()` at the same safe
     point as `select()`.
 
+## A driver that hands out a second fd
+
+An ioctl that returns a new fd (Linux's GPIO line request, an `eventfd`-style handle) calls
+`duneos_dev_anon_open(&drv, oflags, &priv, len)`. The driver `drv` is a plain
+`duneos_dev_driver_t` that is never registered, so it has no `/dev` name and takes no slot of
+the driver table; up to 16 bytes of `priv` become the fd's private state, and `drv->close`
+runs when the last fd closes. The call returns the fd, or `-errno` when the tables are full.
+`drivers/gpio/gpio_v2.c` is the reference user.
+
 ## Why a GCC constructor and not an ELF section?
 
 The choice is documented in `driver_init.h`: constructors are pure standard

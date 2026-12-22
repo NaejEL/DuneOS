@@ -3,8 +3,8 @@
  *
  * Messages are formatted as "[L][tag] message\n" and written into a circular
  * buffer (RTC SLOW memory on the ESP32 and ESP32-S3, DRAM elsewhere). The buffer is
- * exposed read-only via /dev/klog so that a shell can dump it with
- * `cat /dev/klog` without polluting app stdout.
+ * exposed through /dev/kmsg so that a shell can dump it with
+ * `klog` without polluting app stdout.
  *
  * In non-silent builds each message is also forwarded to ESP_LOGx so the
  * USB/UART console shows live output during development.
@@ -131,7 +131,7 @@ void klog_write(char level, const char *tag, const char *fmt, ...)
     if (level == 'E') ESP_LOGE(tag, "%s", line + prefix_len);
 }
 
-/* ----- ring read API (used by /dev/klog in vfs_dev.c) -------------------- */
+/* ----- ring read API (used by /dev/kmsg in drv_klog.c) -------------------- */
 
 size_t klog_ring_write_pos(void)
 {

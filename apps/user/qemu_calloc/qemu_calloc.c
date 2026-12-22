@@ -22,7 +22,7 @@
  * hammering the pool at once leave it at its baseline (`heap_used` from
  * duneos_supervisor_list_mem(), the figure `ps` prints).
  *
- * Like qemu_smoke, this app drains /dev/klog to its stdout: klog.c forwards
+ * Like qemu_smoke, this app drains /dev/kmsg to its stdout: klog.c forwards
  * only level 'E' to ESP_LOG, so the boot lines the bench asserts on reach the
  * emulated UART no other way. Its own verdict goes to /dev/uart0 as well as
  * stdout, so it survives a supervisor-launched app's fd 1 pointing elsewhere.
@@ -390,11 +390,12 @@ void app_main(void)
     emit_uart(MARKER_ENTERED);
     emit(BANNER_BEGIN);
 
-    int fd = open("/dev/klog", O_RDONLY);
+    int fd = open("/dev/kmsg", O_RDONLY);
     if (fd >= 0) {
         /* Stack buffer on purpose: a static one lives in the app heap pool,
-         * outside the slot bounds api_read validates against. */
-        char    buf[256];
+         * outside the slot bounds api_read validates against. One record per
+         * read(), refused when it does not fit. */
+        char    buf[512];
         ssize_t n;
         while ((n = read(fd, buf, sizeof(buf))) > 0)
             write(STDOUT_FILENO, buf, (size_t)n);

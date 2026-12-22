@@ -1,14 +1,10 @@
-#include "duneos/dev_driver.h"
 #include "duneos/driver_init.h"
-#include "duneos/battery_ioctl.h"
 #include "duneos/klog.h"
 #include "duneos/hal_adc.h"
 #include "duneos/hal_gpio.h"
 #include "board_config.h"
 #include "battery_math.h"
-
-#include <errno.h>
-#include <string.h>
+#include "../../vfs/vfs_sysfs.h"
 
 static const char *TAG = "duneos/drv_battery_adc";
 
@@ -34,45 +30,32 @@ static int battery_init(void)
     return 0;
 }
 
-static int battery_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
+static int battery_get(duneos_power_supply_t *ps)
 {
-    (void)fd;
-    if (cmd != BATTERY_GET_INFO) { errno = ENOTTY; return -1; }
-
-    battery_info_t *info = arg;
-    memset(info, 0, sizeof(*info));
-
     int pin_mv = 0;
     int rc = duneos_hal_adc_read_mv(s_adc, &pin_mv);
-    if (rc < 0) {
-        errno = -rc;
-        return -1;
-    }
+    if (rc < 0) return rc;
 
-    info->voltage_mv = battery_cell_mv((uint32_t)pin_mv, DUNEOS_BATTERY_VDIV_FACTOR);
-    info->percent = battery_percent(info->voltage_mv, DUNEOS_BATTERY_EMPTY_MV,
-                                    DUNEOS_BATTERY_FULL_MV);
+    uint16_t mv = battery_cell_mv((uint32_t)pin_mv, DUNEOS_BATTERY_VDIV_FACTOR);
+    ps->present    = 1;
+    ps->voltage_uv = (uint32_t)mv * 1000u;
+    ps->capacity   = battery_percent(mv, DUNEOS_BATTERY_EMPTY_MV, DUNEOS_BATTERY_FULL_MV);
 
 #if DUNEOS_BATTERY_CHRG_GPIO >= 0
     /* CHRG output of TP4057: low = charging, high/float = not charging */
-    info->status = duneos_hal_gpio_get_level(DUNEOS_BATTERY_CHRG_GPIO)
-                   ? BATTERY_DISCHARGING : BATTERY_CHARGING;
+    ps->status = duneos_hal_gpio_get_level(DUNEOS_BATTERY_CHRG_GPIO)
+                 ? DUNEOS_PS_DISCHARGING : DUNEOS_PS_CHARGING;
 #else
-    info->status = BATTERY_DISCHARGING;
+    ps->status = DUNEOS_PS_DISCHARGING;
 #endif
-
     return 0;
 }
 
-static const duneos_dev_driver_t s_drv_battery_adc = {
-    .name  = "battery0",
-    .init  = battery_init,
-    .ioctl = battery_ioctl,
-};
+static const duneos_power_supply_ops_t s_ops = { .get = battery_get };
 
 void drv_battery_adc_simple_register(void)
 {
-    duneos_dev_register(&s_drv_battery_adc);
+    if (battery_init() == 0) duneos_sysfs_power_supply_register(&s_ops);
 }
 
 DUNEOS_DRIVER_REGISTER(5, drv_battery_adc_simple_register);

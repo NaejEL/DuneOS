@@ -1,7 +1,7 @@
 #pragma once
 
 /*
- * DuneOS terminal interface for /dev/uart* and /dev/ttyUSB0, copied from Linux
+ * DuneOS terminal interface for /dev/uart* and /dev/ttyGS0, copied from Linux
  * (ADR 019): struct termios, the c_iflag/c_oflag/c_cflag/c_lflag bits, the
  * speed codes and the TCGETS family of ioctls, all with Linux's values.
  *
@@ -33,7 +33,7 @@
  *   - A set value lives until reboot. The board's default_baud is the boot
  *     value. Where a port is also the ESP-IDF console (the T-Embed's
  *     /dev/uart0), changing its rate moves the console text with it.
- *   - /dev/ttyUSB0 is a USB CDC port: its termios is accepted and reported
+ *   - /dev/ttyGS0 is a USB CDC port: its termios is accepted and reported
  *     back, with no effect on the wire.
  *   - tcsendbreak, tcflow, isatty and job control do not exist.
  */

@@ -76,7 +76,7 @@ def test_the_buffer_leaves_room_to_type_past_the_largest_file():
 def test_the_manifest_names_the_app_and_its_authority():
     m = _manifest()
     assert m["name"] == "edit"
-    assert m["permissions"] == 869
+    assert m["permissions"] == 997
     assert m["launchable"] is False
     assert "display" in m["capabilities"]
     assert "requires" not in m

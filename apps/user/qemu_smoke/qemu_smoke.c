@@ -3,7 +3,7 @@
  *
  * The kernel's klog_i/klog_w lines never reach the console: klog.c forwards
  * only level 'E' to ESP_LOG, everything else stays in the ring buffer. The
- * emulator can only observe UART, so this app drains /dev/klog to its stdout —
+ * emulator can only observe UART, so this app drains /dev/kmsg to its stdout —
  * that is what makes the boot sequence (mount, scan, load) assertable from
  * outside — and then prints its own marker so a green run also proves the
  * loaded code actually executed. The marker claims exactly that and no more.
@@ -47,11 +47,12 @@ void app_main(void)
     emit_entry_marker();
     emit(BANNER_BEGIN);
 
-    int fd = open("/dev/klog", O_RDONLY);
+    int fd = open("/dev/kmsg", O_RDONLY);
     if (fd >= 0) {
         /* Stack buffer on purpose: a static one lives in the app heap pool,
-         * outside the slot bounds api_read validates against. */
-        char    buf[256];
+         * outside the slot bounds api_read validates against. One record per
+         * read(), refused when it does not fit. */
+        char    buf[512];
         ssize_t n;
         while ((n = read(fd, buf, sizeof(buf))) > 0) {
             write(STDOUT_FILENO, buf, (size_t)n);

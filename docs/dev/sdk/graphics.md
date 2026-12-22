@@ -401,8 +401,9 @@ void app_main(void)
 
 ## Backlight brightness
 
-`/dev/backlight0` (FB permission) takes a percent, 0-100; `$SDK/display/backlight.c` and
-`<duneos/backlight.h>` wrap it. `backlight_open()` returns the fd (or `-errno`),
+`/sys/class/backlight/backlight0/` (FB permission, plus FS_WRITE to set) holds `brightness`,
+`max_brightness` (100 on a dimmable panel, 1 on an on/off one) and `actual_brightness`, as on Linux;
+`$SDK/display/backlight.c` and `<duneos/backlight.h>` wrap them as a percent, 0-100. `backlight_open()` returns the fd (or `-errno`),
 `backlight_dimmable(fd)` is 1 only when the board can dim, `backlight_get()` and `backlight_set()` read
 and set the level, and `backlight_apply_saved()` applies the `brightness` pref (a decimal 10-100, see
 [ADR 054](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/054-persisted-system-preferences.md)) and

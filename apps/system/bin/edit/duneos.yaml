@@ -1,7 +1,7 @@
 name: edit
 version: "0.1.0"
 required_abi_version: 1
-permissions: 869          # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB
+permissions: 997          # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB | BATTERY
 # The pool is the gap buffer (EDIT_BUF_CAP, 16 KiB) plus 4 KiB for the allocator's
 # headers, the gfx and ui contexts and the file read; tools/dbt/tests/test_edit_ram_ceiling.py
 # pins it to that sum. The same value on every board: one .dap, one limit.

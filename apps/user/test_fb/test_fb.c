@@ -1,5 +1,5 @@
 /*
- * test_fb: the headless self-check of /dev/fb0 and /dev/backlight0 on the Guition
+ * test_fb: the headless self-check of /dev/fb0 and the backlight attributes on the Guition
  * JC4880P443C (a MIPI-DSI panel; the expected size is the board's own, from board.yaml).
  *
  * It checks the ioctl contract, draws a pattern a person can judge (red, green and
@@ -10,10 +10,10 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <time.h>
 #include <unistd.h>
 
-#include "duneos/backlight_ioctl.h"
 #include "duneos/board.h"
 #include "duneos/fb_ioctl.h"
 
@@ -141,32 +141,58 @@ static void check_framebuffer(int fb)
     check(ioctl(fb, FB_FLUSH, 0) == 0, "FB_FLUSH presents it");
 }
 
+static int read_level(int fd, const char *attr, uint32_t *out)
+{
+    char path[64];
+    snprintf(path, sizeof path, "/sys/class/backlight/backlight0/%s", attr);
+    int f = open(path, O_RDONLY);
+    if (f < 0)
+        return -1;
+    char buf[16];
+    ssize_t n = read(f, buf, sizeof buf - 1);
+    close(f);
+    (void)fd;
+    if (n <= 0)
+        return -1;
+    buf[n] = '\0';
+    uint32_t v = 0;
+    for (const char *p = buf; *p >= '0' && *p <= '9'; p++)
+        v = v * 10u + (uint32_t)(*p - '0');
+    *out = v;
+    return 0;
+}
+
+static int write_level(int fd, uint32_t v)
+{
+    char buf[16];
+    int  n = snprintf(buf, sizeof buf, "%u\n", (unsigned)v);
+    return write(fd, buf, (size_t)n) == n ? 0 : -1;
+}
+
 static void check_backlight(void)
 {
-    int bl = open("/dev/backlight0", O_RDWR);
-    check(bl >= 0, "open /dev/backlight0");
+    int bl = open("/sys/class/backlight/backlight0/brightness", O_RDWR);
+    check(bl >= 0, "open the brightness attribute");
     if (bl < 0)
         return;
 
-    backlight_info_t info;
-    check(ioctl(bl, BACKLIGHT_GET_INFO, &info) == 0, "BACKLIGHT_GET_INFO");
-    dprintf(STDOUT_FILENO, "  BACKLIGHT_GET_INFO: dimmable %u hw_steps %u\n", (unsigned)info.dimmable,
-            (unsigned)info.hw_steps);
-    check(info.dimmable == 1, "the backlight dims");
+    uint32_t max = 0;
+    check(read_level(bl, "max_brightness", &max) == 0, "read max_brightness");
+    dprintf(STDOUT_FILENO, "  max_brightness %u\n", (unsigned)max);
+    check(max == 100, "the backlight dims in percent");
 
     static const uint32_t levels[] = { 0, 50, 100 };
     for (unsigned i = 0; i < sizeof levels / sizeof levels[0]; i++) {
         uint32_t set = levels[i], got = 0xFFFFFFFFu;
-        int ok = ioctl(bl, BACKLIGHT_SET, &set) == 0 && ioctl(bl, BACKLIGHT_GET, &got) == 0
+        int ok = write_level(bl, set) == 0 && read_level(bl, "actual_brightness", &got) == 0
                  && got == set;
-        dprintf(STDOUT_FILENO, "  BACKLIGHT_SET %u reads back %u\n", (unsigned)set, (unsigned)got);
-        check(ok, "BACKLIGHT_SET reads back");
+        dprintf(STDOUT_FILENO, "  brightness %u reads back %u\n", (unsigned)set, (unsigned)got);
+        check(ok, "brightness reads back");
         usleep(300000);
     }
 
-    uint32_t over = 101;
     errno = 0;
-    check(ioctl(bl, BACKLIGHT_SET, &over) != 0 && errno == EINVAL, "BACKLIGHT_SET 101 is EINVAL");
+    check(write_level(bl, 101) != 0 && errno == EINVAL, "brightness 101 is EINVAL");
     close(bl);
 }
 

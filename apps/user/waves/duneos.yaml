@@ -3,7 +3,7 @@ version: "0.1.0"
 required_abi_version: 1
 icon: waves
 opens: [".vcd"]           # ADR 026 — VCD chronogram viewer
-permissions: 805         # GPIO | SPI | FS_READ | INPUT | FB
+permissions: 933         # GPIO | SPI | FS_READ | INPUT | FB | BATTERY
 heap_size: 8192
 capabilities:
   - display

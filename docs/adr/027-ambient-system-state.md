@@ -111,6 +111,10 @@ associations ([[ADR-015]], [[ADR-023]], [[ADR-026]]).
 - **IPC (mailbox) push to subscribers.** Couples producers to consumers and needs
   every reader to run a task with a mailbox. Files decouple them entirely.
 
+## Addendum (2026-12-22)
+
+The battery is no longer an ambient blob: `/tmp/battery` and `AMBIENT_BATTERY_PATH` are removed, and the status bar and every reader take it from `/sys/class/power_supply/battery/` ([ADR 084](084-sysfs-and-proc-attribute-tree.md)). The Wi-Fi and keyboard blobs stay.
+
 ## Cross-references
 
 - [[ADR-005]] — path conventions (`/tmp` tmpfs vs `/etc` config split).

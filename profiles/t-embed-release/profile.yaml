@@ -34,6 +34,9 @@ apps_flash:
 - reboot
 - usbmode
 - sd
+- mount
+- umount
+- mkfs.vfat
 - input
 - klog
 - gpio

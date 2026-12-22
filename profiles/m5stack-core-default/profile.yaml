@@ -17,6 +17,9 @@ apps_flash:
   - start
   - services
   - sd
+  - mount
+  - umount
+  - mkfs.vfat
   - mkdir
   - rm
   - gpio

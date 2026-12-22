@@ -106,8 +106,8 @@ the loader's scan for defined symbols skips those.
 The current version is defined at the top of `abi.h`:
 
 ```c
-#define DUNEOS_ABI_VERSION      16
-#define DUNEOS_VERSION_STRING   "0.16.0"
+#define DUNEOS_ABI_VERSION      17
+#define DUNEOS_VERSION_STRING   "0.17.0"
 ```
 
 The release version follows the ABI: the **minor** number of
@@ -223,6 +223,14 @@ The history recorded in `abi.h` shows what each bump meant:
   sits in the plain ESP32's IRAM-only memory, zero on every other chip. `free`
   prints the two parts of the pool separately from it. `duneos_meminfo_t` keeps
   its layout. Additive: an app that declares v15 or lower still loads.
+- **v17** — the device interfaces follow Linux, and the old ones are removed
+  with no alias: the GPIO chip ioctls give way to the GPIO v2 uAPI (a line
+  request is a file descriptor), `/dev/battery0` and `/dev/backlight0` to the
+  attribute files `/sys/class/power_supply/battery/` and
+  `/sys/class/backlight/backlight0/`, `/dev/klog` to `/dev/kmsg`,
+  `/dev/ttyUSB0` to `/dev/ttyGS0`, and the default-route ioctl to
+  `/proc/net/route`. An app that used one is rebuilt against the new headers; it
+  also declares the `BATTERY` permission to read the battery files.
 
 ## ioctls on existing nodes
 

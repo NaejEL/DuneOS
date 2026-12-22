@@ -118,7 +118,7 @@ static void scan_dir(void)
         int n = duneos_vfs_list_mounts(mounts, 8);
         for (int i = 0; i < n; i++) {
             if (strcmp(mounts[i], "/") == 0 || mounts[i][0] != '/') continue;
-            if (strchr(mounts[i] + 1, '/') != NULL) continue;   /* skip nested (/dev/ttyUSB0) */
+            if (strchr(mounts[i] + 1, '/') != NULL) continue;   /* skip nested (/dev/ttyGS0) */
             add_entry(mounts[i] + 1, 1);
         }
     }

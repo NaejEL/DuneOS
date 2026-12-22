@@ -456,6 +456,13 @@ test_svc_policy: test_svc_policy.c $(KSRC)/supervisor_policy.c \
 test_klog_ring: test_klog_ring.c $(KSRC)/klog_ring.c $(KINC)/duneos/klog_ring.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_klog_ring.c $(KSRC)/klog_ring.c -o $@
 
+# LINUX-04: /dev/kmsg records, from the shipped drv_klog.c over the shipped klog_ring.c.
+TESTS += test_kmsg
+
+test_kmsg: test_kmsg.c $(KSRC)/drivers/drv_klog.c $(KSRC)/klog_ring.c $(KINC)/duneos/klog.h \
+           $(KINC)/duneos/dev_driver.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_kmsg.c $(KSRC)/klog_ring.c -o $@
+
 # OSAL-04: /dev/raw80211 from the shipped source against a fake hal_wifi.
 test_raw80211: test_raw80211.c $(KSRC)/drivers/net/drv_raw80211.c \
                $(KINC)/duneos/hal_wifi.h $(KINC)/duneos/dev_driver.h \
@@ -1348,9 +1355,12 @@ test_sd_admin: test_sd_admin.c $(KSRC)/sd_admin.c $(KINC)/duneos/sd_admin.h \
 # SDTOOL-01: the `sd` bin's pure half (arguments, messages, rendering), from the
 # SHIPPED source. -Werror here keeps sd_cli.c free of libdune and any fd.
 SD_BIN_DIR := $(ROOT)/apps/system/bin/sd
+# LINUX-04: the Linux-shaped mount, umount and mkfs.vfat over the same pure unit.
+SDFS_BIN_DIR := $(ROOT)/apps/system/bin/mount
 test_sd_cli: test_sd_cli.c $(SD_BIN_DIR)/sd_cli.c $(SD_BIN_DIR)/sd_cli.h \
+             $(SDFS_BIN_DIR)/sdfs_cli.c $(SDFS_BIN_DIR)/sdfs_cli.h \
              $(KINC)/duneos/sd_ioctl.h tassert.h
-	$(CC) $(CFLAGS) -I$(SD_BIN_DIR) -I$(KINC) test_sd_cli.c $(SD_BIN_DIR)/sd_cli.c -o $@
+	$(CC) $(CFLAGS) -I$(SD_BIN_DIR) -I$(SDFS_BIN_DIR) -I$(KINC) test_sd_cli.c $(SD_BIN_DIR)/sd_cli.c $(SDFS_BIN_DIR)/sdfs_cli.c -o $@
 
 # The `i2c` bin's pure half (number and argument parsing), from the SHIPPED source.
 I2C_BIN_DIR := $(ROOT)/apps/system/bin/i2c
@@ -1412,7 +1422,7 @@ test_backlight_level: test_backlight_level.c $(BACKLIGHT_DIR)/backlight_level.c 
 test_backlight_dsi_order: test_backlight_dsi_order.c $(BACKLIGHT_DIR)/drv_backlight.c \
                           $(BACKLIGHT_DIR)/backlight_level.c $(OSAL_NOMEM_OBJ) tassert.h
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -Istubs_backlight -I$(KINC) \
-	    -I$(BACKLIGHT_DIR) test_backlight_dsi_order.c $(BACKLIGHT_DIR)/drv_backlight.c \
+	    -I$(BACKLIGHT_DIR) -I$(KSRC)/vfs test_backlight_dsi_order.c $(BACKLIGHT_DIR)/drv_backlight.c \
 	    $(BACKLIGHT_DIR)/backlight_level.c $(OSAL_NOMEM_OBJ) -o $@
 
 test_backlight_pref: test_backlight_pref.c $(ROOT)/sdk/display/backlight.c \
@@ -1779,3 +1789,39 @@ test_drive_remote: test_drive_remote.c $(ROOT)/sdk/net/drive_remote.c \
 # BALA-02: httpc.c's pure half; the socket glue is compiled out.
 test_httpc: test_httpc.c $(ROOT)/sdk/net/httpc.c $(ROOT)/sdk/net/include/duneos/httpc.h tassert.h
 	$(CC) $(CFLAGS) -DHTTPC_PURE_ONLY -I$(ROOT)/sdk/net/include test_httpc.c $(ROOT)/sdk/net/httpc.c -o $@
+
+# GPIO v2 chardev: Linux's uAPI numbers and layouts, and the line-request engine
+# over a fake chip through the shipped devfs and the native dispatch.
+TESTS += test_gpio_v2_abi test_gpio_v2
+
+test_gpio_v2_abi: test_gpio_v2_abi.c $(KINC)/duneos/gpio_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_gpio_v2_abi.c -o $@
+
+test_gpio_v2: test_gpio_v2.c $(KSRC)/drivers/gpio/gpio_v2.c $(KSRC)/drivers/gpio/gpio_v2.h \
+              $(KINC)/duneos/gpio_ioctl.h $(KSRC)/vfs_dev.c $(VFS_DIR)/vfs_dispatch.c $(VFS_DIR)/vfs_mount.c \
+              $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c $(OSAL_SRC) $(OSAL_HDR) $(VFS_HDR) \
+              stubs/dirent.h stubs/duneos/vfs.h $(KINC)/duneos/dev_driver.h tassert.h
+	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) test_gpio_v2.c $(KSRC)/drivers/gpio/gpio_v2.c \
+	    $(VFS_DIR)/vfs_dispatch.c $(VFS_DIR)/vfs_mount.c $(VFS_DIR)/vfs_fdtable.c \
+	    $(VFS_DIR)/vfs_wait.c $(OSAL_SRC) -o $@
+
+# LINUX-04: /sys and /proc. The attribute engine, the power_supply and backlight tree, and the
+# text of the process, memory, mount and route files, from the shipped sources.
+TESTS += test_sysattr test_procfs test_proc_net_route
+
+ATTRFS_SRC := $(VFS_DIR)/vfs_attrfs.c $(VFS_DIR)/vfs_attrfs.h $(OSAL_SRC) $(OSAL_HDR) \
+              $(KINC)/duneos/vfs_backend.h tassert.h
+
+test_sysattr: test_sysattr.c $(VFS_DIR)/vfs_sysfs.c $(VFS_DIR)/vfs_sysfs.h $(ATTRFS_SRC)
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -I$(KINC) -I$(VFS_DIR) test_sysattr.c $(VFS_DIR)/vfs_sysfs.c \
+	    $(VFS_DIR)/vfs_attrfs.c $(OSAL_SRC) -o $@
+
+test_procfs: test_procfs.c $(VFS_DIR)/vfs_procfmt.c $(VFS_DIR)/vfs_procfmt.h $(ATTRFS_SRC)
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -I$(KINC) -I$(VFS_DIR) test_procfs.c $(VFS_DIR)/vfs_procfmt.c \
+	    $(VFS_DIR)/vfs_attrfs.c $(OSAL_SRC) -o $@
+
+test_proc_net_route: test_proc_net_route.c $(VFS_DIR)/vfs_procfmt.c $(VFS_DIR)/vfs_procfmt.h \
+                     $(ROOT)/apps/system/bin/ifconfig/ifconfig_fmt.c \
+                     $(ROOT)/apps/system/bin/ifconfig/ifconfig_fmt.h tassert.h
+	$(CC) $(CFLAGS) -I$(VFS_DIR) -I$(ROOT)/apps/system/bin/ifconfig test_proc_net_route.c \
+	    $(VFS_DIR)/vfs_procfmt.c $(ROOT)/apps/system/bin/ifconfig/ifconfig_fmt.c -o $@

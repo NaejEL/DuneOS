@@ -52,22 +52,28 @@ void app_main(void)
     int input_fd = open(DUNEOS_INPUT_DEV, O_RDWR);
     if (input_fd < 0) { close(gpio_fd); duneos_exit(3); }
 
+    uint32_t offsets[DUNEOS_BTN_GPIO_COUNT];
+    uint64_t flags[DUNEOS_BTN_GPIO_COUNT];
     for (int i = 0; i < DUNEOS_BTN_GPIO_COUNT; i++) {
-        gpio_req_t r = { .line = (uint8_t)s_pins[i], .dir  = GPIO_DIR_INPUT };
-        ioctl(gpio_fd, GPIOCHIP_SET_DIR, &r);
+        offsets[i] = (uint32_t)s_pins[i];
+        flags[i]   = GPIO_V2_LINE_FLAG_INPUT;
 #ifdef DUNEOS_BTN_GPIO_PULLUP
         if (!s_pullup[i]) continue;
 #endif
-        r.pull = GPIO_PULL_UP;
-        ioctl(gpio_fd, GPIOCHIP_SET_PULL, &r);
+        flags[i] |= GPIO_V2_LINE_FLAG_BIAS_PULL_UP;
     }
+    int line_fd = gpio_v2_request(gpio_fd, offsets, DUNEOS_BTN_GPIO_COUNT, flags, 0, "btn_gpio");
+    if (line_fd < 0) { close(input_fd); close(gpio_fd); duneos_exit(4); }
     memset(s_prev, 0, sizeof(s_prev));
 
     for (;;) {
+        uint64_t levels = ~0ULL;
+        if (gpio_v2_get(line_fd, 0, &levels) < 0) {
+            usleep(SCAN_PERIOD_MS * 1000);
+            continue;
+        }
         for (int i = 0; i < DUNEOS_BTN_GPIO_COUNT; i++) {
-            gpio_req_t r = { .line = (uint8_t)s_pins[i] };
-            if (ioctl(gpio_fd, GPIOCHIP_GET_VALUE, &r) < 0) continue;
-            bool pressed = (r.val == 0);
+            bool pressed = !((levels >> i) & 1u);
             if (pressed == s_prev[i]) continue;
             s_prev[i] = pressed;
             input_event_t ev = {

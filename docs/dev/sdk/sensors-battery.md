@@ -9,7 +9,8 @@ All of this is userspace. A fuel gauge or charger speaks a register-level
 protocol over I2C and has exactly one client at a time, so it belongs on the app
 side of the [driver boundary](../adding-a-driver.md), not in the kernel. (ADC
 voltage-divider batteries are the exception — the ADC unit is a shared
-peripheral, so those stay in the kernel behind `/dev/battery0`.) An app pulls a
+peripheral, so those stay in the kernel, which serves the same
+`/sys/class/power_supply/battery/` files.) An app pulls a
 sensor library in through its manifest's `capabilities` and `sources` lists,
 exactly like the other [SDK libraries](../the-sdk.md#sdk-libraries).
 
@@ -158,70 +159,64 @@ gauge computes state-of-charge against that number and TI's factory default of
     survived. When adding a gauge, verify against a known physical state, not
     just "the read returned something".
 
-## The `/tmp/battery` ambient snapshot
+## The `/sys/class/power_supply/battery/` attributes
 
-Apps do **not** open the I2C bus to read the battery. `battery_daemon`
-(`apps/system/battery_daemon`) owns the gauge, samples it every 2 s, and
-publishes a `battery_info_t` to the tmpfs file `/tmp/battery`. Everyone else
-reads that file.
+Apps do **not** open the I2C bus to read the battery. On a board with a gauge,
+`battery_daemon` (`apps/system/battery_daemon`) owns the chip, samples it every
+2 s and writes the attribute files; on a board with an ADC battery the kernel
+serves the same files itself. Everyone else reads them, as on Linux.
 
 ```mermaid
 flowchart LR
     GAUGE[BQ27220 gauge<br/>I2C] --> DAEMON
     CHARGER[BQ25896 charger<br/>I2C] --> DAEMON
-    DAEMON[battery_daemon<br/>sole I2C client] -->|write battery_info_t| SNAP["/tmp/battery"]
-    SNAP -->|read| BAR[ui_statusbar_top]
-    SNAP -->|read| BIN[bin/battery, …]
+    DAEMON[battery_daemon<br/>sole I2C client] -->|write attributes| SYS["/sys/class/power_supply/battery/"]
+    SYS -->|read| BAR[ui_statusbar_top]
+    SYS -->|read| BIN[bin/battery, …]
 ```
 
-This is [ADR 027](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/027-ambient-system-state.md)
-— *ambient system state* — the `/run` + `/sys` model applied to a small OS:
-producers publish a well-known path, consumers read it, nobody couples to anyone
-else. The reasons apps read the snapshot and not the bus:
+The files are `type`, `status` (`Charging`, `Discharging`, `Full`, `Unknown`),
+`capacity` (percent), `voltage_now` (microvolts) and `present`, each one text
+line ([ADR 084](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/084-sysfs-and-proc-attribute-tree.md)).
+The reasons apps read the files and not the bus:
 
 - **Exactly one I2C client.** Two tasks poking the gauge would race the bus; one
   daemon owns it and everyone else reads a file.
-- **No locking, no torn reads.** The payload is a small fixed binary struct, and
-  a single `write()` of that size is effectively atomic on tmpfs. A reader does
+- **No locking, no torn reads.** An attribute is one short line; a reader does
   one `open`/`read`/`close` and never needs a mutex.
-- **Missing file = feature off.** A reader that cannot open the path renders the
-  slot as absent — no battery glyph on a board with no gauge.
+- **`present` is 0 until the daemon has written.** A reader renders the slot as
+  absent: no battery glyph on a board with no battery.
 - **No extra always-on daemon for the bar.** The status bar is a *library*
   (`ui_statusbar_top` in `libui`) linked only by apps that want it, which
   matters on the no-PSRAM CardPuter's RAM budget.
 
-`/tmp/battery` predates the ADR and is **grandfathered** at that path rather than
-`/tmp/state/battery`, so as not to break existing readers; newer ambient signals
-(`ambient_wifi_t`, `ambient_kbd_t`) live under `/tmp/state/`. All of them share
-one header, `<duneos/ambient.h>`, so a producer and a consumer can never
-disagree on layout.
+The Wi-Fi and keyboard signals (`ambient_wifi_t`, `ambient_kbd_t`) stay
+ambient files under `/tmp/state/`
+([ADR 027](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/027-ambient-system-state.md));
+they share the header `<duneos/ambient.h>`.
 
 `battery_daemon` also opens the charger when the board has one (guarded by
 `#ifdef DUNEOS_CHARGER_DRIVER`, declared `optional_capabilities: [charger]`) and
 lets it overrule the gauge's charge phase — the fix for the 96% bug above.
 
-### Reading the snapshot
+### Reading the attributes
 
-Any app can read the file directly, without the status-bar widget:
+Any app can read them directly, without the status-bar widget.
+`battery_sys_read()` in `<duneos/battery_ioctl.h>` does it into a
+`battery_info_t`:
 
 ```c
-#include <fcntl.h>
-#include <unistd.h>
-#include <duneos/ambient.h>        /* AMBIENT_BATTERY_PATH, "/tmp/battery" */
-#include <duneos/battery_ioctl.h>  /* battery_info_t, BATTERY_* */
+#include <duneos/battery_ioctl.h>  /* battery_info_t, battery_sys_read, BATTERY_* */
 
 battery_info_t b;
-int fd = open(AMBIENT_BATTERY_PATH, O_RDONLY);
-if (fd >= 0) {
-    if (read(fd, &b, sizeof(b)) == (ssize_t)sizeof(b))
-        printf("%u%% (%u mV), %s\n", b.percent, b.voltage_mv,
-               b.status == BATTERY_FULL ? "full" :
-               b.status == BATTERY_CHARGING ? "charging" : "discharging");
-    close(fd);
-}
+if (battery_sys_read(&b) == 0)
+    dprintf(1, "%u%% (%u mV), %s\n", b.percent, b.voltage_mv,
+            b.status == BATTERY_FULL ? "full" :
+            b.status == BATTERY_CHARGING ? "charging" : "discharging");
 ```
 
-This needs only `FS_READ` — no `battery` capability, no I2C bit.
+The manifest declares the `BATTERY` permission (128); no capability and no I2C
+bit are needed.
 
 ## The LD2450 mmWave radar
 

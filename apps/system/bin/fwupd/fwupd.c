@@ -339,12 +339,8 @@ static void battery_state(bool *declared, int *percent)
         return;
     *declared = true;
     battery_info_t b;
-    int fd = open(AMBIENT_BATTERY_PATH, O_RDONLY);
-    if (fd < 0)
-        return;
-    if (read(fd, &b, sizeof(b)) == (ssize_t)sizeof(b))
+    if (battery_sys_read(&b) == 0)
         *percent = b.percent;
-    close(fd);
 }
 
 static bool typed_yes(void)
