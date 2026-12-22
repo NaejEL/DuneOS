@@ -24,7 +24,7 @@ Open any socket and use the interface ioctls from `<duneos/net.h>` (or the Linux
 
 The hardware address of an Ethernet port is `SIOCGIFHWADDR`, and whether its cable is plugged in is `IFF_RUNNING` in `getifaddrs` or `SIOCGIFFLAGS`, or, as on Linux, `SIOCETHTOOL` with `ETHTOOL_GLINK`: put the interface name in `ifr_name`, point `ifr_data` at a `struct ethtool_value` whose `cmd` is `ETHTOOL_GLINK`, and `data` comes back 1 with carrier and 0 without. Any registered interface answers, `wlan0` and `lo` included; any other `cmd` answers `EOPNOTSUPP`, and an `ifr_data` outside the app's memory answers `EFAULT`.
 
-`eth0` is a normal interface: it is listed before its cable is plugged in, keeps its address method, static address, netmask, metric and gateway across any number of unplugs and replugs, and a replug on a DHCP interface starts the client again.
+Once a board's `eth0` is in the interface list, it is a normal interface: it is listed before its cable is plugged in, keeps its address method, static address, netmask, metric and gateway across any number of unplugs and replugs, and a replug on a DHCP interface starts the client again.
 
 The device node `/dev/eth0` (`ETH_GET_MAC`, `ETH_GET_LINK_STATUS` from `<duneos/eth_ioctl.h>`) and the `duneos_eth_get_info` export are **deprecated**: Linux has neither. They still work, for apps built against that header and for a board whose `eth0` is not in the interface list yet, and they go in the first release after every wired board is on the interface list. Use the faces above.
 

@@ -57,8 +57,11 @@ def board_configs(board: dict) -> set:
         out.add(RISCV_NO_ATOMIC)
     if board_facts.has_wifi(board):
         out.add("CONFIG_DUNEOS_DRV_WIFI")
-    # CONFIG_DUNEOS_NET is Kconfig's "a link is built": WiFi, or a wired `network:` port.
-    if board_facts.has_wifi(board) or board.get("network"):
+    # CONFIG_DUNEOS_NET is Kconfig's "a link is built": WiFi, or a wired port bspgen
+    # builds CONFIG_DUNEOS_DRV_ETH for (an `interface: rmii` entry of `network:`).
+    if board_facts.has_wifi(board) or any(
+            str((net or {}).get("interface", "")).lower() == "rmii"
+            for net in board.get("network") or []):
         out.add("CONFIG_DUNEOS_NET")
     usb = board.get("usb") or {}
     if (str(usb.get("mode", "")).lower() in ("otg", "device")
