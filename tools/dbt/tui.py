@@ -29,6 +29,7 @@ from rich.text import Text
 from .builddir import kernel_build_dir, kernel_sdkconfig
 from .constants import DUNEOS_ROOT, EXIT_SKIPPED, write_board_file
 from .setup import _BOARD_FILE, _PORT_FILE, _list_boards, _list_ports
+from . import profile_groups
 from .manifest import find_apps
 from .bspgen import list_boards as bspgen_list_boards, generate_for_board
 
@@ -803,6 +804,7 @@ class ProfileEditorScreen(Screen):
         self._name    = profile_name
         self._profile = load_profile(profile_name)
         self._board   = self._profile["board"]
+        self._group_of: dict[str, dict[str, str]] = {"flash": {}, "sd": {}}
 
         # Build the union of all known apps; per app, store (staged?, restart?).
         # `restart=None` means the app is in apps_<col> but not in init_<col>.
@@ -827,8 +829,13 @@ class ProfileEditorScreen(Screen):
         from .manifest import load_manifest
         from .system import _read_sdkconfig, restart_text
         from .capability_map import check_app
-        flash_set = set(self._profile.get("apps_flash", []))
-        sd_set    = set(self._profile.get("apps_sd",    []))
+        flash_set = set(profile_groups.apps_flash(self._profile))
+        sd_set    = set(profile_groups.apps_sd(self._profile))
+        expansion = profile_groups.expand_profile(self._profile)
+        # A group member is shown with its group and cannot be unstaged here:
+        # the reference in the profile stays what the author wrote.
+        self._group_of = {"flash": dict(expansion.flash.origin),
+                          "sd":    dict(expansion.sd.origin)}
         # Each init_<col> entry maps app_name → (restart, after-or-empty). The
         # `after:` field is optional in the YAML; treat missing as "" (no dep).
         # An unquoted `restart: no` is YAML False: it is the "no" policy.
@@ -968,12 +975,15 @@ class ProfileEditorScreen(Screen):
             # Warning marker (permission/CONFIG mismatch) prefixed before checkbox.
             t.append(" ⚠ " if warn else "   ",
                      style="#d29922" if warn else "")
+            group = self._group_of.get(col, {}).get(name)
             if staged:
                 if restart is not None:
                     t.append("☑ ", style="bold #3fb950")
                     t.append(f"{name:<22}", style="bold #c9d1d9")
                     t.append(f"{size_s}  ", style="#6e7681")
                     t.append(f"restart: {restart}", style="#58a6ff")
+                    if group:
+                        t.append(f"  [{group}]", style="#d2a8ff")
                     if after:
                         # Cross-column lookup: the kernel merges /flash +
                         # /sd init.yaml, so an `after:` reference is valid
@@ -991,6 +1001,8 @@ class ProfileEditorScreen(Screen):
                     t.append("☑ ", style="bold #3fb950")
                     t.append(f"{name:<22}", style="#c9d1d9")
                     t.append(f"{size_s}", style="#6e7681")
+                    if group:
+                        t.append(f"  [{group}]", style="#d2a8ff")
             else:
                 t.append("☐ ", style="#6e7681")
                 t.append(f"{name:<22}", style="#6e7681")
@@ -1084,11 +1096,14 @@ class ProfileEditorScreen(Screen):
             return
         name = self._apps[idx][0]
         staged, restart, after = self._state[name][col]
-        # □ → ☑(no init) → ☑(init+always) → □
+        in_group = name in self._group_of.get(col, {})
+        # □ → ☑(no init) → ☑(init+always) → □; a group member never reaches □.
         if not staged:
             self._state[name][col] = (True, None, "")
         elif restart is None:
             self._state[name][col] = (True, "always", after)
+        elif in_group:
+            self._state[name][col] = (True, None, "")
         else:
             # Removing from init also drops any `after:` reference.
             self._state[name][col] = (False, None, "")
@@ -1146,8 +1161,14 @@ class ProfileEditorScreen(Screen):
         in a modal). Keeping this single-sourced means the preview always
         matches what will actually be saved.
         """
-        flash_apps = [n for n, _ in self._apps if self._state[n]["flash"][0]]
-        sd_apps    = [n for n, _ in self._apps if self._state[n]["sd"][0]]
+        raw_flash = self._profile.get("apps_flash", [])
+        raw_sd    = self._profile.get("apps_sd", [])
+        flash_apps = profile_groups.rebuild_list(
+            raw_flash, [n for n, _ in self._apps if self._state[n]["flash"][0]],
+            set(self._group_of["flash"]))
+        sd_apps = profile_groups.rebuild_list(
+            raw_sd, [n for n, _ in self._apps if self._state[n]["sd"][0]],
+            set(self._group_of["sd"]))
 
         init_flash = []
         for n, _ in self._apps:

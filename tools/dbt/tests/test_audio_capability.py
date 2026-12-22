@@ -17,6 +17,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import boardgen, capabilities, capability_map, requires  # noqa: E402
+from dbt.tests.profile_index import expand_doc  # noqa: E402
 
 AUDIO = 1 << 11
 SPEAKER_BOARDS = ("m5stack-cardputer", "lilygo-t-embed-cc1101")
@@ -154,7 +155,7 @@ def test_tone_manifest_carries_audio_and_a_heap():
                                   "profiles/t-embed-full/profile.yaml"])
 def test_tone_ships_in_every_full_profile(path):
     """FULL-01: a full profile ships every app its board runs, tone included."""
-    prof = yaml.safe_load(_indexed(path))
+    prof = expand_doc(yaml.safe_load(_indexed(path)))
     assert "tone" in prof["apps_sd"] + prof["apps_flash"], path
 
 
@@ -175,8 +176,8 @@ def test_test_audio_manifest_and_profile():
     assert m["permissions"] & AUDIO
     assert m["permissions"] & (1 << 5)          # FS_READ
     assert m["heap_size"] > 0
-    prof = yaml.safe_load(_indexed("profiles/guition-jc4880p443c-default/profile.yaml"))
+    prof = expand_doc(yaml.safe_load(_indexed("profiles/guition-jc4880p443c-default/profile.yaml")))
     assert "test_audio" in prof["apps_flash"]
     for path in ("profiles/cardputer-full/profile.yaml", "profiles/t-embed-full/profile.yaml"):
-        other = yaml.safe_load(_indexed(path))
+        other = expand_doc(yaml.safe_load(_indexed(path)))
         assert "test_audio" not in other["apps_flash"] + other["apps_sd"], path

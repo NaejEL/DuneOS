@@ -13,7 +13,7 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
-from dbt import flashimg, release_pages, system  # noqa: E402
+from dbt import flashimg, profile_groups, release_pages, system  # noqa: E402
 
 TEMBED = "lilygo-t-embed-cc1101"
 CARDPUTER = "m5stack-cardputer"
@@ -58,9 +58,10 @@ def test_every_tembed_profile_starts_usb_shell_and_stages_reboot():
     for name in names:
         profile = system.load_profile(name)
         assert {"path": "/bin/usb_shell.dap", "restart": "always"} in profile["init_flash"], name
-        assert "usb_shell" in profile["apps_flash"], name
-        assert "reboot" in profile["apps_flash"], name
-        assert "jtag_shell" not in profile["apps_flash"], name
+        flash = profile_groups.apps_flash(profile)
+        assert "usb_shell" in flash, name
+        assert "reboot" in flash, name
+        assert "jtag_shell" not in flash, name
 
 
 def test_tembed_flash_page_note_says_how_to_enter_download_mode():

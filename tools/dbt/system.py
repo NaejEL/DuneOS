@@ -43,7 +43,7 @@ from .capabilities import load_board_yaml, unavailable
 from .capability_map import check_app, decode_perms, required_configs
 from .manifest import (DataError, app_name_error, data_bytes, data_placement,
                        find_apps, load_manifest, resolve_data, validate_manifest)
-from . import requires
+from . import profile_groups, requires
 
 try:
     import yaml as _yaml
@@ -140,8 +140,8 @@ def board_union_profile(board: str) -> dict:
         prof = load_profile(path.parent.name)
         if prof["board"] != board:
             continue
-        flash += prof["apps_flash"]
-        sd += prof["apps_sd"]
+        flash += profile_groups.apps_flash(prof)
+        sd += profile_groups.apps_sd(prof)
     if not flash and not sd:
         sys.exit(f"ERROR: no profile targets board '{board}'")
     return {"name": f"{board} (all profiles)", "board": board,
@@ -215,7 +215,7 @@ def _check_data(profile: dict, board_cfg: dict, app_map: dict[str, Path]) -> int
     Needs no built app."""
     from . import board_facts
     errors = 0
-    for app in dedup(list(profile.get("apps_flash", [])) + list(profile.get("apps_sd", []))):
+    for app in dedup(profile_groups.apps_flash(profile) + profile_groups.apps_sd(profile)):
         why = app_name_error(app)
         if why:
             print(f"  ✗ profile '{profile['name']}': {why}")
@@ -236,7 +236,7 @@ def _check_data(profile: dict, board_cfg: dict, app_map: dict[str, Path]) -> int
               f"'{profile['board']}' declares has_sd: false")
         errors += 1
     for app in on_sd:
-        if app not in profile.get("apps_flash", []):
+        if app not in profile_groups.apps_flash(profile):
             print(f"  ✗ data_on_sd names '{app}', which is not in apps_flash "
                   f"(an apps_sd app's data is on the SD already)")
             errors += 1
@@ -269,7 +269,7 @@ def recovery_path_error(profile: dict, board_cfg: dict | None = None) -> str | N
     if shell is None or shell.get("restart") != "always":
         return (f"{head}: init_flash must start /bin/usb_shell.dap with "
                 f"`restart: always` so `reboot download` is reachable")
-    if "reboot" not in profile.get("apps_flash", []):
+    if "reboot" not in profile_groups.apps_flash(profile):
         return (f"{head}: add `reboot` to apps_flash so `reboot download` "
                 f"exists without an SD card")
     return None
@@ -282,7 +282,7 @@ PROCESS_TOOLS = ("ps", "kill", "stop", "services")
 def process_tools_error(profile: dict) -> str | None:
     """PROC-01: why this image has a shell but no way to list and stop apps, or
     None when it has the tools (or no shell to run them from)."""
-    apps = profile.get("apps_flash", []) or []
+    apps = profile_groups.apps_flash(profile)
     if not any(sh in apps for sh in SYSTEM_SHELLS):
         return None
     missing = [c for c in PROCESS_TOOLS if c not in apps]
@@ -290,6 +290,16 @@ def process_tools_error(profile: dict) -> str | None:
         return None
     return (f"profile '{profile['name']}' ships a shell but lacks the process "
             f"commands: add {', '.join(f'`{c}`' for c in missing)} to apps_flash")
+
+
+def _left_out(profile: dict, expansion, app: str) -> str:
+    """Why a group member the profile expected is not in its list."""
+    for lst in (expansion.flash, expansion.sd):
+        group = lst.excluded.get(app)
+        if group:
+            return (f" (profile '{profile['name']}' leaves '{app}' out of "
+                    f"group '{group}')")
+    return ""
 
 
 def check_profile(profile: dict) -> int:
@@ -306,39 +316,53 @@ def check_profile(profile: dict) -> int:
     sdk_lines = _read_sdkconfig(board)
     board_cfg = load_board_yaml(DUNEOS_ROOT, board)
     app_map = _app_map()
-    all_apps_in_profile = dedup(list(profile.get("apps_flash", []))
-                                + list(profile.get("apps_sd", [])))
+    flash_apps = profile_groups.apps_flash(profile)
+    sd_apps = profile_groups.apps_sd(profile)
+    all_apps_in_profile = dedup(flash_apps + sd_apps)
+    expansion = profile_groups.expand_profile(profile)
 
     errors   = 0   # hard errors (block build): missing apps, broken init refs
     warnings = 0   # soft mismatches: app over-grants perms, or kernel under-equips
 
     for key in ("apps_flash", "apps_sd"):
-        for name in duplicates(list(profile.get(key, []))):
-            print(f"  ⚠ '{name}' is listed more than once in {key} — "
+        for dup in duplicates(profile_groups.explicit_apps(profile, key)):
+            print(f"  ⚠ '{dup}' is listed more than once in {key} — "
                   f"staged once; remove the repeat")
             warnings += 1
 
+    for message in expansion.errors:
+        print(f"  ✗ {message}")
+        errors += 1
+    profile_groups.report(profile)
+
     # Hard error: apps listed in profile that don't exist
-    missing_apps = [a for a in all_apps_in_profile if a not in app_map]
-    if missing_apps:
-        for a in missing_apps:
+    from_group = expansion.groups
+    for a in all_apps_in_profile:
+        if a in app_map:
+            continue
+        if a in from_group:
+            print(f"  ✗ profile '{name}': group '{from_group[a]}' member '{a}' "
+                  f"has no manifest in apps/")
+        else:
             print(f"  ✗ app '{a}' listed in profile but no manifest found in apps/")
-        errors += len(missing_apps)
+        errors += 1
 
     # Hard error: init_flash references must be in apps_flash; same for init_sd.
     for entry in profile.get("init_flash", []):
         path = entry.get("path", "")
         if path.startswith("/bin/") and path.endswith(".dap"):
             app = path[len("/bin/"):-len(".dap")]
-            if app not in profile.get("apps_flash", []):
-                print(f"  ✗ init_flash references '{app}' but it's not in apps_flash")
+            if app not in flash_apps:
+                print(f"  ✗ init_flash references '{app}' but it's not in apps_flash"
+                      + _left_out(profile, expansion, app))
                 errors += 1
     for entry in profile.get("init_sd", []):
         path = entry.get("path", "")
         if path.startswith("/sd/") and path.endswith(".dap"):
             base = path.rsplit("/", 1)[-1][:-len(".dap")]
-            if base not in profile.get("apps_sd", []):
-                print(f"  ✗ init_sd references '{base}' but it's not in apps_sd")
+            if base not in sd_apps:
+                print(f"  ✗ init_sd references '{base}' but it's not in apps_sd"
+                      + _left_out(profile, expansion, base))
                 errors += 1
 
     # Soft warning: app declares a permission whose kernel driver isn't enabled
@@ -382,8 +406,8 @@ def check_profile(profile: dict) -> int:
         print(f"  ✗ {why}")
         errors += 1
 
-    n_flash = len(dedup(profile.get("apps_flash", [])))
-    n_sd    = len(dedup(profile.get("apps_sd", [])))
+    n_flash = len(flash_apps)
+    n_sd    = len(sd_apps)
     if errors == 0:
         suffix = f", {warnings} warning(s) — see above" if warnings else ""
         print(f"  ✓ profile OK ({n_flash} apps in /bin, {n_sd} on /sd){suffix}")
@@ -404,8 +428,9 @@ def build_profile(profile: dict, plugin, arch, cpu, board_cfg, tc) -> int:
     # The /init.yaml.safe shell is staged even when the profile omits it, so it
     # must be built with the rest or staging refuses it as unbuilt.
     safe_app = safe_init_app(board_cfg)
-    targets = dedup(list(profile.get("apps_flash", []))
-                    + list(profile.get("apps_sd", []))
+    profile_groups.report(profile)
+    targets = dedup(profile_groups.apps_flash(profile)
+                    + profile_groups.apps_sd(profile)
                     + ([safe_app] if safe_app else []))
     if not targets:
         print("  (profile lists no apps — nothing to build)")
@@ -485,7 +510,7 @@ def sweep_stale_data(stage: Path, sd, profile: dict, skip=()) -> list[str]:
     from .sdtarget import DirTarget, Target
     target = sd if isinstance(sd, Target) else DirTarget(Path(sd))
     removed: list[str] = []
-    apps = dedup(list(profile.get("apps_flash", [])) + list(profile.get("apps_sd", [])))
+    apps = dedup(profile_groups.apps_flash(profile) + profile_groups.apps_sd(profile))
     for app in apps:
         if app in skip:
             continue
@@ -595,7 +620,12 @@ def check_profile_sysbin(profile: dict) -> int:
         for line in unbuilt:
             print(f"  sysbin /  ✗ {line} — an unbuilt app is not in the size; "
                   f"build it (dbt system build --profile {profile['name']})")
-        return check_sysbin_fit(staging, capacity) or (1 if unbuilt else 0)
+        rc = check_sysbin_fit(staging, capacity)
+        if rc:
+            hint = flashimg.group_fit_hint(profile, staging)
+            if hint:
+                print(hint.replace("  group:     ", "            group "))
+        return rc or (1 if unbuilt else 0)
 
 
 def kernel_image_size(board: str) -> int:
@@ -635,8 +665,8 @@ def compute_image_sizes(profile: dict) -> dict:
       per_app_sd:       [(name, size), …] sorted desc
     """
     parts = parse_partition_sizes(profile["board"])
-    flash_apps = dedup(profile.get("apps_flash", []))
-    sd_apps    = dedup(profile.get("apps_sd",    []))
+    flash_apps = profile_groups.apps_flash(profile)
+    sd_apps    = profile_groups.apps_sd(profile)
 
     per_app_flash = sorted(((n, app_elf_size(n)) for n in flash_apps),
                            key=lambda t: -t[1])
@@ -674,7 +704,7 @@ def data_sizes(profile: dict) -> list[tuple[str, int, str]]:
     """[(app, data bytes, placement)] for every profile app that ships `data:`."""
     app_map = _app_map()
     out = []
-    for name in dedup(list(profile.get("apps_flash", [])) + list(profile.get("apps_sd", []))):
+    for name in dedup(profile_groups.apps_flash(profile) + profile_groups.apps_sd(profile)):
         if name not in app_map:
             continue
         try:
@@ -704,6 +734,7 @@ def report_sizes(profile: dict) -> int:
     info = compute_image_sizes(profile)
     name = profile["name"]
     print(f"Image size — profile '{name}' (board: {profile['board']})\n")
+    profile_groups.report(profile)
 
     over = 0
 
@@ -750,8 +781,10 @@ def report_diff(active: dict, other: dict) -> None:
         print(f"  ⚠ different boards: {active['board']}  vs  {other['board']}\n")
 
     for key in ("apps_flash", "apps_sd"):
-        a = set(active.get(key, []))
-        b = set(other.get(key, []))
+        a = set(profile_groups.apps_flash(active) if key == "apps_flash"
+                else profile_groups.apps_sd(active))
+        b = set(profile_groups.apps_flash(other) if key == "apps_flash"
+                else profile_groups.apps_sd(other))
         only_a = sorted(a - b)
         only_b = sorted(b - a)
         if only_a or only_b:

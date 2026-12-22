@@ -6,6 +6,8 @@ board:
 
   # source: bench 2026-12-19 (esptool: ESP32-D0WDQ6 rev1.0, 16 MB flash)
   flash_size_mb: 16
+  # source: dbt system size, 2026-12-22: m5stack-core-led with the cli-core group packs 250 of the 256 blocks of the default 1 MiB
+  sysbin_size_kb: 2048
   # source: bench 2026-12-19 (esptool: no PSRAM reported)
   psram_size_mb: 0
   console: uart

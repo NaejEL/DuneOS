@@ -11,6 +11,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from dbt.tests.profile_index import expand_doc
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -36,7 +38,7 @@ def test_there_is_a_full_profile_and_bins():
 
 @pytest.mark.parametrize("profile", _full_profiles())
 def test_full_profile_ships_every_system_bin(profile):
-    data = yaml.safe_load(_git("show", f":profiles/{profile}/profile.yaml"))
+    data = expand_doc(yaml.safe_load(_git("show", f":profiles/{profile}/profile.yaml")))
     shipped = set(data.get("apps_flash") or []) | set(data.get("apps_sd") or [])
     board = data["board"]
     cfg = yaml.safe_load(_git("show", f":boards/{board}/board.yaml"))
