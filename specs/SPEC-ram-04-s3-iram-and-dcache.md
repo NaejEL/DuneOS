@@ -1,7 +1,8 @@
 Status: APPROVED (owner answered Q1-Q3, 2026-12-22)
 Blocking questions: none
-Files scope: specs/SPEC-ram-04-s3-iram-and-dcache.md, sdkconfig.defaults, tools/duneos-bspgen.py, boards/m5stack-cardputer/board.yaml, boards/lilygo-t-embed-cc1101/board.yaml, boards/m5stack-cardputer/ram_budget.yaml, boards/lilygo-t-embed-cc1101/ram_budget.yaml, boards/m5stack-core/ram_budget.yaml, tools/dbt/tests/test_ram04_*.py, tools/dbt/tests/test_ram02_static_ram.py, tests/board/ram04_*.yaml, docs/adr/008-memory-fragmentation.md, docs/adr/040-*.md, docs/dev/**, project/net-ram-ledger.md, project/roadmap/*.md, ROADMAP.md, CHANGELOG.md, CLAUDE.md, .github/workflows/ci.yml (pytest floor only)
+Files scope: specs/SPEC-ram-04-s3-iram-and-dcache.md, mkdocs.yml, tools/dbt/netledger.py, sdkconfig.defaults, tools/duneos-bspgen.py, boards/m5stack-cardputer/board.yaml, boards/lilygo-t-embed-cc1101/board.yaml, boards/m5stack-cardputer/ram_budget.yaml, boards/lilygo-t-embed-cc1101/ram_budget.yaml, boards/m5stack-core/ram_budget.yaml, tools/dbt/tests/test_ram04_*.py, tools/dbt/tests/test_ram02_static_ram.py, tests/board/ram04_*.yaml, docs/adr/008-memory-fragmentation.md, docs/adr/040-*.md, docs/dev/**, project/net-ram-ledger.md, project/roadmap/*.md, ROADMAP.md, CHANGELOG.md, CLAUDE.md, .github/workflows/ci.yml (pytest floor only)
 Delivered when: the verifier approves AC2-AC10 and the orchestrator's headless board runs AC1 (before) and AC11-AC15 (after) pass on the CardPuter (USB 3-2, `cardputer-full`), the T-Embed (USB 3-4, `t-embed-full`) and the M5Stack Core (`/dev/ttyUSB0`, `m5stack-core-default`), plus the LEG-37 run AC14 on every bench board whose image changed (the Guition included). kincony-A16 gets a "not on the bench" row. AC16 (owner's feel check) is batched into the next owner session and does not block the merge. Nothing is merged into main before the board runs pass (owner, 2026-12-21).
+Verified: factory-run-20261222-090635
 
 # SPEC — RAM-04: give the ESP32-S3's IRAM back to the heap (ROM flash driver, ISR code in flash) and a 16 KB data cache on the CardPuter
 
@@ -84,3 +85,65 @@ Delivered when: the verifier approves AC2-AC10 and the orchestrator's headless b
 - Q5 (default): if the ROM supports neither chip, go on with lever A' and the chip-driver trimming fallback.
 - Q6 (default): the M5 gain grows the exec pool; `exec_keep_bytes` stays 47216 B.
 - Order for the Builder while AC1 is pending (CardPuter unplugged): implement and host-test everything (AC2-AC10) with lever A and lever B wired in bspgen but **not declared** in any `board.yaml`; record the static before/after for lever A' alone. The orchestrator declares A/B per board after AC1.
+
+## Build record
+
+Read with a small ELF section and symbol reader (`xtensa-esp32s3-elf-size` is not on the build host's allowed command list), from `build-<board>/duneos.elf`. "Base" is `b3e6c31b` (main `456cebb6` plus this spec) with `sdkconfig.defaults` unchanged; "after" adds the lever-A' lines below. No board declares `flash_driver` or `dcache_kb`, so no figure includes lever A or B.
+
+| Board | Section | Base | After | Delta |
+| --- | --- | --- | --- | --- |
+| m5stack-cardputer | `.iram0.text` | 62739 | 56371 | -6368 |
+| | `.dram0.dummy` | 47616 | 41216 | -6400 |
+| | `.dram0.data` / `.dram0.bss` | 21653 / 38776 | 21653 / 38776 | 0 |
+| | `_heap_start` | 0x3fca2610 | 0x3fca0d10 | -6400 |
+| lilygo-t-embed-cc1101 | `.iram0.text` | 70259 | 63935 | -6324 |
+| | `.dram0.dummy` | 55040 | 48640 | -6400 |
+| | `.dram0.data` / `.dram0.bss` | 22661 / 45352 | 22661 / 45352 | 0 |
+| | `_heap_start` | 0x3fca60b0 | 0x3fca47b0 | -6400 |
+| m5stack-core | `.iram0.text` | 60695 | 55199 | -5496 |
+| | `_iram_end` | 0x4008f11c | 0x4008dba4 | -5496 |
+
+Per-option delta, CardPuter, built one step at a time in this order (each step keeps the previous ones):
+
+| Option | `.iram0.text` | `.dram0.dummy` | Adopted |
+| --- | --- | --- | --- |
+| `CONFIG_RINGBUF_PLACE_ISR_FUNCTIONS_INTO_FLASH=y` | 62739 -> 59943 (-2796) | 47616 -> 44800 | yes |
+| `CONFIG_I2C_MASTER_ISR_HANDLER_IN_IRAM=n` | -> 59127 (-816) | -> 44032 | yes |
+| `CONFIG_GDMA_ISR_HANDLER_IN_IRAM=n` alone | 59127 (0): `SPI_SLAVE_ISR_IN_IRAM` (default y) selects it back on | 44032 | not effective alone |
+| `CONFIG_SPI_SLAVE_ISR_IN_IRAM=n` with the GDMA line | -> 57191 (-1936) | -> 41984 | yes (DuneOS has no SPI slave) |
+| `CONFIG_LIBC_LOCKS_PLACE_IN_IRAM=n` | -> 56371 (-820) | -> 41216 | yes |
+
+Every option saves 256 B or more on the CardPuter, so each is adopted. `.dram0.dummy` falls on both S3 boards and `_iram_end` on the Core (AC2). The SPI slave and GDMA effects were measured together because the GDMA line alone changes nothing; they are not separable by build.
+
+Quotes from `build-<board>/sdkconfig` (AC3), identical on the CardPuter, T-Embed and Core except for the GDMA line, which the plain ESP32 does not have:
+
+```
+CONFIG_RINGBUF_PLACE_ISR_FUNCTIONS_INTO_FLASH=y
+# CONFIG_I2C_MASTER_ISR_HANDLER_IN_IRAM is not set
+# CONFIG_SPI_SLAVE_ISR_IN_IRAM is not set
+# CONFIG_GDMA_ISR_HANDLER_IN_IRAM is not set
+# CONFIG_LIBC_LOCKS_PLACE_IN_IRAM is not set
+# CONFIG_SPI_FLASH_ROM_IMPL is not set          (T-Embed; no board declares flash_driver)
+CONFIG_ESP32S3_DATA_CACHE_32KB=y                (T-Embed; no board declares dcache_kb)
+```
+
+AC4 audit: ADR 008, addendum RAM-04. Pinned by `tools/dbt/tests/test_ram04_iram.py`.
+
+Final-tree kernel builds (AC7), `python3 tools/dbt.py flash kernel --build-only` with the final `sdkconfig.defaults`, `.duneos_board` switched per board and restored to `m5stack-cardputer` at the end (there is no board option on the command): m5stack-cardputer, lilygo-t-embed-cc1101, m5stack-core, guition-jc4880p443c and kincony-A16 all exit 0. The AC2 figures re-read from the fresh ELFs are the table above, unchanged (CardPuter `.iram0.text` 56371, `.dram0.dummy` 41216, `_heap_start` 0x3fca0d10; T-Embed 63935, 48640, 0x3fca47b0; Core `.iram0.text` 55199, `_iram_end` 0x4008dba4). Warnings: no compiler `warning:` line in any of the five logs; the logs carry CMake's author warning about `ExternalProject` (every board, none of this change) and, for kincony-A16 only, three `unknown kconfig symbol 'ETH_*'` lines from its own `sdkconfig.board`, whose `board.yaml` this change does not touch. The builds were incremental, so a compiler warning from an object compiled before this change is not in these logs; no base build log was kept to diff against. The Guition and kincony-A16 `.iram0.text`/`.dram0.dummy` were not read (no spec table row; the sdkconfig carries the lever-A' lines: ring buffer `=y`, I2C, SPI slave, libc locks not set, GDMA not set on the Guition; kincony has no GDMA symbol).
+
+Host gates: `python3 tools/dbt.py test` and `python3 tools/dbt.py test --qemu` results are in the builder's hand-back (a 10 minute run each).
+
+## Board run
+
+To be filled by the orchestrator. Each entry: date, commit, board, figure.
+
+- AC1 flash manufacturer/device ID, CardPuter: (pending)
+- AC1 flash manufacturer/device ID, T-Embed: (pending)
+- AC1 before-figures (idle INTERNAL free and largest, exec pool line, 3 boots), CardPuter / T-Embed / Core: (pending)
+- AC1 CardPuter launcher load time (median of 3) and TCP source rate (median of 3): (pending)
+- AC11 after-figures: (pending)
+- AC12 flash writes with the cache off: (pending)
+- AC13 lever-B gate (>= 90 % rate, <= 110 % load time): (pending)
+- AC14 LEG-37 boots, boot-stack peak: (pending)
+- AC15 `net_ram_down.yaml`: (pending)
+- AC16 owner feel check: (pending)
