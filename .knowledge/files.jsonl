@@ -1348,7 +1348,7 @@
 {"lang": "markdown", "lines": 90, "path": "specs/SPEC-radar-ld2450.md", "sha256": "abff90ce03f6b96dfb93225bd492fbe581d21ebcdd4f7fc7f4f1cd4d2a0367f1", "size": 10808}
 {"lang": "markdown", "lines": 256, "path": "specs/SPEC-ram-02-cardputer-wifi-ram.md", "sha256": "a785da51135be0e78cceef05ae3d01719da61b738f5f44ed4ac94b2fafa9008a", "size": 29369}
 {"lang": "markdown", "lines": 237, "path": "specs/SPEC-ram-03-internal-ram-levers.md", "sha256": "85196b2f10cdac4805533aff8d75ecd1a54b2583e2cf0249dda40aaf0860bfe8", "size": 26030}
-{"lang": "markdown", "lines": 149, "path": "specs/SPEC-ram-04-s3-iram-and-dcache.md", "sha256": "0547a7885503c87847ac855c3937c8c761287a68c59782b272775a9e816a9ba1", "size": 21061}
+{"lang": "markdown", "lines": 162, "path": "specs/SPEC-ram-04-s3-iram-and-dcache.md", "sha256": "97eb4e38c4e3045067bd74ef63e5aec668679387f4f8dc00fab16b5264904bea", "size": 22218}
 {"lang": "markdown", "lines": 52, "path": "specs/SPEC-ram-gc-01-dap-section-gc.md", "sha256": "9b62f33400c26e5972d6fc88f9355bdae32ce786daf411fb243e4be854b017b0", "size": 3836}
 {"lang": "markdown", "lines": 100, "path": "specs/SPEC-release-01-version-and-dbt-release.md", "sha256": "c2e07aa17fe49f57acfa309c45509e97e5418ebb088c31c330e6c64db7a5ed8c", "size": 15917}
 {"lang": "markdown", "lines": 245, "path": "specs/SPEC-release-02-online-flash.md", "sha256": "0c789c3eb7f7a7ae03f3545175ec9a746a28833c377b4f0e8494d295022f1d74", "size": 23516}
@@ -1452,6 +1452,7 @@
 {"lang": "yaml", "lines": 38, "path": "tests/board/poll-stop.yaml", "sha256": "3c528fc1b92534c182c934c4770eba20610cdaf713c3a62178bef49b82044d89", "size": 1430}
 {"lang": "yaml", "lines": 70, "path": "tests/board/posix-05-06.yaml", "sha256": "23aa6772b85ca948272c42a6b849267d09280747b5782cf34cd302ff30515eda", "size": 1964}
 {"lang": "yaml", "lines": 228, "path": "tests/board/posix-suite.yaml", "sha256": "4f55e059f8fcbc12babe826784b3fc3360b1a0be696be9e10bd0b1422c53f3fc", "size": 5962}
+{"lang": "yaml", "lines": 65, "path": "tests/board/ram04_baseline.yaml", "sha256": "c965df4ee369f566ff4a57786f68b0a6f79df4a042ecbe3ccfe018430db5e495", "size": 1786}
 {"lang": "shell", "lines": 84, "path": "tests/board/script04.sh", "sha256": "95870ebc701b869f72afa49d45f6c157e13ba4c037fdc752a1b999e789de39de", "size": 1691}
 {"lang": "yaml", "lines": 31, "path": "tests/board/smoke.yaml", "sha256": "2bf9461a1168c87f45ae6837408d366301c7a510a8a257d20825e5888121ee38", "size": 736}
 {"lang": "yaml", "lines": 53, "path": "tests/board/wifi-blob.yaml", "sha256": "e0298addb2b70980885fc11b95454fd9b9e0d2bc78774fc349a466c9ba985740", "size": 1667}

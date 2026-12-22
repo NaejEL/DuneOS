@@ -43162,6 +43162,7 @@
    "tests/board/poll-stop.yaml",
    "tests/board/posix-05-06.yaml",
    "tests/board/posix-suite.yaml",
+   "tests/board/ram04_baseline.yaml",
    "tests/board/script04.sh",
    "tests/board/smoke.yaml",
    "tests/board/wifi-blob.yaml",

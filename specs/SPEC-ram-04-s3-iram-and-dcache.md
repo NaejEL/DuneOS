@@ -147,3 +147,16 @@ To be filled by the orchestrator. Each entry: date, commit, board, figure.
 - AC14 LEG-37 boots, boot-stack peak: (pending)
 - AC15 `net_ram_down.yaml`: (pending)
 - AC16 owner feel check: (pending)
+
+## Board run — M5Stack Core, 2026-12-22 (base 63e7185d → branch c83ff05d; `_tmp/boardruns-ram04-m5-2026-12-22.md`)
+
+| Figure | Before | After |
+|---|---|---|
+| `.iram0.text` / `_iram_end` | 60695 B / 0x4008f11c | 55199 B / 0x4008dba4 (−5496) |
+| INTERNAL free idle (3 boots, all equal) | 145740 B | 145740 B |
+| INTERNAL largest | 110592 B | 110592 B |
+| Exec pool (`exec pool: iram-only`) | 68832 B | 74320 B (+5488) |
+| Boot-stack peak of 5632 | 4316/4428/4316 | 4348/4364/4428 |
+
+- AC1 done on the M5 (baseline 145740 B replaces the older 154664 B figure). AC11 PASS (74320 ≥ 73816; 145740 ≥ 144716); bala headroom BLOCKED (bala not launched, motors rule). AC12 PASS on its crash criteria (5 rounds 200 KB `/data` write/read + `iw scan` + `battery`, no forbidden string case-sensitively) with a caveat: the I2C bus answered nothing on base and branch alike (`i2c scan 0` 0 devices), so the I2C ISR path ran only with timeouts. AC14 PASS (margin ≥ 1204 B). AC15 BLOCKED (needs the peer AP board).
+- Side findings, not RAM-04: `free` prints garbled bytes in its "consumed by" block on the M5 console (base too); the M5 image has no `wc`/`rm`.
