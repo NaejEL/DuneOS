@@ -106,3 +106,4 @@ bspgen-generated files, `boards/*/board.yaml`, profiles' `apps_flash`, any `init
 - Q6: 1 KiB, measured after the settle point chosen in AC14, the control-window figure recorded beside it.
 - Q7: the owner asked why `reboot download` gets no answer: it is in scope as D1b / AC24, not deferred.
 - Q8: AC5 covers both `cardputer-default` and `cardputer-full`.
+- `dependencies.lock` changes during local builds: leave it modified and never commit it; never restore it with git (the guard ends the run).
