@@ -14376,6 +14376,46 @@
    "src": "specs/SPEC-main-fix-01.md"
   },
   {
+   "count": 2,
+   "dst": "DUNEOS_LIVENESS_CDC_FLUSH_MS",
+   "src": "specs/SPEC-main-fix-02.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_THREAD_EXIT_WAIT_MS",
+   "src": "specs/SPEC-main-fix-02.md"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_VFS_WAIT_WRITE",
+   "src": "specs/SPEC-main-fix-02.md"
+  },
+  {
+   "count": 1,
+   "dst": "ESP_ERR_INVALID_STATE",
+   "src": "specs/SPEC-main-fix-02.md"
+  },
+  {
+   "count": 1,
+   "dst": "__wrap_sdmmc_host_init",
+   "src": "specs/SPEC-main-fix-02.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_pthread_cond_wait",
+   "src": "specs/SPEC-main-fix-02.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_signal_point",
+   "src": "specs/SPEC-main-fix-02.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_connect_completing_wakes_a_write_wait",
+   "src": "specs/SPEC-main-fix-02.md"
+  },
+  {
    "count": 1,
    "dst": "CONFIG_DUNEOS_APP_ARENA_KB",
    "src": "specs/SPEC-mem-01-launch-memory.md"
@@ -43082,6 +43122,7 @@
    "specs/SPEC-magic-01-hardware-literal-gate.md",
    "specs/SPEC-magic-05-adc-calibrated-mv.md",
    "specs/SPEC-main-fix-01.md",
+   "specs/SPEC-main-fix-02.md",
    "specs/SPEC-mem-01-launch-memory.md",
    "specs/SPEC-mtp-02-stable-handles.md",
    "specs/SPEC-net-core-01-netdev-layer.md",

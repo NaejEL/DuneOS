@@ -1,0 +1,172 @@
+# SPEC — MAIN-FIX-02: defects found by the 2026-12-22 board runs
+
+Status: APPROVED (orchestrator, 2026-12-22: every default kept, none structural)
+Blocking questions: none
+Files scope: apps/system/bin/free/**, apps/system/shell_core/shell_core.c, apps/system/shell_core/shell_cmds.c, kernel/duneos_kernel/src/drivers/usb/**, kernel/duneos_kernel/CMakeLists.txt, kernel/duneos_kernel/include/duneos/liveness_guard.h, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/include/duneos/supervisor.h, kernel/duneos_kernel/src/vfs.c, apps/user/test_netmem/**, apps/user/posix_suite/spawn/**, tests/host/**, tests/board/*.yaml, tools/dbt/tests/**, .github/workflows/ci.yml, docs/adr/060-stop-is-a-request.md, docs/adr/008-memory-fragmentation.md, docs/dev/**, ROADMAP.md, project/roadmap/board-runs-pending.md, specs/SPEC-main-fix-02.md
+Delivered when: the verifier approves AND the orchestrator has run every board check of AC21 on kernel + sysbin flashed from the branch, with the results recorded in `project/roadmap/board-runs-pending.md` (owner rule: no untested merge; the CDC, symbols.c/supervisor.c and vfs.c changes alter what the physical boards link, LEG-37).
+
+## Context
+
+The board runs of 2026-12-22 found eight defects on `main` (37d002c8, which contains MAIN-FIX-01 #294. RAM-04 179cc148 is **not** an ancestor of origin/main). Evidence is under `/home/naej/repos/DuneOS.harness-wt/_tmp/`: `boardruns-ac15-main-2026-12-22.md`, `boardruns-ram04-peer-2026-12-22.md`, `boardruns-mainfix01-cardputer-2026-12-22.md`, `boardruns-ram04-m5-2026-12-22.md`, `boardruns-guition-2026-12-22.md`, `boardruns-sd-esp32-01-2026-12-22.md`, `boardruns-ram04-merged-2026-12-22.md`, and the klogs `br/cp/smoke-klog-before.txt` and `br/ram04-m5-base-klog-1.txt`. Line numbers below are origin/main. The rgkb index is slightly stale: only untracked `apps/user/touchtest/` and the root `smoke-klog-*.txt` files differ, and nothing in scope.
+
+**E1 — `free` reads past its stack buffer.** `apps/system/bin/free/free.c:54` declares `char b[128]`. `:107-117` `snprintf`s the four-line "consumed by" block into it. That block is about 140 B with 6-digit values: 21 + 22 + ~59 + 37. `put(b, n)` at `:117` writes the untruncated `n` that `snprintf` returns, so about 17 B past `b` reach the console. The same unguarded `put(b, n)` after `snprintf` appears at `:62, :73, :77, :81, :85, :91, :101, :124`. Only `put_netmem` (`:46, :49`) guards. Symptom on every board: `services ... (ap\0<garbage>arena ...`. On the M5 CP2104 console it shows as a NUL plus U+FFFD (`boardruns-ram04-m5`, line 46).
+
+**E2 — the USB CDC console drops output during a log burst.** `kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc.c:177-188` `cdc_write` discards the return value of `tinyusb_cdcacm_write_queue`. That call queues only `MIN(size, tud_cdc_n_write_available)` of a `CONFIG_TINYUSB_CDC_TX_BUFSIZE=512` FIFO. The function flushes with timeout 0 (`:184`) and reports `size` (`:187`). ESP-IDF log lines go into the same FIFO through `s_cdc_log_vprintf` (`:194-206`), using the same queue-and-forget pattern. That path also drops the whole line when the mutex is not free within 10 ms (`:200`).
+
+A second mechanism breaks lines apart. `sh_outln` (`apps/system/shell_core/shell_core.c:96-100`) writes the text, then `"\r\n"`, as two `write()`s. A log line can take the mutex between them. The result is `__DBT_<nonce>:0I (...) wifi:...`, and the harness's `^__DBT_<nonce>:(\d+)\n` (`tools/dbt/shell.py:258-271`) never matches.
+
+Symptoms:
+- `tests/board/net_ram_down.yaml` step 7 (`iw join --temp`) timed out in 1 of 3 runs on main and 2 of 3 on RAM-04.
+- On the T-Embed, `run -b ap_smoke net-ram-peer --open` timed out after a burst of 4 `wifi:` lines.
+
+Applicable lessons from CLAUDE.md:
+- All CDC TX goes through one mutex, and flushes use `timeout_ticks=0`.
+- BRICK-01: one elementary operation per `liveness_guard` section (`DUNEOS_LIVENESS_CDC_FLUSH_MS` = 5000), never the whole action.
+- Nothing may block forever or trip the 5 s task watchdog.
+
+**E3 — `select()` for writability on a TCP socket returns only once the send buffer has fully drained.** I read the code; the cause is not a DuneOS wait bug.
+
+- The native wake path is correct. `sock_event` (`kernel/duneos_kernel/src/vfs/vfs_socket.c:40-59`) notifies `DUNEOS_VFS_WAIT_WRITE` on `NETCONN_EVT_SENDPLUS`. `native_select` (`vfs_dispatch.c:278-327`) rearms and rescans. The host model covers it (`tests/host/test_vfs_socket.c:665` `test_connect_completing_wakes_a_write_wait`).
+- What lwIP signals is the problem. `sdkconfig.defaults:113-114` sets `CONFIG_LWIP_TCP_SND_BUF_DEFAULT=2880` (2 × MSS 1440, the "frugal budget"). lwIP's default `TCP_SNDLOWAT = MIN(MAX(SND_BUF/2, 2*MSS+1), SND_BUF-1)` (`esp-idf/components/lwip/lwip/src/include/lwip/opt.h:1409`) therefore comes out at **2879**.
+- `lwip_netconn_do_writemore` (`api_msg.c:1810-1822`) raises SENDMINUS as soon as `tcp_sndbuf <= 2879`, which is after any write at all. `sent_tcp` (`api_msg.c:425-431`) raises SENDPLUS only when `tcp_sndbuf > 2879`, which means every byte has been acknowledged.
+- `test_netmem`'s source (`apps/user/test_netmem/probe_core.c:189-212`, `test_netmem.c:165-182`) sends one 1 KiB chunk per wake. That puts one segment in flight, so the peer's delayed ACK sets the pace. The measured 245760 B / 30 s is exactly 8 chunks per second.
+- The blocking-write source (67 kBps) fills the whole 2880 B. Two full segments get an immediate ACK.
+
+**E4 — capture regex with an optional group.** `tools/dbt/shell.py:664` was already fixed on main by 0db333ca (`hit.group(1) is None` guard). That commit added no test, so a regression would go unnoticed.
+
+**E5 — a thread stopped at a cond-wait safe point leaves holding the app's mutex.**
+- `duneos_pthread_cond_wait` / `_timedwait` (`kernel/duneos_kernel/src/symbols.c:492-510`) call `duneos_supervisor_signal_point()` at entry, with the caller's mutex held by contract. `cond_wait_until` (`:488`) does the same after a slice, with the mutex re-acquired.
+- For a thread whose reap asked it to leave, `signal_point` → `thread_exit_point` (`supervisor.c:2128-2143`) → `pthread_exit` keeps the mutex. For the app task, `DUNEOS_SIGACT_EXIT` → `duneos_exit` (`supervisor.c:1062`) does the same.
+- Consequence: another thread of the app blocked in `pthread_mutex_lock` on that mutex reaches no safe point. It is deleted by force after `DUNEOS_THREAD_EXIT_WAIT_MS` (`threads_reap`, `supervisor.c:2405-2445`), leaking its ESP-IDF pthread record (~70 B). After a forced stop the app's lazy sync records are dropped and leaked (MAIN-FIX-01 G1).
+- The ADR 060 addendum "MAIN-FIX-01: threads are asked to leave" does not mention it.
+
+**E6 — flaky host tests.**
+- `tools/dbt/tests/test_imu_capability.py:150-171` runs bspgen twice and compares bytes. `tools/duneos-bspgen.py:1502` stamps `Generated by duneos-bspgen on %Y-%m-%d %H:%M UTC`, so two runs that straddle a minute differ.
+- `tools/dbt/tests/test_net_ram_04_tooling.py:170-184` opens a real `shell.Session`, whose `device_lock` (`shell.py:108-125`) flocks `LOCK_DIR = tempfile.gettempdir()` (`:34`) under the key derived from location `3-2:1.0`. It fails while a live `dbt shell --usb 3-2` holds `/tmp/dbt-shell-3-2.lock`.
+- `tests/host/test_bala_run.c:132-190` sleeps in wall-clock time (1700, 50 and 800 ms) against a 200 Hz control thread. It failed 1 of 4 runs with 16 busy processes (`specs/SPEC-main-fix-01.md:133`).
+
+**E7 — Guition `sd remount` prints an ESP-IDF error.** A slot that ran a card is rebuilt through `sdmmc_host_deinit_slot` (`kernel/duneos_kernel/src/vfs.c:526-532`). ESP-IDF's legacy wrapper (`esp_driver_sdmmc/legacy/src/sdmmc_host.c:150-164`) always tries `sd_host_del_controller`. While slot 1 (the WiFi companion, ADR 055 addendum) is registered, that call logs `E SD_HOST: sd_host_del_sdmmc_controller(353): host controller with slot registered` and returns `ESP_ERR_INVALID_STATE`. The wrapper maps that to `ESP_OK` "for backward compatibility", so the line is cosmetic. Remount works (exit 0).
+
+**E8 — `app arena could not serve N B ... kernel heap used`.**
+- The klogs identify each one. 4688 B is `logd`'s stack, at boot, with the arena's largest block at 1152 B (`br/cp/smoke-klog-before.txt:59-62`). 5568 B is `ps`'s stack and 4656 B is `free`'s; these come from the script's shell commands, not from boot (`:75-88`).
+- The M5 base build 63e7185d (before RAM-04) shows the same `ps`/`free` fallbacks (`br/ram04-m5-base-klog-1.txt:58-65`).
+- The warning itself is the SUP-03 rule: every arena fallback ≥ 4096 B logs (`supervisor.c:173-206`).
+
+## Scope
+
+- E1: complete, in-bounds `free` output on every board.
+- E2: CDC TX that does not drop shell output under a log burst, and a shell that writes a line and its CRLF together. Both bounded, with no new watchdog or liveness trip.
+- E3: the probe source fixed so its rate measures the link. The lwIP low-water fact documented, with the cause confirmed on the board.
+- E4: regression test for the fixed capture guard.
+- E5: release of the cond's mutex when a stop ends a thread or the app at a cond-wait safe point (default of Q4), documented in the ADR 060 addendum.
+- E6: the three tests made deterministic.
+- E7: no ESP-IDF error line on a normal remount.
+- E8: investigation recorded. A code change only if a regression or a cheap, correct fix is found.
+
+## Acceptance criteria
+
+E1
+- [ ] AC1 — A host test registered in `tests/host/Makefile` `TESTS` compiles the shipped `apps/system/bin/free/free.c` (or the pure unit the fix moves its formatting into), with stubs for `write`, `duneos_meminfo*` and `open`. The target is built with `-fsanitize=address`. It feeds 6-digit values into every field and asserts the exact complete text of the INTERNAL, EXEC, DMA, exec-pool, "consumed by" (all four lines) and arena lines. It also asserts that no `write()` length exceeds what was formatted. It fails (ASan report or text mismatch) on 37d002c8's `free.c` and passes after. `make -C tests/host test` passes.
+- [ ] AC2 — `python3 tools/dbt.py buildall` builds `free` with no new warning.
+
+E2
+- [ ] AC3 — The CDC TX policy lives in a pure C unit with no ESP-IDF or FreeRTOS includes, compiled into the kernel and into a host test under `tests/host`. That test uses a fake FIFO, a fake clock and a fake DTR, and asserts:
+  - (a) with a FIFO that accepts fewer bytes per queue call than requested and drains between calls, every byte of a write is queued in order and the reported count equals `size`;
+  - (b) with DTR false, the write returns without waiting;
+  - (c) with DTR true and a FIFO that never drains, the write returns once a named bound with no progress expires, never later, and the waiting function yields between attempts;
+  - (d) a log write never lands inside a shell write.
+- [ ] AC4 — Every wait `drv_usb_cdc.c` does for FIFO space is inside a `duneos_liveness_guard` section, with progress reported after each successful queue, and no single section can exceed `DUNEOS_LIVENESS_CDC_FLUSH_MS`. The no-progress bound is a named constant below 1000 ms. All TX still goes through `s_write_mutex`, and every `tinyusb_cdcacm_write_flush` call still passes timeout 0 (pytest text check over `drv_usb_cdc.c`, plus inspection).
+- [ ] AC5 — `sh_outln` (and every path `echo` takes) emits a line and its `\r\n` in a single `write()` when the line fits the shell's output buffer. A host test over `shell_core.c` (the existing `SHELL_INCS` harness, `tests/host/Makefile:704-707`) counts exactly one `write()` for `echo __DBT_x:$?`. It counts two on 37d002c8.
+- [ ] AC6 — `python3 tools/dbt.py flash kernel --build-only` passes with no new warning for `m5stack-cardputer` and `lilygo-t-embed-cc1101`.
+
+E3
+- [ ] AC7 — The `test_netmem` source keeps sending on each writable wake until the socket answers `EAGAIN` (or the run ends). `tests/host/test_netmem_probe.c` gains a case whose fake socket accepts up to 2880 B and turns writable again only when empty, as lwIP does with `TCP_SNDLOWAT = SND_BUF - 1`. The case asserts that one wake fills the whole buffer. It fails on 37d002c8's `probe_core.c` and passes after.
+- [ ] AC8 — The page under `docs/dev/` that documents sockets and `select()` states, in product terms, that with the shipped 2880 B send buffer a TCP socket reads writable only when its send buffer is empty, so a sender should write until `EAGAIN` on each wake. `tools/dbt/tests/test_wiki_is_product_docs.py` passes. If the owner picks Q1 option B or C instead, the AC is replaced by that option's own host or pytest check and board rate.
+
+E4
+- [ ] AC9 — A pytest in `tools/dbt/tests/` drives `_Runner` with a `run` step whose `capture` regex is `free (\d+)?`, against output that leaves the group unmatched. It asserts the step fails with the `no number for capture` message and raises no exception. It passes on main. It fails with AttributeError when `shell.py:664` is reverted to 0db333ca^ (the verifier checks this on a scratch copy, never with git restore).
+
+E5
+- [ ] AC10 — When a stop request ends a thread (`thread_exit_point`) or the app task (`DUNEOS_SIGACT_EXIT`) at a safe point inside `pthread_cond_wait`/`pthread_cond_timedwait`, at entry or after a slice, the cond's mutex is unlocked first. When a signal handler runs instead (`DUNEOS_SIGACT_HANDLE`/`DISCARD`), the call still returns 0 with the mutex held, as POSIX requires. A pytest text check over `symbols.c` and `supervisor.c` asserts that the cond wrappers reach the safe point through the mutex-releasing path.
+- [ ] AC11 — `apps/user/posix_suite/spawn` gains a `PSX_CASE_BOARD` case. By construction, a thread A holding mutex M reaches a cond-wait entry after the reap has asked it to leave, while a thread B is blocked in `pthread_mutex_lock(M)`. B must reach a later safe point that does not hold M. The child's exit must log `they left at a safe point` and never `stopped by force` (checked in the board run, AC21).
+- [ ] AC12 — `docs/adr/060-stop-is-a-request.md` gains a dated addendum. It says that the cond's mutex is released when a stop ends the caller at a cond safe point, and that a mutex an app holds at any other safe point (a sleep, a `select`) is still kept. It names the consequence: a thread blocked on that mutex is deleted by force, leaking about 70 B, and the app's sync records are dropped.
+
+E6
+- [ ] AC13 — `test_imu_capability.py` compares the bspgen outputs with the generation timestamp masked or pinned (Q6). It passes 20/20 when the system clock is faked to cross a minute boundary between the two bspgen calls, which the test itself constructs.
+- [ ] AC14 — `test_net_ram_04_tooling.py` passes while another process holds `flock` on `$(python3 -c 'import tempfile;print(tempfile.gettempdir())')/dbt-shell-3-2.lock`, verified with `flock <that path> sleep 120 &` and then the pytest. It writes no lock file outside `tmp_path`.
+- [ ] AC15 — `tests/host/test_bala_run.c` passes 20/20 consecutive runs of `make -C tests/host test_bala_run && tests/host/test_bala_run` while 16 `yes > /dev/null` processes run, with the same assertions it has today (no check removed or weakened). It still passes on an idle host.
+
+E7
+- [ ] AC16 — On the Guition, a normal `sd remount` prints no `E SD_HOST` line and still answers `SD card mounted` with exit 0. A non-OK return from the slot release is still reported by DuneOS's own `klog_w` (`vfs.c:528-529`). `python3 tools/dbt.py flash kernel --build-only` passes for `guition-jc4880p443c` with no new warning.
+
+E8
+- [ ] AC17 — `specs/SPEC-main-fix-02.md` (hand-back section) lists each arena-fallback warning seen at boot and after the script commands on the CardPuter and the M5: size, the allocation (stack, data pool or heap pool) and the app, and whether 63e7185d shows it. It also lists what `python3 tools/dbt.py system size --profile cardputer-full` reports for the arena row. If that row says the boot set fits the arena while `logd`'s stack falls back on the board, the discrepancy is stated with numbers. A code change is made only if the warning is a regression or the fix is cheap and correct (Q5). Otherwise ADR 008 gets a dated addendum saying these fallbacks are expected and why.
+
+Common
+- [ ] AC18 — `DUNEOS_ABI_VERSION` and the `SYM(...)`/`SYM_P(...)` rows of `symbols.c` are unchanged (`git diff origin/main -- kernel/duneos_kernel/include/duneos/abi.h` is empty).
+- [ ] AC19 — `python3 tools/dbt.py test` passes. The CI pytest floor in `.github/workflows/ci.yml` is raised by exactly the net number of new pytest cases, with a comment naming MAIN-FIX-02.
+- [ ] AC20 — `python3 tools/dbt.py buildall` passes with no new warning.
+- [ ] AC21 — Board runs (the orchestrator runs them; the builder writes the scripts):
+  - `tests/board/free-output.yaml`, new: `free` expects `^services +\d+ +\(apps \+ WiFi\)` and, where an arena exists, `^arena +free`. Its `expect_not` contains `\x00` and `�`. It passes on the CardPuter (`--usb 3-2`), T-Embed (`--usb 3-4`), M5 (`--usb /dev/ttyUSB0`) and Guition.
+  - `tests/board/net_ram_down.yaml` on the CardPuter, with the T-Embed as peer AP (`run -b ap_smoke net-ram-peer --open`): 3 of 3 runs fully pass, each from a fresh reboot. The peer command returns its marker in 3 of 3 starts.
+  - A board script step on CardPuter and T-Embed prints at least 2 KiB in one command while a `wifi:` burst runs, and expects the command's first and last line.
+  - `test_netmem` source from the CardPuter to a T-Embed sink: median of 3 runs ≥ 63 kBps (90 % of the 70 kBps ledger figure).
+  - `tests/board/posix-rerun.yaml` and `tests/board/posix-suite.yaml` on the T-Embed, with the AC11 case on SD: all steps pass, and the AC11 case's klog has no `stopped by force`.
+  - Guition: an `sd eject` / `sd remount` script whose remount step has `expect: SD card mounted` and `expect_not: E SD_HOST`.
+  - `tests/board/smoke.yaml` × 3 boots on each of the four boards: no `previous reset:`, klog alerts none, boot-stack margin ≥ 844 B.
+
+## Out of scope
+
+- bspgen-generated files, `boards/*/board.yaml`, profiles, `init.yaml`, `boards/*/ram_budget.yaml`.
+- The ABI and the export table.
+- `sdkconfig.defaults` lwIP sizes and any lwIP compile option. These are reserved to the owner through Q1.
+- The vfs wait core: `vfs_wait.c`, `vfs_dispatch.c`, `vfs_socket.c` (no defect found there).
+- The USB-Serial-JTAG console (Guition `jtag_shell`) and UART consoles (M5): they carry no CDC FIFO.
+- The harness's marker regex (Q3).
+- The MSC/MTP paths of `drv_usb*.c`.
+- New `dbt` commands or new `dbt shell script` step kinds or fields.
+- Raising the arena size or any boot app's `stack_size`.
+- Other bins' `snprintf`/`write` patterns beyond `free`, which may be reported as follow-ups.
+- `dependencies.lock` (leave as is, never commit, never restore).
+- Builders never run `git reset`, `git restore`, `git checkout -- <path>`, `git stash` or `git worktree remove`.
+
+## Risks
+
+- E2 — a wait for FIFO space with the mutex held delays every other writer:
+  - Log writers from the WiFi/lwIP tasks wait up to 10 ms and then drop their line, so log lines may be lost where shell output used to be. The task watchdog is 5 s and the liveness budget 5000 ms; a bound that is too long, or a wait taken with DTR false (no terminal, boot without a host), would stall every writer.
+  - A wait that does not yield starves IDLE (TWDT-01).
+  - Concurrent flushes caused "Flush failed" before; keep the single mutex and timeout 0.
+  - This path runs on CardPuter and T-Embed at every boot (LEG-37): the boot-stack margin must be re-measured.
+- E5 — unlocking a mutex while leaving can let thread B see state A left half-updated. B is itself being asked to leave, so it runs app code only until its next safe point, but it does run it. The unlock must reach ESP-IDF's mutex (the lazily initialised object of a `PTHREAD_MUTEX_INITIALIZER`) and not double-unlock on the HANDLE path. `threads_reap` timing (50 ms) makes the AC11 case timing-sensitive; it must be deterministic by construction, not by luck.
+- E3 — the probe fix makes the measurement honest but leaves portable apps that write small chunks after each `select()` at about 8 KiB/s. That is why Q1 exists. The NET-RAM-01 "136192 B TCP stall" figures may share this cause; not addressed here.
+- E7 — hiding the `SD_HOST` tag around the call also hides a real controller error from that one call. DuneOS's own `klog_w` on a non-OK return must remain. On an SDMMC board with no companion, `sdmmc_host_deinit_slot` really deletes the controller and `__wrap_sdmmc_host_init` (`arch/xtensa_esp32s3/hal/hal_wifi_hosted.c:111-121`, where it is linked) would skip re-creating it. That case is not exercised on the bench and must not be made worse.
+- E1 — with longer lines, `free` output must still fit its consumers. `tests/board/net_ram_*.yaml` and `ram04_baseline.yaml` parse `free` lines; their regexes must still match.
+- E6 — masking the timestamp must not hide a real byte difference elsewhere in the generated files (LEG-38: assert against what the test constructs).
+- Memory: no new static buffers above a few hundred bytes in the kernel (CardPuter ~50-80 KiB heap free, no PSRAM).
+
+## Open questions
+
+- Q1 — E3 fix route. Options:
+  - (A) Fix the probe, sending until `EAGAIN` on each wake, and document the lwIP low-water behaviour.
+  - (B) Override `TCP_SNDLOWAT` (for example to `TCP_MSS`) for ESP-IDF's lwIP build through a compile definition from the platform/arch CMake. This costs no RAM, but it changes how an SDK component is built (ADR 065 boundary).
+  - (C) Raise `CONFIG_LWIP_TCP_SND_BUF_DEFAULT` above 2 × MSS + 1. This costs RAM per sending socket, against the owner's RAM priority.
+
+  Default: (A). It avoids the structural and RAM choices, and B is recorded as the recommended follow-up for the owner.
+- Q2 — E2 policy when the FIFO does not drain. Options: (A) wait with a short no-progress bound, then discard the rest and report `size`; (B) report the short count so the caller retries.
+
+  Default: (A), with these details:
+  - The bound is 200 ms without progress.
+  - There is no wait at all when DTR is false.
+  - A whole `cdc_write` is atomic with respect to other writers.
+  - The log path keeps its 10 ms mutex wait, waits at most 20 ms for FIFO space, then drops the line.
+
+  Reason: `raw_write` (`shell_core.c:67-71`) would loop on a short count and multiply the wait, and today's callers expect `size`.
+- Q3 — Should the harness also accept a marker followed by other text before the newline (defence in depth)? Default: no. The kernel and shell fix removes both mechanisms, and changing the harness regex could hide a console fault the board runs should see.
+- Q4 — E5: fix or only document? Default: fix (AC10/AC11) plus the ADR addendum (AC12). The task asks to fix or document; the fix is local to the cond wrappers and the exit points, and changes no ABI.
+- Q5 — E8: is a fallback of a shell command's stack (`ps`, `free`) when the arena is full worth a `klog_w` at all? Options: (A) keep the SUP-03 rule as is and document it; (B) log at debug level for foreground children only. Default: (A), keep the rule. A code change only if AC17 finds a regression or a `dbt system size` miscount.
+- Q6 — E6 timestamp: (A) mask the `Generated by duneos-bspgen on` line in the test; (B) make bspgen honour `SOURCE_DATE_EPOCH`. Default: (A). It is test-only and does not change bspgen's output or every generated header.
+- Q7 — E7: (A) hide the `SD_HOST` tag around the one `sdmmc_host_deinit_slot` call, as `vfs.c:562-565` already does for `sdmmc_common`; (B) release only the slot through the new `sd_host` API without trying to delete the controller. Default: (A). It is the existing pattern, and B reaches into ESP-IDF's legacy-driver internals (the static slot handle).
+
+## Decisions (orchestrator, 2026-12-22)
+
+Q1 (A) fix the probe and document; option B (TCP_SNDLOWAT override) is recorded as a follow-up for the owner. Q2 (A) with the stated bounds. Q3 no. Q4 fix + addendum. Q5 (A). Q6 (A). Q7 (A). Board runs (AC21) are the orchestrator's; builders do not open serial ports. Builders never run git reset/restore/checkout -- <path>/stash/worktree remove; `dependencies.lock` changes during builds: leave it, never commit or restore it.
