@@ -417,6 +417,7 @@ def recover_rom_download(port: str, baud: int, reset: list[str]) -> int:
     esptool is missing."""
     esptool = _find_esptool()
     if not esptool:
+        print("  esptool not found: `pip install esptool` or set DUNEOS_ESPTOOL.")
         return 127
     cmd = [esptool, "--port", port, "--baud", str(baud), *reset, "chip_id"]
     try:

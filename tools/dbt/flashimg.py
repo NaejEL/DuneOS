@@ -794,8 +794,8 @@ def _rom_write_failed(plugin, port: str, baud: int, rc: int, resolved) -> str:
         return (f"{head}\n  The loader still answered and reset the board out of "
                 f"download mode; the sysbin may be incomplete: flash it again.")
     if got == 127:
-        answer = ("esptool was not found, so no read-only attempt was made (install it "
-                  "or set DUNEOS_ESPTOOL).")
+        answer = ("The flasher was not found, so no read-only attempt was made (the "
+                  "install hint is printed above).")
     else:
         answer = "The loader did not answer a read-only attempt either."
     return (f"{head}\n  {answer} Reset the "

@@ -146,7 +146,7 @@ def test_a_missing_esptool_at_recovery_is_not_reported_as_a_loader_that_did_not_
     with pytest.raises(SystemExit) as exc:
         flash_env.flash("/dev/ttyACM9")
     message = str(exc.value)
-    assert "esptool was not found" in message and "did not answer" not in message
+    assert "flasher was not found" in message and "did not answer" not in message
     assert "by hand or power-cycle" in message
 
 

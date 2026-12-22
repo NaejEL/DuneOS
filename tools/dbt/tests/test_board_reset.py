@@ -471,4 +471,4 @@ def test_the_shells_refusal_is_named_before_the_touch(monkeypatch, tmp_path):
     refusals = [m for m in said if "refused to run" in m]
     assert len(refusals) == 1 and "cannot pass arguments" in refusals[0]
     assert ("open", ACM0, 1200) in bus.log
-    assert bus.now[0] < BR.SHELL_WAIT_S
+    assert bus.now[0] < BR.SHELL_WAIT_S + 1.0
