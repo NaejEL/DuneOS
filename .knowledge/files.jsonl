@@ -1012,7 +1012,7 @@
 {"lang": "yaml", "lines": 60, "path": "profiles/guition-jc4880p443c-default/profile.yaml", "sha256": "85fa7539db380d7c5a2ecc7a1ce45524e4246b8090857741f26aef9fc096fb99", "size": 1632}
 {"lang": "yaml", "lines": 29, "path": "profiles/kincony-a16-default/profile.yaml", "sha256": "b6cfe7a4d6275cc5e1c8c909116ff7b9111713fb32f77bbccdbb100c78282a1f", "size": 399}
 {"lang": "yaml", "lines": 60, "path": "profiles/m5stack-core-default/profile.yaml", "sha256": "6af1d75a6d067dd2149614918e85d5601ba10b4178ccdf8bd76642100a4a2fa5", "size": 1124}
-{"lang": "yaml", "lines": 62, "path": "profiles/m5stack-core-led/profile.yaml", "sha256": "0acd884ad4893395b6a065f9bd619867dbd16ef3f9c2e6e95fc45cb11be8782e", "size": 1541}
+{"lang": "yaml", "lines": 64, "path": "profiles/m5stack-core-led/profile.yaml", "sha256": "b31815f6e92aed94cbf4aab6c4e9dc277ebf013b42229edeb5bc0354dfa1ed79", "size": 1558}
 {"lang": "yaml", "lines": 62, "path": "profiles/m5stack-core-netram/profile.yaml", "sha256": "6f7f318bb1aad3f105d56b2d4e597ecb5fd9fef4c714d74f972b6a0edd9d8722", "size": 1702}
 {"lang": "yaml", "lines": 56, "path": "profiles/t-embed-default/profile.yaml", "sha256": "26a0a2964c83df65abc8b7adeff12e986f09075602f61c4a995097935a5ae177", "size": 1312}
 {"lang": "yaml", "lines": 148, "path": "profiles/t-embed-full/profile.yaml", "sha256": "04336d4157c5d8a9ceb66d01703be72a5ffe90b229485c505880a8825f1f413d", "size": 4652}
@@ -1021,7 +1021,7 @@
 {"lang": "yaml", "lines": 78, "path": "profiles/t-embed-release/profile.yaml", "sha256": "f1f50cbcfe1e27427c06437edd33209efab00202d0c0c73dbf73495dab743fdc", "size": 1391}
 {"lang": "markdown", "lines": 75, "path": "project/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
 {"lang": "markdown", "lines": 70, "path": "project/idf-6.1.1-trial.md", "sha256": "0ffe565681159066b395a7b47e0683a55b30785f311d83e8cebd620c176258cb", "size": 5163}
-{"lang": "markdown", "lines": 266, "path": "project/legacy-audit.md", "sha256": "7493bf5e13bfdbd025be9bdf1a413c28b97ded8725a86c39d9a1d0a2a49d810a", "size": 33785}
+{"lang": "markdown", "lines": 266, "path": "project/legacy-audit.md", "sha256": "aa07d87b75c012c62092aa1112230b3b6ec0c50dfbd8c767254ec069fbd36544", "size": 33785}
 {"lang": "markdown", "lines": 420, "path": "project/net-ram-ledger.md", "sha256": "54075dd4a20d8bbe0250082777f7c63323fd513166e7ae0271edeef2e3a912a2", "size": 45750}
 {"lang": "markdown", "lines": 253, "path": "project/port-inventory.md", "sha256": "7d3db2ea4479e115b8c8519be0c6066c263da8cc1f6213a785196ffa4ebd386e", "size": 24098}
 {"lang": "markdown", "lines": 294, "path": "project/psram-app-exec-study.md", "sha256": "4b87b4dda756d354ad67578a641381130635f5503a2258106a2bb43e99ee1983", "size": 22335}
