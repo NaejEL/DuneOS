@@ -216,45 +216,7 @@ def resolve_port(records, cli_port: str | None, file_port: str | None,
     return _detect(espressif, os_name, why)
 
 
-REENUM_TIMEOUT_S = 5.0
 REENUM_POLL_S = 0.1
-
-
-def _can_open(device: str) -> bool:
-    if os.name == "nt":
-        try:
-            import serial
-            serial.Serial(device).close()
-            return True
-        except Exception:
-            return False
-    try:
-        os.close(os.open(device, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK))
-        return True
-    except OSError:
-        return False
-
-
-def wait_for_port(device: str, timeout: float = REENUM_TIMEOUT_S,
-                  interval: float = REENUM_POLL_S, can_open=None,
-                  sleep=None, monotonic=None) -> bool:
-    """Block until `device` can be opened again; False when `timeout` runs out.
-
-    The ROM download device drops off USB when an esptool process exits and
-    returns about half a second later; a second esptool started in that gap
-    fails with "No such file or directory".
-    """
-    import time
-    can_open = can_open or _can_open
-    sleep = sleep or time.sleep
-    monotonic = monotonic or time.monotonic
-    deadline = monotonic() + timeout
-    while True:
-        if can_open(device):
-            return True
-        if monotonic() >= deadline:
-            return False
-        sleep(interval)
 
 
 def _comports() -> list:

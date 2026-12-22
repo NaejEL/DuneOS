@@ -1,5 +1,5 @@
 # The conformance suite on a board. Needs every suite app on the SD card
-# (`dbt deploy` from each apps/user/posix_suite/<area> directory) and the board's
+# (`python3 tools/dbt.py buildall <sd>`; the first step lists them) and the board's
 # USB shell port:
 #   python3 tools/dbt.py shell script tests/board/posix-suite.yaml --usb <port> --log suite.log
 # then: python3 tools/dbt.py posix --record suite.log --board <board>
@@ -10,6 +10,38 @@ description: Every conformance-suite app in turn, with the free heap and the klo
 steps:
   - kind: wait_prompt
     timeout: 60
+  - kind: run
+    command: ls /sd/apps
+    status: 0
+    timeout: 30
+    expect:
+      - '\bposixts_fdio\.dap\b'
+      - '\bposixts_fs\.dap\b'
+      - '\bposixts_ifaces\.dap\b'
+      - '\bposixts_libc\.dap\b'
+      - '\bposixts_libcfmt\.dap\b'
+      - '\bposixts_mathahyp\.dap\b'
+      - '\bposixts_matharith\.dap\b'
+      - '\bposixts_mathatan\.dap\b'
+      - '\bposixts_mathexp\.dap\b'
+      - '\bposixts_mathexpf\.dap\b'
+      - '\bposixts_mathgamma\.dap\b'
+      - '\bposixts_mathhyp\.dap\b'
+      - '\bposixts_mathhypf\.dap\b'
+      - '\bposixts_mathlgamma\.dap\b'
+      - '\bposixts_mathpow\.dap\b'
+      - '\bposixts_mathround\.dap\b'
+      - '\bposixts_mathsin\.dap\b'
+      - '\bposixts_mathsinf\.dap\b'
+      - '\bposixts_mathspecial\.dap\b'
+      - '\bposixts_mathspecialf\.dap\b'
+      - '\bposixts_signals\.dap\b'
+      - '\bposixts_sockets\.dap\b'
+      - '\bposixts_spawn\.dap\b'
+      - '\bposixts_sync\.dap\b'
+      - '\bposixts_threads\.dap\b'
+      - '\bposixts_time\.dap\b'
+      - '\bposixts_timeconv\.dap\b'
   - kind: run
     command: free
     status: 0

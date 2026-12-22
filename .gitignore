@@ -77,7 +77,7 @@ factory-logs/
 
 # pytest junit report (CI count floor, SPEC-leg-38-08)
 pytest-report.xml
-.harness/runs/
+**/.harness/runs/
 .harness/tmp/
 .harness/tmp-*
 site/

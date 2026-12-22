@@ -13,6 +13,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Fixed
 
+- ABI unchanged. `dbt system flash` on a ROM download port makes one esptool session, the write (the kernel staleness read is skipped there), and a failed write gets one read-only recovery attempt and a message that names the port; a `kill` of an app blocked in `poll()` completes at a safe point instead of at the 1 s stop grace; the `ledring` board scripts forbid the verdict word `BAD`, not the `EBADF` of an expected line; `posix-suite.yaml` first checks every suite app is on the SD; run logs and two host test binaries are no longer tracked, and any new test binary is ignored.
 - `wifi_daemon` no longer scans or reconnects while `wlan0` is down, `iw status` reads `down` at once after `ifconfig wlan0 down` (the interface flags carry a new `DUNEOS_IFF_ADMIN_DOWN` bit, so a radio the kernel released is not mistaken for a user's down), `ap_smoke` names each refusal with its own exit code, and a JTAG board is reset with `--after watchdog-reset` after a flash.
 
 ### Changed

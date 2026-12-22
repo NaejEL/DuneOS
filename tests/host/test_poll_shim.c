@@ -10,6 +10,7 @@
 #include <string.h>
 #include <sys/select.h>
 
+#include "duneos/supervisor_policy.h"
 #include "duneos/vfs_errno.h"
 #include "duneos/vfs_poll.h"
 #include "tassert.h"
@@ -31,6 +32,7 @@ typedef struct {
     jmp_buf out;
     int    waited_ms;
     int    waits;
+    int    stop_after_ms; /* the stop arrives once this much was waited; 0 never */
 } mock_t;
 
 static void mock_reset(mock_t *m)
@@ -81,6 +83,7 @@ static void mock_wait(void *ctx, int ms)
     mock_t *m = ctx;
     m->waits++;
     m->waited_ms += ms;
+    if (m->stop_after_ms && m->waited_ms >= m->stop_after_ms) m->stop_pending = 1;
 }
 
 static duneos_poll_ops_t ops_for(mock_t *m)
@@ -222,14 +225,13 @@ static void test_select_failure_waits_out_the_timeout(void)
 {
     mock_t m; mock_reset(&m);
     duneos_poll_ops_t ops = ops_for(&m);
-    m.fail_errno = EINTR;
+    m.fail_errno = ENOMEM;
     struct pollfd fds[1] = { { .fd = 3, .events = POLLIN } };
 
     errno = 0;
     CHECK_INT(duneos_poll_run(fds, 1, 700, &ops), -1);
-    CHECK_INT(errno, EINTR);
+    CHECK_INT(errno, ENOMEM);
     CHECK_INT(fds[0].revents, 0);
-    CHECK_INT(m.waits, 1);
     CHECK_INT(m.waited_ms, 700);
 }
 
@@ -237,7 +239,7 @@ static void test_select_failure_without_timeout_still_yields(void)
 {
     mock_t m; mock_reset(&m);
     duneos_poll_ops_t ops = ops_for(&m);
-    m.fail_errno = EINTR;
+    m.fail_errno = ENOMEM;
     struct pollfd fds[1] = { { .fd = 3, .events = POLLIN } };
 
     CHECK_INT(duneos_poll_run(fds, 1, -1, &ops), -1);
@@ -248,7 +250,7 @@ static void test_select_failure_with_zero_timeout_does_not_wait(void)
 {
     mock_t m; mock_reset(&m);
     duneos_poll_ops_t ops = ops_for(&m);
-    m.fail_errno = EINTR;
+    m.fail_errno = ENOMEM;
     struct pollfd fds[1] = { { .fd = 3, .events = POLLIN } };
 
     CHECK_INT(duneos_poll_run(fds, 1, 0, &ops), -1);
@@ -358,7 +360,7 @@ static void test_stop_after_a_failed_select_leaves_too(void)
     mock_t m; mock_reset(&m);
     duneos_poll_ops_t ops = ops_for(&m);
     ops.select = stopping_select;
-    m.fail_errno = EINTR;
+    m.fail_errno = ENOMEM;
     struct pollfd fds[1] = { { .fd = 3, .events = POLLIN } };
     int left = 0;
 
@@ -368,6 +370,82 @@ static void test_stop_after_a_failed_select_leaves_too(void)
         left = 1;
 
     CHECK_INT(left, 1);
+}
+
+static void test_select_failure_waits_out_the_timeout_in_slices(void)
+{
+    mock_t m; mock_reset(&m);
+    duneos_poll_ops_t ops = ops_for(&m);
+    m.fail_errno = ENOMEM;
+    struct pollfd fds[1] = { { .fd = 3, .events = POLLIN } };
+
+    CHECK_INT(duneos_poll_run(fds, 1, 5000, &ops), -1);
+    CHECK_INT(m.waited_ms, 5000);
+    CHECK_INT(m.waits, 5000 / (int)DUNEOS_STOP_SLICE_MS);
+}
+
+/* D2: the wake of a stop is EINTR; it must not be followed by the cadence wait. */
+static void test_eintr_with_a_stop_pending_reaches_the_stop_point_without_waiting(void)
+{
+    mock_t m; mock_reset(&m);
+    duneos_poll_ops_t ops = ops_for(&m);
+    ops.select = stopping_select;
+    m.fail_errno = EINTR;
+    struct pollfd fds[1] = { { .fd = 3, .events = POLLIN } };
+    int left = 0;
+
+    if (setjmp(m.out) == 0)
+        duneos_poll_run(fds, 1, 5000, &ops);
+    else
+        left = 1;
+
+    CHECK_INT(left, 1);
+    CHECK(m.waited_ms <= (int)DUNEOS_STOP_SLICE_MS);
+}
+
+static void test_eintr_without_a_stop_returns_at_once(void)
+{
+    mock_t m; mock_reset(&m);
+    duneos_poll_ops_t ops = ops_for(&m);
+    m.fail_errno = EINTR;
+    struct pollfd fds[1] = { { .fd = 3, .events = POLLIN } };
+
+    errno = 0;
+    CHECK_INT(duneos_poll_run(fds, 1, 5000, &ops), -1);
+    CHECK_INT(errno, EINTR);
+    CHECK_INT(m.waited_ms, 0);
+}
+
+static void test_a_stop_during_the_failure_cadence_is_reached_within_one_slice(void)
+{
+    mock_t m; mock_reset(&m);
+    duneos_poll_ops_t ops = ops_for(&m);
+    m.fail_errno = ENOMEM;
+    m.stop_after_ms = 120;
+    struct pollfd fds[1] = { { .fd = 3, .events = POLLIN } };
+    int left = 0;
+
+    if (setjmp(m.out) == 0)
+        duneos_poll_run(fds, 1, 5000, &ops);
+    else
+        left = 1;
+
+    CHECK_INT(left, 1);
+    CHECK(m.waited_ms <= 120 + (int)DUNEOS_STOP_SLICE_MS);
+}
+
+static void test_a_signal_during_the_failure_cadence_ends_it_with_eintr(void)
+{
+    mock_t m; mock_reset(&m);
+    duneos_poll_ops_t ops = ops_for(&m);
+    m.fail_errno = ENOMEM;
+    m.signal_at = 3;   /* before, one slice, the second slice */
+    struct pollfd fds[1] = { { .fd = 3, .events = POLLIN } };
+
+    errno = 0;
+    CHECK_INT(duneos_poll_run(fds, 1, 5000, &ops), -1);
+    CHECK_INT(errno, EINTR);
+    CHECK_INT(m.waited_ms, 2 * (int)DUNEOS_STOP_SLICE_MS);
 }
 
 static void test_a_null_stop_point_is_allowed(void)
@@ -411,6 +489,7 @@ int main(void)
     test_negative_fd_is_ignored();
     test_fd_beyond_the_set_is_pollnval();
     test_select_failure_waits_out_the_timeout();
+    test_select_failure_waits_out_the_timeout_in_slices();
     test_select_failure_without_timeout_still_yields();
     test_select_failure_with_zero_timeout_does_not_wait();
     test_stop_point_brackets_the_wait();
@@ -420,6 +499,10 @@ int main(void)
     test_a_signal_after_the_wait_keeps_the_ready_descriptors();
     test_stop_while_blocked_leaves_at_the_safe_point_after_the_wait();
     test_stop_after_a_failed_select_leaves_too();
+    test_eintr_with_a_stop_pending_reaches_the_stop_point_without_waiting();
+    test_eintr_without_a_stop_returns_at_once();
+    test_a_stop_during_the_failure_cadence_is_reached_within_one_slice();
+    test_a_signal_during_the_failure_cadence_ends_it_with_eintr();
     test_a_null_stop_point_is_allowed();
     test_esp_errors_become_errno();
     test_a_failure_is_always_negative();
