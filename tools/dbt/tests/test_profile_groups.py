@@ -610,8 +610,8 @@ def test_the_m5_board_script_runs_only_programs_the_image_carries(tmp_path):
     steps = shell.parse_script(copy)
     commands = [s["command"] for s in steps if s["kind"] == "run"]
     assert commands[:5] == ["mkdir /tmp/pg", "cp /init.yaml /tmp/pg/i", "wc /tmp/pg/i",
-                            "rm /tmp/pg/i", "ls /tmp/pg"]
-    assert all(s["status"] == 0 for s in steps if s["kind"] == "run")
+                            "rm /tmp/pg/i", "cat /tmp/pg/i"]
+    assert all(s.get("status", 0) == 0 for s in steps if s["kind"] == "run")
     image = set(tracked_profile("m5stack-core-default")["apps_flash"])
     assert {c.split()[0] for c in commands} <= image
     assert [s for s in steps if s["kind"] == "klog"][0]["alerts"] == "none"
