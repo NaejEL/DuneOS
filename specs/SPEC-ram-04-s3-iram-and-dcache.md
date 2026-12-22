@@ -160,3 +160,23 @@ To be filled by the orchestrator. Each entry: date, commit, board, figure.
 
 - AC1 done on the M5 (baseline 145740 B replaces the older 154664 B figure). AC11 PASS (74320 ≥ 73816; 145740 ≥ 144716); bala headroom BLOCKED (bala not launched, motors rule). AC12 PASS on its crash criteria (5 rounds 200 KB `/data` write/read + `iw scan` + `battery`, no forbidden string case-sensitively) with a caveat: the I2C bus answered nothing on base and branch alike (`i2c scan 0` 0 devices), so the I2C ISR path ran only with timeouts. AC14 PASS (margin ≥ 1204 B). AC15 BLOCKED (needs the peer AP board).
 - Side findings, not RAM-04: `free` prints garbled bytes in its "consumed by" block on the M5 console (base too); the M5 image has no `wc`/`rm`.
+
+## Board run — CardPuter and T-Embed, levers A and B, 2026-12-22
+
+Flash chips (`esptool flash-id` via `dbt reboot --download`, one session): CardPuter 0xC8/0x4017 GigaDevice GD25Q64 8 MB; T-Embed 0xC8/0x4018 GD25Q128 16 MB. Both are covered by the ESP32-S3 ROM driver (`esp32s3.rom.ld:279-281` `spi_flash_chip_gd_*`; `spi_flash_chip_gd.c:72-130`), so the AC1 gate let lever A be tried.
+
+CardPuter, medians of 3 boots (INTERNAL free / largest / launcher load):
+
+| Build | Free | Largest | Launcher load | `usb_shell` load |
+|---|---|---|---|---|
+| AC1 base 63e7185d | 132800 | 90112 | 44007 us | — |
+| A' only (c83ff05d) | 139180 | 96256 | 44283 us | 48049-53575 us |
+| A' + A + B (8119977b) | 165608 | 106496 | 71705 us (163 %) | 75543 us |
+| A' + A | — | — | 69843 us | 79449 us |
+| A' + B (kept) | 155104 | 96256 | 42167 us | 44861 us |
+
+- **Lever A rejected on the CardPuter by AC13:** the ROM flash driver alone makes every app load ~60 % slower (the loader reads each .dap through the flash driver). `flash_driver` is not declared. Not tried on the T-Embed for the same reason (and its no-reset risk).
+- **Lever B kept:** +15924 B free over A' alone, load time unchanged. AC11 for A' + B: 155104 ≥ 132800 + 6400 + 16384 − 1024 = 154560: PASS. AC13 launcher gate: 42167 ≤ 48408: PASS; TCP rate still to measure (needs the peer AP).
+- A' + A + B passed AC11/AC12 (1 MB /sd round trip identical by size, line count and pattern, no hash tool in the image) and AC14 before lever A was removed.
+- T-Embed A' only: free 241955 → 248775, largest 163840 → 172032, AC11/AC12/AC14 PASS (`_tmp/boardruns-ram04-s3-2026-12-22.md`).
+- Still open: AC13 TCP rate and AC15 (peer AP), AC12 station association, the A' + B build's AC12/AC14 rerun.

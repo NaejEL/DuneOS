@@ -13,8 +13,9 @@ board:
   console: none
   psram_size_mb: 0
   # Flash chip measured 2026-12-22 (esptool flash-id): 0xC8 GigaDevice GD25Q64, DIO;
-  # the ESP32-S3 ROM carries its driver. dcache 16 KB returns 16 KB of heap (no PSRAM).
-  flash_driver: rom
+  # the ESP32-S3 ROM carries its driver, but flash_driver: rom made every app load
+  # ~60 % slower (launcher 44 -> 70 ms, 2026-12-22), so it is not used. dcache 16 KB
+  # returns 16 KB of heap (no PSRAM) at an unchanged load time.
   dcache_kb: 16
 
   # main_task runs the whole boot on this stack: LittleFS mount, SD mount, then
