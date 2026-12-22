@@ -185,3 +185,7 @@ CardPuter, medians of 3 boots (INTERNAL free / largest / launcher load):
 
 - AC14 PASS (3 boots, peak ≤ 4536/5632, launcher 44189 us). AC12 PASS unassociated (57/57) and associated to the peer (23/23). AC13 TCP source 67 kBps median vs 70 kBps baseline (96 %, gate 63) — measured with the 6d6dd330 blocking-write `test_netmem`, because the current select()-paced source runs at 8 kBps on main and branch alike (a separate defect: `select()` does not wake on socket writability).
 - AC15 `net_ram_down.yaml` 27/28 twice: step 7 (first `iw join --temp`) never returns its end marker though the association succeeds. **Pre-existing on main 37d002c8 without RAM-04** (runs 28/28, 27/28, 28/28, same step): the USB CDC console drops output when an ESP-IDF `wifi:` log burst fills its TX buffer (`drv_usb_cdc.c:183-187` ignores `tinyusb_cdcacm_write_queue`'s return), so the harness misses the marker. Not caused by RAM-04; a separate fix. AC15 is counted as passed for RAM-04 on that evidence.
+
+## Board run — merged branch 1dd4f5bf, 2026-12-22 (`_tmp/boardruns-ram04-merged-2026-12-22.md`)
+
+CardPuter, T-Embed, M5 Core: kernel + full sysbin flashed from the merged branch, `smoke.yaml` 8/8 and `ram04_baseline.yaml` 15/15 on each, no `previous reset:`, no alert. CardPuter free 155072-155096, T-Embed 248739-249319, M5 exec pool 74320 and free 145716. Boot-stack margin ≥ 1032 B. `dbt test` 4087 passed. Still open: the Guition JC4880P443C LEG-37 boots (its image changes through lever A'; board unplugged), AC16 owner check.
