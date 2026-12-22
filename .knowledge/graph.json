@@ -14771,6 +14771,26 @@
    "src": "specs/SPEC-magic-05-adc-calibrated-mv.md"
   },
   {
+   "count": 2,
+   "dst": "DUNEOS_POLL_FAIL_WAIT_MS",
+   "src": "specs/SPEC-main-fix-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_no_suite_app_ships_in_an_image",
+   "src": "specs/SPEC-main-fix-01.md"
+  },
+  {
+   "count": 2,
+   "dst": "test_select_failure_waits_out_the_timeout",
+   "src": "specs/SPEC-main-fix-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "warn_if_kernel_is_stale",
+   "src": "specs/SPEC-main-fix-01.md"
+  },
+  {
    "count": 1,
    "dst": "CONFIG_DUNEOS_APP_ARENA_KB",
    "src": "specs/SPEC-mem-01-launch-memory.md"
@@ -43578,6 +43598,7 @@
    "specs/SPEC-m5core-01-board.md",
    "specs/SPEC-magic-01-hardware-literal-gate.md",
    "specs/SPEC-magic-05-adc-calibrated-mv.md",
+   "specs/SPEC-main-fix-01.md",
    "specs/SPEC-mem-01-launch-memory.md",
    "specs/SPEC-mtp-02-stable-handles.md",
    "specs/SPEC-net-core-01-netdev-layer.md",
