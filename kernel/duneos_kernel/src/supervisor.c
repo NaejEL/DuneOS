@@ -1033,16 +1033,20 @@ static osal_task_t slot_request_stop(app_slot_t *s, int sig)
  * the app or runs the handler the app registered; a handler or SIG_IGN does not
  * cancel the stop, whose deadline the WDT timer keeps. True when a signal was
  * delivered here: the call the app is in returns its EINTR form. */
+static void thread_exit_point(void);
+
 bool duneos_supervisor_signal_point(void)
 {
     osal_task_t self = osal_task_current();
     duneos_sigact_t act = DUNEOS_SIGACT_NONE;
     duneos_signal_dispatch_t dispatch = NULL;
     int sig = 0;
+    bool in_slot = false;
 
     osal_critical_enter(&s_gen_mux);
     for (app_slot_t *s = s_slot_head; s; s = s->next) {
         if (s->task != self) continue;
+        in_slot = true;
         sig = s->stop_sig;
         act = duneos_signal_at_safe_point(s->stop_pending, s->stop_delivered, sig,
                                           s->sig_caught, s->sig_ignored,
@@ -1054,6 +1058,7 @@ bool duneos_supervisor_signal_point(void)
     }
     osal_critical_exit(&s_gen_mux);
 
+    if (!in_slot) thread_exit_point();
     if (act == DUNEOS_SIGACT_EXIT) duneos_exit(0);
     if (act == DUNEOS_SIGACT_HANDLE) dispatch(sig);
     return act == DUNEOS_SIGACT_HANDLE || act == DUNEOS_SIGACT_DISCARD;
@@ -2085,6 +2090,17 @@ static void thread_owner_release(void *p)
     free(o);
 }
 
+/* The reap asked this thread to leave (threads_reap). Detached first, so the
+ * exit frees ESP-IDF's pthread record whether or not anybody joins it. */
+static void thread_exit_point(void)
+{
+    if (!__atomic_load_n(&s_owner_key_ok, __ATOMIC_ACQUIRE)) return;
+    const thread_owner_t *o = pthread_getspecific(s_owner_key);
+    if (!o || !__atomic_load_n(&o->reg.exit_req, __ATOMIC_ACQUIRE)) return;
+    (void)pthread_detach(pthread_self());
+    pthread_exit(NULL);
+}
+
 static void owner_key_init(void)
 {
     if (pthread_key_create(&s_owner_key, thread_owner_release) == 0)
@@ -2348,7 +2364,19 @@ int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
  * thread created or started while the reap runs is caught by the next pass. */
 static unsigned threads_reap(app_slot_t *slot, uint32_t gen, const char *name)
 {
-    unsigned killed = 0, pending = 0;
+    unsigned killed = 0, pending = 0, asked, left = 0;
+    osal_critical_enter(&s_thr_mux);
+    asked = duneos_thread_reg_request_exit(&s_thr_reg, slot, gen);
+    osal_critical_exit(&s_thr_mux);
+    /* A thread that leaves by itself returns its ESP-IDF pthread record; one
+     * deleted from here leaks it (about 70 B each). */
+    for (int w = 0; asked && w < DUNEOS_THREAD_EXIT_WAIT_MS; w++) {
+        osal_critical_enter(&s_thr_mux);
+        left = duneos_thread_reg_count(&s_thr_reg, slot, gen);
+        osal_critical_exit(&s_thr_mux);
+        if (!left) break;
+        osal_delay_ms(1);
+    }
     for (int waited = 0; waited < DUNEOS_THREAD_REAP_WAIT_MS;) {
         osal_critical_enter(&s_thr_mux);
         duneos_thread_reg_node_t *v =
@@ -2369,7 +2397,10 @@ static unsigned threads_reap(app_slot_t *slot, uint32_t gen, const char *name)
         klog_e(TAG, "'%s': %u thread(s) did not end before the app's memory was freed",
                name, pending);
     else if (killed)
-        klog_w(TAG, "'%s' exited with %u thread(s) still running — stopped", name, killed);
+        klog_w(TAG, "'%s' exited with %u thread(s) still running — stopped by force", name, killed);
+    else if (asked)
+        klog_d(TAG, "'%s' exited with %u thread(s) still running — they left at a safe point",
+               name, asked);
     return killed + pending;
 }
 

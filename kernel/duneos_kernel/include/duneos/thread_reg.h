@@ -24,6 +24,7 @@ typedef struct duneos_thread_reg_node {
     uint32_t    gen;
     void       *task;     /* NULL until the thread has started and recorded itself */
     bool        reaping;  /* handed out by _next_victim, its deletion is under way */
+    bool        exit_req; /* the app is ending: the thread leaves at its next safe point */
 } duneos_thread_reg_node_t;
 
 typedef struct {
@@ -32,6 +33,17 @@ typedef struct {
 
 void duneos_thread_reg_add(duneos_thread_reg_t *r, duneos_thread_reg_node_t *n,
                            const void *slot, uint32_t gen);
+
+/*
+ * Asks every thread of (slot, gen) to leave through its own exit path, which
+ * returns what ESP-IDF's pthread layer holds for it (a deleted task never does).
+ * Returns how many were asked. A thread that never reaches a safe point is
+ * still deleted by _next_victim afterwards.
+ */
+unsigned duneos_thread_reg_request_exit(duneos_thread_reg_t *r, const void *slot, uint32_t gen);
+
+/* Threads of (slot, gen) still registered: those that left have unlinked themselves. */
+unsigned duneos_thread_reg_count(const duneos_thread_reg_t *r, const void *slot, uint32_t gen);
 
 /* Unlinks `n`; true when it was registered. Safe on a node already removed. */
 bool duneos_thread_reg_remove(duneos_thread_reg_t *r, duneos_thread_reg_node_t *n);

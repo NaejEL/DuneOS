@@ -158,6 +158,11 @@ duneos_exit_log_t duneos_supervisor_fd_reclaim_log_level(bool stopped, bool was_
  * recorded its task, before the app's memory is freed regardless. */
 #define DUNEOS_THREAD_REAP_WAIT_MS 100
 
+/* MAIN-FIX-01 G5: how long the reap lets a thread asked to leave reach a safe
+ * point before deleting it: a deleted pthread task leaves ESP-IDF's pthread
+ * record and start-argument block allocated for good. */
+#define DUNEOS_THREAD_EXIT_WAIT_MS 50
+
 /* POSIX-03: a blocking wait of an app's own task (cond var, semaphore, join,
  * sleep) is cut into slices of this length; the task reaches a safe point
  * between two of them, so a stop completes well inside the grace period. */
