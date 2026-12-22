@@ -14001,6 +14001,11 @@
    "src": "specs/SPEC-leg-34-bound-section-extents.md"
   },
   {
+   "count": 2,
+   "dst": "duneos_supervisor_stop_by_name",
+   "src": "specs/SPEC-linux-02-commands.md"
+  },
+  {
    "count": 1,
    "dst": "DUNEOS_BATTERY_GAUGE_ADDR",
    "src": "specs/SPEC-m5core-01-board.md"
@@ -42859,6 +42864,7 @@
    "specs/SPEC-leg-40-tui-tests-menu.md",
    "specs/SPEC-leg-41-manifest-json-recursion.md",
    "specs/SPEC-leg-pin-and-share-dependencies.md",
+   "specs/SPEC-linux-02-commands.md",
    "specs/SPEC-loader-01-unresolved-symbols.md",
    "specs/SPEC-m5core-01-board.md",
    "specs/SPEC-magic-01-hardware-literal-gate.md",
