@@ -203,7 +203,8 @@ def test_poll_stop_script_kills_inside_a_timed_window_then_the_untimed_wait(tmp_
     safe = "'poll_smoke' stopped at a safe point after ([0-9]|[1-9][0-9]|1[0-4][0-9]) ms"
     for k in klogs:
         assert k["this_boot"] is True and k["alerts"] == "none"
-        assert k["pattern"].pattern == "forced after"
+        assert k["pattern"].pattern == "forced after|leaked"
+        assert k["pattern"].search("'poll_smoke' leaked 1 fd(s) - reclaimed")
         assert [rx.pattern for rx in k["expect"]] == [safe]
         rx = k["expect"][0]
         assert rx.search("'poll_smoke' stopped at a safe point after 103 ms")

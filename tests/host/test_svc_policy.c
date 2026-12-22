@@ -288,6 +288,14 @@ static void test_exit_log_level(void)
     CHECK_INT(duneos_supervisor_exit_log_level(false, 127, false, false), DUNEOS_EXIT_LOG_ERROR);
 }
 
+static void test_fd_reclaim_log_level(void)
+{
+    CHECK_INT(duneos_supervisor_fd_reclaim_log_level(true, true, false), DUNEOS_EXIT_LOG_DEBUG);
+    CHECK_INT(duneos_supervisor_fd_reclaim_log_level(true, true, true), DUNEOS_EXIT_LOG_WARN);
+    CHECK_INT(duneos_supervisor_fd_reclaim_log_level(true, false, false), DUNEOS_EXIT_LOG_WARN);
+    CHECK_INT(duneos_supervisor_fd_reclaim_log_level(false, false, false), DUNEOS_EXIT_LOG_WARN);
+}
+
 static void test_stop_at_safe_point_exits(void)
 {
     CHECK_INT(duneos_supervisor_stop_decide(true, true, 0, DUNEOS_STOP_GRACE_MS),
@@ -344,6 +352,7 @@ static void test_stop_code_preserved(void)
 int main(void)
 {
     test_exit_log_level();
+    test_fd_reclaim_log_level();
     test_matrix();
     test_named_cases();
     test_target_check();

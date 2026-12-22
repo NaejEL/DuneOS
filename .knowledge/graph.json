@@ -8051,11 +8051,6 @@
    "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
   },
   {
-   "count": 3,
-   "dst": "drv_ledstrip_register",
-   "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
-  },
-  {
    "count": 2,
    "dst": "duneos_hal_ledstrip_claim",
    "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
@@ -8193,11 +8188,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_DRIVER_REGISTER",
-   "src": "kernel/duneos_kernel/src/drivers/net/drv_raw80211.c"
-  },
-  {
-   "count": 2,
-   "dst": "drv_raw80211_register",
    "src": "kernel/duneos_kernel/src/drivers/net/drv_raw80211.c"
   },
   {
@@ -22966,11 +22956,6 @@
    "src": "tests/host/test_raw80211.c"
   },
   {
-   "count": 2,
-   "dst": "drv_raw80211_register",
-   "src": "tests/host/test_raw80211.c"
-  },
-  {
    "count": 1,
    "dst": "duneos_wifi_raw_acquire",
    "src": "tests/host/test_raw80211.c"
@@ -24208,6 +24193,11 @@
   {
    "count": 2,
    "dst": "test_fault_exits_stay_immediate",
+   "src": "tests/host/test_svc_policy.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_fd_reclaim_log_level",
    "src": "tests/host/test_svc_policy.c"
   },
   {
@@ -32727,11 +32717,6 @@
   },
   {
    "count": 2,
-   "dst": "drv_ledstrip_register",
-   "src": "tools/dbt/tests/test_ledstrip_driver_source.py"
-  },
-  {
-   "count": 2,
    "dst": "duneos_hal_ledstrip_claim",
    "src": "tools/dbt/tests/test_ledstrip_driver_source.py"
   },
@@ -39432,7 +39417,12 @@
   },
   {
    "count": 1,
-   "dst": "test_explicit_unlisted_port_keeps_todays_behaviour",
+   "dst": "test_explicit_port_gone_after_a_reenumeration_is_refused_naming_the_ports_to_use",
+   "src": "tools/dbt/tests/test_serial_ports.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_explicit_unlisted_port_with_nothing_espressif_attached_is_used_as_given",
    "src": "tools/dbt/tests/test_serial_ports.py"
   },
   {
@@ -44546,8 +44536,6 @@
    "drv_gpiochip_sx1509_register",
    "drv_input_dropped_events",
    "drv_input_state_unlock",
-   "drv_ledstrip_register",
-   "drv_raw80211_register",
    "drv_shellpipe_register",
    "drv_subghz_rx_register",
    "drv_usb_boot_wants_tinyusb",
@@ -46542,8 +46530,9 @@
    "test_explicit_cdc_port_with_another_rom_device_is_refused",
    "test_explicit_console_uart_suppresses_the_secondary_console",
    "test_explicit_listed_port_is_used_as_given_with_its_own_flags",
+   "test_explicit_port_gone_after_a_reenumeration_is_refused_naming_the_ports_to_use",
    "test_explicit_psram_is_the_same_as_the_default",
-   "test_explicit_unlisted_port_keeps_todays_behaviour",
+   "test_explicit_unlisted_port_with_nothing_espressif_attached_is_used_as_given",
    "test_exported_accepted",
    "test_exported_names_come_from_the_symbols_table",
    "test_exported_names_reads_plain_and_permissioned_rows",
@@ -46574,6 +46563,7 @@
    "test_fd_close_skips_stdio_and_counts",
    "test_fd_mask_names_the_fds_of_one_backend_and_handle",
    "test_fd_out_of_range_is_refused",
+   "test_fd_reclaim_log_level",
    "test_fd_snapshot_and_leaked",
    "test_fds_the_supervisor_closed_are_reclaimed",
    "test_fetch_lays_out_the_upstream_tree_under_infrared_irdb",

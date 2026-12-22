@@ -138,6 +138,15 @@ duneos_exit_log_t duneos_supervisor_exit_log_level(bool foreground_child, int co
                                                    bool kernel_ended);
 
 /*
+ * An app that is stopped at a safe point leaves from inside a wrapper, so it
+ * cannot close what it holds: the supervisor's reclaim of its fds is the
+ * designed teardown, a debug line. An app that ends on its own, or whose stop
+ * was forced, left them open: a warning.
+ */
+duneos_exit_log_t duneos_supervisor_fd_reclaim_log_level(bool stopped, bool was_pending,
+                                                         bool forced);
+
+/*
  * A stop is a request, completed at a safe point (TWDT-01, ADR 060). The
  * target leaves through its normal exit path from the kernel's select/sleep/
  * recv wrappers, where it holds no driver lock and has no transfer in flight;

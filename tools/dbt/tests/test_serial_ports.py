@@ -78,9 +78,22 @@ def test_explicit_listed_port_is_used_as_given_with_its_own_flags():
     assert (rom.device, rom.reset_args()) == ("/dev/ttyACM0", ROM_FLAGS)
 
 
-def test_explicit_unlisted_port_keeps_todays_behaviour():
-    res = _resolve([_rec("/dev/ttyACM0", ROM)], cli_port="/dev/ttyUSB7")
+def test_explicit_unlisted_port_with_nothing_espressif_attached_is_used_as_given():
+    res = _resolve([_rec("/dev/ttyUSB1")], cli_port="/dev/ttyUSB7")
     assert (res.device, res.reset_args(), res.refusal) == ("/dev/ttyUSB7", [], None)
+
+
+def test_explicit_port_gone_after_a_reenumeration_is_refused_naming_the_ports_to_use():
+    # MAIN-FIX-01 G4: `flash kernel --port /dev/ttyACM1` re-enumerates the Guition as ACM2.
+    moved = SP.PortRecord("/dev/ttyACM2", *JTAG, location="3-1:1.0",
+                          by_id="/dev/serial/by-id/usb-Espressif_x-if00")
+    res = _resolve([moved, _rec("/dev/ttyUSB0")], cli_port="/dev/ttyACM1")
+    assert res.device is None
+    assert "/dev/ttyACM1 is not attached" in res.refusal
+    assert "/dev/ttyACM2" in res.refusal and "/dev/serial/by-id/usb-Espressif_x-if00" in res.refusal
+    assert "--usb 3-1" in res.refusal
+    kept = _resolve([moved], cli_port="/dev/ttyACM2")
+    assert (kept.device, kept.cls, kept.refusal) == ("/dev/ttyACM2", SP.CLASS_JTAG, None)
 
 
 def test_by_id_alias_is_preferred_and_configured_alias_resolves_to_it():

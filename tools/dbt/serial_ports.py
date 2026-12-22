@@ -129,6 +129,15 @@ _MIXED_MESSAGE = (
     "  the DuneOS board's shell to flash that one.")
 
 
+def _gone_message(port: str, found: list[PortRecord]) -> str:
+    return (f"ERROR: port {port} is not attached; a native-USB board takes a new tty name "
+            f"each time it re-enumerates (after a kernel flash, for one). Espressif ports "
+            f"attached now:\n"
+            + "\n".join(_describe(r) for r in found)
+            + "\n  Pass --port <device> (or the /dev/serial/by-id path)"
+            + _usb_hint(found) + " for the board you meant.")
+
+
 def _detect(records, os_name: str, why: str) -> Resolution:
     rom = [r for r in records if r.cls == CLASS_ROM]
     if len(rom) > 1:
@@ -193,6 +202,10 @@ def resolve_port(records, cli_port: str | None, file_port: str | None,
         r = _find(records, cli_port, os_name, realpath)
         if r and r.cls == CLASS_CDC:
             return _named_cdc(r, records)
+        if r is None:
+            espressif = [x for x in records if x.cls != CLASS_OTHER]
+            if espressif:
+                return Resolution(refusal=_gone_message(cli_port, espressif))
         return Resolution(device=cli_port, cls=r.cls if r else CLASS_OTHER)
     configured = file_port or env_port
     rec = _find(records, configured, os_name, realpath) if configured else None

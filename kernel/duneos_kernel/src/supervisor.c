@@ -1354,7 +1354,11 @@ static void supervisor_task(void *arg)
             for (int fd = 3; fd < 64; fd++) {
                 if (fd_mask & (1ULL << fd)) { close(fd); leaked++; }
             }
-            klog_w(TAG, "'%s' leaked %d fd(s) — reclaimed", name, leaked);
+            if (duneos_supervisor_fd_reclaim_log_level(stopped, was_pending, forced_stop)
+                == DUNEOS_EXIT_LOG_DEBUG)
+                klog_d(TAG, "'%s' stopped holding %d fd(s) — reclaimed", name, leaked);
+            else
+                klog_w(TAG, "'%s' leaked %d fd(s) — reclaimed", name, leaked);
         }
 
         /* Free the exiting app FIRST, so by the time the observer launches
