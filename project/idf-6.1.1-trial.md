@@ -1,0 +1,70 @@
+# ESP-IDF v6.1.1 trial (study, closed)
+
+Date: 2026-12-17. Base: `main` at 19681f79 (v6.0.1). Nothing ran on a board.
+
+## Versions
+
+| | v6.0.1 (current) | v6.1.1 (trial) |
+| --- | --- | --- |
+| ESP-IDF | v6.0.1 | v6.1.1 (`~/esp/esp-idf-v6.1.1`, tools in `~/.espressif-6.1.1`) |
+| xtensa GCC | esp-15.2.0_20251204 | esp-15.2.0_20251204 (same crosstool-NG build, GCC 15.2.0) |
+| PicoLibc | 1.8.10 (same toolchain archive) | 1.8.10 (`picolibc.h` `__PICOLIBC_VERSION__`) |
+| esptool | - | 5.7.0 (IDF's own venv, Python 3.14) |
+| esp_tinyusb / tinyusb | 2.2.0 / 0.19.0~3 | 2.2.0 / 0.19.0~3 (unchanged, no re-solve) |
+
+The toolchain did not change, so no compiler or libc effect separates the two IDFs; the whole delta is in IDF components.
+
+## How dbt was pointed at it (worktree only)
+
+`.duneos_idf` (gitignored, per worktree) holds the new root; the shell exported `IDF_TOOLS_PATH`, `IDF_PATH` and sourced `export.sh` of the new tree, so `toolchain/_esp_idf_env._activation_env` falls back to `os.environ` (no `activate_idf_*.sh` exists for this layout). Nothing global was changed.
+
+## Breakages: 1
+
+| # | file:line | symptom | cause | fix |
+| --- | --- | --- | --- | --- |
+| 1 | `tools/dbt/toolchain/_esp_idf_env.py:39` `_check_idf_version` | dbt refuses the IDF ("ESP-IDF v6.0.x not found") | dbt accepts only 6.0 (`major == 6 and minor == 0`), by design | accept `minor in (0, 1)` |
+
+No source file of the kernel, HAL, loader, libdune, sdk or apps needed a change. None of the listed 6.1 migration items hits this tree: no `ESP_INTR_FLAG_SHARED` on SPI, no `soc/uart_channel.h`, no gpio/uart deep-sleep wakeup API, no `esp_rom_gpio_*`/`gpio_matrix`, no esp-mqtt (grepped `arch/ kernel/ main/`).
+
+## Results
+
+| Step | Result |
+| --- | --- |
+| `flash kernel --build-only` m5stack-cardputer | OK, `duneos.bin` 1097808 B (6.0.1 build of the same era: 1063872 B, +3.2%) |
+| `flash kernel --build-only` lilygo-t-embed-cc1101 | OK, 1145984 B (6.0.1: 1110832 B, +3.2%) |
+| `flash kernel --build-only` kincony-A16 (esp32) | OK |
+| `flash kernel --build-only` esp32s3-qemu | OK |
+| `buildall` (T-Embed) | 86/87 OK, 1 skipped (jtag_shell, capability, as on main) |
+| `system build` + `size` t-embed-full | 68/68 OK; kernel 72% of slot, sysbin 68% |
+| `system build` + `size` cardputer-full | 60/60 OK; kernel 69%, sysbin 74% |
+| `dbt test` (pytest + host C) | PASSED |
+
+Size deltas compare against a build of `net-n3-02` (9fe356ee, same code to within the merge), not a controlled A/B.
+
+## Component manager
+
+Re-solved without complaint. The only change to `dependencies.lock` is `idf` `6.0.1` -> `6.1.1`; esp_tinyusb 2.2.0 and tinyusb 0.19.0~3 satisfy their `>=5.0` / `>=0.17.0~2` floors unchanged. (kincony/esp32 does not rewrite the lock.)
+
+## New warnings
+
+Zero compiler warnings (`warning:`) in any kernel or app build. Build-system noise that is new or IDF-side only:
+
+- CMake `component_validation.cmake:106`: five "private include directory belongs to component ..." warnings between `esp_wifi` and `wpa_supplicant`. Both components are IDF's; DuneOS cannot fix them.
+- CMake CMP0225 author warning for IDF's `bootloader` ExternalProject (host CMake newer than IDF expects).
+- Kconfig: "hex literal '0' without '0x' prefix" deprecation notes, BT duplicate rename notes (IDF-side).
+- Kconfig: `CONFIG_ESP_SYSTEM_MEMPROT_FEATURE` was replaced with `CONFIG_ESP_SYSTEM_MEMPROT`; the alias still maps, the option resolves to "not set" as intended. `tools/duneos-bspgen.py:2451` still emits the old name; renaming it would be ABI-neutral but would stop working on 6.0.1.
+- `ESP_WIFI_CACHE_TX_BUFFER_NUM=8` is "not visible" (depends on SPIRAM_TRY_ALLOCATE_WIFI_LWIP); identical in 6.0.1's Kconfig.
+
+Every `CONFIG_*` of `sdkconfig.defaults` plus `sdkconfig.board` was compared to the resolved `build-<board>/sdkconfig` for both ESP32-S3 boards: every `=y`/value survived; the only absentees are `=n` entries (stored as "is not set") and the invisible option above.
+
+## Not verified (nothing ran)
+
+- Any boot, Wi-Fi, USB (TinyUSB/MTP/MSC), SPI/SD, display or loader behaviour on a board: 6.1 changes that compile fine but act differently (SPI shared-interrupt refusal, FreeRTOS includes no longer leaking through peripheral headers only fail at compile time and did not fire) can only show at run time.
+- RAM budget: `dbt system size` reports the RAM budget rows as "not measured"; the +3.2% image growth (+33-35 KB flash) says nothing about internal RAM, which is the tight resource (RAM-02, MEM-01 lessons). A board run reading `_heap_start` / largest free block is the check that matters.
+- QEMU smoke run (`--qemu` gate) not executed; the esp32s3-qemu image only built.
+- esp32p4 target not built (no esp32p4 board build was requested).
+- dbt docs and messages still say "v6.0.x" (`toolchain/_esp_idf_env.py:22,50,55,231,241`, `toolchain/esp_idf.py:36,40`, CLAUDE.md, ADRs); a real bump needs a docs sweep.
+
+## Effort estimate
+
+Trivial for "does it build": one version-gate line. Real adoption is hours of work plus board runs: update the gate/docs, regenerate the lock, run the full "Pending board runs" set on both boards watching RAM headroom and the Wi-Fi/USB paths.

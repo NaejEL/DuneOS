@@ -220,6 +220,16 @@ def test_second_session_on_one_board_is_refused(monkeypatch, tmp_path):
     assert bench.opens
 
 
+def test_reconnect_by_port_survives_the_board_leaving_the_listing(monkeypatch, tmp_path):
+    clock = Clock()
+    board = FakeBoard(clock, _hello)
+    Bench(monkeypatch, tmp_path, board, [CDC34], clock)
+    seams = shell.make_seams()
+    locate = shell.make_locator(type("A", (), {"usb": None, "port": ACM0})(), seams)
+    res = locate()
+    assert res.refusal is None and res.device == ACM0
+
+
 def test_port_lost_mid_run_is_reported(monkeypatch, tmp_path, capsys):
     clock = Clock()
     board = FakeBoard(clock, lambda c: Reply(hang=True))

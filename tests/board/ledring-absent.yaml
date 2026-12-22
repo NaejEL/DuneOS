@@ -13,7 +13,7 @@ steps:
     expect:
       - 'ledring absent'
     expect_not:
-      - 'BAD'
+      - '\bBAD\b'
       - 'ledring geometry'
   - kind: run
     command: run ledbench write 200

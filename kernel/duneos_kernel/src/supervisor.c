@@ -38,6 +38,7 @@
 #include "duneos/captured_pool.h"
 #include "duneos/stack_stash.h"
 #include "duneos/thread_reg.h"
+#include "duneos/lazy_sync.h"
 #include "duneos/captured_state.h"
 #include "duneos/child_table.h"
 #include "duneos/vfs_posix.h"
@@ -468,7 +469,8 @@ static duneos_captured_state_t s_cap;
 static osal_spinlock_t            s_cap_mux = OSAL_SPINLOCK_INIT;
 
 static void captured_reap(osal_task_t task);
-static void threads_reap(app_slot_t *slot, uint32_t gen, const char *name);
+static unsigned threads_reap(app_slot_t *slot, uint32_t gen, const char *name);
+static void lazy_sync_reap(app_slot_t *slot, uint32_t gen, const char *name, unsigned stopped);
 
 /* SHELL-SPAWN-01: the parent's side of a child's life — its stdout relay and the
  * two events a wait sleeps on. Allocated at spawn, released once the parent has
@@ -1031,16 +1033,20 @@ static osal_task_t slot_request_stop(app_slot_t *s, int sig)
  * the app or runs the handler the app registered; a handler or SIG_IGN does not
  * cancel the stop, whose deadline the WDT timer keeps. True when a signal was
  * delivered here: the call the app is in returns its EINTR form. */
+static void thread_exit_point(void);
+
 bool duneos_supervisor_signal_point(void)
 {
     osal_task_t self = osal_task_current();
     duneos_sigact_t act = DUNEOS_SIGACT_NONE;
     duneos_signal_dispatch_t dispatch = NULL;
     int sig = 0;
+    bool in_slot = false;
 
     osal_critical_enter(&s_gen_mux);
     for (app_slot_t *s = s_slot_head; s; s = s->next) {
         if (s->task != self) continue;
+        in_slot = true;
         sig = s->stop_sig;
         act = duneos_signal_at_safe_point(s->stop_pending, s->stop_delivered, sig,
                                           s->sig_caught, s->sig_ignored,
@@ -1052,6 +1058,7 @@ bool duneos_supervisor_signal_point(void)
     }
     osal_critical_exit(&s_gen_mux);
 
+    if (!in_slot) thread_exit_point();
     if (act == DUNEOS_SIGACT_EXIT) duneos_exit(0);
     if (act == DUNEOS_SIGACT_HANDLE) dispatch(sig);
     return act == DUNEOS_SIGACT_HANDLE || act == DUNEOS_SIGACT_DISCARD;
@@ -1230,6 +1237,24 @@ static void supervisor_task(void *arg)
 #endif
         captured_reap(msg.task);
 
+        /* POSIX-07: a thread the app left running would execute the code and
+         * data pools freed below. It is asked to leave, and forced if it does
+         * not, while the slot is still active and the app's: its allocations
+         * still resolve to a live owner and no launch can take the slot. The
+         * wait (up to 150 ms) runs with s_lock dropped, as everything here
+         * does: a thread calling open, close, send or ps takes that lock, and
+         * one blocked on it never reaches its safe point. Nothing else touches
+         * this slot meanwhile: its task is gone (the handle is cleared so no
+         * stop or wake by name reaches a deleted TCB), the queue is read by
+         * this task only, and it is still active. For that window (about 150 ms
+         * when the app had threads) a start by name answers -EALREADY and a stop
+         * or restart by name finds a slot without a task and refuses it: the app
+         * is already gone, and the caller retries. */
+        slot->task = NULL;
+        osal_mutex_unlock(s_lock);
+        const unsigned threads_stopped = threads_reap(slot, slot_gen, name);
+        osal_mutex_lock(s_lock);
+
         uint64_t fd_mask = slot->fd_mask;
         slot->fd_mask            = 0;
         slot->force_restart      = false;
@@ -1354,7 +1379,11 @@ static void supervisor_task(void *arg)
             for (int fd = 3; fd < 64; fd++) {
                 if (fd_mask & (1ULL << fd)) { close(fd); leaked++; }
             }
-            klog_w(TAG, "'%s' leaked %d fd(s) — reclaimed", name, leaked);
+            if (duneos_supervisor_fd_reclaim_log_level(stopped, was_pending, msg.forced)
+                == DUNEOS_EXIT_LOG_DEBUG)
+                klog_d(TAG, "'%s' stopped holding %d fd(s) — reclaimed", name, leaked);
+            else
+                klog_w(TAG, "'%s' leaked %d fd(s) — reclaimed", name, leaked);
         }
 
         /* Free the exiting app FIRST, so by the time the observer launches
@@ -1370,9 +1399,8 @@ static void supervisor_task(void *arg)
          * protocol comment at the top of this file. With the suspend+delete
          * protocol the TCB is fully released before we get here, so the
          * yields are gone.) */
-        /* POSIX-07: a thread the app left running would execute the code and
-         * data pools freed just below. */
-        threads_reap(slot, slot_gen, name);
+        /* The app's own task, deleted by force or by a fault, may have held an object's internal lock too. */
+        lazy_sync_reap(slot, slot_gen, name, threads_stopped + ((msg.forced || crashed) ? 1u : 0u));
         s_loader_ops.unload(app);
         slot_heap_free(slot);           /* free per-app heap pool */
         /* Phase 22: free the static stack buffer — the unconditional
@@ -2037,6 +2065,7 @@ typedef struct {
     heap_owner_t heap;
     join_rec_t  *join;
     duneos_thread_reg_node_t reg;
+    bool         deferred;   /* the key destructor has already run once and re-armed itself */
 } thread_owner_t;
 
 static duneos_thread_reg_t s_thr_reg;
@@ -2062,14 +2091,55 @@ static void heap_owner_uncount(heap_owner_t *h)
     h->counted = false;
 }
 
-static void thread_owner_release(void *p)
+static void join_rec_discard(join_rec_t *r);
+
+static void thread_owner_free(thread_owner_t *o)
 {
-    thread_owner_t *o = p;
     osal_critical_enter(&s_thr_mux);
     duneos_thread_reg_remove(&s_thr_reg, &o->reg);
     osal_critical_exit(&s_thr_mux);
     heap_owner_uncount(&o->heap);
+    /* A thread that never reached its end (stopped with its app) leaves a record
+     * nobody will join. */
+    if (o->join) join_rec_discard(o->join);
     free(o);
+}
+
+/* ESP-IDF runs a thread's key destructors in the order the thread set the
+ * values, and this record was the first: the app's own destructors (app code,
+ * app heap, frees that resolve their owner through this key) come after it.
+ * A destructor may set a value again and ESP-IDF then processes it after all
+ * the others, so the first call re-arms the record and only the second one,
+ * after every app destructor, unlinks the node the reap is waiting on.
+ * Only in the thread's own context: the destructors of a thread deleted by
+ * force run in the idle task, where a value set would land on the wrong task. */
+static void thread_owner_release(void *p)
+{
+    thread_owner_t *o = p;
+    if (!o->deferred && o->reg.task == osal_task_current()) {
+        o->deferred = true;
+        if (pthread_setspecific(s_owner_key, o) == 0) return;
+    }
+    thread_owner_free(o);
+}
+
+/* The reap asked this thread to leave (threads_reap). Detached first, so the
+ * exit frees ESP-IDF's pthread record whether or not anybody joins it. */
+static void thread_exit_point(void)
+{
+    if (!__atomic_load_n(&s_owner_key_ok, __ATOMIC_ACQUIRE)) return;
+    const thread_owner_t *o = pthread_getspecific(s_owner_key);
+    if (!o || !__atomic_load_n(&o->reg.exit_req, __ATOMIC_ACQUIRE)) return;
+    /* pthread_detach takes ESP-IDF's thread-list lock and pthread_exit runs
+     * the key destructors before taking it: a delete landing anywhere in this
+     * path would skip the destructors (the node never unlinks) or die holding
+     * that lock, which hangs every pthread call. The reap waits for a thread
+     * flagged here instead. */
+    osal_critical_enter(&s_thr_mux);
+    ((thread_owner_t *)o)->reg.leaving = true;
+    osal_critical_exit(&s_thr_mux);
+    (void)pthread_detach(pthread_self());
+    pthread_exit(NULL);
 }
 
 static void owner_key_init(void)
@@ -2195,6 +2265,22 @@ static join_rec_t *join_claim(pthread_t t)
     return r;
 }
 
+/* Frees `r` when it is still on the list: a joiner that has claimed it frees it itself. */
+static void join_rec_discard(join_rec_t *r)
+{
+    bool found = false;
+    osal_critical_enter(&s_join_mux);
+    for (join_rec_t **pp = &s_joins; *pp; pp = &(*pp)->next) {
+        if (*pp == r) {
+            *pp = r->next;
+            found = true;
+            break;
+        }
+    }
+    osal_critical_exit(&s_join_mux);
+    if (found) join_rec_free(r);
+}
+
 /* A joiner interrupted by a signal puts the record back for the next join. */
 static void join_unclaim(join_rec_t *r)
 {
@@ -2235,7 +2321,7 @@ static void *owned_thread_entry(void *p)
      * miss the pool: it never runs the app's code instead. */
     if (pthread_setspecific(s_owner_key, o) != 0) {
         klog_e(TAG, "'%s': thread owner not recorded — thread not started", o->name);
-        thread_owner_release(o);
+        thread_owner_free(o);
         return NULL;
     }
     osal_critical_enter(&s_thr_mux);
@@ -2290,6 +2376,7 @@ int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
     strlcpy(o->name, name, sizeof(o->name));
     heap_owner_inherit(&o->heap);
     o->join = NULL;
+    o->deferred = false;
     bool joinable = !attr || attr->detachstate != PTHREAD_CREATE_DETACHED;
     join_rec_t *rec = joinable ? join_rec_new() : NULL;
     o->join = rec;
@@ -2299,7 +2386,7 @@ int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
 
     int rc = pthread_create(t, attr, owned_thread_entry, o);
     if (rc != 0) {
-        thread_owner_release(o);
+        thread_owner_free(o);
         if (rec) join_rec_free(rec);
         return rc;
     }
@@ -2317,9 +2404,21 @@ int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
  * delete runs under s_thr_mux: a thread that ends by itself unlinks first (in
  * its key destructor), so a handle taken here is never a finished task's. A
  * thread created or started while the reap runs is caught by the next pass. */
-static void threads_reap(app_slot_t *slot, uint32_t gen, const char *name)
+static unsigned threads_reap(app_slot_t *slot, uint32_t gen, const char *name)
 {
-    unsigned killed = 0, pending = 0;
+    unsigned killed = 0, pending = 0, asked, left = 0;
+    osal_critical_enter(&s_thr_mux);
+    asked = duneos_thread_reg_request_exit(&s_thr_reg, slot, gen);
+    osal_critical_exit(&s_thr_mux);
+    /* A thread that leaves by itself returns its ESP-IDF pthread record; one
+     * deleted from here leaks it (about 70 B each). */
+    for (int w = 0; asked && w < DUNEOS_THREAD_EXIT_WAIT_MS; w++) {
+        osal_critical_enter(&s_thr_mux);
+        left = duneos_thread_reg_count(&s_thr_reg, slot, gen);
+        osal_critical_exit(&s_thr_mux);
+        if (!left) break;
+        osal_delay_ms(1);
+    }
     for (int waited = 0; waited < DUNEOS_THREAD_REAP_WAIT_MS;) {
         osal_critical_enter(&s_thr_mux);
         duneos_thread_reg_node_t *v =
@@ -2340,7 +2439,82 @@ static void threads_reap(app_slot_t *slot, uint32_t gen, const char *name)
         klog_e(TAG, "'%s': %u thread(s) did not end before the app's memory was freed",
                name, pending);
     else if (killed)
-        klog_w(TAG, "'%s' exited with %u thread(s) still running — stopped", name, killed);
+        klog_w(TAG, "'%s' exited with %u thread(s) still running — stopped by force", name, killed);
+    else if (asked)
+        klog_d(TAG, "'%s' exited with %u thread(s) still running — they left at a safe point",
+               name, asked);
+    return killed + pending;
+}
+
+/* MAIN-FIX-01 G1: sync objects the calling app made, destroyed with it. */
+static duneos_lazy_reg_t s_lazy_reg;
+static osal_spinlock_t   s_lazy_mux = OSAL_SPINLOCK_INIT;
+/* The instance that last got the "not recorded" warning: one line per app, not per object. */
+static const void       *s_lazy_warn_slot;
+static uint32_t          s_lazy_warn_gen;
+
+void duneos_supervisor_lazy_note(duneos_lazy_kind_t kind, const void *addr, uintptr_t handle)
+{
+    heap_owner_t tmp;
+    const heap_owner_t *o = heap_owner(&tmp);
+    if (!o || !o->slot) return;
+    duneos_lazy_node_t *n = malloc(sizeof(*n));
+    if (!n) return;
+    n->slot   = o->slot;
+    n->gen    = o->gen;
+    n->kind   = kind;
+    n->addr   = addr;
+    n->handle = handle;
+    osal_critical_enter(&s_lazy_mux);
+    bool full = duneos_lazy_reg_refuses(&s_lazy_reg, addr);
+    duneos_lazy_node_t *old = full ? NULL : duneos_lazy_reg_add(&s_lazy_reg, n);
+    bool warn = full && (s_lazy_warn_slot != o->slot || s_lazy_warn_gen != o->gen);
+    if (warn) { s_lazy_warn_slot = o->slot; s_lazy_warn_gen = o->gen; }
+    osal_critical_exit(&s_lazy_mux);
+    if (full) {
+        free(n);
+        if (warn)
+            klog_w(TAG, "sync object not recorded: %d already tracked", DUNEOS_LAZY_MAX);
+        return;
+    }
+    if (old) {
+        if (old->handle != handle) duneos_lazy_sync_destroy(old->kind, old->handle);
+        free(old);
+    }
+}
+
+void duneos_supervisor_lazy_forget(const void *addr)
+{
+    osal_critical_enter(&s_lazy_mux);
+    duneos_lazy_node_t *n = duneos_lazy_reg_forget(&s_lazy_reg, addr);
+    osal_critical_exit(&s_lazy_mux);
+    free(n);
+}
+
+/* Chosen: leak, with one line, the objects of an instance whose threads were stopped by force,
+ * rather than destroy only when the internal lock is free. ESP-IDF's destroys take that lock with
+ * no timeout (pthread_rwlock_destroy, pthread_cond_destroy) and offer no try-variant, so a probe
+ * would itself block; the cost is a few hundred bytes, the alternative a wedged supervisor. */
+static void lazy_sync_reap(app_slot_t *slot, uint32_t gen, const char *name, unsigned stopped)
+{
+    bool destroy = duneos_lazy_reap_action(stopped) == DUNEOS_LAZY_REAP_DESTROY;
+    unsigned destroyed = 0, kept = 0, leaked = 0;
+    for (;;) {
+        osal_critical_enter(&s_lazy_mux);
+        duneos_lazy_node_t *n = duneos_lazy_reg_take(&s_lazy_reg, slot, gen);
+        osal_critical_exit(&s_lazy_mux);
+        if (!n) break;
+        if (!destroy) leaked++;
+        else if (duneos_lazy_sync_destroy(n->kind, n->handle) == 0) destroyed++;
+        else kept++;
+        free(n);
+    }
+    if (leaked)
+        klog_w(TAG, "'%s': %u sync object(s) left undestroyed - its threads were stopped by force, "
+               "an internal lock may be held", name, leaked);
+    else if (destroyed || kept)
+        klog_d(TAG, "'%s' left %u sync object(s) undestroyed - reclaimed, %u still held",
+               name, destroyed, kept);
 }
 
 bool duneos_supervisor_in_app_task(void)

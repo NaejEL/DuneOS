@@ -7,12 +7,18 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Fixed
+
+- An app that exits with a pthread still running now asks that thread to leave through its own exit path at its next safe point (50 ms grace, then the old forced stop), so ESP-IDF's pthread record is returned instead of lost (about 67 B per thread); `dbt shell script` gains `capture` on `run` and a `loss` step, which `posix-suite.yaml` uses for its 1 KiB bound; `system flash` refuses a stale `--port` before building (ABI unchanged).
+- Main-branch board-run defects (ABI unchanged): an app stopped at a safe point has its open fds reclaimed with a debug line, not a `leaked` warning, which now means the app ended on its own or the stop was forced; `dbt` refuses an explicit `--port` that is no longer attached (a native-USB board takes a new tty name after a kernel flash) and lists the ports to use; mutexes, rwlocks and conds an app never destroys, and the join record of a thread stopped with its app, are released when the app exits.
+
 ### Added
 
 - The CardPuter's Grove port is `/dev/uart1` or `/dev/i2c-0`, one at a time, with no reflash: a `pin_groups:` entry in `board.yaml` makes each function take the pins when an app opens it and give them back at the last close, the other function answers `EBUSY` with one log line, `/dev/logic0` may observe beside I2C, and radar shows "busy" and retries instead of falling into demo mode.
 
 ### Fixed
 
+- ABI unchanged. `dbt system flash` on a ROM download port makes one esptool session, the write (the kernel staleness read is skipped there), and a failed write gets one read-only recovery attempt and a message that names the port; a `kill` of an app blocked in `poll()` completes at a safe point instead of at the 1 s stop grace; the `ledring` board scripts forbid the verdict word `BAD`, not the `EBADF` of an expected line; `posix-suite.yaml` first checks every suite app is on the SD; run logs and two host test binaries are no longer tracked, and any new test binary is ignored.
 - `wifi_daemon` no longer scans or reconnects while `wlan0` is down, `iw status` reads `down` at once after `ifconfig wlan0 down` (the interface flags carry a new `DUNEOS_IFF_ADMIN_DOWN` bit, so a radio the kernel released is not mistaken for a user's down), `ap_smoke` names each refusal with its own exit code, and a JTAG board is reset with `--after watchdog-reset` after a flash.
 
 ### Changed

@@ -24,12 +24,16 @@ ACM0 = "/dev/ttyACM0"
 ACM1 = "/dev/ttyACM1"
 
 
+PROMPT = b"[/]$ "
+
+
 class _FakeSerial:
     def __init__(self, log, device, rate):
         self.log = log
         self.device = device
         self.rate = rate
         self._dtr = None
+        self._heard = b""
         self.log.append(("open", device, rate))
 
     @property
@@ -43,6 +47,12 @@ class _FakeSerial:
 
     def write(self, data):
         self.log.append(("write", data))
+        if data == b"\r":
+            self._heard = PROMPT
+
+    def read(self, size):
+        heard, self._heard = self._heard, b""
+        return heard
 
     def close(self):
         self.log.append(("close",))
@@ -73,8 +83,8 @@ def test_shell_command_uses_a_non_trigger_rate_and_ends_in_the_command():
         BR.shell_command(ACM0, command, _seams(log))
         opened = log[0]
         assert opened[2] not in (1200, 2400)
-        (written,) = [e[1] for e in log if e[0] == "write"]
-        assert written.decode().rstrip().endswith(command)
+        written = [e[1] for e in log if e[0] == "write"]
+        assert written == [b"\r", command.encode() + b"\r"]
         assert ("dtr", False) not in log
 
 
@@ -169,7 +179,7 @@ def test_plain_reboot_with_a_shell_that_answers_needs_no_touch(monkeypatch, tmp_
                on_write=BOOT_BACK)
     _reboot()
     assert [e for e in bus.log if e[0] == "open"] == [("open", ACM0, 115200)]
-    assert bus.serial_events() == [("write", b"reboot\r")]
+    assert bus.serial_events() == [("write", b"\r"), ("write", b"reboot\r")]
 
 
 def test_plain_reboot_with_a_slow_boot_after_the_shell_is_not_touched(
@@ -177,7 +187,7 @@ def test_plain_reboot_with_a_slow_boot_after_the_shell_is_not_touched(
     bus = _Bus(monkeypatch, tmp_path, [(ACM0, *CDC)], file_port=ACM0,
                on_write=[(0.5, []), (BR.SHELL_WAIT_S + 3.0, [(ACM0, *CDC)])])
     _reboot()
-    assert bus.serial_events() == [("write", b"reboot\r")]
+    assert bus.serial_events() == [("write", b"\r"), ("write", b"reboot\r")]
 
 
 def test_plain_reboot_with_a_silent_shell_touches_at_2400(monkeypatch, tmp_path):
@@ -203,7 +213,7 @@ def test_download_reboot_prints_the_rom_device_after_the_shell_command(
     bus = _Bus(monkeypatch, tmp_path, [(ACM0, *CDC)], file_port=ACM0,
                on_write=[(0.5, [(ACM1, *ROM)])])
     _reboot("--download")
-    assert bus.serial_events() == [("write", b"reboot download\r")]
+    assert bus.serial_events() == [("write", b"\r"), ("write", b"reboot download\r")]
     assert ACM1 in capsys.readouterr().out
 
 
@@ -252,7 +262,7 @@ def test_plain_reboot_sees_a_devnum_change_with_no_disappearance(
     bus = _Bus(monkeypatch, tmp_path, [(ACM0, *CDC, LOC_A, 75)], file_port=ACM0,
                on_write=[(0.1, [(ACM0, *CDC, LOC_A, 76)])])
     _reboot()
-    assert bus.serial_events() == [("write", b"reboot\r")]
+    assert bus.serial_events() == [("write", b"\r"), ("write", b"reboot\r")]
 
 
 def test_two_boards_the_one_that_reboots_is_the_one_tracked(monkeypatch, tmp_path,
@@ -369,3 +379,96 @@ def test_reboot_wait_prompt_exits_124_when_nothing_answers(monkeypatch, tmp_path
     with pytest.raises(SystemExit) as exc:
         _reboot("--usb", "3-4", "--wait-prompt")
     assert exc.value.code == 124
+
+
+class _DeafAtStart:
+    """A usb_shell that discards every received byte for `deaf_s` after the port opens."""
+
+    def __init__(self, clock, deaf_s=2.0, answer=b""):
+        self.clock = clock
+        self.opened = clock[0]
+        self.deaf_s = deaf_s
+        self.answer = answer
+        self.received = b""
+        self._out = b""
+
+    def write(self, data):
+        if self.clock[0] - self.opened < self.deaf_s:
+            return
+        self.received += data
+        if data == b"\r":
+            self._out += PROMPT
+        else:
+            self._out += self.answer
+
+    def read(self, size):
+        out, self._out = self._out, b""
+        return out
+
+    def close(self):
+        pass
+
+
+def _deaf_seams(shell, said, clock):
+    def sleep(seconds):
+        clock[0] += seconds
+
+    return BR.Seams(list_records=lambda: [], serial_factory=lambda d, r: shell,
+                    sleep=sleep, monotonic=lambda: clock[0], say=said.append)
+
+
+def test_a_command_sent_blind_into_the_discard_window_is_lost():
+    clock = [0.0]
+    shell = _DeafAtStart(clock)
+    shell.write(b"reboot download\r")
+    assert shell.received == b""
+
+
+def test_shell_command_gets_through_a_shell_that_discards_its_first_two_seconds():
+    clock = [0.0]
+    shell = _DeafAtStart(clock, answer=b"rebooting into download mode\r\n")
+    said = []
+    reply = BR.shell_command(ACM0, "reboot download", _deaf_seams(shell, said, clock))
+    assert shell.received.endswith(b"reboot download\r")
+    assert clock[0] >= 2.0
+    assert "rebooting into download mode" in reply
+
+
+def test_shell_command_prints_what_was_sent_and_what_came_back():
+    clock = [0.0]
+    shell = _DeafAtStart(clock, deaf_s=0.0, answer=b"ok\r\n")
+    said = []
+    BR.shell_command(ACM0, "reboot download", _deaf_seams(shell, said, clock))
+    text = "\n".join(said)
+    assert "> \\r" in text and "> reboot download" in text
+    assert "< [/]$ " in text and "< ok" in text
+
+
+def test_a_shell_that_never_answers_still_gets_the_command_and_the_transcript_says_so():
+    clock = [0.0]
+    shell = _DeafAtStart(clock, deaf_s=1e9)
+    said = []
+    BR.shell_command(ACM0, "reboot download", _deaf_seams(shell, said, clock))
+    assert any("no prompt came back" in line for line in said)
+    assert clock[0] < 10.0
+
+
+def test_the_shells_refusal_is_named_before_the_touch(monkeypatch, tmp_path):
+    bus = _Bus(monkeypatch, tmp_path, [(ACM0, *CDC)], file_port=ACM0,
+               on_touch=[(0.5, [(ACM1, *ROM)])])
+    real = _FakeSerial.write
+
+    def write(self, data):
+        real(self, data)
+        if data.startswith(b"reboot"):
+            self._heard = b"reboot: cannot pass arguments (/tmp full, 0 B free) - command not run\r\n"
+
+    monkeypatch.setattr(_FakeSerial, "write", write)
+    said = []
+    seams = BR.Seams(say=said.append)
+    rec = SP.PortRecord(ACM0, *CDC)
+    assert BR.recover(rec, True, seams).device == ACM1
+    refusals = [m for m in said if "refused to run" in m]
+    assert len(refusals) == 1 and "cannot pass arguments" in refusals[0]
+    assert ("open", ACM0, 1200) in bus.log
+    assert bus.now[0] < BR.SHELL_WAIT_S + 1.0
