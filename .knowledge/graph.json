@@ -14406,18 +14406,18 @@
    "src": "specs/SPEC-net-ram-04-m5-wifi-beside-bala.md"
   },
   {
+   "count": 1,
+   "dst": "DUNEOS_SIOCSDHCPSTART",
+   "src": "specs/SPEC-net-svc-01-network-mode-and-web-services.md"
+  },
+  {
    "count": 2,
    "dst": "DUNEOS_WIFI_AP_LINK_ONLY",
    "src": "specs/SPEC-net-svc-01-network-mode-and-web-services.md"
   },
   {
    "count": 1,
-   "dst": "duneos_data_path_lookup",
-   "src": "specs/SPEC-net-svc-01-network-mode-and-web-services.md"
-  },
-  {
-   "count": 1,
-   "dst": "known_yaml_store_lookup",
+   "dst": "duneos_supervisor_start_by_name",
    "src": "specs/SPEC-net-svc-01-network-mode-and-web-services.md"
   },
   {
