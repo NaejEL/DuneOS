@@ -433,3 +433,16 @@ Evidence: `/home/naej/repos/DuneOS.harness-wt/_tmp/boardruns-bala03-m5-2026-12-2
 - Merge done (6535c40a): main is ABI 16 and this branch keeps `DUNEOS_ABI_VERSION` 17 (additive bump of AC-ABI); say so in the PR notes. CI FLOOR 3235 = main's 3225 + BALA-03's 10.
 - Then verify round 2 (staged work) and run the M5 board gate (motors off, `--motors-off`, never a bare `bala`): `bala-headless.yaml`, the F1 proof on the new card (`/sd/bala` created, a recording kept across eject/remount), F3 `tail -f /tmp/bala.live`.
 - 2026-12-22 later: the owner reseated the base; `i2c scan 0` on the M5 finds 0x56 (base), 0x68 (IMU), 0x75 (IP5306). The IMU and base checks are no longer BLOCKED (motors still off: `--motors-off` only).
+
+## Owner run 2026-12-22 (orchestrator) — mandatory changes before any further owner session
+
+Recording `_tmp/br/bala-rec-0001.log` (build 2397dcd7, 4 RUN segments):
+- run 1 (48 s, USB cable holding the robot): 1.75 Hz oscillation 2-7°, the oscillation detector cut the gain 100 → 34 %;
+- runs 2-4 (3.5 s, 1.9 s, 4.4 s) re-armed in the same process **kept gain 34 %**, swung at 0.9 Hz growing 8° → 15° and fell;
+- every fall: velocity climbs to ~390 mm/s (v_cmd_max 0.40), then a backward pitch of ~200 °/s within 0.1 s.
+- A second run with the cable unplugged recorded nothing: `0002-0.csv` and `0003-0.csv` are empty after a power loss.
+
+Owner decision: the progressive gain reduction is removed.
+1. **Remove the oscillation detector and every gain-lowering path** (`osc_*`, `gain_min`, `BALA_OSC_*`, `osc_step()`/`osc_lower()`), their conf keys, sim scenarios and docs. The gain is fixed by `gain` in the conf. AC rows that depend on the detector are rewritten or dropped; record which in the hand-back.
+2. **Recording survives a power loss**: the recording file is flushed and fsync'd (or closed/reopened) at least once per second of data, so a power cut loses at most ~1.5 s. A board-run step (orchestrator) checks that a file written for 10 s and then interrupted by a reset (no `stop bala`) holds ≥ 8 s of rows.
+3. Investigate in the simulator and the recording the fall profile (velocity ~0.39 m/s then backward pitch): is it the velocity/position terms of K braking hard, or the drive speed ceiling? Report numbers; change nothing without evidence.
