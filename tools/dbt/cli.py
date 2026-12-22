@@ -472,7 +472,9 @@ def cmd_system_flash(args) -> None:
             f"  Run `dbt system use {name}` first."
         )
     print(f"`dbt system flash` — profile '{name}' (board: {profile['board']})\n")
-    profile_groups.report(profile)
+    # build_profile reports the skipped group members itself.
+    if getattr(args, "no_build", False):
+        profile_groups.report(profile)
 
     # A stale --port is refused before the minutes of building, not after.
     if getattr(args, "port", None):

@@ -16441,22 +16441,22 @@
 {"id": "tools/dbt/cli.py::function::_refuse_unrecoverable", "kind": "function", "lang": "python", "line": 432, "name": "_refuse_unrecoverable", "path": "tools/dbt/cli.py", "signature": "def _refuse_unrecoverable(profile: dict) -> None:"}
 {"id": "tools/dbt/cli.py::function::cmd_system_build", "kind": "function", "lang": "python", "line": 439, "name": "cmd_system_build", "path": "tools/dbt/cli.py", "signature": "def cmd_system_build(args) -> None:"}
 {"id": "tools/dbt/cli.py::function::cmd_system_flash", "kind": "function", "lang": "python", "line": 461, "name": "cmd_system_flash", "path": "tools/dbt/cli.py", "signature": "def cmd_system_flash(args) -> None:"}
-{"id": "tools/dbt/cli.py::class::_A", "kind": "class", "lang": "python", "line": 494, "name": "_A", "path": "tools/dbt/cli.py", "signature": "class _A: pass"}
-{"id": "tools/dbt/cli.py::function::cmd_system_size", "kind": "function", "lang": "python", "line": 503, "name": "cmd_system_size", "path": "tools/dbt/cli.py", "signature": "def cmd_system_size(args) -> None:"}
-{"id": "tools/dbt/cli.py::function::cmd_system_diff", "kind": "function", "lang": "python", "line": 510, "name": "cmd_system_diff", "path": "tools/dbt/cli.py", "signature": "def cmd_system_diff(args) -> None:"}
-{"id": "tools/dbt/cli.py::function::sd_init_yaml_text", "kind": "function", "lang": "python", "line": 517, "name": "sd_init_yaml_text", "path": "tools/dbt/cli.py", "signature": "def sd_init_yaml_text(name: str, profile: dict) -> str:"}
-{"id": "tools/dbt/cli.py::function::cmd_system_deploy", "kind": "function", "lang": "python", "line": 532, "name": "cmd_system_deploy", "path": "tools/dbt/cli.py", "signature": "def cmd_system_deploy(args) -> None:"}
-{"id": "tools/dbt/cli.py::function::abort", "kind": "function", "lang": "python", "line": 547, "name": "abort", "path": "tools/dbt/cli.py", "signature": "def abort(msg: str) -> None:"}
-{"id": "tools/dbt/cli.py::function::stage_apps", "kind": "function", "lang": "python", "line": 560, "name": "stage_apps", "path": "tools/dbt/cli.py", "signature": "def stage_apps(stage: Path) -> None:"}
-{"id": "tools/dbt/cli.py::function::cmd_companion", "kind": "function", "lang": "python", "line": 612, "name": "cmd_companion", "path": "tools/dbt/cli.py", "signature": "def cmd_companion(args) -> None:"}
-{"id": "tools/dbt/cli.py::function::_deps_entries", "kind": "function", "lang": "python", "line": 617, "name": "_deps_entries", "path": "tools/dbt/cli.py", "signature": "def _deps_entries(deps) -> list[dict]:"}
-{"id": "tools/dbt/cli.py::function::cmd_deps", "kind": "function", "lang": "python", "line": 624, "name": "cmd_deps", "path": "tools/dbt/cli.py", "signature": "def cmd_deps(args) -> None:"}
-{"id": "tools/dbt/cli.py::function::cmd_ram_ledger", "kind": "function", "lang": "python", "line": 634, "name": "cmd_ram_ledger", "path": "tools/dbt/cli.py", "signature": "def cmd_ram_ledger(args) -> None:"}
-{"id": "tools/dbt/cli.py::function::cmd_port_inventory", "kind": "function", "lang": "python", "line": 641, "name": "cmd_port_inventory", "path": "tools/dbt/cli.py", "signature": "def cmd_port_inventory(args) -> None:"}
-{"id": "tools/dbt/cli.py::function::git", "kind": "function", "lang": "python", "line": 645, "name": "git", "path": "tools/dbt/cli.py", "signature": "def git(*a: str) -> str:"}
-{"id": "tools/dbt/cli.py::function::blob", "kind": "function", "lang": "python", "line": 650, "name": "blob", "path": "tools/dbt/cli.py", "signature": "def blob(path: str) -> str:"}
-{"id": "tools/dbt/cli.py::function::_refuse_deleted_verb", "kind": "function", "lang": "python", "line": 682, "name": "_refuse_deleted_verb", "path": "tools/dbt/cli.py", "signature": "def _refuse_deleted_verb(argv: list[str]) -> None:"}
-{"id": "tools/dbt/cli.py::function::main", "kind": "function", "lang": "python", "line": 695, "name": "main", "path": "tools/dbt/cli.py", "signature": "def main(argv=None) -> None:"}
+{"id": "tools/dbt/cli.py::class::_A", "kind": "class", "lang": "python", "line": 496, "name": "_A", "path": "tools/dbt/cli.py", "signature": "class _A: pass"}
+{"id": "tools/dbt/cli.py::function::cmd_system_size", "kind": "function", "lang": "python", "line": 505, "name": "cmd_system_size", "path": "tools/dbt/cli.py", "signature": "def cmd_system_size(args) -> None:"}
+{"id": "tools/dbt/cli.py::function::cmd_system_diff", "kind": "function", "lang": "python", "line": 512, "name": "cmd_system_diff", "path": "tools/dbt/cli.py", "signature": "def cmd_system_diff(args) -> None:"}
+{"id": "tools/dbt/cli.py::function::sd_init_yaml_text", "kind": "function", "lang": "python", "line": 519, "name": "sd_init_yaml_text", "path": "tools/dbt/cli.py", "signature": "def sd_init_yaml_text(name: str, profile: dict) -> str:"}
+{"id": "tools/dbt/cli.py::function::cmd_system_deploy", "kind": "function", "lang": "python", "line": 534, "name": "cmd_system_deploy", "path": "tools/dbt/cli.py", "signature": "def cmd_system_deploy(args) -> None:"}
+{"id": "tools/dbt/cli.py::function::abort", "kind": "function", "lang": "python", "line": 549, "name": "abort", "path": "tools/dbt/cli.py", "signature": "def abort(msg: str) -> None:"}
+{"id": "tools/dbt/cli.py::function::stage_apps", "kind": "function", "lang": "python", "line": 562, "name": "stage_apps", "path": "tools/dbt/cli.py", "signature": "def stage_apps(stage: Path) -> None:"}
+{"id": "tools/dbt/cli.py::function::cmd_companion", "kind": "function", "lang": "python", "line": 614, "name": "cmd_companion", "path": "tools/dbt/cli.py", "signature": "def cmd_companion(args) -> None:"}
+{"id": "tools/dbt/cli.py::function::_deps_entries", "kind": "function", "lang": "python", "line": 619, "name": "_deps_entries", "path": "tools/dbt/cli.py", "signature": "def _deps_entries(deps) -> list[dict]:"}
+{"id": "tools/dbt/cli.py::function::cmd_deps", "kind": "function", "lang": "python", "line": 626, "name": "cmd_deps", "path": "tools/dbt/cli.py", "signature": "def cmd_deps(args) -> None:"}
+{"id": "tools/dbt/cli.py::function::cmd_ram_ledger", "kind": "function", "lang": "python", "line": 636, "name": "cmd_ram_ledger", "path": "tools/dbt/cli.py", "signature": "def cmd_ram_ledger(args) -> None:"}
+{"id": "tools/dbt/cli.py::function::cmd_port_inventory", "kind": "function", "lang": "python", "line": 643, "name": "cmd_port_inventory", "path": "tools/dbt/cli.py", "signature": "def cmd_port_inventory(args) -> None:"}
+{"id": "tools/dbt/cli.py::function::git", "kind": "function", "lang": "python", "line": 647, "name": "git", "path": "tools/dbt/cli.py", "signature": "def git(*a: str) -> str:"}
+{"id": "tools/dbt/cli.py::function::blob", "kind": "function", "lang": "python", "line": 652, "name": "blob", "path": "tools/dbt/cli.py", "signature": "def blob(path: str) -> str:"}
+{"id": "tools/dbt/cli.py::function::_refuse_deleted_verb", "kind": "function", "lang": "python", "line": 684, "name": "_refuse_deleted_verb", "path": "tools/dbt/cli.py", "signature": "def _refuse_deleted_verb(argv: list[str]) -> None:"}
+{"id": "tools/dbt/cli.py::function::main", "kind": "function", "lang": "python", "line": 697, "name": "main", "path": "tools/dbt/cli.py", "signature": "def main(argv=None) -> None:"}
 {"id": "tools/dbt/companion.py::constant::EXIT_OK", "kind": "constant", "lang": "python", "line": 23, "name": "EXIT_OK", "path": "tools/dbt/companion.py", "signature": "EXIT_OK = 0"}
 {"id": "tools/dbt/companion.py::constant::EXIT_FAIL", "kind": "constant", "lang": "python", "line": 24, "name": "EXIT_FAIL", "path": "tools/dbt/companion.py", "signature": "EXIT_FAIL = 1"}
 {"id": "tools/dbt/companion.py::constant::EXIT_USAGE", "kind": "constant", "lang": "python", "line": 25, "name": "EXIT_USAGE", "path": "tools/dbt/companion.py", "signature": "EXIT_USAGE = 2"}
