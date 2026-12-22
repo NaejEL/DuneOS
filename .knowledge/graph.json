@@ -15307,6 +15307,21 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_SD_CMD_TIMEOUT_MS",
+   "src": "specs/SPEC-sd-esp32-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "klog_capture_rom_output",
+   "src": "specs/SPEC-sd-esp32-01.md"
+  },
+  {
+   "count": 2,
+   "dst": "sd_transaction_guarded",
+   "src": "specs/SPEC-sd-esp32-01.md"
+  },
+  {
+   "count": 1,
    "dst": "test_every_key_code_against_the_reference",
    "src": "specs/SPEC-sdk-slim-01.md"
   },
@@ -43231,6 +43246,7 @@
    "specs/SPEC-script-04.md",
    "specs/SPEC-sd-01-shared-spi-cs.md",
    "specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md",
+   "specs/SPEC-sd-esp32-01.md",
    "specs/SPEC-sdk-slim-01.md",
    "specs/SPEC-sdk-slim-02.md",
    "specs/SPEC-sdtool-01-sd-shell-command.md",
