@@ -339,7 +339,7 @@ def make_locator(args, seams: BR.Seams):
         if usb:
             return SP.resolve_usb(records, usb)
         return SP.resolve_port(records, port, SP.read_port_file(),
-                               os.environ.get("DUNEOS_PORT"))
+                               os.environ.get("DUNEOS_PORT"), refuse_unlisted=False)
     return locate
 
 
@@ -428,10 +428,12 @@ class ScriptError(Exception):
 _COMMON = {"kind"}
 _KINDS = {
     "wait_prompt": {"timeout"},
-    "run": {"command", "timeout", "interrupt_after", "status", "expect", "expect_not"},
+    "run": {"command", "timeout", "interrupt_after", "status", "expect", "expect_not",
+            "capture"},
     "reboot": {"timeout"},
     "klog": {"this_boot", "save", "alerts", "alerts_pattern", "expect", "timeout"},
     "sleep": {"seconds"},
+    "loss": {"from", "to", "max"},
     "repeat": {"count", "steps"},
 }
 _TOP = {"description", "steps"}
@@ -444,6 +446,23 @@ def _num(step, field, where, default=None, minimum=0.0):
     if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= minimum:
         raise ScriptError(f"{where}: '{field}' must be a number > {minimum:g}")
     return float(value)
+
+
+def _captures(step, where):
+    """{name: regex with one group}: a number a `run` step reads from its output."""
+    value = step.get("capture", {})
+    if not isinstance(value, dict):
+        raise ScriptError(f"{where}: 'capture' must map names to regexes")
+    out = {}
+    for name, pattern in value.items():
+        try:
+            rx = re.compile(pattern)
+        except (re.error, TypeError) as exc:
+            raise ScriptError(f"{where}: 'capture' {name!r} is not a regex ({exc})")
+        if rx.groups != 1:
+            raise ScriptError(f"{where}: 'capture' {name!r} needs exactly one group")
+        out[name] = rx
+    return out
 
 
 def _regexes(step, field, where):
@@ -459,7 +478,9 @@ def _regexes(step, field, where):
     return out
 
 
-def _parse_steps(raw, prefix: str) -> list[dict]:
+def _parse_steps(raw, prefix: str, declared: set | None = None) -> list[dict]:
+    if declared is None:
+        declared = set()
     if not isinstance(raw, list) or not raw:
         raise ScriptError(f"{prefix or 'script'}: 'steps' must be a non-empty list")
     steps = []
@@ -493,7 +514,9 @@ def _parse_steps(raw, prefix: str) -> list[dict]:
                        timeout=_num(step, "timeout", where, DEFAULT_TIMEOUT_S),
                        interrupt_after=_num(step, "interrupt_after", where),
                        expect=_regexes(step, "expect", where + " (run)"),
-                       expect_not=_regexes(step, "expect_not", where + " (run)"))
+                       expect_not=_regexes(step, "expect_not", where + " (run)"),
+                       capture=_captures(step, where + " (run)"))
+            declared.update(out["capture"])
         elif kind == "reboot":
             out["timeout"] = _num(step, "timeout", where, DEFAULT_REBOOT_S)
         elif kind == "klog":
@@ -516,6 +539,18 @@ def _parse_steps(raw, prefix: str) -> list[dict]:
                        pattern=compiled,
                        expect=_regexes(step, "expect", where + " (klog)"),
                        timeout=_num(step, "timeout", where, DEFAULT_TIMEOUT_S))
+        elif kind == "loss":
+            names = [step.get("from"), step.get("to")]
+            if not all(isinstance(n, str) and n for n in names):
+                raise ScriptError(f"{where} (loss): 'from' and 'to' name captures")
+            for n in names:
+                if n not in declared:
+                    raise ScriptError(f"{where} (loss): '{n}' is not captured by an "
+                                      f"earlier step")
+            limit = step.get("max")
+            if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
+                raise ScriptError(f"{where} (loss): 'max' must be an integer >= 0")
+            out.update(src=names[0], dst=names[1], limit=limit)
         elif kind == "sleep":
             seconds = _num(step, "seconds", where, None)
             if seconds is None:
@@ -525,7 +560,7 @@ def _parse_steps(raw, prefix: str) -> list[dict]:
             count = step.get("count")
             if isinstance(count, bool) or not isinstance(count, int) or count < 1:
                 raise ScriptError(f"{where} (repeat): 'count' must be an integer >= 1")
-            out.update(count=count, steps=_parse_steps(step.get("steps"), f"{prefix}{i}."))
+            out.update(count=count, steps=_parse_steps(step.get("steps"), f"{prefix}{i}.", declared))
         steps.append(out)
     return steps
 
@@ -557,6 +592,7 @@ class _Runner:
         self.fail_fast = fail_fast
         self.passed = 0
         self.failed = 0
+        self.captured: dict[str, int] = {}
 
     def _transcript(self, text: str) -> None:
         if self.log is not None:
@@ -607,6 +643,8 @@ class _Runner:
     def _run(self, step, label):
         cmd = step["command"]
         title = f"run {cmd}"
+        for name in step["capture"]:
+            self.captured.pop(name, None)
         try:
             result = self.session.run(cmd, step["timeout"], step["interrupt_after"])
         except NoPrompt as exc:
@@ -614,7 +652,29 @@ class _Runner:
             self._report(label, title, str(exc))
             return
         self._transcript(f"$ {cmd}\n{result.output}[exit {result.status}]\n")
-        self._report(label, title, self._judge(step, result))
+        why = self._judge(step, result)
+        if why is None:
+            why = self._capture(step, result)
+        self._report(label, title, why)
+
+    def _capture(self, step, result):
+        lines = result.output.splitlines()
+        for name, rx in step["capture"].items():
+            hit = next((m for m in map(rx.search, lines) if m), None)
+            if hit is None or hit.group(1) is None or not hit.group(1).isdigit():
+                return f"no number for capture {name!r} ({rx.pattern!r})"
+            self.captured[name] = int(hit.group(1))
+        return None
+
+    def _loss(self, step, label):
+        src, dst = step["src"], step["dst"]
+        title = f"loss {src} -> {dst} <= {step['limit']}"
+        if src not in self.captured or dst not in self.captured:
+            self._report(label, title, "a capture was never read")
+            return
+        lost = self.captured[src] - self.captured[dst]
+        why = None if lost <= step["limit"] else f"lost {lost} B"
+        self._report(label, f"{title} (lost {lost})", why)
 
     @staticmethod
     def _judge(step, result: RunResult):

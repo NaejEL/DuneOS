@@ -473,6 +473,13 @@ def cmd_system_flash(args) -> None:
         )
     print(f"`dbt system flash` — profile '{name}' (board: {profile['board']})\n")
 
+    # A stale --port is refused before the minutes of building, not after.
+    if getattr(args, "port", None):
+        from . import serial_ports
+        refusal = serial_ports.resolve(args.port).refusal
+        if refusal:
+            sys.exit(refusal)
+
     # Rebuild the profile's apps first, unless --no-build. cmd_flashimg's own
     # --build only rebuilds bin/ apps, so user apps (splash, launcher, …) would
     # otherwise ship stale — the classic "I flashed but still see the old one".

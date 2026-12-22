@@ -114,9 +114,12 @@ changed is refused by the stale-`sdkconfig` check; delete that directory once. S
 [App code in PSRAM](psram-app-exec.md).
 
 `flash kernel` and `system flash` share one port resolver
-(`tools/dbt/serial_ports.py`), run once per command; both take `--port`. Precedence
-is `--port`, then `.duneos_port`, then `DUNEOS_PORT`. An explicit `--port` is used
-as given. A running DuneOS CDC (`303a:4dae`) named by `--port`, configured and
+(`tools/dbt/serial_ports.py`); both take `--port`. `system flash` also runs it once
+before building, so a stale `--port` is refused before the build, and again at flash
+time. Precedence
+is `--port`, then `.duneos_port`, then `DUNEOS_PORT`. An explicit `--port` that
+is listed is used as given; one that is not listed while Espressif ports are attached
+is refused, and the message names the ports to use. A running DuneOS CDC (`303a:4dae`) named by `--port`, configured and
 listed, or the sole Espressif device is never flashed through its CDC port: the
 command first takes it to download mode (below) and flashes the ROM device that
 appears, and it never swaps a named board for another attached one. It is refused
