@@ -1226,7 +1226,7 @@
 {"lang": "markdown", "lines": 78, "path": "specs/SPEC-audio-02-universal-player.md", "sha256": "184b4d37ea88547fedf7944a594e8d46f3586884d070fe9f55192249c2aecd3c", "size": 13902}
 {"lang": "markdown", "lines": 488, "path": "specs/SPEC-bala-01-balancing-app.md", "sha256": "ad8158da51a78be65de862197d890308801974aa4aec1b6f6445039dd4c80184", "size": 38546}
 {"lang": "markdown", "lines": 235, "path": "specs/SPEC-bala-02-web-remote.md", "sha256": "12dc03362c40cc72117a124b31156ec4579790cce038ebcfc92b478c24f1a0a5", "size": 42219}
-{"lang": "markdown", "lines": 500, "path": "specs/SPEC-bala-03-usable-toy.md", "sha256": "67a1da15d00d330cd688d89d3e5498e21bb2a7553542c79c93e2c546c381c1b9", "size": 56984}
+{"lang": "markdown", "lines": 507, "path": "specs/SPEC-bala-03-usable-toy.md", "sha256": "66f8bdffaefa6ec07d40ba8dcc40d2cb1ea9cb732a5bffb45b6085b67d71c5d5", "size": 58442}
 {"lang": "markdown", "lines": 66, "path": "specs/SPEC-ble-01-measure-ble-cost.md", "sha256": "53bf18ba33f66b004886896546c5f9ec6ed82ccbd9bc739a3f02b9e7096e2d00", "size": 9891}
 {"lang": "markdown", "lines": 169, "path": "specs/SPEC-brick-01-no-unrecoverable-board.md", "sha256": "e0023a28f69f4956f075d1f70847d1b7ccf33ff88e6129be10b6546d1318655b", "size": 15947}
 {"lang": "markdown", "lines": 104, "path": "specs/SPEC-cc1101-01-subghz-scan.md", "sha256": "b850213d5499a9bf423e9df0e4eddf3ccc4a93cd42df532a6804ab7f8a78b51d", "size": 14683}
