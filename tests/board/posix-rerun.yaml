@@ -1,0 +1,189 @@
+# MAIN-FIX-01 G1: what each leaking suite app keeps, run twice (posixts_spawn four times), with `free` around every run.
+#   python3 tools/dbt.py shell script tests/board/posix-rerun.yaml --usb 3-4 --log rerun.log
+# The script reboots first and lets `wifi_daemon` come up. Needs the suite on the SD (`python3 tools/dbt.py buildall <sd>`).
+# Read the transcript: for each app, the `free` after the second run must equal the `free` after the
+# first (a kept amount is state that persists by design, taken once: the supervisor's slot list grows to
+# the peak of running apps, the TCP/IP stack starts once). A second run that loses again is a leak.
+# posixts_spawn runs four times: the 3rd and 4th run each lose less than 64 B (a thread left running
+# at exit leaves through its own exit path, not by force: no `stopped by force` in the klog).
+# posixts_sockets is read again after a sleep over 2 x CONFIG_LWIP_TCP_MSL: sockets in TIME_WAIT return then.
+description: Each suite app that kept memory in the first board run, twice, with free between the runs.
+steps:
+  - kind: reboot
+    timeout: 120
+  - kind: sleep
+    seconds: 30
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: run posixts_threads
+    status: any
+    timeout: 120
+    expect:
+      - '^POSIXTS-END posixts_threads \d+ \d+$'
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: run posixts_threads
+    status: any
+    timeout: 120
+    expect:
+      - '^POSIXTS-END posixts_threads \d+ \d+$'
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: run posixts_sync
+    status: any
+    timeout: 120
+    expect:
+      - '^POSIXTS-END posixts_sync \d+ \d+$'
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: run posixts_sync
+    status: any
+    timeout: 120
+    expect:
+      - '^POSIXTS-END posixts_sync \d+ \d+$'
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: run posixts_fdio
+    status: any
+    timeout: 120
+    expect:
+      - '^POSIXTS-END posixts_fdio \d+ \d+$'
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: run posixts_fdio
+    status: any
+    timeout: 120
+    expect:
+      - '^POSIXTS-END posixts_fdio \d+ \d+$'
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: run posixts_signals
+    status: any
+    timeout: 120
+    expect:
+      - '^POSIXTS-END posixts_signals \d+ \d+$'
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: run posixts_signals
+    status: any
+    timeout: 120
+    expect:
+      - '^POSIXTS-END posixts_signals \d+ \d+$'
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: run posixts_timeconv
+    status: any
+    timeout: 120
+    expect:
+      - '^POSIXTS-END posixts_timeconv \d+ \d+$'
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: run posixts_timeconv
+    status: any
+    timeout: 120
+    expect:
+      - '^POSIXTS-END posixts_timeconv \d+ \d+$'
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: run posixts_spawn
+    status: any
+    timeout: 120
+    expect:
+      - '^POSIXTS-END posixts_spawn \d+ \d+$'
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: run posixts_spawn
+    status: any
+    timeout: 120
+    expect:
+      - '^POSIXTS-END posixts_spawn \d+ \d+$'
+  - kind: run
+    command: free
+    status: 0
+    capture:
+      spawn_2: '^INTERNAL\s+total\s+\d+\s+used\s+\d+\s+free\s+(\d+)'
+  - kind: run
+    command: run posixts_spawn
+    status: any
+    timeout: 120
+    expect:
+      - '^POSIXTS-END posixts_spawn \d+ \d+$'
+  - kind: run
+    command: free
+    status: 0
+    capture:
+      spawn_3: '^INTERNAL\s+total\s+\d+\s+used\s+\d+\s+free\s+(\d+)'
+  - kind: loss
+    from: spawn_2
+    to: spawn_3
+    max: 63
+  - kind: run
+    command: run posixts_spawn
+    status: any
+    timeout: 120
+    expect:
+      - '^POSIXTS-END posixts_spawn \d+ \d+$'
+  - kind: run
+    command: free
+    status: 0
+    capture:
+      spawn_4: '^INTERNAL\s+total\s+\d+\s+used\s+\d+\s+free\s+(\d+)'
+  - kind: loss
+    from: spawn_3
+    to: spawn_4
+    max: 63
+  - kind: run
+    command: run posixts_sockets
+    status: any
+    timeout: 120
+    expect:
+      - '^POSIXTS-END posixts_sockets \d+ \d+$'
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: run posixts_sockets
+    status: any
+    timeout: 120
+    expect:
+      - '^POSIXTS-END posixts_sockets \d+ \d+$'
+  - kind: run
+    command: free
+    status: 0
+  - kind: sleep
+    seconds: 130
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: ps
+    status: 0
+  - kind: klog
+    alerts: none
+    this_boot: true
+    alerts_pattern: 'alloc failed|forced after|undestroyed|leaked|stopped by force'
+    save: posix-rerun-klog.txt

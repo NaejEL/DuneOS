@@ -171,3 +171,5 @@ with esptool), an ESP Web Tools `manifest.json` and the `.dap` catalogue
 - Ordering: Phase 26 does not touch `vfs.c`'s mount logic, but **Phase 27 rewrites the VFS
   wholesale**. Doing Route A before 27 may mean writing the SD-only path twice.
 
+
+**ESP-IDF v6.1.1 trial (2026-12-17, closed):** DuneOS builds unchanged against ESP-IDF v6.1.1 (same GCC 15.2.0 and PicoLibc 1.8.10); the one breakage is dbt's version gate, which accepts only 6.0. Images grow about 3.2 % (+34 KB flash), nothing ran on a board, internal RAM headroom unmeasured. The project stays on v6.0.1; moving needs a board run and a RAM measurement first. Details: [idf-6.1.1-trial.md](../idf-6.1.1-trial.md).

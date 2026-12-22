@@ -232,6 +232,13 @@ the stuck operation.
   plain reboot (`dbt flash kernel` and `dbt system flash` do this automatically).
   As a last resort, hold BOOT while you reset: G0 on the CardPuter, the knob on
   the T-Embed.
+- **`dbt system flash` says the board was in ROM download mode.** On a native-USB
+  board in download mode, `dbt system flash` opens one connection to the chip, for the
+  write: it does not read the installed kernel first, and says so. When the write
+  fails, `dbt` tries one read-only call and stops. If the message asks for a reset,
+  reset the board by hand or power-cycle it, then flash again: the system image may be
+  incomplete. Do not retry with a default (DTR/RTS) reset on that port; the chip
+  refuses it.
 - **`dbt` refuses with a stale cached `sdkconfig`.** The message names the
   board's own `build-<board>/sdkconfig`; remove that file (or its directory),
   re-run `bspgen` for the board, and flash again. Other boards are unaffected.

@@ -114,9 +114,12 @@ changed is refused by the stale-`sdkconfig` check; delete that directory once. S
 [App code in PSRAM](psram-app-exec.md).
 
 `flash kernel` and `system flash` share one port resolver
-(`tools/dbt/serial_ports.py`), run once per command; both take `--port`. Precedence
-is `--port`, then `.duneos_port`, then `DUNEOS_PORT`. An explicit `--port` is used
-as given. A running DuneOS CDC (`303a:4dae`) named by `--port`, configured and
+(`tools/dbt/serial_ports.py`); both take `--port`. `system flash` also runs it once
+before building, so a stale `--port` is refused before the build, and again at flash
+time. Precedence
+is `--port`, then `.duneos_port`, then `DUNEOS_PORT`. An explicit `--port` that
+is listed is used as given; one that is not listed while Espressif ports are attached
+is refused, and the message names the ports to use. A running DuneOS CDC (`303a:4dae`) named by `--port`, configured and
 listed, or the sole Espressif device is never flashed through its CDC port: the
 command first takes it to download mode (below) and flashes the ROM device that
 appears, and it never swaps a named board for another attached one. It is refused
@@ -144,11 +147,19 @@ reach (a battery covering it) is the case to avoid: flash it through the shell's
 route, and if a board is left in its ROM loader anyway, hold its download key at power-up or reset it
 by hand, then flash again.
 
-Two devices of one class are refused with both listed; pass `--port`. The
-staleness read of `system flash` uses the same port and flags (no reset after) and
-never blocks the write; on a ROM port `system flash` then waits (100 ms poll, 5 s
-bound) for the device to re-enumerate and be openable before writing, and stops
-with a non-zero exit, writing nothing, if it never returns. On Windows ports are `COMn`, matched case-insensitively.
+Two devices of one class are refused with both listed; pass `--port`. On a ROM download
+port `system flash` makes **one** esptool session, the write, and skips the kernel
+staleness read (it prints one line saying so): a ROM USB-OTG chip cannot be reset by
+software, and a second session re-enumerates it so that the write that follows can find
+the loader silent (`No serial data received`). On the other port classes the staleness
+read still runs first, with the same flags and no reset after, and never blocks the
+write. If the write fails on a ROM port, `system flash` makes at most one more
+read-only esptool call with the same flags (`--before no-reset --after watchdog-reset`)
+and exits non-zero with a message that names the port and says the board was in ROM
+download mode; when that call fails too, the message says to reset the board by hand
+or power-cycle it, that the sysbin may be incomplete and must be flashed again, and
+not to retry with a default (DTR/RTS) reset on that port. There is no retry loop. On
+Windows ports are `COMn`, matched case-insensitively.
 
 #### Native-USB recovery touch
 

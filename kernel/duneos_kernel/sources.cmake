@@ -53,6 +53,7 @@ set(DUNEOS_KERNEL_SRCS
     "src/stdout_relay.c"
     "src/stack_stash.c"
     "src/thread_reg.c"
+    "src/lazy_sync.c"
     "src/liveness.c"
     "src/liveness_guard.c"
     "src/twdt_report.c"
