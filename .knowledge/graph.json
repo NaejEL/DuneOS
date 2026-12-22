@@ -12297,11 +12297,6 @@
   },
   {
    "count": 1,
-   "dst": "CC1101_MARCSTATE_IDLE",
-   "src": "sdk/radio/include/duneos/cc1101.h"
-  },
-  {
-   "count": 1,
    "dst": "CC1101_STATUS_CHIP_RDYN",
    "src": "sdk/radio/include/duneos/cc1101.h"
   },
@@ -12358,11 +12353,6 @@
   {
    "count": 1,
    "dst": "CC1101_LAST_CONFIG_REG",
-   "src": "sdk/radio/libcc1101.c"
-  },
-  {
-   "count": 1,
-   "dst": "CC1101_MARCSTATE_IDLE",
    "src": "sdk/radio/libcc1101.c"
   },
   {
@@ -12458,11 +12448,6 @@
   {
    "count": 3,
    "dst": "BQ_OPSTATUS_CFGUPDATE",
-   "src": "sdk/sensor/libbq27220.c"
-  },
-  {
-   "count": 2,
-   "dst": "BQ_OPSTATUS_SEC_SHIFT",
    "src": "sdk/sensor/libbq27220.c"
   },
   {
@@ -12748,6 +12733,16 @@
   {
    "count": 1,
    "dst": "test_a_failed_reopen_fails_the_recording_and_closes_nothing_twice",
+   "src": "specs/SPEC-bala-03-usable-toy.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_gate_measures_the_growing_phase_and_counts_a_fall_at_27_deg",
+   "src": "specs/SPEC-bala-03-usable-toy.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_round3_fitted_drive_stands_and_the_lag_is_in_the_plant",
    "src": "specs/SPEC-bala-03-usable-toy.md"
   },
   {
@@ -16618,6 +16613,16 @@
   {
    "count": 2,
    "dst": "test_gains_match_the_model",
+   "src": "tests/host/test_bala_sim.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_gate_measures_the_growing_phase_and_counts_a_fall_at_27_deg",
+   "src": "tests/host/test_bala_sim.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_round3_fitted_drive_stands_and_the_lag_is_in_the_plant",
    "src": "tests/host/test_bala_sim.c"
   },
   {
@@ -42689,7 +42694,6 @@
    "BQ_DM_DESIGN_CAPACITY",
    "BQ_DM_FULL_CHARGE_CAPACITY",
    "BQ_OPSTATUS_CFGUPDATE",
-   "BQ_OPSTATUS_SEC_SHIFT",
    "CALLOC_APP_FAILURE_PATTERNS",
    "CALLOC_PROGRESS_MARKERS",
    "CAPTURED_APP_FAILURE_PATTERNS",
@@ -42699,7 +42703,6 @@
    "CC1101_IOCFG2_FORCE_LOW",
    "CC1101_IOCFG2_SERIAL_DATA",
    "CC1101_LAST_CONFIG_REG",
-   "CC1101_MARCSTATE_IDLE",
    "CC1101_STATUS_CHIP_RDYN",
    "CHILD_REALLOC_NULL_SERVED",
    "COMPANION_ACTIVATE_MIN_MAJOR",
@@ -45285,6 +45288,7 @@
    "test_gate_is_red_on_kind_mismatch",
    "test_gate_is_red_on_stale_row",
    "test_gate_is_red_on_unlisted_file",
+   "test_gate_measures_the_growing_phase_and_counts_a_fall_at_27_deg",
    "test_gate_status_labels",
    "test_gdb_report_names_klog_symbols",
    "test_generate_emits_all_uart_entries",
@@ -46234,6 +46238,7 @@
    "test_rotary_clockwise_raises",
    "test_rotary_maps_to_prev_and_next",
    "test_rotation_zero_flips_between_the_controllers_two_buffers_without_tearing",
+   "test_round3_fitted_drive_stands_and_the_lag_is_in_the_plant",
    "test_round_trip_every_fixture_and_canonical_bytes",
    "test_round_trip_keeps_order_and_values",
    "test_round_zero_and_overflow_refused",

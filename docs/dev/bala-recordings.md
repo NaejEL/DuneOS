@@ -59,16 +59,23 @@ possible, before the app's heap has been carved.
 
 The simulator, `tests/host/test_bala_sim.c`, replays a recording:
 
-    BALA_SIM_REPLAY=run.csv BALA_SIM_FIT_OUT=out make -C tests/host run-test_bala_sim
+    tests/host/test_bala_sim /path/to/run.csv        (or BALA_SIM_REPLAY=run.csv, with BALA_SIM_FIT_OUT=out)
 
 The RUN rows drive the plant, with the commands after the dead-zone lift (`c_l`, `c_r`), in
-windows of eight periods that start from the recorded tilt, tilt rate and the wheel speed taken
-from the position (the pendulum is unstable: a long open-loop prediction only measures that). A
-search over the motor gain (`t_stall`), the dead zone (`dz`) and the command delay minimises the
-tilt error and prints the result. With `BALA_SIM_FIT_OUT=<dir>` it writes `bala_model_fit.h` (the
-three values) and `bala_gains.h` (the gains solved by `bala_model_gains` for the fitted model) into
-that directory and never touches the tree. A fall, a saturated stretch or a robot held in the hand
-biases the fit: replay a run that stood.
+windows of eight periods that start from the recorded tilt, tilt rate and wheel speed (the
+pendulum is unstable: a long open-loop prediction only measures that). A search over the motor gain
+(`t_stall`), the dead zone (`dz`), a first-order lag of the drive and the command delay minimises the
+error of the tilt and of the wheel speed at the end of the window and prints the result with its fit
+quality (R2 against the change to predict, for the fitted and the shipped model). A second fit
+integrates only the wheel speed over half-second windows from the recorded tilt and rate, the cleanest
+view of the drive. `tests/host/test_bala_sim gate <t_stall> <dz> <lag_ms> <delay_ms> [lean0_deg]` runs
+the shipped gains on a plant with that drive and prints the times at which the lean first reached 27 deg
+(where run 0003 was lost) and 40 deg (the controller's fall limit), and the frequency of the growing
+phase only, before the swings saturate; `grid` runs it over the fitted drives, lags and dead times.
+With `BALA_SIM_FIT_OUT=<dir>` it writes `bala_model_fit.h` (the four values) and `bala_gains.h` (the
+gains solved by `bala_model_gains` for the fitted model, without the lag) into that directory and never
+touches the tree. A fall, a saturated stretch or a robot held in the hand biases the fit: replay a run
+that stood.
 
 To adopt a fit, copy `t_stall` and `dz` into `bala_model_default()` (`apps/user/bala/bala_model.c`)
 and the new `BALA_K_100HZ` into `apps/user/bala/bala_gains.h` in the same change:

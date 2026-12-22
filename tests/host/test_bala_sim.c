@@ -44,6 +44,8 @@ typedef struct {
     double cum_l, cum_r;
     long   last_l, last_r;
     double u_l, u_r;             /* the command now being applied */
+    double lag_l, lag_r;         /* the drive's lag state, after the dead zone */
+    double drv_tau;              /* s, first-order lag of the drive behind the command; 0 = none */
     bool   lifted;
     double wheel_rel, lift_lean;
     uint32_t rng;
@@ -74,11 +76,27 @@ static double dead(double c, double dz)
     return c < 0 ? -u : u;
 }
 
+/* The command as the motors see it: through the dead zone, then the drive's first-order lag. */
+static void drive_in(sim_t *s, double dt, double *ul, double *ur)
+{
+    const bala_model_t *m = &s->m;
+    *ul = dead(s->u_l, m->dz);
+    *ur = dead(s->u_r, m->dz);
+    if (s->drv_tau > 0.0) {
+        double a = 1.0 - exp(-dt / s->drv_tau);
+        s->lag_l += a * (*ul - s->lag_l);
+        s->lag_r += a * (*ur - s->lag_r);
+        *ul = s->lag_l;
+        *ur = s->lag_r;
+    }
+}
+
 static void plant_step(sim_t *s, double dt)
 {
     const bala_model_t *m = &s->m;
     double r = m->r_wheel;
-    double ul = dead(s->u_l, m->dz), ur = dead(s->u_r, m->dz);
+    double ul, ur;
+    drive_in(s, dt, &ul, &ur);
     double uc = 0.5 * (ul + ur);
 
     if (!s->lifted) {
@@ -140,6 +158,7 @@ typedef struct {
     float  K[BALA_NX];
     bala_est_kind_t est;
     bala_model_t truth;
+    double drv_lag_ms;           /* the plant's drive lag, which the controller's model does not carry */
     uint32_t seed;
 } scn_t;
 
@@ -157,6 +176,10 @@ typedef struct {
     double pos_at_release, max_pos_after_release;
     double fault_after_s;            /* time from the lift to the FAULT */
     double max_lean_turn;
+    double t_fall;                   /* time from the release to the controller's fall, 0 when it stood */
+    double t_lean27, t_lean40;       /* first time |lean| reached 27 deg (where run 0003 was lost) and 40 deg (the fall limit); 0 = never */
+    int    n_cross;                  /* zero crossings of the true lean before the fall, and the swing peak before each */
+    double cross_t[64], cross_peak[64];
     bool   out_zero_after_fault;
     bool   out_nonzero_in_fault;
     long   fault_steps;
@@ -263,6 +286,7 @@ static void run(const scn_t *sc, res_t *res)
     memset(&s, 0, sizeof(s));
     memset(res, 0, sizeof(*res));
     s.m = sc->truth;
+    s.drv_tau = sc->drv_lag_ms / 1000.0;
     s.hist_n = sc->imu_delay_ms;
     s.rng = sc->seed;
     s.mount = sc->mount_deg * PI_D / 180.0;
@@ -301,7 +325,8 @@ static void run(const scn_t *sc, res_t *res)
     double t_lift = 0.0;
     bool cmd_released = false;
 
-    int pre_steps = 0;
+    int pre_steps = 0, prev_sign = 0;
+    double pk = 0.0;
     static double cmd_hist[2][4096];
     long cmd_n = 0;
     for (long k = 0; k < (long)((sc->seconds + 6.0) / T_CTL); k++) {
@@ -430,6 +455,19 @@ static void run(const scn_t *sc, res_t *res)
         }
 
         double lean_deg = s.th * 180.0 / PI_D;
+        if (res->t_lean27 == 0.0 && fabs(lean_deg) >= 27.0) res->t_lean27 = ts > 0.0 ? ts : T_CTL;
+        if (res->t_lean40 == 0.0 && fabs(lean_deg) >= 40.0) res->t_lean40 = ts > 0.0 ? ts : T_CTL;
+        if (res->t_fall == 0.0) {
+            if (c.mode == BALA_FALLEN || fabs(lean_deg) > 60.0) res->t_fall = ts > 0.0 ? ts : T_CTL;
+            if (fabs(lean_deg) > pk) pk = fabs(lean_deg);
+            int sg = lean_deg > 0.0 ? 1 : lean_deg < 0.0 ? -1 : prev_sign;
+            if (prev_sign && sg != prev_sign && pk >= 1.0 && res->n_cross < 64) {
+                res->cross_t[res->n_cross] = ts;
+                res->cross_peak[res->n_cross++] = pk;
+                pk = 0.0;
+            }
+            prev_sign = sg;
+        }
         if (g_trace && sc->kind == SC_STAND && k % 5 == 0 && ts >= 0.0 && ts < 8.0)
             printf("TR %.2f th=%.3f est=%.3f x=%.3f v=%.3f u=%.3f rate=%.3f ev=%.3f ex=%.3f w=%.3f\n", ts, lean_deg,
                    c.est.lean * 57.2958, s.x, s.v, c.out_bal, c.est.rate, c.est.v, c.est.x, s.w);
@@ -466,6 +504,32 @@ static void run(const scn_t *sc, res_t *res)
     res->est_heading_deg = c.est.heading * 180.0 / PI_D;
 }
 
+/* The frequency of the growing phase: the median half period of the swings from 2 deg up to the first one
+ * past 20 deg, so the saturated swings after it do not pull it down. growth is the last peak of that phase over
+ * the first. 0 when fewer than three swings are in it. */
+static double growth_hz(const res_t *r, double *growth)
+{
+    double h[64];
+    int n = 0;
+    double first = 0.0, last = 0.0;
+    for (int i = 1; i < r->n_cross; i++) {
+        if (r->cross_peak[i] > 20.0) break;
+        if (r->cross_peak[i] < 2.0) continue;
+        if (n == 0) first = r->cross_peak[i];
+        last = r->cross_peak[i];
+        h[n++] = r->cross_t[i] - r->cross_t[i - 1];
+    }
+    *growth = first > 0.0 ? last / first : 0.0;
+    if (n < 3) return 0.0;
+    for (int i = 1; i < n; i++) {
+        double v = h[i];
+        int j = i - 1;
+        while (j >= 0 && h[j] > v) { h[j + 1] = h[j]; j--; }
+        h[j + 1] = v;
+    }
+    return 0.5 / h[n / 2];
+}
+
 /* AC8: replay and fit. A recording's commands drive the plant from the recorded state, in windows of three
  * periods (the pendulum is unstable: a long open-loop prediction only measures the instability); the
  * motor gain, the dead zone and the command delay are searched to minimise the error of the tilt rate. */
@@ -476,6 +540,7 @@ typedef struct {
     int n;
     long t_ms[RP_MAX];
     double lean[RP_MAX], rate[RP_MAX], pos[RP_MAX], vel[RP_MAX], cl[RP_MAX], cr[RP_MAX];
+    double venc[RP_MAX];         /* wheel speed against the chassis (m/s), through the estimator's 15 Hz low-pass */
 } replay_t;
 
 static int replay_load(const char *path, replay_t *r)
@@ -499,72 +564,198 @@ static int replay_load(const char *path, replay_t *r)
         r->pos[i] = pos / 1000.0;
         r->cl[i] = cl / 1000.0;
         r->cr[i] = cr / 1000.0;
+        r->venc[i] = r->vel[i] - bala_model_default().r_wheel * r->rate[i];
     }
     fclose(f);
     return r->n > 2 * RP_WIN ? 0 : -ENODATA;
 }
 
-typedef struct { double ts, dz, delay_ms; } fit_t;
+#define RP_HIST   30
+#define RP_TOL_MS 15
+#define LP_TAU    (1.0 / (2.0 * PI_D * BALA_SPEED_FC_HZ))
 
-static double replay_error(const replay_t *r, const bala_model_t *base, const fit_t *p)
+/* The drive's identified parameters: motor gain, dead zone, first-order lag (ms) and dead time (ms) on top of
+ * the one sample-and-hold period every command already waits. */
+typedef struct { double ts, dz, tau_ms, delay_ms; } fit_t;
+typedef struct { int n; double rms_lean_deg, rms_v, r2_lean, r2_v; } fitq_t;
+
+static bool window_ok(const replay_t *r, int i)
+{
+    if (i < RP_HIST || i + RP_WIN >= r->n) return false;
+    long span = r->t_ms[i + RP_WIN] - r->t_ms[i - RP_HIST];
+    return labs(span - 10L * (RP_WIN + RP_HIST)) <= RP_TOL_MS;
+}
+
+static void cmd_at(const replay_t *r, long i, double tt, double *l, double *rr)
+{
+    long idx = i + (long)floor(tt / T_CTL);
+    idx = idx < 0 ? 0 : idx >= r->n ? r->n - 1 : idx;
+    *l = r->cl[idx];
+    *rr = r->cr[idx];
+}
+
+/* Predicts, from each recorded state, the next RP_WIN periods from the recorded commands (the pendulum is
+ * unstable: a long open-loop prediction only measures the instability) and compares the lean and the
+ * estimator's wheel speed at the end of the window with what was recorded. The cost is the squared error
+ * of each over the squared change it had to predict. */
+static double replay_cost(const replay_t *r, const bala_model_t *base, const fit_t *p, int stride, fitq_t *q)
 {
     bala_model_t m = *base;
     m.t_stall = (float)p->ts;
     m.dz = (float)p->dz;
-    double err = 0.0;
+    double rw = m.r_wheel, dly = p->delay_ms / 1000.0;
+    double lp_a = T_CTL / (T_CTL + LP_TAU);
+    double sse_l = 0, sst_l = 0, sse_v = 0, sst_v = 0;
     int n = 0;
-    for (int i = 5; i + RP_WIN + 5 < r->n; i += 1) {
-        if (i < 5 || r->t_ms[i + RP_WIN + 5] - r->t_ms[i - 5] != 10 * (RP_WIN + 10)) continue;
+    for (int i = RP_HIST; i + RP_WIN < r->n; i += stride) {
+        if (!window_ok(r, i)) continue;
         sim_t s;
         memset(&s, 0, sizeof(s));
         s.m = m;
+        s.drv_tau = p->tau_ms / 1000.0;
+        s.acc_f[2] = G_D;
         s.th = r->lean[i];
         s.w = r->rate[i];
-        s.v = (r->pos[i + 5] - r->pos[i - 5]) / (10.0 * T_CTL);
-        s.acc_f[2] = G_D;
-        for (int k = 0; k < RP_WIN; k++)
+        s.v = r->venc[i] + LP_TAU * (r->venc[i] - r->venc[i - 2]) / (2.0 * T_CTL) + rw * s.w;
+        for (int k = -RP_HIST; k < 0; k++) {
+            double ul, ur;
+            cmd_at(r, i, (k + 0.5 - 1.0) * T_CTL - dly, &s.u_l, &s.u_r);
+            drive_in(&s, T_CTL, &ul, &ur);
+        }
+        double y = r->venc[i];
+        for (int k = 0; k < RP_WIN; k++) {
+            double acc = 0.0;
             for (int j = 0; j < SUB; j++) {
-                double tt = (k + (double)j / SUB - 1.0) * T_CTL - p->delay_ms / 1000.0;
-                long idx = i + (long)floor(tt / T_CTL);
-                idx = idx < 0 ? 0 : idx;
-                s.u_l = r->cl[idx];
-                s.u_r = r->cr[idx];
+                cmd_at(r, i, (k + (double)j / SUB - 1.0) * T_CTL - dly, &s.u_l, &s.u_r);
                 plant_step(&s, T_CTL / SUB);
+                acc += s.v - rw * s.w;
             }
-        double e = s.th - r->lean[i + RP_WIN];
-        err += e * e;
+            y += lp_a * (acc / SUB - y);
+        }
+        double el = s.th - r->lean[i + RP_WIN], ev = y - r->venc[i + RP_WIN];
+        double dl = r->lean[i + RP_WIN] - r->lean[i], dv = r->venc[i + RP_WIN] - r->venc[i];
+        sse_l += el * el;
+        sst_l += dl * dl;
+        sse_v += ev * ev;
+        sst_v += dv * dv;
         n++;
     }
-    return n ? err / n : 1e9;
+    if (q) {
+        memset(q, 0, sizeof(*q));
+        q->n = n;
+        if (n && sst_l > 0 && sst_v > 0) {
+            q->rms_lean_deg = sqrt(sse_l / n) * 180.0 / PI_D;
+            q->rms_v = sqrt(sse_v / n);
+            q->r2_lean = 1.0 - sse_l / sst_l;
+            q->r2_v = 1.0 - sse_v / sst_v;
+        }
+    }
+    return n && sst_l > 0 && sst_v > 0 ? sse_l / sst_l + sse_v / sst_v : 1e9;
 }
 
-static fit_t replay_fit(const replay_t *r, const bala_model_t *base)
+#define WH_WIN 50
+
+/* The drive alone: the recorded lean and rate are the inputs, only the wheel speed is integrated, over
+ * half a second from each recorded start (a stable single state, so the window can be long). Cost: the
+ * squared error of the estimator's wheel speed over its variance about the window's mean. */
+static double wheel_cost(const replay_t *r, const bala_model_t *base, const fit_t *p, int stride, fitq_t *q)
 {
-    fit_t best = { base->t_stall, base->dz, 0.0 };
-    double best_e = 1e30;
-    for (double ts = 0.12; ts <= 0.5; ts += 0.02)
-        for (double dz = 0.04; dz <= 0.30; dz += 0.02)
-            for (double d = 0.0; d <= 40.0; d += 5.0) {
-                fit_t p = { ts, dz, d };
-                double e = replay_error(r, base, &p);
-                if (e < best_e) { best_e = e; best = p; }
+    bala_model_t m = *base;
+    m.t_stall = (float)p->ts;
+    m.dz = (float)p->dz;
+    double rw = m.r_wheel, dly = p->delay_ms / 1000.0;
+    double lp_a = T_CTL / (T_CTL + LP_TAU);
+    double sse = 0, sst = 0;
+    int n = 0;
+    for (int i = RP_HIST; i + WH_WIN < r->n; i += WH_WIN / 2 * stride) {
+        long span = r->t_ms[i + WH_WIN] - r->t_ms[i - RP_HIST];
+        if (labs(span - 10L * (WH_WIN + RP_HIST)) > RP_TOL_MS) continue;
+        sim_t s;
+        memset(&s, 0, sizeof(s));
+        s.m = m;
+        s.drv_tau = p->tau_ms / 1000.0;
+        s.acc_f[2] = G_D;
+        s.th = r->lean[i];
+        s.w = r->rate[i];
+        s.v = r->venc[i] + LP_TAU * (r->venc[i] - r->venc[i - 2]) / (2.0 * T_CTL) + rw * s.w;
+        for (int k = -RP_HIST; k < 0; k++) {
+            double ul, ur;
+            cmd_at(r, i, (k + 0.5 - 1.0) * T_CTL - dly, &s.u_l, &s.u_r);
+            drive_in(&s, T_CTL, &ul, &ur);
+        }
+        double y = r->venc[i], mean = 0.0;
+        for (int k = 0; k < WH_WIN; k++) mean += r->venc[i + 1 + k < r->n ? i + 1 + k : r->n - 1] / WH_WIN;
+        for (int k = 0; k < WH_WIN; k++) {
+            double acc = 0.0;
+            for (int j = 0; j < SUB; j++) {
+                double f = (double)j / SUB;
+                s.th = r->lean[i + k] + f * (r->lean[i + k + 1] - r->lean[i + k]);
+                s.w = r->rate[i + k] + f * (r->rate[i + k + 1] - r->rate[i + k]);
+                cmd_at(r, i, (k + f - 1.0) * T_CTL - dly, &s.u_l, &s.u_r);
+                plant_step(&s, T_CTL / SUB);
+                acc += s.v - rw * s.w;
             }
-    double step[3] = { 0.01, 0.01, 2.5 };
-    for (int round = 0; round < 3; round++) {
-        for (int pass = 0; pass < 4; pass++)
-            for (int a = 0; a < 3; a++)
-                for (int dir = -1; dir <= 1; dir += 2) {
-                    fit_t p = best;
-                    double *v = a == 0 ? &p.ts : a == 1 ? &p.dz : &p.delay_ms;
-                    *v += dir * step[a];
-                    if (p.delay_ms < 0.0 || p.dz < 0.0) continue;
-                    double e = replay_error(r, base, &p);
+            y += lp_a * (acc / SUB - y);
+            double e = y - r->venc[i + k + 1], d = r->venc[i + k + 1] - mean;
+            sse += e * e;
+            sst += d * d;
+            n++;
+        }
+    }
+    if (q) {
+        memset(q, 0, sizeof(*q));
+        q->n = n;
+        if (n && sst > 0) {
+            q->rms_v = sqrt(sse / n);
+            q->r2_v = 1.0 - sse / sst;
+        }
+    }
+    return n && sst > 0 ? sse / sst : 1e9;
+}
+
+typedef double (*cost_fn)(const replay_t *, const bala_model_t *, const fit_t *, int, fitq_t *);
+
+static fit_t replay_fit_with(const replay_t *r, const bala_model_t *base, int coarse, int fine, cost_fn cost);
+
+static fit_t replay_fit(const replay_t *r, const bala_model_t *base, int coarse, int fine)
+{
+    return replay_fit_with(r, base, coarse, fine, replay_cost);
+}
+
+static fit_t replay_fit_with(const replay_t *r, const bala_model_t *base, int coarse, int fine, cost_fn cost)
+{
+    static const double TS[] = { 0.08, 0.11, 0.14, 0.18, 0.23, 0.30, 0.40 };
+    static const double DZ[] = { 0.0, 0.03, 0.07, 0.12, 0.18 };
+    static const double TAU[] = { 0.0, 20.0, 45.0, 70.0, 100.0, 140.0 };
+    static const double DLY[] = { 0.0, 10.0, 20.0, 30.0 };
+    fit_t best = { base->t_stall, base->dz, 0.0, 0.0 };
+    double best_e = 1e30;
+    for (size_t a = 0; a < sizeof(TS) / sizeof(TS[0]); a++)
+        for (size_t b = 0; b < sizeof(DZ) / sizeof(DZ[0]); b++)
+            for (size_t c = 0; c < sizeof(TAU) / sizeof(TAU[0]); c++)
+                for (size_t d = 0; d < sizeof(DLY) / sizeof(DLY[0]); d++) {
+                    fit_t p = { TS[a], DZ[b], TAU[c], DLY[d] };
+                    double e = cost(r, base, &p, coarse, NULL);
                     if (e < best_e) { best_e = e; best = p; }
                 }
-        for (int a = 0; a < 3; a++) step[a] /= 2.0;
+    best_e = cost(r, base, &best, fine, NULL);
+    double step[4] = { 0.02, 0.02, 10.0, 5.0 };
+    for (int round = 0; round < 3; round++) {
+        for (int pass = 0; pass < 3; pass++)
+            for (int a = 0; a < 4; a++)
+                for (int dir = -1; dir <= 1; dir += 2) {
+                    fit_t p = best;
+                    double *v = a == 0 ? &p.ts : a == 1 ? &p.dz : a == 2 ? &p.tau_ms : &p.delay_ms;
+                    *v += dir * step[a];
+                    if (p.delay_ms < 0.0 || p.dz < 0.0 || p.tau_ms < 0.0 || p.ts < 0.03) continue;
+                    double e = cost(r, base, &p, fine, NULL);
+                    if (e < best_e) { best_e = e; best = p; }
+                }
+        for (int a = 0; a < 4; a++) step[a] /= 2.0;
     }
     return best;
 }
+
 
 /* The candidate model and gains, in the shape bala_model.c and bala_gains.h have: adopting them means
  * copying both by hand (docs/dev/bala-recordings.md), so the shipped gains and model move together. */
@@ -583,7 +774,8 @@ static int fit_write(const char *dir, const fit_t *p, const bala_model_t *base)
     if (!f) return -errno;
     fprintf(f, "#pragma once\n\n/* Fitted from a recording: t_stall and dz for bala_model_default, and the extra command delay\n"
                " * the drive showed, which the model does not carry. */\n#define BALA_FIT_T_STALL %.4ff\n"
-               "#define BALA_FIT_DZ %.4ff\n#define BALA_FIT_DELAY_MS %.1f\n", p->ts, p->dz, p->delay_ms);
+               "#define BALA_FIT_DZ %.4ff\n#define BALA_FIT_TAU_MS %.1f\n#define BALA_FIT_DELAY_MS %.1f\n", p->ts, p->dz,
+            p->tau_ms, p->delay_ms);
     fclose(f);
     snprintf(path, sizeof(path), "%s/bala_gains.h", dir);
     f = fopen(path, "w");
@@ -626,12 +818,13 @@ static void test_fit_recovers_a_known_truth_and_the_new_gains_stand(void)
     replay_t *rp = calloc(1, sizeof(*rp));
     CHECK(rp && replay_load(path, rp) == 0);
     bala_model_t base = bala_model_default();
-    fit_t p = replay_fit(rp, &base);
-    printf("FIT t_stall=%.4f (truth %.4f) dz=%.4f (truth 0.15) delay=%.1f ms (truth 20)\n", p.ts, sc.truth.t_stall, p.dz,
-           p.delay_ms);
+    fit_t p = replay_fit(rp, &base, 8, 3);
+    printf("FIT t_stall=%.4f (truth %.4f) dz=%.4f (truth 0.15) lag=%.1f ms (truth 0) delay=%.1f ms (truth 20)\n", p.ts,
+           sc.truth.t_stall, p.dz, p.tau_ms, p.delay_ms);
     CHECK(fabs(p.ts - sc.truth.t_stall) <= 0.10 * sc.truth.t_stall);
     CHECK(fabs(p.dz - 0.15) <= 0.015);
     CHECK(fabs(p.delay_ms - 20.0) <= 5.0);
+    CHECK(p.tau_ms <= 10.0);
     CHECK_INT(fit_write(dir, &p, &base), 0);
     free(rp);
 
@@ -723,6 +916,34 @@ static void test_s2_corners(void)
             CHECK(r.max_pos < 0.2);
         }
     }
+}
+
+/* ROUND 3: the drive of the owner's recordings, fitted with a free first-order lag (bala-rec-0001 and -0003
+ * fitted no lag and a motor 0.14 to 0.44 N m, 0 to 0.07 dead zone), does not make the shipped gains
+ * oscillate as run 0003 did; a lag the data refuse (120 ms) does move the plant, to a bounded limit cycle. */
+static void test_round3_fitted_drive_stands_and_the_lag_is_in_the_plant(void)
+{
+    static const struct { float ts, dz; } fitted[2] = { { 0.14f, 0.0f }, { 0.42f, 0.06f } };
+    for (int i = 0; i < 2; i++) {
+        scn_t sc = base_scn(SC_STAND, 0.5, 20.0);
+        sc.truth.t_stall = fitted[i].ts;
+        sc.truth.dz = fitted[i].dz;
+        sc.cmd_delay_ms = 5;
+        res_t r;
+        run(&sc, &r);
+        printf("ROUND3 fitted drive t_stall=%.2f dz=%.2f: fell=%d lean>3s=%.3f deg\n", fitted[i].ts, fitted[i].dz, r.fell,
+               r.max_abs_lean_after3);
+        CHECK(r.armed && !r.fell && !r.faulted);
+        CHECK(r.max_abs_lean_after3 < 3.0);
+    }
+    scn_t plain = base_scn(SC_STAND, 0.5, 20.0);
+    scn_t laggy = plain;
+    laggy.drv_lag_ms = 120.0;
+    res_t a, b;
+    run(&plain, &a);
+    run(&laggy, &b);
+    printf("ROUND3 lag 0: lean>3s=%.3f deg; lag 120 ms: lean>3s=%.3f deg\n", a.max_abs_lean_after3, b.max_abs_lean_after3);
+    CHECK(b.max_abs_lean_after3 > 2.0 * a.max_abs_lean_after3 && b.max_abs_lean_after3 > 3.0);
 }
 
 static void test_s3_kick(void)
@@ -871,8 +1092,263 @@ static void test_s3_estimators(void)
     CHECK(default_is_kalman ? sum_k <= sum_c : sum_c <= sum_k);
 }
 
-int main(void)
+/* Reproduces run 0003: 27 deg reached within 10 s (the lean at which that run was lost; the controller's own
+ * limit is 40 deg, reported next to it), a growing swing, and a frequency of 1.7 +- 0.2 Hz while it grows. */
+static bool gate_reproduces(const res_t *r, double hz, double growth)
 {
+    return r->t_lean27 > 0.0 && r->t_lean27 <= 10.0 && growth >= 2.0 && hz >= 1.5 && hz <= 1.9;
+}
+
+static void gate_cell(const char *name, double ts, double dz, double lag, double dly, double lean0, int seeds)
+{
+    int ok = 0;
+    char cells[3][48] = { "", "", "" };
+    for (int i = 0; i < seeds && i < 3; i++) {
+        scn_t sc = base_scn(SC_STAND, lean0, 20.0);
+        sc.truth.t_stall = (float)ts;
+        sc.truth.dz = (float)dz;
+        sc.drv_lag_ms = lag;
+        sc.cmd_delay_ms = (int)lround(dly);
+        sc.seed += (uint32_t)i * 7919u;
+        res_t r;
+        run(&sc, &r);
+        double g;
+        double hz = growth_hz(&r, &g);
+        if (gate_reproduces(&r, hz, g)) ok++;
+        char t27[16] = "-", t40[16] = "-";
+        if (r.t_lean27 > 0.0) snprintf(t27, sizeof(t27), "%.1f", r.t_lean27);
+        if (r.t_lean40 > 0.0) snprintf(t40, sizeof(t40), "%.1f", r.t_lean40);
+        snprintf(cells[i], sizeof(cells[0]), "%s/%s %.2fHz x%.1f", t27, t40, hz, g);
+    }
+    printf("GRID %-5s lag %3.0f delay %2.0f | t27/t40 s, Hz, growth: %-20s %-20s %-20s | %d/%d\n", name, lag, dly, cells[0],
+           cells[1], cells[2], ok, seeds);
+}
+
+static void test_gate_measures_the_growing_phase_and_counts_a_fall_at_27_deg(void)
+{
+    res_t r;
+    memset(&r, 0, sizeof(r));
+    double t = 0.0;
+    /* Growing swings of 0.29 s per half period (1.72 Hz) from 3 to 18 deg, then saturated ones of 0.45 s. */
+    for (int i = 0; i < 12; i++) {
+        t += i < 8 ? 0.29 : 0.45;
+        r.cross_t[r.n_cross] = t;
+        r.cross_peak[r.n_cross++] = i < 8 ? 3.0 * pow(1.28, i) : 30.0;
+    }
+    double g;
+    double hz = growth_hz(&r, &g);
+    CHECK(fabs(hz - 1.72) < 0.05);
+    CHECK(g > 2.0);
+    r.t_lean27 = 5.2;
+    CHECK(gate_reproduces(&r, hz, g));
+    r.t_lean27 = 0.0;
+    CHECK(!gate_reproduces(&r, hz, g));
+    r.t_lean27 = 12.0;
+    CHECK(!gate_reproduces(&r, hz, g));
+    r.t_lean27 = 5.2;
+    CHECK(!gate_reproduces(&r, 1.2, g));
+
+    scn_t sc = base_scn(SC_STAND, 0.5, 20.0);
+    sc.truth.t_stall = 0.14f;
+    sc.truth.dz = 0.0f;
+    sc.drv_lag_ms = 95.0;
+    sc.cmd_delay_ms = 5;
+    res_t run_r;
+    run(&sc, &run_r);
+    CHECK(run_r.t_lean27 > 0.0 && run_r.t_lean27 < 10.0);
+    CHECK(run_r.t_lean40 >= run_r.t_lean27);
+}
+
+/* The gain search of round 3: a K holds when a 20 s stand from 5 deg, with the recorded noise, ends under 5 deg after
+ * 3 s on every plant of the set. The two candidate drives disagree, so the set carries both: the lean fit with a
+ * lag of 90 ms +- 30 % and the dead time 0, 5 and 10 ms, and the wheel fit with lags of 0 and 30 ms. */
+typedef struct { double ts, dz, lag, dly; } plant_t;
+
+static int robust_eval(const bala_model_t *cm, const float K[BALA_NX], bool wide, double *worst, int *held_lean,
+                       int *held_wheel)
+{
+    static const double llags[] = { 63, 77, 90, 104, 117 };
+    static const double wlags[] = { 0, 30 };
+    static const double llags_w[] = { 55, 63, 77, 90, 104, 117, 125 };
+    static const double wlags_w[] = { 0, 30, 60 };
+    plant_t set[96];
+    int n = 0;
+    const double *ll = wide ? llags_w : llags;
+    size_t nll = wide ? sizeof(llags_w) / sizeof(llags_w[0]) : sizeof(llags) / sizeof(llags[0]);
+    const double *wl = wide ? wlags_w : wlags;
+    size_t nwl = wide ? sizeof(wlags_w) / sizeof(wlags_w[0]) : sizeof(wlags) / sizeof(wlags[0]);
+    for (size_t i = 0; i < nll; i++)
+        for (int d = 0; d <= (wide ? 15 : 10); d += 5) set[n++] = (plant_t){ 0.14, 0.0, ll[i], d };
+    int nlean = n;
+    for (size_t i = 0; i < nwl; i++)
+        for (int d = 0; d <= 5; d += 5) set[n++] = (plant_t){ 0.42, 0.07, wl[i], d };
+    int nrun = 0, holds = 0;
+    *worst = 0.0;
+    *held_lean = *held_wheel = 0;
+    for (int i = 0; i < n; i++) {
+        for (int v = 0; v < (wide ? 4 : 1); v++) {
+            scn_t sc = base_scn(SC_STAND, v & 1 ? 10.0 : 5.0, 20.0);
+            sc.seed += (uint32_t)(v >> 1) * 7919u;
+            sc.truth.t_stall = (float)set[i].ts;
+            sc.truth.dz = (float)set[i].dz;
+            sc.drv_lag_ms = set[i].lag;
+            sc.cmd_delay_ms = (int)set[i].dly;
+            sc.ctl_set = true;
+            sc.ctl_model = *cm;
+            for (int k = 0; k < BALA_NX; k++) sc.K[k] = K[k];
+            res_t r;
+            run(&sc, &r);
+            nrun++;
+            double l = r.max_abs_lean_after3;
+            if (r.t_lean27 > 0.0 || r.faulted || !r.armed) l = 90.0;
+            if (l > *worst) *worst = l;
+            if (l < 5.0) {
+                holds++;
+                if (i < nlean) (*held_lean)++; else (*held_wheel)++;
+            }
+        }
+    }
+    (void)nrun;
+    return holds;
+}
+
+/* What the existing scenarios ask of any K: the 24 S2 corners from +-5 and +10 deg (under 1 deg after 3 s, 2 deg for
+ * corners 4 and 12) and the two fitted drives of the round-3 test (under 3 deg). Returns the number of failures,
+ * stopping at the first when quick. */
+static int nominal_fail(const bala_model_t *cm, const float K[BALA_NX], bool quick)
+{
+    static const double leans[3] = { 5.0, -5.0, 10.0 };
+    int bad = 0;
+    for (int li = 0; li < 3; li++)
+        for (int i = 0; i < 24; i++) {
+            scn_t sc = base_scn(SC_STAND, leans[li], 30.0);
+            double fm = (i & 1) ? 1.3 : 0.7, fl = (i & 2) ? 1.3 : 0.7;
+            double fg = (i & 4) ? 1.3 : 0.7, fd = i >= 16 ? 1.0 : (i & 8) ? 1.5 : 0.5;
+            sc.truth.m_body *= (float)fm;
+            sc.truth.i_body *= (float)fm;
+            sc.truth.l_com *= (float)fl;
+            sc.truth.t_stall *= (float)fg;
+            sc.truth.dz *= (float)fd;
+            sc.ctl_set = true;
+            sc.ctl_model = *cm;
+            for (int k = 0; k < BALA_NX; k++) sc.K[k] = K[k];
+            res_t r;
+            run(&sc, &r);
+            if (!r.armed || r.fell || r.faulted || r.max_abs_lean_after3 >= ((i == 4 || i == 12) ? 2.0 : 1.0) || r.max_pos >= 0.2) {
+                bad++;
+                if (quick) return bad;
+            }
+        }
+    static const struct { float ts, dz; } fitted[2] = { { 0.14f, 0.0f }, { 0.42f, 0.06f } };
+    for (int i = 0; i < 2; i++) {
+        scn_t sc = base_scn(SC_STAND, 0.5, 20.0);
+        sc.truth.t_stall = fitted[i].ts;
+        sc.truth.dz = fitted[i].dz;
+        sc.cmd_delay_ms = 5;
+        sc.ctl_set = true;
+        sc.ctl_model = *cm;
+        for (int k = 0; k < BALA_NX; k++) sc.K[k] = K[k];
+        res_t r;
+        run(&sc, &r);
+        if (!r.armed || r.fell || r.faulted || r.max_abs_lean_after3 >= 3.0) {
+            bad++;
+            if (quick) return bad;
+        }
+    }
+    return bad;
+}
+
+int main(int argc, char **argv)
+{
+    if (argc > 6 && strcmp(argv[1], "check") == 0) {
+        /* check <q_p> <q_v> <q_th> <q_w> <r> [t_stall of the controller model]: the wide validation set, K solved from
+         * those weights, against the shipped K */
+        bala_weights_t w = { (float)atof(argv[2]), (float)atof(argv[3]), (float)atof(argv[4]), (float)atof(argv[5]),
+                             (float)atof(argv[6]) };
+        bala_model_t cm = bala_model_default();
+        if (argc > 7) cm.t_stall = (float)atof(argv[7]);
+        float K[BALA_NX];
+        if (bala_model_gains(&cm, &w, 0.01f, K) < 0) return 1;
+        bala_ctrl_cfg_t d = bala_ctrl_cfg_default();
+        double worst;
+        int hl, hw;
+        int h = robust_eval(&d.model, d.K, true, &worst, &hl, &hw);
+        printf("CHECK shipped K: holds %d (lean drive %d, wheel drive %d), worst %.2f deg\n", h, hl, hw, worst);
+        printf("CHECK nominal scenarios failing: shipped %d, new %d\n", nominal_fail(&d.model, d.K, false), nominal_fail(&cm, K, false));
+        h = robust_eval(&cm, K, true, &worst, &hl, &hw);
+        printf("CHECK new K { %.6ff, %.6ff, %.6ff, %.6ff, %.6ff }: holds %d (lean drive %d, wheel drive %d), worst %.2f deg\n",
+               K[0], K[1], K[2], K[3], K[4], h, hl, hw, worst);
+        return 0;
+    }
+    if (argc > 1 && strcmp(argv[1], "robust") == 0) {
+        /* robust <candidates> [t_stall_of_the_controller_model]: shipped K first, then a seeded random search over the weights */
+        int cands = argc > 2 ? atoi(argv[2]) : 100;
+        bala_model_t cm = bala_model_default();
+        if (argc > 3) cm.t_stall = (float)atof(argv[3]);
+        bala_ctrl_cfg_t d = bala_ctrl_cfg_default();
+        double worst;
+        int hl, hw;
+        int h = robust_eval(&d.model, d.K, false, &worst, &hl, &hw);
+        printf("ROBUST shipped K: holds %d (lean drive %d, wheel drive %d), worst lean after 3 s %.2f deg\n", h, hl, hw, worst);
+        uint32_t rs = 12345u;
+        bala_weights_t w0 = bala_weights_default();
+        for (int c = 0; c < cands; c++) {
+            bala_weights_t w = w0;
+            float f[5];
+            for (int i = 0; i < 5; i++) {
+                rs = rs * 1664525u + 1013904223u;
+                f[i] = expf(((float)(rs >> 8) / 16777216.0f - 0.5f) * 3.0f);
+            }
+            w.q_p *= f[0]; w.q_v *= f[1]; w.q_th *= f[2]; w.q_w *= f[3]; w.r *= f[4];
+            float K[BALA_NX];
+            if (bala_model_gains(&cm, &w, 0.01f, K) < 0) continue;
+            if (nominal_fail(&cm, K, true)) continue;
+            h = robust_eval(&cm, K, false, &worst, &hl, &hw);
+            if (h >= (argc > 4 ? atoi(argv[4]) : 12))
+                printf("ROBUST holds %d (lean %d, wheel %d) worst %.2f deg: Q = %.4g %.4g %.4g %.4g R = %.4g K = { %.6ff, %.6ff, %.6ff, %.6ff, %.6ff }\n", h,
+                       hl, hw, worst, w.q_p, w.q_v, w.q_th, w.q_w, w.r, K[0], K[1], K[2], K[3], K[4]);
+        }
+        return 0;
+    }
+    if (argc > 1 && strcmp(argv[1], "gate") != 0 && strcmp(argv[1], "grid") != 0 && strcmp(argv[1], "robust") != 0 && strcmp(argv[1], "check") != 0 && getenv("BALA_SIM_REPLAY") == NULL)
+        setenv("BALA_SIM_REPLAY", argv[1], 1);
+    if (argc > 1 && strcmp(argv[1], "grid") == 0) {
+        /* grid [lean0_deg]: the shipped K on the drives fitted to run 0003, over lag and dead time, three seeds each */
+        double lean0 = argc > 2 ? atof(argv[2]) : 0.5;
+        static const struct { const char *n; double ts, dz; } drv[] = {
+            { "wheel", 0.42, 0.07 }, { "lean", 0.14, 0.0 }, { "ship", 0.20, 0.12 },
+        };
+        static const double lags[] = { 0, 25, 50, 75, 90, 100, 110, 120, 150 };
+        static const double dlys[] = { 0, 5, 10 };
+        for (size_t d = 0; d < sizeof(drv) / sizeof(drv[0]); d++)
+            for (size_t l = 0; l < sizeof(lags) / sizeof(lags[0]); l++)
+                for (size_t y = 0; y < sizeof(dlys) / sizeof(dlys[0]); y++)
+                    gate_cell(drv[d].n, drv[d].ts, drv[d].dz, lags[l], dlys[y], lean0, 3);
+        return 0;
+    }
+    if (argc > 1 && strcmp(argv[1], "gate") == 0 && argc < 6) {
+        fprintf(stderr, "usage: gate <t_stall> <dz> <lag_ms> <delay_ms> [lean0_deg] [seed]\n");
+        return 2;
+    }
+    if (argc > 5 && strcmp(argv[1], "gate") == 0) {
+        /* gate <t_stall> <dz> <lag_ms> <delay_ms> [lean0_deg] [seed]: the shipped controller on a plant with that drive */
+        scn_t sc = base_scn(SC_STAND, argc > 6 ? atof(argv[6]) : 0.0, 20.0);
+        sc.truth.t_stall = (float)atof(argv[2]);
+        sc.truth.dz = (float)atof(argv[3]);
+        sc.drv_lag_ms = atof(argv[4]);
+        sc.cmd_delay_ms = (int)lround(atof(argv[5]));
+        if (argc > 7) sc.seed = (uint32_t)strtoul(argv[7], NULL, 0);
+        res_t r;
+        run(&sc, &r);
+        for (int i = 0; i < r.n_cross; i++)
+            printf("GATE crossing %2d at %.3f s, swing peak %.2f deg\n", i, r.cross_t[i], r.cross_peak[i]);
+        double g;
+        double hz = growth_hz(&r, &g);
+        printf("GATE armed=%d t27=%.2f s t40=%.2f s (0 = never), growing-phase %.2f Hz, growth x%.1f, max lean %.1f deg, "
+               "reproduces run 0003: %s\n", r.armed, r.t_lean27, r.t_lean40, hz, g, r.max_abs_lean,
+               gate_reproduces(&r, hz, g) ? "yes" : "no");
+        return 0;
+    }
     g_trace = getenv("BALA_TRACE") != NULL;
     g_nodelay = getenv("BALA_NODELAY") != NULL;
     const char *q = getenv("BALA_Q");
@@ -935,8 +1411,36 @@ int main(void)
             return 1;
         }
         bala_model_t base = bala_model_default();
-        fit_t p = replay_fit(rp, &base);
-        printf("FIT t_stall=%.4f dz=%.4f delay=%.1f ms\n", p.ts, p.dz, p.delay_ms);
+        fit_t p = replay_fit(rp, &base, 4, 1);
+        fitq_t q0, q1;
+        fit_t none = { base.t_stall, base.dz, 0.0, 0.0 };
+        replay_cost(rp, &base, &none, 1, &q0);
+        replay_cost(rp, &base, &p, 1, &q1);
+        printf("FIT t_stall=%.4f dz=%.4f lag=%.1f ms delay=%.1f ms (%d windows)\n", p.ts, p.dz, p.tau_ms, p.delay_ms, q1.n);
+        printf("FIT quality: fitted lean rms %.3f deg R2 %.3f, wheel speed rms %.4f m/s R2 %.3f\n", q1.rms_lean_deg,
+               q1.r2_lean, q1.rms_v, q1.r2_v);
+        printf("FIT quality: shipped model lean rms %.3f deg R2 %.3f, wheel speed rms %.4f m/s R2 %.3f\n", q0.rms_lean_deg,
+               q0.r2_lean, q0.rms_v, q0.r2_v);
+        fit_t nolag = p;
+        nolag.tau_ms = 0.0;
+        replay_cost(rp, &base, &nolag, 1, &q0);
+        printf("FIT quality: same fit without the lag: lean rms %.3f deg R2 %.3f, wheel speed rms %.4f m/s R2 %.3f\n",
+               q0.rms_lean_deg, q0.r2_lean, q0.rms_v, q0.r2_v);
+        fit_t pw = replay_fit_with(rp, &base, 4, 1, wheel_cost);
+        replay_cost(rp, &base, &pw, 1, &q1);
+        printf("DRIVE (wheel speed from the recorded lean, rate and commands, 0.5 s windows): t_stall=%.4f dz=%.4f lag=%.1f ms "
+               "delay=%.1f ms\n", pw.ts, pw.dz, pw.tau_ms, pw.delay_ms);
+        wheel_cost(rp, &base, &pw, 1, &q0);
+        printf("DRIVE quality: fitted wheel speed rms %.4f m/s R2 %.3f (%d points)\n", q0.rms_v, q0.r2_v, q0.n);
+        wheel_cost(rp, &base, &none, 1, &q0);
+        printf("DRIVE quality: shipped model wheel speed rms %.4f m/s R2 %.3f\n", q0.rms_v, q0.r2_v);
+        printf("DRIVE quality: lean error of that drive in the 80 ms windows: %.3f deg R2 %.3f\n", q1.rms_lean_deg, q1.r2_lean);
+        for (double tau = 0.0; tau <= 150.0; tau += 25.0) {
+            fit_t pt = pw;
+            pt.tau_ms = tau;
+            wheel_cost(rp, &base, &pt, 1, &q0);
+            printf("DRIVE lag %5.1f ms (other values as fitted): wheel speed rms %.4f m/s R2 %.3f\n", tau, q0.rms_v, q0.r2_v);
+        }
         const char *out = getenv("BALA_SIM_FIT_OUT");
         if (out && fit_write(out, &p, &base) != 0) {
             fprintf(stderr, "BALA_SIM_FIT_OUT: cannot write %s\n", out);
@@ -948,6 +1452,8 @@ int main(void)
     test_fit_recovers_a_known_truth_and_the_new_gains_stand();
     test_s1_stands_from_leans();
     test_s2_corners();
+    test_round3_fitted_drive_stands_and_the_lag_is_in_the_plant();
+    test_gate_measures_the_growing_phase_and_counts_a_fall_at_27_deg();
     test_s3_kick();
     test_s4_trim();
     test_s4b_centre_of_mass_offset();

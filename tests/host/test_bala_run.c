@@ -177,6 +177,17 @@ static long elapsed_ms(const struct timespec *a, const struct timespec *b)
     return (b->tv_sec - a->tv_sec) * 1000L + (b->tv_nsec - a->tv_nsec) / 1000000L;
 }
 
+/* The run reaches RUN after about 1.2 s of real time (calibration, then the arming dwell), and a loaded machine
+ * stretches that: poll every 20 ms for up to 10 s instead of trusting one fixed sleep. */
+static void wait_for_run(bala_run_t *r, bala_run_snap_t *s)
+{
+    for (int i = 0; i < 500; i++) {
+        bala_run_snapshot(r, s);
+        if (s->s.mode == BALA_RUN && s->s.motors_on) return;
+        usleep(20 * 1000);
+    }
+}
+
 static void test_cfg_reports_a_failed_solve(void)
 {
     bala_conf_t conf = bala_conf_default();
@@ -225,9 +236,8 @@ static void test_the_same_setup_with_solved_gains_does_arm(void)
     bala_run_t r;
     CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
     bala_run_set_enabled(&r, true);
-    usleep(1700 * 1000);
     bala_run_snap_t s;
-    bala_run_snapshot(&r, &s);
+    wait_for_run(&r, &s);
     CHECK(!s.gains_failed);
     CHECK(s.s.mode == BALA_RUN);
     bala_run_stop(&r);
@@ -243,9 +253,8 @@ static void test_remote_commands_leave_the_enabled_flag_alone(void)
     bala_run_t r;
     CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
     bala_run_set_enabled(&r, true);
-    usleep(1700 * 1000);
     bala_run_snap_t s;
-    bala_run_snapshot(&r, &s);
+    wait_for_run(&r, &s);
     CHECK(s.s.motors_on);
     CHECK(s.s.mode == BALA_RUN);
 
