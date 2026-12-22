@@ -424,3 +424,10 @@ Evidence: `/home/naej/repos/DuneOS.harness-wt/_tmp/boardruns-bala03-m5-2026-12-2
 - **F3 (AC-LIVE2) `/tmp/bala.live` stays empty** after 8 s of bala running. Root-cause and fix it (not assumed to be F1). Board proof: `tail -n 5 /tmp/bala.live` during a `bala --motors-off` run prints AC1-format records, and a second read a few seconds later shows newer sequence numbers.
 - **F4 (note, not a failure):** bala's 32768 B heap fell back to the kernel heap (arena largest block 15872 B). State whether that is expected on the M5 and what it costs; no change required unless it breaks a criterion.
 - **Board gate for the Builder:** the Builder runs `tests/board/bala-headless.yaml` and the F1/F3 proofs itself on the M5 at `/dev/ttyUSB0` (CP2104), motors always off (`--motors-off`), and puts the transcripts in its report. The Verifier re-runs them. Never touch `/dev/ttyACM*`. No sound (never GPIO 25, never /dev/dsp). Never list the SD beyond `/sd/bala`. If the base is asleep (I2C errors), stop and report: only the owner's button wakes it.
+
+## Orchestrator note 2026-12-22 (evening)
+
+- The M5's old SU02G card refused writes in its FAT area (`SD_SPI_R2_WP_VIOLATION`, SPEC-sd-esp32-01 Findings): F1 was the card, not bala. The owner put in a new 59.6 GiB card, formatted FAT32 `DUNEOS`; a write survives eject/remount. F1 can now be proven on the board.
+- The M5's I2C bus answers nothing (`i2c scan 0` 0 devices, on main's kernel too): IMU and base checks stay BLOCKED until the owner checks the cable/base; do not count them as failures of this branch.
+- First merge origin/main into this branch (MAIN-FIX-01 landed; RAM-04 may have). ABI: main is 16; PWR-03 (not merged) uses 17 — keep 17 for this branch only if main is still 16, and say so in the PR notes.
+- Then verify round 2 (staged work) and run the M5 board gate (motors off, `--motors-off`, never a bare `bala`): `bala-headless.yaml`, the F1 proof on the new card (`/sd/bala` created, a recording kept across eject/remount), F3 `tail -f /tmp/bala.live`.
