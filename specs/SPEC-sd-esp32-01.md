@@ -4,7 +4,7 @@ Status: APPROVED (orchestrator, 2026-12-22: every default kept, none is structur
 Blocking questions: none
 Files scope: apps/system/shell_core/**, apps/system/bin/cp/**, apps/system/bin/touch/**, apps/system/bin/sd/**, kernel/duneos_kernel/src/vfs.c, kernel/duneos_kernel/src/vfs/vfs_fat.c, kernel/duneos_kernel/src/vfs/vfs_fat_map.c, kernel/duneos_kernel/src/vfs/vfs_fat_map.h, kernel/duneos_kernel/src/drivers/storage/drv_sdctl.c, kernel/duneos_kernel/include/duneos/sd_ioctl.h, tests/host/**, tests/board/sd-write-01.yaml, profiles/m5stack-core-default/profile.yaml, specs/SPEC-sd-esp32-01.md, specs/sd-esp32-01-*, specs/sd-write-01-*, project/legacy-audit.md, profiles/m5stack-core-led/profile.yaml, docs/dev/sd-card-admin.md, docs/user/sd-card.md, ROADMAP.md
 Delivered when: the verifier approves, and `tests/board/sd-write-01.yaml` has passed on the M5Stack Core (`--port /dev/ttyUSB0`), on the T-Embed (usb 3-4) and on the Guition JC4880P443C, with the three logs kept under `specs/` (or another tracked path the spec's Findings section names), and the Findings section names the root cause class (AC1). The owner forbids merging untested work into `main`, so the board runs are required before merge. No waiver.
-Verified: factory-run-20261222-091117
+Verified: factory-run-20261222-174352
 
 ## Context
 
