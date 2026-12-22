@@ -500,7 +500,7 @@
 {"lang": "yaml", "lines": 14, "path": "boards/lilygo-t-embed-cc1101/etc/splash/config.yaml", "sha256": "c79be3553870407229584190c6abc9b678cf04a1d331074fa2bf10ced7f63548", "size": 776}
 {"lang": "yaml", "lines": 9, "path": "boards/lilygo-t-embed-cc1101/init.yaml", "sha256": "e4a2a2905c49ab033cb9ca135f3b133963ab90e8808107abbca0d9da81530e5b", "size": 263}
 {"lang": "yaml", "lines": 69, "path": "boards/lilygo-t-embed-cc1101/ram_budget.yaml", "sha256": "91b5718fd8fc5daaf8b9510b5320a81a579837313a77d633e6630c172b398086", "size": 6027}
-{"lang": "yaml", "lines": 223, "path": "boards/m5stack-cardputer/board.yaml", "sha256": "214120a8e7206635de62b9d6cfa2f0ef0368b4bb9894bed3499f95c2986a3c9f", "size": 9404}
+{"lang": "yaml", "lines": 227, "path": "boards/m5stack-cardputer/board.yaml", "sha256": "6f9608390707c75835f9a3ecb7944fdae8e072d588a02ddbeeea2cbc26455681", "size": 9613}
 {"lang": "yaml", "lines": 14, "path": "boards/m5stack-cardputer/etc/kb_iomatrix/config.yaml", "sha256": "b835ae96d22dc76f27623128a12245dbb6998e63e96732a6549a549127c56b32", "size": 735}
 {"lang": "yaml", "lines": 13, "path": "boards/m5stack-cardputer/etc/logd/config.yaml", "sha256": "bb78bab5aa56a482c6be581ba55030a6cc4e79440abce5b009070ae6fa33e16e", "size": 687}
 {"lang": "shell", "lines": 54, "path": "boards/m5stack-cardputer/etc/script01.sh", "sha256": "949236442a73bef9e569c1e21240a9ac5c29b27e49fd43754454982b8f189bbf", "size": 1078}
