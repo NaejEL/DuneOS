@@ -1205,8 +1205,6 @@
 {"lang": "other", "lines": 157, "path": "sdkconfig.defaults", "sha256": "42d9dae8cea311a986c8c30de0c448231a39fe101b8d14d85db9e47e90a01f56", "size": 8599}
 {"lang": "other", "lines": 17, "path": "sdkconfig.net-ram-probe", "sha256": "6bc3167b3bb4e9cb7c9c746bb1bf4196b44ace2d351d13af7759c5b833f18ff3", "size": 958}
 {"lang": "other", "lines": 7, "path": "sdkconfig.no-psram-exec", "sha256": "aaed747f17e7e6e3527500c639704e8044c13318c6d214e0485cb098e62cbf46", "size": 501}
-{"lang": "other", "lines": 79, "path": "smoke-klog-after.txt", "sha256": "b86e6821bddc48006c194c040b17ea056b046a9876e78d923a62af24b18036b5", "size": 5600}
-{"lang": "other", "lines": 94, "path": "smoke-klog-before.txt", "sha256": "079551375be92cb482090c0006b92c2043a4f5944e9dedff5442424419c15ce3", "size": 7191}
 {"lang": "markdown", "lines": 231, "path": "specs/SPEC-24-12-spidev-termios.md", "sha256": "c3aab8bf4c2b63db210fdc4cb50d0f7284a7fc34b88ca15992c3a159f12ce47b", "size": 28399}
 {"lang": "markdown", "lines": 244, "path": "specs/SPEC-25-7-dbt-shell-run.md", "sha256": "b1f7ce61684efa979e9d8bdf1ae0f11de97025d70bcfed2b4985e340d146073c", "size": 23343}
 {"lang": "markdown", "lines": 321, "path": "specs/SPEC-28-5-esp-idf-decoupling.md", "sha256": "6e3e79fee8023976650a8df23c39d7fd16740faa388e09313e7e3f91efdcc10f", "size": 32384}
