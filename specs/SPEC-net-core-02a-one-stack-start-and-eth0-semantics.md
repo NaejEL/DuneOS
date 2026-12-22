@@ -303,3 +303,9 @@ Paths read (origin/main unless noted): /home/naej/repos/DuneOS/specs/SPEC-net-co
 ## Orchestrator note (2026-12-22)
 - ABI number: PWR-03, BALA-03 and NET-SVC-01 also bump the ABI on their branches; take the next free number at merge time.
 - Board runs (AC15-AC16) are the orchestrator's; builders do not open serial ports.
+
+## Board runs, round 1 (orchestrator, 2026-12-22)
+- Builds: T-Embed 0 warnings, Guition 0, kincony-A16 3 (bspgen's `ETH_PHY_LAN8720`, `ETH_RMII_CLK_OUTPUT`, `ETH_RMII_CLK_OUT_GPIO` unknown-symbol warnings from `sdkconfig.board`; baseline on origin/main still to compare).
+- T-Embed (`t-embed-default`, kernel + sysbin flashed): 3 boots (flash reset, then two `reboot`s; the battery board has no cold boot without the owner), each with `smoke.yaml` 8/8, `ifconfig`/`iw status`/`ps`/`free` exit 0, no canary/watchpoint/task-watchdog line in `klog`. The profile starts no launcher (usb_shell, btn_gpio, battery_daemon), so "launcher reached" does not apply to it.
+- T-Embed WiFi (AC16, `wifi_daemon` started with `run -b`, not in this profile): wlan0 address, RUNNING, `default via … dev wlan0`, MAC shown; `run tcp_client` OK; klog clean. `ping GATEWAY 3` got no reply, but the same router answers the PC, and `ping 1.1.1.1 4` from the board through that gateway got 4/4: the box does not answer ICMP from its WiFi clients. Not a regression; the script's ping target should be an internet address or a peer.
+- CardPuter: not plugged in; AC15/AC16 on it are still open. No merge before they pass.
