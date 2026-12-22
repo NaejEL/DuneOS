@@ -1424,7 +1424,7 @@
 {"lang": "yaml", "lines": 169, "path": "tests/board/bala-headless.yaml", "sha256": "6af036eb81a27a3f3a487f6d0bad56a31749833e165c6a6081280b1b439cc123", "size": 4831}
 {"lang": "yaml", "lines": 171, "path": "tests/board/bala-remote-headless.yaml", "sha256": "0bb87e7a0901b7b7e2f1e2df35c35fd3c5264fc50fe055be1f93d03a51612a1f", "size": 4659}
 {"lang": "yaml", "lines": 78, "path": "tests/board/bala-remote-peer.yaml", "sha256": "42c296b0040c806c8342e30dd1e2a7efd86935fb53ce7214090e33ba10ae68f5", "size": 3120}
-{"lang": "yaml", "lines": 33, "path": "tests/board/cdc-burst.yaml", "sha256": "cce42842a10da6efd907c4a6e3635b0d8e8cdeaca166a79425c009091089cc22", "size": 1309}
+{"lang": "yaml", "lines": 34, "path": "tests/board/cdc-burst.yaml", "sha256": "cafbd7b5671be44f7fd662c1087ba04ff79e7eaa87907acca2be6f108f3bea3f", "size": 1461}
 {"lang": "yaml", "lines": 16, "path": "tests/board/free-output-arena.yaml", "sha256": "9539ac62ead01025776babda6c195f3b0200d941bce4599c2059797e9ccdb57e", "size": 589}
 {"lang": "yaml", "lines": 16, "path": "tests/board/free-output.yaml", "sha256": "2d3d3c11973512a4f4154624428987b7109cd8ae791708ccad56662d91be4cdf", "size": 609}
 {"lang": "yaml", "lines": 111, "path": "tests/board/guition-audio.yaml", "sha256": "3f8e5c9f125763438378a3035e93476e0c13a64645ebde0f4f7f2832434a99db", "size": 2682}
