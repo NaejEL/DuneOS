@@ -422,13 +422,13 @@ m5stack-cardputer --check` and `--board m5stack-core --check` pass on these maps
 
 ## RAM-04: ISR code out of IRAM and the data cache, per board
 
-Static figures from `build-<board>/duneos.elf` at `b3e6c31b` against the same tree with the `sdkconfig.defaults` lines of RAM-04 (ADR 008, RAM-04 addendum). No board declares `flash_driver` or `dcache_kb` yet; the board runs that decide them are pending (spec AC1, AC11, AC13).
+Static figures from `build-<board>/duneos.elf` at `b3e6c31b` against the same tree with the `sdkconfig.defaults` lines of RAM-04 (ADR 008, RAM-04 addendum). The board runs of 2026-12-22 (spec AC1, AC11, AC13) decided the per-board levers: the CardPuter declares `dcache_kb: 16`, no board declares `flash_driver: rom` (every app loads ~60 % slower with it on the CardPuter).
 
 | Board | Lever | Bytes | Source | Decision | Basis |
 | --- | --- | --- | --- | --- | --- |
-| m5stack-cardputer | iram_to_flash | 6400 | static (map) | adopted | `.dram0.dummy` 47616 -> 41216 B (`.iram0.text` -6368 B); heap start 6400 B lower; board run pending (AC11) |
-| m5stack-cardputer | dcache | pending | pending | not declared | `dcache_kb: 16` would add 16384 B (computed); kept only if AC13 passes |
-| lilygo-t-embed-cc1101 | iram_to_flash | 6400 | static (map) | adopted | `.dram0.dummy` 55040 -> 48640 B (`.iram0.text` -6324 B); board run pending (AC11) |
+| m5stack-cardputer | iram_to_flash | 6400 | static (map) | adopted | `.dram0.dummy` 47616 -> 41216 B (`.iram0.text` -6368 B); heap start 6400 B lower; board run AC11: free 132800 -> 139180 B (median of 3 boots) |
+| m5stack-cardputer | dcache | 15924 | measured | adopted | `dcache_kb: 16`: free 139180 -> 155104 B over lever A' alone, launcher load 42167 us (AC13 gate 48408 us: pass) |
+| lilygo-t-embed-cc1101 | iram_to_flash | 6400 | static (map) | adopted | `.dram0.dummy` 55040 -> 48640 B (`.iram0.text` -6324 B); board run AC11: free 241955 -> 248775 B |
 | lilygo-t-embed-cc1101 | dcache | 0 | static | rejected | out of scope: its data cache also serves PSRAM (ADR 057) |
 | m5stack-core | iram_to_flash | 5496 | static (measured) | adopted | `_iram_end` 0x4008f11c -> 0x4008dba4: the IRAM-only exec pool grows by that much, not the heap; the WiFi blob's own 11453 B IRAM stays rejected |
 | m5stack-core | dcache | 0 | static | rejected | the plain ESP32 has no data cache size option |

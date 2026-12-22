@@ -1,4 +1,4 @@
-{"lang": "markdown", "lines": 611, "path": "CHANGELOG.md", "sha256": "f958020d5823a94b9cb2d7e57a6e81aade5e53d31cd08302f331e37365fafc2c", "size": 80777}
+{"lang": "markdown", "lines": 611, "path": "CHANGELOG.md", "sha256": "3b3e301397da69042cdfc9d6579881c103a238c6de91600960a5f64af8e232f4", "size": 81017}
 {"lang": "markdown", "lines": 360, "path": "CLAUDE.md", "sha256": "333c8ba570271a0c3507ca454584a23e429cecd60dd99cf9162b6534cfb489ca", "size": 66099}
 {"lang": "other", "lines": 71, "path": "CMakeLists.txt", "sha256": "03c882dbb6fe5a590f06a6340177daa8ed1d74141dc460da2355d575bd2654d9", "size": 3042}
 {"lang": "markdown", "lines": 83, "path": "CONTRIBUTING.md", "sha256": "f74312c7795e2a26248539e3896bdc65cbd25752cb9280241bbd1b60d0b1ac5c", "size": 3868}
@@ -10,7 +10,7 @@
 {"lang": "other", "lines": 21, "path": "LICENSES/Zlib.txt", "sha256": "b03c007c5378f0a9c63e4b4a2564ed9282317fe13e22c85218d0b117bf39c67d", "size": 866}
 {"lang": "other", "lines": 95, "path": "NOTICE", "sha256": "97ae9f0564b47486fb5993592b814f62496a8c6fda73c4c66590ad5c8c9751b2", "size": 5224}
 {"lang": "markdown", "lines": 131, "path": "README.md", "sha256": "3bcf6b7b329e0e2e7aae6ad9844cf1e042e43bf748bed6bec78bb25ff4bbee30", "size": 11575}
-{"lang": "markdown", "lines": 171, "path": "ROADMAP.md", "sha256": "d3658fe26ae731483a34a1329548c45bd5f28c85d64ca8aa01293a7645b2557c", "size": 18828}
+{"lang": "markdown", "lines": 171, "path": "ROADMAP.md", "sha256": "5daa7de72e877f2305fe9b5013899657cb41dff062dc8ed37599e19acc4da645", "size": 18942}
 {"lang": "cpp", "lines": 49, "path": "apps/system/bala_safe/bala_safe.c", "sha256": "5e1aa7422d130e6aa7e3f31f9a586495e6838d6f5daeb93d3210c4e9d40116c5", "size": 1338}
 {"lang": "cpp", "lines": 48, "path": "apps/system/bala_safe/bala_safe_core.c", "sha256": "fdab43a17390bdc82b3799d3ee39fcc34f5e526d4250576589dbb4a9a1a1e0d6", "size": 1080}
 {"lang": "cpp", "lines": 32, "path": "apps/system/bala_safe/bala_safe_core.h", "sha256": "c1fcd7f9290c4e698fa96976a3507b06b4276649e073601b9098e2c0841c30a3", "size": 1474}
@@ -530,7 +530,7 @@
 {"lang": "markdown", "lines": 63, "path": "docs/adr/005-path-conventions.md", "sha256": "f430c8608d1849db760f492da5956ea7b6049ac036e2f8678198816e0b3438cd", "size": 4367}
 {"lang": "markdown", "lines": 52, "path": "docs/adr/006-manifest-extensibility.md", "sha256": "d0a87816cb60cfe3b030137311bd14b82bcdfe9e47d58b6177717f136ffb1103", "size": 4055}
 {"lang": "markdown", "lines": 49, "path": "docs/adr/007-multi-arch-smoke-test.md", "sha256": "3a218ebc8c56b19ca2d3793e26ae2ef49789dd936b1b5988a51e8b226def704b", "size": 3765}
-{"lang": "markdown", "lines": 183, "path": "docs/adr/008-memory-fragmentation.md", "sha256": "69e3c150b6aff4c20804d0af84671b76826292530f65b167a7ec7fd12a2f0a2b", "size": 25207}
+{"lang": "markdown", "lines": 183, "path": "docs/adr/008-memory-fragmentation.md", "sha256": "0fe356661b21e67b4d7f3e302fe0572829940ff08e92898a2c44f407f779794f", "size": 25547}
 {"lang": "markdown", "lines": 91, "path": "docs/adr/009-driver-boundary.md", "sha256": "bbadecf393b2506a5e8b816e2c584a3cdcbeddafd5ef29cfa8b02116d945a61a", "size": 8597}
 {"lang": "markdown", "lines": 76, "path": "docs/adr/010-arch-accelerators.md", "sha256": "4ed606e900089e8e8c303eb61b18dda6ac0565a7b65b6ab054ec4ec0bb9d5bed", "size": 6508}
 {"lang": "markdown", "lines": 60, "path": "docs/adr/011-threat-model.md", "sha256": "ecb3e1391cbf72d320118416d7962f0768f324eddb162554e6124f660b0e1cb1", "size": 6823}
@@ -1023,7 +1023,7 @@
 {"lang": "markdown", "lines": 75, "path": "project/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
 {"lang": "markdown", "lines": 70, "path": "project/idf-6.1.1-trial.md", "sha256": "0ffe565681159066b395a7b47e0683a55b30785f311d83e8cebd620c176258cb", "size": 5163}
 {"lang": "markdown", "lines": 266, "path": "project/legacy-audit.md", "sha256": "7493bf5e13bfdbd025be9bdf1a413c28b97ded8725a86c39d9a1d0a2a49d810a", "size": 33785}
-{"lang": "markdown", "lines": 434, "path": "project/net-ram-ledger.md", "sha256": "d7aac1122ba030f9e22793676ebb7f907d98f09b5e529f92616bccf119723964", "size": 47623}
+{"lang": "markdown", "lines": 434, "path": "project/net-ram-ledger.md", "sha256": "046af40ed27203e3e5a1627f790f1116f745875715c95d796d35bf9a66f377ce", "size": 47804}
 {"lang": "markdown", "lines": 253, "path": "project/port-inventory.md", "sha256": "7d3db2ea4479e115b8c8519be0c6066c263da8cc1f6213a785196ffa4ebd386e", "size": 24098}
 {"lang": "markdown", "lines": 294, "path": "project/psram-app-exec-study.md", "sha256": "4b87b4dda756d354ad67578a641381130635f5503a2258106a2bb43e99ee1983", "size": 22335}
 {"lang": "markdown", "lines": 559, "path": "project/roadmap-archive.md", "sha256": "e1ed0549e8775df1d214a40970241050fd54d58e98ba2d06295ba8349b7d95fe", "size": 48173}
