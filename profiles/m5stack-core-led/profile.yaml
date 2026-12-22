@@ -16,6 +16,7 @@ apps_flash:
   - uart_shell
   - ls
   - cat
+  - tail
   - free
   - klog
   - ps

@@ -195,7 +195,23 @@ static bool rec_sd_present(void *ctx)
 static int rec_mkdir(void *ctx, const char *path)
 {
     (void)ctx;
-    return mkdir(path, 0755) == 0 ? 0 : -errno;
+    struct stat st;
+    int r = mkdir(path, 0755);
+    int e = errno;
+    char d[64];
+    errno = 0;
+    int a = stat(path, &st);
+    int ae = errno;
+    errno = 0;
+    int b = mkdir("/sd/balb", 0755);
+    int be = errno;
+    errno = 0;
+    int c = stat("/sd/balb", &st);
+    int ce = errno;
+    int g = rmdir("/sd/balb");
+    snprintf(d, sizeof(d), "DBG %d/%d %d/%d b %d/%d %d/%d %d", r, e, a, ae, b, be, c, ce, g);
+    bala_klog_line(NULL, d);
+    return r == 0 ? 0 : -e;
 }
 
 static int rec_open(void *ctx, const char *path)

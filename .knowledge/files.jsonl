@@ -165,7 +165,7 @@
 {"lang": "cpp", "lines": 293, "path": "apps/user/audio_player/audio_player.c", "sha256": "25b3c1aafee08be56e9d7a948e5b0e317ccf84c6317fbdfa040e34a6e7e59468", "size": 8750}
 {"lang": "yaml", "lines": 27, "path": "apps/user/audio_player/duneos.yaml", "sha256": "4fc31c611d1c3a81185a25d9bc48b5fbecad67e8cff9b3618d405b8a3b8d3cfd", "size": 877}
 {"lang": "other", "lines": 0, "path": "apps/user/audio_player/icon.svg", "sha256": "d71d55f7136199e8d0e265ff2e53583e8d8b883b180a926921c438c21576e3fb", "size": 183}
-{"lang": "cpp", "lines": 565, "path": "apps/user/bala/bala.c", "sha256": "470beb49485a029cfb950088d05175a42200762e0ccb908e8845f123c6cdcb8f", "size": 17653}
+{"lang": "cpp", "lines": 581, "path": "apps/user/bala/bala.c", "sha256": "85a81d6b9248c12ab6b7c6ff46cf7284d100f7dd3d2415e28368db995c3f0c8e", "size": 18079}
 {"lang": "cpp", "lines": 106, "path": "apps/user/bala/bala_cli.c", "sha256": "6724411308b5c2de78e96bc55ecd50a6359e8b75039df29427afcc4a376f659b", "size": 2863}
 {"lang": "cpp", "lines": 37, "path": "apps/user/bala/bala_cli.h", "sha256": "e385997bb71a827afd8bc60dab9167dfcdfdd0090249144cfc279fe3cc27e015", "size": 1678}
 {"lang": "cpp", "lines": 70, "path": "apps/user/bala/bala_cmd.c", "sha256": "024f7a7b599af81ef282344da73aa9c9408872f6d02967638dc6344b83eca359", "size": 2074}
@@ -1019,8 +1019,8 @@
 {"lang": "yaml", "lines": 13, "path": "profiles/esp32s3-devkitc-default/profile.yaml", "sha256": "7eaf39ec2e8385be0e351aabc0c07afd0f8b7530db87ec90c99356587416d695", "size": 449}
 {"lang": "yaml", "lines": 60, "path": "profiles/guition-jc4880p443c-default/profile.yaml", "sha256": "85fa7539db380d7c5a2ecc7a1ce45524e4246b8090857741f26aef9fc096fb99", "size": 1632}
 {"lang": "yaml", "lines": 29, "path": "profiles/kincony-a16-default/profile.yaml", "sha256": "b6cfe7a4d6275cc5e1c8c909116ff7b9111713fb32f77bbccdbb100c78282a1f", "size": 399}
-{"lang": "yaml", "lines": 58, "path": "profiles/m5stack-core-default/profile.yaml", "sha256": "0a100fb12b99c325c2e0c2a728a6dc457c36d1fbd761e0e5c335bb7d811b51e5", "size": 1107}
-{"lang": "yaml", "lines": 62, "path": "profiles/m5stack-core-led/profile.yaml", "sha256": "0acd884ad4893395b6a065f9bd619867dbd16ef3f9c2e6e95fc45cb11be8782e", "size": 1541}
+{"lang": "yaml", "lines": 59, "path": "profiles/m5stack-core-default/profile.yaml", "sha256": "bdfd7fb34fafa9867d88c8a72bc01ba94c0552bc7a4da5485fe9c533e92a5430", "size": 1116}
+{"lang": "yaml", "lines": 63, "path": "profiles/m5stack-core-led/profile.yaml", "sha256": "deede352011496b48fd7ed56101f4e1d2b14f8d3c2f2ef32b56dec4f7a38c198", "size": 1550}
 {"lang": "yaml", "lines": 63, "path": "profiles/m5stack-core-netram/profile.yaml", "sha256": "34af4db1a1de4ae9de3cb11343cde160a72db39bf99d538daae8a6a3ab7a7d30", "size": 1711}
 {"lang": "yaml", "lines": 56, "path": "profiles/t-embed-default/profile.yaml", "sha256": "26a0a2964c83df65abc8b7adeff12e986f09075602f61c4a995097935a5ae177", "size": 1312}
 {"lang": "yaml", "lines": 148, "path": "profiles/t-embed-full/profile.yaml", "sha256": "04336d4157c5d8a9ceb66d01703be72a5ffe90b229485c505880a8825f1f413d", "size": 4652}
