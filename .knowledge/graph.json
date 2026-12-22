@@ -14297,6 +14297,11 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_DRIVER_REGISTER",
+   "src": "specs/SPEC-net-core-02a-one-stack-start-and-eth0-semantics.md"
+  },
+  {
+   "count": 1,
    "dst": "duneos_supervisor_check_user_ptr",
    "src": "specs/SPEC-net-fix-01-netdev-followups-and-ping.md"
   },
@@ -42868,6 +42873,7 @@
    "specs/SPEC-mtp-02-stable-handles.md",
    "specs/SPEC-net-core-01-netdev-layer.md",
    "specs/SPEC-net-core-02-ethernet-on-netdev.md",
+   "specs/SPEC-net-core-02a-one-stack-start-and-eth0-semantics.md",
    "specs/SPEC-net-fix-01-netdev-followups-and-ping.md",
    "specs/SPEC-net-lwip-01-stack-decision.md",
    "specs/SPEC-net-n1-hal-wifi-seam.md",
