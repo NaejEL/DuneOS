@@ -43,6 +43,7 @@ apps_flash:
   - test_fb
   - test_share
   - wifi_daemon
+  - networking
   - iw
   - ifconfig
   - ping
@@ -59,6 +60,7 @@ init_flash:
   - { path: /bin/battery_daemon.dap, restart: always }
   - { path: /bin/bala_safe.dap, restart: "no" }
   - { path: /bin/launcher.dap, restart: always }
+  - { path: /bin/networking.dap, restart: no }
 
 apps_sd: []
 init_sd: []

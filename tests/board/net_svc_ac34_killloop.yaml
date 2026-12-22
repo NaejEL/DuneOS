@@ -1,0 +1,212 @@
+# NET-SVC-01 AC34, the CardPuter (3-2): twenty start/kill cycles of hostapd on an open network, then one
+# more start and `hostapd_cli status`. The first and last `free` must agree within 1 KiB (compare by eye).
+#   python3 tools/dbt.py shell script tests/board/net_svc_ac34_killloop.yaml --usb 3-2 --log net_svc_ac34_killloop.log
+description: Twenty start/kill cycles of hostapd, then ENABLED and a clean klog.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 15
+  - kind: run
+    command: mkdir /data/hostapd
+    status: any
+  - kind: run
+    command: echo interface=ap0 > /data/hostapd/hostapd.conf
+    status: 0
+  - kind: run
+    command: echo ssid=duneos-kill-test >> /data/hostapd/hostapd.conf
+    status: 0
+  - kind: run
+    command: echo channel=1 >> /data/hostapd/hostapd.conf
+    status: 0
+  - kind: run
+    command: echo hw_mode=g >> /data/hostapd/hostapd.conf
+    status: 0
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: run -b hostapd
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: kill hostapd
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: run -b hostapd
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: kill hostapd
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: run -b hostapd
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: kill hostapd
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: run -b hostapd
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: kill hostapd
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: run -b hostapd
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: kill hostapd
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: run -b hostapd
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: kill hostapd
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: run -b hostapd
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: kill hostapd
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: run -b hostapd
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: kill hostapd
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: run -b hostapd
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: kill hostapd
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: run -b hostapd
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: kill hostapd
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: run -b hostapd
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: kill hostapd
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: run -b hostapd
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: kill hostapd
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: run -b hostapd
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: kill hostapd
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: run -b hostapd
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: kill hostapd
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: run -b hostapd
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: kill hostapd
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: run -b hostapd
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: kill hostapd
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: run -b hostapd
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: kill hostapd
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: run -b hostapd
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: kill hostapd
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: run -b hostapd
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: kill hostapd
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: run -b hostapd
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: kill hostapd
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: run -b hostapd
+  - kind: sleep
+    seconds: 6
+  - kind: run
+    command: hostapd_cli status
+    status: 0
+    expect:
+      - 'state=ENABLED'
+  - kind: run
+    command: stop hostapd
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: klog
+    status: 0
+    timeout: 20
+    expect_not:
+      - '(?i)(stack overflow|watchpoint|guru meditation|task watchdog|panic|assert failed)'
+  - kind: run
+    command: rm /data/hostapd/hostapd.conf
+    status: 0

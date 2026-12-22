@@ -8,13 +8,14 @@
  */
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "duneos/led_ring.h"
 
 /* Must equal `version:` in duneos.yaml — test_settings_model reads the manifest
  * and fails when they part, since an app has no handle on its own manifest. */
-#define SM_APP_VERSION  "0.5.0"
+#define SM_APP_VERSION  "0.6.0"
 
 enum {
     SM_ABOUT = 0,
@@ -202,3 +203,52 @@ void sm_lr_row(int row, const led_ring_cfg_t *cfg, char *out, int cap);
 void sm_lr_step(int row, led_ring_cfg_t *cfg);
 /* The pref the row stores in and the value to store. */
 const char *sm_lr_pref(int row, const led_ring_cfg_t *cfg, char *val, int cap);
+
+/* The Network panel's access-point row (hostapd, Linux names): what /tmp/state/hostapd says,
+ * the SSID and passphrase checks, and the rewrite of /data/hostapd/hostapd.conf. */
+#define SM_AP_STATE_PATH "/tmp/state/hostapd"
+#define SM_AP_CONF_DIR   "/data/hostapd"
+#define SM_AP_CONF_PATH  "/data/hostapd/hostapd.conf"
+#define SM_AP_CONF_CAP   1024      /* bytes of hostapd.conf the app reads and writes */
+#define SM_AP_SSID_MAX   32
+#define SM_AP_PSK_MIN    8
+#define SM_AP_PSK_MAX    63
+
+typedef struct {
+    bool installed;
+    bool running;            /* a hostapd slot runs and its state file exists */
+    bool enabled;            /* state=ENABLED */
+    char error[16];          /* "" when none */
+    char ssid[SM_AP_SSID_MAX + 1];
+    char address[16];
+    char security[40];      /* "open", or the key management and cipher */
+    int  stations;
+} sm_ap_view_t;
+
+/* The value of `key=` on a line of the text (a state file or hostapd.conf), into out, cut to
+ * cap - 1 bytes. false, and out empty, when no line has it. */
+bool sm_ap_value(const char *text, const char *key, char *out, size_t cap);
+
+/* state_text is NULL when the state file does not exist; alive is whether a hostapd slot
+ * runs (a killed daemon leaves its file behind). */
+void sm_ap_parse(const char *state_text, bool installed, bool alive, sm_ap_view_t *v);
+
+/* The row's value: "hostapd not installed", "off", "on: <ssid> <address> <n> sta <security>"
+ * or "error: <name>". */
+void sm_ap_row(const sm_ap_view_t *v, char *out, int cap);
+
+typedef enum { SM_AP_START = 0, SM_AP_ENABLE, SM_AP_DISABLE } sm_ap_act_t;
+
+/* What the on/off action does: start hostapd by name when it is not running, ENABLE when it
+ * runs disabled, DISABLE when it runs enabled. */
+sm_ap_act_t sm_ap_toggle(const sm_ap_view_t *v);
+
+/* 0, or -EINVAL: 1-32 printable bytes / 8-63 printable ASCII bytes. Checked before any write. */
+int sm_ap_check_ssid(const char *ssid);
+int sm_ap_check_psk(const char *psk);
+
+/* Rewrites hostapd.conf text: ssid=, wpa=2, wpa_key_mgmt=WPA-PSK, rsn_pairwise=CCMP and
+ * wpa_passphrase= are set (a repeated one is dropped), every other line is kept verbatim.
+ * `old` NULL means no file: interface=ap0, hw_mode=g and channel=1 are written too.
+ * Returns the length, -EINVAL for a bad SSID or passphrase, -ENOSPC when out is too small. */
+int sm_ap_conf_rewrite(const char *old, const char *ssid, const char *psk, char *out, int cap);

@@ -1,7 +1,7 @@
-Status: APPROVED (owner, 2026-12-22: answers 1-4 and Q10 (b))
+Status: DELIVERED
 Blocking questions: none
 Priority: 3
-Files scope: specs/SPEC-net-svc-01-network-mode-and-web-services.md, apps/system/hostapd/**, apps/system/dnsmasq/**, apps/system/networking/**, apps/system/bin/hostapd_cli/**, apps/system/bin/ifup/**, apps/system/bin/ifdown/**, apps/system/bin/wget/**, apps/user/web_hello/**, apps/user/ap_smoke/**, apps/user/settings/**, sdk/net/**, kernel/duneos_kernel/include/duneos/wifi.h, kernel/duneos_kernel/include/duneos/hal_wifi.h, kernel/duneos_kernel/include/duneos/abi.h, kernel/duneos_kernel/src/drivers/net/drv_wifi.c, kernel/duneos_kernel/src/drivers/net/wifi_ap*.c, kernel/duneos_kernel/src/symbols.c, arch/xtensa_esp32s3/hal/hal_wifi.c, arch/xtensa_esp32s3/hal/hal_wifi_hosted.c, profiles/**, tests/host/Makefile, tests/host/.gitignore, tests/host/test_hostapd*.c, tests/host/test_dnsmasq*.c, tests/host/test_ifupdown*.c, tests/host/test_networking*.c, tests/host/test_hostapd_cli*.c, tests/host/test_ap_auth*.c, tests/host/test_wifi_ap*.c, tests/host/test_httpc.c, tests/host/test_httpd.c, tests/host/test_wget*.c, tests/host/test_settings_model.c, tests/host/stubs/**, tests/board/**, tools/dbt/tests/**, .github/workflows/ci.yml, docs/**, mkdocs.yml, ROADMAP.md, CHANGELOG.md, CLAUDE.md, project/port-inventory.md, project/legacy-audit.md, .knowledge/**
+Files scope: project/roadmap/**, specs/SPEC-net-svc-01-network-mode-and-web-services.md, apps/system/hostapd/**, apps/system/dnsmasq/**, apps/system/networking/**, apps/system/bin/hostapd_cli/**, apps/system/bin/ifup/**, apps/system/bin/ifdown/**, apps/system/bin/wget/**, apps/user/web_hello/**, apps/user/ap_smoke/**, apps/user/settings/**, sdk/net/**, kernel/duneos_kernel/include/duneos/wifi.h, kernel/duneos_kernel/include/duneos/hal_wifi.h, kernel/duneos_kernel/include/duneos/abi.h, kernel/duneos_kernel/src/drivers/net/drv_wifi.c, kernel/duneos_kernel/src/drivers/net/wifi_ap*.c, kernel/duneos_kernel/src/symbols.c, arch/xtensa_esp32s3/hal/hal_wifi.c, arch/xtensa_esp32s3/hal/hal_wifi_hosted.c, profiles/**, tests/host/Makefile, tests/host/.gitignore, tests/host/test_hostapd*.c, tests/host/test_dnsmasq*.c, tests/host/test_ifupdown*.c, tests/host/test_networking*.c, tests/host/test_hostapd_cli*.c, tests/host/test_ap_auth*.c, tests/host/test_wifi_ap*.c, tests/host/test_drv_wifi.c, tests/host/test_wifi_hosted.c, tests/host/test_httpd_sock.c, kernel/duneos_kernel/sources.cmake, tests/host/test_httpc.c, tests/host/test_httpd.c, tests/host/test_wget*.c, tests/host/test_settings_model.c, tests/host/stubs/**, tests/board/**, tools/dbt/tests/**, .github/workflows/ci.yml, docs/**, mkdocs.yml, ROADMAP.md, CHANGELOG.md, CLAUDE.md, project/port-inventory.md, project/legacy-audit.md, .knowledge/**
 Depends on:
 - NET-CORE-01, which is on main: the `wlan0`/`ap0`/`lo` registry, `getifaddrs`, `SIOC*`/`DUNEOS_SIOC*` under `NET_ADMIN`, `DUNEOS_WIFI_AP_LINK_ONLY`, and ADR 079.
 - ADR 083, which is on `factory/adr-083-linux-userland`. It is cited here and must reach main no later than this spec does.
@@ -167,7 +167,7 @@ Not in scope: every bspgen-generated file, `dependencies.lock` (never committed,
      - It exits once every listed interface has been applied. The registry keeps the configuration across detach and link loss for the boot.
      - With no file it exits at once.
      - Verb `RELOAD` reapplies changed stanzas.
-     - It is not in any shipped `init.yaml` (Q10). An image opts in with `path: /bin/networking.dap`, `restart: no`.
+     - Network boards start it from `init.yaml` (owner Q10 (b)) with `path: /bin/networking.dap`, `restart: no`.
 4. **`apps/system/dnsmasq`, the DHCP server on an ifupdown-addressed interface.**
    - **Invocation.** `dnsmasq [-C <file>] [--test]`. The default is `/data/dnsmasq/dnsmasq.conf`, else `/etc/dnsmasq.conf`; the whole file wins. `--test` prints `dnsmasq: syntax check OK.` and exits 0, or prints the error and exits 1.
    - **Accepted:**
@@ -224,7 +224,7 @@ Not in scope: every bspgen-generated file, `dependencies.lock` (never committed,
 10. **`ap_smoke` stays** as the app that owns the AP itself. It is rebuilt unchanged against ABI 17, and its doc notes the `-EBUSY` it gets from hostapd and that hostapd gets from it.
 11. **Profiles.**
     - The new apps and bins go where the full-profile tests require them.
-    - No shipped `init.yaml` starts `hostapd`, `dnsmasq` or `networking`.
+    - No shipped `init.yaml` starts `hostapd` or `dnsmasq`; network boards start `networking` (Q10 (b)).
     - No image ships `hostapd.conf`, `dnsmasq.conf` or `network/interfaces`.
 12. **Docs.**
     - `docs/dev`:
@@ -362,8 +362,8 @@ Not in scope: every bspgen-generated file, `dependencies.lock` (never committed,
 
 ### Repository, profiles, docs
 - [ ] AC25 — **No credential in the tree.** `tools/dbt/tests/test_no_wpa_passphrase_in_repo.py` reads the index. It fails on any `wpa_passphrase=` line, and on any file named `hostapd.conf`, `dnsmasq.conf` or `interfaces`, under `boards/`, `profiles/`, `tests/board/` and `apps/`. The PR records the negative case.
-- [ ] AC26 — **Not auto-started.**
-  - No `boards/*/init.yaml` and no profile names `hostapd`, `dnsmasq` or `networking`.
+- [ ] AC26 — **Only `networking` auto-starts (Q10 (b)).**
+  - No `boards/*/init.yaml` and no profile names `hostapd` or `dnsmasq`; network-board profiles start `networking` with `restart: no`.
   - No staged image contains `/etc/hostapd/hostapd.conf`, `/etc/dnsmasq.conf` or `/etc/network/interfaces`.
   - `dbt system check` passes for every profile.
 - [ ] AC27 — **Docs.**

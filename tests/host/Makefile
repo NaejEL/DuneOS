@@ -103,7 +103,7 @@ TESTS += test_ui_gauge
 TESTS += test_getentropy test_httpd_sock test_drive_remote test_httpc test_bala_remote test_bala_remote_client test_bala_remote_addrs test_bala_led_remote
 
 # NET-SVC-01 (rules at the end of the file)
-TESTS += test_ap_auth
+TESTS += test_ap_auth test_ifupdown test_networking
 
 # BALA-01 IMU
 TESTS += test_imu_mpu
@@ -1784,7 +1784,51 @@ test_drive_remote: test_drive_remote.c $(ROOT)/sdk/net/drive_remote.c \
 test_httpc: test_httpc.c $(ROOT)/sdk/net/httpc.c $(ROOT)/sdk/net/include/duneos/httpc.h tassert.h
 	$(CC) $(CFLAGS) -DHTTPC_PURE_ONLY -I$(ROOT)/sdk/net/include test_httpc.c $(ROOT)/sdk/net/httpc.c -o $@
 
+# NET-SVC-01: ifupdown's parser, apply step and the networking service core, over fakes.
+test_ifupdown: test_ifupdown.c $(ROOT)/sdk/net/ifupdown.c $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c \
+               $(ROOT)/sdk/net/include/duneos/ifupdown.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include test_ifupdown.c $(ROOT)/sdk/net/ifupdown.c \
+	    $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c -o $@
+
+test_networking: test_networking.c $(ROOT)/sdk/net/ifupdown.c $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c \
+                 $(ROOT)/sdk/net/include/duneos/ifupdown.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include test_networking.c $(ROOT)/sdk/net/ifupdown.c \
+	    $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c -o $@
+
 # NET-SVC-01: the AP security request, from the shipped pure mapping source.
 test_ap_auth: test_ap_auth.c $(KSRC)/drivers/net/wifi_ap_auth.c $(KSRC)/drivers/net/wifi_ap_auth.h \
               $(KINC)/duneos/hal_wifi.h $(KINC)/duneos/wifi.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) -I$(KSRC)/drivers/net test_ap_auth.c $(KSRC)/drivers/net/wifi_ap_auth.c -o $@
+
+# NET-SVC-01 (dnsmasq, wget): the pure parsers and apply steps over fakes.
+TESTS += test_dnsmasq test_wget
+
+test_dnsmasq: test_dnsmasq.c $(ROOT)/apps/system/dnsmasq/dnsmasq_conf.c $(ROOT)/apps/system/dnsmasq/dnsmasq_conf.h \
+                $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include test_dnsmasq.c $(ROOT)/apps/system/dnsmasq/dnsmasq_conf.c \
+	    $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c -o $@
+
+test_wget: test_wget.c $(ROOT)/apps/system/bin/wget/wget_cli.c $(ROOT)/apps/system/bin/wget/wget_cli.h \
+            $(ROOT)/sdk/net/errname.c tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include test_wget.c $(ROOT)/apps/system/bin/wget/wget_cli.c \
+	    $(ROOT)/sdk/net/errname.c -o $@
+
+# NET-SVC-01 (hostapd, hostapd_cli): the parser and the daemon core over fakes, the CLI core.
+TESTS += test_hostapd test_hostapd_cli
+
+HOSTAPD_SRC := $(ROOT)/apps/system/hostapd
+HOSTAPD_CLI_SRC := $(ROOT)/apps/system/bin/hostapd_cli
+
+test_hostapd: test_hostapd.c $(HOSTAPD_SRC)/hostapd_core.c $(HOSTAPD_SRC)/hostapd_core.h \
+              $(HOSTAPD_CLI_SRC)/hostapd_cli_core.c $(HOSTAPD_CLI_SRC)/hostapd_cli_core.h \
+              $(ROOT)/sdk/net/hostapd_conf.c $(ROOT)/sdk/net/include/duneos/hostapd_conf.h \
+              $(KINC)/duneos/wifi.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include -I$(KINC) -I$(HOSTAPD_SRC) -I$(HOSTAPD_CLI_SRC) \
+	    test_hostapd.c $(HOSTAPD_SRC)/hostapd_core.c $(HOSTAPD_CLI_SRC)/hostapd_cli_core.c \
+	    $(ROOT)/sdk/net/hostapd_conf.c $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c -o $@
+
+test_hostapd_cli: test_hostapd_cli.c $(HOSTAPD_CLI_SRC)/hostapd_cli_core.c $(HOSTAPD_CLI_SRC)/hostapd_cli_core.h \
+                  $(ROOT)/sdk/net/hostapd_conf.c $(KINC)/duneos/wifi.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include -I$(KINC) -I$(HOSTAPD_CLI_SRC) \
+	    test_hostapd_cli.c $(HOSTAPD_CLI_SRC)/hostapd_cli_core.c $(ROOT)/sdk/net/hostapd_conf.c \
+	    $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c -o $@

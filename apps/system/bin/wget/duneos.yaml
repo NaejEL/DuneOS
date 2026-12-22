@@ -1,0 +1,12 @@
+name: wget
+version: "0.1.0"
+required_abi_version: 13
+# NET (16) + FS_READ (32, the exec args) + FS_WRITE (64, the downloaded file).
+permissions: 112
+stack_size: 6144
+requires:
+  net: true
+sources:
+  - $SDK/net/httpc.c
+  - $SDK/net/errname.c
+description: "Fetch an http:// URL to a file or stdout (BusyBox wget subset)."

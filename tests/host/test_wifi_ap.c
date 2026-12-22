@@ -1009,6 +1009,34 @@ static void test_ap0_persistence(void)
     CHECK_INT(duneos_wifi_ap_start("lab-ap", NULL, 1, DUNEOS_WIFI_AP_OPEN | 0x4u), -EINVAL);
 }
 
+/* The built-in start leaves a DHCP server running, and the kernel refuses an address under it
+ * (-EBUSY); ifupdown stops the server first. The stop then removes only the built-in address. */
+static void test_ap_stop_removes_only_the_builtin_address(void)
+{
+    fresh_ap();
+    CHECK_INT(duneos_wifi_init(), 0);
+    CHECK_INT(duneos_wifi_ap_start("lab-ap", NULL, 1, DUNEOS_WIFI_AP_OPEN), 0);
+    netdev_info_t in = ap_info();
+    CHECK_INT(in.ip, IP4(192, 168, 4, 1));
+    CHECK(in.dhcps);
+    CHECK_INT(netdev_set_addr(netdev_find("ap0"), IP4(192, 168, 5, 1), IP4(255, 255, 255, 0)), -EBUSY);
+
+    CHECK_INT(netdev_dhcps_stop(netdev_find("ap0")), 0);
+    ap_ioctl_addr(IP4(192, 168, 5, 1));
+    CHECK_INT(duneos_wifi_ap_stop(), 0);
+    in = ap_info();
+    CHECK_INT(in.ip, IP4(192, 168, 5, 1));
+    CHECK(!(in.flags & DUNEOS_IFF_UP));
+
+    CHECK_INT(duneos_wifi_ap_start("lab-ap", NULL, 1, DUNEOS_WIFI_AP_OPEN | DUNEOS_WIFI_AP_LINK_ONLY), 0);
+    CHECK_INT(duneos_wifi_ap_stop(), 0);
+
+    CHECK_INT(duneos_wifi_ap_start("lab-ap", NULL, 1, DUNEOS_WIFI_AP_OPEN), 0);
+    CHECK_INT(ap_info().ip, IP4(192, 168, 4, 1));
+    CHECK_INT(duneos_wifi_ap_stop(), 0);
+    CHECK_INT(ap_info().ip, 0);
+}
+
 /* AC21: the station no longer forces itself default; a wired link with a lower metric keeps it. */
 static int eth_tx(void *ctx, const uint8_t *f, size_t n)
 {
@@ -1225,6 +1253,7 @@ int main(void)
     test_ap_security_request_reaches_the_hal_and_the_status();
     test_secrets_never_logged();
     test_ap0_persistence();
+    test_ap_stop_removes_only_the_builtin_address();
     test_ap_paths_hand_lwip_no_caller_memory();
     test_station_not_forced_default();
     test_ifconfig_down_frees_the_radio_and_blocks_connects_until_up();

@@ -17,6 +17,7 @@ apps_flash:
 - settings
 - wifi
 - wifi_daemon
+- networking
 - ls
 - logs
 - cat
@@ -66,6 +67,8 @@ init_flash:
 - path: /bin/launcher.dap
   restart: always
   after: splash
+- path: /bin/networking.dap
+  restart: no
 
 apps_sd: []
 init_sd: []

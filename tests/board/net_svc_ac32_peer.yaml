@@ -1,0 +1,50 @@
+# NET-SVC-01 AC32 points 4 and 5, the CardPuter (3-2) as the client of the T-Embed's access point, then
+# back on its known network. TEMBED_STA_ADDR is the address of the T-Embed's wlan0, substituted by the
+# orchestrator. Open test network only.
+#   python3 tools/dbt.py shell script tests/board/net_svc_ac32_peer.yaml --usb 3-2 --log net_svc_ac32_peer.log
+description: join duneos-ap-test, wget both ports of 192.168.5.1, return to the known network, wget the station address.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: run -b wifi_daemon
+  - kind: sleep
+    seconds: 15
+  - kind: run
+    command: iw join --temp duneos-ap-test
+    status: 0
+    timeout: 60
+  - kind: sleep
+    seconds: 10
+  - kind: run
+    command: ifconfig wlan0
+    status: 0
+    expect:
+      - '192\.168\.5\.[2-9]'
+  - kind: run
+    command: wget -q -O - http://192.168.5.1/
+    status: 0
+    timeout: 30
+    expect:
+      - 'DuneOS web OK'
+  - kind: run
+    command: wget -q -O - http://192.168.5.1:8080/
+    status: 0
+    timeout: 30
+    expect:
+      - 'DuneOS web OK'
+  - kind: run
+    command: iw reconnect
+    status: 0
+  - kind: sleep
+    seconds: 30
+  - kind: run
+    command: wget -q -O - http://TEMBED_STA_ADDR/
+    status: 0
+    timeout: 30
+    expect:
+      - 'DuneOS web OK'
+  - kind: run
+    command: wget -O - http://TEMBED_STA_ADDR:8080/
+    status: 1
+    timeout: 30

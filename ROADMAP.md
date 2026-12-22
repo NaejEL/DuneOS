@@ -10,7 +10,7 @@ The user must never have to touch CMake or the kernel internals. One YAML file a
 
 Owner priorities, 2026-12-20: 1. RAM. 2. The network (Phase 34). 3. The Finished Xtensa product milestone. 4. Ports: finish the Guition, then the Flipper Zero. 5. Robots: bala, then a spider robot.
 
-The current ABI is 16 and the version 0.16.0 (`kernel/duneos_kernel/include/duneos/abi.h`); the latest tag is `v0.5.0`.
+The current ABI is 17 and the version 0.17.0 (`kernel/duneos_kernel/include/duneos/abi.h`); the latest tag is `v0.5.0`.
 
 ## Where it runs today
 
@@ -53,7 +53,7 @@ Test bench: `esp32s3-qemu` and `esp32s3-qemu-psram` have no profile; the QEMU ga
 
 - [~] **BALA-02**: a web remote for bala; verified, PR #285; board runs after NET-RAM-03's M5 figures (`specs/SPEC-bala-02-web-remote.md`, ABI 15 with `getentropy`).
 - [ ] **WIFI-BLOB-01**: approved, WiFi on the blob alone; removes NVS and the event loop, 5292 B on the CardPuter ([spec](specs/SPEC-wifi-blob-01-blob-only-wifi.md)).
-- [ ] **NET-SVC-01**: proposed; declarative network config, station and AP daemons ([spec](specs/SPEC-net-svc-01-network-mode-and-web-services.md)).
+- [~] **NET-SVC-01**, ABI 17: the access point, interface addressing and DHCP as Linux services (`hostapd`, `ifup`/`ifdown`/`networking`, `dnsmasq`, `hostapd_cli`, `wget`), the AP security request (WPA, WPA2, WPA3-SAE, ciphers, PMF), `httpd_listen_on`, Settings AP row, `web_hello`; delivered on the host and build gates, board runs open ([spec](specs/SPEC-net-svc-01-network-mode-and-web-services.md), [row](project/roadmap/board-runs-pending.md)). Follow-up: a per-path / group permission model for `/data` secrets.
 - [ ] **NET-CORE-02**: proposed; Ethernet on the netdev layer, needs the `kincony-A16` on the bench ([spec](specs/SPEC-net-core-02-ethernet-on-netdev.md)).
 - [ ] **OSAL-05**: approved; the OSAL contract, hermetic header and pthread layer ([spec](specs/SPEC-osal-05-scheduler-swap-readiness.md)).
 - [ ] **NET-RAM-04 board-run follow-ups, 2026-12-21 (to spec):** bala's 10 ms loop overruns to 50-63 ms and faults while the remote serves on the M5; `run -b` drops a background app's stdout (bala's URL, `test_netmem`'s figures); `stop wifi_daemon` 3 s after a disconnect or after a scan is forced or misses the 1000 ms grace; `bala --remote` announces nothing on a soft-AP; tetris exits with code 11 beside the station; `dbt shell --port` and `netref --port` get no port record (no EN reset on the Core, no re-resolution after a CardPuter flash); `dbt system flash` with no `--port` flashed another board after a kernel flash re-enumerated; `free` garbles its `services` line on the Core; apply the M5 `wifi_min_largest_block` 10752 B from AC16.
@@ -84,7 +84,8 @@ Specs merge on green CI and their hardware runs are done together. M = CardPuter
 CardPuter and T-Embed:
 
 - headless: **NET-RAM-01** AC17-AC21 ledger runs, **NET-RAM-02** AC15-AC21 teardown figures ([row](project/roadmap/board-runs-pending.md)).
-- headless: **WIFI-AP-01** AP checks, replaced by NET-SVC-01's ([row](project/roadmap/board-runs-pending.md)).
+- headless: **NET-SVC-01** AC30-AC34 (boot and STA only, AP from the shell, STA+AP with ifupdown and dnsmasq, order independence, kill loop); **WIFI-AP-01** AP checks are AC31 ([row](project/roadmap/board-runs-pending.md)).
+- owner: **NET-SVC-01** AC35, the Settings AP, WPA2/WPA3 and a phone ([row](project/roadmap/board-runs-pending.md)).
 - headless: **Phase 28.5** release profiles, boot-stack margin ([row](project/roadmap/board-runs-pending.md)).
 - headless + owner: **EDIT-01** the rest of AC19-AC21 ([row](project/roadmap/board-runs-pending.md)).
 - headless: **SCRIPT-01** AC22 `sh` subset on both boards ([row](project/roadmap/board-runs-pending.md)).

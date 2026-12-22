@@ -14,6 +14,10 @@
  * 5 an access point is already up, 6 the interface is administratively down, 7 any other
  * refusal. Beside an associated station the soft-AP shares the station's channel; the
  * line "ap_smoke: AP up" prints the channel in use.
+ *
+ * ap_smoke owns the access point itself, so it and the hostapd daemon exclude each other:
+ * started while hostapd's AP is up, ap_smoke gets -EBUSY (exit 5); started while ap_smoke's
+ * AP is up, hostapd publishes error=EBUSY with the owner's pid and waits for a verb.
  */
 
 #include <errno.h>

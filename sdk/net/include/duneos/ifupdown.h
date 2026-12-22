@@ -89,6 +89,7 @@ typedef struct {
     int  (*set_addr)(void *ctx, const char *name, uint32_t addr);
     int  (*set_netmask)(void *ctx, const char *name, uint32_t mask);
     int  (*set_method_dhcp)(void *ctx, const char *name);
+    int  (*set_method_static)(void *ctx, const char *name);
     int  (*set_metric)(void *ctx, const char *name, uint32_t metric);
     int  (*add_gateway)(void *ctx, const char *name, uint32_t gw);
     /* Stops a DHCP server on the interface before its address changes under it. */
@@ -117,3 +118,34 @@ bool ifu_state_has(const ifu_ops_t *ops, const char *name);
 
 /* The same stanza, as far as applying it is concerned. */
 bool ifu_same(const ifu_iface_t *a, const ifu_iface_t *b);
+
+/* ---- ifup / ifdown ---------------------------------------------------------- */
+
+/* The whole of ifup (down == false) and ifdown (down == true): flags, file, one
+ * ifu_up()/ifu_down() per interface. Returns the exit status: 0, 1 when anything failed
+ * or was refused, 2 for a usage error. */
+int ifu_cli(bool down, int argc, char **argv, const ifu_io_t *io, const ifu_ops_t *ops);
+
+/* ---- the networking service ----------------------------------------------------- */
+
+#define IFU_NET_POLL_MS 2000
+
+typedef struct {
+    ifu_config_t cfg;
+    bool         pending[IFU_MAX_IFACES];
+    bool         force[IFU_MAX_IFACES];
+    int64_t      last_ms;
+    bool         polled;
+} ifu_net_t;
+
+/* Every auto or allow-hotplug interface of cfg (loopback excepted) becomes pending. */
+void ifu_net_init(ifu_net_t *n, const ifu_config_t *cfg);
+
+/* Applies each pending interface that is registered, at most once per IFU_NET_POLL_MS
+ * (the first call always runs). Returns how many are still pending: 0 means the
+ * service is done. */
+int ifu_net_poll(ifu_net_t *n, int64_t now_ms, const ifu_ops_t *ops, const ifu_opts_t *o);
+
+/* Takes a re-read file: a stanza that is new or differs from the one applied is pending
+ * again (and applied over the state file); an unchanged one keeps its status. */
+void ifu_net_reload(ifu_net_t *n, const ifu_config_t *cfg);

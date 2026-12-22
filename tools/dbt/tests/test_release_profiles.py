@@ -18,7 +18,11 @@ USER_ALLOWED = {"splash", "launcher", "settings", "wifi", "bqinfo", "bqprov"}
 # against a 26-block margin with it (flash minimal, assets on SD).
 # `edit` (EDIT-01) ships on the SD card of the -full profiles; a release image
 # leaves it out until the owner decides to spend flash on it.
-FLASH_EXEMPT = {"cardputer-release": {"shot", "edit", "sh"}, "t-embed-release": {"edit"}}
+# The network commands ship on the SD card of the -full profiles; a release image carries no
+# network service and no configuration file, and keeps its flash margin.
+NET_COMMANDS = {"hostapd_cli", "ifup", "ifdown", "wget"}
+FLASH_EXEMPT = {"cardputer-release": {"shot", "edit", "sh"} | NET_COMMANDS,
+                "t-embed-release": {"edit"} | NET_COMMANDS}
 REQUIRED = {"launcher", "splash", "settings", "reboot", "usbmode"}
 
 

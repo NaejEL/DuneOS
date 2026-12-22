@@ -24,6 +24,7 @@ description: "T-Embed full image — every app of the repo that runs on this boa
 # boot, nothing ever writes /tmp/battery, and the status bar shows no battery
 # at all. Shipping the wrong one here is what hid that for a whole session.
 apps_flash:
+- networking
 - splash
 - btn_gpio
 - launcher
@@ -63,6 +64,8 @@ apps_flash:
 
 init_flash:
 - path: /bin/splash.dap
+  restart: no
+- path: /bin/networking.dap
   restart: no
 - path: /bin/btn_gpio.dap
   restart: always
@@ -145,4 +148,15 @@ apps_sd:
 - restart
 # SHOTS-01: screen capture (`shot arm` / `shot NAME`, driven by `dbt screenshot`).
 - shot
+# NET-SVC-01: the Linux network services and commands. hostapd, dnsmasq and web_hello are
+# started by hand (nothing starts an access point or a DHCP server at boot); the files they
+# read are written on the device (docs/dev/reference).
+- hostapd
+- dnsmasq
+- hostapd_cli
+- ifup
+- ifdown
+- wget
+- web_hello
+
 init_sd: []

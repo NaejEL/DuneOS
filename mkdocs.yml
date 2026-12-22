@@ -93,12 +93,19 @@ nav:
       - LED strip demo: user/led-strip.md
       - Updating a companion chip: user/companion-firmware.md
       - Balancing robot (M5Bala): user/bala.md
+      - Your own WiFi network: user/access-point.md
   - App developer guide:
       - The SDK: dev/the-sdk.md
       - Writing an app: dev/writing-an-app.md
       - Writing a launcher front: dev/writing-a-launcher-front.md
       - The ABI: dev/abi.md
-      - Network interfaces: dev/networking.md
+      - Network interfaces and services: dev/networking.md
+      - Serving the network from an app: dev/serving-the-network.md
+      - /etc/network/interfaces, ifup, ifdown: dev/reference/interfaces.md
+      - hostapd.conf: dev/reference/hostapd-conf.md
+      - hostapd_cli: dev/reference/hostapd-cli.md
+      - dnsmasq.conf: dev/reference/dnsmasq-conf.md
+      - wget: dev/reference/wget.md
       - Network memory: dev/network-memory.md
       - Internal RAM on the ESP32-S3: dev/internal-ram.md
       - POSIX conformance: dev/posix-conformance.md

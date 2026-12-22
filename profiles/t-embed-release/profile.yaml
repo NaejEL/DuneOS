@@ -22,6 +22,7 @@ apps_flash:
 - settings
 - wifi
 - wifi_daemon
+- networking
 - ls
 - cat
 - free
@@ -73,6 +74,8 @@ init_flash:
 - path: /bin/battery_daemon.dap
   restart: always
   after: splash
+- path: /bin/networking.dap
+  restart: no
 
 apps_sd: []
 init_sd: []
