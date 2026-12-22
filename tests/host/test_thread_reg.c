@@ -115,8 +115,28 @@ static void test_a_node_added_again_starts_without_an_exit_request(void)
     CHECK(!n.exit_req);
 }
 
+static void test_a_leaving_thread_is_waited_for_not_deleted(void)
+{
+    duneos_thread_reg_t r = { 0 };
+    duneos_thread_reg_node_t n;
+    unsigned pending = 0;
+
+    duneos_thread_reg_add(&r, &n, &s_a, 4);
+    CHECK(!n.leaving);
+    n.task    = &n;
+    n.leaving = true;
+    CHECK(duneos_thread_reg_next_victim(&r, &s_a, 4, &pending) == NULL);
+    CHECK(pending == 1);
+    CHECK(!n.reaping);
+
+    CHECK(duneos_thread_reg_remove(&r, &n));
+    CHECK(duneos_thread_reg_next_victim(&r, &s_a, 4, &pending) == NULL);
+    CHECK(pending == 0);
+}
+
 int main(void)
 {
+    test_a_leaving_thread_is_waited_for_not_deleted();
     test_exit_request_marks_only_the_exiting_instance();
     test_count_drops_as_threads_leave_by_themselves();
     test_a_node_added_again_starts_without_an_exit_request();

@@ -357,3 +357,126 @@ def test_no_extensionless_file_is_tracked_under_tests_host():
 def test_the_ignore_rules_cover_any_depth_and_new_test_binaries(path, ignored):
     r = subprocess.run(["git", "-C", str(REPO_ROOT), "check-ignore", "-q", "--no-index", path])
     assert (r.returncode == 0) is ignored
+
+
+# --- G4 nit / G6 ------------------------------------------------------------
+
+def test_a_stale_port_is_refused_before_any_app_is_built(flash_env):
+    flash_env.attach(_record(0x4DAE, "/dev/ttyACM2"))
+    built = []
+    flash_env.mp.setattr(system, "build_profile", lambda *a, **k: built.append(a) or 0)
+    flash_env.mp.setattr(cli, "get_board_plugin", lambda: (esp_idf, "xtensa", "esp32s3", {}))
+    flash_env.mp.setattr(esp_idf, "find_compiler", lambda *a: "cc")
+    with pytest.raises(SystemExit) as stop:
+        cli.main(["system", "flash", "--profile", "p", "--port", "/dev/ttyACM1"])
+    assert "/dev/ttyACM2" in str(stop.value)
+    assert built == []
+    assert flash_env.esptool.calls == []
+
+
+class _FreeSession:
+    def __init__(self, free):
+        self.free = list(free)
+
+    def run(self, cmd, timeout, interrupt_after):
+        out = "INTERNAL  total 300000  used 100000  free %6d\r\n" % self.free.pop(0)
+        return SimpleNamespace(outcome="done", status=0, output=out)
+
+
+_LOSS_SCRIPT = """
+steps:
+  - kind: run
+    command: free
+    capture: {a: '^INTERNAL\\s+total\\s+\\d+\\s+used\\s+\\d+\\s+free\\s+(\\d+)'}
+  - kind: run
+    command: free
+    capture: {b: '^INTERNAL\\s+total\\s+\\d+\\s+used\\s+\\d+\\s+free\\s+(\\d+)'}
+  - kind: loss
+    from: a
+    to: b
+    max: 1024
+"""
+
+
+def _loss_run(tmp_path, frees):
+    path = tmp_path / "loss.yaml"
+    path.write_text(_LOSS_SCRIPT)
+    runner = shell._Runner(_FreeSession(frees), lambda *_: None, None, tmp_path, False)
+    runner.execute(shell.parse_script(path))
+    return runner
+
+
+def test_a_loss_step_fails_past_its_bound_and_passes_within_it(tmp_path):
+    ok = _loss_run(tmp_path, [200000, 199000])
+    assert (ok.passed, ok.failed) == (3, 0)
+    bad = _loss_run(tmp_path, [200000, 198900])
+    assert (bad.passed, bad.failed) == (2, 1)
+    gained = _loss_run(tmp_path, [200000, 201000])
+    assert gained.failed == 0
+
+
+def test_a_capture_needs_one_group_and_a_loss_names_captures(tmp_path):
+    for text in ("steps:\n  - kind: run\n    command: free\n    capture: {a: 'free'}\n",
+                 "steps:\n  - kind: loss\n    from: a\n    max: 1\n"):
+        path = tmp_path / "bad.yaml"
+        path.write_text(text)
+        with pytest.raises(shell.ScriptError):
+            shell.parse_script(path)
+
+
+def test_posix_suite_bounds_the_loss_outside_the_network_and_settles_before_its_last_free(tmp_path):
+    steps, text = _script(tmp_path, "tests/board/posix-suite.yaml")
+    shape = [s.get("command", s["kind"]) for s in steps]
+    loss = shape.index("loss")
+    assert steps[loss]["limit"] == 1024
+    assert shape.index("run posixts_ifaces") > loss
+    last_free = len(shape) - 1 - shape[::-1].index("free")
+    sleeps = [i for i, s in enumerate(steps) if s["kind"] == "sleep"]
+    assert sleeps and sleeps[-1] < last_free
+    assert steps[sleeps[-1]]["seconds"] > 2 * 60
+    assert shape.index("run posixts_sockets") < sleeps[-1]
+
+
+def test_a_loss_step_naming_a_capture_not_yet_declared_is_refused_at_parse_time(tmp_path):
+    head = "steps:\n  - kind: run\n    command: free\n    capture: {a: 'free (\\d+)'}\n"
+    for names in ("from: a\n    to: typo", "from: typo\n    to: a", "from: a\n    to: b"):
+        path = tmp_path / "typo.yaml"
+        path.write_text(head + f"  - kind: loss\n    {names}\n    max: 1\n")
+        with pytest.raises(shell.ScriptError, match="not captured"):
+            shell.parse_script(path)
+    path.write_text("steps:\n  - kind: loss\n    from: a\n    to: a\n    max: 1\n" + head[7:])
+    with pytest.raises(shell.ScriptError, match="not captured"):
+        shell.parse_script(path)
+
+
+def test_a_loss_on_a_stale_capture_fails(tmp_path):
+    class Missing(_FreeSession):
+        calls = 0
+
+        def run(self, cmd, timeout, interrupt_after):
+            self.calls += 1
+            if self.calls == 4:
+                return SimpleNamespace(outcome="done", status=0, output="no memory line\r\n")
+            return super().run(cmd, timeout, interrupt_after)
+
+    path = tmp_path / "stale.yaml"
+    path.write_text("""
+steps:
+  - kind: repeat
+    count: 2
+    steps:
+      - kind: run
+        command: free
+        capture: {a: '^INTERNAL\\s+total\\s+\\d+\\s+used\\s+\\d+\\s+free\\s+(\\d+)'}
+      - kind: run
+        command: free
+        capture: {b: '^INTERNAL\\s+total\\s+\\d+\\s+used\\s+\\d+\\s+free\\s+(\\d+)'}
+      - kind: loss
+        from: a
+        to: b
+        max: 1024
+""")
+    runner = shell._Runner(Missing([200000, 199900, 200000]), lambda *_: None, None, tmp_path, False)
+    runner.execute(shell.parse_script(path))
+    assert runner.failed == 2
+    assert "b" not in runner.captured

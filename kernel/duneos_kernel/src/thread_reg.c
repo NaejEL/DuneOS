@@ -8,7 +8,8 @@ void duneos_thread_reg_add(duneos_thread_reg_t *r, duneos_thread_reg_node_t *n,
     n->task    = NULL;
     n->reaping = false;
     n->exit_req = false;
-    n->next    = r->head;
+    n->leaving = false;
+    n->next   = r->head;
     r->head    = n;
 }
 
@@ -51,7 +52,7 @@ duneos_thread_reg_node_t *duneos_thread_reg_next_victim(duneos_thread_reg_t *r,
     unsigned left = 0;
     for (duneos_thread_reg_node_t *n = r->head; n; n = n->next) {
         if (n->slot != slot || n->gen != gen) continue;
-        if (!victim && n->task && !n->reaping) {
+        if (!victim && n->task && !n->reaping && !n->leaving) {
             victim = n;
             n->reaping = true;
             continue;

@@ -25,6 +25,7 @@ typedef struct duneos_thread_reg_node {
     void       *task;     /* NULL until the thread has started and recorded itself */
     bool        reaping;  /* handed out by _next_victim, its deletion is under way */
     bool        exit_req; /* the app is ending: the thread leaves at its next safe point */
+    bool        leaving;  /* the thread is inside its own exit: _next_victim waits for it */
 } duneos_thread_reg_node_t;
 
 typedef struct {

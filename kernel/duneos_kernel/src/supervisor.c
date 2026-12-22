@@ -1237,6 +1237,21 @@ static void supervisor_task(void *arg)
 #endif
         captured_reap(msg.task);
 
+        /* POSIX-07: a thread the app left running would execute the code and
+         * data pools freed below. It is asked to leave, and forced if it does
+         * not, while the slot is still active and the app's: its allocations
+         * still resolve to a live owner and no launch can take the slot. The
+         * wait (up to 150 ms) runs with s_lock dropped, as everything here
+         * does: a thread calling open, close, send or ps takes that lock, and
+         * one blocked on it never reaches its safe point. Nothing else touches
+         * this slot meanwhile: its task is gone (the handle is cleared so no
+         * stop or wake by name reaches a deleted TCB), the queue is read by
+         * this task only, and it is still active. */
+        slot->task = NULL;
+        osal_mutex_unlock(s_lock);
+        const unsigned threads_stopped = threads_reap(slot, slot_gen, name);
+        osal_mutex_lock(s_lock);
+
         uint64_t fd_mask = slot->fd_mask;
         slot->fd_mask            = 0;
         slot->force_restart      = false;
@@ -1381,9 +1396,6 @@ static void supervisor_task(void *arg)
          * protocol comment at the top of this file. With the suspend+delete
          * protocol the TCB is fully released before we get here, so the
          * yields are gone.) */
-        /* POSIX-07: a thread the app left running would execute the code and
-         * data pools freed just below. */
-        unsigned threads_stopped = threads_reap(slot, slot_gen, name);
         /* The app's own task, deleted by force or by a fault, may have held an object's internal lock too. */
         lazy_sync_reap(slot, slot_gen, name, threads_stopped + ((msg.forced || crashed) ? 1u : 0u));
         s_loader_ops.unload(app);
@@ -2050,6 +2062,7 @@ typedef struct {
     heap_owner_t heap;
     join_rec_t  *join;
     duneos_thread_reg_node_t reg;
+    bool         deferred;   /* the key destructor has already run once and re-armed itself */
 } thread_owner_t;
 
 static duneos_thread_reg_t s_thr_reg;
@@ -2077,9 +2090,8 @@ static void heap_owner_uncount(heap_owner_t *h)
 
 static void join_rec_discard(join_rec_t *r);
 
-static void thread_owner_release(void *p)
+static void thread_owner_free(thread_owner_t *o)
 {
-    thread_owner_t *o = p;
     osal_critical_enter(&s_thr_mux);
     duneos_thread_reg_remove(&s_thr_reg, &o->reg);
     osal_critical_exit(&s_thr_mux);
@@ -2090,6 +2102,24 @@ static void thread_owner_release(void *p)
     free(o);
 }
 
+/* ESP-IDF runs a thread's key destructors in the order the thread set the
+ * values, and this record was the first: the app's own destructors (app code,
+ * app heap, frees that resolve their owner through this key) come after it.
+ * A destructor may set a value again and ESP-IDF then processes it after all
+ * the others, so the first call re-arms the record and only the second one,
+ * after every app destructor, unlinks the node the reap is waiting on.
+ * Only in the thread's own context: the destructors of a thread deleted by
+ * force run in the idle task, where a value set would land on the wrong task. */
+static void thread_owner_release(void *p)
+{
+    thread_owner_t *o = p;
+    if (!o->deferred && o->reg.task == osal_task_current()) {
+        o->deferred = true;
+        if (pthread_setspecific(s_owner_key, o) == 0) return;
+    }
+    thread_owner_free(o);
+}
+
 /* The reap asked this thread to leave (threads_reap). Detached first, so the
  * exit frees ESP-IDF's pthread record whether or not anybody joins it. */
 static void thread_exit_point(void)
@@ -2097,6 +2127,14 @@ static void thread_exit_point(void)
     if (!__atomic_load_n(&s_owner_key_ok, __ATOMIC_ACQUIRE)) return;
     const thread_owner_t *o = pthread_getspecific(s_owner_key);
     if (!o || !__atomic_load_n(&o->reg.exit_req, __ATOMIC_ACQUIRE)) return;
+    /* pthread_detach takes ESP-IDF's thread-list lock and pthread_exit runs
+     * the key destructors before taking it: a delete landing anywhere in this
+     * path would skip the destructors (the node never unlinks) or die holding
+     * that lock, which hangs every pthread call. The reap waits for a thread
+     * flagged here instead. */
+    osal_critical_enter(&s_thr_mux);
+    ((thread_owner_t *)o)->reg.leaving = true;
+    osal_critical_exit(&s_thr_mux);
     (void)pthread_detach(pthread_self());
     pthread_exit(NULL);
 }
@@ -2280,7 +2318,7 @@ static void *owned_thread_entry(void *p)
      * miss the pool: it never runs the app's code instead. */
     if (pthread_setspecific(s_owner_key, o) != 0) {
         klog_e(TAG, "'%s': thread owner not recorded — thread not started", o->name);
-        thread_owner_release(o);
+        thread_owner_free(o);
         return NULL;
     }
     osal_critical_enter(&s_thr_mux);
@@ -2335,6 +2373,7 @@ int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
     strlcpy(o->name, name, sizeof(o->name));
     heap_owner_inherit(&o->heap);
     o->join = NULL;
+    o->deferred = false;
     bool joinable = !attr || attr->detachstate != PTHREAD_CREATE_DETACHED;
     join_rec_t *rec = joinable ? join_rec_new() : NULL;
     o->join = rec;
@@ -2344,7 +2383,7 @@ int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
 
     int rc = pthread_create(t, attr, owned_thread_entry, o);
     if (rc != 0) {
-        thread_owner_release(o);
+        thread_owner_free(o);
         if (rec) join_rec_free(rec);
         return rc;
     }
