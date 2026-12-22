@@ -6,6 +6,7 @@ the 1200-baud touch (2400 for a plain reboot) that the kernel's TinyUSB task
 answers even when the shell is blocked (kernel `usb_touch.c`). Every side effect
 goes through an injectable seam, so the flow is tested without pyserial or a board.
 """
+import re
 import sys
 import time
 from dataclasses import dataclass
@@ -17,6 +18,11 @@ TOUCH_RATE_DOWNLOAD = 1200
 TOUCH_RATE_REBOOT = 2400
 SHELL_WAIT_S = 3.0
 ENUM_WAIT_S = 20.0
+HANDSHAKE_TRIES = 5
+HANDSHAKE_TRY_S = 1.0
+REPLY_WAIT_S = 1.5
+REFUSAL = "cannot pass arguments"
+_PROMPT_TAIL = re.compile(r"\[[^\]\n]*\]\$ $")
 POLL_S = SP.REENUM_POLL_S
 
 _DOCS_HINT = ("See docs/user/flashing.md, \"If the board seems frozen\", for the "
@@ -48,13 +54,62 @@ class Seams:
         self.say = self.say or print
 
 
-def shell_command(device: str, command: str, seams: Seams) -> None:
-    """Type `command` at the board's shell, at a rate that is no touch trigger."""
+def _listen(ser, window: float, seams: Seams) -> str:
+    """Whatever the port returns for `window` seconds; a port that goes away ends it."""
+    deadline = seams.monotonic() + window
+    got = b""
+    while True:
+        try:
+            chunk = ser.read(256)
+        except OSError:
+            break
+        got += chunk or b""
+        if seams.monotonic() >= deadline:
+            break
+        if not chunk:
+            seams.sleep(0.05)
+    return got.decode("utf-8", "replace")
+
+
+def shell_command(device: str, command: str, seams: Seams) -> str:
+    """Type `command` at the board's shell, at a rate that is no touch trigger.
+
+    The usb_shell discards every byte it receives for about 2 s after it starts, while
+    the CDC port is already there: a carriage return is sent until the prompt comes back, so the
+    command is never typed into that window. Prints what was sent and what came back
+    and returns the shell's reply to the command."""
     ser = seams.serial_factory(device, SHELL_RATE)
+    transcript: list[tuple[str, str]] = []
+
+    def hear(text: str) -> None:
+        transcript.extend(("<", ln) for ln in text.splitlines() if ln.strip())
+
+    reply = ""
     try:
+        ready = False
+        for _ in range(HANDSHAKE_TRIES):
+            ser.write(b"\r")
+            transcript.append((">", "\\r"))
+            heard = _listen(ser, HANDSHAKE_TRY_S, seams)
+            hear(heard)
+            if _PROMPT_TAIL.search(heard):
+                ready = True
+                break
+        if not ready:
+            transcript.append(("!", "no prompt came back; sending the command anyway"))
         ser.write(command.encode() + b"\r")
+        transcript.append((">", command))
+        reply = _listen(ser, REPLY_WAIT_S, seams)
+        hear(reply)
     finally:
-        ser.close()
+        seams.say(f"  Shell transcript on {device} (> sent, < received):")
+        for mark, line in transcript:
+            seams.say(f"    {mark} {line}")
+        try:
+            ser.close()
+        except OSError:
+            pass
+    return reply
 
 
 def touch(device: str, rate: int, seams: Seams) -> None:
@@ -176,9 +231,15 @@ def recover(target: SP.PortRecord, download: bool, seams: Seams | None = None):
             return _gone_then_back(target, timeout, seams, back_timeout)
 
     seams.say(f"  Sending `{command}` to the shell on {device}…")
-    problem = _attempt(device, lambda: shell_command(device, command, seams), seams)
+    replies: list[str] = []
+    problem = _attempt(
+        device, lambda: replies.append(shell_command(device, command, seams)), seams)
     if problem:
         seams.say(f"  Shell command failed: {problem}")
+    elif replies and REFUSAL in replies[0]:
+        seams.say(f"  The shell refused to run `{command}` ({REFUSAL}, /tmp may be full): "
+                  f"the command did not run.")
+        problem = REFUSAL
     # The shell has SHELL_WAIT_S to make the CDC leave; the reboot that follows
     # gets the full enumeration budget, or a slow boot would be touched again.
     found = None if problem else await_result(SHELL_WAIT_S, ENUM_WAIT_S)

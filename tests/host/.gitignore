@@ -3,6 +3,12 @@
 !/*.*
 !/Makefile
 !/*/
+# The negation above un-ignores every name with an extension: put the build products back.
+*.o
+*.a
+*.so
+*.elf
+*.out
 test_re
 test_i2c_decode
 test_i2c_cli

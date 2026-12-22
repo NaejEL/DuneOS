@@ -420,9 +420,16 @@ def recover_rom_download(port: str, baud: int, reset: list[str]) -> int:
         return 127
     cmd = [esptool, "--port", port, "--baud", str(baud), *reset, "chip_id"]
     try:
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=60).returncode
-    except (OSError, subprocess.TimeoutExpired):
+        done = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        print(f"  Recovery attempt: {type(exc).__name__}: {exc}")
         return 1
+    if done.returncode != 0:
+        tail = ((done.stdout or "") + (done.stderr or "")).strip().splitlines()[-8:]
+        print(f"  Recovery attempt (esptool chip_id) exited {done.returncode}:")
+        for line in tail:
+            print(f"    {line}")
+    return done.returncode
 
 
 # esp_app_desc_t: magic word, then secure_version, reserv1[2], version[32],

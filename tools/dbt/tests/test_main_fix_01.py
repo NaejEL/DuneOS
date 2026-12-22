@@ -74,7 +74,6 @@ def flash_env(monkeypatch, tmp_path):
     monkeypatch.setattr(flashimg, "kernel_build_dir", lambda b: tmp_path / "build")
     monkeypatch.setattr(flashimg, "_create_image",
                         lambda staging, out, *a, **k: out.write_bytes(b"\0"))
-    monkeypatch.setattr(SP, "wait_for_port", lambda *a, **k: True)
     monkeypatch.setattr(SP, "_PORT_FILE", tmp_path / ".duneos_port")
     monkeypatch.delenv("DUNEOS_PORT", raising=False)
 
@@ -140,6 +139,28 @@ def test_a_failed_recovery_says_to_reset_by_hand_and_flash_again(flash_env):
     assert all("no-reset" in c for c in flash_env.esptool.calls)
 
 
+def test_a_missing_esptool_at_recovery_is_not_reported_as_a_loader_that_did_not_answer(flash_env):
+    flash_env.esptool.script = {"write_flash": 2}
+    flash_env.attach(_record(0x0009, "/dev/ttyACM9"))
+    flash_env.mp.setattr(esp_idf, "recover_rom_download", lambda *a: 127)
+    with pytest.raises(SystemExit) as exc:
+        flash_env.flash("/dev/ttyACM9")
+    message = str(exc.value)
+    assert "esptool was not found" in message and "did not answer" not in message
+    assert "by hand or power-cycle" in message
+
+
+def test_a_failed_recovery_shows_the_tail_of_esptools_output(monkeypatch, capsys):
+    out = "\n".join(f"line {i}" for i in range(20))
+    monkeypatch.setattr(esp_idf, "_find_esptool", lambda: "esptool")
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: subprocess.CompletedProcess(
+        cmd, 2, out, "A fatal error occurred: No serial data received."))
+    assert esp_idf.recover_rom_download("/dev/ttyACM9", 460800, ROM_FLAGS) == 2
+    shown = capsys.readouterr().out
+    assert "exited 2" in shown and "No serial data received" in shown
+    assert "line 19" in shown and "line 0" not in shown
+
+
 def test_a_failed_write_off_a_rom_port_gets_no_recovery_attempt(flash_env):
     flash_env.esptool.script = {"write_flash": 2}
     flash_env.attach(_record(0x1001, "/dev/ttyACM9"))
@@ -192,12 +213,26 @@ def test_poll_stop_script_kills_inside_a_timed_window_then_the_untimed_wait(tmp_
 
 # --- D4: board-script patterns ----------------------------------------------
 
+# `run ledbench ring` as the T-Embed printed it on 2026-12-21 (SD card, ledbench from the branch).
 LEDRING_1221 = """\
-ledring geometry n=16 head=0
+ledring geometry size=8 offset=0 dir=cw
 ledring observers n=4 write=EBADF
-ledring head=0 lit=1 expect=1 ok
-ledring back head=0 expect=1 ok
+ledring head=3 lit=4 expect=3 ok
+ledring back head=0 expect=0 ok
 ledring dark=1
+ledring release held=1 ms=1619 max=1700 ok
+ledring idle frames_delta=0
+ledring rate frames=52
+ledring preempt ok second=EBUSY
+ledring cap est_ma=198 max_ma=200
+ledring leak events=200 delta=0 ok
+ledring mode=comet frames=5 render_us=132 sum=722744769 host=722744769 maxdiff=0 lit=8 ok
+ledring mode=wheel frames=5 render_us=109 sum=842894196 host=842894196 maxdiff=0 lit=8 ok
+ledring mode=gauge frames=4 render_us=117 sum=2484872743 host=2484872743 maxdiff=0 lit=6 ok
+ledring mode=rainbow frames=4 render_us=97 sum=1858294665 host=1858294665 maxdiff=0 lit=8 ok
+ledring mode=ambient frames=5 render_us=139 sum=1042301106 host=1042301106 maxdiff=0 lit=8 ok
+ledring screenoff dark=1 dark_ms=2111 max=2320 frames_delta=0
+ledring wake inject=0 lights_nothing=1
 """
 
 
@@ -205,24 +240,34 @@ def _judge(step, output):
     return shell._Runner._judge(step, SimpleNamespace(outcome="done", status=0, output=output))
 
 
-def test_the_ledring_step_accepts_the_ebadf_line(tmp_path):
-    steps, _ = _script(tmp_path, "tests/board/ledring.yaml")
-    step = next(s for s in steps if s["kind"] == "run" and s["command"] == "run ledbench ring")
-    assert _judge(dict(step, expect=[]), LEDRING_1221) is None
+def _ring_step(tmp_path, script="tests/board/ledring.yaml"):
+    steps, _ = _script(tmp_path, script)
+    return next(s for s in steps if s["kind"] == "run" and s["command"] == "run ledbench ring")
 
 
-def test_the_ledring_step_still_fails_on_a_verdict_word(tmp_path):
-    steps, _ = _script(tmp_path, "tests/board/ledring.yaml")
-    step = next(s for s in steps if s["kind"] == "run" and s["command"] == "run ledbench ring")
-    why = _judge(dict(step, expect=[]), LEDRING_1221 + "ledring head=1 lit=1 expect=3 BAD\n")
+def test_the_ledring_step_accepts_the_real_1221_output_with_every_expect(tmp_path):
+    step = _ring_step(tmp_path)
+    assert len(step["expect"]) == 18 and step["expect_not"]
+    assert _judge(step, LEDRING_1221) is None
+
+
+def test_the_ledring_step_fails_on_a_verdict_word_added_to_the_real_output(tmp_path):
+    why = _judge(_ring_step(tmp_path), LEDRING_1221 + "ledring head=1 lit=1 expect=3 BAD\n")
     assert why is not None and "BAD" in why
 
 
-def test_the_absent_script_accepts_ebadf_and_refuses_the_verdict_word(tmp_path):
-    steps, _ = _script(tmp_path, "tests/board/ledring-absent.yaml")
-    step = dict(next(s for s in steps if s["kind"] == "run"), expect=[])
-    assert _judge(step, "ledring absent\nledring observers write=EBADF\n") is None
+def test_the_ledring_step_fails_when_a_real_line_is_missing(tmp_path):
+    lines = [ln for ln in LEDRING_1221.splitlines() if "observers" not in ln]
+    why = _judge(_ring_step(tmp_path), "\n".join(lines) + "\n")
+    assert why is not None and "observers" in why
+
+
+def test_the_absent_step_accepts_what_ledbench_prints_and_refuses_the_verdict_word(tmp_path):
+    # No CardPuter transcript of this step exists; the line is the one ledbench.c prints.
+    step = _ring_step(tmp_path, "tests/board/ledring-absent.yaml")
+    assert _judge(step, "ledring absent\n") is None
     assert _judge(step, "ledring absent\nBAD\n") is not None
+    assert _judge(step, LEDRING_1221) is not None
 
 
 def _walk(steps):
@@ -251,6 +296,11 @@ def test_no_tracked_file_is_one_the_repository_ignores():
     assert _git("ls-files", "-ci", "--exclude-standard").split() == []
 
 
+def test_no_build_product_is_tracked_anywhere():
+    tracked = _git("ls-files").splitlines()
+    assert [p for p in tracked if p.endswith((".o", ".a", ".so", ".elf"))] == []
+
+
 def test_no_run_log_is_tracked():
     tracked = _git("ls-files").splitlines()
     assert [p for p in tracked if re.search(r"(^|/)\.harness/runs/", p)] == []
@@ -267,6 +317,9 @@ def test_no_extensionless_file_is_tracked_under_tests_host():
     ("tests/host/test_es8311_seq", True),
     ("tests/host/test_newname", True),
     ("tests/host/test_newname.c", False),
+    ("tests/host/test_newname.h", False),
+    ("tests/host/lfs_core.o", True),
+    ("tests/host/lfs_util.o", True),
     ("tests/host/Makefile", False),
 ])
 def test_the_ignore_rules_cover_any_depth_and_new_test_binaries(path, ignored):

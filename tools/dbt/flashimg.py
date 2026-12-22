@@ -789,10 +789,16 @@ def _rom_write_failed(plugin, port: str, baud: int, rc: int, resolved) -> str:
     head = (f"ERROR: writing the sysbin to {port} failed (exit {rc}); the "
             f"board was in ROM download mode.")
     recover = getattr(plugin, "recover_rom_download", None)
-    if recover is not None and recover(port, baud, resolved.reset_args()) == 0:
+    got = recover(port, baud, resolved.reset_args()) if recover is not None else None
+    if got == 0:
         return (f"{head}\n  The loader still answered and reset the board out of "
                 f"download mode; the sysbin may be incomplete: flash it again.")
-    return (f"{head}\n  The loader did not answer a read-only attempt either. Reset the "
+    if got == 127:
+        answer = ("esptool was not found, so no read-only attempt was made (install it "
+                  "or set DUNEOS_ESPTOOL).")
+    else:
+        answer = "The loader did not answer a read-only attempt either."
+    return (f"{head}\n  {answer} Reset the "
             f"board by hand or power-cycle it.\n  The sysbin may be incomplete and must "
             f"be flashed again once the board is back.\n  Do not retry with a default "
             f"(DTR/RTS) reset on this port: it is refused (Errno 71) and does not "

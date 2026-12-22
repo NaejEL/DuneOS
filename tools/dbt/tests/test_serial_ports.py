@@ -144,7 +144,7 @@ def _ports(monkeypatch, tmp_path, records, file_port=None):
     monkeypatch.delenv("DUNEOS_PORT", raising=False)
 
 
-def _system_flash(monkeypatch, tmp_path, rec, ready=lambda device: True):
+def _system_flash(monkeypatch, tmp_path, rec):
     for mod in (flashimg, system, cli, constants):
         monkeypatch.setattr(mod, "DUNEOS_ROOT", tmp_path)
     board_dir = tmp_path / "boards" / "m5stack-cardputer"
@@ -166,7 +166,6 @@ def _system_flash(monkeypatch, tmp_path, rec, ready=lambda device: True):
 
     monkeypatch.setattr(flashimg, "_create_image", image)
     monkeypatch.setattr(ESP_IDF.subprocess, "run", rec)
-    monkeypatch.setattr(SP, "wait_for_port", ready)
     cli.main(["system", "flash", "--no-build", "--profile", "cardputer-recovery"])
 
 
@@ -334,42 +333,6 @@ def test_detection_with_one_jtag_picks_it():
     assert (res.device, res.cls) == ("/dev/ttyACM1", "usb-serial-jtag")
 
 
-def test_wait_for_port_returns_once_the_path_reappears():
-    clock = [0.0]
-
-    def sleep(s):
-        clock[0] += s
-
-    assert SP.wait_for_port("/dev/ttyACM1", can_open=lambda d: clock[0] >= 0.5,
-                            sleep=sleep, monotonic=lambda: clock[0])
-    assert clock[0] == pytest.approx(0.5)
-
-
-def test_wait_for_port_gives_up_at_the_bound():
-    clock = [0.0]
-
-    def sleep(s):
-        clock[0] += s
-
-    assert not SP.wait_for_port("/dev/ttyACM1", can_open=lambda d: False,
-                                sleep=sleep, monotonic=lambda: clock[0])
-    assert 5.0 <= clock[0] < 5.2
-
-
-def test_system_flash_on_a_rom_port_waits_for_nothing_before_the_write(monkeypatch, tmp_path):
-    _ports(monkeypatch, tmp_path, [("/dev/ttyACM1", *ROM)], file_port="/dev/ttyACM1")
-    rec = _Recorder()
-    waited = []
-
-    def ready(device):
-        waited.append(device)
-        return True
-
-    _system_flash(monkeypatch, tmp_path, rec, ready)
-    assert waited == []
-    assert len(rec.esptool()) == 1 and "write_flash" in rec.esptool()[0]
-
-
 class _Bench:
     """Scripted USB bus: the port listing, the serial writes and the clock.
 
@@ -404,8 +367,17 @@ class _Bench:
             def __init__(self):
                 self._dtr = []
 
+            _heard = b""
+
+            def read(self, size):
+                heard, self._heard = self._heard, b""
+                return heard
+
             def write(self, data):
                 bench.calls.append(("write", device, rate, data))
+                if data == b"\r":
+                    self._heard = b"[/]$ "
+                    return
                 if bench.on_write:
                     bench.records = bench.on_write()
 
@@ -447,7 +419,8 @@ def test_sole_cdc_shell_answers_flashes_the_rom_device_with_no_touch(
     bench = _Bench(monkeypatch, tmp_path, [(ACM0, *CDC)], file_port=ACM0,
                    on_write=_rom_appears)
     rec = _run(command, monkeypatch, tmp_path, _Recorder())
-    assert bench.calls == [("write", ACM0, 115200, b"reboot download\r")]
+    assert bench.calls == [("write", ACM0, 115200, b"\r"),
+                           ("write", ACM0, 115200, b"reboot download\r")]
     cmds = rec.esptool() if command == "system" else rec.cmds
     assert cmds and all(c[c.index("--port") + 1] == ACM1 for c in cmds)
     write = next(c for c in cmds if "write_flash" in c)
@@ -463,7 +436,8 @@ def test_sole_cdc_silent_shell_is_touched_at_1200_then_the_rom_is_flashed(
     bench = _Bench(monkeypatch, tmp_path, [(ACM0, *CDC)], file_port=ACM0,
                    on_touch=_rom_appears)
     rec = _run(command, monkeypatch, tmp_path, _Recorder())
-    assert bench.calls == [("write", ACM0, 115200, b"reboot download\r"),
+    assert bench.calls == [("write", ACM0, 115200, b"\r"),
+                           ("write", ACM0, 115200, b"reboot download\r"),
                            ("touch", ACM0, 1200)]
     assert bench.now >= BR.SHELL_WAIT_S
     cmds = rec.esptool() if command == "system" else rec.cmds
@@ -482,7 +456,7 @@ def test_sole_cdc_that_never_resets_stops_before_any_esptool(
     assert "reboot download" in msg and "1200" in msg
     assert "docs/user/flashing.md" in msg
     assert "G0" not in msg and "knob" not in msg
-    assert [c[0] for c in bench.calls] == ["write", "touch"]
+    assert [c[0] for c in bench.calls] == ["write", "write", "touch"]
     assert rec.cmds == []
 
 
@@ -508,7 +482,8 @@ def test_configured_cdc_beside_a_jtag_board_recovers_the_named_board(
     bench = _Bench(monkeypatch, tmp_path, CDC_JTAG, file_port=ACM0,
                    on_write=lambda: [(ACM1, *ROM), ("/dev/ttyACM2", *JTAG)])
     rec = _run("kernel", monkeypatch, tmp_path, _Recorder())
-    assert bench.calls == [("write", ACM0, 115200, b"reboot download\r")]
+    assert bench.calls == [("write", ACM0, 115200, b"\r"),
+                           ("write", ACM0, 115200, b"reboot download\r")]
     (cmd,) = rec.cmds
     assert cmd[cmd.index("--port") + 1] == ACM1
 
