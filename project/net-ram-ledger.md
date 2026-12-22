@@ -432,5 +432,5 @@ Only the M5 Core's `ram_budget.yaml` has a `reclaim:` section (one entry per lev
 | m5stack-cardputer | dcache | 15924 | measured | adopted | `dcache_kb: 16`: free 139180 -> 155104 B over lever A' alone, launcher load 42167 us (AC13 gate 48408 us: pass) |
 | lilygo-t-embed-cc1101 | iram_to_flash | 6400 | static (map) | adopted | `.dram0.dummy` 55040 -> 48640 B (`.iram0.text` -6324 B); board run AC11: free 241955 -> 248775 B |
 | lilygo-t-embed-cc1101 | dcache | 0 | static | rejected | out of scope: its data cache also serves PSRAM (ADR 057) |
-| m5stack-core | iram_to_flash | 5496 | static (measured) | adopted | `_iram_end` 0x4008f11c -> 0x4008dba4: the IRAM-only exec pool grows by that much, not the heap; the WiFi blob's own 11453 B IRAM stays rejected |
+| m5stack-core | iram_to_flash | 5496 | static (measured) | adopted | `_iram_end` 0x4008f11c -> 0x4008dba4: the IRAM-only exec pool grows by 5488 B (68832 -> 74320 B on the board), not the heap; the WiFi blob's own 11453 B IRAM stays rejected |
 | m5stack-core | dcache | 0 | static | rejected | the plain ESP32 has no data cache size option |
