@@ -1365,7 +1365,7 @@
 {"lang": "markdown", "lines": 441, "path": "specs/SPEC-script-04.md", "sha256": "ce642d2a72071023d9b82d39d38c894c5042c31e114f8a245dc0e97e482b745e", "size": 50422}
 {"lang": "markdown", "lines": 74, "path": "specs/SPEC-sd-01-shared-spi-cs.md", "sha256": "928121000ac9e9ae5dd6d62927993ffce905eaf3f8602c86a337d662e49083f2", "size": 11319}
 {"lang": "markdown", "lines": 76, "path": "specs/SPEC-sd-busy-01-quiet-sd-while-host-owns.md", "sha256": "4e0dfec44564b7b5ab07a992d981b740108349d651ce06c3a84c040f0d64f47e", "size": 5658}
-{"lang": "markdown", "lines": 207, "path": "specs/SPEC-sd-esp32-01.md", "sha256": "134168fa141d6dca93933064e2fdaf5bab41873a34fe74e432d18e0ec02d5518", "size": 31368}
+{"lang": "markdown", "lines": 215, "path": "specs/SPEC-sd-esp32-01.md", "sha256": "b2a9946b5629eb94bec1487d2e88a458fd2b19c23644336eea763049d2fbfdb4", "size": 31745}
 {"lang": "markdown", "lines": 37, "path": "specs/SPEC-sdk-slim-01.md", "sha256": "57921a385d9b31c7d1e0e5e6b9e930992226978121f479d6494432cb6abc5852", "size": 2499}
 {"lang": "markdown", "lines": 167, "path": "specs/SPEC-sdk-slim-02.md", "sha256": "3e881366c3fa1da3cae2d7ef9ba29413da4996eda68a53258914f0938f8150c0", "size": 18105}
 {"lang": "markdown", "lines": 211, "path": "specs/SPEC-sdtool-01-sd-shell-command.md", "sha256": "430c108c8f0d289fa713daf1cdaaf69b928f50de0772c49587c020cbf3044199", "size": 24184}

@@ -1,6 +1,6 @@
 # SPEC — SD-ESP32-01: writes to the SD card on the M5Stack Core are lost without an error
 
-Status: APPROVED (orchestrator, 2026-12-22: every default kept, none is structural)
+Status: DELIVERED
 Blocking questions: none
 Files scope: apps/system/shell_core/**, apps/system/bin/cp/**, apps/system/bin/touch/**, apps/system/bin/sd/**, kernel/duneos_kernel/src/vfs.c, kernel/duneos_kernel/src/vfs/vfs_fat.c, kernel/duneos_kernel/src/vfs/vfs_fat_map.c, kernel/duneos_kernel/src/vfs/vfs_fat_map.h, kernel/duneos_kernel/src/drivers/storage/drv_sdctl.c, kernel/duneos_kernel/include/duneos/sd_ioctl.h, tests/host/**, tests/board/sd-write-01.yaml, profiles/m5stack-core-default/profile.yaml, specs/SPEC-sd-esp32-01.md, specs/sd-esp32-01-*, specs/sd-write-01-*, project/legacy-audit.md, profiles/m5stack-core-led/profile.yaml, docs/dev/sd-card-admin.md, docs/user/sd-card.md, ROADMAP.md
 Delivered when: the verifier approves, and `tests/board/sd-write-01.yaml` has passed on the M5Stack Core (`--port /dev/ttyUSB0`), on the T-Embed (usb 3-4) and on the Guition JC4880P443C, with the three logs kept under `specs/` (or another tracked path the spec's Findings section names), and the Findings section names the root cause class (AC1). The owner forbids merging untested work into `main`, so the board runs are required before merge. No waiver.
@@ -205,3 +205,11 @@ Notes: `mkdir` and `rm` exit 0 after printing an error (`apps/system/bin/mkdir/m
 ### Script status (2026-12-22 round)
 
 `tests/board/sd-write-01.yaml` now runs `stop logd` before `sd eject` (status 0, `failed` refused; "not found" passes where logd does not run). logd is not restarted by the script: the reboot step that follows brings it back the way the profile starts it (`restart: always`), and the eject/remount proof stays on every board. The earlier `open: 1` BLOCKED finding on the T-Embed is answered by this; the board run is the orchestrator's.
+
+## Board runs (orchestrator, 2026-12-22, on c5b8231c)
+
+Each board flashed from the branch (kernel + default profile sysbin), then `tests/board/sd-write-01.yaml` and `tests/board/smoke.yaml`:
+- M5Stack Core (CP2104, new 59.6 GiB card): sd-write-01 21/21, smoke 8/8.
+- T-Embed (usb 3-4): sd-write-01 21/21 (logd released within the 2 s wait), smoke 8/8.
+- Guition: sd-write-01 21/21, smoke 8/8.
+Logs: `_tmp/br/sd01-*.log` on the bench machine.
