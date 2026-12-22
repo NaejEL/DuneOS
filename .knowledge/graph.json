@@ -1337,11 +1337,6 @@
   },
   {
    "count": 1,
-   "dst": "UI_CAROUSEL_DIRTY_MAX",
-   "src": "apps/user/launcher/launcher.c"
-  },
-  {
-   "count": 1,
    "dst": "ui_wallpaper_cache_bytes",
    "src": "apps/user/launcher/launcher.c"
   },
@@ -6367,6 +6362,11 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_THREAD_EXIT_WAIT_MS",
+   "src": "kernel/duneos_kernel/include/duneos/supervisor_policy.h"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_THREAD_REAP_WAIT_MS",
    "src": "kernel/duneos_kernel/include/duneos/supervisor_policy.h"
   },
@@ -6416,6 +6416,11 @@
    "src": "kernel/duneos_kernel/include/duneos/termios.h"
   },
   {
+   "count": 1,
+   "dst": "duneos_thread_reg_count",
+   "src": "kernel/duneos_kernel/include/duneos/thread_reg.h"
+  },
+  {
    "count": 2,
    "dst": "duneos_thread_reg_node",
    "src": "kernel/duneos_kernel/include/duneos/thread_reg.h"
@@ -6423,6 +6428,11 @@
   {
    "count": 1,
    "dst": "duneos_thread_reg_remove",
+   "src": "kernel/duneos_kernel/include/duneos/thread_reg.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_thread_reg_request_exit",
    "src": "kernel/duneos_kernel/include/duneos/thread_reg.h"
   },
   {
@@ -9582,6 +9592,11 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_THREAD_EXIT_WAIT_MS",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_THREAD_REAP_WAIT_MS",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -10002,7 +10017,17 @@
   },
   {
    "count": 1,
+   "dst": "duneos_thread_reg_count",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
    "dst": "duneos_thread_reg_remove",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_thread_reg_request_exit",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -13457,11 +13482,6 @@
   },
   {
    "count": 2,
-   "dst": "UI_CAROUSEL_DIRTY_MAX",
-   "src": "sdk/ui/include/duneos/ui_carousel.h"
-  },
-  {
-   "count": 2,
    "dst": "duneos_image_blit_dr_over",
    "src": "sdk/ui/include/duneos/ui_carousel.h"
   },
@@ -13469,11 +13489,6 @@
    "count": 1,
    "dst": "duneos_input_has_keyboard",
    "src": "sdk/ui/include/duneos/ui_text_entry.h"
-  },
-  {
-   "count": 1,
-   "dst": "UI_WALLPAPER_NAME_MAX",
-   "src": "sdk/ui/include/duneos/ui_wallpaper.h"
   },
   {
    "count": 2,
@@ -13497,18 +13512,8 @@
   },
   {
    "count": 1,
-   "dst": "UI_CAROUSEL_DIRTY_MAX",
-   "src": "sdk/ui/ui_carousel.c"
-  },
-  {
-   "count": 1,
    "dst": "duneos_image_blit_dr_over",
    "src": "sdk/ui/ui_carousel.c"
-  },
-  {
-   "count": 3,
-   "dst": "UI_WALLPAPER_NAME_MAX",
-   "src": "sdk/ui/ui_wallpaper.c"
   },
   {
    "count": 1,
@@ -24261,13 +24266,38 @@
    "src": "tests/host/test_termios.c"
   },
   {
-   "count": 3,
+   "count": 4,
+   "dst": "duneos_thread_reg_count",
+   "src": "tests/host/test_thread_reg.c"
+  },
+  {
+   "count": 6,
    "dst": "duneos_thread_reg_remove",
+   "src": "tests/host/test_thread_reg.c"
+  },
+  {
+   "count": 3,
+   "dst": "duneos_thread_reg_request_exit",
+   "src": "tests/host/test_thread_reg.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_node_added_again_starts_without_an_exit_request",
    "src": "tests/host/test_thread_reg.c"
   },
   {
    "count": 2,
    "dst": "test_a_reaping_thread_stays_pending_until_it_removes_itself",
+   "src": "tests/host/test_thread_reg.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_count_drops_as_threads_leave_by_themselves",
+   "src": "tests/host/test_thread_reg.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_exit_request_marks_only_the_exiting_instance",
    "src": "tests/host/test_thread_reg.c"
   },
   {
@@ -24454,11 +24484,6 @@
    "count": 1,
    "dst": "ui_wallpaper_cache_bytes",
    "src": "tests/host/test_ui_cache_cfg.c"
-  },
-  {
-   "count": 4,
-   "dst": "UI_CAROUSEL_DIRTY_MAX",
-   "src": "tests/host/test_ui_carousel_dirty.c"
   },
   {
    "count": 1,
@@ -26238,16 +26263,6 @@
   {
    "count": 2,
    "dst": "DEFAULT_DISPLAY_FREQ_HZ",
-   "src": "tools/dbt/board_facts.py"
-  },
-  {
-   "count": 2,
-   "dst": "WIFI_HOSTED_DATA_PINS",
-   "src": "tools/dbt/board_facts.py"
-  },
-  {
-   "count": 1,
-   "dst": "WIFI_HOSTED_FREQS_KHZ",
    "src": "tools/dbt/board_facts.py"
   },
   {
@@ -41652,16 +41667,6 @@
   },
   {
    "count": 1,
-   "dst": "WIFI_HOSTED_DATA_PINS",
-   "src": "tools/duneos-bspgen.py"
-  },
-  {
-   "count": 2,
-   "dst": "WIFI_HOSTED_FREQS_KHZ",
-   "src": "tools/duneos-bspgen.py"
-  },
-  {
-   "count": 1,
    "dst": "WIFI_HOSTED_RESERVED_PINS",
    "src": "tools/duneos-bspgen.py"
   },
@@ -44169,6 +44174,7 @@
    "DUNEOS_STDOUT_RELAY_CAP",
    "DUNEOS_STOP_DEFER_MAX_MS",
    "DUNEOS_TERMIOS_NSPEEDS",
+   "DUNEOS_THREAD_EXIT_WAIT_MS",
    "DUNEOS_THREAD_REAP_WAIT_MS",
    "DUNEOS_USB_BOOT_MAGIC",
    "DUNEOS_USB_BOOT_MAGIC_MASK",
@@ -44366,13 +44372,9 @@
    "TXTEST_OUT_OF_BAND_HZ",
    "UART_DRAIN_TIMEOUT_MS",
    "UI_ACTION_MENU_CANCEL",
-   "UI_CAROUSEL_DIRTY_MAX",
-   "UI_WALLPAPER_NAME_MAX",
    "WATCHDOG_POLICY_ALLOWED",
    "WATCHDOG_POLICY_PREFIXES",
    "WIFI_AP_MIN_FREE_INTERNAL",
-   "WIFI_HOSTED_DATA_PINS",
-   "WIFI_HOSTED_FREQS_KHZ",
    "WIFI_HOSTED_RESERVED_PINS",
    "WIFI_INIT_CONFIG_DEFAULT",
    "WIFI_INIT_MIN_FREE_INTERNAL_DEFAULT",
@@ -45297,6 +45299,7 @@
    "test_a_new_lease_whose_router_is_the_administrators_gateway_forgets_the_old_router",
    "test_a_new_wallpaper_is_decoded_once_and_none_clears_it",
    "test_a_newline_follows_the_files_line_ending",
+   "test_a_node_added_again_starts_without_an_exit_request",
    "test_a_non_boolean_active_low_is_refused",
    "test_a_non_boolean_launchable_is_rejected",
    "test_a_non_elf32_input_is_an_error_not_a_pass",
@@ -46144,6 +46147,7 @@
    "test_core_verdict_treats_an_unreadable_manifest_as_launchable",
    "test_corners_and_centre_for_every_rotation",
    "test_corpus_images_are_rejected",
+   "test_count_drops_as_threads_leave_by_themselves",
    "test_count_is_the_reported_one_not_the_buffer_size",
    "test_counts_below_the_step_emit_nothing",
    "test_counts_per_step_zero_behaves_as_one",
@@ -46501,6 +46505,7 @@
    "test_exit_3_is_not_rendered_as_a_failure",
    "test_exit_code_is_per_task",
    "test_exit_codes_are_all_distinct",
+   "test_exit_request_marks_only_the_exiting_instance",
    "test_expired_section_fires_once_and_names_itself",
    "test_explicit_cdc_port_alone_is_returned_as_the_board_to_recover",
    "test_explicit_cdc_port_with_another_rom_device_is_refused",
