@@ -63,7 +63,7 @@ Every `CONFIG_*` of `sdkconfig.defaults` plus `sdkconfig.board` was compared to 
 - RAM budget: `dbt system size` reports the RAM budget rows as "not measured"; the +3.2% image growth (+33-35 KB flash) says nothing about internal RAM, which is the tight resource (RAM-02, MEM-01 lessons). A board run reading `_heap_start` / largest free block is the check that matters.
 - QEMU smoke run (`--qemu` gate) not executed; the esp32s3-qemu image only built.
 - esp32p4 target not built (no esp32p4 board build was requested).
-- dbt docs and messages still say "v6.0.x" (`setup.py:455-469`, `tui.py:457,1487`, `toolchain/esp_idf.py:32`, CLAUDE.md, ADRs); a real bump needs a docs sweep.
+- dbt docs and messages still say "v6.0.x" (`toolchain/_esp_idf_env.py:22,50,55,231,241`, `toolchain/esp_idf.py:36,40`, CLAUDE.md, ADRs); a real bump needs a docs sweep.
 
 ## Effort estimate
 
