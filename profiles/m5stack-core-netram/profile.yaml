@@ -18,6 +18,7 @@ apps_flash:
   - ls
   - cat
   - rm
+  - tail
   - free
   - klog
   - ps
