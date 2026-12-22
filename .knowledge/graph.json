@@ -917,11 +917,6 @@
   },
   {
    "count": 1,
-   "dst": "BALA_LED_IDLE_DIM_Q16",
-   "src": "apps/user/bala/bala_led.c"
-  },
-  {
-   "count": 1,
    "dst": "BALA_LED_LEAN_FULL_DEG",
    "src": "apps/user/bala/bala_led.c"
   },
@@ -929,11 +924,6 @@
    "count": 1,
    "dst": "bala_led_gauge_palette",
    "src": "apps/user/bala/bala_led.c"
-  },
-  {
-   "count": 1,
-   "dst": "BALA_LED_IDLE_DIM_Q16",
-   "src": "apps/user/bala/bala_led.h"
   },
   {
    "count": 1,
@@ -6576,38 +6566,8 @@
    "src": "kernel/duneos_kernel/src/drivers/backlight/backlight.h"
   },
   {
-   "count": 7,
-   "dst": "BACKLIGHT_PERCENT_MAX",
-   "src": "kernel/duneos_kernel/src/drivers/backlight/backlight_level.c"
-  },
-  {
-   "count": 5,
-   "dst": "BACKLIGHT_PULSE_STEPS",
-   "src": "kernel/duneos_kernel/src/drivers/backlight/backlight_level.c"
-  },
-  {
-   "count": 1,
-   "dst": "BACKLIGHT_PERCENT_MAX",
-   "src": "kernel/duneos_kernel/src/drivers/backlight/backlight_level.h"
-  },
-  {
-   "count": 4,
-   "dst": "BACKLIGHT_PULSE_STEPS",
-   "src": "kernel/duneos_kernel/src/drivers/backlight/backlight_level.h"
-  },
-  {
    "count": 3,
    "dst": "BACKLIGHT_DRIVER_PRIO",
-   "src": "kernel/duneos_kernel/src/drivers/backlight/drv_backlight.c"
-  },
-  {
-   "count": 3,
-   "dst": "BACKLIGHT_PERCENT_MAX",
-   "src": "kernel/duneos_kernel/src/drivers/backlight/drv_backlight.c"
-  },
-  {
-   "count": 2,
-   "dst": "BACKLIGHT_PULSE_STEPS",
    "src": "kernel/duneos_kernel/src/drivers/backlight/drv_backlight.c"
   },
   {
@@ -15554,11 +15514,6 @@
    "count": 1,
    "dst": "duneos_hal_pwm_set_duty",
    "src": "tests/host/test_backlight_dsi_order.c"
-  },
-  {
-   "count": 7,
-   "dst": "BACKLIGHT_PULSE_STEPS",
-   "src": "tests/host/test_backlight_level.c"
   },
   {
    "count": 1,
@@ -31337,6 +31292,21 @@
   },
   {
    "count": 1,
+   "dst": "test_a_script_runs_only_bins_its_boards_carry_in_flash",
+   "src": "tools/dbt/tests/test_linux01_board_scripts.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_every_script_a_header_cites_exists",
+   "src": "tools/dbt/tests/test_linux01_board_scripts.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_sh_writes_a_diagnostic_line_in_one_write",
+   "src": "tools/dbt/tests/test_linux01_board_scripts.py"
+  },
+  {
+   "count": 1,
    "dst": "__wrap_esp_vfs_lwip_sockets_register",
    "src": "tools/dbt/tests/test_lwip_confinement.py"
   },
@@ -41932,6 +41902,8 @@
    "tests/board/ledring.yaml",
    "tests/board/ledstrip.yaml",
    "tests/board/linux-01-shell-grep.yaml",
+   "tests/board/linux-01-shell-resident.yaml",
+   "tests/board/linux-01-shell-sh.yaml",
    "tests/board/linux-01-shell.yaml",
    "tests/board/m5core-01.yaml",
    "tests/board/net-core-01-kill-loop.yaml",
@@ -42505,6 +42477,7 @@
    "tools/dbt/tests/test_ledstrip_driver_source.py",
    "tools/dbt/tests/test_lfs_fixture.py",
    "tools/dbt/tests/test_libc_layout.py",
+   "tools/dbt/tests/test_linux01_board_scripts.py",
    "tools/dbt/tests/test_lwip_confinement.py",
    "tools/dbt/tests/test_lwip_options.py",
    "tools/dbt/tests/test_m5core_board.py",
@@ -42683,12 +42656,9 @@
    "AUDIO_SPEAKER_CODEC_PINS",
    "BACKEND_ESP_HOSTED_OTA",
    "BACKLIGHT_DRIVER_PRIO",
-   "BACKLIGHT_PERCENT_MAX",
-   "BACKLIGHT_PULSE_STEPS",
    "BACKLIGHT_PWM_FREQ_MAX_HZ",
    "BACKLIGHT_PWM_FREQ_MIN_HZ",
    "BALA_LED_FX_STATE_WORDS",
-   "BALA_LED_IDLE_DIM_Q16",
    "BALA_LED_LEAN_FULL_DEG",
    "BALA_LED_REMOTE_LOST_MS",
    "BALA_REMOTE_ACTIONS_JSON",
@@ -44063,6 +44033,7 @@
    "test_a_scan_the_companion_always_refuses_ends_after_three_attempts",
    "test_a_screen_change_is_the_widget_and_both_bars",
    "test_a_screen_wide_wallpaper_streams_in_pieces",
+   "test_a_script_runs_only_bins_its_boards_carry_in_flash",
    "test_a_second_bring_up_caller_is_caught",
    "test_a_second_caller_of_a_socket_call_is_caught",
    "test_a_second_companion_on_the_same_link_is_refused",
@@ -45094,6 +45065,7 @@
    "test_every_row_sits_180_degrees_round_the_hue_circle_from_its_accent",
    "test_every_scenario_address_is_a_real_command",
    "test_every_screen_under_480_px_keeps_the_sizes_it_always_had",
+   "test_every_script_a_header_cites_exists",
    "test_every_sd_profile_lists_sd",
    "test_every_sha256sums_line_matches_the_file_it_names",
    "test_every_shell_command_under_apps_system_bin_is_in_the_flash_image",
@@ -46368,6 +46340,7 @@
    "test_sh_on_the_sd_card_still_makes_the_scenario",
    "test_sh_ships_only_where_the_board_has_psram",
    "test_sh_stderr_is_its_own_stream",
+   "test_sh_writes_a_diagnostic_line_in_one_write",
    "test_share_macros_are_defined_without_an_ifdef_guard",
    "test_shared_macros_identical",
    "test_shared_macros_intersection_is_not_empty",

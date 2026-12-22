@@ -1432,6 +1432,8 @@
 {"lang": "yaml", "lines": 64, "path": "tests/board/ledring.yaml", "sha256": "7aad3b60c2493670271a7a60200519b5dec6cbdd1ba9f78841402c51276f3c4c", "size": 3665}
 {"lang": "yaml", "lines": 210, "path": "tests/board/ledstrip.yaml", "sha256": "02f1837832c6e5c714e7605f4719854c68d1118ce7e094dadc387bcfc50537ec", "size": 5627}
 {"lang": "yaml", "lines": 18, "path": "tests/board/linux-01-shell-grep.yaml", "sha256": "d96b4986af79f61168ba4a9a9288e363cf56daa4444dd1de81b3ca2f6e3476fd", "size": 772}
+{"lang": "yaml", "lines": 28, "path": "tests/board/linux-01-shell-resident.yaml", "sha256": "8b498447539293555643ef69672594aeec34584bfe4d2a2e99594c9c30455b60", "size": 1077}
+{"lang": "yaml", "lines": 34, "path": "tests/board/linux-01-shell-sh.yaml", "sha256": "fb0f383324385b250e3d44242252e19d7cf0e87736f5734058727a81a30a200b", "size": 1196}
 {"lang": "yaml", "lines": 78, "path": "tests/board/linux-01-shell.yaml", "sha256": "697ac5b762e4a7c05d8c8dd62fde9f4c7cc3f2b69eef4f87ce9130d06a015a3e", "size": 2576}
 {"lang": "yaml", "lines": 108, "path": "tests/board/m5core-01.yaml", "sha256": "97c28e031eef9b494297a14b441c97a71812bec4dc28548e4ab4d523602af705", "size": 2990}
 {"lang": "yaml", "lines": 110, "path": "tests/board/net-core-01-kill-loop.yaml", "sha256": "251ac8f4d60db7a94d1ea480c559e6291bd15da6e21c577f9631d51c1ef929f0", "size": 3229}
@@ -2005,6 +2007,7 @@
 {"lang": "python", "lines": 80, "path": "tools/dbt/tests/test_ledstrip_driver_source.py", "sha256": "211c23bc0d3598d862a71ff223c71fb20288b56edaefa82bfea4dbe239c05a3d", "size": 3444}
 {"lang": "python", "lines": 98, "path": "tools/dbt/tests/test_lfs_fixture.py", "sha256": "e51623b3006d3802151f463f7d8f4e760591d0f28efb0a4c8fc9c8f2d365763c", "size": 3907}
 {"lang": "python", "lines": 124, "path": "tools/dbt/tests/test_libc_layout.py", "sha256": "ff3e21d491134e0a3c255613dbdd649298b9733bd5dbeda108ee914d3c2e4554", "size": 5336}
+{"lang": "python", "lines": 83, "path": "tools/dbt/tests/test_linux01_board_scripts.py", "sha256": "e585a46ab756d37a69a2685f045c75be3ef94cf48509e30c7fd679cad33d27a7", "size": 3047}
 {"lang": "python", "lines": 245, "path": "tools/dbt/tests/test_lwip_confinement.py", "sha256": "c110a54773cfce0d56dceca958cf17dd2750429a244ce2dd61e64a00f6d51078", "size": 10484}
 {"lang": "python", "lines": 75, "path": "tools/dbt/tests/test_lwip_options.py", "sha256": "f62fddca59bbf5e09fe7836db1a2f5cbf83da3894d22533ce906d1499971b08d", "size": 2580}
 {"lang": "python", "lines": 311, "path": "tools/dbt/tests/test_m5core_board.py", "sha256": "f1ae193c2aec1b22fbc43e422d2a8177c1888874df714f3c255bbb2b49ad106e", "size": 12515}
