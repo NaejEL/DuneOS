@@ -7,8 +7,28 @@ void duneos_thread_reg_add(duneos_thread_reg_t *r, duneos_thread_reg_node_t *n,
     n->gen     = gen;
     n->task    = NULL;
     n->reaping = false;
+    n->exit_req = false;
     n->next    = r->head;
     r->head    = n;
+}
+
+unsigned duneos_thread_reg_request_exit(duneos_thread_reg_t *r, const void *slot, uint32_t gen)
+{
+    unsigned asked = 0;
+    for (duneos_thread_reg_node_t *n = r->head; n; n = n->next) {
+        if (n->slot != slot || n->gen != gen) continue;
+        __atomic_store_n(&n->exit_req, true, __ATOMIC_RELEASE);
+        asked++;
+    }
+    return asked;
+}
+
+unsigned duneos_thread_reg_count(const duneos_thread_reg_t *r, const void *slot, uint32_t gen)
+{
+    unsigned count = 0;
+    for (const duneos_thread_reg_node_t *n = r->head; n; n = n->next)
+        if (n->slot == slot && n->gen == gen) count++;
+    return count;
 }
 
 bool duneos_thread_reg_remove(duneos_thread_reg_t *r, duneos_thread_reg_node_t *n)
