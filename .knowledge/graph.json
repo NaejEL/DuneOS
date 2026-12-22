@@ -1102,17 +1102,7 @@
   },
   {
    "count": 1,
-   "dst": "BALA_TRICK_SPEED_FRAC",
-   "src": "apps/user/bala/bala_trick.c"
-  },
-  {
-   "count": 1,
    "dst": "BALA_TRICK_LEAN_MAX_DEG",
-   "src": "apps/user/bala/bala_trick.h"
-  },
-  {
-   "count": 1,
-   "dst": "BALA_TRICK_SPEED_FRAC",
    "src": "apps/user/bala/bala_trick.h"
   },
   {
@@ -22007,6 +21997,11 @@
   },
   {
    "count": 2,
+   "dst": "test_for_word_limit_through_sh",
+   "src": "tests/host/test_shell_handoff.c"
+  },
+  {
+   "count": 2,
    "dst": "test_functions_and_syntax",
    "src": "tests/host/test_shell_handoff.c"
   },
@@ -40645,6 +40640,7 @@
    "apps/system/shell_core/shell_complete.h",
    "apps/system/shell_core/shell_config.h",
    "apps/system/shell_core/shell_core.c",
+   "apps/system/shell_core/shell_errline.h",
    "apps/system/shell_core/shell_exec_args.h",
    "apps/system/shell_core/shell_fd_guard.c",
    "apps/system/shell_core/shell_handoff.h",
@@ -41935,6 +41931,7 @@
    "tests/board/ledring-absent.yaml",
    "tests/board/ledring.yaml",
    "tests/board/ledstrip.yaml",
+   "tests/board/linux-01-shell-grep.yaml",
    "tests/board/linux-01-shell.yaml",
    "tests/board/m5core-01.yaml",
    "tests/board/net-core-01-kill-loop.yaml",
@@ -42698,7 +42695,6 @@
    "BALA_REMOTE_ADDR_POLL_MS",
    "BALA_REMOTE_PORT_DEFAULT",
    "BALA_TRICK_LEAN_MAX_DEG",
-   "BALA_TRICK_SPEED_FRAC",
    "BLE_PROBE_CTRL_MIN_FREE",
    "BLE_PROBE_CTRL_MIN_LARGEST",
    "BLE_PROBE_NIMBLE_MIN_FREE",
@@ -45233,6 +45229,7 @@
    "test_flashimg_writes_into_the_boards_directory",
    "test_float_helpers_replace_the_libgcc_and_libm_calls",
    "test_folders_are_created_once_parents_first",
+   "test_for_word_limit_through_sh",
    "test_force_ignores_the_manifest",
    "test_force_lifts_only_downgrade_and_no_recovery",
    "test_force_needs_a_reason_and_carries_it_to_both_commands",

@@ -26,6 +26,7 @@
 #include <unistd.h>
 
 #include "duneos/abi.h"
+#include "shell_errline.h"
 
 /* ----- the console ------------------------------------------------------- */
 
@@ -43,10 +44,11 @@ extern int g_ctrlc_in;           /* the console yields Ctrl-C at this poll, 0 fo
 
 extern out_buf_t g_errlog;       /* what the shell wrote as its own stderr (sh_out, sh_outln, sh_ewrite), also in g_out */
 void errlog_append(const char *d, int n);
+extern int g_errlog_writes;      /* sh_ewrite calls since the last shell_stubs_reset: a diagnostic line is one */
 
 static inline void sh_out(const char *s)   { errlog_append(s, (int)strlen(s)); out_append(s, (int)strlen(s)); }
-static inline void sh_outln(const char *s) { sh_out(s); errlog_append("\n", 1); out_append("\n", 1); }
-static inline void sh_ewrite(const char *d, int len) { errlog_append(d, len); out_append(d, len); }
+static inline void sh_ewrite(const char *d, int len) { g_errlog_writes++; errlog_append(d, len); out_append(d, len); }
+static inline void sh_outln(const char *s) { shell_errline(s, sh_ewrite); }
 static inline void sh_write(const char *d, int len) { out_append(d, len); }
 static inline int  sh_poll_ctrl_c(void)
 {

@@ -18,6 +18,7 @@ void out_append(const char *d, int n)
 }
 
 out_buf_t g_errlog;
+int g_errlog_writes;
 
 void errlog_append(const char *d, int n)
 {
@@ -380,6 +381,7 @@ void shell_stubs_reset(void)
     g_exited = 0;
     g_exit_code = 0;
     g_efault = 0;
+    g_errlog_writes = 0;
     g_ext_status = 0;
     g_ext_err[0] = '\0';
     g_argc = 0;

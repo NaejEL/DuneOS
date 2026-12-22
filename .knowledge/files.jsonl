@@ -102,7 +102,7 @@
 {"lang": "yaml", "lines": 4, "path": "apps/system/bin/services/duneos.yaml", "sha256": "2392525b9d5a25f975e490962ae29b57970823b64b5838bc918a27ef9670dd48", "size": 134}
 {"lang": "cpp", "lines": 65, "path": "apps/system/bin/services/services.c", "sha256": "bad5087e59c05943a401053d9bcc8288182ce51f90630acaab4206dc21309865", "size": 2361}
 {"lang": "yaml", "lines": 15, "path": "apps/system/bin/sh/duneos.yaml", "sha256": "be68b5b0cc34718cdedd4bdcab726452bd9740821688686c98037ccbdbba9d42", "size": 682}
-{"lang": "cpp", "lines": 76, "path": "apps/system/bin/sh/sh.c", "sha256": "df11fb0c2d41ddf5fe87f7e185dbe9843d2438a28ac15a61a2bb0bd6dd5eee65", "size": 1896}
+{"lang": "cpp", "lines": 77, "path": "apps/system/bin/sh/sh.c", "sha256": "fcf87f792efcfa0249f4c4ca95a9330eab8dca5d62713f7bdae4d043e4f843b7", "size": 1935}
 {"lang": "yaml", "lines": 5, "path": "apps/system/bin/shot/duneos.yaml", "sha256": "1f4eff9821e44ead206a0f28002b9c0052533a8b7b5022a98c0efa9c49f4b3e3", "size": 197}
 {"lang": "cpp", "lines": 76, "path": "apps/system/bin/shot/shot.c", "sha256": "7ca4bcac55940d54ccdf1dfdf0af78ea919dab27965bf08a738ff224219678eb", "size": 2237}
 {"lang": "yaml", "lines": 4, "path": "apps/system/bin/start/duneos.yaml", "sha256": "349f2f15774ccd498f621e0125ceeed45765e54f56aab39615f2a9c517445f0b", "size": 89}
@@ -140,6 +140,7 @@
 {"lang": "cpp", "lines": 495, "path": "apps/system/shell_core/shell_complete.h", "sha256": "b93ec14272d2a1bd5e7e802b1f26af658cc89b8a318f72cfd2518a8ea7b4e6b8", "size": 18809}
 {"lang": "cpp", "lines": 37, "path": "apps/system/shell_core/shell_config.h", "sha256": "dd5e8fc6abe984aff1a84e8e685f96634122d860da8e4fc1f17d17e1fc60f3c2", "size": 1356}
 {"lang": "cpp", "lines": 409, "path": "apps/system/shell_core/shell_core.c", "sha256": "0fe8a8d30a64e716385e04eec9b89855f5fa85b25dc9d6b12077d11e903770ed", "size": 15489}
+{"lang": "cpp", "lines": 33, "path": "apps/system/shell_core/shell_errline.h", "sha256": "1df8b4e9367a72e7ebce69edeb3d45f2639b715d82326ba9c729041ce1fa3d47", "size": 880}
 {"lang": "cpp", "lines": 76, "path": "apps/system/shell_core/shell_exec_args.h", "sha256": "3a4a371d53a95508f9d18f6f01315f8527d69a5b567bd9ed2f018d62b372b36d", "size": 2491}
 {"lang": "cpp", "lines": 60, "path": "apps/system/shell_core/shell_fd_guard.c", "sha256": "ecdc851399b98068f56f6530f6a21aa47404e044f1ac9e71011321d19bf6b3a8", "size": 1929}
 {"lang": "cpp", "lines": 116, "path": "apps/system/shell_core/shell_handoff.h", "sha256": "9b967406071457196f811328eb6e98ee1f9d00f7bfbfd12968f6c0d0a07b39fd", "size": 4363}
@@ -1300,7 +1301,7 @@
 {"lang": "markdown", "lines": 83, "path": "specs/SPEC-leg-40-tui-tests-menu.md", "sha256": "2535516d2eb97f90108ea9dab04d8315f8e2333be7af77cd9c62f0a1148845c7", "size": 4337}
 {"lang": "markdown", "lines": 126, "path": "specs/SPEC-leg-41-manifest-json-recursion.md", "sha256": "f8ff538158ace056bf247e94e3d1a74ab825b107d3ed41ced4bfc46996b10fc6", "size": 9200}
 {"lang": "markdown", "lines": 189, "path": "specs/SPEC-leg-pin-and-share-dependencies.md", "sha256": "f260813083e298f6f4788272aff60de8f82747fc804a90e3200ac003b6d4e676", "size": 11870}
-{"lang": "markdown", "lines": 214, "path": "specs/SPEC-linux-01-shell-conventions.md", "sha256": "3f2dc4fc751e7063e1c34b029087873adeef564eae962a76e47678744cb19381", "size": 21872}
+{"lang": "markdown", "lines": 214, "path": "specs/SPEC-linux-01-shell-conventions.md", "sha256": "62df598f9f5c5307ca576e239a9d3206facf6694c0b393618bff810f3ff8c500", "size": 21906}
 {"lang": "markdown", "lines": 63, "path": "specs/SPEC-loader-01-unresolved-symbols.md", "sha256": "6647257fb20eb77ae795d3e7f9ff3ad1f222f4077490925b54bc3a513e726577", "size": 6402}
 {"lang": "markdown", "lines": 305, "path": "specs/SPEC-m5core-01-board.md", "sha256": "0ca922eef3cf34aa7fbb4152b0d161026318fbecaf9f64ce07fd4344d1bfce03", "size": 24643}
 {"lang": "markdown", "lines": 442, "path": "specs/SPEC-magic-01-hardware-literal-gate.md", "sha256": "d4ae6d2175679a2172770ca21a31ec9286b0558c7a16e4918f9d75f9a1cff8f2", "size": 26416}
@@ -1430,7 +1431,8 @@
 {"lang": "yaml", "lines": 33, "path": "tests/board/ledring-absent.yaml", "sha256": "74b17102550dbf6690a0417ddbc82f0e599d447ae367c8c433942a05dc49965f", "size": 1058}
 {"lang": "yaml", "lines": 64, "path": "tests/board/ledring.yaml", "sha256": "7aad3b60c2493670271a7a60200519b5dec6cbdd1ba9f78841402c51276f3c4c", "size": 3665}
 {"lang": "yaml", "lines": 210, "path": "tests/board/ledstrip.yaml", "sha256": "02f1837832c6e5c714e7605f4719854c68d1118ce7e094dadc387bcfc50537ec", "size": 5627}
-{"lang": "yaml", "lines": 80, "path": "tests/board/linux-01-shell.yaml", "sha256": "4fc34a4afc1c70fe25c1d6bee792ab911abd07839a38f850e3c739ac52619518", "size": 2022}
+{"lang": "yaml", "lines": 18, "path": "tests/board/linux-01-shell-grep.yaml", "sha256": "d96b4986af79f61168ba4a9a9288e363cf56daa4444dd1de81b3ca2f6e3476fd", "size": 772}
+{"lang": "yaml", "lines": 78, "path": "tests/board/linux-01-shell.yaml", "sha256": "697ac5b762e4a7c05d8c8dd62fde9f4c7cc3f2b69eef4f87ce9130d06a015a3e", "size": 2576}
 {"lang": "yaml", "lines": 108, "path": "tests/board/m5core-01.yaml", "sha256": "97c28e031eef9b494297a14b441c97a71812bec4dc28548e4ab4d523602af705", "size": 2990}
 {"lang": "yaml", "lines": 110, "path": "tests/board/net-core-01-kill-loop.yaml", "sha256": "251ac8f4d60db7a94d1ea480c559e6291bd15da6e21c577f9631d51c1ef929f0", "size": 3229}
 {"lang": "yaml", "lines": 66, "path": "tests/board/net-fix-01.yaml", "sha256": "7741fe6fd29619a4a2a0181335e9522d7a4be4fbf670ab7122f1fd8f8f389ca0", "size": 2159}
@@ -1517,8 +1519,8 @@
 {"lang": "cpp", "lines": 8, "path": "tests/host/posix_suite/host_main.c", "sha256": "7c6b3bdb629872e698547e6b9bd1121269f63f2ce2456327e71f7d8ff1feaa92", "size": 200}
 {"lang": "cpp", "lines": 126, "path": "tests/host/posix_suite/test_psx_harness.c", "sha256": "4fd380f8fabea334c56ee01c72fd381660aa6acaa2d85332ba8e120fb0645e5f", "size": 4359}
 {"lang": "cpp", "lines": 9, "path": "tests/host/shell_config_sh.c", "sha256": "305831633fc13691a1621d41da6a39b76e2d6899a716bf2723252f60780b4452", "size": 192}
-{"lang": "cpp", "lines": 390, "path": "tests/host/shell_stubs.c", "sha256": "07a7ec2b955c6ae019c39c16e435eb7ca51bf79c1c9e0b14213b331439ca2fe6", "size": 11052}
-{"lang": "cpp", "lines": 136, "path": "tests/host/shell_stubs.h", "sha256": "4b6b7a11da9f3bf769eba3604ac8c1ac667274f487bc107f7bd208a43244edd1", "size": 5077}
+{"lang": "cpp", "lines": 392, "path": "tests/host/shell_stubs.c", "sha256": "ca3101a7e38526960553707d93aa3d9acbd5d0441aaefda2e89f381b4d69d697", "size": 11098}
+{"lang": "cpp", "lines": 138, "path": "tests/host/shell_stubs.h", "sha256": "a9c8b9ecf764b7e434dda83e899ed84cefae8fa43eba505a91582a195f41fa03", "size": 5210}
 {"lang": "cpp", "lines": 59, "path": "tests/host/shell_unit_runner.c", "sha256": "647146abe5383ea729cdde9bb5c0ce8fbd81b7e49bb8c45146f8364617c601f8", "size": 1727}
 {"lang": "cpp", "lines": 49, "path": "tests/host/shell_unit_sh.c", "sha256": "f758fcd9085c8ac0429622a9a18905656d89b9dba14fa3134bec036d25da85d9", "size": 1278}
 {"lang": "cpp", "lines": 36, "path": "tests/host/shell_units.h", "sha256": "fd80dd68c57feb48b79e5ee1173910ac275dd5fc7facd939975c8098c9119e12", "size": 1565}
@@ -1741,7 +1743,7 @@
 {"lang": "cpp", "lines": 262, "path": "tests/host/test_shell_complete.c", "sha256": "08625ff89c7b67fc9fad16e0c00bc2feb628cd1c7d66616fc5c45e8b5a8722f7", "size": 9089}
 {"lang": "cpp", "lines": 141, "path": "tests/host/test_shell_exec_args.c", "sha256": "636a6684a900917017211c1fa792c6d4b5352d2e28f74fe0439e9320c9a3978d", "size": 3395}
 {"lang": "cpp", "lines": 185, "path": "tests/host/test_shell_fd_guard.c", "sha256": "6f79e9b1919641260218f64cf0d9a3a12e9612677cad157d491ab9758fd4b184", "size": 4454}
-{"lang": "cpp", "lines": 651, "path": "tests/host/test_shell_handoff.c", "sha256": "165d409fd0b6c92155104a7ee9b57286650570c1451d7af12e73f36439d21b74", "size": 20281}
+{"lang": "cpp", "lines": 677, "path": "tests/host/test_shell_handoff.c", "sha256": "fcde580f1e6ee7c141a4b09b6c76685b4554597e88493af2b250d1ecae8c25b3", "size": 21400}
 {"lang": "cpp", "lines": 20, "path": "tests/host/test_shell_handoff_full.c", "sha256": "b95ee99f7873bb9af238da622bdeb703e28e16aec75f14ac731f1844fd9cb047", "size": 489}
 {"lang": "cpp", "lines": 140, "path": "tests/host/test_shell_jobs.c", "sha256": "02a516fca22bc8d476912cb3629ff5b5aa3374d378b383f3db1d60479888e150", "size": 4060}
 {"lang": "cpp", "lines": 492, "path": "tests/host/test_shell_linux01.c", "sha256": "722f575aec1f2fcdf254b8894fd205fb1d70020b8926b412ef9eeba58aa72b8a", "size": 13368}

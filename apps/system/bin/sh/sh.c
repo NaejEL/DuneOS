@@ -21,6 +21,8 @@
 
 #include <duneos/bin_args.h>
 
+#include "../../shell_core/shell_errline.h"
+
 static char s_cwd[256] = "/";
 
 static void sh_write(const char *data, int len)
@@ -52,8 +54,7 @@ static void sh_out(const char *s)
 
 static void sh_outln(const char *s)
 {
-    sh_out(s);
-    sh_ewrite("\n", 1);
+    shell_errline(s, sh_ewrite);
 }
 
 static int sh_poll_ctrl_c(void) { return 0; }
