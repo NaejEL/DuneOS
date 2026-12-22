@@ -936,11 +936,6 @@
    "src": "apps/user/bala/bala_ctrl.c"
   },
   {
-   "count": 1,
-   "dst": "bala_ctrl_trick_abort",
-   "src": "apps/user/bala/bala_ctrl.c"
-  },
-  {
    "count": 2,
    "dst": "bala_ctrl_trim_capture_deg",
    "src": "apps/user/bala/bala_ctrl.c"
@@ -973,11 +968,6 @@
   {
    "count": 1,
    "dst": "bala_ctrl_cfg_default",
-   "src": "apps/user/bala/bala_ctrl.h"
-  },
-  {
-   "count": 1,
-   "dst": "bala_ctrl_trick_abort",
    "src": "apps/user/bala/bala_ctrl.h"
   },
   {
@@ -1183,11 +1173,6 @@
   {
    "count": 1,
    "dst": "bala_ctrl_cfg_default",
-   "src": "apps/user/bala/bala_run.c"
-  },
-  {
-   "count": 1,
-   "dst": "bala_ctrl_trick_abort",
    "src": "apps/user/bala/bala_run.c"
   },
   {
@@ -16897,11 +16882,6 @@
   },
   {
    "count": 1,
-   "dst": "bala_ctrl_trick_abort",
-   "src": "tests/host/test_bala_ctrl.c"
-  },
-  {
-   "count": 1,
    "dst": "bala_ctrl_trim_capture_deg",
    "src": "tests/host/test_bala_ctrl.c"
   },
@@ -17658,6 +17638,11 @@
   {
    "count": 1,
    "dst": "bala_ctrl_trim_learned_deg",
+   "src": "tests/host/test_bala_sim.c"
+  },
+  {
+   "count": 2,
+   "dst": "s11_original_scenario_report",
    "src": "tests/host/test_bala_sim.c"
   },
   {
@@ -44354,7 +44339,6 @@
    "bala_conf_save_allowed",
    "bala_ctrl_capture_start",
    "bala_ctrl_cfg_default",
-   "bala_ctrl_trick_abort",
    "bala_ctrl_trim_capture_deg",
    "bala_ctrl_trim_learned_deg",
    "bala_ctrl_trim_set_deg",
@@ -44808,6 +44792,7 @@
    "read_embedded_manifest",
    "resolve_all_match_the_table",
    "riscv_kernel_elf_flags",
+   "s11_original_scenario_report",
    "screen_idle_set_timeout",
    "screen_power_get_timeout",
    "screen_power_set_timeout",

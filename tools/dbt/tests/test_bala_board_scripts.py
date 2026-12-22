@@ -1,7 +1,7 @@
 """No automated board step ever enables the balancing app's motors.
 
 The motors are enabled by a person at the device, through two screens. A script under
-tests/board may start `bala` with no argument or `probe ...`, `bala_leds demo|watch ...`, and stop or kill; any other
+tests/board may start `bala` only with `--motors-off` first, or `probe ...`, `bala_leds demo|watch ...`, and stop or kill; any other
 argument, or the word `enable` next to `bala`, fails here. Reads the git index (LEG-38).
 """
 

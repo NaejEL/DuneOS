@@ -325,8 +325,8 @@ static void test_ten_thousand_rows_in_order_with_no_drops(void)
     rig_free(&g);
 }
 
-/* The interface may turn slower than 10 Hz: a service call finding the ring filling writes more
- * than one chunk, and nothing is dropped at 150 or 200 ms between calls. */
+/* The interface may turn slower than 10 Hz: with the default rec_chunk, a tick that finds the ring more
+ * than a quarter full writes up to four chunks, which keeps up at 150, 200 or 300 ms between calls. */
 static void test_a_slow_interface_loop_still_drops_nothing(void)
 {
     static const unsigned gap[] = { 15, 20, 30 };   /* samples pushed between two service calls, at 100 Hz */

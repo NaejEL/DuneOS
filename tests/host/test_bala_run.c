@@ -414,9 +414,9 @@ static void test_every_period_is_recorded_and_the_loop_never_waits_on_the_reader
     do { for (int w_ = 0; w_ < (ms) / 10 && !(cond); w_++) usleep(10 * 1000); } while (0)
 
 /* AC10: the base is written to at the keep-alive period in IDLE and in FALLEN, with the motors at 0:
- * never sooner than one period after the last write (that bound is exact), and never later than two
- * periods after it: this is a wall-clock test, so a loaded machine may delay one write by up to a period,
- * and the same slack is why the count has a floor of window/(2*period) = 5 and not the nominal 10. */
+ * the period is held to the spec's tolerance of one period: a gap is never shorter than the period and never
+ * longer than two, so a window of ten periods holds at least five writes (a gap of two periods all along)
+ * and at most eleven. */
 static void check_keepalive_period(const long *at, int from, int to, long period)
 {
     CHECK(to - from >= 5);
@@ -427,7 +427,7 @@ static void check_keepalive_period(const long *at, int from, int to, long period
 }
 
 #define CHECK_KEEP_COUNT(from, to, period, window) \
-    CHECK((to) - (from) >= 5 && (to) - (from) <= (window) / (period) + 1)
+    CHECK((to) - (from) >= (window) / (2 * (period)) && (to) - (from) <= (window) / (period) + 1)
 
 static void test_keepalive_writes_in_idle_and_in_fallen(void)
 {

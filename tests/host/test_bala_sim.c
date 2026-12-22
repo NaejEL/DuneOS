@@ -783,12 +783,29 @@ static void test_s4b_centre_of_mass_offset(void)
 }
 
 /* AC18: a motor 1.5 times as strong as the model and a sensor 20 ms late. In this simulator that pair alone
- * is stable (the sim's own sample-and-hold and 92 Hz low-pass come on top, and the loop keeps its margin up to
- * about a 38 ms drive delay), so the scenario also delays the drive by S11_DRIVE_DELAY_MS, clearly past the edge:
- * with the detector off the robot falls in every seed. With it on, the gain comes down before the lean passes
- * half the fall lean less a degree of margin, and the robot stays up the whole run, in every seed. */
+ * is stable, detector on or off (BALA_S11_ORIG=1 prints it), and no sim-wide drive latency that makes it fall
+ * keeps S1 and S2 standing (45 ms: 124 checks of S1, S2, S3 and S8 fail). The scenario therefore also delays the
+ * drive by S11_DRIVE_DELAY_MS, well past the edge (about 38 ms): with the detector off the robot falls in every
+ * seed; with it on, the gain comes down before the lean passes half the fall lean less a degree of margin, and
+ * the robot stays up the whole run, in every seed. */
 #define S11_DRIVE_DELAY_MS 45
 #define S11_SEEDS          5
+
+static void s11_original_scenario_report(void)
+{
+    for (unsigned seed = 1; seed <= S11_SEEDS; seed++) {
+        scn_t sc = base_scn(SC_STAND, 3.0, 30.0);
+        sc.truth.t_stall *= 1.5f;
+        sc.imu_delay_ms = 20;
+        sc.seed = seed;
+        res_t on, off;
+        run(&sc, &on);
+        sc.osc_step = 1.0f;
+        run(&sc, &off);
+        printf("S11 original, seed %u: detector on fell=%d gain=%.3f max lean %.3f deg; off fell=%d max lean %.3f deg\n",
+               seed, on.fell, on.gain_end, on.max_abs_lean, off.fell, off.max_abs_lean);
+    }
+}
 
 static void test_s11_oscillation_detector_acts_before_the_fall(void)
 {
@@ -973,6 +990,10 @@ int main(void)
             fprintf(stderr, "BALA_SIM_FIT_OUT: cannot write %s\n", out);
             return 1;
         }
+        return 0;
+    }
+    if (getenv("BALA_S11_ORIG")) {
+        s11_original_scenario_report();
         return 0;
     }
     test_gains_match_the_model();

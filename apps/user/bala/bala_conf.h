@@ -47,7 +47,7 @@
  *   trim_rate     deg/s the learned trim moves at most, 0.02..2 (default 0.2)
  *   trim_freeze   degrees of lean from the balance point past which the trim stops learning, unless the robot has stood still for arm_time, 0.5..30 (default 5)
  *   rec_buf_ms    ms of samples the recording buffer holds, 200..5000 (default 1500)
- *   rec_chunk     bytes in one write of the recording, 256..2048 (default 1024); a tick makes one write, and up to four while more than a quarter of the ring is waiting
+ *   rec_chunk     bytes in one write of the recording, 256..2048 (default 1024); one write is at most that; a tick makes up to four writes, only while more than a quarter of the ring is waiting
  *   rec_split_kb  KiB after which a recording continues in a new file, 64..4096 (default 512)
  *   live_kb       KiB of RAM the live file /tmp/bala.live may hold, 0 is off, 0..16 (default 4)
  *   keepalive_ms  ms between the keep-awake actions, 0 turns both off, 0..10000 (default 500)

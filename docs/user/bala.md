@@ -10,8 +10,8 @@ screen says **BASE ASLEEP** and the app keeps trying (see below); the motors sta
 
 ## Starting it
 
-Pick **bala** in the launcher, or run `bala` from the shell. The motors are **enabled** at
-launch; `bala --motors-off` starts with them off (for the bench and for scripts). The first
+Pick **bala** in the launcher. The motors are **enabled** at launch; `bala --motors-off`
+starts with them off (for the bench and for scripts). The first
 seconds are a calibration of the gyro: keep the robot still.
 
 ## How to play
@@ -62,10 +62,9 @@ The status line says what happened, for instance **capture refused: moving**.
 (`imu: who=0x71 ok`, `base: ok`). `bala probe --timing <n>` measures the control cycle.
 
 The app's code is about 47 KB, more than the launcher leaves free in the code pool on the
-Core. Picking **bala** in the launcher works: the launcher exits and gives its code back before
-`bala` starts, and comes back when `bala` exits. From the shell, with the launcher running, run
-`stop launcher` first and `start launcher` when you are done, for `bala` and for `bala probe`
-alike.
+Core, so bala is started from the launcher: the launcher exits and gives its code back before
+`bala` starts, and comes back when `bala` exits. A script or a shell session that runs `bala`
+or `bala probe` runs `stop launcher` first and `start launcher` when it is done.
 
 ## Enabling the motors
 
@@ -253,7 +252,7 @@ settings** and the balance-point capture write it, never while arming or balanci
 | `trim_rate` | deg/s the learned trim moves at most, 0.02..2 (default 0.2) |
 | `trim_freeze` | degrees of lean from the balance point past which the trim stops learning, unless the robot has stood still for arm_time, 0.5..30 (default 5) |
 | `rec_buf_ms` | ms of samples the recording buffer holds, 200..5000 (default 1500) |
-| `rec_chunk` | bytes in one write of the recording, 256..2048 (default 1024); a tick makes one write, and up to four while more than a quarter of the ring is waiting |
+| `rec_chunk` | bytes in one write of the recording, 256..2048 (default 1024); one write is at most that; a tick makes up to four writes, only while more than a quarter of the ring is waiting |
 | `rec_split_kb` | KiB after which a recording continues in a new file, 64..4096 (default 512) |
 | `live_kb` | KiB of RAM the live file `/tmp/bala.live` may hold, 0 is off, 0..16 (default 4) |
 | `keepalive_ms` | ms between the keep-awake actions, 0 turns both off, 0..10000 (default 500) |

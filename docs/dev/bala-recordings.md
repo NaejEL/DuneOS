@@ -7,8 +7,7 @@
 `/sd/bala/<run>-<part>.csv`, `<run>` the next free four-digit number, `<part>` from 0. The
 control thread pushes one fixed-size sample per period into a ring allocated once from the app's
 pool (`rec_buf_ms` of samples, 150 at 100 Hz); the interface task drains it, formats the rows and
-writes at most `rec_chunk` bytes per write: one write per tick, and up to four while more than a
-quarter of the ring is waiting (the interface may turn slower than the control rate fills a chunk). The control thread never makes a file call, and a full
+writes at most `rec_chunk` bytes in one write; a tick makes up to four such writes, only while more than a quarter of the ring is waiting. The control thread never makes a file call, and a full
 ring drops the sample and counts it.
 
 Each part starts with `#` header lines: the run and part, the whole `bala.conf` as
