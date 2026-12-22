@@ -1,0 +1,99 @@
+$ mkdir /tmp/pg
+[exit 0]
+$ cp /init.yaml /tmp/pg/i
+[exit 0]
+$ wc /tmp/pg/i
+      14      46     434 /tmp/pg/i
+[exit 0]
+$ rm /tmp/pg/i
+[exit 0]
+$ cat /tmp/pg/i
+cat: /tmp/pg/i: No such file or directory
+[exit 0]
+$ ps
+NAME             DATA   STACK use/rsv     HEAP use/rsv
+launcher          7148     3296/5552        164/6144  
+ps                 144     1920/5568          0/8192  
+battery_daemon     328     1568/4192          0/0     
+btn_gpio            60     1152/3744          0/0     
+uart_shell       10536     4624/11264         0/0     
+----
+total            18216    12560/30320       164/14336 
+[exit 0]
+$ klog
+p arena could not serve 8192 B (arena: largest 6912 B, free 7068 B) — kernel heap used
+[I][duneos/supervisor] launch mem: 'rm' exec 1344 B (exec pool), data 212 B (arena), heap 0 B (none), stack 8192 B (heap), load transient 2592 B, internal la
+rgest before load 110592 B, arena after: largest 6912 B free 7068 B
+[I][duneos/loader] manifest: 'ls' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x20 stack=5952 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'ls' 1680 B at 0x400991e0 (iram) load 28236 us
+[I][duneos/supervisor] launch mem: 'ls' exec 1680 B (exec pool), data 260 B (arena), heap 0 B (none), stack 5952 B (arena), load transient 2592 B, internal l
+argest before load 110592 B, arena after: largest 928 B free 1056 B
+[I][duneos/loader] manifest: 'ps' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x0 stack=5568 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'ps' 308 B at 0x400991e0 (iram) load 21052 us
+[I][duneos/supervisor] launch mem: 'ps' exec 308 B (exec pool), data 144 B (arena), heap 0 B (none), stack 5568 B (arena), load transient 2591 B, internal la
+rgest before load 110592 B, arena after: largest 1408 B free 1568 B
+[I][duneos/loader] manifest: 'klog' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x0 stack=4080 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'klog' 360 B at 0x400991e0 (iram) load 20768 us
+[I][duneos/supervisor] launch mem: 'klog' exec 360 B (exec pool), data 56 B (arena), heap 0 B (none), stack 4080 B (arena), load transient 2593 B, internal l
+argest before load 110592 B, arena after: largest 2944 B free 3144 B
+[I][duneos/loader] manifest: 'mkdir' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x60 stack=5856 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'mkdir' 1016 B at 0x400991e0 (iram) load 22158 us
+[I][duneos/supervisor] launch mem: 'mkdir' exec 1016 B (exec pool), data 144 B (arena), heap 0 B (none), stack 5856 B (arena), load transient 2595 B, interna
+l largest before load 110592 B, arena after: largest 1152 B free 1280 B
+[I][duneos/loader] manifest: 'cp' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x60 stack=8192 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'cp' 1700 B at 0x400991e0 (iram) load 29116 us
+[W][duneos/supervisor] app arena could not serve 8192 B (arena: largest 6912 B, free 7012 B) — kernel heap used
+[I][duneos/supervisor] launch mem: 'cp' exec 1700 B (exec pool), data 260 B (arena), heap 0 B (none), stack 8192 B (heap), load transient 2592 B, internal la
+rgest before load 110592 B, arena after: largest 6912 B free 7012 B
+[I][duneos/loader] manifest: 'wc' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x20 stack=6272 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'wc' 1292 B at 0x400991e0 (iram) load 25499 us
+[I][duneos/supervisor] launch mem: 'wc' exec 1292 B (exec pool), data 176 B (arena), heap 0 B (none), stack 6272 B (arena), load transient 2592 B, internal l
+argest before load 110592 B, arena after: largest 704 B free 832 B
+[I][duneos/loader] manifest: 'rm' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x60 stack=8192 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'rm' 1344 B at 0x400991e0 (iram) load 26945 us
+[W][duneos/supervisor] app arena could not serve 8192 B (arena: largest 6912 B, free 7068 B) — kernel heap used
+[I][duneos/supervisor] launch mem: 'rm' exec 1344 B (exec pool), data 212 B (arena), heap 0 B (none), stack 8192 B (heap), load transient 2592 B, internal la
+rgest before load 110592 B, arena after: largest 6912 B free 7068 B
+[I][duneos/loader] manifest: 'cat' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x20 stack=5712 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'cat' 888 B at 0x400991e0 (iram) load 23369 us
+
+[I][duneos/supervisor] launch mem: 'cat' exec 888 B (exec pool), data 112 B (arena), heap 0 B (none), stack 5712 B (arena), load transient 2593 B, internal l
+argest before load 110592 B, arena after: largest 1280 B free 1456 B
+[I][duneos/loader] manifest: 'ps' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x0 stack=5568 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'ps' 308 B at 0x400991e0 (iram) load 21290 us
+[I][duneos/supervisor] launch mem: 'ps' exec 308 B (exec pool), data 144 B (arena), heap 0 B (none), stack 5568 B (arena), load transient 2591 B, internal la
+rgest before load 110592 B, arena after: largest 1408 B free 1568 B
+[I][duneos/loader] manifest: 'klog' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x0 stack=4080 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'klog' 360 B at 0x400991e0 (iram) load 22251 us
+[I][duneos/supervisor] launch mem: 'klog' exec 360 B (exec pool), data 56 B (arena), heap 0 B (none), stack 4080 B (arena), load transient 2593 B, internal l
+argest before load 110592 B, arena after: largest 2944 B free 3144 B
+[I][duneos/loader] manifest: 'mkdir' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x60 stack=5856 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'mkdir' 1016 B at 0x400991e0 (iram) load 22232 us
+[I][duneos/supervisor] launch mem: 'mkdir' exec 1016 B (exec pool), data 144 B (arena), heap 0 B (none), stack 5856 B (arena), load transient 2595 B, interna
+l largest before load 110592 B, arena after: largest 1152 B free 1280 B
+[I][duneos/loader] manifest: 'cp' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x60 stack=8192 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'cp' 1700 B at 0x400991e0 (iram) load 29832 us
+[W][duneos/supervisor] app arena could not serve 8192 B (arena: largest 6912 B, free 7012 B) — kernel heap used
+[I][duneos/supervisor] launch mem: 'cp' exec 1700 B (exec pool), data 260 B (arena), heap 0 B (none), stack 8192 B (heap), load transient 2592 B, internal la
+rgest before load 110592 B, arena after: largest 6912 B free 7012 B
+[I][duneos/loader] manifest: 'wc' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x20 stack=6272 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'wc' 1292 B at 0x400991e0 (iram) load 24900 us
+[I][duneos/supervisor] launch mem: 'wc' exec 1292 B (exec pool), data 176 B (arena), heap 0 B (none), stack 6272 B (arena), load transient 2592 B, internal l
+argest before load 110592 B, arena after: largest 704 B free 832 B
+[I][duneos/loader] manifest: 'rm' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x60 stack=8192 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'rm' 1344 B at 0x400991e0 (iram) load 26445 us
+[W][duneos/supervisor] app arena could not serve 8192 B (arena: largest 6912 B, free 7068 B) — kernel heap used
+[I][duneos/supervisor] launch mem: 'rm' exec 1344 B (exec pool), data 212 B (arena), heap 0 B (none), stack 8192 B (heap), load transient 2592 B, internal la
+rgest before load 110592 B, arena after: largest 6912 B free 7068 B
+[I][duneos/loader] manifest: 'cat' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x20 stack=5712 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'cat' 888 B at 0x400991e0 (iram) load 23097 us
+[I][duneos/supervisor] launch mem: 'cat' exec 888 B (exec pool), data 112 B (arena), heap 0 B (none), stack 5712 B (arena), load transient 2593 B, internal l
+argest before load 110592 B, arena after: largest 1280 B free 1456 B
+[I][duneos/loader] manifest: 'ps' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x0 stack=5568 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'ps' 308 B at 0x400991e0 (iram) load 22299 us
+[I][duneos/supervisor] launch mem: 'ps' exec 308 B (exec pool), data 144 B (arena), heap 0 B (none), stack 5568 B (arena), load transient 2591 B, internal la
+rgest before load 110592 B, arena after: largest 1408 B free 1568 B
+[I][duneos/loader] manifest: 'klog' v0.1.0 arch='xtensa-esp32' (ABI>=1 perms=0x0 stack=4080 heap=0 wdt=0 ms)
+[I][duneos/loader] exec: 'klog' 360 B at 0x400991e0 (iram) load 20689 us
+[I][duneos/supervisor] launch mem: 'klog' exec 360 B (exec pool), data 56 B (arena), heap 0 B (none), stack 4080 B (arena), load transient 2593 B, internal l
+argest before load 110592 B, arena after: largest 2944 B free 3144 B

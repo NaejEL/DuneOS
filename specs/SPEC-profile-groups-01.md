@@ -236,3 +236,6 @@ userdata  0x290000    0xd70000       | 0x390000    0xc70000
 ```
 
 The owner confirms this table before the first M5 flash with it; the kernel flash that carries the new partition table must come with it (`dbt flash kernel`), not `system flash` alone.
+
+## Board run AC13 (orchestrator, 2026-12-22)
+Owner confirmed the partition table (sysbin 0x100000 -> 0x200000). M5Stack Core: `dbt flash kernel` from this branch, then `system flash --profile m5stack-core-default`: both OK. `tests/board/profile-groups-m5.yaml`: 9/9 (log `specs/profile-groups-01-m5.log`). The script's step 7 was fixed on the bench: `/tmp` is flat (mkdir is a no-op) so an emptied `/tmp/pg` does not list, and `cat` of a missing file exits 0 today (a deviation the shell-conventions work fixes); the step now checks the error message.

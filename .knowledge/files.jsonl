@@ -1344,7 +1344,7 @@
 {"lang": "markdown", "lines": 212, "path": "specs/SPEC-posix-06-sockets.md", "sha256": "8f7b87788d100b4e53f5663408e80d7724aafffb4e5cf2bb617657623a65c637", "size": 19657}
 {"lang": "markdown", "lines": 203, "path": "specs/SPEC-posix-07-conformance-suite.md", "sha256": "cd8c0acb28ea4e4ea75f86bfc8aac0c22c43f140feaa8e690b0a2f61ad6d3795", "size": 23146}
 {"lang": "markdown", "lines": 138, "path": "specs/SPEC-proc-01-kill-ps.md", "sha256": "56dae0c1c147024f1311d142b07f451cc229ae5e805ddf8c6d9d85e5e5233cfc", "size": 14716}
-{"lang": "markdown", "lines": 238, "path": "specs/SPEC-profile-groups-01.md", "sha256": "4300c8aa9c75da81ca7d5bde4e54e6927f622d137b77bacaa4f5ca21e7c93774", "size": 27658}
+{"lang": "markdown", "lines": 241, "path": "specs/SPEC-profile-groups-01.md", "sha256": "4a6110a95ca004c2632a655b3d4751af2310277ddda03006e2854291b2a160df", "size": 28211}
 {"lang": "markdown", "lines": 328, "path": "specs/SPEC-psram-exec-01-study.md", "sha256": "dc789bd04685cc999c6de48e1fc5349a1353b539a41f3bf10cdbd84b4f6be7c3", "size": 38605}
 {"lang": "markdown", "lines": 94, "path": "specs/SPEC-pwr-01-screen-off-idle.md", "sha256": "5212bf9edbd8b29435dac9d516a71eb13406f5caba5ad6e057a49ff412754c0b", "size": 13946}
 {"lang": "markdown", "lines": 238, "path": "specs/SPEC-pwr-03-sleep-and-wake-locks.md", "sha256": "80f582a82825b672482769eab040395eb8136a08946143be80f46d333baca7d7", "size": 23560}
@@ -1412,6 +1412,7 @@
 {"lang": "markdown", "lines": 343, "path": "specs/SPEC-wifi-ap-01-soft-ap.md", "sha256": "230f1508f05ea6924ce9e25290dfa1be47ab8b0ce26f6f69267b08246db90a9a", "size": 25732}
 {"lang": "markdown", "lines": 174, "path": "specs/SPEC-wifi-blob-01-blob-only-wifi.md", "sha256": "46ddb5459ced559318b17bf43aecb39a310c34e9f0b04eb9a18d299ea207a1f5", "size": 20931}
 {"lang": "markdown", "lines": 117, "path": "specs/SPEC-wifiscan-01-wifi-analyser-app.md", "sha256": "7ee33f02c7209cc8d4515a38202576c68bdd8eb77fd8958b4e5f88f18fb64781", "size": 19731}
+{"lang": "other", "lines": 99, "path": "specs/profile-groups-01-m5.log", "sha256": "ae6ed6085fe3443a713ef4b321dcaab3629107c919c1dfa491c270bd0e94a032", "size": 8320}
 {"lang": "yaml", "lines": 69, "path": "tests/board/app-data-01.yaml", "sha256": "151c55bbf016b24c43f49bab973a9be37cb9d2402bc1298dd30b865c44446145", "size": 2580}
 {"lang": "yaml", "lines": 169, "path": "tests/board/bala-headless.yaml", "sha256": "6af036eb81a27a3f3a487f6d0bad56a31749833e165c6a6081280b1b439cc123", "size": 4831}
 {"lang": "yaml", "lines": 171, "path": "tests/board/bala-remote-headless.yaml", "sha256": "0bb87e7a0901b7b7e2f1e2df35c35fd3c5264fc50fe055be1f93d03a51612a1f", "size": 4659}
@@ -1455,7 +1456,7 @@
 {"lang": "yaml", "lines": 70, "path": "tests/board/posix-05-06.yaml", "sha256": "23aa6772b85ca948272c42a6b849267d09280747b5782cf34cd302ff30515eda", "size": 1964}
 {"lang": "yaml", "lines": 189, "path": "tests/board/posix-rerun.yaml", "sha256": "d814db29d0befa1ad828d6e9b49f21175209019754eeb21c51152de7d036573b", "size": 4771}
 {"lang": "yaml", "lines": 398, "path": "tests/board/posix-suite.yaml", "sha256": "66f4c4992f818cf15d7c8661be72dee5cbeacdcf221ffb976396786e205d979d", "size": 10211}
-{"lang": "yaml", "lines": 43, "path": "tests/board/profile-groups-m5.yaml", "sha256": "479fdeca7823d102267b63077421f1d3dd13b74f3762d4b3db821d17a8547301", "size": 1383}
+{"lang": "yaml", "lines": 45, "path": "tests/board/profile-groups-m5.yaml", "sha256": "98f506aee88aff2b956a692eca0ca4b62505d8aa9f6f71e012a71ec668d03d5a", "size": 1645}
 {"lang": "shell", "lines": 84, "path": "tests/board/script04.sh", "sha256": "95870ebc701b869f72afa49d45f6c157e13ba4c037fdc752a1b999e789de39de", "size": 1691}
 {"lang": "yaml", "lines": 31, "path": "tests/board/smoke.yaml", "sha256": "2bf9461a1168c87f45ae6837408d366301c7a510a8a257d20825e5888121ee38", "size": 736}
 {"lang": "yaml", "lines": 53, "path": "tests/board/wifi-blob.yaml", "sha256": "e0298addb2b70980885fc11b95454fd9b9e0d2bc78774fc349a466c9ba985740", "size": 1667}
