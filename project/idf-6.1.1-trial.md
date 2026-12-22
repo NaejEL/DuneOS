@@ -1,4 +1,4 @@
-# ESP-IDF v6.1.1 trial (study, not for merge)
+# ESP-IDF v6.1.1 trial (study, closed)
 
 Date: 2026-12-17. Base: `main` at 19681f79 (v6.0.1). Nothing ran on a board.
 
@@ -16,13 +16,13 @@ The toolchain did not change, so no compiler or libc effect separates the two ID
 
 ## How dbt was pointed at it (worktree only)
 
-`.duneos_idf` (gitignored, per worktree) holds the new root; the shell exported `IDF_TOOLS_PATH`, `IDF_PATH` and sourced `export.sh` of the new tree, so `setup._activation_env` falls back to `os.environ` (no `activate_idf_*.sh` exists for this layout). Nothing global was changed.
+`.duneos_idf` (gitignored, per worktree) holds the new root; the shell exported `IDF_TOOLS_PATH`, `IDF_PATH` and sourced `export.sh` of the new tree, so `toolchain/_esp_idf_env._activation_env` falls back to `os.environ` (no `activate_idf_*.sh` exists for this layout). Nothing global was changed.
 
 ## Breakages: 1
 
 | # | file:line | symptom | cause | fix |
 | --- | --- | --- | --- | --- |
-| 1 | `tools/dbt/setup.py:81` `_check_idf_version` | dbt refuses the IDF ("ESP-IDF v6.0.x not found") | dbt accepts only 6.0 (`major == 6 and minor == 0`), by design | accept `minor in (0, 1)` |
+| 1 | `tools/dbt/toolchain/_esp_idf_env.py:39` `_check_idf_version` | dbt refuses the IDF ("ESP-IDF v6.0.x not found") | dbt accepts only 6.0 (`major == 6 and minor == 0`), by design | accept `minor in (0, 1)` |
 
 No source file of the kernel, HAL, loader, libdune, sdk or apps needed a change. None of the listed 6.1 migration items hits this tree: no `ESP_INTR_FLAG_SHARED` on SPI, no `soc/uart_channel.h`, no gpio/uart deep-sleep wakeup API, no `esp_rom_gpio_*`/`gpio_matrix`, no esp-mqtt (grepped `arch/ kernel/ main/`).
 
@@ -52,7 +52,7 @@ Zero compiler warnings (`warning:`) in any kernel or app build. Build-system noi
 - CMake `component_validation.cmake:106`: five "private include directory belongs to component ..." warnings between `esp_wifi` and `wpa_supplicant`. Both components are IDF's; DuneOS cannot fix them.
 - CMake CMP0225 author warning for IDF's `bootloader` ExternalProject (host CMake newer than IDF expects).
 - Kconfig: "hex literal '0' without '0x' prefix" deprecation notes, BT duplicate rename notes (IDF-side).
-- Kconfig: `CONFIG_ESP_SYSTEM_MEMPROT_FEATURE` was replaced with `CONFIG_ESP_SYSTEM_MEMPROT`; the alias still maps, the option resolves to "not set" as intended. `tools/duneos-bspgen.py:1314` still emits the old name; renaming it would be ABI-neutral but would stop working on 6.0.1.
+- Kconfig: `CONFIG_ESP_SYSTEM_MEMPROT_FEATURE` was replaced with `CONFIG_ESP_SYSTEM_MEMPROT`; the alias still maps, the option resolves to "not set" as intended. `tools/duneos-bspgen.py:2451` still emits the old name; renaming it would be ABI-neutral but would stop working on 6.0.1.
 - `ESP_WIFI_CACHE_TX_BUFFER_NUM=8` is "not visible" (depends on SPIRAM_TRY_ALLOCATE_WIFI_LWIP); identical in 6.0.1's Kconfig.
 
 Every `CONFIG_*` of `sdkconfig.defaults` plus `sdkconfig.board` was compared to the resolved `build-<board>/sdkconfig` for both ESP32-S3 boards: every `=y`/value survived; the only absentees are `=n` entries (stored as "is not set") and the invisible option above.
