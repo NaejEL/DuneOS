@@ -4,6 +4,7 @@ Status: APPROVED
 Blocking questions: none
 Files scope: apps/system/bin/tail/**, kernel/duneos_kernel/src/drivers/**, kernel/duneos_kernel/src/fs_perm.c, kernel/duneos_kernel/Kconfig, docs/adr/047-*.md, specs/SPEC-bala-03-usable-toy.md, apps/user/bala/**, sdk/sensor/**, sdk/motor/**, sdk/control/**, sdk/i2c/**, kernel/duneos_kernel/include/duneos/thread_place.h, kernel/duneos_kernel/include/duneos/abi.h, kernel/duneos_kernel/include/duneos/osal.h, kernel/duneos_kernel/src/thread_place.c, kernel/duneos_kernel/src/osal_freertos.c, kernel/duneos_kernel/src/osal_pthread.c, kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/sources.cmake, kernel/duneos_kernel/CMakeLists.txt, kernel/duneos_kernel/src/drivers/i2c_bus.c, kernel/duneos_kernel/src/drivers/i2c_bus.h, kernel/duneos_kernel/src/drivers/drv_i2c.c, kernel/duneos_kernel/src/drivers/i2c_recover*, arch/xtensa_esp32s3/hal/hal_i2c.c, boards/m5stack-core/board.yaml, boards/m5stack-core/ram_budget.yaml, tests/host/**, tests/board/**, tools/dbt/**, docs/**, ROADMAP.md, project/roadmap/**, CHANGELOG.md, .github/workflows/ci.yml, .knowledge/**, mkdocs.yml, kernel/duneos_kernel/include/duneos/hal_i2c.h, project/net-ram-ledger.md
 Delivered when: the verifier approves AC1-AC27, every host and build gate passes, the headless board runs on the M5Stack Core (motors off) pass on a build of this branch, and the owner-present session AC28 has passed (it ends with five minutes of driving from the phone). Nothing is merged into main before all of that (owner, 2026-12-21: no untested work in main, a green CI is never enough).
+Verified: factory-run-20261222-011921
 
 ## Context
 
@@ -413,3 +414,13 @@ At the bench nothing was ever written: `/sd/bala` was never created. The code do
 - **AC2 drain.** One write is at most `rec_chunk` bytes. A tick makes at most 4 such writes, and only while more than a quarter of the ring is waiting, so the recording keeps up at a slow UI loop. `bala_conf.h`, `docs/user/bala.md` and `docs/dev/bala-recordings.md` all say the same.
 - **AC10 test tolerance.** A wall-clock host test may accept a gap of up to 2 periods. The tolerance is written next to the check.
 - `dependencies.lock` changes during local builds: leave it modified and never commit it; never restore it with git (the guard ends the run).
+
+## Board run findings 2026-12-22 (M5 Core, branch 6f60b7df, motors off) — must be fixed before delivery
+
+Evidence: `/home/naej/repos/DuneOS.harness-wt/_tmp/boardruns-bala03-m5-2026-12-22.md`. The verifier approved on host tests; the board says otherwise.
+
+- **F1 (AC1-AC4) SD recording never happens:** klog `bala: rec failed: open errno 2`; `/sd/bala` does not exist before, during or after a run although `/sd` is mounted (1.9 GB). bala must create its directory (and report a real failure on screen and in klog if it cannot). Host test that a missing directory is created; board proof: after a 60 s `bala --motors-off` run, a record file exists under `/sd/bala/` and its header and row count are printed.
+- **F2 (AC-LIVE1) `tail: command not found` on the M5:** `tail` is not staged in the `m5stack-core-default` profile (nor, check, in the other profiles that ship bala). Stage it wherever a shell is shipped; profile tests updated.
+- **F3 (AC-LIVE2) `/tmp/bala.live` stays empty** after 8 s of bala running. Root-cause and fix it (not assumed to be F1). Board proof: `tail -n 5 /tmp/bala.live` during a `bala --motors-off` run prints AC1-format records, and a second read a few seconds later shows newer sequence numbers.
+- **F4 (note, not a failure):** bala's 32768 B heap fell back to the kernel heap (arena largest block 15872 B). State whether that is expected on the M5 and what it costs; no change required unless it breaks a criterion.
+- **Board gate for the Builder:** the Builder runs `tests/board/bala-headless.yaml` and the F1/F3 proofs itself on the M5 at `/dev/ttyUSB0` (CP2104), motors always off (`--motors-off`), and puts the transcripts in its report. The Verifier re-runs them. Never touch `/dev/ttyACM*`. No sound (never GPIO 25, never /dev/dsp). Never list the SD beyond `/sd/bala`. If the base is asleep (I2C errors), stop and report: only the owner's button wakes it.
