@@ -4,6 +4,7 @@ Status: APPROVED (owner answered Q1, Q2, Q5, Q7, 2026-12-22)
 Blocking questions: none
 Files scope: tools/dbt/system.py, tools/dbt/profile_groups.py, tools/dbt/flashimg.py, tools/dbt/release.py, tools/dbt/rambudget.py, tools/dbt/ci_matrix.py, tools/dbt/tui.py, tools/dbt/cli.py, tools/dbt/tests/**, profiles/groups/**, profiles/m5stack-core-default/profile.yaml, profiles/m5stack-core-led/profile.yaml, profiles/m5stack-core-netram/profile.yaml, profiles/cardputer-full/profile.yaml, profiles/cardputer-release/profile.yaml, profiles/t-embed-full/profile.yaml, profiles/t-embed-release/profile.yaml, tests/board/profile-groups-m5.yaml, docs/dev/dbt/system-images.md, docs/dev/build-and-flash.md, ROADMAP.md, CHANGELOG.md, .github/workflows/ci.yml
 Delivered when: the verifier approves AND the owner (or a headless run he accepts) records, before merge, the M5Stack Core board run of AC13 (the owner first confirms the new M5 partition table, sysbin 0x100000 -> 0x200000, before its first flash; then flash the kernel from this branch, which carries the table, then flash `m5stack-core-default` built from this branch, then `tests/board/profile-groups-m5.yaml` passes on the CP2104 port, `/dev/ttyUSB0` on the bench machine). This is required by the owner rule that a board-affecting PR merges only after its board test. The PR body also records the `dbt system size` figures of AC12 for every changed profile.
+Verified: factory-run-20261222-175650
 
 ## Context
 
