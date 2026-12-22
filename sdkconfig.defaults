@@ -155,3 +155,15 @@ CONFIG_HEAP_PLACE_FUNCTION_INTO_FLASH=y
 # the value; the old 12 held lwIP and the mounts that are native now.
 # tools/dbt/tests/test_esp_vfs_allowlist.py refuses a new esp_vfs_register* call.
 CONFIG_VFS_MAX_COUNT=4
+
+# RAM-04: ISR-side code out of IRAM. On the ESP32-S3 IRAM above the first 16 KiB is
+# D/IRAM shared with data, so each byte moved to flash is a byte of heap. Safe only
+# while no IRAM_ATTR function and no ESP_INTR_FLAG_IRAM handler reaches the moved code
+# (it cannot run with the flash cache disabled): the audit is ADR 008's RAM-04
+# addendum, kept true by tools/dbt/tests/test_ram04_iram.py.
+CONFIG_RINGBUF_PLACE_ISR_FUNCTIONS_INTO_FLASH=y
+CONFIG_I2C_MASTER_ISR_HANDLER_IN_IRAM=n
+# SPI slave's IRAM ISR selects the GDMA one back on; DuneOS has no SPI slave.
+CONFIG_SPI_SLAVE_ISR_IN_IRAM=n
+CONFIG_GDMA_ISR_HANDLER_IN_IRAM=n
+CONFIG_LIBC_LOCKS_PLACE_IN_IRAM=n
