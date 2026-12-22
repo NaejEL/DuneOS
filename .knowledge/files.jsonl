@@ -1476,7 +1476,7 @@
 {"lang": "yaml", "lines": 31, "path": "tests/board/smoke.yaml", "sha256": "2bf9461a1168c87f45ae6837408d366301c7a510a8a257d20825e5888121ee38", "size": 736}
 {"lang": "yaml", "lines": 53, "path": "tests/board/wifi-blob.yaml", "sha256": "e0298addb2b70980885fc11b95454fd9b9e0d2bc78774fc349a466c9ba985740", "size": 1667}
 {"lang": "other", "lines": 292, "path": "tests/host/.gitignore", "sha256": "f4f9c3cf311814aeec22f4952d9aaea5bfbae5647bcb14249b8c55dadcfcde0d", "size": 4897}
-{"lang": "other", "lines": 1821, "path": "tests/host/Makefile", "sha256": "d101345dd366ed0b81a23051b3937954496217e1e0bb8789ea4c8530d1ffd2f6", "size": 110617}
+{"lang": "other", "lines": 1824, "path": "tests/host/Makefile", "sha256": "9a9a5e45454ef3afa76882b4f34b0e6feb3f96917e2f34ec7caa53be6f86dccd", "size": 110788}
 {"lang": "other", "lines": 92, "path": "tests/host/bala.mk", "sha256": "ff85290d50aa7cc52423ea1fd47beb7d8a7875afa08141aa5d77df208cb5d506", "size": 6834}
 {"lang": "cpp", "lines": 22, "path": "tests/host/bin_host_main.c", "sha256": "f508116405d78f1b2dc814a559fb56c91b8b18ea4f95e7400fab15c6cf6a1050", "size": 390}
 {"lang": "cpp", "lines": 58, "path": "tests/host/dap_open_check.c", "sha256": "00e5fee44f74e1f69ca953c7595a091443a65c06d2cdbc3c9648a43bfe47331e", "size": 2303}

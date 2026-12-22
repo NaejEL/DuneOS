@@ -543,6 +543,8 @@ test_eth_netif: test_eth_netif.c $(ETH_NETIF_SRC) $(KSRC)/drivers/net/eth_netif.
                 $(KINC)/duneos/supervisor.h tassert.h
 	$(CC) $(CFLAGS) -pthread -Wl,--wrap=netdev_register -Istubs -I$(KINC) -I$(KSRC)/drivers/net test_eth_netif.c $(ETH_NETIF_SRC) \
 	    $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c stubs/hal_eth_fake.c $(LWIP_SIM) $(OSAL_SRC) -o $@
+# Listed after `all:`, whose prerequisites were expanded when it was read: name them again.
+all: test_netdev_stack_start test_drv_eth test_eth_netif
 
 # NET-CORE-01: the app headers' struct ifreq, ifaddrs and rtentry against the kernel's, size and offset
 # by size and offset. The POSIX headers come first on the include path: <net/if.h> is the app's.
@@ -1656,6 +1658,7 @@ test_net_ethonly: test_net_ethonly.c $(NET_ONLY_SRC) $(KSRC)/drivers/net/eth_net
 	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -I$(KSRC)/drivers/net -DCONFIG_DUNEOS_DRV_ETH=1 \
 	    -DCONFIG_DUNEOS_DRV_COMPANION=1 test_net_ethonly.c $(NET_ONLY_SRC) stubs/hal_eth_fake.c \
 	    $(LWIP_SIM) $(OSAL_SRC) $(NETMEM_OBJ) -o $@
+all: test_net_ethonly
 
 # VFS-NATIVE-01 S3: the SHIPPED vfs_socket.c on the real dispatch, tables and wait
 # queues, over a fake lwIP (stubs/lwip); the allocator is counted through --wrap.
