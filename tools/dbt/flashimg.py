@@ -780,6 +780,25 @@ def _convert_etc_pngs(pairs: list[tuple[Path, Path]], max_wh: tuple[int, int]) -
 # Public command
 # ---------------------------------------------------------------------------
 
+def _rom_write_failed(plugin, port: str, baud: int, rc: int, resolved) -> str:
+    """The message after a sysbin write failed on a ROM download port.
+
+    One read-only attempt with the same reset flags, never a loop and never a
+    default (DTR/RTS) reset: the ROM USB-OTG port answers that with Errno 71 and
+    each further session is another chance to wedge it."""
+    head = (f"ERROR: writing the sysbin to {port} failed (esptool exit {rc}); the "
+            f"board was in ROM download mode.")
+    recover = getattr(plugin, "recover_rom_download", None)
+    if recover is not None and recover(port, baud, resolved.reset_args()) == 0:
+        return (f"{head}\n  The loader still answered and reset the board out of "
+                f"download mode; the sysbin may be incomplete: flash it again.")
+    return (f"{head}\n  The loader did not answer a read-only attempt either. Reset the "
+            f"board by hand or power-cycle it.\n  The sysbin may be incomplete and must "
+            f"be flashed again once the board is back.\n  Do not retry with a default "
+            f"(DTR/RTS) reset on this port: it is refused (Errno 71) and does not "
+            f"reset the chip.")
+
+
 def cmd_flashimg(args) -> None:
     """Build (and optionally flash) the sysbin image for `args.profile`.
 
@@ -848,20 +867,25 @@ def cmd_flashimg(args) -> None:
 
     for note in resolved.notes:
         print(f"  {note}")
-    try:
-        warn_if_kernel_is_stale(port, baud, board_name,
-                                resolved.reset_args(after="no-reset"))
-    except Exception as exc:
-        print(f"  [info] staleness check skipped ({exc}); flashing anyway")
-
-    if resolved.cls == serial_ports.CLASS_ROM and not serial_ports.wait_for_port(port):
-        sys.exit(f"ERROR: {port} did not come back after the staleness read "
-                 f"(waited {serial_ports.REENUM_TIMEOUT_S:g} s); nothing was "
-                 f"written. Retry, or pass --port with the current device.")
+    rom = resolved.cls == serial_ports.CLASS_ROM
+    if rom:
+        # A ROM USB-OTG chip cannot be reset by software: a second esptool session
+        # (the staleness read) re-enumerates it and the write that follows can find
+        # the loader silent. One session, for the write.
+        print("  [info] kernel staleness check skipped on a ROM download port "
+              "(one esptool session only); flashing anyway")
+    else:
+        try:
+            warn_if_kernel_is_stale(port, baud, board_name,
+                                    resolved.reset_args(after="no-reset"))
+        except Exception as exc:
+            print(f"  [info] staleness check skipped ({exc}); flashing anyway")
 
     plugin = get_board_plugin()[0]
     rc = plugin.flash_partition(out_path, offset, "sysbin", port, baud,
                                 resolved.reset_args())
     if rc != 0:
+        if rom:
+            sys.exit(_rom_write_failed(plugin, port, baud, rc, resolved))
         sys.exit(f"flashing the sysbin failed (exit {rc})")
     print("\nFlash complete.")

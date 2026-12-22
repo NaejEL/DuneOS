@@ -408,6 +408,23 @@ def flash_partition(image: Path, offset: int, partition: str, port: str,
     return subprocess.run(cmd).returncode
 
 
+def recover_rom_download(port: str, baud: int, reset: list[str]) -> int:
+    """One read-only esptool call on a ROM download port after a failed write.
+
+    The same `reset` flags as the write (`--before no-reset`: a default reset is
+    refused with Errno 71 there). When the loader answers, `--after watchdog-reset`
+    takes the chip out of download mode. Returns esptool's exit code, 127 when
+    esptool is missing."""
+    esptool = _find_esptool()
+    if not esptool:
+        return 127
+    cmd = [esptool, "--port", port, "--baud", str(baud), *reset, "chip_id"]
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=60).returncode
+    except (OSError, subprocess.TimeoutExpired):
+        return 1
+
+
 # esp_app_desc_t: magic word, then secure_version, reserv1[2], version[32],
 # project_name[32]. It sits at offset 0x20 of an app image, right after the
 # 24-byte image header plus the 8-byte segment header.

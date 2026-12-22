@@ -1,3 +1,8 @@
+# Every built test binary is extensionless: ignore a name no suite has used yet.
+/*
+!/*.*
+!/Makefile
+!/*/
 test_re
 test_i2c_decode
 test_i2c_cli

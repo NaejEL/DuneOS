@@ -76,11 +76,12 @@ absent.
 
 ### Running the suite
 
-1. Build every suite app: `python3 tools/dbt.py buildall` with the board set in
-   `.duneos_board`.
-2. Copy the apps to the SD card: `python3 tools/dbt.py deploy <sd>` from each
-   directory under `apps/user/posix_suite/` (the apps are never part of a
-   system image).
+1. Build every suite app and copy it to the SD card with one command, the board
+   set in `.duneos_board`: `python3 tools/dbt.py buildall <sd>`. It builds and
+   deploys every app of the tree, the suite apps among them (they are never part
+   of a system image).
+2. Mount the SD card on the board: the script's first step lists the suite apps
+   it finds there.
 3. With the board on USB, run the script and keep its transcript:
    `python3 tools/dbt.py shell script tests/board/posix-suite.yaml --usb <port> --log suite.log`.
 4. Record it: `python3 tools/dbt.py posix --record suite.log --board <board>`.

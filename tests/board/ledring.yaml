@@ -45,7 +45,7 @@ steps:
       - 'ledring screenoff dark=1 dark_ms=\d+ max=2320 frames_delta=0'
       - 'ledring wake inject=0 lights_nothing=1'
     expect_not:
-      - 'BAD'
+      - '\bBAD\b'
   - kind: run
     command: run ledbench write 200
     status: 0

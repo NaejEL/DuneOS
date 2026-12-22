@@ -2,51 +2,51 @@
 {"id": "CHANGELOG.md::heading::[Unreleased]", "kind": "heading", "lang": "markdown", "line": 8, "name": "[Unreleased]", "path": "CHANGELOG.md", "signature": "## [Unreleased]"}
 {"id": "CHANGELOG.md::heading::Added", "kind": "heading", "lang": "markdown", "line": 10, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
 {"id": "CHANGELOG.md::heading::Fixed", "kind": "heading", "lang": "markdown", "line": 14, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
-{"id": "CHANGELOG.md::heading::Changed", "kind": "heading", "lang": "markdown", "line": 18, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
-{"id": "CHANGELOG.md::heading::Removed", "kind": "heading", "lang": "markdown", "line": 24, "name": "Removed", "path": "CHANGELOG.md", "signature": "### Removed"}
-{"id": "CHANGELOG.md::heading::Changed#1", "kind": "heading", "lang": "markdown", "line": 28, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
-{"id": "CHANGELOG.md::heading::Added#1", "kind": "heading", "lang": "markdown", "line": 34, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
-{"id": "CHANGELOG.md::heading::Fixed#1", "kind": "heading", "lang": "markdown", "line": 57, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
-{"id": "CHANGELOG.md::heading::Changed#2", "kind": "heading", "lang": "markdown", "line": 69, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
-{"id": "CHANGELOG.md::heading::Added#2", "kind": "heading", "lang": "markdown", "line": 81, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
-{"id": "CHANGELOG.md::heading::Changed#3", "kind": "heading", "lang": "markdown", "line": 91, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
-{"id": "CHANGELOG.md::heading::Added#3", "kind": "heading", "lang": "markdown", "line": 95, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
-{"id": "CHANGELOG.md::heading::[0.16.0]", "kind": "heading", "lang": "markdown", "line": 99, "name": "[0.16.0]", "path": "CHANGELOG.md", "signature": "## [0.16.0]"}
-{"id": "CHANGELOG.md::heading::Added#4", "kind": "heading", "lang": "markdown", "line": 103, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
-{"id": "CHANGELOG.md::heading::Fixed#2", "kind": "heading", "lang": "markdown", "line": 107, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
-{"id": "CHANGELOG.md::heading::[0.15.0]", "kind": "heading", "lang": "markdown", "line": 112, "name": "[0.15.0]", "path": "CHANGELOG.md", "signature": "## [0.15.0]"}
-{"id": "CHANGELOG.md::heading::Added#5", "kind": "heading", "lang": "markdown", "line": 116, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
-{"id": "CHANGELOG.md::heading::[0.14.0]", "kind": "heading", "lang": "markdown", "line": 120, "name": "[0.14.0]", "path": "CHANGELOG.md", "signature": "## [0.14.0]"}
-{"id": "CHANGELOG.md::heading::Changed#4", "kind": "heading", "lang": "markdown", "line": 124, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
-{"id": "CHANGELOG.md::heading::[0.13.0]", "kind": "heading", "lang": "markdown", "line": 128, "name": "[0.13.0]", "path": "CHANGELOG.md", "signature": "## [0.13.0]"}
-{"id": "CHANGELOG.md::heading::Added#6", "kind": "heading", "lang": "markdown", "line": 132, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
-{"id": "CHANGELOG.md::heading::Fixed#3", "kind": "heading", "lang": "markdown", "line": 136, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
-{"id": "CHANGELOG.md::heading::[0.12.0]", "kind": "heading", "lang": "markdown", "line": 140, "name": "[0.12.0]", "path": "CHANGELOG.md", "signature": "## [0.12.0]"}
-{"id": "CHANGELOG.md::heading::Added#7", "kind": "heading", "lang": "markdown", "line": 144, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
-{"id": "CHANGELOG.md::heading::[0.11.0]", "kind": "heading", "lang": "markdown", "line": 148, "name": "[0.11.0]", "path": "CHANGELOG.md", "signature": "## [0.11.0]"}
-{"id": "CHANGELOG.md::heading::Changed#5", "kind": "heading", "lang": "markdown", "line": 152, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
-{"id": "CHANGELOG.md::heading::[0.10.0]", "kind": "heading", "lang": "markdown", "line": 156, "name": "[0.10.0]", "path": "CHANGELOG.md", "signature": "## [0.10.0]"}
-{"id": "CHANGELOG.md::heading::Added#8", "kind": "heading", "lang": "markdown", "line": 160, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
-{"id": "CHANGELOG.md::heading::Changed#6", "kind": "heading", "lang": "markdown", "line": 170, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
-{"id": "CHANGELOG.md::heading::Fixed#4", "kind": "heading", "lang": "markdown", "line": 176, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
-{"id": "CHANGELOG.md::heading::[0.9.0]", "kind": "heading", "lang": "markdown", "line": 180, "name": "[0.9.0]", "path": "CHANGELOG.md", "signature": "## [0.9.0]"}
-{"id": "CHANGELOG.md::heading::Changed#7", "kind": "heading", "lang": "markdown", "line": 184, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
-{"id": "CHANGELOG.md::heading::[0.8.0]", "kind": "heading", "lang": "markdown", "line": 188, "name": "[0.8.0]", "path": "CHANGELOG.md", "signature": "## [0.8.0]"}
-{"id": "CHANGELOG.md::heading::Added#9", "kind": "heading", "lang": "markdown", "line": 192, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
-{"id": "CHANGELOG.md::heading::Fixed#5", "kind": "heading", "lang": "markdown", "line": 197, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
-{"id": "CHANGELOG.md::heading::Fixed#6", "kind": "heading", "lang": "markdown", "line": 216, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
-{"id": "CHANGELOG.md::heading::Changed#8", "kind": "heading", "lang": "markdown", "line": 230, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
-{"id": "CHANGELOG.md::heading::Fixed#7", "kind": "heading", "lang": "markdown", "line": 263, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
-{"id": "CHANGELOG.md::heading::[0.7.0]", "kind": "heading", "lang": "markdown", "line": 286, "name": "[0.7.0]", "path": "CHANGELOG.md", "signature": "## [0.7.0]"}
-{"id": "CHANGELOG.md::heading::Added#10", "kind": "heading", "lang": "markdown", "line": 290, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
-{"id": "CHANGELOG.md::heading::Changed#9", "kind": "heading", "lang": "markdown", "line": 402, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
-{"id": "CHANGELOG.md::heading::[0.6.0]", "kind": "heading", "lang": "markdown", "line": 410, "name": "[0.6.0]", "path": "CHANGELOG.md", "signature": "## [0.6.0]"}
-{"id": "CHANGELOG.md::heading::Added#11", "kind": "heading", "lang": "markdown", "line": 414, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
-{"id": "CHANGELOG.md::heading::Changed#10", "kind": "heading", "lang": "markdown", "line": 490, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
-{"id": "CHANGELOG.md::heading::[0.5.0] - 2026-12-14", "kind": "heading", "lang": "markdown", "line": 518, "name": "[0.5.0] - 2026-12-14", "path": "CHANGELOG.md", "signature": "## [0.5.0] - 2026-12-14"}
-{"id": "CHANGELOG.md::heading::Added#12", "kind": "heading", "lang": "markdown", "line": 522, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
-{"id": "CHANGELOG.md::heading::Changed#11", "kind": "heading", "lang": "markdown", "line": 544, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
-{"id": "CHANGELOG.md::heading::Fixed#8", "kind": "heading", "lang": "markdown", "line": 551, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
+{"id": "CHANGELOG.md::heading::Changed", "kind": "heading", "lang": "markdown", "line": 19, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
+{"id": "CHANGELOG.md::heading::Removed", "kind": "heading", "lang": "markdown", "line": 25, "name": "Removed", "path": "CHANGELOG.md", "signature": "### Removed"}
+{"id": "CHANGELOG.md::heading::Changed#1", "kind": "heading", "lang": "markdown", "line": 29, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
+{"id": "CHANGELOG.md::heading::Added#1", "kind": "heading", "lang": "markdown", "line": 35, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
+{"id": "CHANGELOG.md::heading::Fixed#1", "kind": "heading", "lang": "markdown", "line": 58, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
+{"id": "CHANGELOG.md::heading::Changed#2", "kind": "heading", "lang": "markdown", "line": 70, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
+{"id": "CHANGELOG.md::heading::Added#2", "kind": "heading", "lang": "markdown", "line": 82, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
+{"id": "CHANGELOG.md::heading::Changed#3", "kind": "heading", "lang": "markdown", "line": 92, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
+{"id": "CHANGELOG.md::heading::Added#3", "kind": "heading", "lang": "markdown", "line": 96, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
+{"id": "CHANGELOG.md::heading::[0.16.0]", "kind": "heading", "lang": "markdown", "line": 100, "name": "[0.16.0]", "path": "CHANGELOG.md", "signature": "## [0.16.0]"}
+{"id": "CHANGELOG.md::heading::Added#4", "kind": "heading", "lang": "markdown", "line": 104, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
+{"id": "CHANGELOG.md::heading::Fixed#2", "kind": "heading", "lang": "markdown", "line": 108, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
+{"id": "CHANGELOG.md::heading::[0.15.0]", "kind": "heading", "lang": "markdown", "line": 113, "name": "[0.15.0]", "path": "CHANGELOG.md", "signature": "## [0.15.0]"}
+{"id": "CHANGELOG.md::heading::Added#5", "kind": "heading", "lang": "markdown", "line": 117, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
+{"id": "CHANGELOG.md::heading::[0.14.0]", "kind": "heading", "lang": "markdown", "line": 121, "name": "[0.14.0]", "path": "CHANGELOG.md", "signature": "## [0.14.0]"}
+{"id": "CHANGELOG.md::heading::Changed#4", "kind": "heading", "lang": "markdown", "line": 125, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
+{"id": "CHANGELOG.md::heading::[0.13.0]", "kind": "heading", "lang": "markdown", "line": 129, "name": "[0.13.0]", "path": "CHANGELOG.md", "signature": "## [0.13.0]"}
+{"id": "CHANGELOG.md::heading::Added#6", "kind": "heading", "lang": "markdown", "line": 133, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
+{"id": "CHANGELOG.md::heading::Fixed#3", "kind": "heading", "lang": "markdown", "line": 137, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
+{"id": "CHANGELOG.md::heading::[0.12.0]", "kind": "heading", "lang": "markdown", "line": 141, "name": "[0.12.0]", "path": "CHANGELOG.md", "signature": "## [0.12.0]"}
+{"id": "CHANGELOG.md::heading::Added#7", "kind": "heading", "lang": "markdown", "line": 145, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
+{"id": "CHANGELOG.md::heading::[0.11.0]", "kind": "heading", "lang": "markdown", "line": 149, "name": "[0.11.0]", "path": "CHANGELOG.md", "signature": "## [0.11.0]"}
+{"id": "CHANGELOG.md::heading::Changed#5", "kind": "heading", "lang": "markdown", "line": 153, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
+{"id": "CHANGELOG.md::heading::[0.10.0]", "kind": "heading", "lang": "markdown", "line": 157, "name": "[0.10.0]", "path": "CHANGELOG.md", "signature": "## [0.10.0]"}
+{"id": "CHANGELOG.md::heading::Added#8", "kind": "heading", "lang": "markdown", "line": 161, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
+{"id": "CHANGELOG.md::heading::Changed#6", "kind": "heading", "lang": "markdown", "line": 171, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
+{"id": "CHANGELOG.md::heading::Fixed#4", "kind": "heading", "lang": "markdown", "line": 177, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
+{"id": "CHANGELOG.md::heading::[0.9.0]", "kind": "heading", "lang": "markdown", "line": 181, "name": "[0.9.0]", "path": "CHANGELOG.md", "signature": "## [0.9.0]"}
+{"id": "CHANGELOG.md::heading::Changed#7", "kind": "heading", "lang": "markdown", "line": 185, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
+{"id": "CHANGELOG.md::heading::[0.8.0]", "kind": "heading", "lang": "markdown", "line": 189, "name": "[0.8.0]", "path": "CHANGELOG.md", "signature": "## [0.8.0]"}
+{"id": "CHANGELOG.md::heading::Added#9", "kind": "heading", "lang": "markdown", "line": 193, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
+{"id": "CHANGELOG.md::heading::Fixed#5", "kind": "heading", "lang": "markdown", "line": 198, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
+{"id": "CHANGELOG.md::heading::Fixed#6", "kind": "heading", "lang": "markdown", "line": 217, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
+{"id": "CHANGELOG.md::heading::Changed#8", "kind": "heading", "lang": "markdown", "line": 231, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
+{"id": "CHANGELOG.md::heading::Fixed#7", "kind": "heading", "lang": "markdown", "line": 264, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
+{"id": "CHANGELOG.md::heading::[0.7.0]", "kind": "heading", "lang": "markdown", "line": 287, "name": "[0.7.0]", "path": "CHANGELOG.md", "signature": "## [0.7.0]"}
+{"id": "CHANGELOG.md::heading::Added#10", "kind": "heading", "lang": "markdown", "line": 291, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
+{"id": "CHANGELOG.md::heading::Changed#9", "kind": "heading", "lang": "markdown", "line": 403, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
+{"id": "CHANGELOG.md::heading::[0.6.0]", "kind": "heading", "lang": "markdown", "line": 411, "name": "[0.6.0]", "path": "CHANGELOG.md", "signature": "## [0.6.0]"}
+{"id": "CHANGELOG.md::heading::Added#11", "kind": "heading", "lang": "markdown", "line": 415, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
+{"id": "CHANGELOG.md::heading::Changed#10", "kind": "heading", "lang": "markdown", "line": 491, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
+{"id": "CHANGELOG.md::heading::[0.5.0] - 2026-12-14", "kind": "heading", "lang": "markdown", "line": 519, "name": "[0.5.0] - 2026-12-14", "path": "CHANGELOG.md", "signature": "## [0.5.0] - 2026-12-14"}
+{"id": "CHANGELOG.md::heading::Added#12", "kind": "heading", "lang": "markdown", "line": 523, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
+{"id": "CHANGELOG.md::heading::Changed#11", "kind": "heading", "lang": "markdown", "line": 545, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
+{"id": "CHANGELOG.md::heading::Fixed#8", "kind": "heading", "lang": "markdown", "line": 552, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
 {"id": "CLAUDE.md::heading::CLAUDE.md", "kind": "heading", "lang": "markdown", "line": 1, "name": "CLAUDE.md", "path": "CLAUDE.md", "signature": "# CLAUDE.md"}
 {"id": "CLAUDE.md::heading::Project Overview", "kind": "heading", "lang": "markdown", "line": 5, "name": "Project Overview", "path": "CLAUDE.md", "signature": "## Project Overview"}
 {"id": "CLAUDE.md::heading::Build & Test Commands", "kind": "heading", "lang": "markdown", "line": 17, "name": "Build & Test Commands", "path": "CLAUDE.md", "signature": "## Build & Test Commands"}
@@ -90,11 +90,11 @@
 {"id": "ROADMAP.md::heading::What DuneOS is and where it is going", "kind": "heading", "lang": "markdown", "line": 5, "name": "What DuneOS is and where it is going", "path": "ROADMAP.md", "signature": "## What DuneOS is and where it is going"}
 {"id": "ROADMAP.md::heading::Where it runs today", "kind": "heading", "lang": "markdown", "line": 15, "name": "Where it runs today", "path": "ROADMAP.md", "signature": "## Where it runs today"}
 {"id": "ROADMAP.md::heading::Now", "kind": "heading", "lang": "markdown", "line": 42, "name": "Now", "path": "ROADMAP.md", "signature": "## Now"}
-{"id": "ROADMAP.md::heading::Next", "kind": "heading", "lang": "markdown", "line": 50, "name": "Next", "path": "ROADMAP.md", "signature": "## Next"}
-{"id": "ROADMAP.md::heading::Later", "kind": "heading", "lang": "markdown", "line": 60, "name": "Later", "path": "ROADMAP.md", "signature": "## Later"}
-{"id": "ROADMAP.md::heading::Waiting on the owner", "kind": "heading", "lang": "markdown", "line": 76, "name": "Waiting on the owner", "path": "ROADMAP.md", "signature": "## Waiting on the owner"}
-{"id": "ROADMAP.md::heading::Pending board runs", "kind": "heading", "lang": "markdown", "line": 80, "name": "Pending board runs", "path": "ROADMAP.md", "signature": "### Pending board runs"}
-{"id": "ROADMAP.md::heading::Where the detail lives", "kind": "heading", "lang": "markdown", "line": 159, "name": "Where the detail lives", "path": "ROADMAP.md", "signature": "## Where the detail lives"}
+{"id": "ROADMAP.md::heading::Next", "kind": "heading", "lang": "markdown", "line": 51, "name": "Next", "path": "ROADMAP.md", "signature": "## Next"}
+{"id": "ROADMAP.md::heading::Later", "kind": "heading", "lang": "markdown", "line": 61, "name": "Later", "path": "ROADMAP.md", "signature": "## Later"}
+{"id": "ROADMAP.md::heading::Waiting on the owner", "kind": "heading", "lang": "markdown", "line": 77, "name": "Waiting on the owner", "path": "ROADMAP.md", "signature": "## Waiting on the owner"}
+{"id": "ROADMAP.md::heading::Pending board runs", "kind": "heading", "lang": "markdown", "line": 81, "name": "Pending board runs", "path": "ROADMAP.md", "signature": "### Pending board runs"}
+{"id": "ROADMAP.md::heading::Where the detail lives", "kind": "heading", "lang": "markdown", "line": 160, "name": "Where the detail lives", "path": "ROADMAP.md", "signature": "## Where the detail lives"}
 {"id": "apps/system/bala_safe/bala_safe.c::function::log_to_klog", "kind": "function", "lang": "cpp", "line": 22, "name": "log_to_klog", "path": "apps/system/bala_safe/bala_safe.c", "signature": "static void log_to_klog(const char *line)"}
 {"id": "apps/system/bala_safe/bala_safe.c::function::blank_strip", "kind": "function", "lang": "cpp", "line": 31, "name": "blank_strip", "path": "apps/system/bala_safe/bala_safe.c", "signature": "static int blank_strip(void)"}
 {"id": "apps/system/bala_safe/bala_safe.c::macro::BLANK", "kind": "macro", "lang": "cpp", "line": 38, "name": "BLANK", "path": "apps/system/bala_safe/bala_safe.c", "signature": "#define BLANK blank_strip"}
@@ -3840,6 +3840,7 @@
 {"id": "docs/adr/060-stop-is-a-request.md::heading::Addendum — POSIX-03: the waits of the thread and clock calls are safe points", "kind": "heading", "lang": "markdown", "line": 68, "name": "Addendum — POSIX-03: the waits of the thread and clock calls are safe points", "path": "docs/adr/060-stop-is-a-request.md", "signature": "## Addendum — POSIX-03: the waits of the thread and clock calls are safe points"}
 {"id": "docs/adr/060-stop-is-a-request.md::heading::Addendum — POSIX-04 (signals)", "kind": "heading", "lang": "markdown", "line": 80, "name": "Addendum — POSIX-04 (signals)", "path": "docs/adr/060-stop-is-a-request.md", "signature": "## Addendum — POSIX-04 (signals)"}
 {"id": "docs/adr/060-stop-is-a-request.md::heading::Addendum - the radio release is a kernel I/O section", "kind": "heading", "lang": "markdown", "line": 85, "name": "Addendum - the radio release is a kernel I/O section", "path": "docs/adr/060-stop-is-a-request.md", "signature": "## Addendum - the radio release is a kernel I/O section"}
+{"id": "docs/adr/060-stop-is-a-request.md::heading::Addendum - MAIN-FIX-01: the failure cadence of poll() does not wait out a stop", "kind": "heading", "lang": "markdown", "line": 90, "name": "Addendum - MAIN-FIX-01: the failure cadence of poll() does not wait out a stop", "path": "docs/adr/060-stop-is-a-request.md", "signature": "## Addendum - MAIN-FIX-01: the failure cadence of poll() does not wait out a stop"}
 {"id": "docs/adr/061-screen-capture.md::heading::Context", "kind": "heading", "lang": "markdown", "line": 5, "name": "Context", "path": "docs/adr/061-screen-capture.md", "signature": "## Context"}
 {"id": "docs/adr/061-screen-capture.md::heading::Decision", "kind": "heading", "lang": "markdown", "line": 14, "name": "Decision", "path": "docs/adr/061-screen-capture.md", "signature": "## Decision"}
 {"id": "docs/adr/061-screen-capture.md::heading::Consequences", "kind": "heading", "lang": "markdown", "line": 23, "name": "Consequences", "path": "docs/adr/061-screen-capture.md", "signature": "## Consequences"}
@@ -4056,9 +4057,9 @@
 {"id": "docs/dev/build-and-flash.md::heading::Flash and then open the serial monitor:", "kind": "heading", "lang": "markdown", "line": 94, "name": "Flash and then open the serial monitor:", "path": "docs/dev/build-and-flash.md", "signature": "# Flash and then open the serial monitor:"}
 {"id": "docs/dev/build-and-flash.md::heading::A/B build: app code back in the IRAM exec pool on a board", "kind": "heading", "lang": "markdown", "line": 97, "name": "A/B build: app code back in the IRAM exec pool on a board", "path": "docs/dev/build-and-flash.md", "signature": "# A/B build: app code back in the IRAM exec pool on a board"}
 {"id": "docs/dev/build-and-flash.md::heading::whose board.yaml sets psram_app_exec (the T-Embed)", "kind": "heading", "lang": "markdown", "line": 98, "name": "whose board.yaml sets psram_app_exec (the T-Embed)", "path": "docs/dev/build-and-flash.md", "signature": "# whose board.yaml sets psram_app_exec (the T-Embed)"}
-{"id": "docs/dev/build-and-flash.md::heading::Building apps", "kind": "heading", "lang": "markdown", "line": 182, "name": "Building apps", "path": "docs/dev/build-and-flash.md", "signature": "## Building apps"}
-{"id": "docs/dev/build-and-flash.md::heading::The system image: `dbt system`", "kind": "heading", "lang": "markdown", "line": 196, "name": "The system image: `dbt system`", "path": "docs/dev/build-and-flash.md", "signature": "## The system image: `dbt system`"}
-{"id": "docs/dev/build-and-flash.md::heading::Other `dbt` verbs", "kind": "heading", "lang": "markdown", "line": 217, "name": "Other `dbt` verbs", "path": "docs/dev/build-and-flash.md", "signature": "## Other `dbt` verbs"}
+{"id": "docs/dev/build-and-flash.md::heading::Building apps", "kind": "heading", "lang": "markdown", "line": 190, "name": "Building apps", "path": "docs/dev/build-and-flash.md", "signature": "## Building apps"}
+{"id": "docs/dev/build-and-flash.md::heading::The system image: `dbt system`", "kind": "heading", "lang": "markdown", "line": 204, "name": "The system image: `dbt system`", "path": "docs/dev/build-and-flash.md", "signature": "## The system image: `dbt system`"}
+{"id": "docs/dev/build-and-flash.md::heading::Other `dbt` verbs", "kind": "heading", "lang": "markdown", "line": 225, "name": "Other `dbt` verbs", "path": "docs/dev/build-and-flash.md", "signature": "## Other `dbt` verbs"}
 {"id": "docs/dev/companion-firmware.md::heading::Companion firmware: declaring a chip and adding a backend", "kind": "heading", "lang": "markdown", "line": 1, "name": "Companion firmware: declaring a chip and adding a backend", "path": "docs/dev/companion-firmware.md", "signature": "# Companion firmware: declaring a chip and adding a backend"}
 {"id": "docs/dev/companion-firmware.md::heading::The pieces", "kind": "heading", "lang": "markdown", "line": 7, "name": "The pieces", "path": "docs/dev/companion-firmware.md", "signature": "## The pieces"}
 {"id": "docs/dev/companion-firmware.md::heading::The node", "kind": "heading", "lang": "markdown", "line": 35, "name": "The node", "path": "docs/dev/companion-firmware.md", "signature": "## The node"}

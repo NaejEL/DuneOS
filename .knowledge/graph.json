@@ -43457,6 +43457,8 @@
    "tests/host/lc_doubles.h",
    "tests/host/led_snippet.inc",
    "tests/host/led_wrap_ioctl.c",
+   "tests/host/lfs_core.o",
+   "tests/host/lfs_util.o",
    "tests/host/nofb0/_board.h",
    "tests/host/osal_conformance.h",
    "tests/host/osal_conformance_suite.c",

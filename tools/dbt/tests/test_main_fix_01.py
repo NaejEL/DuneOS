@@ -1,0 +1,272 @@
+"""MAIN-FIX-01 - `system flash` on a ROM download port, and the board scripts it touches.
+
+Every repository input is read from the git index (LEG-38); the flash flow runs
+through `dbt.cli.main()` with the port listing, the image build and esptool faked.
+"""
+
+import re
+import subprocess
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO_ROOT / "tools"))
+
+from dbt import board_reset, cli, flashimg, serial_ports as SP, shell, system  # noqa: E402
+from dbt.toolchain import esp_idf  # noqa: E402
+
+ROM_FLAGS = ["--before", "no-reset", "--after", "watchdog-reset"]
+_WORDS = ("write_flash", "read_flash", "chip_id")
+
+
+def _git(*args):
+    return subprocess.run(["git", "-C", str(REPO_ROOT), *args],
+                          capture_output=True, text=True, check=True).stdout
+
+
+def _blob(path):
+    return _git("show", f":{path}")
+
+
+# --- D1: one esptool session on a ROM port ----------------------------------
+
+class _Esptool:
+    """A recording stand-in for subprocess.run; `script` maps a command word to an exit code."""
+
+    def __init__(self):
+        self.calls = []
+        self.script = {}
+
+    def run(self, cmd, *args, **kwargs):
+        self.calls.append([str(c) for c in cmd])
+        word = next((w for w in _WORDS if w in cmd), None)
+        return subprocess.CompletedProcess(cmd, self.script.get(word, 0), "", "")
+
+    def words(self):
+        return [next(w for w in _WORDS if w in c) for c in self.calls]
+
+
+def _record(pid, device):
+    return SP.PortRecord(device=device, vid=SP.ESPRESSIF_VID, pid=pid, location="3-2:1.0")
+
+
+@pytest.fixture
+def flash_env(monkeypatch, tmp_path):
+    esptool = _Esptool()
+    monkeypatch.setattr(subprocess, "run", esptool.run)
+    monkeypatch.setattr(esp_idf, "_find_esptool", lambda: "esptool")
+    monkeypatch.setattr(cli, "DUNEOS_ROOT", tmp_path)
+    (tmp_path / ".duneos_board").write_text("tb\n")
+    profile = {"name": "p", "board": "tb", "apps_flash": [], "init_flash": []}
+    monkeypatch.setattr(system, "resolve_profile", lambda explicit: ("p", profile))
+    monkeypatch.setattr(cli, "_refuse_unrecoverable", lambda p: None)
+    monkeypatch.setattr(flashimg, "get_board_plugin", lambda: (esp_idf, "xtensa", "esp32s3", {}))
+    monkeypatch.setattr(flashimg, "_get_board_name", lambda: "tb")
+    monkeypatch.setattr(flashimg, "_stage", lambda *a, **k: 0)
+    monkeypatch.setattr(flashimg, "_get_sysbin_size", lambda b: 1 << 20)
+    monkeypatch.setattr(flashimg, "_get_sysbin_offset", lambda b: 0x190000)
+    monkeypatch.setattr(flashimg, "_app_offset", lambda b: 0x10000)
+    monkeypatch.setattr(flashimg, "_local_kernel_version", lambda b: "built-1")
+    monkeypatch.setattr(flashimg, "kernel_build_dir", lambda b: tmp_path / "build")
+    monkeypatch.setattr(flashimg, "_create_image",
+                        lambda staging, out, *a, **k: out.write_bytes(b"\0"))
+    monkeypatch.setattr(SP, "wait_for_port", lambda *a, **k: True)
+    monkeypatch.setattr(SP, "_PORT_FILE", tmp_path / ".duneos_port")
+    monkeypatch.delenv("DUNEOS_PORT", raising=False)
+
+    def attach(*records):
+        monkeypatch.setattr(SP, "list_records", lambda by_id=None: list(records))
+
+    def flash(port):
+        cli.main(["system", "flash", "--profile", "p", "--port", port, "--no-build"])
+
+    return SimpleNamespace(esptool=esptool, attach=attach, flash=flash, mp=monkeypatch)
+
+
+def test_a_rom_port_gets_one_esptool_session_the_write(flash_env, capsys):
+    flash_env.attach(_record(0x0009, "/dev/ttyACM9"))
+    flash_env.flash("/dev/ttyACM9")
+    assert flash_env.esptool.words() == ["write_flash"]
+    assert flash_env.esptool.calls[0][5:9] == ROM_FLAGS
+    out = capsys.readouterr().out
+    assert len(re.findall(r"staleness check skipped on a ROM download port", out)) == 1
+    assert "Flash complete." in out
+
+
+def test_a_cdc_board_taken_to_rom_gets_one_esptool_session_the_write(flash_env, capsys):
+    rom = _record(0x0009, "/dev/ttyACM9")
+    flash_env.attach(_record(0x4DAE, "/dev/ttyACM1"))
+    flash_env.mp.setattr(board_reset, "ensure_flashable",
+                         lambda res, seams=None: SP.resolve_port([rom], rom.device, None, None))
+    flash_env.flash("/dev/ttyACM1")
+    assert flash_env.esptool.words() == ["write_flash"]
+    assert "/dev/ttyACM9" in flash_env.esptool.calls[0]
+    assert flash_env.esptool.calls[0][5:9] == ROM_FLAGS
+    assert "staleness check skipped on a ROM download port" in capsys.readouterr().out
+
+
+def test_a_usb_serial_jtag_port_still_reads_the_kernel_before_the_write(flash_env):
+    flash_env.attach(_record(0x1001, "/dev/ttyACM9"))
+    flash_env.flash("/dev/ttyACM9")
+    assert flash_env.esptool.words() == ["read_flash", "write_flash"]
+
+
+def test_a_failed_rom_write_makes_one_read_only_recovery_attempt(flash_env, capsys):
+    flash_env.esptool.script = {"write_flash": 2}
+    flash_env.attach(_record(0x0009, "/dev/ttyACM9"))
+    with pytest.raises(SystemExit) as exc:
+        flash_env.flash("/dev/ttyACM9")
+    assert flash_env.esptool.words() == ["write_flash", "chip_id"]
+    assert flash_env.esptool.calls[1][5:9] == ROM_FLAGS
+    assert "/dev/ttyACM9" in str(exc.value) and "ROM download mode" in str(exc.value)
+    assert "Flash complete." not in capsys.readouterr().out
+
+
+def test_a_failed_recovery_says_to_reset_by_hand_and_flash_again(flash_env):
+    flash_env.esptool.script = {"write_flash": 2, "chip_id": 2}
+    flash_env.attach(_record(0x0009, "/dev/ttyACM9"))
+    with pytest.raises(SystemExit) as exc:
+        flash_env.flash("/dev/ttyACM9")
+    message = str(exc.value)
+    assert "/dev/ttyACM9" in message and "ROM download mode" in message
+    assert "by hand or power-cycle" in message
+    assert "incomplete" in message and "flashed again" in message
+    assert "DTR/RTS" in message and "Do not retry" in message
+    assert flash_env.esptool.words().count("write_flash") == 1
+    assert all("no-reset" in c for c in flash_env.esptool.calls)
+
+
+def test_a_failed_write_off_a_rom_port_gets_no_recovery_attempt(flash_env):
+    flash_env.esptool.script = {"write_flash": 2}
+    flash_env.attach(_record(0x1001, "/dev/ttyACM9"))
+    with pytest.raises(SystemExit):
+        flash_env.flash("/dev/ttyACM9")
+    assert "chip_id" not in flash_env.esptool.words()
+
+
+def test_flash_kernel_on_a_rom_port_is_one_write_flash_session(monkeypatch, tmp_path):
+    esptool = _Esptool()
+    monkeypatch.setattr(subprocess, "run", esptool.run)
+    monkeypatch.setattr(esp_idf, "_find_esptool", lambda: "esptool")
+    (tmp_path / "flash_args").write_text("0x0 a.bin\n")
+    assert esp_idf.flash_kernel(tmp_path, "/dev/ttyACM9", 460800, ROM_FLAGS) == 0
+    assert esptool.words() == ["write_flash"]
+    call = esptool.calls[0]
+    assert call[call.index("--before"):call.index("--before") + 4] == ROM_FLAGS
+
+
+# --- D2 / AC10: the poll-stop board script -----------------------------------
+
+def _script(tmp_path, path):
+    out = tmp_path / Path(path).name
+    out.write_text(_blob(path))
+    return shell.parse_script(out), _blob(path)
+
+
+def test_poll_stop_script_kills_inside_a_timed_window_then_the_untimed_wait(tmp_path):
+    steps, text = _script(tmp_path, "tests/board/poll-stop.yaml")
+    header = text.split("steps:")[0]
+    assert "poll_smoke must be on the SD card first" in header
+    shape = [(s["kind"], s.get("command") or s.get("seconds")) for s in steps]
+    assert shape == [
+        ("wait_prompt", None), ("run", "run -b poll_smoke"), ("sleep", 7),
+        ("run", "kill poll_smoke"), ("klog", None), ("reboot", None),
+        ("run", "run -b poll_smoke"), ("sleep", 18), ("run", "kill poll_smoke"),
+        ("klog", None)]
+    klogs = [s for s in steps if s["kind"] == "klog"]
+    safe = "'poll_smoke' stopped at a safe point after ([0-9]|[1-9][0-9]|1[0-4][0-9]) ms"
+    for k in klogs:
+        assert k["this_boot"] is True and k["alerts"] == "none"
+        assert k["pattern"].pattern == "forced after"
+        assert [rx.pattern for rx in k["expect"]] == [safe]
+        rx = k["expect"][0]
+        assert rx.search("'poll_smoke' stopped at a safe point after 103 ms")
+        assert not rx.search("'poll_smoke' stopped at a safe point after 1003 ms")
+        assert not rx.search("'poll_smoke' stopped at a safe point after 150 ms")
+
+
+# --- D4: board-script patterns ----------------------------------------------
+
+LEDRING_1221 = """\
+ledring geometry n=16 head=0
+ledring observers n=4 write=EBADF
+ledring head=0 lit=1 expect=1 ok
+ledring back head=0 expect=1 ok
+ledring dark=1
+"""
+
+
+def _judge(step, output):
+    return shell._Runner._judge(step, SimpleNamespace(outcome="done", status=0, output=output))
+
+
+def test_the_ledring_step_accepts_the_ebadf_line(tmp_path):
+    steps, _ = _script(tmp_path, "tests/board/ledring.yaml")
+    step = next(s for s in steps if s["kind"] == "run" and s["command"] == "run ledbench ring")
+    assert _judge(dict(step, expect=[]), LEDRING_1221) is None
+
+
+def test_the_ledring_step_still_fails_on_a_verdict_word(tmp_path):
+    steps, _ = _script(tmp_path, "tests/board/ledring.yaml")
+    step = next(s for s in steps if s["kind"] == "run" and s["command"] == "run ledbench ring")
+    why = _judge(dict(step, expect=[]), LEDRING_1221 + "ledring head=1 lit=1 expect=3 BAD\n")
+    assert why is not None and "BAD" in why
+
+
+def test_the_absent_script_accepts_ebadf_and_refuses_the_verdict_word(tmp_path):
+    steps, _ = _script(tmp_path, "tests/board/ledring-absent.yaml")
+    step = dict(next(s for s in steps if s["kind"] == "run"), expect=[])
+    assert _judge(step, "ledring absent\nledring observers write=EBADF\n") is None
+    assert _judge(step, "ledring absent\nBAD\n") is not None
+
+
+def _walk(steps):
+    for step in steps:
+        yield step
+        yield from _walk(step.get("steps", []))
+
+
+def test_no_board_script_forbids_what_it_expects(tmp_path):
+    found = []
+    for path in _git("ls-files", "tests/board").splitlines():
+        if not path.endswith(".yaml"):
+            continue
+        steps, _ = _script(tmp_path, path)
+        for step in _walk(steps):
+            for forbidden in step.get("expect_not", []):
+                for wanted in step.get("expect", []):
+                    if forbidden.search(wanted.pattern):
+                        found.append((path, step["where"], forbidden.pattern, wanted.pattern))
+    assert not found, found
+
+
+# --- D5: repository hygiene -------------------------------------------------
+
+def test_no_tracked_file_is_one_the_repository_ignores():
+    assert _git("ls-files", "-ci", "--exclude-standard").split() == []
+
+
+def test_no_run_log_is_tracked():
+    tracked = _git("ls-files").splitlines()
+    assert [p for p in tracked if re.search(r"(^|/)\.harness/runs/", p)] == []
+
+
+def test_no_extensionless_file_is_tracked_under_tests_host():
+    tracked = [p for p in _git("ls-files", "tests/host").splitlines()
+               if "." not in Path(p).name and Path(p).name != "Makefile"]
+    assert tracked == []
+
+
+@pytest.mark.parametrize("path,ignored", [
+    ("apps/x/.harness/runs/a.log", True),
+    ("tests/host/test_es8311_seq", True),
+    ("tests/host/test_newname", True),
+    ("tests/host/test_newname.c", False),
+    ("tests/host/Makefile", False),
+])
+def test_the_ignore_rules_cover_any_depth_and_new_test_binaries(path, ignored):
+    r = subprocess.run(["git", "-C", str(REPO_ROOT), "check-ignore", "-q", "--no-index", path])
+    assert (r.returncode == 0) is ignored
