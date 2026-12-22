@@ -908,7 +908,7 @@
 {"lang": "cpp", "lines": 105, "path": "kernel/duneos_kernel/src/supervisor_policy.c", "sha256": "fc862a805fa6e9ace29f462c3ff59530982eecc39a0666c50c0b5ba3aa1ff79c", "size": 3929}
 {"lang": "cpp", "lines": 1246, "path": "kernel/duneos_kernel/src/symbols.c", "sha256": "ccaf10407a227fa8b1616b3726a7ada5a242cad5cc758b8ae545edfa516fb8a5", "size": 49850}
 {"lang": "cpp", "lines": 57, "path": "kernel/duneos_kernel/src/task.c", "sha256": "7172fd0ed660ee0b756d7a054e24d6fe999ab93868ac1b14c6680a4235cac540", "size": 1598}
-{"lang": "cpp", "lines": 43, "path": "kernel/duneos_kernel/src/thread_reg.c", "sha256": "5d078c541fbd06e0468ff32778fa27649f0b7321705439dad2a3dd973958c10a", "size": 1265}
+{"lang": "cpp", "lines": 63, "path": "kernel/duneos_kernel/src/thread_reg.c", "sha256": "d71398c741c1ddaef6fd135fa4c2425d1cb218d57b6b5f0a526eba04d5075455", "size": 1909}
 {"lang": "cpp", "lines": 90, "path": "kernel/duneos_kernel/src/twdt_report.c", "sha256": "e9eb3465e8ac0d129c8c3b52b79420512c10f19eee9bf95158556ee1a95329e8", "size": 2523}
 {"lang": "cpp", "lines": 1217, "path": "kernel/duneos_kernel/src/vfs.c", "sha256": "4c4e308084abdaa75ff0981cd9901b1ce4c30f70a127768f8690e0b2ab617c46", "size": 40458}
 {"lang": "cpp", "lines": 25, "path": "kernel/duneos_kernel/src/vfs/vfs_abi_freeze.c", "sha256": "99d1463ec4d7aafcde1e172f9d9396c089459d217e9617964c68e7b80258f129", "size": 1294}
@@ -1301,7 +1301,7 @@
 {"lang": "markdown", "lines": 305, "path": "specs/SPEC-m5core-01-board.md", "sha256": "0ca922eef3cf34aa7fbb4152b0d161026318fbecaf9f64ce07fd4344d1bfce03", "size": 24643}
 {"lang": "markdown", "lines": 442, "path": "specs/SPEC-magic-01-hardware-literal-gate.md", "sha256": "d4ae6d2175679a2172770ca21a31ec9286b0558c7a16e4918f9d75f9a1cff8f2", "size": 26416}
 {"lang": "markdown", "lines": 78, "path": "specs/SPEC-magic-05-adc-calibrated-mv.md", "sha256": "a7830ad9f28e89711ba444853a21f82ee4a3dbbe82ce1f452179b954a7d48d8d", "size": 9684}
-{"lang": "markdown", "lines": 144, "path": "specs/SPEC-main-fix-01.md", "sha256": "14639da07389be7f11a11915c24d50a974d1c563a8767e874c7e891e99dc7143", "size": 30226}
+{"lang": "markdown", "lines": 145, "path": "specs/SPEC-main-fix-01.md", "sha256": "40805d9f1eff007927b5035d55e7d68d0d6a7523085c2b2a30b0f5fcb25bfbb4", "size": 30744}
 {"lang": "markdown", "lines": 189, "path": "specs/SPEC-mem-01-launch-memory.md", "sha256": "d8e37d49810ca23925d1e2348b2d133d3f124165b2352bf4cb2302ef67e7f530", "size": 31173}
 {"lang": "markdown", "lines": 162, "path": "specs/SPEC-mtp-02-stable-handles.md", "sha256": "dfc74e7a7987727c7f73d736a80a8b3fdb7f2ff69292af9799c11fb143eaf987", "size": 22783}
 {"lang": "markdown", "lines": 266, "path": "specs/SPEC-net-core-01-netdev-layer.md", "sha256": "6e417fd78db33943bac0113ed1e47040cc29b6de45228b66d4cc8f31dc1dd9c7", "size": 24858}

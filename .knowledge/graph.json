@@ -4947,11 +4947,6 @@
   },
   {
    "count": 2,
-   "dst": "_duneos_driver_record",
-   "src": "kernel/duneos_kernel/include/duneos/driver_init.h"
-  },
-  {
-   "count": 2,
    "dst": "duneos_drivers_run_init",
    "src": "kernel/duneos_kernel/include/duneos/driver_init.h"
   },
@@ -10492,7 +10487,17 @@
   },
   {
    "count": 1,
+   "dst": "duneos_thread_reg_count",
+   "src": "kernel/duneos_kernel/src/thread_reg.c"
+  },
+  {
+   "count": 1,
    "dst": "duneos_thread_reg_remove",
+   "src": "kernel/duneos_kernel/src/thread_reg.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_thread_reg_request_exit",
    "src": "kernel/duneos_kernel/src/thread_reg.c"
   },
   {
@@ -10903,11 +10908,6 @@
   {
    "count": 2,
    "dst": "DUNEOS_VFS_WAIT_WRITE",
-   "src": "kernel/duneos_kernel/src/vfs_dev.c"
-  },
-  {
-   "count": 1,
-   "dst": "_duneos_driver_record",
    "src": "kernel/duneos_kernel/src/vfs_dev.c"
   },
   {
@@ -12268,11 +12268,6 @@
   {
    "count": 1,
    "dst": "SDCTL_STATE_UNMOUNTABLE",
-   "src": "project/roadmap/delivered.md"
-  },
-  {
-   "count": 2,
-   "dst": "_duneos_driver_record",
    "src": "project/roadmap/delivered.md"
   },
   {
@@ -14378,6 +14373,16 @@
   {
    "count": 1,
    "dst": "duneos_lazy_reg_refuses",
+   "src": "specs/SPEC-main-fix-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_thread_reg_count",
+   "src": "specs/SPEC-main-fix-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_thread_reg_request_exit",
    "src": "specs/SPEC-main-fix-01.md"
   },
   {
@@ -16791,11 +16796,6 @@
    "src": "tests/host/test_appmeta.c"
   },
   {
-   "count": 1,
-   "dst": "_duneos_driver_record",
-   "src": "tests/host/test_backlight_dsi_order.c"
-  },
-  {
    "count": 2,
    "dst": "drv_backlight_register",
    "src": "tests/host/test_backlight_dsi_order.c"
@@ -18519,11 +18519,6 @@
    "count": 2,
    "dst": "drive_remote_token_make",
    "src": "tests/host/test_drive_remote.c"
-  },
-  {
-   "count": 1,
-   "dst": "_duneos_driver_record",
-   "src": "tests/host/test_drv_i2c_ungrouped.c"
   },
   {
    "count": 2,
@@ -22987,11 +22982,6 @@
   },
   {
    "count": 1,
-   "dst": "_duneos_driver_record",
-   "src": "tests/host/test_raw80211.c"
-  },
-  {
-   "count": 1,
    "dst": "duneos_wifi_raw_acquire",
    "src": "tests/host/test_raw80211.c"
   },
@@ -23524,11 +23514,6 @@
    "count": 2,
    "dst": "test_type_ahead_bounded",
    "src": "tests/host/test_shell_wait.c"
-  },
-  {
-   "count": 1,
-   "dst": "_duneos_driver_record",
-   "src": "tests/host/test_shellpipe.c"
   },
   {
    "count": 3,
@@ -26453,11 +26438,6 @@
   {
    "count": 2,
    "dst": "NO_PSRAM_EXEC_VARIANT",
-   "src": "tools/dbt/kernel.py"
-  },
-  {
-   "count": 2,
-   "dst": "_board_psram_app_exec",
    "src": "tools/dbt/kernel.py"
   },
   {
@@ -44412,12 +44392,10 @@
    "_app_version_from_bytes",
    "_assert_every_safe_path_is_staged",
    "_board_file_changed_under_run",
-   "_board_psram_app_exec",
    "_brings_bus_up_before_the_card",
    "_candidate_mountpoints",
    "_check_taper_agrees_with_charger",
    "_device_kernel_version",
-   "_duneos_driver_record",
    "_guarded_buffered_then_stream",
    "_ignore_rules_signature",
    "_keeps_a_streamed_path",
@@ -44729,8 +44707,10 @@
    "duneos_termios_from_line",
    "duneos_termios_rate_code",
    "duneos_termios_to_line",
+   "duneos_thread_reg_count",
    "duneos_thread_reg_node",
    "duneos_thread_reg_remove",
+   "duneos_thread_reg_request_exit",
    "duneos_timespec_to_timeval",
    "duneos_usb_boot_bringup",
    "duneos_usb_boot_consume",
