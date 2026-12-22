@@ -1,0 +1,86 @@
+Status: APPROVED (owner answered Q1-Q3, 2026-12-22)
+Blocking questions: none
+Files scope: specs/SPEC-ram-04-s3-iram-and-dcache.md, sdkconfig.defaults, tools/duneos-bspgen.py, boards/m5stack-cardputer/board.yaml, boards/lilygo-t-embed-cc1101/board.yaml, boards/m5stack-cardputer/ram_budget.yaml, boards/lilygo-t-embed-cc1101/ram_budget.yaml, boards/m5stack-core/ram_budget.yaml, tools/dbt/tests/test_ram04_*.py, tools/dbt/tests/test_ram02_static_ram.py, tests/board/ram04_*.yaml, docs/adr/008-memory-fragmentation.md, docs/adr/040-*.md, docs/dev/**, project/net-ram-ledger.md, project/roadmap/*.md, ROADMAP.md, CHANGELOG.md, CLAUDE.md, .github/workflows/ci.yml (pytest floor only)
+Delivered when: the verifier approves AC2-AC10 and the orchestrator's headless board runs AC1 (before) and AC11-AC15 (after) pass on the CardPuter (USB 3-2, `cardputer-full`), the T-Embed (USB 3-4, `t-embed-full`) and the M5Stack Core (`/dev/ttyUSB0`, `m5stack-core-default`), plus the LEG-37 run AC14 on every bench board whose image changed (the Guition included). kincony-A16 gets a "not on the bench" row. AC16 (owner's feel check) is batched into the next owner session and does not block the merge. Nothing is merged into main before the board runs pass (owner, 2026-12-21).
+
+# SPEC — RAM-04: give the ESP32-S3's IRAM back to the heap (ROM flash driver, ISR code in flash) and a 16 KB data cache on the CardPuter
+
+## Context
+
+**Why IRAM is DRAM on the ESP32-S3.** With the 16 KB instruction cache (`CONFIG_ESP32S3_INSTRUCTION_CACHE_SIZE=0x4000`), IRAM text starts at `0x40374000` in a 16 KB IRAM-only region (`components/heap/port/esp32s3/memory_layout.c:91-93`, ESP-IDF v6.0.1). Everything past `_diram_i_start` (`0x40378000`) lives in D/IRAM shared with data, and the linker reserves the same span from DRAM as `.dram0.dummy` (`components/esp_system/ld/esp32s3/memory.ld.in:18-27`). Each IRAM byte above 16 KB is one byte less heap. RAM-02 proved it on the board: heap code to flash lowered `_heap_start` by 29056 B and returned +28236 B (CLAUDE.md, RAM-02 lesson; `sdkconfig.defaults:133-138`).
+
+**Static figures from local builds of `origin/main` 456cebb6 (`xtensa-esp32s3-elf-size -A`, `nm`); AC2 re-reads them at the real base commit.**
+
+| Board | `.iram0.text` | `.dram0.dummy` | `.dram0.data` | `.dram0.bss` | `_heap_start` |
+| --- | --- | --- | --- | --- | --- |
+| m5stack-cardputer | 62739 | 47616 | 21653 | 38776 | 0x3fca2610 |
+| lilygo-t-embed-cc1101 | 70259 | 55040 | 22661 | 45352 | 0x3fca60b0 |
+
+**CardPuter IRAM attribution (`tools/dbt/netledger.py` `parse_map`, 62317 B):** `libspi_flash.a` 11758 B (`esp_flash_api.c` 2938, `spi_flash_chip_generic.c` 2987, `spi_flash_chip_mxic_opi.c` 1526, `spi_flash_chip_winbond.c` 952, `memspi_host_driver.c` 737, `spi_flash_oct_flash_init.c` 658, `spi_flash_chip_gd.c` 323); `libesp_hal_mspi.a` 5358 B; octal-flash drivers linked although both S3 boards run DIO (`CONFIG_ESPTOOLPY_FLASHMODE_DIO=y`). ISR-side: `ringbuf.c` 2781 B, `i2c_master.c` 830 B, `gdma.c`+`gdma_link.c` 1505 B, `locks.c` 814 B, `ledc_hal_iram.c` 375 B. Not movable without flash auto-suspend: `libesp_hw_support.a` 8988, `libfreertos.a` 6139, `libphy.a` 5061, `libesp_system.a` 3480 (their `*_IN_IRAM` prompts exist only `if SPI_FLASH_AUTO_SUSPEND`).
+
+**Levers in ESP-IDF v6.0.1 without auto-suspend.**
+- `CONFIG_SPI_FLASH_ROM_IMPL` (`depends on ESP_ROM_HAS_SPI_FLASH && !ESPTOOLPY_OCT_FLASH`; the S3 has it, `esp_rom/esp32s3/Kconfig.soc_caps.in:62`; the plain ESP32 does not). Not set today. `docs/audit-ram-2026-06.md:146,198` estimates ~7-10 KB, risk "validate LittleFS + any OTA on device". The ROM driver supports only chips the ROM knows; neither board's flash ID is recorded.
+- `CONFIG_RINGBUF_PLACE_ISR_FUNCTIONS_INTO_FLASH` (incompatible with an IRAM ISR such as `UART_ISR_IN_IRAM`, not set; `esp_ringbuf/Kconfig:13-23`; the USB-Serial-JTAG ISR allocates with flags 0, `usb_serial_jtag.c:231`).
+- `CONFIG_I2C_MASTER_ISR_HANDLER_IN_IRAM=n` (IRAM-flagged only under `CONFIG_I2C_ISR_IRAM_SAFE`, not set; `i2c_private.h:57-61`).
+- `CONFIG_GDMA_ISR_HANDLER_IN_IRAM=n` (GDMA asks for an IRAM ISR when its caller requests cache safety, `gdma.c:982-983`: needs an audit).
+- `CONFIG_LIBC_LOCKS_PLACE_IN_IRAM=n` (audit).
+- LEDC keeps its fade ISR IRAM-flagged always (`ledc.c:1594-1597`): stays.
+- DuneOS: `test_ram02_static_ram.py` keeps DuneOS free of `ESP_INTR_FLAG_IRAM`; one `IRAM_ATTR` callback, `arch/xtensa_esp32s3/hal/hal_encoder.c:80` (`pcnt_event_cb`).
+
+**Data cache on the CardPuter.** `CONFIG_ESP32S3_DATA_CACHE_SIZE=0x8000` today. With `CONFIG_ESP32S3_DATA_CACHE_16KB`, ESP-IDF registers one more 16 KB DRAM region (`memory_layout.c:104-106`): +16384 B of heap (computed), a separate region (does not grow the largest block). `docs/audit-ram-2026-06.md:152`: "to be measured, not done by default: it penalises rodata-in-flash accesses". The CardPuter has no PSRAM; its dcache serves only flash `.rodata`. The T-Embed's dcache also serves PSRAM (ADR 057): out of scope.
+
+**Already measured (the "before").** CardPuter `cardputer-full`: fresh boot 132768 B free (NET-RAM-04 AC21, 6600abef, 2026-12-21); idle with launcher 119080 B free, 75776 B largest (`boards/m5stack-cardputer/ram_budget.yaml:35-42`); TCP source to peer 70 kBps (`project/net-ram-ledger.md:343,349`). T-Embed `t-embed-release` idle before WiFi 184259 B, largest 110592 B (`ram_budget.yaml:32-37`, old). M5 Core `m5stack-core-default`: idle 154664-154672 B; exec pool iram-only 68832 B, 444 B spare with bala (`board-runs-pending.md:22`). Not measured: the flash JEDEC IDs, the before-figures at the base commit, the CardPuter launcher load time.
+
+**Not reopened:** `iram_to_flash` of the WiFi blob on the M5 (`net-ram-ledger.md:271`); `-Os` (`sdkconfig.defaults:7-13`); exec pool / arena sizes.
+
+## Scope
+
+1. **Measure first (AC1):** flash JEDEC IDs of the CardPuter and the T-Embed, before-figures on the three boards, the CardPuter performance baseline. Levers A and B are gated on them.
+2. **Lever A, ROM flash driver, per board:** typed `board.yaml` key `flash_driver: rom | idf` (owner, Q2), translated by bspgen into `CONFIG_SPI_FLASH_ROM_IMPL=y`, never a raw `kconfig:` entry; refused on a target without the ROM capability (anything but `esp32s3`) and with octal flash. Declared on a board only if AC1 reads a chip the ESP32-S3 ROM driver supports. Fallback for an unsupported chip: turn off, by the same typed route, the `CONFIG_SPI_FLASH_SUPPORT_*_CHIP` drivers its measured chip does not need (MXIC OPI first on DIO flash).
+3. **Lever A', ISR code in flash, project-wide policy in `sdkconfig.defaults`** (owner, Q1: every board, the Guition and QEMU included): each of `RINGBUF_PLACE_ISR_FUNCTIONS_INTO_FLASH=y`, `I2C_MASTER_ISR_HANDLER_IN_IRAM=n`, `GDMA_ISR_HANDLER_IN_IRAM=n`, `LIBC_LOCKS_PLACE_IN_IRAM=n` that passes its audit (AC4). LEDC stays.
+4. **Lever B, 16 KB dcache on the CardPuter:** typed key `dcache_kb: 16 | 32 | 64` (owner, Q2), translated into `CONFIG_ESP32S3_DATA_CACHE_16KB=y` etc., refused on targets other than `esp32s3`; declared on `m5stack-cardputer` only, kept only if AC13 passes.
+5. **Record:** `ram_budget.yaml` of the three boards with `source`/`date`/`commit`; ledger reclaim rows; ADR 008 addendum "RAM-04"; ADR 040 note for the two keys; `docs/dev` memory page; `CHANGELOG.md` [Unreleased]; one `ROADMAP.md` line; board-run rows.
+
+## Acceptance criteria
+
+- [ ] AC1 — Before-figures and gate inputs, headless, at the base commit, before the build (orchestrator). Script `tests/board/ram04_baseline.yaml` (`dbt shell script ... --usb 3-2|3-4` / `--port /dev/ttyUSB0`). On each board, 3 reset boots: `free` at idle (INTERNAL free, largest, exec pool line), the M5 boot log's `exec pool: iram-only <N> B`, `ps`. CardPuter only: klog `exec: 'launcher' ... load <N> us` median of 3 boots; TCP source rate to the T-Embed peer (`tests/board/net_ram_m5_transfer.yaml`, 30 s) median of 3. CardPuter and T-Embed: flash manufacturer/device ID from `esptool flash_id` in download mode entered through `dbt reboot --download`; on the T-Embed only after MAIN-FIX-01's single-session flash path has passed its CardPuter runs. Each figure goes into the spec's "Board run" section with date and commit. Gate: lever A is declared on a board only if its manufacturer ID is in the ROM-supported list; the builder cites the ESP-IDF v6.0.1 file or ROM linker script defining it.
+- [ ] AC2 — Static before/after: a "Build record" section lists `.iram0.text`, `.dram0.dummy`, `.dram0.data`, `.dram0.bss`, `_heap_start` for the CardPuter and T-Embed at the base commit and after, plus `_iram_end` for the M5 Core, read with `size -A`/`nm` from `build-<board>/duneos.elf`. `.dram0.dummy` after is strictly lower on both S3 boards, `_iram_end` lower on the Core. Each adopted option has its own IRAM delta (build with and without). An option saving < 256 B on every board is not adopted.
+- [ ] AC3 — The adopted values reach the build: the build record quotes from `build-<board>/sdkconfig` every adopted lever-A' line, `CONFIG_SPI_FLASH_ROM_IMPL=y` exactly where declared, `CONFIG_ESP32S3_DATA_CACHE_16KB=y` on the CardPuter only if kept.
+- [ ] AC4 — Placement audit: for each lever-A' option, every ESP-IDF and DuneOS ISR linked into the three kernels that is allocated with `ESP_INTR_FLAG_IRAM` or that the option's code serves, cited `file:line`, with whether it reaches the moved code. `test_ram02_static_ram.py` (extended) or `test_ram04_iram.py` fails if tracked kernel/arch/platform code adds an `IRAM_ATTR` function calling `xRingbuffer*`, `_lock_*`/`__retarget_lock_*` or an I2C/GDMA driver call, or an `ESP_INTR_FLAG_IRAM` allocation; it also fails while `hal_encoder.c:80` `pcnt_event_cb` calls any of these. Fails on a fixture carrying such a call; passes on the tree.
+- [ ] AC5 — bspgen keys, host-tested (`test_ram04_bspgen.py`, regenerated into `tmp_path`, never reading `boards/*/sdkconfig.board`): (a) `flash_driver: rom` on an `esp32s3` fixture emits `CONFIG_SPI_FLASH_ROM_IMPL=y`; (b) on `esp32`/`esp32p4` or with octal flash it exits non-zero naming the key; (c) `dcache_kb: 16` emits `CONFIG_ESP32S3_DATA_CACHE_16KB=y` (and no 32 KB line) on `esp32s3`, refused elsewhere; invalid values refused; (d) both keys in `KNOWN_BOARD_KEYS`; (e) for every `boards/` directory, the regenerated fragment carries the lines only where `board.yaml` declares them. Fails on `main`, passes after.
+- [ ] AC6 — Out-of-scope boards unchanged: a host test computes each board's declared configuration (`sdkconfig.defaults` plus regenerated fragment, `tools/dbt/sdkconfig_check.declared_config`); the only differences from the base commit are the lever-A' lines plus lever-A/B lines where declared.
+- [ ] AC7 — `python3 tools/dbt.py flash kernel --build-only` exits 0 with no new warning for m5stack-cardputer, lilygo-t-embed-cc1101, m5stack-core, guition-jc4880p443c and kincony-A16; `python3 tools/dbt.py buildall` exits 0.
+- [ ] AC8 — `python3 tools/dbt.py test` passes; `python3 tools/dbt.py test --qemu` passes where it can run (say so in the PR otherwise).
+- [ ] AC9 — `DUNEOS_ABI_VERSION` and `duneos_meminfo_t` unchanged (empty `git diff` of `abi.h`).
+- [ ] AC10 — Docs and records: ADR 008 addendum "RAM-04" with the AC2 table and AC4 audit; ADR 040 note (per-board measurements); `docs/dev` memory page without ticket IDs (`test_wiki_is_product_docs.py` passes); ledger rows `iram_to_flash` and `dcache` per board; `CHANGELOG.md`, `ROADMAP.md`, `board-runs-pending.md` rows.
+- [ ] AC11 — After-figures, headless (orchestrator), same script and conditions as AC1, 3 reset boots per board. CardPuter: median idle INTERNAL free ≥ AC1 median + the `.dram0.dummy` reduction + (16384 if lever B kept) − 1024 B. T-Embed: ≥ AC1 median + its reduction − 1024 B. M5 Core: exec pool capacity ≥ AC1 + `_iram_end` reduction − 512 B; idle free ≥ AC1 median − 1024 B; exec headroom with bala ≥ AC1. `ram_budget.yaml` updated with `source`, `date`, `commit`.
+- [ ] AC12 — Flash writes with the cache disabled, headless, on each of the three boards, launcher resident and (CardPuter, T-Embed) the station associated to the peer: write a 200 KB file to `/data` 5 times and read it back (`wc -c`); copy it to `/sd` where a card works; `iw scan` 5 times between writes; on the M5 and T-Embed keep the I2C battery service running. Klog and console contain none of `Backtrace`, `CORRUPT HEAP`, `Cache error`, `Cache disabled but cached memory region accessed`, `Guru Meditation`, `liveness`, `watchdog`, `WDT`, `Stack canary`, `previous reset:`; `ps` shows the same resident set. With lever A, one 1 MB round trip to `/sd` gives an identical hash; on the T-Embed, one PSRAM-exec app is loaded during the run (ADR 057 mapping).
+- [ ] AC13 — Lever-B performance gate, CardPuter, headless: median TCP source rate ≥ 90 % of AC1, median launcher load time ≤ 110 % of AC1. Otherwise the key is removed from `boards/m5stack-cardputer/board.yaml` before merge and the figures recorded as the reason.
+- [ ] AC14 — LEG-37: 3 boots on every bench board whose image changed (at least CardPuter, T-Embed, M5 Core, Guition), each reaching its shell or launcher, no `previous reset:`, no end-of-stack watchpoint, boot-stack peak recorded; kincony-A16 "not on the bench".
+- [ ] AC15 — WiFi down and up on the CardPuter and M5 Core: `tests/board/net_ram_down.yaml` passes with its last recorded pass count.
+- [ ] AC16 — Owner check, batched, does not block merge: on the CardPuter with lever B, the launcher carousel and one game (snake or tetris) feel as responsive as before.
+
+## Out of scope
+
+`CONFIG_SPI_FLASH_AUTO_SUSPEND` and every `*_IN_IRAM` option only offered under it (owner, Q3: a separate study spec later, once AC1 has the chip IDs); the WiFi blob's own IRAM; `-Os`; the dcache on PSRAM boards; the instruction cache size; exec pool / arena / captured-pool sizes, `exec_keep_bytes`, WiFi thresholds; kernel C code, the loader, `abi.h`, exported symbols; bspgen-generated files; new dbt commands (`esptool flash_id` is run as is).
+
+## Risks
+
+- **Code reached with the cache disabled now in flash:** an IRAM-flagged ISR reaching a moved function crashes only during a flash write, late and at random. AC4 finds it statically; AC12 exercises flash writes under WiFi, I2C and USB load (RAM-02 hazard class).
+- **ROM flash driver on the wrong chip** can break LittleFS, and the flash root is fatal when absent. Hence the AC1 gate and the order: CardPuter first; T-Embed only after AC11/AC12 pass on the CardPuter (T-Embed: no reset without disassembly).
+- **ISR handlers in flash** are masked during flash writes: I2C (BQ27220, IP5306) and GDMA completions wait out an erase; on the M5, record bala's `dt_max_us` if bala runs (motors off, `--motors-off` only).
+- **Data-cache misses** slow flash `.rodata`; AC13 is the gate.
+- **LEG-37:** every image changes (Guition and QEMU via lever A'); AC14.
+- **Before-figures from untracked local builds:** AC2 re-reads them at the real base commit.
+- **Noise:** medians of 3 boots, 1024 B tolerance (NET-RAM-02's bound).
+- Builders never run `git reset`/`restore`/`checkout -- <path>`/`stash`/`worktree remove`; `dependencies.lock` changes during builds: leave it modified, never commit or restore it. Builders do no board run here: AC1 and AC11-AC15 are the orchestrator's.
+
+## Decisions
+
+- Q1 (owner, 2026-12-22): lever A' lives in `sdkconfig.defaults`, every ESP-IDF board.
+- Q2 (owner): enumerated keys `flash_driver: rom | idf` and `dcache_kb: 16 | 32 | 64`, validated by bspgen.
+- Q3 (owner): flash auto-suspend is a separate study spec later.
+- Q4 (default): AC13 bounds 90 % / 110 %.
+- Q5 (default): if the ROM supports neither chip, go on with lever A' and the chip-driver trimming fallback.
+- Q6 (default): the M5 gain grows the exec pool; `exec_keep_bytes` stays 47216 B.
+- Order for the Builder while AC1 is pending (CardPuter unplugged): implement and host-test everything (AC2-AC10) with lever A and lever B wired in bspgen but **not declared** in any `board.yaml`; record the static before/after for lever A' alone. The orchestrator declares A/B per board after AC1.

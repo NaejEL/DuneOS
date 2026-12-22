@@ -43217,6 +43217,7 @@
    "specs/SPEC-radar-ld2450.md",
    "specs/SPEC-ram-02-cardputer-wifi-ram.md",
    "specs/SPEC-ram-03-internal-ram-levers.md",
+   "specs/SPEC-ram-04-s3-iram-and-dcache.md",
    "specs/SPEC-ram-gc-01-dap-section-gc.md",
    "specs/SPEC-release-01-version-and-dbt-release.md",
    "specs/SPEC-release-02-online-flash.md",
