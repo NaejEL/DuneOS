@@ -18,6 +18,11 @@ static void outf(const char *fmt, ...)
     char buf[256]; va_list ap; va_start(ap, fmt);
     vsnprintf(buf, sizeof(buf), fmt, ap); va_end(ap); out(buf);
 }
+static void errf(const char *fmt, ...)
+{
+    char buf[256]; va_list ap; va_start(ap, fmt);
+    vsnprintf(buf, sizeof(buf), fmt, ap); va_end(ap); write(STDERR_FILENO, buf, strlen(buf));
+}
 
 /* Render a byte count as a short human-readable string (1023, 4.0K, 12M…).
  * Integer math only — bins can't use double (the loader has no libgcc soft-float
@@ -47,7 +52,6 @@ static void print_entry(const char *name, int is_dir, long size,
 }
 
 static int g_long, g_all, g_human, g_failed;
-extern void duneos_exit(int code);
 
 static void list_dir(const char *resolved)
 {
@@ -56,7 +60,7 @@ static void list_dir(const char *resolved)
         /* "/" is a real FS now (LittleFS root), so opendir normally succeeds;
          * only fall through to the mount-only view if it somehow can't. */
         if (strcmp(resolved, "/") != 0) {
-            outf("ls: %s: %s\r\n", resolved, strerror(errno));
+            errf("ls: %s: %s\r\n", resolved, strerror(errno));
             g_failed = 1;
             return;
         }
@@ -77,7 +81,7 @@ static void list_dir(const char *resolved)
             errno = 0;
         }
         if (errno != 0) {
-            outf("ls: %s: %s\r\n", resolved, strerror(errno));
+            errf("ls: %s: %s\r\n", resolved, strerror(errno));
             g_failed = 1;
         }
         closedir(dir);
@@ -101,7 +105,7 @@ void app_main(void)
     char *argv[16]; char *cwd;
     int argc = duneos_bin_args(buf, sizeof(buf), &cwd, argv, 16);
     if (argc == 0)
-        out("ls: warn: exec_args missing — using default cwd\r\n");
+        errf("ls: warn: exec_args missing — using default cwd\r\n");
 
     const char *targets[16]; int nt = 0;
     for (int i = 1; i < argc; i++) {
@@ -112,9 +116,8 @@ void app_main(void)
                 case 'a': g_all = 1;   break;
                 case 'h': g_human = 1; break;
                 default:
-                    outf("ls: invalid option -- '%c'\r\n", *f);
-                    out("usage: ls [-lah] [path...]\r\n");
-                    return;
+                    duneos_bin_badopt("ls", *f, "usage: ls [-lah] [path...]");
+                    duneos_exit(1);
                 }
             }
         } else if (nt < 16) {
@@ -132,7 +135,7 @@ void app_main(void)
 
         struct stat st;
         if (strcmp(resolved, "/") != 0 && stat(resolved, &st) != 0) {
-            outf("ls: %s: %s\r\n", targets[i], strerror(errno));
+            errf("ls: %s: %s\r\n", targets[i], strerror(errno));
             g_failed = 1;
             continue;
         }

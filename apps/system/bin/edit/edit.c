@@ -339,14 +339,14 @@ static void close_display(void)
     g = NULL;
 }
 
-/* A refusal is a line on the shell's stdout; started without a shell (from the
+/* A refusal is a line on the shell's stderr; started without a shell (from the
  * file explorer) nothing reads that, so it goes on the screen instead. */
 static void refuse(int code, const char *msg) __attribute__((noreturn));
 static void refuse(int code, const char *msg)
 {
     if (getppid() > 1) {
-        write(STDOUT_FILENO, msg, strlen(msg));
-        write(STDOUT_FILENO, "\r\n", 2);
+        write(STDERR_FILENO, msg, strlen(msg));
+        write(STDERR_FILENO, "\r\n", 2);
     } else if ((g = gfx_open_mode(GFX_MODE_STREAM)) != NULL) {
         if (duneos_input_open(&s_in) == 0 && (ui = ui_create(g)) != NULL) {
             ui_message(ui, "edit", msg);
@@ -416,8 +416,13 @@ void app_main(void)
      * ours and nobody removes it; a foreground child's was already renamed. */
     if (getppid() <= 1) unlink(DUNEOS_EXEC_ARGS_PATH);
 
-    if (argc < 2) refuse(EDIT_EXIT_USAGE, EDIT_USAGE);
-    join_path(argv[1], cwd ? cwd : "/", s_path, sizeof(s_path));
+    duneos_opts_t o;
+    if (duneos_bin_getopts(argc, argv, "", &o) != 0) {
+        duneos_bin_badopt("edit", o.bad, EDIT_USAGE);
+        duneos_exit(EDIT_EXIT_USAGE);
+    }
+    if (argc - o.argi != 1) refuse(EDIT_EXIT_USAGE, EDIT_USAGE);
+    join_path(argv[o.argi], cwd ? cwd : "/", s_path, sizeof(s_path));
 
     char *block = malloc(EDIT_BUF_CAP);
     if (!block) refuse(EDIT_EXIT_REFUSED, "edit: out of memory");

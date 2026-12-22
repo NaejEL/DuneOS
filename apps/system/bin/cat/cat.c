@@ -15,7 +15,7 @@
 
 #include <duneos/bin_args.h>
 
-extern void duneos_exit(int code);
+#define USAGE "usage: cat [FILE...]"
 
 static int cat_fd(int fd)
 {
@@ -35,9 +35,13 @@ void app_main(void)
     char *argv[16]; char *cwd;
     int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 16);
 
-    if (argc < 2) { if (cat_fd(STDIN_FILENO) != 0) duneos_exit(1); return; }
+    duneos_opts_t o;
+    if (duneos_bin_getopts(argc, argv, "", &o) != 0) { duneos_bin_badopt("cat", o.bad, USAGE); duneos_exit(1); }
 
-    for (int i = 1; i < argc; i++) {
+    if (o.argi >= argc) { if (cat_fd(STDIN_FILENO) != 0) duneos_exit(1); return; }
+
+    int failed = 0;
+    for (int i = o.argi; i < argc; i++) {
         if (strcmp(argv[i], "-") == 0) {
             if (cat_fd(STDIN_FILENO) != 0) duneos_exit(1);
             continue;
@@ -50,10 +54,12 @@ void app_main(void)
             char m[300];
             snprintf(m, sizeof(m), "%s: %s", argv[i], strerror(errno));
             duneos_bin_err("cat", m);
+            failed = 1;
             continue;
         }
         int rc = cat_fd(fd);
         close(fd);
         if (rc != 0) duneos_exit(1);
     }
+    if (failed) duneos_exit(1);
 }

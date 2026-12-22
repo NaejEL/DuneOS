@@ -1469,6 +1469,22 @@ bin_touch_eio: bin_host_main.c $(BINSRC)/touch/touch.c stubs/close_eio.c $(KINC)
 test_bin_close: test_bin_close.c bin_cp_eio bin_touch_eio tassert.h
 	$(CC) $(CFLAGS) test_bin_close.c -o $@
 
+# LINUX-01: exit statuses and stderr diagnostics of the real bins, run as host processes.
+BIN_EXIT_NEW := cat mkdir mv rm head tail find du df cp sed touch services
+BINX_find     := $(ROOT)/sdk/re/glob.c
+BINX_sed      := $(ROOT)/sdk/re/re.c
+BINX_services := stubs/supervisor_stub.c
+define BIN_RULE
+bin_$(1): bin_host_main.c $(BINSRC)/$(1)/$(1).c $(BINX_$(1)) $(KINC)/duneos/bin_args.h
+	$$(CC) $$(CFLAGS) $$(BINFLAGS) bin_host_main.c $(BINSRC)/$(1)/$(1).c $(BINX_$(1)) -o $$@
+endef
+$(foreach b,$(BIN_EXIT_NEW),$(eval $(call BIN_RULE,$(b))))
+BIN_EXIT_ALL := ls wc grep stop start restart $(BIN_EXIT_NEW)
+TESTS += test_bin_exit_codes
+all: test_bin_exit_codes
+test_bin_exit_codes: test_bin_exit_codes.c $(addprefix bin_,$(BIN_EXIT_ALL)) tassert.h
+	$(CC) $(CFLAGS) test_bin_exit_codes.c -o $@
+
 # GFX-AUTO-01: the shipped gfx.c is #included by the test, with its kernel-facing
 # calls and libdisp replaced by recording stubs.
 test_gfx_band: test_gfx_band.c $(ROOT)/sdk/display/gfx.c \
@@ -1697,7 +1713,7 @@ fuzz-run: fuzz_elf_validate test_elf_validate
 
 clean:
 	rm -rf posix_suite/scratch
-	rm -f $(PSX_BINS) irdb_corpus test_share_path.o lfs_core.o lfs_util.o osal_pthread_nomem.o netdev_for_socket.o netmem_host.o test_netmem.out test_netmem_silent.out test_lwipstats_file.out bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
+	rm -f $(PSX_BINS) irdb_corpus test_share_path.o lfs_core.o lfs_util.o osal_pthread_nomem.o netdev_for_socket.o netmem_host.o test_netmem.out test_netmem_silent.out test_lwipstats_file.out bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(addprefix bin_,$(BIN_EXIT_NEW)) $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
 	      elf_scan_*/* appmeta_*/* \
 	      .fuzzprobe .fuzzprobe.c fuzz_ran.marker
 	rm -rf $(FUZZ_CORPUS) $(FUZZ_ARTIFACTS) elf_scan_* appmeta_*
@@ -1779,3 +1795,23 @@ test_drive_remote: test_drive_remote.c $(ROOT)/sdk/net/drive_remote.c \
 # BALA-02: httpc.c's pure half; the socket glue is compiled out.
 test_httpc: test_httpc.c $(ROOT)/sdk/net/httpc.c $(ROOT)/sdk/net/include/duneos/httpc.h tassert.h
 	$(CC) $(CFLAGS) -DHTTPC_PURE_ONLY -I$(ROOT)/sdk/net/include test_httpc.c $(ROOT)/sdk/net/httpc.c -o $@
+
+# LINUX-01: the shell's conventions (echo, 2>, test, exit, PATH, export, no silent truncation)
+# against the shipped shell_cmds.c in each of its three builds, and the bin argument cap.
+TESTS += test_shell_linux01_thin test_shell_linux01_full test_shell_linux01_sh test_bin_args_overflow
+all: test_shell_linux01_thin test_shell_linux01_full test_shell_linux01_sh test_bin_args_overflow
+LINUX01_DEPS := test_shell_linux01.c $(SHELL_STUB_SRC) $(wildcard $(ROOT)/apps/system/shell_core/*.[ch]) \
+                $(ROOT)/sdk/re/glob.c tassert.h
+LINUX01_CC = $(CC) $(CFLAGS) -Wno-error=format-truncation $(SHELL_INCS) test_shell_linux01.c shell_stubs.c \
+             $(ROOT)/sdk/re/glob.c
+
+test_shell_linux01_thin: $(LINUX01_DEPS)
+	$(LINUX01_CC) -DTHIN_RUNNER -o $@
+test_shell_linux01_full: $(LINUX01_DEPS)
+	$(LINUX01_CC) -DFULL_RUNNER -o $@
+test_shell_linux01_sh: $(LINUX01_DEPS)
+	$(LINUX01_CC) -o $@
+
+test_bin_args_overflow: test_bin_args_overflow.c $(KINC)/duneos/bin_args.h tassert.h
+	$(CC) $(CFLAGS) -Wno-format-truncation -I$(KINC) '-DDUNEOS_EXEC_ARGS_PATH=(getenv("T_ARGS"))' \
+	    test_bin_args_overflow.c -o $@

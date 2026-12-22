@@ -1,0 +1,80 @@
+# LINUX-01 board run, one serial session on each board:
+#   python3 tools/dbt.py shell script tests/board/linux-01-shell.yaml --usb <port> --log linux-01.log
+# CardPuter (no PSRAM: the resident interpreter), T-Embed (PSRAM: the line runner and /bin/sh), M5Stack
+# Core, Guition. The `sh` steps run on a board that ships /bin/sh; skip them on one that does not.
+# A diagnostic is on fd 2: it reaches the console, and neither `>` nor `| cat` captures it.
+description: echo options, 2> and 2>&1, the exit status of a failing command, test, export, the word limit, a refused flag.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+
+  - kind: run
+    command: echo -n a; echo b
+    status: 0
+    expect:
+      - '^ab$'
+
+  - kind: run
+    command: ls /nonexistent > /tmp/o
+    status: 1
+    expect:
+      - 'nonexistent'
+  - kind: run
+    command: cat /tmp/o
+    status: 0
+    expect_not:
+      - '\S'
+
+  - kind: run
+    command: ls /nonexistent 2>/dev/null
+    status: 1
+    expect_not:
+      - 'nonexistent'
+
+  - kind: run
+    command: ls /nonexistent > /tmp/o 2>&1
+    status: 1
+    expect_not:
+      - 'nonexistent'
+  - kind: run
+    command: cat /tmp/o
+    status: 0
+    expect:
+      - 'nonexistent'
+
+  - kind: run
+    command: grep zzz /init.yaml
+    status: 1
+
+  - kind: run
+    command: '[ a -foo b ]'
+    status: 2
+    expect:
+      - 'unknown operand'
+
+  - kind: run
+    command: export X=7; sh -c 'echo $X'
+    status: 0
+    expect:
+      - '^7$'
+
+  - kind: run
+    command: for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40; do echo $i; done
+    status: 2
+    expect:
+      - 'too many words'
+    expect_not:
+      - '^1$'
+
+  - kind: run
+    command: ps -Z
+    status: 1
+    expect:
+      - "invalid option -- 'Z'"
+      - 'usage: ps'
+
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: linux-01-klog.txt

@@ -19,11 +19,12 @@ extern void duneos_exit(int code);
 
 #define KILL_MAX_ARGS 16
 
-static void say(const char *line, void *ctx)
+static void say(const char *line, int is_error, void *ctx)
 {
     (void)ctx;
-    write(STDOUT_FILENO, line, strlen(line));
-    write(STDOUT_FILENO, "\r\n", 2);
+    int fd = is_error ? STDERR_FILENO : STDOUT_FILENO;
+    write(fd, line, strlen(line));
+    write(fd, "\r\n", 2);
 }
 
 void app_main(void)

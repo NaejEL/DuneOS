@@ -106,8 +106,8 @@ the loader's scan for defined symbols skips those.
 The current version is defined at the top of `abi.h`:
 
 ```c
-#define DUNEOS_ABI_VERSION      16
-#define DUNEOS_VERSION_STRING   "0.16.0"
+#define DUNEOS_ABI_VERSION      17
+#define DUNEOS_VERSION_STRING   "0.17.0"
 ```
 
 The release version follows the ABI: the **minor** number of
@@ -223,6 +223,12 @@ The history recorded in `abi.h` shows what each bump meant:
   sits in the plain ESP32's IRAM-only memory, zero on every other chip. `free`
   prints the two parts of the pool separately from it. `duneos_meminfo_t` keeps
   its layout. Additive: an app that declares v15 or lower still loads.
+- **v17** — adds the exported symbol `duneos_child_wait_err`: `duneos_child_wait` with
+  a second sink for what the child wrote to fd 2, so a shell shows a diagnostic on its
+  console while `>` captures only fd 1 (with no second sink it behaves as
+  `duneos_child_wait`). A foreground child's fd 2 is now relayed to its parent
+  instead of reaching the console passthrough. Additive: an app that declares v16 or
+  lower still loads.
 
 ## ioctls on existing nodes
 

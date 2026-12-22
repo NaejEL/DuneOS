@@ -23,8 +23,6 @@
 #define PLEN     512
 #define MAXDEPTH 16
 
-extern void duneos_exit(int code);
-
 static int g_r, g_failed;
 
 static int is_dir(const char *p) { struct stat st; return stat(p, &st) == 0 && S_ISDIR(st.st_mode); }
@@ -79,16 +77,16 @@ void app_main(void)
     int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 16);
 
     duneos_opts_t o;
-    if (duneos_bin_getopts(argc, argv, "r", &o) != 0) { duneos_bin_badopt("cp", o.bad, USAGE); return; }
+    if (duneos_bin_getopts(argc, argv, "r", &o) != 0) { duneos_bin_badopt("cp", o.bad, USAGE); duneos_exit(1); }
     g_r = duneos_opt(&o, 'r');
 
     int n = argc - o.argi;
-    if (n < 2) { duneos_bin_err("cp", USAGE); return; }
+    if (n < 2) { duneos_bin_err("cp", USAGE); duneos_exit(1); }
 
     char dst[PLEN];
     duneos_bin_resolve(argv[argc - 1], cwd, dst, sizeof(dst));
     int dest_is_dir = is_dir(dst);
-    if (n - 1 > 1 && !dest_is_dir) { duneos_bin_err("cp", "target is not a directory"); return; }
+    if (n - 1 > 1 && !dest_is_dir) { duneos_bin_err("cp", "target is not a directory"); duneos_exit(1); }
 
     for (int i = o.argi; i < argc - 1; i++) {
         char src[PLEN];
@@ -104,7 +102,7 @@ void app_main(void)
         }
 
         if (is_dir(src)) {
-            if (!g_r) { char m[300]; snprintf(m, sizeof(m), "-r not specified; omitting directory '%s'", argv[i]); duneos_bin_err("cp", m); continue; }
+            if (!g_r) { char m[300]; snprintf(m, sizeof(m), "-r not specified; omitting directory '%s'", argv[i]); duneos_bin_err("cp", m); g_failed = 1; continue; }
             if (copy_tree(src, (int)strlen(src), dstpath, (int)strlen(dstpath), 0) != 0) g_failed = 1;
         } else {
             if (copy_file(src, dstpath) != 0) g_failed = 1;

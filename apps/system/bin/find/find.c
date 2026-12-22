@@ -68,7 +68,7 @@ void app_main(void)
         else if (argv[i][0] == '-') {
             char m[64]; snprintf(m, sizeof(m), "unknown predicate '%s'", argv[i]);
             duneos_bin_err("find", m);
-            return;
+            duneos_exit(1);
         } else start = argv[i];
     }
 
@@ -82,7 +82,7 @@ void app_main(void)
     if (stat(path, &st) != 0) {
         char m[300]; snprintf(m, sizeof(m), "%s: %s", path, strerror(errno));
         duneos_bin_err("find", m);
-        return;
+        duneos_exit(1);
     }
     int isdir = S_ISDIR(st.st_mode);
     const char *base = strrchr(path, '/');

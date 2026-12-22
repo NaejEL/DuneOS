@@ -64,18 +64,20 @@ void app_main(void)
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "-n") && i + 1 < argc) { g_n = atoi(argv[++i]); }
         else if (argv[i][0] == '-' && argv[i][1] == 'n' && argv[i][2]) { g_n = atoi(argv[i] + 2); }
-        else if (argv[i][0] == '-' && argv[i][1]) { duneos_bin_badopt("head", argv[i][1], USAGE); return; }
+        else if (argv[i][0] == '-' && argv[i][1]) { duneos_bin_badopt("head", argv[i][1], USAGE); duneos_exit(1); }
         else if (nf < 16) { files[nf++] = argv[i]; }
     }
     if (g_n < 0) g_n = 0;
 
     if (nf == 0) { head_fd(STDIN_FILENO, NULL); return; }
+    int failed = 0;
     for (int i = 0; i < nf; i++) {
         char path[256];
         duneos_bin_resolve(files[i], cwd, path, sizeof(path));
         int fd = open(path, O_RDONLY);
-        if (fd < 0) { char m[300]; snprintf(m, sizeof(m), "%s: %s", path, strerror(errno)); duneos_bin_err("head", m); continue; }
+        if (fd < 0) { char m[300]; snprintf(m, sizeof(m), "%s: %s", path, strerror(errno)); duneos_bin_err("head", m); failed = 1; continue; }
         head_fd(fd, nf > 1 ? files[i] : NULL);
         close(fd);
     }
+    if (failed) duneos_exit(1);
 }

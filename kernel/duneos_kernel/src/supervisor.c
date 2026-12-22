@@ -63,6 +63,8 @@
 #include <stdlib.h>
 #include <stdbool.h>
 #include <unistd.h>
+#include <sys/ioctl.h>
+#include "duneos/shellpipe.h"
 #include "duneos/bin_args.h"
 
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
@@ -477,6 +479,7 @@ static void lazy_sync_reap(app_slot_t *slot, uint32_t gen, const char *name, uns
  * taken the code (or at the child's reap when the parent is already gone). */
 typedef struct child_ext {
     duneos_stdout_relay_t relay;
+    duneos_stdout_relay_t err;    /* LINUX-01: what the child wrote to fd 2, drained apart */
     osal_spinlock_t       mux;
     osal_sem_t            wake;   /* the child wrote, or was reaped */
     osal_sem_t            room;   /* the parent drained a full relay */
@@ -1114,6 +1117,7 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
                                  duneos_stack_stash_t *keep, duneos_child_t *child);
 static void slot_borrow_cappool(app_slot_t *slot, const char *who);
 static void child_stdout_route(void *task, const char *data, size_t len);
+static void child_stderr_route(void *task, const char *data, size_t len);
 static ssize_t child_stdin_read(void *task, void *buf, size_t len);
 
 /* RAM-03: the supervisor's stack has never been measured (LEG-37). The peak is
@@ -1557,6 +1561,7 @@ int duneos_supervisor_init(void)
     osal_set_stack_overflow_handler(stack_overflow_handler);
     if (osal_task_create(&sv_cfg, NULL) != 0) return -ENOMEM;
     duneos_shellpipe_set_child_router(child_stdout_route);
+    duneos_shellpipe_set_err_router(child_stderr_route);
     duneos_shellpipe_set_child_reader(child_stdin_read);
 
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
@@ -2815,6 +2820,43 @@ static void child_stdout_route(void *task, const char *data, size_t len)
     }
 }
 
+/* LINUX-01: where a foreground child's fd 2 goes: the err relay of the nearest
+ * ancestor the shell drains, apart from fd 1, so a `>` does not capture it. */
+static void child_stderr_route(void *task, const char *data, size_t len)
+{
+    app_slot_t     *slot = slot_by_task_unsafe(task);
+    duneos_child_t *c    = slot ? slot->child : NULL;
+    child_ext_t    *t    = c ? c->ext : NULL;
+    if (!t) return;
+    while (t->route_to) {
+        t = t->route_to;
+        int m = t->smap[2];
+        if (m >= 0 && t->kfd[m] >= 0) {
+            write_all(t->kfd[m], data, len);
+            return;
+        }
+        if (m == DUNEOS_STDIO_CLOSED) return;
+    }
+    relay_put(&t->err, &t->mux, t->wake, t->room, &t->reader_gone, data, len);
+}
+
+/* The kernel's own descriptor on /dev/shellpipe marked as a stderr sink: what a
+ * child's fd 2 is rewritten to. -1 until the first child, and when the open fails
+ * (fd 2 then stays what it was). */
+static int s_err_fd = -1;
+
+static void err_fd_bind(void)
+{
+    if (s_err_fd >= 0) return;
+    int fd = open("/dev/shellpipe", O_WRONLY);
+    if (fd < 0) return;
+    if (ioctl(fd, DUNEOS_SHELLPIPE_IOC_STDERR) != 0) {
+        close(fd);
+        return;
+    }
+    s_err_fd = fd;
+}
+
 /* POSIX-05: what a read or write of fd 0, 1 or 2 by a spawned child's own task
  * means. 0 with *fd possibly replaced by the kernel fd its file action opened;
  * 1 for a read of a closed stream (end of file), -EBADF for a write to one. */
@@ -2824,6 +2866,11 @@ int duneos_supervisor_child_stdio(int *fd, bool is_write)
     app_slot_t     *slot = slot_by_task_unsafe(osal_task_current());
     duneos_child_t *c    = slot ? slot->child : NULL;
     child_ext_t    *x    = c ? c->ext : NULL;
+    if (x && is_write && *fd == 2 && s_err_fd >= 0 &&
+        (!x->stdio_live || x->smap[2] == DUNEOS_STDIO_DEFAULT)) {
+        *fd = s_err_fd;
+        return 0;
+    }
     if (!x || !x->stdio_live) return 0;
 
     int m = x->smap[*fd];
@@ -2862,17 +2909,37 @@ static ssize_t child_stdin_read(void *task, void *buf, size_t len)
     }
 }
 
-static void child_drain(child_ext_t *x, duneos_shell_sink_fn sink, void *ctx)
+static void child_drain_relay(child_ext_t *x, duneos_stdout_relay_t *r,
+                              duneos_shell_sink_fn sink, void *ctx)
 {
     char tmp[64];
     for (;;) {
         osal_critical_enter(&x->mux);
-        size_t n = duneos_stdout_relay_pop(&x->relay, tmp, sizeof(tmp));
+        size_t n = duneos_stdout_relay_pop(r, tmp, sizeof(tmp));
         osal_critical_exit(&x->mux);
         if (!n) break;
         osal_sem_give(x->room);
         if (sink) sink(tmp, (int)n, ctx);
     }
+}
+
+/* A waiter with no sink at all (a parent that spawns and waits) still lets the
+ * child's fd 2 reach the console, as it did before the relay existed. */
+static void err_console_sink(const char *data, int len, void *ctx)
+{
+    (void)ctx;
+    write_all(2, data, (size_t)len);
+}
+
+/* fd 1 to `sink`, fd 2 to `esink`, or to `sink` as well when there is none: a
+ * caller that does not tell them apart sees the one stream it always saw. */
+static void child_drain(child_ext_t *x, duneos_shell_sink_fn sink, void *ctx,
+                        duneos_shell_sink_fn esink, void *ectx)
+{
+    child_drain_relay(x, &x->relay, sink, ctx);
+    if (esink)     child_drain_relay(x, &x->err, esink, ectx);
+    else if (sink) child_drain_relay(x, &x->err, sink, ctx);
+    else           child_drain_relay(x, &x->err, err_console_sink, NULL);
 }
 
 /* The args file the shell wrote is this child's, whatever the next stage writes
@@ -2967,6 +3034,7 @@ static int child_spawn_common(const char *path, int *pid, int upstream, int pipe
     child_ext_t *x = child_ext_new();
     if (!x) return -ENOMEM;
     duneos_stdout_relay_init(&x->relay);
+    duneos_stdout_relay_init(&x->err);
     x->mux  = (osal_spinlock_t)OSAL_SPINLOCK_INIT;
     x->wake = osal_sem_create_binary();
     x->room = osal_sem_create_binary();
@@ -3036,6 +3104,7 @@ static int child_spawn_common(const char *path, int *pid, int upstream, int pipe
     }
 
     if (rc == 0) rc = s_loader_ops.bind_stdout ? s_loader_ops.bind_stdout() : 0;
+    if (rc == 0) err_fd_bind();
     if (rc == 0) rc = launch_policy_keeping(path, DUNEOS_RESTART_NO, NULL, c);
     x->plan_in = NULL;
     if (rc != 0) {
@@ -3064,8 +3133,8 @@ int duneos_child_spawn(const char *path, int *pid)
     return duneos_child_spawn_piped(path, pid, 0, 0);
 }
 
-int duneos_child_wait(int pid, int *code, duneos_shell_sink_fn sink, void *ctx,
-                      uint32_t timeout_ms)
+int duneos_child_wait_err(int pid, int *code, duneos_shell_sink_fn sink, void *ctx,
+                          duneos_shell_sink_fn esink, void *ectx, uint32_t timeout_ms)
 {
     const void *self  = osal_task_current();
     const uint32_t t0 = osal_uptime_ms();
@@ -3080,7 +3149,7 @@ int duneos_child_wait(int pid, int *code, duneos_shell_sink_fn sink, void *ctx,
 
         /* `done` was read before the drain: a reaped child writes no more, so
          * the drain that follows it is the last. */
-        if (x) child_drain(x, sink, ctx);
+        if (x) child_drain(x, sink, ctx, esink, ectx);
         if (done) {
             int   cd  = 0;
             void *ext = NULL;
@@ -3104,6 +3173,12 @@ int duneos_child_wait(int pid, int *code, duneos_shell_sink_fn sink, void *ctx,
         }
         osal_sem_take(x->wake, wait);
     }
+}
+
+int duneos_child_wait(int pid, int *code, duneos_shell_sink_fn sink, void *ctx,
+                      uint32_t timeout_ms)
+{
+    return duneos_child_wait_err(pid, code, sink, ctx, NULL, NULL, timeout_ms);
 }
 
 int duneos_child_stop(int pid)

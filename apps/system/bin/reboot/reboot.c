@@ -18,6 +18,8 @@
 #include <duneos/bin_args.h>
 #include <duneos/usb_boot_mode.h>
 
+#define USAGE "usage: reboot [download]"
+
 extern void esp_restart(void);
 extern void duneos_reboot_download(void) __attribute__((weak));
 
@@ -27,7 +29,14 @@ void app_main(void)
     char *argv[8]; char *cwd;
     int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 8);
 
-    if (duneos_reboot_arg_is_download(argc, argv)) {
+    duneos_opts_t o;
+    if (duneos_bin_getopts(argc, argv, "", &o) != 0) { duneos_bin_badopt("reboot", o.bad, USAGE); duneos_exit(1); }
+    if (argc - o.argi > 1 || (argc > o.argi && strcmp(argv[o.argi], "download") != 0)) {
+        duneos_bin_err("reboot", USAGE);
+        duneos_exit(1);
+    }
+
+    if (argc > o.argi) {
         if (duneos_reboot_download) {
             duneos_reboot_download();   /* does not return */
             return;

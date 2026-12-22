@@ -339,6 +339,12 @@ const char *duneos_supervisor_child_args_open(const char *path, int flags, char 
 int duneos_child_wait(int pid, int *code, duneos_shell_sink_fn sink, void *ctx,
                       uint32_t timeout_ms);
 
+/* LINUX-01: duneos_child_wait with the child's fd 2 told apart. What it wrote to
+ * fd 2 goes to `err_sink`; with a NULL `err_sink` it goes to `sink` with the rest,
+ * which is what duneos_child_wait does. */
+int duneos_child_wait_err(int pid, int *code, duneos_shell_sink_fn sink, void *ctx,
+                          duneos_shell_sink_fn err_sink, void *err_ctx, uint32_t timeout_ms);
+
 /* Forced stop of the caller's own child: its code is then 130. 0 once queued,
  * -ECHILD when `pid` is not the caller's child, -ESRCH when it already ended. */
 int duneos_child_stop(int pid);
