@@ -267,6 +267,7 @@ phase status, the ones below plus every closed one, lives in [`ROADMAP.md`](ROAD
 
 ## Key Technical Decisions
 
+- **Userland follows Linux** ([ADR 083](docs/adr/083-linux-userland-names-and-formats.md)): a new command, daemon or configuration file takes the Linux/BusyBox name, flags and file format (`hostapd` + `/etc/hostapd/hostapd.conf`, `dnsmasq`, `wget`, ...), is configurable on the device itself, and anything with no Linux counterpart carries a written reason in its spec. Never invent a name or a YAML format where Linux has one.
 - **ABI = function pointer table**, not CPU syscalls (no MMU). Defined in `abi.h`.
 - **ELF format = ET_REL** (relocatable object), not ET_DYN. Same as Flipper Zero FAP.
 - **No manifest.json on SD** — manifest is a JSON string embedded in `.duneos_manifest` ELF section.
