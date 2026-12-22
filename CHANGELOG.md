@@ -24,6 +24,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Changed
 
+- The ESP32-S3 boards (CardPuter, T-Embed) give back 6400 B (6.25 KiB) of heap each, measured on the kernel ELFs, and the M5Stack Core's `_iram_end` falls 5496 B, which grows its executable pool by 5488 B (68832 -> 74320 B on the board; capacity, not heap); the Guition and the QEMU images change too (not measured there). The ring buffer, I2C and GDMA interrupt-side code and the libc lock functions now run from flash (`sdkconfig.defaults`), and two typed `board.yaml` keys, `flash_driver: rom | idf` and `dcache_kb: 16 | 32 | 64`, let a board opt in. The CardPuter declares `dcache_kb: 16`, which gives back another 15924 B of heap (measured, 155104 B free at idle against 132800 B before RAM-04) at an unchanged app load time; no board declares `flash_driver: rom`, which made every app load about 60 % slower on the CardPuter. ABI unchanged.
 - The M5Stack Core starts WiFi from 42496 B of free internal RAM (`wifi_min_free_internal`, its measured first bring-up plus 8 KiB) instead of the 56320 B default.
 - The M5Stack Core's network memory ledger gains an itemised idle, the reclaim levers and a WiFi floor; the klog ring now lives in RTC SLOW memory on the plain ESP32 too, and a probe build can dump one klog line per heap region.
 - The README lists every board that has a profile and marks the two the web flasher offers; the tagline now names ESP32-S3, ESP32 and ESP32-P4.

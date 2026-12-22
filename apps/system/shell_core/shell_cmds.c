@@ -1770,7 +1770,11 @@ static int open_target(const char *path, int append)
 
 extern int ioctl(int fd, unsigned long request, ...);
 
-static void redir_close_fd(void *ctx, int fd) { (void)ctx; close(fd); }
+static int  redir_close_fd(void *ctx, int fd)
+{
+    (void)ctx;
+    return close(fd) == 0 ? 0 : -(errno ? errno : EIO);
+}
 static int  redir_unlink_path(void *ctx, const char *p) { (void)ctx; return unlink(p); }
 static void redir_say(void *ctx, const char *line) { (void)ctx; sh_outln(line); }
 static int  redir_truncate_fd(void *ctx, int fd, size_t size)
@@ -1778,6 +1782,10 @@ static int  redir_truncate_fd(void *ctx, int fd, size_t size)
     (void)ctx;
     return ioctl(fd, TMPFS_IOC_TRUNCATE, &size);
 }
+
+static const redir_ops_t REDIR_OPS = {
+    NULL, redir_close_fd, redir_unlink_path, redir_truncate_fd, redir_say,
+};
 
 /* A redirection target through expand_value, in place: the temporary is a frame
  * of its own, gone before the stage runs (the shell's stack is the scarce one). */
@@ -2035,14 +2043,14 @@ static void run_pipeline(char *stmt)
         status = run_stage(cmd, stdin_file, rin[0] != 0, out_fd, ws->scratch);
         int failed = out_fd >= 0 && !inherited && s_sink_failed;
         if (failed) {
-            static const redir_ops_t ops = {
-                NULL, redir_close_fd, redir_unlink_path, redir_truncate_fd, redir_say,
-            };
             if (status == 0) status = 1;
-            redir_write_failed(&ops, out_fd, rout[0] != 0, ws->out_path, app,
+            redir_write_failed(&REDIR_OPS, out_fd, rout[0] != 0, ws->out_path, app,
                                existed, pre_size, scratch_a, scratch_b);
         } else if (out_fd >= 0 && !inherited) {
-            close(out_fd);
+            if (redir_close_checked(&REDIR_OPS, out_fd, ws->out_path) != 0) {
+                if (status == 0) status = 1;
+                failed = 1;
+            }
         }
         if (!pipeline_continues(failed)) break;
 
@@ -2177,14 +2185,14 @@ static void run_pipeline(char *stmt)
         status = run_stage(cmd, stdin_file, rin[0] != 0, out_fd, ws->scratch);
         int failed = out_fd >= 0 && !inherited && s_sink_failed;
         if (failed) {
-            static const redir_ops_t ops = {
-                NULL, redir_close_fd, redir_unlink_path, redir_truncate_fd, redir_say,
-            };
             if (status == 0) status = 1;
-            redir_write_failed(&ops, out_fd, rout[0] != 0, ws->out_path, app,
+            redir_write_failed(&REDIR_OPS, out_fd, rout[0] != 0, ws->out_path, app,
                                existed, pre_size, scratch_a, scratch_b);
         } else if (out_fd >= 0 && !inherited) {
-            close(out_fd);
+            if (redir_close_checked(&REDIR_OPS, out_fd, ws->out_path) != 0) {
+                if (status == 0) status = 1;
+                failed = 1;
+            }
         }
         if (!pipeline_continues(failed)) break;
 

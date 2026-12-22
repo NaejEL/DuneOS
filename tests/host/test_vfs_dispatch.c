@@ -47,6 +47,12 @@ static int fk_close(void *ctx, int handle)
     return 0;
 }
 
+static int fk_close_eio(void *ctx, int handle)
+{
+    ((fake_t *)ctx)->closes[handle]++;
+    return -EIO;
+}
+
 static ssize_t fk_read(void *ctx, int handle, void *buf, size_t n)
 {
     fake_t *f = ctx;
@@ -283,6 +289,18 @@ static void test_fd_calls_reach_the_owning_backend_with_its_handle(void)
     CHECK_INT(a_ctx.closes[4], 1);
     CHECK_INT(duneos_vfs_read(&v, fa, buf, 1), -EBADF);
     CHECK_INT(duneos_vfs_close(&v, fa), -EBADF);
+}
+
+static void test_a_failing_backend_close_is_returned_and_frees_the_fd(void)
+{
+    reset();
+    dev_be.close = fk_close_eio;
+    int fd = duneos_vfs_open(&v, "/dev/g", O_WRONLY, 0);
+    CHECK_INT(fd, 0);
+    CHECK_INT(duneos_vfs_close(&v, fd), -EIO);
+    CHECK_INT(b_ctx.closes[9], 1);
+    CHECK_INT(duneos_vfs_close(&v, fd), -EBADF);
+    CHECK_INT(duneos_vfs_fd_count(&v.fds), 0);
 }
 
 static void test_dup_is_the_tables_and_closes_once(void)
@@ -660,6 +678,7 @@ int main(void)
     test_open_routes_and_strips_the_mount();
     test_open_errors();
     test_fd_calls_reach_the_owning_backend_with_its_handle();
+    test_a_failing_backend_close_is_returned_and_frees_the_fd();
     test_dup_is_the_tables_and_closes_once();
     test_a_full_table_closes_what_the_backend_opened();
     test_path_calls();

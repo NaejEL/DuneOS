@@ -33,6 +33,10 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
   psram_app_exec bool    true runs app code from PSRAM through the instruction-bus
                          alias instead of the internal IRAM exec pool (ESP32-S3 with
                          PSRAM only; default false). ADR 057.
+  flash_driver  string   rom | idf  (ESP32-S3 only, not octal flash). 'rom' runs the SPI
+                         flash driver from the chip ROM; omit to keep ESP-IDF's.
+  dcache_kb     int      16 | 32 | 64  (ESP32-S3 only): data cache size; omit to keep
+                         ESP-IDF's default.
   power:
     screen_off_s int     Seconds of input inactivity before the screen turns off
                          (0 disables). Needs a display and an input source.
@@ -274,6 +278,7 @@ KNOWN_BOARD_KEYS = {
     "flash_size_mb", "sysbin_size_kb", "psram_size_mb", "psram_type", "psram_kernel_exec", "psram_app_exec",
     "main_task_stack", "chip_rev_min", "wifi_min_free_internal",
     "wifi_min_largest_block", "wifi_static_rx_buffers", "exec_keep_bytes",
+    "flash_driver", "dcache_kb",
     # console and boot
     "console", "recovery_pin", "pwr_enable_pin", "hold_low_pins",
     # buses and peripherals
@@ -857,6 +862,39 @@ def validate_wifi_threshold(board: dict, yaml_path: Path, key: str, low: int, hi
         die(f"{where} is declared on a board with no WiFi radio.")
 
 
+OCTAL_FLASH_SYMBOLS = ("CONFIG_ESPTOOLPY_OCT_FLASH", "CONFIG_ESPTOOLPY_FLASHMODE_OPI",
+                       "CONFIG_ESPTOOLPY_FLASHMODE_OCT")
+RAM04_SYMBOLS = ("CONFIG_SPI_FLASH_ROM_IMPL", "CONFIG_ESP32S3_DATA_CACHE_16KB",
+                 "CONFIG_ESP32S3_DATA_CACHE_32KB", "CONFIG_ESP32S3_DATA_CACHE_64KB")
+
+
+def validate_flash_and_dcache(board: dict, yaml_path: Path) -> None:
+    cpu = board.get("cpu")
+    raw = [kconfig_symbol(kv) for kv in board.get("kconfig", [])]
+    for sym in raw:
+        if sym in RAM04_SYMBOLS:
+            die(f"'{yaml_path}' sets {sym} through a raw kconfig entry: use the typed "
+                "key (flash_driver, dcache_kb), which is validated against the target.")
+    if "flash_driver" in board:
+        fd = board["flash_driver"]
+        if fd not in ("rom", "idf"):
+            die(f"'{yaml_path}' flash_driver must be 'rom' or 'idf', got {fd!r}.")
+        if fd == "rom":
+            if cpu != "esp32s3":
+                die(f"'{yaml_path}' sets flash_driver: rom but cpu is {cpu!r}: only the "
+                    "ESP32-S3 ROM carries the SPI flash driver this selects.")
+            if any(sym in OCTAL_FLASH_SYMBOLS for sym in raw):
+                die(f"'{yaml_path}' sets flash_driver: rom on an octal flash: the ROM "
+                    "driver does not support it.")
+    if "dcache_kb" in board:
+        dc = board["dcache_kb"]
+        if isinstance(dc, bool) or not isinstance(dc, int) or dc not in (16, 32, 64):
+            die(f"'{yaml_path}' dcache_kb must be 16, 32 or 64, got {dc!r}.")
+        if cpu != "esp32s3":
+            die(f"'{yaml_path}' sets dcache_kb but cpu is {cpu!r}: the data cache size "
+                "is an ESP32-S3 option.")
+
+
 def validate_exec_keep(board: dict, yaml_path: Path) -> None:
     value = board.get("exec_keep_bytes")
     if value is None:
@@ -1368,6 +1406,8 @@ def validate(board: dict, yaml_path: Path) -> None:
         if isinstance(g, bool) or not isinstance(g, int) or not (0 < g <= 12000):
             die(f"'{yaml_path}' encoder.glitch_filter_ns must be an integer in "
                 f"1..12000 ns (PCNT hardware window at 80 MHz APB), got {g!r}.")
+
+    validate_flash_and_dcache(board, yaml_path)
 
     if "psram_type" in board:
         ptype = str(board["psram_type"]).lower()
@@ -2299,6 +2339,11 @@ def generate_sdkconfig_board(board: dict) -> str:
         f'CONFIG_ESPTOOLPY_FLASHSIZE="{flash_mb}MB"',
         "",
     ]
+
+    if board.get("flash_driver") == "rom":
+        lines += ["# Flash driver in ROM", "CONFIG_SPI_FLASH_ROM_IMPL=y", ""]
+    if "dcache_kb" in board:
+        lines += ["# Data cache", f"CONFIG_ESP32S3_DATA_CACHE_{board['dcache_kb']}KB=y", ""]
 
     # ---- PSRAM ----
     psram_mb   = board.get("psram_size_mb", 0)
