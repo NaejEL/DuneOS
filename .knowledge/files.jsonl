@@ -1028,7 +1028,7 @@
 {"lang": "markdown", "lines": 559, "path": "project/roadmap-archive.md", "sha256": "e1ed0549e8775df1d214a40970241050fd54d58e98ba2d06295ba8349b7d95fe", "size": 48173}
 {"lang": "markdown", "lines": 501, "path": "project/roadmap/apps.md", "sha256": "0b6bb8adcdc556b9c28419ec22642dc1dee4968839ffa0d4487c2ae99ce97bfe", "size": 44206}
 {"lang": "markdown", "lines": 34, "path": "project/roadmap/board-runs-passed.md", "sha256": "f9503a745b8cd5e69e2f8ea9ec7028960e42864897791a82cbdde0fbd015046b", "size": 21274}
-{"lang": "markdown", "lines": 96, "path": "project/roadmap/board-runs-pending.md", "sha256": "80ae62a64ecff34d4941de03173c20a1b7c9e3fea48e3a6cd48193319d48ca13", "size": 72774}
+{"lang": "markdown", "lines": 96, "path": "project/roadmap/board-runs-pending.md", "sha256": "016f718b7c22118817ac51742ef4bac0b07e9f87363fbdbaf2839f7396c5cc1d", "size": 70064}
 {"lang": "markdown", "lines": 840, "path": "project/roadmap/delivered.md", "sha256": "96b1b8df5e9a54a9cc02dbc69ac3f3a729f98d4bc0fb55e557263e1cb90caa44", "size": 98748}
 {"lang": "markdown", "lines": 204, "path": "project/roadmap/milestone-xtensa.md", "sha256": "ef05b9b903aaa8590de2ba15d53e430151f4a2c760e2d0b3e1fe5b572c783d77", "size": 23604}
 {"lang": "markdown", "lines": 357, "path": "project/roadmap/platform.md", "sha256": "d91f500cb91a5fe450d8902374a52589fbf187bd993b49702e4f11f3fadde5ab", "size": 47390}
@@ -1205,6 +1205,8 @@
 {"lang": "other", "lines": 157, "path": "sdkconfig.defaults", "sha256": "42d9dae8cea311a986c8c30de0c448231a39fe101b8d14d85db9e47e90a01f56", "size": 8599}
 {"lang": "other", "lines": 17, "path": "sdkconfig.net-ram-probe", "sha256": "6bc3167b3bb4e9cb7c9c746bb1bf4196b44ace2d351d13af7759c5b833f18ff3", "size": 958}
 {"lang": "other", "lines": 7, "path": "sdkconfig.no-psram-exec", "sha256": "aaed747f17e7e6e3527500c639704e8044c13318c6d214e0485cb098e62cbf46", "size": 501}
+{"lang": "other", "lines": 79, "path": "smoke-klog-after.txt", "sha256": "b86e6821bddc48006c194c040b17ea056b046a9876e78d923a62af24b18036b5", "size": 5600}
+{"lang": "other", "lines": 94, "path": "smoke-klog-before.txt", "sha256": "079551375be92cb482090c0006b92c2043a4f5944e9dedff5442424419c15ce3", "size": 7191}
 {"lang": "markdown", "lines": 231, "path": "specs/SPEC-24-12-spidev-termios.md", "sha256": "c3aab8bf4c2b63db210fdc4cb50d0f7284a7fc34b88ca15992c3a159f12ce47b", "size": 28399}
 {"lang": "markdown", "lines": 244, "path": "specs/SPEC-25-7-dbt-shell-run.md", "sha256": "b1f7ce61684efa979e9d8bdf1ae0f11de97025d70bcfed2b4985e340d146073c", "size": 23343}
 {"lang": "markdown", "lines": 321, "path": "specs/SPEC-28-5-esp-idf-decoupling.md", "sha256": "6e3e79fee8023976650a8df23c39d7fd16740faa388e09313e7e3f91efdcc10f", "size": 32384}
@@ -1301,7 +1303,7 @@
 {"lang": "markdown", "lines": 305, "path": "specs/SPEC-m5core-01-board.md", "sha256": "0ca922eef3cf34aa7fbb4152b0d161026318fbecaf9f64ce07fd4344d1bfce03", "size": 24643}
 {"lang": "markdown", "lines": 442, "path": "specs/SPEC-magic-01-hardware-literal-gate.md", "sha256": "d4ae6d2175679a2172770ca21a31ec9286b0558c7a16e4918f9d75f9a1cff8f2", "size": 26416}
 {"lang": "markdown", "lines": 78, "path": "specs/SPEC-magic-05-adc-calibrated-mv.md", "sha256": "a7830ad9f28e89711ba444853a21f82ee4a3dbbe82ce1f452179b954a7d48d8d", "size": 9684}
-{"lang": "markdown", "lines": 166, "path": "specs/SPEC-main-fix-01.md", "sha256": "e196aa84860a28e52b95fa45d198d2baf0ecea76348e70ff8c41d648cb5d58e4", "size": 35800}
+{"lang": "markdown", "lines": 172, "path": "specs/SPEC-main-fix-01.md", "sha256": "c7adc55203e3e454eb53996ee248c9888966969fc5aba20206a55055786db70a", "size": 36645}
 {"lang": "markdown", "lines": 189, "path": "specs/SPEC-mem-01-launch-memory.md", "sha256": "d8e37d49810ca23925d1e2348b2d133d3f124165b2352bf4cb2302ef67e7f530", "size": 31173}
 {"lang": "markdown", "lines": 162, "path": "specs/SPEC-mtp-02-stable-handles.md", "sha256": "dfc74e7a7987727c7f73d736a80a8b3fdb7f2ff69292af9799c11fb143eaf987", "size": 22783}
 {"lang": "markdown", "lines": 266, "path": "specs/SPEC-net-core-01-netdev-layer.md", "sha256": "6e417fd78db33943bac0113ed1e47040cc29b6de45228b66d4cc8f31dc1dd9c7", "size": 24858}
