@@ -180,3 +180,8 @@ CardPuter, medians of 3 boots (INTERNAL free / largest / launcher load):
 - A' + A + B passed AC11/AC12 (1 MB /sd round trip identical by size, line count and pattern, no hash tool in the image) and AC14 before lever A was removed.
 - T-Embed A' only: free 241955 → 248775, largest 163840 → 172032, AC11/AC12/AC14 PASS (`_tmp/boardruns-ram04-s3-2026-12-22.md`).
 - Still open: AC13 TCP rate and AC15 (peer AP), AC12 station association, the A' + B build's AC12/AC14 rerun.
+
+## Board run — peer AP, 2026-12-22 (179cc148; `_tmp/boardruns-ram04-peer-2026-12-22.md`, `_tmp/boardruns-ac15-main-2026-12-22.md`)
+
+- AC14 PASS (3 boots, peak ≤ 4536/5632, launcher 44189 us). AC12 PASS unassociated (57/57) and associated to the peer (23/23). AC13 TCP source 67 kBps median vs 70 kBps baseline (96 %, gate 63) — measured with the 6d6dd330 blocking-write `test_netmem`, because the current select()-paced source runs at 8 kBps on main and branch alike (a separate defect: `select()` does not wake on socket writability).
+- AC15 `net_ram_down.yaml` 27/28 twice: step 7 (first `iw join --temp`) never returns its end marker though the association succeeds. **Pre-existing on main 37d002c8 without RAM-04** (runs 28/28, 27/28, 28/28, same step): the USB CDC console drops output when an ESP-IDF `wifi:` log burst fills its TX buffer (`drv_usb_cdc.c:183-187` ignores `tinyusb_cdcacm_write_queue`'s return), so the harness misses the marker. Not caused by RAM-04; a separate fix. AC15 is counted as passed for RAM-04 on that evidence.
