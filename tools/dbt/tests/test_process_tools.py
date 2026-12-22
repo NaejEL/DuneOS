@@ -12,6 +12,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from dbt.tests.profile_index import expand_doc
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
@@ -39,7 +41,7 @@ def profiles():
     out = {}
     for line in git("ls-files", "-s", "profiles/*/profile.yaml").splitlines():
         meta, _, path = line.partition("\t")
-        doc = yaml.safe_load(git("cat-file", "blob", meta.split()[1])) or {}
+        doc = expand_doc(yaml.safe_load(git("cat-file", "blob", meta.split()[1])) or {})
         out[path.split("/")[1]] = doc
     return out
 
