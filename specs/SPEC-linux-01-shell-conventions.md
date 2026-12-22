@@ -205,3 +205,10 @@ ADR 083 §1 says a command keeps the Linux/BusyBox meaning of every flag it acce
 ## Decisions (2026-12-22)
 - Renamed commands keep no alias: Q6's compatibility-name file is dropped. Every other default kept (Q1-Q5, Q7).
 - Builders never run git reset/restore/checkout -- <path>/stash/worktree remove/commit --amend; never commit or restore dependencies.lock; board runs are the orchestrator's. ABI: take the next free number at merge (PWR-03, BALA-03, NET-SVC-01, NET-CORE-02a also bump it).
+
+## Board runs round 1 (orchestrator, 2026-12-22) — changes requested
+Branch f11f0469 (merged with origin/main). Logs: `DuneOS.harness-wt/_tmp/br/l01-*`. Smoke 3/3 on the M5Stack Core, the T-Embed and the Guition (the Guition's first smoke right after its flash failed once, then 2/2; to re-check).
+`tests/board/linux-01-shell.yaml`: M5 12/13, Guition 10/13, T-Embed 11/13.
+1. **Bug, PSRAM boards (T-Embed, Guition):** the 40-word `for` prints `shell: too many words (max 32)` and then the shell never reports a status nor returns the prompt (runner `[exit None]`, 30 s timeout). The M5 (no-PSRAM resident shell) passes the same step. The refusal is also written with `sh_outln` (stdout, `shell_cmds.c:1530`); a diagnostic belongs on fd 2. Fix both, with a host test of the PSRAM line-runner path that fails today.
+2. **Script, not the shell:** the steps that need a bin fail where the profile does not carry it in flash: `sh` is absent on the M5 (no PSRAM, excluded from cli-core) and on the Guition default; `grep` is absent from the T-Embed and Guition default flash, and the T-Embed then ran a stale `grep` from its SD card (exit 0 on no match). The board script must only run a bin the image carries in flash: split the bin-dependent steps per board (or a step guard the runner already has), and say in the header which profile each board uses. Do not deploy to the SD card.
+3. Re-run AC set on all four boards is the orchestrator's after the fix (CardPuter still unplugged).
