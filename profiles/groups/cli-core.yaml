@@ -1,0 +1,49 @@
+# The shell's command-line bins: file, text, process, system and network tools.
+# A profile names it as `{group: cli-core}` in apps_flash or apps_sd, optionally
+# with `exclude: [<member>, ...]`. Every bin under apps/system/bin is a member or
+# is listed under `excluded` with its reason (tools/dbt/tests/test_profile_groups.py).
+
+name: cli-core
+description: "Shell commands: files, text, processes, system and network tools"
+
+members:
+  - ls
+  - cat
+  - cp
+  - mv
+  - rm
+  - mkdir
+  - touch
+  - head
+  - tail
+  - wc
+  - grep
+  - sed
+  - find
+  - df
+  - du
+  - logs
+  - klog
+  - free
+  - ps
+  - kill
+  - stop
+  - start
+  - restart
+  - services
+  - reboot
+  - sd
+  - gpio
+  - i2c
+  - battery
+  - input
+  - ifconfig
+  - iw
+  - ping
+  - shot
+
+excluded:
+  sh: needs PSRAM (ADR 074), so a no-PSRAM board cannot run it
+  edit: needs a display and is 37 KB; release profiles keep it on the SD
+  fwupd: needs a companion board (capability companion)
+  usbmode: only makes sense on a board with USB-Serial/JTAG, which a plain ESP32 lacks

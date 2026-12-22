@@ -12,6 +12,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from dbt.tests.profile_index import expand_doc
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
@@ -158,5 +160,5 @@ def test_test_hang_has_no_supervisor_watchdog_and_no_release_profile():
         .read_text(encoding="utf-8"))
     assert "wdt_timeout_ms" not in manifest and "heap_size" not in manifest
     for profile in (REPO_ROOT / "profiles").glob("*-release/profile.yaml"):
-        listed = yaml.safe_load(profile.read_text(encoding="utf-8"))
+        listed = expand_doc(yaml.safe_load(profile.read_text(encoding="utf-8")))
         assert "test_hang" not in (listed.get("apps_flash", []) + listed.get("apps_sd", []))

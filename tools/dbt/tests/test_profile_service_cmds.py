@@ -14,6 +14,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from dbt.tests.profile_index import expand_doc
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 SERVICE_CMDS = {"restart", "services"}
@@ -32,7 +34,7 @@ def profiles():
     for line in git("ls-files", "-s", "profiles/*/profile.yaml").splitlines():
         meta, _, path = line.partition("\t")
         sha = meta.split()[1]
-        doc = yaml.safe_load(git("cat-file", "blob", sha)) or {}
+        doc = expand_doc(yaml.safe_load(git("cat-file", "blob", sha)) or {})
         out[path.split("/")[1]] = set(doc.get("apps_flash") or [])
     return out
 

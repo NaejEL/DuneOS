@@ -100,9 +100,9 @@ data_on_sd:                        # optional: flash apps whose data goes to /sd
 | `name` | string | Informational; the **directory name wins** if they disagree (a warning is printed). |
 | `board` | string | Target board; `boards/<board>/` must exist. `dbt system use` syncs `.duneos_board` to it. |
 | `description` | string | One-line summary shown by `dbt system list`. |
-| `apps_flash` | list of names | Apps staged into `/bin` inside the image. |
+| `apps_flash` | list of names and [group references](#app-groups) | Apps staged into `/bin` inside the image. |
 | `init_flash` | list of entries | Boot services for `/init.yaml`. |
-| `apps_sd` | list of names | Apps copied to the SD card by `dbt system deploy`. |
+| `apps_sd` | list of names and [group references](#app-groups) | Apps copied to the SD card by `dbt system deploy`. |
 | `init_sd` | list of entries | Boot services for `/sd/init.yaml`. |
 | `data_on_sd` | list of names | Optional. Apps of `apps_flash` whose `data:` goes to `/sd/share/<app>/` instead of the image, for data the app can run without. `dbt system check` refuses a name that is not in `apps_flash`, and the key on a board with `has_sd: false`. |
 
@@ -117,6 +117,57 @@ An **init entry** is a mapping:
 App names are the manifest `name` of an app under `apps/system/` or
 `apps/user/` — not a path. A repeated name is treated as a typo (staged once,
 with a warning), not two payloads.
+
+### App groups
+
+A group names a set of apps once so every profile that wants them lists the group instead of
+each app, and a new member reaches every such profile with the group. A group is one file,
+`profiles/groups/<name>.yaml`:
+
+```yaml
+name: cli-core                     # must match the file name
+description: "Shell commands: files, text, processes, system and network tools"
+members:                           # app names, in the order they are spliced in
+  - ls
+  - cat
+excluded:                          # optional: what is deliberately not a member, and why
+  sh: needs PSRAM, so a no-PSRAM board cannot run it
+```
+
+A profile names a group with a mapping item in `apps_flash` or `apps_sd`; the item sits where the
+members land, so author order is kept and the list it is in decides the placement:
+
+```yaml
+apps_flash:
+- usb_shell
+- { group: cli-core, exclude: [shot] }   # every member but shot
+- usbmode
+```
+
+- **Expansion.** Every `dbt system` verb (`check`, `build`, `flash`, `deploy`, `size`, `diff`),
+  `dbt release`, the RAM budget, the CI matrix and the profile editor read the expanded lists.
+  An app named both explicitly and by the group is staged once, with no duplicate warning.
+- **Exclusions.** `exclude:` removes members for that profile. Naming something that is not a
+  member is refused.
+- **No nesting.** A group member that is itself a group reference is refused.
+- **Capabilities.** A group member whose manifest `capabilities` the board cannot serve (an
+  editor with no display) is skipped for that profile, and `check`, `build`, `size` and `flash`
+  each print one line naming the member, the group and what is missing. An app listed by name
+  keeps the hard error: `check` fails.
+- **Both lists.** An app that ends up in `apps_flash` and `apps_sd` after expansion is staged in
+  flash only; `check` prints a line for it.
+- **Errors** name the profile, the group and the member: an unknown group, a member with no
+  manifest, an exclusion of a non-member, a nested reference, and an `init_flash` service that
+  names a member the profile excludes.
+- **Fit.** A group is never trimmed to fit. When the sysbin overflows or drops below its
+  free-space margin, `dbt system size` and `dbt system flash` refuse the image and print the
+  group with its member count and block count; the fixes are `exclude:`, moving the group to
+  `apps_sd`, or a larger sysbin.
+- **The editor** (`dbt tui`, profile editor) shows each member tagged with its group, does not
+  let it be unstaged, and saves the reference and its `exclude:` unchanged.
+
+`cli-core` holds the shell's command-line bins. A test fails when a directory of
+`apps/system/bin` is neither a member nor listed under `excluded:` with a reason.
 
 ### The recovery-path rule
 

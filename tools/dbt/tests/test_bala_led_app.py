@@ -13,6 +13,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from dbt.tests.profile_index import expand_doc
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
@@ -165,8 +167,8 @@ def test_the_leds_bin_has_no_way_to_enable_the_motors():
 
 
 def test_the_leds_bin_is_in_the_led_profile_only():
-    led = yaml.safe_load(_blob("profiles/m5stack-core-led/profile.yaml"))
-    default = yaml.safe_load(_blob("profiles/m5stack-core-default/profile.yaml"))
+    led = expand_doc(yaml.safe_load(_blob("profiles/m5stack-core-led/profile.yaml")))
+    default = expand_doc(yaml.safe_load(_blob("profiles/m5stack-core-default/profile.yaml")))
     assert "bala_leds" in led["apps_flash"]
     assert "bala_leds" not in default["apps_flash"]
 
@@ -199,8 +201,8 @@ def test_bala_declares_the_strip_as_optional():
 # --- the profile and the board script ------------------------------------------
 
 def test_the_led_profile_is_the_default_plus_the_three_tools():
-    led = yaml.safe_load(_blob("profiles/m5stack-core-led/profile.yaml"))
-    default = yaml.safe_load(_blob("profiles/m5stack-core-default/profile.yaml"))
+    led = expand_doc(yaml.safe_load(_blob("profiles/m5stack-core-led/profile.yaml")))
+    default = expand_doc(yaml.safe_load(_blob("profiles/m5stack-core-default/profile.yaml")))
     assert led["board"] == "m5stack-core" and led["ci_elect"] is False
     assert led["apps_flash"] == default["apps_flash"] + ["ledbench", "leds", "bala_leds"]
     assert led["init_flash"] == default["init_flash"]
@@ -244,7 +246,7 @@ def test_the_board_script_parses_and_covers_the_run(tmp_path):
 
 def test_every_program_of_the_board_script_is_in_the_led_image(tmp_path):
     builtins = {"cd", "pwd", "echo", "run", "test", "set", "exit", "help", "true", "false"}
-    image = set(yaml.safe_load(_blob("profiles/m5stack-core-led/profile.yaml"))["apps_flash"])
+    image = set(expand_doc(yaml.safe_load(_blob("profiles/m5stack-core-led/profile.yaml")))["apps_flash"])
     for command in _commands(_parse(tmp_path)):
         for part in command.split("|"):
             words = shlex.split(part.split(">")[0])

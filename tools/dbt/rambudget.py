@@ -17,6 +17,7 @@ import struct
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import profile_groups
 from .constants import DUNEOS_ROOT, XTENSA_CPUS
 
 SHT_SYMTAB = 2
@@ -257,7 +258,7 @@ WIFI_UP_LABEL = "S3 WiFi up (the launcher loads beside the WiFi stack)"
 def ships_wifi(profile: dict) -> bool:
     return any(Path(p).name.startswith("wifi_daemon") for p in
                [e.get("path", "") for e in profile.get("init_flash", [])]
-               + list(profile.get("apps_flash", [])))
+               + profile_groups.apps_flash(profile))
 
 
 def boots_wifi(profile: dict) -> bool:
@@ -312,7 +313,7 @@ def network_decl(profile: dict) -> dict:
 
 def _ships(profile: dict, names: tuple[str, ...]) -> bool:
     paths = ([e.get("path", "") for e in profile.get("init_flash", [])]
-             + list(profile.get("apps_flash", [])) + list(profile.get("apps_sd", []))
+             + profile_groups.apps_flash(profile) + profile_groups.apps_sd(profile)
              + [e.get("path", "") for e in profile.get("init_sd", [])])
     return any(Path(p).name.removesuffix(".dap") in names for p in paths)
 
@@ -357,7 +358,7 @@ def _is_bin(name: str) -> bool:
 
 
 def ships_sh(profile: dict) -> bool:
-    return "sh" in list(profile.get("apps_flash", [])) + list(profile.get("apps_sd", []))
+    return "sh" in profile_groups.apps_flash(profile) + profile_groups.apps_sd(profile)
 
 
 def s4_candidates(profile: dict, is_bin=None) -> list[str]:
@@ -365,7 +366,7 @@ def s4_candidates(profile: dict, is_bin=None) -> list[str]:
     flash image that is not already resident."""
     is_bin = _is_bin if is_bin is None else is_bin
     s1 = services(profile)
-    return [n for n in profile.get("apps_flash", [])
+    return [n for n in profile_groups.apps_flash(profile)
             if n != "sh" and n not in s1 and is_bin(n)]
 
 
@@ -376,7 +377,7 @@ def scenarios(profile: dict, sizes: dict[str, int] | None = None,
     that sorts first); without it S4 lists `sh` alone."""
     s1 = services(profile)
     out = [("S1 boot", s1, True)]
-    if "iconcache" in profile.get("apps_flash", []):
+    if "iconcache" in profile_groups.apps_flash(profile):
         out.append(("S2a background (launcher + iconcache)", s1 + ["iconcache"], False))
         out.append(("S2b handoff (iconcache in the launcher's place)",
                     [n for n in s1 if n != "launcher"] + ["iconcache"], True))
