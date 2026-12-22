@@ -1021,7 +1021,7 @@
 {"lang": "yaml", "lines": 29, "path": "profiles/kincony-a16-default/profile.yaml", "sha256": "b6cfe7a4d6275cc5e1c8c909116ff7b9111713fb32f77bbccdbb100c78282a1f", "size": 399}
 {"lang": "yaml", "lines": 58, "path": "profiles/m5stack-core-default/profile.yaml", "sha256": "0a100fb12b99c325c2e0c2a728a6dc457c36d1fbd761e0e5c335bb7d811b51e5", "size": 1107}
 {"lang": "yaml", "lines": 62, "path": "profiles/m5stack-core-led/profile.yaml", "sha256": "0acd884ad4893395b6a065f9bd619867dbd16ef3f9c2e6e95fc45cb11be8782e", "size": 1541}
-{"lang": "yaml", "lines": 62, "path": "profiles/m5stack-core-netram/profile.yaml", "sha256": "6f7f318bb1aad3f105d56b2d4e597ecb5fd9fef4c714d74f972b6a0edd9d8722", "size": 1702}
+{"lang": "yaml", "lines": 63, "path": "profiles/m5stack-core-netram/profile.yaml", "sha256": "34af4db1a1de4ae9de3cb11343cde160a72db39bf99d538daae8a6a3ab7a7d30", "size": 1711}
 {"lang": "yaml", "lines": 56, "path": "profiles/t-embed-default/profile.yaml", "sha256": "26a0a2964c83df65abc8b7adeff12e986f09075602f61c4a995097935a5ae177", "size": 1312}
 {"lang": "yaml", "lines": 148, "path": "profiles/t-embed-full/profile.yaml", "sha256": "04336d4157c5d8a9ceb66d01703be72a5ffe90b229485c505880a8825f1f413d", "size": 4652}
 {"lang": "yaml", "lines": 100, "path": "profiles/t-embed-gfx/profile.yaml", "sha256": "60c28d75aca0b43599a951aab31f7818a5f389589e533748a90511c2d4a40c81", "size": 3651}
@@ -1222,7 +1222,7 @@
 {"lang": "markdown", "lines": 78, "path": "specs/SPEC-audio-02-universal-player.md", "sha256": "184b4d37ea88547fedf7944a594e8d46f3586884d070fe9f55192249c2aecd3c", "size": 13902}
 {"lang": "markdown", "lines": 488, "path": "specs/SPEC-bala-01-balancing-app.md", "sha256": "ad8158da51a78be65de862197d890308801974aa4aec1b6f6445039dd4c80184", "size": 38546}
 {"lang": "markdown", "lines": 235, "path": "specs/SPEC-bala-02-web-remote.md", "sha256": "12dc03362c40cc72117a124b31156ec4579790cce038ebcfc92b478c24f1a0a5", "size": 42219}
-{"lang": "markdown", "lines": 426, "path": "specs/SPEC-bala-03-usable-toy.md", "sha256": "b94aa3a1c25b29687c1cd4afb7948b3110a07bb738a0b33864f6ec1877d31d52", "size": 39013}
+{"lang": "markdown", "lines": 426, "path": "specs/SPEC-bala-03-usable-toy.md", "sha256": "7fe60e0f72eb7584d3bdbce57e171f3dfa408d106e48b9bdf64539b2c603f3da", "size": 39026}
 {"lang": "markdown", "lines": 66, "path": "specs/SPEC-ble-01-measure-ble-cost.md", "sha256": "53bf18ba33f66b004886896546c5f9ec6ed82ccbd9bc739a3f02b9e7096e2d00", "size": 9891}
 {"lang": "markdown", "lines": 169, "path": "specs/SPEC-brick-01-no-unrecoverable-board.md", "sha256": "e0023a28f69f4956f075d1f70847d1b7ccf33ff88e6129be10b6546d1318655b", "size": 15947}
 {"lang": "markdown", "lines": 104, "path": "specs/SPEC-cc1101-01-subghz-scan.md", "sha256": "b850213d5499a9bf423e9df0e4eddf3ccc4a93cd42df532a6804ab7f8a78b51d", "size": 14683}
