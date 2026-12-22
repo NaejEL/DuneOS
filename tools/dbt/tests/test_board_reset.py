@@ -11,6 +11,8 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
+from dbt.tests.profile_index import expand_doc
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
@@ -101,7 +103,7 @@ def test_test_block_manifest_arms_no_watchdog_and_no_profile_ships_it():
     assert "wdt_timeout_ms" not in manifest
     assert (REPO_ROOT / "apps/user/test_block/test_block.c").is_file()
     for path in (REPO_ROOT / "profiles").glob("*/profile.yaml"):
-        profile = yaml.safe_load(path.read_text())
+        profile = expand_doc(yaml.safe_load(path.read_text()))
         for key in ("apps_flash", "apps_sd"):
             assert "test_block" not in (profile.get(key) or []), path
 
