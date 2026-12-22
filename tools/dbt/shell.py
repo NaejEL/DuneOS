@@ -339,7 +339,7 @@ def make_locator(args, seams: BR.Seams):
         if usb:
             return SP.resolve_usb(records, usb)
         return SP.resolve_port(records, port, SP.read_port_file(),
-                               os.environ.get("DUNEOS_PORT"))
+                               os.environ.get("DUNEOS_PORT"), refuse_unlisted=False)
     return locate
 
 

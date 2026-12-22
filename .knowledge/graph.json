@@ -35706,11 +35706,6 @@
    "src": "tools/dbt/tests/test_posix_threads_time.py"
   },
   {
-   "count": 4,
-   "dst": "_tracked_apps_sources",
-   "src": "tools/dbt/tests/test_pref_writers_need_fs_write.py"
-  },
-  {
    "count": 3,
    "dst": "_writers_without_fs_write",
    "src": "tools/dbt/tests/test_pref_writers_need_fs_write.py"
@@ -39678,6 +39673,11 @@
   {
    "count": 1,
    "dst": "test_port_lost_mid_run_is_reported",
+   "src": "tools/dbt/tests/test_shell_run.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_reconnect_by_port_survives_the_board_leaving_the_listing",
    "src": "tools/dbt/tests/test_shell_run.py"
   },
   {
@@ -44461,7 +44461,6 @@
    "_sets_the_symbol_by_hand",
    "_shell_profiles_that_are_not_recovery",
    "_stage_tracked_counted",
-   "_tracked_apps_sources",
    "_tracked_board_scripts",
    "_writers_without_fs_write",
    "ap_increment_violations",
@@ -47492,6 +47491,7 @@
    "test_receive_and_transmit_are_told_apart",
    "test_receive_only_code_is_inside_the_receiver_guard",
    "test_receiver_tags_and_zero_runs_are_skipped_and_unaligned_is_read",
+   "test_reconnect_by_port_survives_the_board_leaving_the_listing",
    "test_record_is_one_line",
    "test_record_level_prefix",
    "test_record_rejects_garbage",

@@ -169,7 +169,8 @@ jobs:
                     # PINMUX-01 added 22 (test_bspgen_pin_groups.py: the group accepted and described, the idle pull, no emission without a group, the eight refusals, the boards that share pins between sections, byte identity of every other board against the base generator, the CardPuter's group, boardgen and board_facts, the boot-time init of an ungrouped function, the board script) and raised it by 22; test_pinmux is a host C suite, which has no CI floor.
           # MAIN-FIX-01 added 22 (test_main_fix_01.py 20: one esptool session on a ROM port and its failure message, the poll-stop and ledring board scripts, the forbidden-pattern audit of every board script, the index hygiene; test_posix_suite.py 2: the SD preflight and the one deploy command) and raised it by 22; test_poll_shim is a host C suite, which has no CI floor.
           # MAIN-FIX-01 fix round: +9 net (the shell handshake, transcript and refusal 5, the ledring step judged with the real output +1, build products never tracked +4, esptool-missing and esptool-tail messages 2; wait_for_port and its 3 tests removed).
-          FLOOR=3215
+          # MAIN-FIX-01 verifier round: +4 net against main (the unlisted-port refusal, its message without --usb, the by-id case, the shell reconnect that keeps its port) and raised it by 4.
+          FLOOR=3219
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

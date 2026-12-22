@@ -134,8 +134,7 @@ def _gone_message(port: str, found: list[PortRecord]) -> str:
             f"each time it re-enumerates (after a kernel flash, for one). Espressif ports "
             f"attached now:\n"
             + "\n".join(_describe(r) for r in found)
-            + "\n  Pass --port <device> (or the /dev/serial/by-id path)"
-            + _usb_hint(found) + " for the board you meant.")
+            + "\n  Pass --port <device> (or the /dev/serial/by-id path) for the board you meant.")
 
 
 def _detect(records, os_name: str, why: str) -> Resolution:
@@ -183,7 +182,8 @@ def _named_cdc(r: PortRecord, records) -> Resolution:
 
 def resolve_port(records, cli_port: str | None, file_port: str | None,
                  env_port: str | None, os_name: str | None = None,
-                 realpath=os.path.realpath) -> Resolution:
+                 realpath=os.path.realpath,
+                 refuse_unlisted: bool = True) -> Resolution:
     """Pick the device to flash through, its class and its esptool reset flags.
 
     An explicit `cli_port` that is listed is used as given (its flags follow its
@@ -205,7 +205,7 @@ def resolve_port(records, cli_port: str | None, file_port: str | None,
             return _named_cdc(r, records)
         if r is None:
             espressif = [x for x in records if x.cls != CLASS_OTHER]
-            if espressif:
+            if espressif and refuse_unlisted:
                 return Resolution(refusal=_gone_message(cli_port, espressif))
         return Resolution(device=cli_port, cls=r.cls if r else CLASS_OTHER)
     configured = file_port or env_port

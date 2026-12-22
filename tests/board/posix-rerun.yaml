@@ -150,5 +150,6 @@ steps:
     status: 0
   - kind: klog
     alerts: none
-    alerts_pattern: 'alloc failed|forced after'
+    this_boot: true
+    alerts_pattern: 'alloc failed|forced after|undestroyed|leaked'
     save: posix-rerun-klog.txt

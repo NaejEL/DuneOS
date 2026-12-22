@@ -91,7 +91,7 @@ def test_explicit_port_gone_after_a_reenumeration_is_refused_naming_the_ports_to
     assert res.device is None
     assert "/dev/ttyACM1 is not attached" in res.refusal
     assert "/dev/ttyACM2" in res.refusal and "/dev/serial/by-id/usb-Espressif_x-if00" in res.refusal
-    assert "--usb 3-1" in res.refusal
+    assert "--usb" not in res.refusal
     kept = _resolve([moved], cli_port="/dev/ttyACM2")
     assert (kept.device, kept.cls, kept.refusal) == ("/dev/ttyACM2", SP.CLASS_JTAG, None)
 

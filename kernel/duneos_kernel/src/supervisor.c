@@ -1379,7 +1379,8 @@ static void supervisor_task(void *arg)
         /* POSIX-07: a thread the app left running would execute the code and
          * data pools freed just below. */
         unsigned threads_stopped = threads_reap(slot, slot_gen, name);
-        lazy_sync_reap(slot, slot_gen, name, threads_stopped);
+        /* The app's own task, deleted by force or by a fault, may have held an object's internal lock too. */
+        lazy_sync_reap(slot, slot_gen, name, threads_stopped + ((msg.forced || crashed) ? 1u : 0u));
         s_loader_ops.unload(app);
         slot_heap_free(slot);           /* free per-app heap pool */
         /* Phase 22: free the static stack buffer — the unconditional
@@ -2394,7 +2395,7 @@ void duneos_supervisor_lazy_note(duneos_lazy_kind_t kind, const void *addr, uint
     osal_critical_exit(&s_lazy_mux);
     if (full) {
         free(n);
-        klog_d(TAG, "sync object not recorded: %d already tracked", DUNEOS_LAZY_MAX);
+        klog_w(TAG, "sync object not recorded: %d already tracked", DUNEOS_LAZY_MAX);
         return;
     }
     if (old) {

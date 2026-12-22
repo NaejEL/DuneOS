@@ -238,8 +238,9 @@ def test_every_app_mutex_entry_point_records_what_it_makes():
         assert f"#define pthread_rwlock_{name} " in sym
     assert "lazy_sync.c" in _blob("kernel/duneos_kernel/sources.cmake")
     sup = _blob("kernel/duneos_kernel/src/supervisor.c")
-    assert sup.index("threads_reap(slot, slot_gen, name);") < sup.index(
-        "lazy_sync_reap(slot, slot_gen, name);") < sup.index("s_loader_ops.unload(app);")
+    assert sup.index("= threads_reap(slot, slot_gen, name);") < sup.index(
+        "lazy_sync_reap(slot, slot_gen, name, threads_stopped +") < sup.index("s_loader_ops.unload(app);")
+    assert "(msg.forced || crashed)" in sup
 
 
 # --- D4: board-script patterns ----------------------------------------------
