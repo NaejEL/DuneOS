@@ -203,12 +203,54 @@ def test_poll_stop_script_kills_inside_a_timed_window_then_the_untimed_wait(tmp_
     safe = "'poll_smoke' stopped at a safe point after ([0-9]|[1-9][0-9]|1[0-4][0-9]) ms"
     for k in klogs:
         assert k["this_boot"] is True and k["alerts"] == "none"
-        assert k["pattern"].pattern == "forced after"
+        assert k["pattern"].pattern == "forced after|leaked"
+        assert k["pattern"].search("'poll_smoke' leaked 1 fd(s) - reclaimed")
         assert [rx.pattern for rx in k["expect"]] == [safe]
         rx = k["expect"][0]
         assert rx.search("'poll_smoke' stopped at a safe point after 103 ms")
         assert not rx.search("'poll_smoke' stopped at a safe point after 1003 ms")
         assert not rx.search("'poll_smoke' stopped at a safe point after 150 ms")
+
+
+def test_posix_rerun_script_runs_each_keeper_twice_with_free_between(tmp_path):
+    steps, text = _script(tmp_path, "tests/board/posix-rerun.yaml")
+    apps = ["threads", "sync", "fdio", "signals", "timeconv", "spawn", "sockets"]
+    runs = [s["command"] for s in steps if s["kind"] == "run" and s["command"].startswith("run ")]
+    assert runs == [f"run posixts_{a}" for a in apps for _ in range(4 if a == "spawn" else 2)]
+    shape = [s["command"] if s["kind"] == "run" else s["kind"] for s in steps]
+    for i, cmd in enumerate(shape):
+        if cmd.startswith("run posixts_"):
+            assert shape[i + 1] == "free"
+    spawn = [i for i, c in enumerate(shape) if c == "run posixts_spawn"]
+    assert spawn[1] + 1 < spawn[2] and spawn[2] + 1 < spawn[3]
+    assert "spawn_2" in steps[spawn[1] + 1]["capture"]
+    losses = [(s["src"], s["dst"], s["limit"]) for s in steps if s["kind"] == "loss"]
+    assert losses == [("spawn_2", "spawn_3", 63), ("spawn_3", "spawn_4", 63)]
+    for name, at in (("spawn_3", spawn[2] + 1), ("spawn_4", spawn[3] + 1)):
+        assert name in steps[at]["capture"]
+    assert shape[spawn[2] + 2] == "loss" and shape[spawn[3] + 2] == "loss"
+    klog = [s for s in steps if s["kind"] == "klog"][-1]
+    assert klog["pattern"].search("'leakthread' exited with 3 thread(s) still running — stopped by force")
+    assert shape[:3] == ["reboot", "sleep", "free"]
+    sleep = [s for s in steps if s["kind"] == "sleep"]
+    assert len(sleep) == 2 and sleep[0]["seconds"] >= 30 and sleep[1]["seconds"] > 120
+    assert "wifi_daemon" in text.split("steps:")[0]
+
+
+def test_every_app_mutex_entry_point_records_what_it_makes():
+    api = _blob("kernel/duneos_kernel/src/api.c")
+    sym = _blob("kernel/duneos_kernel/src/symbols.c")
+    for name in ("init", "destroy", "lock", "trylock"):
+        assert f".pthread_mutex_{name}" in api
+        assert f"= duneos_pthread_mutex_{name}," in api
+        assert f"#define pthread_mutex_{name}" in sym
+    for name in ("rdlock", "tryrdlock", "timedrdlock", "wrlock", "trywrlock", "timedwrlock", "unlock", "destroy"):
+        assert f"#define pthread_rwlock_{name} " in sym
+    assert "lazy_sync.c" in _blob("kernel/duneos_kernel/sources.cmake")
+    sup = _blob("kernel/duneos_kernel/src/supervisor.c")
+    assert sup.index("= threads_reap(slot, slot_gen, name);") < sup.index(
+        "lazy_sync_reap(slot, slot_gen, name, threads_stopped +") < sup.index("s_loader_ops.unload(app);")
+    assert "(msg.forced || crashed)" in sup
 
 
 # --- D4: board-script patterns ----------------------------------------------
@@ -325,3 +367,131 @@ def test_no_extensionless_file_is_tracked_under_tests_host():
 def test_the_ignore_rules_cover_any_depth_and_new_test_binaries(path, ignored):
     r = subprocess.run(["git", "-C", str(REPO_ROOT), "check-ignore", "-q", "--no-index", path])
     assert (r.returncode == 0) is ignored
+
+
+# --- G4 nit / G6 ------------------------------------------------------------
+
+def test_a_stale_port_is_refused_before_any_app_is_built(flash_env):
+    flash_env.attach(_record(0x4DAE, "/dev/ttyACM2"))
+    built = []
+    flash_env.mp.setattr(system, "build_profile", lambda *a, **k: built.append(a) or 0)
+    flash_env.mp.setattr(cli, "get_board_plugin", lambda: (esp_idf, "xtensa", "esp32s3", {}))
+    flash_env.mp.setattr(esp_idf, "find_compiler", lambda *a: "cc")
+    with pytest.raises(SystemExit) as stop:
+        cli.main(["system", "flash", "--profile", "p", "--port", "/dev/ttyACM1"])
+    assert "/dev/ttyACM2" in str(stop.value)
+    assert built == []
+    assert flash_env.esptool.calls == []
+
+
+class _FreeSession:
+    def __init__(self, free):
+        self.free = list(free)
+
+    def run(self, cmd, timeout, interrupt_after):
+        out = "INTERNAL  total 300000  used 100000  free %6d\r\n" % self.free.pop(0)
+        return SimpleNamespace(outcome="done", status=0, output=out)
+
+
+_LOSS_SCRIPT = """
+steps:
+  - kind: run
+    command: free
+    capture: {a: '^INTERNAL\\s+total\\s+\\d+\\s+used\\s+\\d+\\s+free\\s+(\\d+)'}
+  - kind: run
+    command: free
+    capture: {b: '^INTERNAL\\s+total\\s+\\d+\\s+used\\s+\\d+\\s+free\\s+(\\d+)'}
+  - kind: loss
+    from: a
+    to: b
+    max: 1024
+"""
+
+
+def _loss_run(tmp_path, frees):
+    path = tmp_path / "loss.yaml"
+    path.write_text(_LOSS_SCRIPT)
+    runner = shell._Runner(_FreeSession(frees), lambda *_: None, None, tmp_path, False)
+    runner.execute(shell.parse_script(path))
+    return runner
+
+
+def test_a_loss_step_fails_past_its_bound_and_passes_within_it(tmp_path):
+    ok = _loss_run(tmp_path, [200000, 199000])
+    assert (ok.passed, ok.failed) == (3, 0)
+    bad = _loss_run(tmp_path, [200000, 198900])
+    assert (bad.passed, bad.failed) == (2, 1)
+    gained = _loss_run(tmp_path, [200000, 201000])
+    assert gained.failed == 0
+
+
+def test_a_capture_needs_one_group_and_a_loss_names_captures(tmp_path):
+    for text in ("steps:\n  - kind: run\n    command: free\n    capture: {a: 'free'}\n",
+                 "steps:\n  - kind: loss\n    from: a\n    max: 1\n"):
+        path = tmp_path / "bad.yaml"
+        path.write_text(text)
+        with pytest.raises(shell.ScriptError):
+            shell.parse_script(path)
+
+
+def test_posix_suite_bounds_the_loss_outside_the_network_and_settles_before_its_last_free(tmp_path):
+    steps, text = _script(tmp_path, "tests/board/posix-suite.yaml")
+    shape = [s.get("command", s["kind"]) for s in steps]
+    loss = shape.index("loss")
+    assert steps[loss]["limit"] == 1024
+    assert shape.index("run posixts_ifaces") > loss
+    last_free = len(shape) - 1 - shape[::-1].index("free")
+    sleeps = [i for i, s in enumerate(steps) if s["kind"] == "sleep"]
+    assert sleeps and sleeps[-1] < last_free
+    assert steps[sleeps[-1]]["seconds"] > 2 * 60
+    assert shape.index("run posixts_sockets") < sleeps[-1]
+    captured = [i for i, s in enumerate(steps) if s["kind"] == "run" and s.get("capture")]
+    first_free = shape.index("free")
+    pass_one = [c for c in shape[first_free + 1:captured[0]] if c.startswith("run ")]
+    pass_two = [c for c in shape[captured[0] + 1:captured[1]] if c.startswith("run ")]
+    assert pass_two and sorted(pass_one) == sorted(pass_two)
+
+
+def test_a_loss_step_naming_a_capture_not_yet_declared_is_refused_at_parse_time(tmp_path):
+    head = "steps:\n  - kind: run\n    command: free\n    capture: {a: 'free (\\d+)'}\n"
+    for names in ("from: a\n    to: typo", "from: typo\n    to: a", "from: a\n    to: b"):
+        path = tmp_path / "typo.yaml"
+        path.write_text(head + f"  - kind: loss\n    {names}\n    max: 1\n")
+        with pytest.raises(shell.ScriptError, match="not captured"):
+            shell.parse_script(path)
+    path.write_text("steps:\n  - kind: loss\n    from: a\n    to: a\n    max: 1\n" + head[7:])
+    with pytest.raises(shell.ScriptError, match="not captured"):
+        shell.parse_script(path)
+
+
+def test_a_loss_on_a_stale_capture_fails(tmp_path):
+    class Missing(_FreeSession):
+        calls = 0
+
+        def run(self, cmd, timeout, interrupt_after):
+            self.calls += 1
+            if self.calls == 4:
+                return SimpleNamespace(outcome="done", status=0, output="no memory line\r\n")
+            return super().run(cmd, timeout, interrupt_after)
+
+    path = tmp_path / "stale.yaml"
+    path.write_text("""
+steps:
+  - kind: repeat
+    count: 2
+    steps:
+      - kind: run
+        command: free
+        capture: {a: '^INTERNAL\\s+total\\s+\\d+\\s+used\\s+\\d+\\s+free\\s+(\\d+)'}
+      - kind: run
+        command: free
+        capture: {b: '^INTERNAL\\s+total\\s+\\d+\\s+used\\s+\\d+\\s+free\\s+(\\d+)'}
+      - kind: loss
+        from: a
+        to: b
+        max: 1024
+""")
+    runner = shell._Runner(Missing([200000, 199900, 200000]), lambda *_: None, None, tmp_path, False)
+    runner.execute(shell.parse_script(path))
+    assert runner.failed == 2
+    assert "b" not in runner.captured
