@@ -412,3 +412,4 @@ At the bench nothing was ever written: `/sd/bala` was never created. The code do
 - The builder notes above are ratified (keep-awake fallback, the `bala probe --watch` removal, the `trim_freeze` reading, the IMU retry off the file calls, and the Files scope additions). The AC18 note no longer holds: the amended AC18 replaces it.
 - **AC2 drain.** One write is at most `rec_chunk` bytes. A tick makes at most 4 such writes, and only while more than a quarter of the ring is waiting, so the recording keeps up at a slow UI loop. `bala_conf.h`, `docs/user/bala.md` and `docs/dev/bala-recordings.md` all say the same.
 - **AC10 test tolerance.** A wall-clock host test may accept a gap of up to 2 periods. The tolerance is written next to the check.
+- `dependencies.lock` changes during local builds: leave it modified and never commit it; never restore it with git (the guard ends the run).
