@@ -93,6 +93,7 @@ CardPuter and T-Embed:
 - owner: **PWR-01** screen off on idle, wake on input ([row](project/roadmap/board-runs-pending.md)).
 - owner: **AUDIO-01** AC17-AC20 audible tone, `/dev/dsp` EBUSY ([row](project/roadmap/board-runs-pending.md)).
 - headless: **SD-01** power-off boots, CC1101 probe ([row](project/roadmap/board-runs-pending.md)).
+- headless: **SD-ESP32-01** `tests/board/sd-write-01.yaml` on the T-Embed and the Guition; the M5Stack Core run is in the spec's Findings ([spec](specs/SPEC-sd-esp32-01.md)).
 - owner: **RELEASE-01** merged image boots, catalogue `.dap` on the SD ([row](project/roadmap/board-runs-pending.md)).
 - owner: **RELEASE-02** web flasher from Chromium ([row](project/roadmap/board-runs-pending.md)).
 - headless: **POSIX-04** env and signals AC12 ([row](project/roadmap/board-runs-pending.md)).

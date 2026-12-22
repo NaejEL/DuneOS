@@ -74,6 +74,30 @@ name, and deleting it brings the shipped one back.
 - `i2cscope` scenarios moved from `/sd/i2cscope/` to `/sd/share/i2cscope/`. The old folder is not
   read any more: move your own `.scn` files once.
 
+## When a write to the card fails
+
+A file system that buffers its writes, as FAT does, often takes the first write to the card only
+when the file is closed. A command whose write to the card fails, at that point or earlier, prints
+which file it was and exits non-zero: `echo hi > /sd/file`, `cp` and `touch` all do. On a board that
+talks to the card over SPI (the M5Stack Core), a write the card answers with an error status is
+failed in the kernel too, so it reaches the command as an I/O error. A command that ends with
+status 0 has handed its data to the card; `sd eject` then `sd remount` and a read prove it.
+
+To check that data really reached the card, run `sd eject` then `sd remount` and read the file
+again: the card is unmounted and mounted again, so the read comes from the card and not from memory.
+
+`sd info` helps to name a bad card:
+
+- `protect` says `permanent write protect (CSD)` or `temporary write protect (CSD)` when the card
+  itself refuses writes, and `none` otherwise. `none set (write protect groups are enabled)` means
+  the card has no write protect switch set but supports locking groups of sectors, which is normal
+  on small cards; on its own it does not mean a group is locked.
+- `writes` says `failed since mount` once a write was refused or its status was bad since the card
+  was mounted. The kernel log (`klog`) then holds one `SD write failed` line with the card's status.
+
+A card that is not write protected, whose writes do not fail and whose data does not come back after
+a remount has silently dropped its writes: replace it.
+
 ## Cards, USB and builds
 
 - Under the default USB file transfer (MTP) the board keeps the card while a PC is plugged in.
@@ -88,7 +112,7 @@ Settings does not start:
 
 | Command | What it does |
 | --- | --- |
-| `sd info` | State, card name and size, filesystem size, free space, FAT type, cluster size, label, what holds the card over USB, open handles |
+| `sd info` | State, card name and size, filesystem size, free space, FAT type, cluster size, label, the card's write protect switch (`protect`), whether a write has failed since it was mounted (`writes`), what holds the card over USB, open handles |
 | `sd eject` | Unmount the card so it can be pulled out |
 | `sd remount` | Mount it again |
 | `sd format [--label NAME] [--yes]` | Erase and format the card as FAT. Without `--yes` it only says what would be erased and exits 2. `--label` is 1-11 characters of `A-Z a-z 0-9 space _ -`, stored in capitals |

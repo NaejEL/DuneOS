@@ -31,6 +31,21 @@ characters, `""` when none), `card_name` (the CID), `cluster_bytes` (0 when noth
 flags (`SDCTL_USB_MSC_OWNS`, `SDCTL_USB_MTP_SESSION`, `SDCTL_USB_MSC_BUILT`). While the USB host
 owns the medium no SD command is issued: the filesystem fields are 0 and the label is empty.
 
+`health` (the byte that used to be reserved; the struct stays 56 bytes, no ABI change) carries
+`SDCTL_HEALTH_WP_TEMP`, `SDCTL_HEALTH_WP_PERM` and `SDCTL_HEALTH_WP_GROUP` (0x08, CSD
+`WP_GRP_ENABLE`: groups of sectors can be locked, which is normal on SDSC cards and no proof that one
+is; CSD bits 12, 13 and 31, taken from the CMD9 answer that `sd_transaction_guarded` sees while the
+card initialises: `sdctl_csd_wp_flags()` on the 16 data bytes in SPI mode,
+`sdctl_csd_wp_flags_native()` on ESP-IDF's raw R2 words in SDMMC mode; cleared at eject) and
+`SDCTL_HEALTH_WRITE_ERR`, set when a write command fails or, in SPI mode, the status commands that
+follow a write (CMD13) answer non-zero, and cleared at each mount. ESP-IDF sends CMD13 twice after
+an SPI write and judges the write by the second answer only; `sdctl_wstat_*` carries a refusal seen
+on the first into the second, so FatFS gets the I/O error instead of an acknowledged lost write. SDMMC
+hosts answer CMD13 in the native layout and are not judged this way. The first such failure of a mount also leaves
+one `SD write failed: cmd, err, card status (...)` line in klog, the status decoded by
+`sdctl_r2_text()`: on a board with `console: uart`, ESP-IDF's own error line goes to UART0 and
+never reaches klog.
+
 `errno` of an action: `EACCES` (no FS_WRITE), `ENODEV` (nothing mounted, for eject; no card answers, for format), `EINVAL`/`EFAULT` (a bad label or label pointer),
 `EALREADY` (remount while mounted), `EBUSY` (see below), or the mount's own failure (`EIO`,
 `ENOMEM`, `ETIMEDOUT`).

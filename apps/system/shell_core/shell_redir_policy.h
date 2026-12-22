@@ -46,13 +46,26 @@ static inline redir_cleanup_t redir_cleanup(const char *path, int append,
 
 typedef struct {
     void *ctx;
-    void (*close_fd)(void *ctx, int fd);
+    int  (*close_fd)(void *ctx, int fd);
     int  (*unlink_path)(void *ctx, const char *path);
     int  (*truncate_fd)(void *ctx, int fd, size_t size);
     void (*say)(void *ctx, const char *line);
 } redir_ops_t;
 
 #define REDIR_DIAG_FAILED "shell: write to redirection target failed (/tmp full?)"
+
+/* A buffering file system (FAT) takes its first disk write at close(): a close
+ * that fails is a write that was lost, and the stage must say so. */
+__attribute__((noinline, unused))
+static int redir_close_checked(const redir_ops_t *ops, int fd, const char *path)
+{
+    int rc = ops->close_fd(ops->ctx, fd);
+    if (rc == 0) return 0;
+    char msg[256];
+    snprintf(msg, sizeof(msg), "shell: %s: write failed on close (error %d)", path, -rc);
+    ops->say(ops->ctx, msg);
+    return rc;
+}
 
 /* `to_target` is a `>` / `>>` stage, otherwise `fd` is a scratch file. The
  * scratch files go first, so the RAM they hold is back before anything else

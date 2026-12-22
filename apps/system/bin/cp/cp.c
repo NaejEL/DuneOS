@@ -23,7 +23,9 @@
 #define PLEN     512
 #define MAXDEPTH 16
 
-static int g_r;
+extern void duneos_exit(int code);
+
+static int g_r, g_failed;
 
 static int is_dir(const char *p) { struct stat st; return stat(p, &st) == 0 && S_ISDIR(st.st_mode); }
 
@@ -37,7 +39,13 @@ static int copy_file(const char *src, const char *dst)
     char buf[512]; int n, rc = 0;
     while ((n = (int)read(in, buf, sizeof(buf))) > 0)
         if (write(out, buf, n) != n) { duneos_bin_err("cp", "short write"); rc = -1; break; }
-    close(in); close(out);
+    close(in);
+    if (close(out) != 0) {
+        char m[300];
+        snprintf(m, sizeof(m), "%s: write failed on close: %s", dst, strerror(errno));
+        duneos_bin_err("cp", m);
+        rc = -1;
+    }
     return rc;
 }
 
@@ -97,9 +105,10 @@ void app_main(void)
 
         if (is_dir(src)) {
             if (!g_r) { char m[300]; snprintf(m, sizeof(m), "-r not specified; omitting directory '%s'", argv[i]); duneos_bin_err("cp", m); continue; }
-            copy_tree(src, (int)strlen(src), dstpath, (int)strlen(dstpath), 0);
+            if (copy_tree(src, (int)strlen(src), dstpath, (int)strlen(dstpath), 0) != 0) g_failed = 1;
         } else {
-            copy_file(src, dstpath);
+            if (copy_file(src, dstpath) != 0) g_failed = 1;
         }
     }
+    if (g_failed) duneos_exit(1);
 }

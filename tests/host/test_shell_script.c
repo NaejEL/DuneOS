@@ -1169,6 +1169,31 @@ static void test_sh_entry(void)
 
 #endif /* SHELL_SH */
 
+/* A file system that buffers (FAT) takes its first disk write at close(): a stage
+ * whose writes all succeeded and whose close fails lost its data, and says so. */
+static void test_redirect_close_failure(void)
+{
+    reset();
+    setenv("T_CLOSE_FAIL", "1", 1);
+    const char *o = run("echo x > /tmp/ce.txt; echo rc=$?");
+    CHECK(strstr(o, "shell: /tmp/ce.txt: write failed on close (error 5)\n") != NULL);
+    CHECK(strstr(o, "rc=1\n") != NULL);
+
+    o = run("echo y >> /tmp/ce.txt; echo rc=$?");
+    CHECK(strstr(o, "shell: /tmp/ce.txt: write failed on close (error 5)\n") != NULL);
+    CHECK(strstr(o, "rc=1\n") != NULL);
+
+    o = run("echo z > /tmp/ce2.txt && echo after");
+    CHECK(strstr(o, "after") == NULL);
+    unsetenv("T_CLOSE_FAIL");
+
+    o = run("echo x > /tmp/ce.txt; echo rc=$?");
+    CHECK_STR(o, "rc=0\n");
+    o = run("echo y >> /tmp/ce.txt; echo rc=$?");
+    CHECK_STR(o, "rc=0\n");
+    CHECK_STR(slurp("/tmp/ce.txt"), "x\ny\n");
+}
+
 static void test_existing_behaviour(void)
 {
     reset();
@@ -1243,6 +1268,7 @@ int main(void)
     test_peak_heap();
     TRACE("test_sh_entry"); test_sh_entry();
 #endif
+    TRACE("test_redirect_close_failure"); test_redirect_close_failure();
     TRACE("test_existing_behaviour"); test_existing_behaviour();
 
     nftw(g_root, rm_cb, 16, FTW_DEPTH | FTW_PHYS);
