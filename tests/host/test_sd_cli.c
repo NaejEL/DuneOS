@@ -195,10 +195,78 @@ static void test_info_rendering(void)
     CHECK(has(b, "usb:      none"));
     CHECK(has(b, "open:     2"));
 
+    i = blank();
+    sd_cli_render_info(&i, b, sizeof b);
+    CHECK(has(b, "protect:  none"));
+    CHECK(has(b, "writes:   no error since mount"));
+    i.health = SDCTL_HEALTH_WP_TEMP | SDCTL_HEALTH_WRITE_ERR;
+    sd_cli_render_info(&i, b, sizeof b);
+    CHECK(has(b, "temporary write protect"));
+    CHECK(has(b, "writes:   failed since mount"));
+    i.health = SDCTL_HEALTH_WP_PERM;
+    sd_cli_render_info(&i, b, sizeof b);
+    CHECK(has(b, "permanent write protect"));
+    i.health = SDCTL_HEALTH_WP_GROUP;
+    sd_cli_render_info(&i, b, sizeof b);
+    CHECK(has(b, "write protect groups are enabled"));
+
     CHECK_STR(sd_cli_state_text(SDCTL_STATE_UNMOUNTABLE), "unmountable");
     CHECK_STR(sd_cli_state_text(SDCTL_STATE_MOUNTED), "mounted");
     CHECK_STR(sd_cli_state_text(SDCTL_STATE_EJECTED), "ejected");
     CHECK_STR(sd_cli_state_text(SDCTL_STATE_NO_CARD), "no card");
+}
+
+static void test_csd_and_status_decoding(void)
+{
+    uint8_t csd[16] = { 0 };
+    CHECK_INT(sdctl_csd_wp_flags(csd), 0);
+    csd[14] = 0x10;
+    CHECK_INT(sdctl_csd_wp_flags(csd), SDCTL_HEALTH_WP_TEMP);
+    csd[14] = 0x20;
+    CHECK_INT(sdctl_csd_wp_flags(csd), SDCTL_HEALTH_WP_PERM);
+    csd[14] = 0xff;
+    CHECK_INT(sdctl_csd_wp_flags(csd), SDCTL_HEALTH_WP_PERM | SDCTL_HEALTH_WP_TEMP);
+    memset(csd, 0, sizeof csd);
+    csd[12] = 0x80;
+    CHECK_INT(sdctl_csd_wp_flags(csd), SDCTL_HEALTH_WP_GROUP);
+    CHECK_INT(sdctl_csd_wp_flags_native(0x80000000u), SDCTL_HEALTH_WP_GROUP);
+    CHECK_INT(sdctl_csd_wp_flags_native(0x2000u), SDCTL_HEALTH_WP_PERM);
+    CHECK_INT(sdctl_csd_wp_flags_native(0x1000u), SDCTL_HEALTH_WP_TEMP);
+    CHECK_INT(sdctl_csd_wp_flags_native(0x00ffffffu & ~0x3000u), 0);
+
+    char b[96];
+    CHECK_STR(sdctl_r2_text(0, b, sizeof b), "none");
+    CHECK_STR(sdctl_r2_text(0x2000, b, sizeof b), "write-protect-violation");
+    CHECK_STR(sdctl_r2_text(0x0401, b, sizeof b), "idle,error");
+    char tiny[8];
+    CHECK_STR(sdctl_r2_text(0x2000, tiny, sizeof tiny), "write-p");
+
+    /* ESP-IDF judges a write by its second CMD13: a refusal seen only on the
+     * first must reach it. */
+    sdctl_wstat_t w = { 0, 0 };
+    uint32_t resp = 0x2000;
+    CHECK_INT(sdctl_wstat_status(&w, &resp), 0);
+    sdctl_wstat_wrote(&w);
+    resp = 0x2000;
+    CHECK_INT(sdctl_wstat_status(&w, &resp), 0x2000);
+    resp = 0;
+    CHECK_INT(sdctl_wstat_status(&w, &resp), 0x2000);
+    CHECK_INT(resp, 0x2000);
+    resp = 0;
+    CHECK_INT(sdctl_wstat_status(&w, &resp), 0);
+    CHECK_INT(resp, 0);
+
+    sdctl_wstat_wrote(&w);
+    resp = 0;
+    CHECK_INT(sdctl_wstat_status(&w, &resp), 0);
+    resp = 0;
+    CHECK_INT(sdctl_wstat_status(&w, &resp), 0);
+    CHECK_INT(resp, 0);
+
+    sdctl_wstat_wrote(&w);
+    sdctl_wstat_other(&w);
+    resp = 0x2000;
+    CHECK_INT(sdctl_wstat_status(&w, &resp), 0);
 }
 
 static void test_format_plan(void)
@@ -238,6 +306,7 @@ int main(void)
     test_format_forms();
     test_messages();
     test_info_rendering();
+    test_csd_and_status_decoding();
     test_format_plan();
     return t_report("test_sd_cli");
 }
