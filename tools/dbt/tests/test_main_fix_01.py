@@ -212,6 +212,36 @@ def test_poll_stop_script_kills_inside_a_timed_window_then_the_untimed_wait(tmp_
         assert not rx.search("'poll_smoke' stopped at a safe point after 150 ms")
 
 
+def test_posix_rerun_script_runs_each_keeper_twice_with_free_between(tmp_path):
+    steps, text = _script(tmp_path, "tests/board/posix-rerun.yaml")
+    apps = ["threads", "sync", "fdio", "signals", "timeconv", "spawn", "sockets"]
+    runs = [s["command"] for s in steps if s["kind"] == "run" and s["command"].startswith("run ")]
+    assert runs == [f"run posixts_{a}" for a in apps for _ in (1, 2)]
+    shape = [s["command"] if s["kind"] == "run" else s["kind"] for s in steps]
+    for i, cmd in enumerate(shape):
+        if cmd.startswith("run posixts_"):
+            assert shape[i + 1] == "free"
+    assert shape[:3] == ["reboot", "sleep", "free"]
+    sleep = [s for s in steps if s["kind"] == "sleep"]
+    assert len(sleep) == 2 and sleep[0]["seconds"] >= 30 and sleep[1]["seconds"] > 120
+    assert "wifi_daemon" in text.split("steps:")[0]
+
+
+def test_every_app_mutex_entry_point_records_what_it_makes():
+    api = _blob("kernel/duneos_kernel/src/api.c")
+    sym = _blob("kernel/duneos_kernel/src/symbols.c")
+    for name in ("init", "destroy", "lock", "trylock"):
+        assert f".pthread_mutex_{name}" in api
+        assert f"= duneos_pthread_mutex_{name}," in api
+        assert f"#define pthread_mutex_{name}" in sym
+    for name in ("rdlock", "tryrdlock", "timedrdlock", "wrlock", "trywrlock", "timedwrlock", "destroy"):
+        assert f"#define pthread_rwlock_{name} " in sym
+    assert "lazy_sync.c" in _blob("kernel/duneos_kernel/sources.cmake")
+    sup = _blob("kernel/duneos_kernel/src/supervisor.c")
+    assert sup.index("threads_reap(slot, slot_gen, name);") < sup.index(
+        "lazy_sync_reap(slot, slot_gen, name);") < sup.index("s_loader_ops.unload(app);")
+
+
 # --- D4: board-script patterns ----------------------------------------------
 
 # `run ledbench ring` as the T-Embed printed it on 2026-12-21 (SD card, ledbench from the branch).

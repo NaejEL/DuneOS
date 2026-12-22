@@ -22,7 +22,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool \
            test_st7789_seq test_fb_xform test_st7701_init test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
-           test_stack_stash test_thread_reg test_tmpfs_readdir test_shell_run_path test_liveness \
+           test_stack_stash test_thread_reg test_lazy_sync test_tmpfs_readdir test_shell_run_path test_liveness \
            test_msc_guard test_mtp test_sd_admin test_sd_cli test_i2c_cli test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref test_backlight_dsi_order \
@@ -642,6 +642,11 @@ test_captured_pool: test_captured_pool.c $(KSRC)/captured_pool.c \
 test_thread_reg: test_thread_reg.c $(KSRC)/thread_reg.c \
                  $(KINC)/duneos/thread_reg.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_thread_reg.c $(KSRC)/thread_reg.c -o $@
+
+# MAIN-FIX-01 G1: the sync objects an exiting app never destroyed.
+test_lazy_sync: test_lazy_sync.c $(KSRC)/lazy_sync.c \
+                $(KINC)/duneos/lazy_sync.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_lazy_sync.c $(KSRC)/lazy_sync.c -o $@
 
 test_stack_stash: test_stack_stash.c $(KSRC)/stack_stash.c \
                   $(KINC)/duneos/stack_stash.h tassert.h

@@ -186,8 +186,9 @@ def resolve_port(records, cli_port: str | None, file_port: str | None,
                  realpath=os.path.realpath) -> Resolution:
     """Pick the device to flash through, its class and its esptool reset flags.
 
-    An explicit `cli_port` is used as given (its flags follow its own VID:PID
-    when it is listed). A listed running DuneOS CDC comes back with
+    An explicit `cli_port` that is listed is used as given (its flags follow its
+    own VID:PID); one that is not listed while Espressif ports are attached is
+    refused, and the refusal names the ports to use. A listed running DuneOS CDC comes back with
     `cls == CLASS_CDC`: the caller must take it to download mode (`board_reset`)
     before flashing, and it is refused while a ROM device is also attached. A
     port from `.duneos_port` or `DUNEOS_PORT` that is listed is used as is; only

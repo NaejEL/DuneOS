@@ -38,6 +38,7 @@
 #include "duneos/captured_pool.h"
 #include "duneos/stack_stash.h"
 #include "duneos/thread_reg.h"
+#include "duneos/lazy_sync.h"
 #include "duneos/captured_state.h"
 #include "duneos/child_table.h"
 #include "duneos/vfs_posix.h"
@@ -468,7 +469,8 @@ static duneos_captured_state_t s_cap;
 static osal_spinlock_t            s_cap_mux = OSAL_SPINLOCK_INIT;
 
 static void captured_reap(osal_task_t task);
-static void threads_reap(app_slot_t *slot, uint32_t gen, const char *name);
+static unsigned threads_reap(app_slot_t *slot, uint32_t gen, const char *name);
+static void lazy_sync_reap(app_slot_t *slot, uint32_t gen, const char *name, unsigned stopped);
 
 /* SHELL-SPAWN-01: the parent's side of a child's life — its stdout relay and the
  * two events a wait sleeps on. Allocated at spawn, released once the parent has
@@ -1376,7 +1378,8 @@ static void supervisor_task(void *arg)
          * yields are gone.) */
         /* POSIX-07: a thread the app left running would execute the code and
          * data pools freed just below. */
-        threads_reap(slot, slot_gen, name);
+        unsigned threads_stopped = threads_reap(slot, slot_gen, name);
+        lazy_sync_reap(slot, slot_gen, name, threads_stopped);
         s_loader_ops.unload(app);
         slot_heap_free(slot);           /* free per-app heap pool */
         /* Phase 22: free the static stack buffer — the unconditional
@@ -2066,6 +2069,8 @@ static void heap_owner_uncount(heap_owner_t *h)
     h->counted = false;
 }
 
+static void join_rec_discard(join_rec_t *r);
+
 static void thread_owner_release(void *p)
 {
     thread_owner_t *o = p;
@@ -2073,6 +2078,9 @@ static void thread_owner_release(void *p)
     duneos_thread_reg_remove(&s_thr_reg, &o->reg);
     osal_critical_exit(&s_thr_mux);
     heap_owner_uncount(&o->heap);
+    /* A thread that never reached its end (stopped with its app) leaves a record
+     * nobody will join. */
+    if (o->join) join_rec_discard(o->join);
     free(o);
 }
 
@@ -2199,6 +2207,22 @@ static join_rec_t *join_claim(pthread_t t)
     return r;
 }
 
+/* Frees `r` when it is still on the list: a joiner that has claimed it frees it itself. */
+static void join_rec_discard(join_rec_t *r)
+{
+    bool found = false;
+    osal_critical_enter(&s_join_mux);
+    for (join_rec_t **pp = &s_joins; *pp; pp = &(*pp)->next) {
+        if (*pp == r) {
+            *pp = r->next;
+            found = true;
+            break;
+        }
+    }
+    osal_critical_exit(&s_join_mux);
+    if (found) join_rec_free(r);
+}
+
 /* A joiner interrupted by a signal puts the record back for the next join. */
 static void join_unclaim(join_rec_t *r)
 {
@@ -2321,7 +2345,7 @@ int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
  * delete runs under s_thr_mux: a thread that ends by itself unlinks first (in
  * its key destructor), so a handle taken here is never a finished task's. A
  * thread created or started while the reap runs is caught by the next pass. */
-static void threads_reap(app_slot_t *slot, uint32_t gen, const char *name)
+static unsigned threads_reap(app_slot_t *slot, uint32_t gen, const char *name)
 {
     unsigned killed = 0, pending = 0;
     for (int waited = 0; waited < DUNEOS_THREAD_REAP_WAIT_MS;) {
@@ -2345,6 +2369,72 @@ static void threads_reap(app_slot_t *slot, uint32_t gen, const char *name)
                name, pending);
     else if (killed)
         klog_w(TAG, "'%s' exited with %u thread(s) still running — stopped", name, killed);
+    return killed + pending;
+}
+
+/* MAIN-FIX-01 G1: sync objects the calling app made, destroyed with it. */
+static duneos_lazy_reg_t s_lazy_reg;
+static osal_spinlock_t   s_lazy_mux = OSAL_SPINLOCK_INIT;
+
+void duneos_supervisor_lazy_note(duneos_lazy_kind_t kind, const void *addr, uintptr_t handle)
+{
+    heap_owner_t tmp;
+    const heap_owner_t *o = heap_owner(&tmp);
+    if (!o || !o->slot) return;
+    duneos_lazy_node_t *n = malloc(sizeof(*n));
+    if (!n) return;
+    n->slot   = o->slot;
+    n->gen    = o->gen;
+    n->kind   = kind;
+    n->addr   = addr;
+    n->handle = handle;
+    osal_critical_enter(&s_lazy_mux);
+    bool full = duneos_lazy_reg_full(&s_lazy_reg);
+    duneos_lazy_node_t *old = full ? NULL : duneos_lazy_reg_add(&s_lazy_reg, n);
+    osal_critical_exit(&s_lazy_mux);
+    if (full) {
+        free(n);
+        klog_d(TAG, "sync object not recorded: %d already tracked", DUNEOS_LAZY_MAX);
+        return;
+    }
+    if (old) {
+        if (old->handle != handle) duneos_lazy_sync_destroy(old->kind, old->handle);
+        free(old);
+    }
+}
+
+void duneos_supervisor_lazy_forget(const void *addr)
+{
+    osal_critical_enter(&s_lazy_mux);
+    duneos_lazy_node_t *n = duneos_lazy_reg_forget(&s_lazy_reg, addr);
+    osal_critical_exit(&s_lazy_mux);
+    free(n);
+}
+
+/* Chosen: leak, with one line, the objects of an instance whose threads were stopped by force,
+ * rather than destroy only when the internal lock is free. ESP-IDF's destroys take that lock with
+ * no timeout (pthread_rwlock_destroy, pthread_cond_destroy) and offer no try-variant, so a probe
+ * would itself block; the cost is a few hundred bytes, the alternative a wedged supervisor. */
+static void lazy_sync_reap(app_slot_t *slot, uint32_t gen, const char *name, unsigned stopped)
+{
+    bool destroy = duneos_lazy_reap_action(stopped) == DUNEOS_LAZY_REAP_DESTROY;
+    unsigned destroyed = 0, kept = 0, leaked = 0;
+    for (;;) {
+        osal_critical_enter(&s_lazy_mux);
+        duneos_lazy_node_t *n = duneos_lazy_reg_take(&s_lazy_reg, slot, gen);
+        osal_critical_exit(&s_lazy_mux);
+        if (!n) break;
+        if (!destroy) leaked++;
+        else if (duneos_lazy_sync_destroy(n->kind, n->handle) == 0) destroyed++;
+        else kept++;
+        free(n);
+    }
+    if (leaked)
+        klog_w(TAG, "'%s': %u sync object(s) left undestroyed - its threads were stopped by force, "
+               "an internal lock may be held", name, leaked);
+    else if (destroyed || kept)
+        klog_d(TAG, "'%s' left %u sync object(s) undestroyed - reclaimed, %u still held",
+               name, destroyed, kept);
 }
 
 bool duneos_supervisor_in_app_task(void)
