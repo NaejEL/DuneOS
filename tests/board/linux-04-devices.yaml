@@ -7,19 +7,34 @@
 #   - CardPuter keyboard: a held modifier latches and releases as before (kb_iomatrix on GPIO v2);
 #   - with a real pin wired to a LED, `gpio set <pin> 1` then `0` toggles it, and a second `gpio mode`
 #     on a pin another app holds answers EBUSY.
-#   - the backlight tree (cat/echo hold FS_READ only, so the shell cannot reach it by ADR 047): in settings,
-#     moving the brightness dims the screen, and splash applies the saved level at boot; on a switch-only
-#     backlight (max_brightness 1) the level is 0 or 1.
-# The battery attributes are read by the `battery` bin (BATTERY), the route table by `ifconfig` (NET).
+#   - writing the backlight: the shell holds no FB bit (ADR 047), so in settings moving the brightness dims
+#     the screen and splash applies the saved level at boot; on a switch-only backlight
+#     (max_brightness 1) the level is 0 or 1.
+# `cat` holds BATTERY, FB and NET, so the shell reads the attribute files and the route table.
 description: Battery and backlight attributes, kmsg, ttyGS0, mount, gpio and the route table behave as on Linux.
 steps:
   - kind: wait_prompt
     timeout: 60
   - kind: run
-    command: battery
+    command: cat /sys/class/power_supply/battery/capacity
     status: 0
     expect:
-      - '^voltage: [0-9]+ mV  charge: (100|[1-9]?[0-9])%  status: (charging|full|discharging)$'
+      - '^(100|[1-9]?[0-9])$'
+  - kind: run
+    command: cat /sys/class/power_supply/battery/status
+    status: 0
+    expect:
+      - '^(Unknown|Charging|Discharging|Full)$'
+  - kind: run
+    command: cat /sys/class/backlight/backlight0/max_brightness
+    status: 0
+    expect:
+      - '^(100|1)$'
+  - kind: run
+    command: cat /sys/class/backlight/backlight0/actual_brightness
+    status: 0
+    expect:
+      - '^(100|[1-9]?[0-9])$'
   - kind: run
     command: ls /dev
     status: 0
@@ -51,8 +66,10 @@ steps:
     expect:
       - '/sd'
   - kind: run
-    command: ifconfig
+    command: cat /proc/net/route
     status: 0
+    expect:
+      - '^Iface'
   - kind: run
     command: gpio info
     status: 0

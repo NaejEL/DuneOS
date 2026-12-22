@@ -1,4 +1,6 @@
 name: cat
 version: "0.1.0"
 required_abi_version: 1
-permissions: 32           # FS_READ
+# FS_READ (32), plus NET (16), BATTERY (128) and FB (512) so `cat` reads /proc/net/route,
+# /sys/class/power_supply and /sys/class/backlight (ADR 084); it never writes them.
+permissions: 688
