@@ -523,6 +523,11 @@ static esp_err_t sd_card_bring_up(sdmmc_card_t **out)
      * first transaction asserts in the driver, and after it the data path stays
      * wedged (send_scr 0xffffffff, then idle-state timeouts) whatever width and
      * clock are put back. The LDO stays up. */
+    /* ESP-IDF's slot release also tries to delete the controller, which a second
+     * registered slot (the WiFi companion) refuses with an error line; it maps that
+     * refusal to ESP_OK itself, so the line is noise. */
+    esp_log_level_t host_level = esp_log_level_get("SD_HOST");
+    esp_log_level_set("SD_HOST", ESP_LOG_NONE);
     if (s_sdmmc_slot_used) {
         err = sdmmc_host_deinit_slot(DUNEOS_SD_SDMMC_SLOT);
         if (err != ESP_OK)
@@ -530,6 +535,7 @@ static esp_err_t sd_card_bring_up(sdmmc_card_t **out)
         s_sdmmc_up = false;
         s_sdmmc_host_up = false;
     }
+    esp_log_level_set("SD_HOST", host_level);
     err = sd_sdmmc_host_ensure();
     if (err != ESP_OK) {
         free(card);

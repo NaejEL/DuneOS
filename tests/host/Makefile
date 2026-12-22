@@ -108,6 +108,9 @@ TESTS += test_imu_mpu
 # SUBGHZ-04
 TESTS += test_rf_tx_pack test_sub_rolling test_sub_decode test_sub_encode test_sub_region
 
+# MAIN-FIX-02 (rules at the end of the file)
+TESTS += test_free_output test_cdc_tx test_shell_one_write
+
 # The conformance suite's host oracle: every area app of apps/user/posix_suite built
 # against the host libc through the harness. A case that is not board-only must PASS.
 PSX_DIR   := $(ROOT)/apps/user/posix_suite
@@ -1771,3 +1774,21 @@ test_drive_remote: test_drive_remote.c $(ROOT)/sdk/net/drive_remote.c \
 # BALA-02: httpc.c's pure half; the socket glue is compiled out.
 test_httpc: test_httpc.c $(ROOT)/sdk/net/httpc.c $(ROOT)/sdk/net/include/duneos/httpc.h tassert.h
 	$(CC) $(CFLAGS) -DHTTPC_PURE_ONLY -I$(ROOT)/sdk/net/include test_httpc.c $(ROOT)/sdk/net/httpc.c -o $@
+
+# MAIN-FIX-02 E1: `free` with six-digit values, from the SHIPPED free.c, under
+# AddressSanitizer so a write() past the formatting buffer is a report.
+test_free_output: test_free_output.c $(ROOT)/apps/system/bin/free/free.c \
+                  $(ROOT)/apps/system/bin/free/free_netmem.c $(ROOT)/apps/system/bin/free/free_netmem.h \
+                  $(KINC)/duneos/meminfo.h $(KINC)/duneos/ambient.h tassert.h
+	$(CC) $(CFLAGS) -fsanitize=address -fno-omit-frame-pointer \
+	    -I$(KINC) -I$(ROOT)/apps/system/bin/free test_free_output.c -o $@
+
+# MAIN-FIX-02 E2: shell_core.c's line writer, from the SHIPPED source.
+test_shell_one_write: test_shell_one_write.c $(SHELL_STUB_SRC) \
+                      $(wildcard $(ROOT)/apps/system/shell_core/*.[ch]) $(ROOT)/sdk/re/glob.c tassert.h
+	$(CC) $(CFLAGS) -Wno-error=format-truncation -Wno-unused-function $(SHELL_INCS) \
+	    test_shell_one_write.c shell_stubs.c $(ROOT)/sdk/re/glob.c -o $@
+
+# MAIN-FIX-02 E2: the CDC TX policy, from the SHIPPED cdc_tx.c.
+test_cdc_tx: test_cdc_tx.c $(USB_DIR)/cdc_tx.c $(USB_DIR)/cdc_tx.h tassert.h
+	$(CC) $(CFLAGS) -I$(USB_DIR) test_cdc_tx.c $(USB_DIR)/cdc_tx.c -o $@

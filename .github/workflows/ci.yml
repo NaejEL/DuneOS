@@ -172,7 +172,8 @@ jobs:
           # MAIN-FIX-01 verifier round: +4 net (5 added, 1 removed: the posix rerun script runs each keeper twice, every app mutex entry point records what it makes, the explicit port that is gone after a re-enumeration is refused, the shell reconnect by port, the explicit unlisted port with no Espressif port attached replacing test_explicit_unlisted_port_keeps_todays_behaviour) and raised it by 4.
           # MAIN-FIX-01 round 2: +5 (stale explicit port refused before any app is built, loss step bound, capture/loss parse refusals, posix-suite shape, a loss naming an undeclared capture refused at parse time) and raised it by 5.
           # MAIN-FIX-01 round 3: +1 (a loss on a stale capture fails) and raised it by 1.
-          FLOOR=3225
+          # MAIN-FIX-02 added 8 (test_main_fix_02.py: an unmatched capture group fails the step, the CDC TX waits sit in a liveness section with progress, one mutex and zero-timeout flushes, the named no-progress bounds, the cond wrappers release the mutex on a stop, the SD_HOST tag hidden around the slot release, the free and burst board scripts) and raised it by 8; test_free_output, test_cdc_tx and test_shell_one_write are host C suites, which have no CI floor.
+          FLOOR=3233
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

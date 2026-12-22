@@ -1,0 +1,16 @@
+# `free` prints complete lines: `dbt shell script tests/board/free-output.yaml --usb <path>` on
+# every board. The "consumed by" block is the longest write `free` makes; a line cut or read past
+# its buffer shows as a NUL or a replacement character after `(apps + WiFi)`.
+description: free prints its services line whole, with no NUL and no replacement character.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: free
+    status: 0
+    expect:
+      - '^INTERNAL +total +\d+ +used +\d+ +free +\d+'
+      - '^services +\d+ +\(apps \+ WiFi\)'
+    expect_not:
+      - '\x00'
+      - '�'

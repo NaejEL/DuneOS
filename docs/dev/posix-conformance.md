@@ -71,8 +71,8 @@ absent.
 
 | Board | Interfaces tested | Interfaces passed |
 | --- | --- | --- |
-| lilygo-t-embed-cc1101 | 372 | 351 |
-| m5stack-cardputer | 372 | 351 |
+| lilygo-t-embed-cc1101 | 339 | 321 |
+| m5stack-cardputer | 339 | 321 |
 
 ### Running the suite
 
@@ -119,8 +119,8 @@ in one call. Its status is in the table below.
 | `pthread_condattr_setclock` | POSIX_CLOCK_SELECTION | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
 | `longjmp` | POSIX_C_LANG_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | undefined: longjmp | untested | untested |
 | `setjmp` | POSIX_C_LANG_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | undefined: setjmp | untested | untested |
-| `_Exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  | pass | pass |
-| `abort` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | partial | libdune |  |  | ends the app with exit status 134 (128 + SIGABRT); a parent's waitpid reports it as an exit, not WIFSIGNALED | pass | pass |
+| `_Exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
+| `abort` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | partial | libdune |  |  | ends the app with exit status 134 (128 + SIGABRT); a parent's waitpid reports it as an exit, not WIFSIGNALED | untested (stale) | untested (stale) |
 | `abs` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  | pass | pass |
 | `asctime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
 | `at_quick_exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: at_quick_exit | untested | untested |
@@ -136,7 +136,7 @@ in one call. Its status is in the table below.
 | `difftime` | POSIX_C_LANG_SUPPORT | PSE51 | `time.h` | provided | libc |  |  |  | pass | pass |
 | `div` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libc |  |  |  | pass | pass |
 | `duplocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: duplocale | untested | untested |
-| `exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  | pass | pass |
+| `exit` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
 | `free` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | provided | kernel |  |  |  | pass | pass |
 | `freelocale` | POSIX_C_LANG_SUPPORT | PSE51 | `locale.h` | absent | - |  |  | undefined: freelocale | untested | untested |
 | `getentropy` | POSIX_C_LANG_SUPPORT | PSE51 | `unistd.h` | absent | kernel |  |  | not declared by <unistd.h>; the app must declare the prototype itself | untested | untested |
@@ -342,7 +342,7 @@ in one call. Its status is in the table below.
 | `shm_open` | POSIX_SHARED_MEMORY_OBJECTS | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain | untested | untested |
 | `shm_unlink` | POSIX_SHARED_MEMORY_OBJECTS | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain | untested | untested |
 | `alarm` | POSIX_SIGNALS | PSE51 | `unistd.h` | absent | - |  |  | undefined: alarm | untested | untested |
-| `kill` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | kernel |  |  | reaches the caller's children only; signals 0, SIGINT, SIGTERM, SIGKILL | unsupported | unsupported |
+| `kill` | POSIX_SIGNALS | PSE51 | `signal.h` | partial | kernel |  |  | reaches the caller's children only; signals 0, SIGINT, SIGTERM, SIGKILL | untested (stale) | untested (stale) |
 | `pause` | POSIX_SIGNALS | PSE51 | `unistd.h` | provided | kernel |  |  |  | unsupported | unsupported |
 | `psiginfo` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | undefined: psiginfo | untested | untested |
 | `psignal` | POSIX_SIGNALS | PSE51 | `signal.h` | absent | - |  |  | not declared by <signal.h> | untested | untested |
@@ -363,7 +363,7 @@ in one call. Its status is in the table below.
 | `sleep` | POSIX_SIGNALS | PSE51 | `unistd.h` | provided | kernel |  |  |  | pass | pass |
 | `siglongjmp` | POSIX_SIGNAL_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | not declared by <setjmp.h> | untested | untested |
 | `sigsetjmp` | POSIX_SIGNAL_JUMP | PSE51 | `setjmp.h` | absent | - |  |  | not declared by <setjmp.h> | untested | untested |
-| `_exit` | POSIX_SINGLE_PROCESS | PSE51 | `unistd.h` | provided | libdune |  |  |  | pass | pass |
+| `_exit` | POSIX_SINGLE_PROCESS | PSE51 | `unistd.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
 | `confstr` | POSIX_SINGLE_PROCESS | PSE51 | `unistd.h` | absent | - |  |  | undefined: confstr | untested | untested |
 | `getenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | provided | libdune |  |  |  | pass | pass |
 | `setenv` | POSIX_SINGLE_PROCESS | PSE51 | `stdlib.h` | provided | libdune |  |  |  | pass | pass |
@@ -384,11 +384,11 @@ in one call. Its status is in the table below.
 | `pthread_cond_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
 | `pthread_cond_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
 | `pthread_cond_signal` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
-| `pthread_cond_timedwait` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_cond_timedwait` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
 | `pthread_cond_wait` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
 | `pthread_condattr_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
 | `pthread_condattr_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
-| `pthread_create` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | kernel |  |  | works in any app a shell starts; returns EPERM only when an app runs captured, which only the QEMU test payload does | unsupported | unsupported |
+| `pthread_create` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | partial | kernel |  |  | works in any app a shell starts; returns EPERM only when an app runs captured, which only the QEMU test payload does | untested (stale) | untested (stale) |
 | `pthread_detach` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
 | `pthread_equal` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
 | `pthread_exit` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
@@ -398,7 +398,7 @@ in one call. Its status is in the table below.
 | `pthread_key_delete` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | libdune |  |  |  | pass | pass |
 | `pthread_mutex_destroy` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
 | `pthread_mutex_init` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
-| `pthread_mutex_lock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
+| `pthread_mutex_lock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
 | `pthread_mutex_timedlock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
 | `pthread_mutex_trylock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
 | `pthread_mutex_unlock` | POSIX_THREADS_BASE | PSE51 | `pthread.h` | provided | kernel |  |  |  | pass | pass |
@@ -836,31 +836,31 @@ in one call. Its status is in the table below.
 | `setsockopt` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
 | `shutdown` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
 | `socket` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | provided | kernel | NET |  |  | pass | pass |
-| `getpid` | POSIX_SPAWN | EXT-SPAWN | `unistd.h` | provided | kernel |  |  |  | unsupported | unsupported |
-| `getppid` | POSIX_SPAWN | EXT-SPAWN | `unistd.h` | provided | kernel |  |  |  | pass | pass |
-| `posix_spawn` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the child is a foreground child of the caller (no fork); file-action targets are fds 0 to 2 only, any attribute flag other than 0 is refused with EINVAL, an envp of NULL passes the parent's environment on; callable only from an app's main task | pass | pass |
-| `posix_spawn_file_actions_addclose` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the fd must be 0, 1 or 2: a closed stream reads end of file and writes EBADF | pass | pass |
-| `posix_spawn_file_actions_adddup2` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the target fd must be 0, 1 or 2; the source is another stream of 0 to 2 or an fd the caller holds | pass | pass |
-| `posix_spawn_file_actions_addopen` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the target fd must be 0, 1 or 2 (EBADF otherwise); the open is judged by the child's permissions and done for the child, whose fd table is the global one | pass | pass |
-| `posix_spawn_file_actions_destroy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  | pass | pass |
-| `posix_spawn_file_actions_init` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  | pass | pass |
-| `posix_spawnattr_destroy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  | pass | pass |
-| `posix_spawnattr_getflags` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored; a spawn with any flag other than 0 fails with EINVAL | pass | pass |
-| `posix_spawnattr_getpgroup` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied: there are no process groups | pass | pass |
-| `posix_spawnattr_getschedparam` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | pass | pass |
-| `posix_spawnattr_getschedpolicy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | pass | pass |
-| `posix_spawnattr_getsigdefault` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | pass | pass |
-| `posix_spawnattr_getsigmask` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | pass | pass |
-| `posix_spawnattr_init` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  | pass | pass |
-| `posix_spawnattr_setflags` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored; a spawn with any flag other than 0 fails with EINVAL | pass | pass |
-| `posix_spawnattr_setpgroup` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied: there are no process groups | pass | pass |
-| `posix_spawnattr_setschedparam` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | pass | pass |
-| `posix_spawnattr_setschedpolicy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | pass | pass |
-| `posix_spawnattr_setsigdefault` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | pass | pass |
-| `posix_spawnattr_setsigmask` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | pass | pass |
-| `posix_spawnp` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | searches /bin, /sd/bin and /sd/apps for NAME.dap, not PATH; the limits of posix_spawn | pass | pass |
-| `wait` | POSIX_SPAWN | EXT-SPAWN | `sys/wait.h` | partial | libdune |  |  | waitpid(-1, status, 0): children of the calling task only | pass | pass |
-| `waitpid` | POSIX_SPAWN | EXT-SPAWN | `sys/wait.h` | partial | kernel |  |  | children of the calling task only; pid greater than 0 or -1, options 0 and WNOHANG; a child ended by the kernel or a signal is WIFSIGNALED | pass | pass |
+| `getpid` | POSIX_SPAWN | EXT-SPAWN | `unistd.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `getppid` | POSIX_SPAWN | EXT-SPAWN | `unistd.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `posix_spawn` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the child is a foreground child of the caller (no fork); file-action targets are fds 0 to 2 only, any attribute flag other than 0 is refused with EINVAL, an envp of NULL passes the parent's environment on; callable only from an app's main task | untested (stale) | untested (stale) |
+| `posix_spawn_file_actions_addclose` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the fd must be 0, 1 or 2: a closed stream reads end of file and writes EBADF | untested (stale) | untested (stale) |
+| `posix_spawn_file_actions_adddup2` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the target fd must be 0, 1 or 2; the source is another stream of 0 to 2 or an fd the caller holds | untested (stale) | untested (stale) |
+| `posix_spawn_file_actions_addopen` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | the target fd must be 0, 1 or 2 (EBADF otherwise); the open is judged by the child's permissions and done for the child, whose fd table is the global one | untested (stale) | untested (stale) |
+| `posix_spawn_file_actions_destroy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
+| `posix_spawn_file_actions_init` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
+| `posix_spawnattr_destroy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
+| `posix_spawnattr_getflags` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored; a spawn with any flag other than 0 fails with EINVAL | untested (stale) | untested (stale) |
+| `posix_spawnattr_getpgroup` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied: there are no process groups | untested (stale) | untested (stale) |
+| `posix_spawnattr_getschedparam` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | untested (stale) | untested (stale) |
+| `posix_spawnattr_getschedpolicy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | untested (stale) | untested (stale) |
+| `posix_spawnattr_getsigdefault` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | untested (stale) | untested (stale) |
+| `posix_spawnattr_getsigmask` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | untested (stale) | untested (stale) |
+| `posix_spawnattr_init` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | provided | libdune |  |  |  | untested (stale) | untested (stale) |
+| `posix_spawnattr_setflags` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored; a spawn with any flag other than 0 fails with EINVAL | untested (stale) | untested (stale) |
+| `posix_spawnattr_setpgroup` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied: there are no process groups | untested (stale) | untested (stale) |
+| `posix_spawnattr_setschedparam` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | untested (stale) | untested (stale) |
+| `posix_spawnattr_setschedpolicy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | untested (stale) | untested (stale) |
+| `posix_spawnattr_setsigdefault` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | untested (stale) | untested (stale) |
+| `posix_spawnattr_setsigmask` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | untested (stale) | untested (stale) |
+| `posix_spawnp` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | searches /bin, /sd/bin and /sd/apps for NAME.dap, not PATH; the limits of posix_spawn | untested (stale) | untested (stale) |
+| `wait` | POSIX_SPAWN | EXT-SPAWN | `sys/wait.h` | partial | libdune |  |  | waitpid(-1, status, 0): children of the calling task only | untested (stale) | untested (stale) |
+| `waitpid` | POSIX_SPAWN | EXT-SPAWN | `sys/wait.h` | partial | kernel |  |  | children of the calling task only; pid greater than 0 or -1, options 0 and WNOHANG; a child ended by the kernel or a signal is WIFSIGNALED | untested (stale) | untested (stale) |
 | `cfgetispeed` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  | untested | untested |
 | `cfgetospeed` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  | untested | untested |
 | `cfmakeraw` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  | untested | untested |

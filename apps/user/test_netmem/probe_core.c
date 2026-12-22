@@ -201,9 +201,18 @@ int probe_source_run(const probe_io_t *io, uint32_t seconds, const char *chunk, 
         int ready = io->wait_writable(io->ctx, fd, PROBE_WRITE_SLICE_MS);
         if (ready < 0) break;
         if (ready == 0) continue;
-        long n = io->send(io->ctx, fd, chunk, chunk_len);
-        if (n < 0) break;
-        out->total += (uint64_t)n;
+        /* A send buffer of 2 x MSS reads writable only once it is empty (lwIP's
+         * send low-water mark sits one byte below its size), so one chunk per
+         * wake would put a single segment in flight and pace the run by the
+         * peer's delayed ACK. Fill it: write until the socket answers EAGAIN. */
+        int failed = 0;
+        while (!io->stopped(io->ctx) && io->now_ms(io->ctx) - start < limit) {
+            long n = io->send(io->ctx, fd, chunk, chunk_len);
+            if (n < 0) { failed = 1; break; }
+            if (n == 0) break;
+            out->total += (uint64_t)n;
+        }
+        if (failed) break;
     }
     out->ms = io->now_ms(io->ctx) - start;
     io->close_conn(io->ctx, fd);

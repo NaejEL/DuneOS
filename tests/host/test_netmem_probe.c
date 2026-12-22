@@ -305,8 +305,58 @@ static void test_the_source_closes_its_descriptor_on_every_exit_path(void)
     CHECK_INT(refused.closed, 0);
 }
 
+/* A TCP socket as lwIP presents it with a 2880 B send buffer: writable only once
+ * every byte is acknowledged (the low-water mark is SND_BUF - 1), each ACK taking
+ * one delayed-ACK interval. */
+typedef struct {
+    size_t   level;
+    uint32_t now;
+    int      waits;
+} lowwater_t;
+
+#define LW_SNDBUF 2880u
+#define LW_ACK_MS 125u
+
+static int lw_open(void *c) { (void)c; return 7; }
+static int lw_wait(void *c, int fd, uint32_t ms)
+{
+    lowwater_t *s = c;
+    (void)fd; (void)ms;
+    s->waits++;
+    s->now += LW_ACK_MS;
+    s->level = 0;
+    return 1;
+}
+static long lw_send(void *c, int fd, const void *b, size_t n)
+{
+    lowwater_t *s = c;
+    (void)fd; (void)b;
+    size_t room = LW_SNDBUF - s->level;
+    size_t take = n < room ? n : room;
+    s->level += take;
+    return (long)take;
+}
+static void lw_close(void *c, int fd) { (void)c; (void)fd; }
+static uint32_t lw_now(void *c) { return ((lowwater_t *)c)->now; }
+static int lw_stopped(void *c) { (void)c; return 0; }
+
+static void test_one_wake_fills_the_whole_send_buffer(void)
+{
+    char chunk[1024];
+    memset(chunk, 'x', sizeof(chunk));
+    lowwater_t s = { 0, 0, 0 };
+    probe_io_t io = { lw_open, lw_wait, lw_send, lw_close, lw_now, lw_stopped, NULL, &s };
+    probe_source_result_t r;
+
+    CHECK_INT(probe_source_run(&io, 1, chunk, sizeof(chunk), &r), 0);
+
+    CHECK_INT(s.waits, 8);
+    CHECK_INT(r.total, 7 * LW_SNDBUF);
+}
+
 int main(void)
 {
+    test_one_wake_fills_the_whole_send_buffer();
     test_an_explicit_peer_leads_the_mode_and_no_peer_keeps_the_old_wait();
     test_a_malformed_peer_is_refused();
     test_an_address_is_ready_when_the_station_interface_holds_a_non_zero_one();

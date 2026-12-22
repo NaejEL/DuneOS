@@ -4,6 +4,7 @@ Status: APPROVED (orchestrator, 2026-12-22: every default kept, none structural)
 Blocking questions: none
 Files scope: apps/system/bin/free/**, apps/system/shell_core/shell_core.c, apps/system/shell_core/shell_cmds.c, kernel/duneos_kernel/src/drivers/usb/**, kernel/duneos_kernel/CMakeLists.txt, kernel/duneos_kernel/include/duneos/liveness_guard.h, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/include/duneos/supervisor.h, kernel/duneos_kernel/src/vfs.c, apps/user/test_netmem/**, apps/user/posix_suite/spawn/**, tests/host/**, tests/board/*.yaml, tools/dbt/tests/**, .github/workflows/ci.yml, docs/adr/060-stop-is-a-request.md, docs/adr/008-memory-fragmentation.md, docs/dev/**, ROADMAP.md, project/roadmap/board-runs-pending.md, specs/SPEC-main-fix-02.md
 Delivered when: the verifier approves AND the orchestrator has run every board check of AC21 on kernel + sysbin flashed from the branch, with the results recorded in `project/roadmap/board-runs-pending.md` (owner rule: no untested merge; the CDC, symbols.c/supervisor.c and vfs.c changes alter what the physical boards link, LEG-37).
+Verified: factory-run-20261222-180328
 
 ## Context
 
@@ -170,3 +171,19 @@ Common
 ## Decisions (orchestrator, 2026-12-22)
 
 Q1 (A) fix the probe and document; option B (TCP_SNDLOWAT override) is recorded as a follow-up for the owner. Q2 (A) with the stated bounds. Q3 no. Q4 fix + addendum. Q5 (A). Q6 (A). Q7 (A). Board runs (AC21) are the orchestrator's; builders do not open serial ports. Builders never run git reset/restore/checkout -- <path>/stash/worktree remove; `dependencies.lock` changes during builds: leave it, never commit or restore it.
+
+## Hand-back: E8 investigation (AC17)
+
+Arena fallback warnings (`app arena could not serve N B ... kernel heap used`), from the klogs of the 2026-12-22 runs (`br/cp/smoke-klog-before.txt`, `br/ram04-m5-base-klog-1.txt`):
+
+| Board | Size | Allocation | App | When | Arena at that point | In 63e7185d |
+| --- | --- | --- | --- | --- | --- | --- |
+| CardPuter | 4688 B | stack | `logd` | boot | largest 1152 B, free 1292 B | no CardPuter log of that build; the M5 log has no `logd` |
+| CardPuter | 5568 B (twice) | stack | `ps` | script command | largest 3712 B, free 4960 B | yes on the M5 (5568 B) |
+| CardPuter | 4656 B | stack | `free` | script command | largest 3712 B, free 4336 B | yes on the M5 (4656 B) |
+| M5 (`ram04-m5-base`) | 4656 B | stack | `free` | command | largest 3968 B, free 6516 B | this is 63e7185d |
+| M5 (`ram04-m5-base`) | 5568 B | stack | `ps` | command | largest 3968 B, free 7140 B | this is 63e7185d |
+
+No data-pool or heap-pool fallback is logged. `klog` (stack 4080 B) also takes the heap, silently, under the 4096 B threshold. `dbt system size --profile cardputer-full` (apps built by `buildall`, board `m5stack-cardputer`) reports for the arena: S1 boot, 5 apps, `internal RAM + arena` need 73797 B of 210844 B (headroom 137047 B) and `largest block, arena` need 11264 B of 49152 B (headroom 37888 B), so "fits". Discrepancy: the first row is compared with internal RAM plus arena together, the second with one block; neither compares the sum of the boot set's arena allocations (data, heap, stack: about 73.8 KB in the klog's `launch mem` lines) with the 64 KB arena (65536 B), which it exceeds by about 8 KB. That sum is what leaves 1152 B for `logd` and 3.7 KB after boot. The fallbacks are therefore the arena being full, not a regression and not a `dbt system size` miscount of what it models; no code change (Q5 default). ADR 008 carries the dated addendum.
+
+Follow-up (tool, not done here): `dbt system size` reports the CardPuter boot set as fitting while its arena allocations (about 73.8 KB) exceed the 64 KB arena by about 8 KB. The tool should compare the sum of the boot set's arena allocations (data, heap, stack) with the arena size.

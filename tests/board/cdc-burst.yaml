@@ -1,0 +1,33 @@
+# A command that prints more than 2 KiB while ESP-IDF's WiFi log lines share the USB CDC
+# console: `dbt shell script tests/board/cdc-burst.yaml --usb <path>` on a CardPuter or a T-Embed,
+# with the open network `net-ram-peer` offered by the other board (tests/board/net_ram_peer.yaml).
+# Every run must return its first and last line and its exit marker, and the join must not lose
+# its own marker either.
+description: Print 2.5 KiB in one command while the WiFi driver logs, 12 times; no line or marker is lost.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: run -b wifi_daemon
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: iw join --temp net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: repeat
+    count: 12
+    steps:
+      - kind: run
+        command: for n in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40; do echo "L$n 0123456789012345678901234567890123456789012345678901"; done
+        status: 0
+        expect:
+          - '^L01 0123456789012345678901234567890123456789012345678901$'
+          - '^L40 0123456789012345678901234567890123456789012345678901$'
+  - kind: run
+    command: iw disconnect
+    status: 0
+  - kind: run
+    command: stop wifi_daemon
+    status: 0
