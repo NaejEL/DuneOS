@@ -17,6 +17,7 @@ typedef struct {
     bool motors_on;
     bool base_ok, imu_ok;
     bool no_sd;                   /* no card was found: the run is not recorded (a failed write is not this) */
+    bool rec_failed;              /* the card is there but the recording stopped on an error (klog has the step) */
 } bala_screen_in_t;
 
 typedef struct {

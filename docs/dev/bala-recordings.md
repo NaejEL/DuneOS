@@ -32,7 +32,8 @@ number of rows of that part.
 
 ## Live: `/tmp/bala.live`
 
-The rows the SD writer takes are also appended, in pieces of at most 512 bytes, to
+The rows the SD writer takes are also appended (when there is no card, or the recording failed, the
+same bytes, header included, still go to the live file: it never waits on the SD), in pieces of at most 512 bytes, to
 `/tmp/bala.live` (`live_kb` KiB of RAM, 4 by default, 0 turns it off; the file is created as soon as the
 config is read and unlinked when `bala` exits; `/tmp` gives a file a chunk only while the heap stays
 above its reserve, so with no room the klog says `bala: live file: no room in /tmp`, the file
@@ -42,7 +43,17 @@ oldest rows are dropped. It is written from the same drain as the SD file, on th
 so the control thread never waits on it. `tail -f /tmp/bala.live` follows it: `tail -f` reads
 what is appended, starts again from the top when the file gets shorter than what it has shown,
 and ends on Ctrl-C or SIGTERM. The footer's `drops` counts samples the ring lost, whatever the
-SD or the live file did.
+SD or the live file did: a run with no file still ends the live stream with `# end rows=<n> drops=<n>`,
+and the klog gets `bala: rec - closed rows=<n> drops=<n>` (`-` in place of the file name). A write that fails in the middle of a run
+closes the file and the live stream carries on with every later chunk, under the one header it already had.
+
+## Memory on the M5 Core
+
+`bala` asks for a 32 KB heap in its manifest. On the M5 Core the 64 KB app arena is shared by every app
+the boot set starts, and once they are loaded its largest free block is about 15 KB, so that request
+cannot be served from the arena: the heap falls back to the kernel's internal heap, which has the room.
+The live file lives in `/tmp`, also taken from the internal heap, which is why it is created as early as
+possible, before the app's heap has been carved.
 
 ## Replaying a recording and re-solving the gains
 

@@ -42,6 +42,7 @@ typedef struct {
     const char *remote_text;
     bool       remote_on;
     bool       no_sd;            /* the recording was skipped for want of a card */
+    bool       rec_failed;       /* the recording stopped on an error */
     const char *status;
     uint32_t   last_ms;
 } bala_ui_t;

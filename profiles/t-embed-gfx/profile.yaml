@@ -45,6 +45,7 @@ apps_flash:
 - sh
 - ls
 - cat
+- tail
 - free
 - ps
 - services

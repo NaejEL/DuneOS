@@ -32,6 +32,7 @@ apps_flash:
   - mkdir
   - rm
   - wc
+  - tail
   - free
   - klog
   - ps

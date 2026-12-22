@@ -90,6 +90,7 @@ void app_main(void)
         int flags = fcntl(STDIN_FILENO, F_GETFL, 0);
         fcntl(STDIN_FILENO, F_SETFL, flags | O_NONBLOCK);
         signal(SIGTERM, on_term);
+        signal(SIGINT, on_term);
         write(STDOUT_FILENO, "[following -- Ctrl-C to stop]\n", 30);
         char rbuf[128];
         while (!s_term) {

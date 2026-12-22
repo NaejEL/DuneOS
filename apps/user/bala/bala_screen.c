@@ -4,7 +4,7 @@
 
 bala_screen_text_t bala_screen_text(const bala_screen_in_t *in)
 {
-    bala_screen_text_t t = { NULL, NULL, in->no_sd ? "No SD: not recording" : NULL };
+    bala_screen_text_t t = { NULL, NULL, in->rec_failed ? "SD recording failed: see klog" : in->no_sd ? "No SD: not recording" : NULL };
     if (!in->imu_ok) {
         t.headline = "SENSOR PROBLEM";
         t.instruction = "Sensor not answering, retrying";

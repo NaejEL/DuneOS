@@ -19,6 +19,7 @@ void bala_recw_init(bala_recw_t *w, const bala_rec_io_t *io, const bala_conf_t *
     w->buf = buf;
     w->cap = (unsigned)bala_rec_buf_bytes(conf);
     w->fd = -1;
+    w->path[0] = '-';
 }
 
 static void say(bala_recw_t *w, const char *line)
@@ -39,10 +40,13 @@ static void fail(bala_recw_t *w, const char *step, int err)
 static bool flush(bala_recw_t *w)
 {
     if (w->len == 0) return true;
-    int n = w->io.write(w->io.ctx, w->fd, w->buf, w->len);
-    if (n != (int)w->len) {
-        fail(w, "write", n < 0 ? n : EIO);
-        return false;
+    bool ok = true;
+    if (w->fd >= 0) {
+        int n = w->io.write(w->io.ctx, w->fd, w->buf, w->len);
+        if (n != (int)w->len) {
+            fail(w, "write", n < 0 ? n : EIO);
+            ok = false;
+        }
     }
     if (w->io.live) {
         for (unsigned off = 0; off < w->len; off += BALA_REC_LIVE_PIECE) {
@@ -50,9 +54,9 @@ static bool flush(bala_recw_t *w)
             w->io.live(w->io.ctx, w->buf + off, n < BALA_REC_LIVE_PIECE ? n : BALA_REC_LIVE_PIECE);
         }
     }
-    w->part_bytes += w->len;
+    if (w->fd >= 0) w->part_bytes += w->len;
     w->len = 0;
-    return true;
+    return ok;
 }
 
 static void put(bala_recw_t *w, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
@@ -84,6 +88,7 @@ static void header(bala_recw_t *w)
         fail(w, "header", -n);
         return;
     }
+    w->live_hdr = true;
     w->len = (unsigned)snprintf(w->buf, w->cap, "# bala run %04u part %u\n# conf\n", w->run, w->part);
     const char *in = text;
     const char *end = text + n;
@@ -96,7 +101,7 @@ static void header(bala_recw_t *w)
         w->len += (unsigned)ln;
         in += ln;
     }
-    if (!flush(w)) return;
+    (void)flush(w);
     char k[BALA_NX][16];
     for (int i = 0; i < BALA_NX; i++) micro(k[i], sizeof(k[i]), w->K[i]);
     put(w, "# build %s\n# version %s\n# abi %d\n# rate_hz %d\n", w->build, DUNEOS_VERSION_STRING,
@@ -133,12 +138,13 @@ static bool open_part(bala_recw_t *w)
 
 void bala_recw_open(bala_recw_t *w)
 {
-    if (!w->io.sd_present(w->io.ctx)) {
+    if (!w->io.is_dir(w->io.ctx, "/sd")) {
         say(w, "bala: rec skipped: no SD");
         w->state = BALA_REC_SKIPPED;
         return;
     }
     int rc = w->io.mkdir(w->io.ctx, BALA_REC_DIR);
+    if (rc == 0 && !w->io.is_dir(w->io.ctx, BALA_REC_DIR)) rc = -EIO;
     if (rc < 0 && rc != -EEXIST) {
         fail(w, "mkdir", rc);
         return;
@@ -161,24 +167,30 @@ static void end_part(bala_recw_t *w, bool last)
 {
     if (last) put(w, "# end rows=%u drops=%u\n", w->part_rows, (unsigned)bala_ring_drops(w->ring));
     else put(w, "# cont\n");
-    if (w->state == BALA_REC_FAILED || !flush(w)) return;
-    int rc = w->io.close(w->io.ctx, w->fd);
-    w->fd = -1;
-    if (rc < 0) {
-        fail(w, "close", rc);
-        return;
+    bool kept = w->fd >= 0;
+    if (!flush(w)) return;
+    if (kept) {
+        int rc = w->io.close(w->io.ctx, w->fd);
+        w->fd = -1;
+        if (rc < 0) {
+            fail(w, "close", rc);
+            return;
+        }
     }
     if (last) {
         char line[96];
-        snprintf(line, sizeof(line), "bala: rec %s closed rows=%u drops=%u", w->path, w->part_rows,
-                 (unsigned)bala_ring_drops(w->ring));
+        snprintf(line, sizeof(line), "bala: rec %s closed rows=%u drops=%u", w->path, w->part_rows, (unsigned)bala_ring_drops(w->ring));
         say(w, line);
     }
 }
 
 void bala_recw_service(bala_recw_t *w)
 {
-    if (w->state != BALA_REC_ON) return;
+    bool live_only = w->state == BALA_REC_SKIPPED || w->state == BALA_REC_FAILED;
+    if (w->state != BALA_REC_ON && !(live_only && w->io.live)) return;
+    if (live_only && !w->live_hdr) {
+        header(w);
+    }
     unsigned limit = (unsigned)w->conf->rec_chunk;
     bala_rec_sample_t s;
     /* A tick that finds more than a quarter of the ring waiting writes another chunk, up to
@@ -189,7 +201,7 @@ void bala_recw_service(bala_recw_t *w)
         if (!flush(w)) return;
         if ((__atomic_load_n(&w->ring->head, __ATOMIC_ACQUIRE) - w->ring->tail) * 4u < w->ring->cap) break;
     }
-    if (w->part_bytes < (unsigned)w->conf->rec_split_kb * 1024u) return;
+    if (live_only || w->part_bytes < (unsigned)w->conf->rec_split_kb * 1024u) return;
     end_part(w, false);
     if (w->state != BALA_REC_ON) return;
     w->part++;
@@ -198,7 +210,7 @@ void bala_recw_service(bala_recw_t *w)
 
 void bala_recw_close(bala_recw_t *w)
 {
-    if (w->state != BALA_REC_ON) return;
+    if (w->state == BALA_REC_OFF || w->state == BALA_REC_CLOSED) return;
     bala_rec_sample_t s;
     w->len = 0;
     while (bala_ring_pop(w->ring, &s)) row(w, &s);

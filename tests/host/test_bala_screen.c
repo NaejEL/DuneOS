@@ -11,7 +11,7 @@
 
 static bala_screen_in_t in(bala_mode_t m, bool motors, bool base, bool imu, bool no_sd)
 {
-    bala_screen_in_t i = { m, motors, base, imu, no_sd };
+    bala_screen_in_t i = { m, motors, base, imu, no_sd, false };
     return i;
 }
 
@@ -62,6 +62,16 @@ static void test_no_card_is_said(void)
     CHECK(bala_screen_text(&with_card).note == NULL);
 }
 
+static void test_a_failed_recording_is_said(void)
+{
+    bala_screen_in_t i = in(BALA_IDLE, true, true, true, false);
+    i.rec_failed = true;
+    const char *note = bala_screen_text(&i).note;
+    CHECK_STR(note, "SD recording failed: see klog");
+    CHECK(strlen(note) <= BALA_SCREEN_CHARS);
+    CHECK(strlen(note) * FONT_PX_MAX <= SCREEN_PX);
+}
+
 static void test_every_string_fits_the_screen(void)
 {
     for (int m = BALA_CALIB; m <= BALA_FAULT; m++) {
@@ -97,6 +107,7 @@ int main(void)
     test_motors_off_never_says_stand_up();
     test_a_missing_base_or_sensor_comes_first();
     test_no_card_is_said();
+    test_a_failed_recording_is_said();
     test_every_string_fits_the_screen();
     test_capture_results_have_distinct_reasons();
     return t_report("test_bala_screen");

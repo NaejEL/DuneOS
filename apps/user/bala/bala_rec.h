@@ -27,7 +27,9 @@
 
 typedef struct {
     void *ctx;
-    bool (*sd_present)(void *ctx);
+    /* Does the path exist: the card ("/sd") before the run, and the directory read back after a mkdir
+     * that said 0, because a card can take the call and keep nothing. */
+    bool (*is_dir)(void *ctx, const char *path);
     int  (*mkdir)(void *ctx, const char *path);                    /* 0 or -errno; -EEXIST is fine */
     int  (*open)(void *ctx, const char *path);                     /* create, exclusive: fd or -errno */
     int  (*write)(void *ctx, int fd, const void *buf, size_t n);   /* bytes written or -errno */
@@ -51,6 +53,7 @@ typedef struct {
     int               fd;
     unsigned          run, part, rows, part_rows, part_bytes;
     bala_rec_state_t  state;
+    bool              live_hdr;
     char              path[40];
 } bala_recw_t;
 
@@ -64,7 +67,10 @@ void bala_recw_open(bala_recw_t *w);
  * exception to the chunk bound is a part's header, written whole (at most the buffer) in the tick
  * that opens the part, with the previous part's footer before it. */
 void bala_recw_service(bala_recw_t *w);
-/* Every exit path: the rows still in the ring, the footer, the close. */
+/* With a live sink, a run the card does not keep (no card, or a failure) still feeds the sink the
+ * same bytes the file would have had, every chunk and one header: the live view never waits on the SD. */
+/* Every exit path: the rows still in the ring, the footer, the close. A run with no file still
+ * reports its drops (footer of the live sink, and the log). */
 void bala_recw_close(bala_recw_t *w);
 
 /* The live file starts over when the next piece would pass its cap; the new file begins on a row.

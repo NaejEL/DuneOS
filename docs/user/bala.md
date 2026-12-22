@@ -39,7 +39,9 @@ carry it to the floor.
 
 A base or a sensor that does not answer never ends the app: it is retried every `retry_ms`
 (1 second) and the motors stay off until it answers. A second line, **No SD: not recording**,
-shows when no card was found.
+shows when no card was found, and **SD recording failed: see klog** when the card is there but
+the recording could not start or stopped on an error (a card that takes the directory but does not
+keep it, a full card). The live file `/tmp/bala.live` keeps being fed in both cases.
 
 ## The base button
 

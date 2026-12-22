@@ -22,13 +22,13 @@ typedef struct {
     char root[64];
     bool sd;
     int  open_rc, mkdir_rc, write_fail_after;   /* a forced errno, 0 for none; writes before it fail */
+    bool mkdir_lies;                            /* mkdir says 0 and keeps nothing */
     int  writes;
     size_t max_write;                           /* the largest single write */
     char log[16][120];
     int  nlog;
 } card_t;
 
-static bool c_sd(void *ctx) { return ((card_t *)ctx)->sd; }
 
 static void full(card_t *c, const char *path, char *out, size_t n)
 {
@@ -39,9 +39,19 @@ static int c_mkdir(void *ctx, const char *path)
 {
     card_t *c = ctx;
     if (c->mkdir_rc) return c->mkdir_rc;
+    if (c->mkdir_lies) return 0;
     char f[160];
     full(c, path, f, sizeof(f));
     return mkdir(f, 0755) == 0 ? 0 : -errno;
+}
+
+static bool c_is_dir(void *ctx, const char *path)
+{
+    card_t *c = ctx;
+    if (!strcmp(path, "/sd")) return c->sd;
+    char f[160];
+    full(c, path, f, sizeof(f));
+    return access(f, F_OK) == 0;
 }
 
 static int c_open(void *ctx, const char *path)
@@ -150,7 +160,7 @@ static void rig_new(rig_t *g, const bala_conf_t *conf)
     g->mem = malloc(n * sizeof(*g->mem));
     bala_ring_init(&g->ring, g->mem, n);
     g->buf = malloc(bala_rec_buf_bytes(&g->conf));
-    bala_rec_io_t io = { &g->card, c_sd, c_mkdir, c_open, c_write, c_close, c_log, NULL };
+    bala_rec_io_t io = { &g->card, c_is_dir, c_mkdir, c_open, c_write, c_close, c_log, NULL };
     bala_recw_init(&g->w, &io, &g->conf, KV, "test0001", &g->ring, g->buf);
 }
 
@@ -545,8 +555,162 @@ static void test_failures_are_logged_with_their_step_and_errno(void)
     rig_free(&g);
 }
 
+static void test_a_missing_directory_is_created(void)
+{
+    bala_conf_t c = bala_conf_default();
+    rig_t g;
+    rig_new(&g, &c);
+    char d[120];
+    snprintf(d, sizeof(d), "%s/sd/bala", g.card.root);
+    CHECK(access(d, F_OK) != 0);
+    bala_recw_open(&g.w);
+    CHECK_INT(g.w.state, BALA_REC_ON);
+    CHECK(access(d, F_OK) == 0);
+    CHECK_STR(g.w.path, "/sd/bala/0000-0.csv");
+    bala_recw_close(&g.w);
+    CHECK(logged(&g.card, "bala: rec /sd/bala/0000-0.csv"));
+    rig_free(&g);
+}
+
+/* F3: the live view used to be fed only by what reached the file, so a card that failed left
+ * /tmp/bala.live empty. */
+static void test_the_live_sink_is_fed_when_the_card_is_not(void)
+{
+    bala_conf_t c = bala_conf_default();
+    rig_t g;
+    rig_new(&g, &c);
+    g.w.io.live = c_live;
+    s_live_n = s_live_calls = s_live_max = 0;
+    g.card.open_rc = -ENOENT;
+    bala_recw_open(&g.w);
+    CHECK_INT(g.w.state, BALA_REC_FAILED);
+    for (uint32_t i = 0; i < 10; i++) {
+        bala_rec_sample_t s = sample(i);
+        bala_ring_push(&g.ring, &s);
+    }
+    bala_recw_service(&g.w);
+    s_live[s_live_n] = '\0';
+    CHECK(strstr(s_live, "t_ms,mode,fault,") != NULL);
+    CHECK(strstr(s_live, "\n9,RUN,0,") != NULL);
+    CHECK_INT(g.card.writes, 0);
+    CHECK_INT(g.w.state, BALA_REC_FAILED);
+    bala_recw_close(&g.w);
+    rig_free(&g);
+
+    rig_new(&g, &c);
+    g.w.io.live = c_live;
+    s_live_n = 0;
+    g.card.sd = false;
+    bala_recw_open(&g.w);
+    CHECK_INT(g.w.state, BALA_REC_SKIPPED);
+    bala_rec_sample_t s = sample(3);
+    bala_ring_push(&g.ring, &s);
+    bala_recw_service(&g.w);
+    s_live[s_live_n] = '\0';
+    CHECK(strstr(s_live, "\n3,RUN,0,") != NULL);
+    CHECK_INT(g.card.writes, 0);
+    rig_free(&g);
+}
+
+/* F1: a card that takes mkdir and keeps nothing is a failure of the mkdir step, not a later open error. */
+static void test_a_mkdir_the_card_does_not_keep_is_a_failure(void)
+{
+    bala_conf_t c = bala_conf_default();
+    rig_t g;
+    rig_new(&g, &c);
+    g.card.mkdir_lies = true;
+    bala_recw_open(&g.w);
+    CHECK_INT(g.w.state, BALA_REC_FAILED);
+    CHECK(logged(&g.card, "bala: rec failed: mkdir errno 5"));
+    CHECK(!logged_prefix(&g.card, "bala: rec failed: open"));
+    rig_free(&g);
+}
+
+static size_t count_of(const char *hay, const char *needle)
+{
+    size_t k = 0;
+    for (const char *p = strstr(hay, needle); p; p = strstr(p + 1, needle)) k++;
+    return k;
+}
+
+/* A write that fails mid-run: the chunk that failed and every later one reach the live sink, with the
+ * one header the sink already had. */
+static void test_a_mid_run_write_failure_keeps_the_live_stream_whole(void)
+{
+    bala_conf_t c = bala_conf_default();
+    rig_t g;
+    rig_new(&g, &c);
+    g.w.io.live = c_live;
+    s_live_n = 0;
+    bala_recw_open(&g.w);
+    CHECK_INT(g.w.state, BALA_REC_ON);
+    for (uint32_t i = 0; i < 30; i++) {
+        bala_rec_sample_t s = sample(i);
+        bala_ring_push(&g.ring, &s);
+        if (i == 9) bala_recw_service(&g.w);
+        if (i == 19) {
+            g.card.write_fail_after = g.card.writes;
+            bala_recw_service(&g.w);
+            CHECK_INT(g.w.state, BALA_REC_FAILED);
+        }
+    }
+    bala_recw_service(&g.w);
+    bala_recw_close(&g.w);
+    s_live[s_live_n] = '\0';
+    CHECK_INT(count_of(s_live, "# bala run"), 1);
+    CHECK_INT(count_of(s_live, "t_ms,mode,"), 1);
+    for (uint32_t i = 0; i < 30; i++) {
+        char want[24];
+        snprintf(want, sizeof(want), "\n%u,RUN,0,", i);
+        CHECK_INT(count_of(s_live, want), 1);
+    }
+    CHECK(strstr(s_live, "# end rows=30 drops=0\n") != NULL);
+    rig_free(&g);
+}
+
+/* A run with no file still says what the ring dropped: in the live footer when the sink has a
+ * stream, in the log in every case. */
+static void test_drops_are_reported_when_there_is_no_file(void)
+{
+    bala_conf_t c = bala_conf_default();
+    rig_t g;
+    rig_new(&g, &c);
+    g.w.io.live = c_live;
+    s_live_n = 0;
+    g.card.sd = false;
+    bala_recw_open(&g.w);
+    for (uint32_t i = 0; i < 160; i++) {
+        bala_rec_sample_t s = sample(i);
+        bala_ring_push(&g.ring, &s);
+        if (i == 5) bala_recw_service(&g.w);
+    }
+    bala_recw_close(&g.w);
+    s_live[s_live_n] = '\0';
+    CHECK(strstr(s_live, "# end rows=156 drops=4\n") != NULL);
+    CHECK(logged(&g.card, "bala: rec - closed rows=156 drops=4"));
+    rig_free(&g);
+
+    rig_new(&g, &c);
+    g.card.sd = false;
+    bala_recw_open(&g.w);
+    for (uint32_t i = 0; i < 3 * g.ring.cap; i++) {
+        bala_rec_sample_t s = sample(i);
+        bala_ring_push(&g.ring, &s);
+    }
+    bala_recw_close(&g.w);
+    char want[64];
+    snprintf(want, sizeof(want), "drops=%u", 2 * g.ring.cap);
+    CHECK(logged_prefix(&g.card, "bala: rec - closed") && strstr(g.card.log[g.card.nlog - 1], want));
+    rig_free(&g);
+}
+
 int main(void)
 {
+    test_a_mkdir_the_card_does_not_keep_is_a_failure();
+    test_a_mid_run_write_failure_keeps_the_live_stream_whole();
+    test_drops_are_reported_when_there_is_no_file();
+    test_a_missing_directory_is_created();
+    test_the_live_sink_is_fed_when_the_card_is_not();
     test_ring_never_blocks_and_counts_drops();
     test_the_pool_bound_holds_for_every_rate_and_buffer();
     test_golden_file();

@@ -185,33 +185,17 @@ static bool write_telemetry(const bala_run_snap_t *s)
     return w == n;
 }
 
-static bool rec_sd_present(void *ctx)
-{
-    (void)ctx;
-    struct stat st;
-    return stat("/sd", &st) == 0;
-}
-
 static int rec_mkdir(void *ctx, const char *path)
 {
     (void)ctx;
+    return mkdir(path, 0755) == 0 ? 0 : -errno;
+}
+
+static bool rec_is_dir(void *ctx, const char *path)
+{
+    (void)ctx;
     struct stat st;
-    int r = mkdir(path, 0755);
-    int e = errno;
-    char d[64];
-    errno = 0;
-    int a = stat(path, &st);
-    int ae = errno;
-    errno = 0;
-    int b = mkdir("/sd/balb", 0755);
-    int be = errno;
-    errno = 0;
-    int c = stat("/sd/balb", &st);
-    int ce = errno;
-    int g = rmdir("/sd/balb");
-    snprintf(d, sizeof(d), "DBG %d/%d %d/%d b %d/%d %d/%d %d", r, e, a, ae, b, be, c, ce, g);
-    bala_klog_line(NULL, d);
-    return r == 0 ? 0 : -e;
+    return stat(path, &st) == 0;
 }
 
 static int rec_open(void *ctx, const char *path)
@@ -275,9 +259,15 @@ static void rec_live(void *ctx, const void *buf, size_t n)
     s_live_warned = true;
 }
 
+static void rec_flags(void)
+{
+    s_ui.no_sd = s_recw.state == BALA_REC_SKIPPED;
+    s_ui.rec_failed = s_recw.state == BALA_REC_FAILED;
+}
+
 static void rec_start(void)
 {
-    static const bala_rec_io_t io = { NULL, rec_sd_present, rec_mkdir, rec_open, rec_write, rec_close, bala_klog_line,
+    static const bala_rec_io_t io = { NULL, rec_is_dir, rec_mkdir, rec_open, rec_write, rec_close, bala_klog_line,
                                       rec_live };
     s_recbuf = malloc(bala_rec_buf_bytes(&s_conf));
     if (!s_recbuf) {
@@ -286,7 +276,7 @@ static void rec_start(void)
     }
     bala_recw_init(&s_recw, &io, &s_conf, s_run.cfg.K, DUNEOS_BUILD_ID, bala_run_ring(&s_run), s_recbuf);
     bala_recw_open(&s_recw);
-    s_ui.no_sd = s_recw.state == BALA_REC_SKIPPED;
+    rec_flags();
 }
 
 /* The pool may be too short for the remote's state: bala then runs with the remote off. */
@@ -512,7 +502,7 @@ void app_main(void)
         bala_run_snapshot(&s_run, &snap);
         if (s_recbuf) {
             bala_recw_service(&s_recw);
-            s_ui.no_sd = s_recw.state == BALA_REC_SKIPPED;
+            rec_flags();
         }
 
         if (now_ms - last_battery >= BATTERY_MS || last_battery == 0) {

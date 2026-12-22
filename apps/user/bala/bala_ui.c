@@ -107,7 +107,7 @@ void bala_ui_main(bala_ui_t *u, const bala_run_snap_t *s, uint32_t now_ms, bool 
     }
 
     char b[28];
-    bala_screen_in_t si = { s->s.mode, s->s.motors_on, s->base_ok, s->imu_ok, u->no_sd };
+    bala_screen_in_t si = { s->s.mode, s->s.motors_on, s->base_ok, s->imu_ok, u->no_sd, u->rec_failed };
     bala_screen_text_t tx = bala_screen_text(&si);
     paint_row(u, F_MODE, 0, "state", tx.headline, NULL, force);
     paint_row(u, F_MOTORS, 1, "motors", s->s.motors_on ? "ON" : "off", NULL, force);
