@@ -132,6 +132,7 @@ static bool open_part(bala_recw_t *w)
     say(w, line);
     w->part_bytes = 0;
     w->part_rows = 0;
+    w->since_sync = 0;
     header(w);
     return w->state != BALA_REC_FAILED;
 }
@@ -161,6 +162,20 @@ static void row(bala_recw_t *w, const bala_rec_sample_t *s)
         s->trim_learned_cdeg, s->cmd_speed, s->cmd_turn, (unsigned)s->src, (unsigned)s->dt_us);
     w->rows++;
     w->part_rows++;
+    w->since_sync++;
+}
+
+static bool sync_file(bala_recw_t *w)
+{
+    w->since_sync = 0;
+    int fd = w->io.reopen(w->io.ctx, w->fd, w->path);
+    if (fd < 0) {
+        w->fd = -1;
+        fail(w, "sync", fd);
+        return false;
+    }
+    w->fd = fd;
+    return true;
 }
 
 static void end_part(bala_recw_t *w, bool last)
@@ -201,6 +216,9 @@ void bala_recw_service(bala_recw_t *w)
         if (!flush(w)) return;
         if ((__atomic_load_n(&w->ring->head, __ATOMIC_ACQUIRE) - w->ring->tail) * 4u < w->ring->cap) break;
     }
+    if (w->fd >= 0 && w->io.reopen && w->since_sync * 1000u >= (unsigned)w->conf->rate_hz * BALA_REC_SYNC_MS &&
+        !sync_file(w))
+        return;
     if (live_only || w->part_bytes < (unsigned)w->conf->rec_split_kb * 1024u) return;
     end_part(w, false);
     if (w->state != BALA_REC_ON) return;

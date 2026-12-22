@@ -218,6 +218,14 @@ static int rec_close(void *ctx, int fd)
     return close(fd) == 0 ? 0 : -errno;
 }
 
+static int rec_reopen(void *ctx, int fd, const char *path)
+{
+    (void)ctx;
+    if (close(fd) != 0) return -errno;
+    int n = open(path, O_WRONLY | O_APPEND);
+    return n >= 0 ? n : -errno;
+}
+
 static int      s_live_fd = -1;
 static unsigned s_live_len, s_live_cap;
 static bool     s_live_warned;
@@ -268,7 +276,7 @@ static void rec_flags(void)
 static void rec_start(void)
 {
     static const bala_rec_io_t io = { NULL, rec_is_dir, rec_mkdir, rec_open, rec_write, rec_close, bala_klog_line,
-                                      rec_live };
+                                      rec_live, rec_reopen };
     s_recbuf = malloc(bala_rec_buf_bytes(&s_conf));
     if (!s_recbuf) {
         bala_klog_line(NULL, "bala: rec failed: alloc errno 12");

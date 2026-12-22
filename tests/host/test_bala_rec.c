@@ -24,7 +24,9 @@ typedef struct {
     int  open_rc, mkdir_rc, write_fail_after;   /* a forced errno, 0 for none; writes before it fail */
     bool mkdir_lies;                            /* mkdir says 0 and keeps nothing */
     int  writes;
-    size_t max_write;                           /* the largest single write */
+    int  reopens, reopen_rc, closes;
+    unsigned rows_seen, rows_at_reopen;
+    size_t max_write;                          /* the largest single write */
     char log[16][120];
     int  nlog;
 } card_t;
@@ -76,8 +78,23 @@ static int c_write(void *ctx, int fd, const void *buf, size_t n)
 
 static int c_close(void *ctx, int fd)
 {
-    (void)ctx;
+    card_t *c = ctx;
+    c->closes++;
     return close(fd) == 0 ? 0 : -errno;
+}
+
+static int c_reopen(void *ctx, int fd, const char *path)
+{
+    card_t *c = ctx;
+    c->reopens++;
+    c->rows_at_reopen = c->rows_seen;
+    c->closes++;
+    if (close(fd) != 0) return -errno;
+    if (c->reopen_rc) return c->reopen_rc;
+    char f[160];
+    full(c, path, f, sizeof(f));
+    int n = open(f, O_WRONLY | O_APPEND);
+    return n >= 0 ? n : -errno;
 }
 
 static void c_log(void *ctx, const char *line)
@@ -160,7 +177,7 @@ static void rig_new(rig_t *g, const bala_conf_t *conf)
     g->mem = malloc(n * sizeof(*g->mem));
     bala_ring_init(&g->ring, g->mem, n);
     g->buf = malloc(bala_rec_buf_bytes(&g->conf));
-    bala_rec_io_t io = { &g->card, c_is_dir, c_mkdir, c_open, c_write, c_close, c_log, NULL };
+    bala_rec_io_t io = { &g->card, c_is_dir, c_mkdir, c_open, c_write, c_close, c_log, NULL, NULL };
     bala_recw_init(&g->w, &io, &g->conf, KV, "test0001", &g->ring, g->buf);
 }
 
@@ -234,6 +251,66 @@ static void test_the_pool_bound_holds_for_every_rate_and_buffer(void)
         }
     }
     CHECK(BALA_REC_BUF_MIN > BALA_CONF_TEXT_MAX);
+}
+
+/* The card is told at least once per second of data to put the file on the medium, so a power cut loses
+ * about a second plus what the ring holds, and the file stays whole across every reopen. */
+static void test_the_file_is_put_on_the_card_once_per_second_of_data(void)
+{
+    bala_conf_t c = bala_conf_default();
+    rig_t g;
+    rig_new(&g, &c);
+    g.w.io.reopen = c_reopen;
+    bala_recw_open(&g.w);
+    CHECK_INT(g.card.reopens, 0);
+    unsigned rows = 5 * (unsigned)c.rate_hz;
+    unsigned worst_gap = 0, last = 0;
+    for (unsigned i = 0; i < rows; i++) {
+        bala_rec_sample_t s = sample(i * 10);
+        bala_ring_push(&g.ring, &s);
+        g.card.rows_seen = i + 1;
+        bala_recw_service(&g.w);
+        if (g.card.reopens && g.card.rows_at_reopen != last) {
+            if (g.card.rows_at_reopen - last > worst_gap) worst_gap = g.card.rows_at_reopen - last;
+            last = g.card.rows_at_reopen;
+        }
+    }
+    CHECK(g.card.reopens >= 4);
+    CHECK(g.card.reopens <= 5);
+    CHECK(worst_gap >= (unsigned)c.rate_hz && worst_gap <= (unsigned)c.rate_hz + 20);
+    bala_recw_close(&g.w);
+    CHECK_INT(g.w.state, BALA_REC_CLOSED);
+    char *got = slurp_card(&g.card, "/sd/bala/0000-0.csv");
+    CHECK(got != NULL);
+    if (got) {
+        unsigned lines = 0;
+        for (const char *p = strchr(got, '\n'); p; p = strchr(p + 1, '\n')) lines++;
+        CHECK(strstr(got, "# end rows=500 drops=0\n") != NULL);
+        CHECK(lines > rows);
+        free(got);
+    }
+    rig_free(&g);
+}
+
+static void test_a_failed_reopen_fails_the_recording_and_closes_nothing_twice(void)
+{
+    bala_conf_t c = bala_conf_default();
+    rig_t g;
+    rig_new(&g, &c);
+    g.w.io.reopen = c_reopen;
+    bala_recw_open(&g.w);
+    g.card.reopen_rc = -EIO;
+    for (unsigned i = 0; i < 2 * (unsigned)c.rate_hz; i++) {
+        bala_rec_sample_t s = sample(i * 10);
+        bala_ring_push(&g.ring, &s);
+        bala_recw_service(&g.w);
+    }
+    CHECK_INT(g.w.state, BALA_REC_FAILED);
+    CHECK(logged(&g.card, "bala: rec failed: sync errno 5"));
+    CHECK_INT(g.card.closes, 1);
+    bala_recw_close(&g.w);
+    CHECK_INT(g.card.closes, 1);
+    rig_free(&g);
 }
 
 static void test_golden_file(void)
@@ -714,6 +791,8 @@ int main(void)
     test_ring_never_blocks_and_counts_drops();
     test_the_pool_bound_holds_for_every_rate_and_buffer();
     test_golden_file();
+    test_the_file_is_put_on_the_card_once_per_second_of_data();
+    test_a_failed_reopen_fails_the_recording_and_closes_nothing_twice();
     test_ten_thousand_rows_in_order_with_no_drops();
     test_the_live_sink_gets_the_bytes_the_file_gets_in_small_pieces();
     test_a_slow_interface_loop_still_drops_nothing();

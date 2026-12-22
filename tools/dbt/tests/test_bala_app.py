@@ -145,7 +145,7 @@ def test_no_threshold_macro_decides_in_the_controller():
     header, ctrl = src["bala_ctrl.h"], src["bala_ctrl.c"]
     macros = set(re.findall(r"^#define (BALA_[A-Z0-9_]+)\b", header, re.M)) - PHYSICAL
     thresholds = {m for m in macros if re.search(rf"^#define {m}\s+[\(\d]", header, re.M)}
-    assert {"BALA_ARM_S", "BALA_FALL_LEAN", "BALA_OSC_STEP", "BALA_TRIM_MAX_DEG"} <= thresholds
+    assert {"BALA_ARM_S", "BALA_FALL_LEAN", "BALA_RAMP_S", "BALA_TRIM_MAX_DEG"} <= thresholds
     start = ctrl.index("bala_ctrl_cfg_t bala_ctrl_cfg_default(void)")
     body = ctrl[:start] + ctrl[ctrl.index("\n}\n", start):]
     used = sorted(m for m in thresholds if re.search(rf"\b{m}\b", body))

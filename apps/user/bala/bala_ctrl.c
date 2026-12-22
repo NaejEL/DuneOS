@@ -37,12 +37,6 @@ bala_ctrl_cfg_t bala_ctrl_cfg_default(void)
         .dz_factor = BALA_DZ_FACTOR,
         .fall_lean = BALA_FALL_LEAN,
         .gain = 1.0f,
-        .osc_min = BALA_OSC_MIN,
-        .osc_step = BALA_OSC_STEP,
-        .osc_growth = BALA_OSC_GROWTH,
-        .osc_swings = BALA_OSC_SWINGS,
-        .osc_half_s = BALA_OSC_HALF_S,
-        .gain_min = BALA_GAIN_MIN,
         .ramp_s = BALA_RAMP_S,
         .hot_s = BALA_HOT_S,
         .runaway_frac = BALA_RUNAWAY_FRAC,
@@ -111,45 +105,6 @@ void bala_ctrl_init(bala_ctrl_t *c, const bala_ctrl_cfg_t *cfg)
     ctl_pi_init(&c->yaw_pi, YAW_KP, YAW_KI, 1.0f);
     c->gain = cfg->gain;
     c->mode = BALA_CALIB;
-}
-
-/* A balancing robot whose swings grow from one half-swing to the next is over-driven. Only a swing of the
- * loop's own band counts (at most osc_half long): a kick, a speed step or a push on the remote
- * is a slow swing of its own, and the ring-down after it is smaller. osc_swings such swings in a row lower the
- * gain one step; a fall at the end of one lowers it too. */
-static void osc_reset(bala_ctrl_t *c)
-{
-    c->osc_peak = c->osc_last = 0.0f;
-    c->osc_sign = 0;
-    c->osc_grow = 0;
-    c->osc_t = 0.0f;
-}
-
-static void osc_lower(bala_ctrl_t *c)
-{
-    float g = c->gain * c->cfg.osc_step;
-    c->gain = g < c->cfg.gain_min ? c->cfg.gain_min : g;
-    c->osc_grow = 0;
-}
-
-static void osc_step(bala_ctrl_t *c, float err, float dt)
-{
-    int sign = err > 0.0f ? 1 : -1;
-    float a = fabsf(err);
-    if (c->osc_sign == 0) c->osc_sign = sign;
-    c->osc_t += dt;
-    if (sign != c->osc_sign) {
-        bool grew = c->osc_t <= c->cfg.osc_half_s && c->osc_peak > c->cfg.osc_min &&
-                    c->osc_peak > c->osc_last * c->cfg.osc_growth;
-        if (grew) c->osc_grow++;
-        else c->osc_grow = 0;
-        c->osc_last = c->osc_peak;
-        c->osc_peak = 0.0f;
-        c->osc_t = 0.0f;
-        c->osc_sign = sign;
-        if (c->osc_grow >= c->cfg.osc_swings) osc_lower(c);
-    }
-    if (a > c->osc_peak) c->osc_peak = a;
 }
 
 static void zero_out(bala_ctrl_out_t *o, bool computed)
@@ -233,7 +188,6 @@ static void drive(bala_ctrl_t *c, const bala_ctrl_in_t *in, bala_ctrl_out_t *out
     float ref[BALA_NX] = { c->p_ref, v_ref, trim, 0.0f, c->u_ff };
     float k[BALA_NX];
     for (int i = 0; i < BALA_NX; i++) k[i] = cfg->K[i] * c->gain;
-    osc_step(c, lean - trim, in->dt);
     float u_raw = c->u_ff + ctl_sfb(k, z, ref, BALA_NX);
     bool sat = fabsf(u_raw) >= 1.0f;
     float gain = ctl_slew_step(&c->ramp, 1.0f, dt);
@@ -325,7 +279,6 @@ void bala_ctrl_step(bala_ctrl_t *c, const bala_ctrl_in_t *in, bala_ctrl_out_t *o
         c->p_ref = c->est.x;
         c->mode = BALA_RUN;
         c->fault = BALA_FAULT_NONE;
-        osc_reset(c);
         break;
     case BALA_FALLEN:
         if (fabsf(c->est.lean) < 0.5f * c->cfg.fall_lean) c->mode = BALA_IDLE;
@@ -337,7 +290,6 @@ void bala_ctrl_step(bala_ctrl_t *c, const bala_ctrl_in_t *in, bala_ctrl_out_t *o
     }
 
     if (fabsf(c->est.lean) > c->cfg.fall_lean) {
-        if (c->osc_grow >= 1) osc_lower(c);
         c->mode = BALA_FALLEN;
         reset_run(c);
         return;

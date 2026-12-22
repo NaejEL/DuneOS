@@ -43,7 +43,7 @@ oldest rows are dropped. It is written from the same drain as the SD file, on th
 so the control thread never waits on it. `tail -f /tmp/bala.live` follows it: `tail -f` reads
 what is appended, starts again from the top when the file gets shorter than what it has shown,
 and ends on Ctrl-C or SIGTERM. The footer's `drops` counts samples the ring lost, whatever the
-SD or the live file did: a run with no file still ends the live stream with `# end rows=<n> drops=<n>`,
+SD or the live file did. Apps cannot call `fsync`, so the SD file is closed and reopened for appending after every second of data (`BALA_REC_SYNC_MS`): FAT updates the file's size on close, and a power cut loses about a second, plus whatever the ring (`rec_buf_ms`) still held. A run with no file still ends the live stream with `# end rows=<n> drops=<n>`,
 and the klog gets `bala: rec - closed rows=<n> drops=<n>` (`-` in place of the file name). A write that fails in the middle of a run
 closes the file and the live stream carries on with every later chunk, under the one header it already had.
 

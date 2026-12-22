@@ -187,7 +187,8 @@ The test program `bala_leds` (in the `m5stack-core-led` image, so `bala` itself 
 When a card is in, every run is written to `/sd/bala/<run>-<part>.csv` from launch to exit: one
 row per control period (lean, rate, position, speed, the commands, the gain, the trim, the loop
 time), a header with the whole `bala.conf`, the build and the gains, and a last line
-`# end rows=<n> drops=<n>` (`drops` counts rows the card was too slow to take). A long run
+`# end rows=<n> drops=<n>` (`drops` counts rows the card was too slow to take). The file is put on the card once per second of data, so a power cut loses about the last
+second and a half of the recording. A long run
 continues in the next part (`-1`, `-2`...) at `rec_split_kb`. Without a card, `bala` runs and
 writes nothing; the recording never touches the flash.
 
@@ -236,14 +237,8 @@ settings** and the balance-point capture write it, never while arming or balanci
 | `fall_lean` | degrees past which it has fallen, 15..80 (default 40) |
 | `calib_still` | rad/s of gyro swing a still robot shows, 0.005..1 (default 0.03) |
 | `calib_hand` | rad/s accepted after 3 tries, held by hand, 0.03..3 (default 0.5) |
-| `osc_min` | degrees below which a swing is not an oscillation, 0.3..10 (default 1.5) |
-| `osc_step` | percent the gain keeps on each growing oscillation, 50..100, 100 is off (default 70) |
-| `gain` | percent of the balance gains, learned and saved, 30..200 (default 100) |
+| `gain` | percent of the balance gains, fixed for the run, 30..200 (default 100) |
 | `arm_speed` | m/s of wheel speed it arms below, 0.01..1 (default 0.1) |
-| `osc_growth` | ratio of a swing to the last one that counts as growing, 1.01..2 (default 1.3) |
-| `osc_swings` | growing swings in a row that lower the gain, 1..10 (default 2) |
-| `osc_half` | seconds a half-swing may last and still count as growing, 0.1..2 (default 0.5); a push or a speed step is slower, so it never counts |
-| `gain_min` | percent the gain never goes below, 10..100 (default 30) |
 | `ramp` | seconds the output takes to come up after arming, 0.05..2 (default 0.25) |
 | `hot_time` | seconds saturated or too fast before it counts as a runaway, 0.1..5 (default 0.5) |
 | `runaway` | percent of the top speed that counts as too fast, 50..100 (default 90) |

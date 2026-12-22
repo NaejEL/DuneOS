@@ -4,7 +4,7 @@ Status: APPROVED
 Blocking questions: none
 Files scope: profiles/**, apps/system/bin/tail/**, kernel/duneos_kernel/src/drivers/**, kernel/duneos_kernel/src/fs_perm.c, kernel/duneos_kernel/Kconfig, docs/adr/047-*.md, specs/SPEC-bala-03-usable-toy.md, apps/user/bala/**, sdk/sensor/**, sdk/motor/**, sdk/control/**, sdk/i2c/**, kernel/duneos_kernel/include/duneos/thread_place.h, kernel/duneos_kernel/include/duneos/abi.h, kernel/duneos_kernel/include/duneos/osal.h, kernel/duneos_kernel/src/thread_place.c, kernel/duneos_kernel/src/osal_freertos.c, kernel/duneos_kernel/src/osal_pthread.c, kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/sources.cmake, kernel/duneos_kernel/CMakeLists.txt, kernel/duneos_kernel/src/drivers/i2c_bus.c, kernel/duneos_kernel/src/drivers/i2c_bus.h, kernel/duneos_kernel/src/drivers/drv_i2c.c, kernel/duneos_kernel/src/drivers/i2c_recover*, arch/xtensa_esp32s3/hal/hal_i2c.c, boards/m5stack-core/board.yaml, boards/m5stack-core/ram_budget.yaml, tests/host/**, tests/board/**, tools/dbt/**, docs/**, ROADMAP.md, project/roadmap/**, CHANGELOG.md, .github/workflows/ci.yml, .knowledge/**, mkdocs.yml, kernel/duneos_kernel/include/duneos/hal_i2c.h, project/net-ram-ledger.md
 Delivered when: the verifier approves AC1-AC27, every host and build gate passes, the headless board runs on the M5Stack Core (motors off) pass on a build of this branch, and the owner-present session AC28 has passed (it ends with five minutes of driving from the phone). Nothing is merged into main before all of that (owner, 2026-12-21: no untested work in main, a green CI is never enough).
-Verified: factory-run-20261222-011921
+Verified: factory-run-20261222-183928
 
 ## Context
 
@@ -22,13 +22,12 @@ The three goals, in priority order:
 **Starting point: branch `fix/bala-self-start`** (main plus `95752951`, `17f4ea2f`, `c8122868`). It already has:
 - motors enabled at launch (`bala.c`, `bala_run_set_enabled(&s_run, true)`), with arming only when calm (`bala_ctrl.c` `calm()`);
 - calibration that retries while the robot moves, then accepts a hand-held robot (`calib_still`, `calib_hand`, `CALIB_STRICT` 3);
-- the conf keys `arm_lean`, `arm_rate`, `arm_time`, `fall_lean`, `calib_still`, `calib_hand`, `osc_min`, `osc_step`, `gain`;
-- an oscillation detector that lowers the gain scale (`osc_step()` / `osc_lower()`);
+- the conf keys `arm_lean`, `arm_rate`, `arm_time`, `fall_lean`, `calib_still`, `calib_hand`, `osc_min`, `osc_step`, `gain` (the `osc_*` keys and the detector are removed since the owner run of 2026-12-22);
 - RUNAWAY and I2C faults that become a fall. Only `BALA_FAULT_DT` still latches (`fault()`);
 - no LQR solver on the board (`bala_ctrl_cfg_solve` returns `-ENOTSUP` there).
 
 Thresholds still hard-coded in `bala_ctrl.h`:
-- `BALA_ARM_SPEED`, `BALA_OSC_GROWTH`, `BALA_OSC_SWINGS`, `BALA_GAIN_MIN`;
+- `BALA_ARM_SPEED`;
 - `BALA_RAMP_S`, `BALA_HOT_S`, `BALA_RUNAWAY_FRAC`;
 - `BALA_DT_MAX_PERIODS`, `BALA_I2C_FAIL_MAX`;
 - `BALA_TRIM_STEP_DEG`, `BALA_TRIM_MAX_DEG`, `BALA_TRIM_RATE_DPS`, `BALA_TRIM_FREEZE_LEAN`.
@@ -100,7 +99,6 @@ At the bench nothing was ever written: `/sd/bala` was never created. The code do
    - one-press balance-point capture, with the trim-learning sign checked;
    - a plain-words screen;
    - `--motors-off` for automation;
-   - the oscillation detector's mismatch scenario;
    - the exec budget.
 
 ## Acceptance criteria
@@ -267,11 +265,7 @@ At the bench nothing was ever written: `/sd/bala` was never created. The code do
     - the accepted case, each refusal, and the key mapping with the motors on and off;
     - trim, learned trim and capture are each clamped to ±`trim_max`.
   - `test_bala_sim` adds a centre-of-mass offset of +8° and −8°, released at trim 0. In each, the robot stays up 60 s and the learned trim ends within 1.0° of the true balance lean, with the same sign. S4 still passes.
-- [ ] AC18 — **The detector acts before the fall.** A `test_bala_sim` scenario uses truth `t_stall` ×1.5 and a 20 ms IMU delay. *Amended by the orchestrator after fix round 2:* that alone is stable in the simulator, so the scenario adds a fixed drive delay, a named constant in the test, chosen clearly past the stability edge and not at it. The test runs at least 5 fixed seeds.
-  - With `osc_step = 100` (off, Q7), the robot falls in **every** seed.
-  - With the defaults, in **every** seed the robot stays up 30 s, the gain ends below 1.0, and the first reduction comes before |lean| exceeds half of `fall_lean`, with at least 1° of margin in each seed.
-  - The two rules above must hold together at the same drive delay. If no delay satisfies both, the detector is too slow: fix the detector, not the scenario.
-  - In S1–S6 and S10 the gain stays 1.0.
+- [x] AC18 — **DROPPED (owner run 2026-12-22).** The oscillation detector and every gain-lowering path are removed; the gain is the `gain` key and never moves. The S11 scenario, the "gain stays 1.0" test and every `gain_end` check are removed with it.
 - [ ] AC19 — **Plain-words screen.** A pure, host-tested function maps (mode, fault, motors, base state, IMU state, recording state) to a headline and an instruction. The headlines are:
   - HOLD STILL, STAND UP, ARMING, RUN, FALLEN;
   - MOTORS OFF (never STAND UP when the motors are off);
@@ -369,8 +363,7 @@ At the bench nothing was ever written: `/sd/bala` was never created. The code do
   Default: a short press of NEXT on the main screen with the motors off. It is one press and adds no menu row.
 - Q6 — Restoring the IP5306 setting at exit.
   Default: yes, restore the value read at start, so normal battery saving comes back.
-- Q7 — Switching the detector off.
-  Default: widen the `osc_step` range to 50..100, where 100 means off.
+- Q7 — Switching the detector off. Moot: the detector is removed.
 - Q8 — If AC22's cap cannot be met.
   Default: delete dead code, then move the conf writer onto the parse table. If it still does not fit, the builder stops and reports the gap. The first features offered for removal are the wheel test, then the tricks; the owner decides.
 - Q9 — Fold in BALA-NET-01's H1 or wait for its merge.
@@ -446,3 +439,16 @@ Owner decision: the progressive gain reduction is removed.
 1. **Remove the oscillation detector and every gain-lowering path** (`osc_*`, `gain_min`, `BALA_OSC_*`, `osc_step()`/`osc_lower()`), their conf keys, sim scenarios and docs. The gain is fixed by `gain` in the conf. AC rows that depend on the detector are rewritten or dropped; record which in the hand-back.
 2. **Recording survives a power loss**: the recording file is flushed and fsync'd (or closed/reopened) at least once per second of data, so a power cut loses at most ~1.5 s. A board-run step (orchestrator) checks that a file written for 10 s and then interrupted by a reset (no `stop bala`) holds ≥ 8 s of rows.
 3. Investigate in the simulator and the recording the fall profile (velocity ~0.39 m/s then backward pitch): is it the velocity/position terms of K braking hard, or the drive speed ceiling? Report numbers; change nothing without evidence.
+- Owner run 0003 (2026-12-22, same build, gain fixed at 100 %, detector never fired): one RUN of 5.2 s from release, diverging oscillation at **1.72 Hz** (half-swing peaks 3.2, 6.5, 6.2, 9.8, 9.7, 14.4, 14.1, 16.5 … 18.7°), motor command ~13 % saturated near the end, loop dt ≤ 11 ms. The command `u` lags the lean by ~0.08-0.1 s (≈ 50-60° at 1.72 Hz). Same frequency as run 0001's first segment (1.75 Hz): the instability is intrinsic at full gain. Recording: `/home/naej/repos/DuneOS.harness-wt/_tmp/br/bala-rec-0003.log` (shell transcript; rows are the 18-column CSV lines). Use it as the first replay input of the sim fit (delay, dead zone, motor gain) and report the fitted delay and the stability margin of the shipped K against it.
+
+## Builder notes after owner run
+
+Done: detector and every gain-lowering path removed (`osc_*`, `gain_min`, `BALA_OSC_*`, conf keys, sim scenario S11 and the "gain stays 1.0" test, conf tests, docs, golden recording header); AC18 dropped (rows rewritten or dropped: AC18 only; AC3/AC4 keep `gain`). The recording is closed and reopened for appending after every second of data (`BALA_REC_SYNC_MS`; `fsync` is not exported to apps, so no ABI change), host-tested by `test_the_file_is_put_on_the_card_once_per_second_of_data` and `test_a_failed_reopen_fails_the_recording_and_closes_nothing_twice`. Loss on a power cut: up to 1 s of data since the last reopen plus what the ring (`rec_buf_ms`, 1.5 s) had not yet drained: about 1.5 s when the drain keeps up.
+
+Fall profile, from the recordings (columns of `bala-rec-0001.log` rows 4912-4961 and `bala-rec-0003.log` rows 590-687; K terms recomputed from the row values with the shipped K, they reproduce the recorded `u` within about 0.05):
+- Model top speed `vmax` = `w_noload * r_wheel` = 0.65 m/s; the drive torque left at speed v is `t_stall * (1 - v / vmax)`. The velocity feedback has the same sign as the command (`u = +3.67 * v * gain`): a loop gain on wheel speed of `3.67 * 0.65 * gain` = 2.4 at gain 100 % and 0.81 at 34 %. It is the usual wheeled-pendulum LQR shape, held stable only through the lean loop.
+- Run 0001 (gain 34 % after the detector cut it), fall at t = 341.13-341.24 s: wheel speed was steady at 0.37-0.40 m/s (58-61 % of `vmax`) with `cmd_speed` 0; the velocity term was +1.39 raw (+0.47 after the gain), the output 0.41-0.50, never saturated. Within 0.1 s (rows 4934-4944) lean went +1.4 deg to -10.9 deg, tilt rate -32 to -223 deg/s, wheel speed 0.378 to 0.101 m/s, output +0.41 to -0.40. Terms in that window (raw, before the gain): velocity +1.39 to +0.37, lean +0.03 to -0.76, tilt rate -0.14 to -0.96. The first drop of the output (rows 4934-4937) comes from the lean and rate terms (lean 2.2 to 0.3 deg), the velocity term only follows as the wheels slow down. The drive ceiling is not involved in the start. The plateau at 0.39 m/s is the weakly stable speed mode at gain 34 % (loop gain 0.81 on wheel speed): the gain reduction itself is what made these falls (measured margins in the last bullet).
+- Run 0003 (gain 100 %), end of the 5.2 s: from a 15.8 deg lean the output saturated at +1.0 for 0.24 s (rows 594-617), wheel speed reached 0.46 m/s (71 % of `vmax`, past `v_cmd_max`), and at that speed the velocity term is +1.70, which keeps the output at +1.0 after the lean has crossed zero (rows 611-617: lean +0.4 to -3.7 deg). The robot then swings backward (-5 to -15 deg, -80 to -150 deg/s), the output goes +1.0 to -1.0 in 0.2 s and stays at -1.0 from row 637 to the fall (0.47 s): wheel speed -0.07 to -0.65 m/s. The 200 deg/s backward pitch is rows 679-680: lean -25 to -27 deg, speed -0.59 to -0.60 m/s (91-93 % of `vmax`), the drive has under 10 % of its stall torque left and the velocity term (-2.2) alone is more than twice the saturation: that end is the speed ceiling plus saturation windup, entered by the velocity term of K holding the output saturated through the lean reversal.
+- Both effects exist; in the 0.39 m/s case the drive ceiling is not the cause. Fit of the replay (`BALA_SIM_REPLAY`, run with falls, so biased): run 0003 `t_stall` 0.1175 (shipped 0.20), `dz` 0.0025, delay 3.1 ms; run 0001 `t_stall` 0.1200, `dz` 0.0600, delay 1.2 ms. Both fits ask for a motor about 40 % weaker than the model, the fitted delay is small; the 0.08-0.1 s lag between `u` and lean seen in 0003 is the plant's, not a transport delay. Nothing was changed in the controller: replaying a run that stood (not available yet) is needed before adopting a fitted model or a lower K, and the shipped K should be re-solved for a weaker motor only with such a fit.
+- Margin of the shipped K on the fitted model (`BALA_MARGIN="0.1175 0.0025 3" tests/host/test_bala_sim`: `t_stall` 0.1175, `dz` 0.0025, command delay 3 ms; 30 s stand from 5 and from 10 deg; "holds" = armed, no fall, no fault, lean under 5 deg after 3 s). The shipped K holds at gain 1.0 (lean after 3 s 0.35 deg max) and at 0.34 (0.14 deg). Gain margin: K scaled by 0.2, 0.34, 0.5, 0.7, 1.2, 1.5, 2.0 and 3.0 all hold (0.14-0.43 deg), so the margin spans at least x0.2 to x3.0 around the shipped K (the 0.2 floor is the lowest tried; no fall found). Delay margin, added command delay on top of the 3 ms: at gain 1.0 it holds to +40 ms (4.23 deg, total 43 ms) and falls at +50 ms (total 53 ms: 7.9 deg, diverging; +70 ms falls over); at gain 0.34 it holds to +30 ms (3.14 deg, total 33 ms) and falls at +40 ms (total 43 ms). So on the fitted model the loop is stable, and the model does not reproduce the 1.72 Hz divergence of run 0003: that run needs an effective lag of about 50 ms or more that the fit (3.1 ms) does not see, i.e. the fit and the model leave something out (the recorded `u` to lean lag of 0.08-0.1 s). The margin figures are the simulator's, not a guarantee on the robot.
+- Orchestrator cross-correlation on run 0003 (RUN segment): the gyro rate and d(lean)/dt agree at 0 ms (the estimator adds no lag); the command `u` lags the lean by ~70 ms and the rate by ~220 ms, although `u = -K x` should be instantaneous and the rate term should lead; the wheel speed follows `u` ~80 ms later (drive/base). Together ~150 ms ≈ 90° at 1.72 Hz. Check first whether something between the state and `u` (the `ramp` 0.25 limit, a filter, the dead-zone path, the order of the computation in the 10 ms loop) delays or rate-limits the command, and whether the rate gain actually applied matches K[1]; then the drive delay in the sim fit.

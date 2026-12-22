@@ -248,14 +248,8 @@ static const struct {
     { "fall_lean", offsetof(bala_conf_t, fall_lean_mdeg), 40000, "45", 45000, "81" },
     { "calib_still", offsetof(bala_conf_t, calib_still_mrads), 30, "0.05", 50, "1.1" },
     { "calib_hand", offsetof(bala_conf_t, calib_hand_mrads), 500, "1.5", 1500, "3.1" },
-    { "osc_min", offsetof(bala_conf_t, osc_min_mdeg), 1500, "2", 2000, "0.2" },
-    { "osc_step", offsetof(bala_conf_t, osc_step_pct), 70, "100", 100, "101" },
     { "gain", offsetof(bala_conf_t, gain_pct), 100, "150", 150, "29" },
     { "arm_speed", offsetof(bala_conf_t, arm_speed_mmps), 100, "0.25", 250, "1.1" },
-    { "osc_growth", offsetof(bala_conf_t, osc_growth_milli), 1300, "1.2", 1200, "2.1" },
-    { "osc_swings", offsetof(bala_conf_t, osc_swings), 2, "5", 5, "11" },
-    { "osc_half", offsetof(bala_conf_t, osc_half_ms), 500, "0.8", 800, "2.1" },
-    { "gain_min", offsetof(bala_conf_t, gain_min_pct), 30, "50", 50, "9" },
     { "ramp", offsetof(bala_conf_t, ramp_ms), 250, "0.5", 500, "0.04" },
     { "hot_time", offsetof(bala_conf_t, hot_ms), 500, "1", 1000, "5.1" },
     { "runaway", offsetof(bala_conf_t, runaway_pct), 90, "80", 80, "49" },
@@ -328,15 +322,6 @@ static void test_the_trim_is_bounded_by_trim_max_whatever_the_order(void)
     CHECK_INT(c.trim_mdeg, -5000);
 }
 
-static void test_osc_step_100_switches_the_detector_off_and_is_accepted(void)
-{
-    bala_conf_t c = bala_conf_default();
-    CHECK_INT(bala_conf_parse(&c, "osc_step = 100\n"), 0);
-    CHECK_INT(c.osc_step_pct, 100);
-    CHECK_INT(bala_conf_parse(&c, "osc_step = 49\nosc_step = 101\n"), 2);
-    CHECK_INT(c.osc_step_pct, 100);
-}
-
 static void test_the_longest_form_of_every_value_fits_the_buffer(void)
 {
     bala_conf_t c = bala_conf_default();
@@ -369,7 +354,6 @@ int main(void)
     test_remote_round_trip();
     test_every_threshold_key_default_range_and_round_trip();
     test_the_trim_is_bounded_by_trim_max_whatever_the_order();
-    test_osc_step_100_switches_the_detector_off_and_is_accepted();
     test_the_longest_form_of_every_value_fits_the_buffer();
     return t_report("test_bala_conf");
 }

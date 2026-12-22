@@ -12297,6 +12297,11 @@
   },
   {
    "count": 1,
+   "dst": "CC1101_MARCSTATE_IDLE",
+   "src": "sdk/radio/include/duneos/cc1101.h"
+  },
+  {
+   "count": 1,
    "dst": "CC1101_STATUS_CHIP_RDYN",
    "src": "sdk/radio/include/duneos/cc1101.h"
   },
@@ -12353,6 +12358,11 @@
   {
    "count": 1,
    "dst": "CC1101_LAST_CONFIG_REG",
+   "src": "sdk/radio/libcc1101.c"
+  },
+  {
+   "count": 1,
+   "dst": "CC1101_MARCSTATE_IDLE",
    "src": "sdk/radio/libcc1101.c"
   },
   {
@@ -12448,6 +12458,11 @@
   {
    "count": 3,
    "dst": "BQ_OPSTATUS_CFGUPDATE",
+   "src": "sdk/sensor/libbq27220.c"
+  },
+  {
+   "count": 2,
+   "dst": "BQ_OPSTATUS_SEC_SHIFT",
    "src": "sdk/sensor/libbq27220.c"
   },
   {
@@ -12728,6 +12743,16 @@
   {
    "count": 1,
    "dst": "bala_conf_save_allowed",
+   "src": "specs/SPEC-bala-03-usable-toy.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_failed_reopen_fails_the_recording_and_closes_nothing_twice",
+   "src": "specs/SPEC-bala-03-usable-toy.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_file_is_put_on_the_card_once_per_second_of_data",
    "src": "specs/SPEC-bala-03-usable-toy.md"
   },
   {
@@ -15752,11 +15777,6 @@
   },
   {
    "count": 2,
-   "dst": "test_osc_step_100_switches_the_detector_off_and_is_accepted",
-   "src": "tests/host/test_bala_conf.c"
-  },
-  {
-   "count": 2,
    "dst": "test_out_of_range_keeps_the_default",
    "src": "tests/host/test_bala_conf.c"
   },
@@ -16227,6 +16247,11 @@
   },
   {
    "count": 2,
+   "dst": "test_a_failed_reopen_fails_the_recording_and_closes_nothing_twice",
+   "src": "tests/host/test_bala_rec.c"
+  },
+  {
+   "count": 2,
    "dst": "test_a_mid_run_write_failure_keeps_the_live_stream_whole",
    "src": "tests/host/test_bala_rec.c"
   },
@@ -16273,6 +16298,11 @@
   {
    "count": 2,
    "dst": "test_ten_thousand_rows_in_order_with_no_drops",
+   "src": "tests/host/test_bala_rec.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_the_file_is_put_on_the_card_once_per_second_of_data",
    "src": "tests/host/test_bala_rec.c"
   },
   {
@@ -16582,11 +16612,6 @@
   },
   {
    "count": 2,
-   "dst": "s11_original_scenario_report",
-   "src": "tests/host/test_bala_sim.c"
-  },
-  {
-   "count": 2,
    "dst": "test_fit_recovers_a_known_truth_and_the_new_gains_stand",
    "src": "tests/host/test_bala_sim.c"
   },
@@ -16598,11 +16623,6 @@
   {
    "count": 2,
    "dst": "test_s10_remote_goes_silent",
-   "src": "tests/host/test_bala_sim.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_s11_oscillation_detector_acts_before_the_fall",
    "src": "tests/host/test_bala_sim.c"
   },
   {
@@ -16623,11 +16643,6 @@
   {
    "count": 2,
    "dst": "test_s9_dropout_faults",
-   "src": "tests/host/test_bala_sim.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_the_gain_stays_one_when_the_model_is_right",
    "src": "tests/host/test_bala_sim.c"
   },
   {
@@ -42674,6 +42689,7 @@
    "BQ_DM_DESIGN_CAPACITY",
    "BQ_DM_FULL_CHARGE_CAPACITY",
    "BQ_OPSTATUS_CFGUPDATE",
+   "BQ_OPSTATUS_SEC_SHIFT",
    "CALLOC_APP_FAILURE_PATTERNS",
    "CALLOC_PROGRESS_MARKERS",
    "CAPTURED_APP_FAILURE_PATTERNS",
@@ -42683,6 +42699,7 @@
    "CC1101_IOCFG2_FORCE_LOW",
    "CC1101_IOCFG2_SERIAL_DATA",
    "CC1101_LAST_CONFIG_REG",
+   "CC1101_MARCSTATE_IDLE",
    "CC1101_STATUS_CHIP_RDYN",
    "CHILD_REALLOC_NULL_SERVED",
    "COMPANION_ACTIVATE_MIN_MAJOR",
@@ -43469,7 +43486,6 @@
    "riscv_kernel_elf_flags",
    "rwlock_drop_unrecorded",
    "rwlock_make_unrecorded",
-   "s11_original_scenario_report",
    "screen_idle_set_timeout",
    "screen_power_get_timeout",
    "screen_power_set_timeout",
@@ -43679,6 +43695,7 @@
    "test_a_failed_recording_is_said",
    "test_a_failed_recovery_says_to_reset_by_hand_and_flash_again",
    "test_a_failed_recovery_shows_the_tail_of_esptools_output",
+   "test_a_failed_reopen_fails_the_recording_and_closes_nothing_twice",
    "test_a_failed_rom_write_makes_one_read_only_recovery_attempt",
    "test_a_failed_solve_never_arms_and_keeps_the_motors_at_zero",
    "test_a_failed_step_returns_the_errno_and_keeps_the_original",
@@ -45852,7 +45869,6 @@
    "test_order_across_wraparound",
    "test_original_frames_unchanged",
    "test_osal_h_cites_every_clause",
-   "test_osc_step_100_switches_the_detector_off_and_is_accepted",
    "test_other_bit_positions",
    "test_other_function_is_refused_with_one_log_then_opens_after_release",
    "test_other_methods_get_405",
@@ -46254,7 +46270,6 @@
    "test_rx_races_the_removal_of_a_transient_interface",
    "test_rx_zlp_follows_a_whole_packet_container",
    "test_s10_remote_goes_silent",
-   "test_s11_oscillation_detector_acts_before_the_fall",
    "test_s1_stands_from_leans",
    "test_s3_uses_the_station_figure_of_the_network_section",
    "test_s4b_centre_of_mass_offset",
@@ -46816,6 +46831,7 @@
    "test_the_file_has_a_fixed_size_whatever_it_holds",
    "test_the_file_has_one_record_per_row_in_table_order",
    "test_the_file_holds_memp_rows_and_the_mem_line_after_a_refresh",
+   "test_the_file_is_put_on_the_card_once_per_second_of_data",
    "test_the_file_is_read_in_blocks_from_the_heap",
    "test_the_file_lists_the_table_in_order_dune_first",
    "test_the_five_dbt_files_carry_no_tool_kind",
@@ -46849,7 +46865,6 @@
    "test_the_free_threshold_is_the_measured_rows_plus_the_margin",
    "test_the_freeze_is_compiled_where_the_sockets_are",
    "test_the_g_shell_copy_is_gone",
-   "test_the_gain_stays_one_when_the_model_is_right",
    "test_the_gate_catches_socket_behind_the_wifi_guard",
    "test_the_gate_is_red_when_the_table_is_one_short",
    "test_the_gauge_can_be_forced_whatever_the_mode",

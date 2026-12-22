@@ -50,12 +50,6 @@ typedef enum {
 #define BALA_ARM_RATE        (10.0f * BALA_DEG)
 #define BALA_ARM_SPEED       0.10f      /* m/s */
 #define BALA_FALL_LEAN       (40.0f * BALA_DEG)
-#define BALA_OSC_MIN         (1.5f * BALA_DEG)
-#define BALA_OSC_STEP        0.7f
-#define BALA_OSC_GROWTH      1.3f      /* a swing this much bigger than the last one grows */
-#define BALA_OSC_SWINGS      2
-#define BALA_OSC_HALF_S      0.5f       /* a half-swing longer than this is a transient, not the loop ringing */
-#define BALA_GAIN_MIN        0.3f
 #define BALA_RAMP_S          0.25f
 #define BALA_HOT_S           0.5f       /* saturated or past the speed ceiling for this long */
 #define BALA_RUNAWAY_FRAC    0.9f
@@ -80,13 +74,7 @@ typedef struct {
     float dz_factor;              /* compensation lifts to model.dz * this: over-compensating
                                    * costs a little chatter, under-compensating a limit cycle */
     float fall_lean;              /* rad: past this the robot has fallen; it re-arms below half */
-    float gain;                   /* the balance gains' starting scale (the last learned one) */
-    float osc_min;                /* rad: smaller swings are never treated as an oscillation */
-    float osc_step;               /* the scale is multiplied by this on each growing oscillation */
-    float osc_growth;             /* a swing this much bigger than the last one grows */
-    int   osc_swings;             /* growing swings in a row that lower the gain */
-    float osc_half_s;             /* s: a longer half-swing is a transient, never counted as growing */
-    float gain_min;
+    float gain;                   /* the scale on the balance gains, fixed for the run */
     float ramp_s;                 /* the output comes up over this long after arming */
     float hot_s;                  /* saturated or past the speed ceiling for this long is a runaway */
     float runaway_frac;           /* of the top speed */
@@ -132,10 +120,7 @@ typedef struct {
     float rate_cmd, v_ref;
     float out_bal, out_yaw;
     float lift_l, lift_r;            /* the dead-zone lift, low-passed */
-    float gain;                      /* the scale on K, lowered while the robot oscillates */
-    float osc_peak, osc_last;        /* this half-swing's peak and the previous one, rad */
-    int   osc_sign, osc_grow;        /* side of the current half-swing; growing swings in a row */
-    float osc_t;                     /* how long this half-swing has lasted, s */
+    float gain;                      /* the scale on K, fixed at init from cfg.gain */
     bala_cap_t cap;
     float cap_t, cap_sum, cap_deg;   /* seconds, rad*s, the captured lean in degrees */
 } bala_ctrl_t;

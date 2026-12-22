@@ -29,14 +29,8 @@
  *   fall_lean     degrees past which it has fallen, 15..80 (default 40)
  *   calib_still   rad/s of gyro swing a still robot shows, 0.005..1 (default 0.03)
  *   calib_hand    rad/s accepted after 3 tries, held by hand, 0.03..3 (default 0.5)
- *   osc_min       degrees below which a swing is not an oscillation, 0.3..10 (default 1.5)
- *   osc_step      percent the gain keeps on each growing oscillation, 50..100, 100 is off (default 70)
- *   gain          percent of the balance gains, learned and saved, 30..200 (default 100)
+ *   gain          percent of the balance gains, fixed for the run, 30..200 (default 100)
  *   arm_speed     m/s of wheel speed it arms below, 0.01..1 (default 0.1)
- *   osc_growth    ratio of a swing to the last one that counts as growing, 1.01..2 (default 1.3)
- *   osc_swings    growing swings in a row that lower the gain, 1..10 (default 2)
- *   osc_half      seconds a half-swing may last and still count, a push or a speed step is slower, 0.1..2 (default 0.5)
- *   gain_min      percent the gain never goes below, 10..100 (default 30)
  *   ramp          seconds the output takes to come up after arming, 0.05..2 (default 0.25)
  *   hot_time      seconds saturated or too fast before it counts as a runaway, 0.1..5 (default 0.5)
  *   runaway       percent of the top speed that counts as too fast, 50..100 (default 90)
@@ -83,14 +77,8 @@ typedef struct {
     int             fall_lean_mdeg;
     int             calib_still_mrads;
     int             calib_hand_mrads;
-    int             osc_min_mdeg;
-    int             osc_step_pct;
     int             gain_pct;
     int             arm_speed_mmps;
-    int             osc_growth_milli;
-    int             osc_swings;
-    int             osc_half_ms;
-    int             gain_min_pct;
     int             ramp_ms;
     int             hot_ms;
     int             runaway_pct;

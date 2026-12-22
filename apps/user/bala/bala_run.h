@@ -36,7 +36,7 @@ typedef struct {
     bool          gains_failed;   /* the gains did not solve: the motors stay at 0 */
     bool          learn_trim;
     float         user_trim_deg, learned_trim_deg;
-    int           gain_pct;      /* the balance gain scale now, percent (learned while running) */
+    int           gain_pct;      /* the balance gain scale in use, percent (the conf's gain) */
     bala_trick_id_t trick_id;     /* the running trick, NONE when idle */
     float         cmd_speed, cmd_turn;   /* the arbitrated, slewed command the controller was fed, -1..1 */
     float         ref_speed, ref_turn;   /* the controller's references over v_cmd_max and w_cmd_max, -1..1 */

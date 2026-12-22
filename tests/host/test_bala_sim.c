@@ -133,7 +133,6 @@ typedef struct {
     double mount_deg;        /* sensor mounting error: the balance point is off the trim */
     double seconds;
     int    imu_delay_ms;         /* the sensors report what they measured this long ago */
-    float  osc_step;             /* 0: the shipped default */
     int    cmd_delay_ms;         /* the drive acts this long after the sample-and-hold period, on top of it */
     FILE  *rec;                  /* when set, each RUN period is written as a recording row */
     bool   ctl_set;              /* the controller runs on ctl_model and K, not the shipped ones */
@@ -162,8 +161,6 @@ typedef struct {
     bool   out_nonzero_in_fault;
     long   fault_steps;
     double settle_s;                 /* last time |lean| exceeded 1 deg */
-    double gain_end;                 /* the controller's gain scale at the end */
-    double lean_at_first_cut;        /* deg: the largest |lean| before the gain first came down; -1: it never did */
     bool   left_run;                 /* the mode was not RUN at some step after the release */
     double v_after_silence;
     double v_after_release;          /* S5: 3 s after the speed command is let go */
@@ -277,7 +274,6 @@ static void run(const scn_t *sc, res_t *res)
 
     bala_ctrl_cfg_t cfg = bala_ctrl_cfg_default();
     cfg.est_kind = sc->est;
-    if (sc->osc_step > 0.0f) cfg.osc_step = sc->osc_step;
     if (sc->ctl_set) {
         cfg.model = sc->ctl_model;
         for (int i = 0; i < BALA_NX; i++) cfg.K[i] = sc->K[i];
@@ -308,8 +304,6 @@ static void run(const scn_t *sc, res_t *res)
     int pre_steps = 0;
     static double cmd_hist[2][4096];
     long cmd_n = 0;
-    res->lean_at_first_cut = -1.0;
-    double lean_peak = 0.0;
     for (long k = 0; k < (long)((sc->seconds + 6.0) / T_CTL); k++) {
         double t = k * T_CTL;
         double ts = released ? t - t_rel : -1.0;
@@ -452,8 +446,6 @@ static void run(const scn_t *sc, res_t *res)
         if (sc->kind == SC_SPEED && ts >= 11.0 && ts < 11.0 + T_CTL / 2) res->v_after_release = s.v;
         if (sc->kind == SC_REMOTE && ts >= 2.5 && ts < 2.5 + T_CTL / 2) res->v_at_check = s.v;
         if (sc->kind == SC_TURN && fabs(lean_deg) > res->max_lean_turn) res->max_lean_turn = fabs(lean_deg);
-        if (fabs(lean_deg) > lean_peak && res->lean_at_first_cut < 0.0) lean_peak = fabs(lean_deg);
-        if (c.gain < 1.0f - 1e-6f && res->lean_at_first_cut < 0.0) res->lean_at_first_cut = lean_peak;
         if (c.mode == BALA_FALLEN || fabs(lean_deg) > 60.0) res->fell = true;
         if (c.fault != BALA_FAULT_NONE) {
             res->faulted = true;
@@ -467,7 +459,6 @@ static void run(const scn_t *sc, res_t *res)
     res->final_v = s.v;
     res->final_lean = s.th * 180.0 / PI_D;
     res->trim_learned_deg = bala_ctrl_trim_learned_deg(&c);
-    res->gain_end = c.gain;
     bala_remote_shutdown(&remote, "end");
     res->enabled_kept = rg.motors_enabled;
     res->est_err_rms_deg = err_n ? sqrt(err2 / (double)err_n) * 180.0 / PI_D : 0.0;
@@ -699,7 +690,6 @@ static void test_s1_stands_from_leans(void)
         printf("S1 lean0=%+.0f: armed=%d fell=%d fault=%d lean>3s=%.3f pos=%.3f\n", leans[i],
                r.armed, r.fell, r.faulted, r.max_abs_lean_after3, r.max_pos);
         CHECK(r.armed && !r.fell && !r.faulted);
-        CHECK(r.gain_end == 1.0);
         CHECK(r.max_abs_lean_after3 < 1.0);
         CHECK(r.max_pos < 0.2);
     }
@@ -729,7 +719,6 @@ static void test_s2_corners(void)
             printf("S2 lean0=%+.0f corner %2d (m x%.1f l x%.1f gain x%.1f dz x%.1f): fell=%d fault=%d lean>3s=%.3f pos=%.3f\n",
                    leans[li], i, fm, fl, fg, fd, r.fell, r.faulted, r.max_abs_lean_after3, r.max_pos);
             CHECK(r.armed && !r.fell && !r.faulted);
-            CHECK(r.gain_end == 1.0);
             CHECK(r.max_abs_lean_after3 < ((i == 4 || i == 12) ? 2.0 : 1.0));
             CHECK(r.max_pos < 0.2);
         }
@@ -744,7 +733,6 @@ static void test_s3_kick(void)
     printf("S3: fell=%d fault=%d max lean=%.3f settle=%.2f s\n", r.fell, r.faulted,
            r.max_abs_lean, r.settle_s);
     CHECK(r.armed && !r.fell && !r.faulted);
-    CHECK(r.gain_end == 1.0);
     CHECK(r.settle_s < 1.0 + 3.0);
 }
 
@@ -758,7 +746,6 @@ static void test_s4_trim(void)
     printf("S4: fell=%d fault=%d max pos=%.3f learned=%.3f deg final lean=%.3f\n", r.fell,
            r.faulted, r.max_pos, r.trim_learned_deg, r.final_lean);
     CHECK(r.armed && !r.fell && !r.faulted);
-    CHECK(r.gain_end == 1.0);
     CHECK(fabs(r.trim_learned_deg - 4.0) < 0.5);
 }
 
@@ -776,71 +763,9 @@ static void test_s4b_centre_of_mass_offset(void)
         printf("S4b offset %+.0f: fell=%d fault=%d learned=%.3f deg max lean=%.3f max pos=%.2f final pos=%.2f lean=%.2f\n", offsets[i], r.fell, r.faulted,
                r.trim_learned_deg, r.max_abs_lean, r.max_pos, r.final_pos, r.final_lean);
         CHECK(r.armed && !r.fell && !r.faulted);
-        CHECK(r.gain_end == 1.0);
         CHECK(fabs(r.trim_learned_deg - offsets[i]) <= 1.0);
         CHECK(r.trim_learned_deg * offsets[i] > 0.0);
     }
-}
-
-/* AC18: a motor 1.5 times as strong as the model and a sensor 20 ms late. In this simulator that pair alone
- * is stable, detector on or off (BALA_S11_ORIG=1 prints it), and no sim-wide drive latency that makes it fall
- * keeps S1 and S2 standing (45 ms: 124 checks of S1, S2, S3 and S8 fail). The scenario therefore also delays the
- * drive by S11_DRIVE_DELAY_MS, well past the edge (about 38 ms): with the detector off the robot falls in every
- * seed; with it on, the gain comes down before the lean passes half the fall lean less a degree of margin, and
- * the robot stays up the whole run, in every seed. */
-#define S11_DRIVE_DELAY_MS 45
-#define S11_SEEDS          5
-
-static void s11_original_scenario_report(void)
-{
-    for (unsigned seed = 1; seed <= S11_SEEDS; seed++) {
-        scn_t sc = base_scn(SC_STAND, 3.0, 30.0);
-        sc.truth.t_stall *= 1.5f;
-        sc.imu_delay_ms = 20;
-        sc.seed = seed;
-        res_t on, off;
-        run(&sc, &on);
-        sc.osc_step = 1.0f;
-        run(&sc, &off);
-        printf("S11 original, seed %u: detector on fell=%d gain=%.3f max lean %.3f deg; off fell=%d max lean %.3f deg\n",
-               seed, on.fell, on.gain_end, on.max_abs_lean, off.fell, off.max_abs_lean);
-    }
-}
-
-static void test_s11_oscillation_detector_acts_before_the_fall(void)
-{
-    for (unsigned seed = 1; seed <= S11_SEEDS; seed++) {
-        scn_t sc = base_scn(SC_STAND, 3.0, 30.0);
-        sc.truth.t_stall *= 1.5f;
-        sc.imu_delay_ms = 20;
-        sc.cmd_delay_ms = S11_DRIVE_DELAY_MS;
-        sc.seed = seed;
-        res_t on;
-        run(&sc, &on);
-        printf("S11 seed %u detector on: fell=%d fault=%d gain=%.3f first cut at max lean %.3f deg\n", seed, on.fell,
-               on.faulted, on.gain_end, on.lean_at_first_cut);
-        CHECK(on.armed && !on.fell && !on.faulted);
-        CHECK(on.gain_end < 1.0);
-        CHECK(on.lean_at_first_cut >= 0.0 && on.lean_at_first_cut <= 0.5 * 40.0 - 1.0);
-
-        sc.osc_step = 1.0f;
-        res_t off;
-        run(&sc, &off);
-        printf("S11 seed %u detector off: fell=%d fault=%d gain=%.3f\n", seed, off.fell, off.faulted, off.gain_end);
-        CHECK(off.fell || off.faulted);
-    }
-}
-
-/* AC18: with the truth equal to the model the detector never acts. */
-static void test_the_gain_stays_one_when_the_model_is_right(void)
-{
-    scn_t sc = base_scn(SC_STAND, 5.0, 30.0);
-    res_t r;
-    run(&sc, &r);
-    CHECK(r.gain_end == 1.0);
-    scn_t kick = base_scn(SC_KICK, 0.0, 8.0);
-    run(&kick, &r);
-    CHECK(r.gain_end == 1.0);
 }
 
 static void test_s5_speed(void)
@@ -852,7 +777,6 @@ static void test_s5_speed(void)
     printf("S5: max lean=%.3f v at 3 s of command=%.4f (want %.3f) travel after release=%.3f fell=%d\n", r.max_abs_lean,
            r.v_at_check, want, r.max_pos_after_release, r.fell);
     CHECK(r.armed && !r.fell && !r.faulted);
-    CHECK(r.gain_end == 1.0);
     CHECK(fabs(r.v_at_check - want) <= 0.1 * want);
     CHECK(r.max_pos_after_release < 0.15);
 }
@@ -865,7 +789,6 @@ static void test_s6_turn(void)
     printf("S6: estimated heading=%.2f deg, heading=%.2f deg max lean=%.3f fell=%d fault=%d\n", r.est_heading_deg, r.heading_deg,
            r.max_lean_turn, r.fell, r.faulted);
     CHECK(r.armed && !r.fell && !r.faulted);
-    CHECK(r.gain_end == 1.0);
     CHECK(fabs(r.heading_deg - r.psi0_deg - 180.0) <= 5.0);
     CHECK(r.max_lean_turn < 5.0);
 }
@@ -912,7 +835,6 @@ static void test_s10_remote_goes_silent(void)
     printf("S10: v at 2.5 s=%.4f, v 3 s after the last post=%.4f (local release: %.4f), max lean=%.3f (local release: %.3f) fell=%d fault=%d\n",
            r.v_at_check, r.v_after_silence, l.v_after_release, r.max_abs_lean, l.max_abs_lean, r.fell, r.faulted);
     CHECK(r.armed && !r.fell && !r.faulted && !r.left_run);
-    CHECK(r.gain_end == 1.0);
     CHECK(r.drove);
     CHECK(r.enabled_kept);
     /* The controller is out of scope: a silent remote must stop the robot exactly as a released
@@ -975,6 +897,36 @@ int main(void)
         run(&sc, &r);
         return 0;
     }
+    if (getenv("BALA_MARGIN")) {
+        /* The shipped K against a fitted truth: BALA_MARGIN="t_stall dz delay_ms". Prints whether a 30 s stand
+         * from 5 and from 10 deg holds, for a scale of K and for added command delay. */
+        double ts = 0.1175, dz = 0.0025, dly = 3.0;
+        sscanf(getenv("BALA_MARGIN"), "%lf %lf %lf", &ts, &dz, &dly);
+        bala_ctrl_cfg_t d = bala_ctrl_cfg_default();
+        static const double scales[] = { 0.2, 0.34, 0.5, 0.7, 1.0, 1.2, 1.5, 2.0, 3.0 };
+        for (size_t si = 0; si < sizeof(scales) / sizeof(scales[0]); si++)
+            for (int extra = 0; extra <= 80; extra += (extra < 30 ? 5 : 10)) {
+                if (extra != 0 && scales[si] != 1.0 && scales[si] != 0.34) continue;
+                int holds = 0;
+                double lean = 0.0;
+                for (int lk = 0; lk < 2; lk++) {
+                    scn_t sc = base_scn(SC_STAND, lk ? 10.0 : 5.0, 30.0);
+                    sc.truth.t_stall = (float)ts;
+                    sc.truth.dz = (float)dz;
+                    sc.cmd_delay_ms = (int)lround(dly) + extra;
+                    sc.ctl_set = true;
+                    sc.ctl_model = d.model;
+                    for (int i = 0; i < BALA_NX; i++) sc.K[i] = d.K[i] * (float)scales[si];
+                    res_t r;
+                    run(&sc, &r);
+                    if (r.armed && !r.fell && !r.faulted && r.max_abs_lean_after3 < 5.0) holds++;
+                    if (r.max_abs_lean_after3 > lean) lean = r.max_abs_lean_after3;
+                }
+                printf("MARGIN scale=%.2f delay=%d ms: holds %d/2, lean>3s max %.2f deg\n", scales[si],
+                       (int)lround(dly) + extra, holds, lean);
+            }
+        return 0;
+    }
     const char *replay = getenv("BALA_SIM_REPLAY");
     if (replay) {
         replay_t *rp = calloc(1, sizeof(*rp));
@@ -992,10 +944,6 @@ int main(void)
         }
         return 0;
     }
-    if (getenv("BALA_S11_ORIG")) {
-        s11_original_scenario_report();
-        return 0;
-    }
     test_gains_match_the_model();
     test_fit_recovers_a_known_truth_and_the_new_gains_stand();
     test_s1_stands_from_leans();
@@ -1003,8 +951,6 @@ int main(void)
     test_s3_kick();
     test_s4_trim();
     test_s4b_centre_of_mass_offset();
-    test_s11_oscillation_detector_acts_before_the_fall();
-    test_the_gain_stays_one_when_the_model_is_right();
     test_s5_speed();
     test_s6_turn();
     test_s7_never_arms_from_45();
