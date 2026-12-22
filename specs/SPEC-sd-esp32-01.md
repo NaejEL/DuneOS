@@ -199,3 +199,7 @@ Notes: `mkdir` and `rm` exit 0 after printing an error (`apps/system/bin/mkdir/m
 - Merge origin/main into this branch first (MAIN-FIX-01 and RAM-04 landed there); resolve conflicts, keep both sides.
 - `tests/board/sd-write-01.yaml` must pass on a board whose profile keeps a file open on /sd (logd on the T-Embed: `open: 1` before the test, so `sd eject` is refused with `busy`). Stop the holder around the eject/remount steps (for example `kill logd` before and `run -b logd` after, if that is how the profile starts it), or skip eject/remount with a stated reason when `open` > 0 before the test — pick the one that still proves the data is on the card; say which in the script header.
 - The owner supplied a second card for the M5 (59.6 GiB, now FAT32 `DUNEOS`, a write survives eject/remount on main's kernel). AC7's alternative path applies: the board runs are the orchestrator's (M5 `/dev/ttyUSB0`, T-Embed 3-4 with this branch's sysbin, Guition 3-2), after the cycle.
+
+### Script status (2026-12-22 round)
+
+`tests/board/sd-write-01.yaml` now runs `stop logd` before `sd eject` (status 0, `failed` refused; "not found" passes where logd does not run). logd is not restarted by the script: the reboot step that follows brings it back the way the profile starts it (`restart: always`), and the eject/remount proof stays on every board. The earlier `open: 1` BLOCKED finding on the T-Embed is answered by this; the board run is the orchestrator's.
