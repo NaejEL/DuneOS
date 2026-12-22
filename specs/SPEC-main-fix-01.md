@@ -108,3 +108,14 @@ bspgen-generated files, `boards/*/board.yaml`, profiles' `apps_flash`, any `init
 - Q7: the owner asked why `reboot download` gets no answer: it is in scope as D1b / AC24, not deferred.
 - Q8: AC5 covers both `cardputer-default` and `cardputer-full`.
 - `dependencies.lock` changes during local builds: leave it modified and never commit it; never restore it with git (the guard ends the run).
+
+## Board run findings 2026-12-22 (branch 413b7ce9) — to fix before delivery
+
+Evidence: `/home/naej/repos/DuneOS.harness-wt/_tmp/boardruns-mainfix01-2026-12-22.md`.
+
+- Passed: T-Embed kernel flash; AC10 `poll-stop.yaml` on the T-Embed 10/10 (`'poll_smoke' stopped at a safe point after 2 ms`, both phases, no `forced after`); AC17 `ledring.yaml` 5/5; Guition AC2 non-regression (`Flash complete.`, no ROM download) and `smoke.yaml` 8/8.
+- **G1 — AC13/AC14 memory kept by suite apps (T-Embed, internal free).** Control window: 242535 → 242535 after 45 s idle (drift 0). Per app: `posixts_spawn` −1152, `posixts_fdio` −580, `posixts_sync` −340, `posixts_threads` −240, `posixts_timeconv` −112, `posixts_signals` −112 (`posixts_mathatan` −528 came back after the next app). About 12.5 KB over the suite. After `posixts_sockets`: −10156, and only +204 after 130 s (> 2× `CONFIG_LWIP_TCP_MSL` = 60000 ms). With drift 0, these are losses: AC14's first branch applies — find what each app's run keeps (kernel path, socket/lwIP state, thread or fd records, pool not returned), fix it, with a host test or board-script step showing the loss before and gone after. If part of the sockets figure is lwIP state that is designed to persist (for example a pool sized at first use), prove it with numbers (a second run of `posixts_sockets` must not lose it again) and state it in the spec.
+- **G2 — `posixts_ifaces.dap` still missing on the SD:** the AC11 preflight caught it (good). Deploy the suite as AC12 decided (`python3 tools/dbt.py buildall <sd>`, or the board's MTP deploy path) before the run; the Builder does that itself.
+- **G3 — `poll_smoke` logs `leaked 1 fd(s) - reclaimed` on every kill**, even when the stop is at a safe point. Find which fd is left open on the stop path (the app's or the kernel's), and fix it so a stop at a safe point leaks nothing; the poll-stop script gains `leaked` in its alerts pattern.
+- **G4 — Guition: after `flash kernel`, the USB-Serial-JTAG port re-enumerated as /dev/ttyACM2 and `system flash --port /dev/ttyACM1` failed**; the second try on ACM2 worked. Make `system flash` follow the same board when its port name changes after a kernel flash (by USB path or serial number), or say clearly which port to use; host test with a fake listing.
+- Board for these runs: the T-Embed (3-4) with **kernel-only** flashing until AC5 has passed on the CardPuter (the CardPuter is unplugged for now; its rows wait). Never `system flash` the T-Embed before AC5. The Guition (3-2) may be flashed fully. Never touch /dev/ttyUSB0 (M5).
