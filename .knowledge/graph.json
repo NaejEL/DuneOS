@@ -14002,6 +14002,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_hal_monotonic_us",
+   "src": "specs/SPEC-linux-04-devices.md"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_BATTERY_GAUGE_ADDR",
    "src": "specs/SPEC-m5core-01-board.md"
   },
@@ -42859,6 +42864,7 @@
    "specs/SPEC-leg-40-tui-tests-menu.md",
    "specs/SPEC-leg-41-manifest-json-recursion.md",
    "specs/SPEC-leg-pin-and-share-dependencies.md",
+   "specs/SPEC-linux-04-devices.md",
    "specs/SPEC-loader-01-unresolved-symbols.md",
    "specs/SPEC-m5core-01-board.md",
    "specs/SPEC-magic-01-hardware-literal-gate.md",
