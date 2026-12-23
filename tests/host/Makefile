@@ -1916,6 +1916,17 @@ L2 := $(ROOT)/apps/system/bin
 LINUX02_TESTS := test_sleep_cli test_killall_cli test_ps_fmt test_free_fmt test_df_fmt test_du_walk \
                  test_evtest_fmt test_route_fmt test_ls_fmt test_tail_cli test_i2cdetect_cli test_logread_cli test_reboot_cli test_ping_fmt test_iw_cli test_wpa_cli
 TESTS += $(LINUX02_TESTS)
+
+# The slot rows as `services` reads them, from the SHIPPED services.c and the kernel's row
+# writer, under AddressSanitizer so a row past the bin's array is a report.
+TESTS += test_services_slots
+all: test_services_slots
+
+test_services_slots: test_services_slots.c services_slots_kernel.c \
+                     $(ROOT)/apps/system/bin/services/services.c $(KINC)/duneos/slot_info.h \
+                     $(KINC)/duneos/slot_row.h $(KINC)/duneos/bin_args.h tassert.h
+	$(CC) $(CFLAGS) -fsanitize=address -fno-omit-frame-pointer -I$(KINC) \
+	    test_services_slots.c services_slots_kernel.c -o $@
 all: $(LINUX02_TESTS)
 
 test_sleep_cli: test_sleep_cli.c $(L2)/sleep/sleep_cli.c $(L2)/sleep/sleep_cli.h tassert.h

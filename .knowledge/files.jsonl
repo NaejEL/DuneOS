@@ -1563,7 +1563,7 @@
 {"lang": "yaml", "lines": 36, "path": "tests/board/wdt-ls-01.yaml", "sha256": "981a427caea2b8c894ba21a74eb8a69806e4a56050bc261ac7f95ce9b0b635cc", "size": 1819}
 {"lang": "yaml", "lines": 53, "path": "tests/board/wifi-blob.yaml", "sha256": "9948333f8ffb6a46a4098c07808311b8db06dc4392eb6bd2a9d9d7fe5e51a96f", "size": 1754}
 {"lang": "other", "lines": 293, "path": "tests/host/.gitignore", "sha256": "f8b7701e94d73bdd7e7944309c421110d7deee69e192291e2ce6eec06d710259", "size": 4920}
-{"lang": "other", "lines": 1990, "path": "tests/host/Makefile", "sha256": "ba3a6894b0235aa593fb962abd04621a0eb0ff5069d31ef57f0885fcfcf8778d", "size": 120474}
+{"lang": "other", "lines": 2001, "path": "tests/host/Makefile", "sha256": "39c4aef10ae2475b4665b7d1f398abf0b61b0a75059f9c733e5bddb6fdd9b69d", "size": 121072}
 {"lang": "other", "lines": 92, "path": "tests/host/bala.mk", "sha256": "d4b4546ddf06a78be42b6a0dabc26c8f6086cf271f79c1bf3e4ff326f9abfcb5", "size": 6878}
 {"lang": "cpp", "lines": 29, "path": "tests/host/bin_host_main.c", "sha256": "dabea266b3e15958b8079820ed0250fb90cc101f26727b27642225b7ece6a91c", "size": 543}
 {"lang": "cpp", "lines": 58, "path": "tests/host/dap_open_check.c", "sha256": "00e5fee44f74e1f69ca953c7595a091443a65c06d2cdbc3c9648a43bfe47331e", "size": 2303}
@@ -1607,6 +1607,7 @@
 {"lang": "cpp", "lines": 1050, "path": "tests/host/osal_conformance_suite.c", "sha256": "f07f1ee76c90b7a933170c6c2cbcdb3553c04a5973e776c7d0baccc87811ac67", "size": 30262}
 {"lang": "cpp", "lines": 8, "path": "tests/host/posix_suite/host_main.c", "sha256": "7c6b3bdb629872e698547e6b9bd1121269f63f2ce2456327e71f7d8ff1feaa92", "size": 200}
 {"lang": "cpp", "lines": 126, "path": "tests/host/posix_suite/test_psx_harness.c", "sha256": "4fd380f8fabea334c56ee01c72fd381660aa6acaa2d85332ba8e120fb0645e5f", "size": 4359}
+{"lang": "cpp", "lines": 23, "path": "tests/host/services_slots_kernel.c", "sha256": "e61dd3556daaef6a047f7649f9758d17892d1483f462d088fe0607f499bd12e2", "size": 786}
 {"lang": "cpp", "lines": 9, "path": "tests/host/shell_config_sh.c", "sha256": "305831633fc13691a1621d41da6a39b76e2d6899a716bf2723252f60780b4452", "size": 192}
 {"lang": "cpp", "lines": 392, "path": "tests/host/shell_stubs.c", "sha256": "ca3101a7e38526960553707d93aa3d9acbd5d0441aaefda2e89f381b4d69d697", "size": 11098}
 {"lang": "cpp", "lines": 138, "path": "tests/host/shell_stubs.h", "sha256": "ec90fd42591d488f29608305c59d78e41a522b6f3a090af90f98ef10dc3e3c11", "size": 5115}
@@ -1850,6 +1851,7 @@
 {"lang": "cpp", "lines": 151, "path": "tests/host/test_screen_idle.c", "sha256": "619e57ae9c71808ee166303382f237ab920162dcc50067d5613c91d81214669c", "size": 5079}
 {"lang": "cpp", "lines": 745, "path": "tests/host/test_sd_admin.c", "sha256": "dab41db0f2d05140a33835705bbcea51e05d790063b729db3763bde593d4680b", "size": 23593}
 {"lang": "cpp", "lines": 455, "path": "tests/host/test_sd_cli.c", "sha256": "407e2677c53d4005df57b6a4b33878f5445e6f3e3213a85ab85f122120a75daf", "size": 15334}
+{"lang": "cpp", "lines": 111, "path": "tests/host/test_services_slots.c", "sha256": "5ec7e803c36a15e198dd62217c1cfb702db0d9fa6f190f28954c20c9a61b3234", "size": 3069}
 {"lang": "cpp", "lines": 93, "path": "tests/host/test_settime.c", "sha256": "e86ec663a91694ba80f3ffa4a9f9d7229e545635f98dd11ea9a4aa29115c4d09", "size": 2392}
 {"lang": "cpp", "lines": 705, "path": "tests/host/test_settings_model.c", "sha256": "c7dfcd1bcd40ccf9b50e81bb7e61737da93c29ef1df0b8d04602689041b20b09", "size": 26054}
 {"lang": "cpp", "lines": 232, "path": "tests/host/test_share_path.c", "sha256": "69ed503dff602be87c36a1ce5dafafa9bde1d2b4e2a16355d38c65b96c178d4b", "size": 6975}

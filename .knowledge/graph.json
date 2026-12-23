@@ -13492,6 +13492,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_supervisor_list_slots",
+   "src": "tests/host/services_slots_kernel.c"
+  },
+  {
+   "count": 1,
    "dst": "duneos_child_spawn_piped",
    "src": "tests/host/shell_stubs.c"
   },
@@ -13674,16 +13679,6 @@
    "count": 1,
    "dst": "ESP_ERR_WIFI_NOT_STARTED",
    "src": "tests/host/stubs_hosted/esp_err.h"
-  },
-  {
-   "count": 2,
-   "dst": "ESP_EVENT_DECLARE_BASE",
-   "src": "tests/host/stubs_hosted/esp_event.h"
-  },
-  {
-   "count": 1,
-   "dst": "ESP_EVENT_DECLARE_BASE",
-   "src": "tests/host/stubs_hosted/esp_hosted.h"
   },
   {
    "count": 1,
@@ -20459,6 +20454,16 @@
    "count": 2,
    "dst": "test_umount_issues_eject",
    "src": "tests/host/test_sd_cli.c"
+  },
+  {
+   "count": 5,
+   "dst": "DUNEOS_MAX_RUNNING_APPS",
+   "src": "tests/host/test_services_slots.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_the_row_is_the_frozen_one",
+   "src": "tests/host/test_services_slots.c"
   },
   {
    "count": 2,
@@ -40627,6 +40632,7 @@
    "tests/host/osal_conformance_suite.c",
    "tests/host/posix_suite/host_main.c",
    "tests/host/posix_suite/test_psx_harness.c",
+   "tests/host/services_slots_kernel.c",
    "tests/host/shell_config_sh.c",
    "tests/host/shell_stubs.c",
    "tests/host/shell_stubs.h",
@@ -40870,6 +40876,7 @@
    "tests/host/test_screen_idle.c",
    "tests/host/test_sd_admin.c",
    "tests/host/test_sd_cli.c",
+   "tests/host/test_services_slots.c",
    "tests/host/test_settime.c",
    "tests/host/test_settings_model.c",
    "tests/host/test_share_path.c",
@@ -41500,7 +41507,6 @@
    "ES8311_ADC_VOL_DEFAULT",
    "ES8311_DAC_VOL_DEFAULT",
    "ESP_ERR_WIFI_NOT_STARTED",
-   "ESP_EVENT_DECLARE_BASE",
    "ESP_HOSTED_VERSION_MAJOR_1",
    "ESP_HOSTED_VERSION_MINOR_1",
    "ESP_HOSTED_VERSION_PATCH_1",
@@ -45846,6 +45852,7 @@
    "test_the_roadmap_targets_pse52_plus_extensions",
    "test_the_rom_otg_port_is_recognised",
    "test_the_root_cmake_names_no_sdk_and_no_tool",
+   "test_the_row_is_the_frozen_one",
    "test_the_rule_is_stated_at_the_top_of_the_headless_script",
    "test_the_runnable_set_is_not_vacuous",
    "test_the_runner_accepts_a_good_demo_and_a_good_watch_and_refuses_a_missing_state",
