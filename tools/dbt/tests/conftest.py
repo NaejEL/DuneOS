@@ -41,3 +41,14 @@ def regenerated_root(tmp_path_factory):
             raise RuntimeError(f"bspgen rejected {yaml_path}:\n"
                                f"{proc.stderr.decode(errors='replace')}")
     return root
+
+
+@pytest.fixture(autouse=True)
+def private_shell_lock_dir(monkeypatch, tmp_path_factory):
+    """`dbt shell` flocks one file per board in LOCK_DIR; a test must never take the
+    lock of a board a real session may be holding."""
+    tools = str(REPO_ROOT / "tools")
+    if tools not in sys.path:
+        sys.path.insert(0, tools)
+    from dbt import shell
+    monkeypatch.setattr(shell, "LOCK_DIR", tmp_path_factory.mktemp("shell-locks"))

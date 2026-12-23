@@ -18,6 +18,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import board_facts, boardgen  # noqa: E402
+from dbt.tests.bspgen_stamp import masked_output  # noqa: E402
 
 BSPGEN_PATH = REPO_ROOT / "tools" / "duneos-bspgen.py"
 BASE_COMMIT = "6d6dd330f49396aa3d7e8a0499a6620aab17e308"
@@ -275,12 +276,12 @@ def test_every_board_but_the_cardputer_is_byte_identical_to_the_base_generator(t
             refused_by_base.append((name, refused.stderr[-300:]))
             continue
         for fname in ("board_config.h", "sdkconfig.board"):
-            got = (now / fname).read_text(encoding="utf-8")
+            got = masked_output(fname, (now / fname).read_text(encoding="utf-8"))
             for k in late:
                 got = re.sub(POST_BASE_KEYS[k], "", got)
             if wake:
                 got = re.sub(WAKE_PIN_BLOCK, "", got)
-            assert got == (before / fname).read_text(encoding="utf-8"), (name, fname)
+            assert got == masked_output(fname, (before / fname).read_text(encoding="utf-8")), (name, fname)
         compared += 1
     assert "m5stack-cardputer" in boards
     assert not refused_by_base, refused_by_base
