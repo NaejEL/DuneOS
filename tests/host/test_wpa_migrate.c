@@ -69,7 +69,7 @@ static void scratch(void)
 
 static void cleanup(void)
 {
-    const char *names[] = { "wpa.conf", "wpa.conf.tmp", "known.yaml", "seed.yaml", "legacy.yaml", "seed.conf", "alt.conf" };
+    const char *names[] = { "wpa.conf", "wpa.conf.tmp", "known.yaml", "seed.yaml", "legacy.yaml", "seed.conf", "alt.conf", "snap.raw" };
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) {
         char p[128];
         path_of(names[i], p, sizeof p);
@@ -339,6 +339,61 @@ static void test_every_network_skipped_still_writes_a_conf_so_it_runs_once(void)
     cleanup();
 }
 
+static void dump_conf(const char *name, const wpa_conf_t *c, size_t len)
+{
+    char path[128];
+    path_of(name, path, sizeof path);
+    FILE *f = fopen(path, "wb");
+    if (!f) return;
+    fwrite(c, 1, len, f);
+    fclose(f);
+}
+
+static void test_save_config_writes_the_list_the_daemon_left_raw(void)
+{
+    scratch();
+    wpa_conf_t c;
+    wpa_conf_init(&c);
+    c.update_config = 1;
+    int a = wpa_conf_add(&c), t = wpa_conf_add(&c);
+    CHECK(wpa_net_set(&c.net[a], "ssid", "\"Home\"") == 0);
+    CHECK(wpa_net_set(&c.net[a], "psk", "\"" SECRET "\"") == 0);
+    CHECK(wpa_net_set(&c.net[t], "ssid", "\"Cafe\"") == 0);
+    c.net[t].key_mgmt = WPA_KM_NONE;
+    c.net[t].temp = 1;
+    dump_conf("snap.raw", &c, sizeof c);
+
+    char snap[128], conf[128];
+    path_of("snap.raw", snap, sizeof snap);
+    path_of("wpa.conf", conf, sizeof conf);
+    CHECK_INT(wpa_save_snapshot(snap, conf, wpa_conf_save), 0);
+
+    wpa_conf_t back;
+    wpa_conf_err_t err;
+    CHECK_INT(wpa_conf_load(conf, &back, &err), 0);
+    CHECK_INT(wpa_conf_count(&back), 1);
+    CHECK_STR(back.net[0].ssid, "Home");
+    CHECK(back.update_config == 1);
+    cleanup();
+}
+
+static void test_save_config_refuses_a_snapshot_of_the_wrong_size(void)
+{
+    scratch();
+    wpa_conf_t c;
+    wpa_conf_init(&c);
+    dump_conf("snap.raw", &c, sizeof c - 1);
+    char snap[128], conf[128];
+    path_of("snap.raw", snap, sizeof snap);
+    path_of("wpa.conf", conf, sizeof conf);
+    CHECK_INT(wpa_save_snapshot(snap, conf, wpa_conf_save), -EIO);
+    CHECK(!exists("wpa.conf"));
+    char missing[128];
+    path_of("none.raw", missing, sizeof missing);
+    CHECK_INT(wpa_save_snapshot(missing, conf, wpa_conf_save), -EIO);
+    cleanup();
+}
+
 int main(void)
 {
     test_three_known_plus_legacy_become_four_networks();
@@ -351,5 +406,7 @@ int main(void)
     test_no_old_file_is_nothing_to_do();
     test_a_full_flash_keeps_the_networks_in_the_temporary_copy();
     test_every_network_skipped_still_writes_a_conf_so_it_runs_once();
+    test_save_config_writes_the_list_the_daemon_left_raw();
+    test_save_config_refuses_a_snapshot_of_the_wrong_size();
     return t_report("test_wpa_migrate");
 }

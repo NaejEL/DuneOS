@@ -13,11 +13,19 @@
 #include "duneos/logfmt.h"
 #include "tassert.h"
 
+/* The record as dlog and syslogd write it: the head, then the message, cut at cap - 1. */
+static int log_format_line(char *out, size_t cap, uint32_t t, const char *host, const char *who,
+                           const char *msg)
+{
+    int n = log_stamp(out, cap, t, host, who);
+    snprintf(out + n, cap - (size_t)n, "%s", msg);
+    return (int)strlen(out);
+}
+
 static void test_the_record_of_the_spec(void)
 {
-    char who[32], out[96];
-    log_who(who, sizeof who, "wifi", 7);
-    int n = log_format_line(out, sizeof out, 1767225600u, "duneos", who, "msg");
+    char out[96];
+    int n = log_format_line(out, sizeof out, 1767225600u, "duneos", "wifi[7]", "msg");
     CHECK_STR(out, "Jan  1 00:00:00 duneos wifi[7]: msg");
     CHECK_INT(n, (int)strlen(out));
 }
@@ -37,16 +45,21 @@ static void test_dates_and_padding(void)
 
 static void test_a_kernel_line_has_no_pid_and_a_long_line_is_cut(void)
 {
-    char who[32], out[96];
-    log_who(who, sizeof who, "kernel", -1);
-    CHECK_STR(who, "kernel");
-    log_format_line(out, sizeof out, 1767225600u, "duneos", who, "boot");
+    char out[96];
+    log_format_line(out, sizeof out, 1767225600u, "duneos", "kernel", "boot");
     CHECK_STR(out, "Jan  1 00:00:00 duneos kernel: boot");
 
     char small[20];
     int n = log_format_line(small, sizeof small, 0, "h", "t[1]", "a long message that does not fit");
     CHECK_INT(n, (int)sizeof small - 1);
     CHECK_INT((int)strlen(small), (int)sizeof small - 1);
+}
+
+static void test_slurp_of_a_missing_file_is_empty(void)
+{
+    char buf[8] = "junk";
+    CHECK_INT((int)log_slurp("/nonexistent/duneos-x", buf, sizeof buf), -1);
+    CHECK_STR(buf, "");
 }
 
 static void test_the_host_is_one_word(void)
@@ -147,6 +160,7 @@ int main(void)
     test_the_record_of_the_spec();
     test_dates_and_padding();
     test_a_kernel_line_has_no_pid_and_a_long_line_is_cut();
+    test_slurp_of_a_missing_file_is_empty();
     test_the_host_is_one_word();
     test_rotation_keeps_the_newest_and_drops_the_oldest();
     test_a_fault_streak_is_bounded_over_a_thousand_failures();

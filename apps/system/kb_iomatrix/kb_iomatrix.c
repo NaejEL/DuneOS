@@ -208,6 +208,14 @@ static uint32_t cols_read(void)
     return (uint32_t)levels;
 }
 
+static __attribute__((noinline)) void die(int code, const char *what)
+{
+    DLOGE("cannot use %s", what);
+    close(input_fd);
+    close(gpio_fd);
+    duneos_exit(code);
+}
+
 static void inject(const input_event_t *ev)
 {
     ioctl(input_fd, INPUT_INJECT_EVENT, (void *)ev);
@@ -240,12 +248,10 @@ static void publish_locks(void)
 
 void app_main(void)
 {
-    dlog_open("kb_iomatrix");
-
     gpio_fd  = open("/dev/gpiochip0", O_RDWR);
-    if (gpio_fd  < 0) { DLOGE("cannot open /dev/gpiochip0"); duneos_exit(2); }
+    if (gpio_fd  < 0) die(2, "/dev/gpiochip0");
     input_fd = open(DUNEOS_INPUT_DEV, O_RDWR);
-    if (input_fd < 0) { DLOGE("cannot open %s", DUNEOS_INPUT_DEV); close(gpio_fd); duneos_exit(3); }
+    if (input_fd < 0) die(3, DUNEOS_INPUT_DEV);
 
     /* Row select lines are outputs (low by default), columns pulled-up inputs
      * (active-LOW on press). */
@@ -263,14 +269,9 @@ void app_main(void)
     }
     row_fd = gpio_v2_request(gpio_fd, rows, KB_ROW_SELECT_LINES, row_flags, 0, "kb_iomatrix");
     col_fd = gpio_v2_request(gpio_fd, cols, DUNEOS_KB_NUM_COLS, col_flags, 0, "kb_iomatrix");
-    if (row_fd < 0 || col_fd < 0) {
-        DLOGE("cannot request the matrix lines");
-        close(input_fd); close(gpio_fd);
-        duneos_exit(4);
-    }
+    if (row_fd < 0 || col_fd < 0) die(4, "the matrix lines");
 
     read_config();
-    DLOGI("ready (%d cols)", DUNEOS_KB_NUM_COLS);
 
     memset(s_prev_state, 0, sizeof(s_prev_state));
     bool cur[DUNEOS_KB_MATRIX_ROWS][DUNEOS_KB_MATRIX_COLS];

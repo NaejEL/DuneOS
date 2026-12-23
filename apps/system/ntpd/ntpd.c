@@ -118,11 +118,9 @@ static int sync_once(const ntpd_servers_t *servers, log_repeat_t *rep, uint8_t *
         }
         if (rc == 0) {
             if (log_repeat_ok(rep)) {
-                DLOGI("clock sync recovered");
                 st[STREAK_SYNC] = 0;
                 streak_store(st);
             }
-            DLOGI("sntp %s: clock set to %lld", servers->host[i], (long long)t.unix_sec);
         } else if (rep->streak <= LOG_REPEAT_LIMIT) {
             if (log_repeat_failed(rep)) DLOGW("sntp %s failed (errno %d)", servers->host[i], -rc);
             st[STREAK_SYNC] = (uint8_t)rep->streak;
@@ -145,8 +143,6 @@ void app_main(void)
         duneos_bin_err("ntpd", NTPD_USAGE);
         duneos_exit(NTPD_EXIT_USAGE);
     }
-
-    dlog_open("ntpd");
 
     static ntpd_servers_t file, servers;
     if (args.peers.n == 0) load_file_servers(&file);

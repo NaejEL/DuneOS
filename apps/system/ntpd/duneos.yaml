@@ -1,9 +1,10 @@
 name: ntpd
 version: "0.1.0"
 required_abi_version: 6
-# NET (16) + FS_READ (32) + FS_WRITE (64) — incl. dlog — + TIME (4096): the SNTP client
+# NET (16) + FS_READ (32) + FS_WRITE (64) — incl. the kernel ring — + TIME (4096): the SNTP client
 # sets the wall clock with settimeofday.
 permissions: 4208
 sources:
-  - $SDK/log/dlog.c
+  - $SDK/log/dlog_ring.c
+  - $SDK/log/logfmt.c
 description: "Network time client (BusyBox ntpd flags, ntp.conf subset): sets the clock over SNTP on any link."

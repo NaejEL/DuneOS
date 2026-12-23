@@ -37,3 +37,9 @@ typedef int (*wpa_save_fn)(const char *path, const wpa_conf_t *conf);
  * there already, or no old file holds a network), or -errno when the new file could not be
  * written or read back. */
 int wpa_migrate(const wpa_mig_paths_t *p, wpa_save_fn save, wpa_log_fn log, void *ctx);
+
+/* SAVE_CONFIG, done here so the daemon carries no writer: the list the daemon left raw in
+ * snap (WPA_SAVE_PATH) is written to conf by `save`. 0, -EIO for a file that is not exactly
+ * one wpa_conf_t, else what save returns. The list in memory is wiped; wiping snap is the
+ * daemon's job. */
+int wpa_save_snapshot(const char *snap, const char *conf, wpa_save_fn save);

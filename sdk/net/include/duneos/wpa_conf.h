@@ -35,6 +35,9 @@
 #define WPA_CTRL_CAP      40
 /* Where wpa_migrate keeps the networks for this boot when the data copy cannot be written. */
 #define WPA_RUN_CONF      "/run/wpa_supplicant.conf"
+/* The list as the daemon hands it to `wpa_migrate -w` for SAVE_CONFIG: the raw wpa_conf_t,
+ * wiped by the daemon once the program has exited. */
+#define WPA_SAVE_PATH     "/run/wpa_save"
 
 typedef enum {
     WPA_KM_UNSET = 0,

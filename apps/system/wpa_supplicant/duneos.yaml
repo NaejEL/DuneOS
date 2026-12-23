@@ -5,7 +5,8 @@ required_abi_version: 6
 permissions: 112
 stack_size: 8192
 sources:
-  - $SDK/log/dlog.c
+  - $SDK/log/dlog_ring.c
+  - $SDK/log/logfmt.c
   - $SDK/net/wpa_conf.c
   - $SDK/net/wpa_scan.c
 description: "WiFi station daemon (wpa_supplicant flags and wpa_supplicant.conf subset); control verbs over the mailbox."

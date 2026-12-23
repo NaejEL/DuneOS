@@ -329,3 +329,59 @@ Stages: `cardputer-net` S3q needs 63740 B of 61440 B (short 2300 B; round 4: 748
 7. `boards/*/ram_budget.yaml` are back at the base's content (done by the orchestrator): do not edit them.
 8. **To put a file back:** `git show <rev>:<path> > <path>`. Never `git checkout <rev> -- <path>`, `git restore`, `git reset`, `git stash`, `git commit --amend`, `rm -f`: even a refused attempt ends the run. The orchestrator repeats this in every brief to a Builder.
 9. The full pytest run takes about 17 minutes and more on a loaded PC: give it time, run it with TMPDIR=/home/naej/repos/DuneOS.harness-wt/_tmp, after a commit, and name its failures.
+
+## Fix round 6 (2026-12-23): ring-only daemons, no alias, the shrink candidates
+
+Done: point 4 of the earlier ruling is out. `wpa_supplicant`, `ntpd`, `kb_iomatrix` and `iconcache` link `dlog_ring.c` again (`logfmt.c` only where `log_repeat_failed` is used): warnings and errors to `/dev/kmsg`, nothing else, and their `DLOGI` lines (dead since the ring drops them) are removed; `dlog.c` stays for the screen apps; `hostapd` and `battery_daemon` link `dlog_ring.c` too (their `DLOGI` lines are gone; hostapd's "AP up" line is dropped, its state is `/run/hostapd`; the other two hostapd lines are warnings). The streaks, the round-2 fixes and their host tests are unchanged. `duneos_init_rename_legacy()`, `LEGACY_APP_NAMES`, `legacy_names_errors()` and their tests are gone; the docs and CLAUDE.md say "no alias". `SAVE_CONFIG`'s writer is now `wpa_migrate -w FILE` (the daemon hands the list over raw in `/run/wpa_save`, then overwrites and removes it; host tests `test_save_config_*` in `test_wpa_migrate`). The `ntpd -q` spawn kept `duneos_app_running()` (it costs 216 B; dropping it would start a second `ntpd -q` beside a resident `ntpd`); the reply formatters gained 8 B at best from `noinline` and were left alone.
+
+### Measured after round 6 (exec bytes, CardPuter, `dbt system size`)
+
+| App | Round 5 | Round 6 | Ceiling |
+| --- | --- | --- | --- |
+| `wpa_supplicant` | 8960 | 7932 | 7000 |
+| `ntpd` | 4488 | 3660 | none |
+| `kb_iomatrix` | 3524 | 2700 | 2804 |
+| `syslogd` | 2604 | 2604 | 2400 |
+| `iconcache` | 19576 | 18840 | |
+| `wpa_migrate` | 4308 | 4472 | none |
+| `telnetd` | 24344 | 24344 | 24144 |
+
+Fix round 6b (verifier findings): `SAVE_CONFIG` creates `/run/wpa_save` 0600 and a daemon start wipes and removes a stale one (+56 B with the `noinline` attributes of `wpa_ctrl.c` removed); a failed spawn answers FAIL, leaves the conf alone and logs one warning (documented in `wpa-supplicant.md`); `test_dlog_ring` and `test_resident_daemons_ring_only.py` added; ADR 083 says "no alias".
+
+Gates, as measured before the third pass (superseded by "Fix round 6, third pass" below): `cardputer-net` exit 0, S3q short 444 B (telnetd 24344, usb_shell 23344, wpa_supplicant 7932, ntpd 3660, syslogd 2604 = 61884 of 61440); `cardputer-release` exit 1 and `-full` exit 1: S2a short 6796 B against the base's 5428 B (1368 B too many), sysbin blocks free 25 (release) and 24 (full) against a margin of 26. S3 and S3q of release and full fit.
+
+Where the 1368 B sit: `syslogd` +1236 on `logd` (2604 against 1368), the launcher +340 for the syslog line in `dlog.c` (`log_format_line` 245, `log_read_host` 88, the ring branch), less 208 B that `kb_iomatrix` and `iconcache` give back. Tried and not kept: a 4-year-cycle date in `log_format_line` (8 B for a wrong date after 2099), `ntpd_conf_parse` rewritten with `strspn`/`strcspn` (+48 B: gcc's output was smaller for the loop version). What is left is feature-sized, not micro: the launcher's `dlog.c` carrying the syslog line (AC2 asserts it), `syslogd`'s `-O/-s/-b` flags and rotation (about 500 B with the conf parser), `duneos_app_running` (216 B), telnetd's `-p/-l/-F` parser (192 B). Handed back under ruling point 5: no boot service or command dropped.
+
+### Fix round 6, third pass (final): the size gates
+
+Measured after `dbt buildall` with `dbt system size`, CardPuter, exec bytes. What gave bytes back, in the order it was found. Exec bytes count `.text` and `.literal` only, so moving text and tables into `.rodata` is free for the gates.
+
+| Step | Where | Gave back |
+| --- | --- | --- |
+| `builtin_index()` + a `switch` replace the 22 `strcmp` of `dispatch()`, and `is_builtin()` shares the same name table | every resident shell | 184 B (usb_shell 23344 to 23160) |
+| The `test`/`[` numeric operators are one table walk | shells | 48 B |
+| `cmd_help()` prints a NUL-separated text table in a loop (22 `sh_emitln` calls gone) | `usb_shell`, `telnetd`, `uart_shell` | 220 B |
+| The line editor redraws at one label (`goto redraw`), not 13 `refresh_line` calls | shells | 76 B |
+| `sayf()` (one `vsnprintf` + `sh_outln`) replaces 21 `snprintf` + `sh_outln` pairs | shells | 180 B |
+| `syslogd`: `syslogd_file_ok` without libc, `-O` kept as a pointer (no `memset`/`memcpy`/`strlen`), `word_index` without `strlen`/`memcmp`, `memchr` gone, the ` TAG=` test by hand, the card path by one `snprintf` | `syslogd` | 80 B exec, 244 B ELF |
+| A daemon that links `dlog_ring.c` no longer calls `dlog_open()` (a no-op there) | `kb_iomatrix`, `iconcache`, `wpa_supplicant`, `ntpd`, `hostapd`, `battery_daemon` | 12 to 44 B each |
+| `kb_iomatrix`: one `die()` for the three open failures; `kb_config` reads in one loop with no second probe read | `kb_iomatrix` | 24 B exec, 204 B ELF |
+| `log_stamp` + `snprintf` into the caller's buffer, one `log_slurp` for the host name and `syslog.conf` | `dlog`, `syslogd` | 0 to 4 B (kept for the smaller stack: no 144 B message copy) |
+
+Tried and not kept: a hand-written line stamp (`log_copy()` + a two-digit helper) was 150 B larger than the one `snprintf` it replaced, since every call costs a literal and a call.
+
+Because the ELF is mostly relocations (12 B each, two per external reference), every `.dap` image sits at a LittleFS block boundary: `syslogd` went from 8424 to 8180 B and `kb_iomatrix` from 8360 to 8156 B (both now fit two blocks, 8188 B), which brought the sysbin margins back.
+
+Final, `dbt system size`:
+
+| Profile | Exit | Sysbin free (margin 26) | S1 | S2a (launcher + iconcache, base short 5428 B) | S3 | S3q |
+| --- | --- | --- | --- | --- | --- | --- |
+| `cardputer-net` | 0 | 85 | fits | - | - | fits, 1112 B headroom (was short 444 B) |
+| `cardputer-release` | 0 | 27 | fits | short 5932 B: 504 B over the base | fits | fits, 6668 B headroom |
+| `cardputer-full` | 0 | 26 | fits | short 5932 B: 504 B over the base | fits | fits, 6668 B headroom |
+
+Apps (exec B, base in brackets): `usb_shell` 22636 (23344), `telnetd` 23652 (24144), `syslogd` 2524 (`logd` 1368), `kb_iomatrix` 2652 (2804), `iconcache` 18808 (18944), `launcher` 20752 (20408), `wpa_supplicant` 7888 (`wifi_daemon` 6008), `ntpd` 3628, `hostapd` 5652.
+
+Open: S2a is 504 B over the base's shortfall. The stage is not a gating row (the launcher hands off, as it did on the base) and `dbt system size` exits 0, but ruling point 5 asks for no worse. The remaining S2a excess is `syslogd` +1156 over `logd` (the conf parser, the flags, the date, the host name) and the launcher's `dlog.c` +344 (the syslog line and the host name, AC2). Candidates not done: the `sh` tables of `shell_cmds.c` that still hold `sh_outln("literal")` pairs (about 25 sites, 8 B each), `cmd_echo`'s escape switch as a table (about 40 B), `duneos_app_running` in `wpa_supplicant` (216 B, not in S2a), and a `syslog.conf` parser that lives in a one-shot program like `wpa_migrate` (about 700 B out of the resident image, one more app in the sysbin and about 3 blocks).
+
+Also in this pass: `hostapd` logs "the AP did not start" at most `LOG_REPEAT_LIMIT` times until the next start that works (`log_repeat_t` in `hostapd_t`, host test `test_a_start_that_keeps_failing_logs_a_bounded_number_of_lines`, 1000 failed retries); `wpa-supplicant.md` no longer claims mode 0600 for `/run/wpa_save` (the `/run` store keeps no modes; the file lives for one save, is zeroed and removed after it, and a stale one is wiped at start); `battery_daemon.c` syntax-checked with the host `gcc -fsyntax-only` against the kernel and SDK headers with `DUNEOS_CHARGER_DRIVER` defined (the CardPuter skips the app, and `.duneos_board` stays untouched).

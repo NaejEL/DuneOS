@@ -56,7 +56,7 @@ The services take the name, flags and configuration format of the Linux daemon t
 | `wifi_daemon` (WiFi) | `wpa_supplicant` | `/etc/wpa_supplicant/wpa_supplicant.conf`, replacing `known.yaml` ([ADR 044](044-daemon-control-plane.md)) |
 | `wifi_daemon` (SNTP) | `ntpd` | `/etc/ntp.conf` ([ADR 053](053-wall-clock-sntp-in-userspace.md)) |
 
-Compatibility, for one release: an `init.yaml` entry that names an old service starts the new one with one kernel warning, `dbt system check` refuses a profile that names it, and `known.yaml` is migrated once into the new file and left in place. These are removed one release after this change. Commands keep no alias, as above.
+Compatibility: none for names. An `init.yaml` entry that names an old service (`wifi_daemon`, `logd`, `telnet_shell`) fails like any unknown app, with one log line, and `dbt system check` refuses a profile that names it. Commands keep no alias, as above. `known.yaml` is imported once into the new file (`wpa_migrate`) and left in place; that import is removed one tagged release after this change.
 
 Named deviations, each with its reason. No control socket: `wpa_supplicant`'s requests go through the app mailbox and `/run/wpa_req`, answers through `/run/wpa_reply`, because DuneOS has no `AF_UNIX` socket. `DUNEOS_SURVEY_PASSIVE` is an extension verb with the §4 reason: `wpa_ctrl` has no request that listens without probing, and Linux does it with `iw dev wlan0 scan passive`, which is wired to it. No `/dev/log` for the same `AF_UNIX` reason. `telnetd -l` accepts only `/bin/sh`, the built-in shell, because another program cannot own a socket as its console.
 

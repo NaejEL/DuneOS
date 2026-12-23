@@ -16,19 +16,20 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <sys/types.h>
 
 #define LOG_ROOT_SD  "/sd/var/log"
 #define LOG_NAME_MAX 32
 #define LOG_PATH_MAX 80   /* the longest path log_rotate() takes, with its ".N" */
 
-/* Formats one record into out (no trailing newline). who is "<tag>[<pid>]" or a bare tag
- * (log_who()); host is the first line of /etc/hostname (log_read_host()). Returns the
- * length, truncated to cap - 1 bytes. */
-int log_format_line(char *out, size_t cap, uint32_t unix_sec, const char *host,
-                    const char *who, const char *msg);
+/* Writes the head of a record, "Mmm dd hh:mm:ss <host> <who>: ", into out (NUL-terminated, cut
+ * at cap - 1) and returns its length; the message follows it (snprintf into the rest). who is
+ * "<tag>[<pid>]" or a bare tag (a kernel line has no pid); host is log_read_host()'s. */
+int log_stamp(char *out, size_t cap, uint32_t unix_sec, const char *host, const char *who);
 
-/* "<tag>[<pid>]", or the bare tag for a negative pid (a kernel line has none). */
-void log_who(char *out, size_t cap, const char *tag, int pid);
+/* Up to cap - 1 bytes of the file at path into buf, NUL-terminated. Returns the byte count,
+ * or -1 when the file cannot be opened (buf is then empty). */
+ssize_t log_slurp(const char *path, char *buf, size_t cap);
 
 /* The first word of /etc/hostname into host, "duneos" when there is none. */
 void log_read_host(char *host, size_t cap);

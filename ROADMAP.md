@@ -69,7 +69,7 @@ Test bench: `esp32s3-qemu` and `esp32s3-qemu-psram` have no profile; the QEMU ga
 
 In priority order.
 
-- **LINUX-03 compatibility removal**, one tagged release after LINUX-03 merges: delete the init name mapping (`duneos_init_rename_legacy` in `init.c`, `wifi_daemon`/`logd`/`telnet_shell`), the `known.yaml` migration reads (`/data/wifi/known.yaml`, the `/etc/wifi/known.yaml` seed and the legacy `/etc/wifi_daemon/config.yaml`, with `sdk/net/known_yaml.c` once nothing else uses it). The dbt `LEGACY_APP_NAMES` check can stay. The CHANGELOG entry promised this.
+- **LINUX-03 compatibility removal**, one tagged release after LINUX-03 merges: delete the `known.yaml` migration reads (`/data/wifi/known.yaml`, the `/etc/wifi/known.yaml` seed and the legacy `/etc/wifi_daemon/config.yaml`, with `sdk/net/known_yaml.c` once nothing else uses it). The init name mapping and the dbt `LEGACY_APP_NAMES` check are already gone (no alias).
 
 - The rest of Phase 34: TLS, name services, protocols in the SDK, IPv6 and NAT, network update, Bluetooth, LoRa ([platform.md](project/roadmap/platform.md)).
 - Open items of the Finished Xtensa product milestone: PWR-02, PWR-03 and wake locks, SETTINGS-03..08, the board runs ([milestone-xtensa.md](project/roadmap/milestone-xtensa.md)).

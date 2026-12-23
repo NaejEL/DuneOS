@@ -2044,12 +2044,14 @@ HOSTAPD_SRC := $(ROOT)/apps/system/hostapd
 HOSTAPD_CLI_SRC := $(ROOT)/apps/system/bin/hostapd_cli
 
 test_hostapd: test_hostapd.c $(HOSTAPD_SRC)/hostapd_core.c $(HOSTAPD_SRC)/hostapd_core.h \
+              $(ROOT)/sdk/log/logfmt.c $(ROOT)/sdk/log/include/duneos/logfmt.h \
               $(HOSTAPD_CLI_SRC)/hostapd_cli_core.c $(HOSTAPD_CLI_SRC)/hostapd_cli_core.h \
               $(ROOT)/sdk/net/hostapd_conf.c $(ROOT)/sdk/net/include/duneos/hostapd_conf.h \
               $(KINC)/duneos/wifi.h tassert.h
-	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include -I$(KINC) -I$(HOSTAPD_SRC) -I$(HOSTAPD_CLI_SRC) \
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include -I$(ROOT)/sdk/log/include -I$(KINC) -I$(HOSTAPD_SRC) -I$(HOSTAPD_CLI_SRC) \
 	    test_hostapd.c $(HOSTAPD_SRC)/hostapd_core.c $(HOSTAPD_CLI_SRC)/hostapd_cli_core.c \
-	    $(ROOT)/sdk/net/hostapd_conf.c $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c -o $@
+	    $(ROOT)/sdk/net/hostapd_conf.c $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c \
+	    $(ROOT)/sdk/log/logfmt.c -o $@
 
 test_hostapd_cli: test_hostapd_cli.c $(HOSTAPD_CLI_SRC)/hostapd_cli_core.c $(HOSTAPD_CLI_SRC)/hostapd_cli_core.h \
                   $(ROOT)/sdk/net/hostapd_conf.c $(KINC)/duneos/wifi.h tassert.h
@@ -2058,11 +2060,14 @@ test_hostapd_cli: test_hostapd_cli.c $(HOSTAPD_CLI_SRC)/hostapd_cli_core.c $(HOS
 	    $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c -o $@
 
 # LINUX-03: the daemons take the Linux daemon's name, flags and configuration format.
-TESTS += test_dlog_format test_syslogd_conf test_telnetd_args test_ntpd_conf test_wpa_conf test_wpa_ctrl test_wpa_migrate test_kb_config
-all: test_dlog_format test_syslogd_conf test_telnetd_args test_ntpd_conf test_wpa_conf test_wpa_ctrl test_wpa_migrate test_kb_config
+TESTS += test_dlog_format test_syslogd_conf test_telnetd_args test_ntpd_conf test_wpa_conf test_wpa_ctrl test_wpa_migrate test_kb_config test_dlog_ring
+all: test_dlog_format test_syslogd_conf test_telnetd_args test_ntpd_conf test_wpa_conf test_wpa_ctrl test_wpa_migrate test_kb_config test_dlog_ring
 
 test_dlog_format: test_dlog_format.c $(ROOT)/sdk/log/logfmt.c $(ROOT)/sdk/log/include/duneos/logfmt.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/log/include test_dlog_format.c $(ROOT)/sdk/log/logfmt.c -o $@
+
+test_dlog_ring: test_dlog_ring.c $(ROOT)/sdk/log/dlog_ring.c $(ROOT)/sdk/log/include/duneos/dlog.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/log/include test_dlog_ring.c -o $@
 
 SYSLOGD_SRC := $(ROOT)/apps/system/syslogd
 test_syslogd_conf: test_syslogd_conf.c $(SYSLOGD_SRC)/syslogd_cli.c $(SYSLOGD_SRC)/syslogd_cli.h \

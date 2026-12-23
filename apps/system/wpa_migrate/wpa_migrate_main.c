@@ -1,6 +1,7 @@
 /*
  * wpa_migrate [-c FILE] — the one-time move off known.yaml (wpa_migrate.h). wpa_supplicant
  * starts it when it has no data copy of its conf and an old file exists; it works and exits.
+ * wpa_migrate -w FILE is the daemon's SAVE_CONFIG writer (wpa_save_snapshot).
  */
 
 #include <errno.h>
@@ -29,6 +30,9 @@ void app_main(void)
     char ab[DUNEOS_EXEC_ARGS_BUF_SIZE];
     char *argv[4];
     int argc = duneos_bin_args_flags(ab, sizeof(ab), argv, 4);
+
+    if (argc == 3 && strcmp(argv[1], "-w") == 0)
+        duneos_exit(wpa_save_snapshot(WPA_SAVE_PATH, argv[2], wpa_conf_save) != 0);
 
     const char *conf = DATA_DIR "/wpa_supplicant.conf";
     if (argc == 3 && strcmp(argv[1], "-c") == 0) conf = argv[2];

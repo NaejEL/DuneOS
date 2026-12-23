@@ -152,7 +152,12 @@ static void seed_reply_seq(void) {
   close(fd);
 }
 
+static void wipe_file(const char *path, size_t n);
+
+/* A SAVE_CONFIG that a stop cut short leaves the key list in /run: wipe it. */
 static void publish_initial_state(void) {
+  wipe_file(WPA_SAVE_PATH, sizeof(wpa_conf_t));
+  unlink(WPA_SAVE_PATH);
   seed_reply_seq();
   publish_file(AMBIENT_NET_STATUS_PATH, "\n", 1);
   publish_file(WPA_REPLY_PATH, &D.reply_seq, 1);
@@ -362,9 +367,38 @@ static void op_reconnect(void *ctx) {
   D.p.retry_wakeups = 0;
 }
 
+/* Overwrites a file that held a key, in place. */
+static void wipe_file(const char *path, size_t n) {
+  char z[64];
+  memset(z, 0, sizeof(z));
+  int fd = open(path, O_RDWR);
+  if (fd < 0) return;
+  while (n) {
+    size_t k = n < sizeof(z) ? n : sizeof(z);
+    if (write(fd, z, k) < 0) {
+      DLOGW("cannot wipe %s", path);
+      break;
+    }
+    n -= k;
+  }
+  close(fd);
+}
+
+/* The writer is wpa_migrate -w, not part of this image: the list goes to it raw through
+ * WPA_SAVE_PATH (it holds keys, and /run keeps no file modes), which is wiped and removed as
+ * soon as the writer has exited. A writer that cannot start leaves the conf untouched and the
+ * request answers FAIL. */
 static int op_save(void *ctx, const wpa_conf_t *conf) {
   (void)ctx;
-  return wpa_conf_save(D.path, conf);
+  int st = -1;
+  publish_file(WPA_SAVE_PATH, conf, sizeof(*conf));
+  char *argv[] = {(char *)"wpa_migrate", (char *)"-w", D.path, NULL};
+  pid_t pid;
+  if (posix_spawnp(&pid, "wpa_migrate", NULL, NULL, argv, environ) == 0) waitpid(pid, &st, 0);
+  wipe_file(WPA_SAVE_PATH, sizeof(*conf));
+  unlink(WPA_SAVE_PATH);
+  if (st != 0) warn("cannot save the configuration", st);
+  return st != 0 ? -EIO : 0;
 }
 
 static const wpa_ctrl_ops_t OPS = {NULL,         op_scan,       op_survey,    op_status,
@@ -382,17 +416,13 @@ static void answer(const char *line) {
 /* A request too long for the mailbox waits in /run/wpa_req. The bytes are overwritten once
  * read: they may carry a key. */
 static void handle_ctrl(void) {
-  static const char ZEROS[REQ_CAP];
   char req[REQ_CAP];
-  int fd = open(WPA_REQ_PATH, O_RDWR);
+  int fd = open(WPA_REQ_PATH, O_RDONLY);
   if (fd < 0) return;
   ssize_t n = read(fd, req, sizeof(req) - 1);
-  if (n > 0) {
-    lseek(fd, 0, SEEK_SET);
-    if (write(fd, ZEROS, (size_t)n) < 0) DLOGW("cannot wipe %s", WPA_REQ_PATH);
-  }
   close(fd);
   if (n <= 0) return;
+  wipe_file(WPA_REQ_PATH, (size_t)n);
   req[n] = '\0';
   answer(req);
   wpa_conf_wipe(req, sizeof(req));
@@ -478,7 +508,6 @@ void app_main(void) {
   wp_init(&D.p);
   wpa_conf_init(&D.conf);
 
-  dlog_open("wpa_supplicant");
 
   publish_ambient(AMBIENT_WIFI_DOWN, 0, NULL);
   publish_initial_state();

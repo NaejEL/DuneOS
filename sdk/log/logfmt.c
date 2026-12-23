@@ -7,8 +7,7 @@
 
 /* A 32-bit clock: the line is the date and time of day, not a timestamp, and 32-bit
  * arithmetic keeps the 64-bit division routines out of every app that logs. */
-int log_format_line(char *out, size_t cap, uint32_t t, const char *host, const char *who,
-                    const char *msg)
+int log_stamp(char *out, size_t cap, uint32_t t, const char *host, const char *who)
 {
     static const char MON[] = "JanFebMarAprMayJunJulAugSepOctNovDec";
     static const uint8_t DAYS[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
@@ -27,48 +26,47 @@ int log_format_line(char *out, size_t cap, uint32_t t, const char *host, const c
     }
     uint32_t sod = t % 86400u;
 
-    int len = snprintf(out, cap, "%.3s %2u %02u:%02u:%02u %s %s: %s", MON + m * 3, (unsigned)d + 1u,
+    int len = snprintf(out, cap, "%.3s %2u %02u:%02u:%02u %s %s: ", MON + m * 3, (unsigned)d + 1u,
                        (unsigned)(sod / 3600u), (unsigned)(sod / 60u % 60u), (unsigned)(sod % 60u),
-                       host, who, msg);
-    return len < 0 ? 0 : (size_t)len >= cap ? (int)cap - 1 : len;
+                       host, who);
+    return (size_t)len >= cap ? (int)cap - 1 : len;
 }
 
-void log_who(char *out, size_t cap, const char *tag, int pid)
+ssize_t log_slurp(const char *path, char *buf, size_t cap)
 {
-    if (pid < 0) snprintf(out, cap, "%s", tag);
-    else snprintf(out, cap, "%s[%d]", tag, pid);
+    ssize_t n = -1;
+    int fd = open(path, O_RDONLY);
+    if (fd >= 0) {
+        n = read(fd, buf, cap - 1);
+        close(fd);
+    }
+    buf[n > 0 ? n : 0] = '\0';
+    return n;
 }
 
 void log_read_host(char *host, size_t cap)
 {
-    ssize_t n = 0;
-    int fd = open("/etc/hostname", O_RDONLY);
-    if (fd >= 0) {
-        n = read(fd, host, cap - 1);
-        close(fd);
-    }
-    ssize_t i = 0;
-    while (i < n && host[i] > ' ') i++;
+    log_slurp("/etc/hostname", host, cap);
+    size_t i = 0;
+    while (host[i] > ' ') i++;
     if (i == 0) memcpy(host, "duneos", sizeof "duneos");
     else host[i] = '\0';
+}
+
+static const char *rot_name(char *b, const char *path, int i)
+{
+    if (i < 0) return path;
+    snprintf(b, LOG_PATH_MAX, "%s.%d", path, i);
+    return b;
 }
 
 int log_rotate(const char *path, int keep)
 {
     if (keep <= 0) return unlink(path);
-    size_t n = strlen(path);
     char from[LOG_PATH_MAX], to[LOG_PATH_MAX];
-    memcpy(from, path, n);
-    memcpy(to, path, n);
-    from[n] = to[n] = '.';
-    from[n + 2] = to[n + 2] = '\0';
-    to[n + 1] = (char)('0' + keep - 1);
-    unlink(to);
-    for (int i = keep - 1; i >= 0; i--) {
-        to[n + 1] = (char)('0' + i);
-        from[n + 1] = (char)('0' + i - 1);
-        if (rename(i ? from : path, to) != 0 && i == 0) return -1;
-    }
+    unlink(rot_name(to, path, keep - 1));
+    for (int i = keep - 1; i >= 0; i--)
+        if (rename(rot_name(from, path, i - 1), rot_name(to, path, i)) != 0 && i == 0) return -1;
     return 0;
 }
 

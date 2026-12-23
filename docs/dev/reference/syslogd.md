@@ -22,7 +22,7 @@ Logs live on the SD card or nowhere. A log line is never written to the internal
 | Card | What happens |
 | --- | --- |
 | mounted | The log directory is `/sd/var/log` (a path `/var/log/<name>` in `syslog.conf` or `-O` means `/sd/var/log/<name>`). `syslogd` creates it. |
-| absent | `syslogd` stays running and idle: it creates and writes nothing. Apps that log through `dlog` write nothing either, except that warnings and errors go to the kernel ring, which you read with `klog`; info lines are dropped. |
+| absent | `syslogd` stays running and idle: it creates and writes nothing. Apps that log through `dlog`, and the daemons, write nothing either, except that warnings and errors go to the kernel ring, which you read with `klog` or `logread`; info lines are dropped. |
 | ejected later | `syslogd` stops reading the kernel log and writes nothing until the card is back. |
 
 Read the files with `logread` or `cat /sd/var/log/messages`. `logread` prints every log in the directory, rotated ones included.

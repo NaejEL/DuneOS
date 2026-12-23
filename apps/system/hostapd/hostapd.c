@@ -121,7 +121,7 @@ static uint32_t env_now_ms(void *ctx)
 static void env_log(void *ctx, const char *line)
 {
     (void)ctx;
-    DLOGI("%s", line);
+    DLOGW("%s", line);
 }
 
 static int env_getpid(void *ctx)
@@ -166,7 +166,6 @@ void app_main(void)
         path_arg = path;
     }
 
-    dlog_open("hostapd");
     hostapd_init(&s_hostapd, &s_env, path_arg);
     duneos_service_ready();
 

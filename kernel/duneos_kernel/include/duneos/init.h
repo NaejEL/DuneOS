@@ -62,11 +62,6 @@ typedef struct {
  */
 int duneos_init_load(duneos_init_config_t *cfg);
 
-/* An entry that names wifi_daemon, logd or telnet_shell (path or `after:`) is rewritten to
- * wpa_supplicant, syslogd or telnetd, one warning each; duneos_init_load() calls it on every
- * file it reads. Returns how many entries were renamed. */
-int duneos_init_rename_legacy(duneos_init_config_t *cfg);
-
 /*
  * Launch every service in `cfg` honouring the `after:` dependency.
  *

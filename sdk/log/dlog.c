@@ -53,18 +53,26 @@ void dlog(dlog_level_t level, const char *fmt, ...)
 {
     if (!s_who[0]) return;
 
-    char msg[DLOG_MSG_MAX];
-    va_list ap; va_start(ap, fmt);
-    vsnprintf(msg, sizeof(msg), fmt, ap);
-    va_end(ap);
-
-    char line[224];
-    int fd, len;
+    char line[256], *p = line;
     if (dlog_on_sd) {
         struct timespec ts = { 0, 0 };
         clock_gettime(CLOCK_REALTIME, &ts);
-        len = log_format_line(line, sizeof(line) - 1, (uint32_t)ts.tv_sec, s_host, s_who, msg);
-        line[len++] = '\n';
+        p += log_stamp(line, sizeof line - 1, (uint32_t)ts.tv_sec, s_host, s_who);
+    } else {
+        if ((unsigned)level > DLOG_WARN) return;
+        *p++ = '<';
+        *p++ = (char)('3' + level);
+        *p++ = '>';
+    }
+
+    va_list ap; va_start(ap, fmt);
+    int m = vsnprintf(p, DLOG_MSG_MAX, fmt, ap);
+    va_end(ap);
+    p += m < 0 ? 0 : m < DLOG_MSG_MAX ? m : DLOG_MSG_MAX - 1;
+
+    int fd;
+    if (dlog_on_sd) {
+        *p++ = '\n';
         fd = open(s_path, O_WRONLY | O_CREAT | O_APPEND, 0644);
         if (fd >= 0 && lseek(fd, 0, SEEK_END) >= DLOG_FILE_CAP) {
             close(fd);
@@ -75,12 +83,10 @@ void dlog(dlog_level_t level, const char *fmt, ...)
             fd = open(s_path, O_WRONLY | O_CREAT | O_APPEND, 0644);
         }
     } else {
-        if ((unsigned)level > DLOG_WARN) return;
-        len = snprintf(line, sizeof(line), "<%c>%s", '3' + level, msg);
         fd = open("/dev/kmsg", O_WRONLY);
     }
     if (fd < 0) return;
-    write(fd, line, (size_t)len);
+    write(fd, line, (size_t)(p - line));
     close(fd);
 }
 

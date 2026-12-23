@@ -30,7 +30,7 @@
 #define SYSLOGD_LOG_DIR         "/var/log/"
 
 typedef struct {
-    char file[SYSLOGD_FILE_MAX];
+    const char *file;   /* SYSLOGD_DEFAULT_FILE, or the -O argument itself */
     long size_kb;
     int  keep;
     int  bad;     /* the offending option letter on a usage error, '-' for a missing argument */

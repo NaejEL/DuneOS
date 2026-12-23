@@ -76,6 +76,5 @@ pool and the app arena, and `cat /proc/<pid>/status` has one process's memory (`
 | `telnet_shell` (service) | `telnetd` |
 
 There is no alias for an old command name: it answers `not found`. The old `iw` verbs answer with the command
-that replaced them. The three services are the exception: an `init.yaml` entry that still names the old
-service starts the new one and the kernel logs one warning, but `dbt system check` refuses a profile that
-names the old one. The old name goes away one release later.
+that replaced them. The three services follow the same rule: an `init.yaml` entry or a profile that still names
+`wifi_daemon`, `logd` or `telnet_shell` fails like any other unknown app, and `dbt system check` refuses it.

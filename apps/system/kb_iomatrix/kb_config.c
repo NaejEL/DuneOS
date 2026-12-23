@@ -6,6 +6,8 @@
 #include <string.h>
 #include <unistd.h>
 
+#define KB_CONFIG_MAX 1023
+
 /* The index of `s` among the NUL-separated words of `tab`, or -1. */
 static int word_index(const char *tab, const char *s)
 {
@@ -54,18 +56,16 @@ int kb_config_parse(char *text, kb_mode_t modes[KB_MODS], char *err, size_t errc
 
 static int try_file(const char *path, kb_mode_t modes[KB_MODS], char *err, size_t errcap)
 {
-    char buf[1024];
+    char buf[KB_CONFIG_MAX + 2];
     int fd = path ? open(path, O_RDONLY) : -1;
     if (fd < 0) return -ENOENT;
     size_t n = 0;
     ssize_t r;
     while (n < sizeof buf - 1 && (r = read(fd, buf + n, sizeof buf - 1 - n)) > 0) n += (size_t)r;
-    char more;
-    int big = n == sizeof buf - 1 && read(fd, &more, 1) > 0;
     close(fd);
     buf[n] = '\0';
-    if (big) {
-        snprintf(err, errcap, "file longer than %d bytes", (int)sizeof buf - 1);
+    if (n > KB_CONFIG_MAX) {
+        snprintf(err, errcap, "file longer than %d bytes", KB_CONFIG_MAX);
         return -EFBIG;
     }
     return kb_config_parse(buf, modes, err, errcap);

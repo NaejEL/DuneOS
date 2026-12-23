@@ -268,16 +268,16 @@ static int read_line(char *buf, int max, const char *prompt, int *cancel)
         if (c == '\x03') { raw_write("^C\r\n", 4); buf[0] = '\0'; *cancel = 1; return 0; }  /* Ctrl-C */
         if (c == '\t')   { complete_line(prompt, buf, &n, &pos, max); continue; }
 
-        if (c == 0x01) { pos = 0; refresh_line(prompt, buf, n, pos); continue; }            /* Ctrl-A */
-        if (c == 0x05) { pos = n; refresh_line(prompt, buf, n, pos); continue; }            /* Ctrl-E */
-        if (c == 0x02) { if (pos > 0) pos--; refresh_line(prompt, buf, n, pos); continue; } /* Ctrl-B */
-        if (c == 0x06) { if (pos < n) pos++; refresh_line(prompt, buf, n, pos); continue; } /* Ctrl-F */
+        if (c == 0x01) { pos = 0; goto redraw; }                                            /* Ctrl-A */
+        if (c == 0x05) { pos = n; goto redraw; }                                            /* Ctrl-E */
+        if (c == 0x02) { if (pos > 0) pos--; goto redraw; }                                 /* Ctrl-B */
+        if (c == 0x06) { if (pos < n) pos++; goto redraw; }                                 /* Ctrl-F */
 
         if (c == 0x7f || c == 0x08) {        /* Backspace / Ctrl-H: delete left */
             if (pos > 0) {
                 memmove(buf + pos - 1, buf + pos, n - pos);
                 n--; pos--; buf[n] = '\0';
-                refresh_line(prompt, buf, n, pos);
+                goto redraw;
             }
             continue;
         }
@@ -285,19 +285,19 @@ static int read_line(char *buf, int max, const char *prompt, int *cancel)
             if (pos < n) {
                 memmove(buf + pos, buf + pos + 1, n - pos - 1);
                 n--; buf[n] = '\0';
-                refresh_line(prompt, buf, n, pos);
+                goto redraw;
             }
             continue;
         }
         if (c == 0x0b) {                     /* Ctrl-K: kill to end of line */
-            if (pos < n) { n = pos; buf[n] = '\0'; refresh_line(prompt, buf, n, pos); }
+            if (pos < n) { n = pos; buf[n] = '\0'; goto redraw; }
             continue;
         }
         if (c == 0x15) {                     /* Ctrl-U: kill to start of line */
             if (pos > 0) {
                 memmove(buf, buf + pos, n - pos);
                 n -= pos; pos = 0; buf[n] = '\0';
-                refresh_line(prompt, buf, n, pos);
+                goto redraw;
             }
             continue;
         }
@@ -308,14 +308,13 @@ static int read_line(char *buf, int max, const char *prompt, int *cancel)
             if (end > pos) {
                 memmove(buf + pos, buf + end, n - end);
                 n -= (end - pos); buf[n] = '\0';
-                refresh_line(prompt, buf, n, pos);
+                goto redraw;
             }
             continue;
         }
         if (c == 0x0c) {                     /* Ctrl-L: clear screen, redraw at top */
             raw_write("\x1b[H\x1b[2J", 7);
-            refresh_line(prompt, buf, n, pos);
-            continue;
+            goto redraw;
         }
 
         if (c == '\x1b') {                   /* arrows, Home/End, Delete */
@@ -332,8 +331,7 @@ static int read_line(char *buf, int max, const char *prompt, int *cancel)
                 }
                 else if (num == 1 || num == 7) pos = 0;               /* Home */
                 else if (num == 4 || num == 8) pos = n;               /* End  */
-                refresh_line(prompt, buf, n, pos);
-                continue;
+                goto redraw;
             }
             switch (b) {
             case 'C': if (pos < n) pos++; break;                      /* → */
@@ -357,16 +355,19 @@ static int read_line(char *buf, int max, const char *prompt, int *cancel)
                 break;
             default: break;
             }
-            refresh_line(prompt, buf, n, pos);
-            continue;
+            goto redraw;
         }
 
         if (c >= 0x20 && c < 0x7f && n < max - 1) {   /* printable: insert at cursor */
             memmove(buf + pos + 1, buf + pos, n - pos);
             buf[pos] = c;
             n++; pos++; buf[n] = '\0';
-            refresh_line(prompt, buf, n, pos);
+            goto redraw;
         }
+        continue;
+
+    redraw:
+        refresh_line(prompt, buf, n, pos);
     }
 }
 

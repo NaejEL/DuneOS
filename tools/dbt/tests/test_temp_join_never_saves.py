@@ -79,8 +79,11 @@ def test_only_the_save_config_verb_calls_the_daemon_save_operation():
 
 
 def test_the_save_config_path_does_reach_the_writer_so_the_scan_is_not_blind():
-    sources = [_index("apps/system/wpa_supplicant/wpa_supplicant.c")]
-    assert reachable_writers(sources, "op_save") == {"wpa_conf_save"}
+    src = _index("apps/system/wpa_supplicant/wpa_supplicant.c")
+    body = src[src.index("static int op_save"):].split("\n}\n")[0]
+    assert '"wpa_migrate"' in body and '"-w"' in body
+    main = _index("apps/system/wpa_migrate/wpa_migrate_main.c")
+    assert "wpa_save_snapshot(" in main and "wpa_conf_save" in main
 
 
 def test_a_writer_added_to_the_temporary_path_is_found():

@@ -301,3 +301,4 @@ test_wget
 test_hostapd
 test_hostapd_cli
 test_httpd_sock.??????
+test_dlog_ring

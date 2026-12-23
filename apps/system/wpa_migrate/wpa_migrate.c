@@ -71,6 +71,23 @@ static int write_back(const char *path, wpa_save_fn save, wpa_conf_t *c, int mov
     return rc;
 }
 
+int wpa_save_snapshot(const char *snap, const char *conf, wpa_save_fn save)
+{
+    wpa_conf_t *c = malloc(sizeof *c);
+    if (!c) return -ENOMEM;
+    int fd = open(snap, O_RDONLY);
+    int rc = -EIO;
+    if (fd >= 0) {
+        char extra;
+        if (read(fd, c, sizeof *c) == (ssize_t)sizeof *c && read(fd, &extra, 1) == 0)
+            rc = save(conf, c);
+        close(fd);
+    }
+    wpa_conf_wipe(c, sizeof *c);
+    free(c);
+    return rc;
+}
+
 int wpa_migrate(const wpa_mig_paths_t *p, wpa_save_fn save, wpa_log_fn log, void *ctx)
 {
     if (file_exists(p->conf)) return 0;

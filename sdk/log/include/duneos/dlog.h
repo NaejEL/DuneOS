@@ -15,6 +15,12 @@
  * first line of /etc/hostname. The file does not depend on `syslogd`: dlog rotates it
  * itself to <app>.log.0 at 64 KiB. `logread` reads these files.
  *
+ * A daemon that runs for the whole session pulls $SDK/log/dlog_ring.c instead (same calls):
+ * it keeps no file, sends warnings and errors to the kernel ring tagged with its name and
+ * drops the rest, as a Linux daemon leaves its log to syslogd, which copies the ring to the
+ * card. It needs no dlog_open() (the kernel names the writer). $SDK/log/logfmt.c is added for
+ * log_repeat_failed().
+ *
  * Pull into an app with, in duneos.yaml:
  *     sources:
  *       - $SDK/log/dlog.c

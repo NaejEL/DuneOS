@@ -66,7 +66,7 @@ network={
 | `scan_ssid=` | network | `0` or `1`. |
 | `disabled=` | network | `0` or `1`. A disabled network is never joined. |
 
-`SAVE_CONFIG` writes one canonical form: a tab for the indent, the keys in the order above, only those set. A file in that form is read and written back byte for byte. Comments are not kept, and a session-only network is never written.
+`SAVE_CONFIG` writes one canonical form: a tab for the indent, the keys in the order above, only those set. A file in that form is read and written back byte for byte. Comments are not kept, and a session-only network is never written. The writer is `wpa_migrate -w FILE`, started for each `SAVE_CONFIG` so the daemon does not carry it: the daemon hands it the list through `/run/wpa_save`, waits, overwrites and removes that file. `/run/wpa_save` holds the passphrases in clear for the length of one save only: `/run` keeps no file modes, so nothing protects it from another app that reads it in that time; the daemon overwrites it with zeros and removes it as soon as the writer has exited, and a start of the daemon wipes and removes one a stop left behind. When the program cannot start (no room in the app pool, or no RAM for the file) `SAVE_CONFIG` answers `FAIL`, the existing file is not touched and the daemon logs one warning (`cannot save the configuration`) to the kernel ring. On the CardPuter, where the app pool has little room beside the network services, `SAVE_CONFIG` can therefore fail until an app is stopped; free some room and send it again.
 
 ### Refused constructs
 

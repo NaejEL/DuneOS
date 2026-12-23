@@ -48,14 +48,10 @@ __attribute__((noinline)) static void die(const char *msg, int code)
 static void load_conf(void)
 {
     static char text[400];
-    int fd = open("/data/syslogd/syslog.conf", O_RDONLY);
-    if (fd < 0) fd = open("/etc/syslog.conf", O_RDONLY);
-    if (fd >= 0) {
-        ssize_t n = read(fd, text, sizeof(text) - 1);
-        close(fd);
-        char msg[100];
-        if (n > 0 && syslogd_conf_parse(text, &s_conf, msg, sizeof msg) != 0) die(msg, 2);
-    }
+    if (log_slurp("/data/syslogd/syslog.conf", text, sizeof text) < 0)
+        log_slurp("/etc/syslog.conf", text, sizeof text);
+    char msg[100];
+    if (text[0] && syslogd_conf_parse(text, &s_conf, msg, sizeof msg) != 0) die(msg, 2);
     if (s_conf.n == 0) syslogd_conf_default(&s_conf, s_args.file);
 }
 
@@ -74,7 +70,10 @@ static void drain_kmsg(int kfd)
         if (syslogd_parse_kmsg(buf, (size_t)n, &rec) != 0) continue;
 
         char line[256];
-        int len = log_format_line(line, sizeof(line) - 1, (uint32_t)wall.tv_sec, s_host, rec.tag, rec.text);
+        int len = log_stamp(line, 192, (uint32_t)wall.tv_sec, s_host, rec.tag);
+        int room = (int)sizeof line - 1 - len;
+        int k = snprintf(line + len, (size_t)room, "%s", rec.text);
+        len += k < room ? k : room - 1;
         line[len++] = '\n';
 
         for (int i = 0; i < s_conf.n; i++) {
