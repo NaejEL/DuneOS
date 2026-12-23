@@ -76,8 +76,16 @@ def _base():
     return None
 
 
-def _symbol_rows(text):
-    return [ln for ln in text.splitlines() if re.match(r"\s*SYM(_P)?\(", ln)]
+def _exports(text):
+    """What a built app sees of each row: the exported name and the permission it needs.
+    The kernel function behind the name is the kernel's own business."""
+    out = []
+    for ln in text.splitlines():
+        m = re.match(r"\s*SYM(_P)?\((.*)\)\s*,?", ln)
+        if m:
+            args = [a.strip() for a in m.group(2).split(",")]
+            out.append((args[0], args[-1] if m.group(1) else None))
+    return out
 
 
 def test_symbol_table_changes_only_with_an_abi_bump():
@@ -87,7 +95,7 @@ def test_symbol_table_changes_only_with_an_abi_bump():
     assert version
     base = _base()
     if base is None:
-        assert _symbol_rows(_tracked_text(symbols))
+        assert _exports(_tracked_text(symbols))
         return
     old_abi = _git("show", f"{base}:{abi}")
     old_version = re.search(r"#define DUNEOS_ABI_VERSION\s+(\d+)", old_abi).group(1)
@@ -95,4 +103,16 @@ def test_symbol_table_changes_only_with_an_abi_bump():
         # A branch that bumps the ABI declares its symbol-table change there.
         assert int(version.group(1)) > int(old_version)
         return
-    assert _symbol_rows(_git("show", f"{base}:{symbols}")) == _symbol_rows(_tracked_text(symbols))
+    assert _exports(_git("show", f"{base}:{symbols}")) == _exports(_tracked_text(symbols))
+
+
+def test_exports_see_a_name_or_a_permission_change_and_not_a_new_wrapper():
+    row = '    SYM_P("unlink", duneos_unlink, DUNEOS_PERM_FS_WRITE),'
+    plain = '    SYM("lseek", duneos_lseek),'
+    base = _exports(f"{row}\n{plain}")
+    assert len(base) == 2
+    assert _exports(f"{row}\n{plain}".replace("duneos_", "guarded_")) == base
+    assert _exports(f"{row}\n{plain}".replace('"lseek"', '"lseek64"')) != base
+    assert _exports(f"{row}\n{plain}".replace("FS_WRITE", "FS_READ")) != base
+    assert _exports(plain) != base
+    assert _exports('    SYM_P("lseek", duneos_lseek, DUNEOS_PERM_FS_READ),\n' + row)[::-1] != base

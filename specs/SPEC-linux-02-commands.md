@@ -294,7 +294,7 @@ Ruling: the own-shell guard stays in `child_table.c`/`.h`, where a host test rea
 Finish what is left and nothing else: this branch is large enough.
 
 ## Merge and M5 Core runs (orchestrator, 2026-12-23)
-Merged factory/linux-04 bbdb8096 (f33db4fa), then factory/linux-01 315afca6 with MAIN-FIX-02 and origin/main 7cdc9082 (36d6e413). ABI: 18 LINUX-04, 19 LINUX-01, 20 this spec.
+Merged factory/linux-04 bbdb8096 (f33db4fa), then factory/linux-01 315afca6 with MAIN-FIX-02 and origin/main 7cdc9082 (36d6e413). ABI: 18 LINUX-04, 19 LINUX-01, 20 this spec (renumbered since: 18 LINUX-01, 19 LINUX-04, 20 this spec, the order of landing).
 - `free` prints each line in one write, never past its buffer; `test_free_output` checks it with six-digit values under AddressSanitizer.
 - Board scripts read their memory figures from `/proc/meminfo` (`MemFreeBytes` where the bound is 1 KiB or less) and use no removed name or form (`ping HOST N` and the `default via` line of `ifconfig` included, now in `test_linux02_names.py`). `test_netmem logs` writes to `/dev/kmsg`.
 - Gates on 3c171125: pytest 4390 passed, 16 skipped; host suites green; `buildall` and the four kernel builds (CardPuter, T-Embed, M5 Core, Guition) pass. The pytest floor is 3531 (main 3296, MAIN-FIX-02 11, LINUX-01 124, LINUX-04 34, LINUX-02 66).

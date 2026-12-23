@@ -51,7 +51,7 @@ static int run(const char *words)
         dup2(po[1], STDOUT_FILENO);
         dup2(pe[1], STDERR_FILENO);
         close(po[0]); close(po[1]); close(pe[0]); close(pe[1]);
-        freopen("/dev/null", "r", stdin);
+        if (!freopen("/dev/null", "r", stdin)) _exit(126);
         char exe[64];
         snprintf(exe, sizeof(exe), "./bin_%s", w[0]);
         execl(exe, exe, (char *)NULL);
