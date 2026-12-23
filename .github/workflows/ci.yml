@@ -184,7 +184,8 @@ jobs:
           # LINUX-01 board runs round 1 added 6 collected tests (test_linux01_board_scripts.py: 4 per-script cases, the header citation, sh's one-write diagnostic) and raised it by 6; the ordered drain's cases are in test_stdout_relay, a host C suite, which has no CI floor.
           # LINUX-04 added 43 collected tests net (test_sysfs_apps_need_fs_read.py 24, test_linux04_console_naming.py 3, test_linux04_no_old_ioctls.py 2, and the per-file cases of its new bins: test_bin_diag_stderr.py 6, test_bins_parse_argv.py 3, test_bin_args_need_fs_read.py 3, test_manifest_depth_bound.py 2) and raised it by 43; test_kmsg, test_gpio_v2*, test_sysattr, test_procfs, test_proc_net_route and test_sd_cli are host C suites, which have no CI floor.
           # LINUX-02 added 63 collected tests net (test_no_private_kernel_structs.py 6, test_linux02_names.py 5, test_main_task_stack_floor.py 1, and the per-file cases of its new and renamed bins: test_bin_diag_stderr.py 33, test_bins_parse_argv.py 5, test_bin_args_need_fs_read.py 5, test_manifest_depth_bound.py 5, test_sysfs_apps_need_fs_read.py 3) and raised it by 63; its command suites are host C suites, which have no CI floor.
-          FLOOR=3547
+          # LINUX-02B added 1 (test_no_file_names_a_refused_command) and raised it by 1.
+          FLOOR=3548
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
