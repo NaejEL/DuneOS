@@ -22,6 +22,7 @@ static void run_chain(uint32_t span_ms, uint32_t step_ms, int idle_runs_on_block
     *shortest_block = UINT32_MAX;
     for (uint32_t now = 0; now <= span_ms; now += step_ms) {
         uint32_t block = duneos_idle_guard_ask(&g, now);
+        if (now - last_idle > gap) gap = now - last_idle;
         if (block) {
             (*asks)++;
             if (block < *shortest_block) *shortest_block = block;
@@ -30,7 +31,6 @@ static void run_chain(uint32_t span_ms, uint32_t step_ms, int idle_runs_on_block
                 last_idle = now + block;
             }
         }
-        if (now - last_idle > gap) gap = now - last_idle;
     }
     *longest_gap_ms = gap;
 }

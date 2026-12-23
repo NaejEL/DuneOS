@@ -130,5 +130,14 @@ Delivered when: the verifier approves; `tests/board/wdt-ls-01.yaml` passes on th
 - Q7 — Is a numeric throughput bound needed?
   Default: no hard bound. The delivery record gives the wall time of steps (a) and (b) on both boards.
 
+## Diagnosis (from code reading and the host test; the AC2 board measurement is pending)
+
+No number below was measured on a board. The orchestrator's unfixed run fills in the iteration times and says whether the CardPuter reproduces.
+
+- **H1 holds by reading, to be confirmed.** Every step of one iteration (expand, spawn and load in the shell task, `ls` over LittleFS with synchronous flash reads, exit, reap at priority 3, wake of the shell) is CPU-bound or blocks only while another core-0 task is ready, so IDLE0 (priority 0) never runs; about 20 iterations of about 250 ms make the 5 s the task watchdog allows. The `echo` write path (CDC `cdc_write`) never blocks on origin/main either. Three iterations pass because the budget is not yet spent. The corollary (`cat /dev/zero > /dev/null` for 8 s) follows from the same reading and is step (c) of the script.
+- **H2, H3 not ruled out by measurement.** Nothing in the code builds up per spawn (child records and `/tmp` exec-args files are freed on reap), and `readdir` ends on NULL; the 200-iteration step (b) and the per-iteration times of AC2 decide.
+- **H4, H5, H6 ruled out by reading.** `null_write` returns at once; the relay waits are `osal_sem_take(..., 100)`; the shell's wait is `duneos_child_wait` blocking on `x->wake`.
+- **Fix.** `read`, `write`, `open`, `stat` and `opendir` of the API table and of the export table call `duneos_idle_guard_point()` first, outside any lock: when IDLE0 has not run for 1000 ms (an idle hook stamps it) the caller blocks two ticks, at most once per 1000 ms. `test_idle_guard` shows both properties of AC3 with a fake clock. Q1 (a) only: the spawn path is untouched, because every iteration passes through `opendir`/`stat`/`write` of the child.
+
 ## Orchestrator note (2026-12-23)
 - Board runs (AC2 reproduction on the T-Embed, AC4, AC11) are the orchestrator's: builders do not open serial ports. The cycle delivers the script, the host test and the fix; the orchestrator runs the unfixed and fixed builds.

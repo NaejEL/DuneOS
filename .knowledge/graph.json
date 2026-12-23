@@ -14797,6 +14797,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_idle_guard_point",
+   "src": "specs/SPEC-wdt-ls-01.md"
+  },
+  {
+   "count": 1,
    "dst": "duneos_supervisor_io_enter",
    "src": "specs/SPEC-wdt-ls-01.md"
   },
