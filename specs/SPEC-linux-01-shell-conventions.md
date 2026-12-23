@@ -268,3 +268,8 @@ Boots are `reboot`s on the T-Embed and the CardPuter. No canary, watchpoint or t
 - PC: host suites rc 0; pytest 4304 passed and two `test_ci_matrix` cases red because two temporary board-run profiles sat in `profiles/` at that moment; both pass once they are gone.
 - The kernel record inside a line is what a shared console does (Linux prints kernel messages over a program's output too). The end marker was never lost.
 - Open: the Guition.
+
+## After the PR review (orchestrator, 2026-12-23), tree 94574a1a
+CI found two defects the bench had not: a `write()` result ignored in `bin_args.h` (an error under the fortified flags of CI's compiler; reproduced with `-O2 -D_FORTIFY_SOURCE=2`, now clean over every host suite), and `bala` 3492 B short of exec pool on the M5 Core with WiFi up. The budget still used the 68832 B pool from before RAM-04; the boot log of this kernel says 74320 B. With it, `exec_keep_bytes` is 48080 and `uart_shell`, `btn_gpio`, `battery_daemon` and `bala` take 72324 B.
+M5 Core on this tree: smoke 8/8 ×3, `linux-01-shell` 11/11, `m5core-01` 21/21, and `bala probe` (reads only, no motor) loads and runs beside a resident `wifi_daemon`: pool 26780 of 74320 B used before it, no `alloc failed`. The T-Embed and the CardPuter do not link anything that changed here except one branch in `duneos_bin_args_die()`.
+Left out, older than this branch: `exit` with no argument returns 0 instead of the last status in the plain shell.
