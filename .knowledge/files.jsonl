@@ -1491,7 +1491,7 @@
 {"lang": "markdown", "lines": 256, "path": "specs/SPEC-ram-02-cardputer-wifi-ram.md", "sha256": "110bf5b5240af13c42d19f8ab282ad8a34af3bd558133819ae0d2506eea95717", "size": 29367}
 {"lang": "markdown", "lines": 237, "path": "specs/SPEC-ram-03-internal-ram-levers.md", "sha256": "85196b2f10cdac4805533aff8d75ecd1a54b2583e2cf0249dda40aaf0860bfe8", "size": 26030}
 {"lang": "markdown", "lines": 177, "path": "specs/SPEC-ram-04-s3-iram-and-dcache.md", "sha256": "9fdee6647480278f245c0f4b600cdb488781e5a37b4a93cd3624ba46356d6f9c", "size": 25421}
-{"lang": "markdown", "lines": 171, "path": "specs/SPEC-ram-05-s3-heap-map.md", "sha256": "c5f9d06bb412bb3399d11086cdde42b2fe9f62944b17152110aa516a301f0153", "size": 20720}
+{"lang": "markdown", "lines": 178, "path": "specs/SPEC-ram-05-s3-heap-map.md", "sha256": "bb732ef3e6f6468f4cfdc47dbed0088e7e3dcf171dcfd4b862c1f4eb13b0c8ef", "size": 21399}
 {"lang": "markdown", "lines": 52, "path": "specs/SPEC-ram-gc-01-dap-section-gc.md", "sha256": "9b62f33400c26e5972d6fc88f9355bdae32ce786daf411fb243e4be854b017b0", "size": 3836}
 {"lang": "markdown", "lines": 100, "path": "specs/SPEC-release-01-version-and-dbt-release.md", "sha256": "c2e07aa17fe49f57acfa309c45509e97e5418ebb088c31c330e6c64db7a5ed8c", "size": 15917}
 {"lang": "markdown", "lines": 245, "path": "specs/SPEC-release-02-online-flash.md", "sha256": "0c789c3eb7f7a7ae03f3545175ec9a746a28833c377b4f0e8494d295022f1d74", "size": 23516}
