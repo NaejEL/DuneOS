@@ -96,12 +96,43 @@ static void test_stdin_path_is_never_cut(void)
     CHECK_INT(run_args(longpath), 3);
 }
 
+static int run_args_rel(const char *cwd, const char *name)
+{
+    char  buf[DUNEOS_EXEC_ARGS_BUF_SIZE];
+    char *argv[8];
+    char *c;
+    int   argc = -1;
+    FILE *f = fopen(g_args, "w");
+
+    fprintf(f, "%s\n3\ncmd\n%s\n%s\n", cwd, DUNEOS_STDIN_MARK, name);
+    fclose(f);
+    g_exit_code = -1;
+    if (setjmp(g_exit) == 0) argc = duneos_bin_args(buf, sizeof(buf), &c, argv, 8);
+    return argc;
+}
+
+static void test_relative_stdin_path_is_never_cut(void)
+{
+    char name[300];
+
+    memset(name, 'b', sizeof(name));
+    name[250] = '\0';
+    CHECK_INT(run_args_rel("/dir", name), 3);
+    CHECK_INT(g_exit_code, -1);
+
+    name[250] = 'b';
+    name[251] = '\0';
+    CHECK_INT(run_args_rel("/dir", name), -1);
+    CHECK_INT(g_exit_code, 1);
+}
+
 int main(void)
 {
     snprintf(g_args, sizeof(g_args), "/tmp/lx01_args_%d", (int)getpid());
     setenv("T_ARGS", g_args, 1);
     test_cap();
     test_stdin_path_is_never_cut();
+    test_relative_stdin_path_is_never_cut();
     unlink(g_args);
     return t_report("test_bin_args_overflow");
 }

@@ -94,6 +94,44 @@ static void test_a_long_echo_keeps_its_newline_last(void)
     CHECK_INT(s_got[s_nwrites - 1][s_got_len[s_nwrites - 1] - 1], '\n');
 }
 
+static int total_len(void)
+{
+    int t = 0;
+    for (int i = 0; i < s_nwrites && i < MAX_WRITES; i++) t += s_got_len[i];
+    return t;
+}
+
+static void run_echo_n(int n)
+{
+    char text[700] = "echo ";
+    memset(text + 5, 'z', (size_t)n);
+    text[5 + n] = '\0';
+    char *buf = malloc(sizeof(text));
+    memcpy(buf, text, sizeof(text));
+    s_nwrites = 0;
+    shell_stubs_reset();
+    s_prompt_mode = 1;
+    s_cmds_run = s_funcs_def = 0;
+    exec_line(buf);
+    free(buf);
+}
+
+static void test_echo_at_the_window_boundaries(void)
+{
+    static const int lens[] = { 79, 80, 81, 125, 126, 127, 200, 250 };
+    for (size_t k = 0; k < sizeof(lens) / sizeof(lens[0]); k++) {
+        int n = lens[k];
+        run_echo_n(n);
+        CHECK_INT(total_len(), n + 1);
+        CHECK(s_nwrites >= 1 && s_nwrites <= MAX_WRITES);
+        int last = s_nwrites - 1;
+        CHECK_INT(s_got[last][s_got_len[last] - 1], '\n');
+        CHECK(s_got_len[last] >= 1 + 1);
+        CHECK_INT(s_got[last][s_got_len[last] - 1 - 1], 'z');
+        if (n <= 125) CHECK_INT(s_nwrites, 1);
+    }
+}
+
 static void test_own_lines_are_one_write(void)
 {
     run_line("pwd");
@@ -112,6 +150,7 @@ int main(void)
 {
     test_echo_is_one_write_with_its_newline();
     test_a_long_echo_keeps_its_newline_last();
+    test_echo_at_the_window_boundaries();
     test_own_lines_are_one_write();
     return t_report("test_shell_one_write_sh");
 }

@@ -109,10 +109,47 @@ static void test_echo_options_keep_one_write(void)
     CHECK_STR(s_got[0], "\r\n");
 }
 
+static int total_len(void)
+{
+    int t = 0;
+    for (int i = 0; i < s_nwrites && i < MAX_WRITES; i++) t += s_got_len[i];
+    return t;
+}
+
+static void run_echo_n(int n)
+{
+    char text[700] = "echo ";
+    memset(text + 5, 'z', (size_t)n);
+    text[5 + n] = '\0';
+    char *buf = malloc(sizeof(text));
+    memcpy(buf, text, sizeof(text));
+    s_nwrites = 0;
+    s_fd_w = CONSOLE_FD;
+    exec_line(buf);
+    free(buf);
+}
+
+static void test_echo_at_the_window_boundaries(void)
+{
+    static const int lens[] = { 79, 80, 81, 125, 126, 127, 200, 250 };
+    for (size_t k = 0; k < sizeof(lens) / sizeof(lens[0]); k++) {
+        int n = lens[k];
+        run_echo_n(n);
+        CHECK_INT(total_len(), n + 2);
+        CHECK(s_nwrites >= 1 && s_nwrites <= MAX_WRITES);
+        int last = s_nwrites - 1;
+        CHECK_INT(s_got[last][s_got_len[last] - 1], '\n');
+        CHECK(s_got_len[last] >= 2 + 1);
+        CHECK_INT(s_got[last][s_got_len[last] - 2 - 1], 'z');
+        if (n <= 125) CHECK_INT(s_nwrites, 1);
+    }
+}
+
 int main(void)
 {
     test_echo_options_keep_one_write();
     test_echo_is_one_write_with_its_crlf();
     test_a_line_longer_than_the_window_keeps_its_terminator_last();
+    test_echo_at_the_window_boundaries();
     return t_report("test_shell_one_write");
 }

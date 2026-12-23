@@ -3667,11 +3667,6 @@
   },
   {
    "count": 1,
-   "dst": "m5bala_reply_plausible",
-   "src": "docs/dev/sdk/motor.md"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_BATTERY_GAUGE_ADDR",
    "src": "docs/dev/sdk/sensors-battery.md"
   },
@@ -10407,11 +10402,6 @@
   },
   {
    "count": 1,
-   "dst": "ledring_theme_palettes",
-   "src": "lib/ledstrip/include/duneos/ledring.h"
-  },
-  {
-   "count": 1,
    "dst": "ledring_params_default",
    "src": "lib/ledstrip/include/duneos/ledring_sum.h"
   },
@@ -11314,16 +11304,6 @@
    "count": 2,
    "dst": "led_ring_palette_parse",
    "src": "sdk/led/led_ring.c"
-  },
-  {
-   "count": 1,
-   "dst": "m5bala_reply_plausible",
-   "src": "sdk/motor/include/duneos/m5bala.h"
-  },
-  {
-   "count": 2,
-   "dst": "m5bala_reply_plausible",
-   "src": "sdk/motor/libm5bala.c"
   },
   {
    "count": 3,
@@ -15796,8 +15776,13 @@
    "src": "tests/host/test_battery_adc.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
+   "src": "tests/host/test_bin_args_overflow.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_relative_stdin_path_is_never_cut",
    "src": "tests/host/test_bin_args_overflow.c"
   },
   {
@@ -21522,6 +21507,11 @@
   },
   {
    "count": 2,
+   "dst": "test_echo_at_the_window_boundaries",
+   "src": "tests/host/test_shell_one_write.c"
+  },
+  {
+   "count": 2,
    "dst": "test_echo_is_one_write_with_its_crlf",
    "src": "tests/host/test_shell_one_write.c"
   },
@@ -21533,6 +21523,11 @@
   {
    "count": 2,
    "dst": "test_a_long_echo_keeps_its_newline_last",
+   "src": "tests/host/test_shell_one_write_sh.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_echo_at_the_window_boundaries",
    "src": "tests/host/test_shell_one_write_sh.c"
   },
   {
@@ -24296,11 +24291,6 @@
    "src": "tools/dbt/board_facts.py"
   },
   {
-   "count": 2,
-   "dst": "ledring_theme_palettes",
-   "src": "tools/dbt/board_facts.py"
-  },
-  {
    "count": 1,
    "dst": "DUNEOS_BATTERY_GAUGE_ADDR",
    "src": "tools/dbt/boardgen.py"
@@ -27038,11 +27028,6 @@
   {
    "count": 1,
    "dst": "generate_sdkconfig_board",
-   "src": "tools/dbt/tests/test_bspgen_led_ring.py"
-  },
-  {
-   "count": 2,
-   "dst": "ledring_theme_palettes",
    "src": "tools/dbt/tests/test_bspgen_led_ring.py"
   },
   {
@@ -42971,13 +42956,11 @@
    "led_palette_builtin_stops",
    "led_ring_palette_parse",
    "ledring_params_default",
-   "ledring_theme_palettes",
    "ledtrig_input_kick_service",
    "ledtrig_input_screen_off",
    "ledtrig_input_screen_on",
    "ledtrig_input_set_suspended",
    "lwip_include_violations",
-   "m5bala_reply_plausible",
    "m_manifest_offset_past_eof",
    "m_sh_name_past_shstrtab",
    "make_repo_with_submodule",
@@ -44516,6 +44499,7 @@
    "test_each_size_and_theme_has_its_own_file",
    "test_each_step_is_recorded_from_the_file_that_performs_it",
    "test_each_step_records_interface_free_before_after_and_largest",
+   "test_echo_at_the_window_boundaries",
    "test_echo_is_one_write_with_its_crlf",
    "test_echo_is_one_write_with_its_newline",
    "test_echo_options_keep_one_write",
@@ -45714,6 +45698,7 @@
    "test_reinit_while_held_keeps_the_hold_and_the_count",
    "test_rejects_bad_arguments",
    "test_rejects_long_or_multiline",
+   "test_relative_stdin_path_is_never_cut",
    "test_release_asset_names_follow_the_documented_pattern",
    "test_release_cache_is_accepted",
    "test_release_catalogue_apps_staged_on_the_sd_get_their_icon",

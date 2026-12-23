@@ -40,9 +40,9 @@
 #include "shell_exec_args.h"
 #include "shell_complete.h"
 #include "shell_script.h"
+#include "shell_errline.h"
 #ifdef SHELL_SH
 #include "shell_jobs.h"
-#include "shell_errline.h"
 #elif defined(SHELL_THIN)
 #include "shell_handoff.h"
 #endif
@@ -191,20 +191,22 @@ static __attribute__((noinline)) int pass_exec_args(const char *cmd, int argc, c
 static int s_emit_fd = -1;
 static int s_sink_failed = 0;
 
-/* A line and its newline in one write, so nothing the console interleaves can
- * separate them. On the heap: `sh` recurses deep. */
+/* A line and its newline in one write (shell_errline's), so nothing the console
+ * interleaves can separate them. */
+static int s_line_fd;
+static int s_line_failed;
+
+static void fd_line_w(const char *d, int len)
+{
+    if (write(s_line_fd, d, (size_t)len) != (ssize_t)len) s_line_failed = 1;
+}
+
 static int fd_line(int fd, const char *s)
 {
-    size_t n = strlen(s);
-    char  *b = malloc(n + 1);
-    if (b) {
-        memcpy(b, s, n);
-        b[n] = '\n';
-        ssize_t w = write(fd, b, n + 1);
-        free(b);
-        return w == (ssize_t)(n + 1) ? 0 : -1;
-    }
-    return write(fd, s, n) != (ssize_t)n || write(fd, "\n", 1) != 1 ? -1 : 0;
+    s_line_fd = fd;
+    s_line_failed = 0;
+    shell_errline(s, fd_line_w);
+    return s_line_failed ? -1 : 0;
 }
 
 #ifdef SHELL_SH
@@ -247,16 +249,23 @@ static void echo_put(const char *s, int n)
     if (!s_sink_failed && write(s_emit_fd, s, (size_t)n) != n) s_sink_failed = 1;
 }
 
-#define ECHO_WIN 80
+/* One byte under the console writer's 128 B window less its CRLF room: a line
+ * that fits it is one write. A full window keeps its last byte back, so the
+ * terminator always leaves with text and never alone. */
+#define ECHO_WIN 126
 
 static void echo_ch(char *b, int *o, char c)
 {
-    if (*o == ECHO_WIN) { echo_put(b, *o); *o = 0; }
+    if (*o == ECHO_WIN) {
+        echo_put(b, *o - 1);
+        b[0] = b[*o - 1];
+        *o = 1;
+    }
     b[(*o)++] = c;
 }
 
 /* BusyBox ash: only the leading words made of n, e and E are options. */
-static void cmd_echo(int argc, char **argv)
+static __attribute__((noinline)) void cmd_echo(int argc, char **argv)
 {
     int nl = 1, esc = 0, i = 1, stop = 0;
     for (; i < argc; i++) {
