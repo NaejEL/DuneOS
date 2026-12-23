@@ -1370,7 +1370,7 @@
 {"lang": "markdown", "lines": 242, "path": "specs/SPEC-profile-groups-01.md", "sha256": "b7c5534eb23f67fce532931e193839a9bae6ac7f8291e49278be04a5e0cfb51e", "size": 28413}
 {"lang": "markdown", "lines": 328, "path": "specs/SPEC-psram-exec-01-study.md", "sha256": "dc789bd04685cc999c6de48e1fc5349a1353b539a41f3bf10cdbd84b4f6be7c3", "size": 38605}
 {"lang": "markdown", "lines": 94, "path": "specs/SPEC-pwr-01-screen-off-idle.md", "sha256": "5212bf9edbd8b29435dac9d516a71eb13406f5caba5ad6e057a49ff412754c0b", "size": 13946}
-{"lang": "markdown", "lines": 292, "path": "specs/SPEC-pwr-03-sleep-and-wake-locks.md", "sha256": "bf683e2d973bf7153a0f241155df4b511c38d0a037de657d1c7b58d511ca1962", "size": 33852}
+{"lang": "markdown", "lines": 295, "path": "specs/SPEC-pwr-03-sleep-and-wake-locks.md", "sha256": "07ed6d9706d2c27018b991fbf2b1256a40791f906d066dc95c5f9440deece10a", "size": 34444}
 {"lang": "markdown", "lines": 90, "path": "specs/SPEC-radar-ld2450.md", "sha256": "abff90ce03f6b96dfb93225bd492fbe581d21ebcdd4f7fc7f4f1cd4d2a0367f1", "size": 10808}
 {"lang": "markdown", "lines": 256, "path": "specs/SPEC-ram-02-cardputer-wifi-ram.md", "sha256": "110bf5b5240af13c42d19f8ab282ad8a34af3bd558133819ae0d2506eea95717", "size": 29367}
 {"lang": "markdown", "lines": 237, "path": "specs/SPEC-ram-03-internal-ram-levers.md", "sha256": "85196b2f10cdac4805533aff8d75ecd1a54b2583e2cf0249dda40aaf0860bfe8", "size": 26030}
