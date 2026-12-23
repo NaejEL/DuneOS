@@ -518,3 +518,60 @@ ADR 083 was read from `origin/factory/adr-083-linux-userland`. The SAE and GCMP 
 
 - Owner decision Q10: (b). Profiles of boards with a network start `networking` from `init.yaml` with `restart: no` (it exits at once with no interfaces file); hostapd and dnsmasq still do not auto-start. AC26 is adjusted accordingly.
 - Board runs (AC30-AC34) are the orchestrator's; builders do not open serial ports.
+
+## Board runs round 1 (orchestrator, 2026-12-23)
+Kernel and sysbin flashed from `bddb2dd8` on the CardPuter (3-2) and the T-Embed (3-4). The Guition was not plugged in, so its cold boot (Q12, `hal_wifi_hosted.c` changed) is still open.
+
+**Profiles.** No checked-in profile has hostapd, dnsmasq, hostapd_cli, ifup/ifdown, wget and web_hello in flash: the `-full` profiles put them on the SD, and the SD copies were not used. Each board got a local, uncommitted profile instead:
+- CardPuter: `cardputer-default` plus those seven bins, with `wifi_daemon` not auto-started (the scripts start it). sysbin 548.0 KB, 137/256 blocks, margin 26 blocks.
+- T-Embed: `t-embed-default` plus wifi_daemon, networking (`restart: no`), ifconfig, iw, ping and the seven bins. sysbin 544.0 KB, 136/256 blocks, margin 26 blocks.
+- No app came from `/sd` in any step.
+
+The boots in these runs are `reboot`s from the shell, not power cycles: neither board can be power-cycled headless.
+
+| Script | Board | Pass |
+| --- | --- | --- |
+| `smoke.yaml` (LEG-37) | CardPuter | 3/3, 8/8 steps, clean klog before and after each reboot |
+| `smoke.yaml` (LEG-37) | T-Embed | 3/3, same |
+| AC30 `net_svc_ac30_server` | T-Embed | 3/3 (9/9), one boot each; the second `web_hello` prints `EADDRINUSE` |
+| AC30 `net_svc_ac30_client` | CardPuter | 3/3 (6/6), `DuneOS web OK` from the T-Embed's wlan0 |
+| AC31 `net_svc_ac31_ap` | CardPuter | 3/3 (14/14) |
+| AC31 `net_svc_ac31_peer` | T-Embed | 2/3 with the fixed script (run 1 used the old `ping -c`) |
+| AC31 `net_svc_ac31_after` | CardPuter | 2/2 with the fixed script (19/19); run 1 13/14 with the old script |
+| AC32 `net_svc_ac32_tembed` | T-Embed | 0/3 (43-44/45) |
+| AC32 `net_svc_ac32_peer` | CardPuter | 0/3 (run 3, fixed script: 11/13) |
+| AC33 `net_svc_ac33_order` | CardPuter | 2/2 (19/19) |
+| AC34 `net_svc_ac34_killloop` | CardPuter | 1/1 (96/96), but the `free` criterion fails, see below |
+
+No run had a canary, watchpoint, task-watchdog, panic or `previous reset:` line in `klog`, and no board rebooted on its own.
+
+**AC31 `free` on the CardPuter** (internal free / largest block; the three runs agree within 40 B):
+- idle: 174772 / 116736;
+- hostapd and web_hello running: 126368 / 67584;
+- AP up with one station after one page: 124960 / 67584.
+
+**AC31 scans from the T-Embed** (runs 2 and 3): the SSID is absent from a scan run during `disable`, back after `enable`, and absent after `stop hostapd`. `all_sta` lists the station's MAC and `ip=192.168.4.2`. The station got .2 each time.
+
+**AC34 `free` on the CardPuter**: 174772 / 116736 before the loop, 161992 / 73728 after it. That is 12780 B lower, so the 1 KiB criterion fails.
+- The loss is all in the `services` row of `free` (10668 → 23448), while `ps` shows only usb_shell and kb_iomatrix.
+- Five more start/kill cycles afterwards left free at exactly 161992 / 73728, so nothing is lost per cycle.
+- It is a one-time residue of the first WiFi start that `driver deinit` does not return. Each `driver init` starts again from 164684.
+- Product side. Either the residue is freed, or the criterion is restated as "after the first cycle".
+
+**Failures and causes**
+- Script, fixed in `4e5b86ef`:
+  - `net_svc_ac31_peer`: DuneOS `ping` takes `ping <host> [count]`. `-c` was resolved as a host name, and ping exited 0 anyway.
+  - `net_svc_ac31_after`: `hostapd_cli status` exits 1 while the refused reload's error is published, which `hostapd-cli.md` documents. Also, `enable` after the refused reload re-read the file that still held `driver=`, so the re-enable was never tested. The script now rewrites the file first.
+  - `net_svc_ac32_peer`: `iw reconnect` only turns auto-connect back on, and the CardPuter stayed on the test AP (`ifconfig` showed 192.168.5.2 afterwards). The script now runs `iw disconnect` first. With that change, run 3 got `DuneOS web OK` from the T-Embed's wlan0.
+- Product, AC32 point 3: `run -b web_hello -p ap0:8080` prints `run: web_hello already running` and exits 1 in all three runs. The shell refuses a second background instance with the same manifest name (`shell_cmds.c` `run_background`, outside this spec's files). AC32 therefore cannot start two web_hello from the shell, so the `:8080` fetch over ap0 fails every time. This needs a decision: lift the rule for `run -b`, or use a second binary or a different AC.
+- Product, AC32 point 5:
+  - `wget` writes its errors to `STDERR_FILENO`, and nothing reaches the shell console: neither `connection refused` nor its own usage line (`wget` with no argument exits 2 and prints nothing). The exit code is right, but "naming the refused connection" fails.
+  - Every other bin, ifup included, writes to stdout.
+- Spec wording, AC32 point 2: `ifup -n -a` prints nothing, because the file has only `allow-hotplug` stanzas and `-a` covers `auto` only. That is the documented behaviour (`interfaces.md`). `ifup -n -i <file> ap0` prints the plan (`set up`, `stop dhcp server`, `set address`, `set netmask`). The script asserts only the exit code, so nothing failed. AC32 should name an interface or add an `auto` line.
+- Unresolved, not attributed to the product under test: four commands gave no exit status within their timeout although their effect happened:
+  - `iw join --temp duneos-ap-test` three times (AC31 run 3, AC32 runs 1 and 3). Each time the station associated and got its address, and the next steps used it.
+  - `echo dhcp-range=… >> dnsmasq.conf` twice (AC32 runs 1 and 3). `dnsmasq --test` and `/tmp/state/dnsmasq` show the line was written.
+  - `echo` is a shell builtin and `iw join --temp` only posts one message. The sentinel or the prompt is lost on the console, which points at the shell or the CDC console rather than iw or dnsmasq.
+- AC32, observed: the 30 s after `ifdown wlan0` held no reconnect line. `ifup wlan0` + `iw reconnect` restored 10.30.x within 20 s. `ifconfig` listed wlan0 and ap0 with 192.168.5.1, and `networking` had exited. The default route is not shown by `ifconfig`, so it was not checked. Station drops during scans: the CardPuter's link to the T-Embed AP did not drop, but no scan ran while it was joined, so this is not proven.
+- AC33 extra (not in the script): with hostapd started first, then `ifup ap0`, then dnsmasq, a T-Embed `iw join --temp` got 192.168.5.2. Passed.
+- Seen in passing, pre-existing on main: `free`'s "consumed by" `snprintf` is longer than its buffer, so `put(b, n)` writes bytes past the text. Every `free` shows junk after `services … (ap`.
