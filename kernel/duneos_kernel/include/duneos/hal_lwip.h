@@ -15,8 +15,8 @@ extern "C" {
 
 /*
  * Start lwIP's TCP/IP thread and return once it runs. 0 on success, -ENOMEM
- * or -ETIMEDOUT otherwise (ADR 001). Call it once: a second call would start a
- * second thread.
+ * or -ETIMEDOUT otherwise (ADR 001). Returns 0 without starting anything when a
+ * TCP/IP thread already runs, whoever started it.
  */
 int hal_lwip_start(void);
 

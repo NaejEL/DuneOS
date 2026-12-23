@@ -230,7 +230,9 @@ Specified, in order:
 - [ ] **TCP stall under load** — the probe's TCP receive into the CardPuter stalls at 4 kBps with 136192 B moved (NET-RAM-01 AC18); it looks like TCP, not RAM; investigate with `/tmp/state/lwipstats` from a probe build (NET-RAM-02 AC19).
 - [ ] **Hosted radio teardown** — `hal_wifi_deinit` answers `EOPNOTSUPP` on a companion radio, which stays up; releasing it needs the hosted transport to stop.
 - [ ] **NET-SVC-01** — declarative network config under `/etc` overridable in `/data`, a station daemon and a hostapd-like AP daemon, the `ap` command and the Settings panel; STA, AP, STA+AP are configuration ([spec](../../specs/SPEC-net-svc-01-network-mode-and-web-services.md)).
-- [ ] **NET-CORE-02** — Ethernet on the same layer, one TCP/IP start; needs the kincony-A16 on the bench ([spec](../../specs/SPEC-net-core-02-ethernet-on-netdev.md)).
+- [~] **NET-CORE-02a** — one TCP/IP start for every link, `CONFIG_DUNEOS_NET` (the network layer and sockets on any link), the `eth0` link unit on the host, `SIOCETHTOOL`, `ifconfig` on the Linux faces, `/dev/eth0` deprecated (**ABI 17**, [ADR 079](../../docs/adr/079-network-interfaces-netdev-layer.md) addendum of 2026-12-22, [spec](../../specs/SPEC-net-core-02a-one-stack-start-and-eth0-semantics.md)); board runs open (§6 "Pending board runs").
+- [ ] **NET-CORE-02b** — `hal_eth` on the registry through 02a's seam, `eth_netif.c` linked into the kincony image, the `ifconfig` fallback removed; needs the kincony-A16 on the bench ([spec](../../specs/SPEC-net-core-02-ethernet-on-netdev.md)).
+- [ ] **ETH-DEV-REMOVAL** — `/dev/eth0`, `ETH_GET_*` and `duneos_eth_get_info` go in the first release after NET-CORE-02b, with an ABI bump.
 
 To specify, roughly in this order:
 

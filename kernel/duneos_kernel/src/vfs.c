@@ -325,6 +325,63 @@ static bool host_owns_medium_now(void)
  * the shortcut is armed only for a read whose err is zero. */
 static volatile osal_task_t s_after_read_ok;
 
+/* What `sd info` says about the card's health. On a `console: uart` board
+ * ESP-IDF's own error lines go to UART0, not to klog, so the first failing write
+ * of a mount is also named here, with the status the card answered. */
+static uint8_t s_csd_wp;
+static uint32_t s_last_write_arg;
+static bool    s_write_err;
+static bool    s_write_err_logged;
+#if DUNEOS_SD_SDMMC == 0
+static sdctl_wstat_t s_wstat;
+#endif
+
+static __attribute__((noinline)) void sd_log_write_failure(const sdmmc_command_t *cmd,
+                                                           esp_err_t err, uint16_t r2)
+{
+    s_write_err = true;
+    if (s_write_err_logged) return;
+    s_write_err_logged = true;
+    char names[96];
+    bool write = cmd->opcode == MMC_WRITE_BLOCK_SINGLE ||
+                 cmd->opcode == MMC_WRITE_BLOCK_MULTIPLE;
+    klog_w(TAG, "SD write failed: cmd %u err 0x%x, card status 0x%04x (%s), write arg 0x%x",
+           (unsigned)cmd->opcode, (unsigned)err, (unsigned)r2,
+           r2 ? sdctl_r2_text(r2, names, sizeof names) : "none",
+           (unsigned)(write ? cmd->arg : s_last_write_arg));
+}
+
+/* In SPI mode the card's R2 status after a write is the only place a refused
+ * write shows when the data-response token was accepted. ESP-IDF judges the write
+ * by the second CMD13 it sends; a status that was only on the first is carried into
+ * the second here, so the write fails with ESP_ERR_INVALID_RESPONSE and FatFS
+ * returns FR_DISK_ERR (-EIO) instead of acknowledging a lost write. SDMMC hosts
+ * answer CMD13 with the native R1 status, a different layout that ESP-IDF
+ * waits on itself, so only the write command's own error counts there. */
+static __attribute__((noinline)) void sd_note_transaction(sdmmc_command_t *cmd, esp_err_t err)
+{
+    if (cmd->opcode == MMC_SEND_CSD) {
+        s_csd_wp = err != ESP_OK ? 0
+                   : (cmd->data && cmd->datalen == 16)
+                         ? sdctl_csd_wp_flags((const uint8_t *)cmd->data)
+                         : sdctl_csd_wp_flags_native(cmd->response[0]);
+        return;
+    }
+    bool write = cmd->opcode == MMC_WRITE_BLOCK_SINGLE ||
+                 cmd->opcode == MMC_WRITE_BLOCK_MULTIPLE;
+    if (write) s_last_write_arg = cmd->arg;
+#if DUNEOS_SD_SDMMC == 0
+    if (cmd->opcode == MMC_SEND_STATUS && err == ESP_OK) {
+        uint16_t bad = sdctl_wstat_status(&s_wstat, &cmd->response[0]);
+        if (bad) sd_log_write_failure(cmd, err, bad);
+        return;
+    }
+    if (write && err == ESP_OK) sdctl_wstat_wrote(&s_wstat);
+    else sdctl_wstat_other(&s_wstat);
+#endif
+    if (write && err != ESP_OK) sd_log_write_failure(cmd, err, 0);
+}
+
 /* Installed as the host's do_transaction, which the card copies at init: every
  * SD command of FatFS, an app's open/read/write and the USB MSC sector callbacks
  * (all go through card->host) is one bounded section, never a whole action.
@@ -362,6 +419,7 @@ static esp_err_t sd_transaction_guarded(int slot, sdmmc_command_t *cmd)
     esp_err_t err = sdspi_host_do_transaction(slot, cmd);
 #endif
     duneos_liveness_guard_leave(live);
+    sd_note_transaction(cmd, err);
     s_after_read_ok = err == ESP_OK && (cmd->opcode == MMC_READ_BLOCK_SINGLE ||
                                         cmd->opcode == MMC_READ_BLOCK_MULTIPLE)
                           ? osal_task_current() : NULL;
@@ -622,6 +680,8 @@ static void sd_adopt_card(sdmmc_card_t *card)
     s_card       = card;
     s_sd_mounted = true;
     s_sd_state   = SDCTL_STATE_MOUNTED;
+    s_write_err        = false;
+    s_write_err_logged = false;
     register_mount(SD_MOUNT_POINT);
 #if DUNEOS_SD_SDMMC
     klog_i(TAG, "SD mounted at %s — %s %.1f GB, %d-bit, %d kHz",
@@ -769,6 +829,7 @@ static void sd_forget_card(void)
     s_card       = NULL;
     s_sd_mounted = false;
     s_sd_state   = SDCTL_STATE_EJECTED;
+    s_csd_wp     = 0;
     unregister_mount(SD_MOUNT_POINT);
 }
 
@@ -967,6 +1028,7 @@ void duneos_vfs_sd_info(struct sdctl_info *out)
     if (s_sd_mounted && s_card) {
         out->card_bytes = (uint64_t)s_card->csd.capacity * s_card->csd.sector_size;
         memcpy(out->card_name, s_card->cid.name, SDCTL_NAME_MAX - 1);
+        out->health = s_csd_wp | (s_write_err ? SDCTL_HEALTH_WRITE_ERR : 0);
         if (!host) {
             sd_fill_fs(out);
             sd_fill_label(out);
@@ -974,6 +1036,7 @@ void duneos_vfs_sd_info(struct sdctl_info *out)
     } else if (s_sd_state == SDCTL_STATE_UNMOUNTABLE) {
         out->card_bytes = s_unmountable_bytes;
         memcpy(out->card_name, s_unmountable_name, SDCTL_NAME_MAX - 1);
+        out->health = s_csd_wp;
     }
     osal_mutex_unlock(s_sd_mgmt);
 }
@@ -1198,6 +1261,7 @@ int duneos_vfs_deinit(void)
         s_card       = NULL;
         s_sd_mounted = false;
         s_sd_state   = SDCTL_STATE_EJECTED;
+        s_csd_wp     = 0;
     }
 #endif
 

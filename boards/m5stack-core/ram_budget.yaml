@@ -112,11 +112,17 @@ reclaim:
     reason: "NET-RAM-04 Q6 and the owner decision of cycle 1: uart_shell 20480 B -> 11264 B on the M5 Core (and kincony-A16, the other board that runs it, same code and compiler; no other board runs uart_shell). Measured peak 8688 B, headless on the M5 (`dbt shell script` after `reboot`, `ps` high-water mark): source once (6976 B), source then a function then $(...) (7760 B), three nested functions (8448 B), two nested $(...) under a function and a function under $(...) (no higher), and the 8688 B of a script whose inner command is not found (the error path is the deepest); peak + 2048 B = 10736 B, rounded up to 1024 B = 11264 B, which closes the 3083 B shortfall of `dbt system size` in the WiFi-up scenario. wifi_daemon: peak 6784 B reached at start and unchanged through a scan, a join that finds no peer, a disconnect, ifconfig wlan0 down and up and a stop; its association path was not run (the open peer network was not up on the bench), so its 8192 B stays as it was, 3280 B above the peak"
     hook: "AC15/AC18 `ps` peaks over smoke.yaml, net_ram_*.yaml and bala-remote*.yaml: uart_shell stack_used under 10752 B (new size minus 512 B) and wifi_daemon through an associated join and leave"
   iram_to_flash:
-    bytes: 11453
-    bytes_source: map
-    cost: "RAM-02: no IRAM ISR may call the heap and nothing reached with the flash cache disabled may sit in flash; ESP_WIFI_IRAM_OPT and ESP_WIFI_RX_IRAM_OPT are already off (sdkconfig.defaults:98-99), so what is left in IRAM is the blob's own code"
+    bytes: 5496
+    bytes_source: measured
+    cost: "RAM-02: no IRAM ISR may call the heap and nothing reached with the flash cache disabled may sit in flash; the ISR-side code moved (ring buffer ISR functions, I2C master ISR handler, libc lock API; sdkconfig.defaults) was audited against every ESP_INTR_FLAG_IRAM handler and IRAM_ATTR function (ADR 008, RAM-04 addendum, pinned by test_ram04_iram.py), so a flash write cannot reach it"
+    decision: adopted
+    reason: "RAM-04: _iram_end falls from 0x4008f11c to 0x4008dba4 (5496 B, static build of m5stack-core), which grows the IRAM-only exec pool, not the heap. The WiFi blob's own 11453 B of IRAM (map) is not part of this and stays rejected: no Kconfig knob moves it and an ISR of the blob moved to flash would crash during a flash write (LittleFS, NVS)"
+  dcache:
+    bytes: 0
+    bytes_source: computed
+    cost: "none: nothing changes"
     decision: rejected
-    reason: "the 11453 B IRAM of the wifi blob (map) is code no Kconfig knob moves, and an ISR moved to flash crashes during a flash write (LittleFS, NVS)"
+    reason: "the plain ESP32 has no CONFIG_ESP32S3_DATA_CACHE_* option; dcache_kb is an ESP32-S3 key that bspgen refuses on this target"
   rtc_memory:
     bytes: 16384
     bytes_source: computed

@@ -497,7 +497,7 @@ LEVERS = (
     "bt_controller_mem", "app_arena", "captured_pool", "exec_pool", "task_stacks", "iram_to_flash",
     "rtc_memory", "lazy_daemons", "wifi_preflight_watermark", "kconfig_choices",
     "netmem_ledger_shipped", "daemon_tmp_files", "exec_pool_iram_only", "exec_staging",
-    "bala_heap_size", "remote_network_mode",
+    "bala_heap_size", "remote_network_mode", "dcache",
 )
 DECISIONS = ("adopted", "rejected")
 LEVER_PENDING = "pending_board_run"

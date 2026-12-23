@@ -29,6 +29,7 @@
 
 #include "lwip/api.h"
 #include "lwip/priv/sockets_priv.h"
+#include "lwip/lwip_sim.h"
 #include "duneos/abi.h"
 #include "duneos/klog.h"
 #include "duneos/net.h"
@@ -1273,6 +1274,10 @@ static void netdev_fixture(void)
     static bool done;
     if (!done) {
         done = true;
+        static struct netif loopif = {
+            .ip_addr = { 0x0100007f }, .netmask = { 0x000000ff }, .mtu = 65535, .name = { 'l', 'o' },
+        };
+        lwip_sim.loopif = &loopif;
         CHECK_INT(netdev_stack_start(), 0);
         netdev_desc_t w = { .name = "wlan0", .type = NETDEV_WIFI_STA, .mtu = 1500, .metric = 600,
                             .method = NETDEV_ADDR_NONE, .tx = nd_tx, .mac = { 2, 0, 0, 0, 0, 1 } };
@@ -1550,6 +1555,64 @@ static void test_route_ioctls(void)
     CHECK_INT(duneos_vfs_close(&g_v, fd), 0);
 }
 
+/* NET-CORE-02a: SIOCETHTOOL / ETHTOOL_GLINK reads the registry's carrier on any interface. */
+static int ethtool(int fd, const char *name, struct duneos_ethtool_value *ev, void *data_override, bool override)
+{
+    struct duneos_ifreq r = named(name);
+    r.u.data = override ? data_override : ev;
+    return sioc(fd, DUNEOS_SIOCETHTOOL, &r);
+}
+
+static void test_ethtool_glink_answers_from_the_carrier(void)
+{
+    reset();
+    netdev_fixture();
+    int fd = mksock();
+    struct duneos_ethtool_value ev = { .cmd = DUNEOS_ETHTOOL_GLINK, .data = 77 };
+
+    CHECK_INT(ethtool(fd, "eth0", &ev, NULL, false), 0);
+    CHECK_INT(ev.data, 0);
+    CHECK_INT(netdev_set_carrier(H_eth, true), 0);
+    ev.data = 77;
+    CHECK_INT(ethtool(fd, "eth0", &ev, NULL, false), 0);
+    CHECK_INT(ev.data, 1);
+    CHECK_INT(ev.cmd, DUNEOS_ETHTOOL_GLINK);
+
+    ev.data = 77;
+    CHECK_INT(ethtool(fd, "wlan0", &ev, NULL, false), 0);
+    CHECK_INT(ev.data, 0);
+    CHECK_INT(netdev_set_carrier(H_wlan, true), 0);
+    CHECK_INT(ethtool(fd, "wlan0", &ev, NULL, false), 0);
+    CHECK_INT(ev.data, 1);
+
+    ev.data = 0;
+    CHECK_INT(ethtool(fd, "lo", &ev, NULL, false), 0);
+    CHECK_INT(ev.data, 1);
+
+    CHECK_INT(ethtool(fd, "nope0", &ev, NULL, false), -ENODEV);
+
+    struct duneos_ethtool_value other = { .cmd = 0x1 };
+    CHECK_INT(ethtool(fd, "eth0", &other, NULL, false), -EOPNOTSUPP);
+
+    CHECK_INT(ethtool(fd, "eth0", NULL, NULL, true), -EFAULT);
+    CHECK_INT(ethtool(fd, "eth0", NULL, (void *)(uintptr_t)0x10, true), -EFAULT);
+
+    g_perms = DUNEOS_PERM_NET;
+    ev.data = 77;
+    CHECK_INT(ethtool(fd, "eth0", &ev, NULL, false), 0);
+    CHECK_INT(ev.data, 1);
+    g_perms = 0;
+    CHECK_INT(ethtool(fd, "eth0", &ev, NULL, false), -EPERM);
+    g_perms = ~0u;
+
+    netdev_set_carrier(H_wlan, false);
+    struct duneos_ifreq hw = named("eth0");
+    CHECK_INT(sioc(fd, DUNEOS_SIOCGIFHWADDR, &hw), 0);
+    CHECK_INT(hw.u.hw.family, DUNEOS_ARPHRD_ETHER);
+    CHECK_INT(hw.u.hw.data[5], 3);
+    CHECK_INT(duneos_vfs_close(&g_v, fd), 0);
+}
+
 /* AC12: a list the app never freed is released by the reap, counted like getaddrinfo's. */
 static void test_getifaddrs_lists_are_reclaimed_at_reap(void)
 {
@@ -1606,6 +1669,7 @@ int main(void)
     test_interface_ioctls_through_a_socket_fd();
     test_net_admin_is_judged_at_call_time();
     test_route_ioctls();
+    test_ethtool_glink_answers_from_the_carrier();
     test_getifaddrs_lists_are_reclaimed_at_reap();
     return t_report("test_vfs_socket");
 }

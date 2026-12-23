@@ -270,6 +270,20 @@ config DUNEOS_DRV_ETH
         Apps access the network via BSD socket exports (esp_netif + lwIP IDF).
         Phase 27 migrates to vendored lwIP + duneos_netif_*.
 
+        Deprecated: /dev/eth0, ETH_GET_MAC, ETH_GET_LINK_STATUS and the
+        duneos_eth_get_info export have no Linux equivalent (ADR 083 section 4).
+        The supported faces are SIOCGIFHWADDR, IFF_RUNNING and
+        SIOCETHTOOL/ETHTOOL_GLINK. They stay for apps built against
+        <duneos/eth_ioctl.h> and for a board whose eth0 is not in the interface
+        registry yet, and go in the first release after it is.
+
+config DUNEOS_NET
+    bool
+    default y if DUNEOS_DRV_WIFI || DUNEOS_DRV_ETH
+    help
+        A network link is built: the interface registry, the socket layer and
+        the socket exports. Set by either link driver; never selected by hand.
+
 config DUNEOS_DRV_WIFI
     bool "WiFi STA helper functions (duneos_wifi_* ABI symbols)"
     default n

@@ -45,14 +45,15 @@ static char g_log[1024];
 static int  g_unlink_rc, g_trunc_rc;
 
 static void log_add(const char *s) { strcat(g_log, s); strcat(g_log, ";"); }
-static void f_close(void *c, int fd) { (void)c; char b[24]; sprintf(b, "close%d", fd); log_add(b); }
+static int  g_close_rc;
+static int  f_close(void *c, int fd) { (void)c; char b[24]; sprintf(b, "close%d", fd); log_add(b); return g_close_rc; }
 static int  f_unlink(void *c, const char *p) { (void)c; char b[96]; snprintf(b, sizeof b, "unlink:%s", p); log_add(b); return g_unlink_rc; }
 static int  f_trunc(void *c, int fd, size_t n) { (void)c; char b[48]; sprintf(b, "trunc%d:%zu", fd, n); log_add(b); return g_trunc_rc; }
 static void f_say(void *c, const char *l) { (void)c; char b[160]; snprintf(b, sizeof b, "say:%s", l); log_add(b); }
 
 static const redir_ops_t FAKE = { NULL, f_close, f_unlink, f_trunc, f_say };
 
-static void reset(void) { g_log[0] = 0; g_unlink_rc = 0; g_trunc_rc = 0; }
+static void reset(void) { g_log[0] = 0; g_unlink_rc = 0; g_trunc_rc = 0; g_close_rc = 0; }
 
 static void test_failed_scratch_stage_cleans_up_once(void)
 {
@@ -102,6 +103,21 @@ static void test_removal_failure_stays_silent(void)
     CHECK(strstr(g_log, "close7;unlink:/tmp/big;") != NULL);
 }
 
+static void test_failed_close_is_reported_with_the_path(void)
+{
+    reset();
+    g_close_rc = -5;
+    CHECK_INT(redir_close_checked(&FAKE, 9, "/sd/duneos-test/w.txt"), -5);
+    CHECK_STR(g_log, "close9;say:shell: /sd/duneos-test/w.txt: write failed on close (error 5);");
+}
+
+static void test_successful_close_stays_silent(void)
+{
+    reset();
+    CHECK_INT(redir_close_checked(&FAKE, 9, "/sd/x"), 0);
+    CHECK_STR(g_log, "close9;");
+}
+
 int main(void)
 {
     test_pipeline_aborts_on_failed_write();
@@ -115,5 +131,7 @@ int main(void)
     test_failed_restore_says_so();
     test_failed_target_outside_tmp_is_only_closed();
     test_removal_failure_stays_silent();
+    test_failed_close_is_reported_with_the_path();
+    test_successful_close_stays_silent();
     return t_report("test_shell_redir_policy");
 }

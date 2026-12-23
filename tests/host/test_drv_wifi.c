@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include <pthread.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include "duneos/hal_lwip.h"
@@ -24,6 +25,8 @@
 #include "duneos/netdev.h"
 #include "duneos/netmem.h"
 #include "duneos/wifi.h"
+#include "eth_netif.h"
+#include "hal_eth_fake.h"
 #include "duneos/supervisor_policy.h"
 #include "lwip/lwip_sim.h"
 #include "tassert.h"
@@ -918,9 +921,40 @@ static void test_a_teardown_waits_for_a_survey_longer_than_the_old_drain_bound(v
     g.survey_n = 0;
 }
 
+/* NET-CORE-02a: the WiFi driver and the Ethernet attach are the two real callers of the one stack
+ * start; whichever comes second finds the TCP/IP thread already running. */
+static void test_ethernet_attach_after_wifi_starts_no_second_stack(void)
+{
+    hal_eth_fake_reset();
+    const int before = g.lwip_starts;
+    CHECK_INT(eth_netif_attach(), 0);
+    CHECK_INT(g.lwip_starts, before);
+    CHECK_INT(netdev_find("eth0") >= 0, 1);
+}
+
+static void test_wifi_init_after_ethernet_attach_starts_one_stack(void)
+{
+    pid_t p = fork();
+    if (p == 0) {
+        hal_eth_fake_reset();
+        set_mem(MIN_FREE_INTERNAL, MIN_LARGEST_BLOCK);
+        g.init_rc = 0;
+        CHECK_INT(eth_netif_attach(), 0);
+        CHECK_INT(g.lwip_starts, 1);
+        CHECK_INT(duneos_wifi_init(), 0);
+        CHECK_INT(g.lwip_starts, 1);
+        _exit(t_fail != 0);
+    }
+    int st = 0;
+    waitpid(p, &st, 0);
+    CHECK(WIFEXITED(st));
+    CHECK_INT(WEXITSTATUS(st), 0);
+}
+
 int main(void)
 {
     lwip_sim.on_add = on_netif_add;
+    test_wifi_init_after_ethernet_attach_starts_one_stack();
     test_preflight();
     test_init_order_and_idempotence();
     test_connect();
@@ -943,5 +977,6 @@ int main(void)
     test_a_failed_ap_start_releases_a_driver_it_brought_up();
     test_a_station_disconnect_during_the_teardown_calls_no_hal_function();
     test_a_teardown_waits_for_a_survey_longer_than_the_old_drain_bound();
+    test_ethernet_attach_after_wifi_starts_no_second_stack();
     return t_report("test_drv_wifi");
 }

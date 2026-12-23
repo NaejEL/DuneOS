@@ -3,7 +3,7 @@
 The loader refuses an image with an undefined symbol it cannot resolve; this
 catches the same image at build time. The exported names are parsed from the
 `SYM(...)` rows of symbols.c, so the list follows the table. Rows under
-`#ifdef CONFIG_DUNEOS_DRV_WIFI` / `CONFIG_DUNEOS_DRV_USB_CDC` count only when
+`#ifdef CONFIG_DUNEOS_DRV_WIFI` / `CONFIG_DUNEOS_NET` / `CONFIG_DUNEOS_DRV_USB_CDC` count only when
 the board enables that driver (`board_configs`), and rows under
 `#if defined(__riscv) && !defined(__riscv_atomic)` (the __atomic_* libcalls)
 only on a RISC-V cpu whose -march has no A extension. Any other conditional is
@@ -39,7 +39,7 @@ class ElfFormatError(ValueError):
     pass
 
 
-_GUARDED = ("CONFIG_DUNEOS_DRV_WIFI", "CONFIG_DUNEOS_DRV_USB_CDC")
+_GUARDED = ("CONFIG_DUNEOS_DRV_WIFI", "CONFIG_DUNEOS_NET", "CONFIG_DUNEOS_DRV_USB_CDC")
 # The cpu-level guard of symbols.c's __atomic_* rows, and the token board_configs
 # adds for a cpu whose RISCV_MARCH lacks the A extension.
 _NO_A_GUARD = "#if defined(__riscv) && !defined(__riscv_atomic)"
@@ -57,6 +57,12 @@ def board_configs(board: dict) -> set:
         out.add(RISCV_NO_ATOMIC)
     if board_facts.has_wifi(board):
         out.add("CONFIG_DUNEOS_DRV_WIFI")
+    # CONFIG_DUNEOS_NET is Kconfig's "a link is built": WiFi, or a wired port bspgen
+    # builds CONFIG_DUNEOS_DRV_ETH for (an `interface: rmii` entry of `network:`).
+    if board_facts.has_wifi(board) or any(
+            str((net or {}).get("interface", "")).lower() == "rmii"
+            for net in board.get("network") or []):
+        out.add("CONFIG_DUNEOS_NET")
     usb = board.get("usb") or {}
     if (str(usb.get("mode", "")).lower() in ("otg", "device")
             and (usb.get("cdc") or {}).get("enabled")):

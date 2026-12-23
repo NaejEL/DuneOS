@@ -805,36 +805,36 @@ in one call. Its status is in the table below.
 | `readdir_r` | POSIX_FILE_SYSTEM_R | PSE52 | `dirent.h` | absent | - |  |  | undefined: readdir_r | untested | untested |
 | `fdatasync` | POSIX_SYNCHRONIZED_IO | PSE52 | `unistd.h` | absent | - |  |  | undefined: fdatasync | untested | untested |
 | `fsync` | POSIX_SYNCHRONIZED_IO | PSE52 | `unistd.h` | absent | - |  |  | undefined: fsync | untested | untested |
-| `accept` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
-| `bind` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
-| `connect` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
-| `freeaddrinfo` | BSD_SOCKETS | EXT-SOCKETS | `netdb.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `accept` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_NET | only on a board with CONFIG_DUNEOS_NET | pass | pass |
+| `bind` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_NET | only on a board with CONFIG_DUNEOS_NET | pass | pass |
+| `connect` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_NET | only on a board with CONFIG_DUNEOS_NET | pass | pass |
+| `freeaddrinfo` | BSD_SOCKETS | EXT-SOCKETS | `netdb.h` | partial | kernel | NET | CONFIG_DUNEOS_NET | only on a board with CONFIG_DUNEOS_NET | pass | pass |
 | `freeifaddrs` | BSD_SOCKETS | EXT-SOCKETS | `ifaddrs.h` | provided | kernel | NET |  |  | untested (stale) | untested (stale) |
 | `gai_strerror` | BSD_SOCKETS | EXT-SOCKETS | `netdb.h` | provided | libdune |  |  |  | pass | pass |
-| `getaddrinfo` | BSD_SOCKETS | EXT-SOCKETS | `netdb.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `getaddrinfo` | BSD_SOCKETS | EXT-SOCKETS | `netdb.h` | partial | kernel | NET | CONFIG_DUNEOS_NET | only on a board with CONFIG_DUNEOS_NET | pass | pass |
 | `getifaddrs` | BSD_SOCKETS | EXT-SOCKETS | `ifaddrs.h` | provided | kernel | NET |  |  | untested (stale) | untested (stale) |
-| `getpeername` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
-| `getsockname` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
-| `getsockopt` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `getpeername` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_NET | only on a board with CONFIG_DUNEOS_NET | pass | pass |
+| `getsockname` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_NET | only on a board with CONFIG_DUNEOS_NET | pass | pass |
+| `getsockopt` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_NET | only on a board with CONFIG_DUNEOS_NET | pass | pass |
 | `htonl` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | header |  |  |  | pass | pass |
 | `htons` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | header |  |  |  | pass | pass |
 | `if_indextoname` | BSD_SOCKETS | EXT-SOCKETS | `net/if.h` | provided | kernel | NET |  |  | untested (stale) | untested (stale) |
 | `if_nametoindex` | BSD_SOCKETS | EXT-SOCKETS | `net/if.h` | provided | kernel | NET |  |  | untested (stale) | untested (stale) |
-| `inet_addr` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `inet_addr` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_NET | only on a board with CONFIG_DUNEOS_NET | pass | pass |
 | `inet_ntoa` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | libdune |  |  |  | pass | pass |
-| `inet_ntop` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
-| `inet_pton` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
-| `listen` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `inet_ntop` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_NET | only on a board with CONFIG_DUNEOS_NET | pass | pass |
+| `inet_pton` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | partial | kernel | NET | CONFIG_DUNEOS_NET | only on a board with CONFIG_DUNEOS_NET | pass | pass |
+| `listen` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_NET | only on a board with CONFIG_DUNEOS_NET | pass | pass |
 | `ntohl` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | header |  |  |  | pass | pass |
 | `ntohs` | BSD_SOCKETS | EXT-SOCKETS | `arpa/inet.h` | provided | header |  |  |  | pass | pass |
-| `recv` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
-| `recvfrom` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
-| `recvmsg` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
-| `send` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
-| `sendmsg` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
-| `sendto` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
-| `setsockopt` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
-| `shutdown` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_DRV_WIFI | only on a board with CONFIG_DUNEOS_DRV_WIFI | pass | pass |
+| `recv` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_NET | only on a board with CONFIG_DUNEOS_NET | pass | pass |
+| `recvfrom` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_NET | only on a board with CONFIG_DUNEOS_NET | pass | pass |
+| `recvmsg` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_NET | only on a board with CONFIG_DUNEOS_NET | pass | pass |
+| `send` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_NET | only on a board with CONFIG_DUNEOS_NET | pass | pass |
+| `sendmsg` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_NET | only on a board with CONFIG_DUNEOS_NET | pass | pass |
+| `sendto` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_NET | only on a board with CONFIG_DUNEOS_NET | pass | pass |
+| `setsockopt` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_NET | only on a board with CONFIG_DUNEOS_NET | pass | pass |
+| `shutdown` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | partial | kernel | NET | CONFIG_DUNEOS_NET | only on a board with CONFIG_DUNEOS_NET | pass | pass |
 | `socket` | BSD_SOCKETS | EXT-SOCKETS | `sys/socket.h` | provided | kernel | NET |  |  | pass | pass |
 | `getpid` | POSIX_SPAWN | EXT-SPAWN | `unistd.h` | provided | kernel |  |  |  | unsupported | unsupported |
 | `getppid` | POSIX_SPAWN | EXT-SPAWN | `unistd.h` | provided | kernel |  |  |  | pass | pass |
