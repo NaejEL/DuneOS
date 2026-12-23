@@ -2293,7 +2293,7 @@
 {"lang": "python", "lines": 102, "path": "tools/dbt/tests/test_pref_writers_need_fs_write.py", "sha256": "0d53965e729414e7b7aba4643acd4b92391751428f969a26aeda552a4f35926d", "size": 3934}
 {"lang": "python", "lines": 119, "path": "tools/dbt/tests/test_process_tools.py", "sha256": "6e82b6a79339ee3aa89fe83ec69d10f77da9be9ee39d9456ba29a07364538dda", "size": 4443}
 {"lang": "python", "lines": 617, "path": "tools/dbt/tests/test_profile_groups.py", "sha256": "da173b748c2dbc5ba5d81deefc04fdd31b1b9fedc8f17d2521abb1311e54d53a", "size": 25987}
-{"lang": "python", "lines": 305, "path": "tools/dbt/tests/test_profile_groups_02.py", "sha256": "e7fe6a13e9cb7a35e808153a2be07d64cc60fe42473982a6587fc3c5855137d0", "size": 12903}
+{"lang": "python", "lines": 307, "path": "tools/dbt/tests/test_profile_groups_02.py", "sha256": "a56c0d8034b85f701c58b7ba56887c53695d4c470da763f12949211ab2bed224", "size": 13055}
 {"lang": "python", "lines": 65, "path": "tools/dbt/tests/test_profile_service_cmds.py", "sha256": "a2f034d49ce72c1cad06f338c0edac89c34252b218ac13f32428b1b257bd7cb0", "size": 2487}
 {"lang": "python", "lines": 156, "path": "tools/dbt/tests/test_psram_exec_kconfig.py", "sha256": "69f9067a684b23546a2695eeabee9e35f76fdf102b72d5f42f47625fa0b3059c", "size": 5559}
 {"lang": "python", "lines": 248, "path": "tools/dbt/tests/test_pure_logic.py", "sha256": "106fbcdf03362eaa5669d6f853a6299d9a8b978b9fe1408c715034fe486dff80", "size": 8344}

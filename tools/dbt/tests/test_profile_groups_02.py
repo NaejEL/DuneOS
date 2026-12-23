@@ -296,10 +296,12 @@ def test_report_hides_the_flash_copy_wins_line_for_a_group_in_both_lists(tmp_pat
 def test_the_per_kind_sh_board_scripts_parse_and_expect_the_right_answer(tmp_path):
     from dbt import shell
 
-    for name, status_any, needle in (("psram", False, "^viash$"), ("plain", True, "not found")):
+    # The plain script looks at flash: a card may hold an old sh.dap, which the shell would run.
+    for name, command, status, needle in (("psram", "sh -c", 0, "^viash$"),
+                                          ("plain", "ls /bin/sh.dap", 1, "No such file")):
         copy = tmp_path / f"{name}.yaml"
         copy.write_text(blob(f"tests/board/profile-groups-02-sh-{name}.yaml"), encoding="utf-8")
         runs = [s for s in shell.parse_script(copy) if s["kind"] == "run"]
-        assert len(runs) == 1 and runs[0]["command"].startswith("sh -c"), name
+        assert len(runs) == 1 and runs[0]["command"].startswith(command), name
         assert needle in repr(runs[0]["expect"]), name
-        assert (runs[0]["status"] == "any") is status_any, name
+        assert runs[0]["status"] == status, name
