@@ -29,6 +29,7 @@ int wg_parse(int argc, char **argv, wg_opts_t *o)
             if (v < 1 || v > 3600) return -EINVAL;
             o->timeout_s = v;
         } else if (a[0] == '-' && a[1] != '\0') {
+            if (!strchr("qOT", a[1])) o->bad = a[1];
             return -EINVAL;
         } else if (!o->url) {
             o->url = a;

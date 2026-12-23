@@ -430,7 +430,7 @@ static bool announce(const ifu_ops_t *ops, const ifu_opts_t *o, const char *fmt,
     if (o->dry || o->verbose) {
         char msg[96];
         snprintf(msg, sizeof(msg), fmt, arg);
-        ops->say(ops->ctx, msg);
+        ops->out(ops->ctx, msg);
     }
     return !o->dry;
 }
@@ -547,7 +547,7 @@ static int usage(const ifu_io_t *io)
     char msg[96];
     snprintf(msg, sizeof(msg), "usage: %s [-a] [-n] [-v] [-f] [-i <file>] [<interface>...]", io->prog);
     io->say(io->ctx, msg);
-    return 2;
+    return 1;
 }
 
 int ifu_cli(bool down, int argc, char **argv, const ifu_io_t *io, const ifu_ops_t *ops)
@@ -573,7 +573,8 @@ int ifu_cli(bool down, int argc, char **argv, const ifu_io_t *io, const ifu_ops_
             else if (*c == 'i' && c[1] == '\0' && i + 1 < argc) file = argv[++i];
             else {
                 char msg[96];
-                snprintf(msg, sizeof(msg), "%s: unsupported option '-%c'", io->prog, *c);
+                snprintf(msg, sizeof(msg), *c == 'i' ? "%s: option requires an argument -- '%c'"
+                                                     : "%s: invalid option -- '%c'", io->prog, *c);
                 io->say(io->ctx, msg);
                 return usage(io);
             }

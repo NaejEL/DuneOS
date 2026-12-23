@@ -87,7 +87,9 @@ static void test_flags(void)
     char *bad4[] = { "wget", "-O" };
     char *bad5[] = { "wget", "http://a/", "http://b/" };
     CHECK_INT(parse(&o, 1, bad1), -EINVAL);
+    CHECK_INT(o.bad, 0);
     CHECK_INT(parse(&o, 3, bad2), -EINVAL);
+    CHECK_INT(o.bad, 'x');
     CHECK_INT(parse(&o, 4, bad3), -EINVAL);
     CHECK_INT(parse(&o, 2, bad4), -EINVAL);
     CHECK_INT(parse(&o, 3, bad5), -EINVAL);

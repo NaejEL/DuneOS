@@ -28,6 +28,7 @@ static struct {
     int         nreg;
     char        calls[2048];
     char        said[2048];
+    char        printed[2048];
     char        state[512];
     int         fail_on;   /* the -errno the next set_addr returns */
     const char *fail_if;   /* when set, fail_on applies to that interface only */
@@ -78,6 +79,13 @@ static void f_say(void *ctx, const char *text)
     (void)ctx;
     strcat(w.said, text);
     strcat(w.said, "\n");
+}
+
+static void f_out(void *ctx, const char *text)
+{
+    (void)ctx;
+    strcat(w.printed, text);
+    strcat(w.printed, "\n");
 }
 
 static int o_exists(void *ctx, const char *name)
@@ -138,7 +146,7 @@ static const ifu_ops_t OPS = {
     .exists = o_exists, .set_flags = o_flags, .set_addr = o_addr, .set_netmask = o_mask,
     .set_method_dhcp = o_dhcp, .set_method_static = o_static, .set_metric = o_metric,
     .add_gateway = o_gw, .dhcp_stop = o_dhcpstop, .state_read = o_sread, .state_write = o_swrite,
-    .say = f_say,
+    .say = f_say, .out = f_out,
 };
 
 #define GOOD_FILE \
@@ -344,18 +352,19 @@ static void test_dry_run(void)
     char *argv[] = { "ifup", "-n", "-a" };
     CHECK_INT(ifu_cli(false, 3, argv, &IO, &OPS), 0);
     CHECK_STR(w.calls, "");
+    CHECK_STR(w.said, "");
     CHECK_STR(w.state, "");
-    CHECK(strstr(w.said, "set address 192.168.5.1") == NULL);
-    CHECK(strstr(w.said, "set address 10.0.0.2") != NULL);
-    CHECK(strstr(w.said, "set method dhcp") == NULL);
+    CHECK(strstr(w.printed, "set address 192.168.5.1") == NULL);
+    CHECK(strstr(w.printed, "set address 10.0.0.2") != NULL);
+    CHECK(strstr(w.printed, "set method dhcp") == NULL);
 
     reset();
     add_file(IFU_ETC_PATH, GOOD_FILE);
     add_file("/data/network/extra", "");
     char *argv2[] = { "ifup", "-n", "ap0", "wlan0" };
     CHECK_INT(ifu_cli(false, 4, argv2, &IO, &OPS), 0);
-    CHECK(strstr(w.said, "set address 192.168.5.1") != NULL);
-    CHECK(strstr(w.said, "set method dhcp") != NULL);
+    CHECK(strstr(w.printed, "set address 192.168.5.1") != NULL);
+    CHECK(strstr(w.printed, "set method dhcp") != NULL);
     CHECK_STR(w.calls, "");
 }
 
@@ -371,9 +380,14 @@ static void test_cli_all_with_absent_interface(void)
     CHECK(strstr(w.state, "usb0=usb0\n") != NULL);
 
     char *bad[] = { "ifup", "-x", "eth0" };
-    CHECK_INT(ifu_cli(false, 3, bad, &IO, &OPS), 2);
+    w.said[0] = '\0';
+    CHECK_INT(ifu_cli(false, 3, bad, &IO, &OPS), 1);
+    CHECK(strstr(w.said, "ifup: invalid option -- 'x'\nusage: ifup ") != NULL);
+    char *noarg[] = { "ifup", "-i" };
+    CHECK_INT(ifu_cli(false, 2, noarg, &IO, &OPS), 1);
+    CHECK(strstr(w.said, "ifup: option requires an argument -- 'i'\n") != NULL);
     char *none[] = { "ifup" };
-    CHECK_INT(ifu_cli(false, 1, none, &IO, &OPS), 2);
+    CHECK_INT(ifu_cli(false, 1, none, &IO, &OPS), 1);
     char *unknown[] = { "ifup", "nope0" };
     CHECK_INT(ifu_cli(false, 2, unknown, &IO, &OPS), 1);
 }

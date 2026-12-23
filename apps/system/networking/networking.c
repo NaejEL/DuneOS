@@ -13,10 +13,9 @@
 #include <string.h>
 #include <time.h>
 
+#include <duneos/bin_args.h>
 #include "duneos/ifupdown_sys.h"
 #include "duneos/libdune.h"
-
-extern void duneos_exit(int code);
 
 static int64_t now_ms(void)
 {
@@ -25,8 +24,23 @@ static int64_t now_ms(void)
     return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
 }
 
+/* Out of app_main's frame: the buffer is needed once, the service loop runs on. */
+__attribute__((noinline)) static void refuse_arguments(void)
+{
+    char buf[DUNEOS_EXEC_ARGS_BUF_SIZE];
+    char *argv[2];
+    char *cwd;
+    int argc = duneos_bin_args(buf, sizeof(buf), &cwd, argv, 2);
+    if (argc < 2) return;
+    if (argv[1][0] == '-' && argv[1][1]) duneos_bin_badopt("networking", argv[1][1], "usage: networking");
+    else duneos_bin_err("networking", "usage: networking");
+    duneos_exit(1);
+}
+
 void app_main(void)
 {
+    refuse_arguments();
+
     ifu_sys_t sys;
     ifu_io_t io;
     ifu_ops_t ops;

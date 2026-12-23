@@ -11,6 +11,8 @@ dnsmasq [-C <file>] [--test]
 | `-C <file>` | read this file instead of the default |
 | `--test` | check the file: prints `dnsmasq: syntax check OK.` and exits 0, or prints the error and exits 1. Nothing is started and no address or server is touched. |
 
+Messages go to stderr, as on Linux. Any other flag is refused with exit status 1.
+
 ## Where the file is
 
 `/data/dnsmasq/dnsmasq.conf` if it exists, else `/etc/dnsmasq.conf`. The whole file wins: the two are never merged. A `-C` argument wins over both.

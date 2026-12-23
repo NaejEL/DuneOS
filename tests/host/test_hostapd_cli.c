@@ -23,6 +23,7 @@ static struct {
     uint32_t answer_at;
     int  answered;
     char out[2048];
+    char err[512];
 } F;
 
 static int f_running(void *ctx)
@@ -88,9 +89,16 @@ static void f_out(void *ctx, const char *line)
     snprintf(F.out + n, sizeof(F.out) - n, "%s\n", line);
 }
 
+static void f_err(void *ctx, const char *line)
+{
+    (void)ctx;
+    size_t n = strlen(F.err);
+    snprintf(F.err + n, sizeof(F.err) - n, "%s\n", line);
+}
+
 static const hcli_env_t ENV = {
     .running = f_running, .read_state = f_read, .send_verb = f_send, .clients = f_clients,
-    .now_ms = f_now, .sleep_ms = f_sleep, .out = f_out,
+    .now_ms = f_now, .sleep_ms = f_sleep, .out = f_out, .err = f_err,
 };
 
 static int run(const char *a, const char *b, const char *c)
@@ -111,6 +119,11 @@ static int has(const char *needle)
     return strstr(F.out, needle) != NULL;
 }
 
+static int err_has(const char *needle)
+{
+    return strstr(F.err, needle) != NULL;
+}
+
 #define DOWN "state=DISABLED\nerror=none\ndetail=\nssid=\nchannel=0\nwpa=0\nkey_mgmt=\npairwise=\nnum_sta=0\naddress=\nowner=0\nseq=1\n"
 #define UP2 "state=ENABLED\nerror=none\ndetail=\nssid=duneos\nchannel=6\nwpa=2\nkey_mgmt=WPA-PSK\npairwise=CCMP\nnum_sta=2\naddress=192.168.4.1\nowner=100\nseq=3\n"
 
@@ -127,7 +140,7 @@ static void test_status_up_wpa2_with_two_stations(void)
 {
     memset(&F, 0, sizeof(F));
     state(UP2);
-    CHECK_INT(run("-i", "ap0", NULL), 2);
+    CHECK_INT(run("-i", "ap0", NULL), 1);
     memset(F.out, 0, sizeof(F.out));
     char *argv[4] = { (char *)"hostapd_cli", (char *)"-i", (char *)"ap0", (char *)"status" };
     CHECK_INT(hcli_run(&ENV, 4, argv), 0);
@@ -151,17 +164,20 @@ static void test_not_running(void)
 {
     memset(&F, 0, sizeof(F));
     CHECK_INT(run("status", NULL, NULL), 1);
-    CHECK(has("hostapd_cli: hostapd not running\n"));
+    CHECK(err_has("hostapd_cli: hostapd not running\n"));
+    CHECK_STR(F.out, "");
 
     memset(&F, 0, sizeof(F));
     state(DOWN);
     F.send_rc = -1;
     CHECK_INT(run("enable", NULL, NULL), 1);
-    CHECK(has("hostapd_cli: hostapd not running\n"));
+    CHECK(err_has("hostapd_cli: hostapd not running\n"));
+    CHECK_STR(F.out, "");
 
     memset(&F, 0, sizeof(F));
     CHECK_INT(run("all_sta", NULL, NULL), 1);
-    CHECK(has("hostapd_cli: hostapd not running\n"));
+    CHECK(err_has("hostapd_cli: hostapd not running\n"));
+    CHECK_STR(F.out, "");
 }
 
 static void test_stale_state_after_kill(void)
@@ -170,16 +186,19 @@ static void test_stale_state_after_kill(void)
     state(UP2);
     F.dead = 1;
     CHECK_INT(run("status", NULL, NULL), 1);
-    CHECK(has("hostapd_cli: hostapd not running\n"));
+    CHECK(err_has("hostapd_cli: hostapd not running\n"));
+    CHECK_STR(F.out, "");
     CHECK(!has("state=ENABLED"));
 
-    memset(F.out, 0, sizeof(F.out));
+    memset(F.err, 0, sizeof(F.err));
     CHECK_INT(run("all_sta", NULL, NULL), 1);
-    CHECK(has("hostapd_cli: hostapd not running\n"));
+    CHECK(err_has("hostapd_cli: hostapd not running\n"));
+    CHECK_STR(F.out, "");
 
-    memset(F.out, 0, sizeof(F.out));
+    memset(F.err, 0, sizeof(F.err));
     CHECK_INT(run("enable", NULL, NULL), 1);
-    CHECK(has("hostapd_cli: hostapd not running\n"));
+    CHECK(err_has("hostapd_cli: hostapd not running\n"));
+    CHECK_STR(F.out, "");
     CHECK_STR(F.sent, "");
 }
 
@@ -242,7 +261,7 @@ static void test_disable_ok_and_timeout(void)
     memset(&F, 0, sizeof(F));
     state(UP2);
     CHECK_INT(run("disable", NULL, NULL), 1);
-    CHECK(has("no answer"));
+    CHECK(err_has("no answer"));
     CHECK(F.now >= HCLI_WAIT_MS);
 }
 
@@ -250,13 +269,19 @@ static void test_usage(void)
 {
     memset(&F, 0, sizeof(F));
     state(DOWN);
-    CHECK_INT(run("bogus", NULL, NULL), 2);
-    CHECK(has("usage: hostapd_cli"));
+    CHECK_INT(run("bogus", NULL, NULL), 1);
+    CHECK(err_has("usage: hostapd_cli"));
+    CHECK_STR(F.out, "");
     memset(&F, 0, sizeof(F));
-    CHECK_INT(run("-i", "wlan0", "status"), 2);
-    CHECK(has("the AP interface is ap0"));
+    CHECK_INT(run("-i", "wlan0", "status"), 1);
+    CHECK(err_has("the AP interface is ap0"));
     memset(&F, 0, sizeof(F));
-    CHECK_INT(run(NULL, NULL, NULL), 2);
+    CHECK_INT(run(NULL, NULL, NULL), 1);
+    memset(&F, 0, sizeof(F));
+    state(DOWN);
+    CHECK_INT(run("-x", "status", NULL), 1);
+    CHECK_STR(F.err, "hostapd_cli: invalid option -- 'x'\n" HCLI_USAGE "\n");
+    CHECK_STR(F.out, "");
 }
 
 int main(void)

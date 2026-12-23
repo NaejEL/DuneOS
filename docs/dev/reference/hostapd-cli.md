@@ -19,6 +19,7 @@ and exit 0 on success. On failure they print `error=<errno name>`, `detail=` (th
 line) when there is one, and `owner=<pid>` when another app owns the AP, and exit 1.
 
 With no daemon running, every command prints `hostapd_cli: hostapd not running` and exits 1.
-`-i` accepts `ap0` only. An unknown command or option prints the usage and exits 2.
+`-i` accepts `ap0` only. An unknown command or option prints the usage and exits 1. These messages
+go to stderr; `error=`, `detail=` and `owner=` are output.
 
 `hostapd_cli` never takes or prints a passphrase.

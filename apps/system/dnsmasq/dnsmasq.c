@@ -32,19 +32,21 @@ _Static_assert(DUNEOS_IF_METHOD_STATIC == 2 && DUNEOS_IF_METHOD_DHCP == 1, "dnsm
 
 #define RECV_MS   2000
 #define MAX_ARGS  6
+#define USAGE     "usage: dnsmasq [-C <file>] [--test]"
 
 static int s_sock = -1;
 
-static void out(const char *line)
+/* Everything dnsmasq says goes to stderr, "syntax check OK." included, as on Linux. */
+static void say(const char *line)
 {
-    write(STDOUT_FILENO, line, strlen(line));
-    write(STDOUT_FILENO, "\r\n", 2);
+    write(STDERR_FILENO, line, strlen(line));
+    write(STDERR_FILENO, "\r\n", 2);
 }
 
 static void env_say(void *ctx, const char *line)
 {
     (void)ctx;
-    out(line);
+    say(line);
 }
 
 static int env_iface(void *ctx, const char *name, dm_iface_t *info)
@@ -136,7 +138,7 @@ static void env_publish(void *ctx, const char *text, size_t len)
     mkdir("/tmp/state", 0755);
     int fd = open(DM_STATE_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (fd < 0) return;
-    if (len > 0 && write(fd, text, len) != (ssize_t)len) out("dnsmasq: short write of the state file");
+    if (len > 0 && write(fd, text, len) != (ssize_t)len) say("dnsmasq: short write of the state file");
     close(fd);
 }
 
@@ -162,13 +164,19 @@ void app_main(void)
     bool test = false;
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "-C") == 0 && i + 1 < argc) {
-            duneos_bin_resolve(argv[++i], cwd ? cwd : "", rpath, sizeof(rpath));
+            if (strlen(argv[++i]) + strlen(cwd ? cwd : "") + 2 > sizeof(rpath)) {
+                say("dnsmasq: file name too long");
+                duneos_exit(1);
+            }
+            duneos_bin_resolve(argv[i], cwd ? cwd : "", rpath, sizeof(rpath));
             path = rpath;
         } else if (strcmp(argv[i], "--test") == 0) {
             test = true;
         } else {
-            out("usage: dnsmasq [-C <file>] [--test]");
-            duneos_exit(2);
+            if (argv[i][0] == '-' && argv[i][1] && strcmp(argv[i], "-C") != 0)
+                duneos_bin_badopt("dnsmasq", argv[i][1], USAGE);
+            else say(USAGE);
+            duneos_exit(1);
         }
     }
 
@@ -178,7 +186,7 @@ void app_main(void)
 
     s_sock = socket(AF_INET, SOCK_DGRAM, 0);
     if (s_sock < 0) {
-        out("dnsmasq: no socket");
+        say("dnsmasq: no socket");
         duneos_exit(1);
     }
 

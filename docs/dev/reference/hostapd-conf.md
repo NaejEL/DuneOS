@@ -8,6 +8,8 @@ nothing by itself at boot: start it with `run -b hostapd`, or from an `init.yaml
 hostapd [<config file>]
 ```
 
+It takes no option: a flag or a second argument is refused with exit status 1.
+
 The file is the first that exists of: the argument, `/data/hostapd/hostapd.conf`,
 `/etc/hostapd/hostapd.conf`. The whole file wins: a `/data` file that does not parse is not
 replaced by the `/etc` one. With no file, or a refused one, hostapd keeps running with the AP

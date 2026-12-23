@@ -17,6 +17,7 @@ typedef struct {
     const char *out;        /* NULL: the URL's last component; "-": stdout */
     int         timeout_s;
     const char *url;
+    char        bad;        /* the unknown option letter of a refused command line, else 0 */
 } wg_opts_t;
 
 #define WG_USAGE "usage: wget [-q] [-O <file>|-O -] [-T <sec>] <url>"

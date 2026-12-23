@@ -26,9 +26,10 @@ typedef struct {
     uint32_t (*now_ms)(void *ctx);
     void (*sleep_ms)(void *ctx, unsigned ms);
     void (*out)(void *ctx, const char *line);
+    void (*err)(void *ctx, const char *line);   /* diagnostics: stderr */
 } hcli_env_t;
 
 #define HCLI_USAGE "usage: hostapd_cli [-i ap0] status|all_sta|enable|disable|reload"
 
-/* The exit status: 0, 1 on a failure or an error in the state, 2 for usage. */
+/* The exit status: 0, or 1 on a failure, an error in the state or a usage error. */
 int hcli_run(const hcli_env_t *env, int argc, char **argv);

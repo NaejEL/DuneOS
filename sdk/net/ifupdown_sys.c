@@ -35,6 +35,13 @@ static int sys_read(void *ctx, const char *path, char *buf, size_t cap)
 static void sys_say(void *ctx, const char *text)
 {
     (void)ctx;
+    write(STDERR_FILENO, text, strlen(text));
+    write(STDERR_FILENO, "\r\n", 2);
+}
+
+static void sys_out(void *ctx, const char *text)
+{
+    (void)ctx;
     write(STDOUT_FILENO, text, strlen(text));
     write(STDOUT_FILENO, "\r\n", 2);
 }
@@ -180,6 +187,7 @@ int ifu_sys_open(ifu_sys_t *sys, const char *prog, ifu_io_t *io, ifu_ops_t *ops)
         .state_read = op_state_read,
         .state_write = op_state_write,
         .say = sys_say,
+        .out = sys_out,
     };
     return 0;
 }
@@ -203,6 +211,10 @@ void ifu_sys_main(const char *prog, bool down)
     for (int i = 1; i + 1 < argc; i++) {
         size_t l = strlen(argv[i]);
         if (argv[i][0] != '-' || l < 2 || argv[i][l - 1] != 'i') continue;
+        if (strlen(argv[i + 1]) + strlen(cwd ? cwd : "") + 2 > sizeof(rpath)) {
+            duneos_bin_err(prog, "file name too long");
+            duneos_exit(1);
+        }
         duneos_bin_resolve(argv[i + 1], cwd ? cwd : "", rpath, sizeof(rpath));
         argv[i + 1] = rpath;
         break;
@@ -212,10 +224,10 @@ void ifu_sys_main(const char *prog, bool down)
     ifu_io_t io;
     ifu_ops_t ops;
     if (ifu_sys_open(&sys, prog, &io, &ops) != 0) {
-        sys_say(NULL, "cannot open a control socket");
+        duneos_bin_err(prog, "cannot open a control socket");
         duneos_exit(1);
     }
-    int rc = argc == 0 ? 2 : ifu_cli(down, argc, argv, &io, &ops);
+    int rc = ifu_cli(down, argc, argv, &io, &ops);
     ifu_sys_close(&sys);
     if (rc != 0) duneos_exit(rc);
 }

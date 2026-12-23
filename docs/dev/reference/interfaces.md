@@ -108,8 +108,8 @@ Any other flag is refused. Single-letter flags can be combined (`-nav`).
 `/tmp/state/ifstate` holds one `<if>=<if>` line per configured interface, as Debian's
 `/run/network/ifstate` does. It is on `/tmp`, so it is empty after a reboot.
 
-Exit status: 0 on success, 1 when an interface failed, was not found or a line was
-refused, 2 for a usage error.
+Exit status: 0 on success, 1 when an interface failed, was not found, a line was refused
+or the command line is wrong. Messages go to stderr; the `-n` and `-v` action lines go to stdout.
 
 ### wlan0
 

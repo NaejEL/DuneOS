@@ -21,8 +21,7 @@ The host is a dotted IPv4 address or a name `getaddrinfo` resolves, with an opti
 | Status | When |
 | --- | --- |
 | 0 | the server answered 2xx |
-| 1 | any other answer, or a failure |
-| 2 | the command line is wrong |
+| 1 | any other answer, a failure, or a wrong command line |
 
 On failure stderr carries one line: `wget: server returned error: <code>` for an HTTP answer, or the cause (`wget: download timed out`, `wget: connection refused`, `wget: only http:// is supported`, `wget: bad URL`, or the errno name). A file the transfer had started is removed.
 
