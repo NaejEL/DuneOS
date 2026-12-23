@@ -12,7 +12,7 @@
 # ROBOT_TOKEN in tests/board/bala-remote-peer.yaml with it.
 #
 # R10: the orchestrator runs R3 to R9 (this script from "R3" down to "R9", and the peer script in step)
-# three times, with a fresh token each time, and compares the free figures after R9 with P0 each time.
+# three times, with a fresh token each time, and compares the MemFreeBytes figures after R9 with P0 each time.
 description: bala remote on an open network, motors off, listening and idle, free at P0-P2, stop zeroes the base.
 steps:
   - kind: wait_prompt
@@ -35,7 +35,7 @@ steps:
     seconds: 5
   # P0
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
 
   # R2: the remote is off unless asked for
@@ -49,7 +49,7 @@ steps:
     seconds: 5
   # P1
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: run
     command: cat /tmp/bala.txt
@@ -79,7 +79,7 @@ steps:
       - 'remote=on'
   # P2
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
 
   # R4..R8 run from the peer boards, against the address and token of R3: the peer script holds
@@ -88,7 +88,7 @@ steps:
     seconds: 75
   # P3: the peer's status pattern has run for 60 s
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: sleep
     seconds: 70
@@ -102,7 +102,7 @@ steps:
       - 'dt_max_us=(0\d{4}|1[0-4]\d{3}|15000)\b'
   # P4, after the drive pattern
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
 
   # R6: the peer killed its client in the middle of a drive; the lease runs out and the telemetry
@@ -157,7 +157,7 @@ steps:
       - 'bala: remote off'
       - 'bala: motors 0 \(stop\)'
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
 
   # R11

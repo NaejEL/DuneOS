@@ -54,7 +54,7 @@ holds its exit code.
 child in its own task, shows what it prints, waits for it and sets `$?` to its exit code (126 when it
 could not start, 127 when it was not found). A service such as `wifi_daemon` never returns, so
 start it in the background. A command that hangs stops with **Ctrl-C** on a serial console (USB, UART,
-telnet; the prompt returns and `$?` is 130), or with `kill <name>` from another shell (`$?` is 143).
+telnet; the prompt returns and `$?` is 130), or with `killall <name>` from another shell (`$?` is 143).
 A program that catches `SIGINT` (or `SIGTERM`) runs its handler first, but a
 stop that is not honoured within a second still ends it. `g_shell` has no Ctrl-C: use `kill` from another shell. Keys typed while a command runs are kept and
 reach the next prompt.

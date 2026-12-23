@@ -40,7 +40,7 @@ steps:
     command: cat /proc/meminfo
     status: 0
   - kind: run
-    command: ping GATEWAY 5
+    command: ping -c 5 GATEWAY
     status: 0
     timeout: 60
   - kind: run

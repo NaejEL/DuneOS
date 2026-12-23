@@ -228,7 +228,7 @@ def _parse(tmp_path):
 def test_the_board_script_parses_and_covers_the_run(tmp_path):
     steps = _parse(tmp_path)
     commands = list(_commands(steps))
-    for needed in ("ls /dev", "free", "stop launcher", "run ledbench frames 200", "run ledbench capped 120",
+    for needed in ("ls /dev", "cat /proc/meminfo", "stop launcher", "run ledbench frames 200", "run ledbench capped 120",
                    "run ledbench cap", "run ledbench busy", "run ledbench rmt", "run ledbench math",
                    "run bala_leds demo --hold 200", "run bala_leds watch 60 --off", "run bala_leds watch 60",
                    "run -b bala", "stop bala", "killall bala", "klog", "echo ready > /tmp/bala.txt"):

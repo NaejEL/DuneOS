@@ -215,7 +215,7 @@ def test_launcher_is_stopped_before_bala_and_the_telemetry_file_exists_before_it
     cmds = [s["command"] for s in _parse_headless(tmp_path) if s["kind"] == "run"]
     first_bala = next(i for i, c in enumerate(cmds) if c.startswith("bala "))
     assert cmds.index("stop launcher") < first_bala
-    assert cmds.index("free") < cmds.index("stop launcher")
+    assert cmds.index("cat /proc/meminfo") < cmds.index("stop launcher")
     assert cmds.index("echo ready > /tmp/bala.txt") < cmds.index("run -b bala")
 
 

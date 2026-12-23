@@ -10,7 +10,7 @@
 # Each open of the CP2104 port resets the board, so the run is one session. Put the robot on its
 # base, wheels in the air. What a pattern cannot compare is read from the log:
 #   - cap: est_ma <= max_ma (the pattern pins the shape only);
-#   - the two `free` lines around the twenty `frames 10` runs differ by at most 256 B;
+#   - the two `MemFreeBytes` lines around the twenty `frames 10` runs differ by at most 256 B;
 #   - the two `bala_leds watch 60` lines: dt_max_us with the bars on at most 1000 us above the one
 #     with --off, both at most 15000, overruns=0 on both; frames with the bars on 25 fps +- 2;
 #   - the math lines fill the M5Stack Core column of docs/dev/sdk/led.md, in cycles per pixel at the
@@ -32,7 +32,7 @@ steps:
     expect:
       - 'ledstrip0'
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: run
     command: stop launcher
@@ -112,7 +112,7 @@ steps:
         expect:
           - 'ledstrip frames=10'
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
 
   # (c) the 12 lines of the demo; each frame is 10 pixels x 3 bytes in hex
@@ -232,7 +232,7 @@ steps:
     expect:
       - 'bala_safe: base zeroed'
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: klog
     this_boot: true
@@ -249,7 +249,7 @@ steps:
     expect:
       - 'bala_safe: base zeroed'
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: klog
     this_boot: true
@@ -266,7 +266,7 @@ steps:
     expect:
       - 'bala_safe: base zeroed'
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: klog
     this_boot: true

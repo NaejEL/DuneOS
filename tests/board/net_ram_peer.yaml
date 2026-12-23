@@ -29,7 +29,7 @@ steps:
     command: ifconfig
     status: 0
   - kind: run
-    command: ping 192.168.4.1 5
+    command: ping -c 5 192.168.4.1
     status: 0
     timeout: 60
   - kind: run

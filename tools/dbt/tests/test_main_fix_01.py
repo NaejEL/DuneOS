@@ -438,7 +438,7 @@ def test_a_capture_needs_one_group_and_a_loss_names_captures(tmp_path):
 
 def test_posix_suite_bounds_the_loss_outside_the_network_and_settles_before_its_last_free(tmp_path):
     steps, text = _script(tmp_path, "tests/board/posix-suite.yaml")
-    shape = [s.get("command", s["kind"]).replace("free -b", "free") for s in steps]
+    shape = [s.get("command", s["kind"]).replace("cat /proc/meminfo", "free") for s in steps]
     loss = shape.index("loss")
     assert steps[loss]["limit"] == 1024
     assert shape.index("run posixts_ifaces") > loss

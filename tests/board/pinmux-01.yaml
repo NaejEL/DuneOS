@@ -5,9 +5,9 @@
 #   python3 tools/dbt.py shell script tests/board/pinmux-01.yaml --usb 3-2 --log pinmux-01.log
 # Sections: idle RAM after a cold boot, the basic switch, apps and reaping, the radar's busy
 # status and retry, the logic0 observer, the open/close cycle and its leak figures.
-# The figures the script cannot compare are read from the log: the two `free` outputs around
+# The figures the script cannot compare are read from the log: the two `MemFreeBytes` lines around
 # `test_pinmux cycle 50` and the `cycle:` line must differ by at most 256 B, and the first
-# `free` after the reboot is recorded against the merge base's.
+# `MemFreeBytes` after the reboot is recorded against the merge base's.
 description: The Grove port as /dev/uart1 or /dev/i2c-0, one at a time, with the observer and the leak check.
 steps:
   - kind: reboot
@@ -17,7 +17,7 @@ steps:
   - kind: sleep
     seconds: 10
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
 
   # Basic switch.
@@ -172,7 +172,7 @@ steps:
 
   # The leak check: 50 cycles, no failure, the free heap before and after within 256 B.
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: run
     command: test_pinmux cycle 50
@@ -181,7 +181,7 @@ steps:
     expect:
       - 'cycle: failures=0 '
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: klog
     this_boot: true

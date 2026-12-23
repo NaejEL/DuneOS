@@ -9,7 +9,7 @@ Read from the git index, never the working tree. Two rules:
 
 2. The callers. No profile, no board init file and no board script names an old command or
    an old verb as a command: `iw join|scan|status|reconnect`, `kill NAME`, `i2c scan`,
-   `fwupd`, `logs`, `edit`, `input`.
+   `fwupd`, `logs`, `edit`, `input`, `ping HOST COUNT`, and `ifconfig`'s old `default via` line.
 """
 
 import re
@@ -33,6 +33,8 @@ OLD_COMMANDS = (
     re.compile(r"\bi2c scan\b"),
     re.compile(r"^\s*(-\s*)?command:\s*(fwupd|logs|edit|input)\b", re.M),
     re.compile(r"^\s*(-\s*)?command:\s*kill [A-Za-z_][\w.-]*\s*$", re.M),
+    re.compile(r"\bping (?:-\w+ )*[A-Za-z0-9][\w.]* \d+\s*$", re.M),
+    re.compile(r"^\s*- .*default via", re.M),   # the default route is `route -n`'s
 )
 
 
