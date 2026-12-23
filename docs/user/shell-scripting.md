@@ -134,8 +134,7 @@ $ x=1; (x=2; cd /tmp; echo $x); echo $x; pwd
 A subshell is not concurrent: it runs to its end before the next statement, in the same `sh`,
 and counts as one of the three nesting levels. In a pipeline it can only be the first stage.
 `cmd &` starts an external command or pipeline as a job, `$!` is its pid, `jobs` lists the jobs and
-`wait [%N|PID]` waits for them. [Running apps](running-apps.md#jobs-jobs-wait) describes jobs in full.
-`tests/board/script04.sh` checks all of it on a board.
+`wait [%N|PID]` waits for them. See [The shell](shell.md#jobs).
 
 ## echo
 

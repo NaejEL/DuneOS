@@ -79,20 +79,31 @@ nav:
   - Home: index.md
   - User guide:
       - What is DuneOS: user/what-is-duneos.md
-      - Flash from your browser: user/web-flash.md
-      - Flashing: user/flashing.md
-      - Running apps: user/running-apps.md
-      - Shell scripting: user/shell-scripting.md
-      - Editing text: user/editing-text.md
-      - Reading and saving NFC cards: user/nfc.md
-      - The launcher: user/the-launcher.md
-      - Copying files over USB (MTP): user/usb-file-transfer.md
-      - Deploying apps from your PC: user/deploying.md
-      - The SD card: user/sd-card.md
-      - Infrared remotes: user/infrared.md
-      - LED strip demo: user/led-strip.md
-      - Updating a companion chip: user/companion-firmware.md
-      - Balancing robot (M5Bala): user/bala.md
+      - Install:
+          - From your browser: user/web-flash.md
+          - From your PC: user/flashing.md
+      - Everyday use:
+          - The launcher: user/the-launcher.md
+          - Running apps: user/running-apps.md
+          - The SD card: user/sd-card.md
+          - Copying files over USB: user/usb-file-transfer.md
+          - Editing text: user/editing-text.md
+      - The command line:
+          - The shell: user/shell.md
+          - Commands:
+              - All commands: user/commands.md
+              - gpio: user/commands/gpio.md
+              - i2c: user/commands/i2c.md
+          - Shell scripting: user/shell-scripting.md
+      - Radio, NFC and more:
+          - Sub-GHz remotes: user/subghz.md
+          - NFC cards: user/nfc.md
+          - Infrared remotes: user/infrared.md
+          - LED strips: user/led-strip.md
+          - Balancing robot: user/bala.md
+      - Advanced:
+          - Deploying apps from your PC: user/deploying.md
+          - Updating a companion chip: user/companion-firmware.md
   - App developer guide:
       - The SDK: dev/the-sdk.md
       - Writing an app: dev/writing-an-app.md
