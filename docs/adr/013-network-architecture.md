@@ -284,8 +284,8 @@ lwIP's. `recv`, `recvfrom`, `send` and `sendto` refuse a buffer outside the app 
 for lwIP's retries and is not a safe point. A resolver in userspace, `/etc/hosts` and a server setting are in
 [the backlog](../backlog.md).
 
-**Open.** Sockets exist only on a board with `CONFIG_DUNEOS_DRV_WIFI`; no Ethernet-only board exists, and when one
-does the guard becomes the network driver's. If lwIP is ever started at boot, `duneos_net_stack_up()` is always
+**Open.** Sockets exist on a board with a network link: `CONFIG_DUNEOS_NET`, set by `CONFIG_DUNEOS_DRV_WIFI` or
+`CONFIG_DUNEOS_DRV_ETH` (ADR 079, addendum of 2026-12-22). If lwIP is ever started at boot, `duneos_net_stack_up()` is always
 true and its guard dead code.
 
 ## Addendum — what the WiFi HAL grew by (OSAL-04, 2026-12-17)

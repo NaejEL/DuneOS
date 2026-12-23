@@ -15,7 +15,7 @@ change ([release process](docs/dev/release.md)).
 ### Added
 
 - A profile can name a group of apps once: `{ group: cli-core, exclude: [shot] }` in `apps_flash` or `apps_sd` splices the members of `profiles/groups/cli-core.yaml` in place. Every `dbt system` verb, `dbt release`, the RAM budget, the CI matrix and the profile editor read the expanded lists; a group that does not fit is refused, never trimmed. The `cli-core` group holds the shell's command-line bins, and a test fails when a new bin is neither in it nor excluded with a reason. The M5Stack Core profiles now ship `cp`, `mkdir`, `wc`, `rm` and the other file tools (ABI unchanged).
-- NET-SVC-01 (**ABI 17**, additive): the access point, interface addressing and DHCP are Linux-named services over the netdev layer. `hostapd` runs `ap0` from `/etc/hostapd/hostapd.conf` (a documented subset: WPA, WPA2, mixed, WPA3-SAE and the transition mode, TKIP, CCMP, GCMP, GCMP-256, PMF; any other key is refused by name), `ifup`, `ifdown` and the `networking` service apply `/etc/network/interfaces` (static, DHCP, manual, `metric`, `gateway`), `dnsmasq` serves DHCP on an interface `ifup` addressed, `hostapd_cli` reads and drives hostapd, and `wget` fetches a page. A file in `/data/<name>/` overrides `/etc`; nothing starts an access point or a DHCP server at boot, and no image ships a configuration file. `duneos_wifi_ap_start()` takes the security request in three bit fields of `flags` (ABI 17: `duneos_wifi_ap_status_t` reports them in former reserved bytes, size unchanged, flags of 0 behave as before). The SDK gains `httpd_listen_on()` (any address, one address or an interface name, `-EADDRINUSE`), `httpd_parse_port_arg()` and the `web_hello` example app, which serves on whichever link carries the request. Settings' Network panel gains an access-point row with SSID, passphrase and on/off actions.
+- NET-SVC-01 (**ABI 18**, additive): the access point, interface addressing and DHCP are Linux-named services over the netdev layer. `hostapd` runs `ap0` from `/etc/hostapd/hostapd.conf` (a documented subset: WPA, WPA2, mixed, WPA3-SAE and the transition mode, TKIP, CCMP, GCMP, GCMP-256, PMF; any other key is refused by name), `ifup`, `ifdown` and the `networking` service apply `/etc/network/interfaces` (static, DHCP, manual, `metric`, `gateway`), `dnsmasq` serves DHCP on an interface `ifup` addressed, `hostapd_cli` reads and drives hostapd, and `wget` fetches a page. A file in `/data/<name>/` overrides `/etc`; nothing starts an access point or a DHCP server at boot, and no image ships a configuration file. `duneos_wifi_ap_start()` takes the security request in three bit fields of `flags` (ABI 18: `duneos_wifi_ap_status_t` reports them in former reserved bytes, size unchanged, flags of 0 behave as before). The SDK gains `httpd_listen_on()` (any address, one address or an interface name, `-EADDRINUSE`), `httpd_parse_port_arg()` and the `web_hello` example app, which serves on whichever link carries the request. Settings' Network panel gains an access-point row with SSID, passphrase and on/off actions.
 
 - The CardPuter's Grove port is `/dev/uart1` or `/dev/i2c-0`, one at a time, with no reflash: a `pin_groups:` entry in `board.yaml` makes each function take the pins when an app opens it and give them back at the last close, the other function answers `EBUSY` with one log line, `/dev/logic0` may observe beside I2C, and radar shows "busy" and retries instead of falling into demo mode.
 
@@ -106,9 +106,21 @@ change ([release process](docs/dev/release.md)).
 
 - 24.12: termios on `/dev/uart*` and `/dev/ttyUSB0`. `<termios.h>` compiles in an app, with Linux's values (`B115200` is `010002`, custom rates such as 256000 through `BOTHER` and `c_ospeed`), and libdune implements `tcgetattr`, `tcsetattr`, `cfgetispeed`, `cfgetospeed`, `cfsetispeed`, `cfsetospeed`, `cfsetspeed`, `cfmakeraw`, `tcflush` and `tcdrain`. `tcsetattr` changes the live line (rate, size, parity, stop bits) until reboot; the board's `default_baud` is the boot value. A `read()` still returns within 100 ms whatever `VMIN` and `VTIME` say. The LD2450 library sets its 256000 8N1 line itself. No ABI change.
 
+## [0.18.0]
+
+Kernel ABI 18. The entries are under Unreleased until the release is cut.
+
 ## [0.17.0]
 
-Kernel ABI 17. The entries are under Unreleased until the release is cut.
+Kernel ABI 17.
+
+### Added
+
+- NET-CORE-02a: one lwIP start for every link and the network layer on any link. `netdev_stack_start()` is safe against concurrent callers and `hal_lwip_start()` no longer starts a second TCP/IP thread when one runs, so the WiFi and the Ethernet drivers can start the stack in either order; `drv_eth.c` starts it before the HAL. A new Kconfig symbol, `CONFIG_DUNEOS_NET` (WiFi or Ethernet), now builds the interface registry, the socket layer and the socket exports (`bind` to `inet_pton`, `duneos_netif_wait_ip`, the real `getifaddrs` family), so an Ethernet-only board has sockets (**ABI 17**, additive: an app that declares v16 or lower still loads). `SIOCETHTOOL` with `ETHTOOL_GLINK` (`<linux/ethtool.h>`) reads the carrier of any interface, `struct ifreq` gains `ifr_data`, and `ifconfig` lists a registered `eth0` from `getifaddrs` and `SIOCGIFHWADDR` instead of opening `/dev/eth0`. The `eth0` link driver unit (non-transient, DHCP and metric 100 by default, keeps its stanza across any number of replugs) is built and tested on the host; NET-CORE-02b moves the Ethernet HAL onto it. An administrator gateway on a non-transient DHCP interface is kept as a pending route while the address is gone, so one `dhcp` + `gateway` stanza holds across a replug.
+
+### Deprecated
+
+- `/dev/eth0`, `ETH_GET_MAC`, `ETH_GET_LINK_STATUS` (`<duneos/eth_ioctl.h>`) and the `duneos_eth_get_info` export have no Linux equivalent. They keep working, for apps built against that header and for boards whose `eth0` is not in the interface registry yet, and are removed, with an ABI bump, in the first release after the wired link is on the registry. Use `SIOCGIFHWADDR`, `IFF_RUNNING` or `SIOCETHTOOL`/`ETHTOOL_GLINK`.
 
 ## [0.16.0]
 

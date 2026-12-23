@@ -114,7 +114,7 @@ int duneos_wifi_get_info(duneos_net_info_t *info);
  *
  * Returns 0 if an IP is (or becomes) available, -1 on timeout.
  *
- * Requires CONFIG_DUNEOS_DRV_WIFI=y.
+ * Requires a network link (CONFIG_DUNEOS_NET: WiFi or Ethernet).
  */
 int duneos_netif_wait_ip(uint32_t timeout_ms);
 
@@ -141,7 +141,7 @@ int duneos_netif_wait_ip(uint32_t timeout_ms);
 #define DUNEOS_WIFI_AP_LINK_ONLY    0x2u
 
 /*
- * duneos_wifi_ap_start() security request (ABI 17), three fields of `flags`. All zero
+ * duneos_wifi_ap_start() security request (ABI 18), three fields of `flags`. All zero
  * is what every earlier caller got: WPA2-PSK with the radio's default ciphers.
  * They apply to a secured AP only (-EINVAL with DUNEOS_WIFI_AP_OPEN).
  *
