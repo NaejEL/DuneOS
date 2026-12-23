@@ -131,13 +131,18 @@
  *     on its console while a `>` captures only fd 1. A foreground child's fd 2 is no
  *     longer the console passthrough: the kernel relays it to its parent. Additive and
  *     backward-compatible: apps declaring <=18 still load.
+ * v20: commands take their Linux names (LINUX-02). duneos_slot_info_t gains `pid` at its
+ *     end (layout change: an app that lists slots is rebuilt) and the exported symbol
+ *     duneos_supervisor_signal_pid delivers 0, SIGINT, SIGTERM or SIGKILL to any running
+ *     app by pid, for `kill` and `killall`. /proc/<pid> now names the pid getpid()
+ *     answers, not a position in the slot list.
  *
  * DUNEOS_VERSION_STRING is the only place the release version is written
  * (`dbt release` reads it here). Its minor number equals DUNEOS_ABI_VERSION;
  * the patch counts releases with no ABI change.
  */
-#define DUNEOS_ABI_VERSION      19
-#define DUNEOS_VERSION_STRING   "0.19.0"
+#define DUNEOS_ABI_VERSION      20
+#define DUNEOS_VERSION_STRING   "0.20.0"
 
 /* ELF section name where the app embeds its manifest JSON */
 #define DUNEOS_MANIFEST_SECTION ".duneos_manifest"

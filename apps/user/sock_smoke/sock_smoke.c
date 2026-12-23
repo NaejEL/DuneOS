@@ -5,7 +5,7 @@
  * socket together report which one woke ("key", "socket" with the bytes, or
  * "timeout"), then one poll(POLLOUT) on the socket prints its revents. Last, one
  * select() on the socket alone with no timeout: data ends it, and `run -b
- * sock_smoke` followed by `kill sock_smoke` shows a stop reaching an app that
+ * sock_smoke` followed by `killall sock_smoke` shows a stop reaching an app that
  * is blocked in select() on a socket.
  */
 

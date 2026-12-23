@@ -97,6 +97,11 @@ void klog_capture_rom_output(void)            { call("capture_rom_output"); }
 void duneos_liveness_guard_start(void)        { call("liveness_start"); }
 void duneos_liveness_guard_test_hook(void)    { call("liveness_test_hook"); }
 void duneos_meminfo_mark(int phase)           { call("meminfo_mark(%d)", phase); }
+void duneos_meminfo_boot_stack_set(uint32_t total, uint32_t peak)
+{
+    (void)total;
+    (void)peak;
+}
 void duneos_platform_early_console(void)      { call("early_console"); }
 void duneos_loader_init(void)                 { call("loader_init"); }
 

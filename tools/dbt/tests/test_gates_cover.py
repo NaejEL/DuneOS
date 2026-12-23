@@ -92,7 +92,7 @@ def test_no_copy_of_the_parser_survives_under_apps_or_tests(index, blob):
 
 def test_the_three_apps_link_the_shared_parser(blob):
     for manifest in ("apps/system/wifi_daemon/duneos.yaml",
-                     "apps/system/bin/iw/duneos.yaml",
+                     "apps/system/bin/wpa_cli/duneos.yaml",
                      "apps/user/wifi/duneos.yaml"):
         assert "$SDK/net/known_yaml.c" in blob(manifest), \
             f"{manifest} does not declare the shared parser"

@@ -83,7 +83,7 @@ def violation(command: str) -> str | None:
 
 @pytest.mark.parametrize("command", [
     "bala", "bala probe", "bala probe --watch 5", "run -b bala", "run -b bala probe --timing 100",
-    "stop bala", "kill bala", "ps", "run -b bala --remote", "bala --remote --port 8080", "bala_leds demo", "run bala_leds demo --hold 200", "run bala_leds watch 60",
+    "stop bala", "killall bala", "ps", "run -b bala --remote", "bala --remote --port 8080", "bala_leds demo", "run bala_leds demo --hold 200", "run bala_leds watch 60",
     "run bala_leds watch 60 --off", "run bala_leds watch 5 --gauge",
     "run bala_leds demo && run bala_leds watch 5", "bala probe; ps",
 ])
@@ -136,7 +136,7 @@ def test_the_headless_script_parses_and_covers_h1_to_h8(tmp_path):
     assert "bala probe" in commands
     assert "bala probe --timing 1000" in commands
     assert "stop launcher" in commands and "run -b bala" in commands
-    assert "stop bala" in commands and "kill bala" in commands
+    assert "stop bala" in commands and "killall bala" in commands
     assert "start launcher" in commands
     assert [s["kind"] for s in steps].count("reboot") == 4
     klogs = [s for s in steps if s["kind"] == "klog"]

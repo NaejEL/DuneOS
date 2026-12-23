@@ -33,10 +33,10 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_netdev test_netdev_layout test_lwip_dhcps test_netdev_ifconfig test_drv_wifi test_drv_wifi_board test_wifi_ap test_httpd test_psk_file test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_boot_core_hold_low test_ip5306 test_btn_gpio_pullup test_btn_gpio_nopullup test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash posix_suite/test_psx_harness
 
 # NET-RAM-01
-TESTS += test_netmem test_netmem_silent test_netmem_free test_netmem_probe test_netmem_bringup
+TESTS += test_netmem test_netmem_silent test_netmem_probe test_netmem_bringup
 
 # NET-RAM-02
-TESTS += test_wifi_policy test_iw_join test_lwipstats test_lwipstats_file test_heap_regions
+TESTS += test_wifi_policy test_lwipstats test_lwipstats_file test_heap_regions
 
 # WIFI-BLOB-02
 TESTS += test_osal_evgrp test_osal_utimer test_osal_misc
@@ -228,7 +228,7 @@ test_game_intents: test_game_intents.c $(ROOT)/sdk/game/game_intents.c \
 	    test_game_intents.c $(ROOT)/sdk/game/game_intents.c \
 	    $(ROOT)/sdk/input/libinput.c -o $@
 
-EDIT_DIR := $(ROOT)/apps/system/bin/edit
+EDIT_DIR := $(ROOT)/apps/system/bin/nano
 
 # EDIT-01: the text model and the atomic save of `edit`, the shipped files.
 test_edit_buf: test_edit_buf.c $(EDIT_DIR)/edit_buf.c $(EDIT_DIR)/edit_buf.h tassert.h
@@ -399,7 +399,7 @@ test_companion: test_companion.c $(COMPANION_DIR)/companion_core.c $(COMPANION_D
 	    $(COMPANION_DIR)/companion_core.c -o $@
 
 # PORT-P4-10: fwupd's decisions and its hash-while-streaming, from the shipped sources.
-FWUPD_DIR := $(ROOT)/apps/system/bin/fwupd
+FWUPD_DIR := $(ROOT)/apps/system/bin/fwupdmgr
 FWUPD_SRCS := $(FWUPD_DIR)/fwupd_core.c $(FWUPD_DIR)/sha256.c
 FWUPD_DEPS := $(FWUPD_SRCS) $(FWUPD_DIR)/fwupd_core.h $(FWUPD_DIR)/sha256.h \
               $(KINC)/duneos/companion.h tassert.h
@@ -494,9 +494,6 @@ test_lwipstats_file: test_lwipstats_file.c $(KSRC)/drivers/net/lwipstats.c $(KSR
                      $(KINC)/duneos/hal_lwip.h tassert.h
 	$(CC) $(CFLAGS) '-DLWIPSTATS_FILE="test_lwipstats_file.out"' '-DLWIPSTATS_DIR="test_lwipstats_dir"' \
 	    -I$(KINC) -I$(KSRC)/drivers/net test_lwipstats_file.c $(KSRC)/drivers/net/lwipstats.c -o $@
-
-test_iw_join: test_iw_join.c $(ROOT)/apps/system/bin/iw/iw_join.c $(ROOT)/apps/system/bin/iw/iw_join.h tassert.h
-	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/bin/iw test_iw_join.c $(ROOT)/apps/system/bin/iw/iw_join.c -o $@
 
 # NET-RAM-01: the network memory ledger's shipped source, as the object the network tests link.
 # The host build publishes nowhere (NETMEM_FILE) and registers no driver (NETMEM_HOST).
@@ -1467,8 +1464,8 @@ BINSRC := $(ROOT)/apps/system/bin
 BINFLAGS := -Wno-format-truncation -Wno-unused-result -I$(KINC) -I$(ROOT)/sdk/re/include \
             '-DDUNEOS_EXEC_ARGS_PATH=(getenv("T_ARGS"))' \
             '-DDUNEOS_SHELLPIPE_OPEN_PATH="/dev/stdin"' -Dapp_main=bin_main
-bin_ls: bin_host_main.c $(BINSRC)/ls/ls.c $(KINC)/duneos/bin_args.h
-	$(CC) $(CFLAGS) $(BINFLAGS) bin_host_main.c $(BINSRC)/ls/ls.c -o $@
+bin_ls: bin_host_main.c $(BINSRC)/ls/ls.c $(BINSRC)/ls/ls_fmt.c $(BINSRC)/ls/ls_fmt.h $(KINC)/duneos/bin_args.h
+	$(CC) $(CFLAGS) $(BINFLAGS) -I$(BINSRC)/ls bin_host_main.c $(BINSRC)/ls/ls.c $(BINSRC)/ls/ls_fmt.c -o $@
 bin_wc: bin_host_main.c $(BINSRC)/wc/wc.c $(KINC)/duneos/bin_args.h
 	$(CC) $(CFLAGS) $(BINFLAGS) bin_host_main.c $(BINSRC)/wc/wc.c -o $@
 bin_grep: bin_host_main.c $(BINSRC)/grep/grep.c $(ROOT)/sdk/re/re.c $(KINC)/duneos/bin_args.h
@@ -1514,9 +1511,12 @@ BIN_EXIT_NEW := cat mkdir mv rm head tail find du df cp sed touch services
 BINX_find     := $(ROOT)/sdk/re/glob.c
 BINX_sed      := $(ROOT)/sdk/re/re.c
 BINX_services := stubs/supervisor_stub.c
+BINX_du       := $(ROOT)/apps/system/bin/du/du_walk.c
+BINX_df       := $(ROOT)/apps/system/bin/df/df_fmt.c
+BINX_tail     := $(ROOT)/apps/system/bin/tail/tail_cli.c
 define BIN_RULE
 bin_$(1): bin_host_main.c $(BINSRC)/$(1)/$(1).c $(BINX_$(1)) $(KINC)/duneos/bin_args.h
-	$$(CC) $$(CFLAGS) $$(BINFLAGS) bin_host_main.c $(BINSRC)/$(1)/$(1).c $(BINX_$(1)) -o $$@
+	$$(CC) $$(CFLAGS) $$(BINFLAGS) -I$(BINSRC)/$(1) bin_host_main.c $(BINSRC)/$(1)/$(1).c $(BINX_$(1)) -o $$@
 endef
 $(foreach b,$(BIN_EXIT_NEW),$(eval $(call BIN_RULE,$(b))))
 BIN_EXIT_ALL := ls wc grep stop start restart $(BIN_EXIT_NEW)
@@ -1822,11 +1822,6 @@ test_netmem_silent: test_netmem.c $(NETMEM_SRC) $(NETMEM_HDR) $(OSAL_NOMEM_OBJ) 
 	    '-DNETMEM_FILE="test_netmem_silent.out"' '-DPUBLISHED="test_netmem_silent.out"' test_netmem.c $(NETMEM_SRC) \
 	    $(OSAL_NOMEM_OBJ) -o $@
 
-NETMEM_FREE_DIR := $(ROOT)/apps/system/bin/free
-test_netmem_free: test_netmem_free.c $(NETMEM_FREE_DIR)/free_netmem.c $(NETMEM_FREE_DIR)/free_netmem.h \
-                  $(KINC)/duneos/netmem.h tassert.h
-	$(CC) $(CFLAGS) -I$(KINC) -I$(NETMEM_FREE_DIR) test_netmem_free.c $(NETMEM_FREE_DIR)/free_netmem.c -o $@
-
 NETMEM_PROBE_DIR := $(ROOT)/apps/user/test_netmem
 test_netmem_probe: test_netmem_probe.c $(NETMEM_PROBE_DIR)/probe_core.c $(NETMEM_PROBE_DIR)/probe_core.h tassert.h
 	$(CC) $(CFLAGS) -I$(NETMEM_PROBE_DIR) test_netmem_probe.c $(NETMEM_PROBE_DIR)/probe_core.c -o $@
@@ -1883,10 +1878,10 @@ test_procfs: test_procfs.c $(VFS_DIR)/vfs_procfmt.c $(VFS_DIR)/vfs_procfmt.h $(A
 	    $(VFS_DIR)/vfs_attrfs.c $(OSAL_SRC) -o $@
 
 test_proc_net_route: test_proc_net_route.c $(VFS_DIR)/vfs_procfmt.c $(VFS_DIR)/vfs_procfmt.h \
-                     $(ROOT)/apps/system/bin/ifconfig/ifconfig_fmt.c \
-                     $(ROOT)/apps/system/bin/ifconfig/ifconfig_fmt.h tassert.h
-	$(CC) $(CFLAGS) -I$(VFS_DIR) -I$(ROOT)/apps/system/bin/ifconfig test_proc_net_route.c \
-	    $(VFS_DIR)/vfs_procfmt.c $(ROOT)/apps/system/bin/ifconfig/ifconfig_fmt.c -o $@
+                     $(ROOT)/apps/system/bin/route/route_fmt.c \
+                     $(ROOT)/apps/system/bin/route/route_fmt.h tassert.h
+	$(CC) $(CFLAGS) -I$(VFS_DIR) -I$(ROOT)/apps/system/bin/route test_proc_net_route.c \
+	    $(VFS_DIR)/vfs_procfmt.c $(ROOT)/apps/system/bin/route/route_fmt.c -o $@
 
 # LINUX-01: the shell's conventions (echo, 2>, test, exit, PATH, export, no silent truncation)
 # against the shipped shell_cmds.c in each of its three builds, and the bin argument cap.
@@ -1907,3 +1902,60 @@ test_shell_linux01_sh: $(LINUX01_DEPS)
 test_bin_args_overflow: test_bin_args_overflow.c $(KINC)/duneos/bin_args.h tassert.h
 	$(CC) $(CFLAGS) -Wno-format-truncation -I$(KINC) '-DDUNEOS_EXEC_ARGS_PATH=(getenv("T_ARGS"))' \
 	    test_bin_args_overflow.c -o $@
+
+# LINUX-02: the pure half of each command that took its Linux name, flags and output, from the
+# SHIPPED sources.
+L2 := $(ROOT)/apps/system/bin
+LINUX02_TESTS := test_sleep_cli test_killall_cli test_ps_fmt test_free_fmt test_df_fmt test_du_walk \
+                 test_evtest_fmt test_route_fmt test_ls_fmt test_tail_cli test_i2cdetect_cli test_logread_cli test_reboot_cli test_ping_fmt test_iw_cli test_wpa_cli
+TESTS += $(LINUX02_TESTS)
+all: $(LINUX02_TESTS)
+
+test_sleep_cli: test_sleep_cli.c $(L2)/sleep/sleep_cli.c $(L2)/sleep/sleep_cli.h tassert.h
+	$(CC) $(CFLAGS) -I$(L2)/sleep test_sleep_cli.c $(L2)/sleep/sleep_cli.c -o $@
+
+test_killall_cli: test_killall_cli.c $(KILL_BIN_DIR)/kill_cli.c $(KILL_BIN_DIR)/kill_cli.h tassert.h
+	$(CC) $(CFLAGS) -I$(KILL_BIN_DIR) test_killall_cli.c $(KILL_BIN_DIR)/kill_cli.c -o $@
+
+test_ps_fmt: test_ps_fmt.c $(L2)/ps/ps_fmt.c $(L2)/ps/ps_fmt.h $(L2)/ps/proc_list.c $(L2)/ps/proc_list.h tassert.h
+	$(CC) $(CFLAGS) -I$(L2)/ps test_ps_fmt.c $(L2)/ps/ps_fmt.c $(L2)/ps/proc_list.c -o $@
+
+test_free_fmt: test_free_fmt.c $(L2)/free/free_fmt.c $(L2)/free/free_fmt.h tassert.h
+	$(CC) $(CFLAGS) -I$(L2)/free test_free_fmt.c $(L2)/free/free_fmt.c -o $@
+
+test_df_fmt: test_df_fmt.c $(L2)/df/df_fmt.c $(L2)/df/df_fmt.h tassert.h
+	$(CC) $(CFLAGS) -I$(L2)/df test_df_fmt.c $(L2)/df/df_fmt.c -o $@
+
+test_du_walk: test_du_walk.c $(L2)/du/du_walk.c $(L2)/du/du_walk.h tassert.h
+	$(CC) $(CFLAGS) -I$(L2)/du test_du_walk.c $(L2)/du/du_walk.c -o $@
+
+test_evtest_fmt: test_evtest_fmt.c $(L2)/evtest/evtest_fmt.c $(L2)/evtest/evtest_fmt.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) -I$(L2)/evtest test_evtest_fmt.c $(L2)/evtest/evtest_fmt.c -o $@
+
+test_route_fmt: test_route_fmt.c $(L2)/route/route_fmt.c $(L2)/route/route_fmt.h tassert.h
+	$(CC) $(CFLAGS) -I$(L2)/route test_route_fmt.c $(L2)/route/route_fmt.c -o $@
+
+test_ls_fmt: test_ls_fmt.c $(L2)/ls/ls_fmt.c $(L2)/ls/ls_fmt.h tassert.h
+	$(CC) $(CFLAGS) -I$(L2)/ls test_ls_fmt.c $(L2)/ls/ls_fmt.c -o $@
+
+test_tail_cli: test_tail_cli.c $(L2)/tail/tail_cli.c $(L2)/tail/tail_cli.h tassert.h
+	$(CC) $(CFLAGS) -I$(L2)/tail test_tail_cli.c $(L2)/tail/tail_cli.c -o $@
+
+test_i2cdetect_cli: test_i2cdetect_cli.c $(L2)/i2cdetect/i2cdetect_cli.c $(L2)/i2cdetect/i2cdetect_cli.h tassert.h
+	$(CC) $(CFLAGS) -I$(L2)/i2cdetect test_i2cdetect_cli.c $(L2)/i2cdetect/i2cdetect_cli.c -o $@
+
+test_logread_cli: test_logread_cli.c $(L2)/logread/logread_cli.c $(L2)/logread/logread_cli.h tassert.h
+	$(CC) $(CFLAGS) -I$(L2)/logread test_logread_cli.c $(L2)/logread/logread_cli.c -o $@
+
+test_reboot_cli: test_reboot_cli.c $(L2)/reboot/reboot_cli.c $(L2)/reboot/reboot_cli.h tassert.h
+	$(CC) $(CFLAGS) -I$(L2)/reboot test_reboot_cli.c $(L2)/reboot/reboot_cli.c -o $@
+
+test_ping_fmt: test_ping_fmt.c $(L2)/ping/ping_fmt.c $(L2)/ping/ping_fmt.h tassert.h
+	$(CC) $(CFLAGS) -I$(L2)/ping test_ping_fmt.c $(L2)/ping/ping_fmt.c -o $@
+
+test_iw_cli: test_iw_cli.c $(L2)/iw/iw_cli.c $(L2)/iw/iw_cli.h tassert.h
+	$(CC) $(CFLAGS) -I$(L2)/iw test_iw_cli.c $(L2)/iw/iw_cli.c -o $@
+
+test_wpa_cli: test_wpa_cli.c $(L2)/wpa_cli/wpa_cli_cli.c $(L2)/wpa_cli/wpa_cli_cli.h \
+              $(ROOT)/sdk/net/include/duneos/known_yaml.h tassert.h
+	$(CC) $(CFLAGS) -I$(L2)/wpa_cli -I$(ROOT)/sdk/net/include test_wpa_cli.c $(L2)/wpa_cli/wpa_cli_cli.c -o $@

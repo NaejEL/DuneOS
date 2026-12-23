@@ -2,7 +2,7 @@
 
 Status: APPROVED (owner 2026-12-22); depends on LINUX-04 (/proc)
 Blocking questions: none
-Files scope: apps/system/bin/**, apps/system/shell_core/**, kernel/duneos_kernel/include/duneos/supervisor.h, kernel/duneos_kernel/include/duneos/libdune.h, kernel/duneos_kernel/include/duneos/abi.h, kernel/duneos_kernel/include/duneos/usb_boot_mode.h, kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/src/symbols.c, libdune/src/**, boards/*/etc/shell/renamed, boards/*/init.yaml, profiles/**, tests/host/**, tools/dbt/**, tests/board/**, docs/user/**, docs/dev/**, docs/adr/033-cli-coreutils-conventions.md, docs/adr/076-companion-firmware.md, docs/adr/083-linux-userland-names-and-formats.md, ROADMAP.md, CHANGELOG.md, .github/workflows/ci.yml
+Files scope: kernel/duneos_boot/duneos_boot.c, kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/src/vfs/**, apps/user/files/**, docs/user/**, docs/adr/033-cli-coreutils-conventions.md, sdk/input/include/duneos/input.h, tests/host/**, tests/board/**, apps/system/bin/**, apps/system/shell_core/**, kernel/duneos_kernel/include/duneos/supervisor.h, kernel/duneos_kernel/include/duneos/libdune.h, kernel/duneos_kernel/include/duneos/abi.h, kernel/duneos_kernel/include/duneos/usb_boot_mode.h, kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/src/symbols.c, libdune/src/**, boards/*/etc/shell/renamed, boards/*/init.yaml, profiles/**, tests/host/**, tools/dbt/**, tests/board/**, docs/user/**, docs/dev/**, docs/adr/033-cli-coreutils-conventions.md, docs/adr/076-companion-firmware.md, docs/adr/083-linux-userland-names-and-formats.md, ROADMAP.md, CHANGELOG.md, .github/workflows/ci.yml, kernel/duneos_kernel/src/vfs/vfs_procfs.c, kernel/duneos_kernel/src/vfs/vfs_procfmt.c, kernel/duneos_kernel/src/vfs/vfs_procfmt.h, apps/user/files/**, apps/user/poll_smoke/**, apps/user/sock_smoke/**, apps/user/test_posix_sock/**, apps/system/wifi_daemon/**, sdk/input/include/duneos/input.h, sdk/log/include/**, docs/adr/064-*.md, docs/adr/079-*.md, mkdocs.yml, CLAUDE.md
 Depends on: LINUX-01 merged (stderr, exit statuses, argv refusal, the compatibility-name hook). NET-SVC-01 does not overlap (its scope excludes `bin/iw` and `bin/ifconfig`). If NET-SVC-01 merges first, rebase on its ABI number.
 Delivered when: the verifier approves AND the orchestrator has run `tests/board/linux-02-commands.yaml` green on the CardPuter (USB 3-2), the T-Embed (USB 3-4) and the M5Stack Core (CP2104), and on the Guition (3-1) for the commands its profile ships, plus 3 cold boots per board with no overflow or watchdog record (LEG-37: `kill` and `ps` change supervisor code).
 
@@ -256,3 +256,30 @@ Each command's formatting and argument logic lives in a pure unit (the `kill_cli
 - **Usage-error status:** `sd` and `ifconfig` return 2 where `docs/dev/.../shell-scripting.md` says 1 for everything but `grep` and `test`. Align the commands with the table.
 - **`Files scope`:** plain paths only; a note after a path is not matched by the harness.
 - Board runs are the orchestrator's. No serial port in the cycle.
+
+## Verifier findings of the first run, carried to the next one (2026-12-23)
+The partial edits of the stopped second round are committed as a starting point; they were never verified. Fix every point, or say why not.
+- **critical** `apps/system/bin/ifconfig/ifconfig.c`: int app_main returns the exit status, but the loader calls void (*entry)(void) and app_task_entry reports exit(0): on a board `ifconfig nosuch` and usage errors exit 0 (Scope 14, AC10, AC11 board step `ifconfig nosuch` status 1 will fail). Use duneos_exit(rc).
+- **critical** `apps/system/bin/iw/iw.c`: Same int app_main return problem: the old verbs' moved-to hint, an unknown interface and usage errors all exit 0 on a board (Scope 17 and AC6 require 1).
+- **critical** `apps/system/bin/wpa_cli/wpa_cli.c`: New bin with int app_main: every FAIL and usage error exits 0 on a board.
+- **critical** `tests/host/test_tail_cli.c`: AC9 criteria not covered: stdin read with no FILE, `-n 1000` on stdin giving status 1 with a message, and `-f` printing no banner live in tail.c (tail_stream, follow) and no test exercises them.
+- **major** `apps/system/bin/free/free.c`: Boot-stack peak and network ledger removed with no replacement readout. m5core-01.yaml says free feeds WORST_PEAK in test_main_task_stack_floor.py (LEG-37/STACK-01 floor); /proc/meminfo has no boot-stack key and /tmp/state/netmem is binary. The net_ram_* scripts still expect INTERNAL free/largest/low-water and the network section from free, so the ROADMAP line is wrong. Decision Q1 moves this detail into /proc: add the keys and switch the scripts to cat /proc/meminfo.
+- **major** `apps/user/files/files.c`: EDIT_APP is still "edit": opening a text file from the explorer now gives `edit is not installed`, a path docs/user/editing-text.md documents. Outside the Files scope; the scope must be extended.
+- **major** `tests/host/test_wpa_cli.c`: AC6: the mapping onto daemon commands (SCAN, JOIN ssid, DISCONNECT, RECONNECT) and the printed FAIL for get_network 0 psk are in wpa_cli.c and untested; the test checks parse kinds and the pure helpers only. Same for AC5 `-c 2 sends 2 and stops` (ping.c loop).
+- **minor** `apps/system/bin/ifconfig/ifconfig.c`: New -Wunused-function warning: `outf` defined but not used (buildall).
+- **minor** `docs/user/running-apps.md`: Still documents `i2c scan [bus]`, which was removed; test_linux02_names.py does not scan docs/user/*.md as AC7 requires.
+- **minor** `docs/adr/033-cli-coreutils-conventions.md`: Still says sd, ifconfig, iw and fwupd use 2 for usage errors; they now use 1.
+- **minor** `sdk/input/include/duneos/input.h`: Comment still says the side key's KEY_ESC ends bin/evtest; evtest now stops on interrupt only.
+- **minor** `apps/system/bin/logread/logread_cli.c`: `.log` matched with strcmp (FAT 8.3 uppercase names are skipped, CLAUDE.md lesson); -f follows only the last file, while the spec says it follows them.
+- **minor** `apps/system/bin/tail/tail.c`: A zero-size pseudo file (/proc/*) gives tail_start 0, so `tail -n 2 /proc/meminfo` prints the whole file; -f with stdin is silently ignored.
+- **minor** `apps/system/bin/du/du.c`: do_scan keeps a 512 B child buffer per recursion level (the old du shared one buffer): a 16-deep tree can exceed the 8 KiB default stack.
+- **minor** `apps/system/bin/reboot/reboot.c`: argc 0 (exec args unreadable) parses as no arguments and reboots instead of refusing like the other bins.
+- **minor** `apps/system/bin/nano/nano.c`: Keyboard mode lost save-without-exit: the quit menu is Yes/No/Cancel only, although Write Out (^O) is a nano binding the editor had.
+- **minor** `apps/system/bin/iw/iw_cli.c`: `iw dev wlan0 link` prints no freq line (Scope 7: SSID/freq/signal).
+- **minor** `apps/system/bin/kill/kill_cli.c`: killall reports per-pid failures with the `kill:` prefix.
+- **minor** `kernel/duneos_kernel/src/vfs/vfs_procfs.c`: vfs_procfs.c and vfs_procfmt.[ch] are outside the Files scope (justified by decision Q1 and the pid change). Also out of scope, comment/doc-only renames: CLAUDE.md, wifi_daemon.c, apps/user/{poll_smoke,sock_smoke,test_posix_sock}, sdk/input and sdk/log headers, ADR 064, ADR 079, mkdocs.yml.
+Rulings:
+- **Boot-stack peak:** it stays readable (LEG-37 and STACK-01 depend on it), as a DuneOS key of `/proc/meminfo`; the board scripts and `test_main_task_stack_floor.py` read it there. `duneos_boot.c` may be changed only to expose the mark it already takes: no new local, buffer or call frame on the boot path.
+- **Network memory ledger:** its figures move to `/proc` too, and the `net_ram_*` scripts follow.
+- The two flaky tests of the gate are fixed on origin/main (TEST-FLAKE-01), merged here: a red gate is now a real failure.
+- `Files scope` was widened at the top. If another file is needed, stop editing it and report, rather than touching it.

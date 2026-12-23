@@ -187,7 +187,7 @@ The history recorded in `abi.h` shows what each bump meant:
   `psram_largest` at its end: the external heap on a board with PSRAM, all zero
   on one without. The struct is larger, so an app built against v10 that calls
   `duneos_meminfo` would let the kernel write past its buffer and must be
-  rebuilt. `free` prints a `PSRAM` row from them.
+  rebuilt. `/proc/meminfo` reports them (`ExtTotal`, `ExtFree`).
 - **v12** — adds the exported symbols `duneos_wifi_ap_start`,
   `duneos_wifi_ap_stop`, `duneos_wifi_ap_status` and `duneos_wifi_ap_clients`
   (permission `NET`, WiFi builds only): an app starts the board's own WiFi
@@ -220,8 +220,8 @@ The history recorded in `abi.h` shows what each bump meant:
   that declares v14 or lower still loads.
 - **v16** — adds the exported symbol `duneos_meminfo_exec_split`, which fills a
   `duneos_exec_split_t` (`iram_size`, `iram_used`): the part of the exec pool that
-  sits in the plain ESP32's IRAM-only memory, zero on every other chip. `free`
-  prints the two parts of the pool separately from it. `duneos_meminfo_t` keeps
+  sits in the plain ESP32's IRAM-only memory, zero on every other chip. `/proc/meminfo`
+  reports the two parts of the pool separately from it. `duneos_meminfo_t` keeps
   its layout. Additive: an app that declares v15 or lower still loads.
 - **v17** — the interface ioctl `SIOCETHTOOL` (`0x8946`) with `ETHTOOL_GLINK` answers
   on any registered interface from its carrier, and `struct ifreq` gains `ifr_data`
@@ -245,6 +245,10 @@ The history recorded in `abi.h` shows what each bump meant:
   `duneos_child_wait`). A foreground child's fd 2 is now relayed to its parent
   instead of reaching the console passthrough. Additive: an app that declares v18 or
   lower still loads.
+- **v20** — `duneos_slot_info_t` gains `pid` at its end (an app that lists slots is
+  rebuilt), and the exported symbol `duneos_supervisor_signal_pid` delivers signal 0,
+  `SIGINT`, `SIGTERM` or `SIGKILL` to any running app by pid, so `kill` and `killall`
+  reach an app the caller did not start. `/proc/<pid>` names the pid `getpid()` answers.
 
 ## ioctls on existing nodes
 

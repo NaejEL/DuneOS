@@ -11,12 +11,23 @@
 
 typedef struct {
     uint32_t total, free, largest, min_free;     /* internal RAM, bytes */
-    uint32_t ext_total, ext_free;                /* external RAM, bytes; 0 without it */
+    uint32_t exec_free, exec_largest;            /* the IRAM-capable heap */
+    uint32_t dma_free, dma_largest;
+    uint32_t pool_size, pool_used;               /* the loader's exec pool; 0 without a loader */
+    uint32_t pool_iram_size, pool_iram_used;     /* its IRAM-only part (plain ESP32); 0 elsewhere */
+    uint32_t arena_size, arena_free, arena_largest;   /* the app arena; 0 when there is none */
+    uint32_t entry_free, kernel_free;            /* boot baselines; 0 until marked */
+    uint32_t ext_total, ext_free, ext_largest;   /* external RAM, bytes; 0 without it */
 } procfmt_mem_t;
 
-/* Linux's meminfo field names and layout, in kB. MemLargest and MemMinFree are DuneOS
- * additions (a no-PSRAM board fails on the largest free block, not on the total), and
- * ExtTotal/ExtFree appear only on a board with external RAM. */
+/* Linux's meminfo field names and layout, in kB, then DuneOS's own keys: Linux has one
+ * pool of RAM and DuneOS has several, each of which can run out alone (a no-PSRAM board
+ * fails on the largest free block, not on the total). MemLargest and MemMinFree, Exec*
+ * (code RAM), Dma*, ExecPool* (what loaded apps' code takes of it), Arena* (the app
+ * memory arena), BootEntryFree and BootKernelFree (the free internal RAM when the
+ * kernel started and when it finished init: the consumption breakdown) are always
+ * printed where they apply; Ext* appear only on a board with external RAM. A line that
+ * does not apply is skipped without a gap in the numbering. */
 int procfmt_meminfo(unsigned idx, const procfmt_mem_t *m, char *buf, size_t n);
 
 /* "<fs> <dir> <type> rw 0 0": the file system name stands in for the device, which has

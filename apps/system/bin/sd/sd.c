@@ -37,6 +37,12 @@ static void say_line(const char *s)
     say("\r\n");
 }
 
+static void hint(const char *s)
+{
+    write(STDERR_FILENO, s, strlen(s));
+    write(STDERR_FILENO, "\r\n", 2);
+}
+
 static int refuse(sd_op_t op, int err, const sdctl_info_t *info)
 {
     char m[224];
@@ -109,14 +115,14 @@ static int run(const sd_args_t *args)
     int rc;
     switch (args->cmd) {
     case SD_CMD_EJECT:
-        say_line("hint: 'umount /sd' does this; 'sd eject' goes away in a later release");
+        hint("hint: 'umount /sd' does this; 'sd eject' goes away in a later release");
         break;
     case SD_CMD_REMOUNT:
-        say_line("hint: 'mount /sd' does this; 'sd remount' goes away in a later release");
+        hint("hint: 'mount /sd' does this; 'sd remount' goes away in a later release");
         break;
     case SD_CMD_FORMAT_DRY:
     case SD_CMD_FORMAT:
-        say_line("hint: 'umount /sd' then 'mkfs.vfat [-n LABEL] /dev/mmcblk0p1' does this; "
+        hint("hint: 'umount /sd' then 'mkfs.vfat [-n LABEL] /dev/mmcblk0p1' does this; "
                  "'sd format' goes away in a later release");
         break;
     default:

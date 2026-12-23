@@ -1,0 +1,30 @@
+#include "tassert.h"
+#include "logread_cli.h"
+
+int main(void)
+{
+    int follow = 9;
+    char *none[] = { "logread" };
+    CHECK_INT(logread_parse(1, none, &follow), 0);
+    CHECK_INT(follow, 0);
+    char *f[] = { "logread", "-f" };
+    CHECK_INT(logread_parse(2, f, &follow), 0);
+    CHECK_INT(follow, 1);
+    char *bad[] = { "logread", "-x" };
+    CHECK_INT(logread_parse(2, bad, &follow), 'x');
+    char *op[] = { "logread", "telnet" };
+    CHECK_INT(logread_parse(2, op, &follow), '-');
+
+    logread_files_t files = { .count = 0 };
+    CHECK_INT(logread_add(&files, "wifi.log"), 1);
+    CHECK_INT(logread_add(&files, "telnet.log"), 1);
+    CHECK_INT(logread_add(&files, "notes.txt"), 0);
+    CHECK_INT(logread_add(&files, ".log"), 0);
+    CHECK_INT(logread_add(&files, "a.log"), 1);
+    CHECK_INT((long)files.count, 3);
+    CHECK_STR(files.name[0], "a.log");
+    CHECK_STR(files.name[1], "telnet.log");
+    CHECK_STR(files.name[2], "wifi.log");
+
+    return t_report("test_logread_cli");
+}

@@ -23,3 +23,24 @@ Status: Proposed 2026-12-22. Extends [ADR 019](019-linux-device-interface-semant
 
 - **DuneOS-specific names with a uniform YAML configuration.** One format to parse, but every user relearns every tool, and documentation written for Linux does not apply. Rejected.
 - **Exact upstream binaries.** Out of reach on a microcontroller with no MMU and tens of KiB of RAM; this ADR asks for the interface, not the implementation.
+
+## Addendum 2026-12-23: the debts of the first review are closed
+
+The review this ADR asked for was done for the commands, and each rename landed with the command that took it, **with no alias and no compatibility-name file**: a script or a profile that names an old command gets `not found`, and `tools/dbt/tests/test_linux02_names.py` fails a profile, an init file or a board script that still does. [The command reference](../user/commands.md) lists every command with its flags and its named deviations.
+
+| Was | Now (Linux counterpart) |
+| --- | --- |
+| `logs` | `logread` |
+| `edit` | `nano` |
+| `input` | `evtest` |
+| `fwupd` (`list`, `apply`) | `fwupdmgr` (`get-devices`, `update`) |
+| `kill NAME` | `killall NAME`; `kill` takes a pid, as `ps` prints it |
+| `i2c scan` | `i2cdetect -y BUS` |
+| `iw scan\|status\|disconnect\|join --temp` | `iw dev wlan0 scan\|link\|disconnect\|connect` |
+| `iw join SSID PSK`, `iw reconnect` | `wpa_cli set_network`, `select_network`, `reconnect` |
+
+A command gains the output shape of its counterpart where a script reads it: `ps` (`PID USER TIME COMMAND`), `free` (the procps table), `df` and `du` (1K blocks), `ls -l`, `tail` on standard input, `ping` (BusyBox lines), `ifconfig` (`flags=<n><...>  mtu <n>`) and `route -n` (`Kernel IP routing table`). The memory detail that `free` used to print (the executable pool, the arena, the boot baselines, the process memory) moved to `/proc/meminfo` and `/proc/<pid>/status`, where Linux keeps it; `free`, `df` and `route` read `/proc/meminfo`, `/proc/mounts` and `/proc/net/route`. `sleep` is new. No `meminfo` or `pmap` command exists.
+
+Named deviations, each with its reason: `ps` prints `root`, `0:00` and PPID 1 because there are no users and no per-process CPU accounting; `ls -l` prints `root root` and a link count of 1 for the same reason; `nano` takes `Esc` as its command key because the keyboard layer does not deliver Ctrl chords; `evtest` keeps the Linux names for event codes with the values of this system's input layer; `route` is always numeric; `iw` reports an all-zero access point address because the radio driver exposes none; `ping HOST 3` is refused (`-c 3` is the count); `reboot download` has no counterpart and stays because a native-USB board cannot enter the ROM download mode otherwise.
+
+`klog` (Linux: `dmesg`) is the next rename.

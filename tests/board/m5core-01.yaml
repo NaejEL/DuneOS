@@ -24,11 +24,11 @@ steps:
       - 'battery_daemon'
       - 'launcher'
   - kind: run
-    command: i2c scan 0
+    command: i2cdetect -y 0
     status: 0
     expect:
-      - '0x68'
-      - '0x75'
+      - '(?m)^60:.* 68( |$)'
+      - '(?m)^70:.* 75( |$)'
   - kind: run
     command: battery
     status: 0
@@ -56,11 +56,11 @@ steps:
       - 'battery_daemon'
       - 'launcher'
   - kind: run
-    command: i2c scan 0
+    command: i2cdetect -y 0
     status: 0
     expect:
-      - '0x68'
-      - '0x75'
+      - '(?m)^60:.* 68( |$)'
+      - '(?m)^70:.* 75( |$)'
   - kind: run
     command: battery
     status: 0
@@ -88,11 +88,11 @@ steps:
       - 'battery_daemon'
       - 'launcher'
   - kind: run
-    command: i2c scan 0
+    command: i2cdetect -y 0
     status: 0
     expect:
-      - '0x68'
-      - '0x75'
+      - '(?m)^60:.* 68( |$)'
+      - '(?m)^70:.* 75( |$)'
   - kind: run
     command: battery
     status: 0

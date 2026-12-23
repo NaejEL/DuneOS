@@ -61,6 +61,6 @@ steps:
       - kind: sleep
         seconds: 2
       - kind: run
-        command: kill ap_smoke
+        command: killall ap_smoke
   - kind: klog
     alerts: none

@@ -185,7 +185,7 @@ def test_the_abi_history_lists_the_environment_and_signal_exports():
     paragraph = abi[abi.index("v10: POSIX-03..06"):abi.index("DUNEOS_VERSION_STRING is")]
     for name in ("kill", "pause", "duneos_signal_register", "POSIX-04"):
         assert name in paragraph, name
-    assert len(re.findall(r"#define DUNEOS_ABI_VERSION\s+1[0-9]\b", abi)) == 1
+    assert len(re.findall(r"#define DUNEOS_ABI_VERSION\s+[12][0-9]\b", abi)) == 1
 
 
 def test_the_api_table_is_untouched_by_the_signal_work():

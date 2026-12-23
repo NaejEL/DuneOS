@@ -29,6 +29,7 @@ static int parse(sd_args_t *a, int argc, ...)
 static void test_usage_errors(void)
 {
     sd_args_t a;
+    CHECK_INT(SD_EXIT_USAGE, 1);
     CHECK_INT(parse(&a, 1), SD_EXIT_USAGE);
     CHECK_INT(a.cmd, SD_CMD_USAGE);
     CHECK_INT(parse(&a, 2, "frobnicate"), SD_EXIT_USAGE);

@@ -18,7 +18,7 @@ steps:
   - kind: sleep
     seconds: 5
   - kind: run
-    command: iw join --temp net-ram-peer
+    command: iw dev wlan0 connect net-ram-peer
     status: 0
     timeout: 60
   - kind: sleep

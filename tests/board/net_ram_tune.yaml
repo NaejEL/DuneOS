@@ -17,7 +17,7 @@ steps:
   - kind: sleep
     seconds: 5
   - kind: run
-    command: iw join --temp net-ram-peer
+    command: iw dev wlan0 connect net-ram-peer
     status: 0
     timeout: 60
   - kind: sleep
@@ -38,7 +38,7 @@ steps:
     command: free
     status: 0
   - kind: run
-    command: iw disconnect
+    command: iw dev wlan0 disconnect
     status: 0
   - kind: run
     command: run -b ap_smoke net-ram-test --open
@@ -49,7 +49,7 @@ steps:
     command: free
     status: 0
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: stop wifi_daemon
     status: 0

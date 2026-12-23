@@ -122,10 +122,10 @@ steps:
     expect:
       - '^POSIXTS-END posixts_spawn \d+ \d+$'
   - kind: run
-    command: free
+    command: free -b
     status: 0
     capture:
-      spawn_2: '^INTERNAL\s+total\s+\d+\s+used\s+\d+\s+free\s+(\d+)'
+      spawn_2: '^Mem:\s+\d+\s+\d+\s+(\d+)'
   - kind: run
     command: run posixts_spawn
     status: any
@@ -133,10 +133,10 @@ steps:
     expect:
       - '^POSIXTS-END posixts_spawn \d+ \d+$'
   - kind: run
-    command: free
+    command: free -b
     status: 0
     capture:
-      spawn_3: '^INTERNAL\s+total\s+\d+\s+used\s+\d+\s+free\s+(\d+)'
+      spawn_3: '^Mem:\s+\d+\s+\d+\s+(\d+)'
   - kind: loss
     from: spawn_2
     to: spawn_3
@@ -148,10 +148,10 @@ steps:
     expect:
       - '^POSIXTS-END posixts_spawn \d+ \d+$'
   - kind: run
-    command: free
+    command: free -b
     status: 0
     capture:
-      spawn_4: '^INTERNAL\s+total\s+\d+\s+used\s+\d+\s+free\s+(\d+)'
+      spawn_4: '^Mem:\s+\d+\s+\d+\s+(\d+)'
   - kind: loss
     from: spawn_3
     to: spawn_4

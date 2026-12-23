@@ -99,7 +99,7 @@ steps:
   - kind: sleep
     seconds: 5
   - kind: run
-    command: kill bala
+    command: killall bala
     status: 0
   - kind: sleep
     seconds: 3

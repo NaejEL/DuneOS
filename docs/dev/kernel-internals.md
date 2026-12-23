@@ -453,8 +453,7 @@ all of it to no-ops.
 
 `src/vfs/vfs_attrfs.c` is one small engine, mounted twice by `vfs_pseudo.c`: `/sys`
 (`vfs_sysfs.c`: `class/power_supply/battery` and `class/backlight/backlight0`) and `/proc`
-(`vfs_procfs.c`: `meminfo`, `mounts`, `net/route` and `<pid>/status`, the pid being the supervisor slot
-index plus one). A node is a row of a const table in flash; its provider renders one text line when the
+(`vfs_procfs.c`: `meminfo`, `mounts`, `net/route` and `<pid>/status`, the pid being the supervisor's own process number, the one `ps` prints and `kill` takes). A node is a row of a const table in flash; its provider renders one text line when the
 file is read, so nothing is stored per node, and each instance holds 6 open handles. A driver adds an
 attribute by registering an ops table (`duneos_sysfs_power_supply_register`,
 `duneos_sysfs_backlight_register`), never a `/dev` node. The permission rows are in `fs_perm.c`
@@ -563,7 +562,7 @@ before load …`. That pair is the first thing to read when an app answers `ENOM
   from the end of the kernel's code to the D/IRAM alias, reserved from the heap by the HAL
   (`CONFIG_DUNEOS_EXEC_POOL_KB`, 128 by default, caps it; a 512 B guard is left): it has no data alias, so the loader writes it with aligned 32-bit stores (`exec_write.c`) and a
   relocation that patches bytes reads and rewrites the words it touches. A second range, taken from the
-  8-bit heap on demand, holds an overflow of at most 12288 B and is released when empty. `free` reports the
+  8-bit heap on demand, holds an overflow of at most 12288 B and is released when empty. `/proc/meminfo` reports the
   IRAM-only part apart (`duneos_meminfo_exec_split`). A PSRAM app
   exec board allocates no pool at all.
 - **The exec pool reuses holes** (`duneos_loader/src/exec_pool.c`). It is a sorted list of

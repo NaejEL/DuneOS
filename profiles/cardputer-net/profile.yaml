@@ -20,7 +20,7 @@ apps_flash:
 - logd
 # CLI coreutils (shell PATH)
 - ls
-- logs
+- logread
 - cat
 - cp
 - head
@@ -39,14 +39,17 @@ apps_flash:
 - ps
 - klog
 - ifconfig
+- route
 - ping
 - gpio
 - i2c
+- i2cdetect
 - battery
 - services
 - restart
 - stop
 - kill
+- killall
 - start
 - reboot
 - usbmode

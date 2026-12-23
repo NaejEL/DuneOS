@@ -1029,7 +1029,7 @@ def main(argv=None) -> None:
         "build", help="Build a catalogue image from its recipe (firmware/catalogue.yaml)")
     p_cbuild.add_argument("id", help="Catalogue image id, e.g. esp_hosted_slave_c6_sdio")
     p_clist = comp_sub.add_parser(
-        "list", help="Show each companion's running and pinned version (through fwupd)")
+        "list", help="Show each companion's running and pinned version (through fwupdmgr)")
     _add_shell_port_args(p_clist)
     p_cupd = comp_sub.add_parser(
         "update", help="Update a companion on the attached board (typed confirmation)")

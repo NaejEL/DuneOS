@@ -2,7 +2,7 @@
 #   python3 tools/dbt.py shell script tests/board/net_ram_baseline.yaml --usb /dev/ttyUSB0   # M5Stack Core
 #   python3 tools/dbt.py shell script tests/board/net_ram_baseline.yaml --usb 3-2            # CardPuter
 # The peer board runs tests/board/net_ram_peer.yaml and offers the open network `net-ram-peer`; this
-# board joins it for the station points with `iw join --temp`, which saves nothing and sends no secret.
+# board joins it for the station points with `iw dev wlan0 connect`, which saves nothing and sends no secret.
 # This board's own access point is the open network `net-ram-test`.
 # Each `free` is read for INTERNAL free, largest and low-water, and for the network section the kernel
 # publishes (one line per step with its change, and the open and peak socket counts). Points:
@@ -33,23 +33,23 @@ steps:
   - kind: sleep
     seconds: 5
   - kind: run
-    command: iw scan
+    command: iw dev wlan0 scan
     status: 0
     timeout: 30
   - kind: run
-    command: iw join --temp net-ram-peer
+    command: iw dev wlan0 connect net-ram-peer
     status: 0
     timeout: 60
   - kind: sleep
     seconds: 15
   - kind: run
-    command: iw status
+    command: iw dev wlan0 link
     status: 0
   - kind: run
     command: free
     status: 0
   - kind: run
-    command: iw disconnect
+    command: iw dev wlan0 disconnect
     status: 0
   - kind: sleep
     seconds: 5
@@ -62,7 +62,7 @@ steps:
     command: free
     status: 0
   - kind: run
-    command: iw join --temp net-ram-peer
+    command: iw dev wlan0 connect net-ram-peer
     status: 0
     timeout: 60
   - kind: sleep
@@ -76,7 +76,7 @@ steps:
     command: free
     status: 0
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: stop wifi_daemon
     status: 0
@@ -109,11 +109,11 @@ steps:
       - kind: sleep
         seconds: 5
       - kind: run
-        command: iw scan
+        command: iw dev wlan0 scan
         status: 0
         timeout: 30
       - kind: run
-        command: iw join --temp net-ram-peer
+        command: iw dev wlan0 connect net-ram-peer
         status: 0
         timeout: 60
       - kind: sleep
@@ -127,7 +127,7 @@ steps:
         command: free
         status: 0
       - kind: run
-        command: kill ap_smoke
+        command: killall ap_smoke
       - kind: run
         command: stop wifi_daemon
         status: 0

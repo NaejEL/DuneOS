@@ -1,0 +1,4 @@
+name: evtest
+version: "0.1.0"
+required_abi_version: 1
+permissions: 288           # INPUT | FS_READ — duneos_bin_args reads /tmp/.exec_args

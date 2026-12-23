@@ -38,10 +38,18 @@ static int meminfo_line(unsigned idx, char *buf, size_t n)
 {
     duneos_meminfo_t m;
     if (duneos_meminfo(&m) != 0) return -EIO;
+    duneos_exec_split_t split = { 0, 0 };
+    duneos_meminfo_exec_split(&split);
     procfmt_mem_t f = {
         .total = m.internal_total, .free = m.internal_free,
         .largest = m.internal_largest, .min_free = m.internal_min_free,
-        .ext_total = m.psram_total, .ext_free = m.psram_free,
+        .exec_free = m.exec_free, .exec_largest = m.exec_largest,
+        .dma_free = m.dma_free, .dma_largest = m.dma_largest,
+        .pool_size = m.exec_pool_size, .pool_used = m.exec_pool_used,
+        .pool_iram_size = split.iram_size, .pool_iram_used = split.iram_used,
+        .arena_size = m.arena_size, .arena_free = m.arena_free, .arena_largest = m.arena_largest,
+        .entry_free = m.internal_entry_free, .kernel_free = m.internal_kernel_free,
+        .ext_total = m.psram_total, .ext_free = m.psram_free, .ext_largest = m.psram_largest,
     };
     return procfmt_meminfo(idx, &f, buf, n);
 }
@@ -86,26 +94,31 @@ static int route_line(unsigned idx, char *buf, size_t n)
 }
 #endif
 
-/* A pid is a 1-based position in the supervisor's slot list: slots carry no number of
- * their own, and a service that is stopped keeps its place. */
+/* A pid is the number getpid() answers in that app (ADR 066). A stopped service has none
+ * and is not listed. */
 #define PROC_SLOTS_MAX 16
 
-static int slot_count(void)
+static int slot_pids(duneos_slot_info_t *all)
 {
-    duneos_slot_info_t *all = calloc(PROC_SLOTS_MAX, sizeof(*all));
-    if (!all) return 0;
     int n = duneos_supervisor_list_slots(all, PROC_SLOTS_MAX);
-    free(all);
-    return n;
+    int live = 0;
+    for (int i = 0; i < n; i++)
+        if (all[i].pid > 0) all[live++] = all[i];
+    return live;
 }
 
 static bool slot_at(int pid, duneos_slot_info_t *out, duneos_proc_mem_t *mem)
 {
-    if (pid < 1 || pid > PROC_SLOTS_MAX) return false;
-    duneos_slot_info_t *all = calloc((size_t)pid, sizeof(*all));
+    if (pid < 1) return false;
+    duneos_slot_info_t *all = calloc(PROC_SLOTS_MAX, sizeof(*all));
     if (!all) return false;
-    bool ok = duneos_supervisor_list_slots(all, pid) >= pid;
-    if (ok) *out = all[pid - 1];
+    int  n  = slot_pids(all);
+    bool ok = false;
+    for (int i = 0; i < n && !ok; i++) {
+        if (all[i].pid != pid) continue;
+        *out = all[i];
+        ok   = true;
+    }
     free(all);
     if (!ok) return false;
 
@@ -126,7 +139,7 @@ static int status_line(int pid, unsigned idx, char *buf, size_t n)
     duneos_proc_mem_t  m;
     if (!slot_at(pid, &s, &m)) return -ESRCH;
     procfmt_status_t st = {
-        .name = s.name, .pid = pid, .running = s.active, .restarts = s.restart_count,
+        .name = s.name, .pid = s.pid, .running = s.active, .restarts = s.restart_count,
         .data_bytes = m.data_size, .stack_bytes = m.stack_size,
         .stack_used_bytes = m.stack_used, .heap_bytes = m.heap_size,
         .heap_used_bytes = m.heap_used,
@@ -154,7 +167,12 @@ static bool pid_exists(int pid)
 
 static int pid_at(unsigned i)
 {
-    return (int)i < slot_count() ? (int)i + 1 : -1;
+    duneos_slot_info_t *all = calloc(PROC_SLOTS_MAX, sizeof(*all));
+    if (!all) return -1;
+    int n   = slot_pids(all);
+    int pid = (int)i < n ? all[i].pid : -1;
+    free(all);
+    return pid;
 }
 
 static const attrfs_def_t s_def = {

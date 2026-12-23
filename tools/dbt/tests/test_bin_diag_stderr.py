@@ -47,7 +47,7 @@ SUCCESS_ON_STDOUT = {
     "stop": ("stopped",),
     "restart": ("queued",),
     "shot": ("%s",),
-    "fwupd": ("updated", "written"),
+    "fwupdmgr": ("updated", "written"),
 }
 
 _COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)

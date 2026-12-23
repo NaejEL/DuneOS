@@ -14,7 +14,7 @@ steps:
   - kind: sleep
     seconds: 7
   - kind: run
-    command: kill poll_smoke
+    command: killall poll_smoke
   - kind: klog
     this_boot: true
     alerts: none
@@ -29,7 +29,7 @@ steps:
   - kind: sleep
     seconds: 18
   - kind: run
-    command: kill poll_smoke
+    command: killall poll_smoke
   - kind: klog
     this_boot: true
     alerts: none

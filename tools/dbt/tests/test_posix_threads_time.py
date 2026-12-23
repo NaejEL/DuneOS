@@ -227,8 +227,8 @@ def test_the_slice_is_well_inside_the_stop_grace():
 def test_the_abi_history_names_the_series_and_the_version_follows():
     abi = blob(ABI_H)
     assert "v10: POSIX-03..06 exports (one bump for the series)" in abi
-    assert re.search(r"#define DUNEOS_ABI_VERSION\s+1[0-9]\b", abi)
-    assert re.search(r'#define DUNEOS_VERSION_STRING\s+"0\.1\d\.0"', abi)
+    assert re.search(r"#define DUNEOS_ABI_VERSION\s+[12][0-9]\b", abi)
+    assert re.search(r'#define DUNEOS_VERSION_STRING\s+"0\.[12]\d\.0"', abi)
 
 
 def test_the_app_header_for_semaphores_is_in_the_sdk_include_path():

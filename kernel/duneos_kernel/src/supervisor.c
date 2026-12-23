@@ -258,6 +258,21 @@ void duneos_meminfo_mark(int phase)
     else            s_ram_kernel_free = f;
 }
 
+static uint32_t s_boot_stack_total = 0;
+static uint32_t s_boot_stack_peak  = 0;
+
+void duneos_meminfo_boot_stack_set(uint32_t total, uint32_t peak)
+{
+    s_boot_stack_total = total;
+    s_boot_stack_peak  = peak;
+}
+
+void duneos_meminfo_boot_stack_get(uint32_t *total, uint32_t *peak)
+{
+    *total = s_boot_stack_total;
+    *peak  = s_boot_stack_peak;
+}
+
 int duneos_meminfo_exec_split(duneos_exec_split_t *out)
 {
     if (!out) return -1;
@@ -2708,6 +2723,7 @@ int duneos_supervisor_list_slots(duneos_slot_info_t *out, int count)
             out[n].active        = s->active;
             out[n].restart_policy= s->restart_policy;
             out[n].restart_count = s->restart_count;
+            out[n].pid           = s->active ? s->pid : 0;
             strlcpy(out[n].name, s->name, sizeof(out[n].name));
             n++;
         }
@@ -3492,6 +3508,40 @@ int duneos_supervisor_stop_by_name(const char *name)
     if (!duneos_child_mark_stop_slot(&s_children, slot, slot->gen, DUNEOS_CHILD_EXIT_TERM))
         slot->stopped = true;
     osal_task_t target = slot_request_stop(slot, SIGTERM);
+    osal_mutex_unlock(s_lock);
+
+    duneos_vfs_task_wake(target);
+    return 0;
+}
+
+int duneos_supervisor_signal_pid(int pid, int sig)
+{
+    if (sig != 0 && sig != SIGINT && sig != SIGTERM && sig != SIGKILL) return -EINVAL;
+    if (pid < 1) return -ESRCH;
+
+    osal_mutex_lock(s_lock);
+    app_slot_t *slot = NULL;
+    for (app_slot_t *s = s_slot_head; s && !slot; s = s->next)
+        if (s->active && s->pid == pid) slot = s;
+    if (!slot) {
+        osal_mutex_unlock(s_lock);
+        return -ESRCH;
+    }
+    if (duneos_child_chain_reaches(&s_children, slot_by_task(osal_task_current()), slot,
+                                   svc_slot_of_task, NULL)) {
+        osal_mutex_unlock(s_lock);
+        return -EBUSY;
+    }
+    if (!slot->task) {
+        osal_mutex_unlock(s_lock);
+        return -EAGAIN;
+    }
+    if (sig == 0) {
+        osal_mutex_unlock(s_lock);
+        return 0;
+    }
+    duneos_child_mark_stop_slot(&s_children, slot, slot->gen, duneos_sig_exit_code(sig));
+    osal_task_t target = slot_request_stop(slot, sig);
     osal_mutex_unlock(s_lock);
 
     duneos_vfs_task_wake(target);

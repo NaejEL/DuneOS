@@ -45,6 +45,6 @@ def test_full_profile_ships_every_system_bin(profile):
     cfg = cfg.get("board", cfg) or {}
     psram = cfg.get("psram_size_mb", 0)
     wanted = _system_bins() - (set() if psram else {"sh"})   # sh needs PSRAM (ADR 074)
-    wanted -= set() if cfg.get("companions") else {"fwupd"}   # fwupd needs a companion chip (ADR 076)
+    wanted -= set() if cfg.get("companions") else {"fwupdmgr"}   # fwupdmgr needs a companion chip (ADR 076)
     missing = sorted(wanted - shipped)
     assert not missing, f"{profile} does not ship: {missing}"

@@ -200,10 +200,10 @@ steps:
     expect:
       - '^POSIXTS-END posixts_spawn \d+ \d+$'
   - kind: run
-    command: free
+    command: free -b
     status: 0
     capture:
-      outside_net_1: '^INTERNAL\s+total\s+\d+\s+used\s+\d+\s+free\s+(\d+)'
+      outside_net_1: '^Mem:\s+\d+\s+\d+\s+(\d+)'
   - kind: run
     command: run posixts_libc
     status: any
@@ -355,10 +355,10 @@ steps:
     expect:
       - '^POSIXTS-END posixts_spawn \d+ \d+$'
   - kind: run
-    command: free
+    command: free -b
     status: 0
     capture:
-      outside_net_2: '^INTERNAL\s+total\s+\d+\s+used\s+\d+\s+free\s+(\d+)'
+      outside_net_2: '^Mem:\s+\d+\s+\d+\s+(\d+)'
   - kind: loss
     from: outside_net_1
     to: outside_net_2

@@ -5,7 +5,7 @@
 # The board must already know a network (/data/wifi/known.yaml): the script never joins one, so no
 # credential passes through it. Replace GATEWAY below with the board's gateway before a run.
 # Each `free` is read for the INTERNAL free and largest-block lines: idle, after WiFi init,
-# after `iw reconnect` with an address, after `ping`.
+# after `wpa_cli reconnect` with an address, after `ping`.
 description: Idle free, WiFi up, scan, reconnect with an address, five pings, a clean klog.
 steps:
   - kind: wait_prompt
@@ -16,17 +16,17 @@ steps:
     command: free
     status: 0
   - kind: run
-    command: iw status
+    command: iw dev wlan0 link
     status: 0
   - kind: run
     command: free
     status: 0
   - kind: run
-    command: iw scan
+    command: iw dev wlan0 scan
     status: 0
     timeout: 60
   - kind: run
-    command: iw reconnect
+    command: wpa_cli reconnect
     status: 0
     timeout: 60
   - kind: sleep

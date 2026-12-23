@@ -29,15 +29,43 @@ static void test_meminfo(void)
     CHECK_STR(buf, "MemLargest:         64 kB\n");
     CHECK(procfmt_meminfo(4, &m, buf, sizeof(buf)) > 0);
     CHECK_STR(buf, "MemMinFree:         40 kB\n");
-    CHECK_INT(procfmt_meminfo(5, &m, buf, sizeof(buf)), 0);
+    CHECK(procfmt_meminfo(5, &m, buf, sizeof(buf)) > 0);
+    CHECK_STR(buf, "ExecFree:            0 kB\n");
+    /* No external RAM, no IRAM-only pool, no arena, no boot baselines: those keys are
+     * left out and the numbering stays gapless, ending after ExecPoolUsed. */
+    CHECK(procfmt_meminfo(10, &m, buf, sizeof(buf)) > 0);
+    CHECK_STR(buf, "ExecPoolUsed:        0 kB\n");
+    CHECK_INT(procfmt_meminfo(11, &m, buf, sizeof(buf)), 0);
 
+    m.exec_free = 20 * 1024;
+    m.exec_largest = 15 * 1024;
+    m.pool_size = 60 * 1024;
+    m.pool_used = 33 * 1024;
+    m.pool_iram_size = 68 * 1024;
+    m.pool_iram_used = 5 * 1024;
+    m.arena_size = 48 * 1024;
+    m.arena_free = 30 * 1024;
+    m.arena_largest = 28 * 1024;
+    m.entry_free = 250 * 1024;
+    m.kernel_free = 200 * 1024;
     m.ext_total = 8192 * 1024;
     m.ext_free  = 4096 * 1024;
+    m.ext_largest = 4000 * 1024;
     CHECK(procfmt_meminfo(5, &m, buf, sizeof(buf)) > 0);
+    CHECK_STR(buf, "ExecFree:           20 kB\n");
+    CHECK(procfmt_meminfo(11, &m, buf, sizeof(buf)) > 0);
+    CHECK_STR(buf, "ExecPoolIramSize:      68 kB\n");
+    CHECK(procfmt_meminfo(13, &m, buf, sizeof(buf)) > 0);
+    CHECK_STR(buf, "ArenaSize:          48 kB\n");
+    CHECK(procfmt_meminfo(16, &m, buf, sizeof(buf)) > 0);
+    CHECK_STR(buf, "BootEntryFree:     250 kB\n");
+    CHECK(procfmt_meminfo(18, &m, buf, sizeof(buf)) > 0);
     CHECK_STR(buf, "ExtTotal:         8192 kB\n");
-    CHECK(procfmt_meminfo(6, &m, buf, sizeof(buf)) > 0);
+    CHECK(procfmt_meminfo(19, &m, buf, sizeof(buf)) > 0);
     CHECK_STR(buf, "ExtFree:          4096 kB\n");
-    CHECK_INT(procfmt_meminfo(7, &m, buf, sizeof(buf)), 0);
+    CHECK(procfmt_meminfo(20, &m, buf, sizeof(buf)) > 0);
+    CHECK_STR(buf, "ExtLargest:       4000 kB\n");
+    CHECK_INT(procfmt_meminfo(21, &m, buf, sizeof(buf)), 0);
     CHECK(procfmt_meminfo(0, &m, buf, 8) < 0);
 }
 

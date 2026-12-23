@@ -20,7 +20,7 @@ USER_ALLOWED = {"splash", "launcher", "settings", "wifi", "bqinfo", "bqprov"}
 # against a 26-block margin with it (flash minimal, assets on SD).
 # `edit` (EDIT-01) ships on the SD card of the -full profiles; a release image
 # leaves it out until the owner decides to spend flash on it.
-FLASH_EXEMPT = {"cardputer-release": {"shot", "edit", "sh"}, "t-embed-release": {"edit"}}
+FLASH_EXEMPT = {"cardputer-release": {"shot", "nano", "sh"}, "t-embed-release": {"nano"}}
 REQUIRED = {"launcher", "splash", "settings", "reboot", "usbmode"}
 
 
@@ -88,6 +88,6 @@ def test_every_shell_command_under_apps_system_bin_is_in_the_flash_image(name):
     board = expand_doc(tracked_yaml(f"profiles/{name}/profile.yaml"))["board"]
     cfg = tracked_yaml(f"boards/{board}/board.yaml")
     cfg = cfg.get("board", cfg) or {}
-    no_companion = set() if cfg.get("companions") else {"fwupd"}   # ADR 076
+    no_companion = set() if cfg.get("companions") else {"fwupdmgr"}   # ADR 076
     missing = commands - apps - FLASH_EXEMPT.get(name, set()) - no_companion
     assert not missing, sorted(missing)

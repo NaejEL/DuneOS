@@ -21,7 +21,8 @@ apps_flash:
   - klog
   - gpio
   - i2c
-  - input
+  - i2cdetect
+  - evtest
   - tail
   - reboot
   - usbmode
@@ -32,6 +33,7 @@ apps_flash:
   - restart
   - stop
   - kill
+  - killall
   - ps
   - start
   - services
@@ -53,6 +55,7 @@ apps_sd:
   - uart_echo
   - tcp_client
   - ifconfig
+  - route
   - ping
   - shot
 

@@ -112,7 +112,7 @@ static int load_known(known_net_t *nets) {
  * under tmpfs's chunk threshold, so a file's bytes can only land in the chunk it
  * already owns: each one is written once at start (publish_initial_state), and
  * O_TRUNC keeps that chunk (RAM-02). A failure here used to be silent, which is
- * how `iw scan` timed out while the scan itself had succeeded. */
+ * how `iw dev wlan0 scan` timed out while the scan itself had succeeded. */
 static bool publish_file(const char *path, const void *buf, size_t len) {
   mkdir(AMBIENT_STATE_DIR, 0755);
   int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);

@@ -14,83 +14,83 @@ steps:
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: sleep
     seconds: 3
   - kind: run
@@ -99,7 +99,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: free
     status: 0

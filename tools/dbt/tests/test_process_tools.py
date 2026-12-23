@@ -46,13 +46,13 @@ def profiles():
     return out
 
 
-def test_kill_manifest_is_tracked_abi_1_with_fs_read_only():
+def test_kill_manifest_is_tracked_abi_20_with_fs_read_only():
     tracked = set(git("ls-files", "apps/system/bin/kill").split())
     assert {"apps/system/bin/kill/duneos.yaml", "apps/system/bin/kill/kill.c",
             "apps/system/bin/kill/kill_cli.c"} <= tracked
     manifest = _blob("apps/system/bin/kill/duneos.yaml")
     assert manifest["name"] == "kill"
-    assert manifest["required_abi_version"] == 1
+    assert manifest["required_abi_version"] == 20
     assert manifest["permissions"] == 32
 
 

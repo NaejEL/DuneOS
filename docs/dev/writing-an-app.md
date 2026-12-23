@@ -278,7 +278,7 @@ pool of your own. A pipeline runs its stages together, each reading the previous
 `DUNEOS_STDIN_MARK` plus the path), so read your input as a stream. `duneos_bin_args()` takes
 that argument off `argv`, opens it on a descriptor of its own and returns the shorter `argc`: `bin_args.h` makes
 `STDIN_FILENO` name that descriptor (fd 0 is global to every task and is never replaced), so a bin
-reads `STDIN_FILENO` when it has no file operand and never sees the pipe path. Ctrl-C on a serial console, or `kill <name>` from another shell, stops you. The full rationale is in
+reads `STDIN_FILENO` when it has no file operand and never sees the pipe path. Ctrl-C on a serial console, or `kill <pid>` or `killall <name>` from another shell, stops you. The full rationale is in
 [Kernel / userspace boundary](kernel-userspace-boundary.md#captured-vs-spawned-apps).
 
 ## Build and deploy with `dbt`

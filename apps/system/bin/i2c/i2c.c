@@ -31,16 +31,6 @@ static int xfer(int fd, struct i2c_msg *m, uint32_t n)
     return ioctl(fd, I2C_RDWR, &d);
 }
 
-static void scan(int fd)
-{
-    int found = 0;
-    for (int a = I2C_CLI_ADDR_MIN; a <= I2C_CLI_ADDR_MAX; a++) {
-        struct i2c_msg p = { .addr = (uint16_t)a, .flags = 0, .len = 0, .buf = NULL };
-        if (xfer(fd, &p, 1) == 0) { outf("0x%02X\r\n", a); found++; }
-    }
-    outf("found %d device(s)\r\n", found);
-}
-
 static int rd_xfer(int fd, const i2c_args_t *a, uint8_t *data)
 {
     uint8_t reg[2];
@@ -150,8 +140,7 @@ void app_main(void)
         duneos_exit(1);
     }
     int rc = 0;
-    if (a.cmd == I2C_CMD_SCAN)      scan(fd);
-    else if (a.cmd == I2C_CMD_READ) rc = rd(fd, &a);
+    if (a.cmd == I2C_CMD_READ)      rc = rd(fd, &a);
     else if (a.cmd == I2C_CMD_WATCH) watch(fd, &a);
     else                            rc = wr(fd, &a);
     close(fd);

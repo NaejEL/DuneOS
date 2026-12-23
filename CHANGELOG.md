@@ -108,6 +108,14 @@ change ([release process](docs/dev/release.md)).
 
 - 24.12: termios on `/dev/uart*` and `/dev/ttyUSB0`. `<termios.h>` compiles in an app, with Linux's values (`B115200` is `010002`, custom rates such as 256000 through `BOTHER` and `c_ospeed`), and libdune implements `tcgetattr`, `tcsetattr`, `cfgetispeed`, `cfgetospeed`, `cfsetispeed`, `cfsetospeed`, `cfsetspeed`, `cfmakeraw`, `tcflush` and `tcdrain`. `tcsetattr` changes the live line (rate, size, parity, stop bits) until reboot; the board's `default_baud` is the boot value. A `read()` still returns within 100 ms whatever `VMIN` and `VTIME` say. The LD2450 library sets its 256000 8N1 line itself. No ABI change.
 
+## [0.20.0]
+
+Kernel ABI 20.
+
+### Changed
+
+- Kernel ABI 20: the commands take their Linux names, flags and output, and the old names are removed with no alias (a script or profile that uses one gets `not found`). `logs` is `logread`, `edit` is `nano`, `input` is `evtest`, `fwupd` is `fwupdmgr` (`get-devices`, `get-updates`, `update`), `kill NAME` is `killall NAME` and `kill` takes the pid `ps` prints, `i2c scan` is `i2cdetect -y BUS`, `iw` is `iw dev wlan0 scan|link|disconnect|connect SSID` and the saved networks move to the new `wpa_cli`; `route`, `sleep`, `du -s`, `ls -l -p -F`, `tail -n N [FILE|stdin]`, `ping -c -W -q` and `reboot -d -f` are new or reshaped, and `ps`, `free`, `df`, `du`, `ifconfig` print the Linux layouts. `free` no longer prints the boot stack peak and the network ledger: the memory detail is in `/proc/meminfo` and `/proc/<pid>/status`, and `/proc/<pid>` is now the pid `ps` prints. `duneos_slot_info_t` gains `pid` and `duneos_supervisor_signal_pid` is exported. Board scripts and profiles use the new names. See the [command reference](docs/user/commands.md).
+
 ## [0.19.0]
 
 Kernel ABI 19.

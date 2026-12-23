@@ -17,7 +17,7 @@ steps:
   - kind: sleep
     seconds: 5
   - kind: run
-    command: iw join --temp net-ram-peer
+    command: iw dev wlan0 connect net-ram-peer
     status: 0
     timeout: 60
   - kind: sleep
@@ -45,7 +45,7 @@ steps:
     command: cat /tmp/state/lwipstats
     status: 0
   - kind: run
-    command: iw disconnect
+    command: iw dev wlan0 disconnect
     status: 0
   - kind: run
     command: stop wifi_daemon

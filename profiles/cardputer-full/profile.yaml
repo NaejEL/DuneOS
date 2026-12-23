@@ -21,7 +21,7 @@ apps_flash:
 - test_share
 # CLI coreutils — land in /bin so the shell is useful with no SD card.
 # grep/sed/find share the ADR 036 regex engine; the rest follow ADR 033.
-- {group: cli-core, exclude: [iw, ping, input, gpio, i2c, du, battery, shot]}
+- {group: cli-core, exclude: [iw, wpa_cli, ping, evtest, gpio, i2c, i2cdetect, du, battery, shot]}
 - usbmode
 
 # Boot order: splash draws once and exits (releasing the display); kb_iomatrix
@@ -53,10 +53,12 @@ init_flash:
 apps_sd:
 # Flash minimal, assets on SD: diagnostics the boot and recovery path do not need.
 - iw
+- wpa_cli
 - ping
-- input
+- evtest
 - gpio
 - i2c
+- i2cdetect
 - du
 - battery
 - g_shell
@@ -85,7 +87,7 @@ apps_sd:
 # SHOTS-01: kept off flash, the sysbin margin is the limit.
 - shot
 # EDIT-01: the text editor, on SD; the launcher does not list it (it needs a file).
-- edit
+- nano
 # The CardPuter has an IR emitter only: infrared learns nothing there but sends and browses.
 - infrared
 - tvbgone

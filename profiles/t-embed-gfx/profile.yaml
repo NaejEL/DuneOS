@@ -48,6 +48,7 @@ apps_flash:
 - services
 - stop
 - kill
+- killall
 - start
 - reboot
 - usbmode
@@ -55,7 +56,7 @@ apps_flash:
 - mount
 - umount
 - mkfs.vfat
-- input
+- evtest
 # PSRAM-EXEC-01 board run: the benchmark and the two commands its session needs.
 - execbench
 - klog

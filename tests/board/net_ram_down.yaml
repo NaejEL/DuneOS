@@ -2,12 +2,12 @@
 #   python3 tools/dbt.py shell script tests/board/net_ram_down.yaml --usb 3-2            # CardPuter
 #   python3 tools/dbt.py shell script tests/board/net_ram_down.yaml --usb /dev/ttyUSB0   # M5Stack Core, m5stack-core-netram
 # The peer board runs tests/board/net_ram_peer.yaml first and offers the open network `net-ram-peer`;
-# this board joins it with `iw join --temp`, which saves nothing and sends no secret.
+# this board joins it with `iw dev wlan0 connect`, which saves nothing and sends no secret.
 # `free` points, in order: 1 idle, 2 daemon resident with the driver never started, 3 associated,
 # 4 after `ifconfig wlan0 down`, 5 after 60 s down, 6 associated again, 7 everything stopped.
-# `iw status` right after `ifconfig wlan0 down` reads down at once, and the daemon makes no scan nor connect
+# `wpa_cli status` right after `ifconfig wlan0 down` reads down at once, and the daemon makes no scan nor connect
 # attempt while down (the second klog step finds none of the daemon's scan-failure, nothing-in-range or interface-down lines).
-# Point 4 must come within 1024 B of point 2 minus the permanent part of `network.permanent`, `iw status`
+# Point 4 must come within 1024 B of point 2 minus the permanent part of `network.permanent`, `wpa_cli status`
 # must read down at both checks, and the second join must associate again.
 description: Associate through --temp, ifconfig wlan0 down, check the driver is released and stays down for 60 s, then up and join again.
 steps:
@@ -27,16 +27,16 @@ steps:
     command: free
     status: 0
   - kind: run
-    command: iw join --temp net-ram-peer
+    command: iw dev wlan0 connect net-ram-peer
     status: 0
     timeout: 60
   - kind: sleep
     seconds: 15
   - kind: run
-    command: iw status
+    command: wpa_cli status
     status: 0
     expect:
-      - 'state: up'
+      - 'wpa_state=COMPLETED'
   - kind: run
     command: free
     status: 0
@@ -44,24 +44,24 @@ steps:
     command: ifconfig wlan0 down
     status: 0
   - kind: run
-    command: iw status
+    command: wpa_cli status
     status: 0
     expect:
-      - 'state: down'
+      - 'wpa_state=DISCONNECTED'
     expect_not:
-      - 'state: up'
+      - 'wpa_state=COMPLETED'
   - kind: run
     command: free
     status: 0
   - kind: sleep
     seconds: 60
   - kind: run
-    command: iw status
+    command: wpa_cli status
     status: 0
     expect:
-      - 'state: down'
+      - 'wpa_state=DISCONNECTED'
     expect_not:
-      - 'state: (up|connecting)'
+      - 'wpa_state=(COMPLETED|ASSOCIATING)'
   - kind: run
     command: free
     status: 0
@@ -71,21 +71,21 @@ steps:
   - kind: sleep
     seconds: 2
   - kind: run
-    command: iw join --temp net-ram-peer
+    command: iw dev wlan0 connect net-ram-peer
     status: 0
     timeout: 60
   - kind: sleep
     seconds: 15
   - kind: run
-    command: iw status
+    command: wpa_cli status
     status: 0
     expect:
-      - 'state: up'
+      - 'wpa_state=COMPLETED'
   - kind: run
     command: free
     status: 0
   - kind: run
-    command: iw disconnect
+    command: iw dev wlan0 disconnect
     status: 0
   - kind: run
     command: stop wifi_daemon

@@ -28,7 +28,7 @@ steps:
     command: run -b wifi_daemon
     status: any
   - kind: run
-    command: iw join --temp OPEN_SSID
+    command: iw dev wlan0 connect OPEN_SSID
     status: 0
     timeout: 30
   - kind: sleep

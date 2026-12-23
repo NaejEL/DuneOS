@@ -1,13 +1,12 @@
 /*
  * ifconfig — the network interfaces, as the kernel's registry lists them.
  *
- *   ifconfig          every interface, then the default route
+ *   ifconfig          every interface (the default route is `route -n`)
  *   ifconfig <name>   one interface
  *   ifconfig <name> up|down   set or clear IFF_UP (permission NET_ADMIN)
  *
  * Listing needs NET: getifaddrs for the list, the flags (IFF_RUNNING is the link) and the
- * counters, SIOCGIFHWADDR for the MAC, and the kernel's route table file (Linux's
- * net/route) for the last line. An administrative down takes the link down and gives the
+ * counters, SIOCGIFHWADDR for the MAC and SIOCGIFMTU. An administrative down takes the link down and gives the
  * radio back when nothing else needs it.
  */
 
@@ -15,7 +14,6 @@
 #include <fcntl.h>
 #include <string.h>
 #include <stdio.h>
-#include <stdarg.h>
 #include <errno.h>
 
 #include <ifaddrs.h>
@@ -23,7 +21,6 @@
 #include <netinet/in.h>
 #include <sys/socket.h>
 
-#include "duneos/wifi.h"
 #include "duneos/net.h"
 #include "duneos/eth_ioctl.h"
 #include "duneos/bin_args.h"
@@ -31,15 +28,6 @@
 #include "ifconfig_fmt.h"
 
 static void out(const char *s) { write(STDOUT_FILENO, s, strlen(s)); }
-static void outf(const char *fmt, ...)
-{
-    char buf[128];
-    va_list ap;
-    va_start(ap, fmt);
-    vsnprintf(buf, sizeof(buf), fmt, ap);
-    va_end(ap);
-    out(buf);
-}
 
 static uint32_t sin_addr(const struct sockaddr *sa)
 {
@@ -75,6 +63,9 @@ static void fill_view(ifc_view_t *v, const struct ifaddrs *ifa, int sock)
             v->has_mac = true;
             memcpy(v->mac, r.ifr_hwaddr.sa_data, sizeof(v->mac));
         }
+        memset(&r, 0, sizeof(r));
+        strncpy(r.ifr_name, ifa->ifa_name, IF_NAMESIZE - 1);
+        if (ioctl(sock, SIOCGIFMTU, &r) == 0) v->mtu = (unsigned)r.ifr_mtu;
     }
 }
 
@@ -90,7 +81,7 @@ static void print_legacy_eth(void)
 
     duneos_net_info_t info;
     ifc_legacy_eth_t  l = {
-        .up = lnk.up, .speed_mbps = lnk.speed_mbps, .full_duplex = lnk.full_duplex,
+        .up = lnk.up,
     };
     if (duneos_eth_get_info(&info) == 0) {
         l.has_info = true;
@@ -103,16 +94,6 @@ static void print_legacy_eth(void)
     ifc_format_legacy_eth(text, sizeof(text), &l);
     out(text);
 }
-
-static void print_extra(void *ctx, const ifc_view_t *v)
-{
-    (void)ctx;
-    if (strcmp(v->name, "wlan0") != 0) return;
-    duneos_net_info_t info;
-    if (duneos_wifi_get_info(&info) == 0)
-        outf("       ssid: %s  signal: %d dBm\r\n", info.ssid, (int)info.rssi);
-}
-
 
 typedef struct {
     struct ifaddrs *list;
@@ -147,19 +128,6 @@ static void env_no_eth(void *ctx)
     print_legacy_eth();
 }
 
-static int env_default_route(void *ctx, int sock, char *dev, size_t devsz, uint32_t *gw)
-{
-    (void)ctx; (void)sock;
-    static char table[640];   /* the header and up to 3 interfaces of ~2 rows of ~72 B */
-    int fd = open("/proc/net/route", O_RDONLY);
-    if (fd < 0) return -1;
-    ssize_t n = read(fd, table, sizeof(table) - 1);
-    close(fd);
-    if (n <= 0) return -1;
-    table[n] = '\0';
-    return ifc_parse_default_route(table, dev, devsz, gw);
-}
-
 static int env_set_up(void *ctx, int sock, const char *name, bool up)
 {
     (void)ctx;
@@ -182,7 +150,7 @@ static void env_err(void *ctx, const char *text)
     write(STDERR_FILENO, text, strlen(text));
 }
 
-int app_main(void)
+static int bin_main(void)
 {
     char  argbuf[128];
     char *argv[4];
@@ -195,9 +163,7 @@ int app_main(void)
         .sock_open     = env_sock_open,
         .sock_close    = env_sock_close,
         .iface         = env_iface,
-        .iface_extra   = print_extra,
         .no_eth        = env_no_eth,
-        .default_route = env_default_route,
         .out           = env_out,
         .err           = env_err,
         .set_up        = env_set_up,
@@ -205,14 +171,20 @@ int app_main(void)
     ifc_cmd_t cmd;
     if (argc > 1 && argv[1][0] == '-' && argv[1][1]) {
         duneos_bin_badopt("ifconfig", argv[1][1], "usage: ifconfig [<if> [up|down]]");
-        return 2;
+        return IFC_EXIT_USAGE;
     }
     if (ifc_parse(argc, argv, &cmd) != 0) {
         write(STDERR_FILENO, IFC_USAGE, strlen(IFC_USAGE));
-        return 2;
+        return IFC_EXIT_USAGE;
     }
     int status = cmd.act == IFC_LIST ? ifc_run(&env, cmd.name)
                                      : ifc_run_set(&env, cmd.name, cmd.act == IFC_SET_UP);
     if (run.list) freeifaddrs(run.list);
     return status;
+}
+
+void app_main(void)
+{
+    int rc = bin_main();
+    if (rc != 0) duneos_exit(rc);
 }

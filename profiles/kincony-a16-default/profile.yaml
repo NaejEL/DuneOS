@@ -6,7 +6,9 @@ apps_flash:
 - free
 - gpio
 - i2c
+- i2cdetect
 - ifconfig
+- route
 - klog
 - ls
 - ping
@@ -14,6 +16,7 @@ apps_flash:
 - restart
 - stop
 - kill
+- killall
 - ps
 - start
 - services

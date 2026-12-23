@@ -31,7 +31,7 @@ steps:
     command: free
     status: 0
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: klog
     this_boot: true
     alerts: none

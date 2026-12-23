@@ -360,7 +360,7 @@ def test_the_board_script_parses_and_covers_the_runs():
     doc = yaml.safe_load(script.read_text(encoding="utf-8"))
     assert doc
     text = script.read_text(encoding="utf-8")
-    for needle in ("i2c scan", "test_pinmux hold /dev/uart1", "test_pinmux open /dev/i2c-0",
+    for needle in ("i2cdetect -y 0", "test_pinmux hold /dev/uart1", "test_pinmux open /dev/i2c-0",
                    "run -b radar", "run -b i2cscope", "test_pinmux logic 1 2",
-                   "test_pinmux cycle 50", "kill test_pinmux"):
+                   "test_pinmux cycle 50", "killall test_pinmux"):
         assert needle in text, needle

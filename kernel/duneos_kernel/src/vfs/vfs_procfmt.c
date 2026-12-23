@@ -1,6 +1,7 @@
 #include "vfs_procfmt.h"
 
 #include <errno.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -16,21 +17,39 @@ static unsigned long kb(uint32_t bytes)
 
 int procfmt_meminfo(unsigned idx, const procfmt_mem_t *m, char *buf, size_t n)
 {
-    switch (idx) {
-    case 0: return done(snprintf(buf, n, "MemTotal:     %8lu kB\n", kb(m->total)), n);
-    case 1: return done(snprintf(buf, n, "MemFree:      %8lu kB\n", kb(m->free)), n);
-    case 2: return done(snprintf(buf, n, "MemAvailable: %8lu kB\n", kb(m->free)), n);
-    case 3: return done(snprintf(buf, n, "MemLargest:   %8lu kB\n", kb(m->largest)), n);
-    case 4: return done(snprintf(buf, n, "MemMinFree:   %8lu kB\n", kb(m->min_free)), n);
-    case 5:
-        if (!m->ext_total) return 0;
-        return done(snprintf(buf, n, "ExtTotal:     %8lu kB\n", kb(m->ext_total)), n);
-    case 6:
-        if (!m->ext_total) return 0;
-        return done(snprintf(buf, n, "ExtFree:      %8lu kB\n", kb(m->ext_free)), n);
-    default:
-        return 0;
+    const bool has_iram  = m->pool_iram_size != 0;
+    const bool has_arena = m->arena_size != 0;
+    const bool has_boot  = m->entry_free != 0 && m->kernel_free != 0;
+    const bool has_ext   = m->ext_total != 0;
+    const struct { const char *key; uint32_t bytes; bool shown; } rows[] = {
+        { "MemTotal:",        m->total,          true },
+        { "MemFree:",         m->free,           true },
+        { "MemAvailable:",    m->free,           true },
+        { "MemLargest:",      m->largest,        true },
+        { "MemMinFree:",      m->min_free,       true },
+        { "ExecFree:",        m->exec_free,      true },
+        { "ExecLargest:",     m->exec_largest,   true },
+        { "DmaFree:",         m->dma_free,       true },
+        { "DmaLargest:",      m->dma_largest,    true },
+        { "ExecPoolSize:",    m->pool_size,      true },
+        { "ExecPoolUsed:",    m->pool_used,      true },
+        { "ExecPoolIramSize:", m->pool_iram_size, has_iram },
+        { "ExecPoolIramUsed:", m->pool_iram_used, has_iram },
+        { "ArenaSize:",       m->arena_size,     has_arena },
+        { "ArenaFree:",       m->arena_free,     has_arena },
+        { "ArenaLargest:",    m->arena_largest,  has_arena },
+        { "BootEntryFree:",   m->entry_free,     has_boot },
+        { "BootKernelFree:",  m->kernel_free,    has_boot },
+        { "ExtTotal:",        m->ext_total,      has_ext },
+        { "ExtFree:",         m->ext_free,       has_ext },
+        { "ExtLargest:",      m->ext_largest,    has_ext },
+    };
+    unsigned seen = 0;
+    for (size_t i = 0; i < sizeof(rows) / sizeof(rows[0]); i++) {
+        if (!rows[i].shown || seen++ != idx) continue;
+        return done(snprintf(buf, n, "%-14s%8lu kB\n", rows[i].key, kb(rows[i].bytes)), n);
     }
+    return 0;
 }
 
 int procfmt_mounts(const char *dir, const char *backend, char *buf, size_t n)
