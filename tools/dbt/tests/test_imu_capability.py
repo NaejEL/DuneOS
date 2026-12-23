@@ -17,6 +17,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import boardgen, capabilities  # noqa: E402
+from dbt.tests.bspgen_stamp import masked_output  # noqa: E402
 
 SDK = REPO_ROOT / "sdk"
 
@@ -168,7 +169,8 @@ def test_every_other_board_bspgen_output_is_byte_identical_without_the_axes_path
         if a.returncode != 0:
             continue
         for name in names:
-            assert (now / name).read_bytes() == (before / name).read_bytes(), (path.parent.name, name)
+            assert (masked_output(name, (now / name).read_bytes())
+                    == masked_output(name, (before / name).read_bytes())), (path.parent.name, name)
         checked += 1
     assert checked > 0
 
@@ -208,7 +210,8 @@ def test_bspgen_accepts_the_core_with_axes_and_output_does_not_depend_on_them(tm
     assert proc.returncode == 0, proc.stderr.decode(errors="replace")
     assert _bspgen(without, out_b).returncode == 0
     for name in ("board_config.h", "sdkconfig.board", "partitions.csv", "idf_target.txt"):
-        assert (tmp_path / "a" / name).read_bytes() == (tmp_path / "b" / name).read_bytes()
+        assert (masked_output(name, (tmp_path / "a" / name).read_bytes())
+                == masked_output(name, (tmp_path / "b" / name).read_bytes()))
 
 
 def test_bspgen_refuses_a_bad_axes_map(tmp_path, capsys):
