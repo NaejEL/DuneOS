@@ -10,7 +10,7 @@ The user must never have to touch CMake or the kernel internals. One YAML file a
 
 Owner priorities, 2026-12-20: 1. RAM. 2. The network (Phase 34). 3. The Finished Xtensa product milestone. 4. Ports: finish the Guition, then the Flipper Zero. 5. Robots: bala, then a spider robot.
 
-The current ABI is 16 and the version 0.16.0 (`kernel/duneos_kernel/include/duneos/abi.h`); the latest tag is `v0.5.0`.
+The current ABI is 17 and the version 0.17.0 (`kernel/duneos_kernel/include/duneos/abi.h`); the latest tag is `v0.5.0`.
 
 ## Where it runs today
 
@@ -27,7 +27,7 @@ Plain ESP32:
 | Board | Profiles | What runs | Waits on a board |
 | --- | --- | --- | --- |
 | `m5stack-core` | `m5stack-core-default`, `m5stack-core-netram` | `uart_shell` on the CP2104 port, the 320x240 display apps, three buttons, WiFi, `bala` for the M5Bala base; headless smoke 21/21 on 2026-12-20 | Owner check AC17, the bala sessions, the NET-FIX-01 station points |
-| `kincony-A16` | `kincony-a16-default` | UART shell, WiFi, Ethernet, 4x PCF8574 | Not on the bench; NET-CORE-02 needs it |
+| `kincony-A16` | `kincony-a16-default` | UART shell, WiFi, Ethernet, 4x PCF8574 | Not on the bench; NET-CORE-02b needs it |
 
 ESP32-P4 and RISC-V:
 
@@ -55,7 +55,9 @@ Test bench: `esp32s3-qemu` and `esp32s3-qemu-psram` have no profile; the QEMU ga
 - [~] **BALA-02**: a web remote for bala; verified, PR #285; board runs after NET-RAM-03's M5 figures (`specs/SPEC-bala-02-web-remote.md`, ABI 15 with `getentropy`).
 - [ ] **WIFI-BLOB-01**: approved, WiFi on the blob alone; removes NVS and the event loop, 5292 B on the CardPuter ([spec](specs/SPEC-wifi-blob-01-blob-only-wifi.md)).
 - [ ] **NET-SVC-01**: proposed; declarative network config, station and AP daemons ([spec](specs/SPEC-net-svc-01-network-mode-and-web-services.md)).
-- [ ] **NET-CORE-02**: proposed; Ethernet on the netdev layer, needs the `kincony-A16` on the bench ([spec](specs/SPEC-net-core-02-ethernet-on-netdev.md)).
+- [~] **NET-CORE-02a**: one lwIP start for every link, the network layer and sockets on any link (`CONFIG_DUNEOS_NET`), `eth0` on the registry (host only), `SIOCETHTOOL`, `ifconfig` on the Linux faces (**ABI 17**, [spec](specs/SPEC-net-core-02a-one-stack-start-and-eth0-semantics.md)). Code and host gates delivered; board runs on the CardPuter and the T-Embed open (LEG-37, WiFi regression: [row](project/roadmap/board-runs-pending.md)).
+- [ ] **NET-CORE-02b**: `hal_eth` moved onto the registry (the seam of 02a), `eth_netif.c` in the kincony image, the `ifconfig` fallback removed; needs the `kincony-A16` on the bench ([spec](specs/SPEC-net-core-02-ethernet-on-netdev.md)).
+- [ ] **ETH-DEV-REMOVAL**: remove `/dev/eth0`, `ETH_GET_MAC`, `ETH_GET_LINK_STATUS` and the `duneos_eth_get_info` export (deprecated by NET-CORE-02a, no Linux equivalent) in the first release after NET-CORE-02b, with an ABI bump.
 - [ ] **OSAL-05**: approved; the OSAL contract, hermetic header and pthread layer ([spec](specs/SPEC-osal-05-scheduler-swap-readiness.md)).
 - [ ] **NET-RAM-04 board-run follow-ups, 2026-12-21 (to spec):** bala's 10 ms loop overruns to 50-63 ms and faults while the remote serves on the M5; `run -b` drops a background app's stdout (bala's URL, `test_netmem`'s figures); `stop wifi_daemon` 3 s after a disconnect or after a scan is forced or misses the 1000 ms grace; `bala --remote` announces nothing on a soft-AP; tetris exits with code 11 beside the station; `dbt shell --port` and `netref --port` get no port record (no EN reset on the Core, no re-resolution after a CardPuter flash); `dbt system flash` with no `--port` flashed another board after a kernel flash re-enumerated; `free` garbles its `services` line on the Core; apply the M5 `wifi_min_largest_block` 10752 B from AC16.
 - [ ] **Board-run follow-ups, 2026-12-21 (to spec):** I2C bus recovery in the HAL (9 clocks and a stop on a held SDA, seen on the M5 base); `bala_safe` logs when the base does not answer; `dbt flash --flash-only` refuses an image older than a refused or failed build; `dbt test` passes on a fresh clone without a prior `buildall`; from the PINMUX-01 runs: a killed radar leaves a thread running and radar and i2cscope leave 5 fds open each when killed, radar writes one klog line a second while the port is busy, and on the CardPuter i2cscope's code does not fit the exec pool beside the launcher.

@@ -114,7 +114,7 @@ int duneos_wifi_get_info(duneos_net_info_t *info);
  *
  * Returns 0 if an IP is (or becomes) available, -1 on timeout.
  *
- * Requires CONFIG_DUNEOS_DRV_WIFI=y.
+ * Requires a network link (CONFIG_DUNEOS_NET: WiFi or Ethernet).
  */
 int duneos_netif_wait_ip(uint32_t timeout_ms);
 
