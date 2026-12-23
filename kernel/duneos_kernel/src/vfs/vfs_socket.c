@@ -544,12 +544,14 @@ int duneos_sock_connect(int s, const struct sockaddr *name, socklen_t namelen)
     for (;;) {
         int ready = sk_poll(NULL, h, DUNEOS_VFS_WAIT_WRITE);
         if (ready < 0) {
+            connecting_set(h, false);
             errno = -ready;
             return -1;
         }
         if (ready != 0) break;
         int brc = block_step(&w, true);
         if (brc < 0) {
+            connecting_set(h, false);
             errno = -brc;
             return -1;
         }

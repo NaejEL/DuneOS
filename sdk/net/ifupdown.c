@@ -658,7 +658,8 @@ void ifu_net_reload(ifu_net_t *n, const ifu_config_t *cfg)
         if (!old) continue;
         int oi = (int)(old - n->cfg.iface);
         if (ifu_same(old, &cfg->iface[i])) {
-            next.pending[i] = n->pending[oi] && wants_apply(&cfg->iface[i]);
+            next.pending[i] = wants_apply(&cfg->iface[i]) &&
+                              (n->pending[oi] || !wants_apply(old));
             next.force[i] = n->force[oi];
         } else {
             next.force[i] = true;
