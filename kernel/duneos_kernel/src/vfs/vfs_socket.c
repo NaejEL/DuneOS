@@ -550,8 +550,9 @@ int duneos_sock_connect(int s, const struct sockaddr *name, socklen_t namelen)
         }
         if (ready != 0) break;
         int brc = block_step(&w, true);
+        /* An interrupted or timed-out connect keeps running in lwIP: the entry stays
+         * until SO_ERROR settles it or the socket is closed. */
         if (brc < 0) {
-            connecting_set(h, false);
             errno = -brc;
             return -1;
         }
