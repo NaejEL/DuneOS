@@ -1472,7 +1472,8 @@
 {"lang": "yaml", "lines": 28, "path": "tests/board/linux-01-shell-resident.yaml", "sha256": "8b498447539293555643ef69672594aeec34584bfe4d2a2e99594c9c30455b60", "size": 1077}
 {"lang": "yaml", "lines": 34, "path": "tests/board/linux-01-shell-sh.yaml", "sha256": "fb0f383324385b250e3d44242252e19d7cf0e87736f5734058727a81a30a200b", "size": 1196}
 {"lang": "yaml", "lines": 78, "path": "tests/board/linux-01-shell.yaml", "sha256": "697ac5b762e4a7c05d8c8dd62fde9f4c7cc3f2b69eef4f87ce9130d06a015a3e", "size": 2576}
-{"lang": "yaml", "lines": 73, "path": "tests/board/linux-04-devices-noacm.yaml", "sha256": "591d48d93c33dc537c86d2aba6aaaede32847261fcc9964f0b5d2cd8aa986458", "size": 1956}
+{"lang": "yaml", "lines": 73, "path": "tests/board/linux-04-devices-noacm.yaml", "sha256": "9d7d3c51a633052d416cbe0f3b14e7dcd772b631fdb8a513a36987e3942e6900", "size": 1965}
+{"lang": "yaml", "lines": 73, "path": "tests/board/linux-04-devices-nobattery.yaml", "sha256": "2abb9f14f76533a3765a9e3608c7dd25debd2a5c262d13be5d7e96bb181e912c", "size": 1960}
 {"lang": "yaml", "lines": 92, "path": "tests/board/linux-04-devices.yaml", "sha256": "b4d03b98044df105c03b96aef61723fff61c103d33367a4863e6339a209cfeed", "size": 3556}
 {"lang": "yaml", "lines": 108, "path": "tests/board/m5core-01.yaml", "sha256": "97c28e031eef9b494297a14b441c97a71812bec4dc28548e4ab4d523602af705", "size": 2990}
 {"lang": "yaml", "lines": 110, "path": "tests/board/net-core-01-kill-loop.yaml", "sha256": "251ac8f4d60db7a94d1ea480c559e6291bd15da6e21c577f9631d51c1ef929f0", "size": 3229}
