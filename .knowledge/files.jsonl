@@ -1644,7 +1644,7 @@
 {"lang": "yaml", "lines": 48, "path": "tests/board/profile-groups-02.yaml", "sha256": "ae59ac3cbc076b8d7db53b3f7d3fd277e44311d5ff3b2f67103e2092aa736449", "size": 1678}
 {"lang": "yaml", "lines": 44, "path": "tests/board/profile-groups-m5.yaml", "sha256": "7568d3b9646d55bbf05b56ec47eb28433c16ea55b6c1140617cc73fde0f8c738", "size": 1516}
 {"lang": "yaml", "lines": 65, "path": "tests/board/ram04_baseline.yaml", "sha256": "1135fc4398ea5b821f340650b74000476c3632804b4e44f8fb9243d4a725e021", "size": 1843}
-{"lang": "yaml", "lines": 311, "path": "tests/board/ram05_flash_load.yaml", "sha256": "37def4be1296ea16a777dad6c217d6bdcfa7aa9913811e8ea8bb5c8c4cbd688c", "size": 10687}
+{"lang": "yaml", "lines": 315, "path": "tests/board/ram05_flash_load.yaml", "sha256": "a2934107358826de2de2834d4ec41fb2132e0834845023ddb99a32915efedb3b", "size": 10887}
 {"lang": "yaml", "lines": 223, "path": "tests/board/ram05_heap_map.yaml", "sha256": "b120b458c50c6844b08190bc2d45bfd3aeb11ba6b068f5cbb1193bea46d37ff7", "size": 6848}
 {"lang": "shell", "lines": 84, "path": "tests/board/script04.sh", "sha256": "95870ebc701b869f72afa49d45f6c157e13ba4c037fdc752a1b999e789de39de", "size": 1691}
 {"lang": "yaml", "lines": 102, "path": "tests/board/sd-write-01.yaml", "sha256": "734b324091406b8c8610916db8b05119c718a094c0eb8d2c91fb28579d90820f", "size": 3075}
