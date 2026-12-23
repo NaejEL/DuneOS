@@ -643,7 +643,7 @@
 {"lang": "markdown", "lines": 37, "path": "docs/adr/068-launcher-core-and-fronts.md", "sha256": "6adf17c7a506cb8d16d4ee45527deddddae3ea41cb9382cdaf67b284da4e9d75", "size": 6816}
 {"lang": "markdown", "lines": 101, "path": "docs/adr/071-subghz-raw-capture.md", "sha256": "56987c7a143a42cb1c20588c4f63db6671bbbb1fbb7e9a41926f42faf6e996df", "size": 10357}
 {"lang": "markdown", "lines": 41, "path": "docs/adr/072-riscv32-arch-layer.md", "sha256": "66c7e24efaebcfbe8a43fd9ad6bf438ad0833a1f424c9457754d44cd7b8c1049", "size": 11188}
-{"lang": "markdown", "lines": 85, "path": "docs/adr/074-script-interpreter-is-a-bin.md", "sha256": "4d8fdb1305278cdc91b2642d7ed08a0d1fda9bf88e362cebb008d385b13cdf16", "size": 13700}
+{"lang": "markdown", "lines": 85, "path": "docs/adr/074-script-interpreter-is-a-bin.md", "sha256": "54cf37b3f406740408477cce888baf66f7e14842c24fad8d53014f84307a94dc", "size": 13979}
 {"lang": "markdown", "lines": 33, "path": "docs/adr/075-mipi-dsi-framebuffer-and-wide-screens.md", "sha256": "71a058bd834f4200cd4c3a56ce71a3b47a61c3a0c0fa9201d774f11aecc77d41", "size": 8145}
 {"lang": "markdown", "lines": 42, "path": "docs/adr/076-companion-firmware.md", "sha256": "458714b92cf7875fb29988fe7a60e531e523509ee4bbb8e25ebb471525e5b301", "size": 7638}
 {"lang": "markdown", "lines": 44, "path": "docs/adr/077-addressable-led-strip-node.md", "sha256": "bbd67166561197c68391ce1a10db9cbb3545e6649e9e06bf9e4dc82d7ff79ff6", "size": 8804}
