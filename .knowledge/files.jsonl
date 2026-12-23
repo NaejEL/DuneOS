@@ -1488,7 +1488,7 @@
 {"lang": "markdown", "lines": 343, "path": "specs/SPEC-wifi-ap-01-soft-ap.md", "sha256": "230f1508f05ea6924ce9e25290dfa1be47ab8b0ce26f6f69267b08246db90a9a", "size": 25732}
 {"lang": "markdown", "lines": 174, "path": "specs/SPEC-wifi-blob-01-blob-only-wifi.md", "sha256": "46ddb5459ced559318b17bf43aecb39a310c34e9f0b04eb9a18d299ea207a1f5", "size": 20931}
 {"lang": "markdown", "lines": 117, "path": "specs/SPEC-wifiscan-01-wifi-analyser-app.md", "sha256": "7ee33f02c7209cc8d4515a38202576c68bdd8eb77fd8958b4e5f88f18fb64781", "size": 19731}
-{"lang": "markdown", "lines": 284, "path": "specs/SPEC-wiki-01-app-pages.md", "sha256": "1c41365f63c8f97d8c43c2a974f3d8579c2752eddf68e8b9c1bb7bccc939e9e4", "size": 26625}
+{"lang": "markdown", "lines": 294, "path": "specs/SPEC-wiki-01-app-pages.md", "sha256": "9ba5cc5e7e1e4ea96cf29ab1f18cf313ecf93f05224f99b63abbb19541151d30", "size": 28954}
 {"lang": "other", "lines": 112, "path": "specs/profile-groups-01-m5.log", "sha256": "7c0cb07db74c11f5952422d17b3e535af3d8baaef97ab6bf996484c9a2aa192e", "size": 7781}
 {"lang": "other", "lines": 234, "path": "specs/sd-esp32-01-m5core-uart0.log", "sha256": "cd80f2138d0019858d64c8580eb387318da15f789759029f9738fbc718eaf427", "size": 15637}
 {"lang": "other", "lines": 166, "path": "specs/sd-esp32-01-m5core.log", "sha256": "5267c5248c80ec9f29a15ea09a95f4b42fb66b1160af15569104471cb17de460", "size": 9634}
