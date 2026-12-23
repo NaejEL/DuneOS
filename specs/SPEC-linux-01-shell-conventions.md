@@ -273,3 +273,9 @@ Boots are `reboot`s on the T-Embed and the CardPuter. No canary, watchpoint or t
 CI found two defects the bench had not: a `write()` result ignored in `bin_args.h` (an error under the fortified flags of CI's compiler; reproduced with `-O2 -D_FORTIFY_SOURCE=2`, now clean over every host suite), and `bala` 3492 B short of exec pool on the M5 Core with WiFi up. The budget still used the 68832 B pool from before RAM-04; the boot log of this kernel says 74320 B. With it, `exec_keep_bytes` is 48080 and `uart_shell`, `btn_gpio`, `battery_daemon` and `bala` take 72324 B.
 M5 Core on this tree: smoke 8/8 ×3, `linux-01-shell` 11/11, `m5core-01` 21/21, and `bala probe` (reads only, no motor) loads and runs beside a resident `wifi_daemon`: pool 26780 of 74320 B used before it, no `alloc failed`. The T-Embed and the CardPuter do not link anything that changed here except one branch in `duneos_bin_args_die()`.
 Left out, older than this branch: `exit` with no argument returns 0 instead of the last status in the plain shell.
+
+## Guition (orchestrator, 2026-12-23), tree 2060e93a
+JC4880P443C, `guition-jc4880p443c-default`: smoke 8/8 ×3, `linux-01-shell` 11/11, `free-output` 2/2, `sd-write-01` 21/21, no `previous reset:`, no canary or watchpoint line. This run also covers MAIN-FIX-02, merged the same day with the owner's agreement without a new pass on this board.
+- `sd-write-01` stopped `logd` expecting status 0; `stop` now returns 1 for a service that is not there, as it should: the script takes either.
+- Not run here: `wdt-ls-01` is not made for this board. Its profile carries no `/bin/sh`, so a `for` line answers `sh: command not found`, and `jtag_shell` does not watch for Ctrl-C while a command runs. Both are on main already and have their own follow-ups.
+All four bench boards have run this branch: the delivery condition is met.
