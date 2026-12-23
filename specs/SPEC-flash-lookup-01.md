@@ -149,3 +149,13 @@ The loader scan is not part of a normal boot: it runs only when `/init.yaml` is 
 - AC10 is met on this board: margin 1128 B, 32 B below the parent, no stack, watchpoint or watchdog line over the reboots.
 - `flash-lookup-01` 13/13 twice, smoke 8/8 ×3, three reboots.
 - Open: the T-Embed.
+
+## Board runs round 3 (orchestrator, 2026-12-23), T-Embed, `t-embed-full` plus test bins, 2 MiB sysbin
+| | Parent e1c8afcf | This branch |
+| --- | --- | --- |
+| `ls /bin > /dev/null`, median over three boots, host-side per command | 450 ms (spread 0 %) | **74 ms** (spread 1 %) |
+| `ls -l /bin > /dev/null`, one session | 448 ms | 200 ms |
+| Boot stack peak, two boots, of 5632 B | 4584, 4600 B | 4536, 4520 B (margin at least 1096 B) |
+- The first session after the flash read 157 ms and 483 ms per `ls`; the three later boots give the figures above.
+- AC8 (listing) and AC10 are met on this board. Smoke 8/8 ×3, access point up and down 17/17 twice, no alert in the klog.
+- The reboot-to-prompt time was measured on no TinyUSB board. All three boards of AC8 have their listing figures.

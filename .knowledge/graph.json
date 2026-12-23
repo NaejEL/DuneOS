@@ -39348,6 +39348,7 @@
    "profiles/t-embed-default/profile.yaml",
    "profiles/t-embed-full/profile.yaml",
    "profiles/t-embed-gfx/profile.yaml",
+   "profiles/t-embed-ram05/profile.yaml",
    "profiles/t-embed-recovery/profile.yaml",
    "profiles/t-embed-release/profile.yaml",
    "project/icon-renderer-prototype.md",
