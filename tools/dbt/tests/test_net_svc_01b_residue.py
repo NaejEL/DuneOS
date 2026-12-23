@@ -134,12 +134,12 @@ def test_the_ac32_station_script_names_the_interface_and_runs_one_web_hello_at_a
     seen = []
     for c in cmds:
         if c.startswith("run -b web_hello"):
-            assert not seen or seen[-1] == "kill web_hello"
+            assert not seen or seen[-1] == "killall web_hello"
             seen.append(c)
-        elif c == "kill web_hello":
+        elif c == "killall web_hello":
             assert seen and seen[-1].startswith("run -b web_hello")
             seen.append(c)
-    assert seen.count("kill web_hello") == 2
+    assert seen.count("killall web_hello") == 2
 
 
 def test_the_ac32_peer_script_waits_for_the_ap0_phase(tmp_path):

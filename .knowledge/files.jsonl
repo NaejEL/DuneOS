@@ -2236,7 +2236,7 @@
 {"lang": "python", "lines": 250, "path": "tools/dbt/tests/test_net_ram_reclaim.py", "sha256": "7086add84b3c2cdfaecd2cfe17c6717c84b0c8f5f5d82e3fbe2a422e2ba43d79", "size": 11643}
 {"lang": "python", "lines": 112, "path": "tools/dbt/tests/test_net_ram_tune_and_rules.py", "sha256": "0260e147b7e206b83caa0dec19a5506aeaa5e079debb568fc21dd1173f2411c6", "size": 4208}
 {"lang": "python", "lines": 118, "path": "tools/dbt/tests/test_net_services_ledger.py", "sha256": "04e92ce8f24a2bfd1e9ca347116d36abe44848403b592ab92fa6eb6cd1fcc96a", "size": 4883}
-{"lang": "python", "lines": 152, "path": "tools/dbt/tests/test_net_svc_01b_residue.py", "sha256": "1201933a9e36bfaad3ac7c9c1dbcf543f9df3c694024510826710d141751d6ab", "size": 6451}
+{"lang": "python", "lines": 152, "path": "tools/dbt/tests/test_net_svc_01b_residue.py", "sha256": "e6f28ff3e2f0b5cbe92eb30e6632412d86b1748024effacc0fd070db928fb147", "size": 6460}
 {"lang": "python", "lines": 114, "path": "tools/dbt/tests/test_net_svc_structure.py", "sha256": "3c5acea4e8282e740292182c223e3a862caf640e542f5f3f014e30c7a85fe71e", "size": 4523}
 {"lang": "python", "lines": 212, "path": "tools/dbt/tests/test_netledger_static.py", "sha256": "150825a01bcfed896e8c21e11962f75cb39e3a444944aa7004ad3edd29fa8196", "size": 8506}
 {"lang": "python", "lines": 61, "path": "tools/dbt/tests/test_netmem_probe_app.py", "sha256": "d26eda8f3e5630757c0973fb9b224b5bc30cc1eceb3d7866a59c2506f0568924", "size": 1910}
