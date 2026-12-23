@@ -48,11 +48,16 @@ _Static_assert(SOC_DROM_LOW == POOL16_LOW, "the data cache window moved");
 #define DCACHE_KB 64u
 #endif
 
+#ifdef CONFIG_SPIRAM
+#define HAS_PSRAM true
+#else
+#define HAS_PSRAM false
 #if CONFIG_ESP32S3_DATA_CACHE_16KB || CONFIG_ESP32S3_DATA_CACHE_32KB
 SOC_RESERVE_MEMORY_REGION(HEAP32_LOW, HEAP32_LOW + HEAP32_SIZE, duneos_dram2);
 #endif
 #if CONFIG_ESP32S3_DATA_CACHE_16KB
 SOC_RESERVE_MEMORY_REGION(POOL16_LOW, POOL16_LOW + POOL16_SIZE, duneos_dcache_pool);
+#endif
 #endif
 
 #define F_PLAN_HEAP  (1u << 0)
@@ -158,6 +163,7 @@ void hal_heap_map_init(void)
         heap_map_input_t in = {
             .chip           = HEAP_MAP_CHIP_ESP32S3,
             .dcache_kb      = DCACHE_KB,
+            .psram          = HAS_PSRAM,
             .heap32         = k_heap32,
             .pool16         = k_pool16,
             .rows           = rows,

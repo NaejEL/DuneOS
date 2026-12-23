@@ -223,3 +223,15 @@ AC14 is met on this board: 16 B of difference, 256 B allowed. Open: AC13 on the 
 2. If it can be removed without losing the gain in largest block, do it. Otherwise apply Q4's default: the rule holds on boards without PSRAM only, and the T-Embed's image is the base's (`.data` + `.bss` and the heap registration unchanged), covered by `test_heap_map.c`.
 3. Nothing changes for the CardPuter, whose runs passed: same regions, same pool, same boot line.
 - Never touch a serial port or a board. Never run git reset, git restore, git checkout -- <path>, git stash, git commit --amend, rm -f. Nothing under /tmp. Never commit dependencies.lock or .duneos_board.
+
+### Builder record, round 2
+- **Cause: not found.** Read against ESP-IDF 6.0.1, the code adds almost nothing on the T-Embed:
+  - `heap_caps_add_region_with_caps()` (`heap_caps_init.c:274-332`) allocates one `heap_t` (a few tens of bytes) and registers the region with `multi_heap_register()`, whose TLSF control block (`tlsf.c:30-57`, sized from the 32 KB pool) is the same one the boot-time registration of that region already paid, so the control block is not a second cost.
+  - The two regions of the table are not adjacent to a region of their own type, so the boot-time coalescing (`heap_caps_init.c:115-127`) does not apply to either build.
+  - `.data` + `.bss` grows by 28 B (Builder record), so no static buffer.
+  - The PSRAM DMA pool (`esp_psram_extram_reserve_dma_pool`, `esp_psram.c:552-578`) is taken at startup, before `hal_heap_map_init()`, in both builds.
+  - No DuneOS allocation chooses internal RAM from a free-size or largest-block reading (the readings in `supervisor.c`, `loader.c`, `drv_wifi.c` only log or gate WiFi).
+  None accounts for 3.4 to 4.0 kB, a figure that also moves by 0.5 kB between states, which a one-off allocator header would not. Finding it needs a boot log of `heap_caps_walk_all()` per heap (start, size, free, caps) on both trees, which was not run (no board access); that comparison is the open item if the largest-block gain on PSRAM boards is wanted later.
+- **Q4's default applied.** `heap_map_input_t` gains `psram`; `heap_map_plan()` returns `-ENOTSUP` for it, so a PSRAM board takes neither region. `hal_heap_map.c` passes `CONFIG_SPIRAM` and no longer emits its `SOC_RESERVE_MEMORY_REGION` rows on such a board: the T-Embed's heap registration and its reserved ranges are the base's, and it prints no heap map line. What remains of the new code on that image is the 12 B of `hal_heap_map.c` and the 16 B pool header of `vfs_tmp.c`, both `.bss`. Covered by `test_a_psram_board_gets_none` (`tests/host/test_heap_map.c`).
+- **AC13 on the T-Embed** is therefore met by identity of the heap map, not by a figure: the orchestrator re-measures INTERNAL free (within 256 B of the base) after building. The CardPuter (no PSRAM) takes the same code path as before: same regions, same pool, same boot line.
+- ADR 008, `docs/dev/internal-ram.md`, the T-Embed `ram_budget.yaml` and the ledger say so.

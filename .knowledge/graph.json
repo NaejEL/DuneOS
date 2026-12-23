@@ -82,11 +82,6 @@
   },
   {
    "count": 1,
-   "dst": "duneos_hal_monotonic_us",
-   "src": "CLAUDE.md"
-  },
-  {
-   "count": 1,
    "dst": "duneos_launch_heap_check",
    "src": "CLAUDE.md"
   },
@@ -1771,11 +1766,6 @@
    "src": "arch/xtensa_esp32s3/hal/hal_ledstrip.c"
   },
   {
-   "count": 3,
-   "dst": "duneos_hal_monotonic_us",
-   "src": "arch/xtensa_esp32s3/hal/hal_ledstrip.c"
-  },
-  {
    "count": 2,
    "dst": "DUNEOS_HAL_LOGIC_MAX_CH",
    "src": "arch/xtensa_esp32s3/hal/hal_logic.c"
@@ -1819,11 +1809,6 @@
    "count": 1,
    "dst": "duneos_hal_spi_dev_remove",
    "src": "arch/xtensa_esp32s3/hal/hal_spi.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_hal_monotonic_us",
-   "src": "arch/xtensa_esp32s3/hal/hal_time.c"
   },
   {
    "count": 1,
@@ -2181,11 +2166,6 @@
    "src": "docs/adr/048-ble-board-scope.md"
   },
   {
-   "count": 2,
-   "dst": "duneos_hal_monotonic_us",
-   "src": "docs/adr/050-osal-boundary.md"
-  },
-  {
    "count": 1,
    "dst": "ieee80211_raw_frame_sanity_check",
    "src": "docs/adr/050-osal-boundary.md"
@@ -2468,11 +2448,6 @@
   {
    "count": 1,
    "dst": "duneos_data_path_lookup",
-   "src": "docs/adr/README.md"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_hal_monotonic_us",
    "src": "docs/adr/README.md"
   },
   {
@@ -3466,11 +3441,6 @@
    "src": "kernel/duneos_kernel/include/duneos/gpio_ioctl.h"
   },
   {
-   "count": 1,
-   "dst": "duneos_hal_monotonic_us",
-   "src": "kernel/duneos_kernel/include/duneos/gpio_ioctl.h"
-  },
-  {
    "count": 2,
    "dst": "gpio_v2_line_config_attribute",
    "src": "kernel/duneos_kernel/include/duneos/gpio_ioctl.h"
@@ -3686,11 +3656,6 @@
    "src": "kernel/duneos_kernel/include/duneos/hal_spi.h"
   },
   {
-   "count": 2,
-   "dst": "duneos_hal_monotonic_us",
-   "src": "kernel/duneos_kernel/include/duneos/hal_time.h"
-  },
-  {
    "count": 1,
    "dst": "duneos_hal_uart_configure",
    "src": "kernel/duneos_kernel/include/duneos/hal_uart.h"
@@ -3724,16 +3689,6 @@
    "count": 1,
    "dst": "DUNEOS_INIT_PATH_FLASH_SAFE",
    "src": "kernel/duneos_kernel/include/duneos/init.h"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_hal_monotonic_us",
-   "src": "kernel/duneos_kernel/include/duneos/input_ioctl.h"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_hal_monotonic_us",
-   "src": "kernel/duneos_kernel/include/duneos/klog.h"
   },
   {
    "count": 1,
@@ -4069,11 +4024,6 @@
    "count": 1,
    "dst": "netdev_loopback_register",
    "src": "kernel/duneos_kernel/include/duneos/netdev.h"
-  },
-  {
-   "count": 2,
-   "dst": "duneos_hal_monotonic_us",
-   "src": "kernel/duneos_kernel/include/duneos/osal.h"
   },
   {
    "count": 1,
@@ -5411,11 +5361,6 @@
    "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_dsi.c"
   },
   {
-   "count": 2,
-   "dst": "duneos_hal_monotonic_us",
-   "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_dsi.c"
-  },
-  {
    "count": 3,
    "dst": "ST7789_SLPIN_TO_SLPOUT_MS",
    "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c"
@@ -5423,11 +5368,6 @@
   {
    "count": 1,
    "dst": "drv_fb_st7789_set_sleep",
-   "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c"
-  },
-  {
-   "count": 2,
-   "dst": "duneos_hal_monotonic_us",
    "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c"
   },
   {
@@ -5468,11 +5408,6 @@
   {
    "count": 1,
    "dst": "duneos_dev_select_notify",
-   "src": "kernel/duneos_kernel/src/drivers/drv_klog.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_hal_monotonic_us",
    "src": "kernel/duneos_kernel/src/drivers/drv_klog.c"
   },
   {
@@ -5726,11 +5661,6 @@
    "src": "kernel/duneos_kernel/src/drivers/gpio/gpio_v2.c"
   },
   {
-   "count": 2,
-   "dst": "duneos_hal_monotonic_us",
-   "src": "kernel/duneos_kernel/src/drivers/gpio/gpio_v2.c"
-  },
-  {
    "count": 1,
    "dst": "duneos_supervisor_track_fd",
    "src": "kernel/duneos_kernel/src/drivers/gpio/gpio_v2.c"
@@ -5771,11 +5701,6 @@
    "src": "kernel/duneos_kernel/src/drivers/input/btn_irq.c"
   },
   {
-   "count": 1,
-   "dst": "duneos_hal_monotonic_us",
-   "src": "kernel/duneos_kernel/src/drivers/input/btn_irq.c"
-  },
-  {
    "count": 3,
    "dst": "DUNEOS_INPUT_HAS_KEYBOARD",
    "src": "kernel/duneos_kernel/src/drivers/input/drv_input.c"
@@ -5793,11 +5718,6 @@
   {
    "count": 1,
    "dst": "duneos_dev_select_notify_isr",
-   "src": "kernel/duneos_kernel/src/drivers/input/drv_input.c"
-  },
-  {
-   "count": 2,
-   "dst": "duneos_hal_monotonic_us",
    "src": "kernel/duneos_kernel/src/drivers/input/drv_input.c"
   },
   {
@@ -5838,11 +5758,6 @@
   {
    "count": 1,
    "dst": "duneos_hal_encoder_wake_active",
-   "src": "kernel/duneos_kernel/src/drivers/input/enc_quadrature.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_hal_monotonic_us",
    "src": "kernel/duneos_kernel/src/drivers/input/enc_quadrature.c"
   },
   {
@@ -5996,11 +5911,6 @@
    "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
   },
   {
-   "count": 2,
-   "dst": "duneos_hal_monotonic_us",
-   "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
-  },
-  {
    "count": 4,
    "dst": "duneos_supervisor_check_app_writable_ptr",
    "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
@@ -6019,11 +5929,6 @@
    "count": 2,
    "dst": "ledtrig_input_set_suspended",
    "src": "kernel/duneos_kernel/src/drivers/led/drv_ledstrip.c"
-  },
-  {
-   "count": 3,
-   "dst": "duneos_hal_monotonic_us",
-   "src": "kernel/duneos_kernel/src/drivers/led/ledtrig_input.c"
   },
   {
    "count": 1,
@@ -6417,11 +6322,6 @@
   },
   {
    "count": 1,
-   "dst": "duneos_hal_monotonic_us",
-   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc.c"
-  },
-  {
-   "count": 1,
    "dst": "duneos_liveness_guard_enter",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc.c"
   },
@@ -6706,11 +6606,6 @@
    "src": "kernel/duneos_kernel/src/init.c"
   },
   {
-   "count": 2,
-   "dst": "duneos_hal_monotonic_us",
-   "src": "kernel/duneos_kernel/src/klog.c"
-  },
-  {
    "count": 1,
    "dst": "duneos_liveness_progress",
    "src": "kernel/duneos_kernel/src/liveness.c"
@@ -6779,11 +6674,6 @@
    "count": 1,
    "dst": "vApplicationStackOverflowHook",
    "src": "kernel/duneos_kernel/src/osal_freertos.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_hal_monotonic_us",
-   "src": "kernel/duneos_kernel/src/osal_pthread.c"
   },
   {
    "count": 1,
@@ -6858,11 +6748,6 @@
   {
    "count": 2,
    "dst": "drv_fb_st7789_set_sleep",
-   "src": "kernel/duneos_kernel/src/power/screen_power.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_hal_monotonic_us",
    "src": "kernel/duneos_kernel/src/power/screen_power.c"
   },
   {
@@ -8392,11 +8277,6 @@
   },
   {
    "count": 2,
-   "dst": "duneos_hal_monotonic_us",
-   "src": "kernel/duneos_loader/src/loader.c"
-  },
-  {
-   "count": 2,
    "dst": "duneos_loader_exec_pool_stats",
    "src": "kernel/duneos_loader/src/loader.c"
   },
@@ -8993,11 +8873,6 @@
   {
    "count": 2,
    "dst": "duneos_drivers_run_init",
-   "src": "project/roadmap/delivered.md"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_hal_monotonic_us",
    "src": "project/roadmap/delivered.md"
   },
   {
@@ -9797,11 +9672,6 @@
   },
   {
    "count": 1,
-   "dst": "duneos_hal_monotonic_us",
-   "src": "specs/SPEC-bala-02-web-remote.md"
-  },
-  {
-   "count": 1,
    "dst": "test_system_check_passes_for_every_profile",
    "src": "specs/SPEC-brick-01-no-unrecoverable-board.md"
   },
@@ -10029,11 +9899,6 @@
    "count": 2,
    "dst": "test_every_material_source_is_accepted",
    "src": "specs/SPEC-icons-04-app-glyphs.md"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_hal_monotonic_us",
-   "src": "specs/SPEC-input-02-wifi-intents.md"
   },
   {
    "count": 1,
@@ -10288,11 +10153,6 @@
   {
    "count": 1,
    "dst": "GPIO_V2_LINE_SET_VALUES_IOCTL",
-   "src": "specs/SPEC-linux-04-devices.md"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_hal_monotonic_us",
    "src": "specs/SPEC-linux-04-devices.md"
   },
   {
@@ -10736,11 +10596,6 @@
    "src": "specs/SPEC-osal-04-wifi-blob-behind-hal.md"
   },
   {
-   "count": 2,
-   "dst": "duneos_hal_monotonic_us",
-   "src": "specs/SPEC-osal-s1-seam.md"
-  },
-  {
    "count": 3,
    "dst": "duneos_supervisor_launch",
    "src": "specs/SPEC-osal-s1-seam.md"
@@ -10951,19 +10806,9 @@
    "src": "specs/SPEC-psram-exec-01-study.md"
   },
   {
-   "count": 1,
-   "dst": "duneos_hal_monotonic_us",
-   "src": "specs/SPEC-psram-exec-01-study.md"
-  },
-  {
    "count": 2,
    "dst": "drv_fb_st7789_set_sleep",
    "src": "specs/SPEC-pwr-03-sleep-and-wake-locks.md"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_hal_monotonic_us",
-   "src": "specs/SPEC-radar-ld2450.md"
   },
   {
    "count": 1,
@@ -11114,6 +10959,11 @@
    "count": 1,
    "dst": "test_zeroed_memory_is_cold",
    "src": "specs/SPEC-ram-03-internal-ram-levers.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_psram_board_gets_none",
+   "src": "specs/SPEC-ram-05-s3-heap-map.md"
   },
   {
    "count": 1,
@@ -11543,11 +11393,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_BREAKER_DEFAULT_MS",
-   "src": "specs/SPEC-sup-03-breaker-clean-exit.md"
-  },
-  {
-   "count": 2,
-   "dst": "duneos_hal_monotonic_us",
    "src": "specs/SPEC-sup-03-breaker-clean-exit.md"
   },
   {
@@ -15112,11 +14957,6 @@
   },
   {
    "count": 1,
-   "dst": "duneos_hal_monotonic_us",
-   "src": "tests/host/test_gpio_v2.c"
-  },
-  {
-   "count": 1,
    "dst": "duneos_supervisor_stop_pending",
    "src": "tests/host/test_gpio_v2.c"
   },
@@ -15304,6 +15144,11 @@
    "count": 2,
    "dst": "test_struct_layouts_equal_linux",
    "src": "tests/host/test_gpio_v2_abi.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_psram_board_gets_none",
+   "src": "tests/host/test_heap_map.c"
   },
   {
    "count": 2,
@@ -16563,11 +16408,6 @@
   {
    "count": 1,
    "dst": "duneos_dev_select_notify",
-   "src": "tests/host/test_kmsg.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_hal_monotonic_us",
    "src": "tests/host/test_kmsg.c"
   },
   {
@@ -27198,11 +27038,6 @@
   {
    "count": 2,
    "dst": "DUNEOS_INPUT_HAS_KEYBOARD",
-   "src": "tools/dbt/tests/test_input_topology.py"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_hal_monotonic_us",
    "src": "tools/dbt/tests/test_input_topology.py"
   },
   {
@@ -40214,7 +40049,6 @@
    "duneos_hal_ledstrip_claim",
    "duneos_hal_ledstrip_release",
    "duneos_hal_logic_sample_khz",
-   "duneos_hal_monotonic_us",
    "duneos_hal_rf_tx_release",
    "duneos_hal_spi_bus_attach",
    "duneos_hal_spi_bus_deinit",
@@ -40986,6 +40820,7 @@
    "test_a_psram_board_and_an_estimate_do_not_count",
    "test_a_psram_board_counts_heap_pools_against_internal_ram",
    "test_a_psram_board_embeds_the_psram_heap_and_the_cardputer_keeps_6144",
+   "test_a_psram_board_gets_none",
    "test_a_psram_captured_run_matches_every_assertion_on_the_pool_path",
    "test_a_psram_captured_run_without_the_pass_marker_fails",
    "test_a_psram_size_the_board_never_declared_is_reported",

@@ -44,6 +44,7 @@ typedef struct {
 typedef struct {
     heap_map_chip_t       chip;
     unsigned              dcache_kb;
+    bool                  psram;
     heap_map_window_t     heap32;
     heap_map_window_t     pool16;
     const heap_map_row_t *rows;
@@ -103,8 +104,8 @@ static inline const heap_map_row_t *heap_map_find(const heap_map_input_t *in,
     return hit;
 }
 
-/* The one plan. Returns 0 with at least one region taken, -ENOTSUP when the chip and cache give
- * none (reason NULL: nothing to say), -EINVAL when the table disagrees with the constants: then
+/* The one plan. Returns 0 with at least one region taken, -ENOTSUP when the chip, the cache or a
+ * PSRAM board give none (reason NULL: nothing to say), -EINVAL when the table disagrees with the constants: then
  * no region is taken at all and reason names what differs. */
 static inline int heap_map_plan(const heap_map_input_t *in, heap_map_plan_t *out)
 {
@@ -113,6 +114,11 @@ static inline int heap_map_plan(const heap_map_input_t *in, heap_map_plan_t *out
         return -ENOTSUP;
     }
     if (in->dcache_kb != 16 && in->dcache_kb != 32) {
+        return -ENOTSUP;
+    }
+    /* With PSRAM, the board run of the T-Embed lost 3.4-4.0 kB of internal free in every state
+     * for a cause not found; the rule holds on boards without PSRAM only. */
+    if (in->psram) {
         return -ENOTSUP;
     }
 

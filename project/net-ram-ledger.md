@@ -446,7 +446,7 @@ ADR 008, RAM-05 addendum. Static cost, from the objects of the CardPuter build: 
 | m5stack-cardputer | AP down | 71680 | 114688 |
 | m5stack-cardputer | station up | 62464 | 108544 |
 | m5stack-cardputer | station down | 67584 | 114688 |
-| lilygo-t-embed-cc1101 | any | not measured | the 32 KB bank only, no pool; measured by the board run |
+| lilygo-t-embed-cc1101 | any | not measured | PSRAM board: ESP-IDF's own map, no region taken (the 32 KB bank served first cost 3.4-4.0 kB of INTERNAL free) |
 | m5stack-core, guition-jc4880p443c, kincony-A16 | any | unchanged | neither region exists: no effect expected |
 
 INTERNAL free on the CardPuter drops by up to 16384 B (the 16 KB half of the data cache leaves the allocator) less the `/tmp` chunks that moved into the pool; the WiFi pre-flight (`drv_wifi.c`, 44144 B) stops counting it.

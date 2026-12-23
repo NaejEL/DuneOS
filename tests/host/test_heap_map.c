@@ -160,6 +160,18 @@ static void test_a_region_type_not_at_medium_priority_is_refused(void)
     expect_refused(empty, 1, 32, "32 KB region type is not served at medium priority");
 }
 
+static void test_a_psram_board_gets_none(void)
+{
+    heap_map_row_t rows[] = { row32(), row16() };
+    heap_map_plan_t plan;
+    for (unsigned kb = 16; kb <= 32; kb += 16) {
+        heap_map_input_t in = input(HEAP_MAP_CHIP_ESP32S3, kb, rows, 2);
+        in.psram = true;
+        CHECK_INT(heap_map_plan(&in, &plan), -ENOTSUP);
+        CHECK(!plan.heap32 && !plan.pool16 && plan.reason == NULL);
+    }
+}
+
 static void test_a_row_beside_the_windows_does_not_count(void)
 {
     heap_map_row_t rows[] = { row32(), { 0x3FC88000u, 0x68000u, "D/IRAM", { 0 } } };
@@ -178,5 +190,6 @@ int main(void)
     test_the_32k_plan_carries_no_exec_or_retention();
     test_a_region_type_not_at_medium_priority_is_refused();
     test_a_row_beside_the_windows_does_not_count();
+    test_a_psram_board_gets_none();
     return t_report("test_heap_map");
 }
