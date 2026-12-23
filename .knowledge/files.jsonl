@@ -1484,7 +1484,7 @@
 {"lang": "yaml", "lines": 70, "path": "tests/board/posix-05-06.yaml", "sha256": "23aa6772b85ca948272c42a6b849267d09280747b5782cf34cd302ff30515eda", "size": 1964}
 {"lang": "yaml", "lines": 189, "path": "tests/board/posix-rerun.yaml", "sha256": "d814db29d0befa1ad828d6e9b49f21175209019754eeb21c51152de7d036573b", "size": 4771}
 {"lang": "yaml", "lines": 398, "path": "tests/board/posix-suite.yaml", "sha256": "66f4c4992f818cf15d7c8661be72dee5cbeacdcf221ffb976396786e205d979d", "size": 10211}
-{"lang": "yaml", "lines": 45, "path": "tests/board/profile-groups-m5.yaml", "sha256": "98f506aee88aff2b956a692eca0ca4b62505d8aa9f6f71e012a71ec668d03d5a", "size": 1645}
+{"lang": "yaml", "lines": 45, "path": "tests/board/profile-groups-m5.yaml", "sha256": "4373adea93062bb67f0a92e6c02506b1459c7d30907f2627b4da3ddaec6b35dd", "size": 1535}
 {"lang": "yaml", "lines": 65, "path": "tests/board/ram04_baseline.yaml", "sha256": "c965df4ee369f566ff4a57786f68b0a6f79df4a042ecbe3ccfe018430db5e495", "size": 1786}
 {"lang": "shell", "lines": 84, "path": "tests/board/script04.sh", "sha256": "95870ebc701b869f72afa49d45f6c157e13ba4c037fdc752a1b999e789de39de", "size": 1691}
 {"lang": "yaml", "lines": 102, "path": "tests/board/sd-write-01.yaml", "sha256": "a62cdbe1c40d3733551d856adb3fd2e740bed76ff57e64a222de16cf148401f1", "size": 2997}
@@ -2081,7 +2081,7 @@
 {"lang": "python", "lines": 316, "path": "tools/dbt/tests/test_posix_threads_time.py", "sha256": "f19936b31f19dd2c879f3c40120255de195ec82aeff31893273997b76157f5c8", "size": 13761}
 {"lang": "python", "lines": 102, "path": "tools/dbt/tests/test_pref_writers_need_fs_write.py", "sha256": "0d53965e729414e7b7aba4643acd4b92391751428f969a26aeda552a4f35926d", "size": 3934}
 {"lang": "python", "lines": 119, "path": "tools/dbt/tests/test_process_tools.py", "sha256": "2946f3278fdc6a0e4cbc47226897279aed5906ccfc74289e4a216c912f0e51c0", "size": 4441}
-{"lang": "python", "lines": 617, "path": "tools/dbt/tests/test_profile_groups.py", "sha256": "2c7e6c5e02c9be62d77d8008b403b32c41a850288ff1bd20503e21e24100ac60", "size": 25952}
+{"lang": "python", "lines": 617, "path": "tools/dbt/tests/test_profile_groups.py", "sha256": "da173b748c2dbc5ba5d81deefc04fdd31b1b9fedc8f17d2521abb1311e54d53a", "size": 25987}
 {"lang": "python", "lines": 65, "path": "tools/dbt/tests/test_profile_service_cmds.py", "sha256": "a2f034d49ce72c1cad06f338c0edac89c34252b218ac13f32428b1b257bd7cb0", "size": 2487}
 {"lang": "python", "lines": 156, "path": "tools/dbt/tests/test_psram_exec_kconfig.py", "sha256": "69f9067a684b23546a2695eeabee9e35f76fdf102b72d5f42f47625fa0b3059c", "size": 5559}
 {"lang": "python", "lines": 248, "path": "tools/dbt/tests/test_pure_logic.py", "sha256": "106fbcdf03362eaa5669d6f853a6299d9a8b978b9fe1408c715034fe486dff80", "size": 8344}
