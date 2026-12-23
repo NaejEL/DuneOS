@@ -10,11 +10,9 @@ Check that the reader answers, without looking at the screen. With `nfc` in `/bi
 
 ```text
 $ nfc probe
-PN532 IC 0x32 firmware 1.6 support 0x07
-card: NTAG215 uid_len 7
 ```
 
-The first line is the chip's firmware. The second appears only when a card sits on the reader within two seconds. If the chip does not reply, the app prints `PN532 no answer (-errno)` instead, and the card line is never printed. The UID itself is never printed. See [Checking the reader](#checking-the-reader-from-a-shell) below.
+The first line it prints is the chip's firmware. The second appears only when a card sits on the reader within two seconds. If the chip does not reply, the app prints `PN532 no answer (-errno)` instead, and the card line is never printed. The UID itself is never printed. See [Checking the reader](#checking-the-reader-from-a-shell) below.
 
 ## Read a card
 

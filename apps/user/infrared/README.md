@@ -8,8 +8,9 @@ Send one button of a saved remote from the shell, for a remote saved as `/sd/inf
 
 ```text
 $ infrared send tv.ir Power
-sent NEC 1 frames
 ```
+
+It prints `sent <protocol> <n> frames`, with the name of the protocol of that button (or `raw`).
 
 This works when `infrared` is in `/bin` or `/sd/bin`; otherwise open the app from the launcher. A bare file name is read from `/sd/infrared`. Without arguments the app opens its screen.
 

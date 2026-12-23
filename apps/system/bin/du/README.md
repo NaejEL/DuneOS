@@ -6,7 +6,6 @@ Shows how much space a folder and everything in it takes.
 
 ```text
 $ du -h /sd/apps
-3.4M	/sd/apps
 ```
 
 It prints one line: the total, then the name you gave. Without a name, it measures

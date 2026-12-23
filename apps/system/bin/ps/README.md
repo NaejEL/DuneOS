@@ -7,13 +7,16 @@ Shows the apps that are running and how much memory each one reserves and really
 ```text
 $ ps
 NAME             DATA   STACK use/rsv     HEAP use/rsv
-uart_shell       2048     1812/8192          312/4096
-wifi_daemon      1536     2210/6144          904/8192
+launcher          7148     3312/5552        164/6144
+ps                 292     2992/6528          0/8192
+battery_daemon     328     1536/4192          0/0
+btn_gpio            60     1152/3744          0/0
+uart_shell       11116     4720/11264         0/0
 ----
-total            3584     4022/14336        1216/12288
+total            18944    13712/31280       164/14336
 ```
 
-Each line is one running app. All numbers are bytes.
+This is an M5Stack Core. Each line is one running app, `ps` itself included. All numbers are bytes.
 
 ## Usage
 

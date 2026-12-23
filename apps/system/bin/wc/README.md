@@ -5,10 +5,10 @@ Counts the lines, words and bytes of a file.
 ## Example
 
 ```text
-$ wc /sd/notes.txt
-       3      12      70 /sd/notes.txt
-$ wc -l /sd/notes.txt
-       3 /sd/notes.txt
+$ wc /tmp/pg/i
+      14      46     434 /tmp/pg/i
+$ wc -l /tmp/pg/i
+      14 /tmp/pg/i
 ```
 
 The columns are always in the same order: lines, words, bytes. Each number is

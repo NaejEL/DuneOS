@@ -6,15 +6,10 @@ Shows the network interfaces and their addresses, and turns an interface on or o
 
 ```text
 $ ifconfig
-wlan0: flags=69<UP,BROADCAST,RUNNING>
-       inet 192.168.1.42  netmask 255.255.255.0
-       ether 24:6f:28:aa:bb:cc
-       RX packets 812  bytes 94310  errors 0  dropped 0
-       TX packets 640  bytes 51022  errors 0  dropped 0
-       ssid: HomeNet  signal: -48 dBm
-default via 192.168.1.1 dev wlan0
 ```
 
+Each interface gets a block: its flags, its address and netmask, its hardware
+address, the packets received and sent, and for WiFi the network name and signal.
 The last line is the default route, or `no default route`.
 
 ## Usage
@@ -31,7 +26,7 @@ ifconfig [<interface> [up|down]]
 | `ifconfig wlan0 up` | Switches it on again. |
 
 While `wlan0` is down, WiFi scans and joins are refused until you bring it
-up. If the board does not rejoin by itself after `up`, run
+up. When nothing else needs the radio, WiFi gives back its memory. If the board does not rejoin by itself after `up`, run
 [`iw reconnect`](../iw/README.md).
 
 `ifconfig` returns status 2 for bad usage. Other failures, such as an

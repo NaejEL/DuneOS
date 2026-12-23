@@ -4,18 +4,7 @@ Shows what the board reports about itself and changes the screen, theme, input a
 
 ## Example
 
-Open **Settings** from the launcher. It lists panels. Open **Brightness**, press Down to dim the screen one step, then Enter to keep it:
-
-```text
-Settings
-  About
-  Memory
-  Display
-  Theme
-  ...
-Brightness
-  60%  [######....]
-```
+Open **Settings** from the launcher. It lists panels. Open **Brightness**, press Down to dim the screen one step, then Enter to keep it.
 
 The status bar shows `Saved`. If you go back without confirming, the previous level comes back.
 

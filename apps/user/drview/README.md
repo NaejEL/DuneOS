@@ -4,14 +4,7 @@ Shows `.dr` raster images as a gallery and draws the one you pick full-screen.
 
 ## Example
 
-Open **drview** from the launcher. It shows the images it found as a row of pictures, with the position in the status bar:
-
-```text
-drview
-        [ image ]
-          logo.dr
-3/12  Enter=view  Esc=quit
-```
+Open **drview** from the launcher. It shows the images it found as a row of pictures, with the position in the status bar.
 
 Move along the row, press Enter to see an image full-screen, and press the back control to return to the row. With no images it says `No .dr images`.
 

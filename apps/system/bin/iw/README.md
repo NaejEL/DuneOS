@@ -6,16 +6,13 @@ Scans for WiFi networks, joins one, and shows or drops the WiFi link.
 
 ```text
 $ iw scan
-SSID                  RSSI  CH SEC
-HomeNet                -48   6 secured
-CafeGuest              -71  11 open
 $ iw join HomeNet mysecret
 $ iw status
-state: up
-ssid: HomeNet
-rssi: -48 dBm
-ip: 192.168.1.42
 ```
+
+`scan` prints one row per network, with its name, its signal, its channel and
+whether it is secured. `status` prints the state, the network, the signal and the
+IP address.
 
 `iw` talks to the WiFi service, so `wifi_daemon` must be running (see
 [`services`](../services/README.md)).

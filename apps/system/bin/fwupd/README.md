@@ -9,8 +9,10 @@ DuneOS knows which version it should run:
 
 ```text
 $ fwupd list
-c6 chip=esp32c6 running=2.3.2 pinned=2.11.7 image=present recovery=physical verdict=update-available
+c6 chip=esp32c6 running=<version> pinned=<version> image=<state> recovery=<kind> verdict=<verdict>
 ```
+
+It prints one line like this for each companion chip.
 
 Nothing updates by itself. The board only reports what it finds at boot, and an
 update is something you start and confirm.

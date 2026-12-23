@@ -7,8 +7,13 @@ Stops one or more running apps by name.
 ```text
 $ ps
 NAME             DATA   STACK use/rsv     HEAP use/rsv
-uart_shell       2048     1812/8192          312/4096
-battery_daemon    512      900/4096          120/2048
+launcher          7148     3312/5552        164/6144
+ps                 292     2992/6528          0/8192
+battery_daemon     328     1536/4192          0/0
+btn_gpio            60     1152/3744          0/0
+uart_shell       11116     4720/11264         0/0
+----
+total            18944    13712/31280       164/14336
 $ kill battery_daemon
 kill: 'battery_daemon' stopped (start battery_daemon relaunches it)
 ```

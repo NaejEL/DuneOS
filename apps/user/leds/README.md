@@ -4,15 +4,7 @@ Plays light effects on the addressable LEDs of your board and shows a preview of
 
 ## Example
 
-Open **leds**. The screen shows five rows, a preview of the strip above them, and the cursor on **Effect**:
-
-```text
-Effect       <value>
-Palette      <value>
-Speed        <value>
-Intensity    <value>
-Brightness   <value>
-```
+Open **leds**. The screen shows five rows, a preview of the strip above them, and the cursor on **Effect**. The rows are **Effect**, **Palette**, **Speed**, **Intensity** and **Brightness**.
 
 Turn the knob or press up and down to move to **Effect**, press select to start editing it, turn or press left and right to pick **rainbow** (or any other effect), and press select again. The strip now runs the effect and the preview follows it. Back stops the editing, and Back again leaves the app, with the LEDs dark.
 

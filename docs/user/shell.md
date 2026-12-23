@@ -59,7 +59,7 @@ $ ps
 $ kill ping
 ```
 
-A command normally stops at once, and after one second at the latest.
+A command normally stops at once, and after one second at the latest. A program that catches `SIGINT` or `SIGTERM` runs its handler first, but if it does not stop within that second it is ended anyway.
 
 ## Run something in the background
 

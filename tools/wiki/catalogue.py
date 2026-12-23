@@ -20,7 +20,7 @@ import yaml
 REPO_URL = "https://github.com/NaejEL/DuneOS"
 BRANCH = "main"
 COMMANDS_DIR = "apps/system/bin"
-LETTER_THRESHOLD = 30
+LETTER_THRESHOLD = 60
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp"}
 
 LANDING_URI = "apps/index.md"
@@ -217,8 +217,21 @@ def entry_markdown(entry, root):
 
 def with_breadcrumb(entry, groups, text):
     """The page of an entry, once its links are rewritten: the breadcrumb is already
-    written for the site, so it must not go through `rewrite_links`."""
-    return breadcrumb(entry, groups) + text
+    written for the site, so it must not go through `rewrite_links`. It goes under
+    the title, because MkDocs names a page after its first line when that is a heading."""
+    heading = re.match(r"(\s*#\s+[^\n]*\n)", text)
+    if not heading:
+        return breadcrumb(entry, groups) + text
+    return heading.group(1) + "\n" + breadcrumb(entry, groups) + text[heading.end():].lstrip("\n")
+
+
+def guide_mapping(files):
+    """repo path -> src_uri for the guides of docs/ that the site publishes.
+
+    `files` is (src_uri, excluded) pairs: a link to an excluded file (the ADRs) must
+    fall through to its GitHub address, not to a page the site does not have.
+    """
+    return {f"docs/{uri}": uri for uri, excluded in files if not excluded}
 
 
 def generated_pages(entries, groups):

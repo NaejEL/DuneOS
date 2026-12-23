@@ -6,16 +6,7 @@ Plays a steady tone on the board's speaker, so you can test the speaker or hear 
 
 ## Example
 
-Open **tone**. The screen reads:
-
-```text
-tone
-
-440 Hz
-playing
-```
-
-The tone is a 440 Hz note. Step the pitch up or down and the number follows it; press select to stop the sound (`stopped`) and again to start it.
+Open **tone**. The screen shows the pitch, 440 Hz at the start, and `playing`. Step the pitch up or down and the number follows it; press select to stop the sound (`stopped`) and again to start it.
 
 ## Controls
 

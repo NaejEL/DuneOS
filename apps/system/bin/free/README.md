@@ -6,20 +6,26 @@ Shows how much memory the board has left, and what has used the rest.
 
 ```text
 $ free
-boot stack  peak   2764  of   3584  (820 free)
-INTERNAL  total 233000  used 147000  free  86000
-          largest  40000  low-water  70000
-EXEC      free  86000  largest  40000
-DMA       free  80000  largest  38000
-exec pool 41000 / 65536 used  (iram-only 0 / 0, dram 41000 / 65536)
+boot stack  peak   4456  of   5632  (1176 free)
+INTERNAL  total 371752  used 250192  free 121560
+          largest  60416  low-water 111956
+EXEC      free  73560  largest  60416
+DMA       free 113772  largest  60416
+exec pool 33440 / 65536 used  (iram-only 0 / 0, dram 33440 / 65536)
 --- consumed by ---
-IDF/startup    52000
-DuneOS kernel  30000  (incl 65536 exec pool in 8-bit RAM)
-services       18000  (apps + WiFi)
-arena     free  30000  largest  30000  (size 65536)
+IDF/startup    19784
+DuneOS kernel 166528  (incl 65536 exec pool in 8-bit RAM)
+services       63880  (apps + WiFi)
+arena     free  10296  largest   9728  (size 65536)
+--- network ---
+  -      driver init   free 170644 -> 138708  (-31936)  largest  81920
+  -      lwip start    free 138708 -> 134692  (-4016)  largest  77824
+  wlan0  attach        free 134692 -> 134160  (-532)  largest  77824
+  wlan0  associated    free 132460 -> 130712  (-1748)  largest  73728
+sockets open 0 peak 1
 ```
 
-The numbers are bytes. Read `free` and `largest` first: `free` is what is left, and
+This is the output of a CardPuter with WiFi on. The numbers are bytes. Read `free` and `largest` first: `free` is what is left, and
 `largest` is the biggest single block, so it is the limit for one app that needs
 one big buffer. `low-water` is the least `free` has been since boot.
 

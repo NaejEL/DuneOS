@@ -35,7 +35,7 @@ def on_files(files, config):
         for path in entry.others:
             origin[entry.uri_of(path)] = path
 
-    mapping = {f"docs/{f.src_uri}": f.src_uri for f in files}
+    mapping = catalogue.guide_mapping((f.src_uri, f.inclusion.is_excluded()) for f in files)
     mapping.update(catalogue.site_map(entries))
 
     generated = set()

@@ -7,12 +7,9 @@ Stops a running app or service and keeps it stopped.
 ```text
 $ stop wifi_daemon
 stop: 'wifi_daemon' stopped
-$ services
-NAME                STATE   POLICY      RESTARTS
---------------------------------------------------
-uart_shell          active  always      0
-wifi_daemon         stopped always      0
 ```
+
+[`services`](../services/README.md) now lists it as `stopped`.
 
 Even a service set to restart by itself does not come back. It stays stopped
 until you run [`start`](../start/README.md) or reboot the board.

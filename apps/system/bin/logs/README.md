@@ -6,8 +6,6 @@ Lists the log files that apps and services wrote, and prints one of them.
 
 ```text
 $ logs
-     1204  wifi_daemon.log
-      310  battery_daemon.log
 $ logs wifi_daemon
 ```
 

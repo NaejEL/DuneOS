@@ -4,6 +4,13 @@ DuneOS is a thin layer on top of ESP-IDF and FreeRTOS. Its job is to turn a
 bare ESP32-S3 into something that behaves like a small application platform:
 you build apps separately, drop them on storage, and launch them at runtime.
 
+Under that sits a real system: a POSIX subset (files, threads, time, sockets)
+through the C library and `libdune.a`, a small kernel reached through a versioned
+function-pointer ABI, and boards described in YAML that a generator turns into
+C. There is no Linux and no MMU; FreeRTOS schedules, and everything else is
+DuneOS. An app is a relocatable ELF object that the kernel relocates and runs on
+demand, the same idea as the Flipper Zero's `.fap` apps.
+
 ## The layer stack
 
 ```mermaid

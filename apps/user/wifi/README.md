@@ -4,16 +4,9 @@ Scans for WiFi networks, joins one, and forgets the ones you no longer want. It 
 
 ## Example
 
-Open **wifi**. It scans at once and shows up to 16 networks, one per row (the layout below is an example):
+Open **wifi** from the launcher. It scans at once and shows up to 16 networks, one per row. The header says what the link is doing, and each row has the network name and bars for its signal.
 
-```text
-Connected HomeNet  192.168.1.23  -52 dBm
->HomeNet  ||||  *
- Cafe      ||
- Guest     |||
-```
-
-The header says what the link is doing. A `>` marks the network you are connected to, the bars show the signal and a `*` marks a network that needs a password. Move to a row and press select (the key on a Cardputer, the knob button on a T-Embed): an open network is joined at once, a secured one asks for its password. Back leaves the app.
+A `>` marks the network you are connected to, the bars show the signal and a `*` marks a network that needs a password. Move to a row and press select (the key on a Cardputer, the knob button on a T-Embed): an open network is joined at once, a secured one asks for its password. Back leaves the app.
 
 ## Joining and forgetting
 

@@ -97,7 +97,7 @@ typedef struct {
 extern const battery_backend_ops_t duneos_battery_ops;   /* each backend defines this */
 ```
 
-Errors follow [ADR 001](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/001-error-convention.md):
+Errors follow [ADR 001](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/001-error-model.md):
 0 (or `>= 0`) on success, `-errno` on failure. `open()` returns `NULL` on
 failure — and a good backend **refuses to open a chip that is not answering**
 rather than hand back a handle whose first read is a plausible lie (`bq25896`
@@ -328,4 +328,4 @@ section.
 - [Adding a driver](../../docs/dev/adding-a-driver.md) — the kernel/userspace boundary a
   sensor sits on.
 - [ADR 027 — ambient system state](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/027-ambient-system-state.md)
-- [ADR 009 — kernel/userspace boundary](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/009-kernel-userspace-boundary.md)
+- [ADR 009 — kernel/userspace boundary](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/009-driver-boundary.md)

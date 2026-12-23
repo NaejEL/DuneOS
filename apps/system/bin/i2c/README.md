@@ -7,9 +7,11 @@ Finds the devices on an I2C bus, reads them and writes to them.
 Find the address of your sensor, then read one of its registers:
 
 ```text
-$ i2c scan
+$ i2c scan 0
+0x56
 0x68
-found 1 device(s)
+0x75
+found 3 device(s)
 $ i2c read 0 0x68 0x75
 71
 ```
@@ -42,13 +44,9 @@ returns 1.
 
 ```text
 $ i2c watch 0 0x68 0x3B 2
-t=0 ACK 3F 10
-t=250 ACK 3F 12
-t=400 ACK 40 0A
-watch: 600 poll(s), 600 ack(s)
 ```
 
-This reads two bytes every 50 ms for 30 seconds. Each line shows the time in
+This reads two bytes every 50 ms for 30 seconds. Each line looks like `t=250 ACK 3F 12` and shows the time in
 milliseconds since the start, `ACK` (the device answered) and the bytes, and a line
 is printed only when the bytes change. The first reading is always printed. The
 last line counts the reads and how many were answered. Ctrl-C stops it earlier.

@@ -17,7 +17,7 @@ choose **Save and quit**. A relative name is looked up from the shell's current
 directory. A file that does not exist yet opens as an empty, new file and is
 created when you save. With no file name, `edit` prints `usage: edit <file>`.
 
-You can also open a text file from the [file explorer](../../../../docs/user/running-apps.md): open the
+You can also open a text file from the [file explorer](../../../user/files/README.md): open the
 file in `files`, then press the select key (Enter on a keyboard, a press of the
 knob on the T-Embed). When you leave the editor you are back in the explorer, in
 the same folder with the file selected.

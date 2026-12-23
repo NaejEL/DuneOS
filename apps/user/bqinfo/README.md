@@ -8,20 +8,9 @@ Type it in a shell on a board that has a BQ27220, such as the T-Embed. It only r
 
 ```text
 $ bqinfo
-
---- bqinfo begin ---
-  bus=/dev/i2c-0 addr=0x55
-  0x04 AtRateTimeToEmpty      65535 min  (0xFFFF)
-  0x08 Voltage                 3900 mV  (0x0F3C)
-  0x0C Current                  -85 mA
-  0x2C RelativeStateOfCharge     72 %  (0x0048)
-  0x3C DesignCapacity           800 mAh  (0x0320)
-  BatteryStatus: DSG BATTPRES
-  OperationStatus: SEC=UNSEALED INITCOMP
---- bqinfo end ---
 ```
 
-The list is shorter here than the real one. Each line is the command number, its name, its value and its unit. Words such as `DSG` (discharging) and `BATTPRES` (battery present) are the status bits that are set.
+It prints a block that starts with `--- bqinfo begin ---` and ends with `--- bqinfo end ---`. Between them, the bus and address of the gauge, then one line per gauge command: its number, its name, its value and its unit. The lines for the battery and operation status are followed by the names of the status bits that are set, such as `DSG` (discharging) and `BATTPRES` (battery present).
 
 ## What it shows
 

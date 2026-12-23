@@ -6,14 +6,11 @@ Lists the background services and whether each one is running or stopped.
 
 ```text
 $ services
-NAME                STATE   POLICY      RESTARTS
---------------------------------------------------
-uart_shell          active  always      0
-wifi_daemon         stopped always      0
-battery_daemon      active  always      1
 ```
 
-`wifi_daemon` was stopped with [`stop`](../stop/README.md). A service you stop
+It prints one row per service, under the headings `NAME`, `STATE`, `POLICY` and
+`RESTARTS`. A service you stop with [`stop`](../stop/README.md)
+shows as `stopped`. It
 stays stopped until you run [`start`](../start/README.md) or reboot the board,
 even if its policy says `always`.
 

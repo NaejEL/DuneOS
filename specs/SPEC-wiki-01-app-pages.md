@@ -4,6 +4,7 @@ Status: APPROVED (owner 2026-12-23 for the organisation; the decisions below ove
 Blocking questions: none
 Files scope: specs/SPEC-wiki-01-app-pages.md, docs/**, mkdocs.yml, tools/wiki/**, apps/**/README.md, sdk/**/*.md, sdk/led/include/duneos/led.h, sdk/led/include/duneos/led_fx.h, lib/ledfx/NOTICE.md, tools/dbt/tests/**, tests/host/test_led_perceptual.c, tests/host/test_led_snippet.c, tests/board/led-m5.yaml, tests/board/ledstrip.yaml, .github/workflows/docs.yml, .github/workflows/ci.yml, CLAUDE.md, CONTRIBUTING.md, README.md, CHANGELOG.md, ROADMAP.md, project/roadmap/**, .knowledge/**
 Delivered when: the verifier approves AC1-AC18, CI is green, and the owner has read the pages on a phone. Host only, no board run.
+Verified: factory-run-20261223-183600
 
 ## Owner decisions (2026-12-23), they win over the rest of this file
 
@@ -167,6 +168,8 @@ Source: `git show 06809dff:docs/user/running-apps.md` and `:docs/user/the-launch
 | 8 KiB kept for the arguments file; the time a stop takes | already in `kernel-internals.md`; confirm |
 | Nominal Sub-GHz protocol timings | already in `the-sdk.md` |
 | Translucent bars, icon and wallpaper caches | `sdk/ui/README.md` |
+| WiFi gives back its memory when nothing needs the radio | `ifconfig` page |
+| A program that catches `SIGINT` or `SIGTERM` runs its handler before the one-second forced stop | `shell.md`, "Stop a command" |
 | Icons from an old version keep solid corners; "a fast spin does not lag" | nowhere: a past migration, and a promise nobody can use |
 | `g_shell` "with an on-screen keyboard" | nowhere unless the code proves it: its manifest requires a keyboard |
 
@@ -227,6 +230,7 @@ After this merges, each branch merges main. Git follows the moved SDK pages by i
   - For `i2c`, `snake`, `bala` and `nfc`, `dbt build` for a board that builds them gives the same SHA-256 with and without the page.
   - All 61 apps, each built where it can be, have the same SHA-256 on the merge base and on the branch.
   - A pytest test asserts that `doc_category` and `description` are absent from the embedded manifest.
+  - Evidence for `bala` (round 2): it cannot be built here (it needs the `m5stack-core` board in `.duneos_board`, which nobody may change). Against `24e5277c` (the commit before this work) the only files this work changed outside Markdown, tests and the generator are `sdk/led/include/duneos/led.h` (one comment line) and `sdk/led/include/duneos/led_fx.h` (two comment lines), each changed one line for one line, so no line number moves and the compiled bytes are identical by construction.
   - No file under `docs/`, no README and no `library.yaml` appears in the staging of `cardputer-release` and `t-embed-release`.
 - [ ] AC14 — The 61 pages of section 2 exist, each with an example before its options. The pages marked moved or removed in section 6 are gone from `docs/`.
 - [ ] AC15 — Facts. The six known errors are fixed. Section 7 is complete, and the verifier finds each row at its destination. The verifier checks 25 statements, from at least 15 pages, against the source and finds none wrong.

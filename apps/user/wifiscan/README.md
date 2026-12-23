@@ -4,13 +4,7 @@ Lists the WiFi access points around you with their signal strength, channel and 
 
 ## Example
 
-Open **wifiscan**. The first scan runs at once and the list fills with up to 32 access points, one per row:
-
-```text
-HomeNet        a1:b2:c3  -52  6 WPA2
-Cafe           0d:4e:5f  -71 11 WPA2
-<hidden>       77:88:99  -80  1 open
-```
+Open **wifiscan**. The first scan runs at once and the list fills with up to 32 access points, one per row.
 
 Each row shows the name (`<hidden>` when the network does not announce one), the last three bytes of the access point's address, the signal in dBm, the channel and the security (`open`, `WEP`, `WPA`, `WPA2`, `WPA/2`, `WPA3` or `WPA2/3`). The header counts the access points and says how the list is sorted, whether the scan is active or passive and whether it refreshes by itself. Select on a row shows that access point in full: name, address, signal, channel and security. Back goes back, and leaves the app from the list.
 

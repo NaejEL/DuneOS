@@ -6,12 +6,10 @@ Shows how much room each storage has: total, used and free.
 
 ```text
 $ df -h
-Mounted          Size       Used      Avail
-/                1.5M       820K       700K
-/sd              14G        2.1G       12G
 ```
 
-Sizes are in bytes unless you give `-h`. The flash storage is `/` and the SD card
+It prints one row per storage, with the columns `Mounted`, `Size`, `Used` and
+`Avail`. Sizes are in bytes unless you give `-h`. The flash storage is `/` and the SD card
 is `/sd`; they only show when the card is in.
 
 ## Usage

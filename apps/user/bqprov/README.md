@@ -8,15 +8,9 @@ Writes the board's battery capacity into the BQ27220 fuel gauge, so that the cha
 
 ```text
 $ bqprov
-
---- bqprov begin ---
-  before: 3900 mV, 72%
-  after:  3900 mV, 72%
-  already matched the board, nothing written
---- bqprov end ---
 ```
 
-It prints the voltage and percentage before and after. When the gauge was set differently, the last line is `OK reconfigured` instead.
+It prints the voltage and percentage before and after, between `--- bqprov begin ---` and `--- bqprov end ---`. The last line before the end says what happened: `already matched the board, nothing written` when the gauge was right, or `OK reconfigured` when it was set differently.
 
 ## What it does
 

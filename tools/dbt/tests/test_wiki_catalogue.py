@@ -136,8 +136,8 @@ def test_an_app_without_a_readme_is_not_listed(tree):
     assert "test_thing" not in by_name(catalogue.discover(tree, GROUPS))
 
 
-@pytest.mark.parametrize("count,lettered", [(30, False), (31, True)])
-def test_a_category_above_thirty_has_letter_groups(tmp_path, count, lettered):
+@pytest.mark.parametrize("count,lettered", [(60, False), (61, True)])
+def test_a_category_above_sixty_has_letter_groups(tmp_path, count, lettered):
     for i in range(count):
         make_app(tmp_path, f"apps/user/{'ab'[i % 2]}app{i:02}", f"{'ab'[i % 2]}app{i:02}",
                  category="tools")
@@ -189,6 +189,24 @@ def test_the_real_tree_builds_without_error():
     for entry in entries:
         text = catalogue.entry_markdown(entry, REPO_ROOT)
         catalogue.rewrite_links(text, entry.readme, entry.uri, mapping, REPO_ROOT)
+
+
+def test_a_link_to_an_excluded_guide_goes_to_github(tmp_path):
+    (tmp_path / "docs/adr").mkdir(parents=True)
+    (tmp_path / "docs/adr/058-x.md").write_text("")
+    (tmp_path / "sdk/ui").mkdir(parents=True)
+    mapping = catalogue.guide_mapping([("user/shell.md", False), ("adr/058-x.md", True)])
+    assert mapping == {"docs/user/shell.md": "user/shell.md"}
+    out = catalogue.rewrite_links("[adr](../../docs/adr/058-x.md)", "sdk/ui/README.md",
+                                  "sdk-libraries/ui/index.md", mapping, tmp_path)
+    assert out == f"[adr]({catalogue.REPO_URL}/blob/main/docs/adr/058-x.md)"
+
+
+def test_the_page_of_an_entry_is_titled_by_its_heading(tree):
+    entry = by_name(catalogue.discover(tree, GROUPS))["snake"]
+    page = catalogue.with_breadcrumb(entry, GROUPS, "# snake\n\nThe classic snake game.\n")
+    assert page.startswith("# snake\n")
+    assert page.index("# snake") < page.index("[Apps and commands]") < page.index("The classic")
 
 
 def test_only_the_images_a_page_shows_are_published(tree):

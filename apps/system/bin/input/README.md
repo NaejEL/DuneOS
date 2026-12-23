@@ -6,14 +6,9 @@ Shows the key presses and wheel turns the board receives, to check that the keys
 
 ```text
 $ input
-[reading events -- press ESC to stop]
-KEY  'a'      press
-KEY  'a'      release
-KEY  ENTER     press
-KEY  ENTER     release
-REL  wheel    +1
 ```
 
+It says `[reading events -- press ESC to stop]`, then prints one line per event.
 Press a key and its name appears, with `press`, `release` or `repeat`. A letter
 or digit is shown between quotes; the special keys by name (`ENTER`, `ESC`, `TAB`,
 `BACKSPACE`, `DELETE`, `CTRL`, `SHIFT`, `ALT`, `OPT`, `FN` and the four arrows).

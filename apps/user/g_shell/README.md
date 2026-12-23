@@ -4,18 +4,7 @@ Gives you the shell on the board's own screen, so you can type commands without 
 
 ## Example
 
-Open **g_shell** from the launcher. It needs a board with a keyboard. Type a command and press Enter:
-
-```text
-g_shell  /sd
-DuneOS g_shell - type 'help', Esc to exit
-$ ls
-apps
-music
-$ free
-```
-
-The output scrolls in the area above the input line. It starts in `/sd`.
+Open **g_shell** from the launcher. It needs a board with a keyboard. Type a command such as `ls` and press Enter. The output scrolls in the area above the input line. It starts in `/sd`.
 
 ## What it needs
 

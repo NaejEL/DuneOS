@@ -104,6 +104,20 @@ belongs is
     The sequence is `git add` (or commit), then run the gates, then read the
     result.
 
+## Where documentation goes
+
+- **How to use an app or a command** goes in its own `README.md`, next to its
+  `duneos.yaml`. Its first sentence is its line in the catalogue, its
+  `category` is its group, and a folder under `apps/system/bin/` is a command.
+- **The API of a library** goes in `sdk/<area>/README.md`.
+- **A guide** stays in `docs/` and has an entry in the menu of `mkdocs.yml`;
+  the build fails on a page that has none.
+- **How the system works inside** goes on a developer page under `docs/dev/`.
+- **Planning records** (ticket identifiers, phases, hardware test runs) go in
+  the roadmap, the specs, the decision records and the changelog, not on a
+  published page.
+- **Documentation never goes into a `.dap` or the flash image.**
+
 ## Where the design intent lives
 
 Before changing a contract — the error model, a device interface, how drivers

@@ -7,12 +7,12 @@ Looks after the memory card from the shell: shows its state, takes it out safely
 ```text
 $ sd info
 state:    mounted
-card:     SD32G, 29.7 GiB
-fs size:  29.6 GiB
-free:     28.1 GiB
+card:     SDC  , 1.8 GiB
+fs size:  1.8 GiB
+free:     1.8 GiB
 fat:      FAT32
 cluster:  16384 bytes
-label:    DUNEOS
+label:    none
 protect:  none
 writes:   no error since mount
 usb:      none
@@ -46,14 +46,9 @@ returns 2:
 
 ```text
 $ sd format --label MYCARD
-card:     SD32G, 29.7 GiB
-fat:      FAT32, label DUNEOS
-used:     1.5 GiB
-label:    MYCARD (new)
-All data on the card will be erased; add --yes to proceed.
-$ sd format --label MYCARD --yes
-SD card formatted
 ```
+
+It prints the card, the used space and the new label, then `All data on the card will be erased; add --yes to proceed.` Run it again with `--yes` to erase and format; it prints `SD card formatted`.
 
 The label is 1 to 11 characters from `A-Z a-z 0-9`, space, `_` and `-`, and does not
 end with a space. `sd format` also works on a card that is not mounted or has been

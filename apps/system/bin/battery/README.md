@@ -6,9 +6,9 @@ Shows the battery voltage, its charge and whether it is charging.
 
 ```text
 $ battery
-voltage: 3920 mV  charge: 71%  status: discharging
 ```
 
+It prints one line with the voltage in mV, the charge in percent and a status.
 `status` is `charging`, `full` or `discharging`.
 
 ## Usage

@@ -4,16 +4,7 @@ Plays WAV files and RTTTL ringtones on the board's speaker.
 
 ## Example
 
-Copy `beep.wav` to the top folder of the SD card, then open **audio_player** from the launcher. It lists the sound files it finds:
-
-```text
-audio_player
-  beep.wav
-  nokia.rtttl
-Enter=play  Esc=quit
-```
-
-Choose a file and press Enter. The screen shows `playing`. Press Esc to stop and go back to the list, and Esc again in the list to quit.
+Copy `beep.wav` to the top folder of the SD card, then open **audio_player** from the launcher. It lists the sound files it finds. Choose a file and press Enter. The screen shows `playing`. Press Esc to stop and go back to the list, and Esc again in the list to quit.
 
 ## Which files it plays
 

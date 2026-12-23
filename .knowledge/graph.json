@@ -1957,11 +1957,6 @@
   },
   {
    "count": 1,
-   "dst": "duneos_hal_adc_read_mv",
-   "src": "arch/xtensa_esp32s3/hal/hal_adc.c"
-  },
-  {
-   "count": 1,
    "dst": "companion_activate_needed",
    "src": "arch/xtensa_esp32s3/hal/hal_companion_hosted.c"
   },
@@ -3027,11 +3022,6 @@
   },
   {
    "count": 1,
-   "dst": "duneos_hal_adc_read_mv",
-   "src": "docs/dev/adding-an-architecture.md"
-  },
-  {
-   "count": 1,
    "dst": "write_toolchain_path_marker",
    "src": "docs/dev/adding-an-architecture.md"
   },
@@ -3954,11 +3944,6 @@
    "count": 3,
    "dst": "DUNEOS_FS_PERM_UNMAPPED",
    "src": "kernel/duneos_kernel/include/duneos/fs_perm.h"
-  },
-  {
-   "count": 2,
-   "dst": "duneos_hal_adc_read_mv",
-   "src": "kernel/duneos_kernel/include/duneos/hal_adc.h"
   },
   {
    "count": 1,
@@ -5928,11 +5913,6 @@
   {
    "count": 2,
    "dst": "drv_battery_adc_simple_register",
-   "src": "kernel/duneos_kernel/src/drivers/battery/drv_battery_adc_simple.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_hal_adc_read_mv",
    "src": "kernel/duneos_kernel/src/drivers/battery/drv_battery_adc_simple.c"
   },
   {
@@ -9287,11 +9267,6 @@
   },
   {
    "count": 1,
-   "dst": "duneos_exec_pool_place",
-   "src": "kernel/duneos_loader/include/duneos/exec_pool.h"
-  },
-  {
-   "count": 1,
    "dst": "duneos_exec_pool_range_size",
    "src": "kernel/duneos_loader/include/duneos/exec_pool.h"
   },
@@ -9428,11 +9403,6 @@
   {
    "count": 3,
    "dst": "duneos_exec_pool_overflow_of",
-   "src": "kernel/duneos_loader/src/exec_pool.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_exec_pool_place",
    "src": "kernel/duneos_loader/src/exec_pool.c"
   },
   {
@@ -9583,11 +9553,6 @@
   {
    "count": 1,
    "dst": "duneos_exec_pool_overflow_of",
-   "src": "kernel/duneos_loader/src/loader.c"
-  },
-  {
-   "count": 2,
-   "dst": "duneos_exec_pool_place",
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
@@ -10308,11 +10273,6 @@
   {
    "count": 2,
    "dst": "duneos_drivers_run_init",
-   "src": "project/roadmap/delivered.md"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_hal_adc_read_mv",
    "src": "project/roadmap/delivered.md"
   },
   {
@@ -16538,11 +16498,6 @@
   {
    "count": 10,
    "dst": "duneos_exec_pool_overflow_need",
-   "src": "tests/host/test_exec_pool.c"
-  },
-  {
-   "count": 3,
-   "dst": "duneos_exec_pool_place",
    "src": "tests/host/test_exec_pool.c"
   },
   {
@@ -38997,7 +38952,7 @@
   },
   {
    "count": 1,
-   "dst": "test_a_category_above_thirty_has_letter_groups",
+   "dst": "test_a_category_above_sixty_has_letter_groups",
    "src": "tools/dbt/tests/test_wiki_catalogue.py"
   },
   {
@@ -39013,6 +38968,11 @@
   {
    "count": 1,
    "dst": "test_a_guide_without_a_menu_entry_is_reported",
+   "src": "tools/dbt/tests/test_wiki_catalogue.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_link_to_an_excluded_guide_goes_to_github",
    "src": "tools/dbt/tests/test_wiki_catalogue.py"
   },
   {
@@ -39078,6 +39038,11 @@
   {
    "count": 1,
    "dst": "test_the_landing_page_lists_groups_with_a_count_and_no_app",
+   "src": "tools/dbt/tests/test_wiki_catalogue.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_page_of_an_entry_is_titled_by_its_heading",
    "src": "tools/dbt/tests/test_wiki_catalogue.py"
   },
   {
@@ -42106,14 +42071,12 @@
    "duneos_exec_pool_largest",
    "duneos_exec_pool_overflow_need",
    "duneos_exec_pool_overflow_of",
-   "duneos_exec_pool_place",
    "duneos_exec_pool_range_size",
    "duneos_exec_pool_range_used",
    "duneos_exec_pool_spill_first",
    "duneos_exit_is_kernel_end",
    "duneos_fat_fill_stat_open",
    "duneos_fat_fill_stat_root",
-   "duneos_hal_adc_read_mv",
    "duneos_hal_dsi_flip_begin",
    "duneos_hal_dsi_flip_wait",
    "duneos_hal_dsi_framebuffer",
@@ -42540,7 +42503,7 @@
    "test_a_case_id_runs_that_case_alone",
    "test_a_case_no_source_declares_is_refused",
    "test_a_catalogue_host_component_change_alone_is_caught",
-   "test_a_category_above_thirty_has_letter_groups",
+   "test_a_category_above_sixty_has_letter_groups",
    "test_a_cdc_board_taken_to_rom_gets_one_esptool_session_the_write",
    "test_a_change_elsewhere_on_the_stamp_line_is_refused",
    "test_a_changed_file_is_deleted_then_sent",
@@ -42755,6 +42718,7 @@
    "test_a_link_event_moves_carrier_and_the_dhcp_client_only",
    "test_a_link_lost_while_the_interface_is_down_publishes_down_and_stays_down",
    "test_a_link_lost_with_the_interface_up_and_a_saved_network_is_connecting",
+   "test_a_link_to_an_excluded_guide_goes_to_github",
    "test_a_live_call_longer_than_a_quarter_second_is_never_deinitialised",
    "test_a_loader_error_split_across_two_chunks_is_still_matched",
    "test_a_local_symbol_a_relocation_names_survives",
@@ -46071,6 +46035,7 @@
    "test_the_page_is_not_stale",
    "test_the_page_loads_nothing_from_outside",
    "test_the_page_never_stores_the_token",
+   "test_the_page_of_an_entry_is_titled_by_its_heading",
    "test_the_page_offers_no_motor_enable_and_loads_nothing_from_outside",
    "test_the_page_pins_esp_web_tools_to_an_exact_version",
    "test_the_page_without_suite_inputs_has_no_suite_section",

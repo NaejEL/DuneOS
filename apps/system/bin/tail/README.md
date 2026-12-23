@@ -26,8 +26,7 @@ tail [-n N] [-f] FILE
 | `-n N` | Print `N` lines instead of 10. The most it keeps is 32 |
 | `-f` | Follow the file: print what is added to it from now on, until you press Ctrl-C |
 
-`tail` needs a file name; it does not read a pipe. A line longer than 127
-characters is cut.
+`tail` needs a file name. A line longer than 127 characters is cut.
 
 `-f` does not show the old last lines first: it starts at the end of the file and
 shows only what is written after that. It checks the file ten times a second.

@@ -4,21 +4,9 @@ Finds the chips on the board's I2C bus, reads and writes their registers, watche
 
 ## Example
 
-Open **i2cscope** and pick **Scan bus**. The title reads `scan  2 found` and the list shows each address that answered:
+Open **i2cscope** and pick **Scan bus**. The title says how many chips answered, and the list shows each address (`0x08` to `0x77`) that did.
 
-```text
-0x24
-0x55
-```
-
-Pick `0x55`. A prompt `reg: ` appears. Type a register in hexadecimal, and optionally how many bytes to read in decimal (16 if you leave it out, at most 128):
-
-```text
-reg: 08 2
-08: 6A 0F
-```
-
-The line shows the register number and the bytes read. Back returns to the list. The addresses and values here are an example; yours depend on the chips on your bus.
+Pick an address. A prompt `reg: ` appears. Type a register in hexadecimal, and optionally how many bytes to read in decimal (16 if you leave it out, at most 128), for example `08 2` to read two bytes from register `08`. The line shows the register number and the bytes read. Back returns to the list.
 
 ## The menu
 

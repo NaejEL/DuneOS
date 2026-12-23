@@ -4,16 +4,9 @@ Browses the files on the board in two panes, and opens text, binary and image fi
 
 ## Example
 
-Open **files** from the launcher. The left pane lists the current folder and the right pane previews the selected entry:
+Open **files** from the launcher. The left pane lists the current folder and the right pane previews the selected entry.
 
-```text
-/sd/notes                        
- docs/        | hello world
- todo.txt     | buy milk
- photo.dr     | call Sam
-```
-
-Move to `todo.txt` and press Enter to read it full-screen. Press Enter again to edit it, or the back control to return to the list.
+Move to a text file such as `todo.txt` and press Enter to read it full-screen. Press Enter again to edit it, or the back control to return to the list.
 
 ## The two panes
 

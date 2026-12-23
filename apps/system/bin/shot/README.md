@@ -7,7 +7,6 @@ Takes a screenshot of what the board's screen shows and saves it on the memory c
 ```text
 $ shot arm
 shot: armed
-(open the app you want to capture from the launcher)
 $ shot snake
 shot: wrote /sd/shots/snake-1.shot
 ```

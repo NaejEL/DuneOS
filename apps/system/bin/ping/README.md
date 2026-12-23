@@ -6,15 +6,11 @@ Checks that another machine on the network answers, and how fast.
 
 ```text
 $ ping 192.168.1.1 2
-PING 192.168.1.1 (192.168.1.1): 56 data bytes
-64 bytes from 192.168.1.1: icmp_seq=0 ttl=64 time=3.2 ms
-64 bytes from 192.168.1.1: icmp_seq=1 ttl=64 time=2.9 ms
-
---- 192.168.1.1 ping statistics ---
-2 packets transmitted, 2 received, 0% packet loss
 ```
 
-The board must be on a network first: see [`iw`](../iw/README.md) and
+It sends two requests to that address. Each answer prints a line with its size,
+its sequence number and the time it took, and a short summary of packets sent
+and received ends the run. The board must be on a network first: see [`iw`](../iw/README.md) and
 [`ifconfig`](../ifconfig/README.md).
 
 ## Usage
