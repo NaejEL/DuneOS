@@ -1,12 +1,29 @@
 /*
  * SHELL-RUN-01 AC9: the argument handling of `start-stop-daemon`, compiled from the
- * shipped ssd_cli.c.
+ * shipped ssd_cli.c, and its write_args()/full_path(), compiled from the shipped
+ * start-stop-daemon.c.
  */
 
+#include <fcntl.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <sys/resource.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include "ssd_cli.h"
 #include "tassert.h"
+
+#define EXEC_ARGS_PATH ".exec_args_test"
+#define app_main       ssd_app_main
+#include "../../apps/system/bin/ps/proc_list.h"
+
+void duneos_exit(int code) { exit(code); }
+int proc_list_each(proc_visit_fn fn, void *ctx) { (void)fn; (void)ctx; return 0; }
+int duneos_supervisor_launch(const char *path) { (void)path; return 0; }
+#include "start-stop-daemon.c"
 
 static int parse(ssd_req_t *r, char *msg, int argc, ...)
 {
@@ -101,8 +118,55 @@ static void test_running(void)
     CHECK_STR(out, "wifi_daemon");
 }
 
+static void test_write_args(void)
+{
+    char *argv[] = { "dnsmasq", "-C", "/etc/dnsmasq.conf" };
+    char  got[256];
+
+    CHECK_INT(write_args("/sd", 3, argv), 0);
+    int fd = open(EXEC_ARGS_PATH, O_RDONLY);
+    CHECK(fd >= 0);
+    ssize_t n = read(fd, got, sizeof got - 1);
+    close(fd);
+    CHECK(n > 0);
+    got[n > 0 ? n : 0] = 0;
+    CHECK_STR(got, "/sd\n3\ndnsmasq\n-C\n/etc/dnsmasq.conf\n");
+    unlink(EXEC_ARGS_PATH);
+
+    struct rlimit old, lim = { 8, 8 };
+    getrlimit(RLIMIT_FSIZE, &old);
+    signal(SIGXFSZ, SIG_IGN);
+    setrlimit(RLIMIT_FSIZE, &lim);
+    int rc = write_args("/sd", 3, argv);
+    setrlimit(RLIMIT_FSIZE, &old);
+    CHECK(rc != 0);
+    CHECK_INT(access(EXEC_ARGS_PATH, F_OK), -1);
+}
+
+static void test_full_path(void)
+{
+    char out[SSD_PATH_MAX];
+    char exec[300];
+
+    CHECK_INT(full_path("/bin/a", "/sd", out, sizeof out), 0);
+    CHECK_STR(out, "/bin/a.dap");
+    CHECK_INT(full_path("x/a.dap", "/sd", out, sizeof out), 0);
+    CHECK_STR(out, "/sd/x/a.dap");
+
+    memset(exec, 'a', sizeof exec);
+    exec[0] = '/';
+    exec[200] = 0;
+    CHECK_INT(full_path(exec, "/", out, sizeof out), 0);
+    CHECK_INT((int)strlen(out), 204);
+    exec[200] = 'a';
+    exec[260] = 0;
+    CHECK_INT(full_path(exec, "/", out, sizeof out), -1);
+}
+
 int main(void)
 {
+    test_write_args();
+    test_full_path();
     test_accepted();
     test_args_after_dashes();
     test_refused();

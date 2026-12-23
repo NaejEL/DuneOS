@@ -183,4 +183,4 @@ The job table (`shell_jobs_t`) is heap-allocated while a job exists and freed wh
 
 ## Addendum - `run` removed (SHELL-RUN-01)
 
-Every `run NAME` in this ADR reads `NAME` today and `run -b NAME` reads `NAME &`; a script starts an app by its name, found on `$PATH` (`/bin:/sd/bin:/sd/apps`) or given as a path. `jobs` and `wait [%N|PID]` are built-ins, `$!` is the pid of the last `&`.
+Every `run NAME` in this ADR reads `NAME` today and `run -b NAME` reads `start-stop-daemon -S -b -x PATH` (`NAME &` is a job of the shell that reads it); a script starts an app by its name, found on `$PATH` (`/bin:/sd/bin:/sd/apps`) or given as a path. `jobs` and `wait [%N|PID]` are built-ins, `$!` is the pid of the last `&`.

@@ -775,8 +775,8 @@ test_shell_run01_old: $(SHELL_RUN01_DEPS)
 
 SSD_DIR := $(ROOT)/apps/system/bin/start-stop-daemon
 
-test_start_stop_daemon: test_start_stop_daemon.c $(SSD_DIR)/ssd_cli.c $(SSD_DIR)/ssd_cli.h tassert.h
-	$(CC) $(CFLAGS) -I$(SSD_DIR) test_start_stop_daemon.c $(SSD_DIR)/ssd_cli.c -o $@
+test_start_stop_daemon: test_start_stop_daemon.c $(SSD_DIR)/ssd_cli.c $(SSD_DIR)/ssd_cli.h $(SSD_DIR)/start-stop-daemon.c tassert.h
+	$(CC) $(CFLAGS) -I$(SSD_DIR) -I$(ROOT)/kernel/duneos_kernel/include test_start_stop_daemon.c $(SSD_DIR)/ssd_cli.c -o $@
 
 test_shell_handoff_full: test_shell_handoff_full.c shell_config_sh.c \
                          $(ROOT)/apps/system/shell_core/shell_config.h tassert.h

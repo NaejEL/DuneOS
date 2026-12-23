@@ -23,7 +23,9 @@ extern int duneos_supervisor_launch(const char *path);
 
 #define SSD_MAX_ARGS   16
 #define SSD_PATH_MAX   256
+#ifndef EXEC_ARGS_PATH
 #define EXEC_ARGS_PATH "/tmp/.exec_args"
+#endif
 
 static void refuse(const char *line)
 {
@@ -93,15 +95,16 @@ static const char *env_path(void)
  * when it is nowhere or does not fit. */
 static int full_path(const char *exec, const char *cwd, char *out, size_t n)
 {
-    char   name[128];
-    size_t len = strlen(exec);
-    if ((size_t)snprintf(name, sizeof(name), len >= 4 && strcmp(exec + len - 4, ".dap") == 0 ? "%s" : "%s.dap", exec) >= sizeof(name))
-        return -1;
-    if (!strchr(name, '/'))
+    size_t      len = strlen(exec);
+    const char *ext = len >= 4 && strcmp(exec + len - 4, ".dap") == 0 ? "" : ".dap";
+    if (!strchr(exec, '/')) {
+        char name[128];
+        if ((size_t)snprintf(name, sizeof(name), "%s%s", exec, ext) >= sizeof(name)) return -1;
         return shell_path_find(env_path(), name, out, n, file_exists, NULL) == 1 ? 0 : -1;
-    const char *dir = name[0] == '/' ? "" : cwd && cwd[0] ? cwd : "/";
-    const char *sep = name[0] == '/' || strcmp(dir, "/") == 0 ? "" : "/";
-    return (size_t)snprintf(out, n, "%s%s%s", dir, sep, name) >= n ? -1 : 0;
+    }
+    const char *dir = exec[0] == '/' ? "" : cwd && cwd[0] ? cwd : "/";
+    const char *sep = exec[0] == '/' || strcmp(dir, "/") == 0 ? "" : "/";
+    return (size_t)snprintf(out, n, "%s%s%s%s", dir, sep, exec, ext) >= n ? -1 : 0;
 }
 
 void app_main(void)

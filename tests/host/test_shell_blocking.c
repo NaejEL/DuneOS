@@ -4,6 +4,7 @@
  * is pressed: select() has nothing for several slices, the job's bytes reach the console
  * in between, and only then does input arrive. SHELL_EOF_ON_ZERO ends the session once
  * the pipe, closed by the test, answers 0.
+ * g_shell's loop waits only through shell_input_wait(), which is what this test runs.
  */
 #define _GNU_SOURCE
 #define SHELL_FULL 1

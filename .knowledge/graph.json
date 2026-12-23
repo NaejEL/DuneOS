@@ -20421,6 +20421,11 @@
    "src": "tests/host/test_stack_stash.c"
   },
   {
+   "count": 1,
+   "dst": "duneos_supervisor_launch",
+   "src": "tests/host/test_start_stop_daemon.c"
+  },
+  {
    "count": 3,
    "dst": "DUNEOS_STDIO_ORDER_RUNS",
    "src": "tests/host/test_stdout_relay.c"
