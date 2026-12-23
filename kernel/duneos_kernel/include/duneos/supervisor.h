@@ -7,6 +7,7 @@
 #include <time.h>
 #include <setjmp.h>
 #include "duneos/abi.h"
+#include "duneos/slot_info.h"
 #include "duneos/spawn_core.h"
 #include "duneos/fs_perm.h"
 #include "duneos/supervisor_policy.h"
@@ -365,19 +366,6 @@ int duneos_supervisor_running_count(void);
  * running count as target_count.                                         */
 void duneos_supervisor_wait_for_completion(int target_count);
 
-/*
- * Snapshot of one supervisor slot — safe to read after the call returns.
- * active=false is a service stopped by duneos_supervisor_stop_by_name(): it is
- * not running, and name/policy/restart_count are what it had when stopped.
- */
-typedef struct {
-    char                    name[DUNEOS_APP_NAME_MAX];
-    bool                    active;
-    duneos_restart_policy_t restart_policy;
-    uint32_t                restart_count;
-    int                     pid;        /* the pid getpid() answers in that app; 0 for a stopped service */
-} duneos_slot_info_t;
-
 /* Fill out[] with up to count slot snapshots; returns number of entries filled.
  * Running services come first, so a short buffer never loses one to a stopped
  * entry. */
@@ -429,11 +417,20 @@ typedef struct {
 /* Fill out[] with up to count per-app memory snapshots; returns entries filled. */
 int duneos_supervisor_list_mem(duneos_proc_mem_t *out, int count);
 
+/* What /proc/<pid>/status reads. Kernel-only: no app array holds it, so it may grow. */
+typedef struct {
+    char                    name[DUNEOS_APP_NAME_MAX];
+    bool                    active;
+    duneos_restart_policy_t restart_policy;
+    uint32_t                restart_count;
+    int                     pid;
+} duneos_proc_info_t;
+
 /* /proc's walk, with no table to bound: the smallest pid above `after` that a running app
  * holds, or -1 when there is none; and the snapshot of the app holding `pid` (0, or -ESRCH).
  * Each call takes the slot lock for its own duration and keeps nothing between calls. */
 int duneos_supervisor_next_pid(int after);
-int duneos_supervisor_pid_info(int pid, duneos_slot_info_t *info, duneos_proc_mem_t *mem);
+int duneos_supervisor_pid_info(int pid, duneos_proc_info_t *info, duneos_proc_mem_t *mem);
 
 /*
  * Navigation-stack handoff (ADR 031). The calling app registers child_path as

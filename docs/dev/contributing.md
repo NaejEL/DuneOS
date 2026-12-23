@@ -79,8 +79,8 @@ belongs is
   There is no `duneos_status_t` enum.
 - **Bump the ABI version on any ABI change.** Any change to an exported symbol
   or an ABI struct layout bumps `DUNEOS_ABI_VERSION` in `abi.h`. If you change
-  the kernel's `duneos_slot_info_t`, update both it and the `libdune.h` copy in
-  the same commit (see [The ABI](abi.md)).
+  a struct, update its one header; never grow a struct the kernel writes into an
+  app's array, such as `duneos_slot_info_t` (see [The ABI](abi.md)).
 - **A test builds what it asserts against.** Reading a generated file makes a
   test pass only on the machine that generated it; the read guard in
   `conftest.py` fails you for opening a git-ignored path. Regenerate into

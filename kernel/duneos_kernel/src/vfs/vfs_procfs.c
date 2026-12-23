@@ -147,7 +147,7 @@ static int route_line(unsigned idx, char *buf, size_t n)
  * and is not listed. */
 static int status_line(int pid, unsigned idx, char *buf, size_t n)
 {
-    duneos_slot_info_t s;
+    duneos_proc_info_t s;
     duneos_proc_mem_t  m;
     if (duneos_supervisor_pid_info(pid, &s, &m) != 0) return -ESRCH;
     procfmt_status_t st = {
@@ -172,7 +172,7 @@ static int line(uint8_t id, int pid, unsigned idx, char *buf, size_t n)
 
 static bool pid_exists(int pid)
 {
-    duneos_slot_info_t s;
+    duneos_proc_info_t s;
     duneos_proc_mem_t  m;
     return duneos_supervisor_pid_info(pid, &s, &m) == 0;
 }

@@ -108,11 +108,11 @@ def test_the_api_table_and_the_slot_info_are_untouched():
     api = blob("kernel/duneos_kernel/include/duneos/api.h")
     for name in ("spawn", "waitpid", "getpid"):
         assert name not in api, name
-    info = blob(SUPERVISOR_H)
-    body = info[info.index("typedef struct {\n    char                    name[DUNEOS_APP_NAME_MAX];"):]
+    info = blob("kernel/duneos_kernel/include/duneos/slot_info.h")
+    body = info[info.index("typedef struct {\n    char"):]
     body = body[:body.index("} duneos_slot_info_t;")]
     last = body.rstrip().splitlines()[-1].split("/*")[0].split()
-    assert last == ["int", "pid;"]
+    assert last == ["uint32_t", "restart_count;"]
 
 
 # AC2 -------------------------------------------------------------------------

@@ -21,6 +21,7 @@
  */
 
 #include <duneos/api.h>
+#include <duneos/slot_info.h>  /* duneos_slot_info_t, 76 B for ever */
 #include <duneos/abi.h>       /* duneos_app_manifest_t, permission bits */
 #include <stdint.h>
 #include <stddef.h>
@@ -131,15 +132,6 @@ typedef enum {
     DUNEOS_RESTART_ALWAYS     = 1,
     DUNEOS_RESTART_ON_FAILURE = 2,
 } duneos_restart_policy_t;
-
-/* Slot snapshot — matches supervisor.h's duneos_slot_info_t.              */
-typedef struct {
-    char                    name[64];   /* DUNEOS_APP_NAME_MAX */
-    bool                    active;
-    duneos_restart_policy_t restart_policy;
-    uint32_t                restart_count;
-    int                     pid;
-} duneos_slot_info_t;
 
 /* Per-app memory snapshot — matches supervisor.h's duneos_proc_mem_t.       */
 typedef struct {

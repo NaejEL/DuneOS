@@ -131,11 +131,12 @@
  *     on its console while a `>` captures only fd 1. A foreground child's fd 2 is no
  *     longer the console passthrough: the kernel relays it to its parent. Additive and
  *     backward-compatible: apps declaring <=18 still load.
- * v20: commands take their Linux names (LINUX-02). duneos_slot_info_t gains `pid` at its
- *     end (layout change: an app that lists slots is rebuilt) and the exported symbol
+ * v20: commands take their Linux names (LINUX-02). The exported symbol
  *     duneos_supervisor_signal_pid delivers 0, SIGINT, SIGTERM or SIGKILL to any running
  *     app by pid, for `kill` and `killall`. /proc/<pid> now names the pid getpid()
- *     answers, not a position in the slot list.
+ *     answers, not a position in the slot list. duneos_slot_info_t is unchanged, 76 B for
+ *     ever: duneos_supervisor_list_slots fills an array the app owns, so a row that grows
+ *     overruns every buffer built against the old layout. An app reads the pid from /proc.
  *
  * DUNEOS_VERSION_STRING is the only place the release version is written
  * (`dbt release` reads it here). Its minor number equals DUNEOS_ABI_VERSION;

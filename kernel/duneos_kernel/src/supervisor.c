@@ -32,6 +32,7 @@
  */
 
 #include "duneos/supervisor.h"
+#include "duneos/slot_row.h"
 #include "duneos/posix_env.h"
 #include "duneos/posix_signal.h"
 #include "duneos/app_heap.h"
@@ -2731,12 +2732,11 @@ int duneos_supervisor_list_slots(duneos_slot_info_t *out, int count)
         for (app_slot_t *s = s_slot_head; s && n < count; s = s->next) {
             bool want = pass == 0 ? s->active : (!s->active && s->stopped);
             if (!want) continue;
-            out[n].active        = s->active;
-            out[n].restart_policy= s->restart_policy;
-            out[n].restart_count = s->restart_count;
-            out[n].pid           = s->active ? s->pid : 0;
-            strlcpy(out[n].name, s->name, sizeof(out[n].name));
-            n++;
+            const duneos_slot_src_t src = {
+                .name = s->name, .active = s->active,
+                .restart_policy = s->restart_policy, .restart_count = s->restart_count,
+            };
+            n = duneos_slot_row_put(out, count, n, &src);
         }
     }
     osal_mutex_unlock(s_lock);
@@ -2789,7 +2789,7 @@ int duneos_supervisor_next_pid(int after)
     return best;
 }
 
-int duneos_supervisor_pid_info(int pid, duneos_slot_info_t *info, duneos_proc_mem_t *mem)
+int duneos_supervisor_pid_info(int pid, duneos_proc_info_t *info, duneos_proc_mem_t *mem)
 {
     if (pid < 1 || !info || !mem) return -EINVAL;
     int rc = -ESRCH;

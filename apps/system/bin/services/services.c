@@ -3,23 +3,11 @@
 #include <stdio.h>
 #include <stdarg.h>
 #include <stdbool.h>
+#include <duneos/libdune.h>
 
 /* Listing buffer size — app slots are RAM-limited (grow-only pool) in the
  * kernel; this just bounds how many we show in one `services` call. */
 #define DUNEOS_MAX_RUNNING_APPS  16
-#define DUNEOS_APP_NAME_MAX      64
-typedef enum {
-    DUNEOS_RESTART_NO         = 0,
-    DUNEOS_RESTART_ALWAYS     = 1,
-    DUNEOS_RESTART_ON_FAILURE = 2,
-} duneos_restart_policy_t;
-typedef struct {
-    char                    name[DUNEOS_APP_NAME_MAX];
-    bool                    active;
-    duneos_restart_policy_t restart_policy;
-    unsigned int            restart_count;
-} duneos_slot_info_t;
-extern int duneos_supervisor_list_slots(duneos_slot_info_t *out, int count);
 
 #include <duneos/bin_args.h>
 
@@ -33,7 +21,7 @@ static void outf(const char *fmt, ...)
     vsnprintf(buf, sizeof(buf), fmt, ap); va_end(ap); out(buf);
 }
 
-static const char *policy_str(duneos_restart_policy_t p)
+static const char *policy_str(int p)
 {
     if (p == DUNEOS_RESTART_ALWAYS)     return "always";
     if (p == DUNEOS_RESTART_ON_FAILURE) return "on-failure";

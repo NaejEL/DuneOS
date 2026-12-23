@@ -245,10 +245,12 @@ The history recorded in `abi.h` shows what each bump meant:
   `duneos_child_wait`). A foreground child's fd 2 is now relayed to its parent
   instead of reaching the console passthrough. Additive: an app that declares v18 or
   lower still loads.
-- **v20** — `duneos_slot_info_t` gains `pid` at its end (an app that lists slots is
-  rebuilt), and the exported symbol `duneos_supervisor_signal_pid` delivers signal 0,
+- **v20** — adds the exported symbol `duneos_supervisor_signal_pid`, which delivers signal 0,
   `SIGINT`, `SIGTERM` or `SIGKILL` to any running app by pid, so `kill` and `killall`
   reach an app the caller did not start. `/proc/<pid>` names the pid `getpid()` answers.
+  `duneos_slot_info_t` does not change: `duneos_supervisor_list_slots` fills an array the
+  app allocates, so the 76 B row (name at 0, `active` at 64, `restart_policy` at 68,
+  `restart_count` at 72) is frozen. The pid of a running app is in `/proc`, not in that row.
 
 ## ioctls on existing nodes
 
@@ -286,7 +288,12 @@ permission bit like `LEDSTRIP_GET_INFO`:
 - the calling convention of any exported kernel symbol,
 - the `duneos_api_t` layout.
 
-Note that one in-memory structure is duplicated for historical reasons:
-`duneos_slot_info_t` is declared in both `libdune.h` and `supervisor.h`, and
-both hardcode `64` rather than referencing `DUNEOS_APP_NAME_MAX`. If the kernel
-struct changes, update both copies and bump the ABI version.
+`duneos_slot_info_t` is declared once, in `<duneos/slot_info.h>`, which `supervisor.h`,
+`libdune.h` and the shells include.
+
+A struct the kernel fills in memory the app owns, such as that row, is stricter: its
+size is fixed for ever, because every app built earlier sizes its array with the old
+one and the kernel writes past the end of it. New information goes in a new export with
+its own row type and a size argument, or in `/proc`. An app never declares its own
+copy of such a struct: it includes `<duneos/libdune.h>` (or `<duneos/slot_info.h>`
+directly, as the shells do).

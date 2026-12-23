@@ -442,7 +442,7 @@ test_posix_signal: test_posix_signal.c $(ROOT)/libdune/src/libdune_signal.c \
 	    $(KSRC)/child_table.c $(KSRC)/supervisor_policy.c -o $@
 
 # POSIX-03: duneos_api_t keeps the layout of ABI 9 (new members only appended).
-test_api_layout: test_api_layout.c $(KINC)/duneos/api.h tassert.h
+test_api_layout: test_api_layout.c $(KINC)/duneos/api.h $(KINC)/duneos/slot_row.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_api_layout.c -o $@
 
 # SVC-01: the supervisor's restart-after-exit decision, from the SHIPPED source.
