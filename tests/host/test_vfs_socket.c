@@ -1268,6 +1268,51 @@ static void test_a_send_goes_on_until_it_all_moved(void)
     CHECK_INT(in_lwip_waits, 0);
 }
 
+static volatile int trickle_gave_up;
+
+/* Each piece is freed only once the sender consumed the previous one; a sender that never does
+ * is released with no limit after two seconds, and the test reports it. */
+static void *trickle_room(void *unused)
+{
+    (void)unused;
+    for (int i = 0; i < 6; i++) {
+        int waited = 0;
+        while (*(volatile long *)&fs[0].sndspace != 0 && waited < 1000) {
+            usleep(2000);
+            waited++;
+        }
+        if (waited >= 1000) {
+            trickle_gave_up = 1;
+            fs[0].sndspace = -1;
+            fire(SOCKET_OFFSET, NETCONN_EVT_SENDPLUS);
+            return NULL;
+        }
+        usleep(10000);
+        fs[0].sndspace = 3;
+        fire(SOCKET_OFFSET, NETCONN_EVT_SENDPLUS);
+    }
+    return NULL;
+}
+
+/* lwIP now calls a socket writable with one byte free, so room arrives in pieces smaller
+ * than what is left to send. */
+static void test_a_blocking_send_survives_room_freed_in_small_pieces(void)
+{
+    reset();
+    int fd = mksock();
+    fs[0].sndspace = 0;
+    trickle_gave_up = 0;
+    pthread_t th;
+    pthread_create(&th, NULL, trickle_room, NULL);
+    unsigned long before = heap_calls;
+    CHECK_INT(duneos_sock_send(fd, "abcdefghijklmnopqr", 18, 0), 18);
+    CHECK_INT(heap_calls - before, 0);
+    pthread_join(th, NULL);
+    CHECK_INT(trickle_gave_up, 0);
+    CHECK_INT(fs[0].sent, 18);
+    CHECK_INT(in_lwip_waits, 0);
+}
+
 static void test_the_sockets_timeout_and_the_nonblocking_flags_are_kept(void)
 {
     reset();
@@ -1836,6 +1881,7 @@ int main(void)
     test_a_reset_after_the_connection_was_used_reads_as_a_reset();
     test_a_full_connect_table_keeps_lwips_reset_for_the_overflow();
     test_a_send_goes_on_until_it_all_moved();
+    test_a_blocking_send_survives_room_freed_in_small_pieces();
     test_the_sockets_timeout_and_the_nonblocking_flags_are_kept();
     test_socket_before_lwip_is_enetdown();
     test_addrinfo_lists_are_reclaimed_at_reap();

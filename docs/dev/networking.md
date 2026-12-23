@@ -42,6 +42,12 @@ Switching an interface to DHCP removes its static address at once, whether or no
 
 A frame that arrives while the soft access point is stopping or restarting is dropped and counted in the interface's `rx_dropped`; it never reaches the stack through a half-removed interface.
 
+## Sending on a TCP socket
+
+A TCP socket is writable in `select()` and `poll()` as soon as one byte of its send buffer is free, so a sender that writes small blocks is woken after every acknowledgement and keeps the link busy. A non-blocking `send()` may therefore move fewer bytes than asked: it returns the count it took, and the app sends the rest on its next wake, or when `send()` answers `EAGAIN`. A short send is not an error.
+
+Set `TCP_NODELAY` on a socket that sends small messages and waits for an answer (a request, a command line). Without it the stack holds a small segment back while an earlier one is unacknowledged, and the peer's delayed acknowledgement can add up to 250 ms to each exchange. A socket that streams data needs no such option.
+
 ## One TCP/IP start
 
 Whichever link driver starts first starts lwIP, once: the WiFi and the Ethernet drivers call the same entry in either order, and a second start finds the TCP/IP thread running and returns. The socket calls, the interface ioctls and `getifaddrs` are present on any board with a network link, wired or WiFi.

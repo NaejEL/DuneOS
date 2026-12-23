@@ -5,7 +5,7 @@
  * kernel's figures. Usage:
  *   run test_netmem sockets <udp|tcp> <n>
  *   run test_netmem sink [port] [seconds]
- *   run test_netmem source <ipv4> <port> <seconds> [chunk]
+ *   run test_netmem source <ipv4> <port> <seconds> [chunk [fill|block|one]]
  *   run test_netmem conns <ipv4> <port> <n> [seconds]
  *   run test_netmem get <ipv4> <port> <path>
  *   run test_netmem logs <count> <interval_ms>   (no network: error records to /dev/kmsg, which the
@@ -175,10 +175,10 @@ static int src_wait_writable(void *ctx, int fd, uint32_t ms)
     return r < 0 ? -1 : (r > 0 ? 1 : 0);
 }
 
-static long src_send(void *ctx, int fd, const void *buf, size_t n)
+static long src_send(void *ctx, int fd, const void *buf, size_t n, int block)
 {
     (void)ctx;
-    ssize_t w = send(fd, buf, n, MSG_DONTWAIT);
+    ssize_t w = send(fd, buf, n, block ? 0 : MSG_DONTWAIT);
     if (w < 0 && errno == EAGAIN) return 0;
     return (long)w;
 }
@@ -204,7 +204,7 @@ static void run_source(const probe_args_t *a, char *buf)
     const probe_io_t io = { src_open, src_wait_writable, src_send, src_close, src_now,
                             src_stopped, src_connected, &sc };
     probe_source_result_t r;
-    if (probe_source_run(&io, (uint32_t)a->seconds, buf, (size_t)a->chunk, &r) != 0) {
+    if (probe_source_run(&io, (uint32_t)a->seconds, buf, (size_t)a->chunk, a->sender, &r) != 0) {
         say("netmem: connect failed\r\n");
         return;
     }
@@ -369,15 +369,15 @@ static int wait_for_network(const probe_args_t *a)
 static void usage(void)
 {
     say("usage: test_netmem [--peer <ip>] sockets <udp|tcp> <n> | sink [port] [s] | "
-        "source <ip> <port> <s> [chunk] | conns <ip> <port> <n> [s] | get <ip> <port> <path> | logs <n> <ms>\r\n");
+        "source <ip> <port> <s> [chunk [fill|block|one]] | conns <ip> <port> <n> [s] | get <ip> <port> <path> | logs <n> <ms>\r\n");
 }
 
 void app_main(void)
 {
     char abuf[DUNEOS_EXEC_ARGS_BUF_SIZE];
-    char *argv[8];
+    char *argv[10];
     char *cwd;
-    int argc = duneos_bin_args(abuf, sizeof(abuf), &cwd, argv, 8);
+    int argc = duneos_bin_args(abuf, sizeof(abuf), &cwd, argv, 10);
     (void)cwd;
 
     probe_args_t a;
