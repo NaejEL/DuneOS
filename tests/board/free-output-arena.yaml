@@ -1,0 +1,16 @@
+# The arena line of `free`, last of the memory block: `dbt shell script
+# tests/board/free-output-arena.yaml --usb <path>` on a board that has an app arena (CardPuter,
+# M5Stack Core, T-Embed without PSRAM use; a board with PSRAM prints no arena line).
+description: free prints its arena line whole, with no NUL and no replacement character.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: free
+    status: 0
+    expect:
+      - '^services +\d+ +\(apps \+ WiFi\)'
+      - '^arena +free +\d+ +largest +\d+ +\(size \d+\)'
+    expect_not:
+      - '\x00'
+      - '�'
