@@ -1311,7 +1311,7 @@
 {"lang": "markdown", "lines": 442, "path": "specs/SPEC-magic-01-hardware-literal-gate.md", "sha256": "d4ae6d2175679a2172770ca21a31ec9286b0558c7a16e4918f9d75f9a1cff8f2", "size": 26416}
 {"lang": "markdown", "lines": 78, "path": "specs/SPEC-magic-05-adc-calibrated-mv.md", "sha256": "a7830ad9f28e89711ba444853a21f82ee4a3dbbe82ce1f452179b954a7d48d8d", "size": 9684}
 {"lang": "markdown", "lines": 172, "path": "specs/SPEC-main-fix-01.md", "sha256": "37c3d09303678182538600a4bb39ec2663c0b4ab8bdfc2342cf5bd6f0670e16b", "size": 36648}
-{"lang": "markdown", "lines": 209, "path": "specs/SPEC-main-fix-02.md", "sha256": "f73fcca0bee91156b8ed09fcebaacc0f736ddf9f890cf7ff4c67b822ce9da42c", "size": 31547}
+{"lang": "markdown", "lines": 216, "path": "specs/SPEC-main-fix-02.md", "sha256": "eaf9c054305193e791a3c3798f2a32de0e22e57d02beddd63439118e908a900c", "size": 32953}
 {"lang": "markdown", "lines": 189, "path": "specs/SPEC-mem-01-launch-memory.md", "sha256": "d8e37d49810ca23925d1e2348b2d133d3f124165b2352bf4cb2302ef67e7f530", "size": 31173}
 {"lang": "markdown", "lines": 162, "path": "specs/SPEC-mtp-02-stable-handles.md", "sha256": "dfc74e7a7987727c7f73d736a80a8b3fdb7f2ff69292af9799c11fb143eaf987", "size": 22783}
 {"lang": "markdown", "lines": 266, "path": "specs/SPEC-net-core-01-netdev-layer.md", "sha256": "6e417fd78db33943bac0113ed1e47040cc29b6de45228b66d4cc8f31dc1dd9c7", "size": 24858}

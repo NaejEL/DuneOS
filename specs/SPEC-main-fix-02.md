@@ -207,3 +207,10 @@ Kernel and default-profile sysbin (`cardputer-default`, `t-embed-default`) flash
 - `free-output.yaml` 2/2 and `free-output-arena.yaml` 2/2 on the CardPuter.
 - Found on the T-Embed (scratch command, not a spec step): `for n in 01 … 30; do echo "L$n <80 B>"; ls /bin > /dev/null; done` reset the board on the task watchdog after about 7 s. The next boot printed `previous reset: task watchdog — starved: IDLE0; CPU 0: 'ls' prio 2; CPU 1: 'IDLE1' prio 0`. The same loop with 3 iterations passed. Not investigated; it needs its own ticket (a spawned `ls` with stdout on `/dev/null` keeps CPU 0 for 5 s).
 - Not re-run in round 2: Guition, M5 Core, and the T-Embed's free-output, posix and smoke runs (round 1 passed).
+
+## Orchestrator ruling after board runs round 2 (2026-12-23) — changes requested
+1. `test_netmem` CardPuter → T-Embed: median 16 kBps (16, 14, 16) against ≥ 63. The send fix doubled the rate but the lwIP low-water cause is not confirmed. Find the measured cause (instrument the send path; host test where possible) and reach the target, or show with numbers why 70 kBps is no longer the right reference.
+2. `net_ram_down.yaml` and `cdc-burst.yaml`: the `run -b wifi_daemon` step fails with `already running` on `cardputer-default`, which starts it at boot. Make the scripts correct on that profile (stop the daemon first, then measure point 2 before the driver starts).
+3. The `wifi:`-lines-during-a-burst condition is unproven: no `wifi:` line ever landed between L01 and L30 on either board. Make the test produce them inside the burst window deterministically (e.g. a trigger that logs from another task while the burst runs), or state why the condition cannot be built and change the AC with the owner's OK.
+4. Stale apps on the CardPuter SD: `run test_netmem` by name loads an older copy found earlier in the scan order. Board scripts must not depend on the SD's app copies; say how the run gets the branch's binary.
+Out of scope here, own spec: the T-Embed task-watchdog reset under `for … ls /bin > /dev/null; done` (`previous reset: task watchdog — starved: IDLE0; CPU 0: 'ls' prio 2`).
