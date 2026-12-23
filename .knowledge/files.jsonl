@@ -1364,7 +1364,7 @@
 {"lang": "markdown", "lines": 189, "path": "specs/SPEC-leg-pin-and-share-dependencies.md", "sha256": "f260813083e298f6f4788272aff60de8f82747fc804a90e3200ac003b6d4e676", "size": 11870}
 {"lang": "markdown", "lines": 218, "path": "specs/SPEC-linux-01-shell-conventions.md", "sha256": "951bf166e3e6a803b640586c4f823c4ebd0fdf4db8e126933474b2953d21cc41", "size": 22743}
 {"lang": "markdown", "lines": 294, "path": "specs/SPEC-linux-02-commands.md", "sha256": "997a80c4e5c92bbedf104ddfba8543f555ce0f868742c5cf91e2d78b7fad12e0", "size": 31911}
-{"lang": "markdown", "lines": 238, "path": "specs/SPEC-linux-04-devices.md", "sha256": "ac1651c9a777e3f7cedfc176cf6f8a324c003bc02bd333399ba5fae30dc487e1", "size": 24930}
+{"lang": "markdown", "lines": 249, "path": "specs/SPEC-linux-04-devices.md", "sha256": "5f105e61718cd212423349e4249d23d176371ca21dea48c7a3aa307b9cdae4c0", "size": 26012}
 {"lang": "markdown", "lines": 63, "path": "specs/SPEC-loader-01-unresolved-symbols.md", "sha256": "6647257fb20eb77ae795d3e7f9ff3ad1f222f4077490925b54bc3a513e726577", "size": 6402}
 {"lang": "markdown", "lines": 305, "path": "specs/SPEC-m5core-01-board.md", "sha256": "0ca922eef3cf34aa7fbb4152b0d161026318fbecaf9f64ce07fd4344d1bfce03", "size": 24643}
 {"lang": "markdown", "lines": 442, "path": "specs/SPEC-magic-01-hardware-literal-gate.md", "sha256": "d4ae6d2175679a2172770ca21a31ec9286b0558c7a16e4918f9d75f9a1cff8f2", "size": 26416}
@@ -1501,6 +1501,7 @@
 {"lang": "yaml", "lines": 34, "path": "tests/board/linux-01-shell-sh.yaml", "sha256": "fb0f383324385b250e3d44242252e19d7cf0e87736f5734058727a81a30a200b", "size": 1196}
 {"lang": "yaml", "lines": 78, "path": "tests/board/linux-01-shell.yaml", "sha256": "697ac5b762e4a7c05d8c8dd62fde9f4c7cc3f2b69eef4f87ce9130d06a015a3e", "size": 2576}
 {"lang": "yaml", "lines": 131, "path": "tests/board/linux-02-commands.yaml", "sha256": "823ce23c5579bcec38119a1abb3b9533cf171c65de924e57837e9dd915ef6060", "size": 3065}
+{"lang": "yaml", "lines": 73, "path": "tests/board/linux-04-devices-noacm.yaml", "sha256": "591d48d93c33dc537c86d2aba6aaaede32847261fcc9964f0b5d2cd8aa986458", "size": 1956}
 {"lang": "yaml", "lines": 92, "path": "tests/board/linux-04-devices.yaml", "sha256": "b4d03b98044df105c03b96aef61723fff61c103d33367a4863e6339a209cfeed", "size": 3556}
 {"lang": "yaml", "lines": 115, "path": "tests/board/m5core-01.yaml", "sha256": "35af0eab976cf16c95169da68aade94b8036e3b9b9a4a47127b37e06e895cb34", "size": 3305}
 {"lang": "yaml", "lines": 110, "path": "tests/board/net-core-01-kill-loop.yaml", "sha256": "dcef6e75eb75963de78d538e288f201335f87f2ce9571d1aaff89dcfdc6be367", "size": 3292}
