@@ -40397,6 +40397,7 @@
    "specs/SPEC-leg-pin-and-share-dependencies.md",
    "specs/SPEC-linux-01-shell-conventions.md",
    "specs/SPEC-linux-02-commands.md",
+   "specs/SPEC-linux-02b-honest-names.md",
    "specs/SPEC-linux-04-devices.md",
    "specs/SPEC-loader-01-unresolved-symbols.md",
    "specs/SPEC-m5core-01-board.md",
