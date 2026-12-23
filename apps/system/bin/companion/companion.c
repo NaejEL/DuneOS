@@ -37,8 +37,8 @@ extern int duneos_supervisor_stop_by_name(const char *name);
 
 #define COMPANION_NODES  4
 #define CATALOGUE_MAX    4096
-#define LOG_PATH         "/sd/var/log/fwupd.log"
-#define PENDING_PATH     "/fwupd.pending"
+#define LOG_PATH         "/sd/var/log/companion.log"
+#define PENDING_PATH     "/companion.pending"
 #define PUBLISH_PATH     "/tmp/companions"
 #define RESTART_WAIT_S   6
 

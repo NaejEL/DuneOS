@@ -109,25 +109,51 @@ def test_profiles_ship_no_old_bin_by_name():
 
 
 # The two names a command may not take (ADR 083, "What a Linux name promises"): `nano` is
-# driven by Ctrl chords and `fwupdmgr` needs the fwupd service. Only the places that explain
-# the refusal or keep history may write them.
-REFUSED_NAMES = re.compile(r"\b(nano|fwupdmgr)\b")
-MAY_NAME_THEM = (
-    "specs/", "CHANGELOG.md", "docs/adr/", "docs/user/commands.md",
-    "tools/dbt/tests/test_linux02_names.py", NOT_FOUND_SCRIPT, ".knowledge/", ".claude/",
-    "docs/audit-ram-2026-06.md", "tools/dbt/icons.py",   # newlib-nano, a variable name
+# driven by Ctrl chords and `fwupdmgr` needs the fwupd service. Only history (CHANGELOG, specs),
+# ADR 083 itself, and the lines below that explain the refusal or are another word entirely.
+REFUSED_NAMES = "nano|fwupdmgr"
+WHOLE_FILES = (
+    "CHANGELOG.md",
+    "tools/dbt/tests/test_linux02_names.py",   # this test has to spell what it refuses
 )
-TEXT_SUFFIXES = (".c", ".h", ".py", ".yaml", ".yml", ".md", ".cmake", ".txt", ".json")
+WHOLE_PREFIXES = ("specs/",)
+ADR_TABLE = re.compile(r"^docs/adr/083-[^/]*\.md$")
+ALLOWED_LINES = (
+    ("docs/user/commands.md", "`nano` is the closest"),
+    ("docs/user/commands.md", "`fwupdmgr` is the closest"),
+    ("docs/user/commands.md", "`nano` is driven by Ctrl chords"),
+    ("docs/user/commands.md", "`fwupdmgr` needs the fwupd service"),
+    ("docs/audit-ram-2026-06.md", "Newlib **nano format**"),
+    ("docs/audit-ram-2026-06.md", "P1.5 newlib nano"),
+    ("tools/dbt/icons.py", "nano = root"),
+    ("tools/dbt/icons.py", "sorted(nano.glob"),
+    ("tools/dbt/icons.py", "-I{nano}"),
+    (NOT_FOUND_SCRIPT, "command: fwupdmgr"),
+    (NOT_FOUND_SCRIPT, "command: nano"),
+)
 
 
 def test_no_file_names_a_refused_command():
+    # -I: a binary file is skipped. --cached: the index, every tracked file.
+    hits = _git("grep", "--cached", "-I", "-n", "-w", "-E", REFUSED_NAMES, "--", ".")
     bad = []
-    for path in _tracked("."):
-        if path.startswith(MAY_NAME_THEM):
+    for entry in hits.splitlines():
+        path, number, line = entry.split(":", 2)
+        if path in WHOLE_FILES or path.startswith(WHOLE_PREFIXES) or ADR_TABLE.match(path):
             continue
-        if not path.endswith(TEXT_SUFFIXES) or path.startswith("third_party/"):
+        if any(path == p and fragment in line for p, fragment in ALLOWED_LINES):
             continue
-        for number, line in enumerate(_blob(path).splitlines(), 1):
-            if REFUSED_NAMES.search(line):
-                bad.append(f"{path}:{number}: {line.strip()[:80]}")
+        bad.append(f"{path}:{number}: {line.strip()[:80]}")
     assert not bad, "a refused command name is still used:\n" + "\n".join(bad)
+
+
+def test_the_files_app_opens_text_in_the_edit_bin():
+    source = _blob("apps/user/files/files.c")
+    m = re.search(r'^#define\s+EDIT_APP\s+"([^"]+)"', source, re.M)
+    assert m, "files.c no longer defines EDIT_APP"
+    name = m.group(1)
+    manifest = f"apps/system/bin/{name}/duneos.yaml"
+    assert manifest in _tracked("apps/system/bin"), f"EDIT_APP {name!r} names no bin"
+    assert re.search(r"^name:\s*edit\s*$", _blob(manifest), re.M), \
+        f"{manifest} does not declare the name `edit`"
+    assert name == "edit"

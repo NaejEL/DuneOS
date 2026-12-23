@@ -35,8 +35,10 @@ is in. It does not show up in the launcher, because it always needs a file.
 | Left / Right | Move one character, across line ends |
 | Esc | Quit. If there are unsaved changes a menu asks what to do |
 
-The menu offers **Save**, **Save and quit**, **Quit without saving** and
-**Cancel**. Esc is the only command key: Ctrl combinations are not used.
+The question is **Save changes?** with **Save and quit**, **Quit without saving** and
+**Cancel**, and a fourth entry, **Save**, that saves and keeps editing. Esc is the only command
+key: the keyboard layer of these boards does not deliver Ctrl combinations to an app, so Save is
+reached through this menu.
 
 ## On a board with a knob (T-Embed)
 
@@ -46,7 +48,7 @@ There is no keyboard, so you edit one line at a time with the on-screen keyboard
 | --- | --- |
 | Turn the knob | Move to the previous or next line |
 | Press the knob | Edit the current line: the on-screen keyboard opens with the line's text already in it; pick **OK** to replace the line, or the back key to leave it as it was |
-| Hold the knob | Open the menu: Edit line, Insert line below, Delete line, Save, Save and quit, Quit without saving, Cancel |
+| Hold the knob | Open the menu: Edit line, Insert line below, Delete line, Save, Quit, Cancel. Quit asks the same question when there are unsaved changes |
 | Back key | Quit. If there are unsaved changes a menu asks what to do |
 
 A line longer than 127 characters cannot be edited this way, and `edit` says so.

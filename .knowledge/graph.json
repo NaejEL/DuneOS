@@ -9622,17 +9622,7 @@
   },
   {
    "count": 1,
-   "dst": "ES8311_ADC_VOL_DEFAULT",
-   "src": "lib/es8311/es8311_seq.c"
-  },
-  {
-   "count": 1,
    "dst": "ES8311_ADC_SCALE_DEFAULT",
-   "src": "lib/es8311/include/duneos/es8311.h"
-  },
-  {
-   "count": 1,
-   "dst": "ES8311_ADC_VOL_DEFAULT",
    "src": "lib/es8311/include/duneos/es8311.h"
   },
   {
@@ -15873,11 +15863,6 @@
   {
    "count": 1,
    "dst": "ES8311_ADC_SCALE_DEFAULT",
-   "src": "tests/host/test_es8311_seq.c"
-  },
-  {
-   "count": 1,
-   "dst": "ES8311_ADC_VOL_DEFAULT",
    "src": "tests/host/test_es8311_seq.c"
   },
   {
@@ -29687,6 +29672,11 @@
   },
   {
    "count": 1,
+   "dst": "test_the_files_app_opens_text_in_the_edit_bin",
+   "src": "tools/dbt/tests/test_linux02_names.py"
+  },
+  {
+   "count": 1,
    "dst": "test_user_docs_name_no_old_verb",
    "src": "tools/dbt/tests/test_linux02_names.py"
   },
@@ -41495,7 +41485,6 @@
    "ELF_CORPUS_EXPECTED_XFAILS",
    "ERROR_NO_DEVICE_ATTACHED",
    "ES8311_ADC_SCALE_DEFAULT",
-   "ES8311_ADC_VOL_DEFAULT",
    "ESP_ERR_WIFI_NOT_STARTED",
    "ESP_HOSTED_VERSION_MAJOR_1",
    "ESP_HOSTED_VERSION_MINOR_1",
@@ -45464,6 +45453,7 @@
    "test_the_file_holds_memp_rows_and_the_mem_line_after_a_refresh",
    "test_the_file_is_read_in_blocks_from_the_heap",
    "test_the_file_lists_the_table_in_order_dune_first",
+   "test_the_files_app_opens_text_in_the_edit_bin",
    "test_the_first_loop_runs_thirty_iterations_with_an_80_byte_payload",
    "test_the_five_dbt_files_carry_no_tool_kind",
    "test_the_five_places_agree",
