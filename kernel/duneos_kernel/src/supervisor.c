@@ -258,21 +258,6 @@ void duneos_meminfo_mark(int phase)
     else            s_ram_kernel_free = f;
 }
 
-static uint32_t s_boot_stack_total = 0;
-static uint32_t s_boot_stack_peak  = 0;
-
-void duneos_meminfo_boot_stack_set(uint32_t total, uint32_t peak)
-{
-    s_boot_stack_total = total;
-    s_boot_stack_peak  = peak;
-}
-
-void duneos_meminfo_boot_stack_get(uint32_t *total, uint32_t *peak)
-{
-    *total = s_boot_stack_total;
-    *peak  = s_boot_stack_peak;
-}
-
 int duneos_meminfo_exec_split(duneos_exec_split_t *out)
 {
     if (!out) return -1;
@@ -3527,10 +3512,11 @@ int duneos_supervisor_signal_pid(int pid, int sig)
         osal_mutex_unlock(s_lock);
         return -ESRCH;
     }
-    if (duneos_child_chain_reaches(&s_children, slot_by_task(osal_task_current()), slot,
-                                   svc_slot_of_task, NULL)) {
+    int guard = duneos_child_signal_guard(&s_children, slot_by_task(osal_task_current()), slot,
+                                          svc_slot_of_task, NULL);
+    if (guard != 0) {
         osal_mutex_unlock(s_lock);
-        return -EBUSY;
+        return guard;
     }
     if (!slot->task) {
         osal_mutex_unlock(s_lock);

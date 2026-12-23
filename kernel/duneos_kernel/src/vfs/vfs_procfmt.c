@@ -18,7 +18,7 @@ static unsigned long kb(uint32_t bytes)
 typedef struct { const char *key; uint32_t bytes; bool shown; } mem_row_t;
 
 
-#define MEM_ROWS_MAX 32u
+enum { MEM_ROWS_MAX = 32 };
 
 static unsigned mem_rows(const procfmt_mem_t *m, mem_row_t *out)
 {
@@ -51,6 +51,7 @@ static unsigned mem_rows(const procfmt_mem_t *m, mem_row_t *out)
         { "ExtLargest:",      m->ext_largest,    has_ext },
         { "BootStackTotal:",  m->stack_total,    has_stack },
         { "BootStackPeak:",   m->stack_peak,     has_stack },
+        { "MemFreeBytes:",    m->free,           true },
     };
     unsigned seen = 0;
     for (size_t i = 0; i < sizeof(rows) / sizeof(rows[0]); i++)
@@ -69,7 +70,7 @@ int procfmt_meminfo(unsigned idx, const procfmt_mem_t *m, char *buf, size_t n)
     mem_row_t rows[MEM_ROWS_MAX];
     if (idx >= mem_rows(m, rows)) return 0;
     const mem_row_t *r = &rows[idx];
-    if (strncmp(r->key, "BootStack", 9) == 0)
+    if (strncmp(r->key, "BootStack", 9) == 0 || strcmp(r->key, "MemFreeBytes:") == 0)
         return done(snprintf(buf, n, "%-16s%6lu B\n", r->key, (unsigned long)r->bytes), n);
     return done(snprintf(buf, n, "%-14s%8lu kB\n", r->key, kb(r->bytes)), n);
 }

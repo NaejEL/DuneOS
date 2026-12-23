@@ -20,6 +20,8 @@ UNITS = {
 
 _DEF = re.compile(r"^(?:static\s+)?[A-Za-z_][\w\s\*]*?\b([A-Za-z_]\w*)\s*\([^;{]*\)\s*\{", re.M)
 _CALL = re.compile(r"\b([A-Za-z_]\w*)\s*\(")
+_VIA_TABLE = re.compile(r"->\s*([A-Za-z_]\w*)\s*\(")
+_TABLE_ENTRY = re.compile(r"\.([A-Za-z_]\w*)\s*=\s*([A-Za-z_]\w*)\s*[,}]")
 
 
 def _index(path: str) -> str:
@@ -42,6 +44,7 @@ def reachable_writers(sources: list[str], root: str = "cmd_join_temp") -> set[st
     bodies: dict[str, str] = {}
     for src in sources:
         bodies.update(_bodies(src))
+    table = {m.group(1): m.group(2) for src in sources for m in _TABLE_ENTRY.finditer(src)}
     seen: set[str] = set()
     todo = [root]
     hit: set[str] = set()
@@ -54,6 +57,7 @@ def reachable_writers(sources: list[str], root: str = "cmd_join_temp") -> set[st
             if callee in WRITERS:
                 hit.add(callee)
             todo.append(callee)
+        todo.extend(table[f] for f in _VIA_TABLE.findall(bodies[fn]) if f in table)
     return hit
 
 
@@ -65,8 +69,8 @@ def test_the_temporary_join_reaches_no_saved_network_writer():
 
 
 def test_the_plain_join_does_reach_a_writer_so_the_scan_is_not_blind():
-    wpa_cli = [_index("apps/system/bin/wpa_cli/wpa_cli.c")]
-    assert reachable_writers(wpa_cli, root="app_main") == set(WRITERS)
+    wpa_cli = [_index("apps/system/bin/wpa_cli/wpa_cli.c"), _index("apps/system/bin/wpa_cli/wpa_cli_cli.c")]
+    assert reachable_writers(wpa_cli, root="wpa_exec") == set(WRITERS)
 
 
 def test_a_writer_added_to_the_temporary_path_is_found():

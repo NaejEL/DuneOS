@@ -2167,6 +2167,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_hal_ir_tx_claim",
+   "src": "arch/xtensa_esp32s3/hal/hal_ir.c"
+  },
+  {
+   "count": 1,
    "dst": "duneos_hal_ir_tx_release",
    "src": "arch/xtensa_esp32s3/hal/hal_ir.c"
   },
@@ -4463,6 +4468,11 @@
   {
    "count": 1,
    "dst": "duneos_hal_ir_rx_set_timeout",
+   "src": "kernel/duneos_kernel/include/duneos/hal_ir.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_ir_tx_claim",
    "src": "kernel/duneos_kernel/include/duneos/hal_ir.h"
   },
   {
@@ -7101,6 +7111,11 @@
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
   {
+   "count": 1,
+   "dst": "duneos_hal_ir_tx_claim",
+   "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
+  },
+  {
    "count": 2,
    "dst": "duneos_hal_ir_tx_release",
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
@@ -8563,16 +8578,6 @@
   {
    "count": 2,
    "dst": "duneos_lazy_sync_destroy",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_meminfo_boot_stack_get",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_meminfo_boot_stack_set",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -10732,6 +10737,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_hal_ir_tx_claim",
+   "src": "project/roadmap/apps.md"
+  },
+  {
+   "count": 1,
    "dst": "duneos_loader_run_captured",
    "src": "project/roadmap/apps.md"
   },
@@ -12443,6 +12453,11 @@
   {
    "count": 2,
    "dst": "duneos_supervisor_stop_by_name",
+   "src": "specs/SPEC-linux-02-commands.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_chain_reaches_ancestor_shell",
    "src": "specs/SPEC-linux-02-commands.md"
   },
   {
@@ -15687,11 +15702,6 @@
   },
   {
    "count": 1,
-   "dst": "duneos_meminfo_boot_stack_set",
-   "src": "tests/host/test_boot_core.c"
-  },
-  {
-   "count": 1,
    "dst": "duneos_platform_boot_stack_bytes",
    "src": "tests/host/test_boot_core.c"
   },
@@ -16116,7 +16126,7 @@
    "src": "tests/host/test_child_wait.c"
   },
   {
-   "count": 17,
+   "count": 18,
    "dst": "duneos_child_table_init",
    "src": "tests/host/test_child_wait.c"
   },
@@ -16168,6 +16178,11 @@
   {
    "count": 2,
    "dst": "test_service_is_not_a_child",
+   "src": "tests/host/test_child_wait.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_signal_guard_refuses_the_caller_and_its_ancestors",
    "src": "tests/host/test_child_wait.c"
   },
   {
@@ -42627,6 +42642,7 @@
    "duneos_hal_i2s_ring_bytes",
    "duneos_hal_i2s_set_format",
    "duneos_hal_ir_rx_set_timeout",
+   "duneos_hal_ir_tx_claim",
    "duneos_hal_ir_tx_release",
    "duneos_hal_ledstrip_claim",
    "duneos_hal_ledstrip_release",
@@ -42666,8 +42682,6 @@
    "duneos_loader_load_stats",
    "duneos_loader_name_is_app",
    "duneos_loader_run_captured",
-   "duneos_meminfo_boot_stack_get",
-   "duneos_meminfo_boot_stack_set",
    "duneos_meminfo_exec_split",
    "duneos_platform_boot_stack_bytes",
    "duneos_platform_console_backend",
@@ -45825,6 +45839,7 @@
    "test_sigkill_ends_the_app_whatever_the_table_holds",
    "test_signal_and_exit_hooks_are_installed_once",
    "test_signal_and_sigaction_share_one_table",
+   "test_signal_guard_refuses_the_caller_and_its_ancestors",
    "test_signal_handlers_only_set_a_flag",
    "test_silent_source_contributes_zero",
    "test_single_boot_banner_is_not_a_reboot",

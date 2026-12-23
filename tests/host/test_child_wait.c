@@ -388,6 +388,18 @@ static void test_chain_reaches_ancestor_shell(void)
     CHECK(!duneos_child_chain_reaches(&t, NULL, SLOT1, slot_of, NULL));
 }
 
+static void test_signal_guard_refuses_the_caller_and_its_ancestors(void)
+{
+    duneos_child_table_t t;
+    duneos_child_table_init(&t);
+    start(&t, PARENT_A, SLOT2, 1);
+
+    CHECK_INT(duneos_child_signal_guard(&t, SLOT2, SLOT2, slot_of, NULL), -EBUSY);
+    CHECK_INT(duneos_child_signal_guard(&t, SLOT2, SLOT1, slot_of, NULL), -EBUSY);
+    CHECK_INT(duneos_child_signal_guard(&t, SLOT2, SLOT3, slot_of, NULL), 0);
+    CHECK_INT(duneos_child_signal_guard(&t, SLOT1, SLOT2, slot_of, NULL), 0);
+}
+
 static void test_chain_reaches_grandparent_and_orphan(void)
 {
     duneos_child_table_t t;
@@ -420,6 +432,7 @@ int main(void)
     test_pid_counter_wraps_past_boot();
     test_getppid();
     test_chain_reaches_ancestor_shell();
+    test_signal_guard_refuses_the_caller_and_its_ancestors();
     test_chain_reaches_grandparent_and_orphan();
     return t_report("test_child_wait");
 }

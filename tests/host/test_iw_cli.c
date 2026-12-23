@@ -42,6 +42,9 @@ int main(void)
     iw_parse(2, old1, &c);
     CHECK_INT(c.kind, IW_MOVED);
     CHECK_STR(c.moved, "iw dev wlan0 scan");
+    char msg[160];
+    CHECK_INT(iw_moved_message(&c, msg, sizeof msg), 1);
+    CHECK_STR(msg, "'scan' moved to: iw dev wlan0 scan");
     char *old2[] = { "iw", "join", "--temp", "x" };
     iw_parse(4, old2, &c);
     CHECK_INT(c.kind, IW_MOVED);

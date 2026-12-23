@@ -169,12 +169,21 @@ static int f_save(const known_net_t *nets, int n, void *ctx)
     return 0;
 }
 
+static int g_pending;
+static int f_pending(int delta, void *ctx)
+{
+    (void)ctx;
+    g_pending += delta;
+    if (g_pending < 0) g_pending = 0;
+    return g_pending;
+}
+
 static int run(int argc, char **argv)
 {
     wpa_cmd_t c;
     wpa_parse(argc, argv, &c);
     const wpa_env_t env = { NULL, say, f_err, f_send, f_scan_wait, f_scan_results, f_status,
-                            f_load, f_save };
+                            f_load, f_save, f_pending };
     g_out[0] = '\0';
     g_errs[0] = '\0';
     g_nsent = 0;
@@ -240,19 +249,28 @@ static void test_exec(void)
     CHECK_INT(run(2, list), WPA_EXIT_OK);
     CHECK(strstr(g_out, FIXTURE_PSK) == NULL);
 
+    g_pending = 0;
     char *add[] = { "wpa_cli", "add_network" };
     CHECK_INT(run(2, add), WPA_EXIT_OK);
     CHECK_STR(g_out, "1\n");
+    CHECK_INT(run(2, add), WPA_EXIT_OK);
+    CHECK_STR(g_out, "2\n");
+    CHECK_INT(g_pending, 2);
     char *setn[] = { "wpa_cli", "set_network", "1", "ssid", "\"cafe\"" };
     g_saves = 0;
     CHECK_INT(run(5, setn), WPA_EXIT_OK);
     CHECK_STR(g_out, "OK\n");
     CHECK_INT(g_saves, 1);
     CHECK_STR(g_store[1].ssid, "cafe");
+    CHECK_INT(g_pending, 1);
+    char *set2[] = { "wpa_cli", "set_network", "2", "ssid", "\"bar\"" };
+    CHECK_INT(run(5, set2), WPA_EXIT_OK);
+    CHECK_INT(g_pending, 0);
     char *rm[] = { "wpa_cli", "remove_network", "0" };
     CHECK_INT(run(3, rm), WPA_EXIT_OK);
-    CHECK_INT(g_store_n, 1);
+    CHECK_INT(g_store_n, 2);
     CHECK_STR(g_store[0].ssid, "cafe");
+    CHECK_STR(g_store[1].ssid, "bar");
 
     char *bad[] = { "wpa_cli", "frob" };
     CHECK_INT(run(2, bad), WPA_EXIT_USAGE);

@@ -94,6 +94,11 @@ typedef const void *(*duneos_child_slot_of_task_fn)(const void *task, void *ctx)
 bool duneos_child_chain_reaches(duneos_child_table_t *t, const void *start, const void *target,
                                 duneos_child_slot_of_task_fn slot_of_task, void *ctx);
 
+/* A signal from `caller` to `target`: 0, or -EBUSY when the target is the caller or one of
+ * its ancestors, so a `kill` cannot take down the shell that is waiting for it. */
+int duneos_child_signal_guard(duneos_child_table_t *t, const void *caller, const void *target,
+                              duneos_child_slot_of_task_fn slot_of_task, void *ctx);
+
 /* The parent's child `pid`: NULL when it is not the parent's. */
 duneos_child_t *duneos_child_of(duneos_child_table_t *t, const void *parent, int pid);
 

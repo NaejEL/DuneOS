@@ -10,6 +10,12 @@ static const struct { const char *verb, *moved; } k_moved[] = {
     { "reconnect", "wpa_cli reconnect" },
 };
 
+int iw_moved_message(const iw_cmd_t *c, char *out, size_t cap)
+{
+    snprintf(out, cap, "'%s' moved to: %s", c->verb, c->moved);
+    return IW_EXIT_FAIL;
+}
+
 int iw_ssid_ok(const char *ssid)
 {
     size_t n = strlen(ssid);

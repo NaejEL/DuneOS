@@ -27,7 +27,7 @@ silences the log still fills it. `free` prints the memory the kernel reports and
 after the memory keys: one `NetStep:` line per recorded step, oldest first
 (`NetStep:   wlan0  associated    free 100000 ->  90000 (-10000) largest  40000`, all in bytes, `-` when the
 step has no interface), then `NetSockets: open <n> peak <n>`. A board with no network driver prints neither.
-The boot stack of the main task is `BootStackTotal:` and `BootStackPeak:`, in bytes, after the same keys.
+The boot stack of the main task is `BootStackTotal:` and `BootStackPeak:`, in bytes, after the same keys. `MemFreeBytes:` closes the file with the internal free memory in bytes, where `MemFree:` rounds up to kB.
 
 ## What the M5Stack Core holds at idle
 

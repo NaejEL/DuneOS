@@ -154,9 +154,9 @@ static int bin_main(void)
     }
     case IW_MOVED: {
         char m[160];
-        snprintf(m, sizeof m, "'%s' moved to: %s", c.verb, c.moved);
+        int rc = iw_moved_message(&c, m, sizeof m);
         duneos_bin_err("iw", m);
-        return IW_EXIT_FAIL;
+        return rc;
     }
     case IW_BAD_IFACE: {
         char m[64];

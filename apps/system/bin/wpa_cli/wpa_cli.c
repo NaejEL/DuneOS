@@ -9,6 +9,7 @@
 #include <fcntl.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -159,6 +160,30 @@ static int env_save(const known_net_t *nets, int n, void *ctx)
     return known_yaml_save(st->path, nets, n, st->fbuf, sizeof st->fbuf);
 }
 
+#define PENDING_PATH "/tmp/state/wpa_cli_pending"
+
+static int env_pending(int delta, void *ctx)
+{
+    (void)ctx;
+    char b[12] = "";
+    int fd = open(PENDING_PATH, O_RDONLY);
+    if (fd >= 0) {
+        int r = (int)read(fd, b, sizeof b - 1);
+        b[r > 0 ? r : 0] = '\0';
+        close(fd);
+    }
+    int p = atoi(b) + delta;
+    if (p < 0) p = 0;
+    if (delta == 0) return p;
+    fd = open(PENDING_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (fd >= 0) {
+        int len = snprintf(b, sizeof b, "%d", p);
+        write(fd, b, (size_t)len);
+        close(fd);
+    }
+    return p;
+}
+
 static int bin_main(void)
 {
     char ab[DUNEOS_EXEC_ARGS_BUF_SIZE];
@@ -173,7 +198,7 @@ static int bin_main(void)
     const wpa_env_t env = {
         .ctx = &st, .say = say, .err = err, .send = env_send, .scan_wait = env_scan_wait,
         .scan_results = env_scan_results, .status = env_status, .load = env_load,
-        .save = env_save,
+        .save = env_save, .pending = env_pending,
     };
     return wpa_exec(&c, &env);
 }

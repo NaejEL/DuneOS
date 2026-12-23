@@ -90,6 +90,12 @@ bool duneos_child_chain_reaches(duneos_child_table_t *t, const void *start, cons
     return false;
 }
 
+int duneos_child_signal_guard(duneos_child_table_t *t, const void *caller, const void *target,
+                              duneos_child_slot_of_task_fn slot_of_task, void *ctx)
+{
+    return duneos_child_chain_reaches(t, caller, target, slot_of_task, ctx) ? -EBUSY : 0;
+}
+
 duneos_child_t *duneos_child_of(duneos_child_table_t *t, const void *parent, int pid)
 {
     for (int i = 0; i < DUNEOS_CHILD_MAX; i++) {

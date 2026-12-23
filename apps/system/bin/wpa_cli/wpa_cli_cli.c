@@ -224,13 +224,16 @@ static int do_net(const wpa_cmd_t *c, const wpa_env_t *e)
         wpa_fmt_list(nets, n, e->say, e->ctx);
         return WPA_EXIT_OK;
     case WPA_ADD_NETWORK: {
-        if (wpa_net_add(nets, &n, KNOWN_YAML_MAX_NETS) != 0) return fail(e);
+        int held = e->pending(0, e->ctx);
+        if (wpa_net_add(nets, &n, KNOWN_YAML_MAX_NETS - held) != 0) return fail(e);
         char id[12];
-        snprintf(id, sizeof id, "%d", n);
+        snprintf(id, sizeof id, "%d", n + held);
+        e->pending(1, e->ctx);
         e->say(id, e->ctx);
         return WPA_EXIT_OK;
     }
     case WPA_SET_NETWORK: {
+        int before = n;
         if (wpa_net_set(nets, &n, c->id, c->var, c->value) != 0) return fail(e);
         int rc = e->save(nets, n, e->ctx);
         if (rc < 0) {
@@ -239,6 +242,7 @@ static int do_net(const wpa_cmd_t *c, const wpa_env_t *e)
             e->err(m, e->ctx);
             return fail(e);
         }
+        if (n > before) e->pending(-1, e->ctx);
         return ok(e);
     }
     case WPA_GET_NETWORK: {

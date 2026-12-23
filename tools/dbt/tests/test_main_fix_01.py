@@ -217,13 +217,15 @@ def test_posix_rerun_script_runs_each_keeper_twice_with_free_between(tmp_path):
     apps = ["threads", "sync", "fdio", "signals", "timeconv", "spawn", "sockets"]
     runs = [s["command"] for s in steps if s["kind"] == "run" and s["command"].startswith("run ")]
     assert runs == [f"run posixts_{a}" for a in apps for _ in range(4 if a == "spawn" else 2)]
-    shape = [s["command"].replace("free -b", "free") if s["kind"] == "run" else s["kind"] for s in steps]
+    shape = [s["command"].replace("cat /proc/meminfo", "free") if s["kind"] == "run" else s["kind"] for s in steps]
     for i, cmd in enumerate(shape):
         if cmd.startswith("run posixts_"):
             assert shape[i + 1] == "free"
     spawn = [i for i, c in enumerate(shape) if c == "run posixts_spawn"]
     assert spawn[1] + 1 < spawn[2] and spawn[2] + 1 < spawn[3]
-    assert "spawn_2" in steps[spawn[1] + 1]["capture"]
+    assert steps[spawn[1] + 1]["command"] == "cat /proc/meminfo"
+    cap = steps[spawn[1] + 1]["capture"]["spawn_2"]
+    assert cap.search("MemFreeBytes:   102401 B").group(1) == "102401"
     losses = [(s["src"], s["dst"], s["limit"]) for s in steps if s["kind"] == "loss"]
     assert losses == [("spawn_2", "spawn_3", 63), ("spawn_3", "spawn_4", 63)]
     for name, at in (("spawn_3", spawn[2] + 1), ("spawn_4", spawn[3] + 1)):

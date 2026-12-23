@@ -36,7 +36,9 @@ static void test_meminfo(void)
      * left out and the numbering stays gapless, ending after ExecPoolUsed. */
     CHECK(procfmt_meminfo(10, &m, buf, sizeof(buf)) > 0);
     CHECK_STR(buf, "ExecPoolUsed:        0 kB\n");
-    CHECK_INT(procfmt_meminfo(11, &m, buf, sizeof(buf)), 0);
+    CHECK(procfmt_meminfo(11, &m, buf, sizeof(buf)) > 0);
+    CHECK_STR(buf, "MemFreeBytes:   102401 B\n");
+    CHECK_INT(procfmt_meminfo(12, &m, buf, sizeof(buf)), 0);
 
     m.exec_free = 20 * 1024;
     m.exec_largest = 15 * 1024;
@@ -66,20 +68,24 @@ static void test_meminfo(void)
     CHECK_STR(buf, "ExtFree:          4096 kB\n");
     CHECK(procfmt_meminfo(20, &m, buf, sizeof(buf)) > 0);
     CHECK_STR(buf, "ExtLargest:       4000 kB\n");
-    CHECK_INT(procfmt_meminfo(21, &m, buf, sizeof(buf)), 0);
+    CHECK(procfmt_meminfo(21, &m, buf, sizeof(buf)) > 0);
+    CHECK_STR(buf, "MemFreeBytes:   102401 B\n");
+    CHECK_INT(procfmt_meminfo(22, &m, buf, sizeof(buf)), 0);
     CHECK(procfmt_meminfo(0, &m, buf, 8) < 0);
 
     /* The boot stack mark is in bytes, after the last memory key. */
     m.stack_total = 5632;
     m.stack_peak  = 4532;
-    CHECK_INT(procfmt_meminfo_rows(&m), 23);
+    CHECK_INT(procfmt_meminfo_rows(&m), 24);
     CHECK(procfmt_meminfo(21, &m, buf, sizeof(buf)) > 0);
     CHECK_STR(buf, "BootStackTotal:   5632 B\n");
     CHECK(procfmt_meminfo(22, &m, buf, sizeof(buf)) > 0);
     CHECK_STR(buf, "BootStackPeak:    4532 B\n");
-    CHECK_INT(procfmt_meminfo(23, &m, buf, sizeof(buf)), 0);
+    CHECK(procfmt_meminfo(23, &m, buf, sizeof(buf)) > 0);
+    CHECK_STR(buf, "MemFreeBytes:   102401 B\n");
+    CHECK_INT(procfmt_meminfo(24, &m, buf, sizeof(buf)), 0);
     m.stack_total = 0;
-    CHECK_INT(procfmt_meminfo_rows(&m), 21);
+    CHECK_INT(procfmt_meminfo_rows(&m), 22);
 }
 
 static void test_netmem_keys(void)

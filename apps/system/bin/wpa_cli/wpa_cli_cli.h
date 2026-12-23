@@ -7,7 +7,8 @@
  * The saved networks are known.yaml (sdk/net/known_yaml.h): a network's id is its position
  * in it. `set_network` writes through at once, so `save_config` has nothing left to do and
  * answers OK. A key is never printed: `get_network N psk` answers FAIL, as wpa_cli does for
- * a key it holds, and no listing carries one.
+ * a key it holds, and no listing carries one. `add_network` hands out a new id on every call
+ * (the saved list plus the ids still unfilled); a network exists once its ssid is set, in id order.
  */
 
 #include <stddef.h>
@@ -86,6 +87,9 @@ typedef struct {
     void (*status)(void *ctx);         /* prints the status block once STATUS was sent */
     int  (*load)(known_net_t *nets, int *n, void *ctx);
     int  (*save)(const known_net_t *nets, int n, void *ctx);   /* 0 or -errno */
+    /* Ids add_network handed out that no set_network has filled yet: adds `delta` (never
+     * below 0) and returns the new count. It outlives one run, as wpa_supplicant's table does. */
+    int  (*pending)(int delta, void *ctx);
 } wpa_env_t;
 
 /* Runs a parsed command; returns the exit status (0, or WPA_EXIT_*). Prints FAIL when the

@@ -47,6 +47,10 @@ void iw_parse(int argc, char **argv, iw_cmd_t *c);
 
 int iw_ssid_ok(const char *ssid);
 
+/* IW_MOVED: writes the diagnostic ("'scan' moved to: iw dev wlan0 scan", which iw prints
+ * after its own "iw: " prefix) and returns the exit status, IW_EXIT_FAIL. */
+int iw_moved_message(const iw_cmd_t *c, char *out, size_t cap);
+
 /* `iw dev`: the text, one line per entry of `lines`. Returns how many. */
 int iw_fmt_dev(char lines[3][64]);
 
