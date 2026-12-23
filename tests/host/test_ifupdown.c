@@ -306,7 +306,7 @@ static void test_apply_missing_and_eperm(void)
 
     w.fail_on = -EPERM;
     CHECK_INT(ifu_up(ifu_find(&cfg, "ap0"), &OPS, &o), 1);
-    CHECK(strstr(w.said, "ifup: ap0: set address failed (EPERM)") != NULL);
+    CHECK(strstr(w.said, "ifup: ap0: set address failed: Operation not permitted") != NULL);
     CHECK(strstr(w.state, "ap0") == NULL);
 }
 
@@ -336,7 +336,7 @@ static void test_eperm_per_interface_in_cli(void)
     w.fail_if = "eth0";
     char *argv[] = { "ifup", "-a" };
     CHECK_INT(ifu_cli(false, 2, argv, &IO, &OPS), 1);
-    CHECK(strstr(w.said, "ifup: eth0: set address failed (EPERM)") != NULL);
+    CHECK(strstr(w.said, "ifup: eth0: set address failed: Operation not permitted") != NULL);
     CHECK(strstr(w.said, "ap0: set address failed") == NULL);
     CHECK(strstr(w.said, "eth1: set address failed") == NULL);
     CHECK(strstr(w.state, "ap0=ap0\n") != NULL);

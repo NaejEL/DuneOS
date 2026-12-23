@@ -63,7 +63,23 @@ void wg_default_name(const char *url, char *out, size_t cap)
     out[n] = '\0';
 }
 
-int wg_exit(int rc, int status, char *msg, size_t cap)
+static bool connect_failure(int rc)
+{
+    return rc == -ECONNREFUSED || rc == -EHOSTUNREACH || rc == -ENETUNREACH ||
+           rc == -ENETDOWN || rc == -EADDRNOTAVAIL;
+}
+
+void wg_host(const char *url, char *out, size_t cap)
+{
+    const char *p = strstr(url, "://");
+    p = p ? p + 3 : url;
+    size_t n = strcspn(p, ":/?#");
+    if (n >= cap) n = cap - 1;
+    memcpy(out, p, n);
+    out[n] = '\0';
+}
+
+int wg_exit(int rc, int status, const char *host, char *msg, size_t cap)
 {
     msg[0] = '\0';
     if (rc == 0 && status >= 200 && status < 300) return 0;
@@ -71,14 +87,14 @@ int wg_exit(int rc, int status, char *msg, size_t cap)
         snprintf(msg, cap, "wget: server returned error: %d", status);
     } else if (rc == -ETIMEDOUT) {
         snprintf(msg, cap, "wget: download timed out");
-    } else if (rc == -ECONNREFUSED) {
-        snprintf(msg, cap, "wget: connection refused");
+    } else if (connect_failure(rc)) {
+        snprintf(msg, cap, "wget: can't connect to remote host (%s): %s", host, net_errtext(rc));
     } else if (rc == -ENOTSUP) {
         snprintf(msg, cap, "wget: only http:// is supported");
     } else if (rc == -EINVAL) {
         snprintf(msg, cap, "wget: bad URL");
     } else {
-        snprintf(msg, cap, "wget: %s", net_errname(rc));
+        snprintf(msg, cap, "wget: %s", net_errtext(rc));
     }
     return 1;
 }
@@ -126,8 +142,10 @@ int wg_run(const wg_opts_t *o, const wg_env_t *env)
     if (s.err < 0) rc = s.err;
     if (s.fd >= 0) env->close_out(env->ctx, s.fd);
 
-    char msg[96];
-    int code = wg_exit(rc, status, msg, sizeof(msg));
+    char host[WG_HOST_MAX];
+    wg_host(o->url, host, sizeof(host));
+    char msg[WG_MSG_MAX];
+    int code = wg_exit(rc, status, host, msg, sizeof(msg));
     if (code != 0) {
         if (s.fd >= 0) env->remove_out(env->ctx, path);
         env->err(env->ctx, msg);

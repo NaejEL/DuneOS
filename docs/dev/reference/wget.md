@@ -23,7 +23,7 @@ The host is a dotted IPv4 address or a name `getaddrinfo` resolves, with an opti
 | 0 | the server answered 2xx |
 | 1 | any other answer, a failure, or a wrong command line |
 
-On failure stderr carries one line: `wget: server returned error: <code>` for an HTTP answer, or the cause (`wget: download timed out`, `wget: connection refused`, `wget: only http:// is supported`, `wget: bad URL`, or the errno name). A file the transfer had started is removed.
+On failure stderr carries one line: `wget: server returned error: <code>` for an HTTP answer, or the cause (`wget: download timed out`, `wget: can't connect to remote host (<host>): Connection refused` as BusyBox prints it, with the libc text of a refused, unreachable or down network, `wget: only http:// is supported`, `wget: bad URL`, or the libc text of another failure, such as `wget: Connection reset by peer`). A file the transfer had started is removed.
 
 ## Differences from BusyBox wget
 

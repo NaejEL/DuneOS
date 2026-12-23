@@ -466,11 +466,6 @@
    "src": "apps/system/bin/sd/sd.c"
   },
   {
-   "count": 1,
-   "dst": "SDCTL_HEALTH_WRITE_ERR",
-   "src": "apps/system/bin/sd/sd_cli.c"
-  },
-  {
    "count": 2,
    "dst": "SDCTL_STATE_UNMOUNTABLE",
    "src": "apps/system/bin/sd/sd_cli.c"
@@ -606,11 +601,6 @@
    "src": "apps/system/networking/networking.c"
   },
   {
-   "count": 1,
-   "dst": "SHELL_NEST_CAPTURE_MAX",
-   "src": "apps/system/shell_core/shell_cmds.c"
-  },
-  {
    "count": 4,
    "dst": "duneos_child_spawn_piped",
    "src": "apps/system/shell_core/shell_cmds.c"
@@ -649,11 +639,6 @@
    "count": 1,
    "dst": "shell_func_name_reserved",
    "src": "apps/system/shell_core/shell_script.h"
-  },
-  {
-   "count": 1,
-   "dst": "SHELL_NEST_CAPTURE_MAX",
-   "src": "apps/system/shell_core/shell_wait.h"
   },
   {
    "count": 1,
@@ -1098,11 +1083,6 @@
   {
    "count": 9,
    "dst": "INPUT_INTENT_BATCH_MAX",
-   "src": "apps/user/nfc/nfc.c"
-  },
-  {
-   "count": 1,
-   "dst": "NFC_DICT_DEFAULT_COUNT",
    "src": "apps/user/nfc/nfc.c"
   },
   {
@@ -2427,11 +2407,6 @@
   },
   {
    "count": 1,
-   "dst": "SHELL_NEST_CAPTURE_MAX",
-   "src": "docs/adr/037-shell-scripting.md"
-  },
-  {
-   "count": 1,
    "dst": "duneos_loader_get_captured_exit_code",
    "src": "docs/adr/037-shell-scripting.md"
   },
@@ -3249,11 +3224,6 @@
    "count": 1,
    "dst": "CONFIG_DUNEOS_EXEC_POOL_KB",
    "src": "docs/dev/psram-app-exec.md"
-  },
-  {
-   "count": 1,
-   "dst": "SDCTL_HEALTH_WRITE_ERR",
-   "src": "docs/dev/sd-card-admin.md"
   },
   {
    "count": 1,
@@ -4664,11 +4634,6 @@
    "count": 1,
    "dst": "sd_admin_state_after_mount",
    "src": "kernel/duneos_kernel/include/duneos/sd_admin.h"
-  },
-  {
-   "count": 1,
-   "dst": "SDCTL_HEALTH_WRITE_ERR",
-   "src": "kernel/duneos_kernel/include/duneos/sd_ioctl.h"
   },
   {
    "count": 1,
@@ -6986,11 +6951,6 @@
    "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.h"
   },
   {
-   "count": 2,
-   "dst": "PINMUX_RELEASE_WAIT_MS",
-   "src": "kernel/duneos_kernel/src/drivers/pinmux.c"
-  },
-  {
    "count": 1,
    "dst": "duneos_hal_gpio_release",
    "src": "kernel/duneos_kernel/src/drivers/pinmux.c"
@@ -7198,11 +7158,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_MSC_BUS_WAIT_MS",
-   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_msc_io.c"
-  },
-  {
-   "count": 2,
-   "dst": "SCSI_ASC_INVALID_FIELD",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_msc_io.c"
   },
   {
@@ -8727,11 +8682,6 @@
   },
   {
    "count": 1,
-   "dst": "SDCTL_HEALTH_WRITE_ERR",
-   "src": "kernel/duneos_kernel/src/vfs.c"
-  },
-  {
-   "count": 1,
    "dst": "SDCTL_STATE_UNMOUNTABLE",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
@@ -8926,7 +8876,7 @@
    "src": "kernel/duneos_kernel/src/vfs/vfs_posix.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "DUNEOS_VFS_WAIT_EXCEPT",
    "src": "kernel/duneos_kernel/src/vfs/vfs_socket.c"
   },
@@ -10521,11 +10471,6 @@
    "src": "sdk/net/known_yaml.c"
   },
   {
-   "count": 3,
-   "dst": "NFC_CLASSIC_BLOCKS_MAX",
-   "src": "sdk/nfc/include/duneos/nfc_card.h"
-  },
-  {
    "count": 1,
    "dst": "NFC_CLASSIC_SECTORS_MAX",
    "src": "sdk/nfc/include/duneos/nfc_card.h"
@@ -10564,11 +10509,6 @@
    "count": 1,
    "dst": "nfc_trailer_keyb_readable",
    "src": "sdk/nfc/include/duneos/nfc_card.h"
-  },
-  {
-   "count": 2,
-   "dst": "NFC_DICT_DEFAULT_COUNT",
-   "src": "sdk/nfc/include/duneos/nfc_dict.h"
   },
   {
    "count": 2,
@@ -10651,11 +10591,6 @@
    "src": "sdk/nfc/libpn532.c"
   },
   {
-   "count": 3,
-   "dst": "NFC_CLASSIC_BLOCKS_MAX",
-   "src": "sdk/nfc/nfc_card.c"
-  },
-  {
    "count": 1,
    "dst": "nfc_classic_block_known",
    "src": "sdk/nfc/nfc_card.c"
@@ -10689,11 +10624,6 @@
    "count": 1,
    "dst": "nfc_trailer_keyb_readable",
    "src": "sdk/nfc/nfc_card.c"
-  },
-  {
-   "count": 1,
-   "dst": "NFC_DICT_DEFAULT_COUNT",
-   "src": "sdk/nfc/nfc_dict.c"
   },
   {
    "count": 2,
@@ -12102,12 +12032,62 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
+   "src": "specs/SPEC-net-svc-01b-board-run-corrections.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_closed_connect_in_progress_leaves_its_handle_clean",
+   "src": "specs/SPEC-net-svc-01b-board-run-corrections.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_full_connect_table_keeps_lwips_reset_for_the_overflow",
+   "src": "specs/SPEC-net-svc-01b-board-run-corrections.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_reset_after_the_connection_was_used_reads_as_a_reset",
+   "src": "specs/SPEC-net-svc-01b-board-run-corrections.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_reset_during_a_blocking_connect_is_a_refusal",
+   "src": "specs/SPEC-net-svc-01b-board-run-corrections.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_reset_during_a_nonblocking_connect_reads_as_refused_in_so_error",
+   "src": "specs/SPEC-net-svc-01b-board-run-corrections.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_reset_of_an_established_connection_stays_a_reset",
+   "src": "specs/SPEC-net-svc-01b-board-run-corrections.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_second_connect_or_a_transfer_after_a_refusal_is_refused_too",
+   "src": "specs/SPEC-net-svc-01b-board-run-corrections.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_so_error_of_zero_during_the_handshake_keeps_the_refusal",
+   "src": "specs/SPEC-net-svc-01b-board-run-corrections.md"
+  },
+  {
+   "count": 1,
    "dst": "test_a_station_user_keeps_the_radio_while_the_ap_owner_leaves_and_the_reverse",
    "src": "specs/SPEC-net-svc-01b-board-run-corrections.md"
   },
   {
    "count": 1,
    "dst": "test_an_open_raw_descriptor_holds_the_radio",
+   "src": "specs/SPEC-net-svc-01b-board-run-corrections.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_longest_connect_line_fits_its_buffer",
    "src": "specs/SPEC-net-svc-01b-board-run-corrections.md"
   },
   {
@@ -12639,11 +12619,6 @@
    "count": 1,
    "dst": "test_init_yaml_safe_is_staged",
    "src": "specs/SPEC-safe-01-recovery-console.md"
-  },
-  {
-   "count": 2,
-   "dst": "SHELL_NEST_CAPTURE_MAX",
-   "src": "specs/SPEC-script-01.md"
   },
   {
    "count": 1,
@@ -19352,11 +19327,6 @@
   },
   {
    "count": 3,
-   "dst": "NFC_DICT_DEFAULT_COUNT",
-   "src": "tests/host/test_nfc_dict.c"
-  },
-  {
-   "count": 3,
    "dst": "nfc_classic_block_known",
    "src": "tests/host/test_nfc_file.c"
   },
@@ -19364,11 +19334,6 @@
    "count": 2,
    "dst": "test_streaming_matches_whole",
    "src": "tests/host/test_nfc_file.c"
-  },
-  {
-   "count": 1,
-   "dst": "NFC_DICT_DEFAULT_COUNT",
-   "src": "tests/host/test_nfc_read.c"
   },
   {
    "count": 6,
@@ -20451,11 +20416,6 @@
    "src": "tests/host/test_sd_admin.c"
   },
   {
-   "count": 1,
-   "dst": "SDCTL_HEALTH_WRITE_ERR",
-   "src": "tests/host/test_sd_cli.c"
-  },
-  {
    "count": 4,
    "dst": "SDCTL_STATE_UNMOUNTABLE",
    "src": "tests/host/test_sd_cli.c"
@@ -20729,11 +20689,6 @@
    "count": 3,
    "dst": "test_subshell_placement",
    "src": "tests/host/test_shell_script.c"
-  },
-  {
-   "count": 4,
-   "dst": "SHELL_NEST_CAPTURE_MAX",
-   "src": "tests/host/test_shell_wait.c"
   },
   {
    "count": 2,
@@ -22546,7 +22501,7 @@
    "src": "tests/host/test_vfs_socket.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "duneos_sock_getpeername",
    "src": "tests/host/test_vfs_socket.c"
   },
@@ -22582,6 +22537,11 @@
   },
   {
    "count": 2,
+   "dst": "test_a_closed_connect_in_progress_leaves_its_handle_clean",
+   "src": "tests/host/test_vfs_socket.c"
+  },
+  {
+   "count": 2,
    "dst": "test_a_closed_socket_is_ebadf",
    "src": "tests/host/test_vfs_socket.c"
   },
@@ -22593,6 +22553,11 @@
   {
    "count": 2,
    "dst": "test_a_full_addrinfo_table_fails_the_lookup",
+   "src": "tests/host/test_vfs_socket.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_full_connect_table_keeps_lwips_reset_for_the_overflow",
    "src": "tests/host/test_vfs_socket.c"
   },
   {
@@ -22617,12 +22582,42 @@
   },
   {
    "count": 2,
+   "dst": "test_a_reset_after_the_connection_was_used_reads_as_a_reset",
+   "src": "tests/host/test_vfs_socket.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_reset_during_a_blocking_connect_is_a_refusal",
+   "src": "tests/host/test_vfs_socket.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_reset_during_a_nonblocking_connect_reads_as_refused_in_so_error",
+   "src": "tests/host/test_vfs_socket.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_reset_of_an_established_connection_stays_a_reset",
+   "src": "tests/host/test_vfs_socket.c"
+  },
+  {
+   "count": 2,
    "dst": "test_a_safe_point_is_taken_before_a_wait_not_after_data",
    "src": "tests/host/test_vfs_socket.c"
   },
   {
    "count": 2,
+   "dst": "test_a_second_connect_or_a_transfer_after_a_refusal_is_refused_too",
+   "src": "tests/host/test_vfs_socket.c"
+  },
+  {
+   "count": 2,
    "dst": "test_a_send_goes_on_until_it_all_moved",
+   "src": "tests/host/test_vfs_socket.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_so_error_of_zero_during_the_handshake_keeps_the_refusal",
    "src": "tests/host/test_vfs_socket.c"
   },
   {
@@ -22839,6 +22834,11 @@
    "count": 2,
    "dst": "test_streaming_continuity",
    "src": "tests/host/test_wav.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_the_longest_connect_line_fits_its_buffer",
+   "src": "tests/host/test_wget.c"
   },
   {
    "count": 1,
@@ -23302,11 +23302,6 @@
   },
   {
    "count": 2,
-   "dst": "RISCV_FLOAT_ABI_EFLAGS",
-   "src": "tools/dbt/builder.py"
-  },
-  {
-   "count": 2,
    "dst": "imports_need_absent_driver",
    "src": "tools/dbt/builder.py"
   },
@@ -23341,11 +23336,6 @@
    "src": "tools/dbt/constants.py"
   },
   {
-   "count": 1,
-   "dst": "RISCV_FLOAT_ABI_EFLAGS",
-   "src": "tools/dbt/constants.py"
-  },
-  {
    "count": 2,
    "dst": "board_declares_uart_console",
    "src": "tools/dbt/flashimg.py"
@@ -23369,11 +23359,6 @@
    "count": 1,
    "dst": "INPUT_INTENT_BATCH_MAX",
    "src": "tools/dbt/input_map.py"
-  },
-  {
-   "count": 2,
-   "dst": "NET_TUNE_PROBE_OVERLAY",
-   "src": "tools/dbt/kernel.py"
   },
   {
    "count": 1,
@@ -31137,11 +31122,6 @@
   },
   {
    "count": 1,
-   "dst": "NET_TUNE_PROBE_OVERLAY",
-   "src": "tools/dbt/tests/test_net_ram_tune_and_rules.py"
-  },
-  {
-   "count": 1,
    "dst": "test_a_variant_resolves_to_its_fragment_and_the_probe_to_its_switch",
    "src": "tools/dbt/tests/test_net_ram_tune_and_rules.py"
   },
@@ -38862,11 +38842,6 @@
   },
   {
    "count": 2,
-   "dst": "SECONDARY_CONSOLE_CPUS",
-   "src": "tools/duneos-bspgen.py"
-  },
-  {
-   "count": 2,
    "dst": "WATCHDOG_POLICY_ALLOWED",
    "src": "tools/duneos-bspgen.py"
   },
@@ -40161,6 +40136,7 @@
    "sdk/net/confline.c",
    "sdk/net/drive_remote.c",
    "sdk/net/errname.c",
+   "sdk/net/errtext.c",
    "sdk/net/hostapd_conf.c",
    "sdk/net/httpc.c",
    "sdk/net/httpd.c",
@@ -41555,11 +41531,7 @@
    "NANOSVGRAST_IMPLEMENTATION",
    "NETDEV_CALL_TIMEOUT_MS",
    "NETIF_DECLARE_EXT_CALLBACK",
-   "NET_TUNE_PROBE_OVERLAY",
-   "NFC_CLASSIC_BLOCKS_MAX",
    "NFC_CLASSIC_SECTORS_MAX",
-   "NFC_DICT_DEFAULT_COUNT",
-   "PINMUX_RELEASE_WAIT_MS",
    "PN532_CMD_GET_FIRMWARE_VERSION",
    "PN532_CMD_IN_COMMUNICATE_THRU",
    "PN532_CMD_IN_DATA_EXCHANGE",
@@ -41576,16 +41548,11 @@
    "RISCV_EF_FLOAT_ABI_QUAD",
    "RISCV_EF_FLOAT_ABI_SINGLE",
    "RISCV_EF_FLOAT_ABI_SOFT",
-   "RISCV_FLOAT_ABI_EFLAGS",
    "SCREEN_IDLE_MAX_TIMEOUT_S",
    "SCREEN_IDLE_WAKE_GRACE_MS",
    "SCREEN_POWER_STACK_BYTES",
-   "SCSI_ASC_INVALID_FIELD",
    "SCSI_ASC_MEDIUM_NOT_PRESENT",
-   "SDCTL_HEALTH_WRITE_ERR",
    "SDCTL_STATE_UNMOUNTABLE",
-   "SECONDARY_CONSOLE_CPUS",
-   "SHELL_NEST_CAPTURE_MAX",
    "SPIDEV_DEFAULT_SPEED_HZ",
    "SPIDEV_MAX_MESSAGE_BYTES",
    "SPI_IOC_RD_BITS_PER_WORD",
@@ -42150,6 +42117,7 @@
    "test_a_clean_exit_code_is_not_read_as_an_app_failure",
    "test_a_clean_header_probe_is_provided_from_the_header",
    "test_a_close_in_flight_keeps_the_count_raised",
+   "test_a_closed_connect_in_progress_leaves_its_handle_clean",
    "test_a_closed_socket_is_ebadf",
    "test_a_closure_that_fails_pulls_nothing_of_its_own",
    "test_a_codec_mic_without_a_codec_is_refused",
@@ -42265,6 +42233,7 @@
    "test_a_full_buffer_refuses_and_changes_nothing",
    "test_a_full_buffer_resumes_where_it_stopped",
    "test_a_full_call_table_makes_the_next_call_wait_for_a_slot",
+   "test_a_full_connect_table_keeps_lwips_reset_for_the_overflow",
    "test_a_full_install_does_not_prompt_and_an_update_does",
    "test_a_full_job_table_and_a_foreground_pipeline_fit_the_child_budget",
    "test_a_full_namespace_is_reported",
@@ -42579,6 +42548,10 @@
    "test_a_repeat_does_not_double_fire_a_long_press_button",
    "test_a_request_limit_other_than_1024_is_caught",
    "test_a_request_names_its_signal",
+   "test_a_reset_after_the_connection_was_used_reads_as_a_reset",
+   "test_a_reset_during_a_blocking_connect_is_a_refusal",
+   "test_a_reset_during_a_nonblocking_connect_reads_as_refused_in_so_error",
+   "test_a_reset_of_an_established_connection_stays_a_reset",
    "test_a_result_for_changed_sources_is_stale_never_pass",
    "test_a_result_never_upgrades_a_status",
    "test_a_reused_fd_number_is_not_counted_twice",
@@ -42608,6 +42581,7 @@
    "test_a_second_bring_up_caller_is_caught",
    "test_a_second_caller_of_a_socket_call_is_caught",
    "test_a_second_companion_on_the_same_link_is_refused",
+   "test_a_second_connect_or_a_transfer_after_a_refusal_is_refused_too",
    "test_a_second_double_click_releases_the_latch",
    "test_a_second_mount_reports_the_error",
    "test_a_second_push_skips_everything_and_a_change_sends_only_that_file",
@@ -42644,6 +42618,7 @@
    "test_a_small_buffer_is_cut_and_terminated",
    "test_a_small_buffer_is_e2big",
    "test_a_smaller_image_is_centred_on_the_theme_background",
+   "test_a_so_error_of_zero_during_the_handshake_keeps_the_refusal",
    "test_a_socket_event_for_another_fd_does_not_wake",
    "test_a_spawn_refusal_releases_what_it_took",
    "test_a_speaker_enables_the_driver_and_its_pins",
@@ -45617,6 +45592,7 @@
    "test_the_lock_is_recursive",
    "test_the_lock_rewrite_note_names_the_guition",
    "test_the_logger_is_never_started_in_the_background",
+   "test_the_longest_connect_line_fits_its_buffer",
    "test_the_lwip_start_hal_is_built_under_the_symbol_that_builds_netdev",
    "test_the_m5_board_script_runs_only_programs_the_image_carries",
    "test_the_m5_default_ships_the_file_tools_through_the_group",

@@ -15,6 +15,7 @@
 #include <unistd.h>
 
 #include <duneos/bin_args.h>
+#include "duneos/errname.h"
 #include "duneos/httpd.h"
 #include "duneos/libdune.h"
 
@@ -76,8 +77,8 @@ void app_main(void)
     httpd_route(&s_srv, "/", on_root, NULL);
     int rc = httpd_listen_on(&s_srv, listen[0] ? listen : NULL, port);
     if (rc < 0) {
-        say(STDERR_FILENO, "web_hello: cannot listen on port %u: %s (error %d)\r\n", (unsigned)port,
-            rc == -EADDRINUSE ? "EADDRINUSE, address already in use" : "failed", -rc);
+        const bool bind_failed = rc == -EADDRINUSE || rc == -EADDRNOTAVAIL || rc == -EACCES;
+        say(STDERR_FILENO, "web_hello: %s%s\r\n", bind_failed ? "bind: " : "", net_errtext(rc));
         duneos_exit(1);
     }
     say(STDOUT_FILENO, "web_hello: serving on port %u%s\r\n", (unsigned)port, httpd_pending(&s_srv) ? " (waiting for an address)" : "");

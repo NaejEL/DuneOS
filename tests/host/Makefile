@@ -1890,15 +1890,15 @@ test_cdc_tx: test_cdc_tx.c $(USB_DIR)/cdc_tx.c $(USB_DIR)/cdc_tx.h tassert.h
 	$(CC) $(CFLAGS) -I$(USB_DIR) test_cdc_tx.c $(USB_DIR)/cdc_tx.c -o $@
 
 # NET-SVC-01: ifupdown's parser, apply step and the networking service core, over fakes.
-test_ifupdown: test_ifupdown.c $(ROOT)/sdk/net/ifupdown.c $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c \
+test_ifupdown: test_ifupdown.c $(ROOT)/sdk/net/ifupdown.c $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errtext.c \
                $(ROOT)/sdk/net/include/duneos/ifupdown.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include test_ifupdown.c $(ROOT)/sdk/net/ifupdown.c \
-	    $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c -o $@
+	    $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errtext.c -o $@
 
-test_networking: test_networking.c $(ROOT)/sdk/net/ifupdown.c $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c \
+test_networking: test_networking.c $(ROOT)/sdk/net/ifupdown.c $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errtext.c \
                  $(ROOT)/sdk/net/include/duneos/ifupdown.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include test_networking.c $(ROOT)/sdk/net/ifupdown.c \
-	    $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c -o $@
+	    $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errtext.c -o $@
 
 # NET-SVC-01: the AP security request, from the shipped pure mapping source.
 test_ap_auth: test_ap_auth.c $(KSRC)/drivers/net/wifi_ap_auth.c $(KSRC)/drivers/net/wifi_ap_auth.h \
@@ -1915,9 +1915,9 @@ test_dnsmasq: test_dnsmasq.c $(ROOT)/apps/system/dnsmasq/dnsmasq_conf.c $(ROOT)/
 	    $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c -o $@
 
 test_wget: test_wget.c $(ROOT)/apps/system/bin/wget/wget_cli.c $(ROOT)/apps/system/bin/wget/wget_cli.h \
-            $(ROOT)/sdk/net/errname.c tassert.h
+            $(ROOT)/sdk/net/errtext.c tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include test_wget.c $(ROOT)/apps/system/bin/wget/wget_cli.c \
-	    $(ROOT)/sdk/net/errname.c -o $@
+	    $(ROOT)/sdk/net/errtext.c -o $@
 
 # NET-SVC-01 (hostapd, hostapd_cli): the parser and the daemon core over fakes, the CLI core.
 TESTS += test_hostapd test_hostapd_cli

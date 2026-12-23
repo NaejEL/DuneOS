@@ -61,3 +61,5 @@ steps:
     command: wget -O - http://TEMBED_STA_ADDR:8080/
     status: 1
     timeout: 30
+    expect:
+      - "wget: can't connect to remote host \\(TEMBED_STA_ADDR\\): Connection refused"
