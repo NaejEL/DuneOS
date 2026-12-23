@@ -50,6 +50,8 @@ typedef struct {
 typedef struct {
     duneos_child_t e[DUNEOS_CHILD_MAX];
     int            next_pid;
+    /* The owner's view of the pids its launches that are no child hold; NULL when none. */
+    bool         (*pid_in_use)(int pid);
 } duneos_child_table_t;
 
 /* What a parent's exit leaves to do: stop the child (`stop`), or release `ext`. */
@@ -65,7 +67,8 @@ void duneos_child_table_init(duneos_child_table_t *t);
 /* Pid of the boot context: the parent of an app no app started, or whose parent is gone. */
 #define DUNEOS_PID_BOOT 1
 
-/* The next pid: one counter for every launch, never DUNEOS_PID_BOOT. */
+/* The next pid: one counter for every launch, never DUNEOS_PID_BOOT, never one a live
+ * record or the table's pid_in_use hook still holds. */
 int duneos_child_alloc_pid(duneos_child_table_t *t);
 
 /* The pid getppid() answers for the instance whose record is `c` (NULL for an

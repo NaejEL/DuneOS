@@ -1526,6 +1526,14 @@ static void supervisor_task(void *arg)
     }
 }
 
+/* Called by the pid allocator, which every caller runs under s_lock. */
+static bool slot_pid_in_use(int pid)
+{
+    for (const app_slot_t *s = s_slot_head; s; s = s->next)
+        if (s->active && s->pid == pid) return true;
+    return false;
+}
+
 /* ----- public API -------------------------------------------------------- */
 
 int duneos_supervisor_init(void)
@@ -1533,6 +1541,7 @@ int duneos_supervisor_init(void)
     s_slot_head = NULL;   /* slots are allocated lazily on first launch */
     s_active_count = 0;
     duneos_child_table_init(&s_children);
+    s_children.pid_in_use = slot_pid_in_use;
     s_child_event = osal_sem_create_binary();
 
     s_lock = osal_mutex_create();

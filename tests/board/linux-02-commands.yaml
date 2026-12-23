@@ -73,10 +73,7 @@ steps:
     expect:
       - 'No such process'
   - kind: run
-    command: ps > /tmp/pslist
-    status: 0
-  - kind: run
-    command: grep _shell /tmp/pslist | grep -v telnet | sed 's/ root.*//' > /tmp/shpid
+    command: ps | grep _shell | grep -v telnet | sed 's/ root.*//' > /tmp/shpid
     status: 0
   - kind: run
     command: wc -l /tmp/shpid
@@ -91,7 +88,7 @@ steps:
     expect_not:
       - 'No such process'
   - kind: run
-    command: rm /tmp/pslist /tmp/shpid
+    command: rm /tmp/shpid
     status: 0
   - kind: run
     command: i2cdetect -y 0

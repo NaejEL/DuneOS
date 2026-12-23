@@ -23,7 +23,8 @@ status 1, as every command does except `grep` and `test`, which use 2.
 A process number (`PID`) comes from one counter that every launch advances, so a board that has
 run for a long time has pids of five digits and more: `ps`, `killall` and `/proc` take the whole
 range of a 32-bit signed number (up to 2147483647). When the counter reaches that last number it
-starts again at 2; a process started after the wrap then has a smaller pid than older ones, and
+starts again at 2, skipping any pid a running process still holds, so two live processes never
+share a pid; a process started after the wrap then has a smaller pid than older ones, and
 `ps` lists them in pid order, so it appears before them. `/proc` lists the running processes in
 ascending pid order, and a process started or ended while a listing is read is never listed twice.
 

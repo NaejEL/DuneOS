@@ -443,6 +443,37 @@ static void test_root_listing_names_every_mount_point(void)
     CHECK_INT(duneos_vfs_closedir(&v, d), 0);
 }
 
+static void test_root_listing_survives_a_mount_change(void)
+{
+    reset();
+    duneos_vfs_backend_t root = { .name = "root", .opendir = rk_opendir, .readdir = rk_readdir,
+                                  .closedir = rk_closedir };
+    duneos_vfs_core_init(&v);
+    CHECK_INT(duneos_vfs_mount(&v.mounts, "/", &root, NULL), 0);
+    CHECK_INT(duneos_vfs_mount(&v.mounts, "/sd", &full, &a_ctx), 0);
+    CHECK_INT(duneos_vfs_mount(&v.mounts, "/proc", &full, &a_ctx), 0);
+    CHECK_INT(duneos_vfs_mount(&v.mounts, "/sys", &full, &a_ctx), 0);
+
+    void *d = NULL;
+    CHECK_INT(duneos_vfs_opendir(&v, "/", &d), 0);
+    struct dirent *e = duneos_vfs_readdir(&v, d);
+    CHECK(e != NULL);
+    if (e) CHECK_STR(e->d_name, "bin");
+
+    /* an eject moves every later index; a late mount is not part of this listing */
+    CHECK_INT(duneos_vfs_unmount(&v.mounts, "/sd"), 0);
+    CHECK_INT(duneos_vfs_mount(&v.mounts, "/late", &full, &a_ctx), 0);
+
+    const char *want[] = { "sd", "etc", "proc", "sys" };
+    for (int i = 0; i < 4; i++) {
+        e = duneos_vfs_readdir(&v, d);
+        CHECK(e != NULL);
+        if (e) CHECK_STR(e->d_name, want[i]);
+    }
+    CHECK(duneos_vfs_readdir(&v, d) == NULL);
+    CHECK_INT(duneos_vfs_closedir(&v, d), 0);
+}
+
 static void test_select_translates_fds_to_handles_and_back(void)
 {
     reset();
@@ -742,6 +773,7 @@ int main(void)
     test_path_calls();
     test_directory_streams();
     test_root_listing_names_every_mount_point();
+    test_root_listing_survives_a_mount_change();
     test_select_translates_fds_to_handles_and_back();
     test_select_errors();
     test_adopt_and_handle_of();

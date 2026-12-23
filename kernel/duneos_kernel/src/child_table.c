@@ -13,10 +13,21 @@ void duneos_child_table_init(duneos_child_table_t *t)
     t->next_pid = DUNEOS_PID_BOOT + 1;
 }
 
+/* After the counter wraps, a long-lived process may still hold the number it reaches. */
+static bool pid_in_use(const duneos_child_table_t *t, int pid)
+{
+    for (int i = 0; i < DUNEOS_CHILD_MAX; i++)
+        if (t->e[i].state != DUNEOS_CHILD_FREE && t->e[i].pid == pid) return true;
+    return t->pid_in_use && t->pid_in_use(pid);
+}
+
 int duneos_child_alloc_pid(duneos_child_table_t *t)
 {
-    int pid = t->next_pid;
-    t->next_pid = pid == INT_MAX ? DUNEOS_PID_BOOT + 1 : pid + 1;
+    int pid;
+    do {
+        pid = t->next_pid;
+        t->next_pid = pid == INT_MAX ? DUNEOS_PID_BOOT + 1 : pid + 1;
+    } while (pid_in_use(t, pid));
     return pid;
 }
 

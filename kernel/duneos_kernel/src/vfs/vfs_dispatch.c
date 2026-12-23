@@ -141,8 +141,11 @@ typedef struct {
     const duneos_vfs_backend_t *be;
     void                       *ctx;
     void                       *inner;
-    const duneos_vfs_mounts_t  *mounts;
-    uint16_t                    seen;   /* bit i: mount i's name was listed by the backend */
+    /* The mount points under the root when the directory was opened, by name: a mount
+     * made or removed while the listing is read moves the table's indices. */
+    char                        names[DUNEOS_VFS_MOUNT_MAX][DUNEOS_VFS_MOUNT_PATH_MAX];
+    uint8_t                     count;
+    bool                        seen[DUNEOS_VFS_MOUNT_MAX];   /* the backend listed names[i] */
     uint8_t                     next;
     struct dirent               ent;
 } rootdir_t;
@@ -158,27 +161,38 @@ static struct dirent *rootdir_readdir(void *ctx, void *dir)
 {
     (void)ctx;
     rootdir_t *r = dir;
-    const int count = __atomic_load_n(&r->mounts->count, __ATOMIC_ACQUIRE);
     if (r->be->readdir) {
         struct dirent *e = r->be->readdir(r->ctx, r->inner);
         if (e) {
-            for (int i = 0; i < count && i < 16; i++) {
-                const char *name = root_child(&r->mounts->m[i]);
-                if (name && strcmp(name, e->d_name) == 0) r->seen |= (uint16_t)(1u << i);
-            }
+            for (int i = 0; i < r->count; i++)
+                if (strcmp(r->names[i], e->d_name) == 0) r->seen[i] = true;
             return e;
         }
     }
-    while (r->next < count && r->next < 16) {
+    while (r->next < r->count) {
         int i = r->next++;
-        const char *name = root_child(&r->mounts->m[i]);
-        if (!name || (r->seen & (1u << i))) continue;
+        if (r->seen[i]) continue;
         memset(&r->ent, 0, sizeof(r->ent));
         r->ent.d_type = DT_DIR;
-        strncpy(r->ent.d_name, name, sizeof(r->ent.d_name) - 1);
+        memcpy(r->ent.d_name, r->names[i], sizeof(r->names[i]));
         return &r->ent;
     }
     return NULL;
+}
+
+static void rootdir_snapshot(rootdir_t *r, const duneos_vfs_mounts_t *mounts)
+{
+    int count = __atomic_load_n(&mounts->count, __ATOMIC_ACQUIRE);
+    if (count > DUNEOS_VFS_MOUNT_MAX) count = DUNEOS_VFS_MOUNT_MAX;
+    for (int i = 0; i < count; i++) {
+        const char *name = root_child(&mounts->m[i]);
+        if (!name) continue;
+        bool dup = false;
+        for (int j = 0; j < r->count; j++)
+            if (strcmp(r->names[j], name) == 0) dup = true;
+        if (dup) continue;
+        strncpy(r->names[r->count++], name, sizeof(r->names[0]) - 1);
+    }
 }
 
 static int rootdir_closedir(void *ctx, void *dir)
@@ -227,7 +241,7 @@ int duneos_vfs_opendir(duneos_vfs_t *v, const char *path, void **out)
         r->be     = be;
         r->ctx    = s.ctx;
         r->inner  = dir;
-        r->mounts = &v->mounts;
+        rootdir_snapshot(r, &v->mounts);
         s = (duneos_vfs_dirslot_t){ .dir = r, .backend = &s_rootdir_backend, .ctx = NULL };
     }
     if (!dir_add(v, &s)) {
