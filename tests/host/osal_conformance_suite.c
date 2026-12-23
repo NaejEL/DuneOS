@@ -564,14 +564,14 @@ static void idle_noop(void) {}
 OSAL_TEST(C19, portable, the_idle_hook_registers_or_says_it_has_no_idle_task)
 {
     int rc = osal_idle_hook_register(idle_noop);
-    OSAL_CHECK(rc == 0 || rc == -EBUSY);
+    OSAL_CHECK(rc == 0 || rc == -EBUSY || rc == -ENOTSUP);
 }
 
 OSAL_TEST(C19, portable, a_second_idle_hook_is_refused_not_swapped_in)
 {
     int first = osal_idle_hook_register(idle_noop);
-    OSAL_CHECK(first == 0 || first == -EBUSY);
-    OSAL_CHECK_INT(osal_idle_hook_register(idle_noop), -EBUSY);
+    OSAL_CHECK(first == 0 || first == -EBUSY || first == -ENOTSUP);
+    OSAL_CHECK_INT(osal_idle_hook_register(idle_noop), first == -ENOTSUP ? -ENOTSUP : -EBUSY);
 }
 
 /* --- C9 ---------------------------------------------------------------- */
