@@ -14,7 +14,7 @@ exec_overflow_max:
   date: 2026-12-21
 exec_keep:
   value: 48080
-  source: "CONFIG_DUNEOS_EXEC_KEEP_BYTES 48080 (board.yaml exec_keep_bytes: 48080, bspgen): the loader keeps one whole IRAM-only extent for the largest app (bala, 48072 B, rounded up to 16 B) and sends an app of 4096 B or more to an overflow range when placing it would leave the extent below this figure. On the 74320 B pool uart_shell 23452 + battery_daemon 1252 + bala 48072 = 72776 B fit together (1544 B spare) and wifi_daemon (5948 B) is the one app that spills; a command under 4096 B is placed in the pool. Computed from the built images; the board run of 2026-12-21 (`bala probe` loads with wifi_daemon resident and the launcher stopped) was made with the smaller images"
+  source: "CONFIG_DUNEOS_EXEC_KEEP_BYTES 48080 (board.yaml exec_keep_bytes: 48080, bspgen): the loader keeps one whole IRAM-only extent for the largest app (bala, 48072 B, rounded up to 16 B) and sends an app of 4096 B or more to an overflow range when placing it would leave the extent below this figure. On the 74320 B pool uart_shell 23356 + battery_daemon 1376 + bala 48072 = 72804 B fit together (1516 B spare) and wifi_daemon (5948 B) is the one app that spills; a command under 4096 B is placed in the pool. Computed from the built images; the board run of 2026-12-21 (`bala probe` loads with wifi_daemon resident and the launcher stopped) was made with the smaller images"
   date: 2026-12-23
 exec_pool_8bit_released:
   value: 65536
