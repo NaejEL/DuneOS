@@ -22,7 +22,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool \
            test_st7789_seq test_fb_xform test_st7701_init test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
-           test_stack_stash test_thread_reg test_lazy_sync test_tmpfs_readdir test_shell_run_path test_liveness \
+           test_stack_stash test_thread_reg test_lazy_sync test_tmpfs_readdir test_shell_run_path test_liveness test_idle_guard \
            test_msc_guard test_mtp test_sd_admin test_sd_cli test_i2c_cli test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref test_backlight_dsi_order \
@@ -699,6 +699,10 @@ test_drv_i2c_ungrouped: test_drv_i2c_ungrouped.c $(KSRC)/drivers/drv_i2c.c \
 # liveness.c free of ESP-IDF and FreeRTOS.
 test_liveness: test_liveness.c $(KSRC)/liveness.c $(KINC)/duneos/liveness.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_liveness.c $(KSRC)/liveness.c -o $@
+
+# WDT-LS-01: when an I/O boundary must block so IDLE0 runs, from the SHIPPED source.
+test_idle_guard: test_idle_guard.c $(KSRC)/idle_guard.c $(KINC)/duneos/idle_guard.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_idle_guard.c $(KSRC)/idle_guard.c -o $@
 
 # TMPFS-01: the chunked file store behind /tmp, from the SHIPPED header with a
 # fake heap. -Werror here keeps tmpfs_store.h free of ESP-IDF and FreeRTOS.
@@ -1912,6 +1916,17 @@ L2 := $(ROOT)/apps/system/bin
 LINUX02_TESTS := test_sleep_cli test_killall_cli test_ps_fmt test_free_fmt test_df_fmt test_du_walk \
                  test_evtest_fmt test_route_fmt test_ls_fmt test_tail_cli test_i2cdetect_cli test_logread_cli test_reboot_cli test_ping_fmt test_iw_cli test_wpa_cli
 TESTS += $(LINUX02_TESTS)
+
+# The slot rows as `services` reads them, from the SHIPPED services.c and the kernel's row
+# writer, under AddressSanitizer so a row past the bin's array is a report.
+TESTS += test_services_slots
+all: test_services_slots
+
+test_services_slots: test_services_slots.c services_slots_kernel.c \
+                     $(ROOT)/apps/system/bin/services/services.c $(KINC)/duneos/slot_info.h \
+                     $(KINC)/duneos/slot_row.h $(KINC)/duneos/bin_args.h tassert.h
+	$(CC) $(CFLAGS) -fsanitize=address -fno-omit-frame-pointer -I$(KINC) \
+	    test_services_slots.c services_slots_kernel.c -o $@
 all: $(LINUX02_TESTS)
 
 test_sleep_cli: test_sleep_cli.c $(L2)/sleep/sleep_cli.c $(L2)/sleep/sleep_cli.h tassert.h

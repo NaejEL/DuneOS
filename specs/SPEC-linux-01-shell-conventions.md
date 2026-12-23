@@ -254,3 +254,28 @@ Boots are `reboot`s on the T-Embed and the CardPuter. No canary, watchpoint or t
 - **The two failures of round 2 are gone.** With MAIN-FIX-02 alone the T-Embed cut 5 of 1260 lines from their newline; now none.
 - The T-Embed and the CardPuter ran `t-embed-default` and `cardputer-default` plus `test_netmem` and `ap_smoke` in flash. No SD card was written.
 - Open: the Guition (`linux-01-shell` and three boots).
+
+## Board runs round 4 (orchestrator, 2026-12-23), tree 49a3f477 (origin/main 67b6ca3b merged)
+| Check | T-Embed | CardPuter | M5Stack Core |
+| --- | --- | --- | --- |
+| smoke ×3 | 8/8 each | 8/8 each | 8/8 each |
+| shell scripts | 11/11, `-sh` 5/5 | 11/11, `-resident` 4/4 | 11/11, 4/4, `-grep` 3/3 |
+| `wdt-ls-01` | 5/5 | 5/5 | 5/5 |
+| `free-output` (`-arena`) | 2/2 | 2/2, 2/2 | 2/2 |
+| others | `posix-rerun` 41/41 | — | `m5core-01`, `profile-groups-m5` |
+| refusal text, 15 tries | 15/15 | 15/15 | — |
+| 1260 `echo` lines against a logger | none lost; one had a kernel record printed in its middle | none lost, none cut | — |
+- PC: host suites rc 0; pytest 4304 passed and two `test_ci_matrix` cases red because two temporary board-run profiles sat in `profiles/` at that moment; both pass once they are gone.
+- The kernel record inside a line is what a shared console does (Linux prints kernel messages over a program's output too). The end marker was never lost.
+- Open: the Guition.
+
+## After the PR review (orchestrator, 2026-12-23), tree 94574a1a
+CI found two defects the bench had not: a `write()` result ignored in `bin_args.h` (an error under the fortified flags of CI's compiler; reproduced with `-O2 -D_FORTIFY_SOURCE=2`, now clean over every host suite), and `bala` 3492 B short of exec pool on the M5 Core with WiFi up. The budget still used the 68832 B pool from before RAM-04; the boot log of this kernel says 74320 B. With it, `exec_keep_bytes` is 48080 and `uart_shell`, `btn_gpio`, `battery_daemon` and `bala` take 72324 B.
+M5 Core on this tree: smoke 8/8 ×3, `linux-01-shell` 11/11, `m5core-01` 21/21, and `bala probe` (reads only, no motor) loads and runs beside a resident `wifi_daemon`: pool 26780 of 74320 B used before it, no `alloc failed`. The T-Embed and the CardPuter do not link anything that changed here except one branch in `duneos_bin_args_die()`.
+Left out, older than this branch: `exit` with no argument returns 0 instead of the last status in the plain shell.
+
+## Guition (orchestrator, 2026-12-23), tree 2060e93a
+JC4880P443C, `guition-jc4880p443c-default`: smoke 8/8 ×3, `linux-01-shell` 11/11, `free-output` 2/2, `sd-write-01` 21/21, no `previous reset:`, no canary or watchpoint line. This run also covers MAIN-FIX-02, merged the same day with the owner's agreement without a new pass on this board.
+- `sd-write-01` stopped `logd` expecting status 0; `stop` now returns 1 for a service that is not there, as it should: the script takes either.
+- Not run here: `wdt-ls-01` is not made for this board. Its profile carries no `/bin/sh`, so a `for` line answers `sh: command not found`, and `jtag_shell` does not watch for Ctrl-C while a command runs. Both are on main already and have their own follow-ups.
+All four bench boards have run this branch: the delivery condition is met.

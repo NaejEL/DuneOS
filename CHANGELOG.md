@@ -7,10 +7,6 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
-### Changed
-
-- Kernel ABI 18: the device interfaces follow Linux, and the old ones are removed with no alias. GPIO is the Linux v2 uAPI (`GPIO_GET_LINE_IOCTL`, a line request is an fd, edge events with monotonic timestamps) and the `GPIOCHIP_SET_DIR`, `GPIOCHIP_GET_VALUE`, `GPIOCHIP_SET_VALUE`, `GPIOCHIP_SET_PULL`, `GPIOCHIP_SET_IRQ` ioctls and `gpio_req_t` are gone; the battery is `/sys/class/power_supply/battery/` (`/dev/battery0`, `BATTERY_GET_INFO` and `/tmp/battery` are gone, and `battery_pub` with them) and the backlight `/sys/class/backlight/backlight0/` (`/dev/backlight0` and `BACKLIGHT_GET`/`BACKLIGHT_SET` are gone); `/dev/klog` is `/dev/kmsg` (so `kernel.log` carries the kmsg record format) and `/dev/ttyUSB0` is `/dev/ttyGS0`; `DUNEOS_SIOCGDEFROUTE` is `/proc/net/route`. `/proc` gains `meminfo`, `mounts`, `net/route` and `<pid>/status`. New commands `mount`, `umount` and `mkfs.vfat` for the SD card. An app that used a removed interface is rebuilt; one that reads the battery, the backlight or `/proc` declares `FS_READ`.
-
 ### Fixed
 
 - An app that exits with a pthread still running now asks that thread to leave through its own exit path at its next safe point (50 ms grace, then the old forced stop), so ESP-IDF's pthread record is returned instead of lost (about 67 B per thread); `dbt shell script` gains `capture` on `run` and a `loss` step, which `posix-suite.yaml` uses for its 1 KiB bound; `system flash` refuses a stale `--port` before building (ABI unchanged).
@@ -29,6 +25,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Changed
 
+- The LilyGO T-Embed CC1101 gives its system image 2 MiB instead of 1 (`sysbin_size_kb: 2048`). The partition table changes once: flash the kernel, then the system image. The user data partition moves and comes back empty, so copy `/data` to the SD card first (`cp -r /data /sd/data-backup`) and back afterwards.
 - The ESP32-S3 boards (CardPuter, T-Embed) give back 6400 B (6.25 KiB) of heap each, measured on the kernel ELFs, and the M5Stack Core's `_iram_end` falls 5496 B, which grows its executable pool by 5488 B (68832 -> 74320 B on the board; capacity, not heap); the Guition and the QEMU images change too (not measured there). The ring buffer, I2C and GDMA interrupt-side code and the libc lock functions now run from flash (`sdkconfig.defaults`), and two typed `board.yaml` keys, `flash_driver: rom | idf` and `dcache_kb: 16 | 32 | 64`, let a board opt in. The CardPuter declares `dcache_kb: 16`, which gives back another 15924 B of heap (measured, 155104 B free at idle against 132800 B before RAM-04) at an unchanged app load time; no board declares `flash_driver: rom`, which made every app load about 60 % slower on the CardPuter. ABI unchanged.
 - The M5Stack Core starts WiFi from 42496 B of free internal RAM (`wifi_min_free_internal`, its measured first bring-up plus 8 KiB) instead of the 56320 B default.
 - The M5Stack Core's network memory ledger gains an itemised idle, the reclaim levers and a WiFi floor; the klog ring now lives in RTC SLOW memory on the plain ESP32 too, and a probe build can dump one klog line per heap region.
@@ -111,7 +108,7 @@ change ([release process](docs/dev/release.md)).
 
 ## [0.20.0]
 
-Kernel ABI 20.
+Kernel ABI 20. The entries above under Unreleased ship in this version.
 
 ### Changed
 
@@ -124,11 +121,15 @@ Kernel ABI 19.
 
 ### Changed
 
-- The shell and the `/bin` commands follow POSIX sh and BusyBox: `echo -n/-e/-E`; `2>`, `2>>`, `2>&1` (any other descriptor is refused); diagnostics go to fd 2 and a child's stderr is no longer captured by `>`; exit statuses 0/1/2 as BusyBox; every bin refuses unknown flags and extra operands; `test` gains `!`, `-s`, `-r`, `-w`, `-x` and returns 2 on an unknown operator; `exit N`; `PATH`, `HOME`, `export`, `unset`, `env`; a `for` list, a command line or an argv that does not fit is refused instead of cut. New export `duneos_child_wait_err` (**ABI 19**, additive).
+- The device interfaces follow Linux, and the old ones are removed with no alias. GPIO is the Linux v2 uAPI (`GPIO_GET_LINE_IOCTL`, a line request is an fd, edge events with monotonic timestamps) and the `GPIOCHIP_SET_DIR`, `GPIOCHIP_GET_VALUE`, `GPIOCHIP_SET_VALUE`, `GPIOCHIP_SET_PULL`, `GPIOCHIP_SET_IRQ` ioctls and `gpio_req_t` are gone; the battery is `/sys/class/power_supply/battery/` (`/dev/battery0`, `BATTERY_GET_INFO` and `/tmp/battery` are gone, and `battery_pub` with them) and the backlight `/sys/class/backlight/backlight0/` (`/dev/backlight0` and `BACKLIGHT_GET`/`BACKLIGHT_SET` are gone); `/dev/klog` is `/dev/kmsg` (so `kernel.log` carries the kmsg record format) and `/dev/ttyUSB0` is `/dev/ttyGS0`; `DUNEOS_SIOCGDEFROUTE` is `/proc/net/route`. `/proc` gains `meminfo`, `mounts`, `net/route` and `<pid>/status`. New commands `mount`, `umount` and `mkfs.vfat` for the SD card. An app that used a removed interface is rebuilt; one that reads the battery, the backlight or `/proc` declares `FS_READ`.
 
 ## [0.18.0]
 
-Kernel ABI 18. The entries above under Unreleased ship in this version.
+Kernel ABI 18.
+
+### Changed
+
+- The shell and the `/bin` commands follow POSIX sh and BusyBox: `echo -n/-e/-E`; `2>`, `2>>`, `2>&1` (any other descriptor is refused); diagnostics go to fd 2 and a child's stderr is no longer captured by `>`; exit statuses 0/1/2 as BusyBox; every bin refuses unknown flags and extra operands; `test` gains `!`, `-s`, `-r`, `-w`, `-x` and returns 2 on an unknown operator; `exit N`; `PATH`, `HOME`, `export`, `unset`, `env`; a `for` list, a command line or an argv that does not fit is refused instead of cut. New export `duneos_child_wait_err` (ABI 18, additive).
 
 ## [0.17.0]
 

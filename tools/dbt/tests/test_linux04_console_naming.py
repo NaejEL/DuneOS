@@ -23,8 +23,8 @@ ALLOWED_FILES = {
     "tests/host/test_fs_perm.c",
     "docs/user/flashing.md",   # the PC's own /dev/ttyUSB0 (CP2104 bridge)
     "tools/dbt/tests/test_linux04_console_naming.py",
-    "kernel/duneos_kernel/include/duneos/abi.h",   # the v18 history line
-    "docs/dev/abi.md",                             # the v18 history line
+    "kernel/duneos_kernel/include/duneos/abi.h",   # the v19 history line
+    "docs/dev/abi.md",                             # the v19 history line
     "tools/dbt/cli.py", "tools/dbt/tui.py",
 }
 PC_SIDE_TESTS = re.compile(r"tools/dbt/tests/test_(serial_ports|board_reset|flash_reset_per_class|"

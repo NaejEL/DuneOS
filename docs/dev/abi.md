@@ -231,7 +231,13 @@ The history recorded in `abi.h` shows what each bump meant:
   WiFi builds only. `/dev/eth0`, `ETH_GET_MAC`, `ETH_GET_LINK_STATUS` and
   `duneos_eth_get_info` are deprecated and unchanged. Additive: an app that declares
   v16 or lower still loads.
-- **v18** — the device interfaces follow Linux, and the old ones are removed
+- **v18** — adds the exported symbol `duneos_child_wait_err`: `duneos_child_wait` with
+  a second sink for what the child wrote to fd 2, so a shell shows a diagnostic on its
+  console while `>` captures only fd 1 (with no second sink it behaves as
+  `duneos_child_wait`). A foreground child's fd 2 is now relayed to its parent
+  instead of reaching the console passthrough. Additive: an app that declares v17 or
+  lower still loads.
+- **v19** — the device interfaces follow Linux, and the old ones are removed
   with no alias: the GPIO chip ioctls give way to the GPIO v2 uAPI (a line
   request is a file descriptor), `/dev/battery0` and `/dev/backlight0` to the
   attribute files `/sys/class/power_supply/battery/` and
@@ -239,12 +245,6 @@ The history recorded in `abi.h` shows what each bump meant:
   `/dev/ttyUSB0` to `/dev/ttyGS0`, and the default-route ioctl to
   `/proc/net/route`. An app that used one is rebuilt against the new headers; reading
   the battery, backlight or route files needs only `FS_READ`.
-- **v19** — adds the exported symbol `duneos_child_wait_err`: `duneos_child_wait` with
-  a second sink for what the child wrote to fd 2, so a shell shows a diagnostic on its
-  console while `>` captures only fd 1 (with no second sink it behaves as
-  `duneos_child_wait`). A foreground child's fd 2 is now relayed to its parent
-  instead of reaching the console passthrough. Additive: an app that declares v18 or
-  lower still loads.
 - **v20** — adds the exported symbol `duneos_supervisor_signal_pid`, which delivers signal 0,
   `SIGINT`, `SIGTERM` or `SIGKILL` to any running app by pid, so `kill` and `killall`
   reach an app the caller did not start. `/proc/<pid>` names the pid `getpid()` answers.
