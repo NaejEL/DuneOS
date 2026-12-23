@@ -5,6 +5,9 @@ board:
   cpu: esp32s3
   # ESP32-S3-WROOM-1-N16R8: 16MB embedded flash (octal), 8MB OPI PSRAM
   flash_size_mb: 16
+  # source: dbt system size on the unmerged command and network chain, 2026-12-23: t-embed-release leaves 19 of
+  # 256 blocks free, under the 26 of its margin.
+  sysbin_size_kb: 2048
   psram_size_mb: 8
   psram_type: opi
   # Run the kernel from the flash instruction cache, not copied into PSRAM.
