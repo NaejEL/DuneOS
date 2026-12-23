@@ -82,3 +82,15 @@ copies, deleting ~150 lines. Added in `bin_args.h` alongside `getopts`.
 - [[ADR-032]] — streaming output (the sink that does `\n → \r\n`).
 - [[ADR-034]] — pipelines/redirection (fd 2 for diagnostics; operands vs flags).
 - CLAUDE.md "Hard-Won Lessons" — captured-app contract, stack-only buffers.
+
+## Addendum — diagnostics on fd 2, one status convention (2026-12-22)
+
+Sections 3 and 4 now hold on the wire. `duneos_bin_err` and `duneos_bin_badopt` write to fd 2, not
+fd 1, and `duneos_bin_args` prints `<cmd>: too many arguments` and exits 1 when argv exceeds its
+buffer instead of truncating it. Every bin parses its argv and refuses an unknown flag or an
+unexpected operand. Exit statuses follow BusyBox: 0 success, 1 failure or usage error, 2 only for
+`grep` and `test`: `edit` (now `nano`), `sd`, `ifconfig` and `iw`, which once used 2 for a usage
+error, now use 1 (LINUX-02). `fwupdmgr` keeps 2 for usage: it has a table of refusal statuses from 10 up
+that starts below it. A bin that reads its argv needs FS_READ in its manifest (`ps`, `klog`, `services` and
+`evtest` gained it).
+See [ADR 083](083-linux-userland-names-and-formats.md).

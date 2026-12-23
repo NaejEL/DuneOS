@@ -64,7 +64,7 @@ today is measured in [POSIX conformance](posix-conformance.md).
 | `libdune_thread` | `<pthread.h>`, `<semaphore.h>` | `pthread_*` (create/join/exit/self, mutexes), POSIX `sem_*` |
 | `libdune_pthread`, `libdune_key` | `<pthread.h>` | thread, mutex, cond and rwlock attributes, cancellation (refused), thread-specific data |
 | `libdune_time` | `<time.h>`, `<unistd.h>` | `clock_gettime`/`gettimeofday`, `usleep`/`sleep`/`nanosleep` |
-| `libdune_termios` | `<termios.h>` | `tcgetattr`/`tcsetattr`, `cfgetispeed`/`cfgetospeed`/`cfsetispeed`/`cfsetospeed`/`cfsetspeed`, `cfmakeraw`, `tcflush`, `tcdrain`, over the `TCGETS` ioctls of `/dev/uart*` and `/dev/ttyUSB0` |
+| `libdune_termios` | `<termios.h>` | `tcgetattr`/`tcsetattr`, `cfgetispeed`/`cfgetospeed`/`cfsetispeed`/`cfsetospeed`/`cfsetspeed`, `cfmakeraw`, `tcflush`, `tcdrain`, over the `TCGETS` ioctls of `/dev/uart*` and `/dev/ttyGS0` |
 | `libdune_sys` | `<duneos/libdune.h>` | `duneos_exit`, IPC, supervisor, loader, VFS queries, config/data paths |
 
 ### Files and the VFS (`libdune_fs`)
@@ -335,10 +335,23 @@ because the driver wakes the reader mid-frame.
 An address or command is the value Flipper writes in its file: the first 4 bytes, little-endian. Send
 a protocol's repeats with `ir_proto_repeats()`. The `infrared` app is the reference user.
 
-### SPI and serial devices
+### GPIO, SPI and serial devices
 
-SPI and serial ports follow the Linux interfaces, so Linux man pages and ported
+GPIO, SPI and serial ports follow the Linux interfaces, so Linux man pages and ported
 code apply ([ADR 019](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/019-linux-device-interface-semantics.md)).
+
+- **GPIO** (`<duneos/gpio_ioctl.h>`, permission `GPIO`). `/dev/gpiochip<N>` speaks Linux's
+  v2 character-device interface (`<linux/gpio.h>`): `GPIO_GET_CHIPINFO_IOCTL`,
+  `GPIO_V2_GET_LINEINFO_IOCTL`, and `GPIO_V2_GET_LINE_IOCTL`, which returns a line-request fd
+  for up to 16 lines with `INPUT`, `OUTPUT`, `ACTIVE_LOW`, `BIAS_PULL_UP`/`PULL_DOWN`/`DISABLED`
+  and `EDGE_RISING`/`EDGE_FALLING` flags. On that fd `GPIO_V2_LINE_GET_VALUES_IOCTL`,
+  `GPIO_V2_LINE_SET_VALUES_IOCTL` and `GPIO_V2_LINE_SET_CONFIG_IOCTL` work by bit mask, and
+  `read()` returns `struct gpio_v2_line_event` records (timestamps in nanoseconds on the
+  monotonic clock). Closing the fd releases the lines; a line held by another request answers
+  `EBUSY`. The header's `gpio_v2_request()`, `gpio_v2_get()` and `gpio_v2_set()` wrap the
+  request struct, which is 592 bytes and so belongs on the heap, not on a stack. Deviations
+  from Linux (no debounce or open-drain, 16 lines and 8 requests at most, edge events on the
+  native chip only) are listed at the top of the header.
 
 - **SPI** (`<duneos/spidev.h>`, permission `SPI`). Each chip-select a board
   declares on a raw bus is one node, `/dev/spidev<B>.<C>`; the board macros
@@ -356,7 +369,7 @@ code apply ([ADR 019](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/019-li
   a rate such as 256000. The board's `default_baud` is the rate at boot, and a
   rate you set lasts until reboot (a port that is also the console, the T-Embed's `/dev/uart0`, takes the console text with it). `VMIN`/`VTIME` are stored but a `read()`
   still returns within 100 ms, with no bytes when the line is idle.
-  `/dev/ttyUSB0` accepts the same calls and keeps the values, with no effect on
+  `/dev/ttyGS0` accepts the same calls and keeps the values, with no effect on
   the wire.
 
 - **Sub-GHz capture and transmit** (`<duneos/lirc_ioctl.h>`, permission `GPIO`). On a board

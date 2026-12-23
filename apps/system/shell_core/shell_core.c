@@ -73,7 +73,7 @@ static void raw_write(const char *s, int len)
 /* Write a chunk to the terminal, translating \n → \r\n. Allocation-free: it
  * buffers into a small stack window and flushes as that fills, so it doubles as
  * the captured-output stream sink (called repeatedly with arbitrary chunks). */
-static void sh_write(const char *data, int len)
+static void sh_write_eol(const char *data, int len, int eol)
 {
     char buf[128];
     int  o = 0;
@@ -85,7 +85,17 @@ static void sh_write(const char *data, int len)
         buf[o++] = c;
         prev = c;
     }
+    if (eol) {
+        if (o > (int)sizeof(buf) - 2) { raw_write(buf, o); o = 0; }
+        buf[o++] = '\r';
+        buf[o++] = '\n';
+    }
     if (o) raw_write(buf, o);
+}
+
+static void sh_write(const char *data, int len)
+{
+    sh_write_eol(data, len, 0);
 }
 
 static void sh_out(const char *s)
@@ -93,10 +103,11 @@ static void sh_out(const char *s)
     if (s && *s) sh_write(s, (int)strlen(s));
 }
 
+/* One write for the line and its CRLF: a log line taking the console between
+ * two writes used to cut the line from its terminator. */
 static void sh_outln(const char *s)
 {
-    sh_out(s);
-    raw_write("\r\n", 2);
+    sh_write_eol(s ? s : "", s ? (int)strlen(s) : 0, 1);
 }
 
 static void sh_printf(const char *fmt, ...)
@@ -373,6 +384,7 @@ static void shell_run(int fd_r, int fd_w)
 {
     s_fd_r = fd_r;
     s_fd_w = fd_w;
+    shell_env_init();
 #ifdef SHELL_CONSOLE_BLOCKS
     s_console_blocks = 1;
 #endif
@@ -382,7 +394,7 @@ static void shell_run(int fd_r, int fd_w)
     /* Drain stale RX bytes buffered before the shell started.
      * Loop for 20 × CDC_READ_TIMEOUT_MS (≈2 s) so boot-time log fragments
      * that arrive up to ~1.5 s after USB enumeration are silently discarded.
-     * Only safe when the read fd has a timeout (e.g. /dev/ttyUSB0).
+     * Only safe when the read fd has a timeout (e.g. /dev/ttyGS0).
      * Do NOT define SHELL_FLUSH_ON_START when using blocking stdin. */
     { char d[64]; for (int _fi = 0; _fi < 20; _fi++) read(s_fd_r, d, sizeof(d)); }
 #endif

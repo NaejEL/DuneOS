@@ -502,7 +502,7 @@ def test_a_group_that_withholds_a_bin_fails_the_full_profile_rule(tmp_path):
 
 def test_a_group_that_withholds_a_command_fails_the_release_rule_but_not_an_exempt_one(tmp_path):
     from dbt.tests.test_release_profiles import FLASH_EXEMPT
-    commands = {"ls", "edit"}
+    commands = {"ls", "nano"}
     doc = {"name": "t-embed-release", "board": "lilygo-t-embed-cc1101", "apps_flash": []}
 
     def missing(exclude):
@@ -510,7 +510,7 @@ def test_a_group_that_withholds_a_command_fails_the_release_rule_but_not_an_exem
         return commands - apps - FLASH_EXEMPT.get(doc["name"], set())
 
     assert missing([]) == set()
-    assert missing(["edit"]) == set()
+    assert missing(["nano"]) == set()
     assert missing(["ls"]) == {"ls"}
 
 

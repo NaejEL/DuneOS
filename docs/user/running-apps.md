@@ -39,9 +39,9 @@ The shell has a few built-in commands: `cd`, `pwd`, `echo`, `run`, `exit`, `help
 `test` (and `[`), `set`, `true`, `false`, `source` (and `.`), `break`, `continue`, `shift`, `local` and `return`. Everything else
 is an app in `/bin`: `ls` lists files, `cat` reads one, `free` shows memory, `klog`
 reads the kernel log (the last 7.5 KB or so; on the S3 boards it survives a reboot, with a `ring kept from previous boot` line, and starts empty after a power cycle), and about thirty more. The `sd` app in `/bin` ejects, remounts,
-checks or formats the SD card ([The SD card](sd-card.md)). The `i2c` app probes and talks to an I2C bus during board bring-up: `i2c scan [bus]` lists the addresses that answer (0x08 to 0x77), `i2c read <bus> <addr> <reg> [count]` writes the register pointer and prints `count` bytes in hex, and `i2c write <bus> <addr> <reg> <byte>...` writes the register and the bytes. A register is one byte by default; add `-w16` to `read`, `write` or `watch` for a 16-bit register (0 to 0xFFFF) sent as two bytes, high byte first, so `i2c read -w16 0 0x5A 0xd000 4` puts the bytes `D0 00` on the wire. `i2c watch <bus> <addr> [reg] [count] [interval_ms] [seconds]` polls the device every `interval_ms` (default 50) for `seconds` (default 30), reading `count` bytes (default 1) of `reg` or, with no register, only probing for an acknowledge, and prints a line only when something changes: `t=<ms> ACK <bytes>` when it answers or its bytes change, `t=<ms> NACK` when it stops answering, then a summary of polls and acknowledges; Ctrl-C ends it early. Numbers are decimal or `0x` hexadecimal. You start an app and a `/bin`
+checks or formats the SD card ([The SD card](sd-card.md)). `i2cdetect -y <bus>` prints the grid of addresses that answer (0x03 to 0x77). The `i2c` app talks to an I2C bus during board bring-up: `i2c read <bus> <addr> <reg> [count]` writes the register pointer and prints `count` bytes in hex, and `i2c write <bus> <addr> <reg> <byte>...` writes the register and the bytes. A register is one byte by default; add `-w16` to `read`, `write` or `watch` for a 16-bit register (0 to 0xFFFF) sent as two bytes, high byte first, so `i2c read -w16 0 0x5A 0xd000 4` puts the bytes `D0 00` on the wire. `i2c watch <bus> <addr> [reg] [count] [interval_ms] [seconds]` polls the device every `interval_ms` (default 50) for `seconds` (default 30), reading `count` bytes (default 1) of `reg` or, with no register, only probing for an acknowledge, and prints a line only when something changes: `t=<ms> ACK <bytes>` when it answers or its bytes change, `t=<ms> NACK` when it stops answering, then a summary of polls and acknowledges; Ctrl-C ends it early. Numbers are decimal or `0x` hexadecimal. You start an app and a `/bin`
 command the same way; the shell looks in `/bin`, `/sd/bin` and `/sd/apps` for any name
-that is not a built-in. A script (`NAME.sh`) is found the same way ([Shell scripting](shell-scripting.md)). A word with a `/` (`./tool`, `/sd/apps/tool`) runs that app by path. `edit <file>` opens a text file in the
+that is not a built-in. A script (`NAME.sh`) is found the same way ([Shell scripting](shell-scripting.md)). A word with a `/` (`./tool`, `/sd/apps/tool`) runs that app by path. `nano <file>` opens a text file in the
 small text editor ([Editing text](editing-text.md)).
 
 The built-in `run` does the same lookup: `run test_crash` (or `run test_crash.dap`)
@@ -54,7 +54,7 @@ holds its exit code.
 child in its own task, shows what it prints, waits for it and sets `$?` to its exit code (126 when it
 could not start, 127 when it was not found). A service such as `wifi_daemon` never returns, so
 start it in the background. A command that hangs stops with **Ctrl-C** on a serial console (USB, UART,
-telnet; the prompt returns and `$?` is 130), or with `kill <name>` from another shell (`$?` is 143).
+telnet; the prompt returns and `$?` is 130), or with `killall <name>` from another shell (`$?` is 143).
 A program that catches `SIGINT` (or `SIGTERM`) runs its handler first, but a
 stop that is not honoured within a second still ends it. `g_shell` has no Ctrl-C: use `kill` from another shell. Keys typed while a command runs are kept and
 reach the next prompt.
@@ -69,11 +69,11 @@ apps that outlive the shell's attention, while `&` starts a job of the shell (be
 ```text
 $ run -b wifi_daemon
 [bg] wifi_daemon
-$ iw scan
+$ iw dev wlan0 scan
 $ stop wifi_daemon
 ```
 
-`iw join --temp <ssid>` joins an open network through the daemon without saving it: nothing is remembered, and the daemon does not retry it after a failure or a lost link. It refuses a network the last scan shows as secured. `iw join <ssid> <password>` still saves the network.
+`iw dev wlan0 connect <ssid>` joins an open network through the daemon without saving it: nothing is remembered, and the daemon does not retry it after a failure or a lost link. It refuses a network the last scan shows as secured. To save a network, give `wpa_cli` its name and password: `wpa_cli set_network 0 ssid '"home"'`, `wpa_cli set_network 0 psk '"password"'`, then `wpa_cli select_network 0`.
 
 `ifconfig wlan0 down` (or `ap0 down`) takes the interface down by hand and `ifconfig wlan0 up` brings it back; while it is down, scans and joins fail and the daemon does not reconnect. When nothing needs the radio any more, WiFi gives back its memory.
 
@@ -119,13 +119,14 @@ $ echo $?
 
 | Command | What it does |
 | --- | --- |
-| `ps` | lists the apps that are running, one row each |
+| `ps` | lists the apps that are running, one row each (`PID USER TIME COMMAND`) |
 | `services` | lists the boot services, their restart policy and whether each is running or stopped |
-| `kill <name>...` | stops each named running app |
-| `stop <name>` | stops one app, the same as `kill` |
+| `kill <pid>...` | stops each process by its number |
+| `killall <name>...` | stops each running app of that name |
+| `stop <name>` | stops one app by name, the same as `killall` |
 | `start <name>` | starts a stopped service again |
 
-The NAME column of `ps` is exactly the name `kill` and `stop` take.
+The PID column of `ps` is the number `kill` takes, and the COMMAND column the name `killall` and `stop` take.
 
 `kill` is a request: the app leaves at its next wait (its input `select`, a sleep, a message
 receive), normally within one tick (150 ms at most for the stock apps), and is deleted anyway after
@@ -134,11 +135,12 @@ receive), normally within one tick (150 ms at most for the stock apps), and is d
 
 `kill` on a service that restarts itself (`restart: always`) keeps it down: it does
 not come back until you `start` it or reboot. If you killed an app the launcher
-opened, you return to the launcher. `kill` has no signals; an option such as `-9`
-is refused.
+opened, you return to the launcher. `kill` takes the signals `INT`, `TERM` and `KILL`
+(`-s TERM`, `-TERM`, `-15`) and `0` to test that a process exists; another signal is refused with
+`unsupported signal`. All three stop the app the same way, and `kill -l` lists them.
 
 A command you run in the foreground (`ls`, `ping`, ...) is a child in its own task.
-`ps` in another shell lists it, and `kill <name>` from another shell stops it (`$?` is 143).
+`ps` in another shell lists it, and `kill <pid>` from another shell stops it (`$?` is 143).
 
 ### Pipes and redirection into `/tmp`
 
@@ -172,6 +174,12 @@ together go three levels deep ([Shell scripting](shell-scripting.md)).
 same way: `>` removes the partial file (`shell: /tmp/file removed (out of memory)`),
 `>>` cuts the file back to the size it had before. Redirections to the SD card or
 `/data` behave like on a desktop: a partial file stays.
+
+`cmd 2> /tmp/err` sends a command's error output to a file, and `cmd > /tmp/out 2>&1` sends both.
+Without `2>`, the error output of a command reaches the console even when `>` or a pipe takes its
+standard output, so a failing `ls /nonexistent | wc -l` still shows its message. A command's exit
+status is 0 on success, 1 on failure; `grep` returns 1 for no match and 2 for an error
+([Shell scripting](shell-scripting.md#exit-statuses)).
 
 On a board with a screen there is also a graphical shell, `g_shell`, which gives
 you the same prompt on the display with an on-screen keyboard — handy when no USB

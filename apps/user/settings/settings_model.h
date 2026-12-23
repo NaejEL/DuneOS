@@ -44,11 +44,11 @@ typedef enum { SM_FACT_ABSENT = 0, SM_FACT_FALSE, SM_FACT_TRUE } sm_fact_t;
  * missing ambient file on a board that has the part is "service off", not
  * "no hardware". */
 typedef struct {
-    bool battery;       /* /tmp/battery exists            */
+    bool battery;       /* the power_supply attributes exist */
     bool sd_available;  /* duneos_vfs_sd_available()      */
     bool wifi_state;    /* /tmp/state/wifi exists         */
     bool wifi_app;      /* wifi.dap found in a scan dir   */
-    bool backlight_dimmable;  /* /dev/backlight0 opens and reports dimming */
+    bool backlight_dimmable;  /* the backlight attributes exist and max_brightness is above 1 */
     bool sdctl;         /* /dev/sdctl exists              */
     bool led_ring;      /* _board.h declares a ring       */
     sm_fact_t battery_fact;   /* board.info battery:      */

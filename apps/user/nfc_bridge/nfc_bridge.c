@@ -2,7 +2,7 @@
  * nfc_bridge — Proxmark-style PN532 USB-CDC relay (NFC-USB-01).
  *
  * Bridges the board's PN532 (on /dev/i2c-N, reset on /dev/gpiochip0) to a host
- * PC over the USB-CDC node /dev/ttyUSB0, so desktop tooling (libnfc's
+ * PC over the USB-CDC node /dev/ttyGS0, so desktop tooling (libnfc's
  * pn532_uart transport) drives the operator's own reader over the wire. The
  * bridge is transparent: it carries PN532 information frames verbatim in both
  * directions, translating only the two wire differences between HSU and I2C —
@@ -15,7 +15,7 @@
  * (see docs/nfc-usb-relay.md). The honest set is firmware/UID/nfc-list and
  * known-key InDataExchange/APDU relay.
  *
- * MUTUAL EXCLUSION: /dev/ttyUSB0 is the single CDC node usb_shell also opens
+ * MUTUAL EXCLUSION: /dev/ttyGS0 is the single CDC node usb_shell also opens
  * (ADR 009). Two readers on it steal each other's bytes, so the operator must
  * stop usb_shell before running the relay — see docs/nfc-usb-relay.md.
  *
@@ -47,7 +47,7 @@ extern void duneos_exit(int code);
 #define NFC_RESET_PIN (-1)
 #endif
 
-#define CDC_DEV "/dev/ttyUSB0"
+#define CDC_DEV "/dev/ttyGS0"
 
 /* Room for a wake preamble ahead of a full information frame. */
 #define HOST_BUF (64 + PN532_HSU_FRAME_MAX)

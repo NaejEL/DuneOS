@@ -28,7 +28,7 @@
 
 /* Maximum number of concurrently registered device drivers (one pointer each).
  * The registry runs before the manually wired USB nodes, so a table that
- * fills up silently takes /dev/ttyUSB0 and with it the shell on a TinyUSB
+ * fills up silently takes /dev/ttyGS0 and with it the shell on a TinyUSB
  * board: tools/dbt/tests/test_devfs_table_fits.py fails the build while the
  * registration sites could outgrow this. */
 #define DUNEOS_DEV_MAX_DRIVERS 40
@@ -61,6 +61,9 @@ typedef struct {
      * Event-driven drivers (input, gpiochip) implement this and call
      * duneos_dev_select_notify() when their queue gains data. */
     bool    (*readable)(struct duneos_devfd *fd);
+
+    /* lseek(). Returns the new offset or -errno. NULL → -ESPIPE (a stream). */
+    off_t   (*lseek)(struct duneos_devfd *fd, off_t off, int whence);
 } duneos_dev_driver_t;
 
 /* Per open-file-descriptor state managed by vfs_dev.c. */
@@ -77,6 +80,15 @@ typedef struct duneos_devfd {
  * Returns 0 on success, -1 on failure (init() returned -1 or table full).
  */
 int duneos_dev_register(const duneos_dev_driver_t *drv);
+
+/*
+ * Open an fd on `drv` that no /dev name reaches, for a driver that hands one out
+ * from an ioctl (a GPIO line request). `drv` need not be registered. Up to
+ * DUNEOS_DEV_PRIV_SIZE bytes of `priv` become the fd's private state; its close
+ * runs `drv->close` like any other. Returns the fd, or -errno.
+ */
+int duneos_dev_anon_open(const duneos_dev_driver_t *drv, int oflags,
+                         const void *priv, size_t priv_len);
 
 /*
  * Wake any select()/poll() waiting on a read of a device owned by `drv`.

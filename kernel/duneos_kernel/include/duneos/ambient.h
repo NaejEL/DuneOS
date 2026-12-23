@@ -11,9 +11,8 @@
  *
  * Format is a small fixed binary struct, not text: a single write() of a struct
  * this size is effectively atomic on tmpfs, so readers never need locking and a
- * torn read can't happen. This matches the existing battery snapshot, which is
- * grandfathered at /tmp/battery as a battery_info_t (<duneos/battery_ioctl.h>) —
- * the status bar reads it directly.
+ * torn read can't happen. The battery is not ambient state: it is Linux's
+ * power_supply class, /sys/class/power_supply/battery (<duneos/battery_ioctl.h>).
  *
  * Consumers: sdk/ui/ui_statusbar.c (ui_statusbar_top). Producers: the wifi
  * config app (AMBIENT_WIFI_PATH), kb_iomatrix (AMBIENT_KBD_PATH).
@@ -21,7 +20,6 @@
 
 #include <stdint.h>
 
-#define AMBIENT_BATTERY_PATH  "/tmp/battery"      /* battery_info_t (grandfathered) */
 #define AMBIENT_WIFI_PATH     "/tmp/state/wifi"   /* ambient_wifi_t  */
 #define AMBIENT_KBD_PATH      "/tmp/state/kbd"    /* ambient_kbd_t   */
 #define AMBIENT_STACK_PATH    "/tmp/state/stack"  /* ambient_stack_t */

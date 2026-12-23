@@ -13,10 +13,21 @@ void duneos_child_table_init(duneos_child_table_t *t)
     t->next_pid = DUNEOS_PID_BOOT + 1;
 }
 
+/* After the counter wraps, a long-lived process may still hold the number it reaches. */
+static bool pid_in_use(const duneos_child_table_t *t, int pid)
+{
+    for (int i = 0; i < DUNEOS_CHILD_MAX; i++)
+        if (t->e[i].state != DUNEOS_CHILD_FREE && t->e[i].pid == pid) return true;
+    return t->pid_in_use && t->pid_in_use(pid);
+}
+
 int duneos_child_alloc_pid(duneos_child_table_t *t)
 {
-    int pid = t->next_pid;
-    t->next_pid = pid == INT_MAX ? DUNEOS_PID_BOOT + 1 : pid + 1;
+    int pid;
+    do {
+        pid = t->next_pid;
+        t->next_pid = pid == INT_MAX ? DUNEOS_PID_BOOT + 1 : pid + 1;
+    } while (pid_in_use(t, pid));
     return pid;
 }
 
@@ -88,6 +99,12 @@ bool duneos_child_chain_reaches(duneos_child_table_t *t, const void *start, cons
         cur = slot_of_task(c->parent, ctx);
     }
     return false;
+}
+
+int duneos_child_signal_guard(duneos_child_table_t *t, const void *caller, const void *target,
+                              duneos_child_slot_of_task_fn slot_of_task, void *ctx)
+{
+    return duneos_child_chain_reaches(t, caller, target, slot_of_task, ctx) ? -EBUSY : 0;
 }
 
 duneos_child_t *duneos_child_of(duneos_child_table_t *t, const void *parent, int pid)

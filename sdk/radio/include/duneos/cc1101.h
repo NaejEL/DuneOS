@@ -166,7 +166,9 @@ typedef struct {
     uint32_t           xosc_hz;
     uint8_t            status;     /* status byte of the last access */
     int                spi_fd;     /* production transport only, else -1 */
-    int                gpio_fd;
+    int                gpio_fd;    /* /dev/gpiochip0, else -1 */
+    int                gdo0_fd;    /* line request of the data line, else -1 */
+    int                sw_fd;      /* line request of the RF switch lines, else -1 */
     int                sw1_pin, sw2_pin;
     int                gdo0_pin;   /* async-TX data line, <=0 = not wired */
 } cc1101_t;

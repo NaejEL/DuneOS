@@ -62,7 +62,7 @@ The WiFi driver keeps a table of holders: a process is a holder after its first 
 
 While `wlan0` is administratively down `duneos_wifi_init()` refuses with `-ENETDOWN`, as scan, survey and connect do. The in-flight count is anonymous: a task the supervisor deletes inside a radio call never leaves, and the reap cannot tell it from one still inside (a reaped owner's own connect must be waited for), so with another holder present the count stays raised until the next teardown, which then waits the whole 6 s once before it proceeds. It never releases the driver under a live call; the cost is a delay, kept over a per-task count that would free the driver under a task the reap only believes dead.
 
-The daemon reads `ENETDOWN` from a connect as a user disconnect and stops retrying until the interface is up. `iw join --temp <ssid>` joins an open network through the daemon without saving it; the daemon refuses it for a network the last scan lists as secured.
+The daemon reads `ENETDOWN` from a connect as a user disconnect and stops retrying until the interface is up. `iw dev wlan0 connect <ssid>` joins an open network through the daemon without saving it; the daemon refuses it for a network the last scan lists as secured.
 
 
 ## Addendum - WiFi pre-flight thresholds are per board

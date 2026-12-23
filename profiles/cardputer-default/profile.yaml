@@ -7,9 +7,12 @@ apps_flash:
 - free
 - gpio
 - i2c
+- i2cdetect
 - ifconfig
-- input
+- route
+- evtest
 - iw
+- wpa_cli
 - klog
 - ls
 - mkdir
@@ -18,9 +21,13 @@ apps_flash:
 - reboot
 - usbmode
 - sd
+- mount
+- umount
+- mkfs.vfat
 - restart
 - stop
 - kill
+- killall
 - ps
 - start
 - rm

@@ -18,11 +18,9 @@ description: "T-Embed full image — every app of the repo that runs on this boa
 # which stay here. `dbt system deploy` writes their icons and the splash logo
 # under /sd/share/icons and /sd/etc.
 #
-# battery_daemon, not battery_pub: battery_pub republishes the kernel's
-# /dev/battery0, which only exists for an ADC-backed battery. This board's
-# gauge is a BQ27220 on I2C, served in userspace, so battery_pub exits 2 at
-# boot, nothing ever writes /tmp/battery, and the status bar shows no battery
-# at all. Shipping the wrong one here is what hid that for a whole session.
+# battery_daemon: this board's gauge is a BQ27220 on I2C, served in userspace; it
+# writes /sys/class/power_supply/battery, which the status bar reads. An ADC board
+# needs nothing here: the kernel serves the same attributes.
 apps_flash:
 - networking
 - splash
@@ -52,11 +50,15 @@ apps_flash:
 - services
 - stop
 - kill
+- killall
 - start
 - reboot
 - usbmode
 - sd
-- input
+- mount
+- umount
+- mkfs.vfat
+- evtest
 # PSRAM-EXEC-01 board run: the benchmark and the two commands its session needs.
 - execbench
 - klog
@@ -126,8 +128,8 @@ apps_sd:
 - tcp_client
 - sock_smoke
 # The shell commands flash does not carry: the group minus what apps_flash lists.
-- {group: cli-core, exclude: [ls, cat, free, ps, services, stop, kill, start, reboot, sd, input, klog, rm]}
-- edit
+- {group: cli-core, exclude: [ls, cat, free, ps, services, stop, kill, killall, start, reboot, sd, mount, umount, mkfs.vfat, evtest, klog, rm]}
+- nano
 # NET-SVC-01: the Linux network services and commands. hostapd, dnsmasq and web_hello are
 # started by hand (nothing starts an access point or a DHCP server at boot); the files they
 # read are written on the device (docs/dev/reference).

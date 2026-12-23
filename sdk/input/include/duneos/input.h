@@ -14,9 +14,10 @@
  * LIMITATION — this layer is opt-in. These still read /dev/input/event0 and
  * switch on KEY_* codes directly, each for a stated reason (INPUT-03, ADR 042):
  *
- *   bin/input      raw diagnostic, by design: it prints events, not intents.
+ *   bin/evtest     raw diagnostic, by design: it prints events, not intents.
  *                  It already works on a rotary board (it prints the wheel's
- *                  INPUT_EV_REL and the side key's KEY_ESC ends it). No marker.
+ *                  INPUT_EV_REL) and, as Linux's evtest, ends on an interrupt
+ *                  (Ctrl-C), not on a key. No marker.
  *   g_shell        free-text command entry with Tab completion and history,
  *                  keyboard-only by design. Its manifest declares
  *                  requires: {keyboard: true} (REQ-02), so the launcher marks

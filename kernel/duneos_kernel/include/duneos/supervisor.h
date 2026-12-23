@@ -254,6 +254,12 @@ typedef void (*duneos_signal_dispatch_t)(int sig);
  * in returns its EINTR form. Never runs a handler on any task but an app's own. */
 bool duneos_supervisor_signal_point(void);
 
+/* The same, from inside pthread_cond_wait / pthread_cond_timedwait: when the stop
+ * ends the caller (the app, or a thread the reap asked to leave) `mutex`, which
+ * the caller holds by contract, is unlocked first. A signal delivered here
+ * returns with it still held, as POSIX requires. */
+bool duneos_supervisor_signal_point_cond(pthread_mutex_t *mutex);
+
 /* An app tells the kernel which signals its table catches and ignores, and the
  * one function that runs a handler. 0, -EPERM in a captured run or from a task
  * of no app, -EINVAL for a mask naming SIGKILL, SIGSTOP or no signal. */
@@ -339,6 +345,12 @@ const char *duneos_supervisor_child_args_open(const char *path, int flags, char 
 int duneos_child_wait(int pid, int *code, duneos_shell_sink_fn sink, void *ctx,
                       uint32_t timeout_ms);
 
+/* LINUX-01: duneos_child_wait with the child's fd 2 told apart. What it wrote to
+ * fd 2 goes to `err_sink`; with a NULL `err_sink` it goes to `sink` with the rest,
+ * which is what duneos_child_wait does. */
+int duneos_child_wait_err(int pid, int *code, duneos_shell_sink_fn sink, void *ctx,
+                          duneos_shell_sink_fn err_sink, void *err_ctx, uint32_t timeout_ms);
+
 /* Forced stop of the caller's own child: its code is then 130. 0 once queued,
  * -ECHILD when `pid` is not the caller's child, -ESRCH when it already ended. */
 int duneos_child_stop(int pid);
@@ -363,6 +375,7 @@ typedef struct {
     bool                    active;
     duneos_restart_policy_t restart_policy;
     uint32_t                restart_count;
+    int                     pid;        /* the pid getpid() answers in that app; 0 for a stopped service */
 } duneos_slot_info_t;
 
 /* Fill out[] with up to count slot snapshots; returns number of entries filled.
@@ -379,6 +392,15 @@ int duneos_supervisor_list_slots(duneos_slot_info_t *out, int count);
  * -EAGAIN when that slot is still loading and has no task yet.
  */
 int duneos_supervisor_stop_by_name(const char *name);
+
+/*
+ * kill(1): deliver `sig` (0, SIGINT, SIGTERM or SIGKILL) to the running app whose pid
+ * is `pid`, whoever started it. The app ends at its next safe point and its restart
+ * policy applies as for any exit; a foreground child's parent sees 128 + sig. Returns 0,
+ * -EINVAL for another signal, -ESRCH when no running app has that pid, -EBUSY when the
+ * target is the caller or one of its ancestors, -EAGAIN while it is still loading.
+ */
+int duneos_supervisor_signal_pid(int pid, int sig);
 
 /*
  * Relaunch the service `name` stopped since boot, with the path and policy it
@@ -406,6 +428,12 @@ typedef struct {
 
 /* Fill out[] with up to count per-app memory snapshots; returns entries filled. */
 int duneos_supervisor_list_mem(duneos_proc_mem_t *out, int count);
+
+/* /proc's walk, with no table to bound: the smallest pid above `after` that a running app
+ * holds, or -1 when there is none; and the snapshot of the app holding `pid` (0, or -ESRCH).
+ * Each call takes the slot lock for its own duration and keeps nothing between calls. */
+int duneos_supervisor_next_pid(int after);
+int duneos_supervisor_pid_info(int pid, duneos_slot_info_t *info, duneos_proc_mem_t *mem);
 
 /*
  * Navigation-stack handoff (ADR 031). The calling app registers child_path as

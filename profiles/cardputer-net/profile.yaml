@@ -16,13 +16,12 @@ description: "Headless/network — USB-CDC console + telnet shell + coreutils, n
 apps_flash:
 - wifi_daemon
 - networking
-- battery_pub
 - usb_shell
 - telnet_shell
 - logd
 # CLI coreutils (shell PATH)
 - ls
-- logs
+- logread
 - cat
 - cp
 - head
@@ -41,24 +40,28 @@ apps_flash:
 - ps
 - klog
 - ifconfig
+- route
 - ping
 - gpio
 - i2c
+- i2cdetect
 - battery
 - services
 - restart
 - stop
 - kill
+- killall
 - start
 - reboot
 - usbmode
 - sd
+- mount
+- umount
+- mkfs.vfat
 
 # No splash/launcher: this is a console+network image, not the graphical home.
 init_flash:
 - path: /bin/usb_shell.dap
-  restart: always
-- path: /bin/battery_pub.dap
   restart: always
 - path: /bin/wifi_daemon.dap
   restart: always

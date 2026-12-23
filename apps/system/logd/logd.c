@@ -40,7 +40,7 @@ static int  s_interval_s = 30;
 #define SD_DIR_CAP   (4 * 1024 * 1024)
 
 static char s_base[64];
-static int  s_klog_fd = -1;     /* /dev/klog cursor, opened only when on SD */
+static int  s_klog_fd = -1;     /* /dev/kmsg cursor, opened only when on SD */
 
 static int sd_mounted(void)
 {
@@ -143,8 +143,9 @@ static void enforce_dir_cap(void)
     }
 }
 
-/* Persist the kernel log (dmesg) to SD. /dev/klog is a cursor: each read()
- * returns only bytes appended since the last one, so holding the fd open and
+/* Persist the kernel log (dmesg) to SD. /dev/kmsg is a cursor: each read()
+ * returns the next record not yet read ("pri,seq,ts_us,-;text", one per read, the
+ * format `dmesg --kmsg-file` takes), so holding the fd open and
  * draining each tick tails the kernel ring into a real file. Open-append-close
  * per chunk so a concurrent rotation of kernel.log never races us. Only runs on
  * SD — persisting the 16 KiB ring to the small internal flash isn't worth the
@@ -154,7 +155,9 @@ static void drain_klog(void)
     if (s_klog_fd < 0) return;
     char path[80];
     snprintf(path, sizeof(path), "%s/kernel.log", s_base);
-    char buf[512];
+    /* One record per read(); the kernel refuses (and keeps) a record that does not fit.
+     * Worst: 36 B header + 185 B of control bytes escaped x4 + "\n" + " TAG=x\n". */
+    static char buf[784];
     int n;
     while ((n = read(s_klog_fd, buf, sizeof(buf))) > 0) {
         int fd = open(path, O_WRONLY | O_CREAT | O_APPEND, 0644);
@@ -173,7 +176,7 @@ void app_main(void)
 
     load_config();   /* optional overrides win over the backend defaults */
 
-    if (sd) s_klog_fd = open("/dev/klog", O_RDONLY);
+    if (sd) s_klog_fd = open("/dev/kmsg", O_RDONLY | O_NONBLOCK);
 
     for (;;) {
         drain_klog();         /* tail kernel.log first so it's sized for the pass */

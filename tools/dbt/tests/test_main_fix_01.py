@@ -196,8 +196,8 @@ def test_poll_stop_script_kills_inside_a_timed_window_then_the_untimed_wait(tmp_
     shape = [(s["kind"], s.get("command") or s.get("seconds")) for s in steps]
     assert shape == [
         ("wait_prompt", None), ("run", "run -b poll_smoke"), ("sleep", 7),
-        ("run", "kill poll_smoke"), ("klog", None), ("reboot", None),
-        ("run", "run -b poll_smoke"), ("sleep", 18), ("run", "kill poll_smoke"),
+        ("run", "killall poll_smoke"), ("klog", None), ("reboot", None),
+        ("run", "run -b poll_smoke"), ("sleep", 18), ("run", "killall poll_smoke"),
         ("klog", None)]
     klogs = [s for s in steps if s["kind"] == "klog"]
     safe = "'poll_smoke' stopped at a safe point after ([0-9]|[1-9][0-9]|1[0-4][0-9]) ms"
@@ -217,13 +217,15 @@ def test_posix_rerun_script_runs_each_keeper_twice_with_free_between(tmp_path):
     apps = ["threads", "sync", "fdio", "signals", "timeconv", "spawn", "sockets"]
     runs = [s["command"] for s in steps if s["kind"] == "run" and s["command"].startswith("run ")]
     assert runs == [f"run posixts_{a}" for a in apps for _ in range(4 if a == "spawn" else 2)]
-    shape = [s["command"] if s["kind"] == "run" else s["kind"] for s in steps]
+    shape = [s["command"].replace("cat /proc/meminfo", "free") if s["kind"] == "run" else s["kind"] for s in steps]
     for i, cmd in enumerate(shape):
         if cmd.startswith("run posixts_"):
             assert shape[i + 1] == "free"
     spawn = [i for i, c in enumerate(shape) if c == "run posixts_spawn"]
     assert spawn[1] + 1 < spawn[2] and spawn[2] + 1 < spawn[3]
-    assert "spawn_2" in steps[spawn[1] + 1]["capture"]
+    assert steps[spawn[1] + 1]["command"] == "cat /proc/meminfo"
+    cap = steps[spawn[1] + 1]["capture"]["spawn_2"]
+    assert cap.search("MemFreeBytes:   102401 B").group(1) == "102401"
     losses = [(s["src"], s["dst"], s["limit"]) for s in steps if s["kind"] == "loss"]
     assert losses == [("spawn_2", "spawn_3", 63), ("spawn_3", "spawn_4", 63)]
     for name, at in (("spawn_3", spawn[2] + 1), ("spawn_4", spawn[3] + 1)):
@@ -436,7 +438,7 @@ def test_a_capture_needs_one_group_and_a_loss_names_captures(tmp_path):
 
 def test_posix_suite_bounds_the_loss_outside_the_network_and_settles_before_its_last_free(tmp_path):
     steps, text = _script(tmp_path, "tests/board/posix-suite.yaml")
-    shape = [s.get("command", s["kind"]) for s in steps]
+    shape = [s.get("command", s["kind"]).replace("cat /proc/meminfo", "free") for s in steps]
     loss = shape.index("loss")
     assert steps[loss]["limit"] == 1024
     assert shape.index("run posixts_ifaces") > loss

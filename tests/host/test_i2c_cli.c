@@ -28,18 +28,13 @@ static void test_numbers(void)
     CHECK_INT(i2c_cli_parse_num("99999999999", 255, &v), -EINVAL);
 }
 
-static void test_scan(void)
+static void test_scan_is_i2cdetect(void)
 {
     i2c_args_t a;
     char *s0[] = { "i2c", "scan" };
-    CHECK_INT(parse(&a, 2, s0), 0);
-    CHECK_INT(a.cmd, I2C_CMD_SCAN); CHECK_INT(a.bus, 0);
+    CHECK_INT(parse(&a, 2, s0), -EINVAL);
     char *s1[] = { "i2c", "scan", "1" };
-    CHECK_INT(parse(&a, 3, s1), 0); CHECK_INT(a.bus, 1);
-    char *s2[] = { "i2c", "scan", "8" };
-    CHECK_INT(parse(&a, 3, s2), -EINVAL);
-    char *s3[] = { "i2c", "scan", "0", "1" };
-    CHECK_INT(parse(&a, 4, s3), -EINVAL);
+    CHECK_INT(parse(&a, 3, s1), -EINVAL);
     CHECK_INT(I2C_CLI_ADDR_MIN, 0x08);
     CHECK_INT(I2C_CLI_ADDR_MAX, 0x77);
 }
@@ -157,7 +152,7 @@ static void test_watch(void)
 int main(void)
 {
     test_numbers();
-    test_scan();
+    test_scan_is_i2cdetect();
     test_read();
     test_write();
     test_usage();

@@ -79,7 +79,7 @@ def test_the_board_script_is_the_one_the_spec_names():
                    "run ledbench busy", "run ledbench rmt", "run ledbench math"):
         assert needle in commands
     assert commands.count("run ledbench frames 10") == 20
-    assert commands.count("free") == 2
+    assert commands.count("cat /proc/meminfo") == 2
 
 
 def test_the_doc_snippet_is_the_one_the_host_test_compiles():

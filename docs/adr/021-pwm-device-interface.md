@@ -81,6 +81,10 @@ A new capability bit (`PERM_PWM`) gates `/dev/pwmchip0`, resolved by
 Not implemented. This ADR records the **decision shape** so the first PWM driver
 lands Linux-faithful instead of ESP-IDF-flavoured. Scheduling TBD (post-contest).
 
+## Addendum (2026-12-22)
+
+"DuneOS has no sysfs" no longer holds: [ADR 084](084-sysfs-and-proc-attribute-tree.md) adds a minimal `/sys` (power_supply and backlight). PWM is not in it; this ADR's `/dev` node stands.
+
 ## Cross-references
 
 - [[ADR-019]] — Linux-faithful device semantics (PWM is a native deviation:

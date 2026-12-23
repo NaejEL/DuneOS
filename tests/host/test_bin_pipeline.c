@@ -19,10 +19,12 @@
 #include "shell_wait.h"
 #include "tassert.h"
 
+void duneos_exit(int code) { exit(code); }
+
 #define NAMES 12
 
 static const char *k_names[NAMES] = {
-    "battery.dap", "battery_pub.dap", "cat.dap", "cp.dap", "df.dap", "grep.dap",
+    "battery.dap", "basename.dap", "cat.dap", "cp.dap", "df.dap", "grep.dap",
     "ls.dap", "wc.dap", "baz.dap", "sed.dap", "head.dap", "tail.dap",
 };
 

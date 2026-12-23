@@ -12,7 +12,7 @@
  * dlog picks the backend automatically at dlog_open(). Lines are timestamped
  * (monotonic seconds.ms) and tagged with a level. The `logd` daemon enforces
  * per-file rotation and a directory quota out of band, so apps never block on
- * housekeeping. The `logs` tool reads these files (the dlog equivalent of klog).
+ * housekeeping. The `logread` tool reads these files (the dlog equivalent of klog).
  *
  * Pull into an app with, in duneos.yaml:
  *     sources:

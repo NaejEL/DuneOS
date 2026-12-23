@@ -1,0 +1,18 @@
+# LINUX-01: grep's no-match status, on a board whose flash carries `grep`:
+#   python3 tools/dbt.py shell script tests/board/linux-01-shell-grep.yaml --usb <port> --log linux-01-grep.log
+# M5Stack Core (m5stack-core-default: grep comes with the cli-core group). The T-Embed and the Guition
+# default profiles have no `grep` in flash; a copy on the SD card would answer instead of the image's.
+description: grep with no match ends with status 1.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+
+  - kind: run
+    command: grep zzz /init.yaml
+    status: 1
+
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: linux-01-grep-klog.txt

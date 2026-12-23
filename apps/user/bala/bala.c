@@ -74,7 +74,7 @@ void bala_klog_line(void *ctx, const char *line)
     (void)ctx;
     char buf[96];
     int n = snprintf(buf, sizeof(buf), "%s\n", line);
-    int fd = open("/dev/klog", O_WRONLY);
+    int fd = open("/dev/kmsg", O_WRONLY);
     if (fd < 0) return;
     (void)write(fd, buf, (size_t)n);
     close(fd);

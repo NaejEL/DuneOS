@@ -12,24 +12,22 @@ Three kinds of cost, all in internal RAM:
 
 The largest block matters as much as the total: on a board without PSRAM an app's heap pool is one contiguous allocation, and the network leaves the heap fragmented.
 
-## Reading `free`
+## Reading the ledger
 
-After the memory lines, `free` prints a network section: the ledger is created at boot, so it is there from the first `free`, with only the steps that have run so far (the figures here only show the layout):
+The ledger is created at boot, so it exists from the start, with only the steps that have run so far. Each
+step is one bring-up or tear-down: the internal free memory before and after it, the signed change and the
+largest block left. The table keeps the 16 most recent steps; the kernel updates it in place, so it costs
+the same however long the board stays up. It also counts the socket descriptors held now and the most held
+since boot.
 
-```
---- network ---
-  -      driver init   free  91432 ->  76104  (-15328)  largest  31744
-  -      lwip start    free  76104 ->  71920  (-4184)   largest  31744
-  wlan0  attach        free  71920 ->  71608  (-312)    largest  31744
-  wlan0  associated    free  71608 ->  52840  (-18768)  largest  27648
-  ap0    link up       free  52840 ->  39912  (-12928)  largest  16384
-  ap0    addressed     free  39912 ->  39200  (-712)    largest  16384
-sockets open 2 peak 5
-```
-
-Each line is one bring-up or tear-down step, with the internal free memory before and after it, the signed change, and the largest block left. The table keeps the 16 most recent steps; the kernel updates it in place, so it costs the same however long the board stays up. `sockets open` counts the socket descriptors held now, `peak` the most since boot. With no network driver on the board the section is absent and `free` prints what it always did.
-
-The kernel also writes each step to the log at debug level, but the table does not depend on it: a build that silences the log still fills it.
+The ledger is the binary record `/tmp/state/netmem` (`netmem_record_t` in `<duneos/netmem.h>`), and the
+kernel also writes each step to the log at debug level, but the table does not depend on it: a build that
+silences the log still fills it. `free` prints the memory the kernel reports and nothing more: it reads
+`/proc/meminfo` like the procps tool. The ledger is read as text from the same file, `cat /proc/meminfo`,
+after the memory keys: one `NetStep:` line per recorded step, oldest first
+(`NetStep:   wlan0  associated    free 100000 ->  90000 (-10000) largest  40000`, all in bytes, `-` when the
+step has no interface), then `NetSockets: open <n> peak <n>`. A board with no network driver prints neither.
+The boot stack of the main task is `BootStackTotal:` and `BootStackPeak:`, in bytes, after the same keys. `MemFreeBytes:` carries the internal free memory in bytes, where `MemFree:` rounds up to kB; on a board with a network driver the `NetStep:` and `NetSockets:` lines follow it.
 
 ## What the M5Stack Core holds at idle
 
@@ -65,8 +63,7 @@ memory that holds code and cannot hold data: from the end of the kernel's own co
 D/IRAM alias. The HAL reserves that range from the heap at boot (`arch/xtensa_esp32/hal/hal_exec_ram.c`), so
 the allocator never sees it and takes none of it for its own bookkeeping. The pool is that range less a 512 B
 guard, and `CONFIG_DUNEOS_EXEC_POOL_KB` (128 on this chip) caps it. On the M5 Core it is 68832 B. The boot log names both
-parts (`exec pool: iram-only <n> B, dram 0 B`), and `free` prints them on one line
-(`exec pool <used> / <size> used  (iram-only <used> / <size>, dram <used> / <size>)`). The loader writes
+parts (`exec pool: iram-only <n> B, dram 0 B`), and `/proc/meminfo` reports them (`ExecPoolSize`, `ExecPoolUsed`, `ExecPoolIramSize`, `ExecPoolIramUsed`). The loader writes
 code there with aligned 32-bit stores only, so a load needs no copy of the code image in data RAM: the
 transient of a launch no longer grows with the app's code. If the range is smaller than 8 KiB plus
 the guard, the loader falls back to a D/IRAM pool and logs one warning, so such a board still loads apps.
@@ -110,7 +107,7 @@ for the remote's connections, and a station is what a phone or the headless peer
 
 ## What WiFi returns when it stops
 
-WiFi gives its memory back. When the last process that used the radio exits, or an interface is taken down with `ifconfig wlan0 down` / `ifconfig ap0 down` and nothing else needs the radio, the driver stops and de-initialises it and `wlan0` leaves the stack; the next WiFi call brings it back. The two ledger steps `STA_DETACH` and `DRIVER_DEINIT` show in `free`'s network section as `detach` and `driver deinit`.
+WiFi gives its memory back. When the last process that used the radio exits, or an interface is taken down with `ifconfig wlan0 down` / `ifconfig ap0 down` and nothing else needs the radio, the driver stops and de-initialises it and `wlan0` leaves the stack; the next WiFi call brings it back. The two ledger steps `STA_DETACH` and `DRIVER_DEINIT` show in the ledger as `detach` and `driver deinit`.
 
 Not everything comes back. A **permanent** part stays resident for the life of the boot: lwIP's TCP/IP thread and its stack, and the NVS and default event loop that the WiFi start leaves behind. `dbt ram-ledger` prints it in its own table, and the modes table shows what each mode holds, what is returned on teardown (held minus permanent) and the permanent total. The permanent figures live in each board's `ram_budget.yaml` under `permanent:`, with their basis; a figure that is an estimate says so.
 
@@ -166,6 +163,10 @@ The defaults in `sdkconfig.defaults` are frugal: they favour a board without PSR
 | `ESP_WIFI_AMPDU_RX_ENABLED` | off: the block-ack window buffers stay free | on: much better receive throughput, the biggest single buffer cost |
 
 Chips differ. On the plain ESP32 the IRAM is not heap, so moving code between IRAM and flash trades differently than on the ESP32-S3, whose IRAM is the same SRAM as the heap. Figures never carry from one chip to another.
+
+### Sending on a TCP socket with `select()`
+
+With the shipped 2880 B send buffer (two segments), a TCP socket reads writable in `select()` and `poll()` only when its send buffer is empty: lwIP's send low-water mark is one byte below the buffer size, so any unacknowledged byte clears the writable state until the peer has acknowledged everything. A sender that writes one small chunk per wake keeps a single segment in flight and runs at the pace of the peer's delayed acknowledgement, about 8 KiB/s. Write until `send()` answers `EAGAIN` on each wake instead: one wake then fills the whole buffer, and the probe's `source` mode does exactly that. A larger `LWIP_TCP_SND_BUF_DEFAULT` raises the low-water mark with it, at a cost of memory per sending socket.
 
 ### Trying a knob set
 

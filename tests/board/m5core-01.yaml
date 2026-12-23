@@ -3,13 +3,14 @@
 # Each open of the CP2104 port resets the board, so the three boots are the one after the
 # open (or after flashing) and two `reboot`s. On each boot: the four services run, the
 # MPU9250 (0x68) and the IP5306 (0x75) answer on I2C0, the battery reads a quarter step,
-# `free` prints the boot-stack mark (it feeds WORST_PEAK in test_main_task_stack_floor.py),
+# `cat /proc/meminfo` prints the boot-stack mark, BootStackPeak (it feeds WORST_PEAK in
+# test_main_task_stack_floor.py),
 # and klog holds no alert of this boot and no `alloc failed`.
 # It runs no `gpio` command: `gpio get 25` makes the speaker amplifier input an input and
 # releases the hold that keeps the board silent. Capture the serial output from reset to
 # the prompt separately when it must show no `gpio_pullup_en`, `spi_bus_add_device` or
 # `ESP_ERR_NO_MEM` line.
-description: Three boots, each with the services, the two I2C chips, the battery level, free and a clean klog.
+description: Three boots, each with the services, the two I2C chips, the battery level, /proc/meminfo and a clean klog.
 steps:
   - kind: wait_prompt
     timeout: 60
@@ -24,19 +25,21 @@ steps:
       - 'battery_daemon'
       - 'launcher'
   - kind: run
-    command: i2c scan 0
+    command: i2cdetect -y 0
     status: 0
     expect:
-      - '0x68'
-      - '0x75'
+      - '(?m)^60:.* 68( |$)'
+      - '(?m)^70:.* 75( |$)'
   - kind: run
     command: battery
     status: 0
     expect:
       - 'charge: (0|25|50|75|100)%'
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
+    expect:
+      - '^BootStackPeak:\s+\d+ B$'
   - kind: klog
     this_boot: true
     alerts: none
@@ -56,19 +59,21 @@ steps:
       - 'battery_daemon'
       - 'launcher'
   - kind: run
-    command: i2c scan 0
+    command: i2cdetect -y 0
     status: 0
     expect:
-      - '0x68'
-      - '0x75'
+      - '(?m)^60:.* 68( |$)'
+      - '(?m)^70:.* 75( |$)'
   - kind: run
     command: battery
     status: 0
     expect:
       - 'charge: (0|25|50|75|100)%'
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
+    expect:
+      - '^BootStackPeak:\s+\d+ B$'
   - kind: klog
     this_boot: true
     alerts: none
@@ -88,19 +93,21 @@ steps:
       - 'battery_daemon'
       - 'launcher'
   - kind: run
-    command: i2c scan 0
+    command: i2cdetect -y 0
     status: 0
     expect:
-      - '0x68'
-      - '0x75'
+      - '(?m)^60:.* 68( |$)'
+      - '(?m)^70:.* 75( |$)'
   - kind: run
     command: battery
     status: 0
     expect:
       - 'charge: (0|25|50|75|100)%'
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
+    expect:
+      - '^BootStackPeak:\s+\d+ B$'
   - kind: klog
     this_boot: true
     alerts: none

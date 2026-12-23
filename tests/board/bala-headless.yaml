@@ -10,8 +10,8 @@
 # its base on the bench.
 #
 # What a script cannot check, and what stands in for it:
-#   - H6, `free` within 1 KiB of its value before H3: a step's `expect` is a regex over its own
-#     output, so two steps cannot be compared. The two `free` transcripts are the record and the
+#   - H6, `MemFreeBytes` within 1 KiB of its value before H3: a step's `expect` is a regex over its own
+#     output, so two steps cannot be compared. The two `cat /proc/meminfo` transcripts are the record and the
 #     reader compares them against 1 KiB.
 #   - H4, H5 and H7 must show a line of their own, not an older one. A step's `expect` is matched
 #     one output line at a time, so a count of two cannot be asked. The klog ring
@@ -25,9 +25,9 @@ steps:
   - kind: sleep
     seconds: 8
 
-  # H3 baseline. The launcher is still up, so this `free` is the one H6 compares against.
+  # H3 baseline. The launcher is still up, so this `MemFreeBytes` is the one H6 compares against.
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
 
   # bala's code (35 KB) does not fit in the exec pool beside the launcher (largest free
@@ -99,7 +99,7 @@ steps:
   - kind: sleep
     seconds: 5
   - kind: run
-    command: kill bala
+    command: killall bala
     status: 0
   - kind: sleep
     seconds: 3
@@ -117,7 +117,7 @@ steps:
   - kind: sleep
     seconds: 5
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: run
     command: ps

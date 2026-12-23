@@ -12,7 +12,7 @@ apps_flash:
   - usb_shell
   - sh
   - btn_gpio          # KEY_BTN side button via /dev/input/event0
-  - battery_daemon    # BQ27220 fuel gauge → /tmp/battery
+  - battery_daemon    # BQ27220 fuel gauge → /sys/class/power_supply/battery
   # The shell's commands live in flash: the SD card is optional (/sd mounts
   # only when a card is present), and usb_shell must answer without one.
   - cat
@@ -21,14 +21,19 @@ apps_flash:
   - klog
   - gpio
   - i2c
-  - input
+  - i2cdetect
+  - evtest
   - tail
   - reboot
   - usbmode
   - sd
+  - mount
+  - umount
+  - mkfs.vfat
   - restart
   - stop
   - kill
+  - killall
   - ps
   - start
   - services
@@ -50,6 +55,7 @@ apps_sd:
   - uart_echo
   - tcp_client
   - ifconfig
+  - route
   - ping
   - shot
 

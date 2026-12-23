@@ -242,7 +242,7 @@ Image: this branch + main + SHELL-ARGS-01 (#188).
 
 CardPuter, `cardputer-full`:
 - Idle with the launcher: free 90360-90460 B, largest 45056-50176 B (main: 62248 / 31744).
-- `run -b /bin/wifi_daemon.dap` prints "WiFi driver initialised". `iw scan` lists SFR-ef60 at -34 dBm and one other network.
+- `run -b /bin/wifi_daemon.dap` prints "WiFi driver initialised". `iw scan` lists <ssid> at -34 dBm and one other network.
 - WiFi up: free 27028-27136 B, largest 12288 B.
 - Stop/start of the launcher, `ls /bin | grep w` and `kill nosuchapp` work with WiFi up (with #188).
 - LEG-37 stress, 2 runs of about 2 min (`iw scan` loop, `cp` of 60 KB to `/sd`, `cp` to `/data`, `rm`, launcher displayed): 7 rounds, no Backtrace, CORRUPT HEAP, liveness, canary, watchpoint or task-watchdog line, no reset. Low-water 6348 B during the stress.

@@ -273,7 +273,7 @@ long-capable key), so the CardPuter pays nothing.
 An app already running keeps the topology it opened with; the new value reaches an
 app at its next start. Settings re-applies it to its own session, from
 `duneos_input_board_topology()` (the topology before the prefs), so the change is
-felt where it was made. Raw readers (`bin/input`, `g_shell`) do not see the prefs.
+felt where it was made. Raw readers (`bin/evtest`, `g_shell`) do not see the prefs.
 
 ## Hints: name controls, never keys
 
@@ -290,7 +290,7 @@ else makes it so. Two apps deliberately still read `/dev/input/event0` and
 switch on `KEY_*` directly (enumerated once, authoritatively, at the top of
 `sdk/input/include/duneos/input.h`):
 
-- **`bin/input`** — a raw diagnostic by design: it prints events, not intents,
+- **`bin/evtest`** — a raw diagnostic by design: it prints events, not intents,
   and already works on a rotary board. No marker.
 - **`g_shell`** — free-text command entry with Tab completion and history,
   keyboard-only by design.

@@ -34,9 +34,48 @@ static void *spin_until_the_app_ends(void *arg)
     return NULL;
 }
 
+/* Two threads wait on one cond with one mutex, in 2 ms slices, never signalled.
+ * Each slice returns with the mutex held and reaches a safe point; the other
+ * thread is either in its slice or blocked re-locking the mutex. When the app
+ * ends, the thread that sees the stop first leaves at a cond safe point: if it
+ * kept the mutex, the other could never return from its wait and would be
+ * deleted by force. By construction one of them always is that first. */
+static pthread_mutex_t g_cond_m = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t  g_cond_c = PTHREAD_COND_INITIALIZER;
+static int             g_cond_started;
+
+static void *wait_on_cond_forever(void *arg)
+{
+    (void)arg;
+    pthread_mutex_lock(&g_cond_m);
+    __atomic_add_fetch(&g_cond_started, 1, __ATOMIC_SEQ_CST);
+    for (;;) {
+        struct timespec until;
+        clock_gettime(CLOCK_REALTIME, &until);
+        until.tv_nsec += 2 * 1000000L;
+        if (until.tv_nsec >= 1000000000L) {
+            until.tv_sec++;
+            until.tv_nsec -= 1000000000L;
+        }
+        pthread_cond_timedwait(&g_cond_c, &g_cond_m, &until);
+    }
+    return NULL;
+}
+
 static int child_main(const char *mode)
 {
     char out[PATH_CHARS], line[64];
+    if (strcmp(mode, "condmutex") == 0) {
+        pthread_t t[2];
+        for (int i = 0; i < 2; i++)
+            if (pthread_create(&t[i], NULL, wait_on_cond_forever, NULL) != 0) exit(98);
+        for (int w = 0; __atomic_load_n(&g_cond_started, __ATOMIC_SEQ_CST) < 2; w++) {
+            if (w > 1000) exit(97);
+            psx_sleep_ms(5);
+        }
+        psx_sleep_ms(20);
+        exit(0);
+    }
     if (strcmp(mode, "exit3") == 0) exit(3);
     if (strcmp(mode, "_exit4") == 0) _exit(4);
     if (strcmp(mode, "_Exit5") == 0) _Exit(5);
@@ -303,6 +342,21 @@ PSX_CASE_BOARD(spawn_exit_with_live_thread, "pthread_create,posix_spawnp,waitpid
     return PSX_PASS;
 }
 
+/* Two threads of the child wait on one cond and mutex when the child ends. Both
+ * must leave at a safe point: the child's klog says "they left at a safe point",
+ * never "stopped by force" (read by the board run). */
+PSX_CASE_BOARD(spawn_exit_with_cond_waiters, "pthread_cond_timedwait,pthread_mutex_lock,posix_spawnp,waitpid,exit",
+               "spawns a DuneOS app image; a host has none")
+{
+    pid_t pid = 0;
+    int st = -1;
+    for (int round = 0; round < 3; round++) {
+        PSX_REQUIRE(spawn_mode("condmutex", &pid, NULL, NULL) == 0);
+        PSX_CHECK(waitpid(pid, &st, 0) == pid && WIFEXITED(st) && WEXITSTATUS(st) == 0);
+    }
+    return PSX_PASS;
+}
+
 PSX_CASE_BOARD(spawn_wait_options, "waitpid,wait,posix_spawnp",
                "spawns a DuneOS app image; a host has none")
 {
@@ -325,7 +379,8 @@ static const psx_case_t *const s_cases[] = {
     &psx_d_spawn_exit_status, &psx_d_spawn_by_path, &psx_d_spawn_file_actions,
     &psx_d_spawn_attr_basic,  &psx_d_spawn_attr_sched, &psx_d_spawn_attr_signals,
     &psx_d_spawn_end_modes,   &psx_d_spawn_abort_status, &psx_d_spawn_kill_child,
-    &psx_d_spawn_exit_with_live_thread, &psx_d_spawn_wait_options,
+    &psx_d_spawn_exit_with_live_thread, &psx_d_spawn_exit_with_cond_waiters,
+    &psx_d_spawn_wait_options,
 };
 
 PSX_MAIN_CHILD("posixts_spawn", s_cases, child_main)

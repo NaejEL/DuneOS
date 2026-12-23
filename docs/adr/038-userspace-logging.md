@@ -70,8 +70,8 @@ a `readdir` iterator is live). Overridable via `/etc/logd/config.yaml`
 default. Runs as an init service, `restart: always`.
 
 **Kernel-log persistence.** When (and only when) an SD card is mounted, `logd`
-also tails `/dev/klog` into `/sd/log/kernel.log`. `/dev/klog` is a cursor — each
-`read()` returns only what was appended since the last — so holding the fd open
+also tails `/dev/kmsg` into `/sd/log/kernel.log` (it was `/dev/klog` before ADR 084). `/dev/kmsg` is a cursor — each
+`read()` returns the next record — so holding the fd open
 and draining each tick mirrors the kernel's dmesg ring (7680 B since RAM-03) into a real file
 that survives reboot and grows well past the ring. It is just another managed
 `*.log` (rotated, quota-bounded, readable via `logs kernel`). Persisting to the

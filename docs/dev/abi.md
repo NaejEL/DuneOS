@@ -106,8 +106,8 @@ the loader's scan for defined symbols skips those.
 The current version is defined at the top of `abi.h`:
 
 ```c
-#define DUNEOS_ABI_VERSION      18
-#define DUNEOS_VERSION_STRING   "0.18.0"
+#define DUNEOS_ABI_VERSION      21
+#define DUNEOS_VERSION_STRING   "0.21.0"
 ```
 
 The release version follows the ABI: the **minor** number of
@@ -187,7 +187,7 @@ The history recorded in `abi.h` shows what each bump meant:
   `psram_largest` at its end: the external heap on a board with PSRAM, all zero
   on one without. The struct is larger, so an app built against v10 that calls
   `duneos_meminfo` would let the kernel write past its buffer and must be
-  rebuilt. `free` prints a `PSRAM` row from them.
+  rebuilt. `/proc/meminfo` reports them (`ExtTotal`, `ExtFree`).
 - **v12** — adds the exported symbols `duneos_wifi_ap_start`,
   `duneos_wifi_ap_stop`, `duneos_wifi_ap_status` and `duneos_wifi_ap_clients`
   (permission `NET`, WiFi builds only): an app starts the board's own WiFi
@@ -220,8 +220,8 @@ The history recorded in `abi.h` shows what each bump meant:
   that declares v14 or lower still loads.
 - **v16** — adds the exported symbol `duneos_meminfo_exec_split`, which fills a
   `duneos_exec_split_t` (`iram_size`, `iram_used`): the part of the exec pool that
-  sits in the plain ESP32's IRAM-only memory, zero on every other chip. `free`
-  prints the two parts of the pool separately from it. `duneos_meminfo_t` keeps
+  sits in the plain ESP32's IRAM-only memory, zero on every other chip. `/proc/meminfo`
+  reports the two parts of the pool separately from it. `duneos_meminfo_t` keeps
   its layout. Additive: an app that declares v15 or lower still loads.
 - **v17** — the interface ioctl `SIOCETHTOOL` (`0x8946`) with `ETHTOOL_GLINK` answers
   on any registered interface from its carrier, and `struct ifreq` gains `ifr_data`
@@ -231,12 +231,30 @@ The history recorded in `abi.h` shows what each bump meant:
   WiFi builds only. `/dev/eth0`, `ETH_GET_MAC`, `ETH_GET_LINK_STATUS` and
   `duneos_eth_get_info` are deprecated and unchanged. Additive: an app that declares
   v16 or lower still loads.
-- **v18** — `duneos_wifi_ap_start()` takes a security request in three bit fields of its
+- **v18** — the device interfaces follow Linux, and the old ones are removed
+  with no alias: the GPIO chip ioctls give way to the GPIO v2 uAPI (a line
+  request is a file descriptor), `/dev/battery0` and `/dev/backlight0` to the
+  attribute files `/sys/class/power_supply/battery/` and
+  `/sys/class/backlight/backlight0/`, `/dev/klog` to `/dev/kmsg`,
+  `/dev/ttyUSB0` to `/dev/ttyGS0`, and the default-route ioctl to
+  `/proc/net/route`. An app that used one is rebuilt against the new headers; reading
+  the battery, backlight or route files needs only `FS_READ`.
+- **v19** — adds the exported symbol `duneos_child_wait_err`: `duneos_child_wait` with
+  a second sink for what the child wrote to fd 2, so a shell shows a diagnostic on its
+  console while `>` captures only fd 1 (with no second sink it behaves as
+  `duneos_child_wait`). A foreground child's fd 2 is now relayed to its parent
+  instead of reaching the console passthrough. Additive: an app that declares v18 or
+  lower still loads.
+- **v20** — `duneos_slot_info_t` gains `pid` at its end (an app that lists slots is
+  rebuilt), and the exported symbol `duneos_supervisor_signal_pid` delivers signal 0,
+  `SIGINT`, `SIGTERM` or `SIGKILL` to any running app by pid, so `kill` and `killall`
+  reach an app the caller did not start. `/proc/<pid>` names the pid `getpid()` answers.
+- **v21** — `duneos_wifi_ap_start()` takes a security request in three bit fields of its
   `flags` argument: key management (WPA, WPA2, WPA/WPA2 mixed, WPA3-SAE, WPA2/SAE
   transition), pairwise cipher (TKIP, CCMP, TKIP+CCMP, GCMP, GCMP-256) and protected
   management frames. `duneos_wifi_ap_status_t` reports the key management and cipher in two
   of its former reserved bytes, so its size is unchanged. Flags of 0 behave as before and no
-  symbol is added. Additive: an app that declares v17 or lower still loads. See
+  symbol is added. Additive: an app that declares v20 or lower still loads. See
   [Serving the network from an app](serving-the-network.md).
 
 ## ioctls on existing nodes

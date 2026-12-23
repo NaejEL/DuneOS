@@ -7,7 +7,7 @@
  * pointer, and getaddrinfo with gai_strerror. With a WiFi association one more
  * line resolves a public name. The last line is `test_posix_sock: <N> checks,
  * <M> failed`. Blocking calls are stop safe points: `run -b sock_smoke` then
- * `kill sock_smoke` checks that on the board.
+ * `killall sock_smoke` checks that on the board.
  */
 
 #include <errno.h>

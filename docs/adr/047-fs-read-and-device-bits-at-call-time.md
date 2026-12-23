@@ -35,6 +35,7 @@ with the calling task's permissions.
    |---|---|
    | `gpiochip<digits>` | GPIO |
    | `ledstrip<digits>` (LED-01: an addressable strip; GPIO already lets an app drive the pin raw) | GPIO |
+   | `gpio-line` (a GPIO v2 line request: its fd is made by `GPIO_V2_GET_LINE_IOCTL` on `gpiochip<digits>`, never by a path, so the row only keeps the name closed) | GPIO |
    | `lirc<digits>` (IR-01; `lirc1` is the sub-GHz capture and, opened for writing, transmit, SUBGHZ-03/04, [ADR 071](071-subghz-raw-capture.md)) | GPIO |
    | `i2c-<digits>` | I2C |
    | `spidev<digits>.<digits>` (24.12; was `spi-<digits>`) | SPI |
@@ -50,7 +51,7 @@ with the calling task's permissions.
    | `dsp` (AUDIO-01, [ADR 049](049-audio-pcm-device-interface.md)) | AUDIO |
    | `companion<digits>` ([ADR 076](076-companion-firmware.md)) | FIRMWARE to open |
    | `sdctl` (SETTINGS-05, [ADR 055](055-sd-card-administration.md)) | FS_READ to open; FS_WRITE for eject, remount and format, asked by the driver at call time |
-   | `null`, `zero`, `klog`, `shellpipe`, `logic0` (Q4) | exempt; `klog` is also writable (below) |
+   | `null`, `zero`, `kmsg`, `shellpipe`, `logic0` (Q4) | exempt; `kmsg` (was `klog`) is also writable (below) |
    | any other name (PERM-03) | refused to every app, all bits included |
 
    Empty and `.` components are skipped before the match, and only the first
@@ -59,7 +60,7 @@ with the calling task's permissions.
    than whatever the VFS makes of the spelling. `unlink`, `rename`, `mkdir`
    and `rmdir` on a device path still need FS_WRITE (ADR 046).
 
-   `klog` takes writes from any app with no bit, with Linux `/dev/kmsg`
+   `kmsg` (was `klog`) takes writes from any app with no bit, with Linux `/dev/kmsg`
    semantics: one `write()` is one record, an optional leading `<0>`..`<7>`
    sets the level, the record is prefixed with the writing task's name,
    truncated to 160 characters and limited to 20 records per second per task
@@ -147,22 +148,22 @@ with the calling task's permissions.
     `DUNEOS_CHARGER_I2C_DEV`).
   - `/dev/uart0` (UART): `uart_shell`, `uart_echo`, `qemu_smoke`,
     `qemu_calloc`. `/dev/uart1` (UART): `radar` (`libld2450.c`).
-    `/dev/ttyUSB0` (UART): `usb_shell`. `/dev/usbserjtag` (UART):
+    `/dev/ttyUSB0` (UART, now `/dev/ttyGS0`): `usb_shell`. `/dev/usbserjtag` (UART):
     `jtag_shell`.
   - `/dev/fb0` (FB): `gfx.c:42`, every display app. On a board without the
     framebuffer the probe still fails at the VFS (`ENOENT`) and `gfx.c`
     falls back to libdisp whatever the errno.
-  - `/dev/backlight0` (FB, SETTINGS-04): `splash` and `settings`, through
+  - `/sys/class/backlight/backlight0` (FB + FS_WRITE to write; was `/dev/backlight0`, ADR 084): `splash` and `settings`, through
     `sdk/display/backlight.c`.
   - `/dev/input/event0` (INPUT): `bin/input`, `btn_gpio`, `kb_iomatrix`,
     `drview`, `files`, `g_shell`, `i2cscope`, `launcher`, `radar`, and
     through `libinput_fd.c`/`libgame.c` `settings`, `subghz_scan`,
     `test_requires_psram`, `waves`, `wifi`, `snake`, `tetris`.
-  - `/dev/battery0` (BATTERY): `battery_pub`, `bin/battery`.
+  - `/sys/class/power_supply/battery` (FS_READ; was `/dev/battery0`, ADR 084): `bin/battery`.
   - `/dev/eth0` (NET): `bin/ifconfig`.
   - `/dev/dsp` (AUDIO, added by AUDIO-01): `tone`.
   - `/dev/sdctl` (FS_READ, added by SETTINGS-05): `settings`.
-  - exempt: `/dev/klog` (`bin/klog`, `logd`, `qemu_smoke`, `qemu_calloc`),
+  - exempt: `/dev/kmsg` (was `/dev/klog`; `bin/klog`, `logd`, `qemu_smoke`, `qemu_calloc`),
     `/dev/null` (`shell_fd_guard.c`, in every shell and `g_shell`),
     `/dev/logic0` (`i2cscope`).
   - No source under `apps/`, `sdk/` or `libdune/` opens `/dev/console`,
@@ -198,3 +199,7 @@ is gone and is refused like any unmapped name. Where the audit above says
 same apps open them under the same SPI bit, and no manifest changed. `tcgetattr`
 and the other termios calls go through `ioctl()` on the UART nodes, so they need
 the UART bit the open already requires.
+
+## Addendum — attribute files and the renamed nodes (LINUX-04)
+
+[ADR 084](084-sysfs-and-proc-attribute-tree.md) retires `/dev/battery0` and `/dev/backlight0`, which the table above maps to BATTERY and FB, and renames `klog` to `kmsg` and `ttyUSB0` to `ttyGS0`; the old names are refused like any unmapped one. `/sys` and `/proc` follow Linux's world-readable attributes (owner decision 2026-12-22): reading any attribute, any `/proc` file or a directory of either needs FS_READ only; writing an attribute needs the node's device bit with FS_WRITE (`/sys/class/power_supply/**` BATTERY, `/sys/class/backlight/**` FB); nothing in `/proc` is writable; any other path under `/sys` or `/proc` is refused (fail-closed). `kmsg` stays exempt and writable by any app.

@@ -14,7 +14,6 @@
 #include <time.h>
 
 #include "duneos/ambient.h"
-#include "duneos/battery_ioctl.h"
 #include "tassert.h"
 
 #define open           t_open
@@ -30,6 +29,8 @@ static int  t_close(int fd);
 static int  t_clock_gettime(clockid_t id, struct timespec *ts);
 __attribute__((noipa)) static int t_ioctl(int fd, unsigned long req, ...) { (void)fd; (void)req; return -1; }
 static long t_write(int fd, const void *buf, unsigned long n) { (void)fd; (void)buf; return (long)n; }
+
+#include "duneos/battery_ioctl.h"
 
 #include "../../sdk/display/gfx.c"
 #include "../../sdk/display/gfx_alpha.c"
@@ -60,12 +61,15 @@ void disp_write_area(disp_ctx_t *c, uint16_t x, uint16_t y, uint16_t w, uint16_t
 int duneos_pref_get(const char *key, char *out, size_t outsz) { (void)key; (void)out; (void)outsz; return -ENOENT; }
 int duneos_pref_set(const char *key, const char *value) { (void)key; (void)value; return 0; }
 
-enum { FD_BASE = 100, BLOBS = 3 };
+enum { FD_BASE = 100, BLOBS = 6, B_CAPACITY = 3, B_VOLTAGE = 4, B_PRESENT = 5 };
 
 static struct { const char *path; unsigned char data[64]; size_t len; bool present; } s_blob[BLOBS] = {
-    { AMBIENT_BATTERY_PATH, { 0 }, sizeof(battery_info_t), false },
+    { BATTERY_SYS_DIR "status", { 0 }, 0, false },
     { AMBIENT_WIFI_PATH,    { 0 }, sizeof(ambient_wifi_t), false },
     { AMBIENT_KBD_PATH,     { 0 }, sizeof(ambient_kbd_t),  false },
+    { BATTERY_SYS_DIR "capacity", { 0 }, 0, false },
+    { BATTERY_SYS_DIR "voltage_now", { 0 }, 0, false },
+    { BATTERY_SYS_DIR "present", { 0 }, 0, false },
 };
 static time_t s_now;
 
@@ -98,9 +102,14 @@ static int t_clock_gettime(clockid_t id, struct timespec *ts)
 
 static void set_battery(int pct, int status)
 {
-    battery_info_t b = { .voltage_mv = 3900, .percent = (uint8_t)pct, .status = (uint8_t)status };
-    memcpy(s_blob[0].data, &b, sizeof b);
-    s_blob[0].present = true;
+    static const char *const names[] = { "Discharging\n", "Charging\n", "Full\n" };
+    s_blob[0].len = strlen(names[status]);
+    memcpy(s_blob[0].data, names[status], s_blob[0].len);
+    s_blob[B_CAPACITY].len = (size_t)snprintf((char *)s_blob[B_CAPACITY].data, 64, "%d\n", pct);
+    s_blob[B_VOLTAGE].len  = (size_t)snprintf((char *)s_blob[B_VOLTAGE].data, 64, "3900000\n");
+    s_blob[B_PRESENT].len = (size_t)snprintf((char *)s_blob[B_PRESENT].data, 64, "1\n");
+    for (int i = 0; i < BLOBS; i++)
+        if (i == 0 || i >= B_CAPACITY) s_blob[i].present = true;
 }
 
 static void set_wifi(int state, int rssi)

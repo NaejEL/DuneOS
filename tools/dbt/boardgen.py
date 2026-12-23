@@ -168,7 +168,7 @@ def _i2c_block(board: dict, lines: list[str]) -> None:
     lines.append("")
 
 
-# Battery chip types that the kernel serves directly via /dev/battery0
+# Battery chip types that the kernel serves directly as /sys/class/power_supply/battery
 # (no userspace lib exists for them). Mirrored in capabilities.py
 # CAPABILITY_MAP["battery"]["kernel_served"]. Keep both in sync.
 KERNEL_SERVED_BATTERY = {"adc_simple"}
@@ -179,7 +179,7 @@ def _battery_block(board: dict, lines: list[str]) -> None:
 
     Emitted for any I2C/SPI gauge chip declared in board.yaml `battery:`
     (bq27220, max17043, ip5306, …). ADC-backed batteries (CardPuter
-    `adc_simple`) stay kernel-served via /dev/battery0 and need no
+    `adc_simple`) stay kernel-served through /sys/class/power_supply and need no
     userspace defines.
 
     Adding a new gauge chip = ship sdk/sensor/lib<chip>.c that exports

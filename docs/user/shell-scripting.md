@@ -137,6 +137,62 @@ and counts as one of the three nesting levels. In a pipeline it can only be the 
 `wait [%N|PID]` waits for them. [Running apps](running-apps.md#jobs-jobs-wait) describes jobs in full.
 `tests/board/script04.sh` checks all of it on a board.
 
+## echo
+
+`echo [-neE] [WORD...]` follows the `ash` rules. `-n` drops the final newline, `-e` turns
+backslash escapes on (`\\ \a \b \c \f \n \r \t \v \0NNN`; `\c` stops the output), `-E` turns them
+off again (the default). Anything that is not made only of `n`, `e` and `E` after the dash, such as
+`-x`, is printed as a word.
+
+## Redirections
+
+| You write | It does |
+| --- | --- |
+| `cmd > f`, `cmd >> f`, `cmd < f` | standard output to a file, appended, or standard input from a file |
+| `cmd 2> f`, `cmd 2>> f` | the error output of the command to a file |
+| `cmd > f 2>&1` | both outputs to the file |
+| `cmd 2>&1 > f` | errors stay where standard output was, output goes to the file |
+| `cmd 1> f`, `1>> f`, `0< f` | the same as `>`, `>>`, `<` |
+
+Any other file descriptor number (`3>`, `4<`, `2>&3`) is refused with
+`shell: unsupported redirection '3>'`, status 2, and nothing runs. Error messages of the `/bin`
+commands go to the error output, so `ls /nonexistent > /tmp/o` still prints the error on the console
+and leaves `/tmp/o` empty. The messages of a built-in (`cd:`, `test:`) stay on the console, and a
+background job cannot take `2>`.
+
+## Environment
+
+`PATH` lists the directories searched for a command, separated by `:`. It defaults to
+`/bin:/sd/bin`. `HOME` defaults to `/`, and `cd` with no argument goes there.
+`export NAME=value` (or `export NAME` for a variable already set) hands the variable to the apps the
+shell starts, `unset NAME` removes it, and `env` lists what apps will inherit.
+
+```text
+$ export X=7
+$ sh -c 'echo $X'
+7
+```
+
+## Exit statuses
+
+| Status | Meaning |
+| --- | --- |
+| 0 | success (`grep`: a line matched; `ping`: a reply came) |
+| 1 | the command ran and failed: an operand could not be read, `grep` matched nothing, `ping` had no reply, a usage error of a command other than `grep` and `test` |
+| 2 | `grep` and `test`: usage error or unreadable file; the shell: a refused redirection, too many words |
+| 127 | command not found |
+| 143 | the command was stopped by `kill` |
+
+`test` and `[` return 2 on an unknown operator or a missing `]`. They also understand `!`, `-s`
+(not empty), `-r`, `-w` and `-x` (`-r` is true for any file that exists, since every file is readable; `-w` and `-x` need the write
+or execute mode bit, which the file systems here report themselves, so the answer is not a check
+of who is asking).
+`exit N` ends the shell or script with status N.
+
+Nothing is cut silently: a command line of more words than the shell holds, a `for` list that does not
+fit, a glob with too many matches, or an app given more arguments than it can take, stops with
+`shell: too many words (max N)` (status 2) or `<command>: too many arguments` (status 1).
+
 ## What is different from a desktop shell
 
 - On a board with PSRAM (the T-Embed) the shell is a line runner: a line you type that needs the

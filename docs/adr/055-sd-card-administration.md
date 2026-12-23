@@ -80,3 +80,20 @@ entry for the volume can stay until reboot, as for a remount.
 ## Addendum — SDMMC boards (PORT-P4-02)
 
 The SD host is SPI or SDMMC per board (`sd_card.interface` in `board.yaml`). Both go through `sd_transaction_guarded`. On an SDMMC board the first bring-up powers the card through the on-chip LDO channel, initialises the controller and its slot. Eject, remount and format never release the LDO, the SDMMC counterpart of "never `spi_bus_free`": the card's VDD is the LDO channel itself, so releasing or lowering it would cut the card. The slot itself is rebuilt (`sdmmc_host_deinit_slot`, then the init again) each time a card is brought up after the first: board run R4 showed a slot that had run a card fails the next `sdmmc_card_init` at `send_scr` whatever width and clock are put back, and setting the clock on a slot before its first transaction asserts in the driver. No UHS-I and no 1.8 V: `ldo_mv` is 3300 only.
+
+## Addendum — Linux command shape (LINUX-04)
+
+ADR 083 says a command takes the Linux name and flags. `/dev/sdctl` stays: no block-device node is
+exposed to apps, and Linux's eject, remount and format are spread over the block layer, so the node is a
+named deviation in ADR 019's table. Three bins give its requests Linux's command shape:
+
+- `umount /sd` issues `SDCTL_EJECT`, `mount /sd` issues `SDCTL_REMOUNT`, `mkfs.vfat [-n LABEL]
+  /dev/mmcblk0p1` issues `SDCTL_FORMAT` with the label. `mount` with no operand lists `/proc/mounts` as
+  `<fs> on <dir> type <type> (<options>)`.
+- Deviations, named: `/sd` is the only mount point and `/dev/mmcblk0p1` the only device accepted (that
+  name stands for the card; nothing is opened under it); every refusal exits 1; `mkfs.vfat` asks for no
+  confirmation (as on Linux, no `--yes`) and needs the card unmounted first, which `sd format` did not.
+- `sd eject`, `sd remount` and `sd format` stay for one release and print a hint naming the Linux
+  command. The messages are the `sd` bin's (`sd_cli_message`): the new bins compile `sd_cli.c` in.
+- Pure unit `apps/system/bin/mount/sdfs_cli.c`, tested in `tests/host/test_sd_cli.c`. The bins ship in
+  every profile that ships `sd`, the recovery ones excepted.

@@ -23,7 +23,7 @@ from dbt import symcheck  # noqa: E402
 # The names of ifconfig.c / ifconfig_fmt.c that reach the kernel; the libc string
 # and format functions it calls are in the table on every board too.
 KERNEL_IMPORTS = ("socket", "close", "ioctl", "open", "write", "getifaddrs",
-                  "freeifaddrs", "duneos_wifi_get_info", "duneos_eth_get_info")
+                  "freeifaddrs", "duneos_eth_get_info")
 LIBC_IMPORTS = ("memset", "memcpy", "strlen", "strncpy", "strncmp", "strcmp",
                 "snprintf", "vsnprintf")
 # Imported by the built app through libdune and the app libc, not called in its own source.

@@ -124,3 +124,20 @@ USB host, `usb.msc`, an MTP session, open files, no card, permission), `2` bad u
 
 `sd remount` on a card that cannot be read answers that it is present but unreadable and points to
 `sd format --yes`. `sd format` also works on a card that is not mounted, and on an ejected one.
+
+### The Linux commands
+
+The same three actions exist under the names Linux uses, and `sd eject`, `sd remount` and
+`sd format` print a hint naming them; those three verbs go away in a later release.
+
+| Command | What it does |
+| --- | --- |
+| `mount` | List the mounts, one line each: `vfat on /sd type vfat (rw)` |
+| `mount /sd` | Mount the card again (`sd remount`) |
+| `umount /sd` | Unmount the card so it can be pulled out (`sd eject`) |
+| `mkfs.vfat [-n LABEL] /dev/mmcblk0p1` | Erase and format the card as FAT (`sd format --yes`) |
+
+They differ from Linux in three ways. `/sd` is the only mount point `mount` and `umount` act on,
+and `/dev/mmcblk0p1` is the only device `mkfs.vfat` accepts (there is no block device to open: it
+names the card). `mkfs.vfat` asks for no confirmation, as on Linux, so unmount the card first with
+`umount /sd`. A refusal exits `1`, whatever the reason.

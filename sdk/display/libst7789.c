@@ -35,9 +35,8 @@ extern int usleep(unsigned int useconds);
 
 struct disp_ctx_s {
     int      spi_fd;
-    int      gpio_fd;
+    int      gpio_fd;                 /* the DC/RST/BL line request */
     /* device-specific state copied from <duneos/board.h> at open time */
-    int      dc, rst, bl;
     uint16_t width, height;
     uint8_t  swap_xy;
     uint16_t col_offset, row_offset;
@@ -57,17 +56,19 @@ static int open_spi_dev(void)
     return fd;
 }
 
-static void gpio_set_out(int fd, int line, int val)
-{
-    gpio_req_t req = { .line = (uint8_t)line, .dir = 1 /* OUTPUT */, .val = (uint8_t)val };
-    ioctl(fd, GPIOCHIP_SET_DIR,   &req);
-    ioctl(fd, GPIOCHIP_SET_VALUE, &req);
-}
+/* Bits of the DC/RST/BL line request: DC is bit 0, then RST and BL when the board has them
+ * (-1 when absent). */
+enum {
+    RST_BIT = DUNEOS_DISPLAY_RST_PIN >= 0 ? 1 : -1,
+    BL_BIT  = DUNEOS_DISPLAY_BL_PIN >= 0 ? (DUNEOS_DISPLAY_RST_PIN >= 0 ? 2 : 1) : -1,
+};
 
-static void gpio_write(int fd, int line, int val)
+/* Bit `bit` of the line request, driven to `val`. */
+static void gpio_write(int fd, int bit, int val)
 {
-    gpio_req_t req = { .line = (uint8_t)line, .val = (uint8_t)val };
-    ioctl(fd, GPIOCHIP_SET_VALUE, &req);
+    /* 32-bit shifts: a 64-bit one links libgcc's helpers into every display app. */
+    uint64_t m = 1u << bit;
+    gpio_v2_set(fd, m, val ? m : 0);
 }
 
 /* ---- SPI command / data primitives -------------------------------------- */
@@ -77,7 +78,7 @@ static void gpio_write(int fd, int line, int val)
 static int io_cmd(void *ctx, uint8_t cmd)
 {
     disp_ctx_t *c = ctx;
-    gpio_write(c->gpio_fd, c->dc, 0);   /* DC low = command */
+    gpio_write(c->gpio_fd, 0, 0);   /* DC low = command */
     write(c->spi_fd, &cmd, 1);
     return 0;
 }
@@ -86,7 +87,7 @@ static int io_data(void *ctx, const void *data, size_t len)
 {
     disp_ctx_t *c = ctx;
     if (!len) return 0;
-    gpio_write(c->gpio_fd, c->dc, 1);   /* DC high = data */
+    gpio_write(c->gpio_fd, 0, 1);   /* DC high = data */
     /* Chunk large transfers — many kernel SPI drivers cap per-ioctl size. */
     const uint8_t *p = data;
     while (len) {
@@ -128,9 +129,6 @@ static disp_ctx_t *st7789_backend_open(void)
 
     c->width      = DUNEOS_DISPLAY_WIDTH;
     c->height     = DUNEOS_DISPLAY_HEIGHT;
-    c->dc         = DUNEOS_DISPLAY_DC_PIN;
-    c->rst        = DUNEOS_DISPLAY_RST_PIN;
-    c->bl         = DUNEOS_DISPLAY_BL_PIN;
     c->swap_xy    = DUNEOS_DISPLAY_SWAP_XY;
     c->col_offset = DUNEOS_DISPLAY_COL_OFFSET;
     c->row_offset = DUNEOS_DISPLAY_ROW_OFFSET;
@@ -139,18 +137,25 @@ static disp_ctx_t *st7789_backend_open(void)
     c->spi_fd = open_spi_dev();
     if (c->spi_fd < 0) { free(c); return NULL; }
 
-    /* GPIO bank 0 for DC (mandatory) + RST/BL (optional). */
-    c->gpio_fd = open("/dev/gpiochip0", O_RDWR);
+    /* DC (mandatory) + RST/BL (optional) on GPIO bank 0, as one output request.
+     * The request is 592 B: it goes on the heap, not this task's stack. */
+    int chip = open("/dev/gpiochip0", O_RDWR);
+    if (chip < 0) { close(c->spi_fd); free(c); return NULL; }
+    uint32_t offsets[3] = { DUNEOS_DISPLAY_DC_PIN };
+    unsigned n          = 1;
+    if (RST_BIT >= 0) offsets[n++] = DUNEOS_DISPLAY_RST_PIN;
+    if (BL_BIT  >= 0) offsets[n++] = DUNEOS_DISPLAY_BL_PIN;
+    /* DC and RST high, the backlight off until init is done. */
+    c->gpio_fd = gpio_v2_request_same(chip, offsets, n, GPIO_V2_LINE_FLAG_OUTPUT,
+                                      RST_BIT >= 0 ? 3 : 1, "libst7789");
+    close(chip);
     if (c->gpio_fd < 0) { close(c->spi_fd); free(c); return NULL; }
-    gpio_set_out(c->gpio_fd, c->dc, 1);
-    if (c->rst >= 0) gpio_set_out(c->gpio_fd, c->rst, 1);
-    if (c->bl  >= 0) gpio_set_out(c->gpio_fd, c->bl,  0);   /* off until init OK */
 
     /* Hardware reset: pull RST low ~10 ms, release, wait ~120 ms. */
-    if (c->rst >= 0) {
-        gpio_write(c->gpio_fd, c->rst, 0);
+    if (RST_BIT >= 0) {
+        gpio_write(c->gpio_fd, RST_BIT, 0);
         usleep(10 * 1000);
-        gpio_write(c->gpio_fd, c->rst, 1);
+        gpio_write(c->gpio_fd, RST_BIT, 1);
         usleep(120 * 1000);
     }
 
@@ -169,7 +174,7 @@ static disp_ctx_t *st7789_backend_open(void)
     st7789_backend_fill_area(c, 0, 0, c->width, c->height, 0);
 
     /* Backlight on. */
-    if (c->bl >= 0) gpio_write(c->gpio_fd, c->bl, 1);
+    if (BL_BIT >= 0) gpio_write(c->gpio_fd, BL_BIT, 1);
 
     return c;
 }
@@ -247,7 +252,7 @@ static void st7789_backend_close(disp_ctx_t *c)
      * resource — another app (e.g. g_shell running concurrently) may
      * still be using it. The BL pin is board-level, not per-fd.
      * Apps that want a power-off path should write the BL pin directly
-     * via /dev/gpiochip0. */
+     * through a line request on /dev/gpiochip0. */
     if (c->spi_fd  >= 0) close(c->spi_fd);
     if (c->gpio_fd >= 0) close(c->gpio_fd);
     free(c);

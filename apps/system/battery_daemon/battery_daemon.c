@@ -3,9 +3,10 @@
  *
  * Opens the active board's gauge chip via libbattery (which dispatches to
  * the chip-specific backend selected by capability resolution), then
- * periodically rewrites a binary battery_info_t snapshot to /tmp/battery.
- * Readers (apps/system/bin/battery, future indicators) `read()` that
- * file — no kernel driver is involved.
+ * periodically writes the sample to the power_supply attributes under
+ * /sys/class/power_supply/battery. Readers (apps/system/bin/battery, the status
+ * bar) read them like on Linux; the daemon stands in for the kernel driver that
+ * owns them there, because the gauge is a userspace library.
  *
  * The daemon is chip-agnostic: changing the gauge chip on a board (e.g.
  * from BQ27220 to MAX17043) requires zero edits here. Only the board's
@@ -21,7 +22,7 @@
 #include <string.h>
 
 #include <duneos/board.h>
-#include <duneos/ambient.h>
+#include <duneos/battery_ioctl.h>
 #include <duneos/battery.h>
 #include <duneos/charger.h>
 #include <duneos/dlog.h>
@@ -69,9 +70,6 @@ void app_main(void)
     }
 #endif
 
-    int tmp = open(AMBIENT_BATTERY_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (tmp < 0) { battery_close(h); duneos_exit(3); }
-
     for (;;) {
         battery_info_t info;
         memset(&info, 0, sizeof(info));
@@ -94,8 +92,7 @@ void app_main(void)
                     }
                 }
             }
-            lseek(tmp, 0, SEEK_SET);
-            write(tmp, &info, sizeof(info));
+            battery_sys_write(&info);
         }
         usleep(SAMPLE_PERIOD_MS * 1000);
     }

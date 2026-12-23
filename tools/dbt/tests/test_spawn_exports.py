@@ -97,8 +97,8 @@ def test_the_four_shell_prototypes_are_unchanged():
 
 def test_the_abi_stays_in_the_series_and_the_history_names_the_spawn_exports():
     abi = blob(ABI_H)
-    assert len(re.findall(r"#define DUNEOS_ABI_VERSION\s+1[0-9]\b", abi)) == 1
-    assert re.search(r'#define DUNEOS_VERSION_STRING\s+"\d+\.1\d\.\d+"', abi)
+    assert len(re.findall(r"#define DUNEOS_ABI_VERSION\s+[12][0-9]\b", abi)) == 1
+    assert re.search(r'#define DUNEOS_VERSION_STRING\s+"\d+\.[12]\d\.\d+"', abi)
     paragraph = abi[abi.index("v10: POSIX-03..06"):abi.index("DUNEOS_VERSION_STRING is")]
     for name in ("POSIX-05", "getpid", "getppid", "waitpid", "duneos_spawn"):
         assert name in paragraph, name
@@ -111,7 +111,8 @@ def test_the_api_table_and_the_slot_info_are_untouched():
     info = blob(SUPERVISOR_H)
     body = info[info.index("typedef struct {\n    char                    name[DUNEOS_APP_NAME_MAX];"):]
     body = body[:body.index("} duneos_slot_info_t;")]
-    assert "pid" not in body
+    last = body.rstrip().splitlines()[-1].split("/*")[0].split()
+    assert last == ["int", "pid;"]
 
 
 # AC2 -------------------------------------------------------------------------

@@ -39,6 +39,8 @@ void cc1101_init(cc1101_t *dev, const cc1101_transport_t *tp, uint32_t xosc_hz)
     dev->xosc_hz = xosc_hz ? xosc_hz : CC1101_DEFAULT_XOSC_HZ;
     dev->spi_fd   = -1;
     dev->gpio_fd  = -1;
+    dev->gdo0_fd  = -1;
+    dev->sw_fd    = -1;
     dev->sw1_pin  = -1;
     dev->sw2_pin  = -1;
     dev->gdo0_pin = -1;
@@ -545,17 +547,13 @@ static void fd_delay(void *ctx, uint32_t us)
     usleep(us);
 }
 
-static int drive_pin(int fd, int pin, int level);
-
-/* Hot path: one SET_VALUE per sample. The data line's direction is set once in
+/* Hot path: one SET_VALUES per sample. The data line's direction is set once in
  * cc1101_open(), so a toggle is a single ioctl. */
 static void fd_set_data(void *ctx, int level)
 {
     cc1101_t *dev = ctx;
-    if (dev->gpio_fd < 0 || dev->gdo0_pin <= 0) return;
-    gpio_req_t req = { .line = (uint8_t)dev->gdo0_pin,
-                       .val  = (uint8_t)(level ? 1 : 0) };
-    ioctl(dev->gpio_fd, GPIOCHIP_SET_VALUE, &req);
+    if (dev->gdo0_fd < 0) return;
+    gpio_v2_set(dev->gdo0_fd, 1, level ? 1 : 0);
 }
 
 int cc1101_open(cc1101_t *dev, const cc1101_cfg_t *cfg)
@@ -594,8 +592,11 @@ int cc1101_open(cc1101_t *dev, const cc1101_cfg_t *cfg)
      * -ENOTSUP rather than keying a pin it does not own. */
     if (cfg->gdo0_pin > 0) {
         dev->gdo0_pin = cfg->gdo0_pin;
-        int rc = drive_pin(dev->gpio_fd, dev->gdo0_pin, 0);
-        if (rc < 0) {
+        uint32_t offset = (uint32_t)dev->gdo0_pin;
+        uint64_t flags  = GPIO_V2_LINE_FLAG_OUTPUT;
+        dev->gdo0_fd = gpio_v2_request(dev->gpio_fd, &offset, 1, &flags, 0, "libcc1101");
+        if (dev->gdo0_fd < 0) {
+            int rc = neg_errno();
             cc1101_close(dev);
             return rc;
         }
@@ -604,30 +605,35 @@ int cc1101_open(cc1101_t *dev, const cc1101_cfg_t *cfg)
     return 0;
 }
 
-static int drive_pin(int fd, int pin, int level)
-{
-    if (pin < 0) return 0;
-    gpio_req_t req = { .line = (uint8_t)pin, .dir = GPIO_DIR_OUTPUT,
-                       .val = (uint8_t)(level ? 1 : 0) };
-    if (ioctl(fd, GPIOCHIP_SET_DIR, &req) != 0) return neg_errno();
-    if (ioctl(fd, GPIOCHIP_SET_VALUE, &req) != 0) return neg_errno();
-    return 0;
-}
-
 int cc1101_rf_switch(cc1101_t *dev, int sw1, int sw2)
 {
     if (!dev) return -EINVAL;
     if (dev->gpio_fd < 0) return -ENODEV;
-    int rc = drive_pin(dev->gpio_fd, dev->sw1_pin, sw1);
-    if (rc < 0) return rc;
-    return drive_pin(dev->gpio_fd, dev->sw2_pin, sw2);
+
+    uint32_t offsets[2];
+    uint64_t flags[2] = { GPIO_V2_LINE_FLAG_OUTPUT, GPIO_V2_LINE_FLAG_OUTPUT };
+    uint64_t bits = 0;
+    unsigned n = 0;
+    if (dev->sw1_pin >= 0) { offsets[n] = (uint32_t)dev->sw1_pin; bits |= (uint64_t)(sw1 != 0) << n; n++; }
+    if (dev->sw2_pin >= 0) { offsets[n] = (uint32_t)dev->sw2_pin; bits |= (uint64_t)(sw2 != 0) << n; n++; }
+    if (n == 0) return 0;
+
+    if (dev->sw_fd < 0) {
+        dev->sw_fd = gpio_v2_request(dev->gpio_fd, offsets, n, flags, bits, "libcc1101");
+        return dev->sw_fd < 0 ? neg_errno() : 0;
+    }
+    return gpio_v2_set(dev->sw_fd, (1ULL << n) - 1, bits) == 0 ? 0 : neg_errno();
 }
 
 void cc1101_close(cc1101_t *dev)
 {
     if (!dev) return;
+    if (dev->gdo0_fd >= 0) close(dev->gdo0_fd);
+    if (dev->sw_fd >= 0) close(dev->sw_fd);
     if (dev->gpio_fd >= 0) close(dev->gpio_fd);
     if (dev->spi_fd >= 0) close(dev->spi_fd);
+    dev->gdo0_fd = -1;
+    dev->sw_fd   = -1;
     dev->gpio_fd = -1;
     dev->spi_fd  = -1;
 }

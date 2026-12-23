@@ -1,7 +1,7 @@
 name: bala_safe
 version: "0.1.0"
 required_abi_version: 1
-# I2C (8) for the base, GPIO (1) for the LED strip node; /dev/klog is open to every app.
+# I2C (8) for the base, GPIO (1) for the LED strip node; /dev/kmsg is open to every app.
 permissions: 9
 # The base only exists under an M5Stack Core, whose IMU this keys on: boards without one
 # do not build it and the full profiles do not owe it.

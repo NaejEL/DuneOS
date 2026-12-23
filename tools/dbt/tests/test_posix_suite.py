@@ -275,8 +275,8 @@ def test_the_board_script_runs_every_app(suite, tmp_path):
     order = [s["command"] for s in steps if s["kind"] == "run" and s["command"].startswith("run posixts_")]
     assert order[-1] == "run posixts_sockets"
     kinds = [(s["kind"], s.get("command")) for s in steps]
-    assert kinds[2] == ("run", "free")
-    assert ("run", "free") in kinds[kinds.index(("run", "run posixts_sockets")):]
+    assert kinds[2] == ("run", "cat /proc/meminfo")
+    assert ("run", "cat /proc/meminfo") in kinds[kinds.index(("run", "run posixts_sockets")):]
     assert steps[-1]["kind"] == "klog" and steps[-1]["alerts"] == "none"
 
 

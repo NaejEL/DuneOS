@@ -79,7 +79,7 @@ motors or a manual turn aborts it.
 `bala --remote` (or the **Remote: off** entry of the menu) serves a control page on the robot's own
 network address, whatever network the board is on. It never joins or creates a network:
 put the phone or PC on the network the board is already on (start WiFi first, for example
-`run -b wifi_daemon` and `iw join <ssid>`, or let the board host its own).
+`run -b wifi_daemon` and `wpa_cli select_network <id>`, or let the board host its own).
 
 1. Start the remote. The screen shows a line like `http://192.168.1.23/?k=7QXM2P4Z`, and the
    same line is printed once on the console. `--port <n>` serves on another port; the URL
@@ -100,7 +100,7 @@ leaving the network stops the command within 0.3 s.
 - One person drives at a time. A second browser is told "another client is driving" until
   the first has been silent for 2 s.
 - Five wrong tokens in 10 s lock every client out for 10 s, the right token included.
-- The remote works beside WiFi on the M5Stack Core: the app's code sits in the part of the Core's memory that data cannot use, so it fits next to the station connection. Join the Core to your network with `iw join` first, then start `bala --remote`.
+- The remote works beside WiFi on the M5Stack Core: the app's code sits in the part of the Core's memory that data cannot use, so it fits next to the station connection. Join the Core to your network with `wpa_cli select_network` first, then start `bala --remote`.
 - The remote shares the robot's memory with the network stack. Without enough free memory the
   row says why (for example `remote: ENOMEM`) and the robot is unaffected.
 
@@ -109,7 +109,7 @@ The remote can also be tried without a browser: `test_bala_remote --host <addr> 
 
 ## Stopping
 
-`stop bala`, `kill bala` and Ctrl-C all zero the motors before the app ends, and so does
+`stop bala`, `killall bala` and Ctrl-C all zero the motors before the app ends, and so does
 Back. A one-shot service, `bala_safe`, runs at every boot and zeroes the base if one
 answers, so a reset does not leave the wheels running.
 

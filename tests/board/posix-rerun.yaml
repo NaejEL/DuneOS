@@ -4,6 +4,7 @@
 # Read the transcript: for each app, the `free` after the second run must equal the `free` after the
 # first (a kept amount is state that persists by design, taken once: the supervisor's slot list grows to
 # the peak of running apps, the TCP/IP stack starts once). A second run that loses again is a leak.
+# The spawn figures are the byte-exact MemFreeBytes of /proc/meminfo (`free` rounds to kB).
 # posixts_spawn runs four times: the 3rd and 4th run each lose less than 64 B (a thread left running
 # at exit leaves through its own exit path, not by force: no `stopped by force` in the klog).
 # posixts_sockets is read again after a sleep over 2 x CONFIG_LWIP_TCP_MSL: sockets in TIME_WAIT return then.
@@ -122,10 +123,10 @@ steps:
     expect:
       - '^POSIXTS-END posixts_spawn \d+ \d+$'
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
     capture:
-      spawn_2: '^INTERNAL\s+total\s+\d+\s+used\s+\d+\s+free\s+(\d+)'
+      spawn_2: '^MemFreeBytes:\s+(\d+) B$'
   - kind: run
     command: run posixts_spawn
     status: any
@@ -133,10 +134,10 @@ steps:
     expect:
       - '^POSIXTS-END posixts_spawn \d+ \d+$'
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
     capture:
-      spawn_3: '^INTERNAL\s+total\s+\d+\s+used\s+\d+\s+free\s+(\d+)'
+      spawn_3: '^MemFreeBytes:\s+(\d+) B$'
   - kind: loss
     from: spawn_2
     to: spawn_3
@@ -148,10 +149,10 @@ steps:
     expect:
       - '^POSIXTS-END posixts_spawn \d+ \d+$'
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
     capture:
-      spawn_4: '^INTERNAL\s+total\s+\d+\s+used\s+\d+\s+free\s+(\d+)'
+      spawn_4: '^MemFreeBytes:\s+(\d+) B$'
   - kind: loss
     from: spawn_3
     to: spawn_4

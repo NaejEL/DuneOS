@@ -23,8 +23,8 @@ USER_ALLOWED = {"splash", "launcher", "settings", "wifi", "bqinfo", "bqprov"}
 # The network commands ship on the SD card of the -full profiles; a release image carries no
 # network service and no configuration file, and keeps its flash margin.
 NET_COMMANDS = {"hostapd_cli", "ifup", "ifdown", "wget"}
-FLASH_EXEMPT = {"cardputer-release": {"shot", "edit", "sh"} | NET_COMMANDS,
-                "t-embed-release": {"edit"} | NET_COMMANDS}
+FLASH_EXEMPT = {"cardputer-release": {"shot", "nano", "sh"} | NET_COMMANDS,
+                "t-embed-release": {"nano"} | NET_COMMANDS}
 REQUIRED = {"launcher", "splash", "settings", "reboot", "usbmode"}
 
 
@@ -92,6 +92,6 @@ def test_every_shell_command_under_apps_system_bin_is_in_the_flash_image(name):
     board = expand_doc(tracked_yaml(f"profiles/{name}/profile.yaml"))["board"]
     cfg = tracked_yaml(f"boards/{board}/board.yaml")
     cfg = cfg.get("board", cfg) or {}
-    no_companion = set() if cfg.get("companions") else {"fwupd"}   # ADR 076
+    no_companion = set() if cfg.get("companions") else {"fwupdmgr"}   # ADR 076
     missing = commands - apps - FLASH_EXEMPT.get(name, set()) - no_companion
     assert not missing, sorted(missing)

@@ -2,7 +2,7 @@
  * sd — administer the SD card from the shell (SDTOOL-01, ADR 055).
  *
  *   sd info                          state, card, filesystem, USB holder, open handles
- *   sd eject | remount               release or bring back /sd
+ *   sd eject | remount               release or bring back /sd (umount /sd, mount /sd)
  *   sd format [--label NAME] [--yes] erase and format; without --yes only says what
  *                                    would be erased
  *   sd check                         read-only: is /sd mounted and its root readable
@@ -35,6 +35,12 @@ static void say_line(const char *s)
 {
     say(s);
     say("\r\n");
+}
+
+static void hint(const char *s)
+{
+    write(STDERR_FILENO, s, strlen(s));
+    write(STDERR_FILENO, "\r\n", 2);
 }
 
 static int refuse(sd_op_t op, int err, const sdctl_info_t *info)
@@ -108,6 +114,21 @@ static int run(const sd_args_t *args)
 
     int rc;
     switch (args->cmd) {
+    case SD_CMD_EJECT:
+        hint("hint: 'umount /sd' does this; 'sd eject' goes away in a later release");
+        break;
+    case SD_CMD_REMOUNT:
+        hint("hint: 'mount /sd' does this; 'sd remount' goes away in a later release");
+        break;
+    case SD_CMD_FORMAT_DRY:
+    case SD_CMD_FORMAT:
+        hint("hint: 'umount /sd' then 'mkfs.vfat [-n LABEL] /dev/mmcblk0p1' does this; "
+                 "'sd format' goes away in a later release");
+        break;
+    default:
+        break;
+    }
+    switch (args->cmd) {
     case SD_CMD_INFO:
         rc = show_info(fd);
         break;
@@ -142,12 +163,18 @@ void app_main(void)
     char *argv[8]; char *cwd;
     int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 8);
 
+    if (argc > 1 && argv[1][0] == '-' && argv[1][1] && argv[1][1] != '-') {
+        duneos_bin_badopt("sd", argv[1][1], SD_CLI_USAGE);
+        duneos_exit(SD_EXIT_USAGE);
+    }
+
     sd_args_t args;
     int rc = sd_cli_parse(argc, argv, &args);
     if (rc == SD_EXIT_OK || args.cmd == SD_CMD_FORMAT_DRY) {
         rc = run(&args);
     } else {
-        say_line(SD_CLI_USAGE);
+        write(STDERR_FILENO, SD_CLI_USAGE, strlen(SD_CLI_USAGE));
+        write(STDERR_FILENO, "\r\n", 2);
     }
     if (rc != SD_EXIT_OK) duneos_exit(rc);
 }

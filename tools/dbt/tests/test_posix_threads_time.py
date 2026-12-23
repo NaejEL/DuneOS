@@ -143,7 +143,7 @@ def function_bodies(text):
 # The calls that complete a stop: the plain safe point, and since POSIX-04 the
 # one that reports a delivered signal so the call returns EINTR.
 STOP_POINTS = ("duneos_supervisor_stop_point()", "duneos_supervisor_signal_point()",
-               "eintr_point()")
+               "duneos_supervisor_signal_point_cond(mutex)", "eintr_point()")
 
 
 def reaches_stop_point(name, bodies, seen=None):
@@ -227,8 +227,8 @@ def test_the_slice_is_well_inside_the_stop_grace():
 def test_the_abi_history_names_the_series_and_the_version_follows():
     abi = blob(ABI_H)
     assert "v10: POSIX-03..06 exports (one bump for the series)" in abi
-    assert re.search(r"#define DUNEOS_ABI_VERSION\s+1[0-9]\b", abi)
-    assert re.search(r'#define DUNEOS_VERSION_STRING\s+"0\.1\d\.0"', abi)
+    assert re.search(r"#define DUNEOS_ABI_VERSION\s+[12][0-9]\b", abi)
+    assert re.search(r'#define DUNEOS_VERSION_STRING\s+"0\.[12]\d\.0"', abi)
 
 
 def test_the_app_header_for_semaphores_is_in_the_sdk_include_path():

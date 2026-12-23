@@ -365,7 +365,7 @@ static int shell_exit(void)
 static void test_fd1_never_free(void)
 {
     boot();
-    int con = open_console("/dev/ttyUSB0");
+    int con = open_console("/dev/ttyGS0");
     s_devfs_cap = devfs_used();
     s_tmpfs_cap = 0;
     int after_first = 0;
@@ -398,7 +398,7 @@ static void test_fd1_never_free(void)
 static void test_failure_does_not_stick(void)
 {
     boot();
-    int con = open_console("/dev/ttyUSB0");
+    int con = open_console("/dev/ttyGS0");
 
     s_fail_shellpipe_opens = 1;
     app_t a = { .out = 50, .exit_code = -1 };
@@ -411,7 +411,7 @@ static void test_failure_does_not_stick(void)
 
     /* A foreign task takes fd 1 while it is free: the retry must not close it. */
     boot();
-    con = open_console("/dev/ttyUSB0");
+    con = open_console("/dev/ttyGS0");
     s_steal_on_close1 = true;
     char *buf;
     size_t len;
@@ -442,7 +442,7 @@ static void test_failure_does_not_stick(void)
 static void test_lost_binding_heals(void)
 {
     boot();
-    int con = open_console("/dev/ttyUSB0");
+    int con = open_console("/dev/ttyGS0");
     app_t a = { .out = 20, .exit_code = -1 };
     for (int i = 0; i < 5; i++) CHECK_INT(run_stream(&a, console_sink, &con), ESP_OK);
     CHECK_INT(s_loader_closes, 1);
@@ -472,7 +472,7 @@ static void test_lost_binding_heals(void)
 static void test_refused_run_leaves_fd1(void)
 {
     boot();
-    int con = open_console("/dev/ttyUSB0");
+    int con = open_console("/dev/ttyGS0");
     app_t a = { .out = 5, .exit_code = -1 };
     CHECK_INT(run_stream(&a, console_sink, &con), ESP_OK);
     int closes = s_loader_closes, logged = s_klog_e + s_klog_w;
@@ -518,7 +518,7 @@ static void test_sequence_T(void)
 static void test_sequence_M(void)
 {
     boot();
-    int con = open_console("/dev/ttyUSB0");
+    int con = open_console("/dev/ttyGS0");
     for (int i = 1; i <= 9; i++) {
         CHECK_INT(pipe_run("/tmp/p0", 393), 393);
         CHECK_INT(console_run(con, 4), 4);
@@ -529,7 +529,7 @@ static void test_sequence_M(void)
     CHECK_INT(console_run(con, 4), 4);
 
     CHECK_INT(shell_exit(), 0);
-    con = open_console("/dev/ttyUSB0");
+    con = open_console("/dev/ttyGS0");
     CHECK_INT(console_run(con, 200), 200);
     CHECK(s_kind[con] == K_CONSOLE);
     CHECK(s_kind[STDOUT_FILENO] == K_SHELLPIPE);
@@ -540,7 +540,7 @@ static void test_sequence_M(void)
 static void test_leaked_fds_reclaimed(void)
 {
     boot();
-    int con = open_console("/dev/ttyUSB0");
+    int con = open_console("/dev/ttyGS0");
     int y = shell_open_above_stdio("/tmp/y2", O_WRONLY | O_CREAT | O_TRUNC, 0644);
     CHECK(y > STDERR_FILENO);
     uint64_t shell_fds = s_mask;

@@ -100,9 +100,6 @@ def runnable(board: str) -> dict[str, str]:
         fact = INPUT_PRODUCERS.get(name)
         if fact and not (facts.get(fact) or cfg.get(fact)):
             continue
-        if name == "battery_pub" and facts.get("battery", {}).get("type") not in (
-                None, "adc_simple"):
-            continue
         out[name] = ""
     return out
 

@@ -1,7 +1,9 @@
 #include "duneos/vfs_dispatch.h"
 
 #include <errno.h>
+#include <dirent.h>
 #include <fcntl.h>
+#include <stdlib.h>
 #include <string.h>
 
 /* resolve() answers -EINVAL for a relative path; esp_vfs said ENOENT. */
@@ -132,6 +134,90 @@ static bool dir_add(duneos_vfs_t *v, const duneos_vfs_dirslot_t *s)
     return added;
 }
 
+/* The root listing: what the root file system holds, then every mount point it does not
+ * show, so `ls /` names /proc and /sys as it names /sd. The wrapper is the stream the
+ * caller holds; the backend's own stream lives inside it. */
+typedef struct {
+    const duneos_vfs_backend_t *be;
+    void                       *ctx;
+    void                       *inner;
+    /* The mount points under the root when the directory was opened, by name: a mount
+     * made or removed while the listing is read moves the table's indices. */
+    char                        names[DUNEOS_VFS_MOUNT_MAX][DUNEOS_VFS_MOUNT_PATH_MAX];
+    uint8_t                     count;
+    bool                        seen[DUNEOS_VFS_MOUNT_MAX];   /* the backend listed names[i] */
+    uint8_t                     next;
+    struct dirent               ent;
+} rootdir_t;
+
+/* The name of a mount made directly under the root ("/proc" -> "proc"), else NULL. */
+static const char *root_child(const duneos_vfs_mount_t *m)
+{
+    if (m->path[0] != '/' || m->path[1] == '\0' || strchr(m->path + 1, '/')) return NULL;
+    return m->path + 1;
+}
+
+static struct dirent *rootdir_readdir(void *ctx, void *dir)
+{
+    (void)ctx;
+    rootdir_t *r = dir;
+    if (r->be->readdir) {
+        struct dirent *e = r->be->readdir(r->ctx, r->inner);
+        if (e) {
+            for (int i = 0; i < r->count; i++)
+                if (strcmp(r->names[i], e->d_name) == 0) r->seen[i] = true;
+            return e;
+        }
+    }
+    while (r->next < r->count) {
+        int i = r->next++;
+        if (r->seen[i]) continue;
+        memset(&r->ent, 0, sizeof(r->ent));
+        r->ent.d_type = DT_DIR;
+        memcpy(r->ent.d_name, r->names[i], sizeof(r->names[i]));
+        return &r->ent;
+    }
+    return NULL;
+}
+
+static void rootdir_snapshot(rootdir_t *r, const duneos_vfs_mounts_t *mounts)
+{
+    int count = __atomic_load_n(&mounts->count, __ATOMIC_ACQUIRE);
+    if (count > DUNEOS_VFS_MOUNT_MAX) count = DUNEOS_VFS_MOUNT_MAX;
+    for (int i = 0; i < count; i++) {
+        const char *name = root_child(&mounts->m[i]);
+        if (!name) continue;
+        bool dup = false;
+        for (int j = 0; j < r->count; j++)
+            if (strcmp(r->names[j], name) == 0) dup = true;
+        if (dup) continue;
+        strncpy(r->names[r->count++], name, sizeof(r->names[0]) - 1);
+    }
+}
+
+static int rootdir_closedir(void *ctx, void *dir)
+{
+    (void)ctx;
+    rootdir_t *r = dir;
+    int rc = r->be->closedir ? r->be->closedir(r->ctx, r->inner) : 0;
+    free(r);
+    return rc;
+}
+
+static const duneos_vfs_backend_t s_rootdir_backend = {
+    .name     = "rootdir",
+    .readdir  = rootdir_readdir,
+    .closedir = rootdir_closedir,
+};
+
+static bool is_root_dir(const duneos_vfs_match_t *m)
+{
+    if (strcmp(m->mount->path, "/") != 0) return false;
+    for (const char *p = m->rest; *p; p++)
+        if (*p != '/') return false;
+    return true;
+}
+
 int duneos_vfs_opendir(duneos_vfs_t *v, const char *path, void **out)
 {
     duneos_vfs_match_t m;
@@ -146,11 +232,23 @@ int duneos_vfs_opendir(duneos_vfs_t *v, const char *path, void **out)
     if (!dir) return err > 0 ? -err : -EIO;
 
     duneos_vfs_dirslot_t s = { .dir = dir, .backend = be, .ctx = m.mount->ctx };
+    if (is_root_dir(&m)) {
+        rootdir_t *r = calloc(1, sizeof(*r));
+        if (!r) {
+            if (be->closedir) (void)be->closedir(s.ctx, dir);
+            return -ENOMEM;
+        }
+        r->be     = be;
+        r->ctx    = s.ctx;
+        r->inner  = dir;
+        rootdir_snapshot(r, &v->mounts);
+        s = (duneos_vfs_dirslot_t){ .dir = r, .backend = &s_rootdir_backend, .ctx = NULL };
+    }
     if (!dir_add(v, &s)) {
-        if (be->closedir) (void)be->closedir(s.ctx, dir);
+        if (s.backend->closedir) (void)s.backend->closedir(s.ctx, s.dir);
         return -EMFILE;
     }
-    *out = dir;
+    *out = s.dir;
     return 0;
 }
 

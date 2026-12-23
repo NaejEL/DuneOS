@@ -260,6 +260,6 @@ def test_the_board_script_has_a_gateway_placeholder_and_no_credential():
     text = indexed("tests/board/net-core-02a.yaml")
     steps = yaml.safe_load(text)["steps"]
     commands = [s.get("command", "") for s in steps]
-    assert "ping GATEWAY 3" in commands
+    assert "ping -c 3 GATEWAY" in commands
     assert any(s.get("kind") == "klog" and s.get("alerts") == "none" for s in steps)
     assert not re.search(r"(?im)^\s*(?!#).*(psk|passphrase|password|ssid\s*[:=])", text)

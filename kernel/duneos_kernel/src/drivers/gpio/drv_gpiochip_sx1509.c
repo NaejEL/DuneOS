@@ -23,6 +23,7 @@
 #include "duneos/gpio_ioctl.h"
 #include "duneos/klog.h"
 #include "gpiochip_table.h"
+#include "gpio_v2.h"
 #include "../i2c_bus.h"
 
 #include <freertos/FreeRTOS.h>
@@ -122,77 +123,69 @@ static int sx1509_op_init(sx1509_slot_t *s)
     return 0;
 }
 
-/* ------------------------------------------------------------------ ioctl */
+/* ------------------------------------------------------------ chip operations */
+
+static int sx1509_set_dir(void *ctx, unsigned line, bool output)
+{
+    sx1509_slot_t *s = ctx;
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    if (output) s->dir_shadow &= ~(uint16_t)(1u << line);
+    else        s->dir_shadow |=  (uint16_t)(1u << line);
+    int rc = sx1509_write_pair(s, SX1509_REG_DIR_A, s->dir_shadow);
+    xSemaphoreGive(s_lock);
+    return rc < 0 ? -EIO : 0;
+}
+
+/* Pull-up only: no pull-down per pin. UP enables it, NONE and DOWN disable it. */
+static int sx1509_set_bias(void *ctx, unsigned line, int bias)
+{
+    sx1509_slot_t *s = ctx;
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    if (bias == GPIO_V2_BIAS_UP) s->pullup_shadow |=  (uint16_t)(1u << line);
+    else                         s->pullup_shadow &= ~(uint16_t)(1u << line);
+    int rc = sx1509_write_pair(s, SX1509_REG_PULLUP_A, s->pullup_shadow);
+    xSemaphoreGive(s_lock);
+    return rc < 0 ? -EIO : 0;
+}
+
+static int sx1509_get(void *ctx, unsigned line)
+{
+    sx1509_slot_t *s = ctx;
+    uint8_t lo = 0, hi = 0;
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    int rc1 = sx1509_read_reg(s, SX1509_REG_DATA_A, &lo);
+    int rc2 = (s->pins > 8) ? sx1509_read_reg(s, SX1509_REG_DATA_B, &hi) : 0;
+    xSemaphoreGive(s_lock);
+    if (rc1 < 0 || rc2 < 0) return -EIO;
+    uint16_t data = (uint16_t)lo | ((uint16_t)hi << 8);
+    return (data >> line) & 1u;
+}
+
+static int sx1509_set(void *ctx, unsigned line, int value)
+{
+    sx1509_slot_t *s = ctx;
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    if (value) s->out_shadow |=  (uint16_t)(1u << line);
+    else       s->out_shadow &= ~(uint16_t)(1u << line);
+    int rc = sx1509_write_pair(s, SX1509_REG_DATA_A, s->out_shadow);
+    xSemaphoreGive(s_lock);
+    return rc < 0 ? -EIO : 0;
+}
+
+static const gpio_v2_chip_ops_t s_ops = {
+    .set_dir  = sx1509_set_dir,
+    .set_bias = sx1509_set_bias,
+    .get      = sx1509_get,
+    .set      = sx1509_set,
+};
 
 static int sx1509_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
 {
     sx1509_slot_t *s = slot_from_fd(fd);
-
-    switch (cmd) {
-    case GPIOCHIP_GET_INFO: {
-        gpiochip_info_t *info = arg;
-        strncpy(info->name, s->name_buf, sizeof(info->name) - 1);
-        info->name[sizeof(info->name) - 1] = '\0';
-        info->lines = s->pins;
-        return 0;
-    }
-    case GPIOCHIP_SET_DIR: {
-        gpio_req_t *r = arg;
-        if (r->line >= s->pins) { errno = EINVAL; return -1; }
-        xSemaphoreTake(s_lock, portMAX_DELAY);
-        if (r->dir == GPIO_DIR_INPUT) s->dir_shadow |=  (uint16_t)(1u << r->line);
-        else                          s->dir_shadow &= ~(uint16_t)(1u << r->line);
-        int rc = sx1509_write_pair(s, SX1509_REG_DIR_A, s->dir_shadow);
-        xSemaphoreGive(s_lock);
-        if (rc < 0) { errno = EIO; return -1; }
-        return 0;
-    }
-    case GPIOCHIP_GET_VALUE: {
-        gpio_req_t *r = arg;
-        if (r->line >= s->pins) { errno = EINVAL; return -1; }
-        uint8_t lo = 0, hi = 0;
-        xSemaphoreTake(s_lock, portMAX_DELAY);
-        int rc1 = sx1509_read_reg(s, SX1509_REG_DATA_A, &lo);
-        int rc2 = (s->pins > 8) ? sx1509_read_reg(s, SX1509_REG_DATA_B, &hi) : 0;
-        xSemaphoreGive(s_lock);
-        if (rc1 < 0 || rc2 < 0) { errno = EIO; return -1; }
-        uint16_t data = (uint16_t)lo | ((uint16_t)hi << 8);
-        r->val = (uint8_t)((data >> r->line) & 1u);
-        return 0;
-    }
-    case GPIOCHIP_SET_VALUE: {
-        gpio_req_t *r = arg;
-        if (r->line >= s->pins) { errno = EINVAL; return -1; }
-        xSemaphoreTake(s_lock, portMAX_DELAY);
-        if (r->val) s->out_shadow |=  (uint16_t)(1u << r->line);
-        else        s->out_shadow &= ~(uint16_t)(1u << r->line);
-        int rc = sx1509_write_pair(s, SX1509_REG_DATA_A, s->out_shadow);
-        xSemaphoreGive(s_lock);
-        if (rc < 0) { errno = EIO; return -1; }
-        return 0;
-    }
-    case GPIOCHIP_SET_PULL: {
-        gpio_req_t *r = arg;
-        if (r->line >= s->pins) { errno = EINVAL; return -1; }
-        /* SX1509 supports pull-up only (no pull-down per pin); UP and UPDOWN
-         * map to pull-up enabled, NONE/DOWN map to pull-up disabled. */
-        xSemaphoreTake(s_lock, portMAX_DELAY);
-        if (r->pull == GPIO_PULL_UP || r->pull == GPIO_PULL_UPDOWN)
-            s->pullup_shadow |=  (uint16_t)(1u << r->line);
-        else
-            s->pullup_shadow &= ~(uint16_t)(1u << r->line);
-        int rc = sx1509_write_pair(s, SX1509_REG_PULLUP_A, s->pullup_shadow);
-        xSemaphoreGive(s_lock);
-        if (rc < 0) { errno = EIO; return -1; }
-        return 0;
-    }
-    case GPIOCHIP_SET_IRQ:
-        errno = ENOSYS;
-        return -1;
-    default:
-        errno = ENOTTY;
-        return -1;
-    }
+    gpio_v2_chip_t chip = { .ops = &s_ops, .ctx = s, .name = s->name_buf, .lines = s->pins };
+    int rc = gpio_v2_chip_ioctl(&chip, (unsigned)cmd, arg);
+    if (rc < 0) { errno = -rc; return -1; }
+    return rc;
 }
 
 /* ------------------------------------------------------------- registration */

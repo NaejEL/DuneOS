@@ -31,6 +31,11 @@ void duneos_shellpipe_set_sink(duneos_shell_sink_fn sink, void *ctx);
 typedef void (*duneos_shellpipe_child_fn)(void *task, const char *data, size_t len);
 void duneos_shellpipe_set_child_router(duneos_shellpipe_child_fn fn);
 
+/* LINUX-01: a write to an fd that ioctl(fd, DUNEOS_SHELLPIPE_IOC_STDERR) marked
+ * goes to this router instead of the stdout one: the supervisor's relay of a
+ * foreground child's fd 2, drained apart from its fd 1. */
+void duneos_shellpipe_set_err_router(duneos_shellpipe_child_fn fn);
+
 /* A read of /dev/shellpipe by a streaming pipeline's stage: the supervisor's
  * answer for that task (bytes, 0 at end of stream, -errno), blocking until there
  * is one. A task that is not a stage reads end of stream. */
@@ -40,3 +45,7 @@ void duneos_shellpipe_set_child_reader(duneos_shellpipe_child_read_fn fn);
 /* ioctl(fd, DUNEOS_SHELLPIPE_IOC_PROBE) returns 0 on an fd open on /dev/shellpipe
  * and -1 on anything else: how the loader checks fd 1 is still its binding. */
 #define DUNEOS_SHELLPIPE_IOC_PROBE 0x5350
+
+/* Marks the fd it is called on as a standard-error sink (see
+ * duneos_shellpipe_set_err_router): 0, or -1 with errno on anything else. */
+#define DUNEOS_SHELLPIPE_IOC_STDERR 0x5351

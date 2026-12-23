@@ -82,6 +82,7 @@ nav:
       - Flash from your browser: user/web-flash.md
       - Flashing: user/flashing.md
       - Running apps: user/running-apps.md
+      - Command reference: user/commands.md
       - Shell scripting: user/shell-scripting.md
       - Editing text: user/editing-text.md
       - Reading and saving NFC cards: user/nfc.md

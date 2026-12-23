@@ -1,7 +1,7 @@
-"""DUP-06 — /tmp/battery has one definition, AMBIENT_BATTERY_PATH.
+"""The battery is the power_supply class, with one definition of its path.
 
-Three spellings used to coexist: the ambient.h macro, a boardgen-emitted
-gauge-path macro only battery_daemon read, and a bare literal in bin/battery.
+The ambient battery snapshot and its path macro are retired: every reader and the gauge daemon go
+through BATTERY_SYS_DIR and the battery_sys_* helpers of <duneos/battery_ioctl.h>.
 Tracked files are read from the git index (LEG-38).
 """
 
@@ -18,14 +18,14 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import boardgen  # noqa: E402
 
-AMBIENT_H = "kernel/duneos_kernel/include/duneos/ambient.h"
+BATTERY_H = "kernel/duneos_kernel/include/duneos/battery_ioctl.h"
 # Built from pieces so that this file does not match its own scan.
 _QUOTED_PATH = '"' + "/tmp" + "/battery" + '"'
+_RETIRED_MACRO = "AMBIENT_BATTERY_" + "PATH"
 _OLD_MACRO = "DUNEOS_BATTERY_" + "TMPFS_PATH"
 
 CONSUMERS = (
     "apps/system/battery_daemon/battery_daemon.c",
-    "apps/system/battery_pub/battery_pub.c",
     "apps/system/bin/battery/battery.c",
     "sdk/ui/ui_statusbar.c",
     "apps/user/settings/settings.c",
@@ -45,9 +45,16 @@ def _tracked(*suffixes):
     return [p for p in _git("ls-files").split() if p.endswith(suffixes)]
 
 
-def test_the_quoted_path_appears_only_in_ambient_h():
-    hits = [p for p in _tracked(".c", ".h", ".py") if _QUOTED_PATH in _indexed(p)]
-    assert hits == [AMBIENT_H]
+def test_the_retired_snapshot_path_appears_nowhere():
+    hits = [p for p in _tracked(".c", ".h", ".py")
+            if _QUOTED_PATH in _indexed(p) or _RETIRED_MACRO in _indexed(p)]
+    assert hits == []
+
+
+def test_the_sysfs_path_is_defined_once():
+    hits = [p for p in _tracked(".c", ".h")
+            if '"/sys/class/power_supply/battery/"' in _indexed(p)]
+    assert hits == [BATTERY_H]
 
 
 def test_boardgen_no_longer_emits_the_old_macro(tmp_path):
@@ -66,9 +73,9 @@ def test_no_tracked_source_references_the_old_macro():
 
 
 @pytest.mark.parametrize("path", CONSUMERS)
-def test_each_consumer_uses_the_ambient_macro_and_the_shared_blob(path):
+def test_each_consumer_goes_through_the_battery_helpers(path):
     text = _indexed(path)
-    assert "AMBIENT_BATTERY_PATH" in text
+    assert "battery_sys_" in text
     assert "battery_info_t" in text
 
 

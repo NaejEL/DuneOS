@@ -10,7 +10,7 @@ description: "Guition JC4880P443C — jtag_shell on the USB-Serial/JTAG port, th
 # transfer on this board yet, cp from /bin is how a file reaches the card; cp, mkdir, rm and wc
 # are the tools the SD board checks need.
 # WiFi is the ESP32-C6 companion (esp_hosted over SDIO): wifi_daemon starts at boot and owns the
-# radio; iw, ifconfig, ping and wifiscan drive it. fwupd updates the C6's firmware (`fwupd list`);
+# radio; iw, ifconfig, ping and wifiscan drive it. fwupdmgr updates the C6's firmware (`fwupdmgr get-devices`);
 # at boot it only reports what the last update did. The `wifi` UI waits for touch.
 apps_flash:
   - jtag_shell
@@ -38,24 +38,31 @@ apps_flash:
   - ps
   - df
   - sd
+  - mount
+  - umount
+  - mkfs.vfat
   - reboot
   - usbmode
   - kill
+  - killall
   - stop
   - start
   - services
   - gpio
   - i2c
+  - i2cdetect
   - iw
+  - wpa_cli
   - ifconfig
+  - route
   - ping
   - wifiscan
-  - fwupd
+  - fwupdmgr
 
 init_flash:
   - { path: /bin/jtag_shell.dap, restart: always }
   - { path: /bin/wifi_daemon.dap, restart: always }
-  - { path: /bin/fwupd.dap, restart: "no" }
+  - { path: /bin/fwupdmgr.dap, restart: "no" }
   - { path: /bin/networking.dap, restart: no }
 
 apps_sd: []

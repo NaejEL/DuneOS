@@ -1493,10 +1493,10 @@ static void test_route_ioctls(void)
     CHECK_INT(netdev_set_gateway(H_wlan, IP4(192, 168, 1, 1)), 0);
     CHECK_INT(netdev_set_carrier(H_wlan, true), 0);
 
-    struct duneos_ifreq d = named("");
-    CHECK_INT(sioc(fd, DUNEOS_SIOCGDEFROUTE, &d), 0);
-    CHECK_STR(d.ifr_name, "wlan0");
-    CHECK_INT(d.u.in.sin_addr, IP4(192, 168, 1, 1));
+    /* The default route has no ioctl: the route table file is the interface. */
+    uint32_t gw = 0;
+    CHECK_INT(netdev_default(&gw), H_wlan);
+    CHECK_INT(gw, IP4(192, 168, 1, 1));
 
     char dev[] = "eth0";
     struct duneos_rtentry rt;
@@ -1511,10 +1511,8 @@ static void test_route_ioctls(void)
     CHECK_INT(in.gw, IP4(10, 0, 0, 1));
 
     /* eth0 (metric 100) now has a gateway and carrier: it is the default. */
-    d = named("");
-    CHECK_INT(sioc(fd, DUNEOS_SIOCGDEFROUTE, &d), 0);
-    CHECK_STR(d.ifr_name, "eth0");
-    CHECK_INT(d.u.in.sin_addr, IP4(10, 0, 0, 1));
+    CHECK_INT(netdev_default(&gw), H_eth);
+    CHECK_INT(gw, IP4(10, 0, 0, 1));
 
     /* A destination other than the default is not supported. */
     rt.rt_dst.sin_family = 2;
@@ -1545,13 +1543,10 @@ static void test_route_ioctls(void)
     CHECK_INT(duneos_vfs_ioctl(&g_v, fd, DUNEOS_SIOCDELRT, &rt), 0);
     CHECK_INT(netdev_info(H_eth, &in), 0);
     CHECK_INT(in.gw, 0);
-    d = named("");
-    CHECK_INT(sioc(fd, DUNEOS_SIOCGDEFROUTE, &d), 0);
-    CHECK_STR(d.ifr_name, "wlan0");
+    CHECK_INT(netdev_default(&gw), H_wlan);
 
     CHECK_INT(netdev_set_carrier(H_wlan, false), 0);
-    d = named("");
-    CHECK_INT(sioc(fd, DUNEOS_SIOCGDEFROUTE, &d), -ENETUNREACH);
+    CHECK_INT(netdev_default(&gw), -ENOENT);
     CHECK_INT(duneos_vfs_close(&g_v, fd), 0);
 }
 

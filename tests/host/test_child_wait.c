@@ -344,6 +344,41 @@ static void test_pid_counter_wraps_past_boot(void)
     CHECK(next != DUNEOS_PID_BOOT);
 }
 
+static int g_live_pid;
+
+static bool live_pid_hook(int pid)
+{
+    return pid == g_live_pid;
+}
+
+static void test_pid_wrap_skips_live_pids(void)
+{
+    duneos_child_table_t t;
+    duneos_child_table_init(&t);
+
+    int err;
+    t.next_pid = INT_MAX;
+    duneos_child_t *c = duneos_child_reserve(&t, PARENT_A, &err);
+    CHECK_INT(c->pid, INT_MAX);
+    duneos_child_bind(c, SLOT1, 1);
+
+    t.next_pid = DUNEOS_PID_BOOT + 1;
+    duneos_child_t *d = duneos_child_reserve(&t, PARENT_A, &err);
+    CHECK_INT(d->pid, DUNEOS_PID_BOOT + 1);
+
+    g_live_pid = DUNEOS_PID_BOOT + 2;
+    t.pid_in_use = live_pid_hook;
+    t.next_pid   = INT_MAX;
+    /* INT_MAX (a child), 2 (a child) and 3 (the hook's) are all held: the first free is 4 */
+    CHECK_INT(duneos_child_alloc_pid(&t), DUNEOS_PID_BOOT + 3);
+    CHECK_INT(t.next_pid, DUNEOS_PID_BOOT + 4);
+
+    /* once the long-lived child is gone its number is free again */
+    duneos_child_abort(c);
+    t.next_pid = INT_MAX;
+    CHECK_INT(duneos_child_alloc_pid(&t), INT_MAX);
+}
+
 static void test_getppid(void)
 {
     duneos_child_table_t t;
@@ -388,6 +423,18 @@ static void test_chain_reaches_ancestor_shell(void)
     CHECK(!duneos_child_chain_reaches(&t, NULL, SLOT1, slot_of, NULL));
 }
 
+static void test_signal_guard_refuses_the_caller_and_its_ancestors(void)
+{
+    duneos_child_table_t t;
+    duneos_child_table_init(&t);
+    start(&t, PARENT_A, SLOT2, 1);
+
+    CHECK_INT(duneos_child_signal_guard(&t, SLOT2, SLOT2, slot_of, NULL), -EBUSY);
+    CHECK_INT(duneos_child_signal_guard(&t, SLOT2, SLOT1, slot_of, NULL), -EBUSY);
+    CHECK_INT(duneos_child_signal_guard(&t, SLOT2, SLOT3, slot_of, NULL), 0);
+    CHECK_INT(duneos_child_signal_guard(&t, SLOT1, SLOT2, slot_of, NULL), 0);
+}
+
 static void test_chain_reaches_grandparent_and_orphan(void)
 {
     duneos_child_table_t t;
@@ -418,8 +465,10 @@ int main(void)
     test_wait_is_any();
     test_pid_space();
     test_pid_counter_wraps_past_boot();
+    test_pid_wrap_skips_live_pids();
     test_getppid();
     test_chain_reaches_ancestor_shell();
+    test_signal_guard_refuses_the_caller_and_its_ancestors();
     test_chain_reaches_grandparent_and_orphan();
     return t_report("test_child_wait");
 }

@@ -20,3 +20,7 @@ DuneOS has no MMU and no preemptive delivery onto an app's stack. ADR 060 alread
 - No ABI struct change; three new exports (`kill`, `pause`, `duneos_signal_register`), inside the series bump to 10.
 - A tight loop with no safe point cannot be signalled, only forced after the grace period, as before.
 - The stop path and spawn changed: LEG-37 applies, the board run is required.
+
+## Addendum 2026-12-23: `kill` reaches any process by its pid
+
+`kill` takes the pid that `ps` prints, the process number the supervisor keeps in each slot (it is also the directory name under `/proc`). It reaches any running app, not only the caller's children, with 0, SIGINT, SIGTERM and SIGKILL (`duneos_supervisor_signal_pid`, ABI 20); the stop is the same request as before, completed at the next safe point and forced after the grace period. It refuses (`EBUSY`) a process the caller descends from, so a command cannot kill its own shell. `killall NAME` finds the pids by name in `/proc/<pid>/status`. The ADR's earlier statement that `kill` reaches the caller's children stays true of the `duneos_kill` call that apps use; the command no longer uses it.

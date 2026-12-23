@@ -99,11 +99,6 @@ int i2c_cli_parse(int argc, char **argv, i2c_args_t *a)
     argc = n;
     argv = v;
 
-    if (strcmp(argv[1], "scan") == 0) {
-        a->cmd = I2C_CMD_SCAN;
-        if (a->reg16 || argc > 3) return -EINVAL;
-        return argc == 3 ? num(argv[2], I2C_CLI_BUS_MAX, &a->bus) : 0;
-    }
     if (strcmp(argv[1], "read") == 0) {
         a->cmd = I2C_CMD_READ;
         a->count = 1;

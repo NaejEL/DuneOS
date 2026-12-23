@@ -1,7 +1,7 @@
 /*
  * ifconfig's pure formatting unit (apps/system/bin/ifconfig/ifconfig_fmt.c), compiled as shipped,
  * against a fixed set of interfaces as getifaddrs would list them: wlan0 up with an address,
- * ap0 down, and the default-route line.
+ * ap0 down. The listing carries no route, ssid or link line.
  */
 #include <string.h>
 
@@ -19,7 +19,7 @@
 static void test_wlan_up_with_an_address(void)
 {
     ifc_view_t v = {
-        .name = "wlan0", .flags = IFF_UP | IFF_BROADCAST | IFF_RUNNING | IFF_MULTICAST,
+        .name = "wlan0", .flags = IFF_UP | IFF_BROADCAST | IFF_RUNNING | IFF_MULTICAST, .mtu = 1500,
         .has_addr = true, .ip = IP4(192, 168, 1, 50), .mask = IP4(255, 255, 255, 0),
         .has_mac = true, .mac = { 0x02, 0x11, 0x22, 0x33, 0x44, 0x55 },
         .rx_packets = 10, .rx_bytes = 1500, .rx_errors = 1, .rx_dropped = 2,
@@ -29,7 +29,7 @@ static void test_wlan_up_with_an_address(void)
     size_t n = ifc_format_iface(out, sizeof(out), &v);
     CHECK_INT(n, strlen(out));
     CHECK_STR(out,
-              "wlan0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>\r\n"
+              "wlan0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500\r\n"
               "       inet 192.168.1.50  netmask 255.255.255.0\r\n"
               "       ether 02:11:22:33:44:55\r\n"
               "       RX packets 10  bytes 1500  errors 1  dropped 2\r\n"
@@ -39,13 +39,13 @@ static void test_wlan_up_with_an_address(void)
 static void test_ap_down_has_no_address_line(void)
 {
     ifc_view_t v = {
-        .name = "ap0", .flags = IFF_BROADCAST | IFF_MULTICAST,
+        .name = "ap0", .flags = IFF_BROADCAST | IFF_MULTICAST, .mtu = 1500,
         .has_mac = true, .mac = { 0x02, 0x11, 0x22, 0x33, 0x44, 0x56 },
     };
     char out[512];
     ifc_format_iface(out, sizeof(out), &v);
     CHECK_STR(out,
-              "ap0: flags=4098<BROADCAST,MULTICAST>\r\n"
+              "ap0: flags=4098<BROADCAST,MULTICAST>  mtu 1500\r\n"
               "       ether 02:11:22:33:44:56\r\n"
               "       RX packets 0  bytes 0  errors 0  dropped 0\r\n"
               "       TX packets 0  bytes 0  errors 0  dropped 0\r\n");
@@ -55,23 +55,14 @@ static void test_ap_down_has_no_address_line(void)
 static void test_loopback_and_no_mac(void)
 {
     ifc_view_t v = {
-        .name = "lo", .flags = IFF_UP | IFF_LOOPBACK | IFF_RUNNING,
+        .name = "lo", .flags = IFF_UP | IFF_LOOPBACK | IFF_RUNNING, .mtu = 65536,
         .has_addr = true, .ip = IP4(127, 0, 0, 1), .mask = IP4(255, 0, 0, 0),
     };
     char out[512];
     ifc_format_iface(out, sizeof(out), &v);
-    CHECK(strstr(out, "lo: flags=73<UP,LOOPBACK,RUNNING>\r\n") == out);
+    CHECK(strstr(out, "lo: flags=73<UP,LOOPBACK,RUNNING>  mtu 65536\r\n") == out);
     CHECK(strstr(out, "inet 127.0.0.1  netmask 255.0.0.0") != NULL);
     CHECK(strstr(out, "ether") == NULL);
-}
-
-static void test_default_route_line(void)
-{
-    char out[96];
-    ifc_format_default(out, sizeof(out), "wlan0", IP4(192, 168, 1, 1));
-    CHECK_STR(out, "default via 192.168.1.1 dev wlan0\r\n");
-    ifc_format_default(out, sizeof(out), NULL, 0);
-    CHECK_STR(out, "no default route\r\n");
 }
 
 static void test_a_small_buffer_is_cut_and_terminated(void)
@@ -93,7 +84,6 @@ typedef struct {
     int          errno_;          /* why it failed */
     int          n_ifaces;
     const char  *names[4];
-    int          route_found;
     int          sock_opens, sock_closes, iface_calls_with_sock;
     char         out[1024];
     size_t       used;
@@ -127,6 +117,7 @@ static int f_iface(void *c, int idx, int sock, ifc_view_t *v)
     memset(v, 0, sizeof(*v));
     v->name = f->names[idx];
     v->flags = IFF_UP | IFF_RUNNING;
+    v->mtu = strcmp(v->name, "lo") == 0 ? 65536 : 1500;
     if (strcmp(v->name, "eth0") == 0) {
         v->flags = IFF_UP | IFF_BROADCAST | IFF_MULTICAST | (f->eth_carrier ? IFF_RUNNING : 0);
         v->has_mac = true;
@@ -138,16 +129,6 @@ static int f_iface(void *c, int idx, int sock, ifc_view_t *v)
         v->mask = IP4(255, 255, 255, 0);
     }
     return 1;
-}
-
-static int f_route(void *c, int sock, char *dev, size_t devsz, uint32_t *gw)
-{
-    fake_t *f = c;
-    (void)sock;
-    if (!f->route_found) return -1;
-    strncpy(dev, "wlan0", devsz);
-    *gw = IP4(192, 168, 1, 1);
-    return 0;
 }
 
 static void f_out(void *c, const char *t)
@@ -184,8 +165,7 @@ static void f_no_eth(void *c)
 static int run(fake_t *f, const char *only)
 {
     ifc_env_t env = { .ctx = f, .sock_open = f_open, .sock_close = f_close, .iface = f_iface,
-                      .default_route = f_route, .out = f_out, .set_up = f_set_up,
-                      .no_eth = f_no_eth };
+                      .out = f_out, .set_up = f_set_up, .no_eth = f_no_eth };
     f->out[0] = '\0';
     f->used = 0;
     return ifc_run(&env, only);
@@ -195,63 +175,57 @@ static void test_run_without_a_network_layer_lists_nothing(void)
 {
     fake_t f = { .sock = -1, .errno_ = 97 /* EAFNOSUPPORT */ };
     CHECK_INT(run(&f, NULL), 0);
-    CHECK_STR(f.out, "no default route\r\n");
+    CHECK_STR(f.out, "");
     CHECK_INT(f.sock_closes, 0);
 }
 
-static void test_run_with_the_stack_down_lists_nothing(void)
+static void test_run_lists_lo_and_wlan0_with_no_route_ssid_or_link_line(void)
 {
-    fake_t f = { .sock = -1, .errno_ = 100 /* ENETDOWN */ };
-    CHECK_INT(run(&f, NULL), 0);
-    CHECK_STR(f.out, "no default route\r\n");
-}
-
-static void test_run_lists_lo_and_wlan0_then_the_default_route(void)
-{
-    fake_t f = { .sock = 5, .n_ifaces = 2, .names = { "lo", "wlan0" }, .route_found = 1 };
+    fake_t f = { .sock = 5, .n_ifaces = 2, .names = { "lo", "wlan0" } };
     CHECK_INT(run(&f, NULL), 0);
     CHECK_STR(f.out,
-              "lo: flags=65<UP,RUNNING>\r\n"
+              "lo: flags=65<UP,RUNNING>  mtu 65536\r\n"
               "       RX packets 0  bytes 0  errors 0  dropped 0\r\n"
               "       TX packets 0  bytes 0  errors 0  dropped 0\r\n"
-              "wlan0: flags=65<UP,RUNNING>\r\n"
+              "wlan0: flags=65<UP,RUNNING>  mtu 1500\r\n"
               "       inet 192.168.1.50  netmask 255.255.255.0\r\n"
               "       RX packets 0  bytes 0  errors 0  dropped 0\r\n"
-              "       TX packets 0  bytes 0  errors 0  dropped 0\r\n"
-              "default via 192.168.1.1 dev wlan0\r\n");
+              "       TX packets 0  bytes 0  errors 0  dropped 0\r\n");
+    CHECK(strstr(f.out, "default via") == NULL);
+    CHECK(strstr(f.out, "ssid:") == NULL);
+    CHECK(strstr(f.out, "link:") == NULL);
     CHECK_INT(f.sock_closes, 1);
     CHECK_INT(f.iface_calls_with_sock, 2);
-
-    f.route_found = 0;
-    CHECK_INT(run(&f, NULL), 0);
-    CHECK(strstr(f.out, "no default route\r\n") != NULL);
 }
 
-static void test_run_for_one_name(void)
+static void test_run_for_one_name_and_an_unknown_one(void)
 {
-    fake_t f = { .sock = 5, .n_ifaces = 2, .names = { "lo", "wlan0" }, .route_found = 1 };
-    CHECK_INT(run(&f, "nope0"), 0);
-    CHECK_STR(f.out, "ifconfig: nope0: no such interface\r\n");
+    fake_t f = { .sock = 5, .n_ifaces = 2, .names = { "lo", "wlan0" } };
+    CHECK_INT(run(&f, "nope0"), 1);
+    CHECK_STR(f.out, "ifconfig: nope0: error fetching interface information: Device not found\r\n");
+    CHECK_INT(f.sock_closes, 1);
     CHECK_INT(run(&f, "lo"), 0);
-    CHECK(strstr(f.out, "default via") == NULL);
+    CHECK(strstr(f.out, "lo: flags=") == f.out);
     CHECK(strstr(f.out, "wlan0") == NULL);
-}
 
+    fake_t none = { .sock = -1 };
+    CHECK_INT(run(&none, "lo"), 1);
+}
 
 /* NET-CORE-02a: a registered eth0 is listed from the registry's faces, and /dev/eth0 stays closed. */
 static void test_a_registered_eth0_never_opens_the_deprecated_node(void)
 {
-    fake_t f = { .sock = 5, .n_ifaces = 2, .names = { "lo", "eth0" }, .route_found = 0, .has_dev_eth = true };
+    fake_t f = { .sock = 5, .n_ifaces = 2, .names = { "lo", "eth0" }, .has_dev_eth = true };
 
     f.eth_carrier = true;
     CHECK_INT(run(&f, NULL), 0);
-    CHECK(strstr(f.out, "eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>\r\n") != NULL);
+    CHECK(strstr(f.out, "eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500\r\n") != NULL);
     CHECK(strstr(f.out, "       ether 02:11:22:33:44:55\r\n") != NULL);
     CHECK_INT(f.legacy_calls, 0);
 
     f.eth_carrier = false;
     CHECK_INT(run(&f, NULL), 0);
-    CHECK(strstr(f.out, "eth0: flags=4099<UP,BROADCAST,MULTICAST>\r\n") != NULL);
+    CHECK(strstr(f.out, "eth0: flags=4099<UP,BROADCAST,MULTICAST>  mtu 1500\r\n") != NULL);
     CHECK(strstr(f.out, "       ether 02:11:22:33:44:55\r\n") != NULL);
     CHECK_INT(f.legacy_calls, 0);
 
@@ -263,25 +237,21 @@ static void test_a_registered_eth0_never_opens_the_deprecated_node(void)
 /* With no eth0 in the registry the report is what the release before the registry printed. */
 static void test_without_a_registry_eth0_the_old_report_is_unchanged(void)
 {
-    fake_t f = { .sock = 5, .n_ifaces = 2, .names = { "lo", "wlan0" }, .route_found = 1, .has_dev_eth = true };
+    fake_t f = { .sock = 5, .n_ifaces = 2, .names = { "lo", "wlan0" }, .has_dev_eth = true };
 
-    f.legacy = (ifc_legacy_eth_t){ .up = true, .speed_mbps = 100, .full_duplex = true, .has_info = true,
+    f.legacy = (ifc_legacy_eth_t){ .up = true, .has_info = true,
                                    .ip = "192.168.1.9", .netmask = "255.255.255.0", .gw = "192.168.1.1",
                                    .mac = "02:11:22:33:44:55" };
     CHECK_INT(run(&f, NULL), 0);
     CHECK_INT(f.legacy_calls, 1);
     CHECK(strstr(f.out,
                  "eth0:  inet 192.168.1.9  netmask 255.255.255.0  gateway 192.168.1.1\r\n"
-                 "       ether 02:11:22:33:44:55\r\n"
-                 "       link: up, 100 Mbps full-duplex\r\n"
-                 "default via 192.168.1.1 dev wlan0\r\n") != NULL);
+                 "       ether 02:11:22:33:44:55\r\n") != NULL);
 
     char text[320];
-    f.legacy = (ifc_legacy_eth_t){ .up = true, .speed_mbps = 10, .full_duplex = false };
+    f.legacy = (ifc_legacy_eth_t){ .up = true };
     ifc_format_legacy_eth(text, sizeof(text), &f.legacy);
-    CHECK_STR(text,
-              "eth0:  link up, no IP yet (DHCP pending)\r\n"
-              "       link: up, 10 Mbps half-duplex\r\n");
+    CHECK_STR(text, "eth0:  link up, no IP yet (DHCP pending)\r\n");
 
     f.legacy = (ifc_legacy_eth_t){ 0 };
     ifc_format_legacy_eth(text, sizeof(text), &f.legacy);
@@ -311,16 +281,17 @@ static void test_the_argument_unit_accepts_up_and_down(void)
     CHECK_STR(c.name, "wlan0");
     CHECK_INT(parse("ap0", "up", &c), 0);
     CHECK_INT(c.act, IFC_SET_UP);
-    CHECK_INT(parse("wlan0", "sideways", &c), 2);
+    CHECK_INT(parse("wlan0", "sideways", &c), IFC_EXIT_USAGE);
+    CHECK_INT(IFC_EXIT_USAGE, 1);
     char *many[5] = { "ifconfig", "wlan0", "down", "now", NULL };
-    CHECK_INT(ifc_parse(4, many, &c), 2);
+    CHECK_INT(ifc_parse(4, many, &c), IFC_EXIT_USAGE);
 }
 
 static void test_down_and_up_reach_the_kernel_and_an_unknown_interface_fails(void)
 {
     fake_t f = { .sock = 5, .n_ifaces = 2, .names = { "lo", "wlan0" } };
     ifc_env_t env = { .ctx = &f, .sock_open = f_open, .sock_close = f_close, .iface = f_iface,
-                      .default_route = f_route, .out = f_out, .set_up = f_set_up };
+                      .out = f_out, .set_up = f_set_up };
 
     CHECK_INT(ifc_run_set(&env, "wlan0", false), 0);
     CHECK_INT(f.set_calls, 1);
@@ -346,15 +317,13 @@ static void test_down_and_up_reach_the_kernel_and_an_unknown_interface_fails(voi
 int main(void)
 {
     test_run_without_a_network_layer_lists_nothing();
-    test_run_with_the_stack_down_lists_nothing();
-    test_run_lists_lo_and_wlan0_then_the_default_route();
-    test_run_for_one_name();
+    test_run_lists_lo_and_wlan0_with_no_route_ssid_or_link_line();
+    test_run_for_one_name_and_an_unknown_one();
     test_a_registered_eth0_never_opens_the_deprecated_node();
     test_without_a_registry_eth0_the_old_report_is_unchanged();
     test_wlan_up_with_an_address();
     test_ap_down_has_no_address_line();
     test_loopback_and_no_mac();
-    test_default_route_line();
     test_a_small_buffer_is_cut_and_terminated();
     test_the_argument_unit_accepts_up_and_down();
     test_down_and_up_reach_the_kernel_and_an_unknown_interface_fails();

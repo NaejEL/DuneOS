@@ -1,0 +1,7 @@
+name: killall
+version: "0.1.0"
+required_abi_version: 20
+permissions: 32           # FS_READ — /tmp/.exec_args and /proc
+sources:
+  - $ROOT/apps/system/bin/kill/kill_cli.c
+  - $ROOT/apps/system/bin/ps/proc_list.c

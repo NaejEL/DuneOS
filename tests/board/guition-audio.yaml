@@ -18,7 +18,7 @@ steps:
     command: free
     status: 0
     expect:
-      - 'INTERNAL'
+      - '^Mem:'
   - kind: run
     command: test_audio probe
     status: 0

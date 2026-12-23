@@ -1,5 +1,5 @@
 /*
- * tests/host/test_fwupd.c — fwupd's policy from the shipped apps/system/bin/fwupd/fwupd_core.c:
+ * tests/host/test_fwupd.c — fwupd's policy from the shipped apps/system/bin/fwupdmgr/fwupd_core.c:
  * one refusal per rule, each with its own exit code and a text that names the cause, what
  * --force lifts and what it does not, the catalogue and image-header readers.
  */

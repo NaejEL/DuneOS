@@ -112,8 +112,14 @@ int duneos_vfs_list_mounts(char (*out)[32], int max)
     return n;
 }
 
+static bool path_under(const char *path, const char *dir)
+{
+    size_t n = strlen(dir);
+    return strncmp(path, dir, n) == 0 && (path[n] == '\0' || path[n] == '/');
+}
+
 /* Total + free bytes of the filesystem backing `path` (for `df`). 0 on success,
- * -errno otherwise. /tmp and /dev have no block accounting (-ENODEV). */
+ * -errno otherwise. /tmp, /dev, /proc and /sys have no block accounting (-ENODEV). */
 int duneos_fs_info(const char *path, uint64_t *total, uint64_t *freeb)
 {
     if (!path || !total || !freeb) return -EINVAL;
@@ -137,7 +143,8 @@ int duneos_fs_info(const char *path, uint64_t *total, uint64_t *freeb)
         return 0;
     }
 #endif
-    if (strncmp(path, "/tmp", 4) == 0 || strncmp(path, "/dev", 4) == 0)
+    if (strncmp(path, "/tmp", 4) == 0 || strncmp(path, "/dev", 4) == 0 ||
+        path_under(path, "/proc") || path_under(path, "/sys"))
         return -ENODEV;
 
     uint64_t t = 0, u = 0;
@@ -581,6 +588,11 @@ static esp_err_t sd_card_bring_up(sdmmc_card_t **out)
      * first transaction asserts in the driver, and after it the data path stays
      * wedged (send_scr 0xffffffff, then idle-state timeouts) whatever width and
      * clock are put back. The LDO stays up. */
+    /* ESP-IDF's slot release also tries to delete the controller, which a second
+     * registered slot (the WiFi companion) refuses with an error line; it maps that
+     * refusal to ESP_OK itself, so the line is noise. */
+    esp_log_level_t host_level = esp_log_level_get("SD_HOST");
+    esp_log_level_set("SD_HOST", ESP_LOG_NONE);
     if (s_sdmmc_slot_used) {
         err = sdmmc_host_deinit_slot(DUNEOS_SD_SDMMC_SLOT);
         if (err != ESP_OK)
@@ -588,6 +600,7 @@ static esp_err_t sd_card_bring_up(sdmmc_card_t **out)
         s_sdmmc_up = false;
         s_sdmmc_host_up = false;
     }
+    esp_log_level_set("SD_HOST", host_level);
     err = sd_sdmmc_host_ensure();
     if (err != ESP_OK) {
         free(card);

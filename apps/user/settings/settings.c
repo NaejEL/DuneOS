@@ -105,7 +105,7 @@ typedef struct {
     int            wsel, wtop;  /* Wallpaper panel cursor and window */
     int            nwall;
     char         (*wall)[SM_WALL_NAME_MAX]; /* heap, only while the panel is open */
-    int            bfd;         /* /dev/backlight0 while its panel is open, else -1 */
+    int            bfd;         /* the brightness attribute while its panel is open, else -1 */
     uint32_t       bentry, bcur;
     char           status[STATUS_LEN];
     row_t          rows[ROWS_MAX];
@@ -157,7 +157,7 @@ static void read_info(app_t *a)
 
 static void read_caps(app_t *a)
 {
-    a->caps.battery      = exists(AMBIENT_BATTERY_PATH);
+    a->caps.battery      = exists(BATTERY_SYS_DIR "capacity");
     a->caps.wifi_state   = exists(AMBIENT_WIFI_PATH);
     a->caps.sd_available = duneos_vfs_sd_available();
     a->caps.sdctl        = exists(SDCTL_PATH);
@@ -458,7 +458,7 @@ static void fill_battery(const app_t *a, rows_t *r)
         addf(r, "status", "service off");
         return;
     }
-    if (read_blob(AMBIENT_BATTERY_PATH, &b, (int)sizeof(b)) != 0) {
+    if (battery_sys_read(&b) != 0) {
         addf(r, "battery", "no reading");
         return;
     }

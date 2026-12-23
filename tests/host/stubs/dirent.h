@@ -20,6 +20,7 @@ struct dirent {
 };
 
 #define DT_CHR 2
+#define DT_DIR 4
 #define DT_REG 8
 
 #endif

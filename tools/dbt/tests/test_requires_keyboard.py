@@ -213,7 +213,7 @@ def test_g_shell_declares_the_requirement():
 
 
 def test_bin_input_declares_no_requirement():
-    assert "requires" not in _tracked("apps/system/bin/input/duneos.yaml")
+    assert "requires" not in _tracked("apps/system/bin/evtest/duneos.yaml")
 
 
 def test_t_embed_default_ships_g_shell():
