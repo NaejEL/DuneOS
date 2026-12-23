@@ -11977,6 +11977,11 @@
   },
   {
    "count": 2,
+   "dst": "duneos_supervisor_list_slots",
+   "src": "specs/SPEC-linux-02-commands.md"
+  },
+  {
+   "count": 2,
    "dst": "duneos_supervisor_stop_by_name",
    "src": "specs/SPEC-linux-02-commands.md"
   },
