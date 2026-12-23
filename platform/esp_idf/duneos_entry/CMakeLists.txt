@@ -17,5 +17,14 @@ idf_component_register(
         duneos_kernel                # kernel/duneos_boot/duneos_boot.c:22
         duneos_loader                # kernel/duneos_boot/duneos_boot.c:24
         esp_driver_usb_serial_jtag   # platform.c:15
+        lwip                         # the TCP_SNDLOWAT definition below
     WHOLE_ARCHIVE
 )
+
+# A TCP socket reads writable as soon as one byte of its send buffer is free. lwIP's default
+# (opt.h) is TCP_SNDLOWAT = TCP_SND_BUF - 1, which with the 2880 B send buffer means "empty":
+# a sender of small blocks then waits for the peer's delayed ACK every round (ADR 013, options
+# record). ESP-IDF has no Kconfig for it; opt.h honours a definition, and a compile definition
+# on the lwIP component is the documented way to give one.
+idf_component_get_property(duneos_lwip_lib lwip COMPONENT_LIB)
+target_compile_definitions(${duneos_lwip_lib} PRIVATE TCP_SNDLOWAT=0)

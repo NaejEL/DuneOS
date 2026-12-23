@@ -12,6 +12,14 @@ typedef enum {
     PROBE_LOGS       /* write <count> error records to /dev/klog, one per <interval_ms> */
 } probe_mode_t;
 
+/* How `source` sends: each writable wake `fill`s the buffer until would-block, makes `one` send,
+ * or the sender does not wait at all and makes `block`ing sends. */
+typedef enum {
+    PROBE_SEND_FILL,
+    PROBE_SEND_BLOCK,
+    PROBE_SEND_ONE
+} probe_send_t;
+
 #define PROBE_MAX_SOCKETS  16
 #define PROBE_MAX_CONNS    4
 #define PROBE_MAX_SECONDS  600
@@ -30,6 +38,7 @@ typedef struct {
     int          seconds;      /* source, conns, sink (0 = until killed) */
     int          interval_ms;  /* logs */
     int          chunk;        /* source: bytes per send(), 1..PROBE_SEND_CHUNK */
+    probe_send_t sender;       /* source: how it sends, PROBE_SEND_FILL by default */
     char         host[16];     /* dotted IPv4, source, conns and get */
     char         peer[16];     /* --peer: wait for an address instead of a default route */
     char         path[PROBE_PATH_MAX]; /* get */
@@ -44,7 +53,8 @@ typedef struct {
 /*
  *   [--peer <ipv4>] sockets <udp|tcp> <n>
  *   sink [port] [seconds]
- *   source <ipv4> <port> <seconds> [chunk]   (chunk: bytes per send, default PROBE_SEND_CHUNK)
+ *   source <ipv4> <port> <seconds> [chunk [fill|block|one]]
+ *       (chunk: bytes per send, default PROBE_SEND_CHUNK; the sender mode needs the chunk before it)
  *   conns <ipv4> <port> <n> [seconds]
  *   get <ipv4> <port> <path>
  *   logs <count> <interval_ms>
@@ -99,7 +109,7 @@ int probe_format_get_result(char *out, size_t n, const probe_http_t *h, uint32_t
 typedef struct {
     int      (*open_conn)(void *ctx);                         /* a connected fd, or -1 */
     int      (*wait_writable)(void *ctx, int fd, uint32_t ms); /* 1 ready, 0 timed out, -1 error */
-    long     (*send)(void *ctx, int fd, const void *buf, size_t n); /* bytes; 0 would block; <0 error */
+    long     (*send)(void *ctx, int fd, const void *buf, size_t n, int block); /* bytes; 0 would block; <0 error */
     void     (*close_conn)(void *ctx, int fd);
     uint32_t (*now_ms)(void *ctx);
     int      (*stopped)(void *ctx);                           /* non-zero once a stop was asked */
@@ -115,19 +125,26 @@ typedef struct {
     uint32_t sends;    /* send() calls that moved bytes */
     uint32_t eagain;   /* send() calls that answered would-block */
     uint32_t shorts;   /* sends that moved fewer bytes than asked */
+    probe_send_t sender; /* the mode the run used */
 } probe_source_result_t;
 
 #define PROBE_WRITE_SLICE_MS 1000u
 
-/* One send is two full TCP segments (2 x MSS 1440). The peer acknowledges at once on the
- * second segment it receives; a send that leaves a short or odd segment behind waits for the
- * peer's delayed-ACK timer, and the drained-buffer wake (lwIP's low-water mark sits one byte
- * below the 2880 B send buffer) then waits for it. */
+/* The largest send of the probe: two full TCP segments (2 x MSS 1440). */
 #define PROBE_SEND_CHUNK 2880u
 
-/* "netmem: source-stats chunk=<C> wakes=<W> sends=<S> eagain=<E> short=<H> bytes_per_wake=<B> wakes_per_s=<R>" */
+/* "fill", "block" or "one"; "?" for a value out of range. */
+const char *probe_send_name(probe_send_t m);
+
+/* "netmem: source-stats chunk=<C> mode=<fill|block|one> wakes=<W> sends=<S> eagain=<E> short=<H> bytes_per_wake=<B> wakes_per_s=<R>" */
 int probe_format_source_stats(char *out, size_t n, const probe_source_result_t *r, size_t chunk);
 
-/* 0 when it ran to its end or to a stop, -ECONNREFUSED when the connect failed. */
+/*
+ * 0 when it ran to its end or to a stop, -ECONNREFUSED when the connect failed.
+ *   fill   each writable wake sends until the socket answers would-block
+ *   one    each writable wake makes one send, then waits again
+ *   block  no wait: each send is a blocking one, so the kernel waits inside it; every send
+ *          counts as a wake, and a stop ends the run when the kernel returns the blocked send
+ */
 int probe_source_run(const probe_io_t *io, uint32_t seconds, const char *chunk, size_t chunk_len,
-                     probe_source_result_t *out);
+                     probe_send_t sender, probe_source_result_t *out);

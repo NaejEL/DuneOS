@@ -2196,11 +2196,6 @@
    "src": "arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c"
   },
   {
-   "count": 2,
-   "dst": "osal_sem_create_binary",
-   "src": "arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c"
-  },
-  {
    "count": 1,
    "dst": "__wrap_esp_vfs_lwip_sockets_register",
    "src": "arch/xtensa_esp32s3/hal/hal_lwip_glue.c"
@@ -2392,18 +2387,8 @@
   },
   {
    "count": 1,
-   "dst": "osal_sem_create_binary",
-   "src": "arch/xtensa_esp32s3/hal/hal_wifi_hosted.c"
-  },
-  {
-   "count": 1,
    "dst": "hal_wifi_hosted_link_up",
    "src": "arch/xtensa_esp32s3/hal/hal_wifi_hosted.h"
-  },
-  {
-   "count": 1,
-   "dst": "osal_sem_create_binary",
-   "src": "arch/xtensa_esp32s3/hal/lwip_start_idf.c"
   },
   {
    "count": 2,
@@ -2489,11 +2474,6 @@
    "count": 1,
    "dst": "osal_task_stack_high_water",
    "src": "docs/adr/002-osal-api.md"
-  },
-  {
-   "count": 1,
-   "dst": "osal_mem_aligned_alloc",
-   "src": "docs/adr/003-memory-caps.md"
   },
   {
    "count": 1,
@@ -2728,11 +2708,6 @@
   {
    "count": 1,
    "dst": "osal_idle_hook_register",
-   "src": "docs/adr/050-osal-boundary.md"
-  },
-  {
-   "count": 2,
-   "dst": "osal_sem_give_from_isr",
    "src": "docs/adr/050-osal-boundary.md"
   },
   {
@@ -3538,11 +3513,6 @@
   {
    "count": 1,
    "dst": "CONFIG_DUNEOS_EXEC_POOL_KB",
-   "src": "docs/dev/psram-app-exec.md"
-  },
-  {
-   "count": 1,
-   "dst": "osal_mem_aligned_alloc",
    "src": "docs/dev/psram-app-exec.md"
   },
   {
@@ -5062,22 +5032,7 @@
   },
   {
    "count": 1,
-   "dst": "osal_mem_aligned_alloc",
-   "src": "kernel/duneos_kernel/include/duneos/osal.h"
-  },
-  {
-   "count": 1,
-   "dst": "osal_sem_create_binary",
-   "src": "kernel/duneos_kernel/include/duneos/osal.h"
-  },
-  {
-   "count": 1,
    "dst": "osal_sem_create_counting",
-   "src": "kernel/duneos_kernel/include/duneos/osal.h"
-  },
-  {
-   "count": 1,
-   "dst": "osal_sem_give_from_isr",
    "src": "kernel/duneos_kernel/include/duneos/osal.h"
   },
   {
@@ -5093,11 +5048,6 @@
   {
    "count": 2,
    "dst": "osal_task_stack_high_water",
-   "src": "kernel/duneos_kernel/include/duneos/osal.h"
-  },
-  {
-   "count": 1,
-   "dst": "osal_utimer_start_once",
    "src": "kernel/duneos_kernel/include/duneos/osal.h"
   },
   {
@@ -6647,11 +6597,6 @@
   },
   {
    "count": 1,
-   "dst": "osal_mem_aligned_alloc",
-   "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_dsi.c"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_DRIVER_REGISTER",
    "src": "kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c"
   },
@@ -7226,11 +7171,6 @@
    "src": "kernel/duneos_kernel/src/drivers/led/ledtrig_input.c"
   },
   {
-   "count": 3,
-   "dst": "osal_utimer_start_once",
-   "src": "kernel/duneos_kernel/src/drivers/led/ledtrig_input.c"
-  },
-  {
    "count": 2,
    "dst": "ledtrig_input_kick_service",
    "src": "kernel/duneos_kernel/src/drivers/led/ledtrig_input.h"
@@ -7466,16 +7406,6 @@
    "src": "kernel/duneos_kernel/src/drivers/net/netdev.c"
   },
   {
-   "count": 1,
-   "dst": "netif_add_ext_callback",
-   "src": "kernel/duneos_kernel/src/drivers/net/netdev.c"
-  },
-  {
-   "count": 3,
-   "dst": "osal_sem_create_binary",
-   "src": "kernel/duneos_kernel/src/drivers/net/netdev.c"
-  },
-  {
    "count": 3,
    "dst": "duneos_supervisor_check_app_writable_ptr",
    "src": "kernel/duneos_kernel/src/drivers/net/netdev_ioctl.c"
@@ -7537,17 +7467,7 @@
   },
   {
    "count": 1,
-   "dst": "netif_add_ext_callback",
-   "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.c"
-  },
-  {
-   "count": 1,
    "dst": "netif_remove_ext_callback",
-   "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.c"
-  },
-  {
-   "count": 2,
-   "dst": "osal_sem_create_binary",
    "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.c"
   },
   {
@@ -8272,22 +8192,7 @@
   },
   {
    "count": 1,
-   "dst": "osal_mem_aligned_alloc",
-   "src": "kernel/duneos_kernel/src/osal_freertos.c"
-  },
-  {
-   "count": 2,
-   "dst": "osal_sem_create_binary",
-   "src": "kernel/duneos_kernel/src/osal_freertos.c"
-  },
-  {
-   "count": 1,
    "dst": "osal_sem_create_counting",
-   "src": "kernel/duneos_kernel/src/osal_freertos.c"
-  },
-  {
-   "count": 1,
-   "dst": "osal_sem_give_from_isr",
    "src": "kernel/duneos_kernel/src/osal_freertos.c"
   },
   {
@@ -8298,11 +8203,6 @@
   {
    "count": 2,
    "dst": "osal_task_create_static",
-   "src": "kernel/duneos_kernel/src/osal_freertos.c"
-  },
-  {
-   "count": 1,
-   "dst": "osal_utimer_start_once",
    "src": "kernel/duneos_kernel/src/osal_freertos.c"
   },
   {
@@ -8347,22 +8247,7 @@
   },
   {
    "count": 1,
-   "dst": "osal_mem_aligned_alloc",
-   "src": "kernel/duneos_kernel/src/osal_pthread.c"
-  },
-  {
-   "count": 2,
-   "dst": "osal_sem_create_binary",
-   "src": "kernel/duneos_kernel/src/osal_pthread.c"
-  },
-  {
-   "count": 1,
    "dst": "osal_sem_create_counting",
-   "src": "kernel/duneos_kernel/src/osal_pthread.c"
-  },
-  {
-   "count": 2,
-   "dst": "osal_sem_give_from_isr",
    "src": "kernel/duneos_kernel/src/osal_pthread.c"
   },
   {
@@ -8378,11 +8263,6 @@
   {
    "count": 2,
    "dst": "osal_task_stack_high_water",
-   "src": "kernel/duneos_kernel/src/osal_pthread.c"
-  },
-  {
-   "count": 1,
-   "dst": "osal_utimer_start_once",
    "src": "kernel/duneos_kernel/src/osal_pthread.c"
   },
   {
@@ -8473,16 +8353,6 @@
   {
    "count": 1,
    "dst": "ledtrig_input_screen_on",
-   "src": "kernel/duneos_kernel/src/power/screen_power.c"
-  },
-  {
-   "count": 1,
-   "dst": "osal_sem_create_binary",
-   "src": "kernel/duneos_kernel/src/power/screen_power.c"
-  },
-  {
-   "count": 1,
-   "dst": "osal_sem_give_from_isr",
    "src": "kernel/duneos_kernel/src/power/screen_power.c"
   },
   {
@@ -9122,16 +8992,6 @@
   },
   {
    "count": 1,
-   "dst": "osal_mem_aligned_alloc",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
-   "count": 7,
-   "dst": "osal_sem_create_binary",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
-   "count": 1,
    "dst": "osal_sem_create_counting",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -9707,11 +9567,6 @@
   },
   {
    "count": 1,
-   "dst": "osal_sem_create_binary",
-   "src": "kernel/duneos_kernel/src/vfs.c"
-  },
-  {
-   "count": 1,
    "dst": "sd_admin_boot_label_set",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
@@ -9918,16 +9773,6 @@
   {
    "count": 1,
    "dst": "duneos_vfs_wait_wake_task",
-   "src": "kernel/duneos_kernel/src/vfs/vfs_wait.c"
-  },
-  {
-   "count": 1,
-   "dst": "osal_sem_create_binary",
-   "src": "kernel/duneos_kernel/src/vfs/vfs_wait.c"
-  },
-  {
-   "count": 1,
-   "dst": "osal_sem_give_from_isr",
    "src": "kernel/duneos_kernel/src/vfs/vfs_wait.c"
   },
   {
@@ -10468,11 +10313,6 @@
   {
    "count": 1,
    "dst": "duneos_symbol_table_get",
-   "src": "kernel/duneos_loader/src/loader.c"
-  },
-  {
-   "count": 5,
-   "dst": "osal_mem_aligned_alloc",
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
@@ -11051,11 +10891,6 @@
    "src": "project/psram-app-exec-study.md"
   },
   {
-   "count": 1,
-   "dst": "osal_mem_aligned_alloc",
-   "src": "project/psram-app-exec-study.md"
-  },
-  {
    "count": 2,
    "dst": "CONFIG_DUNEOS_CAPTURED_POOL_KB",
    "src": "project/roadmap-archive.md"
@@ -11228,11 +11063,6 @@
   {
    "count": 1,
    "dst": "duneos_supervisor_init",
-   "src": "project/roadmap/platform.md"
-  },
-  {
-   "count": 1,
-   "dst": "osal_mem_aligned_alloc",
    "src": "project/roadmap/platform.md"
   },
   {
@@ -11727,22 +11557,12 @@
   },
   {
    "count": 1,
-   "dst": "nfc_classic_byte_known",
-   "src": "sdk/nfc/include/duneos/nfc_card.h"
-  },
-  {
-   "count": 1,
    "dst": "nfc_classic_first_block",
    "src": "sdk/nfc/include/duneos/nfc_card.h"
   },
   {
    "count": 1,
    "dst": "nfc_classic_from_size_name",
-   "src": "sdk/nfc/include/duneos/nfc_card.h"
-  },
-  {
-   "count": 1,
-   "dst": "nfc_classic_is_trailer",
    "src": "sdk/nfc/include/duneos/nfc_card.h"
   },
   {
@@ -11861,11 +11681,6 @@
    "src": "sdk/nfc/nfc_card.c"
   },
   {
-   "count": 1,
-   "dst": "nfc_classic_byte_known",
-   "src": "sdk/nfc/nfc_card.c"
-  },
-  {
    "count": 2,
    "dst": "nfc_classic_first_block",
    "src": "sdk/nfc/nfc_card.c"
@@ -11873,11 +11688,6 @@
   {
    "count": 1,
    "dst": "nfc_classic_from_size_name",
-   "src": "sdk/nfc/nfc_card.c"
-  },
-  {
-   "count": 1,
-   "dst": "nfc_classic_is_trailer",
    "src": "sdk/nfc/nfc_card.c"
   },
   {
@@ -11912,22 +11722,12 @@
   },
   {
    "count": 1,
-   "dst": "nfc_classic_byte_known",
-   "src": "sdk/nfc/nfc_file.c"
-  },
-  {
-   "count": 1,
    "dst": "nfc_classic_from_size_name",
    "src": "sdk/nfc/nfc_file.c"
   },
   {
    "count": 1,
    "dst": "nfc_classic_first_block",
-   "src": "sdk/nfc/nfc_reader.c"
-  },
-  {
-   "count": 1,
-   "dst": "nfc_classic_is_trailer",
    "src": "sdk/nfc/nfc_reader.c"
   },
   {
@@ -13112,11 +12912,6 @@
   },
   {
    "count": 1,
-   "dst": "test_a_wake_sends_whole_segments_so_the_peer_acknowledges_at_once",
-   "src": "specs/SPEC-main-fix-02.md"
-  },
-  {
-   "count": 1,
    "dst": "test_connect_completing_wakes_a_write_wait",
    "src": "specs/SPEC-main-fix-02.md"
   },
@@ -13703,11 +13498,6 @@
   {
    "count": 1,
    "dst": "duneos_hal_monotonic_us",
-   "src": "specs/SPEC-psram-exec-01-study.md"
-  },
-  {
-   "count": 1,
-   "dst": "osal_mem_aligned_alloc",
    "src": "specs/SPEC-psram-exec-01-study.md"
   },
   {
@@ -14767,11 +14557,6 @@
   },
   {
    "count": 2,
-   "dst": "mut_symtab_entsize_bad",
-   "src": "tests/host/elf_corpus.c"
-  },
-  {
-   "count": 2,
    "dst": "mut_symtab_size_not_multiple",
    "src": "tests/host/elf_corpus.c"
   },
@@ -14841,18 +14626,8 @@
    "src": "tests/host/osal_conformance_suite.c"
   },
   {
-   "count": 11,
-   "dst": "osal_sem_create_binary",
-   "src": "tests/host/osal_conformance_suite.c"
-  },
-  {
    "count": 3,
    "dst": "osal_sem_create_counting",
-   "src": "tests/host/osal_conformance_suite.c"
-  },
-  {
-   "count": 3,
-   "dst": "osal_sem_give_from_isr",
    "src": "tests/host/osal_conformance_suite.c"
   },
   {
@@ -14863,11 +14638,6 @@
   {
    "count": 1,
    "dst": "osal_task_stack_high_water",
-   "src": "tests/host/osal_conformance_suite.c"
-  },
-  {
-   "count": 4,
-   "dst": "osal_utimer_start_once",
    "src": "tests/host/osal_conformance_suite.c"
   },
   {
@@ -14977,11 +14747,6 @@
   },
   {
    "count": 1,
-   "dst": "netif_add_ext_callback",
-   "src": "tests/host/stubs/lwip/lwip_fake.h"
-  },
-  {
-   "count": 1,
    "dst": "netif_remove_ext_callback",
    "src": "tests/host/stubs/lwip/lwip_fake.h"
   },
@@ -14998,11 +14763,6 @@
   {
    "count": 1,
    "dst": "LWIP_NSC_STATUS_CHANGED",
-   "src": "tests/host/stubs/lwip/lwip_sim.c"
-  },
-  {
-   "count": 1,
-   "dst": "netif_add_ext_callback",
    "src": "tests/host/stubs/lwip/lwip_sim.c"
   },
   {
@@ -20561,7 +20321,7 @@
    "src": "tests/host/test_netmem_probe.c"
   },
   {
-   "count": 2,
+   "count": 4,
    "dst": "probe_format_source_stats",
    "src": "tests/host/test_netmem_probe.c"
   },
@@ -20572,7 +20332,7 @@
   },
   {
    "count": 2,
-   "dst": "test_a_wake_sends_whole_segments_so_the_peer_acknowledges_at_once",
+   "dst": "test_a_mark_of_one_mss_leaves_the_one_send_per_wake_sender_slow",
    "src": "tests/host/test_netmem_probe.c"
   },
   {
@@ -20607,7 +20367,22 @@
   },
   {
    "count": 2,
+   "dst": "test_source_takes_a_sender_mode_after_the_chunk",
+   "src": "tests/host/test_netmem_probe.c"
+  },
+  {
+   "count": 2,
    "dst": "test_the_memory_line_is_parsable",
+   "src": "tests/host/test_netmem_probe.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_the_model_reproduces_the_two_bench_figures",
+   "src": "tests/host/test_netmem_probe.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_the_modes_name_themselves_and_the_model_counts_what_they_do",
    "src": "tests/host/test_netmem_probe.c"
   },
   {
@@ -20626,6 +20401,16 @@
    "src": "tests/host/test_netmem_probe.c"
   },
   {
+   "count": 2,
+   "dst": "test_with_a_mark_of_zero_no_block_size_is_slow_in_any_mode",
+   "src": "tests/host/test_netmem_probe.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_with_lwips_default_mark_a_1024_byte_block_is_slow_in_every_mode",
+   "src": "tests/host/test_netmem_probe.c"
+  },
+  {
    "count": 3,
    "dst": "nfc_classic_block_known",
    "src": "tests/host/test_nfc_card.c"
@@ -20638,11 +20423,6 @@
   {
    "count": 3,
    "dst": "nfc_classic_from_size_name",
-   "src": "tests/host/test_nfc_card.c"
-  },
-  {
-   "count": 6,
-   "dst": "nfc_classic_is_trailer",
    "src": "tests/host/test_nfc_card.c"
   },
   {
@@ -20673,11 +20453,6 @@
   {
    "count": 3,
    "dst": "nfc_classic_block_known",
-   "src": "tests/host/test_nfc_file.c"
-  },
-  {
-   "count": 4,
-   "dst": "nfc_classic_byte_known",
    "src": "tests/host/test_nfc_file.c"
   },
   {
@@ -20752,11 +20527,6 @@
   },
   {
    "count": 2,
-   "dst": "osal_mem_aligned_alloc",
-   "src": "tests/host/test_osal_mem.c"
-  },
-  {
-   "count": 2,
    "dst": "test_alloc_free_every_class",
    "src": "tests/host/test_osal_mem.c"
   },
@@ -20826,11 +20596,6 @@
    "src": "tests/host/test_osal_queue.c"
   },
   {
-   "count": 1,
-   "dst": "osal_sem_create_binary",
-   "src": "tests/host/test_osal_sem.c"
-  },
-  {
    "count": 6,
    "dst": "osal_sem_create_counting",
    "src": "tests/host/test_osal_sem.c"
@@ -20859,11 +20624,6 @@
    "count": 2,
    "dst": "test_take_blocks_until_give",
    "src": "tests/host/test_osal_sem.c"
-  },
-  {
-   "count": 6,
-   "dst": "osal_utimer_start_once",
-   "src": "tests/host/test_osal_utimer.c"
   },
   {
    "count": 2,
@@ -29302,11 +29062,6 @@
   },
   {
    "count": 1,
-   "dst": "osal_mem_aligned_alloc",
-   "src": "tools/dbt/tests/test_dsi_display_boundaries.py"
-  },
-  {
-   "count": 1,
    "dst": "test_a_failed_bring_up_leaves_fb0_unregistered_and_logs_the_step",
    "src": "tools/dbt/tests/test_dsi_display_boundaries.py"
   },
@@ -31097,6 +30852,11 @@
   },
   {
    "count": 1,
+   "dst": "test_a_missing_or_different_definition_is_seen",
+   "src": "tools/dbt/tests/test_lwip_options.py"
+  },
+  {
+   "count": 1,
    "dst": "test_no_other_lwip_option_is_set_unrecorded",
    "src": "tools/dbt/tests/test_lwip_options.py"
   },
@@ -31107,7 +30867,17 @@
   },
   {
    "count": 1,
+   "dst": "test_the_adr_rows_without_a_kconfig_are_the_record",
+   "src": "tools/dbt/tests/test_lwip_options.py"
+  },
+  {
+   "count": 1,
    "dst": "test_the_adr_table_is_the_record",
+   "src": "tools/dbt/tests/test_lwip_options.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_lwip_component_carries_each_recorded_definition_exactly_once",
    "src": "tools/dbt/tests/test_lwip_options.py"
   },
   {
@@ -43290,17 +43060,13 @@
    "mut_shdr_table_truncated",
    "mut_shstrtab_size_huge",
    "mut_st_name_past_strtab",
-   "mut_symtab_entsize_bad",
    "mut_symtab_size_not_multiple",
    "mut_symtab_strtab_nobits",
    "netdev_loopback_register",
-   "netif_add_ext_callback",
    "netif_remove_ext_callback",
    "nfc_classic_block_known",
-   "nfc_classic_byte_known",
    "nfc_classic_first_block",
    "nfc_classic_from_size_name",
-   "nfc_classic_is_trailer",
    "nfc_classic_sector_blocks",
    "nfc_classic_trailer_block",
    "nfc_trailer_access_valid",
@@ -43312,14 +43078,10 @@
    "osal_host_stack_overflow_dispatch",
    "osal_host_task_sem_released",
    "osal_idle_hook_register",
-   "osal_mem_aligned_alloc",
-   "osal_sem_create_binary",
    "osal_sem_create_counting",
-   "osal_sem_give_from_isr",
    "osal_set_stack_overflow_handler",
    "osal_task_create_static",
    "osal_task_stack_high_water",
-   "osal_utimer_start_once",
    "pool_alloc_cache_aligned",
    "posix_spawn_file_actions_addclose",
    "posix_spawn_file_actions_adddup2",
@@ -43726,6 +43488,7 @@
    "test_a_manifest_written_before_owners_existed_still_skips",
    "test_a_manual_command_aborts_a_trick",
    "test_a_map_that_is_not_a_signed_permutation_is_refused",
+   "test_a_mark_of_one_mss_leaves_the_one_send_per_wake_sender_slow",
    "test_a_marker_only_capability_pulls_no_source",
    "test_a_marker_that_exists_is_not_rewritten",
    "test_a_mask_names_every_bit_it_carries",
@@ -43757,6 +43520,7 @@
    "test_a_missing_map_is_an_error_naming_the_build_command",
    "test_a_missing_name_and_label_are_tolerated",
    "test_a_missing_or_busy_strip_is_ignored_and_logged_once",
+   "test_a_missing_or_different_definition_is_seen",
    "test_a_missing_or_malformed_version_raises_a_named_error",
    "test_a_missing_or_resized_object_is_sent_again",
    "test_a_missing_or_too_large_node_is_never_retried",
@@ -44100,7 +43864,6 @@
    "test_a_version_that_breaks_the_abi_rule_is_refused_before_any_build",
    "test_a_wait_allocates_nothing",
    "test_a_waiver_whose_value_moved_no_longer_applies",
-   "test_a_wake_sends_whole_segments_so_the_peer_acknowledges_at_once",
    "test_a_wallpaper_without_a_streamed_path_is_caught",
    "test_a_whole_path_backend_gets_the_full_path",
    "test_a_whole_step_in_one_event_emits_once",
@@ -46290,6 +46053,7 @@
    "test_sole_cdc_that_never_resets_stops_before_any_esptool",
    "test_some_apps_read_args",
    "test_source_include_dir_is_none_without_a_sibling_include",
+   "test_source_takes_a_sender_mode_after_the_chunk",
    "test_sources_come_from_the_index_not_the_working_tree",
    "test_sources_follow_the_symbol_not_wifi",
    "test_spawn_is_mapped_and_fork_exec_are_answered_in_prose",
@@ -46459,6 +46223,7 @@
    "test_the_admin_down_flag_follows_the_administrator_and_not_the_radio_release",
    "test_the_adopted_klog_lever_is_what_the_kconfig_does",
    "test_the_adr_has_the_clauses_the_spec_names",
+   "test_the_adr_rows_without_a_kconfig_are_the_record",
    "test_the_adr_table_is_the_record",
    "test_the_allowed_forms_pass",
    "test_the_allowed_headers_pass",
@@ -46879,6 +46644,7 @@
    "test_the_lock_is_recursive",
    "test_the_lock_rewrite_note_names_the_guition",
    "test_the_logger_is_never_started_in_the_background",
+   "test_the_lwip_component_carries_each_recorded_definition_exactly_once",
    "test_the_lwip_start_hal_is_built_under_the_symbol_that_builds_netdev",
    "test_the_m5_board_script_runs_only_programs_the_image_carries",
    "test_the_m5_default_ships_the_file_tools_through_the_group",
@@ -46910,7 +46676,9 @@
    "test_the_message_structs_are_frozen_with_lwips_layout",
    "test_the_minor_number_equals_the_abi_version",
    "test_the_model_reproduces_the_board_finding",
+   "test_the_model_reproduces_the_two_bench_figures",
    "test_the_modern_form_behaves_identically",
+   "test_the_modes_name_themselves_and_the_model_counts_what_they_do",
    "test_the_mount_root_and_the_nodes_stat_and_list",
    "test_the_moved_apps_are_deployed_to_the_sd",
    "test_the_named_exception_is_still_the_one_it_claims_to_be",
@@ -47479,7 +47247,9 @@
    "test_windows_com_port_is_matched_case_insensitively",
    "test_windows_says_to_use_a_card_reader_or_the_msc_build",
    "test_with_a_card_the_sd_only_path_appends_to_the_sd_log",
+   "test_with_a_mark_of_zero_no_block_size_is_slow_in_any_mode",
    "test_with_a_pixel_source_no_frame_opens_a_file",
+   "test_with_lwips_default_mark_a_1024_byte_block_is_slow_in_every_mode",
    "test_with_no_release_the_entry_point_succeeds_and_writes_an_empty_index",
    "test_with_only_a_prerelease_it_is_still_offered",
    "test_with_only_drafts_the_index_is_empty",

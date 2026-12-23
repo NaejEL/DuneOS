@@ -3,6 +3,7 @@
  * compiled as shipped.
  */
 #include <errno.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "probe_core.h"
@@ -243,10 +244,10 @@ static int f_wait(void *c, int fd, uint32_t ms)
     f->now += f->step_per_wait ? f->step_per_wait : ms;
     return f->wait_rc;
 }
-static long f_send(void *c, int fd, const void *b, size_t n)
+static long f_send(void *c, int fd, const void *b, size_t n, int block)
 {
     fake_io_t *f = c;
-    (void)fd; (void)b;
+    (void)fd; (void)b; (void)block;
     f->now += f->step_per_send;
     if (f->send_rc < 0) return f->send_rc;
     f->sent += n;
@@ -278,14 +279,14 @@ static void test_the_source_closes_its_descriptor_on_every_exit_path(void)
 
     fake_io_t normal = { .wait_rc = 1, .step_per_send = 100, .now = 0 };
     probe_io_t io = io_of(&normal);
-    CHECK_INT(probe_source_run(&io, 2, chunk, sizeof(chunk), &r), 0);
+    CHECK_INT(probe_source_run(&io, 2, chunk, sizeof(chunk), PROBE_SEND_FILL, &r), 0);
     CHECK_INT(normal.opened, 1);
     CHECK_INT(normal.closed, 1);
     CHECK(r.total > 0 && r.ms >= 2000);
 
     fake_io_t stalled = { .wait_rc = 0 };
     io = io_of(&stalled);
-    CHECK_INT(probe_source_run(&io, 30, chunk, sizeof(chunk), &r), 0);
+    CHECK_INT(probe_source_run(&io, 30, chunk, sizeof(chunk), PROBE_SEND_FILL, &r), 0);
     CHECK_INT(stalled.opened, 1);
     CHECK_INT(stalled.closed, 1);
     CHECK_INT(r.total, 0);
@@ -294,24 +295,24 @@ static void test_the_source_closes_its_descriptor_on_every_exit_path(void)
 
     fake_io_t failing = { .wait_rc = 1, .send_rc = -1 };
     io = io_of(&failing);
-    CHECK_INT(probe_source_run(&io, 30, chunk, sizeof(chunk), &r), 0);
+    CHECK_INT(probe_source_run(&io, 30, chunk, sizeof(chunk), PROBE_SEND_FILL, &r), 0);
     CHECK_INT(failing.opened, 1);
     CHECK_INT(failing.closed, 1);
 
     fake_io_t broken_wait = { .wait_rc = -1 };
     io = io_of(&broken_wait);
-    CHECK_INT(probe_source_run(&io, 30, chunk, sizeof(chunk), &r), 0);
+    CHECK_INT(probe_source_run(&io, 30, chunk, sizeof(chunk), PROBE_SEND_FILL, &r), 0);
     CHECK_INT(broken_wait.closed, 1);
 
     fake_io_t stopped = { .wait_rc = 1, .step_per_wait = 10, .step_per_send = 50, .stop_after_ms = 500 };
     io = io_of(&stopped);
-    CHECK_INT(probe_source_run(&io, 30, chunk, sizeof(chunk), &r), 0);
+    CHECK_INT(probe_source_run(&io, 30, chunk, sizeof(chunk), PROBE_SEND_FILL, &r), 0);
     CHECK_INT(stopped.closed, 1);
     CHECK(r.ms < 1000);
 
     fake_io_t refused = { .connect_fails = 1 };
     io = io_of(&refused);
-    CHECK_INT(probe_source_run(&io, 30, chunk, sizeof(chunk), &r), -ECONNREFUSED);
+    CHECK_INT(probe_source_run(&io, 30, chunk, sizeof(chunk), PROBE_SEND_FILL, &r), -ECONNREFUSED);
     CHECK_INT(refused.opened, 0);
     CHECK_INT(refused.closed, 0);
 }
@@ -338,10 +339,10 @@ static int lw_wait(void *c, int fd, uint32_t ms)
     s->level = 0;
     return 1;
 }
-static long lw_send(void *c, int fd, const void *b, size_t n)
+static long lw_send(void *c, int fd, const void *b, size_t n, int block)
 {
     lowwater_t *s = c;
-    (void)fd; (void)b;
+    (void)fd; (void)b; (void)block;
     size_t room = LW_SNDBUF - s->level;
     size_t take = n < room ? n : room;
     s->level += take;
@@ -359,110 +360,305 @@ static void test_one_wake_fills_the_whole_send_buffer(void)
     probe_io_t io = { lw_open, lw_wait, lw_send, lw_close, lw_now, lw_stopped, NULL, &s };
     probe_source_result_t r;
 
-    CHECK_INT(probe_source_run(&io, 1, chunk, sizeof(chunk), &r), 0);
+    CHECK_INT(probe_source_run(&io, 1, chunk, sizeof(chunk), PROBE_SEND_FILL, &r), 0);
 
     CHECK_INT(s.waits, 8);
     CHECK_INT(r.total, 7 * LW_SNDBUF);
 }
 
-/* The same socket with its segments: the first send of a cycle leaves at once, later
- * bytes queue behind it (Nagle) into segments of up to one MSS. The peer follows lwIP's
- * tcp_ack: it acknowledges every second segment at once, whatever its size, and an odd
- * segment left over waits for the delayed-ACK timer. The figures this model gives are
- * model output, a check of the arithmetic of the chunk size, not a board measurement. */
-#define SEG_MSS      1440u
-#define SEG_FAST_MS  5u
-#define SEG_DELAY_MS 125u
+/* A TCP sender with lwIP's own rules, against a peer that follows lwIP's tcp_ack, over a link
+ * of 3 ms one way at 20 Mb/s:
+ *   - tcp_write appends to the last unsent segment up to one MSS, and tcp_output follows each write;
+ *   - Nagle (tcp_do_output_nagle) holds a small unsent segment while another is unacknowledged,
+ *     unless two segments or a full one are queued or the send buffer is full;
+ *   - the peer acknowledges every second segment at once, an odd one at its next 250 ms timer tick;
+ *   - a socket is writable while more than `lowat` bytes of the send buffer are free (TCP_SNDLOWAT).
+ * The figures it gives are model output, a check of the arithmetic of block sizes and thresholds,
+ * not a board measurement. */
+#define M_MSS       1440u
+#define M_SNDBUF    2880u
+#define M_OWD_US    7000u
+#define M_TICK_US   250000u
+#define M_CALL_US   50u
+#define M_MAX_SEGS  16
+#define M_MAX_EV    64
+
+enum { EV_SEG, EV_ACK, EV_TIMER };
+
+typedef struct { uint64_t t; int kind; uint64_t arg; } m_event_t;
 
 typedef struct {
-    uint32_t seg[8];
-    int      nseg;
-    size_t   level;
-    uint32_t now;
-    int      delayed_cycles, fast_cycles;
-} segmodel_t;
+    uint32_t  lowat;
+    uint64_t  now;                 /* microseconds */
+    uint32_t  unsent[M_MAX_SEGS];
+    int       nunsent;
+    uint32_t  unacked[M_MAX_SEGS];
+    uint64_t  unacked_end[M_MAX_SEGS];
+    int       nunacked;
+    uint32_t  used;                /* bytes in unsent + unacked */
+    uint64_t  sent_end;
+    uint64_t  link_free;
+    uint64_t  rx_bytes;
+    int       rx_delay;
+    m_event_t ev[M_MAX_EV];
+    int       nev;
+    int       dead;                /* the model could not make progress */
+} tcpmodel_t;
 
-static void seg_add(segmodel_t *s, size_t n)
+static void m_schedule(tcpmodel_t *m, uint64_t t, int kind, uint64_t arg)
 {
-    if (s->nseg >= 2 && s->seg[s->nseg - 1] < SEG_MSS) {
-        size_t fit = SEG_MSS - s->seg[s->nseg - 1];
-        size_t put = n < fit ? n : fit;
-        s->seg[s->nseg - 1] += (uint32_t)put;
-        n -= put;
+    if (m->nev >= M_MAX_EV && !(m->dead = 1)) { m->dead = 1; return; }
+    m->ev[m->nev++] = (m_event_t){ t, kind, arg };
+}
+
+static void m_output(tcpmodel_t *m)
+{
+    if (m->nunsent == 0) return;
+    int allowed = m->nunacked == 0 || m->nunsent > 1 || m->unsent[0] >= M_MSS ||
+                  m->used >= M_SNDBUF;
+    if (!allowed) return;
+    for (int i = 0; i < m->nunsent && m->nunacked < M_MAX_SEGS; i++) {
+        uint32_t len = m->unsent[i];
+        m->sent_end += len;
+        m->unacked[m->nunacked] = len;
+        m->unacked_end[m->nunacked++] = m->sent_end;
+        uint64_t start = m->now > m->link_free ? m->now : m->link_free;
+        m->link_free = start + (uint64_t)len * 2 / 5;
+        m_schedule(m, m->link_free + M_OWD_US, EV_SEG, len);
     }
-    while (n > 0 && s->nseg < 8) {
-        size_t put = n < SEG_MSS ? n : SEG_MSS;
-        s->seg[s->nseg++] = (uint32_t)put;
-        n -= put;
+    m->nunsent = 0;
+}
+
+static uint32_t m_free(const tcpmodel_t *m) { return M_SNDBUF - m->used; }
+static int m_writable(const tcpmodel_t *m) { return m_free(m) > m->lowat; }
+
+static void m_event(tcpmodel_t *m, const m_event_t *e)
+{
+    switch (e->kind) {
+    case EV_SEG:
+        m->rx_bytes += e->arg;
+        if (m->rx_delay) {
+            m->rx_delay = 0;
+            m_schedule(m, e->t + M_OWD_US, EV_ACK, m->rx_bytes);
+        } else {
+            m->rx_delay = 1;
+            m_schedule(m, (e->t / M_TICK_US + 1) * M_TICK_US, EV_TIMER, 0);
+        }
+        break;
+    case EV_TIMER:
+        if (m->rx_delay) {
+            m->rx_delay = 0;
+            m_schedule(m, e->t + M_OWD_US, EV_ACK, m->rx_bytes);
+        }
+        break;
+    case EV_ACK: {
+        int k = 0;
+        while (k < m->nunacked && m->unacked_end[k] <= e->arg) { m->used -= m->unacked[k]; k++; }
+        memmove(m->unacked, m->unacked + k, (size_t)(m->nunacked - k) * sizeof(m->unacked[0]));
+        memmove(m->unacked_end, m->unacked_end + k, (size_t)(m->nunacked - k) * sizeof(m->unacked_end[0]));
+        m->nunacked -= k;
+        m_output(m);
+        break;
+    }
     }
 }
 
-static int sg_wait(void *c, int fd, uint32_t ms)
+/* Take the earliest event, moving the clock to it. */
+static int m_step(tcpmodel_t *m)
 {
-    segmodel_t *s = c;
-    (void)fd; (void)ms;
-    int whole = s->nseg > 0 && s->nseg % 2 == 0;
-    s->now += whole ? SEG_FAST_MS : SEG_DELAY_MS;
-    if (s->nseg > 0) { if (whole) s->fast_cycles++; else s->delayed_cycles++; }
-    s->nseg = 0;
-    s->level = 0;
+    if (m->nev == 0 || m->dead) { m->dead = 1; return 0; }
+    int best = 0;
+    for (int i = 1; i < m->nev; i++) if (m->ev[i].t < m->ev[best].t) best = i;
+    m_event_t e = m->ev[best];
+    m->ev[best] = m->ev[--m->nev];
+    if (e.t > m->now) m->now = e.t;
+    m_event(m, &e);
     return 1;
 }
 
-static uint32_t sg_now(void *c) { return ((segmodel_t *)c)->now; }
-
-static long sg_send(void *c, int fd, const void *b, size_t n)
+static void m_drain(tcpmodel_t *m)
 {
-    segmodel_t *s = c;
-    (void)fd; (void)b;
-    size_t room = LW_SNDBUF - s->level;
-    size_t take = n < room ? n : room;
+    for (;;) {
+        int best = -1;
+        for (int i = 0; i < m->nev; i++)
+            if (m->ev[i].t <= m->now && (best < 0 || m->ev[i].t < m->ev[best].t)) best = i;
+        if (best < 0) return;
+        m_event_t e = m->ev[best];
+        m->ev[best] = m->ev[--m->nev];
+        m_event(m, &e);
+    }
+}
+
+static size_t m_write(tcpmodel_t *m, size_t n)
+{
+    m_drain(m);
+    size_t take = n < m_free(m) ? n : m_free(m);
+    m->now += M_CALL_US;
     if (take == 0) return 0;
-    s->level += take;
-    seg_add(s, take);
-    return (long)take;
+    m->used += (uint32_t)take;
+    size_t left = take;
+    if (m->nunsent > 0 && m->unsent[m->nunsent - 1] < M_MSS) {
+        size_t fit = M_MSS - m->unsent[m->nunsent - 1];
+        size_t put = left < fit ? left : fit;
+        m->unsent[m->nunsent - 1] += (uint32_t)put;
+        left -= put;
+    }
+    while (left > 0 && m->nunsent < M_MAX_SEGS) {
+        size_t put = left < M_MSS ? left : M_MSS;
+        m->unsent[m->nunsent++] = (uint32_t)put;
+        left -= put;
+    }
+    m_output(m);
+    return take;
 }
 
-static uint64_t run_segmodel(size_t chunk_len, segmodel_t *s, probe_source_result_t *r)
+static int m_wait_ready(tcpmodel_t *m)
 {
-    char chunk[PROBE_SEND_CHUNK];
-    memset(chunk, 'x', sizeof(chunk));
-    probe_io_t io = { lw_open, sg_wait, sg_send, lw_close, sg_now, lw_stopped, NULL, s };
-    CHECK_INT(probe_source_run(&io, 1, chunk, chunk_len, r), 0);
-    return r->total;
+    m_drain(m);
+    while (!m_writable(m))
+        if (!m_step(m)) return 0;
+    return 1;
 }
 
-static void test_a_wake_sends_whole_segments_so_the_peer_acknowledges_at_once(void)
-{
-    segmodel_t odd = { .nseg = 0 };
-    probe_source_result_t ro;
-    run_segmodel(1024, &odd, &ro);
-    CHECK(odd.delayed_cycles > 0);
-    CHECK(ro.total < 10 * LW_SNDBUF);
+static int m_open(void *c) { (void)c; return 7; }
+static void m_close(void *c, int fd) { (void)c; (void)fd; }
+static int m_stopped(void *c) { return ((tcpmodel_t *)c)->dead; }
+static uint32_t m_now_ms(void *c) { return (uint32_t)(((tcpmodel_t *)c)->now / 1000u); }
 
-    segmodel_t whole = { .nseg = 0 };
-    probe_source_result_t rw;
-    run_segmodel(PROBE_SEND_CHUNK, &whole, &rw);
-    CHECK_INT(whole.delayed_cycles, 0);
-    CHECK(whole.fast_cycles > 100);
-    CHECK(rw.total >= 63u * 1000u); /* the model's figure, not the board's */
-    CHECK(rw.eagain + 1 >= rw.wakes && rw.eagain <= rw.wakes);
-    CHECK_INT(rw.shorts, 0);
-    CHECK(rw.sends + 1 >= rw.wakes && rw.sends <= rw.wakes);
-    CHECK(rw.total > 10 * ro.total);
+static int m_wait(void *c, int fd, uint32_t ms)
+{
+    (void)fd; (void)ms;
+    tcpmodel_t *m = c;
+    int ok = m_wait_ready(m);
+    m->now += M_CALL_US;
+    return ok ? 1 : -1;
+}
+
+static long m_send(void *c, int fd, const void *b, size_t n, int block)
+{
+    (void)fd; (void)b;
+    tcpmodel_t *m = c;
+    if (!block) return (long)m_write(m, n);
+    size_t left = n;
+    while (left > 0) {
+        left -= m_write(m, left);
+        if (left > 0 && !m_wait_ready(m)) return -1;
+    }
+    return (long)n;
+}
+
+/* Source rate in kB/s (1 kB = 1000 B). */
+static uint32_t model_rate(uint32_t lowat, probe_send_t sender, size_t chunk, tcpmodel_t *out)
+{
+    static char block[PROBE_SEND_CHUNK];
+    tcpmodel_t m;
+    memset(&m, 0, sizeof(m));
+    m.lowat = lowat;
+    probe_io_t io = { m_open, m_wait, m_send, m_close, m_now_ms, m_stopped, NULL, &m };
+    probe_source_result_t r;
+    CHECK_INT(probe_source_run(&io, 4, block, chunk, sender, &r), 0);
+    printf("DBG lowat %u mode %d chunk %zu dead %d total %llu ms %u nev %d used %u unsent %d unacked %d\n", lowat, (int)sender, chunk, m.dead, (unsigned long long)r.total, r.ms, m.nev, m.used, m.nunsent, m.nunacked);
+    CHECK(!m.dead);
+    if (out) *out = m;
+    return r.ms ? (uint32_t)(r.total / r.ms) : 0;
+}
+
+static const probe_send_t MODES[3] = { PROBE_SEND_FILL, PROBE_SEND_BLOCK, PROBE_SEND_ONE };
+
+static void test_the_model_reproduces_the_two_bench_figures(void)
+{
+    uint32_t full = model_rate(2879, PROBE_SEND_FILL, 2880, NULL);
+    uint32_t small = model_rate(2879, PROBE_SEND_FILL, 1024, NULL);
+    CHECK(full >= 150 && full <= 200);
+    CHECK(small < 25);
+    CHECK(full > 6 * small);
+}
+
+static void test_with_lwips_default_mark_a_1024_byte_block_is_slow_in_every_mode(void)
+{
+    for (int i = 0; i < 3; i++) CHECK(model_rate(2879, MODES[i], 1024, NULL) < 25);
+}
+
+static void test_a_mark_of_one_mss_leaves_the_one_send_per_wake_sender_slow(void)
+{
+    CHECK(model_rate(1440, PROBE_SEND_ONE, 1024, NULL) < 25);
+}
+
+static void test_with_a_mark_of_zero_no_block_size_is_slow_in_any_mode(void)
+{
+    for (int i = 0; i < 3; i++) {
+        uint32_t ref = model_rate(0, MODES[i], 2880, NULL);
+        CHECK(ref >= 150);
+        for (size_t chunk = 128; chunk <= 2880; chunk += 32) {
+            uint32_t rate = model_rate(0, MODES[i], chunk, NULL);
+            if (rate * 100 < ref * 60) {
+                printf("lowat 0, %s, chunk %zu: %u kB/s of %u\n", probe_send_name(MODES[i]),
+                       chunk, (unsigned)rate, (unsigned)ref);
+                CHECK(0);
+            }
+        }
+    }
+}
+
+static void test_the_modes_name_themselves_and_the_model_counts_what_they_do(void)
+{
+    tcpmodel_t m;
+    uint32_t r = model_rate(0, PROBE_SEND_ONE, 1024, &m);
+    CHECK(r >= 150);
+    CHECK_STR(probe_send_name(PROBE_SEND_BLOCK), "block");
+    CHECK_STR(probe_send_name((probe_send_t)9), "?");
 }
 
 static void test_the_source_stats_line_is_parsable(void)
 {
     probe_source_result_t r = { .total = 5760, .ms = 2000, .wakes = 2, .sends = 2, .eagain = 2,
                                 .shorts = 1 };
-    char b[128];
+    char b[160];
     probe_format_source_stats(b, sizeof(b), &r, 2880);
-    CHECK_STR(b, "netmem: source-stats chunk=2880 wakes=2 sends=2 eagain=2 short=1 bytes_per_wake=2880 wakes_per_s=1\r\n");
+    CHECK_STR(b, "netmem: source-stats chunk=2880 mode=fill wakes=2 sends=2 eagain=2 short=1 bytes_per_wake=2880 wakes_per_s=1\r\n");
     probe_source_result_t z;
     memset(&z, 0, sizeof(z));
     probe_format_source_stats(b, sizeof(b), &z, 1024);
-    CHECK_STR(b, "netmem: source-stats chunk=1024 wakes=0 sends=0 eagain=0 short=0 bytes_per_wake=0 wakes_per_s=0\r\n");
+    CHECK_STR(b, "netmem: source-stats chunk=1024 mode=fill wakes=0 sends=0 eagain=0 short=0 bytes_per_wake=0 wakes_per_s=0\r\n");
+    r.sender = PROBE_SEND_BLOCK;
+    probe_format_source_stats(b, sizeof(b), &r, 512);
+    CHECK(strstr(b, "chunk=512 mode=block wakes=2 ") != NULL);
+    r.sender = PROBE_SEND_ONE;
+    probe_format_source_stats(b, sizeof(b), &r, 512);
+    CHECK(strstr(b, "chunk=512 mode=one wakes=2 ") != NULL);
+}
+
+static void test_source_takes_a_sender_mode_after_the_chunk(void)
+{
+    probe_args_t a;
+    char *plain[] = { "test_netmem", "source", "192.168.4.2", "5601", "30" };
+    CHECK_INT(parse(&a, 5, plain), 0);
+    CHECK_INT(a.sender, PROBE_SEND_FILL);
+    char *chunk[] = { "test_netmem", "source", "192.168.4.2", "5601", "30", "1024" };
+    CHECK_INT(parse(&a, 6, chunk), 0);
+    CHECK_INT(a.sender, PROBE_SEND_FILL);
+    CHECK_INT(a.chunk, 1024);
+
+    char *fill[] = { "test_netmem", "source", "192.168.4.2", "5601", "30", "1024", "fill" };
+    CHECK_INT(parse(&a, 7, fill), 0);
+    CHECK_INT(a.sender, PROBE_SEND_FILL);
+    char *block[] = { "test_netmem", "source", "192.168.4.2", "5601", "30", "512", "block" };
+    CHECK_INT(parse(&a, 7, block), 0);
+    CHECK_INT(a.sender, PROBE_SEND_BLOCK);
+    CHECK_INT(a.chunk, 512);
+    char *one[] = { "test_netmem", "--peer", "192.168.4.1", "source", "192.168.4.1", "5601", "15", "1440", "one" };
+    CHECK_INT(parse(&a, 9, one), 0);
+    CHECK_INT(a.sender, PROBE_SEND_ONE);
+    CHECK_INT(a.mode, PROBE_SOURCE);
+
+    char *other[] = { "test_netmem", "source", "192.168.4.2", "5601", "30", "1024", "nagle" };
+    CHECK_INT(parse(&a, 7, other), -EINVAL);
+    char *upper[] = { "test_netmem", "source", "192.168.4.2", "5601", "30", "1024", "FILL" };
+    CHECK_INT(parse(&a, 7, upper), -EINVAL);
+    char *early[] = { "test_netmem", "source", "192.168.4.2", "5601", "30", "block" };
+    CHECK_INT(parse(&a, 6, early), -EINVAL);
+    char *extra[] = { "test_netmem", "source", "192.168.4.2", "5601", "30", "1024", "one", "x" };
+    CHECK_INT(parse(&a, 8, extra), -EINVAL);
 }
 
 static void test_logs_mode_parses_within_the_klog_rate_budget(void)
@@ -487,7 +683,12 @@ static void test_logs_mode_parses_within_the_klog_rate_budget(void)
 int main(void)
 {
     test_logs_mode_parses_within_the_klog_rate_budget();
-    test_a_wake_sends_whole_segments_so_the_peer_acknowledges_at_once();
+    test_source_takes_a_sender_mode_after_the_chunk();
+    test_the_model_reproduces_the_two_bench_figures();
+    test_with_lwips_default_mark_a_1024_byte_block_is_slow_in_every_mode();
+    test_a_mark_of_one_mss_leaves_the_one_send_per_wake_sender_slow();
+    test_with_a_mark_of_zero_no_block_size_is_slow_in_any_mode();
+    test_the_modes_name_themselves_and_the_model_counts_what_they_do();
     test_the_source_stats_line_is_parsable();
     test_one_wake_fills_the_whole_send_buffer();
     test_an_explicit_peer_leads_the_mode_and_no_peer_keeps_the_old_wait();
