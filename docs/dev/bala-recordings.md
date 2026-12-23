@@ -80,11 +80,11 @@ that stood.
 ### Fitting the whole plant
 
     tests/host/test_bala_sim joint run-a.csv [run-b.csv] [starts [evals]]
-    tests/host/test_bala_sim joint run-a.csv [run-b.csv] p <eleven values>
+    tests/host/test_bala_sim joint run-a.csv [run-b.csv] p <twelve values>
     tests/host/test_bala_sim joint run-a.csv [run-b.csv] [starts [evals]] region <tol> <iters>
 
 `joint` fits one parameter set to every recording given: body mass, centre-of-mass height, radius of
-gyration of the body, wheel inertia, motor stall torque, no-load speed (the back-EMF term), dead zone,
+gyration of the body, wheel inertia, the gearbox's reflected rotor inertia, motor stall torque, no-load speed (the back-EMF term), dead zone,
 drive lag, dead time, a lean offset between the sensor's zero and the true vertical and a scale
 between the encoder's wheel speed and the model's, each inside
 physical bounds (a Nelder-Mead search from the shipped values and from seeded random starts). Four
@@ -97,8 +97,8 @@ model, the R2 and rms of each signal for the fitted and the shipped model, and t
 shipped controller on the fitted plant from three leans and three seeds and says how many runs
 show the growing oscillation of the recording. Each recording also gets the R2 of a free linear regression of the tilt acceleration on the
 recorded lean, wheel speed, command, rate and a constant, the share of that signal any model of
-those inputs could explain. With `p` and eleven values (`m_body l_com k_gyr i_wheels t_stall
-w_noload dz lag delay lean0 enc`, the order of the `JOINT fitted:` line) it skips the search and only evaluates and runs that plant. A closed-loop recording
+those inputs could explain. With `p` and twelve values (`m_body l_com k_gyr i_wheels t_stall
+w_noload dz lag delay lean0 enc i_rotor`, the order of the `JOINT fitted:` line) it skips the search and only evaluates and runs that plant. A closed-loop recording
 carries the feedback law inside it, so the plant is only separated from the controller by the
 sensor noise, the dead zone and a change of gain between segments: read the uncertainties.
 
@@ -107,6 +107,27 @@ and the new `BALA_K_100HZ` into `apps/user/bala/bala_gains.h` in the same change
 `bala_ctrl_cfg_solve` returns the shipped gains only while the model it is given equals the default
 model, and `test_gains_match_the_model` fails when the two drift apart by more than 1 %. A delay the
 fit finds is not in the model: it says how late the drive acts.
+
+### Falls with the motors off
+
+    tests/host/test_bala_sim falls run-a.csv [run-b.csv ...] <m_l> <mass>
+
+With the motors off the body obeys one equation that does not depend on the drive (derived in
+[the plant model](bala-model.md)), and a recording of the robot released from a lean and left to fall
+gives its inertia about the axle from it. `<m_l>` is the static moment `m l` in kg m (the body's
+mass times the height of its centre of mass over the axle, measured, not assumed), `<mass>` the mass in kg that moment belongs to.
+
+Only the rows that can be trusted are used: motors off (every command zero, mode not `RUN`), from
+three rows after the motors went off (the drive's last torque is dying out), before the body meets
+the floor (the rate stops growing) and with the rate column inside the sensor's range
+(a raw value of 32767 or more is clipped and dropped, with the two rows either side). The equation is
+integrated over windows of six rows, so nothing is differentiated. A fall that starts fast, as one
+that ends a closed-loop run at the 40 degree limit does, has too few rows left to use; a release by
+hand from 10 to 20 degrees gives 20 to 40 windows. The output lists the falls found and the windows
+each gave, then the inertia for several values of the rotor term (the rotor and the body are nearly
+indistinguishable in a fall, so the inertia is given for each), and the fit with the rotor term free,
+whose uncertainty is too small. Gear friction biases the result upward: a Coulomb friction of 0.010 N m
+raised the inertia by 15 % on synthetic falls, the gyro noise by under 1 %, the release by 3 %.
 
 ## Bus recovery
 

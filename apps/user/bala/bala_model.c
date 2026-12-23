@@ -10,7 +10,7 @@ bala_model_t bala_model_default(void)
 {
     bala_model_t m = {
         .m_body = 0.30f, .l_com = 0.06f, .i_body = 0.00048f,
-        .m_wheels = 0.06f, .i_wheels = 0.0020f, .r_wheel = 0.0325f,
+        .m_wheels = 0.06f, .i_wheels = 0.0020f, .i_rotor = 0.0f, .r_wheel = 0.0325f,
         .t_stall = 0.20f, .w_noload = 20.0f, .counts_rev = 2000.0f,
         .dz = 0.12f, .dz_w = 0.0164f,
         .track = 0.17f, .yaw_tau = 0.06f,
@@ -42,21 +42,25 @@ void bala_model_linear(const bala_model_t *m, float Ac[16], float Bc[4])
     float a = m->m_wheels + m->i_wheels / (r * r) + m->m_body;
     float b = m->m_body * m->l_com;
     float c = m->m_body * m->l_com * m->l_com + m->i_body;
-    float d = a * c - b * b;
+    /* the gravity term keeps b; the mass matrix takes the rotor (docs/dev/bala-model.md) */
+    float ap = a + m->i_rotor / (r * r);
+    float bp = b - m->i_rotor / r;
+    float cp = c + m->i_rotor;
+    float d = ap * cp - bp * bp;
     float ts = m->t_stall;
     float kb = ts / m->w_noload;
-    float ku = c / r + b;
-    float kw = a + b / r;
+    float ku = cp / r + bp;
+    float kw = ap + bp / r;
 
     for (int i = 0; i < 16; i++) Ac[i] = 0.0f;
     Ac[0 * 4 + 1] = 1.0f;
     Ac[2 * 4 + 3] = 1.0f;
     /* tau = ts * u - kb * (v / r - omega) */
     Ac[1 * 4 + 1] = -ku * kb / (r * d);
-    Ac[1 * 4 + 2] = -b * b * GRAVITY / d;
+    Ac[1 * 4 + 2] = -bp * b * GRAVITY / d;
     Ac[1 * 4 + 3] = ku * kb / d;
     Ac[3 * 4 + 1] = kw * kb / (r * d);
-    Ac[3 * 4 + 2] = a * b * GRAVITY / d;
+    Ac[3 * 4 + 2] = ap * b * GRAVITY / d;
     Ac[3 * 4 + 3] = -kw * kb / d;
     Bc[0] = 0.0f;
     Bc[1] = ku * ts / d;

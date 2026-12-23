@@ -29,7 +29,10 @@ typedef struct {
     float i_body;       /* kg m2 assumed: a 0.04 m radius of gyration about the centre of mass */
     /* wheels, both together */
     float m_wheels;     /* kg    assumed: two 65 mm wheels */
-    float i_wheels;     /* kg m2 assumed: wheels plus the gearbox's reflected rotor inertia */
+    float i_wheels;     /* kg m2 assumed: wheels plus the gearbox's reflected rotor inertia (all of it, when i_rotor is 0) */
+    float i_rotor;      /* kg m2 reflected rotor inertia, both motors: it turns with the wheel relative to the body, so it
+                         * is carried by the body equation and the coupling term; 0 keeps the whole of i_wheels on the
+                         * wheel's rotation over the ground */
     float r_wheel;      /* m     assumed: 65 mm wheel diameter */
     /* drive, both motors together, at full command */
     float t_stall;      /* N m   assumed: N20 gear motors on a 2S pack, stall at the wheels */

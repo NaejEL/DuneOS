@@ -47,6 +47,8 @@ typedef struct {
     double u_l, u_r;             /* the command now being applied */
     double lag_l, lag_r;         /* the drive's lag state, after the dead zone */
     double drv_tau;              /* s, first-order lag of the drive behind the command; 0 = none */
+    double fric;                 /* N m, Coulomb friction of the gearbox against the wheel's rotation relative to the body */
+    double tau_extra;            /* N m, a torque added to the drive's (the residue of a release) */
     bool   lifted;
     double wheel_rel, lift_lean;
     uint32_t rng;
@@ -105,13 +107,17 @@ static void plant_step(sim_t *s, double dt)
         double b = m->m_body * m->l_com;
         double c = m->m_body * m->l_com * m->l_com + m->i_body;
         double wrel = s->v / r - s->w;
-        double tau = m->t_stall * (uc - wrel / m->w_noload);
+        double tau = m->t_stall * (uc - wrel / m->w_noload) + s->tau_extra - s->fric * tanh(wrel / 0.5);
         double st = sin(s->th), ct = cos(s->th);
+        double ir = m->i_rotor;
+        a += ir / (r * r);
+        c += ir;
+        double bc = b * ct - ir / r;
         double r1 = tau / r + b * st * s->w * s->w;
         double r2 = -tau + b * G_D * st;
-        double d = a * c - b * b * ct * ct;
-        s->xdd = (c * r1 - b * ct * r2) / d;
-        s->thdd = (a * r2 - b * ct * r1) / d;
+        double d = a * c - bc * bc;
+        s->xdd = (c * r1 - bc * r2) / d;
+        s->thdd = (a * r2 - bc * r1) / d;
         s->w += s->thdd * dt;
         s->th += s->w * dt;
         s->v += s->xdd * dt;
@@ -1273,7 +1279,7 @@ static int nominal_fail(const bala_model_t *cm, const float K[BALA_NX], bool qui
  * predicted from the recorded state and commands, and the wheel speed over 0.5 s with the recorded lean and rate as
  * inputs (the view in which the drive alone was fitted). Every signal costs its squared error over the squared change
  * it had to predict, so the cost of a run is 4 when nothing is predicted and 0 when everything is. */
-#define JP_N   11
+#define JP_N   12
 #define JBUF   40000
 #define JMAXR  4
 
@@ -1282,12 +1288,13 @@ typedef struct { const char *name, *unit; double lo, hi; bool logp; } jpar_t;
 /* Bounds: the Core weighs 0.15 kg alone, the stack (Core, base, battery, wheels' axle) is about 0.12 m tall so the
  * centre of mass is below 0.12 m and above the axle; the radius of gyration k_gyr (i_body = m k^2) is that of a 54 mm
  * plate (0.016 m) up to 0.07 m; the encoder scale is within -40 %/+60 %; the wheel inertia is
- * the wheels plus the reflected rotor of a 1:~170 gearbox; the no-load speed is 75 to 380 rpm at the wheels. */
+ * that of the wheels alone (two 65 mm wheels of 20 to 60 g: 3e-5 up to the old lumped value) and the reflected rotor of a
+ * 1:~170 gearbox, which acts on the wheel's rotation relative to the body, is a parameter of its own (0 to 0.008); the no-load speed is 75 to 380 rpm at the wheels. */
 static const jpar_t JP[JP_N] = {
     { "m_body",   "kg",    0.15,   0.60,   true },
     { "l_com",    "m",     0.02,   0.12,   true },
     { "k_gyr",    "m",     0.015,  0.07,   true },
-    { "i_wheels", "kg m2", 0.0003, 0.0080, true },
+    { "i_wheels", "kg m2", 0.00003, 0.0080, true },
     { "t_stall",  "N m",   0.05,   0.60,   true },
     { "w_noload", "rad/s", 8.0,    40.0,   true },
     { "dz",       "",      0.0,    0.20,   false },
@@ -1295,6 +1302,7 @@ static const jpar_t JP[JP_N] = {
     { "delay",    "ms",    0.0,    30.0,   false },
     { "lean0",    "deg",   -6.0,   6.0,    false },
     { "enc",      "",      0.6,    1.6,    true },
+    { "i_rotor",  "kg m2", 0.0,    0.0080, false },
 };
 
 static double jp_decode(int k, double u)
@@ -1318,7 +1326,7 @@ static void jp_shipped(double p[JP_N])
 {
     bala_model_t m = bala_model_default();
     p[0] = m.m_body; p[1] = m.l_com; p[2] = m.i_body; p[3] = m.i_wheels; p[4] = m.t_stall; p[5] = m.w_noload;
-    p[6] = m.dz; p[7] = 0.0; p[8] = 0.0; p[9] = 0.0; p[10] = 1.0;
+    p[6] = m.dz; p[7] = 0.0; p[8] = 0.0; p[9] = 0.0; p[10] = 1.0; p[11] = m.i_rotor;
     p[2] = sqrt(m.i_body / m.m_body);
 }
 
@@ -1327,6 +1335,7 @@ static bala_model_t jp_model(const double p[JP_N])
     bala_model_t m = bala_model_default();
     m.m_body = (float)p[0]; m.l_com = (float)p[1]; m.i_body = (float)(p[0] * p[2] * p[2]); m.i_wheels = (float)p[3];
     m.t_stall = (float)p[4]; m.w_noload = (float)p[5]; m.dz = (float)p[6]; m.counts_rev *= (float)p[10];
+    m.i_rotor = (float)p[11];
     return m;
 }
 
@@ -1832,6 +1841,7 @@ static void test_joint_parameter_box_is_physical_and_round_trips(void)
     bala_model_t m = jp_model(ps), d = bala_model_default();
     CHECK(m.m_body == d.m_body && m.l_com == d.l_com && fabsf(m.i_body - d.i_body) < 1e-7f && m.i_wheels == d.i_wheels);
     CHECK(m.counts_rev == d.counts_rev);
+    CHECK(m.i_rotor == 0.0f && d.i_rotor == 0.0f);
     CHECK(m.t_stall == d.t_stall && m.w_noload == d.w_noload && m.dz == d.dz && m.m_wheels == d.m_wheels);
     CHECK(JP[2].hi <= 0.08);
 }
@@ -1961,11 +1971,11 @@ static int joint_parse(int argc, char *const *argv, jargs_t *a)
 static void test_joint_argv_forms(void)
 {
     char *two[] = { "t", "joint", "a.csv", "b.csv", "region", "0.2", "12" };
-    char *one_p[] = { "t", "joint", "a.csv", "p", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11" };
-    char *num[] = { "t", "joint", "a.csv", "b.csv", "3", "500", "p", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11",
+    char *one_p[] = { "t", "joint", "a.csv", "p", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12" };
+    char *num[] = { "t", "joint", "a.csv", "b.csv", "3", "500", "p", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12",
                     "region", "0.5", "4" };
     char *plain[] = { "t", "joint", "a.csv" };
-    char *short_p[] = { "t", "joint", "a.csv", "p", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10" };
+    char *short_p[] = { "t", "joint", "a.csv", "p", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11" };
     char *none[] = { "t", "joint", "p", "1" };
     char *bad_region[] = { "t", "joint", "a.csv", "region", "0.2" };
     jargs_t a;
@@ -1974,16 +1984,16 @@ static void test_joint_argv_forms(void)
     CHECK(a.nrec == 2 && a.rec[0] == 2 && a.rec[1] == 3 && a.starts == 4 && a.evals == 2500);
     CHECK(a.p_at == 0 && a.region_at == 5);
 
-    CHECK_INT(joint_parse(15, one_p, &a), 0);
+    CHECK_INT(joint_parse(16, one_p, &a), 0);
     CHECK(a.nrec == 1 && a.rec[0] == 2 && a.p_at == 4 && a.region_at == 0);
 
-    CHECK_INT(joint_parse(21, num, &a), 0);
-    CHECK(a.nrec == 2 && a.starts == 3 && a.evals == 500 && a.p_at == 7 && a.region_at == 19);
+    CHECK_INT(joint_parse(22, num, &a), 0);
+    CHECK(a.nrec == 2 && a.starts == 3 && a.evals == 500 && a.p_at == 7 && a.region_at == 20);
 
     CHECK_INT(joint_parse(3, plain, &a), 0);
     CHECK(a.nrec == 1 && a.starts == 4 && a.p_at == 0 && a.region_at == 0);
 
-    CHECK(joint_parse(14, short_p, &a) != 0);
+    CHECK(joint_parse(15, short_p, &a) != 0);
     CHECK(joint_parse(4, none, &a) != 0);
     CHECK(joint_parse(5, bad_region, &a) != 0);
 }
@@ -2038,6 +2048,591 @@ static void test_joint_gate_distance_and_region_search(void)
     joint_eval(runs, 1, pr, 8, &q1, NULL, 0);
     CHECK(jq_cost(&q1, 1) <= 1.2 * jq_cost(&q0, 1) + 1e-9);
     free(rp);
+}
+
+/* The wheel's rotor inertia, derived in docs/dev/bala-model.md, is the one term the old equations lacked: with it at 0
+ * the plant is the old one, and with no torque and no friction the total energy is constant. */
+static double pend_energy(const bala_model_t *m, const sim_t *s)
+{
+    double r = m->r_wheel;
+    double a = m->m_wheels + m->i_wheels / (r * r) + m->m_body;
+    double b = m->m_body * m->l_com;
+    double c = m->m_body * m->l_com * m->l_com + m->i_body;
+    double rel = s->v / r - s->w;
+    return 0.5 * a * s->v * s->v + b * cos(s->th) * s->v * s->w + 0.5 * c * s->w * s->w + 0.5 * m->i_rotor * rel * rel +
+           b * G_D * cos(s->th);
+}
+
+static double pend_energy_without_rotor(const bala_model_t *m, const sim_t *s)
+{
+    bala_model_t n = *m;
+    n.i_rotor = 0.0f;
+    return pend_energy(&n, s);
+}
+
+static void test_rotor_inertia_conserves_energy_with_no_torque_and_no_friction(void)
+{
+    bala_model_t m = bala_model_default();
+    m.t_stall = 0.0f;
+    m.i_rotor = 0.003f;
+    sim_t s;
+    memset(&s, 0, sizeof(s));
+    s.m = m;
+    s.th = 0.30;
+    s.w = 1.5;
+    s.v = 0.4;
+    double e0 = pend_energy(&m, &s), e0_wrong = pend_energy_without_rotor(&m, &s);
+    double dev = 0.0, dev_wrong = 0.0, swing = 0.0;
+    for (long i = 0; i < 750000; i++) {
+        plant_step(&s, 2e-6);
+        if (i % 1000 == 0) {
+            dev = fmax(dev, fabs(pend_energy(&m, &s) - e0));
+            dev_wrong = fmax(dev_wrong, fabs(pend_energy_without_rotor(&m, &s) - e0_wrong));
+            swing = fmax(swing, fabs(s.th - 0.30));
+        }
+    }
+    printf("ROTOR energy: largest drift %.3e J with the rotor term, %.3e J without it (the motion moved the lean by %.2f rad)\n",
+           dev, dev_wrong, swing);
+    CHECK(swing > 0.3);
+    CHECK(dev < 3e-5);
+    CHECK(dev_wrong > 100.0 * dev);
+}
+
+static void test_rotor_zero_recovers_the_old_equations(void)
+{
+    bala_model_t m = bala_model_default();
+    CHECK(m.i_rotor == 0.0f);
+    float Ac[16], Bc[4];
+    bala_model_linear(&m, Ac, Bc);
+    float r = m.r_wheel, a = m.m_wheels + m.i_wheels / (r * r) + m.m_body, b = m.m_body * m.l_com;
+    float c = m.m_body * m.l_com * m.l_com + m.i_body, d = a * c - b * b, kb = m.t_stall / m.w_noload;
+    float ku = c / r + b, kw = a + b / r;
+    const float g = 9.80665f;
+    CHECK(Ac[1 * 4 + 1] == -ku * kb / (r * d) && Ac[1 * 4 + 2] == -b * b * g / d && Ac[1 * 4 + 3] == ku * kb / d);
+    CHECK(Ac[3 * 4 + 1] == kw * kb / (r * d) && Ac[3 * 4 + 2] == a * b * g / d && Ac[3 * 4 + 3] == -kw * kb / d);
+    CHECK(Bc[1] == ku * m.t_stall / d && Bc[3] == -kw * m.t_stall / d);
+
+    for (int i = 0; i < 40; i++) {
+        double th = -0.6 + 0.03 * i, w = 2.0 - 0.1 * i, v = 0.3 * sin(i), u = 0.8 * cos(0.7 * i);
+        sim_t s;
+        memset(&s, 0, sizeof(s));
+        s.m = m;
+        s.m.dz = 0.0f;
+        s.th = th; s.w = w; s.v = v; s.u_l = s.u_r = u;
+        plant_step(&s, 1e-12);
+        double rd = r, ad = m.m_wheels + m.i_wheels / (rd * rd) + m.m_body, bd = m.m_body * m.l_com;
+        double cd = m.m_body * m.l_com * m.l_com + m.i_body;
+        double tau = m.t_stall * (u - (v / rd - w) / m.w_noload);
+        double r1 = tau / rd + bd * sin(th) * w * w, r2 = -tau + bd * G_D * sin(th);
+        double dd = ad * cd - bd * bd * cos(th) * cos(th);
+        CHECK(fabs(s.xdd - (cd * r1 - bd * cos(th) * r2) / dd) < 1e-9);
+        CHECK(fabs(s.thdd - (ad * r2 - bd * cos(th) * r1) / dd) < 1e-9);
+    }
+}
+
+/* With the rotor term the linear model is the linearisation of the nonlinear plant: the two were written apart. */
+static void test_rotor_linear_model_is_the_linearisation_of_the_plant(void)
+{
+    bala_model_t m = bala_model_default();
+    m.i_rotor = 0.003f;
+    m.i_wheels = 0.0004f;
+    m.dz = 0.0f;
+    float Ac[16], Bc[4];
+    bala_model_linear(&m, Ac, Bc);
+    const double h[4] = { 1e-3, 1e-3, 1e-4, 1e-3 };
+    for (int row = 0; row < 2; row++) {
+        for (int col = 1; col < 4; col++) {
+            double acc[2];
+            for (int sgn = 0; sgn < 2; sgn++) {
+                sim_t s;
+                memset(&s, 0, sizeof(s));
+                s.m = m;
+                double x[4] = { 0.0, 0.0, 0.0, 0.0 };
+                x[col] += sgn ? h[col] : -h[col];
+                s.v = x[1]; s.th = x[2]; s.w = x[3];
+                plant_step(&s, 1e-12);
+                acc[sgn] = row == 0 ? s.xdd : s.thdd;
+            }
+            double num = (acc[1] - acc[0]) / (2.0 * h[col]);
+            double ana = Ac[(row == 0 ? 1 : 3) * 4 + col];
+            CHECK(fabs(num - ana) < 1e-3 * (1.0 + fabs(ana)));
+        }
+        sim_t s;
+        memset(&s, 0, sizeof(s));
+        s.m = m;
+        s.u_l = s.u_r = 1e-3;
+        plant_step(&s, 1e-12);
+        double ana = Bc[row == 0 ? 1 : 3] * 1e-3, num = row == 0 ? s.xdd : s.thdd;
+        CHECK(fabs(num - ana) < 1e-3 * fabs(ana) + 1e-9);
+    }
+}
+
+/*
+ * Falls: a recording of falls with the motors off gives the body's inertia about the axle.
+ *
+ * With the motors off, the body equation of the plant is the only one that matters:
+ *     (L + r cos(th)) w' + (cos(th) + kappa) v' = g sin(th - th0),    L = I_axle / (m l),  kappa = -I_rotor / (r m l)
+ * with v the wheel speed against the chassis (what the encoders measure), w the tilt rate, m l the static moment and
+ * th0 the sensor's offset from the vertical. It holds only while nothing but gravity and the gearbox acts on the body:
+ * the rows kept are those with the motors off (every command zero, mode not RUN), after the release, before the
+ * body meets the floor (the rate stops growing) and with the rate column inside the sensor's range.
+ */
+#define FL_MAX    65536
+#define FL_WIN    6          /* rows in a window of the integrated equation */
+#define FL_SKIP   3          /* rows after the motors go off, dropped: the drive's last torque is still dying */
+#define FL_MAXF   64
+#define FL_MAXS   4096
+#define FL_CLIPPED(raw) ((raw) >= 32767 || (raw) <= -32767)
+
+typedef struct {
+    int n;
+    long t_ms[FL_MAX];
+    double lean[FL_MAX], rate[FL_MAX], venc[FL_MAX];
+    int raw_rate[FL_MAX];
+    bool off[FL_MAX];
+} fl_rec_t;
+
+typedef struct { int first, contact, dir; double peak_dps; } fl_fall_t;
+/* One window of FL_WIN rows: the changes of the rate and of the wheel speed over it, the integrals of sin and cos of the lean,
+ * and what the equation integrated over the window leaves to the right of L and kappa. */
+typedef struct { double dw, dv, is, ic, rest; int row0, row1; } fl_s_t;
+
+static int fl_read(FILE *f, fl_rec_t *r)
+{
+    char line[256];
+    while (fgets(line, sizeof(line), f) && r->n < FL_MAX) {
+        long t;
+        int fault, lean, rate, pos, vel, ul, ur, cl, cr;
+        char mode[16];
+        if (line[0] == '#' || sscanf(line, "%ld,%15[^,],%d,%d,%d,%d,%d,%d,%d,%d,%d", &t, mode, &fault, &lean, &rate, &pos, &vel,
+                                     &ul, &ur, &cl, &cr) != 11)
+            continue;
+        int i = r->n++;
+        r->t_ms[i] = t;
+        r->lean[i] = lean * PI_D / 18000.0;
+        r->rate[i] = rate * PI_D / 18000.0;
+        r->raw_rate[i] = rate;
+        r->venc[i] = vel / 1000.0 - bala_model_default().r_wheel * r->rate[i];
+        r->off[i] = strcmp(mode, "RUN") != 0 && ul == 0 && ur == 0 && cl == 0 && cr == 0;
+    }
+    return r->n;
+}
+
+static int fl_read_path(const char *path, fl_rec_t *r)
+{
+    FILE *f = fopen(path, "r");
+    if (!f) return -errno;
+    int n = fl_read(f, r);
+    fclose(f);
+    return n;
+}
+
+static bool fl_step_ok(const fl_rec_t *r, int i)
+{
+    return i >= 0 && i + 1 < r->n && labs(r->t_ms[i + 1] - r->t_ms[i] - 10L) <= 3;
+}
+
+/* The falls of a recording: in each run of rows with the motors off, from FL_SKIP rows after it began, the rate must
+ * pass 30 deg/s and reach 60; the fall ends at the first row where it is more than 10 % (or 10 deg/s) under its
+ * largest value so far, the clipped rows counting as 327.67 deg/s: the body is on the floor. */
+static int fl_find(const fl_rec_t *r, fl_fall_t *out, int cap)
+{
+    int nf = 0;
+    for (int i = 0; i < r->n && nf < cap;) {
+        if (!r->off[i]) { i++; continue; }
+        int j = i;
+        while (j + 1 < r->n && r->off[j + 1] && fl_step_ok(r, j)) j++;
+        int a = i + FL_SKIP, k = a;
+        while (k <= j && fabs(r->rate[k]) * 180.0 / PI_D < 30.0) k++;
+        if (k <= j) {
+            int dir = r->rate[k] > 0.0 ? 1 : -1, c = j + 1;
+            double mx = 0.0;
+            for (int m = k; m <= j; m++) {
+                double v = dir * r->rate[m] * 180.0 / PI_D;
+                if (FL_CLIPPED(r->raw_rate[m]) && v < 327.67) v = 327.67;
+                if (v > mx) mx = v;
+                else if (v < mx - fmax(0.1 * mx, 10.0)) { c = m; break; }
+            }
+            if (mx >= 60.0) {
+                out[nf].first = a;
+                out[nf].contact = c;
+                out[nf].dir = dir;
+                out[nf].peak_dps = mx;
+                nf++;
+            }
+        }
+        i = j + 1;
+    }
+    return nf;
+}
+
+static double fl_slope5(const double *y, int i)
+{
+    return (2.0 * (y[i + 2] - y[i - 2]) + (y[i + 1] - y[i - 1])) / (10.0 * T_CTL);
+}
+
+/* The equation is integrated over windows so that nothing is differentiated (the gyro and the encoders are noisy, and
+ * a derivative of them more so): with c = cos(th), s = sin(th), and c w' = (c w)' + s w^2, c v' = (c v)' + s w v,
+ *     L dw + kappa dv = g int sin(th - th0) - r d(c w) - r int s w^2 - d(c v) - int s w v
+ * where d is the change over the window and the integrals are trapezoids over the rows. The wheel speed is the
+ * encoders' before the estimator's 15 Hz low-pass. A window is kept when its rows, two more on each side for that
+ * correction, are unclipped, 10 ms apart and before the contact. */
+static int fl_samples(const fl_rec_t *r, const fl_fall_t *f, fl_s_t *out, int cap)
+{
+    double rw = bala_model_default().r_wheel;
+    int n = 0;
+    for (int i = f->first + 2; i + FL_WIN + 2 <= f->contact - 1 && n < cap; i += FL_WIN) {
+        int j = i + FL_WIN;
+        bool ok = true;
+        for (int k = i - 2; k <= j + 2 && ok; k++) ok = !FL_CLIPPED(r->raw_rate[k]) && (k == j + 2 || fl_step_ok(r, k));
+        if (!ok) continue;
+        double v[FL_WIN + 1], is = 0.0, ic = 0.0, rest = 0.0;
+        for (int k = 0; k <= FL_WIN; k++) v[k] = r->venc[i + k] + LP_TAU * fl_slope5(r->venc, i + k);
+        for (int k = 0; k < FL_WIN; k++) {
+            double ta = r->lean[i + k], tb = r->lean[i + k + 1], wa = r->rate[i + k], wb = r->rate[i + k + 1];
+            is += 0.5 * T_CTL * (sin(ta) + sin(tb));
+            ic += 0.5 * T_CTL * (cos(ta) + cos(tb));
+            rest -= 0.5 * T_CTL * (rw * (sin(ta) * wa * wa + sin(tb) * wb * wb) + sin(ta) * wa * v[k] + sin(tb) * wb * v[k + 1]);
+        }
+        double ti = r->lean[i], tj = r->lean[j], wi = r->rate[i], wj = r->rate[j];
+        rest -= rw * (cos(tj) * wj - cos(ti) * wi) + (cos(tj) * v[FL_WIN] - cos(ti) * v[0]);
+        out[n].dw = wj - wi;
+        out[n].dv = v[FL_WIN] - v[0];
+        out[n].is = is;
+        out[n].ic = ic;
+        out[n].rest = rest;
+        out[n].row0 = i;
+        out[n].row1 = j;
+        n++;
+    }
+    return n;
+}
+
+static double fl_y(const fl_s_t *s, double th0, double kfix)
+{
+    return G_D * (cos(th0) * s->is - sin(th0) * s->ic) + s->rest - kfix * s->dv;
+}
+
+/* Least squares of y = L dw (+ kappa dv) at an offset th0: the sum of squares, with the inverse normal matrix in inv. */
+static double fl_ls(const fl_s_t *s, int n, double th0, bool free_k, double kfix, double *len, double *kap, double inv[4])
+{
+    double a11 = 0, a12 = 0, a22 = 0, b1 = 0, b2 = 0, yy = 0;
+    for (int i = 0; i < n; i++) {
+        double y = fl_y(&s[i], th0, free_k ? 0.0 : kfix);
+        a11 += s[i].dw * s[i].dw; a12 += s[i].dw * s[i].dv; a22 += s[i].dv * s[i].dv;
+        b1 += s[i].dw * y; b2 += s[i].dv * y; yy += y * y;
+    }
+    double det = free_k ? a11 * a22 - a12 * a12 : a11;
+    if (det <= 0.0) return 1e300;
+    if (free_k) {
+        inv[0] = a22 / det; inv[1] = inv[2] = -a12 / det; inv[3] = a11 / det;
+        *len = inv[0] * b1 + inv[1] * b2;
+        *kap = inv[2] * b1 + inv[3] * b2;
+        return yy - *len * b1 - *kap * b2;
+    }
+    inv[0] = 1.0 / a11; inv[1] = inv[2] = inv[3] = 0.0;
+    *len = b1 / a11;
+    *kap = kfix;
+    return yy - *len * b1;
+}
+
+typedef struct {
+    double len, kap, th0;          /* L (m), kappa, th0 (rad) */
+    double s_len, s_kap, s_th0;    /* one standard deviation */
+    double rms, rho;               /* rms of the residual of a window (rad/s), its lag-1 autocorrelation */
+    int n;
+} fl_fit_t;
+
+/* The offset th0 is found on a grid (0.05 deg) and L, kappa are linear at each offset. One standard deviation from
+ * the covariance s^2 (A'A)^-1, widened by (1 + rho)/(1 - rho) (rho: lag-1 autocorrelation of neighbouring windows'
+ * residuals), plus the offset's own share: its variance from the curvature of the profile, carried to L through
+ * dL/dth0. With kappa given, the fit is L alone; with it free, L and kappa are nearly collinear (the wheel's acceleration follows the body's) and
+ * the covariance below understates the error: read the fixed-kappa lines. */
+static void fl_fit(const fl_s_t *s, int n, bool free_k, double kfix, fl_fit_t *out)
+{
+    memset(out, 0, sizeof(*out));
+    out->n = n;
+    int np = free_k ? 2 : 1;
+    double best = 1e300, bt = 0.0, len = 0.0, kap = 0.0, inv[4] = { 0 };
+    for (int g = -160; g <= 160; g++) {
+        double th = g * 0.05 * PI_D / 180.0, l, k, iv[4];
+        double sse = fl_ls(s, n, th, free_k, kfix, &l, &k, iv);
+        if (sse < best) { best = sse; bt = th; len = l; kap = k; memcpy(inv, iv, sizeof(inv)); }
+    }
+    if (best >= 1e299 || n <= np + 1) {
+        out->s_len = out->s_kap = out->s_th0 = 1e9;
+        return;
+    }
+    double num = 0.0, ss = 0.0;
+    for (int i = 0; i < n; i++) {
+        double e = fl_y(&s[i], bt, 0.0) - len * s[i].dw - kap * s[i].dv;
+        ss += e * e;
+        if (i + 1 < n && s[i + 1].row0 == s[i].row1) num += e * (fl_y(&s[i + 1], bt, 0.0) - len * s[i + 1].dw - kap * s[i + 1].dv);
+    }
+    double rho = ss > 0.0 ? num / ss : 0.0;
+    rho = rho < 0.0 ? 0.0 : rho > 0.95 ? 0.95 : rho;
+    double s2 = ss / (n - np - 1) * (1.0 + rho) / (1.0 - rho);
+    double h = 0.25 * PI_D / 180.0, lp, lm, kp, km, iv[4];
+    double sp = fl_ls(s, n, bt + h, free_k, kfix, &lp, &kp, iv), sm = fl_ls(s, n, bt - h, free_k, kfix, &lm, &km, iv);
+    double curv = (sp + sm - 2.0 * best) / (h * h), var_t = curv > 0.0 ? 2.0 * s2 / curv : 1e18;
+    double dl = (lp - lm) / (2.0 * h), dk = (kp - km) / (2.0 * h);
+    out->len = len; out->kap = kap; out->th0 = bt;
+    out->s_th0 = sqrt(var_t);
+    out->s_len = sqrt(inv[0] * s2 + dl * dl * var_t);
+    out->s_kap = free_k ? sqrt(inv[3] * s2 + dk * dk * var_t) : 0.0;
+    out->rms = sqrt(ss / n);
+    out->rho = rho;
+}
+
+static int fl_collect(const fl_rec_t *r, fl_fall_t *falls, int nf, fl_s_t *s, int cap)
+{
+    int n = 0;
+    for (int i = 0; i < nf; i++) n += fl_samples(r, &falls[i], s + n, cap - n);
+    return n;
+}
+
+static void fl_report(const fl_rec_t *r, double ml, double mass)
+{
+    static fl_fall_t falls[FL_MAXF];
+    static fl_s_t smp[FL_MAXS];
+    int nf = fl_find(r, falls, FL_MAXF);
+    int n = fl_collect(r, falls, nf, smp, FL_MAXS);
+    printf("FALLS %d rows read, %d falls with the motors off, %d windows of %d rows\n", r->n, nf, n, FL_WIN);
+    for (int i = 0; i < nf; i++) {
+        int used = fl_samples(r, &falls[i], smp, FL_MAXS);
+        printf("FALLS fall %d at %ld ms: rows %d..%d (contact at %d), peak rate %.0f deg/s, %d windows\n", i, r->t_ms[falls[i].first],
+               falls[i].first, falls[i].contact - 1, falls[i].contact, falls[i].peak_dps, used);
+    }
+    n = fl_collect(r, falls, nf, smp, FL_MAXS);
+    if (n < 8) {
+        printf("FALLS too few windows to fit\n");
+        return;
+    }
+    double rw = bala_model_default().r_wheel, l_com = ml / mass;
+    static const double kaps[5] = { 0.0, -0.5, -1.0, -2.0, -4.0 };
+    for (int k = 0; k < 6; k++) {
+        fl_fit_t f;
+        fl_fit(smp, n, k == 5, k == 5 ? 0.0 : kaps[k], &f);
+        double ia = f.len * ml, sia = f.s_len * ml;
+        if (k == 5)
+            printf("FALLS kappa free (L and kappa nearly collinear, so the uncertainty below is too small): L %.4f +- %.4f m, kappa %.3f +- %.3f "
+                   "(I_rotor %.5f kg m2), th0 %.2f +- %.2f deg\n", f.len, f.s_len, f.kap, f.s_kap, -f.kap * rw * ml, f.th0 * 180.0 / PI_D,
+                   f.s_th0 * 180.0 / PI_D);
+        else
+            printf("FALLS kappa %5.2f (I_rotor %.5f kg m2): L %.4f +- %.4f m, th0 %.2f +- %.2f deg", kaps[k], -kaps[k] * rw * ml, f.len, f.s_len,
+                   f.th0 * 180.0 / PI_D, f.s_th0 * 180.0 / PI_D);
+        printf("; residual rms %.3f rad/s (lag-1 autocorrelation %.2f, %d windows)\n", f.rms, f.rho, f.n);
+        printf("FALLS   inertia about the axle %.5f +- %.5f kg m2 (m l %.5f, mass %.3f kg: l_com %.4f m, body inertia about its centre of "
+               "mass %.5f kg m2)\n", ia, sia, ml, mass, l_com, ia - ml * l_com);
+    }
+}
+
+static int falls_main(int argc, char **argv)
+{
+    if (argc < 5 || !joint_is_number(argv[argc - 1]) || !joint_is_number(argv[argc - 2])) {
+        fprintf(stderr, "usage: falls <recording>... <m_l kg m> <mass kg>\n");
+        return 2;
+    }
+    double ml = atof(argv[argc - 2]), mass = atof(argv[argc - 1]);
+    if (ml <= 0.0 || mass <= 0.0) {
+        fprintf(stderr, "falls: m l and mass must be positive\n");
+        return 2;
+    }
+    fl_rec_t *r = calloc(1, sizeof(*r));
+    if (!r) return 1;
+    for (int i = 2; i < argc - 2; i++)
+        if (fl_read_path(argv[i], r) < 0) {
+            fprintf(stderr, "falls: cannot read %s\n", argv[i]);
+            free(r);
+            return 1;
+        }
+    fl_report(r, ml, mass);
+    free(r);
+    return 0;
+}
+
+/* Falls the plant makes with the motors off, written as the recording's rows (gyro and encoder noise, a quantised rate
+ * that clips at 327.67 deg/s, a gearbox with Coulomb friction, a release that leaves a torque dying out over 40 ms, an
+ * offset of the sensor, a floor the body stops against). */
+typedef struct {
+    bala_model_t truth;
+    double fric, rel_tau0, rel_tc, floor_deg, th0_deg, gyro_dps, lean_deg, enc_ms;
+    uint32_t seed;
+} fl_synth_t;
+
+static void fl_synth_fall(FILE *f, long *t_ms, const fl_synth_t *c, sim_t *s, double lean0_deg, double rate0_dps, double *lp)
+{
+    double r = c->truth.r_wheel, lp_a = T_CTL / (T_CTL + LP_TAU);
+    memset(s, 0, sizeof(*s));
+    s->m = c->truth;
+    s->rng = (c->seed ^ (uint32_t)(*t_ms * 2654435761u)) | 1u;
+    s->th = lean0_deg * PI_D / 180.0;
+    s->w = rate0_dps * PI_D / 180.0;
+    s->fric = c->fric;
+    int dir = lean0_deg < 0.0 ? -1 : 1;
+    for (int row = -3; row < 70; row++) {
+        bool run = row < 0;
+        s->tau_extra = run ? 0.0 : dir * c->rel_tau0 * exp(-row * T_CTL / c->rel_tc);
+        if (!run)
+            for (int j = 0; j < SUB; j++) {
+                plant_step(s, T_CTL / SUB);
+                if (fabs(s->th) >= c->floor_deg * PI_D / 180.0) {
+                    s->th = (s->th < 0 ? -1.0 : 1.0) * c->floor_deg * PI_D / 180.0;
+                    s->w *= exp(-T_CTL / SUB / 0.015);
+                }
+            }
+        double w_meas = s->w + c->gyro_dps * PI_D / 180.0 * gauss(s);
+        double lean_meas = s->th + c->th0_deg * PI_D / 180.0 + c->lean_deg * PI_D / 180.0 * gauss(s);
+        *lp += lp_a * (s->v - r * s->w + c->enc_ms / 1000.0 * gauss(s) - *lp);
+        long raw = lround(w_meas * 18000.0 / PI_D);
+        raw = raw > 32767 ? 32767 : raw < -32768 ? -32768 : raw;
+        fprintf(f, "%ld,%s,0,%ld,%ld,0,%ld,%d,%d,%d,%d,34,0,187,0,0,0,10000\n", *t_ms, run ? "RUN" : "FALLEN",
+                lround(lean_meas * 18000.0 / PI_D), raw, lround((*lp + r * (double)raw * PI_D / 18000.0) * 1000.0),
+                run ? 90 : 0, run ? 90 : 0, run ? 700 : 0, run ? 700 : 0);
+        *t_ms += 10;
+    }
+    *t_ms += 600;
+}
+
+static fl_rec_t *fl_synth(const fl_synth_t *c, const double *lean0, const double *rate0, int nfall)
+{
+    fl_rec_t *r = calloc(1, sizeof(*r));
+    FILE *f = tmpfile();
+    if (!r || !f) {
+        free(r);
+        if (f) fclose(f);
+        return NULL;
+    }
+    long t = 1000;
+    double lp = 0.0;
+    sim_t s;
+    for (int i = 0; i < nfall; i++) {
+        fl_synth_fall(f, &t, c, &s, lean0[i], rate0[i], &lp);
+        for (int k = 0; k < 20; k++, t += 10) fprintf(f, "%ld,IDLE,0,0,0,0,0,0,0,0,0,34,0,187,0,0,0,10000\n", t);
+    }
+    rewind(f);
+    fl_read(f, r);
+    fclose(f);
+    return r;
+}
+
+static fl_synth_t fl_truth(void)
+{
+    fl_synth_t c;
+    memset(&c, 0, sizeof(c));
+    c.truth = bala_model_default();
+    c.truth.m_body = 0.30f;
+    c.truth.l_com = 0.09f;
+    c.truth.i_body = 0.30f * 0.05f * 0.05f;
+    c.truth.i_rotor = 0.0015f;
+    c.truth.t_stall = 0.0f;
+    c.fric = 0.010;
+    c.rel_tau0 = 0.04;
+    c.rel_tc = 0.04;
+    c.floor_deg = 62.0;
+    c.th0_deg = 2.0;
+    c.gyro_dps = 1.0;
+    c.lean_deg = 0.1;
+    c.enc_ms = 4.0;
+    c.seed = 777u;
+    return c;
+}
+
+#define FL_NF 10
+static const double FL_LEAN0[FL_NF] = { -12.0, 10.0, -15.0, 14.0, -9.0, 18.0, -6.0, 8.0, -18.0, 12.0 };
+static const double FL_RATE0[FL_NF] = { -5.0, 4.0, -3.0, 6.0, -2.0, 3.0, -1.0, 2.0, -8.0, 5.0 };
+
+static double fl_l_true(const fl_synth_t *c)
+{
+    double ml = c->truth.m_body * c->truth.l_com;
+    return (c->truth.m_body * c->truth.l_com * c->truth.l_com + c->truth.i_body) / ml;
+}
+
+static double fl_kappa_true(const fl_synth_t *c)
+{
+    return -c->truth.i_rotor / (c->truth.r_wheel * c->truth.m_body * c->truth.l_com);
+}
+
+/* Falls with gyro noise (1 deg/s), encoder noise, Coulomb friction in the gearbox (0.010 N m against a gravity moment of
+ * 0.07 to 0.2 N m), a release that leaves 0.04 N m dying out over 40 ms, a sensor offset and a floor: with the rotor term
+ * given, the error is the friction's (+16 % here, +15 % from the friction alone, 0.4 % from the gyro noise, +3 % from the
+ * release); with the rotor ignored (kappa 0) it is larger, and with kappa free it is not determined (the estimate wanders
+ * along the line L + kappa x constant). The figures are printed. */
+static void test_falls_recover_the_inertia_about_the_axle_from_synthetic_falls(void)
+{
+    fl_synth_t c = fl_truth();
+    fl_rec_t *r = fl_synth(&c, FL_LEAN0, FL_RATE0, FL_NF);
+    CHECK(r != NULL);
+    if (!r) return;
+    double l_true = fl_l_true(&c), kap_true = fl_kappa_true(&c);
+    fl_fall_t falls[FL_MAXF];
+    static fl_s_t smp[FL_MAXS];
+    int nf = fl_find(r, falls, FL_MAXF), n = fl_collect(r, falls, nf, smp, FL_MAXS);
+    CHECK_INT(nf, FL_NF);
+    CHECK(n > 20);
+    for (int i = 0; i < n; i++)
+        for (int k = smp[i].row0 - 2; k <= smp[i].row1 + 2; k++) CHECK(!FL_CLIPPED(r->raw_rate[k]) && r->off[k]);
+    for (int i = 0; i < nf; i++) CHECK(falls[i].peak_dps > 150.0);
+    bool clipped_seen = false;
+    for (int i = 0; i < r->n; i++) clipped_seen = clipped_seen || FL_CLIPPED(r->raw_rate[i]);
+    CHECK(clipped_seen);
+    fl_fit_t f0, fk, ff;
+    fl_fit(smp, n, false, 0.0, &f0);
+    fl_fit(smp, n, false, kap_true, &fk);
+    fl_fit(smp, n, true, 0.0, &ff);
+    double e0 = (f0.len - l_true) / l_true, ek = (fk.len - l_true) / l_true, ef = (ff.len - l_true) / l_true;
+    printf("FALLS synthetic, %d falls, %d windows, L truth %.4f, kappa truth %.2f, th0 truth 2 deg:\n", nf, n, l_true, kap_true);
+    printf("FALLS   kappa given: L %.4f +- %.4f (%+.1f %%), th0 %.2f deg\n", fk.len, fk.s_len, 100.0 * ek, fk.th0 * 180.0 / PI_D);
+    printf("FALLS   kappa 0 (the rotor ignored): L %.4f +- %.4f (%+.1f %%)\n", f0.len, f0.s_len, 100.0 * e0);
+    printf("FALLS   kappa free: L %.4f +- %.4f (%+.1f %%), kappa %.2f +- %.2f\n", ff.len, ff.s_len, 100.0 * ef, ff.kap, ff.s_kap);
+    CHECK(fabs(ek) < 0.25);
+    CHECK(ek > 0.0);
+    CHECK(fabs(fk.th0 * 180.0 / PI_D - 2.0) < 1.0);
+    CHECK(fk.s_len > 0.0 && fk.s_len < 0.5 * l_true);
+    CHECK(fabs(e0) > fabs(ek));
+    free(r);
+}
+
+/* The rows the fit must not see: the motors-on rows, the first rows after the release and the rows from the floor
+ * contact on. Kept, the rows of the contact bias the answer; left out, they do not. */
+static void test_falls_ignore_rows_with_the_motors_on_and_after_the_floor(void)
+{
+    fl_synth_t c = fl_truth();
+    c.fric = 0.0;
+    c.rel_tau0 = 0.0;
+    c.gyro_dps = 0.2;
+    fl_rec_t *r = fl_synth(&c, FL_LEAN0, FL_RATE0, FL_NF);
+    CHECK(r != NULL);
+    if (!r) return;
+    fl_fall_t falls[FL_MAXF];
+    int nf = fl_find(r, falls, FL_MAXF);
+    CHECK_INT(nf, FL_NF);
+    for (int i = 0; i < nf; i++) {
+        CHECK(r->off[falls[i].first - FL_SKIP] && !r->off[falls[i].first - FL_SKIP - 1]);
+        CHECK(falls[i].contact > falls[i].first + 8);
+        CHECK(fabs(r->lean[falls[i].contact - 1]) * 180.0 / PI_D > 40.0);
+    }
+    static fl_s_t all[FL_MAXS], cut[FL_MAXS];
+    int n_cut = fl_collect(r, falls, nf, cut, FL_MAXS), n_all = 0;
+    for (int i = 0; i < nf; i++) {
+        fl_fall_t wide = falls[i];
+        wide.contact += 3 * FL_WIN;
+        wide.first -= FL_SKIP;
+        n_all += fl_samples(r, &wide, all + n_all, FL_MAXS - n_all);
+    }
+    double l_true = fl_l_true(&c), kap_true = fl_kappa_true(&c);
+    fl_fit_t fc, fa;
+    fl_fit(cut, n_cut, false, kap_true, &fc);
+    fl_fit(all, n_all, false, kap_true, &fa);
+    printf("FALLS rows after the release and before the floor: L %.4f (truth %.4f); with the release and the floor's rows kept: L %.4f\n",
+           fc.len, l_true, fa.len);
+    CHECK(n_all > n_cut);
+    CHECK(fabs(fc.len - l_true) < 0.05 * l_true);
+    CHECK(fabs(fa.len - l_true) > 2.0 * fabs(fc.len - l_true));
+
+    char *none[] = { "t", "falls", "x.log", "0.027" };
+    CHECK(falls_main(4, none) == 2);
+    free(r);
 }
 
 static int joint_main(int argc, char **argv)
@@ -2119,6 +2714,7 @@ static int joint_main(int argc, char **argv)
 int main(int argc, char **argv)
 {
     if (argc > 1 && strcmp(argv[1], "joint") == 0) return joint_main(argc, argv);
+    if (argc > 1 && strcmp(argv[1], "falls") == 0) return falls_main(argc, argv);
     if (argc > 6 && strcmp(argv[1], "check") == 0) {
         /* check <q_p> <q_v> <q_th> <q_w> <r> [t_stall of the controller model]: the wide validation set, K solved from
          * those weights, against the shipped K */
@@ -2320,6 +2916,11 @@ int main(int argc, char **argv)
     test_joint_argv_forms();
     test_joint_free_regression_explains_a_linear_law();
     test_joint_gate_distance_and_region_search();
+    test_rotor_zero_recovers_the_old_equations();
+    test_rotor_linear_model_is_the_linearisation_of_the_plant();
+    test_rotor_inertia_conserves_energy_with_no_torque_and_no_friction();
+    test_falls_recover_the_inertia_about_the_axle_from_synthetic_falls();
+    test_falls_ignore_rows_with_the_motors_on_and_after_the_floor();
     test_s3_kick();
     test_s4_trim();
     test_s4b_centre_of_mass_offset();

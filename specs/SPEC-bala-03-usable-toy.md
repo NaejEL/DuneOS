@@ -4,7 +4,7 @@ Status: APPROVED
 Blocking questions: none
 Files scope: profiles/**, apps/system/bin/tail/**, kernel/duneos_kernel/src/drivers/**, kernel/duneos_kernel/src/fs_perm.c, kernel/duneos_kernel/Kconfig, docs/adr/047-*.md, specs/SPEC-bala-03-usable-toy.md, apps/user/bala/**, sdk/sensor/**, sdk/motor/**, sdk/control/**, sdk/i2c/**, kernel/duneos_kernel/include/duneos/thread_place.h, kernel/duneos_kernel/include/duneos/abi.h, kernel/duneos_kernel/include/duneos/osal.h, kernel/duneos_kernel/src/thread_place.c, kernel/duneos_kernel/src/osal_freertos.c, kernel/duneos_kernel/src/osal_pthread.c, kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/sources.cmake, kernel/duneos_kernel/CMakeLists.txt, kernel/duneos_kernel/src/drivers/i2c_bus.c, kernel/duneos_kernel/src/drivers/i2c_bus.h, kernel/duneos_kernel/src/drivers/drv_i2c.c, kernel/duneos_kernel/src/drivers/i2c_recover*, arch/xtensa_esp32s3/hal/hal_i2c.c, boards/m5stack-core/board.yaml, boards/m5stack-core/ram_budget.yaml, tests/host/**, tests/board/**, tools/dbt/**, docs/**, ROADMAP.md, project/roadmap/**, CHANGELOG.md, .github/workflows/ci.yml, .knowledge/**, mkdocs.yml, kernel/duneos_kernel/include/duneos/hal_i2c.h, project/net-ram-ledger.md
 Delivered when: the verifier approves AC1-AC27, every host and build gate passes, the headless board runs on the M5Stack Core (motors off) pass on a build of this branch, and the owner-present session AC28 has passed (it ends with five minutes of driving from the phone). Nothing is merged into main before all of that (owner, 2026-12-21: no untested work in main, a green CI is never enough).
-Verified: factory-run-20261222-235858
+Verified: factory-run-20261223-023212
 
 ## Context
 
@@ -614,3 +614,52 @@ The two recordings and the analysis scripts are readable inside this worktree, i
 2. Rerun the joint fit on both recordings with the rotor inertia free, and the gate of round 4 unchanged (shipped K, 1.7 ± 0.2 Hz, 27 deg within 10 s, no imposed lag). Report the figures from the real recordings, and which parameters stay undetermined. Report a failure as plainly as a pass.
 3. Add a hand-run `falls` mode that takes a motors-off recording holding several falls plus the static moment m·l (kg·m) and the total mass, and returns the body inertia about the axle with its uncertainty, from the contact-moment equation `(L + r cosθ) ω' + (cosθ + κ) v' = g sin(θ − θ0)`. It must use only rows with motors off, before floor contact, and with the rate column not clipped (±327.67 deg/s). Test on synthetic falls with gyro noise, gear friction and an imperfect release; state the error found.
 4. Propose and adopt NO new gains in this round, whatever the gate says: the body has to be measured first. No board, no motor, no owner action.
+
+## Builder notes after round 5
+
+Result: the rotor inertia is in the equations and the simulator and the tools are in; **the gate is not passed with it free** (0/9), and the fall tool finds **no usable fall in the two recordings**. No gain, no controller constant and no shipped model value changed; `bala_model_default()` has `i_rotor = 0`, the float expressions of the linear model reduce to the old ones, and the shipped K is the same.
+
+**1. Equations.** Derived in `docs/dev/bala-model.md`: the rotor's kinetic energy is (1/2) I_r (x'/r - theta')^2, so the mass matrix gets I_r/r^2 on the wheel term, I_r on the body term and -I_r/r on the coupling (the gravity term keeps m l). `bala_model_t.i_rotor` (new field, default 0), `bala_model_linear` and the simulator's `plant_step` use it; `i_wheels` is now the wheels alone when `i_rotor` is set. Tests: `test_rotor_inertia_conserves_energy_with_no_torque_and_no_friction` (1.5 s of swing: drift 6.6e-6 J with the rotor term, 0.29 J when the energy is computed without it), `test_rotor_zero_recovers_the_old_equations` (the linear model equals the old float expressions with `==`, the plant equals the old closed form at 40 states), `test_rotor_linear_model_is_the_linearisation_of_the_plant` (finite differences of the nonlinear plant against `bala_model_linear` with a rotor).
+
+**2. Joint fit, rotor free** (`joint` has 12 parameters now: `i_rotor` last, 0 to 0.008 kg m2; `i_wheels` lower bound lowered to 3e-5, the wheels alone). `tests/host/test_bala_sim joint .harness/rec/bala-rec-0001.log .harness/rec/bala-rec-0003.log 3 1500`, gate of round 4 unchanged:
+- cost 1.576 (round 4: 1.58 and the orchestrator's 1.82 at 50 evaluations): **no better data fit**. R2 0001: lean 0.810, rate 0.418, wheel 80 ms 0.830, wheel 0.5 s 0.821; 0003: 0.902, 0.725, 0.941, 0.968.
+- parameters: m_body 0.498 (box 0.15-0.6), l_com 0.020 (AT BOUND), k_gyr 0.070 (AT BOUND), i_wheels 0.00052, **i_rotor 0.0020 +- 0.0196 (alone: 0001 0.00021, 0003 0.00027)**, t_stall 0.488, w_noload 12.7, dz 0.032, lag 0.13 ms, dead time 0, lean offset -4.0 deg, encoder scale 1.597 (AT BOUND). Conditioning of J'J 4.5e-7.
+- **undetermined**: m_body (0.22 vs 0.39 fitted alone), l_com (0.020 vs 0.028), k_gyr (0.070 vs 0.038), i_wheels (0.00015 vs 0.00003), t_stall (0.099 vs 0.192), dz (0.066 vs 0.004), lag and dead time (0.5 vs 15 ms), and i_rotor itself (sigma ten times the value, 0.0002 alone against 0.0020 jointly). Both runs agree only on: no lag in the joint set, a lean offset of -1.4 to -4 deg, a no-load speed 11-15 rad/s, an encoder scale at its upper bound (the wheel speed the model predicts is 1.5-1.6 times the encoder's).
+- gate, shipped K, no imposed lag, 3 leans x 3 seeds: **0/9**. 1.43 Hz growing phase, growth x1.2-1.8, peak 14.2-14.5 deg, 27 deg never reached (run 0003: 1.72 Hz, lost at 27 deg after 5.2 s). The data-preferred plant has a weaker oscillation than round 4's (peak 23 deg). Giving the rotor its own place did not bring the frequency to the recording's: the missing phase lag is not found by this change. I did not run `region`.
+
+**3. `falls` mode** (`tests/host/test_bala_sim falls <recording>... <m_l> <mass>`): the equation `(L + r cos th) w' + (cos th + kappa) v' = g sin(th - th0)` integrated over windows of six rows (no differentiation), rows with the motors off (commands zero, mode not RUN), three rows after the motors went off, before the rate stops growing, and unclipped (|raw| >= 32767 dropped with two rows each side). `th0` found on a 0.05 deg grid; L (and optionally kappa) linear at each offset; the uncertainty includes the offset's and the neighbouring windows' correlation. Run on the two recordings with m l = 0.027, mass 0.30 (placeholders: nobody measured them): **5 falls with the motors off, 0 usable windows** (4 of them clip at 327.68 deg/s within 7 rows of the release at 40 deg, the fifth ends after one row). The recordings hold no usable fall; a release by hand from 10-20 degrees is needed. Synthetic falls (10 falls from 6 to 18 degrees, plant with a 0.0015 kg m2 rotor, gyro noise 1 deg/s, encoder noise 4 mm/s, Coulomb friction 0.010 N m, a release torque of 0.04 N m dying over 40 ms, sensor offset 2 deg, a floor at 62 deg, rate clipped at 327.67): true L 0.1178 m, 33 windows. **Error with the rotor term given: +16.1 %** (friction alone +15 %, gyro noise alone +0.4 %, release alone +3 %; no friction and no noise: exact), offset 2.00 deg. **With the rotor ignored (kappa 0): +47 %. With kappa free: +36 %, kappa -0.58 +- 0.60 (truth -1.71)**: in a fall the wheel's acceleration follows the body's, L and kappa are nearly collinear, and the quoted uncertainty is too small. So the tool needs the rotor term from elsewhere, and a measure of the gear friction: with friction 0.010 N m against a gravity moment of 0.07-0.2 N m the answer is 15 % high. Rows after the contact change the answer (L 0.064 against 0.118 exact with them kept). Tests: `test_falls_recover_the_inertia_about_the_axle_from_synthetic_falls`, `test_falls_ignore_rows_with_the_motors_on_and_after_the_floor`.
+
+**4.** No gain proposed or adopted. `docs/dev/bala-recordings.md` documents `falls` and the 12-value `p` form.
+
+Tests added: test_rotor_inertia_conserves_energy_with_no_torque_and_no_friction, test_rotor_zero_recovers_the_old_equations, test_rotor_linear_model_is_the_linearisation_of_the_plant, test_falls_recover_the_inertia_about_the_axle_from_synthetic_falls, test_falls_ignore_rows_with_the_motors_on_and_after_the_floor
+
+## Orchestrator run of round 5 on the real recordings (2026-12-23)
+The builder figures above (t_stall 0.488, l_com at its lower bound) do not reproduce here: the fit has several minima of similar cost, so no single parameter set may be quoted as the robot. Command: `test_bala_sim joint <0001> <0003> 1 50`.
+```
+JOINT parameters (sigma: Gauss-Newton, windows taken as independent; conditioning 2.36e-09)
+JOINT m_body    kg     fitted    0.34901 +-  46.34868 | shipped   0.30000 ( +16.3 %) | bounds 0.15..0.6 | 0001 only 0.34443 0003 only 0.35447
+JOINT l_com     m      fitted    0.07249 +-   9.01887 | shipped   0.06000 ( +20.8 %) | bounds 0.02..0.12 | 0001 only 0.06980 0003 only 0.07351
+JOINT k_gyr     m      fitted    0.06968 +-   0.36492 | shipped   0.04000 ( +74.2 %) | bounds 0.015..0.07 | 0001 only 0.06979 0003 only 0.06833
+JOINT i_wheels  kg m2  fitted    0.00055 +-   0.04092 | shipped   0.00200 ( -72.7 %) | bounds 3e-05..0.008 | 0001 only 0.00048 0003 only 0.00055
+JOINT t_stall   N m    fitted    0.35793 +-   3.70650 | shipped   0.20000 ( +79.0 %) | bounds 0.05..0.6 | 0001 only 0.36012 0003 only 0.38524
+JOINT w_noload  rad/s  fitted   18.52947 +-   1.18684 | shipped  20.00000 (  -7.4 %) | bounds 8..40 | 0001 only 20.06667 0003 only 16.01063
+JOINT dz               fitted    0.06876 +-   0.00239 | shipped   0.12000 ( -42.7 %) | bounds 0..0.2 | 0001 only 0.07568 0003 only 0.06695
+JOINT lag       ms     fitted    0.30445 +-   1.42111 | shipped   0.00000 (  +0.0 %) | bounds 0..150 | 0001 only 0.81065 0003 only 2.24341
+JOINT delay     ms     fitted    3.13206 +- 3817.97387 | shipped   0.00000 (  +0.0 %) | bounds 0..30 | 0001 only 3.57970 0003 only 3.60703
+JOINT enc              fitted    1.15631 +-   0.07377 | shipped   1.00000 ( +15.6 %) | bounds 0.6..1.6 | 0001 only 1.21386 0003 only 1.14567
+JOINT i_rotor   kg m2  fitted    0.00071 +-   0.00739 | shipped   0.00000 (  +0.0 %) | bounds 0..0.008 | 0001 only 0.00075 0003 only 0.00077
+JOINT derived: i_body 0.00169 kg m2 (shipped 0.00048), i about the axle 0.00353 kg m2 (shipped 0.00156), m_total 0.409 kg, wheel-speed ceiling 0.602 m/s
+JOINT quality 0001 lean                 fitted R2  0.782 rms 1.2316 | shipped R2  0.133 rms 2.4538 (deg, 5649 points)
+JOINT quality 0001 rate                 fitted R2  0.306 rms 26.6846 | shipped R2 -2.267 rms 57.9141 (deg/s, 5649 points)
+JOINT quality 0001 wheel speed, 80 ms   fitted R2  0.824 rms 0.0343 | shipped R2  0.664 rms 0.0474 (m/s, 5649 points)
+JOINT quality 0001 wheel speed, 0.5 s   fitted R2  0.841 rms 0.0417 | shipped R2  0.580 rms 0.0676 (m/s, 11000 points)
+JOINT quality 0003 lean                 fitted R2  0.898 rms 2.1458 | shipped R2  0.552 rms 4.4958 (deg, 488 points)
+JOINT quality 0003 rate                 fitted R2  0.702 rms 44.9119 | shipped R2 -1.189 rms 121.7094 (deg/s, 488 points)
+JOINT quality 0003 wheel speed, 80 ms   fitted R2  0.928 rms 0.0596 | shipped R2  0.908 rms 0.0671 (m/s, 488 points)
+JOINT quality 0003 wheel speed, 0.5 s   fitted R2  0.959 rms 0.0544 | shipped R2  0.815 rms 0.1161 (m/s, 900 points)
+JOINT gate: 0/9 runs reproduce run 0003 (27 deg within 10 s, growth x2, 1.5-1.9 Hz) with the fitted plant and the shipped K
+```
+- **Gate not passed, 0/9.** The fitted plant with the shipped K oscillates at 1.52 Hz (recorded 1.72), grows x1.0 to x1.6, and peaks near 11.6 deg; 27 deg is never reached. The rotor term was a real error in the equations, but it does not explain the fall.
+- `falls` finds 5 releases and 0 usable windows, as reported.
+- **No further fit on these two recordings.** They do not hold the missing information. Next is a measurement of the body: the static moment with a scale, then motors-off falls released by hand from 10 to 20 deg.
+- Before the `falls` mode is used on a real measurement: remove the +16 % bias from gear friction, take the encoder scale into account, and print an uncertainty that includes both.
