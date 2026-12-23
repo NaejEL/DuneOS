@@ -18,6 +18,7 @@ import io
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -184,8 +185,28 @@ _GUARD = _Guard()
 _REAL_OPEN = builtins.open
 
 
+def _check_shell_lock(file):
+    try:
+        path = Path(os.fsdecode(file))
+    except (TypeError, ValueError):
+        return
+    if not (path.name.startswith("dbt-shell-") and path.name.endswith(".lock")):
+        return
+    try:
+        real = Path(tempfile.gettempdir()).resolve()
+        parent = path.parent.resolve()
+    except OSError:
+        return
+    if parent == real:
+        who = _GUARD.node or "collection"
+        pytest.fail(f"TEST-FLAKE-01: {who} took the real dbt shell lock '{path.name}' in {real} — "
+                    "a live `dbt shell` on that board would fail it; point shell.LOCK_DIR at tmp_path",
+                    pytrace=False)
+
+
 def _guarded_open(file, mode="r", *args, **kwargs):
     _GUARD.check(file, mode)
+    _check_shell_lock(file)
     return _REAL_OPEN(file, mode, *args, **kwargs)
 
 

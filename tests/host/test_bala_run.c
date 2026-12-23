@@ -7,6 +7,7 @@
 #include <errno.h>
 #include <pthread.h>
 #include <stdbool.h>
+#include <stdint.h>
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
@@ -17,6 +18,40 @@
 #include "tassert.h"
 
 extern int usleep(unsigned int useconds);
+
+/* The control loop reads a virtual CLOCK_MONOTONIC that only its own period sleep advances, by
+ * exactly the period it asked for: however late the host schedules the thread, every cycle sees
+ * dt == period, so the loop can neither overrun nor reach BALA_FAULT_DT. The sleep still takes the
+ * real time, so the test's wall-clock waits mean what they did. The bounds the test measures
+ * itself use CLOCK_MONOTONIC_RAW, which is not virtual. */
+extern int __real_clock_gettime(clockid_t clk, struct timespec *ts);
+static uint64_t g_virtual_ns;
+
+static uint64_t ts_ns(const struct timespec *ts)
+{
+    return (uint64_t)ts->tv_sec * 1000000000u + (uint64_t)ts->tv_nsec;
+}
+
+int __wrap_clock_gettime(clockid_t clk, struct timespec *ts)
+{
+    if (clk != CLOCK_MONOTONIC) return __real_clock_gettime(clk, ts);
+    uint64_t v = __atomic_load_n(&g_virtual_ns, __ATOMIC_ACQUIRE);
+    ts->tv_sec = (time_t)(v / 1000000000u);
+    ts->tv_nsec = (long)(v % 1000000000u);
+    return 0;
+}
+
+int __wrap_clock_nanosleep(clockid_t clk, int flags, const struct timespec *req, struct timespec *rem)
+{
+    (void)clk; (void)flags; (void)rem;
+    uint64_t target = ts_ns(req);
+    uint64_t now = __atomic_load_n(&g_virtual_ns, __ATOMIC_ACQUIRE);
+    if (target > now) {
+        usleep((unsigned)((target - now) / 1000u));
+        __atomic_store_n(&g_virtual_ns, target, __ATOMIC_RELEASE);
+    }
+    return 0;
+}
 
 extern void *__real_malloc(size_t n);
 static size_t g_fail_malloc_size;
@@ -102,6 +137,30 @@ static long elapsed_ms(const struct timespec *a, const struct timespec *b)
     return (b->tv_sec - a->tv_sec) * 1000L + (b->tv_nsec - a->tv_nsec) / 1000000L;
 }
 
+/* The thread runs on the host's scheduler: a busy machine starts it late, so a
+ * state is waited for with a generous cap instead of a fixed sleep. A state that
+ * must NOT happen is still judged after the same wall time as before. */
+#define SETTLE_CAP_MS 30000
+
+static void settle(bala_run_t *r, bala_run_snap_t *s, bool (*done)(const bala_run_snap_t *))
+{
+    for (int waited = 0; waited < SETTLE_CAP_MS; waited += 10) {
+        bala_run_snapshot(r, s);
+        if (done(s)) return;
+        usleep(10 * 1000);
+    }
+    bala_run_snapshot(r, s);
+}
+
+static bool solve_failed(const bala_run_snap_t *s) { return s->gains_failed; }
+static bool running(const bala_run_snap_t *s) { return s->s.motors_on && s->s.mode == BALA_RUN; }
+static bool command_expired(const bala_run_snap_t *s) { return running(s) && s->cmd_speed == 0.0f; }
+
+static void wait_for_int(const int *what, int want)
+{
+    for (int waited = 0; waited < SETTLE_CAP_MS && *what != want; waited += 10) usleep(10 * 1000);
+}
+
 static void test_cfg_reports_a_failed_solve(void)
 {
     bala_conf_t conf = bala_conf_default();
@@ -129,8 +188,9 @@ static void test_a_failed_solve_never_arms_and_keeps_the_motors_at_zero(void)
     bala_run_t r;
     CHECK_INT(bala_run_start_weights(&r, &hw, &conf, &bad), 0);
     bala_run_set_enabled(&r, true);
-    usleep(1700 * 1000);
     bala_run_snap_t s;
+    settle(&r, &s, solve_failed);
+    usleep(1700 * 1000);
     bala_run_snapshot(&r, &s);
     CHECK(s.gains_failed);
     CHECK(s.s.mode != BALA_ARMING && s.s.mode != BALA_RUN);
@@ -150,9 +210,8 @@ static void test_the_same_setup_with_solved_gains_does_arm(void)
     bala_run_t r;
     CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
     bala_run_set_enabled(&r, true);
-    usleep(1700 * 1000);
     bala_run_snap_t s;
-    bala_run_snapshot(&r, &s);
+    settle(&r, &s, running);
     CHECK(!s.gains_failed);
     CHECK(s.s.mode == BALA_RUN);
     bala_run_stop(&r);
@@ -168,9 +227,8 @@ static void test_remote_commands_leave_the_enabled_flag_alone(void)
     bala_run_t r;
     CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
     bala_run_set_enabled(&r, true);
-    usleep(1700 * 1000);
     bala_run_snap_t s;
-    bala_run_snapshot(&r, &s);
+    settle(&r, &s, running);
     CHECK(s.s.motors_on);
     CHECK(s.s.mode == BALA_RUN);
 
@@ -183,8 +241,7 @@ static void test_remote_commands_leave_the_enabled_flag_alone(void)
         CHECK(s.s.motors_on);
         CHECK(s.s.mode == BALA_RUN);
     }
-    usleep(800 * 1000);
-    bala_run_snapshot(&r, &s);
+    settle(&r, &s, command_expired);
     CHECK(s.s.motors_on);
     CHECK(s.s.mode == BALA_RUN);
     CHECK(s.cmd_speed == 0.0f);
@@ -199,12 +256,12 @@ static void test_stop_during_calibration_samples(void)
     memset(&hw, 0, sizeof(hw));
     bala_run_t r;
     CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
-    usleep(120 * 1000);
+    wait_for_int(&g_calib_running, 1);
     CHECK(g_calib_running);
     struct timespec t0, t1;
-    clock_gettime(CLOCK_MONOTONIC, &t0);
+    clock_gettime(CLOCK_MONOTONIC_RAW, &t0);
     bala_run_stop(&r);
-    clock_gettime(CLOCK_MONOTONIC, &t1);
+    clock_gettime(CLOCK_MONOTONIC_RAW, &t1);
     CHECK(elapsed_ms(&t0, &t1) < 500);
     CHECK(!g_calib_running);
     CHECK(g_stops >= 1);
@@ -223,12 +280,12 @@ static void test_stop_during_the_retry_pause(void)
     memset(&hw, 0, sizeof(hw));
     bala_run_t r;
     CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
-    usleep(60 * 1000);
+    wait_for_int(&g_calib_calls, 1);
     CHECK_INT(g_calib_calls, 1);
     struct timespec t0, t1;
-    clock_gettime(CLOCK_MONOTONIC, &t0);
+    clock_gettime(CLOCK_MONOTONIC_RAW, &t0);
     bala_run_stop(&r);
-    clock_gettime(CLOCK_MONOTONIC, &t1);
+    clock_gettime(CLOCK_MONOTONIC_RAW, &t1);
     CHECK(elapsed_ms(&t0, &t1) < 150);
     CHECK_INT(g_calib_calls, 1);
     CHECK(g_stops >= 1);
@@ -289,6 +346,9 @@ static void test_the_recorder_is_one_allocation_freed_at_stop()
 
 int main(void)
 {
+    struct timespec t;
+    __real_clock_gettime(CLOCK_MONOTONIC, &t);
+    g_virtual_ns = ts_ns(&t);
     test_cfg_reports_a_failed_solve();
     test_a_failed_solve_never_arms_and_keeps_the_motors_at_zero();
     test_the_same_setup_with_solved_gains_does_arm();
