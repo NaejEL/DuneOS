@@ -126,7 +126,8 @@ static inline void duneos_bin_args_die(const char *cmd, const char *why)
 {
     char m[96];
     int  n = snprintf(m, sizeof(m), "%s: %s\r\n", cmd, why);
-    if (n > 0) write(STDERR_FILENO, m, (size_t)(n < (int)sizeof(m) ? n : (int)sizeof(m) - 1));
+    if (n > 0 && write(STDERR_FILENO, m, (size_t)(n < (int)sizeof(m) ? n : (int)sizeof(m) - 1)) < 0)
+        duneos_exit(1);   /* nowhere left to say it */
     duneos_exit(1);
 }
 
