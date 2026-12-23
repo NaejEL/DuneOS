@@ -22,7 +22,7 @@
  * Error convention (ADR 001): int-returning calls yield 0 on success and
  * -errno on failure.
  *
- * Contract: ADR 050, "OSAL-05: the backend contract". Clauses C1..C18 say what
+ * Contract: ADR 050, "OSAL-05: the backend contract". Clauses C1..C19 say what
  * every backend promises; the comments below cite them as [Cn], and
  * tests/host/osal_conformance_suite.c holds the tests.
  */

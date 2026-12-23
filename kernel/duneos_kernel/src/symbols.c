@@ -801,19 +801,19 @@ static int duneos_closedir(DIR *d)
     return r;
 }
 
-static off_t sym_lseek(int fd, off_t off, int whence)
+static off_t duneos_lseek_guarded(int fd, off_t off, int whence)
 {
     duneos_idle_guard_point();
     return duneos_lseek(fd, off, whence);
 }
 
-static int sym_ioctl(int fd, int cmd, void *arg)
+static int duneos_ioctl_guarded(int fd, int cmd, void *arg)
 {
     duneos_idle_guard_point();
     return duneos_ioctl(fd, cmd, arg);
 }
 
-static struct dirent *sym_readdir(DIR *dir)
+static struct dirent *duneos_readdir_guarded(DIR *dir)
 {
     duneos_idle_guard_point();
     return duneos_readdir(dir);
@@ -972,7 +972,7 @@ static const duneos_symbol_t s_symbol_table[] = {
     SYM("close",        duneos_close   ),
     SYM("read",         duneos_read    ),
     SYM("write",        duneos_write   ),
-    SYM("lseek",        sym_lseek),
+    SYM("lseek",        duneos_lseek_guarded),
     SYM("fstat",        duneos_fstat),
     SYM("stat",         duneos_stat),
     /* The native VFS select: waits on /dev, /tmp and socket fds together on its
@@ -986,13 +986,13 @@ static const duneos_symbol_t s_symbol_table[] = {
     SYM("dup2",         duneos_dup2),
     SYM("fcntl",        duneos_fcntl),
     SYM("dprintf",      duneos_dprintf),
-    SYM("ioctl",        sym_ioctl),
+    SYM("ioctl",        duneos_ioctl_guarded),
 
     /* ------------------------------------------------------------------ */
     /* POSIX — directory                                                   */
     /* ------------------------------------------------------------------ */
     SYM_P("opendir",    duneos_opendir, DUNEOS_PERM_FS_READ),
-    SYM_P("readdir",    sym_readdir, DUNEOS_PERM_FS_READ),
+    SYM_P("readdir",    duneos_readdir_guarded, DUNEOS_PERM_FS_READ),
     SYM("closedir",     duneos_closedir),
     SYM_P("mkdir",      duneos_mkdir, DUNEOS_PERM_FS_WRITE),
     SYM_P("rmdir",      duneos_rmdir, DUNEOS_PERM_FS_WRITE),

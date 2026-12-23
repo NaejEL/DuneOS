@@ -146,13 +146,13 @@ static int api_open(const char *path, int flags, int mode)
     return fd;
 }
 
-static off_t api_lseek(int fd, off_t off, int whence)
+static off_t duneos_api_lseek(int fd, off_t off, int whence)
 {
     duneos_idle_guard_point();
     return duneos_lseek(fd, off, whence);
 }
 
-static int api_ioctl(int fd, unsigned long cmd, void *arg)
+static int duneos_api_ioctl(int fd, unsigned long cmd, void *arg)
 {
     duneos_idle_guard_point();
     return duneos_ioctl(fd, (int)cmd, arg);
@@ -376,7 +376,7 @@ static const duneos_api_t s_api = {
         .close    = api_close,
         .read     = (ssize_t (*)(int, void *, size_t))    api_read,
         .write    = (ssize_t (*)(int, const void *, size_t)) api_write,
-        .lseek    = api_lseek,
+        .lseek    = duneos_api_lseek,
         .fstat    = duneos_fstat,
         .stat     = api_stat,
         .unlink   = api_unlink,
@@ -384,7 +384,7 @@ static const duneos_api_t s_api = {
         .dup      = api_dup,
         .dup2     = api_dup2,
         .fcntl    = (int (*)(int, int, int)) duneos_fcntl,
-        .ioctl    = api_ioctl,
+        .ioctl    = duneos_api_ioctl,
         .dprintf  = api_dprintf,
         .opendir  = api_opendir,
         .readdir  = api_readdir,

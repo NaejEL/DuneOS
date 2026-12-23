@@ -9476,6 +9476,11 @@
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
   {
+   "count": 2,
+   "dst": "duneos_readdir_guarded",
+   "src": "kernel/duneos_kernel/src/symbols.c"
+  },
+  {
    "count": 3,
    "dst": "duneos_reboot_download",
    "src": "kernel/duneos_kernel/src/symbols.c"
@@ -14722,11 +14727,6 @@
   },
   {
    "count": 1,
-   "dst": "test_record_taken_once",
-   "src": "specs/SPEC-twdt-01-kill-watchdog.md"
-  },
-  {
-   "count": 1,
    "dst": "test_stop_at_safe_point_exits",
    "src": "specs/SPEC-twdt-01-kill-watchdog.md"
   },
@@ -15013,6 +15013,11 @@
   {
    "count": 1,
    "dst": "osal_evgrp_set_from_isr",
+   "src": "tests/host/osal_conformance_suite.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_idle_hook_register",
    "src": "tests/host/osal_conformance_suite.c"
   },
   {
@@ -23093,11 +23098,6 @@
   {
    "count": 2,
    "dst": "test_record_rejects_garbage",
-   "src": "tests/host/test_twdt_report.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_record_taken_once",
    "src": "tests/host/test_twdt_report.c"
   },
   {
@@ -43239,6 +43239,7 @@
    "duneos_pthread_rwlock_unlock",
    "duneos_pthread_rwlock_wrlock",
    "duneos_read_safe_point",
+   "duneos_readdir_guarded",
    "duneos_reboot_arg_is_download",
    "duneos_reboot_download",
    "duneos_shellpipe_set_child_reader",
@@ -46133,7 +46134,6 @@
    "test_record_level_prefix",
    "test_record_rejects_garbage",
    "test_record_roundtrip_every_protocol",
-   "test_record_taken_once",
    "test_record_written_with_elf",
    "test_recorded_archive_has_no_tls_member_and_no_errno_object",
    "test_recorder_fixed_memory",

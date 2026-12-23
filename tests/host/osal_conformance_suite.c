@@ -4,6 +4,7 @@
  * argument. This file includes only duneos/osal.h (through the runner header)
  * so it is backend-neutral.
  */
+#include <errno.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -555,6 +556,16 @@ OSAL_TEST(C18, portable, the_clock_runs_across_a_sleep)
     uint32_t dt = osal_uptime_ms() - t0;
     OSAL_CHECK(dt >= 59);
     OSAL_CHECK(dt < 2000);
+}
+
+/* --- C19 --------------------------------------------------------------- */
+
+static void idle_noop(void) {}
+
+OSAL_TEST(C19, portable, the_idle_hook_registers_or_says_it_has_no_idle_task)
+{
+    int rc = osal_idle_hook_register(idle_noop);
+    OSAL_CHECK(rc == 0 || rc == -ENOTSUP || rc == -ENOSPC);
 }
 
 /* --- C9 ---------------------------------------------------------------- */
