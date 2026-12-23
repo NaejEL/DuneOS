@@ -8,7 +8,8 @@ typedef enum {
     PROBE_SINK,      /* accept and drain TCP connections */
     PROBE_SOURCE,    /* send for T seconds */
     PROBE_CONNS,     /* hold N established connections */
-    PROBE_GET        /* HTTP GET <path>, print the status line and the byte count */
+    PROBE_GET,       /* HTTP GET <path>, print the status line and the byte count */
+    PROBE_LOGS       /* write <count> error records to /dev/kmsg, one per <interval_ms> */
 } probe_mode_t;
 
 #define PROBE_MAX_SOCKETS  16
@@ -16,6 +17,10 @@ typedef enum {
 #define PROBE_MAX_SECONDS  600
 #define PROBE_DEFAULT_PORT 5601
 #define PROBE_PATH_MAX     48
+#define PROBE_MAX_LOGS     1000
+#define PROBE_MAX_LOG_MS   60000
+/* /dev/kmsg admits KLOG_RATE_MAX (20) records per second per task: 55 ms keeps every record. */
+#define PROBE_MIN_LOG_MS   55
 
 typedef struct {
     probe_mode_t mode;
@@ -23,6 +28,8 @@ typedef struct {
     int          count;        /* sockets, conns */
     int          port;
     int          seconds;      /* source, conns, sink (0 = until killed) */
+    int          interval_ms;  /* logs */
+    int          chunk;        /* source: bytes per send(), 1..PROBE_SEND_CHUNK */
     char         host[16];     /* dotted IPv4, source, conns and get */
     char         peer[16];     /* --peer: wait for an address instead of a default route */
     char         path[PROBE_PATH_MAX]; /* get */
@@ -37,9 +44,10 @@ typedef struct {
 /*
  *   [--peer <ipv4>] sockets <udp|tcp> <n>
  *   sink [port] [seconds]
- *   source <ipv4> <port> <seconds>
+ *   source <ipv4> <port> <seconds> [chunk]   (chunk: bytes per send, default PROBE_SEND_CHUNK)
  *   conns <ipv4> <port> <n> [seconds]
  *   get <ipv4> <port> <path>
+ *   logs <count> <interval_ms>
  * `--peer <ipv4>` leads the mode: the probe then waits for an address of its own interface
  * (a stand-alone access point gives no default route) rather than for a default route.
  * argv[0] is the program name. Returns 0, or -EINVAL.
@@ -103,9 +111,22 @@ typedef struct {
     uint64_t total;
     uint32_t ms;
     int      connected;
+    uint32_t wakes;    /* writable wakes taken */
+    uint32_t sends;    /* send() calls that moved bytes */
+    uint32_t eagain;   /* send() calls that answered would-block */
+    uint32_t shorts;   /* sends that moved fewer bytes than asked */
 } probe_source_result_t;
 
 #define PROBE_WRITE_SLICE_MS 1000u
+
+/* One send is two full TCP segments (2 x MSS 1440). The peer acknowledges at once on the
+ * second segment it receives; a send that leaves a short or odd segment behind waits for the
+ * peer's delayed-ACK timer, and the drained-buffer wake (lwIP's low-water mark sits one byte
+ * below the 2880 B send buffer) then waits for it. */
+#define PROBE_SEND_CHUNK 2880u
+
+/* "netmem: source-stats chunk=<C> wakes=<W> sends=<S> eagain=<E> short=<H> bytes_per_wake=<B> wakes_per_s=<R>" */
+int probe_format_source_stats(char *out, size_t n, const probe_source_result_t *r, size_t chunk);
 
 /* 0 when it ran to its end or to a stop, -ECONNREFUSED when the connect failed. */
 int probe_source_run(const probe_io_t *io, uint32_t seconds, const char *chunk, size_t chunk_len,

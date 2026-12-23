@@ -106,8 +106,8 @@ the loader's scan for defined symbols skips those.
 The current version is defined at the top of `abi.h`:
 
 ```c
-#define DUNEOS_ABI_VERSION      19
-#define DUNEOS_VERSION_STRING   "0.19.0"
+#define DUNEOS_ABI_VERSION      20
+#define DUNEOS_VERSION_STRING   "0.20.0"
 ```
 
 The release version follows the ABI: the **minor** number of

@@ -4,6 +4,7 @@
  */
 
 #include <fcntl.h>
+#include <stdio.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -13,13 +14,15 @@
 
 #define FREE_MAX_ARGS 6
 #define MEMINFO_MAX   1024
+#define FREE_LINE_MAX 200
 
 static void say(const char *line, int is_error, void *ctx)
 {
     (void)ctx;
-    int fd = is_error ? STDERR_FILENO : STDOUT_FILENO;
-    write(fd, line, strlen(line));
-    write(fd, "\n", 1);
+    char b[FREE_LINE_MAX];
+    int n = snprintf(b, sizeof(b), "%s\n", line);
+    /* snprintf returns the length it wanted, not the length it stored. */
+    if (n > 0) write(is_error ? STDERR_FILENO : STDOUT_FILENO, b, n < (int)sizeof(b) ? (size_t)n : sizeof(b) - 1);
 }
 
 void app_main(void)

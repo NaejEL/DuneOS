@@ -254,6 +254,12 @@ typedef void (*duneos_signal_dispatch_t)(int sig);
  * in returns its EINTR form. Never runs a handler on any task but an app's own. */
 bool duneos_supervisor_signal_point(void);
 
+/* The same, from inside pthread_cond_wait / pthread_cond_timedwait: when the stop
+ * ends the caller (the app, or a thread the reap asked to leave) `mutex`, which
+ * the caller holds by contract, is unlocked first. A signal delivered here
+ * returns with it still held, as POSIX requires. */
+bool duneos_supervisor_signal_point_cond(pthread_mutex_t *mutex);
+
 /* An app tells the kernel which signals its table catches and ignores, and the
  * one function that runs a handler. 0, -EPERM in a captured run or from a task
  * of no app, -EINVAL for a mask naming SIGKILL, SIGSTOP or no signal. */

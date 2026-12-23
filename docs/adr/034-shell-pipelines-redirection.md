@@ -163,7 +163,7 @@ not captured by `>` or a pipe. `2>` and `2>>` send it to a file, `2>&1` merges i
 with POSIX ordering (`> f 2>&1` both to the file, `2>&1 > f` errors stay on the console). `1>`,
 `1>>` and `0<` are synonyms of `>`, `>>`, `<`; any other `N>`, `N<` or `N>&M` is refused with
 `shell: unsupported redirection 'N>'` and status 2 before anything runs. A built-in's own messages
-stay on the console and a background job refuses `2>`. ABI 19.
+stay on the console and a background job refuses `2>`. ABI 19. A foreground child's fd 1 and fd 2 now reach the console in write order, through a bounded order log of 16 runs.
 
 ## Addendum — O_TRUNC keeps the first chunk (RAM-02)
 

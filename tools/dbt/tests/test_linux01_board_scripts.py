@@ -79,6 +79,8 @@ def test_every_script_a_header_cites_exists():
 
 
 def test_sh_writes_a_diagnostic_line_in_one_write():
-    src = (REPO_ROOT / "apps" / "system" / "bin" / "sh" / "sh.c").read_text(encoding="utf-8")
-    body = re.search(r"static void sh_outln\(const char \*s\)\s*\{(.*?)\n\}", src, re.S)
+    sh = REPO_ROOT / "apps" / "system" / "bin" / "sh"
+    assert '#include "sh_diag.h"' in (sh / "sh.c").read_text(encoding="utf-8")
+    src = (sh / "sh_diag.h").read_text(encoding="utf-8")
+    body = re.search(r"static inline void sh_outln\(const char \*s\)\s*\{(.*?)\n\}", src, re.S)
     assert body and "shell_errline(s, sh_ewrite)" in body.group(1)

@@ -2,10 +2,10 @@
 
 Status: APPROVED (owner 2026-12-22)
 Blocking questions: none
-Files scope: kernel/duneos_kernel/include/duneos/stdout_relay.h, kernel/duneos_kernel/src/stdout_relay.c, kernel/duneos_kernel/src/supervisor.c, tests/host/test_stdout_relay.c, tests/board/linux-01-shell*.yaml, libdune/include/duneos/shellpipe.h, kernel/duneos_kernel/include/duneos/shellpipe.h, docs/dev/abi.md, apps/system/shell_core/**, apps/system/bin/**, apps/system/usb_shell/**, apps/system/uart_shell/**, apps/system/jtag_shell/**, apps/system/telnet_shell/**, apps/user/g_shell/**, kernel/duneos_kernel/include/duneos/bin_args.h, kernel/duneos_kernel/include/duneos/supervisor.h, kernel/duneos_kernel/include/duneos/libdune.h, kernel/duneos_kernel/include/duneos/abi.h, kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/src/drivers/drv_shellpipe.c, kernel/duneos_loader/src/captured_stdout.c, kernel/duneos_loader/src/loader.c, libdune/src/libdune_env.c, tests/host/**, tools/dbt/tests/**, tests/board/linux-01-shell.yaml, docs/user/**, docs/dev/posix-conformance.md, docs/adr/033-cli-coreutils-conventions.md, docs/adr/034-shell-pipelines-redirection.md, docs/adr/083-linux-userland-names-and-formats.md, ROADMAP.md, CHANGELOG.md, .github/workflows/ci.yml
+Files scope: kernel/duneos_kernel/include/duneos/bin_args.h, apps/system/shell_core/**, apps/system/bin/sh/**, tests/host/**, .github/workflows/ci.yml, kernel/duneos_kernel/include/duneos/stdout_relay.h, kernel/duneos_kernel/src/stdout_relay.c, kernel/duneos_kernel/src/supervisor.c, tests/host/test_stdout_relay.c, tests/board/linux-01-shell*.yaml, libdune/include/duneos/shellpipe.h, kernel/duneos_kernel/include/duneos/shellpipe.h, docs/dev/abi.md, apps/system/shell_core/**, apps/system/bin/**, apps/system/usb_shell/**, apps/system/uart_shell/**, apps/system/jtag_shell/**, apps/system/telnet_shell/**, apps/user/g_shell/**, kernel/duneos_kernel/include/duneos/bin_args.h, kernel/duneos_kernel/include/duneos/supervisor.h, kernel/duneos_kernel/include/duneos/libdune.h, kernel/duneos_kernel/include/duneos/abi.h, kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/src/drivers/drv_shellpipe.c, kernel/duneos_loader/src/captured_stdout.c, kernel/duneos_loader/src/loader.c, libdune/src/libdune_env.c, tests/host/**, tools/dbt/tests/**, tests/board/linux-01-shell.yaml, docs/user/**, docs/dev/posix-conformance.md, docs/adr/033-cli-coreutils-conventions.md, docs/adr/034-shell-pipelines-redirection.md, docs/adr/083-linux-userland-names-and-formats.md, ROADMAP.md, CHANGELOG.md, .github/workflows/ci.yml
 Depends on: ADR 083 merged (it is, e03ad620). None of LINUX-02/03/04; they depend on this one (exit codes, stderr, the compatibility-name hook in Scope 9).
 Delivered when: the verifier approves AND the orchestrator has run `tests/board/linux-01-shell.yaml` green on the CardPuter (USB 3-2, no-PSRAM resident shell), the T-Embed (USB 3-4, line runner + /bin/sh), the M5Stack Core (CP2104) and the Guition (USB-JTAG 3-1), plus 3 cold boots per board with no stack-overflow or watchdog record (LEG-37: the resident shells' code and stack depth change).
-Verified: factory-run-20261222-210612
+Verified: factory-run-20261223-064743
 
 ## Context
 
@@ -216,3 +216,41 @@ Branch f11f0469 (merged with origin/main). Logs: `DuneOS.harness-wt/_tmp/br/l01-
 Builder answers (round 2):
 - Item 1's "stdout, `shell_cmds.c:1530`" is stale: in `sh`, `sh_outln` already wrote to fd 2; in the resident shells `sh_outln` is `diag_ln`, which obeys `2>`/`2>&1` and otherwise writes to the console, that shell's stderr. The resident build is unchanged for that reason.
 - Root cause was the drain order, not the write count: `child_drain` emptied the stdout relay before the stderr relay, so a refusal still waiting there landed after (or, cut in 64-byte pieces, around) the sentinel. A child's fd 1 and fd 2 are now drained in write order through a 16-run order log (`duneos_stdio_order_t`, `stdout_relay.c`, 34 B per child). No ABI change.
+- Item 2: the board script is split by what each profile carries in flash: `linux-01-shell.yaml` (ls/cat/ps and the shell itself, every board), `-resident` (CardPuter, M5 Core), `-sh` (T-Embed), `-grep` (M5 Core); the Guition runs the base script only. `test_linux01_board_scripts.py` checks each script's bins against the tracked profiles' `apps_flash`. Nothing is deployed to the SD card.
+
+## Board runs round 2 (orchestrator, 2026-12-23)
+Tree f8e8247d (origin/main 4545f527 merged, ABI 18). Boots are `reboot`s on the CardPuter and the T-Embed; the M5 resets when its port is opened. No canary, watchpoint or task-watchdog record.
+| Board | smoke ×3 | `-shell` | per-board scripts | Boot-stack margin | Internal free |
+| --- | --- | --- | --- | --- | --- |
+| M5Stack Core | 8/8 each | 11/11 | `-resident` 4/4, `-grep` 3/3, `m5core-01` 21/21 | 1332 B | 147444 |
+| T-Embed | 8/8 each | 11/11 | `-sh` 4/5 | 1144 B | 262047 |
+| CardPuter | 8/8 each | 10/11 | `-resident` 4/4 | 1112 B | 122996 |
+- **The hang of round 1 is gone:** the refused 40-word `for` returns status 2 and the prompt on the T-Embed.
+- **The two failures have one symptom:** status 2 is right, the text `too many words` does not reach the host. It is intermittent and depends on the length of the typed line (five tries each): 50 characters 10/10, 113 characters 8/10, 195 characters 8/10. It never happened on the M5, whose console is a UART. This fits the CDC transmit drop MAIN-FIX-02 fixes (`cdc_write` loses bytes when its FIFO is full, here with the echo of the line). Not proven until the same scripts pass on a tree that holds MAIN-FIX-02.
+- Open: those two scripts again after MAIN-FIX-02 is merged; the Guition (`-shell` and three boots).
+
+## Merge with MAIN-FIX-02 (orchestrator, 2026-12-23) — changes requested
+factory/main-fix-02 is merged into this branch: LINUX-01 lands after it. `make -C tests/host test` is red on one real conflict of behaviour:
+- `test_shell_one_write` (MAIN-FIX-02 E2) wants `echo text` to reach the console as ONE write, text and terminator together, so that a kernel log record cannot separate a line from its newline. LINUX-01's `echo` writes the text, then the newline. Measured on the T-Embed with MAIN-FIX-02 alone, through `/bin/sh`: 5 of 1260 lines cut from their newline by a racing log record.
+Do:
+1. `echo` hands its whole line, escapes expanded and terminator included, to the output in one write whenever it fits the writer's window; a longer line keeps its terminator in the last write. `-n` adds nothing. This holds in the three shell builds (resident thin, resident full, `/bin/sh`).
+2. The same for the shell's own one-line outputs in `/bin/sh`: no path writes a line and its newline separately, on fd 1 or fd 2, except the documented out-of-memory fallback of `shell_errline`.
+3. Keep `test_shell_one_write` as MAIN-FIX-02 wrote it, and add the `/bin/sh` build and `echo -e`/`-n` cases.
+4. RAM: no new static buffer; the stack of `sh` and of the resident shells must not grow by more than a few tens of bytes. Report `test_main_task_stack_floor` and the shells' measured frames.
+5. `duneos_bin_args` cuts a `<` path longer than 255 characters without a word (`bin_args.h:141`). Refuse it instead: this spec's own no-silent-truncation rule.
+The test glue the merge needed is already in (`test_free_output`: a `duneos_exit` stub and the format flag).
+Board runs are the orchestrator's: the two scripts that lost a message, on the CardPuter and the T-Embed, and the racing script.
+
+## Board runs round 3 (orchestrator, 2026-12-23), tree 2316ebc9 (MAIN-FIX-02 and origin/main 7cdc9082 merged)
+Boots are `reboot`s on the T-Embed and the CardPuter. No canary, watchpoint or task-watchdog record.
+| Check | T-Embed | CardPuter | M5Stack Core |
+| --- | --- | --- | --- |
+| smoke ×3 | 8/8 each | 8/8 each | 8/8 each |
+| `linux-01-shell` | 11/11 | 11/11 | 11/11 |
+| per-board scripts | `-sh` 5/5 | `-resident` 4/4 | `-resident` 4/4, `-grep` 3/3, `m5core-01` 21/21 |
+| refusal text after 50, 113 and 195 typed characters, ×5 each | 15/15 | 15/15 | not run |
+| 1260 `echo` lines against a background logger | 0 lost, 0 cut (918 records) | 0 lost, 0 cut (1136 records) | not run |
+| shell stack, peak / reserved | 4640 / 6656 B | 5680 / 11264 B | not read |
+- **The two failures of round 2 are gone.** With MAIN-FIX-02 alone the T-Embed cut 5 of 1260 lines from their newline; now none.
+- The T-Embed and the CardPuter ran `t-embed-default` and `cardputer-default` plus `test_netmem` and `ap_smoke` in flash. No SD card was written.
+- Open: the Guition (`linux-01-shell` and three boots).

@@ -164,6 +164,10 @@ The defaults in `sdkconfig.defaults` are frugal: they favour a board without PSR
 
 Chips differ. On the plain ESP32 the IRAM is not heap, so moving code between IRAM and flash trades differently than on the ESP32-S3, whose IRAM is the same SRAM as the heap. Figures never carry from one chip to another.
 
+### Sending on a TCP socket with `select()`
+
+With the shipped 2880 B send buffer (two segments), a TCP socket reads writable in `select()` and `poll()` only when its send buffer is empty: lwIP's send low-water mark is one byte below the buffer size, so any unacknowledged byte clears the writable state until the peer has acknowledged everything. A sender that writes one small chunk per wake keeps a single segment in flight and runs at the pace of the peer's delayed acknowledgement, about 8 KiB/s. Write until `send()` answers `EAGAIN` on each wake instead: one wake then fills the whole buffer, and the probe's `source` mode does exactly that. A larger `LWIP_TCP_SND_BUF_DEFAULT` raises the low-water mark with it, at a cost of memory per sending socket.
+
 ### Trying a knob set
 
 A tuning variant is a `.defaults` file in `tests/board/net_tune/`. Build one into its own directory, leaving the default build and its `sdkconfig` untouched:

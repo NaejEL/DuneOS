@@ -1,0 +1,17 @@
+# The app arena's keys of /proc/meminfo: `dbt shell script
+# tests/board/free-output-arena.yaml --usb <path>` on a board that has an app arena (CardPuter,
+# M5Stack Core, T-Embed without PSRAM use; a board with PSRAM has no arena key).
+description: /proc/meminfo prints its three arena lines whole, with no NUL and no replacement character.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^ArenaSize: +\d+ kB$'
+      - '^ArenaFree: +\d+ kB$'
+      - '^ArenaLargest: +\d+ kB$'
+    expect_not:
+      - '\x00'
+      - '�'

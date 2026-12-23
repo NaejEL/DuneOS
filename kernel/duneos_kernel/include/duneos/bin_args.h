@@ -122,6 +122,14 @@ static inline int duneos_bin_stdin_from(const char *path)
     return 0;
 }
 
+static inline void duneos_bin_args_die(const char *cmd, const char *why)
+{
+    char m[96];
+    int  n = snprintf(m, sizeof(m), "%s: %s\r\n", cmd, why);
+    if (n > 0) write(STDERR_FILENO, m, (size_t)(n < (int)sizeof(m) ? n : (int)sizeof(m) - 1));
+    duneos_exit(1);
+}
+
 static inline int duneos_bin_args(char *buf, int bufsz,
                                    char **cwd_out,
                                    char **argv, int maxargv)
@@ -129,17 +137,13 @@ static inline int duneos_bin_args(char *buf, int bufsz,
     char *cwd = NULL;
     int argc = duneos_bin_args_raw(buf, bufsz, &cwd, argv, maxargv);
     if (cwd_out) *cwd_out = cwd;
-    if (argc < 0) {
-        char m[96];
-        int  n = snprintf(m, sizeof(m), "%s: too many arguments\r\n", argv[0]);
-        if (n > 0) write(STDERR_FILENO, m, (size_t)(n < (int)sizeof(m) ? n : (int)sizeof(m) - 1));
-        duneos_exit(1);
-    }
+    if (argc < 0) duneos_bin_args_die(argv[0], "too many arguments");
     if (argc >= 3 && strcmp(argv[argc - 2], DUNEOS_STDIN_MARK) == 0) {
         char path[256];
         const char *f = argv[argc - 1];
-        if (f[0] == '/' || !cwd) snprintf(path, sizeof(path), "%s", f);
-        else snprintf(path, sizeof(path), "%s/%s", cwd, f);
+        int pn = (f[0] == '/' || !cwd) ? snprintf(path, sizeof(path), "%s", f)
+                                       : snprintf(path, sizeof(path), "%s/%s", cwd, f);
+        if (pn >= (int)sizeof(path)) duneos_bin_args_die(argv[0], "input path too long");
         return duneos_bin_stdin_from(path) == 0 ? argc - 2 : argc;
     }
     if (argc < 2 || !duneos_bin_is_stage_input(argv[argc - 1])) return argc;
