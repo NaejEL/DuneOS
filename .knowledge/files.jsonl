@@ -1366,7 +1366,7 @@
 {"lang": "markdown", "lines": 126, "path": "specs/SPEC-leg-41-manifest-json-recursion.md", "sha256": "f8ff538158ace056bf247e94e3d1a74ab825b107d3ed41ced4bfc46996b10fc6", "size": 9200}
 {"lang": "markdown", "lines": 189, "path": "specs/SPEC-leg-pin-and-share-dependencies.md", "sha256": "f260813083e298f6f4788272aff60de8f82747fc804a90e3200ac003b6d4e676", "size": 11870}
 {"lang": "markdown", "lines": 256, "path": "specs/SPEC-linux-01-shell-conventions.md", "sha256": "b653f155752a4c0b5f5f817e96f35cafd0e28c10bdff30d8ae91ba341ec33a25", "size": 27487}
-{"lang": "markdown", "lines": 294, "path": "specs/SPEC-linux-02-commands.md", "sha256": "997a80c4e5c92bbedf104ddfba8543f555ce0f868742c5cf91e2d78b7fad12e0", "size": 31911}
+{"lang": "markdown", "lines": 324, "path": "specs/SPEC-linux-02-commands.md", "sha256": "e5a4e0210614e2334996158261cf6b9c70593c783e204a62110959a82874de5f", "size": 34785}
 {"lang": "markdown", "lines": 249, "path": "specs/SPEC-linux-04-devices.md", "sha256": "5f105e61718cd212423349e4249d23d176371ca21dea48c7a3aa307b9cdae4c0", "size": 26012}
 {"lang": "markdown", "lines": 63, "path": "specs/SPEC-loader-01-unresolved-symbols.md", "sha256": "6647257fb20eb77ae795d3e7f9ff3ad1f222f4077490925b54bc3a513e726577", "size": 6402}
 {"lang": "markdown", "lines": 305, "path": "specs/SPEC-m5core-01-board.md", "sha256": "0ca922eef3cf34aa7fbb4152b0d161026318fbecaf9f64ce07fd4344d1bfce03", "size": 24643}

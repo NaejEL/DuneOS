@@ -292,3 +292,33 @@ Rulings:
 - **minor** `apps/system/bin/wpa_cli/wpa_cli.c`: env_pending first creates /tmp/state/wpa_cli_pending at add_network time, typically with WiFi up, when /tmp is below its chunk threshold (CLAUDE.md lesson: create state files once at start). If the create fails, the code quietly goes back to handing out duplicate add_network ids.
 Ruling: the own-shell guard stays in `child_table.c`/`.h`, where a host test reaches it; the `Files scope` now covers the kernel component, `docs/`, `tools/dbt/` and `apps/system/`. The point about the scope is therefore closed. Outside those paths, stop and report.
 Finish what is left and nothing else: this branch is large enough.
+
+## Merge and M5 Core runs (orchestrator, 2026-12-23)
+Merged factory/linux-04 bbdb8096 (f33db4fa), then factory/linux-01 315afca6 with MAIN-FIX-02 and origin/main 7cdc9082 (36d6e413). ABI: 18 LINUX-04, 19 LINUX-01, 20 this spec.
+- `free` prints each line in one write, never past its buffer; `test_free_output` checks it with six-digit values under AddressSanitizer.
+- Board scripts read their memory figures from `/proc/meminfo` (`MemFreeBytes` where the bound is 1 KiB or less) and use no removed name or form (`ping HOST N` and the `default via` line of `ifconfig` included, now in `test_linux02_names.py`). `test_netmem logs` writes to `/dev/kmsg`.
+- Gates on 3c171125: pytest 4390 passed, 16 skipped; host suites green; `buildall` and the four kernel builds (CardPuter, T-Embed, M5 Core, Guition) pass. The pytest floor is 3531 (main 3296, MAIN-FIX-02 11, LINUX-01 124, LINUX-04 34, LINUX-02 66).
+- Static RAM, CardPuter against main 4545f527: heap start -944 B, objects -954 B (`drv_gpio` -4108, `gpio_v2` +2568, `klog` +390).
+- `dbt system size`, launcher + iconcache stage (S2a) on `cardputer-release` and `cardputer-full`: exec pool short by 5480 B, against 5360 B before this cycle. Still open.
+
+M5Stack Core, `m5stack-core-default`, kernel and sysbin of f5575ee3; the scripts marked * are those of 3c171125 on the same image. No canary, watchpoint, panic or task-watchdog record. The boot-stack peak is 4364 of 5632 B (margin 1268 B), internal free 142500 to 144552 B.
+| Check | Result |
+| --- | --- |
+| smoke ×3 | 8/8 each |
+| `linux-02-commands` | 24/26, then 28/28 * |
+| `linux-02-commands-net` (new) | 9/9 * |
+| `linux-04-devices-noacm` | 14/14 |
+| `linux-01-shell`, `-resident`, `-grep` | 11/11, 4/4, 3/3 |
+| `m5core-01` (three boots) | 21/21 |
+| `net_ram_idle` | 5/5 * |
+
+The two failures of the first run were the script's. The own-shell `kill` step had a pipeline inside `$( )`, which a no-PSRAM shell does not support. `ifconfig lo` needs a started network stack, which this profile does not start.
+
+Product defects seen, not fixed here:
+- **`ps` in a pipeline prints processes twice** (10 of 10 runs of `ps | cat` and `ps | cat | cat | cat`). `/proc`'s `readdir` walks the pids by position while the slot list changes. `killall` uses the same walk, so by the code it can signal a process twice or miss one.
+- **`/proc` handles pids of four digits only** (`ATTRFS_NAME_DIGITS`, read from the code, not run). Pids grow with each command, so past 9999 `ps` and `killall` would no longer see new apps.
+- **A `|` inside `$( )` splits the outer line** in the no-PSRAM shells. main has the same code.
+- `df` shows `/sys` and `/proc` with the root file system's size and use. `ls /` does not list `proc` and `sys`.
+- `lo` is absent until the network stack starts, and then shows `mtu 0` and a zero `ether` line.
+
+Open: the CardPuter, T-Embed and Guition runs.
