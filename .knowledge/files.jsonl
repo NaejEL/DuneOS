@@ -1470,7 +1470,7 @@
 {"lang": "markdown", "lines": 79, "path": "specs/SPEC-osal-02-core-purge.md", "sha256": "7e25f596a91ae0fdd83f09ef1fa914f73bd405b91dd4f3be516f442e8bab34c8", "size": 7087}
 {"lang": "markdown", "lines": 115, "path": "specs/SPEC-osal-03-picolibc.md", "sha256": "ab9dad7acfdd2debd803eaa5db4255806537c0205822dfddc1b16ef9eca6e93a", "size": 16967}
 {"lang": "markdown", "lines": 103, "path": "specs/SPEC-osal-04-wifi-blob-behind-hal.md", "sha256": "461759269d2a407bff53f198ed1b54666321363493a040b73997f33d14d99f46", "size": 11430}
-{"lang": "markdown", "lines": 279, "path": "specs/SPEC-osal-05-scheduler-swap-readiness.md", "sha256": "7bdd1dec4d89d790728986a30c2accfd793fb26a35d41537718fc494c61007bb", "size": 34379}
+{"lang": "markdown", "lines": 288, "path": "specs/SPEC-osal-05-scheduler-swap-readiness.md", "sha256": "e4a654552f59b9661d08b5f52ea50ed3ec50926f879f378e80e41b038b3a9da2", "size": 36142}
 {"lang": "markdown", "lines": 138, "path": "specs/SPEC-osal-s1-seam.md", "sha256": "5c9e2eb739288c42e2e00a263fbf2bafdb53cd9a8f5d1bd563f512ebb3af6fac", "size": 19681}
 {"lang": "markdown", "lines": 113, "path": "specs/SPEC-perm-01-fs-write-enforcement.md", "sha256": "6810f282fd27b085c107a9551cc225dcd825af864002c641e0bd00e6726f3577", "size": 13916}
 {"lang": "markdown", "lines": 127, "path": "specs/SPEC-perm-02-read-and-device-bits.md", "sha256": "2ff094422bb74332d6d15fd34cf12c56ad6feaae80e5a121bc6e8cbe3ee0db4e", "size": 16419}
