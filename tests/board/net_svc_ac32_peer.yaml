@@ -1,6 +1,7 @@
 # NET-SVC-01 AC32 points 4 and 5, the CardPuter (3-2) as the client of the T-Embed's access point, then
 # back on its known network. TEMBED_STA_ADDR is the address of the T-Embed's wlan0, substituted by the
-# orchestrator. Open test network only.
+# orchestrator. Open test network only. `iw reconnect` alone only re-enables auto-connect and
+# leaves the board on the test AP, so the script drops that link first with `iw disconnect`.
 #   python3 tools/dbt.py shell script tests/board/net_svc_ac32_peer.yaml --usb 3-2 --log net_svc_ac32_peer.log
 description: join duneos-ap-test, wget both ports of 192.168.5.1, return to the known network, wget the station address.
 steps:
@@ -33,6 +34,9 @@ steps:
     timeout: 30
     expect:
       - 'DuneOS web OK'
+  - kind: run
+    command: iw disconnect
+    status: 0
   - kind: run
     command: iw reconnect
     status: 0

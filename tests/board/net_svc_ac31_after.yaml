@@ -1,5 +1,7 @@
 # NET-SVC-01 AC31 point 3, back on the CardPuter (3-2) while the T-Embed is still joined: the station
 # list, a refused reload that leaves the AP up, disable and enable, stop. Open test network only.
+# `status` exits 1 while the refused reload's error is published; the file is rewritten without
+# `driver=` before `enable`, which would otherwise refuse the same line.
 #   python3 tools/dbt.py shell script tests/board/net_svc_ac31_after.yaml --usb 3-2 --log net_svc_ac31_after.log
 # Record the first `free` (AP up with one station after one page) in the PR.
 description: all_sta, a refused reload, disable and enable, stop hostapd.
@@ -25,9 +27,10 @@ steps:
       - 'driver'
   - kind: run
     command: hostapd_cli status
-    status: 0
+    status: 1
     expect:
       - 'state=ENABLED'
+      - 'error=EINVAL'
   - kind: run
     command: hostapd_cli disable
     status: 0
@@ -40,11 +43,28 @@ steps:
     expect:
       - 'state=DISABLED'
   - kind: run
+    command: echo interface=ap0 > /data/hostapd/hostapd.conf
+    status: 0
+  - kind: run
+    command: echo ssid=duneos-ap-test >> /data/hostapd/hostapd.conf
+    status: 0
+  - kind: run
+    command: echo channel=1 >> /data/hostapd/hostapd.conf
+    status: 0
+  - kind: run
+    command: echo hw_mode=g >> /data/hostapd/hostapd.conf
+    status: 0
+  - kind: run
     command: hostapd_cli enable
-    status: any
+    status: 0
     timeout: 20
   - kind: sleep
     seconds: 5
+  - kind: run
+    command: hostapd_cli status
+    status: 0
+    expect:
+      - 'state=ENABLED'
   - kind: run
     command: stop hostapd
   - kind: sleep

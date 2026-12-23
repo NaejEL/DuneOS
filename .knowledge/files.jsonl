@@ -1496,10 +1496,10 @@
 {"lang": "yaml", "lines": 66, "path": "tests/board/net_ram_units.yaml", "sha256": "98edd5b189bd3d13806006ccf4c36882f217bc43939bbff23b66294efd7b6ea8", "size": 2477}
 {"lang": "yaml", "lines": 26, "path": "tests/board/net_svc_ac30_client.yaml", "sha256": "60c5048c73951d8f689f2a87ef4f74b3df5cb447d015877bcbe3b100722e4437", "size": 871}
 {"lang": "yaml", "lines": 35, "path": "tests/board/net_svc_ac30_server.yaml", "sha256": "f801167400caf2c3dab466223d723efddaebc2c86476c52e454b155e7659a469", "size": 1105}
-{"lang": "yaml", "lines": 60, "path": "tests/board/net_svc_ac31_after.yaml", "sha256": "9f69a980df3ce47a9b76c6d287ea29a607b405907d6d3d9188ffc7b850ea4c64", "size": 1570}
+{"lang": "yaml", "lines": 80, "path": "tests/board/net_svc_ac31_after.yaml", "sha256": "f3c3538d2f5625f926763dab46ce147f3916563d81e95d7bb54085a9325b9c55", "size": 2213}
 {"lang": "yaml", "lines": 48, "path": "tests/board/net_svc_ac31_ap.yaml", "sha256": "f323f61320f04486eb3e1585df2491a2909dc6fb63ec5a24a7e4c52053a00d8c", "size": 1498}
-{"lang": "yaml", "lines": 33, "path": "tests/board/net_svc_ac31_peer.yaml", "sha256": "f255567918b34c60b771e2ecf110b2cb88b52341cd08ab5975c423d49f15dc9b", "size": 869}
-{"lang": "yaml", "lines": 50, "path": "tests/board/net_svc_ac32_peer.yaml", "sha256": "775c2a0dc63a1373a67e79c212c5b225a4b1e90edad1e3bb409310e63db0a6c9", "size": 1387}
+{"lang": "yaml", "lines": 35, "path": "tests/board/net_svc_ac31_peer.yaml", "sha256": "742dc5b70a79808dd4f47f28657b81eb328fd6c6f9d7e22fcdc33c317af49ff6", "size": 922}
+{"lang": "yaml", "lines": 54, "path": "tests/board/net_svc_ac32_peer.yaml", "sha256": "3f9363cc2ed7fa1721eba2d8a76f62046e672cfb8ca406f660e999829531fdef", "size": 1589}
 {"lang": "yaml", "lines": 144, "path": "tests/board/net_svc_ac32_tembed.yaml", "sha256": "462ff84314dcaa7f4d3af86a792c2d17d4a8f4e6174d4420dd3dc8be08383974", "size": 3741}
 {"lang": "yaml", "lines": 63, "path": "tests/board/net_svc_ac33_order.yaml", "sha256": "857ac1edb1d580c6145375ae26687c5b38272d6994cf4f8a4c8252fa51cb00b0", "size": 1701}
 {"lang": "yaml", "lines": 212, "path": "tests/board/net_svc_ac34_killloop.yaml", "sha256": "04e29f66ff3d6aa1fc14d262e0ceea0a00494b9e83730f134bb37527c76398f2", "size": 4364}
