@@ -133,7 +133,6 @@ static int         shell_comp_lcp(char *out, int outsz);
 static const char *shell_comp_name(int i, int *isdir);
 static int         shell_idle(void);
 static void        shell_before_prompt(void);
-static int         shell_job_at_bol(void);
 static int         shell_input_wait(int fd, int *printed);
 static void        jobs_end(void);
 

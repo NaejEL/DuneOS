@@ -466,6 +466,30 @@ static void test_job_refusals_old(void)
 }
 #endif
 
+#ifndef SHELL_OLD
+/* `$!` crosses the hand-off to `sh` and, with the state `sh` leaves, back. */
+static void test_last_bg_crosses_the_hand_off(void)
+{
+    char text[SOURCE_MAX];
+    reset();
+    s_last_bg = 4242;
+    s_status = 3;
+    CHECK_INT(state_write("/tmp/.t_handoff", "echo $!\n"), 0);
+
+    s_last_bg = 0;
+    s_status = 0;
+    CHECK_INT(state_read("/tmp/.t_handoff", text, sizeof(text)), 0);
+    CHECK_INT(s_last_bg, 4242);
+    CHECK_INT(s_status, 3);
+    CHECK_STR(text, "echo $!\n");
+
+    s_last_bg = 7;
+    CHECK_INT(state_read("/tmp/.t_handoff", NULL, 0), 0);
+    CHECK_INT(s_last_bg, 7);
+    unlink(real("/tmp/.t_handoff", text, sizeof(text)));
+}
+#endif
+
 #ifndef SHELL_SH
 /* AC6: a console whose read blocks waits a slice at a time while a job is alive. */
 static void test_input_wait(void)
@@ -482,7 +506,6 @@ static void test_input_wait(void)
     CHECK_INT(shell_input_wait(0, &printed), 0);
     CHECK_INT(printed, 1);
     CHECK(strstr(g_out, "tick\n") != NULL);
-    CHECK_INT(shell_job_at_bol(), 1);
 
     CHECK_INT(shell_input_wait(0, &printed), 0);
     CHECK_INT(printed, 0);
@@ -576,6 +599,9 @@ int main(void)
 #ifndef SHELL_SH
     test_input_wait();
     test_session_end();
+#endif
+#ifndef SHELL_OLD
+    test_last_bg_crosses_the_hand_off();
 #endif
 
     nftw(g_root, rm_cb, 16, FTW_DEPTH | FTW_PHYS);

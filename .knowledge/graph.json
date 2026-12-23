@@ -777,16 +777,6 @@
   },
   {
    "count": 1,
-   "dst": "BALA_LED_LEAN_FULL_DEG",
-   "src": "apps/user/bala/bala_led.c"
-  },
-  {
-   "count": 1,
-   "dst": "BALA_LED_LEAN_FULL_DEG",
-   "src": "apps/user/bala/bala_led.h"
-  },
-  {
-   "count": 1,
    "dst": "bala_led_dev_busy_notice",
    "src": "apps/user/bala/bala_led_dev.c"
   },
@@ -10281,11 +10271,6 @@
    "src": "sdk/nfc/nfc_write.c"
   },
   {
-   "count": 2,
-   "dst": "CC1101_DEFAULT_XOSC_HZ",
-   "src": "sdk/radio/include/duneos/cc1101.h"
-  },
-  {
    "count": 1,
    "dst": "CC1101_IOCFG2_FORCE_HIGH",
    "src": "sdk/radio/include/duneos/cc1101.h"
@@ -10319,11 +10304,6 @@
    "count": 3,
    "dst": "SUB_CAPTURE_MAX_SAMPLES",
    "src": "sdk/radio/include/duneos/sub_capture.h"
-  },
-  {
-   "count": 1,
-   "dst": "CC1101_DEFAULT_XOSC_HZ",
-   "src": "sdk/radio/libcc1101.c"
   },
   {
    "count": 1,
@@ -10369,11 +10349,6 @@
    "count": 2,
    "dst": "SUB_CAPTURE_MAX_SAMPLES",
    "src": "sdk/radio/sub_capture.c"
-  },
-  {
-   "count": 1,
-   "dst": "CC1101_DEFAULT_XOSC_HZ",
-   "src": "sdk/radio/sub_file.c"
   },
   {
    "count": 1,
@@ -14539,11 +14514,6 @@
    "count": 3,
    "dst": "test_refused_run_leaves_fd1",
    "src": "tests/host/test_captured_stdout.c"
-  },
-  {
-   "count": 1,
-   "dst": "CC1101_DEFAULT_XOSC_HZ",
-   "src": "tests/host/test_cc1101.c"
   },
   {
    "count": 1,
@@ -19897,6 +19867,11 @@
   },
   {
    "count": 2,
+   "dst": "test_a_job_shows_its_output_while_no_key_is_pressed",
+   "src": "tests/host/test_shell_blocking.c"
+  },
+  {
+   "count": 2,
    "dst": "test_quotes_and_comments",
    "src": "tests/host/test_shell_complete.c"
   },
@@ -20063,6 +20038,11 @@
   {
    "count": 2,
    "dst": "test_job_output_while_waiting",
+   "src": "tests/host/test_shell_run01.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_last_bg_crosses_the_hand_off",
    "src": "tests/host/test_shell_run01.c"
   },
   {
@@ -40288,6 +40268,7 @@
    "tests/host/test_settings_model.c",
    "tests/host/test_share_path.c",
    "tests/host/test_shell_bg.c",
+   "tests/host/test_shell_blocking.c",
    "tests/host/test_shell_complete.c",
    "tests/host/test_shell_exec_args.c",
    "tests/host/test_shell_fd_guard.c",
@@ -40757,7 +40738,6 @@
    "BACKLIGHT_PWM_FREQ_MAX_HZ",
    "BACKLIGHT_PWM_FREQ_MIN_HZ",
    "BALA_LED_FX_STATE_WORDS",
-   "BALA_LED_LEAN_FULL_DEG",
    "BALA_LED_REMOTE_LOST_MS",
    "BALA_REMOTE_ACTIONS_JSON",
    "BALA_REMOTE_ADDR_POLL_MS",
@@ -40773,7 +40753,6 @@
    "CALLOC_PROGRESS_MARKERS",
    "CAPTURED_APP_FAILURE_PATTERNS",
    "CAPTURED_PROGRESS_MARKERS",
-   "CC1101_DEFAULT_XOSC_HZ",
    "CC1101_IOCFG2_FORCE_HIGH",
    "CC1101_IOCFG2_FORCE_LOW",
    "CC1101_IOCFG2_SERIAL_DATA",
@@ -41727,6 +41706,7 @@
    "test_a_header_without_exactly_one_stamp_is_refused",
    "test_a_host_pin_bump_alone_is_caught",
    "test_a_hosted_board_counts_as_wifi_for_the_facts_and_the_symbol_check",
+   "test_a_job_shows_its_output_while_no_key_is_pressed",
    "test_a_keeloq_shaped_capture_is_labelled_rolling",
    "test_a_keeloq_shaped_frame_is_recognised",
    "test_a_kept_extent_that_leaves_the_overflow_no_room_for_the_small_apps_fails",
@@ -43463,6 +43443,7 @@
    "test_klog_this_boot_without_a_marker_is_the_whole_dump",
    "test_known_board_does_not_warn",
    "test_labels_ignore_the_prefs",
+   "test_last_bg_crosses_the_hand_off",
    "test_last_close_deinits_once_and_releases_every_pin_idle_pulled",
    "test_last_state_failure",
    "test_latch_and_frame_time",

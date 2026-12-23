@@ -15,7 +15,6 @@
 
 #include <duneos/bin_args.h>
 
-#include "../../shell_core/shell_exec_args.h"
 #include "../../shell_core/shell_run_path.h"
 #include "../ps/proc_list.h"
 #include "ssd_cli.h"
@@ -26,44 +25,40 @@ extern int duneos_supervisor_launch(const char *path);
 #define SSD_PATH_MAX   256
 #define EXEC_ARGS_PATH "/tmp/.exec_args"
 
-static int s_fd = -1;
-
-static int io_open(void *ctx)
+static void refuse(const char *line)
 {
-    (void)ctx;
-    s_fd = open(EXEC_ARGS_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    return s_fd;
-}
-
-static ssize_t io_write(void *ctx, const char *d, size_t n)
-{
-    (void)ctx;
-    return write(s_fd, d, n);
-}
-
-static int io_close(void *ctx)
-{
-    (void)ctx;
-    int fd = s_fd;
-    s_fd = -1;
-    return fd < 0 ? 0 : close(fd);
-}
-
-static void io_remove(void *ctx)
-{
-    (void)ctx;
-    if (s_fd >= 0) { close(s_fd); s_fd = -1; }
-    unlink(EXEC_ARGS_PATH);
-}
-
-static void say(const char *line)
-{
-    for (const char *e; (e = strchr(line, '\n')) != NULL; line = e + 1) {
-        write(STDERR_FILENO, line, (size_t)(e - line));
-        write(STDERR_FILENO, "\r\n", 2);
-    }
     write(STDERR_FILENO, line, strlen(line));
     write(STDERR_FILENO, "\r\n", 2);
+    duneos_exit(1);
+}
+
+static void fail(const char *fmt, const char *what)
+{
+    char msg[160];
+    snprintf(msg, sizeof(msg), fmt, what);
+    duneos_bin_err("start-stop-daemon", msg);
+    duneos_exit(1);
+}
+
+__attribute__((noinline)) static int put(int fd, const char *s)
+{
+    size_t n = strlen(s);
+    return write(fd, s, n) == (ssize_t)n && write(fd, "\n", 1) == 1 ? 0 : -1;
+}
+
+/* The file duneos_bin_args reads in the started program: cwd, argc, argv, a line each.
+ * Removed when any write fails, so the program never starts on a half file. */
+static int write_args(const char *cwd, int argc, char **argv)
+{
+    char num[12];
+    int  fd = open(EXEC_ARGS_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (fd < 0) return -1;
+    snprintf(num, sizeof(num), "%d", argc);
+    int rc = put(fd, cwd) | put(fd, num);
+    for (int i = 0; i < argc; i++) rc |= put(fd, argv[i]);
+    rc |= close(fd);
+    if (rc) unlink(EXEC_ARGS_PATH);
+    return rc;
 }
 
 typedef struct { const char *name; int pid; } find_t;
@@ -83,19 +78,30 @@ static int file_exists(void *ctx, const char *path)
     return stat(path, &st) == 0;
 }
 
+/* getenv("PATH") without getenv: the libc one takes a lock and drags in the mutex stubs,
+ * a third of a flash block for a lookup this small. */
+static const char *env_path(void)
+{
+    extern char **environ;
+    for (char **e = environ; e && *e; e++)
+        if (strncmp(*e, "PATH=", 5) == 0) return *e + 5;
+    return NULL;
+}
+
 /* The file the program is started from: `.dap` added when missing; a bare name is looked
  * up in $PATH, as the shell does, and a path with a `/` is taken from the cwd. 0, or -1
  * when it is nowhere or does not fit. */
 static int full_path(const char *exec, const char *cwd, char *out, size_t n)
 {
-    if (!strchr(exec, '/'))
-        return shell_run_resolve(exec, getenv("PATH"), out, n, file_exists, NULL) == 1 ? 0 : -1;
+    char   name[128];
     size_t len = strlen(exec);
-    int has_ext = len >= 4 && strcmp(exec + len - 4, ".dap") == 0;
-    const char *dir = exec[0] == '/' ? "" : cwd && cwd[0] ? cwd : "/";
-    const char *sep = exec[0] == '/' || strcmp(dir, "/") == 0 ? "" : "/";
-    int w = snprintf(out, n, "%s%s%s%s", dir, sep, exec, has_ext ? "" : ".dap");
-    return w < 0 || (size_t)w >= n ? -1 : 0;
+    if ((size_t)snprintf(name, sizeof(name), len >= 4 && strcmp(exec + len - 4, ".dap") == 0 ? "%s" : "%s.dap", exec) >= sizeof(name))
+        return -1;
+    if (!strchr(name, '/'))
+        return shell_path_find(env_path(), name, out, n, file_exists, NULL) == 1 ? 0 : -1;
+    const char *dir = name[0] == '/' ? "" : cwd && cwd[0] ? cwd : "/";
+    const char *sep = name[0] == '/' || strcmp(dir, "/") == 0 ? "" : "/";
+    return (size_t)snprintf(out, n, "%s%s%s", dir, sep, name) >= n ? -1 : 0;
 }
 
 void app_main(void)
@@ -104,25 +110,15 @@ void app_main(void)
     char *argv[SSD_MAX_ARGS + 6];
     char *cwd = NULL;
     int   argc = duneos_bin_args(buf, sizeof(buf), &cwd, argv, SSD_MAX_ARGS + 6);
-    if (argc == 0) {
-        duneos_bin_err("start-stop-daemon", "no arguments received \xe2\x80\x94 command not run");
-        duneos_exit(1);
-    }
+    if (argc == 0) fail("%s", "no arguments received \xe2\x80\x94 command not run");
 
     ssd_req_t req;
     char      msg[160];
-    if (ssd_parse(argc, argv, &req, msg, sizeof(msg)) != 0) {
-        say(msg);
-        duneos_exit(1);
-    }
+    if (ssd_parse(argc, argv, &req, msg, sizeof(msg)) != 0) refuse(msg);
 
     char path[SSD_PATH_MAX];
-    struct stat st;
-    if (full_path(req.exec, cwd, path, sizeof(path)) != 0 || stat(path, &st) != 0) {
-        snprintf(msg, sizeof(msg), "%s: not found", req.exec);
-        duneos_bin_err("start-stop-daemon", msg);
-        duneos_exit(1);
-    }
+    if (full_path(req.exec, cwd, path, sizeof(path)) != 0 || !file_exists(NULL, path))
+        fail("%s: not found", req.exec);
 
     char   name[64];
     find_t f = { name, 0 };
@@ -130,8 +126,7 @@ void app_main(void)
     proc_list_each(find_running, &f);
     if (f.pid) {
         ssd_running_msg(req.exec, f.pid, msg, sizeof(msg));
-        say(msg);
-        duneos_exit(1);
+        refuse(msg);
     }
 
     char *pargv[SSD_MAX_ARGS + 2];
@@ -139,11 +134,6 @@ void app_main(void)
     pargv[pargc++] = name;
     for (int i = 0; i < req.nargs && pargc < SSD_MAX_ARGS + 1; i++) pargv[pargc++] = req.args[i];
 
-    static const exec_args_io_t io = { io_open, io_write, io_close, io_remove, NULL };
-    int rc = exec_args_write(&io, cwd && cwd[0] ? cwd : "/", pargc, pargv);
-    if (rc != 0 || duneos_supervisor_launch(path) != 0) {
-        snprintf(msg, sizeof(msg), "cannot start %s", req.exec);
-        duneos_bin_err("start-stop-daemon", msg);
-        duneos_exit(1);
-    }
+    if (write_args(cwd && cwd[0] ? cwd : "/", pargc, pargv) != 0 || duneos_supervisor_launch(path) != 0)
+        fail("cannot start %s", req.exec);
 }

@@ -504,7 +504,7 @@ static void stream_stop_all(const stream_ctx_t *st)
 
 static shell_jobs_t *s_jobs;
 static char     s_job_last;       /* the last byte a job printed */
-static unsigned s_job_printed;    /* bytes jobs have printed: the prompt redraws when it moves */
+static unsigned s_job_printed;    /* bytes jobs have printed: a quiet console is not idle while it moves */
 static int      s_last_bg;        /* $! — the pid of the last job's last stage */
 #ifdef SHELL_SH
 static int s_prompt_mode;         /* `sh` runs a line typed at a resident shell: it reports its jobs */
@@ -679,7 +679,8 @@ static __attribute__((noinline)) void jobs_end(void)
 }
 
 /* The idle loop of a console: what the jobs wrote since the last look is shown. 1 when
- * something was, so the line being edited is drawn again below it. */
+ * something was; the line being edited is not redrawn, so the output lands where the
+ * cursor is, as it does on Linux. */
 static __attribute__((unused)) int shell_idle(void)
 {
     unsigned before = s_job_printed;
@@ -691,12 +692,6 @@ static __attribute__((unused)) int shell_idle(void)
 static __attribute__((unused)) void shell_before_prompt(void)
 {
     jobs_show(0);
-}
-
-/* Whether the last thing a job printed ended its line (the prompt can be drawn). */
-static __attribute__((unused)) int shell_job_at_bol(void)
-{
-    return !s_job_last || s_job_last == '\n';
 }
 
 /* A console whose read() blocks (jtag_shell, g_shell's key device): with a job alive the
