@@ -9,6 +9,10 @@
  * run on the shell's stack), recursion depth-capped.
  */
 
+#ifndef _DEFAULT_SOURCE
+#define _DEFAULT_SOURCE   /* DT_REG and DT_DIR of <dirent.h> */
+#endif
+
 #include <unistd.h>
 #include <fcntl.h>
 #include <string.h>
@@ -61,7 +65,8 @@ static int copy_tree(char *src, int slen, char *dst, int dlen, int depth)
         int sn = snprintf(src + slen, PLEN - slen, "/%s", e->d_name);
         int dn = snprintf(dst + dlen, PLEN - dlen, "/%s", e->d_name);
         if (slen + sn < PLEN && dlen + dn < PLEN) {
-            if (is_dir(src)) { if (copy_tree(src, slen + sn, dst, dlen + dn, depth + 1) != 0) rc = -1; }
+            int sdir = e->d_type == DT_DIR || (e->d_type != DT_REG && is_dir(src));
+            if (sdir) { if (copy_tree(src, slen + sn, dst, dlen + dn, depth + 1) != 0) rc = -1; }
             else            { if (copy_file(src, dst) != 0) rc = -1; }
         }
         src[slen] = '\0'; dst[dlen] = '\0';

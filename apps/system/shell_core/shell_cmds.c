@@ -93,6 +93,13 @@ static void diag_ln(const char *s);
 
 /* ----- configuration ----------------------------------------------------- */
 
+/* The backends include <dirent.h> before this file, under -D_POSIX_C_SOURCE alone, which
+ * hides the DT_* values; they are the same ones the kernel's header gives. */
+#ifndef DT_DIR
+#define DT_REG 1
+#define DT_DIR 2
+#endif
+
 #define CWD_MAX       256
 #define BIN_DIR       "/sd/bin"
 #define FLASH_BIN_DIR "/bin"
@@ -856,8 +863,11 @@ static void comp_scan_dir(const char *dir, const char *base, int blen)
         char full[CWD_MAX];
         if (trail) snprintf(full, sizeof(full), "%s%s",  dir, nm);
         else       snprintf(full, sizeof(full), "%s/%s", dir, nm);
-        struct stat st;
-        int isdir = (stat(full, &st) == 0 && S_ISDIR(st.st_mode));
+        int isdir = e->d_type == DT_DIR;
+        if (e->d_type != DT_DIR && e->d_type != DT_REG) {
+            struct stat st;
+            isdir = stat(full, &st) == 0 && S_ISDIR(st.st_mode);
+        }
         comp_add(nm, isdir);
     }
     closedir(d);

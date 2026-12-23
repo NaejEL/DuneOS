@@ -1823,8 +1823,8 @@ run-%: %
 LFS_DIR := $(ROOT)/third_party/littlefs
 LFS_FLAGS := -std=c17 -O1 -g -Wall -DLFS_NO_DEBUG -DLFS_NO_WARN -DLFS_NO_ERROR
 
-lfs_core.o: $(LFS_DIR)/lfs.c $(LFS_DIR)/lfs.h
-	$(CC) $(LFS_FLAGS) -I$(LFS_DIR) -c $(LFS_DIR)/lfs.c -o $@
+lfs_core.o: $(VFS_DIR)/lfs_stat_attr.c $(VFS_DIR)/lfs_stat_attr.h $(LFS_DIR)/lfs.c $(LFS_DIR)/lfs.h
+	$(CC) $(LFS_FLAGS) -I$(LFS_DIR) -c $(VFS_DIR)/lfs_stat_attr.c -o $@
 
 lfs_util.o: $(LFS_DIR)/lfs_util.c $(LFS_DIR)/lfs_util.h
 	$(CC) $(LFS_FLAGS) -I$(LFS_DIR) -c $(LFS_DIR)/lfs_util.c -o $@
@@ -1842,6 +1842,15 @@ test_flash_boot: test_flash_boot.c $(KSRC)/board_info.c $(KSRC)/board_info.h $(V
                  $(KINC)/duneos/hal_flash.h $(KINC)/duneos/abi.h tassert.h
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -I$(KINC) -I$(KSRC) -I$(LFS_DIR) test_flash_boot.c \
 	    $(KSRC)/board_info.c $(VFS_DIR)/vfs_lfs.c lfs_core.o lfs_util.o $(OSAL_SRC) -o $@
+
+# FLASH-LOOKUP-01: flash reads of a stat, an ls and a manifest scan, with the shipped ls decision.
+TESTS += test_flash_lookup
+all: test_flash_lookup
+test_flash_lookup: test_flash_lookup.c $(VFS_DIR)/vfs_lfs.c lfs_core.o lfs_util.o $(OSAL_SRC) $(OSAL_HDR) \
+                   $(ROOT)/apps/system/bin/ls/ls_fmt.c $(ROOT)/apps/system/bin/ls/ls_fmt.h \
+                   $(KINC)/duneos/vfs_lfs.h $(KINC)/duneos/hal_flash.h tassert.h
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -I$(KINC) -I$(LFS_DIR) -I$(ROOT)/apps/system/bin/ls \
+	    test_flash_lookup.c $(VFS_DIR)/vfs_lfs.c $(ROOT)/apps/system/bin/ls/ls_fmt.c lfs_core.o lfs_util.o $(OSAL_SRC) -o $@
 
 test_vfs_fat_map: test_vfs_fat_map.c $(VFS_DIR)/vfs_fat_map.c $(VFS_DIR)/vfs_fat_map.h stubs/ff.h tassert.h
 	$(CC) $(CFLAGS) -Istubs -I$(VFS_DIR) test_vfs_fat_map.c $(VFS_DIR)/vfs_fat_map.c -o $@
@@ -1995,7 +2004,7 @@ test_route_fmt: test_route_fmt.c $(L2)/route/route_fmt.c $(L2)/route/route_fmt.h
 	$(CC) $(CFLAGS) -I$(L2)/route test_route_fmt.c $(L2)/route/route_fmt.c -o $@
 
 test_ls_fmt: test_ls_fmt.c $(L2)/ls/ls_fmt.c $(L2)/ls/ls_fmt.h tassert.h
-	$(CC) $(CFLAGS) -I$(L2)/ls test_ls_fmt.c $(L2)/ls/ls_fmt.c -o $@
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -I$(L2)/ls test_ls_fmt.c $(L2)/ls/ls_fmt.c -o $@
 
 test_tail_cli: test_tail_cli.c $(L2)/tail/tail_cli.c $(L2)/tail/tail_cli.h tassert.h
 	$(CC) $(CFLAGS) -I$(L2)/tail test_tail_cli.c $(L2)/tail/tail_cli.c -o $@

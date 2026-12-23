@@ -21,6 +21,7 @@
 
 #include "tassert.h"
 #include "duneos/vfs_lfs.h"
+#include "lfs.h"
 
 #define BLOCK 4096u
 
@@ -470,10 +471,229 @@ static void test_semantics(void)
     close_medium(&m);
 }
 
+/* ---- stat: one walk, the same answers ------------------------------------ */
+
+static void test_stat_answers(void)
+{
+    medium_t m;
+    CHECK_INT(open_medium(&m, "fixtures/data_esp_littlefs.lfsimg"), 0);
+    duneos_lfs_t *fs = NULL;
+    CHECK_INT(duneos_lfs_mount(&m.flash, false, &fs), 0);
+    struct stat st;
+
+    CHECK_INT(be->stat(fs, "/wifi/known.yaml", &st), 0);
+    CHECK(S_ISREG(st.st_mode));
+    CHECK_INT(st.st_size, 210);
+    CHECK_INT(st.st_mtime, 1700000011);
+    CHECK_INT(st.st_blksize, BLOCK);
+
+    CHECK_INT(write_file(fs, "/empty", "", 0, O_WRONLY | O_CREAT | O_TRUNC), 0);
+    CHECK_INT(be->stat(fs, "/empty", &st), 0);
+    CHECK(S_ISREG(st.st_mode));
+    CHECK_INT(st.st_size, 0);
+    CHECK(st.st_mtime > 1700000000);
+
+    CHECK_INT(be->stat(fs, "/prefs", &st), 0);
+    CHECK(S_ISDIR(st.st_mode));
+    CHECK_INT(st.st_size, 0);
+    CHECK_INT(st.st_mtime, -1);
+    CHECK_INT(be->stat(fs, "/prefs/", &st), 0);
+    CHECK(S_ISDIR(st.st_mode));
+    CHECK_INT(be->stat(fs, "/", &st), 0);
+    CHECK(S_ISDIR(st.st_mode));
+    CHECK_INT(st.st_mtime, -1);
+
+    CHECK_INT(be->stat(fs, "/missing", &st), -ENOENT);
+    CHECK_INT(be->stat(fs, "/nope/missing", &st), -ENOENT);
+    CHECK_INT(be->stat(fs, "/prefs/theme.yaml/x", &st), -ENOTDIR);
+    CHECK_INT(be->stat(fs, "/prefs/theme.yaml/", &st), -ENOTDIR);
+
+    duneos_lfs_unmount(fs);
+    CHECK_INT(be->stat(fs, "/prefs", &st), -ENOENT);
+    duneos_lfs_destroy(fs);
+
+    CHECK_INT(open_medium(&m, "fixtures/sysbin_flashimg.lfsimg"), 0);
+    CHECK_INT(duneos_lfs_mount(&m.flash, false, &fs), 0);
+    entry_t es[16];
+    int n = load_manifest("fixtures/sysbin_manifest.txt", es, 16);
+    for (int i = 0; i < n; i++) {
+        if (es[i].is_dir) continue;
+        CHECK_INT(be->stat(fs, es[i].path, &st), 0);
+        CHECK_INT(st.st_mtime, -1);
+        CHECK_INT(st.st_size, es[i].size);
+    }
+    duneos_lfs_destroy(fs);
+    close_medium(&m);
+}
+
+/* ---- the read size is not on flash ---------------------------------------- */
+
+#define RAM_BLOCKS 96u
+
+typedef struct {
+    uint8_t mem[RAM_BLOCKS * 4096u];
+} ram_t;
+
+static int ram_rd(const struct lfs_config *c, lfs_block_t b, lfs_off_t o, void *buf, lfs_size_t n)
+{
+    memcpy(buf, ((ram_t *)c->context)->mem + b * 4096u + o, n);
+    return 0;
+}
+
+static int ram_pr(const struct lfs_config *c, lfs_block_t b, lfs_off_t o, const void *buf, lfs_size_t n)
+{
+    memcpy(((ram_t *)c->context)->mem + b * 4096u + o, buf, n);
+    return 0;
+}
+
+static int ram_er(const struct lfs_config *c, lfs_block_t b)
+{
+    memset(((ram_t *)c->context)->mem + b * 4096u, 0xff, 4096u);
+    return 0;
+}
+
+static int ram_sy(const struct lfs_config *c)
+{
+    (void)c;
+    return 0;
+}
+
+static struct lfs_config ram_cfg(ram_t *r, lfs_size_t read_size)
+{
+    return (struct lfs_config){
+        .context = r, .read = ram_rd, .prog = ram_pr, .erase = ram_er, .sync = ram_sy,
+        .read_size = read_size, .prog_size = DUNEOS_LFS_PROG_SIZE, .block_size = BLOCK,
+        .block_count = RAM_BLOCKS, .block_cycles = DUNEOS_LFS_BLOCK_CYCLES,
+        .cache_size = DUNEOS_LFS_CACHE_SIZE, .lookahead_size = DUNEOS_LFS_LOOKAHEAD,
+    };
+}
+
+static uint32_t g_rng;
+
+static uint32_t rnd(void)
+{
+    g_rng = g_rng * 1664525u + 1013904223u;
+    return g_rng >> 8;
+}
+
+static void churn(lfs_t *lfs, int ops)
+{
+    static uint8_t buf[5000];
+    for (int i = 0; i < ops; i++) {
+        char a[32], b[32];
+        snprintf(a, sizeof a, "/d%u/f%u", rnd() % 3, rnd() % 12);
+        snprintf(b, sizeof b, "/d%u/f%u", rnd() % 3, rnd() % 12);
+        char d[8];
+        snprintf(d, sizeof d, "/d%u", rnd() % 3);
+        unsigned size = rnd() % (sizeof buf + 1);
+        for (unsigned j = 0; j < size; j++) buf[j] = (uint8_t)(rnd() >> 3);
+        lfs_file_t f;
+        switch (rnd() % 6) {
+        case 0:
+            lfs_mkdir(lfs, d);
+            break;
+        case 1:
+        case 2:
+            if (lfs_file_open(lfs, &f, a, LFS_O_WRONLY | LFS_O_CREAT | LFS_O_TRUNC) == 0) {
+                lfs_file_write(lfs, &f, buf, size);
+                lfs_file_close(lfs, &f);
+            }
+            break;
+        case 3:
+            if (lfs_file_open(lfs, &f, a, LFS_O_WRONLY | LFS_O_CREAT | LFS_O_APPEND) == 0) {
+                lfs_file_write(lfs, &f, buf, size % 700);
+                lfs_file_close(lfs, &f);
+            }
+            break;
+        case 4:
+            lfs_remove(lfs, a);
+            break;
+        default:
+            lfs_rename(lfs, a, b);
+            break;
+        }
+    }
+}
+
+static void run_churn(ram_t *r, lfs_size_t read_size, int ops, int format)
+{
+    struct lfs_config cfg = ram_cfg(r, read_size);
+    lfs_t lfs;
+    if (format) CHECK_INT(lfs_format(&lfs, &cfg), 0);
+    CHECK_INT(lfs_mount(&lfs, &cfg), 0);
+    churn(&lfs, ops);
+    CHECK_INT(lfs_unmount(&lfs), 0);
+}
+
+static uint64_t tree_hash(lfs_t *lfs, const char *path, uint64_t h)
+{
+    lfs_dir_t dir;
+    if (lfs_dir_open(lfs, &dir, path) < 0) return h;
+    struct lfs_info info;
+    static uint8_t buf[5000];
+    while (lfs_dir_read(lfs, &dir, &info) > 0) {
+        if (!strcmp(info.name, ".") || !strcmp(info.name, "..")) continue;
+        char sub[600];
+        snprintf(sub, sizeof sub, "%s%s%s", path, strcmp(path, "/") ? "/" : "", info.name);
+        for (const char *p = sub; *p; p++) h = (h ^ (uint8_t)*p) * 1099511628211ull;
+        if (info.type == LFS_TYPE_DIR) {
+            h = tree_hash(lfs, sub, h);
+        } else {
+            lfs_file_t f;
+            if (lfs_file_open(lfs, &f, sub, LFS_O_RDONLY) == 0) {
+                lfs_ssize_t n = lfs_file_read(lfs, &f, buf, sizeof buf);
+                for (lfs_ssize_t i = 0; i < n; i++) h = (h ^ buf[i]) * 1099511628211ull;
+                lfs_file_close(lfs, &f);
+            }
+        }
+    }
+    lfs_dir_close(lfs, &dir);
+    return h;
+}
+
+static uint64_t read_back(ram_t *r, lfs_size_t read_size)
+{
+    struct lfs_config cfg = ram_cfg(r, read_size);
+    lfs_t lfs;
+    CHECK_INT(lfs_mount(&lfs, &cfg), 0);
+    uint64_t h = tree_hash(&lfs, "/", 1469598103934665603ull);
+    CHECK_INT(lfs_unmount(&lfs), 0);
+    return h;
+}
+
+static void test_read_size_is_not_on_flash(void)
+{
+    static ram_t a, b, c, x;
+
+    memset(&a, 0xff, sizeof a);
+    memset(&b, 0xff, sizeof b);
+    g_rng = 12345;
+    run_churn(&a, 128, 1200, 1);
+    g_rng = 12345;
+    run_churn(&b, DUNEOS_LFS_READ_SIZE, 1200, 1);
+    CHECK(memcmp(a.mem, b.mem, sizeof a.mem) == 0);
+    CHECK(read_back(&a, 128) == read_back(&a, DUNEOS_LFS_READ_SIZE));
+    CHECK(read_back(&b, 128) == read_back(&b, DUNEOS_LFS_READ_SIZE));
+
+    memset(&c, 0xff, sizeof c);
+    memset(&x, 0xff, sizeof x);
+    g_rng = 777;
+    run_churn(&c, 128, 700, 1);
+    memcpy(&x, &c, sizeof x);
+    uint32_t resume = g_rng;
+    run_churn(&c, 128, 700, 0);
+    g_rng = resume;
+    run_churn(&x, DUNEOS_LFS_READ_SIZE, 700, 0);
+    CHECK(memcmp(c.mem, x.mem, sizeof c.mem) == 0);
+    CHECK(read_back(&c, DUNEOS_LFS_READ_SIZE) == read_back(&x, 128));
+}
+
 int main(void)
 {
     test_images();
     test_blank_medium();
     test_semantics();
+    test_stat_answers();
+    test_read_size_is_not_on_flash();
     return t_report("test_vfs_lfs");
 }

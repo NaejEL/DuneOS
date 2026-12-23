@@ -3,6 +3,10 @@
  * the host suite tests.
  */
 
+#ifndef _DEFAULT_SOURCE
+#define _DEFAULT_SOURCE   /* DT_REG and DT_DIR of <dirent.h> */
+#endif
+
 #include <dirent.h>
 #include <errno.h>
 #include <stdio.h>
@@ -55,17 +59,19 @@ static void list_dir(const char *resolved)
         while ((ent = readdir(dir)) != NULL) {
             if (!g_opts.all && ent->d_name[0] == '.') continue;
 
-            int is_dir = 0, is_exec = 0;
+            int is_dir = ent->d_type == DT_DIR, is_exec = 0;
             uint64_t size = 0;
             int64_t mtime = 0;
-            char fpath[320];
-            snprintf(fpath, sizeof fpath, "%s%s%s", resolved, strcmp(resolved, "/") ? "/" : "", ent->d_name);
-            struct stat st;
-            if (stat(fpath, &st) == 0) {
-                is_dir = S_ISDIR(st.st_mode);
-                is_exec = (st.st_mode & 0111) != 0;
-                size = (uint64_t)st.st_size;
-                mtime = (int64_t)st.st_mtime;
+            if (ls_needs_stat(&g_opts, ent->d_type)) {
+                char fpath[320];
+                snprintf(fpath, sizeof fpath, "%s%s%s", resolved, strcmp(resolved, "/") ? "/" : "", ent->d_name);
+                struct stat st;
+                if (stat(fpath, &st) == 0) {
+                    is_dir = S_ISDIR(st.st_mode);
+                    is_exec = (st.st_mode & 0111) != 0;
+                    size = (uint64_t)st.st_size;
+                    mtime = (int64_t)st.st_mtime;
+                }
             }
             print_entry(ent->d_name, is_dir, is_exec, size, mtime);
             errno = 0;

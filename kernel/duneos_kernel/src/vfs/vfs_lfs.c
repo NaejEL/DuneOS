@@ -19,9 +19,10 @@
 
 #include "duneos/osal.h"
 #include "lfs.h"
+#include "lfs_stat_attr.h"
 
 typedef struct {
-    lfs_file_t          file;
+    lfs_file_t         file;
     struct lfs_file_config cfg;
     struct lfs_attr     attr;
     time_t              mtime;
@@ -404,13 +405,10 @@ static int fs_stat(void *ctx, const char *path, struct stat *st)
     duneos_lfs_t *fs = ctx;
     struct lfs_info info;
     osal_mutex_lock(fs->lock);
-    int rc = fs->mounted ? lfs_stat(&fs->lfs, path, &info) : LFS_ERR_NOENT;
-    if (rc >= 0) {
-        time_t t = 0;
-        if (lfs_getattr(&fs->lfs, path, DUNEOS_LFS_ATTR_MTIME, &t, sizeof(t)) < 0)
-            t = (time_t)-1;
-        fill_stat(fs, st, &info, t);
-    }
+    time_t t;
+    int rc = fs->mounted ? duneos_lfs_stat_mtime(&fs->lfs, path, &info, DUNEOS_LFS_ATTR_MTIME, &t)
+                         : LFS_ERR_NOENT;
+    if (rc >= 0) fill_stat(fs, st, &info, t);
     osal_mutex_unlock(fs->lock);
     return to_errno(rc);
 }
