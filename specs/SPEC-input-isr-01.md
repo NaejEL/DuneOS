@@ -86,3 +86,10 @@ How each input source runs today:
   Default: (a). PWR-02's measurement decides whether (b) is worth the risk of missing a tap.
 - Q3 — How the scan reaches 16 calls: (a) a bulk gpiochip ioctl (set N lines / read N lines in one call); (b) leave it to the Builder.
   Default: (a), with values appended to `gpio_ioctl.h`, no ABI bump (ADR 056 precedent).
+
+## Headless board runs after the merge with main (orchestrator, 2026-12-23)
+Tree 18312f56 (origin/main 4545f527 merged). Boots are `reboot`s, not power cycles.
+- M5Stack Core (`m5stack-core-default`): `smoke.yaml` 8/8 ×3, `m5core-01.yaml` 21/21, `profile-groups-m5.yaml` 9/9; boot-stack margin 1260 B.
+- CardPuter (`cardputer-default`): `smoke.yaml` 8/8 ×3; after 80 s without input `screen off` is logged, `btn_gpio` is not in `ps`, no input driver error; boot-stack margin 1096 B.
+- T-Embed: still to run.
+- Open, needs a person: AC9 (a)-(d) on the CardPuter and the T-Embed, the recovery key at power-on on the T-Embed, the three buttons of the M5.
