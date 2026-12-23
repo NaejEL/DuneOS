@@ -290,3 +290,9 @@ Checked in the code of factory/linux-03 (e2b53c05), which contains LINUX-01, 02 
 2. `docs/user/commands.md` says it lists every command and gives the reason when Linux has none. It lists none of those ten, nor `sd`.
 3. Two old-name paths survive against your decision: the `init.yaml` service names and `sd eject|remount|format`.
 4. Suggested next spec: `dmesg`, `gpioget`/`gpioset`/`gpioinfo` and `i2cget`/`i2cset`; removal of `battery` and of the three old `sd` verbs; Linux crash statuses; and a written reason for whatever stays.
+
+## Orchestrator note (2026-12-23)
+- Base: factory/linux-02 at 83501445 (ABI 20, contains LINUX-01 and LINUX-04). LINUX-02 and LINUX-04 are not merged yet: do not wait. The board runs AC14 to AC17 are the orchestrator's; never touch a serial port or a board.
+- The only way to put a file back is to print the old content and redirect it into the file: `git show <rev>:<path> > <path>`. No other git command that rewrites the working tree, the index or a past commit, and no forced deletion: even a refused attempt ends the run. Repeat this in every brief to a Builder.
+- Commit before the full pytest run, give it TMPDIR=/home/naej/repos/DuneOS.harness-wt/_tmp and more than 20 minutes: the PC is loaded.
+- The user pages of the wiki are being reorganised on docs/readable-wiki, already written without `run`: change here only what must be true on this branch, in few words.
