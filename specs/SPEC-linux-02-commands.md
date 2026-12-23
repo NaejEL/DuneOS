@@ -247,3 +247,12 @@ Each command's formatting and argument logic lives in a pure unit (the `kill_cli
 - Q1 (owner): the memory detail moves to /proc: `/proc/meminfo` carries free's region report (Linux keys first: MemTotal, MemFree, MemAvailable; DuneOS regions as extra named keys with their ADR 083 reason), and the per-app view goes to `/proc/<pid>/status` (Vm*-style lines) read by `ps`/`cat`; no `meminfo` or `pmap` bin. `free` reads `/proc/meminfo`, `df` reads `/proc/mounts` where useful, `route -n` reads `/proc/net/route`. This spec depends on LINUX-04 delivering /proc.
 - Other defaults kept (Q2-Q10).
 - Builders never run git reset/restore/checkout -- <path>/stash/worktree remove/commit --amend; never commit or restore dependencies.lock; board runs are the orchestrator's. ABI: take the next free number at merge (PWR-03, BALA-03, NET-SVC-01, NET-CORE-02a also bump it).
+
+## Orchestrator notes before the first cycle (2026-12-23)
+- Base: this branch already holds origin/main 4545f527, factory/linux-04 and factory/linux-01 (head c67293f9). Their ABI entries are numbered 18 and 19 here and will be renumbered at merge; take the next number for this spec only if it changes the ABI.
+- **`sleep` is missing** (`sleep 1` gives 127, bench 2026-12-23). Add it as BusyBox has it: `sleep N[smhd]...`, operands added up, usage error on none or a bad one. It must block, not spin, and end at once on an interrupt.
+- **RAM:** `dbt system size` puts the exec pool 5360 B short in stage S2a (launcher + iconcache) on `cardputer-release` and `cardputer-full` with both branches in (LINUX-04 alone recorded 1796 B). RAM is the owner's priority. This spec must not add to it; report the figure before and after, and say what each holder costs.
+- **`sd eject|remount|format`:** the "hint: ... goes away" line is a diagnostic and goes to fd 2.
+- **Usage-error status:** `sd` and `ifconfig` return 2 where `docs/dev/.../shell-scripting.md` says 1 for everything but `grep` and `test`. Align the commands with the table.
+- **`Files scope`:** plain paths only; a note after a path is not matched by the harness.
+- Board runs are the orchestrator's. No serial port in the cycle.
