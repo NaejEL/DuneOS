@@ -231,6 +231,9 @@ bool       osal_in_isr(void);                  /* [C7] */
 uint32_t   osal_ms_to_ticks(uint32_t ms);      /* OSAL_WAIT_FOREVER stays itself [C15] */
 uint32_t   osal_ticks_to_ms(uint32_t ticks);
 uint32_t   osal_max_priority(void);            /* the highest valid task priority, >= 7 [C5] */
+/* Runs hook from the idle task of core 0 on each pass; the hook must be ISR-safe,
+ * take no lock and allocate nothing. 0 or -errno (-ENOTSUP where there is no idle task). */
+int        osal_idle_hook_register(void (*hook)(void));
 
 /* --- Delays / time, critical sections, panic print -------------------------
  * Hot-/boot-path wrappers are static inline on target so they add no call

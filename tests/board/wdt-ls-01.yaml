@@ -1,0 +1,32 @@
+# A shell loop of spawned bins, and one long file-I/O child, must leave IDLE0 time to run (WDT-LS-01).
+#   python3 tools/dbt.py shell script tests/board/wdt-ls-01.yaml --usb 3-4 --log run.log
+#   python3 tools/dbt.py shell script tests/board/wdt-ls-01.yaml --usb 3-2 --log run.log
+# Unfixed, the 30-iteration loop reset the T-Embed on the task watchdog after about 7 s
+# (`previous reset: task watchdog - starved: IDLE0`). The payload of the (a) line is 80 B: the
+# line is 222 B, under the 231 B the shell line limit leaves after dbt's sentinel.
+# Step (c) is `cat /dev/zero > /dev/null`: one child that makes read and write calls for 8 s
+# without ever blocking.
+description: 30 and 200 spawned ls, then 8 s of cat /dev/zero, with no task-watchdog reset.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: 'for n in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do echo "L$n 01234567890123456789012345678901234567890123456789012345678901234567890123456789"; ls /bin > /dev/null; done'
+    timeout: 120
+    status: 0
+    expect:
+      - 'L01 '
+      - 'L30 '
+  - kind: run
+    command: 'for a in 1 2 3 4 5 6 7 8 9 10; do for b in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do ls /bin > /dev/null; done; done'
+    timeout: 300
+    status: 0
+  - kind: run
+    command: cat /dev/zero > /dev/null
+    interrupt_after: 8
+    timeout: 60
+    status: 130
+  - kind: run
+    command: klog
+    expect_not:
+      - 'previous reset'

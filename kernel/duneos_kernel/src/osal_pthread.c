@@ -1093,6 +1093,12 @@ uint32_t osal_max_priority(void)
     return 24;
 }
 
+int osal_idle_hook_register(void (*hook)(void))
+{
+    (void)hook;
+    return -ENOTSUP;
+}
+
 /* --- Critical sections -----------------------------------------------------
  * One process-global recursive mutex stands in for every portMUX spinlock. */
 

@@ -1,5 +1,6 @@
 #include "duneos/abi.h"
 #include "duneos/supervisor.h"
+#include "duneos/idle_guard.h"
 #include "duneos/meminfo.h"
 #include "duneos/vfs.h"
 #include "duneos/vfs_posix.h"
@@ -722,6 +723,7 @@ static int duneos_dprintf(int fd, const char *fmt, ...)
  * mirroring the libc. */
 static int duneos_open(const char *path, int flags, ...)
 {
+    duneos_idle_guard_point();
     /* One "open" symbol serves reads, writes and device nodes, so the bits are
      * checked here, at call time, rather than at symbol resolution (ADR 046,
      * ADR 047). */
@@ -762,6 +764,7 @@ static int duneos_open(const char *path, int flags, ...)
 /* stat and opendir: the same call-time check as libdune's path (ADR 047). */
 static int duneos_stat(const char *path, struct stat *st)
 {
+    duneos_idle_guard_point();
     if (duneos_supervisor_fs_permit(DUNEOS_FS_OP_STAT, path, 0) < 0) {
         errno = EACCES;
         return -1;
@@ -771,6 +774,7 @@ static int duneos_stat(const char *path, struct stat *st)
 
 static DIR *duneos_opendir(const char *path)
 {
+    duneos_idle_guard_point();
     if (duneos_supervisor_fs_permit(DUNEOS_FS_OP_OPENDIR, path, 0) < 0) {
         errno = EACCES;
         return NULL;
@@ -896,6 +900,7 @@ ssize_t duneos_read_safe_point(int fd, void *buf, size_t len)
 /* Phase 20/22 — syscall wrappers with pointer validation */
 static ssize_t duneos_read(int fd, void *buf, size_t len)
 {
+    duneos_idle_guard_point();
     if (!duneos_supervisor_check_app_writable_ptr(buf, len)) { errno = EFAULT; return -1; }
     int stdio = duneos_supervisor_child_stdio(&fd, false);
     if (stdio > 0) return 0;
@@ -911,6 +916,7 @@ static ssize_t duneos_read(int fd, void *buf, size_t len)
 
 static ssize_t duneos_write(int fd, const void *buf, size_t len)
 {
+    duneos_idle_guard_point();
     if (!duneos_supervisor_check_user_ptr(buf, len)) { errno = EFAULT; return -1; }
     int stdio = duneos_supervisor_child_stdio(&fd, true);
     if (stdio < 0) { errno = -stdio; return -1; }

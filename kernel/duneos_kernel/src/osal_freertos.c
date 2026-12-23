@@ -27,6 +27,7 @@
 #include "esp_attr.h"
 #include "esp_timer.h"
 #include "esp_task_wdt.h"
+#include "esp_freertos_hooks.h"
 #include "duneos/twdt_report.h"
 
 static inline TickType_t osal_ticks(uint32_t timeout_ms)
@@ -553,6 +554,20 @@ uint32_t osal_ticks_to_ms(uint32_t ticks)
 {
     return (ticks == OSAL_WAIT_FOREVER) ? OSAL_WAIT_FOREVER
                                         : (uint32_t)((uint64_t)ticks * 1000u / configTICK_RATE_HZ);
+}
+
+static void (*s_idle_hook)(void);
+
+static bool idle_hook_trampoline(void)
+{
+    s_idle_hook();
+    return false;
+}
+
+int osal_idle_hook_register(void (*hook)(void))
+{
+    s_idle_hook = hook;
+    return esp_register_freertos_idle_hook_for_cpu(idle_hook_trampoline, 0) == ESP_OK ? 0 : -ENOSPC;
 }
 
 uint32_t osal_max_priority(void)

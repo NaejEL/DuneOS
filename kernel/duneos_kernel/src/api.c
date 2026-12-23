@@ -24,6 +24,7 @@
 #include "duneos/api.h"
 #include "duneos/abi.h"
 #include "duneos/supervisor.h"
+#include "duneos/idle_guard.h"
 #include "duneos/lazy_sync.h"
 #include "duneos/vfs.h"
 #include "duneos/vfs_posix.h"
@@ -73,6 +74,7 @@ ssize_t duneos_read_safe_point(int fd, void *buf, size_t len);
 
 static int api_read(int fd, void *buf, size_t n)
 {
+    duneos_idle_guard_point();
     /* Kernel writes INTO buf — validate that it is app-writable memory.   */
     if (!duneos_supervisor_check_app_writable_ptr(buf, n)) {
         errno = EFAULT;
@@ -92,6 +94,7 @@ static int api_read(int fd, void *buf, size_t n)
 
 static int api_write(int fd, const void *buf, size_t n)
 {
+    duneos_idle_guard_point();
     /* Kernel reads FROM buf — basic validity (not NULL, not peripheral).
      * The pointer may legitimately point into kernel-returned string data
      * (e.g. strerror(errno)), so we do not require it to be in app bounds. */
@@ -115,6 +118,7 @@ static int api_write(int fd, const void *buf, size_t n)
  * a dying app left open. */
 static int api_open(const char *path, int flags, int mode)
 {
+    duneos_idle_guard_point();
     if (duneos_supervisor_fs_permit(DUNEOS_FS_OP_OPEN, path, flags) < 0) {
         errno = EACCES;
         return -1;
@@ -212,6 +216,7 @@ static int api_denied(duneos_fs_op_t op, const char *path)
 
 static int api_stat(const char *path, struct stat *st)
 {
+    duneos_idle_guard_point();
     if (api_denied(DUNEOS_FS_OP_STAT, path)) return -1;
     return stat(path, st);
 }
@@ -219,6 +224,7 @@ static int api_stat(const char *path, struct stat *st)
 /* Directory wrappers — cast to/from void* at the ABI boundary             */
 static void *api_opendir(const char *path)
 {
+    duneos_idle_guard_point();
     if (api_denied(DUNEOS_FS_OP_OPENDIR, path)) return NULL;
     int held = sd_admin_hold(path);
     if (held < 0) {
