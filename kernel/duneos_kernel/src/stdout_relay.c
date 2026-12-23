@@ -46,8 +46,8 @@ ssize_t duneos_stdout_relay_pull(duneos_stdout_relay_t *r, char *out, size_t max
     return writer_done ? 0 : -EAGAIN;
 }
 
-#define RUN_STREAM 0x8000u
-#define RUN_COUNT  0x7fffu
+#define RUN_STREAM (1u << 15)
+#define RUN_COUNT  (RUN_STREAM - 1u)
 
 void duneos_stdio_order_init(duneos_stdio_order_t *o)
 {
@@ -57,7 +57,7 @@ void duneos_stdio_order_init(duneos_stdio_order_t *o)
 
 static uint16_t run_tag(duneos_stdio_stream_t s)
 {
-    return s == DUNEOS_STDIO_ERR ? RUN_STREAM : 0;
+    return s == STDIO_STREAM_ERR ? RUN_STREAM : 0;
 }
 
 ssize_t duneos_stdio_push(duneos_stdio_order_t *o, duneos_stdout_relay_t *relay,
@@ -90,11 +90,11 @@ size_t duneos_stdio_pop(duneos_stdio_order_t *o, duneos_stdout_relay_t *out_rela
 {
     if (!o->cnt || max == 0) return 0;
     uint16_t *first = &o->run[o->head];
-    duneos_stdio_stream_t s = (*first & RUN_STREAM) ? DUNEOS_STDIO_ERR : DUNEOS_STDIO_OUT;
+    duneos_stdio_stream_t s = (*first & RUN_STREAM) ? STDIO_STREAM_ERR : STDIO_STREAM_OUT;
     size_t want = *first & RUN_COUNT;
     if (want > max) want = max;
 
-    size_t n = duneos_stdout_relay_pop(s == DUNEOS_STDIO_ERR ? err_relay : out_relay, out, want);
+    size_t n = duneos_stdout_relay_pop(s == STDIO_STREAM_ERR ? err_relay : out_relay, out, want);
     *stream = s;
     size_t left = (size_t)(*first & RUN_COUNT) - n;
     if (left == 0) {

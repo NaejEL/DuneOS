@@ -21,8 +21,6 @@
 
 #include <duneos/bin_args.h>
 
-#include "../../shell_core/shell_errline.h"
-
 static char s_cwd[256] = "/";
 
 static void sh_write(const char *data, int len)
@@ -37,25 +35,7 @@ static void sh_write(const char *data, int len)
 
 /* The shell's own diagnostics and its children's fd 2 are this process's fd 2: a
  * `>` or `$( )` around `sh` must not swallow them. */
-static void sh_ewrite(const char *data, int len)
-{
-    while (len > 0) {
-        int n = (int)write(STDERR_FILENO, data, (size_t)len);
-        if (n <= 0) break;
-        data += n;
-        len -= n;
-    }
-}
-
-static void sh_out(const char *s)
-{
-    if (s && *s) sh_ewrite(s, (int)strlen(s));
-}
-
-static void sh_outln(const char *s)
-{
-    shell_errline(s, sh_ewrite);
-}
+#include "sh_diag.h"
 
 static int sh_poll_ctrl_c(void) { return 0; }
 

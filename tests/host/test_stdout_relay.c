@@ -128,7 +128,7 @@ static void con_emit(duneos_stdio_stream_t st, const char *d, size_t n, void *c)
 {
     console_t *k = c;
     CHECK_INT(k->locked, 0);
-    CHECK(st == DUNEOS_STDIO_OUT || st == DUNEOS_STDIO_ERR);
+    CHECK(st == STDIO_STREAM_OUT || st == STDIO_STREAM_ERR);
     memcpy(k->console + k->len, d, n);
     k->len += n;
 }
@@ -147,7 +147,7 @@ static void child_init(child_t *c)
 
 static void child_write(child_t *c, duneos_stdio_stream_t st, const char *s)
 {
-    duneos_stdout_relay_t *r = st == DUNEOS_STDIO_ERR ? &c->err : &c->out;
+    duneos_stdout_relay_t *r = st == STDIO_STREAM_ERR ? &c->err : &c->out;
     CHECK_INT(duneos_stdio_push(&c->order, r, st, s, strlen(s), true), (long)strlen(s));
 }
 
@@ -162,10 +162,10 @@ static void test_drain_keeps_write_order(void)
     err[sizeof(err) - 2] = '\n';
     err[sizeof(err) - 1] = 0;
 
-    child_write(&c, DUNEOS_STDIO_OUT, "first\n");
-    child_write(&c, DUNEOS_STDIO_ERR, "source: ");
-    child_write(&c, DUNEOS_STDIO_ERR, err);
-    child_write(&c, DUNEOS_STDIO_OUT, "__DBT_x:1\n");
+    child_write(&c, STDIO_STREAM_OUT, "first\n");
+    child_write(&c, STDIO_STREAM_ERR, "source: ");
+    child_write(&c, STDIO_STREAM_ERR, err);
+    child_write(&c, STDIO_STREAM_OUT, "__DBT_x:1\n");
 
     console_t k = {0};
     const duneos_stdio_drain_ops_t ops = { con_lock, con_unlock, con_emit, &k };
@@ -189,18 +189,18 @@ static void test_order_log_full_would_block_and_loses_nothing(void)
     child_init(&c);
     for (int i = 0; i < DUNEOS_STDIO_ORDER_RUNS; i++)
         child_write(&c, (duneos_stdio_stream_t)(i & 1), "x");
-    CHECK_INT(duneos_stdio_push(&c.order, &c.out, DUNEOS_STDIO_OUT, "y", 1, true), -EAGAIN);
+    CHECK_INT(duneos_stdio_push(&c.order, &c.out, STDIO_STREAM_OUT, "y", 1, true), -EAGAIN);
     CHECK_INT(c.out.len, DUNEOS_STDIO_ORDER_RUNS / 2);
 
     console_t k = {0};
     const duneos_stdio_drain_ops_t ops = { con_lock, con_unlock, con_emit, &k };
     duneos_stdio_drain(&c.order, &c.out, &c.err, &ops);
     CHECK_INT(k.len, DUNEOS_STDIO_ORDER_RUNS);
-    CHECK_INT(duneos_stdio_push(&c.order, &c.out, DUNEOS_STDIO_OUT, "y", 1, true), 1);
+    CHECK_INT(duneos_stdio_push(&c.order, &c.out, STDIO_STREAM_OUT, "y", 1, true), 1);
 
     child_t d;
     child_init(&d);
-    for (int i = 0; i < 100; i++) child_write(&d, DUNEOS_STDIO_ERR, "z");
+    for (int i = 0; i < 100; i++) child_write(&d, STDIO_STREAM_ERR, "z");
     CHECK_INT(d.order.cnt, 1);
 }
 
@@ -208,7 +208,7 @@ static void test_order_dropped_with_no_reader(void)
 {
     child_t c;
     child_init(&c);
-    CHECK_INT(duneos_stdio_push(&c.order, &c.err, DUNEOS_STDIO_ERR, "gone", 4, false), 4);
+    CHECK_INT(duneos_stdio_push(&c.order, &c.err, STDIO_STREAM_ERR, "gone", 4, false), 4);
     CHECK_INT(c.order.cnt, 0);
     CHECK_INT(c.err.len, 0);
 }

@@ -40463,6 +40463,7 @@
    "apps/system/bin/services/services.c",
    "apps/system/bin/sh/duneos.yaml",
    "apps/system/bin/sh/sh.c",
+   "apps/system/bin/sh/sh_diag.h",
    "apps/system/bin/shot/duneos.yaml",
    "apps/system/bin/shot/shot.c",
    "apps/system/bin/start/duneos.yaml",

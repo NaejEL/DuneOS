@@ -97,7 +97,7 @@ CardPuter and T-Embed:
 - headless: **SD-ESP32-01** `tests/board/sd-write-01.yaml` on the T-Embed and the Guition; the M5Stack Core run is in the spec's Findings ([spec](specs/SPEC-sd-esp32-01.md)).
 - owner: **RELEASE-01** merged image boots, catalogue `.dap` on the SD ([row](project/roadmap/board-runs-pending.md)).
 - owner: **RELEASE-02** web flasher from Chromium ([row](project/roadmap/board-runs-pending.md)).
-- headless: **LINUX-01** `tests/board/linux-01-shell.yaml` on the CardPuter and the T-Embed ([spec](specs/SPEC-linux-01-shell-conventions.md)).
+- headless: **LINUX-01** `tests/board/linux-01-shell.yaml` in four scripts (the base plus `-resident`, `-sh` and `-grep`) on the CardPuter, the T-Embed, the M5Stack Core and the Guition ([spec](specs/SPEC-linux-01-shell-conventions.md)).
 - headless: **POSIX-04** env and signals AC12 ([row](project/roadmap/board-runs-pending.md)).
 - headless: **POSIX-07** conformance suite apps ([row](project/roadmap/board-runs-pending.md)).
 - headless + owner: **TLSF-01** AC12 handoff path, ten boots ([row](project/roadmap/board-runs-pending.md)).

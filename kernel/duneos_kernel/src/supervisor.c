@@ -2819,10 +2819,10 @@ static void child_stdout_route(void *task, const char *data, size_t len)
     if (t->out) {
         child_pipe_t *p = t->out;
         relay_put(&p->relay, &p->mux, p->data, p->room, &p->reader_gone, data, len,
-                  NULL, DUNEOS_STDIO_OUT);
+                  NULL, STDIO_STREAM_OUT);
     } else {
         relay_put(&t->relay, &t->mux, t->wake, t->room, &t->reader_gone, data, len,
-                  &t->order, DUNEOS_STDIO_OUT);
+                  &t->order, STDIO_STREAM_OUT);
     }
 }
 
@@ -2844,7 +2844,7 @@ static void child_stderr_route(void *task, const char *data, size_t len)
         if (m == DUNEOS_STDIO_CLOSED) return;
     }
     relay_put(&t->err, &t->mux, t->wake, t->room, &t->reader_gone, data, len,
-              &t->order, DUNEOS_STDIO_ERR);
+              &t->order, STDIO_STREAM_ERR);
 }
 
 /* The kernel's own descriptor on /dev/shellpipe marked as a stderr sink: what a
@@ -2942,7 +2942,7 @@ static void drain_emit(duneos_stdio_stream_t st, const char *data, size_t len, v
 {
     drain_ctx_t *d = c;
     osal_sem_give(d->x->room);
-    if (st == DUNEOS_STDIO_OUT) {
+    if (st == STDIO_STREAM_OUT) {
         if (d->sink) d->sink(data, (int)len, d->ctx);
     } else if (d->esink) {
         d->esink(data, (int)len, d->ectx);
