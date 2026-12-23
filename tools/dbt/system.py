@@ -541,6 +541,17 @@ def sweep_stale_data(stage: Path, sd, profile: dict, skip=()) -> list[str]:
     return removed
 
 
+def sweep_stale_programs(stage: Path, sd) -> list[str]:
+    """After a deploy that sent everything: remove the programs an earlier deploy recorded
+    in /sd/bin and /sd/apps that the staged tree no longer carries. The shell searches the
+    card too, so a renamed command would keep answering under its old name. Returns the
+    paths removed."""
+    from .sdtarget import DirTarget, Target
+    target = sd if isinstance(sd, Target) else DirTarget(Path(sd))
+    return target.sweep_programs(
+        {p.relative_to(stage).as_posix() for p in stage.glob("*/*.dap")})
+
+
 def parse_csv_int(text: str) -> int | None:
     """A partitions.csv integer, or None. Hex, decimal, or ESP-IDF's 1M/256K.
 

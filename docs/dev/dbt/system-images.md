@@ -48,6 +48,11 @@ app icon, the procedural mark for the logo — so a card-less boot still works.
 | `/sd/etc/<same relative path as boards/<board>/etc/>` | the board's `etc/` images, PNGs converted to a panel-sized `.dr` | e.g. `/sd/etc/splash/logo.dr`, which `etc/splash/config.yaml` names |
 | `/sd/init.yaml` | `init_sd` | always rewritten |
 
+After a deploy that sent everything, a program in `/sd/bin` or `/sd/apps` that an earlier deploy
+recorded in the card's deploy manifest and the profile no longer puts on the card is removed, with
+one line each, so a renamed command stops answering under its old name. A file the manifest does
+not record is never touched nor listed.
+
 The assets are written even when `apps_sd` is empty. The launcher resolves an icon
 of the slot's exact size in this order: the theme's `icons.pack`,
 `/sd/share/icons/<theme>/<size>/<icon>.dr`, the same path in flash, then the `application` icon the same way, then a

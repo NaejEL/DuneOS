@@ -3627,16 +3627,6 @@
   },
   {
    "count": 1,
-   "dst": "MTP_OP_GET_STORAGE_INFO",
-   "src": "kernel/duneos_kernel/include/duneos/mtp.h"
-  },
-  {
-   "count": 1,
-   "dst": "MTP_OP_SEND_OBJECT_INFO",
-   "src": "kernel/duneos_kernel/include/duneos/mtp.h"
-  },
-  {
-   "count": 1,
    "dst": "MTP_RC_INCOMPLETE_TRANSFER",
    "src": "kernel/duneos_kernel/include/duneos/mtp.h"
   },
@@ -3662,22 +3652,12 @@
   },
   {
    "count": 1,
-   "dst": "MTP_RC_OP_NOT_SUPPORTED",
-   "src": "kernel/duneos_kernel/include/duneos/mtp.h"
-  },
-  {
-   "count": 1,
    "dst": "MTP_RC_PARAM_NOT_SUPPORTED",
    "src": "kernel/duneos_kernel/include/duneos/mtp.h"
   },
   {
    "count": 1,
    "dst": "MTP_RC_SESSION_ALREADY_OPEN",
-   "src": "kernel/duneos_kernel/include/duneos/mtp.h"
-  },
-  {
-   "count": 1,
-   "dst": "MTP_RC_SESSION_NOT_OPEN",
    "src": "kernel/duneos_kernel/include/duneos/mtp.h"
   },
   {
@@ -5976,16 +5956,6 @@
    "src": "kernel/duneos_kernel/src/drivers/usb/mtp.c"
   },
   {
-   "count": 2,
-   "dst": "MTP_OP_GET_STORAGE_INFO",
-   "src": "kernel/duneos_kernel/src/drivers/usb/mtp.c"
-  },
-  {
-   "count": 2,
-   "dst": "MTP_OP_SEND_OBJECT_INFO",
-   "src": "kernel/duneos_kernel/src/drivers/usb/mtp.c"
-  },
-  {
    "count": 3,
    "dst": "MTP_RC_INCOMPLETE_TRANSFER",
    "src": "kernel/duneos_kernel/src/drivers/usb/mtp.c"
@@ -6012,22 +5982,12 @@
   },
   {
    "count": 1,
-   "dst": "MTP_RC_OP_NOT_SUPPORTED",
-   "src": "kernel/duneos_kernel/src/drivers/usb/mtp.c"
-  },
-  {
-   "count": 1,
    "dst": "MTP_RC_PARAM_NOT_SUPPORTED",
    "src": "kernel/duneos_kernel/src/drivers/usb/mtp.c"
   },
   {
    "count": 1,
    "dst": "MTP_RC_SESSION_ALREADY_OPEN",
-   "src": "kernel/duneos_kernel/src/drivers/usb/mtp.c"
-  },
-  {
-   "count": 1,
-   "dst": "MTP_RC_SESSION_NOT_OPEN",
    "src": "kernel/duneos_kernel/src/drivers/usb/mtp.c"
   },
   {
@@ -16296,16 +16256,6 @@
    "src": "tests/host/test_mtp.c"
   },
   {
-   "count": 2,
-   "dst": "MTP_OP_GET_STORAGE_INFO",
-   "src": "tests/host/test_mtp.c"
-  },
-  {
-   "count": 1,
-   "dst": "MTP_OP_SEND_OBJECT_INFO",
-   "src": "tests/host/test_mtp.c"
-  },
-  {
    "count": 3,
    "dst": "MTP_RC_INCOMPLETE_TRANSFER",
    "src": "tests/host/test_mtp.c"
@@ -16332,22 +16282,12 @@
   },
   {
    "count": 1,
-   "dst": "MTP_RC_OP_NOT_SUPPORTED",
-   "src": "tests/host/test_mtp.c"
-  },
-  {
-   "count": 1,
    "dst": "MTP_RC_PARAM_NOT_SUPPORTED",
    "src": "tests/host/test_mtp.c"
   },
   {
    "count": 1,
    "dst": "MTP_RC_SESSION_ALREADY_OPEN",
-   "src": "tests/host/test_mtp.c"
-  },
-  {
-   "count": 4,
-   "dst": "MTP_RC_SESSION_NOT_OPEN",
    "src": "tests/host/test_mtp.c"
   },
   {
@@ -21202,7 +21142,17 @@
   },
   {
    "count": 1,
+   "dst": "test_a_deploy_with_a_failure_removes_no_program",
+   "src": "tools/dbt/tests/test_app_data_deploy.py"
+  },
+  {
+   "count": 1,
    "dst": "test_a_manifest_written_before_owners_existed_still_skips",
+   "src": "tools/dbt/tests/test_app_data_deploy.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_recorded_path_outside_bin_and_apps_is_never_swept",
    "src": "tools/dbt/tests/test_app_data_deploy.py"
   },
   {
@@ -21228,6 +21178,16 @@
   {
    "count": 1,
    "dst": "test_redeploy_removes_only_what_the_app_stopped_shipping",
+   "src": "tools/dbt/tests/test_app_data_deploy.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_system_deploy_removes_the_program_it_installed_under_an_old_name",
+   "src": "tools/dbt/tests/test_app_data_deploy.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_sweep_removes_only_recorded_programs",
    "src": "tools/dbt/tests/test_app_data_deploy.py"
   },
   {
@@ -39137,17 +39097,13 @@
    "MTP_NOTICE_PAYLOAD_NOMEM",
    "MTP_OP_GET_OBJECT_HANDLES",
    "MTP_OP_GET_PARTIAL_OBJECT",
-   "MTP_OP_GET_STORAGE_INFO",
-   "MTP_OP_SEND_OBJECT_INFO",
    "MTP_RC_INCOMPLETE_TRANSFER",
    "MTP_RC_INVALID_OBJECT_HANDLE",
    "MTP_RC_INVALID_PARAMETER",
    "MTP_RC_INVALID_STORAGE_ID",
    "MTP_RC_NO_VALID_OBJECT_INFO",
-   "MTP_RC_OP_NOT_SUPPORTED",
    "MTP_RC_PARAM_NOT_SUPPORTED",
    "MTP_RC_SESSION_ALREADY_OPEN",
-   "MTP_RC_SESSION_NOT_OPEN",
    "MTP_RC_STORE_NOT_AVAILABLE",
    "NANOSVGRAST_IMPLEMENTATION",
    "NETIF_DECLARE_EXT_CALLBACK",
@@ -39705,6 +39661,7 @@
    "test_a_declared_tcp_connection_count_adds_the_per_unit_cost",
    "test_a_deleted_board_file_exits_config",
    "test_a_deploy_the_board_record_refuses_copies_neither_the_elf_nor_the_data",
+   "test_a_deploy_with_a_failure_removes_no_program",
    "test_a_destroyed_object_is_not_destroyed_twice",
    "test_a_detached_interface_leaves_the_stack_and_comes_back",
    "test_a_detected_psram_size_clears_the_unavailable_warning",
@@ -40098,6 +40055,7 @@
    "test_a_reason_with_a_quote_is_refused",
    "test_a_recipe_source_change_alone_is_caught",
    "test_a_record_follows_its_elf_only",
+   "test_a_recorded_path_outside_bin_and_apps_is_never_swept",
    "test_a_recovery_profile_says_why_it_names_its_commands",
    "test_a_rectangle_off_the_image_is_all_background",
    "test_a_redraw_opens_the_pack_once",
@@ -42702,6 +42660,7 @@
    "test_system_deploy_matching_ok",
    "test_system_deploy_over_mtp_writes_the_tree_and_init_yaml",
    "test_system_deploy_refuses_foreign",
+   "test_system_deploy_removes_the_program_it_installed_under_an_old_name",
    "test_system_deploy_to_a_directory_with_to",
    "test_system_deploy_with_no_target_finds_the_board",
    "test_system_deploy_writes_the_assets_with_no_apps_sd",
@@ -43554,6 +43513,7 @@
    "test_the_supervisor_reaps_the_access_point_with_the_slot",
    "test_the_supervisor_uses_the_native_wake_and_reap",
    "test_the_sweep_count_and_the_guard_count_are_what_the_comment_says",
+   "test_the_sweep_removes_only_recorded_programs",
    "test_the_sysfs_path_is_defined_once",
    "test_the_t_embed_carries_every_themes_palette",
    "test_the_t_embed_declares_both_pins_and_the_cardputer_its_emitter_only",
