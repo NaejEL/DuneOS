@@ -304,3 +304,11 @@ In `cdc-burst.yaml` the logger is a foreground child, so its records fall betwee
 Cause of the cut, from the source: on a PSRAM board the resident shell hands a `for` line to `/bin/sh`, whose own `sh_outln` (`apps/system/bin/sh/sh.c:41-45`) still writes the text and `"\n"` in two `write()` calls. AC5's single write is in `shell_core.c` only, which is the whole interpreter on the CardPuter. No byte is lost, but `dbt shell` wants its marker alone on its line, so a log record in that gap on the T-Embed would read as a lost marker (none seen in the 42 bursts, nor in the 11 `free` loops). **Open: AC5 says "every path `echo` takes" and this one is not covered.** `apps/system/bin/sh/**` is outside the Files scope; not edited.
 
 Not re-run in round 3: Guition, M5Stack Core, and the T-Embed's posix scripts. They passed in round 1 on ad6c033b, before origin/main was merged into the branch; `kernel/`, `arch/`, `platform/` and `libdune/` have changed since (20 files). origin/main has moved again since these runs (7cdc9082).
+
+## Runs on the branch merged with main (orchestrator, 2026-12-23)
+Tree 947935a5 (origin/main 7cdc9082 merged). That merge brought tests and docs only: no file under `kernel/`, `arch/`, `platform/`, `libdune/`, `apps/`, `sdk/` or `lib/` changed since round 3, so its CardPuter and T-Embed results hold.
+- PC: `make -C tests/host test` rc 0; pytest 4159 passed, 16 skipped, 0 failed.
+- T-Embed: `posix-rerun` 41/41, `posix-suite` 64/64, no `stopped by force`.
+- M5Stack Core: smoke 8/8 ×3, `free-output` 2/2, `free-output-arena` 2/2, `m5core-01` 21/21.
+- AC5 on `/bin/sh`: `sh_outln` still writes the text and the newline separately here; factory/linux-01 already replaces it with a single write. Re-check there with the racing script.
+- **Open: the Guition.** It passed in round 1 (free-output 2/2, sd-write-01 21/21, smoke ×3) before main was merged; it is not plugged in. Merging without a new run is the owner's decision.
