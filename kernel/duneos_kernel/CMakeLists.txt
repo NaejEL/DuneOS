@@ -100,6 +100,10 @@ endif()
 # The SDK-neutral source list (ADR 065). It comes after the REQUIRES above because
 # the arch modules it includes append to DUNEOS_KERNEL_REQUIRES.
 include("${CMAKE_CURRENT_LIST_DIR}/sources.cmake")
+if(CONFIG_DUNEOS_DRV_USB_CDC)
+    # MAIN-FIX-02: the pure CDC TX policy (host-testable), beside drv_usb_cdc.c.
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/cdc_tx.c")
+endif()
 
 # ---------------------------------------------------------------------------
 # First-boot provisioning blobs (optional).

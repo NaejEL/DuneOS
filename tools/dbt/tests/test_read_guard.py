@@ -140,3 +140,19 @@ def test_opening_a_denied_path_fails_the_test_that_did_it():
     assert "LEG-38" in message
     assert "boards/m5stack-cardputer/sdkconfig.board" in message.replace("\\", "/")
     assert "test_opening_a_denied_path_fails_the_test_that_did_it" in message
+
+
+def test_the_real_dbt_shell_lock_is_denied_and_nothing_is_created(monkeypatch):
+    import tempfile
+    from dbt import shell
+    real = Path(tempfile.gettempdir())
+    key = "test-flake-01-no-board"
+    lock = real / f"dbt-shell-{key}.lock"
+    assert not lock.exists()
+    monkeypatch.setattr(shell, "LOCK_DIR", real)
+    with pytest.raises(BaseException) as excinfo:
+        with shell.device_lock(key):
+            pass
+    assert "dbt-shell-test-flake-01-no-board.lock" in str(excinfo.value)
+    assert "TEST-FLAKE-01" in str(excinfo.value)
+    assert not lock.exists()

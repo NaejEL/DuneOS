@@ -1034,9 +1034,12 @@ static osal_task_t slot_request_stop(app_slot_t *s, int sig)
  * the app or runs the handler the app registered; a handler or SIG_IGN does not
  * cancel the stop, whose deadline the WDT timer keeps. True when a signal was
  * delivered here: the call the app is in returns its EINTR form. */
-static void thread_exit_point(void);
+static void thread_exit_point(pthread_mutex_t *release);
 
-bool duneos_supervisor_signal_point(void)
+/* `release`: the mutex a cond wait was called with, held by contract. When the
+ * stop ends the caller here it is unlocked first, or a thread blocked on it
+ * could never reach its own safe point. A delivered signal returns with it held. */
+static bool signal_point(pthread_mutex_t *release)
 {
     osal_task_t self = osal_task_current();
     duneos_sigact_t act = DUNEOS_SIGACT_NONE;
@@ -1059,10 +1062,23 @@ bool duneos_supervisor_signal_point(void)
     }
     osal_critical_exit(&s_gen_mux);
 
-    if (!in_slot) thread_exit_point();
-    if (act == DUNEOS_SIGACT_EXIT) duneos_exit(0);
+    if (!in_slot) thread_exit_point(release);
+    if (act == DUNEOS_SIGACT_EXIT) {
+        if (release) (void)pthread_mutex_unlock(release);
+        duneos_exit(0);
+    }
     if (act == DUNEOS_SIGACT_HANDLE) dispatch(sig);
     return act == DUNEOS_SIGACT_HANDLE || act == DUNEOS_SIGACT_DISCARD;
+}
+
+bool duneos_supervisor_signal_point(void)
+{
+    return signal_point(NULL);
+}
+
+bool duneos_supervisor_signal_point_cond(pthread_mutex_t *mutex)
+{
+    return signal_point(mutex);
 }
 
 void duneos_supervisor_stop_point(void)
@@ -2129,11 +2145,12 @@ static void thread_owner_release(void *p)
 
 /* The reap asked this thread to leave (threads_reap). Detached first, so the
  * exit frees ESP-IDF's pthread record whether or not anybody joins it. */
-static void thread_exit_point(void)
+static void thread_exit_point(pthread_mutex_t *release)
 {
     if (!__atomic_load_n(&s_owner_key_ok, __ATOMIC_ACQUIRE)) return;
     const thread_owner_t *o = pthread_getspecific(s_owner_key);
     if (!o || !__atomic_load_n(&o->reg.exit_req, __ATOMIC_ACQUIRE)) return;
+    if (release) (void)pthread_mutex_unlock(release);
     /* pthread_detach takes ESP-IDF's thread-list lock and pthread_exit runs
      * the key destructors before taking it: a delete landing anywhere in this
      * path would skip the destructors (the node never unlinks) or die holding

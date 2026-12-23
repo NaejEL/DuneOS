@@ -491,7 +491,7 @@ static int cond_wait_until(dune_cond_t *d, pthread_mutex_t *mutex,
         if (rc != ETIMEDOUT) return rc;
         if (abstime && step == left) return ETIMEDOUT;
         /* A signal ends the wait as a spurious wakeup, the mutex held. */
-        if (duneos_supervisor_signal_point()) return 0;
+        if (duneos_supervisor_signal_point_cond(mutex)) return 0;
     }
 }
 
@@ -500,7 +500,7 @@ static int duneos_pthread_cond_wait(pthread_cond_t *cond, pthread_mutex_t *mutex
     dune_cond_t *d;
     int rc = dune_cond_get(cond, &d);
     if (rc) return rc;
-    if (duneos_supervisor_signal_point()) return 0;
+    if (duneos_supervisor_signal_point_cond(mutex)) return 0;
     return cond_wait_until(d, mutex, NULL);
 }
 
@@ -511,7 +511,7 @@ static int duneos_pthread_cond_timedwait(pthread_cond_t *cond, pthread_mutex_t *
     if (!abstime) return EINVAL;
     int rc = dune_cond_get(cond, &d);
     if (rc) return rc;
-    if (duneos_supervisor_signal_point()) return 0;
+    if (duneos_supervisor_signal_point_cond(mutex)) return 0;
     return cond_wait_until(d, mutex, abstime);
 }
 

@@ -19,6 +19,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import boardgen  # noqa: E402
+from dbt.tests.bspgen_stamp import mask, masked_output  # noqa: E402
 
 
 def _load_bspgen():
@@ -191,7 +192,7 @@ def test_the_ring_strip_index_counts_only_strips():
 def _outputs(board_cfg, name):
     b = board_cfg.get("board", board_cfg)
     return {
-        "board_config.h": BSPGEN.generate(b),
+        "board_config.h": mask(BSPGEN.generate(b)),
         "sdkconfig.board": BSPGEN.generate_sdkconfig_board(b),
         "partitions.csv": BSPGEN.generate_partitions(b),
         "_board.h": boardgen.generate(board_cfg, name, []),
@@ -322,14 +323,14 @@ def test_every_board_without_a_ring_is_byte_identical_to_the_generators_before_t
             assert now.exists() == before.exists(), (board, fname)
             if not now.exists() or board in ring_boards:
                 continue
-            assert now.read_bytes() == before.read_bytes(), (board, fname)
+            assert masked_output(fname, now.read_bytes()) == masked_output(fname, before.read_bytes()), (board, fname)
     assert ring_boards == [T_EMBED]
     assert "esp32s3-devkitc" in plain and len(plain) >= 5
 
     only_ring_lines = ("board_config.h", "sdkconfig.board", "_board.h")
     for fname in _OUTPUT_FILES:
-        a = (tmp_path / "now" / T_EMBED / fname).read_text(encoding="utf-8").splitlines()
-        b = (tmp_path / "before" / T_EMBED / fname).read_text(encoding="utf-8").splitlines()
+        a = masked_output(fname, (tmp_path / "now" / T_EMBED / fname).read_text(encoding="utf-8")).splitlines()
+        b = masked_output(fname, (tmp_path / "before" / T_EMBED / fname).read_text(encoding="utf-8")).splitlines()
         assert [ln for ln in b if ln not in a] == [], fname
         extra = [ln for ln in a if ln not in b]
         if fname in only_ring_lines:
