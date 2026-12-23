@@ -16,7 +16,7 @@ apps_flash:
 - settings
 - wifi
 - wifi_daemon
-- {group: cli-core, exclude: [shot]}
+- {group: cli-core, exclude: [shot, hostapd_cli, ifup, ifdown, wget]}
 - networking
 - usbmode
 
