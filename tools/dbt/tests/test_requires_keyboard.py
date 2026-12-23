@@ -12,6 +12,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from dbt.tests.profile_index import expand_doc
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
@@ -190,7 +192,7 @@ def test_game_apps_declare_no_requirement(app):
 
 
 def test_t_embed_gfx_ships_the_game_apps():
-    profile = _tracked("profiles/t-embed-gfx/profile.yaml")
+    profile = expand_doc(_tracked("profiles/t-embed-gfx/profile.yaml"))
     assert profile["board"] == "lilygo-t-embed-cc1101"
     for app in GAME_APPS:
         assert app in profile["apps_flash"] + profile["apps_sd"]
@@ -215,7 +217,7 @@ def test_bin_input_declares_no_requirement():
 
 
 def test_t_embed_default_ships_g_shell():
-    profile = _tracked("profiles/t-embed-default/profile.yaml")
+    profile = expand_doc(_tracked("profiles/t-embed-default/profile.yaml"))
     assert profile["board"] == "lilygo-t-embed-cc1101"
     assert "g_shell" in profile["apps_sd"]
 

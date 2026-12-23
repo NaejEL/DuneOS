@@ -11,6 +11,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from dbt.tests.profile_index import expand_doc
+
 from dbt import release
 from dbt.builder import embedded_manifest
 from dbt.manifest import DESCRIPTION_MAX_LEN, validate_manifest
@@ -215,7 +217,7 @@ def test_every_app_catalogued_for_a_release_profile_has_a_description():
     assert len(user_manifests) > 20, user_manifests
     manifests = {tracked_yaml(p)["name"]: tracked_yaml(p) for p in user_manifests}
     for profile in ("cardputer-release", "t-embed-release"):
-        flash = set(tracked_yaml(f"profiles/{profile}/profile.yaml")["apps_flash"])
+        flash = set(expand_doc(tracked_yaml(f"profiles/{profile}/profile.yaml"))["apps_flash"])
         catalogued = release.select_catalogue(
             [release.AppCandidate(n, f"apps/user/{n}", m, Path("x"))
              for n, m in manifests.items()], flash)

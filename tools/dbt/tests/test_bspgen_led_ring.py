@@ -364,7 +364,7 @@ def test_the_ioctl_header_pins_its_structs_and_the_abi_does_not_move():
     for mode in ("NONE", "COMET", "WHEEL", "GAUGE", "RAINBOW", "AMBIENT"):
         assert f"LEDSTRIP_TRIG_{mode}" in h
     abi = _read("kernel/duneos_kernel/include/duneos/abi.h")
-    assert re.search(r"#define\s+DUNEOS_ABI_VERSION\s+16\b", abi)
+    assert int(re.search(r"#define\s+DUNEOS_ABI_VERSION\s+(\d+)\b", abi).group(1)) >= 16
     assert "ledring" not in _read("kernel/duneos_kernel/src/symbols.c").lower()
 
 

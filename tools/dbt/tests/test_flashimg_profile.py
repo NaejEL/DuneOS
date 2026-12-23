@@ -16,7 +16,7 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
-from dbt import flashimg, serial_ports, system  # noqa: E402
+from dbt import flashimg, profile_groups, serial_ports, system  # noqa: E402
 from dbt import board_record  # noqa: E402
 from dbt import manifest as manifest_mod  # noqa: E402
 from dbt.tests.icon_tree import link_icon_sources  # noqa: E402
@@ -322,7 +322,7 @@ def test_check_profile_warns_on_a_duplicate(monkeypatch, tmp_path, capsys):
 
 def test_full_profile_lists_each_app_once():
     profile = system.load_profile("cardputer-full")
-    assert system.duplicates(profile["apps_flash"]) == []
+    assert system.duplicates(profile_groups.explicit_apps(profile, "apps_flash")) == []
 
 
 # --- criterion 19 ----------------------------------------------------------
