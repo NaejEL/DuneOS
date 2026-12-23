@@ -41462,6 +41462,7 @@
    "specs/SPEC-net-ram-03-m5-ram-and-teardown-gaps.md",
    "specs/SPEC-net-ram-04-m5-wifi-beside-bala.md",
    "specs/SPEC-net-svc-01-network-mode-and-web-services.md",
+   "specs/SPEC-net-svc-01b-board-run-corrections.md",
    "specs/SPEC-nfc-01-pn532-reader.md",
    "specs/SPEC-nfc-02-flipper-level-nfc.md",
    "specs/SPEC-nfc-usb-01-pn532-usb-relay.md",
