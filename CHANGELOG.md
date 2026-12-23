@@ -9,6 +9,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Fixed
 
+- An ordinary boot no longer writes `/board.info` to flash: the kernel reads the file and rewrites it only when it is missing or a fact other than `heap:` changed, or `heap:` moved by 4096 B or more (so `heap:` is accurate to 4 KiB). The rewrite cost 2 to 3 flash programs per boot, a root-log compaction every fifth or sixth boot, and made the time of `stat()` and `ls` vary from boot to boot. The same rule applies to `/sd/board.info` (ABI unchanged).
 - An app that exits with a pthread still running now asks that thread to leave through its own exit path at its next safe point (50 ms grace, then the old forced stop), so ESP-IDF's pthread record is returned instead of lost (about 67 B per thread); `dbt shell script` gains `capture` on `run` and a `loss` step, which `posix-suite.yaml` uses for its 1 KiB bound; `system flash` refuses a stale `--port` before building (ABI unchanged).
 - Main-branch board-run defects (ABI unchanged): an app stopped at a safe point has its open fds reclaimed with a debug line, not a `leaked` warning, which now means the app ended on its own or the stop was forced; `dbt` refuses an explicit `--port` that is no longer attached (a native-USB board takes a new tty name after a kernel flash) and lists the ports to use; mutexes, rwlocks and conds an app never destroys, and the join record of a thread stopped with its app, are released when the app exits.
 

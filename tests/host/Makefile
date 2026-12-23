@@ -26,7 +26,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_msc_guard test_mtp test_sd_admin test_sd_cli test_i2c_cli test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref test_backlight_dsi_order \
-           test_board_info test_input_prefs test_shell_bg test_shell_bg_sh test_shellpipe test_kill_cli test_idle_cli test_exec_pool test_exec_pool_single test_exec_write \
+           test_board_info test_flash_boot test_input_prefs test_shell_bg test_shell_bg_sh test_shellpipe test_kill_cli test_idle_cli test_exec_pool test_exec_pool_single test_exec_write \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_shell_complete test_shell_complete_sh test_shell_script test_shell_script_full test_shell_handoff test_shell_handoff_full test_shell_jobs test_tmpfs_control test_bin_noargs test_bin_close\
            test_twdt_report test_gfx_band test_klog_ring \
@@ -1768,6 +1768,14 @@ test_vfs_lfs: test_vfs_lfs.c $(VFS_DIR)/vfs_lfs.c lfs_core.o lfs_util.o $(OSAL_S
               fixtures/sysbin_flashimg.lfsimg fixtures/data_esp_littlefs.lfsimg
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -I$(KINC) -I$(LFS_DIR) test_vfs_lfs.c \
 	    $(VFS_DIR)/vfs_lfs.c lfs_core.o lfs_util.o $(OSAL_SRC) -o $@
+
+# FLASH-BOOT-01: the shipped LittleFS backend and core over a counting RAM flash, with the
+# shipped /board.info decision on top.
+test_flash_boot: test_flash_boot.c $(KSRC)/board_info.c $(KSRC)/board_info.h $(VFS_DIR)/vfs_lfs.c \
+                 lfs_core.o lfs_util.o $(OSAL_SRC) $(OSAL_HDR) $(KINC)/duneos/vfs_lfs.h \
+                 $(KINC)/duneos/hal_flash.h $(KINC)/duneos/abi.h tassert.h
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -I$(KINC) -I$(KSRC) -I$(LFS_DIR) test_flash_boot.c \
+	    $(KSRC)/board_info.c $(VFS_DIR)/vfs_lfs.c lfs_core.o lfs_util.o $(OSAL_SRC) -o $@
 
 test_vfs_fat_map: test_vfs_fat_map.c $(VFS_DIR)/vfs_fat_map.c $(VFS_DIR)/vfs_fat_map.h stubs/ff.h tassert.h
 	$(CC) $(CFLAGS) -Istubs -I$(VFS_DIR) test_vfs_fat_map.c $(VFS_DIR)/vfs_fat_map.c -o $@

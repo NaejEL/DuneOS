@@ -30,10 +30,16 @@ gauge, for example, is a userspace `sdk/sensor/lib<chip>.c` that opens
 
 ## `/board.info`
 
-The kernel writes `/board.info` (and `/sd/board.info` when a card is mounted) at
-every boot, on every board, display-less ones included. One `key: value` per
+The kernel keeps `/board.info` (and `/sd/board.info` when a card is mounted) up to
+date at every boot, on every board, display-less ones included. One `key: value` per
 line; apps read it as text. Capability keys are what board.yaml declares, not a
 probe of the hardware.
+
+The kernel reads the file first and writes it only when it is missing or unreadable,
+when any line other than `heap` differs from what it would write, or when `heap`
+differs by 4096 bytes or more. An ordinary boot therefore writes nothing to flash.
+Read `heap` as accurate to 4 KiB: it is the free heap of the boot that last wrote
+the file.
 
 | Key | Position | Source | Written |
 | --- | --- | --- | --- |
@@ -50,8 +56,9 @@ probe of the hardware.
 
 The facts come from bspgen-generated `board_config.h` macros (always defined,
 0 or 1, used as initialiser values in `vfs.c`, so a misspelt name fails to compile);
-the text is built by the header-only `board_info.h`, which has no ESP-IDF include and is
-host-tested by `tests/host/test_board_info.c`. See
+the text is built by the header-only `board_info.h` and compared with the file by
+`board_info.c`, neither of which has an ESP-IDF include; they are host-tested by
+`tests/host/test_board_info.c` and `tests/host/test_flash_boot.c`. See
 [ADR 045](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/045-manifest-requires.md).
 
 ## The ABI is a function table, not syscalls

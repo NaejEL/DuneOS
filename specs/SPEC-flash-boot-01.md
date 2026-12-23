@@ -5,6 +5,7 @@ Blocking questions: none
 Files scope: kernel/duneos_kernel/src/vfs.c, kernel/duneos_kernel/src/board_info.h, kernel/duneos_kernel/src/board_info.c, kernel/duneos_kernel/sources.cmake, kernel/duneos_kernel/CMakeLists.txt, tests/host/**, tools/dbt/tests/**, tests/board/flash-boot-01.yaml, .github/workflows/ci.yml, docs/adr/045-manifest-requires.md, docs/dev/**, CHANGELOG.md, ROADMAP.md, project/roadmap/board-runs-pending.md, specs/SPEC-flash-boot-01.md, .knowledge/**
 Depends on: none
 Delivered when: the verifier approves, CI is green, and the orchestrator has run AC8 to AC10 on the CardPuter, the T-Embed and the M5Stack Core. This is the boot path (LEG-37): no merge before the board run.
+Verified: factory-run-20261223-095150
 
 ## Context
 

@@ -2767,6 +2767,11 @@
   },
   {
    "count": 1,
+   "dst": "BOARD_INFO_HEAP_TOLERANCE",
+   "src": "docs/adr/045-manifest-requires.md"
+  },
+  {
+   "count": 1,
    "dst": "duneos_data_path_lookup",
    "src": "docs/adr/046-fs-write-at-call-time.md"
   },
@@ -6287,6 +6292,16 @@
   },
   {
    "count": 1,
+   "dst": "BOARD_INFO_HEAP_TOLERANCE",
+   "src": "kernel/duneos_kernel/src/board_info.c"
+  },
+  {
+   "count": 2,
+   "dst": "BOARD_INFO_HEAP_TOLERANCE",
+   "src": "kernel/duneos_kernel/src/board_info.h"
+  },
+  {
+   "count": 1,
    "dst": "duneos_cappool_release",
    "src": "kernel/duneos_kernel/src/captured_pool.c"
   },
@@ -9636,7 +9651,7 @@
    "src": "kernel/duneos_kernel/src/twdt_report.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "DUNEOS_DISPLAY_BUS_MIPI_DSI",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
@@ -16217,11 +16232,6 @@
   },
   {
    "count": 2,
-   "dst": "test_s9_dropout_faults",
-   "src": "tests/host/test_bala_sim.c"
-  },
-  {
-   "count": 2,
    "dst": "case_pin_to_cell_and_percent",
    "src": "tests/host/test_battery_adc.c"
   },
@@ -17829,6 +17839,16 @@
    "count": 2,
    "dst": "test_the_software_copy_lands_each_pixel_once_inside_the_buffer",
    "src": "tests/host/test_fb_xform.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_flash_erase",
+   "src": "tests/host/test_flash_boot.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_hal_flash_write",
+   "src": "tests/host/test_flash_boot.c"
   },
   {
    "count": 2,
@@ -19533,11 +19553,6 @@
   {
    "count": 2,
    "dst": "led_ease8_in_out_cubic",
-   "src": "tests/host/test_led_math.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_scale8_exhaustive",
    "src": "tests/host/test_led_math.c"
   },
   {
@@ -21957,11 +21972,6 @@
   },
   {
    "count": 2,
-   "dst": "test_state_table_bound",
-   "src": "tests/host/test_shell_handoff.c"
-  },
-  {
-   "count": 2,
    "dst": "test_limits_are_macros",
    "src": "tests/host/test_shell_jobs.c"
   },
@@ -22113,11 +22123,6 @@
   {
    "count": 2,
    "dst": "test_ctrl_c_and_type_ahead",
-   "src": "tests/host/test_shell_wait.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_stream_stage_word",
    "src": "tests/host/test_shell_wait.c"
   },
   {
@@ -22979,11 +22984,6 @@
    "count": 2,
    "dst": "test_rotary_clockwise_raises",
    "src": "tests/host/test_tone_ui.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_sweep_abort_holds",
-   "src": "tests/host/test_tvbgone.c"
   },
   {
    "count": 2,
@@ -29744,6 +29744,36 @@
    "count": 1,
    "dst": "test_the_tracked_catalogue_is_valid",
    "src": "tools/dbt/tests/test_firmware_catalogue.py"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_vfs_provision_flash",
+   "src": "tools/dbt/tests/test_flash_boot_writes.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_board_info_is_written_only_through_the_stale_guard",
+   "src": "tools/dbt/tests/test_flash_boot_writes.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_removing_the_guard_is_caught",
+   "src": "tools/dbt/tests/test_flash_boot_writes.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_scan_catches_a_new_writer",
+   "src": "tools/dbt/tests/test_flash_boot_writes.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_scan_is_not_vacuous",
+   "src": "tools/dbt/tests/test_flash_boot_writes.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_vfs_c_opens_for_writing_only_where_it_is_known",
+   "src": "tools/dbt/tests/test_flash_boot_writes.py"
   },
   {
    "count": 1,
@@ -41209,6 +41239,7 @@
    "kernel/duneos_kernel/sources.cmake",
    "kernel/duneos_kernel/src/api.c",
    "kernel/duneos_kernel/src/app_heap.c",
+   "kernel/duneos_kernel/src/board_info.c",
    "kernel/duneos_kernel/src/board_info.h",
    "kernel/duneos_kernel/src/captured_pool.c",
    "kernel/duneos_kernel/src/captured_state.c",
@@ -41851,6 +41882,7 @@
    "tests/board/bala-headless.yaml",
    "tests/board/bala-remote-headless.yaml",
    "tests/board/bala-remote-peer.yaml",
+   "tests/board/flash-boot-01.yaml",
    "tests/board/guition-audio.yaml",
    "tests/board/led-m5.yaml",
    "tests/board/ledring-absent.yaml",
@@ -42047,6 +42079,7 @@
    "tests/host/test_exec_psram.c",
    "tests/host/test_exec_write.c",
    "tests/host/test_fb_xform.c",
+   "tests/host/test_flash_boot.c",
    "tests/host/test_fs_perm.c",
    "tests/host/test_fwupd.c",
    "tests/host/test_fwupd_hash.c",
@@ -42395,6 +42428,7 @@
    "tools/dbt/tests/test_esp_usb_otg.py",
    "tools/dbt/tests/test_esp_vfs_allowlist.py",
    "tools/dbt/tests/test_firmware_catalogue.py",
+   "tools/dbt/tests/test_flash_boot_writes.py",
    "tools/dbt/tests/test_flash_kernel_psram_exec.py",
    "tools/dbt/tests/test_flash_reset_per_class.py",
    "tools/dbt/tests/test_flashimg_kernel_staleness.py",
@@ -42623,6 +42657,7 @@
    "BLE_PROBE_CTRL_MIN_LARGEST",
    "BLE_PROBE_NIMBLE_MIN_FREE",
    "BLE_PROBE_NIMBLE_MIN_LARGEST",
+   "BOARD_INFO_HEAP_TOLERANCE",
    "BQ27220_REG_DESIGN_CAPACITY",
    "BQ_DM_FULL_CHARGE_CAPACITY",
    "CALLOC_APP_FAILURE_PATTERNS",
@@ -44449,6 +44484,7 @@
    "test_board_delete_create_between_refreshes",
    "test_board_facts_and_boardgen_accept_the_key",
    "test_board_header_names_the_node_only_for_the_ir_capability",
+   "test_board_info_is_written_only_through_the_stale_guard",
    "test_board_side_changes_reach_the_next_listing",
    "test_board_union_profile_builds_each_app_of_the_board_once",
    "test_board_with_arch_cmake_is_a_kernel_board",
@@ -46105,6 +46141,7 @@
    "test_remount_does_not_redo_the_sibling_chip_selects",
    "test_remount_keeps_the_others",
    "test_removal_failure_stays_silent",
+   "test_removing_the_guard_is_caught",
    "test_removing_the_stop_point_is_caught",
    "test_render_is_deterministic_and_the_arena_reusable",
    "test_render_rows_wrap_tabs_and_unprintables",
@@ -46217,13 +46254,11 @@
    "test_s1_stands_from_leans",
    "test_s3_uses_the_station_figure_of_the_network_section",
    "test_s7_never_arms_from_45",
-   "test_s9_dropout_faults",
    "test_safe_init_is_derived_from_board_yaml",
    "test_same_inputs_same_frame_and_nothing_leaves_its_segment",
    "test_same_level_runs_merge",
    "test_same_sign_runs_merge",
    "test_save_refused_while_arming_or_running",
-   "test_scale8_exhaustive",
    "test_scale_doubles_nearest_neighbour",
    "test_scan_falls_back_to_the_file_name_and_skips_junk",
    "test_scan_filter_contract",
@@ -46384,7 +46419,6 @@
    "test_staging_the_sd_tree_writes_one_pack_per_theme_beside_the_images",
    "test_stale_absent_port_is_replaced_by_the_rom_device",
    "test_stale_generation_ignored",
-   "test_state_table_bound",
    "test_stateful_frame_rate_independence",
    "test_static_gate_is_red_on_an_injected_buffer",
    "test_static_prints_each_component_and_passes_within_the_recorded_figures",
@@ -46412,7 +46446,6 @@
    "test_store_load_prefers_data",
    "test_store_other_errors",
    "test_stream_function_shadow",
-   "test_stream_stage_word",
    "test_streaming_continuity",
    "test_streaming_identity",
    "test_streaming_matches_whole",
@@ -46441,7 +46474,6 @@
    "test_survey_buffers_freed_on_success",
    "test_survey_buffers_freed_when_publish_fails",
    "test_survey_buffers_freed_when_survey_fails",
-   "test_sweep_abort_holds",
    "test_swing_known_answers",
    "test_switch_mode_and_active_low",
    "test_switch_to_dhcp_removes_the_static_address_at_once",
@@ -47159,6 +47191,7 @@
    "test_the_same_setup_with_solved_gains_does_arm",
    "test_the_saved_join_is_unchanged",
    "test_the_scale_never_leaves_its_range",
+   "test_the_scan_catches_a_new_writer",
    "test_the_scan_finds_drawing_apps",
    "test_the_scan_finds_the_known_entry_points",
    "test_the_scan_finds_the_rows",
@@ -47491,6 +47524,7 @@
    "test_version_matches_manifest",
    "test_version_single_source",
    "test_vertical_moves_keep_the_column_clamped",
+   "test_vfs_c_opens_for_writing_only_where_it_is_known",
    "test_vfs_deselects_before_bus_init",
    "test_vfs_failure_idles_before_the_loader",
    "test_vfs_keeps_exactly_its_two_bus_frees",
