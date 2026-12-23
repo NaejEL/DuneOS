@@ -6,6 +6,8 @@ from pathlib import Path
 
 import yaml
 
+from dbt.tests.profile_index import expand_doc
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 APPS = REPO_ROOT / "apps" / "user"
 
@@ -65,7 +67,8 @@ def test_ledbench_prints_every_line_the_board_script_expects():
 
 def test_both_apps_ship_in_the_two_full_profiles():
     for profile in ("cardputer-full", "t-embed-full"):
-        apps_sd = yaml.safe_load((REPO_ROOT / "profiles" / profile / "profile.yaml").read_text())["apps_sd"]
+        apps_sd = expand_doc(yaml.safe_load(
+            (REPO_ROOT / "profiles" / profile / "profile.yaml").read_text()))["apps_sd"]
         assert "leds" in apps_sd and "ledbench" in apps_sd
 
 

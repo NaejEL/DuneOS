@@ -14,6 +14,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- A profile can name a group of apps once: `{ group: cli-core, exclude: [shot] }` in `apps_flash` or `apps_sd` splices the members of `profiles/groups/cli-core.yaml` in place. Every `dbt system` verb, `dbt release`, the RAM budget, the CI matrix and the profile editor read the expanded lists; a group that does not fit is refused, never trimmed. The `cli-core` group holds the shell's command-line bins, and a test fails when a new bin is neither in it nor excluded with a reason. The M5Stack Core profiles now ship `cp`, `mkdir`, `wc`, `rm` and the other file tools (ABI unchanged).
 - The CardPuter's Grove port is `/dev/uart1` or `/dev/i2c-0`, one at a time, with no reflash: a `pin_groups:` entry in `board.yaml` makes each function take the pins when an app opens it and give them back at the last close, the other function answers `EBUSY` with one log line, `/dev/logic0` may observe beside I2C, and radar shows "busy" and retries instead of falling into demo mode.
 
 ### Fixed
@@ -23,6 +24,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Changed
 
+- The ESP32-S3 boards (CardPuter, T-Embed) give back 6400 B (6.25 KiB) of heap each, measured on the kernel ELFs, and the M5Stack Core's `_iram_end` falls 5496 B, which grows its executable pool by 5488 B (68832 -> 74320 B on the board; capacity, not heap); the Guition and the QEMU images change too (not measured there). The ring buffer, I2C and GDMA interrupt-side code and the libc lock functions now run from flash (`sdkconfig.defaults`), and two typed `board.yaml` keys, `flash_driver: rom | idf` and `dcache_kb: 16 | 32 | 64`, let a board opt in. The CardPuter declares `dcache_kb: 16`, which gives back another 15924 B of heap (measured, 155104 B free at idle against 132800 B before RAM-04) at an unchanged app load time; no board declares `flash_driver: rom`, which made every app load about 60 % slower on the CardPuter. ABI unchanged.
 - The M5Stack Core starts WiFi from 42496 B of free internal RAM (`wifi_min_free_internal`, its measured first bring-up plus 8 KiB) instead of the 56320 B default.
 - The M5Stack Core's network memory ledger gains an itemised idle, the reclaim levers and a WiFi floor; the klog ring now lives in RTC SLOW memory on the plain ESP32 too, and a probe build can dump one klog line per heap region.
 - The README lists every board that has a profile and marks the two the web flasher offers; the tagline now names ESP32-S3, ESP32 and ESP32-P4.
@@ -102,13 +104,25 @@ change ([release process](docs/dev/release.md)).
 
 - 24.12: termios on `/dev/uart*` and `/dev/ttyUSB0`. `<termios.h>` compiles in an app, with Linux's values (`B115200` is `010002`, custom rates such as 256000 through `BOTHER` and `c_ospeed`), and libdune implements `tcgetattr`, `tcsetattr`, `cfgetispeed`, `cfgetospeed`, `cfsetispeed`, `cfsetospeed`, `cfsetspeed`, `cfmakeraw`, `tcflush` and `tcdrain`. `tcsetattr` changes the live line (rate, size, parity, stop bits) until reboot; the board's `default_baud` is the boot value. A `read()` still returns within 100 ms whatever `VMIN` and `VTIME` say. The LD2450 library sets its 256000 8N1 line itself. No ABI change.
 
+## [0.18.0]
+
+Kernel ABI 18.
+
+### Added
+
+- PWR-03: deep sleep and wake locks. `/dev/power` takes four ioctls (`<duneos/pm_ioctl.h>`: `PM_LOCK_ACQUIRE`, `PM_LOCK_RELEASE`, `PM_GET_STATUS`, `PM_SUSPEND`) behind a **new permission bit, `POWER` (bit 15, value 32768)**. A lock (`PM_LOCK_DISPLAY` holds the screen on, `PM_LOCK_CPU` refuses a sleep that is not forced) belongs to the file descriptor and goes with it. `power sleep [-f] [-t seconds]`, `power status` and `power hold cpu|display` are new commands, and Settings gains a Sleep panel. A board declares its wake button in `board.yaml` `power.wake_pin` (G0 on the CardPuter, the side key on the T-Embed); waking is a reboot that skips the recovery-pin check. No export is added; the new bit is **ABI 18**, additive (an app that declares v17 or lower still loads) ([ADR 067](docs/adr/067-wake-locks-and-deep-sleep.md)).
+
 ## [0.17.0]
 
 Kernel ABI 17.
 
 ### Added
 
-- PWR-03: deep sleep and wake locks. `/dev/power` takes four ioctls (`<duneos/pm_ioctl.h>`: `PM_LOCK_ACQUIRE`, `PM_LOCK_RELEASE`, `PM_GET_STATUS`, `PM_SUSPEND`) behind a **new permission bit, `POWER` (bit 15, value 32768)**. A lock (`PM_LOCK_DISPLAY` holds the screen on, `PM_LOCK_CPU` refuses a sleep that is not forced) belongs to the file descriptor and goes with it. `power sleep [-f] [-t seconds]`, `power status` and `power hold cpu|display` are new commands, and Settings gains a Sleep panel. A board declares its wake button in `board.yaml` `power.wake_pin` (G0 on the CardPuter, the side key on the T-Embed); waking is a reboot that skips the recovery-pin check. No export is added; the new bit is **ABI 17**, additive (an app that declares v16 or lower still loads) ([ADR 067](docs/adr/067-wake-locks-and-deep-sleep.md)).
+- NET-CORE-02a: one lwIP start for every link and the network layer on any link. `netdev_stack_start()` is safe against concurrent callers and `hal_lwip_start()` no longer starts a second TCP/IP thread when one runs, so the WiFi and the Ethernet drivers can start the stack in either order; `drv_eth.c` starts it before the HAL. A new Kconfig symbol, `CONFIG_DUNEOS_NET` (WiFi or Ethernet), now builds the interface registry, the socket layer and the socket exports (`bind` to `inet_pton`, `duneos_netif_wait_ip`, the real `getifaddrs` family), so an Ethernet-only board has sockets (**ABI 17**, additive: an app that declares v16 or lower still loads). `SIOCETHTOOL` with `ETHTOOL_GLINK` (`<linux/ethtool.h>`) reads the carrier of any interface, `struct ifreq` gains `ifr_data`, and `ifconfig` lists a registered `eth0` from `getifaddrs` and `SIOCGIFHWADDR` instead of opening `/dev/eth0`. The `eth0` link driver unit (non-transient, DHCP and metric 100 by default, keeps its stanza across any number of replugs) is built and tested on the host; NET-CORE-02b moves the Ethernet HAL onto it. An administrator gateway on a non-transient DHCP interface is kept as a pending route while the address is gone, so one `dhcp` + `gateway` stanza holds across a replug.
+
+### Deprecated
+
+- `/dev/eth0`, `ETH_GET_MAC`, `ETH_GET_LINK_STATUS` (`<duneos/eth_ioctl.h>`) and the `duneos_eth_get_info` export have no Linux equivalent. They keep working, for apps built against that header and for boards whose `eth0` is not in the interface registry yet, and are removed, with an ABI bump, in the first release after the wired link is on the registry. Use `SIOCGIFHWADDR`, `IFF_RUNNING` or `SIOCETHTOOL`/`ETHTOOL_GLINK`.
 
 ## [0.16.0]
 

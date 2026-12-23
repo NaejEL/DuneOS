@@ -1,0 +1,65 @@
+# RAM-04 AC1 (before) and AC11 (after), headless, one serial session per board:
+#   python3 tools/dbt.py shell script tests/board/ram04_baseline.yaml --usb 3-2 --log ram04-cardputer.log   # CardPuter
+#   python3 tools/dbt.py shell script tests/board/ram04_baseline.yaml --usb 3-4 --log ram04-tembed.log      # T-Embed
+#   python3 tools/dbt.py shell script tests/board/ram04_baseline.yaml --port /dev/ttyUSB0 --log ram04-m5.log # M5Stack Core
+# Three boots: the one after the port open (or the flash) and two `reboot`s. On each, at idle:
+# `free` (INTERNAL free and largest, the exec pool line), `ps`, and this boot's klog, which carries
+# the loader's `exec pool:` line (on the M5 Core `exec pool: iram-only <N> B`) and no alert.
+description: Three boots, each with free, ps and this boot's klog exec pool line, for the RAM-04 before/after figures.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 10
+  - kind: run
+    command: free
+    status: 0
+    expect:
+      - 'exec pool'
+  - kind: run
+    command: ps
+    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
+    expect:
+      - 'exec pool'
+    save: ram04-baseline-klog-1.txt
+
+  - kind: reboot
+    timeout: 120
+  - kind: sleep
+    seconds: 10
+  - kind: run
+    command: free
+    status: 0
+    expect:
+      - 'exec pool'
+  - kind: run
+    command: ps
+    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
+    expect:
+      - 'exec pool'
+    save: ram04-baseline-klog-2.txt
+
+  - kind: reboot
+    timeout: 120
+  - kind: sleep
+    seconds: 10
+  - kind: run
+    command: free
+    status: 0
+    expect:
+      - 'exec pool'
+  - kind: run
+    command: ps
+    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
+    expect:
+      - 'exec pool'
+    save: ram04-baseline-klog-3.txt

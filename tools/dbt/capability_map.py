@@ -47,7 +47,7 @@ PERM_TO_CONFIG = {
     1 << 1:  ["CONFIG_DUNEOS_DRV_UART"],
     1 << 2:  ["CONFIG_DUNEOS_DRV_SPI"],
     1 << 3:  ["CONFIG_DUNEOS_DRV_I2C"],
-    1 << 4:  ["CONFIG_DUNEOS_DRV_WIFI"],
+    1 << 4:  ["CONFIG_DUNEOS_NET"],
     1 << 5:  [],   # FS_READ — VFS core, always available
     1 << 6:  [],   # FS_WRITE — same
     1 << 7:  [],   # BATTERY — either kernel ADC driver OR userspace daemon writes /tmp/battery
@@ -58,7 +58,7 @@ PERM_TO_CONFIG = {
     1 << 11: ["CONFIG_DUNEOS_DRV_I2S"],
     1 << 12: [],   # TIME — settimeofday, kernel core
     1 << 13: ["CONFIG_DUNEOS_DRV_COMPANION"],
-    1 << 14: ["CONFIG_DUNEOS_DRV_WIFI"],
+    1 << 14: ["CONFIG_DUNEOS_NET"],
     1 << 15: [],   # POWER — /dev/power, kernel core
 }
 
@@ -86,6 +86,9 @@ def check_app(app_name: str, mask: int, sdkconfig_lines: list[str]) -> list[str]
     enabled = {ln.split("=", 1)[0]
                for ln in sdkconfig_lines
                if "=y" in ln and not ln.lstrip().startswith("#")}
+    # Kconfig derives DUNEOS_NET from the link drivers; bspgen's fragment names only the drivers.
+    if enabled & {"CONFIG_DUNEOS_DRV_WIFI", "CONFIG_DUNEOS_DRV_ETH"}:
+        enabled.add("CONFIG_DUNEOS_NET")
     missing = required_configs(mask) - enabled
     if not missing:
         return []

@@ -81,10 +81,14 @@ endif()
 # OSAL-04: the portable WiFi driver reaches IDF's lwIP start and the raw 802.11
 # transmit (with the blob-internal frame-check override that -zmuldefs allows)
 # only through these two files.
-if(CONFIG_DUNEOS_DRV_WIFI)
+# NET-CORE-02a: netdev.c and netdev_ioctl.c build under CONFIG_DUNEOS_NET and call these, so an
+# Ethernet-only image needs them too.
+if(CONFIG_DUNEOS_NET)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/lwip_start_idf.c"
                                    "${CMAKE_CURRENT_LIST_DIR}/hal/hal_lwip_dhcps.c")  # WIFI-AP-01: ESP-IDF's dhcpserver behind hal_lwip.h
+endif()
 
+if(CONFIG_DUNEOS_DRV_WIFI)
     # Tracing build, no shipped profile: DUNEOS_WIFI_BLOB_TRACE=1 in the environment of the
     # configure logs every NVS call and esp_event_post the WiFi stack makes (wifi_blob_trace.c).
     # The environment is re-read on every configure and recorded in the cache, so a

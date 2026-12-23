@@ -21,6 +21,11 @@ try:
 except ImportError:
     sys.exit("ERROR: PyYAML required for dbt.ci_matrix. `pip install pyyaml`.")
 
+try:
+    from .profile_groups import expanded_names
+except ImportError:
+    from profile_groups import expanded_names
+
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
@@ -107,7 +112,8 @@ def _profiles(root: Path) -> dict[str, dict]:
         profile = _load(path)
         # list() on a bare string yields its characters, so `apps_flash: abc`
         # would score 3 and could win the build_profiles election.
-        apps = _app_list(profile.get("apps_flash")) + _app_list(profile.get("apps_sd"))
+        apps = (expanded_names(_app_list(profile.get("apps_flash")), root)
+                + expanded_names(_app_list(profile.get("apps_sd")), root))
         out[path.parent.name] = {
             "board": profile.get("board"),
             "n_apps": len(set(apps)),

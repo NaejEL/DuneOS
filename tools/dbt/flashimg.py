@@ -32,7 +32,7 @@ from .manifest import (PLACE_SYSBIN, DataError, data_placement, find_apps, resol
 from .toolchain import get_board_plugin
 from .builder import build_single
 from .deploy import deploy_single
-from . import board_record, firmware, requires
+from . import board_record, firmware, profile_groups, requires
 
 _LFS_BLOCK_SIZE = 4096
 _LFS_READ_SIZE  = 256
@@ -164,8 +164,27 @@ def _get_board_name() -> str | None:
     return None
 
 
+def group_fit_hint(profile: dict, staging_dir: Path) -> str:
+    """One line per group the profile's apps_flash names: how many members were
+    staged and what they weigh. The image is refused whole, never trimmed."""
+    ex = profile_groups.expand_profile(profile)
+    by_group: dict[str, list[str]] = {}
+    for member, group in ex.flash.origin.items():
+        by_group.setdefault(group, []).append(member)
+    lines = []
+    for group, members in sorted(by_group.items()):
+        sizes = [f.stat().st_size for m in members
+                 if (f := staging_dir / "bin" / f"{m}.dap").is_file()]
+        blocks = sum(-(-s // _LFS_BLOCK_SIZE) for s in sizes)
+        lines.append(f"  group:     '{group}' — {len(sizes)} of {len(members)} member(s) "
+                     f"staged from apps_flash, {sum(sizes)} bytes, {blocks} block(s); "
+                     f"members are never dropped: add `exclude:` to the reference, "
+                     f"move the group to apps_sd, or grow the sysbin")
+    return "\n".join(lines)
+
+
 def _no_fit_message(board_name: str, profile_name: str, staged: int,
-                    capacity: int, metadata: bool = False) -> str:
+                    capacity: int, metadata: bool = False, groups: str = "") -> str:
     why = ("the raw bytes fit but the filesystem metadata did not"
            if metadata else "the staged bytes exceed the partition")
     return (
@@ -174,6 +193,7 @@ def _no_fit_message(board_name: str, profile_name: str, staged: int,
         f"  staged:    {staged} bytes ({staged / 1024:.1f} KiB)\n"
         f"  profile:   {profile_name}\n"
         f"  board:     {board_name}\n"
+        + (groups + "\n" if groups else "") +
         f"  Drop apps from profiles/{profile_name}/profile.yaml — "
         f"`dbt system size --profile {profile_name}` lists the biggest — or "
         f"grow _SYSBIN_SIZE in tools/duneos-bspgen.py and re-run "
@@ -516,7 +536,7 @@ def _stage(staging_dir: Path, board_name: str, profile: dict,
     manifests = _manifests_by_name()
     staged: list[str] = []
 
-    flash_set = set(profile.get("apps_flash", []))
+    flash_set = set(profile_groups.apps_flash(profile))
     board_cfg = requires.load_board_cfg(board_name, DUNEOS_ROOT) if board_name else {}
     found = board_record.mismatches(
         [(n, manifests[n][0]) for n in sorted(flash_set) if n in manifests],
@@ -626,7 +646,7 @@ def stage_sd_assets(sd_root: Path, board_name: str, profile: dict) -> int:
     assets/wallpapers/*.png to <sd>/share/wallpapers/ (_stage_wallpapers).
     Returns the number of files written."""
     written = 0
-    in_profile = set(profile.get("apps_flash", [])) | set(profile.get("apps_sd", []))
+    in_profile = set(profile_groups.apps_flash(profile)) | set(profile_groups.apps_sd(profile))
     # A release ships the whole catalogue on the SD with apps_sd empty: the apps
     # already staged under <sd>/apps are on the card, so they get their icons too.
     apps_dir = sd_root / "apps"
@@ -843,11 +863,18 @@ def cmd_flashimg(args) -> None:
 
     staged = _staged_bytes(staging_dir)
     if staged > capacity:
-        sys.exit(_no_fit_message(board_name, profile["name"], staged, capacity))
+        sys.exit(_no_fit_message(board_name, profile["name"], staged, capacity,
+                                 groups=group_fit_hint(profile, staging_dir)))
 
     out_path = out_dir / "sysbin.bin"
     print(f"Creating LittleFS image → {out_path}")
-    _create_image(staging_dir, out_path, capacity, board_name, profile["name"])
+    try:
+        _create_image(staging_dir, out_path, capacity, board_name, profile["name"])
+    except SystemExit as exc:
+        hint = group_fit_hint(profile, staging_dir)
+        if hint and isinstance(exc.code, str) and "does not fit" in exc.code:
+            raise SystemExit(exc.code + "\n" + hint) from None
+        raise
     size_kb = out_path.stat().st_size // 1024
     print(f"  {size_kb} KB  ({capacity // 1024} KB partition)\n")
 

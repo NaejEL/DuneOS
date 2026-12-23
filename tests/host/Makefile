@@ -28,7 +28,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_settime test_sntp test_backlight_level test_backlight_pref test_backlight_dsi_order \
            test_board_info test_input_prefs test_shell_bg test_shell_bg_sh test_shellpipe test_kill_cli test_idle_cli test_exec_pool test_exec_pool_single test_exec_write \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
-           test_shell_exec_args test_shell_complete test_shell_complete_sh test_shell_script test_shell_script_full test_shell_handoff test_shell_handoff_full test_shell_jobs test_tmpfs_control test_bin_noargs \
+           test_shell_exec_args test_shell_complete test_shell_complete_sh test_shell_script test_shell_script_full test_shell_handoff test_shell_handoff_full test_shell_jobs test_tmpfs_control test_bin_noargs test_bin_close\
            test_twdt_report test_gfx_band test_klog_ring \
            test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_netdev test_netdev_layout test_lwip_dhcps test_netdev_ifconfig test_drv_wifi test_drv_wifi_board test_wifi_ap test_httpd test_psk_file test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_boot_core_hold_low test_ip5306 test_btn_gpio_pullup test_btn_gpio_nopullup test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash posix_suite/test_psx_harness
 
@@ -523,6 +523,32 @@ test_netdev: test_netdev.c $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c $(OS
 	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -DNETDEV_CALL_TIMEOUT_MS=150 -DNETDEV_SLOT_WAIT_MS=40 \
 	    -DNETDEV_FRAME_DRAIN_MS=500 test_netdev.c $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c $(LWIP_SIM) $(OSAL_SRC) -o $@
 
+# NET-CORE-02a: the one lwIP start, from the WiFi and the Ethernet path, in either order and at once.
+TESTS += test_netdev_stack_start
+test_netdev_stack_start: test_netdev_stack_start.c $(NETDEV_SRC) $(OSAL_SRC) $(OSAL_HDR) \
+                         $(NETDEV_DEPS) tassert.h
+	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) test_netdev_stack_start.c $(NETDEV_SRC) $(LWIP_SIM) \
+	    $(OSAL_SRC) -o $@
+
+# NET-CORE-02a: the Ethernet driver from the shipped source over a fake HAL (stubs/hal_eth_fake.c).
+HAL_ETH_FAKE := stubs/hal_eth_fake.c stubs/hal_eth_fake.h $(KINC)/duneos/hal_eth.h
+TESTS += test_drv_eth
+test_drv_eth: test_drv_eth.c $(KSRC)/drivers/net/drv_eth.c $(HAL_ETH_FAKE) \
+              $(KINC)/duneos/eth_ioctl.h $(KINC)/duneos/netdev.h tassert.h
+	$(CC) $(CFLAGS) -Istubs -I$(KINC) -I$(KSRC)/drivers/net test_drv_eth.c stubs/hal_eth_fake.c -o $@
+
+# NET-CORE-02a: eth0 on the registry: eth_netif.c, netdev.c and netdev_ioctl.c as shipped, the simulated
+# lwIP and a fake Ethernet HAL.
+ETH_NETIF_SRC := $(KSRC)/drivers/net/eth_netif.c
+TESTS += test_eth_netif
+test_eth_netif: test_eth_netif.c $(ETH_NETIF_SRC) $(KSRC)/drivers/net/eth_netif.h $(NETDEV_SRC) \
+                $(KSRC)/drivers/net/netdev_ioctl.c $(OSAL_SRC) $(OSAL_HDR) $(HAL_ETH_FAKE) $(NETDEV_DEPS) \
+                $(KINC)/duneos/supervisor.h tassert.h
+	$(CC) $(CFLAGS) -pthread -Wl,--wrap=netdev_register -Istubs -I$(KINC) -I$(KSRC)/drivers/net test_eth_netif.c $(ETH_NETIF_SRC) \
+	    $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c stubs/hal_eth_fake.c $(LWIP_SIM) $(OSAL_SRC) -o $@
+# Listed after `all:`, whose prerequisites were expanded when it was read: name them again.
+all: test_netdev_stack_start test_drv_eth test_eth_netif
+
 # NET-CORE-01: the app headers' struct ifreq, ifaddrs and rtentry against the kernel's, size and offset
 # by size and offset. The POSIX headers come first on the include path: <net/if.h> is the app's.
 test_netdev_layout: test_netdev_layout.c $(ROOT)/sdk/net/include/posix/net/if.h \
@@ -712,18 +738,18 @@ test_shell_complete_sh: test_shell_complete.c \
 SHELL_STUB_SRC := shell_stubs.c shell_stubs.h
 SHELL_INCS := -I$(ROOT)/apps/system/shell_core -I$(ROOT)/sdk/re/include -I$(ROOT)/kernel/duneos_kernel/include
 
-test_shell_script: test_shell_script.c $(SHELL_STUB_SRC) \
+test_shell_script: test_shell_script.c $(SHELL_STUB_SRC) stubs/close_eio.c \
                    $(wildcard $(ROOT)/apps/system/shell_core/*.[ch]) \
                    $(wildcard $(ROOT)/apps/system/bin/sh/*.[ch]) \
                    $(ROOT)/sdk/re/glob.c tassert.h
-	$(CC) $(CFLAGS) -Wno-error=format-truncation $(SHELL_INCS) \
-	    test_shell_script.c shell_stubs.c $(ROOT)/sdk/re/glob.c -o $@
+	$(CC) $(CFLAGS) -Wno-error=format-truncation $(SHELL_INCS) -Wl,--wrap=close \
+	    test_shell_script.c shell_stubs.c stubs/close_eio.c $(ROOT)/sdk/re/glob.c -o $@
 
 # SCRIPT-04: the SCRIPT-01 interpreter a resident shell keeps on a board without PSRAM.
-test_shell_script_full: test_shell_script.c $(SHELL_STUB_SRC) \
+test_shell_script_full: test_shell_script.c $(SHELL_STUB_SRC) stubs/close_eio.c \
                         $(wildcard $(ROOT)/apps/system/shell_core/*.[ch]) $(ROOT)/sdk/re/glob.c tassert.h
-	$(CC) $(CFLAGS) -Wno-error=format-truncation -DFULL_RUNNER $(SHELL_INCS) \
-	    test_shell_script.c shell_stubs.c $(ROOT)/sdk/re/glob.c -o $@
+	$(CC) $(CFLAGS) -Wno-error=format-truncation -DFULL_RUNNER $(SHELL_INCS) -Wl,--wrap=close \
+	    test_shell_script.c shell_stubs.c stubs/close_eio.c $(ROOT)/sdk/re/glob.c -o $@
 
 test_shell_handoff_full: test_shell_handoff_full.c shell_config_sh.c \
                          $(ROOT)/apps/system/shell_core/shell_config.h tassert.h
@@ -1238,10 +1264,12 @@ test_drv_wifi: test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c \
                $(KSRC)/drivers/net/wifi_netif.c $(KSRC)/drivers/net/wifi_netif.h \
                $(KSRC)/drivers/net/wifi_ap_netif.c $(KSRC)/drivers/net/wifi_ap_netif.h \
                $(OSAL_NOMEM_OBJ) $(KINC)/duneos/hal_wifi.h $(KINC)/duneos/hal_lwip.h \
-               $(KINC)/duneos/wifi.h $(NETDEV_DEPS) tassert.h
+               $(KINC)/duneos/wifi.h $(NETDEV_DEPS) tassert.h \
+               $(ETH_NETIF_SRC) $(HAL_ETH_FAKE)
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -Istubs -I$(KINC) -I$(KSRC)/drivers/net \
 	    test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
-	    $(KSRC)/drivers/net/wifi_ap_netif.c $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) -o $@
+	    $(KSRC)/drivers/net/wifi_ap_netif.c $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) \
+	    $(ETH_NETIF_SRC) stubs/hal_eth_fake.c -o $@
 
 # The same suite with the board figure board.yaml's `wifi_min_free_internal` gives the pre-flight
 # (the CardPuter's 44144 B), so both sides of each threshold run.
@@ -1253,7 +1281,8 @@ test_drv_wifi_board: test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c \
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -DDUNEOS_WIFI_MIN_FREE_INTERNAL=44144 -DDUNEOS_WIFI_MIN_LARGEST_BLOCK=12288 -Istubs -I$(KINC) \
 	    -I$(KSRC)/drivers/net \
 	    test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
-	    $(KSRC)/drivers/net/wifi_ap_netif.c $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) -o $@
+	    $(KSRC)/drivers/net/wifi_ap_netif.c $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) \
+	    $(ETH_NETIF_SRC) stubs/hal_eth_fake.c -o $@
 
 # WIFI-AP-01: the soft-AP state machine and its lwIP interface, from the shipped sources, against
 # a fake lwIP, a fake hal_wifi, a fake DHCP seam and a fake pid.
@@ -1470,6 +1499,14 @@ bin_restart: bin_host_main.c $(BINSRC)/restart/restart.c stubs/supervisor_stub.c
 test_bin_noargs: test_bin_noargs.c bin_stop bin_start bin_restart tassert.h
 	$(CC) $(CFLAGS) test_bin_noargs.c -o $@
 
+# SD-ESP32-01: cp and touch with a close() that fails with EIO (--wrap=close).
+bin_cp_eio: bin_host_main.c $(BINSRC)/cp/cp.c stubs/close_eio.c $(KINC)/duneos/bin_args.h
+	$(CC) $(CFLAGS) $(BINFLAGS) -Wl,--wrap=close bin_host_main.c $(BINSRC)/cp/cp.c stubs/close_eio.c -o $@
+bin_touch_eio: bin_host_main.c $(BINSRC)/touch/touch.c stubs/close_eio.c $(KINC)/duneos/bin_args.h
+	$(CC) $(CFLAGS) $(BINFLAGS) -Wl,--wrap=close bin_host_main.c $(BINSRC)/touch/touch.c stubs/close_eio.c -o $@
+test_bin_close: test_bin_close.c bin_cp_eio bin_touch_eio tassert.h
+	$(CC) $(CFLAGS) test_bin_close.c -o $@
+
 # GFX-AUTO-01: the shipped gfx.c is #included by the test, with its kernel-facing
 # calls and libdisp replaced by recording stubs.
 test_gfx_band: test_gfx_band.c $(ROOT)/sdk/display/gfx.c \
@@ -1617,6 +1654,20 @@ test_vfs_dispatch: test_vfs_dispatch.c $(VFS_DIR)/vfs_dispatch.c $(VFS_DIR)/vfs_
 NETDEV_SOCK_OBJ := netdev_for_socket.o
 $(NETDEV_SOCK_OBJ): $(NETDEV_DEPS)
 	$(CC) $(CFLAGS) -Istubs -I$(KINC) -Dduneos_net_stack_up=netdev_registry_stack_up -c $(NETDEV_SRC) -o $@
+
+# NET-CORE-02a: the network layer, eth_netif.c and drv_eth.c with CONFIG_DUNEOS_DRV_ETH and without
+# CONFIG_DUNEOS_DRV_WIFI: no WiFi source is linked, so a reference to one is an undefined symbol.
+NET_ONLY_SRC := $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c $(KSRC)/drivers/net/netdev_perm.c \
+                $(KSRC)/fs_perm.c $(VFS_DIR)/vfs_socket.c $(VFS_DIR)/vfs_dispatch.c $(VFS_DIR)/vfs_mount.c \
+                $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c $(ETH_NETIF_SRC) $(KSRC)/drivers/net/drv_eth.c
+TESTS += test_net_ethonly
+test_net_ethonly: test_net_ethonly.c $(NET_ONLY_SRC) $(KSRC)/drivers/net/eth_netif.h $(HAL_ETH_FAKE) \
+                  $(NETDEV_DEPS) $(OSAL_SRC) $(OSAL_HDR) $(VFS_HDR) $(KINC)/duneos/vfs_socket.h \
+                  stubs/lwip/sockets.h stubs/lwip/api.h tassert.h
+	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -I$(KSRC)/drivers/net -DCONFIG_DUNEOS_DRV_ETH=1 \
+	    -DCONFIG_DUNEOS_DRV_COMPANION=1 test_net_ethonly.c $(NET_ONLY_SRC) stubs/hal_eth_fake.c \
+	    $(LWIP_SIM) $(OSAL_SRC) $(NETMEM_OBJ) -o $@
+all: test_net_ethonly
 
 # VFS-NATIVE-01 S3: the SHIPPED vfs_socket.c on the real dispatch, tables and wait
 # queues, over a fake lwIP (stubs/lwip); the allocator is counted through --wrap.

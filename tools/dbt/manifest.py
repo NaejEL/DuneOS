@@ -5,6 +5,7 @@ import shutil
 import sys
 from pathlib import Path
 
+from . import profile_groups
 from .constants import DUNEOS_ROOT, MANIFEST_YAML_FILE, MANIFEST_JSON_FILE
 from .requires import validate_requires
 
@@ -351,9 +352,9 @@ def data_bytes(app_dir: Path, manifest: dict) -> int:
 
 def data_placement(profile: dict, app: str) -> str | None:
     """Where the profile puts an app's data: the sysbin, the SD, or nowhere."""
-    if app in profile.get("apps_flash", []):
+    if app in profile_groups.apps_flash(profile):
         return PLACE_SD if app in profile.get("data_on_sd", []) else PLACE_SYSBIN
-    if app in profile.get("apps_sd", []):
+    if app in profile_groups.apps_sd(profile):
         return PLACE_SD
     return None
 

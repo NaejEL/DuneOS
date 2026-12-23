@@ -101,6 +101,7 @@ nav:
       - The ABI: dev/abi.md
       - Network interfaces: dev/networking.md
       - Network memory: dev/network-memory.md
+      - Internal RAM on the ESP32-S3: dev/internal-ram.md
       - POSIX conformance: dev/posix-conformance.md
       - App manifest & capabilities: dev/sdk/app-manifest.md
       - Graphics & display: dev/sdk/graphics.md

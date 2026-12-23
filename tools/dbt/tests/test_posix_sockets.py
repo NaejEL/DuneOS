@@ -94,19 +94,19 @@ def test_the_new_socket_rows_are_net_exports_of_the_bridge(name):
     assert rows(blob(SYMBOLS_C)).get(name) == NEW_ROWS[name]
 
 
-def test_the_socket_rows_stay_behind_the_wifi_guard():
+def test_the_socket_rows_stay_behind_the_network_guard():
     text = blob(SYMBOLS_C)
-    block = re.search(r"#ifdef CONFIG_DUNEOS_DRV_WIFI\n\s*/\*[-\s]*\*/\n\s*/\* WiFi STA"
-                      r".*?#endif /\* CONFIG_DUNEOS_DRV_WIFI \*/", text, re.S)
-    assert block, "the WiFi export block moved"
+    block = re.search(r"#ifdef CONFIG_DUNEOS_NET\n\s*SYM_P\(\"duneos_netif_wait_ip\""
+                      r".*?#endif /\* CONFIG_DUNEOS_NET \*/", text, re.S)
+    assert block, "the network export block moved"
     for name in list(NEW_ROWS) + ["recv"]:
         assert f'SYM_P("{name}"' in block.group(0)
 
 
 def test_socket_is_exported_on_every_build():
     text = blob(SYMBOLS_C)
-    block = re.search(r"#ifdef CONFIG_DUNEOS_DRV_WIFI\n\s*/\*[-\s]*\*/\n\s*/\* WiFi STA"
-                      r".*?#endif /\* CONFIG_DUNEOS_DRV_WIFI \*/", text, re.S)
+    block = re.search(r"#ifdef CONFIG_DUNEOS_NET\n\s*SYM_P\(\"duneos_netif_wait_ip\""
+                      r".*?#endif /\* CONFIG_DUNEOS_NET \*/", text, re.S)
     assert 'SYM_P("socket"' not in block.group(0)
     assert rows(text).get("socket") == ("duneos_socket", "DUNEOS_PERM_NET")
     assert "duneos_socket_absent(domain, type, protocol)" in text
@@ -174,7 +174,7 @@ def test_every_socket_row_is_declared_by_a_standard_header():
         assert "duneos/socket.h" not in cells[8], cells[0]
         assert cells[4] in ("provided", "partial"), cells[0]
         if cells[4] == "partial":
-            assert cells[8] == "only on a board with CONFIG_DUNEOS_DRV_WIFI", cells[0]
+            assert cells[8] == "only on a board with CONFIG_DUNEOS_NET", cells[0]
 
 
 def test_the_socket_summary_has_no_absent_row():
