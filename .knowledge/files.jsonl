@@ -1481,7 +1481,7 @@
 {"lang": "yaml", "lines": 70, "path": "tests/board/posix-05-06.yaml", "sha256": "23aa6772b85ca948272c42a6b849267d09280747b5782cf34cd302ff30515eda", "size": 1964}
 {"lang": "yaml", "lines": 189, "path": "tests/board/posix-rerun.yaml", "sha256": "d814db29d0befa1ad828d6e9b49f21175209019754eeb21c51152de7d036573b", "size": 4771}
 {"lang": "yaml", "lines": 398, "path": "tests/board/posix-suite.yaml", "sha256": "66f4c4992f818cf15d7c8661be72dee5cbeacdcf221ffb976396786e205d979d", "size": 10211}
-{"lang": "yaml", "lines": 45, "path": "tests/board/profile-groups-m5.yaml", "sha256": "98f506aee88aff2b956a692eca0ca4b62505d8aa9f6f71e012a71ec668d03d5a", "size": 1645}
+{"lang": "yaml", "lines": 44, "path": "tests/board/profile-groups-m5.yaml", "sha256": "ac58d42b4acea4eaace27c04b9dec331608e87bd8bffa1b2290bc11cfff94b62", "size": 1626}
 {"lang": "yaml", "lines": 65, "path": "tests/board/ram04_baseline.yaml", "sha256": "c965df4ee369f566ff4a57786f68b0a6f79df4a042ecbe3ccfe018430db5e495", "size": 1786}
 {"lang": "shell", "lines": 84, "path": "tests/board/script04.sh", "sha256": "95870ebc701b869f72afa49d45f6c157e13ba4c037fdc752a1b999e789de39de", "size": 1691}
 {"lang": "yaml", "lines": 102, "path": "tests/board/sd-write-01.yaml", "sha256": "a62cdbe1c40d3733551d856adb3fd2e740bed76ff57e64a222de16cf148401f1", "size": 2997}
