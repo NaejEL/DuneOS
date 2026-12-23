@@ -247,3 +247,22 @@ Tree 0dd7d825 (origin/main 4545f527 merged). Boots are `reboot`s on the CardPute
 - `linux-04-devices.yaml` expects `ttyGS0`, which exists only where the console is a USB CDC gadget. `linux-04-devices-noacm.yaml` is the same script without that line, for the M5Stack Core and the Guition. `m5core-01.yaml` also passes 21/21.
 - The six host suites a clean checkout skipped are now built (6234bbbe).
 - Open: the Guition (`-noacm` script and three boots); the human session (keyboard, display, backlight on each board); the launcher + iconcache stage on the CardPuter, where `dbt system size` reports the exec pool short.
+
+## Board runs round 2 (orchestrator, 2026-12-23)
+Tree 98517de0: factory/linux-01 b9a1423b (origin/main 67b6ca3b) and factory/tembed-sysbin 54ced008 merged, ABI 19. Boots are `reboot`s; opening the port also resets the M5. No `previous reset:`, canary, watchpoint or watchdog record on any board.
+| Check | Guition | T-Embed | CardPuter | M5Stack Core |
+| --- | --- | --- | --- | --- |
+| Profile | guition-jc4880p443c-default | t-embed-default | cardputer-default | m5stack-core-default |
+| smoke ×3 | 8/8 each | 8/8 each | 8/8 each | **7/8**, 8/8, 8/8; six more, 8/8 each |
+| Devices script | `-nobattery` 14/14 (`-noacm` 12/14) | 14/14 | 14/14 | `-noacm` 14/14 |
+| `linux-01-shell` | 11/11 | 11/11, `-sh` 5/5 | 11/11, `-resident` 4/4 | 11/11, `-resident` 4/4, `-grep` 3/3 |
+| `wdt-ls-01` | not run | 5/5 | 5/5 (`-cardputer`) | not run |
+| `free-output` | 2/2 | 2/2 | 2/2, `-arena` 2/2 | not run |
+| `m5core-01` | — | — | — | 21/21 |
+| Boot-stack margin, lowest | 1848 B | 1096 B | 1016 B | 1260 B |
+| Internal free at smoke 3 (LINUX-01 alone) | 448451 (447487) | 262831 (261951) | 124572 (123596) | 144892 (147436) |
+- **Defect, open: the first command after a boot can be refused.** M5 Core, smoke 1, 12.5 s after boot, while the launcher was starting: `ps: cannot start (Not supported)`, status 126, and `stdout: expected fd 1, got 12` in the log. Once in the board's boots of this round; the next command worked. From the code, `stdout_bind()` (`kernel/duneos_loader/src/captured_stdout.c`) closes fd 1 and then opens `/dev/shellpipe`, expecting the lowest free fd; the table is shared by every task, so another task's `open()` in between takes fd 1. Were that fd a long-lived one, the following commands would be refused with `fd 1 is held by another task` until it is closed. The file is the same on LINUX-01 and no earlier log of the bench has the message, but this change makes the race more likely where it adds opens (the battery is three attribute files instead of one, a GPIO line request is an fd). Not reproduced on purpose, not fixed here.
+- The two `-noacm` failures on the Guition were the script's: the board declares no battery, so `/sys/class/power_supply` is empty, as on Linux. `linux-04-devices-nobattery.yaml` expects that.
+- M5 Core, 2544 B less internal heap than LINUX-01 alone: the services hold 244 B more of the arena, whose largest block (5120 B) no longer takes the 5552 B stack of `free`, so that stack is in the internal heap while `free` runs. The arena has 5080 B more free at that moment.
+- Displays, headless only: `gfx_demo` starts, runs and stops on the Guition and the M5 Core, the launcher runs on the M5 Core, `splash` exits 0 on the CardPuter. The launcher exits with code 11 on the Guition, which has no input device. No screenshot was taken: `shot` writes to `/sd/shots`, outside the only SD directory these runs may write.
+- Open: the human session (keyboard, display, backlight on each board), and the refused first command.
