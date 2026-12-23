@@ -3,7 +3,7 @@
 #   python3 tools/dbt.py shell script tests/board/net_svc_ac32_tembed.yaml --usb 3-4 --log net_svc_ac32_tembed.log
 # The CardPuter joins duneos-ap-test with net_svc_ac32_peer.yaml during the three web_hello phases.
 # Start order: this script first; the orchestrator starts the peer script once this one has run its
-# first `run -b web_hello` (phase 1 begins there, peer time 0). The peer's wait_prompt and `iw join`
+# first `run -b web_hello` (phase 1 begins there, peer time 0). The peer's wait_prompt and `iw dev wlan0 connect`
 # can each take up to 60 s, so its fetches drift by up to about 190 s: phases 1 and 2 last at least
 # 180 s and 240 s, phase 3 at least 280 s, so every worst-case fetch of the peer lands in its phase.
 # The shell refuses a second background instance of one name, so each phase stops the previous web_hello.
@@ -117,7 +117,7 @@ steps:
   - kind: sleep
     seconds: 170
   - kind: run
-    command: kill web_hello
+    command: killall web_hello
   - kind: sleep
     seconds: 2
   - kind: run
@@ -125,7 +125,7 @@ steps:
   - kind: sleep
     seconds: 240
   - kind: run
-    command: kill web_hello
+    command: killall web_hello
   - kind: sleep
     seconds: 2
   - kind: run
@@ -141,7 +141,7 @@ steps:
     command: ifup wlan0
     status: 0
   - kind: run
-    command: iw reconnect
+    command: wpa_cli reconnect
     status: 0
   - kind: sleep
     seconds: 20

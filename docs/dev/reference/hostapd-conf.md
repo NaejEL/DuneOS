@@ -37,7 +37,7 @@ rsn_pairwise=CCMP
 wpa_passphrase=choose-a-long-one
 ```
 
-Write it on the device with `edit /data/hostapd/hostapd.conf`, or with `mkdir` and
+Write it on the device with `nano /data/hostapd/hostapd.conf`, or with `mkdir` and
 `echo ... >` / `echo ... >>`. Lines are `key=value`; `#` starts a comment; blank lines and a
 trailing CR are skipped. When a key appears twice the last one wins.
 
@@ -119,7 +119,7 @@ configuration error wait for `enable` or `reload`.
 ## Who can read the passphrase
 
 `/data/hostapd/hostapd.conf` is readable by every app whose manifest has the filesystem
-read permission (for example `cat`, `grep`, `edit`, the shells, Settings and hostapd), and
+read permission (for example `cat`, `grep`, `nano`, the shells, Settings and hostapd), and
 writable by every app with the write permission. It is not readable from a PC over MTP, and it
 never goes on the SD card. This is the same exposure as `/data/wifi/known.yaml`. hostapd
 itself never writes the passphrase to its state file, its log, stdout or stderr, and wipes

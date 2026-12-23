@@ -1,7 +1,7 @@
-# NET-SVC-01 AC34, the CardPuter (3-2): twenty start/kill cycles of hostapd on an open network, then one
+# NET-SVC-01 AC34, the CardPuter (3-2): twenty start/killall cycles of hostapd on an open network, then one
 # more start and `hostapd_cli status`. The first and last `free` must agree within 1 KiB (compare by eye).
 #   python3 tools/dbt.py shell script tests/board/net_svc_ac34_killloop.yaml --usb 3-2 --log net_svc_ac34_killloop.log
-description: Twenty start/kill cycles of hostapd, then ENABLED and a clean klog.
+description: Twenty start/killall cycles of hostapd, then ENABLED and a clean klog.
 steps:
   - kind: wait_prompt
     timeout: 60
@@ -30,7 +30,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: kill hostapd
+    command: killall hostapd
   - kind: sleep
     seconds: 2
   - kind: run
@@ -38,7 +38,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: kill hostapd
+    command: killall hostapd
   - kind: sleep
     seconds: 2
   - kind: run
@@ -46,7 +46,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: kill hostapd
+    command: killall hostapd
   - kind: sleep
     seconds: 2
   - kind: run
@@ -54,7 +54,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: kill hostapd
+    command: killall hostapd
   - kind: sleep
     seconds: 2
   - kind: run
@@ -62,7 +62,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: kill hostapd
+    command: killall hostapd
   - kind: sleep
     seconds: 2
   - kind: run
@@ -70,7 +70,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: kill hostapd
+    command: killall hostapd
   - kind: sleep
     seconds: 2
   - kind: run
@@ -78,7 +78,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: kill hostapd
+    command: killall hostapd
   - kind: sleep
     seconds: 2
   - kind: run
@@ -86,7 +86,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: kill hostapd
+    command: killall hostapd
   - kind: sleep
     seconds: 2
   - kind: run
@@ -94,7 +94,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: kill hostapd
+    command: killall hostapd
   - kind: sleep
     seconds: 2
   - kind: run
@@ -102,7 +102,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: kill hostapd
+    command: killall hostapd
   - kind: sleep
     seconds: 2
   - kind: run
@@ -110,7 +110,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: kill hostapd
+    command: killall hostapd
   - kind: sleep
     seconds: 2
   - kind: run
@@ -118,7 +118,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: kill hostapd
+    command: killall hostapd
   - kind: sleep
     seconds: 2
   - kind: run
@@ -126,7 +126,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: kill hostapd
+    command: killall hostapd
   - kind: sleep
     seconds: 2
   - kind: run
@@ -134,7 +134,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: kill hostapd
+    command: killall hostapd
   - kind: sleep
     seconds: 2
   - kind: run
@@ -142,7 +142,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: kill hostapd
+    command: killall hostapd
   - kind: sleep
     seconds: 2
   - kind: run
@@ -150,7 +150,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: kill hostapd
+    command: killall hostapd
   - kind: sleep
     seconds: 2
   - kind: run
@@ -158,7 +158,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: kill hostapd
+    command: killall hostapd
   - kind: sleep
     seconds: 2
   - kind: run
@@ -166,7 +166,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: kill hostapd
+    command: killall hostapd
   - kind: sleep
     seconds: 2
   - kind: run
@@ -174,7 +174,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: kill hostapd
+    command: killall hostapd
   - kind: sleep
     seconds: 2
   - kind: run
@@ -182,7 +182,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: kill hostapd
+    command: killall hostapd
   - kind: sleep
     seconds: 2
   - kind: run

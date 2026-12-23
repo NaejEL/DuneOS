@@ -124,7 +124,7 @@ static void test_the_status_reports_the_request(void)
 
 static void test_abi_and_layout(void)
 {
-    CHECK_INT(DUNEOS_ABI_VERSION, 19);
+    CHECK_INT(DUNEOS_ABI_VERSION, 21);
     CHECK_INT(sizeof(duneos_wifi_ap_status_t), 76);
     CHECK_INT(offsetof(duneos_wifi_ap_status_t, key_mgmt), 73);
     CHECK_INT(offsetof(duneos_wifi_ap_status_t, cipher), 74);

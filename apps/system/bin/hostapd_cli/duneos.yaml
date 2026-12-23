@@ -1,6 +1,6 @@
 name: hostapd_cli
 version: "0.1.0"
-required_abi_version: 19
+required_abi_version: 21
 # NET (16) + FS_READ (32): the station list, the state file and the exec args.
 permissions: 48
 requires:

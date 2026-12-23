@@ -67,7 +67,7 @@ refuses a key outside it by name instead of ignoring it.
 A file in `/data/<name>/` replaces the one in `/etc` as a whole (`/data/network/interfaces`,
 `/data/hostapd/hostapd.conf`, `/data/dnsmasq/dnsmasq.conf`). `/data` is the board's
 internal flash, not the SD card, and is not visible over MTP. Write the files on the device
-with `edit` or `echo ... >`. See the references: [interfaces](reference/interfaces.md),
+with `nano` or `echo ... >`. See the references: [interfaces](reference/interfaces.md),
 [hostapd.conf](reference/hostapd-conf.md), [dnsmasq.conf](reference/dnsmasq-conf.md),
 [hostapd_cli](reference/hostapd-cli.md) and [wget](reference/wget.md).
 
@@ -145,12 +145,12 @@ iface eth0 inet static
 ### `ifdown wlan0`
 
 `ifdown wlan0` clears `IFF_UP`: `wifi_daemon` publishes the link down and stops reconnecting.
-`ifup wlan0` sets it up again; reconnecting is `iw reconnect`.
+`ifup wlan0` sets it up again; reconnecting is `wpa_cli reconnect`.
 
 ### Who can read the passphrase
 
 `/data/hostapd/hostapd.conf` holds the passphrase in clear text. It is readable by every app
-whose manifest declares `FS_READ` (`cat`, `grep`, `edit`, the shells, Settings, hostapd) and
+whose manifest declares `FS_READ` (`cat`, `grep`, `nano`, the shells, Settings, hostapd) and
 writable by every app with `FS_WRITE`. It is not served over MTP and is never on the SD card.
 `/data/wifi/known.yaml` has the same exposure. A per-path permission for `/data` secrets is
 not there yet.

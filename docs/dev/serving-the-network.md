@@ -62,7 +62,7 @@ Declare `NET` and `requires: {wifi: true}`, include `<duneos/wifi.h>`, and use f
 ### Security request
 
 The three security fields sit in `flags`, next to `DUNEOS_WIFI_AP_OPEN` and
-`DUNEOS_WIFI_AP_LINK_ONLY` (kernel ABI 19). Flags of 0 behave as they always did: WPA2-PSK
+`DUNEOS_WIFI_AP_LINK_ONLY` (kernel ABI 21). Flags of 0 behave as they always did: WPA2-PSK
 with the radio's default ciphers.
 
 | Field | Values |

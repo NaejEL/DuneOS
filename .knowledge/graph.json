@@ -30417,7 +30417,7 @@
   },
   {
    "count": 1,
-   "dst": "test_abi_is_19_with_an_additive_comment",
+   "dst": "test_abi_is_21_with_an_additive_comment",
    "src": "tools/dbt/tests/test_net_svc_structure.py"
   },
   {
@@ -41942,7 +41942,7 @@
    "test_abi_defines_perm_audio_without_an_abi_bump",
    "test_abi_defines_the_time_bit_and_the_v6_history",
    "test_abi_h_yields_a_non_empty_permission_set",
-   "test_abi_is_19_with_an_additive_comment",
+   "test_abi_is_21_with_an_additive_comment",
    "test_abort_after_a_partial_write",
    "test_aborted_upload_leaves_no_file",
    "test_above_reserve_is_unchanged",

@@ -1,6 +1,6 @@
 name: settings
 version: "0.6.0"
-required_abi_version: 19
+required_abi_version: 21
 icon: settings
 permissions: 869          # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB
 # heap_size keeps the app in spawned mode: its own task, and BSS inside its own

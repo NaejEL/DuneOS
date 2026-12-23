@@ -17,7 +17,7 @@ Messages go to stderr, as on Linux. Any other flag is refused with exit status 1
 
 `/data/dnsmasq/dnsmasq.conf` if it exists, else `/etc/dnsmasq.conf`. The whole file wins: the two are never merged. A `-C` argument wins over both.
 
-`/etc/dnsmasq.conf` is Linux's path, so it breaks the `/etc/<name>/` layout other DuneOS configuration uses; the `/data/dnsmasq/` override is the one you write on the device. Write it with `edit` or `echo >` and `echo >>`:
+`/etc/dnsmasq.conf` is Linux's path, so it breaks the `/etc/<name>/` layout other DuneOS configuration uses; the `/data/dnsmasq/` override is the one you write on the device. Write it with `nano` or `echo >` and `echo >>`:
 
 ```text
 mkdir /data/dnsmasq

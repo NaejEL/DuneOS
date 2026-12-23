@@ -26,7 +26,7 @@ echo iface ap0 inet static >> /data/network/interfaces
 echo address 192.168.5.1/24 >> /data/network/interfaces
 ```
 
-or use `edit /data/network/interfaces`.
+or use `nano /data/network/interfaces`.
 
 ## Accepted stanzas and options
 
@@ -116,7 +116,7 @@ or the command line is wrong. Messages go to stderr; the `-n` and `-v` action li
 The `wifi_daemon` keeps the association; `inet dhcp` is the kernel's DHCP client running
 on the carrier the daemon brings, and `inet static` gives a static address on that carrier.
 `ifdown wlan0` clears `IFF_UP`, so the daemon publishes the link down and stops
-reconnecting. `ifup wlan0` sets it up again; reconnecting is `iw reconnect`.
+reconnecting. `ifup wlan0` sets it up again; reconnecting is `wpa_cli reconnect`.
 
 ### ap0
 
@@ -155,5 +155,5 @@ It is not started by default. An image that wants it lists it in `init.yaml`:
 | `/data/network/interfaces` | none | `/data` is the writable internal storage and overrides `/etc`. |
 | `networking` service | `networking.service` and udev | One service does both, see above. |
 | `/tmp/state/ifstate` | `/run/network/ifstate` | Same line format. DuneOS has no `/run`. |
-| `ifup wlan0` does not associate | `wpa-conf` in the stanza | `wpa-*` is refused; reconnecting is `iw reconnect`. |
+| `ifup wlan0` does not associate | `wpa-conf` in the stanza | `wpa-*` is refused; reconnecting is `wpa_cli reconnect`. |
 | `lo` stanza is a no-op | `lo` is created by ifup | `lo` belongs to the network stack. |

@@ -1,4 +1,4 @@
-# NET-SVC-01 AC31, the station side, on the T-Embed (3-4): scan, join the open test AP with --temp
+# NET-SVC-01 AC31, the station side, on the T-Embed (3-4): scan, join the open test AP with `iw dev wlan0 connect`
 # (not saved), ping, wget.
 #   python3 tools/dbt.py shell script tests/board/net_svc_ac31_peer.yaml --usb 3-4 --log net_svc_ac31_peer.log
 description: Scan for duneos-ap-test, join it, ping 192.168.4.1 and fetch the page.
@@ -10,23 +10,23 @@ steps:
   - kind: sleep
     seconds: 8
   - kind: run
-    command: iw scan
+    command: iw dev wlan0 scan
     status: 0
     timeout: 40
     expect:
       - 'duneos-ap-test'
   - kind: run
-    command: iw join --temp duneos-ap-test
+    command: iw dev wlan0 connect duneos-ap-test
     status: 0
     timeout: 60
   - kind: sleep
     seconds: 10
   - kind: run
-    command: ping 192.168.4.1 3
+    command: ping -c 3 192.168.4.1
     status: 0
     timeout: 30
     expect:
-      - '3 packets transmitted, 3 received'
+      - '3 packets transmitted, 3 packets received'
   - kind: run
     command: wget -q -O - http://192.168.4.1/
     status: 0

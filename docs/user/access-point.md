@@ -33,7 +33,7 @@ run -b hostapd
 hostapd_cli status
 ```
 
-For anything more, `edit /data/hostapd/hostapd.conf` opens it in the [editor](editing-text.md).
+For anything more, `nano /data/hostapd/hostapd.conf` opens it in the [editor](editing-text.md).
 `hostapd_cli reload` applies a change, and a file with a mistake is refused by name while the
 running network stays up. The accepted lines, WPA2, WPA3 and the other modes are listed in the
 [hostapd.conf reference](../dev/reference/hostapd-conf.md). To give the network its own address
@@ -46,7 +46,7 @@ line and reload.
 ## Who can read the passphrase
 
 The passphrase is stored in clear text in `/data/hostapd/hostapd.conf`, on the board's own
-flash. Any app that is allowed to read files can read it, including `cat` and `edit`, and so
+flash. Any app that is allowed to read files can read it, including `cat` and `nano`, and so
 can anyone with a shell on the board. It is not visible over USB file transfer and is never
 copied to the SD card. Do not reuse a passphrase you care about, and use a different one for
 each board.
