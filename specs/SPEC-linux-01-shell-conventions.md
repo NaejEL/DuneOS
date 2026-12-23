@@ -240,3 +240,17 @@ Do:
 5. `duneos_bin_args` cuts a `<` path longer than 255 characters without a word (`bin_args.h:141`). Refuse it instead: this spec's own no-silent-truncation rule.
 The test glue the merge needed is already in (`test_free_output`: a `duneos_exit` stub and the format flag).
 Board runs are the orchestrator's: the two scripts that lost a message, on the CardPuter and the T-Embed, and the racing script.
+
+## Board runs round 3 (orchestrator, 2026-12-23), tree 2316ebc9 (MAIN-FIX-02 and origin/main 7cdc9082 merged)
+Boots are `reboot`s on the T-Embed and the CardPuter. No canary, watchpoint or task-watchdog record.
+| Check | T-Embed | CardPuter | M5Stack Core |
+| --- | --- | --- | --- |
+| smoke ×3 | 8/8 each | 8/8 each | 8/8 each |
+| `linux-01-shell` | 11/11 | 11/11 | 11/11 |
+| per-board scripts | `-sh` 5/5 | `-resident` 4/4 | `-resident` 4/4, `-grep` 3/3, `m5core-01` 21/21 |
+| refusal text after 50, 113 and 195 typed characters, ×5 each | 15/15 | 15/15 | not run |
+| 1260 `echo` lines against a background logger | 0 lost, 0 cut (918 records) | 0 lost, 0 cut (1136 records) | not run |
+| shell stack, peak / reserved | 4640 / 6656 B | 5680 / 11264 B | not read |
+- **The two failures of round 2 are gone.** With MAIN-FIX-02 alone the T-Embed cut 5 of 1260 lines from their newline; now none.
+- The T-Embed and the CardPuter ran `t-embed-default` and `cardputer-default` plus `test_netmem` and `ap_smoke` in flash. No SD card was written.
+- Open: the Guition (`linux-01-shell` and three boots).
