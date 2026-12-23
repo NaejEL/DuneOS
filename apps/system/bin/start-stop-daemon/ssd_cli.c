@@ -55,5 +55,5 @@ void ssd_name(const char *exec, char *out, size_t n)
 
 void ssd_running_msg(const char *exec, int pid, char *out, size_t n)
 {
-    snprintf(out, n, "%s is already running\n%d", exec, pid);
+    snprintf(out, n, "%s is already running\r\n%d", exec, pid);
 }

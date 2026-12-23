@@ -91,7 +91,7 @@ static void test_running(void)
     char out[96];
 
     ssd_running_msg("/bin/dnsmasq", 7, out, sizeof out);
-    CHECK_STR(out, "/bin/dnsmasq is already running\n7");
+    CHECK_STR(out, "/bin/dnsmasq is already running\r\n7");
 
     ssd_name("/bin/dnsmasq", out, sizeof out);
     CHECK_STR(out, "dnsmasq");

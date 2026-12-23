@@ -144,7 +144,7 @@
 {"lang": "cpp", "lines": 47, "path": "apps/system/bin/sleep/sleep_cli.c", "sha256": "53b21b7003aa90da7b9396f0bcd768d3c04850c6da8b3035fc7c886e455bdc14", "size": 1184}
 {"lang": "cpp", "lines": 15, "path": "apps/system/bin/sleep/sleep_cli.h", "sha256": "dfbf74ce9a41f53876eff4ce9482034dc58811af463e90e20ec3d6b997690ea6", "size": 503}
 {"lang": "yaml", "lines": 7, "path": "apps/system/bin/start-stop-daemon/duneos.yaml", "sha256": "165102b8d7cfac9afbda911480a2e41fe1ef956ec7305df4e45c9b2b97e1ffe4", "size": 316}
-{"lang": "cpp", "lines": 59, "path": "apps/system/bin/start-stop-daemon/ssd_cli.c", "sha256": "d36349349efe2558ead3930fd692dd19bdf5fe74cf6bfd57f59f69e99c382c1c", "size": 1746}
+{"lang": "cpp", "lines": 59, "path": "apps/system/bin/start-stop-daemon/ssd_cli.c", "sha256": "a213d660d39da8156f66ab142c9e35cce67d197c9d670edf4689ac752ab08b80", "size": 1748}
 {"lang": "cpp", "lines": 30, "path": "apps/system/bin/start-stop-daemon/ssd_cli.h", "sha256": "d2fcaa7f92908dff2681c23e574bb147e063fab5a77cb8d5f601031528fd982e", "size": 1157}
 {"lang": "cpp", "lines": 149, "path": "apps/system/bin/start-stop-daemon/start-stop-daemon.c", "sha256": "4d3619576ea13aa15dfe3ece88db0fdfa27765dff7fdd2e6af699df4596159ba", "size": 4326}
 {"lang": "yaml", "lines": 4, "path": "apps/system/bin/start/duneos.yaml", "sha256": "349f2f15774ccd498f621e0125ceeed45765e54f56aab39615f2a9c517445f0b", "size": 89}
@@ -1892,7 +1892,7 @@
 {"lang": "cpp", "lines": 136, "path": "tests/host/test_st7701_init.c", "sha256": "fe08404d5f3246cb114b4130569d88400545aa789ab535b295c33d1c561c06ae", "size": 4379}
 {"lang": "cpp", "lines": 238, "path": "tests/host/test_st7789_seq.c", "sha256": "cf1b9d5d90fcab7d3753b1baf58bbe10b355c18841ab0a64b25b80fa7171f005", "size": 6926}
 {"lang": "cpp", "lines": 162, "path": "tests/host/test_stack_stash.c", "sha256": "9d674b8b0e08a8c0989dd8b88c47372d07b4d47edb034c198a6bd451f438a3a8", "size": 5040}
-{"lang": "cpp", "lines": 111, "path": "tests/host/test_start_stop_daemon.c", "sha256": "94e531273707c9f96ea7fd4fd9a5f8353a3028cc4967779b1329cf99a26d37a9", "size": 3504}
+{"lang": "cpp", "lines": 111, "path": "tests/host/test_start_stop_daemon.c", "sha256": "09c2a5dd43f63c490a2b9a60da0998078dc6c4b0b59b47d187231c08eb1e03e3", "size": 3506}
 {"lang": "cpp", "lines": 228, "path": "tests/host/test_stdout_relay.c", "sha256": "98b2b47eeb3e410a27f55e3429b096c8367e8aaddd721fc97ecb7a3278dac27d", "size": 8046}
 {"lang": "cpp", "lines": 365, "path": "tests/host/test_sub_capture.c", "sha256": "b550cba35f9b9a7c53584513cebab13c20793c38f6d5176147fb9be9b24b4304", "size": 11780}
 {"lang": "cpp", "lines": 213, "path": "tests/host/test_sub_decode.c", "sha256": "56e67a1355ddaead5acbac67fd1cf7925697294c656ecb5946563633fa4d09d2", "size": 6110}
