@@ -138,3 +138,14 @@ The loader scan is not part of a normal boot: it runs only when `/init.yaml` is 
 - AC9 is met: a `/data` file written by the parent is read by the new kernel, both files are read by the parent flashed back, no format line in `klog`.
 - `flash-lookup-01` 13/13, `m5core-01` 21/21, smoke 8/8 ×3.
 - Open: the CardPuter and the T-Embed.
+
+## Board runs round 2 (orchestrator, 2026-12-23), CardPuter, `cardputer-default`
+| | Parent e1c8afcf | This branch f226f9c9 |
+| --- | --- | --- |
+| `ls /bin > /dev/null`, median over three boots, host-side per command | 674 ms (spread 0 %) | **122 ms** (spread 0 %; a bin that does nothing: 47 ms) |
+| `ls -l /bin > /dev/null` | 702 ms | 452 ms |
+| Boot stack peak, of 5632 B | 4472 B | 4504 B (margin 1128 B) |
+- AC8 is met on this board for the listing. The reboot-to-prompt time was not measured: opening the port does not reset a TinyUSB board.
+- AC10 is met on this board: margin 1128 B, 32 B below the parent, no stack, watchpoint or watchdog line over the reboots.
+- `flash-lookup-01` 13/13 twice, smoke 8/8 ×3, three reboots.
+- Open: the T-Embed.
