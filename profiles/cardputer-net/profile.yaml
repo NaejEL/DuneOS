@@ -15,6 +15,7 @@ description: "Headless/network — USB-CDC console + telnet shell + coreutils, n
 
 apps_flash:
 - wpa_supplicant
+- wpa_migrate
 - ntpd
 - networking
 - usb_shell
@@ -64,8 +65,11 @@ apps_flash:
 init_flash:
 - path: /bin/usb_shell.dap
   restart: always
+- path: /bin/wpa_migrate.dap
+  restart: no
 - path: /bin/wpa_supplicant.dap
   restart: always
+  after: wpa_migrate
 - path: /bin/networking.dap
   restart: no
 - path: /bin/syslogd.dap

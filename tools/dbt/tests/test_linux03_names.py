@@ -26,8 +26,8 @@ OLD_NAME_ALLOWED = {
     "kernel/duneos_kernel/include/duneos/init.h",
     "tools/dbt/system.py",
     "apps/system/wpa_supplicant/wpa_supplicant.c",
-    "apps/system/wpa_supplicant/wpa_migrate.h",
-    "apps/system/wpa_supplicant/wpa_migrate.c",
+    "apps/system/wpa_migrate/wpa_migrate.h",
+    "apps/system/wpa_migrate/wpa_migrate_main.c",
     # the app list of a boot measured on the board names what ran then: not relabelled
     "boards/m5stack-cardputer/ram_budget.yaml",
     "boards/m5stack-core/ram_budget.yaml",

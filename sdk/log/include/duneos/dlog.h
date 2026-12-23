@@ -12,16 +12,15 @@
  * warnings and errors go to the kernel ring (read them with `klog` or `logread`) and the
  * rest is dropped. dlog picks the backend at dlog_open(). A line is the BSD syslog one,
  * "Mmm dd hh:mm:ss <host> <app>[<pid>]: <msg>" (<duneos/logfmt.h>); the host is the
- * first line of /etc/hostname. `syslogd` enforces per-file rotation and a size quota out
- * of band, so apps never block on housekeeping. `logread` reads these files.
+ * first line of /etc/hostname. The file does not depend on `syslogd`: dlog rotates it
+ * itself to <app>.log.0 at 64 KiB. `logread` reads these files.
  *
  * Pull into an app with, in duneos.yaml:
  *     sources:
  *       - $SDK/log/dlog.c
  *     permissions: 96      # FS_READ (32) | FS_WRITE (64)
  *
- * Each dlog() call open-append-closes the file, so it is safe even while syslogd
- * rotates the log underneath it. Not async-signal-safe; call from normal code.
+ * Each dlog() call open-append-closes the file. Not async-signal-safe; call from normal code.
  */
 
 typedef enum {

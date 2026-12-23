@@ -15,6 +15,7 @@ description: "Guition JC4880P443C — jtag_shell on the USB-Serial/JTAG port, th
 apps_flash:
   - jtag_shell
   - wpa_supplicant
+  - wpa_migrate
   - ntpd
   - networking
   - hello_world

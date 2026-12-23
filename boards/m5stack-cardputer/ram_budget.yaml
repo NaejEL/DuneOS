@@ -30,7 +30,7 @@ margins:
   arena: 8192
   exec: 4096
 # A boot measured on the board, the anchor of the WiFi-floor check (duneos_wifi_init() refuses
-# below `wifi_min_free_internal` (44144 B here) free / 16 KiB largest). Taken BEFORE the WiFi stack starts (wifi_daemon, now wpa_supplicant, idle: the figures below were measured with the old daemon,
+# below `wifi_min_free_internal` (44144 B here) free / 16 KiB largest). Taken BEFORE the WiFi stack starts (wifi_daemon idle,
 # radio not initialised), with `apps` resident: duneos_wifi_init() checks free memory before it
 # builds the stack, so the floor is compared to this, never to the memory left after WiFi.
 # An app of a profile that is not in `apps` is charged against it; one in `apps` and absent earns no credit.

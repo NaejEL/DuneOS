@@ -40,7 +40,7 @@ static void test_a_port_out_of_range_is_refused(void)
     CHECK_INT(run(3, word, &a), -EINVAL);
     char *none[] = { "telnetd", "-p" };
     CHECK_INT(run(2, none, &a), -EINVAL);
-    CHECK_INT(a.bad, '-');
+    CHECK_INT(a.bad, 'p');
     char *top[] = { "telnetd", "-p", "65535" };
     CHECK_INT(run(3, top, &a), 0);
     CHECK_INT(a.port, 65535);
@@ -69,6 +69,16 @@ static void test_dash_f_is_accepted_and_other_flags_are_not(void)
     CHECK_INT(run(2, op, &a), -EINVAL);
 }
 
+static void test_a_bare_dash_is_refused_without_reading_past_it(void)
+{
+    telnetd_args_t a;
+    char *dash[] = { "telnetd", "-" };
+    CHECK_INT(run(2, dash, &a), -EINVAL);
+    CHECK_INT(a.bad, '-');
+    char *tail[] = { "telnetd", "-p", "2323", "-" };
+    CHECK_INT(run(4, tail, &a), -EINVAL);
+}
+
 int main(void)
 {
     test_no_flags_is_port_23();
@@ -76,5 +86,6 @@ int main(void)
     test_a_port_out_of_range_is_refused();
     test_dash_l_takes_only_the_builtin_shell();
     test_dash_f_is_accepted_and_other_flags_are_not();
+    test_a_bare_dash_is_refused_without_reading_past_it();
     return t_report("test_telnetd_args");
 }

@@ -2,8 +2,8 @@
 
 /*
  * The syslog line and the log root, written once for the two writers (dlog and syslogd)
- * and for the reader (logread). Pure: no I/O, no clock, so the host suite runs the shipped
- * code (tests/host/test_dlog_format.c).
+ * and for the reader (logread). The line formatter is pure (no I/O, no clock), so the host
+ * suite runs the shipped code (tests/host/test_dlog_format.c).
  *
  * A line is the BSD syslog one:  "Mmm dd hh:mm:ss <host> <tag>[<pid>]: <msg>", the day
  * space-padded, the time UTC (DuneOS keeps no time zone). Before the clock is set the time
@@ -19,19 +19,24 @@
 
 #define LOG_ROOT_SD  "/sd/var/log"
 #define LOG_NAME_MAX 32
+#define LOG_PATH_MAX 80   /* the longest path log_rotate() takes, with its ".N" */
 
-/* The directory every log writer uses: LOG_ROOT_SD with a card, NULL without one. */
-const char *log_root(int sd_mounted);
+/* Formats one record into out (no trailing newline). who is "<tag>[<pid>]" or a bare tag
+ * (log_who()); host is the first line of /etc/hostname (log_read_host()). Returns the
+ * length, truncated to cap - 1 bytes. */
+int log_format_line(char *out, size_t cap, uint32_t unix_sec, const char *host,
+                    const char *who, const char *msg);
 
-/* Formats one record into out (no trailing newline). Returns its length, truncated to
- * cap - 1 bytes. host and tag fall back to "duneos" and "-" when empty; a negative pid
- * leaves "[<pid>]" out, as a kernel line has none. */
-int log_format_line(char *out, size_t cap, int64_t unix_sec, const char *host,
-                    const char *tag, int pid, const char *msg);
+/* "<tag>[<pid>]", or the bare tag for a negative pid (a kernel line has none). */
+void log_who(char *out, size_t cap, const char *tag, int pid);
 
-/* The kernel-ring priority prefix ("<3>" error, "<4>" warning) of a dlog level: 0 for an
- * error, 1 for a warning; NULL for a level that is not worth a ring record. */
-const char *log_ring_prefix(int level);
+/* The first word of /etc/hostname into host, "duneos" when there is none. */
+void log_read_host(char *host, size_t cap);
+
+/* Rotation: path becomes path.0, path.0 path.1 ... path.(keep-1), and the oldest is removed.
+ * keep is 0 to 9; 0 removes the file. path is shorter than LOG_PATH_MAX - 2. 0 on success,
+ * else -1. */
+int log_rotate(const char *path, int keep);
 
 /*
  * A fault that repeats (a connect that keeps failing, a scan, a clock sync) is logged a

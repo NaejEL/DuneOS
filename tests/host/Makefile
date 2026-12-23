@@ -2065,8 +2065,10 @@ test_dlog_format: test_dlog_format.c $(ROOT)/sdk/log/logfmt.c $(ROOT)/sdk/log/in
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/log/include test_dlog_format.c $(ROOT)/sdk/log/logfmt.c -o $@
 
 SYSLOGD_SRC := $(ROOT)/apps/system/syslogd
-test_syslogd_conf: test_syslogd_conf.c $(SYSLOGD_SRC)/syslogd_cli.c $(SYSLOGD_SRC)/syslogd_cli.h tassert.h
-	$(CC) $(CFLAGS) -I$(SYSLOGD_SRC) test_syslogd_conf.c $(SYSLOGD_SRC)/syslogd_cli.c -o $@
+test_syslogd_conf: test_syslogd_conf.c $(SYSLOGD_SRC)/syslogd_cli.c $(SYSLOGD_SRC)/syslogd_cli.h \
+                   $(ROOT)/sdk/log/logfmt.c $(ROOT)/sdk/log/include/duneos/logfmt.h tassert.h
+	$(CC) $(CFLAGS) -I$(SYSLOGD_SRC) -I$(ROOT)/sdk/log/include test_syslogd_conf.c \
+	    $(SYSLOGD_SRC)/syslogd_cli.c $(ROOT)/sdk/log/logfmt.c -o $@
 
 TELNETD_SRC := $(ROOT)/apps/system/telnetd
 test_telnetd_args: test_telnetd_args.c $(TELNETD_SRC)/telnetd_args.c $(TELNETD_SRC)/telnetd_args.h tassert.h
@@ -2086,10 +2088,11 @@ test_wpa_ctrl: test_wpa_ctrl.c $(WPA_SRC)/wpa_ctrl.c $(WPA_SRC)/wpa_ctrl.h $(ROO
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include -I$(WPA_SRC) -I$(KINC) test_wpa_ctrl.c \
 	    $(WPA_SRC)/wpa_ctrl.c $(ROOT)/sdk/net/wpa_conf.c $(ROOT)/sdk/net/wpa_scan.c -o $@
 
-test_wpa_migrate: test_wpa_migrate.c $(WPA_SRC)/wpa_migrate.c $(WPA_SRC)/wpa_migrate.h \
+MIGRATE_SRC := $(ROOT)/apps/system/wpa_migrate
+test_wpa_migrate: test_wpa_migrate.c $(MIGRATE_SRC)/wpa_migrate.c $(MIGRATE_SRC)/wpa_migrate.h \
                   $(ROOT)/sdk/net/wpa_conf.c $(ROOT)/sdk/net/known_yaml.c tassert.h
-	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include -I$(WPA_SRC) -I$(KINC) test_wpa_migrate.c \
-	    $(WPA_SRC)/wpa_migrate.c $(ROOT)/sdk/net/wpa_conf.c $(ROOT)/sdk/net/known_yaml.c -o $@
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include -I$(MIGRATE_SRC) -I$(KINC) test_wpa_migrate.c \
+	    $(MIGRATE_SRC)/wpa_migrate.c $(ROOT)/sdk/net/wpa_conf.c $(ROOT)/sdk/net/known_yaml.c -o $@
 
 KB_SRC := $(ROOT)/apps/system/kb_iomatrix
 test_kb_config: test_kb_config.c $(KB_SRC)/kb_config.c $(KB_SRC)/kb_config.h tassert.h

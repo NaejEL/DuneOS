@@ -1,6 +1,6 @@
 /*
  * The one-time move off known.yaml into wpa_supplicant.conf, from the SHIPPED
- * apps/system/wpa_supplicant/wpa_migrate.c, over real files in a scratch directory.
+ * apps/system/wpa_migrate/wpa_migrate.c, over real files in a scratch directory.
  */
 
 #include <errno.h>
@@ -11,7 +11,6 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#include "duneos/known_yaml.h"
 #include "wpa_migrate.h"
 #include "tassert.h"
 
@@ -39,19 +38,19 @@ static void log_line(void *ctx, const char *line)
     strcat(s_log, "\n");
 }
 
-static void put(const char *name, const char *text)
-{
-    char path[128];
-    snprintf(path, sizeof path, "%s/%s", s_dir, name);
-    FILE *f = fopen(path, "w");
-    if (!f) return;
-    fputs(text, f);
-    fclose(f);
-}
-
 static void path_of(const char *name, char *out, size_t cap)
 {
     snprintf(out, cap, "%s/%s", s_dir, name);
+}
+
+static void put(const char *name, const char *text)
+{
+    char path[128];
+    path_of(name, path, sizeof path);
+    FILE *f = fopen(path, "wb");
+    if (!f) return;
+    fputs(text, f);
+    fclose(f);
 }
 
 static int exists(const char *name)
@@ -70,7 +69,7 @@ static void scratch(void)
 
 static void cleanup(void)
 {
-    const char *names[] = { "wpa.conf", "wpa.conf.tmp", "known.yaml", "seed.yaml", "legacy.yaml", "etc.conf" };
+    const char *names[] = { "wpa.conf", "wpa.conf.tmp", "known.yaml", "seed.yaml", "legacy.yaml", "seed.conf", "alt.conf" };
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) {
         char p[128];
         path_of(names[i], p, sizeof p);
@@ -88,9 +87,18 @@ static const char KNOWN3[] =
     "  - ssid: Cafe\n"
     "    psk: \n";
 
-/* wpa_boot_load with stdout and stderr captured: neither may carry a key. */
-static int load_quiet(const wpa_boot_paths_t *paths, wpa_conf_t *c, wpa_conf_err_t *err,
-                      wpa_src_t *src, int *written)
+static wpa_mig_paths_t paths(char *conf, char *known, char *seed, char *legacy)
+{
+    path_of("wpa.conf", conf, 128);
+    path_of("known.yaml", known, 128);
+    path_of("seed.yaml", seed, 128);
+    path_of("legacy.yaml", legacy, 128);
+    wpa_mig_paths_t p = { conf, known, seed, legacy, NULL, NULL };
+    return p;
+}
+
+/* wpa_migrate with stdout and stderr captured: neither may carry a key. */
+static int run_quiet(const wpa_mig_paths_t *p, wpa_save_fn save)
 {
     fflush(stdout);
     fflush(stderr);
@@ -100,7 +108,7 @@ static int load_quiet(const wpa_boot_paths_t *paths, wpa_conf_t *c, wpa_conf_err
     dup2(fileno(cap), 1);
     dup2(fileno(cap), 2);
 
-    int rc = wpa_boot_load(paths, c, err, src, written, log_line, NULL);
+    int rc = wpa_migrate(p, save, log_line, NULL);
 
     fflush(stdout);
     fflush(stderr);
@@ -114,6 +122,7 @@ static int load_quiet(const wpa_boot_paths_t *paths, wpa_conf_t *c, wpa_conf_err
     out[n] = '\0';
     fclose(cap);
     CHECK(strstr(out, SECRET) == NULL);
+    CHECK(strstr(s_log, SECRET) == NULL);
     return rc;
 }
 
@@ -122,120 +131,225 @@ static void test_three_known_plus_legacy_become_four_networks(void)
     scratch();
     put("known.yaml", KNOWN3);
     put("legacy.yaml", "ssid: Old\npassword: legacy-pass-1\n");
+    char c[128], k[128], s[128], l[128];
+    wpa_mig_paths_t p = paths(c, k, s, l);
 
-    char data[128], known[128], legacy[128];
-    path_of("wpa.conf", data, sizeof data);
-    path_of("known.yaml", known, sizeof known);
-    path_of("legacy.yaml", legacy, sizeof legacy);
-    wpa_boot_paths_t p = { data, NULL, known, NULL, legacy };
-    wpa_conf_t c;
-    wpa_conf_err_t err;
-    wpa_src_t src;
-    int written;
-
-    CHECK_INT(load_quiet(&p, &c, &err, &src, &written), 0);
-    CHECK_INT(src, WPA_SRC_MIGRATED);
-    CHECK_INT(written, 1);
-    CHECK_INT(wpa_conf_count(&c), 4);
+    CHECK_INT(run_quiet(&p, wpa_conf_save), 4);
     CHECK(strstr(s_log, "migrated 4 networks from known.yaml") != NULL);
-    CHECK(strstr(s_log, SECRET) == NULL);
     CHECK(exists("known.yaml"));
     CHECK(exists("legacy.yaml"));
 
-    wpa_conf_t again;
-    CHECK_INT(load_quiet(&p, &again, &err, &src, &written), 0);
-    CHECK_INT(src, WPA_SRC_CONF);
-    CHECK_INT(written, 0);
-    CHECK_INT(wpa_conf_count(&again), 4);
-    CHECK_STR(again.net[0].psk, SECRET);
-    cleanup();
-}
-
-static void test_a_write_failure_keeps_the_networks_in_memory(void)
-{
-    scratch();
-    put("known.yaml", KNOWN3);
-
-    char known[128];
-    path_of("known.yaml", known, sizeof known);
-    wpa_boot_paths_t p = { "/nonexistent-dir/wpa.conf", NULL, known, NULL, NULL };
-    wpa_conf_t c;
+    wpa_conf_t conf;
     wpa_conf_err_t err;
-    wpa_src_t src;
-    int written = 1;
+    CHECK_INT(wpa_conf_load(c, &conf, &err), 0);
+    CHECK_INT(wpa_conf_count(&conf), 4);
+    CHECK_STR(conf.net[0].psk, SECRET);
 
-    CHECK_INT(load_quiet(&p, &c, &err, &src, &written), 0);
-    CHECK_INT(src, WPA_SRC_MIGRATED);
-    CHECK_INT(written, 0);
-    CHECK_INT(wpa_conf_count(&c), 3);
-    CHECK(strstr(s_log, SECRET) == NULL);
-    CHECK(exists("known.yaml"));
-    cleanup();
-}
-
-static void test_the_etc_copy_is_read_when_there_is_nothing_to_migrate(void)
-{
-    scratch();
-    put("etc.conf", "network={\n\tssid=\"Board\"\n\tpsk=\"board-pass-1\"\n}\n");
-
-    char data[128], etc[128];
-    path_of("wpa.conf", data, sizeof data);
-    path_of("etc.conf", etc, sizeof etc);
-    wpa_boot_paths_t p = { data, etc, NULL, NULL, NULL };
-    wpa_conf_t c;
-    wpa_conf_err_t err;
-    wpa_src_t src;
-    int written;
-
-    CHECK_INT(load_quiet(&p, &c, &err, &src, &written), 0);
-    CHECK_INT(src, WPA_SRC_ETC);
-    CHECK_INT(wpa_conf_count(&c), 1);
+    s_log[0] = '\0';
+    CHECK_INT(run_quiet(&p, wpa_conf_save), 0);
     CHECK_STR(s_log, "");
     cleanup();
 }
 
-static void test_no_file_anywhere_is_an_empty_list(void)
+static void test_the_legacy_file_takes_its_keys_in_either_order(void)
 {
     scratch();
-    char data[128];
-    path_of("wpa.conf", data, sizeof data);
-    wpa_boot_paths_t p = { data, NULL, NULL, NULL, NULL };
-    wpa_conf_t c;
+    put("legacy.yaml", "password: " SECRET "\nssid: Old\n");
+    char c[128], k[128], s[128], l[128];
+    wpa_mig_paths_t p = paths(c, k, s, l);
+
+    CHECK_INT(run_quiet(&p, wpa_conf_save), 1);
+    CHECK(strstr(s_log, "from config.yaml") != NULL);
+    wpa_conf_t conf;
     wpa_conf_err_t err;
-    wpa_src_t src;
-    int written;
-    CHECK_INT(load_quiet(&p, &c, &err, &src, &written), 0);
-    CHECK_INT(src, WPA_SRC_NONE);
-    CHECK_INT(wpa_conf_count(&c), 0);
+    CHECK_INT(wpa_conf_load(c, &conf, &err), 0);
+    CHECK_STR(conf.net[0].ssid, "Old");
+    CHECK_STR(conf.net[0].psk, SECRET);
     cleanup();
 }
 
-static void test_a_bad_data_file_is_an_error_and_never_echoes_a_value(void)
+static void test_quotes_and_crlf_are_taken(void)
 {
     scratch();
-    put("wpa.conf", "network={\n\tssid=\"A\"\n\tpsk=\"" SECRET "\"\n\teap=PEAP\n}\n");
-    char data[128];
-    path_of("wpa.conf", data, sizeof data);
-    wpa_boot_paths_t p = { data, NULL, NULL, NULL, NULL };
-    wpa_conf_t c;
+    put("known.yaml",
+        "networks:\r\n"
+        "  - ssid: \"Home Net\"\r\n"
+        "    psk: \"" SECRET "\"\r\n"
+        "  - ssid: Office\r\n"
+        "    psk: office-pass-1\r\n");
+    char c[128], k[128], s[128], l[128];
+    wpa_mig_paths_t p = paths(c, k, s, l);
+
+    CHECK_INT(run_quiet(&p, wpa_conf_save), 2);
+    wpa_conf_t conf;
     wpa_conf_err_t err;
-    wpa_src_t src;
-    int written;
-    char msg[96];
-    CHECK_INT(load_quiet(&p, &c, &err, &src, &written), -EINVAL);
-    wpa_conf_errmsg(&err, msg, sizeof msg);
-    CHECK(strstr(msg, "eap") != NULL);
-    CHECK(strstr(msg, SECRET) == NULL);
-    CHECK(strstr(s_log, SECRET) == NULL);
+    CHECK_INT(wpa_conf_load(c, &conf, &err), 0);
+    CHECK_STR(conf.net[0].ssid, "Home Net");
+    CHECK_STR(conf.net[0].psk, SECRET);
+    CHECK_STR(conf.net[1].ssid, "Office");
+    CHECK_STR(conf.net[1].psk, "office-pass-1");
+    cleanup();
+}
+
+static void test_the_seed_is_read_when_there_is_no_data_copy(void)
+{
+    scratch();
+    put("seed.yaml", KNOWN3);
+    char c[128], k[128], s[128], l[128];
+    wpa_mig_paths_t p = paths(c, k, s, l);
+
+    CHECK_INT(run_quiet(&p, wpa_conf_save), 3);
+    cleanup();
+}
+
+static int full_flash(const char *path, const wpa_conf_t *conf)
+{
+    (void)conf;
+    FILE *f = fopen(path, "w");
+    if (f) {
+        fputs("network={\n\tssid=\"Ho", f);
+        fclose(f);
+    }
+    return -ENOSPC;
+}
+
+static void test_a_full_flash_leaves_the_old_files_and_no_new_one(void)
+{
+    scratch();
+    put("known.yaml", KNOWN3);
+    char c[128], k[128], s[128], l[128];
+    wpa_mig_paths_t p = paths(c, k, s, l);
+
+    CHECK_INT(run_quiet(&p, full_flash), -ENOSPC);
+    CHECK(!exists("wpa.conf"));
+    CHECK(exists("known.yaml"));
+    CHECK(strstr(s_log, "old files are untouched") != NULL);
+
+    s_log[0] = '\0';
+    CHECK_INT(run_quiet(&p, wpa_conf_save), 3);
+    cleanup();
+}
+
+static int truncating_save(const char *path, const wpa_conf_t *conf)
+{
+    (void)conf;
+    FILE *f = fopen(path, "w");
+    if (f) {
+        fputs("network={\n\tssid=\"Home\"\n\tkey_mgmt=NONE\n}\n", f);
+        fclose(f);
+    }
+    return 0;
+}
+
+static void test_a_short_write_is_caught_by_the_read_back(void)
+{
+    scratch();
+    put("known.yaml", KNOWN3);
+    char c[128], k[128], s[128], l[128];
+    wpa_mig_paths_t p = paths(c, k, s, l);
+
+    CHECK(run_quiet(&p, truncating_save) < 0);
+    CHECK(!exists("wpa.conf"));
+    CHECK(exists("known.yaml"));
+    cleanup();
+}
+
+static void test_an_existing_conf_is_never_touched(void)
+{
+    scratch();
+    put("known.yaml", KNOWN3);
+    put("wpa.conf", "network={\n\tssid=\"Board\"\n\tkey_mgmt=NONE\n}\n");
+    char c[128], k[128], s[128], l[128];
+    wpa_mig_paths_t p = paths(c, k, s, l);
+
+    CHECK_INT(run_quiet(&p, wpa_conf_save), 0);
+    wpa_conf_t conf;
+    wpa_conf_err_t err;
+    CHECK_INT(wpa_conf_load(c, &conf, &err), 0);
+    CHECK_INT(wpa_conf_count(&conf), 1);
+    cleanup();
+}
+
+static void test_no_old_file_is_nothing_to_do(void)
+{
+    scratch();
+    char c[128], k[128], s[128], l[128];
+    wpa_mig_paths_t p = paths(c, k, s, l);
+    CHECK_INT(run_quiet(&p, wpa_conf_save), 0);
+    CHECK(!exists("wpa.conf"));
+    cleanup();
+}
+
+static char s_refuse[128];
+
+static int refuse_one_path(const char *path, const wpa_conf_t *conf)
+{
+    if (strcmp(path, s_refuse) == 0) return -ENOSPC;
+    return wpa_conf_save(path, conf);
+}
+
+static void test_a_full_flash_keeps_the_networks_in_the_temporary_copy(void)
+{
+    scratch();
+    put("known.yaml", KNOWN3);
+    char c[128], k[128], s[128], l[128], a[128];
+    wpa_mig_paths_t p = paths(c, k, s, l);
+    path_of("alt.conf", a, sizeof a);
+    p.alt = a;
+    snprintf(s_refuse, sizeof s_refuse, "%s", c);
+
+    CHECK_INT(run_quiet(&p, refuse_one_path), 3);
+    CHECK(!exists("wpa.conf"));
+    CHECK(exists("known.yaml"));
+    CHECK(strstr(s_log, "temporary copy") != NULL);
+    wpa_conf_t conf;
+    wpa_conf_err_t err;
+    CHECK_INT(wpa_conf_load(a, &conf, &err), 0);
+    CHECK_INT(wpa_conf_count(&conf), 3);
+    CHECK_STR(conf.net[0].psk, SECRET);
+
+    CHECK(run_quiet(&p, full_flash) < 0);
+    CHECK(!exists("alt.conf"));
+    cleanup();
+}
+
+static void test_every_network_skipped_still_writes_a_conf_so_it_runs_once(void)
+{
+    scratch();
+    put("known.yaml", "networks:\n  - ssid: Home\n    psk: short\n");
+    put("seed.conf", "network={\n\tssid=\"Board\"\n\tkey_mgmt=NONE\n}\n");
+    char c[128], k[128], s[128], l[128], e[128];
+    wpa_mig_paths_t p = paths(c, k, s, l);
+    path_of("seed.conf", e, sizeof e);
+    p.seed_conf = e;
+
+    CHECK_INT(run_quiet(&p, wpa_conf_save), 1);
+    CHECK(strstr(s_log, "skipped 1 networks") != NULL);
+    CHECK(strstr(s_log, "migrated") == NULL);
+    CHECK(exists("wpa.conf"));
+    wpa_conf_t conf;
+    wpa_conf_err_t err;
+    CHECK_INT(wpa_conf_load(c, &conf, &err), 0);
+    CHECK_INT(wpa_conf_count(&conf), 1);
+    CHECK_STR(conf.net[0].ssid, "Board");
+
+    s_log[0] = '\0';
+    CHECK_INT(run_quiet(&p, wpa_conf_save), 0);
+    CHECK_STR(s_log, "");
     cleanup();
 }
 
 int main(void)
 {
     test_three_known_plus_legacy_become_four_networks();
-    test_a_write_failure_keeps_the_networks_in_memory();
-    test_the_etc_copy_is_read_when_there_is_nothing_to_migrate();
-    test_no_file_anywhere_is_an_empty_list();
-    test_a_bad_data_file_is_an_error_and_never_echoes_a_value();
+    test_the_legacy_file_takes_its_keys_in_either_order();
+    test_quotes_and_crlf_are_taken();
+    test_the_seed_is_read_when_there_is_no_data_copy();
+    test_a_full_flash_leaves_the_old_files_and_no_new_one();
+    test_a_short_write_is_caught_by_the_read_back();
+    test_an_existing_conf_is_never_touched();
+    test_no_old_file_is_nothing_to_do();
+    test_a_full_flash_keeps_the_networks_in_the_temporary_copy();
+    test_every_network_skipped_still_writes_a_conf_so_it_runs_once();
     return t_report("test_wpa_migrate");
 }

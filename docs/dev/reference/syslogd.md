@@ -13,7 +13,7 @@ syslogd [-n] [-O FILE] [-s SIZE] [-b N]
 | `-b N` | Keep N rotated files. Default 3, range 0 to 9. With 0 a full file is removed instead of renamed. |
 | `-n` | Accepted and ignored: DuneOS daemons always run in the foreground. |
 
-Any other flag, an operand that is not a flag, a flag without its value, or a value out of range is refused with the usage line `usage: syslogd [-n] [-O FILE] [-s SIZE] [-b N]` and exit status 1. A refused `syslog.conf` ends the daemon with exit status 2 after one error line in the kernel log.
+Any other flag, an operand that is not a flag, a flag without its value, or a value out of range is refused with the usage line `usage: syslogd [-n] [-O FILE] [-s SIZE] [-b N]` and exit status 1. A refused `syslog.conf` ends the daemon with exit status 2 after one error line on its standard error, naming the line number.
 
 ## Where the logs live
 
@@ -27,9 +27,11 @@ Logs live on the SD card or nowhere. A log line is never written to the internal
 
 Read the files with `logread` or `cat /sd/var/log/messages`. `logread` prints every log in the directory, rotated ones included.
 
-`wpa_supplicant`, `kb_iomatrix` and `iconcache` log to the kernel ring only (errors and warnings always, info lines only with a card mounted); `syslogd` collects those lines into `messages`, tagged with the app's name.
+The system daemons (`wpa_supplicant`, `ntpd`, `kb_iomatrix`, `iconcache`) log to the kernel ring only: errors and warnings, never an info line. `syslogd` collects those lines into `messages`, tagged with the app's name.
 
-An app that logs through `dlog` writes its own `/sd/var/log/<app>.log` in the same line format. `syslogd` rotates those files too, by the same `-s` and `-b`. When the directory exceeds 4 MiB, `syslogd` deletes rotated files (`<name>.0`, `.1`...) until it is under the cap.
+An app that logs through `dlog` with a card mounted writes its own `/sd/var/log/<app>.log` in the same line format, whether `syslogd` runs or not. The app rotates that file itself: at 64 KiB it becomes `<app>.log.0`, replacing the previous one. `syslogd` rotates only the files its rules write, by `-s` and `-b`, each time it has written a line to one; it does not look at the other files in the directory.
+
+`syslogd` reads the kernel log every 30 seconds and stamps each line with the time of that read, so a line can be up to 30 seconds late.
 
 A repeated fault (a failed connect, a failed scan, a failed clock sync) is logged a bounded number of times, three, until the next success. A log is therefore never filled by a loop that fails every few seconds.
 
@@ -59,7 +61,7 @@ restart syslogd
 
 ## syslog.conf
 
-One rule per line: `<selector> <file>`. `#` starts a comment, blank lines are skipped, a trailing CR is stripped. At most 8 rules, 95 characters a line, 512 bytes in the file.
+One rule per line: `<selector> <file>`. `#` starts a comment, blank lines are skipped, a trailing CR is stripped. At most 8 rules; `syslogd` reads the first 399 bytes of the file.
 
 ```text
 *.*         /var/log/messages
@@ -77,19 +79,13 @@ A record goes to every rule that matches it.
 
 ### Refused constructs
 
-A refused file is refused whole, with one error line naming the line number and the offending word, never the rest of the line. The daemon then exits with status 2.
+A refused file is refused whole, with one error line naming the line number, never the text of the line. The daemon then exits with status 2.
 
-| Construct | Message |
-| --- | --- |
-| another facility (`mail.*`, `auth.*`, `local0.*`) or priority (`notice`, `crit`) | `syslog.conf: line N: unsupported selector 'mail.*'` |
-| a selector list, `;`, `,`, `!` or `=` in the selector (`kern,user.*`, `*.=err`, `*.!err`) | `syslog.conf: line N: unsupported selector '<selector>'` |
-| a remote action (`@host`), a pipe, a console or a user list | `syslog.conf: line N: unsupported action '@host'` (any other action prints `'?'`) |
-| a file outside `/var/log`, in a sub-directory, or a name too long | `syslog.conf: line N: the file must be directly under /var/log: <file>` |
-| a selector with no file | `syslog.conf: line N: no file for selector '<selector>'` |
-| two words after the selector | `syslog.conf: line N: more than one action on '<selector>'` |
-| more than 8 rules | `syslog.conf: line N: too many rules` |
-| a line over the length limit | `syslog.conf: line N: line too long` |
-| the YAML keys of the previous logger: `file_cap_kb`, `dir_cap_kb`, `interval_s` | `syslog.conf: line N: the old YAML keys are gone; use syslogd -s SIZE (KiB) and -b N` |
+```text
+syslog.conf: line 3: expected 'facility.level /var/log/file' (sizes: syslogd -s, -b)
+```
+
+That one message covers every construct outside the subset: another facility (`mail.*`, `auth.*`, `local0.*`) or priority (`notice`, `crit`), a selector list or a `;`, `,`, `!` or `=` in the selector, a remote action (`@host`), a pipe, a console or a user list, a file outside `/var/log` or in a sub-directory or with too long a name, a selector with no file, two words after the selector, more than 8 rules, and the YAML keys of the previous logger (`file_cap_kb`, `dir_cap_kb`, `interval_s`): the hint in the message points to `syslogd -s SIZE` and `-b N`, which replace them.
 
 ## Deviations from Linux
 
@@ -99,6 +95,6 @@ A refused file is refused whole, with one error line naming the line number and 
 | Where the logs are | `/var/log` on the root file system | `/sd/var/log` on the card, nothing without one (flash erase wear) |
 | Facilities and priorities | all of them | `*`, `kern`, `user`, `daemon`; `*`, `err`, `warning`, `info`, `debug` |
 | Actions | files, remote hosts, pipes, consoles | files directly under `/var/log` |
-| Rotation | `logrotate` or `-s`/`-b` on BusyBox | `-s`/`-b` as BusyBox, checked every 30 seconds, applied to every log in the directory |
+| Rotation | `logrotate` or `-s`/`-b` on BusyBox | `-s`/`-b` as BusyBox, applied to the files the rules write; an app's own file rotates itself |
 | Daemonising | forks, `-n` stays in the foreground | always the foreground; `-n` accepted |
 | Process id of kernel lines | the kernel has none | omitted |

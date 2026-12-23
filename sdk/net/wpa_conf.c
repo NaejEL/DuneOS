@@ -2,7 +2,6 @@
 
 #include <errno.h>
 #include <fcntl.h>
-#include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -116,7 +115,7 @@ int wpa_net_set(wpa_net_t *n, const char *var, const char *value)
     case K_SCAN_SSID:
     case K_DISABLED:
     case K_TEMP:
-        if (parse_int(value, 0, 1, &num) != 0) return -EINVAL;
+        if (parse_int(value, 0, 1, &num) != 0 || (k == K_TEMP && n->persisted)) return -EINVAL;
         if (k == K_SCAN_SSID) n->scan_ssid = (uint8_t)num;
         else if (k == K_DISABLED) n->disabled = (uint8_t)num;
         else n->temp = (uint8_t)num;
@@ -166,12 +165,11 @@ int wpa_net_ready(const wpa_net_t *n)
 /* parse                                                               */
 /* ------------------------------------------------------------------ */
 
-static int fail(wpa_conf_err_t *err, int line, const char *key, const char *why)
+static int fail(wpa_conf_err_t *err, int line, const char *key)
 {
     if (err) {
         err->line = line;
-        snprintf(err->key, sizeof err->key, "%s", key ? key : "");
-        snprintf(err->why, sizeof err->why, "%s", why);
+        snprintf(err->key, sizeof err->key, "%s", key);
     }
     return -EINVAL;
 }
@@ -191,95 +189,56 @@ typedef struct {
     int         net_line;
 } parser_t;
 
-/* One line of the file, modified in place. */
+/* One line of the file, modified in place. Every refusal names the line and the key, never the
+ * value; a line with no key to name says "?". */
 static int feed_line(parser_t *ps, char *line, int too_long, wpa_conf_err_t *err)
 {
     wpa_conf_t *c = ps->c;
     ps->line_no++;
     char *s = trim(line);
     if (*s == '\0' || *s == '#') return 0;
-    if (too_long) return fail(err, ps->line_no, "", "line too long");
+    if (too_long) return fail(err, ps->line_no, "?");
 
-    if (ps->in_net < 0) {
-        if (strcmp(s, "network={") == 0) {
-            int id = wpa_conf_add(c);
-            if (id < 0) return fail(err, ps->line_no, "network", "too many networks");
-            ps->in_net = id;
-            ps->net_line = ps->line_no;
-            return 0;
-        }
-        char *eq = strchr(s, '=');
-        if (!eq) return fail(err, ps->line_no, "", "not a key=value line");
-        *eq = '\0';
-        char *key = trim(s), *val = trim(eq + 1);
-        if (strcmp(key, "ctrl_interface") == 0) {
-            if (strlen(val) >= WPA_CTRL_CAP) return fail(err, ps->line_no, key, "invalid value");
-            memcpy(c->ctrl, val, strlen(val) + 1);
-            c->has_ctrl = 1;
-        } else if (strcmp(key, "update_config") == 0) {
-            if (strcmp(val, "1") == 0) c->update_config = 1;
-            else if (strcmp(val, "0") == 0) c->update_config = 0;
-            else return fail(err, ps->line_no, key, "invalid value");
-        } else {
-            return fail(err, ps->line_no, key, "unsupported key");
-        }
-        return 0;
-    }
-
-    wpa_net_t *net = &c->net[ps->in_net];
-    if (strcmp(s, "}") == 0) {
-        if (!net->ssid[0]) return fail(err, ps->net_line, "ssid", "missing");
-        if (!wpa_net_ready(net)) return fail(err, ps->net_line, "psk", "missing");
+    wpa_net_t *net = ps->in_net < 0 ? NULL : &c->net[ps->in_net];
+    if (net && strcmp(s, "}") == 0) {
+        if (!net->ssid[0]) return fail(err, ps->net_line, "ssid");
+        if (!wpa_net_ready(net)) return fail(err, ps->net_line, "psk");
         net->persisted = 1;
         ps->in_net = -1;
         return 0;
     }
+    if (!net && strcmp(s, "network={") == 0) {
+        int id = wpa_conf_add(c);
+        if (id < 0) return fail(err, ps->line_no, "network");
+        ps->in_net = id;
+        ps->net_line = ps->line_no;
+        return 0;
+    }
     char *eq = strchr(s, '=');
-    if (!eq) return fail(err, ps->line_no, "", "not a key=value line");
+    if (!eq) return fail(err, ps->line_no, "?");
     *eq = '\0';
     char *key = trim(s), *val = trim(eq + 1);
-    if (strcmp(key, "duneos_temp") == 0) return fail(err, ps->line_no, key, "unsupported key");
-    if (wpa_net_set(net, key, val) != 0) return fail(err, ps->line_no, key, "invalid value");
+    if (net) {
+        if (strcmp(key, "duneos_temp") == 0 || wpa_net_set(net, key, val) != 0)
+            return fail(err, ps->line_no, key);
+    } else if (strcmp(key, "ctrl_interface") == 0 && strlen(val) < WPA_CTRL_CAP) {
+        memcpy(c->ctrl, val, strlen(val) + 1);
+        c->has_ctrl = 1;
+    } else if (strcmp(key, "update_config") == 0 && (val[0] == '0' || val[0] == '1') && !val[1]) {
+        c->update_config = val[0] == '1';
+    } else {
+        return fail(err, ps->line_no, key);
+    }
     return 0;
 }
 
-static int finish(parser_t *ps, wpa_conf_err_t *err)
-{
-    if (ps->in_net >= 0) return fail(err, ps->net_line, "network", "not closed");
-    return 0;
-}
-
-int wpa_conf_parse(const char *text, wpa_conf_t *c, wpa_conf_err_t *err)
+int wpa_conf_load(const char *path, wpa_conf_t *c, wpa_conf_err_t *err)
 {
     wpa_conf_init(c);
-    parser_t ps = { c, 0, -1, 0 };
-    const char *p = text;
-    char line[160];
-    int rc = 0;
-
-    while (*p && rc == 0) {
-        size_t n = 0;
-        int too_long = 0;
-        while (*p && *p != '\n') {
-            if (n + 1 < sizeof line) line[n++] = *p;
-            else too_long = 1;
-            p++;
-        }
-        if (*p == '\n') p++;
-        line[n] = '\0';
-        rc = feed_line(&ps, line, too_long, err);
-    }
-    if (rc == 0) rc = finish(&ps, err);
-    wpa_conf_wipe(line, sizeof line);
-    if (rc != 0) wpa_conf_init(c);
-    return rc;
-}
-
-int wpa_conf_each_line(const char *path, wpa_line_fn fn, void *ctx)
-{
     int fd = open(path, O_RDONLY);
     if (fd < 0) return -ENOENT;
 
+    parser_t ps = { c, 0, -1, 0 };
     char line[160], chunk[96];
     size_t n = 0;
     int too_long = 0, rc = 0;
@@ -293,7 +252,7 @@ int wpa_conf_each_line(const char *path, wpa_line_fn fn, void *ctx)
                 continue;
             }
             line[n] = '\0';
-            rc = fn(ctx, line, too_long);
+            rc = feed_line(&ps, line, too_long, err);
             n = 0;
             too_long = 0;
         }
@@ -301,40 +260,18 @@ int wpa_conf_each_line(const char *path, wpa_line_fn fn, void *ctx)
     close(fd);
     if (rc == 0 && n > 0) {
         line[n] = '\0';
-        rc = fn(ctx, line, too_long);
+        rc = feed_line(&ps, line, too_long, err);
     }
+    if (rc == 0 && ps.in_net >= 0) rc = fail(err, ps.net_line, "network");
     wpa_conf_wipe(line, sizeof line);
     wpa_conf_wipe(chunk, sizeof chunk);
-    return rc;
-}
-
-typedef struct {
-    parser_t    ps;
-    wpa_conf_err_t *err;
-} load_t;
-
-static int load_line(void *ctx, char *line, int too_long)
-{
-    load_t *l = ctx;
-    return feed_line(&l->ps, line, too_long, l->err);
-}
-
-int wpa_conf_load(const char *path, wpa_conf_t *c, wpa_conf_err_t *err)
-{
-    wpa_conf_init(c);
-    load_t l = { { c, 0, -1, 0 }, err };
-    int rc = wpa_conf_each_line(path, load_line, &l);
-    if (rc == 0) rc = finish(&l.ps, err);
     if (rc != 0) wpa_conf_init(c);
     return rc;
 }
 
 void wpa_conf_errmsg(const wpa_conf_err_t *err, char *out, size_t cap)
 {
-    if (err->key[0])
-        snprintf(out, cap, "wpa_supplicant.conf: line %d: %s '%s'", err->line, err->why, err->key);
-    else
-        snprintf(out, cap, "wpa_supplicant.conf: line %d: %s", err->line, err->why);
+    snprintf(out, cap, "wpa_supplicant.conf: line %d: cannot use '%s'", err->line, err->key);
 }
 
 /* ------------------------------------------------------------------ */
@@ -375,109 +312,21 @@ wpa_net_t *wpa_conf_net(wpa_conf_t *c, int id)
 }
 
 /* ------------------------------------------------------------------ */
-/* serialize                                                           */
+/* save                                                                */
 /* ------------------------------------------------------------------ */
 
-typedef int (*emit_fn)(void *ctx, const char *s, size_t n);
-
-typedef struct {
-    emit_fn fn;
-    void   *ctx;
-    int     err;
-} out_t;
-
-static void put(out_t *w, const char *fmt, ...)
+static int put(int fd, const char *indent, const char *key, const char *value)
 {
-    if (w->err) return;
-    char t[96];
-    va_list ap;
-    va_start(ap, fmt);
-    int n = vsnprintf(t, sizeof t, fmt, ap);
-    va_end(ap);
-    if (n < 0 || (size_t)n >= sizeof t) {
-        w->err = -ENOSPC;
-        return;
-    }
-    int rc = w->fn(w->ctx, t, (size_t)n);
-    if (rc != 0) w->err = rc;
+    char t[WPA_PSK_CAP + 24];
+    int n = snprintf(t, sizeof t, "%s%s=%s\n", indent, key, value);
+    int ok = n > 0 && write(fd, t, (size_t)n) == n;
     wpa_conf_wipe(t, sizeof t);
-}
-
-static int emit(const wpa_conf_t *c, emit_fn fn, void *ctx)
-{
-    out_t w = { fn, ctx, 0 };
-
-    if (c->has_ctrl) put(&w, "ctrl_interface=%s\n", c->ctrl);
-    if (c->update_config) put(&w, "update_config=1\n");
-
-    for (int i = 0; i < WPA_CONF_MAX_NETS; i++) {
-        const wpa_net_t *n = &c->net[i];
-        if (!n->used || !n->ssid[0] || n->temp || !wpa_net_ready(n)) continue;
-        put(&w, "\nnetwork={\n");
-        const char *k = KEYS;
-        for (int key = 0; key < K_TEMP; key++, k += strlen(k) + 1) {
-            char v[WPA_PSK_CAP + 4];
-            int skip = (key == K_SCAN_SSID && !n->scan_ssid) || (key == K_DISABLED && !n->disabled) ||
-                       net_value(n, key, v, sizeof v) != 0;
-            if (!skip) put(&w, "\t%s=%s\n", k, v);
-            wpa_conf_wipe(v, sizeof v);
-        }
-        put(&w, "}\n");
-    }
-    return w.err;
-}
-
-typedef struct {
-    char  *buf;
-    size_t cap;
-    size_t o;
-} mem_t;
-
-static int emit_mem(void *ctx, const char *s, size_t n)
-{
-    mem_t *m = ctx;
-    if (n >= m->cap - m->o) return -ENOSPC;
-    memcpy(m->buf + m->o, s, n);
-    m->o += n;
-    m->buf[m->o] = '\0';
-    return 0;
-}
-
-int wpa_conf_serialize(const wpa_conf_t *c, char *out, size_t cap)
-{
-    if (cap == 0) return -ENOSPC;
-    out[0] = '\0';
-    mem_t m = { out, cap, 0 };
-    int rc = emit(c, emit_mem, &m);
-    return rc ? rc : (int)m.o;
-}
-
-typedef struct {
-    int    fd;
-    char   buf[96];
-    size_t n;
-} file_t;
-
-static int flush(file_t *f)
-{
-    if (f->n == 0) return 0;
-    ssize_t w = write(f->fd, f->buf, f->n);
-    int ok = w == (ssize_t)f->n;
-    f->n = 0;
     return ok ? 0 : -EIO;
 }
 
-static int emit_file(void *ctx, const char *s, size_t n)
+static int put_raw(int fd, const char *s, size_t n)
 {
-    file_t *f = ctx;
-    if (n > sizeof f->buf) return -ENOSPC;
-    if (f->n + n > sizeof f->buf) {
-        int rc = flush(f);
-        if (rc) return rc;
-    }
-    memcpy(f->buf + f->n, s, n);
-    f->n += n;
-    return 0;
+    return write(fd, s, n) == (ssize_t)n ? 0 : -EIO;
 }
 
 int wpa_conf_save(const char *path, const wpa_conf_t *c)
@@ -485,12 +334,27 @@ int wpa_conf_save(const char *path, const wpa_conf_t *c)
     char tmp[64];
     if (snprintf(tmp, sizeof tmp, "%s.tmp", path) >= (int)sizeof tmp) return -ENAMETOOLONG;
 
-    file_t f = { open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0600), { 0 }, 0 };
-    if (f.fd < 0) return -errno;
-    int rc = emit(c, emit_file, &f);
-    if (rc == 0) rc = flush(&f);
-    if (close(f.fd) != 0 && rc == 0) rc = -EIO;
-    wpa_conf_wipe(f.buf, sizeof f.buf);
+    int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    if (fd < 0) return -errno;
+    int rc = 0;
+    if (c->has_ctrl) rc = put(fd, "", "ctrl_interface", c->ctrl);
+    if (rc == 0 && c->update_config) rc = put(fd, "", "update_config", "1");
+
+    for (int i = 0; i < WPA_CONF_MAX_NETS && rc == 0; i++) {
+        const wpa_net_t *n = &c->net[i];
+        if (!n->used || !n->ssid[0] || n->temp || !wpa_net_ready(n)) continue;
+        rc = put_raw(fd, "\nnetwork={\n", 11);
+        const char *k = KEYS;
+        for (int key = 0; key < K_TEMP && rc == 0; key++, k += strlen(k) + 1) {
+            char v[WPA_PSK_CAP + 4];
+            int skip = (key == K_SCAN_SSID && !n->scan_ssid) || (key == K_DISABLED && !n->disabled) ||
+                       net_value(n, key, v, sizeof v) != 0;
+            if (!skip) rc = put(fd, "\t", k, v);
+            wpa_conf_wipe(v, sizeof v);
+        }
+        if (rc == 0) rc = put_raw(fd, "}\n", 2);
+    }
+    if (close(fd) != 0 && rc == 0) rc = -EIO;
     if (rc == 0 && rename(tmp, path) != 0) rc = -errno;
     if (rc != 0) unlink(tmp);
     return rc;

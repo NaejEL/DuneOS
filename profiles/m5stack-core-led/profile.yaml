@@ -27,6 +27,7 @@ apps_flash:
   - test_fb
   - test_share
   - wpa_supplicant
+  - wpa_migrate
   - ntpd
   - networking
   - wifiscan

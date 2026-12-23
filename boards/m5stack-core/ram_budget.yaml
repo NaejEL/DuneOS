@@ -14,7 +14,7 @@ exec_overflow_max:
   date: 2026-12-21
 exec_keep:
   value: 48080
-  source: "CONFIG_DUNEOS_EXEC_KEEP_BYTES 48080 (board.yaml exec_keep_bytes: 48080, bspgen): the loader keeps one whole IRAM-only extent for the largest app (bala, 48072 B, rounded up to 16 B) and sends an app of 4096 B or more to an overflow range when placing it would leave the extent below this figure. On the 74320 B pool uart_shell 23452 + battery_daemon 1252 + bala 48072 = 72776 B fit together (1544 B spare) and wifi_daemon (5948 B) is the one app that spills; a command under 4096 B is placed in the pool. Computed from the built images; the board run of 2026-12-21 (`bala probe` loads with wifi_daemon resident and the launcher stopped) was made with the smaller images Since the Linux-names change the daemon is wpa_supplicant, whose code is about 10.4 KB (built on the CardPuter; the Core figure is an estimate, not measured), so every figure here that names wifi_daemon is the old daemon's measurement."
+  source: "CONFIG_DUNEOS_EXEC_KEEP_BYTES 48080 (board.yaml exec_keep_bytes: 48080, bspgen): the loader keeps one whole IRAM-only extent for the largest app (bala, 48072 B, rounded up to 16 B) and sends an app of 4096 B or more to an overflow range when placing it would leave the extent below this figure. On the 74320 B pool uart_shell 23452 + battery_daemon 1252 + bala 48072 = 72776 B fit together (1544 B spare) and wifi_daemon (5948 B) is the one app that spills; a command under 4096 B is placed in the pool. Computed from the built images; the board run of 2026-12-21 (`bala probe` loads with wifi_daemon resident and the launcher stopped) was made with the smaller images"
   date: 2026-12-23
 exec_pool_8bit_released:
   value: 65536
@@ -161,7 +161,7 @@ reclaim:
   netmem_ledger_shipped:
     bytes: 340
     bytes_source: map
-    cost: "the per-step record (/run/netmem, 336 B) that every NET-RAM board script and `free` read on the shipped kernel would be gone from a shipped build"
+    cost: "the per-step record (/tmp/state/netmem, 336 B) that every NET-RAM board script and `free` read on the shipped kernel would be gone from a shipped build"
     decision: rejected
     reason: "676 B (340 B of DRAM plus the 336 B file) against the measurement flow of AC16/AC17 on m5stack-core-netram, which runs the shipped kernel; the lever is closed by this decision"
   daemon_tmp_files:

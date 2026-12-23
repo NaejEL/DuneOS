@@ -26,7 +26,8 @@
 #include "duneos/wpa_scan.h"
 
 #define WPA_DEFAULT_IF      "wlan0"
-#define WPA_DEFAULT_CONF    "/data/wpa_supplicant/wpa_supplicant.conf"
+#define WPA_DATA_DIR        "/data/wpa_supplicant"
+#define WPA_DEFAULT_CONF    WPA_DATA_DIR "/wpa_supplicant.conf"
 #define WPA_ETC_CONF        "/etc/wpa_supplicant/wpa_supplicant.conf"
 #define WPA_EXIT_USAGE      1
 
@@ -71,6 +72,10 @@ typedef struct {
 int wpa_ctrl_exec(wpa_conf_t *conf, const wpa_ctrl_ops_t *ops, const char *line,
                   char *reply, size_t cap);
 
+/* The file the daemon reads: the data copy, else the one wpa_migrate left in RAM when the data
+ * copy could not be written, else the board's seed. */
+const char *wpa_conf_source(const char *data, int (*exists)(const char *path));
+
 /* The network a scan should join: among `ssids` (best signal first) the enabled saved network
  * with the highest priority, the first on a tie. -1 when none. */
 int wpa_ctrl_pick(const wpa_conf_t *conf, const char *const *ssids, int n);
@@ -78,5 +83,5 @@ int wpa_ctrl_pick(const wpa_conf_t *conf, const char *const *ssids, int n);
 /* The session-only network the engine marked, forgotten (removed). Returns 1 when one was. */
 int wpa_ctrl_forget_temp(wpa_conf_t *conf);
 
-/* Whether any network may be joined at all. */
+/* How many networks may be joined at all (enabled, with a key or open). */
 int wpa_ctrl_joinable(const wpa_conf_t *conf);

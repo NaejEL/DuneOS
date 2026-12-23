@@ -9,30 +9,19 @@
 int wpa_parse_args(int argc, char **argv, wpa_args_t *a)
 {
     memset(a, 0, sizeof *a);
-    snprintf(a->ifname, sizeof a->ifname, "%s", WPA_DEFAULT_IF);
+    memcpy(a->ifname, WPA_DEFAULT_IF, sizeof WPA_DEFAULT_IF);
     for (int i = 1; i < argc; i++) {
         const char *o = argv[i];
-        if (o[0] != '-' || o[1] == '\0' || o[2] != '\0') {
-            a->bad = o[0] == '-' && o[1] ? o[1] : '-';
+        char f = o[0] == '-' && o[1] && !o[2] ? o[1] : 0;
+        if (f == 'B') continue;
+        char *dst = f == 'i' ? a->ifname : f == 'c' ? a->conf : NULL;
+        size_t cap = f == 'i' ? sizeof a->ifname : sizeof a->conf;
+        if (!dst || i + 1 >= argc || strlen(argv[i + 1]) >= cap) {
+            a->bad = f ? f : '-';
             return -EINVAL;
         }
-        if (o[1] == 'B') continue;
-        if (o[1] != 'i' && o[1] != 'c') {
-            a->bad = o[1];
-            return -EINVAL;
-        }
-        if (i + 1 >= argc) {
-            a->bad = '-';
-            return -EINVAL;
-        }
-        const char *v = argv[++i];
-        if (o[1] == 'i') {
-            if (strlen(v) >= sizeof a->ifname) { a->bad = 'i'; return -EINVAL; }
-            snprintf(a->ifname, sizeof a->ifname, "%s", v);
-        } else {
-            if (strlen(v) >= sizeof a->conf) { a->bad = 'c'; return -EINVAL; }
-            snprintf(a->conf, sizeof a->conf, "%s", v);
-        }
+        memcpy(dst, argv[i + 1], strlen(argv[i + 1]) + 1);
+        i++;
     }
     return 0;
 }
@@ -250,6 +239,11 @@ int wpa_ctrl_exec(wpa_conf_t *c, const wpa_ctrl_ops_t *ops, const char *line, ch
     return rc;
 }
 
+const char *wpa_conf_source(const char *data, int (*exists)(const char *path))
+{
+    return exists(data) ? data : exists(WPA_RUN_CONF) ? WPA_RUN_CONF : WPA_ETC_CONF;
+}
+
 int wpa_ctrl_pick(const wpa_conf_t *conf, const char *const *ssids, int n)
 {
     int best = -1, best_prio = 0;
@@ -281,9 +275,10 @@ int wpa_ctrl_forget_temp(wpa_conf_t *conf)
 
 int wpa_ctrl_joinable(const wpa_conf_t *conf)
 {
+    int n = 0;
     for (int i = 0; i < WPA_CONF_MAX_NETS; i++) {
-        const wpa_net_t *n = &conf->net[i];
-        if (n->used && n->ssid[0] && !n->disabled && wpa_net_ready(n)) return 1;
+        const wpa_net_t *net = &conf->net[i];
+        if (net->used && net->ssid[0] && !net->disabled && wpa_net_ready(net)) n++;
     }
-    return 0;
+    return n;
 }

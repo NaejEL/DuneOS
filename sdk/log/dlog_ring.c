@@ -1,9 +1,10 @@
 /*
- * dlog for a resident daemon: the same calls as dlog.c, with the kernel ring as the one
- * destination. The kernel tags each record with the writing app's name and syslogd, which
- * drains /dev/kmsg into /sd/var/log/messages, formats it as a syslog line there, so the
- * daemon carries neither the line formatter nor a log file of its own. Errors and warnings
- * always go; an info line only when a card is mounted to keep it, as dlog.c does.
+ * dlog for a program that keeps no log file: the same calls as dlog.c, with the kernel ring
+ * as the one destination. Errors and warnings go there (the kernel tags each record with the
+ * writing app's name; syslogd copies it to the card); every other line is dropped, so
+ * nothing but a fault ever takes space in the ring, which also keeps the panic output. Used
+ * by a one-shot or a service that has nothing to say beyond its faults; an app whose lines
+ * belong in its own file uses dlog.c.
  */
 
 #include "duneos/dlog.h"
@@ -11,29 +12,23 @@
 #include <fcntl.h>
 #include <stdarg.h>
 #include <stdio.h>
-#include <string.h>
-#include <sys/stat.h>
 #include <unistd.h>
 
 int dlog_on_sd;
-static int s_ready;
 
 int dlog_open(const char *app_name)
 {
-    if (!app_name || !app_name[0]) return -1;
-    struct stat st;
-    dlog_on_sd = stat("/sd", &st) == 0 && S_ISDIR(st.st_mode);
-    s_ready = 1;
-    return 0;
+    return app_name && app_name[0] ? 0 : -1;
 }
 
 void dlog(dlog_level_t level, const char *fmt, ...)
 {
-    if (!s_ready || (int)level < 0 || level > DLOG_INFO || (level == DLOG_INFO && !dlog_on_sd))
-        return;
+    if ((int)level < 0 || level > DLOG_WARN) return;
 
     char rec[160];
-    memcpy(rec, "<3><4><6>" + 3 * (int)level, 3);
+    rec[0] = '<';
+    rec[1] = level == DLOG_ERR ? '3' : '4';
+    rec[2] = '>';
     va_list ap;
     va_start(ap, fmt);
     int n = vsnprintf(rec + 3, sizeof rec - 3, fmt, ap);
@@ -46,4 +41,4 @@ void dlog(dlog_level_t level, const char *fmt, ...)
     close(fd);
 }
 
-void dlog_close(void) { s_ready = 0; }
+void dlog_close(void) {}

@@ -7,6 +7,7 @@ description: "Full-featured image — graphical launcher home, sideloadable apps
 # no SD card inserted.
 apps_flash:
 - wpa_supplicant
+- wpa_migrate
 - ntpd
 - networking
 - splash

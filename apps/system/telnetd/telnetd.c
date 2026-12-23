@@ -28,38 +28,23 @@
 extern int  usleep(unsigned int useconds);
 extern int  duneos_netif_wait_ip(uint32_t timeout_ms);
 
-/* One error line to the kernel ring: the service keeps no log file, so it carries none of
- * dlog's code (about 900 B of the RAM-tight exec pool). */
-static void fail_log(const char *what, int err)
-{
-    char rec[64];
-    int n = snprintf(rec, sizeof rec, "<3>telnetd: %s errno=%d", what, err);
-    int fd = open("/dev/kmsg", O_WRONLY);
-    if (fd < 0) return;
-    write(fd, rec, (size_t)n);
-    close(fd);
-}
-
+/* The service keeps no log file and carries none of dlog's code: a failure is one line on
+ * stderr and the exit status the supervisor records. */
 void app_main(void)
 {
     char ab[DUNEOS_EXEC_ARGS_BUF_SIZE];
     char *argv[8];
-    char *cwd;
-    int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 8);
-    if (argc <= 0) { argc = 1; argv[0] = (char *)"telnetd"; }
+    int argc = duneos_bin_args_flags(ab, sizeof(ab), argv, 8);
+    if (argc < 0) { argc = 2; argv[1] = (char *)"-"; }
+    if (argc == 0) argc = 1;
 
+    const char *why = TELNETD_USAGE;
     telnetd_args_t args;
-    if (telnetd_parse_args(argc, argv, &args) != 0) {
-        if (args.bad == '-') duneos_bin_err("telnetd", TELNETD_USAGE);
-        else duneos_bin_badopt("telnetd", (char)args.bad, TELNETD_USAGE);
-        duneos_exit(TELNETD_EXIT_USAGE);
-    }
+    if (telnetd_parse_args(argc, argv, &args) != 0) goto fail;
 
     while (duneos_netif_wait_ip(3000) != 0) usleep(500000);
 
     int srv = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-    if (srv < 0) { fail_log("socket() failed", errno); duneos_exit(2); }
-
     int one = 1;
     setsockopt(srv, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
 
@@ -69,14 +54,9 @@ void app_main(void)
     a.sin_port        = htons(args.port);
     a.sin_addr.s_addr = INADDR_ANY;
 
-    if (bind(srv, (struct sockaddr *)&a, sizeof(a)) != 0) {
-        fail_log("bind failed", errno);
-        close(srv); duneos_exit(3);
-    }
-    if (listen(srv, 1) != 0) {
-        fail_log("listen failed", errno);
-        close(srv); duneos_exit(4);
-    }
+    why = "cannot listen";
+    if (srv < 0 || bind(srv, (struct sockaddr *)&a, sizeof(a)) != 0 || listen(srv, 1) != 0)
+        goto fail;
 
     for (;;) {
         struct sockaddr_in cli;
@@ -101,4 +81,8 @@ void app_main(void)
         shell_run(c, c);
         close(c);
     }
+
+fail:
+    duneos_bin_err("telnetd", why);
+    duneos_exit(TELNETD_EXIT_USAGE);
 }

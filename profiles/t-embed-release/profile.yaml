@@ -21,6 +21,7 @@ apps_flash:
 - settings
 - wifi
 - wpa_supplicant
+- wpa_migrate
 - ntpd
 - {group: cli-core, exclude: [hostapd_cli, ifup, ifdown, wget]}
 - networking

@@ -250,3 +250,82 @@ How:
 5. Before writing code, list in this spec the exec bytes of each function group of the two daemons (link map), then what each step gave back. Shrink, do not drop a boot service or a command from a profile.
 Also close the verifier's remaining findings in `.harness/runs/verifier-3.md` (the ported test, the unknown-key message, `duneos_temp`, the streak byte, the ROADMAP rows). The `boards/` false alarm of `test_net_core_02a` goes away once the tree is committed: commit before the gate.
 The orchestrator measures the T-Embed and M5 Core profiles.
+
+## Link map and what each step gave back (round 4)
+
+Exec bytes = `.text` + `.literal` rounded to 4, as `dbt system size` counts them. The per-object figures are the compiled objects before the link's `--gc-sections` (an object's unused functions go at the link); the last column is the app's figure after the link. Measured on the CardPuter with `.harness/tmp/mo.py` (section sizes of `build/*.o`) before any round-4 code.
+
+| App | Object (exec B before gc) | Linked |
+| --- | --- | --- |
+| `wpa_supplicant` | `wpa_supplicant.c` 4104 (`app_main` 2064, `connect_net` 412, `op_status` 220), `wpa_conf.c` 3376 (`feed_line` 584, `wpa_net_set` 424, `emit` 272, `wpa_conf_save` 248, `wpa_conf_each_line` 236), `wpa_ctrl.c` 2148 (`exec_line` 1424, `wpa_parse_args` 220), `known_yaml.c` 1864, `wpa_migrate.c` 1092 (`mig_line` 476, `wpa_boot_load` 420), `logfmt.c` 588, `wpa_scan.c` 756, `wifi_policy.c` 520, `dlog_ring.c` 276 | 10440 (`wifi_daemon` 6008) |
+| `syslogd` | `syslogd.c` 2400 (`app_main` 2024, `snapshot` 148), `syslogd_cli.c` 1992 (`syslogd_conf_parse` 788, `syslogd_parse_kmsg` 364, `syslogd_parse_args` 320, `syslogd_rotate` 164), `logfmt.c` 588 (`log_format_line` 500) | 5256 (`logd` 1368) |
+| `kb_iomatrix` | `kb_iomatrix.c` 1960, `kb_config.c` 680, `dlog_ring.c` 276 | 3244 (base 2804, measured by building the base source with the base `dlog.c`) |
+| `telnetd` | `telnetd_args.c` 180, shell | 24808 (`telnet_shell` 24144, same method) |
+| `ntpd` | `ntpd.c` 1652, `ntpd_conf.c` 892, `sntp.c` 1032, `dlog.c` 1216 | 4940 |
+
+Reading: `wpa_supplicant` carries 2956 B (before gc) of the one-time migration (`known_yaml.c` + `wpa_migrate.c`); `syslogd` carries the directory scan and cap (`snapshot`, `rotate_big`, `dir_total`, `file_size`, `is_rotated`, about 700 B) and a general selector parser; `kb_iomatrix` carries a second parser beside the loader.
+
+### What each step gave back (exec bytes, CardPuter, as `dbt system size` counts them)
+
+| Step | App | Before | After | Gave back |
+| --- | --- | --- | --- | --- |
+| The known.yaml / config.yaml migration moves out into the one-shot `wpa_migrate` | `wpa_supplicant` | 10440 | 9488 | 952 |
+| No `DLOGI` in a ring-only daemon, no write-failure text beyond the RAM-02 guard | `wpa_supplicant` | 9488 | 9292 | 196 |
+| Arguments through `duneos_bin_args_flags`, one usage message, `wpa_parse_args` in one pass | `wpa_supplicant` | 9292 | 8904 | 388 |
+| One `wpa_supplicant.conf` error form (`line N: cannot use 'KEY'`), the writer shares the key table with the reader and writes line by line (no callback layer); the in-memory text parse and serialize leave the library (the host suite round-trips through `wpa_conf_load` and `wpa_conf_save`) | `wpa_supplicant` | 8904 | 8620 | 284 |
+| One fault streak for every cause, one `warn()` | `wpa_supplicant` | 8620 | 8596 | 24 |
+| The conf path is `/data/wpa_supplicant/` and a `mkdir`, no `duneos_data_path()` (which pulled in the slot listing) | `wpa_supplicant` | 8596 | 8176 | 420 |
+| The checks the RAM-02 guard asks for stay (`short write`, `cannot wipe`) | `wpa_supplicant` | 8176 | 8192 | -16 |
+| Directory scan and cap, the general selector parser and the old rotation leave; one `facility.level path` line parser, in place | `syslogd` | 5256 | 3012 | 2244 |
+| Arguments through `duneos_bin_args_flags` | `syslogd` | 3012 | 2976 | 36 |
+| A line is stamped when it is drained (no record-age arithmetic, no second clock) | `syslogd` | 2976 | 2856 | 120 |
+| The date is a loop over years and months (no 64-bit-sized constants), one stderr message for a refusal | `syslogd` | 2856 | 2736 | 120 |
+| A rule's file is opened per line (no descriptor table); the size is read after the write and rotates there (no stat pass); one pass over a conf line; one `die()` | `syslogd` | 2736 | 2604 | 132 |
+| One config loader, no callback; the ring-only logger | `kb_iomatrix` | 3244 | 2632 | 612 |
+| Arguments through `duneos_bin_args_flags`, one usage message, a one-pass option parser | `telnetd` | 24808 | 24344 | 464 |
+| The daemon logs to the kernel ring (`dlog_ring.c`), arguments through `duneos_bin_args_flags` | `ntpd` | 4940 | 3704 | 1236 |
+| `dlog.c` rotates its own file with `unlink` and `rename`, the date is the loop above | launcher | 21012 | 20808 | 204 |
+
+### Where the ceilings stand after round 4
+
+| App | Ceiling | Measured | Left over |
+| --- | --- | --- | --- |
+| `wpa_supplicant` | 7000 | 8192 | 1192 |
+| `syslogd` | 2400 | 2604 | 204 |
+| `kb_iomatrix` | 2804 (base) | 2632 | -172 |
+| `telnetd` | 24144 (base) | 24344 | 200 |
+| `ntpd` | none | 3704 | |
+| `wpa_migrate` | none | 4196 (13108 B ELF) | |
+
+Of `wpa_supplicant`'s 8192 B, `ntp_step` is 372 B (the spawn, the wait, and `duneos_app_running()` with the slot listing it pulls in, about 200 B), `exec_line` and its reply formatting 1424 B before the link, the conf reader and writer about 1800 B, the daemon's own link, publish and policy glue about 3000 B. No behaviour of the contract (a verb, a published file, the `ntpd -q` fallback, the secret handling) was dropped to buy bytes.
+
+
+## Fix round 5 (2026-12-23): the logger, the migration fallback, what is left over the ceilings
+
+Closed (host tests in `tests/host`): the daemons that logged to the ring only (`wpa_supplicant`, `ntpd`, `kb_iomatrix`, `iconcache`) link `dlog.c` again, so with a card each writes its own `/sd/var/log/<app>.log` whether or not `syslogd` runs and without a card only warnings and errors reach the ring (`test_dlog`: level gate, `<3>`/`<4>` prefix, a long record cut, card vs no card); `dlog_ring.c` is no longer listed by any app. A failed migration (the data copy cannot be written) leaves the networks in `/run/wpa_supplicant.conf`, which the daemon reads before the board seed (`wpa_conf_source`, `test_wpa_ctrl`), and a migration that did not finish (spawn failure, no pool room) is retried three times while the link is down. When every old network is skipped `wpa_migrate` still writes a conf (the board's seed networks), so it runs once, and it names `config.yaml` as the source when only that file held networks. A blank CRLF line is not a `syslog.conf` rule; a bare `-` no longer reads past telnetd's argument; `kb_config` reads in a loop and reports a file over 1023 B. `boards/*/ram_budget.yaml` are back to the base's bytes.
+
+### Measured after round 5 (exec bytes, CardPuter, `dbt system size`; ELF in brackets)
+
+| App | Ceiling | Measured | Over |
+| --- | --- | --- | --- |
+| `wpa_supplicant` | 7000 | 8960 (28104) | 1960 |
+| `syslogd` | 2400 | 2604 (8432) | 204 |
+| `telnetd` | 24144 | 24344 | 200 |
+| `kb_iomatrix` | 2804 | 3524 | 720 |
+| `ntpd` | none | 4488 | |
+| `wpa_migrate` | none | 4308 (13644) | |
+| `iconcache` / `launcher` | | 19576 / 20748 | |
+
+Stages: `cardputer-net` S3q needs 63740 B of 61440 B (short 2300 B; round 4: 748 B); `cardputer-release` and `-full` S2a short 8356 B (base 5428 B); `cardputer-release` 23 and `-full` 22 sysbin blocks free against the 26 margin. These figures got worse than round 4 for one reason: ruling point 4 (a per-app file on the card) puts `dlog.c` (about 1000 B after the link: line formatter, host name, rotation, the card path) back into four apps that carried 176 B of ring writer. Round 5 did not find the 2 KB the ceilings ask of `wpa_supplicant` on top of that; what is left to try, in order of size: the `ntpd -q` spawn and `duneos_app_running()` (about 370 B), `SAVE_CONFIG`'s writer as a one-shot program like `wpa_migrate` (about 480 B), the reply formatters of `exec_line` (about 400 B), and a decision of the owner on whether the daemons keep a per-app file at all (ruling point 4 against the ceilings of the same ruling).
+
+## Orchestrator ruling (2026-12-23, evening): it replaces point 4 of the ruling above
+**Point 4 was wrong and is withdrawn.** A file per daemon is a DuneOS invention: on Linux a daemon hands its lines to syslog and `syslogd` alone writes them (ADR 083). It also cost about 1000 B in each daemon.
+1. **Daemons** (`wpa_supplicant`, `ntpd`, `telnetd`, `kb_iomatrix`, `hostapd`, `dnsmasq`, ...) send warnings and errors to `/dev/kmsg` with their priority and name (`dlog_ring.c`, as in round 4), and nothing else: no own file, no `dlog.c` in a resident daemon, no info lines. `syslogd` copies what the ring receives to the card, by `syslog.conf`. Without a card, or without `syslogd`, the ring is what `logread` shows. The verifier's round-1 finding "four daemons wrote no log file of their own" is settled this way and is not a defect.
+2. The ring keeps room for panic output: the bounded fault streaks stay, info lines never enter it.
+3. **Apps with a screen** keep `dlog` as it is on the base; not this spec's subject.
+4. **Keep the two round-2 fixes** (the failed migration that lost the saved networks, and the five smaller ones) with their host tests. Take the logger back out of the four daemons.
+5. **What decides is what fits, not a round number.** The gates are: every gating stage passes on `cardputer-net`, `-release` and `-full`; `ntpd -q` loads beside the launcher and WiFi; the launcher + iconcache stage is no worse than 5428 B short; the sysbin margins hold. The per-daemon ceilings are targets: apply the three candidates listed for `wpa_supplicant` (the `ntpd -q` spawn, the `SAVE_CONFIG` writer as a one-shot program, the reply formatting) and stop when the gates hold. If they do not hold after these, hand back with the remaining bytes and the next candidates; never drop a boot service or a command.
+6. **Old service names go now** (owner, 2026-12-23: no old name, no alias): remove `duneos_init_rename_legacy()` and its table from `init.c`, `LEGACY_APP_NAMES` from `tools/dbt/system.py`, their tests and their doc rows. An `init.yaml` that names `wifi_daemon`, `logd` or `telnet_shell` fails like any unknown name, with a log line. The one-time import of `known.yaml` stays.
+7. `boards/*/ram_budget.yaml` are back at the base's content (done by the orchestrator): do not edit them.
+8. **To put a file back:** `git show <rev>:<path> > <path>`. Never `git checkout <rev> -- <path>`, `git restore`, `git reset`, `git stash`, `git commit --amend`, `rm -f`: even a refused attempt ends the run. The orchestrator repeats this in every brief to a Builder.
+9. The full pytest run takes about 17 minutes and more on a loaded PC: give it time, run it with TMPDIR=/home/naej/repos/DuneOS.harness-wt/_tmp, after a commit, and name its failures.

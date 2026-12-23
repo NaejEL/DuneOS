@@ -38,7 +38,6 @@
 
 #include "duneos/ambient.h"
 #include "duneos/bin_args.h"
-#include "duneos/known_yaml.h"
 #include "duneos/dlog.h"
 #include "duneos/eth_ioctl.h"
 #include "duneos/libdune.h"
@@ -47,15 +46,14 @@
 #include "duneos/wpa_client.h"
 #include "wifi_policy.h"
 #include "wpa_ctrl.h"
-#include "wpa_migrate.h"
 
-#define LEGACY_CONFIG   "/etc/wifi_daemon/config.yaml"
 #define RECV_TIMEOUT_S  5
 #define MAX_BACKOFF_S   WP_MAX_BACKOFF_S
 #define HK_WAKEUPS      6 /* 6 x 5 s recv timeouts = 30 s housekeeping */
 #define NTP_RETRY_S     30
 #define NTP_RESYNC_S    3600
-#define REQ_CAP         (WPA_PSK_CAP + WPA_SSID_CAP + 48)
+#define MIG_TRIES       3
+#define REQ_CAP        (WPA_PSK_CAP + WPA_SSID_CAP + 48)
 
 extern char **environ;
 
@@ -68,37 +66,36 @@ typedef struct {
   char        cur_ssid[WPA_SSID_CAP];
   pid_t       ntp_pid;
   uint32_t    ntp_next_s;
-  log_repeat_t rep_connect;
-  log_repeat_t rep_scan;
-  log_repeat_t rep_none;
+  log_repeat_t rep;
   uint8_t     reply_seq;
+  uint8_t     mig_left;
 } daemon_t;
 
 static daemon_t D;
+
+/* One fault streak for every cause: the first LOG_REPEAT_LIMIT failures after a success are
+ * logged, the rest are not. */
+static void warn(const char *what, int v) {
+  if (log_repeat_failed(&D.rep)) DLOGW("%s (%d)", what, v);
+}
 
 /* ------------------------------------------------------------------ */
 /* Published state                                                     */
 /* ------------------------------------------------------------------ */
 
-static bool publish_file(const char *path, const void *buf, size_t len) {
+static void publish_file(const char *path, const void *buf, size_t len) {
   mkdir(AMBIENT_STATE_DIR, 0755);
   int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
   if (fd < 0) {
     DLOGW("cannot open %s (errno %d)", path, errno);
-    return false;
+    return;
   }
   ssize_t w = 0;
-  int werr = 0;
-  if (len > 0) {
-    w = write(fd, buf, len);
-    werr = errno;
-  }
+  if (len > 0) w = write(fd, buf, len);
   close(fd);
   if (w != (ssize_t)len) {
-    DLOGW("short write to %s: %d of %u (errno %d)", path, (int)w, (unsigned)len, werr);
-    return false;
+    DLOGW("short write to %s (%d of %u)", path, (int)w, (unsigned)len);
   }
-  return true;
 }
 
 static void publish_ambient(uint8_t state, int8_t rssi, const char *ssid) {
@@ -162,15 +159,6 @@ static void publish_initial_state(void) {
   publish_file(WPA_REQ_PATH, "\n", 1);
 }
 
-static int joinable_count(void) {
-  int n = 0;
-  for (int i = 0; i < WPA_CONF_MAX_NETS; i++) {
-    const wpa_net_t *net = &D.conf.net[i];
-    if (net->used && net->ssid[0] && !net->disabled && wpa_net_ready(net)) n++;
-  }
-  return n;
-}
-
 /* ------------------------------------------------------------------ */
 /* ntpd on the link                                                    */
 /* ------------------------------------------------------------------ */
@@ -198,8 +186,8 @@ static void ntp_step(void) {
   pid_t pid;
   if (posix_spawnp(&pid, "ntpd", NULL, NULL, argv, environ) == 0)
     D.ntp_pid = pid;
-  else if (log_repeat_failed(&D.rep_none))
-    DLOGW("cannot start ntpd -q");
+  else
+    warn("cannot start ntpd -q", errno);
 }
 
 /* ------------------------------------------------------------------ */
@@ -213,12 +201,11 @@ static int connect_to(const char *ssid, const char *psk) {
   errno = 0;
   if (duneos_wifi_sta_connect(ssid, psk, 30000) != 0) {
     int err = errno > 0 ? errno : EIO;
-    if (err != ENETDOWN && log_repeat_failed(&D.rep_connect))
-      DLOGW("connect to '%s' failed", ssid);
+    if (err != ENETDOWN) warn("connect failed", err);
     clear_net_status();
     return err;
   }
-  if (log_repeat_ok(&D.rep_connect)) DLOGI("connected to '%s'", ssid);
+  log_repeat_ok(&D.rep);
 
   duneos_net_info_t info;
   if (duneos_wifi_get_info(&info) == 0) publish_up(&info);
@@ -248,8 +235,8 @@ static void schedule_retry(const char *ssid) {
 }
 
 static void on_link_lost(void) {
-  if (log_repeat_failed(&D.rep_connect)) DLOGW("link lost");
-  wp_pub_t pub = wp_on_link_lost(&D.p, iface_is_up(NULL), joinable_count());
+  warn("link lost", 0);
+  wp_pub_t pub = wp_on_link_lost(&D.p, iface_is_up(NULL), wpa_ctrl_joinable(&D.conf));
   duneos_wifi_sta_disconnect();
   forget_link();
   clear_net_status();
@@ -278,22 +265,22 @@ static void auto_connect(void) {
       publish_ambient(AMBIENT_WIFI_DOWN, 0, NULL);
       return;
     }
-    if (log_repeat_failed(&D.rep_scan)) DLOGW("scan failed (%d)", n);
+    warn("scan failed", n);
     schedule_retry(NULL);
     return;
   }
-  log_repeat_ok(&D.rep_scan);
+  log_repeat_ok(&D.rep);
   if (n > 16) n = 16;
 
   const char *ssids[16];
   for (int i = 0; i < n; i++) ssids[i] = aps[i].ssid;
   int k = wpa_ctrl_pick(&D.conf, ssids, n);
   if (k < 0) {
-    if (log_repeat_failed(&D.rep_none)) DLOGW("no saved network in range");
+    warn("no saved network in range", 0);
     schedule_retry(NULL);
     return;
   }
-  log_repeat_ok(&D.rep_none);
+  log_repeat_ok(&D.rep);
   connect_net(k, false);
 }
 
@@ -306,10 +293,10 @@ static int op_scan(void *ctx) {
   duneos_wifi_ap_t aps[16];
   int n = duneos_wifi_scan(aps, 16);
   if (n < 0) {
-    if (log_repeat_failed(&D.rep_scan)) DLOGW("scan failed (%d)", n);
+    warn("scan failed", n);
     return n;
   }
-  log_repeat_ok(&D.rep_scan);
+  log_repeat_ok(&D.rep);
   return 0;
 }
 
@@ -318,10 +305,10 @@ static int op_survey(void *ctx, int passive, duneos_wifi_bss_t *rows, int max)
   (void)ctx;
   int n = duneos_wifi_survey(rows, max, passive);
   if (n < 0) {
-    if (log_repeat_failed(&D.rep_scan)) DLOGW("survey failed (%d)", n);
+    warn("survey failed", n);
     return n;
   }
-  log_repeat_ok(&D.rep_scan);
+  log_repeat_ok(&D.rep);
   return n > max ? max : n;
 }
 
@@ -341,7 +328,7 @@ static void op_status(void *ctx, wpa_status_t *st) {
     on_link_lost();
   }
   clear_net_status();
-  wp_pub_t pub = wp_status_idle(&D.p, iface_is_up(NULL), joinable_count());
+  wp_pub_t pub = wp_status_idle(&D.p, iface_is_up(NULL), wpa_ctrl_joinable(&D.conf));
   publish_ambient(pub_ambient(pub), 0, NULL);
   st->state = pub == WP_PUB_DOWN ? WPA_STATE_DOWN : WPA_STATE_CONNECTING;
 }
@@ -395,15 +382,14 @@ static void answer(const char *line) {
 /* A request too long for the mailbox waits in /run/wpa_req. The bytes are overwritten once
  * read: they may carry a key. */
 static void handle_ctrl(void) {
+  static const char ZEROS[REQ_CAP];
   char req[REQ_CAP];
   int fd = open(WPA_REQ_PATH, O_RDWR);
   if (fd < 0) return;
   ssize_t n = read(fd, req, sizeof(req) - 1);
   if (n > 0) {
-    char zeros[REQ_CAP];
-    memset(zeros, 0, sizeof(zeros));
     lseek(fd, 0, SEEK_SET);
-    if (write(fd, zeros, (size_t)n) < 0) DLOGW("cannot wipe %s (errno %d)", WPA_REQ_PATH, errno);
+    if (write(fd, ZEROS, (size_t)n) < 0) DLOGW("cannot wipe %s", WPA_REQ_PATH);
   }
   close(fd);
   if (n <= 0) return;
@@ -422,36 +408,42 @@ static void handle_msg(char *cmd) {
 /* Main                                                                */
 /* ------------------------------------------------------------------ */
 
-static void boot_log(void *ctx, const char *line) {
-  (void)ctx;
-  DLOGI("%s", line);
+static int exists(const char *path) {
+  int fd = open(path, O_RDONLY);
+  if (fd >= 0) close(fd);
+  return fd >= 0;
 }
 
-static int load_conf(const wpa_args_t *args) {
-  char data[64], etc[64];
-  wpa_boot_paths_t p = {NULL, NULL, NULL, NULL, NULL};
-  char known[KNOWN_YAML_PATH_CAP];
+/* The files wpa_migrate reads; the data copy of known.yaml is in /data/wifi. */
+static const char OLD_FILES[] =
+    "/data/wifi/known.yaml\0/etc/wifi/known.yaml\0/etc/wifi_daemon/config.yaml";
 
-  if (args->conf[0]) {
-    snprintf(D.path, sizeof(D.path), "%s", args->conf);
-  } else if (duneos_data_path("wpa_supplicant", "wpa_supplicant.conf", data, sizeof(data)) == 0) {
-    snprintf(D.path, sizeof(D.path), "%s", data);
-  } else {
-    D.path[0] = '\0';
-  }
-  p.data_conf = D.path[0] ? D.path : NULL;
-  snprintf(etc, sizeof(etc), "%s", WPA_ETC_CONF);
-  p.etc_conf = etc;
-  if (known_yaml_store_lookup(known, sizeof(known)) == 0) p.data_known = known;
-  p.seed_known = KNOWN_YAML_SEED_PATH;
-  p.legacy = LEGACY_CONFIG;
+/* With no data copy of the conf and an old file to take networks from, wpa_migrate writes
+ * the conf once (in RAM when the data copy cannot be written); the daemon never reads the old
+ * formats itself. Nonzero when it did not finish: the old files are untouched and it is tried
+ * again, here and a few times later while the link is down. */
+static int migrate_once(void) {
+  if (exists(D.path)) return 0;
+  const char *f = OLD_FILES;
+  while (*f && !exists(f)) f += strlen(f) + 1;
+  if (!*f) return 0;
 
+  char *argv[] = {(char *)"wpa_migrate", (char *)"-c", D.path, NULL};
+  pid_t pid;
+  int st = -1;
+  if (posix_spawnp(&pid, "wpa_migrate", NULL, NULL, argv, environ) == 0) waitpid(pid, &st, 0);
+  return st != 0;
+}
+
+static int read_conf(void) {
   wpa_conf_err_t err;
-  wpa_src_t src;
-  int written = 0;
-  int rc = wpa_boot_load(&p, &D.conf, &err, &src, &written, boot_log, NULL);
+  int rc = wpa_conf_load(wpa_conf_source(D.path, exists), &D.conf, &err);
+  if (rc == -ENOENT) {
+    D.conf.update_config = 1;
+    return 0;
+  }
   if (rc != 0) {
-    char msg[96];
+    char msg[64];
     wpa_conf_errmsg(&err, msg, sizeof(msg));
     DLOGE("%s", msg);
     duneos_bin_err("wpa_supplicant", msg);
@@ -459,19 +451,25 @@ static int load_conf(const wpa_args_t *args) {
   return rc;
 }
 
+static int load_conf(const wpa_args_t *args) {
+  if (args->conf[0]) {
+    memcpy(D.path, args->conf, sizeof(args->conf));
+  } else if (mkdir(WPA_DATA_DIR, 0755) == 0 || errno == EEXIST) {
+    memcpy(D.path, WPA_DEFAULT_CONF, sizeof(WPA_DEFAULT_CONF));
+  }
+  D.mig_left = migrate_once() ? MIG_TRIES : 0;
+  return read_conf();
+}
+
 void app_main(void) {
   char ab[DUNEOS_EXEC_ARGS_BUF_SIZE];
-  char *argv[10];
-  char *cwd;
-  int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 10);
-  if (argc <= 0) {
-    argc = 1;
-    argv[0] = (char *)"wpa_supplicant";
-  }
+  char *argv[8];
+  int argc = duneos_bin_args_flags(ab, sizeof(ab), argv, 8);
+  if (argc < 0) { argc = 2; argv[1] = (char *)"-"; }
+  if (argc == 0) argc = 1;
   wpa_args_t args;
   if (wpa_parse_args(argc, argv, &args) != 0) {
-    if (args.bad == '-') duneos_bin_err("wpa_supplicant", WPA_USAGE);
-    else duneos_bin_badopt("wpa_supplicant", (char)args.bad, WPA_USAGE);
+    duneos_bin_err("wpa_supplicant", WPA_USAGE);
     duneos_exit(WPA_EXIT_USAGE);
   }
 
@@ -489,7 +487,6 @@ void app_main(void) {
     duneos_exit(2);
     return;
   }
-  DLOGI("%d network(s)", wpa_conf_count(&D.conf));
 
   /* No eager duneos_wifi_init(): WiFi + lwIP take ~40-50 KiB of internal RAM, which would
    * starve the boot-time launch of the home app. Scan and connect bring the radio up on first
@@ -517,7 +514,14 @@ void app_main(void) {
       continue;
     }
 
-    wp_action_t act = wp_timeout_step(&D.p, joinable_count(), iface_is_up, NULL);
+    if (D.mig_left && D.mig_left--) {
+      if (migrate_once() == 0) {
+        D.mig_left = 0;
+        read_conf();
+      }
+    }
+
+    wp_action_t act = wp_timeout_step(&D.p, wpa_ctrl_joinable(&D.conf), iface_is_up, NULL);
     if (act == WP_ACT_PUBLISH_DOWN) publish_ambient(AMBIENT_WIFI_DOWN, 0, NULL);
     else if (act == WP_ACT_AUTO_CONNECT) auto_connect();
   }

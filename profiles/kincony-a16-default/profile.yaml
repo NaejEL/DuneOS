@@ -23,6 +23,7 @@ apps_flash:
 - tail
 - uart_shell
 - wpa_supplicant
+- wpa_migrate
 - ntpd
 - networking
 init_flash:

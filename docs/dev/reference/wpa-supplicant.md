@@ -72,17 +72,16 @@ network={
 
 A file with one refused line is refused whole, and nothing is joined from it. The error names the line and the key and never the value, so it never carries a passphrase.
 
+One message form covers every refusal, `wpa_supplicant.conf: line N: cannot use 'KEY'`; a line with no key to name says `'?'`, and `network={` blocks are named by `ssid`, `psk` or `network` at the line where the block opens.
+
 | Construct | Message |
 | --- | --- |
-| any other top-level key (`country`, `ap_scan`, `eapol_version`) | `wpa_supplicant.conf: line N: unsupported key 'country'` |
-| any other key in a network (`eap`, `pairwise`, `group`, `proto`, `bssid`, `identity`, `pmf`) | `wpa_supplicant.conf: line N: unsupported key 'eap'` |
-| a value that does not fit a key (a short passphrase, an unquoted ssid, `key_mgmt=WPA-EAP`, `priority=x`) | `wpa_supplicant.conf: line N: invalid value 'psk'` |
-| a line that has no `=` (a `network` line without `={` among them) | `wpa_supplicant.conf: line N: not a key=value line` |
-| a line over the limit | `wpa_supplicant.conf: line N: line too long` |
-| a network with no `ssid` | `wpa_supplicant.conf: line N: missing 'ssid'` (N is the line of `network={`) |
-| a network with no `psk` and not `key_mgmt=NONE` | `wpa_supplicant.conf: line N: missing 'psk'` |
-| a block never closed | `wpa_supplicant.conf: line N: not closed 'network'` |
-| a 17th network | `wpa_supplicant.conf: line N: too many networks 'network'` |
+| any other top-level key (`country`, `ap_scan`, `eapol_version`) | `wpa_supplicant.conf: line N: cannot use 'country'` |
+| any other key in a network (`eap`, `pairwise`, `group`, `proto`, `bssid`, `identity`, `pmf`) | `wpa_supplicant.conf: line N: cannot use 'eap'` |
+| a value that does not fit a key (a short passphrase, an unquoted ssid, `key_mgmt=WPA-EAP`, `priority=x`), or `duneos_temp` in the file | `wpa_supplicant.conf: line N: cannot use 'psk'` |
+| a line that has no `=`, or one over the length limit | `wpa_supplicant.conf: line N: cannot use '?'` |
+| a network with no `ssid`, or no `psk` and not `key_mgmt=NONE` | `wpa_supplicant.conf: line N: cannot use 'ssid'` (N is the line of `network={`) |
+| more than 16 networks, or a block never closed | `wpa_supplicant.conf: line N: cannot use 'network'` |
 
 No enterprise network (WPA-EAP) is supported, and no network can be joined by BSSID.
 
@@ -113,7 +112,7 @@ Replies have wpa_supplicant's shapes: `OK`, `FAIL`, a network id, or a table. An
 | `SCAN_RESULTS` | the header `bssid / frequency / signal level / flags / ssid`, then one tab-separated row per access point (up to 32) |
 | `LIST_NETWORKS` | the header `network id / ssid / bssid / flags`, then one row per network, with `[CURRENT]` and `[DISABLED]` |
 | `ADD_NETWORK` | the new id, or `FAIL` when the 16 slots are full |
-| `SET_NETWORK ID VAR VALUE` | `OK`, or `FAIL` for an unknown id, variable or invalid value. Variables: `ssid`, `psk`, `key_mgmt`, `priority`, `scan_ssid`, `disabled`, with the values of the file (strings in double quotes), and `duneos_temp` (0 or 1, a DuneOS addition with no wpa_supplicant counterpart: a network marked 1 is never written by `SAVE_CONFIG` and is forgotten when the link goes; it is refused in the file). |
+| `SET_NETWORK ID VAR VALUE` | `OK`, or `FAIL` for an unknown id, variable or invalid value. Variables: `ssid`, `psk`, `key_mgmt`, `priority`, `scan_ssid`, `disabled`, with the values of the file (strings in double quotes), and `duneos_temp` (0 or 1, a DuneOS addition with no wpa_supplicant counterpart: a network marked 1 is never written by `SAVE_CONFIG` and is forgotten when the link goes; it is refused in the file, and refused on a network that is already saved). |
 | `GET_NETWORK ID VAR` | the value; `FAIL` for `psk` (a key is never read back) and for a variable that is not set |
 | `SELECT_NETWORK ID` | `OK` when the join starts, `FAIL` for a disabled or incomplete network or a failed join |
 | `ENABLE_NETWORK ID`, `DISABLE_NETWORK ID` | `OK` or `FAIL` |
@@ -149,13 +148,15 @@ wpa_cli save_config
 
 ## Moving off known.yaml
 
-Earlier versions kept the networks in `/data/wifi/known.yaml`. The first time the new daemon starts with no `/data/wpa_supplicant/wpa_supplicant.conf`:
+Earlier versions kept the networks in `/data/wifi/known.yaml`. The move is a program of its own, `wpa_migrate`, so the daemon carries none of its code. When `wpa_supplicant` starts with no `/data/wpa_supplicant/wpa_supplicant.conf` and one of the old files exists, it runs `wpa_migrate` once and waits for it. You can also run it yourself: `wpa_migrate [-c FILE]`.
 
-1. It reads the networks of `/data/wifi/known.yaml`, else the board's `/etc/wifi/known.yaml` seed, and merges the single network of the legacy `/etc/wifi_daemon/config.yaml`.
-2. It writes the new data file once, with every network, and logs `migrated N networks from known.yaml` (and `skipped N networks whose key is not a valid WPA key` for entries it cannot carry). It never logs a key.
-3. From then on it reads only the new file. The old files are left where they are and never read again; delete them yourself when you no longer need them.
+1. It reads the networks of `/data/wifi/known.yaml`, else the board's `/etc/wifi/known.yaml` seed, and adds the single network of the legacy `/etc/wifi_daemon/config.yaml`. In every file the keys can come in either order: `password:` before `ssid:` is fine. A name already listed is not added twice.
+2. It writes the new file with every network, reads it back, and checks the count. It prints `migrated N networks from known.yaml` (and `skipped N networks whose key is not a valid WPA key` for entries it cannot carry). It never prints a key.
+3. From then on the daemon reads only the new file. The old files are never deleted, by the program or by the daemon: delete them yourself when you no longer need them.
 
-If the write fails, WiFi keeps working from the migrated list in memory, and the migration runs again at the next start. If the board has no `known.yaml` and no data file, it reads the board's `/etc/wpa_supplicant/wpa_supplicant.conf`.
+If the write or the read-back fails, `wpa_migrate` removes the new file it wrote and leaves the old ones as they were; it says `could not write the new file (N networks), the old files are untouched`, and the migration runs again at the next start. If the board has no old file and no data file, the daemon reads the board's `/etc/wpa_supplicant/wpa_supplicant.conf`.
+
+The helper needs room for itself in the app pool while the daemon runs. On a board with little room (the CardPuter with its network services running) a start that finds the pool full logs `wpa_migrate did not finish` and the daemon carries on with the board's configuration; free some room (stop an app) and restart the daemon to retry.
 
 ## The /run files
 
@@ -192,4 +193,4 @@ Earlier versions used `/tmp/state/` and `/tmp/net_status`; nothing reads those n
 | Daemon | `-B` forks | always the foreground; `-B` accepted |
 | Clock | not wpa_supplicant's job | the same: `ntpd` does it |
 
-The daemon writes its log lines to the kernel ring (`/dev/kmsg`), where `syslogd` collects them; it opens no log file of its own.
+The daemon writes its warnings and errors to the kernel ring (`/dev/kmsg`), where `syslogd` collects them; it opens no log file of its own and its info lines are dropped.

@@ -94,6 +94,34 @@ static inline int duneos_bin_args_raw(char *buf, int bufsz,
     return argc;
 }
 
+/*
+ * duneos_bin_args_raw() for a service that takes flags only: the words after the two header
+ * lines, counted rather than read from the argc line (so no atoi), no cwd. Returns argc, 0 when
+ * there is no args file, -E2BIG when the line has more than maxargv words.
+ */
+static inline int duneos_bin_args_flags(char *buf, int bufsz, char **argv, int maxargv)
+{
+    int fd = open(DUNEOS_EXEC_ARGS_PATH, O_RDONLY);
+    if (fd < 0) return 0;
+    int n = (int)read(fd, buf, bufsz - 1);
+    close(fd);
+    if (n <= 0) return 0;
+    buf[n] = '\0';
+
+    char *p = strchr(buf, '\n');
+    if (p) p = strchr(p + 1, '\n');
+    if (!p) return 0;
+    int argc = 0;
+    for (p++; *p; p++) {
+        if (argc == maxargv) return -E2BIG;
+        argv[argc++] = p;
+        p = strchr(p, '\n');
+        if (!p) break;
+        *p = '\0';
+    }
+    return argc;
+}
+
 /* The shell names the input of a pipeline stage as a trailing file argument
  * (/dev/shellpipe when streaming, a /tmp/.pipeN_D scratch when serial), and a
  * `<` file as DUNEOS_STDIN_MARK followed by the path. It is stdin, not an

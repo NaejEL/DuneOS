@@ -35,6 +35,7 @@ apps_flash:
 # WiFi runtime costs ~40-50 KiB DRAM); the app starts it on demand.
 - wifi
 - wpa_supplicant
+- wpa_migrate
 - ntpd
 - networking
 # SETTINGS-01: read-only board panels; its Network panel hands off to wifi.

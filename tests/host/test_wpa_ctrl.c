@@ -229,6 +229,21 @@ static void test_a_failed_session_join_leaves_nothing_behind(void)
     CHECK_INT(wpa_conf_count(&c), 0);
 }
 
+static void test_a_saved_network_cannot_be_made_session_only(void)
+{
+    wpa_conf_t c;
+    fake_t f = { .connected_id = -1 };
+    wpa_ctrl_ops_t o = ops_for(&f);
+    wpa_conf_init(&c);
+    c.update_config = 1;
+    run(&c, &o, "ADD_NETWORK");
+    run(&c, &o, "SET_NETWORK 0 ssid \"Home\"");
+    run(&c, &o, "SET_NETWORK 0 psk \"12345678\"");
+    CHECK_STR(run(&c, &o, "SAVE_CONFIG"), "OK");
+    CHECK_STR(run(&c, &o, "SET_NETWORK 0 duneos_temp 1"), "FAIL");
+    CHECK_INT(c.net[0].temp, 0);
+}
+
 static void test_save_config_needs_update_config(void)
 {
     wpa_conf_t c;
@@ -261,6 +276,33 @@ static void test_pick_prefers_priority_then_order(void)
     run(&c, &o, "DISABLE_NETWORK 1");
     CHECK_INT(wpa_ctrl_pick(&c, seen, 2), 0);
     CHECK_INT(wpa_ctrl_joinable(&c), 1);
+}
+
+static void test_the_command_line_is_wpa_supplicants(void)
+{
+    wpa_args_t a;
+    char *none[] = { "wpa_supplicant" };
+    CHECK_INT(wpa_parse_args(1, none, &a), 0);
+    CHECK_STR(a.ifname, "wlan0");
+    CHECK_STR(a.conf, "");
+
+    char *all[] = { "wpa_supplicant", "-B", "-i", "wlan1", "-c", "/tmp/x.conf" };
+    CHECK_INT(wpa_parse_args(6, all, &a), 0);
+    CHECK_STR(a.ifname, "wlan1");
+    CHECK_STR(a.conf, "/tmp/x.conf");
+
+    char *unknown[] = { "wpa_supplicant", "-x" };
+    CHECK_INT(wpa_parse_args(2, unknown, &a), -EINVAL);
+    CHECK_INT(a.bad, 'x');
+    char *novalue[] = { "wpa_supplicant", "-c" };
+    CHECK_INT(wpa_parse_args(2, novalue, &a), -EINVAL);
+    CHECK_INT(a.bad, 'c');
+    char *operand[] = { "wpa_supplicant", "wlan0" };
+    CHECK_INT(wpa_parse_args(2, operand, &a), -EINVAL);
+    CHECK_INT(a.bad, '-');
+    char *toolong[] = { "wpa_supplicant", "-i", "an-interface-name-too-long" };
+    CHECK_INT(wpa_parse_args(3, toolong, &a), -EINVAL);
+    CHECK_INT(a.bad, 'i');
 }
 
 static void test_scan_results_parse_back_into_rows(void)
@@ -314,9 +356,35 @@ static void test_a_full_survey_fits_the_reply(void)
     CHECK_INT(wpa_scan_parse(reply, rows, DUNEOS_WIFI_SURVEY_MAX, 0), DUNEOS_WIFI_SURVEY_MAX);
 }
 
+static const char *s_present[3];
+
+static int fake_exists(const char *path)
+{
+    for (int i = 0; i < 3; i++)
+        if (s_present[i] && strcmp(s_present[i], path) == 0) return 1;
+    return 0;
+}
+
+static void test_a_failed_migration_still_leaves_the_old_networks_to_join(void)
+{
+    const char *data = "/data/wpa_supplicant/wpa_supplicant.conf";
+
+    s_present[0] = data;
+    s_present[1] = WPA_RUN_CONF;
+    s_present[2] = WPA_ETC_CONF;
+    CHECK_STR(wpa_conf_source(data, fake_exists), data);
+
+    s_present[0] = NULL;
+    CHECK_STR(wpa_conf_source(data, fake_exists), WPA_RUN_CONF);
+
+    s_present[1] = NULL;
+    CHECK_STR(wpa_conf_source(data, fake_exists), WPA_ETC_CONF);
+}
+
 int main(void)
 {
     test_a_full_survey_fits_the_reply();
+    test_a_failed_migration_still_leaves_the_old_networks_to_join();
     test_reply_shapes();
     test_get_network_psk_answers_fail_and_never_echoes_it();
     test_list_networks_and_status_name_the_current_one();
@@ -328,5 +396,7 @@ int main(void)
     test_by_ssid_drops_hidden_and_repeated_names();
     test_save_config_needs_update_config();
     test_pick_prefers_priority_then_order();
+    test_a_saved_network_cannot_be_made_session_only();
+    test_the_command_line_is_wpa_supplicants();
     return t_report("test_wpa_ctrl");
 }

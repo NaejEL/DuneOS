@@ -37,7 +37,7 @@ alt: toggle
 | `toggle` | one press latches it, the next press releases it |
 | `oneshot` (or `one-shot`) | active for the next key press only |
 
-Any name outside the four modifiers, and any line without a colon, refuses the file with `line N: unknown key '<name>' (fn, shift, ctrl, alt)`; a mode that is not one of the three refuses it with `line N: unknown mode for '<name>' (momentary, toggle, oneshot)`.
+Any name outside the four modifiers, and any line without a colon, refuses the file with `line N: cannot use '<name>' (fn, shift, ctrl, alt: momentary, toggle, oneshot)`; a mode that is not one of the three refuses it with the same message, naming the modifier, never the mode text.
 
 ## Why this is YAML
 

@@ -16,13 +16,14 @@
  *       disabled=1
  *   }
  *
- * Every other key is refused by name, with its line; a value is never echoed back, so an
- * error message never carries a passphrase. A network without an ssid, or without a psk
- * and not key_mgmt=NONE, is refused. A network's id is its position in the file.
+ * Every other key is refused by name, with its line (one message: "line 4: cannot use
+ * 'eap'"); a value is never echoed back, so an error message never carries a passphrase. A
+ * network without an ssid, or without a psk and not key_mgmt=NONE, is refused. A network's id
+ * is its position in the file.
  *
- * wpa_conf_serialize() writes the one canonical form (a tab for the indent, the keys in the
- * order above, only those set): a file in that form parses and serializes byte for byte.
- * Comments are not kept.
+ * wpa_conf_save() writes the one canonical form (a tab for the indent, the keys in the order
+ * above, only those set): a file in that form loads and saves byte for byte. Comments are not
+ * kept.
  */
 
 #include <stddef.h>
@@ -32,7 +33,8 @@
 #define WPA_SSID_CAP      33   /* 32 characters + NUL */
 #define WPA_PSK_CAP       65   /* 63-character passphrase or 64 hex digits + NUL */
 #define WPA_CTRL_CAP      40
-#define WPA_CONF_BUF_SIZE 3072 /* WPA_CONF_MAX_NETS full networks, spare */
+/* Where wpa_migrate keeps the networks for this boot when the data copy cannot be written. */
+#define WPA_RUN_CONF      "/run/wpa_supplicant.conf"
 
 typedef enum {
     WPA_KM_UNSET = 0,
@@ -65,33 +67,20 @@ typedef struct {
 typedef struct {
     int  line;
     char key[24];
-    char why[24];
 } wpa_conf_err_t;
 
 void wpa_conf_init(wpa_conf_t *c);
 
-/* 0, or -EINVAL with *err naming the line, the key and what is wrong with it. */
-int wpa_conf_parse(const char *text, wpa_conf_t *c, wpa_conf_err_t *err);
-
-/* Reads and parses the file at path a line at a time (no buffer the size of the file): 0,
- * -ENOENT when it cannot be opened, -EINVAL as wpa_conf_parse(). conf is empty on an error. */
+/* Reads the file at path a line at a time (no buffer the size of the file): 0, -ENOENT when it
+ * cannot be opened, -EINVAL with *err naming the line and the key. conf is empty on an error. */
 int wpa_conf_load(const char *path, wpa_conf_t *c, wpa_conf_err_t *err);
-
-/* Calls fn on each line of the file at path, in place (the line is NUL-terminated, a line over
- * 159 characters arrives cut with too_long set), reading it a chunk at a time. Stops at the
- * first nonzero return of fn and returns it; -ENOENT when the file cannot be opened. */
-typedef int (*wpa_line_fn)(void *ctx, char *line, int too_long);
-int wpa_conf_each_line(const char *path, wpa_line_fn fn, void *ctx);
 
 /* Writes the saved networks to path through path.tmp and a rename, so an interrupted write
  * leaves the old file: 0 or -errno. */
 int wpa_conf_save(const char *path, const wpa_conf_t *c);
 
-/* "wpa_supplicant.conf: line 4: unsupported key 'eap'" — never a value. */
+/* "wpa_supplicant.conf: line 4: cannot use 'eap'" — never a value. */
 void wpa_conf_errmsg(const wpa_conf_err_t *err, char *out, size_t cap);
-
-/* NUL-terminated text of the saved networks; the byte count, or -ENOSPC. */
-int wpa_conf_serialize(const wpa_conf_t *c, char *out, size_t cap);
 
 /* The number of complete networks (a slot in use that has its ssid). */
 int wpa_conf_count(const wpa_conf_t *c);

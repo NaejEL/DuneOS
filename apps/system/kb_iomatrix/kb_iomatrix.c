@@ -162,33 +162,12 @@ static void mod_step(modifier_t *m, bool phys)
     }
 }
 
-static int read_file(void *ctx, const char *path, char *buf, size_t cap)
-{
-    (void)ctx;
-    int fd = open(path, O_RDONLY);
-    if (fd < 0) return -1;
-    /* The comment header alone can exceed a small buffer: loop so a partial read()
-     * cannot truncate the config silently. */
-    size_t total = 0;
-    for (;;) {
-        int r = (int)read(fd, buf + total, cap - 1 - total);
-        if (r <= 0) break;
-        total += (size_t)r;
-        if (total >= cap - 1) break;
-    }
-    close(fd);
-    buf[total] = '\0';
-    return (int)total;
-}
-
 /* /data/kb_iomatrix/config.yaml first, then the board's /etc/kb_iomatrix/config.yaml; a
  * missing file or key keeps the table default. */
 static void read_config(void)
 {
-    char data[64];
-    const char *dp = duneos_data_path_lookup("kb_iomatrix", "config.yaml", data, sizeof(data)) == 0 ? data : NULL;
     kb_config_t c;
-    kb_config_load(dp, "/etc/kb_iomatrix/config.yaml", read_file, NULL, &c);
+    kb_config_load("/data/kb_iomatrix/config.yaml", "/etc/kb_iomatrix/config.yaml", &c);
     for (int i = 0; i < NMODS; i++) s_mods[i].mode = (latch_mode_t)c.modes[i];
     if (c.refused[0]) DLOGW("config.yaml refused, the board's copy is used: %s", c.refused);
 }

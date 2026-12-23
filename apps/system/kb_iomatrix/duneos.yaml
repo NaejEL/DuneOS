@@ -6,4 +6,4 @@ permissions: 353
 capabilities:
   - input
 sources:
-  - $SDK/log/dlog_ring.c
+  - $SDK/log/dlog.c

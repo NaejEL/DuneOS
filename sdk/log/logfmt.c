@@ -1,51 +1,75 @@
 #include "duneos/logfmt.h"
 
+#include <fcntl.h>
 #include <stdio.h>
-
-const char *log_root(int sd_mounted)
-{
-    return sd_mounted ? LOG_ROOT_SD : NULL;
-}
+#include <string.h>
+#include <unistd.h>
 
 /* A 32-bit clock: the line is the date and time of day, not a timestamp, and 32-bit
  * arithmetic keeps the 64-bit division routines out of every app that logs. */
-int log_format_line(char *out, size_t cap, int64_t unix_sec, const char *host,
-                    const char *tag, int pid, const char *msg)
+int log_format_line(char *out, size_t cap, uint32_t t, const char *host, const char *who,
+                    const char *msg)
 {
     static const char MON[] = "JanFebMarAprMayJunJulAugSepOctNovDec";
-    if (!out || cap == 0) return 0;
-    uint32_t t = unix_sec < 0 ? 0 : unix_sec > 0xffffffffLL ? 0xffffffffu : (uint32_t)unix_sec;
+    static const uint8_t DAYS[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
 
-    /* Days since 1970-01-01 to a civil date (proleptic Gregorian). */
-    uint32_t z = t / 86400u + 719468u;
-    uint32_t sod = t % 86400u;
-    uint32_t doe = z % 146097u;
-    uint32_t yoe = (doe - doe / 1460u + doe / 36524u - doe / 146096u) / 365u;
-    uint32_t doy = doe - (365u * yoe + yoe / 4u - yoe / 100u);
-    uint32_t mp = (5u * doy + 2u) / 153u;
-    uint32_t mon = mp < 10u ? mp + 2u : mp - 10u;
-
-    char who[LOG_NAME_MAX + 12];
-    if (!tag || !tag[0]) tag = "-";
-    if (pid < 0) snprintf(who, sizeof who, "%s", tag);
-    else         snprintf(who, sizeof who, "%s[%d]", tag, pid);
-
-    int n = snprintf(out, cap, "%.3s %2u %02u:%02u:%02u %s %s: %s", MON + mon * 3,
-                     (unsigned)(doy - (153u * mp + 2u) / 5u + 1u), (unsigned)(sod / 3600u),
-                     (unsigned)(sod / 60u % 60u), (unsigned)(sod % 60u),
-                     host && host[0] ? host : "duneos", who, msg ? msg : "");
-    if (n < 0) {
-        out[0] = '\0';
-        return 0;
+    uint32_t d = t / 86400u, y = 1970u, n, m = 0, dm;
+    for (;;) {
+        n = 365u + ((y % 4u == 0 && y % 100u != 0) || y % 400u == 0);
+        if (d < n) break;
+        d -= n;
+        y++;
     }
-    return (size_t)n >= cap ? (int)cap - 1 : n;
+    for (;; m++) {
+        dm = DAYS[m] + (m == 1 && n == 366u);
+        if (d < dm) break;
+        d -= dm;
+    }
+    uint32_t sod = t % 86400u;
+
+    int len = snprintf(out, cap, "%.3s %2u %02u:%02u:%02u %s %s: %s", MON + m * 3, (unsigned)d + 1u,
+                       (unsigned)(sod / 3600u), (unsigned)(sod / 60u % 60u), (unsigned)(sod % 60u),
+                       host, who, msg);
+    return len < 0 ? 0 : (size_t)len >= cap ? (int)cap - 1 : len;
 }
 
-const char *log_ring_prefix(int level)
+void log_who(char *out, size_t cap, const char *tag, int pid)
 {
-    if (level == 0) return "<3>";
-    if (level == 1) return "<4>";
-    return NULL;
+    if (pid < 0) snprintf(out, cap, "%s", tag);
+    else snprintf(out, cap, "%s[%d]", tag, pid);
+}
+
+void log_read_host(char *host, size_t cap)
+{
+    ssize_t n = 0;
+    int fd = open("/etc/hostname", O_RDONLY);
+    if (fd >= 0) {
+        n = read(fd, host, cap - 1);
+        close(fd);
+    }
+    ssize_t i = 0;
+    while (i < n && host[i] > ' ') i++;
+    if (i == 0) memcpy(host, "duneos", sizeof "duneos");
+    else host[i] = '\0';
+}
+
+int log_rotate(const char *path, int keep)
+{
+    if (keep <= 0) return unlink(path);
+    size_t n = strlen(path);
+    char from[LOG_PATH_MAX], to[LOG_PATH_MAX];
+    memcpy(from, path, n);
+    memcpy(to, path, n);
+    from[n] = to[n] = '.';
+    from[n + 2] = to[n + 2] = '\0';
+    to[n + 1] = (char)('0' + keep - 1);
+    unlink(to);
+    for (int i = keep - 1; i >= 0; i--) {
+        to[n + 1] = (char)('0' + i);
+        from[n + 1] = (char)('0' + i - 1);
+        if (rename(i ? from : path, to) != 0 && i == 0) return -1;
+    }
+    return 0;
 }
 
 int log_repeat_failed(log_repeat_t *r)

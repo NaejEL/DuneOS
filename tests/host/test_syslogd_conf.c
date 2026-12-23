@@ -1,18 +1,25 @@
 /*
- * syslogd's flags, /etc/syslog.conf, rotation and kernel-record parser, from the SHIPPED
- * apps/system/syslogd/syslogd_cli.c.
+ * syslogd's flags, /etc/syslog.conf and kernel-record parser, from the SHIPPED
+ * apps/system/syslogd/syslogd_cli.c, and the rotation from sdk/log/logfmt.c over real files.
  */
 
 #include <errno.h>
+#include <fcntl.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
+#include "duneos/logfmt.h"
 #include "syslogd_cli.h"
 #include "tassert.h"
 
 static int parse(const char *text, syslogd_conf_t *c, char *msg, size_t cap)
 {
-    return syslogd_conf_parse(text, c, msg, cap);
+    char copy[512];
+    snprintf(copy, sizeof copy, "%s", text);
+    return syslogd_conf_parse(copy, c, msg, cap);
 }
 
 static void test_the_rules_of_the_spec_parse(void)
@@ -23,15 +30,41 @@ static void test_the_rules_of_the_spec_parse(void)
     CHECK_INT(c.n, 2);
     CHECK_INT(c.rule[0].facility, SYSLOGD_FAC_ANY);
     CHECK_INT(c.rule[0].max_level, 7);
-    CHECK_STR(c.rule[0].file, "/var/log/messages");
+    CHECK_STR(c.rule[0].file, "/sd/var/log/messages");
     CHECK_INT(c.rule[1].facility, SYSLOGD_FAC_KERN);
     CHECK_INT(c.rule[1].max_level, 3);
-    CHECK_STR(c.rule[1].file, "/var/log/kern");
+    CHECK_STR(c.rule[1].file, "/sd/var/log/kern");
 
-    CHECK_INT(parse("# comment\n\n  daemon.warning\t/var/log/d\nuser.info /var/log/u\n", &c, msg, sizeof msg), 0);
+    CHECK_INT(parse("# comment\n\n  daemon.warning\t/var/log/d  \r\nuser.info /var/log/u", &c, msg, sizeof msg), 0);
     CHECK_INT(c.n, 2);
+    CHECK_INT(c.rule[0].facility, SYSLOGD_FAC_DAEMON);
     CHECK_INT(c.rule[0].max_level, 4);
+    CHECK_STR(c.rule[0].file, "/sd/var/log/d");
     CHECK_INT(c.rule[1].max_level, 6);
+
+    CHECK_INT(parse("", &c, msg, sizeof msg), 0);
+    CHECK_INT(c.n, 0);
+}
+
+static void test_a_blank_crlf_line_is_not_a_rule(void)
+{
+    syslogd_conf_t c;
+    char msg[160];
+    CHECK_INT(parse("*.* /var/log/messages\r\n\r\n \t\r\n# c\r\nkern.err /var/log/kern\r\n\r\n",
+                    &c, msg, sizeof msg), 0);
+    CHECK_INT(c.n, 2);
+    CHECK_INT(parse("\r", &c, msg, sizeof msg), 0);
+    CHECK_INT(c.n, 0);
+}
+
+static void test_the_default_rule_is_everything_to_the_dash_o_file(void)
+{
+    syslogd_conf_t c;
+    syslogd_conf_default(&c, "/var/log/messages");
+    CHECK_INT(c.n, 1);
+    CHECK_INT(c.rule[0].facility, SYSLOGD_FAC_ANY);
+    CHECK_INT(c.rule[0].max_level, 7);
+    CHECK_STR(c.rule[0].file, "/sd/var/log/messages");
 }
 
 static void test_a_rule_takes_by_facility_and_severity(void)
@@ -45,24 +78,32 @@ static void test_a_rule_takes_by_facility_and_severity(void)
     CHECK(!syslogd_rule_matches(&c.rule[0], SYSLOGD_FAC_USER, 3));
 }
 
-static void test_refusals_name_the_line_and_never_the_value(void)
+static void test_refusals_name_the_line_and_never_the_text(void)
 {
     syslogd_conf_t c;
     char msg[160];
     CHECK_INT(parse("*.* /var/log/messages\nmail.* x\n", &c, msg, sizeof msg), -EINVAL);
     CHECK(strstr(msg, "line 2") != NULL);
-    CHECK(strstr(msg, "mail.*") != NULL);
+    CHECK(strstr(msg, "mail") == NULL);
 
     CHECK_INT(parse("*.* @host\n", &c, msg, sizeof msg), -EINVAL);
     CHECK(strstr(msg, "line 1") != NULL);
+    CHECK(strstr(msg, "@host") == NULL);
 
     CHECK_INT(parse("*.* /tmp/elsewhere\n", &c, msg, sizeof msg), -EINVAL);
     CHECK(strstr(msg, "line 1") != NULL);
     CHECK_INT(parse("*.* /var/log/a/b\n", &c, msg, sizeof msg), -EINVAL);
     CHECK_INT(parse("*.* /var/log/../x\n", &c, msg, sizeof msg), -EINVAL);
+    CHECK_INT(parse("*.* /var/log/\n", &c, msg, sizeof msg), -EINVAL);
     CHECK_INT(parse("kern.* /var/log/a /var/log/b\n", &c, msg, sizeof msg), -EINVAL);
     CHECK_INT(parse("kern.err;user.* /var/log/a\n", &c, msg, sizeof msg), -EINVAL);
     CHECK_INT(parse("kern.nonsense /var/log/a\n", &c, msg, sizeof msg), -EINVAL);
+    CHECK_INT(parse("kern /var/log/a\n", &c, msg, sizeof msg), -EINVAL);
+    CHECK_INT(parse("kern.err\n", &c, msg, sizeof msg), -EINVAL);
+
+    char many[512] = "";
+    for (int i = 0; i < SYSLOGD_MAX_RULES + 1; i++) strcat(many, "*.* /var/log/m\n");
+    CHECK_INT(parse(many, &c, msg, sizeof msg), -EINVAL);
 }
 
 static void test_an_old_yaml_key_is_refused_with_the_hint(void)
@@ -71,7 +112,9 @@ static void test_an_old_yaml_key_is_refused_with_the_hint(void)
     char msg[160];
     CHECK_INT(parse("file_cap_kb: 64\n", &c, msg, sizeof msg), -EINVAL);
     CHECK(strstr(msg, "line 1") != NULL);
-    CHECK(strstr(msg, "-s SIZE") != NULL);
+    CHECK(strstr(msg, "-s") != NULL);
+    CHECK(strstr(msg, "-b") != NULL);
+    CHECK(strstr(msg, "64") == NULL);
     CHECK_INT(parse("*.* /var/log/messages\ninterval_s: 5\n", &c, msg, sizeof msg), -EINVAL);
     CHECK(strstr(msg, "line 2") != NULL);
 }
@@ -97,32 +140,39 @@ static void test_the_flags(void)
 
     char *miss[] = { "syslogd", "-s" };
     CHECK_INT(syslogd_parse_args(2, miss, &a), -EINVAL);
-    CHECK_INT(a.bad, '-');
+    CHECK_INT(a.bad, 's');
 
     char *zero[] = { "syslogd", "-s", "0" };
     CHECK_INT(syslogd_parse_args(3, zero, &a), -EINVAL);
     char *junk[] = { "syslogd", "-b", "two" };
     CHECK_INT(syslogd_parse_args(3, junk, &a), -EINVAL);
     CHECK_INT(a.bad, 'b');
+    char *elsewhere[] = { "syslogd", "-O", "/tmp/x" };
+    CHECK_INT(syslogd_parse_args(3, elsewhere, &a), -EINVAL);
+    CHECK_INT(a.bad, 'O');
+    char *operand[] = { "syslogd", "file" };
+    CHECK_INT(syslogd_parse_args(2, operand, &a), -EINVAL);
+    char *yaml[] = { "syslogd", "-s", "64k" };
+    CHECK_INT(syslogd_parse_args(3, yaml, &a), -EINVAL);
 }
 
-typedef struct {
-    char calls[16][96];
-    int  n;
-} log_t;
+static char s_dir[64];
 
-static int rec_unlink(const char *p, void *ctx)
+static void put(const char *name, size_t bytes)
 {
-    log_t *l = ctx;
-    snprintf(l->calls[l->n++], 96, "rm %s", p);
-    return 0;
+    char path[128];
+    snprintf(path, sizeof path, "%s/%s", s_dir, name);
+    FILE *f = fopen(path, "w");
+    for (size_t i = 0; f && i < bytes; i++) fputc('x', f);
+    if (f) fclose(f);
 }
 
-static int rec_rename(const char *a, const char *b, void *ctx)
+static long size_of(const char *name)
 {
-    log_t *l = ctx;
-    snprintf(l->calls[l->n++], 96, "mv %s %s", a, b);
-    return 0;
+    char path[128];
+    struct stat st;
+    snprintf(path, sizeof path, "%s/%s", s_dir, name);
+    return stat(path, &st) == 0 ? (long)st.st_size : -1;
 }
 
 static void test_a_file_at_64_kib_rotates_keeping_two(void)
@@ -130,74 +180,71 @@ static void test_a_file_at_64_kib_rotates_keeping_two(void)
     CHECK(!syslogd_needs_rotation(64 * 1024 - 1, 64));
     CHECK(syslogd_needs_rotation(64 * 1024, 64));
 
-    log_t l = { .n = 0 };
-    syslogd_fsops_t ops = { rec_unlink, rec_rename, &l };
-    CHECK_INT(syslogd_rotate("/sd/var/log/messages", 2, &ops), 0);
-    CHECK_INT(l.n, 3);
-    CHECK_STR(l.calls[0], "rm /sd/var/log/messages.1");
-    CHECK_STR(l.calls[1], "mv /sd/var/log/messages.0 /sd/var/log/messages.1");
-    CHECK_STR(l.calls[2], "mv /sd/var/log/messages /sd/var/log/messages.0");
+    snprintf(s_dir, sizeof s_dir, "/tmp/syslogd_XXXXXX");
+    CHECK(mkdtemp(s_dir) != NULL);
+    char path[128];
+    snprintf(path, sizeof path, "%s/messages", s_dir);
 
-    l.n = 0;
-    CHECK_INT(syslogd_rotate("/x", 1, &ops), 0);
-    CHECK_INT(l.n, 2);
-    CHECK_STR(l.calls[0], "rm /x.0");
-    CHECK_STR(l.calls[1], "mv /x /x.0");
+    put("messages", 5);
+    put("messages.0", 4);
+    put("messages.1", 3);
+    CHECK_INT(log_rotate(path, 2), 0);
+    CHECK_INT((int)size_of("messages"), -1);
+    CHECK_INT((int)size_of("messages.0"), 5);
+    CHECK_INT((int)size_of("messages.1"), 4);
+    CHECK_INT((int)size_of("messages.2"), -1);
 
-    l.n = 0;
-    syslogd_rotate("/x", 0, &ops);
-    CHECK_INT(l.n, 1);
-    CHECK_STR(l.calls[0], "rm /x");
-}
+    put("messages", 6);
+    CHECK_INT(log_rotate(path, 1), 0);
+    CHECK_INT((int)size_of("messages.0"), 6);
+    CHECK_INT((int)size_of("messages.1"), 4);
 
-static void test_rotated_names_are_told_from_live_ones(void)
-{
-    CHECK(syslogd_is_rotated("messages.0"));
-    CHECK(syslogd_is_rotated("wifi.log.12"));
-    CHECK(!syslogd_is_rotated("messages"));
-    CHECK(!syslogd_is_rotated("wifi.log"));
-    CHECK(!syslogd_is_rotated("v1.0x"));
-    CHECK(!syslogd_is_rotated("."));
-}
+    put("messages", 7);
+    CHECK_INT(log_rotate(path, 0), 0);
+    CHECK_INT((int)size_of("messages"), -1);
 
-static void test_the_root_maps_a_configured_name(void)
-{
-    char out[64];
-    CHECK_INT(syslogd_resolve("/sd/var/log", "/var/log/kern", out, sizeof out), 0);
-    CHECK_STR(out, "/sd/var/log/kern");
-    CHECK_INT(syslogd_resolve("/sd/var/log", "/etc/passwd", out, sizeof out), -EINVAL);
-    CHECK_INT(syslogd_resolve("/sd/var/log", "/var/log/", out, sizeof out), -EINVAL);
+    const char *names[] = { "messages.0", "messages.1" };
+    for (int i = 0; i < 2; i++) {
+        snprintf(path, sizeof path, "%s/%s", s_dir, names[i]);
+        unlink(path);
+    }
+    rmdir(s_dir);
 }
 
 static void test_a_kernel_record_becomes_fields(void)
 {
-    const char *r = "4,12,2500000,-;wifi: link lost\n TAG=drv_wifi\n";
+    char r[] = "4,12,2500000,-;wifi: link lost\n TAG=drv_wifi\n";
     syslogd_rec_t rec;
     CHECK_INT(syslogd_parse_kmsg(r, strlen(r), &rec), 0);
     CHECK_INT(rec.facility, 0);
     CHECK_INT(rec.level, 4);
-    CHECK_INT((int)rec.ts_us, 2500000);
     CHECK_STR(rec.text, "wifi: link lost");
     CHECK_STR(rec.tag, "drv_wifi");
 
-    const char *plain = "6,1,0,-;boot\n";
+    char plain[] = "6,1,0,-;boot\n";
     CHECK_INT(syslogd_parse_kmsg(plain, strlen(plain), &rec), 0);
     CHECK_STR(rec.tag, "kernel");
     CHECK_STR(rec.text, "boot");
 
-    CHECK_INT(syslogd_parse_kmsg("garbage", 7, &rec), -EINVAL);
+    char days[] = "30,9,86400123456,-;late\n";
+    CHECK_INT(syslogd_parse_kmsg(days, strlen(days), &rec), 0);
+    CHECK_INT(rec.facility, 3);
+    CHECK_INT(rec.level, 6);
+
+    char garbage[] = "garbage";
+    CHECK_INT(syslogd_parse_kmsg(garbage, 7, &rec), -EINVAL);
 }
 
 int main(void)
 {
     test_the_rules_of_the_spec_parse();
+    test_a_blank_crlf_line_is_not_a_rule();
+    test_the_default_rule_is_everything_to_the_dash_o_file();
     test_a_rule_takes_by_facility_and_severity();
-    test_refusals_name_the_line_and_never_the_value();
+    test_refusals_name_the_line_and_never_the_text();
     test_an_old_yaml_key_is_refused_with_the_hint();
     test_the_flags();
     test_a_file_at_64_kib_rotates_keeping_two();
-    test_rotated_names_are_told_from_live_ones();
-    test_the_root_maps_a_configured_name();
     test_a_kernel_record_becomes_fields();
     return t_report("test_syslogd_conf");
 }

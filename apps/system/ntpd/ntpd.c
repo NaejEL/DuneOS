@@ -88,9 +88,9 @@ static void load_file_servers(ntpd_servers_t *file)
     text[n] = '\0';
 
     char msg[96];
+    uint8_t st[STREAK_N];
+    streak_load(st);
     if (ntpd_conf_parse(text, file, msg, sizeof msg) != 0) {
-        uint8_t st[STREAK_N];
-        streak_load(st);
         log_repeat_t rep = { st[STREAK_CONF] };
         if (log_repeat_failed(&rep)) {
             DLOGE("%s", msg);
@@ -99,6 +99,10 @@ static void load_file_servers(ntpd_servers_t *file)
         }
         duneos_bin_err("ntpd", msg);
         duneos_exit(2);
+    }
+    if (st[STREAK_CONF]) {
+        st[STREAK_CONF] = 0;
+        streak_store(st);
     }
 }
 
@@ -132,14 +136,13 @@ void app_main(void)
 {
     char ab[DUNEOS_EXEC_ARGS_BUF_SIZE];
     char *argv[10];
-    char *cwd;
-    int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 10);
-    if (argc <= 0) { argc = 1; argv[0] = (char *)"ntpd"; }
+    int argc = duneos_bin_args_flags(ab, sizeof(ab), argv, 10);
+    if (argc < 0) { argc = 2; argv[1] = (char *)"-"; }
+    if (argc == 0) argc = 1;
 
     static ntpd_args_t args;
     if (ntpd_parse_args(argc, argv, &args) != 0) {
-        if (args.bad == '-') duneos_bin_err("ntpd", NTPD_USAGE);
-        else duneos_bin_badopt("ntpd", (char)args.bad, NTPD_USAGE);
+        duneos_bin_err("ntpd", NTPD_USAGE);
         duneos_exit(NTPD_EXIT_USAGE);
     }
 

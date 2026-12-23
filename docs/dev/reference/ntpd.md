@@ -28,7 +28,7 @@ The clock is set with `settimeofday`, which needs the time permission; `ntpd` ca
 
 `ntpd` is not resident there, because a resident daemon costs RAM that the board does not have. `wpa_supplicant` runs `ntpd -q` after each link-up, again every hour while the station is connected, and retries every 30 seconds after a failure. On boards with PSRAM, `ntpd` may stay resident and `wpa_supplicant` leaves it alone while it runs. On the CardPuter the `ntpd -q` needs the exec pool free for it: while the launcher is loaded beside the WiFi stack the pool can be too full to load `ntpd`, and the clock then stays unset until the next try. An interactive `ntpd` always prints its error on the terminal.
 
-A failure streak is kept in `/run/ntpd_streak`, two bytes (sync failures, configuration refusals) that are overwritten in place, so a run started by the daemon logs a repeated failure a bounded number of times and a refused `ntp.conf` is counted apart from a server that did not answer. The file is gone after a reboot. You can also run `ntpd -q` by hand at any time, and `ntpd -q -p pool.ntp.org` to check a server.
+A failure streak is kept in `/run/ntpd_streak`, two bytes (sync failures, configuration refusals) that are overwritten in place, so a run started by the daemon logs a repeated failure a bounded number of times and a refused `ntp.conf` is counted apart from a server that did not answer. A configuration that parses again puts its byte back to zero. The file is gone after a reboot. `ntpd` writes its warnings and errors to the kernel ring, where `syslogd` collects them; its info lines are dropped. You can also run `ntpd -q` by hand at any time, and `ntpd -q -p pool.ntp.org` to check a server.
 
 ## Where the configuration is
 

@@ -88,7 +88,11 @@ def test_every_ethernet_profile_starts_ntpd_resident():
 def test_ntpd_keeps_its_failure_streak_across_the_respawns_of_q():
     text = _git("show", ":apps/system/ntpd/ntpd.c")
     assert '"/run/ntpd_streak"' in text
-    assert "streak_load(&rep)" in text and "streak_store(" in text
-    # the refused-ntp.conf exit goes through the same bounded counter
+    assert "streak_load(st)" in text and "streak_store(" in text
+    # the refused-ntp.conf exit goes through the same bounded counter, in its own byte...
     refused = text[text.index("ntpd_conf_parse(text"):]
     assert "log_repeat_failed(&rep)" in refused.split("duneos_exit(2)")[0]
+    assert "log_repeat_t rep = { st[STREAK_CONF] }" in refused
+    # ...which a configuration that parses puts back to zero
+    ok = refused.split("duneos_exit(2)")[1].split("static int sync_once")[0]
+    assert "st[STREAK_CONF] = 0" in ok and "streak_store(st)" in ok
