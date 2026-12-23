@@ -567,6 +567,13 @@ OSAL_TEST(C19, portable, the_idle_hook_registers_or_says_it_has_no_idle_task)
     OSAL_CHECK(rc <= 0);
 }
 
+OSAL_TEST(C19, portable, a_second_idle_hook_is_refused_not_swapped_in)
+{
+    osal_idle_hook_register(idle_noop);
+    int rc = osal_idle_hook_register(idle_noop);
+    OSAL_CHECK(rc < 0);
+}
+
 /* --- C9 ---------------------------------------------------------------- */
 
 OSAL_TEST(C9, portable, sections_nest_per_lock_and_across_locks)

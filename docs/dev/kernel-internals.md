@@ -284,7 +284,8 @@ from a hang. ESP-IDF v6.0.1 was read for the abort path:
   app that spins with no `wdt_timeout_ms` (`apps/user/test_hang`) now does so.
   A chain of file or device calls that never waits is the exception: once core 0's
   idle task has not run for a second, each `read`, `write`, `open`, `close`,
-  `stat`, `lseek`, `ioctl`, `opendir` and `readdir` blocks for about 2 ms so the
+  `stat`, `fstat`, `lseek`, `ioctl`, `opendir`, `readdir`, `mkdir`, `rmdir`,
+  `unlink`, `rename`, `dup2` and `dprintf` blocks for about 2 ms so the
   idle task runs and the watchdog is fed.
 - The nested-exception `while (1) { }` in `app_exception_handler` runs with
   interrupts masked at the exception level; `CONFIG_ESP_INT_WDT=y` (300 ms by

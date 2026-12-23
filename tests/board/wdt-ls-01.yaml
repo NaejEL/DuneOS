@@ -1,11 +1,15 @@
 # A shell loop of spawned bins, and one long file-I/O child, must leave IDLE0 time to run (WDT-LS-01).
+# This script is for a board that has /bin/sh (every PSRAM board, the T-Embed among them);
+# tests/board/wdt-ls-01-cardputer.yaml is the same script with a direct cat, for a no-PSRAM
+# board, which has no sh.
 #   python3 tools/dbt.py shell script tests/board/wdt-ls-01.yaml --usb 3-4 --log run.log
-#   python3 tools/dbt.py shell script tests/board/wdt-ls-01.yaml --usb 3-2 --log run.log
-# Unfixed, the 30-iteration loop reset the T-Embed on the task watchdog after about 7 s
+# Unfixed, the 30-iteration loop reset the T-Embed on the task watchdog after about 4.9 s
 # (`previous reset: task watchdog - starved: IDLE0`). The payload of the (a) line is 80 B: the
 # line is 222 B, under the 231 B the shell line limit leaves after dbt's sentinel.
-# Step (c) is `cat /dev/zero > /dev/null`: one child that makes read and write calls for 8 s
-# without ever blocking.
+# Step (c) is `sh -c 'cat /dev/zero > /dev/null'`: one child that makes read and write calls for
+# 8 s without ever blocking. It runs under sh because a resident shell's Ctrl-C check is a read
+# that blocks 100 ms, so a direct cat under usb_shell feeds IDLE0 and cannot go red; sh's
+# check returns at once.
 description: 30 and 200 spawned ls, then 8 s of cat /dev/zero, with no task-watchdog reset.
 steps:
   - kind: wait_prompt
@@ -22,7 +26,7 @@ steps:
     timeout: 300
     status: 0
   - kind: run
-    command: cat /dev/zero > /dev/null
+    command: "sh -c 'cat /dev/zero > /dev/null'"
     interrupt_after: 8
     timeout: 60
     status: 130

@@ -12,7 +12,9 @@ static void idle_stamp(void)
 int duneos_idle_guard_start(void)
 {
     duneos_idle_guard_init(&s_guard, osal_uptime_ms());
-    return osal_idle_hook_register(idle_stamp);
+    int rc = osal_idle_hook_register(idle_stamp);
+    if (rc < 0) duneos_idle_guard_disable(&s_guard);
+    return rc;
 }
 
 void duneos_idle_guard_point(void)

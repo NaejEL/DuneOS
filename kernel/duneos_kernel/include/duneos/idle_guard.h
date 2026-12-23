@@ -19,9 +19,13 @@
 
 typedef struct {
     volatile uint32_t last_idle_ms;
+    volatile uint32_t off;
 } duneos_idle_guard_t;
 
 void duneos_idle_guard_init(duneos_idle_guard_t *g, uint32_t now_ms);
+
+/* No idle stamp will ever arrive (no hook could be registered): never ask to block. */
+void duneos_idle_guard_disable(duneos_idle_guard_t *g);
 
 void duneos_idle_guard_note_idle(duneos_idle_guard_t *g, uint32_t now_ms);
 

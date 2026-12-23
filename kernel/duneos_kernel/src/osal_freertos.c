@@ -566,8 +566,13 @@ static bool idle_hook_trampoline(void)
 
 int osal_idle_hook_register(void (*hook)(void))
 {
+    if (s_idle_hook) return -EBUSY;
     s_idle_hook = hook;
-    return esp_register_freertos_idle_hook_for_cpu(idle_hook_trampoline, 0) == ESP_OK ? 0 : -ENOSPC;
+    if (esp_register_freertos_idle_hook_for_cpu(idle_hook_trampoline, 0) != ESP_OK) {
+        s_idle_hook = NULL;
+        return -ENOSPC;
+    }
+    return 0;
 }
 
 uint32_t osal_max_priority(void)

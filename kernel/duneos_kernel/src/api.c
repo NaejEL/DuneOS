@@ -172,7 +172,10 @@ static int api_close(int fd)
     return r;
 }
 
-/* dup/dup2 cannot be taken by address (static inline in ESP-IDF's libc)   */
+/* dup/dup2 cannot be taken by address (static inline in ESP-IDF's libc).
+ * Idle guard: dup only copies an fd-table entry (no file or device access) and
+ * closedir only frees a handle, so neither is asked; dup2 closes its target,
+ * which flushes a file, so it is. */
 static int api_dup(int fd)
 {
     int nfd = fcntl(fd, F_DUPFD, 0);
@@ -188,6 +191,7 @@ static int api_dup(int fd)
 }
 static int api_dup2(int fd, int newfd)
 {
+    duneos_idle_guard_point();
     if (fd == newfd) return newfd;
     duneos_supervisor_untrack_fd(newfd);
     int counted = sd_admin_fd_unbind(newfd);
@@ -208,6 +212,7 @@ static int api_dup2(int fd, int newfd)
 /* dprintf absent from PicoLibc — bridge via vsnprintf + write             */
 static int api_dprintf(int fd, const char *fmt, ...)
 {
+    duneos_idle_guard_point();
     char buf[256];
     va_list ap;
     va_start(ap, fmt);
@@ -257,6 +262,12 @@ static void *api_readdir (void *dir)
     duneos_idle_guard_point();
     return (void *)duneos_readdir((DIR *)dir);
 }
+static int duneos_api_fstat(int fd, struct stat *st)
+{
+    duneos_idle_guard_point();
+    return duneos_fstat(fd, st);
+}
+
 static int api_closedir(void *dir)
 {
     int counted = sd_admin_dir_unbind(dir);
@@ -267,24 +278,28 @@ static int api_closedir(void *dir)
 
 static int api_mkdir(const char *path, unsigned mode)
 {
+    duneos_idle_guard_point();
     if (api_denied(DUNEOS_FS_OP_MKDIR, path)) return -1;
     return duneos_mkdir(path, (mode_t)mode);
 }
 
 static int api_rmdir(const char *path)
 {
+    duneos_idle_guard_point();
     if (api_denied(DUNEOS_FS_OP_RMDIR, path)) return -1;
     return duneos_rmdir(path);
 }
 
 static int api_unlink(const char *path)
 {
+    duneos_idle_guard_point();
     if (api_denied(DUNEOS_FS_OP_UNLINK, path)) return -1;
     return duneos_unlink(path);
 }
 
 static int api_rename(const char *from, const char *to)
 {
+    duneos_idle_guard_point();
     if (api_denied(DUNEOS_FS_OP_RENAME, from)) return -1;
     return duneos_rename(from, to);
 }
@@ -377,7 +392,7 @@ static const duneos_api_t s_api = {
         .read     = (ssize_t (*)(int, void *, size_t))    api_read,
         .write    = (ssize_t (*)(int, const void *, size_t)) api_write,
         .lseek    = duneos_api_lseek,
-        .fstat    = duneos_fstat,
+        .fstat    = duneos_api_fstat,
         .stat     = api_stat,
         .unlink   = api_unlink,
         .rename   = api_rename,
