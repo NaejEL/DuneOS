@@ -28,7 +28,7 @@ Default if none apply: **userspace** — driver lives as a library in `sdk/<cate
 
 **Two exceptions to the userspace default:**
 
-- **Board-declared shared peripherals.** If a peripheral is declared in `board.yaml` (e.g. an SX1509 expander wired to the board's button matrix, or a BQ27220 fuel gauge whose state apps query via a daemon), it becomes a kernel resource (`/dev/gpiochip1`, `/dev/battery0`). Apps using the same chip in a project-specific wiring (not in `board.yaml`) stay userspace — they `open("/dev/i2c-0")` and speak the protocol.
+- **Board-declared shared peripherals.** If a peripheral is declared in `board.yaml` (e.g. an SX1509 expander wired to the board's button matrix, or a BQ27220 fuel gauge whose state apps query via a daemon), it becomes a kernel resource (`/dev/gpiochip1`, and the battery attributes under `/sys/class/power_supply/battery`; ADR 084). Apps using the same chip in a project-specific wiring (not in `board.yaml`) stay userspace — they `open("/dev/i2c-0")` and speak the protocol.
 - **Network stacks.** WiFi/BLE drivers stay kernel even though they look like "one device used by one app at a time" today, because (a) the underlying SoC blob requires kernel-resident FreeRTOS callbacks (ESP32 WiFi), (b) the lifecycle is system-scope (`wifi_daemon.dap` keeps the connection alive across other app exits).
 
 **Driver placement matrix** (one-line per category — full reasoning in commit history):
@@ -58,7 +58,7 @@ Default if none apply: **userspace** — driver lives as a library in `sdk/<cate
 
 **Three existing drifts to correct** (tracked as Phase 24 "Driver placement debt" in ROADMAP.md):
 
-1. **`drv_battery_bq27220.c` is in the kernel** but fails criteria 1-4. It's a periodic I2C read. Move to `sdk/sensor/libbq27220.c` (userspace) + a `apps/system/bin/battery.dap` daemon if board.yaml declares `battery: bq27220`. The `/dev/battery0` device node remains for compatibility, served by the daemon.
+1. **`drv_battery_bq27220.c` is in the kernel** but fails criteria 1-4. It's a periodic I2C read. Move to `sdk/sensor/libbq27220.c` (userspace) + a `apps/system/bin/battery.dap` daemon if board.yaml declares `battery: bq27220`. The daemon serves the battery attributes under `/sys/class/power_supply/battery` (ADR 084; `/dev/battery0` is gone).
 
 2. **ST7789 has three codepaths** (`drv_disp_st7789.c` streaming `/dev/disp0` in kernel, `drv_fb_st7789.c` framebuffer `/dev/fb0` in kernel, `sdk/display/libst7789.c` userspace). Per the matrix, this should be one userspace lib. The framebuffer kernel path stays only as an optional compositor on PSRAM boards (no caller today; deferrable until a real compositor is built). `/dev/disp0` should be retired.
 

@@ -4,7 +4,7 @@
  * DuneOS SDK — backlight brightness helper (SETTINGS-04, ADR 056).
  *
  * Wraps /sys/class/backlight/backlight0/ and the `brightness` pref. Reading needs
- * FB and FS_READ (the pref); setting the level needs FB and FS_WRITE, as does
+ * FS_READ (attribute and pref); setting the level needs FB and FS_WRITE, as does
  * saving the pref (the caller's duneos_pref_set). Add $SDK/display/backlight.c to
  * the app's sources.
  */

@@ -13,8 +13,8 @@
  * A kernel driver that owns the hardware registers its ops and the tree reads them. A
  * battery with no kernel driver (a gauge read in userspace by battery_daemon) is a small
  * store the daemon writes through the attributes: a named deviation from Linux, where the
- * kernel driver owns the values (ADR 019). Reading needs BATTERY or FB, writing adds
- * FS_WRITE, judged by fs_perm.c.
+ * kernel driver owns the values (ADR 019). Reading needs FS_READ, writing needs the
+ * device's bit (BATTERY or FB) and FS_WRITE, judged by fs_perm.c.
  */
 
 #define DUNEOS_PS_UNKNOWN      0

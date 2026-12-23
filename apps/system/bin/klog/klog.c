@@ -73,8 +73,11 @@ void app_main(void)
     /* One whole line per write, then ~2 ms so the USB-CDC FIFO drains. Bursting
      * the 16 KiB ring overruns TinyUSB's TX and silently drops the tail, which
      * hid the boot's app-launch logs. */
-    static char rec[1024];
-    static char line[1100];
+    /* The kernel refuses a read smaller than the record and does not consume it. Worst
+     * record: 36 B header + 185 B of control bytes escaped x4 + "\n" + " TAG=x\n" = 784 B.
+     * Rendered back, a line is at most the kernel's 192 B plus CRLF. */
+    static char rec[784];
+    static char line[192 + 8];
     ssize_t n;
     while ((n = read(fd, rec, sizeof(rec))) > 0) {
         size_t len = render(rec, (size_t)n, line, sizeof(line) - 2);

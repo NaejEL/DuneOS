@@ -229,8 +229,8 @@ The history recorded in `abi.h` shows what each bump meant:
   attribute files `/sys/class/power_supply/battery/` and
   `/sys/class/backlight/backlight0/`, `/dev/klog` to `/dev/kmsg`,
   `/dev/ttyUSB0` to `/dev/ttyGS0`, and the default-route ioctl to
-  `/proc/net/route`. An app that used one is rebuilt against the new headers; it
-  also declares the `BATTERY` permission to read the battery files.
+  `/proc/net/route`. An app that used one is rebuilt against the new headers; reading
+  the battery, backlight or route files needs only `FS_READ`.
 
 ## ioctls on existing nodes
 

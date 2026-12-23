@@ -155,7 +155,9 @@ static void drain_klog(void)
     if (s_klog_fd < 0) return;
     char path[80];
     snprintf(path, sizeof(path), "%s/kernel.log", s_base);
-    static char buf[1024];   /* a record is one read(), and is refused when it does not fit */
+    /* One record per read(); the kernel refuses (and keeps) a record that does not fit.
+     * Worst: 36 B header + 185 B of control bytes escaped x4 + "\n" + " TAG=x\n". */
+    static char buf[784];
     int n;
     while ((n = read(s_klog_fd, buf, sizeof(buf))) > 0) {
         int fd = open(path, O_WRONLY | O_CREAT | O_APPEND, 0644);

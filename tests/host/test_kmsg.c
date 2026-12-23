@@ -243,6 +243,45 @@ static void test_short_buffer(void)
     CHECK(rd(&fd, rec, sizeof(rec)) > 0);
 }
 
+static void test_escape_ending_at_the_end_of_the_buffer(void)
+{
+    ring_reset(CAP);
+    put("\\");
+    duneos_devfd_t fd = open_node();
+    char rec[128];
+    long n = rd(&fd, rec, sizeof(rec));
+    CHECK(n > 0);
+    const char *semi = memchr(rec, ';', (size_t)n);
+    CHECK(semi != NULL);
+    size_t h = (size_t)(semi + 1 - rec);
+
+    for (size_t len = h + 1; len <= h + 6; len++) {
+        char guarded[64];
+        memset(guarded, 0x5a, sizeof(guarded));
+        CHECK(len < sizeof(guarded));
+        CHECK_INT(s_drv_klog.lseek(&fd, 0, SEEK_SET), 0);
+        long r = rd(&fd, guarded, len);
+        CHECK(r < 0 || (size_t)r <= len);
+        CHECK_INT((unsigned char)guarded[len], 0x5a);
+    }
+}
+
+static void test_worst_case_record_fits_the_readers_buffer(void)
+{
+    char text[KLOG_REC_TEXT_MAX + 1];
+    memset(text, '\\', KLOG_REC_TEXT_MAX);
+    text[KLOG_REC_TEXT_MAX] = '\0';
+
+    ring_reset(CAP);
+    put(text);
+    duneos_devfd_t fd = open_node();
+    char rec[784];
+    long n = rd(&fd, rec, sizeof(rec));
+    CHECK(n > 0);
+    CHECK(n > (long)(KLOG_REC_TEXT_MAX * 4));
+    CHECK_INT(rd(&fd, rec, sizeof(rec)), -EAGAIN);
+}
+
 static void test_wrap_keeps_sequence_rising(void)
 {
     ring_reset(SMALL_CAP);
@@ -318,6 +357,8 @@ int main(void)
     test_levels_and_escapes();
     test_sequence_and_seek_end();
     test_short_buffer();
+    test_escape_ending_at_the_end_of_the_buffer();
+    test_worst_case_record_fits_the_readers_buffer();
     test_wrap_keeps_sequence_rising();
     test_the_timestamp_is_the_write_time_and_zero_when_unknown();
     test_a_caught_up_reader_waits_for_the_next_line();

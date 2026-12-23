@@ -4,7 +4,7 @@ category: utilities
 version: "0.1.0"
 required_abi_version: 1
 opens: [".wav", ".rtttl", ".txt"]   # ADR 026 — audio-file player
-permissions: 2981         # GPIO | SPI | FS_READ | INPUT | FB | AUDIO | BATTERY
+permissions: 2853         # GPIO | SPI | FS_READ | INPUT | FB | AUDIO
 # Spawned mode: write() to /dev/dsp blocks until a DMA buffer frees up, and
 # a captured app would hold the shell's task while it does.
 heap_size: 16384

@@ -63,9 +63,9 @@ associations ([[ADR-015]], [[ADR-023]], [[ADR-026]]).
 
 ### Producers
 
-- **battery**: `battery_daemon` (I2C gauges) or `battery_pub` (kernel-served ADC,
-  e.g. CardPuter — bridges `/dev/battery0` → `/tmp/battery`). Exactly one runs per
-  board; the consumer never knows which backend produced the snapshot.
+- **battery**: since ADR 084 the kernel serves `/sys/class/power_supply/battery` for an ADC
+  gauge and `battery_daemon` writes the same attributes for an I2C gauge; `battery_pub`,
+  `/dev/battery0` and the `/tmp/battery` snapshot are gone, and the consumer reads the attributes.
 - **wifi**: the `wifi` app ([[ADR-026]] companion, contest roadmap) writes
   `ambient_wifi_t` on association / RSSI poll / disconnect.
 - **kbd**: `kb_iomatrix` writes `ambient_kbd_t` whenever a modifier lock toggles.

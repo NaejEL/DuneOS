@@ -318,37 +318,43 @@ static void test_sys_and_proc(void)
     const char *bat = "/sys/class/power_supply/battery/capacity";
     const char *bri = "/sys/class/backlight/backlight0/brightness";
 
-    /* Reading needs the device's bit, and only it. */
-    check_case(BAT, DUNEOS_FS_OP_OPEN, bat, O_RDONLY, 0, "battery read");
+    /* Reading is FS_READ and nothing else, as Linux's 0444 attributes. */
+    check_case(R, DUNEOS_FS_OP_OPEN, bat, O_RDONLY, 0, "battery read, FS_READ");
     check_case(0, DUNEOS_FS_OP_OPEN, bat, O_RDONLY, -EACCES, "battery read, no bit");
-    check_case(R, DUNEOS_FS_OP_OPEN, bat, O_RDONLY, -EACCES, "battery read, FS_READ only");
-    check_case(FBB, DUNEOS_FS_OP_OPEN, bat, O_RDONLY, -EACCES, "battery read, FB");
-    check_case(FBB, DUNEOS_FS_OP_OPEN, bri, O_RDONLY, 0, "backlight read");
-    check_case(BAT, DUNEOS_FS_OP_OPEN, bri, O_RDONLY, -EACCES, "backlight read, BATTERY");
+    check_case(BAT, DUNEOS_FS_OP_OPEN, bat, O_RDONLY, -EACCES, "battery read, BATTERY alone");
+    check_case(R, DUNEOS_FS_OP_OPEN, bri, O_RDONLY, 0, "backlight read, FS_READ");
+    check_case(FBB, DUNEOS_FS_OP_OPEN, bri, O_RDONLY, -EACCES, "backlight read, FB alone");
 
-    /* Changing an attribute adds FS_WRITE, whatever spelling of write intent. */
+    /* Changing an attribute needs the node's device bit (and FS_WRITE), whatever the
+     * spelling of write intent. */
     static const int writes[] = { O_WRONLY, O_RDWR, O_WRONLY | O_CREAT | O_TRUNC,
                                   O_RDONLY | O_APPEND };
     for (size_t i = 0; i < sizeof(writes) / sizeof(writes[0]); i++) {
         check_case(FBB, DUNEOS_FS_OP_OPEN, bri, writes[i], -EACCES, "backlight write, FB only");
-        check_case(W, DUNEOS_FS_OP_OPEN, bri, writes[i], -EACCES, "backlight write, FS_WRITE only");
-        check_case(FBB | W, DUNEOS_FS_OP_OPEN, bri, writes[i], 0, "backlight write");
-        check_case(BAT | W, DUNEOS_FS_OP_OPEN, bat, writes[i], 0, "battery write");
+        check_case(R | W, DUNEOS_FS_OP_OPEN, bri, writes[i], -EACCES, "backlight write, no FB");
+        check_case(FBB | R | W, DUNEOS_FS_OP_OPEN, bri, writes[i], 0, "backlight write");
+        check_case(BAT | R | W, DUNEOS_FS_OP_OPEN, bat, writes[i], 0, "battery write");
         check_case(BAT, DUNEOS_FS_OP_OPEN, bat, writes[i], -EACCES, "battery write, BATTERY only");
+        check_case(R | W, DUNEOS_FS_OP_OPEN, bat, writes[i], -EACCES, "battery write, no BATTERY");
     }
-    CHECK_INT(duneos_fs_perm_needed(DUNEOS_FS_OP_OPEN, bat, O_RDONLY), BAT);
+    /* ADR 047: O_RDWR needs both FS bits, here as everywhere. */
+    check_case(FBB | W, DUNEOS_FS_OP_OPEN, bri, O_RDWR, -EACCES, "backlight O_RDWR, no FS_READ");
+    check_case(FBB | W, DUNEOS_FS_OP_OPEN, bri, O_WRONLY, 0, "backlight O_WRONLY, no FS_READ");
+    CHECK_INT(duneos_fs_perm_needed(DUNEOS_FS_OP_OPEN, bri, O_RDWR), FBB | R | W);
+    CHECK_INT(duneos_fs_perm_needed(DUNEOS_FS_OP_OPEN, bat, O_RDONLY), R);
     CHECK_INT(duneos_fs_perm_needed(DUNEOS_FS_OP_OPEN, bri, O_WRONLY), FBB | W);
 
-    /* The classes and the tree's directories. */
-    check_case(0, DUNEOS_FS_OP_STAT, "/sys", 0, 0, "stat /sys");
-    check_case(0, DUNEOS_FS_OP_OPENDIR, "/sys/class", 0, 0, "opendir /sys/class");
-    check_case(0, DUNEOS_FS_OP_OPENDIR, "/sys/class/", 0, 0, "opendir /sys/class/");
-    check_case(BAT, DUNEOS_FS_OP_OPENDIR, "/sys/class/power_supply", 0, 0, "opendir power_supply");
+    /* The classes and the tree's directories need FS_READ. */
+    check_case(R, DUNEOS_FS_OP_STAT, "/sys", 0, 0, "stat /sys");
+    check_case(0, DUNEOS_FS_OP_STAT, "/sys", 0, -EACCES, "stat /sys, no FS_READ");
+    check_case(R, DUNEOS_FS_OP_OPENDIR, "/sys/class", 0, 0, "opendir /sys/class");
+    check_case(R, DUNEOS_FS_OP_OPENDIR, "/sys/class/", 0, 0, "opendir /sys/class/");
+    check_case(R, DUNEOS_FS_OP_OPENDIR, "/sys/class/power_supply", 0, 0, "opendir power_supply");
     check_case(0, DUNEOS_FS_OP_OPENDIR, "/sys/class/power_supply", 0, -EACCES, "opendir, no bit");
-    check_case(FBB, DUNEOS_FS_OP_STAT, "/sys/class/backlight/backlight0", 0, 0, "stat backlight0");
+    check_case(R, DUNEOS_FS_OP_STAT, "/sys/class/backlight/backlight0", 0, 0, "stat backlight0");
 
     /* Spellings the VFS may resolve to the same node get the same decision. */
-    check_case(BAT, DUNEOS_FS_OP_OPEN, "/sys//./class/power_supply/battery/status", O_RDONLY, 0,
+    check_case(R, DUNEOS_FS_OP_OPEN, "/sys//./class/power_supply/battery/status", O_RDONLY, 0,
                "leading dot and double slash");
     check_case(~0u, DUNEOS_FS_OP_OPEN, "/sys/class/./power_supply/battery/status", O_RDONLY,
                -EACCES, "a dot inside the path is not resolved: refused");
@@ -367,16 +373,17 @@ static void test_sys_and_proc(void)
     check_case(0, DUNEOS_FS_OP_OPEN, "/sysx/file", O_RDONLY, -EACCES, "/sysx is an ordinary path");
     check_case(R, DUNEOS_FS_OP_OPEN, "/sysx/file", O_RDONLY, 0, "/sysx, FS_READ");
 
-    /* /proc: files need FS_READ, the routing table NET. */
+    /* /proc: every file needs FS_READ only, the routing table included. */
     check_case(R, DUNEOS_FS_OP_OPEN, "/proc/meminfo", O_RDONLY, 0, "meminfo");
     check_case(0, DUNEOS_FS_OP_OPEN, "/proc/meminfo", O_RDONLY, -EACCES, "meminfo, no bit");
     check_case(R, DUNEOS_FS_OP_OPEN, "/proc/mounts", O_RDONLY, 0, "mounts");
     check_case(R, DUNEOS_FS_OP_OPEN, "/proc/3/status", O_RDONLY, 0, "pid status");
     check_case(R, DUNEOS_FS_OP_OPENDIR, "/proc/3", 0, 0, "pid directory");
-    check_case(NETB, DUNEOS_FS_OP_OPEN, "/proc/net/route", O_RDONLY, 0, "route, NET");
-    check_case(R, DUNEOS_FS_OP_OPEN, "/proc/net/route", O_RDONLY, -EACCES, "route, FS_READ only");
-    check_case(0, DUNEOS_FS_OP_OPENDIR, "/proc", 0, 0, "opendir /proc");
-    check_case(0, DUNEOS_FS_OP_OPENDIR, "/proc/net", 0, 0, "opendir /proc/net");
+    check_case(R, DUNEOS_FS_OP_OPEN, "/proc/net/route", O_RDONLY, 0, "route, FS_READ only");
+    check_case(NETB, DUNEOS_FS_OP_OPEN, "/proc/net/route", O_RDONLY, -EACCES, "route, NET alone");
+    check_case(R, DUNEOS_FS_OP_OPEN, "/proc/meminfo", O_WRONLY, -EACCES, "meminfo write, no FS_WRITE");
+    check_case(R, DUNEOS_FS_OP_OPENDIR, "/proc", 0, 0, "opendir /proc");
+    check_case(R, DUNEOS_FS_OP_OPENDIR, "/proc/net", 0, 0, "opendir /proc/net");
     static const char *proc_refused[] = {
         "/proc/kcore", "/proc/net/tcp", "/proc/3/mem", "/proc/x/status", "/proc/../sys/x",
         "/proc/3/status/x",

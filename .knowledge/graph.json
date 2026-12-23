@@ -4122,11 +4122,6 @@
   },
   {
    "count": 1,
-   "dst": "usbd_app_driver_get_cb",
-   "src": "docs/dev/usb-mtp.md"
-  },
-  {
-   "count": 1,
    "dst": "duneos_wifi_ap_clients",
    "src": "docs/dev/writing-an-app.md"
   },
@@ -4576,7 +4571,7 @@
    "src": "kernel/duneos_kernel/include/duneos/gpio_ioctl.h"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "GPIO_V2_GET_LINE_IOCTL",
    "src": "kernel/duneos_kernel/include/duneos/gpio_ioctl.h"
   },
@@ -4591,7 +4586,7 @@
    "src": "kernel/duneos_kernel/include/duneos/gpio_ioctl.h"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "GPIO_V2_LINE_ATTR_ID_OUTPUT_VALUES",
    "src": "kernel/duneos_kernel/include/duneos/gpio_ioctl.h"
   },
@@ -8406,11 +8401,6 @@
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
   },
   {
-   "count": 2,
-   "dst": "usbd_app_driver_get_cb",
-   "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c"
-  },
-  {
    "count": 1,
    "dst": "DRV_USB_MTP_DESCRIPTOR",
    "src": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp_priv.h"
@@ -11836,7 +11826,7 @@
    "src": "sdk/display/libst7789.c"
   },
   {
-   "count": 3,
+   "count": 1,
    "dst": "GPIO_V2_LINE_FLAG_OUTPUT",
    "src": "sdk/display/libst7789.c"
   },
@@ -19782,6 +19772,11 @@
   },
   {
    "count": 2,
+   "dst": "test_escape_ending_at_the_end_of_the_buffer",
+   "src": "tests/host/test_kmsg.c"
+  },
+  {
+   "count": 2,
    "dst": "test_levels_and_escapes",
    "src": "tests/host/test_kmsg.c"
   },
@@ -19793,6 +19788,11 @@
   {
    "count": 2,
    "dst": "test_the_timestamp_is_the_write_time_and_zero_when_unknown",
+   "src": "tests/host/test_kmsg.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_worst_case_record_fits_the_readers_buffer",
    "src": "tests/host/test_kmsg.c"
   },
   {
@@ -20338,11 +20338,6 @@
   {
    "count": 2,
    "dst": "test_theme_table_matches_ledfx_for_every_theme",
-   "src": "tests/host/test_led_ring_policy.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_trigger_and_apply",
    "src": "tests/host/test_led_ring_policy.c"
   },
   {
@@ -21423,11 +21418,6 @@
   {
    "count": 2,
    "dst": "test_isr_set_reports_no_wake",
-   "src": "tests/host/test_osal_evgrp.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_wait_wakes_on_set",
    "src": "tests/host/test_osal_evgrp.c"
   },
   {
@@ -22878,11 +22868,6 @@
   {
    "count": 2,
    "dst": "test_owner_reaches_sink",
-   "src": "tests/host/test_shellpipe.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_zero_length_write",
    "src": "tests/host/test_shellpipe.c"
   },
   {
@@ -28223,11 +28208,6 @@
   {
    "count": 1,
    "dst": "test_tx_pin_equal_to_rx_pin_is_refused",
-   "src": "tools/dbt/tests/test_bspgen_ir_tx.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_tx_pin_is_emitted",
    "src": "tools/dbt/tests/test_bspgen_ir_tx.py"
   },
   {
@@ -39572,6 +39552,21 @@
   },
   {
    "count": 1,
+   "dst": "test_a_backlight_writer_declares_fb_and_fs_write",
+   "src": "tools/dbt/tests/test_sysfs_apps_need_fs_read.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_sys_or_proc_reader_declares_fs_read",
+   "src": "tools/dbt/tests/test_sysfs_apps_need_fs_read.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_scan_finds_real_consumers",
+   "src": "tools/dbt/tests/test_sysfs_apps_need_fs_read.py"
+  },
+  {
+   "count": 1,
    "dst": "test_a_psram_board_embeds_the_psram_heap_and_the_cardputer_keeps_6144",
    "src": "tools/dbt/tests/test_tembed_ui_02_heap.py"
   },
@@ -43042,6 +43037,7 @@
    "tools/dbt/tests/test_subghz_rx_board.py",
    "tools/dbt/tests/test_symcheck.py",
    "tools/dbt/tests/test_sysbin_pack_deterministic.py",
+   "tools/dbt/tests/test_sysfs_apps_need_fs_read.py",
    "tools/dbt/tests/test_tembed_ui_02_heap.py",
    "tools/dbt/tests/test_tembed_ui_02_launcher.py",
    "tools/dbt/tests/test_tembed_usb_otg.py",
@@ -43962,6 +43958,7 @@
    "test_a_16384_sample_buffer_fills_and_reports_full",
    "test_a_50000_us_space_is_sent_in_full_as_idle",
    "test_a_backend_that_stores_to_flash_is_caught",
+   "test_a_backlight_writer_declares_fb_and_fs_write",
    "test_a_bad_buffer_is_efault_without_calling_lwip",
    "test_a_bad_buffer_is_refused",
    "test_a_bad_category_is_rejected",
@@ -44599,6 +44596,7 @@
    "test_a_survey_takes_the_same_retry_path",
    "test_a_symbol_absent_from_the_build_is_not_a_conflict",
    "test_a_synthetic_export_of_a_pure_name_is_caught",
+   "test_a_sys_or_proc_reader_declares_fs_read",
    "test_a_table_with_no_app_row_yields_none",
    "test_a_table_without_userdata_is_refused",
    "test_a_tag_that_is_not_v_plus_the_version_is_refused_naming_both",
@@ -45411,6 +45409,7 @@
    "test_errno_through_function_accepts_a_reference_only",
    "test_error_modal_is_guarded_by_the_failure_outcome",
    "test_errors_table_driven",
+   "test_escape_ending_at_the_end_of_the_buffer",
    "test_esp_errors_become_errno",
    "test_esp_hosted_is_declared_in_exactly_one_manifest_and_not_the_kernels",
    "test_esptool_flashes_from_the_board_directory",
@@ -47649,6 +47648,7 @@
    "test_the_saved_join_is_unchanged",
    "test_the_scale_never_leaves_its_range",
    "test_the_scan_finds_drawing_apps",
+   "test_the_scan_finds_real_consumers",
    "test_the_scan_finds_the_known_entry_points",
    "test_the_scan_finds_the_rows",
    "test_the_scan_finds_the_socket_rows",
@@ -47889,7 +47889,6 @@
    "test_trick_owner_keeps_alive_by_posting",
    "test_trick_request_and_owner",
    "test_tricks_need_run_and_calm",
-   "test_trigger_and_apply",
    "test_trigger_frames_go_through_emit_only",
    "test_truncated_header_is_refused",
    "test_tui_no_longer_imports_the_staging_internals",
@@ -47917,7 +47916,6 @@
    "test_two_streams_keep_their_own_position",
    "test_tx_deviation_follows_the_preset_and_power_the_on_level",
    "test_tx_pin_equal_to_rx_pin_is_refused",
-   "test_tx_pin_is_emitted",
    "test_tx_pin_only_emits_the_emitter_and_no_receiver",
    "test_type_ahead_bounded",
    "test_umount_issues_eject",
@@ -47995,7 +47993,6 @@
    "test_wait_ip_wakes_every_waiter",
    "test_wait_is_the_remaining_time",
    "test_wait_never_below_the_yield",
-   "test_wait_wakes_on_set",
    "test_wait_with_no_interface",
    "test_waiver_count_is_pinned",
    "test_wake_fires_once_mid_frame_at_the_threshold",
@@ -48044,6 +48041,7 @@
    "test_wlan_up_with_an_address",
    "test_work_buffers_hold_every_category_icon",
    "test_worker_delegates_to_the_mapping",
+   "test_worst_case_record_fits_the_readers_buffer",
    "test_worst_case_streams_without_a_whole_file_buffer",
    "test_wrap_keeps_sequence_rising",
    "test_write_and_except_kinds_are_separate",
@@ -48078,7 +48076,6 @@
    "test_zero_durations_are_ignored",
    "test_zero_is_emitted_as_zero",
    "test_zero_length_and_null_refused",
-   "test_zero_length_write",
    "test_zero_needs_no_display_or_input",
    "test_zero_timeout_polls",
    "test_zeroed_memory_is_cold",
@@ -48086,7 +48083,6 @@
    "twdt_record_add_starved",
    "ui_wallpaper_cache_bytes",
    "ui_wallpaper_name_valid",
-   "usbd_app_driver_get_cb",
    "vApplicationStackOverflowHook",
    "validate_flash_and_dcache",
    "validate_wifi_min_free_internal",

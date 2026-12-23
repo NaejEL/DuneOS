@@ -159,7 +159,7 @@ static void env_no_eth(void *ctx)
 static int env_default_route(void *ctx, int sock, char *dev, size_t devsz, uint32_t *gw)
 {
     (void)ctx; (void)sock;
-    static char table[1024];
+    static char table[640];   /* the header and up to 3 interfaces of ~2 rows of ~72 B */
     int fd = open("/proc/net/route", O_RDONLY);
     if (fd < 0) return -1;
     ssize_t n = read(fd, table, sizeof(table) - 1);

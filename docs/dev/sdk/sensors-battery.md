@@ -215,7 +215,7 @@ if (battery_sys_read(&b) == 0)
             b.status == BATTERY_CHARGING ? "charging" : "discharging");
 ```
 
-The manifest declares the `BATTERY` permission (128); no capability and no I2C
+The manifest declares `FS_READ` (32); reading the attributes needs no other bit, no capability and no I2C
 bit are needed.
 
 ## The LD2450 mmWave radar

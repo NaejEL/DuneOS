@@ -84,7 +84,7 @@ migrate `duneos_bin_err` to fd 2 ([[ADR-033]]).
   touch the parser and several tools.
 - Model B (threaded streaming) is a later, opt-in addition for live follows.
 - fd 2 routing is a small loader/devfs change (a second sink, or a fixed
-  `/dev/klog`-style target).
+  `/dev/kmsg`-style target).
 
 ## Alternatives considered
 

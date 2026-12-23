@@ -1,5 +1,5 @@
 name: fwupd
 version: "0.1.0"
 required_abi_version: 1
-permissions: 8416         # FIRMWARE | FS_WRITE | FS_READ — /dev/companion<N>, the log, the images | BATTERY
+permissions: 8288         # FIRMWARE | FS_WRITE | FS_READ — /dev/companion<N>, the log, the images
 capabilities: [companion]

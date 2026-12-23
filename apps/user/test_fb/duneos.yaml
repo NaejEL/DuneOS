@@ -1,7 +1,7 @@
 name: test_fb
 version: "0.1.0"
 required_abi_version: 1
-permissions: 576           # FB | FS_WRITE: /dev/fb0, and the backlight attribute it sets (ADR 047)
+permissions: 608           # FB | FS_READ | FS_WRITE: /dev/fb0, and the backlight attributes it reads and sets (ADR 047, ADR 084)
 # Spawned mode: it prints its report while it flushes.
 heap_size: 4096
 launchable: false

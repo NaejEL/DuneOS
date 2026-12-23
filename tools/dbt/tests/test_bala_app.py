@@ -53,7 +53,7 @@ def test_the_manifest_declares_what_the_spec_says(manifest):
     assert manifest["icon"] == "bala"
     assert manifest["heap_size"] > 0
     want = (PERM["GPIO"] | PERM["SPI"] | PERM["I2C"] | PERM["FS_READ"] | PERM["FS_WRITE"]
-            | PERM["INPUT"] | PERM["FB"] | PERM["NET"] | PERM["BATTERY"])
+            | PERM["INPUT"] | PERM["FB"] | PERM["NET"])
     assert manifest["permissions"] == want
     assert manifest["capabilities"] == ["display", "imu", "ledstrip"]
     assert manifest["requires"] == {"imu": True}

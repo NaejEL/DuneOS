@@ -142,9 +142,9 @@ static bool within(const char *rest, const char *want)
     return strncmp(rest, want, n) == 0 && (rest[n] == '\0' || rest[n] == '/');
 }
 
-/* /sys serves only the power_supply and backlight classes (ADR 084): reading one needs the
- * bit of its device, changing an attribute adds FS_WRITE. The tree's own directories need
- * nothing. Any other path is refused, fail-closed as /dev is. */
+/* /sys serves only the power_supply and backlight classes (ADR 084). Like Linux's
+ * world-readable attributes, reading needs FS_READ alone; the value returned is the device
+ * bit that writing an attribute adds. Any other path is refused, fail-closed as /dev is. */
 static uint32_t sys_node_perm(const char *rest)
 {
     if (rest[0] == '\0' || strcmp(rest, "class") == 0 || strcmp(rest, "class/") == 0) return 0;
@@ -155,22 +155,22 @@ static uint32_t sys_node_perm(const char *rest)
     return DUNEOS_FS_PERM_UNMAPPED;
 }
 
-/* /proc: the routing table is network state (NET), every other file is plain FS_READ. */
+/* /proc: nothing in it is writable, so no device bit; only the mapped names exist. */
 static uint32_t proc_node_perm(const char *rest)
 {
     if (rest[0] == '\0') return 0;
     if (within(rest, "net")) {
         if (strcmp(rest, "net") == 0 || strcmp(rest, "net/") == 0) return 0;
-        return strcmp(rest, "net/route") == 0 ? DUNEOS_PERM_NET : DUNEOS_FS_PERM_UNMAPPED;
+        return strcmp(rest, "net/route") == 0 ? 0 : DUNEOS_FS_PERM_UNMAPPED;
     }
-    if (within(rest, "meminfo") || within(rest, "mounts")) return DUNEOS_PERM_FS_READ;
+    if (within(rest, "meminfo") || within(rest, "mounts")) return 0;
 
     const char *slash = strchr(rest, '/');
     size_t      len   = slash ? (size_t)(slash - rest) : strlen(rest);
     if (len == 0) return DUNEOS_FS_PERM_UNMAPPED;
     for (size_t i = 0; i < len; i++)
         if (rest[i] < '0' || rest[i] > '9') return DUNEOS_FS_PERM_UNMAPPED;
-    if (!slash || slash[1] == '\0' || strcmp(slash + 1, "status") == 0) return DUNEOS_PERM_FS_READ;
+    if (!slash || slash[1] == '\0' || strcmp(slash + 1, "status") == 0) return 0;
     return DUNEOS_FS_PERM_UNMAPPED;
 }
 
@@ -191,11 +191,14 @@ static uint32_t pseudo_perm(duneos_fs_op_t op, const char *path, int flags, bool
     uint32_t    base = sys ? sys_node_perm(rest) : proc_node_perm(rest);
     if (base == DUNEOS_FS_PERM_UNMAPPED) return base;
     switch (op) {
-    case DUNEOS_FS_OP_OPEN:
-        return write_intent(flags) ? (base | DUNEOS_PERM_FS_WRITE) : base;
+    case DUNEOS_FS_OP_OPEN: {
+        uint32_t need = (flags & O_ACCMODE) != O_WRONLY ? DUNEOS_PERM_FS_READ : 0;
+        if (write_intent(flags)) need |= base | DUNEOS_PERM_FS_WRITE;
+        return need;
+    }
     case DUNEOS_FS_OP_STAT:
     case DUNEOS_FS_OP_OPENDIR:
-        return base;
+        return DUNEOS_PERM_FS_READ;
     default:
         return DUNEOS_PERM_FS_WRITE;
     }

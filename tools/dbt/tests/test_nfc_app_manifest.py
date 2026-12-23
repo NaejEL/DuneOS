@@ -23,7 +23,7 @@ PERM = {name: bit for bit, name in PERM_NAMES.items()}
 WANT_PERMISSIONS = (PERM["DUNEOS_PERM_GPIO"] | PERM["DUNEOS_PERM_SPI"]
                     | PERM["DUNEOS_PERM_I2C"] | PERM["DUNEOS_PERM_FS_READ"]
                     | PERM["DUNEOS_PERM_FS_WRITE"] | PERM["DUNEOS_PERM_INPUT"]
-                    | PERM["DUNEOS_PERM_FB"] | PERM["DUNEOS_PERM_BATTERY"])
+                    | PERM["DUNEOS_PERM_FB"])
 
 
 def _git(*args):
@@ -45,8 +45,8 @@ def manifest():
 
 
 def test_permissions_are_the_nfc_set(manifest):
-    assert WANT_PERMISSIONS == 1005
-    assert manifest["permissions"] == 1005
+    assert WANT_PERMISSIONS == 877
+    assert manifest["permissions"] == 877
 
 
 def test_requires_a_pn532(manifest):

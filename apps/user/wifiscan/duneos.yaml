@@ -2,7 +2,7 @@ name: wifiscan
 icon: wifiscan
 version: "0.1.0"
 required_abi_version: 1
-permissions: 933          # GPIO | SPI | FS_READ | INPUT | FB | BATTERY
+permissions: 805          # GPIO | SPI | FS_READ | INPUT | FB
 # Spawned mode: its own task, and BSS (the survey blob) inside its own slot's
 # bounds. No NET: the scan runs in wifi_daemon, driven by the SURVEY verb.
 heap_size: 8192

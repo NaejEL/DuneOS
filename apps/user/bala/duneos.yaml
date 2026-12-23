@@ -5,7 +5,7 @@ icon: bala
 # GPIO (1) | SPI (4) | I2C (8) | NET (16) | FS_READ (32) | FS_WRITE (64) | INPUT (256) | FB (512)
 # The display needs GPIO|SPI|FB, the IMU and the base I2C, bala.conf and the fault log FS,
 # the web remote NET (a listening socket, the interface list; the link itself is somebody else's).
-permissions: 1021  # + BATTERY: the status bar reads /sys/class/power_supply
+permissions: 893
 # Spawned mode: the control loop is its own pthread, which a captured run refuses. The pool
 # holds the fault recorder's ring (6.4 KiB, one allocation at start: without it bala does not
 # arm), the thread's stack (8 KiB), the interface state, the UI context, the remote's state (about 0.7 KiB, only

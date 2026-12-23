@@ -469,7 +469,7 @@ which must be scanning before the light comes on) on any board with `display.bl_
 ([ADR 056](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/056-backlight-brightness.md),
 [ADR 084](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/084-sysfs-and-proc-attribute-tree.md)).
 `brightness` and `actual_brightness` speak a percent, 0-100 (`max_brightness` is 1 on an on/off
-panel); the files need FB. The driver is the only code that configures or writes the BL pin:
+panel); reading the files needs FS_READ, writing needs FB and FS_WRITE. The driver is the only code that configures or writes the BL pin:
 `st7789_hw` asks for light, `screen_power` and the fb sleep path call `backlight_screen_off/on`, and
 `drv_gpio.c` hands it every direction change and value write a GPIO line request makes on that pin (1 = lit at the
 current level, 0 = dark), so `libst7789`'s request cannot detach LEDC. It applies the level only while

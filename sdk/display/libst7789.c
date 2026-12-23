@@ -36,9 +36,7 @@ extern int usleep(unsigned int useconds);
 struct disp_ctx_s {
     int      spi_fd;
     int      gpio_fd;                 /* the DC/RST/BL line request */
-    int      rst_bit, bl_bit;         /* their bit in that request, -1 when absent */
     /* device-specific state copied from <duneos/board.h> at open time */
-    int      dc, rst, bl;
     uint16_t width, height;
     uint8_t  swap_xy;
     uint16_t col_offset, row_offset;
@@ -58,10 +56,19 @@ static int open_spi_dev(void)
     return fd;
 }
 
-/* Bit `bit` of the line request, driven to `val`. DC is always bit 0. */
+/* Bits of the DC/RST/BL line request: DC is bit 0, then RST and BL when the board has them
+ * (-1 when absent). */
+enum {
+    RST_BIT = DUNEOS_DISPLAY_RST_PIN >= 0 ? 1 : -1,
+    BL_BIT  = DUNEOS_DISPLAY_BL_PIN >= 0 ? (DUNEOS_DISPLAY_RST_PIN >= 0 ? 2 : 1) : -1,
+};
+
+/* Bit `bit` of the line request, driven to `val`. */
 static void gpio_write(int fd, int bit, int val)
 {
-    gpio_v2_set(fd, 1ULL << bit, (uint64_t)(val != 0) << bit);
+    /* 32-bit shifts: a 64-bit one links libgcc's helpers into every display app. */
+    uint64_t m = 1u << bit;
+    gpio_v2_set(fd, m, val ? m : 0);
 }
 
 /* ---- SPI command / data primitives -------------------------------------- */
@@ -122,9 +129,6 @@ static disp_ctx_t *st7789_backend_open(void)
 
     c->width      = DUNEOS_DISPLAY_WIDTH;
     c->height     = DUNEOS_DISPLAY_HEIGHT;
-    c->dc         = DUNEOS_DISPLAY_DC_PIN;
-    c->rst        = DUNEOS_DISPLAY_RST_PIN;
-    c->bl         = DUNEOS_DISPLAY_BL_PIN;
     c->swap_xy    = DUNEOS_DISPLAY_SWAP_XY;
     c->col_offset = DUNEOS_DISPLAY_COL_OFFSET;
     c->row_offset = DUNEOS_DISPLAY_ROW_OFFSET;
@@ -137,23 +141,21 @@ static disp_ctx_t *st7789_backend_open(void)
      * The request is 592 B: it goes on the heap, not this task's stack. */
     int chip = open("/dev/gpiochip0", O_RDWR);
     if (chip < 0) { close(c->spi_fd); free(c); return NULL; }
-    uint32_t offsets[3] = { (uint32_t)c->dc };
-    uint64_t flags[3]   = { GPIO_V2_LINE_FLAG_OUTPUT, GPIO_V2_LINE_FLAG_OUTPUT,
-                            GPIO_V2_LINE_FLAG_OUTPUT };
-    uint64_t initial    = 1;                              /* DC high */
+    uint32_t offsets[3] = { DUNEOS_DISPLAY_DC_PIN };
     unsigned n          = 1;
-    c->rst_bit = c->bl_bit = -1;
-    if (c->rst >= 0) { c->rst_bit = (int)n; offsets[n++] = (uint32_t)c->rst; initial |= 1ULL << c->rst_bit; }
-    if (c->bl  >= 0) { c->bl_bit  = (int)n; offsets[n++] = (uint32_t)c->bl; }   /* off until init OK */
-    c->gpio_fd = gpio_v2_request(chip, offsets, n, flags, initial, "libst7789");
+    if (RST_BIT >= 0) offsets[n++] = DUNEOS_DISPLAY_RST_PIN;
+    if (BL_BIT  >= 0) offsets[n++] = DUNEOS_DISPLAY_BL_PIN;
+    /* DC and RST high, the backlight off until init is done. */
+    c->gpio_fd = gpio_v2_request_same(chip, offsets, n, GPIO_V2_LINE_FLAG_OUTPUT,
+                                      RST_BIT >= 0 ? 3 : 1, "libst7789");
     close(chip);
     if (c->gpio_fd < 0) { close(c->spi_fd); free(c); return NULL; }
 
     /* Hardware reset: pull RST low ~10 ms, release, wait ~120 ms. */
-    if (c->rst_bit >= 0) {
-        gpio_write(c->gpio_fd, c->rst_bit, 0);
+    if (RST_BIT >= 0) {
+        gpio_write(c->gpio_fd, RST_BIT, 0);
         usleep(10 * 1000);
-        gpio_write(c->gpio_fd, c->rst_bit, 1);
+        gpio_write(c->gpio_fd, RST_BIT, 1);
         usleep(120 * 1000);
     }
 
@@ -172,7 +174,7 @@ static disp_ctx_t *st7789_backend_open(void)
     st7789_backend_fill_area(c, 0, 0, c->width, c->height, 0);
 
     /* Backlight on. */
-    if (c->bl_bit >= 0) gpio_write(c->gpio_fd, c->bl_bit, 1);
+    if (BL_BIT >= 0) gpio_write(c->gpio_fd, BL_BIT, 1);
 
     return c;
 }

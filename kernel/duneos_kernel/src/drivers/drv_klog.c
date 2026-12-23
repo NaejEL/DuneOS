@@ -127,8 +127,11 @@ static size_t put_escaped(char *out, size_t room, const char *text, size_t n)
     for (size_t i = 0; i < n; i++) {
         unsigned char c = (unsigned char)text[i];
         if (c < 0x20 || c == 0x7f || c == '\\') {
+            char esc[5];
             if (o + 4 > room) return (size_t)-1;
-            o += (size_t)snprintf(out + o, room - o + 1, "\\x%02x", c);
+            snprintf(esc, sizeof(esc), "\\x%02x", c);
+            memcpy(out + o, esc, 4);
+            o += 4;
         } else {
             if (o + 1 > room) return (size_t)-1;
             out[o++] = (char)c;

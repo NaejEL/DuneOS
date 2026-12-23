@@ -75,6 +75,12 @@ streaming open, with none of the back-buffer and band set-up, so a streaming app
 that much smaller. A mode known only at run time links all of them
 (`gfx_open_moded()` takes any mode directly).
 
+On a board whose panel sits on a raw SPI bus (no `/dev/fb0`), the library holds the
+panel's data/command, reset and backlight pins as one exclusive GPIO line request, so
+only one app can have the display open at a time: a second `gfx_open()` fails with
+`EBUSY` until the first closes. On such a board a display app cannot be started from
+`g_shell`, which keeps the panel open; start it from a shell that does not use the display (`usb_shell`, `uart_shell`).
+
 Both return `NULL` if no display is available. On failure, `gfx_last_error()`
 returns a numeric step code (1–6) identifying which stage broke — apps commonly
 fold it into a distinct `duneos_exit()` code so a boot failure names itself
@@ -401,7 +407,7 @@ void app_main(void)
 
 ## Backlight brightness
 
-`/sys/class/backlight/backlight0/` (FB permission, plus FS_WRITE to set) holds `brightness`,
+`/sys/class/backlight/backlight0/` (`FS_READ` to read; setting the level needs `FB` and `FS_WRITE`, and `backlight_open()` opens read-write, so an app that uses it declares all three) holds `brightness`,
 `max_brightness` (100 on a dimmable panel, 1 on an on/off one) and `actual_brightness`, as on Linux;
 `$SDK/display/backlight.c` and `<duneos/backlight.h>` wrap them as a percent, 0-100. `backlight_open()` returns the fd (or `-errno`),
 `backlight_dimmable(fd)` is 1 only when the board can dim, `backlight_get()` and `backlight_set()` read

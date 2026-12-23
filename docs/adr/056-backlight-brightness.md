@@ -2,6 +2,8 @@
 
 **Status:** Proposed · 2026-12-15 — accepted once SETTINGS-04's board runs (ROADMAP §6) are recorded.
 
+**Update (ADR 084):** the node and its ioctls are replaced by `/sys/class/backlight/backlight0/{brightness,max_brightness,actual_brightness}`; writing needs FB and FS_WRITE. The kernel-owned BL line and the `brightness` pref below stand.
+
 ## Context
 
 The backlight was on or off. On the T-Embed `st7789_hw.c` drove `DUNEOS_DISPLAY_BL_PIN` with `gpio_set_level`; on the CardPuter, which has no `/dev/fb0`, userspace `libst7789` wrote the pin through `/dev/gpiochip0`. PWR-01 ([051](051-screen-idle-policy.md)) already arbitrated those writes while the screen is off, but only the value write, and wake restored a binary level. Nothing used LEDC, and [021](021-pwm-device-interface.md) (`/dev/pwmchip0`) is still only a decision shape. The T-Embed's `board.yaml` names an AW9364, which dims by counting pulses on its enable pin (16 steps), not by duty.

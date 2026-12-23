@@ -37,7 +37,7 @@ margins:
 wifi_baseline:
   internal_free: 119080
   internal_largest: 75776
-  apps: [kb_iomatrix, usb_shell, battery_pub, logd, launcher]   # as measured then; battery_pub is since retired (LINUX-04) and earns no credit
+  apps: [kb_iomatrix, usb_shell, battery_pub, logd, launcher]
   source: "board run 2026-12-16 RAM-03 (build e2ae6b1c), cardputer-full, idle with the launcher, no WiFi: INTERNAL free 119080, largest 75776"
   date: 2026-12-16
 

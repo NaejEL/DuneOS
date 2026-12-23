@@ -57,7 +57,7 @@ static osal_spinlock_t s_mux          = OSAL_SPINLOCK_INIT;
 
 /* When each recent line was written, for /dev/kmsg's timestamp field: the low 16 bits of the
  * line's ring position (a ring is far smaller than 64 KiB, so they name a line uniquely) and
- * its time in ms. A circular table of the last KLOG_STAMPS writes, 384 B. */
+ * its time in ms (1 ms resolution: a 32-bit microsecond stamp would wrap in 72 minutes, and the field is that time times 1000; ADR 019). A circular table of the last KLOG_STAMPS writes, 384 B. */
 static uint16_t s_stamp_pos[KLOG_STAMPS];
 static uint32_t s_stamp_ms[KLOG_STAMPS];
 static uint8_t  s_stamp_next;

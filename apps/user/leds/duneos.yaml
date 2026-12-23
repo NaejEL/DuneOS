@@ -3,7 +3,7 @@ icon: leds
 category: tools
 version: "0.1.0"
 required_abi_version: 1
-permissions: 933          # GPIO | SPI | FS_READ | INPUT | FB (FS_READ: libinput reads the input prefs, libui the theme file) | BATTERY
+permissions: 805          # GPIO | SPI | FS_READ | INPUT | FB (FS_READ: libinput reads the input prefs, libui the theme file)
 # Spawned mode: its own task and heap, so a frame written to the strip (it blocks
 # until the pulse train and the latch are out) never holds the shell's task.
 heap_size: 16384

@@ -40,7 +40,7 @@ def test_the_manifest_accepts_the_permission_mask_of_fwupd():
     manifest = yaml.safe_load(blob("apps/system/bin/fwupd/duneos.yaml"))
     mask = int(manifest["permissions"])
     assert mask & (1 << 13)
-    assert mask == (1 << 13) | 32 | 64 | 128
+    assert mask == (1 << 13) | 32 | 64
     assert re.fullmatch(r"[a-z0-9_]+", manifest["name"])
 
 

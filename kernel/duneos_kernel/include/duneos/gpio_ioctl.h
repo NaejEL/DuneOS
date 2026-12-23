@@ -171,14 +171,17 @@ static inline int gpio_v2_request(int chip_fd, const uint32_t *offsets, unsigned
     if (consumer) strncpy(rq->consumer, consumer, GPIO_MAX_NAME_SIZE - 1);
     rq->config.flags = flags[0];
 
+    /* Line bits are built by doubling, not shifting: a 64-bit shift links libgcc's helpers into
+     * every app that requests a line, and RAM is the priority. */
     unsigned na = 0;
-    uint64_t done = 0;
-    for (unsigned i = 0; i < n; i++) {
-        if (done & (1ULL << i) || flags[i] == flags[0]) continue;
+    uint64_t done = 0, all = 0, ibit = 1;
+    for (unsigned i = 0; i < n; i++, ibit += ibit) {
+        all |= ibit;
+        if (done & ibit || flags[i] == flags[0]) continue;
         if (na == GPIO_V2_LINE_NUM_ATTRS_MAX) { free(rq); errno = E2BIG; return -1; }
-        uint64_t mask = 0;
-        for (unsigned j = i; j < n; j++)
-            if (flags[j] == flags[i]) mask |= 1ULL << j;
+        uint64_t mask = 0, jbit = ibit;
+        for (unsigned j = i; j < n; j++, jbit += jbit)
+            if (flags[j] == flags[i]) mask |= jbit;
         done |= mask;
         rq->config.attrs[na].attr.id    = GPIO_V2_LINE_ATTR_ID_FLAGS;
         rq->config.attrs[na].attr.flags = flags[i];
@@ -189,10 +192,38 @@ static inline int gpio_v2_request(int chip_fd, const uint32_t *offsets, unsigned
         if (na == GPIO_V2_LINE_NUM_ATTRS_MAX) { free(rq); errno = E2BIG; return -1; }
         rq->config.attrs[na].attr.id     = GPIO_V2_LINE_ATTR_ID_OUTPUT_VALUES;
         rq->config.attrs[na].attr.values = out_values;
-        rq->config.attrs[na].mask        = n >= 64 ? ~0ULL : (1ULL << n) - 1;
+        rq->config.attrs[na].mask        = all;
         na++;
     }
     rq->config.num_attrs = na;
+
+    int rc = ioctl(chip_fd, GPIO_V2_GET_LINE_IOCTL, rq);
+    int fd = rc == 0 ? rq->fd : -1;
+    free(rq);
+    return fd;
+}
+
+/* gpio_v2_request() when every line shares `flags`: no per-flag attribute, so far less code in
+ * the app that carries it. */
+static inline int gpio_v2_request_same(int chip_fd, const uint32_t *offsets, unsigned n,
+                                       uint64_t flags, uint64_t out_values, const char *consumer)
+{
+    if (n == 0 || n > GPIO_V2_LINES_MAX) { errno = EINVAL; return -1; }
+    struct gpio_v2_line_request *rq = calloc(1, sizeof(*rq));
+    if (!rq) { errno = ENOMEM; return -1; }
+
+    rq->num_lines = n;
+    memcpy(rq->offsets, offsets, n * sizeof(uint32_t));
+    if (consumer) strncpy(rq->consumer, consumer, GPIO_MAX_NAME_SIZE - 1);
+    rq->config.flags = flags;
+    if (out_values) {
+        uint64_t all = 0;
+        for (unsigned i = 0; i < n; i++) all += all + 1;
+        rq->config.num_attrs             = 1;
+        rq->config.attrs[0].attr.id      = GPIO_V2_LINE_ATTR_ID_OUTPUT_VALUES;
+        rq->config.attrs[0].attr.values  = out_values;
+        rq->config.attrs[0].mask         = all;
+    }
 
     int rc = ioctl(chip_fd, GPIO_V2_GET_LINE_IOCTL, rq);
     int fd = rc == 0 ? rq->fd : -1;
