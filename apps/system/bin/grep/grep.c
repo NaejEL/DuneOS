@@ -47,7 +47,7 @@ static int lr_getline(lr_t *r, char *out, int max)
     }
 }
 
-static void grep_fd(int fd, const char *name, re_t prog)
+static int grep_fd(int fd, const char *name, re_t prog)
 {
     lr_t r = { .fd = fd, .len = 0, .pos = 0 };
     char line[LINE_MAX], low[LINE_MAX];
@@ -84,6 +84,7 @@ static void grep_fd(int fd, const char *name, re_t prog)
         n += snprintf(out + n, sizeof(out) - n, "%d\n", matches);
         write(STDOUT_FILENO, out, (size_t)n);
     }
+    return matches;
 }
 
 void app_main(void)
@@ -94,28 +95,29 @@ void app_main(void)
 
     duneos_opts_t o;
     if (duneos_bin_getopts(argc, argv, "vnci", &o) != 0)
-        { duneos_bin_badopt("grep", o.bad, USAGE); return; }
+        { duneos_bin_badopt("grep", o.bad, USAGE); duneos_exit(2); }
     g_invert = duneos_opt(&o, 'v');
     g_number = duneos_opt(&o, 'n');
     g_count  = duneos_opt(&o, 'c');
     g_icase  = duneos_opt(&o, 'i');
 
     int ai = o.argi;
-    if (ai >= argc) { duneos_bin_err("grep", USAGE); return; }
+    if (ai >= argc) { duneos_bin_err("grep", USAGE); duneos_exit(2); }
 
     char pat[128];
     snprintf(pat, sizeof(pat), "%s", argv[ai++]);
     if (g_icase) lower(pat);
     re_t prog = re_compile(pat);
-    if (!prog) { duneos_bin_err("grep", "bad pattern"); return; }
+    if (!prog) { duneos_bin_err("grep", "bad pattern"); duneos_exit(2); }
 
     int nfiles = argc - ai;
     g_multi = nfiles > 1;
 
     if (nfiles == 0) {
-        grep_fd(STDIN_FILENO, NULL, prog);
+        if (grep_fd(STDIN_FILENO, NULL, prog) == 0) duneos_exit(1);
         return;
     }
+    int matched = 0, unreadable = 0;
     for (; ai < argc; ai++) {
         char path[256];
         duneos_bin_resolve(argv[ai], cwd, path, sizeof(path));
@@ -124,9 +126,12 @@ void app_main(void)
             char m[300];
             snprintf(m, sizeof(m), "%s: %s", path, strerror(errno));
             duneos_bin_err("grep", m);
+            unreadable = 1;
             continue;
         }
-        grep_fd(fd, g_multi ? argv[ai] : NULL, prog);
+        if (grep_fd(fd, g_multi ? argv[ai] : NULL, prog) > 0) matched = 1;
         close(fd);
     }
+    if (unreadable) duneos_exit(2);
+    if (!matched) duneos_exit(1);
 }

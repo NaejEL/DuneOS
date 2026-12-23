@@ -119,13 +119,18 @@
  *     on WiFi builds only. /dev/eth0, ETH_GET_MAC, ETH_GET_LINK_STATUS and
  *     duneos_eth_get_info are deprecated, unchanged. Additive and backward-compatible:
  *     apps declaring <=16 still load.
+ * v18: adds the exported symbol duneos_child_wait_err (LINUX-01): duneos_child_wait with
+ *     the child's fd 2 handed to a sink of its own, so a shell can show a diagnostic
+ *     on its console while a `>` captures only fd 1. A foreground child's fd 2 is no
+ *     longer the console passthrough: the kernel relays it to its parent. Additive and
+ *     backward-compatible: apps declaring <=17 still load.
  *
  * DUNEOS_VERSION_STRING is the only place the release version is written
  * (`dbt release` reads it here). Its minor number equals DUNEOS_ABI_VERSION;
  * the patch counts releases with no ABI change.
  */
-#define DUNEOS_ABI_VERSION      17
-#define DUNEOS_VERSION_STRING   "0.17.0"
+#define DUNEOS_ABI_VERSION      18
+#define DUNEOS_VERSION_STRING   "0.18.0"
 
 /* ELF section name where the app embeds its manifest JSON */
 #define DUNEOS_MANIFEST_SECTION ".duneos_manifest"

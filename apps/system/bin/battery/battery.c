@@ -6,9 +6,11 @@
 
 #include <duneos/ambient.h>
 #include <duneos/battery_ioctl.h>
+#include <duneos/bin_args.h>
+
+#define USAGE "usage: battery"
 
 static void out(const char *s) { write(STDOUT_FILENO, s, strlen(s)); }
-static void outn(const char *s) { out(s); out("\r\n"); }
 static void outf(const char *fmt, ...)
 {
     char buf[128]; va_list ap; va_start(ap, fmt);
@@ -40,11 +42,18 @@ static int read_battery_info(battery_info_t *info)
 
 void app_main(void)
 {
+    char ab[DUNEOS_EXEC_ARGS_BUF_SIZE];
+    char *argv[4]; char *cwd;
+    int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 4);
+    duneos_opts_t o;
+    if (duneos_bin_getopts(argc, argv, "", &o) != 0) { duneos_bin_badopt("battery", o.bad, USAGE); duneos_exit(1); }
+    if (o.argi < argc) { duneos_bin_err("battery", USAGE); duneos_exit(1); }
+
     battery_info_t info;
     if (read_battery_info(&info) < 0) {
-        outn("battery: no source available "
-             "(" AMBIENT_BATTERY_PATH " not fed and /dev/battery0 not present)");
-        return;
+        duneos_bin_err("battery", "no source available "
+                       "(" AMBIENT_BATTERY_PATH " not fed and /dev/battery0 not present)");
+        duneos_exit(1);
     }
 
     const char *status_str =

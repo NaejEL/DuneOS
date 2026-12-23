@@ -21,6 +21,10 @@ typedef struct {
 } duneos_slot_info_t;
 extern int duneos_supervisor_list_slots(duneos_slot_info_t *out, int count);
 
+#include <duneos/bin_args.h>
+
+#define USAGE "usage: services"
+
 static void out(const char *s) { write(STDOUT_FILENO, s, strlen(s)); }
 static void outn(const char *s) { out(s); out("\r\n"); }
 static void outf(const char *fmt, ...)
@@ -38,8 +42,16 @@ static const char *policy_str(duneos_restart_policy_t p)
 
 void app_main(void)
 {
+    char ab[DUNEOS_EXEC_ARGS_BUF_SIZE];
+    char *argv[4]; char *cwd;
+    int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 4);
+    duneos_opts_t o;
+    if (duneos_bin_getopts(argc, argv, "", &o) != 0) { duneos_bin_badopt("services", o.bad, USAGE); duneos_exit(1); }
+    if (o.argi < argc) { duneos_bin_err("services", USAGE); duneos_exit(1); }
+
     duneos_slot_info_t slots[DUNEOS_MAX_RUNNING_APPS];
     int n = duneos_supervisor_list_slots(slots, DUNEOS_MAX_RUNNING_APPS);
+    if (n < 0) { duneos_bin_err("services", "cannot list the services"); duneos_exit(1); }
     outn("NAME                STATE   POLICY      RESTARTS");
     outn("--------------------------------------------------");
     int running = 0;

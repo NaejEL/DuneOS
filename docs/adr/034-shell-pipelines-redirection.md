@@ -154,6 +154,17 @@ Streaming pipelines (threaded model, no scratch file) remain future work.
 
 Model A (serial, through `/tmp`) remains for pipelines that mix a builtin, an expanded command word, a middle redirection or more than four stages. Every other pipeline now runs its stages together, each as a child task joined to the next by a 512 B buffer, so `klog | grep x` no longer needs the whole dump in `/tmp` ([059](059-shell-spawn-and-wait.md)). The threaded model this ADR sketched is delivered for that case.
 
+## Addendum — stderr is a second stream (2026-12-22)
+
+A foreground child's fd 2 no longer shares fd 1. The supervisor routes it to its own relay
+(`duneos_child_wait_err` drains stdout to one sink and stderr to another; `duneos_child_wait` is
+the old call with no stderr sink, which merges both). By default stderr reaches the console and is
+not captured by `>` or a pipe. `2>` and `2>>` send it to a file, `2>&1` merges it with stdout
+with POSIX ordering (`> f 2>&1` both to the file, `2>&1 > f` errors stay on the console). `1>`,
+`1>>` and `0<` are synonyms of `>`, `>>`, `<`; any other `N>`, `N<` or `N>&M` is refused with
+`shell: unsupported redirection 'N>'` and status 2 before anything runs. A built-in's own messages
+stay on the console and a background job refuses `2>`. ABI 18. A foreground child's fd 1 and fd 2 now reach the console in write order, through a bounded order log of 16 runs.
+
 ## Addendum — O_TRUNC keeps the first chunk (RAM-02)
 
 With WiFi up, free internal RAM on the CardPuter sits under the chunk threshold

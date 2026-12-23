@@ -64,7 +64,7 @@ void app_main(void)
     int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 16);
 
     duneos_opts_t o;
-    if (duneos_bin_getopts(argc, argv, "h", &o) != 0) { duneos_bin_badopt("du", o.bad, "usage: du [-h] [PATH]"); return; }
+    if (duneos_bin_getopts(argc, argv, "h", &o) != 0) { duneos_bin_badopt("du", o.bad, "usage: du [-h] [PATH]"); duneos_exit(1); }
     g_h = duneos_opt(&o, 'h');
 
     const char *target = (o.argi < argc) ? argv[o.argi] : ".";
@@ -72,7 +72,7 @@ void app_main(void)
     duneos_bin_resolve(target, cwd, path, sizeof(path));
 
     struct stat st;
-    if (stat(path, &st) != 0) { char m[300]; snprintf(m, sizeof(m), "%s: %s", target, strerror(errno)); duneos_bin_err("du", m); return; }
+    if (stat(path, &st) != 0) { char m[300]; snprintf(m, sizeof(m), "%s: %s", target, strerror(errno)); duneos_bin_err("du", m); duneos_exit(1); }
 
     long total = du_tree(path, (int)strlen(path), 0);
     char sz[16];

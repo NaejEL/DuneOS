@@ -18,6 +18,7 @@ extern int usleep(unsigned int useconds);
 
 #include <duneos/bin_args.h>
 
+#define USAGE "usage: tail [-n N] [-f] FILE"
 #define RING_MAX 32
 #define LINEW    128
 
@@ -50,17 +51,17 @@ void app_main(void)
         if (!strcmp(argv[i], "-f")) follow = 1;
         else if (!strcmp(argv[i], "-n") && i + 1 < argc) n_lines = atoi(argv[++i]);
         else if (argv[i][0] == '-' && argv[i][1] == 'n' && argv[i][2]) n_lines = atoi(argv[i] + 2);
-        else if (argv[i][0] == '-' && argv[i][1]) { duneos_bin_err("tail", "usage: tail [-n N] [-f] FILE"); return; }
+        else if (argv[i][0] == '-' && argv[i][1]) { duneos_bin_badopt("tail", argv[i][1], USAGE); duneos_exit(1); }
         else path_arg = argv[i];
     }
-    if (!path_arg) { duneos_bin_err("tail", "usage: tail [-n N] [-f] FILE"); return; }
+    if (!path_arg) { duneos_bin_err("tail", USAGE); duneos_exit(1); }
     if (n_lines < 1) n_lines = 1;
     if (n_lines > RING_MAX) n_lines = RING_MAX;
 
     char path[256];
     duneos_bin_resolve(path_arg, cwd, path, sizeof(path));
     int fd = open(path, O_RDONLY);
-    if (fd < 0) { char m[300]; snprintf(m, sizeof(m), "%s: %s", path_arg, strerror(errno)); duneos_bin_err("tail", m); return; }
+    if (fd < 0) { char m[300]; snprintf(m, sizeof(m), "%s: %s", path_arg, strerror(errno)); duneos_bin_err("tail", m); duneos_exit(1); }
 
     if (!follow) {
         char ring[RING_MAX][LINEW];

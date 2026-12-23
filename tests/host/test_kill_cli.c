@@ -18,10 +18,15 @@ static const char *g_called[4];
 static int  g_ncalled;
 static int  g_rc[4];
 
-static void say(const char *line, void *ctx)
+static int g_iserr[MAX_LINES];
+
+static void say(const char *line, int is_error, void *ctx)
 {
     (void)ctx;
-    if (g_nlines < MAX_LINES) snprintf(g_lines[g_nlines++], sizeof g_lines[0], "%s", line);
+    if (g_nlines < MAX_LINES) {
+        g_iserr[g_nlines] = is_error;
+        snprintf(g_lines[g_nlines++], sizeof g_lines[0], "%s", line);
+    }
 }
 
 static int stop(const char *name)
@@ -60,6 +65,7 @@ static void test_each_return_value(void)
         CHECK_INT(run(2, argv), t[i].rc == 0 ? KILL_EXIT_OK : KILL_EXIT_FAIL);
         CHECK_INT(g_nlines, 1);
         CHECK_STR(g_lines[0], t[i].line);
+        CHECK_INT(g_iserr[0], t[i].rc != 0);
         CHECK_INT(g_ncalled, 1);
     }
 }

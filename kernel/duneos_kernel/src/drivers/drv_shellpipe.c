@@ -9,7 +9,9 @@
  * background app sharing the global fd 1) is dropped, so its output cannot land
  * on another command's line. With nothing to forward to, writes are silently
  * dropped too (the device always reports the bytes as accepted), so an app that
- * prints without a shell attached never blocks or errors. A read serves the stage
+ * prints without a shell attached never blocks or errors. An fd the supervisor
+ * marked with DUNEOS_SHELLPIPE_IOC_STDERR carries a child's fd 2 instead, to its
+ * own router. A read serves the stage
  * of a streaming pipeline that names /dev/shellpipe as its input file.
  */
 
@@ -31,6 +33,14 @@ static _Atomic(osal_task_t) s_owner;
 
 static _Atomic(duneos_shellpipe_child_fn)      s_router;
 static _Atomic(duneos_shellpipe_child_read_fn) s_reader;
+static _Atomic(duneos_shellpipe_child_fn)      s_err_router;
+
+#define SHELLPIPE_PRIV_STDERR 1   /* duneos_devfd_t.priv[0]: this fd is a stderr sink */
+
+void duneos_shellpipe_set_err_router(duneos_shellpipe_child_fn fn)
+{
+    atomic_store(&s_err_router, fn);
+}
 
 void duneos_shellpipe_set_child_reader(duneos_shellpipe_child_read_fn fn)
 {
@@ -57,13 +67,18 @@ void duneos_shellpipe_set_sink(duneos_shell_sink_fn sink, void *ctx)
 
 static int shellpipe_open(duneos_devfd_t *fd, int flags)
 {
-    (void)fd; (void)flags;
+    (void)flags;
+    if (fd) fd->priv[0] = 0;
     return 0;
 }
 
 static ssize_t shellpipe_write(duneos_devfd_t *fd, const void *buf, size_t len)
 {
-    (void)fd;
+    if (fd && fd->priv[0] == SHELLPIPE_PRIV_STDERR) {
+        duneos_shellpipe_child_fn err = atomic_load(&s_err_router);
+        if (err && len) err(osal_task_current(), (const char *)buf, len);
+        return (ssize_t)len;
+    }
     osal_task_t owner = atomic_load(&s_owner);
     osal_task_t self  = osal_task_current();
     if (len && owner && owner == self) {
@@ -87,8 +102,12 @@ static ssize_t shellpipe_read(duneos_devfd_t *fd, void *buf, size_t len)
 
 static int shellpipe_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
 {
-    (void)fd; (void)arg;
+    (void)arg;
     if (cmd == DUNEOS_SHELLPIPE_IOC_PROBE) return 0;
+    if (cmd == DUNEOS_SHELLPIPE_IOC_STDERR && fd) {
+        fd->priv[0] = SHELLPIPE_PRIV_STDERR;
+        return 0;
+    }
     errno = ENOTTY;
     return -1;
 }

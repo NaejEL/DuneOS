@@ -64,7 +64,7 @@ On the plain ESP32 the loader's exec pool is the IRAM-only range of internal RAM
 memory that holds code and cannot hold data: from the end of the kernel's own code (`_iram_end`) up to the
 D/IRAM alias. The HAL reserves that range from the heap at boot (`arch/xtensa_esp32/hal/hal_exec_ram.c`), so
 the allocator never sees it and takes none of it for its own bookkeeping. The pool is that range less a 512 B
-guard, and `CONFIG_DUNEOS_EXEC_POOL_KB` (128 on this chip) caps it. On the M5 Core it is 68832 B. The boot log names both
+guard, and `CONFIG_DUNEOS_EXEC_POOL_KB` (128 on this chip) caps it. On the M5 Core it is 74320 B. The boot log names both
 parts (`exec pool: iram-only <n> B, dram 0 B`), and `free` prints them on one line
 (`exec pool <used> / <size> used  (iram-only <used> / <size>, dram <used> / <size>)`). The loader writes
 code there with aligned 32-bit stores only, so a load needs no copy of the code image in data RAM: the
@@ -78,11 +78,11 @@ holds nothing for code while no app lives there. A block never straddles two ran
 image is larger than the IRAM-only part's largest free extent must fit the overflow bound, and the overflow
 logs one warning naming the app and its size.
 
-The M5 declares `exec_keep_bytes: 47216` in `board.yaml` (`CONFIG_DUNEOS_EXEC_KEEP_BYTES`). The loader keeps one
-whole IRAM-only extent of that size for the biggest app, `bala` (47212 B), and sends an app of 4096 B or more to
+The M5 declares `exec_keep_bytes: 48080` in `board.yaml` (`CONFIG_DUNEOS_EXEC_KEEP_BYTES`). The loader keeps one
+whole IRAM-only extent of that size for the biggest app, `bala` (48072 B), and sends an app of 4096 B or more to
 an overflow range when placing it in the IRAM-only part would leave its largest extent below the figure; a
-smaller app is a command and stays in the pool. On the M5 `uart_shell` (19496 B), `btn_gpio` (432 B),
-`battery_daemon` (1252 B) and `bala` (47208 B) fit together in 68388 B, so at idle the heap holds nothing for
+smaller app is a command and stays in the pool. On the M5 `uart_shell` (23328 B), `btn_gpio` (432 B),
+`battery_daemon` (1252 B) and `bala` (47312 B) fit together in 72324 B, so at idle the heap holds nothing for
 code, and `wifi_daemon` (5948 B) is the one resident that runs from the overflow while it lives. `dbt system
 size` places the boot set in launch order with the same rule and fails a scenario in which an app finds
 neither range.

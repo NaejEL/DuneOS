@@ -35,7 +35,7 @@ steps:
       - '^sdw01-4f2a9c'
   - kind: run
     command: stop logd
-    status: 0
+    status: any   # 1 where the profile runs no logd
     expect_not:
       - 'failed'
       - 'still starting'
@@ -81,7 +81,7 @@ steps:
     status: 1
   - kind: run
     command: stop logd
-    status: 0
+    status: any   # 1 where the profile runs no logd
     expect_not:
       - 'failed'
       - 'still starting'

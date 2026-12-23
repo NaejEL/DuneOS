@@ -32,15 +32,17 @@ void app_main(void)
     int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 16);
 
     duneos_opts_t o;
-    if (duneos_bin_getopts(argc, argv, "p", &o) != 0) { duneos_bin_badopt("mkdir", o.bad, USAGE); return; }
+    if (duneos_bin_getopts(argc, argv, "p", &o) != 0) { duneos_bin_badopt("mkdir", o.bad, USAGE); duneos_exit(1); }
     int parents = duneos_opt(&o, 'p');
 
-    if (o.argi >= argc) { duneos_bin_err("mkdir", USAGE); return; }
+    if (o.argi >= argc) { duneos_bin_err("mkdir", USAGE); duneos_exit(1); }
 
+    int failed = 0;
     for (int i = o.argi; i < argc; i++) {
         char path[512];
         duneos_bin_resolve(argv[i], cwd, path, sizeof(path));
         int rc = parents ? mkdir_p(path) : mkdir(path, 0777);
-        if (rc != 0) { char m[300]; snprintf(m, sizeof(m), "%s: %s", argv[i], strerror(errno)); duneos_bin_err("mkdir", m); }
+        if (rc != 0) { char m[300]; snprintf(m, sizeof(m), "%s: %s", argv[i], strerror(errno)); duneos_bin_err("mkdir", m); failed = 1; }
     }
+    if (failed) duneos_exit(1);
 }

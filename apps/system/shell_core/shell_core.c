@@ -384,6 +384,7 @@ static void shell_run(int fd_r, int fd_w)
 {
     s_fd_r = fd_r;
     s_fd_w = fd_w;
+    shell_env_init();
 #ifdef SHELL_CONSOLE_BLOCKS
     s_console_blocks = 1;
 #endif

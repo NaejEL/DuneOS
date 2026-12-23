@@ -19,6 +19,8 @@
 #include <duneos/bin_args.h>
 #include <duneos/usb_boot_mode.h>
 
+#define USAGE "usage: usbmode jtag|otg"
+
 extern void duneos_usb_set_boot_mode(int mode) __attribute__((weak));
 
 void app_main(void)
@@ -27,15 +29,18 @@ void app_main(void)
     char *argv[8]; char *cwd;
     int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 8);
 
+    duneos_opts_t o;
+    if (duneos_bin_getopts(argc, argv, "", &o) != 0) { duneos_bin_badopt("usbmode", o.bad, USAGE); duneos_exit(1); }
+
     int mode;
-    if (argc < 2 || !duneos_usbmode_parse_arg(argv[1], &mode)) {
-        duneos_bin_err("usbmode", "usage: usbmode jtag|otg");
-        return;   /* no write on a bad or missing argument */
+    if (argc - o.argi != 1 || !duneos_usbmode_parse_arg(argv[o.argi], &mode)) {
+        duneos_bin_err("usbmode", USAGE);
+        duneos_exit(1);   /* no write on a bad or missing argument */
     }
 
     if (!duneos_usb_set_boot_mode) {
         duneos_bin_err("usbmode", "not supported on this board");
-        return;
+        duneos_exit(1);
     }
 
     duneos_usb_set_boot_mode(mode);   /* writes the flag and reboots */

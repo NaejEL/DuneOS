@@ -108,6 +108,14 @@ change ([release process](docs/dev/release.md)).
 
 - 24.12: termios on `/dev/uart*` and `/dev/ttyUSB0`. `<termios.h>` compiles in an app, with Linux's values (`B115200` is `010002`, custom rates such as 256000 through `BOTHER` and `c_ospeed`), and libdune implements `tcgetattr`, `tcsetattr`, `cfgetispeed`, `cfgetospeed`, `cfsetispeed`, `cfsetospeed`, `cfsetspeed`, `cfmakeraw`, `tcflush` and `tcdrain`. `tcsetattr` changes the live line (rate, size, parity, stop bits) until reboot; the board's `default_baud` is the boot value. A `read()` still returns within 100 ms whatever `VMIN` and `VTIME` say. The LD2450 library sets its 256000 8N1 line itself. No ABI change.
 
+## [0.18.0]
+
+Kernel ABI 18.
+
+### Changed
+
+- The shell and the `/bin` commands follow POSIX sh and BusyBox: `echo -n/-e/-E`; `2>`, `2>>`, `2>&1` (any other descriptor is refused); diagnostics go to fd 2 and a child's stderr is no longer captured by `>`; exit statuses 0/1/2 as BusyBox; every bin refuses unknown flags and extra operands; `test` gains `!`, `-s`, `-r`, `-w`, `-x` and returns 2 on an unknown operator; `exit N`; `PATH`, `HOME`, `export`, `unset`, `env`; a `for` list, a command line or an argv that does not fit is refused instead of cut. New export `duneos_child_wait_err` (ABI 18, additive).
+
 ## [0.17.0]
 
 Kernel ABI 17.
