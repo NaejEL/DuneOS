@@ -1,13 +1,12 @@
 /*
- * fwupdmgr — the firmware of the chips beside the main one (ADR 076), under the name of
- * fwupd's own client.
+ * companion — the firmware of the chips beside the main one (ADR 076).
  *
- *   fwupdmgr get-devices              one line per companion: running and pinned version,
- *                                     the catalogue image on this device, recovery, verdict
- *   fwupdmgr get-updates              list, publish it as /tmp/companions, and say whether the
- *                                     last update took (the one-shot of init.yaml)
- *   fwupdmgr update [ID] [--dry-run] [--yes] [--force --reason "<why>"]
- *                                     with no ID, the first companion
+ *   companion list     one line per companion: running and pinned version, the catalogue
+ *                      image on this device, recovery, verdict
+ *   companion check    list, publish it as /tmp/companions, and say whether the last update
+ *                      took (the one-shot of init.yaml)
+ *   companion update [ID] [--dry-run] [--yes] [--force --reason "<why>"]
+ *                      with no ID, the first companion
  *
  * The kernel's /dev/companion<N> is the transport and the facts; every decision is fwupd_core.c
  * (host-tested). Exit status: 0 done, 1 failed, 2 usage, 10 and up one per refusal
@@ -38,8 +37,8 @@ extern int duneos_supervisor_stop_by_name(const char *name);
 
 #define COMPANION_NODES  4
 #define CATALOGUE_MAX    4096
-#define LOG_PATH         "/sd/var/log/fwupd.log"
-#define PENDING_PATH     "/fwupd.pending"
+#define LOG_PATH         "/sd/var/log/companion.log"
+#define PENDING_PATH     "/companion.pending"
 #define PUBLISH_PATH     "/tmp/companions"
 #define RESTART_WAIT_S   6
 
@@ -65,7 +64,7 @@ static void sayf(const char *fmt, ...)
 static void fail_msg(const char *msg)
 {
     char b[320];
-    int n = snprintf(b, sizeof(b), "fwupdmgr: %s\r\n", msg);
+    int n = snprintf(b, sizeof(b), "companion: %s\r\n", msg);
     if (n > 0)
         write(STDERR_FILENO, b, (size_t)(n >= (int)sizeof(b) ? (int)sizeof(b) - 1 : n));
 }
@@ -267,12 +266,12 @@ static void report_last_update(const companion_info_t *info, int fd)
         return;
     char msg[COMPANION_NOTE_MAX];
     if (info->running_valid && strcmp(info->running, target) == 0) {
-        snprintf(msg, sizeof(msg), "fwupdmgr: %s updated %s -> %s", id, from, info->running);
+        snprintf(msg, sizeof(msg), "companion: %s updated %s -> %s", id, from, info->running);
         note(fd, msg);
         say(msg);
         say("\r\n");
     } else {
-        snprintf(msg, sizeof(msg), "fwupdmgr: %s update NOT effective (running %s, wanted %s)",
+        snprintf(msg, sizeof(msg), "companion: %s update NOT effective (running %s, wanted %s)",
                  id, info->running_valid ? info->running : "unreadable", target);
         note(fd, msg);
         errf("%s\r\n", msg);
@@ -293,7 +292,7 @@ static int cmd_list(bool is_check)
             continue;
         companion_info_t info;
         if (ioctl(fd, COMPANION_GET_INFO, &info) != 0) {
-            errf("fwupdmgr: companion%d does not answer (%s)\r\n", n,
+            errf("companion: companion%d does not answer (%s)\r\n", n,
                  errno == ETIMEDOUT ? "timed out" : "error");
             close(fd);
             continue;
@@ -376,7 +375,7 @@ static bool typed_yes(void)
 static void record_forced(int dev, const companion_info_t *info, const char *reason)
 {
     char msg[COMPANION_NOTE_MAX];
-    snprintf(msg, sizeof(msg), "fwupdmgr: forced apply of %s, %s -> %s: %s", info->id,
+    snprintf(msg, sizeof(msg), "companion: forced apply of %s, %s -> %s: %s", info->id,
              info->running_valid ? info->running : "unreadable", info->pinned, reason);
     note(dev, msg);
 
@@ -392,35 +391,12 @@ static void record_forced(int dev, const companion_info_t *info, const char *rea
     close(fd);
 }
 
-typedef struct {
-    const char *id;
-    bool        dry_run, yes, force;
-    const char *reason;
-} apply_args_t;
-
-static int parse_apply(int argc, char **argv, apply_args_t *a)
-{
-    memset(a, 0, sizeof(*a));
-    for (int i = 2; i < argc; i++) {
-        if (strcmp(argv[i], "--dry-run") == 0) a->dry_run = true;
-        else if (strcmp(argv[i], "--yes") == 0) a->yes = true;
-        else if (strcmp(argv[i], "--force") == 0) a->force = true;
-        else if (strcmp(argv[i], "--reason") == 0 && i + 1 < argc) a->reason = argv[++i];
-        else if (strncmp(argv[i], "--reason=", 9) == 0) a->reason = argv[i] + 9;
-        else if (argv[i][0] != '-' && !a->id) a->id = argv[i];
-        else return -1;
-    }
-    if (a->reason && strlen(a->reason) >= FWUPD_REASON_MAX)
-        return -1;
-    return 0;
-}
-
-static int cmd_apply(const apply_args_t *a)
+static int cmd_apply(const fwupd_args_t *a)
 {
     companion_info_t info;
     int dev = find_companion(a->id, O_RDONLY, &info);
     if (dev < 0) {
-        errf("fwupdmgr: no companion '%s' on this board\r\n", a->id ? a->id : "");
+        errf("companion: no companion '%s' on this board\r\n", a->id ? a->id : "");
         return FWUPD_REFUSE_NO_COMPANION;
     }
 
@@ -434,7 +410,7 @@ static int cmd_apply(const apply_args_t *a)
         return FWUPD_REFUSE_NO_CATALOGUE;
     }
     if (r.state == IMG_ABSENT) {
-        errf("fwupdmgr: the image %s %s is not on this device: stage it with `dbt system deploy` "
+        errf("companion: the image %s %s is not on this device: stage it with `dbt system deploy` "
              "or `dbt system flash`\r\n", r.entry.id, r.entry.version);
         close(dev);
         return FWUPD_REFUSE_NO_IMAGE;
@@ -482,7 +458,7 @@ static int cmd_apply(const apply_args_t *a)
         record_forced(dev, &info, a->reason);
     else {
         char start[COMPANION_NOTE_MAX];
-        snprintf(start, sizeof(start), "fwupdmgr: apply %s, %s -> %s", info.id,
+        snprintf(start, sizeof(start), "companion: apply %s, %s -> %s", info.id,
                  info.running_valid ? info.running : "unreadable", info.pinned);
         note(dev, start);
     }
@@ -516,14 +492,14 @@ static int cmd_apply(const apply_args_t *a)
         close(pending);
     }
     close(dev);
-    sayf("fwupdmgr: %s written; restarting the board to resynchronise\r\n", info.id);
+    sayf("companion: %s written; restarting the board to resynchronise\r\n", info.id);
     for (int s = 0; s < RESTART_WAIT_S; s++)
         usleep(1000000);
     esp_restart();
     return FWUPD_OK;
 }
 
-#define USAGE "usage: fwupdmgr get-devices | get-updates | update [ID] [--dry-run] [--yes] [--force --reason \"<why>\"]\r\n"
+#define USAGE "usage: companion list | check | update [ID] [--dry-run] [--yes] [--force --reason \"<why>\"]\r\n"
 
 void app_main(void)
 {
@@ -533,28 +509,19 @@ void app_main(void)
     int rc;
 
     if (argc > 1 && argv[1][0] == '-' && argv[1][1]) {
-        duneos_bin_badopt("fwupdmgr", argv[1][1], USAGE);
+        duneos_bin_badopt("companion", argv[1][1], USAGE);
         duneos_exit(FWUPD_USAGE);
     }
 
-    /* argc 0: started by init.yaml, with no command line: the boot-time check. */
-    if (argc == 0) {
-        rc = cmd_list(true);
-    } else if (argc == 2 && strcmp(argv[1], "get-devices") == 0) {
-        rc = cmd_list(false);
-    } else if (argc == 2 && strcmp(argv[1], "get-updates") == 0) {
-        rc = cmd_list(true);
-    } else if (argc >= 2 && strcmp(argv[1], "update") == 0) {
-        apply_args_t a;
-        if (parse_apply(argc, argv, &a) != 0) {
-            write(STDERR_FILENO, USAGE, strlen(USAGE));
-            rc = FWUPD_USAGE;
-        } else {
-            rc = cmd_apply(&a);
-        }
-    } else {
+    fwupd_args_t a;
+    switch (fwupd_parse_command(argc, argv, &a)) {
+    case FWUPD_CMD_LIST:   rc = cmd_list(false); break;
+    case FWUPD_CMD_CHECK:  rc = cmd_list(true); break;
+    case FWUPD_CMD_UPDATE: rc = cmd_apply(&a); break;
+    default:
         write(STDERR_FILENO, USAGE, strlen(USAGE));
         rc = FWUPD_USAGE;
+        break;
     }
     if (rc != FWUPD_OK)
         duneos_exit(rc);

@@ -18,9 +18,9 @@ apps_flash:
 - usb_shell
 - telnet_shell
 - logd
-# The shell's commands come from profiles/groups/cli-core.yaml. nano and shot need the display
+# The shell's commands come from profiles/groups/cli-core.yaml. edit and shot need the display
 # and the keyboard this image does not drive.
-- {group: cli-core, exclude: [nano, shot]}
+- {group: cli-core, exclude: [edit, shot]}
 
 # No splash/launcher: this is a console+network image, not the graphical home.
 init_flash:

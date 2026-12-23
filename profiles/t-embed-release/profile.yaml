@@ -21,8 +21,8 @@ apps_flash:
 - settings
 - wifi
 - wifi_daemon
-# nano (37 KB) stays off the image: it rides on the SD of t-embed-full.
-- {group: cli-core, exclude: [nano]}
+# edit (37 KB) stays off the image: it rides on the SD of t-embed-full.
+- {group: cli-core, exclude: [edit]}
 
 init_flash:
 - path: /bin/splash.dap

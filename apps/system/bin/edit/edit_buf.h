@@ -92,7 +92,7 @@ int  edit_next_row(const edit_buf_t *b, int *ls, int *sub, int cols);
 
 /* ----- refusals ------------------------------------------------------------ */
 
-#define EDIT_USAGE        "usage: nano FILE"
+#define EDIT_USAGE        "usage: edit FILE"
 #define EDIT_EXIT_REFUSED 1
 #define EDIT_EXIT_USAGE   1
 

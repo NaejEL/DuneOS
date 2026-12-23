@@ -183,8 +183,8 @@ skips the member with one printed line:
 | Member | Needs | The board must have |
 | --- | --- | --- |
 | `sh` | `psram` | `psram_size_mb` above 0 (the shell hands a `for` or a pipe to it) |
-| `nano` | `display`, `input_events` | a display driver and a keyboard matrix, buttons or an encoder |
-| `fwupdmgr` | `companion` | a `companions` entry |
+| `edit` | `display`, `input_events` | a display driver and a keyboard matrix, buttons or an encoder |
+| `companion` | `companion` | a `companions` entry |
 | `usbmode` | `usb_cdc` | `usb.cdc.enabled` |
 | `battery` | `power_supply` | a `battery:` section |
 | `evtest` | `input_events` | a keyboard matrix, buttons or an encoder |

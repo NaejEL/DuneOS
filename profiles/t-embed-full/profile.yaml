@@ -40,9 +40,9 @@ apps_flash:
 # SETTINGS-01: read-only board panels; its Network panel hands off to wifi.
 - settings
 # usb_shell and the shell's commands (profiles/groups/cli-core.yaml) for it to run in safe mode;
-# nano (37 KB) and shot ride on the SD, beside the rest of the apps.
+# edit (37 KB) and shot ride on the SD, beside the rest of the apps.
 - usb_shell
-- {group: cli-core, exclude: [nano, shot]}
+- {group: cli-core, exclude: [edit, shot]}
 # PSRAM-EXEC-01 board run: the benchmark.
 - execbench
 

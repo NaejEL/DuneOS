@@ -1,7 +1,7 @@
 /*
- * nano — a minimalist text editor with nano's name and prompts.
+ * edit — a minimalist text editor.
  *
- *   nano FILE
+ *   edit FILE
  *
  * One gap buffer (edit_buf.c), written back through a temp file (edit_save.c).
  * A keyboard board types into the buffer; a wheel board edits one line at a
@@ -106,7 +106,7 @@ static int save(void)
     if (rc == 0) {
         s_buf.dirty = 0;
         s_buf.is_new = 0;
-        snprintf(s_msg, sizeof(s_msg), "Wrote file");
+        snprintf(s_msg, sizeof(s_msg), "Saved");
     } else if (kept) {
         snprintf(s_msg, sizeof(s_msg), "Save failed: %s. Text is in .tmp", strerror(-rc));
     } else {
@@ -137,14 +137,14 @@ static void draw_status(void)
     if (s_msg[0]) {
         snprintf(h, sizeof(h), "%s", s_msg);
     } else if (s_mode == MODE_LINE) {
-        hint_add(h, sizeof(h), INPUT_INTENT_BACK, "Cancel");
+        hint_add(h, sizeof(h), INPUT_INTENT_BACK, "cancel");
     } else if (s_kb) {
         snprintf(h, sizeof(h), "Ln %d:%d", edit_cursor_line(&s_buf), edit_cursor_col(&s_buf));
-        hint_add(h, sizeof(h), INPUT_INTENT_BACK, "Exit");
+        hint_add(h, sizeof(h), INPUT_INTENT_BACK, "quit");
     } else {
-        hint_add(h, sizeof(h), INPUT_INTENT_VALIDATE, "Edit Line");
-        hint_add(h, sizeof(h), INPUT_INTENT_MENU, "Menu");
-        hint_add(h, sizeof(h), INPUT_INTENT_BACK, "Exit");
+        hint_add(h, sizeof(h), INPUT_INTENT_VALIDATE, "edit");
+        hint_add(h, sizeof(h), INPUT_INTENT_MENU, "menu");
+        hint_add(h, sizeof(h), INPUT_INTENT_BACK, "quit");
     }
     ui_statusbar(ui, h);
 }
@@ -195,7 +195,7 @@ static void draw_all(void)
 {
     if (s_mode == MODE_LINE) {
         ui_clear(ui);
-        ui_titlebar(ui, "Edit Line");
+        ui_titlebar(ui, "Edit line");
         ui_text_entry_draw(ui, &s_te);
         draw_status();
     } else {
@@ -221,23 +221,23 @@ static void open_menu(const char *title, const ui_action_t *items, int n)
 
 static void open_quit_menu(void)
 {
-    /* Esc is the only command key of a keyboard board, so ^O (Write Out) has no key of
-     * its own there: it is this menu's fourth entry, which saves and stays. */
+    /* Esc is the only command key of a keyboard board, so Save has no key of its own
+     * there: it is this menu's fourth entry, which saves and stays. */
     const ui_action_t it[] = {
-        { ACT_SAVE_QUIT, "Yes" }, { ACT_QUIT, "No" }, { ACT_CANCEL, "Cancel" },
-        { ACT_SAVE, "Write Out" },
+        { ACT_SAVE_QUIT, "Save and quit" }, { ACT_QUIT, "Quit without saving" },
+        { ACT_CANCEL, "Cancel" }, { ACT_SAVE, "Save" },
     };
-    open_menu("Save modified buffer?", it, s_kb ? 4 : 3);
+    open_menu("Save changes?", it, s_kb ? 4 : 3);
 }
 
 static void open_full_menu(void)
 {
     const ui_action_t it[] = {
-        { ACT_EDIT_LINE, "Edit Line" }, { ACT_INSERT_LINE, "Insert Line Below" },
-        { ACT_DELETE_LINE, "Cut Text" }, { ACT_SAVE, "Write Out" },
-        { ACT_EXIT, "Exit" }, { ACT_CANCEL, "Cancel" },
+        { ACT_EDIT_LINE, "Edit line" }, { ACT_INSERT_LINE, "Insert line below" },
+        { ACT_DELETE_LINE, "Delete line" }, { ACT_SAVE, "Save" },
+        { ACT_EXIT, "Quit" }, { ACT_CANCEL, "Cancel" },
     };
-    open_menu("nano", it, 6);
+    open_menu("Edit", it, 6);
 }
 
 static void open_line_entry(void)
@@ -354,7 +354,7 @@ static void refuse(int code, const char *msg)
         write(STDERR_FILENO, "\r\n", 2);
     } else if ((g = gfx_open_mode(GFX_MODE_STREAM)) != NULL) {
         if (duneos_input_open(&s_in) == 0 && (ui = ui_create(g)) != NULL) {
-            ui_message(ui, "nano", msg);
+            ui_message(ui, "edit", msg);
             ui_flush(ui);
             fd_set r;
             FD_ZERO(&r);
@@ -375,7 +375,7 @@ static void load_file(char *block)
 
     if (stat(s_path, &st) != 0) {
         if (errno != ENOENT) {
-            snprintf(msg, sizeof(msg), "nano: %s: %s", s_path, strerror(errno));
+            snprintf(msg, sizeof(msg), "edit: %s: %s", s_path, strerror(errno));
             refuse(EDIT_EXIT_REFUSED, msg);
         }
         s_buf.is_new = 1;
@@ -392,7 +392,7 @@ static void load_file(char *block)
 
     int fd = open(s_path, O_RDONLY);
     if (fd < 0) {
-        snprintf(msg, sizeof(msg), "nano: %s: %s", s_path, strerror(errno));
+        snprintf(msg, sizeof(msg), "edit: %s: %s", s_path, strerror(errno));
         refuse(EDIT_EXIT_REFUSED, msg);
     }
     int n = 0, r;
@@ -423,14 +423,14 @@ void app_main(void)
 
     duneos_opts_t o;
     if (duneos_bin_getopts(argc, argv, "", &o) != 0) {
-        duneos_bin_badopt("nano", o.bad, EDIT_USAGE);
+        duneos_bin_badopt("edit", o.bad, EDIT_USAGE);
         duneos_exit(EDIT_EXIT_USAGE);
     }
     if (argc - o.argi != 1) refuse(EDIT_EXIT_USAGE, EDIT_USAGE);
     join_path(argv[o.argi], cwd ? cwd : "/", s_path, sizeof(s_path));
 
     char *block = malloc(EDIT_BUF_CAP);
-    if (!block) refuse(EDIT_EXIT_REFUSED, "nano: out of memory");
+    if (!block) refuse(EDIT_EXIT_REFUSED, "edit: out of memory");
     load_file(block);
 
     g = gfx_open_mode(GFX_MODE_STREAM);

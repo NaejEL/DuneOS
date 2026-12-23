@@ -2,7 +2,7 @@
 
 Some boards carry a second chip beside the main one. The Guition JC4880P443C's WiFi radio is an
 ESP32-C6, and it runs its own firmware. DuneOS knows which version that firmware should be, and
-`fwupdmgr` can change it. Nothing updates by itself: the board only reports what it finds at boot, and an update is
+`companion` can change it. Nothing updates by itself: the board only reports what it finds at boot, and an update is
 something you start and confirm.
 
 ## See which firmware is installed
@@ -10,7 +10,7 @@ something you start and confirm.
 On the board's shell:
 
 ```text
-fwupdmgr get-devices
+companion list
 c6 chip=esp32c6 running=2.3.2 pinned=2.11.7 image=present recovery=physical verdict=update-available
 ```
 
@@ -37,11 +37,11 @@ From your PC, with the board on USB: `python3 tools/dbt.py companion list --usb 
    It shows the plan, asks you to type the companion's id, sends the image, waits for the board to
    restart and checks the chip now runs the pinned version. `--dry-run` stops after the plan.
 
-`fwupdmgr update c6` does the same on the board's own shell and asks for `yes`; `--yes` skips the
+`companion update c6` does the same on the board's own shell and asks for `yes`; `--yes` skips the
 question, which is for scripts. While it runs the board's WiFi stops and the board restarts at the
 end.
 
-## What `fwupdmgr` refuses
+## What `companion` refuses
 
 Each refusal has its own message and exit status, and sends nothing to the chip.
 
@@ -56,8 +56,8 @@ Each refusal has its own message and exit status, and sends nothing to the chip.
 | battery | below 30 % or unreadable |
 | not confirmed | no `yes` and no `--yes` |
 
-`fwupdmgr get-updates` says whether an update is waiting. `--force --reason "<why>"` lifts the downgrade and no-recovery refusals only, and the reason is
-logged (`klog` and `/sd/var/log/fwupd.log`). It never lifts a wrong chip, hash or version.
+`companion check` says whether an update is waiting. `--force --reason "<why>"` lifts the downgrade and no-recovery refusals only, and the reason is
+logged (`klog` and `/sd/var/log/companion.log`). It never lifts a wrong chip, hash or version.
 
 ## If an update goes wrong
 

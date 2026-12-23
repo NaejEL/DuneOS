@@ -179,7 +179,7 @@ def test_the_psram_boards_carry_sh():
 # --- every member declares what it needs ---------------------------------------
 
 NEEDS = {
-    "sh": {"psram"}, "nano": {"display", "input_events"}, "fwupdmgr": {"companion"},
+    "sh": {"psram"}, "edit": {"display", "input_events"}, "companion": {"companion"},
     "usbmode": {"usb_cdc"}, "battery": {"power_supply"}, "evtest": {"input_events"},
     "iw": {"wifi"}, "wpa_cli": {"wifi"}, "ping": {"net"}, "i2c": {"i2c"},
     "i2cdetect": {"i2c"}, "shot": {"screen"}, "sd": {"sd_card"}, "umount": {"sd_card"},
@@ -196,8 +196,8 @@ def test_a_member_declares_the_capability_it_needs(app, needs):
 
 def test_the_group_holds_the_four_bins_that_were_left_out_for_a_capability():
     group = yaml.safe_load(blob("profiles/groups/cli-core.yaml"))
-    assert not set(group.get("excluded") or {}) & {"sh", "nano", "fwupdmgr", "usbmode"}
-    assert {"sh", "nano", "fwupdmgr", "usbmode"} <= set(group["members"])
+    assert not set(group.get("excluded") or {}) & {"sh", "edit", "companion", "usbmode"}
+    assert {"sh", "edit", "companion", "usbmode"} <= set(group["members"])
 
 
 @pytest.mark.parametrize("cap, board, expected", [

@@ -342,7 +342,7 @@ config DUNEOS_DRV_COMPANION
         chip's firmware facts (running and pinned version, update state,
         recovery class) and the transport of an update (begin, write, end,
         activate). Opening needs DUNEOS_PERM_FIRMWARE. The decision to update
-        lives in apps/system/bin/fwupd, not here. bspgen sets it from
+        lives in apps/system/bin/companion, not here. bspgen sets it from
         `companions:`; the backend is hal_companion_hosted.c over the ESP-Hosted
         link of `wifi.transport: esp_hosted_sdio`.
 

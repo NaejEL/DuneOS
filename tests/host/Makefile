@@ -231,7 +231,7 @@ test_game_intents: test_game_intents.c $(ROOT)/sdk/game/game_intents.c \
 	    test_game_intents.c $(ROOT)/sdk/game/game_intents.c \
 	    $(ROOT)/sdk/input/libinput.c -o $@
 
-EDIT_DIR := $(ROOT)/apps/system/bin/nano
+EDIT_DIR := $(ROOT)/apps/system/bin/edit
 
 # EDIT-01: the text model and the atomic save of `edit`, the shipped files.
 test_edit_buf: test_edit_buf.c $(EDIT_DIR)/edit_buf.c $(EDIT_DIR)/edit_buf.h tassert.h
@@ -402,7 +402,7 @@ test_companion: test_companion.c $(COMPANION_DIR)/companion_core.c $(COMPANION_D
 	    $(COMPANION_DIR)/companion_core.c -o $@
 
 # PORT-P4-10: fwupd's decisions and its hash-while-streaming, from the shipped sources.
-FWUPD_DIR := $(ROOT)/apps/system/bin/fwupdmgr
+FWUPD_DIR := $(ROOT)/apps/system/bin/companion
 FWUPD_SRCS := $(FWUPD_DIR)/fwupd_core.c $(FWUPD_DIR)/sha256.c
 FWUPD_DEPS := $(FWUPD_SRCS) $(FWUPD_DIR)/fwupd_core.h $(FWUPD_DIR)/sha256.h \
               $(KINC)/duneos/companion.h tassert.h

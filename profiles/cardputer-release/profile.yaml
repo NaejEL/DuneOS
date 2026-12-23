@@ -16,9 +16,9 @@ apps_flash:
 - settings
 - wifi
 - wifi_daemon
-# shot and nano stay off the image: the sysbin margin is the limit (shot and nano ride on the SD of
+# shot and edit stay off the image: the sysbin margin is the limit (shot and edit ride on the SD of
 # cardputer-full).
-- {group: cli-core, exclude: [shot, nano]}
+- {group: cli-core, exclude: [shot, edit]}
 
 init_flash:
 - path: /bin/splash.dap

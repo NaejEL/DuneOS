@@ -50,8 +50,8 @@ members:
   - wpa_cli
   - ping
   - shot
-  - nano
-  - fwupdmgr
+  - edit
+  - companion
   - usbmode
 
 # What no board should get by default, each with a reason that is not a board capability

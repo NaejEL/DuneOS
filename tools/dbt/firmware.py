@@ -35,8 +35,8 @@ _SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 _VERSION = re.compile(r"\d+\.\d+\.\d+\Z")
 _ID = re.compile(board_facts.COMPANION_ID + r"\Z")
 
-# The fields fwupdmgr reads on the device. Every one is a string or an integer: the file is parsed
-# by a flat scanner in apps/system/bin/fwupdmgr, one image object per line.
+# The fields companion reads on the device. Every one is a string or an integer: the file is parsed
+# by a flat scanner in apps/system/bin/companion, one image object per line.
 DEVICE_FIELDS = ("id", "chip", "role", "backend", "version", "sha256", "size", "max_size",
                  "min_running_version", "recovery", "licence")
 
@@ -197,7 +197,7 @@ def stage_companion_files(board: dict, root: Path | None = None, notes=None) -> 
         if not path.is_file():
             notes.append(f"companion image {entry['id']} {entry['version']} is not built "
                          f"(python3 tools/dbt.py companion build {entry['id']}): "
-                         f"fwupdmgr will list it absent")
+                         f"companion will list it absent")
             continue
         data = path.read_bytes()
         digest = sha256_hex(data)

@@ -12,7 +12,7 @@ three places and updates it through one node.
 | the catalogue | `firmware/catalogue.yaml` | every image DuneOS ships or plans: source, licence, hash, size, the oldest running version it can update from, the recovery class |
 | the recipe | `firmware/<image>/` | how `dbt companion build` makes a shipped image from pinned source |
 | the node | `/dev/companion<N>` | the kernel's facts and transport (`kernel/duneos_kernel/include/duneos/companion.h`) |
-| `fwupdmgr` | `apps/system/bin/fwupdmgr` | the policy and the console; needs the `FIRMWARE` permission |
+| `companion` | `apps/system/bin/companion` | the policy and the console; needs the `FIRMWARE` permission |
 
 Declare a chip:
 
@@ -61,7 +61,7 @@ instead of freezing it.
    is pinned) and its licence to `NOTICE` and `LICENSES/`.
 4. Declare it in a board's `companions:`.
 
-The node, `fwupdmgr` and the `dbt companion` commands do not change.
+The node, `companion` and the `dbt companion` commands do not change.
 
 ## Reproducible images
 

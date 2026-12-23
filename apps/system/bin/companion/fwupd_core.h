@@ -101,6 +101,21 @@ void fwupd_describe(const fwupd_plan_t *plan, char *out, size_t outlen);
 
 const char *fwupd_recovery_name(uint8_t recovery);
 
+/* ---- command line --------------------------------------------------------------------- */
+
+typedef enum { FWUPD_CMD_BAD = 0, FWUPD_CMD_LIST, FWUPD_CMD_CHECK, FWUPD_CMD_UPDATE } fwupd_cmd_t;
+
+typedef struct {
+    const char *id;
+    bool        dry_run, yes, force;
+    const char *reason;
+} fwupd_args_t;
+
+/* The verb of `companion ...` and the options of `update`. No argument is the boot-time check
+ * of init.yaml. Any other verb (`get-devices` and `fwupd`'s old ones among them), a stray
+ * option or an over-long reason is FWUPD_CMD_BAD. */
+fwupd_cmd_t fwupd_parse_command(int argc, char **argv, fwupd_args_t *out);
+
 /* ---- streaming ------------------------------------------------------------------------ */
 
 typedef struct {

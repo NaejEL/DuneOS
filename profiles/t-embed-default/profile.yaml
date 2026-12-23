@@ -14,9 +14,9 @@ apps_flash:
   - battery_daemon    # BQ27220 fuel gauge → /sys/class/power_supply/battery
   # The shell's commands live in flash: the SD card is optional (/sd mounts
   # only when a card is present), and usb_shell must answer without one. They come from
-  # profiles/groups/cli-core.yaml, so a new bin reaches this image with the group; nano (37 KB)
+  # profiles/groups/cli-core.yaml, so a new bin reaches this image with the group; edit (37 KB)
   # and shot ride on the SD.
-  - {group: cli-core, exclude: [nano, shot]}
+  - {group: cli-core, exclude: [edit, shot]}
 
 init_flash:
   - { path: /bin/usb_shell.dap,      restart: always }

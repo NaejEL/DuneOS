@@ -3,13 +3,13 @@
 Read from the git index, never the working tree. Two rules:
 
 1. The bins. `apps/system/bin` holds one directory per command: the Linux names are present
-   (`killall`, `wpa_cli`, `fwupdmgr`, `logread`, `nano`, `evtest`, `i2cdetect`, `route`,
-   `sleep`) and the old names (`fwupd`, `logs`, `edit`, `input`) are not. No compatibility
+   (`killall`, `wpa_cli`, `companion`, `logread`, `edit`, `evtest`, `i2cdetect`, `route`,
+   `sleep`) and the old names (`fwupd`, `fwupdmgr`, `logs`, `nano`, `input`) are not. No compatibility
    file keeps one alive.
 
 2. The callers. No profile, no board init file and no board script names an old command or
    an old verb as a command: `iw join|scan|status|reconnect`, `kill NAME`, `i2c scan`,
-   `fwupd`, `logs`, `edit`, `input`, `ping HOST COUNT`, and `ifconfig`'s old `default via` line.
+   `fwupd`, `fwupdmgr`, `logs`, `nano`, `input`, `ping HOST COUNT`, and `ifconfig`'s old `default via` line.
 """
 
 import re
@@ -23,15 +23,15 @@ NOT_FOUND_SCRIPT = "tests/board/linux-02-commands.yaml"
 # The user's command reference lists each old name next to its replacement.
 RENAMES_PAGE = "docs/user/commands.md"
 
-NEW_BINS = ("killall", "wpa_cli", "fwupdmgr", "logread", "nano", "evtest", "i2cdetect",
+NEW_BINS = ("killall", "wpa_cli", "companion", "logread", "edit", "evtest", "i2cdetect",
             "route", "sleep")
-OLD_BINS = ("fwupd", "logs", "edit", "input")
+OLD_BINS = ("fwupd", "fwupdmgr", "logs", "nano", "input")
 
 # What a script or a profile may no longer ask the shell to run.
 OLD_COMMANDS = (
     re.compile(r"\biw (join|scan|status|reconnect|disconnect)\b"),
     re.compile(r"\bi2c scan\b"),
-    re.compile(r"^\s*(-\s*)?command:\s*(fwupd|logs|edit|input)\b", re.M),
+    re.compile(r"^\s*(-\s*)?command:\s*(fwupdmgr|fwupd|logs|nano|input)\b", re.M),
     re.compile(r"^\s*(-\s*)?command:\s*kill [A-Za-z_][\w.-]*\s*$", re.M),
     re.compile(r"\bping (?:-\w+ )*[A-Za-z0-9][\w.]* \d+\s*$", re.M),
     re.compile(r"^\s*- .*default via", re.M),   # the default route is `route -n`'s
@@ -106,3 +106,54 @@ def test_profiles_ship_no_old_bin_by_name():
             if token.removesuffix(".dap") in OLD_BINS:
                 bad.append(f"{path}: {line.strip()}")
     assert not bad, "profiles still list an old bin:\n" + "\n".join(bad)
+
+
+# The two names a command may not take (ADR 083, "What a Linux name promises"): `nano` is
+# driven by Ctrl chords and `fwupdmgr` needs the fwupd service. Only history (CHANGELOG, specs),
+# ADR 083 itself, and the lines below that explain the refusal or are another word entirely.
+REFUSED_NAMES = "nano|fwupdmgr"
+WHOLE_FILES = (
+    "CHANGELOG.md",
+    "tools/dbt/tests/test_linux02_names.py",   # this test has to spell what it refuses
+)
+WHOLE_PREFIXES = ("specs/",)
+ADR_TABLE = re.compile(r"^docs/adr/083-[^/]*\.md$")
+ALLOWED_LINES = (
+    ("docs/user/commands.md", "`nano` is the closest"),
+    ("docs/user/commands.md", "`fwupdmgr` is the closest"),
+    ("docs/user/commands.md", "`nano` is driven by Ctrl chords"),
+    ("docs/user/commands.md", "`fwupdmgr` needs the fwupd service"),
+    ("docs/audit-ram-2026-06.md", "Newlib **nano format**"),
+    ("docs/audit-ram-2026-06.md", "P1.5 newlib nano"),
+    ("tools/dbt/icons.py", "nano = root"),
+    ("tools/dbt/icons.py", "sorted(nano.glob"),
+    ("tools/dbt/icons.py", "-I{nano}"),
+    (NOT_FOUND_SCRIPT, "command: fwupdmgr"),
+    (NOT_FOUND_SCRIPT, "command: nano"),
+)
+
+
+def test_no_file_names_a_refused_command():
+    # -I: a binary file is skipped. --cached: the index, every tracked file.
+    hits = _git("grep", "--cached", "-I", "-n", "-w", "-E", REFUSED_NAMES, "--", ".")
+    bad = []
+    for entry in hits.splitlines():
+        path, number, line = entry.split(":", 2)
+        if path in WHOLE_FILES or path.startswith(WHOLE_PREFIXES) or ADR_TABLE.match(path):
+            continue
+        if any(path == p and fragment in line for p, fragment in ALLOWED_LINES):
+            continue
+        bad.append(f"{path}:{number}: {line.strip()[:80]}")
+    assert not bad, "a refused command name is still used:\n" + "\n".join(bad)
+
+
+def test_the_files_app_opens_text_in_the_edit_bin():
+    source = _blob("apps/user/files/files.c")
+    m = re.search(r'^#define\s+EDIT_APP\s+"([^"]+)"', source, re.M)
+    assert m, "files.c no longer defines EDIT_APP"
+    name = m.group(1)
+    manifest = f"apps/system/bin/{name}/duneos.yaml"
+    assert manifest in _tracked("apps/system/bin"), f"EDIT_APP {name!r} names no bin"
+    assert re.search(r"^name:\s*edit\s*$", _blob(manifest), re.M), \
+        f"{manifest} does not declare the name `edit`"
+    assert name == "edit"

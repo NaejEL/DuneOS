@@ -2,9 +2,9 @@ name: cardputer-default
 board: m5stack-cardputer
 description: "CardPuter daily-driver — USB shell, keyboard, basic utilities"
 # The shell's commands come from profiles/groups/cli-core.yaml, so a new bin reaches this image
-# with the group instead of by hand. nano (37 KB) and shot stay off the flash and ride on the SD.
+# with the group instead of by hand. edit (37 KB) and shot stay off the flash and ride on the SD.
 apps_flash:
-- {group: cli-core, exclude: [nano, shot]}
+- {group: cli-core, exclude: [edit, shot]}
 - kb_iomatrix
 - usb_shell
 - wifi_daemon

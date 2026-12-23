@@ -324,3 +324,33 @@ int fwupd_stream(const fwupd_io_t *io, void *ctx, uint32_t size, const char *wan
     msg[0] = '\0';
     return FWUPD_OK;
 }
+
+static int parse_update_options(int argc, char **argv, fwupd_args_t *a)
+{
+    for (int i = 2; i < argc; i++) {
+        if (strcmp(argv[i], "--dry-run") == 0) a->dry_run = true;
+        else if (strcmp(argv[i], "--yes") == 0) a->yes = true;
+        else if (strcmp(argv[i], "--force") == 0) a->force = true;
+        else if (strcmp(argv[i], "--reason") == 0 && i + 1 < argc) a->reason = argv[++i];
+        else if (strncmp(argv[i], "--reason=", 9) == 0) a->reason = argv[i] + 9;
+        else if (argv[i][0] != '-' && !a->id) a->id = argv[i];
+        else return -1;
+    }
+    if (a->reason && strlen(a->reason) >= FWUPD_REASON_MAX)
+        return -1;
+    return 0;
+}
+
+fwupd_cmd_t fwupd_parse_command(int argc, char **argv, fwupd_args_t *out)
+{
+    memset(out, 0, sizeof(*out));
+    if (argc == 0)
+        return FWUPD_CMD_CHECK;
+    if (argc == 2 && strcmp(argv[1], "list") == 0)
+        return FWUPD_CMD_LIST;
+    if (argc == 2 && strcmp(argv[1], "check") == 0)
+        return FWUPD_CMD_CHECK;
+    if (argc >= 2 && strcmp(argv[1], "update") == 0)
+        return parse_update_options(argc, argv, out) == 0 ? FWUPD_CMD_UPDATE : FWUPD_CMD_BAD;
+    return FWUPD_CMD_BAD;
+}
