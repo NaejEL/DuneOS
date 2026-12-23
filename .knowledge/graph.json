@@ -40484,6 +40484,7 @@
    "specs/SPEC-shell-02-captured-stdout-fd.md",
    "specs/SPEC-shell-args-01.md",
    "specs/SPEC-shell-bg-01.md",
+   "specs/SPEC-shell-run-01.md",
    "specs/SPEC-shell-spawn-01.md",
    "specs/SPEC-shots-01.md",
    "specs/SPEC-small-fixes-01.md",
