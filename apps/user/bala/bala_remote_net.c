@@ -141,11 +141,7 @@ int bala_remote_net_service(fd_set *rd, fd_set *wr)
 int bala_remote_net_battery(void)
 {
     battery_info_t b;
-    int fd = open(AMBIENT_BATTERY_PATH, O_RDONLY);
-    if (fd < 0) return -1;
-    int n = (int)read(fd, &b, sizeof(b));
-    close(fd);
-    return n == (int)sizeof(b) && b.percent <= 100 ? (int)b.percent : -1;
+    return battery_sys_read(&b) == 0 && b.percent <= 100 ? (int)b.percent : -1;
 }
 
 void bala_remote_net_close(void)

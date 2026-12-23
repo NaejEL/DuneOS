@@ -54,6 +54,9 @@ int duneos_vfs_mount_native(const char *path, const duneos_vfs_backend_t *be, vo
     return duneos_vfs_mount(&g_v.mounts, path, be, ctx);
 }
 
+/* /sys and /proc are mounted by vfs/vfs_pseudo.c, which this suite does not link. */
+int duneos_vfs_mount_pseudofs(void) { return 0; }
+
 #define NOTIFY_DELAY_US 30000
 #define WAIT_SLICE_MS   2000
 #define WAITS_COUNTED   1000

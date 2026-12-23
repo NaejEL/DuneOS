@@ -4,12 +4,12 @@
  * Kernel-internal logging API.
  *
  * All kernel subsystems use klog_* instead of ESP_LOGx so that:
- *   1. Messages are captured in the in-RAM ring buffer, readable via /dev/klog
+ *   1. Messages are captured in the in-RAM ring buffer, readable via /dev/kmsg
  *   2. The UART is kept clean for the shell (no interleaved log spam)
  *   3. Production builds can silence the kernel entirely with DUNEOS_KERNEL_SILENT
  *
  * Only errors (klog_e) are forwarded to ESP_LOGx — I/W/D stay in the ring
- * buffer only, readable via /dev/klog (cat /dev/klog in the shell).
+ * buffer only, readable via /dev/kmsg (the `klog` command in the shell).
  *
  * To silence: add CONFIG_DUNEOS_KERNEL_SILENT=y to sdkconfig.defaults.
  */
@@ -38,7 +38,7 @@ void klog_write(char level, const char *tag, const char *fmt, ...)
 #endif /* CONFIG_DUNEOS_KERNEL_SILENT */
 
 /*
- * Ring buffer access — used internally by vfs_dev.c to serve /dev/klog.
+ * Ring buffer access — used internally by drv_klog.c to serve /dev/kmsg.
  * Not part of the kernel ABI exposed to apps.
  *
  * klog_ring_read: copy up to max_len bytes starting at *abs_pos into buf.
@@ -52,12 +52,25 @@ size_t klog_ring_read(size_t *abs_pos, char *buf, size_t max_len);
 size_t klog_ring_write_pos(void);
 size_t klog_ring_oldest(void);
 
+/*
+ * klog_line_time_us: the duneos_hal_monotonic_us() at which the line starting at
+ *   absolute ring position `pos` was written. The last KLOG_STAMPS klog_write()
+ *   lines of this boot are stamped; false for any other line (older, a previous
+ *   boot's, a ROM panic line), whose /dev/kmsg timestamp then reads 0.
+ *
+ * klog_set_listener: `fn` runs, in the writer's task and outside the ring lock, after
+ *   each line enters the ring; /dev/kmsg uses it to wake a blocked reader.
+ */
+#define KLOG_STAMPS 64
+bool klog_line_time_us(size_t pos, uint64_t *us);
+void klog_set_listener(void (*fn)(void));
+
 /* Route esp_rom_printf (panic/assert/abort output, normally lost on boards
  * with no UART0 header) into the klog ring. Call once at kernel init. */
 void klog_capture_rom_output(void);
 
 /*
- * /dev/klog write, with Linux /dev/kmsg semantics (ADR 019): one write() is one
+ * /dev/kmsg write, with Linux /dev/kmsg semantics (ADR 019): one write() is one
  * record. A leading "<N>" (syslog level 0..7) picks the level, default info; the
  * record is one line, truncated to KLOG_REC_TEXT_MAX. Pure, in klog_ring.c.
  *

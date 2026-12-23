@@ -6,9 +6,9 @@
  *   ifconfig <name> up|down   set or clear IFF_UP (permission NET_ADMIN)
  *
  * Listing needs NET: getifaddrs for the list, the flags (IFF_RUNNING is the link) and the
- * counters, SIOCGIFHWADDR for the MAC, the private default-route read for the last line.
- * An administrative down takes the link down and gives the radio back when nothing else
- * needs it.
+ * counters, SIOCGIFHWADDR for the MAC, and the kernel's route table file (Linux's
+ * net/route) for the last line. An administrative down takes the link down and gives the
+ * radio back when nothing else needs it.
  */
 
 #include <unistd.h>
@@ -149,15 +149,15 @@ static void env_no_eth(void *ctx)
 
 static int env_default_route(void *ctx, int sock, char *dev, size_t devsz, uint32_t *gw)
 {
-    (void)ctx;
-    struct ifreq r;
-    memset(&r, 0, sizeof(r));
-    if (ioctl(sock, DUNEOS_SIOCGDEFROUTE, &r) != 0) return -1;
-    r.ifr_name[IF_NAMESIZE - 1] = '\0';
-    strncpy(dev, r.ifr_name, devsz - 1);
-    dev[devsz - 1] = '\0';
-    *gw = sin_addr(&r.ifr_addr);
-    return 0;
+    (void)ctx; (void)sock;
+    static char table[640];   /* the header and up to 3 interfaces of ~2 rows of ~72 B */
+    int fd = open("/proc/net/route", O_RDONLY);
+    if (fd < 0) return -1;
+    ssize_t n = read(fd, table, sizeof(table) - 1);
+    close(fd);
+    if (n <= 0) return -1;
+    table[n] = '\0';
+    return ifc_parse_default_route(table, dev, devsz, gw);
 }
 
 static int env_set_up(void *ctx, int sock, const char *name, bool up)

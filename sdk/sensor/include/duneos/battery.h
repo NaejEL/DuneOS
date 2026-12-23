@@ -21,7 +21,7 @@
  * ADR 009 boundary: this is userspace because every gauge speaks a
  * register-level protocol over I2C; only one client (battery_daemon)
  * needs the device at a time. ADC voltage-divider batteries stay in
- * the kernel (/dev/battery0 via drv_battery_adc_simple.c) because the
+ * the kernel (drv_battery_adc_simple.c, served as the power_supply attributes) because the
  * ADC unit is a shared peripheral.
  */
 

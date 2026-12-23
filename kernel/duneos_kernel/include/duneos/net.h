@@ -72,7 +72,7 @@ int duneos_eth_get_info(duneos_net_info_t *info);
 #define DUNEOS_SIOCSDHCPSTART  (DUNEOS_SIOCDEVPRIVATE + 2)  /* u.dhcps */
 #define DUNEOS_SIOCSDHCPSTOP   (DUNEOS_SIOCDEVPRIVATE + 3)
 #define DUNEOS_SIOCGDHCPLEASE  (DUNEOS_SIOCDEVPRIVATE + 4)  /* u.lease: mac in, ip out */
-#define DUNEOS_SIOCGDEFROUTE   (DUNEOS_SIOCDEVPRIVATE + 5)  /* ifr_name and u.in out */
+/* + 5 was the default-route read: replaced by the route table file, Linux's net/route (ADR 084). */
 
 /* SIOCETHTOOL: ifr_data points to the command's struct. Only ETHTOOL_GLINK is answered. */
 #define DUNEOS_ETHTOOL_GLINK   0x0000000a

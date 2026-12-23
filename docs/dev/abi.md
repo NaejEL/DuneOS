@@ -106,8 +106,8 @@ the loader's scan for defined symbols skips those.
 The current version is defined at the top of `abi.h`:
 
 ```c
-#define DUNEOS_ABI_VERSION      17
-#define DUNEOS_VERSION_STRING   "0.17.0"
+#define DUNEOS_ABI_VERSION      18
+#define DUNEOS_VERSION_STRING   "0.18.0"
 ```
 
 The release version follows the ABI: the **minor** number of
@@ -231,6 +231,14 @@ The history recorded in `abi.h` shows what each bump meant:
   WiFi builds only. `/dev/eth0`, `ETH_GET_MAC`, `ETH_GET_LINK_STATUS` and
   `duneos_eth_get_info` are deprecated and unchanged. Additive: an app that declares
   v16 or lower still loads.
+- **v18** — the device interfaces follow Linux, and the old ones are removed
+  with no alias: the GPIO chip ioctls give way to the GPIO v2 uAPI (a line
+  request is a file descriptor), `/dev/battery0` and `/dev/backlight0` to the
+  attribute files `/sys/class/power_supply/battery/` and
+  `/sys/class/backlight/backlight0/`, `/dev/klog` to `/dev/kmsg`,
+  `/dev/ttyUSB0` to `/dev/ttyGS0`, and the default-route ioctl to
+  `/proc/net/route`. An app that used one is rebuilt against the new headers; reading
+  the battery, backlight or route files needs only `FS_READ`.
 
 ## ioctls on existing nodes
 

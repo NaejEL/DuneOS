@@ -54,7 +54,7 @@ static void klog_zero(const char *reason)
 {
     char line[64];
     int n = snprintf(line, sizeof(line), "bala: motors 0 (%s)\n", reason);
-    int fd = open("/dev/klog", O_WRONLY);
+    int fd = open("/dev/kmsg", O_WRONLY);
     if (fd < 0) return;
     (void)write(fd, line, (size_t)n);
     close(fd);

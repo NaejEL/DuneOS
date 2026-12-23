@@ -49,13 +49,13 @@ need does not survive the bridge.
 
 ## Mutual exclusion with `usb_shell`
 
-The board exposes a **single** USB-CDC node, `/dev/ttyUSB0`, shared with
+The board exposes a **single** USB-CDC node, `/dev/ttyGS0`, shared with
 `usb_shell` (ADR 009). Two readers on one CDC fd steal each other's bytes
 (a known DuneOS pitfall). **Stop `usb_shell` before running the relay.** On a
 board whose boot services start `usb_shell` with `restart: always`, remove it
 from that board's `init.yaml` (or run the relay on a board image that does not
 start it) for the duration of a relay session. `nfc_bridge` prints this
-reminder at start, and refuses (exit 1) when `/dev/ttyUSB0` cannot be opened at
+reminder at start, and refuses (exit 1) when `/dev/ttyGS0` cannot be opened at
 all — e.g. on a board with no CDC node.
 
 ## Wiring

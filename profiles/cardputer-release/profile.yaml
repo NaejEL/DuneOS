@@ -10,7 +10,6 @@ apps_flash:
 - usb_shell
 - splash
 - kb_iomatrix
-- battery_pub
 - logd
 - launcher
 - iconcache
@@ -26,8 +25,6 @@ init_flash:
 - path: /bin/kb_iomatrix.dap
   restart: always
 - path: /bin/usb_shell.dap
-  restart: always
-- path: /bin/battery_pub.dap
   restart: always
 - path: /bin/logd.dap
   restart: always

@@ -3,8 +3,8 @@
  *
  * Messages are formatted as "[L][tag] message\n" and written into a circular
  * buffer (RTC SLOW memory on the ESP32 and ESP32-S3, DRAM elsewhere). The buffer is
- * exposed read-only via /dev/klog so that a shell can dump it with
- * `cat /dev/klog` without polluting app stdout.
+ * exposed through /dev/kmsg so that a shell can dump it with
+ * `klog` without polluting app stdout.
  *
  * In non-silent builds each message is also forwarded to ESP_LOGx so the
  * USB/UART console shows live output during development.
@@ -17,6 +17,7 @@
  * be called from any task context without initialization ceremony.
  */
 
+#include "duneos/hal_time.h"
 #include "duneos/klog.h"
 #include "duneos/klog_ring.h"
 
@@ -53,6 +54,16 @@ static const klog_ring_t s_ring = {
 
 static bool            s_ring_checked = false;
 static osal_spinlock_t s_mux          = OSAL_SPINLOCK_INIT;
+
+/* When each recent line was written, for /dev/kmsg's timestamp field: the low 16 bits of the
+ * line's ring position (a ring is far smaller than 64 KiB, so they name a line uniquely) and
+ * its time in ms (1 ms resolution: a 32-bit microsecond stamp would wrap in 72 minutes, and the field is that time times 1000; ADR 019). A circular table of the last KLOG_STAMPS writes, 384 B. */
+static uint16_t s_stamp_pos[KLOG_STAMPS];
+static uint32_t s_stamp_ms[KLOG_STAMPS];
+static uint8_t  s_stamp_next;
+static uint8_t  s_stamp_used;
+
+static void (*s_listener)(void);
 
 /* ----- ring helpers ------------------------------------------------------ */
 
@@ -121,17 +132,23 @@ void klog_write(char level, const char *tag, const char *fmt, ...)
      * ring and evicts the boot sequence before it can be read back.
      * DEBUG still reaches the live console below when explicitly enabled. */
     if (level != 'D') {
+        uint32_t now_ms = (uint32_t)(duneos_hal_monotonic_us() / 1000u);
         osal_critical_enter(&s_mux);
         ring_ensure();
+        s_stamp_pos[s_stamp_next] = (uint16_t)klog_ring_pos_write(&s_ring);
+        s_stamp_ms[s_stamp_next]  = now_ms;
+        s_stamp_next              = (uint8_t)((s_stamp_next + 1u) % KLOG_STAMPS);
+        if (s_stamp_used < KLOG_STAMPS) s_stamp_used++;
         klog_ring_append(&s_ring, line, total);
         osal_critical_exit(&s_mux);
+        if (s_listener && !osal_in_isr()) s_listener();
     }
 
     /* Forward only errors to ESP_LOG — I/W stay in the ring buffer only. */
     if (level == 'E') ESP_LOGE(tag, "%s", line + prefix_len);
 }
 
-/* ----- ring read API (used by /dev/klog in vfs_dev.c) -------------------- */
+/* ----- ring read API (used by /dev/kmsg in drv_klog.c) -------------------- */
 
 size_t klog_ring_write_pos(void)
 {
@@ -154,4 +171,26 @@ size_t klog_ring_read(size_t *abs_pos, char *buf, size_t max_len)
     size_t n = klog_ring_copy(&s_ring, abs_pos, buf, max_len);
     osal_critical_exit(&s_mux);
     return n;
+}
+
+bool klog_line_time_us(size_t pos, uint64_t *us)
+{
+    uint64_t now_ms = duneos_hal_monotonic_us() / 1000u;
+    bool     found  = false;
+
+    osal_critical_enter(&s_mux);
+    for (unsigned i = 0; i < s_stamp_used && !found; i++) {
+        if (s_stamp_pos[i] != (uint16_t)pos) continue;
+        uint64_t ms = (now_ms & ~0xFFFFFFFFULL) | s_stamp_ms[i];
+        if (ms > now_ms) ms -= 1ULL << 32;
+        *us   = ms * 1000u;
+        found = true;
+    }
+    osal_critical_exit(&s_mux);
+    return found;
+}
+
+void klog_set_listener(void (*fn)(void))
+{
+    s_listener = fn;
 }

@@ -129,13 +129,21 @@ static int cmd_regs(void)
 
 static int pa_level(void)
 {
-    int fd = open(GPIO_DEV, O_RDWR);
-    if (fd < 0) return -errno;
-    gpio_req_t req = { .line = PA_LINE };
-    int rc = ioctl(fd, GPIOCHIP_GET_VALUE, &req);
+    int chip = open(GPIO_DEV, O_RDWR);
+    if (chip < 0) return -errno;
+    /* No direction flag: the request reads the amplifier line without
+     * touching it. */
+    uint32_t offset = PA_LINE;
+    uint64_t flags  = 0;
+    int line = gpio_v2_request(chip, &offset, 1, &flags, 0, "test_audio");
     int saved = errno;
-    close(fd);
-    return rc == 0 ? req.val : -saved;
+    close(chip);
+    if (line < 0) return -saved;
+    uint64_t bits = 0;
+    int rc = gpio_v2_get(line, 0, &bits);
+    saved = errno;
+    close(line);
+    return rc == 0 ? (int)(bits & 1) : -saved;
 }
 
 static void print_pa(const char *when)

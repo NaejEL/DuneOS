@@ -216,3 +216,15 @@ libdune-free part (argument parsing, the sentence for each errno, the `info` and
 what `tests/host/test_sd_cli.c` compiles; `sd.c` only opens `/dev/sdctl`. It is listed in
 `apps_flash` of every CardPuter and T-Embed profile, the recovery ones included, because
 `/init.yaml.safe` uses the same flash `/bin`; `test_sd_bin_in_profiles.py` keeps it there.
+
+### `mount`, `umount` and `mkfs.vfat`
+
+Three more bins give the same requests Linux's command shape: `umount /sd` is `SDCTL_EJECT`,
+`mount /sd` is `SDCTL_REMOUNT`, `mkfs.vfat [-n LABEL] /dev/mmcblk0p1` is `SDCTL_FORMAT` with the label.
+`mount` with no operand reads `/proc/mounts` (`<fs> <dir> <type> <options> 0 0`) and prints
+`<fs> on <dir> type <type> (<options>)`. Any other mount point or device is refused with status 1.
+
+`apps/system/bin/mount/sdfs_cli.c` holds the decisions behind three hooks (`sdctl`, `read_mounts`,
+`out`/`err`), which `tests/host/test_sd_cli.c` drives; `sdfs_bin.h` supplies the device hooks and the
+three bins (`mount`, `umount`, `mkfs.vfat`) compile `sdfs_cli.c` and `sd/sd_cli.c` in through
+`sources:`. They are listed beside `sd` in the profiles that ship it, except the recovery ones.

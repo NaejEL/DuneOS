@@ -1,7 +1,7 @@
 #pragma once
 
 /*
- * The pure half of the termios interface on /dev/uart* and /dev/ttyUSB0: the
+ * The pure half of the termios interface on /dev/uart* and /dev/ttyGS0: the
  * mapping between struct termios and the HAL's line settings, and the TCGETS
  * family's ioctl dispatch over a port's stored termios. No ESP-IDF, no
  * FreeRTOS — compiled into the kernel and into tests/host/test_termios.c.

@@ -129,6 +129,70 @@ int ifc_run(const ifc_env_t *e, const char *only)
     return 0;
 }
 
+#define ROUTE_FIELDS 8
+
+static uint32_t parse_number(const char *s, unsigned base)
+{
+    uint32_t v = 0;
+    for (; *s; s++) {
+        unsigned d = *s >= '0' && *s <= '9' ? (unsigned)(*s - '0')
+                   : *s >= 'A' && *s <= 'F' ? (unsigned)(*s - 'A' + 10)
+                   : *s >= 'a' && *s <= 'f' ? (unsigned)(*s - 'a' + 10) : 99u;
+        if (d >= base) break;
+        v = v * base + d;
+    }
+    return v;
+}
+
+/* Splits one row into its first ROUTE_FIELDS whitespace-separated fields; returns how many
+ * it found, and moves *p to the end of the line. */
+static int route_fields(const char **p, char f[ROUTE_FIELDS][20])
+{
+    int n = 0;
+    const char *s = *p;
+    while (*s && *s != '\n') {
+        while (*s == ' ' || *s == '\t') s++;
+        size_t len = 0;
+        while (s[len] && s[len] != ' ' && s[len] != '\t' && s[len] != '\n') len++;
+        if (len == 0) break;
+        if (n < ROUTE_FIELDS) {
+            size_t c = len < 19 ? len : 19;
+            memcpy(f[n], s, c);
+            f[n][c] = '\0';
+            n++;
+        }
+        s += len;
+    }
+    while (*s && *s != '\n') s++;
+    *p = s;
+    return n;
+}
+
+int ifc_parse_default_route(const char *text, char *dev, size_t devsz, uint32_t *gw)
+{
+    bool        found = false;
+    uint32_t    best  = 0;
+    const char *p     = text;
+    char        f[ROUTE_FIELDS][20];
+
+    route_fields(&p, f);                       /* the header */
+    while (*p == '\n') {
+        p++;
+        if (route_fields(&p, f) < ROUTE_FIELDS) continue;
+        uint32_t flags  = parse_number(f[3], 16);
+        uint32_t metric = parse_number(f[6], 10);
+        if (parse_number(f[1], 16) != 0 || parse_number(f[7], 16) != 0) continue;
+        if ((flags & 0x3u) != 0x3u) continue;  /* RTF_UP | RTF_GATEWAY */
+        if (found && metric >= best) continue;
+        found = true;
+        best  = metric;
+        strncpy(dev, f[0], devsz - 1);
+        dev[devsz - 1] = '\0';
+        *gw = parse_number(f[2], 16);
+    }
+    return found ? 0 : -1;
+}
+
 int ifc_parse(int argc, char *const argv[], ifc_cmd_t *out)
 {
     out->act  = IFC_LIST;

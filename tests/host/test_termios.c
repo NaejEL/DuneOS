@@ -338,7 +338,7 @@ static void test_flush_and_break(void)
 
 static void test_no_wire_port(void)
 {
-    /* ttyUSB0: no hooks, the value is stored and read back. */
+    /* ttyGS0: no hooks, the value is stored and read back. */
     static const duneos_termios_ops_t usb = { 0 };
     struct termios state, t;
     const duneos_hal_uart_line_t boot = { 115200, 8, DUNEOS_HAL_UART_PARITY_NONE, 1, false };

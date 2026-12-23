@@ -1,7 +1,7 @@
 name: qemu_captured
 version: "0.1.0"
 required_abi_version: 3
-# UART (2) | FS_READ (32) | FS_WRITE (64) — drains /dev/klog, writes its markers
+# UART (2) | FS_READ (32) | FS_WRITE (64) — drains /dev/kmsg, writes its markers
 # to /dev/uart0, and hands its captured copy a mode through /tmp.
 permissions: 98
 # The host copy runs spawned and runs a second copy of itself captured on its

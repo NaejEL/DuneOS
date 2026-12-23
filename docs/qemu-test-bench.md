@@ -234,7 +234,7 @@ shapes passes on a broken kernel; this was confirmed by removing the guard and r
 `0x40000001 * 4` wraps to `4` instead: an unguarded build hands back a real 4-byte block for a
 16 GiB request. That is the vector the assertion actually rests on.
 
-**`qemu_smoke` (SPEC-leg-27).** It drains `/dev/klog` to its
+**`qemu_smoke` (SPEC-leg-27).** It drains `/dev/kmsg` to its
 stdout — that is what makes the kernel's boot lines observable from outside, since klog does not
 forward info-level messages to the console — then prints
 `<<<DUNEOS-QEMU-SMOKE app_main reached duneos_exit(0)>>>` and calls `duneos_exit(0)`.

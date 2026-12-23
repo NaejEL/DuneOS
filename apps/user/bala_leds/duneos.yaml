@@ -2,7 +2,7 @@ name: bala_leds
 version: "0.1.0"
 required_abi_version: 1
 # GPIO (1) for the strip, I2C (8) for the IMU and the base, FS_READ (32) for the arguments, bala.conf
-# and /tmp/battery; /dev/klog is open to every app.
+# and /sys/class/power_supply/battery; /dev/kmsg is open to every app.
 permissions: 41
 # Spawned mode, like bala: `watch` runs the control loop as its own pthread.
 heap_size: 32768

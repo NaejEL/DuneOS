@@ -63,9 +63,9 @@ associations ([[ADR-015]], [[ADR-023]], [[ADR-026]]).
 
 ### Producers
 
-- **battery**: `battery_daemon` (I2C gauges) or `battery_pub` (kernel-served ADC,
-  e.g. CardPuter — bridges `/dev/battery0` → `/tmp/battery`). Exactly one runs per
-  board; the consumer never knows which backend produced the snapshot.
+- **battery**: since ADR 084 the kernel serves `/sys/class/power_supply/battery` for an ADC
+  gauge and `battery_daemon` writes the same attributes for an I2C gauge; `battery_pub`,
+  `/dev/battery0` and the `/tmp/battery` snapshot are gone, and the consumer reads the attributes.
 - **wifi**: the `wifi` app ([[ADR-026]] companion, contest roadmap) writes
   `ambient_wifi_t` on association / RSSI poll / disconnect.
 - **kbd**: `kb_iomatrix` writes `ambient_kbd_t` whenever a modifier lock toggles.
@@ -110,6 +110,10 @@ associations ([[ADR-015]], [[ADR-023]], [[ADR-026]]).
   re-reading each frame.
 - **IPC (mailbox) push to subscribers.** Couples producers to consumers and needs
   every reader to run a task with a mailbox. Files decouple them entirely.
+
+## Addendum (2026-12-22)
+
+The battery is no longer an ambient blob: `/tmp/battery` and `AMBIENT_BATTERY_PATH` are removed, and the status bar and every reader take it from `/sys/class/power_supply/battery/` ([ADR 084](084-sysfs-and-proc-attribute-tree.md)). The Wi-Fi and keyboard blobs stay.
 
 ## Cross-references
 

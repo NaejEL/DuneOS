@@ -9,23 +9,22 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "duneos/backlight_ioctl.h"
-#include "duneos/dev_driver.h"
 #include "duneos/driver_init.h"
 #include "duneos/hal_gpio.h"
 #include "duneos/klog.h"
 #include "tassert.h"
 
 #include "backlight.h"
+#include "vfs_sysfs.h"
 
-static const duneos_dev_driver_t *s_drv;
+static const duneos_backlight_ops_t *s_ops;
 static uint32_t s_duty;
 static int      s_duty_writes;
 static int      s_pwm_pin, s_gpio_level = -1;
 static uint32_t s_pwm_freq;
 static char     s_log[512];
 
-int duneos_dev_register(const duneos_dev_driver_t *d) { s_drv = d; return 0; }
+void duneos_sysfs_backlight_register(const duneos_backlight_ops_t *o) { s_ops = o; }
 void _duneos_driver_record(int prio, duneos_driver_init_fn fn, const char *name) { (void)prio; (void)fn; (void)name; }
 
 int duneos_hal_gpio_set_dir(int pin, duneos_gpio_dir_t dir) { (void)pin; (void)dir; return 0; }
@@ -67,19 +66,17 @@ static void reset(void)
 
 static int set_level(uint32_t pct)
 {
-    return s_drv->ioctl(NULL, BACKLIGHT_SET, &pct);
+    return s_ops->set(pct);
 }
 
 int main(void)
 {
-    drv_backlight_register();
-    CHECK(s_drv != NULL);
-
     /* What drv_fb_dsi.c does at priority 5, before the PWM exists. */
     reset();
     backlight_lit(true);
     CHECK_INT(s_gpio_level, 1);
-    CHECK_INT(s_drv->init(), 0);
+    drv_backlight_register();
+    CHECK(s_ops != NULL);
 
     CHECK_INT(s_pwm_pin, 23);
     CHECK_INT(s_pwm_freq, 1000);
@@ -95,6 +92,8 @@ int main(void)
     CHECK_INT(s_duty, 0);
     CHECK_INT(set_level(100), 0);
     CHECK_INT(s_duty, 1023);
+    CHECK_INT(set_level(101), -EINVAL);
+    CHECK_INT(s_ops->max, 100);
 
     backlight_screen_off();
     CHECK_INT(s_duty, 0);

@@ -33,6 +33,9 @@ members:
   - services
   - reboot
   - sd
+  - mount
+  - umount
+  - mkfs.vfat
   - gpio
   - i2c
   - battery

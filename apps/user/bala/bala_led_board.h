@@ -55,7 +55,7 @@ static inline void bala_led_board_theme(led_rgb16_t *accent, led_rgb16_t *fg, le
 
 typedef struct { uint32_t read_ms; bool read, valid; battery_info_t info; } bala_led_batt_t;
 
-/* /tmp/battery is read at most every BALA_LED_BATTERY_MS: the IP5306 reports in 25 % steps. */
+/* The battery attributes are read at most every BALA_LED_BATTERY_MS: the IP5306 reports in 25 % steps. */
 static inline void bala_led_board_battery(bala_led_batt_t *b, bala_led_in_t *in)
 {
     uint32_t now = bala_led_mono_ms();
@@ -63,11 +63,7 @@ static inline void bala_led_board_battery(bala_led_batt_t *b, bala_led_in_t *in)
         b->read = true;
         b->read_ms = now;
         b->valid = false;
-        int fd = open(AMBIENT_BATTERY_PATH, O_RDONLY);
-        if (fd >= 0) {
-            b->valid = read(fd, &b->info, sizeof(b->info)) == (int)sizeof(b->info);
-            close(fd);
-        }
+        b->valid = battery_sys_read(&b->info) == 0;
     }
     in->battery_valid = b->valid;
     in->battery_percent = b->info.percent;

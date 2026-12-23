@@ -37,6 +37,9 @@ apps_flash:
   - ps
   - df
   - sd
+  - mount
+  - umount
+  - mkfs.vfat
   - reboot
   - usbmode
   - kill

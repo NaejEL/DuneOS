@@ -25,6 +25,12 @@ typedef struct {
  * truncated to fit cap (a terminating NUL is always written when cap > 0). */
 size_t ifc_format_iface(char *out, size_t cap, const ifc_view_t *v);
 
+/* The default route out of the text of the kernel's route table file (Linux's
+ * net/route layout): the lowest-metric row with destination 0, mask 0 and the up and
+ * gateway flags, its interface into `dev` and its gateway (lwIP's byte order, as the
+ * file prints it) into *gw. 0, or -1 when there is none. */
+int ifc_parse_default_route(const char *text, char *dev, size_t devsz, uint32_t *gw);
+
 /* "default via <gw> dev <dev>", or "no default route" when dev is NULL. */
 size_t ifc_format_default(char *out, size_t cap, const char *dev, uint32_t gw);
 

@@ -21,7 +21,7 @@ extern void duneos_exit(int code);
 
 static void log_to_klog(const char *line)
 {
-    int fd = open("/dev/klog", O_WRONLY);
+    int fd = open("/dev/kmsg", O_WRONLY);
     if (fd < 0) return;
     (void)write(fd, line, strlen(line));
     close(fd);
