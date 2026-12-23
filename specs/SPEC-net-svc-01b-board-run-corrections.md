@@ -4,7 +4,7 @@ Status: APPROVED (orchestrator 2026-12-23)
 Blocking questions: none
 Priority: 3
 Delivered when: the verifier approves AND the orchestrator has re-run `tests/board/net_svc_ac32_*.yaml` and `net_svc_ac34_killloop.yaml` on the CardPuter and the T-Embed, on a tree that contains LINUX-01, plus the open runs of NET-SVC-01 (Guition cold boot, the owner's AC35 session).
-Files scope: specs/SPEC-net-svc-01b-board-run-corrections.md, specs/SPEC-net-svc-01-network-mode-and-web-services.md, tests/board/net_svc_*.yaml, kernel/duneos_kernel/src/drivers/net/**, kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/include/duneos/**, arch/xtensa_esp32s3/hal/**, apps/system/hostapd/**, apps/system/dnsmasq/**, apps/system/networking/**, apps/system/bin/free/**, tests/host/**, tools/dbt/tests/**, .github/workflows/ci.yml, docs/adr/**, docs/dev/**, docs/user/**, CHANGELOG.md, ROADMAP.md, project/roadmap/**
+Files scope: kernel/duneos_kernel/src/vfs/**, sdk/net/**, apps/system/bin/wget/**, apps/system/bin/ifup/**, apps/system/bin/ifdown/**, apps/system/bin/hostapd_cli/**, apps/user/web_hello/**, specs/SPEC-net-svc-01b-board-run-corrections.md, specs/SPEC-net-svc-01-network-mode-and-web-services.md, tests/board/net_svc_*.yaml, kernel/duneos_kernel/src/drivers/net/**, kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/include/duneos/**, arch/xtensa_esp32s3/hal/**, apps/system/hostapd/**, apps/system/dnsmasq/**, apps/system/networking/**, apps/system/bin/free/**, tests/host/**, tools/dbt/tests/**, .github/workflows/ci.yml, docs/adr/**, docs/dev/**, docs/user/**, CHANGELOG.md, ROADMAP.md, project/roadmap/**
 Verified: factory-run-20261223-025352
 
 ## Context
@@ -113,3 +113,9 @@ No run had a canary, watchpoint, task-watchdog, panic or `previous reset:` line,
 The 6.4 KB drop of the last two rows is mostly the measuring command. `klog` shows the 5552 B stack of `free` in the kernel heap, where round 1 had a 4656 B stack in the arena: 1568 B less of the arena is free at idle, so the stack no longer fits beside hostapd and web_hello. The idle row is the cost of the merge itself, 884 B.
 
 **Open:** the `connection refused` message above; point 7; the Guition cold boot; the owner's AC35 session. AC33 and AC34 were not re-run on this tree.
+
+## Orchestrator ruling after round 2 (2026-12-23) — changes requested
+1. **A refused connection must read as refused.** `wget` prints `wget: EIO`: lwIP reports a refusal as `ECONNRESET` and `sdk/net/errname.c` has no row for it. On Linux `connect()` fails with `ECONNREFUSED`. Correct it where the wrong value is born: the kernel's socket layer returns `ECONNREFUSED` when a connect in progress is answered by a reset, blocking and non-blocking (`SO_ERROR`) alike, so every app gets it, not `wget` alone; a reset of an established connection stays `ECONNRESET`. Host tests for both. Then `errname.c` gets the rows it lacks among the errnos the socket layer can return, and `wget: can't connect to remote host (IP): Connection refused` is what BusyBox prints: match it. `net_svc_ac32_peer.yaml` expects the text.
+2. The usage lines and error texts of the other NET-SVC-01 bins: check that none falls back to a bare errno name where BusyBox or the original tool prints a sentence.
+3. `free` with hostapd and web_hello running reads 6.4 KB lower than in round 1 because `free`'s own stack no longer fits in the arena: say from the code what grew in the arena since round 1 (LINUX-01's argument handling in the daemons, their stack sizes) and trim what is oversized, from the measured stack peaks of the round 2 logs.
+No board in this cycle.
