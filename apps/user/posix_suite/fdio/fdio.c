@@ -33,6 +33,10 @@ PSX_CASE(fdio_dup, "dup,dup2,close,open,read,write,lseek")
     PSX_CHECK(dup(-1) == -1 && errno == EBADF);
     errno = 0;
     PSX_CHECK(dup2(-1, 9) == -1 && errno == EBADF);
+    errno = 0;
+    PSX_CHECK(dup2(-1, fd) == -1 && errno == EBADF);
+    PSX_CHECK(lseek(fd, 0, SEEK_SET) == 0);
+    PSX_CHECK(read(fd, buf, 2) == 2 && memcmp(buf, "ab", 2) == 0);
     close(fd);
     unlink(path);
     return PSX_PASS;

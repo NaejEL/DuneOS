@@ -5,19 +5,24 @@
  * tests/host/test_captured_stdout.c with open/close/ioctl/fstat stubbed, so the
  * klog macros, TAG, osal_mutex_* and the esp_err_t codes come from the includer.
  *
- * ESP-IDF fds are global and open() returns the lowest free one. Closing fd 1
- * and opening the sink after every run made each run depend on that open
- * landing on fd 1 again; one failure left fd 1 free for good and the next
- * open() of any task took it. fd 1 is therefore bound to /dev/shellpipe once,
- * on the first captured run, and a healthy run never closes it: it only
+ * The fd table is global and open() returns the lowest free fd, so an fd 1 that
+ * is ever free can be taken by any task. fd 1 is bound to /dev/shellpipe once,
+ * on the first captured run, and a healthy run never touches it: it only
  * switches the sink the device forwards to (none = writes are dropped).
  *
+ * The bind opens the device on whatever fd is free and puts it on fd 1 with the
+ * table's dup2, which detaches the old file and installs the new one in one
+ * critical section, so fd 1 is never free; the temporary fd is then closed.
+ * When the open itself lands on a free fd 1 there is nothing more to do. What
+ * fd 1 named (the boot console at the first bind, whatever an app left there
+ * later) is closed by that dup2 when it was the file's last fd.
+ *
  * Each run first probes fd 1 (DUNEOS_SHELLPIPE_IOC_PROBE). An app that did
- * close(1) or dup2(x, 1) is healed by rebinding. The loader closes fd 1 only
- * when it is entitled to: at the first bind (the boot console, SHELL-02 Q1b)
- * and when a probe shows an app replaced its own binding. After a failed
- * attempt fd 1 is free; if another task has taken it since, the loader does
- * not close that fd and refuses the run (-EBUSY) until it is free again.
+ * close(1) or dup2(x, 1) is healed by rebinding. A failed open or dup2 refuses
+ * the run with one error log; fd 1 keeps what it had and the next run tries
+ * again.
+ *
+ * A host test defines STDOUT_DUP2 before including this file.
  */
 
 #include <errno.h>
@@ -29,10 +34,14 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#ifndef STDOUT_DUP2
+#include "duneos/vfs_posix.h"
+#define STDOUT_DUP2(old, new) duneos_vfs_dup2(duneos_vfs_get(), (old), (new))
+#endif
+
 #define SHELLPIPE_DEV "/dev/shellpipe"
 
 static bool s_stdout_bound;
-static bool s_fd1_closable = true;
 
 typedef void (*stdout_body_fn)(void *arg);
 
@@ -49,51 +58,31 @@ typedef struct {
 static stdout_collect_t s_collect;
 static osal_mutex_t     s_collect_lock;
 
-static bool stdout_fd1_occupied(void)
-{
-    struct stat st;
-    return fstat(STDOUT_FILENO, &st) == 0;
-}
-
-/* 0 or -errno: -EBUSY when fd 1 holds something the loader may not close,
- * -ENOTSUP when the open landed somewhere other than fd 1. */
+/* 0 or -errno. */
 static int stdout_bind(void)
 {
     if (s_stdout_bound) {
         if (ioctl(STDOUT_FILENO, DUNEOS_SHELLPIPE_IOC_PROBE) == 0) return 0;
         klog_w(TAG, "stdout: fd 1 is no longer " SHELLPIPE_DEV " (errno %d), rebinding", errno);
         s_stdout_bound = false;
-        s_fd1_closable = true;
-    }
-
-    if (s_fd1_closable) {
-        close(STDOUT_FILENO);
-        s_fd1_closable = false;
-    } else if (stdout_fd1_occupied()) {
-        klog_e(TAG, "stdout: fd 1 is held by another task, run refused");
-        return -EBUSY;
     }
 
     int fd = open(SHELLPIPE_DEV, O_WRONLY);
-    int err = errno;
     if (fd < 0) {
+        int err = errno;
         klog_e(TAG, "stdout: open " SHELLPIPE_DEV " failed: errno %d", err);
         return err > 0 ? -err : -EIO;
     }
     if (fd != STDOUT_FILENO) {
+        int rc = STDOUT_DUP2(fd, STDOUT_FILENO);
         close(fd);
-        klog_e(TAG, "stdout: expected fd 1, got %d (errno %d)", fd, err);
-        return -ENOTSUP;
+        if (rc < 0) {
+            klog_e(TAG, "stdout: binding fd 1 failed: errno %d", -rc);
+            return rc;
+        }
     }
     s_stdout_bound = true;
     return 0;
-}
-
-static esp_err_t stdout_bind_err(int rc)
-{
-    if (rc == -ENOTSUP) return ESP_ERR_NOT_SUPPORTED;
-    if (rc == -EBUSY) return ESP_ERR_INVALID_STATE;
-    return ESP_FAIL;
 }
 
 static void stdout_collect_sink(const char *data, int len, void *ctx)
@@ -123,7 +112,7 @@ static esp_err_t stdout_run_streamed(stdout_body_fn body, void *arg,
                                      duneos_shell_sink_fn sink, void *ctx)
 {
     int rc = stdout_bind();
-    if (rc != 0) return stdout_bind_err(rc);
+    if (rc != 0) return ESP_FAIL;
 
     duneos_shellpipe_set_sink(sink, ctx);
     body(arg);

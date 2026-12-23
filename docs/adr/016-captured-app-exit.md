@@ -135,7 +135,7 @@ These are documented in `<duneos/libdune.h>`. Apps that need to spawn long-runni
 
 - **The footgun is removed.** A captured `gfx_demo` that fails to alloc its back-buffer prints an error, exits with code 1, the shell prints `bash: gfx_demo: exit 1` (or equivalent), and life continues. No restart loop, no surprise.
 
-- **Output capture remains functional.** Both the return and the longjmp path go through the same release step. Stdout is not restored: ESP-IDF fds are global and `dup2` is unavailable (no driver implements `fcntl`). Since SHELL-02, fd 1 is bound once to `/dev/shellpipe` and stays there (see the SHELL-02 addendum); the per-run close/`/dev/null` placeholder of SHELL-01 is gone.
+- **Output capture remains functional.** Both the return and the longjmp path go through the same release step. Stdout is not restored: the fd table is global and shared by every task. Since SHELL-02, fd 1 is bound once to `/dev/shellpipe` and stays there (see the SHELL-02 addendum); the per-run close/`/dev/null` placeholder of SHELL-01 is gone.
 
 - **Captured-app authors have a clear contract.** Documented in libdune.h header + a short blurb in CLAUDE.md. The list (no pthread, free your stuff, close your fds) is short enough to remember.
 
@@ -163,13 +163,16 @@ SHELL-01's model closed fd 1 after every captured run and reopened `/dev/null` o
 
 The model is now:
 
-- `/dev/shellpipe` is bound to fd 1 on the **first** captured run (`stdout_bind()` in `kernel/duneos_loader/src/captured_stdout.c`), closing whatever held fd 1 then. A bind that fails or lands elsewhere is retried by the next run and logs its errno. A healthy run does not close fd 1 afterwards.
+- `/dev/shellpipe` is bound to fd 1 on the **first** captured run (`stdout_bind()` in `kernel/duneos_loader/src/captured_stdout.c`), replacing whatever held fd 1 then. A bind that fails is refused with its errno logged once, leaves fd 1 as it was, and is retried by the next run. A healthy run does not touch fd 1 afterwards.
 - A run only switches the sink the device forwards to. With no sink, writes are dropped. The buffered `duneos_loader_run_captured` uses a sink that collects into a heap buffer (`out_buf` / `out_len` unchanged); `/tmp/.duneos_stdout` is no longer used.
 - fds a captured app opens and leaves open are closed when the run ends, by return and by the `duneos_exit` longjmp alike. The supervisor snapshots the shell slot's tracked fds at `captured_enter` (`duneos_captured_fd_snapshot`) and closes the difference at `captured_leave`; the shell's own fds opened before the run stay.
 - `shell_open_above_stdio()` never returns fd 0, 1 or 2: a target that lands there is closed and refused with `EMFILE`.
 - The shell's `exit` builtin closes the console fd before `duneos_exit`, so the supervisor no longer logs it as a leaked fd.
 
-- Each run first probes fd 1 (`DUNEOS_SHELLPIPE_IOC_PROBE`). An app that closed or `dup2`'d over fd 1 gets it rebound. The loader closes fd 1 only at the first bind (the boot console) and when the probe shows an app replaced its binding; if a failed attempt left fd 1 free and another task took it, the next run is refused (`ESP_ERR_INVALID_STATE`, logged) rather than closing that task's fd.
+- Each run first probes fd 1 (`DUNEOS_SHELLPIPE_IOC_PROBE`). An app that closed or `dup2`'d over fd 1 gets it rebound with one warning.
+- The bind never frees fd 1 (STDOUT-BIND-01). Closing it and opening the device expecting the lowest free fd let another task's `open()` take fd 1 in the gap, or a second shell's first bind, and the run was refused (`ps: cannot start (Not supported)`, `stdout: expected fd 1, got 12`). The loader now opens `/dev/shellpipe` first, puts it on fd 1 with the fd table's `dup2` (the old file is detached and the new one installed in one critical section) and closes the temporary fd; when the open itself lands on a free fd 1 there is nothing more to do. It needs one spare fd while it runs: with all 64 taken the run is refused with `EMFILE` and fd 1 keeps what it had. What fd 1 named is closed by that `dup2` when it was the file's last fd.
+- At boot fd 1 is not a dedicated stdout: ESP-IDF's first console open takes fd 0 for the device, then fd 1 for the `stdin` stream and fd 2 for `stdout` and `stderr`, all console passthrough entries. Replacing fd 1 therefore closes one of two references to the console and leaves the device open.
+- The app-facing `dup2` replaces its target the same way (one atomic table operation) and touches nothing when the source fd is not open.
 - The buffered sink's collector is shared state guarded by a mutex, since other tasks can write fd 1 while the sink is set.
 
 Risk, accepted (same as SHELL-01): ESP-IDF's own stdout output (`E (…)` lines on `stdout`) goes to fd 1. Before the first captured run that is the boot console; after it, fd 1 is `/dev/shellpipe`, so such lines are dropped between runs and land in the captured output (or the streamed sink) during a run. Writes to fd 1 from tasks other than the captured one are not filtered.

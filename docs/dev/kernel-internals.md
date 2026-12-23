@@ -188,7 +188,9 @@ the old name. A child with no `heap_size` borrows the captured pool when it is f
 `duneos_loader_run_captured()` calls `app_main()` as an ordinary
 function **in the caller's task** and captures its stdout.
 fd 1 is bound to `/dev/shellpipe` on the first captured run and a healthy run
-never closes it (each run probes it and rebinds if an app closed or replaced it);
+never touches it (each run probes it and rebinds if an app closed or replaced it);
+the bind opens the device and puts it on fd 1 with the fd table's atomic `dup2`, so fd 1
+is never free for another task's `open()` to take;
 a run only switches the sink, and fds the app leaves open are closed when it ends
 (ADR 016 addendum).
 `/dev/shellpipe` forwards a write to the sink only when the writing task is the one

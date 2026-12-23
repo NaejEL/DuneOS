@@ -5,6 +5,7 @@ Blocking questions: none
 Files scope: kernel/duneos_loader/src/captured_stdout.c, kernel/duneos_loader/include/duneos/loader.h, kernel/duneos_kernel/include/duneos/vfs_dispatch.h, kernel/duneos_kernel/src/api.c, kernel/duneos_kernel/src/symbols.c, tests/host/test_captured_stdout.c, tests/host/test_vfs_fdtable.c, tests/board/stdout-bind-01.yaml, apps/user/posix_suite/fdio/fdio.c, tools/dbt/posix_results.json, docs/dev/posix-conformance.md, docs/dev/kernel-internals.md, docs/adr/016-captured-app-exit.md, docs/adr/062-native-vfs.md, specs/SPEC-linux-04-devices.md, specs/SPEC-stdout-bind-01.md, project/roadmap/board-runs-pending.md, CHANGELOG.md
 Depends on: LINUX-04 merged (its spec records the defect; the kernel code concerned is the same on main)
 Delivered when: the verifier approves, CI is green, and the headless runs of AC9 and AC10 pass on the CardPuter, T-Embed, M5Stack Core and Guition from kernel + sysbin flashed from the branch, with the results recorded in `project/roadmap/board-runs-pending.md` (LEG-37: no merge before).
+Verified: factory-run-20261223-172516
 
 ## Context
 
