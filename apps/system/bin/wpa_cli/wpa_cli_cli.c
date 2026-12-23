@@ -225,10 +225,17 @@ static int do_net(const wpa_cmd_t *c, const wpa_env_t *e)
         return WPA_EXIT_OK;
     case WPA_ADD_NETWORK: {
         int held = e->pending(0, e->ctx);
+        if (held < 0) {
+            e->err("cannot read the pending-network counter", e->ctx);
+            return fail(e);
+        }
         if (wpa_net_add(nets, &n, KNOWN_YAML_MAX_NETS - held) != 0) return fail(e);
         char id[12];
         snprintf(id, sizeof id, "%d", n + held);
-        e->pending(1, e->ctx);
+        if (e->pending(1, e->ctx) < 0) {
+            e->err("cannot record the pending network", e->ctx);
+            return fail(e);
+        }
         e->say(id, e->ctx);
         return WPA_EXIT_OK;
     }

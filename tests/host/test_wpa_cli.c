@@ -170,9 +170,11 @@ static int f_save(const known_net_t *nets, int n, void *ctx)
 }
 
 static int g_pending;
+static int g_pending_fail;
 static int f_pending(int delta, void *ctx)
 {
     (void)ctx;
+    if (g_pending_fail) return -5;
     g_pending += delta;
     if (g_pending < 0) g_pending = 0;
     return g_pending;
@@ -256,6 +258,10 @@ static void test_exec(void)
     CHECK_INT(run(2, add), WPA_EXIT_OK);
     CHECK_STR(g_out, "2\n");
     CHECK_INT(g_pending, 2);
+    g_pending_fail = 1;
+    CHECK_INT(run(2, add), WPA_EXIT_FAIL);
+    CHECK(strstr(g_out, "FAIL") != NULL);
+    g_pending_fail = 0;
     char *setn[] = { "wpa_cli", "set_network", "1", "ssid", "\"cafe\"" };
     g_saves = 0;
     CHECK_INT(run(5, setn), WPA_EXIT_OK);

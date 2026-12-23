@@ -175,13 +175,20 @@ static int env_pending(int delta, void *ctx)
     int p = atoi(b) + delta;
     if (p < 0) p = 0;
     if (delta == 0) return p;
-    fd = open(PENDING_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (fd >= 0) {
-        int len = snprintf(b, sizeof b, "%d", p);
-        write(fd, b, (size_t)len);
-        close(fd);
-    }
-    return p;
+    fd = open(PENDING_PATH, O_WRONLY | O_TRUNC);
+    if (fd < 0) return -EIO;
+    int len = snprintf(b, sizeof b, "%d", p);
+    ssize_t w = write(fd, b, (size_t)len);
+    close(fd);
+    return w == len ? p : -EIO;
+}
+
+static void pending_create_once(void)
+{
+    int fd = open(PENDING_PATH, O_WRONLY | O_CREAT | O_EXCL, 0644);
+    if (fd < 0) return;
+    write(fd, "0", 1);
+    close(fd);
 }
 
 static int bin_main(void)
@@ -194,6 +201,7 @@ static int bin_main(void)
 
     wpa_cmd_t c;
     wpa_parse(argc, argv, &c);
+    pending_create_once();
     store_t st;
     const wpa_env_t env = {
         .ctx = &st, .say = say, .err = err, .send = env_send, .scan_wait = env_scan_wait,

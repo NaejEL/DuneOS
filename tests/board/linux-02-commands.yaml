@@ -64,7 +64,7 @@ steps:
     expect:
       - 'No such process'
   - kind: run
-    command: kill $(ps | grep usb_shell | sed 's/^ *\([0-9][0-9]*\) .*/\1/')
+    command: kill $(ps | grep _shell | grep -v telnet | sed 's/ root.*//')
     status: 1
     expect:
       - 'Operation not permitted'
