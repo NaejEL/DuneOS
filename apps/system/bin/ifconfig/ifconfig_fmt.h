@@ -35,6 +35,21 @@ int ifc_parse_default_route(const char *text, char *dev, size_t devsz, uint32_t 
 size_t ifc_format_default(char *out, size_t cap, const char *dev, uint32_t gw);
 
 /*
+ * The report for a board whose wired link is not in the interface registry (it has /dev/eth0 and
+ * no `eth0` in getifaddrs): what ifconfig printed before the registry carried it. Kept for
+ * that case only.
+ */
+typedef struct {
+    bool        up;
+    uint32_t    speed_mbps;
+    bool        full_duplex;
+    bool        has_info;       /* the old getter answered: the strings below are valid */
+    const char *ip, *netmask, *gw, *mac;
+} ifc_legacy_eth_t;
+
+size_t ifc_format_legacy_eth(char *out, size_t cap, const ifc_legacy_eth_t *l);
+
+/*
  * The whole run, over what the platform provides. Every step that can fail for want
  * of a network layer (no socket, no interface, no route) degrades to "nothing to
  * list": the run still ends with the default-route line and returns 0.
@@ -49,7 +64,8 @@ typedef struct {
     int  (*iface)(void *ctx, int idx, int sock, ifc_view_t *v);
     /* Called after an interface's block (the radio's or the wire's extra lines); optional. */
     void (*iface_extra)(void *ctx, const ifc_view_t *v);
-    /* Called when a run over every interface listed no eth*; optional. */
+    /* Called when a run over every interface listed no eth*: a wired link that is not in the
+     * registry reports itself here; optional. */
     void (*no_eth)(void *ctx);
     /* 0 with the device name and gateway, or -1 for no default route. */
     int  (*default_route)(void *ctx, int sock, char *dev, size_t devsz, uint32_t *gw);

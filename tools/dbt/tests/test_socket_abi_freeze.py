@@ -176,7 +176,7 @@ def test_every_typedef_size_and_the_fd_set_are_frozen():
 
 def test_the_freeze_is_compiled_where_the_sockets_are():
     cmake = re.sub(r"#[^\n]*", "", _git("show", f":{KERNEL_CMAKE}"))
-    block = re.search(r"if\(CONFIG_DUNEOS_DRV_WIFI\)(.*?)endif\(\)", cmake, re.S)
+    block = re.search(r"if\(CONFIG_DUNEOS_NET\)(.*?)endif\(\)", cmake, re.S)
     assert block and "src/drivers/net/socket_abi_freeze.c" in block.group(1)
 
 

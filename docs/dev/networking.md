@@ -9,6 +9,7 @@ Open any socket and use the interface ioctls from `<duneos/net.h>` (or the Linux
 | Request | What it does | Permission |
 | --- | --- | --- |
 | `SIOCGIFFLAGS`, `SIOCGIFADDR`, `SIOCGIFNETMASK`, `SIOCGIFMTU`, `SIOCGIFHWADDR`, `SIOCGIFMETRIC` | read one interface | `NET` |
+| `SIOCETHTOOL` with `ETHTOOL_GLINK` | whether the link has carrier (`<linux/ethtool.h>`) | `NET` |
 | `SIOCSIFADDR`, `SIOCSIFNETMASK`, `SIOCSIFMETRIC` | change one interface | `NET_ADMIN` |
 | `SIOCADDRT`, `SIOCDELRT` | set or clear the default route | `NET_ADMIN` |
 | `SIOCDEVPRIVATE + 0..5` | address method (none, DHCP, static), start or stop an interface's DHCP server, read a lease (the default route is read from `/proc/net/route`, the Linux table, which needs `FS_READ`) | `NET` to read the method, `NET_ADMIN` for the rest |
@@ -18,6 +19,14 @@ Open any socket and use the interface ioctls from `<duneos/net.h>` (or the Linux
 `getifaddrs`, `freeifaddrs`, `if_nametoindex` and `if_indextoname` work as on Linux; the list `getifaddrs` returns is released when the app ends if it forgets. `NET_ADMIN` is bit 14 of the manifest `permissions` and is checked at every call: an app without it gets `EPERM` and one line in `klog`.
 
 `ifconfig` is the command-line face of these calls.
+
+## The wired link
+
+The hardware address of an Ethernet port is `SIOCGIFHWADDR`, and whether its cable is plugged in is `IFF_RUNNING` in `getifaddrs` or `SIOCGIFFLAGS`, or, as on Linux, `SIOCETHTOOL` with `ETHTOOL_GLINK`: put the interface name in `ifr_name`, point `ifr_data` at a `struct ethtool_value` whose `cmd` is `ETHTOOL_GLINK`, and `data` comes back 1 with carrier and 0 without. Any registered interface answers, `wlan0` and `lo` included; any other `cmd` answers `EOPNOTSUPP`, and an `ifr_data` outside the app's memory answers `EFAULT`.
+
+Once a board's `eth0` is in the interface list, it is a normal interface: it is listed before its cable is plugged in, keeps its address method, static address, netmask, metric and gateway across any number of unplugs and replugs, and a replug on a DHCP interface starts the client again.
+
+The device node `/dev/eth0` (`ETH_GET_MAC`, `ETH_GET_LINK_STATUS` from `<duneos/eth_ioctl.h>`) and the `duneos_eth_get_info` export are **deprecated**: Linux has neither. They still work, for apps built against that header and for a board whose `eth0` is not in the interface list yet, and they go in the first release after every wired board is on the interface list. Use the faces above.
 
 ## Default route
 
@@ -29,10 +38,14 @@ A driver registers a descriptor (name, type, hardware address, MTU, metric, addr
 
 ## Addresses and gateways
 
-Switching an interface to DHCP removes its static address at once, whether or not the link is up. A gateway set with `SIOCADDRT` is the administrator's: on a DHCP interface it wins over the router the lease offers, stays through renewals and new leases, and goes when `SIOCDELRT` removes it or when the interface loses its address (carrier loss on a DHCP interface releases the lease, so a WiFi reassociation clears it), after which the lease's router applies again. `SIOCDELRT` removes only a route `SIOCADDRT` set: naming the router a lease offered answers `ESRCH`. A gateway the interface's address no longer contains (a new lease on another subnet, a static address elsewhere, the address removed) is dropped with it. Reading an interface reports the gateway in effect. A lease with no router and no administrator gateway leaves the interface out of the default route.
+Switching an interface to DHCP removes its static address at once, whether or not the link is up. A gateway set with `SIOCADDRT` is the administrator's: on a DHCP interface it wins over the router the lease offers, stays through renewals and new leases, and goes when `SIOCDELRT` removes it, or when the interface's address changes to one that does not contain it. When a DHCP interface that keeps its lwIP interface across carrier loss (`eth0`, `wlan0`) loses its address with carrier, the gateway is kept as a pending route, routes nothing while there is no address, and applies again once a lease whose subnet contains it comes back. On an interface that leaves with its link (the soft access point), the gateway goes with the address, after which the lease's router applies again. `SIOCDELRT` removes only a route `SIOCADDRT` set: naming the router a lease offered answers `ESRCH`. A gateway the interface's address no longer contains (a new lease on another subnet, a static address elsewhere, the address removed) is dropped with it. Reading an interface reports the gateway in effect. A lease with no router and no administrator gateway leaves the interface out of the default route.
 
 A frame that arrives while the soft access point is stopping or restarting is dropped and counted in the interface's `rx_dropped`; it never reaches the stack through a half-removed interface.
 
+## One TCP/IP start
+
+Whichever link driver starts first starts lwIP, once: the WiFi and the Ethernet drivers call the same entry in either order, and a second start finds the TCP/IP thread running and returns. The socket calls, the interface ioctls and `getifaddrs` are present on any board with a network link, wired or WiFi.
+
 ## Boards without a network layer
 
-`ifconfig` runs on every board. Where the kernel has no network layer, `socket()` fails with `EAFNOSUPPORT`, the interface list is empty and the command prints `no default route`. `lo` is listed whenever the stack runs.
+`ifconfig` runs on every board. Where the kernel has no network layer (no WiFi and no Ethernet), `socket()` fails with `EAFNOSUPPORT`, the interface list is empty and the command prints `no default route`. `lo` is listed whenever the stack runs.

@@ -5,9 +5,10 @@
  *   ifconfig <name>   one interface
  *   ifconfig <name> up|down   set or clear IFF_UP (permission NET_ADMIN)
  *
- * Listing needs NET: getifaddrs for the list and the counters, SIOCGIFHWADDR for
- * the MAC, and the kernel's route table file (Linux's net/route) for the last line. An administrative
- * down takes the link down and gives the radio back when nothing else needs it.
+ * Listing needs NET: getifaddrs for the list, the flags (IFF_RUNNING is the link) and the
+ * counters, SIOCGIFHWADDR for the MAC, and the kernel's route table file (Linux's
+ * net/route) for the last line. An administrative down takes the link down and gives the
+ * radio back when nothing else needs it.
  */
 
 #include <unistd.h>
@@ -77,7 +78,9 @@ static void fill_view(ifc_view_t *v, const struct ifaddrs *ifa, int sock)
     }
 }
 
-static void print_link(const char *name)
+/* A board whose wired link is not in the registry: the one place that still opens the
+ * deprecated device node and calls the deprecated getter. */
+static void print_legacy_eth(void)
 {
     eth_link_status_t lnk = { 0 };
     int efd = open("/dev/eth0", O_RDWR);
@@ -85,37 +88,25 @@ static void print_link(const char *name)
     ioctl(efd, ETH_GET_LINK_STATUS, &lnk);
     close(efd);
 
-    if (name) {
-        if (lnk.up)
-            outf("       link: up, %lu Mbps %s-duplex\r\n",
-                 (unsigned long)lnk.speed_mbps, lnk.full_duplex ? "full" : "half");
-        else
-            out("       link: down\r\n");
-        return;
-    }
-
-    /* No registry entry for the wired link yet: the old report. */
     duneos_net_info_t info;
+    ifc_legacy_eth_t  l = {
+        .up = lnk.up, .speed_mbps = lnk.speed_mbps, .full_duplex = lnk.full_duplex,
+    };
     if (duneos_eth_get_info(&info) == 0) {
-        outf("eth0:  inet %s  netmask %s  gateway %s\r\n", info.ip, info.netmask, info.gw);
-        outf("       ether %s\r\n", info.mac);
-    } else if (lnk.up) {
-        out("eth0:  link up, no IP yet (DHCP pending)\r\n");
-    } else {
-        out("eth0:  no link\r\n");
+        l.has_info = true;
+        l.ip       = info.ip;
+        l.netmask  = info.netmask;
+        l.gw       = info.gw;
+        l.mac      = info.mac;
     }
-    if (lnk.up)
-        outf("       link: up, %lu Mbps %s-duplex\r\n",
-             (unsigned long)lnk.speed_mbps, lnk.full_duplex ? "full" : "half");
+    char text[320];
+    ifc_format_legacy_eth(text, sizeof(text), &l);
+    out(text);
 }
 
 static void print_extra(void *ctx, const ifc_view_t *v)
 {
     (void)ctx;
-    if (strncmp(v->name, "eth", 3) == 0) {
-        print_link(v->name);
-        return;
-    }
     if (strcmp(v->name, "wlan0") != 0) return;
     duneos_net_info_t info;
     if (duneos_wifi_get_info(&info) == 0)
@@ -153,7 +144,7 @@ static int env_iface(void *ctx, int idx, int sock, ifc_view_t *v)
 static void env_no_eth(void *ctx)
 {
     (void)ctx;
-    print_link(NULL);
+    print_legacy_eth();
 }
 
 static int env_default_route(void *ctx, int sock, char *dev, size_t devsz, uint32_t *gw)

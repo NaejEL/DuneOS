@@ -111,7 +111,15 @@
  *     part of the exec pool that `free` prints apart from the 8-bit part, in a struct
  *     of its own. duneos_meminfo_t keeps its layout. Additive and backward-compatible:
  *     apps declaring <=15 still load.
- * v17: device interfaces follow Linux (LINUX-04, ADR 084). Removed, not aliased:
+ * v17: adds the interface ioctl SIOCETHTOOL (0x8946) with ETHTOOL_GLINK, answered on any
+ *     registered interface from its carrier, and `ifr_data` (a pointer, offset 16) to
+ *     struct ifreq's union without changing its size. The network exports (the socket
+ *     rows from `bind` to `inet_pton` and duneos_netif_wait_ip) and the real getifaddrs
+ *     family now exist on any build with a network link (Ethernet as well as WiFi), not
+ *     on WiFi builds only. /dev/eth0, ETH_GET_MAC, ETH_GET_LINK_STATUS and
+ *     duneos_eth_get_info are deprecated, unchanged. Additive and backward-compatible:
+ *     apps declaring <=16 still load.
+ * v18: device interfaces follow Linux (LINUX-04, ADR 084). Removed, not aliased:
  *     the GPIOCHIP_SET_DIR/GET_VALUE/SET_VALUE/SET_PULL/SET_IRQ ioctls and gpio_req_t
  *     (replaced by the GPIO v2 uAPI: line request fds, events), /dev/battery0 and
  *     BATTERY_GET_INFO (now /sys/class/power_supply/battery), /dev/backlight0 and
@@ -123,8 +131,8 @@
  * (`dbt release` reads it here). Its minor number equals DUNEOS_ABI_VERSION;
  * the patch counts releases with no ABI change.
  */
-#define DUNEOS_ABI_VERSION      17
-#define DUNEOS_VERSION_STRING   "0.17.0"
+#define DUNEOS_ABI_VERSION      18
+#define DUNEOS_VERSION_STRING   "0.18.0"
 
 /* ELF section name where the app embeds its manifest JSON */
 #define DUNEOS_MANIFEST_SECTION ".duneos_manifest"

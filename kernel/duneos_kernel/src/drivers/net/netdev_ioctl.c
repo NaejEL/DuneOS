@@ -59,6 +59,7 @@ bool netdev_ioctl_claims(int cmd)
     case DUNEOS_SIOCSIFMETRIC:
     case DUNEOS_SIOCGIFMTU:
     case DUNEOS_SIOCGIFHWADDR:
+    case DUNEOS_SIOCETHTOOL:
     case DUNEOS_SIOCGIFINDEX:
     case DUNEOS_SIOCGIFMETHOD:
     case DUNEOS_SIOCSIFMETHOD:
@@ -199,6 +200,14 @@ int netdev_ioctl(int cmd, void *arg)
     case DUNEOS_SIOCGIFMETHOD:
         r->u.ivalue = (int32_t)in.method;
         return 0;
+    case DUNEOS_SIOCETHTOOL: {
+        /* ifr_data is an app pointer: it is checked before the kernel reads or writes it. */
+        struct duneos_ethtool_value *ev = r->u.data;
+        if (!ev || !duneos_supervisor_check_app_writable_ptr(ev, sizeof(*ev))) return -EFAULT;
+        if (ev->cmd != DUNEOS_ETHTOOL_GLINK) return -EOPNOTSUPP;
+        ev->data = in.carrier ? 1u : 0u;
+        return 0;
+    }
     case DUNEOS_SIOCGDHCPLEASE: {
         uint32_t ip = 0;
         uint8_t mac[6];

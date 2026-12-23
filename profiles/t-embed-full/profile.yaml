@@ -123,27 +123,8 @@ apps_sd:
 - uart_echo
 - tcp_client
 - sock_smoke
-- battery
-- cp
-- df
-- du
-- find
-- grep
-- head
-- ifconfig
-- iw
-- logs
-- mkdir
-- mv
-- ping
-- sed
-- tail
-- touch
-- wc
+# The shell commands flash does not carry: the group minus what apps_flash lists.
+- {group: cli-core, exclude: [ls, cat, free, ps, services, stop, kill, start, reboot, sd, mount, umount, mkfs.vfat, input, klog, rm]}
 - edit
-- gpio
-- i2c
-- restart
-# SHOTS-01: screen capture (`shot arm` / `shot NAME`, driven by `dbt screenshot`).
-- shot
+
 init_sd: []

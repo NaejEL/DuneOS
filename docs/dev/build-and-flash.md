@@ -221,6 +221,11 @@ python tools/dbt.py system size          # report image/partition sizes
 python tools/dbt.py system diff          # diff against what's on the device
 ```
 
+A profile can name a set of apps once as a *group* (`{ group: cli-core }`, defined in
+`profiles/groups/`); every verb above sees the group's members, and an image that does not fit
+is refused with the group named, never trimmed. See
+[system images](dbt/system-images.md#app-groups).
+
 The flash filesystem mounts at the root (not under `/flash`), so the image's
 paths are `/bin`, `/init.yaml`, and so on — see
 [Architecture](architecture.md#flash-first-vfs-mounting-at-the-root).

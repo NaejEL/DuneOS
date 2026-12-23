@@ -19,6 +19,12 @@ typedef struct {
  * Populate *info with the Ethernet interface's current IP configuration.
  * Returns 0 if /dev/eth0 has a valid (DHCP/static) IPv4 address, -1 otherwise.
  * Only present when CONFIG_DUNEOS_DRV_ETH=y.
+ *
+ * Deprecated. Linux has no equivalent: the address is getifaddrs() or SIOCGIFADDR,
+ * the hardware address SIOCGIFHWADDR, the link IFF_RUNNING or SIOCETHTOOL/ETHTOOL_GLINK
+ * (ADR 083 section 4: a non-Linux name needs a written reason). Kept only for apps
+ * built against <duneos/eth_ioctl.h> and for boards whose eth0 is not in the interface
+ * registry yet; removed, with /dev/eth0, in the first release after that move.
  */
 int duneos_eth_get_info(duneos_net_info_t *info);
 
@@ -55,6 +61,7 @@ int duneos_eth_get_info(duneos_net_info_t *info);
 #define DUNEOS_SIOCSIFMETRIC   0x891E
 #define DUNEOS_SIOCGIFMTU      0x8921
 #define DUNEOS_SIOCGIFHWADDR   0x8927
+#define DUNEOS_SIOCETHTOOL     0x8946
 #define DUNEOS_SIOCGIFINDEX    0x8933
 #define DUNEOS_SIOCDEVPRIVATE  0x89F0
 
@@ -66,6 +73,9 @@ int duneos_eth_get_info(duneos_net_info_t *info);
 #define DUNEOS_SIOCSDHCPSTOP   (DUNEOS_SIOCDEVPRIVATE + 3)
 #define DUNEOS_SIOCGDHCPLEASE  (DUNEOS_SIOCDEVPRIVATE + 4)  /* u.lease: mac in, ip out */
 /* + 5 was the default-route read: replaced by the route table file, Linux's net/route (ADR 084). */
+
+/* SIOCETHTOOL: ifr_data points to the command's struct. Only ETHTOOL_GLINK is answered. */
+#define DUNEOS_ETHTOOL_GLINK   0x0000000a
 
 #define DUNEOS_IF_METHOD_NONE    0
 #define DUNEOS_IF_METHOD_DHCP    1
@@ -98,6 +108,11 @@ struct duneos_sin {
     uint8_t  sin_zero[8];
 };
 
+struct duneos_ethtool_value {
+    uint32_t cmd;
+    uint32_t data;
+};
+
 struct duneos_ifreq {
     char ifr_name[DUNEOS_IF_NAMESIZE];
     union {
@@ -105,6 +120,7 @@ struct duneos_ifreq {
         struct { uint8_t len, family; uint8_t data[14]; } hw;
         int16_t flags;
         int32_t ivalue;
+        void *data;
         struct { uint32_t first, last, flags; } dhcps;
         struct { uint8_t mac[6]; uint8_t pad[2]; uint32_t ip; } lease;
     } u;

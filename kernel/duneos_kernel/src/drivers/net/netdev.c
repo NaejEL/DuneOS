@@ -68,6 +68,7 @@ typedef struct {
 static slot_t          s_tab[NETDEV_MAX];
 static int             s_count;
 static bool            s_up;
+static bool            s_starting;    /* a caller is inside hal_lwip_start */
 static bool            s_def_ours;
 static osal_spinlock_t s_mux = OSAL_SPINLOCK_INIT;
 NETIF_DECLARE_EXT_CALLBACK(s_ext_cb)
@@ -102,12 +103,16 @@ static bool on_link(uint32_t ip, uint32_t mask, uint32_t gw)
 
 /* Registry lock held. A gateway the address no longer contains goes with it, as
  * the kernel drops a route whose next hop is unreachable; `drop` is false only
- * where the caller has just set the gateway and the address is not its business. */
+ * where the caller has just set the gateway and the address is not its business.
+ * An interface that is not transient and gets its address by DHCP is the exception
+ * while it has none (carrier lost, lease released): the administrator's gateway
+ * stays as a pending route, routes nothing, and is checked against the next lease. */
 static void gw_refresh(slot_t *s, bool drop)
 {
-    if (drop && s->adm_gw && !on_link(s->ip, s->mask, s->adm_gw)) s->adm_gw = 0;
+    const bool pending = s->method == NETDEV_ADDR_DHCP && !(s->flags & NETDEV_F_TRANSIENT) && !s->ip;
+    if (drop && s->adm_gw && !pending && !on_link(s->ip, s->mask, s->adm_gw)) s->adm_gw = 0;
     if (drop && s->lease_gw && !on_link(s->ip, s->mask, s->lease_gw)) s->lease_gw = 0;
-    s->gw = s->adm_gw ? s->adm_gw : (s->method == NETDEV_ADDR_DHCP ? s->lease_gw : 0);
+    s->gw = pending ? 0 : (s->adm_gw ? s->adm_gw : (s->method == NETDEV_ADDR_DHCP ? s->lease_gw : 0));
 }
 
 bool duneos_net_stack_up(void)
@@ -556,17 +561,34 @@ static slot_t *slot_at(int h)
 
 int netdev_stack_start(void)
 {
-    if (duneos_net_stack_up()) return 0;
+    /* One caller starts the stack; a concurrent one waits for its outcome and, when it
+     * failed, becomes the next starter. */
+    for (;;) {
+        bool up, mine = false;
+        osal_critical_enter(&s_mux);
+        up = s_up;
+        if (!up && !s_starting) {
+            s_starting = true;
+            mine       = true;
+        }
+        osal_critical_exit(&s_mux);
+        if (up) return 0;
+        if (mine) break;
+        osal_delay_ms(1);
+    }
+
     int rc = hal_lwip_start();
-    if (rc != 0) return rc;
     /* Registered before any netif is added: lwIP walks this list only on a netif
      * event, and none can fire before the first add. */
-    netif_add_ext_callback(&s_ext_cb, netdev_ext_cb);
+    if (rc == 0) {
+        netif_add_ext_callback(&s_ext_cb, netdev_ext_cb);
+        (void)netdev_loopback_register();
+    }
     osal_critical_enter(&s_mux);
-    s_up = true;
+    s_starting = false;
+    if (rc == 0) s_up = true;
     osal_critical_exit(&s_mux);
-    (void)netdev_loopback_register();
-    return 0;
+    return rc;
 }
 
 int netdev_loopback_register(void)

@@ -58,9 +58,9 @@ def test_the_socket_counts_follow_the_fd_table():
     assert "netmem_socket_event(1)" in text and "netmem_socket_event(-1)" in text
 
 
-def test_the_ledger_unit_is_built_with_the_wifi_driver():
+def test_the_ledger_unit_is_built_with_the_network_layer():
     cmake = _show("kernel/duneos_kernel/sources.cmake")
-    block = cmake.split("if(CONFIG_DUNEOS_DRV_WIFI)")[1].split("endif()")[0]
+    block = cmake.split("if(CONFIG_DUNEOS_NET)")[1].split("endif()")[0]
     assert "src/drivers/net/netmem.c" in block
 
 

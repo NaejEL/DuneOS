@@ -21,36 +21,8 @@ apps_flash:
 - test_share
 # CLI coreutils — land in /bin so the shell is useful with no SD card.
 # grep/sed/find share the ADR 036 regex engine; the rest follow ADR 033.
-- ls
-- logs
-- cat
-- cp
-- head
-- tail
-- touch
-- wc
-- df
-- grep
-- sed
-- find
-- mkdir
-- rm
-- mv
-- free
-- ps
-- klog
-- ifconfig
-- services
-- restart
-- stop
-- kill
-- start
-- reboot
+- {group: cli-core, exclude: [iw, ping, input, gpio, i2c, du, battery, shot]}
 - usbmode
-- sd
-- mount
-- umount
-- mkfs.vfat
 
 # Boot order: splash draws once and exits (releasing the display); kb_iomatrix
 # (keyboard) and usb_shell (CDC console for USB-MSC sideloading + logs) come up

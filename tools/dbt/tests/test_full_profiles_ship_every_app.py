@@ -16,6 +16,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from dbt.tests.profile_index import expand_doc
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
@@ -120,7 +122,7 @@ def test_the_runnable_set_is_not_vacuous():
 
 @pytest.mark.parametrize("path", FULL_PROFILES)
 def test_full_profile_ships_every_runnable_app(path):
-    prof = _yaml_at(path)
+    prof = expand_doc(_yaml_at(path))
     shipped = set(prof.get("apps_flash", [])) | set(prof.get("apps_sd", []))
     missing = sorted(set(runnable(prof["board"])) - shipped)
     assert not missing, (
@@ -131,7 +133,7 @@ def test_full_profile_ships_every_runnable_app(path):
 
 @pytest.mark.parametrize("path", FULL_PROFILES)
 def test_full_profile_ships_nothing_that_cannot_run(path):
-    prof = _yaml_at(path)
+    prof = expand_doc(_yaml_at(path))
     cfg = _board_cfg(prof["board"])
     wrong = []
     for name in prof.get("apps_flash", []) + prof.get("apps_sd", []):

@@ -12,8 +12,8 @@
  *   and return ERR_ARG → errno 5 (EIO), because lwIP reads the family one byte
  *   past where a length-less struct would put it.
  *
- * Requires CONFIG_DUNEOS_DRV_WIFI=y — the kernel exports socket symbols only
- * when the WiFi driver is compiled in.  App manifest must include
+ * Requires CONFIG_DUNEOS_NET=y (a WiFi or an Ethernet driver is compiled in) —
+ * the kernel exports socket symbols only then.  App manifest must include
  * DUNEOS_PERM_NET (1u << 4).
  */
 

@@ -9,7 +9,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Changed
 
-- Kernel ABI 17: the device interfaces follow Linux, and the old ones are removed with no alias. GPIO is the Linux v2 uAPI (`GPIO_GET_LINE_IOCTL`, a line request is an fd, edge events with monotonic timestamps) and the `GPIOCHIP_SET_DIR`, `GPIOCHIP_GET_VALUE`, `GPIOCHIP_SET_VALUE`, `GPIOCHIP_SET_PULL`, `GPIOCHIP_SET_IRQ` ioctls and `gpio_req_t` are gone; the battery is `/sys/class/power_supply/battery/` (`/dev/battery0`, `BATTERY_GET_INFO` and `/tmp/battery` are gone, and `battery_pub` with them) and the backlight `/sys/class/backlight/backlight0/` (`/dev/backlight0` and `BACKLIGHT_GET`/`BACKLIGHT_SET` are gone); `/dev/klog` is `/dev/kmsg` (so `kernel.log` carries the kmsg record format) and `/dev/ttyUSB0` is `/dev/ttyGS0`; `DUNEOS_SIOCGDEFROUTE` is `/proc/net/route`. `/proc` gains `meminfo`, `mounts`, `net/route` and `<pid>/status`. New commands `mount`, `umount` and `mkfs.vfat` for the SD card. An app that used a removed interface is rebuilt; one that reads the battery, the backlight or `/proc` declares `FS_READ`.
+- Kernel ABI 18: the device interfaces follow Linux, and the old ones are removed with no alias. GPIO is the Linux v2 uAPI (`GPIO_GET_LINE_IOCTL`, a line request is an fd, edge events with monotonic timestamps) and the `GPIOCHIP_SET_DIR`, `GPIOCHIP_GET_VALUE`, `GPIOCHIP_SET_VALUE`, `GPIOCHIP_SET_PULL`, `GPIOCHIP_SET_IRQ` ioctls and `gpio_req_t` are gone; the battery is `/sys/class/power_supply/battery/` (`/dev/battery0`, `BATTERY_GET_INFO` and `/tmp/battery` are gone, and `battery_pub` with them) and the backlight `/sys/class/backlight/backlight0/` (`/dev/backlight0` and `BACKLIGHT_GET`/`BACKLIGHT_SET` are gone); `/dev/klog` is `/dev/kmsg` (so `kernel.log` carries the kmsg record format) and `/dev/ttyUSB0` is `/dev/ttyGS0`; `DUNEOS_SIOCGDEFROUTE` is `/proc/net/route`. `/proc` gains `meminfo`, `mounts`, `net/route` and `<pid>/status`. New commands `mount`, `umount` and `mkfs.vfat` for the SD card. An app that used a removed interface is rebuilt; one that reads the battery, the backlight or `/proc` declares `FS_READ`.
 
 ### Fixed
 
@@ -18,6 +18,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- A profile can name a group of apps once: `{ group: cli-core, exclude: [shot] }` in `apps_flash` or `apps_sd` splices the members of `profiles/groups/cli-core.yaml` in place. Every `dbt system` verb, `dbt release`, the RAM budget, the CI matrix and the profile editor read the expanded lists; a group that does not fit is refused, never trimmed. The `cli-core` group holds the shell's command-line bins, and a test fails when a new bin is neither in it nor excluded with a reason. The M5Stack Core profiles now ship `cp`, `mkdir`, `wc`, `rm` and the other file tools (ABI unchanged).
 - The CardPuter's Grove port is `/dev/uart1` or `/dev/i2c-0`, one at a time, with no reflash: a `pin_groups:` entry in `board.yaml` makes each function take the pins when an app opens it and give them back at the last close, the other function answers `EBUSY` with one log line, `/dev/logic0` may observe beside I2C, and radar shows "busy" and retries instead of falling into demo mode.
 
 ### Fixed
@@ -107,9 +108,21 @@ change ([release process](docs/dev/release.md)).
 
 - 24.12: termios on `/dev/uart*` and `/dev/ttyUSB0`. `<termios.h>` compiles in an app, with Linux's values (`B115200` is `010002`, custom rates such as 256000 through `BOTHER` and `c_ospeed`), and libdune implements `tcgetattr`, `tcsetattr`, `cfgetispeed`, `cfgetospeed`, `cfsetispeed`, `cfsetospeed`, `cfsetspeed`, `cfmakeraw`, `tcflush` and `tcdrain`. `tcsetattr` changes the live line (rate, size, parity, stop bits) until reboot; the board's `default_baud` is the boot value. A `read()` still returns within 100 ms whatever `VMIN` and `VTIME` say. The LD2450 library sets its 256000 8N1 line itself. No ABI change.
 
+## [0.18.0]
+
+Kernel ABI 18. The entries above under Unreleased ship in this version.
+
 ## [0.17.0]
 
-Kernel ABI 17. The entries above under Unreleased ship in this version.
+Kernel ABI 17.
+
+### Added
+
+- NET-CORE-02a: one lwIP start for every link and the network layer on any link. `netdev_stack_start()` is safe against concurrent callers and `hal_lwip_start()` no longer starts a second TCP/IP thread when one runs, so the WiFi and the Ethernet drivers can start the stack in either order; `drv_eth.c` starts it before the HAL. A new Kconfig symbol, `CONFIG_DUNEOS_NET` (WiFi or Ethernet), now builds the interface registry, the socket layer and the socket exports (`bind` to `inet_pton`, `duneos_netif_wait_ip`, the real `getifaddrs` family), so an Ethernet-only board has sockets (**ABI 17**, additive: an app that declares v16 or lower still loads). `SIOCETHTOOL` with `ETHTOOL_GLINK` (`<linux/ethtool.h>`) reads the carrier of any interface, `struct ifreq` gains `ifr_data`, and `ifconfig` lists a registered `eth0` from `getifaddrs` and `SIOCGIFHWADDR` instead of opening `/dev/eth0`. The `eth0` link driver unit (non-transient, DHCP and metric 100 by default, keeps its stanza across any number of replugs) is built and tested on the host; NET-CORE-02b moves the Ethernet HAL onto it. An administrator gateway on a non-transient DHCP interface is kept as a pending route while the address is gone, so one `dhcp` + `gateway` stanza holds across a replug.
+
+### Deprecated
+
+- `/dev/eth0`, `ETH_GET_MAC`, `ETH_GET_LINK_STATUS` (`<duneos/eth_ioctl.h>`) and the `duneos_eth_get_info` export have no Linux equivalent. They keep working, for apps built against that header and for boards whose `eth0` is not in the interface registry yet, and are removed, with an ABI bump, in the first release after the wired link is on the registry. Use `SIOCGIFHWADDR`, `IFF_RUNNING` or `SIOCETHTOOL`/`ETHTOOL_GLINK`.
 
 ## [0.16.0]
 
