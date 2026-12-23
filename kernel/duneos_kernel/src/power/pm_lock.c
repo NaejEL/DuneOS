@@ -43,7 +43,7 @@ static void drop_types(pm_lock_t *l, pm_lock_holder_t *s, uint32_t mask)
 {
     for (uint32_t bit = PM_LOCK_CPU; bit <= PM_LOCK_DISPLAY; bit <<= 1) {
         if ((mask & bit) && (s->mask & bit)) {
-            s->mask &= ~bit;
+            s->mask &= (uint8_t)~bit;
             l->count[type_index(bit)]--;
         }
     }
@@ -67,7 +67,7 @@ int pm_lock_acquire(pm_lock_t *l, int h, uint32_t mask)
     pm_lock_holder_t *s = &l->holder[h];
     for (uint32_t bit = PM_LOCK_CPU; bit <= PM_LOCK_DISPLAY; bit <<= 1) {
         if ((mask & bit) && !(s->mask & bit)) {
-            s->mask |= bit;
+            s->mask |= (uint8_t)bit;
             l->count[type_index(bit)]++;
         }
     }

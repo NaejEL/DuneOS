@@ -18,15 +18,20 @@
 #define PM_LOCK_TYPES      2
 #define PM_HOLDERS_MAX     12
 
+/* The ledger is resident (one static in pm.c): byte-wide fields, the masks are
+ * two bits and the counts never pass PM_HOLDERS_MAX. */
 typedef struct {
-    bool     used;
-    uint32_t mask;
-    char     name[PM_HOLDER_NAME_MAX];
+    bool    used;
+    uint8_t mask;
+    char    name[PM_HOLDER_NAME_MAX];
 } pm_lock_holder_t;
+
+_Static_assert(PM_LOCK_ALL <= UINT8_MAX && PM_HOLDERS_MAX <= UINT8_MAX,
+               "pm_lock_t keeps byte-wide masks and counts");
 
 typedef struct {
     pm_lock_holder_t holder[PM_HOLDERS_MAX];
-    uint32_t         count[PM_LOCK_TYPES];
+    uint8_t          count[PM_LOCK_TYPES];
 } pm_lock_t;
 
 void pm_lock_init(pm_lock_t *l);

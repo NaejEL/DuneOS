@@ -4,7 +4,7 @@ Files scope: sdkconfig.defaults, tools/duneos-bspgen.py, tools/dbt/tests/**, tes
 Depends on: none
 Priority: 2
 Delivered when: the board runs AC21-AC24 pass on the M5Stack CardPuter and the LilyGO T-Embed CC1101, flashed from the PR branch, and are recorded in the PR and ROADMAP.md §6. Every wake by button needs the owner's hands. On the T-Embed, whose reset button sits under the battery, the first sleep is a timer-backed `power sleep -t 30` (AC22). A button-only sleep is tried there only after the button wake has been seen to work under the timer safety net.
-Verified: factory-run-20261223-050129
+Verified: factory-run-20261223-073149
 
 # SPEC — pwr-03-sleep-and-wake-locks: deep sleep with a wake button, and wake locks (Finished Xtensa product, item 2)
 
@@ -260,3 +260,33 @@ Do, RAM being the owner's priority:
 2. `pm.c`: justify or shrink the 305 B.
 3. State the figure per object, before and after, from the link maps, on the CardPuter and the T-Embed. If 512 B cannot be reached safely, say which bytes are irreducible and why: the bound is then the owner's to change.
 4. Everything the last verification approved stays true. Board runs are the orchestrator's.
+
+## RAM work (builder, 2026-12-23), tree 9936d80d plus this change
+Link-map figures (`build-*/duneos.map`, `.iram0.text` / `.dram0.*` input sections, bytes). Before = the tree of 9936d80d, after = this change. "Stub" = the same tree with `hal_sleep.c` reduced to four empty functions, so no ESP-IDF sleep call reaches the link: it isolates what the feature adds.
+
+| Object | Section | Stub | Before | After | Kept |
+| --- | --- | --- | --- | --- | --- |
+| `sleep_gpio` (`esp_sleep_isolate_digital_gpio`) | IRAM | 0 | 594 (T-Embed 566) | same | yes |
+| `esp_ipc_isr` + `_port` + `_routines` | IRAM | 19 | 537 + 40 + 10 | same | yes |
+| `sleep_modes` | IRAM | 0 | 416 | same | yes |
+| `rtc_sleep` (`rtc_sleep_start`) | IRAM | 468 | 712 | same | yes |
+| `regi2c_ctrl` | IRAM | 335 | 493 | same | yes |
+| `clk_utils` | IRAM | 0 | 112 | same | yes |
+| `rtc_cntl_hal` | IRAM | 0 | 176 | **0** | no |
+| `sleep_cpu` | IRAM / DRAM | 0 | 21 / 16 | **0 / 0** | no |
+| `sleep_modes`, `esp_ipc_isr`, `touch_sens_hal`, `sleep_uart`, `regi2c`, `sleep_console` | DRAM | 152 | 259 | same | yes |
+| `pm.c` statics | DRAM | n/a | 305 | **227** | smaller |
+
+The two boards give the same figures (the T-Embed's `sleep_gpio` is 28 B smaller in both columns). Heap start (end of `.dram0.bss`), before to after: CardPuter 0x3fca1810 to 0x3fca16b0 and T-Embed 0x3fca52a0 to 0x3fca5140, **352 B lower on each**. Against the stub the CardPuter image grows by 2401 B (2096 B plus the 305 B the stub still carried in `pm.c`, taken as 227 B now): that is the feature's remaining cost, and the 2964 B the orchestrator measured on the board is 352 B less after this change, about 2612 B.
+
+1. **What was taken back, and why it is safe.**
+   - `CONFIG_PM_POWER_DOWN_CPU_IN_LIGHT_SLEEP=n` (`sdkconfig.defaults`). It only selects the light-sleep CPU retention (`sleep_cpu.c`, the DMA link in `rtc_cntl_hal.c`) and is read by `esp_sleep_start_safe` only in its light-sleep branch and by `esp_light_sleep_start`. Nothing in the tree starts a light sleep (`esp_light_sleep_start`, `esp_pm_configure`, tickless idle and `PM_ENABLE` are all absent; `test_light_sleep_cpu_retention_stays_out_of_the_image_while_nothing_light_sleeps` pins that premise from the index). The deep-sleep path (`esp_deep_sleep_start` -> `deep_sleep_start` -> `esp_sleep_start` -> `esp_sleep_start_safe(deep_sleep=true)` -> `rtc_sleep_start`) never reaches the retention code: deep sleep powers the CPU domain down by itself and wakes through the ROM reset, so nothing is restored. No code moved to flash, so no cache-off path gained a flash call.
+   - `pm_lock_t`: byte-wide `mask` and counts (a mask is two bits, a count never passes 12; a `_Static_assert` keeps both). 305 B to 227 B. The 12-holder bound and `PM_HOLDER_NAME_MAX` are unchanged, so the ioctl ABI is untouched.
+2. **What was examined and not taken.**
+   - `CONFIG_RTC_CLK_FUNC_IN_IRAM=n` (2692 B) and `CONFIG_RTC_TIME_FUNC_IN_IRAM=n` (1185 B): not safe. `rtc_clk_cpu_set_to_default_config` is called by `system_internal.c` (`esp_restart_noos`, which runs with the cache off) and `rtc_clk_slow_freq_get_hz` by `panic.c`; both are in the link map's cross-reference table. These bytes are also in `main`, so they are not part of the drop.
+   - `CONFIG_ESP_REGI2C_CTRL_FUNC_IN_IRAM=n`: `rtc_sleep` (cache-off path) calls those functions.
+   - `CONFIG_ESP_SLEEP_GPIO_RESET_WORKAROUND=n`: its code is the startup hook in flash, no IRAM gain.
+   - `CONFIG_PM_SLP_IRAM_OPT`, `CONFIG_ESP_SLEEP_POWER_DOWN_FLASH`, `CONFIG_PM_RTOS_IDLE_OPT`: already off.
+   - `CONFIG_ESP_IPC_ISR_ENABLE`: no prompt; it is on for any dual-core build, and `deep_sleep_start` stalls the second core with it so that core cannot write RTC memory while its CRC is computed.
+3. **Irreducible.** About 2.1 KB of IRAM that ESP-IDF's source forces there (`FORCE_IRAM_ATTR` or `IRAM_ATTR` on functions that run with the cache suspended or the flash about to lose power: `esp_deep_sleep_start`, `esp_sleep_start_safe`, `esp_sleep_isolate_digital_gpio`, `rtc_sleep_start`, the IPC stall, the clock sync around it), about 110 B of their statics, and the 227 B ledger. A linker fragment can add a mapping but not override `IRAM_ATTR`, and `third_party` and ESP-IDF stay untouched, so 512 B is not reachable with the feature in the image. The bound is the owner's to change, or to relax by a board option that leaves the sleep path out of the link (not in this spec's scope; the HAL links the same code with or without a wake pin by design).
+4. Everything the earlier verification approved is unchanged; the gates are listed in the builder's hand-back.

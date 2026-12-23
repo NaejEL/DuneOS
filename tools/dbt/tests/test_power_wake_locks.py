@@ -95,3 +95,22 @@ def test_the_bench_board_profiles_carry_the_power_command(profile):
 def test_the_device_table_has_room_for_the_power_node():
     header = blob("kernel/duneos_kernel/include/duneos/dev_driver.h")
     assert int(re.search(r"DUNEOS_DEV_MAX_DRIVERS\s+(\d+)", header).group(1)) >= 20
+
+
+LIGHT_SLEEP_USE = re.compile(
+    r"\b(?:esp_light_sleep_start|esp_pm_configure|esp_pm_lock_\w+)\b|"
+    r"CONFIG_(?:PM_ENABLE|FREERTOS_USE_TICKLESS_IDLE)\s*=\s*y")
+
+
+def test_light_sleep_cpu_retention_stays_out_of_the_image_while_nothing_light_sleeps():
+    """The 2 KiB of retention and DMA-link code is dead weight only while no light sleep
+    can start; the option is argued in sdkconfig.defaults, this pins its premise."""
+    assert re.search(r"^CONFIG_PM_POWER_DOWN_CPU_IN_LIGHT_SLEEP=n$",
+                     blob("sdkconfig.defaults"), re.M)
+    tracked = git("ls-files", "--", "kernel", "arch", "platform", "boards", "sdkconfig.defaults",
+                  "tools/duneos-bspgen.py", "tools/dbt/bspgen.py").split()
+    # boards/*/sdkconfig.board is generated and gitignored: never read it (LEG-38).
+    offenders = [p for p in tracked
+                 if p.endswith((".c", ".h", ".defaults", ".yaml", ".py", ".cmake"))
+                 and LIGHT_SLEEP_USE.search(blob(p))]
+    assert offenders == []

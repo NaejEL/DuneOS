@@ -82,11 +82,6 @@
   },
   {
    "count": 1,
-   "dst": "shell_open_above_stdio",
-   "src": "CHANGELOG.md"
-  },
-  {
-   "count": 1,
    "dst": "CONFIG_DUNEOS_CAPTURED_POOL_KB",
    "src": "CLAUDE.md"
   },
@@ -612,11 +607,6 @@
   },
   {
    "count": 1,
-   "dst": "shell_open_above_stdio",
-   "src": "apps/system/jtag_shell/jtag_shell.c"
-  },
-  {
-   "count": 1,
    "dst": "SHELL_NEST_CAPTURE_MAX",
    "src": "apps/system/shell_core/shell_cmds.c"
   },
@@ -647,23 +637,8 @@
   },
   {
    "count": 2,
-   "dst": "shell_open_above_stdio",
-   "src": "apps/system/shell_core/shell_cmds.c"
-  },
-  {
-   "count": 2,
    "dst": "shell_stream_stage_input",
    "src": "apps/system/shell_core/shell_cmds.c"
-  },
-  {
-   "count": 1,
-   "dst": "shell_open_above_stdio",
-   "src": "apps/system/shell_core/shell_core.c"
-  },
-  {
-   "count": 1,
-   "dst": "shell_open_above_stdio",
-   "src": "apps/system/shell_core/shell_fd_guard.c"
   },
   {
    "count": 1,
@@ -684,16 +659,6 @@
    "count": 1,
    "dst": "shell_stream_stage_input",
    "src": "apps/system/shell_core/shell_wait.h"
-  },
-  {
-   "count": 1,
-   "dst": "shell_open_above_stdio",
-   "src": "apps/system/uart_shell/uart_shell.c"
-  },
-  {
-   "count": 1,
-   "dst": "shell_open_above_stdio",
-   "src": "apps/system/usb_shell/usb_shell.c"
   },
   {
    "count": 4,
@@ -2697,11 +2662,6 @@
   },
   {
    "count": 1,
-   "dst": "shell_open_above_stdio",
-   "src": "docs/adr/016-captured-app-exit.md"
-  },
-  {
-   "count": 1,
    "dst": "duneos_supervisor_chain",
    "src": "docs/adr/023-app-icon-assets.md"
   },
@@ -3134,11 +3094,6 @@
    "count": 1,
    "dst": "cc1101_config_tx_preset",
    "src": "docs/adr/071-subghz-raw-capture.md"
-  },
-  {
-   "count": 1,
-   "dst": "shell_open_above_stdio",
-   "src": "docs/adr/074-script-interpreter-is-a-bin.md"
   },
   {
    "count": 1,
@@ -11492,11 +11447,6 @@
   },
   {
    "count": 1,
-   "dst": "shell_open_above_stdio",
-   "src": "project/roadmap/delivered.md"
-  },
-  {
-   "count": 1,
    "dst": "vApplicationStackOverflowHook",
    "src": "project/roadmap/delivered.md"
   },
@@ -13647,11 +13597,6 @@
   },
   {
    "count": 1,
-   "dst": "shell_open_above_stdio",
-   "src": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md"
-  },
-  {
-   "count": 1,
    "dst": "duneos_supervisor_init",
    "src": "specs/SPEC-osal-02-core-purge.md"
   },
@@ -13997,6 +13942,11 @@
   },
   {
    "count": 1,
+   "dst": "test_light_sleep_cpu_retention_stays_out_of_the_image_while_nothing_light_sleeps",
+   "src": "specs/SPEC-pwr-03-sleep-and-wake-locks.md"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_DRIVER_REGISTER",
    "src": "specs/SPEC-radar-ld2450.md"
   },
@@ -14257,11 +14207,6 @@
   },
   {
    "count": 1,
-   "dst": "shell_open_above_stdio",
-   "src": "specs/SPEC-script-04.md"
-  },
-  {
-   "count": 1,
    "dst": "test_a_board_without_psram_builds_the_shell_with_no_hand_off",
    "src": "specs/SPEC-script-04.md"
   },
@@ -14463,11 +14408,6 @@
   {
    "count": 1,
    "dst": "duneos_captured_fd_snapshot",
-   "src": "specs/SPEC-shell-02-captured-stdout-fd.md"
-  },
-  {
-   "count": 4,
-   "dst": "shell_open_above_stdio",
    "src": "specs/SPEC-shell-02-captured-stdout-fd.md"
   },
   {
@@ -16883,11 +16823,6 @@
   {
    "count": 1,
    "dst": "duneos_shellpipe_set_sink",
-   "src": "tests/host/test_captured_stdout.c"
-  },
-  {
-   "count": 5,
-   "dst": "shell_open_above_stdio",
    "src": "tests/host/test_captured_stdout.c"
   },
   {
@@ -22139,11 +22074,6 @@
    "count": 2,
    "dst": "test_write_failure_on_every_line",
    "src": "tests/host/test_shell_exec_args.c"
-  },
-  {
-   "count": 10,
-   "dst": "shell_open_above_stdio",
-   "src": "tests/host/test_shell_fd_guard.c"
   },
   {
    "count": 2,
@@ -34267,6 +34197,11 @@
   },
   {
    "count": 1,
+   "dst": "test_light_sleep_cpu_retention_stays_out_of_the_image_while_nothing_light_sleeps",
+   "src": "tools/dbt/tests/test_power_wake_locks.py"
+  },
+  {
+   "count": 1,
    "dst": "test_no_power_source_reaches_an_sdk_header",
    "src": "tools/dbt/tests/test_power_wake_locks.py"
   },
@@ -37173,11 +37108,6 @@
   {
    "count": 3,
    "dst": "_stage_tracked_counted",
-   "src": "tools/dbt/tests/test_safe_init.py"
-  },
-  {
-   "count": 2,
-   "dst": "shell_open_above_stdio",
    "src": "tools/dbt/tests/test_safe_init.py"
   },
   {
@@ -43675,7 +43605,6 @@
    "send_a_frame_from_the_tcpip_thread",
    "sh_link_is_section_index",
    "shell_func_name_reserved",
-   "shell_open_above_stdio",
    "shell_stream_stage_input",
    "spin_until_the_app_ends",
    "teardown_gives_way_to_a_stop",
@@ -45662,6 +45591,7 @@
    "test_libdune_members_are_extracted_into_their_own_directory",
    "test_libgfx_declares_one_row_piece_and_no_widest_screen",
    "test_license_and_notice_are_tracked_and_advertised",
+   "test_light_sleep_cpu_retention_stays_out_of_the_image_while_nothing_light_sleeps",
    "test_line_carries_the_remote_fields_at_a_fixed_width",
    "test_line_counters_saturate",
    "test_line_is_fixed_width",
