@@ -141,6 +141,16 @@ steps:
     expect:
       - 'not found'
   - kind: run
+    command: fwupdmgr
+    status: any
+    expect:
+      - 'not found'
+  - kind: run
+    command: nano
+    status: any
+    expect:
+      - 'not found'
+  - kind: run
     command: logread
     status: any
   - kind: klog

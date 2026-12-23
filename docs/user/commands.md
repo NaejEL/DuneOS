@@ -38,7 +38,7 @@ pool and the app arena, and `cat /proc/<pid>/status` has one process's memory (`
 | --- | --- | --- | --- |
 | `ls` | `ls` | `-1 -a -l -h -p -F` | `ls /` lists every mount point, `/proc` and `/sys` included. Names carry no suffix unless `-p` (`/`) or `-F` (`/` and `*`). `-l` prints `mode links owner group size date name`; owner and group are `root`, the link count is 1 and the mode comes from the entry's kind. |
 | `tail` | `tail` | `-n N`, `-f`, `[FILE]` | With no file or `-`, reads standard input; on a pipe, `N` above 32 is refused. `-f` follows until Ctrl-C and prints no banner. An empty file prints nothing and exits 0. |
-| `nano` | `nano` | `nano FILE` | `Esc` is the command key: the key layer of these boards does not deliver Ctrl chords. The prompts and menu names are `nano`'s. |
+| `edit` | none (`nano` is the closest) | `edit FILE` | `nano` is driven by Ctrl chords, which the key layer of these boards does not deliver, so `edit` has its own name: `Esc` is the command key. See [Editing text](editing-text.md). |
 | `logread` | BusyBox `logread` | `-f` | Prints every `*.log` of the log directory (`/sd/log`, else `/log`) in name order. `-f` follows them and starts a file again from its beginning when it was truncated or rotated. |
 
 ## Hardware and network
@@ -52,7 +52,7 @@ pool and the app arena, and `cat /proc/<pid>/status` has one process's memory (`
 | `ping` | BusyBox `ping` | `-c COUNT`, `-W SECONDS`, `-q`, `HOST` | Without `-c` it runs until Ctrl-C. A lost request prints no line. `ping HOST 3` is refused: the count is `-c 3`. |
 | `iw` | `iw` | `iw dev`, `iw dev wlan0 scan\|link\|disconnect\|connect SSID` | The radio gives no access point address: a scan shows `00:00:00:00:00:00`. `connect` joins an open network for the session. |
 | `wpa_cli` | `wpa_cli` | `-i wlan0`, `scan`, `scan_results`, `status`, `list_networks`, `add_network`, `set_network ID ssid\|psk\|key_mgmt VALUE`, `get_network ID ssid\|key_mgmt`, `select_network ID`, `enable_network ID`, `remove_network ID`, `save_config`, `disconnect`, `reconnect` | The saved networks are `known.yaml`; `set_network` writes at once, so `save_config` has nothing to do. A key is never printed: `get_network ID psk` answers `FAIL`. |
-| `fwupdmgr` | `fwupdmgr` | `get-devices`, `get-updates`, `update [ID]` | Companion chips only ([Companion firmware](companion-firmware.md)). |
+| `companion` | none (`fwupdmgr` is the closest) | `list`, `check`, `update [ID] [--dry-run] [--yes] [--force --reason WHY]` | `fwupdmgr` needs the fwupd service and its online catalogue; `companion` updates only the board's second chip, from an image already on the device ([Companion firmware](companion-firmware.md)). |
 | `reboot` | `reboot` | `-d SECONDS`, `-f`, `download` | `download` has no Linux counterpart: it restarts the board in the ROM download mode, so a native-USB board can be flashed with no button. |
 
 ## Names that went away
@@ -60,9 +60,8 @@ pool and the app arena, and `cat /proc/<pid>/status` has one process's memory (`
 | Old | Now |
 | --- | --- |
 | `logs` | `logread` |
-| `edit` | `nano` |
 | `input` | `evtest` |
-| `fwupd list`, `fwupd apply` | `fwupdmgr get-devices`, `fwupdmgr update` |
+| `fwupd list`, `fwupd apply` | `companion list`, `companion update` |
 | `iw scan`, `iw status`, `iw disconnect` | `iw dev wlan0 scan`, `iw dev wlan0 link`, `iw dev wlan0 disconnect` |
 | `iw join --temp SSID` | `iw dev wlan0 connect SSID` |
 | `iw join SSID PSK`, `iw reconnect` | `wpa_cli set_network` / `select_network`, `wpa_cli reconnect` |

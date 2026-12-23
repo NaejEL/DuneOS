@@ -484,7 +484,7 @@ against the tree today:
 - [x] **Status bar widget** — `sdk/ui/ui_statusbar.c`.
 - [x] **Modifier lock (Fn/Shift/Opt)** — latched in `apps/system/kb_iomatrix/kb_iomatrix.c`, published to `/tmp/state/kbd`.
 - [x] **`wifi` config app** — `apps/user/wifi/`, on-demand join, credentials in `/data/wifi/known.yaml` seeded from `/etc/wifi/known.yaml`. (The sprint note said `/flash/etc/wifi/known.yaml`; both halves of that path were wrong.)
-- [~] **`edit` — a minimalist nano-style text editor** — EDIT-01 ([spec](../../specs/SPEC-edit-01.md)): `apps/system/bin/edit`, `edit <file>` from any shell and from `files` (Enter on a text file); a gap buffer of 16 KiB for files up to 12 KiB, written through `<file>.tmp` and a rename; typing on a keyboard board, line by line through the on-screen keyboard on the T-Embed. Delivered on the host and build gates; board runs open (§6 "Pending board runs"). No ABI bump.
+- [~] **`edit` — a minimalist text editor** — EDIT-01 ([spec](../../specs/SPEC-edit-01.md)): `apps/system/bin/edit`, `edit <file>` from any shell and from `files` (Enter on a text file); a gap buffer of 16 KiB for files up to 12 KiB, written through `<file>.tmp` and a rename; typing on a keyboard board, line by line through the on-screen keyboard on the T-Embed. Delivered on the host and build gates; board runs open (§6 "Pending board runs"). No ABI bump.
 - [x] **`waves` partial rendering** — `gfx_canvas_new`/`_present` in `sdk/display/include/duneos/gfx.h`, [ADR 028](../../docs/adr/028-offscreen-canvas-partial-rendering.md).
 
 Nothing else from that file survived scrutiny. Its icon design (a `.duneos_icon` ELF section plus

@@ -87,7 +87,7 @@ apps_sd:
 # SHOTS-01: kept off flash, the sysbin margin is the limit.
 - shot
 # EDIT-01: the text editor, on SD; the launcher does not list it (it needs a file).
-- nano
+- edit
 # The CardPuter has an IR emitter only: infrared learns nothing there but sends and browses.
 - infrared
 - tvbgone

@@ -230,7 +230,7 @@ board:
   #   camera     MIPI-CSI OV02C10
 
   # The ESP32-C6 is the one companion chip: DuneOS ships its esp_hosted slave firmware
-  # (firmware/catalogue.yaml) and offers its update through /dev/companion0 and `fwupd`.
+  # (firmware/catalogue.yaml) and offers its update through /dev/companion0 and `companion`.
   companions:
     # source: SPEC-port-p4-10 Scope 1; the C6 of the wifi block above
     - id: c6

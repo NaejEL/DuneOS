@@ -1,5 +1,5 @@
 /*
- * apps/system/bin/nano/edit_save.c — the atomic replace, driven through a fake
+ * apps/system/bin/edit/edit_save.c — the atomic replace, driven through a fake
  * filesystem that can behave like FatFS (rename onto an existing file is
  * -EEXIST) or like LittleFS (it replaces), and can die after any call.
  */

@@ -3,13 +3,13 @@
 Read from the git index, never the working tree. Two rules:
 
 1. The bins. `apps/system/bin` holds one directory per command: the Linux names are present
-   (`killall`, `wpa_cli`, `fwupdmgr`, `logread`, `nano`, `evtest`, `i2cdetect`, `route`,
-   `sleep`) and the old names (`fwupd`, `logs`, `edit`, `input`) are not. No compatibility
+   (`killall`, `wpa_cli`, `companion`, `logread`, `edit`, `evtest`, `i2cdetect`, `route`,
+   `sleep`) and the old names (`fwupd`, `fwupdmgr`, `logs`, `nano`, `input`) are not. No compatibility
    file keeps one alive.
 
 2. The callers. No profile, no board init file and no board script names an old command or
    an old verb as a command: `iw join|scan|status|reconnect`, `kill NAME`, `i2c scan`,
-   `fwupd`, `logs`, `edit`, `input`, `ping HOST COUNT`, and `ifconfig`'s old `default via` line.
+   `fwupd`, `fwupdmgr`, `logs`, `nano`, `input`, `ping HOST COUNT`, and `ifconfig`'s old `default via` line.
 """
 
 import re
@@ -23,15 +23,15 @@ NOT_FOUND_SCRIPT = "tests/board/linux-02-commands.yaml"
 # The user's command reference lists each old name next to its replacement.
 RENAMES_PAGE = "docs/user/commands.md"
 
-NEW_BINS = ("killall", "wpa_cli", "fwupdmgr", "logread", "nano", "evtest", "i2cdetect",
+NEW_BINS = ("killall", "wpa_cli", "companion", "logread", "edit", "evtest", "i2cdetect",
             "route", "sleep")
-OLD_BINS = ("fwupd", "logs", "edit", "input")
+OLD_BINS = ("fwupd", "fwupdmgr", "logs", "nano", "input")
 
 # What a script or a profile may no longer ask the shell to run.
 OLD_COMMANDS = (
     re.compile(r"\biw (join|scan|status|reconnect|disconnect)\b"),
     re.compile(r"\bi2c scan\b"),
-    re.compile(r"^\s*(-\s*)?command:\s*(fwupd|logs|edit|input)\b", re.M),
+    re.compile(r"^\s*(-\s*)?command:\s*(fwupdmgr|fwupd|logs|nano|input)\b", re.M),
     re.compile(r"^\s*(-\s*)?command:\s*kill [A-Za-z_][\w.-]*\s*$", re.M),
     re.compile(r"\bping (?:-\w+ )*[A-Za-z0-9][\w.]* \d+\s*$", re.M),
     re.compile(r"^\s*- .*default via", re.M),   # the default route is `route -n`'s
@@ -106,3 +106,28 @@ def test_profiles_ship_no_old_bin_by_name():
             if token.removesuffix(".dap") in OLD_BINS:
                 bad.append(f"{path}: {line.strip()}")
     assert not bad, "profiles still list an old bin:\n" + "\n".join(bad)
+
+
+# The two names a command may not take (ADR 083, "What a Linux name promises"): `nano` is
+# driven by Ctrl chords and `fwupdmgr` needs the fwupd service. Only the places that explain
+# the refusal or keep history may write them.
+REFUSED_NAMES = re.compile(r"\b(nano|fwupdmgr)\b")
+MAY_NAME_THEM = (
+    "specs/", "CHANGELOG.md", "docs/adr/", "docs/user/commands.md",
+    "tools/dbt/tests/test_linux02_names.py", NOT_FOUND_SCRIPT, ".knowledge/", ".claude/",
+    "docs/audit-ram-2026-06.md", "tools/dbt/icons.py",   # newlib-nano, a variable name
+)
+TEXT_SUFFIXES = (".c", ".h", ".py", ".yaml", ".yml", ".md", ".cmake", ".txt", ".json")
+
+
+def test_no_file_names_a_refused_command():
+    bad = []
+    for path in _tracked("."):
+        if path.startswith(MAY_NAME_THEM):
+            continue
+        if not path.endswith(TEXT_SUFFIXES) or path.startswith("third_party/"):
+            continue
+        for number, line in enumerate(_blob(path).splitlines(), 1):
+            if REFUSED_NAMES.search(line):
+                bad.append(f"{path}:{number}: {line.strip()[:80]}")
+    assert not bad, "a refused command name is still used:\n" + "\n".join(bad)

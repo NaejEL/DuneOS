@@ -405,13 +405,13 @@ int edit_refusal(char *out, size_t n, const char *path, int reason, long nbytes)
 {
     switch (reason) {
     case EDIT_REFUSE_LARGE:
-        snprintf(out, n, "nano: %s: too large (%ld bytes, limit %d)", path, nbytes, EDIT_FILE_MAX);
+        snprintf(out, n, "edit: %s: too large (%ld bytes, limit %d)", path, nbytes, EDIT_FILE_MAX);
         break;
     case EDIT_REFUSE_BINARY:
-        snprintf(out, n, "nano: %s: binary file", path);
+        snprintf(out, n, "edit: %s: binary file", path);
         break;
     default:
-        snprintf(out, n, "nano: %s: is a directory", path);
+        snprintf(out, n, "edit: %s: is a directory", path);
         break;
     }
     return EDIT_EXIT_REFUSED;

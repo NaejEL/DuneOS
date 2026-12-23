@@ -1,4 +1,4 @@
-name: nano
+name: edit
 version: "0.1.0"
 required_abi_version: 1
 permissions: 869          # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB
@@ -21,4 +21,4 @@ sources:
   - $SDK/ui/ui_vkbd_draw.c
 # A file is always named: the launcher has nothing to open it on.
 launchable: false
-description: "Minimalist text editor: nano <file>."
+description: "Minimalist text editor: edit <file>."

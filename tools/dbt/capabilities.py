@@ -134,7 +134,7 @@ def board_has_ledstrip(board_cfg: dict) -> bool:
 
 
 def board_has_companion(board_cfg: dict) -> bool:
-    """`fwupdmgr` talks to /dev/companion<N>, which exists only for a board that declares one."""
+    """`companion` talks to /dev/companion<N>, which exists only for a board that declares one."""
     from . import board_facts
     return board_facts.has_companions(board_cfg)
 

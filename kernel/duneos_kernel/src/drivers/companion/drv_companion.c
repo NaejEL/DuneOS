@@ -1,7 +1,7 @@
 /*
  * /dev/companion<N> — the firmware facts and the update transport of the chips beside the
  * main one (ADR 076). Mechanism only: which image goes to which chip, and whether, is
- * apps/system/bin/fwupd's decision (ADR 009). The protocol is companion_core.c; this file
+ * apps/system/bin/companion's decision (ADR 009). The protocol is companion_core.c; this file
  * is the node, the permission-checked user pointers and one mutex per chip.
  */
 #include "board_config.h"

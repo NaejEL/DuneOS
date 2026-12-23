@@ -8,7 +8,7 @@
  * A board names the chips beside its main one whose firmware DuneOS ships (board.yaml
  * `companions:`, one node per entry, in declaration order). The kernel owns the transport and
  * the facts; the policy of an update (which image, whether to apply it, what to refuse) is
- * userspace's: apps/system/bin/fwupd.
+ * userspace's: apps/system/bin/companion.
  *
  *   int fd = open("/dev/companion0", O_RDWR);      // FIRMWARE permission
  *   companion_info_t info;

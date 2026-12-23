@@ -177,6 +177,76 @@
   },
   {
    "count": 1,
+   "dst": "COMPANION_UPDATE_ABORT",
+   "src": "apps/system/bin/companion/companion.c"
+  },
+  {
+   "count": 1,
+   "dst": "COMPANION_UPDATE_ACTIVATE",
+   "src": "apps/system/bin/companion/companion.c"
+  },
+  {
+   "count": 1,
+   "dst": "COMPANION_UPDATE_BEGIN",
+   "src": "apps/system/bin/companion/companion.c"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
+   "src": "apps/system/bin/companion/companion.c"
+  },
+  {
+   "count": 2,
+   "dst": "duneos_supervisor_stop_by_name",
+   "src": "apps/system/bin/companion/companion.c"
+  },
+  {
+   "count": 1,
+   "dst": "fwupd_parse_image_header",
+   "src": "apps/system/bin/companion/companion.c"
+  },
+  {
+   "count": 1,
+   "dst": "COMPANION_RECOVERY_AUTOMATIC",
+   "src": "apps/system/bin/companion/fwupd_core.c"
+  },
+  {
+   "count": 3,
+   "dst": "COMPANION_RECOVERY_NONE",
+   "src": "apps/system/bin/companion/fwupd_core.c"
+  },
+  {
+   "count": 2,
+   "dst": "COMPANION_RECOVERY_PHYSICAL",
+   "src": "apps/system/bin/companion/fwupd_core.c"
+  },
+  {
+   "count": 2,
+   "dst": "FWUPD_BATTERY_MIN_PERCENT",
+   "src": "apps/system/bin/companion/fwupd_core.c"
+  },
+  {
+   "count": 3,
+   "dst": "companion_version_parse",
+   "src": "apps/system/bin/companion/fwupd_core.c"
+  },
+  {
+   "count": 1,
+   "dst": "fwupd_parse_image_header",
+   "src": "apps/system/bin/companion/fwupd_core.c"
+  },
+  {
+   "count": 1,
+   "dst": "FWUPD_BATTERY_MIN_PERCENT",
+   "src": "apps/system/bin/companion/fwupd_core.h"
+  },
+  {
+   "count": 1,
+   "dst": "fwupd_parse_image_header",
+   "src": "apps/system/bin/companion/fwupd_core.h"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
    "src": "apps/system/bin/cp/cp.c"
   },
@@ -193,6 +263,16 @@
   {
    "count": 1,
    "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
+   "src": "apps/system/bin/edit/edit.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_input_has_keyboard",
+   "src": "apps/system/bin/edit/edit.c"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
    "src": "apps/system/bin/evtest/evtest.c"
   },
   {
@@ -204,76 +284,6 @@
    "count": 1,
    "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
    "src": "apps/system/bin/free/free.c"
-  },
-  {
-   "count": 1,
-   "dst": "COMPANION_RECOVERY_AUTOMATIC",
-   "src": "apps/system/bin/fwupdmgr/fwupd_core.c"
-  },
-  {
-   "count": 3,
-   "dst": "COMPANION_RECOVERY_NONE",
-   "src": "apps/system/bin/fwupdmgr/fwupd_core.c"
-  },
-  {
-   "count": 2,
-   "dst": "COMPANION_RECOVERY_PHYSICAL",
-   "src": "apps/system/bin/fwupdmgr/fwupd_core.c"
-  },
-  {
-   "count": 2,
-   "dst": "FWUPD_BATTERY_MIN_PERCENT",
-   "src": "apps/system/bin/fwupdmgr/fwupd_core.c"
-  },
-  {
-   "count": 3,
-   "dst": "companion_version_parse",
-   "src": "apps/system/bin/fwupdmgr/fwupd_core.c"
-  },
-  {
-   "count": 1,
-   "dst": "fwupd_parse_image_header",
-   "src": "apps/system/bin/fwupdmgr/fwupd_core.c"
-  },
-  {
-   "count": 1,
-   "dst": "FWUPD_BATTERY_MIN_PERCENT",
-   "src": "apps/system/bin/fwupdmgr/fwupd_core.h"
-  },
-  {
-   "count": 1,
-   "dst": "fwupd_parse_image_header",
-   "src": "apps/system/bin/fwupdmgr/fwupd_core.h"
-  },
-  {
-   "count": 1,
-   "dst": "COMPANION_UPDATE_ABORT",
-   "src": "apps/system/bin/fwupdmgr/fwupdmgr.c"
-  },
-  {
-   "count": 1,
-   "dst": "COMPANION_UPDATE_ACTIVATE",
-   "src": "apps/system/bin/fwupdmgr/fwupdmgr.c"
-  },
-  {
-   "count": 1,
-   "dst": "COMPANION_UPDATE_BEGIN",
-   "src": "apps/system/bin/fwupdmgr/fwupdmgr.c"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
-   "src": "apps/system/bin/fwupdmgr/fwupdmgr.c"
-  },
-  {
-   "count": 2,
-   "dst": "duneos_supervisor_stop_by_name",
-   "src": "apps/system/bin/fwupdmgr/fwupdmgr.c"
-  },
-  {
-   "count": 1,
-   "dst": "fwupd_parse_image_header",
-   "src": "apps/system/bin/fwupdmgr/fwupdmgr.c"
   },
   {
    "count": 1,
@@ -434,16 +444,6 @@
    "count": 1,
    "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
    "src": "apps/system/bin/mv/mv.c"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
-   "src": "apps/system/bin/nano/nano.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_input_has_keyboard",
-   "src": "apps/system/bin/nano/nano.c"
   },
   {
    "count": 1,
@@ -9627,22 +9627,12 @@
   },
   {
    "count": 1,
-   "dst": "ES8311_DAC_VOL_DEFAULT",
-   "src": "lib/es8311/es8311_seq.c"
-  },
-  {
-   "count": 1,
    "dst": "ES8311_ADC_SCALE_DEFAULT",
    "src": "lib/es8311/include/duneos/es8311.h"
   },
   {
    "count": 1,
    "dst": "ES8311_ADC_VOL_DEFAULT",
-   "src": "lib/es8311/include/duneos/es8311.h"
-  },
-  {
-   "count": 1,
-   "dst": "ES8311_DAC_VOL_DEFAULT",
    "src": "lib/es8311/include/duneos/es8311.h"
   },
   {
@@ -15888,11 +15878,6 @@
   {
    "count": 1,
    "dst": "ES8311_ADC_VOL_DEFAULT",
-   "src": "tests/host/test_es8311_seq.c"
-  },
-  {
-   "count": 2,
-   "dst": "ES8311_DAC_VOL_DEFAULT",
    "src": "tests/host/test_es8311_seq.c"
   },
   {
@@ -29692,6 +29677,11 @@
   },
   {
    "count": 1,
+   "dst": "test_no_file_names_a_refused_command",
+   "src": "tools/dbt/tests/test_linux02_names.py"
+  },
+  {
+   "count": 1,
    "dst": "test_profiles_ship_no_old_bin_by_name",
    "src": "tools/dbt/tests/test_linux02_names.py"
   },
@@ -39046,6 +39036,12 @@
    "apps/system/bin/battery/duneos.yaml",
    "apps/system/bin/cat/cat.c",
    "apps/system/bin/cat/duneos.yaml",
+   "apps/system/bin/companion/companion.c",
+   "apps/system/bin/companion/duneos.yaml",
+   "apps/system/bin/companion/fwupd_core.c",
+   "apps/system/bin/companion/fwupd_core.h",
+   "apps/system/bin/companion/sha256.c",
+   "apps/system/bin/companion/sha256.h",
    "apps/system/bin/cp/cp.c",
    "apps/system/bin/cp/duneos.yaml",
    "apps/system/bin/df/df.c",
@@ -39056,6 +39052,12 @@
    "apps/system/bin/du/du_walk.c",
    "apps/system/bin/du/du_walk.h",
    "apps/system/bin/du/duneos.yaml",
+   "apps/system/bin/edit/duneos.yaml",
+   "apps/system/bin/edit/edit.c",
+   "apps/system/bin/edit/edit_buf.c",
+   "apps/system/bin/edit/edit_buf.h",
+   "apps/system/bin/edit/edit_save.c",
+   "apps/system/bin/edit/edit_save.h",
    "apps/system/bin/evtest/duneos.yaml",
    "apps/system/bin/evtest/evtest.c",
    "apps/system/bin/evtest/evtest_fmt.c",
@@ -39066,12 +39068,6 @@
    "apps/system/bin/free/free.c",
    "apps/system/bin/free/free_fmt.c",
    "apps/system/bin/free/free_fmt.h",
-   "apps/system/bin/fwupdmgr/duneos.yaml",
-   "apps/system/bin/fwupdmgr/fwupd_core.c",
-   "apps/system/bin/fwupdmgr/fwupd_core.h",
-   "apps/system/bin/fwupdmgr/fwupdmgr.c",
-   "apps/system/bin/fwupdmgr/sha256.c",
-   "apps/system/bin/fwupdmgr/sha256.h",
    "apps/system/bin/gpio/duneos.yaml",
    "apps/system/bin/gpio/gpio.c",
    "apps/system/bin/grep/duneos.yaml",
@@ -39121,12 +39117,6 @@
    "apps/system/bin/mount/sdfs_cli.h",
    "apps/system/bin/mv/duneos.yaml",
    "apps/system/bin/mv/mv.c",
-   "apps/system/bin/nano/duneos.yaml",
-   "apps/system/bin/nano/edit_buf.c",
-   "apps/system/bin/nano/edit_buf.h",
-   "apps/system/bin/nano/edit_save.c",
-   "apps/system/bin/nano/edit_save.h",
-   "apps/system/bin/nano/nano.c",
    "apps/system/bin/ping/duneos.yaml",
    "apps/system/bin/ping/ping.c",
    "apps/system/bin/ping/ping_fmt.c",
@@ -41506,7 +41496,6 @@
    "ERROR_NO_DEVICE_ATTACHED",
    "ES8311_ADC_SCALE_DEFAULT",
    "ES8311_ADC_VOL_DEFAULT",
-   "ES8311_DAC_VOL_DEFAULT",
    "ESP_ERR_WIFI_NOT_STARTED",
    "ESP_HOSTED_VERSION_MAJOR_1",
    "ESP_HOSTED_VERSION_MINOR_1",
@@ -44287,6 +44276,7 @@
    "test_no_expect_of_the_board_script_matches_across_lines",
    "test_no_expect_relies_on_matching_across_lines",
    "test_no_extensionless_file_is_tracked_under_tests_host",
+   "test_no_file_names_a_refused_command",
    "test_no_file_of_the_app_names_the_wifi_driver",
    "test_no_file_outside_the_allowlist_names_a_fork_identifier",
    "test_no_file_outside_the_sdk_directory_defines_app_main",

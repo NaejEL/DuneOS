@@ -52,6 +52,6 @@ members:
 
 excluded:
   sh: needs PSRAM (ADR 074), so a no-PSRAM board cannot run it
-  nano: needs a display and is 37 KB; release profiles keep it on the SD
-  fwupdmgr: needs a companion board (capability companion)
+  edit: needs a display and is 37 KB; release profiles keep it on the SD
+  companion: needs a companion board (capability companion)
   usbmode: only makes sense on a board with USB-Serial/JTAG, which a plain ESP32 lacks

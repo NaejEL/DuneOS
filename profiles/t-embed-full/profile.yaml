@@ -126,6 +126,6 @@ apps_sd:
 - sock_smoke
 # The shell commands flash does not carry: the group minus what apps_flash lists.
 - {group: cli-core, exclude: [ls, cat, free, ps, services, stop, kill, killall, start, reboot, sd, mount, umount, mkfs.vfat, evtest, klog, rm]}
-- nano
+- edit
 
 init_sd: []
