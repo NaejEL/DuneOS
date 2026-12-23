@@ -4,6 +4,7 @@ Status: APPROVED (owner 2026-12-23)
 Blocking questions: none
 Files scope: apps/system/bin/nano/**, apps/system/bin/edit/**, apps/system/bin/fwupdmgr/**, apps/system/bin/companion/**, apps/system/**, apps/user/**, sdk/**, kernel/duneos_kernel/include/duneos/**, boards/**, profiles/**, tests/**, tools/dbt/**, docs/**, project/**, specs/**, mkdocs.yml, CHANGELOG.md, ROADMAP.md, CLAUDE.md, .github/workflows/ci.yml
 Delivered when: the verifier approves, CI is green, and LINUX-02's own board runs pass on a build of this branch.
+Verified: factory-run-20261223-191021
 
 ## Context
 Owner, 2026-12-23: "je veux pas singer des apps dont on ne remplit pas le contrat". ADR 083 asks for the Linux name when a counterpart exists. It does not yet say what the name promises. Two commands of LINUX-02, not merged yet, take a name they do not honour:
