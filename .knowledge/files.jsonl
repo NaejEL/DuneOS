@@ -1651,7 +1651,7 @@
 {"lang": "cpp", "lines": 341, "path": "tests/host/test_icon_pack.c", "sha256": "47c65b3e18a3f4cc624f2c75eca93228a23ed44d4eb713ce4aa9fb9ead2dc5b3", "size": 11255}
 {"lang": "cpp", "lines": 382, "path": "tests/host/test_iconcache_scan.c", "sha256": "61f39011237731d0b8c4a70f4876da3308f930a44715eac67af5b8d111e549b8", "size": 10441}
 {"lang": "cpp", "lines": 128, "path": "tests/host/test_idle_cli.c", "sha256": "b694c28fa383a0c373f4a2ef6000d2d4f1d1dbfcc6759ff11e9afda93f8661c5", "size": 4403}
-{"lang": "cpp", "lines": 155, "path": "tests/host/test_idle_guard.c", "sha256": "37cd3324d10814ba91bbb6db59f9704e734342a94538b90802a54cb1fdb82fb2", "size": 5777}
+{"lang": "cpp", "lines": 155, "path": "tests/host/test_idle_guard.c", "sha256": "57c552e88e0e6b57c25a6f60bb72663d09b7150d7d85c5fc960f132c50970e5a", "size": 5796}
 {"lang": "cpp", "lines": 274, "path": "tests/host/test_image_dr.c", "sha256": "0799af8578aa1f9de4cd336f1a47a85a9d9c90f3eb91b56e26402b374acd6c4c", "size": 8830}
 {"lang": "cpp", "lines": 343, "path": "tests/host/test_imu_mpu.c", "sha256": "3e296a2ccd8c37776fc547937a264f85d51731654f470b1699a2eb7cbba89454", "size": 11079}
 {"lang": "cpp", "lines": 132, "path": "tests/host/test_init_after.c", "sha256": "f0b16dd694a28e8f0d3c9313361e3e0afdc2b52e4ca0347eb86f54b249cc1414", "size": 4043}

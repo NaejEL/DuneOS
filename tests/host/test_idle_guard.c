@@ -119,12 +119,12 @@ static void test_a_long_loop_of_mixed_file_calls_is_asked_to_block(void)
     uint32_t last_idle = 0, gap = 0;
     int asks = 0;
     for (uint32_t now = 0; now <= 60000; now += 3) {
+        if (now > last_idle && now - last_idle > gap) gap = now - last_idle;
         if (duneos_idle_guard_ask(&g, now)) {
             asks++;
             duneos_idle_guard_note_idle(&g, now + DUNEOS_IDLE_GUARD_BLOCK_MS);
             last_idle = now + DUNEOS_IDLE_GUARD_BLOCK_MS;
         }
-        if (now - last_idle > gap) gap = now - last_idle;
     }
     CHECK(asks >= 59);
     CHECK(gap <= DUNEOS_IDLE_GUARD_BOUND_MS + 3 + DUNEOS_IDLE_GUARD_BLOCK_MS);
