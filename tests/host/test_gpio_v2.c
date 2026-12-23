@@ -434,6 +434,9 @@ int main(void)
     CHECK_INT(duneos_vfs_mount_dev(), 0);
     CHECK_INT(duneos_dev_register(&g_chip_drv), 0);
 
+    /* fds 0-2 are the console's on a board, and the supervisor tracks none of them */
+    for (int fd = 0; fd < 3; fd++) CHECK_INT(chip_fd(), fd);
+
     test_two_output_lines_give_a_line_fd_and_drive_by_mask();
     test_initial_output_values_and_per_line_flags();
     test_a_falling_edge_is_read_from_the_line_fd();

@@ -1503,7 +1503,7 @@
 {"lang": "yaml", "lines": 31, "path": "tests/board/smoke.yaml", "sha256": "2bf9461a1168c87f45ae6837408d366301c7a510a8a257d20825e5888121ee38", "size": 736}
 {"lang": "yaml", "lines": 53, "path": "tests/board/wifi-blob.yaml", "sha256": "e0298addb2b70980885fc11b95454fd9b9e0d2bc78774fc349a466c9ba985740", "size": 1667}
 {"lang": "other", "lines": 292, "path": "tests/host/.gitignore", "sha256": "f4f9c3cf311814aeec22f4952d9aaea5bfbae5647bcb14249b8c55dadcfcde0d", "size": 4897}
-{"lang": "other", "lines": 1906, "path": "tests/host/Makefile", "sha256": "0fc88add30ec29159d54ba41b96f5f5775de48953f3adde7663207e5f1374644", "size": 115510}
+{"lang": "other", "lines": 1909, "path": "tests/host/Makefile", "sha256": "f2033e308c5b9e3151f92e96e185c4ebe1f119dab3e59998e579f41365878b98", "size": 115610}
 {"lang": "other", "lines": 92, "path": "tests/host/bala.mk", "sha256": "ff85290d50aa7cc52423ea1fd47beb7d8a7875afa08141aa5d77df208cb5d506", "size": 6834}
 {"lang": "cpp", "lines": 29, "path": "tests/host/bin_host_main.c", "sha256": "dabea266b3e15958b8079820ed0250fb90cc101f26727b27642225b7ece6a91c", "size": 543}
 {"lang": "cpp", "lines": 58, "path": "tests/host/dap_open_check.c", "sha256": "00e5fee44f74e1f69ca953c7595a091443a65c06d2cdbc3c9648a43bfe47331e", "size": 2303}
@@ -1665,7 +1665,7 @@
 {"lang": "cpp", "lines": 276, "path": "tests/host/test_gfx_font_pin.c", "sha256": "a8d45971480b82be50497329791dec483642375c1d42a7ccce5d0d4709e27574", "size": 12143}
 {"lang": "cpp", "lines": 273, "path": "tests/host/test_gfx_wide.c", "sha256": "b48ed8c242b45b42be0d5857a99e77578a13ede88654689648a0f15a7b029b81", "size": 8700}
 {"lang": "cpp", "lines": 57, "path": "tests/host/test_glob.c", "sha256": "7caf83b2a39c28d424f41070d78ad1fdbb71682d3f28b6ead3a4bf773fdcee0b", "size": 1799}
-{"lang": "cpp", "lines": 449, "path": "tests/host/test_gpio_v2.c", "sha256": "e895723358070f54e0df7f34714cb5f22d3996120e8a02b31a1e3fc9210c41d3", "size": 14405}
+{"lang": "cpp", "lines": 452, "path": "tests/host/test_gpio_v2.c", "sha256": "5bfeb4383f5cbd166548c81309ad6859bc26bbffe5543b14bf019ddc0c32e429", "size": 14554}
 {"lang": "cpp", "lines": 102, "path": "tests/host/test_gpio_v2_abi.c", "sha256": "f154a8f2324fd19a1498665e44d8caf880c13017b2208827118246189545532f", "size": 4665}
 {"lang": "cpp", "lines": 34, "path": "tests/host/test_heap_regions.c", "sha256": "7fb337c7295360cbaf3e16af767bc18dfba7187bfb936dff9a40b47a58a17084", "size": 1264}
 {"lang": "cpp", "lines": 166, "path": "tests/host/test_httpc.c", "sha256": "30e11f48b7c5e3a688d210ff2b98612b4542af4f10535e86f382d6be38a18fe7", "size": 5437}

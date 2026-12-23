@@ -458,6 +458,7 @@ test_klog_ring: test_klog_ring.c $(KSRC)/klog_ring.c $(KINC)/duneos/klog_ring.h 
 
 # LINUX-04: /dev/kmsg records, from the shipped drv_klog.c over the shipped klog_ring.c.
 TESTS += test_kmsg
+all: test_kmsg
 
 test_kmsg: test_kmsg.c $(KSRC)/drivers/drv_klog.c $(KSRC)/klog_ring.c $(KINC)/duneos/klog.h \
            $(KINC)/duneos/dev_driver.h tassert.h
@@ -1852,6 +1853,7 @@ test_httpc: test_httpc.c $(ROOT)/sdk/net/httpc.c $(ROOT)/sdk/net/include/duneos/
 # GPIO v2 chardev: Linux's uAPI numbers and layouts, and the line-request engine
 # over a fake chip through the shipped devfs and the native dispatch.
 TESTS += test_gpio_v2_abi test_gpio_v2
+all: test_gpio_v2_abi test_gpio_v2
 
 test_gpio_v2_abi: test_gpio_v2_abi.c $(KINC)/duneos/gpio_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_gpio_v2_abi.c -o $@
@@ -1867,6 +1869,7 @@ test_gpio_v2: test_gpio_v2.c $(KSRC)/drivers/gpio/gpio_v2.c $(KSRC)/drivers/gpio
 # LINUX-04: /sys and /proc. The attribute engine, the power_supply and backlight tree, and the
 # text of the process, memory, mount and route files, from the shipped sources.
 TESTS += test_sysattr test_procfs test_proc_net_route
+all: test_sysattr test_procfs test_proc_net_route
 
 ATTRFS_SRC := $(VFS_DIR)/vfs_attrfs.c $(VFS_DIR)/vfs_attrfs.h $(OSAL_SRC) $(OSAL_HDR) \
               $(KINC)/duneos/vfs_backend.h tassert.h
