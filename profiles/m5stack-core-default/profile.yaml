@@ -4,24 +4,11 @@ name: m5stack-core-default
 board: m5stack-core
 description: "M5Stack Core — uart_shell on the CP2104 port, the 320x240 display apps in flash, three buttons, WiFi"
 
+# The shell commands come from profiles/groups/cli-core.yaml, so a new bin reaches this image
+# with the group instead of by hand.
 apps_flash:
   - uart_shell
-  - ls
-  - cat
-  - free
-  - klog
-  - ps
-  - reboot
-  - kill
-  - stop
-  - start
-  - services
-  - sd
-  - mkdir
-  - rm
-  - gpio
-  - i2c
-  - battery
+  - {group: cli-core}
   - btn_gpio
   - battery_daemon
   - launcher
@@ -35,9 +22,6 @@ apps_flash:
   - test_fb
   - test_share
   - wifi_daemon
-  - iw
-  - ifconfig
-  - ping
   - wifiscan
   - bala
   - bala_safe

@@ -78,6 +78,25 @@ size_t ifc_format_default(char *out, size_t cap, const char *dev, uint32_t gw)
     return put(out, cap, 0, "default via %s dev %s\r\n", g, dev);
 }
 
+size_t ifc_format_legacy_eth(char *out, size_t cap, const ifc_legacy_eth_t *l)
+{
+    if (cap == 0) return 0;
+    out[0] = '\0';
+    size_t at = 0;
+    if (l->has_info) {
+        at = put(out, cap, at, "eth0:  inet %s  netmask %s  gateway %s\r\n", l->ip, l->netmask, l->gw);
+        at = put(out, cap, at, "       ether %s\r\n", l->mac);
+    } else if (l->up) {
+        at = put(out, cap, at, "eth0:  link up, no IP yet (DHCP pending)\r\n");
+    } else {
+        at = put(out, cap, at, "eth0:  no link\r\n");
+    }
+    if (l->up)
+        at = put(out, cap, at, "       link: up, %lu Mbps %s-duplex\r\n",
+                 (unsigned long)l->speed_mbps, l->full_duplex ? "full" : "half");
+    return at;
+}
+
 int ifc_run(const ifc_env_t *e, const char *only)
 {
     const int sock = e->sock_open(e->ctx);

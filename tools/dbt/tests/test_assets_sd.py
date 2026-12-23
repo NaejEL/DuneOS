@@ -14,6 +14,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from dbt.tests.profile_index import expand_doc
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
@@ -437,8 +439,8 @@ def test_an_unbuilt_profile_app_fails_the_size_gate(tmp_path, monkeypatch, capsy
 # --- AC11 --------------------------------------------------------------------
 
 def _profile_yaml(name: str) -> dict:
-    return yaml.safe_load(
-        (REPO_ROOT / "profiles" / name / "profile.yaml").read_text(encoding="utf-8"))
+    return expand_doc(yaml.safe_load(
+        (REPO_ROOT / "profiles" / name / "profile.yaml").read_text(encoding="utf-8")))
 
 
 def _system_app_names() -> set[str]:

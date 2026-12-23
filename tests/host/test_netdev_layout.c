@@ -9,6 +9,8 @@
 #include <stdio.h>
 
 #include <ifaddrs.h>
+#include <linux/ethtool.h>
+#include <linux/sockios.h>
 #include <net/if.h>
 #include <net/route.h>
 
@@ -37,6 +39,21 @@ SAME("ifr_lease mac", offsetof(struct ifreq, ifr_ifru.ifru_lease.mac),
      offsetof(struct duneos_ifreq, u.lease.mac));
 SAME("ifr_lease ip", offsetof(struct ifreq, ifr_ifru.ifru_lease.ip),
      offsetof(struct duneos_ifreq, u.lease.ip));
+SAME("ifr_data offset", offsetof(struct ifreq, ifr_ifru.ifru_data), offsetof(struct duneos_ifreq, u.data));
+SAME("ifr_data offset 16", offsetof(struct ifreq, ifr_data), 16);
+SAME("ifr_data size", sizeof(((struct ifreq *)0)->ifr_data), sizeof(void *));
+
+/* SIOCETHTOOL and struct ethtool_value */
+SAME("SIOCETHTOOL", SIOCETHTOOL, 0x8946);
+SAME("SIOCETHTOOL kernel", SIOCETHTOOL, DUNEOS_SIOCETHTOOL);
+SAME("ETHTOOL_GLINK", ETHTOOL_GLINK, 0x0000000a);
+SAME("ETHTOOL_GLINK kernel", ETHTOOL_GLINK, DUNEOS_ETHTOOL_GLINK);
+SAME("sizeof ethtool_value", sizeof(struct ethtool_value), 8);
+SAME("ethtool_value size kernel", sizeof(struct ethtool_value), sizeof(struct duneos_ethtool_value));
+SAME("ethtool_value.cmd", offsetof(struct ethtool_value, cmd), 0);
+SAME("ethtool_value.cmd kernel", offsetof(struct ethtool_value, cmd), offsetof(struct duneos_ethtool_value, cmd));
+SAME("ethtool_value.data", offsetof(struct ethtool_value, data), 4);
+SAME("ethtool_value.data kernel", offsetof(struct ethtool_value, data), offsetof(struct duneos_ethtool_value, data));
 
 /* struct ifaddrs */
 SAME("sizeof ifaddrs", sizeof(struct ifaddrs), sizeof(struct duneos_ifaddrs));
