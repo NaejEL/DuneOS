@@ -217,3 +217,14 @@ Builder answers (round 2):
 - Item 1's "stdout, `shell_cmds.c:1530`" is stale: in `sh`, `sh_outln` already wrote to fd 2; in the resident shells `sh_outln` is `diag_ln`, which obeys `2>`/`2>&1` and otherwise writes to the console, that shell's stderr. The resident build is unchanged for that reason.
 - Root cause was the drain order, not the write count: `child_drain` emptied the stdout relay before the stderr relay, so a refusal still waiting there landed after (or, cut in 64-byte pieces, around) the sentinel. A child's fd 1 and fd 2 are now drained in write order through a 16-run order log (`duneos_stdio_order_t`, `stdout_relay.c`, 34 B per child). No ABI change.
 - Item 2: the board script is split by what each profile carries in flash: `linux-01-shell.yaml` (ls/cat/ps and the shell itself, every board), `-resident` (CardPuter, M5 Core), `-sh` (T-Embed), `-grep` (M5 Core); the Guition runs the base script only. `test_linux01_board_scripts.py` checks each script's bins against the tracked profiles' `apps_flash`. Nothing is deployed to the SD card.
+
+## Board runs round 2 (orchestrator, 2026-12-23)
+Tree f8e8247d (origin/main 4545f527 merged, ABI 18). Boots are `reboot`s on the CardPuter and the T-Embed; the M5 resets when its port is opened. No canary, watchpoint or task-watchdog record.
+| Board | smoke ×3 | `-shell` | per-board scripts | Boot-stack margin | Internal free |
+| --- | --- | --- | --- | --- | --- |
+| M5Stack Core | 8/8 each | 11/11 | `-resident` 4/4, `-grep` 3/3, `m5core-01` 21/21 | 1332 B | 147444 |
+| T-Embed | 8/8 each | 11/11 | `-sh` 4/5 | 1144 B | 262047 |
+| CardPuter | 8/8 each | 10/11 | `-resident` 4/4 | 1112 B | 122996 |
+- **The hang of round 1 is gone:** the refused 40-word `for` returns status 2 and the prompt on the T-Embed.
+- **The two failures have one symptom:** status 2 is right, the text `too many words` does not reach the host. It is intermittent and depends on the length of the typed line (five tries each): 50 characters 10/10, 113 characters 8/10, 195 characters 8/10. It never happened on the M5, whose console is a UART. This fits the CDC transmit drop MAIN-FIX-02 fixes (`cdc_write` loses bytes when its FIFO is full, here with the echo of the line). Not proven until the same scripts pass on a tree that holds MAIN-FIX-02.
+- Open: those two scripts again after MAIN-FIX-02 is merged; the Guition (`-shell` and three boots).
