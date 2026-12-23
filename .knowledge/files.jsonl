@@ -939,7 +939,7 @@
 {"lang": "cpp", "lines": 262, "path": "kernel/duneos_kernel/src/vfs/vfs_posix.c", "sha256": "6cc92530f34a9a6b5515fb49321d8b79f32e57d06ea9d3a06315eaa6f2a138dd", "size": 6560}
 {"lang": "cpp", "lines": 72, "path": "kernel/duneos_kernel/src/vfs/vfs_procfmt.c", "sha256": "a76579b230b5444ee89b9b801ab83c384163bb899231d75f15fd0e2daef06862", "size": 2902}
 {"lang": "cpp", "lines": 46, "path": "kernel/duneos_kernel/src/vfs/vfs_procfmt.h", "sha256": "6d02e411635db3dba4cda5ae5b950cbd97840bbfae64a404a1ab78e9ba6241fc", "size": 2011}
-{"lang": "cpp", "lines": 174, "path": "kernel/duneos_kernel/src/vfs/vfs_procfs.c", "sha256": "a15c17289e1b1468e63c06beb8cf39f9fee5fa89275e57b25276ea099aa985cd", "size": 5323}
+{"lang": "cpp", "lines": 174, "path": "kernel/duneos_kernel/src/vfs/vfs_procfs.c", "sha256": "a79a57b0a6756ec953a0562a7ee1ae930e678b48f35aa435c62dcf4833222be9", "size": 5313}
 {"lang": "cpp", "lines": 11, "path": "kernel/duneos_kernel/src/vfs/vfs_procfs.h", "sha256": "53e4c1c59753c84e063e6a91ae05120e5a4c064b3c020a5f7db1591aa31cf28e", "size": 382}
 {"lang": "cpp", "lines": 22, "path": "kernel/duneos_kernel/src/vfs/vfs_pseudo.c", "sha256": "349e7c9fff3de0e52f1efcdd33ee69d19264933923a3f30ccbec7e1fb21e02c2", "size": 761}
 {"lang": "cpp", "lines": 670, "path": "kernel/duneos_kernel/src/vfs/vfs_socket.c", "sha256": "b558e6a62774fbfc6e6a9dd00f1c92304b4052683ec06b08794d26e95c87a986", "size": 21023}
@@ -1648,7 +1648,7 @@
 {"lang": "cpp", "lines": 241, "path": "tests/host/test_enc_decode.c", "sha256": "fc7a31bf7d5407f3a3e6dfa339753d4eda759ff92e43adcadda683d264f27eb0", "size": 7012}
 {"lang": "cpp", "lines": 388, "path": "tests/host/test_enc_replay.c", "sha256": "927afb729a85e26016e7fd1fce1c799b7012d0163fd4cf7a0aec1fc2abfb5d9b", "size": 12158}
 {"lang": "cpp", "lines": 186, "path": "tests/host/test_es8311_seq.c", "sha256": "92c24c2b2849f529a36df95ac457f5876e2c2c5922d9aa49ccee19f44a8d35ab", "size": 7029}
-{"lang": "cpp", "lines": 356, "path": "tests/host/test_eth_netif.c", "sha256": "ecd5659dd684d207ae3db3ed87ed87076c2d99b6af3409c67a28e5238908f8e9", "size": 11496}
+{"lang": "cpp", "lines": 354, "path": "tests/host/test_eth_netif.c", "sha256": "ba3745335e1cce49c1f16ab9e5c7783dce2ae5648b2d8b9d62ec7f2973af8ba2", "size": 11342}
 {"lang": "cpp", "lines": 427, "path": "tests/host/test_exec_pool.c", "sha256": "be92f78959c2cbf08f22e87fe0522964252bc23d3fcfa2aa781637fc0f08fb0f", "size": 16281}
 {"lang": "cpp", "lines": 33, "path": "tests/host/test_exec_pool_single.c", "sha256": "a88b2c3b8cf4c36f7a4c9abfc14c5dd05b92f93b9a30ad0929ed532eb73ff5e2", "size": 1103}
 {"lang": "cpp", "lines": 79, "path": "tests/host/test_exec_psram.c", "sha256": "86a3bab5fcadfb98158fb78a87b3225b353273615693cda091a1f6acf70ffe73", "size": 2605}
