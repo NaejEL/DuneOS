@@ -702,7 +702,7 @@
 {"lang": "markdown", "lines": 162, "path": "docs/dev/networking.md", "sha256": "5ef575ccf72016bfba885539fec829cfb0983aa8c6aa3c13c9fd5ea8aada246b", "size": 10952}
 {"lang": "markdown", "lines": 873, "path": "docs/dev/posix-conformance.md", "sha256": "2b7cd0d63b1bc8478e52fba4a9931b401d7cf632c4696ca2dfe1c7f0d91a6177", "size": 96049}
 {"lang": "markdown", "lines": 263, "path": "docs/dev/psram-app-exec.md", "sha256": "0b6341bcaa5d014ec65c11f63695a2d99ba73ad078d9eac3b899013e3d140fb3", "size": 17401}
-{"lang": "markdown", "lines": 99, "path": "docs/dev/reference/dnsmasq-conf.md", "sha256": "ec5f1eeceac88d268ae7caf19eb8f16fd97321c9276ce3e6c45c02c83b52dee6", "size": 4973}
+{"lang": "markdown", "lines": 99, "path": "docs/dev/reference/dnsmasq-conf.md", "sha256": "536ff0145ee2ccd65f440f63d541baa37e2507b457369c2b899c6fe04506bda2", "size": 4973}
 {"lang": "markdown", "lines": 25, "path": "docs/dev/reference/hostapd-cli.md", "sha256": "af7a018ab7b5ef14bd8fe9b116e63c2b2c568d0acb3de86102f15e6f62cfe76e", "size": 1420}
 {"lang": "markdown", "lines": 134, "path": "docs/dev/reference/hostapd-conf.md", "sha256": "264a26084b33ae8c16d1cf6bbbc67a5fdcf5f4c27bdf352115556cd04994f1dc", "size": 6679}
 {"lang": "markdown", "lines": 159, "path": "docs/dev/reference/interfaces.md", "sha256": "82c22b8d2d8091988672abc2248068c3aef90eb653d68f414c56b886205cb43d", "size": 7230}
