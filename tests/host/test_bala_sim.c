@@ -11,6 +11,7 @@
  *
  * The controller runs at 100 Hz with the shipped defaults; nothing here tunes it.
  */
+#include <ctype.h>
 #include <errno.h>
 #include <math.h>
 #include <stdint.h>
@@ -543,10 +544,8 @@ typedef struct {
     double venc[RP_MAX];         /* wheel speed against the chassis (m/s), through the estimator's 15 Hz low-pass */
 } replay_t;
 
-static int replay_load(const char *path, replay_t *r)
+static int replay_read(FILE *f, replay_t *r)
 {
-    FILE *f = fopen(path, "r");
-    if (!f) return -errno;
     char line[256];
     r->n = 0;
     while (fgets(line, sizeof(line), f) && r->n < RP_MAX) {
@@ -566,8 +565,16 @@ static int replay_load(const char *path, replay_t *r)
         r->cr[i] = cr / 1000.0;
         r->venc[i] = r->vel[i] - bala_model_default().r_wheel * r->rate[i];
     }
-    fclose(f);
     return r->n > 2 * RP_WIN ? 0 : -ENODATA;
+}
+
+static int replay_load(const char *path, replay_t *r)
+{
+    FILE *f = fopen(path, "r");
+    if (!f) return -errno;
+    int rc = replay_read(f, r);
+    fclose(f);
+    return rc;
 }
 
 #define RP_HIST   30
@@ -1258,8 +1265,860 @@ static int nominal_fail(const bala_model_t *cm, const float K[BALA_NX], bool qui
     return bad;
 }
 
+/* The joint fit of the whole plant. One parameter set has to explain, on every recording together, the lean, the tilt
+ * rate and the wheel speed: the body (mass, centre-of-mass height, inertia), the wheels (inertia), the drive (torque
+ * constant, back-EMF through the no-load speed, dead zone, lag, dead time), a lean offset between the sensor's zero
+ * and the true vertical and a scale between the wheel speed the encoders report and the model's (the counts per
+ * revolution of the gearbox are an assumption of the model). Four signals per run: the lean, the rate and the wheel speed at the end of an 80 ms window
+ * predicted from the recorded state and commands, and the wheel speed over 0.5 s with the recorded lean and rate as
+ * inputs (the view in which the drive alone was fitted). Every signal costs its squared error over the squared change
+ * it had to predict, so the cost of a run is 4 when nothing is predicted and 0 when everything is. */
+#define JP_N   11
+#define JBUF   40000
+#define JMAXR  4
+
+typedef struct { const char *name, *unit; double lo, hi; bool logp; } jpar_t;
+
+/* Bounds: the Core weighs 0.15 kg alone, the stack (Core, base, battery, wheels' axle) is about 0.12 m tall so the
+ * centre of mass is below 0.12 m and above the axle; the radius of gyration k_gyr (i_body = m k^2) is that of a 54 mm
+ * plate (0.016 m) up to 0.07 m; the encoder scale is within -40 %/+60 %; the wheel inertia is
+ * the wheels plus the reflected rotor of a 1:~170 gearbox; the no-load speed is 75 to 380 rpm at the wheels. */
+static const jpar_t JP[JP_N] = {
+    { "m_body",   "kg",    0.15,   0.60,   true },
+    { "l_com",    "m",     0.02,   0.12,   true },
+    { "k_gyr",    "m",     0.015,  0.07,   true },
+    { "i_wheels", "kg m2", 0.0003, 0.0080, true },
+    { "t_stall",  "N m",   0.05,   0.60,   true },
+    { "w_noload", "rad/s", 8.0,    40.0,   true },
+    { "dz",       "",      0.0,    0.20,   false },
+    { "lag",      "ms",    0.0,    150.0,  false },
+    { "delay",    "ms",    0.0,    30.0,   false },
+    { "lean0",    "deg",   -6.0,   6.0,    false },
+    { "enc",      "",      0.6,    1.6,    true },
+};
+
+static double jp_decode(int k, double u)
+{
+    u = u < 0.0 ? 0.0 : u > 1.0 ? 1.0 : u;
+    return JP[k].logp ? JP[k].lo * pow(JP[k].hi / JP[k].lo, u) : JP[k].lo + (JP[k].hi - JP[k].lo) * u;
+}
+
+static double jp_encode(int k, double p)
+{
+    double u = JP[k].logp ? log(p / JP[k].lo) / log(JP[k].hi / JP[k].lo) : (p - JP[k].lo) / (JP[k].hi - JP[k].lo);
+    return u < 0.0 ? 0.0 : u > 1.0 ? 1.0 : u;
+}
+
+static double jp_dpdu(int k, double u)
+{
+    return JP[k].logp ? jp_decode(k, u) * log(JP[k].hi / JP[k].lo) : JP[k].hi - JP[k].lo;
+}
+
+static void jp_shipped(double p[JP_N])
+{
+    bala_model_t m = bala_model_default();
+    p[0] = m.m_body; p[1] = m.l_com; p[2] = m.i_body; p[3] = m.i_wheels; p[4] = m.t_stall; p[5] = m.w_noload;
+    p[6] = m.dz; p[7] = 0.0; p[8] = 0.0; p[9] = 0.0; p[10] = 1.0;
+    p[2] = sqrt(m.i_body / m.m_body);
+}
+
+static bala_model_t jp_model(const double p[JP_N])
+{
+    bala_model_t m = bala_model_default();
+    m.m_body = (float)p[0]; m.l_com = (float)p[1]; m.i_body = (float)(p[0] * p[2] * p[2]); m.i_wheels = (float)p[3];
+    m.t_stall = (float)p[4]; m.w_noload = (float)p[5]; m.dz = (float)p[6]; m.counts_rev *= (float)p[10];
+    return m;
+}
+
+typedef struct { int n[4]; double sse[4], sst[4]; } jq_t;
+static const char *const JSIG[4] = { "lean", "rate", "wheel speed, 80 ms", "wheel speed, 0.5 s" };
+
+static double jq_cost(const jq_t *q, int nr)
+{
+    double c = 0.0;
+    for (int i = 0; i < nr; i++)
+        for (int k = 0; k < 4; k++) {
+            if (q[i].n[k] == 0 || q[i].sst[k] <= 0.0) return 1e9;
+            c += q[i].sse[k] / q[i].sst[k];
+        }
+    return c;
+}
+
+static double jq_r2(const jq_t *q, int k) { return q->sst[k] > 0.0 ? 1.0 - q->sse[k] / q->sst[k] : 0.0; }
+static double jq_rms(const jq_t *q, int k) { return q->n[k] ? sqrt(q->sse[k] / q->n[k]) : 0.0; }
+
+/* The state at recorded row i for a window: the model's v is the axle's ground speed, rebuilt from the estimator's
+ * filtered wheel speed. */
+static void joint_start(sim_t *s, const replay_t *r, int i, const bala_model_t *m, const double p[JP_N])
+{
+    double rw = m->r_wheel, dly = p[8] / 1000.0, th0 = p[9] * PI_D / 180.0;
+    memset(s, 0, sizeof(*s));
+    s->m = *m;
+    s->drv_tau = p[7] / 1000.0;
+    s->acc_f[2] = G_D;
+    s->th = r->lean[i] + th0;
+    s->w = r->rate[i];
+    s->v = (r->venc[i] + LP_TAU * (r->venc[i] - r->venc[i - 2]) / (2.0 * T_CTL)) / p[10] + rw * s->w;
+    for (int k = -RP_HIST; k < 0; k++) {
+        double ul, ur;
+        cmd_at(r, i, (k + 0.5 - 1.0) * T_CTL - dly, &s->u_l, &s->u_r);
+        drive_in(s, T_CTL, &ul, &ur);
+    }
+}
+
+/* Predicts every signal of every run for the parameters p. q[run] gets the sums; when res is given the standardised
+ * errors (error over the root mean square of the change to predict, so that their squares sum to the run's cost)
+ * are appended, run after run, and their count returned. stride 1 uses every window. */
+static int joint_eval(replay_t *const *runs, int nr, const double p[JP_N], int stride, jq_t *q, double *res, int cap)
+{
+    static double err[4][JBUF];
+    bala_model_t m = jp_model(p);
+    double rw = m.r_wheel, dly = p[8] / 1000.0, th0 = p[9] * PI_D / 180.0;
+    double lp_a = T_CTL / (T_CTL + LP_TAU);
+    int nres = 0;
+    for (int ri = 0; ri < nr; ri++) {
+        const replay_t *r = runs[ri];
+        jq_t *jq = &q[ri];
+        int ne[4] = { 0, 0, 0, 0 };
+        memset(jq, 0, sizeof(*jq));
+        for (int i = RP_HIST; i + RP_WIN < r->n; i += stride) {
+            if (!window_ok(r, i) || ne[0] >= JBUF) continue;
+            sim_t s;
+            joint_start(&s, r, i, &m, p);
+            double y = r->venc[i];
+            for (int k = 0; k < RP_WIN; k++) {
+                double acc = 0.0;
+                for (int j = 0; j < SUB; j++) {
+                    cmd_at(r, i, (k + (double)j / SUB - 1.0) * T_CTL - dly, &s.u_l, &s.u_r);
+                    plant_step(&s, T_CTL / SUB);
+                    acc += s.v - rw * s.w;
+                }
+                y += lp_a * (p[10] * acc / SUB - y);
+            }
+            double e[3] = { s.th - th0 - r->lean[i + RP_WIN], s.w - r->rate[i + RP_WIN], y - r->venc[i + RP_WIN] };
+            double d[3] = { r->lean[i + RP_WIN] - r->lean[i], r->rate[i + RP_WIN] - r->rate[i],
+                            r->venc[i + RP_WIN] - r->venc[i] };
+            for (int k = 0; k < 3; k++) {
+                err[k][ne[k]++] = isfinite(e[k]) ? e[k] : 1e3;
+                jq->sse[k] += isfinite(e[k]) ? e[k] * e[k] : 1e6;
+                jq->sst[k] += d[k] * d[k];
+                jq->n[k]++;
+            }
+        }
+        int hop = WH_WIN / 2 * (stride >= 4 ? stride / 4 : 1);
+        for (int i = RP_HIST; i + WH_WIN < r->n; i += hop) {
+            long span = r->t_ms[i + WH_WIN] - r->t_ms[i - RP_HIST];
+            if (labs(span - 10L * (WH_WIN + RP_HIST)) > RP_TOL_MS || ne[3] + WH_WIN > JBUF) continue;
+            sim_t s;
+            joint_start(&s, r, i, &m, p);
+            double y = r->venc[i], mean = 0.0;
+            for (int k = 0; k < WH_WIN; k++) mean += r->venc[i + 1 + k < r->n ? i + 1 + k : r->n - 1] / WH_WIN;
+            for (int k = 0; k < WH_WIN; k++) {
+                double acc = 0.0;
+                for (int j = 0; j < SUB; j++) {
+                    double f = (double)j / SUB;
+                    s.th = r->lean[i + k] + f * (r->lean[i + k + 1] - r->lean[i + k]) + th0;
+                    s.w = r->rate[i + k] + f * (r->rate[i + k + 1] - r->rate[i + k]);
+                    cmd_at(r, i, (k + f - 1.0) * T_CTL - dly, &s.u_l, &s.u_r);
+                    plant_step(&s, T_CTL / SUB);
+                    acc += s.v - rw * s.w;
+                }
+                y += lp_a * (p[10] * acc / SUB - y);
+                double e = y - r->venc[i + k + 1], dd = r->venc[i + k + 1] - mean;
+                err[3][ne[3]++] = isfinite(e) ? e : 1e3;
+                jq->sse[3] += isfinite(e) ? e * e : 1e6;
+                jq->sst[3] += dd * dd;
+                jq->n[3]++;
+            }
+        }
+        if (res)
+            for (int k = 0; k < 4; k++) {
+                double sc = jq->n[k] && jq->sst[k] > 0.0 ? sqrt(jq->sst[k] / jq->n[k]) : 1.0;
+                for (int i = 0; i < ne[k] && nres < cap; i++) res[nres++] = err[k][i] / sc;
+            }
+    }
+    return nres;
+}
+
+typedef struct { replay_t *const *runs; int nr; int stride; } jctx_t;
+
+static double jf_cost(const double *u, void *vc)
+{
+    const jctx_t *c = vc;
+    double p[JP_N];
+    jq_t q[JMAXR];
+    for (int k = 0; k < JP_N; k++) p[k] = jp_decode(k, u[k]);
+    joint_eval(c->runs, c->nr, p, c->stride, q, NULL, 0);
+    return jq_cost(q, c->nr);
+}
+
+/* Nelder-Mead on the unit box: every point of the simplex is clamped into it. */
+static double nm_minimize(double (*f)(const double *, void *), void *ctx, double *x, int n, double step, int max_eval)
+{
+    double s[JP_N + 1][JP_N], fv[JP_N + 1], c[JP_N], xr[JP_N], xe[JP_N], xc[JP_N];
+    int evals = 0;
+    for (int i = 0; i <= n; i++) {
+        memcpy(s[i], x, sizeof(double) * (size_t)n);
+        if (i > 0) s[i][i - 1] += s[i][i - 1] + step > 1.0 ? -step : step;
+        fv[i] = f(s[i], ctx);
+        evals++;
+    }
+    while (evals < max_eval) {
+        int lo = 0, hi = 0, nx = 0;
+        for (int i = 1; i <= n; i++) {
+            if (fv[i] < fv[lo]) lo = i;
+            if (fv[i] > fv[hi]) hi = i;
+        }
+        for (int i = 0; i <= n; i++)
+            if (i != hi && (nx == hi || fv[i] > fv[nx])) nx = i;
+        if (nx == hi) nx = lo;
+        if (fabs(fv[hi] - fv[lo]) < 1e-7 * (fabs(fv[lo]) + 1e-12)) break;
+        for (int j = 0; j < n; j++) {
+            c[j] = 0.0;
+            for (int i = 0; i <= n; i++)
+                if (i != hi) c[j] += s[i][j] / n;
+        }
+        for (int j = 0; j < n; j++) {
+            xr[j] = c[j] + (c[j] - s[hi][j]);
+            xr[j] = xr[j] < 0.0 ? 0.0 : xr[j] > 1.0 ? 1.0 : xr[j];
+        }
+        double fr = f(xr, ctx);
+        evals++;
+        if (fr < fv[lo]) {
+            for (int j = 0; j < n; j++) {
+                xe[j] = c[j] + 2.0 * (c[j] - s[hi][j]);
+                xe[j] = xe[j] < 0.0 ? 0.0 : xe[j] > 1.0 ? 1.0 : xe[j];
+            }
+            double fe = f(xe, ctx);
+            evals++;
+            memcpy(s[hi], fe < fr ? xe : xr, sizeof(double) * (size_t)n);
+            fv[hi] = fe < fr ? fe : fr;
+        } else if (fr < fv[nx]) {
+            memcpy(s[hi], xr, sizeof(double) * (size_t)n);
+            fv[hi] = fr;
+        } else {
+            for (int j = 0; j < n; j++) xc[j] = c[j] + 0.5 * (s[hi][j] - c[j]);
+            double fc = f(xc, ctx);
+            evals++;
+            if (fc < fv[hi]) {
+                memcpy(s[hi], xc, sizeof(double) * (size_t)n);
+                fv[hi] = fc;
+            } else {
+                for (int i = 0; i <= n; i++) {
+                    if (i == lo) continue;
+                    for (int j = 0; j < n; j++) s[i][j] = s[lo][j] + 0.5 * (s[i][j] - s[lo][j]);
+                    fv[i] = f(s[i], ctx);
+                    evals++;
+                }
+            }
+        }
+    }
+    int best = 0;
+    for (int i = 1; i <= n; i++)
+        if (fv[i] < fv[best]) best = i;
+    memcpy(x, s[best], sizeof(double) * (size_t)n);
+    return fv[best];
+}
+
+/* Inverts the symmetric positive matrix a (n x n, row-major) by Gauss-Jordan with partial pivoting. Returns the
+ * smallest pivot over the largest, 0 when singular. */
+static double mat_invert(double *a, int n)
+{
+    double inv[JP_N * JP_N];
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < n; j++) inv[i * n + j] = i == j ? 1.0 : 0.0;
+    double pmin = 1e300, pmax = 0.0;
+    for (int c = 0; c < n; c++) {
+        int piv = c;
+        for (int r = c + 1; r < n; r++)
+            if (fabs(a[r * n + c]) > fabs(a[piv * n + c])) piv = r;
+        double pv = fabs(a[piv * n + c]);
+        if (pv < 1e-300) return 0.0;
+        if (pv < pmin) pmin = pv;
+        if (pv > pmax) pmax = pv;
+        if (piv != c)
+            for (int j = 0; j < n; j++) {
+                double t = a[c * n + j]; a[c * n + j] = a[piv * n + j]; a[piv * n + j] = t;
+                t = inv[c * n + j]; inv[c * n + j] = inv[piv * n + j]; inv[piv * n + j] = t;
+            }
+        double d = a[c * n + c];
+        for (int j = 0; j < n; j++) { a[c * n + j] /= d; inv[c * n + j] /= d; }
+        for (int r = 0; r < n; r++) {
+            if (r == c) continue;
+            double f = a[r * n + c];
+            if (f == 0.0) continue;
+            for (int j = 0; j < n; j++) { a[r * n + j] -= f * a[c * n + j]; inv[r * n + j] -= f * inv[c * n + j]; }
+        }
+    }
+    memcpy(a, inv, sizeof(double) * (size_t)(n * n));
+    return pmin / pmax;
+}
+
+/* The Gauss-Newton uncertainty of the fit at u: one standard deviation of each parameter, in its own unit, from
+ * (J'J)^-1 s^2 with J the finite-difference Jacobian of the standardised errors over the unit box and s^2 the
+ * residual variance. The windows overlap in time, so the figure is optimistic; it is read next to the spread
+ * between the runs fitted separately. A parameter the data do not pin down comes out larger than its bounds. */
+static double jf_sigma(const jctx_t *c, const double *u, double sigma[JP_N])
+{
+    static double col[JP_N][JBUF * 2];
+    static double base[JBUF * 2];
+    jq_t q[JMAXR];
+    double p[JP_N];
+    for (int k = 0; k < JP_N; k++) p[k] = jp_decode(k, u[k]);
+    int n = joint_eval(c->runs, c->nr, p, c->stride, q, base, JBUF * 2);
+    for (int j = 0; j < JP_N; j++) {
+        double uh[JP_N], ph[JP_N], h = u[j] + 1e-3 > 1.0 ? -1e-3 : 1e-3;
+        memcpy(uh, u, sizeof(uh));
+        uh[j] += h;
+        for (int k = 0; k < JP_N; k++) ph[k] = jp_decode(k, uh[k]);
+        int n2 = joint_eval(c->runs, c->nr, ph, c->stride, q, col[j], JBUF * 2);
+        if (n2 != n) n = n < n2 ? n : n2;
+        for (int i = 0; i < n; i++) col[j][i] = (col[j][i] - base[i]) / h;
+    }
+    double a[JP_N * JP_N], ss = 0.0;
+    for (int i = 0; i < JP_N; i++)
+        for (int j = 0; j < JP_N; j++) {
+            double t = 0.0;
+            for (int k = 0; k < n; k++) t += col[i][k] * col[j][k];
+            a[i * JP_N + j] = t;
+        }
+    for (int k = 0; k < n; k++) ss += base[k] * base[k];
+    double tr = 0.0;
+    for (int i = 0; i < JP_N; i++) tr += a[i * JP_N + i];
+    for (int i = 0; i < JP_N; i++) a[i * JP_N + i] += 1e-9 * tr / JP_N;
+    double cond = mat_invert(a, JP_N);
+    double s2 = ss / (n > JP_N ? n - JP_N : 1);
+    for (int i = 0; i < JP_N; i++) {
+        double v = a[i * JP_N + i] * s2;
+        sigma[i] = (v > 0.0 ? sqrt(v) : 0.0) * jp_dpdu(i, u[i]);
+    }
+    return cond;
+}
+
+static void joint_fit(replay_t *const *runs, int nr, double p[JP_N], int starts, int evals_coarse, int evals_fine)
+{
+    double bestu[JP_N], bestc = 1e30;
+    uint32_t rs = 4711u;
+    if (starts < 1) starts = 1;
+    jctx_t coarse = { runs, nr, 8 }, fine = { runs, nr, 2 };
+    for (int st = 0; st < starts; st++) {
+        double u[JP_N];
+        double p0[JP_N];
+        jp_shipped(p0);
+        for (int k = 0; k < JP_N; k++) {
+            rs = rs * 1664525u + 1013904223u;
+            double rnd = (double)(rs >> 8) / 16777216.0;
+            u[k] = st == 0 ? jp_encode(k, p0[k]) : 0.1 + 0.8 * rnd;
+        }
+        if (st == 0) { u[7] = u[8] = 0.0; u[9] = 0.5; }
+        double c = nm_minimize(jf_cost, &coarse, u, JP_N, 0.15, evals_coarse);
+        printf("JOINT start %d: coarse cost %.4f\n", st, c);
+        if (c < bestc) { bestc = c; memcpy(bestu, u, sizeof(u)); }
+    }
+    for (int round = 0; round < 2; round++) {
+        double c = nm_minimize(jf_cost, &fine, bestu, JP_N, 0.05, evals_fine);
+        printf("JOINT refine %d: cost %.4f\n", round, c);
+    }
+    for (int k = 0; k < JP_N; k++) p[k] = jp_decode(k, bestu[k]);
+}
+
+/* Share of the variance of the tilt acceleration (central difference of the recorded rate) that a free linear
+ * regression on the recorded lean, wheel speed, command, rate and a constant explains: no plant model, so it bounds
+ * what any model of these inputs can reach. */
+static double joint_free_regression_r2(const replay_t *r)
+{
+    enum { NF = 5 };
+    double a[NF * NF] = { 0 }, b[NF] = { 0 }, sy = 0.0, syy = 0.0;
+    int n = 0;
+    for (int i = 1; i + 1 < r->n; i++) {
+        double dt = (double)(r->t_ms[i + 1] - r->t_ms[i - 1]) / 1000.0;
+        if (dt <= 0.0) continue;
+        double y = (r->rate[i + 1] - r->rate[i - 1]) / dt;
+        double x[NF] = { r->lean[i], r->venc[i], 0.5 * (r->cl[i] + r->cr[i]), r->rate[i], 1.0 };
+        for (int j = 0; j < NF; j++) {
+            b[j] += x[j] * y;
+            for (int k = 0; k < NF; k++) a[j * NF + k] += x[j] * x[k];
+        }
+        sy += y;
+        syy += y * y;
+        n++;
+    }
+    if (n < 2 * NF) return 0.0;
+    double tr = 0.0;
+    for (int j = 0; j < NF; j++) tr += a[j * NF + j];
+    for (int j = 0; j < NF; j++) a[j * NF + j] += 1e-12 * tr;
+    if (mat_invert(a, NF) < 1e-14) return 0.0;
+    double sst = syy - sy * sy / n, ssr = 0.0;
+    for (int j = 0; j < NF; j++) {
+        double c = 0.0;
+        for (int k = 0; k < NF; k++) c += a[j * NF + k] * b[k];
+        ssr += c * b[j];
+    }
+    ssr -= sy * sy / n;
+    return sst > 0.0 ? ssr / sst : 0.0;
+}
+
+static void joint_report(replay_t *const *runs, const char *const *names, int nr, const double p[JP_N])
+{
+    double ps[JP_N];
+    jp_shipped(ps);
+    for (int i = 0; i < nr; i++) {
+        jq_t q;
+        replay_t *const one[1] = { runs[i] };
+        joint_eval(one, 1, p, 1, &q, NULL, 0);
+        jq_t qs;
+        joint_eval(one, 1, ps, 1, &qs, NULL, 0);
+        for (int k = 0; k < 4; k++) {
+            double scale = k == 0 ? 180.0 / PI_D : k == 1 ? 180.0 / PI_D : 1.0;
+            printf("JOINT quality %s %-20s fitted R2 %6.3f rms %.4f | shipped R2 %6.3f rms %.4f (%s, %d points)\n", names[i],
+                   JSIG[k], jq_r2(&q, k), jq_rms(&q, k) * scale, jq_r2(&qs, k), jq_rms(&qs, k) * scale,
+                   k == 0 ? "deg" : k == 1 ? "deg/s" : "m/s", q.n[k]);
+        }
+        printf("JOINT free regression %s: tilt acceleration on lean, wheel speed, command, rate, constant: R2 %.3f\n",
+               names[i], joint_free_regression_r2(runs[i]));
+    }
+}
+
+/* The gate on a fitted plant: the shipped controller on it, no imposed lag beyond the fitted one. */
+static bool joint_gate_run(const double p[JP_N], double lean0, int seed, res_t *r, double *hz, double *growth)
+{
+    scn_t sc = base_scn(SC_STAND, lean0, 20.0);
+    sc.truth = jp_model(p);
+    sc.drv_lag_ms = p[7];
+    sc.cmd_delay_ms = (int)lround(p[8]);
+    sc.mount_deg = -p[9];
+    sc.seed += (uint32_t)seed * 7919u;
+    run(&sc, r);
+    *hz = growth_hz(r, growth);
+    return gate_reproduces(r, *hz, *growth);
+}
+
+static int joint_gate(const double p[JP_N], double lean0, int seeds, bool verbose)
+{
+    int ok = 0;
+    for (int i = 0; i < seeds; i++) {
+        res_t r;
+        double g, hz;
+        bool y = joint_gate_run(p, lean0, i, &r, &hz, &g);
+        if (y) ok++;
+        if (verbose)
+            printf("JOINT gate lean0 %.1f seed %d: armed=%d t27=%.2f t40=%.2f (0 = never) growing-phase %.2f Hz growth x%.1f max lean "
+                   "%.1f deg: %s\n", lean0, i, r.armed, r.t_lean27, r.t_lean40, hz, g, r.max_abs_lean, y ? "reproduces" : "no");
+    }
+    return ok;
+}
+
+/* How far a run is from reproducing run 0003: 0 when it does, about 1 per missed criterion. */
+static double gate_distance(const res_t *r, double hz, double growth)
+{
+    double d = 0.0;
+    if (r->t_lean27 > 0.0)
+        d += r->t_lean27 > 10.0 ? (r->t_lean27 - 10.0) / 10.0 : 0.0;
+    else
+        d += 1.0 + (r->max_abs_lean < 27.0 ? (27.0 - r->max_abs_lean) / 27.0 : 0.0);
+    d += hz > 0.0 ? (hz < 1.5 ? (1.5 - hz) / 0.2 : hz > 1.9 ? (hz - 1.9) / 0.2 : 0.0) : 2.0;
+    d += growth < 2.0 ? (2.0 - growth) / 2.0 : 0.0;
+    return d;
+}
+
+/* The data leave the plant loose (the cost is flat along several parameters), so the gate is also asked of the whole
+ * region the data tolerate: a random walk over the parameter sets whose cost is at most (1 + tol) times the best one,
+ * keeping the one whose closed loop is nearest to run 0003. If none reproduces it, no parameter set the recordings
+ * accept does. */
+static double joint_region(replay_t *const *runs, int nr, const double pbest[JP_N], double tol, int iters, double pout[JP_N])
+{
+    jctx_t ctx = { runs, nr, 8 };
+    double ub[JP_N], u[JP_N], p[JP_N], dist_best = 1e9;
+    for (int k = 0; k < JP_N; k++) ub[k] = jp_encode(k, pbest[k]);
+    double cap = jf_cost(ub, &ctx) * (1.0 + tol);
+    memcpy(u, ub, sizeof(u));
+    memcpy(pout, pbest, sizeof(double) * JP_N);
+    uint32_t rs = 99u;
+    int in_region = 0;
+    for (int it = 0; it < iters; it++) {
+        double cand[JP_N];
+        for (int k = 0; k < JP_N; k++) {
+            double g = 0.0;
+            for (int i = 0; i < 4; i++) {
+                rs = rs * 1664525u + 1013904223u;
+                g += (double)(rs >> 8) / 16777216.0 - 0.5;
+            }
+            cand[k] = u[k] + 0.12 * g;
+            cand[k] = cand[k] < 0.0 ? 0.0 : cand[k] > 1.0 ? 1.0 : cand[k];
+        }
+        if (jf_cost(cand, &ctx) > cap) continue;
+        in_region++;
+        memcpy(u, cand, sizeof(u));
+        for (int k = 0; k < JP_N; k++) p[k] = jp_decode(k, cand[k]);
+        res_t r;
+        double g, hz;
+        joint_gate_run(p, 0.5, 0, &r, &hz, &g);
+        double d = gate_distance(&r, hz, g);
+        if (d < dist_best) {
+            dist_best = d;
+            memcpy(pout, p, sizeof(double) * JP_N);
+            memcpy(ub, cand, sizeof(ub));
+            if (d == 0.0) break;
+        }
+        if (d > dist_best + 1.0) memcpy(u, ub, sizeof(u));
+    }
+    printf("JOINT region (cost within %.0f %% of the best, %d sets in it of %d tried): nearest to the run, distance %.2f\n", tol * 100.0,
+           in_region, iters, dist_best);
+    return dist_best;
+}
+
+static void joint_print(replay_t *const *runs, const char *const *names, int nr, const double p[JP_N],
+                        const double sep[JMAXR][JP_N])
+{
+    double ps[JP_N], u[JP_N], sg[JP_N];
+    jp_shipped(ps);
+    for (int k = 0; k < JP_N; k++) u[k] = jp_encode(k, p[k]);
+    jctx_t c = { runs, nr, 8 };
+    double cond = jf_sigma(&c, u, sg);
+    printf("JOINT parameters (sigma: Gauss-Newton, windows taken as independent; conditioning %.2e)\n", cond);
+    for (int k = 0; k < JP_N; k++) {
+        bool at_bound = u[k] <= 0.002 || u[k] >= 0.998;
+        printf("JOINT %-9s %-6s fitted %10.5f +- %9.5f | shipped %9.5f (%+6.1f %%) | bounds %g..%g%s |", JP[k].name, JP[k].unit,
+               p[k], sg[k], ps[k], ps[k] != 0.0 ? 100.0 * (p[k] - ps[k]) / ps[k] : 0.0, JP[k].lo, JP[k].hi,
+               at_bound ? " AT BOUND" : "");
+        for (int i = 0; i < nr && nr > 1; i++) printf(" %s only %.5f", names[i], sep[i][k]);
+        printf("\n");
+    }
+    double m = p[0], l = p[1];
+    printf("JOINT derived: i_body %.5f kg m2 (shipped %.5f), i about the axle %.5f kg m2 (shipped %.5f), m_total %.3f kg, "
+           "wheel-speed ceiling %.3f m/s\n", m * p[2] * p[2], ps[0] * ps[2] * ps[2], m * p[2] * p[2] + m * l * l,
+           ps[0] * ps[2] * ps[2] + ps[0] * ps[1] * ps[1], m + 0.06, p[5] * 0.0325);
+}
+
+/* A recording the shipped controller makes on the plant `truth`: the four runs of the replay test, as rows in memory. */
+static replay_t *joint_synth(const scn_t *truth)
+{
+    static const struct { scn_kind_t k; double lean0, secs; } plan[4] = {
+        { SC_STAND, 5.0, 20.0 }, { SC_STAND, -10.0, 12.0 }, { SC_KICK, 0.0, 10.0 }, { SC_SPEED, 0.0, 14.0 },
+    };
+    scn_t sc = *truth;
+    sc.rec = tmpfile();
+    replay_t *rp = calloc(1, sizeof(*rp));
+    if (!sc.rec || !rp) return NULL;
+    for (int q = 0; q < 4; q++) {
+        scn_t one = sc;
+        one.kind = plan[q].k;
+        one.lean0_deg = plan[q].lean0;
+        one.seconds = plan[q].secs;
+        res_t r;
+        run(&one, &r);
+    }
+    rewind(sc.rec);
+    int rc = replay_read(sc.rec, rp);
+    fclose(sc.rec);
+    if (rc != 0) {
+        free(rp);
+        return NULL;
+    }
+    return rp;
+}
+
+static void test_joint_parameter_box_is_physical_and_round_trips(void)
+{
+    double ps[JP_N];
+    jp_shipped(ps);
+    for (int k = 0; k < JP_N; k++) {
+        CHECK(JP[k].lo < JP[k].hi);
+        CHECK(ps[k] >= JP[k].lo && ps[k] <= JP[k].hi);
+        for (double u = 0.0; u <= 1.0; u += 0.25) CHECK(fabs(jp_encode(k, jp_decode(k, u)) - u) < 1e-9);
+        CHECK(jp_decode(k, -3.0) == JP[k].lo);
+        CHECK(fabs(jp_decode(k, 7.0) - JP[k].hi) < 1e-12);
+    }
+    bala_model_t m = jp_model(ps), d = bala_model_default();
+    CHECK(m.m_body == d.m_body && m.l_com == d.l_com && fabsf(m.i_body - d.i_body) < 1e-7f && m.i_wheels == d.i_wheels);
+    CHECK(m.counts_rev == d.counts_rev);
+    CHECK(m.t_stall == d.t_stall && m.w_noload == d.w_noload && m.dz == d.dz && m.m_wheels == d.m_wheels);
+    CHECK(JP[2].hi <= 0.08);
+}
+
+static void test_joint_covariance_inverse_is_exact(void)
+{
+    double a[JP_N * JP_N], orig[JP_N * JP_N];
+    int n = 4;
+    static const double m[16] = { 4, 1, 0, 2, 1, 5, 1, 0, 0, 1, 3, 1, 2, 0, 1, 6 };
+    memcpy(a, m, sizeof(m));
+    memcpy(orig, m, sizeof(m));
+    double cond = mat_invert(a, n);
+    CHECK(cond > 0.1);
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < n; j++) {
+            double s = 0.0;
+            for (int k = 0; k < n; k++) s += orig[i * n + k] * a[k * n + j];
+            CHECK(fabs(s - (i == j ? 1.0 : 0.0)) < 1e-9);
+        }
+    double sing[16] = { 1, 2, 3, 4, 2, 4, 6, 8, 1, 0, 0, 1, 0, 1, 1, 0 };
+    CHECK(mat_invert(sing, 4) < 1e-12);
+}
+
+/* A recording made on a plant with a weaker motor, a dead zone and a lighter, lower body is predicted far better by
+ * the fitted parameters than by the shipped ones, on every signal, and every fitted value stays inside the box. The
+ * test does not claim that the individual parameters are recovered: the closed loop leaves them partly confounded. */
+static void test_joint_fit_beats_the_shipped_model_on_a_known_plant(void)
+{
+    scn_t truth = base_scn(SC_STAND, 5.0, 20.0);
+    truth.truth.t_stall = 0.12f;
+    truth.truth.dz = 0.05f;
+    truth.truth.l_com = 0.045f;
+    truth.truth.m_body = 0.24f;
+    truth.cmd_delay_ms = 10;
+    replay_t *rp = joint_synth(&truth);
+    CHECK(rp != NULL);
+    if (!rp) return;
+    replay_t *const runs[1] = { rp };
+    double ps[JP_N], pf[JP_N];
+    jp_shipped(ps);
+    jq_t q0, q1;
+    joint_eval(runs, 1, ps, 4, &q0, NULL, 0);
+    joint_fit(runs, 1, pf, 1, 700, 500);
+    joint_eval(runs, 1, pf, 4, &q1, NULL, 0);
+    printf("JOINT synthetic: shipped cost %.3f, fitted cost %.3f; t_stall %.3f (truth 0.12) dz %.3f (truth 0.05) l_com %.3f "
+           "(truth 0.045) m_body %.3f (truth 0.24) delay %.1f ms\n", jq_cost(&q0, 1), jq_cost(&q1, 1), pf[4], pf[6], pf[1], pf[0],
+           pf[8]);
+    printf("JOINT synthetic R2 lean %.3f rate %.3f wheel80 %.3f wheel0.5 %.3f (shipped %.3f %.3f %.3f %.3f)\n", jq_r2(&q1, 0),
+           jq_r2(&q1, 1), jq_r2(&q1, 2), jq_r2(&q1, 3), jq_r2(&q0, 0), jq_r2(&q0, 1), jq_r2(&q0, 2), jq_r2(&q0, 3));
+    CHECK(jq_cost(&q1, 1) < 0.25 * jq_cost(&q0, 1));
+    for (int k = 0; k < 4; k++) CHECK(jq_r2(&q1, k) > jq_r2(&q0, k));
+    CHECK(jq_r2(&q1, 0) > 0.5 && jq_r2(&q1, 2) > 0.5 && jq_r2(&q1, 3) > 0.5);
+    for (int k = 0; k < JP_N; k++) CHECK(pf[k] >= JP[k].lo && pf[k] <= JP[k].hi);
+    free(rp);
+}
+
+/* The gate applied to a plant of eleven parameters: the shipped plant stands and does not reproduce the run, a plant with
+ * the lean fit's motor and an imposed lag does, and a lean offset reaches the plant as a mounting error. */
+static void test_joint_gate_runs_the_fitted_plant(void)
+{
+    double p[JP_N];
+    jp_shipped(p);
+    CHECK_INT(joint_gate(p, 0.5, 2, false), 0);
+    p[4] = 0.14; p[6] = 0.0; p[7] = 90.0; p[8] = 5.0;
+    CHECK(joint_gate(p, 0.5, 3, false) >= 1);
+    p[7] = 0.0; p[8] = 0.0; p[9] = 1.0;
+    scn_t sc = base_scn(SC_STAND, 0.5, 20.0);
+    sc.truth = jp_model(p);
+    sc.mount_deg = -p[9];
+    res_t r;
+    run(&sc, &r);
+    CHECK(r.armed && !r.fell && !r.faulted);
+}
+
+typedef struct {
+    int rec[2];
+    int nrec;
+    int starts, evals;
+    int p_at;
+    int region_at;
+} jargs_t;
+
+static bool joint_is_number(const char *s)
+{
+    char *end;
+    if (!*s) return false;
+    strtod(s, &end);
+    return *end == '\0';
+}
+
+/* argv[2..]: one or two recordings, then optionally starts [evals], then optionally `p` + JP_N values and/or `region`
+ * + tolerance + iterations. Indices into argv, so the caller owns the strings. */
+static int joint_parse(int argc, char *const *argv, jargs_t *a)
+{
+    memset(a, 0, sizeof(*a));
+    a->starts = 4;
+    a->evals = 2500;
+    int i = 2;
+    while (i < argc && a->nrec < 2 && strcmp(argv[i], "p") != 0 && strcmp(argv[i], "region") != 0 &&
+           !joint_is_number(argv[i])) {
+        a->rec[a->nrec++] = i++;
+    }
+    if (a->nrec == 0) return -EINVAL;
+    if (i < argc && joint_is_number(argv[i])) {
+        a->starts = atoi(argv[i++]);
+        if (i < argc && joint_is_number(argv[i])) a->evals = atoi(argv[i++]);
+    }
+    if (a->starts < 1 || a->evals < 1) return -EINVAL;
+    while (i < argc) {
+        if (strcmp(argv[i], "p") == 0 && a->p_at == 0) {
+            if (i + JP_N >= argc) return -EINVAL;
+            for (int k = 1; k <= JP_N; k++)
+                if (!joint_is_number(argv[i + k])) return -EINVAL;
+            a->p_at = i + 1;
+            i += 1 + JP_N;
+        } else if (strcmp(argv[i], "region") == 0 && a->region_at == 0) {
+            if (i + 2 >= argc || !joint_is_number(argv[i + 1]) || !joint_is_number(argv[i + 2])) return -EINVAL;
+            a->region_at = i + 1;
+            i += 3;
+        } else {
+            return -EINVAL;
+        }
+    }
+    return 0;
+}
+
+static void test_joint_argv_forms(void)
+{
+    char *two[] = { "t", "joint", "a.csv", "b.csv", "region", "0.2", "12" };
+    char *one_p[] = { "t", "joint", "a.csv", "p", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11" };
+    char *num[] = { "t", "joint", "a.csv", "b.csv", "3", "500", "p", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11",
+                    "region", "0.5", "4" };
+    char *plain[] = { "t", "joint", "a.csv" };
+    char *short_p[] = { "t", "joint", "a.csv", "p", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10" };
+    char *none[] = { "t", "joint", "p", "1" };
+    char *bad_region[] = { "t", "joint", "a.csv", "region", "0.2" };
+    jargs_t a;
+
+    CHECK_INT(joint_parse(7, two, &a), 0);
+    CHECK(a.nrec == 2 && a.rec[0] == 2 && a.rec[1] == 3 && a.starts == 4 && a.evals == 2500);
+    CHECK(a.p_at == 0 && a.region_at == 5);
+
+    CHECK_INT(joint_parse(15, one_p, &a), 0);
+    CHECK(a.nrec == 1 && a.rec[0] == 2 && a.p_at == 4 && a.region_at == 0);
+
+    CHECK_INT(joint_parse(21, num, &a), 0);
+    CHECK(a.nrec == 2 && a.starts == 3 && a.evals == 500 && a.p_at == 7 && a.region_at == 19);
+
+    CHECK_INT(joint_parse(3, plain, &a), 0);
+    CHECK(a.nrec == 1 && a.starts == 4 && a.p_at == 0 && a.region_at == 0);
+
+    CHECK(joint_parse(14, short_p, &a) != 0);
+    CHECK(joint_parse(4, none, &a) != 0);
+    CHECK(joint_parse(5, bad_region, &a) != 0);
+}
+
+/* On a rate that grows exponentially the tilt acceleration is exactly proportional to the rate: the free regression
+ * explains all of it, and it explains none of a constant. */
+static void test_joint_free_regression_explains_a_linear_law(void)
+{
+    static replay_t r;
+    memset(&r, 0, sizeof(r));
+    r.n = 400;
+    for (int i = 0; i < r.n; i++) {
+        r.t_ms[i] = 10L * i;
+        r.rate[i] = exp(0.5 * 0.01 * i);
+        r.lean[i] = sin(0.3 * i);
+        r.venc[i] = cos(0.11 * i);
+        r.cl[i] = r.cr[i] = sin(0.07 * i + 1.0);
+    }
+    CHECK(joint_free_regression_r2(&r) > 0.99);
+    for (int i = 0; i < r.n; i++) r.rate[i] = 1.0;
+    CHECK(joint_free_regression_r2(&r) == 0.0);
+}
+
+static void test_joint_gate_distance_and_region_search(void)
+{
+    res_t r;
+    memset(&r, 0, sizeof(r));
+    r.t_lean27 = 5.0;
+    CHECK(gate_distance(&r, 1.7, 3.0) == 0.0);
+    CHECK(gate_distance(&r, 1.2, 3.0) > 1.0);
+    CHECK(gate_distance(&r, 0.0, 3.0) >= 2.0);
+    CHECK(gate_distance(&r, 1.7, 1.0) > 0.4);
+    r.t_lean27 = 0.0;
+    r.max_abs_lean = 15.0;
+    CHECK(gate_distance(&r, 1.7, 3.0) > 1.0);
+    double far = gate_distance(&r, 1.7, 3.0);
+    r.max_abs_lean = 25.0;
+    CHECK(gate_distance(&r, 1.7, 3.0) < far);
+
+    scn_t truth = base_scn(SC_STAND, 5.0, 20.0);
+    replay_t *rp = joint_synth(&truth);
+    CHECK(rp != NULL);
+    if (!rp) return;
+    replay_t *const runs[1] = { rp };
+    double ps[JP_N], pr[JP_N];
+    jp_shipped(ps);
+    double d = joint_region(runs, 1, ps, 0.2, 12, pr);
+    CHECK(d >= 0.0 && d < 1e9);
+    for (int k = 0; k < JP_N; k++) CHECK(pr[k] >= JP[k].lo - 1e-12 && pr[k] <= JP[k].hi + 1e-12);
+    jq_t q0, q1;
+    joint_eval(runs, 1, ps, 8, &q0, NULL, 0);
+    joint_eval(runs, 1, pr, 8, &q1, NULL, 0);
+    CHECK(jq_cost(&q1, 1) <= 1.2 * jq_cost(&q0, 1) + 1e-9);
+    free(rp);
+}
+
+static int joint_main(int argc, char **argv)
+{
+    static replay_t r0, r1;
+    setvbuf(stdout, NULL, _IOLBF, 0);
+    replay_t *runs[2] = { &r0, &r1 };
+    const char *names[2] = { "A", "B" };
+    jargs_t ja;
+    int nr = 0;
+    if (joint_parse(argc, argv, &ja) != 0) {
+        fprintf(stderr, "usage: joint <recording> [<recording>] [starts [evals]] [p <%d values>] [region <tol> <iters>]\n",
+                JP_N);
+        return 2;
+    }
+    for (int j = 0; j < ja.nrec; j++) {
+        const char *path = argv[ja.rec[j]];
+        if (replay_load(path, runs[nr]) != 0) {
+            fprintf(stderr, "joint: no RUN rows in %s\n", path);
+            return 1;
+        }
+        const char *b = strrchr(path, '/');
+        b = b ? b + 1 : path;
+        const char *d = strpbrk(b, "0123456789");
+        static char label[2][8];
+        snprintf(label[nr], sizeof(label[nr]), "%.4s", d ? d : b);
+        names[nr] = label[nr];
+        nr++;
+    }
+    bool given = ja.p_at > 0;
+    int starts = ja.starts, evals = ja.evals;
+    double p[JP_N], sep[JMAXR][JP_N];
+    if (given) {
+        for (int k = 0; k < JP_N; k++) p[k] = atof(argv[ja.p_at + k]);
+    } else {
+        joint_fit(runs, nr, p, starts, evals, evals);
+    }
+    printf("JOINT fitted:");
+    for (int k = 0; k < JP_N; k++) printf(" %.6g", p[k]);
+    printf("\n");
+    if (!given && nr > 1)
+        for (int i = 0; i < nr; i++) {
+            printf("JOINT separate fit of %s\n", names[i]);
+            replay_t *const one[1] = { runs[i] };
+            jctx_t c1 = { one, 1, 2 };
+            double u[JP_N];
+            for (int k = 0; k < JP_N; k++) u[k] = jp_encode(k, p[k]);
+            nm_minimize(jf_cost, &c1, u, JP_N, 0.05, evals);
+            for (int k = 0; k < JP_N; k++) sep[i][k] = jp_decode(k, u[k]);
+        }
+    else
+        for (int i = 0; i < nr; i++)
+            for (int k = 0; k < JP_N; k++) sep[i][k] = p[k];
+    joint_print(runs, names, nr, p, sep);
+    joint_report(runs, names, nr, p);
+    int ok = 0, tot = 0;
+    static const double leans[3] = { 0.5, 2.0, 5.0 };
+    for (int li = 0; li < 3; li++) {
+        ok += joint_gate(p, leans[li], 3, true);
+        tot += 3;
+    }
+    printf("JOINT gate: %d/%d runs reproduce run 0003 (27 deg within 10 s, growth x2, 1.5-1.9 Hz) with the fitted plant and the shipped K\n",
+           ok, tot);
+    if (ja.region_at > 0) {
+        {
+            double pr[JP_N];
+            double d = joint_region(runs, nr, p, atof(argv[ja.region_at]), atoi(argv[ja.region_at + 1]), pr);
+            printf("JOINT region nearest:");
+            for (int k = 0; k < JP_N; k++) printf(" %.6g", pr[k]);
+            printf("\n");
+            joint_report(runs, names, nr, pr);
+            printf("JOINT region gate on the nearest set (distance %.2f): %d/9\n", d,
+                   joint_gate(pr, 0.5, 3, true) + joint_gate(pr, 2.0, 3, true) + joint_gate(pr, 5.0, 3, true));
+        }
+    }
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
+    if (argc > 1 && strcmp(argv[1], "joint") == 0) return joint_main(argc, argv);
     if (argc > 6 && strcmp(argv[1], "check") == 0) {
         /* check <q_p> <q_v> <q_th> <q_w> <r> [t_stall of the controller model]: the wide validation set, K solved from
          * those weights, against the shipped K */
@@ -1454,6 +2313,13 @@ int main(int argc, char **argv)
     test_s2_corners();
     test_round3_fitted_drive_stands_and_the_lag_is_in_the_plant();
     test_gate_measures_the_growing_phase_and_counts_a_fall_at_27_deg();
+    test_joint_parameter_box_is_physical_and_round_trips();
+    test_joint_covariance_inverse_is_exact();
+    test_joint_gate_runs_the_fitted_plant();
+    test_joint_fit_beats_the_shipped_model_on_a_known_plant();
+    test_joint_argv_forms();
+    test_joint_free_regression_explains_a_linear_law();
+    test_joint_gate_distance_and_region_search();
     test_s3_kick();
     test_s4_trim();
     test_s4b_centre_of_mass_offset();

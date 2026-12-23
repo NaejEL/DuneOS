@@ -852,11 +852,6 @@
   },
   {
    "count": 1,
-   "dst": "BALA_TRIM_FREEZE_LEAN",
-   "src": "apps/user/bala/bala_ctrl.c"
-  },
-  {
-   "count": 1,
    "dst": "bala_ctrl_capture_start",
    "src": "apps/user/bala/bala_ctrl.c"
   },
@@ -882,11 +877,6 @@
   },
   {
    "count": 1,
-   "dst": "BALA_TRIM_FREEZE_LEAN",
-   "src": "apps/user/bala/bala_ctrl.h"
-  },
-  {
-   "count": 1,
    "dst": "bala_ctrl_capture_start",
    "src": "apps/user/bala/bala_ctrl.h"
   },
@@ -912,11 +902,6 @@
   },
   {
    "count": 1,
-   "dst": "BALA_LED_IDLE_DIM_Q16",
-   "src": "apps/user/bala/bala_led.c"
-  },
-  {
-   "count": 1,
    "dst": "BALA_LED_LEAN_FULL_DEG",
    "src": "apps/user/bala/bala_led.c"
   },
@@ -924,11 +909,6 @@
    "count": 1,
    "dst": "bala_led_gauge_palette",
    "src": "apps/user/bala/bala_led.c"
-  },
-  {
-   "count": 1,
-   "dst": "BALA_LED_IDLE_DIM_Q16",
-   "src": "apps/user/bala/bala_led.h"
   },
   {
    "count": 1,
@@ -1112,17 +1092,7 @@
   },
   {
    "count": 1,
-   "dst": "BALA_TRICK_SPEED_FRAC",
-   "src": "apps/user/bala/bala_trick.c"
-  },
-  {
-   "count": 1,
    "dst": "BALA_TRICK_LEAN_MAX_DEG",
-   "src": "apps/user/bala/bala_trick.h"
-  },
-  {
-   "count": 1,
-   "dst": "BALA_TRICK_SPEED_FRAC",
    "src": "apps/user/bala/bala_trick.h"
   },
   {
@@ -6601,38 +6571,8 @@
    "src": "kernel/duneos_kernel/src/drivers/backlight/backlight.h"
   },
   {
-   "count": 7,
-   "dst": "BACKLIGHT_PERCENT_MAX",
-   "src": "kernel/duneos_kernel/src/drivers/backlight/backlight_level.c"
-  },
-  {
-   "count": 5,
-   "dst": "BACKLIGHT_PULSE_STEPS",
-   "src": "kernel/duneos_kernel/src/drivers/backlight/backlight_level.c"
-  },
-  {
-   "count": 1,
-   "dst": "BACKLIGHT_PERCENT_MAX",
-   "src": "kernel/duneos_kernel/src/drivers/backlight/backlight_level.h"
-  },
-  {
-   "count": 4,
-   "dst": "BACKLIGHT_PULSE_STEPS",
-   "src": "kernel/duneos_kernel/src/drivers/backlight/backlight_level.h"
-  },
-  {
    "count": 3,
    "dst": "BACKLIGHT_DRIVER_PRIO",
-   "src": "kernel/duneos_kernel/src/drivers/backlight/drv_backlight.c"
-  },
-  {
-   "count": 3,
-   "dst": "BACKLIGHT_PERCENT_MAX",
-   "src": "kernel/duneos_kernel/src/drivers/backlight/drv_backlight.c"
-  },
-  {
-   "count": 2,
-   "dst": "BACKLIGHT_PULSE_STEPS",
    "src": "kernel/duneos_kernel/src/drivers/backlight/drv_backlight.c"
   },
   {
@@ -12436,18 +12376,8 @@
    "src": "sdk/sensor/libbq27220.c"
   },
   {
-   "count": 1,
-   "dst": "BQ_DM_DESIGN_CAPACITY",
-   "src": "sdk/sensor/libbq27220.c"
-  },
-  {
    "count": 2,
    "dst": "BQ_DM_FULL_CHARGE_CAPACITY",
-   "src": "sdk/sensor/libbq27220.c"
-  },
-  {
-   "count": 3,
-   "dst": "BQ_OPSTATUS_CFGUPDATE",
    "src": "sdk/sensor/libbq27220.c"
   },
   {
@@ -12722,11 +12652,6 @@
   },
   {
    "count": 1,
-   "dst": "BALA_TRIM_FREEZE_LEAN",
-   "src": "specs/SPEC-bala-03-usable-toy.md"
-  },
-  {
-   "count": 1,
    "dst": "bala_conf_save_allowed",
    "src": "specs/SPEC-bala-03-usable-toy.md"
   },
@@ -12738,6 +12663,31 @@
   {
    "count": 1,
    "dst": "test_gate_measures_the_growing_phase_and_counts_a_fall_at_27_deg",
+   "src": "specs/SPEC-bala-03-usable-toy.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_joint_covariance_inverse_is_exact",
+   "src": "specs/SPEC-bala-03-usable-toy.md"
+  },
+  {
+   "count": 2,
+   "dst": "test_joint_fit_beats_the_shipped_model_on_a_known_plant",
+   "src": "specs/SPEC-bala-03-usable-toy.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_joint_gate_distance_and_region_search",
+   "src": "specs/SPEC-bala-03-usable-toy.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_joint_gate_runs_the_fitted_plant",
+   "src": "specs/SPEC-bala-03-usable-toy.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_joint_parameter_box_is_physical_and_round_trips",
    "src": "specs/SPEC-bala-03-usable-toy.md"
   },
   {
@@ -15611,11 +15561,6 @@
    "src": "tests/host/test_backlight_dsi_order.c"
   },
   {
-   "count": 7,
-   "dst": "BACKLIGHT_PULSE_STEPS",
-   "src": "tests/host/test_backlight_level.c"
-  },
-  {
    "count": 1,
    "dst": "bala_led_gauge_palette",
    "src": "tests/host/test_bala_cli.c"
@@ -16606,6 +16551,11 @@
    "src": "tests/host/test_bala_sim.c"
   },
   {
+   "count": 4,
+   "dst": "joint_free_regression_r2",
+   "src": "tests/host/test_bala_sim.c"
+  },
+  {
    "count": 2,
    "dst": "test_fit_recovers_a_known_truth_and_the_new_gains_stand",
    "src": "tests/host/test_bala_sim.c"
@@ -16618,6 +16568,36 @@
   {
    "count": 2,
    "dst": "test_gate_measures_the_growing_phase_and_counts_a_fall_at_27_deg",
+   "src": "tests/host/test_bala_sim.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_joint_covariance_inverse_is_exact",
+   "src": "tests/host/test_bala_sim.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_joint_fit_beats_the_shipped_model_on_a_known_plant",
+   "src": "tests/host/test_bala_sim.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_joint_free_regression_explains_a_linear_law",
+   "src": "tests/host/test_bala_sim.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_joint_gate_distance_and_region_search",
+   "src": "tests/host/test_bala_sim.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_joint_gate_runs_the_fitted_plant",
+   "src": "tests/host/test_bala_sim.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_joint_parameter_box_is_physical_and_round_trips",
    "src": "tests/host/test_bala_sim.c"
   },
   {
@@ -42672,28 +42652,21 @@
    "AUDIO_SPEAKER_CODEC_PINS",
    "BACKEND_ESP_HOSTED_OTA",
    "BACKLIGHT_DRIVER_PRIO",
-   "BACKLIGHT_PERCENT_MAX",
-   "BACKLIGHT_PULSE_STEPS",
    "BACKLIGHT_PWM_FREQ_MAX_HZ",
    "BACKLIGHT_PWM_FREQ_MIN_HZ",
    "BALA_LED_FX_STATE_WORDS",
-   "BALA_LED_IDLE_DIM_Q16",
    "BALA_LED_LEAN_FULL_DEG",
    "BALA_LED_REMOTE_LOST_MS",
    "BALA_REMOTE_ACTIONS_JSON",
    "BALA_REMOTE_ADDR_POLL_MS",
    "BALA_REMOTE_PORT_DEFAULT",
    "BALA_TRICK_LEAN_MAX_DEG",
-   "BALA_TRICK_SPEED_FRAC",
-   "BALA_TRIM_FREEZE_LEAN",
    "BLE_PROBE_CTRL_MIN_FREE",
    "BLE_PROBE_CTRL_MIN_LARGEST",
    "BLE_PROBE_NIMBLE_MIN_FREE",
    "BLE_PROBE_NIMBLE_MIN_LARGEST",
    "BQ27220_REG_DESIGN_CAPACITY",
-   "BQ_DM_DESIGN_CAPACITY",
    "BQ_DM_FULL_CHARGE_CAPACITY",
-   "BQ_OPSTATUS_CFGUPDATE",
    "CALLOC_APP_FAILURE_PATTERNS",
    "CALLOC_PROGRESS_MARKERS",
    "CAPTURED_APP_FAILURE_PATTERNS",
@@ -43367,6 +43340,7 @@
    "ieee80211_raw_frame_sanity_check",
    "imports_need_absent_driver",
    "is_watchdog_policy_symbol",
+   "joint_free_regression_r2",
    "klog_capture_rom_output",
    "known_yaml_store_locate",
    "known_yaml_store_lookup",
@@ -45427,6 +45401,12 @@
    "test_job_limits_are_named_macros",
    "test_join_temp_makes_the_temporary_command",
    "test_join_temp_takes_no_password_and_needs_an_ssid",
+   "test_joint_covariance_inverse_is_exact",
+   "test_joint_fit_beats_the_shipped_model_on_a_known_plant",
+   "test_joint_free_regression_explains_a_linear_law",
+   "test_joint_gate_distance_and_region_search",
+   "test_joint_gate_runs_the_fitted_plant",
+   "test_joint_parameter_box_is_physical_and_round_trips",
    "test_jtag_shell_reads_blocking",
    "test_junit_counts_are_read_from_a_real_report",
    "test_kconfig_symbol_normalises_every_accepted_spelling",

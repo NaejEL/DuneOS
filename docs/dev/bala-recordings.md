@@ -77,6 +77,31 @@ gains solved by `bala_model_gains` for the fitted model, without the lag) into t
 touches the tree. A fall, a saturated stretch or a robot held in the hand biases the fit: replay a run
 that stood.
 
+### Fitting the whole plant
+
+    tests/host/test_bala_sim joint run-a.csv [run-b.csv] [starts [evals]]
+    tests/host/test_bala_sim joint run-a.csv [run-b.csv] p <eleven values>
+    tests/host/test_bala_sim joint run-a.csv [run-b.csv] [starts [evals]] region <tol> <iters>
+
+`joint` fits one parameter set to every recording given: body mass, centre-of-mass height, radius of
+gyration of the body, wheel inertia, motor stall torque, no-load speed (the back-EMF term), dead zone,
+drive lag, dead time, a lean offset between the sensor's zero and the true vertical and a scale
+between the encoder's wheel speed and the model's, each inside
+physical bounds (a Nelder-Mead search from the shipped values and from seeded random starts). Four
+signals are predicted per recording: the lean, the tilt rate and the wheel speed at the end of an
+80 ms window started from the recorded state, and the wheel speed over half a second driven by the
+recorded lean and rate. The cost of a signal is its squared error over the squared change it had
+to predict. The output lists each parameter with its Gauss-Newton uncertainty (the windows overlap,
+so it is optimistic), the value from each recording fitted alone, the distance from the shipped
+model, the R2 and rms of each signal for the fitted and the shipped model, and then runs the
+shipped controller on the fitted plant from three leans and three seeds and says how many runs
+show the growing oscillation of the recording. Each recording also gets the R2 of a free linear regression of the tilt acceleration on the
+recorded lean, wheel speed, command, rate and a constant, the share of that signal any model of
+those inputs could explain. With `p` and eleven values (`m_body l_com k_gyr i_wheels t_stall
+w_noload dz lag delay lean0 enc`, the order of the `JOINT fitted:` line) it skips the search and only evaluates and runs that plant. A closed-loop recording
+carries the feedback law inside it, so the plant is only separated from the controller by the
+sensor noise, the dead zone and a change of gain between segments: read the uncertainties.
+
 To adopt a fit, copy `t_stall` and `dz` into `bala_model_default()` (`apps/user/bala/bala_model.c`)
 and the new `BALA_K_100HZ` into `apps/user/bala/bala_gains.h` in the same change:
 `bala_ctrl_cfg_solve` returns the shipped gains only while the model it is given equals the default
