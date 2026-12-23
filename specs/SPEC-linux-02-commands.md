@@ -331,3 +331,13 @@ Open: the CardPuter, T-Embed and Guition runs.
 5. RAM: `dbt system size` now reads 5480 B short at the launcher + iconcache stage, 5360 B before the last merge. Say where the 120 B went and give them back if you can.
 Not here: a `|` inside `$( )` on the no-PSRAM shells (main has it too), `lo` absent until the stack starts.
 Board runs are the orchestrator's.
+
+## RAM finding (point 5)
+- **Where:** not in this spec's code. The figure was 5480 B on 3c171125 already, and between 26d93dea (5360 B, this branch before the merges) and 3c171125 the only change to the sources of the apps in the stage (usb_shell, launcher, iconcache and the two small boot services) is LINUX-01's `apps/system/shell_core` edit (`shell_errline.h`, `sh_write_eol`, the 126 B echo window, `fd_line`), which `usb_shell` compiles in. Nothing under `libdune`, `sdk`, `lib`, the launcher or `iconcache` differs. The cause is read from that diff; the 120 B were not measured per app, and the staged work of this cycle (bins and kernel only) leaves the figure at 5480 B (`dbt system size --profile cardputer-release`, this cycle).
+- **Given back:** no. The code is LINUX-01's, outside this spec's Files scope, and trimming it would undo its one-write guarantee for console lines; it belongs to a follow-up of LINUX-01 / the RAM stage (the shell_core line writer is where to look).
+- **`attrfs_handle_t`:** 10 B to 12 B (`pid` is an `int32_t` since pids reach INT_MAX), 6 handles in each of `/proc` and `/sys`: 24 B of kernel static RAM. Not given back: a 10 B layout needs a packed struct, whose unaligned `pid` access costs more code than the 24 B it saves.
+
+## Orchestrator note (2026-12-23, after the stop on a worktree removal)
+- **Never create a worktree or a clone, never remove one.** To compare with a base, use `git show <rev>:<path>`, `git diff <rev>` or `git archive` into `.harness/tmp/`. The leftover one is not yours to clean.
+- The round 2 corrections are in the tree, unverified: start from them.
+- The 120 B come from `apps/system/shell_core`, which is in scope: give them back if a simple change does it (a duplicated string, a buffer that can shrink); otherwise state them as the price of LINUX-01's features and stop there.
