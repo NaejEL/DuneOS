@@ -118,3 +118,13 @@ Read on origin/main 7cdc9082.
 - AC8 (partitions byte-identical) is therefore run on boards that hold a card, or with the logging services stopped, and the record says which.
 - Q1 (a), Q3 and Q4 as proposed. Lookup cost: FLASH-LOOKUP-01, later.
 - Board runs are the orchestrator's.
+
+## Board runs round 1 (orchestrator, 2026-12-23), tree e23993bc
+| | M5Stack Core | CardPuter | T-Embed |
+| --- | --- | --- | --- |
+| smoke ×3, `flash-boot-01` | 8/8 each, 9/9 | 8/8 each, 9/9 | open |
+| `ls /bin`, median per boot over 8 boots (host-side, ten per line) | 891-892 ms | 422-424 ms | open |
+| boot-stack margin | 1372 B | 1096 B | open |
+| AC8, whole flash before and after normal boots | **0 of 4087 blocks changed** (nvs, sysbin, userdata: 16740352 B) | not obtained | not to be tried |
+- The M5 Core comparison spans the boot that leaves the loader plus three `reboot`s with 60 s of rest each. Its card state was not recorded. The same comparison on main is the control: result to follow.
+- CardPuter: the read through the ROM loader stopped midway and left the chip in download mode until a power cycle. AC8 must not be run that way on a TinyUSB board without somebody at the bench. The M5 Core run, the same code path on all boards, stands for it unless the owner wants the two others done.
