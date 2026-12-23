@@ -29,6 +29,10 @@ void app_main(void)
     char ab[DUNEOS_EXEC_ARGS_BUF_SIZE];
     char *argv[8]; char *cwd;
     int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 8);
+    if (argc == 0) {
+        duneos_bin_err("reboot", "no arguments received \xe2\x80\x94 command not run");
+        duneos_exit(REBOOT_EXIT_USAGE);
+    }
 
     reboot_args_t a;
     const char *bad_arg;

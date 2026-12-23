@@ -68,11 +68,15 @@ int main(void)
     CHECK_STR(b[1], "\tfreq: 2437");
     CHECK_STR(b[2], "\tsignal: -45.00 dBm");
     CHECK_STR(b[3], "\tSSID: cafe");
-    char l[3][96];
-    CHECK_INT(iw_fmt_link(NULL, 0, l), 1);
+    char l[4][96];
+    CHECK_INT(iw_fmt_link(NULL, 0, 0, l), 1);
     CHECK_STR(l[0], "Not connected.");
-    CHECK_INT(iw_fmt_link("cafe", -50, l), 3);
+    CHECK_INT(iw_fmt_link("cafe", -50, 6, l), 4);
     CHECK_STR(l[0], "Connected to 00:00:00:00:00:00 (on wlan0)");
+    CHECK_STR(l[1], "\tSSID: cafe");
+    CHECK_STR(l[2], "\tfreq: 2437");
+    CHECK_STR(l[3], "\tsignal: -50 dBm");
+    CHECK_INT(iw_fmt_link("cafe", -50, 0, l), 3);
     CHECK_STR(l[2], "\tsignal: -50 dBm");
 
     return t_report("test_iw_cli");

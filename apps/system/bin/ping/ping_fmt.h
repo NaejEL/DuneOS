@@ -48,3 +48,28 @@ void ping_stats_add(ping_stats_t *s, int64_t rtt_us);
 /* Up to two lines after the `--- host ping statistics ---` one; returns how many were
  * written to `lines`. */
 int ping_fmt_stats(const ping_stats_t *s, char lines[2][128]);
+
+void ping_fmt_bad_address(const char *host, char *out, size_t cap);
+
+typedef struct {
+    int     bytes;
+    char    ip[16];
+    int     ttl;
+    int64_t rtt_us;
+} ping_reply_t;
+
+/* What the loop needs from the device. `wait` answers 1 (a reply, in `r`), 0 (nothing within
+ * `wait_s`), -1 (the socket failed) or -2 (stopped); `rest` waits out the remainder of the
+ * interval and answers 1 when stopped. */
+typedef struct {
+    void *ctx;
+    int  (*send)(void *ctx, int seq);
+    int  (*wait)(void *ctx, int seq, int wait_s, ping_reply_t *r);
+    int  (*rest)(void *ctx);
+    void (*line)(void *ctx, const char *text);
+} ping_env_t;
+
+/* The send/wait loop: `-c N` requests then stop, none until stopped. A lost request prints
+ * nothing; `-q` prints no reply line. Fills `st`; returns 0, or -1 when sending or the socket
+ * failed. */
+int ping_run(const ping_args_t *a, const ping_env_t *e, ping_stats_t *st);

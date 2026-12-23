@@ -68,6 +68,105 @@ static int64_t now_us(void)
     return (int64_t)t.tv_sec * 1000000LL + t.tv_nsec / 1000;
 }
 
+typedef struct {
+    int                fd;
+    const struct addrinfo *res;
+    int                verbose;
+    int64_t            t0, deadline;
+} ping_io_t;
+
+static int io_send(void *ctx, int seq)
+{
+    ping_io_t *io = ctx;
+    struct icmp_pkt pkt;
+    memset(&pkt, 0, sizeof(pkt));
+    pkt.type     = ICMP_ECHO_REQUEST;
+    pkt.id       = htons(PING_ID);
+    pkt.seq      = htons((uint16_t)seq);
+    memset(pkt.data, 0x42, PING_DATA_LEN);
+    pkt.checksum = icmp_cksum(&pkt, sizeof(pkt));
+
+    io->t0 = now_us();
+    if (sendto(io->fd, &pkt, sizeof(pkt), 0, io->res->ai_addr, io->res->ai_addrlen) < 0) {
+        err("ping: sendto failed (errno=%d)", errno);
+        return -1;
+    }
+    return 0;
+}
+
+/* Reads until our reply or the deadline: any other ICMP datagram the host got in the
+ * meantime is not an answer, and not a timeout either. */
+static int io_wait(void *ctx, int seq, int wait_s, ping_reply_t *r)
+{
+    ping_io_t *io = ctx;
+    uint8_t rxbuf[128];
+    io->deadline = io->t0 + (int64_t)wait_s * 1000000LL;
+    for (;;) {
+        if (ctrl_c()) return -2;
+        const int64_t left = io->deadline - now_us();
+        if (left <= 0) return 0;
+
+        fd_set rfds;
+        FD_ZERO(&rfds);
+        FD_SET(io->fd, &rfds);
+        int64_t slice = left < 200000 ? left : 200000;
+        struct timeval tv = { .tv_sec  = (time_t)(slice / 1000000LL),
+                              .tv_usec = (suseconds_t)(slice % 1000000LL) };
+        int sel = select(io->fd + 1, &rfds, NULL, NULL, &tv);
+        if (sel < 0) {
+            if (errno == EINTR) continue;
+            err("ping: select failed (errno=%d)", errno);
+            return -1;
+        }
+        if (sel == 0) continue;
+
+        struct sockaddr_in from;
+        socklen_t fromlen = sizeof(from);
+        ssize_t n = recvfrom(io->fd, rxbuf, sizeof(rxbuf), 0, (struct sockaddr *)&from, &fromlen);
+        const int64_t t1 = now_us();
+        if (n < 0) {
+            if (errno == EAGAIN || errno == EINTR) continue;
+            err("ping: recvfrom failed (errno=%d)", errno);
+            return -1;
+        }
+
+        ping_info_t info;
+        ping_kind_t kind = ping_classify(rxbuf, (size_t)n, PING_ID, (uint16_t)seq, &info);
+        if (kind != PING_REPLY) {
+            if (io->verbose) {
+                if (kind == PING_MALFORMED)
+                    err("ping: ignored %d bytes, not an ICMP datagram", (int)n);
+                else
+                    err("ping: ignored icmp type=%d code=%d id=%d seq=%d",
+                        info.type, info.code, info.id, info.seq);
+            }
+            continue;
+        }
+        r->bytes  = (int)(n - info.iphlen);
+        r->ttl    = info.ttl;
+        r->rtt_us = t1 - io->t0;
+        inet_ntop(AF_INET, &from.sin_addr, r->ip, sizeof(r->ip));
+        return 1;
+    }
+}
+
+static int io_rest(void *ctx)
+{
+    ping_io_t *io = ctx;
+    for (;;) {
+        const int64_t rest = io->deadline - now_us();
+        if (rest <= 0) return 0;
+        if (ctrl_c()) return 1;
+        usleep((unsigned)(rest < 100000 ? rest : 100000));
+    }
+}
+
+static void io_line(void *ctx, const char *text)
+{
+    (void)ctx;
+    say(STDOUT_FILENO, text);
+}
+
 void app_main(void)
 {
     /* Stack, not static: read() (inside duneos_bin_args) validates the buffer
@@ -105,15 +204,16 @@ void app_main(void)
     hints.ai_family   = AF_INET;
     hints.ai_socktype = SOCK_RAW;
 
+    char line[160];
     if (getaddrinfo(a.host, NULL, &hints, &res) != 0 || !res) {
-        err("ping: bad address '%s'", a.host);
+        ping_fmt_bad_address(a.host, line, sizeof line);
+        say(STDERR_FILENO, line);
         duneos_exit(PING_EXIT_FAIL);
     }
 
     char ipstr[INET_ADDRSTRLEN] = {0};
     struct sockaddr_in *dst = (struct sockaddr_in *)res->ai_addr;
     inet_ntop(AF_INET, &dst->sin_addr, ipstr, sizeof(ipstr));
-    char line[160];
     ping_fmt_header(a.host, ipstr, line, sizeof line);
     say(STDOUT_FILENO, line);
 
@@ -127,96 +227,10 @@ void app_main(void)
     int stdin_flags = fcntl(STDIN_FILENO, F_GETFL, 0);
     fcntl(STDIN_FILENO, F_SETFL, stdin_flags | O_NONBLOCK);
 
+    ping_io_t io = { .fd = fd, .res = res, .verbose = a.verbose };
+    const ping_env_t env = { &io, io_send, io_wait, io_rest, io_line };
     ping_stats_t stats = { 0 };
-    uint8_t rxbuf[128];
-    int stopped = 0;
-
-    for (int seq = 0; !stopped && (a.count == 0 || seq < a.count); seq++) {
-        struct icmp_pkt pkt;
-        memset(&pkt, 0, sizeof(pkt));
-        pkt.type     = ICMP_ECHO_REQUEST;
-        pkt.id       = htons(PING_ID);
-        pkt.seq      = htons((uint16_t)seq);
-        memset(pkt.data, 0x42, PING_DATA_LEN);
-        pkt.checksum = icmp_cksum(&pkt, sizeof(pkt));
-
-        const int64_t t0 = now_us();
-        if (sendto(fd, &pkt, sizeof(pkt), 0, res->ai_addr, res->ai_addrlen) < 0) {
-            err("ping: sendto failed (errno=%d)", errno);
-            break;
-        }
-        stats.sent++;
-
-        /* Read until our reply or the deadline: any other ICMP datagram the
-         * host got in the meantime is not an answer, and not a timeout either. */
-        const int64_t deadline = t0 + (int64_t)a.wait_s * 1000000LL;
-        bool got = false, failed = false;
-        while (!got) {
-            if (ctrl_c()) { stopped = 1; break; }
-            const int64_t left = deadline - now_us();
-            if (left <= 0) break;
-
-            fd_set rfds;
-            FD_ZERO(&rfds);
-            FD_SET(fd, &rfds);
-            int64_t slice = left < 200000 ? left : 200000;
-            struct timeval tv = { .tv_sec  = (time_t)(slice / 1000000LL),
-                                  .tv_usec = (suseconds_t)(slice % 1000000LL) };
-            int sel = select(fd + 1, &rfds, NULL, NULL, &tv);
-            if (sel < 0) {
-                if (errno == EINTR) continue;
-                err("ping: select failed (errno=%d)", errno);
-                failed = true;
-                break;
-            }
-            if (sel == 0) continue;
-
-            struct sockaddr_in from;
-            socklen_t fromlen = sizeof(from);
-            ssize_t n = recvfrom(fd, rxbuf, sizeof(rxbuf), 0,
-                                 (struct sockaddr *)&from, &fromlen);
-            const int64_t t1 = now_us();
-            if (n < 0) {
-                if (errno == EAGAIN || errno == EINTR) continue;
-                err("ping: recvfrom failed (errno=%d)", errno);
-                failed = true;
-                break;
-            }
-
-            ping_info_t info;
-            ping_kind_t kind = ping_classify(rxbuf, (size_t)n, PING_ID, (uint16_t)seq, &info);
-            if (kind != PING_REPLY) {
-                if (a.verbose) {
-                    if (kind == PING_MALFORMED)
-                        err("ping: ignored %d bytes, not an ICMP datagram", (int)n);
-                    else
-                        err("ping: ignored icmp type=%d code=%d id=%d seq=%d",
-                            info.type, info.code, info.id, info.seq);
-                }
-                continue;
-            }
-
-            got = true;
-            ping_stats_add(&stats, t1 - t0);
-            if (!a.quiet) {
-                char from_ip[INET_ADDRSTRLEN];
-                inet_ntop(AF_INET, &from.sin_addr, from_ip, sizeof(from_ip));
-                ping_fmt_reply((int)(n - info.iphlen), from_ip, seq, info.ttl, t1 - t0,
-                               line, sizeof line);
-                say(STDOUT_FILENO, line);
-            }
-        }
-        if (failed || stopped) break;
-
-        if (a.count == 0 || seq < a.count - 1) {
-            while (!stopped) {
-                const int64_t rest = deadline - now_us();
-                if (rest <= 0) break;
-                if (ctrl_c()) { stopped = 1; break; }
-                usleep((unsigned)(rest < 100000 ? rest : 100000));
-            }
-        }
-    }
+    ping_run(&a, &env, &stats);
     fcntl(STDIN_FILENO, F_SETFL, stdin_flags);
 
     char head[96];

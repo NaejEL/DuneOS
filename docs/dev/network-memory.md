@@ -23,7 +23,11 @@ since boot.
 The ledger is the binary record `/tmp/state/netmem` (`netmem_record_t` in `<duneos/netmem.h>`), and the
 kernel also writes each step to the log at debug level, but the table does not depend on it: a build that
 silences the log still fills it. `free` prints the memory the kernel reports and nothing more: it reads
-`/proc/meminfo` like the procps tool, and the ledger's text is no longer one of its sections.
+`/proc/meminfo` like the procps tool. The ledger is read as text from the same file, `cat /proc/meminfo`,
+after the memory keys: one `NetStep:` line per recorded step, oldest first
+(`NetStep:   wlan0  associated    free 100000 ->  90000 (-10000) largest  40000`, all in bytes, `-` when the
+step has no interface), then `NetSockets: open <n> peak <n>`. A board with no network driver prints neither.
+The boot stack of the main task is `BootStackTotal:` and `BootStackPeak:`, in bytes, after the same keys.
 
 ## What the M5Stack Core holds at idle
 

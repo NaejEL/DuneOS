@@ -29,6 +29,8 @@ steps:
       - '^MemTotal:\s+\d+ kB$'
       - '^MemFree:\s+\d+ kB$'
       - '^ExecPoolSize:\s+\d+ kB$'
+      - '^BootStackTotal:\s+\d+ B$'
+      - '^BootStackPeak:\s+\d+ B$'
   - kind: run
     command: df
     status: 0

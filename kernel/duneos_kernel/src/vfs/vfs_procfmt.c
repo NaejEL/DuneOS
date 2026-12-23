@@ -15,13 +15,19 @@ static unsigned long kb(uint32_t bytes)
     return ((unsigned long)bytes + 1023ul) / 1024ul;
 }
 
-int procfmt_meminfo(unsigned idx, const procfmt_mem_t *m, char *buf, size_t n)
+typedef struct { const char *key; uint32_t bytes; bool shown; } mem_row_t;
+
+
+#define MEM_ROWS_MAX 32u
+
+static unsigned mem_rows(const procfmt_mem_t *m, mem_row_t *out)
 {
     const bool has_iram  = m->pool_iram_size != 0;
     const bool has_arena = m->arena_size != 0;
     const bool has_boot  = m->entry_free != 0 && m->kernel_free != 0;
     const bool has_ext   = m->ext_total != 0;
-    const struct { const char *key; uint32_t bytes; bool shown; } rows[] = {
+    const bool has_stack = m->stack_total != 0;
+    const mem_row_t rows[] = {
         { "MemTotal:",        m->total,          true },
         { "MemFree:",         m->free,           true },
         { "MemAvailable:",    m->free,           true },
@@ -43,13 +49,49 @@ int procfmt_meminfo(unsigned idx, const procfmt_mem_t *m, char *buf, size_t n)
         { "ExtTotal:",        m->ext_total,      has_ext },
         { "ExtFree:",         m->ext_free,       has_ext },
         { "ExtLargest:",      m->ext_largest,    has_ext },
+        { "BootStackTotal:",  m->stack_total,    has_stack },
+        { "BootStackPeak:",   m->stack_peak,     has_stack },
     };
     unsigned seen = 0;
-    for (size_t i = 0; i < sizeof(rows) / sizeof(rows[0]); i++) {
-        if (!rows[i].shown || seen++ != idx) continue;
-        return done(snprintf(buf, n, "%-14s%8lu kB\n", rows[i].key, kb(rows[i].bytes)), n);
-    }
-    return 0;
+    for (size_t i = 0; i < sizeof(rows) / sizeof(rows[0]); i++)
+        if (rows[i].shown) out[seen++] = rows[i];
+    return seen;
+}
+
+unsigned procfmt_meminfo_rows(const procfmt_mem_t *m)
+{
+    mem_row_t rows[MEM_ROWS_MAX];
+    return mem_rows(m, rows);
+}
+
+int procfmt_meminfo(unsigned idx, const procfmt_mem_t *m, char *buf, size_t n)
+{
+    mem_row_t rows[MEM_ROWS_MAX];
+    if (idx >= mem_rows(m, rows)) return 0;
+    const mem_row_t *r = &rows[idx];
+    if (strncmp(r->key, "BootStack", 9) == 0)
+        return done(snprintf(buf, n, "%-16s%6lu B\n", r->key, (unsigned long)r->bytes), n);
+    return done(snprintf(buf, n, "%-14s%8lu kB\n", r->key, kb(r->bytes)), n);
+}
+
+static const char *const k_net_steps[PROCFMT_NET_STEPS] = {
+    "driver init", "lwip start", "attach", "associated", "link up", "addressed", "down",
+    "disconnected", "driver deinit", "detach",
+};
+
+int procfmt_netstep(const char *ifname, unsigned step, uint32_t before, uint32_t after,
+                    uint32_t largest, char *buf, size_t n)
+{
+    long delta = (long)((int64_t)after - (int64_t)before);
+    return done(snprintf(buf, n, "NetStep:   %-6s %-13s free %6u -> %6u (%+ld) largest %6u\n",
+                         ifname && ifname[0] ? ifname : "-",
+                         step < PROCFMT_NET_STEPS ? k_net_steps[step] : "?",
+                         (unsigned)before, (unsigned)after, delta, (unsigned)largest), n);
+}
+
+int procfmt_netsockets(unsigned open, unsigned peak, char *buf, size_t n)
+{
+    return done(snprintf(buf, n, "NetSockets: open %u peak %u\n", open, peak), n);
 }
 
 int procfmt_mounts(const char *dir, const char *backend, char *buf, size_t n)

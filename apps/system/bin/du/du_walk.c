@@ -8,6 +8,7 @@ typedef struct {
     const du_env_t *env;
     char            real[DU_PATH_MAX];
     char            disp[DU_PATH_MAX];
+    char            scratch[DU_PATH_MAX];
     int             depth;
     int             summary, human;
     uint64_t        total_kib;
@@ -66,7 +67,7 @@ static void dir_total(walk_t *w, uint64_t *kib, int top)
 {
     uint64_t saved = w->total_kib;
     w->total_kib = 0;
-    w->env->scan(w->env->ctx, w->real, visit, w);
+    w->env->scan(w->env->ctx, w->real, w->scratch, visit, w);
     *kib = w->total_kib;
     w->total_kib = saved;
     if (!w->summary || top) line(w, *kib);

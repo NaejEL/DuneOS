@@ -3,7 +3,7 @@
 #   python3 tools/dbt.py shell script tests/board/net_ram_down.yaml --usb /dev/ttyUSB0   # M5Stack Core, m5stack-core-netram
 # The peer board runs tests/board/net_ram_peer.yaml first and offers the open network `net-ram-peer`;
 # this board joins it with `iw dev wlan0 connect`, which saves nothing and sends no secret.
-# `free` points, in order: 1 idle, 2 daemon resident with the driver never started, 3 associated,
+# `cat /proc/meminfo` points, in order: 1 idle, 2 daemon resident with the driver never started, 3 associated,
 # 4 after `ifconfig wlan0 down`, 5 after 60 s down, 6 associated again, 7 everything stopped.
 # `wpa_cli status` right after `ifconfig wlan0 down` reads down at once, and the daemon makes no scan nor connect
 # attempt while down (the second klog step finds none of the daemon's scan-failure, nothing-in-range or interface-down lines).
@@ -16,7 +16,7 @@ steps:
   - kind: sleep
     seconds: 10
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: run
     command: run -b wifi_daemon
@@ -24,7 +24,7 @@ steps:
   - kind: sleep
     seconds: 5
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: run
     command: iw dev wlan0 connect net-ram-peer
@@ -38,7 +38,7 @@ steps:
     expect:
       - 'wpa_state=COMPLETED'
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: run
     command: ifconfig wlan0 down
@@ -51,7 +51,7 @@ steps:
     expect_not:
       - 'wpa_state=COMPLETED'
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: sleep
     seconds: 60
@@ -63,7 +63,7 @@ steps:
     expect_not:
       - 'wpa_state=(COMPLETED|ASSOCIATING)'
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: run
     command: ifconfig wlan0 up
@@ -82,7 +82,7 @@ steps:
     expect:
       - 'wpa_state=COMPLETED'
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: run
     command: iw dev wlan0 disconnect
@@ -93,7 +93,7 @@ steps:
   - kind: sleep
     seconds: 10
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: klog
     this_boot: true

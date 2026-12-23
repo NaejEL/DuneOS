@@ -53,8 +53,9 @@ int iw_fmt_dev(char lines[3][64]);
 /* One BSS block of `iw dev wlan0 scan`; returns how many lines were written to `lines`. */
 int iw_fmt_bss(const char *ssid, int rssi_dbm, int channel, int secured, char lines[5][96]);
 
-/* `iw dev wlan0 link`. `ssid` is NULL when not connected. */
-int iw_fmt_link(const char *ssid, int rssi_dbm, char lines[3][96]);
+/* `iw dev wlan0 link`. `ssid` is NULL when not connected; `channel` is 0 when the radio did
+ * not report it, and the freq line is then left out. Returns how many lines were written. */
+int iw_fmt_link(const char *ssid, int rssi_dbm, int channel, char lines[4][96]);
 
 /* The frequency in MHz of a 2.4 GHz channel, 0 for an unknown one. */
 int iw_channel_mhz(int channel);

@@ -36,9 +36,10 @@ is in. It does not show up in the launcher, because it always needs a file.
 | Esc | Quit. If there are unsaved changes a menu asks what to do |
 
 When you quit with unsaved changes, `nano`'s own question appears: **Save modified buffer?** with
-**Yes**, **No** and **Cancel**. Esc is the only command key, where `nano` on a PC uses Ctrl
-chords (Ctrl-X to exit, Ctrl-O to write out): the keyboard layer of these boards does not deliver
-Ctrl combinations to an app.
+**Yes**, **No** and **Cancel**, and a fourth entry, **Write Out**, that saves and keeps editing. Esc
+is the only command key, where `nano` on a PC uses Ctrl chords (Ctrl-X to exit, Ctrl-O to write out):
+the keyboard layer of these boards does not deliver Ctrl combinations to an app, so Write Out is
+reached through this menu.
 
 ## On a board with a knob (T-Embed)
 

@@ -10,6 +10,7 @@
 #include <string.h>
 #include <sys/stat.h>
 
+#include "duneos/netmem.h"
 #include "tassert.h"
 #include "vfs_attrfs.h"
 #include "vfs_procfmt.h"
@@ -67,6 +68,33 @@ static void test_meminfo(void)
     CHECK_STR(buf, "ExtLargest:       4000 kB\n");
     CHECK_INT(procfmt_meminfo(21, &m, buf, sizeof(buf)), 0);
     CHECK(procfmt_meminfo(0, &m, buf, 8) < 0);
+
+    /* The boot stack mark is in bytes, after the last memory key. */
+    m.stack_total = 5632;
+    m.stack_peak  = 4532;
+    CHECK_INT(procfmt_meminfo_rows(&m), 23);
+    CHECK(procfmt_meminfo(21, &m, buf, sizeof(buf)) > 0);
+    CHECK_STR(buf, "BootStackTotal:   5632 B\n");
+    CHECK(procfmt_meminfo(22, &m, buf, sizeof(buf)) > 0);
+    CHECK_STR(buf, "BootStackPeak:    4532 B\n");
+    CHECK_INT(procfmt_meminfo(23, &m, buf, sizeof(buf)), 0);
+    m.stack_total = 0;
+    CHECK_INT(procfmt_meminfo_rows(&m), 21);
+}
+
+static void test_netmem_keys(void)
+{
+    char buf[128];
+    CHECK_INT(PROCFMT_NET_STEPS, NETMEM_STEP_COUNT);
+    CHECK(procfmt_netstep("wlan0", 3, 100000, 90000, 40000, buf, sizeof(buf)) > 0);
+    CHECK_STR(buf, "NetStep:   wlan0  associated    free 100000 ->  90000 (-10000) largest  40000\n");
+    CHECK(procfmt_netstep("", 0, 5, 9, 4, buf, sizeof(buf)) > 0);
+    CHECK(strstr(buf, "NetStep:   -      driver init") != NULL);
+    CHECK(procfmt_netstep("x", 99, 1, 1, 1, buf, sizeof(buf)) > 0);
+    CHECK(strstr(buf, " ? ") != NULL);
+    CHECK(procfmt_netsockets(1, 3, buf, sizeof(buf)) > 0);
+    CHECK_STR(buf, "NetSockets: open 1 peak 3\n");
+    CHECK(procfmt_netstep("wlan0", 3, 1, 1, 1, buf, 8) < 0);
 }
 
 static void test_mounts(void)
@@ -197,6 +225,7 @@ static void test_pid_directories(void)
 int main(void)
 {
     test_meminfo();
+    test_netmem_keys();
     test_mounts();
     test_status();
     test_pid_directories();

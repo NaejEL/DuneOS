@@ -34,17 +34,16 @@ static int do_stat(void *ctx, const char *path, int *is_dir, uint64_t *size)
     return 0;
 }
 
-static int do_scan(void *ctx, const char *path, du_visit_fn visit, void *vctx)
+static int do_scan(void *ctx, const char *path, char *child, du_visit_fn visit, void *vctx)
 {
     (void)ctx;
     DIR *d = opendir(path);
     if (!d) return -errno;
-    char child[DU_PATH_MAX];
     struct dirent *e;
     while ((e = readdir(d)) != NULL) {
         if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
-        int n = snprintf(child, sizeof child, "%s%s%s", path, strcmp(path, "/") ? "/" : "", e->d_name);
-        if (n < 0 || n >= (int)sizeof child) continue;
+        int n = snprintf(child, DU_PATH_MAX, "%s%s%s", path, strcmp(path, "/") ? "/" : "", e->d_name);
+        if (n < 0 || n >= DU_PATH_MAX) continue;
         struct stat st;
         if (stat(child, &st) != 0) continue;
         visit(vctx, e->d_name, S_ISDIR(st.st_mode), (uint64_t)st.st_size);

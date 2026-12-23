@@ -76,14 +76,16 @@ int iw_fmt_bss(const char *ssid, int rssi_dbm, int channel, int secured, char li
     return 5;
 }
 
-int iw_fmt_link(const char *ssid, int rssi_dbm, char lines[3][96])
+int iw_fmt_link(const char *ssid, int rssi_dbm, int channel, char lines[4][96])
 {
     if (!ssid) {
         snprintf(lines[0], 96, "Not connected.");
         return 1;
     }
     snprintf(lines[0], 96, "Connected to 00:00:00:00:00:00 (on %s)", IW_IFNAME);
-    snprintf(lines[1], 96, "\tSSID: %s", ssid);
-    snprintf(lines[2], 96, "\tsignal: %d dBm", rssi_dbm);
-    return 3;
+    int n = 1;
+    snprintf(lines[n++], 96, "\tSSID: %s", ssid);
+    if (iw_channel_mhz(channel) != 0) snprintf(lines[n++], 96, "\tfreq: %d", iw_channel_mhz(channel));
+    snprintf(lines[n++], 96, "\tsignal: %d dBm", rssi_dbm);
+    return n;
 }

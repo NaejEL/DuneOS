@@ -25,11 +25,16 @@ static void base_dir(char *o, size_t osz)
     else                                              snprintf(o, osz, "/log");
 }
 
-static void copy_out(int fd)
+static long copy_out(int fd)
 {
     char buf[256];
     ssize_t n;
-    while ((n = read(fd, buf, sizeof buf)) > 0) write(STDOUT_FILENO, buf, (size_t)n);
+    long total = 0;
+    while ((n = read(fd, buf, sizeof buf)) > 0) {
+        write(STDOUT_FILENO, buf, (size_t)n);
+        total += n;
+    }
+    return total;
 }
 
 void app_main(void)
@@ -64,31 +69,36 @@ void app_main(void)
     while ((e = readdir(d)) != NULL) logread_add(&files, e->d_name);
     closedir(d);
 
-    int last = -1;
+    long off[LOGREAD_MAX_FILES] = { 0 };
     for (size_t i = 0; i < files.count; i++) {
         char path[96];
         snprintf(path, sizeof path, "%s/%s", base, files.name[i]);
         int fd = open(path, O_RDONLY);
         if (fd < 0) continue;
-        copy_out(fd);
-        if (i + 1 == files.count) last = fd;
-        else close(fd);
+        off[i] = copy_out(fd);
+        close(fd);
     }
-    if (!follow || last < 0) {
-        if (last >= 0) close(last);
-        return;
-    }
+    if (!follow) return;
 
     int flags = fcntl(STDIN_FILENO, F_GETFL, 0);
     fcntl(STDIN_FILENO, F_SETFL, flags | O_NONBLOCK);
     for (;;) {
-        char buf[128];
-        ssize_t n = read(last, buf, sizeof buf);
-        if (n > 0) write(STDOUT_FILENO, buf, (size_t)n);
+        long grew = 0;
+        for (size_t i = 0; i < files.count; i++) {
+            char path[96];
+            snprintf(path, sizeof path, "%s/%s", base, files.name[i]);
+            int fd = open(path, O_RDONLY);
+            if (fd < 0) continue;
+            if (lseek(fd, off[i], SEEK_SET) >= 0) {
+                long n = copy_out(fd);
+                off[i] += n;
+                grew += n;
+            }
+            close(fd);
+        }
         char c;
         if (read(STDIN_FILENO, &c, 1) > 0 && c == '\x03') break;
-        if (n <= 0) usleep(100000);
+        if (grew == 0) usleep(100000);
     }
     fcntl(STDIN_FILENO, F_SETFL, flags);
-    close(last);
 }

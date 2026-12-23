@@ -195,3 +195,111 @@ void wpa_fmt_status(int state, const char *ssid, const char *ip,
         say(line, ctx);
     }
 }
+
+static int ok(const wpa_env_t *e)
+{
+    e->say("OK", e->ctx);
+    return WPA_EXIT_OK;
+}
+
+static int fail(const wpa_env_t *e)
+{
+    e->say("FAIL", e->ctx);
+    return WPA_EXIT_FAIL;
+}
+
+static int send_ok(const wpa_env_t *e, const char *cmd)
+{
+    return e->send(cmd, e->ctx) == 0 ? ok(e) : WPA_EXIT_FAIL;
+}
+
+static int do_net(const wpa_cmd_t *c, const wpa_env_t *e)
+{
+    known_net_t nets[KNOWN_YAML_MAX_NETS];
+    int n = 0;
+    e->load(nets, &n, e->ctx);
+
+    switch (c->kind) {
+    case WPA_LIST_NETWORKS:
+        wpa_fmt_list(nets, n, e->say, e->ctx);
+        return WPA_EXIT_OK;
+    case WPA_ADD_NETWORK: {
+        if (wpa_net_add(nets, &n, KNOWN_YAML_MAX_NETS) != 0) return fail(e);
+        char id[12];
+        snprintf(id, sizeof id, "%d", n);
+        e->say(id, e->ctx);
+        return WPA_EXIT_OK;
+    }
+    case WPA_SET_NETWORK: {
+        if (wpa_net_set(nets, &n, c->id, c->var, c->value) != 0) return fail(e);
+        int rc = e->save(nets, n, e->ctx);
+        if (rc < 0) {
+            char m[80];
+            snprintf(m, sizeof m, "cannot update known.yaml: %s", strerror(-rc));
+            e->err(m, e->ctx);
+            return fail(e);
+        }
+        return ok(e);
+    }
+    case WPA_GET_NETWORK: {
+        char v[KNOWN_YAML_PSK_CAP];
+        if (wpa_net_get(nets, n, c->id, c->var, v, sizeof v) != 0) return fail(e);
+        e->say(v, e->ctx);
+        return WPA_EXIT_OK;
+    }
+    case WPA_SELECT_NETWORK: {
+        if (c->id >= n) return fail(e);
+        char line[48];
+        snprintf(line, sizeof line, "JOIN %s", nets[c->id].ssid);
+        return send_ok(e, line);
+    }
+    case WPA_ENABLE_NETWORK:
+        return c->id < n ? ok(e) : fail(e);
+    case WPA_REMOVE_NETWORK:
+        if (wpa_net_remove(nets, &n, c->id) != 0) return fail(e);
+        return e->save(nets, n, e->ctx) < 0 ? fail(e) : ok(e);
+    case WPA_SAVE_CONFIG:
+        return ok(e);
+    default:
+        return WPA_EXIT_USAGE;
+    }
+}
+
+int wpa_exec(const wpa_cmd_t *c, const wpa_env_t *e)
+{
+    char m[64];
+    switch (c->kind) {
+    case WPA_BAD_IFACE:
+        snprintf(m, sizeof m, "%s: No such device", c->word);
+        e->err(m, e->ctx);
+        return WPA_EXIT_FAIL;
+    case WPA_BAD_COMMAND:
+        snprintf(m, sizeof m, "unknown command '%s'", c->word);
+        e->err(m, e->ctx);
+        return WPA_EXIT_USAGE;
+    case WPA_BAD_USAGE:
+        e->err(WPA_USAGE, e->ctx);
+        return WPA_EXIT_USAGE;
+    case WPA_SCAN:
+        if (e->send("SCAN", e->ctx) != 0) return WPA_EXIT_FAIL;
+        if (e->scan_wait(e->ctx) != 0) {
+            e->err("scan timed out", e->ctx);
+            return fail(e);
+        }
+        return ok(e);
+    case WPA_SCAN_RESULTS:
+        wpa_fmt_scan_header(e->say, e->ctx);
+        e->scan_results(e->ctx);
+        return WPA_EXIT_OK;
+    case WPA_STATUS:
+        if (e->send("STATUS", e->ctx) != 0) return WPA_EXIT_FAIL;
+        e->status(e->ctx);
+        return WPA_EXIT_OK;
+    case WPA_DISCONNECT:
+        return send_ok(e, "DISCONNECT");
+    case WPA_RECONNECT:
+        return send_ok(e, "RECONNECT");
+    default:
+        return do_net(c, e);
+    }
+}

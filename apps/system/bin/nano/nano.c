@@ -221,10 +221,13 @@ static void open_menu(const char *title, const ui_action_t *items, int n)
 
 static void open_quit_menu(void)
 {
+    /* Esc is the only command key of a keyboard board, so ^O (Write Out) has no key of
+     * its own there: it is this menu's fourth entry, which saves and stays. */
     const ui_action_t it[] = {
         { ACT_SAVE_QUIT, "Yes" }, { ACT_QUIT, "No" }, { ACT_CANCEL, "Cancel" },
+        { ACT_SAVE, "Write Out" },
     };
-    open_menu("Save modified buffer?", it, 3);
+    open_menu("Save modified buffer?", it, s_kb ? 4 : 3);
 }
 
 static void open_full_menu(void)

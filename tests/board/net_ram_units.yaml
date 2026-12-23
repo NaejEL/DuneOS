@@ -24,7 +24,7 @@ steps:
   - kind: sleep
     seconds: 15
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: run
     command: run test_netmem --peer PEER_IP sockets udp 1
@@ -57,7 +57,7 @@ steps:
     command: run test_netmem --peer PEER_IP sink 5601 60
     timeout: 120
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: klog
     this_boot: true

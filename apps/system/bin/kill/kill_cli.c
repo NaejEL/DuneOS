@@ -78,14 +78,14 @@ static int list_signals(int argc, char **argv, kill_say_fn say, void *ctx)
     return KILL_EXIT_OK;
 }
 
-static void report(int pid, int rc, kill_say_fn say, void *ctx)
+static void report(const char *who, int pid, int rc, kill_say_fn say, void *ctx)
 {
     char line[96];
     switch (rc) {
-    case -ESRCH:  snprintf(line, sizeof line, "kill: (%d) - No such process", pid); break;
-    case -EBUSY:  snprintf(line, sizeof line, "kill: (%d) - Operation not permitted", pid); break;
-    case -EAGAIN: snprintf(line, sizeof line, "kill: (%d) - still starting, try again", pid); break;
-    default:      snprintf(line, sizeof line, "kill: (%d) - failed (%d)", pid, rc); break;
+    case -ESRCH:  snprintf(line, sizeof line, "%s: (%d) - No such process", who, pid); break;
+    case -EBUSY:  snprintf(line, sizeof line, "%s: (%d) - Operation not permitted", who, pid); break;
+    case -EAGAIN: snprintf(line, sizeof line, "%s: (%d) - still starting, try again", who, pid); break;
+    default:      snprintf(line, sizeof line, "%s: (%d) - failed (%d)", who, pid, rc); break;
     }
     say(line, 1, ctx);
 }
@@ -141,7 +141,7 @@ int kill_cli_run(int argc, char **argv, kill_signal_fn sig, kill_say_fn say, voi
         int rc = sig(pid, signo);
         if (rc != 0) {
             status = KILL_EXIT_FAIL;
-            report(pid, rc, say, ctx);
+            report("kill", pid, rc, say, ctx);
         }
     }
     return status;
@@ -187,7 +187,7 @@ int killall_cli_run(int argc, char **argv, kill_list_fn list, kill_signal_fn sig
             int rc = sig(procs[k].pid, signo);
             if (rc != 0) {
                 status = KILL_EXIT_FAIL;
-                report(procs[k].pid, rc, say, ctx);
+                report("killall", procs[k].pid, rc, say, ctx);
             }
         }
         if (!matched) {

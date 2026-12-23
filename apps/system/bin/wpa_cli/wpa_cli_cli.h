@@ -72,3 +72,22 @@ void wpa_fmt_scan_row(const char *ssid, int rssi_dbm, int channel, int secured,
 /* state: 0 down, 1 connecting, 2 up. `ip` may be NULL. */
 void wpa_fmt_status(int state, const char *ssid, const char *ip,
                     void (*say)(const char *line, void *ctx), void *ctx);
+
+/* Everything wpa_exec needs from the device: the answers go out through `say`, and each verb
+ * that reaches the daemon goes through `send` ("SCAN", "STATUS", "JOIN <ssid>", "DISCONNECT",
+ * "RECONNECT"; 0, or -1 after the callback has said why). */
+typedef struct {
+    void *ctx;
+    void (*say)(const char *line, void *ctx);
+    void (*err)(const char *text, void *ctx);
+    int  (*send)(const char *cmd, void *ctx);
+    int  (*scan_wait)(void *ctx);      /* waits for the scan to publish: 0, or -1 on a timeout */
+    void (*scan_results)(void *ctx);
+    void (*status)(void *ctx);         /* prints the status block once STATUS was sent */
+    int  (*load)(known_net_t *nets, int *n, void *ctx);
+    int  (*save)(const known_net_t *nets, int n, void *ctx);   /* 0 or -errno */
+} wpa_env_t;
+
+/* Runs a parsed command; returns the exit status (0, or WPA_EXIT_*). Prints FAIL when the
+ * request is refused, and OK when it is done. */
+int wpa_exec(const wpa_cmd_t *c, const wpa_env_t *e);

@@ -100,7 +100,7 @@ static void test_a_refused_signal_and_usage(void)
     g_rc = -EBUSY;
     CHECK_INT(killall_cli_run(2, argv, list, signal_fn, say, NULL), KILL_EXIT_FAIL);
     CHECK_INT(g_ncalls, 2);
-    CHECK_STR(g_lines[0], "kill: (5) - Operation not permitted");
+    CHECK_STR(g_lines[0], "killall: (5) - Operation not permitted");
 
     CHECK_INT(run(1), KILL_EXIT_FAIL);
     CHECK_STR(g_lines[0], KILLALL_CLI_USAGE);

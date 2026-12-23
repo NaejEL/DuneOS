@@ -1,8 +1,66 @@
 #include "tassert.h"
 #include "ping_fmt.h"
 
+#include <stdio.h>
+#include <string.h>
+
+static char g_lines[16][160];
+static int  g_nl, g_sends, g_rests;
+static int  g_lose_seq = -1;
+
+static int f_send(void *ctx, int seq) { (void)ctx; (void)seq; g_sends++; return 0; }
+static int f_wait(void *ctx, int seq, int wait_s, ping_reply_t *r)
+{
+    (void)ctx;
+    CHECK_INT(wait_s, 1);
+    if (seq == g_lose_seq) return 0;
+    r->bytes = 64;
+    snprintf(r->ip, sizeof r->ip, "10.0.0.1");
+    r->ttl = 64;
+    r->rtt_us = 1500 + seq;
+    return 1;
+}
+static int f_rest(void *ctx) { (void)ctx; g_rests++; return 0; }
+static void f_line(void *ctx, const char *t) { (void)ctx; snprintf(g_lines[g_nl++], 160, "%s", t); }
+
+static void test_run(void)
+{
+    const ping_env_t env = { NULL, f_send, f_wait, f_rest, f_line };
+    ping_args_t a = { .count = 2, .wait_s = 1 };
+    ping_stats_t st = { 0 };
+    CHECK_INT(ping_run(&a, &env, &st), 0);
+    CHECK_INT(g_sends, 2);
+    CHECK_INT(st.sent, 2);
+    CHECK_INT(st.received, 2);
+    CHECK_INT(g_nl, 2);
+    CHECK_INT(g_rests, 1);
+    CHECK_STR(g_lines[0], "64 bytes from 10.0.0.1: seq=0 ttl=64 time=1.500 ms");
+    CHECK_STR(g_lines[1], "64 bytes from 10.0.0.1: seq=1 ttl=64 time=1.501 ms");
+
+    g_nl = g_sends = g_rests = 0;
+    g_lose_seq = 1;
+    memset(&st, 0, sizeof st);
+    CHECK_INT(ping_run(&a, &env, &st), 0);
+    CHECK_INT(st.sent, 2);
+    CHECK_INT(st.received, 1);
+    CHECK_INT(g_nl, 1);
+
+    g_nl = g_sends = 0;
+    g_lose_seq = -1;
+    a.quiet = 1;
+    memset(&st, 0, sizeof st);
+    ping_run(&a, &env, &st);
+    CHECK_INT(g_nl, 0);
+    CHECK_INT(st.received, 2);
+}
+
 int main(void)
 {
+    test_run();
+    char bl[64];
+    ping_fmt_bad_address("x", bl, sizeof bl);
+    CHECK_STR(bl, "ping: bad address 'x'");
+
     ping_args_t a;
     const char *bad;
 

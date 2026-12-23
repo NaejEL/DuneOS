@@ -33,26 +33,13 @@ static void say(const char *line, void *ctx)
     write(STDOUT_FILENO, "\n", 1);
 }
 
-static int ok(void)
+static void err(const char *text, void *ctx)
 {
-    say("OK", NULL);
-    return WPA_EXIT_OK;
+    (void)ctx;
+    duneos_bin_err("wpa_cli", text);
 }
 
-static int fail(void)
-{
-    say("FAIL", NULL);
-    return WPA_EXIT_FAIL;
-}
-
-static int send_cmd(const char *cmd)
-{
-    if (duneos_send("wifi_daemon", cmd, strlen(cmd) + 1) < 0) {
-        duneos_bin_err("wpa_cli", "wifi_daemon not running (try: run -b wifi_daemon)");
-        return -1;
-    }
-    return 0;
-}
+static int g_scan_seq = -1;
 
 typedef struct {
     uint8_t          seq;
@@ -73,36 +60,47 @@ static int read_scan(scan_blob_t *b)
     return 0;
 }
 
-static int cmd_scan(void)
+static int env_send(const char *cmd, void *ctx)
 {
-    scan_blob_t b;
-    int old_seq = (read_scan(&b) == 0) ? (int)b.seq : -1;
-    if (send_cmd("SCAN") != 0) return WPA_EXIT_FAIL;
-    for (int i = 0; i < 40; i++) {
-        usleep(200 * 1000);
-        if (read_scan(&b) == 0 && (int)b.seq != old_seq) return ok();
+    (void)ctx;
+    if (strcmp(cmd, "SCAN") == 0) {
+        scan_blob_t b;
+        g_scan_seq = (read_scan(&b) == 0) ? (int)b.seq : -1;
     }
-    duneos_bin_err("wpa_cli", "scan timed out");
-    return fail();
+    if (duneos_send("wifi_daemon", cmd, strlen(cmd) + 1) < 0) {
+        duneos_bin_err("wpa_cli", "wifi_daemon not running (try: run -b wifi_daemon)");
+        return -1;
+    }
+    return 0;
 }
 
-static int cmd_scan_results(void)
+static int env_scan_wait(void *ctx)
 {
+    (void)ctx;
     scan_blob_t b;
-    wpa_fmt_scan_header(say, NULL);
-    if (read_scan(&b) != 0) return WPA_EXIT_OK;
+    for (int i = 0; i < 40; i++) {
+        usleep(200 * 1000);
+        if (read_scan(&b) == 0 && (int)b.seq != g_scan_seq) return 0;
+    }
+    return -1;
+}
+
+static void env_scan_results(void *ctx)
+{
+    (void)ctx;
+    scan_blob_t b;
+    if (read_scan(&b) != 0) return;
     for (int j = 0; j < b.count; j++) {
         char row[128];
         wpa_fmt_scan_row(b.ap[j].ssid, (int)b.ap[j].rssi, (int)b.ap[j].channel,
                          b.ap[j].authmode != 0, row, sizeof row);
         say(row, NULL);
     }
-    return WPA_EXIT_OK;
 }
 
-static int cmd_status(void)
+static void env_status(void *ctx)
 {
-    if (send_cmd("STATUS") != 0) return WPA_EXIT_FAIL;
+    (void)ctx;
     usleep(300 * 1000);
 
     ambient_wifi_t w;
@@ -133,25 +131,32 @@ static int cmd_status(void)
         }
     }
     wpa_fmt_status(w.state, w.ssid, ip, say, NULL);
-    return WPA_EXIT_OK;
 }
 
-static int load_nets(known_net_t *nets, int *n, char *fbuf, size_t fcap, int *lrc, char *path)
+typedef struct {
+    char fbuf[KNOWN_YAML_BUF_SIZE];
+    char path[KNOWN_YAML_PATH_CAP];
+    int  lrc;
+} store_t;
+
+static int env_load(known_net_t *nets, int *n, void *ctx)
 {
-    *lrc = known_yaml_store_locate(path, KNOWN_YAML_PATH_CAP);
+    store_t *st = ctx;
+    st->lrc = known_yaml_store_locate(st->path, KNOWN_YAML_PATH_CAP);
     int r = -1;
     const char *src;
-    for (int i = 0; r < 0 && (src = known_yaml_store_read(*lrc, path, i)); i++)
-        r = known_yaml_read(src, fbuf, fcap);
-    *n = (r > 0) ? known_yaml_parse(fbuf, nets, KNOWN_YAML_MAX_NETS) : 0;
+    for (int i = 0; r < 0 && (src = known_yaml_store_read(st->lrc, st->path, i)); i++)
+        r = known_yaml_read(src, st->fbuf, sizeof st->fbuf);
+    *n = (r > 0) ? known_yaml_parse(st->fbuf, nets, KNOWN_YAML_MAX_NETS) : 0;
     return 0;
 }
 
-static int save_nets(int lrc, const char *path, const known_net_t *nets, int n, char *fbuf, size_t fcap)
+static int env_save(const known_net_t *nets, int n, void *ctx)
 {
-    int wrc = known_yaml_store_write(lrc, path);
+    store_t *st = ctx;
+    int wrc = known_yaml_store_write(st->lrc, st->path);
     if (wrc < 0) return wrc;
-    return known_yaml_save(path, nets, n, fbuf, fcap);
+    return known_yaml_save(st->path, nets, n, st->fbuf, sizeof st->fbuf);
 }
 
 static int bin_main(void)
@@ -164,84 +169,13 @@ static int bin_main(void)
 
     wpa_cmd_t c;
     wpa_parse(argc, argv, &c);
-    switch (c.kind) {
-    case WPA_BAD_IFACE: {
-        char m[64];
-        snprintf(m, sizeof m, "%s: No such device", c.word);
-        duneos_bin_err("wpa_cli", m);
-        return WPA_EXIT_FAIL;
-    }
-    case WPA_BAD_COMMAND: {
-        char m[64];
-        snprintf(m, sizeof m, "unknown command '%s'", c.word);
-        duneos_bin_err("wpa_cli", m);
-        return WPA_EXIT_USAGE;
-    }
-    case WPA_BAD_USAGE:
-        duneos_bin_err("wpa_cli", WPA_USAGE);
-        return WPA_EXIT_USAGE;
-    case WPA_SCAN:         return cmd_scan();
-    case WPA_SCAN_RESULTS: return cmd_scan_results();
-    case WPA_STATUS:       return cmd_status();
-    case WPA_DISCONNECT:   return send_cmd("DISCONNECT") == 0 ? ok() : WPA_EXIT_FAIL;
-    case WPA_RECONNECT:    return send_cmd("RECONNECT") == 0 ? ok() : WPA_EXIT_FAIL;
-    default:
-        break;
-    }
-
-    known_net_t nets[KNOWN_YAML_MAX_NETS];
-    char fbuf[KNOWN_YAML_BUF_SIZE];
-    char path[KNOWN_YAML_PATH_CAP];
-    int n, lrc;
-    load_nets(nets, &n, fbuf, sizeof fbuf, &lrc, path);
-
-    switch (c.kind) {
-    case WPA_LIST_NETWORKS:
-        wpa_fmt_list(nets, n, say, NULL);
-        return WPA_EXIT_OK;
-    case WPA_ADD_NETWORK: {
-        if (wpa_net_add(nets, &n, KNOWN_YAML_MAX_NETS) != 0) return fail();
-        char id[12];
-        snprintf(id, sizeof id, "%d", n);
-        say(id, NULL);
-        return WPA_EXIT_OK;
-    }
-    case WPA_SET_NETWORK: {
-        if (wpa_net_set(nets, &n, c.id, c.var, c.value) != 0) return fail();
-        int rc = save_nets(lrc, path, nets, n, fbuf, sizeof fbuf);
-        if (rc < 0) {
-            char m[80];
-            snprintf(m, sizeof m, "cannot update known.yaml: %s", strerror(-rc));
-            duneos_bin_err("wpa_cli", m);
-            return fail();
-        }
-        return ok();
-    }
-    case WPA_GET_NETWORK: {
-        char v[KNOWN_YAML_PSK_CAP];
-        if (wpa_net_get(nets, n, c.id, c.var, v, sizeof v) != 0) return fail();
-        say(v, NULL);
-        return WPA_EXIT_OK;
-    }
-    case WPA_SELECT_NETWORK: {
-        if (c.id >= n) return fail();
-        char line[48];
-        snprintf(line, sizeof line, "JOIN %s", nets[c.id].ssid);
-        return send_cmd(line) == 0 ? ok() : WPA_EXIT_FAIL;
-    }
-    case WPA_ENABLE_NETWORK:
-        return c.id < n ? ok() : fail();
-    case WPA_REMOVE_NETWORK: {
-        if (wpa_net_remove(nets, &n, c.id) != 0) return fail();
-        int rc = save_nets(lrc, path, nets, n, fbuf, sizeof fbuf);
-        if (rc < 0) return fail();
-        return ok();
-    }
-    case WPA_SAVE_CONFIG:
-        return ok();
-    default:
-        return WPA_EXIT_USAGE;
-    }
+    store_t st;
+    const wpa_env_t env = {
+        .ctx = &st, .say = say, .err = err, .send = env_send, .scan_wait = env_scan_wait,
+        .scan_results = env_scan_results, .status = env_status, .load = env_load,
+        .save = env_save,
+    };
+    return wpa_exec(&c, &env);
 }
 
 void app_main(void)

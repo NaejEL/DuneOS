@@ -26,9 +26,10 @@ static int fstat_(void *ctx, const char *path, int *is_dir, uint64_t *size)
     return -2;
 }
 
-static int scan(void *ctx, const char *path, du_visit_fn visit, void *vctx)
+static int scan(void *ctx, const char *path, char *scratch, du_visit_fn visit, void *vctx)
 {
     (void)ctx;
+    (void)scratch;
     if (!strcmp(path, "/a")) {
         visit(vctx, "b", 1, 0);
         visit(vctx, "c", 1, 0);

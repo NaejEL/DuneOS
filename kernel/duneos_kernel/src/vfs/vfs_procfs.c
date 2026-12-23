@@ -12,11 +12,16 @@
 #include "duneos/supervisor.h"
 #include "duneos/vfs_posix.h"
 
+#include "duneos/ambient.h"
+
 #ifdef CONFIG_DUNEOS_NET
 #include "duneos/netdev.h"
+#include "duneos/netmem.h"
 #endif
 
 #include <errno.h>
+#include <fcntl.h>
+#include <unistd.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -33,6 +38,44 @@ static const attrfs_node_t s_nodes[] = {
 static const attrfs_node_t s_pid_nodes[] = {
     { "status", ATTRFS_FILE, 0, F_STATUS, 0 },
 };
+
+/* The boot stack mark is published once, at the end of boot (ambient.h); once read it is
+ * kept, so the 25 lines of a `cat` do not open the file 25 times. */
+static void boot_stack_mark(procfmt_mem_t *f)
+{
+    static ambient_stack_t s_mark;
+    if (s_mark.total == 0) {
+        ambient_stack_t st;
+        int fd = open(AMBIENT_STACK_PATH, O_RDONLY);
+        if (fd < 0) return;
+        ssize_t got = read(fd, &st, sizeof(st));
+        close(fd);
+        if (got != (ssize_t)sizeof(st) || st.total == 0 || st.peak > st.total) return;
+        s_mark = st;
+    }
+    f->stack_total = s_mark.total;
+    f->stack_peak  = s_mark.peak;
+}
+
+#ifdef CONFIG_DUNEOS_NET
+/* The network ledger follows the memory keys: one NetStep per recorded step, oldest first,
+ * then the socket counts. */
+static int netmem_line(unsigned idx, char *buf, size_t n)
+{
+    const netmem_record_t *r = netmem_record();
+    if (r->count > NETMEM_ENTRIES) return 0;
+    if (idx < r->count) {
+        const netmem_entry_t *e = &r->entries[idx];
+        char ifname[NETMEM_IFNAME_MAX + 1];
+        memcpy(ifname, e->ifname, NETMEM_IFNAME_MAX);
+        ifname[NETMEM_IFNAME_MAX] = '\0';
+        return procfmt_netstep(ifname, e->step, e->free_before, e->free_after, e->largest_after,
+                               buf, n);
+    }
+    if (idx == r->count && r->total > 0) return procfmt_netsockets(r->sockets_open, r->sockets_peak, buf, n);
+    return 0;
+}
+#endif
 
 static int meminfo_line(unsigned idx, char *buf, size_t n)
 {
@@ -51,7 +94,14 @@ static int meminfo_line(unsigned idx, char *buf, size_t n)
         .entry_free = m.internal_entry_free, .kernel_free = m.internal_kernel_free,
         .ext_total = m.psram_total, .ext_free = m.psram_free, .ext_largest = m.psram_largest,
     };
-    return procfmt_meminfo(idx, &f, buf, n);
+    boot_stack_mark(&f);
+    unsigned rows = procfmt_meminfo_rows(&f);
+    if (idx < rows) return procfmt_meminfo(idx, &f, buf, n);
+#ifdef CONFIG_DUNEOS_NET
+    return netmem_line(idx - rows, buf, n);
+#else
+    return 0;
+#endif
 }
 
 static int mounts_line(unsigned idx, char *buf, size_t n)

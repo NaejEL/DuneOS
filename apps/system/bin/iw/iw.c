@@ -107,8 +107,15 @@ static int cmd_link(void)
         read(fd, &w, sizeof(w));
         close(fd);
     }
-    char lines[3][96];
-    int n = iw_fmt_link(w.state == AMBIENT_WIFI_UP ? w.ssid : NULL, (int)w.rssi_dbm, lines);
+    /* The radio publishes the SSID and the signal of the link; its channel is the one the
+     * last scan saw that network on. */
+    int channel = 0;
+    scan_blob_t b;
+    if (w.state == AMBIENT_WIFI_UP && read_scan(&b) == 0)
+        for (int j = 0; j < b.count; j++)
+            if (strcmp(b.ap[j].ssid, w.ssid) == 0) channel = (int)b.ap[j].channel;
+    char lines[4][96];
+    int n = iw_fmt_link(w.state == AMBIENT_WIFI_UP ? w.ssid : NULL, (int)w.rssi_dbm, channel, lines);
     for (int k = 0; k < n; k++) say(lines[k]);
     return IW_EXIT_OK;
 }

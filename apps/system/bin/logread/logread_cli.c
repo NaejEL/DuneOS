@@ -1,6 +1,7 @@
 #include "logread_cli.h"
 
 #include <string.h>
+#include <strings.h>
 
 int logread_parse(int argc, char **argv, int *follow)
 {
@@ -21,7 +22,7 @@ int logread_parse(int argc, char **argv, int *follow)
 int logread_add(logread_files_t *f, const char *name)
 {
     size_t len = strlen(name);
-    if (len < 5 || len >= LOGREAD_NAME_MAX || strcmp(name + len - 4, ".log") != 0) return 0;
+    if (len < 5 || len >= LOGREAD_NAME_MAX || strcasecmp(name + len - 4, ".log") != 0) return 0;
     if (f->count >= LOGREAD_MAX_FILES) return 0;
     size_t at = f->count;
     while (at > 0 && strcmp(f->name[at - 1], name) > 0) {

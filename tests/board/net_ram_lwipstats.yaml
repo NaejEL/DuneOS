@@ -23,7 +23,7 @@ steps:
   - kind: sleep
     seconds: 15
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: run
     command: cat /tmp/state/lwipstats
@@ -37,7 +37,7 @@ steps:
     command: cat /tmp/state/lwipstats
     status: 0
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: sleep
     seconds: 25

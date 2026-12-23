@@ -2167,11 +2167,6 @@
   },
   {
    "count": 1,
-   "dst": "duneos_hal_ir_tx_claim",
-   "src": "arch/xtensa_esp32s3/hal/hal_ir.c"
-  },
-  {
-   "count": 1,
    "dst": "duneos_hal_ir_tx_release",
    "src": "arch/xtensa_esp32s3/hal/hal_ir.c"
   },
@@ -4468,11 +4463,6 @@
   {
    "count": 1,
    "dst": "duneos_hal_ir_rx_set_timeout",
-   "src": "kernel/duneos_kernel/include/duneos/hal_ir.h"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_hal_ir_tx_claim",
    "src": "kernel/duneos_kernel/include/duneos/hal_ir.h"
   },
   {
@@ -7108,11 +7098,6 @@
   {
    "count": 1,
    "dst": "duneos_hal_ir_rx_set_timeout",
-   "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_hal_ir_tx_claim",
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
   {
@@ -10743,11 +10728,6 @@
   {
    "count": 1,
    "dst": "duneos_data_path_lookup",
-   "src": "project/roadmap/apps.md"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_hal_ir_tx_claim",
    "src": "project/roadmap/apps.md"
   },
   {
@@ -31281,6 +31261,11 @@
    "src": "tools/dbt/tests/test_main_task_stack_floor.py"
   },
   {
+   "count": 1,
+   "dst": "test_the_peak_is_read_from_proc_meminfo",
+   "src": "tools/dbt/tests/test_main_task_stack_floor.py"
+  },
+  {
    "count": 3,
    "dst": "DUNEOS_MANIFEST_MAX_DEPTH",
    "src": "tools/dbt/tests/test_manifest_depth_bound.py"
@@ -42642,7 +42627,6 @@
    "duneos_hal_i2s_ring_bytes",
    "duneos_hal_i2s_set_format",
    "duneos_hal_ir_rx_set_timeout",
-   "duneos_hal_ir_tx_claim",
    "duneos_hal_ir_tx_release",
    "duneos_hal_ledstrip_claim",
    "duneos_hal_ledstrip_release",
@@ -46560,6 +46544,7 @@
    "test_the_pattern_catches_what_it_is_for",
    "test_the_pattern_matches_the_old_spelling",
    "test_the_peak_is_held_and_replaced",
+   "test_the_peak_is_read_from_proc_meminfo",
    "test_the_per_cycle_loss_is_a_hypothesis_naming_the_supplicant_block",
    "test_the_permanent_part_of_the_network_is_recorded_with_a_well_formed_figure_each",
    "test_the_permanent_rows_leave_the_cardputer_residue_remainder_visible_and_derived",

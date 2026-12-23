@@ -33,7 +33,7 @@ steps:
     status: 0
     timeout: 60
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: sleep
     seconds: 20

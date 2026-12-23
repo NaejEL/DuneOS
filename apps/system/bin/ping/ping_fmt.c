@@ -85,3 +85,33 @@ int ping_fmt_stats(const ping_stats_t *s, char lines[2][128])
              (long)(s->max_us / 1000), (long)(s->max_us % 1000));
     return 2;
 }
+
+void ping_fmt_bad_address(const char *host, char *out, size_t cap)
+{
+    snprintf(out, cap, "ping: bad address '%s'", host);
+}
+
+int ping_run(const ping_args_t *a, const ping_env_t *e, ping_stats_t *st)
+{
+    for (int seq = 0; a->count == 0 || seq < a->count; seq++) {
+        if (e->send(e->ctx, seq) < 0) return -1;
+        st->sent++;
+
+        ping_reply_t r;
+        int w = e->wait(e->ctx, seq, a->wait_s, &r);
+        if (w == 1) {
+            ping_stats_add(st, r.rtt_us);
+            if (!a->quiet) {
+                char line[160];
+                ping_fmt_reply(r.bytes, r.ip, seq, r.ttl, r.rtt_us, line, sizeof line);
+                e->line(e->ctx, line);
+            }
+        } else if (w < 0) {
+            return w == -1 ? -1 : 0;
+        }
+        if (a->count == 0 || seq < a->count - 1) {
+            if (e->rest(e->ctx)) return 0;
+        }
+    }
+    return 0;
+}

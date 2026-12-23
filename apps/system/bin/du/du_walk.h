@@ -27,8 +27,11 @@ typedef struct {
     const char *cwd;
     /* 0 with whether `path` is a directory and its size in bytes, or -errno. */
     int  (*stat)(void *ctx, const char *path, int *is_dir, uint64_t *size);
-    /* Calls visit for every entry of the directory `path` (not . and ..). 0, or -errno. */
-    int  (*scan)(void *ctx, const char *path, du_visit_fn visit, void *vctx);
+    /* Calls visit for every entry of the directory `path` (not . and ..). 0, or -errno.
+     * `scratch` (DU_PATH_MAX bytes) is one buffer for the whole walk: a scan may build an
+     * entry's path in it before the visit and must not keep it across one, so a deep tree
+     * costs no buffer per level on the stack. */
+    int  (*scan)(void *ctx, const char *path, char *scratch, du_visit_fn visit, void *vctx);
     void (*say)(const char *line, int is_error, void *ctx);
     void *ctx;
 } du_env_t;

@@ -18,6 +18,7 @@ typedef struct {
     uint32_t arena_size, arena_free, arena_largest;   /* the app arena; 0 when there is none */
     uint32_t entry_free, kernel_free;            /* boot baselines; 0 until marked */
     uint32_t ext_total, ext_free, ext_largest;   /* external RAM, bytes; 0 without it */
+    uint32_t stack_total, stack_peak;            /* main task's boot stack mark, bytes; 0 until published */
 } procfmt_mem_t;
 
 /* Linux's meminfo field names and layout, in kB, then DuneOS's own keys: Linux has one
@@ -29,6 +30,23 @@ typedef struct {
  * printed where they apply; Ext* appear only on a board with external RAM. A line that
  * does not apply is skipped without a gap in the numbering. */
 int procfmt_meminfo(unsigned idx, const procfmt_mem_t *m, char *buf, size_t n);
+
+/* How many lines procfmt_meminfo prints for `m`. */
+unsigned procfmt_meminfo_rows(const procfmt_mem_t *m);
+
+/* BootStackTotal and BootStackPeak are in bytes, with a " B" unit instead of " kB": the
+ * floor of the boot stack is judged to the byte, and a rounded-up kB would hide the margin.
+ *
+ * The network ledger is DuneOS keys of meminfo too, in bytes (what each bring-up and
+ * tear-down step of the network held):
+ *   NetStep:    <if|-> <step name>  free <before> -> <after> (<delta>)  largest <n>
+ *   NetSockets: open <n> peak <n>
+ * `step` indexes the PROCFMT_NET_STEPS names, in the order of netmem_step_t; an unknown
+ * step prints "?". */
+#define PROCFMT_NET_STEPS 10u
+int procfmt_netstep(const char *ifname, unsigned step, uint32_t before, uint32_t after,
+                    uint32_t largest, char *buf, size_t n);
+int procfmt_netsockets(unsigned open, unsigned peak, char *buf, size_t n);
 
 /* "<fs> <dir> <type> rw 0 0": the file system name stands in for the device, which has
  * no node here, and the FAT backend is called vfat as Linux does. */

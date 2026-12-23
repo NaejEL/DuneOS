@@ -21,10 +21,12 @@ int main(void)
     CHECK_INT(logread_add(&files, "notes.txt"), 0);
     CHECK_INT(logread_add(&files, ".log"), 0);
     CHECK_INT(logread_add(&files, "a.log"), 1);
-    CHECK_INT((long)files.count, 3);
-    CHECK_STR(files.name[0], "a.log");
-    CHECK_STR(files.name[1], "telnet.log");
-    CHECK_STR(files.name[2], "wifi.log");
+    CHECK_INT(logread_add(&files, "WIFI2.LOG"), 1);
+    CHECK_INT((long)files.count, 4);
+    CHECK_STR(files.name[0], "WIFI2.LOG");
+    CHECK_STR(files.name[1], "a.log");
+    CHECK_STR(files.name[2], "telnet.log");
+    CHECK_STR(files.name[3], "wifi.log");
 
     return t_report("test_logread_cli");
 }

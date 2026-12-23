@@ -2,6 +2,7 @@
 #include "wpa_cli_cli.h"
 
 #include <errno.h>
+#include <stdio.h>
 #include <string.h>
 
 #define FIXTURE_PSK "s3cr3t-fixture"
@@ -132,11 +133,141 @@ static void test_scan_and_status(void)
     CHECK_STR(g_out, "wpa_state=ASSOCIATING\nssid=home\n");
 }
 
+static char g_sent[8][64];
+static int  g_nsent;
+static char g_errs[256];
+static known_net_t g_store[KNOWN_YAML_MAX_NETS];
+static int g_store_n;
+static int g_saves;
+static int g_scan_ok;
+static int g_send_rc;
+
+static int f_send(const char *cmd, void *ctx)
+{
+    (void)ctx;
+    if (g_send_rc != 0) return g_send_rc;
+    snprintf(g_sent[g_nsent++], sizeof g_sent[0], "%s", cmd);
+    return 0;
+}
+static void f_err(const char *t, void *ctx) { (void)ctx; strcat(g_errs, t); strcat(g_errs, "\n"); }
+static int f_scan_wait(void *ctx) { (void)ctx; return g_scan_ok ? 0 : -1; }
+static void f_scan_results(void *ctx) { say("row", ctx); }
+static void f_status(void *ctx) { say("status-block", ctx); }
+static int f_load(known_net_t *nets, int *n, void *ctx)
+{
+    (void)ctx;
+    memcpy(nets, g_store, sizeof g_store);
+    *n = g_store_n;
+    return 0;
+}
+static int f_save(const known_net_t *nets, int n, void *ctx)
+{
+    (void)ctx;
+    memcpy(g_store, nets, sizeof g_store);
+    g_store_n = n;
+    g_saves++;
+    return 0;
+}
+
+static int run(int argc, char **argv)
+{
+    wpa_cmd_t c;
+    wpa_parse(argc, argv, &c);
+    const wpa_env_t env = { NULL, say, f_err, f_send, f_scan_wait, f_scan_results, f_status,
+                            f_load, f_save };
+    g_out[0] = '\0';
+    g_errs[0] = '\0';
+    g_nsent = 0;
+    return wpa_exec(&c, &env);
+}
+
+static void test_exec(void)
+{
+    memset(g_store, 0, sizeof g_store);
+    snprintf(g_store[0].ssid, sizeof g_store[0].ssid, "home");
+    snprintf(g_store[0].psk, sizeof g_store[0].psk, "%s", FIXTURE_PSK);
+    g_store_n = 1;
+    g_scan_ok = 1;
+    g_send_rc = 0;
+
+    char *scan[] = { "wpa_cli", "scan" };
+    CHECK_INT(run(2, scan), WPA_EXIT_OK);
+    CHECK_INT(g_nsent, 1);
+    CHECK_STR(g_sent[0], "SCAN");
+    CHECK_STR(g_out, "OK\n");
+    g_scan_ok = 0;
+    CHECK_INT(run(2, scan), WPA_EXIT_FAIL);
+    CHECK_STR(g_out, "FAIL\n");
+    CHECK(strstr(g_errs, "timed out") != NULL);
+    g_scan_ok = 1;
+
+    char *sr[] = { "wpa_cli", "scan_results" };
+    CHECK_INT(run(2, sr), WPA_EXIT_OK);
+    CHECK_STR(g_out, "bssid / frequency / signal level / flags / ssid\nrow\n");
+
+    char *st[] = { "wpa_cli", "status" };
+    CHECK_INT(run(2, st), WPA_EXIT_OK);
+    CHECK_STR(g_sent[0], "STATUS");
+    CHECK_STR(g_out, "status-block\n");
+
+    char *sel[] = { "wpa_cli", "select_network", "0" };
+    CHECK_INT(run(3, sel), WPA_EXIT_OK);
+    CHECK_STR(g_sent[0], "JOIN home");
+    char *sel9[] = { "wpa_cli", "select_network", "9" };
+    CHECK_INT(run(3, sel9), WPA_EXIT_FAIL);
+    CHECK_INT(g_nsent, 0);
+    CHECK_STR(g_out, "FAIL\n");
+
+    char *dis[] = { "wpa_cli", "disconnect" };
+    CHECK_INT(run(2, dis), WPA_EXIT_OK);
+    CHECK_STR(g_sent[0], "DISCONNECT");
+    char *rec[] = { "wpa_cli", "reconnect" };
+    CHECK_INT(run(2, rec), WPA_EXIT_OK);
+    CHECK_STR(g_sent[0], "RECONNECT");
+
+    g_send_rc = -1;
+    CHECK_INT(run(2, dis), WPA_EXIT_FAIL);
+    g_send_rc = 0;
+
+    char *getp[] = { "wpa_cli", "get_network", "0", "psk" };
+    CHECK_INT(run(4, getp), WPA_EXIT_FAIL);
+    CHECK_STR(g_out, "FAIL\n");
+    char *gets[] = { "wpa_cli", "get_network", "0", "ssid" };
+    CHECK_INT(run(4, gets), WPA_EXIT_OK);
+    CHECK_STR(g_out, "\"home\"\n");
+
+    char *list[] = { "wpa_cli", "list_networks" };
+    CHECK_INT(run(2, list), WPA_EXIT_OK);
+    CHECK(strstr(g_out, FIXTURE_PSK) == NULL);
+
+    char *add[] = { "wpa_cli", "add_network" };
+    CHECK_INT(run(2, add), WPA_EXIT_OK);
+    CHECK_STR(g_out, "1\n");
+    char *setn[] = { "wpa_cli", "set_network", "1", "ssid", "\"cafe\"" };
+    g_saves = 0;
+    CHECK_INT(run(5, setn), WPA_EXIT_OK);
+    CHECK_STR(g_out, "OK\n");
+    CHECK_INT(g_saves, 1);
+    CHECK_STR(g_store[1].ssid, "cafe");
+    char *rm[] = { "wpa_cli", "remove_network", "0" };
+    CHECK_INT(run(3, rm), WPA_EXIT_OK);
+    CHECK_INT(g_store_n, 1);
+    CHECK_STR(g_store[0].ssid, "cafe");
+
+    char *bad[] = { "wpa_cli", "frob" };
+    CHECK_INT(run(2, bad), WPA_EXIT_USAGE);
+    CHECK(strstr(g_errs, "unknown command 'frob'") != NULL);
+    char *badi[] = { "wpa_cli", "-i", "wlan7", "status" };
+    CHECK_INT(run(4, badi), WPA_EXIT_FAIL);
+    CHECK(strstr(g_errs, "No such device") != NULL);
+}
+
 int main(void)
 {
     test_parse();
     test_edit();
     test_text_never_carries_a_key();
     test_scan_and_status();
+    test_exec();
     return t_report("test_wpa_cli");
 }
