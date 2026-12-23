@@ -175,8 +175,9 @@ jobs:
           # PROFILE-GROUPS-01 added 40 (the group definition and its refusals, the one expansion and every verb that reads it, no raw reader of a profile's app lists, the ci_matrix count, the bad-use errors, the fit refusal, the capability skip, the bins of cli-core, the editor keeping the reference, the M5 board script) and raised it by 40.
           # PROFILE-GROUPS-01 fix round: +6 net (each converted guard proven to fail through a fixture group expansion 6, the tracked expansion filter and flash-wins 1; one vacuous test removed) and raised it by 6.
           # NET-CORE-02a added 15 (test_net_core_02a.py: the IDF start looks before it starts, the registry serialises its start, the lwIP start HAL built under the same symbol as netdev, the any-link Kconfig symbol, the sources, the symbols.c rows, symcheck and capability_map on an Ethernet-only board, the Ethernet-only bspgen output, ifconfig's one deprecated function, the written deprecation, the seam header, the ABI and records, the board script) and raised it by 15.
-          # MAIN-FIX-02 added 8 (test_main_fix_02.py: an unmatched capture group fails the step, the CDC TX waits sit in a liveness section with progress, one mutex and zero-timeout flushes, the named no-progress bounds, the cond wrappers release the mutex on a stop, the SD_HOST tag hidden around the slot release, the free and burst board scripts) and raised it by 8; test_free_output, test_cdc_tx and test_shell_one_write are host C suites, which have no CI floor.
-          FLOOR=3294
+          # TEST-FLAKE-01: +10 pytest cases (test_bspgen_stamp 9, test_read_guard 1)
+          # MAIN-FIX-02 added 11 (test_cdc_burst_script.py 3; test_main_fix_02.py: an unmatched capture group fails the step, the CDC TX waits sit in a liveness section with progress, one mutex and zero-timeout flushes, the named no-progress bounds, the cond wrappers release the mutex on a stop, the SD_HOST tag hidden around the slot release, the free and burst board scripts) and raised it by 8; test_free_output, test_cdc_tx and test_shell_one_write are host C suites, which have no CI floor.
+          FLOOR=3307
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

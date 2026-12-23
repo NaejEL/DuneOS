@@ -17,6 +17,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import boardgen, capabilities  # noqa: E402
+from dbt.tests.bspgen_stamp import masked_output  # noqa: E402
 
 SDK = REPO_ROOT / "sdk"
 
@@ -230,7 +231,8 @@ def test_bspgen_accepts_the_core_with_axes_and_output_does_not_depend_on_them(tm
     assert proc.returncode == 0, proc.stderr.decode(errors="replace")
     assert _bspgen(without, out_b).returncode == 0
     for name in ("board_config.h", "sdkconfig.board", "partitions.csv", "idf_target.txt"):
-        assert (tmp_path / "a" / name).read_bytes() == (tmp_path / "b" / name).read_bytes()
+        assert (masked_output(name, (tmp_path / "a" / name).read_bytes())
+                == masked_output(name, (tmp_path / "b" / name).read_bytes()))
 
 
 def test_bspgen_refuses_a_bad_axes_map(tmp_path, capsys):
