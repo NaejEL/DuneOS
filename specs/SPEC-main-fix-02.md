@@ -253,3 +253,54 @@ The kernel prints every error record written to `/dev/klog` through `ESP_LOGE`, 
 6. `net_ram_source.yaml`: each run only checks that the kBps and stats lines are present; the median of three at 63 kBps is read by the orchestrator.
 7. `probe_core.h`: the stray empty line in the usage comment is gone.
 8. Every changed file is `git add`ed (the spec included).
+
+## Board runs round 3 (orchestrator, 2026-12-23)
+
+On e21629ba (origin/main 4545f527 merged). Kernel and sysbin flashed on the CardPuter and the T-Embed, one try each, `Flash complete.` No SD write: the sysbins came from temporary untracked copies of `cardputer-default` and `t-embed-default` with `test_netmem` and `ap_smoke` (and on the T-Embed `wifi_daemon`, `iw`, `ifconfig`, `ping`) added to `/bin`, 111 and 110 of 256 blocks. The scripts ran as copies with `/sd/apps/test_netmem.dap` replaced by `/bin/test_netmem.dap`. RSSI -35 dBm on the CardPuter, -32 dBm on the T-Embed's own station; both boards on the same PC's USB, host load average 4 to 8.
+
+| Run | CardPuter | T-Embed |
+| --- | --- | --- |
+| `smoke.yaml` x 3 | 8/8 x 3, no `previous reset:`, boot-stack margin 1176/1128/1112 B | 8/8 x 3, no `previous reset:`, margin 1112/1160/1112 B |
+| `free-output.yaml` | 2/2 | 2/2 |
+| `free-output-arena.yaml` | 2/2 | not applicable (PSRAM) |
+| `net_ram_down.yaml` x 3, reboot before each | 29/29 x 3 | peer AP 3 of 3 starts, marker each time |
+| `cdc-burst.yaml` | 21/21; 12/12 bursts with L01-L30 in order, 20 of 20 burstlog records between L01 and L30, marker | 21/21; the same figures, 12/12 and 20 of 20 |
+| `echo` of 195 characters x 20 | 0 missing | 0 missing |
+| `free` x 30 in one `for`, 11 times | 0 of 11 end markers lost, 330 of 330 outputs whole | 0 of 11 lost (main: 3 of 11), 330 of 330 whole |
+
+`net_ram_down` INTERNAL free, points 1 to 7:
+
+| Run | 1 idle | 2 daemon | 3 associated | 4 down | 5 down 60 s | 6 associated again | 7 stopped |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 124504 | 153456 | 124624 | 153084 | 153084 | 124580 | 154680 |
+| 2 | 124480 | 153428 | 124604 | 153076 | 153076 | 124544 | 154644 |
+| 3 | 124480 | 153448 | 124592 | 153084 | 153084 | 124512 | 154664 |
+
+Point 2 is read before the driver starts, as the script intends; point 4 is 352 to 372 B below it, inside the 1024 B limit before `network.permanent` is subtracted.
+
+### `test_netmem source`, CardPuter to T-Embed sink, 30 s: PASS, median 185 kBps (target 63)
+
+Both boards rebooted before each run. The peer's station was associated beside its open AP, on channel 1.
+
+| Run | Chunk 2880: kBps | wakes | bytes/wake | short | wakes/s | Chunk 1024: kBps | wakes | bytes/wake | short | wakes/s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 184 | 1917 | 2880 | 0 | 63 | 15 | 158 | 2978 | 157 | 5 |
+| 2 | 185 | 1932 | 2878 | 0 | 64 | 19 | 188 | 3055 | 187 | 6 |
+| 3 | 185 | 1931 | 2878 | 0 | 64 | 20 | 198 | 3082 | 197 | 6 |
+
+The sink's own count agrees (183, 185, 185 and 15, 19, 20 kBps). Both chunk sizes put about the same number of bytes in a wake; only the time between wakes differs: 15.6 ms at 2880 B, 153 to 191 ms at 1024 B, where every wake ends with a short send. This supports the segment-pair reading of round 3 change 1, and 1024 B gives round 2's 14-16 kBps again on the same link. Radio, distance and the sink are therefore not what limited round 2. Not observed: the acknowledgements themselves (no capture), so "delayed ACK" stays the explanation that fits, not a measurement. The builder's estimate of a 40 ms round trip is not what the board shows (15.6 ms), and 70 kBps is not the ceiling of this link. The swapped-roles experiment was for a miss and was not run.
+
+An application that sends 1024 B chunks without blocking still gets 15 to 20 kBps: the fix is in the probe, not in the stack. Q1 option B stays the owner's follow-up.
+
+The first attempts failed on the script's own instructions, not on the product: the sink exits `no network after 15 s` when the peer has only its AP up, and it ends with its first client, so the second transfer needs a second sink. The header of `net_ram_source.yaml` now says so (own commit).
+
+### Log lines racing the shell's output
+
+In `cdc-burst.yaml` the logger is a foreground child, so its records fall between L15 and L16 while the shell writes nothing: it proves that no line is lost around a log burst, not that two writers can race. Two scratch scripts (not in the tree) made them race, with `battery > /dev/null` after each of the 30 `echo` lines so that a burst lasts more than a second:
+
+- `run -b ap_smoke net-ram-test --open; for … echo` (2.5 KiB): **18 `wifi:` lines between L01 and L30 in 6 of 6 bursts on each board**, 30/30 lines, marker present, 28/28 steps. This is the `wifi:` condition of AC21, which no earlier run had met.
+- `run -b test_netmem logs 40 55; for … echo`, 42 bursts per board: 1260 of 1260 lines and every marker present on both boards. **On the T-Embed 5 of 1260 lines were cut from their newline by a log record** (raw bytes: `L03 …789E (560935) test_netmem: burstlog 2\n\n\r\nL04`); 0 of 1260 on the CardPuter.
+
+Cause of the cut, from the source: on a PSRAM board the resident shell hands a `for` line to `/bin/sh`, whose own `sh_outln` (`apps/system/bin/sh/sh.c:41-45`) still writes the text and `"\n"` in two `write()` calls. AC5's single write is in `shell_core.c` only, which is the whole interpreter on the CardPuter. No byte is lost, but `dbt shell` wants its marker alone on its line, so a log record in that gap on the T-Embed would read as a lost marker (none seen in the 42 bursts, nor in the 11 `free` loops). **Open: AC5 says "every path `echo` takes" and this one is not covered.** `apps/system/bin/sh/**` is outside the Files scope; not edited.
+
+Not re-run in round 3: Guition, M5Stack Core, and the T-Embed's posix scripts. They passed in round 1 on ad6c033b, before origin/main was merged into the branch; `kernel/`, `arch/`, `platform/` and `libdune/` have changed since (20 files). origin/main has moved again since these runs (7cdc9082).
