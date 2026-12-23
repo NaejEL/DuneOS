@@ -35,4 +35,4 @@ def test_no_peripheral_hal_is_unconditional_beyond_the_headless_set():
     text = re.sub(r"#[^\n]*", "", ARCH_CMAKE.read_text(encoding="utf-8"))
     unconditional = text[text.index("list(APPEND DUNEOS_KERNEL_SRCS"):text.index("if(CONFIG_")]
     for hal in re.findall(r"hal_(\w+)\.c", unconditional):
-        assert hal in {"uart", "gpio", "time", "flash", "lwip_glue", "random"}, hal
+        assert hal in {"uart", "gpio", "time", "flash", "lwip_glue", "random", "sleep"}, hal

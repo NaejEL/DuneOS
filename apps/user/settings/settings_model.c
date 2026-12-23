@@ -396,12 +396,15 @@ void sm_sd_fail_msg(const char *action, int err, const char *err_text,
         snprintf(out, (size_t)cap, "%s failed: %s", action, err_text);
 }
 
-void sm_sleep_fail_msg(int err, const char *err_text, uint32_t cpu_locks, char *out, int cap)
+void sm_sleep_fail_msg(int err, bool forced, uint32_t cpu_locks, const char *err_text,
+                       char *out, int cap)
 {
-    if (err == EBUSY && cpu_locks > 0)
+    if (err == EBUSY && !forced && cpu_locks > 0)
         snprintf(out, (size_t)cap, "Busy: audio or a USB transfer");
     else if (err == EBUSY)
-        snprintf(out, (size_t)cap, "Busy: key held or SD in use");
+        snprintf(out, (size_t)cap, "Busy: wake key held");
+    else if (err == EAGAIN)
+        snprintf(out, (size_t)cap, "Busy: SD card in use");
     else if (err == ENOTSUP)
         snprintf(out, (size_t)cap, "No wake key on this board");
     else if (err == EACCES)
@@ -410,9 +413,11 @@ void sm_sleep_fail_msg(int err, const char *err_text, uint32_t cpu_locks, char *
         snprintf(out, (size_t)cap, "Sleep failed: %s", err_text);
 }
 
-bool sm_sleep_can_force(int err)
+bool sm_sleep_can_force(int err, bool forced, uint32_t cpu_locks)
 {
-    return err == EBUSY;
+    if (forced)
+        return false;
+    return (err == EBUSY && cpu_locks > 0) || err == EAGAIN;
 }
 
 void sm_sd_format_title(uint64_t card_bytes, char *out, int cap)

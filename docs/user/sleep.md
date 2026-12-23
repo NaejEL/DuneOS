@@ -45,8 +45,8 @@ hold the key while the board resets or powers on.
   file-transfer session. Settings offers **Sleep anyway**; in a shell,
   `power sleep -f` does the same. A transfer in progress is left incomplete on
   the computer.
-- **Busy: key held or SD in use.** Let go of the wake button, or close what is
-  using the card.
+- **Busy: wake key held.** Let go of the wake button.
+- **Busy: SD card in use.** Close what is using the card, or sleep anyway.
 - **No wake key on this board.** The board does not declare a wake button, so it
   cannot deep-sleep.
 

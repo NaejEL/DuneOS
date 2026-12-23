@@ -111,13 +111,19 @@ const char *sm_sd_usb_text(uint8_t usb);
 /* "FAT12", "FAT16", "FAT32", or "?" when the type is unknown. */
 const char *sm_fat_text(int fat_type);
 
+/* A refused deep sleep (ADR 067): the text for the confirmation's title, and whether
+ * "Sleep anyway" is worth offering. `forced` is whether the refused request carried
+ * PM_SUSPEND_FORCE; `cpu_locks` is the count PM_GET_STATUS reports after the refusal.
+ * Forcing skips CPU locks and the SD unmount, not the wake key: EBUSY with CPU locks
+ * held (unforced) and EAGAIN (the SD card cannot be unmounted) are the refusals it
+ * overrides; EBUSY otherwise is the wake key, which it cannot. `err_text` is
+ * strerror(err), passed in so the model stays libc-agnostic. */
+void sm_sleep_fail_msg(int err, bool forced, uint32_t cpu_locks, const char *err_text,
+                       char *out, int cap);
+bool sm_sleep_can_force(int err, bool forced, uint32_t cpu_locks);
+
 /* "<Action> failed: <err_text>", plus " (N files open)" on EBUSY when N > 0.
  * `err_text` is strerror(err), passed in so the model stays libc-agnostic. */
-/* A refused deep sleep (ADR 067): the text for the confirmation's title, and whether
- * "Sleep anyway" is worth offering (EBUSY: a CPU lock or an SD file in the way). */
-void sm_sleep_fail_msg(int err, const char *err_text, uint32_t cpu_locks, char *out, int cap);
-bool sm_sleep_can_force(int err);
-
 void sm_sd_fail_msg(const char *action, int err, const char *err_text,
                     uint32_t open_handles, char *out, int cap);
 

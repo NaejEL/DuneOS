@@ -454,8 +454,10 @@ close and the MTP responder for a session.
 
 `PM_SUSPEND` runs `duneos_pm_suspend`: `pm_suspend_decide` (pure) refuses without a wake pin
 (`ENOTSUP`) or with a CPU lock held and no `PM_SUSPEND_FORCE` (`EBUSY`, one klog line naming the
-holders); then it waits for the wake pin to read inactive for 50 ms (5 s at most), arms the wake
-source, ejects `/sd` through the `/dev/sdctl` path, switches the panel off and enters deep sleep.
+holders); then it waits for the wake pin to read inactive for 50 ms (5 s at most), ejects `/sd`
+through the `/dev/sdctl` path (`EAGAIN` when the card is in use), looks at the CPU locks once more
+(a lock taken meanwhile refuses with `EBUSY` and the card is remounted), arms the wake source,
+switches the panel off and enters deep sleep.
 All SDK sleep calls live in the arch HAL behind `duneos/hal_sleep.h`. Wake is a reboot: the boot
 core logs `previous reset: deep sleep wake (pin N)` or `(timer)`, `PM_GET_STATUS` reports it, and
 `init.c` skips the recovery-pin read for that reset reason only. The wake pin is `power.wake_pin`

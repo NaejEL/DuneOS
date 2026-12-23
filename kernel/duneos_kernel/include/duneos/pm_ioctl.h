@@ -14,7 +14,8 @@
  * Errors are -1 with errno: EINVAL (unknown bit or flag, timer too long),
  * EFAULT, ENOTSUP (PM_SUSPEND on a board with no wake pin), EBUSY (PM_SUSPEND
  * while a CPU lock is held and PM_SUSPEND_FORCE is absent, or while the wake pin
- * stays pressed; PM_GET_STATUS then names the holders).
+ * stays pressed; PM_GET_STATUS then names the holders), EAGAIN (PM_SUSPEND
+ * while the SD card cannot be unmounted and PM_SUSPEND_FORCE is absent).
  */
 
 /* The kernel declares ioctl() for -nostdlib apps through each node's header. */

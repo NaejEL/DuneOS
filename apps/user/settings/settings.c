@@ -982,9 +982,10 @@ static void sleep_run(app_t *a, uint32_t flags)
     if (fd >= 0) close(fd);
     free(pm);
 
-    sm_sleep_fail_msg(err, strerror(err), cpu, a->fmt_title, TITLE_LEN);
+    const bool forced = (flags & PM_SUSPEND_FORCE) != 0;
+    sm_sleep_fail_msg(err, forced, cpu, strerror(err), a->fmt_title, TITLE_LEN);
     int n = 0;
-    if (sm_sleep_can_force(err))
+    if (sm_sleep_can_force(err, forced, cpu))
         a->acts[n++] = (ui_action_t){ ACT_SLEEP_FORCE, "Sleep anyway" };
     show_menu(a, a->sw, a->fmt_title, n);
 }

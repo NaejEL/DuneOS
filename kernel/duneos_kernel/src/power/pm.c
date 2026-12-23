@@ -150,8 +150,9 @@ static int wait_wake_pin_quiet(void)
 /* The same path as the SD eject of /dev/sdctl, so no FAT write is in flight when
  * the chip powers down. A card that is not there or already ejected is fine; a
  * file left open or an MTP session refuses the sleep unless it is forced. */
-static int quiesce_sd(uint32_t flags)
+static int quiesce_sd(uint32_t flags, bool *unmounted)
 {
+    *unmounted = false;
     sd_admin_state_t st = {
         .permitted      = true,
         .mounted        = duneos_vfs_sd_mounted(),
@@ -163,17 +164,22 @@ static int quiesce_sd(uint32_t flags)
         rc = duneos_vfs_sd_eject();
         sd_admin_end();
     }
-    if (rc == 0 || rc == -ENODEV || rc == -EALREADY)
+    if (rc == 0) {
+        *unmounted = true;
+        return 0;
+    }
+    if (rc == -ENODEV || rc == -EALREADY)
         return 0;
     if (flags & PM_SUSPEND_FORCE) {
         klog_w(TAG, "SD not unmounted before sleep (%d): forced", rc);
         return 0;
     }
     klog_w(TAG, "sleep refused: SD cannot be unmounted (%d)", rc);
-    return -EBUSY;
+    return -EAGAIN;
 }
 
-/* Best effort, after the card was unmounted for a sleep that did not happen. */
+/* Best effort, after quiesce_sd unmounted the card for a sleep that did not happen;
+ * a card the user ejected on purpose beforehand is left alone. */
 static void restore_sd(void)
 {
     sd_admin_state_t st = { .permitted = true };
@@ -206,12 +212,17 @@ static void log_cpu_holders(void)
 
 #endif /* DUNEOS_POWER_WAKE_PIN */
 
+static uint32_t cpu_lock_count(void)
+{
+    osal_mutex_lock(s_mutex);
+    uint32_t cpu = pm_lock_count(&s_lock, PM_LOCK_CPU);
+    osal_mutex_unlock(s_mutex);
+    return cpu;
+}
+
 int duneos_pm_suspend(uint32_t flags, uint32_t timer_s)
 {
-    uint32_t cpu;
-    osal_mutex_lock(s_mutex);
-    cpu = pm_lock_count(&s_lock, PM_LOCK_CPU);
-    osal_mutex_unlock(s_mutex);
+    uint32_t cpu = cpu_lock_count();
 
 #ifdef DUNEOS_POWER_WAKE_PIN
     const bool have_wake_pin = true;
@@ -232,10 +243,24 @@ int duneos_pm_suspend(uint32_t flags, uint32_t timer_s)
     }
 
 #if DUNEOS_HAS_SD
-    rc = quiesce_sd(flags);
+    bool sd_unmounted = false;
+    rc = quiesce_sd(flags, &sd_unmounted);
     if (rc != 0)
         return rc;
 #endif
+
+    /* The pin wait and the unmount take time: a CPU lock taken meanwhile (audio
+     * opened, an MTP session) still refuses. The card is put back, best effort,
+     * and nothing is armed yet. */
+    rc = pm_suspend_decide(true, cpu_lock_count(), flags, timer_s);
+    if (rc != 0) {
+        log_cpu_holders();
+#if DUNEOS_HAS_SD
+        if (sd_unmounted)
+            restore_sd();
+#endif
+        return rc;
+    }
 
     /* Armed after the card is unmounted, not before: arming hands the pad to the
      * RTC mux, and a refusal above must leave the key readable by its driver. */
@@ -245,7 +270,8 @@ int duneos_pm_suspend(uint32_t flags, uint32_t timer_s)
     if (rc != 0) {
         klog_e(TAG, "sleep refused: cannot arm the wake source (%d)", rc);
 #if DUNEOS_HAS_SD
-        restore_sd();
+        if (sd_unmounted)
+            restore_sd();
 #endif
         return rc;
     }

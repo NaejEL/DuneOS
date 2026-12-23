@@ -1,15 +1,16 @@
 Status: APPROVED (owner, 2026-12-17)
 Blocking questions: none
-Files scope: arch/riscv32/arch.cmake, arch/riscv32/hal/**, specs/SPEC-pwr-03-sleep-and-wake-locks.md, kernel/duneos_kernel/src/power/**, kernel/duneos_kernel/include/duneos/pm*.h, kernel/duneos_kernel/include/duneos/screen_idle.h, kernel/duneos_kernel/include/duneos/hal_sleep.h, kernel/duneos_kernel/include/duneos/abi.h, kernel/duneos_kernel/src/fs_perm.c, kernel/duneos_kernel/src/init.c, kernel/duneos_kernel/src/sd_admin.c, kernel/duneos_kernel/src/drivers/audio/drv_i2s.c, kernel/duneos_kernel/src/drivers/usb/mtp.c, kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c, kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c, kernel/duneos_kernel/src/drivers/backlight/**, kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/CMakeLists.txt, arch/xtensa_esp32s3/hal/hal_sleep.c, arch/xtensa_esp32s3/arch.cmake, kernel/duneos_boot/duneos_boot.c, kernel/duneos_kernel/include/duneos/platform.h, kernel/duneos_kernel/include/duneos/dev_driver.h, platform/esp_idf/duneos_entry/platform.c, kernel/duneos_kernel/sources.cmake, tools/duneos-bspgen.py, tools/dbt/board_facts.py, tools/dbt/capability_map.py, tools/dbt/tests/**, tests/host/**, boards/m5stack-cardputer/board.yaml, boards/lilygo-t-embed-cc1101/board.yaml, profiles/*.yaml, apps/system/bin/power/**, apps/user/settings/**, docs/adr/051-screen-idle-policy.md, docs/adr/063-*.md, docs/adr/README.md, docs/dev/**, docs/user/**, ROADMAP.md, CLAUDE.md
+Files scope: arch/riscv32/arch.cmake, arch/riscv32/hal/**, specs/SPEC-pwr-03-sleep-and-wake-locks.md, kernel/duneos_kernel/src/power/**, kernel/duneos_kernel/include/duneos/pm*.h, kernel/duneos_kernel/include/duneos/screen_idle.h, kernel/duneos_kernel/include/duneos/hal_sleep.h, kernel/duneos_kernel/include/duneos/abi.h, kernel/duneos_kernel/src/fs_perm.c, kernel/duneos_kernel/src/init.c, kernel/duneos_kernel/src/sd_admin.c, kernel/duneos_kernel/src/drivers/audio/drv_i2s.c, kernel/duneos_kernel/src/drivers/usb/mtp.c, kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c, kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c, kernel/duneos_kernel/src/drivers/backlight/**, kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/CMakeLists.txt, arch/xtensa_esp32s3/hal/hal_sleep.c, arch/xtensa_esp32s3/arch.cmake, kernel/duneos_boot/duneos_boot.c, kernel/duneos_kernel/include/duneos/platform.h, kernel/duneos_kernel/include/duneos/dev_driver.h, platform/esp_idf/duneos_entry/platform.c, kernel/duneos_kernel/sources.cmake, tools/duneos-bspgen.py, tools/dbt/board_facts.py, tools/dbt/capability_map.py, tools/dbt/tests/**, tests/host/**, boards/m5stack-cardputer/board.yaml, boards/lilygo-t-embed-cc1101/board.yaml, profiles/*.yaml, apps/system/bin/power/**, apps/user/settings/**, docs/adr/051-screen-idle-policy.md, docs/adr/063-*.md, docs/adr/README.md, docs/dev/**, docs/user/**, ROADMAP.md, CLAUDE.md, .github/workflows/ci.yml, CHANGELOG.md, mkdocs.yml, kernel/duneos_kernel/include/duneos/mtp.h, tools/dbt/magic.py, project/port-inventory.md, project/roadmap/*.md, docs/adr/047-*.md, docs/adr/067-*.md
 Depends on: none
 Priority: 2
 Delivered when: the board runs AC21-AC24 pass on the M5Stack CardPuter and the LilyGO T-Embed CC1101, flashed from the PR branch, and are recorded in the PR and ROADMAP.md §6. Every wake by button needs the owner's hands. On the T-Embed, whose reset button sits under the battery, the first sleep is a timer-backed `power sleep -t 30` (AC22). A button-only sleep is tried there only after the button wake has been seen to work under the timer safety net.
+Verified: factory-run-20261223-050129
 
 # SPEC — pwr-03-sleep-and-wake-locks: deep sleep with a wake button, and wake locks (Finished Xtensa product, item 2)
 
 ## Owner's answers (2026-12-17)
 
-Every open question takes its Default: **Q1** G0 on the CardPuter, GPIO6 (side key) on the T-Embed, the matrix option recorded as not taken. **Q2** the recovery check is skipped on a deep-sleep wake reset reason only. **Q3** (a): `/dev/power` with ioctls, the lock tied to the fd, no export. **Q4** `EBUSY` naming the holders, `PM_SUSPEND_FORCE` / `power sleep -f`, Settings "Sleep anyway". **Q5** the countdown restarts at the last release, acquiring while the screen is off does not light it. **Q6** `/dev/dsp` holds CPU from open to close, MTP holds CPU for the session, no kernel path holds DISPLAY. **Q7** bin `power` and a Settings action "Sleep", no long-press gesture. **Q8** no ABI bump (`main` is ABI 9 / 0.9.0; the new bit and node are recorded in the CHANGELOG `[Unreleased]` section). **Q9** no rail handling. **Q10** 86400 s.
+Every open question takes its Default: **Q1** G0 on the CardPuter, GPIO6 (side key) on the T-Embed, the matrix option recorded as not taken. **Q2** the recovery check is skipped on a deep-sleep wake reset reason only. **Q3** (a): `/dev/power` with ioctls, the lock tied to the fd, no export. **Q4** `EBUSY` naming the holders, `PM_SUSPEND_FORCE` / `power sleep -f`, Settings "Sleep anyway". **Q5** the countdown restarts at the last release, acquiring while the screen is off does not light it. **Q6** `/dev/dsp` holds CPU from open to close, MTP holds CPU for the session, no kernel path holds DISPLAY. **Q7** bin `power` and a Settings action "Sleep", no long-press gesture. **Q8** ABI 18 (orchestrator ruling: the new bit 15 bumps `DUNEOS_ABI_VERSION`; the new bit and node are recorded in the CHANGELOG `[Unreleased]` section). **Q9** no rail handling. **Q10** 86400 s.
 
 ## Context
 
@@ -30,7 +31,7 @@ What exists:
   - On the ESP32-S3, RTC-capable GPIOs are 0-21, so GPIO0 and GPIO6 qualify. That is chip data, not repo data, and is confirmed at the board run.
 - **Reset reasons** are printed by `log_previous_reset()` in `kernel/duneos_boot/duneos_boot.c`, from `duneos_platform_reset_cause()` (`platform/esp_idf/duneos_entry/platform.c`, the ESP-IDF `esp_reset_reason()` switch) since Phase 28.5. The klog ring lives in RTC SLOW memory (RAM-03, CLAUDE.md).
 - **Permissions.** Bits 0-12 are used (`abi.h:80-92`). New bits are listed in `tools/dbt/capability_map.py:35-37`, `tests/host/test_fs_perm.c:340-342` and `docs/dev/sdk/app-manifest.md:151`. Device nodes map to bits in `fs_perm.c` (ADR 047).
-- **Precedent for no ABI bump.** ADR 056 ("a new ioctl on a new node, no exported symbol"). Also `abi.h` v6, where a new bit with a new export did bump.
+- **Precedent for the node.** ADR 056 ("a new ioctl on a new node, no exported symbol"): no export and no `duneos_api_t` change. The ABI still bumps to 18 (Q8, AC11), because the new permission bit 15 is manifest-visible, as `abi.h` v6 did for a new bit.
 - **Fd lifetime.** The supervisor closes the fds an app leaves open when it exits (`supervisor.c:1119`), whatever the exit.
 - **Natural lock holders.**
   - `/dev/dsp` open and close (`drv_i2s.c:35`, `:60`).
@@ -76,12 +77,12 @@ What exists:
    - The MTP responder holds `PM_LOCK_CPU` from OpenSession until CloseSession, bus reset or unplug.
    - Nothing holds `PM_LOCK_DISPLAY` by default.
 7. **Permission.**
-   - A new bit `DUNEOS_PERM_POWER` (1u<<13) gates opening the power node.
+   - A new bit `DUNEOS_PERM_POWER` (1u<<15) gates opening the power node.
    - It gets a row in `fs_perm.c`, in ADR 047's table and in `test_dev_nodes`, and an entry in `capability_map.py`, the app-manifest doc table and `test_fs_perm.c`'s names table.
    - `esp_restart` stays ungated (out of scope).
 8. **User entry points** (Q7):
    - A new bin `power` with `status`, `sleep [-f] [-t <s>]` and `hold cpu|display`. `hold` keeps the lock until the command is stopped. It is a test and inhibit tool, and Ctrl-C releases.
-   - Settings gains a "Sleep" action beside "Restart", with the same confirmation. It shows the refusal reason when the kernel answers `EBUSY` or `ENOTSUP`.
+   - Settings gains a "Sleep" action beside "Restart", with the same confirmation. It shows the refusal reason when the kernel answers `EBUSY`, `EAGAIN` (the SD card cannot be unmounted) or `ENOTSUP`. "Sleep anyway" is offered only where forcing overrides the refusal: `EBUSY` with CPU locks held, and `EAGAIN`.
    - Both manifests declare `POWER`, and `power` also declares `FS_READ` (bin args).
    - Both bench boards' profiles carry `power` in `apps_flash`.
 9. **Requirements kept for PWR-02** and recorded in the ADR. Not implemented here:
@@ -143,12 +144,12 @@ What exists:
   - the recovery-pin check is skipped for that reset reason only. This is a pure predicate on the reset reason, host-tested;
   - `PM_GET_STATUS` reports the boot as a wake.
 - [ ] AC10 — Permission:
-  - `abi.h` gains `DUNEOS_PERM_POWER (1u << 13)`;
+  - `abi.h` gains `DUNEOS_PERM_POWER (1u << 15)`;
   - `fs_perm.c` maps the power node to it;
   - `test_fs_perm.c` `test_dev_nodes` and the names table carry it;
-  - `tools/dbt/tests/test_devfs_rows.py` passes, and `capability_map.py` lists bit 13;
+  - `tools/dbt/tests/test_devfs_rows.py` passes, and `capability_map.py` lists bit 15;
   - an app without the bit gets `-1`/`EACCES` on open. Host test.
-- [ ] AC11 — ABI (Q8): no row is added to `symbols.c` and `duneos_api_t` is unchanged. `git diff origin/main -- kernel/duneos_kernel/src/symbols.c kernel/duneos_kernel/include/duneos/api.h` is empty. `DUNEOS_ABI_VERSION` stays at its value on `main` (9 when this was approved), and the `abi.h` change is limited to the new bit and its comment.
+- [ ] AC11 — ABI (Q8): no row is added to `symbols.c` and `duneos_api_t` is unchanged. `git diff origin/main -- kernel/duneos_kernel/src/symbols.c kernel/duneos_kernel/include/duneos/api.h` is empty. `DUNEOS_ABI_VERSION` becomes 18 by orchestrator ruling, and the `abi.h` change is limited to the version, the new bit 15 and their comments.
 - [ ] AC12 — Kernel holders:
   - opening `/dev/dsp` raises the CPU count by one and closing it lowers it;
   - an MTP OpenSession raises it until CloseSession, bus reset or unplug;
@@ -158,7 +159,7 @@ What exists:
   - `power sleep` exits non-zero with the kernel's reason on refusal;
   - `power hold display` keeps the lock until Ctrl-C or `kill`, and leaves at a safe point (ADR 060).
   - Both bench profiles list it in `apps_flash`, and `dbt system check` passes for them.
-- [ ] AC14 — Settings: a "Sleep" action sits next to "Restart" (`settings.c:63`, `:752`), with a confirmation. On `EBUSY` or `ENOTSUP` it shows the reason and stays in Settings. The manifest declares `POWER`.
+- [ ] AC14 — Settings: a "Sleep" action sits next to "Restart" (`settings.c:63`, `:752`), with a confirmation. On `EBUSY`, `EAGAIN` or `ENOTSUP` it shows the reason and stays in Settings. The manifest declares `POWER`.
 - [ ] AC15 — RAM: no new task is created. The PR records CardPuter boot `heap_free` from `/board.info` for `origin/main` and the branch, and the drop is ≤ 512 B. The stack the suspend path runs on (caller task or `duneos_pwr`) is stated in the PR with its measured high-water mark (LEG-37).
 - [ ] AC16 — Builds: `python3 tools/dbt.py flash kernel --build-only` passes with no new warning for both bench boards and every board in CI's kernel matrix. `python3 tools/dbt.py buildall` passes.
 - [ ] AC17 — Gates: `python3 tools/dbt.py test` is green and the pytest count floor is not lowered.
@@ -173,7 +174,7 @@ What exists:
 - [ ] AC19 — User and dev docs:
   - `docs/user/`: how to sleep (Settings, `power sleep`) and which button wakes each board;
   - `docs/dev/adding-a-board.md` "Power": `wake_pin`;
-  - `docs/dev/sdk/app-manifest.md`: bit 13;
+  - `docs/dev/sdk/app-manifest.md`: bit 15;
   - `docs/dev/kernel-internals.md`;
   - none of these carries an internal ID.
 - [ ] AC20 — `ROADMAP.md`: the PWR-03 and wake-lock rows link this spec, and §6 lists AC21-AC24.
@@ -225,7 +226,7 @@ What exists:
 - Q2 — Recovery check on a deep-sleep wake.
   Default: skipped for that reset reason only. Safe mode stays reachable by holding the key during a reset or power-on.
 - Q3 — API shape. (a) A device node `/dev/power` with ioctls, lock tied to the fd, no export, the ADR 056 precedent. (b) Exported functions (`duneos_pm_lock_acquire/release`, `duneos_suspend`), which need `DUNEOS_ABI_VERSION` 9 and explicit release on app exit.
-  Default: (a). Automatic release on any exit, and no ABI bump. Node name `/dev/power`.
+  Default: (a). Automatic release on any exit, and no export. Node name `/dev/power`.
 - Q4 — A sleep request while a CPU lock is held.
   Default: refuse with `EBUSY` naming the holders. `PM_SUSPEND_FORCE` (`power sleep -f`) overrides. Settings offers "Sleep anyway" after a refusal.
 - Q5 — Display lock details.
@@ -235,7 +236,7 @@ What exists:
 - Q7 — User entry points and naming.
   Default: a bin named `power` (`sleep` is taken by the POSIX utility name) and a Settings action named "Sleep". No hardware long-press gesture now, because it conflicts with the knob's `intent_long: MENU`.
 - Q8 — ABI version.
-  Default: unchanged under Q3 (a) (stays 9 on `main`; the text said 8 before 0.9.0). A new bit with a new node and no export follows the ADR 056 precedent. The CHANGELOG records the new bit.
+  Default: ABI 18 by orchestrator ruling (the text said unchanged). The new node and no export follow the ADR 056 precedent; the new bit 15 is what bumps it. The CHANGELOG records the new bit.
 - Q9 — Power rails in deep sleep. The T-Embed's `pwr_enable_pin` (GPIO15) feeds the CC1101, LEDs, IR and amp.
   Default: no rail handling in this spec. The pin's state in sleep is whatever the chip does by default, and the owner's current measurement, if any, decides a follow-up.
 - Q10 — Maximum `PM_SUSPEND` timer.

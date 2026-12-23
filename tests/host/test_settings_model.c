@@ -683,19 +683,32 @@ static void test_led_ring_panel(void)
 static void test_sleep_failure_messages(void)
 {
     char m[48];
-    sm_sleep_fail_msg(EBUSY, "Device busy", 2, m, sizeof(m));
+    sm_sleep_fail_msg(EBUSY, false, 2, "Device busy", m, sizeof(m));
     CHECK_STR(m, "Busy: audio or a USB transfer");
-    sm_sleep_fail_msg(EBUSY, "Device busy", 0, m, sizeof(m));
-    CHECK_STR(m, "Busy: key held or SD in use");
-    sm_sleep_fail_msg(ENOTSUP, "x", 0, m, sizeof(m));
+    CHECK(sm_sleep_can_force(EBUSY, false, 2));
+    sm_sleep_fail_msg(EBUSY, false, 0, "Device busy", m, sizeof(m));
+    CHECK_STR(m, "Busy: wake key held");
+    CHECK(!sm_sleep_can_force(EBUSY, false, 0));
+    sm_sleep_fail_msg(EBUSY, true, 2, "Device busy", m, sizeof(m));
+    CHECK_STR(m, "Busy: wake key held");
+    CHECK(!sm_sleep_can_force(EBUSY, true, 2));
+    sm_sleep_fail_msg(EBUSY, true, 0, "Device busy", m, sizeof(m));
+    CHECK_STR(m, "Busy: wake key held");
+    CHECK(!sm_sleep_can_force(EBUSY, true, 0));
+    sm_sleep_fail_msg(EAGAIN, false, 0, "x", m, sizeof(m));
+    CHECK_STR(m, "Busy: SD card in use");
+    CHECK(sm_sleep_can_force(EAGAIN, false, 0));
+    CHECK(sm_sleep_can_force(EAGAIN, false, 3));
+    CHECK(!sm_sleep_can_force(EAGAIN, true, 0));
+    sm_sleep_fail_msg(ENOTSUP, false, 0, "x", m, sizeof(m));
     CHECK_STR(m, "No wake key on this board");
-    sm_sleep_fail_msg(EACCES, "x", 0, m, sizeof(m));
+    sm_sleep_fail_msg(EACCES, false, 0, "x", m, sizeof(m));
     CHECK_STR(m, "Sleep not permitted");
-    sm_sleep_fail_msg(EIO, "I/O error", 0, m, sizeof(m));
+    sm_sleep_fail_msg(EIO, false, 0, "I/O error", m, sizeof(m));
     CHECK_STR(m, "Sleep failed: I/O error");
-    CHECK(sm_sleep_can_force(EBUSY));
-    CHECK(!sm_sleep_can_force(ENOTSUP));
-    CHECK(!sm_sleep_can_force(EACCES));
+    CHECK(!sm_sleep_can_force(ENOTSUP, false, 0));
+    CHECK(!sm_sleep_can_force(EACCES, false, 0));
+    CHECK(!sm_sleep_can_force(EIO, false, 0));
     CHECK_STR(sm_panel_title(SM_SLEEP), "Sleep");
 }
 

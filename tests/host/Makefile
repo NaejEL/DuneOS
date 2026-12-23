@@ -622,8 +622,9 @@ test_exec_psram: test_exec_psram.c $(ROOT)/kernel/duneos_loader/src/exec_psram.c
 # ADR 067: the wake-lock ledger and the deep-sleep decisions, pure like screen_idle.
 test_pm_lock: test_pm_lock.c $(KSRC)/power/pm_lock.c $(KSRC)/power/pm_suspend.c \
               $(KINC)/duneos/pm_lock.h $(KINC)/duneos/pm_suspend.h $(KINC)/duneos/pm_ioctl.h \
-              $(KINC)/duneos/hal_sleep.h $(KINC)/duneos/platform.h tassert.h
-	$(CC) $(CFLAGS) -I$(KINC) test_pm_lock.c $(KSRC)/power/pm_lock.c $(KSRC)/power/pm_suspend.c -o $@
+              $(KINC)/duneos/hal_sleep.h $(KINC)/duneos/platform.h tassert.h \
+              $(ROOT)/apps/system/bin/power/power_msg.h
+	$(CC) $(CFLAGS) -I$(KINC) -I$(ROOT)/apps/system/bin/power test_pm_lock.c $(KSRC)/power/pm_lock.c $(KSRC)/power/pm_suspend.c -o $@
 
 test_screen_idle: test_screen_idle.c $(KSRC)/power/screen_idle.c \
                   $(KINC)/duneos/screen_idle.h tassert.h

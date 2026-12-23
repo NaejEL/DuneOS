@@ -20,6 +20,8 @@
 #include <duneos/bin_args.h>
 #include <duneos/pm_ioctl.h>
 
+#include "power_msg.h"
+
 extern void duneos_exit(int code);
 extern int  usleep(unsigned int usec);
 
@@ -91,19 +93,12 @@ static int do_sleep(int fd, uint32_t flags, uint32_t timer_s)
     if (ioctl(fd, PM_SUSPEND, &req) == 0)
         return 0;
     int err = errno;
+    uint32_t cpu = 0;
+    pm_status_t st;
+    if (err == EBUSY && ioctl(fd, PM_GET_STATUS, &st) == 0)
+        cpu = st.cpu_count;
     char msg[160];
-    if (err == EBUSY) {
-        pm_status_t st;
-        if (ioctl(fd, PM_GET_STATUS, &st) == 0 && st.cpu_count > 0) {
-            snprintf(msg, sizeof msg, "busy: %u CPU lock(s) held (power status names them); "
-                     "power sleep -f overrides", (unsigned)st.cpu_count);
-            return fail(msg);
-        }
-        return fail("busy: the wake pin stays pressed");
-    }
-    if (err == ENOTSUP)
-        return fail("this board has no wake pin and cannot deep-sleep");
-    snprintf(msg, sizeof msg, "sleep refused: %s", strerror(err));
+    power_sleep_msg(err, flags, cpu, strerror(err), msg, sizeof msg);
     return fail(msg);
 }
 

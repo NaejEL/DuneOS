@@ -10,6 +10,7 @@
 
 #include "duneos/pm_lock.h"
 #include "duneos/pm_suspend.h"
+#include "power_msg.h"
 #include "tassert.h"
 
 static void case_acquire_twice_counts_once(void)
@@ -179,6 +180,41 @@ static void case_boot_wake_status(void)
     CHECK_INT(pm_boot_wake(DUNEOS_RESET_DEEP_SLEEP, DUNEOS_SLEEP_WAKE_NONE), PM_WAKE_OTHER);
 }
 
+static void case_a_lock_taken_during_the_wait_refuses_the_second_look(void)
+{
+    pm_lock_t l;
+    pm_lock_init(&l);
+    CHECK_INT(pm_suspend_decide(true, pm_lock_count(&l, PM_LOCK_CPU), 0, 0), 0);
+    int h = pm_lock_open(&l, "dsp");
+    CHECK_INT(pm_lock_acquire(&l, h, PM_LOCK_CPU), 0);
+    CHECK_INT(pm_suspend_decide(true, pm_lock_count(&l, PM_LOCK_CPU), 0, 0), -EBUSY);
+    CHECK_INT(pm_suspend_decide(true, pm_lock_count(&l, PM_LOCK_CPU), PM_SUSPEND_FORCE, 0), 0);
+}
+
+static void case_power_sleep_message_tells_the_causes_apart(void)
+{
+    char m[160];
+    power_sleep_msg(EBUSY, 0, 2, "x", m, sizeof m);
+    CHECK(strstr(m, "2 CPU lock") != NULL);
+    CHECK(strstr(m, "-f overrides") != NULL);
+    power_sleep_msg(EBUSY, 0, 0, "x", m, sizeof m);
+    CHECK(strstr(m, "wake pin") != NULL);
+    CHECK(strstr(m, "-f") == NULL);
+    power_sleep_msg(EBUSY, PM_SUSPEND_FORCE, 2, "x", m, sizeof m);
+    CHECK(strstr(m, "wake pin") != NULL);
+    CHECK(strstr(m, "-f") == NULL);
+    power_sleep_msg(EAGAIN, 0, 0, "x", m, sizeof m);
+    CHECK(strstr(m, "SD card") != NULL);
+    CHECK(strstr(m, "wake pin") == NULL);
+    CHECK(strstr(m, "-f overrides") != NULL);
+    power_sleep_msg(EAGAIN, PM_SUSPEND_FORCE, 0, "x", m, sizeof m);
+    CHECK(strstr(m, "-f") == NULL);
+    power_sleep_msg(ENOTSUP, 0, 0, "x", m, sizeof m);
+    CHECK(strstr(m, "no wake pin") != NULL);
+    power_sleep_msg(EIO, 0, 0, "I/O error", m, sizeof m);
+    CHECK_STR(m, "sleep refused: I/O error");
+}
+
 int main(void)
 {
     case_acquire_twice_counts_once();
@@ -192,5 +228,7 @@ int main(void)
     case_suspend_decision();
     case_the_recovery_check_is_skipped_for_a_deep_sleep_wake_only();
     case_boot_wake_status();
+    case_a_lock_taken_during_the_wait_refuses_the_second_look();
+    case_power_sleep_message_tells_the_causes_apart();
     return t_report("test_pm_lock");
 }
