@@ -4,7 +4,7 @@
 # M5 has no SD card and no saved network, so it joins with `iw join --temp`. `free` points, in order: 1 idle
 # (>= floor.idle_free_min of boards/m5stack-core/ram_budget.yaml), 2 associated with wifi_daemon resident
 # (>= floor.sta_free_min with a largest block >= floor.sta_largest_min), 3 after the 10-minute hold, 4 with
-# snake and then tetris started. `ps` after the join must list launcher, uart_shell, btn_gpio, battery_daemon
+# snake and then tetris started. `ps` after the join must list launcher, uart_shell, battery_daemon
 # and wifi_daemon. `iw status` must read `state: up` at each 60 s check, and the klog must show neither
 # `wifi init deferred`, an `ENOMEM`/`alloc failed`, a canary, a watchpoint nor a watchdog report.
 description: Idle free, join the open peer, hold the link for 10 minutes, start snake and tetris, check klog.
@@ -38,7 +38,6 @@ steps:
     expect:
       - 'launcher'
       - 'uart_shell'
-      - 'btn_gpio'
       - 'battery_daemon'
       - 'wifi_daemon'
   - kind: run

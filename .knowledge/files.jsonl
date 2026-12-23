@@ -1438,7 +1438,7 @@
 {"lang": "other", "lines": 166, "path": "specs/sd-esp32-01-m5core.log", "sha256": "5267c5248c80ec9f29a15ea09a95f4b42fb66b1160af15569104471cb17de460", "size": 9634}
 {"lang": "other", "lines": 82, "path": "specs/sd-write-01-klog.txt", "sha256": "e4e0e97769cb16867516d1c70ef6cc3ac2696860b80010f524bc01f025e67f61", "size": 6642}
 {"lang": "yaml", "lines": 69, "path": "tests/board/app-data-01.yaml", "sha256": "151c55bbf016b24c43f49bab973a9be37cb9d2402bc1298dd30b865c44446145", "size": 2580}
-{"lang": "yaml", "lines": 169, "path": "tests/board/bala-headless.yaml", "sha256": "6af036eb81a27a3f3a487f6d0bad56a31749833e165c6a6081280b1b439cc123", "size": 4831}
+{"lang": "yaml", "lines": 168, "path": "tests/board/bala-headless.yaml", "sha256": "955020adc4d53e79061b94ea9195fc40a71ac927938c3d46d07e44bf967dfd26", "size": 4812}
 {"lang": "yaml", "lines": 171, "path": "tests/board/bala-remote-headless.yaml", "sha256": "0bb87e7a0901b7b7e2f1e2df35c35fd3c5264fc50fe055be1f93d03a51612a1f", "size": 4659}
 {"lang": "yaml", "lines": 78, "path": "tests/board/bala-remote-peer.yaml", "sha256": "42c296b0040c806c8342e30dd1e2a7efd86935fb53ce7214090e33ba10ae68f5", "size": 3120}
 {"lang": "yaml", "lines": 111, "path": "tests/board/guition-audio.yaml", "sha256": "3f8e5c9f125763438378a3035e93476e0c13a64645ebde0f4f7f2832434a99db", "size": 2682}
@@ -1446,7 +1446,7 @@
 {"lang": "yaml", "lines": 33, "path": "tests/board/ledring-absent.yaml", "sha256": "74b17102550dbf6690a0417ddbc82f0e599d447ae367c8c433942a05dc49965f", "size": 1058}
 {"lang": "yaml", "lines": 64, "path": "tests/board/ledring.yaml", "sha256": "7aad3b60c2493670271a7a60200519b5dec6cbdd1ba9f78841402c51276f3c4c", "size": 3665}
 {"lang": "yaml", "lines": 210, "path": "tests/board/ledstrip.yaml", "sha256": "02f1837832c6e5c714e7605f4719854c68d1118ce7e094dadc387bcfc50537ec", "size": 5627}
-{"lang": "yaml", "lines": 108, "path": "tests/board/m5core-01.yaml", "sha256": "97c28e031eef9b494297a14b441c97a71812bec4dc28548e4ab4d523602af705", "size": 2990}
+{"lang": "yaml", "lines": 105, "path": "tests/board/m5core-01.yaml", "sha256": "fe9bf1f1a44763d622537b82fb009983936223a9c24b2829728cbc54491484b4", "size": 2933}
 {"lang": "yaml", "lines": 110, "path": "tests/board/net-core-01-kill-loop.yaml", "sha256": "251ac8f4d60db7a94d1ea480c559e6291bd15da6e21c577f9631d51c1ef929f0", "size": 3229}
 {"lang": "yaml", "lines": 41, "path": "tests/board/net-core-02a.yaml", "sha256": "c73507f1637802585f75505b16524fa0883623ed0b7a38181fb2bae5624a4b69", "size": 1615}
 {"lang": "yaml", "lines": 66, "path": "tests/board/net-fix-01.yaml", "sha256": "7741fe6fd29619a4a2a0181335e9522d7a4be4fbf670ab7122f1fd8f8f389ca0", "size": 2159}
@@ -1457,7 +1457,7 @@
 {"lang": "yaml", "lines": 107, "path": "tests/board/net_ram_down.yaml", "sha256": "2536ed856cf9372703184c58d95d990730f0da543f31520cd2656cdff0e7f626", "size": 3102}
 {"lang": "yaml", "lines": 24, "path": "tests/board/net_ram_idle.yaml", "sha256": "81d4a93a8bd8d4eb85c9a853a67cb95432789ba803b6cd931fc14addfac3d69e", "size": 1152}
 {"lang": "yaml", "lines": 57, "path": "tests/board/net_ram_lwipstats.yaml", "sha256": "1243067d1c82099a4444d5471a7288b5dd8d44e0c1db2a82c8fa0c7cf4257664", "size": 2035}
-{"lang": "yaml", "lines": 98, "path": "tests/board/net_ram_m5.yaml", "sha256": "3541287da7bed05b78e7519421af23e1009b05160d4c2f6c434567b546ae3dda", "size": 2693}
+{"lang": "yaml", "lines": 97, "path": "tests/board/net_ram_m5.yaml", "sha256": "83877ec70072b42e39d314d0e96b440b0105b7dc75eed73fdc2d7e96199142ef", "size": 2664}
 {"lang": "yaml", "lines": 49, "path": "tests/board/net_ram_m5_transfer.yaml", "sha256": "25b344e9fe70ffaf65a0146025e40d5eab657d9ec1bcb02bc4f51da22057aeae", "size": 1629}
 {"lang": "yaml", "lines": 52, "path": "tests/board/net_ram_peer.yaml", "sha256": "eba1dd55936be1a4ec1f6c31fa193f4afd03631631969088e7b70b7be85462b5", "size": 1566}
 {"lang": "yaml", "lines": 55, "path": "tests/board/net_ram_residue.yaml", "sha256": "5dd7d679384d39489cf88cd7811d3d656dbc48564aa448869708af3dcb7930b5", "size": 1858}
