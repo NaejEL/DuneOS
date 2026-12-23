@@ -78,8 +78,8 @@ logs one warning naming the app and its size.
 The M5 declares `exec_keep_bytes: 48080` in `board.yaml` (`CONFIG_DUNEOS_EXEC_KEEP_BYTES`). The loader keeps one
 whole IRAM-only extent of that size for the biggest app, `bala` (48072 B), and sends an app of 4096 B or more to
 an overflow range when placing it in the IRAM-only part would leave its largest extent below the figure; a
-smaller app is a command and stays in the pool. On the M5 `uart_shell` (23328 B), `btn_gpio` (432 B),
-`battery_daemon` (1252 B) and `bala` (47312 B) fit together in 72324 B, so at idle the heap holds nothing for
+smaller app is a command and stays in the pool. On the M5 `uart_shell` (23452 B),
+`battery_daemon` (1252 B) and `bala` (48072 B) fit together in 72776 B, so at idle the heap holds nothing for
 code, and `wifi_daemon` (5948 B) is the one resident that runs from the overflow while it lives. `dbt system
 size` places the boot set in launch order with the same rule and fails a scenario in which an app finds
 neither range.
@@ -109,7 +109,7 @@ for the remote's connections, and a station is what a phone or the headless peer
 
 WiFi gives its memory back. When the last process that used the radio exits, or an interface is taken down with `ifconfig wlan0 down` / `ifconfig ap0 down` and nothing else needs the radio, the driver stops and de-initialises it and `wlan0` leaves the stack; the next WiFi call brings it back. The two ledger steps `STA_DETACH` and `DRIVER_DEINIT` show in the ledger as `detach` and `driver deinit`.
 
-Not everything comes back. A **permanent** part stays resident for the life of the boot: lwIP's TCP/IP thread and its stack, and the NVS and default event loop that the WiFi start leaves behind. `dbt ram-ledger` prints it in its own table, and the modes table shows what each mode holds, what is returned on teardown (held minus permanent) and the permanent total. The permanent figures live in each board's `ram_budget.yaml` under `permanent:`, with their basis; a figure that is an estimate says so.
+Not everything comes back. A **permanent** part stays resident for the life of the boot: lwIP's TCP/IP thread and its stack (lwIP has no stop). The NVS and the default event loop that the WiFi start brings up are freed when the radio stops, and started again by the next WiFi call; a loop that something else created first is left in place. `dbt ram-ledger` prints it in its own table, and the modes table shows what each mode holds, what is returned on teardown (held minus permanent) and the permanent total. The permanent figures live in each board's `ram_budget.yaml` under `permanent:`, with their basis; a figure that is an estimate says so.
 
 A radio on a companion chip (hosted WiFi) cannot be de-initialised: the driver logs once that the radio is kept up and nothing is returned.
 

@@ -106,8 +106,8 @@ the loader's scan for defined symbols skips those.
 The current version is defined at the top of `abi.h`:
 
 ```c
-#define DUNEOS_ABI_VERSION      20
-#define DUNEOS_VERSION_STRING   "0.20.0"
+#define DUNEOS_ABI_VERSION      21
+#define DUNEOS_VERSION_STRING   "0.21.0"
 ```
 
 The release version follows the ABI: the **minor** number of
@@ -251,6 +251,13 @@ The history recorded in `abi.h` shows what each bump meant:
   `duneos_slot_info_t` does not change: `duneos_supervisor_list_slots` fills an array the
   app allocates, so the 76 B row (name at 0, `active` at 64, `restart_policy` at 68,
   `restart_count` at 72) is frozen. The pid of a running app is in `/proc`, not in that row.
+- **v21** — `duneos_wifi_ap_start()` takes a security request in three bit fields of its
+  `flags` argument: key management (WPA, WPA2, WPA/WPA2 mixed, WPA3-SAE, WPA2/SAE
+  transition), pairwise cipher (TKIP, CCMP, TKIP+CCMP, GCMP, GCMP-256) and protected
+  management frames. `duneos_wifi_ap_status_t` reports the key management and cipher in two
+  of its former reserved bytes, so its size is unchanged. Flags of 0 behave as before and no
+  symbol is added. Additive: an app that declares v20 or lower still loads. See
+  [Serving the network from an app](serving-the-network.md).
 
 ## ioctls on existing nodes
 

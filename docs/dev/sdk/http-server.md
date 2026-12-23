@@ -46,6 +46,10 @@ for (;;) {
 }
 ```
 
+- `httpd_listen(&s, port)` listens on every address. `httpd_listen_on(&s, listen, port)` takes
+  `NULL`, `"*"`, a dotted address or an interface name such as `"ap0"` (see
+  [Serving the network from an app](../serving-the-network.md)); a port in use gives
+  `-EADDRINUSE`.
 - It does not own a task: the app calls `httpd_poll(timeout_ms)` from its own
   loop, so a control loop keeps running.
 - `GET` and `HEAD` only (`405` otherwise). A request over 1024 bytes gets `431`,

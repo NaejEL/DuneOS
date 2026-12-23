@@ -74,9 +74,15 @@ static int fail(void)
     return e > 0 ? -e : -EIO;
 }
 
+static void connecting_set(int h, bool on);
+static void connecting_used(int h);
+static void connect_refused_errno(int h);
+static int sk_poll(void *ctx, int h, uint32_t kinds);
+
 static int sk_close(void *ctx, int h)
 {
     (void)ctx;
+    connecting_set(h, false);
     int rc = lwip_close(h);
     netmem_socket_event(-1);
     return rc < 0 ? fail() : 0;
@@ -203,7 +209,7 @@ static bool stream_socket(int h)
 /* A transfer. `all` keeps going until `len` bytes moved (a blocking send; a
  * receive with MSG_WAITALL on a stream), as lwIP's own wait did. Returns the
  * count, or -1 with errno; a count already moved wins over a later failure. */
-static ssize_t xfer(int fd, const xfer_t *x, int flags, bool writing, bool all)
+static ssize_t xfer_run(int fd, const xfer_t *x, int flags, bool writing, bool all)
 {
     if ((flags & MSG_DONTWAIT) || is_nonblocking(x->h)) return xfer_once(x, 0, flags);
 
@@ -227,6 +233,15 @@ static ssize_t xfer(int fd, const xfer_t *x, int flags, bool writing, bool all)
             return -1;
         }
     }
+}
+
+/* Data moved: the connection is established, so a later reset is a reset. */
+static ssize_t xfer(int fd, const xfer_t *x, int flags, bool writing, bool all)
+{
+    ssize_t n = xfer_run(fd, x, flags, writing, all);
+    if (n > 0) connecting_used(x->h);
+    if (n < 0) connect_refused_errno(x->h);
+    return n;
 }
 
 /* The backend hands a call its lwIP handle, not the fd the wait queues key on:
@@ -413,6 +428,87 @@ int duneos_sock_listen(int s, int backlog)
     return h < 0 ? -1 : lwip_listen(h, backlog);
 }
 
+/*
+ * lwIP answers a connect that the peer's RST ended with ERR_RST, which it maps to
+ * ECONNRESET; on Linux that is ECONNREFUSED, and ECONNRESET is for a connection
+ * that had been established. The handles whose connect is in progress are kept
+ * here until SO_ERROR reports how it ended, so the reset can be told apart.
+ * A handle leaves the table when SO_ERROR settles it, when data first moves on it
+ * (an app that never asks SO_ERROR) and at close. Beyond the table a reset keeps
+ * lwIP's ECONNRESET.
+ */
+#define CONNECTING_MAX 16
+
+static int s_connecting[CONNECTING_MAX];
+static int s_connecting_count;
+static osal_spinlock_t s_connecting_lock = OSAL_SPINLOCK_INIT;
+
+static void connecting_set(int h, bool on)
+{
+    osal_critical_enter(&s_connecting_lock);
+    int free_slot = -1;
+    for (int i = 0; i < CONNECTING_MAX; i++) {
+        if (s_connecting[i] == h) {
+            if (!on) {
+                s_connecting[i] = 0;
+                s_connecting_count--;
+            }
+            free_slot = -2;
+            break;
+        }
+        if (s_connecting[i] == 0 && free_slot == -1) free_slot = i;
+    }
+    if (on && free_slot >= 0) {
+        s_connecting[free_slot] = h;
+        s_connecting_count++;
+    }
+    osal_critical_exit(&s_connecting_lock);
+}
+
+/* The unlocked count only spares the data path a scan: a stale read costs one. */
+static void connecting_used(int h)
+{
+    if (s_connecting_count > 0) connecting_set(h, false);
+}
+
+static bool connecting_is(int h)
+{
+    bool in = false;
+    osal_critical_enter(&s_connecting_lock);
+    for (int i = 0; i < CONNECTING_MAX; i++) in = in || s_connecting[i] == h;
+    osal_critical_exit(&s_connecting_lock);
+    return in;
+}
+
+/* The SO_ERROR value of a socket whose connect was in progress. */
+static int connect_error(int h, int soerr)
+{
+    if (!connecting_is(h)) return soerr;
+    if (soerr == ECONNRESET) {
+        connecting_set(h, false);
+        return ECONNREFUSED;
+    }
+    if (soerr != 0) {
+        connecting_set(h, false);
+        return soerr;
+    }
+    /* lwIP's getpeername answers during SYN_SENT; only a writable socket with no
+     * error has finished the handshake. */
+    int ready = sk_poll(NULL, h, DUNEOS_VFS_WAIT_WRITE);
+    if (ready > 0 && (ready & DUNEOS_VFS_WAIT_WRITE) && !(ready & DUNEOS_VFS_WAIT_EXCEPT))
+        connecting_set(h, false);
+    return 0;
+}
+
+/* A call that lwIP fails with the reset of a connect still held: Linux says refused. */
+static void connect_refused_errno(int h)
+{
+    if (errno == ECONNRESET && connecting_is(h)) {
+        connecting_set(h, false);
+        errno = ECONNREFUSED;
+    }
+}
+
 /* lwIP's blocking connect waits on a semaphore. A socket in blocking mode is put
  * in non-blocking mode for the call that starts the connection, handed back, and
  * the completion is waited for here: writable means connected, SO_ERROR says how
@@ -421,7 +517,17 @@ int duneos_sock_connect(int s, const struct sockaddr *name, socklen_t namelen)
 {
     int h = handle_of(s);
     if (h < 0) return -1;
-    if (is_nonblocking(h)) return lwip_connect(h, name, namelen);
+    if (is_nonblocking(h)) {
+        int nrc = lwip_connect(h, name, namelen);
+        if (nrc < 0 && errno == EINPROGRESS) {
+            int keep = errno;
+            connecting_set(h, true);
+            errno = keep;
+        } else if (nrc < 0) {
+            connect_refused_errno(h);
+        }
+        return nrc;
+    }
 
     lwip_fcntl(h, F_SETFL, O_NONBLOCK);
     int rc = lwip_connect(h, name, namelen);
@@ -432,6 +538,7 @@ int duneos_sock_connect(int s, const struct sockaddr *name, socklen_t namelen)
         errno = err;
         return -1;
     }
+    connecting_set(h, true);
 
     wait_t w = { .fd = s, .h = h };
     for (;;) {
@@ -449,7 +556,12 @@ int duneos_sock_connect(int s, const struct sockaddr *name, socklen_t namelen)
     }
     int soerr = 0;
     socklen_t len = sizeof(soerr);
-    if (lwip_getsockopt(h, SOL_SOCKET, SO_ERROR, &soerr, &len) < 0) return -1;
+    if (lwip_getsockopt(h, SOL_SOCKET, SO_ERROR, &soerr, &len) < 0) {
+        connecting_set(h, false);
+        return -1;
+    }
+    soerr = connect_error(h, soerr);
+    connecting_set(h, false);
     if (soerr != 0) {
         errno = soerr;
         return -1;
@@ -577,7 +689,16 @@ int duneos_sock_getsockopt(int s, int level, int optname, void *optval,
                            socklen_t *optlen)
 {
     int h = handle_of(s);
-    return h < 0 ? -1 : lwip_getsockopt(h, level, optname, optval, optlen);
+    if (h < 0) return -1;
+    int rc = lwip_getsockopt(h, level, optname, optval, optlen);
+    if (rc == 0 && level == SOL_SOCKET && optname == SO_ERROR && optval &&
+        optlen && *optlen >= sizeof(int)) {
+        int soerr;
+        memcpy(&soerr, optval, sizeof(soerr));
+        soerr = connect_error(h, soerr);
+        memcpy(optval, &soerr, sizeof(soerr));
+    }
+    return rc;
 }
 
 int duneos_sock_shutdown(int s, int how)

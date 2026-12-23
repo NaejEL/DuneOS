@@ -16,9 +16,10 @@ apps_flash:
 - settings
 - wifi
 - wifi_daemon
-# shot and edit stay off the image: the sysbin margin is the limit (shot and edit ride on the SD of
-# cardputer-full).
-- {group: cli-core, exclude: [shot, edit]}
+# shot, edit and the network commands stay off the image: the sysbin margin is the limit (they ride
+# on the SD of cardputer-full).
+- {group: cli-core, exclude: [shot, edit, hostapd_cli, ifup, ifdown, wget]}
+- networking
 
 init_flash:
 - path: /bin/splash.dap
@@ -32,6 +33,8 @@ init_flash:
 - path: /bin/launcher.dap
   restart: always
   after: splash
+- path: /bin/networking.dap
+  restart: no
 
 apps_sd: []
 init_sd: []

@@ -231,6 +231,14 @@ def _base_tools(tmp_path):
     return dest / "tools" / "duneos-bspgen.py"
 
 
+# INPUT-ISR-01 moved the GPIO buttons into the kernel's board_config.h; the generators before it emitted only the presence flag.
+_KERNEL_BUTTONS = re.compile(r"/\* -+ GPIO buttons \(interrupt-driven, kernel-side\) -+ \*/\n.*?\n\n", re.S)
+
+
+def _without_kernel_buttons(text: str) -> str:
+    return _KERNEL_BUTTONS.sub("#define DUNEOS_HAVE_BTN_GPIO                     1\n\n", text)
+
+
 def test_every_board_but_the_cardputer_is_byte_identical_to_the_base_generator(tmp_path):
     boards = {}
     for rel in _tracked_board_files():
@@ -275,7 +283,7 @@ def test_every_board_but_the_cardputer_is_byte_identical_to_the_base_generator(t
             got = masked_output(fname, (now / fname).read_text(encoding="utf-8"))
             for k in late:
                 got = re.sub(POST_BASE_KEYS[k], "", got)
-            assert got == masked_output(fname, (before / fname).read_text(encoding="utf-8")), (name, fname)
+            assert _without_kernel_buttons(got) == masked_output(fname, (before / fname).read_text(encoding="utf-8")), (name, fname)
         compared += 1
     assert "m5stack-cardputer" in boards
     assert not refused_by_base, refused_by_base

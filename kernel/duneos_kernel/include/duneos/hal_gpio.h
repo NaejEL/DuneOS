@@ -51,3 +51,20 @@ int duneos_hal_gpio_set_level(int gpio_num, int value);
 /* Attach/detach an ISR. Pass DUNEOS_GPIO_INTR_DISABLE to remove existing ISR. */
 int duneos_hal_gpio_set_intr (int gpio_num, duneos_gpio_intr_type_t intr_type,
                                duneos_gpio_isr_t isr, void *arg);
+
+/*
+ * Level wake lines (INPUT-ISR-01). A line armed this way can wake the chip from
+ * light sleep when it reaches `active_level`; while the CPU is awake the same
+ * level raises `isr` once. The line keeps its pull and direction.
+ *
+ * A level interrupt fires for as long as the line stays active, so `isr` must
+ * call duneos_hal_gpio_wake_mask() before anything else: that stops the
+ * interrupt and leaves the wake source armed. Arming replaces any edge ISR set
+ * with duneos_hal_gpio_set_intr(); disarming removes the wake source and the
+ * ISR, after which the line can be given an edge ISR again (set_intr reconfigures
+ * the pad, so re-apply the pull afterwards).
+ */
+int  duneos_hal_gpio_wake_arm   (int gpio_num, int active_level,
+                                 duneos_gpio_isr_t isr, void *arg);
+void duneos_hal_gpio_wake_mask  (int gpio_num);   /* ISR-safe */
+int  duneos_hal_gpio_wake_disarm(int gpio_num);

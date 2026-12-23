@@ -9,8 +9,8 @@ description: "T-Embed graphical home — the portability probe: same apps as the
 # `reboot download`, and restart: always keeps it up. `dbt system flash` also
 # stages it for /init.yaml.safe (hold the side key at power-on).
 #
-# No kb_iomatrix: input here is the kernel's quadrature encoder plus btn_gpio
-# for the two buttons, both feeding /dev/input/event0.
+# No kb_iomatrix: input here is the kernel's quadrature encoder and its two
+# buttons, all feeding /dev/input/event0 from interrupts.
 #
 # Flash is boot-critical only (ASSETS-01): the games, demos and the scanner are
 # on the SD card, and the launcher lists them together with settings and wifi,
@@ -22,7 +22,6 @@ description: "T-Embed graphical home — the portability probe: same apps as the
 # needs nothing here: the kernel serves the same attributes.
 apps_flash:
 - splash
-- btn_gpio
 - launcher
 - iconcache
 - logd
@@ -36,6 +35,7 @@ apps_flash:
 # WiFi runtime costs ~40-50 KiB DRAM); the app starts it on demand.
 - wifi
 - wifi_daemon
+- networking
 # SETTINGS-01: read-only board panels; its Network panel hands off to wifi.
 - settings
 # usb_shell and the shell's commands (profiles/groups/cli-core.yaml) for it to run in safe mode;
@@ -48,8 +48,6 @@ apps_flash:
 init_flash:
 - path: /bin/splash.dap
   restart: no
-- path: /bin/btn_gpio.dap
-  restart: always
 - path: /bin/logd.dap
   restart: always
 - path: /bin/usb_shell.dap
@@ -69,6 +67,8 @@ init_flash:
 - path: /bin/battery_daemon.dap
   restart: always
   after: splash
+- path: /bin/networking.dap
+  restart: no
 
 # the probe set. waves is migrated to intents and navigates with the rotary;
 # gfx_demo reads no input at all.

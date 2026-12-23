@@ -267,6 +267,14 @@ def _generate_all(tools, out, boards):
     assert done.returncode == 0, done.stderr
 
 
+# INPUT-ISR-01 moved the GPIO buttons into the kernel's board_config.h; the generators before it emitted only the presence flag.
+_KERNEL_BUTTONS = re.compile(rb"/\* -+ GPIO buttons \(interrupt-driven, kernel-side\) -+ \*/\n.*?\n\n", re.S)
+
+
+def _without_kernel_buttons(data: bytes) -> bytes:
+    return _KERNEL_BUTTONS.sub(b"#define DUNEOS_HAVE_BTN_GPIO                     1\n\n", data)
+
+
 def _strip_rings(node):
     if isinstance(node, dict):
         return {k: _strip_rings(v) for k, v in node.items() if k != "ring"}
@@ -323,14 +331,16 @@ def test_every_board_without_a_ring_is_byte_identical_to_the_generators_before_t
             assert now.exists() == before.exists(), (board, fname)
             if not now.exists() or board in ring_boards:
                 continue
-            assert masked_output(fname, now.read_bytes()) == masked_output(fname, before.read_bytes()), (board, fname)
+            assert masked_output(fname, _without_kernel_buttons(now.read_bytes())) == masked_output(fname, before.read_bytes()), (board, fname)
     assert ring_boards == [T_EMBED]
     assert "esp32s3-devkitc" in plain and len(plain) >= 5
 
     only_ring_lines = ("board_config.h", "sdkconfig.board", "_board.h")
     for fname in _OUTPUT_FILES:
-        a = masked_output(fname, (tmp_path / "now" / T_EMBED / fname).read_text(encoding="utf-8")).splitlines()
+        a = masked_output(fname, _without_kernel_buttons((tmp_path / "now" / T_EMBED / fname).read_bytes()).decode("utf-8")).splitlines()
         b = masked_output(fname, (tmp_path / "before" / T_EMBED / fname).read_text(encoding="utf-8")).splitlines()
+        if fname == "_board.h":
+            b = [ln for ln in b if "BTN_GPIO" not in ln and "btn_gpio" not in ln]  # INPUT-ISR-01: the kernel arms the buttons, the app header no longer names them
         assert [ln for ln in b if ln not in a] == [], fname
         extra = [ln for ln in a if ln not in b]
         if fname in only_ring_lines:

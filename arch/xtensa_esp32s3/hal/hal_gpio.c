@@ -8,6 +8,7 @@
 
 #include "driver/gpio.h"
 #include "esp_err.h"
+#include "esp_sleep.h"
 #include "esp_rom_gpio.h"
 #include "soc/gpio_sig_map.h"
 
@@ -88,18 +89,25 @@ int duneos_hal_gpio_set_level(int gpio_num, int value)
     return 0;
 }
 
+/* Lazily install the ISR service on first use. */
+static int isr_service_ensure(void)
+{
+    if (s_isr_service_installed)
+        return 0;
+    esp_err_t err = gpio_install_isr_service(0);
+    if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
+        klog_e(TAG, "gpio_install_isr_service: %s", esp_err_to_name(err));
+        errno = EIO; return -1;
+    }
+    s_isr_service_installed = true;
+    return 0;
+}
+
 int duneos_hal_gpio_set_intr(int gpio_num, duneos_gpio_intr_type_t intr_type,
                               duneos_gpio_isr_t isr, void *arg)
 {
-    /* Lazily install the ISR service on first use. */
-    if (!s_isr_service_installed) {
-        esp_err_t err = gpio_install_isr_service(0);
-        if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
-            klog_e(TAG, "gpio_install_isr_service: %s", esp_err_to_name(err));
-            errno = EIO; return -1;
-        }
-        s_isr_service_installed = true;
-    }
+    if (isr_service_ensure() != 0)
+        return -1;
 
     if (intr_type == DUNEOS_GPIO_INTR_DISABLE) {
         gpio_isr_handler_remove((gpio_num_t)gpio_num);
@@ -129,5 +137,36 @@ int duneos_hal_gpio_set_intr(int gpio_num, duneos_gpio_intr_type_t intr_type,
     if (gpio_isr_handler_add((gpio_num_t)gpio_num, isr, arg) != ESP_OK) {
         errno = EIO; return -1;
     }
+    return 0;
+}
+
+int duneos_hal_gpio_wake_arm(int gpio_num, int active_level,
+                             duneos_gpio_isr_t isr, void *arg)
+{
+    if (isr_service_ensure() != 0)
+        return -1;
+
+    gpio_num_t pin = (gpio_num_t)gpio_num;
+    gpio_int_type_t level = active_level ? GPIO_INTR_HIGH_LEVEL : GPIO_INTR_LOW_LEVEL;
+
+    gpio_intr_disable(pin);
+    if (gpio_wakeup_enable(pin, level) != ESP_OK) { errno = EINVAL; return -1; }
+    if (gpio_isr_handler_add(pin, isr, arg) != ESP_OK) { errno = EIO; return -1; }
+    if (esp_sleep_enable_gpio_wakeup() != ESP_OK) { errno = EIO; return -1; }
+    return 0;
+}
+
+void duneos_hal_gpio_wake_mask(int gpio_num)
+{
+    gpio_intr_disable((gpio_num_t)gpio_num);
+}
+
+int duneos_hal_gpio_wake_disarm(int gpio_num)
+{
+    gpio_num_t pin = (gpio_num_t)gpio_num;
+
+    gpio_intr_disable(pin);
+    gpio_isr_handler_remove(pin);
+    if (gpio_wakeup_disable(pin) != ESP_OK) { errno = EINVAL; return -1; }
     return 0;
 }

@@ -15,7 +15,6 @@ description: "M5Stack Core with the M5Bala LED bars — m5stack-core-default plu
 apps_flash:
   - uart_shell
   - {group: cli-core}
-  - btn_gpio
   - battery_daemon
   - launcher
   - settings
@@ -28,6 +27,7 @@ apps_flash:
   - test_fb
   - test_share
   - wifi_daemon
+  - networking
   - wifiscan
   - bala
   - bala_safe
@@ -37,10 +37,10 @@ apps_flash:
 
 init_flash:
   - { path: /bin/uart_shell.dap, restart: always }
-  - { path: /bin/btn_gpio.dap, restart: always }
   - { path: /bin/battery_daemon.dap, restart: always }
   - { path: /bin/bala_safe.dap, restart: "no" }
   - { path: /bin/launcher.dap, restart: always }
+  - { path: /bin/networking.dap, restart: no }
 
 apps_sd: []
 init_sd: []

@@ -23,6 +23,7 @@ set(_DUNEOS_PORTABLE_HAL "${CMAKE_CURRENT_LIST_DIR}/../xtensa_esp32s3/hal")
 list(APPEND DUNEOS_KERNEL_SRCS
     "${_DUNEOS_PORTABLE_HAL}/hal_uart.c"
     "${_DUNEOS_PORTABLE_HAL}/hal_gpio.c"
+    "${_DUNEOS_PORTABLE_HAL}/hal_heap_map.c"  # empty off the ESP32-S3
     "${_DUNEOS_PORTABLE_HAL}/hal_time.c"
     "${_DUNEOS_PORTABLE_HAL}/hal_random.c"
     "${_DUNEOS_PORTABLE_HAL}/hal_flash.c"

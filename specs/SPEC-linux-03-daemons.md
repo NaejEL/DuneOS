@@ -1,0 +1,225 @@
+# SPEC — LINUX-03: daemons take the Linux daemon's name, flags and configuration format
+
+Status: APPROVED (owner 2026-12-22)
+Blocking questions: none
+Files scope: apps/system/logd/**, apps/system/syslogd/**, apps/system/telnet_shell/**, apps/system/telnetd/**, apps/system/wifi_daemon/**, apps/system/wpa_supplicant/**, apps/system/ntpd/**, apps/system/kb_iomatrix/**, apps/system/bin/wpa_cli/**, apps/system/bin/logread/**, apps/system/bin/fwupdmgr/**, apps/system/bin/iw/**, apps/system/battery_daemon/**, apps/system/battery_pub/**, apps/system/bin/battery/**, apps/user/wifi/**, apps/user/wifiscan/**, apps/user/settings/**, sdk/log/**, sdk/net/**, kernel/duneos_kernel/include/duneos/libdune.h, kernel/duneos_kernel/include/duneos/ambient.h, kernel/duneos_kernel/include/duneos/abi.h, kernel/duneos_kernel/src/init.c, kernel/duneos_kernel/src/vfs/**, kernel/duneos_kernel/src/vfs_tmp.c, kernel/duneos_kernel/src/symbols.c, libdune/src/**, boards/*/etc/**, boards/*/init.yaml, profiles/**, tools/dbt/**, tests/host/**, tests/board/**, docs/**, ROADMAP.md, CHANGELOG.md, .github/workflows/ci.yml
+Depends on:
+- LINUX-01 (stderr, exit statuses, rename hook) and LINUX-02 (`wpa_cli`, `logread`, `fwupdmgr` exist).
+- NET-SVC-01 owns `hostapd`, `dnsmasq` and ifupdown and excludes `apps/system/wifi_daemon/**`. Merge it first, or rebase on it: its `/tmp/state/hostapd`, `/tmp/state/dnsmasq`, `/tmp/state/ifstate` and its ifdown-vs-wifi_daemon behaviour (ADR 079 addendum) must follow this spec's renames and `/run`.
+- `ntpd` on Ethernet needs NET-CORE-02a's any-link export.
+
+Delivered when: the verifier approves AND the orchestrator has run `tests/board/linux-03-daemons.yaml` green on the CardPuter (USB 3-2), the T-Embed (USB 3-4) and the M5Stack Core (CP2104). That covers WiFi join from a migrated known.yaml, ntpd sync, syslogd rotation, telnetd on a set port, and a kb_iomatrix override, plus 3 cold boots per board with no overflow or watchdog record (LEG-37: boot paths, init and the kernel's state-file path change). Ethernet sync has no bench board and stays host-tested; ROADMAP records that.
+
+## Context
+
+ADR 083 §2 asks two things of a daemon. It takes the name of the Linux daemon that does the same job. It reads that daemon's own configuration path and format, as a subset in which unknown keys are refused by name, with a `/data/<daemon>/` override. §3 adds that a person must be able to configure on the device. Re-verified on origin/main e03ad620:
+
+- **The `/etc/<app>/config.yaml` rule.** libdune.h:202-217 states it as "DuneOS standard" and claims it "mirrors /etc on Linux". `logd` (logd.c:62-76), `wifi_daemon` (legacy merge, wifi_daemon.c:102) and `kb_iomatrix` use it.
+- **`logd`.**
+  - It reads YAML keys `file_cap_kb`, `dir_cap_kb` and `interval_s` from `/etc/logd/config.yaml`.
+  - It writes under `/sd/log` or `/log` (logd.c:170), and apps append their own files through `dlog` (sdk/log/dlog.c:36-41).
+  - Its line format is `[sec.ms] L app: msg`.
+  - It drains the kernel log and rotates (ADR 038).
+  - `fwupd` writes `/sd/var/log/fwupd.log` (fwupd.c:39,372), a second log root.
+- **`telnet_shell`** listens on fixed port 23 (telnet_shell.c:27) and starts its built-in shell. It has no flags.
+- **`wifi_daemon`** (wifi_daemon.c:1-31, 95-106, 466-492):
+  - Its verbs are `SCAN`/`DISCONNECT`/`RECONNECT`/`STATUS`, which match wpa_ctrl, plus the invented `JOIN`/`JOINTEMP`/`SURVEY [PASSIVE]`.
+  - Known networks live in `/data/wifi/known.yaml`, seeded from `/etc/wifi/known.yaml`, and the legacy `/etc/wifi_daemon/config.yaml` is merged in.
+  - SNTP runs inside it against the constant `pool.ntp.org` (:68, :286-308) with no config, so an Ethernet board never syncs (ADR 053).
+- **Who talks to the daemon by its mailbox name `"wifi_daemon"`.**
+  - The apps `bin/iw`, `bin/fwupd`, `apps/user/wifi` and `apps/user/wifiscan`.
+  - The tests tools/dbt/rambudget.py, test_main_fix_01.py, test_net_services_ledger.py, test_rambudget.py and test_temp_join_never_saves.py.
+  - Profiles: cardputer-default, cardputer-net, cardputer-full and cardputer-release.
+- **`kb_iomatrix`.** Its config (boards/m5stack-cardputer/etc/kb_iomatrix/config.yaml) says "Edit + re-flash the sysbin to change", which breaks §3. It has no Linux counterpart (keymaps and sticky keys live in kbd/XKB), so YAML is allowed with a reason.
+- **Runtime state.**
+  - Binary state files live under `/tmp/state/*` (ambient.h), with the outliers `/tmp/battery`, `/tmp/net_status` and `/tmp/companions`.
+  - The kernel itself writes `AMBIENT_STACK_PATH`.
+  - ADR 027 justifies the binary format but not the path; Linux uses `/run`.
+  - NET-SVC-01 adds `/tmp/state/{hostapd,dnsmasq,ifstate}` and notes "DuneOS has no /run".
+
+## Scope
+
+1. **The config rule.**
+   - libdune.h's comment says `/etc/<app>/config.yaml` is the convention for DuneOS-own apps with no Linux counterpart only, overridden by `/data/<app>/config.yaml` (ADR 080).
+   - A daemon with a Linux counterpart reads that daemon's path and format.
+   - `duneos_config_path` stays; a `/data`-first lookup helper is added if the Builder needs one.
+   - ADR 083 gets an addendum stating this.
+2. **`logd` becomes `syslogd`.**
+   - **Flags:** BusyBox `-O FILE` (default `/var/log/messages`, Q2), `-s SIZE` (KiB before rotation), `-b N` (rotated files kept) and `-n` (accepted; DuneOS daemons always run in the foreground). Everything else is refused.
+   - **`/etc/syslog.conf` subset:** `<selector> <file>` lines with facility `*` or `kern`/`user`/`daemon` and priority `.*`/`.err`/`.warning`/`.info`/`.debug`. Any other syntax is refused naming the line. The override is `/data/syslogd/syslog.conf`.
+   - **Line format:** `Mmm dd hh:mm:ss <host> <tag>[<pid>]: <msg>`. `<host>` is from `/etc/hostname` (Q3) and the time is the wall clock, or the epoch before sync.
+   - The `dlog` API keeps its calls and changes its line format and root.
+   - `/dev/log`: Q1.
+   - The old YAML keys are refused with a message pointing at the flags.
+3. **One log root.**
+   - Every writer (`syslogd`, `dlog`, `fwupdmgr`) uses one `/var/log`-shaped root: `/sd/var/log` when the SD is mounted, else `/var/log` on flash, capped as today.
+   - `logread` (LINUX-02) reads `messages` there.
+4. **`telnet_shell` becomes `telnetd [-p PORT] [-l PROG] [-F]`.**
+   - `-p` defaults to 23.
+   - `-l` accepts only its built-in shell, named `/bin/sh` (Q4).
+   - `-F` is accepted (foreground is the only mode).
+   - Other flags are refused.
+5. **SNTP leaves `wifi_daemon` and becomes `ntpd [-n] [-q] [-p SERVER]...`.**
+   - `-p` may repeat. With no `-p`, it reads `/etc/ntp.conf`'s `server` lines (subset: `server HOST [iburst]`; other keywords refused by name), overridden by `/data/ntpd/ntp.conf`.
+   - `-q` syncs once and exits.
+   - It syncs whenever any interface has a default route (WiFi or Ethernet).
+   - `wifi_daemon`/`wpa_supplicant` no longer calls `sntp_*`. The `sdk/net/sntp.c` scheduler moves with it.
+   - Profiles that start the WiFi daemon start `ntpd` too.
+6. **`wifi_daemon` becomes `wpa_supplicant`.**
+   - **Invocation:** `wpa_supplicant [-i IF] [-c FILE] [-B]`. `-B` is accepted, `-i` defaults to `wlan0`, and `-c` defaults to `/data/wpa_supplicant/wpa_supplicant.conf`, else `/etc/wpa_supplicant/wpa_supplicant.conf`.
+   - **`wpa_supplicant.conf` subset:** `ctrl_interface=` (accepted, ignored, named), `update_config=1`, and `network={ ssid="..." psk="..." | psk=<64 hex> key_mgmt=WPA-PSK|SAE|NONE priority=N scan_ssid=1 disabled=1 }`. Any other key is refused by name.
+   - **Control verbs,** sent through the mailbox (named deviation: no `/var/run/wpa_supplicant/<if>` socket): `PING`, `STATUS`, `SCAN`, `SCAN_RESULTS`, `LIST_NETWORKS`, `ADD_NETWORK`, `SET_NETWORK`, `GET_NETWORK`, `SELECT_NETWORK`, `ENABLE_NETWORK`, `DISABLE_NETWORK`, `REMOVE_NETWORK`, `SAVE_CONFIG`, `DISCONNECT`, `RECONNECT`.
+     - `JOIN` becomes `SELECT_NETWORK` on a saved network.
+     - `JOINTEMP` becomes `ADD_NETWORK` + `SET_NETWORK key_mgmt NONE` + `SELECT_NETWORK` without `SAVE_CONFIG` (not saved, not retried).
+     - `SURVEY [PASSIVE]` becomes `SCAN_RESULTS` per BSSID; the passive mode is Q5.
+   - `GET_NETWORK N psk` answers `FAIL`, as wpa_supplicant does.
+   - `wpa_cli`, `iw`, `apps/user/wifi`, `apps/user/wifiscan`, settings and every test that names the slot move to the new verbs and name.
+7. **Migration from known.yaml.**
+   - At start, when no `/data/wpa_supplicant/wpa_supplicant.conf` exists and `/data/wifi/known.yaml` (or the `/etc/wifi/known.yaml` seed, or the legacy `/etc/wifi_daemon/config.yaml`) does, the daemon writes the `.conf` once with every network and logs `migrated N networks from known.yaml`. It never logs an SSID's key.
+   - The old files are left in place and no longer read (Q6).
+   - Board seeds move to `boards/*/etc/wpa_supplicant/wpa_supplicant.conf`.
+8. **`kb_iomatrix`.**
+   - It reads `/data/kb_iomatrix/config.yaml` first, then `/etc/kb_iomatrix/config.yaml`.
+   - A `restart kb_iomatrix` applies an edit.
+   - The header comment says how to edit on the device (`nano /data/kb_iomatrix/config.yaml`).
+   - Its ADR 083 §4 reason (no Linux tool configures a GPIO matrix's latch modes per modifier) is written in the reference page.
+9. **`/tmp/state` becomes `/run`.**
+   - Runtime state files move to `/run/<name>` (`/run/wifi`, `/run/wifi_scan`, `/run/kbd`, `/run/battery`, `/run/net_status`, `/run/companions`, the kernel's stack record, and NET-SVC-01's `/run/hostapd`, `/run/dnsmasq` and `/run/network/ifstate`).
+   - `/run` is served from the same tmpfs RAM as `/tmp`, with no second pool (Q7).
+   - `ambient.h` macros are the single source. The binary formats keep ADR 027's reason.
+10. **Renames and compatibility.**
+    - The old app names (`logd`, `telnet_shell`, `wifi_daemon`) in an on-device `/init.yaml` or `/sd/init.yaml` start the new app with one `klog_w` naming the rename.
+    - `dbt system check` refuses a profile that names an old one, with the new name in the message.
+    - Both compatibility paths are removed one tagged release after merge (a ROADMAP.md row).
+11. **Docs.**
+    - docs/user/ gets reference pages for `syslogd`/`syslog.conf`, `telnetd`, `ntpd`/`ntp.conf` and `wpa_supplicant`/`wpa_supplicant.conf`, each with every accepted key and every named deviation. They also cover the migration and the `/run` layout.
+    - ADRs 027, 038, 044, 053 and 080 get addenda.
+    - ROADMAP.md and CHANGELOG.md mark these as breaking.
+
+**Builder rules.**
+- **Git:**
+  - Never `git reset`, `git restore`, `git checkout -- <path>`, `git stash`, `git worktree remove` or `git commit --amend`.
+  - Never commit or restore `dependencies.lock`.
+  - Every cycle runs `--no-ship`.
+  - Commit before running the tests that read the git index.
+- **Docs:** `docs/` is product documentation (no ticket IDs, phases or board runs).
+- **Disk:** no worktree or build under `/tmp`.
+- **Secrets:**
+  - Never print, log or commit a WiFi secret.
+  - Fixtures use obviously fake keys, and every test asserts they never reach output.
+
+## Acceptance criteria
+
+- [ ] AC1 — **`syslog.conf` and flags.** `tests/host/test_syslogd_conf.c` asserts:
+  - `*.* /var/log/messages` and `kern.err /var/log/kern` parse;
+  - `mail.* x` and `*.* @host` are refused naming line N;
+  - `-s 64 -b 2` rotates at 64 KiB keeping 2 files;
+  - `-x` gives the usage status;
+  - a YAML `file_cap_kb:` file is refused with the hint.
+- [ ] AC2 — **Line format.** `tests/host/test_dlog_format.c` asserts a record from app `wifi` pid 7 at 1767225600 s formats as `Jan  1 00:00:00 duneos wifi[7]: msg`, and that both dlog and syslogd resolve the same root for SD present and absent.
+- [ ] AC3 — **`telnetd`.** `tests/host/test_telnetd_args.c` asserts:
+  - no flags gives port 23;
+  - `-p 2323` gives 2323;
+  - `-p 0` and `-p 70000` are refused;
+  - `-l /bin/sh` is accepted, `-l /bin/ls` refused;
+  - `-F` is accepted.
+- [ ] AC4 — **`ntpd`.**
+  - `tests/host/test_ntpd_conf.c` asserts `server a iburst` and `server b` give [a, b], `driftfile x` is refused by name, and `-p c` overrides the file.
+  - `tests/host/test_sntp.c` still passes, against its new home.
+  - tools/dbt/tests/test_ntpd_out_of_wifi.py, reading the git index, fails if any `apps/system/wpa_supplicant/` source calls `sntp_`.
+  - A host test of the scheduler asserts a sync is due when only `eth0` has a default route.
+- [ ] AC5 — **`wpa_supplicant.conf`.** `tests/host/test_wpa_conf.c` asserts:
+  - two `network={}` blocks parse with ssid, psk, priority and key_mgmt;
+  - `psk=` with 64 hex is accepted;
+  - `eap=PEAP` and `pairwise=CCMP` are refused by name with the line;
+  - `SAVE_CONFIG` round-trips a file byte-identically for the accepted subset.
+- [ ] AC6 — **Control verbs.**
+  - `tests/host/test_wpa_ctrl.c` asserts each Scope 6 verb's reply shape against wpa_supplicant's (`OK`/`FAIL`/the network id, `SCAN_RESULTS` header `bssid / frequency / signal level / flags / ssid`).
+  - It asserts that `GET_NETWORK 0 psk` gives `FAIL`.
+  - It asserts that the `JOINTEMP` equivalent never writes the file. tools/dbt/tests/test_temp_join_never_saves.py is ported to the new verbs and passes.
+- [ ] AC7 — **Migration.** `tests/host/test_wpa_migrate.c`:
+  - builds a known.yaml with 3 networks, one with key `fake-secret-AC7`, plus a legacy `ssid:/password:` file;
+  - asserts the written `.conf` holds 4 networks;
+  - asserts a second start does not rewrite it;
+  - asserts the captured log and stdout never contain `fake-secret-AC7`.
+- [ ] AC8 — **No old names.** tools/dbt/tests/test_linux03_names.py, reading the git index, fails if:
+  - any source, profile, `init.yaml` or `tests/board/*.yaml` sends to or starts `wifi_daemon`, `logd` or `telnet_shell`, except the compatibility map and its test;
+  - any source opens a `/tmp/state/` or `/tmp/battery`, `/tmp/net_status` or `/tmp/companions` path;
+  - any non-own daemon calls `duneos_config_path`.
+- [ ] AC9 — **`kb_iomatrix` override.** A host test of the kb_iomatrix config loader asserts the `/data` file wins over `/etc`, and that a key outside the four modifiers is refused by name. The CardPuter seed's header no longer says "re-flash".
+- [ ] AC10 — **Init compatibility.** A host test of init.c's name mapping asserts an entry named `wifi_daemon.dap` starts `wpa_supplicant.dap` with one warning. `dbt system check` on a fixture profile listing `logd` exits non-zero with `syslogd` in the message.
+- [ ] AC11 — **Board script.** `tests/board/linux-03-daemons.yaml` checks:
+  - `cat /run/wifi` exists after boot on a WiFi profile;
+  - `wpa_cli status` reports `wpa_state=COMPLETED` on the bench AP from a migrated file;
+  - `wpa_cli get_network 0 psk` gives `FAIL`;
+  - `ntpd -q -p pool.ntp.org` gives status 0 and `date` shows a year ≥ 2026;
+  - `logread` shows a line matching `^[A-Z][a-z]{2} [ 0-9]{2} \d\d:\d\d:\d\d \S+ \S+\[\d+\]: `;
+  - `telnetd -p 2323` is reachable from the bench PC (orchestrator step);
+  - after `echo 'fn: momentary' > /data/kb_iomatrix/config.yaml; restart kb_iomatrix`, the status bar no longer latches FN (a human check, batched).
+- [ ] AC12 — **Gates.**
+  - `python3 tools/dbt.py test` is green.
+  - `python3 tools/dbt.py flash kernel --build-only` passes with no new warning on CardPuter and T-Embed.
+  - `python3 tools/dbt.py buildall` passes.
+  - `python3 tools/dbt.py system size --profile <p>` exits 0 for every cardputer-*, t-embed-* and m5stack-core-* profile with `ram_budget.yaml` unchanged.
+  - `python3 tools/dbt.py system check` passes for every profile.
+
+## Out of scope
+
+- **Owned by other specs:**
+  - `hostapd`, `dnsmasq`, ifupdown and `ap_smoke`'s passphrase file (audit #47): NET-SVC-01;
+  - `/dev/log` as a kernel node beyond Q1's default, and `/dev/kmsg`: LINUX-04.
+- **Not changed here:**
+  - time zones (`TZ`, `/etc/localtime`): UTC stays;
+  - `/fwupd.pending`, `/board.info` and the `/etc/*.sh` scripts (audit #45): a follow-up;
+  - `battery_daemon`'s name (no Linux daemon does exactly this; upower is the closest; a follow-up);
+  - the `services`/`start`/`stop` names.
+- **Files and areas this spec does not touch:**
+  - bspgen-generated files and `dependencies.lock`;
+  - `boards/*/board.yaml`;
+  - `arch/**`, and every kernel driver.
+
+## Risks
+
+- **RAM on the CardPuter.**
+  - `ntpd` is a new resident task with a stack and data pool where SNTP used to share `wifi_daemon`'s. Size it with the auto-sizing rules (ADR 029) and keep `ram_budget.yaml` unchanged (AC12). If it does not fit, `ntpd -q` started on link-up and exiting is the fallback (Q8).
+  - The wpa_supplicant.conf parser is larger than the known.yaml one: keep its buffers on the heap during a parse.
+- **Kernel paths.** `/run` touches the tmpfs mount and the kernel's own state write at boot: LEG-37 applies. With WiFi up, `/tmp` is below its chunk threshold (CLAUDE.md, ADR 034 addendum), so moving files must not add a second write of a state file.
+- **Secrets.**
+  - The migration reads every stored key. A debug log, a failed-parse message that echoes the line, or a test diff could leak one.
+  - Parse errors name the key and line number, never the value.
+- **Users' existing setup.**
+  - A user's `/data/wifi/known.yaml` must keep working through the first boot (migration).
+  - A user's `/sd/init.yaml` naming `wifi_daemon` must keep working (Scope 10).
+- **NET-SVC-01 ordering.** Both specs edit profiles, settings and state paths. Whichever merges second rebases and carries the other's renames.
+- **ABI.** If `/run` needs a new exported path helper or ambient struct change, bump to the next free number at merge (main 16; PWR-03 and BALA-03 are at 17; NET-SVC-01 plans 17).
+- **Sysbin.** New daemon and conf files vs the `cardputer-release` margin. Delete the old `.dap` and YAML seeds in the same change.
+
+## Open questions
+
+- Q1 — `/dev/log`?
+  Default: not in this spec, recorded as a named deviation. Linux's `/dev/log` is an `AF_UNIX` datagram socket and DuneOS has no `AF_UNIX`, while a devfs node would add a kernel driver and a ring in internal RAM. Apps keep writing through `dlog`, which now emits the syslog line format. Revisit with LINUX-04's `/dev/kmsg`.
+- Q2 — One `/var/log/messages` for everything, or keep per-app files under `/var/log/`?
+  Default: per-app files keep working (dlog's behaviour, which logread can still read). `syslogd` writes `messages` for the kernel log and for `*.*` selectors.
+- Q3 — `<host>` in log lines?
+  Default: the first line of `/etc/hostname` if present, else `duneos`. A board seed may ship `/etc/hostname` with the board name.
+- Q4 — `telnetd -l`: accept any bin path, or only the built-in shell?
+  Default: only `/bin/sh`, meaning the built-in shell (on PSRAM boards it already hands interpreter lines to `/bin/sh`). Another program cannot own a socket as its console today.
+- Q5 — `SURVEY PASSIVE` has no wpa_ctrl equivalent.
+  Default: keep it as `DUNEOS_SURVEY_PASSIVE`, a prefixed extension verb with its ADR 083 §4 reason (wpa_ctrl has no passive-scan request; Linux does it with `iw dev <if> scan passive`). `iw dev <if> scan passive` is wired to it.
+- Q6 — After migration, delete known.yaml or leave it?
+  Default: leave it, unread, and document that the user may delete it. Silent deletion of user data is not acceptable.
+- Q7 — `/run` as its own tmpfs mount, or a directory of the existing tmpfs reachable at `/run`?
+  Default: the existing tmpfs, reachable at `/run`, with no second pool: one mount-table entry of 12 (`DUNEOS_VFS_MOUNT_MAX`) and no new RAM. If the Builder finds a second mount of one backend impossible without new state, it stops and reports.
+- Q8 — `ntpd` resident, or `ntpd -q` run on each link-up?
+  Default: resident, as BusyBox `ntpd` is, unless AC12's RAM budget fails; then `-q` on link-up is used, with the reason recorded.
+
+## Decisions (2026-12-22)
+- Renamed daemons and commands keep no alias. Every default kept (Q1-Q8).
+- Builders never run git reset/restore/checkout -- <path>/stash/worktree remove/commit --amend; never commit or restore dependencies.lock; board runs are the orchestrator's. ABI: take the next free number at merge (PWR-03, BALA-03, NET-SVC-01, NET-CORE-02a also bump it).
+
+## Orchestrator ruling (2026-12-23): no log in flash
+Owner's rule: a log line is never written to flash. Today `sdk/log/dlog.c:36` falls back to `/log` on the flash file system when no card is mounted, for every daemon, and once a file passes 512 B each line costs about one erase (host figures in `specs/SPEC-flash-boot-01.md`). `wifi_daemon` alone writes one line a minute while a known network refuses the board.
+- Without a card there is no log file: `syslogd` and `dlog` never create or append to anything under `/log`, `/var/log` or `/data` on flash. Warnings and errors go to the kernel ring (`/dev/kmsg`), info lines are dropped; `logread` then shows the ring.
+- With a card the files live on the card, as today.
+- Repeated faults (connect, scan, clock sync) log a bounded number of lines until the next success, whatever the destination: a pure function, host test over 1000 failures.
+- A test fails if any in-tree app or SDK file opens a path for writing whose name matches a log on a flash mount.

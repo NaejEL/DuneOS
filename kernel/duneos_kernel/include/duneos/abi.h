@@ -137,13 +137,20 @@
  *     answers, not a position in the slot list. duneos_slot_info_t is unchanged, 76 B for
  *     ever: duneos_supervisor_list_slots fills an array the app owns, so a row that grows
  *     overruns every buffer built against the old layout. An app reads the pid from /proc.
+ * v21: duneos_wifi_ap_start() takes a security request in three bit fields of its
+ *     `flags` argument (key management, pairwise cipher, PMF: WPA1, WPA2, mixed,
+ *     WPA3-SAE, WPA2/SAE transition; TKIP, CCMP, GCMP, GCMP-256), and
+ *     duneos_wifi_ap_status_t reports the key management and cipher in two of its
+ *     former reserved bytes (NET-SVC-01). Flags of 0 behave as before, the struct
+ *     size is unchanged, no symbol is added. Additive and backward-compatible: apps
+ *     declaring <=20 still load.
  *
  * DUNEOS_VERSION_STRING is the only place the release version is written
  * (`dbt release` reads it here). Its minor number equals DUNEOS_ABI_VERSION;
  * the patch counts releases with no ABI change.
  */
-#define DUNEOS_ABI_VERSION      20
-#define DUNEOS_VERSION_STRING   "0.20.0"
+#define DUNEOS_ABI_VERSION      21
+#define DUNEOS_VERSION_STRING   "0.21.0"
 
 /* ELF section name where the app embeds its manifest JSON */
 #define DUNEOS_MANIFEST_SECTION ".duneos_manifest"

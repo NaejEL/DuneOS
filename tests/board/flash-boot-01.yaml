@@ -1,0 +1,33 @@
+# FLASH-BOOT-01 AC9: the cost of listing /bin after a boot. Run it on eight
+# consecutive boots, on main and on the branch, and compare the medians:
+# python3 tools/dbt.py shell script tests/board/flash-boot-01.yaml --usb <port>
+description: Five plain listings of /bin after a boot, with the board facts and a clean klog.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: cat /board.info
+    status: 0
+    expect:
+      - '^board: '
+  - kind: run
+    command: ls /bin > /dev/null
+    status: 0
+  - kind: run
+    command: ls /bin > /dev/null
+    status: 0
+  - kind: run
+    command: ls /bin > /dev/null
+    status: 0
+  - kind: run
+    command: ls /bin > /dev/null
+    status: 0
+  - kind: run
+    command: ls /bin > /dev/null
+    status: 0
+  - kind: run
+    command: free
+    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none

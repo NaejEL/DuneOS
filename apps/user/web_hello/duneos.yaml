@@ -1,0 +1,12 @@
+name: web_hello
+version: "0.1.0"
+required_abi_version: 13
+# NET (16) + FS_READ (32, the exec args): a listening socket and the interface list.
+permissions: 48
+requires:
+  net: true
+sources:
+  - $SDK/net/httpd.c
+  - $SDK/net/errtext.c
+category: tools
+description: "Serves one web page on any link: a sample of an app that leaves the network to its services."

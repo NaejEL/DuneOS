@@ -37,14 +37,16 @@
 #include "board_config.h"   /* DUNEOS_ENCODER_COUNTS_PER_DETENT; undefined here = silently 4 */
 
 #include "input/enc_decode.h"
+#include "input/enc_reconcile.h"
 
+#include "driver/gpio.h"
 #include "driver/pulse_cnt.h"
 #include "esp_attr.h"
+#include "esp_sleep.h"
 #include "sdkconfig.h"
 
 #ifdef CONFIG_DUNEOS_ENCODER_TRACE
 #include "input/enc_decode_trace.h"
-#include "driver/gpio.h"
 #endif
 
 #include <errno.h>
@@ -66,10 +68,12 @@ struct duneos_hal_encoder_s {
     duneos_hal_encoder_cb_t cb;
     void                   *ctx;
     enc_decode_t            dec;
-#ifdef CONFIG_DUNEOS_ENCODER_TRACE
-    volatile int32_t        emitted;
     int                     pin_a;
     int                     pin_b;
+    uint32_t                parked_ab;
+    bool                    parked;
+#ifdef CONFIG_DUNEOS_ENCODER_TRACE
+    volatile int32_t        emitted;
 #endif
 };
 
@@ -105,10 +109,12 @@ duneos_hal_encoder_t *duneos_hal_encoder_open(const duneos_hal_encoder_config_t 
     enc->cb  = cfg->cb;
     enc->ctx = cfg->ctx;
     enc_decode_init(&enc->dec, DETENT_COUNTS, 0);
+    enc->pin_a     = cfg->pin_a;
+    enc->pin_b     = cfg->pin_b;
+    enc->parked_ab = 0;
+    enc->parked    = false;
 #ifdef CONFIG_DUNEOS_ENCODER_TRACE
     enc->emitted = 0;
-    enc->pin_a   = cfg->pin_a;
-    enc->pin_b   = cfg->pin_b;
 #endif
 
     const pcnt_unit_config_t unit_cfg = {
@@ -197,6 +203,60 @@ void duneos_hal_encoder_close(duneos_hal_encoder_t *enc)
     pcnt_del_channel(enc->chan_a);
     pcnt_del_unit(enc->unit);
     free(enc);
+}
+
+static uint32_t read_levels(const duneos_hal_encoder_t *enc)
+{
+    return ((uint32_t)gpio_get_level((gpio_num_t)enc->pin_a) ? ENC_LEVEL_A : 0u)
+         | ((uint32_t)gpio_get_level((gpio_num_t)enc->pin_b) ? ENC_LEVEL_B : 0u);
+}
+
+/* A line wakes the chip on the level opposite to the one it rests at. */
+static gpio_int_type_t wake_level_for(uint32_t levels, uint32_t line)
+{
+    return (levels & line) ? GPIO_INTR_LOW_LEVEL : GPIO_INTR_HIGH_LEVEL;
+}
+
+/* The PCNT driver holds an APB frequency lock from pcnt_unit_enable to
+ * pcnt_unit_disable, and PCNT is clock-gated in light sleep, so a parked unit
+ * is a disabled one. No interrupt is armed on A/B: the wake source is the level
+ * alone and the sleep-ready tick reads it back. */
+int duneos_hal_encoder_park(duneos_hal_encoder_t *enc)
+{
+    if (!enc) return -EINVAL;
+    if (enc->parked) return 0;
+
+    if (pcnt_unit_stop(enc->unit) != ESP_OK) return -EIO;
+    if (pcnt_unit_disable(enc->unit) != ESP_OK) {
+        pcnt_unit_start(enc->unit);
+        return -EIO;
+    }
+
+    enc->parked_ab = read_levels(enc);
+    gpio_wakeup_enable((gpio_num_t)enc->pin_a, wake_level_for(enc->parked_ab, ENC_LEVEL_A));
+    gpio_wakeup_enable((gpio_num_t)enc->pin_b, wake_level_for(enc->parked_ab, ENC_LEVEL_B));
+    esp_sleep_enable_gpio_wakeup();
+    enc->parked = true;
+    return 0;
+}
+
+void duneos_hal_encoder_resume(duneos_hal_encoder_t *enc)
+{
+    if (!enc || !enc->parked) return;
+
+    gpio_wakeup_disable((gpio_num_t)enc->pin_a);
+    gpio_wakeup_disable((gpio_num_t)enc->pin_b);
+
+    enc_reconcile(&enc->dec, enc->parked_ab, read_levels(enc), 0);
+    pcnt_unit_enable(enc->unit);
+    pcnt_unit_clear_count(enc->unit);
+    pcnt_unit_start(enc->unit);
+    enc->parked = false;
+}
+
+bool duneos_hal_encoder_wake_active(const duneos_hal_encoder_t *enc)
+{
+    return enc && enc->parked && read_levels(enc) != enc->parked_ab;
 }
 
 #ifdef CONFIG_DUNEOS_ENCODER_TRACE

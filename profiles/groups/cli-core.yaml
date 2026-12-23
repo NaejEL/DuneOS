@@ -53,6 +53,10 @@ members:
   - edit
   - companion
   - usbmode
+  - ifup
+  - ifdown
+  - wget
+  - hostapd_cli
 
 # What no board should get by default, each with a reason that is not a board capability
 # (a capability is declared in the bin's manifest and the expansion skips the member, with

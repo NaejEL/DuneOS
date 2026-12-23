@@ -1,0 +1,13 @@
+name: hostapd
+version: "0.1.0"
+required_abi_version: 21
+# NET (16) + FS_READ (32) + FS_WRITE (64): the soft-AP, the configuration and the state file.
+permissions: 112
+requires:
+  wifi: true
+sources:
+  - $SDK/log/dlog.c
+  - $SDK/net/confline.c
+  - $SDK/net/errname.c
+  - $SDK/net/hostapd_conf.c
+description: "Access point daemon for ap0, configured by hostapd.conf (a subset of Linux hostapd)."

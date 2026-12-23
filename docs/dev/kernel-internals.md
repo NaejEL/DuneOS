@@ -26,7 +26,7 @@ Files under `kernel/duneos_kernel/src/` unless noted.
 | `vfs.c` | Mounts the filesystems: flash LittleFS at the root, `/data`, `/sd`, `/tmp`, `/dev`. Drives USB pre-init. `duneos_vfs_init()` lives here; the `duneos_vfs_*` functions return 0 or `-errno`. |
 | `vfs_dev.c` | The native devfs backend at `/dev`: routes each call to the registered `duneos_dev_driver_t`, owns the devfd table and the readiness notify that wakes `select()`/`poll()` waiters. |
 | `vfs_poll.c` | The exported `poll()`: a translation of the `pollfd` array onto `select()`, with the stop point of `select()` around the wait. The translation is pure (`duneos_poll_run`) and host-tested. |
-| `vfs_tmp.c` | RAM-backed tmpfs at `/tmp`. Flat namespace, chunked heap-backed files (`duneos/tmpfs_store.h`), one mutex. |
+| `vfs_tmp.c` | RAM-backed tmpfs at `/tmp`. Flat namespace, chunked files (`duneos/tmpfs_store.h`) served first from a fixed 16 KB chunk pool on a board with a 16 KB data cache, then from the heap, one mutex. |
 | `klog.c` | Ring logger behind `/dev/kmsg` (7680 B in RTC SLOW memory on the ESP32-S3, 16 KiB in DRAM elsewhere), plus the `esp_rom_printf` capture hook. `klog_ring.c` is its pure core. |
 | `symbols.c` | The name-keyed export table (`duneos_symbol_t[]`) the loader resolves app imports against. One of the two ABI surfaces. |
 | `api.c` | The typed `duneos_api_t` dispatch table handed to libdune apps. The other ABI surface. |
@@ -455,6 +455,31 @@ applies ON/OFF in task context: on the T-Embed the fb driver sleeps the panel
 only the backlight changes, and `/dev/gpiochip0` writes to the backlight pin are
 recorded, not applied, while the screen is off. A board without the key compiles
 all of it to no-ops.
+
+## Event-driven input and sleep-ready sources
+
+Input sources wait on interrupts wherever the hardware allows
+([ADR 069](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/069-event-driven-input-and-light-sleep.md)).
+The GPIO buttons a board declares under `buttons:` are kernel-side
+(`src/drivers/input/btn_irq.c`): an edge interrupt opens a debounce window
+(`btn_debounce.c`, pure), a one-shot timer confirms it, and the press or release
+enters `/dev/input/event0` stamped with the edge's own time. They are armed from
+`duneos_init_load()`, after the recovery-pin read, because a button can share that
+pin. The encoder is a PCNT interrupt backend.
+
+When the screen goes off every source enters a sleep-ready state
+(`input_sources.c`, decided by the pure `input_sleep.c`): it holds no power-management
+lock and its lines are armed as level wake sources through the GPIO HAL
+(`duneos_hal_gpio_wake_arm`). The encoder parks its PCNT unit
+(`duneos_hal_encoder_park`) and re-seats the decoder from the A/B levels when it
+resumes (`enc_reconcile.c`). The `duneos_pwr` tick re-reads the wake lines while a
+source sleeps, so a key held down lights the screen even when no interrupt
+reached the kernel. A safe boot never enters the state.
+
+The keyboard matrix cannot raise an interrupt (its row decoder has no enable line),
+so `kb_iomatrix` keeps a periodic scan, made cheap by the GPIO v2 line requests: the
+row-select lines are one request and the columns another, each set or read whole in one
+ioctl, 16 calls per full scan.
 
 ## `/sys` and `/proc`
 

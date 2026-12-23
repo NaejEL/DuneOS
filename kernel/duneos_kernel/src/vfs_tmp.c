@@ -11,6 +11,8 @@
 
 #include "duneos/vfs.h"
 
+#include "duneos/chunk_pool.h"
+#include "duneos/hal_heap_map.h"
 #include "duneos/vfs_backend.h"
 #include "duneos/vfs_posix.h"
 #include "duneos/vfs_wait.h"
@@ -67,11 +69,29 @@ static size_t heap_free_bytes(void)
     return info.total_free;
 }
 
+/* The RAM-05 pool lives outside the heap and is empty (count 0) where the chip has none, so the
+ * ops are the same on every board. */
+static chunk_pool_t s_pool;
+
+static void *pool_alloc(void)
+{
+    return chunk_pool_alloc(&s_pool);
+}
+
+static int pool_release(void *p)
+{
+    if (!chunk_pool_owns(&s_pool, p)) return 0;
+    chunk_pool_release(&s_pool, p);
+    return 1;
+}
+
 static const tmpfs_store_ops_t s_ops = {
-    .alloc      = chunk_alloc,
-    .release    = osal_mem_free,
-    .free_bytes = heap_free_bytes,
-    .reserve    = (size_t)CONFIG_DUNEOS_TMPFS_RESERVE_KB * 1024u,
+    .alloc        = chunk_alloc,
+    .release      = osal_mem_free,
+    .free_bytes   = heap_free_bytes,
+    .reserve      = (size_t)CONFIG_DUNEOS_TMPFS_RESERVE_KB * 1024u,
+    .pool_alloc   = pool_alloc,
+    .pool_release = pool_release,
 };
 
 /* ----- internal helpers -------------------------------------------------- */
@@ -413,6 +433,11 @@ int duneos_vfs_mount_tmp(void)
     s_lock = osal_mutex_create();
     if (!s_lock) return -ENOMEM;
 
+    void *pool_base;
+    size_t pool_bytes;
+    if (hal_heap_map_pool(&pool_base, &pool_bytes) == 0)
+        chunk_pool_init(&s_pool, pool_base, pool_bytes, TMPFS_CHUNK_BYTES);
+
     int err = duneos_vfs_waits_init(duneos_vfs_get());
     if (err == 0) err = duneos_vfs_mount_native("/tmp", &duneos_tmpfs_backend, NULL);
     if (err < 0) {
@@ -421,6 +446,7 @@ int duneos_vfs_mount_tmp(void)
         return err;
     }
 
-    klog_i(TAG, "/tmp ready (%d file slots, heap-backed)", TMPFS_MAX_FILES);
+    klog_i(TAG, "/tmp ready (%d file slots, %u pool chunks, then heap)",
+           TMPFS_MAX_FILES, (unsigned)s_pool.count);
     return 0;
 }

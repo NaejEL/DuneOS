@@ -1,0 +1,15 @@
+name: ifup
+version: "0.1.0"
+required_abi_version: 13
+# NET (16) + FS_READ (32) + FS_WRITE (64) + NET_ADMIN (16384): the interfaces file, the
+# state file and the SIOC* writes.
+permissions: 16496
+stack_size: 6144
+requires:
+  net: true
+sources:
+  - $SDK/net/ifupdown.c
+  - $SDK/net/ifupdown_sys.c
+  - $SDK/net/confline.c
+  - $SDK/net/errtext.c
+description: "Brings an interface up as /etc/network/interfaces describes it (Debian ifupdown subset)."

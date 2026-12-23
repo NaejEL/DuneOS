@@ -9,7 +9,6 @@ description: "M5Stack Core — uart_shell on the CP2104 port, the 320x240 displa
 apps_flash:
   - uart_shell
   - {group: cli-core}
-  - btn_gpio
   - battery_daemon
   - launcher
   - settings
@@ -22,16 +21,17 @@ apps_flash:
   - test_fb
   - test_share
   - wifi_daemon
+  - networking
   - wifiscan
   - bala
   - bala_safe
 
 init_flash:
   - { path: /bin/uart_shell.dap, restart: always }
-  - { path: /bin/btn_gpio.dap, restart: always }
   - { path: /bin/battery_daemon.dap, restart: always }
   - { path: /bin/bala_safe.dap, restart: "no" }
   - { path: /bin/launcher.dap, restart: always }
+  - { path: /bin/networking.dap, restart: no }
 
 # The web remote of bala runs over the station, two connections at a time (BALA-02).
 network:

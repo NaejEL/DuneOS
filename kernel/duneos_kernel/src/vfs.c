@@ -29,9 +29,6 @@
 #include "sd_protocol_defs.h"
 #include "esp_log.h"
 
-#ifdef DUNEOS_DISPLAY_BUS_MIPI_DSI
-#define BOARD_INFO_WITH_DSI 1
-#endif
 #include "board_info.h"
 
 #include <fcntl.h>
@@ -1104,9 +1101,14 @@ int duneos_vfs_path_busy(const char *path)
 #define BOARD_INFO_BUF 128
 #endif
 
-static inline __attribute__((always_inline)) void board_info_emit(void *ctx, const char *buf, int n)
+typedef struct {
+    const char *path;
+    int         fd;
+} info_file_t;
+
+static void board_info_emit(void *ctx, const char *buf, int n)
 {
-    write(*(int *)ctx, buf, (size_t)n);
+    write(((info_file_t *)ctx)->fd, buf, (size_t)n);
 }
 
 #ifdef DUNEOS_HAVE_DISPLAY
@@ -1159,18 +1161,38 @@ static const board_info_facts_t k_info_facts = {
 #endif
 };
 
+static int board_info_read(void *ctx, char *buf, size_t n)
+{
+    return (int)read(((info_file_t *)ctx)->fd, buf, n);
+}
+
+static int board_info_open(void *ctx, bool for_write)
+{
+    info_file_t *f = ctx;
+    f->fd = for_write ? open(f->path, O_WRONLY | O_CREAT | O_TRUNC, 0644)
+                      : open(f->path, O_RDONLY);
+    return f->fd < 0 ? -errno : 0;
+}
+
+static void board_info_close(void *ctx)
+{
+    close(((info_file_t *)ctx)->fd);
+}
+
+static const board_info_io_t k_info_io = {
+    .open = board_info_open, .read = board_info_read,
+    .emit = board_info_emit, .close = board_info_close,
+};
+
 static void write_board_info(const char *path, size_t heap_free)
 {
-    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (fd < 0) return;
-
     char buf[BOARD_INFO_BUF];
-    int rc = board_info_format(&k_info_facts, (unsigned)heap_free, buf,
-                               sizeof(buf), board_info_emit, &fd);
-    if (rc != 0)
-        klog_w(TAG, "board.info: a chunk does not fit %d B (%d)", BOARD_INFO_BUF, rc);
+    info_file_t file = { .path = path };
 
-    close(fd);
+    int rc = board_info_sync(&k_info_facts, (unsigned)heap_free, buf, sizeof(buf),
+                             &k_info_io, &file);
+    if (rc == -EMSGSIZE)
+        klog_w(TAG, "board.info: a chunk does not fit %d B (%d)", BOARD_INFO_BUF, rc);
 }
 
 /* duneos_vfs_mount_tmp() lives in vfs_tmp.c */

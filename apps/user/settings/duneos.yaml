@@ -1,11 +1,13 @@
 name: settings
-version: "0.5.0"
-required_abi_version: 1
+version: "0.6.0"
+required_abi_version: 21
 icon: settings
 permissions: 869          # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB
 # heap_size keeps the app in spawned mode: its own task, and BSS inside its own
 # slot's bounds. FS_WRITE is for the theme, wallpaper, brightness and input prefs (SETTINGS-02/04/07/08) and for the SD card
-# panel's eject, remount and format (/dev/sdctl, SETTINGS-05).
+# panel's eject, remount and format (/dev/sdctl, SETTINGS-05), and for /data/hostapd/hostapd.conf
+# (the Network panel's access point). It sends hostapd text verbs (duneos_send), which needs no
+# permission bit of its own.
 # GFX-AUTO-01: measured 10396 B in use with a 7680 B band, so ~6.6 KiB with the
 # 3840 B band (GFX_BAND_BYTES); 12288 keeps ~5 KiB of margin over the old 8192.
 heap_size: 12288
@@ -24,6 +26,11 @@ sources:
   # The top-level panel list, the panel actions and the restart confirmation.
   - $SDK/ui/ui_action_menu.c
   - $SDK/ui/ui_action_menu_draw.c
+  # The access-point SSID and passphrase entries of the Network panel; the passphrase is typed
+  # on the device, so a board with no keyboard needs the on-screen one.
+  - $SDK/ui/ui_text_entry.c
+  - $SDK/ui/ui_vkbd.c
+  - $SDK/ui/ui_vkbd_draw.c
   # Counts the remembered networks for the Network panel.
   - $SDK/net/known_yaml.c
   # The LED ring panel: the policy helper. The palettes are the kernel's, so no colour engine here.

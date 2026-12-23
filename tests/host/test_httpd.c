@@ -234,8 +234,54 @@ static void test_an_unregistered_path_is_404_and_the_limits_are_named(void)
     CHECK_INT(HTTPD_MAX_CONNECTIONS, 2);
 }
 
+static void test_listen_spec_parses_any_address_and_interface_forms(void)
+{
+    httpd_listen_t l;
+    CHECK_INT(httpd_listen_parse(NULL, &l), 0);
+    CHECK_INT(l.kind, HTTPD_LISTEN_ANY);
+    CHECK_INT(httpd_listen_parse("*", &l), 0);
+    CHECK_INT(l.kind, HTTPD_LISTEN_ANY);
+
+    CHECK_INT(httpd_listen_parse("192.168.4.1", &l), 0);
+    CHECK_INT(l.kind, HTTPD_LISTEN_ADDR);
+    CHECK_INT(l.addr, 192u | (168u << 8) | (4u << 16) | (1u << 24));
+
+    CHECK_INT(httpd_listen_parse("ap0", &l), 0);
+    CHECK_INT(l.kind, HTTPD_LISTEN_IFACE);
+    CHECK_STR(l.ifname, "ap0");
+    CHECK_INT(httpd_listen_parse("wlan0", &l), 0);
+
+    const char *bad[] = { "192.168.4", "192.168.4.256", "1.2.3.4.5", "1.2.3.4x", "1..2.3",
+                          "-ap0", "ap 0", "ap0:", "abcdefghijklmnop", NULL };
+    for (int i = 0; bad[i]; i++) CHECK_INT(httpd_listen_parse(bad[i], &l), -EINVAL);
+}
+
+static void test_the_dash_p_argument_splits_a_listen_part_and_a_port(void)
+{
+    char listen[16];
+    uint16_t port = 0;
+    CHECK_INT(httpd_parse_port_arg("8080", listen, sizeof(listen), &port), 0);
+    CHECK_STR(listen, "");
+    CHECK_INT(port, 8080);
+    CHECK_INT(httpd_parse_port_arg("ap0:8080", listen, sizeof(listen), &port), 0);
+    CHECK_STR(listen, "ap0");
+    CHECK_INT(port, 8080);
+    CHECK_INT(httpd_parse_port_arg("10.0.0.1:80", listen, sizeof(listen), &port), 0);
+    CHECK_STR(listen, "10.0.0.1");
+    CHECK_INT(port, 80);
+
+    CHECK_INT(httpd_parse_port_arg("", listen, sizeof(listen), &port), -EINVAL);
+    CHECK_INT(httpd_parse_port_arg("ap0:", listen, sizeof(listen), &port), -EINVAL);
+    CHECK_INT(httpd_parse_port_arg(":80", listen, sizeof(listen), &port), -EINVAL);
+    CHECK_INT(httpd_parse_port_arg("0", listen, sizeof(listen), &port), -EINVAL);
+    CHECK_INT(httpd_parse_port_arg("65536", listen, sizeof(listen), &port), -EINVAL);
+    CHECK_INT(httpd_parse_port_arg("ap0:80x", listen, sizeof(listen), &port), -EINVAL);
+}
+
 int main(void)
 {
+    test_listen_spec_parses_any_address_and_interface_forms();
+    test_the_dash_p_argument_splits_a_listen_part_and_a_port();
     test_get_with_query();
     test_head_is_accepted();
     test_other_methods_get_405();

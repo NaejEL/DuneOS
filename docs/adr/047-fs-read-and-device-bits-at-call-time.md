@@ -137,7 +137,7 @@ with the calling task's permissions.
   `radar`, `settings`, `snake`, `splash`, `subghz_scan`,
   `test_requires_psram`, `tetris`, `waves` and `wifi`, built only for the
   boards that declare a display:
-  - `/dev/gpiochip0` (GPIO): `bin/gpio`, `btn_gpio`, `kb_iomatrix`, and
+  - `/dev/gpiochip0` (GPIO): `bin/gpio`, `kb_iomatrix`, and
     through `libst7789.c` (capability `display`) every display app,
     through `libcc1101.c` `subghz_scan`.
   - `/dev/spi-<N>` (SPI): `libst7789.c:59` (`snprintf` of
@@ -155,7 +155,7 @@ with the calling task's permissions.
     falls back to libdisp whatever the errno.
   - `/sys/class/backlight/backlight0` (FB + FS_WRITE to write; was `/dev/backlight0`, ADR 084): `splash` and `settings`, through
     `sdk/display/backlight.c`.
-  - `/dev/input/event0` (INPUT): `bin/input`, `btn_gpio`, `kb_iomatrix`,
+  - `/dev/input/event0` (INPUT): `bin/input`, `kb_iomatrix`,
     `drview`, `files`, `g_shell`, `i2cscope`, `launcher`, `radar`, and
     through `libinput_fd.c`/`libgame.c` `settings`, `subghz_scan`,
     `test_requires_psram`, `waves`, `wifi`, `snake`, `tetris`.

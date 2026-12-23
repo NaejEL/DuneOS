@@ -1,0 +1,223 @@
+# RAM-05 on the CardPuter (`cardputer-default`), one serial session per cold boot, run three times:
+#   python3 tools/dbt.py shell script tests/board/ram05_heap_map.yaml --usb 3-2
+# The peer board runs tests/board/net_ram_peer.yaml and offers the open network `net-ram-peer` for the
+# station points. This board's own access point is the open network `net-ram-test`.
+# MemLargest is read in kB, so each `expect` encodes the minimum largest internal block, prototype B less 4096 B:
+#   idle 136 kB (139264 B)   AP up 102 kB (104448 B)   AP down 108 kB (110592 B)
+#   station up 102 kB        station down 108 kB
+# MemFreeBytes of every state goes to the log: INTERNAL free must stay at least the base figure less 16384 B
+# less 512 B (compare by eye against the base run of the same tree, same script). The first station
+# start keeps about 1.6 KB for good, so the `loss` step holds free after the sixth AP cycle within 1024 B of the
+# station-down reading.
+# The /tmp part (second half) writes a 4 KB file while the chunk pool has room (8 chunks of 2 KB, about half held by
+# the system's state files, see `ls -l /tmp` at the start): INTERNAL free must change by less than 256 B. An 8 KB
+# file must read back whole, a file past the pool continues in the heap until the reserve
+# refuses it, and every file removed gives the free back within 256 B.
+description: Largest internal block and free in idle, AP up/down, station up/down, six AP cycles, then /tmp in the chunk pool.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 30
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'heap map check failed'
+    expect:
+      - 'heap map: 32 KB region 0x3fcf0000 served first, 16 KB pool 0x3c000000 16384 B'
+      - '/tmp ready \(\d+ file slots, 8 pool chunks, then heap\)'
+  - kind: run
+    command: ls -l /tmp
+    status: 0
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemLargest: +(13[6-9]|1[4-9][0-9]|[2-9][0-9][0-9]|[0-9]{4,}) kB$'
+      - '^MemFreeBytes: +\d+ B$'
+    capture:
+      free_idle: '^MemFreeBytes:\s+(\d+) B$'
+
+  - kind: run
+    command: run -b ap_smoke net-ram-test --open
+    status: 0
+  - kind: sleep
+    seconds: 10
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemLargest: +(10[2-9]|1[1-9][0-9]|[2-9][0-9][0-9]|[0-9]{4,}) kB$'
+  - kind: run
+    command: killall ap_smoke
+  - kind: sleep
+    seconds: 10
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemLargest: +(10[89]|1[1-9][0-9]|[2-9][0-9][0-9]|[0-9]{4,}) kB$'
+
+  - kind: run
+    command: run -b wifi_daemon
+    status: 0
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: sleep
+    seconds: 15
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemLargest: +(10[2-9]|1[1-9][0-9]|[2-9][0-9][0-9]|[0-9]{4,}) kB$'
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: 0
+  - kind: run
+    command: stop wifi_daemon
+    status: 0
+  - kind: sleep
+    seconds: 10
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemLargest: +(10[89]|1[1-9][0-9]|[2-9][0-9][0-9]|[0-9]{4,}) kB$'
+    capture:
+      free_ap_down_first: '^MemFreeBytes:\s+(\d+) B$'
+
+  - kind: repeat
+    count: 6
+    steps:
+      - kind: run
+        command: run -b ap_smoke net-ram-test --open
+        status: 0
+      - kind: sleep
+        seconds: 8
+      - kind: run
+        command: cat /proc/meminfo
+        status: 0
+        expect:
+          - '^MemLargest: +(10[2-9]|1[1-9][0-9]|[2-9][0-9][0-9]|[0-9]{4,}) kB$'
+      - kind: run
+        command: killall ap_smoke
+      - kind: sleep
+        seconds: 8
+      - kind: run
+        command: cat /proc/meminfo
+        status: 0
+        expect:
+          - '^MemLargest: +(10[89]|1[1-9][0-9]|[2-9][0-9][0-9]|[0-9]{4,}) kB$'
+        capture:
+          free_ap_down_last: '^MemFreeBytes:\s+(\d+) B$'
+  - kind: loss
+    from: free_ap_down_first
+    to: free_ap_down_last
+    max: 1024
+
+  - kind: run
+    command: rm -f /tmp/state/wifi /tmp/state/wifi_scan /tmp/state/wifi_survey /tmp/net_status
+    status: 0
+  - kind: run
+    command: echo 0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopq > /tmp/a
+    status: 0
+  - kind: run
+    command: cat /tmp/a /tmp/a > /tmp/b
+    status: 0
+  - kind: run
+    command: cat /tmp/b /tmp/b > /tmp/c
+    status: 0
+  - kind: run
+    command: cat /tmp/c /tmp/c > /tmp/d
+    status: 0
+  - kind: run
+    command: cat /tmp/d /tmp/d > /tmp/k1
+    status: 0
+  - kind: run
+    command: rm -f /tmp/a /tmp/b /tmp/c /tmp/d
+    status: 0
+  - kind: run
+    command: wc -c /tmp/k1
+    status: 0
+    expect:
+      - '1024'
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    capture:
+      free_tmp_before: '^MemFreeBytes:\s+(\d+) B$'
+  - kind: run
+    command: cat /tmp/k1 /tmp/k1 /tmp/k1 /tmp/k1 > /tmp/p4k
+    status: 0
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    capture:
+      free_tmp_after: '^MemFreeBytes:\s+(\d+) B$'
+  - kind: loss
+    from: free_tmp_before
+    to: free_tmp_after
+    max: 255
+  - kind: run
+    command: cat /tmp/k1 /tmp/k1 /tmp/k1 /tmp/k1 /tmp/k1 /tmp/k1 /tmp/k1 /tmp/k1 > /tmp/p8k
+    status: 0
+  - kind: run
+    command: wc -c /tmp/p8k
+    status: 0
+    expect:
+      - '8192'
+  - kind: run
+    command: grep -c 0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopq /tmp/p8k
+    status: 0
+    expect:
+      - '^128$'
+  - kind: run
+    command: grep -v -c 0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopq /tmp/p8k
+    status: any
+    expect:
+      - '^0$'
+  - kind: run
+    command: cat /tmp/p8k /tmp/p8k /tmp/p8k > /tmp/p24k
+    status: 0
+  - kind: run
+    command: wc -c /tmp/p24k
+    status: 0
+    expect:
+      - '24576'
+  - kind: run
+    command: for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do cat /tmp/p8k >> /tmp/big; done
+    status: any
+    timeout: 60
+    expect:
+      - 'write to redirection target failed'
+  - kind: run
+    command: wc -c /tmp/big
+    status: 0
+    expect:
+      - '^ *(1[6-9][0-9]{3}|[2-9][0-9]{4}|[0-9]{6,}) /tmp/big$'
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemFreeBytes: +\d+ B$'
+  - kind: run
+    command: rm -f /tmp/k1 /tmp/p4k /tmp/p8k /tmp/p24k /tmp/big
+    status: 0
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    capture:
+      free_tmp_end: '^MemFreeBytes:\s+(\d+) B$'
+  - kind: loss
+    from: free_tmp_before
+    to: free_tmp_end
+    max: 255
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'assert|backtrace|corrupt heap|cache disabled but cached memory region accessed|guru meditation|watchdog|stack canary|heap map check failed|alloc failed'
+    save: ram05-heap-map-klog.txt

@@ -126,6 +126,13 @@ BACKENDS = {
     ARCH_HAL + "hal_wifi.c": ("nvs_flash_init", "esp_wifi_init"),
     ARCH_HAL + "hal_wifi_hosted.c": ("esp_wifi_init", "esp_hosted_init"),
 }
+# The on-chip backend starts NVS and the default loop through wifi_shared_up (wifi_shared.h, host
+# tested), whose ops table points at these two helpers; wifi_shared_up itself is called only by
+# hal_wifi_init, which test_bring_up_has_one_caller_per_backend checks.
+DELEGATES = {
+    (ARCH_HAL + "hal_wifi.c", "nvs_flash_init"): ["shared_nvs_init"],
+    (ARCH_HAL + "hal_wifi.c", "esp_event_loop_create_default"): ["shared_loop_create"],
+}
 BRING_UP_CALLS = ("nvs_flash_init", "esp_wifi_init", "esp_hosted_init")
 # The companion firmware backend (hal_companion_hosted.c) needs the esp_hosted link without the
 # WiFi stack on top of it, so the hosted backend has one more entry point that starts the
@@ -142,12 +149,20 @@ def bring_up_violations(sources):
         for path, owners in found.items():
             if path not in BACKENDS or name not in BACKENDS[path]:
                 bad.append(f"{name} called in {path}")
-            elif owners != ["hal_wifi_init"] and not (
+            elif owners != ["hal_wifi_init"] and owners != DELEGATES.get((path, name)) and not (
                     path == LINK_ONLY and name in LINK_CALLS and owners == LINK_OWNERS):
                 bad.append(f"{name} called {owners} in {path}")
         for path, calls in BACKENDS.items():
             if name in calls and path in sources and path not in found:
                 bad.append(f"{name} never called in {path}")
+    for (path, _call), helpers in DELEGATES.items():
+        if path not in sources:
+            continue
+        for helper in helpers:
+            if _owners(helper, sources[path]) != [helper]:
+                bad.append(f"delegate {helper} called directly in {path}")
+            if len(re.findall(r"=\s*" + helper + r"\b", sources[path])) != 1:
+                bad.append(f"delegate {helper} not reachable only through the ops table in {path}")
     return bad
 
 
@@ -159,7 +174,9 @@ def test_bring_up_has_one_caller_per_backend():
     # has exactly one.
     loops = _callers("esp_event_loop_create_default", sources)
     for path in BACKENDS:
-        assert loops.pop(path) in (["hal_wifi_init"], LINK_OWNERS if path == LINK_ONLY else None)
+        assert loops.pop(path) in (["hal_wifi_init"], LINK_OWNERS if path == LINK_ONLY else None,
+                                   DELEGATES.get((path, "esp_event_loop_create_default")))
+    assert _callers("wifi_shared_up", sources)[ARCH_HAL + "hal_wifi.c"] == ["hal_wifi_init"]
     assert set(loops) <= {"arch/xtensa_esp32/hal/hal_eth.c"}
 
 
@@ -173,13 +190,23 @@ def test_a_second_bring_up_caller_is_caught():
     assert bring_up_violations(elsewhere) != []
     assert bring_up_violations({hosted: ok + "int g(void) {\n    nvs_flash_init();\n}\n"}) != []
     assert bring_up_violations({hosted: "int hal_wifi_init(void) {\n    return 0;\n}\n"}) != []
+    wifi = ARCH_HAL + "hal_wifi.c"
+    shared = ("static int shared_nvs_init(void) {\n    return nvs_flash_init();\n}\n"
+              "static int shared_loop_create(void) {\n    return esp_event_loop_create_default();\n}\n"
+              "static const ops_t o = {\n    .nvs_init = shared_nvs_init,\n    .loop_create = shared_loop_create,\n};\n"
+              "int hal_wifi_init(void) {\n    esp_wifi_init(0);\n    return wifi_shared_up(&o);\n}\n")
+    assert bring_up_violations({wifi: shared}) == []
+    stray = shared + "int sneaky(void) {\n    return shared_nvs_init();\n}\n"
+    assert bring_up_violations({wifi: stray}) != []
+    assert bring_up_violations({wifi: shared.replace(".loop_create = shared_loop_create", ".loop_create = 0")}) != []
 
 
 def test_hal_header_is_sdk_free_and_returns_errno():
     code = strip_comments(blob(HAL_H))
     assert not re.search(r"\besp_\w+|\bwifi_\w+_t\b|\bcyw43\w*|#\s*include\s*[<\"](?:esp|lwip|freertos)", code)
     for proto in re.finditer(r"^(\w[\w\s\*]*?)\s+(hal_wifi_\w+)\(", code, flags=re.M):
-        assert proto.group(1).strip() in ("int", "void"), proto.group(2)
+        allowed = ("int", "void", "unsigned") if proto.group(2) == "hal_wifi_ap_caps" else ("int", "void")
+        assert proto.group(1).strip() in allowed, proto.group(2)
 
 
 def test_blob_override_lives_under_the_arch_hal():

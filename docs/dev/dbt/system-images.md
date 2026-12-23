@@ -370,7 +370,7 @@ the missing apps, when a new app is added and a full profile does not ship it.
 Left out on purpose, each with its reason in that test: the test and QEMU
 fixtures (`test_*`, `qemu_*`), the alternative console shells (`uart_shell`,
 `telnet_shell`, `jtag_shell`: full boots `usb_shell`), `kb_iomatrix` on a board
-with no keyboard matrix and `btn_gpio` on one with no buttons. `t-embed-gfx`
+with no keyboard matrix. `t-embed-gfx`
 stays the narrow portability probe; `t-embed-full` is its superset.
 
 ### Recovery images are profiles too

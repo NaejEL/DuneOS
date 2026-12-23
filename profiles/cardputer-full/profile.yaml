@@ -7,6 +7,7 @@ description: "Full-featured image — graphical launcher home, sideloadable apps
 # no SD card inserted.
 apps_flash:
 - wifi_daemon
+- networking
 - splash
 - kb_iomatrix
 - usb_shell
@@ -43,6 +44,8 @@ init_flash:
   restart: always
 - path: /bin/logd.dap
   restart: always
+- path: /bin/networking.dap
+  restart: no
 - path: /bin/launcher.dap
   restart: always
   after: splash
@@ -84,5 +87,12 @@ apps_sd:
 # LED-01: the addressable strip demo and its headless measurements.
 - leds
 - ledbench
+
+# NET-SVC-01: the Linux network services. hostapd, dnsmasq and web_hello are started by hand
+# (nothing starts an access point or a DHCP server at boot); the files they read are written
+# on the device (docs/dev/reference). Their commands come with the group.
+- hostapd
+- dnsmasq
+- web_hello
 
 init_sd: []

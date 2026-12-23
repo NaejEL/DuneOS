@@ -8,6 +8,7 @@ apps_flash:
 - kb_iomatrix
 - usb_shell
 - wifi_daemon
+- networking
 - splash
 init_flash:
 - path: /bin/kb_iomatrix.dap
@@ -16,6 +17,8 @@ init_flash:
   restart: always
 - path: /bin/wifi_daemon.dap
   restart: always
+- path: /bin/networking.dap
+  restart: no
 - path: /bin/splash.dap
   restart: 'no'
 apps_sd:

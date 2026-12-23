@@ -118,6 +118,27 @@ void duneos_hal_encoder_close(duneos_hal_encoder_t *enc)
     free(enc);
 }
 
+/* Nothing to park: the polling task is the whole backend. */
+__attribute__((weak))
+int duneos_hal_encoder_park(duneos_hal_encoder_t *enc)
+{
+    (void)enc;
+    return -ENOTSUP;
+}
+
+__attribute__((weak))
+void duneos_hal_encoder_resume(duneos_hal_encoder_t *enc)
+{
+    (void)enc;
+}
+
+__attribute__((weak))
+bool duneos_hal_encoder_wake_active(const duneos_hal_encoder_t *enc)
+{
+    (void)enc;
+    return false;
+}
+
 #ifdef CONFIG_DUNEOS_ENCODER_TRACE
 __attribute__((weak))
 int enc_trace_read(enc_trace_t *out)

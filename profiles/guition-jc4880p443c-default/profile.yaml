@@ -15,6 +15,7 @@ description: "Guition JC4880P443C — jtag_shell on the USB-Serial/JTAG port, th
 apps_flash:
   - jtag_shell
   - wifi_daemon
+  - networking
   - hello_world
   - test_float
   - test_audio
@@ -36,6 +37,7 @@ init_flash:
   - { path: /bin/jtag_shell.dap, restart: always }
   - { path: /bin/wifi_daemon.dap, restart: always }
   - { path: /bin/companion.dap, restart: "no" }
+  - { path: /bin/networking.dap, restart: no }
 
 apps_sd: []
 init_sd: []

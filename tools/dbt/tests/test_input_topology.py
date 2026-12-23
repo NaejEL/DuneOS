@@ -185,21 +185,22 @@ def test_the_old_code_spelling_is_rejected_by_name():
         BSPGEN.generate(b)
 
 
-def test_boardgen_also_rejects_the_old_spelling():
-    b = board(buttons=[{"pin": 0, "code": "KEY_ENTER"}])
-    with pytest.raises(InputTopologyError):
-        boardgen.generate({"board": b}, "testboard", ["input"])
-
-
-def test_boardgen_derives_the_key_code_from_the_intent():
+def test_bspgen_derives_the_button_key_code_from_the_intent():
     b = board(buttons=[{"pin": 0, "intent": "VALIDATE"},
-                       {"pin": 6, "intent": "BACK"}])
-    header = boardgen.generate({"board": b}, "testboard", ["input"])
-    d = defines(header)
+                       {"pin": 6, "intent": "BACK", "active_low": False}])
+    d = defines(BSPGEN.generate(b))
+    assert d["DUNEOS_BTN_GPIO_COUNT"] == "2"
     assert d["DUNEOS_BTN_GPIO_CODES"] == "{ KEY_ENTER, KEY_ESC }"
     assert d["DUNEOS_BTN_GPIO_PINS"] == "{ 0, 6 }"
+    assert d["DUNEOS_BTN_GPIO_ACTIVE_LOW"] == "{ 1, 0 }"
     # One field per button: the YAML never names a key code.
     assert "code" not in str(b["buttons"][0])
+
+
+def test_boardgen_no_longer_hands_the_buttons_to_an_app():
+    b = board(buttons=[{"pin": 0, "intent": "VALIDATE"}])
+    header = boardgen.generate({"board": b}, "testboard", ["input"])
+    assert "BTN_GPIO" not in header
 
 
 @pytest.mark.parametrize("bad", [
@@ -466,7 +467,7 @@ def test_the_batch_clamp_matches_the_c_header():
 #
 # The host suite for the translation core fabricates time_ms, which is correct
 # (LEG-38: construct what you assert against) and is exactly why it cannot see
-# a producer that never sets one. Both userspace producers inject time_ms = 0,
+# a producer that never sets one. The userspace producer injects time_ms = 0,
 # so unless the ring stamps it, every press/release interval is 0 and a button
 # declaring intent_long can only ever yield its short intent. That is a dead
 # mechanism whose reachability we would still be crediting.
@@ -488,11 +489,10 @@ def test_the_ring_stamps_a_missing_timestamp():
 
 
 @pytest.mark.parametrize("producer", [
-    "apps/system/btn_gpio/btn_gpio.c",
     "apps/system/kb_iomatrix/kb_iomatrix.c",
 ])
 def test_a_producer_injecting_zero_relies_on_that_stamp(producer):
-    """Both inject `.time_ms = 0`. This records the dependency, so removing the
+    """It injects `.time_ms = 0`. This records the dependency, so removing the
     stamp above breaks a test that names the reason rather than silently
     disabling long-press on every board."""
     src = (REPO_ROOT / producer).read_text(encoding="utf-8")

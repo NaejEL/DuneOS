@@ -111,7 +111,10 @@ void wifi_ap_netif_stop(void)
     if (s_defaults) {
         s_defaults = false;
         netdev_dhcps_stop(s_h);
-        netdev_set_addr(s_h, 0, 0);
+        /* A daemon that addressed the interface after the start (ifupdown) keeps its address
+         * across the restart that follows. */
+        netdev_info_t in;
+        if (netdev_info(s_h, &in) != 0 || in.ip == WIFI_AP_IP) netdev_set_addr(s_h, 0, 0);
     }
 }
 
