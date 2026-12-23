@@ -1,6 +1,9 @@
 # Board run of the commands that took their Linux names and output:
 # `dbt shell script tests/board/linux-02-commands.yaml --usb <path>`. Needs a profile with the
-# cli-core group (cardputer-full or t-embed-full); `i2cdetect -y 0` needs an I2C bus 0.
+# cli-core group (cardputer-full, t-embed-full, m5stack-core-default); `i2cdetect -y 0` needs an I2C bus 0.
+# `ifconfig lo` is in linux-02-commands-net.yaml: the loopback exists once the network stack has started.
+# The shell's pid goes through files: a no-PSRAM shell splits a line at every `|`, also inside `$( )`, and `ps`
+# in a pipeline can print a process twice while the other stages start.
 description: ps, free, df, du, ls, kill, i2cdetect, ifconfig, route, sleep, reboot arguments, and the old names gone.
 steps:
   - kind: wait_prompt
@@ -64,10 +67,19 @@ steps:
     expect:
       - 'No such process'
   - kind: run
-    command: kill $(ps | grep _shell | grep -v telnet | sed 's/ root.*//')
+    command: ps > /tmp/pslist
+    status: 0
+  - kind: run
+    command: grep _shell /tmp/pslist | grep -v telnet | sed 's/ root.*//' > /tmp/shpid
+    status: 0
+  - kind: run
+    command: kill $(sed 's/^ *//' /tmp/shpid)
     status: 1
     expect:
       - 'Operation not permitted'
+  - kind: run
+    command: rm /tmp/pslist /tmp/shpid
+    status: 0
   - kind: run
     command: i2cdetect -y 0
     status: 0
@@ -78,11 +90,6 @@ steps:
     status: 1
     expect:
       - 'use -y'
-  - kind: run
-    command: ifconfig lo
-    status: 0
-    expect:
-      - '^lo: flags=\d+<[A-Z,]*>\s+mtu \d+$'
   - kind: run
     command: ifconfig nosuch
     status: 1

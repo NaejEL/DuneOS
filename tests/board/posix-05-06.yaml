@@ -45,9 +45,10 @@ steps:
     expect:
       - 'test_idle'
   - kind: run
-    command: for p in $(ps | grep test_idle | sed 's/ root.*//'); do cat /proc/$p/status; done
+    command: for p in /proc/[0-9]*; do cat $p/status; done
     status: 0
     expect:
+      - '^Name:\s+test_idle$'
       - '^StkUsed:\s+\d+ kB$'
   - kind: sleep
     seconds: 14
@@ -62,9 +63,10 @@ steps:
     expect:
       - 'test_idle'
   - kind: run
-    command: for p in $(ps | grep test_idle | sed 's/ root.*//'); do cat /proc/$p/status; done
+    command: for p in /proc/[0-9]*; do cat $p/status; done
     status: 0
     expect:
+      - '^Name:\s+test_idle$'
       - '^StkUsed:\s+\d+ kB$'
   - kind: sleep
     seconds: 14

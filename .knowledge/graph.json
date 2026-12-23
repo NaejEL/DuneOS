@@ -40937,6 +40937,7 @@
    "tests/board/linux-01-shell-resident.yaml",
    "tests/board/linux-01-shell-sh.yaml",
    "tests/board/linux-01-shell.yaml",
+   "tests/board/linux-02-commands-net.yaml",
    "tests/board/linux-02-commands.yaml",
    "tests/board/linux-04-devices-noacm.yaml",
    "tests/board/linux-04-devices.yaml",

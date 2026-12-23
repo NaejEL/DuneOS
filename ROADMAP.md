@@ -101,7 +101,7 @@ CardPuter and T-Embed:
 - owner: **RELEASE-01** merged image boots, catalogue `.dap` on the SD ([row](project/roadmap/board-runs-pending.md)).
 - owner: **RELEASE-02** web flasher from Chromium ([row](project/roadmap/board-runs-pending.md)).
 - headless: **LINUX-01** `tests/board/linux-01-shell.yaml` in four scripts (the base plus `-resident`, `-sh` and `-grep`) on the CardPuter, the T-Embed, the M5Stack Core and the Guition ([spec](specs/SPEC-linux-01-shell-conventions.md)).
-- headless: **LINUX-02** `tests/board/linux-02-commands.yaml` on the CardPuter, the T-Embed, the M5Stack Core and, for the commands its profile ships, the Guition, plus 3 cold boots per board (LEG-37); the boot-stack margin check and the network-ledger board scripts read the `BootStack*`, `NetStep` and `NetSockets` keys of `/proc/meminfo` now that `free` prints neither ([spec](specs/SPEC-linux-02-commands.md)).
+- headless: **LINUX-02** `tests/board/linux-02-commands.yaml` and, on a WiFi profile, `linux-02-commands-net.yaml` on the CardPuter, the T-Embed, the M5Stack Core and, for the commands its profile ships, the Guition, plus 3 cold boots per board (LEG-37); the boot-stack margin check and the network-ledger board scripts read the `BootStack*`, `NetStep` and `NetSockets` keys of `/proc/meminfo` now that `free` prints neither ([spec](specs/SPEC-linux-02-commands.md)).
 - headless: **POSIX-04** env and signals AC12 ([row](project/roadmap/board-runs-pending.md)).
 - headless: **POSIX-07** conformance suite apps ([row](project/roadmap/board-runs-pending.md)).
 - headless + owner: **TLSF-01** AC12 handoff path, ten boots ([row](project/roadmap/board-runs-pending.md)).

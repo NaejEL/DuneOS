@@ -1,0 +1,43 @@
+# Board run of LINUX-02's network views once the network stack is up, on a board with WiFi:
+# `dbt shell script tests/board/linux-02-commands-net.yaml --usb <path>`. The profile must carry
+# wifi_daemon and cli-core. The scan starts the radio, and with it the stack; its output goes to
+# /dev/null, so no network name reaches the transcript. Nothing is joined or saved.
+description: After a scan, ifconfig lists lo and wlan0 in net-tools' layout; iw link, wpa_cli status and route answer.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: run -b wifi_daemon
+    status: any
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: iw dev wlan0 scan > /dev/null
+    status: 0
+    timeout: 30
+  - kind: run
+    command: ifconfig lo
+    status: 0
+    expect:
+      - '^lo: flags=\d+<[A-Z,]*>\s+mtu \d+$'
+      - '^\s+inet 127\.0\.0\.1\s+netmask 255\.0\.0\.0$'
+  - kind: run
+    command: ifconfig wlan0 | grep mtu
+    status: 0
+    expect:
+      - '^wlan0: flags=\d+<[A-Z,]*>\s+mtu 1500$'
+  - kind: run
+    command: wpa_cli status | grep wpa_state
+    status: 0
+    expect:
+      - '^wpa_state=[A-Z_]+$'
+  - kind: run
+    command: route -n | grep -v wlan0
+    status: 0
+    expect:
+      - '^Destination\s+Gateway\s+Genmask\s+Flags\s+Metric\s+Ref\s+Use Iface$'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: linux-02-commands-net-klog.txt

@@ -15,7 +15,7 @@ steps:
     command: cat /proc/meminfo
     status: 0
   - kind: run
-    command: for p in $(ps | grep root | sed 's/ root.*//'); do cat /proc/$p/status; done
+    command: for p in /proc/[0-9]*; do cat $p/status; done
     status: 0
     expect:
       - '^StkUsed:\s+\d+ kB$'
