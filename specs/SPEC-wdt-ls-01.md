@@ -4,7 +4,8 @@ Status: APPROVED (orchestrator 2026-12-23, every default kept; Q5 default: branc
 Blocking questions: none
 Depends on: MAIN-FIX-02 (`origin/factory/main-fix-02`, not merged at 4545f527; the bench build was that branch merged with origin/main, ABI 17). See Q5.
 Files scope: kernel/duneos_kernel/src/**, kernel/duneos_kernel/include/duneos/**, kernel/duneos_kernel/CMakeLists.txt, kernel/duneos_loader/src/**, apps/system/shell_core/**, apps/system/bin/ls/**, apps/system/bin/cat/**, tests/board/wdt-ls-01*.yaml, tests/host/**, tools/dbt/tests/test_wdt_ls_01.py, .github/workflows/ci.yml, docs/adr/060-stop-is-a-request.md, docs/dev/**, ROADMAP.md, project/roadmap/board-runs-pending.md, project/legacy-audit.md, docs/adr/050-osal-boundary.md, .knowledge/**, specs/SPEC-wdt-ls-01.md
-Delivered when: the verifier approves; `tests/board/wdt-ls-01.yaml` passes on the T-Embed (USB 3-4) and on the CardPuter (USB 3-2) on the fixed build; and the orchestrator has done the LEG-37 boots (`tests/board/smoke.yaml` × 3 cold boots per board, no `previous reset:`, boot-stack margin ≥ 844 B). All results go into the delivery record of this spec.
+Delivered when: the verifier approves; `tests/board/wdt-ls-01.yaml` passes on the T-Embed (USB 3-4) and `tests/board/wdt-ls-01-cardputer.yaml` on the CardPuter (USB 3-2) on the fixed build; and the orchestrator has done the LEG-37 boots (`tests/board/smoke.yaml` × 3 cold boots per board, no `previous reset:`, boot-stack margin ≥ 844 B). All results go into the delivery record of this spec.
+Verified: factory-run-20261223-052947
 
 ## Context
 
@@ -79,7 +80,7 @@ Delivered when: the verifier approves; `tests/board/wdt-ls-01.yaml` passes on th
 - [ ] AC3 — The diagnosis is in this spec: which of H1–H6 holds, with the numbers from AC2. A host test under `tests/host/` (built by `make -C tests/host test`) compiles the shipped kernel unit that decides when the system must give IDLE0 the CPU. Using a fake clock it shows:
   - no work sequence without a block runs past the chosen bound without that unit asking for a block of at least one tick;
   - a sequence that already blocks within the bound is never asked to block again.
-- [ ] AC4 — On the fixed build, `dbt shell script tests/board/wdt-ls-01.yaml --usb 3-4` (T-Embed) and `--usb 3-2` (CardPuter) pass end to end. Steps (a), (b) and (c) return their expected status, and the final `klog` has no `previous reset:` line. Both logs are attached to the delivery record.
+- [ ] AC4 — On the fixed build, `dbt shell script tests/board/wdt-ls-01.yaml --usb 3-4` (T-Embed) and `dbt shell script tests/board/wdt-ls-01-cardputer.yaml --usb 3-2` (CardPuter) pass end to end. Steps (a), (b) and (c) return their expected status, and the final `klog` has no `previous reset:` line. Both logs are attached to the delivery record.
 - [ ] AC5 — The watchdog is not weakened.
   - `git diff origin/main -- sdkconfig.defaults` shows lines 25-36 (task and interrupt watchdog) unchanged, and no `boards/*/board.yaml` or profile changes a watchdog setting.
   - The change adds no call to `esp_task_wdt_reset`, `esp_task_wdt_delete`, `esp_task_wdt_reconfigure` or `esp_task_wdt_add` under `kernel/`, `arch/` or `platform/` (checked by `git grep` on the delivered tree).

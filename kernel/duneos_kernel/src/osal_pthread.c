@@ -1093,10 +1093,13 @@ uint32_t osal_max_priority(void)
     return 24;
 }
 
+static void (*g_idle_hook)(void);
+
 int osal_idle_hook_register(void (*hook)(void))
 {
-    (void)hook;
-    return -ENOTSUP;
+    if (g_idle_hook) return -EBUSY;
+    g_idle_hook = hook;
+    return 0;
 }
 
 /* --- Critical sections -----------------------------------------------------

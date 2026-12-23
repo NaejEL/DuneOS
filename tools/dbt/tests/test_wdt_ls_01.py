@@ -106,7 +106,7 @@ GUARDED = {
 
 
 def _body(src, name):
-    m = re.search(r"^static [^\n;]*\b%s\(.*?\)\n\{\n(.*?)^\}" % re.escape(name), src, re.S | re.M)
+    m = re.search(r"^static [^\n;]*\b%s\s*\(.*?\)\n\{\n(.*?)^\}" % re.escape(name), src, re.S | re.M)
     assert m, name
     return m.group(1)
 

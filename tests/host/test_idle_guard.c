@@ -108,26 +108,33 @@ static void test_the_clock_wrapping_does_not_ask_early(void)
     CHECK(duneos_idle_guard_ask(&g, 0xFFFFFF00u + DUNEOS_IDLE_GUARD_BOUND_MS) >= 1);
 }
 
-/* One task cycling through fstat, unlink, rename, mkdir, rmdir, dup2, dprintf, lseek and
- * ioctl without ever blocking: every one of them asks, so (the guard being one shared
- * state) the loop is asked to block within the bound. That each of those wrappers asks
- * is checked on the source by tools/dbt/tests/test_wdt_ls_01.py. */
-static void test_a_long_loop_of_mixed_file_calls_is_asked_to_block(void)
+/* Three tasks with different call costs (3, 5 and 11 ms between calls) share the one
+ * guard, as the wrappers do. Whichever task calls while IDLE0 is stale is asked to
+ * block; the guard never lets the gap reach the watchdog. That each wrapper asks is
+ * checked on the source by tools/dbt/tests/test_wdt_ls_01.py. */
+static void test_tasks_of_different_call_costs_sharing_the_guard_are_asked_to_block(void)
 {
+    static const uint32_t step[3] = {3, 5, 11};
+    uint32_t next[3] = {0, 0, 0};
+    int asked[3] = {0, 0, 0};
     duneos_idle_guard_t g;
     duneos_idle_guard_init(&g, 0);
     uint32_t last_idle = 0, gap = 0;
-    int asks = 0;
-    for (uint32_t now = 0; now <= 60000; now += 3) {
-        if (now > last_idle && now - last_idle > gap) gap = now - last_idle;
-        if (duneos_idle_guard_ask(&g, now)) {
-            asks++;
-            duneos_idle_guard_note_idle(&g, now + DUNEOS_IDLE_GUARD_BLOCK_MS);
-            last_idle = now + DUNEOS_IDLE_GUARD_BLOCK_MS;
+    for (uint32_t now = 0; now <= 60000; now++) {
+        for (int t = 0; t < 3; t++) {
+            if (now < next[t]) continue;
+            next[t] = now + step[t];
+            if (now > last_idle && now - last_idle > gap) gap = now - last_idle;
+            if (duneos_idle_guard_ask(&g, now)) {
+                asked[t]++;
+                duneos_idle_guard_note_idle(&g, now + DUNEOS_IDLE_GUARD_BLOCK_MS);
+                last_idle = now + DUNEOS_IDLE_GUARD_BLOCK_MS;
+            }
         }
     }
-    CHECK(asks >= 59);
-    CHECK(gap <= DUNEOS_IDLE_GUARD_BOUND_MS + 3 + DUNEOS_IDLE_GUARD_BLOCK_MS);
+    for (int t = 0; t < 3; t++) CHECK(asked[t] >= 1);
+    CHECK(gap < WDT_MS);
+    CHECK(gap <= DUNEOS_IDLE_GUARD_BOUND_MS + 11 + DUNEOS_IDLE_GUARD_BLOCK_MS);
 }
 
 static void test_a_disabled_guard_never_asks_and_init_rearms_it(void)
@@ -149,7 +156,7 @@ int main(void)
     test_no_idle_at_all_asks_every_caller_until_idle_runs();
     test_two_busy_tasks_both_asked_so_idle0_gets_a_window();
     test_the_clock_wrapping_does_not_ask_early();
-    test_a_long_loop_of_mixed_file_calls_is_asked_to_block();
+    test_tasks_of_different_call_costs_sharing_the_guard_are_asked_to_block();
     test_a_disabled_guard_never_asks_and_init_rearms_it();
     return t_report("test_idle_guard");
 }

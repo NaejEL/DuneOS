@@ -18452,17 +18452,17 @@
   },
   {
    "count": 2,
-   "dst": "test_a_long_loop_of_mixed_file_calls_is_asked_to_block",
-   "src": "tests/host/test_idle_guard.c"
-  },
-  {
-   "count": 2,
    "dst": "test_a_system_that_idles_within_the_bound_is_never_asked",
    "src": "tests/host/test_idle_guard.c"
   },
   {
    "count": 2,
    "dst": "test_no_idle_at_all_asks_every_caller_until_idle_runs",
+   "src": "tests/host/test_idle_guard.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_tasks_of_different_call_costs_sharing_the_guard_are_asked_to_block",
    "src": "tests/host/test_idle_guard.c"
   },
   {
@@ -43875,7 +43875,6 @@
    "test_a_loader_error_split_across_two_chunks_is_still_matched",
    "test_a_local_symbol_a_relocation_names_survives",
    "test_a_long_interface_name_is_cut_and_terminated",
-   "test_a_long_loop_of_mixed_file_calls_is_asked_to_block",
    "test_a_long_press_intent_reaches_the_map",
    "test_a_long_press_still_neither_completes_nor_anchors_a_double_click",
    "test_a_long_press_yields_the_long_intent",
@@ -46602,6 +46601,7 @@
    "test_targets_are_0_to_2",
    "test_task_notify_wakes_a_waiter_on_n_fds",
    "test_task_sem_is_per_task_and_stable",
+   "test_tasks_of_different_call_costs_sharing_the_guard_are_asked_to_block",
    "test_tdata_sections_are_refused",
    "test_tembed_double_click_still_latches_alt",
    "test_tembed_flash_page_note_says_how_to_enter_download_mode",
