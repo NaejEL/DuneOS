@@ -185,7 +185,8 @@ jobs:
           # NET-SVC-01 added 14 (test_no_wpa_passphrase_in_repo.py 4: no passphrase or network file in the tree, with its negative cases; test_net_svc_structure.py 6: ABI 21, the HAL header free of ESP-IDF types, no raw select in the services, state files in place, nothing auto-started, no staged config; test_web_hello_link_agnostic.py 4) and raised it by 14.
           # WDT-LS-01 added 4 (the board script's four steps, the line limit, the 80 B payload, the 200 iterations) and raised it by 4; test_idle_guard is a host C suite, which has no CI floor.
           # WDT-LS-01 fix round 3 added 5 (the no-PSRAM board script, the headers, every guarded wrapper asking first, the export-table rows, the single idle hook and the guard off after a failed start) and raised it by 5.
-          FLOOR=3563
+          # RAM-05 added 17 (the version guard and static assertions, the one place that names the data-cache window, the one caller of the chunk pool, no private capability bit, the 32 KB region without EXEC or RETENTION, the 16 KB region never added to the allocator, the boot order, each with its planted violation) and raised it by 17; test_heap_map, test_chunk_pool and the pool cases of test_tmpfs_store are host C suites, which have no CI floor.
+          FLOOR=3580
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

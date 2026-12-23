@@ -4,6 +4,7 @@
  * the caller's array.
  */
 #include "duneos/hal_heap.h"
+#include "duneos/hal_heap_map.h"
 
 #include "esp_heap_caps.h"
 #include "heap_memory_layout.h"
@@ -17,6 +18,8 @@ typedef struct {
 
 static uint32_t caps_of(intptr_t start)
 {
+    uint32_t added = hal_heap_map_added_caps((uintptr_t)start);
+    if (added) return added;
     for (size_t i = 0; i < soc_memory_region_count; i++) {
         const soc_memory_region_t *r = &soc_memory_regions[i];
         if (start >= r->start && (size_t)(start - r->start) < r->size)

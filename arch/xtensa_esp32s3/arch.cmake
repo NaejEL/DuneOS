@@ -24,6 +24,7 @@ endif()
 # with no ESP-IDF types; ESP-IDF is contained entirely in these .c files.
 list(APPEND DUNEOS_KERNEL_SRCS
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_uart.c"
+    "${CMAKE_CURRENT_LIST_DIR}/hal/hal_heap_map.c"  # the S3's idle RAM; empty on every other chip
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio.c"
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_time.c"
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_random.c"  # getentropy: esp_fill_random behind hal_random.h
@@ -33,11 +34,13 @@ list(APPEND DUNEOS_KERNEL_SRCS
 )
 
 # NET-RAM-03 calibration build only (DUNEOS_NET_RAM_PROBE): the heap region walk behind
-# duneos/hal_heap.h. A shipped image has neither this file nor the heap component reference.
+# duneos/hal_heap.h. A shipped image does not carry this file.
 if(NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "" AND NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "0")
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_heap.c")
-    list(APPEND DUNEOS_KERNEL_REQUIRES heap)  # hal/hal_heap.c:8 — esp_heap_caps.h, heap_memory_layout.h
 endif()
+
+# Unguarded: CONFIG_* is empty in the requirements phase.
+list(APPEND DUNEOS_KERNEL_REQUIRES heap)  # hal/hal_heap_map.c:21 — esp_heap_caps.h, heap_memory_layout.h (hal_heap.c:8 too)
 
 # References the kernel's link must send to this arch's __wrap_<name> (hal_lwip_glue.c).
 list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_vfs_lwip_sockets_register)

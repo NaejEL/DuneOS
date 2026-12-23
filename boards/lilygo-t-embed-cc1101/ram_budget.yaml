@@ -1,6 +1,10 @@
 # Measured RAM capacity of the board, read by `dbt system size` (MEM-01, tools/dbt/rambudget.py).
 # Hand-edited, not bspgen-generated. `null` = not measured: the gate prints "not measured".
 # Fill the nulls from `free` after a boot (board run B3) and put the date and the build in `source`.
+# RAM-05: INTERNAL free and largest in this file were measured before the S3's 32 KB bank at 0x3FCF0000 was given back to the
+# allocator, served first. ESP-IDF already counted that bank in INTERNAL (medium priority), and this board's 32 KB data
+# cache has no 16 KB half to reserve, so INTERNAL free is unchanged and only the allocation order differs (the largest
+# block is what moves). The figures below are not edited without a board run.
 exec_pool:
   value: null
   source: "no IRAM exec pool: board.yaml psram_app_exec: true runs app code from PSRAM (ADR 057, owner 2026-12-15); the --no-psram-exec A/B build has CONFIG_DUNEOS_EXEC_POOL_KB=64, campaign 2026-12-15 'pool 50568/65536'"

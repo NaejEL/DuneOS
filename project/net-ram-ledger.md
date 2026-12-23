@@ -434,3 +434,19 @@ Only the M5 Core's `ram_budget.yaml` has a `reclaim:` section (one entry per lev
 | lilygo-t-embed-cc1101 | dcache | 0 | static | rejected | out of scope: its data cache also serves PSRAM (ADR 057) |
 | m5stack-core | iram_to_flash | 5496 | static (measured) | adopted | `_iram_end` 0x4008f11c -> 0x4008dba4: the IRAM-only exec pool grows by 5488 B (68832 -> 74320 B on the board), not the heap; the WiFi blob's own 11453 B IRAM stays rejected |
 | m5stack-core | dcache | 0 | static | rejected | the plain ESP32 has no data cache size option |
+
+## RAM-05: the ESP32-S3's idle 48 KB, per board
+
+ADR 008, RAM-05 addendum. Static cost, from the objects of the CardPuter build: `hal_heap_map.c` carries 9 B of `.bss` (12 B aligned) and `vfs_tmp.c` 16 B for the pool header, 28 B of `.dram0` in all; `.iram0.text` does not grow (no function is placed in IRAM). Largest free internal block of the branch prototype, in bytes (the board run of this spec replaces them):
+
+| Board | State | Before | Prototype B |
+| --- | --- | --- | --- |
+| m5stack-cardputer | idle | 114688 | 143360 |
+| m5stack-cardputer | AP up | 65536 | 108544 |
+| m5stack-cardputer | AP down | 71680 | 114688 |
+| m5stack-cardputer | station up | 62464 | 108544 |
+| m5stack-cardputer | station down | 67584 | 114688 |
+| lilygo-t-embed-cc1101 | any | not measured | the 32 KB bank only, no pool; measured by the board run |
+| m5stack-core, guition-jc4880p443c, kincony-A16 | any | unchanged | neither region exists: no effect expected |
+
+INTERNAL free on the CardPuter drops by up to 16384 B (the 16 KB half of the data cache leaves the allocator) less the `/tmp` chunks that moved into the pool; the WiFi pre-flight (`drv_wifi.c`, 44144 B) stops counting it.

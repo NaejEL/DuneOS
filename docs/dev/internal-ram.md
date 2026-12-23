@@ -29,3 +29,18 @@ Both are per-board measurements, not policies, so they live in `board.yaml` and 
 ## Reading the result
 
 `python3 tools/dbt.py flash kernel --build-only` leaves `build-<board>/duneos.elf`. `.iram0.text` and `.dram0.dummy` drop together by the amount moved, and `_heap_start` moves down by the same amount. On the plain ESP32 the same IRAM-only range is the executable pool for apps, so a smaller `_iram_end` is a larger pool.
+
+## The idle RAM of the ESP32-S3
+
+With a 16 KiB or 32 KiB data cache the chip has RAM that ESP-IDF leaves almost unused: a 32 KiB bank at `0x3FCF0000`, and with a 16 KiB cache a further 16 KiB at `0x3C000000`. DuneOS uses them as follows (`hal_heap_map.c`, chosen from the chip and `dcache_kb` alone):
+
+| Region | Present when | What DuneOS does with it |
+| --- | --- | --- |
+| 32 KiB bank, `0x3FCF0000` | data cache 16 or 32 KiB | given back to the allocator and served **first**, so the small permanent blocks WiFi leaves behind stay out of the main heap and its largest free block stays large |
+| 16 KiB half-cache, `0x3C000000` | data cache 16 KiB (the CardPuter) | kept **out** of the allocator and used as a fixed pool of 8 chunks of 2048 B for `/tmp` files |
+
+The 16 KiB region is read through the data cache. It can hold data that task code copies, nothing else: no stack, no DMA buffer, no interrupt data, nothing read while the flash is being written. That is why it is not a heap and has no capability: the only code that can obtain it is `/tmp`. A file takes pool chunks first, then heap chunks under the usual reserve, and gives each chunk back to where it came from; the pool adds up to 16320 B of `/tmp` capacity that costs the heap nothing.
+
+Every boot prints one line, for example `heap map: 32 KB region 0x3fcf0000 served first, 16 KB pool 0x3c000000 16384 B`, or `heap map check failed: <reason>` when ESP-IDF's region table, a probe allocation or the pool's read-back disagrees with what the code expects. A failed pool check leaves `/tmp` on the heap. Boards with neither region (the T-Embed has the 32 KiB bank only; the plain ESP32 and the ESP32-P4 have none) print nothing for the missing one.
+
+Consequences for free memory: the 16 KiB half-cache leaves the INTERNAL total, so `free` shows up to 16384 B less on the CardPuter; the 32 KiB bank was already counted, so it changes the order the allocator serves and not the total. The build refuses any ESP-IDF version other than the one the region map was verified on. Light sleep would invalidate the data cache and wipe the pool: nothing enters it today, and a change that does must clear or retain the pool first.

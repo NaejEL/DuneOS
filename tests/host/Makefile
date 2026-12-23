@@ -37,6 +37,7 @@ TESTS += test_netmem test_netmem_silent test_netmem_probe test_netmem_bringup
 
 # NET-RAM-02
 TESTS += test_wifi_policy test_lwipstats test_lwipstats_file test_heap_regions
+TESTS += test_chunk_pool test_heap_map
 
 # WIFI-BLOB-02
 TESTS += test_osal_evgrp test_osal_utimer test_osal_misc
@@ -726,17 +727,28 @@ test_idle_guard: test_idle_guard.c $(KSRC)/idle_guard.c $(KINC)/duneos/idle_guar
 
 # TMPFS-01: the chunked file store behind /tmp, from the SHIPPED header with a
 # fake heap. -Werror here keeps tmpfs_store.h free of ESP-IDF and FreeRTOS.
-test_tmpfs_store: test_tmpfs_store.c $(KINC)/duneos/tmpfs_store.h tassert.h
+test_tmpfs_store: test_tmpfs_store.c $(KINC)/duneos/tmpfs_store.h \
+                  $(KINC)/duneos/chunk_pool.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_tmpfs_store.c -o $@
+
+# RAM-05: the fixed chunk pool behind /tmp, and the idle-RAM policy of the ESP32-S3, each from
+# the SHIPPED header.
+test_chunk_pool: test_chunk_pool.c $(KINC)/duneos/chunk_pool.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_chunk_pool.c -o $@
+
+test_heap_map: test_heap_map.c $(KINC)/duneos/heap_map.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_heap_map.c -o $@
 
 # TMPFS-03: the SHIPPED vfs_tmp.c, #included, against host stand-ins for
 # dirent.h / duneos/vfs.h (tests/host/stubs, searched first) and the
 # real host OSAL: `ls /tmp` must list every file, and two open streams must not
 # share a position.
 test_tmpfs_readdir: test_tmpfs_readdir.c $(KSRC)/vfs_tmp.c $(KINC)/duneos/tmpfs_store.h \
-                    stubs/dirent.h stubs/duneos/vfs.h $(KSRC)/osal_pthread.c tassert.h
+                    stubs/dirent.h stubs/duneos/vfs.h $(KSRC)/osal_pthread.c \
+                    stubs/hal_heap_map_none.c tassert.h
 	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) \
-	    -DCONFIG_DUNEOS_TMPFS_RESERVE_KB=0 test_tmpfs_readdir.c $(KSRC)/osal_pthread.c -o $@
+	    -DCONFIG_DUNEOS_TMPFS_RESERVE_KB=0 test_tmpfs_readdir.c $(KSRC)/osal_pthread.c \
+	    stubs/hal_heap_map_none.c -o $@
 
 # TMPFS-03: where `run <name>` looks, from the shipped header and a fake filesystem.
 test_shell_run_path: test_shell_run_path.c \
@@ -1511,9 +1523,9 @@ test_shell_exec_args: test_shell_exec_args.c \
 
 # SHELL-ARGS-01: the SHIPPED vfs_tmp.c with a simulated free heap and mutex.
 test_tmpfs_control: test_tmpfs_control.c $(KSRC)/vfs_tmp.c $(KINC)/duneos/tmpfs_store.h \
-                    stubs/dirent.h stubs/duneos/vfs.h tassert.h
+                    stubs/dirent.h stubs/duneos/vfs.h stubs/hal_heap_map_none.c tassert.h
 	$(CC) $(CFLAGS) -Istubs -I$(KINC) -DCONFIG_DUNEOS_TMPFS_RESERVE_KB=32 \
-	    test_tmpfs_control.c -o $@
+	    test_tmpfs_control.c stubs/hal_heap_map_none.c -o $@
 
 # SHELL-ARGS-01: stop/start/restart with no exec-args file, against a supervisor stub.
 bin_stop: bin_host_main.c $(BINSRC)/stop/stop.c stubs/supervisor_stub.c $(KINC)/duneos/bin_args.h
@@ -1648,18 +1660,18 @@ test_vfs_console: test_vfs_console.c $(VFS_DIR)/vfs_console.c $(VFS_DIR)/vfs_mou
 BOOT_DIR := $(ROOT)/kernel/duneos_boot
 test_boot_core: test_boot_core.c $(BOOT_DIR)/duneos_boot.c $(BOOT_DIR)/include/duneos/boot.h \
                 $(KINC)/duneos/platform.h stubs_boot/esp_err.h stubs_boot/board_config.h \
-                stubs_boot/duneos/vfs.h tassert.h
+                stubs_boot/duneos/vfs.h stubs/hal_heap_map_none.c tassert.h
 	$(CC) $(CFLAGS) -DCONFIG_DUNEOS_LIVENESS_TEST_HOOK -Istubs_boot -I$(KINC) \
 	    $(LOADER_INC) -I$(BOOT_DIR)/include -Wl,--wrap=mkdir,--wrap=open \
-	    test_boot_core.c $(BOOT_DIR)/duneos_boot.c -o $@
+	    test_boot_core.c $(BOOT_DIR)/duneos_boot.c stubs/hal_heap_map_none.c -o $@
 
 # The same boot core on a board that holds a pin low (the M5Stack Core's speaker amplifier).
 test_boot_core_hold_low: test_boot_core.c $(BOOT_DIR)/duneos_boot.c $(BOOT_DIR)/include/duneos/boot.h \
                 $(KINC)/duneos/platform.h stubs_boot/esp_err.h stubs_boot_hold/board_config.h \
-                stubs_boot/duneos/vfs.h tassert.h
+                stubs_boot/duneos/vfs.h stubs/hal_heap_map_none.c tassert.h
 	$(CC) $(CFLAGS) -DCONFIG_DUNEOS_LIVENESS_TEST_HOOK -Istubs_boot_hold -Istubs_boot -I$(KINC) \
 	    $(LOADER_INC) -I$(BOOT_DIR)/include -Wl,--wrap=mkdir,--wrap=open \
-	    test_boot_core.c $(BOOT_DIR)/duneos_boot.c -o $@
+	    test_boot_core.c $(BOOT_DIR)/duneos_boot.c stubs/hal_heap_map_none.c -o $@
 
 # The IP5306 battery backend, from the shipped source, against a fake SMBus.
 test_ip5306: test_ip5306.c $(ROOT)/sdk/sensor/libip5306.c $(ROOT)/sdk/sensor/include/duneos/battery.h \

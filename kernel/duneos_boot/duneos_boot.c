@@ -19,6 +19,7 @@
 #include "duneos/abi.h"
 #include "duneos/ambient.h"
 #include "duneos/boot.h"
+#include "duneos/hal_heap_map.h"
 #include "duneos/init.h"
 #include "duneos/klog.h"
 #include "duneos/liveness_guard.h"
@@ -156,8 +157,20 @@ static int launch_autoboot(void)
     return 1;
 }
 
+static void log_heap_map(void)
+{
+    char line[96];
+    int level = hal_heap_map_report(line, sizeof(line));
+    if (level < 0)
+        klog_e(TAG, "%s", line);
+    else if (level > 0)
+        klog_i(TAG, "%s", line);
+}
+
 void duneos_boot_run(void)
 {
+    hal_heap_map_init();
+
     /* Baseline before DuneOS does anything → IDF/FreeRTOS startup heap cost. */
     duneos_meminfo_mark(0);
 
@@ -197,6 +210,7 @@ void duneos_boot_run(void)
     }
 
     klog_i(TAG, "DuneOS " DUNEOS_VERSION_STRING " (ABI v%d)", DUNEOS_ABI_VERSION);
+    log_heap_map();
     log_previous_reset();
 #ifdef CONFIG_DUNEOS_LIVENESS_TEST_HOOK
     duneos_liveness_guard_test_hook();

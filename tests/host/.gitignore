@@ -95,6 +95,8 @@ test_stack_stash
 test_ui_icon_path
 test_st7789_seq
 test_tmpfs_store
+test_chunk_pool
+test_heap_map
 test_shell_redir_policy
 test_tmpfs_readdir
 test_shell_run_path

@@ -175,3 +175,7 @@ chunk but the first, zeroes that one and sets the size to 0, so a rewrite of up 
 `TMPFS_CHUNK_DATA` bytes allocates nothing. `unlink` still releases everything, and a new file
 is still refused below the reserve. `TMPFS_IOC_TRUNCATE` is unchanged (0 releases all). Cost: a
 file truncated and never rewritten holds 2 KiB until unlinked; pipes are unlinked.
+
+## Addendum — RAM-05: the first chunks of /tmp come from a fixed pool (2026-12-23)
+
+On an ESP32-S3 with a 16 KB data cache (the CardPuter) `/tmp` owns 16 KB of cache-backed RAM that the allocator never sees: a pool of 8 chunks of 2048 B (`chunk_pool.h`). `tmpfs_chunk_new` takes a pool chunk first, which never consults the reserve or the exec-args floor (it is not heap), and goes on to the heap under the unchanged reserve rules when the pool is empty, then returns `ENOSPC` as before. Each chunk goes back to where it came from. The pool is reached only from `vfs_tmp.c`, under the tmpfs mutex, by task code copying bytes: never by an interrupt, a driver or a DMA transfer, because the memory faults during a flash write. `/tmp` keeps its 16 files and gains up to 16320 B of data capacity. Boards with no such region have no pool and behave exactly as before.
