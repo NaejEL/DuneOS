@@ -176,3 +176,23 @@ Board (orchestrator, headless, base and branch built from the same tree, medians
 - AC8: host suites rc 0, pytest 4479 passed, 0 failed.
 - AC14, M5Stack Core, three boots each: `MemFreeBytes` 151872 against 151888 on the base (-16 B), largest block 108 kB on both, exec pool unchanged. The boot-stack peak is 4292 B against 4164 (margin 1340 B): 128 B more on every board, to be watched on the CardPuter.
 - Open: AC10 to AC13 and AC15 on the CardPuter and the T-Embed, the Guition.
+
+## Board run, CardPuter (orchestrator, 2026-12-23), tree 8f2d5bfd
+
+Profile: `cardputer-default` plus the test bins, station points on the saved network instead of `net-ram-peer`.
+
+| state | base e1c8afcf, largest | minimum | RAM-05, largest |
+| --- | --- | --- | --- |
+| idle | 112 kB | 136 kB | 140 kB |
+| AP up | 68 kB | 102 kB | 106 kB |
+| AP down | 74 kB | 108 kB | 112 kB |
+| station up | 61 kB | 102 kB | 108 kB |
+| station down | 72 kB | 108 kB | 112 kB |
+| AP cycles 1 to 6, up / down | 58 / 64 kB | 102 / 108 kB | 104 / 110 kB |
+
+- AC10, AC11: `ram05_heap_map.yaml` 82/82 on two cold boots after the script fixes below. INTERNAL free after `rm` is back to its value.
+- AC11 as written (an 8 KB file, less than 256 B) is not met and cannot be on this board: the pool has 8 chunks and 4 are held at idle (three `/tmp/state` files and the exec args), so an 8 KB file, 5 chunks, takes one from the heap. A 4 KB file changes INTERNAL free by 0 B.
+- `/tmp` filled to the reserve: a 90112 B file, the shell refuses the rest and keeps the file, 159376 B free again after `rm`, on four runs. The base tree lost its USB port at this step on both of its runs; not investigated.
+- AC12: `ram05_flash_load.yaml` 313/313.
+- Smoke 8/8 three times, boot stack peak 4464 of 5632 B.
+- Script fixes: the shell's own message for a full `/tmp`; at most 32 words in a `for`; the heap map line is read at the start (the ring no longer holds it at the end); the AP cycles are compared with the reading after the first station use, which keeps about 1.6 KB once (base: 9.8 KB); a 4 KB file for the pool measurement.
