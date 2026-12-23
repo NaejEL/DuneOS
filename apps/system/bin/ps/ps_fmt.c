@@ -64,7 +64,23 @@ static void row(const col_t *cols, int ncols, const ps_proc_t *p, char *line, si
     }
 }
 
-int ps_run(int argc, char **argv, const ps_proc_t *procs, int n, ps_say_fn say, void *ctx)
+typedef struct {
+    const col_t *cols;
+    int          ncols;
+    ps_say_fn    say;
+    void        *ctx;
+} walk_t;
+
+static int print_row(const ps_proc_t *p, void *arg)
+{
+    walk_t *w = arg;
+    char line[160];
+    row(w->cols, w->ncols, p, line, sizeof line, 0);
+    w->say(line, 0, w->ctx);
+    return 0;
+}
+
+int ps_run(int argc, char **argv, ps_each_fn each, ps_say_fn say, void *ctx)
 {
     col_t cols[MAX_COLS] = { COL_PID, COL_USER, COL_TIME, COL_COMM };
     int ncols = 4;
@@ -99,9 +115,12 @@ int ps_run(int argc, char **argv, const ps_proc_t *procs, int n, ps_say_fn say, 
     char line[160];
     row(cols, ncols, NULL, line, sizeof line, 1);
     say(line, 0, ctx);
-    for (int k = 0; k < n; k++) {
-        row(cols, ncols, &procs[k], line, sizeof line, 0);
-        say(line, 0, ctx);
+    walk_t w = { cols, ncols, say, ctx };
+    if (each(print_row, &w) < 0) {
+        char msg[40];
+        snprintf(msg, sizeof msg, "ps: /proc: cannot list processes");
+        say(msg, 1, ctx);
+        return PS_EXIT_LIST;
     }
     return PS_EXIT_OK;
 }

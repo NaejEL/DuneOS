@@ -453,7 +453,7 @@ all of it to no-ops.
 
 `src/vfs/vfs_attrfs.c` is one small engine, mounted twice by `vfs_pseudo.c`: `/sys`
 (`vfs_sysfs.c`: `class/power_supply/battery` and `class/backlight/backlight0`) and `/proc`
-(`vfs_procfs.c`: `meminfo`, `mounts`, `net/route` and `<pid>/status`, the pid being the supervisor's own process number, the one `ps` prints and `kill` takes). A node is a row of a const table in flash; its provider renders one text line when the
+(`vfs_procfs.c`: `meminfo`, `mounts`, `net/route` and `<pid>/status`, the pid being the supervisor's own process number, the one `ps` prints and `kill` takes). The `/proc` directory walk keeps the last pid it returned and asks the supervisor for the smallest running pid above it (`duneos_supervisor_next_pid`), under the slot lock for that one call only: it allocates nothing, has no process limit, and a birth or a death between two `readdir` calls cannot repeat a pid or skip one that lives throughout (the way Linux's `next_tgid` walks). A pid name has up to ten digits, the whole range the counter hands out; it wraps from `INT_MAX` to 2. A node is a row of a const table in flash; its provider renders one text line when the
 file is read, so nothing is stored per node, and each instance holds 6 open handles. A driver adds an
 attribute by registering an ops table (`duneos_sysfs_power_supply_register`,
 `duneos_sysfs_backlight_register`), never a `/dev` node. The permission rows are in `fs_perm.c`

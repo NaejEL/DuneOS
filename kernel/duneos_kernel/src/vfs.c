@@ -112,8 +112,14 @@ int duneos_vfs_list_mounts(char (*out)[32], int max)
     return n;
 }
 
+static bool path_under(const char *path, const char *dir)
+{
+    size_t n = strlen(dir);
+    return strncmp(path, dir, n) == 0 && (path[n] == '\0' || path[n] == '/');
+}
+
 /* Total + free bytes of the filesystem backing `path` (for `df`). 0 on success,
- * -errno otherwise. /tmp and /dev have no block accounting (-ENODEV). */
+ * -errno otherwise. /tmp, /dev, /proc and /sys have no block accounting (-ENODEV). */
 int duneos_fs_info(const char *path, uint64_t *total, uint64_t *freeb)
 {
     if (!path || !total || !freeb) return -EINVAL;
@@ -137,7 +143,8 @@ int duneos_fs_info(const char *path, uint64_t *total, uint64_t *freeb)
         return 0;
     }
 #endif
-    if (strncmp(path, "/tmp", 4) == 0 || strncmp(path, "/dev", 4) == 0)
+    if (strncmp(path, "/tmp", 4) == 0 || strncmp(path, "/dev", 4) == 0 ||
+        path_under(path, "/proc") || path_under(path, "/sys"))
         return -ENODEV;
 
     uint64_t t = 0, u = 0;

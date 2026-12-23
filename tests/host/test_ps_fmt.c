@@ -10,7 +10,7 @@
 #include "ps_fmt.h"
 #include "tassert.h"
 
-#define MAX_LINES 8
+#define MAX_LINES 64
 
 static char g_lines[MAX_LINES][160];
 static int  g_iserr[MAX_LINES];
@@ -27,10 +27,22 @@ static void say(const char *line, int is_error, void *ctx)
 
 static const ps_proc_t PROCS[] = { { 2, "usb_shell" }, { 11, "wifi_daemon" } };
 
+static int g_total = 2;
+
+static int each(ps_visit_fn visit, void *ctx)
+{
+    if (g_total < 0) return -1;
+    for (int i = 0; i < g_total; i++) {
+        ps_proc_t p = i < 2 ? PROCS[i] : (ps_proc_t){ 100 + i, "extra" };
+        if (visit(&p, ctx) != 0) break;
+    }
+    return 0;
+}
+
 static int run(int argc, char **argv)
 {
     g_n = 0;
-    return ps_run(argc, argv, PROCS, 2, say, NULL);
+    return ps_run(argc, argv, each, say, NULL);
 }
 
 static void test_default_table(void)
@@ -55,6 +67,23 @@ static void test_columns(void)
     CHECK_INT(run(2, a2), PS_EXIT_OK);
     CHECK_STR(g_lines[0], "  PID  PPID USER     COMMAND         COMMAND");
     CHECK_STR(g_lines[2], "   11     1 root     wifi_daemon     wifi_daemon");
+}
+
+static void test_no_process_cap(void)
+{
+    char *argv[] = { (char *)"ps" };
+    g_total = 40;
+    CHECK_INT(run(1, argv), PS_EXIT_OK);
+    CHECK_INT(g_n, 41);
+    CHECK_STR(g_lines[40], "  139 root       0:00 extra");
+    CHECK_INT(g_iserr[40], 0);
+
+    g_total = -1;
+    CHECK_INT(run(1, argv), PS_EXIT_LIST);
+    CHECK_INT(g_n, 2);
+    CHECK_STR(g_lines[1], "ps: /proc: cannot list processes");
+    CHECK_INT(g_iserr[1], 1);
+    g_total = 2;
 }
 
 static void test_refusals(void)
@@ -98,6 +127,7 @@ int main(void)
 {
     test_default_table();
     test_columns();
+    test_no_process_cap();
     test_refusals();
     test_status_parser();
     return t_report("test_ps_fmt");

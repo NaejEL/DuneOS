@@ -134,6 +134,15 @@ int main(void)
     CHECK_INT(tail_parse(4, s2, &a, &bad), 0);
     CHECK(tail_stream_refusal(&a, 0) == NULL);
 
+    /* an empty regular file is never refused, a size-0 file with text still is */
+    char *s4[] = { "tail", "-n", "1000", "/tmp/empty" };
+    CHECK_INT(tail_parse(4, s4, &a, &bad), 0);
+    CHECK(tail_empty_file_refusal(&a, 0) == NULL);
+    CHECK(tail_empty_file_refusal(&a, -5) == NULL);
+    CHECK(tail_empty_file_refusal(&a, 10) != NULL);
+    CHECK(tail_empty_file_refusal(&a, 10) == tail_stream_refusal(&a, 0));
+    CHECK(tail_parse(4, s2, &a, &bad) == 0 && tail_empty_file_refusal(&a, 10) == NULL);
+
     /* -f on standard input is refused */
     char *s3[] = { "tail", "-f" };
     CHECK_INT(tail_parse(2, s3, &a, &bad), 0);

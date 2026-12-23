@@ -2734,6 +2734,26 @@ int duneos_supervisor_list_slots(duneos_slot_info_t *out, int count)
     return n;
 }
 
+static void slot_mem_fill(app_slot_t *s, duneos_proc_mem_t *out)
+{
+    strlcpy(out->name, s->name, sizeof(out->name));
+    out->data_size  = (uint32_t)s->data_pool_size;
+    out->stack_size = (uint32_t)s->stack_size;
+
+    /* Real peak stack use = reserved − lowest-ever free (high-water mark).
+     * osal_task_stack_high_water already reports bytes. */
+    uint32_t free_min = s->task ? osal_task_stack_high_water(s->task) : 0;
+    out->stack_used = (free_min && s->stack_size > free_min)
+        ? s->stack_size - free_min : 0;
+
+    out->heap_size = (uint32_t)s->heap_pool_size;
+    out->heap_used = 0;
+    osal_critical_enter(&s->pool_mux);
+    if (s->heap_handle)
+        out->heap_used = (uint32_t)(s->heap_free_empty - multi_heap_free_size(s->heap_handle));
+    osal_critical_exit(&s->pool_mux);
+}
+
 int duneos_supervisor_list_mem(duneos_proc_mem_t *out, int count)
 {
     if (!out || count <= 0) return 0;
@@ -2741,27 +2761,43 @@ int duneos_supervisor_list_mem(duneos_proc_mem_t *out, int count)
     int n = 0;
     for (app_slot_t *s = s_slot_head; s && n < count; s = s->next) {
         if (!s->active) continue;
-        strlcpy(out[n].name, s->name, sizeof(out[n].name));
-        out[n].data_size  = (uint32_t)s->data_pool_size;
-        out[n].stack_size = (uint32_t)s->stack_size;
-
-        /* Real peak stack use = reserved − lowest-ever free (high-water mark).
-         * osal_task_stack_high_water already reports bytes. */
-        uint32_t free_min = s->task ? osal_task_stack_high_water(s->task) : 0;
-        out[n].stack_used = (free_min && s->stack_size > free_min)
-            ? s->stack_size - free_min : 0;
-
-        out[n].heap_size = (uint32_t)s->heap_pool_size;
-        out[n].heap_used = 0;
-        osal_critical_enter(&s->pool_mux);
-        if (s->heap_handle)
-            out[n].heap_used = (uint32_t)(s->heap_free_empty -
-                                          multi_heap_free_size(s->heap_handle));
-        osal_critical_exit(&s->pool_mux);
+        slot_mem_fill(s, &out[n]);
         n++;
     }
     osal_mutex_unlock(s_lock);
     return n;
+}
+
+int duneos_supervisor_next_pid(int after)
+{
+    int best = -1;
+    osal_mutex_lock(s_lock);
+    for (const app_slot_t *s = s_slot_head; s; s = s->next) {
+        if (!s->active || s->pid <= after) continue;
+        if (best < 0 || s->pid < best) best = s->pid;
+    }
+    osal_mutex_unlock(s_lock);
+    return best;
+}
+
+int duneos_supervisor_pid_info(int pid, duneos_slot_info_t *info, duneos_proc_mem_t *mem)
+{
+    if (pid < 1 || !info || !mem) return -EINVAL;
+    int rc = -ESRCH;
+    osal_mutex_lock(s_lock);
+    for (app_slot_t *s = s_slot_head; s; s = s->next) {
+        if (!s->active || s->pid != pid) continue;
+        info->active         = true;
+        info->restart_policy = s->restart_policy;
+        info->restart_count  = s->restart_count;
+        info->pid            = s->pid;
+        strlcpy(info->name, s->name, sizeof(info->name));
+        slot_mem_fill(s, mem);
+        rc = 0;
+        break;
+    }
+    osal_mutex_unlock(s_lock);
+    return rc;
 }
 
 int duneos_supervisor_chain(const char *child_path)

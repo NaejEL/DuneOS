@@ -2,7 +2,7 @@
 
 /*
  * The running apps as /proc/<pid>/status shows them: ps and killall read the same files
- * a person reads with cat. proc_parse_status is the pure half, host-tested; proc_list_read
+ * a person reads with cat. proc_parse_status is the pure half, host-tested; proc_list_each
  * is the one that opens files.
  */
 
@@ -18,6 +18,10 @@ typedef struct {
  * line. */
 int proc_parse_status(const char *text, proc_entry_t *out);
 
-/* Every pid directory of /proc, in directory order. Returns how many entries were filled
- * (at most `max`), or -1 when /proc cannot be opened. */
-int proc_list_read(proc_entry_t *out, int max);
+/* Called once per process, in ascending pid order; a non-zero return ends the walk. The
+ * entry is only valid during the call. */
+typedef int (*proc_visit_fn)(const proc_entry_t *entry, void *ctx);
+
+/* Every pid directory of /proc, visited as it is read: no table, so no count to exceed.
+ * Returns 0, or -1 when /proc cannot be opened. */
+int proc_list_each(proc_visit_fn fn, void *ctx);

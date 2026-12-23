@@ -1667,7 +1667,7 @@ test_radar_hint: test_radar_hint.c $(ROOT)/apps/user/radar/radar_hint.h tassert.
 # VFS-NATIVE-01 S1: the dispatch over the S0 mount and fd tables, fake backends.
 test_vfs_dispatch: test_vfs_dispatch.c $(VFS_DIR)/vfs_dispatch.c $(VFS_DIR)/vfs_mount.c \
                    $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c $(OSAL_SRC) $(OSAL_HDR) $(VFS_HDR) tassert.h
-	$(CC) $(CFLAGS) -pthread -I$(KINC) test_vfs_dispatch.c $(VFS_DIR)/vfs_dispatch.c \
+	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) test_vfs_dispatch.c $(VFS_DIR)/vfs_dispatch.c \
 	    $(VFS_DIR)/vfs_mount.c $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c $(OSAL_SRC) -o $@
 
 # The registry for test_vfs_socket, which fakes duneos_net_stack_up itself to test a socket opened

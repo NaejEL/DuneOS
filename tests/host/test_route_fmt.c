@@ -17,10 +17,10 @@ static void test_header_and_default_row(void)
     const char *file = HDR "wlan0\t00000000\t0101A8C0\t0003\t0\t0\t0\t00000000\t0\t0\t0\n";
     size_t n = route_format_table(file, out, sizeof out);
     CHECK_INT(n, strlen(out));
-    CHECK(strstr(out, "Kernel IP routing table\r\n") == out);
-    CHECK(strstr(out, "Destination     Gateway         Genmask         Flags Metric Ref    Use Iface\r\n")
+    CHECK(strstr(out, "Kernel IP routing table\n") == out);
+    CHECK(strstr(out, "Destination     Gateway         Genmask         Flags Metric Ref    Use Iface\n")
           != NULL);
-    CHECK(strstr(out, "0.0.0.0         192.168.1.1     0.0.0.0         UG    0      0          0 wlan0\r\n")
+    CHECK(strstr(out, "0.0.0.0         192.168.1.1     0.0.0.0         UG    0      0          0 wlan0\n")
           != NULL);
 }
 
@@ -42,8 +42,8 @@ static void test_no_routes_and_bad_rows(void)
 {
     char out[512];
     route_format_table(HDR, out, sizeof out);
-    CHECK_STR(out, "Kernel IP routing table\r\n"
-                   "Destination     Gateway         Genmask         Flags Metric Ref    Use Iface\r\n");
+    CHECK_STR(out, "Kernel IP routing table\n"
+                   "Destination     Gateway         Genmask         Flags Metric Ref    Use Iface\n");
 
     route_format_table("", out, sizeof out);
     CHECK(strstr(out, "Kernel IP routing table") == out);

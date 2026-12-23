@@ -41,6 +41,11 @@ int64_t tail_start(const tail_src_t *src, uint64_t size, long lines);
  * the line ring (never capped silently). `is_stdin` is 0 for a FILE whose size is 0. */
 const char *tail_stream_refusal(const tail_args_t *a, int is_stdin);
 
+/* The refusal for a file whose size is 0, given what its first read returned: a regular file
+ * that is empty (`first_read` <= 0) has nothing to print whatever -n says, so it is never
+ * refused; one that answers with text is a pseudo file bound by the line ring. */
+const char *tail_empty_file_refusal(const tail_args_t *a, long first_read);
+
 #define TAIL_LINEW 128
 
 /* The last `lines` (at most TAIL_PIPE_LINES) lines of a stream that cannot seek: standard

@@ -27,5 +27,9 @@ typedef struct {
 /* Returns 0 (follow in *follow), or the offending flag character; an operand gives '-'. */
 int logread_parse(int argc, char **argv, int *follow);
 
-/* Adds `name` when it ends in ".log" (any case: FAT lists 8.3 names in capitals), keeping the list in name order. Returns 1 when added. */
+/* Adds `name` when it ends in ".log" (any case: FAT lists 8.3 names in capitals), keeping the list in name order. Returns 1 when added, 0 when it is not a log file, -1 when the list is full. */
 int logread_add(logread_files_t *f, const char *name);
+
+/* Where -f reads on from: `off` while the file is at least that long, 0 once it is shorter
+ * (truncated, or rotated and recreated), so the new content is read from its start. */
+long logread_resume_offset(long off, long size);

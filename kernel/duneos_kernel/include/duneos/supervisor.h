@@ -429,6 +429,12 @@ typedef struct {
 /* Fill out[] with up to count per-app memory snapshots; returns entries filled. */
 int duneos_supervisor_list_mem(duneos_proc_mem_t *out, int count);
 
+/* /proc's walk, with no table to bound: the smallest pid above `after` that a running app
+ * holds, or -1 when there is none; and the snapshot of the app holding `pid` (0, or -ESRCH).
+ * Each call takes the slot lock for its own duration and keeps nothing between calls. */
+int duneos_supervisor_next_pid(int after);
+int duneos_supervisor_pid_info(int pid, duneos_slot_info_t *info, duneos_proc_mem_t *mem);
+
 /*
  * Navigation-stack handoff (ADR 031). The calling app registers child_path as
  * its successor and then exits (duneos_exit): the supervisor frees the caller,

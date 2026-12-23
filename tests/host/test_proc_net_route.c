@@ -65,11 +65,11 @@ static void test_the_table_lists_every_row_the_kernel_wrote(void)
     table(text, sizeof(text));
     route_format_table(text, out, sizeof(out));
 
-    CHECK(strstr(out, "0.0.0.0         10.0.0.1        0.0.0.0         UG    100    0          0 eth0\r\n")
+    CHECK(strstr(out, "0.0.0.0         10.0.0.1        0.0.0.0         UG    100    0          0 eth0\n")
           != NULL);
-    CHECK(strstr(out, "10.0.0.0        0.0.0.0         255.255.255.0   U     100    0          0 eth0\r\n")
+    CHECK(strstr(out, "10.0.0.0        0.0.0.0         255.255.255.0   U     100    0          0 eth0\n")
           != NULL);
-    CHECK(strstr(out, "0.0.0.0         192.168.1.1     0.0.0.0         UG    50     0          0 wlan0\r\n")
+    CHECK(strstr(out, "0.0.0.0         192.168.1.1     0.0.0.0         UG    50     0          0 wlan0\n")
           != NULL);
 }
 

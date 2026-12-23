@@ -52,19 +52,24 @@ void app_main(void)
 
     char text[MOUNTS_MAX];
     text[0] = '\0';
+    int truncated = 0;
     int fd = open("/proc/mounts", O_RDONLY);
     if (fd >= 0) {
         int n = (int)read(fd, text, sizeof(text) - 1);
         close(fd);
         text[n > 0 ? n : 0] = '\0';
+        truncated = n >= (int)sizeof(text) - 1;
     }
     df_mount_t mounts[DF_MAX_MOUNTS];
     int n_mounts = df_parse_mounts(text, mounts, DF_MAX_MOUNTS);
+    if (truncated || n_mounts == DF_MAX_MOUNTS)
+        duneos_bin_err("df", "mount table too long, the listing is incomplete");
 
     const df_env_t env = {
         .mounts = mounts, .n_mounts = n_mounts, .cwd = cwd,
         .exists = exists, .info = info, .say = say,
     };
     int rc = df_run(&env, argc, argv);
+    if (rc == DF_EXIT_OK && (truncated || n_mounts == DF_MAX_MOUNTS)) rc = DF_EXIT_FAIL;
     if (rc != DF_EXIT_OK) duneos_exit(rc);
 }

@@ -66,8 +66,11 @@ void app_main(void)
     static logread_files_t files;
     files.count = 0;
     struct dirent *e;
-    while ((e = readdir(d)) != NULL) logread_add(&files, e->d_name);
+    int dropped = 0;
+    while ((e = readdir(d)) != NULL)
+        if (logread_add(&files, e->d_name) < 0) dropped = 1;
     closedir(d);
+    if (dropped) duneos_bin_err("logread", "more than 16 log files, the last ones are not read");
 
     long off[LOGREAD_MAX_FILES] = { 0 };
     for (size_t i = 0; i < files.count; i++) {
@@ -78,7 +81,10 @@ void app_main(void)
         off[i] = copy_out(fd);
         close(fd);
     }
-    if (!follow) return;
+    if (!follow) {
+        if (dropped) duneos_exit(LOGREAD_EXIT_FAIL);
+        return;
+    }
 
     int flags = fcntl(STDIN_FILENO, F_GETFL, 0);
     fcntl(STDIN_FILENO, F_SETFL, flags | O_NONBLOCK);
@@ -89,6 +95,8 @@ void app_main(void)
             snprintf(path, sizeof path, "%s/%s", base, files.name[i]);
             int fd = open(path, O_RDONLY);
             if (fd < 0) continue;
+            struct stat st;
+            if (fstat(fd, &st) == 0) off[i] = logread_resume_offset(off[i], (long)st.st_size);
             if (lseek(fd, off[i], SEEK_SET) >= 0) {
                 long n = copy_out(fd);
                 off[i] += n;

@@ -8,7 +8,7 @@
 #include <string.h>
 #include <sys/stat.h>
 
-#define ATTRFS_NAME_DIGITS 4  /* the handle keeps the pid in an int16_t */
+#define ATTRFS_NAME_DIGITS 10  /* INT_MAX, the last pid the kernel hands out */
 
 static osal_spinlock_t s_lock = OSAL_SPINLOCK_INIT;
 
@@ -39,11 +39,11 @@ static bool path_equals(const char *rel, size_t len, const char *node_path)
 /* "<digits>" at the start of rel, then end or '/'. */
 static bool parse_pid(const char *rel, int *pid, const char **rest)
 {
-    int    v = 0;
+    int64_t v = 0;
     size_t i = 0;
     while (rel[i] >= '0' && rel[i] <= '9' && i < ATTRFS_NAME_DIGITS) v = v * 10 + (rel[i++] - '0');
-    if (i == 0 || (rel[i] != '\0' && rel[i] != '/')) return false;
-    *pid  = v;
+    if (i == 0 || (rel[i] != '\0' && rel[i] != '/') || v > INT32_MAX) return false;
+    *pid  = (int)v;
     *rest = rel + i + (rel[i] == '/' ? 1 : 0);
     return true;
 }
@@ -119,7 +119,7 @@ int attrfs_open(void *ctx, const char *path, int flags, int mode)
     attrfs_handle_t *h = &fs->h[idx];
     h->in_pid = l.in_pid;
     h->node   = l.index;
-    h->pid    = (int16_t)l.pid;
+    h->pid    = l.pid;
     h->write  = want_write;
     if (l.pid_dir) h->node = 0xFF;
     return idx;
@@ -257,6 +257,7 @@ typedef struct {
     char                rel[DIR_REL_MAX];
     uint8_t             idx;
     uint8_t             pidx;
+    int                 last_pid;
     bool                pid_dir;
     bool                lists_pids;
     struct dirent       ent;
@@ -334,9 +335,11 @@ struct dirent *attrfs_readdir(void *ctx, void *pdir)
         if (name) return emit(d, name, n->kind == ATTRFS_DIR ? DT_DIR : DT_REG);
     }
     if (d->lists_pids) {
-        int pid = d->def->pid_at ? d->def->pid_at(d->pidx) : -1;
-        if (pid >= 0) {
-            d->pidx++;
+        /* The smallest pid above the last one returned: a birth or a death between two
+         * reads cannot repeat a pid or skip one that lives throughout. */
+        int pid = d->def->pid_next ? d->def->pid_next(d->last_pid) : -1;
+        if (pid > d->last_pid) {
+            d->last_pid = pid;
             char name[ATTRFS_NAME_DIGITS + 2];
             char *p = name + sizeof(name) - 1;
             *p = '\0';

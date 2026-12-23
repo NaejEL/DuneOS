@@ -30,14 +30,13 @@ int proc_parse_status(const char *text, proc_entry_t *out)
     return have_name && have_pid ? 0 : -1;
 }
 
-int proc_list_read(proc_entry_t *out, int max)
+int proc_list_each(proc_visit_fn fn, void *ctx)
 {
     DIR *d = opendir("/proc");
     if (!d) return -1;
 
-    int n = 0;
     struct dirent *e;
-    while (n < max && (e = readdir(d)) != NULL) {
+    while ((e = readdir(d)) != NULL) {
         if (e->d_name[0] < '0' || e->d_name[0] > '9') continue;
         char path[280], text[320];
         snprintf(path, sizeof path, "/proc/%s/status", e->d_name);
@@ -47,8 +46,9 @@ int proc_list_read(proc_entry_t *out, int max)
         close(fd);
         if (got <= 0) continue;
         text[got] = '\0';
-        if (proc_parse_status(text, &out[n]) == 0) n++;
+        proc_entry_t entry;
+        if (proc_parse_status(text, &entry) == 0 && fn(&entry, ctx) != 0) break;
     }
     closedir(d);
-    return n;
+    return 0;
 }

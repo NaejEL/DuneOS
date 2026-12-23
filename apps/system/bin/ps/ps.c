@@ -11,7 +11,6 @@
 #include "proc_list.h"
 #include "ps_fmt.h"
 
-#define PS_MAX_PROCS 16
 #define PS_MAX_ARGS  8
 
 static void say(const char *line, int is_error, void *ctx)
@@ -20,6 +19,21 @@ static void say(const char *line, int is_error, void *ctx)
     int fd = is_error ? STDERR_FILENO : STDOUT_FILENO;
     write(fd, line, strlen(line));
     write(fd, "\n", 1);
+}
+
+typedef struct { ps_visit_fn visit; void *ctx; } relay_t;
+
+static int relay(const proc_entry_t *e, void *arg)
+{
+    relay_t  *r = arg;
+    ps_proc_t p = { e->pid, e->name };
+    return r->visit(&p, r->ctx);
+}
+
+static int each(ps_visit_fn visit, void *ctx)
+{
+    relay_t r = { visit, ctx };
+    return proc_list_each(relay, &r);
 }
 
 void app_main(void)
@@ -32,18 +46,6 @@ void app_main(void)
         duneos_exit(1);
     }
 
-    proc_entry_t procs[PS_MAX_PROCS];
-    ps_proc_t    view[PS_MAX_PROCS];
-    int n = proc_list_read(procs, PS_MAX_PROCS);
-    if (n < 0) {
-        duneos_bin_err("ps", "/proc: cannot list processes");
-        duneos_exit(1);
-    }
-    for (int i = 0; i < n; i++) {
-        view[i].pid  = procs[i].pid;
-        view[i].name = procs[i].name;
-    }
-
-    int rc = ps_run(argc, argv, view, n, say, NULL);
+    int rc = ps_run(argc, argv, each, say, NULL);
     if (rc != PS_EXIT_OK) duneos_exit(rc);
 }

@@ -82,7 +82,7 @@ static void row(const df_env_t *e, int human_units, const char *type, const char
 
 int df_run(const df_env_t *e, int argc, char **argv)
 {
-    int human_units = 0, i = 1;
+    int human_units = 0, all = 0, i = 1;
     for (; i < argc; i++) {
         const char *a = argv[i];
         if (a[0] != '-' || !a[1]) break;
@@ -90,6 +90,7 @@ int df_run(const df_env_t *e, int argc, char **argv)
         for (const char *f = a + 1; *f; f++) {
             if (*f == 'h') human_units = 1;
             else if (*f == 'k') human_units = 0;
+            else if (*f == 'a') all = 1;
             else {
                 char line[64];
                 snprintf(line, sizeof line, "df: invalid option -- '%c'", *f);
@@ -107,7 +108,10 @@ int df_run(const df_env_t *e, int argc, char **argv)
     if (i >= argc) {
         for (int m = 0; m < e->n_mounts; m++) {
             uint64_t total, freeb;
-            if (e->info(e->ctx, e->mounts[m].dir, &total, &freeb) != 0) continue;
+            if (e->info(e->ctx, e->mounts[m].dir, &total, &freeb) != 0) {
+                if (!all) continue;
+                total = freeb = 0;
+            }
             row(e, human_units, e->mounts[m].type, e->mounts[m].dir, total, freeb);
         }
         return DF_EXIT_OK;

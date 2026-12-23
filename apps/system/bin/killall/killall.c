@@ -13,8 +13,7 @@
 
 extern int duneos_supervisor_signal_pid(int pid, int sig);
 
-#define KILLALL_MAX_ARGS 16
-#define KILLALL_MAX_PROCS 16
+#define KILLALL_MAX_ARGS (KILLALL_MAX_NAMES + 2)
 
 static void say(const char *line, int is_error, void *ctx)
 {
@@ -24,16 +23,20 @@ static void say(const char *line, int is_error, void *ctx)
     write(fd, "\n", 1);
 }
 
-static int list(kill_proc_t *out, int max)
+typedef struct { kill_visit_fn visit; void *ctx; } relay_t;
+
+static int relay(const proc_entry_t *e, void *arg)
 {
-    proc_entry_t procs[KILLALL_MAX_PROCS];
-    int n = proc_list_read(procs, max < KILLALL_MAX_PROCS ? max : KILLALL_MAX_PROCS);
-    for (int i = 0; i < n; i++) {
-        out[i].pid = procs[i].pid;
-        strncpy(out[i].name, procs[i].name, sizeof(out[i].name) - 1);
-        out[i].name[sizeof(out[i].name) - 1] = '\0';
-    }
-    return n;
+    relay_t     *r = arg;
+    kill_proc_t  p = { .pid = e->pid };
+    strncpy(p.name, e->name, sizeof(p.name) - 1);
+    return r->visit(&p, r->ctx);
+}
+
+static int each(kill_visit_fn visit, void *ctx)
+{
+    relay_t r = { visit, ctx };
+    return proc_list_each(relay, &r);
 }
 
 void app_main(void)
@@ -42,6 +45,6 @@ void app_main(void)
     char *argv[KILLALL_MAX_ARGS]; char *cwd;
     int argc = duneos_bin_args(buf, sizeof(buf), &cwd, argv, KILLALL_MAX_ARGS);
 
-    int rc = killall_cli_run(argc, argv, list, duneos_supervisor_signal_pid, say, NULL);
+    int rc = killall_cli_run(argc, argv, each, getpid(), duneos_supervisor_signal_pid, say, NULL);
     if (rc != KILL_EXIT_OK) duneos_exit(rc);
 }

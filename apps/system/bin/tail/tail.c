@@ -42,9 +42,10 @@ static void out_ring(void *ctx, const char *s, size_t n)
 
 /* Standard input and a pseudo file (size 0, e.g. /proc) cannot seek: read to the end and
  * keep the last lines in a ring. */
-static void tail_stream(int fd, long lines)
+static void tail_stream(int fd, long lines, const char *head, size_t head_len)
 {
     tail_ring_init(&g_ring, lines);
+    if (head_len) tail_ring_feed(&g_ring, head, head_len);
     char buf[128];
     ssize_t n;
     while ((n = read(fd, buf, sizeof buf)) > 0) tail_ring_feed(&g_ring, buf, (size_t)n);
@@ -113,7 +114,7 @@ void app_main(void)
             duneos_bin_err("tail", why);
             duneos_exit(TAIL_EXIT_FAIL);
         }
-        tail_stream(fd, a.lines);
+        tail_stream(fd, a.lines, NULL, 0);
         return;
     }
 
@@ -132,12 +133,16 @@ void app_main(void)
         duneos_exit(TAIL_EXIT_FAIL);
     }
     if (st.st_size == 0) {
-        const char *why = tail_stream_refusal(&a, 0);
+        /* An empty regular file has nothing to print whatever N is; only a pseudo file
+         * that answers with text is bound by the line ring. */
+        char first[128];
+        ssize_t got = read(fd, first, sizeof first);
+        const char *why = tail_empty_file_refusal(&a, (long)got);
         if (why) {
             duneos_bin_err("tail", why);
             duneos_exit(TAIL_EXIT_FAIL);
         }
-        tail_stream(fd, a.lines);
+        if (got > 0) tail_stream(fd, a.lines, first, (size_t)got);
     } else {
         tail_src_t src = { fd_read_at, &fd };
         int64_t off = tail_start(&src, (uint64_t)st.st_size, a.lines);

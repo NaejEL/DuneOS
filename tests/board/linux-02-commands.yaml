@@ -2,8 +2,8 @@
 # `dbt shell script tests/board/linux-02-commands.yaml --usb <path>`. Needs a profile with the
 # cli-core group (cardputer-full, t-embed-full, m5stack-core-default); `i2cdetect -y 0` needs an I2C bus 0.
 # `ifconfig lo` is in linux-02-commands-net.yaml: the loopback exists once the network stack has started.
-# The shell's pid goes through files: a no-PSRAM shell splits a line at every `|`, also inside `$( )`, and `ps`
-# in a pipeline can print a process twice while the other stages start.
+# The shell's pid goes through files: a no-PSRAM shell splits a line at every `|`, also inside `$( )`. The pid file
+# holds one line per shell process listed, so a process `ps` lists twice shows as two lines.
 description: ps, free, df, du, ls, kill, i2cdetect, ifconfig, route, sleep, reboot arguments, and the old names gone.
 steps:
   - kind: wait_prompt
@@ -50,6 +50,12 @@ steps:
     expect:
       - '^d[rwx-]{9}\s+1 root\s+root\s+\d+ \w{3} [ \d]\d \d\d:\d\d bin$'
   - kind: run
+    command: ls /
+    status: 0
+    expect:
+      - '^proc$'
+      - '^sys$'
+  - kind: run
     command: ls -p /
     status: 0
     expect:
@@ -73,10 +79,17 @@ steps:
     command: grep _shell /tmp/pslist | grep -v telnet | sed 's/ root.*//' > /tmp/shpid
     status: 0
   - kind: run
+    command: wc -l /tmp/shpid
+    status: 0
+    expect:
+      - '^\s*1\s'
+  - kind: run
     command: kill $(sed 's/^ *//' /tmp/shpid)
     status: 1
     expect:
       - 'Operation not permitted'
+    expect_not:
+      - 'No such process'
   - kind: run
     command: rm /tmp/pslist /tmp/shpid
     status: 0

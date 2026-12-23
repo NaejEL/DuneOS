@@ -44,7 +44,7 @@ typedef struct {
     /* One write of `n` bytes of text (NUL-terminated, trailing whitespace cut): 0 or -errno. */
     int  (*write)(uint8_t id, const char *text, size_t n);
     bool (*pid_exists)(int pid);
-    int  (*pid_at)(unsigned i);         /* the i-th pid, -1 past the last */
+    int  (*pid_next)(int after);        /* the smallest pid above `after`, -1 when none */
 } attrfs_def_t;
 
 typedef struct {
@@ -52,9 +52,9 @@ typedef struct {
     uint8_t  in_pid;
     uint8_t  node;
     uint8_t  write;
-    int16_t  pid;
     uint16_t line;
     uint16_t off;
+    int32_t  pid;
 } attrfs_handle_t;
 
 typedef struct {

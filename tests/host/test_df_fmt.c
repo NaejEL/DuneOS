@@ -22,7 +22,8 @@ static int exists(void *ctx, const char *path)
 static int info(void *ctx, const char *path, uint64_t *total, uint64_t *freeb)
 {
     (void)ctx;
-    if (strncmp(path, "/tmp", 4) == 0) return -95;
+    if (strncmp(path, "/tmp", 4) == 0 || strncmp(path, "/proc", 5) == 0 ||
+        strncmp(path, "/sys", 4) == 0) return -95;
     if (strncmp(path, "/sd", 3) == 0) { *total = 4096ull * 1024 * 1024; *freeb = 1024ull * 1024 * 1024; return 0; }
     *total = 1000 * 1024;
     *freeb = 250 * 1024 + 1;
@@ -38,12 +39,13 @@ static int run(const char *mounts_text, int argc, char **argv)
     return df_run(&env, argc, argv);
 }
 
-static const char *MOUNTS = "littlefs / littlefs rw 0 0\nvfat /sd vfat rw 0 0\ntmpfs /tmp tmpfs rw 0 0\n";
+static const char *MOUNTS = "littlefs / littlefs rw 0 0\nvfat /sd vfat rw 0 0\ntmpfs /tmp tmpfs rw 0 0\n"
+                            "proc /proc proc rw 0 0\nsysfs /sys sysfs rw 0 0\n";
 
 int main(void)
 {
     df_mount_t m[8];
-    CHECK_INT(df_parse_mounts(MOUNTS, m, 8), 3);
+    CHECK_INT(df_parse_mounts(MOUNTS, m, 8), 5);
     CHECK_STR(m[1].dir, "/sd");
     CHECK_STR(df_mount_for(m, 3, "/sd/music/a.mp3")->dir, "/sd");
     CHECK_STR(df_mount_for(m, 3, "/sdx")->dir, "/");
@@ -54,6 +56,14 @@ int main(void)
     CHECK(strncmp(out, "Filesystem           1K-blocks      Used Available Use% Mounted on\n", 63) == 0);
     CHECK(strstr(out, "littlefs") != NULL);
     CHECK(strstr(out, "tmpfs") == NULL);
+    CHECK(strstr(out, "/proc") == NULL);
+    CHECK(strstr(out, "/sys") == NULL);
+
+    char *all[] = { "df", "-a" };
+    CHECK_INT(run(MOUNTS, 2, all), 0);
+    CHECK(strstr(out, "   - /proc\n") != NULL);
+    CHECK(strstr(out, "   - /sys\n") != NULL);
+    CHECK(strstr(out, "   - /tmp\n") != NULL);
     /* 1000 total, 250.001 free: used 749.999 K rounds up to 75% */
     CHECK(strstr(out, " 75% /\n") != NULL);
 

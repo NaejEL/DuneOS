@@ -1,6 +1,8 @@
 #include "tassert.h"
 #include "logread_cli.h"
 
+#include <stdio.h>
+
 int main(void)
 {
     int follow = 9;
@@ -27,6 +29,19 @@ int main(void)
     CHECK_STR(files.name[1], "a.log");
     CHECK_STR(files.name[2], "telnet.log");
     CHECK_STR(files.name[3], "wifi.log");
+
+    CHECK_INT(logread_resume_offset(100, 100), 100);
+    CHECK_INT(logread_resume_offset(100, 250), 100);
+    CHECK_INT(logread_resume_offset(100, 40), 0);
+    CHECK_INT(logread_resume_offset(100, 0), 0);
+
+    logread_files_t full = { .count = 0 };
+    for (int i = 0; i < LOGREAD_MAX_FILES; i++) {
+        char name[16];
+        snprintf(name, sizeof name, "app%02d.log", i);
+        CHECK_INT(logread_add(&full, name), 1);
+    }
+    CHECK_INT(logread_add(&full, "zz.log"), -1);
 
     return t_report("test_logread_cli");
 }

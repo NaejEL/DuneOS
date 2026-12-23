@@ -70,8 +70,8 @@ size_t route_format_table(const char *text, char *out, size_t cap)
 {
     if (cap == 0) return 0;
     out[0] = '\0';
-    size_t at = put(out, cap, 0, "Kernel IP routing table\r\n");
-    at = put(out, cap, at, "Destination     Gateway         Genmask         Flags Metric Ref    Use Iface\r\n");
+    size_t at = put(out, cap, 0, "Kernel IP routing table\n");
+    at = put(out, cap, at, "Destination     Gateway         Genmask         Flags Metric Ref    Use Iface\n");
 
     const char *p = text;
     char f[FIELDS][20];
@@ -89,7 +89,7 @@ size_t route_format_table(const char *text, char *out, size_t cap)
         dotted(dst, number(f[1], 16));
         dotted(gw, number(f[2], 16));
         dotted(mask, number(f[7], 16));
-        at = put(out, cap, at, "%-15s %-15s %-15s %-5s %-6u %-6u %5u %s\r\n", dst, gw, mask, flagtxt,
+        at = put(out, cap, at, "%-15s %-15s %-15s %-5s %-6u %-6u %5u %s\n", dst, gw, mask, flagtxt,
                  (unsigned)number(f[6], 10), (unsigned)number(f[4], 10), (unsigned)number(f[5], 10),
                  f[0]);
     }

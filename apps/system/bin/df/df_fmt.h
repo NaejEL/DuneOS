@@ -6,8 +6,9 @@
  *
  * The Filesystem column is the backend's type name (littlefs, vfat, tmpfs): no block
  * device node exists to name instead, and Linux prints the type for a tmpfs too. A
- * mount with no block accounting is left out of the full listing, and named on its own
- * it prints zeros and `-`.
+ * mount with no block accounting (/tmp, /proc, /sys) is left out of the full listing as
+ * Linux leaves out a zero-block file system, listed with zeros and `-` under -a, and named
+ * on its own it prints zeros and `-`.
  */
 
 #include <stddef.h>
@@ -17,7 +18,7 @@
 #define DF_EXIT_FAIL   1
 #define DF_EXIT_USAGE  1
 
-#define DF_USAGE "usage: df [-h] [-k] [PATH...]"
+#define DF_USAGE "usage: df [-ahk] [PATH...]"
 
 #define DF_TYPE_MAX 16
 #define DF_DIR_MAX  32

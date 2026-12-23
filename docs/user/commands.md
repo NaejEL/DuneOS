@@ -12,13 +12,20 @@ status 1, as every command does except `grep` and `test`, which use 2.
 
 | Command | Linux counterpart | Accepts | Differs |
 | --- | --- | --- | --- |
-| `ps` | BusyBox `ps` | `-o pid,ppid,user,time,comm,args` | `USER` is `root`, `TIME` is `0:00` and `PPID` is `1`: there are no users and the kernel does not account CPU time per process. No operands. |
+| `ps` | BusyBox `ps` | `-o pid,ppid,user,time,comm,args` | `USER` is `root`, `TIME` is `0:00` and `PPID` is `1`: there are no users and the kernel does not account CPU time per process. No operands. Lists every running process, however many. |
 | `kill` | `kill` | `kill [-s SIG \| -SIG \| -n NUM] PID...`, `kill -l [NUM]` | Signals `INT`, `TERM` and `KILL` (all stop the app the same way) and `0`. Any other signal is refused. |
-| `killall` | `killall` | `killall [-SIG] NAME...` | Matches the name `ps` shows. |
+| `killall` | `killall` | `killall [-SIG] NAME...` | Matches the name `ps` shows. Each process gets the signal once, and a service the signal makes restart is not signalled again by the same call. At most 32 names. |
 | `sleep` | `sleep` | `sleep N[smhd]...` (operands add up; `N` may have a decimal part) | Ends when interrupted. |
 | `free` | procps `free` | `-b`, `-k`, `-m`, `-h` | The `Mem:` row is the internal memory, plus the external one on a board that has it. `Swap:` is zero. `shared` and `buff/cache` are zero. |
-| `df` | BusyBox `df` | `-h`, `-k`, `[PATH...]` | The first column is the file system type (`littlefs`, `vfat`, `tmpfs`): there is no block device to name. A mount with no block accounting is left out of the full listing. |
+| `df` | BusyBox `df` | `-a`, `-h`, `-k`, `[PATH...]` | The first column is the file system type (`littlefs`, `vfat`, `tmpfs`): there is no block device to name. A mount with no block accounting (`/tmp`, `/proc`, `/sys`) is left out of the full listing, as Linux leaves out a zero-block file system, and `-a` lists it with zeros. |
 | `du` | `du` | `-s`, `-h`, `-k`, `[PATH...]` | 1 KiB blocks, each file rounded up. |
+
+A process number (`PID`) comes from one counter that every launch advances, so a board that has
+run for a long time has pids of five digits and more: `ps`, `killall` and `/proc` take the whole
+range of a 32-bit signed number (up to 2147483647). When the counter reaches that last number it
+starts again at 2; a process started after the wrap then has a smaller pid than older ones, and
+`ps` lists them in pid order, so it appears before them. `/proc` lists the running processes in
+ascending pid order, and a process started or ended while a listing is read is never listed twice.
 
 The detail that `free` no longer prints is in `/proc`: `cat /proc/meminfo` has the heap, the executable
 pool and the app arena, and `cat /proc/<pid>/status` has one process's memory (`VmData`, `VmStk`,
@@ -28,10 +35,10 @@ pool and the app arena, and `cat /proc/<pid>/status` has one process's memory (`
 
 | Command | Linux counterpart | Accepts | Differs |
 | --- | --- | --- | --- |
-| `ls` | `ls` | `-1 -a -l -h -p -F` | Names carry no suffix unless `-p` (`/`) or `-F` (`/` and `*`). `-l` prints `mode links owner group size date name`; owner and group are `root`, the link count is 1 and the mode comes from the entry's kind. |
-| `tail` | `tail` | `-n N`, `-f`, `[FILE]` | With no file or `-`, reads standard input; on a pipe, `N` above 32 is refused. `-f` follows until Ctrl-C and prints no banner. |
+| `ls` | `ls` | `-1 -a -l -h -p -F` | `ls /` lists every mount point, `/proc` and `/sys` included. Names carry no suffix unless `-p` (`/`) or `-F` (`/` and `*`). `-l` prints `mode links owner group size date name`; owner and group are `root`, the link count is 1 and the mode comes from the entry's kind. |
+| `tail` | `tail` | `-n N`, `-f`, `[FILE]` | With no file or `-`, reads standard input; on a pipe, `N` above 32 is refused. `-f` follows until Ctrl-C and prints no banner. An empty file prints nothing and exits 0. |
 | `nano` | `nano` | `nano FILE` | `Esc` is the command key: the key layer of these boards does not deliver Ctrl chords. The prompts and menu names are `nano`'s. |
-| `logread` | BusyBox `logread` | `-f` | Prints every `*.log` of the log directory (`/sd/log`, else `/log`) in name order. |
+| `logread` | BusyBox `logread` | `-f` | Prints every `*.log` of the log directory (`/sd/log`, else `/log`) in name order. `-f` follows them and starts a file again from its beginning when it was truncated or rotated. |
 
 ## Hardware and network
 

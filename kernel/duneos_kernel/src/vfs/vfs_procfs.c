@@ -22,7 +22,6 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <unistd.h>
-#include <stdlib.h>
 #include <string.h>
 
 enum { F_MEMINFO = 1, F_MOUNTS, F_ROUTE, F_STATUS };
@@ -146,48 +145,11 @@ static int route_line(unsigned idx, char *buf, size_t n)
 
 /* A pid is the number getpid() answers in that app (ADR 066). A stopped service has none
  * and is not listed. */
-#define PROC_SLOTS_MAX 16
-
-static int slot_pids(duneos_slot_info_t *all)
-{
-    int n = duneos_supervisor_list_slots(all, PROC_SLOTS_MAX);
-    int live = 0;
-    for (int i = 0; i < n; i++)
-        if (all[i].pid > 0) all[live++] = all[i];
-    return live;
-}
-
-static bool slot_at(int pid, duneos_slot_info_t *out, duneos_proc_mem_t *mem)
-{
-    if (pid < 1) return false;
-    duneos_slot_info_t *all = calloc(PROC_SLOTS_MAX, sizeof(*all));
-    if (!all) return false;
-    int  n  = slot_pids(all);
-    bool ok = false;
-    for (int i = 0; i < n && !ok; i++) {
-        if (all[i].pid != pid) continue;
-        *out = all[i];
-        ok   = true;
-    }
-    free(all);
-    if (!ok) return false;
-
-    memset(mem, 0, sizeof(*mem));
-    duneos_proc_mem_t *mems = calloc(PROC_SLOTS_MAX, sizeof(*mems));
-    if (mems) {
-        int cnt = duneos_supervisor_list_mem(mems, PROC_SLOTS_MAX);
-        for (int i = 0; i < cnt; i++)
-            if (strcmp(mems[i].name, out->name) == 0) *mem = mems[i];
-        free(mems);
-    }
-    return true;
-}
-
 static int status_line(int pid, unsigned idx, char *buf, size_t n)
 {
     duneos_slot_info_t s;
     duneos_proc_mem_t  m;
-    if (!slot_at(pid, &s, &m)) return -ESRCH;
+    if (duneos_supervisor_pid_info(pid, &s, &m) != 0) return -ESRCH;
     procfmt_status_t st = {
         .name = s.name, .pid = s.pid, .running = s.active, .restarts = s.restart_count,
         .data_bytes = m.data_size, .stack_bytes = m.stack_size,
@@ -212,17 +174,7 @@ static bool pid_exists(int pid)
 {
     duneos_slot_info_t s;
     duneos_proc_mem_t  m;
-    return slot_at(pid, &s, &m);
-}
-
-static int pid_at(unsigned i)
-{
-    duneos_slot_info_t *all = calloc(PROC_SLOTS_MAX, sizeof(*all));
-    if (!all) return -1;
-    int n   = slot_pids(all);
-    int pid = (int)i < n ? all[i].pid : -1;
-    free(all);
-    return pid;
+    return duneos_supervisor_pid_info(pid, &s, &m) == 0;
 }
 
 static const attrfs_def_t s_def = {
@@ -232,7 +184,7 @@ static const attrfs_def_t s_def = {
     .pid_count  = sizeof(s_pid_nodes) / sizeof(s_pid_nodes[0]),
     .line       = line,
     .pid_exists = pid_exists,
-    .pid_at     = pid_at,
+    .pid_next   = duneos_supervisor_next_pid,
 };
 
 static attrfs_t s_fs = { .def = &s_def };

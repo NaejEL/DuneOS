@@ -78,6 +78,11 @@ const char *tail_stream_refusal(const tail_args_t *a, int is_stdin)
     return NULL;
 }
 
+const char *tail_empty_file_refusal(const tail_args_t *a, long first_read)
+{
+    return first_read > 0 ? tail_stream_refusal(a, 0) : NULL;
+}
+
 void tail_ring_init(tail_ring_t *r, long lines)
 {
     r->lines = lines;

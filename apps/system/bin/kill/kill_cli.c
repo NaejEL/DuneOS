@@ -1,14 +1,13 @@
 #include "kill_cli.h"
 
 #include <errno.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 const char KILL_CLI_USAGE[]    = "usage: kill [-s SIG | -SIG | -n NUM] PID... | kill -l [NUM]";
 const char KILLALL_CLI_USAGE[] = "usage: killall [-SIG] NAME...";
-
-#define KILL_MAX_PROCS 32
 
 static const struct { const char *name; int num; } s_sigs[] = {
     { "EXIT", 0 }, { "INT", KILL_SIGINT }, { "KILL", KILL_SIGKILL }, { "TERM", KILL_SIGTERM },
@@ -147,8 +146,49 @@ int kill_cli_run(int argc, char **argv, kill_signal_fn sig, kill_say_fn say, voi
     return status;
 }
 
-int killall_cli_run(int argc, char **argv, kill_list_fn list, kill_signal_fn sig,
-                    kill_say_fn say, void *ctx)
+typedef struct {
+    char         **names;
+    int            nnames;
+    int            ceiling;
+    int            signo;
+    kill_signal_fn sig;
+    kill_say_fn    say;
+    void          *ctx;
+    char           matched[KILLALL_MAX_NAMES];
+    int            status;
+} killall_walk_t;
+
+/* The kernel numbers apps 2..INT_MAX and wraps from INT_MAX back to 2, so "born after
+ * killall" is the forward distance on that ring, not a plain comparison. */
+int killall_pid_is_newer(int pid, int ceiling)
+{
+    const long long ring = (long long)INT_MAX - 1;
+    long long dist = ((long long)pid - ceiling) % ring;
+    if (dist < 0) dist += ring;
+    return dist > 0 && dist < ring / 2;
+}
+
+static int killall_visit(const kill_proc_t *p, void *arg)
+{
+    killall_walk_t *w = arg;
+    if (w->ceiling > 0 && killall_pid_is_newer(p->pid, w->ceiling)) return 0;
+    int hit = 0;
+    for (int k = 0; k < w->nnames; k++) {
+        if (strcmp(p->name, w->names[k]) != 0) continue;
+        w->matched[k] = 1;
+        hit = 1;
+    }
+    if (!hit) return 0;
+    int rc = w->sig(p->pid, w->signo);
+    if (rc != 0) {
+        w->status = KILL_EXIT_FAIL;
+        report("killall", p->pid, rc, w->say, w->ctx);
+    }
+    return 0;
+}
+
+int killall_cli_run(int argc, char **argv, kill_each_fn each, int pid_ceiling,
+                    kill_signal_fn sig, kill_say_fn say, void *ctx)
 {
     if (argc == 0) {
         diag(say, ctx, "killall: no arguments received \xe2\x80\x94 command not run", "");
@@ -173,29 +213,24 @@ int killall_cli_run(int argc, char **argv, kill_list_fn list, kill_signal_fn sig
         say(KILLALL_CLI_USAGE, 1, ctx);
         return KILL_EXIT_FAIL;
     }
-
-    kill_proc_t procs[KILL_MAX_PROCS];
-    int n = list(procs, KILL_MAX_PROCS);
-    if (n < 0) n = 0;
-
-    int status = KILL_EXIT_OK;
-    for (; i < argc; i++) {
-        int matched = 0;
-        for (int k = 0; k < n; k++) {
-            if (strcmp(procs[k].name, argv[i]) != 0) continue;
-            matched = 1;
-            int rc = sig(procs[k].pid, signo);
-            if (rc != 0) {
-                status = KILL_EXIT_FAIL;
-                report("killall", procs[k].pid, rc, say, ctx);
-            }
-        }
-        if (!matched) {
-            char line[160];
-            snprintf(line, sizeof line, "killall: %s: no process killed", argv[i]);
-            say(line, 1, ctx);
-            status = KILL_EXIT_FAIL;
-        }
+    if (argc - i > KILLALL_MAX_NAMES) {
+        say("killall: too many names (at most 32), nothing signalled", 1, ctx);
+        return KILL_EXIT_FAIL;
     }
-    return status;
+
+    killall_walk_t w = { .names = argv + i, .nnames = argc - i, .ceiling = pid_ceiling,
+                         .signo = signo, .sig = sig, .say = say, .ctx = ctx,
+                         .status = KILL_EXIT_OK };
+    if (each(killall_visit, &w) < 0) {
+        say("killall: /proc: cannot list processes", 1, ctx);
+        return KILL_EXIT_FAIL;
+    }
+    for (int k = 0; k < w.nnames; k++) {
+        if (w.matched[k]) continue;
+        char line[160];
+        snprintf(line, sizeof line, "killall: %s: no process killed", w.names[k]);
+        say(line, 1, ctx);
+        w.status = KILL_EXIT_FAIL;
+    }
+    return w.status;
 }
