@@ -1236,8 +1236,10 @@ static void supervisor_task(void *arg)
         osal_task_delete(msg.task);
         pinmux_task_reap(msg.task);
         const int reaped = duneos_vfs_task_reap(msg.task);
-#ifdef CONFIG_DUNEOS_DRV_WIFI
+#ifdef CONFIG_DUNEOS_NET
         duneos_sock_task_reap(msg.task);
+#endif
+#ifdef CONFIG_DUNEOS_DRV_WIFI
         const int reaped_pid = slot->pid;
 #endif
         captured_reap(msg.task);

@@ -32,10 +32,13 @@
 
 #ifdef CONFIG_DUNEOS_DRV_WIFI
 #include "duneos/wifi.h"
+#endif
+#ifdef CONFIG_DUNEOS_NET
 #include "lwip/sockets.h"
 #include "lwip/netdb.h"
 #include "lwip/inet.h"
 #include "duneos/vfs_socket.h"
+#include "duneos/netdev.h"
 #endif
 
 #include "duneos/net.h"   /* duneos_net_info_t + the eth/wifi info getters */
@@ -57,6 +60,8 @@ int duneos_eth_get_info(duneos_net_info_t *info) { (void)info; return -ENODEV; }
 #ifndef CONFIG_DUNEOS_DRV_WIFI
 int duneos_wifi_get_info(duneos_net_info_t *info);
 int duneos_wifi_get_info(duneos_net_info_t *info) { (void)info; return -ENODEV; }
+#endif
+#ifndef CONFIG_DUNEOS_NET
 
 /* No network layer on this board: no interface to list. */
 int duneos_getifaddrs(struct duneos_ifaddrs **ifap)
@@ -849,7 +854,7 @@ int       duneos_loader_get_captured_exit_code(void);
 void      duneos_loader_unload(duneos_app_t *app);
 const duneos_app_manifest_t *duneos_loader_get_manifest(const duneos_app_t *app);
 
-#ifdef CONFIG_DUNEOS_DRV_WIFI
+#ifdef CONFIG_DUNEOS_NET
 /* Socket creators return native fds — track them like open() so the
  * supervisor reclaims sockets a dying app left behind. close() (routed
  * through duneos_close) untracks them. */
@@ -874,7 +879,7 @@ static int duneos_socket(int domain, int type, int protocol)
 {
     return duneos_socket_absent(domain, type, protocol);
 }
-#endif /* CONFIG_DUNEOS_DRV_WIFI */
+#endif /* CONFIG_DUNEOS_NET */
 
 /* A blocking read of a /dev node waits where a stop request can wake it and
  * returns -1/EINTR; the stop completes here, like the select wrapper's (ADR 060). */
@@ -1189,6 +1194,9 @@ static const duneos_symbol_t s_symbol_table[] = {
     SYM_P("duneos_wifi_ap_stop",         duneos_wifi_ap_stop,         DUNEOS_PERM_NET),
     SYM_P("duneos_wifi_ap_status",       duneos_wifi_ap_status,       DUNEOS_PERM_NET),
     SYM_P("duneos_wifi_ap_clients",      duneos_wifi_ap_clients,      DUNEOS_PERM_NET),
+#endif /* CONFIG_DUNEOS_DRV_WIFI */
+
+#ifdef CONFIG_DUNEOS_NET
     SYM_P("duneos_netif_wait_ip",        duneos_netif_wait_ip,        DUNEOS_PERM_NET),
 
     /* ------------------------------------------------------------------ */
@@ -1217,7 +1225,7 @@ static const duneos_symbol_t s_symbol_table[] = {
     SYM_P("inet_ntoa_r",  ip4addr_ntoa_r,  DUNEOS_PERM_NET),
     SYM_P("inet_ntop",    lwip_inet_ntop,  DUNEOS_PERM_NET),
     SYM_P("inet_pton",    lwip_inet_pton,  DUNEOS_PERM_NET),
-#endif /* CONFIG_DUNEOS_DRV_WIFI */
+#endif /* CONFIG_DUNEOS_NET */
 
     /* Net info getters — always exported (real driver when present, else an
      * -ENODEV stub above) so net tools resolve their symbols and load on any

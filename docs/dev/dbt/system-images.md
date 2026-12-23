@@ -263,10 +263,10 @@ each bit maps to the `CONFIG_DUNEOS_DRV_*` that must be `=y` in the board's
 | `DUNEOS_PERM_UART` | `CONFIG_DUNEOS_DRV_UART` |
 | `DUNEOS_PERM_SPI` | `CONFIG_DUNEOS_DRV_SPI` |
 | `DUNEOS_PERM_I2C` | `CONFIG_DUNEOS_DRV_I2C` |
-| `DUNEOS_PERM_NET` | `CONFIG_DUNEOS_DRV_WIFI` |
+| `DUNEOS_PERM_NET` | `CONFIG_DUNEOS_NET` (a WiFi or an Ethernet driver) |
 | `DUNEOS_PERM_INPUT` | `CONFIG_DUNEOS_DRV_INPUT` |
 | `DUNEOS_PERM_FB` | `CONFIG_DUNEOS_DRV_FB` |
-| `DUNEOS_PERM_NET_ADMIN` | `CONFIG_DUNEOS_DRV_WIFI` |
+| `DUNEOS_PERM_NET_ADMIN` | `CONFIG_DUNEOS_NET` (a WiFi or an Ethernet driver) |
 | `DUNEOS_PERM_NET_RAW` | `CONFIG_DUNEOS_DRV_RAW80211` |
 | `DUNEOS_PERM_FS_READ` / `FS_WRITE` | none — served by VFS core, always present |
 | `DUNEOS_PERM_BATTERY` | none — ADC driver *or* a userspace daemon |

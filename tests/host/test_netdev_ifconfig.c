@@ -99,6 +99,10 @@ typedef struct {
     size_t       used;
     int          set_rc, set_calls, set_up_seen;
     char         set_name[16];
+    bool         eth_carrier;     /* eth0 in the registry: its carrier */
+    bool         has_dev_eth;     /* /dev/eth0 exists */
+    int          legacy_calls;    /* the /dev/eth0 report, opened */
+    ifc_legacy_eth_t legacy;      /* what /dev/eth0 and the old getter would answer */
 } fake_t;
 
 static int f_open(void *c)
@@ -123,6 +127,11 @@ static int f_iface(void *c, int idx, int sock, ifc_view_t *v)
     memset(v, 0, sizeof(*v));
     v->name = f->names[idx];
     v->flags = IFF_UP | IFF_RUNNING;
+    if (strcmp(v->name, "eth0") == 0) {
+        v->flags = IFF_UP | IFF_BROADCAST | IFF_MULTICAST | (f->eth_carrier ? IFF_RUNNING : 0);
+        v->has_mac = true;
+        memcpy(v->mac, "\x02\x11\x22\x33\x44\x55", 6);
+    }
     if (strcmp(v->name, "wlan0") == 0) {
         v->has_addr = true;
         v->ip = IP4(192, 168, 1, 50);
@@ -161,10 +170,22 @@ static int f_set_up(void *c, int sock, const char *name, bool up)
     return f->set_rc;
 }
 
+/* The environment's report for a wired link that is not in the registry: it opens /dev/eth0. */
+static void f_no_eth(void *c)
+{
+    fake_t *f = c;
+    char text[320];
+    if (!f->has_dev_eth) return;
+    f->legacy_calls++;
+    ifc_format_legacy_eth(text, sizeof(text), &f->legacy);
+    f_out(c, text);
+}
+
 static int run(fake_t *f, const char *only)
 {
     ifc_env_t env = { .ctx = f, .sock_open = f_open, .sock_close = f_close, .iface = f_iface,
-                      .default_route = f_route, .out = f_out, .set_up = f_set_up };
+                      .default_route = f_route, .out = f_out, .set_up = f_set_up,
+                      .no_eth = f_no_eth };
     f->out[0] = '\0';
     f->used = 0;
     return ifc_run(&env, only);
@@ -214,6 +235,58 @@ static void test_run_for_one_name(void)
     CHECK_INT(run(&f, "lo"), 0);
     CHECK(strstr(f.out, "default via") == NULL);
     CHECK(strstr(f.out, "wlan0") == NULL);
+}
+
+
+/* NET-CORE-02a: a registered eth0 is listed from the registry's faces, and /dev/eth0 stays closed. */
+static void test_a_registered_eth0_never_opens_the_deprecated_node(void)
+{
+    fake_t f = { .sock = 5, .n_ifaces = 2, .names = { "lo", "eth0" }, .route_found = 0, .has_dev_eth = true };
+
+    f.eth_carrier = true;
+    CHECK_INT(run(&f, NULL), 0);
+    CHECK(strstr(f.out, "eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>\r\n") != NULL);
+    CHECK(strstr(f.out, "       ether 02:11:22:33:44:55\r\n") != NULL);
+    CHECK_INT(f.legacy_calls, 0);
+
+    f.eth_carrier = false;
+    CHECK_INT(run(&f, NULL), 0);
+    CHECK(strstr(f.out, "eth0: flags=4099<UP,BROADCAST,MULTICAST>\r\n") != NULL);
+    CHECK(strstr(f.out, "       ether 02:11:22:33:44:55\r\n") != NULL);
+    CHECK_INT(f.legacy_calls, 0);
+
+    CHECK_INT(run(&f, "eth0"), 0);
+    CHECK(strstr(f.out, "link:") == NULL);
+    CHECK_INT(f.legacy_calls, 0);
+}
+
+/* With no eth0 in the registry the report is what the release before the registry printed. */
+static void test_without_a_registry_eth0_the_old_report_is_unchanged(void)
+{
+    fake_t f = { .sock = 5, .n_ifaces = 2, .names = { "lo", "wlan0" }, .route_found = 1, .has_dev_eth = true };
+
+    f.legacy = (ifc_legacy_eth_t){ .up = true, .speed_mbps = 100, .full_duplex = true, .has_info = true,
+                                   .ip = "192.168.1.9", .netmask = "255.255.255.0", .gw = "192.168.1.1",
+                                   .mac = "02:11:22:33:44:55" };
+    CHECK_INT(run(&f, NULL), 0);
+    CHECK_INT(f.legacy_calls, 1);
+    CHECK(strstr(f.out,
+                 "eth0:  inet 192.168.1.9  netmask 255.255.255.0  gateway 192.168.1.1\r\n"
+                 "       ether 02:11:22:33:44:55\r\n"
+                 "       link: up, 100 Mbps full-duplex\r\n"
+                 "default via 192.168.1.1 dev wlan0\r\n") != NULL);
+
+    char text[320];
+    f.legacy = (ifc_legacy_eth_t){ .up = true, .speed_mbps = 10, .full_duplex = false };
+    ifc_format_legacy_eth(text, sizeof(text), &f.legacy);
+    CHECK_STR(text,
+              "eth0:  link up, no IP yet (DHCP pending)\r\n"
+              "       link: up, 10 Mbps half-duplex\r\n");
+
+    f.legacy = (ifc_legacy_eth_t){ 0 };
+    ifc_format_legacy_eth(text, sizeof(text), &f.legacy);
+    CHECK_STR(text, "eth0:  no link\r\n");
+    CHECK_INT(ifc_format_legacy_eth(text, 0, &f.legacy), 0);
 }
 
 
@@ -276,6 +349,8 @@ int main(void)
     test_run_with_the_stack_down_lists_nothing();
     test_run_lists_lo_and_wlan0_then_the_default_route();
     test_run_for_one_name();
+    test_a_registered_eth0_never_opens_the_deprecated_node();
+    test_without_a_registry_eth0_the_old_report_is_unchanged();
     test_wlan_up_with_an_address();
     test_ap_down_has_no_address_line();
     test_loopback_and_no_mac();
