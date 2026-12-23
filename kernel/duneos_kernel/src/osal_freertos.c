@@ -561,7 +561,7 @@ static void (*s_idle_hook)(void);
 static bool idle_hook_trampoline(void)
 {
     s_idle_hook();
-    return false;
+    return true;
 }
 
 int osal_idle_hook_register(void (*hook)(void))

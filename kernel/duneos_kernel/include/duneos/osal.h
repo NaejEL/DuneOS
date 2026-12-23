@@ -232,7 +232,8 @@ uint32_t   osal_ms_to_ticks(uint32_t ms);      /* OSAL_WAIT_FOREVER stays itself
 uint32_t   osal_ticks_to_ms(uint32_t ticks);
 uint32_t   osal_max_priority(void);            /* the highest valid task priority, >= 7 [C5] */
 /* Runs hook from the idle task of core 0 on each pass; the hook must be ISR-safe,
- * take no lock and allocate nothing. 0 or -errno (-ENOTSUP where there is no idle task). */
+ * take no lock and allocate nothing [C19]. The backend keeps the idle loop's
+ * wait-for-interrupt running. 0 or -errno (-ENOTSUP where there is no idle task). */
 int        osal_idle_hook_register(void (*hook)(void));
 
 /* --- Delays / time, critical sections, panic print -------------------------

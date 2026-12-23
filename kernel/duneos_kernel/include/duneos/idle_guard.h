@@ -9,8 +9,9 @@
  * tests/host/test_idle_guard.c compiles the shipped source with a fake clock.
  *
  * The idle hook stamps the clock; a kernel I/O boundary asks, outside any lock,
- * whether to block. The state is two 32-bit words, each written by one kind of
- * context, so no lock is needed and the idle side is safe in any context.
+ * whether to block. Every caller is asked while the stamp is stale, so two busy
+ * tasks both block and IDLE0 gets a window; the first idle pass ends the staleness.
+ * The state is one 32-bit word written by the idle hook, so no lock is needed.
  */
 
 #define DUNEOS_IDLE_GUARD_BOUND_MS 1000u
@@ -18,7 +19,6 @@
 
 typedef struct {
     volatile uint32_t last_idle_ms;
-    volatile uint32_t last_ask_ms;
 } duneos_idle_guard_t;
 
 void duneos_idle_guard_init(duneos_idle_guard_t *g, uint32_t now_ms);

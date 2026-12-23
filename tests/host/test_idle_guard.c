@@ -66,12 +66,38 @@ static void test_a_system_that_idles_within_the_bound_is_never_asked(void)
     CHECK_INT(asks, 0);
 }
 
-static void test_no_idle_at_all_asks_once_per_bound_not_on_every_call(void)
+static void test_no_idle_at_all_asks_every_caller_until_idle_runs(void)
 {
-    uint32_t gap = 0, shortest = 0;
-    int asks = 0;
-    run_chain(10000, 1, 0, &gap, &asks, &shortest);
-    CHECK_INT(asks, 10);
+    duneos_idle_guard_t g;
+    duneos_idle_guard_init(&g, 0);
+    CHECK_INT(duneos_idle_guard_ask(&g, DUNEOS_IDLE_GUARD_BOUND_MS - 1), 0);
+    CHECK(duneos_idle_guard_ask(&g, DUNEOS_IDLE_GUARD_BOUND_MS) >= 1);
+    CHECK(duneos_idle_guard_ask(&g, DUNEOS_IDLE_GUARD_BOUND_MS + 1) >= 1);
+    duneos_idle_guard_note_idle(&g, DUNEOS_IDLE_GUARD_BOUND_MS + 3);
+    CHECK_INT(duneos_idle_guard_ask(&g, DUNEOS_IDLE_GUARD_BOUND_MS + 4), 0);
+}
+
+/* Two I/O tasks alternate calls 1 ms apart; each blocks for what it is asked and
+ * IDLE0 runs only when both are blocked at once. */
+static void test_two_busy_tasks_both_asked_so_idle0_gets_a_window(void)
+{
+    duneos_idle_guard_t g;
+    duneos_idle_guard_init(&g, 0);
+    uint32_t until[2] = {0, 0}, last_idle = 0, gap = 0;
+    for (uint32_t now = 0; now <= 60000; now++) {
+        for (int t = 0; t < 2; t++) {
+            if (now < until[t]) continue;
+            uint32_t block = duneos_idle_guard_ask(&g, now);
+            if (block) until[t] = now + block;
+        }
+        if (now < until[0] && now < until[1]) {
+            duneos_idle_guard_note_idle(&g, now);
+            last_idle = now;
+        }
+        if (now - last_idle > gap) gap = now - last_idle;
+    }
+    CHECK(gap < WDT_MS);
+    CHECK(gap <= DUNEOS_IDLE_GUARD_BOUND_MS + 2 * DUNEOS_IDLE_GUARD_BLOCK_MS);
 }
 
 static void test_the_clock_wrapping_does_not_ask_early(void)
@@ -87,7 +113,8 @@ int main(void)
     test_work_without_a_block_is_asked_to_block_within_the_bound();
     test_the_ask_is_at_least_one_tick();
     test_a_system_that_idles_within_the_bound_is_never_asked();
-    test_no_idle_at_all_asks_once_per_bound_not_on_every_call();
+    test_no_idle_at_all_asks_every_caller_until_idle_runs();
+    test_two_busy_tasks_both_asked_so_idle0_gets_a_window();
     test_the_clock_wrapping_does_not_ask_early();
     return t_report("test_idle_guard");
 }

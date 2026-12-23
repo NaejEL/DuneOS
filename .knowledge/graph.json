@@ -2831,6 +2831,11 @@
    "src": "docs/adr/050-osal-boundary.md"
   },
   {
+   "count": 1,
+   "dst": "osal_idle_hook_register",
+   "src": "docs/adr/050-osal-boundary.md"
+  },
+  {
    "count": 2,
    "dst": "osal_sem_give_from_isr",
    "src": "docs/adr/050-osal-boundary.md"
@@ -6161,7 +6166,7 @@
    "src": "kernel/duneos_kernel/src/api.c"
   },
   {
-   "count": 5,
+   "count": 9,
    "dst": "duneos_idle_guard_point",
    "src": "kernel/duneos_kernel/src/api.c"
   },
@@ -8251,7 +8256,7 @@
    "src": "kernel/duneos_kernel/src/idle_guard.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "DUNEOS_IDLE_GUARD_BOUND_MS",
    "src": "kernel/duneos_kernel/src/idle_guard.c"
   },
@@ -9341,7 +9346,7 @@
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
   {
-   "count": 5,
+   "count": 9,
    "dst": "duneos_idle_guard_point",
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
@@ -18401,22 +18406,22 @@
    "src": "tests/host/test_idle_cli.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "DUNEOS_IDLE_GUARD_BLOCK_MS",
    "src": "tests/host/test_idle_guard.c"
   },
   {
-   "count": 5,
+   "count": 11,
    "dst": "DUNEOS_IDLE_GUARD_BOUND_MS",
    "src": "tests/host/test_idle_guard.c"
   },
   {
-   "count": 4,
+   "count": 6,
    "dst": "duneos_idle_guard_init",
    "src": "tests/host/test_idle_guard.c"
   },
   {
-   "count": 2,
+   "count": 4,
    "dst": "duneos_idle_guard_note_idle",
    "src": "tests/host/test_idle_guard.c"
   },
@@ -18427,7 +18432,7 @@
   },
   {
    "count": 2,
-   "dst": "test_no_idle_at_all_asks_once_per_bound_not_on_every_call",
+   "dst": "test_no_idle_at_all_asks_every_caller_until_idle_runs",
    "src": "tests/host/test_idle_guard.c"
   },
   {
@@ -18438,6 +18443,11 @@
   {
    "count": 2,
    "dst": "test_the_clock_wrapping_does_not_ask_early",
+   "src": "tests/host/test_idle_guard.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_two_busy_tasks_both_asked_so_idle0_gets_a_window",
    "src": "tests/host/test_idle_guard.c"
   },
   {
@@ -19193,11 +19203,6 @@
   {
    "count": 2,
    "dst": "test_record_level_prefix",
-   "src": "tests/host/test_klog_ring.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_record_truncation",
    "src": "tests/host/test_klog_ring.c"
   },
   {
@@ -45722,7 +45727,7 @@
    "test_no_i2c_master_call_waits_for_ever",
    "test_no_icon_name_is_not_a_miss",
    "test_no_idf_lwip_port_identifier_in_the_kernel",
-   "test_no_idle_at_all_asks_once_per_bound_not_on_every_call",
+   "test_no_idle_at_all_asks_every_caller_until_idle_runs",
    "test_no_init_before_first_open_and_first_open_inits_once",
    "test_no_init_stages_no_safe_shell",
    "test_no_iram_function_calls_code_that_moved_to_flash",
@@ -46129,7 +46134,6 @@
    "test_record_rejects_garbage",
    "test_record_roundtrip_every_protocol",
    "test_record_taken_once",
-   "test_record_truncation",
    "test_record_written_with_elf",
    "test_recorded_archive_has_no_tls_member_and_no_errno_object",
    "test_recorder_fixed_memory",
@@ -47491,6 +47495,7 @@
    "test_two_back_to_back_frames",
    "test_two_boards_the_one_that_reboots_is_the_one_tracked",
    "test_two_boards_the_other_staying_up_is_not_taken_for_the_reboot",
+   "test_two_busy_tasks_both_asked_so_idle0_gets_a_window",
    "test_two_buttons_with_the_same_intent_are_refused",
    "test_two_cdc_devices_with_nothing_configured_are_refused_and_both_listed",
    "test_two_clicks_too_far_apart_do_not_latch",

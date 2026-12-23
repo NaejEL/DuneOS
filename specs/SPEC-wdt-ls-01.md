@@ -3,7 +3,7 @@
 Status: APPROVED (orchestrator 2026-12-23, every default kept; Q5 default: branch from origin/main, reproduce on main and on the MAIN-FIX-02 build)
 Blocking questions: none
 Depends on: MAIN-FIX-02 (`origin/factory/main-fix-02`, not merged at 4545f527; the bench build was that branch merged with origin/main, ABI 17). See Q5.
-Files scope: kernel/duneos_kernel/src/**, kernel/duneos_kernel/include/duneos/**, kernel/duneos_kernel/CMakeLists.txt, kernel/duneos_loader/src/**, apps/system/shell_core/**, apps/system/bin/ls/**, apps/system/bin/cat/**, tests/board/wdt-ls-01*.yaml, tests/host/**, tools/dbt/tests/test_wdt_ls_01.py, .github/workflows/ci.yml, docs/adr/060-stop-is-a-request.md, docs/dev/**, ROADMAP.md, project/roadmap/board-runs-pending.md, specs/SPEC-wdt-ls-01.md
+Files scope: kernel/duneos_kernel/src/**, kernel/duneos_kernel/include/duneos/**, kernel/duneos_kernel/CMakeLists.txt, kernel/duneos_loader/src/**, apps/system/shell_core/**, apps/system/bin/ls/**, apps/system/bin/cat/**, tests/board/wdt-ls-01*.yaml, tests/host/**, tools/dbt/tests/test_wdt_ls_01.py, .github/workflows/ci.yml, docs/adr/060-stop-is-a-request.md, docs/dev/**, ROADMAP.md, project/roadmap/board-runs-pending.md, project/legacy-audit.md, docs/adr/050-osal-boundary.md, .knowledge/**, specs/SPEC-wdt-ls-01.md
 Delivered when: the verifier approves; `tests/board/wdt-ls-01.yaml` passes on the T-Embed (USB 3-4) and on the CardPuter (USB 3-2) on the fixed build; and the orchestrator has done the LEG-37 boots (`tests/board/smoke.yaml` × 3 cold boots per board, no `previous reset:`, boot-stack margin ≥ 844 B). All results go into the delivery record of this spec.
 
 ## Context
