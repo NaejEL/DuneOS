@@ -24,6 +24,7 @@
 #include "duneos/api.h"
 #include "duneos/abi.h"
 #include "duneos/supervisor.h"
+#include "duneos/idle_guard.h"
 #include "duneos/lazy_sync.h"
 #include "duneos/vfs.h"
 #include "duneos/vfs_posix.h"
@@ -73,6 +74,7 @@ ssize_t duneos_read_safe_point(int fd, void *buf, size_t len);
 
 static int api_read(int fd, void *buf, size_t n)
 {
+    duneos_idle_guard_point();
     /* Kernel writes INTO buf — validate that it is app-writable memory.   */
     if (!duneos_supervisor_check_app_writable_ptr(buf, n)) {
         errno = EFAULT;
@@ -92,6 +94,7 @@ static int api_read(int fd, void *buf, size_t n)
 
 static int api_write(int fd, const void *buf, size_t n)
 {
+    duneos_idle_guard_point();
     /* Kernel reads FROM buf — basic validity (not NULL, not peripheral).
      * The pointer may legitimately point into kernel-returned string data
      * (e.g. strerror(errno)), so we do not require it to be in app bounds. */
@@ -115,6 +118,7 @@ static int api_write(int fd, const void *buf, size_t n)
  * a dying app left open. */
 static int api_open(const char *path, int flags, int mode)
 {
+    duneos_idle_guard_point();
     if (duneos_supervisor_fs_permit(DUNEOS_FS_OP_OPEN, path, flags) < 0) {
         errno = EACCES;
         return -1;
@@ -142,8 +146,21 @@ static int api_open(const char *path, int flags, int mode)
     return fd;
 }
 
+static off_t duneos_api_lseek(int fd, off_t off, int whence)
+{
+    duneos_idle_guard_point();
+    return duneos_lseek(fd, off, whence);
+}
+
+static int duneos_api_ioctl(int fd, unsigned long cmd, void *arg)
+{
+    duneos_idle_guard_point();
+    return duneos_ioctl(fd, (int)cmd, arg);
+}
+
 static int api_close(int fd)
 {
+    duneos_idle_guard_point();
     duneos_supervisor_untrack_fd(fd);
     int counted = sd_admin_fd_unbind(fd);
     if (counted) duneos_supervisor_io_enter();
@@ -155,7 +172,10 @@ static int api_close(int fd)
     return r;
 }
 
-/* dup/dup2 cannot be taken by address (static inline in ESP-IDF's libc)   */
+/* dup/dup2 cannot be taken by address (static inline in ESP-IDF's libc).
+ * Idle guard: dup only copies an fd-table entry (no file or device access) and
+ * closedir only frees a handle, so neither is asked; dup2 closes its target,
+ * which flushes a file, so it is. */
 static int api_dup(int fd)
 {
     int nfd = fcntl(fd, F_DUPFD, 0);
@@ -171,6 +191,7 @@ static int api_dup(int fd)
 }
 static int api_dup2(int fd, int newfd)
 {
+    duneos_idle_guard_point();
     if (fd == newfd) return newfd;
     duneos_supervisor_untrack_fd(newfd);
     int counted = sd_admin_fd_unbind(newfd);
@@ -191,6 +212,7 @@ static int api_dup2(int fd, int newfd)
 /* dprintf absent from PicoLibc — bridge via vsnprintf + write             */
 static int api_dprintf(int fd, const char *fmt, ...)
 {
+    duneos_idle_guard_point();
     char buf[256];
     va_list ap;
     va_start(ap, fmt);
@@ -212,6 +234,7 @@ static int api_denied(duneos_fs_op_t op, const char *path)
 
 static int api_stat(const char *path, struct stat *st)
 {
+    duneos_idle_guard_point();
     if (api_denied(DUNEOS_FS_OP_STAT, path)) return -1;
     return stat(path, st);
 }
@@ -219,6 +242,7 @@ static int api_stat(const char *path, struct stat *st)
 /* Directory wrappers — cast to/from void* at the ABI boundary             */
 static void *api_opendir(const char *path)
 {
+    duneos_idle_guard_point();
     if (api_denied(DUNEOS_FS_OP_OPENDIR, path)) return NULL;
     int held = sd_admin_hold(path);
     if (held < 0) {
@@ -233,7 +257,17 @@ static void *api_opendir(const char *path)
     }
     return d;
 }
-static void *api_readdir (void *dir)         { return (void *)duneos_readdir((DIR *)dir); }
+static void *api_readdir (void *dir)
+{
+    duneos_idle_guard_point();
+    return (void *)duneos_readdir((DIR *)dir);
+}
+static int duneos_api_fstat(int fd, struct stat *st)
+{
+    duneos_idle_guard_point();
+    return duneos_fstat(fd, st);
+}
+
 static int api_closedir(void *dir)
 {
     int counted = sd_admin_dir_unbind(dir);
@@ -244,24 +278,28 @@ static int api_closedir(void *dir)
 
 static int api_mkdir(const char *path, unsigned mode)
 {
+    duneos_idle_guard_point();
     if (api_denied(DUNEOS_FS_OP_MKDIR, path)) return -1;
     return duneos_mkdir(path, (mode_t)mode);
 }
 
 static int api_rmdir(const char *path)
 {
+    duneos_idle_guard_point();
     if (api_denied(DUNEOS_FS_OP_RMDIR, path)) return -1;
     return duneos_rmdir(path);
 }
 
 static int api_unlink(const char *path)
 {
+    duneos_idle_guard_point();
     if (api_denied(DUNEOS_FS_OP_UNLINK, path)) return -1;
     return duneos_unlink(path);
 }
 
 static int api_rename(const char *from, const char *to)
 {
+    duneos_idle_guard_point();
     if (api_denied(DUNEOS_FS_OP_RENAME, from)) return -1;
     return duneos_rename(from, to);
 }
@@ -353,15 +391,15 @@ static const duneos_api_t s_api = {
         .close    = api_close,
         .read     = (ssize_t (*)(int, void *, size_t))    api_read,
         .write    = (ssize_t (*)(int, const void *, size_t)) api_write,
-        .lseek    = duneos_lseek,
-        .fstat    = duneos_fstat,
+        .lseek    = duneos_api_lseek,
+        .fstat    = duneos_api_fstat,
         .stat     = api_stat,
         .unlink   = api_unlink,
         .rename   = api_rename,
         .dup      = api_dup,
         .dup2     = api_dup2,
         .fcntl    = (int (*)(int, int, int)) duneos_fcntl,
-        .ioctl    = (int (*)(int, unsigned long, void *)) duneos_ioctl,
+        .ioctl    = duneos_api_ioctl,
         .dprintf  = api_dprintf,
         .opendir  = api_opendir,
         .readdir  = api_readdir,

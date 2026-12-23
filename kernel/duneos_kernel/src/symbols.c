@@ -1,5 +1,6 @@
 #include "duneos/abi.h"
 #include "duneos/supervisor.h"
+#include "duneos/idle_guard.h"
 #include "duneos/meminfo.h"
 #include "duneos/vfs.h"
 #include "duneos/vfs_posix.h"
@@ -707,6 +708,7 @@ static int duneos_pthread_rwlock_unlock(pthread_rwlock_t *rw)
 /* dprintf is absent from PicoLibc — implement via vsnprintf + write */
 static int duneos_dprintf(int fd, const char *fmt, ...)
 {
+    duneos_idle_guard_point();
     char buf[256];
     va_list ap;
     va_start(ap, fmt);
@@ -722,6 +724,7 @@ static int duneos_dprintf(int fd, const char *fmt, ...)
  * mirroring the libc. */
 static int duneos_open(const char *path, int flags, ...)
 {
+    duneos_idle_guard_point();
     /* One "open" symbol serves reads, writes and device nodes, so the bits are
      * checked here, at call time, rather than at symbol resolution (ADR 046,
      * ADR 047). */
@@ -762,6 +765,7 @@ static int duneos_open(const char *path, int flags, ...)
 /* stat and opendir: the same call-time check as libdune's path (ADR 047). */
 static int duneos_stat(const char *path, struct stat *st)
 {
+    duneos_idle_guard_point();
     if (duneos_supervisor_fs_permit(DUNEOS_FS_OP_STAT, path, 0) < 0) {
         errno = EACCES;
         return -1;
@@ -771,6 +775,7 @@ static int duneos_stat(const char *path, struct stat *st)
 
 static DIR *duneos_opendir(const char *path)
 {
+    duneos_idle_guard_point();
     if (duneos_supervisor_fs_permit(DUNEOS_FS_OP_OPENDIR, path, 0) < 0) {
         errno = EACCES;
         return NULL;
@@ -797,8 +802,57 @@ static int duneos_closedir(DIR *d)
     return r;
 }
 
+static off_t duneos_lseek_guarded(int fd, off_t off, int whence)
+{
+    duneos_idle_guard_point();
+    return duneos_lseek(fd, off, whence);
+}
+
+static int duneos_ioctl_guarded(int fd, int cmd, void *arg)
+{
+    duneos_idle_guard_point();
+    return duneos_ioctl(fd, cmd, arg);
+}
+
+static struct dirent *duneos_readdir_guarded(DIR *dir)
+{
+    duneos_idle_guard_point();
+    return duneos_readdir(dir);
+}
+
+static int duneos_fstat_guarded(int fd, struct stat *st)
+{
+    duneos_idle_guard_point();
+    return duneos_fstat(fd, st);
+}
+
+static int duneos_unlink_guarded(const char *path)
+{
+    duneos_idle_guard_point();
+    return duneos_unlink(path);
+}
+
+static int duneos_rename_guarded(const char *from, const char *to)
+{
+    duneos_idle_guard_point();
+    return duneos_rename(from, to);
+}
+
+static int duneos_mkdir_guarded(const char *path, mode_t mode)
+{
+    duneos_idle_guard_point();
+    return duneos_mkdir(path, mode);
+}
+
+static int duneos_rmdir_guarded(const char *path)
+{
+    duneos_idle_guard_point();
+    return duneos_rmdir(path);
+}
+
 static int duneos_close(int fd)
 {
+    duneos_idle_guard_point();
     duneos_supervisor_untrack_fd(fd);
     int counted = sd_admin_fd_unbind(fd);
     if (counted) duneos_supervisor_io_enter();
@@ -810,7 +864,10 @@ static int duneos_close(int fd)
     return r;
 }
 
-/* dup/dup2 are static inline in the ESP-IDF libc — cannot take their address */
+/* dup/dup2 are static inline in the ESP-IDF libc — cannot take their address.
+ * Idle guard: dup only copies an fd-table entry, closedir only frees a handle and
+ * fcntl only reads or sets fd flags (none reaches a file or device), so they are
+ * not asked; dup2 closes its target, which flushes a file, so it is. */
 static int duneos_dup(int fd)
 {
     int nfd = fcntl(fd, F_DUPFD, 0);
@@ -826,6 +883,7 @@ static int duneos_dup(int fd)
 }
 static int duneos_dup2(int fd, int newfd)
 {
+    duneos_idle_guard_point();
     if (fd == newfd) return newfd;
     duneos_supervisor_untrack_fd(newfd);
     int counted = sd_admin_fd_unbind(newfd);
@@ -896,6 +954,7 @@ ssize_t duneos_read_safe_point(int fd, void *buf, size_t len)
 /* Phase 20/22 — syscall wrappers with pointer validation */
 static ssize_t duneos_read(int fd, void *buf, size_t len)
 {
+    duneos_idle_guard_point();
     if (!duneos_supervisor_check_app_writable_ptr(buf, len)) { errno = EFAULT; return -1; }
     int stdio = duneos_supervisor_child_stdio(&fd, false);
     if (stdio > 0) return 0;
@@ -911,6 +970,7 @@ static ssize_t duneos_read(int fd, void *buf, size_t len)
 
 static ssize_t duneos_write(int fd, const void *buf, size_t len)
 {
+    duneos_idle_guard_point();
     if (!duneos_supervisor_check_user_ptr(buf, len)) { errno = EFAULT; return -1; }
     int stdio = duneos_supervisor_child_stdio(&fd, true);
     if (stdio < 0) { errno = -stdio; return -1; }
@@ -947,30 +1007,30 @@ static const duneos_symbol_t s_symbol_table[] = {
     SYM("close",        duneos_close   ),
     SYM("read",         duneos_read    ),
     SYM("write",        duneos_write   ),
-    SYM("lseek",        duneos_lseek),
-    SYM("fstat",        duneos_fstat),
+    SYM("lseek",        duneos_lseek_guarded),
+    SYM("fstat",        duneos_fstat_guarded),
     SYM("stat",         duneos_stat),
     /* The native VFS select: waits on /dev, /tmp and socket fds together on its
      * own queues. No NET permission needed for device I/O. */
     SYM("select",       duneos_select    ),
     /* select() with a pollfd array: the same waits; needs no NET permission. */
     SYM("poll",         duneos_poll      ),
-    SYM_P("unlink",     duneos_unlink, DUNEOS_PERM_FS_WRITE),
-    SYM_P("rename",     duneos_rename, DUNEOS_PERM_FS_WRITE),
+    SYM_P("unlink",     duneos_unlink_guarded, DUNEOS_PERM_FS_WRITE),
+    SYM_P("rename",     duneos_rename_guarded, DUNEOS_PERM_FS_WRITE),
     SYM("dup",          duneos_dup ),
     SYM("dup2",         duneos_dup2),
     SYM("fcntl",        duneos_fcntl),
     SYM("dprintf",      duneos_dprintf),
-    SYM("ioctl",        duneos_ioctl),
+    SYM("ioctl",        duneos_ioctl_guarded),
 
     /* ------------------------------------------------------------------ */
     /* POSIX — directory                                                   */
     /* ------------------------------------------------------------------ */
     SYM_P("opendir",    duneos_opendir, DUNEOS_PERM_FS_READ),
-    SYM_P("readdir",    duneos_readdir, DUNEOS_PERM_FS_READ),
+    SYM_P("readdir",    duneos_readdir_guarded, DUNEOS_PERM_FS_READ),
     SYM("closedir",     duneos_closedir),
-    SYM_P("mkdir",      duneos_mkdir, DUNEOS_PERM_FS_WRITE),
-    SYM_P("rmdir",      duneos_rmdir, DUNEOS_PERM_FS_WRITE),
+    SYM_P("mkdir",      duneos_mkdir_guarded, DUNEOS_PERM_FS_WRITE),
+    SYM_P("rmdir",      duneos_rmdir_guarded, DUNEOS_PERM_FS_WRITE),
 
     /* ------------------------------------------------------------------ */
     /* POSIX — memory (per-app heap when configured, global heap fallback) */
