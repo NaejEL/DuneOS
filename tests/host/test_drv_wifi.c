@@ -30,6 +30,7 @@
 #include "duneos/supervisor_policy.h"
 #include "lwip/lwip_sim.h"
 #include "tassert.h"
+#include "../../arch/xtensa_esp32s3/hal/wifi_shared.h"
 
 #define KIB 1024u
 
@@ -952,6 +953,195 @@ static void test_wifi_init_after_ethernet_attach_starts_one_stack(void)
     CHECK_INT(WEXITSTATUS(st), 0);
 }
 
+/* ---- the NVS and event loop of a bring-up, given back with the driver ------ */
+
+static struct {
+    int  nvs_up, nvs_down, loop_up, loop_down, unreg, reg, reg_rc;
+    bool nvs_live, loop_live, loop_preexisting;
+    int  nvs_rc, loop_rc;
+    int  double_free;
+} sf;
+
+static int sf_nvs_init(void)
+{
+    sf.nvs_up++;
+    if (sf.nvs_rc) return sf.nvs_rc;
+    sf.nvs_live = true;
+    return 0;
+}
+
+static void sf_nvs_deinit(void)
+{
+    sf.nvs_down++;
+    if (!sf.nvs_live) sf.double_free++;
+    sf.nvs_live = false;
+}
+
+static int sf_loop_create(void)
+{
+    sf.loop_up++;
+    if (sf.loop_rc) return sf.loop_rc;
+    if (sf.loop_preexisting) return -EEXIST;
+    sf.loop_live = true;
+    return 0;
+}
+
+static int sf_handler_register(void)
+{
+    sf.reg++;
+    return sf.reg_rc;
+}
+
+static void sf_handler_unregister(void)
+{
+    sf.unreg++;
+}
+
+static void sf_loop_delete(void)
+{
+    sf.loop_down++;
+    if (!sf.loop_live) sf.double_free++;
+    sf.loop_live = false;
+}
+
+static const wifi_shared_ops_t sf_ops = {
+    .nvs_init      = sf_nvs_init,
+    .nvs_deinit    = sf_nvs_deinit,
+    .loop_create   = sf_loop_create,
+    .loop_delete   = sf_loop_delete,
+    .handler_register   = sf_handler_register,
+    .handler_unregister = sf_handler_unregister,
+};
+
+static void test_shared_up_down_up_starts_and_stops_each_service_once_per_cycle(void)
+{
+    memset(&sf, 0, sizeof(sf));
+    CHECK_INT(wifi_shared_up(&sf_ops), 0);
+    CHECK(wifi_shared_is_up());
+    CHECK(sf.nvs_live && sf.loop_live);
+    wifi_shared_handler_attach(&sf_ops, true);
+
+    wifi_shared_down(&sf_ops);
+    CHECK(!wifi_shared_is_up());
+    CHECK(!sf.nvs_live && !sf.loop_live);
+    CHECK_INT(sf.unreg, 1);
+
+    CHECK_INT(wifi_shared_up(&sf_ops), 0);
+    CHECK(sf.nvs_live && sf.loop_live);
+    CHECK_INT(sf.nvs_up, 2);
+    CHECK_INT(sf.loop_up, 2);
+
+    wifi_shared_down(&sf_ops);
+    CHECK_INT(sf.nvs_down, 2);
+    CHECK_INT(sf.loop_down, 2);
+    CHECK_INT(sf.double_free, 0);
+}
+
+static void test_shared_a_second_up_or_down_does_nothing(void)
+{
+    memset(&sf, 0, sizeof(sf));
+    CHECK_INT(wifi_shared_up(&sf_ops), 0);
+    CHECK_INT(wifi_shared_up(&sf_ops), 0);
+    CHECK_INT(sf.nvs_up, 1);
+    CHECK_INT(sf.loop_up, 1);
+
+    wifi_shared_down(&sf_ops);
+    wifi_shared_down(&sf_ops);
+    CHECK_INT(sf.nvs_down, 1);
+    CHECK_INT(sf.loop_down, 1);
+    CHECK_INT(sf.double_free, 0);
+}
+
+static void test_shared_a_down_that_never_came_up_frees_nothing(void)
+{
+    memset(&sf, 0, sizeof(sf));
+    wifi_shared_down(&sf_ops);
+    CHECK_INT(sf.nvs_down + sf.loop_down + sf.unreg, 0);
+}
+
+static void test_shared_a_loop_somebody_else_made_is_left_in_place(void)
+{
+    memset(&sf, 0, sizeof(sf));
+    sf.loop_preexisting = true;
+    sf.loop_live = true;
+    CHECK_INT(wifi_shared_up(&sf_ops), 0);
+    wifi_shared_down(&sf_ops);
+    CHECK_INT(sf.loop_down, 0);
+    CHECK(sf.loop_live);
+    CHECK_INT(sf.nvs_down, 1);
+}
+
+static void test_shared_a_failed_loop_gives_the_nvs_back_and_the_retry_works(void)
+{
+    memset(&sf, 0, sizeof(sf));
+    sf.loop_rc = -ENOMEM;
+    CHECK_INT(wifi_shared_up(&sf_ops), -ENOMEM);
+    CHECK(!wifi_shared_is_up());
+    CHECK(!sf.nvs_live);
+    CHECK_INT(sf.nvs_down, 1);
+
+    sf.loop_rc = 0;
+    CHECK_INT(wifi_shared_up(&sf_ops), 0);
+    CHECK(sf.nvs_live && sf.loop_live);
+    wifi_shared_down(&sf_ops);
+    CHECK_INT(sf.double_free, 0);
+}
+
+static void test_shared_a_failed_nvs_starts_nothing_else(void)
+{
+    memset(&sf, 0, sizeof(sf));
+    sf.nvs_rc = -ENOMEM;
+    CHECK_INT(wifi_shared_up(&sf_ops), -ENOMEM);
+    CHECK_INT(sf.loop_up, 0);
+    CHECK(!wifi_shared_is_up());
+    wifi_shared_down(&sf_ops);
+    CHECK_INT(sf.nvs_down + sf.loop_down, 0);
+}
+
+static void test_shared_the_handler_registers_once_only_with_a_callback_on_a_live_loop(void)
+{
+    memset(&sf, 0, sizeof(sf));
+    wifi_shared_handler_attach(&sf_ops, true);
+    CHECK_INT(sf.reg, 0);
+
+    CHECK_INT(wifi_shared_up(&sf_ops), 0);
+    wifi_shared_handler_attach(&sf_ops, false);
+    CHECK_INT(sf.reg, 0);
+    wifi_shared_handler_attach(&sf_ops, true);
+    wifi_shared_handler_attach(&sf_ops, true);
+    CHECK_INT(sf.reg, 1);
+
+    wifi_shared_down(&sf_ops);
+    CHECK_INT(sf.unreg, 1);
+
+    CHECK_INT(wifi_shared_up(&sf_ops), 0);
+    wifi_shared_handler_attach(&sf_ops, true);
+    CHECK_INT(sf.reg, 2);
+    wifi_shared_down(&sf_ops);
+    CHECK_INT(sf.unreg, 2);
+}
+
+static void test_shared_a_failed_register_is_retried_and_a_foreign_loop_keeps_its_handler(void)
+{
+    memset(&sf, 0, sizeof(sf));
+    CHECK_INT(wifi_shared_up(&sf_ops), 0);
+    sf.reg_rc = -ENOMEM;
+    wifi_shared_handler_attach(&sf_ops, true);
+    sf.reg_rc = 0;
+    wifi_shared_handler_attach(&sf_ops, true);
+    CHECK_INT(sf.reg, 2);
+    wifi_shared_down(&sf_ops);
+    CHECK_INT(sf.unreg, 1);
+
+    memset(&sf, 0, sizeof(sf));
+    sf.loop_preexisting = true;
+    sf.loop_live = true;
+    CHECK_INT(wifi_shared_up(&sf_ops), 0);
+    wifi_shared_handler_attach(&sf_ops, true);
+    wifi_shared_down(&sf_ops);
+    CHECK_INT(sf.unreg, 0);
+}
+
 int main(void)
 {
     lwip_sim.on_add = on_netif_add;
@@ -979,5 +1169,13 @@ int main(void)
     test_a_station_disconnect_during_the_teardown_calls_no_hal_function();
     test_a_teardown_waits_for_a_survey_longer_than_the_old_drain_bound();
     test_ethernet_attach_after_wifi_starts_no_second_stack();
+    test_shared_up_down_up_starts_and_stops_each_service_once_per_cycle();
+    test_shared_a_second_up_or_down_does_nothing();
+    test_shared_a_down_that_never_came_up_frees_nothing();
+    test_shared_a_loop_somebody_else_made_is_left_in_place();
+    test_shared_a_failed_loop_gives_the_nvs_back_and_the_retry_works();
+    test_shared_a_failed_nvs_starts_nothing_else();
+    test_shared_the_handler_registers_once_only_with_a_callback_on_a_live_loop();
+    test_shared_a_failed_register_is_retried_and_a_foreign_loop_keeps_its_handler();
     return t_report("test_drv_wifi");
 }

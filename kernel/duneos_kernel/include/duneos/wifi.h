@@ -141,7 +141,7 @@ int duneos_netif_wait_ip(uint32_t timeout_ms);
 #define DUNEOS_WIFI_AP_LINK_ONLY    0x2u
 
 /*
- * duneos_wifi_ap_start() security request (ABI 18), three fields of `flags`. All zero
+ * duneos_wifi_ap_start() security request (ABI 19), three fields of `flags`. All zero
  * is what every earlier caller got: WPA2-PSK with the radio's default ciphers.
  * They apply to a secured AP only (-EINVAL with DUNEOS_WIFI_AP_OPEN).
  *

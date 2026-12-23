@@ -15,6 +15,7 @@
 #include <unistd.h>
 
 #include <duneos/bin_args.h>
+#include "duneos/errname.h"
 #include "duneos/httpd.h"
 #include "duneos/libdune.h"
 
@@ -23,21 +24,22 @@ extern int usleep(unsigned int usec);
 #define DEFAULT_PORT 80
 #define POLL_MS      500
 #define MAX_ARGS     6
+#define USAGE        "usage: web_hello [-p [<addr>|<ifname>:]<port>]"
 
 static const char PAGE[] = "<html><body><h1>DuneOS web OK</h1></body></html>\n";
 
 static httpd_t s_srv;
 
-static void say(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+static void say(int fd, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
 
-static void say(const char *fmt, ...)
+static void say(int fd, const char *fmt, ...)
 {
     char buf[128];
     va_list ap;
     va_start(ap, fmt);
     int n = vsnprintf(buf, sizeof(buf), fmt, ap);
     va_end(ap);
-    if (n > 0) write(STDOUT_FILENO, buf, (size_t)(n < (int)sizeof(buf) ? n : (int)sizeof(buf) - 1));
+    if (n > 0) write(fd, buf, (size_t)(n < (int)sizeof(buf) ? n : (int)sizeof(buf) - 1));
 }
 
 static void on_root(const httpd_request_t *req, httpd_response_t *resp, void *ctx)
@@ -64,8 +66,10 @@ void app_main(void)
             httpd_parse_port_arg(argv[i + 1], listen, sizeof(listen), &port) == 0) {
             i++;
         } else {
-            say("usage: web_hello [-p [<addr>|<ifname>:]<port>]\r\n");
-            duneos_exit(2);
+            if (argv[i][0] == '-' && argv[i][1] && strcmp(argv[i], "-p") != 0)
+                duneos_bin_badopt("web_hello", argv[i][1], USAGE);
+            else say(STDERR_FILENO, "%s\r\n", USAGE);
+            duneos_exit(1);
         }
     }
 
@@ -73,11 +77,11 @@ void app_main(void)
     httpd_route(&s_srv, "/", on_root, NULL);
     int rc = httpd_listen_on(&s_srv, listen[0] ? listen : NULL, port);
     if (rc < 0) {
-        say("web_hello: cannot listen on port %u: %s (error %d)\r\n", (unsigned)port,
-            rc == -EADDRINUSE ? "EADDRINUSE, address already in use" : "failed", -rc);
+        const bool bind_failed = rc == -EADDRINUSE || rc == -EADDRNOTAVAIL || rc == -EACCES;
+        say(STDERR_FILENO, "web_hello: %s%s\r\n", bind_failed ? "bind: " : "", net_errtext(rc));
         duneos_exit(1);
     }
-    say("web_hello: serving on port %u%s\r\n", (unsigned)port, httpd_pending(&s_srv) ? " (waiting for an address)" : "");
+    say(STDOUT_FILENO, "web_hello: serving on port %u%s\r\n", (unsigned)port, httpd_pending(&s_srv) ? " (waiting for an address)" : "");
 
     for (;;) {
         rc = httpd_poll(&s_srv, POLL_MS);

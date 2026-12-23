@@ -27,8 +27,8 @@
  * open /dev/raw80211 until it is closed, and an administratively up interface
  * keeps its users' hold meaningful. When none is left (or both interfaces are
  * administratively down), the driver is released through hal_wifi_deinit(); the
- * next call brings it back. lwIP's TCP/IP thread, NVS and the default event loop
- * are shared services that stay.
+ * next call brings it back. hal_wifi_deinit() also gives back the NVS handle and
+ * the default event loop its init started; lwIP's TCP/IP thread stays.
  *
  * OSAL-04: this file reaches the radio only through duneos/hal_wifi.h, memory
  * only through duneos/osal.h and lwIP only through netdev.h and wifi_netif.c,

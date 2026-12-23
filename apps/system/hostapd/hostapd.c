@@ -27,6 +27,7 @@
 #include "hostapd_core.h"
 
 #define RECV_MS 1000
+#define USAGE   "usage: hostapd [<config file>]"
 
 static int env_read_file(void *ctx, const char *path, char *buf, size_t cap)
 {
@@ -153,6 +154,14 @@ void app_main(void)
     char path[96];
     const char *path_arg = NULL;
     if (argc >= 2) {
+        if (argv[1][0] == '-' && argv[1][1]) {
+            duneos_bin_badopt("hostapd", argv[1][1], USAGE);
+            duneos_exit(1);
+        }
+        if (argc > 2 || strlen(argv[1]) + strlen(cwd) + 2 > sizeof(path)) {
+            duneos_bin_err("hostapd", argc > 2 ? USAGE : "file name too long");
+            duneos_exit(1);
+        }
         duneos_bin_resolve(argv[1], cwd, path, sizeof(path));
         path_arg = path;
     }

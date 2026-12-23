@@ -4,7 +4,6 @@ required_abi_version: 13
 # NET (16) + NET_ADMIN (16384) + FS_READ (32) + FS_WRITE (64): the interface list and the
 # DHCP server ioctls, the configuration file, the state file.
 permissions: 16496
-stack_size: 6144
 requires:
   net: true
 sources:

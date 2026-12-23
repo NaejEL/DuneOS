@@ -94,8 +94,9 @@ void app_main(void)
     s_cwd = cwd ? cwd : "";
     wg_opts_t o;
     if (wg_parse(argc, argv, &o) != 0) {
-        e_err(NULL, WG_USAGE);
-        duneos_exit(2);
+        if (o.bad) duneos_bin_badopt("wget", o.bad, WG_USAGE);
+        else e_err(NULL, WG_USAGE);
+        duneos_exit(1);
     }
     const wg_env_t env = { .get = e_get, .open_out = e_open, .write_out = e_write,
                            .close_out = e_close, .remove_out = e_remove, .out = e_out, .err = e_err };

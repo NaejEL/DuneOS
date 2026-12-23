@@ -98,7 +98,8 @@ typedef struct {
      * -errno; write replaces the whole file. */
     int  (*state_read)(void *ctx, char *buf, size_t cap);
     int  (*state_write)(void *ctx, const char *buf, size_t len);
-    void (*say)(void *ctx, const char *text);
+    void (*say)(void *ctx, const char *text);   /* diagnostics: stderr */
+    void (*out)(void *ctx, const char *text);   /* the -n/-v action lines: stdout */
 } ifu_ops_t;
 
 typedef struct {
@@ -122,8 +123,8 @@ bool ifu_same(const ifu_iface_t *a, const ifu_iface_t *b);
 /* ---- ifup / ifdown ---------------------------------------------------------- */
 
 /* The whole of ifup (down == false) and ifdown (down == true): flags, file, one
- * ifu_up()/ifu_down() per interface. Returns the exit status: 0, 1 when anything failed
- * or was refused, 2 for a usage error. */
+ * ifu_up()/ifu_down() per interface. Returns the exit status: 0, or 1 when anything
+ * failed or was refused, a usage error included. */
 int ifu_cli(bool down, int argc, char **argv, const ifu_io_t *io, const ifu_ops_t *ops);
 
 /* ---- the networking service ----------------------------------------------------- */

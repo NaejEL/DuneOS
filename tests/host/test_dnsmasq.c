@@ -234,6 +234,7 @@ static void test_oversized_file(void)
     dm_init(&d, "/data/big.conf");
     CHECK(dm_load(&d, &env) < 0);
     CHECK(strstr(f.says, "dnsmasq: /data/big.conf is larger than 1024 bytes") != NULL);
+    dm_publish(&d, &env, false);
     CHECK(strstr(f.state, "error=E2BIG\n") != NULL);
 }
 

@@ -77,6 +77,13 @@ static void env_out(void *ctx, const char *line)
     write(STDOUT_FILENO, "\r\n", 2);
 }
 
+static void env_err(void *ctx, const char *line)
+{
+    (void)ctx;
+    write(STDERR_FILENO, line, strlen(line));
+    write(STDERR_FILENO, "\r\n", 2);
+}
+
 void app_main(void)
 {
     char buf[DUNEOS_EXEC_ARGS_BUF_SIZE];
@@ -92,6 +99,7 @@ void app_main(void)
         .now_ms     = env_now_ms,
         .sleep_ms   = env_sleep_ms,
         .out        = env_out,
+        .err        = env_err,
     };
     int rc = hcli_run(&env, argc, argv);
     if (rc != 0) duneos_exit(rc);

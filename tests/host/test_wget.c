@@ -87,7 +87,9 @@ static void test_flags(void)
     char *bad4[] = { "wget", "-O" };
     char *bad5[] = { "wget", "http://a/", "http://b/" };
     CHECK_INT(parse(&o, 1, bad1), -EINVAL);
+    CHECK_INT(o.bad, 0);
     CHECK_INT(parse(&o, 3, bad2), -EINVAL);
+    CHECK_INT(o.bad, 'x');
     CHECK_INT(parse(&o, 4, bad3), -EINVAL);
     CHECK_INT(parse(&o, 2, bad4), -EINVAL);
     CHECK_INT(parse(&o, 3, bad5), -EINVAL);
@@ -146,24 +148,60 @@ static void test_run(void)
     reset();
     f.get_rc = -ECONNREFUSED;
     CHECK_INT(wg_run(&o, &env), 1);
-    CHECK(strstr(f.errbuf, "refused"));
+    CHECK(strstr(f.errbuf, "wget: can't connect to remote host (h): Connection refused"));
 }
 
 static void test_exit_mapping(void)
 {
-    char m[96];
-    CHECK_INT(wg_exit(0, 204, m, sizeof(m)), 0);
-    CHECK_INT(wg_exit(0, 301, m, sizeof(m)), 1);
+    char m[WG_MSG_MAX];
+    CHECK_INT(wg_exit(0, 204, "h", m, sizeof(m)), 0);
+    CHECK_INT(wg_exit(0, 301, "h", m, sizeof(m)), 1);
     CHECK_STR(m, "wget: server returned error: 301");
-    CHECK_INT(wg_exit(-EHOSTUNREACH, 0, m, sizeof(m)), 1);
-    CHECK_STR(m, "wget: EHOSTUNREACH");
+    CHECK_INT(wg_exit(-EHOSTUNREACH, 0, "10.0.0.9", m, sizeof(m)), 1);
+    CHECK_STR(m, "wget: can't connect to remote host (10.0.0.9): No route to host");
+    CHECK_INT(wg_exit(-ECONNREFUSED, 0, "192.168.5.1", m, sizeof(m)), 1);
+    CHECK_STR(m, "wget: can't connect to remote host (192.168.5.1): Connection refused");
+    CHECK_INT(wg_exit(-ECONNRESET, 0, "h", m, sizeof(m)), 1);
+    CHECK_STR(m, "wget: Connection reset by peer");
+    CHECK_INT(wg_exit(-ENOSPC, 0, "h", m, sizeof(m)), 1);
+    CHECK_STR(m, "wget: No space left on device");
+}
+
+static void test_the_longest_connect_line_fits_its_buffer(void)
+{
+    char url[96] = "http://";
+    char host[WG_HOST_MAX];
+    memset(url + 7, 'a', 80);
+    url[87] = '\0';
+    wg_host(url, host, sizeof(host));
+    CHECK_INT((int)strlen(host), WG_HOST_MAX - 1);
+    char m[WG_MSG_MAX];
+    CHECK_INT(wg_exit(-EADDRNOTAVAIL, 0, host, m, sizeof(m)), 1);
+    char want[WG_MSG_MAX];
+    snprintf(want, sizeof(want), "wget: can't connect to remote host (%s): Cannot assign requested address", host);
+    CHECK_STR(m, want);
+    CHECK((int)strlen(m) < WG_MSG_MAX - 1);
+}
+
+static void test_host_of_a_url(void)
+{
+    char h[WG_HOST_MAX];
+    wg_host("http://192.168.5.1:8080/x?y", h, sizeof(h));
+    CHECK_STR(h, "192.168.5.1");
+    wg_host("http://example.org", h, sizeof(h));
+    CHECK_STR(h, "example.org");
+    char t[4];
+    wg_host("http://abcdefgh/", t, sizeof(t));
+    CHECK_STR(t, "abc");
 }
 
 int main(void)
 {
+    test_host_of_a_url();
     test_flags();
     test_default_name();
     test_run();
     test_exit_mapping();
+    test_the_longest_connect_line_fits_its_buffer();
     return t_report("test_wget");
 }

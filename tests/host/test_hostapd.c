@@ -611,9 +611,16 @@ static void cli_out(void *ctx, const char *line)
     log_add(F.out, sizeof(F.out), line);
 }
 
+static int cli_running(void *ctx)
+{
+    (void)ctx;
+    return 1;
+}
+
 static void cli(const char *cmd)
 {
     static const hcli_env_t env = {
+        .running = cli_running, .err = cli_out,
         .read_state = cli_read, .send_verb = cli_send, .clients = cli_clients,
         .now_ms = cli_now, .sleep_ms = cli_sleep, .out = cli_out,
     };

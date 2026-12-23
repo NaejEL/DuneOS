@@ -11,5 +11,5 @@ sources:
   - $SDK/net/ifupdown.c
   - $SDK/net/ifupdown_sys.c
   - $SDK/net/confline.c
-  - $SDK/net/errname.c
+  - $SDK/net/errtext.c
 description: "Applies /etc/network/interfaces to each interface as it appears, then exits."

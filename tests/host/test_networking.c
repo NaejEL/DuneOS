@@ -72,7 +72,7 @@ static const ifu_ops_t OPS = {
     .exists = o_exists, .set_flags = o_flags, .set_addr = o_addr, .set_netmask = o_mask,
     .set_method_dhcp = o_dhcp, .set_method_static = o_static, .set_metric = o_metric,
     .add_gateway = o_gw, .dhcp_stop = o_dhcpstop, .state_read = o_sread, .state_write = o_swrite,
-    .say = f_say,
+    .say = f_say, .out = f_say,
 };
 static const ifu_opts_t OPTS = { .prog = "networking" };
 

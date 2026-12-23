@@ -5,7 +5,11 @@
 
 #include "duneos/hostapd_conf.h"
 
-#define NOT_RUNNING "hostapd_cli: hostapd not running"
+static int not_running(const hcli_env_t *e)
+{
+    e->err(e->ctx, "hostapd_cli: hostapd not running");
+    return 1;
+}
 
 static int read_state(const hcli_env_t *e, char *buf, size_t cap)
 {
@@ -40,8 +44,7 @@ static int cmd_status(const hcli_env_t *e)
 {
     char text[HOSTAPD_STATE_MAX + 1];
     if (!e->running(e->ctx) || read_state(e, text, sizeof(text)) < 0) {
-        e->out(e->ctx, NOT_RUNNING);
-        return 1;
+        return not_running(e);
     }
     print_state(e, text);
     return state_ok(text) ? 0 : 1;
@@ -51,8 +54,7 @@ static int cmd_all_sta(const hcli_env_t *e)
 {
     char text[HOSTAPD_STATE_MAX + 1];
     if (!e->running(e->ctx) || read_state(e, text, sizeof(text)) < 0) {
-        e->out(e->ctx, NOT_RUNNING);
-        return 1;
+        return not_running(e);
     }
     duneos_wifi_ap_client_t c[DUNEOS_WIFI_AP_MAX_STATIONS];
     int n = e->clients(e->ctx, c, DUNEOS_WIFI_AP_MAX_STATIONS);
@@ -76,14 +78,12 @@ static int cmd_verb(const hcli_env_t *e, const char *verb, bool want_enabled, bo
     char text[HOSTAPD_STATE_MAX + 1];
     char before[16] = "";
     if (!e->running(e->ctx)) {
-        e->out(e->ctx, NOT_RUNNING);
-        return 1;
+        return not_running(e);
     }
     if (read_state(e, text, sizeof(text)) >= 0) hostapd_state_get(text, "seq", before, sizeof(before));
 
     if (e->send_verb(e->ctx, verb) != 0) {
-        e->out(e->ctx, NOT_RUNNING);
-        return 1;
+        return not_running(e);
     }
 
     uint32_t start = e->now_ms(e->ctx);
@@ -94,7 +94,7 @@ static int cmd_verb(const hcli_env_t *e, const char *verb, bool want_enabled, bo
             break;
         }
         if ((uint32_t)(e->now_ms(e->ctx) - start) >= HCLI_WAIT_MS) {
-            e->out(e->ctx, "hostapd_cli: no answer from hostapd");
+            e->err(e->ctx, "hostapd_cli: no answer from hostapd");
             return 1;
         }
         e->sleep_ms(e->ctx, HCLI_POLL_MS);
@@ -126,20 +126,28 @@ static int cmd_verb(const hcli_env_t *e, const char *verb, bool want_enabled, bo
     return 1;
 }
 
+static int usage(const hcli_env_t *e)
+{
+    e->err(e->ctx, HCLI_USAGE);
+    return 1;
+}
+
 int hcli_run(const hcli_env_t *e, int argc, char **argv)
 {
     int i = 1;
     if (i < argc && strcmp(argv[i], "-i") == 0) {
         if (i + 1 >= argc || strcmp(argv[i + 1], "ap0") != 0) {
-            e->out(e->ctx, "hostapd_cli: the AP interface is ap0");
-            return 2;
+            e->err(e->ctx, "hostapd_cli: the AP interface is ap0");
+            return 1;
         }
         i += 2;
+    } else if (i < argc && argv[i][0] == '-' && argv[i][1] != '\0') {
+        char line[40];
+        snprintf(line, sizeof(line), "hostapd_cli: invalid option -- '%c'", argv[i][1]);
+        e->err(e->ctx, line);
+        return usage(e);
     }
-    if (i + 1 != argc) {
-        e->out(e->ctx, HCLI_USAGE);
-        return 2;
-    }
+    if (i + 1 != argc) return usage(e);
 
     const char *cmd = argv[i];
     if (strcmp(cmd, "status") == 0) return cmd_status(e);
@@ -147,6 +155,5 @@ int hcli_run(const hcli_env_t *e, int argc, char **argv)
     if (strcmp(cmd, "enable") == 0) return cmd_verb(e, "ENABLE", true, true);
     if (strcmp(cmd, "disable") == 0) return cmd_verb(e, "DISABLE", false, true);
     if (strcmp(cmd, "reload") == 0) return cmd_verb(e, "RELOAD", false, false);
-    e->out(e->ctx, HCLI_USAGE);
-    return 2;
+    return usage(e);
 }

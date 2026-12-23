@@ -413,7 +413,7 @@ static int state_rewrite(const ifu_ops_t *ops, const char *name, bool add)
 static int failed(const ifu_ops_t *ops, const ifu_opts_t *o, const char *name, const char *what, int rc)
 {
     char msg[120];
-    snprintf(msg, sizeof(msg), "%s: %s: %s failed (%s)", o->prog, name, what, net_errname(-rc));
+    snprintf(msg, sizeof(msg), "%s: %s: %s failed: %s", o->prog, name, what, net_errtext(-rc));
     ops->say(ops->ctx, msg);
     return 1;
 }
@@ -430,7 +430,7 @@ static bool announce(const ifu_ops_t *ops, const ifu_opts_t *o, const char *fmt,
     if (o->dry || o->verbose) {
         char msg[96];
         snprintf(msg, sizeof(msg), fmt, arg);
-        ops->say(ops->ctx, msg);
+        ops->out(ops->ctx, msg);
     }
     return !o->dry;
 }
@@ -547,7 +547,7 @@ static int usage(const ifu_io_t *io)
     char msg[96];
     snprintf(msg, sizeof(msg), "usage: %s [-a] [-n] [-v] [-f] [-i <file>] [<interface>...]", io->prog);
     io->say(io->ctx, msg);
-    return 2;
+    return 1;
 }
 
 int ifu_cli(bool down, int argc, char **argv, const ifu_io_t *io, const ifu_ops_t *ops)
@@ -573,7 +573,8 @@ int ifu_cli(bool down, int argc, char **argv, const ifu_io_t *io, const ifu_ops_
             else if (*c == 'i' && c[1] == '\0' && i + 1 < argc) file = argv[++i];
             else {
                 char msg[96];
-                snprintf(msg, sizeof(msg), "%s: unsupported option '-%c'", io->prog, *c);
+                snprintf(msg, sizeof(msg), *c == 'i' ? "%s: option requires an argument -- '%c'"
+                                                     : "%s: invalid option -- '%c'", io->prog, *c);
                 io->say(io->ctx, msg);
                 return usage(io);
             }
@@ -586,7 +587,7 @@ int ifu_cli(bool down, int argc, char **argv, const ifu_io_t *io, const ifu_ops_
     int rc = ifu_load(file, &cfg, io, &refused);
     if (rc < 0) {
         char msg[96];
-        snprintf(msg, sizeof(msg), "%s: cannot read the interfaces file (%s)", io->prog, net_errname(-rc));
+        snprintf(msg, sizeof(msg), "%s: cannot read the interfaces file: %s", io->prog, net_errtext(-rc));
         io->say(io->ctx, msg);
         return 1;
     }

@@ -17,6 +17,7 @@ typedef struct {
     const char *out;        /* NULL: the URL's last component; "-": stdout */
     int         timeout_s;
     const char *url;
+    char        bad;        /* the unknown option letter of a refused command line, else 0 */
 } wg_opts_t;
 
 #define WG_USAGE "usage: wget [-q] [-O <file>|-O -] [-T <sec>] <url>"
@@ -27,9 +28,19 @@ int wg_parse(int argc, char **argv, wg_opts_t *o);
 /* The last path component of the URL (query and fragment dropped), or "index.html". */
 void wg_default_name(const char *url, char *out, size_t cap);
 
+#define WG_HOST_MAX 64
+
+/* Room for the longest stderr line: the BusyBox connect sentence (36 characters) with
+ * a host of WG_HOST_MAX - 1, "): " and the longest libc text of a connect failure. */
+#define WG_MSG_MAX 160
+
+/* The host part of the URL, as written (the address of a numeric URL), cut to cap. */
+void wg_host(const char *url, char *out, size_t cap);
+
 /* The exit code of a finished transfer (rc from httpc_get, the HTTP status): 0 for a 2xx,
- * 1 otherwise, with the stderr line in msg. */
-int wg_exit(int rc, int status, char *msg, size_t cap);
+ * 1 otherwise, with the stderr line in msg. A failed connect reads as BusyBox prints it:
+ * "wget: can't connect to remote host (<host>): <libc text>". */
+int wg_exit(int rc, int status, const char *host, char *msg, size_t cap);
 
 typedef int (*wg_body_fn)(const void *data, size_t len, void *ctx);
 
