@@ -176,6 +176,12 @@ static void env_out(void *ctx, const char *text)
     out(text);
 }
 
+static void env_err(void *ctx, const char *text)
+{
+    (void)ctx;
+    write(STDERR_FILENO, text, strlen(text));
+}
+
 int app_main(void)
 {
     char  argbuf[128];
@@ -193,11 +199,16 @@ int app_main(void)
         .no_eth        = env_no_eth,
         .default_route = env_default_route,
         .out           = env_out,
+        .err           = env_err,
         .set_up        = env_set_up,
     };
     ifc_cmd_t cmd;
+    if (argc > 1 && argv[1][0] == '-' && argv[1][1]) {
+        duneos_bin_badopt("ifconfig", argv[1][1], "usage: ifconfig [<if> [up|down]]");
+        return 2;
+    }
     if (ifc_parse(argc, argv, &cmd) != 0) {
-        out(IFC_USAGE);
+        write(STDERR_FILENO, IFC_USAGE, strlen(IFC_USAGE));
         return 2;
     }
     int status = cmd.act == IFC_LIST ? ifc_run(&env, cmd.name)

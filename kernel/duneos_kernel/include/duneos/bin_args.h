@@ -24,10 +24,14 @@
  * Args cannot contain newlines — true for any shell-parsed input.
  */
 
+#include <errno.h>
 #include <fcntl.h>
 #include <unistd.h>
 #include <string.h>
 #include <stdlib.h>
+#include <stdio.h>
+
+extern void duneos_exit(int code) __attribute__((noreturn));
 
 #ifndef DUNEOS_EXEC_ARGS_PATH
 #define DUNEOS_EXEC_ARGS_PATH     "/tmp/.exec_args"
@@ -43,7 +47,8 @@
  * buf must be DUNEOS_EXEC_ARGS_BUF_SIZE bytes.
  * Sets *cwd_out to point into buf (default "/sd" on failure).
  * Fills argv[0..argc-1] with pointers into buf.
- * Returns argc (0 on failure).
+ * Returns argc (0 on failure), or -E2BIG when the line has more than maxargv
+ * words: argv[0] is filled, the rest is never a shortened list.
  */
 static inline int duneos_bin_args_raw(char *buf, int bufsz,
                                        char **cwd_out,
@@ -75,16 +80,17 @@ static inline int duneos_bin_args_raw(char *buf, int bufsz,
     int argc = atoi(p);
     p = eol + 1;
 
-    /* Lines 3…: argv entries. Cap at maxargv — only that many argv[] slots were
-     * filled, so the caller must never see a larger argc (it would index past
-     * its argv[] array). Triggered once shell globbing yields many arguments. */
-    if (argc > maxargv) argc = maxargv;
-    for (int i = 0; i < argc; i++) {
+    /* Lines 3…: argv entries. More words than slots is an error the bin
+     * reports, never a shortened argv. */
+    int too_many = argc > maxargv;
+    int fill = too_many ? 1 : argc;
+    for (int i = 0; i < fill; i++) {
         eol = strchr(p, '\n');
         if (eol) *eol = '\0';
         argv[i] = p;
         if (eol) p = eol + 1;
     }
+    if (too_many) return -E2BIG;
     return argc;
 }
 
@@ -116,6 +122,15 @@ static inline int duneos_bin_stdin_from(const char *path)
     return 0;
 }
 
+static inline void duneos_bin_args_die(const char *cmd, const char *why)
+{
+    char m[96];
+    int  n = snprintf(m, sizeof(m), "%s: %s\r\n", cmd, why);
+    if (n > 0 && write(STDERR_FILENO, m, (size_t)(n < (int)sizeof(m) ? n : (int)sizeof(m) - 1)) < 0)
+        duneos_exit(1);   /* nowhere left to say it */
+    duneos_exit(1);
+}
+
 static inline int duneos_bin_args(char *buf, int bufsz,
                                    char **cwd_out,
                                    char **argv, int maxargv)
@@ -123,11 +138,13 @@ static inline int duneos_bin_args(char *buf, int bufsz,
     char *cwd = NULL;
     int argc = duneos_bin_args_raw(buf, bufsz, &cwd, argv, maxargv);
     if (cwd_out) *cwd_out = cwd;
+    if (argc < 0) duneos_bin_args_die(argv[0], "too many arguments");
     if (argc >= 3 && strcmp(argv[argc - 2], DUNEOS_STDIN_MARK) == 0) {
         char path[256];
         const char *f = argv[argc - 1];
-        if (f[0] == '/' || !cwd) snprintf(path, sizeof(path), "%s", f);
-        else snprintf(path, sizeof(path), "%s/%s", cwd, f);
+        int pn = (f[0] == '/' || !cwd) ? snprintf(path, sizeof(path), "%s", f)
+                                       : snprintf(path, sizeof(path), "%s/%s", cwd, f);
+        if (pn >= (int)sizeof(path)) duneos_bin_args_die(argv[0], "input path too long");
         return duneos_bin_stdin_from(path) == 0 ? argc - 2 : argc;
     }
     if (argc < 2 || !duneos_bin_is_stage_input(argv[argc - 1])) return argc;
@@ -187,7 +204,8 @@ static inline int duneos_opt(const duneos_opts_t *o, char c)
     return o->set[(unsigned char)c & 0x7f];
 }
 
-/* Uniform diagnostics on stdout (the shell's captured stream). */
+/* Uniform diagnostics on stderr: the shell shows them on its console and a
+ * `>` does not capture them. */
 static inline void duneos_bin_err(const char *cmd, const char *msg)
 {
     char b[192];
@@ -195,7 +213,7 @@ static inline void duneos_bin_err(const char *cmd, const char *msg)
     if (n <= 0) return;
     /* snprintf returns the would-be length — clamp on truncation. */
     if (n >= (int)sizeof(b)) n = (int)sizeof(b) - 1;
-    write(STDOUT_FILENO, b, (size_t)n);
+    write(STDERR_FILENO, b, (size_t)n);
 }
 
 static inline void duneos_bin_badopt(const char *cmd, char bad, const char *usage)
@@ -205,5 +223,5 @@ static inline void duneos_bin_badopt(const char *cmd, char bad, const char *usag
                      cmd, bad, usage);
     if (n <= 0) return;
     if (n >= (int)sizeof(b)) n = (int)sizeof(b) - 1;
-    write(STDOUT_FILENO, b, (size_t)n);
+    write(STDERR_FILENO, b, (size_t)n);
 }

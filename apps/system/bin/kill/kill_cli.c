@@ -5,6 +5,8 @@
 
 const char KILL_CLI_USAGE[] = "usage: kill <name>...";
 
+static void diag(kill_say_fn say, const char *line, void *ctx) { say(line, 1, ctx); }
+
 static void report(const char *name, int rc, kill_say_fn say, void *ctx)
 {
     char line[160];
@@ -25,23 +27,23 @@ static void report(const char *name, int rc, kill_say_fn say, void *ctx)
         snprintf(line, sizeof line, "kill: '%s' failed (%d)", name, rc);
         break;
     }
-    say(line, ctx);
+    say(line, rc != 0, ctx);
 }
 
 int kill_cli_run(int argc, char **argv, kill_stop_fn stop, kill_say_fn say, void *ctx)
 {
     if (argc == 0) {
-        say("kill: no arguments received — command not run", ctx);
+        diag(say, "kill: no arguments received — command not run", ctx);
         return KILL_EXIT_FAIL;
     }
     if (argc < 2) {
-        say(KILL_CLI_USAGE, ctx);
+        say(KILL_CLI_USAGE, 1, ctx);
         return KILL_EXIT_FAIL;
     }
     for (int i = 1; i < argc; i++) {
         if (argv[i][0] == '-') {
-            say("kill: signals are not supported", ctx);
-            say(KILL_CLI_USAGE, ctx);
+            diag(say, "kill: signals are not supported", ctx);
+            say(KILL_CLI_USAGE, 1, ctx);
             return KILL_EXIT_FAIL;
         }
     }

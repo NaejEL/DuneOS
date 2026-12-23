@@ -109,18 +109,18 @@ void app_main(void)
 
     duneos_opts_t o;
     if (duneos_bin_getopts(argc, argv, "n", &o) != 0)
-        { duneos_bin_badopt("sed", o.bad, USAGE); return; }
+        { duneos_bin_badopt("sed", o.bad, USAGE); duneos_exit(1); }
     g_nflag = duneos_opt(&o, 'n');
 
     int ai = o.argi;
-    if (ai >= argc) { duneos_bin_err("sed", USAGE); return; }
+    if (ai >= argc) { duneos_bin_err("sed", USAGE); duneos_exit(1); }
 
     const char *script = argv[ai++];
     char rebuf[160];
 
     if (script[0] == 's') {
         char d = script[1];
-        if (!d) { duneos_bin_err("sed", "bad s command"); return; }
+        if (!d) { duneos_bin_err("sed", "bad s command"); duneos_exit(1); }
         const char *sp = copy_until(script + 2, d, rebuf, sizeof(rebuf));
         sp = copy_until(sp, d, g_repl, sizeof(g_repl));
         for (; *sp; sp++) { if (*sp == 'g') g_global = 1; else if (*sp == 'p') g_pflag = 1; }
@@ -128,22 +128,24 @@ void app_main(void)
     } else if (script[0] == '/') {
         const char *sp = copy_until(script + 1, '/', rebuf, sizeof(rebuf));
         g_cmd = *sp;
-        if (g_cmd != 'd' && g_cmd != 'p') { duneos_bin_err("sed", "expected /re/d or /re/p"); return; }
+        if (g_cmd != 'd' && g_cmd != 'p') { duneos_bin_err("sed", "expected /re/d or /re/p"); duneos_exit(1); }
     } else {
         duneos_bin_err("sed", USAGE);
-        return;
+        duneos_exit(1);
     }
 
     re_t prog = re_compile(rebuf);
-    if (!prog) { duneos_bin_err("sed", "bad pattern"); return; }
+    if (!prog) { duneos_bin_err("sed", "bad pattern"); duneos_exit(1); }
 
     if (ai >= argc) { run_fd(STDIN_FILENO, prog); return; }
+    int failed = 0;
     for (; ai < argc; ai++) {
         char path[256];
         duneos_bin_resolve(argv[ai], cwd, path, sizeof(path));
         int fd = open(path, O_RDONLY);
-        if (fd < 0) { char m[300]; snprintf(m, sizeof(m), "%s: %s", path, strerror(errno)); duneos_bin_err("sed", m); continue; }
+        if (fd < 0) { char m[300]; snprintf(m, sizeof(m), "%s: %s", path, strerror(errno)); duneos_bin_err("sed", m); failed = 1; continue; }
         run_fd(fd, prog);
         close(fd);
     }
+    if (failed) duneos_exit(1);
 }

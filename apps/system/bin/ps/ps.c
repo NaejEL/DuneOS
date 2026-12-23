@@ -8,13 +8,22 @@
 #include <stdio.h>
 
 #include "duneos/libdune.h"
+#include <duneos/bin_args.h>
 
+#define USAGE "usage: ps"
 #define MAX_PROCS 16
 
 static void put(const char *s, int n) { write(STDOUT_FILENO, s, n); }
 
 void app_main(void)
 {
+    char ab[DUNEOS_EXEC_ARGS_BUF_SIZE];
+    char *argv[4]; char *cwd;
+    int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 4);
+    duneos_opts_t o;
+    if (duneos_bin_getopts(argc, argv, "", &o) != 0) { duneos_bin_badopt("ps", o.bad, USAGE); duneos_exit(1); }
+    if (o.argi < argc) { duneos_bin_err("ps", USAGE); duneos_exit(1); }
+
     duneos_proc_mem_t p[MAX_PROCS];
     int n = duneos_supervisor_list_mem(p, MAX_PROCS);
 

@@ -11,6 +11,8 @@
 #include <string.h>
 #include <unistd.h>
 
+#include <stdlib.h>
+
 #include "duneos/ambient.h"
 #include "duneos/meminfo.h"
 #include "tassert.h"
@@ -25,6 +27,13 @@ static ssize_t t_write(int fd, const void *buf, size_t n);
 static int     t_open(const char *path, int flags, ...);
 static ssize_t t_read(int fd, void *buf, size_t n);
 static int     t_close(int fd);
+
+/* free reads its arguments (LINUX-01): no case here reaches a usage error. */
+void duneos_exit(int code)
+{
+    fprintf(stderr, "free exited with %d\n", code);
+    exit(code ? code : 1);
+}
 
 #include "../../apps/system/bin/free/free.c"
 #include "../../apps/system/bin/free/free_netmem.c"

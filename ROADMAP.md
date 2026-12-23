@@ -10,7 +10,7 @@ The user must never have to touch CMake or the kernel internals. One YAML file a
 
 Owner priorities, 2026-12-20: 1. RAM. 2. The network (Phase 34). 3. The Finished Xtensa product milestone. 4. Ports: finish the Guition, then the Flipper Zero. 5. Robots: bala, then a spider robot.
 
-The current ABI is 17 and the version 0.17.0 (`kernel/duneos_kernel/include/duneos/abi.h`); the latest tag is `v0.5.0`.
+The current ABI is 18 and the version 0.18.0 (`kernel/duneos_kernel/include/duneos/abi.h`); the latest tag is `v0.5.0`.
 
 ## Where it runs today
 
@@ -101,6 +101,7 @@ CardPuter and T-Embed:
 - headless: **SD-ESP32-01** `tests/board/sd-write-01.yaml` on the T-Embed and the Guition; the M5Stack Core run is in the spec's Findings ([spec](specs/SPEC-sd-esp32-01.md)).
 - owner: **RELEASE-01** merged image boots, catalogue `.dap` on the SD ([row](project/roadmap/board-runs-pending.md)).
 - owner: **RELEASE-02** web flasher from Chromium ([row](project/roadmap/board-runs-pending.md)).
+- headless: **LINUX-01** `tests/board/linux-01-shell.yaml` in four scripts (the base plus `-resident`, `-sh` and `-grep`) on the CardPuter, the T-Embed, the M5Stack Core and the Guition ([spec](specs/SPEC-linux-01-shell-conventions.md)).
 - headless: **POSIX-04** env and signals AC12 ([row](project/roadmap/board-runs-pending.md)).
 - headless: **POSIX-07** conformance suite apps ([row](project/roadmap/board-runs-pending.md)).
 - headless + owner: **TLSF-01** AC12 handoff path, ten boots ([row](project/roadmap/board-runs-pending.md)).

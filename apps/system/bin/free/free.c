@@ -5,6 +5,9 @@
 #include "duneos/meminfo.h"
 #include "duneos/ambient.h"
 #include "free_netmem.h"
+#include <duneos/bin_args.h>
+
+#define USAGE "usage: free"
 
 extern int esp_get_free_heap_size(void);
 
@@ -61,6 +64,13 @@ void app_main(void)
 {
     char b[192];
     int  n;
+
+    char ab[DUNEOS_EXEC_ARGS_BUF_SIZE];
+    char *argv[4]; char *cwd;
+    int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 4);
+    duneos_opts_t o;
+    if (duneos_bin_getopts(argc, argv, "", &o) != 0) { duneos_bin_badopt("free", o.bad, USAGE); duneos_exit(1); }
+    if (o.argi < argc) { duneos_bin_err("free", USAGE); duneos_exit(1); }
 
     put_boot_stack();
 

@@ -68,6 +68,8 @@ static inline shell_amp_t shell_amp_scan(const char *s, size_t *cut)
 #endif
         } else if ((c == '&' && s[i + 1] == '&') || (c == '|' && s[i + 1] == '|')) {
             i++;
+        } else if (c == '&' && i > 0 && s[i - 1] == '>') {
+            /* the `&` of `2>&1`, not a background marker */
         } else if (c == '&') {
             lone++;
             amp = i;

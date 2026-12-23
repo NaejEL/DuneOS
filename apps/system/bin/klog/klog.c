@@ -6,15 +6,25 @@
 
 extern int usleep(unsigned int usec);
 
+#include <duneos/bin_args.h>
+
+#define USAGE "usage: klog"
+
 void app_main(void)
 {
+    char ab[DUNEOS_EXEC_ARGS_BUF_SIZE];
+    char *argv[4]; char *cwd;
+    int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 4);
+    duneos_opts_t o;
+    if (duneos_bin_getopts(argc, argv, "", &o) != 0) { duneos_bin_badopt("klog", o.bad, USAGE); duneos_exit(1); }
+    if (o.argi < argc) { duneos_bin_err("klog", USAGE); duneos_exit(1); }
+
     int fd = open("/dev/klog", O_RDONLY);
     if (fd < 0) {
         char msg[64];
-        int  n = snprintf(msg, sizeof(msg),
-                          "klog: cannot open /dev/klog (errno=%d)\r\n", errno);
-        if (n > 0) write(STDOUT_FILENO, msg, (size_t)n);
-        return;
+        snprintf(msg, sizeof(msg), "cannot open /dev/klog (errno=%d)", errno);
+        duneos_bin_err("klog", msg);
+        duneos_exit(1);
     }
 
     /* Emit one whole line per write, then pause ~2 ms so the USB-CDC FIFO

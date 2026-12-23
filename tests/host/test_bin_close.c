@@ -39,6 +39,7 @@ static int run_bin(const char *cmd, const char *words, int fail_close, char *out
         setenv("T_ARGS", args, 1);
         if (fail_close) setenv("T_CLOSE_FAIL", "1", 1);
         dup2(p[1], STDOUT_FILENO);
+        dup2(p[1], STDERR_FILENO);
         close(p[0]);
         close(p[1]);
         char exe[64];

@@ -49,17 +49,19 @@ void app_main(void)
     int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 16);
 
     duneos_opts_t o;
-    if (duneos_bin_getopts(argc, argv, "lwc", &o) != 0) { duneos_bin_badopt("wc", o.bad, USAGE); return; }
+    if (duneos_bin_getopts(argc, argv, "lwc", &o) != 0) { duneos_bin_badopt("wc", o.bad, USAGE); duneos_exit(1); }
     g_l = duneos_opt(&o, 'l'); g_w = duneos_opt(&o, 'w'); g_c = duneos_opt(&o, 'c');
     g_any = g_l || g_w || g_c;
 
     if (o.argi >= argc) { count_fd(STDIN_FILENO, NULL); return; }
+    int failed = 0;
     for (int i = o.argi; i < argc; i++) {
         char path[256];
         duneos_bin_resolve(argv[i], cwd, path, sizeof(path));
         int fd = open(path, O_RDONLY);
-        if (fd < 0) { char m[300]; snprintf(m, sizeof(m), "%s: %s", argv[i], strerror(errno)); duneos_bin_err("wc", m); continue; }
+        if (fd < 0) { char m[300]; snprintf(m, sizeof(m), "%s: %s", argv[i], strerror(errno)); duneos_bin_err("wc", m); failed = 1; continue; }
         count_fd(fd, argv[i]);
         close(fd);
     }
+    if (failed) duneos_exit(1);
 }

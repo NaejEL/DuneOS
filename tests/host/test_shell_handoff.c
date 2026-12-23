@@ -316,6 +316,31 @@ static void test_functions_and_syntax(void)
     CHECK_INT(g_efault, 0);
 }
 
+/* LINUX-01: a `for` of more words than the loop holds, typed at the line runner of a
+ * PSRAM board, is refused by `sh` on its fd 2 in one write (a message and its newline drained
+ * apart let the sentinel `echo` land mid-line, and `dbt shell run` then never
+ * sees its status), and the runner is back at its prompt with nothing of the
+ * hand-off left behind. */
+static void test_for_word_limit_through_sh(void)
+{
+    reset();
+    char line[1024];
+    int  o = snprintf(line, sizeof(line), "for i in");
+    for (int w = 1; w <= 40; w++) o += snprintf(line + o, sizeof(line) - (size_t)o, " %d", w);
+    snprintf(line + o, sizeof(line) - (size_t)o, "; do echo $i; done; echo END:$?");
+
+    const char *out = run(line);
+    CHECK_INT(g_sh_runs, 1);
+    CHECK_INT(g_errlog_writes, 1);
+    CHECK(strstr(out, "END:2\n") != NULL);
+    CHECK(strstr(out, "shell: too many words (max 32)") != NULL);
+    CHECK(strstr(out, "1\n") == NULL);
+    CHECK_INT(handoff_files_left(), 0);
+    CHECK_INT(g_efault, 0);
+    CHECK_STR(run("echo back"), "back\n");
+    CHECK_INT(runner_status(), 0);
+}
+
 /* Ctrl-C while the runner waits for sh (AC15). */
 static void test_ctrl_c(void)
 {
@@ -637,6 +662,7 @@ int main(void)
     test_state_back();
     test_state_table_bound();
     test_functions_and_syntax();
+    test_for_word_limit_through_sh();
     test_ctrl_c();
     test_path_words();
     test_path_words_in_sh();
