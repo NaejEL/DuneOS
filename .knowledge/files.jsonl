@@ -1419,7 +1419,7 @@
 {"lang": "markdown", "lines": 203, "path": "specs/SPEC-posix-07-conformance-suite.md", "sha256": "cd8c0acb28ea4e4ea75f86bfc8aac0c22c43f140feaa8e690b0a2f61ad6d3795", "size": 23146}
 {"lang": "markdown", "lines": 138, "path": "specs/SPEC-proc-01-kill-ps.md", "sha256": "56dae0c1c147024f1311d142b07f451cc229ae5e805ddf8c6d9d85e5e5233cfc", "size": 14716}
 {"lang": "markdown", "lines": 242, "path": "specs/SPEC-profile-groups-01.md", "sha256": "b7c5534eb23f67fce532931e193839a9bae6ac7f8291e49278be04a5e0cfb51e", "size": 28413}
-{"lang": "markdown", "lines": 60, "path": "specs/SPEC-profile-groups-02.md", "sha256": "86a01b022dd22f5a6b5d97553e65e22977770dc89b1643e8be193e04451b87f3", "size": 9372}
+{"lang": "markdown", "lines": 61, "path": "specs/SPEC-profile-groups-02.md", "sha256": "a9bd161cd0709022ff5bafae22f7dccf9db51f44663abe77e2c3ddd54acb9fb0", "size": 9932}
 {"lang": "markdown", "lines": 328, "path": "specs/SPEC-psram-exec-01-study.md", "sha256": "dc789bd04685cc999c6de48e1fc5349a1353b539a41f3bf10cdbd84b4f6be7c3", "size": 38605}
 {"lang": "markdown", "lines": 94, "path": "specs/SPEC-pwr-01-screen-off-idle.md", "sha256": "5212bf9edbd8b29435dac9d516a71eb13406f5caba5ad6e057a49ff412754c0b", "size": 13946}
 {"lang": "markdown", "lines": 238, "path": "specs/SPEC-pwr-03-sleep-and-wake-locks.md", "sha256": "80f582a82825b672482769eab040395eb8136a08946143be80f46d333baca7d7", "size": 23560}
