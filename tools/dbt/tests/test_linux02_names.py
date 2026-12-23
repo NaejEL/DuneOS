@@ -18,7 +18,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
-# The board script that proves the old names answer `not found` has to type them.
+# The board script that proves the old names are gone from flash has to type them.
 NOT_FOUND_SCRIPT = "tests/board/linux-02-commands.yaml"
 # The user's command reference lists each old name next to its replacement.
 RENAMES_PAGE = "docs/user/commands.md"
@@ -128,8 +128,8 @@ ALLOWED_LINES = (
     ("tools/dbt/icons.py", "nano = root"),
     ("tools/dbt/icons.py", "sorted(nano.glob"),
     ("tools/dbt/icons.py", "-I{nano}"),
-    (NOT_FOUND_SCRIPT, "command: fwupdmgr"),
-    (NOT_FOUND_SCRIPT, "command: nano"),
+    (NOT_FOUND_SCRIPT, "command: ls /bin/fwupdmgr.dap"),
+    (NOT_FOUND_SCRIPT, "command: ls /bin/nano.dap"),
 )
 
 

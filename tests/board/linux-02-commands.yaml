@@ -131,28 +131,40 @@ steps:
     command: tail -n 2 /proc/meminfo
     status: 0
   - kind: run
-    command: logs
-    status: any
+    command: echo beta | grep beta | head -1
+    status: 0
     expect:
-      - 'not found'
+      - '^beta$'
   - kind: run
-    command: fwupd
-    status: any
+    command: klog | tail -5 | wc -l
+    status: 0
     expect:
-      - 'not found'
+      - '^\s*5\b'
+  # The old names are gone from the image; a card may still carry an old program in /sd/bin,
+  # which the shell would find, so these look at flash.
   - kind: run
-    command: fwupdmgr
-    status: any
+    command: ls /bin/logs.dap
+    status: 1
     expect:
-      - 'not found'
+      - 'No such file or directory'
   - kind: run
-    command: nano
-    status: any
+    command: ls /bin/fwupd.dap
+    status: 1
     expect:
-      - 'not found'
+      - 'No such file or directory'
   - kind: run
-    command: logread
-    status: any
+    command: ls /bin/fwupdmgr.dap
+    status: 1
+    expect:
+      - 'No such file or directory'
+  - kind: run
+    command: ls /bin/nano.dap
+    status: 1
+    expect:
+      - 'No such file or directory'
+  - kind: run
+    command: logread > /dev/null
+    status: 0
   - kind: klog
     alerts: none
     save: linux-02-commands-klog.txt
