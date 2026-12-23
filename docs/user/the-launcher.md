@@ -28,7 +28,8 @@ is already open changes the next time you start it.
 
 **Wallpaper.** Pick a picture from the SD card, or **None**. See below to add your own.
 
-**Brightness.** From 10 to 100 %, on boards that can dim their screen.
+**Brightness.** From 10 to 100 %, on boards that can dim their screen. The
+[`settings`](../../apps/user/settings/README.md) page has the details of each panel.
 
 **Input** *(boards with a wheel)*. Reverse the direction of the wheel, or change how
 long you press before it counts as a hold. **board** puts the original setting back.
@@ -45,6 +46,9 @@ long you press before it counts as a hold. **board** puts the original setting b
 2. Copy `wall.dr` to `/sd/share/wallpapers/` on the card.
 3. Choose it in **Settings**, under **Wallpaper**.
 
+A picture smaller than the screen is centred, a larger one is cropped. If the file
+or the card is gone, the launcher shows the plain background of the theme.
+
 ## Questions
 
 **Why do some apps show the same plain icon?**
@@ -59,6 +63,10 @@ back on the same app.
 **The screen turned itself off.**
 Some boards do this after a while without input. The first key press only wakes the
 screen.
+
+**The boot logo.**
+The splash screen shows the logo from the SD card, and draws the DuneOS mark when
+the card has none.
 
 **Settings says "Not saved: no /data".**
 This board image has no storage for settings, so your choice cannot be kept.

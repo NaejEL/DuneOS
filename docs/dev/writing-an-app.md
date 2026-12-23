@@ -263,7 +263,7 @@ An app can open a WiFi network of its own and serve pages on it with the SDK's
   access point mode: `duneos_wifi_ap_start()` returns `-ENOTSUP`, while stop,
   status and clients succeed and report no access point.
 
-See [Access point and HTTP server](sdk/http-server.md) for the details and the
+See [Access point and HTTP server](../../sdk/net/README.md) for the details and the
 HTTP server.
 
 ## How the shell runs your app
@@ -280,6 +280,26 @@ that argument off `argv`, opens it on a descriptor of its own and returns the sh
 `STDIN_FILENO` name that descriptor (fd 0 is global to every task and is never replaced), so a bin
 reads `STDIN_FILENO` when it has no file operand and never sees the pipe path. Ctrl-C on a serial console, or `kill <name>` from another shell, stops you. The full rationale is in
 [Kernel / userspace boundary](kernel-userspace-boundary.md#captured-vs-spawned-apps).
+
+A background app (a line ending in `&`) gets its arguments through `/tmp/.exec_args`, which is one
+shared file: read them as soon as you start, because a command typed right afterwards can overwrite
+them.
+
+## Document your app
+
+Write a `README.md` in the folder that holds your `duneos.yaml`. It is your app's page in the wiki's
+[Apps and commands](../apps/index.md), and nothing else is asked of you: no field in the manifest,
+no header in the page.
+
+- Start with `# name`, then a paragraph whose first sentence says what the app is for. That
+  sentence is your line in the catalogue.
+- Put an example before the options.
+- Use plain Markdown that reads the same on GitHub: no `!!!` boxes or tabs (write
+  `> **Warning:** text`), and relative links to files of the repository.
+- The group is the `category` your manifest already declares for the launcher, or "Other". A folder
+  under `apps/system/bin/` is a command.
+
+The page never enters the `.dap` or the flash image. An app with no README is simply not listed.
 
 ## Build and deploy with `dbt`
 

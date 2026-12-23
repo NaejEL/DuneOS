@@ -283,7 +283,7 @@ Everything beyond POSIX lives in `<duneos/libdune.h>`:
   (`1` flips the wheel, relative to the board) and `input.long_ms` (300-2000 ms,
   the long-press threshold of keys that already have one); anything else falls
   back to the board's value, and an app linking `libinput_fd.c` needs FS_READ
-  ([input intents](sdk/input-intents.md)).
+  ([input intents](../../sdk/input/README.md)).
 - **Low level** — `duneos_sys_restart()`, `duneos_sys_free_heap()`.
 
 ## SDK libraries
@@ -300,15 +300,15 @@ They split into a handful of areas, each documented on its own page:
 
 | Area | Headers | What it covers |
 | --- | --- | --- |
-| [Graphics & display](sdk/graphics.md) | `<duneos/gfx.h>`, `<duneos/disp.h>` | RGB565 drawing (`libgfx`), buffered vs stream modes, the chip-agnostic display front-end (`libdisp`) and the ST7789 backend |
-| [UI widget toolkit](sdk/ui-toolkit.md) | `<duneos/ui.h>`, `<duneos/ui_carousel.h>` | `libui` — lists, title/status bars, text entry, on-screen keyboard — and the launcher's reusable icon carousel |
-| [Input & intents](sdk/input-intents.md) | `<duneos/input.h>` | `libinput` — portable input: raw hardware events translated into a small vocabulary of **intents** so apps are not keyboard-bound (ADR 042) |
-| [Sensors & battery](sdk/sensors-battery.md) | `<duneos/battery.h>` | `libbattery` — chip-agnostic fuel-gauge reads, backend selected from the board YAML |
-| [Access point & HTTP server](sdk/http-server.md) | `<duneos/httpd.h>`, `<duneos/psk_file.h>` | the soft-AP calls, the poll-driven HTTP server and reading a passphrase from a file |
+| [Graphics & display](../../sdk/display/README.md) | `<duneos/gfx.h>`, `<duneos/disp.h>` | RGB565 drawing (`libgfx`), buffered vs stream modes, the chip-agnostic display front-end (`libdisp`) and the ST7789 backend |
+| [UI widget toolkit](../../sdk/ui/README.md) | `<duneos/ui.h>`, `<duneos/ui_carousel.h>` | `libui` — lists, title/status bars, text entry, on-screen keyboard — and the launcher's reusable icon carousel |
+| [Input & intents](../../sdk/input/README.md) | `<duneos/input.h>` | `libinput` — portable input: raw hardware events translated into a small vocabulary of **intents** so apps are not keyboard-bound (ADR 042) |
+| [Sensors & battery](../../sdk/sensor/README.md) | `<duneos/battery.h>` | `libbattery` — chip-agnostic fuel-gauge reads, backend selected from the board YAML |
+| [Access point & HTTP server](../../sdk/net/README.md) | `<duneos/httpd.h>`, `<duneos/psk_file.h>` | the soft-AP calls, the poll-driven HTTP server and reading a passphrase from a file |
 | [App manifest & capabilities](sdk/app-manifest.md) | `<duneos/appmeta.h>` | the `duneos.yaml` manifest, the permission bitmask, `capabilities`/`requires`, and `libappmeta` for launchers |
 
 Other areas under `sdk/` follow the same shape — `sdk/game`, `sdk/ir`,
-`sdk/radio`, `sdk/nfc`, `sdk/net` (including `sntp.c`, the SNTPv4 client `wifi_daemon` uses to set the clock, `<duneos/sntp.h>`, and `known_yaml.c`, the one reader and writer of `/data/wifi/known.yaml` shared by `wifi_daemon`, `iw` and the wifi app, `httpd.c`, the small poll-driven HTTP server, and `psk_file.c`, which reads a passphrase from a file; see [Access point & HTTP server](sdk/http-server.md)), `sdk/log`, `sdk/re` (the regex matcher `re.c` and the one shell/`find` glob matcher `glob.c`, `<duneos/glob.h>`), `sdk/image` — each with a
+`sdk/radio`, `sdk/nfc`, `sdk/net` (including `sntp.c`, the SNTPv4 client `wifi_daemon` uses to set the clock, `<duneos/sntp.h>`, and `known_yaml.c`, the one reader and writer of `/data/wifi/known.yaml` shared by `wifi_daemon`, `iw` and the wifi app, `httpd.c`, the small poll-driven HTTP server, and `psk_file.c`, which reads a passphrase from a file; see [Access point & HTTP server](../../sdk/net/README.md)), `sdk/log`, `sdk/re` (the regex matcher `re.c` and the one shell/`find` glob matcher `glob.c`, `<duneos/glob.h>`), `sdk/image` — each with a
 header in its `include/duneos/` directory.
 
 ### Infrared (`sdk/ir`)

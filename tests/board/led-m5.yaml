@@ -13,7 +13,7 @@
 #   - the two `free` lines around the twenty `frames 10` runs differ by at most 256 B;
 #   - the two `bala_leds watch 60` lines: dt_max_us with the bars on at most 1000 us above the one
 #     with --off, both at most 15000, overruns=0 on both; frames with the bars on 25 fps +- 2;
-#   - the math lines fill the M5Stack Core column of docs/dev/sdk/led.md, in cycles per pixel at the
+#   - the math lines fill the M5Stack Core column of sdk/led/README.md, in cycles per pixel at the
 #     CPU clock of the M5's sdkconfig.
 # The frames printed by `bala_leds demo` for fault, fallen, wheel, balance, battery and lost do not depend
 # on the theme, so they are pinned to the host known answers (tests/host/test_bala_cli.c); the others

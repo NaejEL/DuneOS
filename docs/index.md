@@ -15,6 +15,8 @@ a versioned typed function-pointer ABI, and boards described declaratively in
 YAML that a generator turns into C. No Linux. No MMU. FreeRTOS schedules;
 everything else is DuneOS.
 
+**[Apps and commands](apps/index.md)** - everything you can run on a DuneOS device, one page each.
+
 ## Choose your track
 
 !!! tip "I want to use a DuneOS device"
@@ -25,6 +27,7 @@ everything else is DuneOS.
     - **[Flash from your browser](user/web-flash.md)** — the fastest way onto a CardPuter or T-Embed
     - **[Flashing a device](user/flashing.md)** — release files, offline flashing and `dbt`
     - **[Running apps](user/running-apps.md)** — launch and sideload apps
+    - **[Apps and commands](apps/index.md)** — what each one does
     - **[The launcher](user/the-launcher.md)** — the on-screen menu, categories, navigation
 
 !!! abstract "I want to write apps for DuneOS"
@@ -33,7 +36,7 @@ everything else is DuneOS.
 
     - **[The SDK](dev/the-sdk.md)** — `libdune.a`, the POSIX layer, how apps link
     - **[Writing an app](dev/writing-an-app.md)** · **[The ABI](dev/abi.md)** · **[App manifest & capabilities](dev/sdk/app-manifest.md)**
-    - **[Graphics & display](dev/sdk/graphics.md)** · **[UI widget toolkit](dev/sdk/ui-toolkit.md)** · **[Input & intents](dev/sdk/input-intents.md)** · **[Sensors & battery](dev/sdk/sensors-battery.md)**
+    - **[SDK libraries](sdk-libraries/index.md)** — graphics, UI toolkit, input, sensors, LEDs, networking
 
 !!! example "I want to build images and flash boards"
     The `dbt` tool builds the kernel, apps and system images, and runs the gates.
@@ -62,7 +65,7 @@ everything else is DuneOS.
   Python tool for apps and system images.
 - **App format:** ET_REL ELF (relocatable object), ISA-specific, carrying a JSON
   manifest in a dedicated ELF section.
-- **ABI:** a versioned function-pointer table (currently v7), not CPU syscalls —
+- **ABI:** a versioned function-pointer table, not CPU syscalls —
   see [The ABI](dev/abi.md).
 - **No MMU:** the kernel/userspace split is enforced by convention and
   syscall-boundary pointer validation, and apps declare the capabilities they

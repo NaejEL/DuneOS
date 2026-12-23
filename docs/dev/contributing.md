@@ -64,6 +64,10 @@ before it reaches a PR.
     `dependencies.lock`. Revert it before committing — the churn is expected,
     the commit is not.
 
+A change that touches a wiki page, a README under `apps/` or `sdk/`, or a menu entry
+adds one more check: `pip install -r docs/requirements.txt`, then
+`mkdocs build --strict`. CI runs it on every pull request that touches those files.
+
 How the gates work — exit codes, the "unavailable is never a pass" rule,
 `--allow-missing`, the fuzzer, and what a green QEMU run does and does not prove
 — is [Testing & gates](dbt/testing.md). How to *write* a test and where it

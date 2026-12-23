@@ -98,7 +98,7 @@ jobs:
           # DUP-10 added 30 (arch HAL single list, battery path, glob matcher, bq27220 smbus, perm bits, font) and raised it by 30.
           # RELEASE-02 added 51 (release workflow shape, update manifest, /data guard, catalogue zip, Pages layout, flash page) and raised it by 51.
           # TMPFS-02 raised it by 250 to absorb pytest growth since the last raise (1524 measured locally); its own new tests are host C suites, which have no CI floor.
-          # LOADER-01 added 26 (the import gate: exports and permission tokens parse, missing/weak/defined/permission-denied symbols, malformed ELF, builder hook) and raised it by 26.
+          # LOADER-01 added 26 (the import gate: exports and permission tokens parse, missing/weak/defined/permission-denied symbols, malformed ELF, builder hook) and raised it by 27.
           # DBT-SDKCONFIG-02 added 14 (the Kconfig defaults policy on every idf.py path, a developer-exported value preserved) and raised it by 14.
           # RELEASE-03 added 15 (every release laid out, the flash index, aliases, the static page check) and dropped 3 superseded page/entry tests; raised it by 12.
           # BRICK-01 added at least 17 (watchdog policy per board, recovery-path rule, build/flash refusal) and raised it by 17; its liveness suite is a host C suite, which has no CI floor.
@@ -182,7 +182,8 @@ jobs:
           # WDT-LS-01 review added 1 (test_shell_args_01.py: the ABI gate compares names and permissions) and raised it by 1.
           # LINUX-01 added 118 collected tests (test_bin_diag_stderr.py 76: the scan, the header, 60 per-file cases, the self-proofs; test_bins_parse_argv.py 42: the scan, 38 per-bin cases, 3 self-proofs) and raised it by 118; its shell and bin suites are host C suites, which have no CI floor.
           # LINUX-01 board runs round 1 added 6 collected tests (test_linux01_board_scripts.py: 4 per-script cases, the header citation, sh's one-write diagnostic) and raised it by 6; the ordered drain's cases are in test_stdout_relay, a host C suite, which has no CI floor.
-          FLOOR=3441
+          # WIKI-01 added 27 (the generator's first sentence, group, letter groups, link rewriting and error rules, on fake trees, and one pass over the real tree) and raised it by 27.
+          FLOOR=3468
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
@@ -506,6 +507,20 @@ jobs:
             python tools/dbt.py system check --profile "$profile" || rc=1
           done
           exit $rc
+
+  # The wiki is built on every pull request, never deployed: docs.yml deploys on main only,
+  # so without this a broken link or a page missing from the menu reached main first.
+  wiki-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: pip install -r docs/requirements.txt
+      - name: Build the wiki (strict)
+        run: mkdocs build --strict
 
   apps-build:
     needs: discover

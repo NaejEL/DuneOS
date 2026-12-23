@@ -7,6 +7,10 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Changed
+
+- Every app and command has its own page, written in a `README.md` beside its code, and the wiki builds the catalogue ("Apps and commands") from them; the SDK libraries' pages sit in `sdk/<area>/README.md` the same way. The first sentence of a page is its line in the catalogue. The command list and the pages of `i2c`, `gpio`, `edit`, Sub-GHz, NFC, infrared, LED strips and the M5Bala moved to their apps; the shell and running-apps guides were corrected; the wiki menu has two levels, and pull requests now build the wiki (nothing changes on the device).
+
 ### Fixed
 
 - An app that exits with a pthread still running now asks that thread to leave through its own exit path at its next safe point (50 ms grace, then the old forced stop), so ESP-IDF's pthread record is returned instead of lost (about 67 B per thread); `dbt shell script` gains `capture` on `run` and a `loss` step, which `posix-suite.yaml` uses for its 1 KiB bound; `system flash` refuses a stale `--port` before building (ABI unchanged).

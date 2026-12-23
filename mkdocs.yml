@@ -26,12 +26,17 @@ exclude_docs: |
   /qemu-test-bench.md
   /testing.md
 
+hooks:
+  - tools/wiki/hook.py
+
+validation:
+  anchors: warn
+
 theme:
   name: material
   logo: assets/logo.png
   favicon: assets/favicon.ico
   features:
-    - navigation.sections
     - navigation.top
     - navigation.indexes
     - content.code.copy
@@ -75,71 +80,51 @@ markdown_extensions:
   - pymdownx.tabbed:
       alternate_style: true
 
+
 nav:
   - Home: index.md
-  - User guide:
+  - Apps and commands: apps/index.md
+  - Install:
       - What is DuneOS: user/what-is-duneos.md
-      - Install:
-          - From your browser: user/web-flash.md
-          - From your PC: user/flashing.md
-      - Everyday use:
-          - The launcher: user/the-launcher.md
-          - Running apps: user/running-apps.md
-          - The SD card: user/sd-card.md
-          - Copying files over USB: user/usb-file-transfer.md
-          - Editing text: user/editing-text.md
-      - The command line:
-          - The shell: user/shell.md
-          - Commands:
-              - All commands: user/commands.md
-              - gpio: user/commands/gpio.md
-              - i2c: user/commands/i2c.md
-          - Shell scripting: user/shell-scripting.md
-      - Radio, NFC and more:
-          - Sub-GHz remotes: user/subghz.md
-          - NFC cards: user/nfc.md
-          - Infrared remotes: user/infrared.md
-          - LED strips: user/led-strip.md
-          - Balancing robot: user/bala.md
-      - Advanced:
-          - Deploying apps from your PC: user/deploying.md
-          - Updating a companion chip: user/companion-firmware.md
-  - App developer guide:
-      - The SDK: dev/the-sdk.md
+      - Flash from your browser: user/web-flash.md
+      - Flash from your PC: user/flashing.md
+  - Use:
+      - The launcher: user/the-launcher.md
+      - Running apps: user/running-apps.md
+      - The SD card: user/sd-card.md
+      - Copying files over USB: user/usb-file-transfer.md
+      - Deploying apps from your PC: user/deploying.md
+      - The shell: user/shell.md
+      - Shell scripting: user/shell-scripting.md
+  - Write an app:
       - Writing an app: dev/writing-an-app.md
-      - Writing a launcher front: dev/writing-a-launcher-front.md
+      - App manifest: dev/sdk/app-manifest.md
+      - The SDK: dev/the-sdk.md
       - The ABI: dev/abi.md
-      - Network interfaces: dev/networking.md
-      - Network memory: dev/network-memory.md
-      - Internal RAM on the ESP32-S3: dev/internal-ram.md
       - POSIX conformance: dev/posix-conformance.md
-      - App manifest & capabilities: dev/sdk/app-manifest.md
-      - Graphics & display: dev/sdk/graphics.md
-      - UI widget toolkit: dev/sdk/ui-toolkit.md
-      - Input & intents: dev/sdk/input-intents.md
-      - Sensors & battery: dev/sdk/sensors-battery.md
-      - IMU: dev/sdk/imu.md
-      - Control and estimation blocks: dev/sdk/control.md
-      - Motor base (M5Bala): dev/sdk/motor.md
-      - Access point & HTTP server: dev/sdk/http-server.md
-      - LED strips & colour maths: dev/sdk/led.md
-  - Build system (dbt):
+      - Network interfaces: dev/networking.md
+      - Writing a launcher front: dev/writing-a-launcher-front.md
+  - SDK libraries: sdk-libraries/index.md
+  - Build and release:
       - dbt overview: dev/dbt/overview.md
       - Build and flash: dev/build-and-flash.md
-      - System images & profiles: dev/dbt/system-images.md
-      - Releasing: dev/release.md
-      - Testing & gates: dev/dbt/testing.md
+      - System images and profiles: dev/dbt/system-images.md
+      - Testing and gates: dev/dbt/testing.md
       - Screenshots: dev/screenshots.md
-  - Kernel & contributing:
-      - Architecture: dev/architecture.md
-      - Kernel / userspace boundary: dev/kernel-userspace-boundary.md
-      - Kernel internals: dev/kernel-internals.md
-      - USB MTP file transfer: dev/usb-mtp.md
-      - USB MSC on a shared SPI bus: dev/usb-msc-shared-spi.md
-      - SD card administration: dev/sd-card-admin.md
-      - Companion firmware: dev/companion-firmware.md
-      - App code in PSRAM: dev/psram-app-exec.md
-      - Adding a driver: dev/adding-a-driver.md
+      - Releasing: dev/release.md
+  - Port a board:
       - Adding a board: dev/adding-a-board.md
+      - Adding a driver: dev/adding-a-driver.md
       - Adding an architecture: dev/adding-an-architecture.md
+      - Companion firmware: dev/companion-firmware.md
+  - Kernel:
+      - Architecture: dev/architecture.md
+      - Kernel/userspace boundary: dev/kernel-userspace-boundary.md
+      - Kernel internals: dev/kernel-internals.md
+      - Internal RAM: dev/internal-ram.md
+      - App code in PSRAM: dev/psram-app-exec.md
+      - Network memory: dev/network-memory.md
+      - SD card administration: dev/sd-card-admin.md
+      - USB file transfer (MTP): dev/usb-mtp.md
+      - USB mass storage: dev/usb-msc-shared-spi.md
       - Contributing: dev/contributing.md

@@ -9,18 +9,21 @@ nothing to flash.
 **From the launcher.** On a board with a screen, pick a category, then an app.
 See [The launcher](the-launcher.md).
 
-**From the shell.** Type its name:
+**From the shell.** Type its name, wherever it is installed:
 
 ```text
 $ snake
 $ ping 1.1.1.1
 ```
 
-See [The shell](shell.md) for everything else you can type there.
+End the line with `&` to start it in the background and get the prompt back.
+See [The shell](shell.md) for everything else you can type there, and
+[Apps and commands](../apps/index.md) for what each one does.
 
 ## Add an app
 
-Copy its `.dap` file into the `apps` folder of the SD card. Three ways to do it:
+Copy its `.dap` file into the `apps` folder of the SD card. A command-line tool
+goes in the `bin` folder of the card instead. Three ways to do it:
 
 - **Over USB:** plug the board into your PC and drag the file in. See
   [Copying files over USB](usb-file-transfer.md).
@@ -38,7 +41,9 @@ The app is there the next time you open the launcher.
 | `/sd/bin` | Commands you added |
 | `/sd/apps` | Apps you added |
 
-When the same name is in several folders, the first one in this list wins.
+When the same name is in several folders, the first one in this list wins. To
+start one app of your own by its place instead, type its path:
+`/sd/apps/snake.dap` or `./snake.dap`.
 
 ## Where apps keep their files
 

@@ -64,6 +64,15 @@ assumes pytest in whichever `python` you type.
 Use `dbt`, not raw `idf.py`, outside the IDF container: it resolves the pinned
 toolchain for you.
 
+A change that touches a wiki page, a README under `apps/` or `sdk/`, or a menu entry
+also builds the wiki, which needs `pip install -r docs/requirements.txt`:
+
+```bash
+mkdocs build --strict                           # the wiki builds, links and menu included
+```
+
+CI runs it on every pull request that touches those files.
+
 [`docs/testing.md`](docs/testing.md) is the other half: how to write a test, and
 where it belongs.
 

@@ -458,7 +458,7 @@ current level, 0 = dark), so `libst7789`'s `SET_DIR` cannot detach LEDC. It appl
 the panel is lit and the screen is on, so wake restores the level. The mode comes from
 `display.backlight` (`pwm` through `hal_pwm`, `pulse`, `switch`); `backlight_level.c` is the pure,
 host-tested mapping. Userspace helper: `sdk/display/backlight.c`, see
-[Graphics](sdk/graphics.md).
+[Graphics](../../sdk/display/README.md).
 
 ### `/dev/fb0` on a MIPI-DSI panel
 

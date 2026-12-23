@@ -24,6 +24,10 @@ PHASE = re.compile(r"\bPhase \d")
 BOARD_RUN = re.compile(r"\bboard runs?\b", re.IGNORECASE)
 TRACKING_LINK = re.compile(r"ROADMAP|\bspecs/")
 
+# The pages that sit beside the code are published too (tools/wiki).
+BESIDE_THE_CODE = ("apps/", "sdk/")
+GENERATED_PAGES = {"apps/index.md", "sdk-libraries/index.md"}
+
 GENUINE_TERMS = {"UTF-8", "UTF-16", "UTF-32", "SHA-1", "SHA-256", "SHA-512",
                  "ISO-8859", "LGPL-3", "GPL-3", "AES-128", "AES-256", "RS-232",
                  "RS-485", "IEEE-754"}
@@ -79,8 +83,9 @@ def published_pages(index):
                 if p.strip() and not p.strip().startswith("#")]
     return sorted(
         path for path in index
-        if path.startswith("docs/") and path.endswith(".md")
-        and not excluded(path[len("docs/"):], patterns))
+        if path.endswith(".md") and (
+            (path.startswith("docs/") and not excluded(path[len("docs/"):], patterns))
+            or path.startswith(BESIDE_THE_CODE)))
 
 
 def problems(text):
@@ -100,6 +105,8 @@ def test_the_published_set_is_the_wiki_and_not_the_records(index):
     assert "docs/index.md" in pages
     assert "docs/user/deploying.md" in pages
     assert "docs/dev/kernel-internals.md" in pages
+    assert "apps/system/bin/i2c/README.md" in pages
+    assert "sdk/display/README.md" in pages
     assert not [p for p in pages if p.startswith("docs/adr/")]
     assert "docs/testing.md" not in pages
     assert len(pages) >= 30
@@ -119,7 +126,8 @@ def test_every_nav_entry_is_a_published_page(index):
     pages = set(published_pages(index))
     nav = read_blob(index, "mkdocs.yml").split("\nnav:", 1)[1]
     for target in re.findall(r":\s+(\S+\.md)\s*$", nav, re.MULTILINE):
-        assert f"docs/{target}" in pages, target
+        if target not in GENERATED_PAGES:
+            assert f"docs/{target}" in pages, target
 
 
 @pytest.mark.parametrize("text", [
