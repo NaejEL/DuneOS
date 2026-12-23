@@ -196,3 +196,13 @@ Profile: `cardputer-default` plus the test bins, station points on the saved net
 - AC12: `ram05_flash_load.yaml` 313/313.
 - Smoke 8/8 three times, boot stack peak 4464 of 5632 B.
 - Script fixes: the shell's own message for a full `/tmp`; at most 32 words in a `for`; the heap map line is read at the start (the ring no longer holds it at the end); the AP cycles are compared with the reading after the first station use, which keeps about 1.6 KB once (base: 9.8 KB); a 4 KB file for the pool measurement.
+
+## Board run, Guition JC4880P443C (orchestrator, 2026-12-23), `guition-jc4880p443c-default`
+
+| cold boot, 30 s idle, twice each | base e1c8afcf | 8f2d5bfd |
+| --- | --- | --- |
+| INTERNAL free | 447407 B | 447391 B |
+| largest block | 360 kB | 360 kB |
+| smoke | 8/8 ×3 | 8/8 ×3 |
+
+AC14 is met on this board: 16 B of difference, 256 B allowed. Open: AC13 on the T-Embed.
