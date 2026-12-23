@@ -109,7 +109,7 @@ TESTS += test_imu_mpu
 TESTS += test_rf_tx_pack test_sub_rolling test_sub_decode test_sub_encode test_sub_region
 
 # MAIN-FIX-02 (rules at the end of the file)
-TESTS += test_free_output test_cdc_tx test_shell_one_write
+TESTS += test_free_output test_cdc_tx test_shell_one_write test_shell_one_write_sh
 
 # The conformance suite's host oracle: every area app of apps/user/posix_suite built
 # against the host libc through the harness. A case that is not board-only must PASS.
@@ -1875,6 +1875,11 @@ test_shell_one_write: test_shell_one_write.c $(SHELL_STUB_SRC) \
                       $(wildcard $(ROOT)/apps/system/shell_core/*.[ch]) $(ROOT)/sdk/re/glob.c tassert.h
 	$(CC) $(CFLAGS) -Wno-error=format-truncation -Wno-unused-function $(SHELL_INCS) \
 	    test_shell_one_write.c shell_stubs.c $(ROOT)/sdk/re/glob.c -o $@
+
+test_shell_one_write_sh: test_shell_one_write_sh.c $(SHELL_STUB_SRC) \
+                         $(wildcard $(ROOT)/apps/system/shell_core/*.[ch]) $(ROOT)/sdk/re/glob.c tassert.h
+	$(CC) $(CFLAGS) -Wno-error=format-truncation -Wno-unused-function $(SHELL_INCS) \
+	    test_shell_one_write_sh.c shell_stubs.c $(ROOT)/sdk/re/glob.c -o $@
 
 # MAIN-FIX-02 E2: the CDC TX policy, from the SHIPPED cdc_tx.c.
 test_cdc_tx: test_cdc_tx.c $(USB_DIR)/cdc_tx.c $(USB_DIR)/cdc_tx.h tassert.h

@@ -83,8 +83,35 @@ static void test_a_line_longer_than_the_window_keeps_its_terminator_last(void)
     CHECK_INT(s_got[s_nwrites - 1][s_got_len[s_nwrites - 1] - 1], '\n');
 }
 
+static void test_echo_options_keep_one_write(void)
+{
+    run_line("echo -e 'a\\tb'");
+    CHECK_INT(s_nwrites, 1);
+    CHECK_STR(s_got[0], "a\tb\r\n");
+
+    run_line("echo -e 'a\\nb'");
+    CHECK_INT(s_nwrites, 1);
+    CHECK_STR(s_got[0], "a\r\nb\r\n");
+
+    run_line("echo -n a");
+    CHECK_INT(s_nwrites, 1);
+    CHECK_STR(s_got[0], "a");
+
+    run_line("echo -n");
+    CHECK_INT(s_nwrites, 0);
+
+    run_line("echo -e 'a\\cb'");
+    CHECK_INT(s_nwrites, 1);
+    CHECK_STR(s_got[0], "a");
+
+    run_line("echo");
+    CHECK_INT(s_nwrites, 1);
+    CHECK_STR(s_got[0], "\r\n");
+}
+
 int main(void)
 {
+    test_echo_options_keep_one_write();
     test_echo_is_one_write_with_its_crlf();
     test_a_line_longer_than_the_window_keeps_its_terminator_last();
     return t_report("test_shell_one_write");

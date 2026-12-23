@@ -7391,11 +7391,6 @@
    "src": "kernel/duneos_kernel/src/drivers/net/netdev.c"
   },
   {
-   "count": 1,
-   "dst": "netif_add_ext_callback",
-   "src": "kernel/duneos_kernel/src/drivers/net/netdev.c"
-  },
-  {
    "count": 3,
    "dst": "duneos_supervisor_check_app_writable_ptr",
    "src": "kernel/duneos_kernel/src/drivers/net/netdev_ioctl.c"
@@ -7453,11 +7448,6 @@
   {
    "count": 1,
    "dst": "NETIF_DECLARE_EXT_CALLBACK",
-   "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.c"
-  },
-  {
-   "count": 1,
-   "dst": "netif_add_ext_callback",
    "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.c"
   },
   {
@@ -11492,11 +11482,6 @@
   },
   {
    "count": 1,
-   "dst": "nfc_classic_byte_known",
-   "src": "sdk/nfc/include/duneos/nfc_card.h"
-  },
-  {
-   "count": 1,
    "dst": "nfc_classic_first_block",
    "src": "sdk/nfc/include/duneos/nfc_card.h"
   },
@@ -11621,11 +11606,6 @@
    "src": "sdk/nfc/nfc_card.c"
   },
   {
-   "count": 1,
-   "dst": "nfc_classic_byte_known",
-   "src": "sdk/nfc/nfc_card.c"
-  },
-  {
    "count": 2,
    "dst": "nfc_classic_first_block",
    "src": "sdk/nfc/nfc_card.c"
@@ -11664,11 +11644,6 @@
    "count": 2,
    "dst": "PN532_CMD_TG_INIT_AS_TARGET",
    "src": "sdk/nfc/nfc_emulate.c"
-  },
-  {
-   "count": 1,
-   "dst": "nfc_classic_byte_known",
-   "src": "sdk/nfc/nfc_file.c"
   },
   {
    "count": 1,
@@ -14462,11 +14437,6 @@
   },
   {
    "count": 2,
-   "dst": "mut_null_size_past_eof",
-   "src": "tests/host/elf_corpus.c"
-  },
-  {
-   "count": 2,
    "dst": "mut_sh_name_past_shstrtab",
    "src": "tests/host/elf_corpus.c"
   },
@@ -14482,17 +14452,7 @@
   },
   {
    "count": 2,
-   "dst": "mut_shstrtab_size_huge",
-   "src": "tests/host/elf_corpus.c"
-  },
-  {
-   "count": 2,
    "dst": "mut_st_name_past_strtab",
-   "src": "tests/host/elf_corpus.c"
-  },
-  {
-   "count": 2,
-   "dst": "mut_symtab_entsize_bad",
    "src": "tests/host/elf_corpus.c"
   },
   {
@@ -14682,11 +14642,6 @@
   },
   {
    "count": 1,
-   "dst": "netif_add_ext_callback",
-   "src": "tests/host/stubs/lwip/lwip_fake.h"
-  },
-  {
-   "count": 1,
    "dst": "netif_remove_ext_callback",
    "src": "tests/host/stubs/lwip/lwip_fake.h"
   },
@@ -14703,11 +14658,6 @@
   {
    "count": 1,
    "dst": "LWIP_NSC_STATUS_CHANGED",
-   "src": "tests/host/stubs/lwip/lwip_sim.c"
-  },
-  {
-   "count": 1,
-   "dst": "netif_add_ext_callback",
    "src": "tests/host/stubs/lwip/lwip_sim.c"
   },
   {
@@ -15846,8 +15796,13 @@
    "src": "tests/host/test_battery_adc.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
+   "src": "tests/host/test_bin_args_overflow.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_stdin_path_is_never_cut",
    "src": "tests/host/test_bin_args_overflow.c"
   },
   {
@@ -20336,11 +20291,6 @@
    "src": "tests/host/test_nfc_file.c"
   },
   {
-   "count": 4,
-   "dst": "nfc_classic_byte_known",
-   "src": "tests/host/test_nfc_file.c"
-  },
-  {
    "count": 2,
    "dst": "test_streaming_matches_whole",
    "src": "tests/host/test_nfc_file.c"
@@ -21574,6 +21524,26 @@
    "count": 2,
    "dst": "test_echo_is_one_write_with_its_crlf",
    "src": "tests/host/test_shell_one_write.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_echo_options_keep_one_write",
+   "src": "tests/host/test_shell_one_write.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_long_echo_keeps_its_newline_last",
+   "src": "tests/host/test_shell_one_write_sh.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_echo_is_one_write_with_its_newline",
+   "src": "tests/host/test_shell_one_write_sh.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_own_lines_are_one_write",
+   "src": "tests/host/test_shell_one_write_sh.c"
   },
   {
    "count": 2,
@@ -41848,6 +41818,7 @@
    "tests/host/test_shell_jobs.c",
    "tests/host/test_shell_linux01.c",
    "tests/host/test_shell_one_write.c",
+   "tests/host/test_shell_one_write_sh.c",
    "tests/host/test_shell_redir_policy.c",
    "tests/host/test_shell_run_path.c",
    "tests/host/test_shell_script.c",
@@ -43014,20 +42985,15 @@
    "mtp_usb_serial_from_mac",
    "mut_nobits_offset_past_eof",
    "mut_nobits_size_past_eof",
-   "mut_null_size_past_eof",
    "mut_sh_name_past_shstrtab",
    "mut_sh_offset_size_overflow",
    "mut_shdr_table_truncated",
-   "mut_shstrtab_size_huge",
    "mut_st_name_past_strtab",
-   "mut_symtab_entsize_bad",
    "mut_symtab_size_not_multiple",
    "mut_symtab_strtab_nobits",
    "netdev_loopback_register",
-   "netif_add_ext_callback",
    "netif_remove_ext_callback",
    "nfc_classic_block_known",
-   "nfc_classic_byte_known",
    "nfc_classic_first_block",
    "nfc_classic_from_size_name",
    "nfc_classic_sector_blocks",
@@ -43422,6 +43388,7 @@
    "test_a_log_line_never_lands_inside_a_shell_write",
    "test_a_log_line_that_does_not_fit_leaves_no_fragment",
    "test_a_log_line_waits_for_room_then_goes_out_whole",
+   "test_a_long_echo_keeps_its_newline_last",
    "test_a_long_interface_name_is_cut_and_terminated",
    "test_a_long_press_intent_reaches_the_map",
    "test_a_long_press_still_neither_completes_nor_anchors_a_double_click",
@@ -44550,6 +44517,8 @@
    "test_each_step_is_recorded_from_the_file_that_performs_it",
    "test_each_step_records_interface_free_before_after_and_largest",
    "test_echo_is_one_write_with_its_crlf",
+   "test_echo_is_one_write_with_its_newline",
+   "test_echo_options_keep_one_write",
    "test_edge_of_the_timeout",
    "test_eight_paths_accepted_ninth_refused",
    "test_eintr_with_a_stop_pending_reaches_the_stop_point_without_waiting",
@@ -45500,6 +45469,7 @@
    "test_overlapping_parts_are_refused",
    "test_overlay_has_exactly_the_one_setting",
    "test_overlay_lays_sdk_files_over_upstream_but_never_the_config",
+   "test_own_lines_are_one_write",
    "test_own_names_are_not_freertos",
    "test_owned_entry_needs_readme_commit_and_altered",
    "test_owner_generation_mismatch_is_gone",
@@ -46058,6 +46028,7 @@
    "test_station_not_forced_default",
    "test_status_json_parses_back_in_every_mode",
    "test_stderr_fd_goes_to_its_own_router",
+   "test_stdin_path_is_never_cut",
    "test_steps_recorded_before_the_file_exists_appear_in_its_first_publication",
    "test_stop_after_a_failed_select_leaves_too",
    "test_stop_and_start_bins_are_tracked_abi_1_with_fs_read_only",

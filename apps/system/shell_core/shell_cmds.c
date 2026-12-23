@@ -42,6 +42,7 @@
 #include "shell_script.h"
 #ifdef SHELL_SH
 #include "shell_jobs.h"
+#include "shell_errline.h"
 #elif defined(SHELL_THIN)
 #include "shell_handoff.h"
 #endif
@@ -190,22 +191,34 @@ static __attribute__((noinline)) int pass_exec_args(const char *cmd, int argc, c
 static int s_emit_fd = -1;
 static int s_sink_failed = 0;
 
+/* A line and its newline in one write, so nothing the console interleaves can
+ * separate them. On the heap: `sh` recurses deep. */
+static int fd_line(int fd, const char *s)
+{
+    size_t n = strlen(s);
+    char  *b = malloc(n + 1);
+    if (b) {
+        memcpy(b, s, n);
+        b[n] = '\n';
+        ssize_t w = write(fd, b, n + 1);
+        free(b);
+        return w == (ssize_t)(n + 1) ? 0 : -1;
+    }
+    return write(fd, s, n) != (ssize_t)n || write(fd, "\n", 1) != 1 ? -1 : 0;
+}
+
+#ifdef SHELL_SH
+#define console_ln(s) shell_errline((s), sh_write)
+#else
+#define console_ln(s) (sh_outln)(s)
+#endif
+
 static void sh_emitln(const char *s)
 {
     if (s_emit_fd >= 0) {
         if (s_sink_failed) return;
-        size_t n = strlen(s);
-        if (write(s_emit_fd, s, n) != (ssize_t)n || write(s_emit_fd, "\n", 1) != 1)
-            s_sink_failed = 1;
-    }
-#ifdef SHELL_SH
-    else {   /* sh_outln is its stderr */
-        sh_write(s, (int)strlen(s));
-        sh_write("\n", 1);
-    }
-#else
-    else (sh_outln)(s);
-#endif
+        if (fd_line(s_emit_fd, s) < 0) s_sink_failed = 1;
+    } else console_ln(s);
 }
 
 /* ----- built-in commands ------------------------------------------------- */
@@ -234,9 +247,11 @@ static void echo_put(const char *s, int n)
     if (!s_sink_failed && write(s_emit_fd, s, (size_t)n) != n) s_sink_failed = 1;
 }
 
+#define ECHO_WIN 80
+
 static void echo_ch(char *b, int *o, char c)
 {
-    if (*o == 48) { echo_put(b, *o); *o = 0; }
+    if (*o == ECHO_WIN) { echo_put(b, *o); *o = 0; }
     b[(*o)++] = c;
 }
 
@@ -254,7 +269,7 @@ static void cmd_echo(int argc, char **argv)
             else esc = *f == 'e';
         }
     }
-    char b[48];
+    char b[ECHO_WIN];
     int  o = 0;
     for (int first = i; i < argc && !stop; i++) {
         if (i > first) echo_ch(b, &o, ' ');
@@ -284,8 +299,8 @@ static void cmd_echo(int argc, char **argv)
             echo_ch(b, &o, c);
         }
     }
+    if (nl) echo_ch(b, &o, '\n');
     if (o) echo_put(b, o);
-    if (nl) sh_emitln("");
 }
 
 static int run_path_exists(void *ctx, const char *path)
@@ -396,14 +411,12 @@ static void errfile_sink(const char *data, int len, void *ctx)
 
 static void diag_ln(const char *s)
 {
-    size_t n = strlen(s);
     if (s_emode == ERR_FILE && s_efd >= 0) {
-        if (write(s_efd, s, n) < 0 || write(s_efd, "\n", 1) < 0) { /* as errfile_sink */ }
+        if (fd_line(s_efd, s) < 0) { /* as errfile_sink */ }
     } else if (s_emode == ERR_MERGE && s_emit_fd >= 0) {
-        if (!s_sink_failed && (write(s_emit_fd, s, n) < 0 || write(s_emit_fd, "\n", 1) < 0)) s_sink_failed = 1;
+        if (!s_sink_failed && fd_line(s_emit_fd, s) < 0) s_sink_failed = 1;
     } else if (s_emode == ERR_MERGE) {
-        sh_write(s, (int)n);
-        sh_write("\n", 1);
+        console_ln(s);
     } else {
         (sh_outln)(s);
     }
@@ -1690,12 +1703,13 @@ static __attribute__((noinline)) int cmd_unset(int argc, char **argv)
 /* ----- command dispatch + sequencing ------------------------------------- */
 
 #ifdef SHELL_FULL
-static __attribute__((noinline)) void say_name(const char *name, const char *msg)
+static __attribute__((noinline)) void say_name_p(const char *pre, const char *name, const char *msg)
 {
     char m[CWD_MAX];
-    snprintf(m, sizeof(m), "%.100s: %s", name, msg);
+    snprintf(m, sizeof(m), "%s%.100s: %s", pre, name, msg);
     sh_outln(m);
 }
+#define say_name(n, m) say_name_p("", (n), (m))
 
 static int  cmd_source(int argc, char **argv);   /* defined after run_script */
 static void run_script(char *buf);
@@ -3304,7 +3318,7 @@ static __attribute__((noinline)) char *script_load(int named, const char *arg, i
     if (fd >= 0) close(fd);
     *rc = 1;
     if (buf && !(named && *over)) return buf;
-    if (!named && err) { sh_out("source: "); say_name(arg, strerror(err)); }
+    if (!named && err) say_name_p("source: ", arg, strerror(err));
     else if (err == ENOENT) { say_name(arg, "command not found"); *rc = SHELL_EXIT_NOTFOUND; }
     else if (err) { say_name(arg, strerror(err)); *rc = SHELL_EXIT_NOEXEC; }
     else if (buf) { say_name(arg, "script too long (max 3071 bytes)"); *rc = SHELL_EXIT_NOEXEC; }
