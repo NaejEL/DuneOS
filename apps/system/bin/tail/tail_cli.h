@@ -12,7 +12,7 @@
 #define TAIL_EXIT_FAIL   1
 #define TAIL_EXIT_USAGE  1
 
-#define TAIL_USAGE "usage: tail [-n N] [-f] [FILE]"
+#define TAIL_USAGE "usage: tail [-n N | -N] [-f] [FILE]"
 
 /* A pipe is read through a ring of this many lines; a regular file has no limit. */
 #define TAIL_PIPE_LINES 32
@@ -23,7 +23,7 @@ typedef struct {
     const char *path;    /* NULL or "-": standard input */
 } tail_args_t;
 
-/* argv[0] is "tail". Returns 0, or the offending flag character (0x01 when -n has no
+/* argv[0] is "tail". A first option made of digits only, -N, is -n N. Returns 0, or the offending flag character (0x01 when -n has no
  * number), after which `*bad_arg` is the text to quote. */
 int tail_parse(int argc, char **argv, tail_args_t *a, const char **bad_arg);
 

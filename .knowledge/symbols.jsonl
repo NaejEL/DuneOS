@@ -3,62 +3,62 @@
 {"id": "CHANGELOG.md::heading::Changed", "kind": "heading", "lang": "markdown", "line": 10, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
 {"id": "CHANGELOG.md::heading::Fixed", "kind": "heading", "lang": "markdown", "line": 15, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
 {"id": "CHANGELOG.md::heading::Added", "kind": "heading", "lang": "markdown", "line": 23, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
-{"id": "CHANGELOG.md::heading::Fixed#1", "kind": "heading", "lang": "markdown", "line": 31, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
-{"id": "CHANGELOG.md::heading::Changed#1", "kind": "heading", "lang": "markdown", "line": 37, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
-{"id": "CHANGELOG.md::heading::Removed", "kind": "heading", "lang": "markdown", "line": 45, "name": "Removed", "path": "CHANGELOG.md", "signature": "### Removed"}
-{"id": "CHANGELOG.md::heading::Changed#2", "kind": "heading", "lang": "markdown", "line": 49, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
-{"id": "CHANGELOG.md::heading::Added#1", "kind": "heading", "lang": "markdown", "line": 55, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
-{"id": "CHANGELOG.md::heading::Fixed#2", "kind": "heading", "lang": "markdown", "line": 78, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
-{"id": "CHANGELOG.md::heading::Changed#3", "kind": "heading", "lang": "markdown", "line": 90, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
-{"id": "CHANGELOG.md::heading::Added#2", "kind": "heading", "lang": "markdown", "line": 103, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
-{"id": "CHANGELOG.md::heading::Changed#4", "kind": "heading", "lang": "markdown", "line": 113, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
-{"id": "CHANGELOG.md::heading::Added#3", "kind": "heading", "lang": "markdown", "line": 117, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
-{"id": "CHANGELOG.md::heading::[0.21.0]", "kind": "heading", "lang": "markdown", "line": 121, "name": "[0.21.0]", "path": "CHANGELOG.md", "signature": "## [0.21.0]"}
-{"id": "CHANGELOG.md::heading::[0.20.0]", "kind": "heading", "lang": "markdown", "line": 125, "name": "[0.20.0]", "path": "CHANGELOG.md", "signature": "## [0.20.0]"}
-{"id": "CHANGELOG.md::heading::Changed#5", "kind": "heading", "lang": "markdown", "line": 129, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
-{"id": "CHANGELOG.md::heading::[0.19.0]", "kind": "heading", "lang": "markdown", "line": 134, "name": "[0.19.0]", "path": "CHANGELOG.md", "signature": "## [0.19.0]"}
-{"id": "CHANGELOG.md::heading::Changed#6", "kind": "heading", "lang": "markdown", "line": 138, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
-{"id": "CHANGELOG.md::heading::[0.18.0]", "kind": "heading", "lang": "markdown", "line": 142, "name": "[0.18.0]", "path": "CHANGELOG.md", "signature": "## [0.18.0]"}
-{"id": "CHANGELOG.md::heading::Changed#7", "kind": "heading", "lang": "markdown", "line": 146, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
-{"id": "CHANGELOG.md::heading::[0.17.0]", "kind": "heading", "lang": "markdown", "line": 150, "name": "[0.17.0]", "path": "CHANGELOG.md", "signature": "## [0.17.0]"}
-{"id": "CHANGELOG.md::heading::Added#4", "kind": "heading", "lang": "markdown", "line": 154, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
-{"id": "CHANGELOG.md::heading::Deprecated", "kind": "heading", "lang": "markdown", "line": 158, "name": "Deprecated", "path": "CHANGELOG.md", "signature": "### Deprecated"}
-{"id": "CHANGELOG.md::heading::[0.16.0]", "kind": "heading", "lang": "markdown", "line": 162, "name": "[0.16.0]", "path": "CHANGELOG.md", "signature": "## [0.16.0]"}
-{"id": "CHANGELOG.md::heading::Added#5", "kind": "heading", "lang": "markdown", "line": 166, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
-{"id": "CHANGELOG.md::heading::Fixed#3", "kind": "heading", "lang": "markdown", "line": 170, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
-{"id": "CHANGELOG.md::heading::[0.15.0]", "kind": "heading", "lang": "markdown", "line": 175, "name": "[0.15.0]", "path": "CHANGELOG.md", "signature": "## [0.15.0]"}
-{"id": "CHANGELOG.md::heading::Added#6", "kind": "heading", "lang": "markdown", "line": 179, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
-{"id": "CHANGELOG.md::heading::[0.14.0]", "kind": "heading", "lang": "markdown", "line": 183, "name": "[0.14.0]", "path": "CHANGELOG.md", "signature": "## [0.14.0]"}
-{"id": "CHANGELOG.md::heading::Changed#8", "kind": "heading", "lang": "markdown", "line": 187, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
-{"id": "CHANGELOG.md::heading::[0.13.0]", "kind": "heading", "lang": "markdown", "line": 191, "name": "[0.13.0]", "path": "CHANGELOG.md", "signature": "## [0.13.0]"}
-{"id": "CHANGELOG.md::heading::Added#7", "kind": "heading", "lang": "markdown", "line": 195, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
-{"id": "CHANGELOG.md::heading::Fixed#4", "kind": "heading", "lang": "markdown", "line": 199, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
-{"id": "CHANGELOG.md::heading::[0.12.0]", "kind": "heading", "lang": "markdown", "line": 203, "name": "[0.12.0]", "path": "CHANGELOG.md", "signature": "## [0.12.0]"}
-{"id": "CHANGELOG.md::heading::Added#8", "kind": "heading", "lang": "markdown", "line": 207, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
-{"id": "CHANGELOG.md::heading::[0.11.0]", "kind": "heading", "lang": "markdown", "line": 211, "name": "[0.11.0]", "path": "CHANGELOG.md", "signature": "## [0.11.0]"}
-{"id": "CHANGELOG.md::heading::Changed#9", "kind": "heading", "lang": "markdown", "line": 215, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
-{"id": "CHANGELOG.md::heading::[0.10.0]", "kind": "heading", "lang": "markdown", "line": 219, "name": "[0.10.0]", "path": "CHANGELOG.md", "signature": "## [0.10.0]"}
-{"id": "CHANGELOG.md::heading::Added#9", "kind": "heading", "lang": "markdown", "line": 223, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
-{"id": "CHANGELOG.md::heading::Changed#10", "kind": "heading", "lang": "markdown", "line": 233, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
-{"id": "CHANGELOG.md::heading::Fixed#5", "kind": "heading", "lang": "markdown", "line": 239, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
-{"id": "CHANGELOG.md::heading::[0.9.0]", "kind": "heading", "lang": "markdown", "line": 243, "name": "[0.9.0]", "path": "CHANGELOG.md", "signature": "## [0.9.0]"}
-{"id": "CHANGELOG.md::heading::Changed#11", "kind": "heading", "lang": "markdown", "line": 247, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
-{"id": "CHANGELOG.md::heading::[0.8.0]", "kind": "heading", "lang": "markdown", "line": 251, "name": "[0.8.0]", "path": "CHANGELOG.md", "signature": "## [0.8.0]"}
-{"id": "CHANGELOG.md::heading::Added#10", "kind": "heading", "lang": "markdown", "line": 255, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
-{"id": "CHANGELOG.md::heading::Fixed#6", "kind": "heading", "lang": "markdown", "line": 260, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
-{"id": "CHANGELOG.md::heading::Fixed#7", "kind": "heading", "lang": "markdown", "line": 279, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
-{"id": "CHANGELOG.md::heading::Changed#12", "kind": "heading", "lang": "markdown", "line": 293, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
-{"id": "CHANGELOG.md::heading::Fixed#8", "kind": "heading", "lang": "markdown", "line": 326, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
-{"id": "CHANGELOG.md::heading::[0.7.0]", "kind": "heading", "lang": "markdown", "line": 349, "name": "[0.7.0]", "path": "CHANGELOG.md", "signature": "## [0.7.0]"}
-{"id": "CHANGELOG.md::heading::Added#11", "kind": "heading", "lang": "markdown", "line": 353, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
-{"id": "CHANGELOG.md::heading::Changed#13", "kind": "heading", "lang": "markdown", "line": 465, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
-{"id": "CHANGELOG.md::heading::[0.6.0]", "kind": "heading", "lang": "markdown", "line": 473, "name": "[0.6.0]", "path": "CHANGELOG.md", "signature": "## [0.6.0]"}
-{"id": "CHANGELOG.md::heading::Added#12", "kind": "heading", "lang": "markdown", "line": 477, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
-{"id": "CHANGELOG.md::heading::Changed#14", "kind": "heading", "lang": "markdown", "line": 553, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
-{"id": "CHANGELOG.md::heading::[0.5.0] - 2026-12-14", "kind": "heading", "lang": "markdown", "line": 581, "name": "[0.5.0] - 2026-12-14", "path": "CHANGELOG.md", "signature": "## [0.5.0] - 2026-12-14"}
-{"id": "CHANGELOG.md::heading::Added#13", "kind": "heading", "lang": "markdown", "line": 585, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
-{"id": "CHANGELOG.md::heading::Changed#15", "kind": "heading", "lang": "markdown", "line": 607, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
-{"id": "CHANGELOG.md::heading::Fixed#9", "kind": "heading", "lang": "markdown", "line": 614, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
+{"id": "CHANGELOG.md::heading::Fixed#1", "kind": "heading", "lang": "markdown", "line": 32, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
+{"id": "CHANGELOG.md::heading::Changed#1", "kind": "heading", "lang": "markdown", "line": 38, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
+{"id": "CHANGELOG.md::heading::Removed", "kind": "heading", "lang": "markdown", "line": 46, "name": "Removed", "path": "CHANGELOG.md", "signature": "### Removed"}
+{"id": "CHANGELOG.md::heading::Changed#2", "kind": "heading", "lang": "markdown", "line": 50, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
+{"id": "CHANGELOG.md::heading::Added#1", "kind": "heading", "lang": "markdown", "line": 56, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
+{"id": "CHANGELOG.md::heading::Fixed#2", "kind": "heading", "lang": "markdown", "line": 79, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
+{"id": "CHANGELOG.md::heading::Changed#3", "kind": "heading", "lang": "markdown", "line": 91, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
+{"id": "CHANGELOG.md::heading::Added#2", "kind": "heading", "lang": "markdown", "line": 104, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
+{"id": "CHANGELOG.md::heading::Changed#4", "kind": "heading", "lang": "markdown", "line": 114, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
+{"id": "CHANGELOG.md::heading::Added#3", "kind": "heading", "lang": "markdown", "line": 118, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
+{"id": "CHANGELOG.md::heading::[0.21.0]", "kind": "heading", "lang": "markdown", "line": 122, "name": "[0.21.0]", "path": "CHANGELOG.md", "signature": "## [0.21.0]"}
+{"id": "CHANGELOG.md::heading::[0.20.0]", "kind": "heading", "lang": "markdown", "line": 126, "name": "[0.20.0]", "path": "CHANGELOG.md", "signature": "## [0.20.0]"}
+{"id": "CHANGELOG.md::heading::Changed#5", "kind": "heading", "lang": "markdown", "line": 130, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
+{"id": "CHANGELOG.md::heading::[0.19.0]", "kind": "heading", "lang": "markdown", "line": 135, "name": "[0.19.0]", "path": "CHANGELOG.md", "signature": "## [0.19.0]"}
+{"id": "CHANGELOG.md::heading::Changed#6", "kind": "heading", "lang": "markdown", "line": 139, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
+{"id": "CHANGELOG.md::heading::[0.18.0]", "kind": "heading", "lang": "markdown", "line": 143, "name": "[0.18.0]", "path": "CHANGELOG.md", "signature": "## [0.18.0]"}
+{"id": "CHANGELOG.md::heading::Changed#7", "kind": "heading", "lang": "markdown", "line": 147, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
+{"id": "CHANGELOG.md::heading::[0.17.0]", "kind": "heading", "lang": "markdown", "line": 151, "name": "[0.17.0]", "path": "CHANGELOG.md", "signature": "## [0.17.0]"}
+{"id": "CHANGELOG.md::heading::Added#4", "kind": "heading", "lang": "markdown", "line": 155, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
+{"id": "CHANGELOG.md::heading::Deprecated", "kind": "heading", "lang": "markdown", "line": 159, "name": "Deprecated", "path": "CHANGELOG.md", "signature": "### Deprecated"}
+{"id": "CHANGELOG.md::heading::[0.16.0]", "kind": "heading", "lang": "markdown", "line": 163, "name": "[0.16.0]", "path": "CHANGELOG.md", "signature": "## [0.16.0]"}
+{"id": "CHANGELOG.md::heading::Added#5", "kind": "heading", "lang": "markdown", "line": 167, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
+{"id": "CHANGELOG.md::heading::Fixed#3", "kind": "heading", "lang": "markdown", "line": 171, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
+{"id": "CHANGELOG.md::heading::[0.15.0]", "kind": "heading", "lang": "markdown", "line": 176, "name": "[0.15.0]", "path": "CHANGELOG.md", "signature": "## [0.15.0]"}
+{"id": "CHANGELOG.md::heading::Added#6", "kind": "heading", "lang": "markdown", "line": 180, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
+{"id": "CHANGELOG.md::heading::[0.14.0]", "kind": "heading", "lang": "markdown", "line": 184, "name": "[0.14.0]", "path": "CHANGELOG.md", "signature": "## [0.14.0]"}
+{"id": "CHANGELOG.md::heading::Changed#8", "kind": "heading", "lang": "markdown", "line": 188, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
+{"id": "CHANGELOG.md::heading::[0.13.0]", "kind": "heading", "lang": "markdown", "line": 192, "name": "[0.13.0]", "path": "CHANGELOG.md", "signature": "## [0.13.0]"}
+{"id": "CHANGELOG.md::heading::Added#7", "kind": "heading", "lang": "markdown", "line": 196, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
+{"id": "CHANGELOG.md::heading::Fixed#4", "kind": "heading", "lang": "markdown", "line": 200, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
+{"id": "CHANGELOG.md::heading::[0.12.0]", "kind": "heading", "lang": "markdown", "line": 204, "name": "[0.12.0]", "path": "CHANGELOG.md", "signature": "## [0.12.0]"}
+{"id": "CHANGELOG.md::heading::Added#8", "kind": "heading", "lang": "markdown", "line": 208, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
+{"id": "CHANGELOG.md::heading::[0.11.0]", "kind": "heading", "lang": "markdown", "line": 212, "name": "[0.11.0]", "path": "CHANGELOG.md", "signature": "## [0.11.0]"}
+{"id": "CHANGELOG.md::heading::Changed#9", "kind": "heading", "lang": "markdown", "line": 216, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
+{"id": "CHANGELOG.md::heading::[0.10.0]", "kind": "heading", "lang": "markdown", "line": 220, "name": "[0.10.0]", "path": "CHANGELOG.md", "signature": "## [0.10.0]"}
+{"id": "CHANGELOG.md::heading::Added#9", "kind": "heading", "lang": "markdown", "line": 224, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
+{"id": "CHANGELOG.md::heading::Changed#10", "kind": "heading", "lang": "markdown", "line": 234, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
+{"id": "CHANGELOG.md::heading::Fixed#5", "kind": "heading", "lang": "markdown", "line": 240, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
+{"id": "CHANGELOG.md::heading::[0.9.0]", "kind": "heading", "lang": "markdown", "line": 244, "name": "[0.9.0]", "path": "CHANGELOG.md", "signature": "## [0.9.0]"}
+{"id": "CHANGELOG.md::heading::Changed#11", "kind": "heading", "lang": "markdown", "line": 248, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
+{"id": "CHANGELOG.md::heading::[0.8.0]", "kind": "heading", "lang": "markdown", "line": 252, "name": "[0.8.0]", "path": "CHANGELOG.md", "signature": "## [0.8.0]"}
+{"id": "CHANGELOG.md::heading::Added#10", "kind": "heading", "lang": "markdown", "line": 256, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
+{"id": "CHANGELOG.md::heading::Fixed#6", "kind": "heading", "lang": "markdown", "line": 261, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
+{"id": "CHANGELOG.md::heading::Fixed#7", "kind": "heading", "lang": "markdown", "line": 280, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
+{"id": "CHANGELOG.md::heading::Changed#12", "kind": "heading", "lang": "markdown", "line": 294, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
+{"id": "CHANGELOG.md::heading::Fixed#8", "kind": "heading", "lang": "markdown", "line": 327, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
+{"id": "CHANGELOG.md::heading::[0.7.0]", "kind": "heading", "lang": "markdown", "line": 350, "name": "[0.7.0]", "path": "CHANGELOG.md", "signature": "## [0.7.0]"}
+{"id": "CHANGELOG.md::heading::Added#11", "kind": "heading", "lang": "markdown", "line": 354, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
+{"id": "CHANGELOG.md::heading::Changed#13", "kind": "heading", "lang": "markdown", "line": 466, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
+{"id": "CHANGELOG.md::heading::[0.6.0]", "kind": "heading", "lang": "markdown", "line": 474, "name": "[0.6.0]", "path": "CHANGELOG.md", "signature": "## [0.6.0]"}
+{"id": "CHANGELOG.md::heading::Added#12", "kind": "heading", "lang": "markdown", "line": 478, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
+{"id": "CHANGELOG.md::heading::Changed#14", "kind": "heading", "lang": "markdown", "line": 554, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
+{"id": "CHANGELOG.md::heading::[0.5.0] - 2026-12-14", "kind": "heading", "lang": "markdown", "line": 582, "name": "[0.5.0] - 2026-12-14", "path": "CHANGELOG.md", "signature": "## [0.5.0] - 2026-12-14"}
+{"id": "CHANGELOG.md::heading::Added#13", "kind": "heading", "lang": "markdown", "line": 586, "name": "Added", "path": "CHANGELOG.md", "signature": "### Added"}
+{"id": "CHANGELOG.md::heading::Changed#15", "kind": "heading", "lang": "markdown", "line": 608, "name": "Changed", "path": "CHANGELOG.md", "signature": "### Changed"}
+{"id": "CHANGELOG.md::heading::Fixed#9", "kind": "heading", "lang": "markdown", "line": 615, "name": "Fixed", "path": "CHANGELOG.md", "signature": "### Fixed"}
 {"id": "CLAUDE.md::heading::CLAUDE.md", "kind": "heading", "lang": "markdown", "line": 1, "name": "CLAUDE.md", "path": "CLAUDE.md", "signature": "# CLAUDE.md"}
 {"id": "CLAUDE.md::heading::Project Overview", "kind": "heading", "lang": "markdown", "line": 5, "name": "Project Overview", "path": "CLAUDE.md", "signature": "## Project Overview"}
 {"id": "CLAUDE.md::heading::Build & Test Commands", "kind": "heading", "lang": "markdown", "line": 17, "name": "Build & Test Commands", "path": "CLAUDE.md", "signature": "## Build & Test Commands"}
@@ -347,10 +347,11 @@
 {"id": "apps/system/bin/grep/grep.c::function::lr_getline", "kind": "function", "lang": "cpp", "line": 34, "name": "lr_getline", "path": "apps/system/bin/grep/grep.c", "signature": "static int lr_getline(lr_t *r, char *out, int max)"}
 {"id": "apps/system/bin/grep/grep.c::function::grep_fd", "kind": "function", "lang": "cpp", "line": 50, "name": "grep_fd", "path": "apps/system/bin/grep/grep.c", "signature": "static int grep_fd(int fd, const char *name, re_t prog)"}
 {"id": "apps/system/bin/grep/grep.c::function::app_main", "kind": "function", "lang": "cpp", "line": 90, "name": "app_main", "path": "apps/system/bin/grep/grep.c", "signature": "void app_main(void)"}
-{"id": "apps/system/bin/head/head.c::macro::USAGE", "kind": "macro", "lang": "cpp", "line": 19, "name": "USAGE", "path": "apps/system/bin/head/head.c", "signature": "#define USAGE \"usage: head [-n N] [FILE...]\""}
-{"id": "apps/system/bin/head/head.c::function::lr_getline", "kind": "function", "lang": "cpp", "line": 24, "name": "lr_getline", "path": "apps/system/bin/head/head.c", "signature": "static int lr_getline(lr_t *r, char *out, int max)"}
-{"id": "apps/system/bin/head/head.c::function::head_fd", "kind": "function", "lang": "cpp", "line": 40, "name": "head_fd", "path": "apps/system/bin/head/head.c", "signature": "static void head_fd(int fd, const char *name)"}
-{"id": "apps/system/bin/head/head.c::function::app_main", "kind": "function", "lang": "cpp", "line": 57, "name": "app_main", "path": "apps/system/bin/head/head.c", "signature": "void app_main(void)"}
+{"id": "apps/system/bin/head/head.c::macro::USAGE", "kind": "macro", "lang": "cpp", "line": 20, "name": "USAGE", "path": "apps/system/bin/head/head.c", "signature": "#define USAGE \"usage: head [-n N | -N] [FILE...]\""}
+{"id": "apps/system/bin/head/head.c::function::lr_getline", "kind": "function", "lang": "cpp", "line": 25, "name": "lr_getline", "path": "apps/system/bin/head/head.c", "signature": "static int lr_getline(lr_t *r, char *out, int max)"}
+{"id": "apps/system/bin/head/head.c::function::head_fd", "kind": "function", "lang": "cpp", "line": 41, "name": "head_fd", "path": "apps/system/bin/head/head.c", "signature": "static void head_fd(int fd, const char *name)"}
+{"id": "apps/system/bin/head/head.c::function::dash_count", "kind": "function", "lang": "cpp", "line": 59, "name": "dash_count", "path": "apps/system/bin/head/head.c", "signature": "static int dash_count(const char *opt)"}
+{"id": "apps/system/bin/head/head.c::function::app_main", "kind": "function", "lang": "cpp", "line": 65, "name": "app_main", "path": "apps/system/bin/head/head.c", "signature": "void app_main(void)"}
 {"id": "apps/system/bin/hostapd_cli/hostapd_cli.c::macro::SLOTS_MAX", "kind": "macro", "lang": "cpp", "line": 21, "name": "SLOTS_MAX", "path": "apps/system/bin/hostapd_cli/hostapd_cli.c", "signature": "#define SLOTS_MAX 16"}
 {"id": "apps/system/bin/hostapd_cli/hostapd_cli.c::function::env_read_state", "kind": "function", "lang": "cpp", "line": 26, "name": "env_read_state", "path": "apps/system/bin/hostapd_cli/hostapd_cli.c", "signature": "static int env_read_state(void *ctx, char *buf, size_t cap)"}
 {"id": "apps/system/bin/hostapd_cli/hostapd_cli.c::function::env_running", "kind": "function", "lang": "cpp", "line": 36, "name": "env_running", "path": "apps/system/bin/hostapd_cli/hostapd_cli.c", "signature": "static int env_running(void *ctx)"}
@@ -714,18 +715,18 @@
 {"id": "apps/system/bin/tail/tail.c::type::stat", "kind": "type", "lang": "cpp", "line": 130, "name": "stat", "path": "apps/system/bin/tail/tail.c", "signature": "struct stat st;"}
 {"id": "apps/system/bin/tail/tail_cli.c::function::parse_count", "kind": "function", "lang": "cpp", "line": 5, "name": "parse_count", "path": "apps/system/bin/tail/tail_cli.c", "signature": "static int parse_count(const char *s, long *out)"}
 {"id": "apps/system/bin/tail/tail_cli.c::function::tail_parse", "kind": "function", "lang": "cpp", "line": 17, "name": "tail_parse", "path": "apps/system/bin/tail/tail_cli.c", "signature": "int tail_parse(int argc, char **argv, tail_args_t *a, const char **bad_arg)"}
-{"id": "apps/system/bin/tail/tail_cli.c::function::tail_start", "kind": "function", "lang": "cpp", "line": 47, "name": "tail_start", "path": "apps/system/bin/tail/tail_cli.c", "signature": "int64_t tail_start(const tail_src_t *src, uint64_t size, long lines)"}
-{"id": "apps/system/bin/tail/tail_cli.c::function::tail_stream_refusal", "kind": "function", "lang": "cpp", "line": 72, "name": "tail_stream_refusal", "path": "apps/system/bin/tail/tail_cli.c", "signature": "const char *tail_stream_refusal(const tail_args_t *a, int is_stdin)"}
-{"id": "apps/system/bin/tail/tail_cli.c::function::tail_empty_file_refusal", "kind": "function", "lang": "cpp", "line": 81, "name": "tail_empty_file_refusal", "path": "apps/system/bin/tail/tail_cli.c", "signature": "const char *tail_empty_file_refusal(const tail_args_t *a, long first_read)"}
-{"id": "apps/system/bin/tail/tail_cli.c::function::tail_ring_init", "kind": "function", "lang": "cpp", "line": 86, "name": "tail_ring_init", "path": "apps/system/bin/tail/tail_cli.c", "signature": "void tail_ring_init(tail_ring_t *r, long lines)"}
-{"id": "apps/system/bin/tail/tail_cli.c::function::ring_push", "kind": "function", "lang": "cpp", "line": 92, "name": "ring_push", "path": "apps/system/bin/tail/tail_cli.c", "signature": "static void ring_push(tail_ring_t *r)"}
-{"id": "apps/system/bin/tail/tail_cli.c::function::tail_ring_feed", "kind": "function", "lang": "cpp", "line": 102, "name": "tail_ring_feed", "path": "apps/system/bin/tail/tail_cli.c", "signature": "void tail_ring_feed(tail_ring_t *r, const char *buf, size_t n)"}
-{"id": "apps/system/bin/tail/tail_cli.c::function::tail_ring_emit", "kind": "function", "lang": "cpp", "line": 116, "name": "tail_ring_emit", "path": "apps/system/bin/tail/tail_cli.c", "signature": "void tail_ring_emit(tail_ring_t *r, void (*out)(void *ctx, const char *s, size_t n), void *ctx)"}
-{"id": "apps/system/bin/tail/tail_cli.c::function::tail_follow", "kind": "function", "lang": "cpp", "line": 128, "name": "tail_follow", "path": "apps/system/bin/tail/tail_cli.c", "signature": "void tail_follow(const tail_follow_io_t *io)"}
+{"id": "apps/system/bin/tail/tail_cli.c::function::tail_start", "kind": "function", "lang": "cpp", "line": 48, "name": "tail_start", "path": "apps/system/bin/tail/tail_cli.c", "signature": "int64_t tail_start(const tail_src_t *src, uint64_t size, long lines)"}
+{"id": "apps/system/bin/tail/tail_cli.c::function::tail_stream_refusal", "kind": "function", "lang": "cpp", "line": 73, "name": "tail_stream_refusal", "path": "apps/system/bin/tail/tail_cli.c", "signature": "const char *tail_stream_refusal(const tail_args_t *a, int is_stdin)"}
+{"id": "apps/system/bin/tail/tail_cli.c::function::tail_empty_file_refusal", "kind": "function", "lang": "cpp", "line": 82, "name": "tail_empty_file_refusal", "path": "apps/system/bin/tail/tail_cli.c", "signature": "const char *tail_empty_file_refusal(const tail_args_t *a, long first_read)"}
+{"id": "apps/system/bin/tail/tail_cli.c::function::tail_ring_init", "kind": "function", "lang": "cpp", "line": 87, "name": "tail_ring_init", "path": "apps/system/bin/tail/tail_cli.c", "signature": "void tail_ring_init(tail_ring_t *r, long lines)"}
+{"id": "apps/system/bin/tail/tail_cli.c::function::ring_push", "kind": "function", "lang": "cpp", "line": 93, "name": "ring_push", "path": "apps/system/bin/tail/tail_cli.c", "signature": "static void ring_push(tail_ring_t *r)"}
+{"id": "apps/system/bin/tail/tail_cli.c::function::tail_ring_feed", "kind": "function", "lang": "cpp", "line": 103, "name": "tail_ring_feed", "path": "apps/system/bin/tail/tail_cli.c", "signature": "void tail_ring_feed(tail_ring_t *r, const char *buf, size_t n)"}
+{"id": "apps/system/bin/tail/tail_cli.c::function::tail_ring_emit", "kind": "function", "lang": "cpp", "line": 117, "name": "tail_ring_emit", "path": "apps/system/bin/tail/tail_cli.c", "signature": "void tail_ring_emit(tail_ring_t *r, void (*out)(void *ctx, const char *s, size_t n), void *ctx)"}
+{"id": "apps/system/bin/tail/tail_cli.c::function::tail_follow", "kind": "function", "lang": "cpp", "line": 129, "name": "tail_follow", "path": "apps/system/bin/tail/tail_cli.c", "signature": "void tail_follow(const tail_follow_io_t *io)"}
 {"id": "apps/system/bin/tail/tail_cli.h::macro::TAIL_EXIT_OK", "kind": "macro", "lang": "cpp", "line": 11, "name": "TAIL_EXIT_OK", "path": "apps/system/bin/tail/tail_cli.h", "signature": "#define TAIL_EXIT_OK     0"}
 {"id": "apps/system/bin/tail/tail_cli.h::macro::TAIL_EXIT_FAIL", "kind": "macro", "lang": "cpp", "line": 12, "name": "TAIL_EXIT_FAIL", "path": "apps/system/bin/tail/tail_cli.h", "signature": "#define TAIL_EXIT_FAIL   1"}
 {"id": "apps/system/bin/tail/tail_cli.h::macro::TAIL_EXIT_USAGE", "kind": "macro", "lang": "cpp", "line": 13, "name": "TAIL_EXIT_USAGE", "path": "apps/system/bin/tail/tail_cli.h", "signature": "#define TAIL_EXIT_USAGE  1"}
-{"id": "apps/system/bin/tail/tail_cli.h::macro::TAIL_USAGE", "kind": "macro", "lang": "cpp", "line": 15, "name": "TAIL_USAGE", "path": "apps/system/bin/tail/tail_cli.h", "signature": "#define TAIL_USAGE \"usage: tail [-n N] [-f] [FILE]\""}
+{"id": "apps/system/bin/tail/tail_cli.h::macro::TAIL_USAGE", "kind": "macro", "lang": "cpp", "line": 15, "name": "TAIL_USAGE", "path": "apps/system/bin/tail/tail_cli.h", "signature": "#define TAIL_USAGE \"usage: tail [-n N | -N] [-f] [FILE]\""}
 {"id": "apps/system/bin/tail/tail_cli.h::macro::TAIL_PIPE_LINES", "kind": "macro", "lang": "cpp", "line": 18, "name": "TAIL_PIPE_LINES", "path": "apps/system/bin/tail/tail_cli.h", "signature": "#define TAIL_PIPE_LINES 32"}
 {"id": "apps/system/bin/tail/tail_cli.h::macro::TAIL_LINEW", "kind": "macro", "lang": "cpp", "line": 49, "name": "TAIL_LINEW", "path": "apps/system/bin/tail/tail_cli.h", "signature": "#define TAIL_LINEW 128"}
 {"id": "apps/system/bin/touch/touch.c::macro::USAGE", "kind": "macro", "lang": "cpp", "line": 18, "name": "USAGE", "path": "apps/system/bin/touch/touch.c", "signature": "#define USAGE \"usage: touch FILE...\""}
@@ -13404,20 +13405,21 @@
 {"id": "tests/host/test_bin_close.c::function::test_cp_reports_a_failed_close", "kind": "function", "lang": "cpp", "line": 69, "name": "test_cp_reports_a_failed_close", "path": "tests/host/test_bin_close.c", "signature": "static void test_cp_reports_a_failed_close(void)"}
 {"id": "tests/host/test_bin_close.c::function::test_touch_reports_a_failed_close", "kind": "function", "lang": "cpp", "line": 93, "name": "test_touch_reports_a_failed_close", "path": "tests/host/test_bin_close.c", "signature": "static void test_touch_reports_a_failed_close(void)"}
 {"id": "tests/host/test_bin_close.c::function::main", "kind": "function", "lang": "cpp", "line": 112, "name": "main", "path": "tests/host/test_bin_close.c", "signature": "int main(void)"}
-{"id": "tests/host/test_bin_exit_codes.c::function::slurp", "kind": "function", "lang": "cpp", "line": 22, "name": "slurp", "path": "tests/host/test_bin_exit_codes.c", "signature": "static void slurp(int fd, char *buf, size_t sz)"}
-{"id": "tests/host/test_bin_exit_codes.c::function::run", "kind": "function", "lang": "cpp", "line": 33, "name": "run", "path": "tests/host/test_bin_exit_codes.c", "signature": "static int run(const char *words)"}
-{"id": "tests/host/test_bin_exit_codes.c::function::runf", "kind": "function", "lang": "cpp", "line": 70, "name": "runf", "path": "tests/host/test_bin_exit_codes.c", "signature": "static int runf(const char *tmpl)"}
-{"id": "tests/host/test_bin_exit_codes.c::function::put", "kind": "function", "lang": "cpp", "line": 86, "name": "put", "path": "tests/host/test_bin_exit_codes.c", "signature": "static void put(const char *name, const char *text)"}
-{"id": "tests/host/test_bin_exit_codes.c::function::exists", "kind": "function", "lang": "cpp", "line": 95, "name": "exists", "path": "tests/host/test_bin_exit_codes.c", "signature": "static int exists(const char *name)"}
-{"id": "tests/host/test_bin_exit_codes.c::function::remove_all", "kind": "function", "lang": "cpp", "line": 102, "name": "remove_all", "path": "tests/host/test_bin_exit_codes.c", "signature": "static void remove_all(void)"}
-{"id": "tests/host/test_bin_exit_codes.c::function::make_fixtures", "kind": "function", "lang": "cpp", "line": 114, "name": "make_fixtures", "path": "tests/host/test_bin_exit_codes.c", "signature": "static void make_fixtures(void)"}
-{"id": "tests/host/test_bin_exit_codes.c::function::diag_on_stderr", "kind": "function", "lang": "cpp", "line": 125, "name": "diag_on_stderr", "path": "tests/host/test_bin_exit_codes.c", "signature": "static void diag_on_stderr(const char *cmd)"}
-{"id": "tests/host/test_bin_exit_codes.c::function::test_grep_statuses", "kind": "function", "lang": "cpp", "line": 133, "name": "test_grep_statuses", "path": "tests/host/test_bin_exit_codes.c", "signature": "static void test_grep_statuses(void)"}
-{"id": "tests/host/test_bin_exit_codes.c::function::test_operand_failures", "kind": "function", "lang": "cpp", "line": 163, "name": "test_operand_failures", "path": "tests/host/test_bin_exit_codes.c", "signature": "static void test_operand_failures(void)"}
-{"id": "tests/host/test_bin_exit_codes.c::function::test_unknown_option_is_a_usage_error", "kind": "function", "lang": "cpp", "line": 221, "name": "test_unknown_option_is_a_usage_error", "path": "tests/host/test_bin_exit_codes.c", "signature": "static void test_unknown_option_is_a_usage_error(void)"}
-{"id": "tests/host/test_bin_exit_codes.c::function::test_usage_without_operands", "kind": "function", "lang": "cpp", "line": 240, "name": "test_usage_without_operands", "path": "tests/host/test_bin_exit_codes.c", "signature": "static void test_usage_without_operands(void)"}
-{"id": "tests/host/test_bin_exit_codes.c::function::test_supervisor_failures", "kind": "function", "lang": "cpp", "line": 260, "name": "test_supervisor_failures", "path": "tests/host/test_bin_exit_codes.c", "signature": "static void test_supervisor_failures(void)"}
-{"id": "tests/host/test_bin_exit_codes.c::function::main", "kind": "function", "lang": "cpp", "line": 278, "name": "main", "path": "tests/host/test_bin_exit_codes.c", "signature": "int main(void)"}
+{"id": "tests/host/test_bin_exit_codes.c::function::slurp", "kind": "function", "lang": "cpp", "line": 23, "name": "slurp", "path": "tests/host/test_bin_exit_codes.c", "signature": "static void slurp(int fd, char *buf, size_t sz)"}
+{"id": "tests/host/test_bin_exit_codes.c::function::run", "kind": "function", "lang": "cpp", "line": 34, "name": "run", "path": "tests/host/test_bin_exit_codes.c", "signature": "static int run(const char *words)"}
+{"id": "tests/host/test_bin_exit_codes.c::function::runf", "kind": "function", "lang": "cpp", "line": 71, "name": "runf", "path": "tests/host/test_bin_exit_codes.c", "signature": "static int runf(const char *tmpl)"}
+{"id": "tests/host/test_bin_exit_codes.c::function::put", "kind": "function", "lang": "cpp", "line": 87, "name": "put", "path": "tests/host/test_bin_exit_codes.c", "signature": "static void put(const char *name, const char *text)"}
+{"id": "tests/host/test_bin_exit_codes.c::function::exists", "kind": "function", "lang": "cpp", "line": 96, "name": "exists", "path": "tests/host/test_bin_exit_codes.c", "signature": "static int exists(const char *name)"}
+{"id": "tests/host/test_bin_exit_codes.c::function::remove_all", "kind": "function", "lang": "cpp", "line": 103, "name": "remove_all", "path": "tests/host/test_bin_exit_codes.c", "signature": "static void remove_all(void)"}
+{"id": "tests/host/test_bin_exit_codes.c::function::make_fixtures", "kind": "function", "lang": "cpp", "line": 115, "name": "make_fixtures", "path": "tests/host/test_bin_exit_codes.c", "signature": "static void make_fixtures(void)"}
+{"id": "tests/host/test_bin_exit_codes.c::function::diag_on_stderr", "kind": "function", "lang": "cpp", "line": 126, "name": "diag_on_stderr", "path": "tests/host/test_bin_exit_codes.c", "signature": "static void diag_on_stderr(const char *cmd)"}
+{"id": "tests/host/test_bin_exit_codes.c::function::test_head_tail_dash_count", "kind": "function", "lang": "cpp", "line": 136, "name": "test_head_tail_dash_count", "path": "tests/host/test_bin_exit_codes.c", "signature": "static void test_head_tail_dash_count(void)"}
+{"id": "tests/host/test_bin_exit_codes.c::function::test_grep_statuses", "kind": "function", "lang": "cpp", "line": 172, "name": "test_grep_statuses", "path": "tests/host/test_bin_exit_codes.c", "signature": "static void test_grep_statuses(void)"}
+{"id": "tests/host/test_bin_exit_codes.c::function::test_operand_failures", "kind": "function", "lang": "cpp", "line": 202, "name": "test_operand_failures", "path": "tests/host/test_bin_exit_codes.c", "signature": "static void test_operand_failures(void)"}
+{"id": "tests/host/test_bin_exit_codes.c::function::test_unknown_option_is_a_usage_error", "kind": "function", "lang": "cpp", "line": 260, "name": "test_unknown_option_is_a_usage_error", "path": "tests/host/test_bin_exit_codes.c", "signature": "static void test_unknown_option_is_a_usage_error(void)"}
+{"id": "tests/host/test_bin_exit_codes.c::function::test_usage_without_operands", "kind": "function", "lang": "cpp", "line": 279, "name": "test_usage_without_operands", "path": "tests/host/test_bin_exit_codes.c", "signature": "static void test_usage_without_operands(void)"}
+{"id": "tests/host/test_bin_exit_codes.c::function::test_supervisor_failures", "kind": "function", "lang": "cpp", "line": 299, "name": "test_supervisor_failures", "path": "tests/host/test_bin_exit_codes.c", "signature": "static void test_supervisor_failures(void)"}
+{"id": "tests/host/test_bin_exit_codes.c::function::main", "kind": "function", "lang": "cpp", "line": 317, "name": "main", "path": "tests/host/test_bin_exit_codes.c", "signature": "int main(void)"}
 {"id": "tests/host/test_bin_noargs.c::function::run_bin", "kind": "function", "lang": "cpp", "line": 18, "name": "run_bin", "path": "tests/host/test_bin_noargs.c", "signature": "static int run_bin(const char *cmd, const char *args, char *out, size_t outsz)"}
 {"id": "tests/host/test_bin_noargs.c::function::test_missing_file", "kind": "function", "lang": "cpp", "line": 45, "name": "test_missing_file", "path": "tests/host/test_bin_noargs.c", "signature": "static void test_missing_file(void)"}
 {"id": "tests/host/test_bin_noargs.c::function::test_only_argv0_still_fails_with_usage", "kind": "function", "lang": "cpp", "line": 61, "name": "test_only_argv0_still_fails_with_usage", "path": "tests/host/test_bin_noargs.c", "signature": "static void test_only_argv0_still_fails_with_usage(void)"}

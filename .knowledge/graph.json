@@ -8592,11 +8592,6 @@
   },
   {
    "count": 1,
-   "dst": "NFC_CLASSIC_SECTORS_MAX",
-   "src": "sdk/nfc/include/duneos/nfc_card.h"
-  },
-  {
-   "count": 1,
    "dst": "nfc_classic_from_size_name",
    "src": "sdk/nfc/include/duneos/nfc_card.h"
   },
@@ -12189,6 +12184,11 @@
    "count": 2,
    "dst": "test_touch_reports_a_failed_close",
    "src": "tests/host/test_bin_close.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_head_tail_dash_count",
+   "src": "tests/host/test_bin_exit_codes.c"
   },
   {
    "count": 2,
@@ -39151,7 +39151,6 @@
    "MTP_RC_STORE_NOT_AVAILABLE",
    "NANOSVGRAST_IMPLEMENTATION",
    "NETIF_DECLARE_EXT_CALLBACK",
-   "NFC_CLASSIC_SECTORS_MAX",
    "PN532_CMD_GET_FIRMWARE_VERSION",
    "PN532_CMD_IN_COMMUNICATE_THRU",
    "PN532_CMD_IN_DATA_EXCHANGE",
@@ -41463,6 +41462,7 @@
    "test_handles_stable_after_full_enumeration",
    "test_has_long_key_names_what_a_pref_can_touch",
    "test_head_of_a_file_has_no_body",
+   "test_head_tail_dash_count",
    "test_header_and_default_row",
    "test_header_byte_inside_garbage",
    "test_header_cannot_enable_the_motors",

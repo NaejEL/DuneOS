@@ -37,7 +37,7 @@ pool and the app arena, and `cat /proc/<pid>/status` has one process's memory (`
 | Command | Linux counterpart | Accepts | Differs |
 | --- | --- | --- | --- |
 | `ls` | `ls` | `-1 -a -l -h -p -F` | `ls /` lists every mount point, `/proc` and `/sys` included. Names carry no suffix unless `-p` (`/`) or `-F` (`/` and `*`). `-l` prints `mode links owner group size date name`; owner and group are `root`, the link count is 1 and the mode comes from the entry's kind. |
-| `tail` | `tail` | `-n N`, `-f`, `[FILE]` | With no file or `-`, reads standard input; on a pipe, `N` above 32 is refused. `-f` follows until Ctrl-C and prints no banner. An empty file prints nothing and exits 0. |
+| `tail` | `tail` | `-n N`, `-N`, `-f`, `[FILE]` | With no file or `-`, reads standard input; on a pipe, `N` above 32 is refused. `-f` follows until Ctrl-C and prints no banner. An empty file prints nothing and exits 0. |
 | `edit` | none (`nano` is the closest) | `edit FILE` | `nano` is driven by Ctrl chords, which the key layer of these boards does not deliver, so `edit` has its own name: `Esc` is the command key. See [Editing text](editing-text.md). |
 | `logread` | BusyBox `logread` | `-f` | Prints every `*.log` of the log directory (`/sd/log`, else `/log`) in name order. `-f` follows them and starts a file again from its beginning when it was truncated or rotated. |
 
