@@ -127,3 +127,14 @@ The loader scan is not part of a normal boot: it runs only when `/init.yaml` is 
 - `ls`, `find`, `rm`, `cp` and the shell follow LINUX-01 and LINUX-02's conventions (stderr, exit status through `duneos_exit`).
 - Q1 (b), 80 MHz on the M5Stack Core, is left for the owner.
 - Never create or remove a worktree or a clone. Board runs are the orchestrator's; at the time of writing only the M5Stack Core can be flashed.
+
+## Board runs round 1 (orchestrator, 2026-12-23), M5Stack Core, `m5stack-core-default`
+| | Parent e1c8afcf | This branch 2b7d4584 |
+| --- | --- | --- |
+| `ls /bin > /dev/null`, median, host-side per command | 1092 ms | **290 ms** (a bin that does nothing: 85 ms) |
+| `ls -l /bin > /dev/null` | 1201 ms | 951 ms |
+| port opened to first answer, ×3 | 0.91 0.91 0.91 s | 0.91 0.93 0.94 s |
+- AC8 is met on this board: a quarter of the parent's time, the ceiling is half. The last row is a proxy for the boot time; whether that open reset the board was not checked.
+- AC9 is met: a `/data` file written by the parent is read by the new kernel, both files are read by the parent flashed back, no format line in `klog`.
+- `flash-lookup-01` 13/13, `m5core-01` 21/21, smoke 8/8 ×3.
+- Open: the CardPuter and the T-Embed.
