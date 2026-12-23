@@ -1,6 +1,9 @@
 # `test_netmem source` from a CardPuter to the T-Embed sink, 30 s: the figure the ledger calls 70 kBps.
 #   python3 tools/dbt.py shell script tests/board/net_ram_source.yaml --usb 3-2    # CardPuter
-# The T-Embed runs tests/board/net_ram_peer.yaml, then `run -b test_netmem sink 5601 120` once its AP is up.
+# The T-Embed is the peer. It runs `run -b wifi_daemon`, waits until its own station has an address, then
+# `run -b ap_smoke net-ram-peer --open`, then `run <path>/test_netmem.dap --peer 192.168.4.1 sink 5601 200` twice
+# in a row: a sink ends with its first client and this script makes two transfers. With no address on the peer's
+# own wlan0 (access point alone) the sink exits `no network after 15 s` and the source reads `connect failed`.
 # The probe runs by explicit path, never by name: `run test_netmem` takes the first copy of the scan order
 # (/bin, /sd/bin, /sd/apps), which on a card that carries an older build is the old probe. Deploy the branch's
 # build first (`cd apps/user/test_netmem && python3 ../../../tools/dbt.py build`, then

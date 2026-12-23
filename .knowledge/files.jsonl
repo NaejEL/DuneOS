@@ -1455,7 +1455,7 @@
 {"lang": "yaml", "lines": 49, "path": "tests/board/net_ram_m5_transfer.yaml", "sha256": "25b344e9fe70ffaf65a0146025e40d5eab657d9ec1bcb02bc4f51da22057aeae", "size": 1629}
 {"lang": "yaml", "lines": 52, "path": "tests/board/net_ram_peer.yaml", "sha256": "eba1dd55936be1a4ec1f6c31fa193f4afd03631631969088e7b70b7be85462b5", "size": 1566}
 {"lang": "yaml", "lines": 55, "path": "tests/board/net_ram_residue.yaml", "sha256": "5dd7d679384d39489cf88cd7811d3d656dbc48564aa448869708af3dcb7930b5", "size": 1858}
-{"lang": "yaml", "lines": 74, "path": "tests/board/net_ram_source.yaml", "sha256": "13f58913f8969ddf429eefae9ce53d2db70ce8a42ce59689e020d5935c26114f", "size": 3375}
+{"lang": "yaml", "lines": 77, "path": "tests/board/net_ram_source.yaml", "sha256": "34f05db95d387ea61e970e16c846e73abc1a518e2c891d11831b27da52a4433c", "size": 3710}
 {"lang": "yaml", "lines": 60, "path": "tests/board/net_ram_tune.yaml", "sha256": "fc847c67db7e432768d7808a1b6f205972d213f00c73cd26ba6d03fb0fad94e2", "size": 2150}
 {"lang": "yaml", "lines": 66, "path": "tests/board/net_ram_units.yaml", "sha256": "98edd5b189bd3d13806006ccf4c36882f217bc43939bbff23b66294efd7b6ea8", "size": 2477}
 {"lang": "other", "lines": 5, "path": "tests/board/net_tune/ampdu_rx_on.defaults", "sha256": "ab3fc12d7d92d311e11afeeb391347f78d25a378289acd8ea5101c3650ec07af", "size": 451}
