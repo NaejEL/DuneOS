@@ -126,5 +126,6 @@ Read on origin/main 7cdc9082.
 | `ls /bin`, median per boot over 8 boots (host-side, ten per line) | 891-892 ms | 422-424 ms | open |
 | boot-stack margin | 1372 B | 1096 B | open |
 | AC8, whole flash before and after normal boots | **0 of 4087 blocks changed** (nvs, sysbin, userdata: 16740352 B) | not obtained | not to be tried |
-- The M5 Core comparison spans the boot that leaves the loader plus three `reboot`s with 60 s of rest each. Its card state was not recorded. The same comparison on main is the control: result to follow.
+- **Control on main 7cdc9082, same board, same procedure: 2 blocks changed, 0x190000 and 0x191000, the root directory pair of `sysbin`.** The comparison sees the rewrite, and this branch removes it.
+- The M5 Core comparison spans the boot that leaves the loader plus three `reboot`s with 60 s of rest each. Its card state was not recorded.
 - CardPuter: the read through the ROM loader stopped midway and left the chip in download mode until a power cycle. AC8 must not be run that way on a TinyUSB board without somebody at the bench. The M5 Core run, the same code path on all boards, stands for it unless the owner wants the two others done.
