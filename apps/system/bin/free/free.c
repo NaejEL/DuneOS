@@ -13,6 +13,14 @@ extern int esp_get_free_heap_size(void);
 
 static void put(const char *s, int n) { write(STDOUT_FILENO, s, n); }
 
+/* snprintf returns the length it wanted, not the length it stored: writing that
+ * count would read past the buffer. */
+static void putf(const char *s, size_t cap, int n)
+{
+    if (n <= 0) return;
+    put(s, (size_t)n < cap ? n : (int)cap - 1);
+}
+
 /* Boot stack margin of main_task (LEG-37), published once by the kernel at the
  * end of boot. Absent file = kernel too old, or boot never reached the mark. */
 static void put_boot_stack(void)
@@ -30,7 +38,7 @@ static void put_boot_stack(void)
         "boot stack  peak %6u  of %6u  (%u free)\r\n",
         (unsigned)st.peak, (unsigned)st.total,
         (unsigned)(st.total - st.peak));
-    put(b, n);
+    putf(b, sizeof(b), n);
 }
 
 /* The network ledger the kernel publishes. An absent file means the board has no
@@ -54,7 +62,7 @@ static void put_netmem(void)
 
 void app_main(void)
 {
-    char b[128];
+    char b[192];
     int  n;
 
     char ab[DUNEOS_EXEC_ARGS_BUF_SIZE];
@@ -69,7 +77,7 @@ void app_main(void)
     duneos_meminfo_t mi;
     if (duneos_meminfo(&mi) != 0) {
         n = snprintf(b, sizeof(b), "free heap: %d bytes\r\n", esp_get_free_heap_size());
-        put(b, n);
+        putf(b, sizeof(b), n);
         return;
     }
 
@@ -80,25 +88,25 @@ void app_main(void)
         (unsigned)mi.internal_total,
         (unsigned)(mi.internal_total - mi.internal_free),
         (unsigned)mi.internal_free);
-    put(b, n);
+    putf(b, sizeof(b), n);
     n = snprintf(b, sizeof(b),
         "          largest %6u  low-water %6u\r\n",
         (unsigned)mi.internal_largest, (unsigned)mi.internal_min_free);
-    put(b, n);
+    putf(b, sizeof(b), n);
     n = snprintf(b, sizeof(b),
         "EXEC      free %6u  largest %6u\r\n",
         (unsigned)mi.exec_free, (unsigned)mi.exec_largest);
-    put(b, n);
+    putf(b, sizeof(b), n);
     n = snprintf(b, sizeof(b),
         "DMA       free %6u  largest %6u\r\n",
         (unsigned)mi.dma_free, (unsigned)mi.dma_largest);
-    put(b, n);
+    putf(b, sizeof(b), n);
     if (mi.psram_total) {
         n = snprintf(b, sizeof(b),
             "PSRAM     total %6u  free %6u  largest %6u\r\n",
             (unsigned)mi.psram_total, (unsigned)mi.psram_free,
             (unsigned)mi.psram_largest);
-        put(b, n);
+        putf(b, sizeof(b), n);
     }
     duneos_exec_split_t es = { 0, 0 };
     duneos_meminfo_exec_split(&es);
@@ -108,7 +116,7 @@ void app_main(void)
         (unsigned)es.iram_used, (unsigned)es.iram_size,
         (unsigned)(mi.exec_pool_used - es.iram_used),
         (unsigned)(mi.exec_pool_size - es.iram_size));
-    put(b, n);
+    putf(b, sizeof(b), n);
 
     /* Consumption breakdown from the boot baselines (if marked):
      *   IDF/startup   = total − entry      (ESP-IDF + FreeRTOS before DuneOS)
@@ -124,14 +132,14 @@ void app_main(void)
             (unsigned)(mi.internal_entry_free  - mi.internal_kernel_free),
             (unsigned)(mi.exec_pool_size - es.iram_size),
             (unsigned)(mi.internal_kernel_free - mi.internal_free));
-        put(b, n);
+        putf(b, sizeof(b), n);
     }
     if (mi.arena_size) {
         n = snprintf(b, sizeof(b),
             "arena     free %6u  largest %6u  (size %u)\r\n",
             (unsigned)mi.arena_free, (unsigned)mi.arena_largest,
             (unsigned)mi.arena_size);
-        put(b, n);
+        putf(b, sizeof(b), n);
     }
     put_netmem();
 }
