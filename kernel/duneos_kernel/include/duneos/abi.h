@@ -119,20 +119,25 @@
  *     on WiFi builds only. /dev/eth0, ETH_GET_MAC, ETH_GET_LINK_STATUS and
  *     duneos_eth_get_info are deprecated, unchanged. Additive and backward-compatible:
  *     apps declaring <=16 still load.
- * v18: duneos_wifi_ap_start() takes a security request in three bit fields of its
+ * v18: adds the exported symbol duneos_child_wait_err (LINUX-01): duneos_child_wait with
+ *     the child's fd 2 handed to a sink of its own, so a shell can show a diagnostic
+ *     on its console while a `>` captures only fd 1. A foreground child's fd 2 is no
+ *     longer the console passthrough: the kernel relays it to its parent. Additive and
+ *     backward-compatible: apps declaring <=17 still load.
+ * v19: duneos_wifi_ap_start() takes a security request in three bit fields of its
  *     `flags` argument (key management, pairwise cipher, PMF: WPA1, WPA2, mixed,
  *     WPA3-SAE, WPA2/SAE transition; TKIP, CCMP, GCMP, GCMP-256), and
  *     duneos_wifi_ap_status_t reports the key management and cipher in two of its
  *     former reserved bytes (NET-SVC-01). Flags of 0 behave as before, the struct
  *     size is unchanged, no symbol is added. Additive and backward-compatible: apps
- *     declaring <=17 still load.
+ *     declaring <=18 still load.
  *
  * DUNEOS_VERSION_STRING is the only place the release version is written
  * (`dbt release` reads it here). Its minor number equals DUNEOS_ABI_VERSION;
  * the patch counts releases with no ABI change.
  */
-#define DUNEOS_ABI_VERSION      18
-#define DUNEOS_VERSION_STRING   "0.18.0"
+#define DUNEOS_ABI_VERSION      19
+#define DUNEOS_VERSION_STRING   "0.19.0"
 
 /* ELF section name where the app embeds its manifest JSON */
 #define DUNEOS_MANIFEST_SECTION ".duneos_manifest"

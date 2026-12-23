@@ -1,6 +1,6 @@
 """NET-SVC-01 structural gates. Reads the git index (LEG-38).
 
-- AC3: ABI 18 with its additive comment; hal_wifi.h names no ESP-IDF type;
+- AC3: ABI 19 with its additive comment; hal_wifi.h names no ESP-IDF type;
 - AC24: hostapd, dnsmasq and networking use no raw `select(...) <= 0`, and their state
   files are written in place after the first write;
 - AC26: no board init.yaml or profile starts hostapd or dnsmasq, `networking` starts only
@@ -33,11 +33,11 @@ def tracked(pathspec):
     return [p for p in _git("ls-files", "--", pathspec).split("\n") if p]
 
 
-def test_abi_is_18_with_an_additive_comment():
+def test_abi_is_19_with_an_additive_comment():
     text = indexed(ABI_H)
-    assert re.search(r"#define DUNEOS_ABI_VERSION\s+18\b", text)
-    assert re.search(r"v18:.*duneos_wifi_ap_start", text, re.S)
-    assert "Additive and backward-compatible" in text.split("v18:")[1].split("*/")[0]
+    assert re.search(r"#define DUNEOS_ABI_VERSION\s+19\b", text)
+    assert re.search(r"v19:.*duneos_wifi_ap_start", text, re.S)
+    assert "Additive and backward-compatible" in text.split("v19:")[1].split("*/")[0]
 
 
 def test_hal_wifi_header_names_no_esp_idf_type():

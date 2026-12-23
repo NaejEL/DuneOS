@@ -19,6 +19,13 @@ from dbt import serial_ports as SP  # noqa: E402
 from dbt import shell  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def _private_lock_dir(tmp_path, monkeypatch):
+    """A Session flocks one file per port: a live `dbt shell` on the bench must not fail
+    these tests, and they must not write a lock file outside tmp_path."""
+    monkeypatch.setattr(shell, "LOCK_DIR", tmp_path)
+
+
 def _git(*args: str) -> str:
     return subprocess.run(["git", "-C", str(REPO_ROOT), *args],
                           capture_output=True, text=True, check=True).stdout

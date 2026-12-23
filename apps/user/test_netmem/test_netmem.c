@@ -5,9 +5,11 @@
  * kernel's figures. Usage:
  *   run test_netmem sockets <udp|tcp> <n>
  *   run test_netmem sink [port] [seconds]
- *   run test_netmem source <ipv4> <port> <seconds>
+ *   run test_netmem source <ipv4> <port> <seconds> [chunk]
  *   run test_netmem conns <ipv4> <port> <n> [seconds]
  *   run test_netmem get <ipv4> <port> <path>
+ *   run test_netmem logs <count> <interval_ms>   (no network: error records to /dev/klog, which the
+ *     console shows as log lines from this task, for the console burst test)
  * `--peer <ipv4>` before the mode waits for an address of the board's own interface, for a
  * peer that is a stand-alone access point (no default route).
  */
@@ -194,7 +196,7 @@ static void src_connected(void *ctx) { (void)ctx; report("connected-idle"); }
 
 static void run_source(const probe_args_t *a, char *buf)
 {
-    memset(buf, 'x', CHUNK);
+    memset(buf, 'x', PROBE_SEND_CHUNK);
     signal(SIGTERM, on_signal);
     signal(SIGINT, on_signal);
 
@@ -202,12 +204,14 @@ static void run_source(const probe_args_t *a, char *buf)
     const probe_io_t io = { src_open, src_wait_writable, src_send, src_close, src_now,
                             src_stopped, src_connected, &sc };
     probe_source_result_t r;
-    if (probe_source_run(&io, (uint32_t)a->seconds, buf, CHUNK, &r) != 0) {
+    if (probe_source_run(&io, (uint32_t)a->seconds, buf, (size_t)a->chunk, &r) != 0) {
         say("netmem: connect failed\r\n");
         return;
     }
-    char line[96];
+    char line[160];
     int n = probe_format_rate(line, sizeof(line), "source", r.total, r.ms);
+    if (n > 0) write(STDOUT_FILENO, line, (size_t)n);
+    n = probe_format_source_stats(line, sizeof(line), &r, (size_t)a->chunk);
     if (n > 0) write(STDOUT_FILENO, line, (size_t)n);
     pause_ms(500);
     report("closed");
@@ -322,6 +326,22 @@ static void run_get(const probe_args_t *a, char *buf)
     close(fd);
 }
 
+static void run_logs(const probe_args_t *a)
+{
+    int fd = open("/dev/klog", O_WRONLY);
+    if (fd < 0) {
+        say("netmem: cannot open /dev/klog\r\n");
+        return;
+    }
+    for (int i = 1; i <= a->count && !g_stop; i++) {
+        char rec[32];
+        int n = snprintf(rec, sizeof(rec), "<3>burstlog %d", i);
+        if (n > 0) write(fd, rec, (size_t)n);
+        pause_ms((uint32_t)a->interval_ms);
+    }
+    close(fd);
+}
+
 static int interface_has_address(void)
 {
     struct ifaddrs *list = NULL;
@@ -349,7 +369,7 @@ static int wait_for_network(const probe_args_t *a)
 static void usage(void)
 {
     say("usage: test_netmem [--peer <ip>] sockets <udp|tcp> <n> | sink [port] [s] | "
-        "source <ip> <port> <s> | conns <ip> <port> <n> [s] | get <ip> <port> <path>\r\n");
+        "source <ip> <port> <s> [chunk] | conns <ip> <port> <n> [s] | get <ip> <port> <path> | logs <n> <ms>\r\n");
 }
 
 void app_main(void)
@@ -367,13 +387,21 @@ void app_main(void)
         return;
     }
 
+    if (a.mode == PROBE_LOGS) {
+        signal(SIGTERM, on_signal);
+        signal(SIGINT, on_signal);
+        run_logs(&a);
+        duneos_exit(0);
+        return;
+    }
+
     if (wait_for_network(&a) != 0) {
         say("netmem: no network after 15 s\r\n");
         duneos_exit(1);
         return;
     }
 
-    char *buf = malloc(CHUNK);
+    char *buf = malloc(PROBE_SEND_CHUNK);
     if (!buf) {
         say("netmem: out of pool memory\r\n");
         duneos_exit(1);
@@ -388,6 +416,7 @@ void app_main(void)
     case PROBE_SOURCE:  run_source(&a, buf); break;
     case PROBE_CONNS:   run_conns(&a); break;
     case PROBE_GET:     run_get(&a, buf); break;
+    case PROBE_LOGS:    break;
     }
     free(buf);
     duneos_exit(0);

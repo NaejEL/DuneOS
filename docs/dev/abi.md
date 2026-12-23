@@ -106,8 +106,8 @@ the loader's scan for defined symbols skips those.
 The current version is defined at the top of `abi.h`:
 
 ```c
-#define DUNEOS_ABI_VERSION      18
-#define DUNEOS_VERSION_STRING   "0.18.0"
+#define DUNEOS_ABI_VERSION      19
+#define DUNEOS_VERSION_STRING   "0.19.0"
 ```
 
 The release version follows the ABI: the **minor** number of
@@ -231,12 +231,18 @@ The history recorded in `abi.h` shows what each bump meant:
   WiFi builds only. `/dev/eth0`, `ETH_GET_MAC`, `ETH_GET_LINK_STATUS` and
   `duneos_eth_get_info` are deprecated and unchanged. Additive: an app that declares
   v16 or lower still loads.
-- **v18** — `duneos_wifi_ap_start()` takes a security request in three bit fields of its
+- **v18** — adds the exported symbol `duneos_child_wait_err`: `duneos_child_wait` with
+  a second sink for what the child wrote to fd 2, so a shell shows a diagnostic on its
+  console while `>` captures only fd 1 (with no second sink it behaves as
+  `duneos_child_wait`). A foreground child's fd 2 is now relayed to its parent
+  instead of reaching the console passthrough. Additive: an app that declares v17 or
+  lower still loads.
+- **v19** — `duneos_wifi_ap_start()` takes a security request in three bit fields of its
   `flags` argument: key management (WPA, WPA2, WPA/WPA2 mixed, WPA3-SAE, WPA2/SAE
   transition), pairwise cipher (TKIP, CCMP, TKIP+CCMP, GCMP, GCMP-256) and protected
   management frames. `duneos_wifi_ap_status_t` reports the key management and cipher in two
   of its former reserved bytes, so its size is unchanged. Flags of 0 behave as before and no
-  symbol is added. Additive: an app that declares v17 or lower still loads. See
+  symbol is added. Additive: an app that declares v18 or lower still loads. See
   [Serving the network from an app](serving-the-network.md).
 
 ## ioctls on existing nodes

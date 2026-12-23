@@ -15,7 +15,7 @@
 
 #include <duneos/bin_args.h>
 
-extern void duneos_exit(int code);
+#define USAGE "usage: touch FILE..."
 
 void app_main(void)
 {
@@ -23,10 +23,12 @@ void app_main(void)
     char *argv[16]; char *cwd;
     int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 16);
 
-    if (argc < 2) { duneos_bin_err("touch", "usage: touch FILE..."); return; }
+    duneos_opts_t o;
+    if (duneos_bin_getopts(argc, argv, "", &o) != 0) { duneos_bin_badopt("touch", o.bad, USAGE); duneos_exit(1); }
+    if (o.argi >= argc) { duneos_bin_err("touch", USAGE); duneos_exit(1); }
 
     int failed = 0;
-    for (int i = 1; i < argc; i++) {
+    for (int i = o.argi; i < argc; i++) {
         char path[256];
         duneos_bin_resolve(argv[i], cwd, path, sizeof(path));
         int fd = open(path, O_WRONLY | O_CREAT, 0644);

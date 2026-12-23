@@ -1,0 +1,290 @@
+/*
+ * LINUX-01 Scope 4/5: the exit status of the real /bin sources, run as host
+ * processes (the bin_ls pattern), and the stream their diagnostics use.
+ *
+ * Operand failure is 1 and every other operand is still processed; a usage
+ * error or an unknown option is the BusyBox applet status (1, but 2 for grep);
+ * grep is 0 on a match, 1 on none, 2 on a bad pattern or any unreadable file.
+ * A diagnostic is on stderr and never on stdout.
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+#include "tassert.h"
+
+static char g_dir[64];
+static char g_out[1024], g_err[1024];
+
+static void slurp(int fd, char *buf, size_t sz)
+{
+    size_t len = 0;
+    ssize_t r;
+    while (len + 1 < sz && (r = read(fd, buf + len, sz - 1 - len)) > 0) len += (size_t)r;
+    buf[len] = '\0';
+    close(fd);
+}
+
+/* Runs ./bin_<words[0]> with the exec-args file holding `words`; stdout and
+ * stderr land in g_out and g_err. Returns the exit status. */
+static int run(const char *words)
+{
+    char tmp[256], args[96];
+    snprintf(tmp, sizeof(tmp), "%s", words);
+    const char *w[12];
+    int n = 0;
+    for (char *t = strtok(tmp, " "); t && n < 12; t = strtok(NULL, " ")) w[n++] = t;
+    snprintf(args, sizeof(args), "%s/.args", g_dir);
+    FILE *f = fopen(args, "w");
+    fprintf(f, "%s\n%d\n", g_dir, n);
+    for (int i = 0; i < n; i++) fprintf(f, "%s\n", w[i]);
+    fclose(f);
+
+    int po[2], pe[2];
+    if (pipe(po) != 0 || pipe(pe) != 0) exit(2);
+    pid_t pid = fork();
+    if (pid == 0) {
+        setenv("T_ARGS", args, 1);
+        dup2(po[1], STDOUT_FILENO);
+        dup2(pe[1], STDERR_FILENO);
+        close(po[0]); close(po[1]); close(pe[0]); close(pe[1]);
+        freopen("/dev/null", "r", stdin);
+        char exe[64];
+        snprintf(exe, sizeof(exe), "./bin_%s", w[0]);
+        execl(exe, exe, (char *)NULL);
+        _exit(127);
+    }
+    close(po[1]); close(pe[1]);
+    slurp(po[0], g_out, sizeof(g_out));
+    slurp(pe[0], g_err, sizeof(g_err));
+    int st = 0;
+    waitpid(pid, &st, 0);
+    unlink(args);
+    return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
+}
+
+/* One line in a words template: "%D" stands for the scratch directory. */
+static int runf(const char *tmpl)
+{
+    char words[256];
+    int o = 0;
+    for (const char *p = tmpl; *p && o + 1 < (int)sizeof(words); p++) {
+        if (p[0] == '%' && p[1] == 'D') {
+            o += snprintf(words + o, sizeof(words) - (size_t)o, "%s", g_dir);
+            p++;
+        } else {
+            words[o++] = *p;
+        }
+    }
+    words[o] = '\0';
+    return run(words);
+}
+
+static void put(const char *name, const char *text)
+{
+    char path[128];
+    snprintf(path, sizeof(path), "%s/%s", g_dir, name);
+    FILE *f = fopen(path, "w");
+    fputs(text, f);
+    fclose(f);
+}
+
+static int exists(const char *name)
+{
+    char path[128];
+    snprintf(path, sizeof(path), "%s/%s", g_dir, name);
+    return access(path, F_OK) == 0;
+}
+
+static void remove_all(void)
+{
+    static const char *const names[] = { "a", "b", "x", "new", "t" };
+    char path[128];
+    for (unsigned i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
+        snprintf(path, sizeof(path), "%s/%s", g_dir, names[i]);
+        unlink(path);
+    }
+    snprintf(path, sizeof(path), "%s/d", g_dir);
+    rmdir(path);
+}
+
+static void make_fixtures(void)
+{
+    char path[128];
+    remove_all();
+    put("a", "alpha\n");
+    put("b", "beta\n");
+    snprintf(path, sizeof(path), "%s/d", g_dir);
+    mkdir(path, 0777);
+}
+
+/* A diagnostic: on stderr, prefixed by the command, nothing on stdout. */
+static void diag_on_stderr(const char *cmd)
+{
+    char prefix[32];
+    snprintf(prefix, sizeof(prefix), "%s: ", cmd);
+    CHECK(strstr(g_err, prefix) != NULL);
+    CHECK(strstr(g_out, prefix) == NULL);
+}
+
+static void test_grep_statuses(void)
+{
+    make_fixtures();
+    CHECK_INT(runf("grep alpha %D/a"), 0);
+    CHECK_STR(g_out, "alpha\n");
+    CHECK_STR(g_err, "");
+
+    CHECK_INT(runf("grep zzz %D/a"), 1);
+    CHECK_STR(g_out, "");
+    CHECK_STR(g_err, "");
+
+    CHECK_INT(runf("grep [ %D/a"), 2);
+    diag_on_stderr("grep");
+    CHECK(strstr(g_err, "bad pattern") != NULL);
+
+    CHECK_INT(runf("grep alpha %D/a %D/missing"), 2);
+    CHECK(strstr(g_out, "alpha") != NULL);
+    diag_on_stderr("grep");
+
+    CHECK_INT(runf("grep alpha %D/missing"), 2);
+    diag_on_stderr("grep");
+
+    CHECK_INT(runf("grep"), 2);
+    diag_on_stderr("grep");
+
+    CHECK_INT(runf("grep -Z alpha %D/a"), 2);
+    CHECK_STR(g_out, "");
+    CHECK(strstr(g_err, "invalid option -- 'Z'") != NULL);
+}
+
+static void test_operand_failures(void)
+{
+    make_fixtures();
+
+    CHECK_INT(runf("cat %D/a %D/missing %D/b"), 1);
+    CHECK_STR(g_out, "alpha\nbeta\n");
+    diag_on_stderr("cat");
+    CHECK_INT(runf("cat %D/a %D/b"), 0);
+
+    CHECK_INT(runf("rm %D/missing"), 1);
+    diag_on_stderr("rm");
+    CHECK_INT(runf("rm -f %D/missing"), 0);
+    CHECK_INT(runf("rm %D/missing %D/b"), 1);
+    CHECK(!exists("b"));
+
+    CHECK_INT(runf("mkdir %D/d"), 1);
+    diag_on_stderr("mkdir");
+    CHECK_INT(runf("mkdir %D/d %D/new"), 1);
+    CHECK_INT(runf("mkdir -p %D/d"), 0);
+
+    CHECK_INT(runf("mv %D/missing %D/x"), 1);
+    diag_on_stderr("mv");
+
+    CHECK_INT(runf("wc %D/missing %D/a"), 1);
+    CHECK(strstr(g_out, "/a") != NULL);
+    diag_on_stderr("wc");
+
+    CHECK_INT(runf("head %D/missing %D/a"), 1);
+    CHECK(strstr(g_out, "alpha") != NULL);
+    diag_on_stderr("head");
+
+    CHECK_INT(runf("tail %D/missing"), 1);
+    diag_on_stderr("tail");
+
+    CHECK_INT(runf("find %D/missing"), 1);
+    diag_on_stderr("find");
+
+    CHECK_INT(runf("du %D/missing"), 1);
+    diag_on_stderr("du");
+
+    CHECK_INT(runf("df %D/missing"), 1);
+    diag_on_stderr("df");
+
+    CHECK_INT(runf("cp %D/missing %D/x"), 1);
+    diag_on_stderr("cp");
+
+    CHECK_INT(runf("sed s/a/b/ %D/missing %D/a"), 1);
+    CHECK_STR(g_out, "blpha\n");
+    diag_on_stderr("sed");
+
+    CHECK_INT(runf("touch %D/missing/x %D/t"), 1);
+    diag_on_stderr("touch");
+    CHECK(exists("t"));
+
+    CHECK_INT(runf("ls %D/missing"), 1);
+    diag_on_stderr("ls");
+}
+
+static void test_unknown_option_is_a_usage_error(void)
+{
+    static const char *const cmds[] = {
+        "cat", "mkdir", "mv", "rm", "wc", "head", "tail", "find", "du", "df",
+        "cp", "sed", "touch", "ls", "start", "stop", "restart", "services",
+    };
+    make_fixtures();
+    for (unsigned i = 0; i < sizeof(cmds) / sizeof(cmds[0]); i++) {
+        char words[256];
+        snprintf(words, sizeof(words), "%s -Z %s/a %s/b", cmds[i], g_dir, g_dir);
+        int st = run(words);
+        if (st != 1) fprintf(stderr, "  %s -Z: status %d\n", cmds[i], st);
+        CHECK_INT(st, 1);
+        CHECK_STR(g_out, "");
+        CHECK(strstr(g_err, cmds[i]) == g_err);
+    }
+    CHECK(exists("a") && exists("b"));
+}
+
+static void test_usage_without_operands(void)
+{
+    static const char *const cmds[] = { "mkdir", "mv", "rm", "touch", "cp", "sed",
+                                         "start", "stop", "restart" };
+    make_fixtures();
+    for (unsigned i = 0; i < sizeof(cmds) / sizeof(cmds[0]); i++) {
+        int st = run(cmds[i]);
+        if (st != 1) fprintf(stderr, "  %s: status %d\n", cmds[i], st);
+        CHECK_INT(st, 1);
+        CHECK_STR(g_out, "");
+        diag_on_stderr(cmds[i]);
+    }
+    CHECK_INT(run("services extra"), 1);
+    diag_on_stderr("services");
+    CHECK_INT(run("services"), 0);
+    CHECK_STR(g_err, "");
+    CHECK_INT(run("start a b"), 1);
+    diag_on_stderr("start");
+}
+
+static void test_supervisor_failures(void)
+{
+    CHECK_INT(run("start nosuchapp"), 1);
+    CHECK(strstr(g_err, "start: 'nosuchapp' not found") == g_err);
+    CHECK(strstr(g_out, "start: ") == NULL);
+
+    CHECK_INT(run("stop nosuchapp"), 1);
+    diag_on_stderr("stop");
+    CHECK_INT(run("restart nosuchapp"), 1);
+    diag_on_stderr("restart");
+
+    CHECK_INT(run("start wifi_daemon"), 0);
+    CHECK(strstr(g_out, "start: 'wifi_daemon' started") != NULL);
+    CHECK_STR(g_err, "");
+    CHECK_INT(run("stop wifi_daemon"), 0);
+    CHECK_INT(run("restart wifi_daemon"), 0);
+}
+
+int main(void)
+{
+    snprintf(g_dir, sizeof(g_dir), "/tmp/duneos_exitcodes_XXXXXX");
+    if (!mkdtemp(g_dir)) { perror("mkdtemp"); return 2; }
+    test_grep_statuses();
+    test_operand_failures();
+    test_unknown_option_is_a_usage_error();
+    test_usage_without_operands();
+    test_supervisor_failures();
+    remove_all();
+    rmdir(g_dir);
+    return t_report("test_bin_exit_codes");
+}

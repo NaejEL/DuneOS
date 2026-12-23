@@ -91,7 +91,7 @@ Not in scope: every bspgen-generated file, `dependencies.lock` (never committed,
      - A mode the radio or build cannot do returns `-ENOTSUP`: SAE without `CONFIG_ESP_WIFI_SOFTAP_SAE_SUPPORT`, GCMP without `SOC_WIFI_GCMP_SUPPORT`, any AP on the hosted backend.
      - An impossible combination returns `-EINVAL`: TKIP with SAE, or SAE without PMF required.
    - **Status.** `duneos_wifi_ap_status_t` reports the key management and the cipher in its reserved bytes, so the size stays the same.
-   - **ABI.** `DUNEOS_ABI_VERSION` goes from 17 to 18, an additive change with its comment in `abi.h`.
+   - **ABI.** `DUNEOS_ABI_VERSION` goes from 18 to 19 (17 to 18 is LINUX-01), an additive change with its comment in `abi.h`.
    - **Where the mapping lives.** The mapping from request to ESP-IDF fields stays in `arch/xtensa_esp32s3/hal/hal_wifi.c`, behind a `hal_wifi.h` type that names no ESP-IDF type.
 2. **`apps/system/hostapd`, the AP link daemon for `ap0`.**
    - **Invocation.** `hostapd [<config file>]`. The default is `/data/hostapd/hostapd.conf`, else `/etc/hostapd/hostapd.conf`; the whole file wins.
@@ -221,7 +221,7 @@ Not in scope: every bspgen-generated file, `dependencies.lock` (never committed,
    - `-p [<addr>|<ifname>:]<port>`, after BusyBox httpd; the default is any address, port 80.
    - No `duneos_wifi_*` call.
    - Manifest: `NET | FS_READ`, `requires: {net: true}`.
-10. **`ap_smoke` stays** as the app that owns the AP itself. It is rebuilt unchanged against ABI 18, and its doc notes the `-EBUSY` it gets from hostapd and that hostapd gets from it.
+10. **`ap_smoke` stays** as the app that owns the AP itself. It is rebuilt unchanged against ABI 19, and its doc notes the `-EBUSY` it gets from hostapd and that hostapd gets from it.
 11. **Profiles.**
     - The new apps and bins go where the full-profile tests require them.
     - No shipped `init.yaml` starts `hostapd` or `dnsmasq`; network boards start `networking` (Q10 (b)).
@@ -232,7 +232,7 @@ Not in scope: every bspgen-generated file, `dependencies.lock` (never committed,
       - "Serving the network from an app", replacing the "Access point" section of `writing-an-app.md`;
       - references for `hostapd.conf`, `interfaces` and `dnsmasq.conf`, each with every accepted key and every named deviation;
       - `hostapd_cli`, `ifup`/`ifdown`, `wget`;
-      - the AP API security request and ABI 18.
+      - the AP API security request and ABI 19.
     - `docs/user`: Settings AP; writing the files on the device with `edit` or `echo >`; who can read the passphrase.
     - ADR 079 gets a "services" addendum covering the AP security request, the three services and how they interact.
     - CHANGELOG, the ROADMAP row and §6 rows. WIFI-AP-01's §6 rows point to AC31/AC35. A follow-up row reads "per-path / group permission model for /data secrets", and the ADR 083 rename debt is unchanged.
@@ -371,7 +371,7 @@ Not in scope: every bspgen-generated file, `dependencies.lock` (never committed,
   - The references list every accepted key and value, every named deviation, and the ADR 083 counterpart table, and say who can read the passphrase.
   - `test_wiki_is_product_docs.py` passes.
 - [ ] AC28 — **Records.**
-  - CHANGELOG `[Unreleased]` mentions ABI 18.
+  - CHANGELOG `[Unreleased]` mentions ABI 19.
   - ROADMAP has the row, the §6 rows for AC30-AC35 and the follow-up row.
   - The ADR 079 addendum exists.
   - `dbt port-inventory --check` passes.
@@ -380,7 +380,7 @@ Not in scope: every bspgen-generated file, `dependencies.lock` (never committed,
 
 ### Board runs (orchestrator, headless, checked-in `tests/board/*.yaml`, open test APs only)
 - [ ] AC30 — **Boot and STA only.**
-  - Each board does 3 cold boots with no alert in `klog`. This is the LEG-37 check of the ABI 18 kernel.
+  - Each board does 3 cold boots with no alert in `klog`. This is the LEG-37 check of the ABI 19 kernel.
   - The T-Embed (3-4) is on its known network and runs `web_hello`.
   - From the CardPuter (3-2), `wget -q -O - http://<T-Embed wlan0>/` prints `DuneOS web OK` and exits 0.
   - A second `web_hello` on port 80 names `EADDRINUSE`.
@@ -439,7 +439,7 @@ Not in scope: every bspgen-generated file, `dependencies.lock` (never committed,
 
 ## Risks
 - **RAM on the CardPuter.** hostapd and dnsmasq are each resident at roughly 8-12 KiB, on top of about 45 KiB for WiFi and lwIP and the AP itself. `networking` and `ifup` are not resident once done. hostapd alone with built-in addressing is the light setup, and an app may still own the AP. AC31 and AC34 measure it.
-- **ABI 18 and LEG-37.** The AP change alters what the CardPuter and T-Embed link, so AC30 boots both. If `hal_wifi_hosted.c` changes, the Guition links it too (Q12).
+- **ABI 19 and LEG-37.** The AP change alters what the CardPuter and T-Embed link, so AC30 boots both. If `hal_wifi_hosted.c` changes, the Guition links it too (Q12).
 - **hostapd's TKIP default.** A `wpa=2` file with no cipher key gives WPA2/TKIP, which modern phones may refuse or slow down. Settings and the docs' example write `rsn_pairwise=CCMP` (Q2).
 - **Mixed mode.** `wpa=3` cannot carry different WPA and RSN ciphers, because the radio has one cipher set.
 - **SAE cost.** SAE uses mbedTLS big-number work on the AP. Its heap peak on the CardPuter is unmeasured, and AC35 notes it.

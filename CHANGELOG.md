@@ -15,7 +15,7 @@ change ([release process](docs/dev/release.md)).
 ### Added
 
 - A profile can name a group of apps once: `{ group: cli-core, exclude: [shot] }` in `apps_flash` or `apps_sd` splices the members of `profiles/groups/cli-core.yaml` in place. Every `dbt system` verb, `dbt release`, the RAM budget, the CI matrix and the profile editor read the expanded lists; a group that does not fit is refused, never trimmed. The `cli-core` group holds the shell's command-line bins, and a test fails when a new bin is neither in it nor excluded with a reason. The M5Stack Core profiles now ship `cp`, `mkdir`, `wc`, `rm` and the other file tools (ABI unchanged).
-- NET-SVC-01 (**ABI 18**, additive): the access point, interface addressing and DHCP are Linux-named services over the netdev layer. `hostapd` runs `ap0` from `/etc/hostapd/hostapd.conf` (a documented subset: WPA, WPA2, mixed, WPA3-SAE and the transition mode, TKIP, CCMP, GCMP, GCMP-256, PMF; any other key is refused by name), `ifup`, `ifdown` and the `networking` service apply `/etc/network/interfaces` (static, DHCP, manual, `metric`, `gateway`), `dnsmasq` serves DHCP on an interface `ifup` addressed, `hostapd_cli` reads and drives hostapd, and `wget` fetches a page. A file in `/data/<name>/` overrides `/etc`; nothing starts an access point or a DHCP server at boot, and no image ships a configuration file. `duneos_wifi_ap_start()` takes the security request in three bit fields of `flags` (ABI 18: `duneos_wifi_ap_status_t` reports them in former reserved bytes, size unchanged, flags of 0 behave as before). The SDK gains `httpd_listen_on()` (any address, one address or an interface name, `-EADDRINUSE`), `httpd_parse_port_arg()` and the `web_hello` example app, which serves on whichever link carries the request. Settings' Network panel gains an access-point row with SSID, passphrase and on/off actions.
+- NET-SVC-01 (**ABI 19**, additive): the access point, interface addressing and DHCP are Linux-named services over the netdev layer. `hostapd` runs `ap0` from `/etc/hostapd/hostapd.conf` (a documented subset: WPA, WPA2, mixed, WPA3-SAE and the transition mode, TKIP, CCMP, GCMP, GCMP-256, PMF; any other key is refused by name), `ifup`, `ifdown` and the `networking` service apply `/etc/network/interfaces` (static, DHCP, manual, `metric`, `gateway`), `dnsmasq` serves DHCP on an interface `ifup` addressed, `hostapd_cli` reads and drives hostapd, and `wget` fetches a page. A file in `/data/<name>/` overrides `/etc`; nothing starts an access point or a DHCP server at boot, and no image ships a configuration file. `duneos_wifi_ap_start()` takes the security request in three bit fields of `flags` (ABI 18: `duneos_wifi_ap_status_t` reports them in former reserved bytes, size unchanged, flags of 0 behave as before). The SDK gains `httpd_listen_on()` (any address, one address or an interface name, `-EADDRINUSE`), `httpd_parse_port_arg()` and the `web_hello` example app, which serves on whichever link carries the request. Settings' Network panel gains an access-point row with SSID, passphrase and on/off actions.
 
 - The CardPuter's Grove port is `/dev/uart1` or `/dev/i2c-0`, one at a time, with no reflash: a `pin_groups:` entry in `board.yaml` makes each function take the pins when an app opens it and give them back at the last close, the other function answers `EBUSY` with one log line, `/dev/logic0` may observe beside I2C, and radar shows "busy" and retries instead of falling into demo mode.
 
@@ -106,9 +106,17 @@ change ([release process](docs/dev/release.md)).
 
 - 24.12: termios on `/dev/uart*` and `/dev/ttyUSB0`. `<termios.h>` compiles in an app, with Linux's values (`B115200` is `010002`, custom rates such as 256000 through `BOTHER` and `c_ospeed`), and libdune implements `tcgetattr`, `tcsetattr`, `cfgetispeed`, `cfgetospeed`, `cfsetispeed`, `cfsetospeed`, `cfsetspeed`, `cfmakeraw`, `tcflush` and `tcdrain`. `tcsetattr` changes the live line (rate, size, parity, stop bits) until reboot; the board's `default_baud` is the boot value. A `read()` still returns within 100 ms whatever `VMIN` and `VTIME` say. The LD2450 library sets its 256000 8N1 line itself. No ABI change.
 
+## [0.19.0]
+
+Kernel ABI 19. The entries are under Unreleased until the release is cut.
+
 ## [0.18.0]
 
-Kernel ABI 18. The entries are under Unreleased until the release is cut.
+Kernel ABI 18.
+
+### Changed
+
+- The shell and the `/bin` commands follow POSIX sh and BusyBox: `echo -n/-e/-E`; `2>`, `2>>`, `2>&1` (any other descriptor is refused); diagnostics go to fd 2 and a child's stderr is no longer captured by `>`; exit statuses 0/1/2 as BusyBox; every bin refuses unknown flags and extra operands; `test` gains `!`, `-s`, `-r`, `-w`, `-x` and returns 2 on an unknown operator; `exit N`; `PATH`, `HOME`, `export`, `unset`, `env`; a `for` list, a command line or an argv that does not fit is refused instead of cut. New export `duneos_child_wait_err` (ABI 18, additive).
 
 ## [0.17.0]
 

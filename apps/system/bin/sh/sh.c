@@ -33,16 +33,9 @@ static void sh_write(const char *data, int len)
     }
 }
 
-static void sh_out(const char *s)
-{
-    if (s && *s) sh_write(s, (int)strlen(s));
-}
-
-static void sh_outln(const char *s)
-{
-    sh_out(s);
-    sh_write("\n", 1);
-}
+/* The shell's own diagnostics and its children's fd 2 are this process's fd 2: a
+ * `>` or `$( )` around `sh` must not swallow them. */
+#include "sh_diag.h"
 
 static int sh_poll_ctrl_c(void) { return 0; }
 
@@ -55,7 +48,7 @@ void app_main(void)
     char *cwd = NULL;
     int   argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 16);
     if (argc <= 0) {
-        sh_outln("sh: arguments not received");
+        duneos_bin_err("sh", "arguments not received");
         duneos_exit(2);
         return;
     }

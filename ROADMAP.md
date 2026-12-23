@@ -10,7 +10,7 @@ The user must never have to touch CMake or the kernel internals. One YAML file a
 
 Owner priorities, 2026-12-20: 1. RAM. 2. The network (Phase 34). 3. The Finished Xtensa product milestone. 4. Ports: finish the Guition, then the Flipper Zero. 5. Robots: bala, then a spider robot.
 
-The current ABI is 18 and the version 0.18.0 (`kernel/duneos_kernel/include/duneos/abi.h`); the latest tag is `v0.5.0`.
+The current ABI is 19 and the version 0.19.0 (`kernel/duneos_kernel/include/duneos/abi.h`); the latest tag is `v0.5.0`.
 
 ## Where it runs today
 
@@ -41,6 +41,7 @@ Test bench: `esp32s3-qemu` and `esp32s3-qemu-psram` have no profile; the QEMU ga
 
 ## Now
 
+- [~] **MAIN-FIX-02**, priority 1: defects of the 2026-12-22 board runs (`specs/SPEC-main-fix-02.md`, ABI unchanged). Delivered on `factory/main-fix-02`: `free` writes only what it formatted, the USB CDC console queues every byte and waits for the host within a bounded no-progress window, the shell writes a line and its CRLF at once, the `test_netmem` source fills the send buffer on each wake, a stop ending a thread at a cond wait releases the cond's mutex, the three flaky host tests made deterministic, no `SD_HOST` error line on a Guition remount. Open: the board runs ([row](project/roadmap/board-runs-pending.md)).
 - [~] **RAM-04**, priority 1: ISR-side code out of IRAM on every ESP-IDF board, plus typed `flash_driver` and `dcache_kb` keys (`specs/SPEC-ram-04-s3-iram-and-dcache.md`). Code and host gates delivered on `factory/ram-04` (CardPuter -6368 B, T-Embed -6324 B, Core `_iram_end` -5496 B); the CardPuter declares `dcache_kb: 16` (+15924 B, load time unchanged), `flash_driver: rom` is rejected (apps load ~60 % slower). Board runs passed on the CardPuter, T-Embed, Core and Guition; open: the owner's responsiveness check AC16 ([row](project/roadmap/board-runs-pending.md)).
 - [~] **MAIN-FIX-01**, priority 1: defects of the 2026-12-21/22 headless board runs (`specs/SPEC-main-fix-01.md`, ABI unchanged). Delivered on `factory/main-fix-01`: one esptool session on a ROM port for `system flash` with a failure message, a `poll()` stop that completes at a safe point, the `ledring` and `posix-suite` board-script fixes, the tracked run logs and host binaries removed with ignore rules and a gate. Open: the board runs and the AC24 cause ([row](project/roadmap/board-runs-pending.md)).
 - [~] **PROFILE-GROUPS-01**, priority 2: named app groups for image profiles, `{ group: cli-core }` in `apps_flash`/`apps_sd` (`specs/SPEC-profile-groups-01.md`, ABI unchanged). Delivered on `factory/profile-groups-01`: the one expansion every `dbt system` verb, `dbt release`, the RAM budget, the CI matrix and the profile editor read, the `cli-core` group of the shell's bins, adopted by the M5Stack Core trio (which gains `cp`, `mkdir`, `wc`, `rm`...) and by the four full and release profiles with their sets unchanged. Open: the M5 board run (`tests/board/profile-groups-m5.yaml`) and the owner's OK on any sysbin growth ([row](project/roadmap/board-runs-pending.md)).
@@ -54,7 +55,7 @@ Test bench: `esp32s3-qemu` and `esp32s3-qemu-psram` have no profile; the QEMU ga
 
 - [~] **BALA-02**: a web remote for bala; verified, PR #285; board runs after NET-RAM-03's M5 figures (`specs/SPEC-bala-02-web-remote.md`, ABI 15 with `getentropy`).
 - [ ] **WIFI-BLOB-01**: approved, WiFi on the blob alone; removes NVS and the event loop, 5292 B on the CardPuter ([spec](specs/SPEC-wifi-blob-01-blob-only-wifi.md)).
-- [~] **NET-SVC-01**, ABI 18: the access point, interface addressing and DHCP as Linux services (`hostapd`, `ifup`/`ifdown`/`networking`, `dnsmasq`, `hostapd_cli`, `wget`), the AP security request (WPA, WPA2, WPA3-SAE, ciphers, PMF), `httpd_listen_on`, Settings AP row, `web_hello`; delivered on the host and build gates, board runs open ([spec](specs/SPEC-net-svc-01-network-mode-and-web-services.md), [row](project/roadmap/board-runs-pending.md)). Follow-up: a per-path / group permission model for `/data` secrets.
+- [~] **NET-SVC-01**, ABI 19: the access point, interface addressing and DHCP as Linux services (`hostapd`, `ifup`/`ifdown`/`networking`, `dnsmasq`, `hostapd_cli`, `wget`), the AP security request (WPA, WPA2, WPA3-SAE, ciphers, PMF), `httpd_listen_on`, Settings AP row, `web_hello`; delivered on the host and build gates, board runs open ([spec](specs/SPEC-net-svc-01-network-mode-and-web-services.md), [row](project/roadmap/board-runs-pending.md)). Follow-up: a per-path / group permission model for `/data` secrets.
 - [~] **NET-CORE-02a**: one lwIP start for every link, the network layer and sockets on any link (`CONFIG_DUNEOS_NET`), `eth0` on the registry (host only), `SIOCETHTOOL`, `ifconfig` on the Linux faces (**ABI 17**, [spec](specs/SPEC-net-core-02a-one-stack-start-and-eth0-semantics.md)). Code and host gates delivered; board runs on the CardPuter and the T-Embed open (LEG-37, WiFi regression: [row](project/roadmap/board-runs-pending.md)).
 - [ ] **NET-CORE-02b**: `hal_eth` moved onto the registry (the seam of 02a), `eth_netif.c` in the kincony image, the `ifconfig` fallback removed; needs the `kincony-A16` on the bench ([spec](specs/SPEC-net-core-02-ethernet-on-netdev.md)).
 - [ ] **ETH-DEV-REMOVAL**: remove `/dev/eth0`, `ETH_GET_MAC`, `ETH_GET_LINK_STATUS` and the `duneos_eth_get_info` export (deprecated by NET-CORE-02a, no Linux equivalent) in the first release after NET-CORE-02b, with an ABI bump.
@@ -100,6 +101,7 @@ CardPuter and T-Embed:
 - headless: **SD-ESP32-01** `tests/board/sd-write-01.yaml` on the T-Embed and the Guition; the M5Stack Core run is in the spec's Findings ([spec](specs/SPEC-sd-esp32-01.md)).
 - owner: **RELEASE-01** merged image boots, catalogue `.dap` on the SD ([row](project/roadmap/board-runs-pending.md)).
 - owner: **RELEASE-02** web flasher from Chromium ([row](project/roadmap/board-runs-pending.md)).
+- headless: **LINUX-01** `tests/board/linux-01-shell.yaml` in four scripts (the base plus `-resident`, `-sh` and `-grep`) on the CardPuter, the T-Embed, the M5Stack Core and the Guition ([spec](specs/SPEC-linux-01-shell-conventions.md)).
 - headless: **POSIX-04** env and signals AC12 ([row](project/roadmap/board-runs-pending.md)).
 - headless: **POSIX-07** conformance suite apps ([row](project/roadmap/board-runs-pending.md)).
 - headless + owner: **TLSF-01** AC12 handoff path, ten boots ([row](project/roadmap/board-runs-pending.md)).

@@ -254,6 +254,12 @@ typedef void (*duneos_signal_dispatch_t)(int sig);
  * in returns its EINTR form. Never runs a handler on any task but an app's own. */
 bool duneos_supervisor_signal_point(void);
 
+/* The same, from inside pthread_cond_wait / pthread_cond_timedwait: when the stop
+ * ends the caller (the app, or a thread the reap asked to leave) `mutex`, which
+ * the caller holds by contract, is unlocked first. A signal delivered here
+ * returns with it still held, as POSIX requires. */
+bool duneos_supervisor_signal_point_cond(pthread_mutex_t *mutex);
+
 /* An app tells the kernel which signals its table catches and ignores, and the
  * one function that runs a handler. 0, -EPERM in a captured run or from a task
  * of no app, -EINVAL for a mask naming SIGKILL, SIGSTOP or no signal. */
@@ -338,6 +344,12 @@ const char *duneos_supervisor_child_args_open(const char *path, int flags, char 
  * count. */
 int duneos_child_wait(int pid, int *code, duneos_shell_sink_fn sink, void *ctx,
                       uint32_t timeout_ms);
+
+/* LINUX-01: duneos_child_wait with the child's fd 2 told apart. What it wrote to
+ * fd 2 goes to `err_sink`; with a NULL `err_sink` it goes to `sink` with the rest,
+ * which is what duneos_child_wait does. */
+int duneos_child_wait_err(int pid, int *code, duneos_shell_sink_fn sink, void *ctx,
+                          duneos_shell_sink_fn err_sink, void *err_ctx, uint32_t timeout_ms);
 
 /* Forced stop of the caller's own child: its code is then 130. 0 once queued,
  * -ECHILD when `pid` is not the caller's child, -ESRCH when it already ended. */
