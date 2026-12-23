@@ -663,3 +663,14 @@ JOINT gate: 0/9 runs reproduce run 0003 (27 deg within 10 s, growth x2, 1.5-1.9 
 - `falls` finds 5 releases and 0 usable windows, as reported.
 - **No further fit on these two recordings.** They do not hold the missing information. Next is a measurement of the body: the static moment with a scale, then motors-off falls released by hand from 10 to 20 deg.
 - Before the `falls` mode is used on a real measurement: remove the +16 % bias from gear friction, take the encoder scale into account, and print an uncertainty that includes both.
+
+## Round 6 (owner 2026-12-23): the falls tool, without a scale. Host only.
+The owner will do the falls at the bench and has no kitchen scale. The falls alone must therefore answer the one question that matters: is the body's `L = I_axle / (m·l)` near the shipped model's 0.087 m or far from it (0.157 m was the joint fit's guess)? The feasibility study (`.harness/rec/bala-meas/`, `mc2.py`) puts a guessed κ at about 10 % of error; the two hypotheses are 80 % apart.
+1. `falls` takes no scale figure by default: it uses κ from the model's masses over a stated range, returns L for the low, nominal and high κ, and says in one line which hypothesis the interval excludes, or that it excludes none. The two optional arguments stay for a later weighing.
+2. Remove the known bias: gear friction made the estimate 16 % high on synthetic falls. Model it (Coulomb friction between wheel and body, free in the fit within the range the spin-downs of the recordings give) or drop it from the equation used; show the remaining bias over synthetic falls at 0.005, 0.02 and 0.04 N·m, with imperfect releases (a push up to 0.3 N, starts from 5 to 20 degrees, falls all on one side, two to six falls).
+3. The encoder scale is a parameter (the fit gives 1.15 to 1.6): estimate it from the same falls if they allow it, otherwise propagate its range.
+4. The printed uncertainty contains κ, friction, encoder scale and the scatter between falls. A synthetic test checks that the true L lies inside the printed interval in at least 90 % of 200 random cases.
+5. Rows: motors off only, before floor contact, rate not clipped (327.67 deg/s). A fall that starts too steep to give usable rows is named, with the reason, so the person can redo it at once.
+6. On the board side, check that `bala --motors-off` records what this needs with the USB cable unplugged and the base's battery alone (the recording survives a power cut since round 2), and that a person can see from the screen or the LEDs that it is recording and that each fall was counted. If nothing shows it today, add the smallest sign that does (no sound). It never drives the motors.
+7. Write the gesture in `docs/dev/bala-recordings.md` in five short lines for somebody who has never seen the code.
+No gain changes. No board in the cycle, no owner action. Never create or remove a worktree or a clone.
