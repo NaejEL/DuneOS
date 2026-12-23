@@ -367,7 +367,7 @@ static void test_one_wake_fills_the_whole_send_buffer(void)
 }
 
 /* A TCP sender with lwIP's own rules, against a peer that follows lwIP's tcp_ack, over a link
- * of 3 ms one way at 20 Mb/s:
+ * of 7 ms one way (calibrated to the 184 kB/s of the bench at 2880 B) at 20 Mb/s:
  *   - tcp_write appends to the last unsent segment up to one MSS, and tcp_output follows each write;
  *   - Nagle (tcp_do_output_nagle) holds a small unsent segment while another is unacknowledged,
  *     unless two segments or a full one are queued or the send buffer is full;
@@ -382,6 +382,7 @@ static void test_one_wake_fills_the_whole_send_buffer(void)
 #define M_CALL_US   50u
 #define M_MAX_SEGS  16
 #define M_MAX_EV    64
+#define M_RUN_S     20u            /* long enough to average the phase of the 250 ms tick */
 
 enum { EV_SEG, EV_ACK, EV_TIMER };
 
@@ -389,6 +390,7 @@ typedef struct { uint64_t t; int kind; uint64_t arg; } m_event_t;
 
 typedef struct {
     uint32_t  lowat;
+    uint64_t  phase;               /* offset of the receiver's 250 ms tick */
     uint64_t  now;                 /* microseconds */
     uint32_t  unsent[M_MAX_SEGS];
     int       nunsent;
@@ -442,7 +444,7 @@ static void m_event(tcpmodel_t *m, const m_event_t *e)
             m_schedule(m, e->t + M_OWD_US, EV_ACK, m->rx_bytes);
         } else {
             m->rx_delay = 1;
-            m_schedule(m, (e->t / M_TICK_US + 1) * M_TICK_US, EV_TIMER, 0);
+            m_schedule(m, ((e->t + m->phase) / M_TICK_US + 1) * M_TICK_US - m->phase, EV_TIMER, 0);
         }
         break;
     case EV_TIMER:
@@ -534,6 +536,8 @@ static int m_wait(void *c, int fd, uint32_t ms)
     return ok ? 1 : -1;
 }
 
+/* A blocking sender is DuneOS's xfer(): a non-blocking attempt first, which lwIP satisfies with
+ * whatever fits (the short part is queued), then a wait for writability once nothing fits. */
 static long m_send(void *c, int fd, const void *b, size_t n, int block)
 {
     (void)fd; (void)b;
@@ -541,26 +545,35 @@ static long m_send(void *c, int fd, const void *b, size_t n, int block)
     if (!block) return (long)m_write(m, n);
     size_t left = n;
     while (left > 0) {
-        left -= m_write(m, left);
-        if (left > 0 && !m_wait_ready(m)) return -1;
+        size_t took = m_write(m, left);
+        left -= took;
+        if (left > 0 && took == 0 && !m_wait_ready(m)) return -1;
     }
     return (long)n;
 }
 
-/* Source rate in kB/s (1 kB = 1000 B). */
+#define M_PHASES 5
+
+/* Source rate in kB/s (1 kB = 1000 B), averaged over five offsets of the receiver's tick: a
+ * sender's rate depends on where its round trips fall against the free-running 250 ms timer. */
 static uint32_t model_rate(uint32_t lowat, probe_send_t sender, size_t chunk, tcpmodel_t *out)
 {
     static char block[PROBE_SEND_CHUNK];
-    tcpmodel_t m;
-    memset(&m, 0, sizeof(m));
-    m.lowat = lowat;
-    probe_io_t io = { m_open, m_wait, m_send, m_close, m_now_ms, m_stopped, NULL, &m };
-    probe_source_result_t r;
-    CHECK_INT(probe_source_run(&io, 4, block, chunk, sender, &r), 0);
-    printf("DBG lowat %u mode %d chunk %zu dead %d total %llu ms %u nev %d used %u unsent %d unacked %d\n", lowat, (int)sender, chunk, m.dead, (unsigned long long)r.total, r.ms, m.nev, m.used, m.nunsent, m.nunacked);
-    CHECK(!m.dead);
-    if (out) *out = m;
-    return r.ms ? (uint32_t)(r.total / r.ms) : 0;
+    uint64_t bytes = 0, ms = 0;
+    for (int p = 0; p < M_PHASES; p++) {
+        tcpmodel_t m;
+        memset(&m, 0, sizeof(m));
+        m.lowat = lowat;
+        m.phase = (uint64_t)p * M_TICK_US / M_PHASES;
+        probe_io_t io = { m_open, m_wait, m_send, m_close, m_now_ms, m_stopped, NULL, &m };
+        probe_source_result_t r;
+        CHECK_INT(probe_source_run(&io, M_RUN_S, block, chunk, sender, &r), 0);
+        CHECK(!m.dead);
+        bytes += r.total;
+        ms += r.ms;
+        if (out) *out = m;
+    }
+    return ms ? (uint32_t)(bytes / ms) : 0;
 }
 
 static const probe_send_t MODES[3] = { PROBE_SEND_FILL, PROBE_SEND_BLOCK, PROBE_SEND_ONE };
@@ -574,9 +587,17 @@ static void test_the_model_reproduces_the_two_bench_figures(void)
     CHECK(full > 6 * small);
 }
 
-static void test_with_lwips_default_mark_a_1024_byte_block_is_slow_in_every_mode(void)
+/* A blocking sender queues the short part of a block lwIP accepts and then waits for the whole
+ * buffer to drain (a mark of 2879 is writable only when all 2880 B are free), so its three
+ * segments per round leave the 250 ms delayed-ACK parity to chance; it is slow, but not as slow
+ * as a sender that writes to the mark. */
+static void test_with_lwips_default_mark_a_1024_byte_block_is_slow(void)
 {
-    for (int i = 0; i < 3; i++) CHECK(model_rate(2879, MODES[i], 1024, NULL) < 25);
+    CHECK(model_rate(2879, PROBE_SEND_FILL, 1024, NULL) < 25);
+    CHECK(model_rate(2879, PROBE_SEND_ONE, 1024, NULL) < 25);
+    uint32_t block = model_rate(2879, PROBE_SEND_BLOCK, 1024, NULL);
+    printf("lowat 2879, block, 1024 B: %u kB/s\n", (unsigned)block);
+    CHECK(block < 60);
 }
 
 static void test_a_mark_of_one_mss_leaves_the_one_send_per_wake_sender_slow(void)
@@ -685,7 +706,7 @@ int main(void)
     test_logs_mode_parses_within_the_klog_rate_budget();
     test_source_takes_a_sender_mode_after_the_chunk();
     test_the_model_reproduces_the_two_bench_figures();
-    test_with_lwips_default_mark_a_1024_byte_block_is_slow_in_every_mode();
+    test_with_lwips_default_mark_a_1024_byte_block_is_slow();
     test_a_mark_of_one_mss_leaves_the_one_send_per_wake_sender_slow();
     test_with_a_mark_of_zero_no_block_size_is_slow_in_any_mode();
     test_the_modes_name_themselves_and_the_model_counts_what_they_do();

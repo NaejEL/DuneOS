@@ -180,7 +180,8 @@ jobs:
           # WDT-LS-01 added 4 (the board script's four steps, the line limit, the 80 B payload, the 200 iterations) and raised it by 4; test_idle_guard is a host C suite, which has no CI floor.
           # WDT-LS-01 fix round 3 added 5 (the no-PSRAM board script, the headers, every guarded wrapper asking first, the export-table rows, the single idle hook and the guard off after a failed start) and raised it by 5.
           # WDT-LS-01 review added 1 (test_shell_args_01.py: the ABI gate compares names and permissions) and raised it by 1.
-          FLOOR=3317
+          # NET-SEND-01 added 4 (the TCP_SNDLOWAT row is the record, the lwIP component carries it exactly once, the parser sees a missing or different definition, the send sweep scripts cover every chunk and mode) and raised it by 4; its host suites have no CI floor.
+          FLOOR=3321
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

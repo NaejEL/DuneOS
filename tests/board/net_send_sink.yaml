@@ -1,0 +1,118 @@
+# NET-SEND-01 throughput sweep, peer side: offers the open network `net-ram-peer` and drains fifteen
+# connections, one per cell of tests/board/net_send_source.yaml (a sink ends with its first client):
+#   python3 tools/dbt.py shell script tests/board/net_send_sink.yaml --usb 3-4    # T-Embed
+# Each sink line carries the byte count the receiver saw, to compare with the source's within 5 %. Start this
+# script first and the source script once the first sink is listening.
+description: Offer the open peer AP and drain fifteen TCP connections with the branch's test_netmem.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: run -b wifi_daemon
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: run -b ap_smoke net-ram-peer --open
+    status: 0
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    status: 0
+    timeout: 150
+    expect:
+      - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    status: 0
+    timeout: 150
+    expect:
+      - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    status: 0
+    timeout: 150
+    expect:
+      - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    status: 0
+    timeout: 150
+    expect:
+      - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    status: 0
+    timeout: 150
+    expect:
+      - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    status: 0
+    timeout: 150
+    expect:
+      - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    status: 0
+    timeout: 150
+    expect:
+      - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    status: 0
+    timeout: 150
+    expect:
+      - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    status: 0
+    timeout: 150
+    expect:
+      - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    status: 0
+    timeout: 150
+    expect:
+      - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    status: 0
+    timeout: 150
+    expect:
+      - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    status: 0
+    timeout: 150
+    expect:
+      - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    status: 0
+    timeout: 150
+    expect:
+      - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    status: 0
+    timeout: 150
+    expect:
+      - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    status: 0
+    timeout: 150
+    expect:
+      - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+  - kind: run
+    command: kill ap_smoke
+  - kind: run
+    command: stop wifi_daemon
+    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'

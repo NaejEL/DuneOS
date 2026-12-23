@@ -17,7 +17,6 @@ idf_component_register(
         duneos_kernel                # kernel/duneos_boot/duneos_boot.c:22
         duneos_loader                # kernel/duneos_boot/duneos_boot.c:24
         esp_driver_usb_serial_jtag   # platform.c:15
-        lwip                         # the TCP_SNDLOWAT definition below
     WHOLE_ARCHIVE
 )
 
@@ -26,5 +25,9 @@ idf_component_register(
 # a sender of small blocks then waits for the peer's delayed ACK every round (ADR 013, options
 # record). ESP-IDF has no Kconfig for it; opt.h honours a definition, and a compile definition
 # on the lwIP component is the documented way to give one.
+# duneos_kernel requires lwip, so its target exists by the time this file is read.
 idf_component_get_property(duneos_lwip_lib lwip COMPONENT_LIB)
+if(NOT duneos_lwip_lib)
+    message(FATAL_ERROR "duneos_entry: the lwip component is not part of this build")
+endif()
 target_compile_definitions(${duneos_lwip_lib} PRIVATE TCP_SNDLOWAT=0)

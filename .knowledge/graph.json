@@ -14527,11 +14527,6 @@
   },
   {
    "count": 2,
-   "dst": "mut_null_size_past_eof",
-   "src": "tests/host/elf_corpus.c"
-  },
-  {
-   "count": 2,
    "dst": "mut_sh_name_past_shstrtab",
    "src": "tests/host/elf_corpus.c"
   },
@@ -14543,11 +14538,6 @@
   {
    "count": 2,
    "dst": "mut_shdr_table_truncated",
-   "src": "tests/host/elf_corpus.c"
-  },
-  {
-   "count": 2,
-   "dst": "mut_shstrtab_size_huge",
    "src": "tests/host/elf_corpus.c"
   },
   {
@@ -20407,7 +20397,7 @@
   },
   {
    "count": 2,
-   "dst": "test_with_lwips_default_mark_a_1024_byte_block_is_slow_in_every_mode",
+   "dst": "test_with_lwips_default_mark_a_1024_byte_block_is_slow",
    "src": "tests/host/test_netmem_probe.c"
   },
   {
@@ -23668,6 +23658,11 @@
   {
    "count": 2,
    "dst": "test_a_bad_buffer_is_efault_without_calling_lwip",
+   "src": "tests/host/test_vfs_socket.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_blocking_send_survives_room_freed_in_small_pieces",
    "src": "tests/host/test_vfs_socket.c"
   },
   {
@@ -31943,6 +31938,11 @@
   {
    "count": 1,
    "dst": "test_the_probe_limit_is_read_from_the_header",
+   "src": "tools/dbt/tests/test_net_ram_board_scripts.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_send_sweep_scripts_are_checked_in_and_cover_every_chunk_and_mode",
    "src": "tools/dbt/tests/test_net_ram_board_scripts.py"
   },
   {
@@ -41579,6 +41579,8 @@
    "tests/board/net_ram_source.yaml",
    "tests/board/net_ram_tune.yaml",
    "tests/board/net_ram_units.yaml",
+   "tests/board/net_send_sink.yaml",
+   "tests/board/net_send_source.yaml",
    "tests/board/net_tune/ampdu_rx_on.defaults",
    "tests/board/net_tune/baseline.defaults",
    "tests/board/net_tune/cache_tx_4.defaults",
@@ -43054,11 +43056,9 @@
    "mtp_usb_serial_from_mac",
    "mut_nobits_offset_past_eof",
    "mut_nobits_size_past_eof",
-   "mut_null_size_past_eof",
    "mut_sh_name_past_shstrtab",
    "mut_sh_offset_size_overflow",
    "mut_shdr_table_truncated",
-   "mut_shstrtab_size_huge",
    "mut_st_name_past_strtab",
    "mut_symtab_size_not_multiple",
    "mut_symtab_strtab_nobits",
@@ -43173,6 +43173,7 @@
    "test_a_blocked_read_allocates_nothing",
    "test_a_blocked_read_returns_data_when_it_arrives",
    "test_a_blocking_call_reports_a_delivered_signal",
+   "test_a_blocking_send_survives_room_freed_in_small_pieces",
    "test_a_board_carrying_bus_zero_or_no_bus_passes",
    "test_a_board_declares_only_the_ram04_lines_more_than_the_base",
    "test_a_board_declaring_logic_passes_validate",
@@ -46898,6 +46899,7 @@
    "test_the_second_link_pass_hands_libdune_to_the_member_selection",
    "test_the_second_loop_is_two_hundred_iterations_within_the_for_limits",
    "test_the_segments_never_reach_the_kernel_header",
+   "test_the_send_sweep_scripts_are_checked_in_and_cover_every_chunk_and_mode",
    "test_the_sequence_and_window_have_exactly_two_callers",
    "test_the_service_without_its_figure_fails_as_cost_unknown",
    "test_the_services_section_is_a_known_ledger_section",
@@ -47249,7 +47251,7 @@
    "test_with_a_card_the_sd_only_path_appends_to_the_sd_log",
    "test_with_a_mark_of_zero_no_block_size_is_slow_in_any_mode",
    "test_with_a_pixel_source_no_frame_opens_a_file",
-   "test_with_lwips_default_mark_a_1024_byte_block_is_slow_in_every_mode",
+   "test_with_lwips_default_mark_a_1024_byte_block_is_slow",
    "test_with_no_release_the_entry_point_succeeds_and_writes_an_empty_index",
    "test_with_only_a_prerelease_it_is_still_offered",
    "test_with_only_drafts_the_index_is_empty",

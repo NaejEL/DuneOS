@@ -7,6 +7,10 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Changed
+
+- ABI unchanged. A TCP socket is writable in `select()` and `poll()` as soon as one byte of its send buffer is free (lwIP's `TCP_SNDLOWAT` is 0, a compile definition on the lwIP component under `platform/esp_idf/`, recorded in ADR 013), so apps that send small blocks run at link speed instead of waiting for the peer's delayed ACK; a non-blocking `send()` may be short. `test_netmem source` takes a sender mode after the chunk: `fill` (default), `block` or `one`, and its stats line names it.
+
 ### Fixed
 
 - An app that exits with a pthread still running now asks that thread to leave through its own exit path at its next safe point (50 ms grace, then the old forced stop), so ESP-IDF's pthread record is returned instead of lost (about 67 B per thread); `dbt shell script` gains `capture` on `run` and a `loss` step, which `posix-suite.yaml` uses for its 1 KiB bound; `system flash` refuses a stale `--port` before building (ABI unchanged).

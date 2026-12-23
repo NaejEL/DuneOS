@@ -49,7 +49,7 @@ steps:
     timeout: 90
     expect:
       - '^netmem: source bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
-      - '^netmem: source-stats chunk=2880 wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
+      - '^netmem: source-stats chunk=2880 mode=fill wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
     expect_not:
       - 'connect failed'
   - kind: run
@@ -63,7 +63,7 @@ steps:
     timeout: 90
     expect:
       - '^netmem: source bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
-      - '^netmem: source-stats chunk=1024 wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
+      - '^netmem: source-stats chunk=1024 mode=fill wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
     expect_not:
       - 'connect failed'
   - kind: run

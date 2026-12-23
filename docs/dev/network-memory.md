@@ -169,7 +169,11 @@ Chips differ. On the plain ESP32 the IRAM is not heap, so moving code between IR
 
 ### Sending on a TCP socket with `select()`
 
-With the shipped 2880 B send buffer (two segments), a TCP socket reads writable in `select()` and `poll()` only when its send buffer is empty: lwIP's send low-water mark is one byte below the buffer size, so any unacknowledged byte clears the writable state until the peer has acknowledged everything. A sender that writes one small chunk per wake keeps a single segment in flight and runs at the pace of the peer's delayed acknowledgement, about 8 KiB/s. Write until `send()` answers `EAGAIN` on each wake instead: one wake then fills the whole buffer, and the probe's `source` mode does exactly that. A larger `LWIP_TCP_SND_BUF_DEFAULT` raises the low-water mark with it, at a cost of memory per sending socket.
+A TCP socket reads writable in `select()` and `poll()` as soon as one byte of its send buffer is free, whatever the buffer size. A sender that writes one small block per wake is woken after each acknowledgement, so blocks of any size from 128 B up run at the link's speed. The consequence is that a non-blocking `send()` may be short: with one byte free it takes one byte. The app keeps the rest and sends it on its next wake, and a loop that writes until `send()` answers `EAGAIN` fills the buffer in one wake. A short send is not an error.
+
+`TCP_NODELAY` is useful for small messages that expect an answer: without it the stack holds a small segment while an earlier one is unacknowledged, and the peer's delayed acknowledgement can add up to 250 ms. A sender that streams needs no such option.
+
+A sender that fills the buffer with small blocks keeps more data in flight than before, and a connection's peak internal RAM while it sends is a little higher; the probe's `source-peak` figure measures it.
 
 ### Trying a knob set
 
@@ -191,6 +195,7 @@ No default has changed yet, so no per-board key exists. The first knob that wins
 run test_netmem sockets tcp 4          # open 4 TCP sockets, then close them
 run test_netmem sink 5601 60           # accept connections and drain them, for 60 s
 run test_netmem source 192.168.4.2 5601 30   # send for 30 s, report KB/s
+run test_netmem source 192.168.4.2 5601 30 1024 one   # 1024 B blocks, one send per writable wake
 run test_netmem conns 192.168.4.2 5601 2     # hold 2 established connections
 ```
 

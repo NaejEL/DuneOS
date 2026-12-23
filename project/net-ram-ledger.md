@@ -403,6 +403,10 @@ No default changes in this delivery. Reasons, figure by figure:
 Recommended set per board until the runs are recorded: the M5Stack Core and the CardPuter keep the
 current set; the PSRAM boards (T-Embed, Guition) keep the current set.
 
+## NET-SEND-01: the send low-water mark
+
+ESP-IDF's lwIP is built with `TCP_SNDLOWAT` 0 (ADR 013 options record). It adds no resident byte: the change is a compare constant in `sent_tcp` and `lwip_netconn_do_writemore`, and `dbt ram-ledger static --check` must show the same `.data` and `.bss`. What can move is the in-flight peak of a sending connection: a sender that writes one small block per wake now fills the 2880 B buffer, where it used to keep one segment in flight. The simulation in the spec puts it at about 4680 B against 3104 B (64-bit host structures); senders that already fill the buffer with small blocks peak at 4624 B today. The board figures (`free` idle, eight open TCP sockets, one idle connection, `source-peak` for 1024 B in `fill`, `block` and `one`, both boards, before and after) are pending the orchestrator's run (`board-runs-pending.md`); `network.per_unit.in_flight` of each `ram_budget.yaml` follows if the measured peak moves.
+
 ## Kernel builds of the other boards
 
 Built on 2026-12-21 from main 6d6dd330; DRAM `.dram0.data` + `.dram0.bss` of `duneos.elf` (`size -A`)

@@ -24,7 +24,7 @@ def _git(*args: str) -> str:
 
 def _scripts() -> list[str]:
     return [p for p in _git("ls-files", "tests/board").splitlines()
-            if re.fullmatch(r"tests/board/net_ram_[^/]+\.yaml", p)
+            if re.fullmatch(r"tests/board/net_(ram|send)_[^/]+\.yaml", p)
             or p.startswith("tests/board/net_tune/")
             or p == "tests/board/net-fix-01.yaml"]
 
@@ -45,9 +45,13 @@ def audit(text: str, max_seconds: int = 600) -> list[str]:
     for cmd in _commands(text):
         if re.match(r"start\s+ap_smoke\b", cmd):
             found.append("start ap_smoke")
-        if re.match(r"run\s+(-b\s+)?test_netmem\s+(--peer\s+\S+\s+)?(sink|source|conns)\b", cmd):
-            last = cmd.split()[-1]
-            if last.isdigit() and int(last) > max_seconds:
+        m = re.match(r"run\s+(-b\s+)?(\S*/)?test_netmem(\.dap)?\s+(--peer\s+\S+\s+)?(sink|source|conns)\b(.*)", cmd)
+        if m:
+            args = m.group(6).split()
+            at = {"sink": 1, "source": 2, "conns": 2}[m.group(5)]
+            if m.group(5) == "sink" and len(args) < 2:
+                continue
+            if len(args) > at and args[at].isdigit() and int(args[at]) > max_seconds:
                 found.append("probe duration")
         if cmd.startswith("run -b wifi_daemon"):
             daemon_up = True
@@ -105,6 +109,8 @@ def test_the_audit_catches_each_unattended_hazard():
     assert "probe duration" in audit("command: run test_netmem source 10.0.0.2 5601 900\n")
     assert "probe duration" in audit("command: run -b test_netmem --peer 10.0.0.2 source 10.0.0.2 5601 900\n")
     assert audit("command: run test_netmem --peer 10.0.0.2 sink 5601 60\n") == []
+    assert "probe duration" in audit("command: run /sd/apps/test_netmem.dap --peer 10.0.0.2 source 10.0.0.2 5601 900 1024 one\n")
+    assert audit("command: run /sd/apps/test_netmem.dap --peer 10.0.0.2 source 10.0.0.2 5601 15 1024 one\n") == []
     assert "iw join without --temp" in audit(daemon + "command: iw join net\n")
     assert "iw reconnect" in audit(daemon + "command: iw reconnect\n")
     assert "iw without the daemon" in audit("command: iw scan\n")
@@ -114,3 +120,14 @@ def test_the_audit_catches_each_unattended_hazard():
 
 def test_the_probe_limit_is_read_from_the_header():
     assert _probe_max_seconds() == 600
+
+
+def test_the_send_sweep_scripts_are_checked_in_and_cover_every_chunk_and_mode():
+    scripts = set(_scripts())
+    assert {"tests/board/net_send_source.yaml", "tests/board/net_send_sink.yaml"} <= scripts
+    source = _git("show", ":tests/board/net_send_source.yaml")
+    for chunk in (256, 512, 1024, 1440, 2880):
+        for mode in ("fill", "block", "one"):
+            assert f"5601 15 {chunk} {mode}" in source
+    sinks = _git("show", ":tests/board/net_send_sink.yaml").count("sink 5601")
+    assert sinks == source.count("source 192.168.4.1 5601")
