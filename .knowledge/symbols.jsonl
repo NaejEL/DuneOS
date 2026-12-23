@@ -4644,8 +4644,7 @@
 {"id": "docs/dev/writing-an-app.md::heading::What the link keeps", "kind": "heading", "lang": "markdown", "line": 326, "name": "What the link keeps", "path": "docs/dev/writing-an-app.md", "signature": "### What the link keeps"}
 {"id": "docs/index.md::heading::DuneOS", "kind": "heading", "lang": "markdown", "line": 1, "name": "DuneOS", "path": "docs/index.md", "signature": "# DuneOS"}
 {"id": "docs/index.md::heading::Where to start", "kind": "heading", "lang": "markdown", "line": 11, "name": "Where to start", "path": "docs/index.md", "signature": "## Where to start"}
-{"id": "docs/index.md::heading::Choose your track", "kind": "heading", "lang": "markdown", "line": 17, "name": "Choose your track", "path": "docs/index.md", "signature": "## Choose your track"}
-{"id": "docs/index.md::heading::At a glance", "kind": "heading", "lang": "markdown", "line": 54, "name": "At a glance", "path": "docs/index.md", "signature": "## At a glance"}
+{"id": "docs/index.md::heading::At a glance", "kind": "heading", "lang": "markdown", "line": 48, "name": "At a glance", "path": "docs/index.md", "signature": "## At a glance"}
 {"id": "docs/javascripts/flash.js::const::form", "kind": "const", "lang": "ts", "line": 2, "name": "form", "path": "docs/javascripts/flash.js", "signature": "var form = document.getElementById(\"flash-form\");"}
 {"id": "docs/javascripts/flash.js::const::$", "kind": "const", "lang": "ts", "line": 5, "name": "$", "path": "docs/javascripts/flash.js", "signature": "var $ = function (id) { return document.getElementById(id); };"}
 {"id": "docs/javascripts/flash.js::const::status", "kind": "const", "lang": "ts", "line": 6, "name": "status", "path": "docs/javascripts/flash.js", "signature": "var status = $(\"flash-status\");"}

@@ -10,12 +10,6 @@ With it you can scan the radio waves around you, copy a remote control, read an 
 
 ## Where to start
 
-- **Use a board:** [what DuneOS is](user/what-is-duneos.md), then [put it on a board](user/web-flash.md) from your browser.
-- **Write an app:** [Writing an app](dev/writing-an-app.md).
-- **Look for an app:** the [catalogue](apps/index.md) has one page for each app and command.
-
-## Choose your track
-
 !!! tip "I want to use a DuneOS device"
     Flash a board, copy apps onto it, and drive it from the shell and the
     launcher — no kernel knowledge required.

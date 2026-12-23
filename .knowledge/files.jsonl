@@ -699,7 +699,7 @@
 {"lang": "markdown", "lines": 246, "path": "docs/dev/usb-mtp.md", "sha256": "5af11132f05e40e7c3254417d81f36d7f1388086ae6174b7f025a3e9215df1dc", "size": 16929}
 {"lang": "markdown", "lines": 92, "path": "docs/dev/writing-a-launcher-front.md", "sha256": "16343777f923b737bdc2c83576a02857a40b8d4cface3b3aa6f7605e8bb2c76f", "size": 5103}
 {"lang": "markdown", "lines": 337, "path": "docs/dev/writing-an-app.md", "sha256": "8738b89b8b57d4f95523b9f88f6097098e02c53c50ac9c270f70b85988310ecd", "size": 16401}
-{"lang": "markdown", "lines": 63, "path": "docs/index.md", "sha256": "1194dba72d5b07769de466cca4450ef124bcb5204c5470279d803c9e9d357555", "size": 3829}
+{"lang": "markdown", "lines": 57, "path": "docs/index.md", "sha256": "0201b6a3d378dfee8d262fb984594515570b5b725b814e01abcfe349be4e592f", "size": 3528}
 {"lang": "ts", "lines": 107, "path": "docs/javascripts/flash.js", "sha256": "7bc1e475b58f800497e298264151bb6699bf31d53357ab6a2b3a6fe0e8067fc7", "size": 3581}
 {"lang": "markdown", "lines": 116, "path": "docs/nfc-usb-relay.md", "sha256": "f0eaa1c3a44d6ec3ecb159d65cf19c90f8a592b7bb2544e3122cd437c35ef9bf", "size": 5423}
 {"lang": "markdown", "lines": 401, "path": "docs/qemu-test-bench.md", "sha256": "04cb650d0eeeb2ab7a98cc96f0dd0616d9907d1b66b81cc4738df44f57a1fdad", "size": 25874}
