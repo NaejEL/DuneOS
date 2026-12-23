@@ -77,6 +77,12 @@ int wpa_conf_parse(const char *text, wpa_conf_t *c, wpa_conf_err_t *err);
  * -ENOENT when it cannot be opened, -EINVAL as wpa_conf_parse(). conf is empty on an error. */
 int wpa_conf_load(const char *path, wpa_conf_t *c, wpa_conf_err_t *err);
 
+/* Calls fn on each line of the file at path, in place (the line is NUL-terminated, a line over
+ * 159 characters arrives cut with too_long set), reading it a chunk at a time. Stops at the
+ * first nonzero return of fn and returns it; -ENOENT when the file cannot be opened. */
+typedef int (*wpa_line_fn)(void *ctx, char *line, int too_long);
+int wpa_conf_each_line(const char *path, wpa_line_fn fn, void *ctx);
+
 /* Writes the saved networks to path through path.tmp and a rename, so an interrupted write
  * leaves the old file: 0 or -errno. */
 int wpa_conf_save(const char *path, const wpa_conf_t *c);

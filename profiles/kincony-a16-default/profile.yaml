@@ -30,6 +30,8 @@ init_flash:
   restart: always
 - path: /bin/wpa_supplicant.dap
   restart: always
+- path: /bin/ntpd.dap
+  restart: always
 - path: /bin/networking.dap
   restart: no
 apps_sd: []

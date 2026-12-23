@@ -64,7 +64,7 @@ refuses a key outside it by name instead of ignoring it.
 | `dnsmasq` | `/etc/dnsmasq.conf` | serves DHCP on an interface that `ifup` addressed |
 | `hostapd_cli` | `/run/hostapd` | `status`, `all_sta`, `enable`, `disable`, `reload` |
 | `wpa_supplicant` | `/etc/wpa_supplicant/wpa_supplicant.conf` | keeps the station association and the saved networks; `wpa_cli` drives it |
-| `ntpd` | `/etc/ntp.conf` | sets the clock over SNTP whenever an interface has a default route |
+| `ntpd` | `/etc/ntp.conf` | sets the clock over SNTP whenever an interface has a default route; its failure counters are in `/run/ntpd_streak` |
 | `syslogd` | `/etc/syslog.conf` | writes the kernel log into `/sd/var/log` and rotates the logs |
 | `telnetd` | none | the shell over TCP (`-p PORT`) |
 

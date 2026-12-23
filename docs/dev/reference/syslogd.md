@@ -27,6 +27,8 @@ Logs live on the SD card or nowhere. A log line is never written to the internal
 
 Read the files with `logread` or `cat /sd/var/log/messages`. `logread` prints every log in the directory, rotated ones included.
 
+`wpa_supplicant`, `kb_iomatrix` and `iconcache` log to the kernel ring only (errors and warnings always, info lines only with a card mounted); `syslogd` collects those lines into `messages`, tagged with the app's name.
+
 An app that logs through `dlog` writes its own `/sd/var/log/<app>.log` in the same line format. `syslogd` rotates those files too, by the same `-s` and `-b`. When the directory exceeds 4 MiB, `syslogd` deletes rotated files (`<name>.0`, `.1`...) until it is under the cap.
 
 A repeated fault (a failed connect, a failed scan, a failed clock sync) is logged a bounded number of times, three, until the next success. A log is therefore never filled by a loop that fails every few seconds.
@@ -87,7 +89,7 @@ A refused file is refused whole, with one error line naming the line number and 
 | two words after the selector | `syslog.conf: line N: more than one action on '<selector>'` |
 | more than 8 rules | `syslog.conf: line N: too many rules` |
 | a line over the length limit | `syslog.conf: line N: line too long` |
-| the YAML keys of the previous logger: `file_cap_kb`, `dir_cap_kb`, `interval_s` | `syslog.conf: line N: the old logd YAML keys are gone; use syslogd -s SIZE (KiB) and -b N` |
+| the YAML keys of the previous logger: `file_cap_kb`, `dir_cap_kb`, `interval_s` | `syslog.conf: line N: the old YAML keys are gone; use syslogd -s SIZE (KiB) and -b N` |
 
 ## Deviations from Linux
 

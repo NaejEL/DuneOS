@@ -116,12 +116,21 @@ static const char *strip_slash(const char *path)
  * are the store's "run/<name>" entries, and /tmp does not list them. */
 #define TMPFS_RUN_PREFIX "run/"
 
-static const char *tmpfs_name(void *ctx, const char *path, char *buf, size_t bufsz)
+/* 0 and the store's name for a path of this mount, or -errno: a /run name that would not fit
+ * with its prefix is refused rather than cut (two long names would alias), and /tmp holds no
+ * "run/..." name, which would be a /run file. */
+static int tmpfs_name(void *ctx, const char *path, char *buf, size_t bufsz, const char **out)
 {
     const char *name = strip_slash(path);
-    if (!ctx) return name;
-    snprintf(buf, bufsz, TMPFS_RUN_PREFIX "%s", name);
-    return buf;
+    if (!ctx) {
+        if (strncmp(name, TMPFS_RUN_PREFIX, sizeof(TMPFS_RUN_PREFIX) - 1) == 0) return -EACCES;
+        *out = name;
+        return 0;
+    }
+    int n = snprintf(buf, bufsz, TMPFS_RUN_PREFIX "%s", name);
+    if (n < 0 || (size_t)n >= bufsz) return -ENAMETOOLONG;
+    *out = buf;
+    return 0;
 }
 
 /* ----- backend members --------------------------------------------------- */
@@ -136,7 +145,9 @@ static int tmpfs_open(void *ctx, const char *path, int flags, int mode)
 {
     (void)mode;
     char nbuf[TMPFS_NAME_MAX];
-    const char *name = tmpfs_name(ctx, path, nbuf, sizeof(nbuf));
+    const char *name;
+    int nerr = tmpfs_name(ctx, path, nbuf, sizeof(nbuf), &name);
+    if (nerr != 0) return nerr;
 
     osal_mutex_lock(s_lock);
 
@@ -294,12 +305,14 @@ static int tmpfs_poll(void *ctx, int fd, uint32_t kinds)
 static int tmpfs_stat(void *ctx, const char *path, struct stat *st)
 {
     char nbuf[TMPFS_NAME_MAX];
-    const char *name = tmpfs_name(ctx, path, nbuf, sizeof(nbuf));
     memset(st, 0, sizeof(*st));
     if (strip_slash(path)[0] == '\0') {   /* the mount root itself */
         st->st_mode = S_IFDIR | 0777;
         return 0;
     }
+    const char *name;
+    int nerr = tmpfs_name(ctx, path, nbuf, sizeof(nbuf), &name);
+    if (nerr != 0) return nerr == -EACCES ? -ENOENT : nerr;
     tmpfs_inode_t *inode = inode_find(name);
     if (!inode) return -ENOENT;
     st->st_mode = S_IFREG | 0666;
@@ -310,7 +323,9 @@ static int tmpfs_stat(void *ctx, const char *path, struct stat *st)
 static int tmpfs_unlink(void *ctx, const char *path)
 {
     char nbuf[TMPFS_NAME_MAX];
-    const char *name = tmpfs_name(ctx, path, nbuf, sizeof(nbuf));
+    const char *name;
+    int nerr = tmpfs_name(ctx, path, nbuf, sizeof(nbuf), &name);
+    if (nerr != 0) return nerr;
     osal_mutex_lock(s_lock);
     tmpfs_inode_t *inode = inode_find(name);
     if (!inode) {
@@ -326,8 +341,10 @@ static int tmpfs_unlink(void *ctx, const char *path)
 static int tmpfs_rename(void *ctx, const char *src, const char *dst)
 {
     char sbuf[TMPFS_NAME_MAX], dbuf[TMPFS_NAME_MAX];
-    const char *sname = tmpfs_name(ctx, src, sbuf, sizeof(sbuf));
-    const char *dname = tmpfs_name(ctx, dst, dbuf, sizeof(dbuf));
+    const char *sname, *dname;
+    int nerr = tmpfs_name(ctx, src, sbuf, sizeof(sbuf), &sname);
+    if (nerr == 0) nerr = tmpfs_name(ctx, dst, dbuf, sizeof(dbuf), &dname);
+    if (nerr != 0) return nerr;
     osal_mutex_lock(s_lock);
     tmpfs_inode_t *inode = inode_find(sname);
     if (!inode) {
@@ -430,12 +447,15 @@ int duneos_vfs_mount_tmp(void)
 
     int err = duneos_vfs_waits_init(duneos_vfs_get());
     if (err == 0) err = duneos_vfs_mount_native("/tmp", &duneos_tmpfs_backend, NULL);
-    if (err == 0) err = duneos_vfs_mount_native("/run", &duneos_tmpfs_backend, (void *)TMPFS_RUN_PREFIX);
     if (err < 0) {
         klog_e(TAG, "mount /tmp: %d", err);
         osal_mutex_destroy(s_lock);
         return err;
     }
+
+    /* /tmp is mounted and uses the lock: a failed /run leaves it working. */
+    int run_err = duneos_vfs_mount_native("/run", &duneos_tmpfs_backend, (void *)TMPFS_RUN_PREFIX);
+    if (run_err < 0) klog_e(TAG, "mount /run: %d", run_err);
 
     klog_i(TAG, "/tmp and /run ready (%d file slots, heap-backed)", TMPFS_MAX_FILES);
     return 0;

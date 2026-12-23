@@ -4,7 +4,7 @@
 
 ## Where the file is
 
-`/data/kb_iomatrix/config.yaml` if it is a valid file, else the board's `/etc/kb_iomatrix/config.yaml`, else every modifier toggles. A `/data` file that is refused is reported and the board's copy is used instead.
+The board's `/etc/kb_iomatrix/config.yaml` is read first, then `/data/kb_iomatrix/config.yaml` over it: a modifier the `/data` file lists takes its mode, the others keep the board's. With neither file every modifier toggles. A file that is refused is reported and ignored whole, and the other one still applies.
 
 Edit it on the device and restart the daemon:
 
@@ -18,7 +18,7 @@ restart kb_iomatrix
 
 ## Format
 
-One line per modifier, `name: mode`. `#` starts a comment and blank lines are skipped. A modifier the file does not list toggles. The files are not merged: the `/data` file replaces the board's copy whole.
+One line per modifier, `name: mode`. `#` starts a comment and blank lines are skipped. A modifier no file lists toggles. The two files are merged, the `/data` one winning line by line.
 
 ```text
 fn: momentary
@@ -37,7 +37,7 @@ alt: toggle
 | `toggle` | one press latches it, the next press releases it |
 | `oneshot` (or `one-shot`) | active for the next key press only |
 
-A mode word that is not one of these is read as `toggle`. Any name outside the four modifiers, and any line without a colon, refuses the file with `line N: unknown key '<name>' (fn, shift, ctrl, alt)`.
+Any name outside the four modifiers, and any line without a colon, refuses the file with `line N: unknown key '<name>' (fn, shift, ctrl, alt)`; a mode that is not one of the three refuses it with `line N: unknown mode for '<name>' (momentary, toggle, oneshot)`.
 
 ## Why this is YAML
 

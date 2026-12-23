@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "duneos/wifi.h"
+#include "duneos/wpa_client.h"
 #include "wpa_ctrl.h"
 #include "tassert.h"
 
@@ -20,7 +21,7 @@ typedef struct {
 
 static int f_scan(void *c) { ((fake_t *)c)->scans++; return 0; }
 
-static int f_survey(void *c, int passive, wpa_bss_row_t *rows, int max)
+static int f_survey(void *c, int passive, duneos_wifi_bss_t *rows, int max)
 {
     ((fake_t *)c)->survey_passive = passive;
     if (max < 1) return 0;
@@ -32,6 +33,21 @@ static int f_survey(void *c, int passive, wpa_bss_row_t *rows, int max)
     rows[0].auth = DUNEOS_WIFI_AUTH_WPA2_PSK;
     snprintf(rows[0].ssid, sizeof rows[0].ssid, "HomeNet");
     return 1;
+}
+
+static int f_survey_full(void *c, int passive, duneos_wifi_bss_t *rows, int max)
+{
+    (void)c; (void)passive;
+    int n = max < DUNEOS_WIFI_SURVEY_MAX ? max : DUNEOS_WIFI_SURVEY_MAX;
+    for (int i = 0; i < n; i++) {
+        memset(&rows[i], 0, sizeof rows[i]);
+        rows[i].bssid[5] = (uint8_t)i;
+        rows[i].channel = 11;
+        rows[i].rssi = -90;
+        rows[i].auth = DUNEOS_WIFI_AUTH_WPA2_PSK;
+        snprintf(rows[i].ssid, sizeof rows[i].ssid, "%032d", i);
+    }
+    return n;
 }
 
 static void f_status(void *c, wpa_status_t *st)
@@ -166,6 +182,7 @@ static void test_a_session_join_is_never_saved(void)
     CHECK_STR(run(&c, &o, "ADD_NETWORK"), "0");
     run(&c, &o, "SET_NETWORK 0 ssid \"Cafe\"");
     run(&c, &o, "SET_NETWORK 0 key_mgmt NONE");
+    CHECK_STR(run(&c, &o, "SET_NETWORK 0 duneos_temp 1"), "OK");
     CHECK_STR(run(&c, &o, "SELECT_NETWORK 0"), "OK");
     CHECK_INT(f.selects, 1);
     CHECK_INT(f.last_temp, 1);
@@ -178,6 +195,25 @@ static void test_a_session_join_is_never_saved(void)
     CHECK_INT(wpa_conf_count(&c), 0);
 }
 
+static void test_the_wpa_cli_flow_saves_an_open_network(void)
+{
+    wpa_conf_t c;
+    fake_t f = { .connected_id = -1 };
+    wpa_ctrl_ops_t o = ops_for(&f);
+    wpa_conf_init(&c);
+    c.update_config = 1;
+
+    run(&c, &o, "ADD_NETWORK");
+    run(&c, &o, "SET_NETWORK 0 ssid \"Cafe\"");
+    run(&c, &o, "SET_NETWORK 0 key_mgmt NONE");
+    CHECK_STR(run(&c, &o, "SELECT_NETWORK 0"), "OK");
+    CHECK_INT(f.last_temp, 0);
+    CHECK_STR(run(&c, &o, "SAVE_CONFIG"), "OK");
+    CHECK_INT(c.net[0].persisted, 1);
+    CHECK_INT(wpa_ctrl_forget_temp(&c), 0);
+    CHECK_INT(wpa_conf_count(&c), 1);
+}
+
 static void test_a_failed_session_join_leaves_nothing_behind(void)
 {
     wpa_conf_t c;
@@ -187,6 +223,7 @@ static void test_a_failed_session_join_leaves_nothing_behind(void)
     run(&c, &o, "ADD_NETWORK");
     run(&c, &o, "SET_NETWORK 0 ssid \"Cafe\"");
     run(&c, &o, "SET_NETWORK 0 key_mgmt NONE");
+    run(&c, &o, "SET_NETWORK 0 duneos_temp 1");
     o.select_net = f_select_fail;
     CHECK_STR(run(&c, &o, "SELECT_NETWORK 0"), "FAIL");
     CHECK_INT(wpa_conf_count(&c), 0);
@@ -262,13 +299,30 @@ static void test_by_ssid_drops_hidden_and_repeated_names(void)
     CHECK_INT(wpa_scan_parse("garbage\nnot a row\n", rows, 8, 0), 0);
 }
 
+static void test_a_full_survey_fits_the_reply(void)
+{
+    wpa_conf_t c;
+    fake_t f = { .connected_id = -1 };
+    wpa_ctrl_ops_t o = ops_for(&f);
+    o.survey = f_survey_full;
+    wpa_conf_init(&c);
+
+    static char reply[WPA_REPLY_MAX + 1];
+    int n = wpa_ctrl_exec(&c, &o, "SCAN_RESULTS", reply, sizeof reply);
+    CHECK(n > 0 && n <= WPA_REPLY_MAX);
+    wpa_bss_row_t rows[DUNEOS_WIFI_SURVEY_MAX];
+    CHECK_INT(wpa_scan_parse(reply, rows, DUNEOS_WIFI_SURVEY_MAX, 0), DUNEOS_WIFI_SURVEY_MAX);
+}
+
 int main(void)
 {
+    test_a_full_survey_fits_the_reply();
     test_reply_shapes();
     test_get_network_psk_answers_fail_and_never_echoes_it();
     test_list_networks_and_status_name_the_current_one();
     test_scan_results_and_the_passive_survey();
     test_a_session_join_is_never_saved();
+    test_the_wpa_cli_flow_saves_an_open_network();
     test_a_failed_session_join_leaves_nothing_behind();
     test_scan_results_parse_back_into_rows();
     test_by_ssid_drops_hidden_and_repeated_names();

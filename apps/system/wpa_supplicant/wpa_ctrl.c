@@ -1,6 +1,7 @@
 #include "wpa_ctrl.h"
 
 #include <errno.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -37,82 +38,54 @@ int wpa_parse_args(int argc, char **argv, wpa_args_t *a)
 }
 
 /* ------------------------------------------------------------------ */
-/* reply writer                                                        */
+/* replies                                                             */
 /* ------------------------------------------------------------------ */
 
-typedef struct {
-    char  *buf;
-    size_t cap;
-    size_t o;
-} rep_t;
-
-static void rep_str(rep_t *r, const char *s)
+/* Appends one formatted piece at offset o and returns the new offset. A piece that does not
+ * fit is dropped whole and the reply is full: every later call returns cap. */
+static size_t addf(char *reply, size_t cap, size_t o, const char *fmt, ...)
 {
-    size_t n = strlen(s);
-    if (r->o + n >= r->cap) n = r->cap - 1 - r->o;
-    memcpy(r->buf + r->o, s, n);
-    r->o += n;
-    r->buf[r->o] = '\0';
-}
-
-static int rep_done(rep_t *r)
-{
-    return (int)r->o;
+    if (o >= cap) return cap;
+    va_list ap;
+    va_start(ap, fmt);
+    int n = vsnprintf(reply + o, cap - o, fmt, ap);
+    va_end(ap);
+    if (n < 0 || (size_t)n >= cap - o) {
+        reply[o] = '\0';
+        return cap;
+    }
+    return o + (size_t)n;
 }
 
 static int say(char *reply, size_t cap, const char *s)
 {
-    rep_t r = { reply, cap, 0 };
-    reply[0] = '\0';
-    rep_str(&r, s);
-    return rep_done(&r);
+    int n = snprintf(reply, cap, "%s", s);
+    return n >= (int)cap ? (int)cap - 1 : n;
 }
 
-#define OK(reply, cap)   say((reply), (cap), "OK")
-#define FAIL(reply, cap) say((reply), (cap), "FAIL")
-
-/* ------------------------------------------------------------------ */
-/* formats                                                             */
-/* ------------------------------------------------------------------ */
-
-static void fmt_scan(char *reply, size_t cap, const wpa_bss_row_t *rows, int n)
+static int fmt_scan(char *reply, size_t cap, const duneos_wifi_bss_t *rows, int n)
 {
-    rep_t r = { reply, cap, 0 };
-    reply[0] = '\0';
-    rep_str(&r, "bssid / frequency / signal level / flags / ssid\n");
+    size_t o = addf(reply, cap, 0, "bssid / frequency / signal level / flags / ssid\n");
     for (int i = 0; i < n; i++) {
-        char row[128];
-        snprintf(row, sizeof row, "%02x:%02x:%02x:%02x:%02x:%02x\t%d\t%d\t%s\t%s\n", rows[i].bssid[0],
-                 rows[i].bssid[1], rows[i].bssid[2], rows[i].bssid[3], rows[i].bssid[4],
-                 rows[i].bssid[5], wpa_scan_freq(rows[i].channel), (int)rows[i].rssi,
+        const uint8_t *b = rows[i].bssid;
+        o = addf(reply, cap, o, "%02x:%02x:%02x:%02x:%02x:%02x\t%d\t%d\t%s\t%s\n", b[0], b[1], b[2],
+                 b[3], b[4], b[5], wpa_scan_freq(rows[i].channel), (int)rows[i].rssi,
                  wpa_scan_flags(rows[i].auth), rows[i].ssid);
-        if (r.o + strlen(row) >= cap) break;
-        rep_str(&r, row);
     }
+    return (int)strlen(reply);
 }
 
-static void fmt_status(char *reply, size_t cap, const wpa_status_t *st)
+static int fmt_status(char *reply, size_t cap, const wpa_status_t *st)
 {
-    rep_t r = { reply, cap, 0 };
-    reply[0] = '\0';
-    char line[64];
-    if (st->state != WPA_STATE_DOWN && st->ssid[0]) {
-        snprintf(line, sizeof line, "ssid=%s\n", st->ssid);
-        rep_str(&r, line);
-    }
-    if (st->state != WPA_STATE_DOWN && st->id >= 0) {
-        snprintf(line, sizeof line, "id=%d\n", st->id);
-        rep_str(&r, line);
-    }
-    rep_str(&r, "mode=station\n");
-    snprintf(line, sizeof line, "wpa_state=%s\n",
+    int up = st->state != WPA_STATE_DOWN;
+    size_t o = 0;
+    if (up && st->ssid[0]) o = addf(reply, cap, o, "ssid=%s\n", st->ssid);
+    if (up && st->id >= 0) o = addf(reply, cap, o, "id=%d\n", st->id);
+    o = addf(reply, cap, o, "mode=station\nwpa_state=%s\n",
              st->state == WPA_STATE_UP ? "COMPLETED"
              : st->state == WPA_STATE_CONNECTING ? "ASSOCIATING" : "DISCONNECTED");
-    rep_str(&r, line);
-    if (st->state == WPA_STATE_UP && st->ip[0]) {
-        snprintf(line, sizeof line, "ip_address=%s\n", st->ip);
-        rep_str(&r, line);
-    }
+    if (st->state == WPA_STATE_UP && st->ip[0]) addf(reply, cap, o, "ip_address=%s\n", st->ip);
+    return (int)strlen(reply);
 }
 
 /* ------------------------------------------------------------------ */
@@ -144,133 +117,133 @@ static char *word(char **p)
     return w;
 }
 
-static int connected_id(const wpa_ctrl_ops_t *ops)
+static void get_status(const wpa_ctrl_ops_t *ops, wpa_status_t *st)
 {
-    wpa_status_t st;
-    memset(&st, 0, sizeof st);
-    st.id = -1;
-    ops->status(ops->ctx, &st);
-    return st.state == WPA_STATE_UP ? st.id : -1;
+    memset(st, 0, sizeof *st);
+    st->id = -1;
+    ops->status(ops->ctx, st);
+}
+
+enum { V_PING, V_STATUS, V_SCAN, V_RESULTS, V_PASSIVE, V_LIST, V_ADD, V_SAVE, V_DISCONNECT,
+       V_RECONNECT, V_SET, V_GET, V_SELECT, V_ENABLE, V_DISABLE, V_REMOVE, V_COUNT };
+
+static const char VERBS[] =
+    "PING\0STATUS\0SCAN\0SCAN_RESULTS\0DUNEOS_SURVEY_PASSIVE\0LIST_NETWORKS\0ADD_NETWORK\0"
+    "SAVE_CONFIG\0DISCONNECT\0RECONNECT\0SET_NETWORK\0GET_NETWORK\0SELECT_NETWORK\0"
+    "ENABLE_NETWORK\0DISABLE_NETWORK\0REMOVE_NETWORK";
+
+static int verb_id(const char *w)
+{
+    const char *v = VERBS;
+    for (int i = 0; i < V_COUNT; i++, v += strlen(v) + 1)
+        if (strcmp(w, v) == 0) return i;
+    return -1;
 }
 
 static int do_list(wpa_conf_t *c, const wpa_ctrl_ops_t *ops, char *reply, size_t cap)
 {
-    rep_t r = { reply, cap, 0 };
-    reply[0] = '\0';
-    rep_str(&r, "network id / ssid / bssid / flags\n");
-    int cur = connected_id(ops);
+    wpa_status_t st;
+    get_status(ops, &st);
+    int cur = st.state == WPA_STATE_UP ? st.id : -1;
+    size_t o = addf(reply, cap, 0, "network id / ssid / bssid / flags\n");
     for (int i = 0; i < WPA_CONF_MAX_NETS; i++) {
         wpa_net_t *n = wpa_conf_net(c, i);
-        if (!n) continue;
-        char row[96];
-        snprintf(row, sizeof row, "%d\t%s\tany\t%s%s\n", i, n->ssid, i == cur ? "[CURRENT]" : "",
-                 n->disabled ? "[DISABLED]" : "");
-        if (r.o + strlen(row) >= cap) break;
-        rep_str(&r, row);
+        if (n)
+            o = addf(reply, cap, o, "%d\t%s\tany\t%s%s\n", i, n->ssid, i == cur ? "[CURRENT]" : "",
+                     n->disabled ? "[DISABLED]" : "");
     }
-    return rep_done(&r);
+    return (int)strlen(reply);
 }
 
 static int exec_line(wpa_conf_t *c, const wpa_ctrl_ops_t *ops, char *buf, char *reply, size_t cap)
 {
     char *p = buf;
-    char *verb = word(&p);
-    int rc = 0, id = -1;
-    if (!verb) return say(reply, cap, "UNKNOWN COMMAND");
+    char *vw = word(&p);
+    int v = vw ? verb_id(vw) : -1;
+    int ok = 0;
+    if (v < 0) return say(reply, cap, "UNKNOWN COMMAND");
 
-    if (strcmp(verb, "PING") == 0) rc = say(reply, cap, "PONG");
-    else if (strcmp(verb, "STATUS") == 0) {
+    switch (v) {
+    case V_PING:
+        return say(reply, cap, "PONG");
+    case V_STATUS: {
         wpa_status_t st;
-        memset(&st, 0, sizeof st);
-        st.id = -1;
-        ops->status(ops->ctx, &st);
-        fmt_status(reply, cap, &st);
-        rc = (int)strlen(reply);
-    } else if (strcmp(verb, "SCAN") == 0) {
+        get_status(ops, &st);
+        return fmt_status(reply, cap, &st);
+    }
+    case V_SCAN: {
         int e = ops->scan(ops->ctx);
-        rc = e == 0 ? OK(reply, cap) : e == -EBUSY ? say(reply, cap, "FAIL-BUSY") : FAIL(reply, cap);
-    } else if (strcmp(verb, "SCAN_RESULTS") == 0 || strcmp(verb, "DUNEOS_SURVEY_PASSIVE") == 0) {
-        wpa_bss_row_t rows[WPA_MAX_ROWS];
-        int n = ops->survey(ops->ctx, strcmp(verb, "SCAN_RESULTS") != 0, rows, WPA_MAX_ROWS);
-        if (n < 0) rc = FAIL(reply, cap);
-        else {
-            fmt_scan(reply, cap, rows, n);
-            rc = (int)strlen(reply);
-        }
-    } else if (strcmp(verb, "LIST_NETWORKS") == 0) rc = do_list(c, ops, reply, cap);
-    else if (strcmp(verb, "ADD_NETWORK") == 0) {
+        if (e == -EBUSY) return say(reply, cap, "FAIL-BUSY");
+        ok = e == 0;
+        break;
+    }
+    case V_RESULTS:
+    case V_PASSIVE: {
+        duneos_wifi_bss_t rows[WPA_MAX_ROWS];
+        int n = ops->survey(ops->ctx, v == V_PASSIVE, rows, WPA_MAX_ROWS);
+        if (n >= 0) return fmt_scan(reply, cap, rows, n);
+        break;
+    }
+    case V_LIST:
+        return do_list(c, ops, reply, cap);
+    case V_ADD: {
         int nid = wpa_conf_add(c);
-        if (nid < 0) rc = FAIL(reply, cap);
-        else {
-            char t[12];
-            snprintf(t, sizeof t, "%d", nid);
-            rc = say(reply, cap, t);
-        }
-    } else if (strcmp(verb, "SAVE_CONFIG") == 0) {
-        if (!c->update_config) rc = FAIL(reply, cap);
-        else if (ops->save(ops->ctx, c) != 0) rc = FAIL(reply, cap);
-        else {
+        if (nid < 0) break;
+        snprintf(reply, cap, "%d", nid);
+        return (int)strlen(reply);
+    }
+    case V_SAVE:
+        if (c->update_config && ops->save(ops->ctx, c) == 0) {
             for (int i = 0; i < WPA_CONF_MAX_NETS; i++)
                 if (c->net[i].used && c->net[i].ssid[0] && !c->net[i].temp && wpa_net_ready(&c->net[i]))
                     c->net[i].persisted = 1;
-            rc = OK(reply, cap);
+            ok = 1;
         }
-    } else if (strcmp(verb, "DISCONNECT") == 0) {
+        break;
+    case V_DISCONNECT:
         ops->disconnect(ops->ctx);
-        rc = OK(reply, cap);
-    } else if (strcmp(verb, "RECONNECT") == 0) {
+        ok = 1;
+        break;
+    case V_RECONNECT:
         ops->reconnect(ops->ctx);
-        rc = OK(reply, cap);
-    } else if (strcmp(verb, "SET_NETWORK") == 0 || strcmp(verb, "GET_NETWORK") == 0 ||
-               strcmp(verb, "SELECT_NETWORK") == 0 || strcmp(verb, "ENABLE_NETWORK") == 0 ||
-               strcmp(verb, "DISABLE_NETWORK") == 0 || strcmp(verb, "REMOVE_NETWORK") == 0) {
+        ok = 1;
+        break;
+    default: {
+        int id = 0;
         char *ids = word(&p);
-        if (!ids || parse_id(ids, &id) != 0 || id >= WPA_CONF_MAX_NETS) return FAIL(reply, cap);
+        if (!ids || parse_id(ids, &id) != 0 || id >= WPA_CONF_MAX_NETS || !c->net[id].used) break;
         wpa_net_t *n = &c->net[id];
-        int is_set = verb[0] == 'S' && verb[1] == 'E' && verb[2] == 'T';
-        int is_select = strcmp(verb, "SELECT_NETWORK") == 0;
 
-        if (!n->used) return FAIL(reply, cap);
-
-        if (is_set) {
+        if (v == V_SET) {
             char *var = word(&p);
             while (*p == ' ') p++;
-            if (!var || !*p) return FAIL(reply, cap);
-            int e = wpa_net_set(n, var, p);
-            rc = e == 0 ? OK(reply, cap) : FAIL(reply, cap);
-        } else if (strcmp(verb, "GET_NETWORK") == 0) {
+            ok = var && *p && wpa_net_set(n, var, p) == 0;
+        } else if (v == V_GET) {
             char *var = word(&p);
-            char v[WPA_PSK_CAP + 4];
-            if (!var || wpa_net_get(n, var, v, sizeof v) != 0) rc = FAIL(reply, cap);
-            else rc = say(reply, cap, v);
-        } else if (is_select) {
-            if (!wpa_net_ready(n) || n->disabled) return FAIL(reply, cap);
-            int temp = !n->persisted && n->key_mgmt == WPA_KM_NONE;
-            n->temp = (uint8_t)temp;
+            char val[WPA_PSK_CAP + 4];
+            if (var && wpa_net_get(n, var, val, sizeof val) == 0) return say(reply, cap, val);
+        } else if (v == V_SELECT) {
+            if (!wpa_net_ready(n) || n->disabled) break;
+            int temp = n->temp && !n->persisted;
             int e = ops->select_net(ops->ctx, id, temp);
             if (e != 0 && temp) wpa_conf_remove(c, id);
-            rc = e == 0 ? OK(reply, cap) : FAIL(reply, cap);
-        } else if (strcmp(verb, "ENABLE_NETWORK") == 0) {
-            if (!n->ssid[0]) return FAIL(reply, cap);
-            n->disabled = 0;
-            rc = OK(reply, cap);
-        } else if (strcmp(verb, "DISABLE_NETWORK") == 0) {
-            if (!n->ssid[0]) return FAIL(reply, cap);
-            n->disabled = 1;
-            rc = OK(reply, cap);
-        } else {
-            rc = wpa_conf_remove(c, id) == 0 ? OK(reply, cap) : FAIL(reply, cap);
+            ok = e == 0;
+        } else if (v == V_REMOVE) {
+            ok = wpa_conf_remove(c, id) == 0;
+        } else if (n->ssid[0]) {
+            n->disabled = v == V_DISABLE;
+            ok = 1;
         }
-    } else {
-        rc = say(reply, cap, "UNKNOWN COMMAND");
+        break;
     }
-    return rc;
+    }
+    return say(reply, cap, ok ? "OK" : "FAIL");
 }
 
 int wpa_ctrl_exec(wpa_conf_t *c, const wpa_ctrl_ops_t *ops, const char *line, char *reply, size_t cap)
 {
     char buf[WPA_PSK_CAP + WPA_SSID_CAP + 40];
-    if (strlen(line) >= sizeof buf) return FAIL(reply, cap);
+    if (strlen(line) >= sizeof buf) return say(reply, cap, "FAIL");
     memcpy(buf, line, strlen(line) + 1);
     int rc = exec_line(c, ops, buf, reply, cap);
     wpa_conf_wipe(buf, sizeof buf);

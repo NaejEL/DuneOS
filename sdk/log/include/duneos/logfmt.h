@@ -39,6 +39,8 @@ const char *log_ring_prefix(int level);
  */
 #define LOG_REPEAT_LIMIT 3
 
+/* The streak stops growing one past the limit, so a daemon that keeps it across respawns
+ * rewrites its record only while lines are still being logged. */
 typedef struct {
     uint32_t streak;
 } log_repeat_t;

@@ -36,15 +36,15 @@ def test_connecting_is_published_only_by_the_policy_mapping_and_after_a_real_att
 def test_link_loss_and_status_ask_the_policy_unit():
     funcs = _functions(_index(DAEMON))
     assert "wp_on_link_lost(" in funcs["on_link_lost"]
-    assert "wp_status_idle(" in funcs["cmd_status"]
-    assert "iface_is_up(" in funcs["cmd_status"]
+    assert "wp_status_idle(" in funcs["op_status"]
+    assert "iface_is_up(" in funcs["op_status"]
 
 
 def test_the_idle_loop_goes_through_the_step_function_before_any_scan():
     body = _functions(_index(DAEMON))["app_main"]
     assert "wp_timeout_step(" in body
     assert "wp_auto_connect_allowed(" not in body
-    assert body.index("wp_timeout_step(") < body.index("auto_connect(&st)")
+    assert body.index("wp_timeout_step(") < body.index("auto_connect()")
 
 
 def test_the_interface_flags_are_read_from_wlan0_and_unreadable_means_up():

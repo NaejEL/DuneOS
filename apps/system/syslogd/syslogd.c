@@ -156,10 +156,15 @@ static void drain_kmsg(int kfd, const char *root)
         if (fds[i] >= 0) close(fds[i]);
 }
 
+static void join(char *out, size_t cap, const char *root, const char *name)
+{
+    snprintf(out, cap, "%s/%s", root, name);
+}
+
 static long file_size(const char *root, const char *name)
 {
     char p[96];
-    snprintf(p, sizeof p, "%s/%s", root, name);
+    join(p, sizeof p, root, name);
     struct stat st;
     return stat(p, &st) == 0 ? (long)st.st_size : 0;
 }
@@ -186,7 +191,7 @@ static void rotate_big(const char *root)
         if (syslogd_is_rotated(s_names[i])) continue;
         if (!syslogd_needs_rotation(file_size(root, s_names[i]), s_args.size_kb)) continue;
         char path[96];
-        snprintf(path, sizeof path, "%s/%s", root, s_names[i]);
+        join(path, sizeof path, root, s_names[i]);
         syslogd_rotate(path, s_args.keep, &ops);
     }
 }
@@ -205,7 +210,7 @@ static void enforce_dir_cap(const char *root)
     for (int i = 0; i < s_count && dir_total(root) > SYSLOGD_DIR_CAP; i++) {
         if (!syslogd_is_rotated(s_names[i])) continue;
         char p[96];
-        snprintf(p, sizeof p, "%s/%s", root, s_names[i]);
+        join(p, sizeof p, root, s_names[i]);
         unlink(p);
         s_names[i][0] = '\0';
     }

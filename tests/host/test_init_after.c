@@ -24,9 +24,12 @@ static int  s_n_launched;
 static const char *s_exits_on_launch;   /* its launch ends in the same call */
 static const char *s_fails_on_launch;   /* its launch is refused */
 
+static int s_warnings;
+
 void klog_write(char level, const char *tag, const char *fmt, ...)
 {
-    (void)level; (void)tag; (void)fmt;
+    (void)tag; (void)fmt;
+    if (level == 'W') s_warnings++;
 }
 
 osal_mutex_t osal_mutex_create(void) { return (osal_mutex_t)1; }
@@ -133,7 +136,9 @@ static void test_old_daemon_names_start_the_new_apps(void)
     add(&cfg, "/bin/launcher.dap", NULL);
     add(&cfg, "/bin/ntpd.dap", "logd");
 
+    s_warnings = 0;
     CHECK_INT(duneos_init_rename_legacy(&cfg), 3);
+    CHECK_INT(s_warnings, 3);
     CHECK_STR(cfg.services[0].path, "/bin/wpa_supplicant.dap");
     CHECK_STR(cfg.services[1].path, "/sd/bin/syslogd.dap");
     CHECK_STR(cfg.services[2].path, "/bin/telnetd.dap");
@@ -141,6 +146,15 @@ static void test_old_daemon_names_start_the_new_apps(void)
     CHECK_STR(cfg.services[3].path, "/bin/launcher.dap");
     CHECK_STR(cfg.services[4].after, "syslogd");
     CHECK_INT(duneos_init_rename_legacy(&cfg), 0);
+    CHECK_INT(s_warnings, 3);
+
+    static duneos_init_config_t one;
+    memset(&one, 0, sizeof(one));
+    add(&one, "/sd/apps/wifi_daemon.elf", NULL);
+    s_warnings = 0;
+    CHECK_INT(duneos_init_rename_legacy(&one), 1);
+    CHECK_INT(s_warnings, 1);
+    CHECK_STR(one.services[0].path, "/sd/apps/wpa_supplicant.elf");
 
     reset(NULL, NULL);
     CHECK_INT(duneos_init_run(&cfg), 5);

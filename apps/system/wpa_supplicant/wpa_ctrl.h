@@ -18,6 +18,8 @@
  */
 
 #include <stddef.h>
+
+#include "duneos/wifi.h"
 #include <stdint.h>
 
 #include "duneos/wpa_conf.h"
@@ -50,13 +52,13 @@ typedef struct {
     char ip[16];
 } wpa_status_t;
 
-#define WPA_MAX_ROWS 16
+#define WPA_MAX_ROWS DUNEOS_WIFI_SURVEY_MAX
 
 /* What the engine asks of the daemon. Each returns 0 or a negative errno. */
 typedef struct {
     void *ctx;
     int  (*scan)(void *ctx);
-    int  (*survey)(void *ctx, int passive, wpa_bss_row_t *rows, int max);   /* rows, or -errno */
+    int  (*survey)(void *ctx, int passive, duneos_wifi_bss_t *rows, int max);   /* rows, or -errno */
     void (*status)(void *ctx, wpa_status_t *st);
     int  (*select_net)(void *ctx, int id, int temp);
     void (*disconnect)(void *ctx);

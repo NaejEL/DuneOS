@@ -45,7 +45,8 @@ static void test_the_data_copy_wins_over_etc(void)
     CHECK_INT(c.src, KB_SRC_DATA);
     CHECK_INT(c.modes[0], KB_MOMENTARY);
     CHECK_INT(c.modes[1], KB_TOGGLE);
-    CHECK_INT(c.modes[2], KB_TOGGLE);
+    CHECK_INT(c.modes[2], KB_ONESHOT);
+    CHECK_INT(c.modes[3], KB_ONESHOT);
     CHECK_STR(c.refused, "");
 }
 
@@ -95,7 +96,7 @@ static void test_parse_names_the_key_and_line(void)
 
 static void test_modes_and_comments(void)
 {
-    char text[] = "# header\nfn: moment  # hold\nshift:one-shot\nctrl: toggle\nalt: whatever\n";
+    char text[] = "# header\nfn: momentary  # hold\nshift:one-shot\nctrl: toggle\nalt: toggle\n";
     kb_mode_t m[KB_MODS] = { KB_ONESHOT, KB_ONESHOT, KB_ONESHOT, KB_ONESHOT };
     char err[96];
     CHECK_INT(kb_config_parse(text, m, err, sizeof err), 0);
@@ -106,8 +107,26 @@ static void test_modes_and_comments(void)
     CHECK_STR(kb_mod_name(1), "shift");
 }
 
+static void test_an_unknown_mode_is_refused_by_name(void)
+{
+    char text[] = "fn: banana\n";
+    kb_mode_t m[KB_MODS] = { KB_TOGGLE, KB_TOGGLE, KB_TOGGLE, KB_TOGGLE };
+    char err[96];
+    CHECK_INT(kb_config_parse(text, m, err, sizeof err), -EINVAL);
+    CHECK(strstr(err, "fn") != NULL);
+    CHECK(strstr(err, "line 1") != NULL);
+
+    fake_fs_t fs = { "fn: banana\n", SEED };
+    kb_config_t c;
+    kb_config_load(DATA, ETC, rd, &fs, &c);
+    CHECK_INT(c.src, KB_SRC_ETC);
+    CHECK_INT(c.modes[2], KB_ONESHOT);
+    CHECK(strstr(c.refused, "mode") != NULL);
+}
+
 int main(void)
 {
+    test_an_unknown_mode_is_refused_by_name();
     test_the_data_copy_wins_over_etc();
     test_etc_is_read_when_there_is_no_data_copy();
     test_no_file_keeps_the_defaults();

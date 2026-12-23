@@ -65,36 +65,35 @@ static int fail(char *msg, size_t cap, int line, const char *what, const char *w
     return -EINVAL;
 }
 
-static int parse_selector(const char *sel, syslogd_rule_t *r)
+/* The index of the NUL-separated word of `tab` equal to s[0..len), or -1. */
+static int word_index(const char *tab, const char *s, size_t len)
 {
-    const char *dot = strchr(sel, '.');
-    if (!dot || dot == sel || dot[1] == '\0') return -1;
-    size_t fl = (size_t)(dot - sel);
-    const char *pri = dot + 1;
-
-    if (fl == 1 && sel[0] == '*') r->facility = SYSLOGD_FAC_ANY;
-    else if (fl == 4 && strncmp(sel, "kern", 4) == 0) r->facility = SYSLOGD_FAC_KERN;
-    else if (fl == 4 && strncmp(sel, "user", 4) == 0) r->facility = SYSLOGD_FAC_USER;
-    else if (fl == 6 && strncmp(sel, "daemon", 6) == 0) r->facility = SYSLOGD_FAC_DAEMON;
-    else return -1;
-
-    if (strcmp(pri, "*") == 0) r->max_level = 7;
-    else if (strcmp(pri, "err") == 0) r->max_level = 3;
-    else if (strcmp(pri, "warning") == 0) r->max_level = 4;
-    else if (strcmp(pri, "info") == 0) r->max_level = 6;
-    else if (strcmp(pri, "debug") == 0) r->max_level = 7;
-    else return -1;
-    return 0;
+    for (int i = 0; *tab; i++, tab += strlen(tab) + 1)
+        if (strlen(tab) == len && memcmp(tab, s, len) == 0) return i;
+    return -1;
 }
 
-static int is_old_yaml_key(const char *w)
+static int parse_selector(const char *sel, syslogd_rule_t *r)
 {
-    return strncmp(w, "file_cap_kb", 11) == 0 || strncmp(w, "dir_cap_kb", 10) == 0 ||
-           strncmp(w, "interval_s", 10) == 0;
+    static const char FAC[] = "*\0kern\0user\0daemon\0";
+    static const signed char FAC_ID[] = { SYSLOGD_FAC_ANY, SYSLOGD_FAC_KERN, SYSLOGD_FAC_USER,
+                                          SYSLOGD_FAC_DAEMON };
+    static const char PRI[] = "*\0err\0warning\0info\0debug\0";
+    static const signed char PRI_LEVEL[] = { 7, 3, 4, 6, 7 };
+
+    const char *dot = strchr(sel, '.');
+    if (!dot) return -1;
+    int f = word_index(FAC, sel, (size_t)(dot - sel));
+    int p = word_index(PRI, dot + 1, strlen(dot + 1));
+    if (f < 0 || p < 0) return -1;
+    r->facility = FAC_ID[f];
+    r->max_level = PRI_LEVEL[p];
+    return 0;
 }
 
 int syslogd_conf_parse(const char *text, syslogd_conf_t *c, char *msg, size_t msgcap)
 {
+    static const char OLD_KEYS[] = "file_cap_kb\0dir_cap_kb\0interval_s\0";
     c->n = 0;
     int line_no = 0;
     const char *p = text;
@@ -103,50 +102,37 @@ int syslogd_conf_parse(const char *text, syslogd_conf_t *c, char *msg, size_t ms
         char line[96];
         size_t n = 0;
         int too_long = 0;
-        while (*p && *p != '\n') {
+        for (; *p && *p != '\n'; p++) {
             if (n + 1 < sizeof line) line[n++] = *p;
             else too_long = 1;
-            p++;
         }
         if (*p == '\n') p++;
         while (n > 0 && (line[n - 1] == '\r' || line[n - 1] == ' ' || line[n - 1] == '\t')) n--;
         line[n] = '\0';
 
-        const char *s = line;
-        while (*s == ' ' || *s == '\t') s++;
-        if (*s == '\0' || *s == '#') continue;
+        char *sel = line;
+        while (*sel == ' ' || *sel == '\t') sel++;
+        if (*sel == '\0' || *sel == '#') continue;
         if (too_long) return fail(msg, msgcap, line_no, "line too long", NULL);
 
-        if (is_old_yaml_key(s)) {
-            snprintf(msg, msgcap,
-                     "syslog.conf: line %d: the old logd YAML keys are gone; use syslogd -s SIZE (KiB) and -b N",
-                     line_no);
-            return -EINVAL;
+        for (const char *k = OLD_KEYS; *k; k += strlen(k) + 1)
+            if (strncmp(sel, k, strlen(k)) == 0) {
+                snprintf(msg, msgcap,
+                         "syslog.conf: line %d: the old YAML keys are gone; use syslogd -s SIZE (KiB) and -b N",
+                         line_no);
+                return -EINVAL;
+            }
+
+        char *file = strpbrk(sel, " \t");
+        if (file) {
+            *file++ = '\0';
+            while (*file == ' ' || *file == '\t') file++;
         }
-
-        char sel[32], file[SYSLOGD_FILE_MAX + 8];
-        const char *q = s;
-        size_t sl = 0;
-        while (*q && *q != ' ' && *q != '\t') {
-            if (sl + 1 < sizeof sel) sel[sl++] = *q;
-            q++;
-        }
-        sel[sl] = '\0';
-        while (*q == ' ' || *q == '\t') q++;
-        size_t fl = strlen(q);
-        if (fl == 0) return fail(msg, msgcap, line_no, "no file for selector", sel);
-        if (fl >= sizeof file) return fail(msg, msgcap, line_no, "file name too long", NULL);
-        memcpy(file, q, fl + 1);
-
-        if (strchr(file, ' ') || strchr(file, '\t'))
-            return fail(msg, msgcap, line_no, "more than one action on", sel);
-        if (strchr(sel, ';') || strchr(sel, ',') || strchr(sel, '!') || strchr(sel, '='))
-            return fail(msg, msgcap, line_no, "unsupported selector", sel);
-
+        if (!file || !*file) return fail(msg, msgcap, line_no, "no file for selector", sel);
+        if (strpbrk(file, " \t")) return fail(msg, msgcap, line_no, "more than one action on", sel);
         if (c->n >= SYSLOGD_MAX_RULES) return fail(msg, msgcap, line_no, "too many rules", NULL);
         syslogd_rule_t *r = &c->rule[c->n];
         if (parse_selector(sel, r) != 0) return fail(msg, msgcap, line_no, "unsupported selector", sel);
-
         if (file[0] != '/') return fail(msg, msgcap, line_no, "unsupported action", file[0] == '@' ? "@host" : "?");
         if (strncmp(file, "/var/log/", 9) != 0 || strlen(file) >= SYSLOGD_FILE_MAX ||
             strchr(file + 9, '/') || file[9] == '\0' || file[9] == '.')

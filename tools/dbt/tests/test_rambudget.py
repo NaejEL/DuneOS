@@ -969,3 +969,26 @@ def test_the_wifi_pre_flight_constants_are_read_from_the_kernel_source():
     assert rambudget.drv_wifi_constant("X", "#define X 4096\n") == 4096
     with pytest.raises(ValueError, match="no Y"):
         rambudget.drv_wifi_constant("Y", "#define X 1\n")
+
+
+def test_the_ntpd_q_scenario_puts_the_wifi_app_where_the_launcher_was_and_does_not_gate():
+    prof = profile(["usb_shell", "launcher"], apps_flash=["wifi", "wpa_supplicant", "ntpd"])
+    found = [(names, gating) for label, names, gating in rambudget.scenarios(prof)
+             if label == rambudget.NTPD_Q_LABEL]
+    assert found == [(["usb_shell", "wifi", "wpa_supplicant", "ntpd"], False)]
+
+
+def test_the_ntpd_q_scenario_is_absent_where_ntpd_stays_resident_or_is_not_shipped():
+    resident = profile(["usb_shell", "launcher", "ntpd"], apps_flash=["wifi", "wpa_supplicant"])
+    assert all(l != rambudget.NTPD_Q_LABEL for l, _, _ in rambudget.scenarios(resident))
+    without = profile(["usb_shell", "launcher"], apps_flash=["wifi", "wpa_supplicant"])
+    assert all(l != rambudget.NTPD_Q_LABEL for l, _, _ in rambudget.scenarios(without))
+
+
+def test_a_ntpd_q_that_does_not_fit_is_reported_without_failing_the_profile(tmp_path):
+    prof = profile(["a"], apps_flash=["wifi", "wpa_supplicant", "ntpd"])
+    elfs = {"a": app_elf(text=1000), "wifi": app_elf(text=1000), "wpa_supplicant": app_elf(text=1000),
+            "ntpd": app_elf(text=70000)}
+    rc, out = run(tmp_path, prof, elfs)
+    assert "cannot load there: the clock stays unset" in out
+    assert "S3q" in out

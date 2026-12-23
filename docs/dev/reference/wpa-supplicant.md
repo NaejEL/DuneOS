@@ -90,14 +90,14 @@ No enterprise network (WPA-EAP) is supported, and no network can be joined by BS
 
 At start, and when the link is lost, the daemon scans and joins the saved network in range with the highest `priority`. A failed attempt is retried with a growing delay up to 60 seconds. The log keeps three lines per kind of fault until the next success. `DISCONNECT` (and `ifdown wlan0`) stops the retries until `RECONNECT` (or `wpa_cli reconnect`).
 
-A network joined with `iw dev wlan0 connect SSID` (an open network) is session-only: it is never saved, never retried, and forgotten when the link goes. `wpa_cli select_network` on an open network you added and did not save behaves the same way.
+A network joined with `iw dev wlan0 connect SSID` (an open network) is session-only: it is marked `duneos_temp`, never saved, never retried, and forgotten when the link goes. `wpa_cli select_network` on an open network you added and did not save is not session-only unless you set `duneos_temp 1` on it; the next `save_config` writes it.
 
 ## Control interface
 
 There is no control socket. A client sends a request line to the daemon, and reads the answer from a file:
 
 1. A request of up to 59 bytes is the daemon's mailbox message itself. A longer one, such as a `SET_NETWORK` with a passphrase, is written to `/run/wpa_req` and the mailbox carries only `CTRL`. The daemon wipes `/run/wpa_req` once it has read it.
-2. The daemon writes `/run/wpa_reply`: one sequence byte, then the reply text, at most 1000 bytes. The client waits for the sequence byte to change.
+2. The daemon writes `/run/wpa_reply`: one sequence byte, then the reply text, at most 2800 bytes. The client waits for the sequence byte to change.
 
 An app in C uses `<duneos/wpa_client.h>` (`wpa_client_request()`), which does both steps. A request with no daemon running fails with `ENOENT`, and one with no answer in time with `ETIMEDOUT`.
 
@@ -110,10 +110,10 @@ Replies have wpa_supplicant's shapes: `OK`, `FAIL`, a network id, or a table. An
 | `PING` | `PONG` |
 | `STATUS` | lines `ssid=`, `id=` (when joined or joining), `mode=station`, `wpa_state=` (`COMPLETED`, `ASSOCIATING` or `DISCONNECTED`), `ip_address=` (when up) |
 | `SCAN` | `OK`, `FAIL-BUSY` when the radio is busy, else `FAIL` |
-| `SCAN_RESULTS` | the header `bssid / frequency / signal level / flags / ssid`, then one tab-separated row per access point (up to 16) |
+| `SCAN_RESULTS` | the header `bssid / frequency / signal level / flags / ssid`, then one tab-separated row per access point (up to 32) |
 | `LIST_NETWORKS` | the header `network id / ssid / bssid / flags`, then one row per network, with `[CURRENT]` and `[DISABLED]` |
 | `ADD_NETWORK` | the new id, or `FAIL` when the 16 slots are full |
-| `SET_NETWORK ID VAR VALUE` | `OK`, or `FAIL` for an unknown id, variable or invalid value. Variables: `ssid`, `psk`, `key_mgmt`, `priority`, `scan_ssid`, `disabled`, with the values of the file (strings in double quotes). |
+| `SET_NETWORK ID VAR VALUE` | `OK`, or `FAIL` for an unknown id, variable or invalid value. Variables: `ssid`, `psk`, `key_mgmt`, `priority`, `scan_ssid`, `disabled`, with the values of the file (strings in double quotes), and `duneos_temp` (0 or 1, a DuneOS addition with no wpa_supplicant counterpart: a network marked 1 is never written by `SAVE_CONFIG` and is forgotten when the link goes; it is refused in the file). |
 | `GET_NETWORK ID VAR` | the value; `FAIL` for `psk` (a key is never read back) and for a variable that is not set |
 | `SELECT_NETWORK ID` | `OK` when the join starts, `FAIL` for a disabled or incomplete network or a failed join |
 | `ENABLE_NETWORK ID`, `DISABLE_NETWORK ID` | `OK` or `FAIL` |
@@ -191,3 +191,5 @@ Earlier versions used `/tmp/state/` and `/tmp/net_status`; nothing reads those n
 | `GET_NETWORK ID psk` | `FAIL` | `FAIL`, as on Linux |
 | Daemon | `-B` forks | always the foreground; `-B` accepted |
 | Clock | not wpa_supplicant's job | the same: `ntpd` does it |
+
+The daemon writes its log lines to the kernel ring (`/dev/kmsg`), where `syslogd` collects them; it opens no log file of its own.

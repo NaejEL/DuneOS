@@ -6,8 +6,6 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "duneos/known_yaml.h"
-
 static int file_exists(const char *path)
 {
     if (!path) return 0;
@@ -25,56 +23,94 @@ static void say(wpa_log_fn log, void *ctx, const char *fmt, int a)
     log(ctx, line);
 }
 
-/* One known.yaml entry as a network of the list. 0, or -EINVAL for a key that is no WPA key. */
-static int add_known(wpa_conf_t *conf, const known_net_t *k)
-{
-    int id = wpa_conf_add(conf);
-    if (id < 0) return -ENOSPC;
-    wpa_net_t *n = &conf->net[id];
-    char v[KNOWN_YAML_PSK_CAP + 2];
+typedef struct {
+    wpa_conf_t *conf;
+    int         cur;       /* the network the next key line completes, -1 none */
+    int         skipped;
+} mig_t;
 
-    snprintf(v, sizeof v, "\"%.32s\"", k->ssid);
-    int rc = wpa_net_set(n, "ssid", v);
-    if (rc == 0) {
-        if (k->psk[0] == '\0') {
-            rc = wpa_net_set(n, "key_mgmt", "NONE");
-        } else {
-            if (strlen(k->psk) == 64) snprintf(v, sizeof v, "%.64s", k->psk);
-            else snprintf(v, sizeof v, "\"%.64s\"", k->psk);
-            rc = wpa_net_set(n, "psk", v);
-            if (rc == 0) rc = wpa_net_set(n, "key_mgmt", "WPA-PSK");
-        }
+/* The value of "key: value", trimmed of blanks and of one pair of double quotes. */
+static char *value_of(char *s)
+{
+    while (*s == ' ' || *s == '\t') s++;
+    size_t n = strlen(s);
+    while (n > 0 && (s[n - 1] == ' ' || s[n - 1] == '\t' || s[n - 1] == '\r')) s[--n] = '\0';
+    if (n >= 2 && s[0] == '"' && s[n - 1] == '"') {
+        s[n - 1] = '\0';
+        s++;
     }
-    wpa_conf_wipe(v, sizeof v);
-    if (rc != 0) wpa_conf_remove(conf, id);
-    else n->persisted = 1;
-    return rc;
+    return s;
+}
+
+static void drop(mig_t *m)
+{
+    wpa_conf_remove(m->conf, m->cur);
+    m->skipped++;
+    m->cur = -1;
+}
+
+/* One line of known.yaml (`- ssid: X`, `psk: Y`) or of the legacy single-network file
+ * (`ssid: X`, `password: Y`): an ssid line opens a network, the key line after it completes
+ * it. A network with an empty ssid is dropped with its key; one with no key is open. A name
+ * the list already holds keeps its first entry. */
+static int mig_line(void *ctx, char *line, int too_long)
+{
+    mig_t *m = ctx;
+    (void)too_long;
+    char *p = line;
+    while (*p == ' ' || *p == '\t' || *p == '-') p++;
+
+    if (strncmp(p, "ssid:", 5) == 0) {
+        char *ssid = value_of(p + 5);
+        m->cur = -1;
+        if (!*ssid) return 0;
+        for (int i = 0; i < WPA_CONF_MAX_NETS; i++)
+            if (m->conf->net[i].used && strcmp(m->conf->net[i].ssid, ssid) == 0) return 0;
+        int id = wpa_conf_add(m->conf);
+        if (id < 0) return 0;
+        m->cur = id;
+        char v[WPA_SSID_CAP + 2];
+        snprintf(v, sizeof v, "\"%.32s\"", ssid);
+        wpa_net_t *n = &m->conf->net[id];
+        if (wpa_net_set(n, "ssid", v) != 0) drop(m);
+        else {
+            n->key_mgmt = WPA_KM_NONE;
+            n->persisted = 1;
+        }
+    } else if (m->cur >= 0 && (strncmp(p, "psk:", 4) == 0 || strncmp(p, "password:", 9) == 0)) {
+        char *psk = value_of(strchr(p, ':') + 1);
+        wpa_net_t *n = &m->conf->net[m->cur];
+        if (*psk) {
+            char v[WPA_PSK_CAP + 2];
+            snprintf(v, sizeof v, strlen(psk) == 64 ? "%.64s" : "\"%.64s\"", psk);
+            int rc = wpa_net_set(n, "psk", v);
+            wpa_conf_wipe(v, sizeof v);
+            if (rc != 0) drop(m);
+            else n->key_mgmt = WPA_KM_PSK;
+        }
+        m->cur = -1;
+    }
+    return 0;
 }
 
 static int migrate(const wpa_boot_paths_t *p, wpa_conf_t *conf, int *written, wpa_log_fn log, void *ctx)
 {
-    known_net_t nets[KNOWN_YAML_MAX_NETS];
-    int count = -1;
-    const char *srcs[2] = { p->data_known, p->seed_known };
-    for (int i = 0; i < 2 && count < 0; i++)
-        if (srcs[i]) count = known_yaml_load(srcs[i], nets, KNOWN_YAML_MAX_NETS);
-    if (count < 0) count = 0;
-    if (p->legacy) known_yaml_merge_legacy(p->legacy, nets, &count, KNOWN_YAML_MAX_NETS);
-
+    mig_t m = { conf, -1, 0 };
     wpa_conf_init(conf);
     conf->update_config = 1;
-    int moved = 0, skipped = 0;
-    for (int i = 0; i < count; i++) {
-        if (add_known(conf, &nets[i]) == 0) moved++;
-        else skipped++;
-    }
-    wpa_conf_wipe(nets, sizeof nets);
 
-    if (moved == 0 && skipped == 0) return 0;
+    const char *srcs[3] = { p->data_known, p->seed_known, NULL };
+    for (int i = 0; i < 2; i++)
+        if (srcs[i] && wpa_conf_each_line(srcs[i], mig_line, &m) == 0) break;
+    m.cur = -1;
+    if (p->legacy) wpa_conf_each_line(p->legacy, mig_line, &m);
+
+    int moved = wpa_conf_count(conf);
+    if (moved == 0 && m.skipped == 0) return 0;
 
     if (moved > 0 && p->data_conf && wpa_conf_save(p->data_conf, conf) == 0) *written = 1;
     say(log, ctx, "migrated %d networks from known.yaml", moved);
-    if (skipped) say(log, ctx, "skipped %d networks whose key is not a valid WPA key", skipped);
+    if (m.skipped) say(log, ctx, "skipped %d networks whose key is not a valid WPA key", m.skipped);
     if (moved > 0 && !*written) say(log, ctx, "could not write the new file (%d networks kept in memory)", moved);
     return moved;
 }

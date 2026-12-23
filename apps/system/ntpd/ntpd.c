@@ -35,6 +35,10 @@
 int settimeofday(const struct timeval *tv, const void *tz);
 extern int usleep(unsigned int useconds);
 
+/* wpa_supplicant respawns `ntpd -q` every NTP_RETRY_S while the clock is unreachable: the streak
+ * outlives the process so those respawns together stay within LOG_REPEAT_LIMIT lines. */
+#define STREAK_PATH     "/run/ntpd_streak"
+
 #define QUIT_DEADLINE_S 60
 #define LINK_WAIT_MS    5000
 #define IDLE_S          10
@@ -44,6 +48,29 @@ static uint32_t mono_seconds(void)
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (uint32_t)ts.tv_sec;
+}
+
+/* Byte 0 counts failed syncs, byte 1 refused configurations: a bad ntp.conf must not use up the
+ * budget of sync warnings, nor the reverse. */
+enum { STREAK_SYNC = 0, STREAK_CONF = 1, STREAK_N = 2 };
+
+static void streak_load(uint8_t *b)
+{
+    b[0] = b[1] = 0;
+    int fd = open(STREAK_PATH, O_RDONLY);
+    if (fd < 0) return;
+    if (read(fd, b, STREAK_N) < 0) b[0] = b[1] = 0;
+    close(fd);
+}
+
+/* Rewritten in place, never truncated: with WiFi up /run is below its chunk threshold and an
+ * O_TRUNC rewrite would give the chunk back and take it again on every try. */
+static void streak_store(const uint8_t *b)
+{
+    int fd = open(STREAK_PATH, O_WRONLY | O_CREAT, 0644);
+    if (fd < 0) return;
+    if (write(fd, b, STREAK_N) < 0) { /* the next run counts again from the file it finds */ }
+    close(fd);
 }
 
 static void load_file_servers(ntpd_servers_t *file)
@@ -62,13 +89,20 @@ static void load_file_servers(ntpd_servers_t *file)
 
     char msg[96];
     if (ntpd_conf_parse(text, file, msg, sizeof msg) != 0) {
-        DLOGE("%s", msg);
+        uint8_t st[STREAK_N];
+        streak_load(st);
+        log_repeat_t rep = { st[STREAK_CONF] };
+        if (log_repeat_failed(&rep)) {
+            DLOGE("%s", msg);
+            st[STREAK_CONF] = (uint8_t)rep.streak;
+            streak_store(st);
+        }
         duneos_bin_err("ntpd", msg);
         duneos_exit(2);
     }
 }
 
-static int sync_once(const ntpd_servers_t *servers, log_repeat_t *rep)
+static int sync_once(const ntpd_servers_t *servers, log_repeat_t *rep, uint8_t *st)
 {
     int rc = -EHOSTUNREACH;
     for (int i = 0; i < servers->n && rc != 0; i++) {
@@ -79,10 +113,16 @@ static int sync_once(const ntpd_servers_t *servers, log_repeat_t *rep)
             if (settimeofday(&tv, NULL) != 0) rc = -errno;
         }
         if (rc == 0) {
-            if (log_repeat_ok(rep)) DLOGI("clock sync recovered");
+            if (log_repeat_ok(rep)) {
+                DLOGI("clock sync recovered");
+                st[STREAK_SYNC] = 0;
+                streak_store(st);
+            }
             DLOGI("sntp %s: clock set to %lld", servers->host[i], (long long)t.unix_sec);
-        } else if (log_repeat_failed(rep)) {
-            DLOGW("sntp %s failed (errno %d)", servers->host[i], -rc);
+        } else if (rep->streak <= LOG_REPEAT_LIMIT) {
+            if (log_repeat_failed(rep)) DLOGW("sntp %s failed (errno %d)", servers->host[i], -rc);
+            st[STREAK_SYNC] = (uint8_t)rep->streak;
+            streak_store(st);
         }
     }
     return rc;
@@ -111,7 +151,9 @@ void app_main(void)
 
     sntp_sched_t sched;
     sntp_sched_reset(&sched);
-    log_repeat_t rep = { 0 };
+    uint8_t st[STREAK_N];
+    streak_load(st);
+    log_repeat_t rep = { st[STREAK_SYNC] };
     uint32_t start = mono_seconds();
 
     for (;;) {
@@ -120,7 +162,7 @@ void app_main(void)
         uint32_t now = mono_seconds();
 
         if (ntpd_link_up(route, 1) && sntp_due(&sched, true, now)) {
-            int rc = sync_once(&servers, &rep);
+            int rc = sync_once(&servers, &rep, st);
             sntp_sched_note(&sched, rc == 0, mono_seconds());
         }
 

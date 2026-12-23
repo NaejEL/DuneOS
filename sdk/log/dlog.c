@@ -40,11 +40,10 @@ static void read_hostname(void)
     if (fd < 0) return;
     ssize_t n = read(fd, s_host, sizeof(s_host) - 1);
     close(fd);
-    if (n < 0) n = 0;
-    s_host[n] = '\0';
-    for (char *p = s_host; *p; p++) {
-        if (*p == '\n' || *p == '\r' || *p == ' ') { *p = '\0'; break; }
+    for (ssize_t i = 0; i < n; i++) {
+        if (s_host[i] == '\n' || s_host[i] == '\r' || s_host[i] == ' ') n = i;
     }
+    s_host[n > 0 ? n : 0] = '\0';
 }
 
 int dlog_open(const char *app_name)
@@ -67,20 +66,6 @@ int dlog_open(const char *app_name)
     return 0;
 }
 
-static void to_ring(dlog_level_t level, const char *msg)
-{
-    const char *prefix = log_ring_prefix((int)level);
-    if (!prefix) return;
-
-    char rec[DLOG_MSG_MAX + 8];
-    int n = snprintf(rec, sizeof(rec), "%s%s", prefix, msg);
-    if (n <= 0) return;
-    int fd = open("/dev/kmsg", O_WRONLY);
-    if (fd < 0) return;
-    write(fd, rec, (size_t)n);
-    close(fd);
-}
-
 void dlog(dlog_level_t level, const char *fmt, ...)
 {
     if (!s_ready) return;
@@ -92,20 +77,26 @@ void dlog(dlog_level_t level, const char *fmt, ...)
     va_end(ap);
     if (m < 0) return;
 
-    if (!s_path[0]) {
-        to_ring(level, msg);
-        return;
+    char line[256];
+    const char *dest = s_path;
+    int flags = O_WRONLY | O_CREAT | O_APPEND;
+    int len;
+    if (s_path[0]) {
+        struct timespec ts = { 0, 0 };
+        clock_gettime(CLOCK_REALTIME, &ts);
+        len = log_format_line(line, sizeof(line) - 1, (int64_t)ts.tv_sec, s_host, s_app,
+                              (int)getpid(), msg);
+        line[len++] = '\n';
+    } else {
+        const char *prefix = log_ring_prefix((int)level);
+        if (!prefix) return;
+        dest = "/dev/kmsg";
+        flags = O_WRONLY;
+        len = snprintf(line, sizeof(line), "%s%s", prefix, msg);
+        if (len <= 0) return;
     }
 
-    struct timespec ts = { 0, 0 };
-    clock_gettime(CLOCK_REALTIME, &ts);
-
-    char line[256];
-    int len = log_format_line(line, sizeof(line) - 1, (int64_t)ts.tv_sec, s_host, s_app,
-                              (int)getpid(), msg);
-    line[len++] = '\n';
-
-    int fd = open(s_path, O_WRONLY | O_CREAT | O_APPEND, 0644);
+    int fd = open(dest, flags, 0644);
     if (fd < 0) return;
     write(fd, line, (size_t)len);
     close(fd);

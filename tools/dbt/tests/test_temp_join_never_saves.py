@@ -11,11 +11,14 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
-WRITERS = ("known_yaml_save", "known_yaml_store_write")
+WRITERS = ("wpa_conf_save", "known_yaml_save", "known_yaml_store_write")
 
+# unit -> (sources, root of the session-only join)
 UNITS = {
-    "wpa_supplicant": ("apps/system/wpa_supplicant/wpa_supplicant.c", "apps/system/wpa_supplicant/wifi_policy.c"),
-    "iw": ("apps/system/bin/iw/iw.c", "apps/system/bin/iw/iw_cli.c"),
+    "wpa_supplicant": (("apps/system/wpa_supplicant/wpa_supplicant.c",
+                        "apps/system/wpa_supplicant/wpa_ctrl.c",
+                        "apps/system/wpa_supplicant/wifi_policy.c"), "op_select"),
+    "iw": (("apps/system/bin/iw/iw.c", "apps/system/bin/iw/iw_cli.c"), "cmd_join_temp"),
 }
 
 _DEF = re.compile(r"^(?:static\s+)?[A-Za-z_][\w\s\*]*?\b([A-Za-z_]\w*)\s*\([^;{]*\)\s*\{", re.M)
@@ -40,7 +43,7 @@ def _bodies(source: str) -> dict[str, str]:
     return out
 
 
-def reachable_writers(sources: list[str], root: str = "cmd_join_temp") -> set[str]:
+def reachable_writers(sources: list[str], root: str) -> set[str]:
     bodies: dict[str, str] = {}
     for src in sources:
         bodies.update(_bodies(src))
@@ -62,26 +65,31 @@ def reachable_writers(sources: list[str], root: str = "cmd_join_temp") -> set[st
 
 
 def test_the_temporary_join_reaches_no_saved_network_writer():
-    for unit, paths in UNITS.items():
+    for unit, (paths, root) in UNITS.items():
         sources = [_index(p) for p in paths]
-        assert "cmd_join_temp" in _bodies("\n".join(sources)), unit
-        assert reachable_writers(sources) == set(), unit
+        assert root in _bodies("\n".join(sources)), unit
+        assert reachable_writers(sources, root) == set(), unit
 
 
-def test_the_plain_join_does_reach_a_writer_so_the_scan_is_not_blind():
-    wpa_cli = [_index("apps/system/bin/wpa_cli/wpa_cli.c"), _index("apps/system/bin/wpa_cli/wpa_cli_cli.c")]
-    assert reachable_writers(wpa_cli, root="wpa_exec") == set(WRITERS)
+def test_only_the_save_config_verb_calls_the_daemon_save_operation():
+    src = _index("apps/system/wpa_supplicant/wpa_ctrl.c")
+    assert src.count("ops->save(") == 1
+    branch = src[src.index("case V_SAVE:"):src.index("case V_DISCONNECT:")]
+    assert "ops->save(" in branch
+
+
+def test_the_save_config_path_does_reach_the_writer_so_the_scan_is_not_blind():
+    sources = [_index("apps/system/wpa_supplicant/wpa_supplicant.c")]
+    assert reachable_writers(sources, "op_save") == {"wpa_conf_save"}
 
 
 def test_a_writer_added_to_the_temporary_path_is_found():
-    for unit, paths in UNITS.items():
+    for unit, (paths, root) in UNITS.items():
         sources = [_index(p) for p in paths]
-        mutated = [s.replace("cmd_join_temp(", "cmd_join_temp_dropped(") for s in sources]
-        mutated.append("static int cmd_join_temp(void) { return known_yaml_save(0, 0, 0, 0, 0); }\n")
-        assert reachable_writers(mutated) == {"known_yaml_save"}, unit
-        via_helper = list(sources) + [
-            "static void helper(void) { known_yaml_store_write(0, 0); }\n"
-            "static int cmd_join_temp(void) { helper(); return 0; }\n"]
-        via_helper[0] = via_helper[0].replace("cmd_join_temp(", "cmd_join_temp_dropped(")
-        via_helper[1] = via_helper[1].replace("cmd_join_temp(", "cmd_join_temp_dropped(")
-        assert reachable_writers(via_helper) == {"known_yaml_store_write"}, unit
+        mutated = [s.replace(root + "(", root + "_dropped(") for s in sources]
+        mutated.append("static int %s(void) { return known_yaml_save(0, 0, 0, 0, 0); }\n" % root)
+        assert reachable_writers(mutated, root) == {"known_yaml_save"}, unit
+        via_helper = [s.replace(root + "(", root + "_dropped(") for s in sources]
+        via_helper.append("static void helper(void) { known_yaml_store_write(0, 0); }\n"
+                          "static int %s(void) { helper(); return 0; }\n" % root)
+        assert reachable_writers(via_helper, root) == {"known_yaml_store_write"}, unit

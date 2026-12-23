@@ -17,7 +17,7 @@
 #define WPA_DAEMON_NAME  "wpa_supplicant"
 #define WPA_REQ_PATH     "/run/wpa_req"
 #define WPA_REPLY_PATH   "/run/wpa_reply"
-#define WPA_REPLY_MAX    1000   /* bytes of reply text */
+#define WPA_REPLY_MAX    2800   /* bytes of reply text: DUNEOS_WIFI_SURVEY_MAX rows of SCAN_RESULTS */
 #define WPA_CTRL_VERB    "CTRL"
 #define WPA_MAILBOX_MAX  59     /* a request this short goes in the mailbox itself */
 

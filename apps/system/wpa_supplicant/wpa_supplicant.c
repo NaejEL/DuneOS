@@ -313,41 +313,37 @@ static int op_scan(void *ctx) {
   return 0;
 }
 
-static int op_survey(void *ctx, int passive, wpa_bss_row_t *rows, int max) {
+static int op_survey(void *ctx, int passive, duneos_wifi_bss_t *rows, int max)
+{
   (void)ctx;
-  duneos_wifi_bss_t bss[WPA_MAX_ROWS];
-  if (max > WPA_MAX_ROWS) max = WPA_MAX_ROWS;
-  int n = duneos_wifi_survey(bss, max, passive);
+  int n = duneos_wifi_survey(rows, max, passive);
   if (n < 0) {
     if (log_repeat_failed(&D.rep_scan)) DLOGW("survey failed (%d)", n);
     return n;
   }
   log_repeat_ok(&D.rep_scan);
-  if (n > max) n = max;
-  for (int i = 0; i < n; i++) {
-    memcpy(rows[i].bssid, bss[i].bssid, 6);
-    rows[i].channel = bss[i].channel;
-    rows[i].rssi = bss[i].rssi;
-    rows[i].auth = (uint8_t)bss[i].auth;
-    memcpy(rows[i].ssid, bss[i].ssid, sizeof(rows[i].ssid));
-    rows[i].ssid[sizeof(rows[i].ssid) - 1] = '\0';
-  }
-  return n;
+  return n > max ? max : n;
 }
 
 static void op_status(void *ctx, wpa_status_t *st) {
   (void)ctx;
   st->id = -1;
   if (D.p.connected) {
-    st->state = WPA_STATE_UP;
-    st->id = D.cur_id;
-    snprintf(st->ssid, sizeof(st->ssid), "%s", D.cur_ssid);
     duneos_net_info_t info;
-    if (duneos_wifi_get_info(&info) == 0) snprintf(st->ip, sizeof(st->ip), "%s", info.ip);
-    return;
+    if (iface_is_up(NULL) && duneos_wifi_get_info(&info) == 0) {
+      publish_up(&info);
+      st->state = WPA_STATE_UP;
+      st->id = D.cur_id;
+      snprintf(st->ssid, sizeof(st->ssid), "%s", D.cur_ssid);
+      snprintf(st->ip, sizeof(st->ip), "%s", info.ip);
+      return;
+    }
+    on_link_lost();
   }
-  st->state = wp_auto_connect_allowed(&D.p, joinable_count()) ? WPA_STATE_CONNECTING
-                                                               : WPA_STATE_DOWN;
+  clear_net_status();
+  wp_pub_t pub = wp_status_idle(&D.p, iface_is_up(NULL), joinable_count());
+  publish_ambient(pub_ambient(pub), 0, NULL);
+  st->state = pub == WP_PUB_DOWN ? WPA_STATE_DOWN : WPA_STATE_CONNECTING;
 }
 
 static int op_select(void *ctx, int id, int temp) {
@@ -407,7 +403,7 @@ static void handle_ctrl(void) {
     char zeros[REQ_CAP];
     memset(zeros, 0, sizeof(zeros));
     lseek(fd, 0, SEEK_SET);
-    write(fd, zeros, (size_t)n);
+    if (write(fd, zeros, (size_t)n) < 0) DLOGW("cannot wipe %s (errno %d)", WPA_REQ_PATH, errno);
   }
   close(fd);
   if (n <= 0) return;

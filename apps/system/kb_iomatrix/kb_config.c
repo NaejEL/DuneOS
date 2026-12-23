@@ -13,12 +13,15 @@ const char *kb_mod_name(int i)
     return i >= 0 && i < KB_MODS ? k_names[i] : "";
 }
 
-static kb_mode_t parse_mode(const char *s)
+static int parse_mode(char *s)
 {
     while (*s == ' ' || *s == '\t') s++;
-    if (strncmp(s, "moment", 6) == 0) return KB_MOMENTARY;
-    if (strncmp(s, "oneshot", 7) == 0 || strncmp(s, "one-shot", 8) == 0) return KB_ONESHOT;
-    return KB_TOGGLE;
+    char *end = s + strlen(s);
+    while (end > s && (end[-1] == ' ' || end[-1] == '\t' || end[-1] == '\r')) *--end = '\0';
+    if (strcmp(s, "momentary") == 0) return KB_MOMENTARY;
+    if (strcmp(s, "toggle") == 0) return KB_TOGGLE;
+    if (strcmp(s, "oneshot") == 0 || strcmp(s, "one-shot") == 0) return KB_ONESHOT;
+    return -1;
 }
 
 int kb_config_parse(char *text, kb_mode_t modes[KB_MODS], char *err, size_t errcap)
@@ -44,7 +47,13 @@ int kb_config_parse(char *text, kb_mode_t modes[KB_MODS], char *err, size_t errc
                          line_no, name);
                 return -EINVAL;
             }
-            modes[i] = parse_mode(colon + 1);
+            int m = parse_mode(colon + 1);
+            if (m < 0) {
+                snprintf(err, errcap, "line %d: unknown mode for '%s' (momentary, toggle, oneshot)",
+                         line_no, name);
+                return -EINVAL;
+            }
+            modes[i] = (kb_mode_t)m;
         }
         line = nl ? nl + 1 : NULL;
     }
@@ -69,12 +78,9 @@ void kb_config_load(const char *data_path, const char *etc_path, kb_read_fn rd, 
     memset(cfg, 0, sizeof *cfg);
     for (int i = 0; i < KB_MODS; i++) cfg->modes[i] = KB_TOGGLE;
 
-    int rc = try_file(data_path, rd, ctx, cfg->modes, cfg->refused, sizeof cfg->refused);
-    if (rc == 0) {
-        cfg->src = KB_SRC_DATA;
-        return;
-    }
     char board_err[sizeof cfg->refused];
     if (try_file(etc_path, rd, ctx, cfg->modes, board_err, sizeof board_err) == 0)
         cfg->src = KB_SRC_ETC;
+    if (try_file(data_path, rd, ctx, cfg->modes, cfg->refused, sizeof cfg->refused) == 0)
+        cfg->src = KB_SRC_DATA;
 }

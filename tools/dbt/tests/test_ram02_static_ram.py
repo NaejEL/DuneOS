@@ -270,9 +270,13 @@ def app_main_parts(src):
 def test_daemon_seeds_the_scan_sequence_before_the_loop():
     src = daemon_src()
     body, loop = app_main_parts(src)
-    m = re.search(r"s_scan_seq\s*=\s*(\w+)\s*\(\s*WIFI_SCAN_PATH\s*\)", body)
-    assert m and m.start() < loop
+    init = body.index("publish_initial_state(")
+    assert init < loop
+    initial = function_bodies(src)["publish_initial_state"]
+    m = re.search(r"\b(seed_reply_seq)\s*\(", initial)
+    assert m and initial.index("seed_reply_seq(") < initial.index("publish_file(")
     assert "O_RDONLY" in function_bodies(src)[m.group(1)]
+    assert "WPA_REPLY_PATH" in function_bodies(src)[m.group(1)]
 
 
 def test_daemon_writes_each_published_file_before_any_wifi_call():
@@ -284,7 +288,7 @@ def test_daemon_writes_each_published_file_before_any_wifi_call():
     assert all(pos > init for pos in wifi_calls)
     initial = function_bodies(src)["publish_initial_state"]
     assert "duneos_wifi_" not in initial
-    for path in ("WIFI_SCAN_PATH", "WIFI_SURVEY_PATH", "NET_STATUS"):
+    for path in ("AMBIENT_NET_STATUS_PATH", "WPA_REPLY_PATH", "WPA_REQ_PATH"):
         assert re.search(r"publish_file\s*\(\s*" + path + r"\b", initial), path
     assert "publish_ambient(" in body[:init]
     assert body.index("publish_ambient(") < init

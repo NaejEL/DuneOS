@@ -74,6 +74,23 @@ static void test_a_fault_streak_is_bounded_over_a_thousand_failures(void)
     CHECK_INT(logged, LOG_REPEAT_LIMIT);
 }
 
+static void test_a_streak_kept_across_respawns_stays_bounded(void)
+{
+    uint8_t kept = 0;
+    int logged = 0;
+    for (int respawn = 0; respawn < 1000; respawn++) {
+        log_repeat_t r = { kept };
+        logged += log_repeat_failed(&r);
+        CHECK(r.streak <= LOG_REPEAT_LIMIT + 1);
+        kept = (uint8_t)r.streak;
+    }
+    CHECK_INT(logged, LOG_REPEAT_LIMIT);
+
+    log_repeat_t r = { kept };
+    CHECK_INT(log_repeat_ok(&r), 1);
+    CHECK_INT((int)r.streak, 0);
+}
+
 int main(void)
 {
     test_the_record_of_the_spec();
@@ -82,5 +99,6 @@ int main(void)
     test_one_root_for_every_writer();
     test_the_ring_takes_warnings_and_errors_only();
     test_a_fault_streak_is_bounded_over_a_thousand_failures();
+    test_a_streak_kept_across_respawns_stays_bounded();
     return t_report("test_dlog_format");
 }

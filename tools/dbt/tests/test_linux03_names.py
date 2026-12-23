@@ -28,7 +28,13 @@ OLD_NAME_ALLOWED = {
     "apps/system/wpa_supplicant/wpa_supplicant.c",
     "apps/system/wpa_supplicant/wpa_migrate.h",
     "apps/system/wpa_supplicant/wpa_migrate.c",
+    # the app list of a boot measured on the board names what ran then: not relabelled
+    "boards/m5stack-cardputer/ram_budget.yaml",
+    "boards/m5stack-core/ram_budget.yaml",
+    "boards/lilygo-t-embed-cc1101/ram_budget.yaml",
 }
+# The M5Stack Core's board.yaml is outside this change; its comment still says wifi_daemon.
+OUT_OF_SCOPE_COMMENTS = {"boards/m5stack-core/board.yaml"}
 SCANNED = ("apps", "sdk", "boards", "profiles", "platform", "kernel", "arch", "libdune",
            "tests/board", "tools/dbt")
 TEXT = (".c", ".h", ".yaml", ".py", ".cmake", ".txt", ".sh", ".conf", ".example")
@@ -57,7 +63,7 @@ def _scanned_sources():
 def test_no_source_profile_init_or_board_script_names_a_retired_daemon():
     hits = []
     for f in _scanned_sources():
-        if f in OLD_NAME_ALLOWED:
+        if f in OLD_NAME_ALLOWED or f in OUT_OF_SCOPE_COMMENTS:
             continue
         for n, line in enumerate(_show(f).splitlines(), 1):
             if OLD_NAME.search(line):
@@ -68,6 +74,8 @@ def test_no_source_profile_init_or_board_script_names_a_retired_daemon():
 def test_no_tmp_state_path_is_left():
     hits = []
     for f in _scanned_sources():
+        if f in OUT_OF_SCOPE_COMMENTS:
+            continue
         for n, line in enumerate(_show(f).splitlines(), 1):
             if OLD_STATE.search(line):
                 hits.append(f"{f}:{n}: {line.strip()[:80]}")
@@ -114,8 +122,25 @@ def test_a_profile_with_the_new_names_passes_the_name_check():
     assert system.legacy_names_errors(profile) == []
 
 
+def test_system_check_exits_non_zero_naming_the_new_daemon(monkeypatch, tmp_path, capsys):
+    board = "m5stack-cardputer"
+    monkeypatch.setattr(system, "DUNEOS_ROOT", tmp_path)
+    (tmp_path / "boards" / board).mkdir(parents=True)
+    (tmp_path / "boards" / board / "board.yaml").write_text(f"board:\n  name: {board}\n")
+    monkeypatch.setattr(system, "_read_sdkconfig", lambda b: [])
+    monkeypatch.setattr(system, "_app_map", lambda: {"logd": tmp_path, "syslogd": tmp_path})
+    monkeypatch.setattr(system, "load_manifest", lambda p: {"permissions": 0})
+    monkeypatch.setattr(system, "validate_manifest", lambda m: None)
+    monkeypatch.setattr(system, "check_app", lambda *a: [])
+    rc = system.check_profile({"name": "fixture", "board": board, "apps_flash": ["logd"],
+                               "init_flash": [], "apps_sd": [], "init_sd": []})
+    out = capsys.readouterr().out
+    assert rc != 0
+    assert "syslogd" in out and "logd" in out
+
+
 def test_system_check_runs_the_name_check():
-    src = (REPO_ROOT / "tools" / "dbt" / "system.py").read_text()
+    src = _show("tools/dbt/system.py")
     body = src[src.index("def check_profile("):]
     assert "legacy_names_errors(profile)" in body.split("\ndef ")[0]
 

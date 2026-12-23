@@ -2,6 +2,7 @@
 
 #include <errno.h>
 #include <fcntl.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -61,18 +62,33 @@ static int parse_int(const char *s, int lo, int hi, int *out)
     return 0;
 }
 
+enum { K_SSID, K_PSK, K_KEY_MGMT, K_PRIORITY, K_SCAN_SSID, K_DISABLED, K_TEMP, K_COUNT };
+
+static const char KEYS[] = "ssid\0psk\0key_mgmt\0priority\0scan_ssid\0disabled\0duneos_temp";
+
+static int key_id(const char *var)
+{
+    const char *k = KEYS;
+    for (int i = 0; i < K_COUNT; i++, k += strlen(k) + 1)
+        if (strcmp(var, k) == 0) return i;
+    return -1;
+}
+
+static const char *const KM_NAMES[] = { NULL, "WPA-PSK", "SAE", "NONE" };
+
 int wpa_net_set(wpa_net_t *n, const char *var, const char *value)
 {
     char v[WPA_PSK_CAP + 2];
     int len, num;
+    int k = key_id(var);
 
-    if (strcmp(var, "ssid") == 0) {
+    switch (k) {
+    case K_SSID:
         len = unquote(value, v, WPA_SSID_CAP);
         if (len < 1 || has_bad_char(v)) return -EINVAL;
         memcpy(n->ssid, v, (size_t)len + 1);
         return 0;
-    }
-    if (strcmp(var, "psk") == 0) {
+    case K_PSK:
         if (value[0] == '"') {
             len = unquote(value, v, WPA_PSK_CAP);
             if (len < 8 || len > 63 || has_bad_char(v)) return -EINVAL;
@@ -85,54 +101,60 @@ int wpa_net_set(wpa_net_t *n, const char *var, const char *value)
         n->has_psk = 1;
         wpa_conf_wipe(v, sizeof v);
         return 0;
-    }
-    if (strcmp(var, "key_mgmt") == 0) {
-        if (strcmp(value, "WPA-PSK") == 0) n->key_mgmt = WPA_KM_PSK;
-        else if (strcmp(value, "SAE") == 0) n->key_mgmt = WPA_KM_SAE;
-        else if (strcmp(value, "NONE") == 0) n->key_mgmt = WPA_KM_NONE;
-        else return -EINVAL;
-        return 0;
-    }
-    if (strcmp(var, "priority") == 0) {
+    case K_KEY_MGMT:
+        for (num = WPA_KM_PSK; num <= WPA_KM_NONE; num++)
+            if (strcmp(value, KM_NAMES[num]) == 0) {
+                n->key_mgmt = (uint8_t)num;
+                return 0;
+            }
+        return -EINVAL;
+    case K_PRIORITY:
         if (parse_int(value, -9999, 9999, &num) != 0) return -EINVAL;
         n->priority = (int16_t)num;
         n->has_priority = 1;
         return 0;
-    }
-    if (strcmp(var, "scan_ssid") == 0) {
+    case K_SCAN_SSID:
+    case K_DISABLED:
+    case K_TEMP:
         if (parse_int(value, 0, 1, &num) != 0) return -EINVAL;
-        n->scan_ssid = (uint8_t)num;
+        if (k == K_SCAN_SSID) n->scan_ssid = (uint8_t)num;
+        else if (k == K_DISABLED) n->disabled = (uint8_t)num;
+        else n->temp = (uint8_t)num;
         return 0;
+    default:
+        return -EINVAL;
     }
-    if (strcmp(var, "disabled") == 0) {
-        if (parse_int(value, 0, 1, &num) != 0) return -EINVAL;
-        n->disabled = (uint8_t)num;
-        return 0;
-    }
-    return -EINVAL;
 }
 
-static const char *km_name(uint8_t km)
+static int net_value(const wpa_net_t *n, int key, char *out, size_t cap)
 {
-    return km == WPA_KM_PSK ? "WPA-PSK" : km == WPA_KM_SAE ? "SAE" : km == WPA_KM_NONE ? "NONE" : NULL;
+    int w;
+    switch (key) {
+    case K_SSID: w = snprintf(out, cap, "\"%s\"", n->ssid); break;
+    case K_PSK:
+        if (!n->has_psk) return -EINVAL;
+        w = snprintf(out, cap, strlen(n->psk) == 64 ? "%s" : "\"%s\"", n->psk);
+        break;
+    case K_KEY_MGMT:
+        if (n->key_mgmt == WPA_KM_UNSET || n->key_mgmt > WPA_KM_NONE) return -EINVAL;
+        w = snprintf(out, cap, "%s", KM_NAMES[n->key_mgmt]);
+        break;
+    case K_PRIORITY:
+        if (!n->has_priority) return -EINVAL;
+        w = snprintf(out, cap, "%d", (int)n->priority);
+        break;
+    case K_SCAN_SSID: w = snprintf(out, cap, "%d", (int)n->scan_ssid); break;
+    case K_DISABLED: w = snprintf(out, cap, "%d", (int)n->disabled); break;
+    default: return -EINVAL;
+    }
+    return w > 0 && (size_t)w < cap ? 0 : -EINVAL;
 }
 
 int wpa_net_get(const wpa_net_t *n, const char *var, char *out, size_t cap)
 {
-    if (strcmp(var, "psk") == 0) return -EPERM;
-    int w;
-    if (strcmp(var, "ssid") == 0) w = snprintf(out, cap, "\"%s\"", n->ssid);
-    else if (strcmp(var, "key_mgmt") == 0) {
-        const char *k = km_name(n->key_mgmt);
-        if (!k) return -EINVAL;
-        w = snprintf(out, cap, "%s", k);
-    } else if (strcmp(var, "priority") == 0) {
-        if (!n->has_priority) return -EINVAL;
-        w = snprintf(out, cap, "%d", (int)n->priority);
-    } else if (strcmp(var, "scan_ssid") == 0) w = snprintf(out, cap, "%d", (int)n->scan_ssid);
-    else if (strcmp(var, "disabled") == 0) w = snprintf(out, cap, "%d", (int)n->disabled);
-    else return -EINVAL;
-    return w > 0 && (size_t)w < cap ? 0 : -EINVAL;
+    int k = key_id(var);
+    if (k == K_PSK) return -EPERM;
+    return k == K_TEMP ? -EINVAL : net_value(n, k, out, cap);
 }
 
 int wpa_net_ready(const wpa_net_t *n)
@@ -216,10 +238,7 @@ static int feed_line(parser_t *ps, char *line, int too_long, wpa_conf_err_t *err
     if (!eq) return fail(err, ps->line_no, "", "not a key=value line");
     *eq = '\0';
     char *key = trim(s), *val = trim(eq + 1);
-    if (strcmp(key, "ssid") != 0 && strcmp(key, "psk") != 0 && strcmp(key, "key_mgmt") != 0 &&
-        strcmp(key, "priority") != 0 && strcmp(key, "scan_ssid") != 0 &&
-        strcmp(key, "disabled") != 0)
-        return fail(err, ps->line_no, key, "unsupported key");
+    if (strcmp(key, "duneos_temp") == 0) return fail(err, ps->line_no, key, "unsupported key");
     if (wpa_net_set(net, key, val) != 0) return fail(err, ps->line_no, key, "invalid value");
     return 0;
 }
@@ -256,13 +275,11 @@ int wpa_conf_parse(const char *text, wpa_conf_t *c, wpa_conf_err_t *err)
     return rc;
 }
 
-int wpa_conf_load(const char *path, wpa_conf_t *c, wpa_conf_err_t *err)
+int wpa_conf_each_line(const char *path, wpa_line_fn fn, void *ctx)
 {
     int fd = open(path, O_RDONLY);
     if (fd < 0) return -ENOENT;
 
-    wpa_conf_init(c);
-    parser_t ps = { c, 0, -1, 0 };
     char line[160], chunk[96];
     size_t n = 0;
     int too_long = 0, rc = 0;
@@ -276,7 +293,7 @@ int wpa_conf_load(const char *path, wpa_conf_t *c, wpa_conf_err_t *err)
                 continue;
             }
             line[n] = '\0';
-            rc = feed_line(&ps, line, too_long, err);
+            rc = fn(ctx, line, too_long);
             n = 0;
             too_long = 0;
         }
@@ -284,11 +301,30 @@ int wpa_conf_load(const char *path, wpa_conf_t *c, wpa_conf_err_t *err)
     close(fd);
     if (rc == 0 && n > 0) {
         line[n] = '\0';
-        rc = feed_line(&ps, line, too_long, err);
+        rc = fn(ctx, line, too_long);
     }
-    if (rc == 0) rc = finish(&ps, err);
     wpa_conf_wipe(line, sizeof line);
     wpa_conf_wipe(chunk, sizeof chunk);
+    return rc;
+}
+
+typedef struct {
+    parser_t    ps;
+    wpa_conf_err_t *err;
+} load_t;
+
+static int load_line(void *ctx, char *line, int too_long)
+{
+    load_t *l = ctx;
+    return feed_line(&l->ps, line, too_long, l->err);
+}
+
+int wpa_conf_load(const char *path, wpa_conf_t *c, wpa_conf_err_t *err)
+{
+    wpa_conf_init(c);
+    load_t l = { { c, 0, -1, 0 }, err };
+    int rc = wpa_conf_each_line(path, load_line, &l);
+    if (rc == 0) rc = finish(&l.ps, err);
     if (rc != 0) wpa_conf_init(c);
     return rc;
 }
@@ -350,11 +386,14 @@ typedef struct {
     int     err;
 } out_t;
 
-static void put(out_t *w, const char *fmt, const char *a)
+static void put(out_t *w, const char *fmt, ...)
 {
     if (w->err) return;
     char t[96];
-    int n = a ? snprintf(t, sizeof t, fmt, a) : snprintf(t, sizeof t, "%s", fmt);
+    va_list ap;
+    va_start(ap, fmt);
+    int n = vsnprintf(t, sizeof t, fmt, ap);
+    va_end(ap);
     if (n < 0 || (size_t)n >= sizeof t) {
         w->err = -ENOSPC;
         return;
@@ -364,35 +403,26 @@ static void put(out_t *w, const char *fmt, const char *a)
     wpa_conf_wipe(t, sizeof t);
 }
 
-static void put_int(out_t *w, const char *key, int v)
-{
-    char t[40];
-    snprintf(t, sizeof t, "\t%s=%d\n", key, v);
-    put(w, t, NULL);
-}
-
 static int emit(const wpa_conf_t *c, emit_fn fn, void *ctx)
 {
     out_t w = { fn, ctx, 0 };
 
     if (c->has_ctrl) put(&w, "ctrl_interface=%s\n", c->ctrl);
-    if (c->update_config) put(&w, "update_config=1\n", NULL);
+    if (c->update_config) put(&w, "update_config=1\n");
 
     for (int i = 0; i < WPA_CONF_MAX_NETS; i++) {
         const wpa_net_t *n = &c->net[i];
         if (!n->used || !n->ssid[0] || n->temp || !wpa_net_ready(n)) continue;
-        put(&w, "\nnetwork={\n", NULL);
-        put(&w, "\tssid=\"%s\"\n", n->ssid);
-        if (n->has_psk) {
-            if (strlen(n->psk) == 64) put(&w, "\tpsk=%s\n", n->psk);
-            else put(&w, "\tpsk=\"%s\"\n", n->psk);
+        put(&w, "\nnetwork={\n");
+        const char *k = KEYS;
+        for (int key = 0; key < K_TEMP; key++, k += strlen(k) + 1) {
+            char v[WPA_PSK_CAP + 4];
+            int skip = (key == K_SCAN_SSID && !n->scan_ssid) || (key == K_DISABLED && !n->disabled) ||
+                       net_value(n, key, v, sizeof v) != 0;
+            if (!skip) put(&w, "\t%s=%s\n", k, v);
+            wpa_conf_wipe(v, sizeof v);
         }
-        const char *km = km_name(n->key_mgmt);
-        if (km) put(&w, "\tkey_mgmt=%s\n", km);
-        if (n->has_priority) put_int(&w, "priority", n->priority);
-        if (n->scan_ssid) put_int(&w, "scan_ssid", 1);
-        if (n->disabled) put_int(&w, "disabled", 1);
-        put(&w, "}\n", NULL);
+        put(&w, "}\n");
     }
     return w.err;
 }

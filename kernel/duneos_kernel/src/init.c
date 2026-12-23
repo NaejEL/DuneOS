@@ -199,6 +199,9 @@ int duneos_init_rename_legacy(duneos_init_config_t *cfg)
 
         char name[64];
         app_name_from_path(sv->path, name, sizeof(name));
+        size_t nlen = strlen(name);
+        bool elf = nlen > 4 && strcmp(name + nlen - 4, ".elf") == 0;
+        if (elf) name[nlen - 4] = '\0';
         const char *new_name = legacy_replacement(name);
         if (!new_name) continue;
 
@@ -207,7 +210,8 @@ int duneos_init_rename_legacy(duneos_init_config_t *cfg)
         size_t len = strlen(sv->path);
         bool dap = len > 4 && strcmp(sv->path + len - 4, ".dap") == 0;
         char fixed[sizeof(sv->path)];
-        snprintf(fixed, sizeof(fixed), "%.*s%s%s", (int)dir, sv->path, new_name, dap ? ".dap" : "");
+        snprintf(fixed, sizeof(fixed), "%.*s%s%s", (int)dir, sv->path, new_name,
+                 dap ? ".dap" : elf ? ".elf" : "");
         klog_w(TAG, "init: '%s' is now '%s', start it by that name", name, new_name);
         strlcpy(sv->path, fixed, sizeof(sv->path));
         renamed++;

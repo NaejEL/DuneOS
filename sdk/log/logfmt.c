@@ -7,41 +7,33 @@ const char *log_root(int sd_mounted)
     return sd_mounted ? LOG_ROOT_SD : NULL;
 }
 
-/* Days since 1970-01-01 to a civil date (proleptic Gregorian). */
-static void civil_from_days(int64_t z, int *month, int *day)
-{
-    z += 719468;
-    int64_t era = (z >= 0 ? z : z - 146096) / 146097;
-    int64_t doe = z - era * 146097;
-    int64_t yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
-    int64_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    int64_t mp = (5 * doy + 2) / 153;
-    *day = (int)(doy - (153 * mp + 2) / 5 + 1);
-    *month = (int)(mp < 10 ? mp + 3 : mp - 9);
-}
-
+/* A 32-bit clock: the line is the date and time of day, not a timestamp, and 32-bit
+ * arithmetic keeps the 64-bit division routines out of every app that logs. */
 int log_format_line(char *out, size_t cap, int64_t unix_sec, const char *host,
                     const char *tag, int pid, const char *msg)
 {
-    static const char *const MON[] = { "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-                                       "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
+    static const char MON[] = "JanFebMarAprMayJunJulAugSepOctNovDec";
     if (!out || cap == 0) return 0;
-    if (unix_sec < 0) unix_sec = 0;
-    if (!host || !host[0]) host = "duneos";
-    if (!tag || !tag[0]) tag = "-";
-    if (!msg) msg = "";
+    uint32_t t = unix_sec < 0 ? 0 : unix_sec > 0xffffffffLL ? 0xffffffffu : (uint32_t)unix_sec;
 
-    int64_t days = unix_sec / 86400;
-    int sod = (int)(unix_sec % 86400);
-    int month, day;
-    civil_from_days(days, &month, &day);
+    /* Days since 1970-01-01 to a civil date (proleptic Gregorian). */
+    uint32_t z = t / 86400u + 719468u;
+    uint32_t sod = t % 86400u;
+    uint32_t doe = z % 146097u;
+    uint32_t yoe = (doe - doe / 1460u + doe / 36524u - doe / 146096u) / 365u;
+    uint32_t doy = doe - (365u * yoe + yoe / 4u - yoe / 100u);
+    uint32_t mp = (5u * doy + 2u) / 153u;
+    uint32_t mon = mp < 10u ? mp + 2u : mp - 10u;
 
     char who[LOG_NAME_MAX + 12];
+    if (!tag || !tag[0]) tag = "-";
     if (pid < 0) snprintf(who, sizeof who, "%s", tag);
     else         snprintf(who, sizeof who, "%s[%d]", tag, pid);
 
-    int n = snprintf(out, cap, "%s %2d %02d:%02d:%02d %s %s: %s", MON[month - 1], day,
-                     sod / 3600, (sod / 60) % 60, sod % 60, host, who, msg);
+    int n = snprintf(out, cap, "%.3s %2u %02u:%02u:%02u %s %s: %s", MON + mon * 3,
+                     (unsigned)(doy - (153u * mp + 2u) / 5u + 1u), (unsigned)(sod / 3600u),
+                     (unsigned)(sod / 60u % 60u), (unsigned)(sod % 60u),
+                     host && host[0] ? host : "duneos", who, msg ? msg : "");
     if (n < 0) {
         out[0] = '\0';
         return 0;
@@ -58,7 +50,7 @@ const char *log_ring_prefix(int level)
 
 int log_repeat_failed(log_repeat_t *r)
 {
-    if (r->streak < 0xffffffffu) r->streak++;
+    if (r->streak <= LOG_REPEAT_LIMIT) r->streak++;
     return r->streak <= LOG_REPEAT_LIMIT;
 }
 

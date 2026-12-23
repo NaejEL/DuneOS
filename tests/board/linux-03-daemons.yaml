@@ -1,7 +1,9 @@
 # Board run of LINUX-03's daemons on a WiFi board (CardPuter, T-Embed, M5Stack Core):
 # `dbt shell script tests/board/linux-03-daemons.yaml --usb <path>`. The profile carries
-# wpa_supplicant, ntpd, syslogd, wpa_cli, logread and cli-core; the bench AP is in the board's
-# wpa_supplicant.conf, or in a known.yaml the daemon migrates on its first start. No passphrase
+# wpa_supplicant (started at boot), ntpd, syslogd, wpa_cli, logread and cli-core. Run it on a
+# card flashed with a /data/wifi/known.yaml naming the bench AP and no
+# /data/wpa_supplicant/wpa_supplicant.conf, so the first boot migrates it: the script then finds
+# the .conf the migration wrote and network 0 in the list. No passphrase
 # is printed: get_network psk answers FAIL and the state files hold no key.
 #
 # Human checks, batched after this script:
@@ -13,15 +15,15 @@ steps:
   - kind: wait_prompt
     timeout: 60
   - kind: run
-    command: run -b wpa_supplicant
-    status: any
-  - kind: sleep
-    seconds: 5
-  - kind: run
     command: ls /run
     status: 0
     expect:
       - 'wifi'
+  - kind: run
+    command: ls /data/wpa_supplicant
+    status: 0
+    expect:
+      - 'wpa_supplicant.conf'
   - kind: run
     command: ls /tmp
     status: 0
@@ -37,6 +39,7 @@ steps:
     status: 0
     expect:
       - '^network id / ssid / bssid / flags$'
+      - '^0\t'
   - kind: run
     command: wpa_cli select_network 0
     status: 0

@@ -88,6 +88,35 @@ static const char KNOWN3[] =
     "  - ssid: Cafe\n"
     "    psk: \n";
 
+/* wpa_boot_load with stdout and stderr captured: neither may carry a key. */
+static int load_quiet(const wpa_boot_paths_t *paths, wpa_conf_t *c, wpa_conf_err_t *err,
+                      wpa_src_t *src, int *written)
+{
+    fflush(stdout);
+    fflush(stderr);
+    FILE *cap = tmpfile();
+    CHECK(cap != NULL);
+    int save1 = dup(1), save2 = dup(2);
+    dup2(fileno(cap), 1);
+    dup2(fileno(cap), 2);
+
+    int rc = wpa_boot_load(paths, c, err, src, written, log_line, NULL);
+
+    fflush(stdout);
+    fflush(stderr);
+    dup2(save1, 1);
+    dup2(save2, 2);
+    close(save1);
+    close(save2);
+    char out[512];
+    rewind(cap);
+    size_t n = fread(out, 1, sizeof out - 1, cap);
+    out[n] = '\0';
+    fclose(cap);
+    CHECK(strstr(out, SECRET) == NULL);
+    return rc;
+}
+
 static void test_three_known_plus_legacy_become_four_networks(void)
 {
     scratch();
@@ -104,7 +133,7 @@ static void test_three_known_plus_legacy_become_four_networks(void)
     wpa_src_t src;
     int written;
 
-    CHECK_INT(wpa_boot_load(&p, &c, &err, &src, &written, log_line, NULL), 0);
+    CHECK_INT(load_quiet(&p, &c, &err, &src, &written), 0);
     CHECK_INT(src, WPA_SRC_MIGRATED);
     CHECK_INT(written, 1);
     CHECK_INT(wpa_conf_count(&c), 4);
@@ -114,7 +143,7 @@ static void test_three_known_plus_legacy_become_four_networks(void)
     CHECK(exists("legacy.yaml"));
 
     wpa_conf_t again;
-    CHECK_INT(wpa_boot_load(&p, &again, &err, &src, &written, log_line, NULL), 0);
+    CHECK_INT(load_quiet(&p, &again, &err, &src, &written), 0);
     CHECK_INT(src, WPA_SRC_CONF);
     CHECK_INT(written, 0);
     CHECK_INT(wpa_conf_count(&again), 4);
@@ -135,7 +164,7 @@ static void test_a_write_failure_keeps_the_networks_in_memory(void)
     wpa_src_t src;
     int written = 1;
 
-    CHECK_INT(wpa_boot_load(&p, &c, &err, &src, &written, log_line, NULL), 0);
+    CHECK_INT(load_quiet(&p, &c, &err, &src, &written), 0);
     CHECK_INT(src, WPA_SRC_MIGRATED);
     CHECK_INT(written, 0);
     CHECK_INT(wpa_conf_count(&c), 3);
@@ -158,7 +187,7 @@ static void test_the_etc_copy_is_read_when_there_is_nothing_to_migrate(void)
     wpa_src_t src;
     int written;
 
-    CHECK_INT(wpa_boot_load(&p, &c, &err, &src, &written, log_line, NULL), 0);
+    CHECK_INT(load_quiet(&p, &c, &err, &src, &written), 0);
     CHECK_INT(src, WPA_SRC_ETC);
     CHECK_INT(wpa_conf_count(&c), 1);
     CHECK_STR(s_log, "");
@@ -175,7 +204,7 @@ static void test_no_file_anywhere_is_an_empty_list(void)
     wpa_conf_err_t err;
     wpa_src_t src;
     int written;
-    CHECK_INT(wpa_boot_load(&p, &c, &err, &src, &written, log_line, NULL), 0);
+    CHECK_INT(load_quiet(&p, &c, &err, &src, &written), 0);
     CHECK_INT(src, WPA_SRC_NONE);
     CHECK_INT(wpa_conf_count(&c), 0);
     cleanup();
@@ -193,7 +222,7 @@ static void test_a_bad_data_file_is_an_error_and_never_echoes_a_value(void)
     wpa_src_t src;
     int written;
     char msg[96];
-    CHECK_INT(wpa_boot_load(&p, &c, &err, &src, &written, log_line, NULL), -EINVAL);
+    CHECK_INT(load_quiet(&p, &c, &err, &src, &written), -EINVAL);
     wpa_conf_errmsg(&err, msg, sizeof msg);
     CHECK(strstr(msg, "eap") != NULL);
     CHECK(strstr(msg, SECRET) == NULL);

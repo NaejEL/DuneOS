@@ -83,10 +83,17 @@ static int cmd_scan(const char *verb)
     return IW_EXIT_OK;
 }
 
-/* A session-only join: add, name, mark open, select. The daemon forgets the network when the
+/* A session-only join: add, name, mark open and session-only, select. The daemon forgets the network when the
  * link goes, and nothing is saved. */
 static int cmd_join_temp(const char *ssid)
 {
+    for (const char *p = ssid; *p; p++) {
+        if (*p == '"' || (unsigned char)*p < 0x20 || *p == 0x7f) {
+            duneos_bin_err("iw", "ssid cannot hold a quote or a control character");
+            return IW_EXIT_FAIL;
+        }
+    }
+
     char reply[24];
     if (ask("ADD_NETWORK", reply, sizeof reply, T_FAST) != 0) return IW_EXIT_FAIL;
     int id = atoi(reply);
@@ -95,13 +102,25 @@ static int cmd_join_temp(const char *ssid)
         return IW_EXIT_FAIL;
     }
 
-    char line[64];
+    char line[96];
+    int rc = 0;
     snprintf(line, sizeof line, "SET_NETWORK %d ssid \"%s\"", id, ssid);
-    if (ask_ok(line, T_FAST) != 0) return IW_EXIT_FAIL;
-    snprintf(line, sizeof line, "SET_NETWORK %d key_mgmt NONE", id);
-    if (ask_ok(line, T_FAST) != 0) return IW_EXIT_FAIL;
-    snprintf(line, sizeof line, "SELECT_NETWORK %d", id);
-    return ask_ok(line, T_JOIN);
+    if (ask_ok(line, T_FAST) != 0) rc = IW_EXIT_FAIL;
+    if (rc == 0) {
+        snprintf(line, sizeof line, "SET_NETWORK %d key_mgmt NONE", id);
+        if (ask_ok(line, T_FAST) != 0) rc = IW_EXIT_FAIL;
+    }
+    if (rc == 0) {
+        snprintf(line, sizeof line, "SET_NETWORK %d duneos_temp 1", id);
+        if (ask_ok(line, T_FAST) != 0) rc = IW_EXIT_FAIL;
+    }
+    if (rc == 0) {
+        snprintf(line, sizeof line, "SELECT_NETWORK %d", id);
+        return ask_ok(line, T_JOIN);
+    }
+    snprintf(line, sizeof line, "REMOVE_NETWORK %d", id);
+    ask_ok(line, T_FAST);
+    return rc;
 }
 
 static int cmd_link(void)

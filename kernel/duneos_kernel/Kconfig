@@ -296,7 +296,7 @@ config DUNEOS_DRV_WIFI
         drv_wifi.c; apps only need to include duneos/wifi.h.
         No /dev device node is registered — this driver exposes pure
         function-pointer ABI, not a file interface.
-        Enable wpa_supplicant.dap to connect at boot via /sd/wifi.conf.
+        Enable wpa_supplicant.dap to connect at boot from its wpa_supplicant.conf.
 
 config DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO
     bool "WiFi through an ESP32-C6 companion (ESP-Hosted over SDIO)"

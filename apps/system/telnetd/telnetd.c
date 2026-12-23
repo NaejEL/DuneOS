@@ -17,7 +17,8 @@
 
 #include "duneos/socket.h"
 #include "duneos/net.h"
-#include "duneos/dlog.h"
+#include <fcntl.h>
+#include <unistd.h>
 #include <duneos/bin_args.h>
 #include "telnetd_args.h"
 #include <stdio.h>
@@ -26,6 +27,18 @@
 
 extern int  usleep(unsigned int useconds);
 extern int  duneos_netif_wait_ip(uint32_t timeout_ms);
+
+/* One error line to the kernel ring: the service keeps no log file, so it carries none of
+ * dlog's code (about 900 B of the RAM-tight exec pool). */
+static void fail_log(const char *what, int err)
+{
+    char rec[64];
+    int n = snprintf(rec, sizeof rec, "<3>telnetd: %s errno=%d", what, err);
+    int fd = open("/dev/kmsg", O_WRONLY);
+    if (fd < 0) return;
+    write(fd, rec, (size_t)n);
+    close(fd);
+}
 
 void app_main(void)
 {
@@ -42,12 +55,10 @@ void app_main(void)
         duneos_exit(TELNETD_EXIT_USAGE);
     }
 
-    dlog_open("telnetd");
-
     while (duneos_netif_wait_ip(3000) != 0) usleep(500000);
 
     int srv = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-    if (srv < 0) { DLOGE("socket() failed errno=%d", errno); duneos_exit(2); }
+    if (srv < 0) { fail_log("socket() failed", errno); duneos_exit(2); }
 
     int one = 1;
     setsockopt(srv, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
@@ -59,14 +70,13 @@ void app_main(void)
     a.sin_addr.s_addr = INADDR_ANY;
 
     if (bind(srv, (struct sockaddr *)&a, sizeof(a)) != 0) {
-        DLOGE("bind :%d failed errno=%d", args.port, errno);
+        fail_log("bind failed", errno);
         close(srv); duneos_exit(3);
     }
     if (listen(srv, 1) != 0) {
-        DLOGE("listen failed errno=%d", errno);
+        fail_log("listen failed", errno);
         close(srv); duneos_exit(4);
     }
-    DLOGI("listening on :%d", args.port);
 
     for (;;) {
         struct sockaddr_in cli;

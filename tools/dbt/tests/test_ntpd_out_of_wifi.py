@@ -60,3 +60,35 @@ def test_every_profile_that_stages_wpa_supplicant_stages_ntpd():
         text = _git("show", f":{path}")
         if re.search(r"^\s*- wpa_supplicant\s*$", text, re.M):
             assert re.search(r"^\s*- ntpd\s*$", text, re.M), path
+
+
+def _board_has_ethernet(board):
+    doc = yaml.safe_load(_git("show", f":boards/{board}/board.yaml")) or {}
+    nets = (doc.get("board") or {}).get("network") or []
+    return any(n.get("type") != "wifi" for n in nets if isinstance(n, dict))
+
+
+def test_every_ethernet_profile_starts_ntpd_resident():
+    # wpa_supplicant only runs `ntpd -q` while the station is associated: a board whose link is
+    # Ethernet gets its clock from a resident ntpd, which syncs on any default route.
+    seen = 0
+    for path in _git("ls-files", "profiles").split():
+        if not path.endswith("profile.yaml"):
+            continue
+        doc = yaml.safe_load(_git("show", f":{path}"))
+        if not _board_has_ethernet(doc["board"]):
+            continue
+        seen += 1
+        started = [e for e in doc.get("init_flash", []) + doc.get("init_sd", [])
+                   if Path(e["path"]).name == "ntpd.dap" and e.get("restart", "no") != "no"]
+        assert started, path
+    assert seen, "no profile of an Ethernet board: the check looked at nothing"
+
+
+def test_ntpd_keeps_its_failure_streak_across_the_respawns_of_q():
+    text = _git("show", ":apps/system/ntpd/ntpd.c")
+    assert '"/run/ntpd_streak"' in text
+    assert "streak_load(&rep)" in text and "streak_store(" in text
+    # the refused-ntp.conf exit goes through the same bounded counter
+    refused = text[text.index("ntpd_conf_parse(text"):]
+    assert "log_repeat_failed(&rep)" in refused.split("duneos_exit(2)")[0]

@@ -255,6 +255,9 @@ def services(profile: dict) -> list[str]:
 WIFI_UP_LABEL = "S3 WiFi up (the launcher loads beside the WiFi stack)"
 
 
+NTPD_Q_LABEL = "S3q WiFi up + `ntpd -q` (the wifi app in the launcher's place)"
+
+
 def ships_wifi(profile: dict) -> bool:
     return any(Path(p).name.startswith("wpa_supplicant") for p in
                [e.get("path", "") for e in profile.get("init_flash", [])]
@@ -387,6 +390,16 @@ def scenarios(profile: dict, sizes: dict[str, int] | None = None,
         # wpa_supplicant and the WiFi stack still up.
         out.append((WIFI_UP_LABEL,
                     s1 + (["wpa_supplicant"] if "wpa_supplicant" not in s1 else []), True))
+    if (ships_wifi(profile) and "ntpd" not in s1
+            and "ntpd" in profile_groups.apps_flash(profile) + profile_groups.apps_sd(profile)):
+        # Without a resident ntpd the daemon runs `ntpd -q` right after the link comes up,
+        # while the wifi app that joined it is still the foreground child: the launcher is
+        # not resident then (ADR 031). Not gating: a pool that cannot take it leaves the
+        # clock unset, which the report must say.
+        wifi_app = [] if "wifi" in s1 or "wifi" not in profile_groups.apps_flash(profile) else ["wifi"]
+        base = [n for n in s1 if n != "launcher"] if wifi_app else s1
+        out.append((NTPD_Q_LABEL, base + wifi_app
+                    + ([] if "wpa_supplicant" in s1 else ["wpa_supplicant"]) + ["ntpd"], False))
     if network_modes(profile):
         out.append((network_label(profile),
                     s1 + (["wpa_supplicant"] if ships_wifi(profile) and "wpa_supplicant" not in s1
@@ -801,7 +814,7 @@ def check_scenarios(profile: dict, cap: dict, built: dict, unbuilt: list[str],
             rows = _network_rows(profile, cap, apps, serving=label.startswith(SERVICE_LABEL),
                                  built_apps=built)
         else:
-            rows = _scenario_checks(_with_wifi_stack(cap) if label == WIFI_UP_LABEL else cap,
+            rows = _scenario_checks(_with_wifi_stack(cap) if label in (WIFI_UP_LABEL, NTPD_Q_LABEL) else cap,
                                     apps)
         if label == "S1 boot" and boots_wifi(profile):
             rows += _wifi_rows(cap, apps)
@@ -846,7 +859,8 @@ def check_scenarios(profile: dict, cap: dict, built: dict, unbuilt: list[str],
             if gating:
                 failures += 1
             else:
-                out("      does not fit — the launcher will hand off")
+                out("      does not fit — " + ("`ntpd -q` cannot load there: the clock stays unset"
+                                    if label == NTPD_Q_LABEL else "the launcher will hand off"))
         elif not gating:
             out("      fits")
     for ack in cap.get("known_shortfalls") or []:

@@ -302,7 +302,7 @@ def test_the_permanent_rows_leave_the_cardputer_residue_remainder_visible_and_de
     network = _board(CARDPUTER)["network"]
     residue = network["residue"]
     files = re.findall(r"rm -f (\S+)", _show(RESIDUE_SCRIPT))
-    assert len(files) == 4 and all(f.startswith("/tmp/") for f in files)
+    assert len(files) == 4 and all(f.startswith("/run/") for f in files)
     baseline = re.findall(r"rm -f (\S+)", _show(BASELINE_SCRIPT))
     assert baseline[:4] == files, "the measured point removes the same four files"
     assert residue["measured_fresh_minus_stop"]["value"] == RESIDUE_MEASURED == 12672

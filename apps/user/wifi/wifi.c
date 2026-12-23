@@ -180,6 +180,9 @@ static int set_known(const char *ssid, const char *psk)
     char line[WPA_MAILBOX_MAX + 96];
     if (i >= 0) {
         id = s_kid[i];
+        /* A session-only join (`iw ... connect`) lists like a saved network but SAVE_CONFIG skips it. */
+        snprintf(line, sizeof(line), "SET_NETWORK %d duneos_temp 0", id);
+        if (ask_ok(line) != 0) return -EIO;
     } else {
         if (ask("ADD_NETWORK", 5000) != 0 || strncmp(s_reply, "FAIL", 4) == 0) return -ENOSPC;
         id = atoi(s_reply);

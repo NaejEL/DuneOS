@@ -177,6 +177,28 @@ static void test_run_is_the_same_store_under_its_own_names(void)
     be->unlink(NULL, "/f0");
 }
 
+static void test_run_names_are_never_cut_and_tmp_holds_no_run_name(void)
+{
+    char longname[TMPFS_NAME_MAX + 8];
+    memset(longname, 'a', sizeof longname);
+    longname[0] = '/';
+    longname[sizeof longname - 1] = '\0';
+    CHECK_INT(be->open(s_run_ctx, longname, O_CREAT | O_WRONLY, 0644), -ENAMETOOLONG);
+
+    char edge[TMPFS_NAME_MAX];
+    memset(edge, 'b', sizeof edge);
+    edge[0] = '/';
+    edge[sizeof edge - sizeof(TMPFS_RUN_PREFIX)] = '\0';
+    int h = be->open(s_run_ctx, edge, O_CREAT | O_WRONLY, 0644);
+    CHECK(h >= 0);
+    if (h >= 0) be->close(s_run_ctx, h);
+    be->unlink(s_run_ctx, edge);
+
+    CHECK_INT(be->open(NULL, "/run/x", O_CREAT | O_WRONLY, 0644), -EACCES);
+    struct stat st;
+    CHECK_INT(be->stat(NULL, "/run/x", &st), -ENOENT);
+}
+
 int main(void)
 {
     CHECK_INT(duneos_vfs_mount_tmp(), 0);
@@ -185,5 +207,6 @@ int main(void)
     test_two_streams_keep_their_own_position();
     test_holes_and_full_table();
     test_empty_directory();
+    test_run_names_are_never_cut_and_tmp_holds_no_run_name();
     return t_report("test_tmpfs_readdir");
 }
