@@ -14532,6 +14532,11 @@
   },
   {
    "count": 1,
+   "dst": "test_a_fresh_probe_matches_the_record",
+   "src": "specs/SPEC-test-flake-01.md"
+  },
+  {
+   "count": 1,
    "dst": "test_a_usb_uart_bridge_gets_the_en_pulse_before_the_session",
    "src": "specs/SPEC-test-flake-01.md"
   },

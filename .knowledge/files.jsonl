@@ -1281,7 +1281,7 @@
 {"lang": "markdown", "lines": 58, "path": "specs/SPEC-leg-11-repo-hygiene-batch.md", "sha256": "4861e395a6e9c8ac1bd6a05e98ce3d0baea32aaf1b2d947d2db1154a8e138bea", "size": 3257}
 {"lang": "markdown", "lines": 53, "path": "specs/SPEC-leg-15-glob-configure-depends.md", "sha256": "17268253170ed4ae56652877d97fc3845f88600f0be5a98c66bfd31b1475187b", "size": 2343}
 {"lang": "markdown", "lines": 53, "path": "specs/SPEC-leg-16-pin-idf-components.md", "sha256": "c6211124464487b7212ac8387d8514d6b5ac8b91daa2fb734846a1529ed0d5da", "size": 2501}
-{"lang": "markdown", "lines": 192, "path": "specs/SPEC-leg-17-18-19-21-tests-that-cover.md", "sha256": "08f087ac9603c4f185fb424a6c759576f8533c66c9a9734c9ad40ddc980ae82f", "size": 11418}
+{"lang": "markdown", "lines": 192, "path": "specs/SPEC-leg-17-18-19-21-tests-that-cover.md", "sha256": "785682773c39e0942835b4fcd11690435f788c817a58376227a1733f6eb7dc50", "size": 11416}
 {"lang": "markdown", "lines": 150, "path": "specs/SPEC-leg-17-realign-adr-012.md", "sha256": "b954db7c22f56beb865c110f337ceaa0b700f9e50a3f71dcc80739a7607cf4de", "size": 8580}
 {"lang": "markdown", "lines": 54, "path": "specs/SPEC-leg-18-remove-yaml-parser-copy.md", "sha256": "724a790bcf629ea5ae44732b8864f42decdd26f9c72767281c7ef7acdce2ce9f", "size": 2654}
 {"lang": "markdown", "lines": 60, "path": "specs/SPEC-leg-19-pure-logic-tests.md", "sha256": "ccaed1f1e1a1d58070d5cb77e88f444f43427bd9d20570a9cb6645e4f9e727a0", "size": 3162}
@@ -1356,7 +1356,7 @@
 {"lang": "markdown", "lines": 94, "path": "specs/SPEC-pwr-01-screen-off-idle.md", "sha256": "5212bf9edbd8b29435dac9d516a71eb13406f5caba5ad6e057a49ff412754c0b", "size": 13946}
 {"lang": "markdown", "lines": 238, "path": "specs/SPEC-pwr-03-sleep-and-wake-locks.md", "sha256": "80f582a82825b672482769eab040395eb8136a08946143be80f46d333baca7d7", "size": 23560}
 {"lang": "markdown", "lines": 90, "path": "specs/SPEC-radar-ld2450.md", "sha256": "abff90ce03f6b96dfb93225bd492fbe581d21ebcdd4f7fc7f4f1cd4d2a0367f1", "size": 10808}
-{"lang": "markdown", "lines": 256, "path": "specs/SPEC-ram-02-cardputer-wifi-ram.md", "sha256": "a785da51135be0e78cceef05ae3d01719da61b738f5f44ed4ac94b2fafa9008a", "size": 29369}
+{"lang": "markdown", "lines": 256, "path": "specs/SPEC-ram-02-cardputer-wifi-ram.md", "sha256": "110bf5b5240af13c42d19f8ab282ad8a34af3bd558133819ae0d2506eea95717", "size": 29367}
 {"lang": "markdown", "lines": 237, "path": "specs/SPEC-ram-03-internal-ram-levers.md", "sha256": "85196b2f10cdac4805533aff8d75ecd1a54b2583e2cf0249dda40aaf0860bfe8", "size": 26030}
 {"lang": "markdown", "lines": 177, "path": "specs/SPEC-ram-04-s3-iram-and-dcache.md", "sha256": "9fdee6647480278f245c0f4b600cdb488781e5a37b4a93cd3624ba46356d6f9c", "size": 25421}
 {"lang": "markdown", "lines": 52, "path": "specs/SPEC-ram-gc-01-dap-section-gc.md", "sha256": "9b62f33400c26e5972d6fc88f9355bdae32ce786daf411fb243e4be854b017b0", "size": 3836}
@@ -1404,7 +1404,7 @@
 {"lang": "markdown", "lines": 107, "path": "specs/SPEC-svc-01-stop-start.md", "sha256": "51acbce63eff8e83a725f9beb859615b8db53e0c02c5d4e9155aa98b48a9616a", "size": 12524}
 {"lang": "markdown", "lines": 101, "path": "specs/SPEC-symtab-01-empty-symtab.md", "sha256": "744c9b034bfa03ad19bada507e6a0ba24cd86fa4c8b3d1ef09101b245a8b5e8d", "size": 9771}
 {"lang": "markdown", "lines": 137, "path": "specs/SPEC-tembed-ui-02-launcher-smooth-wallpaper.md", "sha256": "f961cc5817cf487ea7f8f540a3a1251ae4a6725743667ee796c540709d3e7dbd", "size": 24121}
-{"lang": "markdown", "lines": 115, "path": "specs/SPEC-test-flake-01.md", "sha256": "047faaf12dbe95564a841ae65720fcd3bf53fd198722522933f8ba29f52d8586", "size": 11503}
+{"lang": "markdown", "lines": 139, "path": "specs/SPEC-test-flake-01.md", "sha256": "b0479667252d1011c5f7df8ab92c42fd235c3d0223100126fb198c28ea056a02", "size": 13906}
 {"lang": "markdown", "lines": 86, "path": "specs/SPEC-tlsf-01-pool-ownership.md", "sha256": "1a4dfc28fd8ec5652e50ad650ed8b79d482a4c10deb0574e3df784cccdcb05f0", "size": 17755}
 {"lang": "markdown", "lines": 86, "path": "specs/SPEC-tlsf-02-captured-pool.md", "sha256": "d6844ce36b078f1d020b6c3efccf37f2c555d3185cad1523a15275f848972a0c", "size": 6637}
 {"lang": "markdown", "lines": 134, "path": "specs/SPEC-tlsf-03-captured-pool-psram.md", "sha256": "44f2976031c600b7030757a3e05fd9baf863f9c804d87508ab088f8d8e1e5b0a", "size": 14810}
@@ -1990,7 +1990,7 @@
 {"lang": "python", "lines": 40, "path": "tools/dbt/tests/test_icon_sizes_wide_screens.py", "sha256": "aadc327bb613698f9749038900f9424f4295a826406bb08ac45e9d12cfe8e2c7", "size": 1720}
 {"lang": "python", "lines": 59, "path": "tools/dbt/tests/test_iconcache_heap.py", "sha256": "7c64c354f3432524c0d79cd79fb5953baf5dc019c102fb46c4e8d47135ff3c62", "size": 2049}
 {"lang": "python", "lines": 84, "path": "tools/dbt/tests/test_ifconfig_every_board.py", "sha256": "b76192e2b83c2c787a0ba1cc724b135cb27b098aa3ba844ec6b839b10b76a594", "size": 3366}
-{"lang": "python", "lines": 222, "path": "tools/dbt/tests/test_imu_capability.py", "sha256": "682c671f356f2557f084770a13398af67eed60c98db842f0b5ed9e4bc975f684", "size": 8579}
+{"lang": "python", "lines": 243, "path": "tools/dbt/tests/test_imu_capability.py", "sha256": "c78063dda4aa1334344b0e1c46015949d4389e825ad122e08c52cf34759cdd24", "size": 9377}
 {"lang": "python", "lines": 126, "path": "tools/dbt/tests/test_info_footprint.py", "sha256": "4b40059e62965b77a11372e33bbb379a28d02b9f0877a25d71dc2fc442f46634", "size": 5198}
 {"lang": "python", "lines": 28, "path": "tools/dbt/tests/test_infrared_app.py", "sha256": "080aebde0fab4a7da9adbdb54873585f4db2e45a2a7fca37d3ad3992355fa800", "size": 967}
 {"lang": "python", "lines": 47, "path": "tools/dbt/tests/test_infrared_tx_only_footprint.py", "sha256": "1f52e90c69106307063fa3a4e64b3263a9ca56940953ddca4639ea47ff6a4366", "size": 1893}

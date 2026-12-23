@@ -5,6 +5,7 @@ Blocking questions: none
 Files scope: conftest.py, tools/dbt/tests/conftest.py, tools/dbt/tests/bspgen_stamp.py, tools/dbt/tests/test_bspgen_stamp.py, tools/dbt/tests/test_bspgen_led_ring.py, tools/dbt/tests/test_bspgen_pin_groups.py, tools/dbt/tests/test_imu_capability.py, tools/dbt/tests/test_read_guard.py, tests/host/test_bala_run.c, tests/host/bala.mk, tests/host/test_osal_utimer.c, .github/workflows/ci.yml, docs/testing.md, specs/SPEC-ram-02-cardputer-wifi-ram.md, specs/SPEC-leg-17-18-19-21-tests-that-cover.md, specs/SPEC-test-flake-01.md, .knowledge/**
 Depends on: none. It takes over the host-only test hunks of `factory/main-fix-02` (its AC13 and AC15; AC14 is met differently). That branch then merges main.
 Delivered when: the verifier approves and CI is green. No board run: nothing a board links changes.
+Verified: factory-run-20261223-034257
 
 
 ## Context
@@ -113,3 +114,26 @@ Each before/after proof is recorded (command, exit code, last line) in this spec
   Default: no check. Board-run logs are written with `<ssid>` from the start.
 - Q6 — The name stays in git history. Rewrite it?
   Default: no. A rewrite breaks every branch and worktree, and the name alone gives no access.
+
+## Hand-back
+
+Verifier proofs (scripts under `.harness/tmp/tf01/`; stall proofs use `python3` + `os.kill`).
+
+| AC | Before (parent version) | After |
+| --- | --- | --- |
+| AC1 | the 5 F1 tests fail under a clock that adds one minute per `datetime.now()` call (0 fail with a normal clock) | the three files: 91 passed, exit 0 (re-run after the AC9 realignment) |
+| AC3 | n/a | `git diff origin/main -- tools/duneos-bspgen.py tools/dbt/shell.py` is empty |
+| AC4 | `test_net_ram_04_tooling.py` fails with a lock held: 3-2 (1 test), 1-2 (2), 3-4 (1) | 15/15 pass for each of the three keys |
+| AC5 | n/a | full run with an empty private `TMPDIR` leaves no `dbt-shell-*.lock` in it |
+| AC7 | `test_bala_run` stopped 200 ms at t = 2.5 s: fails 3/3 | passes 10/10, 20/20 under 16 `yes`, 58 checks |
+| AC8 | `test_osal_utimer` stopped 200 ms: fails at offset 0.524 s | 20/20 across offsets 0.05 to 0.80 s; checks 19 to 21 |
+
+AC9 differences:
+- `tests/host/test_bala_run.c` and `tests/host/bala.mk`: identical to `factory/main-fix-02`.
+- `tools/dbt/tests/test_imu_capability.py`: the first test is taken verbatim from `factory/main-fix-02` (pinned-clock `_BSPGEN_AT`, `_masked`). Only the second test and the `bspgen_stamp.masked_output` import differ, far from main-fix-02's hunk. A three-way `git merge-file` of this file (base origin/main, theirs main-fix-02) is clean.
+- `tools/dbt/tests/test_bspgen_pin_groups.py` (not named by AC9) still conflicts with main-fix-02, which imports `_masked` from `test_imu_capability`; this change uses the shared helper. Resolve at the main-fix-02 merge by keeping either side.
+- `.knowledge/*` are generated and conflict; regenerate with `python3 .claude/rgkb/rgkb.py index` at merge.
+
+Q4: `tests/host/test_vfs_socket.c:988` (wake requested after 30 ms must end a wait in under 50 ms, 20 ms margin) is left unchanged, as decided. No failure seen.
+
+Environmental issue outside scope: `applibc._run()` (`tools/dbt/applibc.py:142`) reads `build/applibc/<key>/build.log` during an in-process cold-cache PicoLibc build and the root conftest's gitignored-file guard fails it, so the cache never fills: 8 failures in `test_dap_section_gc.py` and `test_posix_inventory.py::test_a_fresh_probe_matches_the_record` on a cold cache. Warming the cache outside pytest (`python3 ../../../tools/dbt.py build` in `apps/user/hello_world`) avoids it.
