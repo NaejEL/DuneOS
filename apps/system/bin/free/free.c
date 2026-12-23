@@ -51,7 +51,7 @@ static void put_netmem(void)
 
 void app_main(void)
 {
-    char b[128];
+    char b[192];
     int  n;
 
     put_boot_stack();

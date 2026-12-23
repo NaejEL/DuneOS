@@ -2,6 +2,13 @@
 # back on its known network. TEMBED_STA_ADDR is the address of the T-Embed's wlan0, substituted by the
 # orchestrator. Open test network only. `iw reconnect` alone only re-enables auto-connect and
 # leaves the board on the test AP, so the script drops that link first with `iw disconnect`.
+# The T-Embed serves port 80 on every interface, then only ap0:8080, then port 80 again (net_svc_ac32_tembed.yaml);
+# the 190 s sleep and the 240 s one after `iw reconnect` step through those phases.
+# Start order: the orchestrator starts this script once the T-Embed script has run its first
+# `run -b web_hello` (phase 1 starts at peer time 0; phases last >= 180, 240 and 280 s). wait_prompt
+# (up to 60 s) and `iw join` (up to 60 s) shift the first fetch to peer time 25..150 s; with the
+# wget timeouts the second lands in 215..370 s (phase 2 is 182..422+ s) and the station fetches in
+# 455..660 s (phase 3 starts by 449 s and lasts until at least 704 s).
 #   python3 tools/dbt.py shell script tests/board/net_svc_ac32_peer.yaml --usb 3-2 --log net_svc_ac32_peer.log
 description: join duneos-ap-test, wget both ports of 192.168.5.1, return to the known network, wget the station address.
 steps:
@@ -28,6 +35,8 @@ steps:
     timeout: 30
     expect:
       - 'DuneOS web OK'
+  - kind: sleep
+    seconds: 190
   - kind: run
     command: wget -q -O - http://192.168.5.1:8080/
     status: 0
@@ -41,7 +50,7 @@ steps:
     command: iw reconnect
     status: 0
   - kind: sleep
-    seconds: 30
+    seconds: 240
   - kind: run
     command: wget -q -O - http://TEMBED_STA_ADDR/
     status: 0

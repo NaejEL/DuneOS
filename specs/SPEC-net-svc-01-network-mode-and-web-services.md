@@ -402,12 +402,12 @@ Not in scope: every bspgen-generated file, `dependencies.lock` (never committed,
      - `/data/network/interfaces`: `allow-hotplug wlan0` / `iface wlan0 inet dhcp` / `metric 600`, and `allow-hotplug ap0` / `iface ap0 inet static` / `address 192.168.5.1/24`;
      - `/data/dnsmasq/dnsmasq.conf`: `interface=ap0`, `listen-address=192.168.5.1`, `dhcp-range=192.168.5.2,192.168.5.9,255.255.255.0`, `port=0`;
      - an open `hostapd.conf`.
-  2. `ifup -n -a` prints the plan, and `dnsmasq --test` prints `syntax check OK.`
-  3. Start `networking`, `hostapd`, `dnsmasq`, `web_hello`, and a second `web_hello -p ap0:8080`.
+  2. `ifup -n -i /data/network/interfaces ap0` prints the plan (`-a` covers `auto` stanzas only, as Linux does, and the file has `allow-hotplug` ones), and `dnsmasq --test` prints `syntax check OK.`
+  3. Start `networking`, `hostapd`, `dnsmasq` and `web_hello`. Listening on one interface is what this point tests, not two instances of one program (the shell refuses a second background instance of a name, a Linux deviation left to an owner decision): the board script runs `web_hello` on every interface, then stops it and runs `web_hello -p ap0:8080`, then stops that and runs `web_hello` again, and the CardPuter's fetches step through the three phases.
      - `ifconfig` lists `wlan0` and `ap0` with addresses and the default route via `wlan0`;
      - `networking` has exited (`ps`).
   4. The CardPuter joins the test AP and gets a .5.x address. `wget` of `http://192.168.5.1/` and of `http://192.168.5.1:8080/` both succeed.
-  5. The CardPuter goes back to its known network. `wget http://<T-Embed wlan0>/` succeeds, and `…:8080/` exits 1 naming the refused connection.
+  5. The CardPuter goes back to its known network. `wget http://<T-Embed wlan0>/` succeeds, and `…:8080/` exits 1 naming the refused connection. The message goes to `wget`'s stderr, which reaches the console only through LINUX-01's per-child stderr route: this point is to be re-run on a tree that contains LINUX-01, and NET-SVC-01 merges after it.
   6. On the T-Embed, `ifdown wlan0` publishes wifi down with no reconnect for 30 s. `ifup wlan0` followed by `iw reconnect` restores the address.
   7. The run notes whether AP stations dropped during scans.
 - [ ] AC33 — **Order independence.** On the CardPuter, start `hostapd` with built-in addressing, then run `ifup ap0` with the AC32 `ap0` stanza. Within 5 s `ifconfig ap0` shows 192.168.5.1, and a T-Embed join gets a .5.x address once dnsmasq runs.
@@ -415,7 +415,7 @@ Not in scope: every bspgen-generated file, `dependencies.lock` (never committed,
   - no reboot;
   - no `klog` alert;
   - `start hostapd` followed by `hostapd_cli status` shows `ENABLED`;
-  - internal `free` is within 1 KiB of the value before the loop.
+  - internal `free` is stable from the end of the first start/kill cycle (two further cycles agree within 1 KiB), and the residue of that first cycle is at most the itemised figure of `specs/SPEC-net-svc-01b-board-run-corrections.md` (7488 B on the CardPuter). The first-use residue measured on the board before NET-SVC-01B was 12780 B.
 - [ ] AC35 — **Owner session (human, may be pending).** On the CardPuter:
   1. In Settings, type an SSID and a WPA2 passphrase, then turn the AP on. A phone joins, shows WPA2 and loads `web_hello`. Turning it off removes the SSID.
   2. With `edit /data/hostapd/hostapd.conf`, set `wpa_key_mgmt=SAE` and `hostapd_cli reload`. A WPA3 phone joins and shows WPA3.

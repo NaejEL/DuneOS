@@ -1,8 +1,13 @@
 # NET-SVC-01 AC32, the T-Embed (3-4) as station and access point, with ifupdown and dnsmasq. Open
 # test network only: no passphrase is written. The files are the script's own and are removed at the end.
 #   python3 tools/dbt.py shell script tests/board/net_svc_ac32_tembed.yaml --usb 3-4 --log net_svc_ac32_tembed.log
-# The CardPuter joins duneos-ap-test with net_svc_ac32_peer.yaml during the 120 s wait.
-description: interfaces + dnsmasq.conf + hostapd.conf, ifup -n -a, dnsmasq --test, networking, two web_hello.
+# The CardPuter joins duneos-ap-test with net_svc_ac32_peer.yaml during the three web_hello phases.
+# Start order: this script first; the orchestrator starts the peer script once this one has run its
+# first `run -b web_hello` (phase 1 begins there, peer time 0). The peer's wait_prompt and `iw join`
+# can each take up to 60 s, so its fetches drift by up to about 190 s: phases 1 and 2 last at least
+# 180 s and 240 s, phase 3 at least 280 s, so every worst-case fetch of the peer lands in its phase.
+# The shell refuses a second background instance of one name, so each phase stops the previous web_hello.
+description: interfaces + dnsmasq.conf + hostapd.conf, ifup -n -i <file> ap0, dnsmasq --test, networking, web_hello in three phases (all interfaces, ap0:8080, all interfaces).
 steps:
   - kind: wait_prompt
     timeout: 60
@@ -64,8 +69,10 @@ steps:
     command: echo hw_mode=g >> /data/hostapd/hostapd.conf
     status: 0
   - kind: run
-    command: ifup -n -a
+    command: ifup -n -i /data/network/interfaces ap0
     status: 0
+    expect:
+      - 'set address'
     timeout: 20
   - kind: run
     command: dnsmasq --test
@@ -83,8 +90,6 @@ steps:
     command: run -b dnsmasq
   - kind: run
     command: run -b web_hello
-  - kind: run
-    command: run -b web_hello -p ap0:8080
   - kind: sleep
     seconds: 10
   - kind: run
@@ -110,7 +115,23 @@ steps:
     expect:
       - 'state=applied'
   - kind: sleep
-    seconds: 120
+    seconds: 170
+  - kind: run
+    command: kill web_hello
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: run -b web_hello -p ap0:8080
+  - kind: sleep
+    seconds: 240
+  - kind: run
+    command: kill web_hello
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: run -b web_hello
+  - kind: sleep
+    seconds: 280
   - kind: run
     command: ifdown wlan0
     status: 0

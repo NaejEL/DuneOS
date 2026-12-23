@@ -222,10 +222,11 @@ int hal_wifi_stop(void);
 
 /*
  * Stop the radio and release the driver's own memory: the inverse of
- * hal_wifi_init() for the WiFi driver alone (the shared services hal_wifi_init()
- * started stay up). Not an error when the driver is not initialised. A later
- * hal_wifi_init() brings it back. -EOPNOTSUPP on a backend that cannot give the
- * driver back, which then stays initialised.
+ * hal_wifi_init(), including the shared services (NVS, default event loop) it
+ * started itself; a loop somebody else created is left in place. Not an error
+ * when the driver is not initialised. A later hal_wifi_init() brings it back.
+ * -EOPNOTSUPP on a backend that cannot give the driver back, which then stays
+ * initialised.
  */
 int hal_wifi_deinit(void);
 
