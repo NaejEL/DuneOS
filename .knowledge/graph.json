@@ -13317,6 +13317,16 @@
   },
   {
    "count": 1,
+   "dst": "duneos_supervisor_track_fd",
+   "src": "specs/SPEC-stdout-bind-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_failure_does_not_stick",
+   "src": "specs/SPEC-stdout-bind-01.md"
+  },
+  {
+   "count": 1,
    "dst": "cc1101_config_rssi_scan",
    "src": "specs/SPEC-subghz-02-transmit-and-sub-files.md"
   },
@@ -40854,6 +40864,7 @@
    "specs/SPEC-splash-01-procedural-mark.md",
    "specs/SPEC-st7789-01-warnings.md",
    "specs/SPEC-stack-01-main-task-stack.md",
+   "specs/SPEC-stdout-bind-01.md",
    "specs/SPEC-subghz-02-transmit-and-sub-files.md",
    "specs/SPEC-subghz-03-raw-capture.md",
    "specs/SPEC-subghz-04-flipper-parity.md",
