@@ -912,7 +912,6 @@
 {"lang": "cpp", "lines": 34, "path": "kernel/duneos_kernel/src/drivers/gpio/drv_gpiochip_mcp23017.c", "sha256": "0000a6ceb264dc122532a25dde729536f3bd0d8940385974a4d89acb2c54a6d7", "size": 1380}
 {"lang": "cpp", "lines": 203, "path": "kernel/duneos_kernel/src/drivers/gpio/drv_gpiochip_pcf8574.c", "sha256": "c80f4b9dcdcfa913dd844033ce3ff6b7ebdfccc11abd356bf1793129fb49c508", "size": 7058}
 {"lang": "cpp", "lines": 239, "path": "kernel/duneos_kernel/src/drivers/gpio/drv_gpiochip_sx1509.c", "sha256": "978420b90b01ddc34198bef586fca8844cdfd2da96e438b9d5d98ac2427fdfea", "size": 8485}
-{"lang": "cpp", "lines": 51, "path": "kernel/duneos_kernel/src/drivers/gpio/gpio_bulk.h", "sha256": "76615d98b4eff0dad8a0fefde2ce6cebc0fc43d747b69b8e26900e88d9670506", "size": 1582}
 {"lang": "cpp", "lines": 453, "path": "kernel/duneos_kernel/src/drivers/gpio/gpio_v2.c", "sha256": "57b8aa7f721436a1b436b2c84f07f2c848cd31b04a44834f14ec0485e94ffdf7", "size": 15380}
 {"lang": "cpp", "lines": 53, "path": "kernel/duneos_kernel/src/drivers/gpio/gpio_v2.h", "sha256": "cf475f951c117029180a5cea6ab2bb77d8b5976d8bde27e76cd8514598c54053", "size": 2059}
 {"lang": "cpp", "lines": 35, "path": "kernel/duneos_kernel/src/drivers/gpio/gpiochip_table.h", "sha256": "808ee919db92b9ba96511253510976df83ca54f9b9e48dd7b9b94b6a2279e63f", "size": 1539}
@@ -1429,7 +1428,7 @@
 {"lang": "markdown", "lines": 189, "path": "specs/SPEC-leg-pin-and-share-dependencies.md", "sha256": "f260813083e298f6f4788272aff60de8f82747fc804a90e3200ac003b6d4e676", "size": 11870}
 {"lang": "markdown", "lines": 256, "path": "specs/SPEC-linux-01-shell-conventions.md", "sha256": "b653f155752a4c0b5f5f817e96f35cafd0e28c10bdff30d8ae91ba341ec33a25", "size": 27487}
 {"lang": "markdown", "lines": 343, "path": "specs/SPEC-linux-02-commands.md", "sha256": "bb37812b8a9cc302ff8a7c7b3e7e7b42ebbc93267e049052b744772aedbd5adc", "size": 38600}
-{"lang": "markdown", "lines": 225, "path": "specs/SPEC-linux-03-daemons.md", "sha256": "95023e7ac6eeab23fbff74b61db47b2738ce6545ff0d2612f7ab0f39e4c54daa", "size": 21138}
+{"lang": "markdown", "lines": 236, "path": "specs/SPEC-linux-03-daemons.md", "sha256": "4103e3b76fca08cf70aa3a9d199b572e1616d94d4630b7ab166878a2c87d4a06", "size": 23062}
 {"lang": "markdown", "lines": 249, "path": "specs/SPEC-linux-04-devices.md", "sha256": "5f105e61718cd212423349e4249d23d176371ca21dea48c7a3aa307b9cdae4c0", "size": 26012}
 {"lang": "markdown", "lines": 63, "path": "specs/SPEC-loader-01-unresolved-symbols.md", "sha256": "6647257fb20eb77ae795d3e7f9ff3ad1f222f4077490925b54bc3a513e726577", "size": 6402}
 {"lang": "markdown", "lines": 305, "path": "specs/SPEC-m5core-01-board.md", "sha256": "0ca922eef3cf34aa7fbb4152b0d161026318fbecaf9f64ce07fd4344d1bfce03", "size": 24643}
@@ -1804,7 +1803,6 @@
 {"lang": "cpp", "lines": 276, "path": "tests/host/test_gfx_font_pin.c", "sha256": "a8d45971480b82be50497329791dec483642375c1d42a7ccce5d0d4709e27574", "size": 12143}
 {"lang": "cpp", "lines": 273, "path": "tests/host/test_gfx_wide.c", "sha256": "b48ed8c242b45b42be0d5857a99e77578a13ede88654689648a0f15a7b029b81", "size": 8700}
 {"lang": "cpp", "lines": 57, "path": "tests/host/test_glob.c", "sha256": "7caf83b2a39c28d424f41070d78ad1fdbb71682d3f28b6ead3a4bf773fdcee0b", "size": 1799}
-{"lang": "cpp", "lines": 124, "path": "tests/host/test_gpio_bulk.c", "sha256": "7d42c5ca41b4b1a5f2e167b1b66ae01eed90f6dca7f972a8e523a5d37af946dd", "size": 3351}
 {"lang": "cpp", "lines": 452, "path": "tests/host/test_gpio_v2.c", "sha256": "5bfeb4383f5cbd166548c81309ad6859bc26bbffe5543b14bf019ddc0c32e429", "size": 14554}
 {"lang": "cpp", "lines": 102, "path": "tests/host/test_gpio_v2_abi.c", "sha256": "f154a8f2324fd19a1498665e44d8caf880c13017b2208827118246189545532f", "size": 4665}
 {"lang": "cpp", "lines": 34, "path": "tests/host/test_heap_regions.c", "sha256": "7fb337c7295360cbaf3e16af767bc18dfba7187bfb936dff9a40b47a58a17084", "size": 1264}

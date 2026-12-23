@@ -117,6 +117,11 @@
   },
   {
    "count": 1,
+   "dst": "klog_capture_rom_output",
+   "src": "CLAUDE.md"
+  },
+  {
+   "count": 1,
    "dst": "vApplicationStackOverflowHook",
    "src": "CLAUDE.md"
   },
@@ -567,6 +572,11 @@
   },
   {
    "count": 1,
+   "dst": "known_yaml_store_locate",
+   "src": "apps/system/bin/wpa_cli/wpa_cli.c"
+  },
+  {
+   "count": 1,
    "dst": "GPIO_V2_LINE_FLAG_BIAS_PULL_UP",
    "src": "apps/system/btn_gpio/btn_gpio.c"
   },
@@ -683,6 +693,11 @@
   {
    "count": 4,
    "dst": "duneos_wifi_sta_disconnect",
+   "src": "apps/system/wifi_daemon/wifi_daemon.c"
+  },
+  {
+   "count": 1,
+   "dst": "known_yaml_store_lookup",
    "src": "apps/system/wifi_daemon/wifi_daemon.c"
   },
   {
@@ -1222,6 +1237,11 @@
   },
   {
    "count": 1,
+   "dst": "ld2450_set_multi_target",
+   "src": "apps/user/radar/radar.c"
+  },
+  {
+   "count": 1,
    "dst": "SDCTL_STATE_UNMOUNTABLE",
    "src": "apps/user/settings/settings.c"
   },
@@ -1258,6 +1278,11 @@
   {
    "count": 1,
    "dst": "duneos_vfs_sd_available",
+   "src": "apps/user/settings/settings.c"
+  },
+  {
+   "count": 1,
+   "dst": "known_yaml_store_lookup",
    "src": "apps/user/settings/settings.c"
   },
   {
@@ -1528,6 +1553,11 @@
   {
    "count": 1,
    "dst": "duneos_supervisor_list_slots",
+   "src": "apps/user/wifi/wifi.c"
+  },
+  {
+   "count": 1,
+   "dst": "known_yaml_store_locate",
    "src": "apps/user/wifi/wifi.c"
   },
   {
@@ -2252,6 +2282,11 @@
   },
   {
    "count": 1,
+   "dst": "known_yaml_store_lookup",
+   "src": "docs/adr/046-fs-write-at-call-time.md"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_FS_PERM_UNMAPPED",
    "src": "docs/adr/047-fs-read-and-device-bits-at-call-time.md"
   },
@@ -2796,6 +2831,11 @@
    "src": "docs/dev/kernel-internals.md"
   },
   {
+   "count": 3,
+   "dst": "klog_capture_rom_output",
+   "src": "docs/dev/kernel-internals.md"
+  },
+  {
    "count": 1,
    "dst": "osal_set_stack_overflow_handler",
    "src": "docs/dev/kernel-internals.md"
@@ -3076,6 +3116,11 @@
    "src": "docs/dev/sdk/sensors-battery.md"
   },
   {
+   "count": 2,
+   "dst": "ld2450_set_multi_target",
+   "src": "docs/dev/sdk/sensors-battery.md"
+  },
+  {
    "count": 1,
    "dst": "duneos_input_has_keyboard",
    "src": "docs/dev/sdk/ui-toolkit.md"
@@ -3197,6 +3242,11 @@
   },
   {
    "count": 2,
+   "dst": "klog_capture_rom_output",
+   "src": "docs/qemu-test-bench.md"
+  },
+  {
+   "count": 2,
    "dst": "DUNEOS_BOARD_HOLD_LOW_PINS",
    "src": "kernel/duneos_boot/duneos_boot.c"
   },
@@ -3253,6 +3303,11 @@
   {
    "count": 2,
    "dst": "duneos_supervisor_launch",
+   "src": "kernel/duneos_boot/duneos_boot.c"
+  },
+  {
+   "count": 1,
+   "dst": "klog_capture_rom_output",
    "src": "kernel/duneos_boot/duneos_boot.c"
   },
   {
@@ -3918,6 +3973,11 @@
   {
    "count": 1,
    "dst": "duneos_hal_monotonic_us",
+   "src": "kernel/duneos_kernel/include/duneos/klog.h"
+  },
+  {
+   "count": 1,
+   "dst": "klog_capture_rom_output",
    "src": "kernel/duneos_kernel/include/duneos/klog.h"
   },
   {
@@ -7082,6 +7142,11 @@
   },
   {
    "count": 1,
+   "dst": "klog_capture_rom_output",
+   "src": "kernel/duneos_kernel/src/klog.c"
+  },
+  {
+   "count": 1,
    "dst": "duneos_lazy_reap_action",
    "src": "kernel/duneos_kernel/src/lazy_sync.c"
   },
@@ -9082,6 +9147,11 @@
   },
   {
    "count": 1,
+   "dst": "led_fade_light_by_rgb16",
+   "src": "lib/ledfx/led_blend.c"
+  },
+  {
+   "count": 1,
    "dst": "led_fade_to_black_by_rgb16",
    "src": "lib/ledfx/led_blend.c"
   },
@@ -9119,6 +9189,11 @@
    "count": 2,
    "dst": "led_palette_builtin_stops",
    "src": "lib/ledfx/led_gradient.c"
+  },
+  {
+   "count": 1,
+   "dst": "led_ease16_in_out_cubic",
+   "src": "lib/ledfx/led_math.c"
   },
   {
    "count": 1,
@@ -9526,6 +9601,16 @@
    "src": "project/roadmap/apps.md"
   },
   {
+   "count": 2,
+   "dst": "known_yaml_store_locate",
+   "src": "project/roadmap/apps.md"
+  },
+  {
+   "count": 2,
+   "dst": "known_yaml_store_lookup",
+   "src": "project/roadmap/apps.md"
+  },
+  {
    "count": 1,
    "dst": "duneos_supervisor_list_mem",
    "src": "project/roadmap/board-runs-pending.md"
@@ -9737,6 +9822,16 @@
   },
   {
    "count": 1,
+   "dst": "led_ease16_in_out_cubic",
+   "src": "sdk/led/include/duneos/led.h"
+  },
+  {
+   "count": 1,
+   "dst": "led_fade_light_by_rgb16",
+   "src": "sdk/led/include/duneos/led.h"
+  },
+  {
+   "count": 1,
    "dst": "led_fade_to_black_by_rgb16",
    "src": "sdk/led/include/duneos/led.h"
   },
@@ -9896,8 +9991,28 @@
    "src": "sdk/net/include/duneos/known_yaml.h"
   },
   {
+   "count": 2,
+   "dst": "known_yaml_store_locate",
+   "src": "sdk/net/include/duneos/known_yaml.h"
+  },
+  {
+   "count": 1,
+   "dst": "known_yaml_store_lookup",
+   "src": "sdk/net/include/duneos/known_yaml.h"
+  },
+  {
    "count": 1,
    "dst": "duneos_data_path_lookup",
+   "src": "sdk/net/known_yaml.c"
+  },
+  {
+   "count": 2,
+   "dst": "known_yaml_store_locate",
+   "src": "sdk/net/known_yaml.c"
+  },
+  {
+   "count": 1,
+   "dst": "known_yaml_store_lookup",
    "src": "sdk/net/known_yaml.c"
   },
   {
@@ -10161,6 +10276,11 @@
    "src": "sdk/sensor/include/duneos/charger.h"
   },
   {
+   "count": 2,
+   "dst": "ld2450_set_multi_target",
+   "src": "sdk/sensor/include/duneos/ld2450.h"
+  },
+  {
    "count": 1,
    "dst": "duneos_battery_provision",
    "src": "sdk/sensor/libbattery.c"
@@ -10209,6 +10329,11 @@
    "count": 3,
    "dst": "DUNEOS_BATTERY_GAUGE_ADDR",
    "src": "sdk/sensor/libip5306.c"
+  },
+  {
+   "count": 1,
+   "dst": "ld2450_set_multi_target",
+   "src": "sdk/sensor/libld2450.c"
   },
   {
    "count": 2,
@@ -10343,6 +10468,11 @@
   {
    "count": 2,
    "dst": "duneos_supervisor_launch",
+   "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
+  },
+  {
+   "count": 1,
+   "dst": "klog_capture_rom_output",
    "src": "specs/SPEC-28-5-esp-idf-decoupling.md"
   },
   {
@@ -10548,6 +10678,16 @@
   {
    "count": 1,
    "dst": "duneos_data_path_lookup",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "known_yaml_store_locate",
+   "src": "specs/SPEC-dup-05-known-yaml-writer.md"
+  },
+  {
+   "count": 2,
+   "dst": "known_yaml_store_lookup",
    "src": "specs/SPEC-dup-05-known-yaml-writer.md"
   },
   {
@@ -10918,6 +11058,11 @@
   {
    "count": 2,
    "dst": "duneos_platform_early_console",
+   "src": "specs/SPEC-m5core-01-board.md"
+  },
+  {
+   "count": 1,
+   "dst": "klog_capture_rom_output",
    "src": "specs/SPEC-m5core-01-board.md"
   },
   {
@@ -11368,6 +11513,16 @@
   {
    "count": 1,
    "dst": "duneos_data_path_lookup",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 4,
+   "dst": "known_yaml_store_locate",
+   "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
+  },
+  {
+   "count": 1,
+   "dst": "known_yaml_store_lookup",
    "src": "specs/SPEC-perm-01-fs-write-enforcement.md"
   },
   {
@@ -11843,6 +11998,11 @@
   {
    "count": 1,
    "dst": "DUNEOS_SD_CMD_TIMEOUT_MS",
+   "src": "specs/SPEC-sd-esp32-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "klog_capture_rom_output",
    "src": "specs/SPEC-sd-esp32-01.md"
   },
   {
@@ -12353,6 +12513,11 @@
   {
    "count": 1,
    "dst": "duneos_usb_set_boot_mode",
+   "src": "specs/SPEC-usb-01-mode-switch.md"
+  },
+  {
+   "count": 1,
+   "dst": "klog_capture_rom_output",
    "src": "specs/SPEC-usb-01-mode-switch.md"
   },
   {
@@ -13958,6 +14123,11 @@
   {
    "count": 1,
    "dst": "duneos_supervisor_launch",
+   "src": "tests/host/test_boot_core.c"
+  },
+  {
+   "count": 1,
+   "dst": "klog_capture_rom_output",
    "src": "tests/host/test_boot_core.c"
   },
   {
@@ -15676,36 +15846,6 @@
    "src": "tests/host/test_gfx_wide.c"
   },
   {
-   "count": 2,
-   "dst": "case_a_failing_line_stops_the_run",
-   "src": "tests/host/test_gpio_bulk.c"
-  },
-  {
-   "count": 2,
-   "dst": "case_abi_values_are_appended",
-   "src": "tests/host/test_gpio_bulk.c"
-  },
-  {
-   "count": 2,
-   "dst": "case_get_packs_levels_in_array_order",
-   "src": "tests/host/test_gpio_bulk.c"
-  },
-  {
-   "count": 2,
-   "dst": "case_get_reads_the_full_width",
-   "src": "tests/host/test_gpio_bulk.c"
-  },
-  {
-   "count": 2,
-   "dst": "case_refuses_an_empty_or_oversized_request",
-   "src": "tests/host/test_gpio_bulk.c"
-  },
-  {
-   "count": 2,
-   "dst": "case_set_applies_each_bit_to_its_line",
-   "src": "tests/host/test_gpio_bulk.c"
-  },
-  {
    "count": 1,
    "dst": "GPIO_GET_CHIPINFO_IOCTL",
    "src": "tests/host/test_gpio_v2.c"
@@ -17201,6 +17341,11 @@
    "src": "tests/host/test_kmsg.c"
   },
   {
+   "count": 1,
+   "dst": "klog_capture_rom_output",
+   "src": "tests/host/test_kmsg.c"
+  },
+  {
    "count": 2,
    "dst": "test_a_caught_up_reader_waits_for_the_next_line",
    "src": "tests/host/test_kmsg.c"
@@ -17238,6 +17383,16 @@
   {
    "count": 1,
    "dst": "duneos_data_path_lookup",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 3,
+   "dst": "known_yaml_store_locate",
+   "src": "tests/host/test_known_yaml.c"
+  },
+  {
+   "count": 2,
+   "dst": "known_yaml_store_lookup",
    "src": "tests/host/test_known_yaml.c"
   },
   {
@@ -17507,6 +17662,11 @@
   },
   {
    "count": 1,
+   "dst": "led_fade_light_by_rgb16",
+   "src": "tests/host/test_led_blend.c"
+  },
+  {
+   "count": 1,
    "dst": "led_fade_to_black_by_rgb16",
    "src": "tests/host/test_led_blend.c"
   },
@@ -17574,6 +17734,11 @@
    "count": 2,
    "dst": "test_offset_shift_and_wrap",
    "src": "tests/host/test_led_gradient.c"
+  },
+  {
+   "count": 1,
+   "dst": "led_ease16_in_out_cubic",
+   "src": "tests/host/test_led_math.c"
   },
   {
    "count": 2,
@@ -22858,6 +23023,11 @@
   {
    "count": 1,
    "dst": "duneos_supervisor_app_calloc",
+   "src": "tools/dbt/qemu.py"
+  },
+  {
+   "count": 1,
+   "dst": "klog_capture_rom_output",
    "src": "tools/dbt/qemu.py"
   },
   {
@@ -38982,7 +39152,6 @@
    "kernel/duneos_kernel/src/drivers/gpio/drv_gpiochip_mcp23017.c",
    "kernel/duneos_kernel/src/drivers/gpio/drv_gpiochip_pcf8574.c",
    "kernel/duneos_kernel/src/drivers/gpio/drv_gpiochip_sx1509.c",
-   "kernel/duneos_kernel/src/drivers/gpio/gpio_bulk.h",
    "kernel/duneos_kernel/src/drivers/gpio/gpio_v2.c",
    "kernel/duneos_kernel/src/drivers/gpio/gpio_v2.h",
    "kernel/duneos_kernel/src/drivers/gpio/gpiochip_table.h",
@@ -39874,7 +40043,6 @@
    "tests/host/test_gfx_font_pin.c",
    "tests/host/test_gfx_wide.c",
    "tests/host/test_glob.c",
-   "tests/host/test_gpio_bulk.c",
    "tests/host/test_gpio_v2.c",
    "tests/host/test_gpio_v2_abi.c",
    "tests/host/test_heap_regions.c",
@@ -40773,8 +40941,6 @@
    "board_owns_usb_with_tinyusb",
    "bq27220_ensure_design_capacity",
    "canonical_kconfig_symbol",
-   "case_a_failing_line_stops_the_run",
-   "case_abi_values_are_appended",
    "case_adopted_press_swallows_its_release",
    "case_adopted_release_is_silent",
    "case_bounce_shorter_than_window_emits_nothing",
@@ -40784,8 +40950,6 @@
    "case_counter_cleared_at_resume",
    "case_enters_only_on_idle_to_off",
    "case_event_restarts_countdown",
-   "case_get_packs_levels_in_array_order",
-   "case_get_reads_the_full_width",
    "case_init_rejects_a_bad_io",
    "case_init_stops_on_transport_error",
    "case_leaves_on_idle_to_on",
@@ -40793,10 +40957,8 @@
    "case_other_press_while_swallowing",
    "case_pin_to_cell_and_percent",
    "case_press_held_across_window_is_one_press",
-   "case_refuses_an_empty_or_oversized_request",
    "case_resume_mid_detent_lands_on_the_next_rest",
    "case_safe_boot_never_enters",
-   "case_set_applies_each_bit_to_its_line",
    "case_set_timeout_restarts_not_state",
    "case_stale_count_is_irrelevant",
    "case_stays_ready_until_something_happens",
@@ -41089,6 +41251,12 @@
    "imports_need_absent_driver",
    "input_sources_wake_active",
    "is_watchdog_policy_symbol",
+   "klog_capture_rom_output",
+   "known_yaml_store_locate",
+   "known_yaml_store_lookup",
+   "ld2450_set_multi_target",
+   "led_ease16_in_out_cubic",
+   "led_fade_light_by_rgb16",
    "led_fade_to_black_by_rgb16",
    "led_fade_to_black_by_rgb8",
    "led_hsv16_to_rgb16_spectrum",

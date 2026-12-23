@@ -2,7 +2,7 @@
 
 Status: APPROVED (owner 2026-12-22)
 Blocking questions: none
-Files scope: apps/system/logd/**, apps/system/syslogd/**, apps/system/telnet_shell/**, apps/system/telnetd/**, apps/system/wifi_daemon/**, apps/system/wpa_supplicant/**, apps/system/ntpd/**, apps/system/kb_iomatrix/**, apps/system/bin/wpa_cli/**, apps/system/bin/logread/**, apps/system/bin/fwupdmgr/**, apps/system/bin/iw/**, apps/system/battery_daemon/**, apps/system/battery_pub/**, apps/system/bin/battery/**, apps/user/wifi/**, apps/user/wifiscan/**, apps/user/settings/**, sdk/log/**, sdk/net/**, kernel/duneos_kernel/include/duneos/libdune.h, kernel/duneos_kernel/include/duneos/ambient.h, kernel/duneos_kernel/include/duneos/abi.h, kernel/duneos_kernel/src/init.c, kernel/duneos_kernel/src/vfs/**, kernel/duneos_kernel/src/vfs_tmp.c, kernel/duneos_kernel/src/symbols.c, libdune/src/**, boards/*/etc/**, boards/*/init.yaml, profiles/**, tools/dbt/**, tests/host/**, tests/board/**, docs/**, ROADMAP.md, CHANGELOG.md, .github/workflows/ci.yml
+Files scope: apps/system/**, apps/user/settings/**, apps/user/wifi/**, sdk/log/**, sdk/net/**, profiles/**, boards/m5stack-cardputer/ram_budget.yaml, boards/m5stack-core/ram_budget.yaml, boards/lilygo-t-embed-cc1101/ram_budget.yaml, kernel/duneos_kernel/include/duneos/**, tests/host/**, tests/board/**, tools/dbt/**, docs/**, project/**, CHANGELOG.md, ROADMAP.md, CLAUDE.md, mkdocs.yml, .github/workflows/ci.yml, apps/system/logd/**, apps/system/syslogd/**, apps/system/telnet_shell/**, apps/system/telnetd/**, apps/system/wifi_daemon/**, apps/system/wpa_supplicant/**, apps/system/ntpd/**, apps/system/kb_iomatrix/**, apps/system/bin/wpa_cli/**, apps/system/bin/logread/**, apps/system/bin/fwupdmgr/**, apps/system/bin/iw/**, apps/system/battery_daemon/**, apps/system/battery_pub/**, apps/system/bin/battery/**, apps/user/wifi/**, apps/user/wifiscan/**, apps/user/settings/**, sdk/log/**, sdk/net/**, kernel/duneos_kernel/include/duneos/libdune.h, kernel/duneos_kernel/include/duneos/ambient.h, kernel/duneos_kernel/include/duneos/abi.h, kernel/duneos_kernel/src/init.c, kernel/duneos_kernel/src/vfs/**, kernel/duneos_kernel/src/vfs_tmp.c, kernel/duneos_kernel/src/symbols.c, libdune/src/**, boards/*/etc/**, boards/*/init.yaml, profiles/**, tools/dbt/**, tests/host/**, tests/board/**, docs/**, ROADMAP.md, CHANGELOG.md, .github/workflows/ci.yml
 Depends on:
 - LINUX-01 (stderr, exit statuses, rename hook) and LINUX-02 (`wpa_cli`, `logread`, `fwupdmgr` exist).
 - NET-SVC-01 owns `hostapd`, `dnsmasq` and ifupdown and excludes `apps/system/wifi_daemon/**`. Merge it first, or rebase on it: its `/tmp/state/hostapd`, `/tmp/state/dnsmasq`, `/tmp/state/ifstate` and its ifdown-vs-wifi_daemon behaviour (ADR 079 addendum) must follow this spec's renames and `/run`.
@@ -223,3 +223,14 @@ Owner's rule: a log line is never written to flash. Today `sdk/log/dlog.c:36` fa
 - With a card the files live on the card, as today.
 - Repeated faults (connect, scan, clock sync) log a bounded number of lines until the next success, whatever the destination: a pure function, host test over 1000 failures.
 - A test fails if any in-tree app or SDK file opens a path for writing whose name matches a log on a flash mount.
+
+## Orchestrator notes before the first cycle (2026-12-23)
+- Base: e1c8afcf holds origin/main 7cdc9082 and the whole unmerged chain (MAIN-FIX-02, WDT-LS-01, LINUX-04, LINUX-01, LINUX-02, NET-SVC-01 with 01B, INPUT-ISR-01, FLASH-BOOT-01). ABI 21 here; take 22 only if this spec changes the ABI.
+- **Never create or remove a worktree or a clone.** To compare with a base, `git show <rev>:<path>` or `git archive` into `.harness/tmp/`.
+- **RAM and flash are tight:** `cardputer-release` has 30 free blocks for a margin of 26, `t-embed-release` 19 (an owner decision is pending on its partition), the launcher + iconcache stage is 5428 B short, and the M5 Core has 1544 B of exec pool left beside `bala`. Splitting SNTP out into `ntpd` must not add a resident stack where one can be avoided: Q8's fallback (`ntpd -q` on link-up) is the default on boards without PSRAM unless the figures show the resident form costs under 1 KB. State every daemon's stack, data and image size before and after.
+- Secrets: a passphrase is never printed, logged, or put in a test, a doc or a commit; tests use the fixed fake values the tree already has.
+- `known.yaml` migration: read once, never deleted, and a failure to write the new file leaves WiFi working from the old one.
+- The `hostapd_cli` and Settings lookups that stop at 16 slots are fixed here, since both look for a daemon.
+- `apps/system/btn_gpio` is an empty stub that nothing starts: remove it.
+- `Files scope`: outside it, stop and report.
+- Board runs are the orchestrator's.
