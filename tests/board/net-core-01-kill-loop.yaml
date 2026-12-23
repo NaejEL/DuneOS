@@ -12,89 +12,109 @@ steps:
     command: cat /proc/meminfo
     status: 0
   - kind: run
-    command: start ap_smoke duneos-kill-test --open
+    command: ap_smoke duneos-kill-test --open > /dev/null 2>&1 &
+    status: 0
   - kind: run
     command: killall ap_smoke
   - kind: run
-    command: start ap_smoke duneos-kill-test --open
+    command: ap_smoke duneos-kill-test --open > /dev/null 2>&1 &
+    status: 0
   - kind: run
     command: killall ap_smoke
   - kind: run
-    command: start ap_smoke duneos-kill-test --open
+    command: ap_smoke duneos-kill-test --open > /dev/null 2>&1 &
+    status: 0
   - kind: run
     command: killall ap_smoke
   - kind: run
-    command: start ap_smoke duneos-kill-test --open
+    command: ap_smoke duneos-kill-test --open > /dev/null 2>&1 &
+    status: 0
   - kind: run
     command: killall ap_smoke
   - kind: run
-    command: start ap_smoke duneos-kill-test --open
+    command: ap_smoke duneos-kill-test --open > /dev/null 2>&1 &
+    status: 0
   - kind: run
     command: killall ap_smoke
   - kind: run
-    command: start ap_smoke duneos-kill-test --open
+    command: ap_smoke duneos-kill-test --open > /dev/null 2>&1 &
+    status: 0
   - kind: run
     command: killall ap_smoke
   - kind: run
-    command: start ap_smoke duneos-kill-test --open
+    command: ap_smoke duneos-kill-test --open > /dev/null 2>&1 &
+    status: 0
   - kind: run
     command: killall ap_smoke
   - kind: run
-    command: start ap_smoke duneos-kill-test --open
+    command: ap_smoke duneos-kill-test --open > /dev/null 2>&1 &
+    status: 0
   - kind: run
     command: killall ap_smoke
   - kind: run
-    command: start ap_smoke duneos-kill-test --open
+    command: ap_smoke duneos-kill-test --open > /dev/null 2>&1 &
+    status: 0
   - kind: run
     command: killall ap_smoke
   - kind: run
-    command: start ap_smoke duneos-kill-test --open
+    command: ap_smoke duneos-kill-test --open > /dev/null 2>&1 &
+    status: 0
   - kind: run
     command: killall ap_smoke
   - kind: run
-    command: start ap_smoke duneos-kill-test --open
+    command: ap_smoke duneos-kill-test --open > /dev/null 2>&1 &
+    status: 0
   - kind: run
     command: killall ap_smoke
   - kind: run
-    command: start ap_smoke duneos-kill-test --open
+    command: ap_smoke duneos-kill-test --open > /dev/null 2>&1 &
+    status: 0
   - kind: run
     command: killall ap_smoke
   - kind: run
-    command: start ap_smoke duneos-kill-test --open
+    command: ap_smoke duneos-kill-test --open > /dev/null 2>&1 &
+    status: 0
   - kind: run
     command: killall ap_smoke
   - kind: run
-    command: start ap_smoke duneos-kill-test --open
+    command: ap_smoke duneos-kill-test --open > /dev/null 2>&1 &
+    status: 0
   - kind: run
     command: killall ap_smoke
   - kind: run
-    command: start ap_smoke duneos-kill-test --open
+    command: ap_smoke duneos-kill-test --open > /dev/null 2>&1 &
+    status: 0
   - kind: run
     command: killall ap_smoke
   - kind: run
-    command: start ap_smoke duneos-kill-test --open
+    command: ap_smoke duneos-kill-test --open > /dev/null 2>&1 &
+    status: 0
   - kind: run
     command: killall ap_smoke
   - kind: run
-    command: start ap_smoke duneos-kill-test --open
+    command: ap_smoke duneos-kill-test --open > /dev/null 2>&1 &
+    status: 0
   - kind: run
     command: killall ap_smoke
   - kind: run
-    command: start ap_smoke duneos-kill-test --open
+    command: ap_smoke duneos-kill-test --open > /dev/null 2>&1 &
+    status: 0
   - kind: run
     command: killall ap_smoke
   - kind: run
-    command: start ap_smoke duneos-kill-test --open
+    command: ap_smoke duneos-kill-test --open > /dev/null 2>&1 &
+    status: 0
   - kind: run
     command: killall ap_smoke
   - kind: run
-    command: start ap_smoke duneos-kill-test --open
+    command: ap_smoke duneos-kill-test --open > /dev/null 2>&1 &
+    status: 0
   - kind: run
     command: killall ap_smoke
   - kind: sleep
     seconds: 3
   - kind: run
-    command: start ap_smoke duneos-kill-test --open
+    command: ap_smoke duneos-kill-test --open > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 3

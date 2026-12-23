@@ -1,12 +1,12 @@
 /*
- * test_posix_sock — board check for POSIX-06. `run test_posix_sock` brings the
+ * test_posix_sock — board check for POSIX-06. `test_posix_sock` brings the
  * network stack up (duneos_wifi_init) and exercises sockets over loopback,
  * 127.0.0.1, through the standard headers alone: TCP listen, connect and accept,
  * getsockname and getpeername, a non-blocking connect finished by poll() and
  * SO_ERROR, FIONREAD, a UDP sendmsg/recvmsg round trip, a recv into an invalid
  * pointer, and getaddrinfo with gai_strerror. With a WiFi association one more
  * line resolves a public name. The last line is `test_posix_sock: <N> checks,
- * <M> failed`. Blocking calls are stop safe points: `run -b sock_smoke` then
+ * <M> failed`. Blocking calls are stop safe points: `sock_smoke &` then
  * `killall sock_smoke` checks that on the board.
  */
 

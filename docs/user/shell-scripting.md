@@ -102,10 +102,10 @@ A script is a text file. Run one by its name, exactly as you run an app:
 
 ```text
 $ backup.sh /sd/photos 'my folder'
-$ run backup.sh /sd/photos
+$ ./backup.sh /sd/photos
 ```
 
-The shell looks in `/bin`, then `/sd/bin`, then `/sd/apps`, and a name with a slash
+The shell looks in the directories of `$PATH` (by default `/bin`, `/sd/bin`, `/sd/apps`), and a name with a slash
 (`./backup.sh`, `/sd/work/backup.sh`) is used as written. The name must end in
 `.sh`. A script can be at most 3071 bytes. Inside it, `$1` and the others are the
 arguments you gave, `exit N` ends it with status `N`, and `return` does the same.
@@ -157,13 +157,13 @@ off again (the default). Anything that is not made only of `n`, `e` and `E` afte
 Any other file descriptor number (`3>`, `4<`, `2>&3`) is refused with
 `shell: unsupported redirection '3>'`, status 2, and nothing runs. Error messages of the `/bin`
 commands go to the error output, so `ls /nonexistent > /tmp/o` still prints the error on the console
-and leaves `/tmp/o` empty. The messages of a built-in (`cd:`, `test:`) stay on the console, and a
-background job cannot take `2>`.
+and leaves `/tmp/o` empty. The messages of a built-in (`cd:`, `test:`) stay on the console, and `2>`
+within a line that `/bin/sh` runs is refused for a background job.
 
 ## Environment
 
 `PATH` lists the directories searched for a command, separated by `:`. It defaults to
-`/bin:/sd/bin`. `HOME` defaults to `/`, and `cd` with no argument goes there.
+`/bin:/sd/bin:/sd/apps`. `HOME` defaults to `/`, and `cd` with no argument goes there.
 `export NAME=value` (or `export NAME` for a variable already set) hands the variable to the apps the
 shell starts, `unset NAME` removes it, and `env` lists what apps will inherit.
 
@@ -201,18 +201,33 @@ fit, a glob with too many matches, or an app given more arguments than it can ta
   functions in a script, and a script run by name is a subshell: the variables it sets, the
   functions it defines and the directory it changes to are gone when it ends. `source FILE` keeps
   them. A board without PSRAM (the CardPuter) has no `/bin/sh`: its shell
-  runs scripts itself, functions and a script's variables persist, and `( ... )`, `jobs`, `wait`,
-  `$!` and a `&` anywhere but at the end of one plain command are not available there.
+  runs scripts itself, functions and a script's variables persist, and `( ... )` and a `&` after a
+  pipeline are not available there. `cmd &`, `jobs`, `wait` and `$!` work on both kinds of board.
 - `sh FILE [ARGS]` and `sh -c TEXT` run a file or text directly. Without `sh` installed a line that
   needs it prints `sh: command not found` (127).
 - A command word with a `/` runs an app by path: `./tool`, `../y/tool`, `/sd/apps/tool`
-  (`.dap` is added).
+  (`.dap` is added), on every board. A path that does not exist prints `NAME: not found` (127).
 - Word splitting happens only for `"$@"` and the words of `for`; `$VAR` is a single
   word.
 - Command lines and statements are limited to about 255 characters.
-- Only an external command or pipeline runs in the background: `script.sh &`, `f &`, `( ... ) &`
-  and a builtin with `&` are refused. There is no `fg`, `bg` or `kill %N`.
+- Only an external command or pipeline runs in the background: `script.sh &`, `f &`, `( ... ) &`,
+  a builtin with `&` and `a && b &` are refused with a message. There is no `fg`, `bg`,
+  Ctrl-Z or `kill %N`: a task cannot be suspended at an arbitrary point.
 - A subshell runs in the same task, so it is not concurrent and `trap` does not exist.
+
+Where jobs differ from BusyBox `ash`:
+
+- `exit` ends the jobs of the shell, where `ash` leaves them running: the shell reads a job's
+  output, and the system stops the children of an app that ends. Use
+  `start-stop-daemon -S -b -x PATH [-- ARGS]` for a program that must outlive the shell.
+- At most three jobs per shell: the system holds eight child records in all.
+- `sh` waits for the jobs of its text before it ends, so a script or a list on a board with PSRAM
+  holds the prompt until they finish. Start a long-lived program from a script with
+  `start-stop-daemon`.
+- `cmd &; next` is accepted, where Linux reports a syntax error: `dbt shell` types its commands
+  that way.
+- `nohup` and `setsid` do not exist: DuneOS has no `exec`, so the pid they would report would be
+  that of a program that has already ended.
 
 A runnable example is `boards/m5stack-cardputer/etc/script01.sh`: copy it to
 `/sd/bin` and run `script01.sh a 'b c'`; every line it prints starts with `PASS`.

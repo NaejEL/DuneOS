@@ -1,10 +1,10 @@
 # `test_netmem source` from a CardPuter to the T-Embed sink, 30 s: the figure the ledger calls 70 kBps.
 #   python3 tools/dbt.py shell script tests/board/net_ram_source.yaml --usb 3-2    # CardPuter
-# The T-Embed is the peer. It runs `run -b wifi_daemon`, waits until its own station has an address, then
-# `run -b ap_smoke net-ram-peer --open`, then `run <path>/test_netmem.dap --peer 192.168.4.1 sink 5601 200` twice
+# The T-Embed is the peer. It runs `wifi_daemon &`, waits until its own station has an address, then
+# `ap_smoke net-ram-peer --open &`, then `<path>/test_netmem.dap --peer 192.168.4.1 sink 5601 200` twice
 # in a row: a sink ends with its first client and this script makes two transfers. With no address on the peer's
 # own wlan0 (access point alone) the sink exits `no network after 15 s` and the source reads `connect failed`.
-# The probe runs by explicit path, never by name: `run test_netmem` takes the first copy of the scan order
+# The probe runs by explicit path, never by name: `test_netmem` takes the first copy of the scan order
 # (/bin, /sd/bin, /sd/apps), which on a card that carries an older build is the old probe. Deploy the branch's
 # build first (`cd apps/user/test_netmem && python3 ../../../tools/dbt.py build`, then
 # `python3 ../../../tools/dbt.py deploy <sd target>`) and check the file date on the card.
@@ -30,7 +30,7 @@ steps:
   - kind: sleep
     seconds: 10
   - kind: run
-    command: run -b wifi_daemon
+    command: wifi_daemon > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 3
@@ -44,7 +44,7 @@ steps:
     command: cat /proc/meminfo
     status: 0
   - kind: run
-    command: run /sd/apps/test_netmem.dap --peer 192.168.4.1 source 192.168.4.1 5601 30
+    command: /sd/apps/test_netmem.dap --peer 192.168.4.1 source 192.168.4.1 5601 30
     status: 0
     timeout: 90
     expect:
@@ -58,7 +58,7 @@ steps:
   - kind: sleep
     seconds: 5
   - kind: run
-    command: run /sd/apps/test_netmem.dap --peer 192.168.4.1 source 192.168.4.1 5601 30 1024
+    command: /sd/apps/test_netmem.dap --peer 192.168.4.1 source 192.168.4.1 5601 30 1024
     status: 0
     timeout: 90
     expect:

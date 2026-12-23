@@ -7,7 +7,7 @@ steps:
   - kind: wait_prompt
     timeout: 60
   - kind: run
-    command: run -b wifi_daemon
+    command: wifi_daemon > /dev/null 2>&1 &
     status: any
   - kind: sleep
     seconds: 5

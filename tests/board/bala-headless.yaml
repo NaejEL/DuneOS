@@ -59,7 +59,7 @@ steps:
     command: echo ready > /tmp/bala.txt
     status: 0
   - kind: run
-    command: run -b bala
+    command: bala > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 60
@@ -94,7 +94,7 @@ steps:
     command: stop launcher
     status: any
   - kind: run
-    command: run -b bala
+    command: bala > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 5

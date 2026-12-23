@@ -3,12 +3,12 @@
  * free, largest block and low-water mark, and their change against the start of the
  * run. The probe's own buffers come from its heap pool, so they stay out of the
  * kernel's figures. Usage:
- *   run test_netmem sockets <udp|tcp> <n>
- *   run test_netmem sink [port] [seconds]
- *   run test_netmem source <ipv4> <port> <seconds> [chunk]
- *   run test_netmem conns <ipv4> <port> <n> [seconds]
- *   run test_netmem get <ipv4> <port> <path>
- *   run test_netmem logs <count> <interval_ms>   (no network: error records to /dev/kmsg, which the
+ *   test_netmem sockets <udp|tcp> <n>
+ *   test_netmem sink [port] [seconds]
+ *   test_netmem source <ipv4> <port> <seconds> [chunk]
+ *   test_netmem conns <ipv4> <port> <n> [seconds]
+ *   test_netmem get <ipv4> <port> <path>
+ *   test_netmem logs <count> <interval_ms>   (no network: error records to /dev/kmsg, which the
  *     console shows as log lines from this task, for the console burst test)
  * `--peer <ipv4>` before the mode waits for an address of the board's own interface, for a
  * peer that is a stand-alone access point (no default route).

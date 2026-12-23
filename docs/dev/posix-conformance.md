@@ -858,7 +858,7 @@ in one call. Its status is in the table below.
 | `posix_spawnattr_setschedpolicy` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | untested (stale) | untested (stale) |
 | `posix_spawnattr_setsigdefault` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | untested (stale) | untested (stale) |
 | `posix_spawnattr_setsigmask` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | stored, never applied | untested (stale) | untested (stale) |
-| `posix_spawnp` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | searches /bin, /sd/bin and /sd/apps for NAME.dap, not PATH; the limits of posix_spawn | untested (stale) | untested (stale) |
+| `posix_spawnp` | POSIX_SPAWN | EXT-SPAWN | `spawn.h` | partial | libdune |  |  | searches the PATH of the caller's environment for NAME.dap, else /bin:/sd/bin:/sd/apps; the limits of posix_spawn | untested (stale) | untested (stale) |
 | `wait` | POSIX_SPAWN | EXT-SPAWN | `sys/wait.h` | partial | libdune |  |  | waitpid(-1, status, 0): children of the calling task only | untested (stale) | untested (stale) |
 | `waitpid` | POSIX_SPAWN | EXT-SPAWN | `sys/wait.h` | partial | kernel |  |  | children of the calling task only; pid greater than 0 or -1, options 0 and WNOHANG; a child ended by the kernel or a signal is WIFSIGNALED | untested (stale) | untested (stale) |
 | `cfgetispeed` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  | untested | untested |

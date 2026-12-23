@@ -228,36 +228,32 @@ def _parse(tmp_path):
 def test_the_board_script_parses_and_covers_the_run(tmp_path):
     steps = _parse(tmp_path)
     commands = list(_commands(steps))
-    for needed in ("ls /dev", "cat /proc/meminfo", "stop launcher", "run ledbench frames 200", "run ledbench capped 120",
-                   "run ledbench cap", "run ledbench busy", "run ledbench rmt", "run ledbench math",
-                   "run bala_leds demo --hold 200", "run bala_leds watch 60 --off", "run bala_leds watch 60",
-                   "run -b bala", "stop bala", "killall bala", "klog", "echo ready > /tmp/bala.txt"):
+    for needed in ("ls /dev", "cat /proc/meminfo", "stop launcher", "ledbench frames 200", "ledbench capped 120",
+                   "ledbench cap", "ledbench busy", "ledbench rmt", "ledbench math",
+                   "bala_leds demo --hold 200", "bala_leds watch 60 --off", "bala_leds watch 60",
+                   "bala > /dev/null 2>&1 &", "stop bala", "killall bala", "klog", "echo ready > /tmp/bala.txt"):
         assert needed in commands, needed
-    assert commands.count("run ledbench busy") == 4
+    assert commands.count("ledbench busy") == 4
     assert [s["kind"] for s in steps].count("reboot") == 3
     assert len([s for s in steps if s["kind"] == "klog"]) == 4
     repeats = [s for s in steps if s["kind"] == "repeat"]
     assert len(repeats) == 1 and repeats[0]["count"] == 20
-    demo = next(s for s in steps if s["kind"] == "run" and s["command"].startswith("run bala_leds demo"))
+    demo = next(s for s in steps if s["kind"] == "run" and s["command"].startswith("bala_leds demo"))
     assert len(demo["expect"]) == 12
     head = "\n".join(_blob(SCRIPT).splitlines()[:12])
     assert "RULE" in head and "motors" in head
 
 
 def test_every_program_of_the_board_script_is_in_the_led_image(tmp_path):
-    builtins = {"cd", "pwd", "echo", "run", "test", "set", "exit", "help", "true", "false"}
+    builtins = {"cd", "pwd", "echo", "test", "set", "exit", "help", "true", "false"}
     image = set(expand_doc(yaml.safe_load(_blob("profiles/m5stack-core-led/profile.yaml")))["apps_flash"])
     for command in _commands(_parse(tmp_path)):
         for part in command.split("|"):
             words = shlex.split(part.split(">")[0])
             if not words:
                 continue
-            if words[0] == "run":
-                rest = [w for w in words[1:] if not w.startswith("-")]
-                program = rest[0] if rest else None
-            else:
-                program = words[0]
-            if program and program not in builtins:
+            program = words[0]
+            if program not in builtins:
                 assert program in image, f"{command!r}: {program!r} is not in m5stack-core-led"
 
 
@@ -276,7 +272,7 @@ def _judge(step, output):
 
 def test_the_runner_accepts_a_good_demo_and_a_good_watch_and_refuses_a_missing_state(tmp_path):
     steps = _parse(tmp_path)
-    demo = next(s for s in steps if s["kind"] == "run" and s["command"].startswith("run bala_leds demo"))
+    demo = next(s for s in steps if s["kind"] == "run" and s["command"].startswith("bala_leds demo"))
     lines = [
         "led state=fault fx=status marker=none frame=" + "ff0000" * 10,
         "led state=fallen fx=status marker=none frame=" + "ff6f00" * 10,
@@ -294,7 +290,7 @@ def test_the_runner_accepts_a_good_demo_and_a_good_watch_and_refuses_a_missing_s
     assert _judge(demo, "\n".join(lines) + "\n") is None
     assert _judge(demo, "\n".join(lines[:5] + lines[6:]) + "\n") is not None
 
-    watches = [s for s in steps if s["kind"] == "run" and s["command"].startswith("run bala_leds watch")]
+    watches = [s for s in steps if s["kind"] == "run" and s["command"].startswith("bala_leds watch")]
     off, on = watches
     assert _judge(off, "leds watch frames=0 dt_max_us=10450 overruns=0 i2c_err=0\n") is None
     assert _judge(off, "leds watch frames=3 dt_max_us=10450 overruns=0 i2c_err=0\n") is not None

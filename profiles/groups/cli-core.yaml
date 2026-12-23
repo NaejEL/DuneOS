@@ -54,4 +54,5 @@ excluded:
   sh: needs PSRAM (ADR 074), so a no-PSRAM board cannot run it
   nano: needs a display and is 37 KB; release profiles keep it on the SD
   fwupdmgr: needs a companion board (capability companion)
+  start-stop-daemon: only the images with a telnet service and the full ones carry it (a serial shell ends only when told to, so `&` is enough there); elsewhere copy it to the SD card
   usbmode: only makes sense on a board with USB-Serial/JTAG, which a plain ESP32 lacks

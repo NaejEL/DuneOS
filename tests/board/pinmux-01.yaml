@@ -1,7 +1,7 @@
 # profile: cardputer-full
 # Pin groups on the CardPuter (ADR 082), one serial session, `cardputer-full` flashed and
 # apps/user/test_pinmux, radar and i2cscope deployed to /sd/apps, and test_pinmux also to /sd/bin
-# (`dbt deploy --bin`: the shell finds a bare command in /bin and /sd/bin only):
+# (`dbt deploy --bin`):
 #   python3 tools/dbt.py shell script tests/board/pinmux-01.yaml --usb 3-2 --log pinmux-01.log
 # Sections: idle RAM after a cold boot, the basic switch, apps and reaping, the radar's busy
 # status and retry, the logic0 observer, the open/close cycle and its leak figures.
@@ -27,7 +27,7 @@ steps:
     expect_not:
       - 'cannot open'
   - kind: run
-    command: run -b test_pinmux hold /dev/uart1 120
+    command: test_pinmux hold /dev/uart1 120 > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 3
@@ -60,7 +60,7 @@ steps:
 
   # Apps and reaping: the radar holds /dev/uart1, a kill gives the port back.
   - kind: run
-    command: run -b radar
+    command: radar > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 4
@@ -86,7 +86,7 @@ steps:
   - kind: sleep
     seconds: 2
   - kind: run
-    command: run -b i2cscope
+    command: i2cscope > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 4
@@ -116,12 +116,12 @@ steps:
   # EBUSY within 2 s of the release proves the radar took the port, that is kept retrying. The
   # radar draws its mode on screen only; its stdout of a background run is not readable from here.
   - kind: run
-    command: run -b test_pinmux hold /dev/i2c-0 8
+    command: test_pinmux hold /dev/i2c-0 8 > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 1
   - kind: run
-    command: run -b radar
+    command: radar > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 3
@@ -143,7 +143,7 @@ steps:
 
   # The observer: logic0 is compatible with I2C and refused beside the UART, both ways.
   - kind: run
-    command: run -b test_pinmux hold /dev/i2c-0 15
+    command: test_pinmux hold /dev/i2c-0 15 > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 2
@@ -155,7 +155,7 @@ steps:
   - kind: sleep
     seconds: 14
   - kind: run
-    command: run -b test_pinmux hold /dev/uart1 15
+    command: test_pinmux hold /dev/uart1 15 > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 2

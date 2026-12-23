@@ -1,4 +1,4 @@
-"""Board-script and tooling fixes of the M5 run: `run -b` for apps, netref under the system
+"""Board-script and tooling fixes of the M5 run: `APP &` for apps, netref under the system
 Python, relative build roots, port re-resolution after a flash, and the EN reset of a USB-UART
 bridge before a shell session. Reads the git index (LEG-38); nothing here spawns a process.
 """
@@ -52,10 +52,6 @@ LEGACY_PROFILE = {
     "tests/board/net-core-01-kill-loop.yaml": "cardputer-net",
 }
 
-# Written for the CardPuter before `start` was limited to services: ap_smoke is no service of any
-# CardPuter profile. Outside this spec's files, so it is named and kept visible rather than fixed.
-STALE_SCRIPTS = {"tests/board/net-core-01-kill-loop.yaml"}
-
 
 def _profile_of(path: str, text: str) -> str | None:
     m = re.search(r"^#\s*profile:\s*(\S+)", text, re.M)
@@ -91,16 +87,15 @@ def test_every_board_script_starts_only_services_of_its_own_profile():
             bad[path] = "has a `start` step and names no profile (`# profile: <name>`)"
             continue
         wrong = started_apps(text, _services(profile))
-        if wrong and path not in STALE_SCRIPTS:
+        if wrong:
             bad[path] = f"starts {sorted(set(wrong))}, not services of {profile}"
     assert bad == {}
 
 
-def test_the_stale_script_is_still_stale_so_the_list_cannot_rot():
-    path = "tests/board/net-core-01-kill-loop.yaml"
-    text = _git("show", f":{path}")
-    assert started_apps(text, _services("cardputer-net")) == ["ap_smoke"] * text.count("start ap_smoke")
-    assert STALE_SCRIPTS == {path}
+def test_the_kill_loop_starts_ap_smoke_as_a_job_not_with_start():
+    text = _git("show", ":tests/board/net-core-01-kill-loop.yaml")
+    assert started_apps(text, _services("cardputer-net")) == []
+    assert text.count("command: ap_smoke duneos-kill-test --open > /dev/null 2>&1 &\n    status: 0") == 21
 
 
 def test_a_start_step_is_judged_against_the_scripts_own_profile_not_the_union():
@@ -109,7 +104,7 @@ def test_a_start_step_is_judged_against_the_scripts_own_profile_not_the_union():
     assert started_apps("    command: start ap_smoke --open\n", services) == ["ap_smoke"]
     assert started_apps("    command: start snake\n    command: start launcher\n",
                         {"launcher"}) == ["snake"]
-    assert "command: run -b snake" in _git("show", ":tests/board/net_ram_m5.yaml")
+    assert "command: snake > /dev/null 2>&1 &" in _git("show", ":tests/board/net_ram_m5.yaml")
     assert _profile_of("tests/board/x.yaml", "# profile: cardputer-net\n") == "cardputer-net"
     assert _profile_of("tests/board/x.yaml", "# nothing\n") is None
 

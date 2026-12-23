@@ -175,8 +175,12 @@ That leaves 608 B under `usb_shell`'s 11264 B, so no manifest `stack_size` chang
 | Macro | Value | Where |
 | --- | --- | --- |
 | `SHELL_JOBS_MAX` | 3 | `shell_jobs.h`: jobs alive at once |
-| `SHELL_JOB_TEXT_MAX` | 40 | `shell_jobs.h`: command text kept per job |
+| `SHELL_JOB_TEXT_MAX` | 38 | `shell_jobs.h`: command text kept per job |
 | `SHELL_STREAM_MAX` | 4 | stages per pipeline; `SHELL_JOBS_MAX + SHELL_STREAM_MAX - 1` = 6 = `DUNEOS_CHILD_PER_PARENT` |
 | `SHELL_NEST_DEPTH_MAX` | 3 | a subshell takes one of the levels |
 
 The job table (`shell_jobs_t`) is heap-allocated while a job exists and freed when the last one is dropped. The stack and RAM figures are in ADR 074.
+
+## Addendum - `run` removed (SHELL-RUN-01)
+
+Every `run NAME` in this ADR reads `NAME` today and `run -b NAME` reads `NAME &`; a script starts an app by its name, found on `$PATH` (`/bin:/sd/bin:/sd/apps`) or given as a path. `jobs` and `wait [%N|PID]` are built-ins, `$!` is the pid of the last `&`.

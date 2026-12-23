@@ -90,6 +90,8 @@ static void test_text_is_truncated(void)
     CHECK(strncmp(j->text, long_text, SHELL_JOB_TEXT_MAX - 1) == 0);
 }
 
+/* BusyBox 1.36 ash showjob(): "[1]+  Done                       sleep 5", the text from
+ * column 33; Done(N) for a status, the signal's text for 128 + signal. */
 static void test_lines(void)
 {
     shell_jobs_t t;
@@ -99,8 +101,10 @@ static void test_lines(void)
     char l[96];
 
     CHECK(!shell_job_done(j));
-    shell_job_fmt(l, sizeof(l), j, 1);
-    CHECK_STR(l, "[1] 6 Running ls | wc");
+    shell_job_fmt(l, sizeof(l), &t, j, 1);
+    CHECK_STR(l, "[1]+  Running                    ls | wc &");
+    shell_job_fmt(l, sizeof(l), &t, j, 0);
+    CHECK_STR(l, "[1]+  Running                    ls | wc");
 
     j->reaped = 1;
     CHECK(!shell_job_done(j));
@@ -108,16 +112,49 @@ static void test_lines(void)
     CHECK(shell_job_done(j));
 
     j->code = 0;
-    shell_job_fmt(l, sizeof(l), j, 0);
-    CHECK_STR(l, "[1] Done ls | wc");
-    shell_job_fmt(l, sizeof(l), j, 1);
-    CHECK_STR(l, "[1] 6 Done ls | wc");
+    shell_job_fmt(l, sizeof(l), &t, j, 0);
+    CHECK_STR(l, "[1]+  Done                       ls | wc");
+    CHECK_INT(strchr(l, 'l') - l, 33);
+    shell_job_fmt(l, sizeof(l), &t, j, 1);
+    CHECK_STR(l, "[1]+  Done                       ls | wc");
 
+    j->code = 3;
+    shell_job_fmt(l, sizeof(l), &t, j, 0);
+    CHECK_STR(l, "[1]+  Done(3)                    ls | wc");
+    j->code = 137;
+    shell_job_fmt(l, sizeof(l), &t, j, 0);
+    CHECK_STR(l, "[1]+  Killed                     ls | wc");
     j->code = 143;
-    shell_job_fmt(l, sizeof(l), j, 0);
-    CHECK_STR(l, "[1] Exit 143 ls | wc");
-    shell_job_fmt(l, sizeof(l), j, 1);
-    CHECK_STR(l, "[1] 6 Exit 143 ls | wc");
+    shell_job_fmt(l, sizeof(l), &t, j, 0);
+    CHECK_STR(l, "[1]+  Terminated                 ls | wc");
+    j->code = 130;
+    shell_job_fmt(l, sizeof(l), &t, j, 0);
+    CHECK_STR(l, "[1]+  Interrupt                  ls | wc");
+}
+
+static void test_marks(void)
+{
+    shell_jobs_t t;
+    memset(&t, 0, sizeof(t));
+    int p[] = { 1 };
+    shell_job_t *a = shell_jobs_add(&t, p, 1, -1, "a");
+    CHECK_INT(shell_job_mark(&t, a), '+');
+    shell_job_t *b = shell_jobs_add(&t, p, 1, -1, "b");
+    CHECK_INT(shell_job_mark(&t, a), '-');
+    CHECK_INT(shell_job_mark(&t, b), '+');
+    shell_job_t *c = shell_jobs_add(&t, p, 1, -1, "c");
+    CHECK_INT(shell_job_mark(&t, a), ' ');
+    CHECK_INT(shell_job_mark(&t, b), '-');
+    CHECK_INT(shell_job_mark(&t, c), '+');
+    c->num = 0;
+    CHECK_INT(shell_job_mark(&t, b), '+');
+    CHECK_INT(shell_job_mark(&t, a), '-');
+}
+
+static void test_size(void)
+{
+    /* the table exists on the heap only while a job does: at most 230 B */
+    CHECK(sizeof(shell_jobs_t) <= 230);
 }
 
 static void test_limits_are_macros(void)
@@ -135,6 +172,8 @@ int main(void)
     test_bound();
     test_text_is_truncated();
     test_lines();
+    test_marks();
+    test_size();
     test_limits_are_macros();
     return t_report("test_shell_jobs");
 }

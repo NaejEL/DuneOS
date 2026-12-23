@@ -163,10 +163,23 @@ static bool has_suffix(const char *s, const char *suffix)
     return n >= m && strcmp(s + n - m, suffix) == 0;
 }
 
-int duneos_spawn_resolve(const char *file, bool search, bool (*exists)(const char *path, void *ctx),
-                         void *ctx, char *out, size_t cap)
+const char *duneos_spawn_path_entry(const char *entry)
 {
-    static const char *const dirs[] = { "/bin", "/sd/bin", "/sd/apps", NULL };
+    return entry && strncmp(entry, "PATH=", 5) == 0 ? entry + 5 : NULL;
+}
+
+const char *duneos_spawn_path_of(char *const *env)
+{
+    for (size_t i = 0; env && env[i]; i++) {
+        const char *v = duneos_spawn_path_entry(env[i]);
+        if (v) return v;
+    }
+    return NULL;
+}
+
+int duneos_spawn_resolve(const char *file, bool search, const char *path,
+                         bool (*exists)(const char *path, void *ctx), void *ctx, char *out, size_t cap)
+{
     if (!file || !file[0] || !out || cap == 0) return -EINVAL;
 
     if (!search || strchr(file, '/')) {
@@ -175,12 +188,18 @@ int duneos_spawn_resolve(const char *file, bool search, bool (*exists)(const cha
         return 0;
     }
     const char *suffix = (has_suffix(file, ".dap") || has_suffix(file, ".elf")) ? "" : ".dap";
-    for (int i = 0; dirs[i]; i++) {
-        int n = snprintf(out, cap, "%s/%s%s", dirs[i], file, suffix);
-        if (n < 0 || (size_t)n >= cap) return -ENAMETOOLONG;
-        if (exists && exists(out, ctx)) return 0;
+    const char *p = path && path[0] ? path : DUNEOS_SPAWN_DEFAULT_PATH;
+    for (;;) {
+        const char *e = strchr(p, ':');
+        int len = e ? (int)(e - p) : (int)strlen(p);
+        if (len > 0) {
+            int n = snprintf(out, cap, "%.*s/%s%s", len, p, file, suffix);
+            if (n < 0 || (size_t)n >= cap) return -ENAMETOOLONG;
+            if (exists && exists(out, ctx)) return 0;
+        }
+        if (!e) return -ENOENT;
+        p = e + 1;
     }
-    return -ENOENT;
 }
 
 int duneos_spawn_admit(bool is_app_task, bool captured, int attr_flags)

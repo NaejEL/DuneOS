@@ -1,11 +1,11 @@
 /*
- * Board check for select() and poll() over a socket. Usage: `run sock_smoke
- * <ipv4> <port>` connects to that host, `run sock_smoke` listens on :5555 and
+ * Board check for select() and poll() over a socket. Usage: `sock_smoke
+ * <ipv4> <port>` connects to that host, `sock_smoke` listens on :5555 and
  * takes one client. Three 5 s select() windows over the input device and the
  * socket together report which one woke ("key", "socket" with the bytes, or
  * "timeout"), then one poll(POLLOUT) on the socket prints its revents. Last, one
- * select() on the socket alone with no timeout: data ends it, and `run -b
- * sock_smoke` followed by `killall sock_smoke` shows a stop reaching an app that
+ * select() on the socket alone with no timeout: data ends it, and `sock_smoke &`
+ * followed by `killall sock_smoke` shows a stop reaching an app that
  * is blocked in select() on a socket.
  */
 

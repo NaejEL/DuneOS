@@ -1,17 +1,17 @@
 /*
  * test_posix_signals — board matrix for POSIX-04. One mode per line:
  *
- *   run -b test_posix_signals term   handler on SIGTERM, loop in select; `stop` it
- *   run test_posix_signals int       handler on SIGINT, loop in usleep; press Ctrl-C
- *   run -b test_posix_signals ign    SIG_IGN on SIGTERM, then `stop`: forced
- *   run -b test_posix_signals none   no handler, then `stop`
- *   run test_posix_signals raise     raise(SIGUSR1) with a handler
- *   run test_posix_signals raise-dfl raise(SIGUSR1) with SIG_DFL: exits 128 + SIGUSR1
- *   run test_posix_signals abort     abort(): status 134
- *   run test_posix_signals kill      kill() of a child of its own, and the refusals
- *   run test_posix_signals nosys     sigprocmask and the other ENOSYS calls
- *   run -b test_posix_signals sleep  handler on SIGTERM, in sleep(30); `stop` it
- *   run test_posix_signals           the checks that need no second shell
+ *   test_posix_signals term &   handler on SIGTERM, loop in select; `stop` it
+ *   test_posix_signals int       handler on SIGINT, loop in usleep; press Ctrl-C
+ *   test_posix_signals ign &    SIG_IGN on SIGTERM, then `stop`: forced
+ *   test_posix_signals none &   no handler, then `stop`
+ *   test_posix_signals raise     raise(SIGUSR1) with a handler
+ *   test_posix_signals raise-dfl raise(SIGUSR1) with SIG_DFL: exits 128 + SIGUSR1
+ *   test_posix_signals abort     abort(): status 134
+ *   test_posix_signals kill      kill() of a child of its own, and the refusals
+ *   test_posix_signals nosys     sigprocmask and the other ENOSYS calls
+ *   test_posix_signals sleep &  handler on SIGTERM, in sleep(30); `stop` it
+ *   test_posix_signals           the checks that need no second shell
  */
 
 #include <errno.h>
@@ -208,7 +208,7 @@ static int write_args(const char *mode)
 
 static int spawn_self(const char *mode, int *pid)
 {
-    static const char *const dirs[] = { "/sd/apps/", "/sd/bin/", "/bin/" };
+    static const char *const dirs[] = { "/bin/", "/sd/bin/", "/sd/apps/" };
     int rc = -ENOENT;
     for (unsigned i = 0; i < sizeof(dirs) / sizeof(dirs[0]); i++) {
         char path[64];

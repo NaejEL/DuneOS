@@ -18,7 +18,7 @@
  * universal files (/sd/infrared/assets/{tv,ac,audio,projector}.ir, fetched by
  * `dbt ir library fetch`), with a k/N counter and BACK to stop.
  *
- * `run infrared send <file.ir> <button>` and `run infrared learn <seconds>` are
+ * `infrared send <file.ir> <button>` and `infrared learn <seconds>` are
  * the headless forms a board run drives without a person.
  *
  * Portable-input only: every control is an INPUT_INTENT_*, hint labels come from
@@ -1383,7 +1383,7 @@ static void on_intent(const duneos_intent_t *it)
     }
 }
 
-/* ----- headless: `run infrared send|learn` ----------------------------------- */
+/* ----- headless: `infrared send|learn` ----------------------------------- */
 
 static void say(const char *fmt, ...)
 {

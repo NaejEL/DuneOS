@@ -39,7 +39,7 @@ static void say(const char *line)
 static int send_cmd(const char *cmd)
 {
     if (duneos_send("wifi_daemon", cmd, strlen(cmd) + 1) < 0) {
-        duneos_bin_err("iw", "wifi_daemon not running (try: run -b wifi_daemon)");
+        duneos_bin_err("iw", "wifi_daemon not running (try: wifi_daemon &)");
         return IW_EXIT_FAIL;
     }
     return IW_EXIT_OK;

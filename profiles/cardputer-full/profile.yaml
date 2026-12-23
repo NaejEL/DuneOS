@@ -23,6 +23,8 @@ apps_flash:
 # grep/sed/find share the ADR 036 regex engine; the rest follow ADR 033.
 - {group: cli-core, exclude: [iw, wpa_cli, ping, evtest, gpio, i2c, i2cdetect, du, battery, shot]}
 - usbmode
+# A program that must outlive its shell (a `&` job ends with it).
+- start-stop-daemon
 
 # Boot order: splash draws once and exits (releasing the display); kb_iomatrix
 # (keyboard) and usb_shell (CDC console for USB-MSC sideloading + logs) come up

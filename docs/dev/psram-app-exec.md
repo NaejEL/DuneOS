@@ -239,8 +239,8 @@ other, and type the session into `usb_shell`):
   `iconcache` uses; `flash` writes 64 KiB to `/data/execbench.tmp` in 4 KiB writes and
   unlinks it, the hazard probe.
 
-`run <app>` does not route the app's stdout to `usb_shell`; invoke `execbench` as a command
-from `/bin` or `/sd/bin` to see its output.
+A background `execbench &` does not show its output on the terminal of a shell that is not
+draining it; invoke `execbench` as a foreground command to see its output.
 
 ## Trade-offs
 

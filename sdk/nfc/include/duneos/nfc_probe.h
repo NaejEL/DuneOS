@@ -2,7 +2,7 @@
 
 /*
  * nfc_probe — the headless self-check of the PN532, for a board run with no
- * one at the screen (`run nfc probe`).
+ * one at the screen (`nfc probe`).
  *
  * It wakes the chip, reads its firmware version, then waits up to two seconds
  * for a card. Two kinds of line go to `say`, one call each, no newline:

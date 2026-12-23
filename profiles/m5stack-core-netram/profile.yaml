@@ -33,6 +33,7 @@ apps_flash:
   - bala_safe
   - ap_smoke
   - test_netmem
+  - start-stop-daemon
 
 init_flash:
   - { path: /bin/uart_shell.dap, restart: always }

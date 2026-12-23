@@ -27,7 +27,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref test_backlight_dsi_order \
            test_board_info test_input_prefs test_shell_bg test_shell_bg_sh test_shellpipe test_kill_cli test_idle_cli test_exec_pool test_exec_pool_single test_exec_write \
-           test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
+           test_child_wait test_child_background test_shell_run01 test_shell_run01_sh test_shell_run01_old test_shell_session test_start_stop_daemon test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_shell_complete test_shell_complete_sh test_shell_script test_shell_script_full test_shell_handoff test_shell_handoff_full test_shell_jobs test_tmpfs_control test_bin_noargs test_bin_close\
            test_twdt_report test_gfx_band test_klog_ring \
            test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_netdev test_netdev_layout test_lwip_dhcps test_netdev_ifconfig test_drv_wifi test_drv_wifi_board test_wifi_ap test_httpd test_psk_file test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_boot_core_hold_low test_ip5306 test_btn_gpio_pullup test_btn_gpio_nopullup test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash posix_suite/test_psx_harness
@@ -754,6 +754,30 @@ test_shell_script_full: test_shell_script.c $(SHELL_STUB_SRC) stubs/close_eio.c 
 	$(CC) $(CFLAGS) -Wno-error=format-truncation -DFULL_RUNNER $(SHELL_INCS) -Wl,--wrap=close \
 	    test_shell_script.c shell_stubs.c stubs/close_eio.c $(ROOT)/sdk/re/glob.c -o $@
 
+# SHELL-RUN-01: the search path, `run` gone and the jobs, in the three builds of the
+# shipped shell (THIN: the line runner of a board with PSRAM, SH: /bin/sh, OLD: the
+# resident shell of a board without).
+SHELL_RUN01_DEPS := test_shell_run01.c $(SHELL_STUB_SRC) stubs/close_eio.c \
+                    $(wildcard $(ROOT)/apps/system/shell_core/*.[ch]) \
+                    $(wildcard $(ROOT)/apps/system/bin/sh/*.[ch]) $(ROOT)/sdk/re/glob.c tassert.h
+
+test_shell_run01: $(SHELL_RUN01_DEPS)
+	$(CC) $(CFLAGS) -Wno-error=format-truncation -DSHELL_THIN $(SHELL_INCS) -Wl,--wrap=close \
+	    test_shell_run01.c shell_stubs.c stubs/close_eio.c $(ROOT)/sdk/re/glob.c -o $@
+
+test_shell_run01_sh: $(SHELL_RUN01_DEPS)
+	$(CC) $(CFLAGS) -Wno-error=format-truncation -DSHELL_SH $(SHELL_INCS) -Wl,--wrap=close \
+	    test_shell_run01.c shell_stubs.c stubs/close_eio.c $(ROOT)/sdk/re/glob.c -o $@
+
+test_shell_run01_old: $(SHELL_RUN01_DEPS)
+	$(CC) $(CFLAGS) -Wno-error=format-truncation -DSHELL_OLD_BUILD $(SHELL_INCS) -Wl,--wrap=close \
+	    test_shell_run01.c shell_stubs.c stubs/close_eio.c $(ROOT)/sdk/re/glob.c -o $@
+
+SSD_DIR := $(ROOT)/apps/system/bin/start-stop-daemon
+
+test_start_stop_daemon: test_start_stop_daemon.c $(SSD_DIR)/ssd_cli.c $(SSD_DIR)/ssd_cli.h tassert.h
+	$(CC) $(CFLAGS) -I$(SSD_DIR) test_start_stop_daemon.c $(SSD_DIR)/ssd_cli.c -o $@
+
 test_shell_handoff_full: test_shell_handoff_full.c shell_config_sh.c \
                          $(ROOT)/apps/system/shell_core/shell_config.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_handoff_full.c shell_config_sh.c -o $@
@@ -786,6 +810,12 @@ test_shellpipe: test_shellpipe.c $(KSRC)/drivers/drv_shellpipe.c \
 # shell's pure wait helpers, each from the shipped source.
 test_child_wait: test_child_wait.c $(KSRC)/child_table.c $(KINC)/duneos/child_table.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_child_wait.c $(KSRC)/child_table.c -o $@
+
+# SHELL-RUN-01: a shell job does not take the captured pool.
+test_child_background: test_child_background.c $(KSRC)/child_table.c $(KSRC)/captured_pool.c \
+                       $(KINC)/duneos/child_table.h $(KINC)/duneos/captured_pool.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_child_background.c $(KSRC)/child_table.c \
+	    $(KSRC)/captured_pool.c -o $@
 
 # POSIX-05: the status word, the argument block, the file-action plan and the spawnp
 # search, from the shipped spawn_core.c and child_table.c.
@@ -1995,6 +2025,12 @@ test_shell_one_write_sh: test_shell_one_write_sh.c $(SHELL_STUB_SRC) \
                          $(wildcard $(ROOT)/apps/system/shell_core/*.[ch]) $(ROOT)/sdk/re/glob.c tassert.h
 	$(CC) $(CFLAGS) -Wno-error=format-truncation -Wno-unused-function $(SHELL_INCS) \
 	    test_shell_one_write_sh.c shell_stubs.c $(ROOT)/sdk/re/glob.c -o $@
+
+# SHELL-RUN-01 AC8: the telnet loop of shell_core.c ends a session and its jobs, from the SHIPPED source.
+test_shell_session: test_shell_session.c $(SHELL_STUB_SRC) \
+                    $(wildcard $(ROOT)/apps/system/shell_core/*.[ch]) $(ROOT)/sdk/re/glob.c tassert.h
+	$(CC) $(CFLAGS) -Wno-error=format-truncation -Wno-unused-function $(SHELL_INCS) \
+	    test_shell_session.c shell_stubs.c $(ROOT)/sdk/re/glob.c -o $@
 
 # MAIN-FIX-02 E2: the CDC TX policy, from the SHIPPED cdc_tx.c.
 test_cdc_tx: test_cdc_tx.c $(USB_DIR)/cdc_tx.c $(USB_DIR)/cdc_tx.h tassert.h

@@ -7,9 +7,10 @@
  *   - a keyword that opens or closes a block, or a function definition;
  *   - `$(`, outside single quotes, which covers `$((`;
  *   - an unquoted `(` or `)`;
- *   - a `&` that is not the trailing one of a simple command;
+ *   - a `&` that is not the trailing one of a simple command (redirections go with
+ *     it: the resident shell starts that job itself), or a pipeline followed by `&`;
  *   - a command word naming a script (`*.sh`, with or without a `/`), or one of
- *     source . local shift return break continue jobs wait, or `run` of a script.
+ *     source . local shift return break continue.
  * A word is only a keyword where a command starts, so `echo for done` stays.
  */
 #ifndef SHELL_HANDOFF_H
@@ -38,7 +39,7 @@ static inline int shell_hand_word(const char *w, size_t n)
 {
     static const char *const k[] = {
         "if", "then", "elif", "else", "fi", "for", "while", "do", "done", "case", "esac",
-        "{", "}", "source", ".", "local", "shift", "return", "break", "continue", "jobs", "wait",
+        "{", "}", "source", ".", "local", "shift", "return", "break", "continue",
     };
     for (unsigned i = 0; i < sizeof(k) / sizeof(k[0]); i++)
         if (strlen(k[i]) == n && memcmp(w, k[i], n) == 0) return 1;
@@ -49,7 +50,6 @@ static inline int shell_needs_sh(const char *line)
 {
     const char *p = line;
     int cmd = 1;                 /* a command starts here */
-    int run = 0;                 /* the word after `run` (and its `-b`) is the app */
     int amps = 0, before = 0, after = 0, op = 0;
 
     for (;;) {
@@ -59,7 +59,6 @@ static inline int shell_needs_sh(const char *line)
             if (amps && !(amps == 1 && before && !after && !op)) return 1;
             amps = before = after = op = 0;
             cmd = 1;
-            run = 0;
             if (c == '\0') return 0;
             p += (c == '&' || c == '|') ? 2 : 1;
             continue;
@@ -71,7 +70,6 @@ static inline int shell_needs_sh(const char *line)
         if (c == '&') { amps++; after = 0; cmd = 1; p++; continue; }
         if (c == '|') { op = 1; cmd = 1; p++; continue; }
         if (c == '<' || c == '>') {
-            op = 1;
             while (*p == '<' || *p == '>') p++;
             if (*p == '&' && p[-1] == '>') p++;
             while (*p == ' ' || *p == '\t') p++;
@@ -103,13 +101,6 @@ static inline int shell_needs_sh(const char *line)
         size_t n = (size_t)(p - w);
         if (amps) after = 1; else before = 1;
         if (cmd && shell_hand_word(w, n)) return 1;
-        if (run) {
-            if (n == 2 && memcmp(w, "-b", 2) == 0) continue;
-            if (shell_hand_script(w, n)) return 1;
-            run = 0;
-        } else if (cmd && n == 3 && memcmp(w, "run", 3) == 0) {
-            run = 1;
-        }
         cmd = 0;
     }
 }

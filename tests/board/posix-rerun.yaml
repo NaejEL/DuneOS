@@ -18,7 +18,7 @@ steps:
     command: free
     status: 0
   - kind: run
-    command: run posixts_threads
+    command: posixts_threads
     status: any
     timeout: 120
     expect:
@@ -27,7 +27,7 @@ steps:
     command: free
     status: 0
   - kind: run
-    command: run posixts_threads
+    command: posixts_threads
     status: any
     timeout: 120
     expect:
@@ -36,7 +36,7 @@ steps:
     command: free
     status: 0
   - kind: run
-    command: run posixts_sync
+    command: posixts_sync
     status: any
     timeout: 120
     expect:
@@ -45,7 +45,7 @@ steps:
     command: free
     status: 0
   - kind: run
-    command: run posixts_sync
+    command: posixts_sync
     status: any
     timeout: 120
     expect:
@@ -54,7 +54,7 @@ steps:
     command: free
     status: 0
   - kind: run
-    command: run posixts_fdio
+    command: posixts_fdio
     status: any
     timeout: 120
     expect:
@@ -63,7 +63,7 @@ steps:
     command: free
     status: 0
   - kind: run
-    command: run posixts_fdio
+    command: posixts_fdio
     status: any
     timeout: 120
     expect:
@@ -72,7 +72,7 @@ steps:
     command: free
     status: 0
   - kind: run
-    command: run posixts_signals
+    command: posixts_signals
     status: any
     timeout: 120
     expect:
@@ -81,7 +81,7 @@ steps:
     command: free
     status: 0
   - kind: run
-    command: run posixts_signals
+    command: posixts_signals
     status: any
     timeout: 120
     expect:
@@ -90,7 +90,7 @@ steps:
     command: free
     status: 0
   - kind: run
-    command: run posixts_timeconv
+    command: posixts_timeconv
     status: any
     timeout: 120
     expect:
@@ -99,7 +99,7 @@ steps:
     command: free
     status: 0
   - kind: run
-    command: run posixts_timeconv
+    command: posixts_timeconv
     status: any
     timeout: 120
     expect:
@@ -108,7 +108,7 @@ steps:
     command: free
     status: 0
   - kind: run
-    command: run posixts_spawn
+    command: posixts_spawn
     status: any
     timeout: 120
     expect:
@@ -117,7 +117,7 @@ steps:
     command: free
     status: 0
   - kind: run
-    command: run posixts_spawn
+    command: posixts_spawn
     status: any
     timeout: 120
     expect:
@@ -128,7 +128,7 @@ steps:
     capture:
       spawn_2: '^MemFreeBytes:\s+(\d+) B$'
   - kind: run
-    command: run posixts_spawn
+    command: posixts_spawn
     status: any
     timeout: 120
     expect:
@@ -143,7 +143,7 @@ steps:
     to: spawn_3
     max: 63
   - kind: run
-    command: run posixts_spawn
+    command: posixts_spawn
     status: any
     timeout: 120
     expect:
@@ -158,7 +158,7 @@ steps:
     to: spawn_4
     max: 63
   - kind: run
-    command: run posixts_sockets
+    command: posixts_sockets
     status: any
     timeout: 120
     expect:
@@ -167,7 +167,7 @@ steps:
     command: free
     status: 0
   - kind: run
-    command: run posixts_sockets
+    command: posixts_sockets
     status: any
     timeout: 120
     expect:

@@ -134,7 +134,7 @@ reclaim:
     bytes_source: computed
     cost: "none"
     decision: rejected
-    reason: "Q6: wifi_daemon (12612 B resident) is already not in init_flash of m5stack-core-default, it starts with `run -b wifi_daemon` or the wifi app; btn_gpio and battery_daemon serve the buttons and the battery state, and starting them on first use would change what the launcher shows"
+    reason: "Q6: wifi_daemon (12612 B resident) is already not in init_flash of m5stack-core-default, it starts with `wifi_daemon &` or the wifi app; btn_gpio and battery_daemon serve the buttons and the battery state, and starting them on first use would change what the launcher shows"
   wifi_preflight_watermark:
     bytes: 12176
     bytes_source: computed
@@ -261,6 +261,7 @@ network:
     tcp_socket: { value: 512, source: estimate, date: 2026-12-20, basis: "lwIP netconn + TCP pcb + three mailboxes (accept 6, recv 6), about 100 + 200 + mailboxes; calibrate with the probe build" }
     tcp_connection: { value: 720, source: measured, date: 2026-12-21, commit: "6d6dd330", note: "an idle connected TCP connection to the peer, kernel side: test_netmem `connected-idle` dfree -720 (net_ram_m5_transfer.yaml, m5stack-core-netram; conn-1 -716 on static_rx_2, -720 on dyn_rx_4). In flight it costs more: the default build's 30 s source never sent (see known_shortfalls)" }
     ap_station: { value: 2048, source: estimate, date: 2026-12-20, basis: "one hostap station entry, its DHCP lease and one set of PTK/GTK keys, rounded up" }
+    shell_job: { value: 1304, source: computed, date: 2026-12-23, commit: "885dd931", note: "a daemon started with `&` is a child of the shell that read the line: its record holds two 512 B output buffers and the bookkeeping (child_ext_t 1136 B) and two semaphores of 84 B, all on the kernel heap while the job lives. start-stop-daemon starts the same program without it" }
     in_flight: { value: 25600, source: computed, date: 2026-12-20, commit: "8ea19e72", note: "ESP_WIFI_DYNAMIC_RX_BUFFER_NUM 8 + DYNAMIC_TX_BUFFER_NUM 8, 1600 B each, the most the radio can hold while traffic flows (sdkconfig.defaults:80-120)" }
   services:
     bala_remote:

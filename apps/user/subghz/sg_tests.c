@@ -1,5 +1,5 @@
 /*
- * subghz — the headless board checks: `run subghz selftest | noisetest | txtest`.
+ * subghz — the headless board checks: `subghz selftest | noisetest | txtest`.
  *
  * selftest drives GDO2 through the chip and records it; noisetest receives for
  * ten seconds with no signal, the app draining; txtest keys 5000 samples out

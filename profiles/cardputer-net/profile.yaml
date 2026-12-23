@@ -57,6 +57,8 @@ apps_flash:
 - mount
 - umount
 - mkfs.vfat
+# A telnet session's `&` jobs end with it: a program that must stay starts with this.
+- start-stop-daemon
 
 # No splash/launcher: this is a console+network image, not the graphical home.
 init_flash:

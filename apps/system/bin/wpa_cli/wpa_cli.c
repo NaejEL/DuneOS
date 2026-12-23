@@ -69,7 +69,7 @@ static int env_send(const char *cmd, void *ctx)
         g_scan_seq = (read_scan(&b) == 0) ? (int)b.seq : -1;
     }
     if (duneos_send("wifi_daemon", cmd, strlen(cmd) + 1) < 0) {
-        duneos_bin_err("wpa_cli", "wifi_daemon not running (try: run -b wifi_daemon)");
+        duneos_bin_err("wpa_cli", "wifi_daemon not running (try: wifi_daemon &)");
         return -1;
     }
     return 0;

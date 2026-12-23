@@ -44,3 +44,9 @@ A command gains the output shape of its counterpart where a script reads it: `ps
 Named deviations, each with its reason: `ps` prints `root`, `0:00` and PPID 1 because there are no users and no per-process CPU accounting; `ls -l` prints `root root` and a link count of 1 for the same reason; `nano` takes `Esc` as its command key because the keyboard layer does not deliver Ctrl chords; `evtest` keeps the Linux names for event codes with the values of this system's input layer; `route` is always numeric; `iw` reports an all-zero access point address because the radio driver exposes none; `ping HOST 3` is refused (`-c 3` is the count); `reboot download` has no counterpart and stays because a native-USB board cannot enter the ROM download mode otherwise.
 
 `klog` (Linux: `dmesg`) is the next rename.
+
+## Addendum - `run` is gone, an app starts by its name (SHELL-RUN-01)
+
+`run` has no Linux counterpart and is removed: `NAME` runs an app in the foreground, `NAME &` makes it a job of the shell that read the line (`jobs`, `wait [%N|PID]`, `kill`), and `start-stop-daemon -S -b -x PATH [-- ARGS...]` is the detached launch. `$PATH` defaults to `/bin:/sd/bin:/sd/apps`; a word containing `/` is a path in every shell, with `.dap` added when missing, and an unknown name answers `NAME: not found` (127).
+
+Named deviations from BusyBox ash, listed in `docs/user/shell-scripting.md`: `&` is refused on `a && b`, on built-ins, functions, scripts and groups; a background pipeline is refused on boards without PSRAM; at most 3 jobs (`shell: too many jobs`); the job end report appears at the next prompt, not asynchronously; `dbt shell` reads the status of `cmd &` through its end mark only.

@@ -8,7 +8,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SHELL = "apps/system/shell_core/shell_cmds.c"
-LAUNCHERS = ("run_app_path", "run_background", "launch_upstream")
+LAUNCHERS = ("child_start", "launch_upstream")
 SPAWNS = ("duneos_child_spawn_piped(", "duneos_supervisor_launch(")
 
 

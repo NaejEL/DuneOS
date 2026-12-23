@@ -19,8 +19,10 @@
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <signal.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/select.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -101,6 +103,7 @@ extern int  g_exited;
 extern int  g_exit_code;
 extern char g_job_out[2048];
 extern int  g_job_outlen;
+extern char g_job_err[256];       /* what the next "job" child writes to its fd 2 */
 extern int  g_stops[32], g_nstops;
 extern int  g_wait_calls;
 extern int  g_spawn_fail;
@@ -112,6 +115,12 @@ extern int  g_next_pid;
 extern int  g_launches;           /* duneos_supervisor_launch calls (the detached launch) */
 extern char g_launch_path[128];
 extern int  g_launch_ok;          /* 1: the launch succeeds and the loader names the app */
+extern int  g_last_upstream;      /* the `upstream` argument of the last duneos_child_spawn_piped */
+extern int  g_kills[32], g_kill_sigs[32], g_nkills;   /* kill(pid, sig) calls, in order */
+extern int  g_select_after;       /* select() has input at this call (1 = the next), 0 never */
+extern int  g_select_fail;        /* 1: select() answers -1 */
+int t_kill(int pid, int sig);
+int t_select(int n, fd_set *r, fd_set *w, fd_set *e, struct timeval *tv);
 
 /* Run when a stub child named "sh" is first waited for: the other side of the
  * hand-off. It gets the child's argv and returns the exit code; what it writes
@@ -133,6 +142,8 @@ void  shell_stubs_reset(void);
 #define unlink(p)          t_unlink(p)
 #define opendir(p)         t_opendir(p)
 #define read(f, b, n)      t_read(f, b, n)
+#define kill(p, s)         t_kill(p, s)
+#define select(n, r, w, e, t) t_select(n, r, w, e, t)
 #endif
 
 #endif

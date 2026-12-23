@@ -5,7 +5,7 @@ required_abi_version: 1
 permissions: 877          # GPIO | SPI | I2C | FS_READ | FS_WRITE | INPUT | FB
 # Spawned mode: its own task, so the card poll never holds the shell's. The
 # card model is one static 4.7 KiB block; the .nfc text is streamed, never held.
-# FS_READ also carries `run nfc probe`, which reads its argument off /tmp.
+# FS_READ also carries `nfc probe`, which reads its argument off /tmp.
 heap_size: 16384
 # Reads ISO14443-A cards with a PN532 (NTAG and Ultralight, MIFARE Classic by
 # key dictionary, ISO14443-4A), saves them as Flipper .nfc files under

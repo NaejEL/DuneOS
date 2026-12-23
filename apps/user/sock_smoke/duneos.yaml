@@ -3,7 +3,7 @@ version: "0.1.0"
 required_abi_version: 8
 icon: sock_smoke
 permissions: 304          # NET | FS_READ (duneos_bin_args) | INPUT
-# Spawned mode: its own task, so `run -b` then `kill` reaches it in select().
+# Spawned mode: its own task, so a `&` job then `kill` reaches it in select().
 heap_size: 8192
 requires:
   wifi: true

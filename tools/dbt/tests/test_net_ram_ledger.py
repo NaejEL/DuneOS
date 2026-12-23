@@ -256,7 +256,7 @@ def _bins() -> set[str]:
 def _peak_slots(script: dict, stop_after_rms: int) -> tuple[int, int]:
     """(slots live at the fresh boot, peak live slots) over the steps of the baseline script up to
     the `free` that follows its `stop_after_rms`-th `rm -f`. A live slot is a background app, a
-    stopped record, or the foreground child a bin command runs in; `run` is a shell builtin."""
+    stopped record, or the foreground child a bin command runs in; `cmd &` is a job the shell holds."""
     background, stopped = set(), set()
     first = peak = None
     rms = 0
@@ -266,8 +266,8 @@ def _peak_slots(script: dict, stop_after_rms: int) -> tuple[int, int]:
         words = step["command"].split()
         cmd = words[0]
         child = 1 if cmd in _bins() else 0
-        if cmd == "run" and words[1] == "-b":
-            background.add(words[2])
+        if words[-1] == "&":
+            background.add(cmd)
         live = len(background) + len(stopped) + child
         if first is None:
             first = live

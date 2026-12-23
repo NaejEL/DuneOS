@@ -20,7 +20,7 @@ COMPONENTS_FILE = Path(__file__).with_name("net_ram_components.yaml")
 FIGURE_SOURCES = ("map", "measured", "computed", "estimate")
 MODES = ("sta", "ap", "apsta", "eth")
 MODE_FIELDS = ("internal_bytes", "internal_largest_after")
-UNITS = ("udp_socket", "tcp_socket", "tcp_connection", "ap_station", "in_flight")
+UNITS = ("udp_socket", "tcp_socket", "tcp_connection", "ap_station", "in_flight", "shell_job")
 FLOORS = ("internal_free", "internal_largest", "idle_free_min", "sta_free_min", "sta_largest_min",
           "bala_remote_free_min", "bala_remote_largest_min")
 REGIONS = ("dram", "iram")

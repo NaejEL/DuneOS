@@ -185,32 +185,67 @@ static bool both_bins(const char *path, void *ctx)
 static void test_spawnp_search(void)
 {
     char out[64];
-    CHECK_INT(duneos_spawn_resolve("ls", true, only_sd_bin_ls, NULL, out, sizeof(out)), 0);
+    CHECK_INT(duneos_spawn_resolve("ls", true, NULL, only_sd_bin_ls, NULL, out, sizeof(out)), 0);
     CHECK_STR(out, "/sd/bin/ls.dap");
-    CHECK_INT(duneos_spawn_resolve("game", true, only_apps_game, NULL, out, sizeof(out)), 0);
+    CHECK_INT(duneos_spawn_resolve("game", true, NULL, only_apps_game, NULL, out, sizeof(out)), 0);
     CHECK_STR(out, "/sd/apps/game.dap");
     /* flash first, then SD bin, then SD apps */
-    CHECK_INT(duneos_spawn_resolve("ls", true, both_bins, NULL, out, sizeof(out)), 0);
+    CHECK_INT(duneos_spawn_resolve("ls", true, NULL, both_bins, NULL, out, sizeof(out)), 0);
     CHECK_STR(out, "/bin/ls.dap");
-    CHECK_INT(duneos_spawn_resolve("ls", true, none, NULL, out, sizeof(out)), -ENOENT);
+    CHECK_INT(duneos_spawn_resolve("ls", true, NULL, none, NULL, out, sizeof(out)), -ENOENT);
 
     /* a suffix the loader knows is not doubled */
-    CHECK_INT(duneos_spawn_resolve("ls.dap", true, only_sd_bin_ls, NULL, out, sizeof(out)), 0);
+    CHECK_INT(duneos_spawn_resolve("ls.dap", true, NULL, only_sd_bin_ls, NULL, out, sizeof(out)), 0);
     CHECK_STR(out, "/sd/bin/ls.dap");
 
     /* a name with a slash is the path, never searched, existence left to the loader */
-    CHECK_INT(duneos_spawn_resolve("/bin/ls.dap", true, none, NULL, out, sizeof(out)), 0);
+    CHECK_INT(duneos_spawn_resolve("/bin/ls.dap", true, NULL, none, NULL, out, sizeof(out)), 0);
     CHECK_STR(out, "/bin/ls.dap");
-    CHECK_INT(duneos_spawn_resolve("rel/x.dap", true, none, NULL, out, sizeof(out)), 0);
+    CHECK_INT(duneos_spawn_resolve("rel/x.dap", true, NULL, none, NULL, out, sizeof(out)), 0);
     CHECK_STR(out, "rel/x.dap");
     /* posix_spawn (no search) takes a bare name as the path too */
-    CHECK_INT(duneos_spawn_resolve("ls", false, only_sd_bin_ls, NULL, out, sizeof(out)), 0);
+    CHECK_INT(duneos_spawn_resolve("ls", false, NULL, only_sd_bin_ls, NULL, out, sizeof(out)), 0);
     CHECK_STR(out, "ls");
 
-    CHECK_INT(duneos_spawn_resolve("", true, none, NULL, out, sizeof(out)), -EINVAL);
+    CHECK_INT(duneos_spawn_resolve("", true, NULL, none, NULL, out, sizeof(out)), -EINVAL);
     char tiny[8];
-    CHECK_INT(duneos_spawn_resolve("longername", true, only_sd_bin_ls, NULL, tiny, sizeof(tiny)),
+    CHECK_INT(duneos_spawn_resolve("longername", true, NULL, only_sd_bin_ls, NULL, tiny, sizeof(tiny)),
               -ENAMETOOLONG);
+}
+
+/* SHELL-RUN-01: posix_spawnp follows the caller's PATH, else the default order. */
+static void test_spawnp_path(void)
+{
+    char out[64];
+    char *const env_apps[] = { "HOME=/", "PATH=/sd/apps:/bin", NULL };
+    char *const env_none[] = { "HOME=/", NULL };
+
+    CHECK_STR(duneos_spawn_path_of(env_apps), "/sd/apps:/bin");
+    CHECK(duneos_spawn_path_of(env_none) == NULL);
+    CHECK_STR(duneos_spawn_path_entry("PATH=/x"), "/x");
+    CHECK(duneos_spawn_path_entry("PATHX=/x") == NULL);
+
+    /* the caller's order wins over the default one */
+    CHECK_INT(duneos_spawn_resolve("ls", true, duneos_spawn_path_of(env_apps), both_bins, NULL,
+                                   out, sizeof(out)), 0);
+    CHECK_STR(out, "/bin/ls.dap");
+    CHECK_INT(duneos_spawn_resolve("game", true, duneos_spawn_path_of(env_apps), only_apps_game,
+                                   NULL, out, sizeof(out)), 0);
+    CHECK_STR(out, "/sd/apps/game.dap");
+
+    /* a PATH that leaves /sd/apps out does not reach it */
+    CHECK_INT(duneos_spawn_resolve("game", true, "/bin:/sd/bin", only_apps_game, NULL, out,
+                                   sizeof(out)), -ENOENT);
+
+    /* no PATH in the environment, or an empty one: the default order */
+    CHECK_INT(duneos_spawn_resolve("game", true, duneos_spawn_path_of(env_none), only_apps_game,
+                                   NULL, out, sizeof(out)), 0);
+    CHECK_STR(out, "/sd/apps/game.dap");
+    CHECK_INT(duneos_spawn_resolve("ls", true, "", both_bins, NULL, out, sizeof(out)), 0);
+    CHECK_STR(out, "/bin/ls.dap");
+
+    CHECK_INT(duneos_spawn_resolve("nosuch", true, "/bin:/sd/apps", none, NULL, out, sizeof(out)),
+              -ENOENT);
 }
 
 static void test_admission(void)
@@ -237,6 +272,7 @@ int main(void)
     test_dup_of_a_held_fd();
     test_open_judged_by_the_child();
     test_spawnp_search();
+    test_spawnp_path();
     test_admission();
     return t_report("test_spawn_actions");
 }

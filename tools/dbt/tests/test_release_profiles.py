@@ -20,7 +20,9 @@ USER_ALLOWED = {"splash", "launcher", "settings", "wifi", "bqinfo", "bqprov"}
 # against a 26-block margin with it (flash minimal, assets on SD).
 # `edit` (EDIT-01) ships on the SD card of the -full profiles; a release image
 # leaves it out until the owner decides to spend flash on it.
-FLASH_EXEMPT = {"cardputer-release": {"shot", "nano", "sh"}, "t-embed-release": {"nano"}}
+# start-stop-daemon: Q3 of SHELL-RUN-01 — release images keep their flash for the shell itself; `&` covers a serial shell.
+FLASH_EXEMPT = {"cardputer-release": {"shot", "nano", "sh", "start-stop-daemon"},
+                "t-embed-release": {"nano", "start-stop-daemon"}}
 REQUIRED = {"launcher", "splash", "settings", "reboot", "usbmode"}
 
 

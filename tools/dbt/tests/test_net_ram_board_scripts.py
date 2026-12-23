@@ -45,11 +45,13 @@ def audit(text: str, max_seconds: int = 600) -> list[str]:
     for cmd in _commands(text):
         if re.match(r"start\s+ap_smoke\b", cmd):
             found.append("start ap_smoke")
-        if re.match(r"run\s+(-b\s+)?test_netmem\s+(--peer\s+\S+\s+)?(sink|source|conns)\b", cmd):
-            last = cmd.split()[-1]
+        if re.match(r"test_netmem\s+(--peer\s+\S+\s+)?(sink|source|conns)\b", cmd):
+            bare = re.sub(r"\s*\d*>&\d+", "", cmd)
+            bare = re.sub(r"\s*\d*>>?\s*\S+", "", bare).rstrip("& ")
+            last = bare.split()[-1]
             if last.isdigit() and int(last) > max_seconds:
                 found.append("probe duration")
-        if cmd.startswith("run -b wifi_daemon"):
+        if re.match(r"wifi_daemon\b", cmd):
             daemon_up = True
         if re.match(r"wpa_cli\s+(add_network|set_network|select_network|save_config)\b", cmd):
             found.append("wpa_cli saves a network")
@@ -75,7 +77,7 @@ def test_the_teardown_down_residue_and_lwipstats_scripts_are_checked_in():
     assert "ifconfig wlan0 down" in down and "wpa_cli status" in down
     assert "ifconfig wlan0 up" in down and "iw dev wlan0 connect" in down
     assert "/tmp/state/lwipstats" in _git("show", ":tests/board/net_ram_lwipstats.yaml")
-    assert "run -b wifi_daemon" in _git("show", ":tests/board/net_ram_residue.yaml")
+    assert "command: wifi_daemon > /dev/null 2>&1 &" in _git("show", ":tests/board/net_ram_residue.yaml")
 
 
 def test_no_script_names_a_credential_a_bus_a_pin_or_a_sound():
@@ -98,13 +100,15 @@ def test_the_audit_catches_each_forbidden_word():
 
 
 def test_the_audit_catches_each_unattended_hazard():
-    daemon = "command: run -b wifi_daemon\n"
+    daemon = "command: wifi_daemon > /dev/null 2>&1 &\n"
     assert "start ap_smoke" in audit("command: start ap_smoke x --open\n")
-    assert "probe duration" in audit("command: run test_netmem sink 5601 601\n")
-    assert audit("command: run test_netmem sink 5601 600\n") == []
-    assert "probe duration" in audit("command: run test_netmem source 10.0.0.2 5601 900\n")
-    assert "probe duration" in audit("command: run -b test_netmem --peer 10.0.0.2 source 10.0.0.2 5601 900\n")
-    assert audit("command: run test_netmem --peer 10.0.0.2 sink 5601 60\n") == []
+    assert "probe duration" in audit("command: test_netmem sink 5601 601\n")
+    assert audit("command: test_netmem sink 5601 600\n") == []
+    assert "probe duration" in audit("command: test_netmem source 10.0.0.2 5601 900\n")
+    assert "probe duration" in audit(
+        "command: test_netmem --peer 10.0.0.2 source 10.0.0.2 5601 900 > /dev/null 2>&1 &\n")
+    assert audit("command: test_netmem --peer 10.0.0.2 source 10.0.0.2 5601 30 > /dev/null 2>&1 &\n") == []
+    assert audit("command: test_netmem --peer 10.0.0.2 sink 5601 60\n") == []
     assert "wpa_cli saves a network" in audit(daemon + "command: wpa_cli set_network 0 ssid net\n")
     assert "wpa_cli reconnect" in audit(daemon + "command: wpa_cli reconnect\n")
     assert "iw without the daemon" in audit("command: iw dev wlan0 scan\n")

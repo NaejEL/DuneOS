@@ -175,12 +175,16 @@ ch_t g_ch[MAX_CH];
 int  g_next_pid = 100;
 char g_job_out[2048];
 int  g_job_outlen;
+char g_job_err[256];
 int  g_stops[32], g_nstops;
 int  g_wait_calls;
 int  g_spawn_fail;
 int  g_job_end_after;
 int  g_live_at_spawn;
 int  g_spawn_log[32], g_nlog;
+int  g_last_upstream;
+int  g_kills[32], g_kill_sigs[32], g_nkills;
+int  g_select_after, g_select_fail;
 char g_spawn_paths[32][128];
 int (*g_sh_hook)(int argc, char **argv);
 int  g_sh_hang;
@@ -208,6 +212,7 @@ void ch_reset(void)
 {
     memset(g_ch, 0, sizeof(g_ch));
     g_job_outlen = 0;
+    g_job_err[0] = '\0';
     g_nstops = 0;
     g_wait_calls = 0;
     g_live_at_spawn = 0;
@@ -219,11 +224,15 @@ void ch_reset(void)
     g_next_pid = 100;
     g_launches = 0;
     g_sh_hang = 0;
+    g_last_upstream = 0;
+    g_nkills = 0;
+    g_select_after = g_select_fail = 0;
 }
 
 int duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe_out)
 {
-    (void)upstream; (void)pipe_out;
+    (void)pipe_out;
+    g_last_upstream = upstream;
     const char *base = strrchr(path, '/');
     snprintf(g_child, sizeof(g_child), "%.60s", base ? base + 1 : path);
     char *dot = strstr(g_child, ".dap");
@@ -274,6 +283,9 @@ int duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe_
         memcpy(c->out, g_job_out, (size_t)g_job_outlen);
         c->outlen = g_job_outlen;
         g_job_outlen = 0;
+        snprintf(c->err, sizeof(c->err), "%s", g_job_err);
+        c->errlen = (int)strlen(c->err);
+        g_job_err[0] = '\0';
         c->end_after = g_job_end_after;
         g_job_end_after = 0;
     }
@@ -367,6 +379,21 @@ int duneos_child_wait(int pid, int *code, void (*sink)(const char *, int, void *
                       uint32_t timeout_ms)
 {
     return duneos_child_wait_err(pid, code, sink, ctx, NULL, NULL, timeout_ms);
+}
+
+int t_kill(int pid, int sig)
+{
+    if (g_nkills < 32) { g_kills[g_nkills] = pid; g_kill_sigs[g_nkills++] = sig; }
+    child_end(pid, 128 + sig);
+    return 0;
+}
+
+int t_select(int n, fd_set *r, fd_set *w, fd_set *e, struct timeval *tv)
+{
+    (void)n; (void)r; (void)w; (void)e; (void)tv;
+    if (g_select_fail) return -1;
+    if (g_select_after > 0 && --g_select_after == 0) return 1;
+    return 0;
 }
 
 int duneos_child_stop(int pid)

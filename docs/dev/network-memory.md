@@ -185,20 +185,24 @@ No default has changed yet, so no per-board key exists. The first knob that wins
 `test_netmem` is a side-loaded app (`apps/user/test_netmem`) that exercises the stack and prints one `netmem:` line per step with the internal free, largest and low-water figures and their change from the start of the run:
 
 ```
-run test_netmem sockets tcp 4          # open 4 TCP sockets, then close them
-run test_netmem sink 5601 60           # accept connections and drain them, for 60 s
-run test_netmem source 192.168.4.2 5601 30   # send for 30 s, report KB/s
-run test_netmem conns 192.168.4.2 5601 2     # hold 2 established connections
+test_netmem sockets tcp 4          # open 4 TCP sockets, then close them
+test_netmem sink 5601 60           # accept connections and drain them, for 60 s
+test_netmem source 192.168.4.2 5601 30   # send for 30 s, report KB/s
+test_netmem conns 192.168.4.2 5601 2     # hold 2 established connections
 ```
+
+A daemon started from the shell with `&` is a job of that shell and holds about 1.3 KB of kernel heap
+for its output buffers while it lives, on top of the app itself: a measurement that must not count that
+starts the daemon with `start-stop-daemon -S -b -x PATH` instead.
 
 It keeps its own buffer in its heap pool, so its own memory stays out of the kernel's figures.
 
 By default the probe waits up to 15 s for a default route before it starts. A peer that is a stand-alone
 access point gives none, so `--peer <ipv4>` before the mode makes it wait for an address of the board's own
-station interface instead (`run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 30`); a malformed
+station interface instead (`test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 30`); a malformed
 address ends the run with a usage message. `get <ipv4> <port> <path>` fetches one page over HTTP/1.0 and
 prints the status line and the number of body bytes, which is how a station is checked against the board's
-own access point (`run test_netmem --peer 192.168.4.1 get 192.168.4.1 80 /`); it is a measurement aid, not
+own access point (`test_netmem --peer 192.168.4.1 get 192.168.4.1 80 /`); it is a measurement aid, not
 an HTTP client.
 
 In the calibration build `/tmp/state/lwipstats` lists lwIP's `memp` pools and its `mem` heap. ESP-IDF's
