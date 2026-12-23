@@ -216,3 +216,10 @@ ADR 083 §2 asks two things of a daemon. It takes the name of the Linux daemon t
 ## Decisions (2026-12-22)
 - Renamed daemons and commands keep no alias. Every default kept (Q1-Q8).
 - Builders never run git reset/restore/checkout -- <path>/stash/worktree remove/commit --amend; never commit or restore dependencies.lock; board runs are the orchestrator's. ABI: take the next free number at merge (PWR-03, BALA-03, NET-SVC-01, NET-CORE-02a also bump it).
+
+## Orchestrator ruling (2026-12-23): no log in flash
+Owner's rule: a log line is never written to flash. Today `sdk/log/dlog.c:36` falls back to `/log` on the flash file system when no card is mounted, for every daemon, and once a file passes 512 B each line costs about one erase (host figures in `specs/SPEC-flash-boot-01.md`). `wifi_daemon` alone writes one line a minute while a known network refuses the board.
+- Without a card there is no log file: `syslogd` and `dlog` never create or append to anything under `/log`, `/var/log` or `/data` on flash. Warnings and errors go to the kernel ring (`/dev/kmsg`), info lines are dropped; `logread` then shows the ring.
+- With a card the files live on the card, as today.
+- Repeated faults (connect, scan, clock sync) log a bounded number of lines until the next success, whatever the destination: a pure function, host test over 1000 failures.
+- A test fails if any in-tree app or SDK file opens a path for writing whose name matches a log on a flash mount.
