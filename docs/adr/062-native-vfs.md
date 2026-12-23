@@ -125,3 +125,11 @@ Decided while building S5 (`specs/SPEC-vfs-native-01.md`, AC26 to AC29). S3 and 
 ## Addendum: decision 9, the console residue moved (Phase 28.5, 2026-12)
 
 The console passthrough was not replaced; it was moved. `vfs/vfs_esp.c` now lives in `platform/esp_idf/duneos_entry/` and is the ESP-IDF platform's `duneos_platform_console_backend()`. The core VFS (`vfs/vfs_console.c`) mounts whichever backend the platform returns ([ADR 065](065-sdk-boundary.md)). `select` on a console fd still runs on `esp_vfs_select`.
+
+## Addendum: the read size is not an on-flash property, and a stat walks once (FLASH-LOOKUP-01, 2026-12)
+
+The LittleFS core uses `read_size` only to align and size the reads it asks of the block device (`lfs.c`, v2.11.3); it is not in the superblock. The backend therefore reads in 512-byte units, equal to the cache, instead of the 128 bytes the esp_littlefs component ran with. A directory log scan costs a quarter of the flash reads with the same buffers, the same stack and 0 B more RAM. Program size, cache, lookahead, block size and block cycles are unchanged, so every image written by either setting mounts and continues under the other: `test_vfs_lfs` writes the same 1200-operation sequence at both and compares the flash byte for byte, and also continues one image under the other.
+
+`fs_stat` used to walk the path twice, `lfs_stat` and then `lfs_getattr` for the modification time. `vfs/lfs_stat_attr.c` includes the unmodified `lfs.c` and adds `duneos_lfs_stat_mtime()`, which finds the entry once and reads its type, size and the time attribute from it; the submodule is not patched. The price is a build that depends on private functions of the core, which breaks loudly on a submodule update, and `test_vfs_lfs` pins the answers (file, empty file, directory, root, no date, missing, missing parent, file used as a directory, trailing slash).
+
+A listing no longer stats each entry: `readdir` gives the type, and `ls`, `find`, `rm`, `cp`, the shell completion, `files` and `infrared` call `stat` only when the type is unknown or the output needs more (`ls -l`, `ls -F` on a regular file). `test_flash_lookup` counts the flash reads of a worst-case `stat`, a plain `ls /bin` and a manifest scan and enforces ceilings; `test_readdir_no_stat.py` keeps the other walkers honest.

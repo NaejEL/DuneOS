@@ -8,6 +8,10 @@
  * Path threaded through one stack buffer (captured bin); recursion depth-capped.
  */
 
+#ifndef _DEFAULT_SOURCE
+#define _DEFAULT_SOURCE   /* DT_REG and DT_DIR of <dirent.h> */
+#endif
+
 #include <unistd.h>
 #include <string.h>
 #include <stdio.h>
@@ -33,8 +37,12 @@ static int rm_tree(char *path, int len, int depth)
         if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
         int n = snprintf(path + len, PLEN - len, "/%s", e->d_name);
         if (len + n < PLEN) {
-            struct stat st;
-            if (stat(path, &st) == 0 && S_ISDIR(st.st_mode)) { rm_tree(path, len + n, depth + 1); rmdir(path); }
+            int isdir = e->d_type == DT_DIR;
+            if (e->d_type != DT_DIR && e->d_type != DT_REG) {
+                struct stat st;
+                isdir = stat(path, &st) == 0 && S_ISDIR(st.st_mode);
+            }
+            if (isdir) { rm_tree(path, len + n, depth + 1); rmdir(path); }
             else unlink(path);
         }
         path[len] = '\0';

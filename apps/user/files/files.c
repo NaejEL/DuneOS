@@ -13,6 +13,10 @@
  * sizes derive from the screen (ADR 024), so the same .dap fits any panel.
  */
 
+#ifndef _DEFAULT_SOURCE
+#define _DEFAULT_SOURCE   /* DT_REG and DT_DIR of <dirent.h> */
+#endif
+
 #include <unistd.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -104,10 +108,13 @@ static void scan_dir(void)
             if (e->d_name[0] == '\0' ||
                 strcmp(e->d_name, ".") == 0 || strcmp(e->d_name, "..") == 0)
                 continue;
-            char p[PATH_LEN];
-            full_path(e->d_name, p);
-            struct stat st;
-            int is_dir = (stat(p, &st) == 0 && S_ISDIR(st.st_mode));
+            int is_dir = e->d_type == DT_DIR;
+            if (e->d_type != DT_DIR && e->d_type != DT_REG) {
+                char p[PATH_LEN];
+                full_path(e->d_name, p);
+                struct stat st;
+                is_dir = (stat(p, &st) == 0 && S_ISDIR(st.st_mode));
+            }
             add_entry(e->d_name, is_dir);
         }
         closedir(d);

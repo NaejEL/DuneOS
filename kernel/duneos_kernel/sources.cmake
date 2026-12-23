@@ -34,7 +34,7 @@ set(DUNEOS_KERNEL_SRCS
     "src/vfs/vfs_procfmt.c"
     "src/vfs/vfs_procfs.c"
     "src/vfs/vfs_pseudo.c"
-    "${CMAKE_CURRENT_LIST_DIR}/../../third_party/littlefs/lfs.c"
+    "src/vfs/lfs_stat_attr.c"
     "${CMAKE_CURRENT_LIST_DIR}/../../third_party/littlefs/lfs_util.c"
     "src/symbols.c"
     "src/supervisor.c"

@@ -1237,11 +1237,6 @@
   },
   {
    "count": 1,
-   "dst": "ld2450_set_multi_target",
-   "src": "apps/user/radar/radar.c"
-  },
-  {
-   "count": 1,
    "dst": "SDCTL_STATE_UNMOUNTABLE",
    "src": "apps/user/settings/settings.c"
   },
@@ -3113,11 +3108,6 @@
   {
    "count": 2,
    "dst": "duneos_charger_configure",
-   "src": "docs/dev/sdk/sensors-battery.md"
-  },
-  {
-   "count": 2,
-   "dst": "ld2450_set_multi_target",
    "src": "docs/dev/sdk/sensors-battery.md"
   },
   {
@@ -9147,11 +9137,6 @@
   },
   {
    "count": 1,
-   "dst": "led_fade_light_by_rgb16",
-   "src": "lib/ledfx/led_blend.c"
-  },
-  {
-   "count": 1,
    "dst": "led_fade_to_black_by_rgb16",
    "src": "lib/ledfx/led_blend.c"
   },
@@ -9189,11 +9174,6 @@
    "count": 2,
    "dst": "led_palette_builtin_stops",
    "src": "lib/ledfx/led_gradient.c"
-  },
-  {
-   "count": 1,
-   "dst": "led_ease16_in_out_cubic",
-   "src": "lib/ledfx/led_math.c"
   },
   {
    "count": 1,
@@ -9822,16 +9802,6 @@
   },
   {
    "count": 1,
-   "dst": "led_ease16_in_out_cubic",
-   "src": "sdk/led/include/duneos/led.h"
-  },
-  {
-   "count": 1,
-   "dst": "led_fade_light_by_rgb16",
-   "src": "sdk/led/include/duneos/led.h"
-  },
-  {
-   "count": 1,
    "dst": "led_fade_to_black_by_rgb16",
    "src": "sdk/led/include/duneos/led.h"
   },
@@ -10276,11 +10246,6 @@
    "src": "sdk/sensor/include/duneos/charger.h"
   },
   {
-   "count": 2,
-   "dst": "ld2450_set_multi_target",
-   "src": "sdk/sensor/include/duneos/ld2450.h"
-  },
-  {
    "count": 1,
    "dst": "duneos_battery_provision",
    "src": "sdk/sensor/libbattery.c"
@@ -10329,11 +10294,6 @@
    "count": 3,
    "dst": "DUNEOS_BATTERY_GAUGE_ADDR",
    "src": "sdk/sensor/libip5306.c"
-  },
-  {
-   "count": 1,
-   "dst": "ld2450_set_multi_target",
-   "src": "sdk/sensor/libld2450.c"
   },
   {
    "count": 2,
@@ -17667,11 +17627,6 @@
   },
   {
    "count": 1,
-   "dst": "led_fade_light_by_rgb16",
-   "src": "tests/host/test_led_blend.c"
-  },
-  {
-   "count": 1,
    "dst": "led_fade_to_black_by_rgb16",
    "src": "tests/host/test_led_blend.c"
   },
@@ -17739,11 +17694,6 @@
    "count": 2,
    "dst": "test_offset_shift_and_wrap",
    "src": "tests/host/test_led_gradient.c"
-  },
-  {
-   "count": 1,
-   "dst": "led_ease16_in_out_cubic",
-   "src": "tests/host/test_led_math.c"
   },
   {
    "count": 2,
@@ -21797,7 +21747,17 @@
   },
   {
    "count": 1,
+   "dst": "DUNEOS_LFS_BLOCK_CYCLES",
+   "src": "tests/host/test_vfs_lfs.c"
+  },
+  {
+   "count": 1,
    "dst": "duneos_lfs_disk_version",
+   "src": "tests/host/test_vfs_lfs.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_read_size_is_not_on_flash",
    "src": "tests/host/test_vfs_lfs.c"
   },
   {
@@ -33782,6 +33742,16 @@
   },
   {
    "count": 1,
+   "dst": "test_the_check_catches_a_stat_on_every_entry",
+   "src": "tools/dbt/tests/test_readdir_no_stat.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_six_walkers_test_d_type_before_stat",
+   "src": "tools/dbt/tests/test_readdir_no_stat.py"
+  },
+  {
+   "count": 1,
    "dst": "test_boards_with_a_hardware_path_pass_with_an_empty_init",
    "src": "tools/dbt/tests/test_recovery_path.py"
   },
@@ -39260,6 +39230,8 @@
    "kernel/duneos_kernel/src/thread_reg.c",
    "kernel/duneos_kernel/src/twdt_report.c",
    "kernel/duneos_kernel/src/vfs.c",
+   "kernel/duneos_kernel/src/vfs/lfs_stat_attr.c",
+   "kernel/duneos_kernel/src/vfs/lfs_stat_attr.h",
    "kernel/duneos_kernel/src/vfs/vfs_abi_freeze.c",
    "kernel/duneos_kernel/src/vfs/vfs_attrfs.c",
    "kernel/duneos_kernel/src/vfs/vfs_attrfs.h",
@@ -39807,6 +39779,7 @@
    "tests/board/bala-remote-peer.yaml",
    "tests/board/cdc-burst.yaml",
    "tests/board/flash-boot-01.yaml",
+   "tests/board/flash-lookup-01.yaml",
    "tests/board/free-output-arena.yaml",
    "tests/board/free-output.yaml",
    "tests/board/guition-audio.yaml",
@@ -40036,6 +40009,7 @@
    "tests/host/test_exec_write.c",
    "tests/host/test_fb_xform.c",
    "tests/host/test_flash_boot.c",
+   "tests/host/test_flash_lookup.c",
    "tests/host/test_free_fmt.c",
    "tests/host/test_free_output.c",
    "tests/host/test_fs_perm.c",
@@ -40520,6 +40494,7 @@
    "tools/dbt/tests/test_ram04_iram.py",
    "tools/dbt/tests/test_rambudget.py",
    "tools/dbt/tests/test_read_guard.py",
+   "tools/dbt/tests/test_readdir_no_stat.py",
    "tools/dbt/tests/test_recovery_path.py",
    "tools/dbt/tests/test_release_catalogue.py",
    "tools/dbt/tests/test_release_cli.py",
@@ -41260,9 +41235,6 @@
    "klog_capture_rom_output",
    "known_yaml_store_locate",
    "known_yaml_store_lookup",
-   "ld2450_set_multi_target",
-   "led_ease16_in_out_cubic",
-   "led_fade_light_by_rgb16",
    "led_fade_to_black_by_rgb16",
    "led_fade_to_black_by_rgb8",
    "led_hsv16_to_rgb16_spectrum",
@@ -43963,6 +43935,7 @@
    "test_read_board_file_returns_none_when_absent",
    "test_read_only_attributes_refuse_writes",
    "test_read_only_pointer_parameters_are_const",
+   "test_read_size_is_not_on_flash",
    "test_reader_behind_oldest_is_clamped",
    "test_reading_inside_a_submodule_disturbs_no_other_path",
    "test_readme_states_the_linking_position",
@@ -44644,6 +44617,7 @@
    "test_the_charger_block_is_emitted_for_a_declared_charger",
    "test_the_charger_capability_resolves_to_its_sources",
    "test_the_cheap_gates_come_first",
+   "test_the_check_catches_a_stat_on_every_entry",
    "test_the_check_fails_on_a_board_missing_its_ethernet_pins",
    "test_the_check_fails_on_a_bus_numbered_one",
    "test_the_check_flags_an_app_that_forgets",
@@ -45224,6 +45198,7 @@
    "test_the_shipped_slot0_patch_on_word_only_memory",
    "test_the_shipped_slot0_refusal_writes_nothing",
    "test_the_signal_spellings",
+   "test_the_six_walkers_test_d_type_before_stat",
    "test_the_size_check_fails_on_an_oversized_copy",
    "test_the_size_check_packs_what_the_staged_apps_really_cost",
    "test_the_size_follows_the_slot_sizes_and_the_item_count",

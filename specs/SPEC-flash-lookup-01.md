@@ -5,6 +5,7 @@ Blocking questions: none
 Files scope: project/legacy-audit.md, docs/dev/**, docs/user/**, tests/host/.gitignore, tests/host/fixtures/**, kernel/duneos_kernel/include/duneos/vfs_lfs.h, kernel/duneos_kernel/src/vfs/vfs_lfs.c, kernel/duneos_kernel/src/vfs/lfs_stat_attr.c, kernel/duneos_kernel/src/vfs/lfs_stat_attr.h, kernel/duneos_kernel/sources.cmake, kernel/duneos_kernel/CMakeLists.txt, apps/system/bin/ls/ls.c, apps/system/bin/ls/ls_fmt.c, apps/system/bin/ls/ls_fmt.h, apps/system/bin/find/find.c, apps/system/bin/rm/rm.c, apps/system/bin/cp/cp.c, apps/system/shell_core/shell_cmds.c, apps/user/files/files.c, apps/user/infrared/infrared.c, tests/host/Makefile, tests/host/test_flash_lookup.c, tests/host/test_vfs_lfs.c, tests/host/test_ls_fmt.c, tests/board/flash-lookup-01.yaml, tools/dbt/tests/test_lfs_fixture.py, tools/dbt/tests/test_readdir_no_stat.py, .github/workflows/ci.yml, docs/adr/062-native-vfs.md, CHANGELOG.md, ROADMAP.md, project/roadmap/board-runs-pending.md, project/port-inventory.md, specs/SPEC-flash-lookup-01.md, .knowledge/files.jsonl, .knowledge/graph.json, .knowledge/index.sqlite, .knowledge/manifest.json, .knowledge/symbols.jsonl
 Depends on: FLASH-BOOT-01 (constant read count, counting test), LINUX-02 (the rewritten `ls`)
 Delivered when: the verifier approves, CI is green, and the orchestrator has run AC8 to AC10 on the M5Stack Core, the CardPuter and the T-Embed. This is the boot path (LEG-37): no merge before the board run.
+Verified: factory-run-20261223-121217
 
 ## Context
 

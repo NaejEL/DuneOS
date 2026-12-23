@@ -5,7 +5,7 @@ is the sysbin image `dbt system flash` writes; this test keeps it honest: packin
 the same files through flashimg._pack() must give the same mounted tree, so a change
 to flashimg's geometry (or a littlefs-python bump) turns this red instead of
 leaving the host test reading a stale image. It also pins the kernel's geometry
-to flashimg's: same block size, and read/program sizes that divide flashimg's.
+to flashimg's: same block size, and a program size that divides flashimg's.
 Everything is built under tmp_path; the repo files read are tracked ones.
 """
 
@@ -92,7 +92,7 @@ def test_flashimg_writes_disk_version_2_1(tmp_path):
 
 
 def test_kernel_geometry_reads_what_flashimg_writes():
+    # The read size is not on flash (not in the superblock), so it is not compared.
     assert _kernel_constant("DUNEOS_LFS_BLOCK_SIZE") == flashimg._LFS_BLOCK_SIZE
-    assert flashimg._LFS_READ_SIZE % _kernel_constant("DUNEOS_LFS_READ_SIZE") == 0
     assert flashimg._LFS_PROG_SIZE % _kernel_constant("DUNEOS_LFS_PROG_SIZE") == 0
     assert _kernel_constant("DUNEOS_LFS_CACHE_SIZE") % _kernel_constant("DUNEOS_LFS_PROG_SIZE") == 0

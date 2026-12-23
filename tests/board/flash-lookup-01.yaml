@@ -1,0 +1,43 @@
+# FLASH-LOOKUP-01 AC8: the cost of listing /bin. Run it on the parent and on the branch with the
+# same profile and compare the medians (the step timings are in the run output):
+# python3 tools/dbt.py shell script tests/board/flash-lookup-01.yaml --usb <port>
+description: Ten plain listings of /bin, then one long listing, with a clean klog.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: ls /bin > /dev/null
+    status: 0
+  - kind: run
+    command: ls /bin > /dev/null
+    status: 0
+  - kind: run
+    command: ls /bin > /dev/null
+    status: 0
+  - kind: run
+    command: ls /bin > /dev/null
+    status: 0
+  - kind: run
+    command: ls /bin > /dev/null
+    status: 0
+  - kind: run
+    command: ls /bin > /dev/null
+    status: 0
+  - kind: run
+    command: ls /bin > /dev/null
+    status: 0
+  - kind: run
+    command: ls /bin > /dev/null
+    status: 0
+  - kind: run
+    command: ls /bin > /dev/null
+    status: 0
+  - kind: run
+    command: ls /bin > /dev/null
+    status: 0
+  - kind: run
+    command: ls -l /bin > /dev/null
+    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
