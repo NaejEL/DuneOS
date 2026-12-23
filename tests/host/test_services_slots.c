@@ -4,6 +4,7 @@
  * row on; built with -fsanitize=address, a table longer than its array is an ASan report.
  */
 #include <errno.h>
+#include <fcntl.h>
 #include <setjmp.h>
 #include <stdio.h>
 #include <stdlib.h>

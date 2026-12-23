@@ -1851,7 +1851,7 @@
 {"lang": "cpp", "lines": 151, "path": "tests/host/test_screen_idle.c", "sha256": "619e57ae9c71808ee166303382f237ab920162dcc50067d5613c91d81214669c", "size": 5079}
 {"lang": "cpp", "lines": 745, "path": "tests/host/test_sd_admin.c", "sha256": "dab41db0f2d05140a33835705bbcea51e05d790063b729db3763bde593d4680b", "size": 23593}
 {"lang": "cpp", "lines": 455, "path": "tests/host/test_sd_cli.c", "sha256": "407e2677c53d4005df57b6a4b33878f5445e6f3e3213a85ab85f122120a75daf", "size": 15334}
-{"lang": "cpp", "lines": 111, "path": "tests/host/test_services_slots.c", "sha256": "5ec7e803c36a15e198dd62217c1cfb702db0d9fa6f190f28954c20c9a61b3234", "size": 3069}
+{"lang": "cpp", "lines": 112, "path": "tests/host/test_services_slots.c", "sha256": "cdbbc31e68e154d9ed5d2cdfc7b26107cfc89826995ee9ab2bbee3ec59598497", "size": 3088}
 {"lang": "cpp", "lines": 93, "path": "tests/host/test_settime.c", "sha256": "e86ec663a91694ba80f3ffa4a9f9d7229e545635f98dd11ea9a4aa29115c4d09", "size": 2392}
 {"lang": "cpp", "lines": 705, "path": "tests/host/test_settings_model.c", "sha256": "c7dfcd1bcd40ccf9b50e81bb7e61737da93c29ef1df0b8d04602689041b20b09", "size": 26054}
 {"lang": "cpp", "lines": 232, "path": "tests/host/test_share_path.c", "sha256": "69ed503dff602be87c36a1ce5dafafa9bde1d2b4e2a16355d38c65b96c178d4b", "size": 6975}
