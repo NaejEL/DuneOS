@@ -12,7 +12,7 @@
 #include "duneos/supervisor.h"
 #include "duneos/vfs_posix.h"
 
-#ifdef CONFIG_DUNEOS_DRV_WIFI
+#ifdef CONFIG_DUNEOS_NET
 #include "duneos/netdev.h"
 #endif
 
@@ -58,7 +58,7 @@ static int mounts_line(unsigned idx, char *buf, size_t n)
     return 0;
 }
 
-#ifdef CONFIG_DUNEOS_DRV_WIFI
+#ifdef CONFIG_DUNEOS_NET
 static int route_line(unsigned idx, char *buf, size_t n)
 {
     if (idx == 0) return procfmt_route_header(buf, n);
