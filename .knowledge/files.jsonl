@@ -363,7 +363,7 @@
 {"lang": "cpp", "lines": 807, "path": "apps/user/radar/radar.c", "sha256": "dc4ca4fb73f5aa651f22d39af7a5c69b5b7cc1b825367662ddbc5b10f4506777", "size": 27345}
 {"lang": "cpp", "lines": 21, "path": "apps/user/radar/radar_hint.h", "sha256": "dd0ab4bf0e0dc7e7847dc539eafecb095a1ba2772f09dedace321ad45b2428b4", "size": 631}
 {"lang": "cpp", "lines": 19, "path": "apps/user/radar/radar_pace.h", "sha256": "748dc4abd7c846bb066e81b4ba3dab75357da0c3289e0ae759c2619c66e6bc35", "size": 720}
-{"lang": "yaml", "lines": 41, "path": "apps/user/settings/duneos.yaml", "sha256": "7a596a2fdaa625618a729115ec9414aa05bae0dc27c4e6686aa7c3ed07acbeaf", "size": 1770}
+{"lang": "yaml", "lines": 41, "path": "apps/user/settings/duneos.yaml", "sha256": "0847f16d2b92b3efb2d7e21a82581a71e4ec221863883359552d46c986d0ef59", "size": 1771}
 {"lang": "other", "lines": 0, "path": "apps/user/settings/icon.svg", "sha256": "34e4df063b07aca16b05d6a59b7c03a9c838e2f1849a353b1936816fe46d1159", "size": 996}
 {"lang": "cpp", "lines": 1496, "path": "apps/user/settings/settings.c", "sha256": "5a3f50f6cf2b0ffa004fa42db9c8287a0bb28bcca5798cba7f869a8a6583ee57", "size": 47876}
 {"lang": "cpp", "lines": 638, "path": "apps/user/settings/settings_model.c", "sha256": "58894da58bbe4378ccef9ddf552a07c4bb404a94e31e74919d8888be9859355f", "size": 20287}
