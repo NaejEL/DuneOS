@@ -341,3 +341,7 @@ Board runs are the orchestrator's.
 - **Never create a worktree or a clone, never remove one.** To compare with a base, use `git show <rev>:<path>`, `git diff <rev>` or `git archive` into `.harness/tmp/`. The leftover one is not yours to clean.
 - The round 2 corrections are in the tree, unverified: start from them.
 - The 120 B come from `apps/system/shell_core`, which is in scope: give them back if a simple change does it (a duplicated string, a buffer that can shrink); otherwise state them as the price of LINUX-01's features and stop there.
+
+## M5 Core runs on the final tree (orchestrator, 2026-12-23), bd3908e3
+smoke 8/8 ×3; `linux-02-commands` 29/29 (run from a copy whose `logread` step sends its output to `/dev/null`: the log files may sit on a personal SD card); `-net` 9/9; `linux-04-devices-noacm` 14/14; `linux-01-shell` 11/11, `-resident` 4/4, `-grep` 3/3; `m5core-01` 21/21.
+Open: the CardPuter, the T-Embed and the Guition. The T-Embed was not flashed: dbt refuses while another board sits in ROM download mode.
