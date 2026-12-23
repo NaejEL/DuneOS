@@ -1623,7 +1623,7 @@
 {"lang": "cpp", "lines": 5, "path": "tests/host/stubs_ip5306/_board.h", "sha256": "80cd7651540fd1c29061f2853b212f9e62eab7cdbe17880095f9ea5736e41cd3", "size": 173}
 {"lang": "cpp", "lines": 9, "path": "tests/host/stubs_pinmux/board_config.h", "sha256": "5f68c491a92c04bc555eb6d21c0c3040d08b843a3962226fee0f81d433290fb1", "size": 285}
 {"lang": "cpp", "lines": 41, "path": "tests/host/tassert.h", "sha256": "aac5b73bc24ad1f01dc4572a04f5c9be3a1365b44b108250496446dd9e7c3034", "size": 2048}
-{"lang": "cpp", "lines": 144, "path": "tests/host/test_ap_auth.c", "sha256": "0e59ed6d496228e350d63274ab9f59d1a649647962c54a27dd6de8e6602f150c", "size": 6215}
+{"lang": "cpp", "lines": 144, "path": "tests/host/test_ap_auth.c", "sha256": "85683d962e62b9e28463322bb22666ffceccbde6f459eafb8940946edf9dfd6e", "size": 6215}
 {"lang": "cpp", "lines": 125, "path": "tests/host/test_api_layout.c", "sha256": "c7f921db092dd1fc3735b17a03059546476d3e25ee62e54e515d2c922993de3a", "size": 5118}
 {"lang": "cpp", "lines": 169, "path": "tests/host/test_app_heap.c", "sha256": "56802a905eff5d27f6d9d5f26c3393df0e903977c704e1ef9146b5510f5709d7", "size": 6801}
 {"lang": "cpp", "lines": 847, "path": "tests/host/test_appmeta.c", "sha256": "12312e6bc7190c1dc99653b062c80594b9d9b9e0dbbfc1926cc52607b2ac19c5", "size": 32478}
