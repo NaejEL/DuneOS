@@ -81,11 +81,13 @@ int duneos_loader_run(duneos_app_t *app);
  * free(), and *out_len receives the byte count (excluding the NUL).
  *
  * fd 1 is bound to /dev/shellpipe on the first captured run and stays there
- * (SHELL-02): a run only points the device at a buffer-collecting sink. fd 1 is
- * closed only at the first bind and when a probe finds the binding replaced (an
- * app did close(1) or dup2 over it); a healthy run never closes it. Whatever
- * held fd 1 at the first run is closed, not restored. Between runs, writes to fd 1 are dropped. Kernel log output goes to
- * the hardware UART, not fd 1, and is unaffected. fds the app opened and left
+ * (SHELL-02): a run only points the device at a buffer-collecting sink. The bind
+ * opens the device, puts it on fd 1 with the fd table's atomic dup2 (fd 1 is never
+ * free, so no other task's open() can take it) and closes the temporary fd; it is
+ * redone only when a probe finds the binding replaced (an app did close(1) or dup2
+ * over it). A healthy run touches nothing. Whatever held fd 1 at the first run is
+ * closed, not restored. Between runs, writes to fd 1 are dropped. Kernel log output
+ * goes to the hardware UART, not fd 1, and is unaffected. fds the app opened and left
  * open are closed when the run ends.
  *
  * Captured-mode exit semantics (ADR 016): if the app calls duneos_exit(N)
@@ -95,9 +97,9 @@ int duneos_loader_run(duneos_app_t *app);
  * the exit code (0 = clean / app returned without calling duneos_exit;
  * non-zero = value passed to duneos_exit).
  *
- * Returns ESP_ERR_NOT_SUPPORTED if /dev/shellpipe did not land on fd 1 (the
- * next run tries again), ESP_FAIL if it cannot be opened,
- * ESP_ERR_INVALID_STATE if called recursively from inside a captured app,
+ * Returns ESP_FAIL if fd 1 cannot be bound (the device cannot be opened, ENOMEM or
+ * EMFILE: the errno is logged once, fd 1 keeps what it had and the next run tries
+ * again), ESP_ERR_INVALID_STATE if called recursively from inside a captured app,
  * ESP_ERR_TIMEOUT at once if another task is running a captured app (only one
  * captured run at a time; the call does not wait), ESP_ERR_NOT_ALLOWED if the
  * calling task is not an app slot's task (a pthread, say: only a slot task's

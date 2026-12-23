@@ -58,6 +58,14 @@ static inline int duneos_vfs_close(duneos_vfs_t *v, int fd)
     return duneos_vfs_fd_close(&v->fds, fd);
 }
 
+/* `newfd` names `oldfd`'s file, detached and replaced in one critical section: no
+ * open() can take `newfd` in between. Returns `newfd` or -EBADF (nothing touched
+ * when `oldfd` is not open). */
+static inline int duneos_vfs_dup2(duneos_vfs_t *v, int oldfd, int newfd)
+{
+    return duneos_vfs_fd_dup2(&v->fds, oldfd, newfd);
+}
+
 static inline ssize_t duneos_vfs_read(duneos_vfs_t *v, int fd, void *buf, size_t n)
 {
     duneos_vfs_target_t t;

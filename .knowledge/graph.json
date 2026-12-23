@@ -167,11 +167,6 @@
   },
   {
    "count": 1,
-   "dst": "COMPANION_UPDATE_BEGIN",
-   "src": "apps/system/bin/companion/companion.c"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
    "src": "apps/system/bin/companion/companion.c"
   },
@@ -2727,11 +2722,6 @@
   },
   {
    "count": 1,
-   "dst": "COMPANION_UPDATE_BEGIN",
-   "src": "docs/dev/companion-firmware.md"
-  },
-  {
-   "count": 1,
    "dst": "WIFI_INIT_MIN_LARGEST_BLOCK",
    "src": "docs/dev/dbt/system-images.md"
   },
@@ -3583,11 +3573,6 @@
   {
    "count": 2,
    "dst": "COMPANION_UPDATE_ACTIVATE",
-   "src": "kernel/duneos_kernel/include/duneos/companion.h"
-  },
-  {
-   "count": 2,
-   "dst": "COMPANION_UPDATE_BEGIN",
    "src": "kernel/duneos_kernel/include/duneos/companion.h"
   },
   {
@@ -5411,7 +5396,7 @@
    "src": "kernel/duneos_kernel/src/api.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "duneos_supervisor_track_fd",
    "src": "kernel/duneos_kernel/src/api.c"
   },
@@ -5758,11 +5743,6 @@
   {
    "count": 1,
    "dst": "COMPANION_UPDATE_ACTIVATE",
-   "src": "kernel/duneos_kernel/src/drivers/companion/drv_companion.c"
-  },
-  {
-   "count": 1,
-   "dst": "COMPANION_UPDATE_BEGIN",
    "src": "kernel/duneos_kernel/src/drivers/companion/drv_companion.c"
   },
   {
@@ -8291,7 +8271,7 @@
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "duneos_supervisor_track_fd",
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
@@ -11721,11 +11701,6 @@
    "src": "specs/SPEC-port-p4-10-companion-firmware.md"
   },
   {
-   "count": 1,
-   "dst": "COMPANION_UPDATE_BEGIN",
-   "src": "specs/SPEC-port-p4-10-companion-firmware.md"
-  },
-  {
    "count": 2,
    "dst": "esp_hosted_get_coprocessor_fwversion",
    "src": "specs/SPEC-port-p4-10-companion-firmware.md"
@@ -12201,11 +12176,6 @@
    "src": "specs/SPEC-settings-02-persisted-preferences-theme.md"
   },
   {
-   "count": 1,
-   "dst": "DEFAULT_DISPLAY_BL_PIN",
-   "src": "specs/SPEC-settings-03-board-info.md"
-  },
-  {
    "count": 2,
    "dst": "CONFIG_DUNEOS_DRV_BACKLIGHT",
    "src": "specs/SPEC-settings-04-backlight.md"
@@ -12414,6 +12384,11 @@
    "count": 1,
    "dst": "test_the_cardputer_value_is_the_measured_one",
    "src": "specs/SPEC-stack-01-main-task-stack.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_track_fd",
+   "src": "specs/SPEC-stdout-bind-01.md"
   },
   {
    "count": 1,
@@ -14512,7 +14487,12 @@
   },
   {
    "count": 2,
-   "dst": "test_failure_does_not_stick",
+   "dst": "test_failed_open_is_refused_and_retried",
+   "src": "tests/host/test_captured_stdout.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_foreign_open_cannot_take_fd1",
    "src": "tests/host/test_captured_stdout.c"
   },
   {
@@ -14528,6 +14508,11 @@
   {
    "count": 3,
    "dst": "test_refused_run_leaves_fd1",
+   "src": "tests/host/test_captured_stdout.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_second_binder_at_every_position",
    "src": "tests/host/test_captured_stdout.c"
   },
   {
@@ -21847,6 +21832,11 @@
   },
   {
    "count": 2,
+   "dst": "test_replacing_fd1_never_exposes_it_as_free",
+   "src": "tests/host/test_vfs_fdtable.c"
+  },
+  {
+   "count": 2,
    "dst": "test_the_65th_open_is_emfile",
    "src": "tests/host/test_vfs_fdtable.c"
   },
@@ -22572,17 +22562,7 @@
   },
   {
    "count": 2,
-   "dst": "DEFAULT_BACKLIGHT_MODE",
-   "src": "tools/dbt/board_facts.py"
-  },
-  {
-   "count": 2,
    "dst": "DEFAULT_BACKLIGHT_PWM_FREQ_HZ",
-   "src": "tools/dbt/board_facts.py"
-  },
-  {
-   "count": 2,
-   "dst": "DEFAULT_DISPLAY_BL_PIN",
    "src": "tools/dbt/board_facts.py"
   },
   {
@@ -38207,11 +38187,6 @@
   },
   {
    "count": 1,
-   "dst": "DEFAULT_BACKLIGHT_MODE",
-   "src": "tools/duneos-bspgen.py"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_BOARD_HOLD_LOW_PINS",
    "src": "tools/duneos-bspgen.py"
   },
@@ -39862,6 +39837,7 @@
    "specs/SPEC-splash-01-procedural-mark.md",
    "specs/SPEC-st7789-01-warnings.md",
    "specs/SPEC-stack-01-main-task-stack.md",
+   "specs/SPEC-stdout-bind-01.md",
    "specs/SPEC-subghz-02-transmit-and-sub-files.md",
    "specs/SPEC-subghz-03-raw-capture.md",
    "specs/SPEC-subghz-04-flipper-parity.md",
@@ -39959,6 +39935,7 @@
    "tests/board/script04.sh",
    "tests/board/sd-write-01.yaml",
    "tests/board/smoke.yaml",
+   "tests/board/stdout-bind-01.yaml",
    "tests/board/wdt-ls-01-cardputer.yaml",
    "tests/board/wdt-ls-01.yaml",
    "tests/board/wifi-blob.yaml",
@@ -40761,7 +40738,6 @@
    "COMPANION_TRANSPORT_WIFI",
    "COMPANION_UPDATE_ABORT",
    "COMPANION_UPDATE_ACTIVATE",
-   "COMPANION_UPDATE_BEGIN",
    "COMPANION_VERDICT_MATCH",
    "COMPANION_VERDICT_NEWER_THAN_PINNED",
    "COMPANION_VERDICT_UNREADABLE",
@@ -40774,9 +40750,7 @@
    "CONFIG_DUNEOS_MTP_WRITE_BUF",
    "CONFIG_FAILURE_PATTERNS",
    "CapabilityNotApplicable",
-   "DEFAULT_BACKLIGHT_MODE",
    "DEFAULT_BACKLIGHT_PWM_FREQ_HZ",
-   "DEFAULT_DISPLAY_BL_PIN",
    "DEFAULT_DISPLAY_FREQ_HZ",
    "DRIVE_REMOTE_CLIENT_MAX",
    "DRIVE_REMOTE_LOCK_TRIES",
@@ -43123,12 +43097,12 @@
    "test_failed_close_is_reported_with_the_path",
    "test_failed_gt_target_is_removed_after_close",
    "test_failed_init_leaves_the_group_free_and_returns_its_error",
+   "test_failed_open_is_refused_and_retried",
    "test_failed_open_releases_its_slot",
    "test_failed_predecessor_releases_dependents",
    "test_failed_restore_says_so",
    "test_failed_scratch_stage_cleans_up_once",
    "test_failed_target_outside_tmp_is_only_closed",
-   "test_failure_does_not_stick",
    "test_failure_ends_the_run",
    "test_failure_is_failed_in_red",
    "test_failure_raises_one_error_modal",
@@ -43198,6 +43172,7 @@
    "test_force_lifts_only_downgrade_and_no_recovery",
    "test_force_needs_a_reason_and_carries_it_to_both_commands",
    "test_forced_ends_are_signals",
+   "test_foreign_open_cannot_take_fd1",
    "test_foreign_or_unknown_pid",
    "test_format_0_loads_as_it_always_did",
    "test_format_1_loads_the_pixels_and_the_alpha_plane",
@@ -44145,6 +44120,7 @@
    "test_repeat_runs_its_steps_each_time",
    "test_repeat_yields_an_intent",
    "test_repeated_cs_is_listed_once_in_declaration_order",
+   "test_replacing_fd1_never_exposes_it_as_free",
    "test_repo_has_manifests",
    "test_report_hides_the_flash_copy_wins_line_for_a_group_in_both_lists",
    "test_report_prints_one_skip_line_for_a_member_skipped_in_both_lists",
@@ -44293,6 +44269,7 @@
    "test_sdkconfig_defaults_says_it_is_the_esp_idf_fragment",
    "test_sdkconfig_with_i2c_keeps_drv_i2c",
    "test_sdkconfig_without_i2c_omits_drv_i2c",
+   "test_second_binder_at_every_position",
    "test_second_boot_banner_is_a_reboot",
    "test_second_lend_is_refused",
    "test_second_owner_shares_and_one_close_keeps_it_up",
