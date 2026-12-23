@@ -9,9 +9,10 @@
 #define KILL_EXIT_FAIL  1
 
 typedef int  (*kill_stop_fn)(const char *name);
-typedef void (*kill_say_fn)(const char *line, void *ctx);
+typedef void (*kill_say_fn)(const char *line, int is_error, void *ctx);
 
-/* argv[0] is the command name. `say` gets one line without its terminator.
+/* argv[0] is the command name. `say` gets one line without its terminator, and
+ * is_error 1 for a diagnostic (stderr), 0 for the success line (stdout).
  * Returns the exit status: KILL_EXIT_OK when every name was stopped. */
 int kill_cli_run(int argc, char **argv, kill_stop_fn stop, kill_say_fn say, void *ctx);
 

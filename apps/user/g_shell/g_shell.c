@@ -207,6 +207,7 @@ void app_main(void)
     /* Diagnostic exit codes (mirror the launcher):
      *   10 = display open failed
      *   11 = /dev/input/event0 open failed                                   */
+    shell_env_init();
     s_gfx = gfx_open_mode(GFX_MODE_STREAM);
     if (!s_gfx) duneos_exit(10);
 

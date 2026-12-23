@@ -5,6 +5,10 @@
 #include <stdio.h>
 #include <errno.h>
 
+#include <duneos/bin_args.h>
+
+#define USAGE "usage: klog"
+
 extern int usleep(unsigned int usec);
 
 /* A /dev/kmsg record is "pri,seq,ts_us,-;text\n" and, when the writer had a tag,
@@ -61,13 +65,19 @@ static size_t render(const char *rec, size_t n, char *out, size_t outsz)
 
 void app_main(void)
 {
+    char ab[DUNEOS_EXEC_ARGS_BUF_SIZE];
+    char *argv[4]; char *cwd;
+    int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 4);
+    duneos_opts_t o;
+    if (duneos_bin_getopts(argc, argv, "", &o) != 0) { duneos_bin_badopt("klog", o.bad, USAGE); duneos_exit(1); }
+    if (o.argi < argc) { duneos_bin_err("klog", USAGE); duneos_exit(1); }
+
     int fd = open("/dev/kmsg", O_RDONLY | O_NONBLOCK);
     if (fd < 0) {
         char msg[64];
-        int  n = snprintf(msg, sizeof(msg),
-                          "klog: cannot open /dev/kmsg (errno=%d)\r\n", errno);
-        if (n > 0) write(STDOUT_FILENO, msg, (size_t)n);
-        return;
+        snprintf(msg, sizeof(msg), "cannot open /dev/kmsg (errno=%d)", errno);
+        duneos_bin_err("klog", msg);
+        duneos_exit(1);
     }
 
     /* One whole line per write, then ~2 ms so the USB-CDC FIFO drains. Bursting

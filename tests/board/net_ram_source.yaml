@@ -1,0 +1,77 @@
+# `test_netmem source` from a CardPuter to the T-Embed sink, 30 s: the figure the ledger calls 70 kBps.
+#   python3 tools/dbt.py shell script tests/board/net_ram_source.yaml --usb 3-2    # CardPuter
+# The T-Embed is the peer. It runs `run -b wifi_daemon`, waits until its own station has an address, then
+# `run -b ap_smoke net-ram-peer --open`, then `run <path>/test_netmem.dap --peer 192.168.4.1 sink 5601 200` twice
+# in a row: a sink ends with its first client and this script makes two transfers. With no address on the peer's
+# own wlan0 (access point alone) the sink exits `no network after 15 s` and the source reads `connect failed`.
+# The probe runs by explicit path, never by name: `run test_netmem` takes the first copy of the scan order
+# (/bin, /sd/bin, /sd/apps), which on a card that carries an older build is the old probe. Deploy the branch's
+# build first (`cd apps/user/test_netmem && python3 ../../../tools/dbt.py build`, then
+# `python3 ../../../tools/dbt.py deploy <sd target>`) and check the file date on the card.
+# The `source-stats` line is the instrument. chunk is the bytes per send(). bytes_per_wake 2880 with short=0
+# and eagain=wakes means every wake filled the send buffer with two whole segments; fewer bytes per wake, or
+# short > 0, means a send left an odd segment behind. wakes_per_s is the number of drained-buffer round trips
+# per second (rate = bytes_per_wake x wakes_per_s), so 1000 / wakes_per_s is the wake-to-wake time.
+# What it cannot tell: why a round trip is slow. With bytes_per_wake=2880, short=0 and a low rate, the delay can
+# still sit in the peer (the sink reads 1024 B at a time from a 2880 B window, which can split a pair of
+# segments), in the radio or in the T-Embed's own ACK timing; the stats name the sender's side only.
+# The second run, with chunk 1024, is the comparison on the same link: a 2880 chunk well above it supports
+# the segment-pair reading, equal figures reject it.
+# Each run only has to print the kBps and stats lines; the acceptance figure (median of three runs of the
+# chunk-2880 step, at least 63 kBps) is read by the orchestrator from the three transcripts, the script does
+# not compute it. Run the script three times.
+description: Join the open peer and send 30 s with the branch's test_netmem; rate and send statistics.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: stop wifi_daemon
+    status: 0
+  - kind: sleep
+    seconds: 10
+  - kind: run
+    command: run -b wifi_daemon
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: iw join --temp net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: sleep
+    seconds: 15
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: run /sd/apps/test_netmem.dap --peer 192.168.4.1 source 192.168.4.1 5601 30
+    status: 0
+    timeout: 90
+    expect:
+      - '^netmem: source bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+      - '^netmem: source-stats chunk=2880 wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
+    expect_not:
+      - 'connect failed'
+  - kind: run
+    command: free
+    status: 0
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: run /sd/apps/test_netmem.dap --peer 192.168.4.1 source 192.168.4.1 5601 30 1024
+    status: 0
+    timeout: 90
+    expect:
+      - '^netmem: source bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+      - '^netmem: source-stats chunk=1024 wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
+    expect_not:
+      - 'connect failed'
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: iw disconnect
+    status: 0
+  - kind: run
+    command: stop wifi_daemon
+    status: 0

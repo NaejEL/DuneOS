@@ -173,6 +173,12 @@ same way: `>` removes the partial file (`shell: /tmp/file removed (out of memory
 `>>` cuts the file back to the size it had before. Redirections to the SD card or
 `/data` behave like on a desktop: a partial file stays.
 
+`cmd 2> /tmp/err` sends a command's error output to a file, and `cmd > /tmp/out 2>&1` sends both.
+Without `2>`, the error output of a command reaches the console even when `>` or a pipe takes its
+standard output, so a failing `ls /nonexistent | wc -l` still shows its message. A command's exit
+status is 0 on success, 1 on failure; `grep` returns 1 for no match and 2 for an error
+([Shell scripting](shell-scripting.md#exit-statuses)).
+
 On a board with a screen there is also a graphical shell, `g_shell`, which gives
 you the same prompt on the display with an on-screen keyboard — handy when no USB
 console is attached.

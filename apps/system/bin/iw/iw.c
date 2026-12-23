@@ -53,7 +53,7 @@ static void outf(const char *fmt, ...)
 static int send_cmd(const char *cmd)
 {
     if (duneos_send("wifi_daemon", cmd, strlen(cmd) + 1) < 0) {
-        out("iw: wifi_daemon not running (try: run -b wifi_daemon)\n");
+        duneos_bin_err("iw", "wifi_daemon not running (try: run -b wifi_daemon)");
         return -1;
     }
     return 0;
@@ -99,7 +99,7 @@ static int cmd_scan(void)
             return 0;
         }
     }
-    out("iw: scan timed out\n");
+    duneos_bin_err("iw", "scan timed out");
     return 1;
 }
 
@@ -217,7 +217,11 @@ int app_main(void)
     int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 8);
     (void)cwd;
 
-    if (argc < 2) { out(USAGE "\n"); return 2; }
+    if (argc < 2) { duneos_bin_err("iw", USAGE); return 2; }
+    if (argv[1][0] == '-') {
+        duneos_bin_badopt("iw", argv[1][1], USAGE);
+        return 2;
+    }
 
     if (strcmp(argv[1], "scan") == 0)       return cmd_scan();
     if (strcmp(argv[1], "status") == 0)     return cmd_status();
@@ -226,7 +230,7 @@ int app_main(void)
     if (strcmp(argv[1], "join") == 0) {
         iw_join_t j;
         int rc = iw_join_parse(argc, argv, &j);
-        if (rc == IW_JOIN_USAGE) { out(USAGE "\n"); return 2; }
+        if (rc == IW_JOIN_USAGE) { duneos_bin_err("iw", USAGE); return 2; }
         if (rc == IW_JOIN_TOO_LONG) {
             duneos_bin_err("iw", "ssid too long (max 32)");
             return 1;
@@ -234,6 +238,6 @@ int app_main(void)
         return j.temp ? cmd_join_temp(j.cmd) : cmd_join(j.ssid, j.psk, j.cmd);
     }
 
-    out(USAGE "\n");
+    duneos_bin_err("iw", USAGE);
     return 2;
 }

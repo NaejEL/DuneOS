@@ -143,7 +143,7 @@ def function_bodies(text):
 # The calls that complete a stop: the plain safe point, and since POSIX-04 the
 # one that reports a delivered signal so the call returns EINTR.
 STOP_POINTS = ("duneos_supervisor_stop_point()", "duneos_supervisor_signal_point()",
-               "eintr_point()")
+               "duneos_supervisor_signal_point_cond(mutex)", "eintr_point()")
 
 
 def reaches_stop_point(name, bodies, seen=None):

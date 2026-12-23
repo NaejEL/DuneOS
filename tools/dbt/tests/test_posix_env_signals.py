@@ -218,7 +218,7 @@ def test_an_app_calling_kill_or_the_sets_links():
 
 def test_a_stop_still_has_a_deadline_whatever_a_handler_does():
     text = blob(SUPERVISOR_C)
-    body = function_body(text, "duneos_supervisor_signal_point")
+    body = function_body(text, "signal_point")
     assert "stop_delivered = true" in body
     # The delivered flag changes what the safe point does, never stop_pending,
     # the field the WDT timer measures the grace period on.

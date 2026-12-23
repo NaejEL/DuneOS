@@ -73,6 +73,7 @@ static inline int shell_needs_sh(const char *line)
         if (c == '<' || c == '>') {
             op = 1;
             while (*p == '<' || *p == '>') p++;
+            if (*p == '&' && p[-1] == '>') p++;
             while (*p == ' ' || *p == '\t') p++;
             while (!shell_hand_delim(*p)) p++;
             if (amps) after = 1; else before = 1;

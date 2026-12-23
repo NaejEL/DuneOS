@@ -22,7 +22,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool \
            test_st7789_seq test_fb_xform test_st7701_init test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
-           test_stack_stash test_thread_reg test_lazy_sync test_tmpfs_readdir test_shell_run_path test_liveness \
+           test_stack_stash test_thread_reg test_lazy_sync test_tmpfs_readdir test_shell_run_path test_liveness test_idle_guard \
            test_msc_guard test_mtp test_sd_admin test_sd_cli test_i2c_cli test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref test_backlight_dsi_order \
@@ -107,6 +107,9 @@ TESTS += test_imu_mpu
 
 # SUBGHZ-04
 TESTS += test_rf_tx_pack test_sub_rolling test_sub_decode test_sub_encode test_sub_region
+
+# MAIN-FIX-02 (rules at the end of the file)
+TESTS += test_free_output test_cdc_tx test_shell_one_write test_shell_one_write_sh
 
 # The conformance suite's host oracle: every area app of apps/user/posix_suite built
 # against the host libc through the harness. A case that is not board-only must PASS.
@@ -699,6 +702,10 @@ test_drv_i2c_ungrouped: test_drv_i2c_ungrouped.c $(KSRC)/drivers/drv_i2c.c \
 # liveness.c free of ESP-IDF and FreeRTOS.
 test_liveness: test_liveness.c $(KSRC)/liveness.c $(KINC)/duneos/liveness.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_liveness.c $(KSRC)/liveness.c -o $@
+
+# WDT-LS-01: when an I/O boundary must block so IDLE0 runs, from the SHIPPED source.
+test_idle_guard: test_idle_guard.c $(KSRC)/idle_guard.c $(KINC)/duneos/idle_guard.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_idle_guard.c $(KSRC)/idle_guard.c -o $@
 
 # TMPFS-01: the chunked file store behind /tmp, from the SHIPPED header with a
 # fake heap. -Werror here keeps tmpfs_store.h free of ESP-IDF and FreeRTOS.
@@ -1509,6 +1516,22 @@ bin_touch_eio: bin_host_main.c $(BINSRC)/touch/touch.c stubs/close_eio.c $(KINC)
 test_bin_close: test_bin_close.c bin_cp_eio bin_touch_eio tassert.h
 	$(CC) $(CFLAGS) test_bin_close.c -o $@
 
+# LINUX-01: exit statuses and stderr diagnostics of the real bins, run as host processes.
+BIN_EXIT_NEW := cat mkdir mv rm head tail find du df cp sed touch services
+BINX_find     := $(ROOT)/sdk/re/glob.c
+BINX_sed      := $(ROOT)/sdk/re/re.c
+BINX_services := stubs/supervisor_stub.c
+define BIN_RULE
+bin_$(1): bin_host_main.c $(BINSRC)/$(1)/$(1).c $(BINX_$(1)) $(KINC)/duneos/bin_args.h
+	$$(CC) $$(CFLAGS) $$(BINFLAGS) bin_host_main.c $(BINSRC)/$(1)/$(1).c $(BINX_$(1)) -o $$@
+endef
+$(foreach b,$(BIN_EXIT_NEW),$(eval $(call BIN_RULE,$(b))))
+BIN_EXIT_ALL := ls wc grep stop start restart $(BIN_EXIT_NEW)
+TESTS += test_bin_exit_codes
+all: test_bin_exit_codes
+test_bin_exit_codes: test_bin_exit_codes.c $(addprefix bin_,$(BIN_EXIT_ALL)) tassert.h
+	$(CC) $(CFLAGS) test_bin_exit_codes.c -o $@
+
 # GFX-AUTO-01: the shipped gfx.c is #included by the test, with its kernel-facing
 # calls and libdisp replaced by recording stubs.
 test_gfx_band: test_gfx_band.c $(ROOT)/sdk/display/gfx.c \
@@ -1751,7 +1774,7 @@ fuzz-run: fuzz_elf_validate test_elf_validate
 
 clean:
 	rm -rf posix_suite/scratch
-	rm -f $(PSX_BINS) irdb_corpus test_share_path.o lfs_core.o lfs_util.o osal_pthread_nomem.o netdev_for_socket.o netmem_host.o test_netmem.out test_netmem_silent.out test_lwipstats_file.out bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
+	rm -f $(PSX_BINS) irdb_corpus test_share_path.o lfs_core.o lfs_util.o osal_pthread_nomem.o netdev_for_socket.o netmem_host.o test_netmem.out test_netmem_silent.out test_lwipstats_file.out bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(addprefix bin_,$(BIN_EXIT_NEW)) $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
 	      elf_scan_*/* appmeta_*/* \
 	      .fuzzprobe .fuzzprobe.c fuzz_ran.marker
 	rm -rf $(FUZZ_CORPUS) $(FUZZ_ARTIFACTS) elf_scan_* appmeta_*
@@ -1871,3 +1894,46 @@ test_proc_net_route: test_proc_net_route.c $(VFS_DIR)/vfs_procfmt.c $(VFS_DIR)/v
                      $(ROOT)/apps/system/bin/ifconfig/ifconfig_fmt.h tassert.h
 	$(CC) $(CFLAGS) -I$(VFS_DIR) -I$(ROOT)/apps/system/bin/ifconfig test_proc_net_route.c \
 	    $(VFS_DIR)/vfs_procfmt.c $(ROOT)/apps/system/bin/ifconfig/ifconfig_fmt.c -o $@
+
+# LINUX-01: the shell's conventions (echo, 2>, test, exit, PATH, export, no silent truncation)
+# against the shipped shell_cmds.c in each of its three builds, and the bin argument cap.
+TESTS += test_shell_linux01_thin test_shell_linux01_full test_shell_linux01_sh test_bin_args_overflow
+all: test_shell_linux01_thin test_shell_linux01_full test_shell_linux01_sh test_bin_args_overflow
+LINUX01_DEPS := test_shell_linux01.c $(SHELL_STUB_SRC) $(wildcard $(ROOT)/apps/system/shell_core/*.[ch]) \
+                $(ROOT)/sdk/re/glob.c tassert.h
+LINUX01_CC = $(CC) $(CFLAGS) -Wno-error=format-truncation $(SHELL_INCS) test_shell_linux01.c shell_stubs.c \
+             $(ROOT)/sdk/re/glob.c
+
+test_shell_linux01_thin: $(LINUX01_DEPS)
+	$(LINUX01_CC) -DTHIN_RUNNER -o $@
+test_shell_linux01_full: $(LINUX01_DEPS)
+	$(LINUX01_CC) -DFULL_RUNNER -o $@
+test_shell_linux01_sh: $(LINUX01_DEPS)
+	$(LINUX01_CC) -o $@
+
+test_bin_args_overflow: test_bin_args_overflow.c $(KINC)/duneos/bin_args.h tassert.h
+	$(CC) $(CFLAGS) -Wno-format-truncation -I$(KINC) '-DDUNEOS_EXEC_ARGS_PATH=(getenv("T_ARGS"))' \
+	    test_bin_args_overflow.c -o $@
+
+# MAIN-FIX-02 E1: `free` with six-digit values, from the SHIPPED free.c, under
+# AddressSanitizer so a write() past the formatting buffer is a report.
+test_free_output: test_free_output.c $(ROOT)/apps/system/bin/free/free.c \
+                  $(ROOT)/apps/system/bin/free/free_netmem.c $(ROOT)/apps/system/bin/free/free_netmem.h \
+                  $(KINC)/duneos/meminfo.h $(KINC)/duneos/ambient.h tassert.h
+	$(CC) $(CFLAGS) -Wno-format-truncation -fsanitize=address -fno-omit-frame-pointer \
+	    -I$(KINC) -I$(ROOT)/apps/system/bin/free test_free_output.c -o $@
+
+# MAIN-FIX-02 E2: shell_core.c's line writer, from the SHIPPED source.
+test_shell_one_write: test_shell_one_write.c $(SHELL_STUB_SRC) \
+                      $(wildcard $(ROOT)/apps/system/shell_core/*.[ch]) $(ROOT)/sdk/re/glob.c tassert.h
+	$(CC) $(CFLAGS) -Wno-error=format-truncation -Wno-unused-function $(SHELL_INCS) \
+	    test_shell_one_write.c shell_stubs.c $(ROOT)/sdk/re/glob.c -o $@
+
+test_shell_one_write_sh: test_shell_one_write_sh.c $(SHELL_STUB_SRC) \
+                         $(wildcard $(ROOT)/apps/system/shell_core/*.[ch]) $(ROOT)/sdk/re/glob.c tassert.h
+	$(CC) $(CFLAGS) -Wno-error=format-truncation -Wno-unused-function $(SHELL_INCS) \
+	    test_shell_one_write_sh.c shell_stubs.c $(ROOT)/sdk/re/glob.c -o $@
+
+# MAIN-FIX-02 E2: the CDC TX policy, from the SHIPPED cdc_tx.c.
+test_cdc_tx: test_cdc_tx.c $(USB_DIR)/cdc_tx.c $(USB_DIR)/cdc_tx.h tassert.h
+	$(CC) $(CFLAGS) -I$(USB_DIR) test_cdc_tx.c $(USB_DIR)/cdc_tx.c -o $@

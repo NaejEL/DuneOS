@@ -67,7 +67,7 @@ test_bala_run: test_bala_run.c $(BALA_DIR)/bala_run.c $(BALA_DIR)/bala_cmd.c $(B
                $(BALA_DIR)/bala_conf.c $(BALA_CORE) $(CONTROL) $(BALA_HDRS) \
                $(ROOT)/sdk/sensor/include/duneos/imu.h $(ROOT)/sdk/motor/include/duneos/m5bala.h
 	$(CC) $(CFLAGS) $(BALA_INC) -I$(ROOT)/sdk/sensor/include -I$(ROOT)/sdk/motor/include -pthread \
-	    -Wl,--wrap=malloc \
+	    -Wl,--wrap=malloc,--wrap=clock_gettime,--wrap=clock_nanosleep \
 	    test_bala_run.c $(BALA_DIR)/bala_run.c $(BALA_DIR)/bala_cmd.c $(BALA_DIR)/bala_log.c \
 	    $(BALA_DIR)/bala_conf.c $(BALA_CORE) $(CONTROL) -lm -o $@
 

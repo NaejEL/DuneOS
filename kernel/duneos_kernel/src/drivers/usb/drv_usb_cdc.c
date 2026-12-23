@@ -1,7 +1,7 @@
 /*
  * drv_usb_cdc.c — USB CDC-ACM VFS device (/dev/ttyGS0)
  *
- * TX path: mutex-serialized write_queue + single non-blocking flush.
+ * TX path: mutex-serialized queue of every byte (cdc_tx.c) + zero-timeout flush.
  *
  * RX path: TinyUSB RX callback stores bytes in a plain C circular buffer;
  * a counting semaphore carries exactly one token per byte so that
@@ -20,10 +20,13 @@
 #include "duneos/liveness_guard.h"
 #include "duneos/dev_driver.h"
 
+#include "tinyusb.h"
 #include "tinyusb_cdc_acm.h"
+#include "duneos/hal_time.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
+#include "freertos/task.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -31,6 +34,7 @@
 #include <errno.h>
 
 #include "drv_usb_cdc_priv.h"
+#include "cdc_tx.h"
 #include "../termios_dev.h"
 #include "duneos/supervisor.h"
 
@@ -174,16 +178,93 @@ static int cdc_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
     return duneos_termios_ioctl(&s_tio, &ops, NULL, cmd, arg);
 }
 
+static bool tx_lock(void *ctx, uint32_t timeout_ms)
+{
+    (void)ctx;
+    TickType_t ticks = timeout_ms == CDC_SEND_LOCK_FOREVER
+                           ? portMAX_DELAY : pdMS_TO_TICKS(timeout_ms);
+    return xSemaphoreTake(s_write_mutex, ticks) == pdTRUE;
+}
+
+static void tx_unlock(void *ctx)
+{
+    (void)ctx;
+    xSemaphoreGive(s_write_mutex);
+}
+
+static size_t tx_queue(void *ctx, const uint8_t *p, size_t n)
+{
+    (void)ctx;
+    return tinyusb_cdcacm_write_queue(TINYUSB_CDC_ACM_0, p, n);
+}
+
+static size_t tx_space(void *ctx)
+{
+    (void)ctx;
+    return tud_cdc_n_write_available(TINYUSB_CDC_ACM_0);
+}
+
+static void tx_flush(void *ctx)
+{
+    (void)ctx;
+    tinyusb_cdcacm_write_flush(TINYUSB_CDC_ACM_0, 0);
+}
+
+static bool tx_dtr(void *ctx)
+{
+    (void)ctx;
+    return s_connected;
+}
+
+static uint32_t tx_now_ms(void *ctx)
+{
+    (void)ctx;
+    return (uint32_t)(duneos_hal_monotonic_us() / 1000);
+}
+
+static void tx_yield(void *ctx)
+{
+    (void)ctx;
+    vTaskDelay(1);
+}
+
+static int tx_section_enter(void *ctx)
+{
+    (void)ctx;
+    return duneos_liveness_guard_enter("cdc/tx", DUNEOS_LIVENESS_CDC_FLUSH_MS);
+}
+
+static void tx_section_progress(void *ctx, int token)
+{
+    (void)ctx;
+    duneos_liveness_guard_progress(token);
+}
+
+static void tx_section_leave(void *ctx, int token)
+{
+    (void)ctx;
+    duneos_liveness_guard_leave(token);
+}
+
+static const duneos_cdc_tx_ops_t s_tx_ops = {
+    .lock             = tx_lock,
+    .unlock           = tx_unlock,
+    .queue            = tx_queue,
+    .space            = tx_space,
+    .flush            = tx_flush,
+    .dtr              = tx_dtr,
+    .now_ms           = tx_now_ms,
+    .yield            = tx_yield,
+    .section_enter    = tx_section_enter,
+    .section_progress = tx_section_progress,
+    .section_leave    = tx_section_leave,
+};
+
 static ssize_t cdc_write(duneos_devfd_t *fd, const void *src, size_t size)
 {
     (void)fd;
     if (!s_write_mutex) return (ssize_t)size;
-    xSemaphoreTake(s_write_mutex, portMAX_DELAY);
-    int live = duneos_liveness_guard_enter("cdc/tx", DUNEOS_LIVENESS_CDC_FLUSH_MS);
-    tinyusb_cdcacm_write_queue(TINYUSB_CDC_ACM_0, (const uint8_t *)src, size);
-    tinyusb_cdcacm_write_flush(TINYUSB_CDC_ACM_0, 0);
-    duneos_liveness_guard_leave(live);
-    xSemaphoreGive(s_write_mutex);
+    duneos_cdc_tx_write(&s_tx_ops, NULL, src, size);
     return (ssize_t)size;
 }
 
@@ -197,11 +278,7 @@ static int s_cdc_log_vprintf(const char *fmt, va_list ap)
     int n = vsnprintf(buf, sizeof(buf), fmt, ap);
     int len = (n > 0 && n < (int)sizeof(buf)) ? n : (int)sizeof(buf) - 1;
     if (!s_write_mutex) return n;
-    if (xSemaphoreTake(s_write_mutex, pdMS_TO_TICKS(10)) == pdTRUE) {
-        tinyusb_cdcacm_write_queue(TINYUSB_CDC_ACM_0, (uint8_t *)buf, len);
-        tinyusb_cdcacm_write_flush(TINYUSB_CDC_ACM_0, 0);
-        xSemaphoreGive(s_write_mutex);
-    }
+    duneos_cdc_tx_log(&s_tx_ops, NULL, buf, (size_t)len);
     return n;
 }
 

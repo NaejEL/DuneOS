@@ -7,10 +7,6 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
-### Changed
-
-- Kernel ABI 18: the device interfaces follow Linux, and the old ones are removed with no alias. GPIO is the Linux v2 uAPI (`GPIO_GET_LINE_IOCTL`, a line request is an fd, edge events with monotonic timestamps) and the `GPIOCHIP_SET_DIR`, `GPIOCHIP_GET_VALUE`, `GPIOCHIP_SET_VALUE`, `GPIOCHIP_SET_PULL`, `GPIOCHIP_SET_IRQ` ioctls and `gpio_req_t` are gone; the battery is `/sys/class/power_supply/battery/` (`/dev/battery0`, `BATTERY_GET_INFO` and `/tmp/battery` are gone, and `battery_pub` with them) and the backlight `/sys/class/backlight/backlight0/` (`/dev/backlight0` and `BACKLIGHT_GET`/`BACKLIGHT_SET` are gone); `/dev/klog` is `/dev/kmsg` (so `kernel.log` carries the kmsg record format) and `/dev/ttyUSB0` is `/dev/ttyGS0`; `DUNEOS_SIOCGDEFROUTE` is `/proc/net/route`. `/proc` gains `meminfo`, `mounts`, `net/route` and `<pid>/status`. New commands `mount`, `umount` and `mkfs.vfat` for the SD card. An app that used a removed interface is rebuilt; one that reads the battery, the backlight or `/proc` declares `FS_READ`.
-
 ### Fixed
 
 - An app that exits with a pthread still running now asks that thread to leave through its own exit path at its next safe point (50 ms grace, then the old forced stop), so ESP-IDF's pthread record is returned instead of lost (about 67 B per thread); `dbt shell script` gains `capture` on `run` and a `loss` step, which `posix-suite.yaml` uses for its 1 KiB bound; `system flash` refuses a stale `--port` before building (ABI unchanged).
@@ -108,9 +104,21 @@ change ([release process](docs/dev/release.md)).
 
 - 24.12: termios on `/dev/uart*` and `/dev/ttyUSB0`. `<termios.h>` compiles in an app, with Linux's values (`B115200` is `010002`, custom rates such as 256000 through `BOTHER` and `c_ospeed`), and libdune implements `tcgetattr`, `tcsetattr`, `cfgetispeed`, `cfgetospeed`, `cfsetispeed`, `cfsetospeed`, `cfsetspeed`, `cfmakeraw`, `tcflush` and `tcdrain`. `tcsetattr` changes the live line (rate, size, parity, stop bits) until reboot; the board's `default_baud` is the boot value. A `read()` still returns within 100 ms whatever `VMIN` and `VTIME` say. The LD2450 library sets its 256000 8N1 line itself. No ABI change.
 
+## [0.19.0]
+
+Kernel ABI 19. The entries above under Unreleased ship in this version.
+
+### Changed
+
+- The device interfaces follow Linux, and the old ones are removed with no alias. GPIO is the Linux v2 uAPI (`GPIO_GET_LINE_IOCTL`, a line request is an fd, edge events with monotonic timestamps) and the `GPIOCHIP_SET_DIR`, `GPIOCHIP_GET_VALUE`, `GPIOCHIP_SET_VALUE`, `GPIOCHIP_SET_PULL`, `GPIOCHIP_SET_IRQ` ioctls and `gpio_req_t` are gone; the battery is `/sys/class/power_supply/battery/` (`/dev/battery0`, `BATTERY_GET_INFO` and `/tmp/battery` are gone, and `battery_pub` with them) and the backlight `/sys/class/backlight/backlight0/` (`/dev/backlight0` and `BACKLIGHT_GET`/`BACKLIGHT_SET` are gone); `/dev/klog` is `/dev/kmsg` (so `kernel.log` carries the kmsg record format) and `/dev/ttyUSB0` is `/dev/ttyGS0`; `DUNEOS_SIOCGDEFROUTE` is `/proc/net/route`. `/proc` gains `meminfo`, `mounts`, `net/route` and `<pid>/status`. New commands `mount`, `umount` and `mkfs.vfat` for the SD card. An app that used a removed interface is rebuilt; one that reads the battery, the backlight or `/proc` declares `FS_READ`.
+
 ## [0.18.0]
 
-Kernel ABI 18. The entries above under Unreleased ship in this version.
+Kernel ABI 18.
+
+### Changed
+
+- The shell and the `/bin` commands follow POSIX sh and BusyBox: `echo -n/-e/-E`; `2>`, `2>>`, `2>&1` (any other descriptor is refused); diagnostics go to fd 2 and a child's stderr is no longer captured by `>`; exit statuses 0/1/2 as BusyBox; every bin refuses unknown flags and extra operands; `test` gains `!`, `-s`, `-r`, `-w`, `-x` and returns 2 on an unknown operator; `exit N`; `PATH`, `HOME`, `export`, `unset`, `env`; a `for` list, a command line or an argv that does not fit is refused instead of cut. New export `duneos_child_wait_err` (ABI 18, additive).
 
 ## [0.17.0]
 
