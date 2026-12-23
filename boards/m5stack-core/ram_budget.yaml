@@ -5,17 +5,17 @@
 # m5stack-core-default and on the probe build, logs nr03-idle-*). `network.static` is read from the linker
 # map of the kernel built at commit 829a768c.
 exec_pool:
-  value: 68832
-  source: "measured: boot log of this branch's m5stack-core-default kernel on the M5 Core, 2026-12-21: 'exec pool: iram-only 68832 B, dram 0 B (IRAM=0x4008f120, reserved range 69344 B, guard 512 B)'; `free` 'exec pool ... (iram-only <used> / 68832, dram 0 / 0)'. The range is [_iram_end, 0x400A0000) of the linker map (_iram_end 0x4008f11c), reserved from the heap by the HAL (arch/xtensa_esp32/hal/hal_exec_ram.c, SOC_RESERVE_MEMORY_REGION) so TLSF's control block and bucket rounding do not take any of it; the loader keeps a 512 B guard. It moves with the kernel's IRAM text, and the loader reads it at boot"
-  date: 2026-12-21
+  value: 74320
+  source: "measured: RAM-04 board run on the M5 Core, 2026-12-22, exec pool 68832 -> 74320 B (project/roadmap/board-runs-pending.md, project/net-ram-ledger.md). The range is [_iram_end, 0x400A0000) of the linker map (_iram_end 0x4008dba4, the same in this kernel), reserved from the heap by the HAL (arch/xtensa_esp32/hal/hal_exec_ram.c, SOC_RESERVE_MEMORY_REGION) so TLSF's control block and bucket rounding do not take any of it; the loader keeps a 512 B guard. It moves with the kernel's IRAM text, and the loader reads it at boot"
+  date: 2026-12-22
 exec_overflow_max:
   value: 12288
   source: "the loader's bound on the 8-bit heap held for exec, all overflow ranges together (EXEC_OVERFLOW_MAX, loader.c): a range is opened for one load that no IRAM-only extent serves, or for an app of 4096 B or more that would break the kept extent (wifi_daemon, 5948 B), sized to that app, and handed back with its last block, so the heap holds 0 B at idle and only what such an app takes while it runs"
   date: 2026-12-21
 exec_keep:
-  value: 47216
-  source: "CONFIG_DUNEOS_EXEC_KEEP_BYTES 47216 (board.yaml exec_keep_bytes: 47216, bspgen): the loader keeps one whole IRAM-only extent for the largest app (bala, 47208 B, rounded up to 16 B) and sends an app of 4096 B or more to an overflow range when placing it would leave the extent below this figure. On the 68832 B pool uart_shell 19496 + battery_daemon 1252 + bala 47208 = 67956 B fit together (876 B spare) and wifi_daemon (5948 B) is the one app that spills; a command under 4096 B (the biggest bin is 3620 B) is placed in the pool. Board run of 2026-12-21: `bala probe` loads with wifi_daemon resident and the launcher stopped"
-  date: 2026-12-21
+  value: 48080
+  source: "CONFIG_DUNEOS_EXEC_KEEP_BYTES 48080 (board.yaml exec_keep_bytes: 48080, bspgen): the loader keeps one whole IRAM-only extent for the largest app (bala, 48072 B, rounded up to 16 B) and sends an app of 4096 B or more to an overflow range when placing it would leave the extent below this figure. On the 74320 B pool uart_shell 23452 + battery_daemon 1252 + bala 48072 = 72776 B fit together (1544 B spare) and wifi_daemon (5948 B) is the one app that spills; a command under 4096 B is placed in the pool. Computed from the built images; the board run of 2026-12-21 (`bala probe` loads with wifi_daemon resident and the launcher stopped) was made with the smaller images"
+  date: 2026-12-23
 exec_pool_8bit_released:
   value: 65536
   source: "computed: CONFIG_DUNEOS_EXEC_POOL_KB 64 took 65536 B of the 8-bit heap through the D/IRAM alias on main 6d6dd330 (boot log 'exec pool IRAM=0x400ab930', `free` 'exec pool 42120 / 65536'), where wifi_baseline and network.modes were measured; the IRAM-only pool returns them, so the gate adds them to the measured boot free. AC15 re-measures and retires this row"
