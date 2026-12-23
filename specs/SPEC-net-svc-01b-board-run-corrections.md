@@ -143,3 +143,62 @@ Not trimmed, owner decision: dbt's computed size is the own-code worst case plus
 **4. Review fixes.** The connect-in-progress slot also leaves the table at the first transfer that moves data (`xfer`), so a connect whose result the app never reads cannot fill the 16 slots; tests `test_a_closed_connect_in_progress_leaves_its_handle_clean`, `test_a_reset_after_the_connection_was_used_reads_as_a_reset`, `test_a_full_connect_table_keeps_lwips_reset_for_the_overflow` (the fake lwIP holds 20 sockets). `web_hello` prints `web_hello: bind: Address already in use` (BusyBox httpd's sentence, `net_errtext()`) for any listen failure. `wget`'s line buffer is `WG_MSG_MAX` (160 B, worst case 134), shared by `wg_run` and the test `test_the_longest_connect_line_fits_its_buffer`.
 
 **5. Final round.** `connect_error()` no longer reads a successful `lwip_getpeername()` as connected (lwIP answers it from SYN_SENT): the slot is cleared only when the socket polls writable with no error. A second `connect()`, `recv()` or `send()` failing with `ECONNRESET` while the slot is held reads `ECONNREFUSED` once, then clears it. The fake lwIP answers getpeername during the handshake and models the writable state; tests `test_a_so_error_of_zero_during_the_handshake_keeps_the_refusal`, `test_a_second_connect_or_a_transfer_after_a_refusal_is_refused_too`. `web_hello` prefixes `bind:` only for EADDRINUSE, EADDRNOTAVAIL and EACCES (`httpd_listen_on` does not say which call failed).
+
+## Board runs round 3 (orchestrator, 2026-12-23)
+Kernel and sysbin flashed from `2c56895f` (factory/linux-01 `920340bb` merged, so MAIN-FIX-02 and WDT-LS-01 are in; `DuneOS 0.19.0`, ABI 19) on the CardPuter and the T-Embed, with the two uncommitted profiles of the earlier rounds. One flash per board. Open test networks only; nothing read from or written to an SD card. The boots are `reboot`s from the shell, not power cycles. Before the flash: 4350 pytest cases passed, 16 skipped, and the host suite passed.
+
+| Script | Board | Pass | Figures |
+| --- | --- | --- | --- |
+| `smoke.yaml` | CardPuter | 3/3 (8/8) | boot-stack free 1144 / 1080 / 1016 B of 5632 (floor 844), no `previous reset:` |
+| `smoke.yaml` | T-Embed | 3/3 (8/8) | boot-stack free 1128 / 1096 / 1096 B of 5632, no `previous reset:` |
+| AC30 `_server` | T-Embed | 8/9, then 9/9 with the corrected script | see "Script correction" |
+| AC30 `_client` | CardPuter | 1/1 (6/6) | page fetched from the T-Embed's wlan0 |
+| AC31 `_ap` / `_peer` / `_after` | CardPuter / T-Embed / CardPuter | 1/1 (14/14, 8/8, 19/19) | the extra scans during `disable` and after `stop` were not repeated |
+| AC32 `_tembed` | T-Embed | 3/3 (52/52) | |
+| AC32 `_peer` | CardPuter | 3/3 (14/14) | |
+| AC33 `_order` | CardPuter | 1/1 (19/19) | 192.168.4.1 before `ifup ap0`, 192.168.5.1 after; no T-Embed join in this run |
+| AC34 `_killloop` | CardPuter | 1/1 (96/96) | see below |
+| AC32 point 7 (steps outside the checked-in scripts) | both | station kept, 3 scans of 3 | see below |
+
+No transcript has a canary, watchpoint, task-watchdog, panic or `previous reset:` line, and no command lost its exit status, the five `iw join --temp` included. The transcripts of the first AC32 pass were overwritten by the wrapper; its result lines were kept.
+
+**Refused connection (ruling round 2, point 1): met.** In each of the three runs the CardPuter's last command prints `wget: can't connect to remote host (<T-Embed wlan0>): Connection refused` and exits 1. This is the blocking path of a real refusal; `SO_ERROR` on a non-blocking socket has only its host test.
+
+**Script correction.** `net_svc_ac30_server.yaml` looked for `EADDRINUSE`, and the board printed `web_hello: bind: Address already in use` with exit 1. That is the sentence ruling round 2 asked for, so the script was wrong and now expects it. AC30 of NET-SVC-01 still says "names `EADDRINUSE`": read it as this sentence. A second attempt also failed, on two other steps, because it was started without the reboot the script needs (`wifi_daemon` and `web_hello` were still running); after a reboot it passed 9/9.
+
+**AC32 point 7: the station does not drop.** The CardPuter was associated to the T-Embed's access point, the T-Embed also being a station on its own network. `iw scan > /dev/null` ran three times on the T-Embed, each during a 15-packet ping from the CardPuter to 192.168.5.1.
+
+| Scan | Command | Ping | Station after |
+| --- | --- | --- | --- |
+| 1 | exit 0, 5.7 s with the console session | 13 of 15 | 192.168.5.2, listed by `all_sta` |
+| 2 | exit 0, 5.8 s | 13 of 15 | same |
+| 3 | exit 0, 5.9 s | 13 of 15 | same |
+
+The T-Embed's `klog` shows the three scans with results. The CardPuter's shows one `disconnected`, the switch to the test network before the first scan, and none after. A page still loads afterwards. A scan therefore costs the station about 2 s of traffic, not its association. One station, one distance, one channel.
+
+**AC34 on the CardPuter** (internal free / largest block):
+
+| Point | Round 1B (`3b18453a`) | Round 3 |
+| --- | --- | --- |
+| Before any WiFi | 174768 / 116736 | 173784 / 114688 |
+| After the first start/kill cycle | 166852 / 73728 | 165868 / 71680 |
+| After five more cycles | 166848 / 73728 | 165868 / 71680 |
+| Kill loop, after its last cycle | 166840 | 165868 / 71680 |
+
+The residue is 7916 B, the same as in round 1B and within the accepted 8 KiB, and nothing is lost per cycle. All figures are about 980 B lower because the idle board is. The largest block still falls by 43 KB and stays there.
+
+**Services running (AC31, CardPuter): the 6.4 KB did not come back.**
+
+| Point | Round 1 | Round 2 | Round 3 |
+| --- | --- | --- | --- |
+| Idle | 174772 / 116736 | 173888 / 112640 | 173808 / 114688 |
+| hostapd and web_hello running | 126368 / 67584 | 119920 / 61440 | 119816 / 61440 |
+| One station after one page | 124960 / 67584 | 118528 / 60416 | 118432 / 60416 |
+
+- The 5552 B stack of `free` is still in the kernel heap. That and the 964 B lost at idle make up the 6552 B between rounds 1 and 3.
+- The trim was outweighed by the text tables of the same ruling. From the `launch mem` lines, rounds 2 and 3: `web_hello` stack 6144 → 5760 B but data 3024 → 4488 B; `hostapd` stack 8192 → 8032 B but data 3864 → 4264 B. On the T-Embed `dnsmasq` data went from 1544 to 1940 B. The free arena once `web_hello` is up went from 6616 to 5240 B.
+- Cause, read from the code: `web_hello` now links `sdk/net/errtext.c` (49 sentences), and the daemons carry the longer `errname.c`. An app's constant data is loaded in RAM.
+- Side effect: with both services running, the stacks of `hostapd_cli` and `stop` now go to the kernel heap too, where round 2 had them in the arena.
+- Not fixed here (no product change in this cycle). The candidate is a smaller table for resident programs.
+
+**Open:** the arena regression above; the 43 KB fall of the largest block; the refusal on a non-blocking socket, on a board; the Guition cold boot; the owner's AC35 session.

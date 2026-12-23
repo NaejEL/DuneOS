@@ -1378,7 +1378,7 @@
 {"lang": "markdown", "lines": 130, "path": "specs/SPEC-net-ram-03-m5-ram-and-teardown-gaps.md", "sha256": "dd86a4121057293bc489e9e792729e217b66beda32d2a29d79be5ab5c3dd838e", "size": 29366}
 {"lang": "markdown", "lines": 386, "path": "specs/SPEC-net-ram-04-m5-wifi-beside-bala.md", "sha256": "f09cd51c2f0826237a85fc53342f92df7879082ec98c028ee168091d7ff4c8c6", "size": 45567}
 {"lang": "markdown", "lines": 585, "path": "specs/SPEC-net-svc-01-network-mode-and-web-services.md", "sha256": "ccdb69a5bbd400d0210be7f3ac34413f0063010fec352e94515f189ff985b2c0", "size": 56693}
-{"lang": "markdown", "lines": 145, "path": "specs/SPEC-net-svc-01b-board-run-corrections.md", "sha256": "1a257eb4d51fb4cb70ce39eda206d3591db6fc7557c40e0d2ff7bbae051b8f84", "size": 25855}
+{"lang": "markdown", "lines": 204, "path": "specs/SPEC-net-svc-01b-board-run-corrections.md", "sha256": "d972530892757f6c9d53f7f8a946dfa9a331d8c9d8488ada235a0dad932f1fb7", "size": 31367}
 {"lang": "markdown", "lines": 150, "path": "specs/SPEC-nfc-01-pn532-reader.md", "sha256": "2782d93671eed8946e107747fe5a0badee201882ba8d609f4aa9eb5002a530c9", "size": 20816}
 {"lang": "markdown", "lines": 224, "path": "specs/SPEC-nfc-02-flipper-level-nfc.md", "sha256": "f9ab7e4e60f42f273a8f97c193e0f34630f66cd2736c312318dee0a01edf78bf", "size": 31047}
 {"lang": "markdown", "lines": 92, "path": "specs/SPEC-nfc-usb-01-pn532-usb-relay.md", "sha256": "8b5e6a4b4049e4c3c924a396b3fea06b7073733cdb0b120ff707d8fea5cd2b2e", "size": 16699}
