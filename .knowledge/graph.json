@@ -40804,6 +40804,7 @@
    "specs/SPEC-posix-07-conformance-suite.md",
    "specs/SPEC-proc-01-kill-ps.md",
    "specs/SPEC-profile-groups-01.md",
+   "specs/SPEC-profile-groups-02.md",
    "specs/SPEC-psram-exec-01-study.md",
    "specs/SPEC-pwr-01-screen-off-idle.md",
    "specs/SPEC-pwr-03-sleep-and-wake-locks.md",
