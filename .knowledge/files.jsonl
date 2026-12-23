@@ -1155,7 +1155,7 @@
 {"lang": "markdown", "lines": 208, "path": "project/roadmap/milestone-xtensa.md", "sha256": "7d5f6d4b712bea6a345d3181b77d42894860093a971b336487d6295befd4f0ad", "size": 24185}
 {"lang": "markdown", "lines": 361, "path": "project/roadmap/platform.md", "sha256": "397f1e6c0e9bceec90d395b0a162c2c36766e61c9b8ccc62dec428c01fc94b88", "size": 48850}
 {"lang": "markdown", "lines": 175, "path": "project/roadmap/workstreams.md", "sha256": "e089332dc39ac55d030ee4c72f2cc074ca77df1433d1357f898a3fece9404a3c", "size": 19641}
-{"lang": "markdown", "lines": 80, "path": "project/train-2026-12-24.md", "sha256": "a38687f7d378eee48d96530d3c330c6240d55f3bf036fca523738bed1736904e", "size": 6102}
+{"lang": "markdown", "lines": 81, "path": "project/train-2026-12-24.md", "sha256": "044bb4a434066432c357ef725bce47193e31e587a57bf920fccec3dee533457e", "size": 6286}
 {"lang": "markdown", "lines": 76, "path": "project/wifi-blob-inventory.md", "sha256": "72f91a3a9a80360cbe75a13ba6ffeeb817a4983bf2fb9dd0bf6276ea6f60c8b2", "size": 3601}
 {"lang": "other", "lines": 6, "path": "pytest.ini", "sha256": "abbfe9857ccbb55b0894399727dda2372d63309ee6054a539996a4d5e3f96c00", "size": 231}
 {"lang": "cpp", "lines": 101, "path": "sdk/app/include/duneos/appmeta.h", "sha256": "d0502c495663540de0edfd08b19d5ae0accb8bb368e2dc55090775ec2f0383e1", "size": 4657}
