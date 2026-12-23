@@ -1727,7 +1727,17 @@
   },
   {
    "count": 1,
+   "dst": "probe_format_source_stats",
+   "src": "apps/user/test_netmem/probe_core.c"
+  },
+  {
+   "count": 1,
    "dst": "probe_format_get_result",
+   "src": "apps/user/test_netmem/probe_core.h"
+  },
+  {
+   "count": 1,
+   "dst": "probe_format_source_stats",
    "src": "apps/user/test_netmem/probe_core.h"
   },
   {
@@ -1743,6 +1753,11 @@
   {
    "count": 1,
    "dst": "probe_format_get_result",
+   "src": "apps/user/test_netmem/test_netmem.c"
+  },
+  {
+   "count": 1,
+   "dst": "probe_format_source_stats",
    "src": "apps/user/test_netmem/test_netmem.c"
   },
   {
@@ -13227,7 +13242,22 @@
   },
   {
    "count": 1,
+   "dst": "test_a_wake_sends_whole_segments_so_the_peer_acknowledges_at_once",
+   "src": "specs/SPEC-main-fix-02.md"
+  },
+  {
+   "count": 1,
    "dst": "test_connect_completing_wakes_a_write_wait",
+   "src": "specs/SPEC-main-fix-02.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_logs_mode_parses_within_the_klog_rate_budget",
+   "src": "specs/SPEC-main-fix-02.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_source_stats_line_is_parsable",
    "src": "specs/SPEC-main-fix-02.md"
   },
   {
@@ -17362,11 +17392,6 @@
   },
   {
    "count": 2,
-   "dst": "test_insert_line_below",
-   "src": "tests/host/test_edit_buf.c"
-  },
-  {
-   "count": 2,
    "dst": "test_line_operations_refuse_what_does_not_fit",
    "src": "tests/host/test_edit_buf.c"
   },
@@ -17523,11 +17548,6 @@
   {
    "count": 2,
    "dst": "test_each_rate_matches_the_reference",
-   "src": "tests/host/test_es8311_seq.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_lists_stop_at_max",
    "src": "tests/host/test_es8311_seq.c"
   },
   {
@@ -20652,7 +20672,17 @@
   },
   {
    "count": 2,
+   "dst": "probe_format_source_stats",
+   "src": "tests/host/test_netmem_probe.c"
+  },
+  {
+   "count": 2,
    "dst": "test_a_malformed_peer_is_refused",
+   "src": "tests/host/test_netmem_probe.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_wake_sends_whole_segments_so_the_peer_acknowledges_at_once",
    "src": "tests/host/test_netmem_probe.c"
   },
   {
@@ -20668,6 +20698,11 @@
   {
    "count": 2,
    "dst": "test_get_mode_parses_and_builds_its_request",
+   "src": "tests/host/test_netmem_probe.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_logs_mode_parses_within_the_klog_rate_budget",
    "src": "tests/host/test_netmem_probe.c"
   },
   {
@@ -20693,6 +20728,11 @@
   {
    "count": 2,
    "dst": "test_the_source_closes_its_descriptor_on_every_exit_path",
+   "src": "tests/host/test_netmem_probe.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_the_source_stats_line_is_parsable",
    "src": "tests/host/test_netmem_probe.c"
   },
   {
@@ -20848,11 +20888,6 @@
   {
    "count": 2,
    "dst": "test_flags_are_single_bits",
-   "src": "tests/host/test_osal_mem.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_info_fills_struct",
    "src": "tests/host/test_osal_mem.c"
   },
   {
@@ -22002,11 +22037,6 @@
   },
   {
    "count": 2,
-   "dst": "test_limits_are_macros",
-   "src": "tests/host/test_shell_jobs.c"
-  },
-  {
-   "count": 2,
    "dst": "test_a_line_longer_than_the_window_keeps_its_terminator_last",
    "src": "tests/host/test_shell_one_write.c"
   },
@@ -22118,11 +22148,6 @@
   {
    "count": 3,
    "dst": "test_existing_behaviour",
-   "src": "tests/host/test_shell_script.c"
-  },
-  {
-   "count": 3,
-   "dst": "test_job_jobs_and_wait",
    "src": "tests/host/test_shell_script.c"
   },
   {
@@ -23928,11 +23953,6 @@
   {
    "count": 2,
    "dst": "test_fd_mask_names_the_fds_of_one_backend_and_handle",
-   "src": "tests/host/test_vfs_fdtable.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_lowest_free_first",
    "src": "tests/host/test_vfs_fdtable.c"
   },
   {
@@ -28756,6 +28776,21 @@
    "src": "tools/dbt/tests/test_capabilities_display.py"
   },
   {
+   "count": 1,
+   "dst": "test_every_burst_of_cdc_burst_passes_and_holds_a_log_line_between_l01_and_l30",
+   "src": "tools/dbt/tests/test_cdc_burst_script.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_no_burst_command_exceeds_the_shell_line_limit",
+   "src": "tools/dbt/tests/test_cdc_burst_script.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_logger_is_never_started_in_the_background",
+   "src": "tools/dbt/tests/test_cdc_burst_script.py"
+  },
+  {
    "count": 4,
    "dst": "assert_expected_membership",
    "src": "tools/dbt/tests/test_ci_matrix.py"
@@ -30948,11 +30983,6 @@
   {
    "count": 1,
    "dst": "test_both_apps_ship_in_the_two_full_profiles",
-   "src": "tools/dbt/tests/test_led_apps.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_ledbench_manifest",
    "src": "tools/dbt/tests/test_led_apps.py"
   },
   {
@@ -41920,6 +41950,7 @@
    "tests/board/net_ram_m5_transfer.yaml",
    "tests/board/net_ram_peer.yaml",
    "tests/board/net_ram_residue.yaml",
+   "tests/board/net_ram_source.yaml",
    "tests/board/net_ram_tune.yaml",
    "tests/board/net_ram_units.yaml",
    "tests/board/net_tune/ampdu_rx_on.defaults",
@@ -42423,6 +42454,7 @@
    "tools/dbt/tests/test_builder_source_prefix.py",
    "tools/dbt/tests/test_canvas_fits_heap.py",
    "tools/dbt/tests/test_capabilities_display.py",
+   "tools/dbt/tests/test_cdc_burst_script.py",
    "tools/dbt/tests/test_ci_matrix.py",
    "tools/dbt/tests/test_cmake_requires.py",
    "tools/dbt/tests/test_companion_flow.py",
@@ -43438,6 +43470,7 @@
    "posix_spawnattr_setsigdefault",
    "posix_spawnattr_setsigmask",
    "probe_format_get_result",
+   "probe_format_source_stats",
    "psram_check_unavailable",
    "psx_thread_block_signals",
    "pthread_attr_getdetachstate",
@@ -44207,6 +44240,7 @@
    "test_a_version_that_breaks_the_abi_rule_is_refused_before_any_build",
    "test_a_wait_allocates_nothing",
    "test_a_waiver_whose_value_moved_no_longer_applies",
+   "test_a_wake_sends_whole_segments_so_the_peer_acknowledges_at_once",
    "test_a_wallpaper_without_a_streamed_path_is_caught",
    "test_a_whole_path_backend_gets_the_full_path",
    "test_a_whole_step_in_one_event_emits_once",
@@ -45004,6 +45038,7 @@
    "test_every_board_without_a_ring_is_byte_identical_to_the_generators_before_the_feature",
    "test_every_boot_service_is_one_the_validated_profile_starts",
    "test_every_build_or_flash_entry_point_calls_the_guard",
+   "test_every_burst_of_cdc_burst_passes_and_holds_a_log_line_between_l01_and_l30",
    "test_every_category_icon_renders_in_the_arena",
    "test_every_cell_has_a_label_that_fits",
    "test_every_changed_pixel_is_inside_the_move_rectangles",
@@ -45383,7 +45418,6 @@
    "test_index_storage_unavailable_falls_back",
    "test_inet_ntoa_formats_a_network_order_address",
    "test_info_during_an_update_asks_the_chip_nothing",
-   "test_info_fills_struct",
    "test_info_reads_either_format",
    "test_infrared_declares_receive_as_optional_and_transmit_as_required",
    "test_infrared_keeps_its_own_glyph",
@@ -45398,7 +45432,6 @@
    "test_input_never_touches_fd0",
    "test_inputs_are_clamped",
    "test_insert_erase_basic",
-   "test_insert_line_below",
    "test_integrators_hold_while_saturated",
    "test_intent_case_is_normalised",
    "test_interface_ioctls_through_a_socket_fd",
@@ -45422,7 +45455,6 @@
    "test_isr_set_reports_no_wake",
    "test_it_carries_the_c6_and_the_two_planned_interfaces",
    "test_it_holds_with_jitter_and_noise_around",
-   "test_job_jobs_and_wait",
    "test_job_limits_are_named_macros",
    "test_join_temp_makes_the_temporary_command",
    "test_join_temp_takes_no_password_and_needs_an_ssid",
@@ -45488,7 +45520,6 @@
    "test_leave_before_deadline_never_fires",
    "test_leave_ends_capture",
    "test_ledbench_frames_leaves_the_probe_out_of_the_rate",
-   "test_ledbench_manifest",
    "test_ledbench_prints_every_line_the_board_script_expects",
    "test_ledger_counts_sd_paths_only",
    "test_ledring_is_in_the_host_suite_and_in_ci",
@@ -45501,7 +45532,6 @@
    "test_libdune_members_are_extracted_into_their_own_directory",
    "test_libgfx_declares_one_row_piece_and_no_widest_screen",
    "test_license_and_notice_are_tracked_and_advertised",
-   "test_limits_are_macros",
    "test_line_carries_the_remote_fields_at_a_fixed_width",
    "test_line_counters_saturate",
    "test_line_is_fixed_width",
@@ -45514,7 +45544,6 @@
    "test_listed_cdc_configured_port_is_recovered_not_swapped_for_jtag",
    "test_listed_cdc_configured_port_via_env_is_refused_with_a_rom_attached",
    "test_listing_and_object_info",
-   "test_lists_stop_at_max",
    "test_literal_status_bars_fit_the_narrowest_panel",
    "test_load_capacity_reads_the_network_section",
    "test_load_profile_accepts_the_network_key",
@@ -45527,13 +45556,13 @@
    "test_lock_files_are_no_longer_ignored",
    "test_lock_timeout_never_calls_the_transfer",
    "test_logic_is_emitted_only_for_a_board_declaring_it",
+   "test_logs_mode_parses_within_the_klog_rate_budget",
    "test_long_command_within_the_line_limit_is_sent",
    "test_long_listing_through_stages",
    "test_long_stream_slow_reader",
    "test_loopback_and_no_mac",
    "test_loopback_is_listed",
    "test_lost_binding_heals",
-   "test_lowest_free_first",
    "test_lqr_double_integrator",
    "test_ls_one_entry_per_line",
    "test_ls_reports_a_readdir_error_and_exits_nonzero",
@@ -45660,6 +45689,7 @@
    "test_no_board_script_forbids_what_it_expects",
    "test_no_board_yaml_overrides_the_heap_placement",
    "test_no_build_product_is_tracked_anywhere",
+   "test_no_burst_command_exceeds_the_shell_line_limit",
    "test_no_caller_memory_reaches_lwip",
    "test_no_capability_resolves_to_no_source",
    "test_no_case_touches_what_a_bench_board_must_not_be_asked",
@@ -46993,6 +47023,7 @@
    "test_the_lock_brackets_every_mutation",
    "test_the_lock_is_recursive",
    "test_the_lock_rewrite_note_names_the_guition",
+   "test_the_logger_is_never_started_in_the_background",
    "test_the_lwip_start_hal_is_built_under_the_symbol_that_builds_netdev",
    "test_the_m5_board_script_runs_only_programs_the_image_carries",
    "test_the_m5_default_ships_the_file_tools_through_the_group",
@@ -47271,6 +47302,7 @@
    "test_the_sockets_timeout_and_the_nonblocking_flags_are_kept",
    "test_the_software_copy_lands_each_pixel_once_inside_the_buffer",
    "test_the_source_closes_its_descriptor_on_every_exit_path",
+   "test_the_source_stats_line_is_parsable",
    "test_the_spawn_hands_the_environment_over_before_it_launches",
    "test_the_speaker_amplifier_pin_is_still_held_low",
    "test_the_spill_floor_matches_the_loaders",

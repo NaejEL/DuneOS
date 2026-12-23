@@ -6,6 +6,7 @@ CDC driver, the cond wrappers' path to the safe point, and the board scripts.
 """
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -136,12 +137,19 @@ def test_the_free_scripts_parse_and_forbid_a_nul_and_a_replacement_character():
     assert matches(wanted, whole) == [rx.pattern for rx in wanted]
 
 
-def test_the_cdc_burst_script_parses_and_its_command_fits_one_shell_line():
-    steps = shell.parse_script(REPO_ROOT / "tests" / "board" / "cdc-burst.yaml")
+def test_the_cdc_burst_script_parses_and_its_command_fits_one_shell_line(tmp_path):
+    text = subprocess.run(["git", "-C", str(REPO_ROOT), "show", ":tests/board/cdc-burst.yaml"],
+                          capture_output=True, text=True, check=True).stdout
+    script = tmp_path / "cdc-burst.yaml"
+    script.write_text(text)
+    steps = shell.parse_script(script)
+    assign = next(s for s in steps if s["kind"] == "run" and s["command"].startswith("P="))
+    body = assign["command"][2:]
+    assert len(body) == 80
     repeat = next(s for s in steps if s["kind"] == "repeat")
     command = repeat["steps"][0]["command"]
     assert shell.check_command(command) is None
     assert repeat["count"] >= 10
-    words = command.split(" in ")[1].split(";")[0].split()
-    tail = re.search(r'echo "L\$n (\d+)"', command).group(1)
-    assert len(words) * (len("L01 ") + len(tail) + len("\r\n")) >= 2048
+    words = [w for loop in re.findall(r"for n in ([0-9 ]+); do", command) for w in loop.split()]
+    assert 'echo "L$n $P"' in command
+    assert len(words) * (len("L01 ") + len(body) + len("\r\n")) >= 2048

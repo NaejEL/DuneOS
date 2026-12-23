@@ -62,6 +62,17 @@ static void test_source_and_conns(void)
     CHECK_STR(a.host, "192.168.4.2");
     CHECK_INT(a.port, 5601);
     CHECK_INT(a.seconds, 30);
+    CHECK_INT(a.chunk, PROBE_SEND_CHUNK);
+
+    char *cmp[] = { "test_netmem", "source", "192.168.4.2", "5601", "30", "1024" };
+    CHECK_INT(parse(&a, 6, cmp), 0);
+    CHECK_INT(a.chunk, 1024);
+    char *zero[] = { "test_netmem", "source", "192.168.4.2", "5601", "30", "0" };
+    CHECK_INT(parse(&a, 6, zero), -EINVAL);
+    char *big[] = { "test_netmem", "source", "192.168.4.2", "5601", "30", "2881" };
+    CHECK_INT(parse(&a, 6, big), -EINVAL);
+    char *junk[] = { "test_netmem", "source", "192.168.4.2", "5601", "30", "x" };
+    CHECK_INT(parse(&a, 6, junk), -EINVAL);
 
     char *no_time[] = { "test_netmem", "source", "10.0.0.1", "5601", "0" };
     CHECK_INT(parse(&a, 5, no_time), -EINVAL);
@@ -354,8 +365,130 @@ static void test_one_wake_fills_the_whole_send_buffer(void)
     CHECK_INT(r.total, 7 * LW_SNDBUF);
 }
 
+/* The same socket with its segments: the first send of a cycle leaves at once, later
+ * bytes queue behind it (Nagle) into segments of up to one MSS. The peer follows lwIP's
+ * tcp_ack: it acknowledges every second segment at once, whatever its size, and an odd
+ * segment left over waits for the delayed-ACK timer. The figures this model gives are
+ * model output, a check of the arithmetic of the chunk size, not a board measurement. */
+#define SEG_MSS      1440u
+#define SEG_FAST_MS  5u
+#define SEG_DELAY_MS 125u
+
+typedef struct {
+    uint32_t seg[8];
+    int      nseg;
+    size_t   level;
+    uint32_t now;
+    int      delayed_cycles, fast_cycles;
+} segmodel_t;
+
+static void seg_add(segmodel_t *s, size_t n)
+{
+    if (s->nseg >= 2 && s->seg[s->nseg - 1] < SEG_MSS) {
+        size_t fit = SEG_MSS - s->seg[s->nseg - 1];
+        size_t put = n < fit ? n : fit;
+        s->seg[s->nseg - 1] += (uint32_t)put;
+        n -= put;
+    }
+    while (n > 0 && s->nseg < 8) {
+        size_t put = n < SEG_MSS ? n : SEG_MSS;
+        s->seg[s->nseg++] = (uint32_t)put;
+        n -= put;
+    }
+}
+
+static int sg_wait(void *c, int fd, uint32_t ms)
+{
+    segmodel_t *s = c;
+    (void)fd; (void)ms;
+    int whole = s->nseg > 0 && s->nseg % 2 == 0;
+    s->now += whole ? SEG_FAST_MS : SEG_DELAY_MS;
+    if (s->nseg > 0) { if (whole) s->fast_cycles++; else s->delayed_cycles++; }
+    s->nseg = 0;
+    s->level = 0;
+    return 1;
+}
+
+static uint32_t sg_now(void *c) { return ((segmodel_t *)c)->now; }
+
+static long sg_send(void *c, int fd, const void *b, size_t n)
+{
+    segmodel_t *s = c;
+    (void)fd; (void)b;
+    size_t room = LW_SNDBUF - s->level;
+    size_t take = n < room ? n : room;
+    if (take == 0) return 0;
+    s->level += take;
+    seg_add(s, take);
+    return (long)take;
+}
+
+static uint64_t run_segmodel(size_t chunk_len, segmodel_t *s, probe_source_result_t *r)
+{
+    char chunk[PROBE_SEND_CHUNK];
+    memset(chunk, 'x', sizeof(chunk));
+    probe_io_t io = { lw_open, sg_wait, sg_send, lw_close, sg_now, lw_stopped, NULL, s };
+    CHECK_INT(probe_source_run(&io, 1, chunk, chunk_len, r), 0);
+    return r->total;
+}
+
+static void test_a_wake_sends_whole_segments_so_the_peer_acknowledges_at_once(void)
+{
+    segmodel_t odd = { .nseg = 0 };
+    probe_source_result_t ro;
+    run_segmodel(1024, &odd, &ro);
+    CHECK(odd.delayed_cycles > 0);
+    CHECK(ro.total < 10 * LW_SNDBUF);
+
+    segmodel_t whole = { .nseg = 0 };
+    probe_source_result_t rw;
+    run_segmodel(PROBE_SEND_CHUNK, &whole, &rw);
+    CHECK_INT(whole.delayed_cycles, 0);
+    CHECK(whole.fast_cycles > 100);
+    CHECK(rw.total >= 63u * 1000u); /* the model's figure, not the board's */
+    CHECK(rw.eagain + 1 >= rw.wakes && rw.eagain <= rw.wakes);
+    CHECK_INT(rw.shorts, 0);
+    CHECK(rw.sends + 1 >= rw.wakes && rw.sends <= rw.wakes);
+    CHECK(rw.total > 10 * ro.total);
+}
+
+static void test_the_source_stats_line_is_parsable(void)
+{
+    probe_source_result_t r = { .total = 5760, .ms = 2000, .wakes = 2, .sends = 2, .eagain = 2,
+                                .shorts = 1 };
+    char b[128];
+    probe_format_source_stats(b, sizeof(b), &r, 2880);
+    CHECK_STR(b, "netmem: source-stats chunk=2880 wakes=2 sends=2 eagain=2 short=1 bytes_per_wake=2880 wakes_per_s=1\r\n");
+    probe_source_result_t z;
+    memset(&z, 0, sizeof(z));
+    probe_format_source_stats(b, sizeof(b), &z, 1024);
+    CHECK_STR(b, "netmem: source-stats chunk=1024 wakes=0 sends=0 eagain=0 short=0 bytes_per_wake=0 wakes_per_s=0\r\n");
+}
+
+static void test_logs_mode_parses_within_the_klog_rate_budget(void)
+{
+    probe_args_t a;
+    char *ok[] = { "test_netmem", "logs", "600", "60" };
+    CHECK_INT(probe_parse(4, ok, &a), 0);
+    CHECK_INT(a.mode, PROBE_LOGS);
+    CHECK_INT(a.count, 600);
+    CHECK_INT(a.interval_ms, 60);
+
+    char *fast[] = { "test_netmem", "logs", "10", "54" };
+    CHECK_INT(probe_parse(4, fast, &a), -EINVAL);
+    char *none[] = { "test_netmem", "logs", "0", "60" };
+    CHECK_INT(probe_parse(4, none, &a), -EINVAL);
+    char *many[] = { "test_netmem", "logs", "1001", "60" };
+    CHECK_INT(probe_parse(4, many, &a), -EINVAL);
+    char *short_args[] = { "test_netmem", "logs", "10" };
+    CHECK_INT(probe_parse(3, short_args, &a), -EINVAL);
+}
+
 int main(void)
 {
+    test_logs_mode_parses_within_the_klog_rate_budget();
+    test_a_wake_sends_whole_segments_so_the_peer_acknowledges_at_once();
+    test_the_source_stats_line_is_parsable();
     test_one_wake_fills_the_whole_send_buffer();
     test_an_explicit_peer_leads_the_mode_and_no_peer_keeps_the_old_wait();
     test_a_malformed_peer_is_refused();

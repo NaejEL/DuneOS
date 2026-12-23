@@ -57,11 +57,15 @@ static int parse_mode(int argc, char **argv, probe_args_t *out)
         return 0;
     }
     if (strcmp(mode, "source") == 0) {
-        if (argc != 5) return -EINVAL;
+        if (argc < 5 || argc > 6) return -EINVAL;
         out->mode = PROBE_SOURCE;
+        out->chunk = PROBE_SEND_CHUNK;
         if (parse_host(argv[2], out->host) != 0) return -EINVAL;
         if (parse_uint(argv[3], 65535, &out->port) != 0 || out->port < 1) return -EINVAL;
         if (parse_uint(argv[4], PROBE_MAX_SECONDS, &out->seconds) != 0 || out->seconds < 1)
+            return -EINVAL;
+        if (argc == 6 && (parse_uint(argv[5], PROBE_SEND_CHUNK, &out->chunk) != 0 ||
+                          out->chunk < 1))
             return -EINVAL;
         return 0;
     }
@@ -89,6 +93,16 @@ static int parse_mode(int argc, char **argv, probe_args_t *out)
         for (size_t i = 0; i < n; i++)
             if (argv[4][i] <= ' ' || argv[4][i] > '~') return -EINVAL;
         memcpy(out->path, argv[4], n + 1);
+        return 0;
+    }
+    if (strcmp(mode, "logs") == 0) {
+        if (argc != 4) return -EINVAL;
+        out->mode = PROBE_LOGS;
+        if (parse_uint(argv[2], PROBE_MAX_LOGS, &out->count) != 0 || out->count < 1)
+            return -EINVAL;
+        if (parse_uint(argv[3], PROBE_MAX_LOG_MS, &out->interval_ms) != 0 ||
+            out->interval_ms < PROBE_MIN_LOG_MS)
+            return -EINVAL;
         return 0;
     }
     return -EINVAL;
@@ -201,15 +215,17 @@ int probe_source_run(const probe_io_t *io, uint32_t seconds, const char *chunk, 
         int ready = io->wait_writable(io->ctx, fd, PROBE_WRITE_SLICE_MS);
         if (ready < 0) break;
         if (ready == 0) continue;
+        out->wakes++;
         /* A send buffer of 2 x MSS reads writable only once it is empty (lwIP's
-         * send low-water mark sits one byte below its size), so one chunk per
-         * wake would put a single segment in flight and pace the run by the
-         * peer's delayed ACK. Fill it: write until the socket answers EAGAIN. */
+         * send low-water mark sits one byte below its size), so each wake must
+         * fill it, in whole segments: write until the socket answers EAGAIN. */
         int failed = 0;
         while (!io->stopped(io->ctx) && io->now_ms(io->ctx) - start < limit) {
             long n = io->send(io->ctx, fd, chunk, chunk_len);
             if (n < 0) { failed = 1; break; }
-            if (n == 0) break;
+            if (n == 0) { out->eagain++; break; }
+            out->sends++;
+            if ((size_t)n < chunk_len) out->shorts++;
             out->total += (uint64_t)n;
         }
         if (failed) break;
@@ -217,4 +233,14 @@ int probe_source_run(const probe_io_t *io, uint32_t seconds, const char *chunk, 
     out->ms = io->now_ms(io->ctx) - start;
     io->close_conn(io->ctx, fd);
     return 0;
+}
+
+int probe_format_source_stats(char *out, size_t n, const probe_source_result_t *r, size_t chunk)
+{
+    uint32_t per_wake = r->wakes ? (uint32_t)(r->total / r->wakes) : 0;
+    uint32_t per_s = r->ms ? (uint32_t)((uint64_t)r->wakes * 1000u / r->ms) : 0;
+    return snprintf(out, n,
+                    "netmem: source-stats chunk=%u wakes=%u sends=%u eagain=%u short=%u bytes_per_wake=%u wakes_per_s=%u\r\n",
+                    (unsigned)chunk, (unsigned)r->wakes, (unsigned)r->sends, (unsigned)r->eagain,
+                    (unsigned)r->shorts, (unsigned)per_wake, (unsigned)per_s);
 }

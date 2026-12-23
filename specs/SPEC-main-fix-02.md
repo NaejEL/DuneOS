@@ -4,7 +4,7 @@ Status: APPROVED (orchestrator, 2026-12-22: every default kept, none structural)
 Blocking questions: none
 Files scope: apps/system/bin/free/**, apps/system/shell_core/shell_core.c, apps/system/shell_core/shell_cmds.c, kernel/duneos_kernel/src/drivers/usb/**, kernel/duneos_kernel/CMakeLists.txt, kernel/duneos_kernel/include/duneos/liveness_guard.h, kernel/duneos_kernel/src/symbols.c, kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/include/duneos/supervisor.h, kernel/duneos_kernel/src/vfs.c, apps/user/test_netmem/**, apps/user/posix_suite/spawn/**, tests/host/**, tests/board/*.yaml, tools/dbt/tests/**, .github/workflows/ci.yml, docs/adr/060-stop-is-a-request.md, docs/adr/008-memory-fragmentation.md, docs/dev/**, ROADMAP.md, project/roadmap/board-runs-pending.md, specs/SPEC-main-fix-02.md
 Delivered when: the verifier approves AND the orchestrator has run every board check of AC21 on kernel + sysbin flashed from the branch, with the results recorded in `project/roadmap/board-runs-pending.md` (owner rule: no untested merge; the CDC, symbols.c/supervisor.c and vfs.c changes alter what the physical boards link, LEG-37).
-Verified: factory-run-20261222-180328
+Verified: factory-run-20261223-015510
 
 ## Context
 
@@ -214,3 +214,42 @@ Kernel and default-profile sysbin (`cardputer-default`, `t-embed-default`) flash
 3. The `wifi:`-lines-during-a-burst condition is unproven: no `wifi:` line ever landed between L01 and L30 on either board. Make the test produce them inside the burst window deterministically (e.g. a trigger that logs from another task while the burst runs), or state why the condition cannot be built and change the AC with the owner's OK.
 4. Stale apps on the CardPuter SD: `run test_netmem` by name loads an older copy found earlier in the scan order. Board scripts must not depend on the SD's app copies; say how the run gets the branch's binary.
 Out of scope here, own spec: the T-Embed task-watchdog reset under `for … ls /bin > /dev/null; done` (`previous reset: task watchdog — starved: IDLE0; CPU 0: 'ls' prio 2`).
+
+## Round 3 changes (builder, 2026-12-23)
+
+Hardware not available to the builder: every board figure below is reasoning from the code and the round 2 numbers, and the board run stays in `Delivered when:`.
+
+### 1. `test_netmem source` 16 kBps
+
+Cause from the code, not yet confirmed on a board. Round 1's fix (send until `EAGAIN` on each writable wake) still sent in 1024 B chunks (`CHUNK`). lwIP's send buffer is 2880 B (2 x MSS 1440) and the socket is writable again only when it is fully drained (low-water 2879). A wake that sends 1024 + 1024 + 832 B leaves segments [1024, 1440, 416]: the first 1024 B leave alone (nothing unacknowledged, so Nagle lets it go), the rest queue behind it. The peer's lwIP acknowledges at once only on the second segment it receives while an ACK is already pending; a cycle ending on a short or odd segment waits for its delayed-ACK timer (up to 250 ms). The wake that follows therefore comes 125-250 ms after the send. 2880 B per ~180 ms is 16 kBps, which is the measured 14-16 kBps; the same 2880 B per cycle with two whole segments gets an immediate ACK (a few ms of round trip) and gives the ledger's 67-70 kBps. That is also why the old blocking-write source (a write sized to fill the buffer) read 67 kBps: it was not the buffer size that changed, it was the segment layout.
+
+Change: the source sends `PROBE_SEND_CHUNK` = 2880 B (two whole segments) per `send()`, then keeps sending until `EAGAIN` (`probe_core.h`, `probe_core.c`, `test_netmem.c`; the buffer is 2880 B of the app's 8192 B pool). The 70 kBps reference stays valid: 2880 B per round trip of about 40 ms is 72 kBps, and the ledger's runs (2026-12-21) were taken with a 2-segment-aligned write.
+
+Instrumentation the board run reads: `test_netmem source` now prints, after the rate line, `netmem: source-stats chunk=<bytes per send> wakes=<W> sends=<S> eagain=<E> short=<H> bytes_per_wake=<B> wakes_per_s=<R>`. The line starts with `netmem: source-stats chunk=`; `source <ip> <port> <s> [chunk]` takes a run-time chunk (1..2880, default 2880), so one board run can compare 1024 against 2880 on the same link (`tests/board/net_ram_source.yaml` runs both). Expected on the fix: `chunk=2880`, `bytes_per_wake=2880`, `short=0`, `eagain` equal to `wakes`, `wakes_per_s` about 25. What the stats can tell: whether the sender's wakes are whole-segment pairs, and the wake-to-wake time (1000 / wakes_per_s ms). What they cannot: why a round trip is slow. With `bytes_per_wake=2880` and a low rate the delay can still be in the peer (the sink's 2880 B window read 1024 B at a time can split a pair of segments), the radio or the T-Embed's ACK timing; the 1024-against-2880 comparison on the same link is what supports or rejects the segment-pair reading.
+
+Host tests (`tests/host/test_netmem_probe.c`): `test_a_wake_sends_whole_segments_so_the_peer_acknowledges_at_once` models the socket with its segments and lwIP's `tcp_ack` rule (the peer acknowledges every second segment at once, whatever its size; an odd segment left over waits for the 125 ms delayed-ACK timer): 1024 B chunks leave three segments and give delayed cycles, under 10 x 2880 B in 1 s; `PROBE_SEND_CHUNK` gives no delayed cycle. Its kBps figures are model output (they check the arithmetic of the chunk size), not board evidence. `test_the_source_stats_line_is_parsable` (with the chunk), and the `[chunk]` argument cases in `test_source_and_conns`.
+
+Out of the Files scope, not edited: if the board run still misses with the stats above, option B of Q1 (`TCP_SNDLOWAT` override, or `CONFIG_LWIP_TCP_SND_BUF_DEFAULT` change in `sdkconfig.defaults`) is the next lever; the app-side fix needs neither.
+
+### 2. `already running` on `cardputer-default`
+
+`tests/board/net_ram_down.yaml`: after reading point 1, `stop wifi_daemon` (it exits 0 where no daemon runs), 10 s, then `run -b wifi_daemon` and `free` in the very next command, which is point 2 read before the daemon has brought the driver up. With a saved network in range the driver can start inside that command; the script header says so and tells the reader to check points 1 and 2 and the first klog step before trusting the "point 4 within 1024 B of point 2 minus `network.permanent`" check. `tests/board/cdc-burst.yaml` stops the daemon the same way before starting it. The previous 5 s sleep before point 2 is gone (that was what let the driver start).
+
+### 3. `wifi:` lines inside the burst window
+
+The kernel prints every error record written to `/dev/klog` through `ESP_LOGE`, which `s_cdc_log_vprintf` routes to the CDC under the same mutex the WiFi driver's lines use, from the writing task. `test_netmem` gains a mode `logs <count> <interval_ms>` (no network; count 1-1000, interval 55-60000 ms, because `/dev/klog` admits 20 records per second per task): it writes `<3>burstlog <n>` records. `cdc-burst.yaml` types ONE line per burst: 15 `L` lines, `run /sd/apps/test_netmem.dap logs 20 55` (a foreground child, 1.1 s), 15 `L` lines. The log records therefore fall between L01 and L30 by construction, and the console is quiet again when the command returns, so the next step's `wait_prompt` (which needs the prompt as the last line and 0.3 s of silence) does not wait a background logger out; the first version started the logger in the background and the verifier showed, with the real `shell.Session` and a fake port, that every burst then started after the logger had finished. The 84 B line body lives in the shell variable `P` (set by one step), because dbt's line limit is 255 B. What the script proves: each burst returns L01, L30, its marker and at least one `E (<ms>) test_netmem: burstlog <n>` line. The order is guaranteed by the command line, not asserted (`expect` matches single lines). The lines are an `E (...)` record of another task through the same console log path, not `wifi:` lines; the literal `wifi:`/AC wording stays a question for the owner and the AC is unchanged. `tools/dbt/tests/test_cdc_burst_script.py` runs the checked-in script through `dbt shell script` against a fake console (it interprets the `P=` step, the loops and the logger command) and asserts 12 passing bursts with a burstlog line between L01 and L30, every command under the line limit, and no background logger; it does not time the board. Host test: `test_logs_mode_parses_within_the_klog_rate_budget`.
+
+### 4. Stale SD apps
+
+`cdc-burst.yaml` runs `/sd/apps/test_netmem.dap` by explicit path, and the new `tests/board/net_ram_source.yaml` (the CardPuter to T-Embed source check; each run only parses the kBps and stats lines, and the median of three at 63 kBps or more is read by the orchestrator from the transcripts) does the same; both headers say to deploy the branch's build first (`cd apps/user/test_netmem && python3 ../../../tools/dbt.py build`, then `deploy <sd target>`) and check the file date on the card. The older scripts that run `test_netmem` by name (`net_ram_units`, `net_ram_tune`, `net_ram_ap_get`, `net_ram_lwipstats`) are unchanged: their header already says to deploy first, and on `m5stack-core-netram` the app is in `/bin` (first in the scan order).
+
+### Round 3 fixes after the verifier (builder, 2026-12-23)
+
+1. `cdc-burst.yaml`: the logger moved into each burst's command line (above); `test_cdc_burst_script.py` added.
+2. The false claims ("a burst shorter than one 60 ms interval would fail", "produces log lines during every burst") are gone from this section and from the script header.
+3. `test_bspgen_pin_groups.py`: the comparison masks bspgen's `Generated by ... UTC` stamp with `test_imu_capability._masked` (imported, not copied), so a minute boundary between the two runs no longer flakes it.
+4. `test_netmem_probe.c`: the segment model follows lwIP's `tcp_ack` (every second segment acknowledged at once, an odd one waits for the timer) and its kBps is worded as model output.
+5. `source` takes `[chunk]` and the stats line starts with `chunk=`; `net_ram_source.yaml` runs 2880 then 1024.
+6. `net_ram_source.yaml`: each run only checks that the kBps and stats lines are present; the median of three at 63 kBps is read by the orchestrator.
+7. `probe_core.h`: the stray empty line in the usage comment is gone.
+8. Every changed file is `git add`ed (the spec included).
