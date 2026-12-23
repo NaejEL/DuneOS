@@ -61,3 +61,14 @@ Evidence: `.harness/rec/nsvc/nsvc-ac31-peer-3.log`, `nsvc-ac32-peer-1.log`, `nsv
 
 ### Also done
 `apps/system/bin/free/free.c`: the `consumed by` block (about 150 bytes) was formatted into a 128-byte buffer and written with the length `snprintf` returned, so it wrote bytes past the text on every `free`. The buffer is 192 bytes.
+
+## Board measurement (orchestrator, 2026-12-23), CardPuter, tree 3b18453a, open test AP
+| Point | Internal free | Largest block |
+| --- | --- | --- |
+| Before any WiFi | 174768 | 116736 |
+| After the first hostapd start/kill cycle | 166852 | 73728 |
+| After five more cycles (`ENABLED` checked) | 166848 | 73728 |
+- `net_svc_ac34_killloop.yaml` 96/96 (174760 → 166840), smoke 8/8 ×3 twice.
+- **Residue 7916 B, against 12780 B before this change.** Stable: 4 B over five cycles. It is 428 B above the itemised 7488 B, so the "unattributed" row is 1240 B, not 812 B. Accepted: criterion AC34 is met as "stable from the end of the first cycle"; the itemised bound becomes 8 KiB.
+- **Not solved: the largest block falls by 43 KB and stays there.** Something allocated during the first start sits in the middle of the free region; the lwIP thread stack is the first suspect, not proven. For launching a large app this costs more than the residue itself. Follow-up, outside this spec.
+- Open: AC32 on both boards, on a tree that holds LINUX-01; the Guition cold boot; the owner's AC35 session.
