@@ -48,7 +48,7 @@ ssize_t duneos_stdout_relay_pull(duneos_stdout_relay_t *r, char *out, size_t max
 
 #define DUNEOS_STDIO_ORDER_RUNS 16
 
-typedef enum { DUNEOS_STDIO_OUT = 0, DUNEOS_STDIO_ERR = 1 } duneos_stdio_stream_t;
+typedef enum { STDIO_STREAM_OUT = 0, STDIO_STREAM_ERR = 1 } duneos_stdio_stream_t;
 
 typedef struct {
     uint16_t run[DUNEOS_STDIO_ORDER_RUNS];   /* bit 15: stream; bits 0-14: byte count */
