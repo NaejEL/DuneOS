@@ -557,6 +557,23 @@ OSAL_TEST(C18, portable, the_clock_runs_across_a_sleep)
     OSAL_CHECK(dt < 2000);
 }
 
+/* --- C19 --------------------------------------------------------------- */
+
+static void idle_noop(void) {}
+
+OSAL_TEST(C19, portable, the_idle_hook_registers_or_says_it_has_no_idle_task)
+{
+    int rc = osal_idle_hook_register(idle_noop);
+    OSAL_CHECK(rc == 0 || rc == -EBUSY);
+}
+
+OSAL_TEST(C19, portable, a_second_idle_hook_is_refused_not_swapped_in)
+{
+    int first = osal_idle_hook_register(idle_noop);
+    OSAL_CHECK(first == 0 || first == -EBUSY);
+    OSAL_CHECK_INT(osal_idle_hook_register(idle_noop), -EBUSY);
+}
+
 /* --- C9 ---------------------------------------------------------------- */
 
 OSAL_TEST(C9, portable, sections_nest_per_lock_and_across_locks)

@@ -50,6 +50,7 @@
 #include "duneos/klog.h"
 #include "duneos/meminfo.h"
 #include "duneos/osal.h"
+#include "duneos/idle_guard.h"
 #include "drivers/pinmux.h"
 
 #include "esp_system.h"
@@ -1542,6 +1543,7 @@ int duneos_supervisor_init(void)
     s_active_count = 0;
     duneos_child_table_init(&s_children);
     s_children.pid_in_use = slot_pid_in_use;
+    if (duneos_idle_guard_start() < 0) klog_w(TAG, "idle guard not started");
     s_child_event = osal_sem_create_binary();
 
     s_lock = osal_mutex_create();
