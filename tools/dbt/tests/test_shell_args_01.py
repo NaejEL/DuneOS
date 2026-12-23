@@ -8,7 +8,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SHELL = "apps/system/shell_core/shell_cmds.c"
-LAUNCHERS = ("child_start", "launch_upstream")
+LAUNCHERS = ("child_start",)
 SPAWNS = ("duneos_child_spawn_piped(", "duneos_supervisor_launch(")
 
 
@@ -42,6 +42,14 @@ def test_every_writer_call_uses_its_result():
     for c in sites:
         assert re.search(r"=\s*pass_exec_args\($|\bif\s*\(\s*pass_exec_args\($", c.strip()), c
     assert "write_exec_args(" not in src
+
+
+def test_launch_upstream_starts_its_stage_through_child_start():
+    src = _tracked_text(SHELL)
+    for m in re.finditer(r"^static[^\n;]*\blaunch_upstream\(", src, flags=re.M):
+        body = src[m.end():src.index("\n}\n", m.end())]
+        assert "child_start(" in body
+        assert not any(s in body for s in SPAWNS)
 
 
 def test_launchers_write_args_first_and_return_before_spawning():

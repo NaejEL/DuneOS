@@ -1347,11 +1347,6 @@
   },
   {
    "count": 1,
-   "dst": "CC1101_LAST_CONFIG_REG",
-   "src": "apps/user/subghz/sg_radio.c"
-  },
-  {
-   "count": 1,
    "dst": "cc1101_config_tx_preset",
    "src": "apps/user/subghz/sg_radio.c"
   },
@@ -10306,11 +10301,6 @@
    "src": "sdk/radio/include/duneos/cc1101.h"
   },
   {
-   "count": 2,
-   "dst": "CC1101_LAST_CONFIG_REG",
-   "src": "sdk/radio/include/duneos/cc1101.h"
-  },
-  {
    "count": 1,
    "dst": "CC1101_STATUS_CHIP_RDYN",
    "src": "sdk/radio/include/duneos/cc1101.h"
@@ -10332,11 +10322,6 @@
   },
   {
    "count": 1,
-   "dst": "CC1101_LAST_CONFIG_REG",
-   "src": "sdk/radio/include/duneos/sub_file.h"
-  },
-  {
-   "count": 1,
    "dst": "CC1101_DEFAULT_XOSC_HZ",
    "src": "sdk/radio/libcc1101.c"
   },
@@ -10353,11 +10338,6 @@
   {
    "count": 1,
    "dst": "CC1101_IOCFG2_SERIAL_DATA",
-   "src": "sdk/radio/libcc1101.c"
-  },
-  {
-   "count": 1,
-   "dst": "CC1101_LAST_CONFIG_REG",
    "src": "sdk/radio/libcc1101.c"
   },
   {
@@ -10393,11 +10373,6 @@
   {
    "count": 1,
    "dst": "CC1101_DEFAULT_XOSC_HZ",
-   "src": "sdk/radio/sub_file.c"
-  },
-  {
-   "count": 2,
-   "dst": "CC1101_LAST_CONFIG_REG",
    "src": "sdk/radio/sub_file.c"
   },
   {
@@ -36212,6 +36187,11 @@
   },
   {
    "count": 1,
+   "dst": "test_launch_upstream_starts_its_stage_through_child_start",
+   "src": "tools/dbt/tests/test_shell_args_01.py"
+  },
+  {
+   "count": 1,
    "dst": "test_launchers_write_args_first_and_return_before_spawning",
    "src": "tools/dbt/tests/test_shell_args_01.py"
   },
@@ -40797,7 +40777,6 @@
    "CC1101_IOCFG2_FORCE_HIGH",
    "CC1101_IOCFG2_FORCE_LOW",
    "CC1101_IOCFG2_SERIAL_DATA",
-   "CC1101_LAST_CONFIG_REG",
    "CC1101_STATUS_CHIP_RDYN",
    "CHILD_REALLOC_NULL_SERVED",
    "COMPANION_ACTIVATE_MIN_MAJOR",
@@ -43491,6 +43470,7 @@
    "test_launch_autoboot_allocates_logs_and_frees",
    "test_launch_policy_keeping_returns_no_silent_enomem",
    "test_launch_proceeds_when_nothing_was_due_or_a_block_came",
+   "test_launch_upstream_starts_its_stage_through_child_start",
    "test_launchable_is_a_known_field_so_it_does_not_warn",
    "test_launcher_is_stopped_before_bala_and_the_telemetry_file_exists_before_it_runs",
    "test_launcher_policy_at_start",

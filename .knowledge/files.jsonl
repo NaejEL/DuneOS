@@ -1873,7 +1873,7 @@
 {"lang": "cpp", "lines": 155, "path": "tests/host/test_shell_one_write.c", "sha256": "d4915f798f9718866121cc6399d5f4822403f72e54802205d8b3f65bd1d04ff6", "size": 4107}
 {"lang": "cpp", "lines": 156, "path": "tests/host/test_shell_one_write_sh.c", "sha256": "9f5b5a8ba10b7e918d6982aa7fa24b46aa22c94e71e0f8ade741ef7c28bb448f", "size": 3894}
 {"lang": "cpp", "lines": 137, "path": "tests/host/test_shell_redir_policy.c", "sha256": "817768c68228e8a6a2d17d5e6dfd7b1df5f0ba931a667b666a35f56935e90403", "size": 5103}
-{"lang": "cpp", "lines": 591, "path": "tests/host/test_shell_run01.c", "sha256": "2c4a6a35eec4bec36d9b079849e0e167e4e08a5f3db6d5797546a2e500676ab8", "size": 15368}
+{"lang": "cpp", "lines": 591, "path": "tests/host/test_shell_run01.c", "sha256": "d0c7c2fbefe060c7b06e04b0b1055e6bbeb32853cb20b235d6b03b019826b5bd", "size": 15368}
 {"lang": "cpp", "lines": 158, "path": "tests/host/test_shell_run_path.c", "sha256": "14c3b4be5574050be733d90aba6dfd63757ca76ee41016471e1cde33436e55ad", "size": 4577}
 {"lang": "cpp", "lines": 1277, "path": "tests/host/test_shell_script.c", "sha256": "c4c411a508fe43821ca7a52d028a3a0d3add1ee78bd0778f8bdaccf1bc6e0c38", "size": 45117}
 {"lang": "cpp", "lines": 122, "path": "tests/host/test_shell_session.c", "sha256": "d3780c9ffbe94003a69dda7bda1ba7268aa416ac791552843b3c58c41891e275", "size": 3246}
@@ -2245,7 +2245,7 @@
 {"lang": "python", "lines": 61, "path": "tools/dbt/tests/test_select_error_no_spin.py", "sha256": "249ab3256de609c5c70fe518996a2705d1bf0aca6a0f70300671ab752268c9f0", "size": 2150}
 {"lang": "python", "lines": 545, "path": "tools/dbt/tests/test_serial_ports.py", "sha256": "d73b9d6cc19352cd767893d4e95e0e7a58dc16fc327b9a195c3f77e632f35ff8", "size": 22209}
 {"lang": "python", "lines": 90, "path": "tools/dbt/tests/test_share_needs_fs_read.py", "sha256": "2b62be8892f2704c4331e4a4743bdb50e1b7d78cff1ab570c50d38b4b154ec89", "size": 3977}
-{"lang": "python", "lines": 118, "path": "tools/dbt/tests/test_shell_args_01.py", "sha256": "b63f1bb59a00bf468b8097080c34366ebf4b8dbc9e0fff1565c1ceb5600fb8e9", "size": 4640}
+{"lang": "python", "lines": 126, "path": "tools/dbt/tests/test_shell_args_01.py", "sha256": "958c9c0bd18edb80feb94bde47f2a34e45c3b16732de1250fd88502b50b88951", "size": 4945}
 {"lang": "python", "lines": 40, "path": "tools/dbt/tests/test_shell_cli.py", "sha256": "9abe0d692437c023428d3b5db8323f43d78b2e1b6d394976aa8ecdf9099b3587", "size": 1095}
 {"lang": "python", "lines": 50, "path": "tools/dbt/tests/test_shell_klog.py", "sha256": "185896b144e1bfc8c9571d99c76d326e62eb56bdb3efa24d8d11a91a0c2070f9", "size": 1781}
 {"lang": "python", "lines": 272, "path": "tools/dbt/tests/test_shell_run.py", "sha256": "e7f173d2c4764180a3195b3f5c94dff3f5f7f0bd55e902a697169bf072025c3c", "size": 10455}

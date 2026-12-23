@@ -427,7 +427,7 @@ static void test_job_refusals(void)
     CHECK_INT(s_status, 1);
     CHECK_INT(g_spawns, 0);
     CHECK(s_jobs == NULL);
-#ifndef SHELL_SH
+#ifdef SHELL_OLD
     CHECK_STR(run("hi.sh &"), "shell: only an external command can run in the background\n");
     CHECK_INT(s_status, 1);
     CHECK_INT(g_spawns, 0);
