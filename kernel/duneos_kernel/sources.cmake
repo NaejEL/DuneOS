@@ -54,6 +54,8 @@ set(DUNEOS_KERNEL_SRCS
     "src/stack_stash.c"
     "src/thread_reg.c"
     "src/lazy_sync.c"
+    "src/idle_guard.c"
+    "src/idle_guard_point.c"
     "src/liveness.c"
     "src/liveness_guard.c"
     "src/twdt_report.c"
