@@ -141,7 +141,7 @@ def test_a_manifest_without_stack_takes_the_supervisor_default():
 def test_services_are_the_resident_init_entries():
     prof = {"init_flash": [{"path": "/bin/splash.dap", "restart": "no"},
                            {"path": "/bin/launcher.dap", "restart": "always", "after": "splash"},
-                           {"path": "/bin/logd.dap"}]}
+                           {"path": "/bin/syslogd.dap"}]}
     assert rambudget.services(prof) == ["launcher"]
 
 
@@ -297,7 +297,7 @@ def test_the_wifi_floor_does_not_charge_a_psram_pool(tmp_path):
 
     def floor(heap):
         _, out = run(tmp_path, prof, {"launcher": app_elf(heap=heap),
-                                      "wifi_daemon": app_elf()})
+                                      "wpa_supplicant": app_elf()})
         return [ln for ln in out.splitlines() if "WiFi floor: internal free" in ln]
 
     assert floor(548864) and floor(548864) == floor(0)
@@ -348,24 +348,24 @@ wifi_baseline:
 
 
 def wifi_boot_profile(services, **kw):
-    """Case (a): wifi_daemon is one of the boot services."""
-    return profile(list(services) + ["wifi_daemon"], **kw)
+    """Case (a): wpa_supplicant is one of the boot services."""
+    return profile(list(services) + ["wpa_supplicant"], **kw)
 
 
 def wifi_later_profile(services, **kw):
-    """Case (b): wifi_daemon ships but is started from the wifi app."""
+    """Case (b): wpa_supplicant ships but is started from the wifi app."""
     prof = profile(services, **kw)
-    prof["apps_flash"] = list(prof["apps_flash"]) + ["wifi_daemon"]
+    prof["apps_flash"] = list(prof["apps_flash"]) + ["wpa_supplicant"]
     return prof
 
 
 def wifi_elfs(names):
-    return {n: app_elf() for n in list(names) + ["wifi_daemon"]}
+    return {n: app_elf() for n in list(names) + ["wpa_supplicant"]}
 
 
 def test_the_measured_boot_set_reports_its_margin_over_the_wifi_floor(tmp_path):
     write_board(tmp_path / "root", CARDPUTER_CAPACITY + STA_ESTIMATE + WIFI_BASELINE.replace(
-        "[a, b]", "[a, b, wifi_daemon]"))
+        "[a, b]", "[a, b, wpa_supplicant]"))
     rc, out = run(tmp_path, wifi_boot_profile(["a", "b"]), wifi_elfs("ab"))
     assert rc == 0
     line = next(l for l in out.splitlines() if "WiFi floor: internal free" in l)
@@ -376,7 +376,7 @@ def test_the_measured_boot_set_reports_its_margin_over_the_wifi_floor(tmp_path):
 def test_an_added_boot_service_that_pushes_free_under_the_wifi_floor_fails(tmp_path):
     write_board(tmp_path / "root", CARDPUTER_CAPACITY + WIFI_BASELINE)
     elfs = {n: app_elf(heap=8192, stack=4096) for n in "abc"}
-    elfs["wifi_daemon"] = app_elf()
+    elfs["wpa_supplicant"] = app_elf()
     rc, out = run(tmp_path, wifi_boot_profile(["a", "b", "c"]), elfs)
     assert rc >= 1
     assert "✗ short by" in out
@@ -400,7 +400,7 @@ def test_an_unmeasured_wifi_baseline_prints_not_measured(tmp_path):
 
 def test_a_measured_boot_under_the_wifi_floor_fails_by_the_exact_shortfall(tmp_path):
     under = rambudget.WIFI_MIN_FREE_INTERNAL - 252
-    below = WIFI_BASELINE.replace("60000", str(under)).replace("[a, b]", "[a, b, wifi_daemon]")
+    below = WIFI_BASELINE.replace("60000", str(under)).replace("[a, b]", "[a, b, wpa_supplicant]")
     write_board(tmp_path / "root", CARDPUTER_CAPACITY + below)
     rc, out = run(tmp_path, wifi_boot_profile(["a", "b"]), wifi_elfs("ab"))
     assert rc >= 1
@@ -508,7 +508,7 @@ def test_the_floor_is_checked_against_free_before_the_wifi_stack_not_after(tmp_p
     # duneos_wifi_init() reads free memory before it builds the stack; a wifi_stack cost
     # larger than the margin over the floor must not turn the S1 floor row red.
     both = (CARDPUTER_CAPACITY
-            + WIFI_BASELINE.replace("[a, b]", "[a, b, wifi_daemon]")
+            + WIFI_BASELINE.replace("[a, b]", "[a, b, wpa_supplicant]")
             + WIFI_STACK % (41100, "29696"))
     write_board(tmp_path / "root", both)
     rc, out = run(tmp_path, wifi_boot_profile(["a", "b"]), wifi_elfs("ab"))
@@ -519,7 +519,7 @@ def test_the_floor_is_checked_against_free_before_the_wifi_stack_not_after(tmp_p
 
 def test_an_app_measured_in_the_baseline_but_absent_earns_no_credit(tmp_path):
     write_board(tmp_path / "root", CARDPUTER_CAPACITY + WIFI_BASELINE.replace(
-        "[a, b]", "[a, b, c, wifi_daemon]"))
+        "[a, b]", "[a, b, c, wpa_supplicant]"))
     rc, out = run(tmp_path, wifi_boot_profile(["a", "b"]), wifi_elfs("ab"))
     line = next(l for l in out.splitlines() if "WiFi floor: internal free" in l)
     assert "of   60000 B" in line
@@ -969,3 +969,26 @@ def test_the_wifi_pre_flight_constants_are_read_from_the_kernel_source():
     assert rambudget.drv_wifi_constant("X", "#define X 4096\n") == 4096
     with pytest.raises(ValueError, match="no Y"):
         rambudget.drv_wifi_constant("Y", "#define X 1\n")
+
+
+def test_the_ntpd_q_scenario_puts_the_wifi_app_where_the_launcher_was_and_does_not_gate():
+    prof = profile(["usb_shell", "launcher"], apps_flash=["wifi", "wpa_supplicant", "ntpd"])
+    found = [(names, gating) for label, names, gating in rambudget.scenarios(prof)
+             if label == rambudget.NTPD_Q_LABEL]
+    assert found == [(["usb_shell", "wifi", "wpa_supplicant", "ntpd"], False)]
+
+
+def test_the_ntpd_q_scenario_is_absent_where_ntpd_stays_resident_or_is_not_shipped():
+    resident = profile(["usb_shell", "launcher", "ntpd"], apps_flash=["wifi", "wpa_supplicant"])
+    assert all(l != rambudget.NTPD_Q_LABEL for l, _, _ in rambudget.scenarios(resident))
+    without = profile(["usb_shell", "launcher"], apps_flash=["wifi", "wpa_supplicant"])
+    assert all(l != rambudget.NTPD_Q_LABEL for l, _, _ in rambudget.scenarios(without))
+
+
+def test_a_ntpd_q_that_does_not_fit_is_reported_without_failing_the_profile(tmp_path):
+    prof = profile(["a"], apps_flash=["wifi", "wpa_supplicant", "ntpd"])
+    elfs = {"a": app_elf(text=1000), "wifi": app_elf(text=1000), "wpa_supplicant": app_elf(text=1000),
+            "ntpd": app_elf(text=70000)}
+    rc, out = run(tmp_path, prof, elfs)
+    assert "cannot load there: the clock stays unset" in out
+    assert "S3q" in out

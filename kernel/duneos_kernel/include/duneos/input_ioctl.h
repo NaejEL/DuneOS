@@ -31,7 +31,7 @@
 
 /* ioctl command codes
  *   INPUT_INJECT_EVENT — used by userspace input source daemons
- *   (apps/system/kb_iomatrix.dap, apps/system/btn_gpio.dap, …) to push an
+ *   (apps/system/kb_iomatrix.dap, …) to push an
  *   input_event_t into the kernel's /dev/input/event0 ring buffer. The
  *   daemon does the hardware polling + keymap decoding; the kernel is just
  *   the event router. Requires DUNEOS_PERM_INPUT in the app manifest. */

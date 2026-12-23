@@ -6,7 +6,8 @@ permissions: 112
 requires:
   wifi: true
 sources:
-  - $SDK/log/dlog.c
+  - $SDK/log/dlog_ring.c
+  - $SDK/log/logfmt.c
   - $SDK/net/confline.c
   - $SDK/net/errname.c
   - $SDK/net/hostapd_conf.c

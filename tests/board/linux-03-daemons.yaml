@@ -1,0 +1,89 @@
+# Board run of LINUX-03's daemons on a WiFi board (CardPuter, T-Embed, M5Stack Core):
+# `dbt shell script tests/board/linux-03-daemons.yaml --usb <path>`. The profile carries
+# wpa_supplicant (started at boot), ntpd, syslogd, wpa_cli, logread and cli-core. Run it on a
+# card flashed with a /data/wifi/known.yaml naming the bench AP and no
+# /data/wpa_supplicant/wpa_supplicant.conf, so the first boot migrates it: the script then finds
+# the .conf the migration wrote and network 0 in the list. No passphrase
+# is printed: get_network psk answers FAIL and the state files hold no key.
+#
+# Human checks, batched after this script:
+#   - telnetd -p 2323 reachable from the bench PC (orchestrator step, not scriptable here);
+#   - CardPuter: after `echo 'fn: momentary' > /data/kb_iomatrix/config.yaml; restart kb_iomatrix`
+#     the status bar no longer latches FN.
+description: The ambient state lives in /run, wpa_supplicant joins from a migrated list and keeps its key, ntpd sets the clock, syslogd writes the syslog line format.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: ls /run
+    status: 0
+    expect:
+      - 'wifi'
+  - kind: run
+    command: ls /data/wpa_supplicant
+    status: 0
+    expect:
+      - 'wpa_supplicant.conf'
+  - kind: run
+    command: ls /tmp
+    status: 0
+    expect_not:
+      - 'state'
+  - kind: run
+    command: wpa_cli ping
+    status: 0
+    expect:
+      - '^PONG$'
+  - kind: run
+    command: wpa_cli list_networks
+    status: 0
+    expect:
+      - '^network id / ssid / bssid / flags$'
+      - '^0\t'
+  - kind: run
+    command: wpa_cli select_network 0
+    status: 0
+    timeout: 60
+    expect:
+      - '^OK$'
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: wpa_cli status | grep wpa_state
+    status: 0
+    expect:
+      - '^wpa_state=COMPLETED$'
+  - kind: run
+    command: wpa_cli get_network 0 psk
+    status: 1
+    expect:
+      - '^FAIL$'
+  - kind: run
+    command: wpa_cli save_config
+    status: 0
+    expect:
+      - '^OK$'
+  - kind: run
+    command: ntpd -q -p pool.ntp.org
+    status: 0
+    timeout: 90
+  - kind: run
+    command: date +%Y
+    status: 0
+    expect:
+      - '^202[6-9]$'
+  - kind: run
+    command: run -b syslogd
+    status: any
+  - kind: sleep
+    seconds: 40
+  - kind: run
+    command: logread
+    status: 0
+    expect:
+      - '^[A-Z][a-z]{2} [ 0-9]{2} \d\d:\d\d:\d\d \S+ \S+\[\d+\]: '
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: linux-03-daemons-klog.txt

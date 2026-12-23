@@ -206,7 +206,7 @@ Every other member (the file, text, process and service tools, `gpio`, `ifconfig
 
 On a board with PSRAM the resident shell hands every line that needs more than a simple
 command to `/bin/sh`. `dbt system check` refuses a profile that starts a shell
-(`usb_shell`, `uart_shell`, `jtag_shell`, `telnet_shell`) on such a board without `sh` in
+(`usb_shell`, `uart_shell`, `jtag_shell`, `telnetd`) on such a board without `sh` in
 `apps_flash`; the group carries it.
 
 ### The recovery-path rule
@@ -237,7 +237,7 @@ The failure is one line naming the profile and the board. Staging an image with
 ### Process commands
 
 A profile whose `apps_flash` holds a system shell (`usb_shell`, `uart_shell`,
-`jtag_shell` or `telnet_shell`) must also list `ps`, `kill`, `stop` and
+`jtag_shell` or `telnetd`) must also list `ps`, `kill`, `stop` and
 `services` (and `start`, which `stop` implies). `system.process_tools_error()`
 names the profile and each missing command, and `dbt system check` fails on it.
 `system build` and `system flash` do not enforce it: a missing `ps` costs
@@ -374,7 +374,7 @@ the missing apps, when a new app is added and a full profile does not ship it.
 
 Left out on purpose, each with its reason in that test: the test and QEMU
 fixtures (`test_*`, `qemu_*`), the alternative console shells (`uart_shell`,
-`telnet_shell`, `jtag_shell`: full boots `usb_shell`), `kb_iomatrix` on a board
+`telnetd`, `jtag_shell`: full boots `usb_shell`), `kb_iomatrix` on a board
 with no keyboard matrix. `t-embed-gfx`
 stays the narrow portability probe; `t-embed-full` is its superset.
 
@@ -475,7 +475,7 @@ addendum) puts a per-app heap pool above 8 KiB in PSRAM on a PSRAM board. The ga
 **over-counts** internal RAM on a PSRAM board; read a shortfall on one as an upper bound.
 
 WiFi has two cases, because the launcher is never resident while a child app runs
-([ADR 031](../../adr/031-navigation-stack-handoff.md) handoff). (a) A profile with `wifi_daemon`
+([ADR 031](../../adr/031-navigation-stack-handoff.md) handoff). (a) A profile with `wpa_supplicant`
 among its boot services: S1 also gates INTERNAL free (55 KiB, or the board's `wifi_min_free_internal`) and largest block (16 KiB)
 against the floor `duneos_wifi_init()` refuses below (`drv_wifi.c`
 `WIFI_INIT_MIN_FREE_INTERNAL`, `WIFI_INIT_MIN_LARGEST_BLOCK`). The anchor is
@@ -483,8 +483,8 @@ against the floor `duneos_wifi_init()` refuses below (`drv_wifi.c`
 `internal_largest`, the resident `apps`). An app in the profile but not in that boot is
 charged its slot and every pool as if all of it landed in the general heap; for the measured
 set itself the prediction is the measurement, and the headroom is printed.
-(b) A profile that ships `wifi_daemon` and the launcher: scenario **S3 WiFi up** is the
-launcher loading again, after the user left the wifi app, beside the running `wifi_daemon`
+(b) A profile that ships `wpa_supplicant` and the launcher: scenario **S3 WiFi up** is the
+launcher loading again, after the user left the wifi app, beside the running `wpa_supplicant`
 and WiFi stack. Its capacity is the board's, less `network.modes.sta.internal_bytes`, with the
 largest block replaced by `network.modes.sta.internal_largest_after`. Each network figure
 carries its source: `measured` (`free` with WiFi connected), `map`, `computed` or `estimate`.

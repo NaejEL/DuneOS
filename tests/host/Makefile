@@ -30,7 +30,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_child_wait test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_shell_complete test_shell_complete_sh test_shell_script test_shell_script_full test_shell_handoff test_shell_handoff_full test_shell_jobs test_tmpfs_control test_bin_noargs test_bin_close\
            test_twdt_report test_gfx_band test_klog_ring \
-           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_netdev test_netdev_layout test_lwip_dhcps test_netdev_ifconfig test_drv_wifi test_drv_wifi_board test_wifi_ap test_httpd test_psk_file test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_boot_core_hold_low test_ip5306 test_btn_gpio_pullup test_btn_gpio_nopullup test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash posix_suite/test_psx_harness
+           test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_netdev test_netdev_layout test_lwip_dhcps test_netdev_ifconfig test_drv_wifi test_drv_wifi_board test_wifi_ap test_httpd test_psk_file test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_boot_core_hold_low test_ip5306 test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash posix_suite/test_psx_harness
 
 # NET-RAM-01
 TESTS += test_netmem test_netmem_silent test_netmem_probe test_netmem_bringup
@@ -187,10 +187,10 @@ test_known_yaml: test_known_yaml.c known_yaml_cases.h tassert.h \
 	    -I$(ROOT)/kernel/duneos_kernel/include test_known_yaml.c \
 	    $(ROOT)/sdk/net/known_yaml.c -o $@
 
-test_sntp: test_sntp.c $(ROOT)/sdk/net/sntp.c \
-           $(ROOT)/sdk/net/include/duneos/sntp.h tassert.h
-	$(CC) $(CFLAGS) -DSNTP_PURE_ONLY -I$(ROOT)/sdk/net/include test_sntp.c \
-	    $(ROOT)/sdk/net/sntp.c -o $@
+test_sntp: test_sntp.c $(ROOT)/apps/system/ntpd/sntp.c \
+           $(ROOT)/apps/system/ntpd/sntp.h tassert.h
+	$(CC) $(CFLAGS) -DSNTP_PURE_ONLY -I$(ROOT)/apps/system/ntpd test_sntp.c \
+	    $(ROOT)/apps/system/ntpd/sntp.c -o $@
 
 test_ld2450: test_ld2450.c $(ROOT)/sdk/sensor/libld2450.c \
              $(ROOT)/sdk/sensor/include/duneos/ld2450.h \
@@ -305,7 +305,8 @@ test_ui_carousel_dirty: test_ui_carousel_dirty.c $(ROOT)/sdk/ui/ui_carousel.c \
 	    theme_model.c -o $@
 
 # TEMBED-UI-02: dlog's SD-only path, from the SHIPPED sdk/log/dlog.c (included).
-test_dlog: test_dlog.c $(ROOT)/sdk/log/dlog.c $(ROOT)/sdk/log/include/duneos/dlog.h tassert.h
+test_dlog: test_dlog.c $(ROOT)/sdk/log/dlog.c $(ROOT)/sdk/log/logfmt.c $(ROOT)/sdk/log/include/duneos/dlog.h \
+           $(ROOT)/sdk/log/include/duneos/logfmt.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/log/include test_dlog.c -o $@
 
 # TEMBED-UI-02: on a board without /dev/fb0 (nofb0/_board.h) the pixel caches are
@@ -477,16 +478,11 @@ test_raw80211: test_raw80211.c $(KSRC)/drivers/net/drv_raw80211.c \
                $(KINC)/duneos/raw80211_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_raw80211.c $(KSRC)/drivers/net/drv_raw80211.c -o $@
 
-# RAM-03: wifi_daemon's on-demand survey buffer, from the SHIPPED header.
-test_wifi_survey: test_wifi_survey.c $(ROOT)/apps/system/wifi_daemon/wifi_survey.h \
-                  $(KINC)/duneos/wifi.h tassert.h
-	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/wifi_daemon -I$(KINC) test_wifi_survey.c -o $@
-
-# NET-RAM-02: wifi_daemon's retry and temporary-join decisions, and iw join's arguments, as shipped.
-test_wifi_policy: test_wifi_policy.c $(ROOT)/apps/system/wifi_daemon/wifi_policy.c \
-                  $(ROOT)/apps/system/wifi_daemon/wifi_policy.h $(KINC)/duneos/wifi.h tassert.h
-	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/wifi_daemon -I$(KINC) test_wifi_policy.c \
-	    $(ROOT)/apps/system/wifi_daemon/wifi_policy.c -o $@
+# NET-RAM-02: wpa_supplicant's retry and temporary-join decisions, and iw join's arguments, as shipped.
+test_wifi_policy: test_wifi_policy.c $(ROOT)/apps/system/wpa_supplicant/wifi_policy.c \
+                  $(ROOT)/apps/system/wpa_supplicant/wifi_policy.h $(KINC)/duneos/wifi.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/wpa_supplicant -I$(KINC) test_wifi_policy.c \
+	    $(ROOT)/apps/system/wpa_supplicant/wifi_policy.c -o $@
 
 test_lwipstats: test_lwipstats.c $(KSRC)/drivers/net/lwipstats.c $(KSRC)/drivers/net/lwipstats.h \
                 $(KINC)/duneos/hal_lwip.h tassert.h
@@ -1212,7 +1208,7 @@ WIFISCAN_DIR := $(ROOT)/apps/user/wifiscan
 test_wifiscan_model: test_wifiscan_model.c $(WIFISCAN_DIR)/wifiscan_model.c \
                      $(WIFISCAN_DIR)/wifiscan_model.h \
                      $(ROOT)/kernel/duneos_kernel/include/duneos/wifi.h tassert.h
-	$(CC) $(CFLAGS) -I$(WIFISCAN_DIR) -I$(ROOT)/kernel/duneos_kernel/include \
+	$(CC) $(CFLAGS) -I$(WIFISCAN_DIR) -I$(ROOT)/kernel/duneos_kernel/include -I$(ROOT)/sdk/net/include \
 	    test_wifiscan_model.c $(WIFISCAN_DIR)/wifiscan_model.c -o $@
 
 # LAUNCH-01 (categories): the launcher's pure half, compiled from the shipped
@@ -1679,14 +1675,6 @@ test_ip5306: test_ip5306.c $(ROOT)/sdk/sensor/libip5306.c $(ROOT)/sdk/sensor/inc
 	$(CC) $(CFLAGS) -Istubs_ip5306 -I$(ROOT)/sdk/sensor/include -I$(ROOT)/sdk/i2c/include -I$(KINC) \
 	    test_ip5306.c $(ROOT)/sdk/sensor/libip5306.c -o $@
 
-# btn_gpio's start-up ioctls, from the shipped daemon: a board with external pull-ups, and one without.
-BTN_GPIO_SRC := $(ROOT)/apps/system/btn_gpio
-test_btn_gpio_pullup: test_btn_gpio_pullup.c $(BTN_GPIO_SRC)/btn_gpio.c stubs_btn_default/_board.h tassert.h
-	$(CC) $(CFLAGS) -Istubs_btn_default -I$(BTN_GPIO_SRC) -I$(KINC) test_btn_gpio_pullup.c -o $@
-
-test_btn_gpio_nopullup: test_btn_gpio_pullup.c $(BTN_GPIO_SRC)/btn_gpio.c stubs_btn_pullup/_board.h tassert.h
-	$(CC) $(CFLAGS) -Istubs_btn_pullup -I$(BTN_GPIO_SRC) -I$(KINC) test_btn_gpio_pullup.c -o $@
-
 # The `after:` ordering of duneos_init_run, from the shipped init.c, against a fake supervisor.
 test_init_after: test_init_after.c $(KSRC)/init.c stubs_init/strlcpy_compat.h $(KINC)/duneos/init.h stubs_boot/board_config.h \
                  tassert.h
@@ -2088,15 +2076,61 @@ HOSTAPD_SRC := $(ROOT)/apps/system/hostapd
 HOSTAPD_CLI_SRC := $(ROOT)/apps/system/bin/hostapd_cli
 
 test_hostapd: test_hostapd.c $(HOSTAPD_SRC)/hostapd_core.c $(HOSTAPD_SRC)/hostapd_core.h \
+              $(ROOT)/sdk/log/logfmt.c $(ROOT)/sdk/log/include/duneos/logfmt.h \
               $(HOSTAPD_CLI_SRC)/hostapd_cli_core.c $(HOSTAPD_CLI_SRC)/hostapd_cli_core.h \
               $(ROOT)/sdk/net/hostapd_conf.c $(ROOT)/sdk/net/include/duneos/hostapd_conf.h \
               $(KINC)/duneos/wifi.h tassert.h
-	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include -I$(KINC) -I$(HOSTAPD_SRC) -I$(HOSTAPD_CLI_SRC) \
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include -I$(ROOT)/sdk/log/include -I$(KINC) -I$(HOSTAPD_SRC) -I$(HOSTAPD_CLI_SRC) \
 	    test_hostapd.c $(HOSTAPD_SRC)/hostapd_core.c $(HOSTAPD_CLI_SRC)/hostapd_cli_core.c \
-	    $(ROOT)/sdk/net/hostapd_conf.c $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c -o $@
+	    $(ROOT)/sdk/net/hostapd_conf.c $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c \
+	    $(ROOT)/sdk/log/logfmt.c -o $@
 
 test_hostapd_cli: test_hostapd_cli.c $(HOSTAPD_CLI_SRC)/hostapd_cli_core.c $(HOSTAPD_CLI_SRC)/hostapd_cli_core.h \
                   $(ROOT)/sdk/net/hostapd_conf.c $(KINC)/duneos/wifi.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include -I$(KINC) -I$(HOSTAPD_CLI_SRC) \
 	    test_hostapd_cli.c $(HOSTAPD_CLI_SRC)/hostapd_cli_core.c $(ROOT)/sdk/net/hostapd_conf.c \
 	    $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c -o $@
+
+# LINUX-03: the daemons take the Linux daemon's name, flags and configuration format.
+TESTS += test_dlog_format test_syslogd_conf test_telnetd_args test_ntpd_conf test_wpa_conf test_wpa_ctrl test_wpa_migrate test_kb_config test_dlog_ring
+all: test_dlog_format test_syslogd_conf test_telnetd_args test_ntpd_conf test_wpa_conf test_wpa_ctrl test_wpa_migrate test_kb_config test_dlog_ring
+
+test_dlog_format: test_dlog_format.c $(ROOT)/sdk/log/logfmt.c $(ROOT)/sdk/log/include/duneos/logfmt.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/log/include test_dlog_format.c $(ROOT)/sdk/log/logfmt.c -o $@
+
+test_dlog_ring: test_dlog_ring.c $(ROOT)/sdk/log/dlog_ring.c $(ROOT)/sdk/log/include/duneos/dlog.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/log/include test_dlog_ring.c -o $@
+
+SYSLOGD_SRC := $(ROOT)/apps/system/syslogd
+test_syslogd_conf: test_syslogd_conf.c $(SYSLOGD_SRC)/syslogd_cli.c $(SYSLOGD_SRC)/syslogd_cli.h \
+                   $(ROOT)/sdk/log/logfmt.c $(ROOT)/sdk/log/include/duneos/logfmt.h tassert.h
+	$(CC) $(CFLAGS) -I$(SYSLOGD_SRC) -I$(ROOT)/sdk/log/include test_syslogd_conf.c \
+	    $(SYSLOGD_SRC)/syslogd_cli.c $(ROOT)/sdk/log/logfmt.c -o $@
+
+TELNETD_SRC := $(ROOT)/apps/system/telnetd
+test_telnetd_args: test_telnetd_args.c $(TELNETD_SRC)/telnetd_args.c $(TELNETD_SRC)/telnetd_args.h tassert.h
+	$(CC) $(CFLAGS) -I$(TELNETD_SRC) test_telnetd_args.c $(TELNETD_SRC)/telnetd_args.c -o $@
+
+NTPD_SRC := $(ROOT)/apps/system/ntpd
+test_ntpd_conf: test_ntpd_conf.c $(NTPD_SRC)/ntpd_conf.c $(NTPD_SRC)/ntpd_conf.h $(NTPD_SRC)/sntp.c $(NTPD_SRC)/sntp.h tassert.h
+	$(CC) $(CFLAGS) -DSNTP_PURE_ONLY -I$(NTPD_SRC) test_ntpd_conf.c $(NTPD_SRC)/ntpd_conf.c \
+	    $(NTPD_SRC)/sntp.c -o $@
+
+WPA_SRC := $(ROOT)/apps/system/wpa_supplicant
+test_wpa_conf: test_wpa_conf.c $(ROOT)/sdk/net/wpa_conf.c $(ROOT)/sdk/net/include/duneos/wpa_conf.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include test_wpa_conf.c $(ROOT)/sdk/net/wpa_conf.c -o $@
+
+test_wpa_ctrl: test_wpa_ctrl.c $(WPA_SRC)/wpa_ctrl.c $(WPA_SRC)/wpa_ctrl.h $(ROOT)/sdk/net/wpa_conf.c \
+               $(ROOT)/sdk/net/wpa_scan.c $(ROOT)/sdk/net/include/duneos/wpa_scan.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include -I$(WPA_SRC) -I$(KINC) test_wpa_ctrl.c \
+	    $(WPA_SRC)/wpa_ctrl.c $(ROOT)/sdk/net/wpa_conf.c $(ROOT)/sdk/net/wpa_scan.c -o $@
+
+MIGRATE_SRC := $(ROOT)/apps/system/wpa_migrate
+test_wpa_migrate: test_wpa_migrate.c $(MIGRATE_SRC)/wpa_migrate.c $(MIGRATE_SRC)/wpa_migrate.h \
+                  $(ROOT)/sdk/net/wpa_conf.c $(ROOT)/sdk/net/known_yaml.c tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include -I$(MIGRATE_SRC) -I$(KINC) test_wpa_migrate.c \
+	    $(MIGRATE_SRC)/wpa_migrate.c $(ROOT)/sdk/net/wpa_conf.c $(ROOT)/sdk/net/known_yaml.c -o $@
+
+KB_SRC := $(ROOT)/apps/system/kb_iomatrix
+test_kb_config: test_kb_config.c $(KB_SRC)/kb_config.c $(KB_SRC)/kb_config.h tassert.h
+	$(CC) $(CFLAGS) -I$(KB_SRC) test_kb_config.c $(KB_SRC)/kb_config.c -o $@

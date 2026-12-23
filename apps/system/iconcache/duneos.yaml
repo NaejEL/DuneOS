@@ -29,6 +29,6 @@ sources:
   - $SDK/app/libappmeta.c
   - $ROOT/lib/elf/elf_parse.c
   - $SDK/ui/ui_themes.c
-  - $SDK/log/dlog.c
+  - $SDK/log/dlog_ring.c
 launchable: false
 description: "Renders the icons the SD card lacks, one at a time, then exits."

@@ -3,19 +3,20 @@
 #include <stdio.h>
 #include <string.h>
 
-int ws_parse(const uint8_t *buf, size_t len, uint8_t *seq,
-             duneos_wifi_bss_t *out, int cap)
+int ws_from_rows(const wpa_bss_row_t *rows, int n, duneos_wifi_bss_t *out, int cap)
 {
-    if (!buf || len < 2 || cap < 0) return -1;
-    int count = buf[1];
-    if (count > cap) count = cap;
-    size_t body = (size_t)count * sizeof(duneos_wifi_bss_t);
-    if (len - 2 < body) return -1;
-    memcpy(out, buf + 2, body);
-    for (int i = 0; i < count; i++)
-        out[i].ssid[sizeof(out[i].ssid) - 1] = '\0';
-    *seq = buf[0];
-    return count;
+    if (!rows || cap < 0) return -1;
+    if (n > cap) n = cap;
+    for (int i = 0; i < n; i++) {
+        memset(&out[i], 0, sizeof(out[i]));
+        memcpy(out[i].ssid, rows[i].ssid, sizeof(out[i].ssid) - 1);
+        memcpy(out[i].bssid, rows[i].bssid, sizeof(out[i].bssid));
+        out[i].rssi = rows[i].rssi;
+        out[i].channel = rows[i].channel;
+        out[i].auth = rows[i].auth < DUNEOS_WIFI_AUTH_COUNT ? (duneos_wifi_auth_t)rows[i].auth
+                                                           : DUNEOS_WIFI_AUTH_OTHER;
+    }
+    return n;
 }
 
 bool ws_is_new(uint8_t prev, uint8_t seq)

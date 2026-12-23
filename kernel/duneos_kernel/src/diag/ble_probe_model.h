@@ -76,7 +76,7 @@ void ble_probe_record_err(ble_probe_run_t *run, const char *call, const char *er
 const char *ble_probe_state_name(ble_probe_state_t st);
 const char *ble_probe_wifi_name(ble_probe_wifi_t wifi);
 
-/* One line, no newline, for klog and /tmp/state/ble_probe. Returns the
+/* One line, no newline, for klog and /run/ble_probe. Returns the
  * snprintf length, or -1 for a state out of range. */
 int ble_probe_format(const ble_probe_run_t *run, ble_probe_state_t st,
                      char *buf, size_t n);

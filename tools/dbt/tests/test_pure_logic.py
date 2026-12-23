@@ -162,7 +162,7 @@ def test_a_single_bit_names_its_permission():
 
 
 def test_a_mask_names_every_bit_it_carries():
-    # 112 = NET | FS_READ | FS_WRITE — wifi_daemon's declared mask.
+    # 112 = NET | FS_READ | FS_WRITE — wpa_supplicant's declared mask.
     assert set(decode_perms(112)) == {"DUNEOS_PERM_NET", "DUNEOS_PERM_FS_READ",
                                       "DUNEOS_PERM_FS_WRITE"}
 

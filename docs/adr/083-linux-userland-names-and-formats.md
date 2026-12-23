@@ -52,3 +52,22 @@ A command takes a Linux name only when someone who knows the Linux tool succeeds
 | `companion` | `fwupdmgr` | `fwupdmgr` talks to the fwupd service and its online catalogue for every device of the PC. `companion` updates only the board's second chip, from a file already on the device, and is named after `/dev/companion<N>`. |
 
 `klog` (Linux: `dmesg`) is the next rename.
+
+## Addendum 2026-12-23: the daemons
+
+The services take the name, flags and configuration format of the Linux daemon that does their job, as subsets that refuse an unknown key by name, each with a `/data/<daemon>/` override ([ADR 080](080-per-app-data-directories.md)):
+
+| Was | Now | Configuration |
+| --- | --- | --- |
+| `logd` | `syslogd` | `/etc/syslog.conf` ([ADR 038](038-userspace-logging.md)) |
+| `telnet_shell` | `telnetd` | none; `-p PORT` |
+| `wifi_daemon` (WiFi) | `wpa_supplicant` | `/etc/wpa_supplicant/wpa_supplicant.conf`, replacing `known.yaml` ([ADR 044](044-daemon-control-plane.md)) |
+| `wifi_daemon` (SNTP) | `ntpd` | `/etc/ntp.conf` ([ADR 053](053-wall-clock-sntp-in-userspace.md)) |
+
+Compatibility: none for names. An `init.yaml` entry that names an old service (`wifi_daemon`, `logd`, `telnet_shell`) fails like any unknown app, with one log line, and `dbt system check` refuses a profile that names it. Commands keep no alias, as above. `known.yaml` is imported once into the new file (`wpa_migrate`) and left in place; that import is removed one tagged release after this change.
+
+Named deviations, each with its reason. No control socket: `wpa_supplicant`'s requests go through the app mailbox and `/run/wpa_req`, answers through `/run/wpa_reply`, because DuneOS has no `AF_UNIX` socket. `DUNEOS_SURVEY_PASSIVE` is an extension verb with the §4 reason: `wpa_ctrl` has no request that listens without probing, and Linux does it with `iw dev wlan0 scan passive`, which is wired to it. No `/dev/log` for the same `AF_UNIX` reason. `telnetd -l` accepts only `/bin/sh`, the built-in shell, because another program cannot own a socket as its console.
+
+`kb_iomatrix` stays YAML (`/data/kb_iomatrix/config.yaml`, then `/etc/kb_iomatrix/config.yaml`), by §4's exception: no Linux tool configures the latch mode of each modifier of a GPIO key matrix, since Linux keeps keymaps and sticky keys in the keyboard layout (kbd, XKB). It is now editable on the device (`restart kb_iomatrix` applies an edit), as §3 asks.
+
+`/run` replaces `/tmp/state` ([ADR 027](027-ambient-system-state.md)), and `apps/system/btn_gpio`, a stub that nothing started, is removed.

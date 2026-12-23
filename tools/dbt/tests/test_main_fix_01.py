@@ -236,7 +236,7 @@ def test_posix_rerun_script_runs_each_keeper_twice_with_free_between(tmp_path):
     assert shape[:3] == ["reboot", "sleep", "free"]
     sleep = [s for s in steps if s["kind"] == "sleep"]
     assert len(sleep) == 2 and sleep[0]["seconds"] >= 30 and sleep[1]["seconds"] > 120
-    assert "wifi_daemon" in text.split("steps:")[0]
+    assert "wpa_supplicant" in text.split("steps:")[0]
 
 
 def test_every_app_mutex_entry_point_records_what_it_makes():

@@ -205,7 +205,7 @@ int duneos_supervisor_launch(const char *path)
     return s_cfg.launch_rc;
 }
 
-/* The core publishes into /tmp/state: keep every real write inside the test's own
+/* The core publishes into /run: keep every real write inside the test's own
  * directory (--wrap=mkdir,--wrap=open in the Makefile). */
 extern int __real_open(const char *path, int flags, ...);
 

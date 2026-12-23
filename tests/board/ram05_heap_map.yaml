@@ -59,7 +59,7 @@ steps:
       - '^MemLargest: +(10[89]|1[1-9][0-9]|[2-9][0-9][0-9]|[0-9]{4,}) kB$'
 
   - kind: run
-    command: run -b wifi_daemon
+    command: run -b wpa_supplicant
     status: 0
   - kind: sleep
     seconds: 5
@@ -78,7 +78,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: 0
   - kind: run
-    command: stop wifi_daemon
+    command: stop wpa_supplicant
     status: 0
   - kind: sleep
     seconds: 10
@@ -120,7 +120,7 @@ steps:
     max: 1024
 
   - kind: run
-    command: rm -f /tmp/state/wifi /tmp/state/wifi_scan /tmp/state/wifi_survey /tmp/net_status
+    command: rm -f /run/wifi /run/wifi_scan /run/wifi_survey /run/net_status
     status: 0
   - kind: run
     command: echo 0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopq > /tmp/a

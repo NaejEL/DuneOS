@@ -109,7 +109,7 @@ endif()
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 
 # NET-RAM-03: ESP-IDF's lwipopts.h sets MEMP_MEM_MALLOC and MEM_LIBC_MALLOC, which turn lwIP's
-# MEMP_STATS and MEM_STATS off even with CONFIG_LWIP_STATS, so /tmp/state/lwipstats had no row.
+# MEMP_STATS and MEM_STATS off even with CONFIG_LWIP_STATS, so /run/lwipstats had no row.
 # Build-wide, so every component sees one layout of lwip_stats; the probe build only.
 if(NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "" AND NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "0")
     idf_build_set_property(COMPILE_OPTIONS "-DMEMP_STATS=1" "-DMEM_STATS=1" APPEND)

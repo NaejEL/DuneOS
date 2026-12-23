@@ -13,7 +13,7 @@
 #define HOSTAPD_TEXT_MAX   1536   /* bytes read from one configuration file */
 #define HOSTAPD_ERR_MAX    128
 #define HOSTAPD_STATE_MAX  384
-#define HOSTAPD_STATE_PATH "/tmp/state/hostapd"
+#define HOSTAPD_STATE_PATH "/run/hostapd"
 #define HOSTAPD_DATA_CONF  "/data/hostapd/hostapd.conf"
 #define HOSTAPD_ETC_CONF   "/etc/hostapd/hostapd.conf"
 

@@ -53,7 +53,7 @@ def audit(text: str, max_seconds: int = 600) -> list[str]:
                 continue
             if len(args) > at and args[at].isdigit() and int(args[at]) > max_seconds:
                 found.append("probe duration")
-        if cmd.startswith("run -b wifi_daemon"):
+        if cmd.startswith("run -b wpa_supplicant"):
             daemon_up = True
         if re.match(r"wpa_cli\s+(add_network|set_network|select_network|save_config)\b", cmd):
             found.append("wpa_cli saves a network")
@@ -78,8 +78,8 @@ def test_the_teardown_down_residue_and_lwipstats_scripts_are_checked_in():
     down = _git("show", ":tests/board/net_ram_down.yaml")
     assert "ifconfig wlan0 down" in down and "wpa_cli status" in down
     assert "ifconfig wlan0 up" in down and "iw dev wlan0 connect" in down
-    assert "/tmp/state/lwipstats" in _git("show", ":tests/board/net_ram_lwipstats.yaml")
-    assert "run -b wifi_daemon" in _git("show", ":tests/board/net_ram_residue.yaml")
+    assert "/run/lwipstats" in _git("show", ":tests/board/net_ram_lwipstats.yaml")
+    assert "run -b wpa_supplicant" in _git("show", ":tests/board/net_ram_residue.yaml")
 
 
 def test_no_script_names_a_credential_a_bus_a_pin_or_a_sound():
@@ -102,7 +102,7 @@ def test_the_audit_catches_each_forbidden_word():
 
 
 def test_the_audit_catches_each_unattended_hazard():
-    daemon = "command: run -b wifi_daemon\n"
+    daemon = "command: run -b wpa_supplicant\n"
     assert "start ap_smoke" in audit("command: start ap_smoke x --open\n")
     assert "probe duration" in audit("command: run test_netmem sink 5601 601\n")
     assert audit("command: run test_netmem sink 5601 600\n") == []

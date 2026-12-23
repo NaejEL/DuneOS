@@ -159,7 +159,7 @@ static int op_state_read(void *ctx, char *buf, size_t cap)
 static int op_state_write(void *ctx, const char *buf, size_t len)
 {
     (void)ctx;
-    mkdir("/tmp/state", 0755);
+    mkdir("/run", 0755);
     int fd = open(IFU_STATE_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (fd < 0) return -errno;
     ssize_t w = len > 0 ? write(fd, buf, len) : 0;

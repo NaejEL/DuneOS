@@ -26,7 +26,9 @@ apps_flash:
   - hello_world
   - test_fb
   - test_share
-  - wifi_daemon
+  - wpa_supplicant
+  - wpa_migrate
+  - ntpd
   - networking
   - wifiscan
   - bala

@@ -65,7 +65,7 @@ The `RELOAD` verb re-reads the file. An unchanged file touches nothing; a change
 
 ## State file
 
-`/tmp/state/dnsmasq`, `key=value` lines, rewritten in place:
+`/run/dnsmasq`, `key=value` lines, rewritten in place:
 
 ```text
 interface=ap0
@@ -96,4 +96,4 @@ error=none
 | --- | --- |
 | `dnsmasq`, `/etc/dnsmasq.conf` | dnsmasq, DHCP subset |
 | `/data/dnsmasq/dnsmasq.conf` | the override for configuration written on the device |
-| `/tmp/state/dnsmasq` | no counterpart: DuneOS publishes daemon state as a file, where Linux has a leases file and signals |
+| `/run/dnsmasq` | no counterpart: DuneOS publishes daemon state as a file, where Linux has a leases file and signals |

@@ -296,7 +296,7 @@ config DUNEOS_DRV_WIFI
         drv_wifi.c; apps only need to include duneos/wifi.h.
         No /dev device node is registered — this driver exposes pure
         function-pointer ABI, not a file interface.
-        Enable wifi_daemon.dap to connect at boot via /sd/wifi.conf.
+        Enable wpa_supplicant.dap to connect at boot from its wpa_supplicant.conf.
 
 config DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO
     bool "WiFi through an ESP32-C6 companion (ESP-Hosted over SDIO)"
@@ -356,7 +356,7 @@ config DUNEOS_DRV_RAW80211
         write(fd, frame, len) transmits one frame on the selected interface
         (STA by default; switch to AP via ioctl(RAW80211_SET_IFACE)).
         Requires DUNEOS_PERM_NET_RAW in the app manifest.
-        Requires WiFi to be initialised (wifi_daemon running, or
+        Requires WiFi to be initialised (wpa_supplicant running, or
         duneos_wifi_init() called before open()).
         Analogous to AF_PACKET / monitor-mode sockets on Linux.
 
@@ -558,7 +558,7 @@ config DUNEOS_DIAG_BLE_PROBE
     help
         Measures the internal heap with the BT controller and the NimBLE host
         in each state of the BLE-01 matrix and writes the figures to klog and
-        /tmp/state/ble_probe. Set only by sdkconfig.ble-probe, which the root
+        /run/ble_probe. Set only by sdkconfig.ble-probe, which the root
         CMakeLists.txt applies when DUNEOS_BLE_PROBE=1 is in the environment.
         Procedure: docs/audit-ble-cost-2026-12.md. Never enable it in a
         shipped configuration.

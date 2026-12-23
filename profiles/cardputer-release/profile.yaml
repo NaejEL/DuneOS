@@ -4,18 +4,20 @@ description: "CardPuter release image — flash-minimal: launcher, settings, wif
 
 # Subset of cardputer-full, the hardware-validated profile. Nothing here lives on
 # the SD: `dbt release` catalogues every other user app as a downloadable .dap.
-# wifi_daemon is staged for the wifi app but, as in cardputer-full, is not
+# wpa_supplicant is staged for the wifi app but, as in cardputer-full, is not
 # started at boot (the WiFi runtime costs ~40-50 KiB of the CardPuter's scarce DRAM).
 apps_flash:
 - usb_shell
 - splash
 - kb_iomatrix
-- logd
+- syslogd
 - launcher
 - iconcache
 - settings
 - wifi
-- wifi_daemon
+- wpa_supplicant
+- wpa_migrate
+- ntpd
 # shot, edit and the network commands stay off the image: the sysbin margin is the limit (they ride
 # on the SD of cardputer-full).
 - {group: cli-core, exclude: [shot, edit, hostapd_cli, ifup, ifdown, wget]}
@@ -28,7 +30,7 @@ init_flash:
   restart: always
 - path: /bin/usb_shell.dap
   restart: always
-- path: /bin/logd.dap
+- path: /bin/syslogd.dap
   restart: always
 - path: /bin/launcher.dap
   restart: always

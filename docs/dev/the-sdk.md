@@ -308,7 +308,7 @@ They split into a handful of areas, each documented on its own page:
 | [App manifest & capabilities](sdk/app-manifest.md) | `<duneos/appmeta.h>` | the `duneos.yaml` manifest, the permission bitmask, `capabilities`/`requires`, and `libappmeta` for launchers |
 
 Other areas under `sdk/` follow the same shape — `sdk/game`, `sdk/ir`,
-`sdk/radio`, `sdk/nfc`, `sdk/net` (including `sntp.c`, the SNTPv4 client `wifi_daemon` uses to set the clock, `<duneos/sntp.h>`, and `known_yaml.c`, the one reader and writer of `/data/wifi/known.yaml` shared by `wifi_daemon`, `iw` and the wifi app, `httpd.c`, the small poll-driven HTTP server, and `psk_file.c`, which reads a passphrase from a file; see [Access point & HTTP server](sdk/http-server.md)), `sdk/log`, `sdk/re` (the regex matcher `re.c` and the one shell/`find` glob matcher `glob.c`, `<duneos/glob.h>`), `sdk/image` — each with a
+`sdk/radio`, `sdk/nfc`, `sdk/net` (including `wpa_conf.c`, the reader and writer of `wpa_supplicant.conf` (`<duneos/wpa_conf.h>`), `wpa_client.c`, the client of the `wpa_supplicant` control requests (`<duneos/wpa_client.h>`), `wpa_scan.c`, the `SCAN_RESULTS` table (`<duneos/wpa_scan.h>`), and `known_yaml.c`, the reader of the old `/data/wifi/known.yaml` that the `wifi` app still uses; `wpa_supplicant` migrates it once, through the separate `wpa_migrate` program, `httpd.c`, the small poll-driven HTTP server, and `psk_file.c`, which reads a passphrase from a file; see [Access point & HTTP server](sdk/http-server.md)), `sdk/log`, `sdk/re` (the regex matcher `re.c` and the one shell/`find` glob matcher `glob.c`, `<duneos/glob.h>`), `sdk/image` — each with a
 header in its `include/duneos/` directory.
 
 ### Infrared (`sdk/ir`)

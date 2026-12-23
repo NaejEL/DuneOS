@@ -21,14 +21,20 @@ int main(void)
     CHECK_INT(logread_add(&files, "wifi.log"), 1);
     CHECK_INT(logread_add(&files, "telnet.log"), 1);
     CHECK_INT(logread_add(&files, "notes.txt"), 0);
+    CHECK_INT(logread_add(&files, ".hidden"), 0);
+    CHECK_INT(logread_add(&files, "messages.old"), 0);
     CHECK_INT(logread_add(&files, ".log"), 0);
     CHECK_INT(logread_add(&files, "a.log"), 1);
     CHECK_INT(logread_add(&files, "WIFI2.LOG"), 1);
-    CHECK_INT((long)files.count, 4);
+    CHECK_INT(logread_add(&files, "messages"), 1);
+    CHECK_INT(logread_add(&files, "messages.0"), 1);
+    CHECK_INT((long)files.count, 6);
     CHECK_STR(files.name[0], "WIFI2.LOG");
     CHECK_STR(files.name[1], "a.log");
-    CHECK_STR(files.name[2], "telnet.log");
-    CHECK_STR(files.name[3], "wifi.log");
+    CHECK_STR(files.name[2], "messages");
+    CHECK_STR(files.name[3], "messages.0");
+    CHECK_STR(files.name[4], "telnet.log");
+    CHECK_STR(files.name[5], "wifi.log");
 
     CHECK_INT(logread_resume_offset(100, 100), 100);
     CHECK_INT(logread_resume_offset(100, 250), 100);

@@ -68,14 +68,21 @@ refuses a key outside it by name instead of ignoring it.
 | `ifup`, `ifdown` | the same file | address, route, metric and method of one interface, or `-a` for every `auto` one |
 | `hostapd` | `/etc/hostapd/hostapd.conf` | runs the soft access point `ap0` from the file |
 | `dnsmasq` | `/etc/dnsmasq.conf` | serves DHCP on an interface that `ifup` addressed |
-| `hostapd_cli` | `/tmp/state/hostapd` | `status`, `all_sta`, `enable`, `disable`, `reload` |
+| `hostapd_cli` | `/run/hostapd` | `status`, `all_sta`, `enable`, `disable`, `reload` |
+| `wpa_supplicant` | `/etc/wpa_supplicant/wpa_supplicant.conf` | keeps the station association and the saved networks; `wpa_cli` drives it |
+| `ntpd` | `/etc/ntp.conf` | sets the clock over SNTP whenever an interface has a default route; its failure counters are in `/run/ntpd_streak` |
+| `syslogd` | `/etc/syslog.conf` | writes the kernel log into `/sd/var/log` and rotates the logs |
+| `telnetd` | none | the shell over TCP (`-p PORT`) |
 
 A file in `/data/<name>/` replaces the one in `/etc` as a whole (`/data/network/interfaces`,
 `/data/hostapd/hostapd.conf`, `/data/dnsmasq/dnsmasq.conf`). `/data` is the board's
 internal flash, not the SD card, and is not visible over MTP. Write the files on the device
 with `edit` or `echo ... >`. See the references: [interfaces](reference/interfaces.md),
 [hostapd.conf](reference/hostapd-conf.md), [dnsmasq.conf](reference/dnsmasq-conf.md),
-[hostapd_cli](reference/hostapd-cli.md) and [wget](reference/wget.md).
+[hostapd_cli](reference/hostapd-cli.md), [wpa_supplicant](reference/wpa-supplicant.md),
+[ntpd](reference/ntpd.md), [syslogd](reference/syslogd.md), [telnetd](reference/telnetd.md) and
+[wget](reference/wget.md). The daemons publish their state as files under `/run`, the same RAM
+store as `/tmp` (see [wpa_supplicant](reference/wpa-supplicant.md#the-run-files)).
 
 ### Boot flow
 
@@ -97,7 +104,7 @@ a built-in or DHCP-client address.
 
 Each is a file written on the device. None of them contains a real passphrase.
 
-**Station only.** Nothing to write: `wifi_daemon` keeps the association and the kernel's DHCP
+**Station only.** Nothing to write: `wpa_supplicant` keeps the association and the kernel's DHCP
 client addresses `wlan0`. To pin the metric:
 
 ```text
@@ -150,7 +157,7 @@ iface eth0 inet static
 
 ### `ifdown wlan0`
 
-`ifdown wlan0` clears `IFF_UP`: `wifi_daemon` publishes the link down and stops reconnecting.
+`ifdown wlan0` clears `IFF_UP`: `wpa_supplicant` publishes the link down and stops reconnecting.
 `ifup wlan0` sets it up again; reconnecting is `wpa_cli reconnect`.
 
 ### Who can read the passphrase
@@ -158,5 +165,5 @@ iface eth0 inet static
 `/data/hostapd/hostapd.conf` holds the passphrase in clear text. It is readable by every app
 whose manifest declares `FS_READ` (`cat`, `grep`, `edit`, the shells, Settings, hostapd) and
 writable by every app with `FS_WRITE`. It is not served over MTP and is never on the SD card.
-`/data/wifi/known.yaml` has the same exposure. A per-path permission for `/data` secrets is
+`/data/wpa_supplicant/wpa_supplicant.conf` has the same exposure, and so has a leftover `/data/wifi/known.yaml` from an earlier version (the daemon never deletes it). A per-path permission for `/data` secrets is
 not there yet.

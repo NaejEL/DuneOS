@@ -2,10 +2,10 @@
 #   python3 tools/dbt.py shell script tests/board/net_ram_m5.yaml --usb /dev/ttyUSB0
 # The peer board runs tests/board/net_ram_peer.yaml first and offers the open network `net-ram-peer`; the
 # M5 has no SD card and no saved network, so it joins with `iw dev wlan0 connect`. `cat /proc/meminfo` points, in order: 1 idle
-# (>= floor.idle_free_min of boards/m5stack-core/ram_budget.yaml), 2 associated with wifi_daemon resident
+# (>= floor.idle_free_min of boards/m5stack-core/ram_budget.yaml), 2 associated with wpa_supplicant resident
 # (>= floor.sta_free_min with a largest block >= floor.sta_largest_min), 3 after the 10-minute hold, 4 with
 # snake and then tetris started. `ps` after the join must list launcher, uart_shell, battery_daemon
-# and wifi_daemon. `wpa_cli status` must read `wpa_state=COMPLETED` at each 60 s check, and the klog must show neither
+# and wpa_supplicant. `wpa_cli status` must read `wpa_state=COMPLETED` at each 60 s check, and the klog must show neither
 # `wifi init deferred`, an `ENOMEM`/`alloc failed`, a canary, a watchpoint nor a watchdog report.
 description: Idle free, join the open peer, hold the link for 10 minutes, start snake and tetris, check klog.
 steps:
@@ -17,7 +17,7 @@ steps:
     command: cat /proc/meminfo
     status: 0
   - kind: run
-    command: run -b wifi_daemon
+    command: run -b wpa_supplicant
     status: 0
   - kind: sleep
     seconds: 5
@@ -39,7 +39,7 @@ steps:
       - 'launcher'
       - 'uart_shell'
       - 'battery_daemon'
-      - 'wifi_daemon'
+      - 'wpa_supplicant'
   - kind: run
     command: cat /proc/meminfo
     status: 0
@@ -88,7 +88,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: 0
   - kind: run
-    command: stop wifi_daemon
+    command: stop wpa_supplicant
     status: 0
   - kind: klog
     this_boot: true

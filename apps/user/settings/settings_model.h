@@ -46,7 +46,7 @@ typedef enum { SM_FACT_ABSENT = 0, SM_FACT_FALSE, SM_FACT_TRUE } sm_fact_t;
 typedef struct {
     bool battery;       /* the power_supply attributes exist */
     bool sd_available;  /* duneos_vfs_sd_available()      */
-    bool wifi_state;    /* /tmp/state/wifi exists         */
+    bool wifi_state;    /* /run/wifi exists         */
     bool wifi_app;      /* wifi.dap found in a scan dir   */
     bool backlight_dimmable;  /* the backlight attributes exist and max_brightness is above 1 */
     bool sdctl;         /* /dev/sdctl exists              */
@@ -204,9 +204,9 @@ void sm_lr_step(int row, led_ring_cfg_t *cfg);
 /* The pref the row stores in and the value to store. */
 const char *sm_lr_pref(int row, const led_ring_cfg_t *cfg, char *val, int cap);
 
-/* The Network panel's access-point row (hostapd, Linux names): what /tmp/state/hostapd says,
+/* The Network panel's access-point row (hostapd, Linux names): what /run/hostapd says,
  * the SSID and passphrase checks, and the rewrite of /data/hostapd/hostapd.conf. */
-#define SM_AP_STATE_PATH "/tmp/state/hostapd"
+#define SM_AP_STATE_PATH "/run/hostapd"
 #define SM_AP_CONF_DIR   "/data/hostapd"
 #define SM_AP_CONF_PATH  "/data/hostapd/hostapd.conf"
 #define SM_AP_CONF_CAP   1024      /* bytes of hostapd.conf the app reads and writes */

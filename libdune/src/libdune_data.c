@@ -97,3 +97,21 @@ int duneos_data_path_lookup(const char *app_name, const char *file, char *out, s
     append_file(out, file);
     return 0;
 }
+
+int duneos_conf_find(const char *daemon, const char *file, const char *etc_path,
+                     char *out, size_t outsz)
+{
+    if (!out || outsz == 0 || !etc_path) return -EINVAL;
+
+    struct stat st;
+    if (duneos_data_path_lookup(daemon, file, out, outsz) == 0 &&
+        stat(out, &st) == 0 && S_ISREG(st.st_mode))
+        return 0;
+
+    out[0] = '\0';
+    if (stat(etc_path, &st) != 0 || !S_ISREG(st.st_mode)) return -ENOENT;
+    size_t n = strlen(etc_path);
+    if (n >= outsz) return -ENAMETOOLONG;
+    memcpy(out, etc_path, n + 1);
+    return 0;
+}

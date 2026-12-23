@@ -22,11 +22,12 @@
 
 #define IW_IFNAME "wlan0"
 
-#define IW_USAGE "usage: iw dev | iw dev wlan0 scan | link | disconnect | connect SSID"
+#define IW_USAGE "usage: iw dev | iw dev wlan0 scan [passive] | link | disconnect | connect SSID"
 
 typedef enum {
     IW_DEV,
     IW_SCAN,
+    IW_SCAN_PASSIVE,   /* listens instead of probing: wpa_supplicant has no request for it */
     IW_LINK,
     IW_DISCONNECT,
     IW_CONNECT,

@@ -8,6 +8,8 @@ description: `docs/dev/network-memory.md`.
 
 Spec: `specs/SPEC-net-ram-01-network-ram-ledger.md`.
 
+Names: the figures below were measured when the WiFi daemon was `wifi_daemon` and the state files lived in `/tmp/state/`; they are now `wpa_supplicant` and `/run/` (the ledger record is `/run/netmem`). The measurements keep their wording.
+
 The `m5stack-core` `network.static` rows are `map` rows, read from the kernel built at commit
 829a768c (`python3 tools/dbt.py ram-ledger static --board m5stack-core`, 2026-12-20). The AC16 builds of
 the boards nobody measures (Guition, kincony) are left to CI, which does not build the `--net-tune` probe
@@ -21,7 +23,7 @@ its sdkconfig.
 1. Static cost: build the kernel, then `python3 tools/dbt.py ram-ledger static --board <board> --check`
    attributes the linker map to the components of `tools/dbt/net_ram_components.yaml`.
 2. Cost per mode and per unit: `tests/board/net_ram_baseline.yaml`, `net_ram_units.yaml` and
-   `net_ram_peer.yaml` read `/tmp/state/netmem` and `free` on the board (the kernel's `netmem` table
+   `net_ram_peer.yaml` read `/run/netmem` and `free` on the board (the kernel's `netmem` table
    records the free heap before and after every bring-up step).
 3. Calibration: a build with the lwIP statistics overlay,
    `python3 tools/dbt.py flash kernel --build-only --net-tune probe`, cross-checks the per-unit

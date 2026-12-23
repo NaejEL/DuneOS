@@ -8,7 +8,7 @@ steps:
   - kind: wait_prompt
     timeout: 60
   - kind: run
-    command: run -b wifi_daemon
+    command: run -b wpa_supplicant
     status: 0
   - kind: sleep
     seconds: 5
@@ -28,7 +28,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: 0
   - kind: run
-    command: stop wifi_daemon
+    command: stop wpa_supplicant
     status: 0
   - kind: klog
     this_boot: true

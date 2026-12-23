@@ -255,16 +255,19 @@ def services(profile: dict) -> list[str]:
 WIFI_UP_LABEL = "S3 WiFi up (the launcher loads beside the WiFi stack)"
 
 
+NTPD_Q_LABEL = "S3q WiFi up + `ntpd -q` (the wifi app in the launcher's place)"
+
+
 def ships_wifi(profile: dict) -> bool:
-    return any(Path(p).name.startswith("wifi_daemon") for p in
+    return any(Path(p).name.startswith("wpa_supplicant") for p in
                [e.get("path", "") for e in profile.get("init_flash", [])]
                + profile_groups.apps_flash(profile))
 
 
 def boots_wifi(profile: dict) -> bool:
-    """Case (a): wifi_daemon is a boot service, so duneos_wifi_init() runs with the
+    """Case (a): wpa_supplicant is a boot service, so duneos_wifi_init() runs with the
     boot set resident and must pass its pre-flight."""
-    return "wifi_daemon" in services(profile)
+    return "wpa_supplicant" in services(profile)
 
 
 NETWORK_KEYS = ("modes", "tcp_connections", "sockets", "ap_stations", "with")
@@ -319,7 +322,7 @@ def _ships(profile: dict, names: tuple[str, ...]) -> bool:
 
 
 def network_modes(profile: dict) -> list[str]:
-    """The modes a profile can bring up: the inference of what it ships (wifi_daemon
+    """The modes a profile can bring up: the inference of what it ships (wpa_supplicant
     gives `sta`, an AP app `ap`, both `apsta`) plus the declaration, which only adds.
     A station and an AP together are `apsta`, whose own figure is charged."""
     decl = network_decl(profile)
@@ -384,17 +387,27 @@ def scenarios(profile: dict, sizes: dict[str, int] | None = None,
     if ships_wifi(profile) and "launcher" in s1:
         # Case (b): WiFi started from the wifi app, the user goes home, and the
         # launcher (never resident while a child runs, ADR 031) loads again with
-        # wifi_daemon and the WiFi stack still up.
+        # wpa_supplicant and the WiFi stack still up.
         out.append((WIFI_UP_LABEL,
-                    s1 + (["wifi_daemon"] if "wifi_daemon" not in s1 else []), True))
+                    s1 + (["wpa_supplicant"] if "wpa_supplicant" not in s1 else []), True))
+    if (ships_wifi(profile) and "ntpd" not in s1
+            and "ntpd" in profile_groups.apps_flash(profile) + profile_groups.apps_sd(profile)):
+        # Without a resident ntpd the daemon runs `ntpd -q` right after the link comes up,
+        # while the wifi app that joined it is still the foreground child: the launcher is
+        # not resident then (ADR 031). Not gating: a pool that cannot take it leaves the
+        # clock unset, which the report must say.
+        wifi_app = [] if "wifi" in s1 or "wifi" not in profile_groups.apps_flash(profile) else ["wifi"]
+        base = [n for n in s1 if n != "launcher"] if wifi_app else s1
+        out.append((NTPD_Q_LABEL, base + wifi_app
+                    + ([] if "wpa_supplicant" in s1 else ["wpa_supplicant"]) + ["ntpd"], False))
     if network_modes(profile):
         out.append((network_label(profile),
-                    s1 + (["wifi_daemon"] if ships_wifi(profile) and "wifi_daemon" not in s1
+                    s1 + (["wpa_supplicant"] if ships_wifi(profile) and "wpa_supplicant" not in s1
                           else []), True))
     if network_modes(profile) and service_apps(profile):
         out.append((service_label(profile),
                     [n for n in s1 if n != "launcher"]
-                    + (["wifi_daemon"] if ships_wifi(profile) and "wifi_daemon" not in s1 else [])
+                    + (["wpa_supplicant"] if ships_wifi(profile) and "wpa_supplicant" not in s1 else [])
                     + [a for a in service_apps(profile) if a not in s1], True))
     if ships_sh(profile):
         # SCRIPT-04: a resident shell hands a line to /bin/sh, which then starts a
@@ -582,7 +595,7 @@ def _network_rows(profile: dict, cap: dict, apps: list[AppRam], serving: bool = 
     owned: tuple[str, ...] = ()
     handed_off = None
     if serving:
-        owned = ("wifi_daemon",) if modes else ()
+        owned = ("wpa_supplicant",) if modes else ()
         present = {a.name for a in apps}
         handed_off = {n: built_apps[n] for n in (cap.get("wifi_baseline") or {}).get("apps") or []
                       if n not in present and n in built_apps}
@@ -801,7 +814,7 @@ def check_scenarios(profile: dict, cap: dict, built: dict, unbuilt: list[str],
             rows = _network_rows(profile, cap, apps, serving=label.startswith(SERVICE_LABEL),
                                  built_apps=built)
         else:
-            rows = _scenario_checks(_with_wifi_stack(cap) if label == WIFI_UP_LABEL else cap,
+            rows = _scenario_checks(_with_wifi_stack(cap) if label in (WIFI_UP_LABEL, NTPD_Q_LABEL) else cap,
                                     apps)
         if label == "S1 boot" and boots_wifi(profile):
             rows += _wifi_rows(cap, apps)
@@ -846,7 +859,8 @@ def check_scenarios(profile: dict, cap: dict, built: dict, unbuilt: list[str],
             if gating:
                 failures += 1
             else:
-                out("      does not fit — the launcher will hand off")
+                out("      does not fit — " + ("`ntpd -q` cannot load there: the clock stays unset"
+                                    if label == NTPD_Q_LABEL else "the launcher will hand off"))
         elif not gating:
             out("      fits")
     for ack in cap.get("known_shortfalls") or []:

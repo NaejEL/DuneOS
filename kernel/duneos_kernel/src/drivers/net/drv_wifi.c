@@ -819,7 +819,7 @@ static int ap_admin(void *ctx, bool up)
     return 0;
 }
 
-/* The teardown runs in the task whose call released the last holder, often wifi_daemon's own,
+/* The teardown runs in the task whose call released the last holder, often wpa_supplicant's own,
  * and its calls are no safe point. A stop landing there was forced at DUNEOS_STOP_GRACE_MS and
  * deleted the task with s_tearing set and the radio half released (NET-RAM-04, ADR 060
  * addendum). Two rules now. The drain of a call still inside the radio, which can last

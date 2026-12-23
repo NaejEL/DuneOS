@@ -84,7 +84,7 @@ ifdown [-a] [-n] [-v] [-f] [-i <file>] [<interface>...]
 | `-a` | Every interface marked `auto` (`ifdown -a` goes in reverse order). |
 | `-n` | Print the actions and issue nothing. |
 | `-v` | Print each action as it is done. |
-| `-f` | Act even when `/tmp/state/ifstate` says the interface is already in that state. |
+| `-f` | Act even when `/run/network/ifstate` says the interface is already in that state. |
 | `-i <file>` | Read another interfaces file. |
 
 Any other flag is refused. Single-letter flags can be combined (`-nav`).
@@ -105,15 +105,15 @@ Any other flag is refused. Single-letter flags can be combined (`-nav`).
 - A refusal by the kernel (for example `EPERM` without `NET_ADMIN`) is reported for that
   interface only: `ifup: <if>: set address failed: Operation not permitted`.
 
-`/tmp/state/ifstate` holds one `<if>=<if>` line per configured interface, as Debian's
-`/run/network/ifstate` does. It is on `/tmp`, so it is empty after a reboot.
+`/run/network/ifstate` holds one `<if>=<if>` line per configured interface, as Debian's
+does. `/run` is RAM, so it is empty after a reboot.
 
 Exit status: 0 on success, 1 when an interface failed, was not found, a line was refused
 or the command line is wrong. Messages go to stderr; the `-n` and `-v` action lines go to stdout.
 
 ### wlan0
 
-The `wifi_daemon` keeps the association; `inet dhcp` is the kernel's DHCP client running
+`wpa_supplicant` keeps the association; `inet dhcp` is the kernel's DHCP client running
 on the carrier the daemon brings, and `inet static` gives a static address on that carrier.
 `ifdown wlan0` clears `IFF_UP`, so the daemon publishes the link down and stops
 reconnecting. `ifup wlan0` sets it up again; reconnecting is `wpa_cli reconnect`.
@@ -154,6 +154,5 @@ It is not started by default. An image that wants it lists it in `init.yaml`:
 | `/etc/network/interfaces`, `ifup`, `ifdown` | Debian ifupdown, BusyBox | A subset; the rest is refused by name. |
 | `/data/network/interfaces` | none | `/data` is the writable internal storage and overrides `/etc`. |
 | `networking` service | `networking.service` and udev | One service does both, see above. |
-| `/tmp/state/ifstate` | `/run/network/ifstate` | Same line format. DuneOS has no `/run`. |
 | `ifup wlan0` does not associate | `wpa-conf` in the stanza | `wpa-*` is refused; reconnecting is `wpa_cli reconnect`. |
 | `lo` stanza is a no-op | `lo` is created by ifup | `lo` belongs to the network stack. |

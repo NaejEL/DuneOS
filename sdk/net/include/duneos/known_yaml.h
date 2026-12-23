@@ -2,7 +2,7 @@
 
 /*
  * known.yaml — the WiFi known-networks store, shared by every reader and
- * writer of the file (wifi_daemon, iw, the wifi UI app).
+ * writer of the file (wpa_supplicant, iw, the wifi UI app).
  *
  *   networks:
  *     - ssid: MyNet
@@ -101,7 +101,7 @@ int known_yaml_merge_legacy(const char *path, known_net_t *nets, int *count,
                             int max);
 
 /*
- * Where the store lives (DATA-02). wifi_daemon, iw, the wifi app and Settings
+ * Where the store lives (DATA-02). wpa_supplicant, iw, the wifi app and Settings
  * all go through these, so they cannot disagree on it.
  *
  * known_yaml_store_locate() asks duneos_data_path() for /data/wifi/known.yaml

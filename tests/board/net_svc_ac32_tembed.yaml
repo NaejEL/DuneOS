@@ -14,7 +14,7 @@ steps:
   - kind: sleep
     seconds: 15
   - kind: run
-    command: run -b wifi_daemon
+    command: run -b wpa_supplicant
   - kind: sleep
     seconds: 20
   - kind: run
@@ -110,7 +110,7 @@ steps:
     expect:
       - 'state=ENABLED'
   - kind: run
-    command: cat /tmp/state/dnsmasq
+    command: cat /run/dnsmasq
     status: 0
     expect:
       - 'state=applied'

@@ -3,7 +3,7 @@
  *
  *   hostapd_cli [-i ap0] status|all_sta|enable|disable|reload
  *
- * The daemon takes its verbs over duneos_send and publishes /tmp/state/hostapd; the
+ * The daemon takes its verbs over duneos_send and publishes /run/hostapd; the
  * logic is in hostapd_cli_core.c. It takes and prints no passphrase.
  */
 
@@ -17,8 +17,6 @@
 #include "duneos/hostapd_conf.h"
 #include "duneos/libdune.h"
 #include "hostapd_cli_core.h"
-
-#define SLOTS_MAX 16
 
 extern void duneos_exit(int code);
 extern int usleep(unsigned int usec);
@@ -36,12 +34,7 @@ static int env_read_state(void *ctx, char *buf, size_t cap)
 static int env_running(void *ctx)
 {
     (void)ctx;
-    duneos_slot_info_t slots[SLOTS_MAX];
-    int n = duneos_supervisor_list_slots(slots, SLOTS_MAX);
-    for (int i = 0; i < n; i++) {
-        if (slots[i].active && strcmp(slots[i].name, "hostapd") == 0) return 1;
-    }
-    return 0;
+    return duneos_app_running("hostapd") ? 1 : 0;
 }
 
 static int env_send_verb(void *ctx, const char *verb)

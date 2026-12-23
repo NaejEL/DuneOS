@@ -5,7 +5,7 @@
  *
  * It never sets an address: it waits for an `inet static` stanza to address the
  * interface, then starts the kernel's DHCP server on it. Verbs over duneos_send: RELOAD,
- * STATUS. State in /tmp/state/dnsmasq. The parser and the apply step are in
+ * STATUS. State in /run/dnsmasq. The parser and the apply step are in
  * dnsmasq_conf.c, which the host suite drives over fakes.
  */
 
@@ -135,7 +135,7 @@ static int env_configured(void *ctx, const char *name)
 static void env_publish(void *ctx, const char *text, size_t len)
 {
     (void)ctx;
-    mkdir("/tmp/state", 0755);
+    mkdir("/run", 0755);
     int fd = open(DM_STATE_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (fd < 0) return;
     if (len > 0 && write(fd, text, len) != (ssize_t)len) say("dnsmasq: short write of the state file");

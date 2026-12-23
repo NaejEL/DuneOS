@@ -15,7 +15,7 @@ steps:
   - kind: wait_prompt
     timeout: 60
   - kind: run
-    command: run -b wifi_daemon
+    command: run -b wpa_supplicant
   - kind: sleep
     seconds: 15
   - kind: run

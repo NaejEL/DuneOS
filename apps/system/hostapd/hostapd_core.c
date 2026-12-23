@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "duneos/confline.h"
+#include "duneos/logfmt.h"
 
 #define BUILTIN_ADDR     0x0104A8C0u   /* 192.168.4.1, network order on a little-endian CPU */
 #define STATUS_EVERY_MS  1000u
@@ -123,8 +124,8 @@ static void start_work(hostapd_t *h, bool link_only)
         h->err = 0;
         h->detail[0] = '\0';
         h->retry_idx = 0;
+        log_repeat_ok(&h->fails);
         refresh_status(h);
-        say(h, "hostapd: AP up");
         return;
     }
 
@@ -144,7 +145,7 @@ static void start_work(hostapd_t *h, bool link_only)
         snprintf(h->detail, sizeof(h->detail), "hostapd: key '%s' is not supported by this radio",
                  h->work.radio_key);
     }
-    say(h, "hostapd: the AP did not start");
+    if (log_repeat_failed(&h->fails)) say(h, "hostapd: the AP did not start");
 }
 
 static void enable(hostapd_t *h)

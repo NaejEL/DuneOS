@@ -1,8 +1,9 @@
 /*
  * logread — print the userspace logs (ADR 038), the counterpart of `klog`.
  *
- * Reads the active log directory: /sd/log when an SD card is mounted, else /log. The flags
- * and the file ordering live in logread_cli.c, which the host suite tests.
+ * Reads /sd/var/log (the app logs and syslogd's files). Logs live on the card or nowhere: a
+ * board without one has the kernel ring, `klog`. The flags and the file ordering live in
+ * logread_cli.c, which the host suite tests.
  */
 
 #include <dirent.h>
@@ -20,9 +21,7 @@ extern int usleep(unsigned int useconds);
 
 static void base_dir(char *o, size_t osz)
 {
-    struct stat st;
-    if (stat("/sd", &st) == 0 && S_ISDIR(st.st_mode)) snprintf(o, osz, "/sd/log");
-    else                                              snprintf(o, osz, "/log");
+    snprintf(o, osz, "/sd/var/log");
 }
 
 static long copy_out(int fd)
@@ -58,8 +57,8 @@ void app_main(void)
     base_dir(base, sizeof base);
     DIR *d = opendir(base);
     if (!d) {
-        char m[96];
-        snprintf(m, sizeof m, "no logs yet (%s)", base);
+        char m[128];
+        snprintf(m, sizeof m, "no logs (%s): without an SD card the kernel log is `klog`", base);
         duneos_bin_err("logread", m);
         duneos_exit(LOGREAD_EXIT_FAIL);
     }

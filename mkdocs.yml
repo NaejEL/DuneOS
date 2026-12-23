@@ -106,6 +106,11 @@ nav:
       - hostapd.conf: dev/reference/hostapd-conf.md
       - hostapd_cli: dev/reference/hostapd-cli.md
       - dnsmasq.conf: dev/reference/dnsmasq-conf.md
+      - wpa_supplicant, wpa_supplicant.conf, wpa_cli: dev/reference/wpa-supplicant.md
+      - ntpd and ntp.conf: dev/reference/ntpd.md
+      - syslogd and syslog.conf: dev/reference/syslogd.md
+      - telnetd: dev/reference/telnetd.md
+      - kb_iomatrix configuration: dev/reference/kb-iomatrix.md
       - wget: dev/reference/wget.md
       - Network memory: dev/network-memory.md
       - Internal RAM on the ESP32-S3: dev/internal-ram.md

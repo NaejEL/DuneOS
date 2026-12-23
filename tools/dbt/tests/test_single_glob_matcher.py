@@ -19,7 +19,7 @@ MANIFESTS = (
     "apps/system/usb_shell/duneos.yaml",
     "apps/system/uart_shell/duneos.yaml",
     "apps/system/jtag_shell/duneos.yaml",
-    "apps/system/telnet_shell/duneos.yaml",
+    "apps/system/telnetd/duneos.yaml",
     "apps/user/g_shell/duneos.yaml",
 )
 DEFINITION = re.compile(r"^[A-Za-z_][\w \t\*]*\b\w*globmatch\s*\([^;{]*\)\s*\{",

@@ -95,3 +95,9 @@ which `wifiscan` reads as no survey yet (a `{seq, 0}` blob would show as a finis
 with no AP); `/tmp/net_status` holds a bare newline (no `ip=` line, which readers treat as no address). The scan sequence is seeded from
 the file at start, as the survey's already was, so a restarted daemon never re-issues the
 stale file's sequence. Every failed open or short write of these files is logged (`DLOGW`).
+
+## Addendum 2026-12-23: `wpa_supplicant`'s control verbs, request and reply files
+
+The WiFi daemon is `wpa_supplicant` and its verbs are wpa_supplicant's: `PING`, `STATUS`, `SCAN`, `SCAN_RESULTS`, `LIST_NETWORKS`, `ADD_NETWORK`, `SET_NETWORK`, `GET_NETWORK`, `SELECT_NETWORK`, `ENABLE_NETWORK`, `DISABLE_NETWORK`, `REMOVE_NETWORK`, `SAVE_CONFIG`, `DISCONNECT`, `RECONNECT`, with wpa_supplicant's reply shapes (`OK`, `FAIL`, an id, the `SCAN_RESULTS` table). `JOIN`, `JOINTEMP` and `SURVEY` are gone; a session-only join is `SELECT_NETWORK` on an unsaved open network.
+
+The decision above (a text verb in the 64-byte mailbox, state in files) holds, with two additions. The mailbox carries a request of up to 59 bytes. A longer one, which a `SET_NETWORK` with a key is, is written to `/run/wpa_req` and the mailbox carries only `CTRL`; the daemon wipes the file once read. The answer is `/run/wpa_reply`, a sequence byte then up to 1000 bytes of text, which a client waits on (`<duneos/wpa_client.h>`). This is request/reply over files that the alternatives above rejected for lack of a consumer: `wpa_cli` and the WiFi apps are the consumers now. `GET_NETWORK ID psk` answers `FAIL`, and no key is ever in a reply, a log or a state file. Named deviations: no `/var/run/wpa_supplicant/<if>` socket (no `AF_UNIX`), and `DUNEOS_SURVEY_PASSIVE`, an extension verb ([ADR 083](083-linux-userland-names-and-formats.md)).

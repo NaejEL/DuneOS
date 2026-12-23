@@ -1,0 +1,11 @@
+# WiFi networks, in wpa_supplicant.conf format. Copy to wpa_supplicant.conf (gitignored: it
+# holds credentials) and `dbt system flash` stages it into the sysbin as the board's seed.
+# On the device the daemon keeps its own copy in /data/wpa_supplicant/wpa_supplicant.conf.
+ctrl_interface=/run/wpa_supplicant
+update_config=1
+
+network={
+	ssid="MyNetwork"
+	psk="MyPassword"
+	key_mgmt=WPA-PSK
+}
