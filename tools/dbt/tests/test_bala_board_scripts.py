@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pytest
 
+from dbt.tests.profile_index import expand_doc
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 HEADLESS = "tests/board/bala-headless.yaml"
 
@@ -168,7 +170,7 @@ def test_every_command_of_the_headless_script_is_in_the_core_image(tmp_path):
     copy = tmp_path / "bala-headless.yaml"
     copy.write_text(_git("show", f":{HEADLESS}"), encoding="utf-8")
     commands = list(_commands(shell.parse_script(copy)))
-    profile = yaml.safe_load(_git("show", ":profiles/m5stack-core-default/profile.yaml"))
+    profile = expand_doc(yaml.safe_load(_git("show", ":profiles/m5stack-core-default/profile.yaml")))
     image = set(profile["apps_flash"])
     for command in commands:
         for program in _needed_programs(command):

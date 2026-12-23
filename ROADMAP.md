@@ -10,7 +10,7 @@ The user must never have to touch CMake or the kernel internals. One YAML file a
 
 Owner priorities, 2026-12-20: 1. RAM. 2. The network (Phase 34). 3. The Finished Xtensa product milestone. 4. Ports: finish the Guition, then the Flipper Zero. 5. Robots: bala, then a spider robot.
 
-The current ABI is 16 and the version 0.16.0 (`kernel/duneos_kernel/include/duneos/abi.h`); the latest tag is `v0.5.0`.
+The current ABI is 18 and the version 0.18.0 (`kernel/duneos_kernel/include/duneos/abi.h`); the latest tag is `v0.5.0`.
 
 ## Where it runs today
 
@@ -27,7 +27,7 @@ Plain ESP32:
 | Board | Profiles | What runs | Waits on a board |
 | --- | --- | --- | --- |
 | `m5stack-core` | `m5stack-core-default`, `m5stack-core-netram` | `uart_shell` on the CP2104 port, the 320x240 display apps, three buttons, WiFi, `bala` for the M5Bala base; headless smoke 21/21 on 2026-12-20 | Owner check AC17, the bala sessions, the NET-FIX-01 station points |
-| `kincony-A16` | `kincony-a16-default` | UART shell, WiFi, Ethernet, 4x PCF8574 | Not on the bench; NET-CORE-02 needs it |
+| `kincony-A16` | `kincony-a16-default` | UART shell, WiFi, Ethernet, 4x PCF8574 | Not on the bench; NET-CORE-02b needs it |
 
 ESP32-P4 and RISC-V:
 
@@ -43,6 +43,7 @@ Test bench: `esp32s3-qemu` and `esp32s3-qemu-psram` have no profile; the QEMU ga
 
 - [~] **RAM-04**, priority 1: ISR-side code out of IRAM on every ESP-IDF board, plus typed `flash_driver` and `dcache_kb` keys (`specs/SPEC-ram-04-s3-iram-and-dcache.md`). Code and host gates delivered on `factory/ram-04` (CardPuter -6368 B, T-Embed -6324 B, Core `_iram_end` -5496 B); the CardPuter declares `dcache_kb: 16` (+15924 B, load time unchanged), `flash_driver: rom` is rejected (apps load ~60 % slower). Board runs passed on the CardPuter, T-Embed, Core and Guition; open: the owner's responsiveness check AC16 ([row](project/roadmap/board-runs-pending.md)).
 - [~] **MAIN-FIX-01**, priority 1: defects of the 2026-12-21/22 headless board runs (`specs/SPEC-main-fix-01.md`, ABI unchanged). Delivered on `factory/main-fix-01`: one esptool session on a ROM port for `system flash` with a failure message, a `poll()` stop that completes at a safe point, the `ledring` and `posix-suite` board-script fixes, the tracked run logs and host binaries removed with ignore rules and a gate. Open: the board runs and the AC24 cause ([row](project/roadmap/board-runs-pending.md)).
+- [~] **PROFILE-GROUPS-01**, priority 2: named app groups for image profiles, `{ group: cli-core }` in `apps_flash`/`apps_sd` (`specs/SPEC-profile-groups-01.md`, ABI unchanged). Delivered on `factory/profile-groups-01`: the one expansion every `dbt system` verb, `dbt release`, the RAM budget, the CI matrix and the profile editor read, the `cli-core` group of the shell's bins, adopted by the M5Stack Core trio (which gains `cp`, `mkdir`, `wc`, `rm`...) and by the four full and release profiles with their sets unchanged. Open: the M5 board run (`tests/board/profile-groups-m5.yaml`) and the owner's OK on any sysbin growth ([row](project/roadmap/board-runs-pending.md)).
 - [~] **NET-RAM-04**, priority 1: WiFi beside `bala` on the M5Stack Core (`specs/SPEC-net-ram-04-m5-wifi-beside-bala.md`, ABI 16). Code and host gates delivered on `factory/net-ram-04`: the exec pool in the IRAM-only range (reserved from the heap, 68832 B on the M5) with word-only loader writes and no staging copy, a bounded 12 KiB overflow, per-board WiFi thresholds, the radio release as a kernel I/O section, the `test_netmem` fd fix, the EN reset and the netref fixes. Board run of 2026-12-21: AC16, AC17 and LEG-37 on the Core, CardPuter and T-Embed passed; idle 154664 B free (target 98304 B). Open: bala's control loop faults with the remote serving (AC18, BALA-02 AC23 R5), stops miss the grace (AC20), the CardPuter residue (1188 B over 1024 B), tetris beside the station, the itemisation rows, Guition and kincony-A16 LEG-37 ([row](project/roadmap/board-runs-pending.md)).
 - [ ] **NET-RAM-03**, priority 1: WiFi fits on the M5Stack Core, plus the NET-RAM-02 teardown and measurement gaps (`specs/SPEC-net-ram-03-m5-ram-and-teardown-gaps.md`). Merged (PR #283); board run of 2026-12-21: the Core station starts and holds 10 min, its soft-AP serves `GET /`, down is down on both boards, LEG-37 passed on the three boards. Open: the RAM targets (idle 78968 of 98304 B, associated 21424 of 33792 B), the Core transfer stall, the restart after a soft-AP, the CardPuter residue (2096 B over the 1024 B bound), a crash on `stop wifi_daemon` on the Core ([row](project/roadmap/board-runs-pending.md)).
 - [ ] **LED-02**, priority 2: the M5Bala's SK6812 bars show the balancing robot's state (`specs/SPEC-led-02-bala-status-bars.md`). Merged (PR #281); headless run passed 66/66 and LEG-37 (2026-12-21); only the owner's visual checks (AC21) are open.
@@ -53,8 +54,10 @@ Test bench: `esp32s3-qemu` and `esp32s3-qemu-psram` have no profile; the QEMU ga
 
 - [~] **BALA-02**: a web remote for bala; verified, PR #285; board runs after NET-RAM-03's M5 figures (`specs/SPEC-bala-02-web-remote.md`, ABI 15 with `getentropy`).
 - [ ] **WIFI-BLOB-01**: approved, WiFi on the blob alone; removes NVS and the event loop, 5292 B on the CardPuter ([spec](specs/SPEC-wifi-blob-01-blob-only-wifi.md)).
-- [ ] **NET-SVC-01**: proposed; declarative network config, station and AP daemons ([spec](specs/SPEC-net-svc-01-network-mode-and-web-services.md)).
-- [ ] **NET-CORE-02**: proposed; Ethernet on the netdev layer, needs the `kincony-A16` on the bench ([spec](specs/SPEC-net-core-02-ethernet-on-netdev.md)).
+- [~] **NET-SVC-01**, ABI 18: the access point, interface addressing and DHCP as Linux services (`hostapd`, `ifup`/`ifdown`/`networking`, `dnsmasq`, `hostapd_cli`, `wget`), the AP security request (WPA, WPA2, WPA3-SAE, ciphers, PMF), `httpd_listen_on`, Settings AP row, `web_hello`; delivered on the host and build gates, board runs open ([spec](specs/SPEC-net-svc-01-network-mode-and-web-services.md), [row](project/roadmap/board-runs-pending.md)). Follow-up: a per-path / group permission model for `/data` secrets.
+- [~] **NET-CORE-02a**: one lwIP start for every link, the network layer and sockets on any link (`CONFIG_DUNEOS_NET`), `eth0` on the registry (host only), `SIOCETHTOOL`, `ifconfig` on the Linux faces (**ABI 17**, [spec](specs/SPEC-net-core-02a-one-stack-start-and-eth0-semantics.md)). Code and host gates delivered; board runs on the CardPuter and the T-Embed open (LEG-37, WiFi regression: [row](project/roadmap/board-runs-pending.md)).
+- [ ] **NET-CORE-02b**: `hal_eth` moved onto the registry (the seam of 02a), `eth_netif.c` in the kincony image, the `ifconfig` fallback removed; needs the `kincony-A16` on the bench ([spec](specs/SPEC-net-core-02-ethernet-on-netdev.md)).
+- [ ] **ETH-DEV-REMOVAL**: remove `/dev/eth0`, `ETH_GET_MAC`, `ETH_GET_LINK_STATUS` and the `duneos_eth_get_info` export (deprecated by NET-CORE-02a, no Linux equivalent) in the first release after NET-CORE-02b, with an ABI bump.
 - [ ] **OSAL-05**: approved; the OSAL contract, hermetic header and pthread layer ([spec](specs/SPEC-osal-05-scheduler-swap-readiness.md)).
 - [ ] **NET-RAM-04 board-run follow-ups, 2026-12-21 (to spec):** bala's 10 ms loop overruns to 50-63 ms and faults while the remote serves on the M5; `run -b` drops a background app's stdout (bala's URL, `test_netmem`'s figures); `stop wifi_daemon` 3 s after a disconnect or after a scan is forced or misses the 1000 ms grace; `bala --remote` announces nothing on a soft-AP; tetris exits with code 11 beside the station; `dbt shell --port` and `netref --port` get no port record (no EN reset on the Core, no re-resolution after a CardPuter flash); `dbt system flash` with no `--port` flashed another board after a kernel flash re-enumerated; `free` garbles its `services` line on the Core; apply the M5 `wifi_min_largest_block` 10752 B from AC16.
 - [ ] **Board-run follow-ups, 2026-12-21 (to spec):** I2C bus recovery in the HAL (9 clocks and a stop on a held SDA, seen on the M5 base); `bala_safe` logs when the base does not answer; `dbt flash --flash-only` refuses an image older than a refused or failed build; `dbt test` passes on a fresh clone without a prior `buildall`; from the PINMUX-01 runs: a killed radar leaves a thread running and radar and i2cscope leave 5 fds open each when killed, radar writes one klog line a second while the port is busy, and on the CardPuter i2cscope's code does not fit the exec pool beside the launcher.
@@ -84,7 +87,8 @@ Specs merge on green CI and their hardware runs are done together. M = CardPuter
 CardPuter and T-Embed:
 
 - headless: **NET-RAM-01** AC17-AC21 ledger runs, **NET-RAM-02** AC15-AC21 teardown figures ([row](project/roadmap/board-runs-pending.md)).
-- headless: **WIFI-AP-01** AP checks, replaced by NET-SVC-01's ([row](project/roadmap/board-runs-pending.md)).
+- headless: **NET-SVC-01** AC30-AC34 (boot and STA only, AP from the shell, STA+AP with ifupdown and dnsmasq, order independence, kill loop); **WIFI-AP-01** AP checks are AC31 ([row](project/roadmap/board-runs-pending.md)).
+- owner: **NET-SVC-01** AC35, the Settings AP, WPA2/WPA3 and a phone ([row](project/roadmap/board-runs-pending.md)).
 - headless: **Phase 28.5** release profiles, boot-stack margin ([row](project/roadmap/board-runs-pending.md)).
 - headless + owner: **EDIT-01** the rest of AC19-AC21 ([row](project/roadmap/board-runs-pending.md)).
 - headless: **SCRIPT-01** AC22 `sh` subset on both boards ([row](project/roadmap/board-runs-pending.md)).

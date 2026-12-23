@@ -114,7 +114,7 @@ int duneos_wifi_get_info(duneos_net_info_t *info);
  *
  * Returns 0 if an IP is (or becomes) available, -1 on timeout.
  *
- * Requires CONFIG_DUNEOS_DRV_WIFI=y.
+ * Requires a network link (CONFIG_DUNEOS_NET: WiFi or Ethernet).
  */
 int duneos_netif_wait_ip(uint32_t timeout_ms);
 
@@ -140,6 +140,40 @@ int duneos_netif_wait_ip(uint32_t timeout_ms);
  * removes them. */
 #define DUNEOS_WIFI_AP_LINK_ONLY    0x2u
 
+/*
+ * duneos_wifi_ap_start() security request (ABI 18), three fields of `flags`. All zero
+ * is what every earlier caller got: WPA2-PSK with the radio's default ciphers.
+ * They apply to a secured AP only (-EINVAL with DUNEOS_WIFI_AP_OPEN).
+ *
+ * Key management (bits 4-6). WPA3-SAE needs the cipher CCMP (or GCMP) and PMF
+ * required; the WPA2/SAE transition mode takes PMF capable.
+ */
+#define DUNEOS_WIFI_AP_KM_SHIFT     4
+#define DUNEOS_WIFI_AP_KM_MASK      (0x7u << DUNEOS_WIFI_AP_KM_SHIFT)
+#define DUNEOS_WIFI_AP_KM_WPA       (1u << DUNEOS_WIFI_AP_KM_SHIFT)   /* WPA-PSK (WPA1) */
+#define DUNEOS_WIFI_AP_KM_WPA2      (2u << DUNEOS_WIFI_AP_KM_SHIFT)   /* WPA2-PSK */
+#define DUNEOS_WIFI_AP_KM_WPA_WPA2  (3u << DUNEOS_WIFI_AP_KM_SHIFT)   /* WPA and WPA2 mixed */
+#define DUNEOS_WIFI_AP_KM_SAE       (4u << DUNEOS_WIFI_AP_KM_SHIFT)   /* WPA3-SAE */
+#define DUNEOS_WIFI_AP_KM_WPA2_SAE  (5u << DUNEOS_WIFI_AP_KM_SHIFT)   /* WPA2-PSK and SAE */
+
+/* Pairwise cipher set (bits 8-10). */
+#define DUNEOS_WIFI_AP_CIPHER_SHIFT     8
+#define DUNEOS_WIFI_AP_CIPHER_MASK      (0x7u << DUNEOS_WIFI_AP_CIPHER_SHIFT)
+#define DUNEOS_WIFI_AP_CIPHER_TKIP      (1u << DUNEOS_WIFI_AP_CIPHER_SHIFT)
+#define DUNEOS_WIFI_AP_CIPHER_CCMP      (2u << DUNEOS_WIFI_AP_CIPHER_SHIFT)
+#define DUNEOS_WIFI_AP_CIPHER_TKIP_CCMP (3u << DUNEOS_WIFI_AP_CIPHER_SHIFT)
+#define DUNEOS_WIFI_AP_CIPHER_GCMP      (4u << DUNEOS_WIFI_AP_CIPHER_SHIFT)
+#define DUNEOS_WIFI_AP_CIPHER_GCMP256   (5u << DUNEOS_WIFI_AP_CIPHER_SHIFT)
+
+/* Protected management frames (bits 12-13). */
+#define DUNEOS_WIFI_AP_PMF_SHIFT        12
+#define DUNEOS_WIFI_AP_PMF_MASK         (0x3u << DUNEOS_WIFI_AP_PMF_SHIFT)
+#define DUNEOS_WIFI_AP_PMF_CAPABLE      (1u << DUNEOS_WIFI_AP_PMF_SHIFT)
+#define DUNEOS_WIFI_AP_PMF_REQUIRED     (2u << DUNEOS_WIFI_AP_PMF_SHIFT)
+
+#define DUNEOS_WIFI_AP_SEC_MASK \
+    (DUNEOS_WIFI_AP_KM_MASK | DUNEOS_WIFI_AP_CIPHER_MASK | DUNEOS_WIFI_AP_PMF_MASK)
+
 #define DUNEOS_WIFI_AP_MAX_STATIONS 4
 
 typedef struct {
@@ -151,7 +185,9 @@ typedef struct {
     uint8_t  open;           /* started with DUNEOS_WIFI_AP_OPEN */
     uint8_t  channel;        /* the channel in use now: a station association can move it */
     uint8_t  stations;       /* associated stations */
-    uint8_t  reserved[3];
+    uint8_t  key_mgmt;       /* the KM field of the request, shifted down: 0 for an open AP */
+    uint8_t  cipher;         /* the CIPHER field, shifted down; the default set reads TKIP_CCMP */
+    uint8_t  reserved;
 } duneos_wifi_ap_status_t;
 
 typedef struct {
@@ -164,7 +200,10 @@ typedef struct {
  * passphrase of 8 to 63 bytes, or NULL together with DUNEOS_WIFI_AP_OPEN; channel
  * is 0 (meaning 1) to 13. Initialises the WiFi subsystem first.
  *
- * -EINVAL: an argument out of range, a NULL psk without OPEN, a psk with OPEN.
+ * -EINVAL: an argument out of range, a NULL psk without OPEN, a psk with OPEN, a
+ * security field with OPEN, an impossible combination (TKIP with SAE, SAE without
+ * PMF required, PMF required with the WPA2/SAE transition, GCMP with WPA).
+ * -ENOTSUP also covers SAE and GCMP where the build or radio lacks them.
  * -EBUSY: an AP is already up. -EADDRINUSE: the station's address is inside
  * 192.168.4.0/24. -ENOMEM: too little internal RAM (one log line, sizes only).
  * -ENOTSUP: the radio cannot host an AP. -EIO: the radio refused.

@@ -105,8 +105,9 @@ DuneOS/
 │   ├── board_config.h / sdkconfig.board / partitions.csv / idf_target.txt  # bspgen-generated, never hand-edit
 │   └── init.yaml                   # Boot services — hand-edited
 ├── apps/system/                    # shell_core, usb_shell, uart_shell, telnet_shell, wifi_daemon,
+│                                   #   hostapd, dnsmasq, networking (Linux-named network services, ADR 083),
 │                                   #   battery_daemon, battery_pub, logd, kb_iomatrix, btn_gpio,
-│                                   #   bin/ (34 commands, `sh` among them) — ships with DuneOS
+│                                   #   bin/ (command-line tools, `sh` among them) — ships with DuneOS
 ├── apps/user/                      # launcher, g_shell, files, i2cscope, gfx_demo, waves, drview, radar,
 │                                   #   snake, tetris, splash, wifi, tcp_client, uart_echo, hello_world,
 │                                   #   leds (strip demo), ledbench, qemu_smoke, test_exit/crash/hardening/pthread

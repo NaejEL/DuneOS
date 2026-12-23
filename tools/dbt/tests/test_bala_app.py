@@ -10,6 +10,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from dbt.tests.profile_index import expand_doc
+
 from dbt.capability_map import PERM_NAMES
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -152,7 +154,7 @@ def test_bala_safe_logs_its_line_and_exits_zero_without_a_base():
 # --- the profile ------------------------------------------------------------
 
 def test_the_core_profile_ships_both_and_zeroes_the_base_before_the_launcher():
-    p = yaml.safe_load(_blob("profiles/m5stack-core-default/profile.yaml"))
+    p = expand_doc(yaml.safe_load(_blob("profiles/m5stack-core-default/profile.yaml")))
     assert "bala" in p["apps_flash"] and "bala_safe" in p["apps_flash"]
     init = [e["path"] for e in p["init_flash"]]
     assert "/bin/bala_safe.dap" in init

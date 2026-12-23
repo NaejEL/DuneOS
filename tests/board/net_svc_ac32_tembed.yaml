@@ -1,0 +1,144 @@
+# NET-SVC-01 AC32, the T-Embed (3-4) as station and access point, with ifupdown and dnsmasq. Open
+# test network only: no passphrase is written. The files are the script's own and are removed at the end.
+#   python3 tools/dbt.py shell script tests/board/net_svc_ac32_tembed.yaml --usb 3-4 --log net_svc_ac32_tembed.log
+# The CardPuter joins duneos-ap-test with net_svc_ac32_peer.yaml during the 120 s wait.
+description: interfaces + dnsmasq.conf + hostapd.conf, ifup -n -a, dnsmasq --test, networking, two web_hello.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 15
+  - kind: run
+    command: run -b wifi_daemon
+  - kind: sleep
+    seconds: 20
+  - kind: run
+    command: mkdir /data/network
+    status: any
+  - kind: run
+    command: mkdir /data/dnsmasq
+    status: any
+  - kind: run
+    command: mkdir /data/hostapd
+    status: any
+  - kind: run
+    command: echo allow-hotplug wlan0 > /data/network/interfaces
+    status: 0
+  - kind: run
+    command: echo iface wlan0 inet dhcp >> /data/network/interfaces
+    status: 0
+  - kind: run
+    command: echo metric 600 >> /data/network/interfaces
+    status: 0
+  - kind: run
+    command: echo allow-hotplug ap0 >> /data/network/interfaces
+    status: 0
+  - kind: run
+    command: echo iface ap0 inet static >> /data/network/interfaces
+    status: 0
+  - kind: run
+    command: echo address 192.168.5.1/24 >> /data/network/interfaces
+    status: 0
+  - kind: run
+    command: echo interface=ap0 > /data/dnsmasq/dnsmasq.conf
+    status: 0
+  - kind: run
+    command: echo listen-address=192.168.5.1 >> /data/dnsmasq/dnsmasq.conf
+    status: 0
+  - kind: run
+    command: echo dhcp-range=192.168.5.2,192.168.5.9,255.255.255.0 >> /data/dnsmasq/dnsmasq.conf
+    status: 0
+  - kind: run
+    command: echo port=0 >> /data/dnsmasq/dnsmasq.conf
+    status: 0
+  - kind: run
+    command: echo interface=ap0 > /data/hostapd/hostapd.conf
+    status: 0
+  - kind: run
+    command: echo ssid=duneos-ap-test >> /data/hostapd/hostapd.conf
+    status: 0
+  - kind: run
+    command: echo channel=1 >> /data/hostapd/hostapd.conf
+    status: 0
+  - kind: run
+    command: echo hw_mode=g >> /data/hostapd/hostapd.conf
+    status: 0
+  - kind: run
+    command: ifup -n -a
+    status: 0
+    timeout: 20
+  - kind: run
+    command: dnsmasq --test
+    status: 0
+    timeout: 20
+    expect:
+      - 'syntax check OK\.'
+  - kind: run
+    command: run -b networking
+  - kind: run
+    command: run -b hostapd
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: run -b dnsmasq
+  - kind: run
+    command: run -b web_hello
+  - kind: run
+    command: run -b web_hello -p ap0:8080
+  - kind: sleep
+    seconds: 10
+  - kind: run
+    command: ifconfig
+    status: 0
+    expect:
+      - 'wlan0'
+      - 'ap0'
+      - '192\.168\.5\.1'
+  - kind: run
+    command: ps
+    status: 0
+    expect_not:
+      - '\bnetworking\b'
+  - kind: run
+    command: hostapd_cli status
+    status: 0
+    expect:
+      - 'state=ENABLED'
+  - kind: run
+    command: cat /tmp/state/dnsmasq
+    status: 0
+    expect:
+      - 'state=applied'
+  - kind: sleep
+    seconds: 120
+  - kind: run
+    command: ifdown wlan0
+    status: 0
+  - kind: sleep
+    seconds: 30
+  - kind: run
+    command: ifup wlan0
+    status: 0
+  - kind: run
+    command: iw reconnect
+    status: 0
+  - kind: sleep
+    seconds: 20
+  - kind: run
+    command: ifconfig wlan0
+    status: 0
+  - kind: run
+    command: klog
+    status: 0
+    timeout: 20
+    expect_not:
+      - '(?i)(stack overflow|watchpoint|guru meditation|task watchdog|panic|assert failed)'
+  - kind: run
+    command: rm /data/network/interfaces
+    status: 0
+  - kind: run
+    command: rm /data/dnsmasq/dnsmasq.conf
+    status: 0
+  - kind: run
+    command: rm /data/hostapd/hostapd.conf
+    status: 0

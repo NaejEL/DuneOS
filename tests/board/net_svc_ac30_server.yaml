@@ -1,0 +1,35 @@
+# NET-SVC-01 AC30, the server side, run on the T-Embed (3-4) on its known network, three times from a
+# cold boot (the first is the LEG-37 check of the ABI 18 kernel):
+#   python3 tools/dbt.py shell script tests/board/net_svc_ac30_server.yaml --usb 3-4 --log net_svc_ac30_server.log
+# Starts web_hello on port 80; leave it running while the CardPuter runs net_svc_ac30_client.yaml.
+# No WiFi credential in this file: the board joins its saved network.
+description: web_hello on the station, a second one refused, a clean klog.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 15
+  - kind: run
+    command: run -b wifi_daemon
+  - kind: sleep
+    seconds: 20
+  - kind: run
+    command: ifconfig wlan0
+    status: 0
+    timeout: 20
+  - kind: run
+    command: run -b web_hello
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: run web_hello
+    status: any
+    timeout: 20
+    expect:
+      - 'EADDRINUSE'
+  - kind: run
+    command: klog
+    status: 0
+    timeout: 20
+    expect_not:
+      - '(?i)(stack overflow|watchpoint|guru meditation|task watchdog|panic|assert failed)'

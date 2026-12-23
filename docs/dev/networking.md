@@ -9,6 +9,7 @@ Open any socket and use the interface ioctls from `<duneos/net.h>` (or the Linux
 | Request | What it does | Permission |
 | --- | --- | --- |
 | `SIOCGIFFLAGS`, `SIOCGIFADDR`, `SIOCGIFNETMASK`, `SIOCGIFMTU`, `SIOCGIFHWADDR`, `SIOCGIFMETRIC` | read one interface | `NET` |
+| `SIOCETHTOOL` with `ETHTOOL_GLINK` | whether the link has carrier (`<linux/ethtool.h>`) | `NET` |
 | `SIOCSIFADDR`, `SIOCSIFNETMASK`, `SIOCSIFMETRIC` | change one interface | `NET_ADMIN` |
 | `SIOCADDRT`, `SIOCDELRT` | set or clear the default route | `NET_ADMIN` |
 | `SIOCDEVPRIVATE + 0..5` | address method (none, DHCP, static), start or stop an interface's DHCP server, read a lease, read the default route | `NET` to read the method and the default route, `NET_ADMIN` for the rest |
@@ -18,6 +19,14 @@ Open any socket and use the interface ioctls from `<duneos/net.h>` (or the Linux
 `getifaddrs`, `freeifaddrs`, `if_nametoindex` and `if_indextoname` work as on Linux; the list `getifaddrs` returns is released when the app ends if it forgets. `NET_ADMIN` is bit 14 of the manifest `permissions` and is checked at every call: an app without it gets `EPERM` and one line in `klog`.
 
 `ifconfig` is the command-line face of these calls.
+
+## The wired link
+
+The hardware address of an Ethernet port is `SIOCGIFHWADDR`, and whether its cable is plugged in is `IFF_RUNNING` in `getifaddrs` or `SIOCGIFFLAGS`, or, as on Linux, `SIOCETHTOOL` with `ETHTOOL_GLINK`: put the interface name in `ifr_name`, point `ifr_data` at a `struct ethtool_value` whose `cmd` is `ETHTOOL_GLINK`, and `data` comes back 1 with carrier and 0 without. Any registered interface answers, `wlan0` and `lo` included; any other `cmd` answers `EOPNOTSUPP`, and an `ifr_data` outside the app's memory answers `EFAULT`.
+
+Once a board's `eth0` is in the interface list, it is a normal interface: it is listed before its cable is plugged in, keeps its address method, static address, netmask, metric and gateway across any number of unplugs and replugs, and a replug on a DHCP interface starts the client again.
+
+The device node `/dev/eth0` (`ETH_GET_MAC`, `ETH_GET_LINK_STATUS` from `<duneos/eth_ioctl.h>`) and the `duneos_eth_get_info` export are **deprecated**: Linux has neither. They still work, for apps built against that header and for a board whose `eth0` is not in the interface list yet, and they go in the first release after every wired board is on the interface list. Use the faces above.
 
 ## Default route
 
@@ -29,10 +38,119 @@ A driver registers a descriptor (name, type, hardware address, MTU, metric, addr
 
 ## Addresses and gateways
 
-Switching an interface to DHCP removes its static address at once, whether or not the link is up. A gateway set with `SIOCADDRT` is the administrator's: on a DHCP interface it wins over the router the lease offers, stays through renewals and new leases, and goes when `SIOCDELRT` removes it or when the interface loses its address (carrier loss on a DHCP interface releases the lease, so a WiFi reassociation clears it), after which the lease's router applies again. `SIOCDELRT` removes only a route `SIOCADDRT` set: naming the router a lease offered answers `ESRCH`. A gateway the interface's address no longer contains (a new lease on another subnet, a static address elsewhere, the address removed) is dropped with it. Reading an interface reports the gateway in effect. A lease with no router and no administrator gateway leaves the interface out of the default route.
+Switching an interface to DHCP removes its static address at once, whether or not the link is up. A gateway set with `SIOCADDRT` is the administrator's: on a DHCP interface it wins over the router the lease offers, stays through renewals and new leases, and goes when `SIOCDELRT` removes it, or when the interface's address changes to one that does not contain it. When a DHCP interface that keeps its lwIP interface across carrier loss (`eth0`, `wlan0`) loses its address with carrier, the gateway is kept as a pending route, routes nothing while there is no address, and applies again once a lease whose subnet contains it comes back. On an interface that leaves with its link (the soft access point), the gateway goes with the address, after which the lease's router applies again. `SIOCDELRT` removes only a route `SIOCADDRT` set: naming the router a lease offered answers `ESRCH`. A gateway the interface's address no longer contains (a new lease on another subnet, a static address elsewhere, the address removed) is dropped with it. Reading an interface reports the gateway in effect. A lease with no router and no administrator gateway leaves the interface out of the default route.
 
 A frame that arrives while the soft access point is stopping or restarting is dropped and counted in the interface's `rx_dropped`; it never reaches the stack through a half-removed interface.
 
+## One TCP/IP start
+
+Whichever link driver starts first starts lwIP, once: the WiFi and the Ethernet drivers call the same entry in either order, and a second start finds the TCP/IP thread running and returns. The socket calls, the interface ioctls and `getifaddrs` are present on any board with a network link, wired or WiFi.
+
 ## Boards without a network layer
 
-`ifconfig` runs on every board. Where the kernel has no network layer, `socket()` fails with `EAFNOSUPPORT`, the interface list is empty and the command prints `no default route`. `lo` is listed whenever the stack runs.
+`ifconfig` runs on every board. Where the kernel has no network layer (no WiFi and no Ethernet), `socket()` fails with `EAFNOSUPPORT`, the interface list is empty and the command prints `no default route`. `lo` is listed whenever the stack runs.
+
+## Services
+
+Addressing, the access point and the DHCP server are three small programs that read plain
+text files, the way their Linux namesakes do. Each documents the subset it accepts, and
+refuses a key outside it by name instead of ignoring it.
+
+| Program | Reads | Does |
+| --- | --- | --- |
+| `networking` | `/etc/network/interfaces` | applies the stanzas with `ifup`, then as each interface first appears; exits when all are applied |
+| `ifup`, `ifdown` | the same file | address, route, metric and method of one interface, or `-a` for every `auto` one |
+| `hostapd` | `/etc/hostapd/hostapd.conf` | runs the soft access point `ap0` from the file |
+| `dnsmasq` | `/etc/dnsmasq.conf` | serves DHCP on an interface that `ifup` addressed |
+| `hostapd_cli` | `/tmp/state/hostapd` | `status`, `all_sta`, `enable`, `disable`, `reload` |
+
+A file in `/data/<name>/` replaces the one in `/etc` as a whole (`/data/network/interfaces`,
+`/data/hostapd/hostapd.conf`, `/data/dnsmasq/dnsmasq.conf`). `/data` is the board's
+internal flash, not the SD card, and is not visible over MTP. Write the files on the device
+with `edit` or `echo ... >`. See the references: [interfaces](reference/interfaces.md),
+[hostapd.conf](reference/hostapd-conf.md), [dnsmasq.conf](reference/dnsmasq-conf.md),
+[hostapd_cli](reference/hostapd-cli.md) and [wget](reference/wget.md).
+
+### Boot flow
+
+No image ships a configuration file, and `hostapd` and `dnsmasq` are never started at boot.
+The full profiles start `networking` with `restart: no`: with no `interfaces` file it exits at
+once and costs nothing. With one, it applies `auto` stanzas at start and each `allow-hotplug`
+stanza (and any `auto` interface not registered yet) when the interface first appears,
+`getifaddrs` polled every 2 s. It exits when every listed interface has been applied; the
+registry keeps the configuration across link loss. An image of your own opts in with
+`path: /bin/networking.dap`, `restart: no`.
+
+`hostapd` and `dnsmasq` are started by hand (`run -b hostapd`) or from your own `init.yaml`.
+`hostapd` uses 192.168.4.1/24 and a built-in pool of .2 to .9 until `ifup` gives `ap0` a
+static address, then restarts the link with that address alone. `dnsmasq` never sets an
+address: it waits for the `inet static` one, and says `EADDRNOTAVAIL` when the interface has
+a built-in or DHCP-client address.
+
+### Examples
+
+Each is a file written on the device. None of them contains a real passphrase.
+
+**Station only.** Nothing to write: `wifi_daemon` keeps the association and the kernel's DHCP
+client addresses `wlan0`. To pin the metric:
+
+```text
+allow-hotplug wlan0
+iface wlan0 inet dhcp
+    metric 600
+```
+
+**Access point only, hostapd alone** (`/data/hostapd/hostapd.conf`), then `run -b hostapd`.
+The address is the built-in 192.168.4.1/24 with a DHCP pool of .2 to .9:
+
+```text
+interface=ap0
+ssid=duneos-ap
+channel=1
+hw_mode=g
+```
+
+**Access point with ifupdown and dnsmasq.** Your own subnet, and DHCP only where `ifup`
+addressed the interface:
+
+```text
+# /data/network/interfaces
+allow-hotplug ap0
+iface ap0 inet static
+    address 192.168.5.1/24
+```
+
+```text
+# /data/dnsmasq/dnsmasq.conf
+interface=ap0
+listen-address=192.168.5.1
+dhcp-range=192.168.5.2,192.168.5.9,255.255.255.0
+port=0
+```
+
+**Station and access point.** Both stanzas in one `interfaces` file, `networking`, `hostapd`
+and `dnsmasq` started. The default route stays on `wlan0` because the access point is
+never the default. The radio has one channel: the access point follows the station's.
+
+**Ethernet.** An `eth0` stanza is accepted now and applied when the interface appears:
+
+```text
+allow-hotplug eth0
+iface eth0 inet static
+    address 192.168.1.20/24
+    gateway 192.168.1.1
+    metric 100
+```
+
+### `ifdown wlan0`
+
+`ifdown wlan0` clears `IFF_UP`: `wifi_daemon` publishes the link down and stops reconnecting.
+`ifup wlan0` sets it up again; reconnecting is `iw reconnect`.
+
+### Who can read the passphrase
+
+`/data/hostapd/hostapd.conf` holds the passphrase in clear text. It is readable by every app
+whose manifest declares `FS_READ` (`cat`, `grep`, `edit`, the shells, Settings, hostapd) and
+writable by every app with `FS_WRITE`. It is not served over MTP and is never on the SD card.
+`/data/wifi/known.yaml` has the same exposure. A per-path permission for `/data` secrets is
+not there yet.

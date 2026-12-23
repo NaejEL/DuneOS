@@ -15,6 +15,7 @@ description: "Headless/network — USB-CDC console + telnet shell + coreutils, n
 
 apps_flash:
 - wifi_daemon
+- networking
 - battery_pub
 - usb_shell
 - telnet_shell
@@ -61,6 +62,8 @@ init_flash:
   restart: always
 - path: /bin/wifi_daemon.dap
   restart: always
+- path: /bin/networking.dap
+  restart: no
 - path: /bin/logd.dap
   restart: always
 - path: /bin/telnet_shell.dap

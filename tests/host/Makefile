@@ -102,6 +102,9 @@ TESTS += test_ui_gauge
 # BALA-02: the web remote (rules at the end of the file)
 TESTS += test_getentropy test_httpd_sock test_drive_remote test_httpc test_bala_remote test_bala_remote_client test_bala_remote_addrs test_bala_led_remote
 
+# NET-SVC-01 (rules at the end of the file)
+TESTS += test_ap_auth test_ifupdown test_networking
+
 # BALA-01 IMU
 TESTS += test_imu_mpu
 
@@ -519,6 +522,32 @@ test_netdev: test_netdev.c $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c $(OS
              $(NETDEV_DEPS) $(KINC)/duneos/supervisor.h tassert.h
 	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -DNETDEV_CALL_TIMEOUT_MS=150 -DNETDEV_SLOT_WAIT_MS=40 \
 	    -DNETDEV_FRAME_DRAIN_MS=500 test_netdev.c $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c $(LWIP_SIM) $(OSAL_SRC) -o $@
+
+# NET-CORE-02a: the one lwIP start, from the WiFi and the Ethernet path, in either order and at once.
+TESTS += test_netdev_stack_start
+test_netdev_stack_start: test_netdev_stack_start.c $(NETDEV_SRC) $(OSAL_SRC) $(OSAL_HDR) \
+                         $(NETDEV_DEPS) tassert.h
+	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) test_netdev_stack_start.c $(NETDEV_SRC) $(LWIP_SIM) \
+	    $(OSAL_SRC) -o $@
+
+# NET-CORE-02a: the Ethernet driver from the shipped source over a fake HAL (stubs/hal_eth_fake.c).
+HAL_ETH_FAKE := stubs/hal_eth_fake.c stubs/hal_eth_fake.h $(KINC)/duneos/hal_eth.h
+TESTS += test_drv_eth
+test_drv_eth: test_drv_eth.c $(KSRC)/drivers/net/drv_eth.c $(HAL_ETH_FAKE) \
+              $(KINC)/duneos/eth_ioctl.h $(KINC)/duneos/netdev.h tassert.h
+	$(CC) $(CFLAGS) -Istubs -I$(KINC) -I$(KSRC)/drivers/net test_drv_eth.c stubs/hal_eth_fake.c -o $@
+
+# NET-CORE-02a: eth0 on the registry: eth_netif.c, netdev.c and netdev_ioctl.c as shipped, the simulated
+# lwIP and a fake Ethernet HAL.
+ETH_NETIF_SRC := $(KSRC)/drivers/net/eth_netif.c
+TESTS += test_eth_netif
+test_eth_netif: test_eth_netif.c $(ETH_NETIF_SRC) $(KSRC)/drivers/net/eth_netif.h $(NETDEV_SRC) \
+                $(KSRC)/drivers/net/netdev_ioctl.c $(OSAL_SRC) $(OSAL_HDR) $(HAL_ETH_FAKE) $(NETDEV_DEPS) \
+                $(KINC)/duneos/supervisor.h tassert.h
+	$(CC) $(CFLAGS) -pthread -Wl,--wrap=netdev_register -Istubs -I$(KINC) -I$(KSRC)/drivers/net test_eth_netif.c $(ETH_NETIF_SRC) \
+	    $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c stubs/hal_eth_fake.c $(LWIP_SIM) $(OSAL_SRC) -o $@
+# Listed after `all:`, whose prerequisites were expanded when it was read: name them again.
+all: test_netdev_stack_start test_drv_eth test_eth_netif
 
 # NET-CORE-01: the app headers' struct ifreq, ifaddrs and rtentry against the kernel's, size and offset
 # by size and offset. The POSIX headers come first on the include path: <net/if.h> is the app's.
@@ -1229,10 +1258,12 @@ test_drv_wifi: test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c \
                $(KSRC)/drivers/net/wifi_netif.c $(KSRC)/drivers/net/wifi_netif.h \
                $(KSRC)/drivers/net/wifi_ap_netif.c $(KSRC)/drivers/net/wifi_ap_netif.h \
                $(OSAL_NOMEM_OBJ) $(KINC)/duneos/hal_wifi.h $(KINC)/duneos/hal_lwip.h \
-               $(KINC)/duneos/wifi.h $(NETDEV_DEPS) tassert.h
+               $(KINC)/duneos/wifi.h $(NETDEV_DEPS) tassert.h \
+               $(ETH_NETIF_SRC) $(HAL_ETH_FAKE)
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -Istubs -I$(KINC) -I$(KSRC)/drivers/net \
 	    test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
-	    $(KSRC)/drivers/net/wifi_ap_netif.c $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) -o $@
+	    $(KSRC)/drivers/net/wifi_ap_netif.c $(KSRC)/drivers/net/wifi_ap_auth.c $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) \
+	    $(ETH_NETIF_SRC) stubs/hal_eth_fake.c -o $@
 
 # The same suite with the board figure board.yaml's `wifi_min_free_internal` gives the pre-flight
 # (the CardPuter's 44144 B), so both sides of each threshold run.
@@ -1244,7 +1275,8 @@ test_drv_wifi_board: test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c \
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -DDUNEOS_WIFI_MIN_FREE_INTERNAL=44144 -DDUNEOS_WIFI_MIN_LARGEST_BLOCK=12288 -Istubs -I$(KINC) \
 	    -I$(KSRC)/drivers/net \
 	    test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
-	    $(KSRC)/drivers/net/wifi_ap_netif.c $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) -o $@
+	    $(KSRC)/drivers/net/wifi_ap_netif.c $(KSRC)/drivers/net/wifi_ap_auth.c $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) \
+	    $(ETH_NETIF_SRC) stubs/hal_eth_fake.c -o $@
 
 # WIFI-AP-01: the soft-AP state machine and its lwIP interface, from the shipped sources, against
 # a fake lwIP, a fake hal_wifi, a fake DHCP seam and a fake pid.
@@ -1255,7 +1287,7 @@ test_wifi_ap: test_wifi_ap.c $(KSRC)/drivers/net/drv_wifi.c \
               $(KINC)/duneos/wifi.h $(NETDEV_DEPS) tassert.h
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -Istubs -I$(KINC) -I$(KSRC)/drivers/net \
 	    test_wifi_ap.c $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
-	    $(KSRC)/drivers/net/wifi_ap_netif.c $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c \
+	    $(KSRC)/drivers/net/wifi_ap_netif.c $(KSRC)/drivers/net/wifi_ap_auth.c $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c \
 	    $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) -o $@
 
 # WIFI-AP-01: the SDK HTTP server's parser and formatter (no socket call), and the passphrase file
@@ -1280,7 +1312,7 @@ test_wifi_hosted: test_wifi_hosted.c $(ROOT)/arch/xtensa_esp32s3/hal/hal_wifi_ho
                   $(wildcard stubs_hosted/*.h stubs_hosted/*/*.h) tassert.h
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -Istubs_hosted -Istubs -I$(KINC) \
 	    -I$(KSRC)/drivers/net test_wifi_hosted.c $(KSRC)/drivers/net/drv_wifi.c \
-	    $(KSRC)/drivers/net/wifi_netif.c $(KSRC)/drivers/net/wifi_ap_netif.c \
+	    $(KSRC)/drivers/net/wifi_netif.c $(KSRC)/drivers/net/wifi_ap_netif.c $(KSRC)/drivers/net/wifi_ap_auth.c \
 	    $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) -o $@
 
 test_osal_sem: test_osal_sem.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
@@ -1617,6 +1649,20 @@ NETDEV_SOCK_OBJ := netdev_for_socket.o
 $(NETDEV_SOCK_OBJ): $(NETDEV_DEPS)
 	$(CC) $(CFLAGS) -Istubs -I$(KINC) -Dduneos_net_stack_up=netdev_registry_stack_up -c $(NETDEV_SRC) -o $@
 
+# NET-CORE-02a: the network layer, eth_netif.c and drv_eth.c with CONFIG_DUNEOS_DRV_ETH and without
+# CONFIG_DUNEOS_DRV_WIFI: no WiFi source is linked, so a reference to one is an undefined symbol.
+NET_ONLY_SRC := $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c $(KSRC)/drivers/net/netdev_perm.c \
+                $(KSRC)/fs_perm.c $(VFS_DIR)/vfs_socket.c $(VFS_DIR)/vfs_dispatch.c $(VFS_DIR)/vfs_mount.c \
+                $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c $(ETH_NETIF_SRC) $(KSRC)/drivers/net/drv_eth.c
+TESTS += test_net_ethonly
+test_net_ethonly: test_net_ethonly.c $(NET_ONLY_SRC) $(KSRC)/drivers/net/eth_netif.h $(HAL_ETH_FAKE) \
+                  $(NETDEV_DEPS) $(OSAL_SRC) $(OSAL_HDR) $(VFS_HDR) $(KINC)/duneos/vfs_socket.h \
+                  stubs/lwip/sockets.h stubs/lwip/api.h tassert.h
+	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -I$(KSRC)/drivers/net -DCONFIG_DUNEOS_DRV_ETH=1 \
+	    -DCONFIG_DUNEOS_DRV_COMPANION=1 test_net_ethonly.c $(NET_ONLY_SRC) stubs/hal_eth_fake.c \
+	    $(LWIP_SIM) $(OSAL_SRC) $(NETMEM_OBJ) -o $@
+all: test_net_ethonly
+
 # VFS-NATIVE-01 S3: the SHIPPED vfs_socket.c on the real dispatch, tables and wait
 # queues, over a fake lwIP (stubs/lwip); the allocator is counted through --wrap.
 test_vfs_socket: test_vfs_socket.c $(VFS_DIR)/vfs_socket.c $(VFS_DIR)/vfs_dispatch.c \
@@ -1770,6 +1816,7 @@ test_getentropy: test_getentropy.c $(KSRC)/entropy.c $(KINC)/duneos/hal_random.h
 test_httpd_sock: test_httpd_sock.c $(ROOT)/sdk/net/httpd.c $(ROOT)/sdk/net/include/duneos/httpd.h \
                  stubs/duneos/socket.h tassert.h
 	$(CC) $(CFLAGS) -D_GNU_SOURCE -Wl,--wrap=malloc -Wl,--wrap=calloc -Wl,--wrap=realloc \
+	    -Wl,--wrap=getifaddrs -Wl,--wrap=freeifaddrs \
 	    -I$(ROOT)/sdk/net/include -idirafter stubs test_httpd_sock.c $(ROOT)/sdk/net/httpd.c -o $@
 
 test_drive_remote: test_drive_remote.c $(ROOT)/sdk/net/drive_remote.c \
@@ -1779,3 +1826,52 @@ test_drive_remote: test_drive_remote.c $(ROOT)/sdk/net/drive_remote.c \
 # BALA-02: httpc.c's pure half; the socket glue is compiled out.
 test_httpc: test_httpc.c $(ROOT)/sdk/net/httpc.c $(ROOT)/sdk/net/include/duneos/httpc.h tassert.h
 	$(CC) $(CFLAGS) -DHTTPC_PURE_ONLY -I$(ROOT)/sdk/net/include test_httpc.c $(ROOT)/sdk/net/httpc.c -o $@
+
+# NET-SVC-01: ifupdown's parser, apply step and the networking service core, over fakes.
+test_ifupdown: test_ifupdown.c $(ROOT)/sdk/net/ifupdown.c $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c \
+               $(ROOT)/sdk/net/include/duneos/ifupdown.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include test_ifupdown.c $(ROOT)/sdk/net/ifupdown.c \
+	    $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c -o $@
+
+test_networking: test_networking.c $(ROOT)/sdk/net/ifupdown.c $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c \
+                 $(ROOT)/sdk/net/include/duneos/ifupdown.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include test_networking.c $(ROOT)/sdk/net/ifupdown.c \
+	    $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c -o $@
+
+# NET-SVC-01: the AP security request, from the shipped pure mapping source.
+test_ap_auth: test_ap_auth.c $(KSRC)/drivers/net/wifi_ap_auth.c $(KSRC)/drivers/net/wifi_ap_auth.h \
+              $(KINC)/duneos/hal_wifi.h $(KINC)/duneos/wifi.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) -I$(KSRC)/drivers/net test_ap_auth.c $(KSRC)/drivers/net/wifi_ap_auth.c -o $@
+
+# NET-SVC-01 (dnsmasq, wget): the pure parsers and apply steps over fakes.
+TESTS += test_dnsmasq test_wget
+
+test_dnsmasq: test_dnsmasq.c $(ROOT)/apps/system/dnsmasq/dnsmasq_conf.c $(ROOT)/apps/system/dnsmasq/dnsmasq_conf.h \
+                $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include test_dnsmasq.c $(ROOT)/apps/system/dnsmasq/dnsmasq_conf.c \
+	    $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c -o $@
+
+test_wget: test_wget.c $(ROOT)/apps/system/bin/wget/wget_cli.c $(ROOT)/apps/system/bin/wget/wget_cli.h \
+            $(ROOT)/sdk/net/errname.c tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include test_wget.c $(ROOT)/apps/system/bin/wget/wget_cli.c \
+	    $(ROOT)/sdk/net/errname.c -o $@
+
+# NET-SVC-01 (hostapd, hostapd_cli): the parser and the daemon core over fakes, the CLI core.
+TESTS += test_hostapd test_hostapd_cli
+
+HOSTAPD_SRC := $(ROOT)/apps/system/hostapd
+HOSTAPD_CLI_SRC := $(ROOT)/apps/system/bin/hostapd_cli
+
+test_hostapd: test_hostapd.c $(HOSTAPD_SRC)/hostapd_core.c $(HOSTAPD_SRC)/hostapd_core.h \
+              $(HOSTAPD_CLI_SRC)/hostapd_cli_core.c $(HOSTAPD_CLI_SRC)/hostapd_cli_core.h \
+              $(ROOT)/sdk/net/hostapd_conf.c $(ROOT)/sdk/net/include/duneos/hostapd_conf.h \
+              $(KINC)/duneos/wifi.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include -I$(KINC) -I$(HOSTAPD_SRC) -I$(HOSTAPD_CLI_SRC) \
+	    test_hostapd.c $(HOSTAPD_SRC)/hostapd_core.c $(HOSTAPD_CLI_SRC)/hostapd_cli_core.c \
+	    $(ROOT)/sdk/net/hostapd_conf.c $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c -o $@
+
+test_hostapd_cli: test_hostapd_cli.c $(HOSTAPD_CLI_SRC)/hostapd_cli_core.c $(HOSTAPD_CLI_SRC)/hostapd_cli_core.h \
+                  $(ROOT)/sdk/net/hostapd_conf.c $(KINC)/duneos/wifi.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include -I$(KINC) -I$(HOSTAPD_CLI_SRC) \
+	    test_hostapd_cli.c $(HOSTAPD_CLI_SRC)/hostapd_cli_core.c $(ROOT)/sdk/net/hostapd_conf.c \
+	    $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c -o $@

@@ -54,7 +54,8 @@ def clone(root: Path, dest: Path) -> Path:
     File by file rather than copytree: boards/ also holds the gitignored bspgen
     output, and copying it would trip the LEG-38 read guard.
     """
-    for pattern in ("boards/*/board.yaml", "profiles/*/profile.yaml"):
+    for pattern in ("boards/*/board.yaml", "profiles/*/profile.yaml",
+                    "profiles/groups/*.yaml"):
         for src in root.glob(pattern):
             target = dest / src.relative_to(root)
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -443,3 +444,15 @@ def test_a_scalar_apps_flash_does_not_win_the_election(tmp_path):
                                                 "kincony-a16-default",
                                                 "m5stack-core-default",
                                                 "t-embed-full"]
+
+
+def test_ci_matrix_counts_the_members_of_a_group(tmp_path):
+    from dbt import ci_matrix
+    group = tmp_path / "profiles" / "groups" / "three.yaml"
+    group.parent.mkdir(parents=True)
+    group.write_text(yaml.safe_dump({"name": "three", "members": ["m1", "m2", "m3"]}))
+    path = tmp_path / "profiles" / "p" / "profile.yaml"
+    path.parent.mkdir(parents=True)
+    path.write_text(yaml.safe_dump({"name": "p", "board": "b", "apps_flash": [
+        "e1", {"group": "three"}, "m2"], "apps_sd": ["e2"]}))
+    assert ci_matrix._profiles(tmp_path)["p"]["n_apps"] == 3 + 2

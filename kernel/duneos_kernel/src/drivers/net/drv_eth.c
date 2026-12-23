@@ -1,5 +1,5 @@
 /*
- * DuneOS Ethernet kernel driver — /dev/eth0
+ * DuneOS Ethernet kernel driver — /dev/eth0 (deprecated: see duneos/eth_ioctl.h)
  *
  * Medium-agnostic: calls only hal_eth.h (no RMII, SPI, MDC, MDIO details).
  * arch/xtensa_esp32/hal/hal_eth.c provides the RMII backend for plain ESP32.
@@ -17,6 +17,7 @@
 #include "duneos/hal_eth.h"
 #include "duneos/eth_ioctl.h"
 #include "duneos/net.h"
+#include "duneos/netdev.h"
 #include "duneos/klog.h"
 
 #include <errno.h>
@@ -65,7 +66,7 @@ static void fmt_ipv4(char *out, size_t n, uint32_t addr)
              (unsigned long)((addr >> 24) & 0xff));
 }
 
-/* Exported (PERM_NET): fill *info with /dev/eth0's current IPv4 config. */
+/* Exported (PERM_NET), deprecated (see net.h): fill *info with /dev/eth0's current IPv4 config. */
 int duneos_eth_get_info(duneos_net_info_t *info)
 {
     if (!info) { errno = EINVAL; return -1; }
@@ -92,6 +93,12 @@ static duneos_dev_driver_t s_eth_driver = {
 
 static void drv_eth_register(void)
 {
+    /* Before the HAL: whichever link starts first starts lwIP, and the HAL's own
+     * esp_netif_init must find the one TCP/IP thread already running. */
+    if (netdev_stack_start() < 0) {
+        klog_e(TAG, "network stack start failed — /dev/eth0 not registered");
+        return;
+    }
     duneos_hal_eth_set_link_callback(on_link_change);
 
     if (duneos_hal_eth_init() < 0) {

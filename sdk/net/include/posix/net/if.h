@@ -30,6 +30,7 @@
 #define SIOCGIFMTU     DUNEOS_SIOCGIFMTU
 #define SIOCGIFHWADDR  DUNEOS_SIOCGIFHWADDR
 #define SIOCGIFINDEX   DUNEOS_SIOCGIFINDEX
+#define SIOCETHTOOL    DUNEOS_SIOCETHTOOL
 #define SIOCDEVPRIVATE DUNEOS_SIOCDEVPRIVATE
 
 struct ifreq {
@@ -45,6 +46,7 @@ struct ifreq {
         int             ifru_metric;
         int             ifru_mtu;
         int             ifru_ifindex;
+        void           *ifru_data;
         /* DuneOS requests, SIOCSDHCPSTART and SIOCGDHCPLEASE. */
         struct { unsigned first, last, flags; } ifru_dhcps;
         struct { unsigned char mac[6]; unsigned char pad[2]; unsigned ip; } ifru_lease;
@@ -60,6 +62,7 @@ struct ifreq {
 #define ifr_ifindex   ifr_ifru.ifru_ifindex
 #define ifr_metric    ifr_ifru.ifru_metric
 #define ifr_mtu       ifr_ifru.ifru_mtu
+#define ifr_data      ifr_ifru.ifru_data
 #define ifr_dhcps     ifr_ifru.ifru_dhcps
 #define ifr_lease     ifr_ifru.ifru_lease
 

@@ -140,7 +140,9 @@ def test_no_config_set_keeps_every_row():
 
 def test_board_configs_follow_bspgen():
     assert symcheck.board_configs({}) == set()
-    assert symcheck.board_configs({"wifi": True}) == {"CONFIG_DUNEOS_DRV_WIFI"}
+    assert symcheck.board_configs({"wifi": True}) == {"CONFIG_DUNEOS_DRV_WIFI", "CONFIG_DUNEOS_NET"}
+    assert symcheck.board_configs({"network": [{"interface": "rmii"}]}) == {"CONFIG_DUNEOS_NET"}
+    assert symcheck.board_configs({"wifi": False, "network": []}) == set()
     otg_cdc = {"usb": {"mode": "otg", "cdc": {"enabled": True}}}
     assert symcheck.board_configs(otg_cdc) == {"CONFIG_DUNEOS_DRV_USB_CDC"}
     assert symcheck.board_configs(

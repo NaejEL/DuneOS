@@ -15,6 +15,7 @@
 #include "esp_event.h"
 #include "esp_private/wifi.h"
 #include "nvs_flash.h"
+#include "soc/soc_caps.h"
 #include "esp_err.h"
 
 #include <errno.h>
@@ -259,7 +260,43 @@ int hal_wifi_disconnect(void)
  * than the server serves: one Kconfig value sizes both. */
 #define AP_MAX_CONNECTIONS CONFIG_LWIP_DHCPS_MAX_STATION_NUM
 
-int hal_wifi_start_ap(const char *ssid, const char *psk, uint8_t channel)
+unsigned hal_wifi_ap_caps(void)
+{
+    unsigned caps = HAL_WIFI_AP_CAP_AP;
+#ifdef CONFIG_ESP_WIFI_SOFTAP_SAE_SUPPORT
+    caps |= HAL_WIFI_AP_CAP_SAE;
+#endif
+#ifdef SOC_WIFI_GCMP_SUPPORT
+    caps |= HAL_WIFI_AP_CAP_GCMP;
+#endif
+    return caps;
+}
+
+static wifi_auth_mode_t ap_authmode_of(hal_wifi_auth_t auth)
+{
+    switch (auth) {
+    case HAL_WIFI_AUTH_WPA_PSK:       return WIFI_AUTH_WPA_PSK;
+    case HAL_WIFI_AUTH_WPA_WPA2_PSK:  return WIFI_AUTH_WPA_WPA2_PSK;
+    case HAL_WIFI_AUTH_WPA3_PSK:      return WIFI_AUTH_WPA3_PSK;
+    case HAL_WIFI_AUTH_WPA2_WPA3_PSK: return WIFI_AUTH_WPA2_WPA3_PSK;
+    case HAL_WIFI_AUTH_OPEN:          return WIFI_AUTH_OPEN;
+    default:                          return WIFI_AUTH_WPA2_PSK;
+    }
+}
+
+static wifi_cipher_type_t ap_cipher_of(hal_wifi_ap_cipher_t c)
+{
+    switch (c) {
+    case HAL_WIFI_AP_CIPHER_TKIP:      return WIFI_CIPHER_TYPE_TKIP;
+    case HAL_WIFI_AP_CIPHER_CCMP:      return WIFI_CIPHER_TYPE_CCMP;
+    case HAL_WIFI_AP_CIPHER_TKIP_CCMP: return WIFI_CIPHER_TYPE_TKIP_CCMP;
+    case HAL_WIFI_AP_CIPHER_GCMP:      return WIFI_CIPHER_TYPE_GCMP;
+    case HAL_WIFI_AP_CIPHER_GCMP256:   return WIFI_CIPHER_TYPE_GCMP256;
+    default:                           return WIFI_CIPHER_TYPE_NONE;
+    }
+}
+
+int hal_wifi_start_ap(const char *ssid, const char *psk, uint8_t channel, const hal_wifi_ap_sec_t *sec)
 {
     if (!ssid) return -EINVAL;
     size_t ssid_len = strlen(ssid);
@@ -278,7 +315,12 @@ int hal_wifi_start_ap(const char *ssid, const char *psk, uint8_t channel)
     wc.ap.max_connection = AP_MAX_CONNECTIONS;
     if (secured) {
         memcpy(wc.ap.password, psk, strlen(psk));
-        wc.ap.authmode = WIFI_AUTH_WPA2_PSK;
+        wc.ap.authmode = sec ? ap_authmode_of(sec->auth) : WIFI_AUTH_WPA2_PSK;
+        if (sec) {
+            wc.ap.pairwise_cipher = ap_cipher_of(sec->cipher);
+            wc.ap.pmf_cfg.capable = sec->pmf != HAL_WIFI_AP_PMF_DEFAULT || sec->auth == HAL_WIFI_AUTH_WPA3_PSK;
+            wc.ap.pmf_cfg.required = sec->pmf == HAL_WIFI_AP_PMF_REQUIRED;
+        }
     } else {
         wc.ap.authmode = WIFI_AUTH_OPEN;
     }

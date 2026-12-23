@@ -179,7 +179,8 @@ def test_hal_header_is_sdk_free_and_returns_errno():
     code = strip_comments(blob(HAL_H))
     assert not re.search(r"\besp_\w+|\bwifi_\w+_t\b|\bcyw43\w*|#\s*include\s*[<\"](?:esp|lwip|freertos)", code)
     for proto in re.finditer(r"^(\w[\w\s\*]*?)\s+(hal_wifi_\w+)\(", code, flags=re.M):
-        assert proto.group(1).strip() in ("int", "void"), proto.group(2)
+        allowed = ("int", "void", "unsigned") if proto.group(2) == "hal_wifi_ap_caps" else ("int", "void")
+        assert proto.group(1).strip() in allowed, proto.group(2)
 
 
 def test_blob_override_lives_under_the_arch_hal():

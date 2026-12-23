@@ -38,6 +38,7 @@ apps_flash:
 # WiFi runtime costs ~40-50 KiB DRAM); the app starts it on demand.
 - wifi
 - wifi_daemon
+- networking
 # SETTINGS-01: read-only board panels; its Network panel hands off to wifi.
 - settings
 # usb_shell and a few coreutils for it to run in safe mode
@@ -84,6 +85,8 @@ init_flash:
 - path: /bin/battery_daemon.dap
   restart: always
   after: splash
+- path: /bin/networking.dap
+  restart: no
 
 # the probe set. waves is migrated to intents and navigates with the rotary;
 # gfx_demo reads no input at all.
