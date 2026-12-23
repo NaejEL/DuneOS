@@ -32,10 +32,13 @@ static void human(uint64_t b, char *o, int osz)
     else            snprintf(o, osz, "%llu%c", whole, u[i]);
 }
 
-static void show(const char *mount)
+static int show(const char *mount, int named)
 {
     uint64_t total = 0, freeb = 0;
-    if (duneos_fs_info(mount, &total, &freeb) != 0) return;   /* no block fs */
+    if (duneos_fs_info(mount, &total, &freeb) != 0) {   /* no block fs */
+        if (named) { duneos_bin_err("df", mount); return -1; }
+        return 0;
+    }
     uint64_t used = (total > freeb) ? total - freeb : 0;
 
     char st[20], su[20], sa[20];
@@ -47,9 +50,10 @@ static void show(const char *mount)
     }
     char out[160];
     int  n = snprintf(out, sizeof(out), "%-10s %10s %10s %10s\n", mount, st, su, sa);
-    if (n <= 0) return;
+    if (n <= 0) return 0;
     if (n >= (int)sizeof(out)) n = (int)sizeof(out) - 1;
     write(STDOUT_FILENO, out, (size_t)n);
+    return 0;
 }
 
 void app_main(void)
@@ -59,7 +63,7 @@ void app_main(void)
     int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 16);
 
     duneos_opts_t o;
-    if (duneos_bin_getopts(argc, argv, "h", &o) != 0) { duneos_bin_badopt("df", o.bad, "usage: df [-h] [PATH...]"); return; }
+    if (duneos_bin_getopts(argc, argv, "h", &o) != 0) { duneos_bin_badopt("df", o.bad, "usage: df [-h] [PATH...]"); duneos_exit(1); }
     g_h = duneos_opt(&o, 'h');
 
     char hdr[80];
@@ -69,12 +73,14 @@ void app_main(void)
     if (o.argi >= argc) {
         char mounts[8][32];
         int n = duneos_vfs_list_mounts(mounts, 8);
-        for (int i = 0; i < n; i++) show(mounts[i]);
+        for (int i = 0; i < n; i++) show(mounts[i], 0);
     } else {
+        int failed = 0;
         for (int i = o.argi; i < argc; i++) {
             char path[256];
             duneos_bin_resolve(argv[i], cwd, path, sizeof(path));
-            show(path);
+            if (show(path, 1) != 0) failed = 1;
         }
+        if (failed) duneos_exit(1);
     }
 }

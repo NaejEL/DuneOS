@@ -27,14 +27,27 @@ struct icmp_pkt {
     uint8_t  data[PING_DATA_LEN];
 };
 
-static void out(const char *fmt, ...)
+static void outfd(int fd, const char *fmt, va_list ap)
 {
     char buf[256];
+    vsnprintf(buf, sizeof(buf), fmt, ap);
+    write(fd, buf, strlen(buf));
+}
+
+static void out(const char *fmt, ...)
+{
     va_list ap;
     va_start(ap, fmt);
-    vsnprintf(buf, sizeof(buf), fmt, ap);
+    outfd(STDOUT_FILENO, fmt, ap);
     va_end(ap);
-    write(STDOUT_FILENO, buf, strlen(buf));
+}
+
+static void err(const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    outfd(STDERR_FILENO, fmt, ap);
+    va_end(ap);
 }
 
 static uint16_t icmp_cksum(const void *data, size_t len)
@@ -70,9 +83,13 @@ void app_main(void)
         verbose = 1;
         first++;
     }
+    if (argc > first && argv[first][0] == '-' && argv[first][1]) {
+        duneos_bin_badopt("ping", argv[first][1], "usage: ping [-v] <host> [count]");
+        duneos_exit(1);
+    }
     if (argc <= first) {
-        out("usage: ping [-v] <host> [count]\r\n");
-        return;
+        err("usage: ping [-v] <host> [count]\r\n");
+        duneos_exit(1);
     }
 
     const char *host  = argv[first];
@@ -85,8 +102,8 @@ void app_main(void)
     hints.ai_socktype = SOCK_RAW;
 
     if (getaddrinfo(host, NULL, &hints, &res) != 0 || !res) {
-        out("ping: cannot resolve %s\r\n", host);
-        return;
+        err("ping: cannot resolve %s\r\n", host);
+        duneos_exit(1);
     }
 
     char ipstr[INET_ADDRSTRLEN] = {0};
@@ -96,9 +113,9 @@ void app_main(void)
 
     int fd = socket(AF_INET, SOCK_RAW, IPPROTO_ICMP);
     if (fd < 0) {
-        out("ping: socket() failed (errno=%d)\r\n", errno);
+        err("ping: socket() failed (errno=%d)\r\n", errno);
         freeaddrinfo(res);
-        return;
+        duneos_exit(1);
     }
 
     int sent = 0, received = 0;
@@ -115,7 +132,7 @@ void app_main(void)
 
         const int64_t t0 = now_us();
         if (sendto(fd, &pkt, sizeof(pkt), 0, res->ai_addr, res->ai_addrlen) < 0) {
-            out("ping: sendto failed (errno=%d)\r\n", errno);
+            err("ping: sendto failed (errno=%d)\r\n", errno);
             break;
         }
         sent++;
@@ -140,7 +157,7 @@ void app_main(void)
                     interrupted++;
                     continue;
                 }
-                out("ping: select failed (errno=%d)\r\n", errno);
+                err("ping: select failed (errno=%d)\r\n", errno);
                 failed = true;
                 break;
             }
@@ -153,7 +170,7 @@ void app_main(void)
             const int64_t t1 = now_us();
             if (n < 0) {
                 if (errno == EAGAIN || errno == EINTR) continue;
-                out("ping: recvfrom failed (errno=%d)\r\n", errno);
+                err("ping: recvfrom failed (errno=%d)\r\n", errno);
                 failed = true;
                 break;
             }
@@ -203,4 +220,5 @@ void app_main(void)
 
     close(fd);
     freeaddrinfo(res);
+    if (received == 0) duneos_exit(1);
 }

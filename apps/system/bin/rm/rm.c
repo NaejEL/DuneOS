@@ -50,27 +50,29 @@ void app_main(void)
     int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 16);
 
     duneos_opts_t o;
-    if (duneos_bin_getopts(argc, argv, "rf", &o) != 0) { duneos_bin_badopt("rm", o.bad, USAGE); return; }
+    if (duneos_bin_getopts(argc, argv, "rf", &o) != 0) { duneos_bin_badopt("rm", o.bad, USAGE); duneos_exit(1); }
     g_r = duneos_opt(&o, 'r');
     g_f = duneos_opt(&o, 'f');
 
-    if (o.argi >= argc) { if (!g_f) duneos_bin_err("rm", USAGE); return; }
+    if (o.argi >= argc) { if (!g_f) { duneos_bin_err("rm", USAGE); duneos_exit(1); } return; }
 
+    int failed = 0;
     for (int i = o.argi; i < argc; i++) {
         char path[PLEN];
         duneos_bin_resolve(argv[i], cwd, path, sizeof(path));
 
         struct stat st;
         if (stat(path, &st) != 0) {
-            if (!g_f) { char m[300]; snprintf(m, sizeof(m), "%s: %s", argv[i], strerror(errno)); duneos_bin_err("rm", m); }
+            if (!g_f) { char m[300]; snprintf(m, sizeof(m), "%s: %s", argv[i], strerror(errno)); duneos_bin_err("rm", m); failed = 1; }
             continue;
         }
         if (S_ISDIR(st.st_mode)) {
-            if (!g_r) { char m[300]; snprintf(m, sizeof(m), "%s: is a directory (use -r)", argv[i]); duneos_bin_err("rm", m); continue; }
+            if (!g_r) { char m[300]; snprintf(m, sizeof(m), "%s: is a directory (use -r)", argv[i]); duneos_bin_err("rm", m); failed = 1; continue; }
             rm_tree(path, (int)strlen(path), 0);
-            if (rmdir(path) != 0 && !g_f) { char m[300]; snprintf(m, sizeof(m), "%s: %s", argv[i], strerror(errno)); duneos_bin_err("rm", m); }
+            if (rmdir(path) != 0 && !g_f) { char m[300]; snprintf(m, sizeof(m), "%s: %s", argv[i], strerror(errno)); duneos_bin_err("rm", m); failed = 1; }
         } else {
-            if (unlink(path) != 0 && !g_f) { char m[300]; snprintf(m, sizeof(m), "%s: %s", argv[i], strerror(errno)); duneos_bin_err("rm", m); }
+            if (unlink(path) != 0 && !g_f) { char m[300]; snprintf(m, sizeof(m), "%s: %s", argv[i], strerror(errno)); duneos_bin_err("rm", m); failed = 1; }
         }
     }
+    if (failed) duneos_exit(1);
 }

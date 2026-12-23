@@ -126,13 +126,18 @@
  *     BACKLIGHT_GET/SET (now /sys/class/backlight/backlight0), /dev/klog (now
  *     /dev/kmsg), /dev/ttyUSB0 (now /dev/ttyGS0) and DUNEOS_SIOCGDEFROUTE (now
  *     /proc/net/route). An app that used one is rebuilt against the new headers.
+ * v19: adds the exported symbol duneos_child_wait_err (LINUX-01): duneos_child_wait with
+ *     the child's fd 2 handed to a sink of its own, so a shell can show a diagnostic
+ *     on its console while a `>` captures only fd 1. A foreground child's fd 2 is no
+ *     longer the console passthrough: the kernel relays it to its parent. Additive and
+ *     backward-compatible: apps declaring <=18 still load.
  *
  * DUNEOS_VERSION_STRING is the only place the release version is written
  * (`dbt release` reads it here). Its minor number equals DUNEOS_ABI_VERSION;
  * the patch counts releases with no ABI change.
  */
-#define DUNEOS_ABI_VERSION      18
-#define DUNEOS_VERSION_STRING   "0.18.0"
+#define DUNEOS_ABI_VERSION      19
+#define DUNEOS_VERSION_STRING   "0.19.0"
 
 /* ELF section name where the app embeds its manifest JSON */
 #define DUNEOS_MANIFEST_SECTION ".duneos_manifest"

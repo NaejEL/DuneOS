@@ -1159,6 +1159,7 @@ static const duneos_symbol_t s_symbol_table[] = {
     SYM("duneos_child_spawn",                  duneos_child_spawn                    ),
     SYM("duneos_child_spawn_piped",            duneos_child_spawn_piped              ),
     SYM("duneos_child_wait",                   duneos_child_wait                     ),
+    SYM("duneos_child_wait_err",               duneos_child_wait_err                 ),
     SYM("duneos_child_stop",                   duneos_child_stop                     ),
     SYM("duneos_signal_register",              duneos_signal_register                ),
     SYM("kill",                                duneos_kill                           ),

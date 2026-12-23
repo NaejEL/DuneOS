@@ -73,17 +73,28 @@ extern const duneos_app_manifest_t *duneos_loader_get_manifest(const duneos_app_
 
 /* Every command is a foreground child in its own task (ADR 059). */
 extern int  duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe_out);
-extern int  duneos_child_wait(int pid, int *code, duneos_shell_sink_fn sink, void *ctx,
-                              uint32_t timeout_ms);
+extern int  duneos_child_wait_err(int pid, int *code, duneos_shell_sink_fn sink, void *ctx,
+                                  duneos_shell_sink_fn err_sink, void *err_ctx, uint32_t timeout_ms);
 extern int  duneos_child_stop(int pid);
 
 #define CHILD_POLL_MS 100   /* the wait's bound: the console is watched between */
+
+extern char **environ;
+static const char *var_get(const char *name);
+static void sh_write(const char *data, int len);   /* defined by the backend */
+
+/* The shell's own diagnostics are the running stage's fd 2: from here on sh_outln
+ * follows its `2>`, as a POSIX shell's `cmd 2>/dev/null` silences "not found".
+ * (sh_outln) is the backend's plain console line. */
+static void diag_ln(const char *s);
+#define sh_outln(s) diag_ln(s)
 
 /* ----- configuration ----------------------------------------------------- */
 
 #define CWD_MAX       256
 #define BIN_DIR       "/sd/bin"
 #define FLASH_BIN_DIR "/bin"
+#define DEFAULT_PATH  FLASH_BIN_DIR ":" BIN_DIR
 
 /* ----- path resolution --------------------------------------------------- */
 
@@ -187,16 +198,23 @@ static void sh_emitln(const char *s)
         if (write(s_emit_fd, s, n) != (ssize_t)n || write(s_emit_fd, "\n", 1) != 1)
             s_sink_failed = 1;
     }
-    else sh_outln(s);
+#ifdef SHELL_SH
+    else {   /* sh_outln is its stderr */
+        sh_write(s, (int)strlen(s));
+        sh_write("\n", 1);
+    }
+#else
+    else (sh_outln)(s);
+#endif
 }
 
 /* ----- built-in commands ------------------------------------------------- */
 
 static int cmd_cd(int argc, char **argv)
 {
-    if (argc < 2) { sh_strlcpy(s_cwd, "/", CWD_MAX); return 0; }
+    const char *home = var_get("HOME");
     char path[CWD_MAX];
-    resolve_path(argv[1], path, sizeof(path));
+    resolve_path(argc >= 2 ? argv[1] : home[0] ? home : "/", path, sizeof(path));
     if (strcmp(path, "/") != 0) {
         struct stat st;
         if (stat(path, &st) != 0 || !S_ISDIR(st.st_mode)) {
@@ -210,20 +228,64 @@ static int cmd_cd(int argc, char **argv)
     return 0;
 }
 
+static void echo_put(const char *s, int n)
+{
+    if (s_emit_fd < 0) { sh_write(s, n); return; }
+    if (!s_sink_failed && write(s_emit_fd, s, (size_t)n) != n) s_sink_failed = 1;
+}
+
+static void echo_ch(char *b, int *o, char c)
+{
+    if (*o == 48) { echo_put(b, *o); *o = 0; }
+    b[(*o)++] = c;
+}
+
+/* BusyBox ash: only the leading words made of n, e and E are options. */
 static void cmd_echo(int argc, char **argv)
 {
-    char buf[512];
-    int  pos = 0;
-    for (int i = 1; i < argc && pos < (int)sizeof(buf) - 1; i++) {
-        if (i > 1 && pos < (int)sizeof(buf) - 1) buf[pos++] = ' ';
-        int rem  = sizeof(buf) - pos - 1;
-        int slen = strlen(argv[i]);
-        if (slen > rem) slen = rem;
-        memcpy(buf + pos, argv[i], slen);
-        pos += slen;
+    int nl = 1, esc = 0, i = 1, stop = 0;
+    for (; i < argc; i++) {
+        const char *a = argv[i];
+        int ok = a[0] == '-' && a[1];
+        for (const char *f = a + 1; ok && *f; f++) ok = *f == 'n' || *f == 'e' || *f == 'E';
+        if (!ok) break;
+        for (const char *f = a + 1; *f; f++) {
+            if (*f == 'n') nl = 0;
+            else esc = *f == 'e';
+        }
     }
-    buf[pos] = '\0';
-    sh_emitln(buf);
+    char b[48];
+    int  o = 0;
+    for (int first = i; i < argc && !stop; i++) {
+        if (i > first) echo_ch(b, &o, ' ');
+        for (const char *s = argv[i]; *s && !stop; s++) {
+            char c = *s;
+            if (esc && c == '\\' && s[1]) {
+                c = *++s;
+                switch (c) {
+                case 'a': c = '\a'; break;
+                case 'b': c = '\b'; break;
+                case 'f': c = '\f'; break;
+                case 'n': c = '\n'; break;
+                case 'r': c = '\r'; break;
+                case 't': c = '\t'; break;
+                case 'v': c = '\v'; break;
+                case '\\': break;
+                case 'c': stop = 1; nl = 0; continue;
+                case '0': {
+                    int v = 0;
+                    for (int k = 0; k < 3 && s[1] >= '0' && s[1] <= '7'; k++) v = v * 8 + (*++s - '0');
+                    c = (char)v;
+                    break;
+                }
+                default: echo_ch(b, &o, '\\'); break;
+                }
+            }
+            echo_ch(b, &o, c);
+        }
+    }
+    if (o) echo_put(b, o);
+    if (nl) sh_emitln("");
 }
 
 static int run_path_exists(void *ctx, const char *path)
@@ -241,7 +303,8 @@ static void cmd_help(void)
     sh_emitln("Built-in commands:");
     sh_emitln("  cd [path]     change directory");
     sh_emitln("  pwd           print working directory");
-    sh_emitln("  echo <text>   print text");
+    sh_emitln("  echo [-neE] <text>   print text");
+    sh_emitln("  export [N[=V]]  unset N  env   the environment children inherit; PATH, HOME");
     sh_emitln("  run <app> [args]     run a .dap: a bare name is searched in /bin, /sd/bin, /sd/apps");
 #ifdef SHELL_OLD
     sh_emitln("  run -b <app> [args]  start it in the background (stop <name> ends it)");
@@ -271,7 +334,7 @@ static void cmd_help(void)
     sh_emitln("            jobs  wait [%N|PID]   a line with any of these is run by /bin/sh (sh FILE, sh -c TEXT)");
     sh_emitln("            and keeps no function, no variable a script sets, between lines");
 #endif
-    sh_emitln("Pipes/redir: cmd1 | cmd2   cmd > file   cmd >> file   cmd < file");
+    sh_emitln("Pipes/redir: cmd1 | cmd2   cmd > file   cmd >> file   cmd < file   cmd 2> file   cmd 2>&1");
     sh_emitln("Globs:      *  ?  [..]   (expanded against the filesystem)");
     sh_emitln("External (/bin/ or /sd/bin/):");
     sh_emitln("  ls cat cp head tail touch wc du df grep sed find");
@@ -301,6 +364,51 @@ static void stream_sink(const char *data, int len, void *ctx)
     s_in_sink = 0;
 }
 
+/* A child's fd 2 left on the console: `sh` runs inside a command's captures, so it
+ * relays that to its own fd 2 and never into what its stdout feeds. */
+static void errcons_sink(const char *data, int len, void *ctx)
+{
+    (void)ctx;
+    if (s_in_sink) return;
+    s_in_sink = 1;
+#ifdef SHELL_SH
+    sh_ewrite(data, len);
+#else
+    sh_write(data, len);
+#endif
+    s_in_sink = 0;
+}
+
+/* Where the child being run writes its fd 2 (LINUX-01): the console unless the
+ * stage said otherwise. ERR_MERGE hands it to the stdout sink with the rest. */
+enum { ERR_CONSOLE, ERR_FILE, ERR_MERGE };
+static int s_emode = ERR_CONSOLE;
+static int s_efd   = -1;
+
+static void errfile_sink(const char *data, int len, void *ctx)
+{
+    if (s_in_sink) return;
+    s_in_sink = 1;
+    int fd = *(int *)ctx;
+    if (fd >= 0 && len > 0 && write(fd, data, len) != len) { /* a diagnostic that cannot be saved is not worth a status */ }
+    s_in_sink = 0;
+}
+
+static void diag_ln(const char *s)
+{
+    size_t n = strlen(s);
+    if (s_emode == ERR_FILE && s_efd >= 0) {
+        if (write(s_efd, s, n) < 0 || write(s_efd, "\n", 1) < 0) { /* as errfile_sink */ }
+    } else if (s_emode == ERR_MERGE && s_emit_fd >= 0) {
+        if (!s_sink_failed && (write(s_emit_fd, s, n) < 0 || write(s_emit_fd, "\n", 1) < 0)) s_sink_failed = 1;
+    } else if (s_emode == ERR_MERGE) {
+        sh_write(s, (int)n);
+        sh_write("\n", 1);
+    } else {
+        (sh_outln)(s);
+    }
+}
+
 /* Sink that writes a child's output to an fd (pipe scratch / `>` file). */
 static void file_sink(const char *data, int len, void *ctx)
 {
@@ -315,14 +423,23 @@ static void file_sink(const char *data, int len, void *ctx)
 static int run_app_path(const char *cmd, const char *path, int argc, char **argv,
                         duneos_shell_sink_fn sink, void *ctx);
 
-/* Where the bin `cmd` lives: 1 and its path, or 0. */
+/* Where the bin `cmd` lives, searched in $PATH order (an unset or empty PATH is
+ * the default): 1 and its path, or 0. */
 static int bin_path(const char *cmd, char *path, size_t n)
 {
-    struct stat st;
-    snprintf(path, n, "%s/%s.dap", FLASH_BIN_DIR, cmd);
-    if (stat(path, &st) == 0) return 1;
-    snprintf(path, n, "%s/%s.dap", BIN_DIR, cmd);
-    return stat(path, &st) == 0;
+    const char *p = var_get("PATH");
+    if (!p[0]) p = DEFAULT_PATH;
+    for (;;) {
+        const char *e = strchr(p, ':');
+        int len = e ? (int)(e - p) : (int)strlen(p);
+        struct stat st;
+        if (len > 0) {
+            snprintf(path, n, "%.*s/%s.dap", len, p, cmd);
+            if (stat(path, &st) == 0) return 1;
+        }
+        if (!e) return 0;
+        p = e + 1;
+    }
 }
 
 #ifndef SHELL_OLD
@@ -412,8 +529,8 @@ static __attribute__((noinline)) void jobs_pump(int target)
         for (int k = 0; j->num && k < j->n; k++) {
             if (j->reaped & (1u << k)) continue;
             int code = 0;
-            int rc = duneos_child_wait(j->pids[k], &code, job_sink, j,
-                                       j->pids[k] == target ? CHILD_POLL_MS : 0);
+            int rc = duneos_child_wait_err(j->pids[k], &code, job_sink, j, errcons_sink, NULL,
+                                           j->pids[k] == target ? CHILD_POLL_MS : 0);
             if (rc == -ETIMEDOUT) continue;
             j->reaped |= 1u << k;
             if (k == j->n - 1) j->code = rc == 0 ? code : 1;
@@ -524,8 +641,10 @@ static int run_app_path(const char *cmd, const char *path, int argc, char **argv
      * for Ctrl-C. The child's code is its own, 130 after the Ctrl-C. */
     int code    = 0;
     int stopped = 0;
+    duneos_shell_sink_fn es = s_emode == ERR_MERGE ? NULL : s_emode == ERR_FILE ? errfile_sink : errcons_sink;
+    void *ec = s_emode == ERR_FILE ? &s_efd : NULL;
     for (;;) {
-        rc = duneos_child_wait(pid, &code, sink, ctx, CHILD_POLL_MS);
+        rc = duneos_child_wait_err(pid, &code, sink, ctx, es, ec, CHILD_POLL_MS);
         if (rc == 0) return code;
         if (rc != -ETIMEDOUT) {
             char m[CWD_MAX + 48];
@@ -533,6 +652,12 @@ static int run_app_path(const char *cmd, const char *path, int argc, char **argv
             sh_outln(m);
             return 1;
         }
+        /* An upstream stage blocks on a full stderr relay until it is drained. */
+        if (s_stream)
+            for (int i = 0; i < s_stream->n; i++) {
+                int up_code;
+                duneos_child_wait_err(s_stream->pids[i], &up_code, NULL, NULL, errcons_sink, NULL, 0);
+            }
         if (!stopped && sh_poll_ctrl_c()) {
             sh_outln("^C");
             duneos_child_stop(pid);
@@ -658,6 +783,7 @@ static int  s_comp_n;
 
 static const char *const k_builtins[] = {
     "cd", "pwd", "echo", "run", "test", "set", "exit", "help", "true", "false",
+    "export", "unset", "env",
 };
 
 static void comp_add(const char *name, int isdir)
@@ -837,7 +963,9 @@ static int var_find(const char *name)
 static const char *var_get(const char *name)
 {
     int i = var_find(name);
-    return i < 0 ? "" : s_vars[i].val;
+    if (i >= 0) return s_vars[i].val;
+    const char *e = getenv(name);
+    return e ? e : "";
 }
 
 static void var_set(const char *name, const char *val)
@@ -850,9 +978,16 @@ static void var_set(const char *name, const char *val)
         sh_strlcpy(s_vars[i].name, name, SH_VARNAME);
     }
     sh_strlcpy(s_vars[i].val, val, SH_VARVAL);
+    if (getenv(name)) setenv(name, val, 1);   /* an exported variable stays exported */
 }
 
-#ifdef SHELL_FULL
+/* PATH and HOME are variables the shell has from the start, exported to its children. */
+static __attribute__((unused)) void shell_env_init(void)
+{
+    setenv("PATH", DEFAULT_PATH, 0);
+    setenv("HOME", "/", 0);
+}
+
 static void var_unset(const char *name)
 {
     SUB_NOTE(name);
@@ -861,7 +996,6 @@ static void var_unset(const char *name)
     s_nvars--;
     memmove(&s_vars[i], &s_vars[i + 1], (size_t)(s_nvars - i) * sizeof(s_vars[0]));
 }
-#endif
 
 #ifdef SHELL_FULL
 /* ----- positional parameters, locals, functions (SCRIPT-01, ADR 037) ----------- */
@@ -1255,6 +1389,10 @@ static const char *expand_dollar(const char *p, char *out, int *o, int osz)
     return p;
 }
 
+/* What an expansion had to cut instead of fitting: 1 words, 2 bytes. A caller reads
+ * it right after expand_tokenize through expand_refused. */
+static int s_expand_over;
+
 /* Expand a glob token (last path component only) against the filesystem. Matches
  * are written NUL-separated into `out`; argv[] entries point into it. Returns the
  * match count (0 = no match → caller keeps the literal), *written = bytes used. */
@@ -1281,12 +1419,13 @@ static int glob_expand(const char *pat, char *out, int outsz, char **argv, int m
     if (!d) return 0;
     int count = 0, o = 0;
     struct dirent *e;
-    while ((e = readdir(d)) != NULL && count < maxv) {
+    while ((e = readdir(d)) != NULL) {
         if (e->d_name[0] == '.' && base[0] != '.') continue;   /* glob skips dotfiles */
         if (!duneos_globmatch(base, e->d_name)) continue;
+        if (count >= maxv) { s_expand_over |= 1; break; }
         char *start = &out[o];
         int n = snprintf(&out[o], outsz - o, "%s%s", prefix, e->d_name);
-        if (n < 0 || o + n + 1 > outsz) break;
+        if (n < 0 || o + n + 1 > outsz) { s_expand_over |= 2; break; }
         o += n + 1;
         argv[count++] = start;
     }
@@ -1311,21 +1450,26 @@ static const char *at_word(const char *p)
 /* Expand quotes + $vars + globs while splitting `in` into argv (tokens written
  * to `scratch`). '...' is literal; "..." expands but doesn't split; an unquoted
  * token with * ? [ is matched against the filesystem. Returns argc. */
+#define SCR_PUT(ch) do { if (o < ssz - 1) scratch[o++] = (ch); else over |= 2; } while (0)
+
 static int expand_words(const char *in, char *scratch, int ssz, char **argv, int maxargv, int join)
 {
-    int argc = 0, o = 0;
+    int argc = 0, o = 0, over = 0;
     const char *p = in;
     while (*p) {
         while (!join && (*p == ' ' || *p == '\t')) p++;
-        if (!*p || argc >= maxargv) break;
+        if (!*p) break;
+        if (argc >= maxargv) { over |= 1; break; }
 #ifdef SHELL_FULL
         const char *after = join ? NULL : at_word(p);
         if (after) {
             p = after;
             int first = o;
             put_params(scratch, &o, ssz, '\0');
-            for (int k = first; k < o && argc < maxargv; k += (int)strlen(&scratch[k]) + 1)
+            for (int k = first; k < o; k += (int)strlen(&scratch[k]) + 1) {
+                if (argc >= maxargv) { over |= 1; break; }
                 argv[argc++] = &scratch[k];
+            }
             continue;
         }
 #endif
@@ -1335,39 +1479,58 @@ static int expand_words(const char *in, char *scratch, int ssz, char **argv, int
             char c = *p;
             if (c == '\'') {
                 p++;
-                while (*p && *p != '\'') { if (o < ssz - 1) scratch[o++] = *p; p++; }
+                while (*p && *p != '\'') { SCR_PUT(*p); p++; }
                 if (*p == '\'') p++;
             } else if (c == '"') {
                 p++;
                 while (*p && *p != '"') {
-                    if (*p == '$') p = expand_dollar(p, scratch, &o, ssz);
-                    else { if (o < ssz - 1) scratch[o++] = *p; p++; }
+                    if (*p == '$') { p = expand_dollar(p, scratch, &o, ssz); if (o >= ssz - 1) over |= 2; }
+                    else { SCR_PUT(*p); p++; }
                 }
                 if (*p == '"') p++;
             } else if (c == '$') {
                 p = expand_dollar(p, scratch, &o, ssz);
+                if (o >= ssz - 1) over |= 2;
             } else if (c == '\\' && p[1]) {
-                if (o < ssz - 1) scratch[o++] = p[1];
+                SCR_PUT(p[1]);
                 p += 2;
             } else {
                 if (c == '*' || c == '?' || c == '[') has_glob = 1;
-                if (o < ssz - 1) scratch[o++] = c;
+                SCR_PUT(c);
                 p++;
             }
         }
         if (o < ssz) scratch[o++] = '\0';
+        else over |= 2;
 
         char *tok = &scratch[tok_start];
         if (has_glob && !join && argc < maxargv) {
             int written = 0;
             int n = glob_expand(tok, &scratch[o], ssz - o, &argv[argc], maxargv - argc, &written);
+            over |= s_expand_over;
+            s_expand_over = 0;
             if (n > 0) { argc += n; o += written; }
             else argv[argc++] = tok;       /* no match → literal (nullglob off) */
         } else {
             argv[argc++] = tok;
         }
     }
+    s_expand_over = join ? 0 : over;
     return argc;
+}
+
+/* 0 when the last expand_tokenize kept every word; otherwise the refusal is
+ * printed and 1 comes back, and nothing may run with the shortened list. */
+static __attribute__((noinline)) int expand_refused(int maxw)
+{
+    int over = s_expand_over;
+    s_expand_over = 0;
+    if (!over) return 0;
+    char m[40];
+    if (over & 1) snprintf(m, sizeof(m), "shell: too many words (max %d)", maxw);
+    else          snprintf(m, sizeof(m), "shell: line too long");
+    sh_outln(m);
+    return 1;
 }
 
 static int expand_tokenize(const char *in, char *scratch, int ssz, char **argv, int maxargv)
@@ -1399,30 +1562,44 @@ static int assign_split(char *stmt, char **val)
 
 /* ----- test / [ builtin -------------------------------------------------- */
 
-static int cmd_test(int argc, char **argv)
+static int test_err(const char *w)
 {
-    int n = argc;
-    if (strcmp(argv[0], "[") == 0) {
-        if (n < 2 || strcmp(argv[n - 1], "]") != 0) return 2;   /* missing ] */
-        n--;
+    char m[64];
+    snprintf(m, sizeof(m), "test: %.40s: unknown operand", w);
+    sh_outln(m);
+    return 2;
+}
+
+/* -e -f -d -s -r -w -x. The file systems here keep no owner: -r is "exists", -w and
+ * -x read the mode bits stat reports. */
+static int test_file(char op, const char *arg)
+{
+    char path[CWD_MAX];
+    resolve_path(arg, path, sizeof(path));
+    struct stat st;
+    if (stat(path, &st) != 0) return 1;
+    switch (op) {
+    case 'f': return S_ISREG(st.st_mode) ? 0 : 1;
+    case 'd': return S_ISDIR(st.st_mode) ? 0 : 1;
+    case 's': return st.st_size > 0 ? 0 : 1;
+    case 'w': return (st.st_mode & (S_IWUSR | S_IWGRP | S_IWOTH)) ? 0 : 1;
+    case 'x': return (st.st_mode & (S_IXUSR | S_IXGRP | S_IXOTH)) ? 0 : 1;
+    default:  return 0;
     }
-    int   c = n - 1;          /* operand count */
-    char **a = argv + 1;
+}
+
+static int test_eval(int c, char **a)
+{
     if (c == 0) return 1;
     if (c == 1) return a[0][0] ? 0 : 1;
     if (c == 2) {
-        if (strcmp(a[0], "-z") == 0) return a[1][0] ? 1 : 0;
-        if (strcmp(a[0], "-n") == 0) return a[1][0] ? 0 : 1;
-        if (strcmp(a[0], "-e") == 0 || strcmp(a[0], "-f") == 0 || strcmp(a[0], "-d") == 0) {
-            char path[CWD_MAX];
-            resolve_path(a[1], path, sizeof(path));
-            struct stat st;
-            if (stat(path, &st) != 0) return 1;
-            if (a[0][1] == 'f') return S_ISREG(st.st_mode) ? 0 : 1;
-            if (a[0][1] == 'd') return S_ISDIR(st.st_mode) ? 0 : 1;
-            return 0;   /* -e */
+        const char *o = a[0];
+        if (o[0] == '-' && o[1] && !o[2]) {
+            if (o[1] == 'z') return a[1][0] ? 1 : 0;
+            if (o[1] == 'n') return a[1][0] ? 0 : 1;
+            if (strchr("efdsrwx", o[1])) return test_file(o[1], a[1]);
         }
-        return 1;
+        return test_err(o);
     }
     if (c == 3) {
         const char *op = a[1];
@@ -1435,9 +1612,79 @@ static int cmd_test(int argc, char **argv)
         if (strcmp(op, "-le") == 0) return x <= y ? 0 : 1;
         if (strcmp(op, "-gt") == 0) return x >  y ? 0 : 1;
         if (strcmp(op, "-ge") == 0) return x >= y ? 0 : 1;
-        return 1;
+        return test_err(op);
     }
+    sh_outln("test: too many arguments");
+    return 2;
+}
+
+static int cmd_test(int argc, char **argv)
+{
+    int n = argc;
+    if (strcmp(argv[0], "[") == 0) {
+        if (n < 2 || strcmp(argv[n - 1], "]") != 0) { sh_outln("[: missing ]"); return 2; }
+        n--;
+    }
+    int    c = n - 1;
+    char **a = argv + 1;
+    int neg = c >= 2 && strcmp(a[0], "!") == 0 &&
+              !(c == 3 && (a[1][0] == '=' || (a[1][0] == '!' && a[1][1] == '=')));
+    if (neg) { a++; c--; }
+    int rc = test_eval(c, a);
+    return neg && rc < 2 ? !rc : rc;
+}
+
+/* ----- the environment children inherit (export, unset, env) ------------- */
+
+static int cmd_env(void)
+{
+    for (char **e = environ; e && *e; e++) sh_emitln(*e);
+    return 0;
+}
+
+static int env_name_ok(const char *s, size_t n)
+{
+    if (!n || n >= SH_VARNAME || (s[0] >= '0' && s[0] <= '9')) return 0;
+    for (size_t i = 0; i < n; i++)
+        if (!is_name_char(s[i])) return 0;
     return 1;
+}
+
+static __attribute__((noinline)) int cmd_export(int argc, char **argv)
+{
+    if (argc < 2) return cmd_env();
+    for (int i = 1; i < argc; i++) {
+        const char *eq = strchr(argv[i], '=');
+        size_t nl = eq ? (size_t)(eq - argv[i]) : strlen(argv[i]);
+        if (!env_name_ok(argv[i], nl)) {
+            char m[CWD_MAX];
+            snprintf(m, sizeof(m), "export: %.40s: bad variable name", argv[i]);
+            sh_outln(m);
+            return 1;
+        }
+        char name[SH_VARNAME];
+        memcpy(name, argv[i], nl);
+        name[nl] = '\0';
+        const char *val = eq ? eq + 1 : var_get(name);
+        if (eq) var_set(name, val);
+        if (setenv(name, val, 1) != 0) { sh_outln("export: out of memory"); return 1; }
+    }
+    return 0;
+}
+
+static __attribute__((noinline)) int cmd_unset(int argc, char **argv)
+{
+    for (int i = 1; i < argc; i++) {
+        if (!env_name_ok(argv[i], strlen(argv[i]))) {
+            char m[CWD_MAX];
+            snprintf(m, sizeof(m), "unset: %.40s: bad variable name", argv[i]);
+            sh_outln(m);
+            return 1;
+        }
+        var_unset(argv[i]);
+        unsetenv(argv[i]);
+    }
+    return 0;
 }
 
 /* ----- command dispatch + sequencing ------------------------------------- */
@@ -1459,7 +1706,7 @@ static int  s_source_depth;                       /* `source` and scripts run by
  * builtins and, in `sh`, the functions the operator defined and the scripts named *.sh. */
 static int is_builtin(const char *cmd)
 {
-    static const char *const b[] = { "cd", "pwd", "echo", "run", "exit",
+    static const char *const b[] = { "cd", "pwd", "echo", "run", "exit", "export", "unset", "env",
 #ifndef SHELL_SH
                                      "help",
 #endif
@@ -1539,7 +1786,7 @@ static int cmd_exit(int argc, char **argv)
 /* `exit` inside a script run by name ends that script; everywhere else the shell. */
 static int cmd_exit(int argc, char **argv)
 {
-    if (!s_script_lvl) { shell_close_console(); duneos_exit(0); }
+    if (!s_script_lvl) { shell_close_console(); duneos_exit(argc > 1 ? atoi(argv[1]) & 0xff : 0); }
     s_loop_ctl = LOOP_EXIT;
     return argc > 1 ? atoi(argv[1]) & 0xff : s_status;
 }
@@ -1575,9 +1822,8 @@ static __attribute__((noinline)) int call_func(const sh_func_t *f, int argc, cha
 #else
 static int cmd_exit(int argc, char **argv)
 {
-    (void)argc; (void)argv;
     shell_close_console();
-    duneos_exit(0);
+    duneos_exit(argc > 1 ? atoi(argv[1]) & 0xff : 0);
     return 0;
 }
 #endif
@@ -1596,6 +1842,9 @@ static __attribute__((noinline)) int dispatch(int argc, char **argv)
     else if (strcmp(cmd, "echo") == 0) { cmd_echo(argc, argv); return 0; }
     else if (strcmp(cmd, "run")  == 0) return cmd_run(argc, argv);
     else if (strcmp(cmd, "exit") == 0) return cmd_exit(argc, argv);
+    else if (strcmp(cmd, "export") == 0) return cmd_export(argc, argv);
+    else if (strcmp(cmd, "unset")  == 0) return cmd_unset(argc, argv);
+    else if (strcmp(cmd, "env")    == 0) return cmd_env();
 #ifndef SHELL_SH
     else if (strcmp(cmd, "help") == 0) { cmd_help(); return 0; }
 #endif
@@ -1619,15 +1868,28 @@ static __attribute__((noinline)) int dispatch(int argc, char **argv)
 
 /* ----- pipelines & redirection (ADR 034, Model A — serialized via tmpfs) --- */
 
-/* Strip <, >, >> and their filenames out of `in`, leaving the command in
- * `cmd_out`; record the in/out filenames + append flag. Redir filenames are not
+/* Strip the redirections out of `in`, leaving the command in `cmd_out`: `<` and
+ * `>`/`>>` (`0<`, `1>`, `1>>` too) into infile/outfile/append, `2>`, `2>>` and
+ * `2>&1` into `er`. Any other `N>`, `N>>`, `N<` or `N>&M` is not carried out: it
+ * comes back as RD_BAD with its text in er->bad. Redir filenames are not
  * variable-expanded in this pass (literal). */
-static void parse_redirs(const char *in, char *cmd_out, int cmdsz,
-                         char *infile, char *outfile, int *append)
+#define RD_ERR 1   /* fd 2 is redirected */
+#define RD_BAD 2   /* a redirection this shell does not carry out */
+
+typedef struct {
+    char file[96];   /* 2> or 2>> target */
+    char bad[12];
+    char mode;       /* 0 none, 1 file, 2 where stdout finally goes, 3 where it went before this stage's `>` */
+    char app;
+} rerr_t;
+
+static int parse_redirs(const char *in, char *cmd_out, int cmdsz,
+                        char *infile, char *outfile, int *append, rerr_t *er)
 {
-    int co = 0;
+    int co = 0, seen_out = 0, flags = 0;
     infile[0] = outfile[0] = '\0';
     *append = 0;
+    if (er) { er->file[0] = er->bad[0] = '\0'; er->mode = er->app = 0; }
     const char *p = in;
     while (*p) {
         if (*p == '\'' || *p == '"') {
@@ -1642,24 +1904,55 @@ static void parse_redirs(const char *in, char *cmd_out, int cmdsz,
             while (p < e) { if (co < cmdsz - 1) cmd_out[co++] = *p; p++; }
 #endif
         } else if (*p == '<' || *p == '>') {
-            char which = *p; p++;
-            int app = 0;
+            char which = *p++;
+            int  fd = which == '<' ? 0 : 1;
+            int  k = co;
+            while (k > 0 && cmd_out[k - 1] >= '0' && cmd_out[k - 1] <= '9') k--;
+            if (k < co && (k == 0 || cmd_out[k - 1] == ' ' || cmd_out[k - 1] == '\t')) {
+                fd = co - k > 2 ? 99 : 0;
+                for (int j = k; j < co && fd != 99; j++) fd = fd * 10 + (cmd_out[j] - '0');
+                co = k;
+            }
+            int app = 0, dup = -1;
             if (which == '>' && *p == '>') { app = 1; p++; }
-            while (*p == ' ' || *p == '\t') p++;
-            char fn[96]; int fo = 0;
-            while (*p && *p != ' ' && *p != '\t' && *p != '<' && *p != '>') {
-                if (fo < (int)sizeof(fn) - 1) fn[fo++] = *p;
+            else if (which == '>' && *p == '&') {
                 p++;
+                dup = (*p >= '0' && *p <= '9') ? 0 : 99;
+                while (*p >= '0' && *p <= '9') dup = dup * 10 + (*p++ - '0');
+            }
+            if (dup == 1 && fd == 2) {
+                flags |= RD_ERR;
+                if (er) er->mode = seen_out ? 2 : 3;
+                continue;
+            }
+            char fn[96]; int fo = 0;
+            if (dup < 0) {
+                while (*p == ' ' || *p == '\t') p++;
+                while (*p && *p != ' ' && *p != '\t' && *p != '<' && *p != '>') {
+                    if (fo < (int)sizeof(fn) - 1) fn[fo++] = *p;
+                    p++;
+                }
             }
             fn[fo] = '\0';
-            if (which == '<') sh_strlcpy(infile, fn, 96);
-            else { sh_strlcpy(outfile, fn, 96); *append = app; }
+            if (dup < 0 && which == '<' && fd == 0) sh_strlcpy(infile, fn, 96);
+            else if (dup < 0 && which == '>' && fd == 1) { sh_strlcpy(outfile, fn, 96); *append = app; seen_out = 1; }
+            else if (dup < 0 && which == '>' && fd == 2) {
+                flags |= RD_ERR;
+                if (er) { sh_strlcpy(er->file, fn, sizeof(er->file)); er->app = (char)app; er->mode = 1; }
+            } else {
+                flags |= RD_BAD;
+                if (er && !er->bad[0]) {
+                    if (dup >= 0) snprintf(er->bad, sizeof(er->bad), "%d>&%d", fd % 100, dup % 100);
+                    else snprintf(er->bad, sizeof(er->bad), "%d%s", fd % 100, which == '<' ? "<" : app ? ">>" : ">");
+                }
+            }
         } else {
             if (co < cmdsz - 1) cmd_out[co++] = *p;
             p++;
         }
     }
     cmd_out[co] = '\0';
+    return flags;
 }
 
 /* The big buffers of a pipeline: one set per running pipeline (a pipeline run by
@@ -1673,9 +1966,26 @@ typedef struct {
     char out_path[CWD_MAX];
     char rin[96], rout[96];       /* the stage's < and > targets */
     char in_file[64];             /* what feeds the next stage */
+    rerr_t er;                    /* the stage's fd 2 */
 } pipe_ws_t;
 
 static int s_pipe_lvl;
+
+/* No stage of the pipeline carries a redirection this shell cannot carry out: a
+ * refusal is printed, status 2 follows, and nothing has run. */
+static __attribute__((noinline)) int redirs_refused(pipe_ws_t *ws, char **stages, int ns)
+{
+    for (int i = 0; i < ns; i++) {
+        int app;
+        if (!(parse_redirs(stages[i], ws->cmd, sizeof(ws->cmd), ws->rin, ws->rout, &app, &ws->er) & RD_BAD))
+            continue;
+        char m[48];
+        snprintf(m, sizeof(m), "shell: unsupported redirection '%s'", ws->er.bad);
+        sh_outln(m);
+        return 1;
+    }
+    return 0;
+}
 
 /* A function or a script: `sh` runs it itself and hands it no input operand. */
 #ifdef SHELL_FULL
@@ -1734,11 +2044,12 @@ static int run_stage(char *stage, const char *in_file, int in_redir, int out_fd,
 #endif
     char *argv[24];
     int   argc = expand_tokenize(stage, scratch, PIPE_SCRATCH, argv, 22);
+    if (expand_refused(22)) return 2;
     if (argc == 0) return s_status;
     const char *cmd = argv[0];
     if (in_file && in_file[0] && !OWN_WORD(cmd)) {
-        if (in_redir && !is_builtin(cmd) && argc < 22) argv[argc++] = (char *)SHELL_STDIN_MARK;
-        if (argc < 23) argv[argc++] = (char *)in_file;
+        if (in_redir && !is_builtin(cmd)) argv[argc++] = (char *)SHELL_STDIN_MARK;
+        argv[argc++] = (char *)in_file;
     }
 
     if (is_builtin(cmd)) {
@@ -1754,7 +2065,10 @@ static int run_stage(char *stage, const char *in_file, int in_redir, int out_fd,
     if (r == -1) {
         char msg[64];
         snprintf(msg, sizeof(msg), "%s: command not found", cmd);
+        int prev = s_emit_fd;
+        if (s_emode == ERR_MERGE && out_fd >= 0) s_emit_fd = out_fd;
         sh_outln(msg);
+        s_emit_fd = prev;
         return SHELL_EXIT_NOTFOUND;
     }
     return r;
@@ -1796,6 +2110,49 @@ static __attribute__((noinline)) void expand_in_place(char *s, size_t n)
     sh_strlcpy(s, x, n);
 }
 
+/* The stage's fd 2: where its diagnostics go while it runs. 0, or 1 when it cannot
+ * be set up (the refusal is printed); `*owned` is the fd to close afterwards. */
+static __attribute__((noinline)) int err_plan_begin(pipe_ws_t *ws, int last, int *owned, int pm, int pfd)
+{
+    const rerr_t *e = &ws->er;
+    int mode = e->mode;
+    *owned = -1;
+    s_emode = pm;   /* a stage with no 2> of its own runs under its caller's (`f 2>file`) */
+    s_efd   = pfd;
+    if (mode == 3 && strncmp(ws->rout, "/tmp/.cmdsub", 12) == 0) mode = 2;   /* `$(cmd 2>&1)` */
+    if (mode == 1) {
+        char path[CWD_MAX];
+        expand_in_place(ws->er.file, sizeof(ws->er.file));
+        resolve_path(e->file, path, sizeof(path));
+        int fd = open_target(path, e->app);
+        if (fd < 0) { sh_outln("shell: cannot open redirection target"); return 1; }
+        *owned = s_efd = fd;
+        s_emode = ERR_FILE;
+    } else if (mode == 2 || (mode == 3 && !ws->rout[0])) {
+        s_emode = ERR_MERGE;
+    } else if (mode == 3) {
+        if (!last) { sh_outln("shell: '2>&1' before '>' needs the last stage of a pipeline"); return 1; }
+#ifdef SHELL_FULL
+        if (s_func_out >= 0) { s_emode = ERR_FILE; s_efd = s_func_out; }
+#endif
+    }
+    return 0;
+}
+
+static void err_plan_end(int owned, int pm, int pfd)
+{
+    if (owned >= 0) close(owned);
+    s_emode = pm;
+    s_efd   = pfd;
+}
+
+/* A stage failed to start, or the line was refused, with upstream stages already
+ * running: they are stopped, not waited for. */
+static int stream_failed(int status, int first, int ns)
+{
+    return status == SHELL_EXIT_NOEXEC || status == SHELL_EXIT_NOTFOUND || (status == 2 && first == ns);
+}
+
 #ifdef SHELL_OLD
 /* Is the whole pipeline one the streaming path can run? Decided on the raw text,
  * before any expansion could run a command: every stage names a bin plainly and
@@ -1806,7 +2163,7 @@ static __attribute__((noinline)) int pipeline_streamable(char **stages, int ns)
     for (int i = 0; i < ns; i++) {
         char cmd[256], rin[96], rout[96], word[48], path[CWD_MAX];
         int  app;
-        parse_redirs(stages[i], cmd, sizeof(cmd), rin, rout, &app);
+        if (parse_redirs(stages[i], cmd, sizeof(cmd), rin, rout, &app, NULL) & RD_ERR) return 0;
         if (!shell_stream_redirs_ok(i, ns, rin[0] != 0, rout[0] != 0)) return 0;
         if (!shell_plain_word(cmd, word, sizeof(word))) return 0;
         if (is_builtin(word) || !bin_path(word, path, sizeof(path))) return 0;
@@ -1821,14 +2178,15 @@ static __attribute__((noinline)) int launch_upstream(pipe_ws_t *ws, char *stage,
     char rin[96], rout[96], path[CWD_MAX];
     char *argv[24];
     int   app;
-    parse_redirs(stage, ws->cmd, sizeof(ws->cmd), rin, rout, &app);
+    parse_redirs(stage, ws->cmd, sizeof(ws->cmd), rin, rout, &app, NULL);
     expand_in_place(rin, sizeof(rin));
 
     int argc = expand_tokenize(ws->cmd, ws->scratch, PIPE_SCRATCH, argv, 22);
+    if (expand_refused(22)) return -E2BIG;
     if (argc == 0) return -EINVAL;
     const char *in = shell_stream_stage_input(idx, rin);
-    if (in && idx == 0 && argc < 22) argv[argc++] = (char *)SHELL_STDIN_MARK;
-    if (in && argc < 23) argv[argc++] = (char *)in;
+    if (in && idx == 0) argv[argc++] = (char *)SHELL_STDIN_MARK;
+    if (in) argv[argc++] = (char *)in;
     if (!bin_path(argv[0], path, sizeof(path))) {
         char m[CWD_MAX + 48];
         snprintf(m, sizeof(m), "%s: command not found", argv[0]);
@@ -1867,14 +2225,15 @@ static __attribute__((noinline)) int launch_upstream(pipe_ws_t *ws, char *stage,
     char *argv[24];
     int   app;
     char *path = ws->out_path;
-    parse_redirs(stage, ws->cmd, sizeof(ws->cmd), ws->rin, ws->rout, &app);
+    parse_redirs(stage, ws->cmd, sizeof(ws->cmd), ws->rin, ws->rout, &app, NULL);
     expand_in_place(ws->rin, sizeof(ws->rin));
 
     int argc = expand_tokenize(ws->cmd, ws->scratch, PIPE_SCRATCH, argv, 22);
+    if (expand_refused(22)) return -E2BIG;
     if (argc == 0) return -EINVAL;
     const char *in = shell_stream_stage_input(idx, ws->rin);
-    if (in && idx == 0 && argc < 22) argv[argc++] = (char *)SHELL_STDIN_MARK;
-    if (in && argc < 23) argv[argc++] = (char *)in;
+    if (in && idx == 0) argv[argc++] = (char *)SHELL_STDIN_MARK;
+    if (in) argv[argc++] = (char *)in;
     if (!cmd_path(argv[0], path, sizeof(ws->out_path))) {
         char m[CWD_MAX + 48];
         snprintf(m, sizeof(m), "%s: command not found", argv[0]);
@@ -1899,7 +2258,8 @@ static __attribute__((noinline)) void stream_reap(stream_ctx_t *st, int stop)
     for (int i = 0; i < st->n; i++) {
         for (;;) {
             int code = 0;
-            int rc   = duneos_child_wait(st->pids[i], &code, NULL, NULL, CHILD_POLL_MS);
+            int rc   = duneos_child_wait_err(st->pids[i], &code, NULL, NULL, errcons_sink, NULL,
+                                             CHILD_POLL_MS);
             if (rc != -ETIMEDOUT) break;
             if (!stop && sh_poll_ctrl_c()) {
                 sh_outln("^C");
@@ -1927,7 +2287,11 @@ static __attribute__((noinline)) int job_prepare(pipe_ws_t *ws, char **stages, i
     if (s_jobs && shell_jobs_count(s_jobs) >= SHELL_JOBS_MAX) { sh_outln("shell: too many jobs"); return 1; }
     if (!s_jobs && (s_jobs = malloc(sizeof(*s_jobs))) != NULL) memset(s_jobs, 0, sizeof(*s_jobs));
     if (!s_jobs) { sh_outln("shell: out of memory"); return 1; }
-    parse_redirs(stages[ns - 1], ws->cmd, sizeof(ws->cmd), ws->rin, ws->rout, &app);
+    if (parse_redirs(stages[ns - 1], ws->cmd, sizeof(ws->cmd), ws->rin, ws->rout, &app, NULL) & RD_ERR) {
+        sh_outln("shell: 2> is not supported on a background job");
+        jobs_trim();
+        return 1;
+    }
     expand_in_place(ws->rout, sizeof(ws->rout));
     if (!ws->rout[0]) return 0;
     resolve_path(ws->rout, ws->out_path, sizeof(ws->out_path));
@@ -1969,6 +2333,7 @@ static void run_pipeline(char *stmt)
         return;
     }
     s_pipe_lvl++;
+    int pm = s_emode, pfd = s_efd;
     char *stages[8];
     int   ns = 0;
     char *p = stmt;
@@ -1978,6 +2343,7 @@ static void run_pipeline(char *stmt)
         if (*p == '|' && p[1] != '|') { *p++ = '\0'; stages[ns++] = p; continue; }
         p++;
     }
+    if (redirs_refused(ws, stages, ns)) { s_pipe_lvl--; free(ws); s_status = 2; return; }
 
     char scratch_a[32], scratch_b[32];
     snprintf(scratch_a, sizeof(scratch_a), "/tmp/.pipe0_%d", s_pipe_lvl);
@@ -1995,7 +2361,7 @@ static void run_pipeline(char *stmt)
             int up = first ? stream.pids[first - 1] : 0;
             int rc = launch_upstream(ws, stages[first], first, up, &stream.pids[first]);
             if (rc != 0) {
-                status = rc == -ENOENT ? SHELL_EXIT_NOTFOUND : SHELL_EXIT_NOEXEC;
+                status = rc == -ENOENT ? SHELL_EXIT_NOTFOUND : rc == -E2BIG ? 2 : SHELL_EXIT_NOEXEC;
                 break;
             }
             stream.n++;
@@ -2013,10 +2379,12 @@ static void run_pipeline(char *stmt)
         char *rin = ws->rin, *rout = ws->rout;
         int   app;
         char *cmd = ws->cmd;
-        parse_redirs(stages[i], cmd, sizeof(ws->cmd), rin, rout, &app);
+        parse_redirs(stages[i], cmd, sizeof(ws->cmd), rin, rout, &app, &ws->er);
         /* Redirect filenames carry $vars/quotes like any word — expand them. */
         expand_in_place(rin, sizeof(ws->rin));
         expand_in_place(rout, sizeof(ws->rout));
+        int efd;
+        if (err_plan_begin(ws, last, &efd, pm, pfd)) { status = 1; break; }
 
         const char *stdin_file = rin[0] ? rin : (in_file[0] ? in_file : NULL);
 
@@ -2033,7 +2401,7 @@ static void run_pipeline(char *stmt)
             struct stat pst;
             if (stat(ws->out_path, &pst) == 0) { existed = 1; pre_size = (size_t)pst.st_size; }
             out_fd = open_target(ws->out_path, rout[0] ? app : 0);
-            if (out_fd < 0) { sh_outln("shell: cannot open redirection target"); status = 1; break; }
+            if (out_fd < 0) { sh_outln("shell: cannot open redirection target"); status = 1; err_plan_end(efd, pm, pfd); break; }
         } else if (last && s_func_out >= 0) {
             out_fd = s_func_out;
             inherited = 1;
@@ -2041,6 +2409,7 @@ static void run_pipeline(char *stmt)
 
         if (!inherited) s_sink_failed = 0;
         status = run_stage(cmd, stdin_file, rin[0] != 0, out_fd, ws->scratch);
+        err_plan_end(efd, pm, pfd);
         int failed = out_fd >= 0 && !inherited && s_sink_failed;
         if (failed) {
             if (status == 0) status = 1;
@@ -2059,9 +2428,11 @@ static void run_pipeline(char *stmt)
         else in_file[0] = '\0';
     }
 
-    stream_reap(&stream, status == SHELL_EXIT_NOEXEC || status == SHELL_EXIT_NOTFOUND);
+    stream_reap(&stream, stream_failed(status, first, ns));
     s_stream = outer;
     s_pipe_lvl--;
+    s_emode = pm;
+    s_efd = pfd;
     free(ws);
 
     unlink(scratch_a);
@@ -2075,6 +2446,7 @@ static __attribute__((noinline)) int run_bg_stmt(char *stmt)
     char  scratch[512];
     char *argv[24];
     int   argc = expand_tokenize(stmt, scratch, sizeof(scratch), argv, 22);
+    if (expand_refused(22)) return 2;
     if (argc == 0) return 1;
     return run_app(1, argc, argv);
 }
@@ -2106,11 +2478,13 @@ static void run_pipeline(char *stmt)
         return;
     }
     s_pipe_lvl++;
+    int pm = s_emode, pfd = s_efd;
     char *in_file = ws->in_file;
     in_file[0] = '\0';
     if (bg) sh_strlcpy(in_file, stmt, sizeof(ws->in_file));   /* the job's text, before the split */
     char *stages[8];
     int   ns = shell_pipe_split(stmt, stages, 8);
+    if (redirs_refused(ws, stages, ns)) { s_pipe_lvl--; free(ws); s_status = 2; return; }
 
     char scratch_a[32], scratch_b[32];
     snprintf(scratch_a, sizeof(scratch_a), "/tmp/.pipe0_%d", s_pipe_lvl);
@@ -2135,7 +2509,7 @@ static void run_pipeline(char *stmt)
             int up = first ? stream.pids[first - 1] : 0;
             int rc = launch_upstream(ws, stages[first], first, up, first == ns - 1, &stream.pids[first]);
             if (rc != 0) {
-                status = rc == -ENOENT ? SHELL_EXIT_NOTFOUND : SHELL_EXIT_NOEXEC;
+                status = rc == -ENOENT ? SHELL_EXIT_NOTFOUND : rc == -E2BIG ? 2 : SHELL_EXIT_NOEXEC;
                 break;
             }
             stream.n++;
@@ -2153,10 +2527,12 @@ static void run_pipeline(char *stmt)
         char *rin = ws->rin, *rout = ws->rout;
         int   app;
         char *cmd = ws->cmd;
-        parse_redirs(stages[i], cmd, sizeof(ws->cmd), rin, rout, &app);
+        parse_redirs(stages[i], cmd, sizeof(ws->cmd), rin, rout, &app, &ws->er);
         /* Redirect filenames carry $vars/quotes like any word — expand them. */
         expand_in_place(rin, sizeof(ws->rin));
         expand_in_place(rout, sizeof(ws->rout));
+        int efd;
+        if (err_plan_begin(ws, last, &efd, pm, pfd)) { status = 1; break; }
 
         const char *stdin_file = rin[0] ? rin : (in_file[0] ? in_file : NULL);
 
@@ -2173,7 +2549,7 @@ static void run_pipeline(char *stmt)
             struct stat pst;
             if (stat(ws->out_path, &pst) == 0) { existed = 1; pre_size = (size_t)pst.st_size; }
             out_fd = open_target(ws->out_path, rout[0] ? app : 0);
-            if (out_fd < 0) { sh_outln("shell: cannot open redirection target"); status = 1; break; }
+            if (out_fd < 0) { sh_outln("shell: cannot open redirection target"); status = 1; err_plan_end(efd, pm, pfd); break; }
 #ifdef SHELL_FULL
         } else if (last && s_func_out >= 0) {
             out_fd = s_func_out;
@@ -2183,6 +2559,7 @@ static void run_pipeline(char *stmt)
 
         if (!inherited) s_sink_failed = 0;
         status = run_stage(cmd, stdin_file, rin[0] != 0, out_fd, ws->scratch);
+        err_plan_end(efd, pm, pfd);
         int failed = out_fd >= 0 && !inherited && s_sink_failed;
         if (failed) {
             if (status == 0) status = 1;
@@ -2208,13 +2585,15 @@ static void run_pipeline(char *stmt)
 #endif
     {
         if (job_fd >= 0) close(job_fd);
-        stream_reap(&stream, status == SHELL_EXIT_NOEXEC || status == SHELL_EXIT_NOTFOUND);
+        stream_reap(&stream, stream_failed(status, first, ns));
 #ifdef SHELL_SH
         if (bg) jobs_trim();
 #endif
     }
     s_stream = outer;
     s_pipe_lvl--;
+    s_emode = pm;
+    s_efd = pfd;
     free(ws);
 
     unlink(scratch_a);
@@ -2313,6 +2692,7 @@ static __attribute__((noinline)) int run_bg_stmt(char *stmt)
     char  scratch[512];
     char *argv[24];
     int   argc = expand_tokenize(stmt, scratch, sizeof(scratch), argv, 22);
+    if (expand_refused(22)) return 2;
     if (argc == 0) return 1;
     return run_app(1, argc, argv);
 }
@@ -2578,6 +2958,7 @@ static __attribute__((noinline)) void ctrl_for(stmts_t *S, const char *var, cons
     if (!wbuf) { sh_outln("shell: out of memory"); s_status = 1; return; }
     char **wv = (char **)(wbuf + FOR_WORDS_BYTES);
     int    wc = expand_tokenize(words, wbuf, FOR_WORDS_BYTES, wv, FOR_WORDS_MAX);
+    if (expand_refused(FOR_WORDS_MAX)) { free(wbuf); s_status = 2; return; }
     for (int w = 0; w < wc; w++) {
         var_set(var, wv[w]);
         ctrl_run_range(S, body, end, 1);
@@ -3045,6 +3426,7 @@ static void sh_finish(int code)
  * shell: IN holds its state and text, OUT is where the state goes back). */
 static int sh_main(int argc, char **argv)
 {
+    shell_env_init();
     if (argc < 2 || argv[1][0] == '-') {
         int line = argc == 4 && strcmp(argv[1], "-p") == 0;
         int cmd  = argc >= 3 && strcmp(argv[1], "-c") == 0;

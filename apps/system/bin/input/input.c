@@ -5,6 +5,9 @@
 #include <stdarg.h>
 
 #include <duneos/input_ioctl.h>
+#include <duneos/bin_args.h>
+
+#define USAGE "usage: input"
 
 static void out(const char *s) { write(STDOUT_FILENO, s, strlen(s)); }
 static void outn(const char *s) { out(s); out("\r\n"); }
@@ -37,10 +40,17 @@ static const char *code_name(uint16_t code)
 
 void app_main(void)
 {
+    char ab[DUNEOS_EXEC_ARGS_BUF_SIZE];
+    char *argv[4]; char *cwd;
+    int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 4);
+    duneos_opts_t o;
+    if (duneos_bin_getopts(argc, argv, "", &o) != 0) { duneos_bin_badopt("input", o.bad, USAGE); duneos_exit(1); }
+    if (o.argi < argc) { duneos_bin_err("input", USAGE); duneos_exit(1); }
+
     int fd = open("/dev/input/event0", O_RDONLY);
     if (fd < 0) {
-        outn("input: /dev/input/event0 not available");
-        return;
+        duneos_bin_err("input", "/dev/input/event0 not available");
+        duneos_exit(1);
     }
 
     outn("[reading events -- press ESC to stop]");

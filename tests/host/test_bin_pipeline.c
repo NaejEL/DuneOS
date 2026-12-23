@@ -19,6 +19,8 @@
 #include "shell_wait.h"
 #include "tassert.h"
 
+void duneos_exit(int code) { exit(code); }
+
 #define NAMES 12
 
 static const char *k_names[NAMES] = {

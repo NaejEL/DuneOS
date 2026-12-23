@@ -70,6 +70,8 @@ typedef struct {
     /* 0 with the device name and gateway, or -1 for no default route. */
     int  (*default_route)(void *ctx, int sock, char *dev, size_t devsz, uint32_t *gw);
     void (*out)(void *ctx, const char *text);
+    /* Diagnostics ("no such interface", a refused change): stderr. Optional: `out` when NULL. */
+    void (*err)(void *ctx, const char *text);
     /* SIOCSIFFLAGS with or without IFF_UP: 0, or -errno. */
     int  (*set_up)(void *ctx, int sock, const char *name, bool up);
 } ifc_env_t;

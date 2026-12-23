@@ -97,6 +97,11 @@ size_t ifc_format_legacy_eth(char *out, size_t cap, const ifc_legacy_eth_t *l)
     return at;
 }
 
+static void ifc_diag(const ifc_env_t *e, const char *text)
+{
+    (e->err ? e->err : e->out)(e->ctx, text);
+}
+
 int ifc_run(const ifc_env_t *e, const char *only)
 {
     const int sock = e->sock_open(e->ctx);
@@ -115,7 +120,7 @@ int ifc_run(const ifc_env_t *e, const char *only)
 
     if (only && !shown) {
         snprintf(buf, sizeof(buf), "ifconfig: %s: no such interface\r\n", only);
-        e->out(e->ctx, buf);
+        ifc_diag(e, buf);
     } else if (!only) {
         if (!eth_listed && e->no_eth) e->no_eth(e->ctx);
         char dev[16];
@@ -229,13 +234,13 @@ int ifc_run_set(const ifc_env_t *e, const char *name, bool up)
     int status = 0;
     if (!found) {
         snprintf(buf, sizeof(buf), "ifconfig: %s: no such interface\r\n", name);
-        e->out(e->ctx, buf);
+        ifc_diag(e, buf);
         status = 1;
     } else {
         int rc = e->set_up ? e->set_up(e->ctx, sock, name, up) : -95;
         if (rc != 0) {
             snprintf(buf, sizeof(buf), "ifconfig: %s: %s\r\n", name, errno_name(-rc));
-            e->out(e->ctx, buf);
+            ifc_diag(e, buf);
             status = 1;
         }
     }

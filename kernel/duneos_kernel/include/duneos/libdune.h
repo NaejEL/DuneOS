@@ -161,6 +161,10 @@ int  duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe
 int  duneos_child_wait(int pid, int *code,
                        void (*sink)(const char *data, int len, void *ctx),
                        void *ctx, uint32_t timeout_ms);
+int  duneos_child_wait_err(int pid, int *code,
+                           void (*sink)(const char *data, int len, void *ctx), void *ctx,
+                           void (*err_sink)(const char *data, int len, void *ctx), void *err_ctx,
+                           uint32_t timeout_ms);
 int  duneos_child_stop(int pid);
 
 /* POSIX-04 (ADR 064): signals. libdune's signal()/sigaction() keep the handler

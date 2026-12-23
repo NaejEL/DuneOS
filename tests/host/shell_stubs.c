@@ -17,6 +17,17 @@ void out_append(const char *d, int n)
     o->buf[o->len] = '\0';
 }
 
+out_buf_t g_errlog;
+int g_errlog_writes;
+
+void errlog_append(const char *d, int n)
+{
+    if (g_errlog.len + n >= OUT_MAX) return;
+    memcpy(g_errlog.buf + g_errlog.len, d, (size_t)n);
+    g_errlog.len += n;
+    g_errlog.buf[g_errlog.len] = '\0';
+}
+
 /* ----- the heap, counted -------------------------------------------------- */
 
 int    g_live;
@@ -143,6 +154,16 @@ char g_argv[MAX_ARGS][64];
 char g_exec_cwd[256];
 int  g_argc;
 int  g_ext_status;
+char g_ext_err[256];
+char g_spawn_env[65536];
+
+/* The shell reads PATH and HOME from the environment as well: the host's must
+ * not leak into a test. */
+__attribute__((constructor)) static void clear_host_env(void)
+{
+    unsetenv("PATH");
+    unsetenv("HOME");
+}
 char g_child[64];
 int  g_spawns;
 
@@ -225,6 +246,14 @@ int duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe_
         fclose(f);
     }
 
+    extern char **environ;
+    g_spawn_env[0] = '\0';
+    for (char **e = environ; e && *e; e++) {
+        if (strlen(g_spawn_env) + strlen(*e) + 2 >= sizeof(g_spawn_env)) break;
+        strcat(g_spawn_env, *e);
+        strcat(g_spawn_env, "\n");
+    }
+
     if (g_spawn_fail) return -g_spawn_fail;
     struct stat pst;
     char        rb[512];
@@ -289,6 +318,8 @@ static void instant_output(ch_t *c)
             strcat(line, c->argv[i]);
         }
         strcat(line, "\n");
+        snprintf(c->err, sizeof(c->err), "%s", g_ext_err);
+        c->errlen = (int)strlen(c->err);
     } else if (strcmp(c->name, "cat") == 0 && c->argc >= 2) {
         char b[512];
         FILE *f = fopen(real(c->argv[c->argc - 1], b, sizeof(b)), "r");
@@ -304,8 +335,8 @@ static void instant_output(ch_t *c)
     c->code = g_ext_status;
 }
 
-int duneos_child_wait(int pid, int *code, void (*sink)(const char *, int, void *), void *ctx,
-                      uint32_t timeout_ms)
+int duneos_child_wait_err(int pid, int *code, void (*sink)(const char *, int, void *), void *ctx,
+                          void (*esink)(const char *, int, void *), void *ectx, uint32_t timeout_ms)
 {
     (void)timeout_ms;
     g_wait_calls++;
@@ -319,12 +350,23 @@ int duneos_child_wait(int pid, int *code, void (*sink)(const char *, int, void *
         if (sink) sink(c->out + c->outpos, n, ctx);
         c->outpos += n;
     }
+    if (c->errlen) {
+        if (esink) esink(c->err, c->errlen, ectx);
+        else if (sink) sink(c->err, c->errlen, ctx);
+        c->errlen = 0;
+    }
     if (c->ended && c->outpos >= c->outlen) {
         *code = c->code;
         c->used = 0;
         return 0;
     }
     return -ETIMEDOUT;
+}
+
+int duneos_child_wait(int pid, int *code, void (*sink)(const char *, int, void *), void *ctx,
+                      uint32_t timeout_ms)
+{
+    return duneos_child_wait_err(pid, code, sink, ctx, NULL, NULL, timeout_ms);
 }
 
 int duneos_child_stop(int pid)
@@ -339,7 +381,9 @@ void shell_stubs_reset(void)
     g_exited = 0;
     g_exit_code = 0;
     g_efault = 0;
+    g_errlog_writes = 0;
     g_ext_status = 0;
+    g_ext_err[0] = '\0';
     g_argc = 0;
     g_out_len = 0;
     g_out[0] = '\0';

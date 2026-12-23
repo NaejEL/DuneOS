@@ -169,8 +169,39 @@ static void test_child_reader(void)
     duneos_shellpipe_set_child_reader(NULL);
 }
 
+static void test_stderr_fd_goes_to_its_own_router(void)
+{
+    duneos_devfd_t out = { 0 }, err = { 0 };
+    reset();
+    s_routed_len = 0;
+    s_self = TASK_B;
+    duneos_shellpipe_set_child_router(router);
+    shellpipe_open(&err, 0);
+    shellpipe_open(&out, 0);
+    CHECK_INT(shellpipe_ioctl(&err, DUNEOS_SHELLPIPE_IOC_STDERR, NULL), 0);
+    CHECK_INT(shellpipe_ioctl(&out, DUNEOS_SHELLPIPE_IOC_PROBE, NULL), 0);
+
+    /* With no stderr router the bytes are accepted and dropped. */
+    duneos_shellpipe_set_err_router(NULL);
+    CHECK_INT(shellpipe_write(&err, "lost", 4), 4);
+    CHECK_INT(s_routed_len, 0);
+
+    duneos_shellpipe_set_err_router(router);
+    CHECK_INT(shellpipe_write(&err, "diag", 4), 4);
+    CHECK_INT(s_routed_len, 4);
+    CHECK(s_routed_task == TASK_B);
+
+    /* The same node opened plainly still reaches the stdout router, not the stderr one. */
+    s_routed_len = 0;
+    duneos_shellpipe_set_err_router(NULL);
+    CHECK_INT(shellpipe_write(&out, "std", 3), 3);
+    CHECK_INT(s_routed_len, 3);
+    duneos_shellpipe_set_child_router(NULL);
+}
+
 int main(void)
 {
+    test_stderr_fd_goes_to_its_own_router();
     test_child_router_gets_other_tasks();
     test_child_reader();
     test_owner_reaches_sink();

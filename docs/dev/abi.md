@@ -106,8 +106,8 @@ the loader's scan for defined symbols skips those.
 The current version is defined at the top of `abi.h`:
 
 ```c
-#define DUNEOS_ABI_VERSION      18
-#define DUNEOS_VERSION_STRING   "0.18.0"
+#define DUNEOS_ABI_VERSION      19
+#define DUNEOS_VERSION_STRING   "0.19.0"
 ```
 
 The release version follows the ABI: the **minor** number of
@@ -239,6 +239,12 @@ The history recorded in `abi.h` shows what each bump meant:
   `/dev/ttyUSB0` to `/dev/ttyGS0`, and the default-route ioctl to
   `/proc/net/route`. An app that used one is rebuilt against the new headers; reading
   the battery, backlight or route files needs only `FS_READ`.
+- **v19** — adds the exported symbol `duneos_child_wait_err`: `duneos_child_wait` with
+  a second sink for what the child wrote to fd 2, so a shell shows a diagnostic on its
+  console while `>` captures only fd 1 (with no second sink it behaves as
+  `duneos_child_wait`). A foreground child's fd 2 is now relayed to its parent
+  instead of reaching the console passthrough. Additive: an app that declares v18 or
+  lower still loads.
 
 ## ioctls on existing nodes
 

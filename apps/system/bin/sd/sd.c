@@ -157,12 +157,18 @@ void app_main(void)
     char *argv[8]; char *cwd;
     int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 8);
 
+    if (argc > 1 && argv[1][0] == '-' && argv[1][1] && argv[1][1] != '-') {
+        duneos_bin_badopt("sd", argv[1][1], SD_CLI_USAGE);
+        duneos_exit(SD_EXIT_USAGE);
+    }
+
     sd_args_t args;
     int rc = sd_cli_parse(argc, argv, &args);
     if (rc == SD_EXIT_OK || args.cmd == SD_CMD_FORMAT_DRY) {
         rc = run(&args);
     } else {
-        say_line(SD_CLI_USAGE);
+        write(STDERR_FILENO, SD_CLI_USAGE, strlen(SD_CLI_USAGE));
+        write(STDERR_FILENO, "\r\n", 2);
     }
     if (rc != SD_EXIT_OK) duneos_exit(rc);
 }

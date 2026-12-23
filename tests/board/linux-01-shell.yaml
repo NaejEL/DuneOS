@@ -1,0 +1,78 @@
+# LINUX-01 board run, one serial session on each board, the steps every board can run:
+#   python3 tools/dbt.py shell script tests/board/linux-01-shell.yaml --usb <port> --log linux-01.log
+# It uses only what the shell does itself and `ls`, `cat`, `ps`, which every default profile carries in
+# flash. A step that needs another bin lives in a script of its own, run on the boards whose image has it:
+#   linux-01-shell-resident.yaml  the `for` word limit in the resident interpreter (no PSRAM, no `sh`)
+#                                 CardPuter (cardputer-default), M5Stack Core (m5stack-core-default)
+#   linux-01-shell-sh.yaml        `sh -c` and the `for` word limit through `sh` (the line runner of a PSRAM board)
+#                                 T-Embed (t-embed-default)
+#   linux-01-shell-grep.yaml      grep's no-match status
+#                                 M5Stack Core (m5stack-core-default; cli-core carries grep)
+# The Guition (guition-jc4880p443c-default) carries neither `sh` nor `grep`: this script alone.
+# Never deploy a bin to the SD card for a step: a stale copy there answers instead of the image's.
+# A diagnostic is on fd 2: it reaches the console, and neither `>` nor `| cat` captures it.
+description: echo options, 2> and 2>&1, test, the command word limit, a refused flag.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+
+  - kind: run
+    command: echo -n a; echo b
+    status: 0
+    expect:
+      - '^ab$'
+
+  - kind: run
+    command: ls /nonexistent > /tmp/o
+    status: 1
+    expect:
+      - 'nonexistent'
+  - kind: run
+    command: cat /tmp/o
+    status: 0
+    expect_not:
+      - '\S'
+
+  - kind: run
+    command: ls /nonexistent 2>/dev/null
+    status: 1
+    expect_not:
+      - 'nonexistent'
+
+  - kind: run
+    command: ls /nonexistent > /tmp/o 2>&1
+    status: 1
+    expect_not:
+      - 'nonexistent'
+  - kind: run
+    command: cat /tmp/o
+    status: 0
+    expect:
+      - 'nonexistent'
+
+  - kind: run
+    command: '[ a -foo b ]'
+    status: 2
+    expect:
+      - 'unknown operand'
+
+  - kind: run
+    command: ls a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19 a20 a21 a22 a23 a24 a25 a26 a27 a28 a29 a30
+    status: 2
+    expect:
+      - 'too many words \(max 22\)'
+    expect_not:
+      - 'a1:'
+
+  - kind: run
+    command: ps -Z
+    status: 1
+    expect:
+      - "invalid option -- 'Z'"
+      - 'usage: ps'
+
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: linux-01-klog.txt

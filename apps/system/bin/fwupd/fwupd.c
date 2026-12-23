@@ -65,7 +65,18 @@ static void fail_msg(const char *msg)
     char b[320];
     int n = snprintf(b, sizeof(b), "fwupd: %s\r\n", msg);
     if (n > 0)
-        write(STDOUT_FILENO, b, (size_t)(n >= (int)sizeof(b) ? (int)sizeof(b) - 1 : n));
+        write(STDERR_FILENO, b, (size_t)(n >= (int)sizeof(b) ? (int)sizeof(b) - 1 : n));
+}
+
+static void errf(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+static void errf(const char *fmt, ...)
+{
+    char b[256];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(b, sizeof(b), fmt, ap);
+    va_end(ap);
+    write(STDERR_FILENO, b, strlen(b));
 }
 
 /* ---- the companions --------------------------------------------------------------------- */
@@ -253,14 +264,17 @@ static void report_last_update(const companion_info_t *info, int fd)
     if (strcmp(id, info->id) != 0)
         return;
     char msg[COMPANION_NOTE_MAX];
-    if (info->running_valid && strcmp(info->running, target) == 0)
+    if (info->running_valid && strcmp(info->running, target) == 0) {
         snprintf(msg, sizeof(msg), "fwupd: %s updated %s -> %s", id, from, info->running);
-    else
+        note(fd, msg);
+        say(msg);
+        say("\r\n");
+    } else {
         snprintf(msg, sizeof(msg), "fwupd: %s update NOT effective (running %s, wanted %s)",
                  id, info->running_valid ? info->running : "unreadable", target);
-    note(fd, msg);
-    say(msg);
-    say("\r\n");
+        note(fd, msg);
+        errf("%s\r\n", msg);
+    }
     unlink(PENDING_PATH);
 }
 
@@ -277,7 +291,7 @@ static int cmd_list(bool is_check)
             continue;
         companion_info_t info;
         if (ioctl(fd, COMPANION_GET_INFO, &info) != 0) {
-            sayf("fwupd: companion%d does not answer (%s)\r\n", n,
+            errf("fwupd: companion%d does not answer (%s)\r\n", n,
                  errno == ETIMEDOUT ? "timed out" : "error");
             close(fd);
             continue;
@@ -404,7 +418,7 @@ static int cmd_apply(const apply_args_t *a)
     companion_info_t info;
     int dev = find_companion(a->id, O_RDONLY, &info);
     if (dev < 0) {
-        sayf("fwupd: no companion '%s' on this board\r\n", a->id);
+        errf("fwupd: no companion '%s' on this board\r\n", a->id);
         return FWUPD_REFUSE_NO_COMPANION;
     }
 
@@ -418,7 +432,7 @@ static int cmd_apply(const apply_args_t *a)
         return FWUPD_REFUSE_NO_CATALOGUE;
     }
     if (r.state == IMG_ABSENT) {
-        sayf("fwupd: the image %s %s is not on this device: stage it with `dbt system deploy` "
+        errf("fwupd: the image %s %s is not on this device: stage it with `dbt system deploy` "
              "or `dbt system flash`\r\n", r.entry.id, r.entry.version);
         close(dev);
         return FWUPD_REFUSE_NO_IMAGE;
@@ -516,6 +530,11 @@ void app_main(void)
     int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 10);
     int rc;
 
+    if (argc > 1 && argv[1][0] == '-' && argv[1][1]) {
+        duneos_bin_badopt("fwupd", argv[1][1], USAGE);
+        duneos_exit(FWUPD_USAGE);
+    }
+
     /* argc 0: started by init.yaml, with no command line: the boot-time check. */
     if (argc == 0) {
         rc = cmd_list(true);
@@ -526,13 +545,13 @@ void app_main(void)
     } else if (argc >= 3 && strcmp(argv[1], "apply") == 0) {
         apply_args_t a;
         if (parse_apply(argc, argv, &a) != 0) {
-            say(USAGE);
+            write(STDERR_FILENO, USAGE, strlen(USAGE));
             rc = FWUPD_USAGE;
         } else {
             rc = cmd_apply(&a);
         }
     } else {
-        say(USAGE);
+        write(STDERR_FILENO, USAGE, strlen(USAGE));
         rc = FWUPD_USAGE;
     }
     if (rc != FWUPD_OK)

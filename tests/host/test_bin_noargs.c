@@ -23,6 +23,7 @@ static int run_bin(const char *cmd, const char *args, char *out, size_t outsz)
     if (pid == 0) {
         setenv("T_ARGS", args, 1);
         dup2(p[1], STDOUT_FILENO);
+        dup2(p[1], STDERR_FILENO);
         close(p[0]);
         close(p[1]);
         char exe[64];
@@ -57,7 +58,7 @@ static void test_missing_file(void)
     }
 }
 
-static void test_only_argv0_still_prints_usage(void)
+static void test_only_argv0_still_fails_with_usage(void)
 {
     static const char *const cmds[] = { "stop", "start", "restart" };
     char path[96];
@@ -68,9 +69,10 @@ static void test_only_argv0_still_prints_usage(void)
         fclose(f);
         char out[256], want[96];
         int st = run_bin(cmds[i], path, out, sizeof(out));
-        snprintf(want, sizeof(want), "usage: %s <name>\r\n", cmds[i]);
+        snprintf(want, sizeof(want), "%s: usage: %s <name>\r\n", cmds[i], cmds[i]);
         CHECK_STR(out, want);
-        CHECK_INT(st, 0);
+        CHECK_INT(st, 1);
+        CHECK(strstr(out, "SUPERVISOR-CALL") == NULL);
     }
     unlink(path);
 }
@@ -80,7 +82,7 @@ int main(void)
     snprintf(g_dir, sizeof(g_dir), "/tmp/duneos_noargs_XXXXXX");
     if (!mkdtemp(g_dir)) { perror("mkdtemp"); return 2; }
     test_missing_file();
-    test_only_argv0_still_prints_usage();
+    test_only_argv0_still_fails_with_usage();
     rmdir(g_dir);
     return t_report("test_bin_noargs");
 }
