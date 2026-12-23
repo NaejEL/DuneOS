@@ -30,12 +30,14 @@ void app_main(void) { duneos_exit(0); }
 #include <string.h>
 #include <stdbool.h>
 #include <stdint.h>
-#include <sys/stat.h>           /* mkdir for /tmp/state */
+#include <sys/stat.h>           /* mkdir for /run */
 
 #include <duneos/gpio_ioctl.h>
 #include <duneos/input_ioctl.h>
-#include <duneos/ambient.h>     /* AMBIENT_MOD_* + /tmp/state/kbd */
+#include <duneos/ambient.h>     /* AMBIENT_MOD_* + /run/kbd */
 #include <duneos/dlog.h>
+#include <duneos/libdune.h>
+#include "kb_config.h"
 
 extern int usleep(unsigned int useconds);
 
@@ -111,18 +113,16 @@ static const uint8_t s_keymap[4][14][LAYERS] = {
     /* col 13 */   {' ',  ' ',  0          } },
 };
 
-/* ----- configurable sticky modifiers (ADR 027, /etc/kb_iomatrix) ----- */
+/* ----- configurable sticky modifiers (ADR 027, kb_config.h) ----- */
 /* Each of Fn/Shift/Ctrl/Alt has a latch MODE from config.yaml:
  *   momentary : hold to use, never latches (the bare modifier)
  *   toggle    : a tap latches until the next tap (nav/gaming without holding Fn)
  *   oneshot   : a tap latches for the NEXT key only (sticky-keys), then clears
  * Fn/Shift select the keymap layer (2 / 1); Ctrl/Alt are held-modifier events
  * apps consume (KEY_CTRL/KEY_ALT). Opt is left as a plain momentary modifier.
- * The latched set is published to /tmp/state/kbd for the status bar. */
+ * The latched set is published to /run/kbd for the status bar. */
 
-extern int duneos_config_path(const char *app, char *out, size_t outsz);
-
-typedef enum { MOD_MOMENTARY, MOD_TOGGLE, MOD_ONESHOT } latch_mode_t;
+typedef enum { MOD_MOMENTARY = KB_MOMENTARY, MOD_TOGGLE = KB_TOGGLE, MOD_ONESHOT = KB_ONESHOT } latch_mode_t;
 
 typedef struct {
     const char  *name;     /* config key                                       */
@@ -162,54 +162,35 @@ static void mod_step(modifier_t *m, bool phys)
     }
 }
 
-static latch_mode_t parse_mode(const char *s)
+static int read_file(void *ctx, const char *path, char *buf, size_t cap)
 {
-    while (*s == ' ' || *s == '\t') s++;
-    if (strncmp(s, "moment",  6) == 0) return MOD_MOMENTARY;
-    if (strncmp(s, "oneshot", 7) == 0 || strncmp(s, "one-shot", 8) == 0) return MOD_ONESHOT;
-    return MOD_TOGGLE;
-}
-
-/* /etc/kb_iomatrix/config.yaml — one "name: mode" line per modifier.
- * Missing file or keys keep the table defaults. */
-static void read_config(void)
-{
-    char path[64];
-    if (duneos_config_path("kb_iomatrix", path, sizeof(path)) != 0) return;
+    (void)ctx;
     int fd = open(path, O_RDONLY);
-    if (fd < 0) return;
-    /* Read the whole file: the comment header alone can exceed a small buffer,
-     * pushing the actual `name: mode` lines past a single short read. Loop so a
-     * partial read() can't truncate the config silently. */
-    char buf[1024];
-    int total = 0;
+    if (fd < 0) return -1;
+    /* The comment header alone can exceed a small buffer: loop so a partial read()
+     * cannot truncate the config silently. */
+    size_t total = 0;
     for (;;) {
-        int r = (int)read(fd, buf + total, sizeof(buf) - 1 - total);
+        int r = (int)read(fd, buf + total, cap - 1 - total);
         if (r <= 0) break;
-        total += r;
-        if (total >= (int)sizeof(buf) - 1) break;
+        total += (size_t)r;
+        if (total >= cap - 1) break;
     }
     close(fd);
-    if (total <= 0) return;
     buf[total] = '\0';
+    return (int)total;
+}
 
-    for (char *line = buf; line && *line; ) {
-        char *nl = strchr(line, '\n');
-        if (nl) *nl = '\0';
-        char *colon = strchr(line, ':');
-        if (colon) {
-            *colon = '\0';
-            char *name = line;  while (*name == ' ' || *name == '\t') name++;
-            char *end  = name + strlen(name);
-            while (end > name && (end[-1] == ' ' || end[-1] == '\t' || end[-1] == '\r'))
-                *--end = '\0';
-            if (*name && *name != '#')
-                for (int i = 0; i < NMODS; i++)
-                    if (strcmp(s_mods[i].name, name) == 0)
-                        s_mods[i].mode = parse_mode(colon + 1);
-        }
-        line = nl ? nl + 1 : 0;
-    }
+/* /data/kb_iomatrix/config.yaml first, then the board's /etc/kb_iomatrix/config.yaml; a
+ * missing file or key keeps the table default. */
+static void read_config(void)
+{
+    char data[64];
+    const char *dp = duneos_data_path_lookup("kb_iomatrix", "config.yaml", data, sizeof(data)) == 0 ? data : NULL;
+    kb_config_t c;
+    kb_config_load(dp, "/etc/kb_iomatrix/config.yaml", read_file, NULL, &c);
+    for (int i = 0; i < NMODS; i++) s_mods[i].mode = (latch_mode_t)c.modes[i];
+    if (c.refused[0]) DLOGW("config.yaml refused, the board's copy is used: %s", c.refused);
 }
 
 #define KB_ROW_SELECT_LINES  3    /* the 74HC138 address inputs                  */
@@ -253,7 +234,7 @@ static void inject(const input_event_t *ev)
     ioctl(input_fd, INPUT_INJECT_EVENT, (void *)ev);
 }
 
-/* Publish the latched modifiers to /tmp/state/kbd (ADR 027) for the status bar:
+/* Publish the latched modifiers to /run/kbd (ADR 027) for the status bar:
  * `locks` = all latched, `oneshot` = those armed in one-shot mode (own colour).
  * Only writes on change. */
 static void publish_locks(void)
@@ -309,7 +290,7 @@ void app_main(void)
         duneos_exit(4);
     }
 
-    read_config();   /* per-modifier latch mode from /etc/kb_iomatrix */
+    read_config();
     DLOGI("ready (%d cols)", DUNEOS_KB_NUM_COLS);
 
     memset(s_prev_state, 0, sizeof(s_prev_state));

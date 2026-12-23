@@ -77,3 +77,7 @@ listed with a reason in `tools/dbt/embedded_assets_allow.yaml`.
 - **A compatibility mode for the old `dst`:** rejected, the one in-tree user is migrated.
 - **Writable state in the search order** (`/data/<app>/`): rejected, it has its own helpers and
   assets stay read-only.
+
+## Addendum 2026-12-23: `/data/<daemon>/` overrides the daemon's Linux path
+
+A daemon that has a Linux counterpart reads that daemon's path and format (`/etc/syslog.conf`, `/etc/ntp.conf`, `/etc/wpa_supplicant/wpa_supplicant.conf`, ...), and `/data/<daemon>/<file>` overrides it, so a person edits on the device what a re-flash does not erase. `duneos_conf_find(daemon, file, etc_path, out, outsz)` in libdune answers with `/data/<daemon>/<file>` when that is a regular file, else `etc_path`; the whole file wins, the two are never merged. `/etc/<app>/config.yaml`, with the same `/data/<app>/config.yaml` override, stays only for DuneOS's own apps that no Linux tool matches (`kb_iomatrix`). The comment on "Configuration paths" in `libdune.h` states the rule. `duneos_app_slot()` and `duneos_app_running()` find a daemon by name whatever the number of running apps, where the old fixed arrays of 8 and 16 slots could miss it.

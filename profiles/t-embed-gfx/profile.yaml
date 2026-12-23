@@ -24,17 +24,18 @@ apps_flash:
 - splash
 - launcher
 - iconcache
-- logd
+- syslogd
 - battery_daemon
 - bqinfo
 - bqprov
 # wifi is here for criterion 19: it is the app whose passphrase prompt goes
 # through the text-entry entry point, so it is the only way to see the on-screen
-# keyboard presented on a board with no physical keys. wifi_daemon ships with it
+# keyboard presented on a board with no physical keys. wpa_supplicant ships with it
 # but is NOT auto-started (same reason as the CardPuter full profile: the
 # WiFi runtime costs ~40-50 KiB DRAM); the app starts it on demand.
 - wifi
-- wifi_daemon
+- wpa_supplicant
+- ntpd
 - networking
 # SETTINGS-01: read-only board panels; its Network panel hands off to wifi.
 - settings
@@ -65,7 +66,7 @@ apps_flash:
 init_flash:
 - path: /bin/splash.dap
   restart: no
-- path: /bin/logd.dap
+- path: /bin/syslogd.dap
   restart: always
 - path: /bin/usb_shell.dap
   restart: always

@@ -52,7 +52,7 @@ holds its exit code.
 
 `run` behaves exactly like typing a command from `/bin`: the shell starts the app as a foreground
 child in its own task, shows what it prints, waits for it and sets `$?` to its exit code (126 when it
-could not start, 127 when it was not found). A service such as `wifi_daemon` never returns, so
+could not start, 127 when it was not found). A service such as `wpa_supplicant` never returns, so
 start it in the background. A command that hangs stops with **Ctrl-C** on a serial console (USB, UART,
 telnet; the prompt returns and `$?` is 130), or with `killall <name>` from another shell (`$?` is 143).
 A program that catches `SIGINT` (or `SIGTERM`) runs its handler first, but a
@@ -67,13 +67,13 @@ that name is already running). It is **not** the same as a trailing `&`: `run -b
 apps that outlive the shell's attention, while `&` starts a job of the shell (below).
 
 ```text
-$ run -b wifi_daemon
-[bg] wifi_daemon
+$ run -b wpa_supplicant
+[bg] wpa_supplicant
 $ iw dev wlan0 scan
-$ stop wifi_daemon
+$ stop wpa_supplicant
 ```
 
-`iw dev wlan0 connect <ssid>` joins an open network through the daemon without saving it: nothing is remembered, and the daemon does not retry it after a failure or a lost link. It refuses a network the last scan shows as secured. To save a network, give `wpa_cli` its name and password: `wpa_cli set_network 0 ssid '"home"'`, `wpa_cli set_network 0 psk '"password"'`, then `wpa_cli select_network 0`.
+`iw dev wlan0 connect <ssid>` joins an open network through the daemon without saving it: nothing is remembered, and the daemon does not retry it after a failure or a lost link. It refuses a network the last scan shows as secured. To save a network, give `wpa_cli` its name and password: `wpa_cli add_network` (it prints the new id, say `0`), `wpa_cli set_network 0 ssid '"MyNetwork"'`, `wpa_cli set_network 0 psk '"MyPassword"'`, `wpa_cli select_network 0`, then `wpa_cli save_config`. See [wpa_supplicant](../dev/reference/wpa-supplicant.md).
 
 `ifconfig wlan0 down` (or `ap0 down`) takes the interface down by hand and `ifconfig wlan0 up` brings it back; while it is down, scans and joins fail and the daemon does not reconnect. When nothing needs the radio any more, WiFi gives back its memory.
 

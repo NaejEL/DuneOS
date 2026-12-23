@@ -191,7 +191,7 @@ The reasons apps read the files and not the bus:
   matters on the no-PSRAM CardPuter's RAM budget.
 
 The Wi-Fi and keyboard signals (`ambient_wifi_t`, `ambient_kbd_t`) stay
-ambient files under `/tmp/state/`
+ambient files under `/run/`
 ([ADR 027](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/027-ambient-system-state.md));
 they share the header `<duneos/ambient.h>`.
 

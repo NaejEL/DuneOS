@@ -35,7 +35,8 @@ apps_flash:
 - tail
 - kb_iomatrix
 - usb_shell
-- wifi_daemon
+- wpa_supplicant
+- ntpd
 - networking
 - splash
 init_flash:
@@ -43,7 +44,7 @@ init_flash:
   restart: always
 - path: /bin/usb_shell.dap
   restart: always
-- path: /bin/wifi_daemon.dap
+- path: /bin/wpa_supplicant.dap
   restart: always
 - path: /bin/networking.dap
   restart: no

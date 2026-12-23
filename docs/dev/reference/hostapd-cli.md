@@ -8,7 +8,7 @@ hostapd_cli [-i ap0] status|all_sta|enable|disable|reload
 
 | Command | What it does |
 | --- | --- |
-| `status` | Prints the lines of `/tmp/state/hostapd` (`state`, `error`, `detail`, `ssid`, `channel`, `wpa`, `key_mgmt`, `pairwise`, `num_sta`, `address`, `owner`, `seq`). Exit 1 when the state carries an error. |
+| `status` | Prints the lines of `/run/hostapd` (`state`, `error`, `detail`, `ssid`, `channel`, `wpa`, `key_mgmt`, `pairwise`, `num_sta`, `address`, `owner`, `seq`). Exit 1 when the state carries an error. |
 | `all_sta` | Prints one line per associated station, its MAC address, followed by an `ip=` line when a lease is known (a DuneOS addition). |
 | `enable` | Starts the AP from the configuration file. |
 | `disable` | Stops the AP; hostapd keeps running. |

@@ -91,7 +91,7 @@ keys above.
   address, hostapd notices within 2 seconds, restarts the link without the built-in pool, and
   the address stays the one `ifup` set.
 - No control socket: `hostapd_cli` talks to the daemon over `duneos_send` and reads
-  `/tmp/state/hostapd`.
+  `/run/hostapd`.
 - `sae_password` is not accepted: the radio holds one password.
 
 ## Verbs and the state file
@@ -103,7 +103,7 @@ error is reported. A refusal for lack of memory or an I/O error is retried at 5,
 and then every 60 seconds; `EBUSY` (another app owns the AP), `ENOTSUP`, `EINVAL` and a
 configuration error wait for `enable` or `reload`.
 
-`/tmp/state/hostapd`:
+`/run/hostapd`:
 
 | Key | Meaning |
 | --- | --- |
@@ -121,7 +121,7 @@ configuration error wait for `enable` or `reload`.
 `/data/hostapd/hostapd.conf` is readable by every app whose manifest has the filesystem
 read permission (for example `cat`, `grep`, `nano`, the shells, Settings and hostapd), and
 writable by every app with the write permission. It is not readable from a PC over MTP, and it
-never goes on the SD card. This is the same exposure as `/data/wifi/known.yaml`. hostapd
+never goes on the SD card. This is the same exposure as `/data/wpa_supplicant/wpa_supplicant.conf`. hostapd
 itself never writes the passphrase to its state file, its log, stdout or stderr, and wipes
 its copy in memory after starting the AP.
 
@@ -131,4 +131,4 @@ its copy in memory after starting the AP.
 | --- | --- |
 | `hostapd`, `/etc/hostapd/hostapd.conf` | hostapd, a subset; `/data/hostapd/hostapd.conf` overrides `/etc` |
 | `hostapd_cli` | hostapd_cli, a subset |
-| `/tmp/state/hostapd` | Linux has a control socket; DuneOS publishes a state file (ADR 044) |
+| `/run/hostapd` | Linux has a control socket; DuneOS publishes a state file (ADR 044) |

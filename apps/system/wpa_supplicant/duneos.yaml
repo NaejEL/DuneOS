@@ -1,0 +1,12 @@
+name: wpa_supplicant
+version: "0.2.0"
+required_abi_version: 6
+# NET (16) + FS_READ (32) + FS_WRITE (64) — incl. dlog and the config file.
+permissions: 112
+stack_size: 8192
+sources:
+  - $SDK/log/dlog.c
+  - $SDK/net/known_yaml.c
+  - $SDK/net/wpa_conf.c
+  - $SDK/net/wpa_scan.c
+description: "WiFi station daemon (wpa_supplicant flags and wpa_supplicant.conf subset); control verbs over the mailbox."

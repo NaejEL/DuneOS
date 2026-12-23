@@ -27,7 +27,7 @@ void app_main(void)
     out("tcp_client: waiting for network...\r\n");
 
     if (duneos_netif_wait_ip(15000) != 0) {
-        out("tcp_client: no network after 15 s — is wifi_daemon running?\r\n");
+        out("tcp_client: no network after 15 s — is wpa_supplicant running?\r\n");
         duneos_exit(1);
         return;
     }

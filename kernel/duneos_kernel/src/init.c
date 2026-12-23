@@ -173,6 +173,48 @@ static void app_name_from_path(const char *path, char *out, size_t outsz)
     out[len] = '\0';
 }
 
+/* The names the network daemons had before they took their Linux names. An init.yaml
+ * written for them keeps working: the entry starts the new app, with one warning. */
+static const struct { const char *old_name, *new_name; } s_legacy_names[] = {
+    { "wifi_daemon",  "wpa_supplicant" },
+    { "logd",         "syslogd"        },
+    { "telnet_shell", "telnetd"        },
+};
+
+static const char *legacy_replacement(const char *name)
+{
+    for (size_t i = 0; i < sizeof(s_legacy_names) / sizeof(s_legacy_names[0]); i++)
+        if (strcmp(name, s_legacy_names[i].old_name) == 0) return s_legacy_names[i].new_name;
+    return NULL;
+}
+
+int duneos_init_rename_legacy(duneos_init_config_t *cfg)
+{
+    int renamed = 0;
+    for (int i = 0; i < cfg->count; i++) {
+        duneos_service_desc_t *sv = &cfg->services[i];
+
+        const char *after_new = legacy_replacement(sv->after);
+        if (after_new) strlcpy(sv->after, after_new, sizeof(sv->after));
+
+        char name[64];
+        app_name_from_path(sv->path, name, sizeof(name));
+        const char *new_name = legacy_replacement(name);
+        if (!new_name) continue;
+
+        const char *base = strrchr(sv->path, '/');
+        size_t dir = base ? (size_t)(base - sv->path) + 1 : 0;
+        size_t len = strlen(sv->path);
+        bool dap = len > 4 && strcmp(sv->path + len - 4, ".dap") == 0;
+        char fixed[sizeof(sv->path)];
+        snprintf(fixed, sizeof(fixed), "%.*s%s%s", (int)dir, sv->path, new_name, dap ? ".dap" : "");
+        klog_w(TAG, "init: '%s' is now '%s', start it by that name", name, new_name);
+        strlcpy(sv->path, fixed, sizeof(sv->path));
+        renamed++;
+    }
+    return renamed;
+}
+
 int duneos_init_load(duneos_init_config_t *cfg)
 {
     if (!cfg) return -EINVAL;
@@ -242,6 +284,8 @@ int duneos_init_load(duneos_init_config_t *cfg)
             free(tmp);
             continue;
         }
+
+        duneos_init_rename_legacy(tmp);
 
         int added = 0;
         for (int s = 0; s < tmp->count; s++) {

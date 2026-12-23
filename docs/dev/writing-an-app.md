@@ -222,7 +222,7 @@ true}`, and includes the standard header names: `<sys/socket.h>`,
 ```
 
 - The network stack starts with WiFi: call `duneos_wifi_init()` (or let
-  `wifi_daemon` run). Before that, `socket()` fails with `ENETDOWN` and
+  `wpa_supplicant` run). Before that, `socket()` fails with `ENETDOWN` and
   `getaddrinfo()` returns `EAI_FAIL`. Loopback (`127.0.0.1`) needs no
   association.
 - A socket is an ordinary fd: `read`, `write`, `close`, `fcntl`, `ioctl`

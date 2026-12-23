@@ -39,7 +39,7 @@ pool and the app arena, and `cat /proc/<pid>/status` has one process's memory (`
 | `ls` | `ls` | `-1 -a -l -h -p -F` | `ls /` lists every mount point, `/proc` and `/sys` included. Names carry no suffix unless `-p` (`/`) or `-F` (`/` and `*`). `-l` prints `mode links owner group size date name`; owner and group are `root`, the link count is 1 and the mode comes from the entry's kind. |
 | `tail` | `tail` | `-n N`, `-f`, `[FILE]` | With no file or `-`, reads standard input; on a pipe, `N` above 32 is refused. `-f` follows until Ctrl-C and prints no banner. An empty file prints nothing and exits 0. |
 | `nano` | `nano` | `nano FILE` | `Esc` is the command key: the key layer of these boards does not deliver Ctrl chords. The prompts and menu names are `nano`'s. |
-| `logread` | BusyBox `logread` | `-f` | Prints every `*.log` of the log directory (`/sd/log`, else `/log`) in name order. `-f` follows them and starts a file again from its beginning when it was truncated or rotated. |
+| `logread` | BusyBox `logread` | `-f` | Prints every log of `/sd/var/log` (the apps' `<app>.log` files and the files [`syslogd`](../dev/reference/syslogd.md) writes, rotated ones included) in name order, in the syslog line format. `-f` follows them and starts a file again from its beginning when it was truncated or rotated. Without an SD card there is no log directory: read the kernel ring with `klog`. |
 
 ## Hardware and network
 
@@ -51,7 +51,7 @@ pool and the app arena, and `cat /proc/<pid>/status` has one process's memory (`
 | `route` | `route` | `route [-n]` | Always numeric. Reads `/proc/net/route`. |
 | `ping` | BusyBox `ping` | `-c COUNT`, `-W SECONDS`, `-q`, `HOST` | Without `-c` it runs until Ctrl-C. A lost request prints no line. `ping HOST 3` is refused: the count is `-c 3`. |
 | `iw` | `iw` | `iw dev`, `iw dev wlan0 scan\|link\|disconnect\|connect SSID` | The radio gives no access point address: a scan shows `00:00:00:00:00:00`. `connect` joins an open network for the session. |
-| `wpa_cli` | `wpa_cli` | `-i wlan0`, `scan`, `scan_results`, `status`, `list_networks`, `add_network`, `set_network ID ssid\|psk\|key_mgmt VALUE`, `get_network ID ssid\|key_mgmt`, `select_network ID`, `enable_network ID`, `remove_network ID`, `save_config`, `disconnect`, `reconnect` | The saved networks are `known.yaml`; `set_network` writes at once, so `save_config` has nothing to do. A key is never printed: `get_network ID psk` answers `FAIL`. |
+| `wpa_cli` | `wpa_cli` | `-i wlan0`, `scan`, `scan_results`, `status`, `list_networks`, `add_network`, `set_network ID ssid\|psk\|key_mgmt VALUE`, `get_network ID ssid\|key_mgmt`, `select_network ID`, `enable_network ID`, `disable_network ID`, `remove_network ID`, `save_config`, `disconnect`, `reconnect` | The saved networks are `wpa_supplicant.conf`; `set_network` changes the list in memory and `save_config` writes the file. A key is never printed: `get_network ID psk` answers `FAIL`. See [wpa_supplicant](../dev/reference/wpa-supplicant.md). |
 | `ifup`, `ifdown` | Debian `ifup`, `ifdown` | `-a`, `-n`, `-v`, `-f`, `-i FILE`, `IF...` | Reads `/data/network/interfaces`, else `/etc/network/interfaces` ([accepted lines](../dev/reference/interfaces.md)). |
 | `hostapd_cli` | `hostapd_cli` | `-i ap0`, `status`, `all_sta`, `enable`, `disable`, `reload` | Drives the `hostapd` service ([reference](../dev/reference/hostapd-cli.md)). |
 | `wget` | BusyBox `wget` | `-q`, `-O FILE`, `-T SECONDS`, `URL` | `http://` only, no redirects ([reference](../dev/reference/wget.md)). |
@@ -71,6 +71,11 @@ pool and the app arena, and `cat /proc/<pid>/status` has one process's memory (`
 | `iw join SSID PSK`, `iw reconnect` | `wpa_cli set_network` / `select_network`, `wpa_cli reconnect` |
 | `kill NAME` | `killall NAME` (or `kill PID`) |
 | `i2c scan` | `i2cdetect -y BUS` |
+| `wifi_daemon` (service) | `wpa_supplicant`; the clock moved to `ntpd` |
+| `logd` (service) | `syslogd` |
+| `telnet_shell` (service) | `telnetd` |
 
-There is no alias for an old name: it answers `not found`. The old `iw` verbs answer with the command
-that replaced them.
+There is no alias for an old command name: it answers `not found`. The old `iw` verbs answer with the command
+that replaced them. The three services are the exception: an `init.yaml` entry that still names the old
+service starts the new one and the kernel logs one warning, but `dbt system check` refuses a profile that
+names the old one. The old name goes away one release later.

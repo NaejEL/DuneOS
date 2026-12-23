@@ -275,7 +275,36 @@ def recovery_path_error(profile: dict, board_cfg: dict | None = None) -> str | N
     return None
 
 
-SYSTEM_SHELLS = ("usb_shell", "uart_shell", "jtag_shell", "telnet_shell")
+SYSTEM_SHELLS = ("usb_shell", "uart_shell", "jtag_shell", "telnetd")
+
+# The daemons that took their Linux names (ADR 083). The kernel still starts an old init.yaml
+# entry by the new name, with a warning; a profile is the source of that file, so it must say
+# the new name.
+LEGACY_APP_NAMES = {
+    "wifi_daemon": "wpa_supplicant",
+    "logd": "syslogd",
+    "telnet_shell": "telnetd",
+}
+
+
+def legacy_names_errors(profile: dict) -> list[str]:
+    """One message per place the profile still names an app by a name it no longer has."""
+    found: list[str] = []
+    for key in ("apps_flash", "apps_sd"):
+        for app in profile_groups.explicit_apps(profile, key):
+            if app in LEGACY_APP_NAMES:
+                found.append(f"{key} lists '{app}': it is now '{LEGACY_APP_NAMES[app]}'")
+    for key in ("init_flash", "init_sd"):
+        for entry in profile.get(key, []):
+            base = str(entry.get("path", "")).rsplit("/", 1)[-1]
+            if base.endswith(".dap"):
+                base = base[:-len(".dap")]
+            if base in LEGACY_APP_NAMES:
+                found.append(f"{key} starts '{base}': it is now '{LEGACY_APP_NAMES[base]}'")
+            after = str(entry.get("after", ""))
+            if after in LEGACY_APP_NAMES:
+                found.append(f"{key} waits for '{after}': it is now '{LEGACY_APP_NAMES[after]}'")
+    return found
 PROCESS_TOOLS = ("ps", "kill", "stop", "services")
 
 
@@ -332,6 +361,9 @@ def check_profile(profile: dict) -> int:
 
     for message in expansion.errors:
         print(f"  ✗ {message}")
+        errors += 1
+    for message in legacy_names_errors(profile):
+        print(f"  ✗ profile '{name}': {message}")
         errors += 1
     profile_groups.report(profile)
 

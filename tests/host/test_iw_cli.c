@@ -18,6 +18,10 @@ int main(void)
     CHECK_INT(kind(2, dev), IW_DEV);
     char *scan[] = { "iw", "dev", "wlan0", "scan" };
     CHECK_INT(kind(4, scan), IW_SCAN);
+    char *passive[] = { "iw", "dev", "wlan0", "scan", "passive" };
+    CHECK_INT(kind(5, passive), IW_SCAN_PASSIVE);
+    char *scanx[] = { "iw", "dev", "wlan0", "scan", "active" };
+    CHECK_INT(kind(5, scanx), IW_BAD_USAGE);
     char *link[] = { "iw", "dev", "wlan0", "link" };
     CHECK_INT(kind(4, link), IW_LINK);
     char *dis[] = { "iw", "dev", "wlan0", "disconnect" };

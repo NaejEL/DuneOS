@@ -1,4 +1,4 @@
-"""wifi_daemon publishes `connecting` only through the policy unit or after a real attempt.
+"""wpa_supplicant publishes `connecting` only through the policy unit or after a real attempt.
 
 An administratively down wlan0 must read `down` at once: the daemon asks `wifi_policy.c` what to
 publish on a link loss and on STATUS, and runs its idle step through `wp_timeout_step`, so no scan
@@ -10,7 +10,7 @@ import subprocess
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-DAEMON = "apps/system/wifi_daemon/wifi_daemon.c"
+DAEMON = "apps/system/wpa_supplicant/wpa_supplicant.c"
 
 
 def _index(path: str) -> str:

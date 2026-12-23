@@ -126,3 +126,11 @@ No call site in `apps/` writes per frame. `logd` only mentions `dlog()` in comme
   central control, but makes `logd` a logging bottleneck and a single point of
   failure. Rejected: housekeeping belongs out of band (like `logrotate`), not
   in every `write`.
+
+## Addendum 2026-12-23: `syslogd`, the syslog line, and no log on flash
+
+- **`logd` is `syslogd`** ([ADR 083](083-linux-userland-names-and-formats.md)): BusyBox's flags (`-O FILE`, `-s SIZE`, `-b N`, `-n`) and a subset of `/etc/syslog.conf` (override `/data/syslogd/syslog.conf`). It drains `/dev/kmsg` into `/var/log` files by the rules, and rotates every file of the directory, the apps' own `<app>.log` files included. The YAML keys of `logd` are refused with a hint at the flags.
+- **Line format.** `Mmm dd hh:mm:ss <host> <tag>[<pid>]: <msg>`, built by `sdk/log/logfmt.c` for `dlog` and `syslogd` alike; `<host>` is the first word of `/etc/hostname`, else `duneos`.
+- **One root, and it is the card.** Every writer uses `/sd/var/log`. **No log is ever written to the internal flash**: the former `/log` fallback is gone, because past one chunk each line costs about one flash erase. Without a card `dlog` sends warnings and errors to the kernel ring (read with `klog`) and drops info lines; `syslogd` idles. `logread` reads `/sd/var/log`.
+- **Bounded repeats.** A repeating fault (connect, scan, clock sync) is logged three times until the next success, whatever the destination.
+- **Named deviation: no `/dev/log`.** Linux's is an `AF_UNIX` datagram socket and DuneOS has no `AF_UNIX`; a device node would add a kernel driver and a ring in internal RAM. Apps keep writing through `dlog`. Revisited with the kernel log node.

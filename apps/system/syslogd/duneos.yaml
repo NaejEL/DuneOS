@@ -1,0 +1,11 @@
+name: syslogd
+version: "0.2.0"
+required_abi_version: 1
+# FS_READ (32) | FS_WRITE (64) — drains /dev/kmsg, scans the log dir and rotates/unlinks files.
+permissions: 96
+# Background housekeeping daemon: small, sleeps most of the time. opendir
+# allocates a DIR; 4 KiB is comfortable headroom.
+stack_size: 4096
+sources:
+  - $SDK/log/logfmt.c
+description: "System logger (BusyBox syslogd flags, /etc/syslog.conf subset): drains /dev/kmsg and rotates /sd/var/log."

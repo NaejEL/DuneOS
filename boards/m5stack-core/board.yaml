@@ -166,5 +166,5 @@ board:
   wifi_min_largest_block: 16384
   # The IRAM-only exec memory kept in one piece for bala, the biggest app (48072 B, rounded up to
   # 16 B): an app of 4096 B or more that would break that extent up goes to the 8-bit overflow
-  # instead (ram_budget.yaml exec_keep). With the boot set resident, only wifi_daemon does.
+  # instead (ram_budget.yaml exec_keep). With the boot set resident, only wpa_supplicant does.
   exec_keep_bytes: 48080

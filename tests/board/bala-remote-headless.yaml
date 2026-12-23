@@ -25,7 +25,7 @@ steps:
     command: stop launcher
     status: any
   - kind: run
-    command: run -b wifi_daemon
+    command: run -b wpa_supplicant
     status: any
   - kind: run
     command: iw dev wlan0 connect OPEN_SSID

@@ -14,7 +14,7 @@
 # commit and the date.
 # On m5stack-core-netram this run is AC17 and re-derives the pre-flight (NET-RAM-03 AC5/Q7): replace the
 # proxy row `reclaim.wifi_preflight_watermark.derivation.measured.m5stack-core` of its ram_budget.yaml
-# with the first driver-init and lwIP-start rows of /tmp/state/netmem, then recompute BOTH thresholds from
+# with the first driver-init and lwIP-start rows of /run/netmem, then recompute BOTH thresholds from
 # the larger of the two boards: WIFI_INIT_MIN_FREE_INTERNAL = driver_init_first + lwip_start + 8192, and
 # WIFI_INIT_MIN_LARGEST_BLOCK = the largest single bring-up allocation of the probe build's region dump
 # + 4096. Change drv_wifi.c, the host test and rambudget.py to the same values.
@@ -28,7 +28,7 @@ steps:
     command: cat /proc/meminfo
     status: 0
   - kind: run
-    command: run -b wifi_daemon
+    command: run -b wpa_supplicant
     status: 0
   - kind: sleep
     seconds: 5
@@ -78,7 +78,7 @@ steps:
   - kind: run
     command: killall ap_smoke
   - kind: run
-    command: stop wifi_daemon
+    command: stop wpa_supplicant
     status: 0
   - kind: sleep
     seconds: 10
@@ -86,16 +86,16 @@ steps:
     command: cat /proc/meminfo
     status: 0
   - kind: run
-    command: rm -f /tmp/state/wifi
+    command: rm -f /run/wifi
     status: 0
   - kind: run
-    command: rm -f /tmp/state/wifi_scan
+    command: rm -f /run/wifi_scan
     status: 0
   - kind: run
-    command: rm -f /tmp/state/wifi_survey
+    command: rm -f /run/wifi_survey
     status: 0
   - kind: run
-    command: rm -f /tmp/net_status
+    command: rm -f /run/net_status
     status: 0
   - kind: run
     command: cat /proc/meminfo
@@ -104,7 +104,7 @@ steps:
     count: 3
     steps:
       - kind: run
-        command: run -b wifi_daemon
+        command: run -b wpa_supplicant
         status: 0
       - kind: sleep
         seconds: 5
@@ -129,7 +129,7 @@ steps:
       - kind: run
         command: killall ap_smoke
       - kind: run
-        command: stop wifi_daemon
+        command: stop wpa_supplicant
         status: 0
       - kind: sleep
         seconds: 5

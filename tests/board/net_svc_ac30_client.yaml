@@ -9,7 +9,7 @@ steps:
   - kind: sleep
     seconds: 15
   - kind: run
-    command: run -b wifi_daemon
+    command: run -b wpa_supplicant
   - kind: sleep
     seconds: 20
   - kind: run

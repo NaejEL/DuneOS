@@ -44,3 +44,22 @@ A command gains the output shape of its counterpart where a script reads it: `ps
 Named deviations, each with its reason: `ps` prints `root`, `0:00` and PPID 1 because there are no users and no per-process CPU accounting; `ls -l` prints `root root` and a link count of 1 for the same reason; `nano` takes `Esc` as its command key because the keyboard layer does not deliver Ctrl chords; `evtest` keeps the Linux names for event codes with the values of this system's input layer; `route` is always numeric; `iw` reports an all-zero access point address because the radio driver exposes none; `ping HOST 3` is refused (`-c 3` is the count); `reboot download` has no counterpart and stays because a native-USB board cannot enter the ROM download mode otherwise.
 
 `klog` (Linux: `dmesg`) is the next rename.
+
+## Addendum 2026-12-23: the daemons
+
+The services take the name, flags and configuration format of the Linux daemon that does their job, as subsets that refuse an unknown key by name, each with a `/data/<daemon>/` override ([ADR 080](080-per-app-data-directories.md)):
+
+| Was | Now | Configuration |
+| --- | --- | --- |
+| `logd` | `syslogd` | `/etc/syslog.conf` ([ADR 038](038-userspace-logging.md)) |
+| `telnet_shell` | `telnetd` | none; `-p PORT` |
+| `wifi_daemon` (WiFi) | `wpa_supplicant` | `/etc/wpa_supplicant/wpa_supplicant.conf`, replacing `known.yaml` ([ADR 044](044-daemon-control-plane.md)) |
+| `wifi_daemon` (SNTP) | `ntpd` | `/etc/ntp.conf` ([ADR 053](053-wall-clock-sntp-in-userspace.md)) |
+
+Compatibility, for one release: an `init.yaml` entry that names an old service starts the new one with one kernel warning, `dbt system check` refuses a profile that names it, and `known.yaml` is migrated once into the new file and left in place. These are removed one release after this change. Commands keep no alias, as above.
+
+Named deviations, each with its reason. No control socket: `wpa_supplicant`'s requests go through the app mailbox and `/run/wpa_req`, answers through `/run/wpa_reply`, because DuneOS has no `AF_UNIX` socket. `DUNEOS_SURVEY_PASSIVE` is an extension verb with the §4 reason: `wpa_ctrl` has no request that listens without probing, and Linux does it with `iw dev wlan0 scan passive`, which is wired to it. No `/dev/log` for the same `AF_UNIX` reason. `telnetd -l` accepts only `/bin/sh`, the built-in shell, because another program cannot own a socket as its console.
+
+`kb_iomatrix` stays YAML (`/data/kb_iomatrix/config.yaml`, then `/etc/kb_iomatrix/config.yaml`), by §4's exception: no Linux tool configures the latch mode of each modifier of a GPIO key matrix, since Linux keeps keymaps and sticky keys in the keyboard layout (kbd, XKB). It is now editable on the device (`restart kb_iomatrix` applies an edit), as §3 asks.
+
+`/run` replaces `/tmp/state` ([ADR 027](027-ambient-system-state.md)), and `apps/system/btn_gpio`, a stub that nothing started, is removed.

@@ -112,6 +112,18 @@ static const char *strip_slash(const char *path)
     return (path[0] == '/') ? path + 1 : path;
 }
 
+/* /run is a second mount of this one store, so it takes no RAM of its own: its files
+ * are the store's "run/<name>" entries, and /tmp does not list them. */
+#define TMPFS_RUN_PREFIX "run/"
+
+static const char *tmpfs_name(void *ctx, const char *path, char *buf, size_t bufsz)
+{
+    const char *name = strip_slash(path);
+    if (!ctx) return name;
+    snprintf(buf, bufsz, TMPFS_RUN_PREFIX "%s", name);
+    return buf;
+}
+
 /* ----- backend members --------------------------------------------------- */
 
 static tmpfs_fd_t *fd_get(int fd)
@@ -122,8 +134,9 @@ static tmpfs_fd_t *fd_get(int fd)
 
 static int tmpfs_open(void *ctx, const char *path, int flags, int mode)
 {
-    (void)ctx; (void)mode;
-    const char *name = strip_slash(path);
+    (void)mode;
+    char nbuf[TMPFS_NAME_MAX];
+    const char *name = tmpfs_name(ctx, path, nbuf, sizeof(nbuf));
 
     osal_mutex_lock(s_lock);
 
@@ -280,10 +293,10 @@ static int tmpfs_poll(void *ctx, int fd, uint32_t kinds)
 
 static int tmpfs_stat(void *ctx, const char *path, struct stat *st)
 {
-    (void)ctx;
-    const char *name = strip_slash(path);
+    char nbuf[TMPFS_NAME_MAX];
+    const char *name = tmpfs_name(ctx, path, nbuf, sizeof(nbuf));
     memset(st, 0, sizeof(*st));
-    if (name[0] == '\0') {                /* the mount root "/tmp" itself */
+    if (strip_slash(path)[0] == '\0') {   /* the mount root itself */
         st->st_mode = S_IFDIR | 0777;
         return 0;
     }
@@ -296,8 +309,8 @@ static int tmpfs_stat(void *ctx, const char *path, struct stat *st)
 
 static int tmpfs_unlink(void *ctx, const char *path)
 {
-    (void)ctx;
-    const char *name = strip_slash(path);
+    char nbuf[TMPFS_NAME_MAX];
+    const char *name = tmpfs_name(ctx, path, nbuf, sizeof(nbuf));
     osal_mutex_lock(s_lock);
     tmpfs_inode_t *inode = inode_find(name);
     if (!inode) {
@@ -312,9 +325,9 @@ static int tmpfs_unlink(void *ctx, const char *path)
 
 static int tmpfs_rename(void *ctx, const char *src, const char *dst)
 {
-    (void)ctx;
-    const char *sname = strip_slash(src);
-    const char *dname = strip_slash(dst);
+    char sbuf[TMPFS_NAME_MAX], dbuf[TMPFS_NAME_MAX];
+    const char *sname = tmpfs_name(ctx, src, sbuf, sizeof(sbuf));
+    const char *dname = tmpfs_name(ctx, dst, dbuf, sizeof(dbuf));
     osal_mutex_lock(s_lock);
     tmpfs_inode_t *inode = inode_find(sname);
     if (!inode) {
@@ -361,19 +374,21 @@ static void *tmpfs_opendir(void *ctx, const char *path, int *err)
 
 static struct dirent *tmpfs_readdir(void *ctx, void *pdir)
 {
-    (void)ctx;
     tmpfs_dir_ctx_t *dir = pdir;
     static struct dirent ent;
+    const size_t plen = sizeof(TMPFS_RUN_PREFIX) - 1;
 
     while (dir->scan_idx < TMPFS_MAX_FILES) {
         int i = dir->scan_idx++;
-        if (s_inodes[i].used) {
-            memset(&ent, 0, sizeof(ent));
-            ent.d_ino  = (ino_t)(i + 1);
-            ent.d_type = DT_REG;
-            strlcpy(ent.d_name, s_inodes[i].name, sizeof(ent.d_name));
-            return &ent;
-        }
+        if (!s_inodes[i].used) continue;
+        const char *name = s_inodes[i].name;
+        bool in_run = strncmp(name, TMPFS_RUN_PREFIX, plen) == 0;
+        if (in_run != (ctx != NULL)) continue;
+        memset(&ent, 0, sizeof(ent));
+        ent.d_ino  = (ino_t)(i + 1);
+        ent.d_type = DT_REG;
+        strlcpy(ent.d_name, in_run ? name + plen : name, sizeof(ent.d_name));
+        return &ent;
     }
     return NULL;
 }
@@ -415,12 +430,13 @@ int duneos_vfs_mount_tmp(void)
 
     int err = duneos_vfs_waits_init(duneos_vfs_get());
     if (err == 0) err = duneos_vfs_mount_native("/tmp", &duneos_tmpfs_backend, NULL);
+    if (err == 0) err = duneos_vfs_mount_native("/run", &duneos_tmpfs_backend, (void *)TMPFS_RUN_PREFIX);
     if (err < 0) {
         klog_e(TAG, "mount /tmp: %d", err);
         osal_mutex_destroy(s_lock);
         return err;
     }
 
-    klog_i(TAG, "/tmp ready (%d file slots, heap-backed)", TMPFS_MAX_FILES);
+    klog_i(TAG, "/tmp and /run ready (%d file slots, heap-backed)", TMPFS_MAX_FILES);
     return 0;
 }

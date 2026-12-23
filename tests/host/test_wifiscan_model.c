@@ -1,6 +1,6 @@
 /*
  * apps/user/wifiscan/wifiscan_model.c — the wifiscan app's pure half, compiled
- * from the shipped source: blob parsing, freshness, sorting, channel view,
+ * from the shipped source: reply rows, freshness, sorting, channel view,
  * labels.
  */
 
@@ -23,56 +23,33 @@ static duneos_wifi_bss_t ap(const char *ssid, uint8_t last, int8_t rssi,
     return r;
 }
 
-static size_t blob(uint8_t *buf, uint8_t seq, uint8_t count,
-                   const duneos_wifi_bss_t *recs, int nrecs)
+static void test_from_rows(void)
 {
-    buf[0] = seq;
-    buf[1] = count;
-    memcpy(buf + 2, recs, (size_t)nrecs * sizeof(*recs));
-    return 2 + (size_t)nrecs * sizeof(*recs);
-}
+    wpa_bss_row_t rows[WS_MAX_AP + 4];
+    duneos_wifi_bss_t out[WS_MAX_AP];
+    memset(rows, 0, sizeof(rows));
+    for (int i = 0; i < WS_MAX_AP + 4; i++) {
+        snprintf(rows[i].ssid, sizeof(rows[i].ssid), "net%d", i);
+        rows[i].bssid[5] = (uint8_t)i;
+        rows[i].rssi = -50;
+        rows[i].channel = 6;
+        rows[i].auth = DUNEOS_WIFI_AUTH_WPA2_PSK;
+    }
 
-static void test_parse(void)
-{
-    static uint8_t buf[2 + (WS_MAX_AP + 4) * sizeof(duneos_wifi_bss_t)];
-    duneos_wifi_bss_t in[WS_MAX_AP + 4], out[WS_MAX_AP];
-    uint8_t seq = 0;
-
-    for (int i = 0; i < WS_MAX_AP + 4; i++) in[i] = ap("net", (uint8_t)i, -50, 6);
-
-    CHECK_INT(ws_parse(buf, 0, &seq, out, WS_MAX_AP), -1);
-    CHECK_INT(ws_parse(buf, 1, &seq, out, WS_MAX_AP), -1);
-
-    size_t len = blob(buf, 7, 0, in, 0);
-    CHECK_INT(ws_parse(buf, len, &seq, out, WS_MAX_AP), 0);
-    CHECK_INT(seq, 7);
-
-    len = blob(buf, 9, 3, in, 3);
-    seq = 0;
-    CHECK_INT(ws_parse(buf, len, &seq, out, WS_MAX_AP), 3);
-    CHECK_INT(seq, 9);
+    CHECK_INT(ws_from_rows(rows, 0, out, WS_MAX_AP), 0);
+    CHECK_INT(ws_from_rows(rows, 3, out, WS_MAX_AP), 3);
+    CHECK_STR(out[2].ssid, "net2");
     CHECK_INT(out[2].bssid[5], 2);
+    CHECK_INT(out[2].rssi, -50);
+    CHECK_INT(out[2].channel, 6);
+    CHECK_INT(out[2].auth, DUNEOS_WIFI_AUTH_WPA2_PSK);
 
-    /* Body one byte short of the announced records: a torn read. */
-    seq = 0;
-    CHECK_INT(ws_parse(buf, len - 1, &seq, out, WS_MAX_AP), -1);
-    CHECK_INT(seq, 0);
-    len = blob(buf, 9, 3, in, 2);
-    CHECK_INT(ws_parse(buf, len, &seq, out, WS_MAX_AP), -1);
+    CHECK_INT(ws_from_rows(rows, WS_MAX_AP + 4, out, WS_MAX_AP), WS_MAX_AP);
+    CHECK_INT(ws_from_rows(rows, WS_MAX_AP, out, 4), 4);
 
-    /* A count above the cap is clamped to the cap. */
-    len = blob(buf, 1, WS_MAX_AP + 4, in, WS_MAX_AP + 4);
-    CHECK_INT(ws_parse(buf, len, &seq, out, WS_MAX_AP), WS_MAX_AP);
-    len = blob(buf, 1, WS_MAX_AP + 4, in, WS_MAX_AP);
-    CHECK_INT(ws_parse(buf, len, &seq, out, WS_MAX_AP), WS_MAX_AP);
-    CHECK_INT(ws_parse(buf, len, &seq, out, 4), 4);
-
-    /* An unterminated SSID is terminated on the way in. */
-    duneos_wifi_bss_t raw = ap("", 1, -40, 1);
-    memset(raw.ssid, 'x', sizeof(raw.ssid));
-    len = blob(buf, 2, 1, &raw, 1);
-    CHECK_INT(ws_parse(buf, len, &seq, out, WS_MAX_AP), 1);
-    CHECK_INT(strlen(out[0].ssid), sizeof(out[0].ssid) - 1);
+    rows[0].auth = 200;
+    CHECK_INT(ws_from_rows(rows, 1, out, WS_MAX_AP), 1);
+    CHECK_INT(out[0].auth, DUNEOS_WIFI_AUTH_OTHER);
 }
 
 static void test_freshness(void)
@@ -202,7 +179,7 @@ static void test_labels(void)
 
 int main(void)
 {
-    test_parse();
+    test_from_rows();
     test_freshness();
     test_sort();
     test_channels();

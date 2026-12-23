@@ -22,7 +22,7 @@
  *   - CONFIG_DUNEOS_DRV_RAW80211=y  (board sdkconfig.defaults)
  *   - CONFIG_DUNEOS_DRV_WIFI=y      (dependency)
  *   - manifest permissions must include DUNEOS_PERM_NET_RAW (1u << 10)
- *   - WiFi must be initialised (e.g. wifi_daemon running, or duneos_wifi_init()
+ *   - WiFi must be initialised (e.g. wpa_supplicant running, or duneos_wifi_init()
  *     called earlier in the same app)
  *
  * Interface values — binary-compatible with esp_wifi_types.h wifi_interface_t:

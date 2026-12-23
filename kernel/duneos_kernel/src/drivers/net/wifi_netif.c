@@ -37,7 +37,7 @@ static int                   s_h = -1;
  * socket an app left, a DHCP release, an ARP) for as long as the netif exists, and
  * esp_wifi_internal_tx() posts each one to a queue the radio owns: once esp_wifi_deinit() has
  * freed that queue the post is a send on a stale handle (xQueueGenericSend, the fault of a
- * stopped wifi_daemon). The path is closed before the radio goes down and reopens on the next
+ * stopped wpa_supplicant). The path is closed before the radio goes down and reopens on the next
  * association; a frame refused while it is closed is a dropped frame, as on a link that is down.
  * Declared next to s_attached so the three bytes share one word. */
 static bool                  s_tx_closed;

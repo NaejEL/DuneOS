@@ -1,7 +1,7 @@
 """A temporary join never reaches the saved-networks writers.
 
 `iw dev wlan0 connect` and the daemon's `JOINTEMP` are session-only: from `cmd_join_temp` in each of
-`wifi_daemon` and `iw`, no call chain through the unit's own functions reaches `known_yaml_save`
+`wpa_supplicant` and `iw`, no call chain through the unit's own functions reaches `known_yaml_save`
 or `known_yaml_store_write`. Reads the git index (LEG-38).
 """
 
@@ -14,7 +14,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 WRITERS = ("known_yaml_save", "known_yaml_store_write")
 
 UNITS = {
-    "wifi_daemon": ("apps/system/wifi_daemon/wifi_daemon.c", "apps/system/wifi_daemon/wifi_policy.c"),
+    "wpa_supplicant": ("apps/system/wpa_supplicant/wpa_supplicant.c", "apps/system/wpa_supplicant/wifi_policy.c"),
     "iw": ("apps/system/bin/iw/iw.c", "apps/system/bin/iw/iw_cli.c"),
 }
 

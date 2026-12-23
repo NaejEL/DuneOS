@@ -6,7 +6,7 @@ Three things buy it, and each is pinned here from the git index (LEG-38):
 - the heap runs from flash (CONFIG_HEAP_PLACE_FUNCTION_INTO_FLASH), which is safe
   only while no ISR registered with ESP_INTR_FLAG_IRAM, and no IRAM_ATTR function,
   reaches the heap — the audit of specs/SPEC-ram-02-cardputer-wifi-ram.md;
-- wifi_daemon publishes its state files with every failure logged, because with
+- wpa_supplicant publishes its state files with every failure logged, because with
   WiFi up tmpfs refuses a new chunk and `iw scan` timed out in silence.
 """
 
@@ -23,7 +23,7 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 from dbt import sdkconfig_check  # noqa: E402
 
 MAIN_C = "kernel/duneos_boot/duneos_boot.c"
-WIFI_DAEMON_C = "apps/system/wifi_daemon/wifi_daemon.c"
+WIFI_DAEMON_C = "apps/system/wpa_supplicant/wpa_supplicant.c"
 VFS_TMP_C = "kernel/duneos_kernel/src/vfs_tmp.c"
 OPTION = "HEAP_PLACE_FUNCTION_INTO_FLASH"
 BOARDS = ("m5stack-cardputer", "lilygo-t-embed-cc1101")
@@ -209,7 +209,7 @@ def test_o_trunc_keeps_the_first_chunk():
     assert m and "tmpfs_file_reset(" in m.group(1)
 
 
-# ---- wifi_daemon -----------------------------------------------------------
+# ---- wpa_supplicant -----------------------------------------------------------
 
 def daemon_src():
     return strip_comments(blob(WIFI_DAEMON_C))

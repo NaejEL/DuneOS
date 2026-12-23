@@ -10,11 +10,11 @@ exec_pool:
   date: 2026-12-22
 exec_overflow_max:
   value: 12288
-  source: "the loader's bound on the 8-bit heap held for exec, all overflow ranges together (EXEC_OVERFLOW_MAX, loader.c): a range is opened for one load that no IRAM-only extent serves, or for an app of 4096 B or more that would break the kept extent (wifi_daemon, 5948 B), sized to that app, and handed back with its last block, so the heap holds 0 B at idle and only what such an app takes while it runs"
+  source: "the loader's bound on the 8-bit heap held for exec, all overflow ranges together (EXEC_OVERFLOW_MAX, loader.c): a range is opened for one load that no IRAM-only extent serves, or for an app of 4096 B or more that would break the kept extent (wpa_supplicant, 5948 B), sized to that app, and handed back with its last block, so the heap holds 0 B at idle and only what such an app takes while it runs"
   date: 2026-12-21
 exec_keep:
   value: 48080
-  source: "CONFIG_DUNEOS_EXEC_KEEP_BYTES 48080 (board.yaml exec_keep_bytes: 48080, bspgen): the loader keeps one whole IRAM-only extent for the largest app (bala, 48072 B, rounded up to 16 B) and sends an app of 4096 B or more to an overflow range when placing it would leave the extent below this figure. On the 74320 B pool uart_shell 23452 + battery_daemon 1252 + bala 48072 = 72776 B fit together (1544 B spare) and wifi_daemon (5948 B) is the one app that spills; a command under 4096 B is placed in the pool. Computed from the built images; the board run of 2026-12-21 (`bala probe` loads with wifi_daemon resident and the launcher stopped) was made with the smaller images"
+  source: "CONFIG_DUNEOS_EXEC_KEEP_BYTES 48080 (board.yaml exec_keep_bytes: 48080, bspgen): the loader keeps one whole IRAM-only extent for the largest app (bala, 48072 B, rounded up to 16 B) and sends an app of 4096 B or more to an overflow range when placing it would leave the extent below this figure. On the 74320 B pool uart_shell 23452 + battery_daemon 1252 + bala 48072 = 72776 B fit together (1544 B spare) and wpa_supplicant (5948 B) is the one app that spills; a command under 4096 B is placed in the pool. Computed from the built images; the board run of 2026-12-21 (`bala probe` loads with wpa_supplicant resident and the launcher stopped) was made with the smaller images"
   date: 2026-12-23
 exec_pool_8bit_released:
   value: 65536
@@ -107,10 +107,10 @@ reclaim:
   task_stacks:
     bytes: 9216
     bytes_source: measured
-    cost: "a stack too small overflows into the heap (LEG-37): uart_shell keeps 2048 B above the peak measured at the interpreter's nesting bound, the watchpoint and the canary stay on; wifi_daemon (peak 6784 B in a 10064 B stack, 8192 B of manifest plus its control block) is not lowered"
+    cost: "a stack too small overflows into the heap (LEG-37): uart_shell keeps 2048 B above the peak measured at the interpreter's nesting bound, the watchpoint and the canary stay on; wpa_supplicant (peak 6784 B in a 10064 B stack, 8192 B of manifest plus its control block) is not lowered"
     decision: adopted
-    reason: "NET-RAM-04 Q6 and the owner decision of cycle 1: uart_shell 20480 B -> 11264 B on the M5 Core (and kincony-A16, the other board that runs it, same code and compiler; no other board runs uart_shell). Measured peak 8688 B, headless on the M5 (`dbt shell script` after `reboot`, `ps` high-water mark): source once (6976 B), source then a function then $(...) (7760 B), three nested functions (8448 B), two nested $(...) under a function and a function under $(...) (no higher), and the 8688 B of a script whose inner command is not found (the error path is the deepest); peak + 2048 B = 10736 B, rounded up to 1024 B = 11264 B, which closes the 3083 B shortfall of `dbt system size` in the WiFi-up scenario. wifi_daemon: peak 6784 B reached at start and unchanged through a scan, a join that finds no peer, a disconnect, ifconfig wlan0 down and up and a stop; its association path was not run (the open peer network was not up on the bench), so its 8192 B stays as it was, 3280 B above the peak"
-    hook: "AC15/AC18 `ps` peaks over smoke.yaml, net_ram_*.yaml and bala-remote*.yaml: uart_shell stack_used under 10752 B (new size minus 512 B) and wifi_daemon through an associated join and leave"
+    reason: "NET-RAM-04 Q6 and the owner decision of cycle 1: uart_shell 20480 B -> 11264 B on the M5 Core (and kincony-A16, the other board that runs it, same code and compiler; no other board runs uart_shell). Measured peak 8688 B, headless on the M5 (`dbt shell script` after `reboot`, `ps` high-water mark): source once (6976 B), source then a function then $(...) (7760 B), three nested functions (8448 B), two nested $(...) under a function and a function under $(...) (no higher), and the 8688 B of a script whose inner command is not found (the error path is the deepest); peak + 2048 B = 10736 B, rounded up to 1024 B = 11264 B, which closes the 3083 B shortfall of `dbt system size` in the WiFi-up scenario. wpa_supplicant: peak 6784 B reached at start and unchanged through a scan, a join that finds no peer, a disconnect, ifconfig wlan0 down and up and a stop; its association path was not run (the open peer network was not up on the bench), so its 8192 B stays as it was, 3280 B above the peak"
+    hook: "AC15/AC18 `ps` peaks over smoke.yaml, net_ram_*.yaml and bala-remote*.yaml: uart_shell stack_used under 10752 B (new size minus 512 B) and wpa_supplicant through an associated join and leave"
   iram_to_flash:
     bytes: 5496
     bytes_source: measured
@@ -134,7 +134,7 @@ reclaim:
     bytes_source: computed
     cost: "none"
     decision: rejected
-    reason: "Q6: wifi_daemon (12612 B resident) is already not in init_flash of m5stack-core-default, it starts with `run -b wifi_daemon` or the wifi app; battery_daemon serves the battery state, and starting it on first use would change what the launcher shows"
+    reason: "Q6: wpa_supplicant (12612 B resident) is already not in init_flash of m5stack-core-default, it starts with `run -b wpa_supplicant` or the wifi app; battery_daemon serves the battery state, and starting it on first use would change what the launcher shows"
   wifi_preflight_watermark:
     bytes: 12176
     bytes_source: computed
@@ -161,7 +161,7 @@ reclaim:
   netmem_ledger_shipped:
     bytes: 340
     bytes_source: map
-    cost: "the per-step record (/tmp/state/netmem, 336 B) that every NET-RAM board script and `free` read on the shipped kernel would be gone from a shipped build"
+    cost: "the per-step record (/run/netmem, 336 B) that every NET-RAM board script and `free` read on the shipped kernel would be gone from a shipped build"
     decision: rejected
     reason: "676 B (340 B of DRAM plus the 336 B file) against the measurement flow of AC16/AC17 on m5stack-core-netram, which runs the shipped kernel; the lever is closed by this decision"
   daemon_tmp_files:
@@ -193,7 +193,7 @@ reclaim:
     bytes_source: computed
     cost: "the phone must join the same network as the M5 (the station), so it keeps its usual network and internet only if that network is the one the M5 joins"
     decision: adopted
-    reason: "NET-RAM-04 Q1: the remote is gated over the station through wifi_daemon; the station costs 57544 B (78968 to 21424 on 6d6dd330), the soft-AP 52704 B with ap_smoke alone, a gap of 4840 B in the AP's favour, 7 % of the 65536 B the exec pool returns; an AP-only remote needs an AP owner that is interim (ap_smoke) or proposed (ap_daemon) and bala may not call duneos_wifi_*; the soft-AP beside bala is measured and reported by AC22, not gated"
+    reason: "NET-RAM-04 Q1: the remote is gated over the station through wpa_supplicant; the station costs 57544 B (78968 to 21424 on 6d6dd330), the soft-AP 52704 B with ap_smoke alone, a gap of 4840 B in the AP's favour, 7 % of the 65536 B the exec pool returns; an AP-only remote needs an AP owner that is interim (ap_smoke) or proposed (ap_daemon) and bala may not call duneos_wifi_*; the soft-AP beside bala is measured and reported by AC22, not gated"
 
 # The network ledger (NET-RAM-01, `dbt ram-ledger`, project/net-ram-ledger.md): every figure is
 # `{value, source, date, commit}`, `source` being map | measured | computed | estimate, and an
@@ -248,13 +248,13 @@ network:
       dram: { value: 0, source: estimate, date: 2026-12-20, basis: "the kernel side of one httpd connection is the tcp_connection per-unit figure; the buffers are in the app's own pool" }
   modes:
     sta:
-      internal_bytes: { value: 57544, source: measured, date: 2026-12-21, commit: "6d6dd330", note: "m5stack-core-netram, tests/board/net_ram_baseline.yaml point 1 -> 2: INTERNAL free 78968 -> 21424, wifi_daemon resident and associated to the peer's open AP, first bring-up of the boot (driver init 30268, lwIP start 4036, attach 544, associated 2284 in the netmem rows); net_ram_m5.yaml on m5stack-core-default read the same 78976 -> 21424" }
+      internal_bytes: { value: 57544, source: measured, date: 2026-12-21, commit: "6d6dd330", note: "m5stack-core-netram, tests/board/net_ram_baseline.yaml point 1 -> 2: INTERNAL free 78968 -> 21424, wpa_supplicant resident and associated to the peer's open AP, first bring-up of the boot (driver init 30268, lwIP start 4036, attach 544, associated 2284 in the netmem rows); net_ram_m5.yaml on m5stack-core-default read the same 78976 -> 21424" }
       internal_largest_after: { value: 16384, source: measured, date: 2026-12-21, commit: "6d6dd330", note: "the same two runs: INTERNAL largest 16384 B associated" }
     ap:
-      internal_bytes: { value: 73532, source: measured, date: 2026-12-21, commit: "6d6dd330", note: "m5stack-core-netram, net_ram_baseline.yaml point 1 -> 3: 78968 -> 5436 (largest 3712), soft-AP up after `iw disconnect`, wifi_daemon and ap_smoke resident; without wifi_daemon (net_ram_ap_m5.yaml) 78976 -> 26272 (largest 21504) with ap_smoke alone" }
-      internal_largest_after: { value: 3712, source: measured, date: 2026-12-21, commit: "6d6dd330", note: "net_ram_baseline.yaml point 3, wifi_daemon and ap_smoke resident" }
+      internal_bytes: { value: 73532, source: measured, date: 2026-12-21, commit: "6d6dd330", note: "m5stack-core-netram, net_ram_baseline.yaml point 1 -> 3: 78968 -> 5436 (largest 3712), soft-AP up after `iw disconnect`, wpa_supplicant and ap_smoke resident; without wpa_supplicant (net_ram_ap_m5.yaml) 78976 -> 26272 (largest 21504) with ap_smoke alone" }
+      internal_largest_after: { value: 3712, source: measured, date: 2026-12-21, commit: "6d6dd330", note: "net_ram_baseline.yaml point 3, wpa_supplicant and ap_smoke resident" }
     apsta:
-      internal_bytes: { value: 50176, source: estimate, date: 2026-12-20, basis: "the caller's reading: ~67.5 KB idle minus ~18.5 KB with the soft-AP up = ~49 KB; the board run of 2026-12-21 could not measure it: with the soft-AP up and wifi_daemon resident 5436 B were left and `iw join` could not load (alloc failed: relocation chunk 1020 B, heap largest 608 B), so no station joined beside the AP" }
+      internal_bytes: { value: 50176, source: estimate, date: 2026-12-20, basis: "the caller's reading: ~67.5 KB idle minus ~18.5 KB with the soft-AP up = ~49 KB; the board run of 2026-12-21 could not measure it: with the soft-AP up and wpa_supplicant resident 5436 B were left and `iw join` could not load (alloc failed: relocation chunk 1020 B, heap largest 608 B), so no station joined beside the AP" }
       internal_largest_after: { value: 21504, source: estimate, date: 2026-12-21, basis: "the largest block the soft-AP left with ap_smoke alone (net_ram_ap_m5.yaml, 21504 B measured); the daemon's resident blocks take from the heap, they do not open a larger hole. The exec pool no longer sits in the 8-bit heap, so this reading is the old layout's floor. An ESTIMATE carried over from the old layout, not measured on this one: the AC22 board run (soft-AP beside bala) measures it and replaces this row; the soft-AP beside the station is reported, not gated" }
   per_unit:
     udp_socket: { value: 384, source: estimate, date: 2026-12-20, basis: "lwIP netconn + UDP pcb + two mailboxes, about 100 + 70 + 2 x 6 x 4 B and the sys_mbox/sys_sem objects; calibrate with the probe build" }
@@ -271,10 +271,10 @@ network:
       budget: { value: 16384, source: estimate, date: 2026-12-20, basis: "the owner's bound on the remote's peak increment over bala alone with the network up (specs/SPEC-bala-02-web-remote.md AC17); driving must stay under it" }
   permanent:
     lwip_tcpip_thread: { value: 4036, source: measured, date: 2026-12-21, commit: "6d6dd330", note: "the lwip start row of the netmem record (39376 -> 35340) on the first bring-up of the boot, net_ram_baseline.yaml on m5stack-core-netram (4016 on the net_ram_m5.yaml run)" }
-    nvs_and_event_loop: { value: 6864, source: measured, date: 2026-12-21, commit: "6d6dd330", note: "net_ram_down.yaml on m5stack-core-netram: free 58708 with wifi_daemon resident before the driver started, 47808 once `ifconfig wlan0 down` released it, so 10900 B are kept; minus the lwIP thread (4036) that is 6864 B, which also holds any growth of the supervisor's slot list during the run (not split by this run). A full stop and the four rm -f leave 12248 B below a fresh boot (78968 -> 66720, net_ram_baseline.yaml)" }
+    nvs_and_event_loop: { value: 6864, source: measured, date: 2026-12-21, commit: "6d6dd330", note: "net_ram_down.yaml on m5stack-core-netram: free 58708 with wpa_supplicant resident before the driver started, 47808 once `ifconfig wlan0 down` released it, so 10900 B are kept; minus the lwIP thread (4036) that is 6864 B, which also holds any growth of the supervisor's slot list during the run (not split by this run). A full stop and the four rm -f leave 12248 B below a fresh boot (78968 -> 66720, net_ram_baseline.yaml)" }
   floor:
     idle_free_min: { value: 98304, source: computed, date: 2026-12-20, commit: "d92e1d50", note: "NET-RAM-03 target: internal free with the boot set and the launcher up and no WiFi, 96 KiB" }
-    sta_free_min: { value: 33792, source: computed, date: 2026-12-20, commit: "d92e1d50", note: "NET-RAM-03 target: associated station with wifi_daemon resident = margins.internal 8192 + per_unit.in_flight 25600" }
+    sta_free_min: { value: 33792, source: computed, date: 2026-12-20, commit: "d92e1d50", note: "NET-RAM-03 target: associated station with wpa_supplicant resident = margins.internal 8192 + per_unit.in_flight 25600" }
     sta_largest_min: { value: 16384, source: computed, date: 2026-12-20, commit: "d92e1d50", note: "NET-RAM-03 target: largest block with the station associated, the pre-flight's largest-block threshold" }
     bala_remote_free_min: { value: 32768, source: computed, date: 2026-12-21, commit: "82532ad8", note: "NET-RAM-04 Q8: internal free to hold at every 60 s sample with bala running its remote beside the station (the station target 33792 less one 1024 B client, rounded down to 32 KiB)" }
     bala_remote_largest_min: { value: 16384, source: computed, date: 2026-12-21, commit: "82532ad8", note: "NET-RAM-04 Q8: largest internal block to hold with bala running its remote beside the station, the pre-flight's largest-block threshold" }

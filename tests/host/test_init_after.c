@@ -123,10 +123,36 @@ static void test_failed_predecessor_releases_dependents(void)
     CHECK(was_launched("/bin/battery_daemon.dap"));
 }
 
+static void test_old_daemon_names_start_the_new_apps(void)
+{
+    static duneos_init_config_t cfg;
+    memset(&cfg, 0, sizeof(cfg));
+    add(&cfg, "/bin/wifi_daemon.dap", NULL);
+    add(&cfg, "/sd/bin/logd.dap", NULL);
+    add(&cfg, "/bin/telnet_shell.dap", "wifi_daemon");
+    add(&cfg, "/bin/launcher.dap", NULL);
+    add(&cfg, "/bin/ntpd.dap", "logd");
+
+    CHECK_INT(duneos_init_rename_legacy(&cfg), 3);
+    CHECK_STR(cfg.services[0].path, "/bin/wpa_supplicant.dap");
+    CHECK_STR(cfg.services[1].path, "/sd/bin/syslogd.dap");
+    CHECK_STR(cfg.services[2].path, "/bin/telnetd.dap");
+    CHECK_STR(cfg.services[2].after, "wpa_supplicant");
+    CHECK_STR(cfg.services[3].path, "/bin/launcher.dap");
+    CHECK_STR(cfg.services[4].after, "syslogd");
+    CHECK_INT(duneos_init_rename_legacy(&cfg), 0);
+
+    reset(NULL, NULL);
+    CHECK_INT(duneos_init_run(&cfg), 5);
+    CHECK(was_launched("/bin/wpa_supplicant.dap"));
+    CHECK(!was_launched("/bin/wifi_daemon.dap"));
+}
+
 int main(void)
 {
     test_predecessor_exits_during_launch_loop();
     test_dependents_wait_for_a_running_predecessor();
     test_failed_predecessor_releases_dependents();
+    test_old_daemon_names_start_the_new_apps();
     return t_report("test_init_after");
 }

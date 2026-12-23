@@ -14,11 +14,12 @@ description: "Headless/network — USB-CDC console + telnet shell + coreutils, n
 # (see docs/backlog.md).
 
 apps_flash:
-- wifi_daemon
+- wpa_supplicant
+- ntpd
 - networking
 - usb_shell
-- telnet_shell
-- logd
+- telnetd
+- syslogd
 # CLI coreutils (shell PATH)
 - ls
 - logread
@@ -63,13 +64,13 @@ apps_flash:
 init_flash:
 - path: /bin/usb_shell.dap
   restart: always
-- path: /bin/wifi_daemon.dap
+- path: /bin/wpa_supplicant.dap
   restart: always
 - path: /bin/networking.dap
   restart: no
-- path: /bin/logd.dap
+- path: /bin/syslogd.dap
   restart: always
-- path: /bin/telnet_shell.dap
+- path: /bin/telnetd.dap
   restart: always
 
 apps_sd: []

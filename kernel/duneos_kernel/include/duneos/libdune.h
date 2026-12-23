@@ -176,6 +176,12 @@ int  duneos_child_stop(int pid);
 int  duneos_signal_register(void (*dispatch)(int sig), uint32_t caught, uint32_t ignored);
 void duneos_supervisor_wait_for_completion(int target_count);
 int  duneos_supervisor_list_slots(duneos_slot_info_t *out, int count);
+/* The active slot of the app called `name`, whatever the number of running apps: 0 and the
+ * slot in *out (may be NULL), -ENOENT when it is not running, -ENOMEM. An app that looks a
+ * daemon up must use this, not a fixed-size duneos_supervisor_list_slots() array: the list
+ * can be longer than the array and the daemon fall off its end. */
+int  duneos_app_slot(const char *name, duneos_slot_info_t *out);
+bool duneos_app_running(const char *name);
 int  duneos_supervisor_list_mem(duneos_proc_mem_t *out, int count);
 int  duneos_supervisor_restart_by_name(const char *name);
 int  duneos_supervisor_signal_pid(int pid, int sig);
@@ -204,23 +210,29 @@ void duneos_loader_unload(void *app);
 const duneos_app_manifest_t *duneos_loader_get_manifest(const void *app);
 
 /* -------------------------------------------------------------------------
- * Configuration paths (Phase 25.5)
+ * Configuration paths
  *
- * DuneOS standard: an app's configuration lives at
+ * A daemon that has a Linux counterpart reads that daemon's own file, at
+ * that daemon's own path and in its format (/etc/syslog.conf, /etc/ntp.conf,
+ * /etc/wpa_supplicant/wpa_supplicant.conf, ...), with a copy under
+ * /data/<daemon>/ overriding it (ADR 083). duneos_conf_find() is that lookup.
+ *
+ * Only a DuneOS-own app with no Linux counterpart keeps
  *   /etc/<app_name>/config.yaml
+ * overridden by /data/<app_name>/config.yaml (ADR 080); duneos_config_path()
+ * builds the first. It does NOT open the file or check that it exists. The /etc
+ * tree is staged into the LittleFS sysbin, which mounts at the root "/", and
+ * `dbt system flash` provisions per-board defaults from `boards/<board>/etc/`.
  *
- * The /etc tree is staged into the LittleFS sysbin, which mounts at the root
- * "/" — so /etc resolves directly. Apps are free to read from anywhere, but
- * this convention lets users find config in a predictable place (mirrors /etc
- * on Linux) and lets `dbt system flash` provision per-board defaults from
- * `boards/<board>/etc/`.
- *
- * duneos_config_path() builds the canonical path string. It does NOT open
- * the file or check that it exists — call open() / stat() afterwards.
- *
- * Returns 0 on success, -1 if outsz is too small (path would be truncated).
+ * duneos_config_path returns 0 on success, -1 if outsz is too small.
+ * duneos_conf_find writes /data/<daemon>/<file> when that regular file exists,
+ * else etc_path when it exists, and returns 0; -ENOENT when neither does,
+ * -EINVAL for a bad argument, -ENAMETOOLONG when out is too small. It creates
+ * nothing and needs FS_READ.
  * ---------------------------------------------------------------------- */
 int duneos_config_path(const char *app_name, char *out, size_t outsz);
+int duneos_conf_find(const char *daemon, const char *file, const char *etc_path,
+                     char *out, size_t outsz);
 
 /* -------------------------------------------------------------------------
  * Writable state paths (DATA-01)

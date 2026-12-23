@@ -1,7 +1,7 @@
 #pragma once
 
 /*
- * wifiscan_model — the pure half of the wifiscan app: the survey blob, its
+ * wifiscan_model — the pure half of the wifiscan app: the survey rows, their
  * freshness, the sort orders, the per-channel view and the labels. No fd, no
  * gfx, no libdune, so tests/host compiles it with the host CC
  * (test_wifiscan_model).
@@ -12,6 +12,7 @@
 #include <stdint.h>
 
 #include "duneos/wifi.h"
+#include "duneos/wpa_scan.h"
 
 #define WS_MAX_AP     DUNEOS_WIFI_SURVEY_MAX
 #define WS_CHANNELS   13              /* 2.4 GHz 1-13; 14 is out of scope */
@@ -24,12 +25,9 @@ typedef struct {
     int8_t max_rssi;                  /* meaningless when count == 0 */
 } ws_chan_t;
 
-/* Parse a /tmp/state/wifi_survey blob {u8 seq; u8 count; record[count]}.
- * A count above cap is clamped to cap. Returns the record count written to
- * out[], or -1 when the blob is shorter than its header or than the records
- * it announces (a torn read: try again on the next poll). */
-int ws_parse(const uint8_t *buf, size_t len, uint8_t *seq,
-             duneos_wifi_bss_t *out, int cap);
+/* The rows of a SCAN_RESULTS reply (wpa_scan_parse) as survey records, at most cap of
+ * them. Returns how many, or -1 for no rows array. */
+int ws_from_rows(const wpa_bss_row_t *rows, int n, duneos_wifi_bss_t *out, int cap);
 
 /* Whether seq is a result newer than prev. Seq wraps, so any change is new. */
 bool ws_is_new(uint8_t prev, uint8_t seq);

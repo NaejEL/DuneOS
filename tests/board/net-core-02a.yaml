@@ -5,7 +5,7 @@
 # The ping target is GATEWAY: copy the script with an internet address (e.g. 1.1.1.1) in its place and
 # run the copy; it crosses the gateway, and some home routers do not answer ICMP from WiFi clients. There is no `wget` on main yet,
 # so the HTTP fetch is `run tcp_client`; swap it for `wget` once the command exists.
-# wifi_daemon joins the saved network, `ifconfig` shows wlan0 with an address and RUNNING,
+# wpa_supplicant joins the saved network, `ifconfig` shows wlan0 with an address and RUNNING,
 # `route -n` the default route, `ifconfig wlan0` the MAC, `ping` gets replies, an HTTP fetch succeeds, and
 # klog has no alert.
 description: the WiFi station comes up, holds the default route, answers ping and fetches a page, then a clean klog.

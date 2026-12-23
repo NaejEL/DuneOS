@@ -67,7 +67,7 @@ def test_state_files_are_written_in_place_after_the_first_write():
     /tmp is below its chunk threshold, so the first write must keep its chunk."""
     for name in SERVICES:
         text = "".join(indexed(p) for p in _service_sources(name))
-        if "/tmp/state/" not in text:
+        if "/run/" not in text:
             continue
         assert "O_TRUNC" in text, f"{name}: no in-place rewrite of its state file"
         assert not re.search(r"\b(unlink|remove|rename)\s*\(\s*[A-Z_]*STATE", text), name

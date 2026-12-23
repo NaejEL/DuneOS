@@ -5,7 +5,7 @@
  *
  * Reads /data/hostapd/hostapd.conf, else /etc/hostapd/hostapd.conf, and starts the soft-AP
  * from it. Verbs, over duneos_send (ADR 044): ENABLE, DISABLE, RELOAD, STATUS. Its state is
- * /tmp/state/hostapd. The logic is in hostapd_core.c, the file in sdk/net/hostapd_conf.c.
+ * /run/hostapd. The logic is in hostapd_core.c, the file in sdk/net/hostapd_conf.c.
  */
 
 #include <errno.h>
@@ -102,7 +102,7 @@ static int env_if_static(void *ctx, uint32_t *addr)
 static int env_publish(void *ctx, const char *buf, size_t len)
 {
     (void)ctx;
-    mkdir("/tmp/state", 0755);
+    mkdir("/run", 0755);
     int fd = open(HOSTAPD_STATE_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (fd < 0) return -errno;
     ssize_t w = write(fd, buf, len);

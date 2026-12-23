@@ -36,7 +36,7 @@
 #include "duneos/ui_wallpaper.h"
 #include "duneos/ambient.h"
 #include "duneos/battery_ioctl.h"
-#include "duneos/known_yaml.h"
+#include "duneos/wpa_conf.h"
 #include "duneos/meminfo.h"
 #include "duneos/sd_ioctl.h"
 #include "duneos/libdune.h"
@@ -67,7 +67,6 @@ enum { ACT_OPEN_WIFI, ACT_RESTART, ACT_SD_EJECT, ACT_SD_REMOUNT, ACT_SD_FORMAT,
        ACT_SD_FORMAT_GO, ACT_AP_SSID, ACT_AP_PSK, ACT_AP_TOGGLE };
 enum { TEXT_AP_SSID, TEXT_AP_PSK };
 
-#define AP_SLOTS_MAX 16
 #define AP_TEXT_CAP  (SM_AP_PSK_MAX + 1)
 
 typedef struct {
@@ -189,27 +188,21 @@ static uint32_t uptime_s(void)
     return (uint32_t)ts.tv_sec;
 }
 
-/* 3.6 KiB of scratch, taken from the heap pool for the duration of the call
- * rather than added to the task's worst-case stack. */
-typedef struct {
-    char        buf[KNOWN_YAML_BUF_SIZE];
-    known_net_t nets[KNOWN_YAML_MAX_NETS];
-} known_scratch_t;
-
+/* The saved networks of wpa_supplicant.conf (the board's copy until there is a data one). The
+ * list is 2 KiB: taken from the heap pool for the call rather than added to the stack. */
 static int known_count(void)
 {
-    known_scratch_t *k = malloc(sizeof(*k));
-    if (!k) return -1;
-    /* known_yaml_store_load() would put the read buffer on the stack. */
-    char path[KNOWN_YAML_PATH_CAP];
-    int rc = known_yaml_store_lookup(path, sizeof(path));
-    const char *p;
-    int n = -1;
-    for (int i = 0; n < 0 && (p = known_yaml_store_read(rc, path, i)); i++)
-        n = known_yaml_read(p, k->buf, sizeof(k->buf));
-    if (n > 0) n = known_yaml_parse(k->buf, k->nets, KNOWN_YAML_MAX_NETS);
-    free(k);
-    return n < 0 ? 0 : n;
+    wpa_conf_t *c = malloc(sizeof(*c));
+    if (!c) return -1;
+    char path[64];
+    int n = 0;
+    wpa_conf_err_t err;
+    if (duneos_conf_find("wpa_supplicant", "wpa_supplicant.conf",
+                         "/etc/wpa_supplicant/wpa_supplicant.conf", path, sizeof(path)) == 0 &&
+        wpa_conf_load(path, c, &err) == 0)
+        n = wpa_conf_count(c);
+    free(c);
+    return n;
 }
 
 /* ----- the access point ------------------------------------------------------ */
@@ -227,11 +220,7 @@ static int read_text(const char *path, char *buf, int cap)
 
 static bool ap_alive(void)
 {
-    static duneos_slot_info_t slots[AP_SLOTS_MAX];
-    int n = duneos_supervisor_list_slots(slots, AP_SLOTS_MAX);
-    for (int i = 0; i < n; i++)
-        if (slots[i].active && strcmp(slots[i].name, "hostapd") == 0) return true;
-    return false;
+    return duneos_app_running("hostapd");
 }
 
 static void ap_reload(app_t *a, bool probe_installed)
@@ -858,12 +847,9 @@ static void release(app_t *a)
  * restart Settings forever, so hand off to the launcher instead. */
 static int relaunched_by_watch(void)
 {
-    duneos_slot_info_t slots[8];
-    int n = duneos_supervisor_list_slots(slots, 8);
-    for (int i = 0; i < n; i++)
-        if (slots[i].active && strcmp(slots[i].name, APP_NAME) == 0)
-            return slots[i].restart_policy == DUNEOS_RESTART_ALWAYS;
-    return 0;
+    duneos_slot_info_t me;
+    if (duneos_app_slot(APP_NAME, &me) != 0) return 0;
+    return me.restart_policy == DUNEOS_RESTART_ALWAYS;
 }
 
 static void leave(app_t *a) __attribute__((noreturn));
