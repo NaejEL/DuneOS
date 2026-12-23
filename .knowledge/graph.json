@@ -14671,6 +14671,21 @@
    "src": "specs/SPEC-vfs-native-01.md"
   },
   {
+   "count": 2,
+   "dst": "DUNEOS_APP_TASK_PRIORITY",
+   "src": "specs/SPEC-wdt-ls-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_io_enter",
+   "src": "specs/SPEC-wdt-ls-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "esp_task_wdt_isr_user_handler",
+   "src": "specs/SPEC-wdt-ls-01.md"
+  },
+  {
    "count": 1,
    "dst": "WIFI_AP_MIN_FREE_INTERNAL",
    "src": "specs/SPEC-wifi-ap-01-soft-ap.md"
@@ -41788,6 +41803,7 @@
    "specs/SPEC-usb-03-tembed-usb-drive.md",
    "specs/SPEC-usb-04-tembed-usb-drive-safe.md",
    "specs/SPEC-vfs-native-01.md",
+   "specs/SPEC-wdt-ls-01.md",
    "specs/SPEC-wifi-ap-01-soft-ap.md",
    "specs/SPEC-wifi-blob-01-blob-only-wifi.md",
    "specs/SPEC-wifiscan-01-wifi-analyser-app.md",
