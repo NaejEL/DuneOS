@@ -322,3 +322,12 @@ Product defects seen, not fixed here:
 - `lo` is absent until the network stack starts, and then shows `mtu 0` and a zero `ether` line.
 
 Open: the CardPuter, T-Embed and Guition runs.
+
+## Orchestrator ruling after the M5 Core runs (2026-12-23) — changes requested
+1. **`/proc` lists a process twice** (`ps` in a pipeline, 10 of 10 runs on the M5 Core): readdir walks the slots by position while the slot list changes. `killall` uses the same walk, so it could signal a process twice or miss one. Give the walk a stable order that a birth or a death cannot disturb (e.g. "the smallest pid greater than the last one returned", as Linux's `next_tgid` does), with no allocation and no lock held between two readdir calls. Host test: births and deaths between every two reads; no pid twice, no pid alive throughout missed. `killall` signals each matching pid once. The board script's `kill` step goes back to a plain `ps | grep`.
+2. **Pids above 9999:** `/proc` parses four digits only, and every command takes a new pid, so a long-lived board would lose its new processes from `ps` and `killall`. Accept the whole pid range the kernel hands out; say in the reference page what happens at the wrap. Host test at 9999, 10000 and the wrap.
+3. **The 16th process:** `ps`, `killall` and `/proc` drop any process beyond the 16th without a word. No fixed count: the walk of point 1 needs none. If a consumer must bound its own table, it says so on fd 2 and returns a status that is not 0.
+4. **Small ones:** `df` does not list `/sys` and `/proc` (Linux hides zero-block file systems without `-a`); `ls /` lists every mount point, `/proc` and `/sys` included; `tail -n N` on an empty regular file prints nothing and exits 0; `logread -f` goes on after a rotation or a truncation; `route -n` ends its lines like every other command.
+5. RAM: `dbt system size` now reads 5480 B short at the launcher + iconcache stage, 5360 B before the last merge. Say where the 120 B went and give them back if you can.
+Not here: a `|` inside `$( )` on the no-PSRAM shells (main has it too), `lo` absent until the stack starts.
+Board runs are the orchestrator's.
