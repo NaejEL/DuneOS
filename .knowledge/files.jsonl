@@ -1425,7 +1425,7 @@
 {"lang": "markdown", "lines": 51, "path": "specs/SPEC-usb-03-tembed-usb-drive.md", "sha256": "db39f61ffc78aab5ee2d5b4c58c9ecd0c6248db981b23dc5f1d46c5fcbcade7d", "size": 4464}
 {"lang": "markdown", "lines": 169, "path": "specs/SPEC-usb-04-tembed-usb-drive-safe.md", "sha256": "7ba62f27a3471937b68f2cfc9573c8a1a78cc072d86bf36e497e6411e200a7dc", "size": 15034}
 {"lang": "markdown", "lines": 244, "path": "specs/SPEC-vfs-native-01.md", "sha256": "79a278ad863b545fad4d263797f24db616f9513c231bac55656116624df6f905", "size": 31085}
-{"lang": "markdown", "lines": 157, "path": "specs/SPEC-wdt-ls-01.md", "sha256": "62f0d113346e69b177fed6da70d7245fc4b137bfdc97aef7d3ff3422a18be882", "size": 20663}
+{"lang": "markdown", "lines": 168, "path": "specs/SPEC-wdt-ls-01.md", "sha256": "84ebec9fd77897675cb88e268e2acecb8b13e2f6116bc4a98749a19238e69ef7", "size": 21746}
 {"lang": "markdown", "lines": 343, "path": "specs/SPEC-wifi-ap-01-soft-ap.md", "sha256": "230f1508f05ea6924ce9e25290dfa1be47ab8b0ce26f6f69267b08246db90a9a", "size": 25732}
 {"lang": "markdown", "lines": 174, "path": "specs/SPEC-wifi-blob-01-blob-only-wifi.md", "sha256": "46ddb5459ced559318b17bf43aecb39a310c34e9f0b04eb9a18d299ea207a1f5", "size": 20931}
 {"lang": "markdown", "lines": 117, "path": "specs/SPEC-wifiscan-01-wifi-analyser-app.md", "sha256": "7ee33f02c7209cc8d4515a38202576c68bdd8eb77fd8958b4e5f88f18fb64781", "size": 19731}

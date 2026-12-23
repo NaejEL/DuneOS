@@ -155,3 +155,14 @@ Changes required before approval:
 4. The end-of-command marker can be lost on a base without MAIN-FIX-02 (CDC transmit drops), which makes the board script time out. The delivery runs wait for MAIN-FIX-02 on main.
 
 Recorded for a follow-up, not here: `/board.info` rewritten at every boot, and the cost of a LittleFS path lookup.
+
+## Delivery record (orchestrator, 2026-12-23)
+Unfixed origin/main 4545f527: `ls` ×30 resets the T-Embed (`starved: IDLE0; CPU 0: 'ls' prio 2`); the CardPuter passes.
+Fixed build: tree 78585240, factory/main-fix-02 merged in. The M5 Core ran ff3db8a4, before that merge.
+| Board | smoke ×3 | Script | Boot-stack margin | Internal free |
+| --- | --- | --- | --- | --- |
+| T-Embed (`t-embed-default`) | 8/8 each | `wdt-ls-01.yaml` 5/5: `ls` ×30, `ls` ×200, `sh -c 'cat /dev/zero …'` 8 s, no `previous reset:` | 1128 B | 263479 |
+| CardPuter (`cardputer-default`) | 8/8 each | `wdt-ls-01-cardputer.yaml` 5/5 | 1160 B | 124496 |
+| M5Stack Core (`m5stack-core-default`) | 8/8 each | `wdt-ls-01-cardputer.yaml` 5/5, `m5core-01.yaml` 21/21 | 1420 B | not recorded |
+Boots are `reboot`s on the T-Embed and the CardPuter. AC2, AC4 and AC11 are met on the two boards the spec names. The Guition was not plugged in and is not in this spec's delivery condition; its kernel links the same guard, so its next boot is worth a look.
+Merge order: after MAIN-FIX-02, which this branch contains.
