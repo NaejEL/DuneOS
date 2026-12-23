@@ -4,7 +4,7 @@
 # RULE: no step of any script under tests/board runs `bala` with an argument other than `probe ...`,
 # `--remote` or `--remote --port <n>`, and none switches the motors on. That is two screens on the
 # device, by a person (specs/SPEC-bala-01-balancing-app.md AC24). Nothing here uses a WiFi password:
-# the network is an open access point started on a peer board (`run -b ap_smoke <ssid> --open`).
+# the network is an open access point started on a peer board (`ap_smoke <ssid> --open &`).
 # tools/dbt/tests/test_bala_board_scripts.py fails a script that breaks this.
 #
 # The orchestrator substitutes the placeholder OPEN_SSID below (the open AP the T-Embed hosts), reads
@@ -25,7 +25,7 @@ steps:
     command: stop launcher
     status: any
   - kind: run
-    command: run -b wpa_supplicant
+    command: wpa_supplicant > /dev/null 2>&1 &
     status: any
   - kind: run
     command: iw dev wlan0 connect OPEN_SSID
@@ -43,7 +43,7 @@ steps:
     command: echo ready > /tmp/bala.txt
     status: 0
   - kind: run
-    command: run -b bala
+    command: bala > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 5
@@ -65,7 +65,7 @@ steps:
 
   # R3: the URL and the token are printed once, on stdout
   - kind: run
-    command: run -b bala --remote
+    command: bala --remote &
     status: 0
     expect:
       - 'bala: remote http://\d+\.\d+\.\d+\.\d+/\?k=[2-9A-HJKMNP-Zr]{8}'

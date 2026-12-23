@@ -93,8 +93,8 @@ def _preprocess(text, defined, undefined):
 def test_a_board_without_psram_builds_the_shell_with_no_hand_off():
     src = _tracked_text("apps/system/shell_core/shell_cmds.c")
     old = _preprocess(src, {"SHELL_FULL", "SHELL_OLD"}, {"SHELL_SH", "SHELL_THIN"})
-    for name in ("handoff", "shell_needs_sh", "state_write", "state_read", "cmd_path",
-                 "shell_hand_word", "SHELL_JOBS_MAX", "job_register", "run_subshell"):
+    for name in ("handoff", "shell_needs_sh", "state_write", "state_read",
+                 "shell_hand_word", "job_register", "run_subshell"):
         assert name not in old, name
     assert "ext_bin_ok" not in old     # the SCRIPT-04 pipeline path
     sh = _preprocess(src, {"SHELL_FULL", "SHELL_SH"}, {"SHELL_OLD", "SHELL_THIN"})

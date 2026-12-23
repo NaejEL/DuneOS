@@ -7,7 +7,7 @@
 # Every run must return its first and last line and its exit marker, and the join must not lose
 # its own marker either.
 # Console log lines sit inside each burst by construction: the burst is ONE command line, `L01..L15;
-# run /sd/apps/test_netmem.dap logs 20 55; L16..L30`. The shell runs the middle command in the
+# /sd/apps/test_netmem.dap logs 20 55; L16..L30`. The shell runs the middle command in the
 # foreground, so for 1.1 s (20 records, 55 ms apart) a second task writes error records to /dev/kmsg
 # (the node admits 20 per second per task) and the kernel prints each as
 # `E (<ms>) test_netmem: burstlog <n>` through the console's log path, the one the WiFi driver's
@@ -32,7 +32,7 @@ steps:
   - kind: sleep
     seconds: 10
   - kind: run
-    command: run -b wpa_supplicant
+    command: wpa_supplicant > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 3
@@ -47,7 +47,7 @@ steps:
     count: 12
     steps:
       - kind: run
-        command: for n in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15; do echo "L$n $P"; done; run /sd/apps/test_netmem.dap logs 20 55; for n in 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do echo "L$n $P"; done
+        command: for n in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15; do echo "L$n $P"; done; /sd/apps/test_netmem.dap logs 20 55; for n in 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do echo "L$n $P"; done
         status: 0
         expect:
           - '^L01 01234567890123456789012345678901234567890123456789012345678901234567890123456789$'

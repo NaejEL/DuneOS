@@ -2,7 +2,7 @@
 
 `hostapd` is the daemon that owns the board's access point on `ap0`. It reads a subset of
 Linux's `hostapd.conf`, starts the soft-AP from it, and answers `hostapd_cli`. It starts
-nothing by itself at boot: start it with `run -b hostapd`, or from an `init.yaml` of your own.
+nothing by itself at boot: start it with `hostapd &`, or from an `init.yaml` of your own.
 
 ```
 hostapd [<config file>]

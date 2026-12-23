@@ -35,24 +35,21 @@ $ files
 $ ping 1.1.1.1
 ```
 
-The shell has a few built-in commands: `cd`, `pwd`, `echo`, `run`, `exit`, `help`,
-`test` (and `[`), `set`, `true`, `false`, `source` (and `.`), `break`, `continue`, `shift`, `local` and `return`. Everything else
+The shell has a few built-in commands: `cd`, `pwd`, `echo`, `exit`, `help`,
+`test` (and `[`), `set`, `true`, `false`, `source` (and `.`), `break`, `continue`, `shift`, `local`, `return`, `jobs` and `wait`. Everything else
 is an app in `/bin`: `ls` lists files, `cat` reads one, `free` shows memory, `klog`
 reads the kernel log (the last 7.5 KB or so; on the S3 boards it survives a reboot, with a `ring kept from previous boot` line, and starts empty after a power cycle), and about thirty more. The `sd` app in `/bin` ejects, remounts,
 checks or formats the SD card ([The SD card](sd-card.md)). `i2cdetect -y <bus>` prints the grid of addresses that answer (0x03 to 0x77). The `i2c` app talks to an I2C bus during board bring-up: `i2c read <bus> <addr> <reg> [count]` writes the register pointer and prints `count` bytes in hex, and `i2c write <bus> <addr> <reg> <byte>...` writes the register and the bytes. A register is one byte by default; add `-w16` to `read`, `write` or `watch` for a 16-bit register (0 to 0xFFFF) sent as two bytes, high byte first, so `i2c read -w16 0 0x5A 0xd000 4` puts the bytes `D0 00` on the wire. `i2c watch <bus> <addr> [reg] [count] [interval_ms] [seconds]` polls the device every `interval_ms` (default 50) for `seconds` (default 30), reading `count` bytes (default 1) of `reg` or, with no register, only probing for an acknowledge, and prints a line only when something changes: `t=<ms> ACK <bytes>` when it answers or its bytes change, `t=<ms> NACK` when it stops answering, then a summary of polls and acknowledges; Ctrl-C ends it early. Numbers are decimal or `0x` hexadecimal. You start an app and a `/bin`
-command the same way; the shell looks in `/bin`, `/sd/bin` and `/sd/apps` for any name
-that is not a built-in. A script (`NAME.sh`) is found the same way ([Shell scripting](shell-scripting.md)). A word with a `/` (`./tool`, `/sd/apps/tool`) runs that app by path. `edit <file>` opens a text file in the
+command the same way; the shell looks for any name that is not a built-in in the
+directories of `$PATH`, by default `/bin:/sd/bin:/sd/apps`, and runs the first match (`snake` or
+`snake.dap`). A script (`NAME.sh`) is found the same way ([Shell scripting](shell-scripting.md)).
+A word with a `/` (`./tool`, `/sd/apps/tool`, `sub/app`) is a path, relative to the current
+directory, and a name found only there needs `./`. `edit <file>` opens a text file in the
 small text editor ([Editing text](editing-text.md)).
 
-The built-in `run` does the same lookup: `run test_crash` (or `run test_crash.dap`)
-searches `/bin`, then `/sd/bin`, then `/sd/apps`, and runs the first match. With a
-slash in the name, `run /sd/apps/test_crash.dap` or `run sub/app`, the path is used
-as given (relative paths from the current directory). Arguments after the name reach the app, and `$?`
-holds its exit code.
-
-`run` behaves exactly like typing a command from `/bin`: the shell starts the app as a foreground
-child in its own task, shows what it prints, waits for it and sets `$?` to its exit code (126 when it
-could not start, 127 when it was not found). A service such as `wpa_supplicant` never returns, so
+The shell starts the app as a foreground child in its own task, shows what it prints, waits for it
+and sets `$?` to its exit code (126 when it could not start, 127 when it was not found). Arguments after the
+name reach the app. A service such as `wpa_supplicant` never returns, so
 start it in the background. A command that hangs stops with **Ctrl-C** on a serial console (USB, UART,
 telnet; the prompt returns and `$?` is 130), or with `killall <name>` from another shell (`$?` is 143).
 A program that catches `SIGINT` (or `SIGTERM`) runs its handler first, but a
@@ -61,24 +58,26 @@ reach the next prompt.
 
 ### Background apps
 
-`run -b <app> [args]` starts the app in its own task and returns to the prompt at once, printing
-`[bg] <name>`; `$?` is 0 when it started and 1 when it did not (not found, cannot load, or an app with
-that name is already running). It is **not** the same as a trailing `&`: `run -b` is for services and
-apps that outlive the shell's attention, while `&` starts a job of the shell (below).
+A trailing `&` starts the app as a **job** of the shell and returns to the prompt at once, printing
+`[1] <pid>`; `$!` holds that pid and `$?` is 0 when it started. `kill <pid>` or `killall <name>` stops it.
 
 ```text
-$ run -b wpa_supplicant
-[bg] wpa_supplicant
+$ wpa_supplicant > /dev/null 2>&1 &
+[1] 23
 $ iw dev wlan0 scan
-$ stop wpa_supplicant
+$ killall wpa_supplicant
 ```
+
+A job's output reaches the console while you type and run other commands, as on a desktop shell;
+redirect it (`> /dev/null 2>&1`) to keep it quiet. When the shell ends, its jobs end with it. For a
+program that must outlive the shell, such as a daemon started from a script,
+`start-stop-daemon -S -b -x /bin/wpa_supplicant` starts it with no terminal: its output goes nowhere.
 
 `iw dev wlan0 connect <ssid>` joins an open network through the daemon without saving it: nothing is remembered, and the daemon does not retry it after a failure or a lost link. It refuses a network the last scan shows as secured. To save a network, give `wpa_cli` its name and password: `wpa_cli add_network` (it prints the new id, say `0`), `wpa_cli set_network 0 ssid '"MyNetwork"'`, `wpa_cli set_network 0 psk '"MyPassword"'`, `wpa_cli select_network 0`, then `wpa_cli save_config`. See [wpa_supplicant](../dev/reference/wpa-supplicant.md).
 
 `ifconfig wlan0 down` (or `ap0 down`) takes the interface down by hand and `ifconfig wlan0 up` brings it back; while it is down, scans and joins fail and the daemon does not reconnect. When nothing needs the radio any more, WiFi gives back its memory.
 
-`ps` lists a background app and `stop <name>` ends it. What a background app prints is **dropped**: it
-never reaches the shell's line, and it is not sent to the kernel log either. Arguments are handed over
+`ps` lists a background app. Arguments are handed over
 through `/tmp/.exec_args`, which is one shared file, so a background app must read them at startup; a
 command typed immediately afterwards can overwrite them.
 
@@ -89,31 +88,25 @@ so `kill`, `stop`, `start` and `ps` keep working; only a heap below that refuses
 
 ### Jobs: `&`, `jobs`, `wait`
 
-A line with `&` anywhere but at the end of one plain command (a pipeline, a redirect, `a & b`, a
-`wait` after it) is run by `/bin/sh`, the shell's interpreter, which starts the command or the
-pipeline of up to four commands as a **job**, returns at once and prints `[1] <pid>`. `$!` holds the
-pid of the last job. At most three jobs run at a time; a fourth prints `shell: too many jobs`. A lone
-`<cmd> [args] &` is the detached launch of `run -b`, as before. A job lives as long as the line that
-started it: `sh` waits for the jobs of a line before it ends, so `wait` is how a later part of the same
-line waits for one.
+At most three jobs run at a time; a fourth prints `shell: too many jobs`. `jobs` lists them and
+`wait [%N|PID]` waits for one or all. A job's end is reported just before a prompt, as
+`[1]+  Done                       sleep 5` (or `Done(3)`, `Terminated`, `Killed`). A line that
+`/bin/sh` runs (a pipeline, a list, a script) holds its jobs: `sh` waits for them before it ends.
 
 ```text
 $ ls /sd/photos | wc -l > /tmp/count &
 [1] 17
 $ jobs
-[1] 17 Running ls /sd/photos | wc -l > /tmp/count
+[1]+  Running                    ls /sd/photos | wc -l > /tmp/count &
 $ wait %1
 $ echo $?
 0
 ```
 
-- A job's output appears on the console while the line is waiting. Redirect it (`> file`) to keep
-  it quiet. When a job ends, `[1] Done …` (or `[1] Exit N …`) is printed.
 - `wait` waits for every job; `wait %1` or `wait <pid>` for one, and sets `$?` to its status
-  (127 for an unknown job). Ctrl-C stops the whole line, jobs included, and `$?` is 130.
-- Jobs are children of `sh`, so they stop with it. A job cannot be a shell builtin, a function,
-  a script or a `( … )` group: those print `shell: only an external command or pipeline can run in
-  the background` (status 1).
+  (127 for an unknown job). Ctrl-C reaches the foreground command only, never a job.
+- A job cannot be a shell builtin, a function, a script or a `( … )` group, and `a && b &` is
+  refused: those print a message and start nothing (status 1).
 
 ### Listing and stopping apps
 
@@ -130,7 +123,7 @@ The PID column of `ps` is the number `kill` takes, and the COMMAND column the na
 
 `kill` is a request: the app leaves at its next wait (its input `select`, a sleep, a message
 receive), normally within one tick (150 ms at most for the stock apps), and is deleted anyway after
-1 second if it reaches none. `start` or `run` of the same name right after a `kill` may answer
+1 second if it reaches none. `start` of the same name right after a `kill` may answer
 "already running" for that moment.
 
 `kill` on a service that restarts itself (`restart: always`) keeps it down: it does

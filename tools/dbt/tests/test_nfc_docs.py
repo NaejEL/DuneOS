@@ -33,7 +33,7 @@ def test_user_page_covers_write_emulate_and_probe():
     page = _text("docs/user/nfc.md")
     for heading in ("## Write to a magic card", "## Emulate NDEF"):
         assert heading in page
-    assert "run nfc probe" in page
+    assert "nfc probe" in page
 
 
 def test_app_lists_the_write_emulate_and_probe_sources():

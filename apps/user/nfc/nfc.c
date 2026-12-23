@@ -18,7 +18,7 @@
  * A Wi-Fi record's network key is drawn on the NDEF screen and goes nowhere
  * else: this app has no log call at all.
  *
- * `run nfc probe` is the headless check for a board run: it prints the PN532
+ * `nfc probe` is the headless check for a board run: it prints the PN532
  * firmware line and, if a card is in the field within two seconds, its type
  * and UID length (never the UID) to stdout, then exits 0, or 1 when the chip
  * did not answer. It draws nothing.

@@ -219,18 +219,21 @@ def _await_reply(ser, seams: Seams, timeout: float) -> str | None:
     return m.group(1) if m else None
 
 
-_RUN_REPLY = re.compile(r"^(\[bg\] \S+|run: .*)$")
+_RUN_REPLY = re.compile(r"^(\[\d+\] \d+|\S+: .+)$")
+_JOB_LINE = re.compile(r"^\[\d+\] \d+$")
 
 
 def _launch(ser, seams: Seams, app: str) -> None:
-    """`run -b APP`, and the shell's answer. Anything but `[bg] APP` means the app
-    did not start: capturing would only photograph a blank screen."""
-    _send(ser, f"run -b {app}")
+    """`APP > /dev/null 2>&1 &`, and the shell's answer. Anything but a job line
+    `[N] PID` means the app did not start (`APP: not found`, `shell: too many
+    jobs`): capturing would only photograph a blank screen."""
+    line = f"{app} > /dev/null 2>&1 &"
+    _send(ser, line)
     m = _await_match(ser, seams, RUN_TIMEOUT_S, _RUN_REPLY)
     if m is None:
-        raise ShotError(f"no answer from `run -b {app}` after {RUN_TIMEOUT_S:.0f} s")
-    if m.group(1) != f"[bg] {app}":
-        raise ShotError(f"`run -b {app}` did not start the app: {m.group(1)}")
+        raise ShotError(f"no answer from `{line}` after {RUN_TIMEOUT_S:.0f} s")
+    if not _JOB_LINE.match(m.group(1)):
+        raise ShotError(f"`{line}` did not start the app: {m.group(1)}")
 
 
 def _stem_of(path: str) -> str:

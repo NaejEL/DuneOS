@@ -844,7 +844,7 @@ def main(argv=None) -> None:
     p_shot = sub.add_parser(
         "screenshot",
         help="Capture the board's screen as a PNG (arm, optionally launch an app, pull)")
-    p_shot.add_argument("--app", help="Launch this app (run -b) before the capture")
+    p_shot.add_argument("--app", help="Start this app as a background job (APP &) before the capture")
     p_shot.add_argument("--out", metavar="PNG",
                         help="Output file (default ./<stem>-<n>.png)")
     p_shot.add_argument("--scale", type=int, choices=(1, 2), default=1,

@@ -23,6 +23,12 @@ static char s_cwd[256] = "/";
 
 void runner_reset(void)
 {
+    if (s_jobs) {
+        for (int i = 0; i < SHELL_JOBS_MAX; i++)
+            if (s_jobs->j[i].num) job_drop(&s_jobs->j[i]);
+        jobs_trim();
+    }
+    s_last_bg = 0;
     s_nvars = 0;
     s_status = 0;
     snprintf(s_cwd, sizeof(s_cwd), "/");

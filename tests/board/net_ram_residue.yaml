@@ -18,7 +18,7 @@ steps:
     count: 3
     steps:
       - kind: run
-        command: run -b wpa_supplicant
+        command: wpa_supplicant > /dev/null 2>&1 &
         status: 0
       - kind: sleep
         seconds: 5

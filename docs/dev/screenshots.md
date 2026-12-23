@@ -13,7 +13,7 @@ python tools/dbt.py screenshot --from snake-1.shot --scale 2 --crop 0,0,120,68
 
 | Option | Meaning |
 | --- | --- |
-| `--app NAME` | Launch `NAME` with `run -b`, wait `--delay` seconds (default 3), then capture. |
+| `--app NAME` | Start `NAME` as a background job (`NAME &`), wait `--delay` seconds (default 3), then capture. |
 | `--out PNG` | Output file. Default `./<stem>-<n>.png`. |
 | `--scale 1\|2` | Nearest-neighbour enlargement. |
 | `--crop X,Y,W,H` | Keep a region of the rotated image. |
@@ -21,7 +21,7 @@ python tools/dbt.py screenshot --from snake-1.shot --scale 2 --crop 0,0,120,68
 | `--to DIR`, `--mtp [SEL]` | Where to read the SD card: a mounted directory, or the board over MTP. |
 | `--from FILE` | Convert a local `.shot` file; no board needed. |
 
-The command types `shot arm`, `run -b NAME` and `shot NAME` at the board's shell
+The command types `shot arm`, `NAME > /dev/null 2>&1 &` and `shot NAME` at the board's shell
 (`shot` is shipped on the SD card of `cardputer-default` and `t-embed-default`,
 and in flash in `t-embed-release`; `cardputer-release` leaves it out, its flash
 image has no room for it, so copy `shot.dap` to `/sd/bin`),
@@ -55,7 +55,7 @@ or is interrupted; after a manual `shot arm` you did not follow up, type
 `shot off`.
 
 `dbt screenshot --app NAME` stops with an error when the shell's answer to
-`run -b NAME` is not `[bg] NAME` (app not found, already running): it never
+`NAME > /dev/null 2>&1 &` is not a job line `[N] PID` (`NAME: not found`, too many jobs): it never
 captures a blank screen. `g_shell` needs a keyboard (`requires: keyboard`), so on
 the T-Embed it draws nothing; use another app there.
 

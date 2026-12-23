@@ -9,7 +9,7 @@ steps:
   - kind: wait_prompt
     timeout: 60
   - kind: run
-    command: run -b poll_smoke
+    command: poll_smoke > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 7
@@ -24,7 +24,7 @@ steps:
   - kind: reboot
     timeout: 120
   - kind: run
-    command: run -b poll_smoke
+    command: poll_smoke > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 18

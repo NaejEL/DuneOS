@@ -94,7 +94,7 @@ stanza (and any `auto` interface not registered yet) when the interface first ap
 registry keeps the configuration across link loss. An image of your own opts in with
 `path: /bin/networking.dap`, `restart: no`.
 
-`hostapd` and `dnsmasq` are started by hand (`run -b hostapd`) or from your own `init.yaml`.
+`hostapd` and `dnsmasq` are started by hand (`hostapd &`) or from your own `init.yaml`.
 `hostapd` uses 192.168.4.1/24 and a built-in pool of .2 to .9 until `ifup` gives `ap0` a
 static address, then restarts the link with that address alone. `dnsmasq` never sets an
 address: it waits for the `inet static` one, and says `EADDRNOTAVAIL` when the interface has
@@ -113,7 +113,7 @@ iface wlan0 inet dhcp
     metric 600
 ```
 
-**Access point only, hostapd alone** (`/data/hostapd/hostapd.conf`), then `run -b hostapd`.
+**Access point only, hostapd alone** (`/data/hostapd/hostapd.conf`), then `hostapd &`.
 The address is the built-in 192.168.4.1/24 with a DHCP pool of .2 to .9:
 
 ```text

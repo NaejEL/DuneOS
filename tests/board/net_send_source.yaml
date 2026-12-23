@@ -17,7 +17,7 @@ steps:
   - kind: sleep
     seconds: 10
   - kind: run
-    command: run -b wpa_supplicant
+    command: wpa_supplicant > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 3
@@ -31,7 +31,7 @@ steps:
     command: free
     status: 0
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 256 fill
+    command: test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 256 fill
     status: 0
     timeout: 60
     expect:
@@ -42,7 +42,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 256 block
+    command: test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 256 block
     status: 0
     timeout: 60
     expect:
@@ -53,7 +53,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 256 one
+    command: test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 256 one
     status: 0
     timeout: 60
     expect:
@@ -64,7 +64,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 512 fill
+    command: test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 512 fill
     status: 0
     timeout: 60
     expect:
@@ -75,7 +75,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 512 block
+    command: test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 512 block
     status: 0
     timeout: 60
     expect:
@@ -86,7 +86,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 512 one
+    command: test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 512 one
     status: 0
     timeout: 60
     expect:
@@ -97,7 +97,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 1024 fill
+    command: test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 1024 fill
     status: 0
     timeout: 60
     expect:
@@ -108,7 +108,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 1024 block
+    command: test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 1024 block
     status: 0
     timeout: 60
     expect:
@@ -119,7 +119,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 1024 one
+    command: test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 1024 one
     status: 0
     timeout: 60
     expect:
@@ -130,7 +130,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 1440 fill
+    command: test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 1440 fill
     status: 0
     timeout: 60
     expect:
@@ -141,7 +141,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 1440 block
+    command: test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 1440 block
     status: 0
     timeout: 60
     expect:
@@ -152,7 +152,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 1440 one
+    command: test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 1440 one
     status: 0
     timeout: 60
     expect:
@@ -163,7 +163,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 2880 fill
+    command: test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 2880 fill
     status: 0
     timeout: 60
     expect:
@@ -174,7 +174,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 2880 block
+    command: test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 2880 block
     status: 0
     timeout: 60
     expect:
@@ -185,7 +185,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 2880 one
+    command: test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 2880 one
     status: 0
     timeout: 60
     expect:

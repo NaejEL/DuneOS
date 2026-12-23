@@ -25,3 +25,7 @@ DuneOS has no MMU, so no `fork()`, and the foreground-child primitive of [059](0
 - Each child costs a slot, a mailbox, a stack and a task ([059](059-shell-spawn-and-wait.md)): on the CardPuter RAM can refuse a spawn with `ENOMEM` before the sixth.
 - The fd table is still global; file actions above fd 2, a per-app table, `fork`, `exec` and process groups are out. Attribute flags other than 0 are refused at spawn.
 - A new launch path with new tasks and stacks: LEG-37 applies, the board run is required.
+
+## Addendum - the shell's `&` (SHELL-RUN-01)
+
+`cmd &` is `duneos_spawn` without a wait: the child belongs to the shell that read the line, counts against `DUNEOS_CHILD_PER_PARENT`, and is collected by `waitpid` from `wait` or at the next prompt. `$!` is its pid. `posix_spawnp` looks the name up in the caller's `PATH`, else `/bin:/sd/bin:/sd/apps`.

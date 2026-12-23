@@ -29,7 +29,7 @@ echo interface=ap0 > /data/hostapd/hostapd.conf
 echo ssid=my-board >> /data/hostapd/hostapd.conf
 echo channel=1 >> /data/hostapd/hostapd.conf
 echo hw_mode=g >> /data/hostapd/hostapd.conf
-run -b hostapd
+hostapd > /dev/null 2>&1 &
 hostapd_cli status
 ```
 

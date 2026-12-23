@@ -5,7 +5,7 @@ board: guition-jc4880p443c
 description: "Guition JC4880P443C — jtag_shell on the USB-Serial/JTAG port, the 480x800 portrait display apps in flash, SD card on the SDMMC slot, WiFi through the ESP32-C6, no input"
 
 # jtag_shell on the native USB-Serial/JTAG is the only console and the recovery path.
-# The display apps sit in flash and are started by hand with `run` (init_flash starts only the
+# The display apps sit in flash and are started by hand by name (init_flash starts only the
 # shell: the launcher has nothing to navigate with until the touch slice). With no USB file
 # transfer on this board yet, cp from /bin is how a file reaches the card; cp, mkdir, rm and wc
 # are the tools the SD board checks need.

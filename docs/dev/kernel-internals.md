@@ -197,9 +197,15 @@ a run only switches the sink, and fds the app leaves open are closed when it end
 that set the sink (ADR 032 addendum): fd 1 is global, so a spawned or
 background app writes the same device, and its bytes are dropped (the full length is
 still reported) instead of landing in the shell's current command, except a
-foreground child's, which the supervisor relays to its parent. The shell's
-`run` starts a foreground child like a `/bin` command; `run -b` launches spawned,
-without waiting (a lone trailing `&` is the same launch), and `/bin/sh` starts the children of a job, which the shell hands it with the line.
+foreground child's, which the supervisor relays to its parent. A shell starts a
+command word as a foreground child, found in `$PATH` (default `/bin:/sd/bin:/sd/apps`).
+A lone trailing `&` starts the same child without waiting: it is a job of the
+shell that read the line, which prints `[N] PID`, drains the job's output between
+prompts, reports its end just before a prompt and reaps it. A job with no
+`heap_size` allocates from the kernel heap, never from the captured pool. When the
+shell ends, its jobs get TERM. `/bin/sh` starts the children of a job, which the shell hands it with the line.
+For a program that must outlive the shell, `start-stop-daemon -S -b -x PATH` launches it
+detached, with no terminal.
 
 The two modes share one `duneos_exit(N)`, and its meaning differs
 catastrophically: in a captured app the default `vTaskDelete(NULL)` would delete

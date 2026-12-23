@@ -387,7 +387,7 @@ notes:
   posix_spawn:
     partial: "the child is a foreground child of the caller (no fork); file-action targets are fds 0 to 2 only, any attribute flag other than 0 is refused with EINVAL, an envp of NULL passes the parent's environment on; callable only from an app's main task"
   posix_spawnp:
-    partial: "searches /bin, /sd/bin and /sd/apps for NAME.dap, not PATH; the limits of posix_spawn"
+    partial: "searches the PATH of the caller's environment for NAME.dap, else /bin:/sd/bin:/sd/apps; the limits of posix_spawn"
   posix_spawn_file_actions_addopen:
     partial: "the target fd must be 0, 1 or 2 (EBADF otherwise); the open is judged by the child's permissions and done for the child, whose fd table is the global one"
   posix_spawn_file_actions_adddup2:

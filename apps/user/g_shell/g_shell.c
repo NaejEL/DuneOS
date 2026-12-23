@@ -235,6 +235,13 @@ void app_main(void)
 
     for (;;) {
         input_event_t ev;
+        int printed;
+        /* read() blocks: with a job alive the wait goes a slice at a time, so its output
+         * shows without a key press. */
+        if (!shell_input_wait(s_input, &printed)) {
+            if (printed) { sh_flush(); redraw_all(); }
+            continue;
+        }
         if (read(s_input, &ev, sizeof(ev)) != (int)sizeof(ev)) continue;
         if (ev.type != INPUT_EV_KEY || ev.value == INPUT_VAL_RELEASE) continue;
 
@@ -270,6 +277,8 @@ void app_main(void)
             s_in.prompt = blk ? SHELL_PROMPT2 : "$ ";
 
             sh_flush();   /* push any trailing partial row from streamed output */
+            shell_before_prompt();
+            sh_flush();
             redraw_all();
             break;
         }
@@ -280,6 +289,7 @@ void app_main(void)
     }
 
 done:
+    jobs_end();
     free(blk);
     ui_destroy(s_ui);
     gfx_close(s_gfx);

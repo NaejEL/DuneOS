@@ -13,7 +13,7 @@ steps:
     command: cat /proc/meminfo
     status: 0
   - kind: run
-    command: run -b ap_smoke net-ram-m5 --open
+    command: ap_smoke net-ram-m5 --open > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 20

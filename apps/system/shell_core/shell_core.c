@@ -131,6 +131,10 @@ static void build_prompt(char *out, size_t sz)
 static int         shell_completions(const char *line, int len, int *tok_start, int *base_off);
 static int         shell_comp_lcp(char *out, int outsz);
 static const char *shell_comp_name(int i, int *isdir);
+static int         shell_idle(void);
+static void        shell_before_prompt(void);
+static int         shell_input_wait(int fd, int *printed);
+static void        jobs_end(void);
 
 /* Repaint the whole edit line in place: carriage-return to column 0, clear to
  * end of line, write prompt + buffer, then park the cursor at `pos`. Single-row
@@ -258,6 +262,10 @@ static int read_line(char *buf, int max, const char *prompt, int *cancel)
 
     for (;;) {
         char c;
+        int printed = 0;
+        if (s_console_blocks && s_ahead.len == 0 && !shell_input_wait(s_fd_r, &printed)) {
+            continue;
+        }
         int r = s_ahead.len > 0 ? sh_read_byte(&c) : (int)read(s_fd_r, &c, 1);
 #ifdef SHELL_EOF_ON_ZERO
         /* On a socket, read()==0 is the peer closing; -1 (EWOULDBLOCK) is the
@@ -265,6 +273,7 @@ static int read_line(char *buf, int max, const char *prompt, int *cancel)
         if (r == 0) { buf[0] = '\0'; return -1; }
 #endif
         if (r <= 0) {
+            if (shell_idle()) idle_ticks = 0;
             if (n == 0 && ++idle_ticks >= IDLE_REPRMT) return 0;  /* late host: reprint */
             usleep(1000);
             continue;
@@ -410,6 +419,7 @@ static void shell_run(int fd_r, int fd_w)
     char *blk = NULL;               /* a block still open, only while there is one */
     int   blen = 0;
     while (1) {
+        shell_before_prompt();
         if (blk) sh_strlcpy(prompt, SHELL_PROMPT2, sizeof(prompt));
         else     build_prompt(prompt, sizeof(prompt));
         int cancel;
@@ -420,4 +430,6 @@ static void shell_run(int fd_r, int fd_w)
         history_push(line);
         shell_feed(&blk, &blen, line);
     }
+    /* A session that ends (telnet) takes its jobs with it: the service lives on. */
+    jobs_end();
 }

@@ -18,12 +18,12 @@ Any other flag, a flag without its value, a port that is not a number in range, 
 
 1. It waits until an interface has an IP address (WiFi or Ethernet), then listens on that port on every interface.
 2. It serves one connection at a time. A second client waits until the first one leaves.
-3. The connection gets the built-in shell. A client that closes the connection ends the session and the daemon accepts the next.
+3. The connection gets the built-in shell. A client that closes the connection ends the session and its `&` jobs, and the daemon accepts the next.
 
 To start it on the device, or on another port:
 
 ```text
-run -b telnetd -p 2323
+telnetd -p 2323 &
 ```
 
 An image that starts it at boot lists `/bin/telnetd.dap` in its `init.yaml`, which runs it on port 23.

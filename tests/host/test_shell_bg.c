@@ -1,36 +1,18 @@
 /*
- * test_shell_bg.c — SHELL-BG-01, SCRIPT-04: `run -b` option split, the trailing
- * `&` of a statement, `&` as a list separator and which pipelines may run as a job.
- * Built twice: as the line runner reads a line (a trailing `&` on a simple command
- * only) and, with -DSHELL_SH, as `sh` does (`&` also ends a statement).
+ * test_shell_bg.c — SHELL-BG-01, SCRIPT-04, SHELL-RUN-01: the trailing `&` of a
+ * statement, `&` as a list separator and which pipelines may run as a job.
+ * Built twice: as the line runner reads a line (a trailing `&` on a simple command,
+ * its redirections included) and, with -DSHELL_SH, as `sh` does (`&` also ends a
+ * statement).
  */
 #include <stdio.h>
 #include "shell_bg.h"
 #include "tassert.h"
 
-static void test_run_parse(void)
-{
-    char *bg[] = { "run", "-b", "wifi_daemon", "a", "b" };
-    shell_run_req_t r = shell_run_parse(5, bg);
-    CHECK_INT(r.mode, SHELL_RUN_BG);
-    CHECK_STR(bg[r.app], "wifi_daemon");
-    CHECK_INT(5 - r.app - 1, 2);
-
-    char *fg[] = { "run", "hello_world" };
-    r = shell_run_parse(2, fg);
-    CHECK_INT(r.mode, SHELL_RUN_FG);
-    CHECK_STR(fg[r.app], "hello_world");
-
-    char *noapp[] = { "run", "-b" };
-    CHECK_INT(shell_run_parse(2, noapp).mode, SHELL_RUN_USAGE);
-    char *bare[] = { "run" };
-    CHECK_INT(shell_run_parse(1, bare).mode, SHELL_RUN_USAGE);
-}
-
 static void expect_bg(const char *line, const char *cmd)
 {
     size_t cut = 0;
-    CHECK_INT(shell_amp_scan(line, &cut), SHELL_AMP_TRAILING);
+    CHECK_INT(shell_amp_scan(line, &cut, NULL), SHELL_AMP_TRAILING);
     char buf[64];
     strcpy(buf, line);
     buf[cut] = '\0';
@@ -44,7 +26,7 @@ static void expect_bg(const char *line, const char *cmd)
 static void expect(const char *line, shell_amp_t want)
 {
     size_t cut = 0;
-    CHECK_INT(shell_amp_scan(line, &cut), want);
+    CHECK_INT(shell_amp_scan(line, &cut, NULL), want);
 }
 
 static void test_trailing_amp(void)
@@ -53,9 +35,13 @@ static void test_trailing_amp(void)
     expect_bg("ls /bin&", "ls /bin");
     expect_bg("ls /bin  & ", "ls /bin");
     expect_bg("wifi_daemon &", "wifi_daemon");
+    /* the redirections go with the command the `&` backgrounds */
+    expect_bg("ls /bin > /tmp/o &", "ls /bin > /tmp/o");
+    expect_bg("ls /bin >> /tmp/o 2>&1 &", "ls /bin >> /tmp/o 2>&1");
+    expect_bg("ls /bin 2> /tmp/e &", "ls /bin 2> /tmp/e");
+    expect_bg("cat < /tmp/i > /tmp/o 2>&1 &", "cat < /tmp/i > /tmp/o 2>&1");
 #ifdef SHELL_SH
     expect_bg("ls /bin | wc -l &", "ls /bin | wc -l");
-    expect_bg("ls /bin > /tmp/o &", "ls /bin > /tmp/o");
     expect_bg("a < f | b > g &", "a < f | b > g");
     expect_bg("a && b &", "a && b");
 #endif
@@ -75,12 +61,28 @@ static void test_not_background(void)
 #endif
 }
 
+/* A `&` after `&&` or `||` backgrounds more than its own statement: the caller is told. */
+static void test_list_flag(void)
+{
+    size_t cut = 0;
+    int    list = 7;
+    CHECK_INT(shell_amp_scan("a && b &", &cut, &list), SHELL_AMP_TRAILING);
+    CHECK_INT(list, 1);
+    CHECK_INT(shell_amp_scan("a || b &", &cut, &list), SHELL_AMP_TRAILING);
+    CHECK_INT(list, 1);
+    CHECK_INT(shell_amp_scan("a &", &cut, &list), SHELL_AMP_TRAILING);
+    CHECK_INT(list, 0);
+    CHECK_INT(shell_amp_scan("a && b", &cut, &list), SHELL_AMP_NONE);
+    CHECK_INT(list, 1);
+    CHECK_INT(shell_amp_scan("echo '&&' &", &cut, &list), SHELL_AMP_TRAILING);
+    CHECK_INT(list, 0);
+}
+
 static void test_refused(void)
 {
 #ifndef SHELL_SH
     expect("a | b &", SHELL_AMP_REFUSED);
-    expect("a > f &", SHELL_AMP_REFUSED);
-    expect("a < f &", SHELL_AMP_REFUSED);
+    expect("a < f | b > g &", SHELL_AMP_REFUSED);
 #endif
     expect("a & b", SHELL_AMP_REFUSED);
     expect("a & b &", SHELL_AMP_REFUSED);
@@ -135,8 +137,8 @@ static void test_list_separator(void)
 
     split("a & b", st, 8);
     size_t cut = 0;
-    CHECK_INT(shell_amp_scan(st[0], &cut), SHELL_AMP_TRAILING);
-    CHECK_INT(shell_amp_scan(st[1], &cut), SHELL_AMP_NONE);
+    CHECK_INT(shell_amp_scan(st[0], &cut, NULL), SHELL_AMP_TRAILING);
+    CHECK_INT(shell_amp_scan(st[1], &cut, NULL), SHELL_AMP_NONE);
 }
 
 #else
@@ -182,8 +184,8 @@ static void test_job_pipelines(void)
 
 int main(void)
 {
-    test_run_parse();
     test_trailing_amp();
+    test_list_flag();
     test_not_background();
     test_refused();
     test_list_separator();

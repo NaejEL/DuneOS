@@ -73,8 +73,11 @@ steps:
     expect:
       - '^202[6-9]$'
   - kind: run
-    command: run -b syslogd
-    status: any
+    command: stop syslogd
+    status: any   # 1 where the profile runs no syslogd; `&` would start a second copy
+  - kind: run
+    command: syslogd > /dev/null 2>&1 &
+    status: 0
   - kind: sleep
     seconds: 40
   - kind: run

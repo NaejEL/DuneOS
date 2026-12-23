@@ -71,3 +71,9 @@ Named deviations, each with its reason. No control socket: `wpa_supplicant`'s re
 `kb_iomatrix` stays YAML (`/data/kb_iomatrix/config.yaml`, then `/etc/kb_iomatrix/config.yaml`), by §4's exception: no Linux tool configures the latch mode of each modifier of a GPIO key matrix, since Linux keeps keymaps and sticky keys in the keyboard layout (kbd, XKB). It is now editable on the device (`restart kb_iomatrix` applies an edit), as §3 asks.
 
 `/run` replaces `/tmp/state` ([ADR 027](027-ambient-system-state.md)), and `apps/system/btn_gpio`, a stub that nothing started, is removed.
+
+## Addendum - `run` is gone, an app starts by its name (SHELL-RUN-01)
+
+`run` has no Linux counterpart and is removed: `NAME` runs an app in the foreground, `NAME &` makes it a job of the shell that read the line (`jobs`, `wait [%N|PID]`, `kill`), and `start-stop-daemon -S -b -x PATH [-- ARGS...]` is the detached launch. `$PATH` defaults to `/bin:/sd/bin:/sd/apps`; a word containing `/` is a path in every shell, with `.dap` added when missing, and an unknown name answers `NAME: not found` (127).
+
+Named deviations from BusyBox ash, listed in `docs/user/shell-scripting.md`: `&` is refused on `a && b`, on built-ins, functions, scripts and groups; a background pipeline is refused on boards without PSRAM; at most 3 jobs (`shell: too many jobs`); the job end report appears at the next prompt, not asynchronously; `dbt shell` reads the status of `cmd &` through its end mark only.

@@ -8,7 +8,7 @@
 # `wpa_cli status` right after `ifconfig wlan0 down` reads down at once, and the daemon makes no scan nor connect
 # attempt while down (the second klog step finds none of the daemon's scan-failure, nothing-in-range or interface-down lines).
 # `cardputer-default` starts `wpa_supplicant` at boot (with a saved network it is associated before the
-# script's first step), so `run -b wpa_supplicant` would fail `already running`. The script reads point 1 with
+# script's first step), so a second `wpa_supplicant &` would start a second copy. The script reads point 1 with
 # whatever the profile started, stops the daemon (`stop` is a no-op that exits 0 where none runs; the 10 s
 # sleep after it lets the teardown return), then starts it again and reads point 2 in the very next command,
 # before the daemon has brought the driver up. With a saved network in range the driver may start within that
@@ -32,7 +32,7 @@ steps:
   - kind: sleep
     seconds: 10
   - kind: run
-    command: run -b wpa_supplicant
+    command: wpa_supplicant > /dev/null 2>&1 &
     status: 0
   - kind: run
     command: cat /proc/meminfo

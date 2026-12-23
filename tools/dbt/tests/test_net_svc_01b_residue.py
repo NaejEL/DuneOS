@@ -129,15 +129,16 @@ def test_the_ac32_station_script_names_the_interface_and_runs_one_web_hello_at_a
     cmds = [s["command"] for s in steps if s["kind"] == "run"]
     assert "ifup -n -a" not in cmds
     assert "ifup -n -i /data/network/interfaces ap0" in cmds
-    starts = [c for c in cmds if c.startswith("run -b web_hello")]
-    assert starts == ["run -b web_hello", "run -b web_hello -p ap0:8080", "run -b web_hello"]
+    starts = [c for c in cmds if c.startswith("web_hello")]
+    quiet = " > /dev/null 2>&1 &"
+    assert starts == ["web_hello" + quiet, "web_hello -p ap0:8080" + quiet, "web_hello" + quiet]
     seen = []
     for c in cmds:
-        if c.startswith("run -b web_hello"):
+        if c.startswith("web_hello"):
             assert not seen or seen[-1] == "killall web_hello"
             seen.append(c)
         elif c == "killall web_hello":
-            assert seen and seen[-1].startswith("run -b web_hello")
+            assert seen and seen[-1].startswith("web_hello")
             seen.append(c)
     assert seen.count("killall web_hello") == 2
 

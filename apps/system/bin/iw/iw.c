@@ -42,7 +42,7 @@ static int ask(const char *line, char *reply, size_t cap, int ms)
 {
     int rc = wpa_client_request(line, reply, cap, ms);
     if (rc == -ENOENT) {
-        duneos_bin_err("iw", "wpa_supplicant not running (try: run -b wpa_supplicant)");
+        duneos_bin_err("iw", "wpa_supplicant not running (try: wpa_supplicant &)");
         return IW_EXIT_FAIL;
     }
     if (rc != 0) {

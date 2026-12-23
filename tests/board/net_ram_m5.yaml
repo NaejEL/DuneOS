@@ -17,7 +17,7 @@ steps:
     command: cat /proc/meminfo
     status: 0
   - kind: run
-    command: run -b wpa_supplicant
+    command: wpa_supplicant > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 5
@@ -57,7 +57,7 @@ steps:
     command: cat /proc/meminfo
     status: 0
   - kind: run
-    command: run -b snake
+    command: snake > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 10
@@ -71,7 +71,7 @@ steps:
     command: stop snake
     status: 0
   - kind: run
-    command: run -b tetris
+    command: tetris > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 10

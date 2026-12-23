@@ -9,7 +9,7 @@ steps:
   - kind: sleep
     seconds: 15
   - kind: run
-    command: run -b wpa_supplicant
+    command: wpa_supplicant > /dev/null 2>&1 &
   - kind: sleep
     seconds: 20
   - kind: run

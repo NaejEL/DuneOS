@@ -152,13 +152,23 @@ typedef struct {
 
 #define DUNEOS_SPAWN_SEARCH 0x1u   /* the request's `file` is a name to search for */
 
-/* A name without '/' is looked for as `run` does: /bin, /sd/bin, /sd/apps, with
- * the .dap suffix unless it has one (.dap or .elf). `exists(path, ctx)` says
- * whether a candidate is a file. A name with '/' is the path itself. 0 and
- * `out`, -ENOENT when no candidate exists, -ENAMETOOLONG, -EINVAL for an empty
- * name. */
-int duneos_spawn_resolve(const char *file, bool search, bool (*exists)(const char *path, void *ctx),
-                         void *ctx, char *out, size_t cap);
+/* What a bare name is searched in when the caller's environment has no PATH: the
+ * loader's scan order, and the shell's default $PATH. */
+#define DUNEOS_SPAWN_DEFAULT_PATH "/bin:/sd/bin:/sd/apps"
+
+/* The value of PATH in one environment entry ("PATH=...") or in a NULL-terminated
+ * environment; NULL when there is none. */
+const char *duneos_spawn_path_entry(const char *entry);
+const char *duneos_spawn_path_of(char *const *env);
+
+/* A name without '/' is looked for in the directories of `path` (the caller's
+ * PATH; NULL or empty is DUNEOS_SPAWN_DEFAULT_PATH), in order, with the .dap
+ * suffix unless it has one (.dap or .elf). `exists(path, ctx)` says whether a
+ * candidate is a file. A name with '/' is the path itself. 0 and `out`, -ENOENT
+ * when no candidate exists, -ENAMETOOLONG, -EINVAL for an empty name. */
+int duneos_spawn_resolve(const char *file, bool search, const char *path,
+                         bool (*exists)(const char *path, void *ctx), void *ctx, char *out,
+                         size_t cap);
 
 /* ----- refusals ----------------------------------------------------------- */
 

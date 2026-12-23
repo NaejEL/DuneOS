@@ -3,10 +3,11 @@
 #   python3 tools/dbt.py shell script tests/board/net_svc_ac32_tembed.yaml --usb 3-4 --log net_svc_ac32_tembed.log
 # The CardPuter joins duneos-ap-test with net_svc_ac32_peer.yaml during the three web_hello phases.
 # Start order: this script first; the orchestrator starts the peer script once this one has run its
-# first `run -b web_hello` (phase 1 begins there, peer time 0). The peer's wait_prompt and `iw dev wlan0 connect`
+# first `web_hello &` (phase 1 begins there, peer time 0). The peer's wait_prompt and `iw dev wlan0 connect`
 # can each take up to 60 s, so its fetches drift by up to about 190 s: phases 1 and 2 last at least
 # 180 s and 240 s, phase 3 at least 280 s, so every worst-case fetch of the peer lands in its phase.
-# The shell refuses a second background instance of one name, so each phase stops the previous web_hello.
+# web_hello is a job of the shell and a second copy could not take its port, so each phase stops the
+# previous one. A shell holds three jobs: wpa_supplicant is started with start-stop-daemon, not `&`.
 description: interfaces + dnsmasq.conf + hostapd.conf, ifup -n -i <file> ap0, dnsmasq --test, networking, web_hello in three phases (all interfaces, ap0:8080, all interfaces).
 steps:
   - kind: wait_prompt
@@ -14,7 +15,7 @@ steps:
   - kind: sleep
     seconds: 15
   - kind: run
-    command: run -b wpa_supplicant
+    command: start-stop-daemon -S -b -x /bin/wpa_supplicant
   - kind: sleep
     seconds: 20
   - kind: run
@@ -81,15 +82,15 @@ steps:
     expect:
       - 'syntax check OK\.'
   - kind: run
-    command: run -b networking
+    command: networking > /dev/null 2>&1 &
   - kind: run
-    command: run -b hostapd
+    command: hostapd > /dev/null 2>&1 &
   - kind: sleep
     seconds: 8
   - kind: run
-    command: run -b dnsmasq
+    command: dnsmasq > /dev/null 2>&1 &
   - kind: run
-    command: run -b web_hello
+    command: web_hello > /dev/null 2>&1 &
   - kind: sleep
     seconds: 10
   - kind: run
@@ -121,7 +122,7 @@ steps:
   - kind: sleep
     seconds: 2
   - kind: run
-    command: run -b web_hello -p ap0:8080
+    command: web_hello -p ap0:8080 > /dev/null 2>&1 &
   - kind: sleep
     seconds: 240
   - kind: run
@@ -129,7 +130,7 @@ steps:
   - kind: sleep
     seconds: 2
   - kind: run
-    command: run -b web_hello
+    command: web_hello > /dev/null 2>&1 &
   - kind: sleep
     seconds: 280
   - kind: run

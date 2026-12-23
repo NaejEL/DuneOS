@@ -45,6 +45,8 @@ apps_flash:
 # edit (37 KB) and shot ride on the SD, beside the rest of the apps.
 - usb_shell
 - {group: cli-core, exclude: [edit, shot]}
+# A program that must outlive its shell (a `&` job ends with it).
+- start-stop-daemon
 # PSRAM-EXEC-01 board run: the benchmark.
 - execbench
 

@@ -413,7 +413,7 @@ static void test_stage_diagnostics_follow_its_stderr(void)
 static void test_exported_variable_reassigned_and_defaults(void)
 {
     reset();
-    CHECK_STR(run("echo $PATH $HOME"), "/bin:/sd/bin /\n");
+    CHECK_STR(run("echo $PATH $HOME"), "/bin:/sd/bin:/sd/apps /\n");
     run("export LX_EXPORTED=1");
     run("LX_EXPORTED=2");
     run("ext");

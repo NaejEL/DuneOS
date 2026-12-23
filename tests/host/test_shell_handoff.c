@@ -12,6 +12,7 @@
 #include "shell_handoff.h"
 #include "shell_stubs.h"
 #include "shell_units.h"
+#include "duneos/child_table.h"
 #include "tassert.h"
 
 /* ----- helpers ------------------------------------------------------------- */
@@ -69,11 +70,11 @@ static int  g_sh_runs;
 static void spy_in_text(const char *path)
 {
     const char *f = slurp(path);
-    int lines = 3;
+    int lines = 4;
     const char *p = f;
     while (lines-- > 0 && (p = strchr(p, '\n')) != NULL) p++;
     if (!p) { g_in_text[0] = '\0'; return; }
-    int nv = atoi(strchr(strchr(f, '\n') + 1, '\n') + 1);
+    int nv = atoi(strchr(strchr(strchr(f, '\n') + 1, '\n') + 1, '\n') + 1);
     for (int i = 0; i < 2 * nv && p; i++) { p = strchr(p, '\n'); if (p) p++; }
     snprintf(g_in_text, sizeof(g_in_text), "%s", p ? p : "");
 }
@@ -120,6 +121,8 @@ static void test_classification(void)
         "echo hi # $(x)", "cat a.sh", "exit", "exit 3", "help", "pwd; cd /; pwd",
         "echo a \\\n b", "ls 2>/dev/null", "echo 'a & b'", "echo \"a & b\"", "echo a \\& b",
         "ls | wc -l; ls", "echo $?", "echo ${x}", "echo $1 $# $@",
+        "ls > /tmp/o &", "ls 2> /tmp/e &", "ls >> /tmp/o 2>&1 &", "cat < /tmp/i &", "jobs", "wait",
+        "wait %1", "wait 100", "jobs; wait", "ls & ", "ls &; jobs",
     };
     for (unsigned i = 0; i < sizeof(runner) / sizeof(runner[0]); i++) {
         if (shell_needs_sh(runner[i])) fprintf(stderr, "  runner line sent to sh: %s\n", runner[i]);
@@ -129,8 +132,7 @@ static void test_classification(void)
         "if true; then echo y; fi", "for i in 1 2; do echo $i; done", "while false; do :; done",
         "case x in x) echo x;; esac", "f() { echo a; }", "x=$(ls)", "echo \"$(ls)\"",
         "echo $((1+2))", "(cd /tmp; ls)", "echo a; (echo b)", "a & b", "ls | wc -l &",
-        "ls > /tmp/o &", "a & wait", "jobs", "wait", "wait %1", "s.sh", "./s.sh x", "run s.sh",
-        "run -b s.sh", "source f", ". f", "local x", "shift", "return", "return 2", "break", "continue",
+        "a & wait", "s.sh", "./s.sh x", "source f", ". f", "local x", "shift", "return", "return 2", "break", "continue",
         "cd /tmp; for i in 1; do :; done", "echo hi; if true; then echo a; fi", "true && fi",
         "x=1\nfor i in 1; do echo $i; done", "{ echo a; }", "/sd/bin/x.sh", "A.SH", "f ()",
         "echo a & echo b", "&", "echo $(echo $(echo a))", "(echo a",
@@ -274,7 +276,7 @@ static int crafted_hook(int argc, char **argv)
     (void)argc;
     char b[512], line[64];
     FILE *f = fopen(real(argv[3], b, sizeof(b)), "w");
-    fputs("0\n/sd\n15\n", f);
+    fputs("0\n0\n/sd\n15\n", f);
     for (int i = 0; i < 15; i++) {
         snprintf(line, sizeof(line), "v%d\nval%d\n", i, i);
         fputs(line, f);
@@ -403,18 +405,17 @@ static void test_path_words(void)
 
     reset();
     runner_set_cwd("/sd/x");
-    CHECK_STR(run("./nope"), "./nope: cannot start (No such file or directory)\n");
-    CHECK_INT(runner_status(), 126);
-    CHECK_STR(run("run ./nope"), "./nope: cannot start (No such file or directory)\n");
+    CHECK_STR(run("./nope"), "./nope: not found\n");
+    CHECK_INT(runner_status(), 127);
+    CHECK_STR(run("run ./nope"), "run: command not found\n");
 
     reset();
     runner_set_cwd("/sd/x");
-    g_launch_ok = 1;
-    CHECK_STR(run("./foo &"), "[bg] foo\n");
-    CHECK_INT(g_launches, 1);
-    CHECK_STR(g_launch_path, "/sd/x/foo.dap");
-    CHECK_INT(g_spawns, 0);
-    g_launch_ok = 0;
+    CHECK_STR(run("./foo &"), "[1] 100\n");
+    CHECK_INT(g_launches, 0);
+    CHECK_STR(g_spawn_paths[0], "/sd/x/foo.dap");
+    CHECK_INT(g_spawns, 1);
+    CHECK_INT(g_last_upstream, DUNEOS_CHILD_BACKGROUND);
 
     reset();
     runner_set_cwd("/sd/x");
@@ -425,9 +426,12 @@ static void test_path_words(void)
 
     reset();
     runner_set_cwd("/sd/x");
-    CHECK_STR(run("foo"), "foo: command not found\n");
+    run("foo");
+    CHECK_INT(g_spawns, 1);
+    CHECK_STR(g_spawn_paths[0], "/sd/apps/foo.dap");
+    CHECK_STR(run("nosuch"), "nosuch: command not found\n");
     CHECK_INT(runner_status(), 127);
-    CHECK_INT(g_spawns, 0);
+    CHECK_INT(g_spawns, 1);
     CHECK_INT(g_efault, 0);
 }
 
@@ -482,8 +486,8 @@ static void test_path_words_in_sh(void)
     {
         char *av[] = { "sh", "-c", "./nope" };
         g_out_len = 0;
-        CHECK_INT(sh_unit_main(3, av), 126);
-        CHECK_STR(g_out, "./nope: cannot start (No such file or directory)\n");
+        CHECK_INT(sh_unit_main(3, av), 127);
+        CHECK_STR(g_out, "./nope: not found\n");
     }
     shell_stubs_reset();
     snprintf(g_exec_cwd, sizeof(g_exec_cwd), "/sd/x");
@@ -497,10 +501,10 @@ static void test_path_words_in_sh(void)
     shell_stubs_reset();
     snprintf(g_exec_cwd, sizeof(g_exec_cwd), "/sd/x");
     {
-        char *av[] = { "sh", "-c", "foo" };
+        char *av[] = { "sh", "-c", "nosuch" };
         g_out_len = 0;
         CHECK_INT(sh_unit_main(3, av), 127);
-        CHECK_STR(g_out, "foo: command not found\n");
+        CHECK_STR(g_out, "nosuch: command not found\n");
         CHECK_INT(g_spawns, 0);
     }
     g_sh_hook = spy_hook;
@@ -639,7 +643,7 @@ static void test_completion(void)
     CHECK_STR(runner_comp_name(0, &isdir), "sub");
     CHECK_INT(isdir, 1);
     /* the interpreter's words are not the runner's to complete */
-    n = runner_completions("jo", 2, &ts, &bo);
+    n = runner_completions("so", 2, &ts, &bo);
     CHECK_INT(n, 0);
 }
 

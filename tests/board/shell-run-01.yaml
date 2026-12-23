@@ -1,0 +1,153 @@
+# SHELL-RUN-01 board run, one serial session on each board:
+#   python3 tools/dbt.py shell script tests/board/shell-run-01.yaml --usb <port> --log shell-run-01.log
+# CardPuter (cardputer-full), T-Embed (t-embed-full), M5Stack Core (m5stack-core-netram). Those three images
+# carry every bin below in flash (tools/dbt/tests/test_shell_run_01_board_script.py checks it): never deploy
+# a bin to the SD card for a step, a stale copy there answers instead of the image's.
+# `run` is gone; a name is found in $PATH (/bin:/sd/bin:/sd/apps); `cmd &` is a job of the shell:
+# `[N] PID`, `$!`, `jobs`, `wait`, at most three, a report just before a prompt (`Terminated`, `Done`).
+# The report is printed after the end mark of the step that caused it, so the script reads it with `jobs`.
+# `cmd &; next` is accepted by the shell, and `dbt shell` depends on it.
+description: run is gone, a bare name starts an app, a job prints [N] PID and keeps the prompt, jobs and wait, a fourth job is refused, start-stop-daemon.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+
+  # AC4: no run command, status 127
+  - kind: run
+    command: run ls
+    status: 127
+    expect:
+      - 'run: command not found'
+    expect_not:
+      - 'bin'
+
+  # an app of the image starts by its bare name
+  - kind: run
+    command: free
+    status: 0
+    expect:
+      - 'Mem:'
+
+  # a job keeps the prompt: three more commands run while it lives, ps still shows its pid
+  - kind: run
+    command: sleep 30 &
+    status: 0
+    expect:
+      - '^\[1\] [0-9]+$'
+  - kind: run
+    command: echo while-the-job-runs
+    status: 0
+    expect:
+      - '^while-the-job-runs$'
+  - kind: run
+    command: ls /
+    status: 0
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - 'sleep'
+  - kind: run
+    command: jobs
+    status: 0
+    expect:
+      - 'Running'
+      - 'sleep 30'
+  - kind: run
+    command: kill $!; sleep 1; jobs
+    status: 0
+    expect:
+      - 'Terminated'
+
+  # a job's output reaches the console, and its redirection target
+  - kind: run
+    command: ls / &; sleep 1
+    status: 0
+    expect:
+      - '^\[[0-9]+\] [0-9]+$'
+      - '\bbin\b'
+  - kind: run
+    command: ls / > /tmp/o 2>&1 &
+    status: 0
+  - kind: run
+    command: wait
+    status: 0
+    timeout: 15
+  - kind: run
+    command: cat /tmp/o
+    status: 0
+    expect:
+      - '\bbin\b'
+
+  # two jobs are numbered 1 and 2, wait returns 0
+  - kind: run
+    command: sleep 2 &
+    status: 0
+    expect:
+      - '^\[1\] [0-9]+$'
+  - kind: run
+    command: sleep 2 &
+    status: 0
+    expect:
+      - '^\[2\] [0-9]+$'
+  - kind: run
+    command: wait
+    status: 0
+    timeout: 15
+
+  # the fourth job is refused, nothing is started
+  - kind: run
+    command: sleep 20 &
+    status: 0
+    expect:
+      - '^\[1\] [0-9]+$'
+  - kind: run
+    command: sleep 20 &
+    status: 0
+    expect:
+      - '^\[2\] [0-9]+$'
+  - kind: run
+    command: sleep 20 &
+    status: 0
+    expect:
+      - '^\[3\] [0-9]+$'
+  - kind: run
+    command: sleep 20 &
+    status: 1
+    expect:
+      - 'shell: too many jobs'
+    expect_not:
+      - '^\[[0-9]+\] [0-9]+$'
+  - kind: run
+    command: killall sleep
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: ps
+    status: 0
+    expect_not:
+      - 'sleep'
+
+  # a service for this boot: it keeps no terminal, a second start is refused, killall ends it
+  - kind: run
+    command: start-stop-daemon -S -b -x /bin/sleep -- 60
+    status: 0
+  - kind: run
+    command: start-stop-daemon -S -b -x /bin/sleep -- 60
+    status: 1
+    expect:
+      - 'is already running'
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - 'sleep'
+  - kind: run
+    command: killall sleep
+    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: shell-run-01-klog.txt

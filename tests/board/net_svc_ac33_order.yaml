@@ -32,7 +32,7 @@ steps:
     command: echo address 192.168.5.1/24 >> /data/network/interfaces
     status: 0
   - kind: run
-    command: run -b hostapd
+    command: hostapd > /dev/null 2>&1 &
   - kind: sleep
     seconds: 6
   - kind: run

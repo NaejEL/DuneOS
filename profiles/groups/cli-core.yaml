@@ -60,5 +60,6 @@ members:
 
 # What no board should get by default, each with a reason that is not a board capability
 # (a capability is declared in the bin's manifest and the expansion skips the member, with
-# one printed line, on a board that lacks it). Nothing is left out today.
-excluded: {}
+# one printed line, on a board that lacks it).
+excluded:
+  start-stop-daemon: only the images with a telnet service and the full ones carry it (a serial shell ends only when told to, so `&` is enough there); elsewhere copy it to the SD card

@@ -79,7 +79,7 @@ motors or a manual turn aborts it.
 `bala --remote` (or the **Remote: off** entry of the menu) serves a control page on the robot's own
 network address, whatever network the board is on. It never joins or creates a network:
 put the phone or PC on the network the board is already on (start WiFi first, for example
-`run -b wpa_supplicant` and `wpa_cli select_network <id>`, or let the board host its own).
+`wpa_supplicant &` and `wpa_cli select_network <id>`, or let the board host its own).
 
 1. Start the remote. The screen shows a line like `http://192.168.1.23/?k=7QXM2P4Z`, and the
    same line is printed once on the console. `--port <n>` serves on another port; the URL

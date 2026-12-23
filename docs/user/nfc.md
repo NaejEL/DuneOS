@@ -5,7 +5,7 @@ them, saves them as files on the SD card, clones a saved MIFARE Classic dump
 onto a magic card and plays a saved NDEF tag to a phone. It runs on the LilyGo T-Embed, the
 board that carries a PN532. It is not part of any image: copy it to the card
 with `dbt deploy` like any other side-loaded app, then start it from a shell
-with `run nfc`.
+with `nfc`.
 
 The saved files use the `.nfc` format of the Flipper Zero (Version 4), so a card
 read here opens in the Flipper's own NFC app, and a Flipper dump opens here.
@@ -115,7 +115,7 @@ a door or a reader recognises by its UID. A saved MIFARE Classic file shows
 
 ## Checking the reader from a shell
 
-`run nfc probe` draws nothing. It prints the PN532 firmware line, or
+`nfc probe` draws nothing. It prints the PN532 firmware line, or
 `PN532 no answer (-errno)` when the chip does not reply, and, when a card sits
 on the reader within two seconds, one line with its type and the length of its
 UID. The UID itself is never printed. It is handy over a serial or USB shell

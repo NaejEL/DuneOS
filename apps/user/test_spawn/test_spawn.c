@@ -1,5 +1,5 @@
 /*
- * test_spawn — board check for POSIX-05. `run test_spawn` runs every check,
+ * test_spawn — board check for POSIX-05. `test_spawn` runs every check,
  * prints one line each and ends with the count; it spawns itself in child mode:
  *
  *   test_spawn child <code>   print pid and ppid, exit(code)

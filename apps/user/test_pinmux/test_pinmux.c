@@ -1,10 +1,10 @@
 /*
  * Pin-group probe. Every answer is one parsable line.
- *   run test_pinmux hold <node> <seconds>   open the node and keep it
- *   run test_pinmux open <node>             print ok or the errno name, then close
- *   run test_pinmux logic <gpio> <gpio>     open /dev/logic0, set the config, print ok or the errno name
- *   run test_pinmux cycle <n>               open and close /dev/uart1 and /dev/i2c-0 n times
- *   run test_pinmux handoff <node> <probe> <ms>
+ *   test_pinmux hold <node> <seconds>   open the node and keep it
+ *   test_pinmux open <node>             print ok or the errno name, then close
+ *   test_pinmux logic <gpio> <gpio>     open /dev/logic0, set the config, print ok or the errno name
+ *   test_pinmux cycle <n>               open and close /dev/uart1 and /dev/i2c-0 n times
+ *   test_pinmux handoff <node> <probe> <ms>
  *                                           wait until <node> opens (the group was released), then
  *                                           report when another app holds the group again, seen as
  *                                           <probe>, a function that conflicts with the one the

@@ -1,7 +1,7 @@
 """tests/board/cdc-burst.yaml runs through the real `dbt shell script` against a fake console.
 
 The fake board interprets only what the script types: the `P=` assignment, the two `for` loops and
-`run /sd/apps/test_netmem.dap logs <n> <ms>` of each burst. It proves the script parses, every
+`/sd/apps/test_netmem.dap logs <n> <ms>` of each burst. It proves the script parses, every
 burst line fits the shell's 255 B line limit with dbt's sentinel, every burst passes its `expect`
 lines, and the command's structure holds (the fake console reads the line in order, so a burstlog
 line sits between L01 and L30). The board's console order is guaranteed by construction (one
@@ -21,7 +21,7 @@ from dbt.tests.shell_fakes import Bench, Clock, FakeBoard, Reply  # noqa: E402
 
 OLD = SP.PortRecord("/dev/ttyACM0", 0x303A, 0x4DAE, location="3-2:1.0", devnum=5)
 FOR = re.compile(r'for n in ([0-9 ]+); do echo "L\$n \$P"; done')
-LOGS = re.compile(r"run /sd/apps/test_netmem\.dap logs (\d+) (\d+)")
+LOGS = re.compile(r"/sd/apps/test_netmem\.dap logs (\d+) (\d+)")
 
 
 def _script() -> str:
@@ -84,4 +84,4 @@ def test_no_burst_command_exceeds_the_shell_line_limit():
 
 
 def test_the_logger_is_never_started_in_the_background():
-    assert not re.search(r"run -b \S*test_netmem\S* logs", _script())
+    assert not re.search(r"test_netmem\S* logs [0-9 ]+&", _script())

@@ -417,7 +417,7 @@ void app_main(void)
     char *cwd = NULL;
     int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 8);
 
-    /* Chained from the file explorer or started by `run -b`, the args file is
+    /* Chained from the file explorer or started as a job, the args file is
      * ours and nobody removes it; a foreground child's was already renamed. */
     if (getppid() <= 1) unlink(DUNEOS_EXEC_ARGS_PATH);
 

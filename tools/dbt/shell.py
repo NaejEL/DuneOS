@@ -266,8 +266,10 @@ class Session:
         while True:
             raw += self._pump()
             text = _normalise(raw)
+            # No `^`: a background job may have printed a partial line just before the
+            # mark, and a job's text may follow the status on the same line.
             found = re.search(
-                r"^" + MARK + "(?:" + "|".join(nonces) + r"):(-?\d+)\n", text, re.M)
+                MARK + "(?:" + "|".join(nonces) + r"):(-?\d+)(?=\D)", text)
             if found:
                 return RunResult(clean_output(text[:found.start()]),
                                  int(found.group(1)), "ok")

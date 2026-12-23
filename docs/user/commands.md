@@ -16,6 +16,9 @@ status 1, as every command does except `grep` and `test`, which use 2.
 | `kill` | `kill` | `kill [-s SIG \| -SIG \| -n NUM] PID...`, `kill -l [NUM]` | Signals `INT`, `TERM` and `KILL` (all stop the app the same way) and `0`. Any other signal is refused. |
 | `killall` | `killall` | `killall [-SIG] NAME...` | Matches the name `ps` shows. Each process gets the signal once, and a service the signal makes restart is not signalled again by the same call. At most 32 names. |
 | `sleep` | `sleep` | `sleep N[smhd]...` (operands add up; `N` may have a decimal part) | Ends when interrupted. |
+| `jobs` | `jobs` | `jobs` | A built-in of the shell. Lists the background jobs, at most three. |
+| `wait` | `wait` | `wait [%N \| PID]` | A built-in of the shell. Returns the job's status; an unknown job is 127. |
+| `start-stop-daemon` | BusyBox `start-stop-daemon` | `-S -b -x PATH [-- ARGS...]` | Starts the program with no terminal (its output goes nowhere) and keeps it when the shell ends, where a `&` job ends with its shell. If it already runs it prints `PATH is already running` and its pid, status 1. Any other flag, `-K` and `-S` without `-b` included, is refused by name. Not on every image: copy it to `/sd/bin` otherwise. |
 | `free` | procps `free` | `-b`, `-k`, `-m`, `-h` | The `Mem:` row is the internal memory, plus the external one on a board that has it. `Swap:` is zero. `shared` and `buff/cache` are zero. |
 | `df` | BusyBox `df` | `-a`, `-h`, `-k`, `[PATH...]` | The first column is the file system type (`littlefs`, `vfat`, `tmpfs`): there is no block device to name. A mount with no block accounting (`/tmp`, `/proc`, `/sys`) is left out of the full listing, as Linux leaves out a zero-block file system, and `-a` lists it with zeros. |
 | `du` | `du` | `-s`, `-h`, `-k`, `[PATH...]` | 1 KiB blocks, each file rounded up. |

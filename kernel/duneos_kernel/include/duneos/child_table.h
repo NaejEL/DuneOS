@@ -43,6 +43,7 @@ typedef struct {
     bool                 orphan;      /* the parent is gone: nobody reads its output */
     int                  code;
     bool                 forced;      /* the code is a kernel's, not the app's own (POSIX-05) */
+    bool                 background;  /* a shell job: it lives past the next command */
     int                  ppid;        /* the parent's pid when it was started */
     void                *ext;         /* the supervisor's, opaque here */
 } duneos_child_t;
@@ -53,6 +54,17 @@ typedef struct {
     /* The owner's view of the pids its launches that are no child hold; NULL when none. */
     bool         (*pid_in_use)(int pid);
 } duneos_child_table_t;
+
+/* The `upstream` argument of duneos_child_spawn_piped that marks the child as a shell
+ * job (`cmd &`): no stage feeds it, and it lives past the command that follows, so
+ * it never borrows the captured pool (SHELL-RUN-01). Any other value <= 0 means
+ * none. */
+#define DUNEOS_CHILD_BACKGROUND (-1)
+
+/* Whether a launched child of the table runs out of the captured pool: a
+ * foreground child without a pool of its own does; a job does not, which would
+ * hold the pool for as long as it lives and refuse every later command it. */
+bool duneos_child_wants_cappool(const duneos_child_t *c, bool has_own_pool);
 
 /* What a parent's exit leaves to do: stop the child (`stop`), or release `ext`. */
 typedef struct {

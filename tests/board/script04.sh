@@ -58,7 +58,7 @@ ck $? 0 path-absolute
 (cd /bin; ./ls /bin > /dev/null)
 ck $? 0 path-relative
 /bin/nope-nothing
-ck $? 126 path-missing
+ck $? 127 path-missing
 
 deep() {
     for i in 1; do

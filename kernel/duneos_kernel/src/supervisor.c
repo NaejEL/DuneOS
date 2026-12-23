@@ -1882,7 +1882,8 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
 
     /* heap_size 0 is the common case of a command: it runs out of the captured
      * pool, bounded and reclaimed at reap, as it did in the shell's task. */
-    if (child && !pool_heap) slot_borrow_cappool(slot, "foreground child");
+    if (duneos_child_wants_cappool(child, pool_heap != NULL))
+        slot_borrow_cappool(slot, "foreground child");
 
     /* IDF v6+: stack depth is in BYTES. StaticTask_t lives in slot->tcb and
      * the stack buffer in slot->stack_mem — both caller-owned, so OSAL does
@@ -3145,12 +3146,14 @@ static int child_spawn_common(const char *path, int *pid, int upstream, int pipe
     int err;
     osal_mutex_lock(s_lock);
     duneos_child_t *c = NULL;
+    bool            job_stage = false;
     if (upstream > 0) {
         duneos_child_t *up   = duneos_child_of(&s_children, self, upstream);
         child_ext_t    *up_x = up ? up->ext : NULL;
         if (!up_x || !up_x->out) {
             err = up ? -EINVAL : -ECHILD;
         } else {
+            job_stage = up->background;
             __atomic_add_fetch(&up_x->out->refs, 1, __ATOMIC_ACQ_REL);
             x->in = up_x->out;
             c = duneos_child_reserve(&s_children, self, &err);
@@ -3161,6 +3164,7 @@ static int child_spawn_common(const char *path, int *pid, int upstream, int pipe
     if (c) {
         c->ext  = x;
         c->ppid = parent_slot->pid;
+        c->background = upstream == DUNEOS_CHILD_BACKGROUND || job_stage;
         if (job) {
             duneos_child_t *pc = parent_slot->child;
             child_ext_t    *px = pc ? pc->ext : NULL;
@@ -3409,6 +3413,23 @@ static int spawn_copy_vec(char *const *vec, char **out, size_t max)
     return (int)n;
 }
 
+/* The PATH posix_spawnp searches: the caller's own `environ`, as POSIX says; the envp
+ * handed to the child does not decide where its image is looked for. */
+static const char *spawn_caller_path(const app_slot_t *parent)
+{
+    char ***ep = parent ? parent->environ_slot : NULL;
+    if (!ep || !duneos_supervisor_check_user_ptr(ep, sizeof(*ep))) return NULL;
+    char **arr = *ep;
+    if (!arr || !duneos_supervisor_check_user_ptr(arr, sizeof(*arr))) return NULL;
+    for (size_t n = 0; n < DUNEOS_ENV_MAX_ENTRIES && arr[n]; n++) {
+        if (!duneos_supervisor_check_user_ptr(&arr[n + 1], sizeof(*arr)) ||
+            !duneos_supervisor_check_user_ptr(arr[n], 1)) break;
+        const char *v = duneos_spawn_path_entry(arr[n]);
+        if (v) return v;
+    }
+    return NULL;
+}
+
 int duneos_spawn(int *pid, const char *file, const duneos_spawn_req_t *req)
 {
     const osal_task_t self = osal_task_current();
@@ -3455,8 +3476,9 @@ int duneos_spawn(int *pid, const char *file, const duneos_spawn_req_t *req)
 
     char path[DUNEOS_PATH_MAX];
     if (rc >= 0)
-        rc = duneos_spawn_resolve(file, (req->flags & DUNEOS_SPAWN_SEARCH) != 0, spawn_exists,
-                                  NULL, path, sizeof(path));
+        rc = duneos_spawn_resolve(file, (req->flags & DUNEOS_SPAWN_SEARCH) != 0,
+                                  spawn_caller_path(parent), spawn_exists, NULL, path,
+                                  sizeof(path));
     if (rc >= 0) rc = child_spawn_common(path, pid, 0, 0, job);
 
     if (job->env) free(job->env);

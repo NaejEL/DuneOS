@@ -268,15 +268,15 @@ def test_the_board_script_runs_every_app(suite, tmp_path):
     steps = shell.parse_script(script)
     runs = {s["command"]: s for s in steps if s["kind"] == "run"}
     for app, area in suite.apps.items():
-        step = runs[f"run {app}"]
+        step = runs[app]
         assert step["status"] == "any"
         assert step["timeout"] <= 180
         assert [rx.pattern for rx in step["expect"]] == [rf"^POSIXTS-END {app} \d+ \d+$"]
-    order = [s["command"] for s in steps if s["kind"] == "run" and s["command"].startswith("run posixts_")]
-    assert order[-1] == "run posixts_sockets"
+    order = [s["command"] for s in steps if s["kind"] == "run" and s["command"].startswith("posixts_")]
+    assert order[-1] == "posixts_sockets"
     kinds = [(s["kind"], s.get("command")) for s in steps]
     assert kinds[2] == ("run", "cat /proc/meminfo")
-    assert ("run", "cat /proc/meminfo") in kinds[kinds.index(("run", "run posixts_sockets")):]
+    assert ("run", "cat /proc/meminfo") in kinds[kinds.index(("run", "posixts_sockets")):]
     assert steps[-1]["kind"] == "klog" and steps[-1]["alerts"] == "none"
 
 

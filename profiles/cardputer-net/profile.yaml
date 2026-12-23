@@ -24,6 +24,8 @@ apps_flash:
 # The shell's commands come from profiles/groups/cli-core.yaml. edit and shot need the display
 # and the keyboard this image does not drive.
 - {group: cli-core, exclude: [edit, shot]}
+# A telnet session's `&` jobs end with it: a program that must stay starts with this.
+- start-stop-daemon
 
 # No splash/launcher: this is a console+network image, not the graphical home.
 init_flash:

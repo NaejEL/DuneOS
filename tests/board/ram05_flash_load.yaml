@@ -22,12 +22,12 @@ steps:
     command: cat /proc/meminfo
     status: 0
   - kind: run
-    command: run -b ap_smoke net-ram-test --open
+    command: ap_smoke net-ram-test --open > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 8
   - kind: run
-    command: run -b gfx_demo
+    command: gfx_demo > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 3
@@ -141,7 +141,7 @@ steps:
           expect:
             - '^0$'
         - kind: run
-          command: run test_audio silence 500
+          command: test_audio silence 500
           status: 0
           timeout: 30
           expect:
@@ -161,7 +161,7 @@ steps:
     command: cat /proc/meminfo
     status: 0
   - kind: run
-    command: run -b wpa_supplicant
+    command: wpa_supplicant > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 5
@@ -172,7 +172,7 @@ steps:
   - kind: sleep
     seconds: 15
   - kind: run
-    command: run -b gfx_demo
+    command: gfx_demo > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 3
@@ -286,7 +286,7 @@ steps:
           expect:
             - '^0$'
         - kind: run
-          command: run test_audio silence 500
+          command: test_audio silence 500
           status: 0
           timeout: 30
           expect:

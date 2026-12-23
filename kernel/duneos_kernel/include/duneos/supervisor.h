@@ -148,7 +148,7 @@ void duneos_supervisor_untrack_fd(int fd);
 
 /*
  * ADR 016 — true if the calling task is currently inside a captured-mode app
- * run (shell `run <bin>` and similar). When true, the calling app shares the
+ * run (a captured shell command and similar). When true, the calling app shares the
  * shell's task; spawning threads or calling pthread_create here would leave
  * the thread running in the shell's task after the captured app unwinds via
  * longjmp, corrupting it. Used by the kernel's pthread_create wrapper to
@@ -328,6 +328,9 @@ int duneos_child_spawn(const char *path, int *pid);
  * A writer blocks while the buffer is full and its reader runs; once the reader
  * has ended, its writes are dropped. -EINVAL when `upstream` has no pipe, -ECHILD
  * when it is not the caller's.
+ *   upstream == -1  (DUNEOS_CHILD_BACKGROUND) the child is a shell job: nothing feeds
+ *                  it, and with no heap_size it uses the kernel heap, never the
+ *                  captured pool the foreground children share.
  */
 int duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe_out);
 

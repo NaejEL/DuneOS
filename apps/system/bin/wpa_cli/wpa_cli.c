@@ -49,7 +49,7 @@ static int bin_main(void)
     char reply[WPA_REPLY_MAX + 1];
     int rc = wpa_client_request(c.line, reply, sizeof reply, c.timeout_ms);
     if (rc == -ENOENT) {
-        duneos_bin_err("wpa_cli", "wpa_supplicant not running (try: run -b wpa_supplicant)");
+        duneos_bin_err("wpa_cli", "wpa_supplicant not running (try: wpa_supplicant &)");
         return WPA_EXIT_FAIL;
     }
     if (rc != 0) {

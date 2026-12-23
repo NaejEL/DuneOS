@@ -10,7 +10,7 @@ steps:
   - kind: wait_prompt
     timeout: 60
   - kind: run
-    command: run -b wpa_supplicant
+    command: wpa_supplicant > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 5
@@ -21,7 +21,7 @@ steps:
   - kind: sleep
     seconds: 15
   - kind: run
-    command: run -b ap_smoke net-ram-both --open
+    command: ap_smoke net-ram-both --open > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 5

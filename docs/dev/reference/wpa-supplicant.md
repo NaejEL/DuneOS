@@ -10,7 +10,7 @@ wpa_supplicant [-B] [-i wlan0] [-c FILE]
 | --- | --- |
 | `-i IF` | The interface. Default `wlan0`, the only one the radio has. |
 | `-c FILE` | The configuration file (under 48 characters). Default: see below. |
-| `-B` | Accepted and ignored: DuneOS daemons always run in the foreground. Start it in the background with `run -b wpa_supplicant`. |
+| `-B` | Accepted and ignored: DuneOS daemons always run in the foreground. Start it in the background with `wpa_supplicant &`. |
 
 Any other flag, a flag without its value, or a value that is too long is refused with `usage: wpa_supplicant [-B] [-i wlan0] [-c FILE]` and exit status 1. A refused configuration file ends the daemon with exit status 2 and one error line.
 

@@ -1,0 +1,7 @@
+name: start-stop-daemon
+version: "0.1.0"
+required_abi_version: 20
+permissions: 96           # FS_READ | FS_WRITE — /proc, and the arguments of the program in /tmp
+sources:
+  - $ROOT/apps/system/bin/ps/proc_list.c
+description: "start-stop-daemon -S -b -x PATH [-- ARGS...]: start a program detached for this boot."

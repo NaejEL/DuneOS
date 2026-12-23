@@ -81,7 +81,7 @@ Files from the earlier `/sd/ir` folder are not read any more: move them into
 
 ## Headless use
 
-`run infrared send <file.ir> <button>` sends one button (a bare file name is read
+`infrared send <file.ir> <button>` sends one button (a bare file name is read
 from `/sd/infrared`) and prints `sent <protocol or raw> <n> frames`.
-`run infrared learn <seconds>` waits for one button and prints `<protocol> <address>
+`infrared learn <seconds>` waits for one button and prints `<protocol> <address>
 <command>` in hexadecimal, `raw <n>`, or `timeout`.

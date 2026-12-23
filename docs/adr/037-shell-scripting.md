@@ -168,15 +168,19 @@ That leaves 608 B under `usb_shell`'s 11264 B, so no manifest `stack_size` chang
 
 **Features.** `cmd [| cmd]... &` (an external command or a pipeline of up to four) starts the shell's own spawned children as a **job**: `[N] pid` is printed at the prompt, `$!` is the last pid, `jobs` lists the table, `wait [%N|PID]` waits (127 for an unknown job), and a finished job is reported as `[N] Done|Exit S text` after the line that follows it. A foreground wait drains a job's relay too (`jobs_pump`), and `sh` waits for and reports every live job before it exits. `( list )` runs the list in a subshell: a frame with a variable journal, the functions it defines retired when it ends and the working directory restored, so nothing leaks out, `exit` leaves only the subshell and `$?` is the list's status. A script run by name is a subshell too. The splitter keeps a `( ... )` group in one statement (quote, comment and `case` pattern aware) and `shell_input_check` asks for more input until it closes. A statement-level `&` ends the statement and stays on it, so `a & b` is two statements; `a&b` stays one. Variables and the working directory a prompt line sets persist; its functions do not (one line).
 
-**Deviations.** `&` is refused (status 1) on in-shell constructs: a builtin, a function, a script, `( ... )`, a pipeline with a builtin stage. A subshell is not concurrent and is only the first stage of a pipeline. No `fg`, `bg` or `kill %N`. A job is a child of `sh` and stops with it; `run -b` stays the detached launch. `wait` is not interrupted by Ctrl-C in `sh`: the runner's Ctrl-C stops `sh` and its jobs.
+**Deviations.** `&` is refused (status 1) on in-shell constructs: a builtin, a function, a script, `( ... )`, a pipeline with a builtin stage. A subshell is not concurrent and is only the first stage of a pipeline. No `fg`, `bg` or `kill %N`. A job is a child of `sh` and stops with it; `run -b` stayed the detached launch until SHELL-RUN-01, which removed it for `start-stop-daemon -S -b`. `wait` is not interrupted by Ctrl-C in `sh`: the runner's Ctrl-C stops `sh` and its jobs.
 
 **Bounds.**
 
 | Macro | Value | Where |
 | --- | --- | --- |
 | `SHELL_JOBS_MAX` | 3 | `shell_jobs.h`: jobs alive at once |
-| `SHELL_JOB_TEXT_MAX` | 40 | `shell_jobs.h`: command text kept per job |
+| `SHELL_JOB_TEXT_MAX` | 38 | `shell_jobs.h`: command text kept per job |
 | `SHELL_STREAM_MAX` | 4 | stages per pipeline; `SHELL_JOBS_MAX + SHELL_STREAM_MAX - 1` = 6 = `DUNEOS_CHILD_PER_PARENT` |
 | `SHELL_NEST_DEPTH_MAX` | 3 | a subshell takes one of the levels |
 
 The job table (`shell_jobs_t`) is heap-allocated while a job exists and freed when the last one is dropped. The stack and RAM figures are in ADR 074.
+
+## Addendum - `run` removed (SHELL-RUN-01)
+
+Every `run NAME` in this ADR reads `NAME` today and `run -b NAME` reads `start-stop-daemon -S -b -x PATH` (`NAME &` is a job of the shell that reads it); a script starts an app by its name, found on `$PATH` (`/bin:/sd/bin:/sd/apps`) or given as a path. `jobs` and `wait [%N|PID]` are built-ins, `$!` is the pid of the last `&`.
