@@ -175,7 +175,8 @@ jobs:
           # PROFILE-GROUPS-01 added 40 (the group definition and its refusals, the one expansion and every verb that reads it, no raw reader of a profile's app lists, the ci_matrix count, the bad-use errors, the fit refusal, the capability skip, the bins of cli-core, the editor keeping the reference, the M5 board script) and raised it by 40.
           # PROFILE-GROUPS-01 fix round: +6 net (each converted guard proven to fail through a fixture group expansion 6, the tracked expansion filter and flash-wins 1; one vacuous test removed) and raised it by 6.
           # LINUX-01 added 118 collected tests (test_bin_diag_stderr.py 76: the scan, the header, 60 per-file cases, the self-proofs; test_bins_parse_argv.py 42: the scan, 38 per-bin cases, 3 self-proofs) and raised it by 118; its shell and bin suites are host C suites, which have no CI floor.
-          FLOOR=3389
+          # LINUX-01 board runs round 1 added 6 collected tests (test_linux01_board_scripts.py: 4 per-script cases, the header citation, sh's one-write diagnostic) and raised it by 6; the ordered drain's cases are in test_stdout_relay, a host C suite, which has no CI floor.
+          FLOOR=3395
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

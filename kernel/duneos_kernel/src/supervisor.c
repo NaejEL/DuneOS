@@ -480,6 +480,7 @@ static void lazy_sync_reap(app_slot_t *slot, uint32_t gen, const char *name, uns
 typedef struct child_ext {
     duneos_stdout_relay_t relay;
     duneos_stdout_relay_t err;    /* LINUX-01: what the child wrote to fd 2, drained apart */
+    duneos_stdio_order_t  order;  /* ... and in what order the two were written */
     osal_spinlock_t       mux;
     osal_sem_t            wake;   /* the child wrote, or was reaped */
     osal_sem_t            room;   /* the parent drained a full relay */
@@ -2759,12 +2760,15 @@ int duneos_supervisor_chain(const char *child_path)
 /* Pushes `len` bytes into a relay, blocking while it is full and its reader is
  * alive. Runs on the writing child's own task. */
 static void relay_put(duneos_stdout_relay_t *relay, osal_spinlock_t *mux, osal_sem_t wake,
-                      osal_sem_t room, const volatile bool *dead, const char *data, size_t len)
+                      osal_sem_t room, const volatile bool *dead, const char *data, size_t len,
+                      duneos_stdio_order_t *order, duneos_stdio_stream_t stream)
 {
     size_t off = 0;
     while (off < len) {
         osal_critical_enter(mux);
-        ssize_t n = duneos_stdout_relay_push(relay, data + off, len - off, !*dead);
+        ssize_t n = order
+            ? duneos_stdio_push(order, relay, stream, data + off, len - off, !*dead)
+            : duneos_stdout_relay_push(relay, data + off, len - off, !*dead);
         osal_critical_exit(mux);
         if (n > 0) {
             off += (size_t)n;
@@ -2814,9 +2818,11 @@ static void child_stdout_route(void *task, const char *data, size_t len)
 
     if (t->out) {
         child_pipe_t *p = t->out;
-        relay_put(&p->relay, &p->mux, p->data, p->room, &p->reader_gone, data, len);
+        relay_put(&p->relay, &p->mux, p->data, p->room, &p->reader_gone, data, len,
+                  NULL, DUNEOS_STDIO_OUT);
     } else {
-        relay_put(&t->relay, &t->mux, t->wake, t->room, &t->reader_gone, data, len);
+        relay_put(&t->relay, &t->mux, t->wake, t->room, &t->reader_gone, data, len,
+                  &t->order, DUNEOS_STDIO_OUT);
     }
 }
 
@@ -2837,7 +2843,8 @@ static void child_stderr_route(void *task, const char *data, size_t len)
         }
         if (m == DUNEOS_STDIO_CLOSED) return;
     }
-    relay_put(&t->err, &t->mux, t->wake, t->room, &t->reader_gone, data, len);
+    relay_put(&t->err, &t->mux, t->wake, t->room, &t->reader_gone, data, len,
+              &t->order, DUNEOS_STDIO_ERR);
 }
 
 /* The kernel's own descriptor on /dev/shellpipe marked as a stderr sink: what a
@@ -2909,19 +2916,6 @@ static ssize_t child_stdin_read(void *task, void *buf, size_t len)
     }
 }
 
-static void child_drain_relay(child_ext_t *x, duneos_stdout_relay_t *r,
-                              duneos_shell_sink_fn sink, void *ctx)
-{
-    char tmp[64];
-    for (;;) {
-        osal_critical_enter(&x->mux);
-        size_t n = duneos_stdout_relay_pop(r, tmp, sizeof(tmp));
-        osal_critical_exit(&x->mux);
-        if (!n) break;
-        osal_sem_give(x->room);
-        if (sink) sink(tmp, (int)n, ctx);
-    }
-}
 
 /* A waiter with no sink at all (a parent that spawns and waits) still lets the
  * child's fd 2 reach the console, as it did before the relay existed. */
@@ -2932,14 +2926,39 @@ static void err_console_sink(const char *data, int len, void *ctx)
 }
 
 /* fd 1 to `sink`, fd 2 to `esink`, or to `sink` as well when there is none: a
- * caller that does not tell them apart sees the one stream it always saw. */
+ * caller that does not tell them apart sees the one stream it always saw. The
+ * two streams are drained in the order the child wrote them (the order log), so
+ * a line on fd 2 is never reordered behind output written after it. */
+typedef struct {
+    child_ext_t         *x;
+    duneos_shell_sink_fn sink, esink;
+    void                *ctx, *ectx;
+} drain_ctx_t;
+
+static void drain_lock(void *c)   { osal_critical_enter(&((drain_ctx_t *)c)->x->mux); }
+static void drain_unlock(void *c) { osal_critical_exit(&((drain_ctx_t *)c)->x->mux); }
+
+static void drain_emit(duneos_stdio_stream_t st, const char *data, size_t len, void *c)
+{
+    drain_ctx_t *d = c;
+    osal_sem_give(d->x->room);
+    if (st == DUNEOS_STDIO_OUT) {
+        if (d->sink) d->sink(data, (int)len, d->ctx);
+    } else if (d->esink) {
+        d->esink(data, (int)len, d->ectx);
+    } else if (d->sink) {
+        d->sink(data, (int)len, d->ctx);
+    } else {
+        err_console_sink(data, (int)len, NULL);
+    }
+}
+
 static void child_drain(child_ext_t *x, duneos_shell_sink_fn sink, void *ctx,
                         duneos_shell_sink_fn esink, void *ectx)
 {
-    child_drain_relay(x, &x->relay, sink, ctx);
-    if (esink)     child_drain_relay(x, &x->err, esink, ectx);
-    else if (sink) child_drain_relay(x, &x->err, sink, ctx);
-    else           child_drain_relay(x, &x->err, err_console_sink, NULL);
+    drain_ctx_t d = { x, sink, esink, ctx, ectx };
+    const duneos_stdio_drain_ops_t ops = { drain_lock, drain_unlock, drain_emit, &d };
+    duneos_stdio_drain(&x->order, &x->relay, &x->err, &ops);
 }
 
 /* The args file the shell wrote is this child's, whatever the next stage writes
@@ -3035,6 +3054,7 @@ static int child_spawn_common(const char *path, int *pid, int upstream, int pipe
     if (!x) return -ENOMEM;
     duneos_stdout_relay_init(&x->relay);
     duneos_stdout_relay_init(&x->err);
+    duneos_stdio_order_init(&x->order);
     x->mux  = (osal_spinlock_t)OSAL_SPINLOCK_INIT;
     x->wake = osal_sem_create_binary();
     x->room = osal_sem_create_binary();

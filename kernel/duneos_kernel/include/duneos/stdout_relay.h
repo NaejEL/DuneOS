@@ -36,3 +36,48 @@ size_t duneos_stdout_relay_pop(duneos_stdout_relay_t *r, char *out, size_t max);
  * `writer_done`), -EAGAIN when nothing is buffered and the writer still runs. */
 ssize_t duneos_stdout_relay_pull(duneos_stdout_relay_t *r, char *out, size_t max,
                                  bool writer_done);
+
+/*
+ * LINUX-01: a child's fd 1 and fd 2 are drained apart (two relays), so the
+ * console order of what it wrote would be lost. The order log keeps it: one
+ * entry per run of consecutive bytes written to the same stream, in write
+ * order, so a drain that follows it reaches the console exactly as the child
+ * wrote it. Same locking contract as the relays: every call under the owner's
+ * lock.
+ */
+
+#define DUNEOS_STDIO_ORDER_RUNS 16
+
+typedef enum { DUNEOS_STDIO_OUT = 0, DUNEOS_STDIO_ERR = 1 } duneos_stdio_stream_t;
+
+typedef struct {
+    uint16_t run[DUNEOS_STDIO_ORDER_RUNS];   /* bit 15: stream; bits 0-14: byte count */
+    uint8_t  head;
+    uint8_t  cnt;
+} duneos_stdio_order_t;
+
+void duneos_stdio_order_init(duneos_stdio_order_t *o);
+
+/* Like duneos_stdout_relay_push, and the push is logged in `o`. -EAGAIN also when
+ * the log has no entry left for a new run (nothing is lost, the caller retries). */
+ssize_t duneos_stdio_push(duneos_stdio_order_t *o, duneos_stdout_relay_t *relay,
+                          duneos_stdio_stream_t stream, const char *data, size_t len,
+                          bool reader_alive);
+
+/* The next up to `max` bytes in write order, from `out_relay` or `err_relay`;
+ * *stream tells which. 0 when nothing is buffered. */
+size_t duneos_stdio_pop(duneos_stdio_order_t *o, duneos_stdout_relay_t *out_relay,
+                        duneos_stdout_relay_t *err_relay, char *out, size_t max,
+                        duneos_stdio_stream_t *stream);
+
+typedef struct {
+    void (*lock)(void *ctx);
+    void (*unlock)(void *ctx);
+    void (*emit)(duneos_stdio_stream_t stream, const char *data, size_t len, void *ctx);
+    void *ctx;
+} duneos_stdio_drain_ops_t;
+
+/* Empties both relays in write order, 64 bytes at a time: each pop under
+ * ops->lock, each emit outside it. The shipped drain of a foreground child. */
+void duneos_stdio_drain(duneos_stdio_order_t *o, duneos_stdout_relay_t *out_relay,
+                        duneos_stdout_relay_t *err_relay, const duneos_stdio_drain_ops_t *ops);

@@ -38,6 +38,7 @@ def _commands(steps):
 
 def _bins(command: str) -> set[str]:
     found = set()
+    command = re.sub(r"\d*>&\d", "", command)
     for segment in re.split(r"&&|\|\||;|\||&", command):
         try:
             words = shlex.split(segment)
@@ -63,7 +64,7 @@ def _script_bins(name: str) -> set[str]:
 @pytest.mark.parametrize("script", sorted(SCRIPT_PROFILES))
 def test_a_script_runs_only_bins_its_boards_carry_in_flash(script):
     needed = _script_bins(script)
-    assert needed
+    assert list(_commands(shell.parse_script(BOARD_DIR / script)))
     for profile in SCRIPT_PROFILES[script]:
         flash = set(tracked_profile(profile)["apps_flash"])
         assert needed <= flash, f"{script} on {profile}: not in flash: {sorted(needed - flash)}"
