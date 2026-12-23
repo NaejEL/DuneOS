@@ -206,3 +206,20 @@ Profile: `cardputer-default` plus the test bins, station points on the saved net
 | smoke | 8/8 ×3 | 8/8 ×3 |
 
 AC14 is met on this board: 16 B of difference, 256 B allowed. Open: AC13 on the T-Embed.
+
+## Board run, T-Embed (orchestrator, 2026-12-23), `t-embed-full` plus test bins
+
+| | base e1c8afcf, two boots | this branch, one boot |
+| --- | --- | --- |
+| idle: largest / INTERNAL free | 172 kB / 253759, 253791 B | 200 kB / 249799 B |
+| AP up | 122 kB / 202851 B | 148 kB / 199399 B |
+| AP down | 132 kB / 247783, 247803 B | 156 kB / 243783 B |
+
+- The load script passes, 314/314; smoke 8/8 ×3; margin 1036 B. The second boot was not measured (dbt refused the port while another board was in ROM mode).
+- **AC13 is not met.** The largest block grows by 24 to 28 kB, but INTERNAL free falls by 3.4 to 4.0 kB in every state; 256 B are allowed. MemTotal is the same.
+
+## Round 2 (orchestrator, 2026-12-23): settle AC13
+1. Find what takes the 3.4 to 4.0 kB on the T-Embed, from the code and the link maps (allocator headers of a region added at run time, an allocation that prefers internal RAM when it fits, a static buffer). State it with its evidence, or say it is not found. A temporary boot log for the orchestrator to run is fine.
+2. If it can be removed without losing the gain in largest block, do it. Otherwise apply Q4's default: the rule holds on boards without PSRAM only, and the T-Embed's image is the base's (`.data` + `.bss` and the heap registration unchanged), covered by `test_heap_map.c`.
+3. Nothing changes for the CardPuter, whose runs passed: same regions, same pool, same boot line.
+- Never touch a serial port or a board. Never run git reset, git restore, git checkout -- <path>, git stash, git commit --amend, rm -f. Nothing under /tmp. Never commit dependencies.lock or .duneos_board.
