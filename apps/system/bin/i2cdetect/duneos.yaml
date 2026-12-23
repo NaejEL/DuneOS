@@ -2,3 +2,4 @@ name: i2cdetect
 version: "0.1.0"
 required_abi_version: 1
 permissions: 40           # I2C | FS_READ
+capabilities: [i2c]

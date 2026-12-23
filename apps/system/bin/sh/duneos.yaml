@@ -13,3 +13,4 @@ sources:
   - $SDK/re/glob.c
 launchable: false
 description: "Shell interpreter: sh FILE [ARGS], sh -c TEXT. The shells hand it every line that needs more than a simple command."
+capabilities: [psram]   # the shells hand a line that needs the interpreter to it only on a board with PSRAM (ADR 074)

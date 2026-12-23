@@ -18,45 +18,9 @@ apps_flash:
 - usb_shell
 - telnet_shell
 - logd
-# CLI coreutils (shell PATH)
-- ls
-- logread
-- cat
-- cp
-- head
-- tail
-- touch
-- wc
-- du
-- df
-- grep
-- sed
-- find
-- mkdir
-- rm
-- mv
-- free
-- ps
-- klog
-- ifconfig
-- route
-- ping
-- gpio
-- i2c
-- i2cdetect
-- battery
-- services
-- restart
-- stop
-- kill
-- killall
-- start
-- reboot
-- usbmode
-- sd
-- mount
-- umount
-- mkfs.vfat
+# The shell's commands come from profiles/groups/cli-core.yaml. nano and shot need the display
+# and the keyboard this image does not drive.
+- {group: cli-core, exclude: [nano, shot]}
 
 # No splash/launcher: this is a console+network image, not the graphical home.
 init_flash:

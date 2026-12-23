@@ -130,8 +130,8 @@ description: "Shell commands: files, text, processes, system and network tools"
 members:                           # app names, in the order they are spliced in
   - ls
   - cat
-excluded:                          # optional: what is deliberately not a member, and why
-  sh: needs PSRAM, so a no-PSRAM board cannot run it
+excluded:                          # optional: what no board should get by default, and why
+  somebin: a reason that is not a board capability
 ```
 
 A profile names a group with a mapping item in `apps_flash` or `apps_sd`; the item sits where the
@@ -141,8 +141,14 @@ members land, so author order is kept and the list it is in decides the placemen
 apps_flash:
 - usb_shell
 - { group: cli-core, exclude: [shot] }   # every member but shot
-- usbmode
 ```
+
+Name the group; never name one of its members beside it. The members a board cannot run are
+skipped by their capabilities, so the same line fits a PSRAM board and a plain one. An
+`exclude:` carries its reason in a comment (a flash budget, a copy of the same command on the
+SD). A group in `apps_sd` beside the one in `apps_flash` takes exactly what the flash entry
+leaves out. The `*-recovery` profiles stay minimal on purpose, name their few commands and say
+so in a comment.
 
 - **Expansion.** Every `dbt system` verb (`check`, `build`, `flash`, `deploy`, `size`, `diff`),
   `dbt release`, the RAM budget, the CI matrix and the profile editor read the expanded lists.
@@ -167,7 +173,36 @@ apps_flash:
   let it be unstaged, and saves the reference and its `exclude:` unchanged.
 
 `cli-core` holds the shell's command-line bins. A test fails when a directory of
-`apps/system/bin` is neither a member nor listed under `excluded:` with a reason.
+`apps/system/bin` is neither a member nor listed under `excluded:` with a reason, and another
+fails when a tracked profile names a group member by hand or starts a shell without naming a
+group.
+
+Each member declares what it needs in its manifest `capabilities`; a board that lacks it
+skips the member with one printed line:
+
+| Member | Needs | The board must have |
+| --- | --- | --- |
+| `sh` | `psram` | `psram_size_mb` above 0 (the shell hands a `for` or a pipe to it) |
+| `nano` | `display`, `input_events` | a display driver and a keyboard matrix, buttons or an encoder |
+| `fwupdmgr` | `companion` | a `companions` entry |
+| `usbmode` | `usb_cdc` | `usb.cdc.enabled` |
+| `battery` | `power_supply` | a `battery:` section |
+| `evtest` | `input_events` | a keyboard matrix, buttons or an encoder |
+| `iw`, `wpa_cli` | `wifi` | `wifi:` |
+| `ping` | `net` | a WiFi radio or a `network:` list |
+| `i2c`, `i2cdetect` | `i2c` | an `i2c:` bus |
+| `shot` | `screen` | a `display:` section |
+| `sd`, `umount`, `mkfs.vfat` | `sd_card` | `has_sd` not false |
+
+Every other member (the file, text, process and service tools, `gpio`, `ifconfig`, `route`,
+`mount`) runs on any board.
+
+### The shell finds its interpreter
+
+On a board with PSRAM the resident shell hands every line that needs more than a simple
+command to `/bin/sh`. `dbt system check` refuses a profile that starts a shell
+(`usb_shell`, `uart_shell`, `jtag_shell`, `telnet_shell`) on such a board without `sh` in
+`apps_flash`; the group carries it.
 
 ### The recovery-path rule
 

@@ -469,11 +469,12 @@ def test_reboot_and_usbmode_are_in_flash(name):
     assert "reboot" in flash and "usbmode" in flash
 
 
-# kincony-a16-default and m5stack-core-default have a shell and no usbmode on purpose:
-# their boards are plain ESP32s (cpu: esp32, console: uart, no usb section), which have no
-# USB-Serial/JTAG peripheral for usbmode to switch. The exemption is checked against
+# These profiles have a shell and no usbmode on purpose: their boards enable no TinyUSB CDC
+# port (the plain ESP32s have no USB peripheral at all, the Guition's console is USB-Serial/JTAG),
+# so the group skips usbmode there (it declares `usb_cdc`). The exemption is checked against
 # board.yaml below so it cannot outlive that fact.
-USBMODE_EXEMPT = {"kincony-a16-default": "kincony-A16",
+USBMODE_EXEMPT = {"guition-jc4880p443c-default": "guition-jc4880p443c",
+                  "kincony-a16-default": "kincony-A16",
                   "m5stack-core-default": "m5stack-core",
                   "m5stack-core-netram": "m5stack-core",
                   "m5stack-core-led": "m5stack-core"}
@@ -497,15 +498,14 @@ def test_every_profile_with_a_shell_keeps_usbmode_in_flash(name):
     assert "usbmode" in _profile_yaml(name)["apps_flash"]
 
 
-def test_the_usbmode_exemption_is_a_plain_esp32_with_no_usb():
+def test_the_usbmode_exemption_is_a_board_with_no_usb_cdc():
+    from dbt.capabilities import board_has_usb_cdc
     for profile, board in USBMODE_EXEMPT.items():
         assert _profile_yaml(profile)["board"] == board
         cfg = yaml.safe_load(
-            (REPO_ROOT / "boards" / board / "board.yaml").read_text(
-                encoding="utf-8"))["board"]
-        assert cfg["cpu"] == "esp32"
-        assert "usb" not in yaml.safe_load(
             (REPO_ROOT / "boards" / board / "board.yaml").read_text(encoding="utf-8"))
+        assert not board_has_usb_cdc(cfg), board
+        assert "usbmode" not in _profile_yaml(profile)["apps_flash"]
 
 
 def test_bq27220_tools_stay_in_flash_on_the_gfx_tembed():

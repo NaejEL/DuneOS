@@ -3,7 +3,7 @@
 Status: APPROVED (owner 2026-12-23: "Tu me rappelles le but des métapaquets ?")
 Blocking questions: none
 Priority: 2
-Files scope: specs/SPEC-profile-groups-02.md, profiles/**, tools/dbt/**, apps/system/bin/sh/duneos.yaml, apps/system/bin/nano/duneos.yaml, apps/system/bin/fwupdmgr/duneos.yaml, apps/system/bin/usbmode/duneos.yaml, apps/system/bin/evtest/duneos.yaml, apps/system/bin/iw/duneos.yaml, apps/system/bin/wpa_cli/duneos.yaml, apps/system/bin/i2cdetect/duneos.yaml, apps/system/bin/gpio/duneos.yaml, apps/system/bin/battery/duneos.yaml, boards/guition-jc4880p443c/ram_budget.yaml, boards/lilygo-t-embed-cc1101/board.yaml, boards/lilygo-t-embed-cc1101/ram_budget.yaml, boards/m5stack-cardputer/ram_budget.yaml, tests/board/**, docs/dev/**, docs/user/**, docs/adr/**, .github/workflows/ci.yml, CHANGELOG.md, ROADMAP.md, project/**
+Files scope: specs/SPEC-profile-groups-02.md, profiles/**, tools/dbt/**, apps/system/bin/sh/duneos.yaml, apps/system/bin/nano/duneos.yaml, apps/system/bin/fwupdmgr/duneos.yaml, apps/system/bin/usbmode/duneos.yaml, apps/system/bin/evtest/duneos.yaml, apps/system/bin/iw/duneos.yaml, apps/system/bin/wpa_cli/duneos.yaml, apps/system/bin/i2cdetect/duneos.yaml, apps/system/bin/gpio/duneos.yaml, apps/system/bin/battery/duneos.yaml, apps/system/bin/i2c/duneos.yaml, apps/system/bin/mkfs.vfat/duneos.yaml, apps/system/bin/ping/duneos.yaml, apps/system/bin/sd/duneos.yaml, apps/system/bin/shot/duneos.yaml, apps/system/bin/umount/duneos.yaml, boards/guition-jc4880p443c/ram_budget.yaml, boards/lilygo-t-embed-cc1101/board.yaml, boards/lilygo-t-embed-cc1101/ram_budget.yaml, boards/m5stack-cardputer/ram_budget.yaml, tests/board/**, docs/dev/**, docs/user/**, docs/adr/**, .github/workflows/ci.yml, CHANGELOG.md, ROADMAP.md, project/**
 Depends on: LINUX-02 (the command names)
 Delivered when: the verifier approves AND the orchestrator has flashed the changed default profile of the CardPuter, the T-Embed, the M5Stack Core and the Guition, and run `tests/board/profile-groups-02.yaml` green on each, with three boots per board (LEG-37).
 
@@ -34,3 +34,27 @@ New commands; the launcher's app lists; `apps_sd` policy; the Guition's Ctrl-C (
 
 ## Rules
 Never run git reset, git restore, git checkout -- <path>, git stash or git commit --amend; never create or remove a worktree or a clone; never commit or restore `dependencies.lock`; `--no-ship`; commit before index-reading tests; `docs/` is product documentation; no build under /tmp; no serial port. `.duneos_board` is untracked: it may be switched for the size checks and goes back to `m5stack-cardputer`.
+
+## Delivered: profile to commands, before and after
+The group `cli-core` now holds 46 bins (`sh`, `nano`, `fwupdmgr`, `usbmode` added); `excluded:` is empty. "Skipped" is what the expansion leaves out for the board, with one printed line.
+
+| Profile | Before | After |
+| --- | --- | --- |
+| cardputer-default | 27 commands by hand in flash; `shot` on the SD | group in flash except `nano`, `shot` (flash margin, SD copy); the same group on the SD takes those two; gains `head`, `wc`, `grep`, `sed`, `find`, `df`, `du`, `logread`, `cp`, `touch`, `sleep`; skipped `sh`, `fwupdmgr` |
+| cardputer-net | 36 by hand | group except `nano`, `shot` (no display use); gains `evtest`, `iw`, `wpa_cli`, `sleep`; skipped `sh`, `fwupdmgr` |
+| cardputer-full | group minus 10 in flash, those 10 + `shot` + `nano` by hand on the SD, `usbmode` by hand | group minus 11 in flash, the group on the SD; same set |
+| cardputer-release | group minus `shot`, `usbmode` by hand | group except `shot`, `nano`; same set |
+| cardputer-recovery | 8 by hand | unchanged, comment "minimal on purpose" |
+| m5stack-core-default, -led, -netram | group | group; gains `nano`; skipped `sh`, `fwupdmgr`, `usbmode` |
+| t-embed-default | 28 by hand in flash; `ifconfig`, `route`, `ping`, `shot` on the SD | group in flash except `nano`, `shot`; the group on the SD; gains the text and file tools |
+| t-embed-gfx | 18 by hand | group except `nano`, `shot`; the group on the SD |
+| t-embed-full | 18 by hand in flash, group minus those on the SD, `nano` by hand | group except `nano`, `shot` in flash; the group on the SD |
+| t-embed-release | group, `sh` and `usbmode` by hand | group except `nano` (FLASH_EXEMPT, SD copy) |
+| t-embed-recovery | 7 by hand | unchanged, plus `sh` (the shell hands a `for` to it on a PSRAM board), comment "minimal on purpose" |
+| guition-jc4880p443c-default | 34 by hand, no `sh`, `grep`, `sed`, `head`, `tail`, `find`, `sleep` | group; gains all of those, `shot`, `du`, `logread`, `mv`, `touch`; skipped `battery`, `evtest`, `nano`, `usbmode`. **Loses `usbmode`**: the board has no TinyUSB CDC port and the command answered "not supported on this board" |
+| kincony-a16-default | 19 by hand | group; gains the text and file tools; skipped `sh`, `sd`, `umount`, `mkfs.vfat`, `battery`, `evtest`, `shot`, `nano`, `fwupdmgr`, `usbmode` |
+| esp32c3, esp32p4, esp32s3 devkitc | empty (no shell) | unchanged |
+
+`usbmode` declares `usb_cdc`, not a usb_jtag console: the command's boot-mode hook exists only where `usb.cdc.enabled` is set.
+
+Figures (`dbt system size`, apps built for the CardPuter): cardputer-default 162/256 blocks (94 free, margin 26), cardputer-net 175/256 (81 free), cardputer-full 198/256 (58 free), cardputer-release 218/256 (38 free). The other boards' images could not be size-checked in this environment: `dbt system build` builds only for the board of `.duneos_board` (`m5stack-cardputer`, which a builder may not switch). `python3 tools/dbt.py system build --profile t-embed-gfx` and `python3 tools/dbt.py system build --board lilygo-t-embed-cc1101` both end with `ERROR: profile ... targets board 'lilygo-t-embed-cc1101' but .duneos_board is 'm5stack-cardputer'. Run `dbt system use ...` first.`; `python3 tools/dbt.py system size --profile t-embed-gfx` ends with `staging failed: 52 app(s) were not built for board 'lilygo-t-embed-cc1101'`. Open for the orchestrator, with `.duneos_board` switched per board: `system build` then `system size` for t-embed-default, -gfx, -full (+26 commands in -gfx's flash), kincony-a16-default (+17 commands, 1 MiB sysbin), m5stack-core-default (+`nano`, 41 KB) and guition-jc4880p443c-default; a profile that overflows takes a commented `exclude:` (flash budget). Their `dbt system check` passes.

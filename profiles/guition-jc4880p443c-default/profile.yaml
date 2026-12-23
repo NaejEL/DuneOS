@@ -26,37 +26,11 @@ apps_flash:
   - snake
   - tetris
   - waves
-  - cat
-  - ls
-  - cp
-  - mkdir
-  - rm
-  - wc
-  - free
-  - klog
-  - ps
-  - df
-  - sd
-  - mount
-  - umount
-  - mkfs.vfat
-  - reboot
-  - usbmode
-  - kill
-  - killall
-  - stop
-  - start
-  - services
-  - gpio
-  - i2c
-  - i2cdetect
-  - iw
-  - wpa_cli
-  - ifconfig
-  - route
-  - ping
   - wifiscan
-  - fwupdmgr
+  # The shell's commands, from profiles/groups/cli-core.yaml: `sh` among them, which the shell
+  # hands every `for` or pipe to on a PSRAM board. The group skips what this board cannot run
+  # (battery, evtest, nano: no gauge, no input device yet; usbmode: no TinyUSB CDC port).
+  - {group: cli-core}
 
 init_flash:
   - { path: /bin/jtag_shell.dap, restart: always }

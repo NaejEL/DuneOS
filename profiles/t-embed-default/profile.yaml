@@ -10,37 +10,13 @@ description: "T-Embed daily-driver — USB CDC shell, SD card as a USB drive, ba
 # `reboot download`, and restart: always keeps it up.
 apps_flash:
   - usb_shell
-  - sh
   - btn_gpio          # KEY_BTN side button via /dev/input/event0
   - battery_daemon    # BQ27220 fuel gauge → /sys/class/power_supply/battery
   # The shell's commands live in flash: the SD card is optional (/sd mounts
-  # only when a card is present), and usb_shell must answer without one.
-  - cat
-  - ls
-  - free
-  - klog
-  - gpio
-  - i2c
-  - i2cdetect
-  - evtest
-  - tail
-  - reboot
-  - usbmode
-  - sd
-  - mount
-  - umount
-  - mkfs.vfat
-  - restart
-  - stop
-  - kill
-  - killall
-  - ps
-  - start
-  - services
-  - mkdir
-  - mv
-  - rm
-  - battery
+  # only when a card is present), and usb_shell must answer without one. They come from
+  # profiles/groups/cli-core.yaml, so a new bin reaches this image with the group; nano (37 KB)
+  # and shot ride on the SD.
+  - {group: cli-core, exclude: [nano, shot]}
 
 init_flash:
   - { path: /bin/usb_shell.dap,      restart: always }
@@ -54,9 +30,7 @@ apps_sd:
   - gfx_demo
   - uart_echo
   - tcp_client
-  - ifconfig
-  - route
-  - ping
-  - shot
+  # What the flash group left out; the flash copy wins for every other member.
+  - {group: cli-core}
 
 init_sd: []

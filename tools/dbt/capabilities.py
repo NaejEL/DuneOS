@@ -180,6 +180,39 @@ def board_declares_uart_console(board_cfg: dict) -> bool:
     return isinstance(explicit, str) and explicit.lower() == "uart"
 
 
+def board_has_psram(board_cfg: dict) -> bool:
+    """`psram_size_mb` above zero: the fact the shell build and `sh` (ADR 074) follow."""
+    return int(board_get(board_cfg, ["psram_size_mb"]) or 0) > 0
+
+
+def board_has_i2c(board_cfg: dict) -> bool:
+    """/dev/i2c-<N> exists only for a board that declares an `i2c:` bus."""
+    return bool(board_get(board_cfg, ["i2c"]))
+
+
+def board_has_power_supply(board_cfg: dict) -> bool:
+    """/sys/class/power_supply/battery is served (by the kernel or by battery_daemon)
+    only for a board with a `battery:` section."""
+    return bool(board_get(board_cfg, ["battery"]))
+
+
+def board_has_input_events(board_cfg: dict) -> bool:
+    """/dev/input/event0 exists only for a board with a keyboard matrix, buttons or an encoder."""
+    return any(board_get(board_cfg, [key])
+               for key in ("keyboard_matrix", "buttons", "encoder"))
+
+
+def board_has_sd_card(board_cfg: dict) -> bool:
+    """The kernel mounts /sd unless the board says `has_sd: false` (default true)."""
+    declared = board_get(board_cfg, ["has_sd"])
+    return True if declared is None else bool(declared)
+
+
+def board_has_screen(board_cfg: dict) -> bool:
+    """A board.yaml `display:` section: there is a panel whose frame `shot` can capture."""
+    return bool(board_get(board_cfg, ["display"]))
+
+
 def board_has_network(board_cfg: dict) -> bool:
     """Some link drives the kernel's network-interface layer: a WiFi radio (`wifi: true`, or the
     section a hosted radio declares) or a wired port (a non-empty `network:` list)."""
@@ -256,6 +289,42 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         "requires": "board.yaml companions",
         "sources": [],
         "description": "A companion chip beside the main one: /dev/companion<N>, firmware update",
+    },
+    "psram": {
+        "board_check": board_has_psram,
+        "requires": "board.yaml psram_size_mb above 0",
+        "sources": [],
+        "description": "External PSRAM: the interpreter `sh` and the shell's hand-off to it (ADR 074)",
+    },
+    "i2c": {
+        "board_check": board_has_i2c,
+        "requires": "board.yaml i2c",
+        "sources": [],
+        "description": "An I2C bus node, /dev/i2c-<N>",
+    },
+    "power_supply": {
+        "board_check": board_has_power_supply,
+        "requires": "board.yaml battery",
+        "sources": [],
+        "description": "The /sys/class/power_supply/battery attributes, whoever serves them",
+    },
+    "input_events": {
+        "board_check": board_has_input_events,
+        "requires": "board.yaml keyboard_matrix, buttons or encoder",
+        "sources": [],
+        "description": "The input event node /dev/input/event0",
+    },
+    "sd_card": {
+        "board_check": board_has_sd_card,
+        "requires": "board.yaml has_sd not false",
+        "sources": [],
+        "description": "An SD card slot: /sd and /dev/sdctl",
+    },
+    "screen": {
+        "board_check": board_has_screen,
+        "requires": "board.yaml display",
+        "sources": [],
+        "description": "A display panel whose frame can be captured",
     },
     "usb_cdc": {
         "board_check": board_has_usb_cdc,

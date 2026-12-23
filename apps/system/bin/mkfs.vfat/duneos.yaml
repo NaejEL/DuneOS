@@ -5,3 +5,4 @@ permissions: 96           # FS_READ | FS_WRITE
 sources:
   - $ROOT/apps/system/bin/mount/sdfs_cli.c
   - $ROOT/apps/system/bin/sd/sd_cli.c
+capabilities: [sd_card]

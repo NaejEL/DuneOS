@@ -292,6 +292,22 @@ def process_tools_error(profile: dict) -> str | None:
             f"commands: add {', '.join(f'`{c}`' for c in missing)} to apps_flash")
 
 
+def shell_interpreter_error(profile: dict, board_cfg: dict) -> str | None:
+    """Why this image's shell would answer `sh: command not found`, or None.
+
+    On a board with PSRAM the resident shell hands every line that needs more than a
+    simple command (a `for`, a pipe) to /bin/sh (ADR 074), so an image that starts a
+    shell without `sh` in apps_flash cannot run them."""
+    from .capabilities import board_has_psram
+    apps = profile_groups.apps_flash(profile)
+    shell = next((s for s in SYSTEM_SHELLS if s in apps), None)
+    if shell is None or "sh" in apps or not board_has_psram(board_cfg):
+        return None
+    return (f"profile '{profile['name']}' ships the shell '{shell}' on board "
+            f"'{profile['board']}', which has PSRAM, so the shell hands a `for` or a "
+            f"pipe to /bin/sh: add `sh` to apps_flash (the cli-core group carries it)")
+
+
 def _left_out(profile: dict, expansion, app: str) -> str:
     """Why a group member the profile expected is not in its list."""
     for lst in (expansion.flash, expansion.sd):
@@ -402,6 +418,11 @@ def check_profile(profile: dict) -> int:
         errors += 1
 
     why = process_tools_error(profile)
+    if why:
+        print(f"  ✗ {why}")
+        errors += 1
+
+    why = shell_interpreter_error(profile, board_cfg)
     if why:
         print(f"  ✗ {why}")
         errors += 1

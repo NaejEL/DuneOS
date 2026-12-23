@@ -2,25 +2,9 @@ name: kincony-a16-default
 board: kincony-A16
 description: "Kincony A16 UART shell, WiFi, Ethernet, 4x PCF8574"
 apps_flash:
-- cat
-- free
-- gpio
-- i2c
-- i2cdetect
-- ifconfig
-- route
-- klog
-- ls
-- ping
-- reboot
-- restart
-- stop
-- kill
-- killall
-- ps
-- start
-- services
-- tail
+# The shell's commands come from profiles/groups/cli-core.yaml; the group skips what the board
+# cannot run (no SD card, display, battery or input device).
+- {group: cli-core}
 - uart_shell
 - wifi_daemon
 init_flash:

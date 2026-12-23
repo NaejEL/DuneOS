@@ -10,7 +10,6 @@ description: "T-Embed release image — flash-minimal: launcher, settings, wifi,
 # wifi_daemon is staged for the wifi app but not started at boot, as in t-embed-gfx.
 apps_flash:
 - usb_shell
-- sh
 - splash
 - btn_gpio
 - launcher
@@ -22,8 +21,8 @@ apps_flash:
 - settings
 - wifi
 - wifi_daemon
-- {group: cli-core}
-- usbmode
+# nano (37 KB) stays off the image: it rides on the SD of t-embed-full.
+- {group: cli-core, exclude: [nano]}
 
 init_flash:
 - path: /bin/splash.dap

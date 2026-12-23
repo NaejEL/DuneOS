@@ -1,0 +1,11 @@
+# Boards without PSRAM (CardPuter, M5Stack Core): the group skips sh, the resident shell answers.
+#   python3 tools/dbt.py shell script tests/board/profile-groups-02-sh-plain.yaml --usb <port>
+description: sh is absent on a board without PSRAM and the shell says so.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: sh -c 'echo viash'
+    status: any
+    expect:
+      - 'not found'

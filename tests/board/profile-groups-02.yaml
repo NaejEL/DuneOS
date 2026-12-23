@@ -1,0 +1,48 @@
+# Every default profile takes its commands from the cli-core group: a script line that needs
+# a `for`, a pipe, `head`, `sleep` and `ps` runs on every board. Same script on all four boards,
+# no SD access, no network.
+#   python3 tools/dbt.py system flash --profile <the board's default> --port <port>
+#   python3 tools/dbt.py shell script tests/board/profile-groups-02.yaml --usb <port> --log profile-groups-02.log
+# On a board with PSRAM (T-Embed, Guition) the shell hands the `for` line and the pipe to /bin/sh, so
+# a missing `sh` shows here as `sh: command not found`. Whether `sh` itself runs is a second script
+# per kind of board: profile-groups-02-sh-psram.yaml (T-Embed, Guition) and
+# profile-groups-02-sh-plain.yaml (CardPuter, M5Stack Core, which skip `sh`).
+description: A for loop, a pipe through grep and head, sleep and ps, on every board.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: for i in 1 2 3; do echo n$i; done
+    status: 0
+    expect:
+      - '^n1$'
+      - '^n3$'
+    expect_not:
+      - 'command not found'
+  - kind: run
+    command: echo beta | grep beta | head -1
+    status: 0
+    expect:
+      - '^beta$'
+    expect_not:
+      - 'command not found'
+  - kind: run
+    command: sleep 1
+    status: 0
+    expect_not:
+      - 'command not found'
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - '_shell'
+  - kind: run
+    command: echo back
+    status: 0
+    expect:
+      - '^back$'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: profile-groups-02-klog.txt

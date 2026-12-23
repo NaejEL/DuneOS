@@ -2,3 +2,4 @@ name: usbmode
 version: "0.1.0"
 required_abi_version: 1
 permissions: 32           # FS_READ — duneos_bin_args reads /tmp/.exec_args
+capabilities: [usb_cdc]   # the boot-mode hook exists only where the board enables the TinyUSB CDC port
