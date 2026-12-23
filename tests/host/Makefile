@@ -9,7 +9,7 @@ ROOT    := ../..
 TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_elf_scan test_appmeta test_manifest_depth test_ld2450 \
            test_input_intent test_ui_vkbd test_ui_action_menu test_enc_decode \
-           test_enc_replay \
+           test_enc_replay test_enc_reconcile test_button_debounce test_input_sleep_ready \
            test_data_path test_cc1101 test_shell_fd_guard test_settings_model \
            test_fs_perm test_svc_policy test_captured_state test_app_heap \
            test_wifiscan_model test_game_intents test_pn532 test_pn532_hsu \
@@ -630,6 +630,23 @@ test_exec_psram: test_exec_psram.c $(ROOT)/kernel/duneos_loader/src/exec_psram.c
 test_screen_idle: test_screen_idle.c $(KSRC)/power/screen_idle.c \
                   $(KINC)/duneos/screen_idle.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_screen_idle.c $(KSRC)/power/screen_idle.c -o $@
+
+# INPUT-ISR-01: the pure halves of event-driven input, from the SHIPPED sources.
+# -Werror here is what keeps them free of ESP-IDF and FreeRTOS, so the ISR and the
+# power task can call them.
+test_button_debounce: test_button_debounce.c $(ENC_DIR)/btn_debounce.c \
+                      $(ENC_DIR)/btn_debounce.h tassert.h
+	$(CC) $(CFLAGS) -I$(ENC_DIR) test_button_debounce.c $(ENC_DIR)/btn_debounce.c -o $@
+
+test_input_sleep_ready: test_input_sleep_ready.c $(ENC_DIR)/input_sleep.c \
+                        $(ENC_DIR)/input_sleep.h $(KINC)/duneos/screen_idle.h tassert.h
+	$(CC) $(CFLAGS) -I$(ENC_DIR) -I$(KINC) test_input_sleep_ready.c \
+	    $(ENC_DIR)/input_sleep.c -o $@
+
+test_enc_reconcile: test_enc_reconcile.c $(ENC_DIR)/enc_reconcile.c \
+                    $(ENC_DIR)/enc_reconcile.h $(ENC_DIR)/enc_decode.c tassert.h
+	$(CC) $(CFLAGS) -I$(ENC_DIR) test_enc_reconcile.c $(ENC_DIR)/enc_reconcile.c \
+	    $(ENC_DIR)/enc_decode.c -o $@
 
 # PORT-P4-03: the logical-to-panel transform of a rotated /dev/fb0.
 test_fb_xform: test_fb_xform.c $(ROOT)/lib/fb_xform/fb_xform.c \

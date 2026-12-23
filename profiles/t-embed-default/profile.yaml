@@ -11,7 +11,6 @@ description: "T-Embed daily-driver — USB CDC shell, SD card as a USB drive, ba
 apps_flash:
   - usb_shell
   - sh
-  - btn_gpio          # KEY_BTN side button via /dev/input/event0
   - battery_daemon    # BQ27220 fuel gauge → /sys/class/power_supply/battery
   # The shell's commands live in flash: the SD card is optional (/sd mounts
   # only when a card is present), and usb_shell must answer without one.
@@ -44,7 +43,6 @@ apps_flash:
 
 init_flash:
   - { path: /bin/usb_shell.dap,      restart: always }
-  - { path: /bin/btn_gpio.dap,       restart: always }
   - { path: /bin/battery_daemon.dap, restart: always }
 
 apps_sd:

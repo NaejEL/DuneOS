@@ -309,9 +309,9 @@ board:
   # Phase 24.7 safe-boot — hold KEY_BTN (side key, GPIO6) at power-on to load
   # /init.yaml.safe (usb_shell only — `dbt system flash` derives it from
   # `usb.cdc.enabled`) instead of the normal init.yaml chain. GPIO6 is also
-  # wired to a regular button; the recovery check happens before the btn_gpio
-  # daemon configures the pin, and is non-destructive (input + pull-up, then
-  # daemon reconfigures identically).
+  # wired to a regular button; the recovery check happens before the kernel's
+  # button driver arms the pin (duneos_init_load), and is non-destructive
+  # (input + pull-up, then the driver reconfigures identically).
   # GPIO0 (KNOB_BTN) is NOT used because it is the ESP32-S3 strap pin —
   # holding it at power-on enters the ROM bootloader.
   recovery_pin:

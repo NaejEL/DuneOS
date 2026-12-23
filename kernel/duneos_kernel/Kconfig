@@ -160,11 +160,11 @@ config DUNEOS_DRV_INPUT
     help
         Enable /dev/input/event0. read() blocks until at least one
         input_event_t is available, then returns one or more events.
-        Polling-based event sources (keyboard matrix scanners, GPIO buttons)
-        live in userspace daemons (apps/system/kb_iomatrix.dap,
-        apps/system/btn_gpio.dap) which inject events via
-        ioctl(INPUT_INJECT_EVENT). Encoder backends with HW counter/ISR stay
-        kernel-side (DUNEOS_DRV_INPUT_ENCODER).
+        The keyboard matrix scanner lives in a userspace daemon
+        (apps/system/kb_iomatrix.dap) which injects events via
+        ioctl(INPUT_INJECT_EVENT): the matrix cannot raise an interrupt.
+        GPIO buttons are interrupt-driven and kernel-side (btn_irq.c), like the
+        encoder backends with a HW counter (DUNEOS_DRV_INPUT_ENCODER).
 
 config DUNEOS_DRV_INPUT_ENCODER
     bool "Input backend — quadrature rotary encoder"

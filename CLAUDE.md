@@ -72,7 +72,7 @@ DuneOS/
 │   │   └── src/
 │   │       ├── init.c / klog.c / supervisor.c / task.c / vfs.c / vfs_tmp.c / vfs_dev.c / symbols.c / api.c
 │   │       └── drivers/             # drv_null/uart/klog/i2c/spi/shellpipe, i2c_bus, gpio/ (drv_gpio +
-│   │                                #   gpiochip sx1509/pcf8574/mcp23017), input/ (drv_input, enc_quadrature,
+│   │                                #   gpiochip sx1509/pcf8574/mcp23017), input/ (drv_input, enc_quadrature, btn_irq, input_sources,
 │   │                                #   hal_encoder_fallback), display/ (drv_fb_st7789, st7789_hw, drv_fb_dsi on the ESP32-P4), backlight/ (drv_backlight → /sys/class/backlight/backlight0, backlight_level), logic/,
 │   │                                #   net/ (netdev registry + netdev_ioctl, drv_wifi, wifi_netif, wifi_ap_netif, drv_eth, drv_raw80211; the radio only through hal_wifi.h), usb/ (drv_usb, drv_usb_cdc),
 │   │                                #   battery/drv_battery_adc_simple, audio/ (drv_i2s → /dev/dsp,
@@ -106,7 +106,7 @@ DuneOS/
 │   └── init.yaml                   # Boot services — hand-edited
 ├── apps/system/                    # shell_core, usb_shell, uart_shell, telnet_shell, wifi_daemon,
 │                                   #   hostapd, dnsmasq, networking (Linux-named network services, ADR 083),
-│                                   #   battery_daemon, logd, kb_iomatrix, btn_gpio,
+│                                   #   battery_daemon, logd, kb_iomatrix,
 │                                   #   bin/ (command-line tools, `sh` among them) — ships with DuneOS
 ├── apps/user/                      # launcher, g_shell, files, i2cscope, gfx_demo, waves, drview, radar,
 │                                   #   snake, tetris, splash, wifi, tcp_client, uart_echo, hello_world,
@@ -236,7 +236,7 @@ Two tiers: `third_party/` git submodules for pure-C libs (cJSON, LittleFS — no
 
 ## Implementation Status
 
-**DONE:** Phases 1–14, 16–19, 21–23, and Phase 24's HAL scope. Phase 24 itself still carries open driver items in [`project/roadmap/delivered.md`](project/roadmap/delivered.md) (BQ27220 #1 and GPIO expanders #3 awaiting hardware, uinput #5 disputed), and 24.12 is in progress (spec: `specs/SPEC-24-12-spidev-termios.md`); `vfs.h` is `int`/-errno since N4. Phase 15 superseded by 18. Phase 24.5 (13 ADRs closed in that phase — ADR 000-012; `docs/adr/` holds **80** today, 000 to 066, 068, 071, 072 and 074 to 083).
+**DONE:** Phases 1–14, 16–19, 21–23, and Phase 24's HAL scope. Phase 24 itself still carries open driver items in [`project/roadmap/delivered.md`](project/roadmap/delivered.md) (BQ27220 #1 and GPIO expanders #3 awaiting hardware, uinput #5 disputed), and 24.12 is in progress (spec: `specs/SPEC-24-12-spidev-termios.md`); `vfs.h` is `int`/-errno since N4. Phase 15 superseded by 18. Phase 24.5 (13 ADRs closed in that phase — ADR 000-012; `docs/adr/` holds **81** today, 000 to 066, 068, 069, 071, 072 and 074 to 083).
 
 **PARTIAL:** Phase 20 — Memory hardening: heap caps, WDT, exception handler, pointer validation and the
 **stack canary** (`sdkconfig.defaults:30` `CONFIG_FREERTOS_CHECK_STACKOVERFLOW_CANARY=y` +
@@ -356,7 +356,7 @@ phase status, the ones below plus every closed one, lives in [`ROADMAP.md`](ROAD
 
 ## References
 
-- **Architecture Decision Records** — [`docs/adr/`](docs/adr/) (**80** ADRs, 000 to 066, 068, 071, 072 and 074 to 083, as of 2026-12). Authoritative for design intent. Note ADRs 025-038 describe delivered work that no roadmap phase accounts for; the gap is recorded in `ROADMAP.md`, not resolved.
+- **Architecture Decision Records** — [`docs/adr/`](docs/adr/) (**81** ADRs, 000 to 066, 068, 069, 071, 072 and 074 to 083, as of 2026-12). Authoritative for design intent. Note ADRs 025-038 describe delivered work that no roadmap phase accounts for; the gap is recorded in `ROADMAP.md`, not resolved.
 - **Unscheduled ideas** — [`docs/backlog.md`](docs/backlog.md)
 - **Roadmap** — [`ROADMAP.md`](ROADMAP.md) plus [`project/roadmap/`](project/roadmap/). Phases (delivered and next) plus the open rows of the 2026-09 legacy-audit debt; the full record (LEG-01…LEG-41) is [`project/legacy-audit.md`](project/legacy-audit.md). `ROADMAP.md` is a front page (what runs where, Now, Next, Later, Waiting on the owner); the detail lives in `project/roadmap/` (`delivered.md`, `apps.md`, `platform.md`, `milestone-xtensa.md`, `workstreams.md`, `board-runs-pending.md`, `board-runs-passed.md`). The orchestrator updates Now, Next and Waiting on the owner at each merge; no test enforces it.
 - Flipper Zero FAP loader: [flipperzero-firmware](https://github.com/flipperdevices/flipperzero-firmware)

@@ -212,7 +212,10 @@ static void read_config(void)
     }
 }
 
-static const int s_row_pins[3] = {
+#define KB_ROW_SELECT_LINES  3    /* the 74HC138 address inputs                  */
+#define KB_DECODER_OUTPUTS   8    /* 1 << KB_ROW_SELECT_LINES                    */
+
+static const int s_row_pins[KB_ROW_SELECT_LINES] = {
     DUNEOS_KB_ROW_A0_PIN,
     DUNEOS_KB_ROW_A1_PIN,
     DUNEOS_KB_ROW_A2_PIN,
@@ -227,6 +230,23 @@ static int gpio_fd  = -1;
 static int row_fd   = -1;   /* the three row-select lines, outputs */
 static int col_fd   = -1;   /* the column lines, pulled-up inputs */
 static int input_fd = -1;
+
+/* One scan step is one ioctl to drive the decoder's address lines and one to
+ * sample every column: the matrix cannot raise an interrupt, so the scan itself
+ * is what costs. */
+static int rows_select(int output)
+{
+    return gpio_v2_set(row_fd, KB_DECODER_OUTPUTS - 1, (uint64_t)output);
+}
+
+/* Bit i of the result is the level of column i. A failed read is "nothing
+ * pressed", never a phantom key. */
+static uint32_t cols_read(void)
+{
+    uint64_t levels = ~0ULL;
+    gpio_v2_get(col_fd, 0, &levels);
+    return (uint32_t)levels;
+}
 
 static void inject(const input_event_t *ev)
 {
@@ -269,9 +289,9 @@ void app_main(void)
 
     /* Row select lines are outputs (low by default), columns pulled-up inputs
      * (active-LOW on press). */
-    uint32_t rows[3];
-    uint64_t row_flags[3];
-    for (int i = 0; i < 3; i++) {
+    uint32_t rows[KB_ROW_SELECT_LINES];
+    uint64_t row_flags[KB_ROW_SELECT_LINES];
+    for (int i = 0; i < KB_ROW_SELECT_LINES; i++) {
         rows[i]      = (uint32_t)s_row_pins[i];
         row_flags[i] = GPIO_V2_LINE_FLAG_OUTPUT | GPIO_V2_LINE_FLAG_BIAS_DISABLED;
     }
@@ -281,7 +301,7 @@ void app_main(void)
         cols[i]      = (uint32_t)s_col_pins[i];
         col_flags[i] = GPIO_V2_LINE_FLAG_INPUT | GPIO_V2_LINE_FLAG_BIAS_PULL_UP;
     }
-    row_fd = gpio_v2_request(gpio_fd, rows, 3, row_flags, 0, "kb_iomatrix");
+    row_fd = gpio_v2_request(gpio_fd, rows, KB_ROW_SELECT_LINES, row_flags, 0, "kb_iomatrix");
     col_fd = gpio_v2_request(gpio_fd, cols, DUNEOS_KB_NUM_COLS, col_flags, 0, "kb_iomatrix");
     if (row_fd < 0 || col_fd < 0) {
         DLOGE("cannot request the matrix lines");
@@ -296,15 +316,14 @@ void app_main(void)
     bool cur[DUNEOS_KB_MATRIX_ROWS][DUNEOS_KB_MATRIX_COLS];
 
     for (;;) {
-        for (int output = 0; output < 8; output++) {
-            gpio_v2_set(row_fd, 0x7, (uint64_t)output);
+        for (int output = 0; output < KB_DECODER_OUTPUTS; output++) {
+            rows_select(output);
+            uint32_t levels = cols_read();
 
             int row      = (output > 3) ? (7 - output) : (3 - output);
             int col_base = (output > 3) ? 0 : 1;
-            uint64_t levels = ~0ULL;   /* a failed read leaves every key up */
-            gpio_v2_get(col_fd, 0, &levels);
             for (int bit = 0; bit < DUNEOS_KB_NUM_COLS; bit++)
-                cur[row][col_base + bit * 2] = !((levels >> bit) & 1u);
+                cur[row][col_base + bit * 2] = ((levels >> bit) & 1u) == 0;
         }
 
         /* --- modifiers: latch state, resolved layer, held events, wake --- */

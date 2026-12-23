@@ -454,6 +454,31 @@ only the backlight changes, and `/dev/gpiochip0` writes to the backlight pin are
 recorded, not applied, while the screen is off. A board without the key compiles
 all of it to no-ops.
 
+## Event-driven input and sleep-ready sources
+
+Input sources wait on interrupts wherever the hardware allows
+([ADR 069](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/069-event-driven-input-and-light-sleep.md)).
+The GPIO buttons a board declares under `buttons:` are kernel-side
+(`src/drivers/input/btn_irq.c`): an edge interrupt opens a debounce window
+(`btn_debounce.c`, pure), a one-shot timer confirms it, and the press or release
+enters `/dev/input/event0` stamped with the edge's own time. They are armed from
+`duneos_init_load()`, after the recovery-pin read, because a button can share that
+pin. The encoder is a PCNT interrupt backend.
+
+When the screen goes off every source enters a sleep-ready state
+(`input_sources.c`, decided by the pure `input_sleep.c`): it holds no power-management
+lock and its lines are armed as level wake sources through the GPIO HAL
+(`duneos_hal_gpio_wake_arm`). The encoder parks its PCNT unit
+(`duneos_hal_encoder_park`) and re-seats the decoder from the A/B levels when it
+resumes (`enc_reconcile.c`). The `duneos_pwr` tick re-reads the wake lines while a
+source sleeps, so a key held down lights the screen even when no interrupt
+reached the kernel. A safe boot never enters the state.
+
+The keyboard matrix cannot raise an interrupt (its row decoder has no enable line),
+so `kb_iomatrix` keeps a periodic scan, made cheap by the GPIO v2 line requests: the
+row-select lines are one request and the columns another, each set or read whole in one
+ioctl, 16 calls per full scan.
+
 ## `/sys` and `/proc`
 
 `src/vfs/vfs_attrfs.c` is one small engine, mounted twice by `vfs_pseudo.c`: `/sys`

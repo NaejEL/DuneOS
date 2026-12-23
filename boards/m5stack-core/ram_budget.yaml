@@ -14,7 +14,7 @@ exec_overflow_max:
   date: 2026-12-21
 exec_keep:
   value: 47216
-  source: "CONFIG_DUNEOS_EXEC_KEEP_BYTES 47216 (board.yaml exec_keep_bytes: 47216, bspgen): the loader keeps one whole IRAM-only extent for the largest app (bala, 47208 B, rounded up to 16 B) and sends an app of 4096 B or more to an overflow range when placing it would leave the extent below this figure. On the 68832 B pool uart_shell 19496 + btn_gpio 432 + battery_daemon 1252 + bala 47208 = 68388 B fit together (444 B spare) and wifi_daemon (5948 B) is the one app that spills; a command under 4096 B (the biggest bin is 3620 B) is placed in the pool. Board run of 2026-12-21: `bala probe` loads with wifi_daemon resident and the launcher stopped"
+  source: "CONFIG_DUNEOS_EXEC_KEEP_BYTES 47216 (board.yaml exec_keep_bytes: 47216, bspgen): the loader keeps one whole IRAM-only extent for the largest app (bala, 47208 B, rounded up to 16 B) and sends an app of 4096 B or more to an overflow range when placing it would leave the extent below this figure. On the 68832 B pool uart_shell 19496 + battery_daemon 1252 + bala 47208 = 67956 B fit together (876 B spare) and wifi_daemon (5948 B) is the one app that spills; a command under 4096 B (the biggest bin is 3620 B) is placed in the pool. Board run of 2026-12-21: `bala probe` loads with wifi_daemon resident and the launcher stopped"
   date: 2026-12-21
 exec_pool_8bit_released:
   value: 65536
@@ -49,7 +49,7 @@ margins:
 wifi_baseline:
   internal_free: 78968
   internal_largest: 47104
-  apps: [uart_shell, btn_gpio, battery_daemon, launcher]
+  apps: [uart_shell, battery_daemon, launcher]
 
 # NET-RAM-03: where the 217244 B between stock ESP-IDF's boot free (279136) and DuneOS's (61892) go.
 # `status: pending_board_run` until the AC15 runs (3 cold boots on m5stack-core-default and the probe
@@ -134,7 +134,7 @@ reclaim:
     bytes_source: computed
     cost: "none"
     decision: rejected
-    reason: "Q6: wifi_daemon (12612 B resident) is already not in init_flash of m5stack-core-default, it starts with `run -b wifi_daemon` or the wifi app; btn_gpio and battery_daemon serve the buttons and the battery state, and starting them on first use would change what the launcher shows"
+    reason: "Q6: wifi_daemon (12612 B resident) is already not in init_flash of m5stack-core-default, it starts with `run -b wifi_daemon` or the wifi app; battery_daemon serves the battery state, and starting it on first use would change what the launcher shows"
   wifi_preflight_watermark:
     bytes: 12176
     bytes_source: computed

@@ -83,6 +83,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Changed
 
+- INPUT-ISR-01: input waits on interrupts and is ready to sleep. The T-Embed's two buttons are read by the kernel on edge interrupts with a 10 ms timestamp debounce, so the `btn_gpio` daemon and its app slot are gone and no task wakes 100 times a second. When the screen goes off every input source enters a sleep-ready state: the encoder stops its PCNT counter (which held the CPU awake) and, like the buttons, arms its lines as wake sources; a key held down lights the screen even if no interrupt reached the kernel. The CardPuter keyboard still scans every 10 ms (its matrix cannot raise an interrupt) but a full scan now costs 16 GPIO calls instead of 80, one set and one read of a line request per row. No ABI change ([ADR 069](docs/adr/069-event-driven-input-and-light-sleep.md)).
 - ICONS-PACK-01: `dbt system deploy` and `dbt release` write one `icons.pack` per theme beside the per-file icon images; the launcher reads icons from it with one open per redraw instead of one per slot, and falls back to the per-file chain. `iconcache` is unchanged. On the CardPuter the launcher's code is 1.2 KB larger, so the launcher hands off to `iconcache` when an icon is missing instead of running beside it. No ABI change.
 
 - CI checks out without submodules and fetches them in a step that retries three times with `--depth 1` (the picolibc clone timed out the checkout twice).

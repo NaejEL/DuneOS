@@ -49,6 +49,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_kernel/src/drivers/display/st7789_hw.h` | api, inc | none | keep | |
 | `kernel/duneos_kernel/src/drivers/gpio/drv_gpiochip_pcf8574.c` | inc, rtos | none | keep | |
 | `kernel/duneos_kernel/src/drivers/gpio/drv_gpiochip_sx1509.c` | inc, rtos | none | keep | |
+| `kernel/duneos_kernel/src/drivers/input/btn_irq.c` | inc, rtos | HAL | keep | GPIO buttons on interrupts; one FreeRTOS one-shot timer confirms the debounce (`btn_debounce.c` is pure) |
 | `kernel/duneos_kernel/src/drivers/input/drv_input.c` | inc, rtos | none | keep | |
 | `kernel/duneos_kernel/src/drivers/input/enc_quadrature.c` | cfg, inc, rtos | none | keep | picks PCNT or GPIO fallback by Kconfig; PCNT exists on the P4 |
 | `kernel/duneos_kernel/src/drivers/input/hal_encoder_fallback.c` | inc, rtos | HAL | keep | GPIO polling fallback, no ISA code |

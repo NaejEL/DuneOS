@@ -12,7 +12,6 @@ apps_flash:
 - usb_shell
 - sh
 - splash
-- btn_gpio
 - launcher
 - iconcache
 - logd
@@ -29,8 +28,6 @@ apps_flash:
 init_flash:
 - path: /bin/splash.dap
   restart: no
-- path: /bin/btn_gpio.dap
-  restart: always
 - path: /bin/logd.dap
   restart: always
 - path: /bin/usb_shell.dap
