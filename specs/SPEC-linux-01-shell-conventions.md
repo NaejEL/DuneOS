@@ -254,3 +254,17 @@ Boots are `reboot`s on the T-Embed and the CardPuter. No canary, watchpoint or t
 - **The two failures of round 2 are gone.** With MAIN-FIX-02 alone the T-Embed cut 5 of 1260 lines from their newline; now none.
 - The T-Embed and the CardPuter ran `t-embed-default` and `cardputer-default` plus `test_netmem` and `ap_smoke` in flash. No SD card was written.
 - Open: the Guition (`linux-01-shell` and three boots).
+
+## Board runs round 4 (orchestrator, 2026-12-23), tree 49a3f477 (origin/main 67b6ca3b merged)
+| Check | T-Embed | CardPuter | M5Stack Core |
+| --- | --- | --- | --- |
+| smoke ×3 | 8/8 each | 8/8 each | 8/8 each |
+| shell scripts | 11/11, `-sh` 5/5 | 11/11, `-resident` 4/4 | 11/11, 4/4, `-grep` 3/3 |
+| `wdt-ls-01` | 5/5 | 5/5 | 5/5 |
+| `free-output` (`-arena`) | 2/2 | 2/2, 2/2 | 2/2 |
+| others | `posix-rerun` 41/41 | — | `m5core-01`, `profile-groups-m5` |
+| refusal text, 15 tries | 15/15 | 15/15 | — |
+| 1260 `echo` lines against a logger | none lost; one had a kernel record printed in its middle | none lost, none cut | — |
+- PC: host suites rc 0; pytest 4304 passed and two `test_ci_matrix` cases red because two temporary board-run profiles sat in `profiles/` at that moment; both pass once they are gone.
+- The kernel record inside a line is what a shared console does (Linux prints kernel messages over a program's output too). The end marker was never lost.
+- Open: the Guition.
