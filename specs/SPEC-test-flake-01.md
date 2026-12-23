@@ -2,7 +2,7 @@
 
 Status: APPROVED (orchestrator 2026-12-23, every default kept)
 Blocking questions: none
-Files scope: conftest.py, tools/dbt/tests/conftest.py, tools/dbt/tests/bspgen_stamp.py (new), tools/dbt/tests/test_bspgen_stamp.py (new), tools/dbt/tests/test_bspgen_led_ring.py, tools/dbt/tests/test_bspgen_pin_groups.py, tools/dbt/tests/test_imu_capability.py, tools/dbt/tests/test_read_guard.py, tests/host/test_bala_run.c, tests/host/bala.mk, tests/host/test_osal_utimer.c, .github/workflows/ci.yml (floor and its comment), docs/testing.md, specs/SPEC-ram-02-cardputer-wifi-ram.md (line 245), specs/SPEC-leg-17-18-19-21-tests-that-cover.md (line 191), specs/SPEC-test-flake-01.md, .knowledge/** (index refresh only)
+Files scope: conftest.py, tools/dbt/tests/conftest.py, tools/dbt/tests/bspgen_stamp.py, tools/dbt/tests/test_bspgen_stamp.py, tools/dbt/tests/test_bspgen_led_ring.py, tools/dbt/tests/test_bspgen_pin_groups.py, tools/dbt/tests/test_imu_capability.py, tools/dbt/tests/test_read_guard.py, tests/host/test_bala_run.c, tests/host/bala.mk, tests/host/test_osal_utimer.c, .github/workflows/ci.yml, docs/testing.md, specs/SPEC-ram-02-cardputer-wifi-ram.md, specs/SPEC-leg-17-18-19-21-tests-that-cover.md, specs/SPEC-test-flake-01.md, .knowledge/**
 Depends on: none. It takes over the host-only test hunks of `factory/main-fix-02` (its AC13 and AC15; AC14 is met differently). That branch then merges main.
 Delivered when: the verifier approves and CI is green. No board run: nothing a board links changes.
 
