@@ -72,3 +72,44 @@ Evidence: `.harness/rec/nsvc/nsvc-ac31-peer-3.log`, `nsvc-ac32-peer-1.log`, `nsv
 - **Residue 7916 B, against 12780 B before this change.** Stable: 4 B over five cycles. It is 428 B above the itemised 7488 B, so the "unattributed" row is 1240 B, not 812 B. Accepted: criterion AC34 is met as "stable from the end of the first cycle"; the itemised bound becomes 8 KiB.
 - **Not solved: the largest block falls by 43 KB and stays there.** Something allocated during the first start sits in the middle of the free region; the lwIP thread stack is the first suspect, not proven. For launching a large app this costs more than the residue itself. Follow-up, outside this spec.
 - Open: AC32 on both boards, on a tree that holds LINUX-01; the Guition cold boot; the owner's AC35 session.
+
+## Board runs round 2 (orchestrator, 2026-12-23)
+Kernel and sysbin flashed from `8dabf07f` (LINUX-01 and MAIN-FIX-02 merged, kernel ABI 19, `DuneOS 0.19.0`) on the CardPuter (3-2) and the T-Embed (3-4), with the two uncommitted profiles of round 1. One flash per board. Open test networks only; no app came from the SD card and nothing was written to it. The boots are `reboot`s from the shell, not power cycles.
+
+| Script | Board | Pass | Figures |
+| --- | --- | --- | --- |
+| `smoke.yaml` | CardPuter | 3/3 (8/8) | boot-stack free 1160 / 1080 / 1032 B of 5632 (floor 844), no `previous reset:` |
+| `smoke.yaml` | T-Embed | 3/3 (8/8) | boot-stack free 1032 / 1016 / 1080 B of 5632, no `previous reset:` |
+| AC30 `_server` / `_client` | T-Embed / CardPuter | 1/1 (9/9, 6/6) | second `web_hello` prints `EADDRINUSE`; the page is fetched from the T-Embed's wlan0 |
+| AC31 `_ap` / `_peer` / `_after` | CardPuter / T-Embed / CardPuter | 1/1 (14/14, 8/8, 19/19) | the SSID is absent from a scan during `disable`, present after `enable`, absent after `stop` |
+| AC32 `_tembed` | T-Embed | 3/3 (52/52) | see below |
+| AC32 `_peer` | CardPuter | 3/3 (14/14) | see below |
+| Exit status of `iw join --temp` ×5 and `echo … >> /data/…` ×10 | T-Embed, AP on the CardPuter | 37/37 | no status lost, 10 lines in the file |
+| Same | CardPuter, AP on the T-Embed | 37/37 | no status lost, 10 lines in the file |
+
+No run had a canary, watchpoint, task-watchdog, panic or `previous reset:` line, and no board rebooted on its own.
+
+**AC32, point by point (three runs, identical):**
+- Point 2: `ifup -n -i <file> ap0` prints the plan and `dnsmasq --test` prints `syntax check OK.`
+- Point 3: `ifconfig` lists `wlan0` and `ap0` with their addresses and ends with `default via <lan gateway> dev wlan0`, which the script does not check. `networking` is gone from `ps`, hostapd is `ENABLED`, dnsmasq is `applied`.
+- Point 4: the CardPuter gets 192.168.5.2 and fetches the page from `192.168.5.1:80`, then from `192.168.5.1:8080`.
+- Point 5, first half: back on its known network, the CardPuter fetches the page from the T-Embed's wlan0.
+- **Point 5, second half, not met.** `wget -O - http://<T-Embed wlan0>:8080/` exits 1 and its message now reaches the console, but the message is `wget: EIO`, not `wget: connection refused`. The script passes because it checks the status only.
+  - Cause, read from the code and not traced on the board: lwIP reports a refused connection as `ERR_RST`, which `err_to_errno()` turns into `ECONNRESET`, where Linux gives `ECONNREFUSED`. `connect_within()` (`sdk/net/httpc.c`) passes it on, and `net_errname()` (`sdk/net/errname.c`) has no `ECONNRESET` row and answers `EIO`.
+  - It is a product defect. It was invisible in round 1 because fd 2 did not reach the console. Not fixed here. The fix belongs in `connect_within()`, where a reset during connect is a refusal, with the missing `ECONNRESET` row, a host test and an `expect` in the board script.
+- Point 6: after `ifdown wlan0`, `klog` shows `disconnected` and no reconnection until `ifup wlan0` and `iw reconnect` 30 s later, which give the address back.
+- Point 7, station drops during scans: not measured. The T-Embed did not scan while the CardPuter was associated.
+
+**Lost exit statuses (point 5 of this spec's scope).** Not reproduced. Over all the scripts of this round, 0 of 256 commands lost its end marker, among them 15 `iw join --temp` and 66 `echo … >>`. Round 1 lost it on 3 joins and 2 appends in six AC31/AC32 runs. The tree now holds MAIN-FIX-02 (CDC transmit) and LINUX-01 (relay and one write per line); these runs do not say which of them removed it. A loss that is only rarer cannot be excluded.
+
+**`free` on the CardPuter (AC31), internal free / largest block:**
+
+| Point | Round 1 | Round 2 |
+| --- | --- | --- |
+| Idle | 174772 / 116736 | 173888 / 112640 |
+| hostapd and web_hello running | 126368 / 67584 | 119920 / 61440 |
+| One station after one page | 124960 / 67584 | 118528 / 60416 |
+
+The 6.4 KB drop of the last two rows is mostly the measuring command. `klog` shows the 5552 B stack of `free` in the kernel heap, where round 1 had a 4656 B stack in the arena: 1568 B less of the arena is free at idle, so the stack no longer fits beside hostapd and web_hello. The idle row is the cost of the merge itself, 884 B.
+
+**Open:** the `connection refused` message above; point 7; the Guition cold boot; the owner's AC35 session. AC33 and AC34 were not re-run on this tree.
