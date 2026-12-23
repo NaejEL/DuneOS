@@ -385,3 +385,22 @@ Apps (exec B, base in brackets): `usb_shell` 22636 (23344), `telnetd` 23652 (241
 Open: S2a is 504 B over the base's shortfall. The stage is not a gating row (the launcher hands off, as it did on the base) and `dbt system size` exits 0, but ruling point 5 asks for no worse. The remaining S2a excess is `syslogd` +1156 over `logd` (the conf parser, the flags, the date, the host name) and the launcher's `dlog.c` +344 (the syslog line and the host name, AC2). Candidates not done: the `sh` tables of `shell_cmds.c` that still hold `sh_outln("literal")` pairs (about 25 sites, 8 B each), `cmd_echo`'s escape switch as a table (about 40 B), `duneos_app_running` in `wpa_supplicant` (216 B, not in S2a), and a `syslog.conf` parser that lives in a one-shot program like `wpa_migrate` (about 700 B out of the resident image, one more app in the sysbin and about 3 blocks).
 
 Also in this pass: `hostapd` logs "the AP did not start" at most `LOG_REPEAT_LIMIT` times until the next start that works (`log_repeat_t` in `hostapd_t`, host test `test_a_start_that_keeps_failing_logs_a_bounded_number_of_lines`, 1000 failed retries); `wpa-supplicant.md` no longer claims mode 0600 for `/run/wpa_save` (the `/run` store keeps no modes; the file lives for one save, is zeroed and removed after it, and a stale one is wiped at start); `battery_daemon.c` syntax-checked with the host `gcc -fsyntax-only` against the kernel and SDK headers with `DUNEOS_CHARGER_DRIVER` defined (the CardPuter skips the app, and `.duneos_board` stays untouched).
+
+## Fix round 7 (2026-12-23): S2a back to the base's shortfall
+
+Target: launcher + iconcache stage (S2a) no worse than the base's 5428 B short. It was 5932 B. Measured with `dbt buildall` then `dbt system size`, CardPuter, exec bytes; only the shell sources and `kb_iomatrix` changed (a syslogd or `dlog.c` change was not needed).
+
+| Step | Where | Gave back |
+| --- | --- | --- |
+| `buf_cut()` replaces six `memmove` + length + NUL sequences of the line editor (backspace, Ctrl-D/K/U/W, Delete) | `shell_core.c`, every shell | 136 B |
+| `put_str()` replaces five bounded copy loops of the `$` expansion | `shell_cmds.c` | 80 B |
+| `echo` escapes through a name table and `strchr`, not a `switch` (jump tables are off) | `shell_cmds.c` | 68 B |
+| `eat_kw()` for the `then`/`do`/`done`/`fi`/`else` steps of `ctrl_exec` | `shell_cmds.c` | 84 B |
+| `shell_kw()` and `shell_word_kind()` compare by hand, no `strlen` + `strncmp`/`memcmp` | `shell_complete.h` | 44 B |
+| `errcons_sink` is `stream_sink` outside `sh` (same body) | `shell_cmds.c` | 24 B |
+| `is_term()` walks a table; the completion scan edits the dirent name in place and builds the path with one `snprintf` | `shell_cmds.c` | 32 B |
+| `sync_held()` is the one Ctrl/Alt event path (two copies before) | `kb_iomatrix` | 32 B |
+
+Tried and not kept (no gain or a loss under `-mlongcalls`): one `noinline` function per repeated refusal text (+20 B), `arith_level()` for the two precedence levels (0 B), `buf_put()` for the two insertions of the line editor (+4 B), a `past_closer()` helper (0 B).
+
+Result, `dbt system size` (exec B): `usb_shell` 22636 to 22164, `kb_iomatrix` 2652 to 2620; S2a short 5932 B to 5428 B (equal to the base, so no margin); `cardputer-net` S3q headroom 2280 B (the net profile ships `telnetd`, whose shell shrank too); `cardputer-release` S3q headroom 7172 B, S3 5492 B; sysbin free 28 blocks (release), 27 (full), 86 (net), margin 26. `battery_daemon.c` is syntax-checked only (the CardPuter skips it).

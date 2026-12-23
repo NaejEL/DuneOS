@@ -221,6 +221,18 @@ static void inject(const input_event_t *ev)
     ioctl(input_fd, INPUT_INJECT_EVENT, (void *)ev);
 }
 
+/* Ctrl/Alt: the held-modifier event apps consume (Ctrl+C...), sent when the held state
+ * changes. The emit also wakes the foreground app to repaint the indicator. */
+static void sync_held(modifier_t *m, bool phys)
+{
+    bool active = phys || m->latch;
+    if (active == m->sent) return;
+    input_event_t ev = { .type = INPUT_EV_KEY, .code = m->code,
+                         .value = active ? INPUT_VAL_PRESS : INPUT_VAL_RELEASE };
+    inject(&ev);
+    m->sent = active;
+}
+
 /* Publish the latched modifiers to /run/kbd (ADR 027) for the status bar:
  * `locks` = all latched, `oneshot` = those armed in one-shot mode (own colour).
  * Only writes on change. */
@@ -306,17 +318,9 @@ void app_main(void)
         publish_locks();
 
         for (int i = 0; i < NMODS; i++) {
-            bool phys   = cur[s_mods[i].row][s_mods[i].col];
-            bool active = phys || s_mods[i].latch;
+            bool phys = cur[s_mods[i].row][s_mods[i].col];
             if (s_mods[i].layer < 0) {
-                /* Ctrl/Alt: held-modifier event apps consume (Ctrl+C…). The emit
-                 * also wakes the foreground app to repaint the indicator. */
-                if (active != s_mods[i].sent) {
-                    input_event_t ev = { .type = INPUT_EV_KEY, .code = s_mods[i].code,
-                                         .value = active ? INPUT_VAL_PRESS : INPUT_VAL_RELEASE };
-                    inject(&ev);
-                    s_mods[i].sent = active;
-                }
+                sync_held(&s_mods[i], phys);
             } else if (edge[i]) {
                 /* Fn/Shift change the LAYER of other keys — no event otherwise.
                  * Emit the (app-ignored) code on a physical edge so the
@@ -369,16 +373,8 @@ void app_main(void)
                 }
             if (changed) {
                 publish_locks();
-                for (int i = 0; i < NMODS; i++) {
-                    if (s_mods[i].layer >= 0) continue;
-                    bool active = cur[s_mods[i].row][s_mods[i].col] || s_mods[i].latch;
-                    if (active != s_mods[i].sent) {
-                        input_event_t ev = { .type = INPUT_EV_KEY, .code = s_mods[i].code,
-                                             .value = active ? INPUT_VAL_PRESS : INPUT_VAL_RELEASE };
-                        inject(&ev);
-                        s_mods[i].sent = active;
-                    }
-                }
+                for (int i = 0; i < NMODS; i++)
+                    if (s_mods[i].layer < 0) sync_held(&s_mods[i], cur[s_mods[i].row][s_mods[i].col]);
             }
         }
 

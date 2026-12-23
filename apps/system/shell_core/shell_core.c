@@ -226,6 +226,13 @@ static void load_history(char *buf, int max, int idx, int *np, int *pp)
     *np = *pp = (int)strlen(buf);
 }
 
+static void buf_cut(char *buf, int *n, int from, int to)
+{
+    memmove(buf + from, buf + to, *n - to);
+    *n -= to - from;
+    buf[*n] = '\0';
+}
+
 /*
  * read_line: blocking readline-style editor (emacs key bindings).
  * Prints `prompt`, edits in place, and returns the line length on Enter
@@ -275,28 +282,27 @@ static int read_line(char *buf, int max, const char *prompt, int *cancel)
 
         if (c == 0x7f || c == 0x08) {        /* Backspace / Ctrl-H: delete left */
             if (pos > 0) {
-                memmove(buf + pos - 1, buf + pos, n - pos);
-                n--; pos--; buf[n] = '\0';
+                buf_cut(buf, &n, pos - 1, pos);
+                pos--;
                 goto redraw;
             }
             continue;
         }
         if (c == 0x04) {                     /* Ctrl-D: delete under cursor (no EOF) */
             if (pos < n) {
-                memmove(buf + pos, buf + pos + 1, n - pos - 1);
-                n--; buf[n] = '\0';
+                buf_cut(buf, &n, pos, pos + 1);
                 goto redraw;
             }
             continue;
         }
         if (c == 0x0b) {                     /* Ctrl-K: kill to end of line */
-            if (pos < n) { n = pos; buf[n] = '\0'; goto redraw; }
+            if (pos < n) { buf_cut(buf, &n, pos, n); goto redraw; }
             continue;
         }
         if (c == 0x15) {                     /* Ctrl-U: kill to start of line */
             if (pos > 0) {
-                memmove(buf, buf + pos, n - pos);
-                n -= pos; pos = 0; buf[n] = '\0';
+                buf_cut(buf, &n, 0, pos);
+                pos = 0;
                 goto redraw;
             }
             continue;
@@ -306,8 +312,7 @@ static int read_line(char *buf, int max, const char *prompt, int *cancel)
             while (pos > 0 && buf[pos - 1] == ' ') pos--;
             while (pos > 0 && buf[pos - 1] != ' ') pos--;
             if (end > pos) {
-                memmove(buf + pos, buf + end, n - end);
-                n -= (end - pos); buf[n] = '\0';
+                buf_cut(buf, &n, pos, end);
                 goto redraw;
             }
             continue;
@@ -325,10 +330,7 @@ static int read_line(char *buf, int max, const char *prompt, int *cancel)
             if (b >= '0' && b <= '9') {       /* extended: ESC [ <num> ~ */
                 int num = b - '0', d;
                 while ((d = esc_byte()) >= '0' && d <= '9') num = num * 10 + (d - '0');
-                if      (num == 3 && pos < n) {                       /* Delete */
-                    memmove(buf + pos, buf + pos + 1, n - pos - 1);
-                    n--; buf[n] = '\0';
-                }
+                if      (num == 3 && pos < n) buf_cut(buf, &n, pos, pos + 1);   /* Delete */
                 else if (num == 1 || num == 7) pos = 0;               /* Home */
                 else if (num == 4 || num == 8) pos = n;               /* End  */
                 goto redraw;
