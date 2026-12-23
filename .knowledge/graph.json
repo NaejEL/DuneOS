@@ -41874,6 +41874,7 @@
    "tests/board/ledring-absent.yaml",
    "tests/board/ledring.yaml",
    "tests/board/ledstrip.yaml",
+   "tests/board/linux-04-devices-noacm.yaml",
    "tests/board/linux-04-devices.yaml",
    "tests/board/m5core-01.yaml",
    "tests/board/net-core-01-kill-loop.yaml",

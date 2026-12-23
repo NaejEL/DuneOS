@@ -236,3 +236,14 @@ The first run stopped on a scope drift (klog_ring.h); the scope is widened above
 - CardPuter exec pool: the launcher grew 716 B in this change and the launcher+iconcache stage shortfall went from 1844 B to 2280 B. Remove this change's growth (the 716 B) or offset it in the launcher path; RAM is the priority. Record the before/after figures.
 - `/sys` and `/proc` read permission: pending an owner decision; keep the current model (device bit to read) until it comes.
 - **Owner decision 2026-12-22 (replaces the pending line above):** `/sys` and `/proc` follow Linux: reading any attribute or `/proc` file needs only FS_READ (like Linux's world-readable 0444 attributes); writing an attribute (e.g. `brightness`) needs the node's device bit (BACKLIGHT, BATTERY…). `cat /sys/class/power_supply/battery/capacity` works from the shell; the board script uses `cat` again instead of the workarounds, and the backlight read steps go back to automated ones. Update ADR 047's addendum and the fs_perm tests.
+
+## Board runs round 1 (orchestrator, 2026-12-23)
+Tree 0dd7d825 (origin/main 4545f527 merged). Boots are `reboot`s on the CardPuter and the T-Embed. No canary, watchpoint or task-watchdog record.
+| Board | Profile | smoke ×3 | Devices script | Boot-stack margin | Internal free |
+| --- | --- | --- | --- | --- | --- |
+| T-Embed | t-embed-default | 8/8 each | 14/14 | 1096 B | 264451 |
+| CardPuter | cardputer-default | 8/8 each | 14/14 | 1192 B | 124860 |
+| M5Stack Core | m5stack-core-default | 8/8 each | 14/14 (`-noacm`) | 1356 B | 151336 |
+- `linux-04-devices.yaml` expects `ttyGS0`, which exists only where the console is a USB CDC gadget. `linux-04-devices-noacm.yaml` is the same script without that line, for the M5Stack Core and the Guition. `m5core-01.yaml` also passes 21/21.
+- The six host suites a clean checkout skipped are now built (6234bbbe).
+- Open: the Guition (`-noacm` script and three boots); the human session (keyboard, display, backlight on each board); the launcher + iconcache stage on the CardPuter, where `dbt system size` reports the exec pool short.
