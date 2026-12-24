@@ -3,6 +3,8 @@ CC      := gcc
 endif
 CFLAGS  ?= -std=c17 -O1 -g
 CFLAGS  += -Wall -Wextra -Werror -D_POSIX_C_SOURCE=200809L
+# Ubuntu's gcc, the one of the CI, sets this by itself and warns on a write() whose result is dropped.
+CFLAGS  += -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3
 
 ROOT    := ../..
 
@@ -858,7 +860,7 @@ test_shell_fit01_vars_sh: test_shell_fit01_vars.c $(SHELL_FIT01_DEPS)
 SSD_DIR := $(ROOT)/apps/system/bin/start-stop-daemon
 
 test_start_stop_daemon: test_start_stop_daemon.c $(SSD_DIR)/ssd_cli.c $(SSD_DIR)/ssd_cli.h $(SSD_DIR)/start-stop-daemon.c tassert.h
-	$(CC) $(CFLAGS) -I$(SSD_DIR) -I$(ROOT)/kernel/duneos_kernel/include test_start_stop_daemon.c $(SSD_DIR)/ssd_cli.c -o $@
+	$(CC) $(CFLAGS) -Wno-unused-result -I$(SSD_DIR) -I$(ROOT)/kernel/duneos_kernel/include test_start_stop_daemon.c $(SSD_DIR)/ssd_cli.c -o $@
 
 test_shell_handoff_full: test_shell_handoff_full.c shell_config_sh.c \
                          $(ROOT)/apps/system/shell_core/shell_config.h tassert.h

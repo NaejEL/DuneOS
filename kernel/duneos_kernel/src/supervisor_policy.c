@@ -76,10 +76,9 @@ duneos_exit_log_t duneos_supervisor_exit_log_level(bool foreground_child, int co
     return DUNEOS_EXIT_LOG_DEBUG;
 }
 
-duneos_exit_log_t duneos_supervisor_fd_reclaim_log_level(bool stopped, bool was_pending,
-                                                         bool forced)
+duneos_exit_log_t duneos_supervisor_fd_reclaim_log_level(bool was_pending, bool forced)
 {
-    return (stopped && was_pending && !forced) ? DUNEOS_EXIT_LOG_DEBUG : DUNEOS_EXIT_LOG_WARN;
+    return (was_pending && !forced) ? DUNEOS_EXIT_LOG_DEBUG : DUNEOS_EXIT_LOG_WARN;
 }
 
 duneos_stop_verdict_t duneos_supervisor_stop_decide(bool pending, bool at_safe_point,

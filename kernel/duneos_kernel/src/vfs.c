@@ -140,7 +140,7 @@ int duneos_fs_info(const char *path, uint64_t *total, uint64_t *freeb)
         return 0;
     }
 #endif
-    if (strncmp(path, "/tmp", 4) == 0 || strncmp(path, "/dev", 4) == 0 ||
+    if (strncmp(path, "/tmp", 4) == 0 || strncmp(path, "/dev", 4) == 0 || path_under(path, "/run") ||
         path_under(path, "/proc") || path_under(path, "/sys"))
         return -ENODEV;
 

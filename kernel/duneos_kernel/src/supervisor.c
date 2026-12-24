@@ -1766,7 +1766,9 @@ static void supervisor_task(void *arg)
             else
                 klog_d(TAG, "'%s': reaped %d select registration(s)", name, reaped);
         }
-        if (stopped) {
+        /* A job or an app ended by kill, killall or Ctrl-C was asked to stop too: its line says so,
+         * unless a restart or the breaker has more to say. */
+        if (stopped || (was_pending && !crashed && !should_restart && !breaker_tripping)) {
             if (forced_stop)
                 klog_w(TAG, "'%s' stopped — forced after %u ms, no safe point",
                        name, (unsigned)DUNEOS_STOP_GRACE_MS);
@@ -1827,7 +1829,7 @@ static void supervisor_task(void *arg)
             for (int fd = 3; fd < 64; fd++) {
                 if (fd_mask & (1ULL << fd)) { close(fd); leaked++; }
             }
-            if (duneos_supervisor_fd_reclaim_log_level(stopped, was_pending, msg.forced)
+            if (duneos_supervisor_fd_reclaim_log_level(was_pending, msg.forced)
                 == DUNEOS_EXIT_LOG_DEBUG)
                 klog_d(TAG, "'%s' stopped holding %d fd(s) — reclaimed", name, leaked);
             else

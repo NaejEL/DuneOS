@@ -143,8 +143,7 @@ duneos_exit_log_t duneos_supervisor_exit_log_level(bool foreground_child, int co
  * designed teardown, a debug line. An app that ends on its own, or whose stop
  * was forced, left them open: a warning.
  */
-duneos_exit_log_t duneos_supervisor_fd_reclaim_log_level(bool stopped, bool was_pending,
-                                                         bool forced);
+duneos_exit_log_t duneos_supervisor_fd_reclaim_log_level(bool was_pending, bool forced);
 
 /*
  * A stop is a request, completed at a safe point (TWDT-01, ADR 060). The

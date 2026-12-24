@@ -291,10 +291,9 @@ static void test_exit_log_level(void)
 
 static void test_fd_reclaim_log_level(void)
 {
-    CHECK_INT(duneos_supervisor_fd_reclaim_log_level(true, true, false), DUNEOS_EXIT_LOG_DEBUG);
-    CHECK_INT(duneos_supervisor_fd_reclaim_log_level(true, true, true), DUNEOS_EXIT_LOG_WARN);
-    CHECK_INT(duneos_supervisor_fd_reclaim_log_level(true, false, false), DUNEOS_EXIT_LOG_WARN);
-    CHECK_INT(duneos_supervisor_fd_reclaim_log_level(false, false, false), DUNEOS_EXIT_LOG_WARN);
+    CHECK_INT(duneos_supervisor_fd_reclaim_log_level(true, false), DUNEOS_EXIT_LOG_DEBUG);   /* stop, kill, Ctrl-C */
+    CHECK_INT(duneos_supervisor_fd_reclaim_log_level(true, true), DUNEOS_EXIT_LOG_WARN);
+    CHECK_INT(duneos_supervisor_fd_reclaim_log_level(false, false), DUNEOS_EXIT_LOG_WARN);    /* the app left by itself: a leak */
 }
 
 static void test_stop_at_safe_point_exits(void)
