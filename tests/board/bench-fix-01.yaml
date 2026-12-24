@@ -11,6 +11,7 @@
 # 3 PREV reach Network (Restart, Time, Input, Network); VALIDATE opens the panel, VALIDATE again its
 # menu: Open Wi-Fi, AP: SSID, AP: passphrase, AP: turn on / off. On the T-Embed (a LED ring row)
 # use 4 PREV. With the access point already on, AP: turn on is AP: turn off.
+# Two presses of a knob's button within 400 ms are a double click, so each VALIDATE is a command of its own.
 # At most 12 keys per command: the shell takes 22 words and test_input 15.
 # Every app here is started with `run -b`, so the launcher is not the parent: the kernel's handoff
 # (Settings -> wifi -> back) is the one under test, the launcher's own return is the owner's (AC18).
@@ -29,13 +30,22 @@ steps:
 
   # 1. The highlight moves: one NEXT inside the Network menu is drawn.
   - kind: run
+    command: stop launcher
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
     command: run -b settings
   - kind: sleep
     seconds: 3
   - kind: run
     command: run test_input next next next next next next next next next next next next
   - kind: run
-    command: run test_input next next next next prev prev prev validate validate
+    command: run test_input next next next next prev prev prev validate
+  - kind: sleep
+    seconds: 1
+  - kind: run
+    command: run test_input validate
   - kind: sleep
     seconds: 2
   - kind: run
@@ -78,13 +88,26 @@ steps:
 
   # 2d. Sequence (d): AP: turn on (4th menu entry) asks before it stops Wi-Fi; VALIDATE confirms.
   - kind: run
+    command: stop launcher
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
     command: run -b settings
   - kind: sleep
     seconds: 3
   - kind: run
     command: run test_input next next next next next next next next next next next next
   - kind: run
-    command: run test_input next next next next prev prev prev validate validate next next next
+    command: run test_input next next next next prev prev prev validate
+  - kind: sleep
+    seconds: 1
+  - kind: run
+    command: run test_input validate
+  - kind: sleep
+    seconds: 1
+  - kind: run
+    command: run test_input next next next
   - kind: run
     command: run test_input validate
   - kind: sleep
@@ -116,13 +139,26 @@ steps:
 
   # 2c. Sequence (c): Open Wi-Fi (1st entry) stops hostapd and starts wifi_daemon; back returns to Settings.
   - kind: run
+    command: stop launcher
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
     command: run -b settings
   - kind: sleep
     seconds: 3
   - kind: run
     command: run test_input next next next next next next next next next next next next
   - kind: run
-    command: run test_input next next next next prev prev prev validate validate validate
+    command: run test_input next next next next prev prev prev validate
+  - kind: sleep
+    seconds: 1
+  - kind: run
+    command: run test_input validate
+  - kind: sleep
+    seconds: 1
+  - kind: run
+    command: run test_input validate
   - kind: sleep
     seconds: 8
   - kind: run
@@ -171,7 +207,15 @@ steps:
   - kind: run
     command: run test_input next next next next next next next next next next next next
   - kind: run
-    command: run test_input next next next next prev prev prev validate validate validate
+    command: run test_input next next next next prev prev prev validate
+  - kind: sleep
+    seconds: 1
+  - kind: run
+    command: run test_input validate
+  - kind: sleep
+    seconds: 1
+  - kind: run
+    command: run test_input validate
   - kind: sleep
     seconds: 6
   - kind: run

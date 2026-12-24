@@ -75,7 +75,7 @@ steps:
       - 'set address'
     timeout: 20
   - kind: run
-    command: dnsmasq --test
+    command: run dnsmasq --test
     status: 0
     timeout: 20
     expect:

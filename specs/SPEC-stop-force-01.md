@@ -93,14 +93,14 @@ Delivered when: the verifier approves AC1-AC13 AND, before merge, the orchestrat
 **Board runs (orchestrator; CardPuter and T-Embed, each once as the peer)**
 
 - [ ] AC14 — Confirming the cause. `tests/board/stop_force_01.yaml` runs once on the image flashed today, before any new flash. A reset confirms the class; its absence is recorded and does not block.
-- [ ] AC15 — `stop_force_01.yaml` passes on both boards with the fix. `stop_force_01_peer.yaml` offers the open network `net-ram-peer`, whose DNS never answers.
+- [x] AC15 — `stop_force_01.yaml` passes on both boards with the fix. `stop_force_01_peer.yaml` offers the open network `net-ram-peer`, whose DNS never answers.
   - Setup: write a marker file in `/tmp` (a reset erases it).
   - 30 cycles, ten each with a wait of 3, 5 and 8 s after the connect command: `run -b wifi_daemon`, sleep 2, `iw dev wlan0 connect net-ram-peer`, wait, `iw dev wlan0 disconnect`, `stop wifi_daemon`, sleep 12 (longer than a lookup), read the marker.
   - 10 cycles that stop the daemon during `iw dev wlan0 scan` run in the background, and 5 that interrupt `ping pool.ntp.org` after 1 s.
   - A `klog` step inside every cycle, because the ring holds about three. It fails on `forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed`.
   - The script fails when the marker is gone. `run -b wifi_daemon` succeeds in every cycle.
-- [ ] AC16 — On both boards, `cat /proc/meminfo` after cycles 5 and 30 differs by less than 1 KiB. A `stop` of the idle daemon logs a safe point under 200 ms. `ram05_flash_load.yaml`, `net_ram_down.yaml` and `poll-stop.yaml` pass, and the boot-stack margin stays at least 844 B over three boots.
-- [ ] AC17 — With a T-Embed build that enables the existing test-hook option, a deliberate abort in a kernel task reboots the board. The next `klog` shows its text, task and backtrace, and `previous reset:` says panic. The release build has no hook.
+- [x] AC16 — On both boards, `cat /proc/meminfo` after cycles 5 and 30 differs by less than 1 KiB. A `stop` of the idle daemon logs a safe point under 200 ms. `ram05_flash_load.yaml`, `net_ram_down.yaml` and `poll-stop.yaml` pass, and the boot-stack margin stays at least 844 B over three boots.
+- [x] AC17 — With a T-Embed build that enables the existing test-hook option, a deliberate abort in a kernel task reboots the board. The next `klog` shows its text, task and backtrace, and `previous reset:` says panic. The release build has no hook.
 
 ## Out of scope
 
