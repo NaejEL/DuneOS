@@ -23,8 +23,12 @@ idf_component_register(
 # criteria rest on the gate.
 target_compile_definitions(${COMPONENT_LIB} PRIVATE CJSON_NESTING_LIMIT=16)
 
-# NET-RAM-04: only the plain ESP32 opens exec overflow ranges (several, one per app that
-# cannot sit in its IRAM-only part); every other target compiles the overflow out and keeps the static RAM it had.
-if(NOT IDF_TARGET STREQUAL "esp32")
+# NET-RAM-04: the plain ESP32 opens exec overflow ranges (several, one per app that cannot sit in
+# its IRAM-only part). The ESP32-S3 opens at most two, each sized to one load its fixed pool cannot
+# serve (CONFIG_DUNEOS_EXEC_OVERFLOW_KB); every other target compiles the overflow out and keeps the
+# static RAM it had.
+if(IDF_TARGET STREQUAL "esp32s3")
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE DUNEOS_EXEC_POOL_MAX_OVERFLOW=2)
+elseif(NOT IDF_TARGET STREQUAL "esp32")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE DUNEOS_EXEC_POOL_MAX_OVERFLOW=0)
 endif()

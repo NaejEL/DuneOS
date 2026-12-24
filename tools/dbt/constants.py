@@ -87,7 +87,15 @@ CFLAGS_SECTION_GC = ["-ffunction-sections", "-fdata-sections"]
 # `-fno-jump-tables` turns every switch into compares (no table in .rodata and none of
 # its relocations), `-fno-tree-sra` keeps small structs in memory instead of splitting
 # them into scalars (smaller under -Os). Together 1.1% of the three apps' bytes.
-CFLAGS_XTENSA_SIZE = ["-mno-target-align", "-fno-jump-tables", "-fno-tree-sra"]
+# FIT-01 added five that stop the optimiser trading size for speed under -Os: no
+# common-subexpression pass across jumps, no hoisting of loop invariants, no tail merging,
+# no dominator-tree rewrite, no loop-invariant motion on trees. Measured on usb_shell,
+# telnetd, iconcache, settings, launcher, ntpd and bala: 4849 B over the 61 CardPuter apps
+# (ADR 022 addendum); `wpa_supplicant` grows by 24 to 32 B.
+CFLAGS_XTENSA_SIZE = ["-mno-target-align", "-fno-jump-tables", "-fno-tree-sra",
+                      "-fno-cse-follow-jumps", "-fno-move-loop-invariants",
+                      "-fno-tree-tail-merge", "-fno-tree-dominator-opts",
+                      "-fno-tree-loop-im"]
 
 # Xtensa: long calls required when code may run from PSRAM
 CFLAGS_XTENSA = ["-mlongcalls"] + CFLAGS_XTENSA_SIZE + CFLAGS_SECTION_GC

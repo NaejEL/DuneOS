@@ -33,6 +33,8 @@ int sh_unit_main(int argc, char **argv)
 void sh_unit_reset(void)
 {
     while (s_funcs) func_unlink(s_funcs);
+    free(s_vars);
+    s_vars = NULL;
     s_nvars = 0;
     s_status = 0;
     s_loop_ctl = LOOP_NONE;

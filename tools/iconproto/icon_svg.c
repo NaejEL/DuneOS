@@ -137,7 +137,7 @@ static void close_sub(build_t *b)
 
 static const float k_inv_segs[5] = { 0.0f, 1.0f, 0.5f, 1.0f / 3.0f, 0.25f };
 
-static void arc_to(build_t *b, float rx, float ry, float rot, int fa, int fs, float x, float y)
+static __attribute__((noinline)) void arc_to(build_t *b, float rx, float ry, float rot, int fa, int fs, float x, float y)
 {
     float x0 = b->cx, y0 = b->cy;
     float sphi, cphi, dx2, dy2, x1p, y1p, lam, rx2, ry2, num, den, co, cxp, cyp;
@@ -252,7 +252,7 @@ static const float k_pow10_neg[31] = {
     1e-21f, 1e-22f, 1e-23f, 1e-24f, 1e-25f, 1e-26f, 1e-27f, 1e-28f, 1e-29f, 1e-30f,
 };
 
-static int read_num(const char **pp, const char *e, float *out)
+static __attribute__((noinline)) int read_num(const char **pp, const char *e, float *out)
 {
     const char *p = *pp;
     int neg = 0, digits = 0, seen = 0, exp10 = 0, ex = 0, exneg = 0;
@@ -316,7 +316,7 @@ static int read_full_num(const char *s, const char *e, float *out)
 
 /* ---- path data ---------------------------------------------------------- */
 
-static int parse_path_d(build_t *b, const char *d, const char *e)
+static __attribute__((noinline)) int parse_path_d(build_t *b, const char *d, const char *e)
 {
     const char *p = d;
     char cmd = 0;
@@ -574,7 +574,7 @@ static void build_rect(build_t *b, float x, float y, float w, float h, float rx,
 
 typedef enum { EL_PATH, EL_CIRCLE, EL_RECT } el_kind_t;
 
-static int parse_shape(build_t *b, el_kind_t kind, const char **pp, const char *e)
+static __attribute__((noinline)) int parse_shape(build_t *b, el_kind_t kind, const char **pp, const char *e)
 {
     attr_t a;
     int role = ICON_ROLE_FG, rc, have_fill = 0, have_id = 0;

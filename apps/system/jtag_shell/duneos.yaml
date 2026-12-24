@@ -14,3 +14,5 @@ capabilities:
   - usb_serial_jtag
 sources:
   - $SDK/re/glob.c
+data:
+  - { src: $ROOT/apps/system/shell_core/help.txt }

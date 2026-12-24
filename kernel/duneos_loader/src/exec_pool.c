@@ -224,6 +224,30 @@ int duneos_exec_pool_place(duneos_exec_pool_t *p, size_t len, size_t bound, size
     if (duneos_exec_pool_alloc_overflow(p, len, off) == 0) return 0;
     return duneos_exec_pool_overflow_need(p, len, bound) > 0 ? -EAGAIN : -ENOMEM;
 }
+
+int duneos_exec_pool_take_lending(duneos_exec_pool_t *p, size_t len, size_t bound,
+                                  const duneos_exec_overflow_ops_t *ops, size_t *off)
+{
+    int rc = duneos_exec_pool_alloc_zoned(p, len, off);
+    if (rc != -ENOMEM) return rc;
+    size_t need = duneos_exec_pool_overflow_need(p, len, bound);
+    if (need == 0) return -ENOMEM;
+    int orc = ops->open(ops->ctx, need);
+    if (orc != 0) return orc;
+    rc = duneos_exec_pool_alloc_zoned(p, len, off);
+    if (rc != 0) ops->release(ops->ctx);
+    return rc;
+}
+
+int duneos_exec_overflow_admit(size_t heap_free, size_t need, size_t floor)
+{
+    return heap_free >= need && heap_free - need >= floor ? 0 : -ENOMEM;
+}
+
+int duneos_exec_overflow_block_ok(uintptr_t addr, size_t len, uintptr_t lo, uintptr_t hi)
+{
+    return addr >= lo && addr < hi && len <= hi - addr ? 0 : -EFAULT;
+}
 #endif
 
 int duneos_exec_pool_free(duneos_exec_pool_t *p, size_t off, size_t len)

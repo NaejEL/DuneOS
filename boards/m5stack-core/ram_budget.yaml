@@ -9,8 +9,8 @@ exec_pool:
   source: "computed from the linker map of the ESP-IDF 6.1.1 kernel (commit 4760078f): _iram_end 0x4008e100 instead of 0x4008dba4, 1360 B less, accepted by the owner on 2026-12-24; the board has not reported it yet. Before: measured: RAM-04 board run on the M5 Core, 2026-12-22, exec pool 68832 -> 74320 B (project/roadmap/board-runs-pending.md, project/net-ram-ledger.md). The range is [_iram_end, 0x400A0000) of the linker map (_iram_end 0x4008dba4, the same in this kernel), reserved from the heap by the HAL (arch/xtensa_esp32/hal/hal_exec_ram.c, SOC_RESERVE_MEMORY_REGION) so TLSF's control block and bucket rounding do not take any of it; the loader keeps a 512 B guard. It moves with the kernel's IRAM text, and the loader reads it at boot"
   date: 2026-12-24
 exec_overflow_max:
-  value: 12288
-  source: "the loader's bound on the 8-bit heap held for exec, all overflow ranges together (EXEC_OVERFLOW_MAX, loader.c): a range is opened for one load that no IRAM-only extent serves, or for an app of 4096 B or more that would break the kept extent (wpa_supplicant, 7876 B), sized to that app, and handed back with its last block, so the heap holds 0 B at idle and only what such an app takes while it runs"
+  value: 12544
+  source: "the loader's bound on the 8-bit heap held for exec, all overflow ranges together (EXEC_OVERFLOW_MAX, loader.c, 12544 B: wpa_supplicant 8124 B and wpa_migrate 4356 B, which a save_config loads beside it, together 12480 B, rounded to 256): a range is opened for one load that no IRAM-only extent serves, or for an app of 4096 B or more that would break the kept extent (wpa_supplicant, 7876 B), sized to that app, and handed back with its last block, so the heap holds 0 B at idle and only what such an app takes while it runs"
   date: 2026-12-21
 exec_keep:
   value: 48080
@@ -40,10 +40,12 @@ internal_largest_at_kernel_ready:
   value: 47104
   source: "measured: INTERNAL largest 47104 at idle with the boot set and the launcher, m5stack-core-default, main 6d6dd330, three boots (the probe dump's kernel-ready largest is 47396 B)"
   date: 2026-12-21
+# exec: the code a command loads beside wpa_supplicant while it holds the overflow, wpa_migrate for a
+# save_config (4356 B, rounded to 4 B); every other bin is under 3620 B.
 margins:
   internal: 8192
   arena: 8192
-  exec: 4096
+  exec: 4356
 # A boot measured on the board, the anchor of the WiFi-floor check (duneos_wifi_init() refuses below
 # `wifi_min_free_internal` (42496 B here) free / 16 KiB largest), taken before WiFi starts with `apps` resident.
 wifi_baseline:
