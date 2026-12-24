@@ -28,6 +28,16 @@
 #include <unistd.h>
 
 #include "lwip/api.h"
+#include "lwip/dns.h"
+#ifdef __SANITIZE_ADDRESS__
+#include <sanitizer/asan_interface.h>
+
+/* The suite leaks its fixtures by design; what it asserts is that a request is freed. */
+const char *__asan_default_options(void)
+{
+    return "detect_leaks=0";
+}
+#endif
 #include "lwip/priv/sockets_priv.h"
 #include "lwip/lwip_sim.h"
 #include "duneos/abi.h"
@@ -418,10 +428,78 @@ duneos_vfs_t *duneos_vfs_get(void)
     return &g_v;
 }
 
+
+/* ---- the fake resolver (STOP-FORCE-01) ------------------------------------------------------ */
+
+enum { DNS_NOW, DNS_LATER, DNS_FAILS };
+static int            dns_mode;
+static unsigned       dns_calls;
+#define DNS_PENDING_MAX 32
+static struct { dns_found_callback cb; void *arg; } dns_waiting[DNS_PENDING_MAX];
+static int            dns_n_waiting;
+static pthread_mutex_t dns_lock = PTHREAD_MUTEX_INITIALIZER;
+
+err_t dns_gethostbyname_addrtype(const char *name, ip_addr_t *addr, dns_found_callback found,
+                                 void *arg, u8_t type)
+{
+    (void)name; (void)type;
+    dns_calls++;
+    lwip_sim_note(arg);
+    if (dns_mode == DNS_FAILS) return ERR_VAL;
+    if (dns_mode == DNS_NOW) {
+        addr->addr = htonl(0x0a000001);
+        return ERR_OK;
+    }
+    pthread_mutex_lock(&dns_lock);
+    if (dns_n_waiting < DNS_PENDING_MAX) {
+        dns_waiting[dns_n_waiting].cb = found;
+        dns_waiting[dns_n_waiting].arg = arg;
+        dns_n_waiting++;
+    }
+    pthread_mutex_unlock(&dns_lock);
+    return ERR_INPROGRESS;
+}
+
+char *ipaddr_ntoa_r(const ip_addr_t *addr, char *buf, int buflen)
+{
+    return ip4addr_ntoa_r(addr, buf, buflen);
+}
+
+/* The TCP/IP thread answers every request it still holds, once. */
+static void dns_answer_all(bool ok)
+{
+    ip_addr_t a = { htonl(0x0a000002) };
+    pthread_mutex_lock(&dns_lock);
+    int n = dns_n_waiting;
+    dns_n_waiting = 0;
+    pthread_mutex_unlock(&dns_lock);
+    for (int i = 0; i < n; i++) dns_waiting[i].cb("x", ok ? &a : NULL, dns_waiting[i].arg);
+}
+
 /* The supervisor and the network driver, as far as the bridge reaches them. */
 static volatile bool g_signal;          /* a stop or a signal waits at the next safe point */
 static bool          g_stack_up = true;
 static unsigned      signal_points;
+
+static volatile bool g_stop_pending;    /* a stop is requested and not yet delivered */
+static volatile bool g_leave_delivers;  /* a section's end delivers a handled signal */
+static unsigned      g_sections;
+
+void duneos_supervisor_io_enter(void)
+{
+    __atomic_add_fetch(&g_sections, 1, __ATOMIC_RELAXED);
+}
+
+void duneos_supervisor_io_leave(void)
+{
+    __atomic_sub_fetch(&g_sections, 1, __ATOMIC_RELAXED);
+    if (g_leave_delivers) g_stop_pending = false;
+}
+
+bool duneos_supervisor_stop_pending(void)
+{
+    return g_stop_pending;
+}
 
 bool duneos_supervisor_signal_point(void)
 {
@@ -482,6 +560,11 @@ static void reset(void)
     lwip_socket_calls = 0;
     lwip_gai_calls = 0;
     msg_log_len = 0;
+    dns_mode = DNS_NOW;
+    dns_calls = 0;
+    dns_n_waiting = 0;
+    g_stop_pending = false;
+    g_leave_delivers = false;
 }
 
 static struct sockaddr_in any_addr;
@@ -1393,6 +1476,146 @@ static void test_a_full_addrinfo_table_fails_the_lookup(void)
     CHECK_INT(ai_live, 0);
 }
 
+
+/* ---- STOP-FORCE-01: the lookup keeps its request in kernel memory ----------------------------- */
+
+static double wall_ms(void)
+{
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (double)t.tv_sec * 1000.0 + (double)t.tv_nsec / 1e6;
+}
+
+typedef struct { useconds_t delay; int what; } dns_event_t;
+
+static void *dns_event_thread(void *arg)
+{
+    dns_event_t *e = arg;
+    usleep(e->delay);
+    if (e->what == 0) g_stop_pending = true;
+    else dns_answer_all(true);
+    return NULL;
+}
+
+static void test_a_lookup_resolves_the_name_and_asks_lwip_for_the_address(void)
+{
+    reset();
+    ai_live = 0;
+    struct addrinfo *res = NULL;
+    CHECK_INT(duneos_sock_getaddrinfo("example.test", "80", NULL, &res), 0);
+    CHECK(res != NULL);
+    CHECK_INT(dns_calls, 1);
+    CHECK_INT(lwip_gai_calls, 1);
+    CHECK_INT(g_sections, 0);
+    duneos_sock_freeaddrinfo(res);
+    CHECK_INT(ai_live, 0);
+}
+
+static void test_a_failed_lookup_fails_and_a_null_host_asks_no_resolver(void)
+{
+    reset();
+    struct addrinfo *res = NULL;
+    dns_mode = DNS_FAILS;
+    CHECK_INT(duneos_sock_getaddrinfo("nowhere.test", "80", NULL, &res), EAI_FAIL);
+    CHECK(res == NULL);
+    CHECK_INT(lwip_gai_calls, 0);
+    CHECK_INT(g_sections, 0);
+
+    dns_calls = 0;
+    CHECK_INT(duneos_sock_getaddrinfo(NULL, "80", NULL, &res), 0);
+    CHECK_INT(dns_calls, 0);
+    duneos_sock_freeaddrinfo(res);
+
+    struct addrinfo hints = { .ai_flags = AI_NUMERICHOST };
+    CHECK_INT(duneos_sock_getaddrinfo("10.1.2.3", "80", &hints, &res), 0);
+    CHECK_INT(dns_calls, 0);
+    duneos_sock_freeaddrinfo(res);
+}
+
+static void test_a_stop_ends_a_lookup_that_never_answers(void)
+{
+    reset();
+    dns_mode = DNS_LATER;
+    pthread_t th;
+    dns_event_t e = { 30000, 0 };
+    pthread_create(&th, NULL, dns_event_thread, &e);
+    struct addrinfo *res = NULL;
+    double t0 = wall_ms();
+    CHECK_INT(duneos_sock_getaddrinfo("silent.test", "80", NULL, &res), EAI_AGAIN);
+    double took = wall_ms() - t0;
+    pthread_join(th, NULL);
+    CHECK(took < 100.0);
+    CHECK(res == NULL);
+    CHECK_INT(g_sections, 0);
+    dns_answer_all(true);
+}
+
+static void *lookup_in_a_thread(void *arg)
+{
+    char gone_stack[512];
+    memset(gone_stack, 0x5a, sizeof(gone_stack));
+    struct addrinfo *res = NULL;
+    *(int *)arg = duneos_sock_getaddrinfo("silent.test", "80", NULL, &res);
+    return gone_stack[0] == 0 ? gone_stack : NULL;
+}
+
+static void test_a_late_answer_touches_nothing_of_the_caller(void)
+{
+    reset();
+    dns_mode = DNS_LATER;
+    g_stop_pending = true;
+    pthread_t th;
+    int rc = 0;
+    pthread_create(&th, NULL, lookup_in_a_thread, &rc);
+    pthread_join(th, NULL);
+    CHECK_INT(rc, EAI_AGAIN);
+    CHECK_INT(dns_n_waiting, 1);
+    /* the caller's thread, its stack and its frame are gone: the answer finds
+     * only the kernel's request */
+    dns_answer_all(true);
+    CHECK_INT(dns_n_waiting, 0);
+}
+
+static void test_abandoned_lookups_return_every_byte_once_answered(void)
+{
+    reset();
+    dns_mode = DNS_LATER;
+    for (int i = 0; i < 20; i++) {
+        g_stop_pending = true;
+        struct addrinfo *res = NULL;
+        CHECK_INT(duneos_sock_getaddrinfo("silent.test", "80", NULL, &res), EAI_AGAIN);
+    }
+    CHECK_INT(dns_n_waiting, 20);
+    void *reqs[20];
+    for (int i = 0; i < 20; i++) reqs[i] = dns_waiting[i].arg;
+    dns_answer_all(true);
+    CHECK_INT(dns_n_waiting, 0);
+#ifdef __SANITIZE_ADDRESS__
+    for (int i = 0; i < 20; i++) CHECK(__asan_address_is_poisoned(reqs[i]));
+#else
+    (void)reqs;
+#endif
+}
+
+static void test_a_handled_signal_does_not_end_the_lookup(void)
+{
+    reset();
+    dns_mode = DNS_LATER;
+    g_leave_delivers = true;
+    ai_live = 0;
+    g_stop_pending = true;
+    pthread_t th;
+    dns_event_t e = { 150000, 1 };
+    pthread_create(&th, NULL, dns_event_thread, &e);
+    struct addrinfo *res = NULL;
+    CHECK_INT(duneos_sock_getaddrinfo("slow.test", "80", NULL, &res), 0);
+    pthread_join(th, NULL);
+    CHECK(res != NULL);
+    duneos_sock_freeaddrinfo(res);
+    CHECK_INT(ai_live, 0);
+    CHECK_INT(g_sections, 0);
+}
+
 /* ---- the raw ICMP path ping reads -------------------------------------------------------------- */
 
 #define ICMP_REPLY_LEN (20 + 8 + 56)
@@ -1885,6 +2108,12 @@ int main(void)
     test_the_sockets_timeout_and_the_nonblocking_flags_are_kept();
     test_socket_before_lwip_is_enetdown();
     test_addrinfo_lists_are_reclaimed_at_reap();
+    test_a_lookup_resolves_the_name_and_asks_lwip_for_the_address();
+    test_a_failed_lookup_fails_and_a_null_host_asks_no_resolver();
+    test_a_stop_ends_a_lookup_that_never_answers();
+    test_a_late_answer_touches_nothing_of_the_caller();
+    test_abandoned_lookups_return_every_byte_once_answered();
+    test_a_handled_signal_does_not_end_the_lookup();
     test_a_full_addrinfo_table_fails_the_lookup();
     test_a_raw_icmp_reply_wakes_select_and_recvfrom_keeps_the_ip_header();
     test_interface_ioctls_through_a_socket_fd();

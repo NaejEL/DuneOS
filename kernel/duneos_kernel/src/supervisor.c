@@ -52,6 +52,11 @@
 #include "duneos/meminfo.h"
 #include "duneos/osal.h"
 #include "duneos/idle_guard.h"
+#include "duneos/liveness_guard.h"
+#include "duneos/section.h"
+#include "duneos/stop_wait.h"
+#include "duneos/abort_report.h"
+#include "duneos/recv_wait.h"
 #include "drivers/pinmux.h"
 
 #include "esp_system.h"
@@ -75,6 +80,9 @@
 #include "xtensa/corebits.h"  /* EXCCAUSE_*, XCHAL_EXCCAUSE_NUM */
 #include "esp_rom_sys.h"
 #include "esp_private/panic_internal.h"  /* g_panic_abort(_details) */
+#include "esp_private/system_internal.h" /* esp_reset_reason_set_hint, esp_restart_noos */
+#include "esp_debug_helpers.h"            /* esp_backtrace_get_next_frame */
+#include "soc/soc.h"                      /* SOC_DRAM_LOW/HIGH */
 #endif
 
 static const char *TAG = "duneos/supervisor";
@@ -424,7 +432,8 @@ typedef struct app_slot {
     duneos_signal_dispatch_t sig_dispatch;
     /* The app's own `environ` variable, from the loader; NULL if it has none. */
     char             ***environ_slot;
-    uint32_t            io_depth;           /* SHOTS-01: kernel I/O sections open, s_gen_mux */
+    uint32_t            io_depth;           /* kernel sections open, s_gen_mux */
+    uint32_t            io_prog_ms;         /* last section entry, exit or completed operation */
 
     /* Phase 20: software WDT */
     uint32_t            wdt_timeout_ms;     /* 0 = disabled */
@@ -458,6 +467,25 @@ static osal_sem_t        s_all_done;
  * Used by duneos_supervisor_wait_for_completion(). */
 static osal_sem_t        s_exit_event;
 static osal_mutex_t      s_lock;
+
+/* The supervisor's lock is a kernel mutex: a task deleted while it holds it would
+ * block every exit for good. An app's task or thread is therefore inside a kernel
+ * section for as long as it holds it, or waits for it. The section opens before the
+ * lock is taken and closes after it is given; it is not a safe point, since the
+ * caller is half-way through an API call. */
+static bool io_depth_add(int delta);
+
+static inline void sv_lock(void)
+{
+    io_depth_add(1);
+    osal_mutex_lock(s_lock);
+}
+
+static inline void sv_unlock(void)
+{
+    osal_mutex_unlock(s_lock);
+    io_depth_add(-1);
+}
 static int               s_active_count = 0;
 /* Counts slots in the unload→relaunch window to prevent spurious all_done */
 static int               s_want_restart = 0;
@@ -910,6 +938,15 @@ static void safe_app_exit(void)
     duneos_supervisor_app_exited(DUNEOS_EXIT_CRASHED);
 }
 
+static bool abort_walk(void *ctx, duneos_abort_frame_t *f)
+{
+    esp_backtrace_frame_t *bt = ctx;
+    if (!esp_backtrace_get_next_frame(bt)) return false;
+    f->pc = bt->pc;
+    f->sp = bt->sp;
+    return true;
+}
+
 static void app_exception_handler(XtExcFrame *frame)
 {
     osal_task_t t    = osal_task_current();
@@ -935,11 +972,13 @@ static void app_exception_handler(XtExcFrame *frame)
         return;
     }
 
-    /* Kernel task or unrecognised — report and panic. esp_system_abort() raises
-     * an ILLEGAL instruction, which is one of the causes we intercept, so a
-     * naive path recurses into this handler forever and buries the real fault.
-     * Guard against re-entry: print the original cause/PC/VADDR once, then on the
-     * nested abort just spin and let the watchdog reset us. */
+    /* Kernel task or unrecognised — report and reset. esp_system_abort() raises an
+     * ILLEGAL instruction, one of the causes intercepted here, so the abort that follows
+     * a first entry would arrive here again and spin until the interrupt watchdog
+     * reset the board, with ESP-IDF's panic handler never run: the abort text lost and
+     * the next boot blaming the watchdog. On the first entry the report goes to the
+     * klog ring through the ROM printer, which allocates nothing and takes no lock, and
+     * the board resets as a panic. */
     static volatile bool s_kpanic = false;
     if (s_kpanic) {
         osal_panic_print("[KERN] nested exc cause=%lu pc=0x%08lx — halting\n",
@@ -947,15 +986,30 @@ static void app_exception_handler(XtExcFrame *frame)
         while (1) { }
     }
     s_kpanic = true;
-    osal_panic_print("[KERN] kernel exception cause=%lu pc=0x%08lx vaddr=0x%08lx\n",
-                   (unsigned long)frame->exccause,
-                   (unsigned long)frame->pc,
-                   (unsigned long)frame->excvaddr);
 
     int cause = (int)frame->exccause;
     if (cause >= 0 && cause < XCHAL_EXCCAUSE_NUM && s_orig_exc[cause])
         s_orig_exc[cause](frame);
-    esp_system_abort("unhandled kernel CPU exception");
+
+    const duneos_abort_info_t info = {
+        .text   = g_panic_abort ? g_panic_abort_details : NULL,
+        .cause  = frame->exccause,
+        .pc     = frame->pc,
+        .vaddr  = frame->excvaddr,
+        .task   = osal_task_name(t),
+        .core   = osal_core_id(),
+        .sp     = frame->a1,
+        .ram_lo = SOC_DRAM_LOW,
+        .ram_hi = SOC_DRAM_HIGH,
+    };
+    esp_backtrace_frame_t bt = { .pc = frame->pc, .sp = frame->a1, .next_pc = frame->a0 };
+    char line[DUNEOS_ABORT_LINE_MAX];
+    for (int i = 0; i < DUNEOS_ABORT_LINES; i++) {
+        if (duneos_abort_line(&info, abort_walk, &bt, i, line, sizeof(line)))
+            osal_panic_print("[KERN] %s\n", line);
+    }
+    esp_reset_reason_set_hint(ESP_RST_PANIC);
+    esp_restart_noos();
 }
 
 /* Per-core flag: true once handlers have been installed on that core. */
@@ -1012,9 +1066,9 @@ static bool stack_overflow_handler(osal_task_t task, const char *name)
 
 static void maybe_signal_all_done(void)
 {
-    osal_mutex_lock(s_lock);
+    sv_lock();
     bool all_done = (s_active_count == 0 && s_want_restart == 0);
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
     /* Binary semaphore: giving when already 1 is a safe no-op */
     if (all_done) osal_sem_give(s_all_done);
 }
@@ -1105,26 +1159,45 @@ static void wdt_timer_cb(void *arg)
         osal_critical_enter(&s_gen_mux);
         osal_task_t task  = s->task;
         uint32_t     gen   = s->gen;
-        bool         fires = duneos_supervisor_wdt_fires(s->active, task != NULL,
-                                                         s->crashed,
-                                                         s->wdt_timeout_ms,
-                                                         s->wdt_last_kick_ms, now);
+        const bool   in_section = s->io_depth > 0;
+        const bool   wdt_due = duneos_supervisor_wdt_fires(s->active, task != NULL,
+                                                           s->crashed,
+                                                           s->wdt_timeout_ms,
+                                                           s->wdt_last_kick_ms, now);
+        const uint32_t wdt_deadline = s->wdt_last_kick_ms + s->wdt_timeout_ms;
+        const uint32_t wdt_from = (int32_t)(s->io_prog_ms - wdt_deadline) > 0
+                                      ? s->io_prog_ms : wdt_deadline;
+        const duneos_force_verdict_t wv =
+            duneos_supervisor_wdt_verdict(wdt_due, in_section, (uint32_t)(now - wdt_from));
+        bool         fires = wdt_due && wv == DUNEOS_FORCE_DELETE;
+        const bool   wdt_stuck = wdt_due && wv == DUNEOS_FORCE_LIVENESS;
         if (fires) s->crashed = true;
-        /* TWDT-01: a stop that reached no safe point inside the grace period
-         * is forced, as every stop was before. */
-        bool force_stop = !fires && s->active && task != NULL && !s->crashed &&
-                          !s->stop_forced &&
-                          duneos_supervisor_stop_decide(s->stop_pending, false,
-                                                        (uint32_t)(now - s->stop_req_ms),
-                                                        DUNEOS_STOP_GRACE_MS)
-                              == DUNEOS_STOP_FORCE &&
-                          duneos_supervisor_stop_force_allowed(s->io_depth > 0,
-                                                               (uint32_t)(now - s->stop_req_ms));
-        if (force_stop) s->stop_forced = true;
+        /* A stop that reached no safe point inside the grace period is forced,
+         * unless the task is inside a kernel section: then it is looked at again
+         * at the next tick, and only a section with no progress reboots. */
+        duneos_force_tick_t tick = DUNEOS_FORCE_TICK_NONE;
+        if (!fires && s->active && task != NULL && !s->crashed) {
+            duneos_stop_state_t st = { s->stop_pending, s->stop_forced, s->stop_req_ms,
+                                       s->io_depth, s->io_prog_ms };
+            tick = duneos_stop_state_tick(&st, now);
+            s->stop_forced = st.forced;
+        }
         osal_critical_exit(&s_gen_mux);
-        if (force_stop) {
+        if (tick == DUNEOS_FORCE_TICK_POST) {
             exit_msg_t msg = { .task = task, .gen = gen, .code = 0, .forced = true };
-            osal_queue_send(s_exit_queue, &msg, 0);
+            if (osal_queue_send(s_exit_queue, &msg, 0) != 0) {
+                osal_critical_enter(&s_gen_mux);
+                if (s->gen == gen) s->stop_forced = false;
+                osal_critical_exit(&s_gen_mux);
+            }
+            continue;
+        }
+        if (wdt_stuck) {
+            duneos_liveness_guard_expire(s->name);
+            continue;
+        }
+        if (tick == DUNEOS_FORCE_TICK_LIVENESS) {
+            duneos_liveness_guard_expire(s->name);
             continue;
         }
         if (!fires) continue;
@@ -1154,6 +1227,11 @@ static osal_task_t slot_request_stop(app_slot_t *s, int sig)
         s->stop_delivered = false;
     }
     osal_critical_exit(&s_gen_mux);
+    if (s->mailbox) {
+        duneos_msg_t wake;
+        duneos_recv_wake_msg(&wake);
+        (void)osal_queue_send(s->mailbox, &wake, 0);
+    }
     return s->task;
 }
 
@@ -1213,17 +1291,35 @@ void duneos_supervisor_stop_point(void)
     (void)duneos_supervisor_signal_point();
 }
 
-static void io_depth_add(int delta)
+static duneos_thread_reg_t s_thr_reg;
+static osal_spinlock_t     s_thr_mux = OSAL_SPINLOCK_INIT;
+
+/* True when the task is now outside every section (or has none). */
+static bool io_depth_add(int delta)
 {
     osal_task_t self = osal_task_current();
+    const uint32_t now = osal_uptime_ms();
+    bool found = false;
+    bool outer = true;
     osal_critical_enter(&s_gen_mux);
     for (app_slot_t *s = s_slot_head; s; s = s->next) {
-        if (s->task == self) {
-            if (delta > 0 || s->io_depth > 0) s->io_depth += (uint32_t)delta;
-            break;
-        }
+        if (s->task != self) continue;
+        duneos_stop_state_t st = { s->stop_pending, s->stop_forced, s->stop_req_ms,
+                                   s->io_depth, s->io_prog_ms };
+        if (delta > 0) duneos_stop_state_enter(&st, now);
+        else outer = duneos_stop_state_leave(&st, now);
+        s->io_depth   = st.depth;
+        s->io_prog_ms = st.progress_ms;
+        found = true;
+        break;
     }
     osal_critical_exit(&s_gen_mux);
+    if (found) return outer;
+    osal_critical_enter(&s_thr_mux);
+    duneos_thread_reg_section(&s_thr_reg, (const void *)self, delta);
+    outer = duneos_thread_reg_depth(&s_thr_reg, (const void *)self) == 0;
+    osal_critical_exit(&s_thr_mux);
+    return outer;
 }
 
 void duneos_supervisor_io_enter(void)
@@ -1233,8 +1329,26 @@ void duneos_supervisor_io_enter(void)
 
 void duneos_supervisor_io_leave(void)
 {
-    io_depth_add(-1);
-    duneos_supervisor_stop_point();
+    if (io_depth_add(-1)) duneos_supervisor_stop_point();
+}
+
+void duneos_supervisor_io_leave_nostop(void)
+{
+    (void)io_depth_add(-1);
+}
+
+void duneos_supervisor_io_progress(void)
+{
+    osal_task_t self = osal_task_current();
+    const uint32_t now = osal_uptime_ms();
+    osal_critical_enter(&s_gen_mux);
+    for (app_slot_t *s = s_slot_head; s; s = s->next) {
+        if (s->task == self) {
+            s->io_prog_ms = now;
+            break;
+        }
+    }
+    osal_critical_exit(&s_gen_mux);
 }
 
 bool duneos_supervisor_stop_pending(void)
@@ -1245,9 +1359,29 @@ bool duneos_supervisor_stop_pending(void)
     for (app_slot_t *s = s_slot_head; s; s = s->next) {
         if (s->task == self) {
             pending = s->stop_pending && !s->stop_delivered;
-            break;
+            osal_critical_exit(&s_gen_mux);
+            return pending;
         }
     }
+    osal_critical_exit(&s_gen_mux);
+
+    /* A thread: its app's stop, or the reap that follows it, ends its waits. */
+    const void *slot = NULL;
+    uint32_t    gen  = 0;
+    osal_critical_enter(&s_thr_mux);
+    for (duneos_thread_reg_node_t *n = s_thr_reg.head; n; n = n->next) {
+        if (n->task != (void *)self) continue;
+        pending = __atomic_load_n(&n->exit_req, __ATOMIC_ACQUIRE);
+        slot = n->slot;
+        gen  = n->gen;
+        break;
+    }
+    osal_critical_exit(&s_thr_mux);
+    if (pending || !slot) return pending;
+
+    osal_critical_enter(&s_gen_mux);
+    const app_slot_t *owner = slot;
+    pending = owner->gen == gen && owner->stop_pending;
     osal_critical_exit(&s_gen_mux);
     return pending;
 }
@@ -1289,11 +1423,11 @@ static void supervisor_task(void *arg)
         osal_queue_receive(s_exit_queue, &msg, OSAL_WAIT_FOREVER);
         sv_note_stack_peak();
 
-        osal_mutex_lock(s_lock);
+        sv_lock();
 
         app_slot_t *slot = slot_by_task(msg.task);
         if (!slot) {
-            osal_mutex_unlock(s_lock);
+            sv_unlock();
             /* Expected after WDT/crash: supervisor already cleared the slot for
              * a forced exit, then the app's own duneos_exit() message arrives. */
             klog_d(TAG, "stale exit (task=%p code=%d forced=%d) — ignoring",
@@ -1305,10 +1439,36 @@ static void supervisor_task(void *arg)
          * handle now names the relaunched instance, which must not be touched. */
         if (!duneos_supervisor_exit_current(msg.gen, slot->gen)) {
             uint32_t cur = slot->gen;
-            osal_mutex_unlock(s_lock);
+            sv_unlock();
             klog_d(TAG, "stale exit (gen %lu, slot at %lu, code=%d forced=%d) — ignoring",
                    (unsigned long)msg.gen, (unsigned long)cur, msg.code, msg.forced);
             continue;
+        }
+
+        /* The check runs under the lock a section's entry takes, just before the
+         * delete: a task that entered a section after the timer looked is not
+         * deleted, and its stop completes where the section ends. The delete is
+         * not under that lock: it holds because every app task is pinned to core 0
+         * below this task's priority, so it cannot run, and enter a section, between
+         * the check and the delete. */
+        if (msg.forced && duneos_supervisor_force_is_gated(msg.code)) {
+            osal_critical_enter(&s_gen_mux);
+            duneos_stop_state_t st = { slot->stop_pending, slot->stop_forced,
+                                       slot->stop_req_ms, slot->io_depth,
+                                       slot->io_prog_ms };
+            bool go = duneos_stop_state_commit(&st);
+            if (!go) {
+                slot->stop_forced = false;
+                if (msg.code == DUNEOS_EXIT_WDT) slot->crashed = false;
+            }
+            osal_critical_exit(&s_gen_mux);
+            if (!go) {
+                sv_unlock();
+                klog_d(TAG, "forced exit refused: task is inside a kernel section");
+                continue;
+            }
+        } else if (msg.forced && slot->io_depth > 0) {
+            klog_w(TAG, "'%s' died inside the kernel (code %d)", slot->name, msg.code);
         }
 
         /* Capture all state under the lock, then release before any I/O or
@@ -1398,9 +1558,9 @@ static void supervisor_task(void *arg)
          * or restart by name finds a slot without a task and refuses it: the app
          * is already gone, and the caller retries. */
         slot->task = NULL;
-        osal_mutex_unlock(s_lock);
+        sv_unlock();
         const unsigned threads_stopped = threads_reap(slot, slot_gen, name);
-        osal_mutex_lock(s_lock);
+        sv_lock();
 
         uint64_t fd_mask = slot->fd_mask;
         slot->fd_mask            = 0;
@@ -1442,7 +1602,7 @@ static void supervisor_task(void *arg)
                 gone_task[i] = slot_request_stop(cs, SIGTERM);
         }
 
-        osal_mutex_unlock(s_lock);
+        sv_unlock();
 
 #ifdef CONFIG_DUNEOS_DRV_WIFI
         duneos_wifi_ap_reap(reaped_pid);
@@ -1581,10 +1741,10 @@ static void supervisor_task(void *arg)
             int   final = code;
             void *ext   = NULL;
             bool  release = false;
-            osal_mutex_lock(s_lock);
+            sv_lock();
             bool found = duneos_child_finish_ex(&s_children, slot, slot_gen, code, msg.forced,
                                                 &final, &ext, &release);
-            osal_mutex_unlock(s_lock);
+            sv_unlock();
             if (found && release) child_ext_free(ext);
             else if (found && ext) {
                 child_ext_t *fx = ext;
@@ -1609,9 +1769,9 @@ static void supervisor_task(void *arg)
                 if (s_home_path[0] && strcmp(rpath, s_home_path) == 0)
                     recover_foreground(rpath, "the home app could not restart");
             }
-            osal_mutex_lock(s_lock);
+            sv_lock();
             s_want_restart--;
-            osal_mutex_unlock(s_lock);
+            sv_unlock();
         }
 
         /* ADR 031 navigation-stack handoff: a parent that called
@@ -1686,6 +1846,8 @@ int duneos_supervisor_init(void)
     s_active_count = 0;
     duneos_child_table_init(&s_children);
     s_children.pid_in_use = slot_pid_in_use;
+    duneos_vfs_section_leave_hook = duneos_supervisor_io_leave;
+    duneos_vfs_section_enter_hook = duneos_supervisor_io_enter;
     if (duneos_idle_guard_start() < 0) klog_w(TAG, "idle guard not started");
     s_child_event = osal_sem_create_binary();
 
@@ -1817,10 +1979,10 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
 {
     if (!path) return -EINVAL;
 
-    osal_mutex_lock(s_lock);
+    sv_lock();
     app_slot_t *slot = slot_alloc();
     if (!slot) {
-        osal_mutex_unlock(s_lock);
+        sv_unlock();
         klog_e(TAG, "alloc failed: app slot (heap: largest %zu B, free %zu B)",
                duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
                duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
@@ -1851,11 +2013,17 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
         slot->name[n] = '\0';
     }
     slot->stopped = false;
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
 
     duneos_app_t *app = NULL;
     size_t largest_before = duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP);
+    /* The loader holds its own lock for the whole load: a task deleted here would
+     * leave every later launch blocked on it. The end of the section is not a safe
+     * point: the stop completes where this call's caller waits, once the slot
+     * below is committed or released. */
+    duneos_supervisor_io_enter();
     int err = s_loader_ops.load(path, &app);
+    duneos_supervisor_io_leave_nostop();
     if (err != 0) {
         slot->active = false;
         return err;
@@ -1868,7 +2036,9 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
     if (child && child->ext) {
         int srv = child_stdio_open(child->ext, m->permissions);
         if (srv != 0) {
+            duneos_supervisor_io_enter();
             s_loader_ops.unload(app);
+            duneos_supervisor_io_leave_nostop();
             slot->active = false;
             return srv;
         }
@@ -1885,11 +2055,11 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
     /* A service launched again by any path is no longer stopped. Matched on
      * the manifest name, which is what `services` and `stop` show, and only
      * once the load succeeded so a failed launch keeps the record. */
-    osal_mutex_lock(s_lock);
+    sv_lock();
     for (app_slot_t *s = s_slot_head; s; s = s->next)
         if (s != slot && !s->active && s->stopped && strcmp(s->name, m->name) == 0)
             s->stopped = false;
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
     strlcpy(slot->restart_path, path, sizeof(slot->restart_path));
     slot->restart_policy = policy;
     slot->perms = m->permissions;
@@ -2006,7 +2176,7 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
      * they see the new value; the WDT reads it with the task under s_gen_mux,
      * so its snapshot is never the old task paired with the new value. No
      * message of the old instance can carry it. */
-    osal_mutex_lock(s_lock);
+    sv_lock();
     s_active_count++;
     slot->launch_ms = osal_uptime_ms();
     slot->pid = child ? child->pid : duneos_child_alloc_pid(&s_children);
@@ -2020,7 +2190,7 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
     osal_critical_exit(&slot->pool_mux);
     slot->child = child;
     if (child) duneos_child_bind(child, slot, slot->gen);
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
 
     /* heap_size 0 is the common case of a command: it runs out of the captured
      * pool, bounded and reclaimed at reap, as it did in the shell's task. */
@@ -2042,10 +2212,10 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
         .static_stack    = slot->stack_mem,
     };
     if (osal_task_create_static(&app_cfg, NULL) != 0) {
-        osal_mutex_lock(s_lock);
+        sv_lock();
         s_active_count--;
         slot->child = NULL;
-        osal_mutex_unlock(s_lock);
+        sv_unlock();
         s_loader_ops.unload(app);
         slot_heap_free(slot);
         duneos_supervisor_arena_free(slot->stack_mem);
@@ -2143,9 +2313,9 @@ void duneos_supervisor_captured_enter(const duneos_app_manifest_t *m,
     app_slot_t *slot = slot_by_task(self);
     if (!slot) return;
 
-    osal_mutex_lock(s_lock);
+    sv_lock();
     uint64_t fds = slot->fd_mask;
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
     osal_critical_enter(&s_cap_mux);
     duneos_captured_fd_snapshot(&s_cap, self, fds);
     osal_critical_exit(&s_cap_mux);
@@ -2163,13 +2333,13 @@ static void captured_close_fd(int fd)
  * are in the enter snapshot and stay. */
 static void captured_reclaim_fds(app_slot_t *slot, osal_task_t self)
 {
-    osal_mutex_lock(s_lock);
+    sv_lock();
     uint64_t mask = slot->fd_mask;
     osal_critical_enter(&s_cap_mux);
     uint64_t leaked = duneos_captured_fd_leaked(&s_cap, self, mask);
     osal_critical_exit(&s_cap_mux);
     slot->fd_mask &= ~leaked;
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
     if (!leaked) return;
 
     int n = duneos_captured_fd_close(leaked, captured_close_fd);
@@ -2245,9 +2415,6 @@ typedef struct {
     duneos_thread_reg_node_t reg;
     bool         deferred;   /* the key destructor has already run once and re-armed itself */
 } thread_owner_t;
-
-static duneos_thread_reg_t s_thr_reg;
-static osal_spinlock_t     s_thr_mux = OSAL_SPINLOCK_INIT;
 
 static join_rec_t     *s_joins;
 static osal_spinlock_t s_join_mux = OSAL_SPINLOCK_INIT;
@@ -2536,8 +2703,8 @@ static void heap_owner_inherit(heap_owner_t *dst)
     osal_critical_exit(&s->pool_mux);
 }
 
-int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
-                                     void *(*fn)(void *), void *arg)
+static int pthread_create_impl(pthread_t *t, const pthread_attr_t *attr,
+                               void *(*fn)(void *), void *arg)
 {
     uint32_t    perms;
     const char *name;
@@ -2579,6 +2746,13 @@ int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
     return 0;
 }
 
+/* ESP-IDF's pthread layer takes its own mutex around the task it makes. */
+int duneos_supervisor_pthread_create(pthread_t *t, const pthread_attr_t *attr,
+                                     void *(*fn)(void *), void *arg)
+{
+    return DUNEOS_SECTION(pthread_create_impl(t, attr, fn, arg));
+}
+
 /* Deletes every thread the exiting instance created, before its pools go. The
  * delete runs under s_thr_mux: a thread that ends by itself unlinks first (in
  * its key destructor), so a handle taken here is never a finished task's. A
@@ -2598,6 +2772,8 @@ static unsigned threads_reap(app_slot_t *slot, uint32_t gen, const char *name)
         if (!left) break;
         osal_delay_ms(1);
     }
+    uint32_t stuck_from = osal_uptime_ms();
+    uint32_t seen_activity = 0;
     for (int waited = 0; waited < DUNEOS_THREAD_REAP_WAIT_MS;) {
         osal_critical_enter(&s_thr_mux);
         duneos_thread_reg_node_t *v =
@@ -2611,8 +2787,22 @@ static unsigned threads_reap(app_slot_t *slot, uint32_t gen, const char *name)
             continue;
         }
         if (!pending) break;
+        osal_critical_enter(&s_thr_mux);
+        const unsigned inside = duneos_thread_reg_in_section(&s_thr_reg, slot, gen);
+        const uint32_t activity = duneos_thread_reg_activity(&s_thr_reg, slot, gen);
+        osal_critical_exit(&s_thr_mux);
+        /* A thread stays in its section until the call returns, and the exit of
+         * every other app waits for it: a section that shows no entry or exit for
+         * the bound is a stuck kernel path, and reboots the board by name. */
+        const uint32_t now = osal_uptime_ms();
+        if (!inside || activity != seen_activity) {
+            seen_activity = activity;
+            stuck_from    = now;
+        } else if ((uint32_t)(now - stuck_from) >= DUNEOS_STOP_DEFER_MAX_MS) {
+            duneos_liveness_guard_expire(name);
+        }
         osal_delay_ms(1);
-        waited++;
+        if (!inside) waited++;
     }
     if (pending)
         klog_e(TAG, "'%s': %u thread(s) did not end before the app's memory was freed",
@@ -2735,7 +2925,7 @@ int duneos_supervisor_pthread_join(pthread_t t, void **ret)
     return rc;
 }
 
-int duneos_supervisor_pthread_detach(pthread_t t)
+static int pthread_detach_impl(pthread_t t)
 {
     join_rec_t *r = NULL;
     bool        free_it = false;
@@ -2754,6 +2944,11 @@ int duneos_supervisor_pthread_detach(pthread_t t)
     osal_critical_exit(&s_join_mux);
     if (free_it) join_rec_free(r);
     return pthread_detach(t);
+}
+
+int duneos_supervisor_pthread_detach(pthread_t t)
+{
+    return DUNEOS_SECTION(pthread_detach_impl(t));
 }
 
 void duneos_supervisor_pthread_exit(void *value)
@@ -2817,20 +3012,20 @@ void duneos_supervisor_app_exited(int code)
 
 void duneos_supervisor_wait_all(void)
 {
-    osal_mutex_lock(s_lock);
+    sv_lock();
     bool already_done = (s_active_count == 0 && s_want_restart == 0);
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
 
     if (!already_done) osal_sem_take(s_all_done, OSAL_WAIT_FOREVER);
 }
 
 void duneos_service_ready(void)
 {
-    osal_mutex_lock(s_lock);
+    sv_lock();
     app_slot_t *slot = slot_by_task(osal_task_current());
     char name[DUNEOS_APP_NAME_MAX];
     strlcpy(name, slot ? slot->name : "(unknown)", sizeof(name));
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
     klog_i(TAG, "service '%s' ready", name);
 }
 
@@ -2841,9 +3036,9 @@ void duneos_supervisor_set_exit_observer(duneos_exit_observer_fn fn)
 
 int duneos_supervisor_running_count(void)
 {
-    osal_mutex_lock(s_lock);
+    sv_lock();
     int n = s_active_count;
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
     return n;
 }
 
@@ -2870,7 +3065,7 @@ void duneos_supervisor_wait_for_completion(int target_count)
 int duneos_supervisor_list_slots(duneos_slot_info_t *out, int count)
 {
     if (!out || count <= 0) return 0;
-    osal_mutex_lock(s_lock);
+    sv_lock();
     int n = 0;
     for (int pass = 0; pass < 2; pass++) {
         for (app_slot_t *s = s_slot_head; s && n < count; s = s->next) {
@@ -2883,7 +3078,7 @@ int duneos_supervisor_list_slots(duneos_slot_info_t *out, int count)
             n = duneos_slot_row_put(out, count, n, &src);
         }
     }
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
     return n;
 }
 
@@ -2910,26 +3105,26 @@ static void slot_mem_fill(app_slot_t *s, duneos_proc_mem_t *out)
 int duneos_supervisor_list_mem(duneos_proc_mem_t *out, int count)
 {
     if (!out || count <= 0) return 0;
-    osal_mutex_lock(s_lock);
+    sv_lock();
     int n = 0;
     for (app_slot_t *s = s_slot_head; s && n < count; s = s->next) {
         if (!s->active) continue;
         slot_mem_fill(s, &out[n]);
         n++;
     }
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
     return n;
 }
 
 int duneos_supervisor_next_pid(int after)
 {
     int best = -1;
-    osal_mutex_lock(s_lock);
+    sv_lock();
     for (const app_slot_t *s = s_slot_head; s; s = s->next) {
         if (!s->active || s->pid <= after) continue;
         if (best < 0 || s->pid < best) best = s->pid;
     }
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
     return best;
 }
 
@@ -2937,7 +3132,7 @@ int duneos_supervisor_pid_info(int pid, duneos_proc_info_t *info, duneos_proc_me
 {
     if (pid < 1 || !info || !mem) return -EINVAL;
     int rc = -ESRCH;
-    osal_mutex_lock(s_lock);
+    sv_lock();
     for (app_slot_t *s = s_slot_head; s; s = s->next) {
         if (!s->active || s->pid != pid) continue;
         info->active         = true;
@@ -2949,18 +3144,18 @@ int duneos_supervisor_pid_info(int pid, duneos_proc_info_t *info, duneos_proc_me
         rc = 0;
         break;
     }
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
     return rc;
 }
 
 int duneos_supervisor_chain(const char *child_path)
 {
     if (!child_path) return -1;
-    osal_mutex_lock(s_lock);
+    sv_lock();
     app_slot_t *slot = slot_by_task_unsafe(osal_task_current());
-    if (!slot) { osal_mutex_unlock(s_lock); return -1; }
+    if (!slot) { sv_unlock(); return -1; }
     strlcpy(slot->chain_child, child_path, sizeof(slot->chain_child));
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
     return 0;
 }
 
@@ -3285,7 +3480,7 @@ static int child_spawn_common(const char *path, int *pid, int upstream, int pipe
     }
 
     int err;
-    osal_mutex_lock(s_lock);
+    sv_lock();
     duneos_child_t *c = NULL;
     if (upstream > 0) {
         duneos_child_t *up   = duneos_child_of(&s_children, self, upstream);
@@ -3314,7 +3509,7 @@ static int child_spawn_common(const char *path, int *pid, int upstream, int pipe
             }
         }
     }
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
     if (!c) {
         child_ext_free(x);   /* drops the reader's reference, if it had taken one */
         return err;
@@ -3337,9 +3532,9 @@ static int child_spawn_common(const char *path, int *pid, int upstream, int pipe
     if (rc == 0) rc = launch_policy_keeping(path, DUNEOS_RESTART_NO, NULL, c);
     x->plan_in = NULL;
     if (rc != 0) {
-        osal_mutex_lock(s_lock);
+        sv_lock();
         duneos_child_abort(c);
-        osal_mutex_unlock(s_lock);
+        sv_unlock();
         unlink(args);
         if (x->in) {
             x->in->reader_gone = true;
@@ -3369,11 +3564,11 @@ int duneos_child_wait_err(int pid, int *code, duneos_shell_sink_fn sink, void *c
     const uint32_t t0 = osal_uptime_ms();
 
     for (;;) {
-        osal_mutex_lock(s_lock);
+        sv_lock();
         duneos_child_t *c = duneos_child_of(&s_children, self, pid);
         child_ext_t *x    = c ? c->ext : NULL;
         bool         done = c && c->state == DUNEOS_CHILD_EXITED;
-        osal_mutex_unlock(s_lock);
+        sv_unlock();
         if (!c) return -ECHILD;
 
         /* `done` was read before the drain: a reaped child writes no more, so
@@ -3382,9 +3577,9 @@ int duneos_child_wait_err(int pid, int *code, duneos_shell_sink_fn sink, void *c
         if (done) {
             int   cd  = 0;
             void *ext = NULL;
-            osal_mutex_lock(s_lock);
+            sv_lock();
             int rc = duneos_child_take(&s_children, self, pid, &cd, &ext);
-            osal_mutex_unlock(s_lock);
+            sv_unlock();
             if (rc != 0) return rc;
             char args[sizeof(DUNEOS_EXEC_ARGS_PATH) + 12];
             duneos_child_args_name(pid, args, sizeof(args));
@@ -3400,7 +3595,9 @@ int duneos_child_wait_err(int pid, int *code, duneos_shell_sink_fn sink, void *c
             if (elapsed >= timeout_ms) return -ETIMEDOUT;
             wait = timeout_ms - elapsed;
         }
-        osal_sem_take(x->wake, wait);
+        if (duneos_sem_take_stop(x->wake, wait) == -EINTR &&
+            duneos_supervisor_signal_point())
+            return -EINTR;
     }
 }
 
@@ -3415,7 +3612,7 @@ int duneos_child_stop(int pid)
     const void *self = osal_task_current();
     osal_task_t target = NULL;
 
-    osal_mutex_lock(s_lock);
+    sv_lock();
     duneos_child_t *c = duneos_child_of(&s_children, self, pid);
     int rc = !c ? -ECHILD : (c->state != DUNEOS_CHILD_RUNNING ? -ESRCH : 0);
     if (rc == 0) {
@@ -3426,7 +3623,7 @@ int duneos_child_stop(int pid)
                                        DUNEOS_CHILD_EXIT_INTR, &slot, &gen);
         if (rc == 0) target = slot_request_stop(s, SIGINT);
     }
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
     if (rc != 0) return rc;
 
     duneos_vfs_task_wake(target);
@@ -3443,7 +3640,7 @@ int duneos_kill(int pid, int sig)
     osal_task_t target = NULL;
     int rc;
 
-    osal_mutex_lock(s_lock);
+    sv_lock();
     const void *slot = NULL;
     uint32_t    gen  = 0;
     rc = duneos_child_signal(&s_children, self, pid, sig, &slot, &gen);
@@ -3453,7 +3650,7 @@ int duneos_kill(int pid, int sig)
          * stays pending on the slot and its first safe point ends it. */
         target = slot_request_stop(s, sig);
     }
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
     if (rc != 0) {
         errno = -rc;
         return -1;
@@ -3496,9 +3693,9 @@ int duneos_waitpid(int pid, int *status, int options)
         bool  forced = false;
         void *ext    = NULL;
 
-        osal_mutex_lock(s_lock);
+        sv_lock();
         int rc = duneos_child_reap(&s_children, self, pid, options, &reaped, &code, &forced, &ext);
-        osal_mutex_unlock(s_lock);
+        sv_unlock();
 
         if (rc == 0) {
             if (reaped > 0) {
@@ -3613,7 +3810,7 @@ int duneos_signal_register(duneos_signal_dispatch_t dispatch, uint32_t caught,
     const char *name;
     const bool  captured = duneos_supervisor_captured_active();
 
-    osal_mutex_lock(s_lock);
+    sv_lock();
     app_slot_t *slot = slot_by_task(osal_task_current());
     if (!slot && duneos_supervisor_current_owner(&perms, &name) == 0) slot = slot_by_name(name);
     bool store;
@@ -3626,7 +3823,7 @@ int duneos_signal_register(duneos_signal_dispatch_t dispatch, uint32_t caught,
         slot->sig_dispatch = dispatch;
         osal_critical_exit(&s_gen_mux);
     }
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
     return rc;
 }
 
@@ -3665,19 +3862,19 @@ static app_slot_t *svc_target(duneos_svc_request_t req, const char *name, int *r
 int duneos_supervisor_restart_by_name(const char *name)
 {
     int rc;
-    osal_mutex_lock(s_lock);
+    sv_lock();
     app_slot_t *slot = svc_target(DUNEOS_SVC_REQ_RESTART, name, &rc);
     if (!slot) {
-        osal_mutex_unlock(s_lock);
+        sv_unlock();
         return rc;
     }
     if (slot->child) {
-        osal_mutex_unlock(s_lock);
+        sv_unlock();
         return -EBUSY;   /* a command is not a service: nothing to relaunch it as */
     }
     slot->force_restart = true;
     osal_task_t target = slot_request_stop(slot, SIGTERM);
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
 
     /* The target leaves at its next safe point, or the WDT timer forces it
      * after the grace period; supervisor_task then unloads and relaunches it. */
@@ -3688,10 +3885,10 @@ int duneos_supervisor_restart_by_name(const char *name)
 int duneos_supervisor_stop_by_name(const char *name)
 {
     int rc;
-    osal_mutex_lock(s_lock);
+    sv_lock();
     app_slot_t *slot = svc_target(DUNEOS_SVC_REQ_STOP, name, &rc);
     if (!slot) {
-        osal_mutex_unlock(s_lock);
+        sv_unlock();
         return rc;
     }
     /* A foreground child is not a service: it leaves no stopped record, and its
@@ -3699,7 +3896,7 @@ int duneos_supervisor_stop_by_name(const char *name)
     if (!duneos_child_mark_stop_slot(&s_children, slot, slot->gen, DUNEOS_CHILD_EXIT_TERM))
         slot->stopped = true;
     osal_task_t target = slot_request_stop(slot, SIGTERM);
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
 
     duneos_vfs_task_wake(target);
     return 0;
@@ -3710,31 +3907,31 @@ int duneos_supervisor_signal_pid(int pid, int sig)
     if (sig != 0 && sig != SIGINT && sig != SIGTERM && sig != SIGKILL) return -EINVAL;
     if (pid < 1) return -ESRCH;
 
-    osal_mutex_lock(s_lock);
+    sv_lock();
     app_slot_t *slot = NULL;
     for (app_slot_t *s = s_slot_head; s && !slot; s = s->next)
         if (s->active && s->pid == pid) slot = s;
     if (!slot) {
-        osal_mutex_unlock(s_lock);
+        sv_unlock();
         return -ESRCH;
     }
     int guard = duneos_child_signal_guard(&s_children, slot_by_task(osal_task_current()), slot,
                                           svc_slot_of_task, NULL);
     if (guard != 0) {
-        osal_mutex_unlock(s_lock);
+        sv_unlock();
         return guard;
     }
     if (!slot->task) {
-        osal_mutex_unlock(s_lock);
+        sv_unlock();
         return -EAGAIN;
     }
     if (sig == 0) {
-        osal_mutex_unlock(s_lock);
+        sv_unlock();
         return 0;
     }
     duneos_child_mark_stop_slot(&s_children, slot, slot->gen, duneos_sig_exit_code(sig));
     osal_task_t target = slot_request_stop(slot, sig);
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
 
     duneos_vfs_task_wake(target);
     return 0;
@@ -3743,16 +3940,16 @@ int duneos_supervisor_signal_pid(int pid, int sig)
 int duneos_supervisor_start_by_name(const char *name)
 {
     if (!name || !name[0]) return -EINVAL;
-    osal_mutex_lock(s_lock);
+    sv_lock();
     if (slot_by_name(name)) {
-        osal_mutex_unlock(s_lock);
+        sv_unlock();
         return -EALREADY;
     }
     app_slot_t *rec = NULL;
     for (app_slot_t *s = s_slot_head; s && !rec; s = s->next)
         if (!s->active && s->stopped && strcmp(s->name, name) == 0) rec = s;
     if (!rec) {
-        osal_mutex_unlock(s_lock);
+        sv_unlock();
         return -ENOENT;
     }
     char                    path[DUNEOS_PATH_MAX];
@@ -3761,21 +3958,21 @@ int duneos_supervisor_start_by_name(const char *name)
     strlcpy(rname, rec->name,         sizeof(rname));
     duneos_restart_policy_t policy = rec->restart_policy;
     rec->stopped = false;
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
 
     int err = duneos_supervisor_launch_policy(path, policy);
     if (err == 0) return 0;
 
     /* Keep the record so a later start can retry, unless the launch that
      * failed or a concurrent one has since claimed the slot. */
-    osal_mutex_lock(s_lock);
+    sv_lock();
     if (!rec->active) {
         strlcpy(rec->name,         rname, sizeof(rec->name));
         strlcpy(rec->restart_path, path,  sizeof(rec->restart_path));
         rec->restart_policy = policy;
         rec->stopped        = true;
     }
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
     /* launch_policy already returns -errno (ADR 001): propagate it. */
     return err;
 }
@@ -3786,9 +3983,9 @@ int duneos_send(const char *dest, const void *data, size_t len)
 {
     if (!dest || !data || len == 0 || len > DUNEOS_MSG_DATA_MAX) return -1;
 
-    osal_mutex_lock(s_lock);
+    sv_lock();
     app_slot_t *dst = slot_by_name(dest);
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
 
     if (!dst || !dst->mailbox) return -1;
 
@@ -3798,36 +3995,51 @@ int duneos_send(const char *dest, const void *data, size_t len)
     msg.len = len;
 
     /* Find sender name */
-    osal_mutex_lock(s_lock);
+    sv_lock();
     app_slot_t *src = slot_by_task(osal_task_current());
     if (src) strlcpy(msg.sender, src->name, sizeof(msg.sender));
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
 
     return (osal_queue_send(dst->mailbox, &msg, 0) == 0) ? 0 : -1;
+}
+
+static int recv_op_receive(void *ctx, duneos_msg_t *out, uint32_t timeout_ms)
+{
+    return osal_queue_receive((osal_queue_t)ctx, out, timeout_ms);
+}
+
+static bool recv_op_signal_point(void *ctx)
+{
+    (void)ctx;
+    return duneos_supervisor_signal_point();
+}
+
+static uint32_t recv_op_now(void *ctx)
+{
+    (void)ctx;
+    return osal_uptime_ms();
 }
 
 int duneos_recv(duneos_msg_t *out, uint32_t timeout_ms)
 {
     if (!out) return -1;
 
-    osal_mutex_lock(s_lock);
+    sv_lock();
     app_slot_t *slot = slot_by_task(osal_task_current());
     osal_queue_t mb = slot ? slot->mailbox : NULL;
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
 
     if (!mb) return -1;
 
-    if (duneos_supervisor_signal_point()) {
-        errno = EINTR;
-        return -1;
-    }
-    int got = osal_queue_receive(mb, out, timeout_ms);
-    bool sig = duneos_supervisor_signal_point();
-    if (got != 0) {
-        if (sig) errno = EINTR;
-        return -1;
-    }
-    return (int)out->len;
+    static const duneos_recv_ops_t ops = {
+        .receive      = recv_op_receive,
+        .signal_point = recv_op_signal_point,
+        .now_ms       = recv_op_now,
+    };
+    int err = 0;
+    int n = duneos_recv_wait(&ops, mb, out, timeout_ms, &err);
+    if (n < 0 && err) errno = err;
+    return n;
 }
 
 /* ----- open-fd tracking --------------------------------------------------- */
@@ -3843,19 +4055,19 @@ int duneos_recv(duneos_msg_t *out, uint32_t timeout_ms)
 void duneos_supervisor_track_fd(int fd)
 {
     if (fd < 3 || fd >= 64) return;
-    osal_mutex_lock(s_lock);
+    sv_lock();
     app_slot_t *slot = slot_by_task(osal_task_current());
     if (slot) slot->fd_mask |= (1ULL << fd);
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
 }
 
 void duneos_supervisor_untrack_fd(int fd)
 {
     if (fd < 3 || fd >= 64) return;
-    osal_mutex_lock(s_lock);
+    sv_lock();
     app_slot_t *slot = slot_by_task(osal_task_current());
     if (slot) slot->fd_mask &= ~(1ULL << fd);
-    osal_mutex_unlock(s_lock);
+    sv_unlock();
 }
 
 /* ----- Phase 20: per-app memory API (TLSF-01) ---------------------------- */

@@ -523,14 +523,26 @@ void duneos_exit(int code) __attribute__((noreturn));
  * recv wrappers, never from a context holding a driver lock. */
 void duneos_supervisor_stop_point(void);
 
-/* SHOTS-01: a kernel I/O section on /sd. While the calling task is inside one, a
- * stop that reached no safe point is not forced (bounded by
- * DUNEOS_STOP_DEFER_MAX_MS), so the FAT mutex and the SD bus lock are never left
- * to a deleted task. Nestable; a no-op for a task with no slot. The leave is a
- * safe point: a pending stop completes there, after the section's locks are
- * released. The enter and the leave must run in the same task. */
+/* A kernel section: a call that can take a kernel, file system, lwIP, radio or
+ * driver lock, or hand its memory to another task. While the calling task or
+ * thread is inside one, a stop that reached no safe point is never forced: the
+ * delete would leave the lock owned by a task that is gone (ADR 060 addendum).
+ * A section with no progress for DUNEOS_STOP_DEFER_MAX_MS while a stop is
+ * pending reboots the board and names the app. Nestable; a no-op for a task that
+ * is neither an app's task nor one of its threads. The leave is a safe point: a
+ * pending stop completes there, after the section's locks are released. The enter
+ * and the leave must run in the same task. */
 void duneos_supervisor_io_enter(void);
 void duneos_supervisor_io_leave(void);
+
+/* The same end of a section, without the safe point: for a caller that still has
+ * bookkeeping to finish (a slot to commit, a handle to record) and takes the stop
+ * itself once it is done. */
+void duneos_supervisor_io_leave_nostop(void);
+
+/* The calling task's section advanced (an SD command or a flash operation
+ * completed): the bound without progress restarts. */
+void duneos_supervisor_io_progress(void);
 
 /* True when a stop is pending for the calling task: a long kernel loop polls it
  * between units of work and returns early so its caller reaches a safe point. */

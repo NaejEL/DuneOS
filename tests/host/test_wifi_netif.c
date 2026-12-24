@@ -21,6 +21,12 @@
 #include "wifi_netif.h"
 #include "tassert.h"
 
+static volatile bool s_stop;
+bool duneos_supervisor_stop_pending(void) { return s_stop; }
+bool duneos_supervisor_signal_point(void) { return false; }
+void duneos_supervisor_io_enter(void) {}
+void duneos_supervisor_io_leave(void) {}
+
 #define IP4(a, b, c, d) ((uint32_t)(a) | (uint32_t)(b) << 8 | (uint32_t)(c) << 16 | (uint32_t)(d) << 24)
 
 /* ---- fake lwIP ---------------------------------------------------------- */
@@ -385,6 +391,32 @@ static void test_connect_handshake(void)
     wifi_netif_down();
 }
 
+static void *stop_later(void *arg)
+{
+    (void)arg;
+    struct timespec nap = { 0, 40 * 1000 * 1000 };
+    nanosleep(&nap, NULL);
+    s_stop = true;
+    return NULL;
+}
+
+static void test_a_stop_ends_the_association_wait(void)
+{
+    wifi_netif_connect_begin();
+    pthread_t th;
+    CHECK_INT(pthread_create(&th, NULL, stop_later, NULL), 0);
+    struct timespec t0, t1;
+    clock_gettime(CLOCK_MONOTONIC, &t0);
+    CHECK_INT(wifi_netif_connect_wait(30000), WIFI_CONNECT_STOPPED);
+    clock_gettime(CLOCK_MONOTONIC, &t1);
+    long ms = (t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000;
+    CHECK(ms < 1000);
+    pthread_join(th, NULL);
+    s_stop = false;
+    wifi_netif_connect_abort();
+    wifi_netif_down();
+}
+
 static void *waiter(void *arg)
 {
     *(int *)arg = wifi_netif_wait_ip(5000);
@@ -442,6 +474,7 @@ int main(void)
     test_link_and_rx();
     test_ip_state();
     test_connect_handshake();
+    test_a_stop_ends_the_association_wait();
     test_wait_ip_wakes_every_waiter();
     test_down();
     return t_report("test_wifi_netif");

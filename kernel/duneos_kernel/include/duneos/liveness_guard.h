@@ -57,6 +57,11 @@ void duneos_liveness_guard_progress(int token);
 
 void duneos_liveness_guard_leave(int token);
 
+/* A stop pending on `app` inside a kernel section that made no progress for
+ * DUNEOS_STOP_DEFER_MAX_MS: records "stop/<app>" as the section that expired and
+ * reboots. Does not return. */
+void duneos_liveness_guard_expire(const char *app) __attribute__((noreturn));
+
 /* The name of the section whose expiry rebooted the board, once, or NULL when
  * the previous reset was not one. */
 const char *duneos_liveness_guard_take_boot_report(void);

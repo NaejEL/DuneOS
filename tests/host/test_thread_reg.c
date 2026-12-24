@@ -134,8 +134,99 @@ static void test_a_leaving_thread_is_waited_for_not_deleted(void)
     CHECK(pending == 0);
 }
 
+static void test_a_thread_inside_a_section_is_never_a_victim(void)
+{
+    duneos_thread_reg_t r = { 0 };
+    duneos_thread_reg_node_t n1, n2;
+    unsigned pending = 0;
+    int t1, t2;
+
+    duneos_thread_reg_add(&r, &n1, &s_a, 1);
+    duneos_thread_reg_add(&r, &n2, &s_a, 1);
+    n1.task = &t1;
+    n2.task = &t2;
+
+    CHECK(duneos_thread_reg_section(&r, &t1, 1));
+    CHECK(duneos_thread_reg_section(&r, &t1, 1));
+    CHECK(duneos_thread_reg_in_section(&r, &s_a, 1) == 1);
+
+    duneos_thread_reg_node_t *v = duneos_thread_reg_next_victim(&r, &s_a, 1, &pending);
+    CHECK(v == &n2);
+    CHECK(duneos_thread_reg_next_victim(&r, &s_a, 1, &pending) == NULL);
+    CHECK(pending == 2);
+
+    CHECK(duneos_thread_reg_section(&r, &t1, -1));
+    CHECK(duneos_thread_reg_next_victim(&r, &s_a, 1, &pending) == NULL);
+    CHECK(duneos_thread_reg_section(&r, &t1, -1));
+    CHECK(duneos_thread_reg_in_section(&r, &s_a, 1) == 0);
+    CHECK(duneos_thread_reg_next_victim(&r, &s_a, 1, &pending) == &n1);
+    CHECK(n1.reaping);
+
+    CHECK(!duneos_thread_reg_section(&r, &s_b, 1));
+}
+
+static void test_a_thread_leaves_by_itself_after_its_section(void)
+{
+    duneos_thread_reg_t r = { 0 };
+    duneos_thread_reg_node_t n;
+    unsigned pending = 0;
+    int t;
+
+    duneos_thread_reg_add(&r, &n, &s_a, 4);
+    n.task = &t;
+    CHECK(duneos_thread_reg_section(&r, &t, 1));
+    CHECK(duneos_thread_reg_request_exit(&r, &s_a, 4) == 1);
+    CHECK(duneos_thread_reg_next_victim(&r, &s_a, 4, &pending) == NULL);
+    CHECK(pending == 1);
+    CHECK(duneos_thread_reg_section(&r, &t, -1));
+    CHECK(n.exit_req);
+    CHECK(duneos_thread_reg_remove(&r, &n));
+    CHECK(duneos_thread_reg_count(&r, &s_a, 4) == 0);
+}
+
+static void test_the_depth_and_the_activity_mark_follow_sections(void)
+{
+    duneos_thread_reg_t r = { 0 };
+    duneos_thread_reg_node_t n;
+    int t, other;
+
+    duneos_thread_reg_add(&r, &n, &s_a, 5);
+    n.task = &t;
+    CHECK(duneos_thread_reg_depth(&r, &t) == 0);
+    CHECK(duneos_thread_reg_section(&r, &t, 1));
+    CHECK(duneos_thread_reg_section(&r, &t, 1));
+    CHECK(duneos_thread_reg_depth(&r, &t) == 2);
+    CHECK(duneos_thread_reg_section(&r, &t, -1));
+    CHECK(duneos_thread_reg_depth(&r, &t) == 1);
+    CHECK(duneos_thread_reg_section(&r, &t, -1));
+    CHECK(duneos_thread_reg_depth(&r, &t) == 0);
+    CHECK(n.activity == 4);
+    CHECK(duneos_thread_reg_activity(&r, &s_a, 5) == 4);
+    CHECK(duneos_thread_reg_depth(&r, &other) == 0);
+}
+
+static void test_activity_is_counted_per_instance(void)
+{
+    duneos_thread_reg_t r = { 0 };
+    duneos_thread_reg_node_t mine, busy;
+    int t_mine, t_busy;
+
+    duneos_thread_reg_add(&r, &mine, &s_a, 6);
+    duneos_thread_reg_add(&r, &busy, &s_a, 7);
+    mine.task = &t_mine;
+    busy.task = &t_busy;
+    CHECK(duneos_thread_reg_section(&r, &t_busy, 1));
+    CHECK(duneos_thread_reg_section(&r, &t_busy, -1));
+    CHECK(duneos_thread_reg_activity(&r, &s_a, 6) == 0);
+    CHECK(duneos_thread_reg_activity(&r, &s_a, 7) == 2);
+}
+
 int main(void)
 {
+    test_the_depth_and_the_activity_mark_follow_sections();
+    test_activity_is_counted_per_instance();
+    test_a_thread_inside_a_section_is_never_a_victim();
+    test_a_thread_leaves_by_itself_after_its_section();
     test_a_leaving_thread_is_waited_for_not_deleted();
     test_exit_request_marks_only_the_exiting_instance();
     test_count_drops_as_threads_leave_by_themselves();

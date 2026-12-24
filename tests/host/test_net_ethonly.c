@@ -13,6 +13,7 @@
 #include <sys/socket.h>
 
 #include "lwip/api.h"
+#include "lwip/dns.h"
 #include "lwip/lwip_sim.h"
 #include "lwip/priv/sockets_priv.h"
 #include "duneos/abi.h"
@@ -41,6 +42,21 @@ duneos_vfs_t *duneos_vfs_get(void)
 /* ---- the supervisor, as far as the network layer reaches it ----------------------------------- */
 
 bool duneos_supervisor_signal_point(void) { return false; }
+void duneos_supervisor_io_enter(void) {}
+void duneos_supervisor_io_leave(void) {}
+bool duneos_supervisor_stop_pending(void) { return false; }
+
+err_t dns_gethostbyname_addrtype(const char *n, ip_addr_t *a, dns_found_callback f, void *arg,
+                                 u8_t t)
+{
+    (void)n; (void)a; (void)f; (void)arg; (void)t;
+    return ERR_VAL;
+}
+
+char *ipaddr_ntoa_r(const ip_addr_t *a, char *buf, int len)
+{
+    return ip4addr_ntoa_r(a, buf, len);
+}
 
 bool duneos_supervisor_check_app_writable_ptr(const void *p, size_t len)
 {

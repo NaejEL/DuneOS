@@ -243,7 +243,7 @@ task through its devfs select registration. The exported `select`, `usleep`, `sl
 `supervisor.c`) that call `duneos_supervisor_stop_point()` before and after the wait: a task with
 a stop pending leaves through `duneos_exit(0)` there, holding no driver lock. The exit code
 (143 / 130) is the child record's. If no safe point is reached within `DUNEOS_STOP_GRACE_MS`
-(1000 ms), `wdt_timer_cb()` queues the forced exit as before. `supervisor_task` logs which way
+(1000 ms), `wdt_timer_cb()` queues the forced exit, but never for a task inside a kernel section (a call that owns a driver lock, a socket, a file system or the radio): that task finishes the call and leaves at the next safe point, and a section with no progress for `DUNEOS_STOP_DEFER_MAX_MS` (15 s) reboots the board naming the app. `duneos_recv` is woken by the stop through an empty message posted to the mailbox. `supervisor_task` logs which way
 it ended (`stopped at a safe point after N ms` or a warning `forced after 1000 ms, no safe point`).
 
 A blocking `read()` of a `/dev` node with a `readable` callback (input, gpio, ir) is a safe point

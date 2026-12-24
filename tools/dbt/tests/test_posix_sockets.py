@@ -237,6 +237,7 @@ def test_blocking_socket_calls_never_wait_inside_lwip():
     assert "block_step" in src and "DUNEOS_STOP_SLICE_MS" in src
     assert "duneos_supervisor_signal_point" in src
     assert "MSG_DONTWAIT" in src
+    src = re.sub(r"#define lwip_\w+\(\.\.\.\)[^\n]*", "", src)
     for call in ("lwip_recv(", "lwip_recvfrom(", "lwip_send(", "lwip_sendto(",
                  "lwip_recvmsg(", "lwip_sendmsg("):
         for m in re.finditer(re.escape(call), src):

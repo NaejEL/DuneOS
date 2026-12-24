@@ -27,11 +27,17 @@ typedef struct duneos_thread_reg_node {
     bool        reaping;  /* handed out by _next_victim, its deletion is under way */
     bool        exit_req; /* the app is ending: the thread leaves at its next safe point */
     bool        leaving;  /* the thread is inside its own exit: _next_victim waits for it */
+    uint32_t    depth;    /* kernel sections the thread is inside: never a victim meanwhile */
+    uint32_t    activity; /* its own section entries and exits so far: the reap's progress mark */
 } duneos_thread_reg_node_t;
 
 typedef struct {
     duneos_thread_reg_node_t *head;
 } duneos_thread_reg_t;
+
+/* Section entries and exits so far of the threads of (slot, gen) alone: another
+ * app's busy thread never moves it. */
+uint32_t duneos_thread_reg_activity(const duneos_thread_reg_t *r, const void *slot, uint32_t gen);
 
 void duneos_thread_reg_add(duneos_thread_reg_t *r, duneos_thread_reg_node_t *n,
                            const void *slot, uint32_t gen);
@@ -46,6 +52,21 @@ unsigned duneos_thread_reg_request_exit(duneos_thread_reg_t *r, const void *slot
 
 /* Threads of (slot, gen) still registered: those that left have unlinked themselves. */
 unsigned duneos_thread_reg_count(const duneos_thread_reg_t *r, const void *slot, uint32_t gen);
+
+/*
+ * A section entry (delta > 0) or exit (delta < 0) of the thread whose task is
+ * `task`, under the caller's lock, the one _next_victim runs under: the check
+ * and the delete are one step. False when no registered thread has that task.
+ * A thread inside a section is not handed out; it becomes a victim, or leaves by
+ * itself, once the section closes.
+ */
+bool duneos_thread_reg_section(duneos_thread_reg_t *r, const void *task, int delta);
+
+/* Sections the thread whose task is `task` is inside; 0 for an unknown task. */
+uint32_t duneos_thread_reg_depth(const duneos_thread_reg_t *r, const void *task);
+
+/* Threads of (slot, gen) currently inside a section. */
+unsigned duneos_thread_reg_in_section(const duneos_thread_reg_t *r, const void *slot, uint32_t gen);
 
 /* Unlinks `n`; true when it was registered. Safe on a node already removed. */
 bool duneos_thread_reg_remove(duneos_thread_reg_t *r, duneos_thread_reg_node_t *n);

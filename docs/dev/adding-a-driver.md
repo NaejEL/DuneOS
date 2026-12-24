@@ -96,6 +96,18 @@ driver is not compiled, so it contributes nothing to the registry.
     mounts, from `vfs.c`) and stay manually wired in `vfs_dev.c`. Don't convert
     them to the macro.
 
+## Kernel sections: what a stop never interrupts
+
+A call into the kernel that holds something a task delete would strand (a lock, a file descriptor, a socket, the radio, a buffer a callback still writes) runs in a kernel section. While an app is inside one, a stop waits for the call to return and the app leaves at the next safe point; the kernel never deletes it in the middle. A section that makes no progress for 15 s reboots the board and names the app.
+
+Rules for a driver:
+
+- Every function an app can reach through the export table or the API table is in a section. Wrap the call with `DUNEOS_SECTION(call)` from `duneos/section.h`, or go through the VFS dispatcher, which opens one around each backend call.
+- A call that waits for a long time (a read that blocks, a lookup, an association) does not hold its section for the whole wait: wait in slices, or end the wait with `duneos_supervisor_stop_pending()`, and return `EINTR`. A backend whose read and write wait sets `.waits = true`, and the dispatcher then opens no section around them; `/dev` is such a backend, and opens its own section around a driver's write and around a read once the readiness hook says data is there, so a blocking read waits on the readiness hook outside any section. A read inside a section must still end at a stop: a driver that blocks on its own semaphore after the readiness hook said yes (two readers, one event) waits in slices and returns `EINTR` when `duneos_supervisor_stop_pending()`. A driver whose `write` waits for a peer and cannot end that wait at a stop (the shell pipe) sets `write_waits = true` in `duneos_dev_driver_t`, and `/dev` opens no section around its write.
+- The end of a section is a safe point only for the outermost one. A wrapper that still has bookkeeping after the call (recording a file descriptor, binding a handle) opens its own section around both, so a stop never lands between them.
+- Memory a late callback may write belongs to the kernel, not to the caller's stack or heap: the caller can be gone when it fires.
+- A new export gets a class in `kernel/duneos_kernel/src/section_classes.txt`; the test fails until it has one.
+
 ## Per-fd state: the `priv[]` convention
 
 The devfs never heap-allocates per-open state. Each open file descriptor carries

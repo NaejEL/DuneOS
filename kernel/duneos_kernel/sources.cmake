@@ -39,6 +39,8 @@ set(DUNEOS_KERNEL_SRCS
     "src/symbols.c"
     "src/supervisor.c"
     "src/supervisor_policy.c"
+    "src/recv_wait.c"
+    "src/abort_report.c"
     "src/init.c"
     "src/api.c"
     "src/osal_freertos.c"

@@ -11,6 +11,7 @@
 #include "duneos/input_ioctl.h"
 #include "duneos/hal_time.h"
 #include "duneos/klog.h"
+#include "duneos/supervisor.h"
 #include "drv_input_priv.h"
 #include "board_config.h"
 #include "../../power/screen_power.h"
@@ -160,7 +161,11 @@ static ssize_t input_read(duneos_devfd_t *fd, void *buf, size_t len)
     size_t n = len / sizeof(input_event_t);
     if (n == 0) { errno = EINVAL; return -1; }
 
-    xSemaphoreTake(s_data_sem, portMAX_DELAY);
+    /* Inside a kernel section: a reader that lost the race for the event waits
+     * here, so the wait is sliced and ends at a stop request. */
+    while (xSemaphoreTake(s_data_sem, pdMS_TO_TICKS(100)) != pdTRUE) {
+        if (duneos_supervisor_stop_pending()) { errno = EINTR; return -1; }
+    }
 
     size_t count = 0;
     input_event_t *out = (input_event_t *)buf;

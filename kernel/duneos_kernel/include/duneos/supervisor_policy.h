@@ -180,19 +180,85 @@ duneos_stop_verdict_t duneos_supervisor_stop_decide(bool pending, bool at_safe_p
                                                     uint32_t grace_ms);
 
 /*
- * SHOTS-01 (ADR 060 addendum): a task inside a kernel I/O section on /sd holds the
- * FAT mutex, the SD command-stream lock or an SD command's liveness section; a
- * delete there leaves them owned by a dead task and the next SD access reboots the
- * board. The force waits for the section to end, never past DUNEOS_STOP_DEFER_MAX_MS
- * from the request (one SD command is bounded by 2 s, the liveness budget is 5 s).
- * The radio release (drv_wifi.c radio_teardown) is such a section too: esp_wifi_stop
- * and esp_wifi_deinit, about a second; drv_wifi.c asserts the bound covers it. Its drain
- * of a call still inside the radio (up to 6 s) is not part of the section: it polls a
- * pending stop and gives up, so it never outlasts this bound.
+ * STOP-FORCE-01 (ADR 060 addendum): a task inside a kernel section holds a lock
+ * or hands memory to another task (a file system mutex, the SD bus, an lwIP
+ * request on its stack, the radio library's lock). A delete there leaves them
+ * owned by a task that no longer exists, so the kernel never deletes inside a
+ * section, whatever the time elapsed: the stop completes where the section ends.
+ *
+ * A section that makes no progress for DUNEOS_STOP_DEFER_MAX_MS while a stop is
+ * pending is a stuck kernel path, not a slow app: the verdict is a reboot that
+ * names the app, which the liveness guard performs. Any section entry or exit,
+ * and any SD command or flash operation that completes, is progress.
+ *
+ * The bound is above a passive survey (about 5 s) and a netdev_call (5 s), and
+ * above drv_wifi.c's radio release and its drain of a call still inside the radio.
  */
-#define DUNEOS_STOP_DEFER_MAX_MS 4000u
+#define DUNEOS_STOP_DEFER_MAX_MS 15000u
+
+typedef enum {
+    DUNEOS_FORCE_DELETE,    /* in app code or a wait that owns nothing: delete it */
+    DUNEOS_FORCE_REFUSE,    /* inside a section: not now, look again */
+    DUNEOS_FORCE_LIVENESS,  /* inside a section with no progress for the bound: reboot */
+} duneos_force_verdict_t;
+
+duneos_force_verdict_t duneos_supervisor_force_verdict(bool in_section,
+                                                       uint32_t since_progress_ms);
 
 bool duneos_supervisor_stop_force_allowed(bool in_io_section, uint32_t pending_ms);
+
+/*
+ * Which forced exits wait for the end of a section: a stop (code 0, whichever
+ * way it was requested) and the app watchdog (125). A stack overflow (126) or a
+ * CPU exception (127) leaves a task that cannot finish its section and is
+ * killed, with a log line that says it died inside the kernel.
+ */
+bool duneos_supervisor_force_is_gated(int code);
+
+/*
+ * The forced stop's state across the timer's decision and the delete, read and
+ * written under one lock by the timer, section entry and the supervisor's check
+ * (the delete itself follows at once in the supervisor task, which no app task
+ * can preempt: they run below it on the same core) (pure, so
+ * tests/host/test_stop_force.c compiles the shipped source).
+ */
+typedef struct {
+    bool     pending;      /* a stop was requested and not yet completed */
+    bool     forced;       /* a forced exit is queued */
+    uint32_t req_ms;
+    uint32_t depth;        /* kernel sections the task is inside */
+    uint32_t progress_ms;  /* last section entry, exit or completed operation */
+} duneos_stop_state_t;
+
+typedef enum {
+    DUNEOS_FORCE_TICK_NONE,      /* nothing to do */
+    DUNEOS_FORCE_TICK_POST,      /* post the forced exit; call _posted with the result */
+    DUNEOS_FORCE_TICK_LIVENESS,  /* reboot naming the app */
+} duneos_force_tick_t;
+
+duneos_force_tick_t duneos_stop_state_tick(duneos_stop_state_t *st, uint32_t now_ms);
+
+/* The post of a tick's POST: a refused one (a full queue) is retried at the next tick. */
+void duneos_stop_state_posted(duneos_stop_state_t *st, bool ok);
+
+/* The supervisor, at the delete, under the same lock: true when the delete may go
+ * ahead. A task found inside a section is not deleted and stays pending. */
+bool duneos_stop_state_commit(duneos_stop_state_t *st);
+
+void duneos_stop_state_enter(duneos_stop_state_t *st, uint32_t now_ms);
+/* True when the section that ended was the outermost one (depth 0): only then is
+ * the end a safe point. A nested section's end runs inside kernel work that still
+ * holds a lock or a half-made object, and its caller finishes first. */
+bool duneos_stop_state_leave(duneos_stop_state_t *st, uint32_t now_ms);
+
+/* A wdt tick (ADR 060 addendum): the app watchdog obeys the same rule as a stop.
+ * `fires`: the watchdog's own test (duneos_supervisor_wdt_fires) passed. Outside a
+ * section the verdict is DELETE; inside one it is REFUSE, and LIVENESS once the
+ * section made no progress for DUNEOS_STOP_DEFER_MAX_MS. `since_ms` is measured from
+ * the later of the section's last progress and the watchdog's deadline. */
+duneos_force_verdict_t duneos_supervisor_wdt_verdict(bool fires, bool in_section,
+                                                     uint32_t since_ms);
+void duneos_stop_state_progress(duneos_stop_state_t *st, uint32_t now_ms);
 
 /* Crash (127), stack overflow (126) and app WDT (125) never wait for a safe
  * point: the task cannot be trusted to reach one. */

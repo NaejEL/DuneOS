@@ -19,6 +19,7 @@
 #include "duneos/driver_init.h"
 #include "duneos/hal_ir.h"
 #include "duneos/lirc_ioctl.h"
+#include "duneos/supervisor.h"
 #include "board_config.h"
 #include "ir_mode2.h"
 
@@ -250,7 +251,9 @@ static ssize_t ir_read(duneos_devfd_t *fd, void *buf, size_t len)
         }
         if (got > 0) return (ssize_t)(got * sizeof(uint32_t));
         if (fd->oflags & O_NONBLOCK) { errno = EAGAIN; return -1; }
-        xSemaphoreTake(s_sem, portMAX_DELAY);
+        /* Inside a kernel section: sliced, so a stop request ends it. */
+        xSemaphoreTake(s_sem, pdMS_TO_TICKS(100));
+        if (duneos_supervisor_stop_pending()) { errno = EINTR; return -1; }
     }
 #endif
 }

@@ -6,7 +6,10 @@
 #include "esp_attr.h"
 #include "esp_system.h"
 
+#include "duneos/supervisor.h"
+
 #include <stdbool.h>
+#include <stdio.h>
 #include <string.h>
 #ifdef CONFIG_DUNEOS_LIVENESS_TEST_HOOK
 #include <sys/stat.h>
@@ -96,6 +99,7 @@ void duneos_liveness_guard_progress(int token)
     osal_critical_enter(&s_mux);
     duneos_liveness_progress(&s_live, token, osal_uptime_ms());
     osal_critical_exit(&s_mux);
+    duneos_supervisor_io_progress();
 }
 
 void duneos_liveness_guard_leave(int token)
@@ -103,6 +107,18 @@ void duneos_liveness_guard_leave(int token)
     osal_critical_enter(&s_mux);
     duneos_liveness_leave(&s_live, token);
     osal_critical_exit(&s_mux);
+    duneos_supervisor_io_progress();
+}
+
+void duneos_liveness_guard_expire(const char *app)
+{
+    snprintf(s_report.name, REPORT_NAME_MAX, "stop/%s", app ? app : "?");
+    s_report.magic = REPORT_MAGIC;
+    osal_panic_print("[KERN] liveness: stop of '%s' stuck in a kernel section, rebooting\n",
+                     app ? app : "?");
+    esp_restart();
+    for (;;) {
+    }
 }
 
 const char *duneos_liveness_guard_take_boot_report(void)

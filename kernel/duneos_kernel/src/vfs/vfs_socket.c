@@ -4,11 +4,14 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/time.h>
 
 #include "lwip/api.h"
+#include "lwip/dns.h"
+#include "lwip/tcpip.h"
 #include "lwip/priv/sockets_priv.h"
 
 #include "duneos/netdev.h"
@@ -17,6 +20,34 @@
 #include "duneos/supervisor_policy.h"
 #include "duneos/vfs_posix.h"
 #include "duneos/vfs_wait.h"
+
+#include "duneos/section.h"
+
+/* Every lwIP call of this file runs in a kernel section (section.h): its request lives
+ * on the caller's stack until the TCP/IP thread has answered. */
+#define lwip_close(...) DUNEOS_SECTION(lwip_close(__VA_ARGS__))
+#define lwip_fcntl(...) DUNEOS_SECTION(lwip_fcntl(__VA_ARGS__))
+#define lwip_getsockopt(...) DUNEOS_SECTION(lwip_getsockopt(__VA_ARGS__))
+#define lwip_recvfrom(...) DUNEOS_SECTION(lwip_recvfrom(__VA_ARGS__))
+#define lwip_recv(...) DUNEOS_SECTION(lwip_recv(__VA_ARGS__))
+#define lwip_sendto(...) DUNEOS_SECTION(lwip_sendto(__VA_ARGS__))
+#define lwip_send(...) DUNEOS_SECTION(lwip_send(__VA_ARGS__))
+#define lwip_recvmsg(...) DUNEOS_SECTION(lwip_recvmsg(__VA_ARGS__))
+#define lwip_sendmsg(...) DUNEOS_SECTION(lwip_sendmsg(__VA_ARGS__))
+#define lwip_read(...) DUNEOS_SECTION(lwip_read(__VA_ARGS__))
+#define lwip_write(...) DUNEOS_SECTION(lwip_write(__VA_ARGS__))
+#define lwip_ioctl(...) DUNEOS_SECTION(lwip_ioctl(__VA_ARGS__))
+#define lwip_poll(...) DUNEOS_SECTION(lwip_poll(__VA_ARGS__))
+#define lwip_socket(...) DUNEOS_SECTION(lwip_socket(__VA_ARGS__))
+#define lwip_accept(...) DUNEOS_SECTION(lwip_accept(__VA_ARGS__))
+#define lwip_bind(...) DUNEOS_SECTION(lwip_bind(__VA_ARGS__))
+#define lwip_listen(...) DUNEOS_SECTION(lwip_listen(__VA_ARGS__))
+#define lwip_connect(...) DUNEOS_SECTION(lwip_connect(__VA_ARGS__))
+#define lwip_getsockname(...) DUNEOS_SECTION(lwip_getsockname(__VA_ARGS__))
+#define lwip_getpeername(...) DUNEOS_SECTION(lwip_getpeername(__VA_ARGS__))
+#define lwip_setsockopt(...) DUNEOS_SECTION(lwip_setsockopt(__VA_ARGS__))
+#define lwip_shutdown(...) DUNEOS_SECTION(lwip_shutdown(__VA_ARGS__))
+
 
 /*
  * Readiness without a polling loop. lwIP signals a socket's state changes to the
@@ -329,6 +360,7 @@ static int sk_poll(void *ctx, int h, uint32_t kinds)
 
 const duneos_vfs_backend_t duneos_vfs_socket_backend = {
     .name  = "lwip socket",
+    .waits = true,
     .close = sk_close,
     .read  = sk_read,
     .write = sk_write,
@@ -753,13 +785,150 @@ static bool ainfo_untrack(const struct addrinfo *list)
     return found;
 }
 
+/*
+ * A name lookup keeps its request in kernel-owned memory (STOP-FORCE-01). lwIP's own
+ * getaddrinfo waits on a semaphore and a message that live on the caller's stack, and
+ * the TCP/IP thread signals them when the answer, or its timeout, arrives: a caller
+ * that left meanwhile, a stop being one, would have a freed stack and a freed
+ * semaphore written to. Here lwIP is handed a heap request through the resolver's
+ * callback interface; the caller waits on the request's own semaphore, one
+ * DUNEOS_STOP_SLICE_MS at a time, inside a kernel section so it is never deleted
+ * there. A caller that stops waiting abandons the request, and whichever side
+ * finishes second frees it: a late answer touches nothing of the caller. The lookup
+ * ends with the stop; a signal handler that returns does not end it, as on Linux (the
+ * request is then made again, from the resolver's cache). The name is resolved here
+ * and lwIP's getaddrinfo is then asked about the address alone, which makes no query.
+ */
+#define DNS_NAME_MAX      127
+#define DNS_WAIT_MAX_MS   20000u
+
+enum { DNS_PENDING, DNS_ANSWERED, DNS_ABANDONED };
+
+typedef struct {
+    osal_sem_t  done;
+    int         state;
+    bool        ok;
+    uint8_t     type;
+    ip_addr_t   addr;
+    char        name[DNS_NAME_MAX + 1];
+} dns_req_t;
+
+static void dns_req_free(dns_req_t *r)
+{
+    if (r->done) osal_sem_destroy(r->done);
+    free(r);
+}
+
+static void dns_finish(dns_req_t *r, bool ok, const ip_addr_t *addr)
+{
+    if (ok) r->addr = *addr;
+    r->ok = ok;
+    int expect = DNS_PENDING;
+    if (__atomic_compare_exchange_n(&r->state, &expect, DNS_ANSWERED, false,
+                                    __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))
+        osal_sem_give(r->done);
+    else
+        dns_req_free(r);
+}
+
+static void dns_found(const char *name, const ip_addr_t *addr, void *arg)
+{
+    (void)name;
+    dns_finish(arg, addr != NULL, addr);
+}
+
+static void dns_start(void *arg)
+{
+    dns_req_t *r = arg;
+    if (__atomic_load_n(&r->state, __ATOMIC_ACQUIRE) == DNS_ABANDONED) {
+        dns_req_free(r);
+        return;
+    }
+    ip_addr_t addr;
+    err_t e = dns_gethostbyname_addrtype(r->name, &addr, dns_found, r, r->type);
+    if (e == ERR_INPROGRESS) return;
+    dns_finish(r, e == ERR_OK, &addr);
+}
+
+static void dns_abandon(dns_req_t *r)
+{
+    int expect = DNS_PENDING;
+    if (!__atomic_compare_exchange_n(&r->state, &expect, DNS_ABANDONED, false,
+                                     __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))
+        dns_req_free(r);
+}
+
+static uint8_t dns_type_of(const struct addrinfo *hints)
+{
+    int fam = hints ? hints->ai_family : AF_UNSPEC;
+#if LWIP_IPV4 && LWIP_IPV6
+    if (fam == AF_INET6) return LWIP_DNS_ADDRTYPE_IPV6;
+    if (fam == AF_INET) return LWIP_DNS_ADDRTYPE_IPV4;
+    return LWIP_DNS_ADDRTYPE_IPV4_IPV6;
+#else
+    (void)fam;
+    return LWIP_DNS_ADDRTYPE_DEFAULT;
+#endif
+}
+
+/* 0 with *out filled, or an EAI_* code. Called inside a kernel section. */
+static int dns_lookup(const char *node, const struct addrinfo *hints, char *out, size_t outlen)
+{
+    if (strlen(node) > DNS_NAME_MAX) return EAI_NONAME;
+    uint32_t waited = 0;
+    for (;;) {
+        dns_req_t *r = calloc(1, sizeof(*r));
+        if (!r) return EAI_MEMORY;
+        r->done = osal_sem_create_binary();
+        if (!r->done) {
+            free(r);
+            return EAI_MEMORY;
+        }
+        strcpy(r->name, node);
+        r->type = dns_type_of(hints);
+        if (tcpip_callback(dns_start, r) != ERR_OK) {
+            dns_req_free(r);
+            return EAI_MEMORY;
+        }
+
+        for (;;) {
+            if (osal_sem_take(r->done, DUNEOS_STOP_SLICE_MS) == 0) {
+                int rc = r->ok ? 0 : EAI_FAIL;
+                if (rc == 0) ipaddr_ntoa_r(&r->addr, out, (int)outlen);
+                dns_req_free(r);
+                return rc;
+            }
+            waited += DUNEOS_STOP_SLICE_MS;
+            if (waited >= DNS_WAIT_MAX_MS) {
+                dns_abandon(r);
+                return EAI_AGAIN;
+            }
+            if (!duneos_supervisor_stop_pending()) continue;
+            dns_abandon(r);
+            duneos_supervisor_io_leave();
+            duneos_supervisor_io_enter();
+            if (duneos_supervisor_stop_pending()) return EAI_AGAIN;
+            break;
+        }
+    }
+}
+
 int duneos_sock_getaddrinfo(const char *node, const char *service,
                             const struct addrinfo *hints, struct addrinfo **res)
 {
     if (!duneos_net_stack_up()) return EAI_FAIL;
     if (!res) return EAI_FAIL;
     *res = NULL;
-    int rc = lwip_getaddrinfo(node, service, hints, res);
+    char numeric[48];
+    const char *host = node;
+    duneos_supervisor_io_enter();
+    int rc = 0;
+    if (node && node[0] && !(hints && (hints->ai_flags & AI_NUMERICHOST))) {
+        rc = dns_lookup(node, hints, numeric, sizeof(numeric));
+        host = numeric;
+    }
+    if (rc == 0) rc = lwip_getaddrinfo(host, service, hints, res);
+    duneos_supervisor_io_leave();
     if (rc != 0 || !*res) return rc;
     if (!ainfo_track(osal_task_current(), *res)) {
         lwip_freeaddrinfo(*res);
@@ -771,7 +940,10 @@ int duneos_sock_getaddrinfo(const char *node, const char *service,
 
 void duneos_sock_freeaddrinfo(struct addrinfo *ai)
 {
-    if (ai && ainfo_untrack(ai)) lwip_freeaddrinfo(ai);
+    if (!ai || !ainfo_untrack(ai)) return;
+    duneos_supervisor_io_enter();
+    lwip_freeaddrinfo(ai);
+    duneos_supervisor_io_leave();
 }
 
 int duneos_sock_task_reap(const void *task)
