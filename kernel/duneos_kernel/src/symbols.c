@@ -980,12 +980,14 @@ static bool sec_vfs_sd_available(void)
     return DUNEOS_SECTION(duneos_vfs_sd_available());
 }
 
+#ifdef CONFIG_DUNEOS_DRV_USB_CDC
 static void sec_usb_set_boot_mode(int mode)
 {
     duneos_supervisor_io_enter();
     duneos_usb_set_boot_mode(mode);
     duneos_supervisor_io_leave();
 }
+#endif
 
 #ifdef CONFIG_DUNEOS_NET
 /* Socket creators return native fds — track them like open() so the

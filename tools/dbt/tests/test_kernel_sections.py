@@ -323,3 +323,39 @@ def test_a_loader_load_in_the_launch_ends_its_section_without_a_safe_point(tree)
     text = _strip_c(tree[SUPERVISOR])
     assert re.search(r"io_enter\(\);\s*int err = s_loader_ops\.load\(path, &app\);\s*"
                      r"duneos_supervisor_io_leave_nostop\(\);", text)
+
+
+def _guards(text):
+    """Line number -> the preprocessor conditions open on that line."""
+    stack, out = [], []
+    for line in text.splitlines():
+        d = re.match(r"\s*#\s*(ifdef|ifndef|if|else|elif|endif)\b(.*?)(/\*.*)?$", line)
+        if d and d[1] in ("ifdef", "ifndef", "if"):
+            stack.append((d[1], d[2].strip()))
+        elif d and d[1] in ("else", "elif"):
+            stack[-1] = (d[1], stack[-1])
+        elif d:
+            stack.pop()
+        out.append(tuple(stack))
+    return out
+
+
+def _wrappers_outside_their_export_guard(text):
+    """The `sec_*` wrappers whose definition and SYM row are not under the same conditions: such
+    a wrapper is unused, or calls an undeclared function, on the boards without the driver."""
+    lines, guards = text.splitlines(), _guards(text)
+    defined = {m[1]: guards[i] for i, l in enumerate(lines)
+               if (m := re.match(r"static .*\b(sec_\w+)\(", l))}
+    rows = {m[1]: guards[i] for i, l in enumerate(lines)
+            if (m := re.search(r"SYM(?:_P)?\(.*\b(sec_\w+)", l))}
+    assert defined and rows
+    return sorted(n for n, g in rows.items() if n in defined and defined[n] != g)
+
+
+def test_a_wrapper_is_compiled_exactly_where_its_export_is():
+    text = (REPO_ROOT / "kernel/duneos_kernel/src/symbols.c").read_text(encoding="utf-8")
+    assert _wrappers_outside_their_export_guard(text) == []
+    bare = text.replace("#ifdef CONFIG_DUNEOS_DRV_USB_CDC\nstatic void sec_usb_set_boot_mode",
+                        "#if 1\nstatic void sec_usb_set_boot_mode")
+    assert bare != text
+    assert _wrappers_outside_their_export_guard(bare) == ["sec_usb_set_boot_mode"]

@@ -3377,11 +3377,6 @@
   },
   {
    "count": 1,
-   "dst": "osal_sem_create_counting",
-   "src": "kernel/duneos_kernel/include/duneos/osal.h"
-  },
-  {
-   "count": 1,
    "dst": "osal_set_stack_overflow_handler",
    "src": "kernel/duneos_kernel/include/duneos/osal.h"
   },
@@ -5772,11 +5767,6 @@
   },
   {
    "count": 1,
-   "dst": "osal_sem_create_counting",
-   "src": "kernel/duneos_kernel/src/osal_freertos.c"
-  },
-  {
-   "count": 1,
    "dst": "osal_set_stack_overflow_handler",
    "src": "kernel/duneos_kernel/src/osal_freertos.c"
   },
@@ -5793,11 +5783,6 @@
   {
    "count": 1,
    "dst": "osal_host_task_sem_released",
-   "src": "kernel/duneos_kernel/src/osal_pthread.c"
-  },
-  {
-   "count": 1,
-   "dst": "osal_sem_create_counting",
    "src": "kernel/duneos_kernel/src/osal_pthread.c"
   },
   {
@@ -6483,11 +6468,6 @@
   {
    "count": 1,
    "dst": "duneos_thread_reg_section",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
-   "count": 1,
-   "dst": "osal_sem_create_counting",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -10643,11 +10623,6 @@
   {
    "count": 9,
    "dst": "osal_conf_task_sem_released",
-   "src": "tests/host/osal_conformance_suite.c"
-  },
-  {
-   "count": 3,
-   "dst": "osal_sem_create_counting",
    "src": "tests/host/osal_conformance_suite.c"
   },
   {
@@ -16606,11 +16581,6 @@
    "src": "tests/host/test_osal_queue.c"
   },
   {
-   "count": 6,
-   "dst": "osal_sem_create_counting",
-   "src": "tests/host/test_osal_sem.c"
-  },
-  {
    "count": 2,
    "dst": "test_give_saturates_at_max",
    "src": "tests/host/test_osal_sem.c"
@@ -16688,11 +16658,6 @@
   {
    "count": 2,
    "dst": "enter_i2c_as_task_thread",
-   "src": "tests/host/test_pinmux.c"
-  },
-  {
-   "count": 2,
-   "dst": "open_uart_as_task_thread",
    "src": "tests/host/test_pinmux.c"
   },
   {
@@ -26261,6 +26226,11 @@
    "src": "tools/dbt/tests/test_kernel_build_dir_single_source.py"
   },
   {
+   "count": 3,
+   "dst": "_wrappers_outside_their_export_guard",
+   "src": "tools/dbt/tests/test_kernel_sections.py"
+  },
+  {
    "count": 1,
    "dst": "duneos_child_spawn_piped",
    "src": "tools/dbt/tests/test_kernel_sections.py"
@@ -26363,6 +26333,11 @@
   {
    "count": 1,
    "dst": "test_a_wifi_call_with_no_section_is_found",
+   "src": "tools/dbt/tests/test_kernel_sections.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_wrapper_is_compiled_exactly_where_its_export_is",
    "src": "tools/dbt/tests/test_kernel_sections.py"
   },
   {
@@ -38971,6 +38946,7 @@
    "_sets_the_symbol_by_hand",
    "_shell_profiles_that_are_not_recovery",
    "_tmpfs_chunk_bytes_32bit",
+   "_wrappers_outside_their_export_guard",
    "_writers_without_fs_write",
    "api_supervisor_list_slots",
    "assert_expected_membership",
@@ -39283,12 +39259,10 @@
    "nfc_classic_trailer_block",
    "nfc_trailer_access_valid",
    "nfc_trailer_keyb_readable",
-   "open_uart_as_task_thread",
    "osal_conf_overflow_dispatch",
    "osal_conf_task_sem_released",
    "osal_host_stack_overflow_dispatch",
    "osal_host_task_sem_released",
-   "osal_sem_create_counting",
    "osal_set_stack_overflow_handler",
    "osal_task_stack_high_water",
    "posix_spawn_file_actions_addclose",
@@ -40155,6 +40129,7 @@
    "test_a_wifi_call_with_no_section_is_found",
    "test_a_wifi_stack_that_leaves_no_room_for_the_launcher_fails",
    "test_a_wipe_that_does_not_zero_through_a_volatile_is_caught",
+   "test_a_wrapper_is_compiled_exactly_where_its_export_is",
    "test_a_wrapper_with_no_section_is_found",
    "test_a_write_larger_than_the_fifo_is_queued_in_full_and_in_order",
    "test_a_write_that_waits_for_a_peer_runs_outside_a_section",
