@@ -15,6 +15,7 @@ HEADER = "board_config.h"
 _OLD_MEMPROT = "CONFIG_ESP_SYSTEM_MEMPROT_FEATURE=n"
 _NEW_MEMPROT = "CONFIG_ESP_SYSTEM_MEMPROT=n"
 _HOSTED_OWE = "# CONFIG_WIFI_RMT_ENABLE_WPA3_OWE_SOFTAP is not set\n"
+_NO_RADIO = re.compile(r"# No radio here: [^\n]*\n(?:(?:# )?CONFIG_WIFI_RMT_[^\n]*\n)+\n")
 
 
 def mask(data):
@@ -29,10 +30,10 @@ def mask(data):
 def masked_output(fname, data):
     """The generator output `fname`, with the clock removed where it has one and the two
     changes ESP-IDF 6.1 made to the fragments: a Kconfig rename (the base generators emit
-    the old name) and the OWE soft AP of a hosted radio (they do not know the symbol)."""
+    the old name) and the remote radio's symbols, which they do not know: its OWE soft AP
+    on a hosted radio, all of them on an ESP32-P4 without a radio."""
     if fname == HEADER:
         return mask(data)
-    if isinstance(data, str):
-        return data.replace(_OLD_MEMPROT, _NEW_MEMPROT).replace(_HOSTED_OWE, "")
-    return (data.replace(_OLD_MEMPROT.encode(), _NEW_MEMPROT.encode())
-            .replace(_HOSTED_OWE.encode(), b""))
+    text = data if isinstance(data, str) else data.decode()
+    text = _NO_RADIO.sub("", text.replace(_OLD_MEMPROT, _NEW_MEMPROT)).replace(_HOSTED_OWE, "")
+    return text if isinstance(data, str) else text.encode()

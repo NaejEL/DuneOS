@@ -868,6 +868,21 @@ def validate_wifi_threshold(board: dict, yaml_path: Path, key: str, low: int, hi
         die(f"{where} is declared on a board with no WiFi radio.")
 
 
+# sdkconfig.defaults tunes the radio through CONFIG_ESP_WIFI_*. On a chip with no radio of its
+# own ESP-IDF derives those from the WIFI_RMT_* symbols of the remote radio, which would silently
+# keep their own defaults and contradict sdkconfig.defaults at the next build. Same values, new names.
+REMOTE_RADIO_LINES = (
+    "CONFIG_WIFI_RMT_STATIC_RX_BUFFER_NUM=4",
+    "CONFIG_WIFI_RMT_DYNAMIC_RX_BUFFER_NUM=8",
+    "CONFIG_WIFI_RMT_DYNAMIC_TX_BUFFER_NUM=8",
+    "CONFIG_WIFI_RMT_MGMT_SBUF_NUM=8",
+    "# CONFIG_WIFI_RMT_AMPDU_TX_ENABLED is not set",
+    "# CONFIG_WIFI_RMT_AMPDU_RX_ENABLED is not set",
+    "# CONFIG_WIFI_RMT_IRAM_OPT is not set",
+    "# CONFIG_WIFI_RMT_RX_IRAM_OPT is not set",
+    "# CONFIG_WIFI_RMT_ENABLE_WPA3_OWE_SOFTAP is not set",
+)
+
 OCTAL_FLASH_SYMBOLS = ("CONFIG_ESPTOOLPY_OCT_FLASH", "CONFIG_ESPTOOLPY_FLASHMODE_OPI",
                        "CONFIG_ESPTOOLPY_FLASHMODE_OCT")
 RAM04_SYMBOLS = ("CONFIG_SPI_FLASH_ROM_IMPL", "CONFIG_ESP32S3_DATA_CACHE_16KB",
@@ -2673,6 +2688,9 @@ def generate_sdkconfig_board(board: dict) -> str:
                   "CONFIG_DUNEOS_DRV_COMPANION=y", ""]
 
     hosted = board_facts.wifi_hosted(board)
+    if not hosted and board["cpu"] == "esp32p4":
+        lines += ["# No radio here: ESP-IDF offers the remote one on every ESP32-P4, none is linked",
+                  *REMOTE_RADIO_LINES, ""]
     if hosted:
         w = hosted["width"]
         lines += [
@@ -2685,18 +2703,7 @@ def generate_sdkconfig_board(board: dict) -> str:
             "CONFIG_SLAVE_IDF_TARGET_ESP32C6=y",
             "CONFIG_ESP_HOSTED_ENABLED=y",
             "CONFIG_ESP_HOSTED_SDIO_HOST_INTERFACE=y",
-            # sdkconfig.defaults tunes the radio's buffers through CONFIG_ESP_WIFI_*; with a
-            # companion those are derived from the WIFI_RMT_* symbols (esp_wifi_remote), which
-            # would silently keep esp_wifi_remote's own defaults. Same values, new names.
-            "CONFIG_WIFI_RMT_STATIC_RX_BUFFER_NUM=4",
-            "CONFIG_WIFI_RMT_DYNAMIC_RX_BUFFER_NUM=8",
-            "CONFIG_WIFI_RMT_DYNAMIC_TX_BUFFER_NUM=8",
-            "CONFIG_WIFI_RMT_MGMT_SBUF_NUM=8",
-            "# CONFIG_WIFI_RMT_AMPDU_TX_ENABLED is not set",
-            "# CONFIG_WIFI_RMT_AMPDU_RX_ENABLED is not set",
-            "# CONFIG_WIFI_RMT_IRAM_OPT is not set",
-            "# CONFIG_WIFI_RMT_RX_IRAM_OPT is not set",
-            "# CONFIG_WIFI_RMT_ENABLE_WPA3_OWE_SOFTAP is not set",
+            *REMOTE_RADIO_LINES,
             "# CONFIG_ESP_HOSTED_TRANSPORT_RESTART_ON_FAILURE is not set",
             "# CONFIG_ESP_HOSTED_WIFI_AUTO_CONNECT_ON_STA_START is not set",
             f"CONFIG_ESP_HOSTED_SDIO_SLOT_{hosted['slot']}=y",

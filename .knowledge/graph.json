@@ -25362,6 +25362,11 @@
   },
   {
    "count": 1,
+   "dst": "test_a_chip_without_a_radio_takes_the_radio_settings_of_sdkconfig_defaults",
+   "src": "tools/dbt/tests/test_idf_611_toolchain.py"
+  },
+  {
+   "count": 1,
    "dst": "test_activation_script_of_another_version_is_refused",
    "src": "tools/dbt/tests/test_idf_611_toolchain.py"
   },
@@ -25453,11 +25458,6 @@
   {
    "count": 1,
    "dst": "test_the_log_writer_is_installed_at_boot",
-   "src": "tools/dbt/tests/test_idf_611_toolchain.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_the_owe_soft_ap_is_off_on_a_hosted_radio_too",
    "src": "tools/dbt/tests/test_idf_611_toolchain.py"
   },
   {
@@ -39144,6 +39144,7 @@
    "test_a_changed_value_is_a_conflict",
    "test_a_changelog_without_the_version_heading_is_refused",
    "test_a_chip_select_held_by_the_bus_itself_is_refused",
+   "test_a_chip_without_a_radio_takes_the_radio_settings_of_sdkconfig_defaults",
    "test_a_claimed_pin_names_its_owner",
    "test_a_clause_missing_from_the_header_is_seen",
    "test_a_clause_without_a_test_fails",
@@ -42805,7 +42806,6 @@
    "test_the_overflow_never_holds_more_than_its_bound",
    "test_the_overlay_variables_are_cleared_around_a_default_build",
    "test_the_overview_documents_the_posix_flags",
-   "test_the_owe_soft_ap_is_off_on_a_hosted_radio_too",
    "test_the_p4_app_libc_float_math_needs_no_software_double",
    "test_the_p4_defaults_to_hex_psram_without_the_s3_keys",
    "test_the_p4_is_built_ilp32f",

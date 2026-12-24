@@ -216,17 +216,27 @@ def test_kconfig_defaults_for_6_1():
     assert "CONFIG_ESP_SYSTEM_MEMPROT_FEATURE" not in bspgen
 
 
-def test_the_owe_soft_ap_is_off_on_a_hosted_radio_too(regenerated_root):
-    """With a companion chip CONFIG_ESP_WIFI_* derives from CONFIG_WIFI_RMT_*, so the value
-    of sdkconfig.defaults never reaches the build and the host would announce the feature."""
-    line = "# CONFIG_WIFI_RMT_ENABLE_WPA3_OWE_SOFTAP is not set"
-    hosted = []
+def test_a_chip_without_a_radio_takes_the_radio_settings_of_sdkconfig_defaults(regenerated_root):
+    """There CONFIG_ESP_WIFI_* derives from CONFIG_WIFI_RMT_*, so a value of
+    sdkconfig.defaults that is not repeated under the second name never reaches the build:
+    the host announces the feature, and dbt refuses the board's next build."""
+    from dbt.sdkconfig_check import declared_config
+    policy = {k: v for k, v in declared_config([REPO_ROOT / "sdkconfig.defaults"]).items()
+              if k.startswith("CONFIG_ESP_WIFI_")}
+    assert policy["CONFIG_ESP_WIFI_ENABLE_WPA3_OWE_SOFTAP"] == "n"
+    p4 = []
     for fragment in sorted((regenerated_root / "boards").glob("*/sdkconfig.board")):
-        lines = fragment.read_text().splitlines()
-        is_hosted = "CONFIG_ESP_WIFI_REMOTE_LIBRARY_HOSTED=y" in lines
-        assert (line in lines) == is_hosted, fragment.parent.name
-        hosted += [fragment.parent.name] * is_hosted
-    assert hosted == ["guition-jc4880p443c"]
+        got = declared_config([fragment])
+        if (fragment.parent / "idf_target.txt").read_text().strip() != "esp32p4":
+            assert not any(k.startswith("CONFIG_WIFI_RMT_") for k in got), fragment.parent.name
+            continue
+        p4.append(fragment.parent.name)
+        for key, value in policy.items():
+            if key in ("CONFIG_ESP_WIFI_CACHE_TX_BUFFER_NUM",  # offered only with SPIRAM_TRY_ALLOCATE_WIFI_LWIP
+                       "CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER"):   # already the remote choice's default
+                continue
+            assert got.get(key.replace("ESP_WIFI", "WIFI_RMT")) == value, (fragment.parent.name, key)
+    assert p4 == ["esp32p4-devkitm", "guition-jc4880p443c"]
 
 
 def test_the_lock_file_is_on_6_1_1_and_keeps_its_target():
