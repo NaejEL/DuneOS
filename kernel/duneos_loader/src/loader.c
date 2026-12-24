@@ -204,8 +204,16 @@ static bool   s_exec_pool_dram = false;   /* the pool is 8-bit D/IRAM, not IRAM-
 static size_t s_exec_overflow_bound = EXEC_OVERFLOW_MAX;
 #endif
 
-#if defined(CONFIG_IDF_TARGET_ESP32S3) && !defined(CONFIG_DUNEOS_PSRAM_APP_EXEC) && \
-    !defined(CONFIG_DUNEOS_TARGET_QEMU)
+#if defined(CONFIG_IDF_TARGET_ESP32S3)
+#ifdef CONFIG_DUNEOS_PSRAM_APP_EXEC
+#define EXEC_OVERFLOW_OFF 1
+#endif
+#ifdef CONFIG_DUNEOS_TARGET_QEMU
+#define EXEC_OVERFLOW_OFF 1
+#endif
+#endif
+
+#if defined(CONFIG_IDF_TARGET_ESP32S3) && !defined(EXEC_OVERFLOW_OFF)
 #ifndef CONFIG_DUNEOS_EXEC_OVERFLOW_KB
 #define CONFIG_DUNEOS_EXEC_OVERFLOW_KB 32
 #endif
