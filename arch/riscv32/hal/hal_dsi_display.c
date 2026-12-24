@@ -53,7 +53,7 @@ static int errno_of(esp_err_t err)
     }
 }
 
-static bool on_refresh_done(esp_lcd_panel_handle_t panel,
+static bool on_vsync(esp_lcd_panel_handle_t panel,
                             esp_lcd_dpi_panel_event_data_t *edata, void *user_ctx)
 {
     (void)panel; (void)edata; (void)user_ctx;
@@ -151,7 +151,7 @@ int duneos_hal_dsi_open(const duneos_hal_dsi_cfg_t *cfg)
         }
     }
 
-    esp_lcd_dpi_panel_event_callbacks_t cbs = { .on_refresh_done = on_refresh_done };
+    esp_lcd_dpi_panel_event_callbacks_t cbs = { .on_vsync = on_vsync };
     rc = errno_of(esp_lcd_dpi_panel_register_event_callbacks(s_dpi, &cbs, NULL));
     if (rc)
         goto fail;

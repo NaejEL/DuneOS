@@ -62,3 +62,7 @@ The `qemu:` key's meaning is deliberately narrow — "internal SRAM is not dual-
 - **Emulating the peripherals** (ST7789, I2C keyboard, SD) — rejected here. It requires device models in C inside Espressif's QEMU fork, plus maintaining that fork. [ADR 007](007-multi-arch-smoke-test.md) already places a Linux simulator target in Phase 26, which is the natural home for mocked drivers.
 - **Renode** instead of QEMU — rejected. Better peripheral modelling, but no ESP32-S3 support of the maturity Espressif's fork has, and no integration with `idf.py`.
 - **Hardware-in-the-loop** (a board wired to CI) — not rejected on merit, deferred on cost. It is the only thing that tests the real peripherals, and it remains the right answer for the display/keyboard/SD paths this bench cannot reach.
+
+## Addendum — ESP-IDF 6.1.1 (2026-12)
+
+`idf.py qemu` and the QEMU pin come from ESP-IDF 6.1.1: its `tools.json` names `esp_develop_9.2.2_20260417` (6.0.1 pinned `esp_develop_9.2.2_20250817`), and `dbt` expects that version. CI and the release job run the `espressif/idf:v6.1.1` image.

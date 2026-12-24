@@ -109,7 +109,7 @@ def test_flash_and_monitor_carry_the_same_target_as_the_build(root, monkeypatch)
     ESP_IDF.monitor("/dev/ttyACM0", build, sdk)
 
     prefix = _target(root, A)
-    assert calls == [prefix + ["build"], prefix + ["-p", "/dev/ttyACM0", "flash"],
+    assert calls == [prefix + ["build"], prefix + ["-p", "/dev/ttyACM0", "flash", "--all"],
                      prefix + ["-p", "/dev/ttyACM0", "monitor"]]
 
 
@@ -289,3 +289,16 @@ def test_the_tui_guard_reads_the_boards_sdkconfig(root):
     assert tui.DbtApp._check_sdkconfig(App(), A) is False
     assert str(seeded) in errors[0]
     assert tui.DbtApp._check_sdkconfig(App(), B) is True
+
+
+def test_a_directory_of_another_esp_idf_gets_the_one_message_that_says_so(root, idf, capsys):
+    """Its sdkconfig contradicts the board too; the list of symbols would hide the cause."""
+    _use(root, A)
+    path = _seed_stale(root, A)
+    path.write_text("# Espressif IoT Development Framework (ESP-IDF) 6.0.1 Project Configuration\n"
+                    + path.read_text())
+    with pytest.raises(SystemExit) as stop:
+        cli.main(["flash", "kernel", "--build-only"])
+    assert "ESP-IDF 6.0" in str(stop.value)
+    assert SYMBOL not in capsys.readouterr().out
+    assert idf == []

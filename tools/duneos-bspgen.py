@@ -33,6 +33,10 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
   psram_app_exec bool    true runs app code from PSRAM through the instruction-bus
                          alias instead of the internal IRAM exec pool (ESP32-S3 with
                          PSRAM only; default false). ADR 057.
+  flash_mode    string   quad | octal  (ESP32-S3 only): how the flash chip is wired.
+                         'quad' leaves ESP-IDF's octal flash driver out of the kernel;
+                         'octal' selects octal flash. Omit it when unsure: the driver
+                         stays, and a chip that needs it still boots.
   flash_driver  string   rom | idf  (ESP32-S3 only, not octal flash). 'rom' runs the SPI
                          flash driver from the chip ROM; omit to keep ESP-IDF's.
   dcache_kb     int      16 | 32 | 64  (ESP32-S3 only): data cache size; omit to keep
@@ -280,7 +284,7 @@ KNOWN_BOARD_KEYS = {
     "flash_size_mb", "sysbin_size_kb", "psram_size_mb", "psram_type", "psram_kernel_exec", "psram_app_exec",
     "main_task_stack", "chip_rev_min", "wifi_min_free_internal",
     "wifi_min_largest_block", "wifi_static_rx_buffers", "exec_keep_bytes",
-    "flash_driver", "dcache_kb",
+    "flash_mode", "flash_driver", "dcache_kb",
     # console and boot
     "console", "recovery_pin", "pwr_enable_pin", "hold_low_pins",
     # buses and peripherals
@@ -333,7 +337,7 @@ WATCHDOG_POLICY_PREFIXES = (
 WATCHDOG_POLICY_ALLOWED = frozenset({"CONFIG_ESP_INT_WDT_TIMEOUT_MS"})
 
 # Legacy spellings Kconfig still accepts and maps onto the policy symbols: the
-# esp_system component's sdkconfig.rename (ESP-IDF v6.0.1) and its per-chip
+# esp_system component's sdkconfig.rename (ESP-IDF v6.1.1) and its per-chip
 # sdkconfig.rename.esp32* files (CONFIG_ESP32_PANIC*, CONFIG_ESP32S2_PANIC*, ...).
 KCONFIG_LEGACY_RENAMES = {
     "CONFIG_INT_WDT": "CONFIG_ESP_INT_WDT",
@@ -907,10 +911,26 @@ def validate_wifi_threshold(board: dict, yaml_path: Path, key: str, low: int, hi
         die(f"{where} is declared on a board with no WiFi radio.")
 
 
+# sdkconfig.defaults tunes the radio through CONFIG_ESP_WIFI_*. On a chip with no radio of its
+# own ESP-IDF derives those from the WIFI_RMT_* symbols of the remote radio, which would silently
+# keep their own defaults and contradict sdkconfig.defaults at the next build. Same values, new names.
+REMOTE_RADIO_LINES = (
+    "CONFIG_WIFI_RMT_STATIC_RX_BUFFER_NUM=4",
+    "CONFIG_WIFI_RMT_DYNAMIC_RX_BUFFER_NUM=8",
+    "CONFIG_WIFI_RMT_DYNAMIC_TX_BUFFER_NUM=8",
+    "CONFIG_WIFI_RMT_MGMT_SBUF_NUM=8",
+    "# CONFIG_WIFI_RMT_AMPDU_TX_ENABLED is not set",
+    "# CONFIG_WIFI_RMT_AMPDU_RX_ENABLED is not set",
+    "# CONFIG_WIFI_RMT_IRAM_OPT is not set",
+    "# CONFIG_WIFI_RMT_RX_IRAM_OPT is not set",
+    "# CONFIG_WIFI_RMT_ENABLE_WPA3_OWE_SOFTAP is not set",
+)
+
 OCTAL_FLASH_SYMBOLS = ("CONFIG_ESPTOOLPY_OCT_FLASH", "CONFIG_ESPTOOLPY_FLASHMODE_OPI",
                        "CONFIG_ESPTOOLPY_FLASHMODE_OCT")
 RAM04_SYMBOLS = ("CONFIG_SPI_FLASH_ROM_IMPL", "CONFIG_ESP32S3_DATA_CACHE_16KB",
                  "CONFIG_ESP32S3_DATA_CACHE_32KB", "CONFIG_ESP32S3_DATA_CACHE_64KB")
+OCTAL_FLASH_DRIVER = "CONFIG_SPI_FLASH_SUPPORT_MXIC_OPI_CHIP"
 
 
 def validate_flash_and_dcache(board: dict, yaml_path: Path) -> None:
@@ -920,6 +940,21 @@ def validate_flash_and_dcache(board: dict, yaml_path: Path) -> None:
         if sym in RAM04_SYMBOLS:
             die(f"'{yaml_path}' sets {sym} through a raw kconfig entry: use the typed "
                 "key (flash_driver, dcache_kb), which is validated against the target.")
+        if sym == OCTAL_FLASH_DRIVER:
+            die(f"'{yaml_path}' sets {sym} through a raw kconfig entry: use the typed "
+                "key flash_mode. An octal flash without this driver never boots.")
+    if "flash_mode" in board:
+        fm = board["flash_mode"]
+        if fm not in ("quad", "octal"):
+            die(f"'{yaml_path}' flash_mode must be 'quad' or 'octal', got {fm!r}.")
+        if cpu != "esp32s3":
+            die(f"'{yaml_path}' sets flash_mode but cpu is {cpu!r}: only the ESP32-S3 "
+                "runs from octal flash.")
+        if fm == "quad" and any(sym in OCTAL_FLASH_SYMBOLS for sym in raw):
+            die(f"'{yaml_path}' sets flash_mode: quad and an octal flash kconfig entry.")
+        if fm == "octal" and board.get("flash_driver") == "rom":
+            die(f"'{yaml_path}' sets flash_driver: rom on an octal flash (flash_mode: "
+                "octal): the ROM driver does not support it.")
     if "flash_driver" in board:
         fd = board["flash_driver"]
         if fd not in ("rom", "idf"):
@@ -2420,6 +2455,14 @@ def generate_sdkconfig_board(board: dict) -> str:
         "",
     ]
 
+    if board.get("flash_mode") == "quad":
+        lines += ["# Quad flash: no octal flash driver", f"# {OCTAL_FLASH_DRIVER} is not set", ""]
+    elif board.get("flash_mode") == "octal":
+        lines += ["# Octal flash", "CONFIG_ESPTOOLPY_OCT_FLASH=y", f"{OCTAL_FLASH_DRIVER}=y", ""]
+    elif board["cpu"] == "esp32s3":
+        # Said, not left to ESP-IDF's default: a build directory made while the board declared
+        # `quad` caches the driver as off, and only a contradiction makes dbt refuse it.
+        lines += ["# Flash not declared quad: the octal flash driver stays", f"{OCTAL_FLASH_DRIVER}=y", ""]
     if board.get("flash_driver") == "rom":
         lines += ["# Flash driver in ROM", "CONFIG_SPI_FLASH_ROM_IMPL=y", ""]
     if "dcache_kb" in board:
@@ -2454,6 +2497,8 @@ def generate_sdkconfig_board(board: dict) -> str:
             lines += ["CONFIG_SPIRAM_MODE_QUAD=y"]
         if board.get("psram_app_exec") is True:
             lines += ["CONFIG_DUNEOS_PSRAM_APP_EXEC=y"]
+        lines += ["# Keeps FatFs buffers in PSRAM (see sdkconfig.defaults)",
+                  "CONFIG_FATFS_ALLOC_PREFER_ALIGNED_WORK_BUFFERS=y"]
     else:
         lines += ["# PSRAM", "CONFIG_SPIRAM=n"]
     lines.append("")
@@ -2573,7 +2618,7 @@ def generate_sdkconfig_board(board: dict) -> str:
 
     # ---- Memory protection (must be off for dynamic code loading) ----
     lines += ["# Dynamic app loading requires no MEMPROT",
-              "CONFIG_ESP_SYSTEM_MEMPROT_FEATURE=n", ""]
+              "CONFIG_ESP_SYSTEM_MEMPROT=n", ""]
 
     # ---- DuneOS drivers ----
     lines += ["# DuneOS kernel drivers", "CONFIG_DUNEOS_DRV_NULL=y",
@@ -2695,6 +2740,9 @@ def generate_sdkconfig_board(board: dict) -> str:
                   "CONFIG_DUNEOS_DRV_COMPANION=y", ""]
 
     hosted = board_facts.wifi_hosted(board)
+    if not hosted and board["cpu"] == "esp32p4":
+        lines += ["# No radio here: ESP-IDF offers the remote one on every ESP32-P4, none is linked",
+                  *REMOTE_RADIO_LINES, ""]
     if hosted:
         w = hosted["width"]
         lines += [
@@ -2707,17 +2755,7 @@ def generate_sdkconfig_board(board: dict) -> str:
             "CONFIG_SLAVE_IDF_TARGET_ESP32C6=y",
             "CONFIG_ESP_HOSTED_ENABLED=y",
             "CONFIG_ESP_HOSTED_SDIO_HOST_INTERFACE=y",
-            # sdkconfig.defaults tunes the radio's buffers through CONFIG_ESP_WIFI_*; with a
-            # companion those are derived from the WIFI_RMT_* symbols (esp_wifi_remote), which
-            # would silently keep esp_wifi_remote's own defaults. Same values, new names.
-            "CONFIG_WIFI_RMT_STATIC_RX_BUFFER_NUM=4",
-            "CONFIG_WIFI_RMT_DYNAMIC_RX_BUFFER_NUM=8",
-            "CONFIG_WIFI_RMT_DYNAMIC_TX_BUFFER_NUM=8",
-            "CONFIG_WIFI_RMT_MGMT_SBUF_NUM=8",
-            "# CONFIG_WIFI_RMT_AMPDU_TX_ENABLED is not set",
-            "# CONFIG_WIFI_RMT_AMPDU_RX_ENABLED is not set",
-            "# CONFIG_WIFI_RMT_IRAM_OPT is not set",
-            "# CONFIG_WIFI_RMT_RX_IRAM_OPT is not set",
+            *REMOTE_RADIO_LINES,
             "# CONFIG_ESP_HOSTED_TRANSPORT_RESTART_ON_FAILURE is not set",
             "# CONFIG_ESP_HOSTED_WIFI_AUTO_CONNECT_ON_STA_START is not set",
             f"CONFIG_ESP_HOSTED_SDIO_SLOT_{hosted['slot']}=y",

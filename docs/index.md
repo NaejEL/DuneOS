@@ -50,6 +50,6 @@ With it you can scan the radio waves around you, copy a remote control, read an 
 - **Boards:** the M5Stack CardPuter and the LilyGo T-Embed CC1101 (ESP32-S3), the
   M5Stack Core and the KinCony A16 (ESP32), and the Guition JC4880P443C
   (ESP32-P4, RISC-V).
-- **Toolchain:** ESP-IDF v6.0.1, CMake, `xtensa-esp32s3-elf-gcc`, and the `dbt`
+- **Toolchain:** ESP-IDF v6.1.1, CMake, `xtensa-esp32s3-elf-gcc`, and the `dbt`
   Python tool for apps and system images.
 - **How it works inside:** see [Architecture](dev/architecture.md).

@@ -3,8 +3,9 @@ board:
   arch: xtensa-esp32s3
   sdk: esp-idf
   cpu: esp32s3
-  # ESP32-S3FN8: 8MB embedded flash (octal), NO external PSRAM
+  # ESP32-S3FN8: 8MB embedded quad flash, NO external PSRAM
   flash_size_mb: 8
+  flash_mode: quad   # measured: GigaDevice GD25Q64, see below
   # console: none — disables the ESP-IDF early-boot serial console entirely.
   # This does NOT mean "no log output". DuneOS redirects all ESP_LOG* output to
   # USB CDC at runtime via esp_log_set_vprintf (drv_usb_cdc_attach_log).

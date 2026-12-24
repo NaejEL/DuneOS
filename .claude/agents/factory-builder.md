@@ -59,7 +59,7 @@ End with a short report: spec handled; files created or modified (one sentence e
 
 ## DuneOS specifics
 
-DuneOS is a minimalist OS for ESP32-S3 microcontrollers (C17, ESP-IDF v6.0.1, CMake) with dynamic loading of `.dap` applications, and Python tooling (`tools/dbt/`, `tools/duneos-bspgen.py`).
+DuneOS is a minimalist OS for ESP32-S3 microcontrollers (C17, ESP-IDF v6.1.1, CMake) with dynamic loading of `.dap` applications, and Python tooling (`tools/dbt/`, `tools/duneos-bspgen.py`).
 
 Read `CLAUDE.md` at the root before writing a single line — in particular "Hard-Won Lessons" and "Key Technical Decisions". Non-negotiable reminders:
 

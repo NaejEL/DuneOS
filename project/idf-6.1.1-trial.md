@@ -68,3 +68,57 @@ Every `CONFIG_*` of `sdkconfig.defaults` plus `sdkconfig.board` was compared to 
 ## Effort estimate
 
 Trivial for "does it build": one version-gate line. Real adoption is hours of work plus board runs: update the gate/docs, regenerate the lock, run the full "Pending board runs" set on both boards watching RAM headroom and the Wi-Fi/USB paths.
+
+## Follow-up (2026-12-24)
+
+The owner decided on 2026-12-24 to move to v6.1.1: `specs/SPEC-idf-611-01.md` carries the work. The
+trial's remark that renaming `CONFIG_ESP_SYSTEM_MEMPROT_FEATURE` would break 6.0.1 was wrong: the
+new name exists in both versions.
+
+## SDMMC controller sequences (AC8)
+
+DuneOS keeps no "controller created" flag since the `sdmmc_host_init` wrap went; `sd_sdmmc_host_ensure()` in `kernel/duneos_kernel/src/vfs.c` asks the driver each time and tracks only its own slot (`s_sdmmc_up`). An eject (`sd_card_release()`) only forgets the card: the slot, the controller and the LDO stay up, and `s_sdmmc_up` stays true. The slot is released at the **next bring-up**, by `sd_card_bring_up()`, because a slot that ran a card is rebuilt and not reset; the driver then tries to delete the controller too. Read from `esp_driver_sdmmc/legacy/src/sdmmc_host.c` (6.1.1) and the code, not run on a board (AC22 and AC21 run it):
+
+| Step | SD first | WiFi first |
+| --- | --- | --- |
+| 1 | mount: `sdmmc_host_init()` creates the controller, `init_slot(0)` | `esp_hosted` `sdmmc_host_init()` creates the controller, slot 1 |
+| 2 | WiFi up: `sdmmc_host_init()` answers with the controller it holds, slot 1 added | mount: `sdmmc_host_init()` returns the existing controller (`ESP_ERR_INVALID_STATE` is accepted), `init_slot(0)` |
+| 3 | eject: the card is forgotten, nothing is released | the same |
+| 4 | mount: `deinit_slot(0)`, and slot 1 keeps the controller; `sdmmc_host_init()` answers with it, `init_slot(0)` | the same |
+| 4, WiFi never started | mount: `deinit_slot(0)` deletes the controller and the driver forgets it; `sdmmc_host_init()` creates a new one (a flag kept for ever would have skipped this and found none), `init_slot(0)` | - |
+
+## One `esp_wifi_remote` on the Guition (AC9)
+
+Built on 2026-12-24 with `dbt flash kernel --build-only`, read from `build-guition-jc4880p443c/duneos.map` and `nm duneos.elf`. `esp_hosted` resolves to 2.11.7 and the managed `esp_wifi_remote` to 1.6.5; option (a) of Q3 holds.
+
+| Symbol | Definitions in the image | 6.0.1 | 6.1.1 |
+| --- | --- | --- | --- |
+| `esp_wifi_init` | 1 (weak, a call to `esp_wifi_remote_init`) | `libespressif__esp_hosted.a(esp_wifi_weak.c.obj)` | the same |
+| `esp_wifi_remote_init` | 1 (strong) | `libespressif__esp_hosted.a(esp_hosted_api.c.obj)` | the same |
+| `esp_wifi_internal_tx` | 1 (weak) | `libespressif__esp_wifi_remote.a(esp_wifi_remote_net.c.obj)` | `libesp_wifi.a(esp_wifi_remote_net.c.obj)`, ESP-IDF's copy |
+
+The managed component contributes no object. ESP-IDF's `esp_wifi_remote_weak.c` (the "unsupported" stubs) and `esp_wifi_with_remote.c` are compiled and not linked. Resolved buffers, equal to what bspgen emits: `WIFI_RMT_STATIC_RX_BUFFER_NUM=4`, `WIFI_RMT_DYNAMIC_RX_BUFFER_NUM=8`, `WIFI_RMT_DYNAMIC_TX_BUFFER_NUM=8`, `WIFI_RMT_MGMT_SBUF_NUM=8`; `AMPDU_TX`, `AMPDU_RX`, `IRAM_OPT` and `RX_IRAM_OPT` off.
+
+## Build proofs (2026-12-24)
+
+- `dbt flash kernel --build-only` exits 0 for the ten boards of `boards/`, with no compiler warning. Both P4 boards also accept a second build of the same directory. ESP-IDF 6.1.1's own CMake adds one notice kind, about include paths between its `esp_wifi` and `wpa_supplicant` components.
+- `dbt buildall` on the CardPuter, T-Embed, Core and Guition: 140, 147, 138 and 134 app images, every SHA-256 equal to the base commit's on 6.0.1. The compiler, assembler and linker files of the two ESP-IDF tool directories are the same (GCC 15.2.0). Going back to 6.0.1 therefore needs only the kernel.
+- `dbt qemu` passes its three payloads on `esp32s3-qemu` and `esp32s3-qemu-psram` with the pinned `esp_develop_9.2.2_20260417`.
+- `dbt release` completes for `cardputer-release` and `t-embed-release`.
+- The `sdkconfig` differences are in `project/idf-6.1.1-kconfig.md`, the RAM figures in `project/net-ram-ledger.md`.
+
+## Where the tree still says 6.0 (AC18)
+
+`git grep -nE "v?6\.0(\.1|\.x)?\b"`, without the numbers that are not a version (`65536.0`, `2.6.0`, `[0.6.0]`, `pyyaml==6.0.3`) and without `specs/`, dated contracts of their own time.
+
+| Files | Why it stays |
+| --- | --- |
+| `firmware/esp_hosted_slave_c6/{recipe.yaml,dependencies.lock}`, `docs/dev/dbt/overview.md`, ADR 076 | the companion image is still built with 6.0.1 |
+| `tools/dbt/tests/test_idf_611_toolchain.py`, `tools/dbt/companion.py`, `docs/dev/dbt/overview.md` | the version gate names what it refuses, or a parameter's form |
+| `CHANGELOG.md`, `ROADMAP.md`, `project/roadmap/**`, `project/roadmap-archive.md`, `project/legacy-audit.md`, this file, `project/net-ram-ledger.md`, `project/wifi-blob-inventory.md` | dated records and before/after figures |
+| ADR 008, 016, 039, 060, 062, 078 | the decision as it was read on 6.0.1; each has a 6.1.1 addendum |
+| `boards/m5stack-*/ram_budget.yaml` | the basis of a dated figure |
+| `docs/audit-ble-cost-2026-12.md`, `project/psram-app-exec-study.md`, `docs/dev/psram-app-exec.md`, `docs/dev/usb-msc-shared-spi.md`, `docs/qemu-test-bench.md:362`, `docs/backlog.md` | measurements and source readings with 6.0.1 line numbers |
+| `kernel/duneos_kernel/src/osal_freertos.c:660`, `tools/dbt/tests/test_select_error_no_spin.py`, `tools/dbt/tests/test_riscv_float_abi.py`, `tools/dbt/constants.py` | a source reading that names the version it was made on; `task_wdt.c` is unchanged in 6.1.1 |
+| `tools/dbt/tests/test_qemu.py` | captured boot logs used as test input |
+| `sdkconfig.defaults`, `tests/host/test_console_log.c`, `platform/esp_idf/duneos_hosted/idf_component.yml`, `tests/board/idf-611-*.yaml` | say what changed from 6.0 |

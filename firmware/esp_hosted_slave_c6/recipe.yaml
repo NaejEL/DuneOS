@@ -5,6 +5,9 @@ package: espressif/esp_hosted
 version: 2.11.7
 subdir: slave
 chip: esp32c6
+# The ESP-IDF this image is built with: its lock file and the catalogue hash record it.
+# `dbt companion build` refuses any other one, whatever the repository itself builds with.
+idf: 6.0.1
 # Applied after the upstream's sdkconfig.defaults and sdkconfig.defaults.esp32c6 (the SDIO
 # transport, WiFi and BLE capabilities 0xd are upstream's C6 default).
 sdkconfig_overlay: sdkconfig.duneos

@@ -144,7 +144,7 @@ def test_idf_plugin_points_idf_py_at_the_ab_build(monkeypatch, tmp_path):
     cfg = build / "sdkconfig"
     ESP_IDF.flash_kernel(build, "/dev/ttyACM9", 460800, [], sdkconfig=cfg)
     assert seen == [["-B", str(build), "-D", f"SDKCONFIG={cfg}",
-                     "-p", "/dev/ttyACM9", "flash"]]
+                     "-p", "/dev/ttyACM9", "flash", "--all"]]
 
 
 def test_enforcement_sees_the_overlay_against_a_stale_default_sdkconfig(

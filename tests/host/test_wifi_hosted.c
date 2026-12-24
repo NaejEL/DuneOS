@@ -47,7 +47,7 @@ static struct {
     enum link link;
     int       hosted_init_rc, wifi_init_rc;
     int       hosted_init_calls, wifi_init_calls, start_calls;
-    int       disconnect_calls, scan_calls, storage_ram, sdmmc_real_rc;
+    int       disconnect_calls, scan_calls, storage_ram;
     int       set_mode_calls, set_config_calls;
     struct attempt script[8];
     int       script_n;
@@ -248,7 +248,6 @@ static void fresh(void)
 {
     memset(&g, 0, sizeof(g));
     g.mem_free = 600u * KIB;
-    g.sdmmc_real_rc = ESP_OK;
     s_slept_ms = 0;
     s_transport_started = false;
     s_handlers_registered = false;
@@ -467,25 +466,6 @@ static void test_the_companions_own_association_is_dropped_and_nothing_is_stored
     CHECK(g.disconnect_calls >= 1);
 }
 
-static int s_real_calls;
-esp_err_t __real_sdmmc_host_init(void) { s_real_calls++; return g.sdmmc_real_rc; }
-
-static void test_the_sdmmc_controller_is_created_once_whoever_asks_first(void)
-{
-    fresh();
-    s_sdmmc_host_created = false;
-    s_real_calls = 0;
-    g.sdmmc_real_rc = ESP_ERR_NO_MEM;
-    CHECK_INT(__wrap_sdmmc_host_init(), ESP_ERR_NO_MEM);
-    CHECK(!s_sdmmc_host_created);
-    g.sdmmc_real_rc = ESP_OK;
-    CHECK_INT(__wrap_sdmmc_host_init(), ESP_OK);
-    g.sdmmc_real_rc = ESP_ERR_NOT_FOUND;
-    CHECK_INT(__wrap_sdmmc_host_init(), ESP_OK);
-    CHECK_INT(__wrap_sdmmc_host_init(), ESP_OK);
-    CHECK_INT(s_real_calls, 2);
-}
-
 static int s_seen[8], s_seen_n;
 static void record(int ev, void *ctx) { (void)ctx; s_seen[s_seen_n++] = ev; }
 
@@ -564,7 +544,6 @@ int main(void)
     test_a_companion_that_never_answers_is_a_timeout();
     test_a_failed_bring_up_can_be_retried();
     test_the_companions_own_association_is_dropped_and_nothing_is_stored();
-    test_the_sdmmc_controller_is_created_once_whoever_asks_first();
     test_the_event_callback_gets_only_the_four_link_events();
     test_the_boot_log_says_what_the_slave_runs_against_the_pin();
     test_the_update_link_is_brought_up_once_and_left_alone_by_the_wifi_stack();

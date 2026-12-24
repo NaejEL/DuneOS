@@ -508,13 +508,43 @@ def test_find_qemu_resolves_from_the_idf_tools_tree(tmp_path, monkeypatch):
     assert esp_idf.qemu_available() is True
 
 
-def test_find_qemu_prefers_the_newest_version_directory(tmp_path, monkeypatch):
-    _fake_tools_tree(tmp_path, "esp_develop_9.0.0_20240101")
-    newest = _fake_tools_tree(tmp_path, "esp_develop_9.2.2_20250817")
+def test_find_qemu_takes_only_the_pinned_version_of_a_tools_tree(tmp_path, monkeypatch):
+    """An older ESP-IDF on the same PC leaves its own QEMU behind."""
+    _fake_tools_tree(tmp_path, "esp_develop_9.2.2_20250817")
     monkeypatch.setenv("IDF_TOOLS_PATH", str(tmp_path))
     monkeypatch.delenv("DUNEOS_QEMU", raising=False)
     monkeypatch.setattr(esp_idf.shutil, "which", lambda _n: None)
-    assert esp_idf.find_qemu() == newest
+    monkeypatch.setattr(esp_idf.Path, "home", staticmethod(lambda: tmp_path / "home"))
+    assert esp_idf.find_qemu() is None
+    pinned = _fake_tools_tree(tmp_path, esp_idf.QEMU_TOOL_VERSION)
+    assert esp_idf.find_qemu() == pinned
+
+
+def test_qemu_lives_in_the_tools_directory_of_the_esp_idf_tree(tmp_path, monkeypatch):
+    """A second ESP-IDF keeps its tools in ~/.espressif-<version>: both the lookup and
+    the install go there, never to the other version's ~/.espressif."""
+    monkeypatch.delenv("IDF_TOOLS_PATH", raising=False)
+    monkeypatch.delenv("DUNEOS_QEMU", raising=False)
+    monkeypatch.setattr(esp_idf.shutil, "which", lambda _n: None)
+    monkeypatch.setattr(esp_idf.Path, "home", staticmethod(lambda: tmp_path))
+    idf = tmp_path / "esp-idf-v6.1.1"
+    (idf / "tools").mkdir(parents=True)
+    (idf / "tools" / "idf_tools.py").write_text("")
+    (idf / "version.txt").write_text("v6.1.1\n")
+    own = tmp_path / ".espressif-6.1.1"
+    own.mkdir()
+    _fake_tools_tree(tmp_path / ".espressif", "esp_develop_9.2.2_20250817")
+    monkeypatch.setattr(esp_idf, "find_toolchain_root", lambda: idf)
+    assert esp_idf.find_qemu() is None
+
+    def install(cmd, env):
+        assert env["IDF_TOOLS_PATH"] == str(own)
+        _fake_tools_tree(own, esp_idf.QEMU_TOOL_VERSION)
+        return esp_idf.subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr(esp_idf.subprocess, "run", install)
+    assert esp_idf.install_qemu() is True
+    assert esp_idf.find_qemu().is_relative_to(own)
 
 
 def test_find_qemu_falls_back_to_path(tmp_path, monkeypatch):

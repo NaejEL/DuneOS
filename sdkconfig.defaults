@@ -38,6 +38,15 @@ CONFIG_ESP_INT_WDT=y
 # FatFS LFN — required for filenames with >3-char extensions (e.g. .json, .dap)
 CONFIG_FATFS_LFN_HEAP=y
 CONFIG_FATFS_MAX_LFN=255
+# Where FatFs takes its buffers, kept as ESP-IDF 6.0 had it. Off, 6.1's ff_memalloc() is a plain
+# default allocation, which is what a board without PSRAM had. A board with PSRAM needs it on:
+# 6.1 looks at CONFIG_FATFS_ALLOC_PREFER_EXTRAM only then, and off would move the buffers to
+# internal RAM. bspgen sets it for those boards.
+CONFIG_FATFS_ALLOC_PREFER_ALIGNED_WORK_BUFFERS=n
+
+# 6.1 defaults the OWE-only soft AP on. DuneOS's access point is WPA2/WPA3-PSK or open
+# and never offers OWE; the option links its handshake and crypto glue into the image.
+CONFIG_ESP_WIFI_ENABLE_WPA3_OWE_SOFTAP=n
 
 # Phase 20: FreeRTOS stack canary — fills bottom of each task stack with 0xa5a5a5a5
 # and checks it at every context switch. vApplicationStackOverflowHook fires on

@@ -57,9 +57,9 @@ def code(text, strings=True):
 def version_guard_problems(text):
     problems = []
     src = code(text)
-    if not re.search(r"#if\s+ESP_IDF_VERSION\s*!=\s*ESP_IDF_VERSION_VAL\(\s*6\s*,\s*0\s*,\s*1\s*\)"
+    if not re.search(r"#if\s+ESP_IDF_VERSION\s*!=\s*ESP_IDF_VERSION_VAL\(\s*6\s*,\s*1\s*,\s*1\s*\)"
                      r"\s*\n\s*#error", src):
-        problems.append("no #error on an ESP-IDF version other than 6.0.1")
+        problems.append("no #error on an ESP-IDF version other than 6.1.1")
     for macro in STATIC_ASSERT_MACROS:
         if not re.search(r"_Static_assert\([^;]*\b%s\b" % macro, src):
             problems.append(f"no _Static_assert on {macro}")
@@ -115,7 +115,7 @@ def test_the_version_guard_and_the_static_assertions_are_present():
 
 
 def test_a_planted_missing_version_guard_is_caught():
-    text = blob(HAL_C).replace("#if ESP_IDF_VERSION != ESP_IDF_VERSION_VAL(6, 0, 1)",
+    text = blob(HAL_C).replace("#if ESP_IDF_VERSION != ESP_IDF_VERSION_VAL(6, 1, 1)",
                                "#if 0")
     assert any("#error" in p for p in version_guard_problems(text))
 

@@ -3,6 +3,8 @@ board:
   arch: xtensa-esp32s3
   sdk: esp-idf
   cpu: esp32s3
+  # No flash_mode: this board is sold with quad (WROOM-1) and octal (WROOM-2) flash modules,
+  # so the octal driver stays in.
   flash_size_mb: 8
   psram_size_mb: 8
   psram_type: opi   # OPI PSRAM, 80 MHz

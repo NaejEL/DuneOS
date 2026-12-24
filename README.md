@@ -32,7 +32,7 @@ block-beta
   end
   net["Network — netdev layer (wlan0, ap0, eth0, lo), lwIP behind a seam"]
   hal["HAL — one pure-C hal_*.h per peripheral, implemented per chip family under arch/"]
-  idf["SDK entry (duneos/platform.h): ESP-IDF v6.0.1 + FreeRTOS behind the OSAL"]
+  idf["SDK entry (duneos/platform.h): ESP-IDF v6.1.1 + FreeRTOS behind the OSAL"]
   style apps fill:#1e88e533,stroke:#1e88e5,stroke-width:2px
   style abi fill:#e0a80033,stroke:#e0a800,stroke-width:2px
   style loader fill:#43a04733,stroke:#43a047,stroke-width:2px
@@ -88,7 +88,7 @@ The TUI is the quickest way in — `python tools/dbt.py tui` (or just `dbt`). Fu
 
 ## Quick start
 
-This path is for developers: it builds from source. A clone *with submodules* and ESP-IDF v6.0.1 are the prerequisites (`git submodule update --init third_party/cjson third_party/littlefs`).
+This path is for developers: it builds from source. A clone *with submodules* and ESP-IDF v6.1.1 are the prerequisites (`git submodule update --init third_party/cjson third_party/littlefs`).
 
 Prefer a menu over the command line? Just run **`python tools/dbt.py tui`** (or `dbt` with no arguments) and drive everything below from the dashboard above. The equivalent CLI path:
 

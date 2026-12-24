@@ -46,7 +46,7 @@ local selection, so nobody's setup leaks into git:
 | `.duneos_board` | `dbt setup`, `dbt system use` | the active board (e.g. `m5stack-cardputer`) |
 | `.duneos_port` | `dbt setup` | the serial port to flash/monitor (e.g. `/dev/ttyACM0`, `COM13`). Flash commands re-resolve it against the attached ports and never rewrite it; a `/dev/serial/by-id/…` path survives re-enumeration ([flashing](../build-and-flash.md)) |
 | `.duneos_profile` | `dbt system use` | the active system-image profile |
-| `.duneos_idf` | `dbt setup` | the ESP-IDF v6.0.x root, when auto-detection needs a hint |
+| `.duneos_idf` | `dbt setup` | the ESP-IDF v6.1.x root, when auto-detection needs a hint |
 | `.duneos_sd` | hand-edited | the SD card mount point |
 
 `.duneos_board` drives the whole build — see [Adding a board](../adding-a-board.md).
@@ -168,14 +168,25 @@ accepts `--port`, `--baud` and `--no-build`. Full detail is on the
    and writes your choice to `.duneos_board`.
 2. **Port** — lists detected serial ports (via `pyserial`) or lets you type a
    path, and writes it to `.duneos_port`.
-3. **ESP-IDF** — locates an ESP-IDF **v6.0.x** install (checking `.duneos_idf`,
-   `IDF_PATH`, `idf.py` on `PATH`, then the usual install locations), saves the
-   root to `.duneos_idf`, and runs `bspgen` for the chosen board. If no v6.0.x
-   install is found it prints the exact clone/install commands rather than
-   guessing.
+3. **ESP-IDF** — locates an ESP-IDF **v6.1.x** install (checking `.duneos_idf`,
+   `IDF_PATH`, then the usual install locations), saves the
+   root to `.duneos_idf`, and runs `bspgen` for the chosen board. If no v6.1.x
+   install is found it names the versions it did see and prints the exact
+   clone/install commands rather than guessing.
 
-DuneOS pins **ESP-IDF v6.0.1**; the wizard verifies the major.minor and refuses
-other versions.
+DuneOS builds with **ESP-IDF v6.1.1**; the wizard verifies the major.minor and refuses
+other versions (6.0 and 6.2 included), saying which version it found.
+
+No `export.sh` needs to be sourced. For a git clone (`install.sh` run, tools in
+`IDF_TOOLS_PATH`, `~/.espressif-<x.y.z>` next to a second tree, or `~/.espressif`) dbt asks `idf_tools.py` for the
+environment; for the installer layout (`<base>/v6.1.1/esp-idf`) it runs that version's own
+`activate_idf_v6.1.1.sh` and never another version's. Nothing outside the repository is
+written. A `build-<board>/` directory configured by another ESP-IDF stops the build with the
+directory to remove. Flashing a kernel always passes `--all` to `idf.py flash`, so a build
+directory shared by several boards never skips a region.
+
+The companion firmware is the one exception: `dbt companion build` needs the ESP-IDF its
+`recipe.yaml` names (v6.0.1 today) and looks for exactly that tree, `IDF_PATH` first.
 
 ## Deleted-verb migration errors
 

@@ -39,7 +39,7 @@ on PATH even after it is installed. So `dbt qemu`:
 3. prepends the resolved directory to the PATH of the `idf.py qemu` child, so ESP-IDF's own
    `qemu` action finds the same binary.
 
-Expected version, as pinned by ESP-IDF v6.0.1: **`esp_develop_9.2.2_20250817`**.
+Expected version, as pinned by ESP-IDF v6.1.1: **`esp_develop_9.2.2_20260417`**.
 
 The resolution happens before bspgen, the kernel build, the app build and the image compose —
 a broken setup costs seconds, not a full build. Exit code **4** if the emulator is still
@@ -264,7 +264,7 @@ closed.
 
 **`esp32s3-qemu-psram` passes end to end too**, since SPEC-leg-30. It had a fourth blocker,
 independent of the three: `idf.py qemu` hardcodes `-M esp32s3 -m 32M`, and on that machine `-m`
-sizes the emulated `ssi_psram` device. ESP-IDF v6.0.1 has no say in how much of it gets mapped —
+sizes the emulated `ssi_psram` device. ESP-IDF v6.1.1 has no say in how much of it gets mapped —
 `CONFIG_SPIRAM_TYPE_*` is a vestigial Kconfig choice that nothing in `components/esp_psram`
 reads, so the driver auto-detects and maps whatever the model reports. 32 MiB of mapped PSRAM
 fills the ESP32-S3's whole 32 MiB external-memory data vaddr window, and the flash mmap of the

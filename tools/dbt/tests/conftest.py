@@ -43,6 +43,20 @@ def regenerated_root(tmp_path_factory):
     return root
 
 
+@pytest.fixture(scope="session", autouse=True)
+def no_developer_idf_marker(tmp_path_factory):
+    """The compiler lookup starts from the selected ESP-IDF, which `.duneos_idf` names: a
+    gitignored file no test may depend on. Tests that need a tree build one."""
+    tools = str(REPO_ROOT / "tools")
+    if tools not in sys.path:
+        sys.path.insert(0, tools)
+    from dbt.toolchain import _esp_idf_env
+    patch = pytest.MonkeyPatch()
+    patch.setattr(_esp_idf_env, "_IDF_FILE", tmp_path_factory.mktemp("idf") / ".duneos_idf")
+    yield
+    patch.undo()
+
+
 @pytest.fixture(autouse=True)
 def private_shell_lock_dir(monkeypatch, tmp_path_factory):
     """`dbt shell` flocks one file per board in LOCK_DIR; a test must never take the
