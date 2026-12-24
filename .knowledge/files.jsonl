@@ -1249,7 +1249,7 @@
 {"lang": "yaml", "lines": 13, "path": "profiles/esp32p4-devkitm-default/profile.yaml", "sha256": "22d64e25331f3f8705db8dc4648cf28f180f0614cb71c10ca3bf6df2a1dbf283", "size": 449}
 {"lang": "yaml", "lines": 13, "path": "profiles/esp32s3-devkitc-default/profile.yaml", "sha256": "7eaf39ec2e8385be0e351aabc0c07afd0f8b7530db87ec90c99356587416d695", "size": 449}
 {"lang": "yaml", "lines": 69, "path": "profiles/groups/cli-core.yaml", "sha256": "fca901a7838dc47f2db5bf0ff25e603d20da82ef38cb296e01f243bd46e5c43d", "size": 1405}
-{"lang": "yaml", "lines": 50, "path": "profiles/guition-jc4880p443c-default/profile.yaml", "sha256": "53dec177b6298e2e27064f40352fe5d77b3642a39b57f9faadec4e39c8496ae9", "size": 2129}
+{"lang": "yaml", "lines": 50, "path": "profiles/guition-jc4880p443c-default/profile.yaml", "sha256": "348a79db987775df399bd88808d9b95968f49124d1b5635fbdc306f4aa0db8cc", "size": 2099}
 {"lang": "yaml", "lines": 23, "path": "profiles/kincony-a16-default/profile.yaml", "sha256": "39940d84388b74825585f9890f79cacb3c255645101787654ff0cba2921a5535", "size": 577}
 {"lang": "yaml", "lines": 46, "path": "profiles/m5stack-core-default/profile.yaml", "sha256": "ecd606c7dc674d4dac27e0cbbe12e4dde4e22fc58c3f02db50373331688010eb", "size": 1131}
 {"lang": "yaml", "lines": 48, "path": "profiles/m5stack-core-led/profile.yaml", "sha256": "0ee168ae08f09831fc6db1376b8be9a10c373dc8092aa87b40b3e6d5257e1671", "size": 1434}
@@ -1261,7 +1261,7 @@
 {"lang": "yaml", "lines": 46, "path": "profiles/t-embed-release/profile.yaml", "sha256": "6f79e4c863f7320ca1fda6b22b85ee6588bcae08e48ef11f560ec16ad5a663ac", "size": 1378}
 {"lang": "markdown", "lines": 75, "path": "project/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
 {"lang": "markdown", "lines": 70, "path": "project/idf-6.1.1-trial.md", "sha256": "0ffe565681159066b395a7b47e0683a55b30785f311d83e8cebd620c176258cb", "size": 5163}
-{"lang": "markdown", "lines": 266, "path": "project/legacy-audit.md", "sha256": "3bc05cedf5f813eeeb7cece73b4c191a8459280cbf2b1c8ca7a0e5071494605f", "size": 33785}
+{"lang": "markdown", "lines": 266, "path": "project/legacy-audit.md", "sha256": "7c0440a26c7abb754588a6da08286d623339d3b7051367d562d0e6078ab79f06", "size": 33785}
 {"lang": "markdown", "lines": 460, "path": "project/net-ram-ledger.md", "sha256": "495c21f8c43de4de61afd2db030534389025496bab76419ca6be2dcf0656928a", "size": 50788}
 {"lang": "markdown", "lines": 259, "path": "project/port-inventory.md", "sha256": "72aee02863d7c78573eb82564d29fd9ca1419c3f6692a101bf93ae6eb43fa93b", "size": 25982}
 {"lang": "markdown", "lines": 294, "path": "project/psram-app-exec-study.md", "sha256": "4b87b4dda756d354ad67578a641381130635f5503a2258106a2bb43e99ee1983", "size": 22335}
@@ -2582,7 +2582,7 @@
 {"lang": "python", "lines": 178, "path": "tools/dbt/tests/test_wifi_hosted_policy.py", "sha256": "60d61d999fa40a2fee62f3fd7e08f8c47e96e4440a78c4a6fb61c0a7f1ea8bdc", "size": 6882}
 {"lang": "python", "lines": 81, "path": "tools/dbt/tests/test_wifi_preflight_vs_ledger.py", "sha256": "276c904695d815fed63c24da2e04255973494e748a5854817653cc47d8362ba3", "size": 3276}
 {"lang": "python", "lines": 220, "path": "tools/dbt/tests/test_wiki_catalogue.py", "sha256": "eabc98edee753dbc8f8819f8b1f0a77dd92f22d5ab6504032f3ae9b325b314e9", "size": 9537}
-{"lang": "python", "lines": 156, "path": "tools/dbt/tests/test_wiki_is_product_docs.py", "sha256": "fe7185e5087f6eaa4ccb659e9963cdf54e9d6ba94713f3c3e80fd8f10d52b8b6", "size": 5617}
+{"lang": "python", "lines": 156, "path": "tools/dbt/tests/test_wiki_is_product_docs.py", "sha256": "02b3682b38646a1313299b09b7a0f11c5f6f8c762582965896eae9ead18b72d1", "size": 5620}
 {"lang": "python", "lines": 29, "path": "tools/dbt/tests/test_xtensa_size_flags.py", "sha256": "50320bf31516f41bed1ba65d11075db7b8ca30181a5a2cb919e52a3f2233ea6c", "size": 986}
 {"lang": "python", "lines": 39, "path": "tools/dbt/tlsgate.py", "sha256": "fc9f54092806277fa72aab2e99017f9a598aeec4e5f941c181f6f1fa3b4e54d2", "size": 1507}
 {"lang": "python", "lines": 220, "path": "tools/dbt/toolchain/__init__.py", "sha256": "42524d00a21d0a4fd47638705cbc00c67b5629e5d252597bbf1441f955e76cc8", "size": 8961}
