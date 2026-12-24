@@ -189,3 +189,13 @@ This cycle was cut by a time limit, its work is in the tree. Before anything els
 - `/dev/shellpipe` writes no longer run in a section: `duneos_dev_driver_t.write_waits` (set by the shell pipe, whose relay wait cannot end at a stop) makes `devfs_write` open none, so a stop of a pipeline producer whose consumer is idle is deleted after the grace as before, not refused until a liveness reboot. Host case `test_a_write_that_waits_for_a_peer_runs_outside_a_section`.
 - `input_read`, `ir_read` and `sg_read` wait on their semaphore in 100 ms slices and return `EINTR` at `duneos_supervisor_stop_pending()`; the other readable drivers (`kmsg`, gpio v2) never block in `read`.
 - AC11, m5stack-cardputer kernel after round 4: text 984700, data 209413, bss 2118668 (dec 3312781); data +64 B is the new `write_waits` field in the const driver structs. The "before" size is NOT recorded: a second worktree of cded498b was created under `_tmp/wt/sf01-base`, but copying `.duneos_board` and `.duneos_idf` into it was denied (outside this cycle's working directory), so the base kernel could not be built. Deferred to the orchestrator before merge, with the 8 B static estimate; the empty worktree `_tmp/wt/sf01-base` is left for the orchestrator to remove (`git worktree remove` was refused by the guard).
+
+### Second round, dd4f16a7 against cded498b (orchestrator, same ESP-IDF 6.0.1, `size -A duneos.elf`)
+
+| Board | `.dram0.data` + `.dram0.bss` | `.iram0.text` | `.flash.text` | `.flash.rodata` |
+|---|---|---|---|---|
+| m5stack-cardputer | +32 B | 0 | +6316 B | +304 B |
+| lilygo-t-embed-cc1101 | +48 B | 0 | +6248 B | +304 B |
+| m5stack-core | +24 B | 0 | +5836 B | +272 B |
+| guition-jc4880p443c | +32 B | 0 | +5850 B | +264 B |
+| kincony-A16 | +48 B | 0 | +5688 B | +256 B |
