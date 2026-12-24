@@ -15,7 +15,7 @@
 #define CRC_TRIES 16   /* 'C' first; the checksum is asked for after that (XMODEM only) */
 #define PAD_MIN   3    /* BusyBox: this many trailing SUB are padding, fewer are data */
 
-typedef enum { EV_DATA, EV_EOT, EV_CAN, EV_TIMEOUT, EV_BAD, EV_LINE } event_t;
+typedef enum { EV_DATA, EV_EOT, EV_CAN, EV_TIMEOUT, EV_BAD, EV_JUNK, EV_LINE } event_t;
 
 typedef struct {
     const xym_line_t *line;
@@ -85,7 +85,7 @@ static void cancel(rx_t *s)
 
 static void purge(rx_t *s)
 {
-    for (int i = 0; i < 4096; i++)
+    for (int i = 0; i < XYM_PURGE_READS; i++)
         if (s->line->read(s->line->ctx, s->buf, 64, XYM_QUIET_MS) <= 0) return;
 }
 
@@ -106,7 +106,7 @@ static event_t recv_block(rx_t *s, uint32_t hdr_ms)
     int size;
     unsigned junk = 0;
     for (;;) {
-        if (++junk > XYM_JUNK_MAX) return EV_BAD;
+        if (++junk > XYM_JUNK_MAX) return EV_JUNK;
         int n = s->line->read(s->line->ctx, &c, 1, hdr_ms);
         if (n < 0) return EV_LINE;
         if (n == 0) return EV_TIMEOUT;
@@ -264,6 +264,12 @@ static xym_status_t run(rx_t *s, int *files)
             continue;
         }
         silent = 0;
+
+        if (ev == EV_JUNK) {   /* nothing to drain: the line is still talking, the next wait counts too */
+            if (++errors >= XYM_ERRORS_MAX) return fail(s, XYM_ERR_ERRORS, 1);
+            if (started && put(s, NAK) != 0) return fail(s, XYM_ERR_LINE, 0);
+            continue;
+        }
 
         if (ev == EV_BAD) {
             purge(s);

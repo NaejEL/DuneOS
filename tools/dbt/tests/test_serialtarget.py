@@ -61,7 +61,11 @@ class FakeLink:
                 if data is not None:
                     out.append(f"{hashlib.sha256(data).hexdigest()}  {path}")
             return "\n".join(out) + "\n", 0 if len(out) == len(command.split()) - 1 else 1
+        if command.startswith("wc -c /sd/"):
+            data = self.card.get(command[len("wc -c /sd/"):])
+            return (f"{len(data)} {command[5:]}\n", 0) if data is not None else ("wc: No such file or directory", 1)
         if command.startswith("rm -f /sd/"):
+            self.card.pop(command[len("rm -f /sd/"):], None)
             return "", 0
         if command.startswith("rm /sd/"):
             self.card.pop(command[len("rm /sd/"):], None)
@@ -262,10 +266,11 @@ def test_a_tree_goes_in_one_session_and_every_file_is_checked(tmp_path):
     assert link.batches == []                    # nothing moves until it is all known
     target.close()
     assert sorted(target.sent) == sorted(FILES)
-    assert len(link.batches) == 1                # the files and their manifest, one rb session
-    assert sorted(link.batches[0]) == sorted([*FILES, sdtarget.MANIFEST_NAME])
+    assert len(link.batches) == 2                # the files, then the manifest alone and last
+    assert sorted(link.batches[0]) == sorted(FILES)
+    assert link.batches[1] == [sdtarget.MANIFEST_NAME]
     assert all(link.card[r] == d for r, d in FILES.items())
-    assert link.baud_seen == [ST.FAST_BAUD]
+    assert set(link.baud_seen) == {ST.FAST_BAUD}
     assert any(c.startswith("sha256sum") for c in link.commands)
     typed = [c for c in link.commands if c.startswith("<rb ")][0]
     assert "cd /sd && stty 460800 && rb -y; stty 115200" in typed and typed.startswith("<rb cd /sd && ")
@@ -342,7 +347,8 @@ def test_a_file_already_on_the_card_is_not_sent_again_after_an_interrupted_deplo
     push(second, root, FILES)
     second.close()
     assert len(second.skipped) == 2 and len(second.sent) == 1
-    assert sorted(link2.batches[0]) == sorted((set(FILES) - set(second.skipped)) | {sdtarget.MANIFEST_NAME})
+    assert sorted(link2.batches[0]) == sorted(set(FILES) - set(second.skipped))
+    assert link2.batches[-1] == [sdtarget.MANIFEST_NAME]
 
 
 def test_a_checksum_mismatch_is_removed_sent_once_more_then_reported(tmp_path):
@@ -407,9 +413,9 @@ def test_a_system_deploy_flow_opens_one_rb_session(tmp_path, monkeypatch):
     assert system.sweep_stale_data(stage, target, {}) == ["share/app/old.bin"]
     assert target.put_bytes("init.yaml", b"services: []\n") == "written"
     assert sdtarget.finish_target(target) is False
-    assert len(link.batches) == 1
-    assert sorted(link.batches[0]) == sorted(
-        ["share/app/new.bin", "etc/a.txt", "init.yaml", sdtarget.MANIFEST_NAME])
+    assert len(link.batches) == 2
+    assert sorted(link.batches[0]) == sorted(["share/app/new.bin", "etc/a.txt", "init.yaml"])
+    assert link.batches[1] == [sdtarget.MANIFEST_NAME]
     assert "share/app/old.bin" not in link.card
     assert link.card["init.yaml"] == b"services: []\n"
 
@@ -431,8 +437,8 @@ def test_an_unchanged_system_deploy_sends_only_init_yaml_in_one_session(tmp_path
     run(first)
     second = FakeLink(card=first.card)
     run(second)
-    assert len(first.batches) == 1
-    assert second.batches == [["init.yaml"]]
+    assert len(first.batches) == 2
+    assert second.batches[0] == ["init.yaml"]
 
 
 def test_an_unrecorded_file_the_deploy_overwrites_is_asked_for_by_name_only(tmp_path):
@@ -453,8 +459,7 @@ def test_single_icon_images_are_left_out_when_the_pack_carries_them(tmp_path):
     link, target = make()
     push(target, tree(tmp_path, files), sorted(files))
     target.close()
-    assert sorted(link.batches[0]) == [sdtarget.MANIFEST_NAME, "share/icons/dune/icons.pack",
-                                       "share/icons/other/32/b.dr"]
+    assert sorted(link.batches[0]) == ["share/icons/dune/icons.pack", "share/icons/other/32/b.dr"]
     assert target.omitted == ["share/icons/dune/32/a.dr"]
     assert "not sent" in target.summary()
 
@@ -661,7 +666,7 @@ def test_a_file_that_always_fails_goes_last_and_does_not_block_the_others(tmp_pa
     assert link.card["a"] == files["a"] and link.card["c"] == files["c"]
     assert link.card["b"] == b"old b"
     assert not [c for c in link.commands if c.startswith("rm /sd/")]
-    assert "rm -f /sd/b.part" in link.commands
+    assert not [c for c in link.commands if c.startswith("rm -f /sd/b")]
 
 
 def test_the_files_of_a_stopped_batch_are_never_removed_even_when_the_card_checksum_differs(tmp_path):
@@ -715,3 +720,194 @@ def test_a_failed_read_of_the_manifest_stops_the_deploy_before_anything_is_writt
 def test_a_telnet_shell_never_inherits_the_serial_console():
     src = (REPO_ROOT / "apps/system/telnetd/telnetd.c").read_text()
     assert 'unsetenv("TTY")' in src
+
+
+# ----- a .part that is not dbt's is never removed ------------------------------------------------
+
+def test_an_owners_part_file_is_left_alone_and_the_file_is_reported(tmp_path):
+    files = {"a": b"a" * 10, "b": b"b" * 10}
+    root = tree(tmp_path, files)
+    link = FakeLink(card={"b.part": b"owner's own notes"})
+    link.stop_once = "b"
+    target = ST.SerialTarget(link, say=lambda *_: None)
+    push(target, root, files)
+    target.close()
+    assert link.card["b.part"] == b"owner's own notes"
+    assert not [c for c in link.commands if c.startswith("rm")]
+    assert [r for r, _ in target.failed] == ["b"]
+    assert "b.part" in target.failed[0][1] and "not touched" in target.failed[0][1]
+    assert link.card["a"] == files["a"]
+    assert "b" not in json.loads(link.card[sdtarget.MANIFEST_NAME])["files"]
+
+
+def test_a_part_that_is_the_start_of_the_file_being_sent_is_removed_before_the_retry(tmp_path):
+    files = {"a": b"a" * 10, "b": b"b" * 10}
+    root = tree(tmp_path, files)
+    link = FakeLink(card={"b.part": b"bbbb"})
+    link.stop_once = "b"
+    target = ST.SerialTarget(link, say=lambda *_: None)
+    push(target, root, files)
+    target.close()
+    assert not target.failed
+    assert "b.part" not in link.card
+    assert link.card["b"] == files["b"]
+
+
+# ----- the manifest goes last and vouches only for what is on the card ----------------------------
+
+def test_the_manifest_never_lists_a_file_that_was_not_confirmed(tmp_path):
+    files = {"a": b"a" * 10, "b": b"b" * 10}
+    root = tree(tmp_path, files)
+    link = FakeLink()
+    link.always_fail = {"b"}
+    target = ST.SerialTarget(link, say=lambda *_: None)
+    push(target, root, files)
+    target.close()
+    assert link.batches[-1] == [sdtarget.MANIFEST_NAME]
+    assert all(sdtarget.MANIFEST_NAME not in b for b in link.batches[:-1])
+    assert set(json.loads(link.card[sdtarget.MANIFEST_NAME])["files"]) == {"a"}
+
+
+def test_the_manifest_is_the_last_thing_sent_even_after_a_retry(tmp_path):
+    files = {"a": b"a" * 10, "b": b"b" * 10, "c": b"c" * 10}
+    root = tree(tmp_path, files)
+    link = FakeLink()
+    link.stop_once = "a"
+    target = ST.SerialTarget(link, say=lambda *_: None)
+    push(target, root, files)
+    target.close()
+    assert not target.failed
+    assert link.batches[-1] == [sdtarget.MANIFEST_NAME]
+    assert sum(sdtarget.MANIFEST_NAME in b for b in link.batches) == 1
+
+
+# ----- an unreadable manifest is never replaced, through close() -----------------------------------
+
+def test_a_manifest_read_that_raised_is_never_replaced_by_close_after_an_abort(tmp_path):
+    good = json.dumps({"version": 1, "files": {"keep": {
+        "size": 1, "sha256": hashlib.sha256(b"k").hexdigest()}}}).encode()
+
+    class Broken(FakeLink):
+        def run(self, command, timeout=30.0):
+            if command.startswith("cat /sd/.dbt"):
+                return "cat: read error", 1
+            return super().run(command, timeout)
+
+    link = Broken(card={"keep": b"k", sdtarget.MANIFEST_NAME: good})
+    target = ST.SerialTarget(link, say=lambda *_: None)
+    with pytest.raises(DeployError):
+        target.put_bytes("x", b"new")
+        target.flush()
+    sdtarget.finish_target(target)
+    assert link.card[sdtarget.MANIFEST_NAME] == good
+    assert target.manifest_unreadable
+
+
+def test_the_base_target_also_refuses_to_replace_a_manifest_it_could_not_read(tmp_path):
+    class Dir(sdtarget.Target):
+        def __init__(self):
+            super().__init__()
+            self.written = []
+
+        def _read_root(self, rel):
+            raise DeployError("read error")
+
+        def put_bytes(self, rel, data):
+            self.written.append(rel)
+            return "written"
+
+    t = Dir()
+    with pytest.raises(DeployError):
+        t._load_entries()
+    t.close()
+    assert sdtarget.MANIFEST_NAME not in t.written
+
+
+# ----- an old manifest entry with an unsafe name -------------------------------------------------
+
+def test_a_stale_manifest_entry_with_an_unsafe_name_is_dropped_once(tmp_path):
+    sha = hashlib.sha256(b"x").hexdigest()
+    old = {"version": 1, "files": {"../evil": {"size": 1, "sha256": sha},
+                                   "a b": {"size": 1, "sha256": sha}}}
+    link = FakeLink(card={sdtarget.MANIFEST_NAME: json.dumps(old).encode()})
+    target = ST.SerialTarget(link, say=lambda *_: None)
+    root = tree(tmp_path, {"a": b"1"})
+    push(target, root, ["a"])
+    target.close()
+    assert not target.failed
+    assert set(json.loads(link.card[sdtarget.MANIFEST_NAME])["files"]) == {"a"}
+    assert not [c for c in link.commands if c.startswith("rm")]
+
+
+# ----- a table of interruptions: every step of a deploy, cut, then a normal deploy -----------------
+
+PROFILE = {"bin/a.dap": b"a" * 3000, "share/app/data.bin": b"d" * 100, "etc/x.txt": b"x",
+           "init.yaml": b"services: []\n"}
+OWNER = {"notes.txt": b"the owner's", "data/wifi": b"secret", "bin/a.dap.part": b"owner part"}
+
+
+class Cutting(FakeLink):
+    """Fails the Nth step of a deploy, counting every command typed and every rb session."""
+    def __init__(self, cut_at, how, **kw):
+        super().__init__(**kw)
+        self.cut_at, self.how, self.step = cut_at, how, 0
+
+    def _tick(self):
+        self.step += 1
+        if self.step == self.cut_at:
+            if self.how == "port":
+                raise DeployError("lost the port")
+            return True
+        return False
+
+    def run(self, command, timeout=30.0):
+        if command.startswith(("cat /board.info", "cat /proc/mounts")):
+            return super().run(command, timeout)
+        if self._tick():
+            return "error", 1
+        return super().run(command, timeout)
+
+    def send_batch(self, command, files, baud, progress=None, fallback=None):
+        if self._tick():
+            raise DeployError("lost the port while sending")
+        return super().send_batch(command, files, baud, progress, fallback)
+
+
+def _deploy(link, tmp_path, tag):
+    target = ST.SerialTarget(link, say=lambda *_: None)
+    root = tree(tmp_path / tag, PROFILE)
+    try:
+        push(target, root, list(PROFILE))
+        sdtarget.finish_target(target)
+    except (DeployError, sdtarget.SendError):
+        try:
+            sdtarget.finish_target(target)
+        except (DeployError, sdtarget.SendError):
+            pass
+    return target
+
+
+@pytest.mark.parametrize("how", ["port", "command"])
+@pytest.mark.parametrize("cut_at", range(1, 11))
+def test_a_deploy_cut_at_any_step_leaves_the_owners_files_and_the_next_deploy_completes(tmp_path, cut_at, how):
+    card = dict(OWNER)
+    card["bin/a.dap"] = b"old a"
+    link = Cutting(cut_at, how, card=card)
+    _deploy(link, tmp_path, "one")
+    for rel, data in OWNER.items():
+        assert link.card[rel] == data, f"{rel} changed by the cut deploy"
+    manifest = link.card.get(sdtarget.MANIFEST_NAME)
+    if manifest is not None:
+        for rel, e in json.loads(manifest)["files"].items():
+            assert rel in link.card and hashlib.sha256(link.card[rel]).hexdigest() == e["sha256"], \
+                f"the manifest vouches for {rel}, which is not as listed on the card"
+    again = FakeLink(card=link.card)
+    second = _deploy(again, tmp_path, "two")
+    assert not second.failed, second.failed
+    for rel, data in PROFILE.items():
+        if rel == "bin/a.dap":
+            assert again.card[rel] == data
+        else:
+            assert again.card[rel] == data, rel
+    for rel, data in OWNER.items():
+        assert again.card[rel] == data

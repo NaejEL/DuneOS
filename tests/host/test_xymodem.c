@@ -49,6 +49,7 @@ typedef struct {
     int      can_at_block;      /* this data block is replaced by CAN CAN */
     int      corrupt_data;      /* every data block is sent with one bad byte */
     int      mute_from_start;
+    long     noise_bytes;       /* junk handed out */
     int      noise;             /* the line never goes quiet: junk bytes that start no block */
 
     sstate_t st;
@@ -222,6 +223,7 @@ static int sim_read(void *ctx, uint8_t *buf, int n, uint32_t timeout_ms)
     sim_t *s = ctx;
     if (s->qh == s->qt && s->noise && n > 0) {
         memset(buf, 0x55, (size_t)n);
+        s->noise_bytes += n;
         return n;
     }
     if (s->qh == s->qt) {
@@ -787,6 +789,7 @@ static void test_endless_junk_ends_the_transfer(void)
     xym_posix_t px;
     xym_posix_init(&px, NULL, 1);
     CHECK_INT(run_x(s, &px, "z"), XYM_ERR_ERRORS);
+    CHECK(s->noise_bytes <= 11L * XYM_JUNK_MAX + 11L * XYM_PURGE_READS * 64);   /* seconds of line time, not minutes */
     free(s);
 
     s = calloc(1, sizeof(*s));

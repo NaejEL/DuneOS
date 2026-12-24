@@ -19,7 +19,7 @@ from . import shell as SH
 from . import xymodem as XM
 from .manifest import data_owner
 from . import sdtarget
-from .sdtarget import DeployError, SendError, Target, _digest
+from .sdtarget import DeployError, SendError, Target, _digest, unsafe_manifest_name
 
 SD = "/sd"
 FAST_BAUD = 460800
@@ -259,6 +259,15 @@ class SerialTarget(Target):
                               "insert a card and reset the board")
         self._ready_done = True
 
+    def _load_entries(self) -> dict:
+        first = self._entries is None
+        entries = super()._load_entries()
+        if first:
+            for rel in [r for r in entries if unsafe_manifest_name(r) or _UNSAFE.search(r)]:
+                del entries[rel]
+                self.say(f"  dropped from the manifest: {rel!r} (a name the shell would misread)")
+        return entries
+
     def _sums(self, rels) -> dict[str, str]:
         """The sha256 of each of `rels` on the card; a missing file is absent from the answer."""
         have: dict[str, str] = {}
@@ -304,8 +313,7 @@ class SerialTarget(Target):
         raise NotImplementedError("a serial deploy sends its files in one batch (flush)")
 
     def _delete(self, rel: str) -> None:
-        if (not rel or rel.startswith("/") or ".." in rel.split("/")
-                or _UNSAFE.search(rel) or self._bad_name(rel)):
+        if unsafe_manifest_name(rel) or _UNSAFE.search(rel) or self._bad_name(rel):
             raise SendError("refusing to remove a name the shell would misread: "
                             "the manifest on the card names it")
         self._ready()
@@ -407,6 +415,23 @@ class SerialTarget(Target):
             self.failed.append((it.rel, why))
             print(f"  ERROR: {it.rel}: {why}", file=sys.stderr)
 
+    def _clear_part(self, it) -> bool:
+        """Before a file that stopped a batch is sent again: remove its `<name>.part` only when it
+        is provably what an earlier rb of this run left, the same bytes as the start of the file
+        being sent. Any other file by that name is the owner's: it stays and the file is reported."""
+        part = f"{it.rel}.part"
+        out, status = self.link.run(f"wc -c {SD}/{part}")
+        m = re.match(r"\s*(\d+)\b", out) if status == 0 else None
+        if not m:
+            return True                       # nothing there
+        size = int(m[1])
+        if size <= len(it.data) and self._sums([part]).get(part) == hashlib.sha256(it.data[:size]).hexdigest():
+            self.link.run(f"rm -f {SD}/{part}")
+            return True
+        self._reasons[it.rel] = (f"{SD}/{part} is in the way and is not what this deploy left "
+                                 "(remove it if it is a leftover); it was not touched")
+        return False
+
     def _deliver(self, todo, last: bool):
         """Send `todo` in one rb session and check each file rb reported received. A received file
         that does not match is removed from the card; a file rb never received is not touched
@@ -414,10 +439,10 @@ class SerialTarget(Target):
         batch last, so it cannot block the others again."""
         entries = self._load_entries()
         self._batch_start = self.monotonic()
-        for it in todo:
-            if it.rel in self._culprits:
-                # rb's temporary name for a file this run sends: a stopped transfer may have left it
-                self.link.run(f"rm -f {SD}/{it.rel}.part")
+        refused = [it for it in todo if it.rel in self._culprits and not self._clear_part(it)]
+        todo = [it for it in todo if it not in refused]
+        if not todo:
+            return refused
         files = [(i.rel, i.data) for i in todo]
         cmd = (f"cd {SD} && stty {self.baud} && rb -y; stty {SHELL_BAUD}"
                if self.baud != SHELL_BAUD else f"cd {SD} && rb -y")
@@ -448,29 +473,26 @@ class SerialTarget(Target):
                 if it.rel in got and it.rel in sums:
                     self._delete(it.rel)
         bad.sort(key=lambda i: i.rel in self._culprits)
+        bad += refused
         if bad and not last:
             self.say(f"  {len(bad)} file(s) did not arrive or did not match; sending them once more")
         return bad
 
     def close(self) -> None:
-        """The manifest travels in the session of the files it describes, written as if every
-        queued file will arrive; a file that does not costs a second, small session."""
-        entries = self._load_entries()
-        if self.refuse_to_replace_manifest():
-            self.flush()
-            self.link.close()
-            return
-        for it in self._queue.values():
-            dup = _DUPLICATE_ICON.match(it.rel)
-            if it.want is not None and not (dup and dup[1] in self._packs):
-                entries[it.rel] = it.want
-        body = self.manifest_body()
-        if body != self._manifest_raw:
-            self.put_bytes(sdtarget.MANIFEST_NAME, body)
+        """The files first, each checked on the board, then the manifest, last and in its own small
+        session: it lists only files confirmed on the card, so a deploy cut at any step leaves a
+        manifest that never vouches for a file that is not there."""
+        try:
+            self._load_entries()
+        except (DeployError, SendError, OSError):
+            pass
+        refuse = self.refuse_to_replace_manifest()
         self.flush()
-        if self.manifest_body() != body:
-            self.put_bytes(sdtarget.MANIFEST_NAME, self.manifest_body())
-            self.flush()
+        if not refuse:
+            body = self.manifest_body()
+            if body != self._manifest_raw:
+                self.put_bytes(sdtarget.MANIFEST_NAME, body)
+                self.flush()
         self.link.close()
 
     def release(self) -> None:

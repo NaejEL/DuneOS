@@ -46,6 +46,13 @@ class SendError(Exception):
     """One file failed; the push goes on with the rest."""
 
 
+def unsafe_manifest_name(rel: str) -> bool:
+    """A name read back from the card that dbt must never act on: empty, absolute, with a `..`
+    component, a backslash or a control character. Applies to every target."""
+    return (not rel or rel.startswith("/") or ".." in rel.split("/") or "\\" in rel
+            or any(ord(c) < 0x20 for c in rel))
+
+
 @dataclass(frozen=True)
 class MtpDevice:
     bus: int
@@ -123,7 +130,7 @@ class Target:
 
     def _load_entries(self) -> dict:
         if self._entries is None:
-            self._entries = {}
+            entries: dict = {}
             try:
                 raw = self._read_root(MANIFEST_NAME)
                 data = json.loads(raw.decode("utf-8")) if raw else {}
@@ -134,10 +141,16 @@ class Target:
                         kept = {"size": e["size"], "sha256": e["sha256"]}
                         if isinstance(e.get("app"), str):
                             kept["app"] = e["app"]
-                        self._entries[rel] = kept
+                        entries[rel] = kept
             except (ValueError, UnicodeDecodeError, AttributeError):
+                entries = {}
+                self.manifest_unreadable = True
+            except BaseException:
+                # The read itself failed: what is on the card is unknown, so it is never replaced.
                 self._entries = {}
                 self.manifest_unreadable = True
+                raise
+            self._entries = entries
         return self._entries
 
     def put_file(self, rel: str, src: Path) -> str:
@@ -188,6 +201,10 @@ class Target:
         entries = self._load_entries()
         gone = []
         for rel in sorted(stale):
+            if unsafe_manifest_name(rel):
+                del entries[rel]
+                print(f"  dropped from the manifest: {rel!r} (a name dbt never acts on)")
+                continue
             try:
                 self._delete(rel)
             except SendError as exc:
