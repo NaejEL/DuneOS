@@ -1,5 +1,6 @@
 # LED strips and colour maths (`sdk/led`)
 
+Colour maths and effects for addressable LED strips, in front of the `/dev/ledstrip<N>` node.
 A board that lists a `ws2812` or `sk6812` entry in its `leds:` section has a kernel node, `/dev/ledstrip<N>`, that turns bytes into the pulse train those chips expect. `sdk/led` is the colour maths an app puts in front of it: gradients, palettes, blending, fades, noise, a small effect engine and an output stage that handles gamma and brightness.
 
 The code is pure C17: no allocation, no floating point, no writable static data. Every function works on buffers the caller owns, randomness takes an explicit `led_rng_t`, and animation takes `now_ms` rather than a frame count. An app links only the files it calls (`sources:` in `duneos.yaml`); the constant tables of the whole directory add up to about 1.2 KiB.
@@ -57,7 +58,7 @@ int status_demo(void)
 | `ioctl(LEDSTRIP_GET_INFO)` | Pixel count, chip, wire order, `max_brightness`, `max_ma`, the scale the current budget applied to the last frame, and its estimate in mA. |
 | `close()` | Sends one black frame, then releases the channel: a crashed app leaves no LED lit. |
 
-The kernel enforces the board's limits on every frame, brightness first, then the current budget (FastLED's model: 16, 11 and 15 mA per full red, green and blue channel, plus 1 mA idle per LED). A frame over budget is scaled down, never refused. `max_ma` defaults to 100 when `board.yaml` does not say. See [adding a board](../adding-a-board.md) for the `leds:` keys.
+The kernel enforces the board's limits on every frame, brightness first, then the current budget (FastLED's model: 16, 11 and 15 mA per full red, green and blue channel, plus 1 mA idle per LED). A frame over budget is scaled down, never refused. `max_ma` defaults to 100 when `board.yaml` does not say. See [adding a board](../../docs/dev/adding-a-board.md) for the `leds:` keys.
 
 ### The input ring
 

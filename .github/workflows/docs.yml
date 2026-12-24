@@ -7,6 +7,18 @@ on:
     paths:
       - "docs/**"
       - "mkdocs.yml"
+      - "apps/**/*.md"
+      - "apps/**/*.png"
+      - "apps/**/*.jpg"
+      - "apps/**/*.gif"
+      - "apps/**/*.svg"
+      - "apps/**/duneos.yaml"
+      - "sdk/**/*.md"
+      - "sdk/**/*.png"
+      - "sdk/**/*.jpg"
+      - "sdk/**/*.gif"
+      - "sdk/**/*.svg"
+      - "tools/wiki/**"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 

@@ -1,5 +1,5 @@
 /* LED-01 AC15 and AC18: perceptual midpoints and gamma-correct fades, with the
- * numbers printed so docs/dev/sdk/led.md can quote them. */
+ * numbers printed so sdk/led/README.md can quote them. */
 #include "tassert.h"
 #include "duneos/led.h"
 

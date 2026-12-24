@@ -1,22 +1,23 @@
-# Editing text
+# edit
 
-`edit` is a small text editor for configuration files, scripts and notes. It
-opens one file, lets you change it and writes it back safely. It has no search,
-no undo and no copy and paste: it is meant for fixing a line, not for writing a
-program.
+Edits a text file on the board: a small editor for configuration files, scripts
+and notes. It opens one file, lets you change it and writes it back safely. It has
+no search, no undo and no copy and paste: it is meant for fixing a line, not for
+writing a program.
 
-Start it from any shell with a file name:
+## Example
 
 ```text
 $ edit /sd/notes.txt
 $ edit config.yaml
 ```
 
-A relative name is looked up from the shell's current directory. A file that does
-not exist yet opens as an empty, new file and is created when you save. With no
-file name, `edit` prints `usage: edit FILE`.
+The editor fills the screen. Change the text, then press Esc (or the back key) and
+choose **Save and quit**. A relative name is looked up from the shell's current
+directory. A file that does not exist yet opens as an empty, new file and is
+created when you save. With no file name, `edit` prints `usage: edit FILE`.
 
-You can also open a text file from the [file explorer](running-apps.md): open the
+You can also open a text file from the [file explorer](../../../user/files/README.md): open the
 file in `files`, then press the select key (Enter on a keyboard, a press of the
 knob on the T-Embed). When you leave the editor you are back in the explorer, in
 the same folder with the file selected.

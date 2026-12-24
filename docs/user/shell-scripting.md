@@ -134,8 +134,56 @@ $ x=1; (x=2; cd /tmp; echo $x); echo $x; pwd
 A subshell is not concurrent: it runs to its end before the next statement, in the same `sh`,
 and counts as one of the three nesting levels. In a pipeline it can only be the first stage.
 `cmd &` starts an external command or pipeline as a job, `$!` is its pid, `jobs` lists the jobs and
-`wait [%N|PID]` waits for them. [Running apps](running-apps.md#jobs-jobs-wait) describes jobs in full.
-`tests/board/script04.sh` checks all of it on a board.
+`wait [%N|PID]` waits for them. The next section has the rules.
+
+## Jobs in full
+
+A line with `&` anywhere but at the end of one plain command (a pipeline, a redirect,
+`a & b`, a `wait` after it) is run by `/bin/sh`, which starts the command or the pipeline
+of up to four commands as a **job**, returns at once and prints `[1] <pid>`. `$!` holds
+the pid of the last job. At most three jobs run at a time; a fourth prints
+`shell: too many jobs`.
+
+A job lives as long as the line that started it: `sh` waits for the jobs of a line before
+it ends. So `wait` has to be on the same line, and `wait %1` typed on the next line finds
+no job.
+
+```text
+$ ls /sd/photos | wc -l > /tmp/count & wait %1; cat /tmp/count
+```
+
+- A job's output appears on the console while the line is waiting. Redirect it (`> file`)
+  to keep it quiet. When a job ends, `[1] Done ...` (or `[1] Exit N ...`) is printed.
+- `wait` waits for every job; `wait %1` or `wait PID` for one, and sets `$?` to its
+  status (127 for an unknown job). Ctrl-C stops the whole line, jobs included, and `$?` is 130.
+- Jobs are children of `sh`, so they stop with it. A job cannot be a shell word, a
+  function, a script or a `( ... )` group: those print
+  `shell: only an external command or pipeline can run in the background` (status 1).
+
+A single plain `cmd &` is different: it starts the app in the background and returns at once
+with `[bg] cmd`, and `ps` lists it. See [The shell](shell.md#run-something-in-the-background).
+
+## Pipes and redirections into /tmp
+
+A pipe of two to four commands of `/bin` (`klog | grep wifi`, `cat file | wc -c`) streams:
+the commands run at the same time and each one's output feeds the next through a small
+buffer, so such a pipe has no size limit and uses no `/tmp`.
+
+Pipes that mix in a shell word (`echo hi | wc`), a command named by a variable or a
+`$(...)`, a `<` or `>` in the middle, or more than four stages work another way: each stage
+runs to the end and passes its data through a scratch file in `/tmp`, which lives in RAM.
+On a board without PSRAM, such as the CardPuter, the size of such a pipe is capped by the
+free RAM, about 24 KB there. A pipe that does not fit prints
+`shell: write to redirection target failed (/tmp full?)`, the later commands are not
+started, and the scratch file is removed, so the shell keeps working.
+
+A `cmd > /tmp/file` or `cmd >> /tmp/file` that runs out of memory is cleaned up the same
+way: `>` removes the partial file (`shell: /tmp/file removed (out of memory)`), and `>>`
+cuts the file back to the size it had before. A redirection to the SD card or to `/data`
+behaves like on a desktop: a partial file stays.
+
+Without `2>`, the error output of a command reaches the console even when `>` or a pipe
+takes its standard output, so a failing `ls /nonexistent | wc -l` still shows its message.
 
 ## echo
 

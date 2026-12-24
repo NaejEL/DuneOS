@@ -32,10 +32,10 @@ come up on SWRESET alone after a cold power-on and after a shell `reboot`.
 
 **LED-01 (code landed; AC27 and AC28 open, see "Pending board runs").** The strip row above is
 served by a kernel node, `/dev/ledstrip<N>` ([ADR 077](../../docs/adr/077-addressable-led-strip-node.md)), and
-the colour-maths SDK `sdk/led` (`docs/dev/sdk/led.md`), with the `leds` demo and the `ledbench` measurements
+the colour-maths SDK `sdk/led` (`sdk/led/README.md`), with the `leds` demo and the `ledbench` measurements
 on the `*-full` profiles. **LED-02 (code landed; board runs open, see "Pending board runs"):** the M5Bala's SK6812 bars on the
 M5Stack Core show the balancing robot's state (`bala_led.c`, ADR 077 addendum) and the plain-ESP32 benchmark numbers
-fill the M5Stack Core columns of `docs/dev/sdk/led.md`.
+fill the M5Stack Core columns of `sdk/led/README.md`.
 **LED-RING-01 (code landed; board runs open, see "Pending board runs").** The T-Embed's strip rings the
 encoder: a kernel trigger ([ADR 081](../../docs/adr/081-led-triggers-input-ring.md)) animates it from input
 events in five modes, with theme palettes and a Settings page.

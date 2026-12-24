@@ -1,12 +1,13 @@
 # Graphics and display
 
-Everything an app draws on a screen goes through the DuneOS display stack. This
+Draws text, shapes and images on the board's screen.
+Everything an app draws goes through the DuneOS display stack. This
 page is the reference for that stack: the three layers (`libgfx` →
 `libdisp` → `libst7789`), how to open the display and which memory trade-off
 that commits you to, the drawing primitives, how you find the device node
 without hard-coding it, and the `.dr` image format. For the SDK as a whole, see
-[The SDK](../the-sdk.md); for where the display chip sits in the system, see
-[Architecture](../architecture.md).
+[The SDK](../../docs/dev/the-sdk.md); for where the display chip sits in the system, see
+[Architecture](../../docs/dev/architecture.md).
 
 The display is RGB565, host byte order (little-endian on ESP32). Pack a colour
 with `GFX_RGB(r, g, b)` and you never touch the wire format yourself.
@@ -52,7 +53,7 @@ block-beta
   kernel's `/dev/spidev<B>.<C>` and `/dev/gpiochip0` ioctl interfaces, with no ESP-IDF
   or FreeRTOS dependency, and pulls every pin and timing from
   `<duneos/board.h>`. The driver boundary here is deliberate — a display chip
-  on an SPI bus is userspace (see [Adding a driver](../adding-a-driver.md) and
+  on an SPI bus is userspace (see [Adding a driver](../../docs/dev/adding-a-driver.md) and
   [ADR 009](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/009-driver-boundary.md)).
   The init sequence, window and RGB565 byte-swap are not its own: they come
   from the shared `lib/st7789/` unit (ADR 043), the same one the kernel's
@@ -93,42 +94,46 @@ if (!ctx) { duneos_exit(10 + gfx_last_error()); return; }
 
 The mode is the one real decision, and it is about DRAM, not features:
 
-=== "BUFFERED (default)"
+**BUFFERED (default)**
 
-    All drawing lands in a userspace RGB565 back-buffer; `gfx_flush()` pushes
-    the whole frame in one shot, decoupling draw speed from SPI bandwidth. Best
-    for animation and per-pixel work — every change is cheap until the flush.
 
-    **Cost:** `width × height × 2` bytes on the app's heap — 63 KiB at
-    240×135, ~150 KiB at 320×240. The app's `duneos.yaml` must declare a
-    `heap_size:` at least that large plus ~16 KiB of slack.
+All drawing lands in a userspace RGB565 back-buffer; `gfx_flush()` pushes
+the whole frame in one shot, decoupling draw speed from SPI bandwidth. Best
+for animation and per-pixel work — every change is cheap until the flush.
 
-=== "STREAM"
+**Cost:** `width × height × 2` bytes on the app's heap — 63 KiB at
+240×135, ~150 KiB at 320×240. The app's `duneos.yaml` must declare a
+`heap_size:` at least that large plus ~16 KiB of slack.
 
-    No back-buffer; each draw call writes straight to the display through
-    `libdisp`, and `gfx_flush()` is a no-op (except on `/dev/fb0`, where it
-    still triggers the SPI push). Memory cost is a single row buffer on the
-    stack inside each call — a few hundred bytes of library state.
+**STREAM**
 
-    The catch: `gfx_pixel()` becomes one SPI transaction per pixel. Prefer the
-    batched calls (`gfx_rect`, `gfx_text`, `gfx_blit`, `gfx_fill`), which
-    compose a row and write it once.
 
-=== "BANDED"
+No back-buffer; each draw call writes straight to the display through
+`libdisp`, and `gfx_flush()` is a no-op (except on `/dev/fb0`, where it
+still triggers the SPI push). Memory cost is a single row buffer on the
+stack inside each call — a few hundred bytes of library state.
 
-    The app draws a whole frame inside a callback; the library calls it once per
-    horizontal band and pushes each band to the panel in one write, so no partial
-    frame is ever visible. Outside `gfx_frame()` a BANDED context behaves as STREAM.
+The catch: `gfx_pixel()` becomes one SPI transaction per pixel. Prefer the
+batched calls (`gfx_rect`, `gfx_text`, `gfx_blit`, `gfx_fill`), which
+compose a row and write it once.
 
-    **Cost:** `GFX_BAND_BYTES` (3840 B) from the app's heap: 8 lines on 240 px,
-    6 on 320 px. Size `heap_size:` to cover it. If the allocation
-    fails the context falls back to STREAM and the frame still draws.
+**BANDED**
 
-=== "AUTO"
 
-    The library chooses: the kernel framebuffer when `/dev/fb0` opens (no
-    userspace buffer, the frame appears at one flush), otherwise BANDED.
-    `gfx_effective_mode()` returns what it got (`BUFFERED` on fb0).
+The app draws a whole frame inside a callback; the library calls it once per
+horizontal band and pushes each band to the panel in one write, so no partial
+frame is ever visible. Outside `gfx_frame()` a BANDED context behaves as STREAM.
+
+**Cost:** `GFX_BAND_BYTES` (3840 B) from the app's heap: 8 lines on 240 px,
+6 on 320 px. Size `heap_size:` to cover it. If the allocation
+fails the context falls back to STREAM and the frame still draws.
+
+**AUTO**
+
+
+The library chooses: the kernel framebuffer when `/dev/fb0` opens (no
+userspace buffer, the frame appears at one flush), otherwise BANDED.
+`gfx_effective_mode()` returns what it got (`BUFFERED` on fb0).
 
 ```c
 typedef void (*gfx_frame_fn)(gfx_ctx_t *ctx, void *user);
@@ -153,17 +158,17 @@ on the CardPuter; on the T-Embed it uses the kernel framebuffer and allocates
 nothing. Settings, radar and snake use AUTO; the
 launcher stays STREAM on the CardPuter (its wallpaper streams from SD per row, so
 nothing there can be blended) and composes in a back-buffer on the T-Embed; the
-other apps stay STREAM until board numbers exist. Rationale and the app list: [ADR 058](../../adr/058-gfx-drawing-models.md).
+other apps stay STREAM until board numbers exist. Rationale and the app list: [ADR 058](../../docs/adr/058-gfx-drawing-models.md).
 
-!!! note "Why low-RAM apps use STREAM"
-    STREAM mode exists so the graphical launcher and several gfx
-    apps can coexist on the CardPuter's ~320 KiB of DRAM, where a 63 KiB
-    back-buffer per app does not fit. It is also the right default for an
-    app with no `heap_size`, which shares one small fixed pool when it is free and
-    the kernel heap otherwise — see
-    [Captured vs spawned](../the-sdk.md#captured-vs-spawned). An app that wants
-    BUFFERED should declare `heap_size:` for a pool of its own. A *captured* run
-    (the QEMU payload only) is bounded by that fixed pool.
+> **Note: Why low-RAM apps use STREAM**
+> STREAM mode exists so the graphical launcher and several gfx
+> apps can coexist on the CardPuter's ~320 KiB of DRAM, where a 63 KiB
+> back-buffer per app does not fit. It is also the right default for an
+> app with no `heap_size`, which shares one small fixed pool when it is free and
+> the kernel heap otherwise — see
+> [Captured vs spawned](../../docs/dev/the-sdk.md#captured-vs-spawned). An app that wants
+> BUFFERED should declare `heap_size:` for a pool of its own. A *captured* run
+> (the QEMU payload only) is bounded by that fixed pool.
 
 ## Primitives
 
@@ -202,14 +207,14 @@ A few behaviours worth knowing:
 provided for the obvious ones: `GFX_BLACK`, `GFX_WHITE`, `GFX_RED`,
 `GFX_GREEN`, `GFX_BLUE`, `GFX_YELLOW`, `GFX_CYAN`.
 
-!!! tip "Compose a wide row in pieces of `GFX_ROW_PIECE_PX`"
-    When you compose a row on the stack (common in STREAM mode, and for
-    gradients), size the buffer with `GFX_ROW_PIECE_PX` (320) and draw a wider
-    row piece by piece (`for (x = 0; x < w; x += GFX_ROW_PIECE_PX)`). Never size
-    a buffer from one board's width: a 240-wide buffer overflows the stack on a
-    320 px panel, and a 320-wide one on an 800 px screen. Every libgfx primitive
-    draws rows of any width up to `/dev/fb0`'s, so `gfx_fill` and `gfx_rect` cover
-    an 800 px screen too.
+> **Tip: Compose a wide row in pieces of `GFX_ROW_PIECE_PX`**
+> When you compose a row on the stack (common in STREAM mode, and for
+> gradients), size the buffer with `GFX_ROW_PIECE_PX` (320) and draw a wider
+> row piece by piece (`for (x = 0; x < w; x += GFX_ROW_PIECE_PX)`). Never size
+> a buffer from one board's width: a 240-wide buffer overflows the stack on a
+> 320 px panel, and a 320-wide one on an 800 px screen. Every libgfx primitive
+> draws rows of any width up to `/dev/fb0`'s, so `gfx_fill` and `gfx_rect` cover
+> an 800 px screen too.
 
 ### Scaled text
 
@@ -285,7 +290,7 @@ background. The pixel maths is one multiply per pixel on the red+blue and green
 channels at once (`<duneos/gfx_blend.h>`, header only), within two levels of a channel's
 32 of the exact mix. `gfx_blend_ops` is the same four calls as a table, for a library
 that must not link them itself: libui takes it through `ui_set_blend()`
-([UI toolkit](ui-toolkit.md)).
+([UI toolkit](../ui/README.md)).
 
 ## The `.dr` image format
 
@@ -341,7 +346,7 @@ with the card being absent. Icons are pre-rendered per theme and size, and the
 carousel blits them 1:1: `ui_icon_path()` (`<duneos/ui_carousel.h>`) resolves
 `/sd/share/icons/<theme>/<size>/<name>.dr`, then the same path in flash, then the
 `application` icon, and the `iconcache` bin renders what is missing (see
-[ADR 023](../../adr/023-app-icon-assets.md)).
+[ADR 023](../../docs/adr/023-app-icon-assets.md)).
 
 `duneos_image_blit_dr` borrows a 4 KiB block from the heap for the duration of
 the call, reads the file through it in runs of whole card sectors, and blits as
@@ -354,11 +359,11 @@ reads just the header, no allocation. All three share return codes: `0` success,
 `-1` open failed, `-2` malformed header, `-3` malloc failed, `-4` short pixel
 read.
 
-!!! warning "Both forms need the manifest"
-    `duneos_image_load_dr` mallocs `width × height × 2` bytes — declare a
-    `heap_size:` large enough. `duneos_image_blit_dr` needs 4 KiB of free heap
-    while it draws (`-3` when the heap cannot lend it) and refuses images wider
-    than 480 pixels.
+> **Warning: Both forms need the manifest**
+> `duneos_image_load_dr` mallocs `width × height × 2` bytes — declare a
+> `heap_size:` large enough. `duneos_image_blit_dr` needs 4 KiB of free heap
+> while it draws (`-3` when the heap cannot lend it) and refuses images wider
+> than 480 pixels.
 
 ## Panel sizes
 
@@ -419,7 +424,7 @@ caller's `duneos_pref_set(BACKLIGHT_PREF_KEY, ...)` and needs FS_WRITE.
 
 ## See also
 
-- [The SDK](../the-sdk.md) — the full library surface, manifest and capabilities
-- [Writing an app](../writing-an-app.md) — the hands-on walkthrough
-- [Adding a driver](../adding-a-driver.md) — the kernel/userspace boundary
+- [The SDK](../../docs/dev/the-sdk.md) — the full library surface, manifest and capabilities
+- [Writing an app](../../docs/dev/writing-an-app.md) — the hands-on walkthrough
+- [Adding a driver](../../docs/dev/adding-a-driver.md) — the kernel/userspace boundary
 - [ADR 009](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/009-driver-boundary.md) — why display chips are userspace

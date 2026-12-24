@@ -1,5 +1,6 @@
 # Access point and HTTP server
 
+Opens a WiFi network of the app's own and serves a page on it.
 An app can open its own WiFi network and serve a page on it, next to a normal
 station connection. This page covers the four kernel calls, the network they
 create, and the two SDK sources an app links to answer HTTP.

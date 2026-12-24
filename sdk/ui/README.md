@@ -1,12 +1,13 @@
 # The UI widget toolkit
 
+Widgets for apps: lists, bars, text entry and an on-screen keyboard that look the same on every board.
 `libui` (`<duneos/ui.h>`) is the SDK's widget toolkit: a few kilobytes of
 allocation-free C that gives every app a consistent, themeable look on top of
-[`libgfx`](graphics.md). It is deliberately **not** LVGL —
+[`libgfx`](../display/README.md). It is deliberately **not** LVGL —
 a DuneOS app's code lives in a shared 64 KiB IRAM exec pool, and LVGL's `.text`
 alone would overflow it. `libui` is linked into the app like any other `sdk/`
 source, pulled in through the manifest's `capabilities`/`sources` (see
-[Writing an app](../writing-an-app.md#the-manifest)).
+[Writing an app](../../docs/dev/writing-an-app.md#the-manifest)).
 
 The toolkit is **retained-less**: a widget is a plain struct the caller owns,
 and `libui` only draws it and runs its navigation logic. There is no global
@@ -52,7 +53,7 @@ still `gfx_close()`s the gfx itself and `ui_destroy()`s the `ui_t`. It returns
 `NULL` on allocation failure or a `NULL` gfx. The toolkit works in either gfx
 mode: in `GFX_MODE_BUFFERED` the caller must `ui_flush(ui)` to present a frame;
 in `GFX_MODE_STREAM` every call paints immediately and `ui_flush()` is a no-op.
-In `GFX_MODE_AUTO` / `GFX_MODE_BANDED` ([ADR 058](../../adr/058-gfx-drawing-models.md))
+In `GFX_MODE_AUTO` / `GFX_MODE_BANDED` ([ADR 058](../../docs/adr/058-gfx-drawing-models.md))
 draw the whole screen inside a `gfx_frame()` callback: libui clips to each band
 like any `gfx_*` call and the frame flushes itself (Settings does this).
 
@@ -65,7 +66,7 @@ Two accessors bridge to the layers underneath:
 ### The system theme
 
 `ui_create()` starts on the **system theme**: the `theme` pref
-(`/data/settings/prefs`, [ADR 054](../../adr/054-persisted-system-preferences.md)),
+(`/data/settings/prefs`, [ADR 054](../../docs/adr/054-persisted-system-preferences.md)),
 one of the palettes in `/share/themes.bin`, or `dune` when the pref is absent,
 unreadable or names no theme of the file (for instance when `/data` is not mounted).
 It is read once per process; `ui_icon_theme()` returns the same name and picks the
@@ -97,7 +98,7 @@ also list `$SDK/ui/ui_themes.c`, and declare FS_READ (it opens the file).
 ### The wallpaper
 
 `<duneos/ui_wallpaper.h>` (`$SDK/ui/ui_wallpaper.c`, no libimage needed) holds the
-`wallpaper` pref ([ADR 054](../../adr/054-persisted-system-preferences.md) addendum):
+`wallpaper` pref ([ADR 054](../../docs/adr/054-persisted-system-preferences.md) addendum):
 a bare file name, `/sd/share/wallpapers/<name>`, ending in `.dr` in any case.
 
 - `ui_wallpaper_name()` / `ui_wallpaper_path(out, outsz)` resolve it once per
@@ -223,7 +224,7 @@ The toolkit is portable because widgets dispatch on **intents**, not raw key
 codes. A board declares what its hardware can express, and `libinput`
 translates events into a small fixed vocabulary — `PREV`/`NEXT`,
 `ALT_PREV`/`ALT_NEXT`, `VALIDATE`, `BACK`, `TEXT`, `ERASE`, `MENU`. See
-[input & intents](input-intents.md) for the full model and
+[input & intents](../input/README.md) for the full model and
 [ADR 042](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/042-input-intents-in-the-sdk.md).
 
 Every navigable widget has a `*_intent()` entry point taking a
@@ -246,13 +247,13 @@ exist and take `KEY_*` from `<duneos/input_ioctl.h>` — the intent variant simp
 names the gesture rather than the hardware, and delegates to the key path so the
 two cannot diverge.
 
-!!! warning "Intent translation state must not be a file-scope static in a captured run"
-    The `duneos_input_state_t` you feed to `libinput` is caller-owned. In a
-    **captured** run, which only the QEMU payload makes,
-    file-scope `static` BSS lives in the app's heap pool, outside the shell
-    slot's bounds, and the kernel's `read()` pointer validation rejects it. A
-    spawned app has its own slot and its statics are inside it. Keeping the
-    state on the stack or in a struct the app already owns works in both modes.
+> **Warning: Intent translation state must not be a file-scope static in a captured run**
+> The `duneos_input_state_t` you feed to `libinput` is caller-owned. In a
+> **captured** run, which only the QEMU payload makes,
+> file-scope `static` BSS lives in the app's heap pool, outside the shell
+> slot's bounds, and the kernel's `read()` pointer validation rejects it. A
+> spawned app has its own slot and its statics are inside it. Keeping the
+> state on the stack or in a struct the app already owns works in both modes.
 
 ## The core widgets (`ui.h`)
 
@@ -479,15 +480,15 @@ for (;;) {
 }
 ```
 
-!!! tip "Drain the whole intent batch before repainting"
-    A fast wheel spin yields several intents in one `duneos_input_read()`. Walk
-    the batch, apply each, and redraw once — one repaint per notch over SPI lags
-    behind the knob.
+> **Tip: Drain the whole intent batch before repainting**
+> A fast wheel spin yields several intents in one `duneos_input_read()`. Walk
+> the batch, apply each, and redraw once — one repaint per notch over SPI lags
+> behind the knob.
 
 ## See also
 
-- [The SDK](../the-sdk.md) — the libraries overview and `libgfx`/`libinput`.
-- [Input & intents](input-intents.md) — the portable input vocabulary the
+- [The SDK](../../docs/dev/the-sdk.md) — the libraries overview and `libgfx`/`libinput`.
+- [Input & intents](../input/README.md) — the portable input vocabulary the
   widgets dispatch on.
-- [Writing an app](../writing-an-app.md) — manifest `capabilities`/`sources`,
+- [Writing an app](../../docs/dev/writing-an-app.md) — manifest `capabilities`/`sources`,
   captured vs spawned mode.

@@ -57,7 +57,7 @@ typedef enum {
  * A subset object is smaller and not pixel-identical: breathe uses a smoothstep instead of
  * led_sin16, level reads its palette by an 8-bit interpolation without led_palette16_get16's
  * brightness scaling, status takes constant linear colours instead of the sRGB table, and
- * led_fx_period_ms() is 0 for every effect but breathe. See docs/dev/sdk/led.md.
+ * led_fx_period_ms() is 0 for every effect but breathe. See sdk/led/README.md.
  */
 
 /* The status effect uses color[0] instead of its own colour. */
@@ -71,7 +71,7 @@ typedef struct {
 
 typedef struct {
     uint8_t speed;                  /* 0 slowest .. 255 fastest */
-    uint8_t intensity;              /* meaning per effect, see docs/dev/sdk/led.md */
+    uint8_t intensity;              /* meaning per effect, see sdk/led/README.md */
     uint8_t ncolors;                /* colours the gradient uses: 2 or 3 */
     uint8_t flags;                  /* LED_FX_COLOR_OVERRIDE */
     const led_palette16_t *palette; /* NULL: the effect falls back to color[] */

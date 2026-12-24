@@ -1,8 +1,8 @@
 # Motor base (M5Bala)
 
-`<duneos/m5bala.h>` drives the M5Stack Balance base: two DC motors with encoders behind an
-I2C controller at address `0x56`. It is a userspace library over `/dev/i2c-N` and the
-[SMBus helper](sensors-battery.md); it needs no `board.yaml` key, because the base is an
+Drives the M5Stack Balance base: two DC motors with encoders behind an I2C controller.
+`<duneos/m5bala.h>` is a userspace library over `/dev/i2c-N` and the
+[SMBus helper](../sensor/README.md); it needs no `board.yaml` key, because the base is an
 accessory a user plugs in.
 
 ## Linking

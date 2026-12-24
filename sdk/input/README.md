@@ -1,5 +1,6 @@
 # Input and intents
 
+Turns the keys, buttons and wheel of any board into a few intents an app can dispatch on.
 One `.dap` has to be navigable on three very different machines — the
 CardPuter's keyboard matrix, the T-Embed's rotary wheel with two buttons, and
 later a touchscreen — with **no per-board source edit**. A key code is a
@@ -8,8 +9,8 @@ turns whatever events a board emits into a small, closed set of **intents** the
 `sdk/ui` widgets dispatch on, so the same binary reads the same way everywhere.
 
 This is the input half of the SDK. For the rest of the SDK surface see
-[The SDK](../the-sdk.md); for the hands-on walkthrough see
-[Writing an app](../writing-an-app.md). The design is recorded in
+[The SDK](../../docs/dev/the-sdk.md); for the hands-on walkthrough see
+[Writing an app](../../docs/dev/writing-an-app.md). The design is recorded in
 [ADR 042](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/042-input-intents-in-the-sdk.md).
 
 ## Why intents exist
@@ -60,10 +61,10 @@ widgets ignore. Defined in `<duneos/input_ioctl.h>`:
 it as its short `intent:` and the keyboard map never yields it — a keyboard
 board keeps its letter shortcuts instead.
 
-!!! note "`INPUT_INTENT_BATCH_MAX`"
-    A single fast spin can yield several intents from one `read()`. The count is
-    clamped (default 8, `INPUT_INTENT_BATCH_MAX`) so a flick cannot flood a
-    redraw loop. Size your output array with this constant.
+> **Note: `INPUT_INTENT_BATCH_MAX`**
+> A single fast spin can yield several intents from one `read()`. The count is
+> clamped (default 8, `INPUT_INTENT_BATCH_MAX`) so a flick cannot flood a
+> redraw loop. Size your output array with this constant.
 
 ## The two libraries
 
@@ -96,14 +97,14 @@ input driver answers `ENOTTY`; the topology is then the empty map, translation
 yields nothing, and **no caller has to special-case the board** — a board that
 declares no input source is not an error path.
 
-!!! warning "State must not be file-scope BSS in a captured run"
-    `duneos_input_t` (and the bare `duneos_input_state_t`) is **caller-owned**.
-    It applies to a **captured** run, which only the QEMU payload makes: there, static BSS lives in the app's heap pool, outside the
-    shell slot's bounds, and `api_read`'s pointer validation rejects it. A
-    spawned app (every shell command, every service) has its own slot, and its
-    static buffers are inside it. Putting the state on the stack or in a struct
-    the app already owns works in both modes. Zero it before the first call
-    (`duneos_input_open` does the `memset` for you).
+> **Warning: State must not be file-scope BSS in a captured run**
+> `duneos_input_t` (and the bare `duneos_input_state_t`) is **caller-owned**.
+> It applies to a **captured** run, which only the QEMU payload makes: there, static BSS lives in the app's heap pool, outside the
+> shell slot's bounds, and `api_read`'s pointer validation rejects it. A
+> spawned app (every shell command, every service) has its own slot, and its
+> static buffers are inside it. Putting the state on the stack or in a struct
+> the app already owns works in both modes. Zero it before the first call
+> (`duneos_input_open` does the `memset` for you).
 
 ### An intent loop
 
@@ -210,12 +211,12 @@ the second axis, and that gap is reported rather than left silent, so an app
 needing an unreachable intent fails visibly on review, not mysteriously on the
 board.
 
-!!! warning "`counts_per_step` is in detents, not raw counts"
-    The arch HAL already divides raw quadrature counts down to one `REL_WHEEL`
-    per mechanical notch. So `counts_per_step: 1` is one item per notch;
-    **raising it makes navigation slower**, not faster (2 = one item every two
-    notches). Do not raise it "to match a 4-count detent" — that division has
-    already happened in the HAL.
+> **Warning: `counts_per_step` is in detents, not raw counts**
+> The arch HAL already divides raw quadrature counts down to one `REL_WHEEL`
+> per mechanical notch. So `counts_per_step: 1` is one item per notch;
+> **raising it makes navigation slower**, not faster (2 = one item every two
+> notches). Do not raise it "to match a 4-count detent" — that division has
+> already happened in the HAL.
 
 ## `has_keyboard()` and the rotary ALT latch
 
@@ -243,7 +244,7 @@ the only source of the ALT pair.
 ## Input preferences
 
 `duneos_input_open()` reads two keys of the system prefs file
-([ADR 054](../../adr/054-persisted-system-preferences.md)) and applies them to the
+([ADR 054](../../docs/adr/054-persisted-system-preferences.md)) and applies them to the
 topology the board answered with, in `duneos_input_apply_prefs()` (pure, in
 `libinput.c`, host-tested by `test_input_prefs`):
 

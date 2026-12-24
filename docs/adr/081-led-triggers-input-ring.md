@@ -19,9 +19,9 @@ The T-Embed's eight LEDs ring its encoder, and nothing in the system reacts to t
 ## Consequences
 
 - Kernel RAM: 208 bytes of `.bss` and no `.data` for the trigger on a ring board (the linker map), none elsewhere. The trigger, the effect engine and the 1056-byte theme table are flash (XIP) on a ring board and absent from every other: `CONFIG_DUNEOS_LEDTRIG_INPUT` gates them.
-- The launcher gains the preference reader, the theme lookup and the apply call, and no colour engine; the sizes are in [`docs/dev/sdk/led.md`](../dev/sdk/led.md).
+- The launcher gains the preference reader, the theme lookup and the apply call, and no colour engine; the sizes are in [`sdk/led/README.md`](../../sdk/led/README.md).
 - Theme palettes are the engine's own OKLab gradients, the same as an app's, built once at build time instead of on the device.
-- `ledbench ring` and `ledbench write` measure the geometry, preemption, the current cap and the per-frame overhead; the figures of a run are recorded in [`docs/dev/sdk/led.md`](../dev/sdk/led.md).
+- `ledbench ring` and `ledbench write` measure the geometry, preemption, the current cap and the per-frame overhead; the figures of a run are recorded in [`sdk/led/README.md`](../../sdk/led/README.md).
 
 ## Alternatives considered
 

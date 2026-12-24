@@ -58,7 +58,7 @@ The full guide lives on the **[DuneOS documentation site](https://naejel.github.
 **App developer guide**
 
 - [The SDK](https://naejel.github.io/DuneOS/dev/the-sdk/) · [Writing an app](https://naejel.github.io/DuneOS/dev/writing-an-app/) · [The ABI](https://naejel.github.io/DuneOS/dev/abi/) · [App manifest & capabilities](https://naejel.github.io/DuneOS/dev/sdk/app-manifest/)
-- [Graphics & display](https://naejel.github.io/DuneOS/dev/sdk/graphics/) · [UI widget toolkit](https://naejel.github.io/DuneOS/dev/sdk/ui-toolkit/) · [Input & intents](https://naejel.github.io/DuneOS/dev/sdk/input-intents/) · [Sensors & battery](https://naejel.github.io/DuneOS/dev/sdk/sensors-battery/)
+- [SDK libraries](https://naejel.github.io/DuneOS/sdk-libraries/) · [Apps and commands](https://naejel.github.io/DuneOS/apps/)
 
 **Build system — `dbt`**
 

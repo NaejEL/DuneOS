@@ -1,7 +1,7 @@
 # IMU (accelerometer and gyro)
 
 `<duneos/imu.h>` reads a board's inertial sensor in SI units and in the board's own
-axes. It is a userspace library over I2C, like the [battery gauges](sensors-battery.md):
+axes. It is a userspace library over I2C, like the [battery gauges](README.md):
 the kernel does not read the chip, an app does.
 
 ## Linking

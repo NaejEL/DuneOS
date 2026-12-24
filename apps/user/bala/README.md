@@ -1,12 +1,24 @@
 # Balancing robot (M5Bala)
 
-`bala` makes an M5Stack Core on an M5Bala base balance on its two wheels. It drives
+Makes an M5Stack Core on an M5Bala base balance on its two wheels. It drives
 forward and back, turns, and does a few tricks, among them a 180 degree turn to the right.
 It reads the Core's inertial sensor (MPU9250) and the base's wheel encoders over I2C and
 drives the two motors at 100 Hz.
 
 It runs on the M5Stack Core with the base plugged in. Without the base the app says so and
 exits with the motors at zero.
+
+## Example
+
+Check that the sensor and the base answer, with the motors off:
+
+```text
+$ stop launcher
+$ bala probe
+imu: who=0x71 ok
+base: ok
+$ start launcher
+```
 
 ## Starting it
 

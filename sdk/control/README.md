@@ -1,8 +1,7 @@
 # Control and estimation blocks
 
-`<duneos/control.h>` is one pure C library of the blocks a small robot needs: filters,
-limiters, PID, an angle estimator, a dead-zone compensation, state feedback and a
-discrete LQR solver. It is float only, allocates nothing, keeps no writable static, reads
+Filters, limiters, PID, an angle estimator, state feedback and a discrete LQR solver: the blocks a small robot needs.
+`<duneos/control.h>` is one pure C library, float only, allocates nothing, keeps no writable static, reads
 no clock and does no I/O, so the same source runs in an app and in a host test. The caller
 owns every state struct.
 

@@ -1,5 +1,6 @@
 # Sensors & battery
 
+Reads the battery, the charger and the LD2450 radar from an app.
 This page covers the `sdk/sensor/` libraries: the chip-agnostic **battery** and
 **charger** APIs with their I2C fuel-gauge backends, the **LD2450** mmWave radar
 parser, and the pattern that lets a board swap a gauge chip without touching a
@@ -7,12 +8,12 @@ line of app or kernel code.
 
 All of this is userspace. A fuel gauge or charger speaks a register-level
 protocol over I2C and has exactly one client at a time, so it belongs on the app
-side of the [driver boundary](../adding-a-driver.md), not in the kernel. (ADC
+side of the [driver boundary](../../docs/dev/adding-a-driver.md), not in the kernel. (ADC
 voltage-divider batteries are the exception — the ADC unit is a shared
 peripheral, so those stay in the kernel, which serves the same
 `/sys/class/power_supply/battery/` files.) An app pulls a
 sensor library in through its manifest's `capabilities` and `sources` lists,
-exactly like the other [SDK libraries](../the-sdk.md#sdk-libraries).
+exactly like the other [SDK libraries](../../docs/dev/the-sdk.md#sdk-libraries).
 
 ## The battery API
 
@@ -52,13 +53,13 @@ charger decides when to stop filling it.** Ask the gauge "is it full?" and you
 get an inference drawn from a current taper it may never have witnessed; ask the
 charger and you get the fact.
 
-!!! warning "The 96% bug"
-    On the T-Embed the charger terminated at 256 mA while the gauge's taper
-    threshold was 100 mA, so the charge current fell straight from 256 mA to
-    zero without ever crossing the gauge's threshold. The gauge's `FC` flag
-    never set and the indicator sat at 96% forever, on a cell the charger had
-    already finished with. This is why `battery_daemon` lets the charger
-    overrule the gauge on the charge phase (below).
+> **Warning: The 96% bug**
+> On the T-Embed the charger terminated at 256 mA while the gauge's taper
+> threshold was 100 mA, so the charge current fell straight from 256 mA to
+> zero without ever crossing the gauge's threshold. The gauge's `FC` flag
+> never set and the indicator sat at 96% forever, on a cell the charger had
+> already finished with. This is why `battery_daemon` lets the charger
+> overrule the gauge on the charge phase (below).
 
 `<duneos/charger.h>` mirrors the battery API — `charger_open` / `charger_read` /
 `charger_close`, plus `charger_state_name()` for logs — over a richer
@@ -97,7 +98,7 @@ typedef struct {
 extern const battery_backend_ops_t duneos_battery_ops;   /* each backend defines this */
 ```
 
-Errors follow [ADR 001](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/001-error-convention.md):
+Errors follow [ADR 001](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/001-error-model.md):
 0 (or `>= 0`) on success, `-errno` on failure. `open()` returns `NULL` on
 failure — and a good backend **refuses to open a chip that is not answering**
 rather than hand back a handle whose first read is a plausible lie (`bq25896`
@@ -150,14 +151,14 @@ mapping `FC`/`DSG` flags to the status field.
 gauge computes state-of-charge against that number and TI's factory default of
 3000 mAh is not any real board's cell.
 
-!!! note "Wrong rows of the right table"
-    Three of the register addresses were off by one row for a long time. The
-    gauge answered every read, so nothing *failed* — voltage and charge simply
-    came back as time-to-empty values, and room-temperature *temperature*
-    (~0x0BA6) happened to have the `FC` bit set, so the driver reported a full
-    battery, always. A plausible answer from the wrong register is why it
-    survived. When adding a gauge, verify against a known physical state, not
-    just "the read returned something".
+> **Note: Wrong rows of the right table**
+> Three of the register addresses were off by one row for a long time. The
+> gauge answered every read, so nothing *failed* — voltage and charge simply
+> came back as time-to-empty values, and room-temperature *temperature*
+> (~0x0BA6) happened to have the `FC` bit set, so the driver reported a full
+> battery, always. A plausible answer from the wrong register is why it
+> survived. When adding a gauge, verify against a known physical state, not
+> just "the read returned something".
 
 ## The `/sys/class/power_supply/battery/` attributes
 
@@ -308,18 +309,18 @@ The capability resolver pulls `lib<chip>.c` into any app declaring
 `charger_backend_ops_t` / `duneos_charger_ops` and the board's `charger:`
 section.
 
-!!! tip "Keep read buffers off the file scope"
-    A backend that reads into a buffer should use a **stack** buffer rather
-    than a file-scope `static` one. The restriction applies to a **captured**
-    run only, which only the QEMU payload makes: there,
-    static BSS lives in the app's heap pool, outside the shell slot's bounds,
-    and the kernel's `read()` pointer validation rejects it with `EFAULT`. A
-    spawned app has its own slot, so its static buffers are inside it.
+> **Tip: Keep read buffers off the file scope**
+> A backend that reads into a buffer should use a **stack** buffer rather
+> than a file-scope `static` one. The restriction applies to a **captured**
+> run only, which only the QEMU payload makes: there,
+> static BSS lives in the app's heap pool, outside the shell slot's bounds,
+> and the kernel's `read()` pointer validation rejects it with `EFAULT`. A
+> spawned app has its own slot, so its static buffers are inside it.
 
 ## See also
 
-- [The SDK](../the-sdk.md) — libdune, capabilities, captured vs spawned.
-- [Adding a driver](../adding-a-driver.md) — the kernel/userspace boundary a
+- [The SDK](../../docs/dev/the-sdk.md) — libdune, capabilities, captured vs spawned.
+- [Adding a driver](../../docs/dev/adding-a-driver.md) — the kernel/userspace boundary a
   sensor sits on.
 - [ADR 027 — ambient system state](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/027-ambient-system-state.md)
-- [ADR 009 — kernel/userspace boundary](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/009-kernel-userspace-boundary.md)
+- [ADR 009 — kernel/userspace boundary](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/009-driver-boundary.md)
