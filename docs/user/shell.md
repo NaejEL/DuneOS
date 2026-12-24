@@ -20,7 +20,8 @@ From your computer, over the USB cable, with a terminal program: see
 [`jtag_shell`](../../apps/system/jtag_shell/README.md) for the Guition board.
 
 On the board itself, with the [`g_shell`](../../apps/user/g_shell/README.md) app, or over the network with
-[`telnetd`](../../apps/system/telnetd/README.md).
+[`telnetd`](../../apps/system/telnetd/README.md), which asks for the `root` password you set with
+[`passwd`](../../apps/system/bin/passwd/README.md).
 
 Type `help` for a reminder.
 

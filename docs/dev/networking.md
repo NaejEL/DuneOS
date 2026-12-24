@@ -90,7 +90,7 @@ accepts, and refuses a key outside it by name instead of ignoring it.
 | [`dnsmasq`](../../apps/system/dnsmasq/README.md) | `/etc/dnsmasq.conf` | serves DHCP on an interface that `ifup` addressed |
 | [`wpa_supplicant`](../../apps/system/wpa_supplicant/README.md) | `/etc/wpa_supplicant/wpa_supplicant.conf` | keeps the station association and the saved networks; [`wpa_cli`](../../apps/system/bin/wpa_cli/README.md) drives it |
 | [`ntpd`](../../apps/system/ntpd/README.md) | `/etc/ntp.conf` | sets the clock over SNTP when the board has a default route |
-| [`telnetd`](../../apps/system/telnetd/README.md) | none | the shell over TCP |
+| [`telnetd`](../../apps/system/telnetd/README.md) | `/data/etc/shadow` (`/etc/shadow`), written by [`passwd`](../../apps/system/bin/passwd/README.md) | the shell over TCP, after [`login`](../../apps/system/bin/login/README.md); cleartext, trusted networks only |
 
 A file in `/data/<name>/` replaces the one in `/etc` as a whole (`/data/network/interfaces`,
 `/data/hostapd/hostapd.conf`, `/data/dnsmasq/dnsmasq.conf`). `/data` is the board's
