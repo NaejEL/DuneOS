@@ -52,6 +52,26 @@ Set `TCP_NODELAY` on a socket that sends small messages and waits for an answer 
 
 Whichever link driver starts first starts lwIP, once: the WiFi and the Ethernet drivers call the same entry in either order, and a second start finds the TCP/IP thread running and returns. The socket calls, the interface ioctls and `getifaddrs` are present on any board with a network link, wired or WiFi.
 
+## One network daemon at a time
+
+A board with no PSRAM (the CardPuter) cannot hold `wifi_daemon` and `hostapd`: they share the
+radio, and their code does not fit the exec pool together with a foreground app. As NetworkManager
+does for a Wi-Fi device, the rule is kept by the programs a person uses, not by the kernel or the
+daemons: Settings (access point) and the `wifi` and `wifiscan` apps (station) start a daemon only
+through `sdk/net/net_exclusive.c`. When the board's `/board.info` reports no PSRAM and the other
+daemon runs, `netx_start()` says what will stop, stops it, waits until its slot is gone (3 s), and
+starts the other; if it does not leave, nothing starts and the app says so. `netx_release_access_point()`
+(Settings' **AP: turn off**) stops `hostapd` instead of leaving it resident. A board with PSRAM stops
+nothing. `netx_*` is pure: a host test fakes the slot list, the stop, the launch and `/board.info`.
+
+The shell stays free, as `ifup`, `hostapd` and `wpa_supplicant` do on Linux. Starting both by hand
+(`run -b wifi_daemon`, `run -b hostapd`) is allowed and at your own risk: on a board without PSRAM an
+app may then fail to load.
+
+The loader places apps of at most `DUNEOS_EXEC_POOL_TOP_MAX` bytes (daemons, services, commands) at
+the high end of the exec pool and the others at the low end, so a daemon started while a foreground
+app is resident does not split the room that app leaves.
+
 ## Boards without a network layer
 
 `ifconfig` runs on every board. Where the kernel has no network layer (no WiFi and no Ethernet), `socket()` fails with `EAFNOSUPPORT`, the interface list is empty and the command prints `no default route`. `lo` is listed whenever the stack runs.

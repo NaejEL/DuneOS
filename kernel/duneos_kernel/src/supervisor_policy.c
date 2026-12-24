@@ -1,4 +1,5 @@
 #include "duneos/supervisor_policy.h"
+#include "duneos/abi.h"
 
 #include <errno.h>
 
@@ -102,4 +103,52 @@ bool duneos_supervisor_exit_is_immediate(int code)
 int duneos_supervisor_stop_code(bool ctrl_c)
 {
     return ctrl_c ? 130 : 143;
+}
+
+void duneos_recover_start(duneos_recover_t *r, bool have_home, bool caller_is_home)
+{
+    r->step           = DUNEOS_RECOVER_CALLER;
+    r->have_home      = have_home;
+    r->caller_is_home = caller_is_home;
+}
+
+static duneos_recover_step_t after_caller(const duneos_recover_t *r)
+{
+    return (r->have_home && !r->caller_is_home) ? DUNEOS_RECOVER_HOME
+                                                : DUNEOS_RECOVER_FALLBACK;
+}
+
+duneos_recover_step_t duneos_recover_after(duneos_recover_t *r, int err)
+{
+    switch (r->step) {
+    case DUNEOS_RECOVER_CALLER:
+        r->step = (err == -ENOMEM) ? DUNEOS_RECOVER_CALLER_AGAIN : after_caller(r);
+        break;
+    case DUNEOS_RECOVER_CALLER_AGAIN:
+        r->step = after_caller(r);
+        break;
+    case DUNEOS_RECOVER_HOME:
+        r->step = DUNEOS_RECOVER_FALLBACK;
+        break;
+    default:
+        r->step = DUNEOS_RECOVER_GIVE_UP;
+        break;
+    }
+    return r->step;
+}
+
+bool duneos_recover_limbo_expired(uint32_t since_ms, uint32_t now_ms,
+                                  bool foreground_running)
+{
+    return !foreground_running && (uint32_t)(now_ms - since_ms) >= DUNEOS_RECOVER_LIMBO_MS;
+}
+
+bool duneos_recover_screen_dismissed(int exit_code)
+{
+    return exit_code == 0;
+}
+
+bool duneos_recover_slot_is_foreground(bool active, uint32_t perms)
+{
+    return active && (perms & DUNEOS_PERM_FB) != 0;
 }

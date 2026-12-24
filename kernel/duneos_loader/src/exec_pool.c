@@ -154,6 +154,36 @@ int duneos_exec_pool_alloc(duneos_exec_pool_t *p, size_t len, size_t *off)
     return take(p, len, best, off);
 }
 
+int duneos_exec_pool_alloc_top(duneos_exec_pool_t *p, size_t len, size_t *off)
+{
+    if (len == 0) return -EINVAL;
+    len = round_up(len);
+    if (p->live + 1u >= DUNEOS_EXEC_POOL_MAX_EXTENTS) return -ENOMEM;
+
+    size_t at = p->nfree;
+    for (size_t i = 0; i < p->nfree; i++)
+        if (!in_range2(p, p->free[i].off) && p->free[i].len >= len) at = i;
+    if (at == p->nfree) return -ENOMEM;
+
+    *off = p->free[at].off + p->free[at].len - len;
+    p->free[at].len -= len;
+    if (p->free[at].len == 0) {
+        for (size_t i = at; i + 1u < p->nfree; i++) p->free[i] = p->free[i + 1u];
+        p->nfree--;
+    }
+    p->live++;
+    return 0;
+}
+
+int duneos_exec_pool_alloc_zoned(duneos_exec_pool_t *p, size_t len, size_t *off)
+{
+    if (len != 0 && round_up(len) <= DUNEOS_EXEC_POOL_TOP_MAX) {
+        int rc = duneos_exec_pool_alloc_top(p, len, off);
+        if (rc != -ENOMEM) return rc;
+    }
+    return duneos_exec_pool_alloc(p, len, off);
+}
+
 #if DUNEOS_EXEC_POOL_MAX_OVERFLOW > 0
 
 int duneos_exec_pool_alloc_overflow(duneos_exec_pool_t *p, size_t len, size_t *off)

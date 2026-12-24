@@ -200,3 +200,53 @@ bool duneos_supervisor_exit_is_immediate(int code);
 
 /* The code a stop carries: 130 for Ctrl-C (duneos_child_stop), else 143. */
 int duneos_supervisor_stop_code(bool ctrl_c);
+
+/*
+ * After a handoff leaves no foreground app (BENCH-FIX-01, ADR 031 addendum): the
+ * supervisor is the only code still resident, so it decides, in this order: the
+ * caller (one more try after DUNEOS_RECOVER_ENOMEM_WAIT_MS on -ENOMEM, because the
+ * radio teardown frees memory late), the home app (the first app of the boot that
+ * handed off and that init started with restart: always), the fallback screen.
+ * If even that does not load, the board waits for another exit to retry the home
+ * app and restarts after DUNEOS_RECOVER_LIMBO_MS with no foreground app.
+ * The same ladder serves a child that fails to load, a parent that fails to
+ * return, and a home app whose own restart fails.
+ */
+#define DUNEOS_RECOVER_APP_PATH      "/bin/recover.dap"
+#define DUNEOS_RECOVER_ENOMEM_WAIT_MS 500u
+#define DUNEOS_RECOVER_LIMBO_MS      10000u
+
+typedef enum {
+    DUNEOS_RECOVER_CALLER,        /* the app that should be on screen */
+    DUNEOS_RECOVER_CALLER_AGAIN,  /* the same, once more, after ENOMEM_WAIT_MS */
+    DUNEOS_RECOVER_HOME,
+    DUNEOS_RECOVER_FALLBACK,
+    DUNEOS_RECOVER_GIVE_UP,       /* nothing loads: limbo */
+} duneos_recover_step_t;
+
+typedef struct {
+    duneos_recover_step_t step;   /* the step to run next */
+    bool                  have_home;
+    bool                  caller_is_home;
+} duneos_recover_t;
+
+void duneos_recover_start(duneos_recover_t *r, bool have_home, bool caller_is_home);
+
+/* `err`: the result of the step that was just run (negative errno). Returns the
+ * next step, also stored in r->step. */
+duneos_recover_step_t duneos_recover_after(duneos_recover_t *r, int err);
+
+/* Whether limbo (entered at `since_ms`) ends in a board restart now. All times in
+ * ms on one wrapping uint32 clock. */
+bool duneos_recover_limbo_expired(uint32_t since_ms, uint32_t now_ms,
+                                  bool foreground_running);
+
+/* Whether the fallback screen left because a key was pressed (exit 0) and not because it
+ * could not open the panel or the keys (any other exit): only the first goes to the home
+ * app, the second would loop through home, fallback, home and never reach limbo. */
+bool duneos_recover_screen_dismissed(int exit_code);
+
+/* Whether a running slot counts as the app on screen for limbo: one that holds the
+ * FB permission. A daemon an app started (wifi_daemon, hostapd) is RESTART_NO like a
+ * foreground child, so the restart policy cannot tell them apart. */
+bool duneos_recover_slot_is_foreground(bool active, uint32_t perms);

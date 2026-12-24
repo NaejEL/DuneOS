@@ -25,6 +25,7 @@ apps_flash:
 - networking
 - splash
 - launcher
+- recover
 - iconcache
 - logd
 - battery_daemon

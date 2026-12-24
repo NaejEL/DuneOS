@@ -520,6 +520,8 @@ void sm_ap_parse(const char *state_text, bool installed, bool alive, sm_ap_view_
     v->enabled = strcmp(tmp, "ENABLED") == 0;
     sm_ap_value(state_text, "error", v->error, sizeof(v->error));
     if (strcmp(v->error, "none") == 0) v->error[0] = '\0';
+    sm_ap_value(state_text, "detail", v->detail, sizeof(v->detail));
+    if (!v->error[0]) v->detail[0] = '\0';
     sm_ap_value(state_text, "ssid", v->ssid, sizeof(v->ssid));
     sm_ap_value(state_text, "address", v->address, sizeof(v->address));
     if (sm_ap_value(state_text, "num_sta", tmp, sizeof(tmp))) v->stations = atoi(tmp);
@@ -539,7 +541,7 @@ void sm_ap_row(const sm_ap_view_t *v, char *out, int cap)
     if (!v->installed) {
         snprintf(out, (size_t)cap, "hostapd not installed");
     } else if (v->error[0]) {
-        snprintf(out, (size_t)cap, "error: %s", v->error);
+        snprintf(out, (size_t)cap, "error: %s", v->detail[0] ? v->detail : v->error);
     } else if (v->running && v->enabled) {
         snprintf(out, (size_t)cap, "on: %s %s %d sta %s", v->ssid, v->address, v->stations,
                  v->security);
@@ -552,6 +554,36 @@ sm_ap_act_t sm_ap_toggle(const sm_ap_view_t *v)
 {
     if (!v->running) return SM_AP_START;
     return v->enabled ? SM_AP_DISABLE : SM_AP_ENABLE;
+}
+
+bool sm_ap_has_name(const char *conf_data, const char *conf_etc)
+{
+    char ssid[SM_AP_SSID_MAX + 1];
+    const char *const files[] = { conf_data, conf_etc };
+    for (unsigned i = 0; i < 2; i++)
+        if (files[i] && sm_ap_value(files[i], "ssid", ssid, sizeof(ssid)) &&
+            sm_ap_check_ssid(ssid) == 0)
+            return true;
+    return false;
+}
+
+sm_ap_act_t sm_ap_toggle_named(const sm_ap_view_t *v, bool name_saved)
+{
+    sm_ap_act_t act = sm_ap_toggle(v);
+    return (act == SM_AP_START && !name_saved) ? SM_AP_ASK_NAME : act;
+}
+
+bool sm_ap_start_status(const sm_ap_view_t *v, uint32_t elapsed_s, char *out, int cap)
+{
+    out[0] = '\0';
+    if (v->running && v->enabled) return false;
+    if (v->error[0]) return false;
+    if (elapsed_s >= SM_AP_START_WAIT_S) {
+        snprintf(out, (size_t)cap, "hostapd did not start the access point");
+        return false;
+    }
+    snprintf(out, (size_t)cap, "Access point starting");
+    return true;
 }
 
 int sm_ap_check_ssid(const char *ssid)
@@ -570,6 +602,56 @@ int sm_ap_check_psk(const char *psk)
     for (size_t i = 0; i < n; i++)
         if ((unsigned char)psk[i] < 0x20 || (unsigned char)psk[i] > 0x7e) return -EINVAL;
     return 0;
+}
+
+void sm_apf_begin(sm_apf_t *f, sm_apf_step_t step, bool start_after_save)
+{
+    f->step             = step;
+    f->start_after_save = start_after_save;
+    f->ssid[0]          = '\0';
+}
+
+sm_apf_out_t sm_apf_submit(sm_apf_t *f, const char *text, const char *saved, char *ssid_out,
+                           char *psk_out, size_t psk_cap)
+{
+    if (f->step == SM_APF_SSID) {
+        if (sm_ap_check_ssid(text) != 0) return SM_APF_REJECT;
+        snprintf(f->ssid, sizeof(f->ssid), "%s", text);
+        if (sm_ap_check_psk(saved) != 0) {
+            f->step = SM_APF_PSK;
+            return SM_APF_NEXT;
+        }
+        snprintf(ssid_out, SM_AP_SSID_MAX + 1, "%s", f->ssid);
+        snprintf(psk_out, psk_cap, "%s", saved);
+        f->step = SM_APF_IDLE;
+        return SM_APF_SAVE;
+    }
+    if (f->step != SM_APF_PSK || sm_ap_check_psk(text) != 0) return SM_APF_REJECT;
+    const char *ssid = f->ssid[0] ? f->ssid : saved;
+    f->step = SM_APF_IDLE;
+    if (sm_ap_check_ssid(ssid) != 0) {
+        f->start_after_save = false;
+        f->ssid[0]          = '\0';
+        return SM_APF_NO_NAME;
+    }
+    snprintf(ssid_out, SM_AP_SSID_MAX + 1, "%s", ssid);
+    snprintf(psk_out, psk_cap, "%s", text);
+    return SM_APF_SAVE;
+}
+
+void sm_apf_cancel(sm_apf_t *f)
+{
+    f->step             = SM_APF_IDLE;
+    f->start_after_save = false;
+    f->ssid[0]          = '\0';
+}
+
+bool sm_apf_saved(sm_apf_t *f, int rc)
+{
+    const bool start = rc == 0 && f->start_after_save;
+    f->start_after_save = false;
+    f->ssid[0]          = '\0';
+    return start;
 }
 
 typedef struct {

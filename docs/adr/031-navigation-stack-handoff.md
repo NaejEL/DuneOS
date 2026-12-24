@@ -86,3 +86,16 @@ off and restores it on relaunch, so the round trip feels seamless.
 - [[ADR-008]] / [[ADR-025]] — memory fragmentation + RAM-limited concurrency: why
   removing the resident parent matters, and the small-arena follow-up.
 - [[ADR-029]] — computed stacks (the launcher's stack shrank further here).
+
+## Addendum — BENCH-FIX-01: who decides after a failed handoff (2026-12-23)
+
+The supervisor relaunched the parent when the watched child exited and ignored the answer; a child that failed to load left the same silence. The launcher's `restart: always` cannot help: it left through a handoff, so it has no running slot to restart, and the watch is one level deep, so after launcher → Settings → wifi the kernel has forgotten the launcher. The result was a dead screen.
+
+The supervisor is the only code still resident when a handoff fails, so it decides. The rule is a pure function in `supervisor_policy.c` (`duneos_recover_*`), run by `recover_foreground()` in `supervisor.c`, the same for a child that fails to load, a parent that fails to return and a home app whose own restart fails. In order:
+
+1. The caller. On `-ENOMEM` one more try after 500 ms, because the radio teardown frees memory late.
+2. The home app: the first app of this boot that handed off and that `init` had started with `restart: always`. The kernel remembers its path, never its name.
+3. The fallback screen, `/bin/recover.dap`: text only, no wallpaper or icons. It reads `/tmp/state/recover` (the app that could not start, the error), says so, and on a key stops the network daemons that were not started by `init` (restart policy `no`). When it exits with code 0 (a key) the supervisor opens the home app, and runs this ladder again if that fails too; any other exit (it could not open the panel or the keys) is not a dismissal: the board waits in the same state as when nothing loads, so another exit retries the home app and 10 s with no foreground app restart it.
+4. If even that does not load: a retry of the home app each time another app exits, and after 10 s with no foreground app a restart of the board, the reason in `klog` (`osal_panic_print`).
+
+A caller that is itself the home app is not tried twice. A stop by name still cancels a pending handoff (ADR 060). Every failed step logs one `klog_e` naming the app, the error and the next step. A restart is the last resort and applies only after a failed handoff on a board with a home app.

@@ -1,0 +1,16 @@
+name: recover
+version: "0.1.0"
+required_abi_version: 21
+permissions: 869          # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB (/tmp/state/recover, /dev/input/event0, the panel)
+# STREAM mode: no back-buffer, so the screen that must load where nothing bigger does holds no
+# block above 8192 B. The kernel starts it when a handoff leaves no app on screen.
+heap_size: 4096
+capabilities:
+  - display
+sources:
+  - $SDK/input/libinput.c
+  - $SDK/input/libinput_fd.c
+  - $SDK/display/gfx.c
+launchable: false
+category: system
+description: "Fallback screen: says which app could not start, then goes home on a key."

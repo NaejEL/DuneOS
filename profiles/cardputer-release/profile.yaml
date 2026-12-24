@@ -12,24 +12,27 @@ apps_flash:
 - kb_iomatrix
 - logd
 - launcher
+- recover
 - iconcache
 - settings
 - wifi
 - wifi_daemon
-# shot, edit and the network commands stay off the image: the sysbin margin is the limit (they ride
+# shot, edit, evtest, wpa_cli and the network commands stay off the image: the sysbin margin is the limit (they ride
 # on the SD of cardputer-full).
-- {group: cli-core, exclude: [shot, edit, hostapd_cli, ifup, ifdown, wget]}
+- {group: cli-core, exclude: [shot, edit, evtest, wpa_cli, hostapd_cli, ifup, ifdown, wget]}
 - networking
 
+# The boot services that stay load before splash and networking, which leave: a hole they
+# leave between two residents is a hole no daemon fits (exec pool placement, ADR 008).
 init_flash:
-- path: /bin/splash.dap
-  restart: no
 - path: /bin/kb_iomatrix.dap
   restart: always
 - path: /bin/usb_shell.dap
   restart: always
 - path: /bin/logd.dap
   restart: always
+- path: /bin/splash.dap
+  restart: no
 - path: /bin/launcher.dap
   restart: always
   after: splash

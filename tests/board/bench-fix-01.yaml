@@ -1,0 +1,206 @@
+# BENCH-FIX-01 board run, cardputer-full, one serial session:
+#   python3 tools/dbt.py shell script tests/board/bench-fix-01.yaml --usb <port> --log bench-fix-01.log
+# Run it three times (AC16 step 4); the boot-stack margin is BootStackTotal minus BootStackPeak of each
+# boot's /proc/meminfo, to stay at 844 B or more, and the supervisor stack peak line is saved. Preconditions:
+#   - test_input.dap is on the card (`dbt deploy`): it is a test tool, no profile ships it;
+#   - hostapd.dap is on the card or in flash, and /data/hostapd/hostapd.conf names the access
+#     point (save /data on the card first, restore it after): AP: turn on starts at once and the
+#     name entry is not exercised here (host tests cover it);
+#   - the board has no sound or USB gesture to make: keys are injected by test_input.
+# Keys, CardPuter (no LED ring): the Settings list stops at its ends, so 16 NEXT reach Restart and
+# 3 PREV reach Network (Restart, Time, Input, Network); VALIDATE opens the panel, VALIDATE again its
+# menu: Open Wi-Fi, AP: SSID, AP: passphrase, AP: turn on / off. On the T-Embed (a LED ring row)
+# use 4 PREV. With the access point already on, AP: turn on is AP: turn off.
+# Every app here is started with `run -b`, so the launcher is not the parent: the kernel's handoff
+# (Settings -> wifi -> back) is the one under test, the launcher's own return is the owner's (AC18).
+description: Settings menu redraw, no two network daemons, a failed handoff that still lands on a screen, three clean boots.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+
+  # 1. The highlight moves: one NEXT inside the Network menu is drawn.
+  - kind: run
+    command: run -b settings
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: run test_input next next next next next next next next next next next next next next next next prev prev prev validate validate
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: shot arm
+  - kind: run
+    command: run test_input next
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: shot
+    status: 0
+  - kind: run
+    command: killall settings
+  - kind: sleep
+    seconds: 2
+
+  # 2b. Sequence (b): the wifi app starts the station; never two daemons.
+  - kind: run
+    command: run -b wifi
+  - kind: sleep
+    seconds: 6
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - "wifi_daemon"
+    expect_not:
+      - "hostapd"
+  - kind: run
+    command: run test_input back
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - "wifi_daemon"
+    expect_not:
+      - "hostapd"
+
+  # 2d. Sequence (d): AP: turn on (4th menu entry) asks before it stops Wi-Fi; VALIDATE confirms.
+  - kind: run
+    command: run -b settings
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: run test_input next next next next next next next next next next next next next next next next prev prev prev validate validate next next next validate
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: run test_input validate
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - "hostapd"
+    expect_not:
+      - "wifi_daemon"
+  - kind: run
+    command: run test_input back back
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - "hostapd"
+    expect_not:
+      - "wifi_daemon"
+  - kind: klog
+    alerts: none
+
+  # 2c. Sequence (c): Open Wi-Fi (1st entry) stops hostapd and starts wifi_daemon; back returns to Settings.
+  - kind: run
+    command: run -b settings
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: run test_input next next next next next next next next next next next next next next next next prev prev prev validate validate validate
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - "wifi_daemon"
+    expect_not:
+      - "hostapd"
+  - kind: run
+    command: run test_input back
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - "settings"
+      - "wifi_daemon"
+    expect_not:
+      - "hostapd"
+  - kind: run
+    command: run test_input back back
+  - kind: sleep
+    seconds: 3
+  - kind: klog
+    alerts: none
+
+  # 3. The bench failure forced from the shell: Settings -> wifi app, hostapd beside wifi_daemon,
+  # then BACK. Within 5 s a screen is back. The klog_e lines of the ladder do not match the default
+  # alert words, but they are expected here, so this step checks for the handoff lines instead.
+  - kind: run
+    command: killall wifi_daemon
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: run -b settings
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: run test_input next next next next next next next next next next next next next next next next prev prev prev validate validate validate
+  - kind: sleep
+    seconds: 6
+  - kind: run
+    command: run -b hostapd
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: run test_input back
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - "(settings|launcher|recover)"
+  - kind: klog
+    alerts: any
+    expect:
+      - "handoff: 'wifi' exited"
+      - "relaunching 'settings'"
+    save: bench-fix-01-klog.txt
+  - kind: run
+    command: killall settings
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: killall hostapd
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: killall wifi_daemon
+  - kind: sleep
+    seconds: 2
+
+  # 4. Three boots, a clean klog each.
+  - kind: repeat
+    count: 3
+    steps:
+      - kind: reboot
+        timeout: 120
+      - kind: run
+        command: echo boot-ok
+        status: 0
+        expect:
+          - '^boot-ok$'
+      - kind: run
+        command: cat /proc/meminfo
+        status: 0
+        expect:
+          - '^BootStackTotal:'
+          - '^BootStackPeak:'
+      - kind: klog
+        this_boot: true
+        alerts: none
+        expect:
+          - "supervisor stack peak"
+        save: bench-fix-01-boot-klog.txt
