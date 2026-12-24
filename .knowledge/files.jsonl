@@ -1812,7 +1812,7 @@
 {"lang": "cpp", "lines": 219, "path": "tests/host/test_drive_remote.c", "sha256": "e90d2e4c6b507114b733f4f64d80b61afebd243524aa086258a726cb60cb63db", "size": 8025}
 {"lang": "cpp", "lines": 117, "path": "tests/host/test_drv_eth.c", "sha256": "634cf0162de2cf7edcd7569f756f19a565eff20d3e18c9a8fd1a8226cec2d207", "size": 3232}
 {"lang": "cpp", "lines": 42, "path": "tests/host/test_drv_i2c_ungrouped.c", "sha256": "3f08510788668a3ac6cfa6203720b0f1251cba4cf760e64452e6ddb9f0dbb491", "size": 1316}
-{"lang": "cpp", "lines": 1291, "path": "tests/host/test_drv_wifi.c", "sha256": "08ea8bf09d76d7fb1b68df3067ded7cca2fedfa596cd18090d82fe6b3a6cc31c", "size": 37831}
+{"lang": "cpp", "lines": 1291, "path": "tests/host/test_drv_wifi.c", "sha256": "57c4285f5d17a58b9bd1a8171e3cc6756b84640b02988672f8b7dcaa97fe9fdc", "size": 37839}
 {"lang": "cpp", "lines": 77, "path": "tests/host/test_du_walk.c", "sha256": "d6075b19b2cc681a9ea9acaf35f9b6b99d89a3ec0a6caaa126d76dbb59a80c66", "size": 2004}
 {"lang": "cpp", "lines": 488, "path": "tests/host/test_edit_buf.c", "sha256": "e11c52fc554b27abd471d82cfd6cb0d608bb2b50816319f8d9ae9275bcffeeab", "size": 15184}
 {"lang": "cpp", "lines": 349, "path": "tests/host/test_edit_save.c", "sha256": "8ee5cecfe525deb7389eaf9c9bd79acfe744cbc616fd22509b64a965d3155015", "size": 10385}

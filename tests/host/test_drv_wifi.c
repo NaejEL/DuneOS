@@ -691,7 +691,7 @@ static void test_a_stop_during_the_drain_ends_the_teardown_and_the_reap_retries_
     g.survey_n = 0;
 }
 
-static void *connect_thread(void *arg)
+static void *stop_connect_thread(void *arg)
 {
     *(int *)arg = duneos_wifi_sta_connect("lab", "pw", 30000);
     return NULL;
@@ -718,7 +718,7 @@ static void test_a_stop_during_the_association_wait_cancels_the_attempt(void)
 
     int rc = -99;
     pthread_t th;
-    CHECK_INT(pthread_create(&th, NULL, connect_thread, &rc), 0);
+    CHECK_INT(pthread_create(&th, NULL, stop_connect_thread, &rc), 0);
     for (int i = 0; i < 500 && g.connect_calls == 0; i++) usleep(2000);
     usleep(120 * 1000);
     CHECK_INT(rc, -99);
@@ -734,7 +734,7 @@ static void test_a_stop_during_the_association_wait_cancels_the_attempt(void)
     CHECK(g.disconnect_calls > d);
 
     clock_gettime(CLOCK_MONOTONIC, &t0);
-    duneos_wifi_raw_release();
+    duneos_wifi_ap_reap(11);
     CHECK_INT(g.deinit_calls, deinits + 1);
     CHECK(ms_since(&t0) < 200);
     CHECK_INT(s_io_depth, 0);
