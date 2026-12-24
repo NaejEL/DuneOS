@@ -118,12 +118,15 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/hal_ir.c` | api, inc | HAL | port | RMT API unchanged; copy |
 | `arch/xtensa_esp32s3/hal/hal_ledstrip.c` | api, inc | HAL | port | RMT TX and simple encoder, as `hal_ir.c`; `soc_caps.h` memory-block size; copy |
 | `arch/xtensa_esp32s3/hal/hal_logic.c` | api, inc | HAL | port | busy-wait on `esp_cpu_get_cycle_count` and raw `soc/gpio_reg.h`; rewrite for the RISC-V cycle counter and GPIO register map |
-| `arch/xtensa_esp32s3/hal/hal_pwm.c` | api, inc | HAL | port | LEDC timer and channel API; the P4 has LEDC, copy |
+| `arch/xtensa_esp32s3/hal/hal_pwm.c` | api, inc | HAL | port | LEDC register layer (`hal/ledc_ll.h`) through `ll_idf.h`, no `driver/ledc.h`; compiled for the S3, the ESP32 and, through `arch/riscv32`, the P4 (`SOC_LEDC_GAMMA_CURVE_FADE_SUPPORTED` branch), copy |
+| `arch/xtensa_esp32s3/hal/hal_pwm_idf.c` | api, inc | HAL | port | the previous LEDC-driver backend, built only by `DUNEOS_HAL_PWM_BACKEND=idf` for the comparison; deleted by the next stage |
+| `arch/xtensa_esp32s3/hal/hal_pwm_probe.c` | api, cfg, inc | HAL | port | comparison probe (`DUNEOS_HAL_PWM_PROBE=1`): reads the LEDC registers back and samples the pad; never shipped |
 | `arch/xtensa_esp32s3/hal/hal_random.c` | api, inc | HAL | port | `esp_fill_random` behind `hal_random.h` (getentropy); the P4 has the same call, copy |
 | `arch/xtensa_esp32s3/hal/hal_raw80211.c` | api, inc | HAL | port | `esp_wifi_80211_tx` and the blob's `ieee80211_raw_frame_sanity_check` override (needs `-zmuldefs`); no radio on the P4, board leaves `/dev/raw80211` off |
 | `arch/xtensa_esp32s3/hal/hal_spi.c` | api, inc | HAL | port | `spi_master` unchanged; copy |
 | `arch/xtensa_esp32s3/hal/hal_time.c` | api, inc | HAL | port | `esp_timer` unchanged; copy |
 | `arch/xtensa_esp32s3/hal/hal_uart.c` | api, inc | HAL | port | `driver/uart` unchanged; copy |
+| `arch/xtensa_esp32s3/hal/ll_idf.h` | api, inc | HAL | port | the thin layer under every HAL file on `hal/<x>_ll.h` (ADR 085): ESP-IDF 6.1.1 version guard, clock and reset gate lock, clock tree, pad reservation; another SDK writes its own |
 | `arch/xtensa_esp32s3/hal/hal_wifi.c` | api, cfg, inc | HAL | port | the only WiFi driver backend: NVS, event loop, `esp_wifi_*`, `esp_wifi_internal_*`; no on-chip radio on the P4, so an esp_hosted/companion backend or a stub returning `-ENODEV` replaces this file alone |
 | `arch/xtensa_esp32s3/hal/wifi_blob_trace.c` | api, inc, rtos | HAL | keep | tracing build only (a configure-time switch, no shipped profile): link-time wrappers that log the NVS calls and `esp_event_post` ids the WiFi stack makes; leaves with the adapter |
 | `arch/xtensa_esp32s3/hal/hal_wifi_hosted.c` | api, inc | HAL | keep | the backend of a board whose radio is an ESP32-C6 companion on SDIO slot 1: esp_hosted for the transport, esp_wifi_remote for `esp_wifi_*` and the frame hooks; `hal_wifi.h` is unchanged |
@@ -222,10 +225,13 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `arch/xtensa_esp32s3/hal/hal_ledstrip.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_logic.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_pwm.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_pwm_idf.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_pwm_probe.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_random.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_spi.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_time.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_uart.c`
+- [ ] `arch/xtensa_esp32s3/hal/ll_idf.h`
 - [ ] `arch/xtensa_esp32s3/hal/hal_raw80211.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_wifi.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_companion_hosted.c`

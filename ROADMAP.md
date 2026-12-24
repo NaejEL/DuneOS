@@ -62,6 +62,7 @@ Test bench: `esp32s3-qemu` and `esp32s3-qemu-psram` have no profile; the QEMU ga
 - [ ] **LED-02**, priority 2: the M5Bala's SK6812 bars show the balancing robot's state (`specs/SPEC-led-02-bala-status-bars.md`). Merged (PR #281); headless run passed 66/66 and LEG-37 (2026-12-21); only the owner's visual checks (AC21) are open.
 - [ ] **LED-RING-01**, priority 3: the T-Embed's LED ring follows the rotary encoder (`specs/SPEC-led-ring-01-encoder-ring-feedback.md`). Verified, PR #280; board runs next.
 - [ ] **PINMUX-01**, priority 3: the CardPuter's Grove port is a UART or an I2C bus, taken at open and released at close (`specs/SPEC-pinmux-01-shared-port-functions.md`, ADR 082). Merged (PR #287); headless board runs and LEG-37 passed 2026-12-21 on the CardPuter, T-Embed and M5Stack Core; only the owner's i2cscope view (AC21 point 3) is open.
+- [~] **HAL-LL-01**, priority 3: DuneOS's hardware layer on the vendors' register headers, one peripheral per stage (`specs/SPEC-hal-ll-01.md`, [ADR 085](docs/adr/085-hardware-layer-on-ll-headers.md), ABI unchanged). Stages LL-0 and LL-1 delivered on `factory/hal-ll-01`: the cost of each ESP-IDF driver per board in [`project/hal-ll-ledger.md`](project/hal-ll-ledger.md) and in `dbt deps report`, the thin layer `arch/xtensa_esp32s3/hal/ll_idf.h` (ESP-IDF 6.1.1 pinned, one owner for the clock gates), the confinement and surface gates, and the PWM (`hal_pwm.c`) on `ledc_ll` instead of the LEDC driver, with a comparison build of both backends. The board run of LL-1 is open ([row](project/roadmap/board-runs-pending.md)); the later stages (ADC, PCNT, RMT, I2C, UART, GPIO, I2S) are ordered in the ledger.
 
 ## Next
 
@@ -117,6 +118,7 @@ CardPuter and T-Embed:
 - headless: **TELNET-LOGIN-01** AC10 `tests/board/telnet-login-01.yaml`, then `tests/board/telnet_login_01_pc.py BOARD_ADDRESS` from the bench PC, then `telnet-login-01-after.yaml`, on a WiFi board with the `cardputer-net` image ([row](project/roadmap/board-runs-pending.md)).
 - headless: **LINUX-03** `tests/board/linux-03-daemons.yaml` on the CardPuter, T-Embed and M5 Core with 3 cold boots each, the orchestrator's run; owner: the `kb_iomatrix` FN check on the CardPuter ([row](project/roadmap/board-runs-pending.md)).
 
+- headless: **HAL-LL-01** LL-1, the PWM on `ledc_ll`: the register comparison of both backends on the CardPuter and the Guition, then 3 boots of the shipped image on each board ([row](project/roadmap/board-runs-pending.md)).
 - headless: **NET-RAM-01** AC17-AC21 ledger runs, **NET-RAM-02** AC15-AC21 teardown figures ([row](project/roadmap/board-runs-pending.md)).
 - owner: **NET-SVC-01** AC35, WPA3 and the mixed modes with a phone, turning the AP off (WPA2 passed 2026-12-24) ([row](project/roadmap/board-runs-pending.md)).
 - headless: **Phase 28.5** release profiles, boot-stack margin ([row](project/roadmap/board-runs-pending.md)).

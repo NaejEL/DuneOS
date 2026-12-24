@@ -61,6 +61,9 @@ TESTS += test_share_path
 # PINMUX-01
 TESTS += test_pinmux test_drv_i2c_ungrouped
 
+# HAL-LL-01: the LEDC divider arithmetic of hal_pwm.c, a header with no SDK include
+TESTS += test_hal_ll_pwm
+
 # LED-01: the strip arithmetic shared by the kernel node and the SDK, and the SDK's colour maths
 LEDSTRIP_INC := -I$(ROOT)/lib/ledstrip/include
 LEDSTRIP_SRC := $(ROOT)/lib/ledstrip/ledstrip_core.c
@@ -763,6 +766,9 @@ test_console_log: test_console_log.c $(ROOT)/platform/esp_idf/duneos_entry/conso
 
 test_heap_map: test_heap_map.c $(KINC)/duneos/heap_map.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_heap_map.c -o $@
+
+test_hal_ll_pwm: test_hal_ll_pwm.c $(ROOT)/arch/xtensa_esp32s3/hal/ll_pwm_div.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/arch/xtensa_esp32s3/hal test_hal_ll_pwm.c -o $@
 
 # TMPFS-03: the SHIPPED vfs_tmp.c, #included, against host stand-ins for
 # dirent.h / duneos/vfs.h (tests/host/stubs, searched first) and the

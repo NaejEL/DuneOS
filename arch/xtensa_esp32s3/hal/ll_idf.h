@@ -1,0 +1,69 @@
+#pragma once
+
+/*
+ * The thin layer under every HAL file written on ESP-IDF's hal/<x>_ll.h (ADR 085).
+ *
+ * It owns two things. The version guard: the LL headers (hal/<x>_ll.h) are not a public interface and change
+ * between minor releases, so a bump is a build error that says what to re-read. And the calls
+ * for the resources the ESP-IDF code still in the image shares with DuneOS: the clock and reset
+ * gate lock, the clock tree, the pad reservation. A HAL file never takes them by name (the
+ * confinement test, tools/dbt/tests/test_hal_ll_confinement.py, fails it): a second lock would
+ * lose a clock-gate update of WiFi or of another driver.
+ *
+ * No power-management lock is held here. When light sleep arrives, the file that needs one adds
+ * it (ADR 085).
+ */
+
+#include "esp_idf_version.h"
+
+#if ESP_IDF_VERSION != ESP_IDF_VERSION_VAL(6, 1, 1)
+#error "The HAL files on hal/*_ll.h are verified against ESP-IDF 6.1.1 only. Before raising this, re-read, in components/, esp_hal_<x>/<chip>/include/hal/<x>_ll.h for every function listed in project/hal-ll-surface.yaml (6.1 removed and re-typed several LEDC and ADC ones), esp_hw_support/include/esp_private/periph_ctrl.h (PERIPH_RCC_ATOMIC and __DECLARE_RCC_ATOMIC_ENV), esp_private/esp_clk_tree_common.h, esp_private/gpio.h and esp_private/esp_gpio_reserve.h, and the driver the file replaces (esp_driver_<x>/src), then compare the register read-back of the probe build on every board and update this guard and the surface list."
+#endif
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "duneos/klog.h"
+#include "esp_clk_tree.h"
+#include "esp_private/esp_clk_tree_common.h"
+#include "esp_private/esp_gpio_reserve.h"
+#include "esp_private/gpio.h"
+#include "esp_private/periph_ctrl.h"
+
+/* Clock and reset gates: the spinlock ESP-IDF's periph_ctrl.c, the PHY and every driver take. */
+#define LL_PERIPH_ATOMIC() PERIPH_RCC_ATOMIC()
+
+#if SOC_CLK_RC_FAST_SUPPORT_CALIBRATION
+#define LL_CLK_PRECISION ESP_CLK_TREE_SRC_FREQ_PRECISION_CACHED
+#else
+#define LL_CLK_PRECISION ESP_CLK_TREE_SRC_FREQ_PRECISION_APPROX
+#endif
+
+static inline uint32_t ll_clk_src_hz(int src, bool exact)
+{
+    uint32_t hz = 0;
+    esp_clk_tree_src_get_freq_hz((soc_module_clk_t)src,
+                                 exact ? ESP_CLK_TREE_SRC_FREQ_PRECISION_EXACT : LL_CLK_PRECISION,
+                                 &hz);
+    return hz;
+}
+
+static inline bool ll_clk_src_enable(int src)
+{
+    return esp_clk_tree_enable_src((soc_module_clk_t)src, true) == ESP_OK;
+}
+
+/* Route a peripheral output signal to a pad through the GPIO matrix, and reserve the pad's
+ * output path the way ESP-IDF's drivers do, so a second user is warned about. */
+static inline void ll_gpio_route_out(int gpio, uint32_t signal_idx)
+{
+    if (esp_gpio_reserve(BIT64(gpio)) & BIT64(gpio))
+        klog_w("duneos/ll", "GPIO%d was already reserved by another driver", gpio);
+    gpio_matrix_output((gpio_num_t)gpio, signal_idx, false, false);
+}
+
+/* Give a pad's reservation back, for a caller that routes the same pad again. */
+static inline void ll_gpio_release(int gpio)
+{
+    (void)esp_gpio_revoke(BIT64(gpio));
+}
