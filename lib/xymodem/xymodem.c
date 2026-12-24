@@ -29,6 +29,7 @@ typedef struct {
     uint8_t  seq;            /* the block number of the last block taken */
     uint8_t  blk_seq;
     int      blk_len;
+    uint8_t  pad[64];        /* SUB fill, off the stack */
     uint8_t  buf[XYM_BLOCK_MAX + 5];
 } rx_t;
 
@@ -84,9 +85,8 @@ static void cancel(rx_t *s)
 
 static void purge(rx_t *s)
 {
-    uint8_t junk[64];
     for (int i = 0; i < 4096; i++)
-        if (s->line->read(s->line->ctx, junk, sizeof(junk), XYM_QUIET_MS) <= 0) return;
+        if (s->line->read(s->line->ctx, s->buf, 64, XYM_QUIET_MS) <= 0) return;
 }
 
 static int read_exact(rx_t *s, uint8_t *p, int n)
@@ -143,11 +143,10 @@ static int emit(rx_t *s, const uint8_t *p, size_t n)
 
 static int emit_pad(rx_t *s, uint32_t count)
 {
-    uint8_t pad[64];
-    memset(pad, SUB, sizeof(pad));
+    memset(s->pad, SUB, sizeof(s->pad));
     while (count) {
-        uint32_t n = count < sizeof(pad) ? count : (uint32_t)sizeof(pad);
-        if (emit(s, pad, n) != 0) return -1;
+        uint32_t n = count < sizeof(s->pad) ? count : (uint32_t)sizeof(s->pad);
+        if (emit(s, s->pad, n) != 0) return -1;
         count -= n;
     }
     return 0;

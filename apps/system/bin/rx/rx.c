@@ -17,23 +17,24 @@
 
 void app_main(void)
 {
-    struct { char ab[DUNEOS_EXEC_ARGS_BUF_SIZE]; char path[XYM_PATH_MAX]; char m[160]; xym_posix_t px; } *w = malloc(sizeof(*w));
+    struct {
+        char ab[DUNEOS_EXEC_ARGS_BUF_SIZE]; char path[XYM_PATH_MAX]; char m[160]; xym_posix_t px;
+        char *argv[8]; duneos_opts_t o; xym_tty_t tty; xym_line_t line; xym_file_t file;
+    } *w = malloc(sizeof(*w));
     if (!w) { duneos_bin_err("rx", "out of memory"); duneos_exit(1); }
-    char *argv[8]; char *cwd;
-    int argc = duneos_bin_args(w->ab, sizeof(w->ab), &cwd, argv, 8);
+    char *cwd;
+    int argc = duneos_bin_args(w->ab, sizeof(w->ab), &cwd, w->argv, 8);
     if (argc == 0) {
         duneos_bin_err("rx", "no arguments received \xe2\x80\x94 command not run");
         duneos_exit(1);
     }
 
-    duneos_opts_t o;
-    if (duneos_bin_getopts(argc, argv, "", &o) != 0) { duneos_bin_badopt("rx", o.bad, USAGE); duneos_exit(1); }
-    if (argc - o.argi != 1) { duneos_bin_err("rx", USAGE); duneos_exit(1); }
+    if (duneos_bin_getopts(argc, w->argv, "", &w->o) != 0) { duneos_bin_badopt("rx", w->o.bad, USAGE); duneos_exit(1); }
+    if (argc - w->o.argi != 1) { duneos_bin_err("rx", USAGE); duneos_exit(1); }
 
-    duneos_bin_resolve(argv[o.argi], cwd, w->path, sizeof(w->path));
+    duneos_bin_resolve(w->argv[w->o.argi], cwd, w->path, sizeof(w->path));
 
-    xym_tty_t tty;
-    int rc = xym_tty_open(&tty, getenv("TTY"));
+    int rc = xym_tty_open(&w->tty, getenv("TTY"));
     if (rc == -ENOTTY) {
         duneos_bin_err("rx", "this shell has no serial console to receive on (telnet?)");
         duneos_exit(1);
@@ -45,13 +46,13 @@ void app_main(void)
     }
 
     xym_posix_init(&w->px, NULL, 1);
-    xym_line_t line = xym_tty_line(&tty);
-    xym_file_t file = xym_posix_file(&w->px);
-    xym_status_t st = xym_recv_xmodem(&line, &file, w->path);
-    xym_tty_close(&tty);
+    w->line = xym_tty_line(&w->tty);
+    w->file = xym_posix_file(&w->px);
+    xym_status_t st = xym_recv_xmodem(&w->line, &w->file, w->path);
+    xym_tty_close(&w->tty);
 
     if (st != XYM_OK) {
-        if (st == XYM_ERR_FILE && w->px.last_error) snprintf(w->m, sizeof(w->m), "%.80s: %s", argv[o.argi], strerror(-w->px.last_error));
+        if (st == XYM_ERR_FILE && w->px.last_error) snprintf(w->m, sizeof(w->m), "%.80s: %s", w->argv[w->o.argi], strerror(-w->px.last_error));
         else snprintf(w->m, sizeof(w->m), "%s", xym_status_text(st));
         duneos_bin_err("rx", w->m);
         duneos_exit(1);

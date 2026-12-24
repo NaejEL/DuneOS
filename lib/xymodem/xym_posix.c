@@ -49,9 +49,8 @@ static int px_open_(xym_posix_t *p, const char *name)
                     : snprintf(p->final_path, sizeof(p->final_path), "%s", name);
     if (n <= 0 || n >= (int)sizeof(p->final_path) - 1) return -ENAMETOOLONG;
 
-    struct stat st;
-    if (stat(p->final_path, &st) == 0) {
-        if (S_ISDIR(st.st_mode)) return -EISDIR;
+    if (stat(p->final_path, &p->st) == 0) {
+        if (S_ISDIR(p->st.st_mode)) return -EISDIR;
         if (!p->overwrite) return -EEXIST;
     }
     int rc = make_folders(p->final_path, p->base ? strlen(p->base) + 1 : 0);

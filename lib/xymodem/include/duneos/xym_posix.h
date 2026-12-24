@@ -7,6 +7,7 @@
  */
 
 #include <stddef.h>
+#include <sys/stat.h>
 #include <sys/types.h>
 
 #include "duneos/xymodem.h"
@@ -20,6 +21,7 @@ typedef struct {
     int         last_error;   /* the last failure, -errno: what to tell the operator */
     char        final_path[XYM_PATH_MAX];
     char        tmp_path[XYM_PATH_MAX + 8];
+    struct stat st;           /* scratch, so the receiver's stack stays small */
     ssize_t   (*sys_write)(int fd, const void *buf, size_t n);
     int       (*sys_close)(int fd);
 } xym_posix_t;
