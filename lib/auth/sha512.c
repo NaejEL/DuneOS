@@ -139,6 +139,13 @@ static void add_n(sha512_ctx_t *c, const uint8_t *s, size_t n, size_t times)
     while (times--) sha512_update(c, s, n);
 }
 
+static void (*s_yield)(void);
+
+void sha512crypt_set_yield(void (*fn)(void))
+{
+    s_yield = fn;
+}
+
 int sha512crypt(const char *pw, const char *setting, char *out, size_t cap)
 {
     if (strncmp(setting, "$6$", 3) != 0) return -EINVAL;
@@ -151,7 +158,7 @@ int sha512crypt(const char *pw, const char *setting, char *out, size_t cap)
         int digits = 0;
         for (; *r >= '0' && *r <= '9' && digits < 10; r++, digits++) v = v * 10 + (unsigned long)(*r - '0');
         if (digits == 0 || *r != '$') return -EINVAL;
-        if (v < 1000 || v > 999999999UL) return -EINVAL;
+        if (v < SHA512CRYPT_ROUNDS_MIN || v > SHA512CRYPT_ROUNDS_MAX) return -EINVAL;
         rounds = v;
         custom = 1;
         setting = r + 1;
@@ -190,6 +197,7 @@ int sha512crypt(const char *pw, const char *setting, char *out, size_t cap)
     sha512_final(&c, ds);
 
     for (unsigned long i = 0; i < rounds; i++) {
+        if (i && i % 1000 == 0 && s_yield) s_yield();
         sha512_init(&c);
         if (i & 1) sha512_update(&c, dp, pl); else sha512_update(&c, a, 64);
         if (i % 3) sha512_update(&c, ds, sl);

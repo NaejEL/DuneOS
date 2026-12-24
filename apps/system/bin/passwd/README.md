@@ -43,7 +43,9 @@ the other lines of the file are never dropped. A file larger than 1024 bytes is 
 ## Where the password is kept
 
 The password is stored as a salted `$6$` hash (sha512crypt, 5000 rounds), in the format of Linux's
-`/etc/shadow`: any Linux tool can read the file, and a hash made by `openssl passwd -6` can be pasted in.
+`/etc/shadow`: any Linux tool can read the file, and a hash made by `openssl passwd -6` can be pasted in. A
+pasted hash may carry `rounds=N` from 1000 to 20000; any other value (or a malformed one) is not a usable hash,
+and `telnetd` then counts the account as having no password. The hash takes about 0.6 s at the default 5000 rounds.
 
 | File | Content |
 | --- | --- |

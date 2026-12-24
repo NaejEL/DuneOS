@@ -82,8 +82,15 @@ static int find_tty(tty_t *t)
     return shell_tty_parse(text, &t->in, &t->out, &t->remote);
 }
 
+/* The hash runs for seconds: sleeping a tick between slices lets the idle task run. */
+static void hash_yield(void)
+{
+    usleep(10000);
+}
+
 void app_main(void)
 {
+    sha512crypt_set_yield(hash_yield);
     char ab[DUNEOS_EXEC_ARGS_BUF_SIZE];
     char *argv[4];
     int argc = duneos_bin_args(ab, sizeof(ab), NULL, argv, 4);

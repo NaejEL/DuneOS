@@ -14,6 +14,7 @@
 #include <duneos/bin_args.h>
 
 #include "duneos/auth_cli.h"
+#include "duneos/sha512.h"
 #include "duneos/auth_files.h"
 #include "duneos/auth_gate.h"
 
@@ -60,8 +61,15 @@ static void io_pause(void *ctx, uint32_t ms)
     usleep(ms * 1000u);
 }
 
+/* The hash runs for seconds: sleeping a tick between slices lets the idle task run. */
+static void hash_yield(void)
+{
+    usleep(10000);
+}
+
 void app_main(void)
 {
+    sha512crypt_set_yield(hash_yield);
     char ab[DUNEOS_EXEC_ARGS_BUF_SIZE];
     char *argv[4];
     int argc = duneos_bin_args(ab, sizeof(ab), NULL, argv, 4);

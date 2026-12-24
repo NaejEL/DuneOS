@@ -91,8 +91,8 @@ static void test_crypt_vectors(void)
           "$6$0123456789abcdef$qyuvBrh3303/TMqALTZatADhsJXNYwV5CagfQDpITVMVeXagfR6LXvFzrp4nYExqIqa8h7vJxFQDNOVMZdjVv1" },
         { "x", "$6$rounds=1000$xy$",
           "$6$rounds=1000$xy$ABumFvS7.iLiSEpqLB7khgSBjfq6Egv2xUugU83GaKnYhh76bMFgPDqU9Q01jafYuzA6Z/iJYRa432uGgjhOA1" },
-        { "pw", "$6$rounds=77777$saltsalt$",
-          "$6$rounds=77777$saltsalt$nOM6UMo.2t4IsniIzn76symKHzCgS6noctor6dCOgucp5hXjHY/LXXMiyWEUkHJz/TRf41uIlvT6f6i.Y1T1l." },
+        { "pw", "$6$rounds=20000$saltsalt$",
+          "$6$rounds=20000$saltsalt$P1lI1UNTfwijgARTFrJa1A9HyKCa5Qz7PEUDv0PhXIzJF78im2dmqSDZeLLBYzLZR5N.F7GfGmRLSD440Rmdl/" },
         { "correct horse", "$6$abcdefghijklmnopqrs$",
           "$6$abcdefghijklmnop$q2YZbPhm1LySTIzZVDisu/y2CX1McrFsw529ViOLMxoKT.sfgjBo4aFu.hwtGjEDxRb6mn/TZMj7V4/1AUTLi1" },
         { "caf\xc3\xa9 au lait", "$6$Zz./9$",
@@ -120,6 +120,9 @@ static void test_crypt_refusals(void)
     CHECK_INT(sha512crypt("a", "$6$rounds=999$s$", out, sizeof(out)), -EINVAL);
     CHECK_INT(sha512crypt("a", "$6$rounds=1000000000$s$", out, sizeof(out)), -EINVAL);
     CHECK_INT(sha512crypt("a", "$6$rounds=$s$", out, sizeof(out)), -EINVAL);
+    CHECK_INT(sha512crypt("a", "$6$rounds=20001$s$", out, sizeof(out)), -EINVAL);
+    CHECK_INT(sha512crypt("a", "$6$rounds=zz$s$", out, sizeof(out)), -EINVAL);
+    CHECK_INT(sha512crypt("a", "$6$rounds=77777$s$", out, sizeof(out)), -EINVAL);
     CHECK_INT(sha512crypt(p64, "$6$s$", out, sizeof(out)), -E2BIG);
     CHECK_INT(sha512crypt("a", "$6$s$", out, 20), -ERANGE);
 }
@@ -175,6 +178,49 @@ static void test_shadow_lookup(void)
     CHECK(!shadow_has_password(cut, (size_t)cn, "root"));
     cn = snprintf(cut, sizeof(cut), "root:%sX:1:::\n", H_A);
     CHECK(!shadow_has_password(cut, (size_t)cn, "root"));
+}
+
+static void check_rounds_hash(const char *rounds, int want)
+{
+    char line[SHADOW_HASH_MAX + 64];
+    int n = snprintf(line, sizeof(line), "root:$6$%ssalt$%s:1:::\n", rounds,
+                     H_A + sizeof("$6$s$") - 1);
+    CHECK_INT(shadow_has_password(line, (size_t)n, "root"), want);
+}
+
+static void test_has_password_bounds_rounds(void)
+{
+    check_rounds_hash("", 1);
+    check_rounds_hash("rounds=999$", 0);
+    check_rounds_hash("rounds=1000$", 1);
+    check_rounds_hash("rounds=5000$", 1);
+    check_rounds_hash("rounds=20000$", 1);
+    check_rounds_hash("rounds=20001$", 0);
+    check_rounds_hash("rounds=999999999$", 0);
+    check_rounds_hash("rounds=$", 0);
+    check_rounds_hash("rounds=zz$", 0);
+    check_rounds_hash("rounds=1000", 0);
+}
+
+static int s_yields;
+static void count_yield(void) { s_yields++; }
+
+static void test_crypt_yields_inside_the_loop(void)
+{
+    char out[SHA512CRYPT_OUT_MAX];
+    sha512crypt_set_yield(count_yield);
+    s_yields = 0;
+    CHECK_INT(sha512crypt("a", "$6$s$", out, sizeof(out)), 0);
+    CHECK_INT(s_yields, 4);                       /* 5000 rounds: before 1000, 2000, 3000, 4000 */
+    s_yields = 0;
+    CHECK_INT(sha512crypt("a", "$6$rounds=20000$s$", out, sizeof(out)), 0);
+    CHECK_INT(s_yields, 19);
+    s_yields = 0;
+    CHECK_INT(sha512crypt("a", "$6$rounds=1000$s$", out, sizeof(out)), 0);
+    CHECK_INT(s_yields, 0);
+    sha512crypt_set_yield(NULL);
+    CHECK_INT(sha512crypt("a", "$6$s$", out, sizeof(out)), 0);
+    CHECK_INT(s_yields, 0);
 }
 
 static void test_shadow_set(void)
@@ -236,6 +282,10 @@ static void test_verify_same_work(void)
     static const char other[] = "root:$1$abc$xyz:1:0:99999:7:::\n";
     g_hashes = 0;
     CHECK(!shadow_verify(other, sizeof(other) - 1, "root", "a"));
+    CHECK_INT(g_hashes, 2);
+    static const char far[] = "root:$6$rounds=20001$s$OLVXgZEq4nUOMQHgvkWpsQlLxqSDvtVeUHgTshlKB5dG54bRawyIsWYkx6goXnC06BU0/38CkjhM1OkKDZRFK0:1:0:99999:7:::\n";
+    g_hashes = 0;
+    CHECK(!shadow_verify(far, sizeof(far) - 1, "root", "a"));
     CHECK_INT(g_hashes, 2);
     /* a stored hash that is only a prefix of the right one does not match */
     static const char cut[] = "root:$6$s$OLVXgZEq4nUOMQHgvkWpsQlLxqSDvtVeUHgTshlKB5dG54bRaw:1:0:99999:7:::\n";
@@ -925,6 +975,8 @@ int main(void)
     test_gate_success_and_forgetting();
     test_gate_survives_clock_wrap();
     test_gate_after_days();
+    test_has_password_bounds_rounds();
+    test_crypt_yields_inside_the_loop();
     test_login_verdict_never_fails_open();
     test_exit_codes();
     test_login_success();

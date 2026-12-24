@@ -39,3 +39,5 @@ from a shell it has no terminal to read, so it ends at once.
 
 The password file is described on the [passwd](../passwd/README.md) page. `login` is a program of its own, not
 part of `telnetd`, so the hashing code (about 4 KiB) and its 1.4 KiB of stack exist only while someone logs in.
+
+`login` must sit in the flash image next to `telnetd`, which starts it from the fixed path `/bin/login`; a copy on the SD card is not used. A stored hash with `rounds=` outside 1000 to 20000 never matches.

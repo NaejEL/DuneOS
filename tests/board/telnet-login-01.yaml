@@ -11,8 +11,13 @@
 # variable TELNET_LOGIN_BENCH_PASSWORD. Not covered by a script, because a script cannot type:
 # `passwd` on the USB shell (two prompts, nothing shown while typing) is a human check, and so is
 # the first-use case below (no password set, telnetd must refuse).
-# The board's own /data/etc/shadow, if it has one, is copied to /data/etc/shadow.owner first and
-# put back by the -after script; neither script ever prints a hash file.
+# Run it with --fail-fast. The board's own /data/etc/shadow, if it has one, is MOVED (a rename: nothing is
+# copied, nothing is deleted) to /data/etc/shadow.owner, after a step that stops the script if that file
+# already exists, so an earlier owner copy is never overwritten. The -after script puts it back and removes
+# the bench hash. The bench hash exists from the step that writes it to the -after script: if this script
+# or the PC half stops early, run the -after script anyway, or by hand:
+#   python3 tools/dbt.py shell run "rm /data/etc/shadow; mv /data/etc/shadow.owner /data/etc/shadow" --usb PATH
+# (the mv fails harmlessly when the board had no password of its own). Neither script prints a hash file.
 description: telnetd refuses without a password, starts with one, passwd and login refuse what they must; the PC half logs in over the network.
 steps:
   - kind: wait_prompt
@@ -24,10 +29,10 @@ steps:
     command: mkdir /data/etc
     status: any
   - kind: run
-    command: cp /data/etc/shadow /data/etc/shadow.owner
-    status: any
+    command: ls /data/etc/shadow.owner
+    status: nonzero
   - kind: run
-    command: rm /data/etc/shadow
+    command: mv /data/etc/shadow /data/etc/shadow.owner
     status: any
   - kind: run
     command: telnetd -p 2323
@@ -50,9 +55,6 @@ steps:
     expect:
       - "invalid option -- 'f'"
   - kind: run
-    command: mkdir /data/etc
-    status: any
-  - kind: run
     command: echo 'root:$6$benchsalt01$eHYqKgMESBX9cSvSEVSEdKPvCIjFpFbfL71cAHh.tIoxq7WO4Qb0x5N5t6H0h5x3NMH5sYCc9QX6sQDZGiLSp/:20000:0:99999:7:::' > /data/etc/shadow
     status: 0
   - kind: run
@@ -66,7 +68,7 @@ steps:
     expect:
       - 'Password:'
   - kind: run
-    command: telnetd -p 2323 > /dev/null 2>&1 &
+    command: start-stop-daemon -S -b -x /bin/telnetd -- -p 2323
     status: 0
   - kind: sleep
     seconds: 4

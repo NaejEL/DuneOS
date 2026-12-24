@@ -1,4 +1,5 @@
 #include "duneos/shadow.h"
+#include "duneos/sha512.h"
 
 #include <errno.h>
 #include <string.h>
@@ -47,9 +48,13 @@ static int complete_sha512_hash(const char *h)
     if (strncmp(h, "$6$", 3) != 0) return 0;
     h += 3;
     if (strncmp(h, "rounds=", 7) == 0) {
-        const char *d = strchr(h, '$');
-        if (!d) return 0;
-        h = d + 1;
+        const char *r = h + 7;
+        unsigned long v = 0;
+        int digits = 0;
+        for (; *r >= '0' && *r <= '9' && digits < 6; r++, digits++) v = v * 10 + (unsigned long)(*r - '0');
+        if (digits == 0 || *r != '$') return 0;
+        if (v < SHA512CRYPT_ROUNDS_MIN || v > SHA512CRYPT_ROUNDS_MAX) return 0;
+        h = r + 1;
     }
     const char *d = strchr(h, '$');
     if (!d || d == h || d - h > 16) return 0;

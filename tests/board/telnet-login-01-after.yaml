@@ -2,6 +2,8 @@
 # The PC half changed the password with `passwd` from a telnet session, so the shadow file must
 # exist, and `login` must no longer accept the invented test password (the script does not type
 # one: it only checks that the file was rewritten whole and that no temporary file stayed).
+# Puts the board's own password file back (the first script moved it to /data/etc/shadow.owner) and
+# removes the bench hash. Run it even when the earlier steps stopped early.
 description: The password file is whole after a passwd from a telnet session, telnetd still serves, the log shows no alert.
 steps:
   - kind: wait_prompt
