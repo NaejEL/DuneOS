@@ -10,7 +10,7 @@ On the shell of the board (USB, serial):
 $ passwd
 New password:
 Retype new password:
-passwd: password updated
+password updated
 ```
 
 Nothing you type is shown. From a telnet session it first asks the current password. That question guards against
@@ -22,7 +22,7 @@ $ passwd
 Current password:
 New password:
 Retype new password:
-passwd: password updated
+password updated
 ```
 
 Until a password is set, [telnetd](../../telnetd/README.md) refuses to start. There is no default password.

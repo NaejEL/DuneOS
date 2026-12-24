@@ -64,7 +64,7 @@ void app_main(void)
 {
     char ab[DUNEOS_EXEC_ARGS_BUF_SIZE];
     char *argv[4];
-    int argc = duneos_bin_args_flags(ab, sizeof(ab), argv, 4);
+    int argc = duneos_bin_args(ab, sizeof(ab), NULL, argv, 4);
     if (argc <= 0) {
         duneos_bin_err("login", "no arguments received \xe2\x80\x94 command not run");
         duneos_exit(1);

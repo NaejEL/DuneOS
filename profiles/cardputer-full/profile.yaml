@@ -65,6 +65,9 @@ apps_sd:
 # Flash minimal, assets on SD: the group members the flash entry leaves out (the flash copy wins
 # for every other member): diagnostics the boot and recovery path do not need, shot and edit.
 - {group: cli-core}
+# The telnet login and its password command, for a board that adds telnetd by hand.
+- login
+- passwd
 - g_shell
 - gfx_demo
 - i2cscope

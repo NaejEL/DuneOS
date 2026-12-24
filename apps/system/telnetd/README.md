@@ -14,7 +14,7 @@ Set a password once, on the shell of the board (USB or serial):
 $ passwd
 New password:
 Retype new password:
-passwd: password updated
+password updated
 $ telnetd > /dev/null 2>&1 &
 $ ifconfig wlan0
 ```

@@ -47,8 +47,6 @@ FIXTURE_REASON = "test or QEMU fixture: no user runs it, the gates do"
 EXCLUDED = {
     "uart_shell": "alternative console shell: full boots usb_shell (BRICK-01 recovery path)",
     "telnetd": "alternative console shell: a network login service of cardputer-net",
-    "login": "run by telnetd on each connection: ships with telnetd, which a full profile does not",
-    "passwd": "sets the password telnetd asks for: ships with telnetd, which a full profile does not",
     "jtag_shell": "alternative console shell: needs a usb_jtag board",
     "poll_smoke": "board check for poll(), side-loaded with `dbt deploy` and deleted after the run",
     "ap_smoke": "board check for the soft-AP, side-loaded with `dbt deploy` and deleted after the run",

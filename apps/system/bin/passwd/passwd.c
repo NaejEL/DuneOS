@@ -86,7 +86,7 @@ void app_main(void)
 {
     char ab[DUNEOS_EXEC_ARGS_BUF_SIZE];
     char *argv[4];
-    int argc = duneos_bin_args_flags(ab, sizeof(ab), argv, 4);
+    int argc = duneos_bin_args(ab, sizeof(ab), NULL, argv, 4);
     if (argc <= 0) {
         duneos_bin_err("passwd", "no arguments received \xe2\x80\x94 command not run");
         duneos_exit(1);
@@ -114,7 +114,7 @@ void app_main(void)
     if (lrc == -ENOENT) {
         len = 0;
     } else if (lrc != 0) {
-        io_wr(&tty, "passwd: cannot read the password file\r\n", 39);
+        duneos_bin_err("passwd", "cannot read the password file");
         duneos_exit(1);
     }
 
@@ -132,9 +132,8 @@ void app_main(void)
         long days = now > 1700000000 ? (long)(now / 86400) : -1;
         int n = shadow_set(s_text, len, PASSWD_USER, hash, days, s_new, sizeof(s_new));
         rc = n < 0 ? 1 : auth_shadow_store("", s_new, (size_t)n) == 0 ? 0 : 1;
-        const char *msg = rc == 0 ? "passwd: password updated\r\n"
-                                  : "passwd: cannot write the password file\r\n";
-        io_wr(&tty, msg, strlen(msg));
+        if (rc == 0) io_wr(&tty, "password updated\r\n", 18);
+        else duneos_bin_err("passwd", "cannot write the password file");
     }
     memset(hash, 0, sizeof(hash));
     memset(s_text, 0, sizeof(s_text));

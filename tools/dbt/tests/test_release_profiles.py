@@ -25,7 +25,7 @@ USER_ALLOWED = {"splash", "launcher", "settings", "wifi", "bqinfo", "bqprov", "r
 # leaves it out until the owner decides to spend flash on it.
 # The network commands ship on the SD card of the -full profiles; a release image carries no
 # network service and no configuration file, and keeps its flash margin.
-NET_COMMANDS = {"hostapd_cli", "ifup", "ifdown", "wget"}
+NET_COMMANDS = {"hostapd_cli", "ifup", "ifdown", "wget", "login", "passwd"}   # login and passwd serve telnetd, which only cardputer-net ships
 # start-stop-daemon: Q3 of SHELL-RUN-01 — release images keep their flash for the shell itself; `&` covers a serial shell.
 FLASH_EXEMPT = {"cardputer-release": {"shot", "edit", "evtest", "wpa_cli", "sh", "start-stop-daemon"} | NET_COMMANDS,
                 "t-embed-release": {"edit", "start-stop-daemon"} | NET_COMMANDS}
