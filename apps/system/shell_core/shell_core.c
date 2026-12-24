@@ -59,29 +59,26 @@ static int s_console_blocks;
 /* A shell that defines SHELL_TTY watches its console for Ctrl-C only while ISIG is set,
  * as on Linux: a receiver puts the line in raw mode and owns every byte. */
 #ifdef SHELL_TTY
-static int            s_tty;
 static struct termios s_tty_saved;
 
 extern int ioctl(int fd, unsigned long request, ...);
 
 /* The line goes through ioctl, not tcgetattr/tcsetattr: those two wrappers are separate
- * libdune members that only this code would pull into the image (64 B of exec pool). */
+ * libdune members that only this code would pull into the image. On a console that is no
+ * terminal every call fails and nothing is changed. */
+static __attribute__((noinline)) void sh_tty_line(int set)
+{
+    ioctl(s_fd_r, set ? TCSETS : TCGETS, &s_tty_saved);
+}
+
+static void sh_tty_save(void)    { sh_tty_line(0); }
+static void sh_tty_restore(void) { sh_tty_line(1); }
+
 static void sh_tty_claim(void)
 {
-    s_tty = ioctl(s_fd_r, TCGETS, &s_tty_saved) == 0;
-    if (!s_tty) return;
+    sh_tty_line(0);
     s_tty_saved.c_lflag |= ISIG;
-    ioctl(s_fd_r, TCSETS, &s_tty_saved);
-}
-
-static void sh_tty_save(void)
-{
-    if (s_tty) s_tty = ioctl(s_fd_r, TCGETS, &s_tty_saved) == 0;
-}
-
-static void sh_tty_restore(void)
-{
-    if (s_tty) ioctl(s_fd_r, TCSETS, &s_tty_saved);
+    sh_tty_line(1);
 }
 
 static int sh_isig(void)

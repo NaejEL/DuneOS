@@ -1016,11 +1016,14 @@ static void var_set(const char *name, const char *val)
 /* PATH and HOME are variables the shell has from the start, exported to its children. */
 static __attribute__((unused)) void shell_env_init(void)
 {
-    setenv("PATH", DEFAULT_PATH, 0);
-    setenv("HOME", "/", 0);
+    static const char *const init[][2] = {
+        { "PATH", DEFAULT_PATH },
+        { "HOME", "/" },
 #ifdef SHELL_TTY
-    setenv("TTY", SHELL_TTY, 1);
+        { "TTY", SHELL_TTY },
 #endif
+    };
+    for (unsigned i = 0; i < sizeof(init) / sizeof(init[0]); i++) setenv(init[i][0], init[i][1], 0);
 }
 
 static void var_unset(const char *name)

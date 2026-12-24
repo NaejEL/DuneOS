@@ -285,10 +285,10 @@
 {"lang": "cpp", "lines": 156, "path": "apps/system/ntpd/sntp.c", "sha256": "2bad7043369a7df73fb3a2afe7c9060dc2f467f2069e867ff1f52b041507e13a", "size": 4286}
 {"lang": "cpp", "lines": 57, "path": "apps/system/ntpd/sntp.h", "sha256": "433100f6854b4271ce1bfbfa811bbf0989d45f70bcb687b7b766dc1558cb3f6a", "size": 2044}
 {"lang": "cpp", "lines": 78, "path": "apps/system/shell_core/shell_bg.h", "sha256": "439cd6df3eb85b8f13ef60ffc3aee4f68a043c8ba7557310aeadbaf6e0285859", "size": 2483}
-{"lang": "cpp", "lines": 3625, "path": "apps/system/shell_core/shell_cmds.c", "sha256": "4b6395818e18ac441a9937045024074ed7fb0d04b4924559b3fc6ab0379c916a", "size": 128155}
+{"lang": "cpp", "lines": 3628, "path": "apps/system/shell_core/shell_cmds.c", "sha256": "f300b3c44875ca0a5b6e1cb2cfdcdd71131a5e34d9182563104c2be6216d2219", "size": 128297}
 {"lang": "cpp", "lines": 492, "path": "apps/system/shell_core/shell_complete.h", "sha256": "4bac5e41038321a4110af3ea4d2e92cc68fd7a553cc48d3c2f963f6d7bc16af1", "size": 18736}
 {"lang": "cpp", "lines": 37, "path": "apps/system/shell_core/shell_config.h", "sha256": "dd5e8fc6abe984aff1a84e8e685f96634122d860da8e4fc1f17d17e1fc60f3c2", "size": 1356}
-{"lang": "cpp", "lines": 482, "path": "apps/system/shell_core/shell_core.c", "sha256": "f4cb012d7e5a4755cb8fcd37b28ea103f79ede15099824c93f83b714b0a2e988", "size": 17227}
+{"lang": "cpp", "lines": 479, "path": "apps/system/shell_core/shell_core.c", "sha256": "3fbfccd346174d713a3155ec9f132bd04df1669bf4021c003e477589b8ecf1de", "size": 17213}
 {"lang": "cpp", "lines": 34, "path": "apps/system/shell_core/shell_errline.h", "sha256": "207626b0c68da17c86505632bc70eba251d1f16964e31b587a2087078d494b20", "size": 944}
 {"lang": "cpp", "lines": 76, "path": "apps/system/shell_core/shell_exec_args.h", "sha256": "3a4a371d53a95508f9d18f6f01315f8527d69a5b567bd9ed2f018d62b372b36d", "size": 2491}
 {"lang": "cpp", "lines": 60, "path": "apps/system/shell_core/shell_fd_guard.c", "sha256": "ecdc851399b98068f56f6530f6a21aa47404e044f1ac9e71011321d19bf6b3a8", "size": 1929}
