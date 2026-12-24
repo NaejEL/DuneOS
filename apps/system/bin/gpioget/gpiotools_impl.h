@@ -22,7 +22,7 @@ typedef struct {
     const char *chip;
     uint32_t    bias;            /* the GPIO_V2_LINE_FLAG_BIAS_* the user asked for, or 0 */
     int         as_is, active_low, numeric, toggle0;
-    int         argi;
+    int         argi, npos;
 } opts_t;
 
 /* One string, each message ending in a NUL, so a call site passes an index and no pointer: the
@@ -124,18 +124,22 @@ static int bias_of(const char *s, uint32_t *bias)
 }
 #endif
 
-/* Options up to the first word that is not one. Each tool lists the letters it takes; any
- * other option is refused by name. A short option takes its value attached or as the next word;
+/* Options anywhere on the line, as getopt permutes them; the other words are gathered, in order,
+ * from argv[argi], npos of them. Each tool lists the letters it takes; any other option is
+ * refused by name. A short option takes its value attached or as the next word;
  * the one long option is --numeric. */
 static int parse_opts(const char *tool, const char *allowed, int argc, char **argv, opts_t *o,
                       const gpiot_io_t *io)
 {
-    int i = 1;
+    int i = 1, w = 1;
     memset(o, 0, sizeof *o);
     for (; i < argc; i++) {
         const char *s = argv[i];
-        if (s[0] != '-' || !s[1]) break;
-        if (strcmp(s, "--") == 0) { i++; break; }
+        if (s[0] != '-' || !s[1]) { argv[w++] = argv[i]; continue; }
+        if (strcmp(s, "--") == 0) {
+            while (++i < argc) argv[w++] = argv[i];
+            break;
+        }
         for (int k = 1; s[k]; k++) {
             char c = s[k], shown[3] = { '-', c, '\0' };
             const char *val = NULL;
@@ -170,7 +174,8 @@ static int parse_opts(const char *tool, const char *allowed, int argc, char **ar
             if (s[1] == '-' || val) break;
         }
     }
-    o->argi = i;
+    o->argi = 1;
+    o->npos = w - 1;
     return 0;
 }
 
@@ -199,7 +204,7 @@ int gpioget_main(int argc, char **argv, const gpiot_io_t *io)
     uint32_t off[GPIOT_MAX_LINES];
     if (parse_opts("gpioget", "cablN", argc, argv, &o, io) != 0) return 1;
     if (!o.chip) return fail(io, "gpioget", M_CHIPREQ, NULL);
-    int n = argc - o.argi;
+    int n = o.npos;
     if (n < 1) return fail(io, "gpioget", M_USAGE_GET, NULL);
     if (lines_of("gpioget", n, argv + o.argi, off, io) != 0) return 1;
 
@@ -255,7 +260,7 @@ int gpioset_main(int argc, char **argv, const gpiot_io_t *io)
     uint32_t off[GPIOT_MAX_LINES];
     if (parse_opts("gpioset", "cblt", argc, argv, &o, io) != 0) return 1;
     if (!o.chip) return fail(io, "gpioset", M_CHIPREQ, NULL);
-    int n = argc - o.argi;
+    int n = o.npos;
     if (n < 1) return fail(io, "gpioset", M_USAGE_SET, NULL);
     if (n > GPIOT_MAX_LINES) return fail(io, "gpioset", M_LINES, NULL);
 
@@ -342,7 +347,7 @@ int gpioinfo_main(int argc, char **argv, const gpiot_io_t *io)
     opts_t o;
     uint32_t want[GPIOT_MAX_LINES];
     if (parse_opts("gpioinfo", "c", argc, argv, &o, io) != 0) return 1;
-    int n = argc - o.argi;
+    int n = o.npos;
     if (lines_of("gpioinfo", n, argv + o.argi, want, io) != 0) return 1;
 
     int rc = 1;

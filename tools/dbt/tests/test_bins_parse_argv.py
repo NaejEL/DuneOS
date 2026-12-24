@@ -33,6 +33,8 @@ ARGV_READERS = (
     "ifc_parse(",
     "iw_join_parse(",
     "ifu_sys_main(",      # sdk/net/ifupdown_sys.c: duneos_bin_args, shared by ifup and ifdown
+    "gpiot_args(",        # gpioget/gpiotools_sys.h: duneos_bin_args_raw, shared by the three gpio tools
+    "i2ct_args(",         # i2cget/i2ctools_sys.h: duneos_bin_args_raw, shared by the three i2c tools
 )
 
 _COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)

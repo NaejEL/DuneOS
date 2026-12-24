@@ -97,136 +97,6 @@
   },
   {
    "count": 1,
-   "dst": "posix_spawn_file_actions_addclose",
-   "src": "_tmp/dbt-test-1.log"
-  },
-  {
-   "count": 1,
-   "dst": "posix_spawn_file_actions_adddup2",
-   "src": "_tmp/dbt-test-1.log"
-  },
-  {
-   "count": 1,
-   "dst": "posix_spawn_file_actions_destroy",
-   "src": "_tmp/dbt-test-1.log"
-  },
-  {
-   "count": 1,
-   "dst": "posix_spawn_file_actions_init",
-   "src": "_tmp/dbt-test-1.log"
-  },
-  {
-   "count": 1,
-   "dst": "posix_spawnattr_getpgroup",
-   "src": "_tmp/dbt-test-1.log"
-  },
-  {
-   "count": 1,
-   "dst": "posix_spawnattr_getschedparam",
-   "src": "_tmp/dbt-test-1.log"
-  },
-  {
-   "count": 1,
-   "dst": "posix_spawnattr_getschedpolicy",
-   "src": "_tmp/dbt-test-1.log"
-  },
-  {
-   "count": 1,
-   "dst": "posix_spawnattr_getsigdefault",
-   "src": "_tmp/dbt-test-1.log"
-  },
-  {
-   "count": 1,
-   "dst": "posix_spawnattr_getsigmask",
-   "src": "_tmp/dbt-test-1.log"
-  },
-  {
-   "count": 1,
-   "dst": "posix_spawnattr_setpgroup",
-   "src": "_tmp/dbt-test-1.log"
-  },
-  {
-   "count": 1,
-   "dst": "posix_spawnattr_setschedparam",
-   "src": "_tmp/dbt-test-1.log"
-  },
-  {
-   "count": 1,
-   "dst": "posix_spawnattr_setschedpolicy",
-   "src": "_tmp/dbt-test-1.log"
-  },
-  {
-   "count": 1,
-   "dst": "posix_spawnattr_setsigdefault",
-   "src": "_tmp/dbt-test-1.log"
-  },
-  {
-   "count": 1,
-   "dst": "posix_spawnattr_setsigmask",
-   "src": "_tmp/dbt-test-1.log"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_attr_getdetachstate",
-   "src": "_tmp/dbt-test-1.log"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_attr_getstacksize",
-   "src": "_tmp/dbt-test-1.log"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_attr_setdetachstate",
-   "src": "_tmp/dbt-test-1.log"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_attr_setstacksize",
-   "src": "_tmp/dbt-test-1.log"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_condattr_getclock",
-   "src": "_tmp/dbt-test-1.log"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_condattr_setclock",
-   "src": "_tmp/dbt-test-1.log"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_mutexattr_destroy",
-   "src": "_tmp/dbt-test-1.log"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_rwlock_timedrdlock",
-   "src": "_tmp/dbt-test-1.log"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_rwlock_timedwrlock",
-   "src": "_tmp/dbt-test-1.log"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_rwlockattr_destroy",
-   "src": "_tmp/dbt-test-1.log"
-  },
-  {
-   "count": 3,
-   "dst": "test_bin_diagnostics_stay_off_stdout",
-   "src": "_tmp/dbt-test-1.log"
-  },
-  {
-   "count": 3,
-   "dst": "test_companion_keeps_its_pending_marker_under_data_and_makes_the_directory_first",
-   "src": "_tmp/dbt-test-1.log"
-  },
-  {
-   "count": 1,
    "dst": "duneos_battery_provision",
    "src": "apps/system/battery_daemon/battery_daemon.c"
   },
@@ -1607,11 +1477,6 @@
   },
   {
    "count": 2,
-   "dst": "esp_wifi_sta_get_ap_info",
-   "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
-  },
-  {
-   "count": 2,
    "dst": "shared_handler_unregister",
    "src": "arch/xtensa_esp32s3/hal/hal_wifi.c"
   },
@@ -1673,11 +1538,6 @@
   {
    "count": 2,
    "dst": "esp_wifi_scan_get_ap_records",
-   "src": "arch/xtensa_esp32s3/hal/hal_wifi_hosted.c"
-  },
-  {
-   "count": 2,
-   "dst": "esp_wifi_sta_get_ap_info",
    "src": "arch/xtensa_esp32s3/hal/hal_wifi_hosted.c"
   },
   {
@@ -9151,11 +9011,6 @@
    "src": "specs/SPEC-osal-04-wifi-blob-behind-hal.md"
   },
   {
-   "count": 1,
-   "dst": "esp_wifi_sta_get_ap_info",
-   "src": "specs/SPEC-osal-04-wifi-blob-behind-hal.md"
-  },
-  {
    "count": 2,
    "dst": "ieee80211_raw_frame_sanity_check",
    "src": "specs/SPEC-osal-04-wifi-blob-behind-hal.md"
@@ -10403,11 +10258,6 @@
   {
    "count": 1,
    "dst": "esp_wifi_scan_get_ap_records",
-   "src": "tests/host/stubs_hosted/esp_wifi.h"
-  },
-  {
-   "count": 1,
-   "dst": "esp_wifi_sta_get_ap_info",
    "src": "tests/host/stubs_hosted/esp_wifi.h"
   },
   {
@@ -13146,13 +12996,18 @@
    "src": "tests/host/test_gpio_tools.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "GPIO_V2_LINE_FLAG_BIAS_PULL_UP",
    "src": "tests/host/test_gpio_tools.c"
   },
   {
    "count": 4,
    "dst": "GPIO_V2_LINE_FLAG_OUTPUT",
+   "src": "tests/host/test_gpio_tools.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_options_after_the_lines",
    "src": "tests/host/test_gpio_tools.c"
   },
   {
@@ -19398,11 +19253,6 @@
   {
    "count": 1,
    "dst": "esp_wifi_scan_get_ap_records",
-   "src": "tests/host/test_wifi_hosted.c"
-  },
-  {
-   "count": 1,
-   "dst": "esp_wifi_sta_get_ap_info",
    "src": "tests/host/test_wifi_hosted.c"
   },
   {
@@ -35581,7 +35431,6 @@
    "NOTICE",
    "README.md",
    "ROADMAP.md",
-   "_tmp/dbt-test-1.log",
    "apps/system/bala_safe/bala_safe.c",
    "apps/system/bala_safe/bala_safe_core.c",
    "apps/system/bala_safe/bala_safe_core.h",
@@ -38558,7 +38407,6 @@
    "esp_task_wdt_isr_user_handler",
    "esp_wifi_internal_reg_rxcb",
    "esp_wifi_scan_get_ap_records",
-   "esp_wifi_sta_get_ap_info",
    "gpio_v2_line_config_attribute",
    "hal_companion_update_abort",
    "hal_companion_update_activate",
@@ -41137,6 +40985,7 @@
    "test_open_session_is_busy_while_the_card_is_administered",
    "test_opening_a_denied_path_fails_the_test_that_did_it",
    "test_opi_default_copies_into_psram",
+   "test_options_after_the_lines",
    "test_order_across_wraparound",
    "test_order_dropped_with_no_reader",
    "test_order_log_full_would_block_and_loses_nothing",

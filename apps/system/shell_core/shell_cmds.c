@@ -980,8 +980,7 @@ static int s_loop_ctl = LOOP_NONE;   /* set by break/continue/return/exit, consu
  * switch the service off, and that service is the only way in on a board with no other console. */
 static int resident_exit_code(int argc, char **argv)
 {
-    if (getppid() == DUNEOS_PID_BOOT) return 0;
-    return argc > 1 ? atoi(argv[1]) & 0xff : s_status;
+    return getppid() == DUNEOS_PID_BOOT ? 0 : argc > 1 ? atoi(argv[1]) & 0xff : s_status;
 }
 #endif
 

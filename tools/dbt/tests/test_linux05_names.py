@@ -18,13 +18,14 @@ _NAMES = "|".join(RETIRED)
 
 # `command: gpio get 4`, also after `;`, `&&`, `||` or a pipe inside the line.
 _COMMAND_LINE = re.compile(r"^\s*(?:-\s*)?(?:command|run|cmd):\s*(.*)$")
-_AFTER_SEPARATOR = re.compile(r"(?:;|&&|\|\||\|)\s*")
+_AFTER_SEPARATOR = re.compile(r"(?:;|&&|\|\||\||\(|`|\{)\s*")
 # A shell script line, or a YAML list item naming an app: `- gpio`.
 _SCRIPT_LINE = re.compile(rf"^\s*(?:{_NAMES})(?:\s|$)")
 _LIST_ITEM = re.compile(rf"^\s*-\s*['\"]?(?:{_NAMES})['\"]?\s*(?:#.*)?$")
-_EXCLUDE = re.compile(r"exclude:\s*\[([^\]]*)\]")
+_FLOW_LIST = re.compile(r"\[([^\]]*)\]")
+_DAP_PATH = re.compile(rf"(?:^|[/\s'\"])(?:{_NAMES})\.dap\b")
 # A string a Python module sends to a board: "gpio get 4", 'i2c scan 0'.
-_SENT_STRING = re.compile(rf"""["'](?:{_NAMES})\s+\w""")
+_SENT_STRING = re.compile(rf"""["'](?:[^"']*[;&|(]\s*)?(?:{_NAMES})\s+\w""")
 
 
 def _git(*args: str) -> str:
@@ -51,8 +52,10 @@ def offences(path: str, text: str) -> list[str]:
         if path.endswith((".yaml", ".yml")):
             if _LIST_ITEM.match(line):
                 found = True
-            ex = _EXCLUDE.search(line)
-            if ex and any(w.strip() in RETIRED for w in ex.group(1).split(",")):
+            for flow in _FLOW_LIST.finditer(line):
+                if any(w.strip().strip("'\"") in RETIRED for w in flow.group(1).split(",")):
+                    found = True
+            if _DAP_PATH.search(line):
                 found = True
         if path.endswith(".py") and _SENT_STRING.search(line):
             found = True
@@ -118,6 +121,15 @@ def test_self_proof_each_form_is_caught():
     assert offences("a.yaml", "  - battery\n")
     assert offences("a.sh", "gpio info\n")
     assert offences("a.py", 'send("i2c read 0 0x68 1")\n')
+    assert offences("a.yaml", "  apps_flash: [ls, gpio]\n")
+    assert offences("a.yaml", "  apps_flash: ['ls', \"i2c\"]\n")
+    assert offences("a.yaml", "  - path: /bin/gpio.dap\n")
+    assert offences("a.yaml", "    command: (gpio info)\n")
+    assert offences("a.yaml", "    command: echo $(i2c scan 0)\n")
+    assert offences("a.py", "send('ls; gpio info')\n")
+    assert not offences("a.yaml", "  apps_flash: [ls, gpioget]\n")
+    assert not offences("a.yaml", "  - path: /bin/gpioget.dap\n")
+    assert not offences("a.py", "send('ls; gpioinfo')\n")
     assert not offences("a.yaml", "  - battery_daemon\n")
     assert not offences("a.yaml", "    command: gpioget -c gpiochip0 4\n")
     assert not offences("a.yaml", "    command: cat /sys/class/power_supply/battery/status\n")

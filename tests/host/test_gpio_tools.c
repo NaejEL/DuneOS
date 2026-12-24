@@ -5,9 +5,10 @@
  * the line name to 16 columns and, for lines asked by offset, starts the row with the chip name
  * and the offset; gpioset without -t0 holds the lines).
  *
- * Upstream: libgpiod v2.1 (tools/gpioget.c, gpioset.c, gpioinfo.c, tools-common.c), NOT read here:
- * the build host has no network and no libgpiod source, so the formats are those of v2.1 as a
- * reviewer described them, not checked against the sources. The one DuneOS difference is that the
+ * Upstream: the formats target libgpiod v2.1 (tools/gpioget.c, gpioset.c, gpioinfo.c,
+ * tools-common.c). Those sources were NOT read: the build host has no network and no libgpiod
+ * source, so no version was quoted from them. What is assumed is the output and option behaviour
+ * of v2.1 as recalled, not checked against the sources. The one DuneOS difference is that the
  * kernel cannot name the program using a line, so a used line prints consumer="unknown".
  */
 #include <errno.h>
@@ -191,6 +192,29 @@ static void test_gpioget_refusals(void)
     CHECK_STR(g_out, "");
 }
 
+static void test_options_after_the_lines(void)
+{
+    g_bits = 0x1;
+    CHECK_INT(RUN(gpioget_main, "gpioget", "4", "-c", "gpiochip0"), 0);
+    CHECK_STR(g_out, "\"4\"=active\n");
+    CHECK_STR(g_opened, "/dev/gpiochip0");
+
+    CHECK_INT(RUN(gpioget_main, "gpioget", "4", "-b", "pull-up", "5", "-c", "gpiochip0", "6"), 0);
+    CHECK_INT(g_n, 3);
+    CHECK_INT(g_off[0], 4); CHECK_INT(g_off[1], 5); CHECK_INT(g_off[2], 6);
+    CHECK(g_flags & GPIO_V2_LINE_FLAG_BIAS_PULL_UP);
+
+    CHECK_INT(RUN(gpioget_main, "gpioget", "-c", "gpiochip0", "--", "4", "-x"), 1);
+    CHECK(strstr(g_err, "-x") != NULL);
+
+    CHECK_INT(RUN(gpioset_main, "gpioset", "4=1", "-t0", "-c", "gpiochip0"), 0);
+    CHECK_INT(g_n, 1);
+    CHECK_INT(g_off[0], 4);
+
+    CHECK_INT(RUN(gpioget_main, "gpioget", "4", "-x", "-c", "gpiochip0"), 1);
+    CHECK_STR(g_err, "gpioget: option -x is not supported\n");
+}
+
 static void test_gpioset(void)
 {
     CHECK_INT(RUN(gpioset_main, "gpioset", "-t0", "-c", "gpiochip0", "4=1"), 0);
@@ -310,6 +334,7 @@ int main(void)
     test_gpioget_forms();
     test_gpioget_flags();
     test_gpioget_refusals();
+    test_options_after_the_lines();
     test_gpioset();
     test_gpioset_refusals();
     test_gpioinfo();
