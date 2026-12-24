@@ -87,3 +87,15 @@ DuneOS keeps no "controller created" flag since the `sdmmc_host_init` wrap went;
 | 4 | mount: `sdmmc_host_init()` existing controller, `init_slot(0)` | mount: same as step 2 |
 | no WiFi, eject | `deinit_slot(0)` deletes the controller; the driver forgets it | - |
 | no WiFi, mount | `sdmmc_host_init()` creates a new controller (a flag kept for ever would have skipped this and found none) | - |
+
+## One `esp_wifi_remote` on the Guition (AC9)
+
+Built on 2026-12-24 with `dbt flash kernel --build-only`, read from `build-guition-jc4880p443c/duneos.map` and `nm duneos.elf`. `esp_hosted` resolves to 2.11.7 and the managed `esp_wifi_remote` to 1.6.5; option (a) of Q3 holds.
+
+| Symbol | Definitions in the image | 6.0.1 | 6.1.1 |
+| --- | --- | --- | --- |
+| `esp_wifi_init` | 1 (weak, a call to `esp_wifi_remote_init`) | `libespressif__esp_hosted.a(esp_wifi_weak.c.obj)` | the same |
+| `esp_wifi_remote_init` | 1 (strong) | `libespressif__esp_hosted.a(esp_hosted_api.c.obj)` | the same |
+| `esp_wifi_internal_tx` | 1 (weak) | `libespressif__esp_wifi_remote.a(esp_wifi_remote_net.c.obj)` | `libesp_wifi.a(esp_wifi_remote_net.c.obj)`, ESP-IDF's copy |
+
+The managed component contributes no object. ESP-IDF's `esp_wifi_remote_weak.c` (the "unsupported" stubs) and `esp_wifi_with_remote.c` are compiled and not linked. Resolved buffers, equal to what bspgen emits: `WIFI_RMT_STATIC_RX_BUFFER_NUM=4`, `WIFI_RMT_DYNAMIC_RX_BUFFER_NUM=8`, `WIFI_RMT_DYNAMIC_TX_BUFFER_NUM=8`, `WIFI_RMT_MGMT_SBUF_NUM=8`; `AMPDU_TX`, `AMPDU_RX`, `IRAM_OPT` and `RX_IRAM_OPT` off.
