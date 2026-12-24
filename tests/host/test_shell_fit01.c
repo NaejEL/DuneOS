@@ -130,14 +130,15 @@ static void test_variable_table_comes_and_goes(void)
     run("x=1");
     CHECK_INT(s_status, 0);
     CHECK_STR(var_get("x"), "1");
-    CHECK_INT(g_live, live + 1);
+    CHECK_INT(g_vars_live, 1);
     run("y=2");
-    CHECK_INT(g_live, live + 1);
+    CHECK_INT(g_vars_live, 1);
     run("unset x");
     CHECK_STR(var_get("y"), "2");
-    CHECK_INT(g_live, live + 1);
+    CHECK_INT(g_vars_live, 1);
     run("unset y");
     CHECK(s_vars == NULL);
+    CHECK_INT(g_vars_live, 0);
     CHECK_INT(g_live, live);
     run("unset y");
     CHECK_INT(g_live, live);

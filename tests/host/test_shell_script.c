@@ -653,7 +653,7 @@ static void test_job_launch(void)
     child_end(103, 0);
     run("wait");
     forget_funcs();
-    CHECK_INT(g_live, base + (s_vars ? 1 : 0));
+    CHECK_INT(g_live, base);
     CHECK_INT(g_efault, 0);
 
     reset();

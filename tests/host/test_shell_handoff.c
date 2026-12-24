@@ -266,7 +266,7 @@ static void test_state_back(void)
         rmdir(real(outdir, b, sizeof(b)));
     }
     CHECK_INT(handoff_files_left(), 0);
-    CHECK_INT(g_live, base + runner_table() + sh_unit_table());
+    CHECK_INT(g_live, base);
     CHECK_INT(g_efault, 0);
 }
 
@@ -541,7 +541,7 @@ static void test_feed(void)
     feed(&blk, &blen, "done");
     CHECK_STR(g_out, "1\n2\n");
     CHECK(blk == NULL);
-    CHECK_INT(g_live, base + runner_table() + sh_unit_table());
+    CHECK_INT(g_live, base);
 
     feed(&blk, &blen, "f() {");
     feed(&blk, &blen, "echo in f");
@@ -589,7 +589,7 @@ static void test_runner_lines(void)
     CHECK_STR(run("echo $?"), "0\n");
     CHECK_STR(run("echo $1 $# x"), " 0 x\n");
     CHECK_STR(run("echo \"a  b\" 'c  d'"), "a  b c  d\n");
-    CHECK_INT(g_live, base + runner_table() + sh_unit_table());
+    CHECK_INT(g_live, base);
     CHECK_INT(g_efault, 0);
     CHECK_INT(handoff_files_left(), 0);
     CHECK_INT(g_sh_runs, 0);

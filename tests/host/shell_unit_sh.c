@@ -47,6 +47,5 @@ void sh_unit_reset(void)
 void        sh_unit_set_cwd(const char *cwd) { snprintf(s_cwd, sizeof(s_cwd), "%s", cwd); }
 const char *sh_unit_var(const char *name) { return var_get(name); }
 int         sh_unit_nvars(void) { return s_nvars; }
-int         sh_unit_table(void) { return s_vars != NULL; }
 const char *sh_unit_cwd(void) { return s_cwd; }
 int         sh_unit_status(void) { return s_status; }

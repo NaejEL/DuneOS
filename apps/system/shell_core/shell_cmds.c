@@ -975,6 +975,9 @@ static const char *shell_comp_name(int i, int *isdir)
 typedef struct { char name[SH_VARNAME]; char val[SH_VARVAL]; } sh_var_t;
 static sh_var_t *s_vars;
 static int s_nvars;
+#ifndef SH_VARS_ALLOC
+#define SH_VARS_ALLOC(n) malloc(n)
+#endif
 static int s_status;       /* $? — exit status of the last command */
 #ifdef SHELL_FULL
 #ifdef SHELL_SH
@@ -1019,7 +1022,7 @@ static int var_set(const char *name, const char *val)
     int i = var_find(name);
     if (i < 0) {
         if (s_nvars >= SH_MAXVARS) return 0;
-        if (!s_vars && !(s_vars = malloc(sizeof(sh_var_t) * SH_MAXVARS))) return -ENOMEM;
+        if (!s_vars && !(s_vars = SH_VARS_ALLOC(sizeof(sh_var_t) * SH_MAXVARS))) return -ENOMEM;
         i = s_nvars++;
         sh_strlcpy(s_vars[i].name, name, SH_VARNAME);
     }

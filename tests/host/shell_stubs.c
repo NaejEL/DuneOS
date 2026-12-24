@@ -53,6 +53,7 @@ void *t_malloc(size_t n)
     size_t *h = malloc(n + sizeof(size_t) * 2);
     if (!h) return NULL;
     h[0] = n;
+    h[1] = 0;
     g_live++;
     g_bytes += n;
     if (g_bytes > g_peak) { g_peak = g_bytes; if (getenv("PEAKTRACE")) { fprintf(stderr, "peak %zu +%zu live=%d\n", g_peak, n, g_live); } }
@@ -61,13 +62,28 @@ void *t_malloc(size_t n)
     return h + 2;
 }
 
+/* The variable table is a long-lived block of the shell, not a leak a test can mistake for
+ * one: it counts in g_vars_live and not in g_live. */
+int g_vars_live;
+
+void *t_vars_alloc(size_t n)
+{
+    void *p = t_malloc(n);
+    if (!p) return NULL;
+    ((size_t *)p)[-1] = 1;
+    g_live--;
+    g_vars_live++;
+    return p;
+}
+
 void t_free(void *p)
 {
     if (!p) return;
     for (int i = 0; i < HEAP_TRACK; i++) if (g_blk[i].p == p) g_blk[i].p = NULL;
     g_bytes -= ((size_t *)p)[-2];
+    if (((size_t *)p)[-1]) g_vars_live--;
+    else g_live--;
     free((size_t *)p - 2);
-    g_live--;
 }
 
 /* ----- the filesystem: a sandbox directory -------------------------------- */

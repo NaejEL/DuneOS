@@ -56,7 +56,6 @@ void        runner_set_status(int st) { s_status = st; }
 const char *runner_var(const char *name) { return var_get(name); }
 void        runner_set_var(const char *name, const char *val) { var_set(name, val); }
 int         runner_nvars(void) { return s_nvars; }
-int         runner_table(void) { return s_vars != NULL; }
 int         runner_maxvars(void) { return SH_MAXVARS; }
 const char *runner_cwd(void) { return s_cwd; }
 void        runner_set_cwd(const char *cwd) { snprintf(s_cwd, sizeof(s_cwd), "%s", cwd); }
