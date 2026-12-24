@@ -731,7 +731,7 @@
 {"lang": "markdown", "lines": 135, "path": "docs/adr/019-linux-device-interface-semantics.md", "sha256": "c9b9e1d1d98f4f9d5ea545ce71671cf14c5a5c58bfd10fbf4c4eb034f092ecc9", "size": 12019}
 {"lang": "markdown", "lines": 93, "path": "docs/adr/020-logic-capture-device.md", "sha256": "294c813844392c1337dd4f0db48d9733330ab5c7ee725054fd3ae3f4fe08d14a", "size": 5204}
 {"lang": "markdown", "lines": 94, "path": "docs/adr/021-pwm-device-interface.md", "sha256": "3a478501c73c1f8a95cd07382ed93752113f60cecc6ce5c4c3489d5e4c345e26", "size": 4472}
-{"lang": "markdown", "lines": 176, "path": "docs/adr/022-app-elf-section-optimization.md", "sha256": "27cecaca8822d7c3e738cb0fffc513fedec616a9468675c86b47b85795d71847", "size": 11966}
+{"lang": "markdown", "lines": 216, "path": "docs/adr/022-app-elf-section-optimization.md", "sha256": "8d2949d65b240dbcba87fc7117c744333a5f80c709bf45ef28582f7e23757ad8", "size": 16551}
 {"lang": "markdown", "lines": 188, "path": "docs/adr/023-app-icon-assets.md", "sha256": "8926b68a800d367bf65feac183b934c4555d332d556401a4aafe4a9dfdcdfba4", "size": 10829}
 {"lang": "markdown", "lines": 73, "path": "docs/adr/024-board-driven-responsive-views.md", "sha256": "5efd3e0917322f0723775ce1c413fc27113a6b8f5e9352d77336d05eabe943c1", "size": 3908}
 {"lang": "markdown", "lines": 88, "path": "docs/adr/025-app-concurrency-ram-limited.md", "sha256": "51a86bc3f6e8aa6c10017c564d57d72112b7175771acc1a9d7c7579f971960dc", "size": 4459}
