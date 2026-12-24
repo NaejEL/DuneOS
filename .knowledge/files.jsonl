@@ -684,7 +684,7 @@
 {"lang": "markdown", "lines": 26, "path": "docs/adr/064-signals-are-stop-requests.md", "sha256": "fe58e3154da264783df3dace967e423849dda37c72a31c13a605b5b330f5823c", "size": 3088}
 {"lang": "markdown", "lines": 30, "path": "docs/adr/065-sdk-boundary.md", "sha256": "79307a315416be3140576f94f0359d16615cc88a68d1320f1c98de71b47303ec", "size": 5305}
 {"lang": "markdown", "lines": 31, "path": "docs/adr/066-processes-without-fork.md", "sha256": "0c40098946638639af1e8a5fa752128233a34cc672a0cdc165c10059291b3482", "size": 5199}
-{"lang": "markdown", "lines": 66, "path": "docs/adr/067-wake-locks-and-deep-sleep.md", "sha256": "02a12493aa9d613ecb99dfcbffb0e934f5fac9447d5b95fa10d8fab33061cef7", "size": 11203}
+{"lang": "markdown", "lines": 66, "path": "docs/adr/067-wake-locks-and-deep-sleep.md", "sha256": "adab7cf8d08fd2f08a1ad8ab239abbcbf89998358196459761410314007e2e8f", "size": 11497}
 {"lang": "markdown", "lines": 37, "path": "docs/adr/068-launcher-core-and-fronts.md", "sha256": "6adf17c7a506cb8d16d4ee45527deddddae3ea41cb9382cdaf67b284da4e9d75", "size": 6816}
 {"lang": "markdown", "lines": 41, "path": "docs/adr/069-event-driven-input-and-light-sleep.md", "sha256": "68e2a8d6288fafd75905ecc9327dbefad854df4925466c777d7209ce3588c552", "size": 5646}
 {"lang": "markdown", "lines": 101, "path": "docs/adr/071-subghz-raw-capture.md", "sha256": "56987c7a143a42cb1c20588c4f63db6671bbbb1fbb7e9a41926f42faf6e996df", "size": 10357}
@@ -1540,7 +1540,7 @@
 {"lang": "markdown", "lines": 61, "path": "specs/SPEC-profile-groups-02.md", "sha256": "a9bd161cd0709022ff5bafae22f7dccf9db51f44663abe77e2c3ddd54acb9fb0", "size": 9932}
 {"lang": "markdown", "lines": 328, "path": "specs/SPEC-psram-exec-01-study.md", "sha256": "dc789bd04685cc999c6de48e1fc5349a1353b539a41f3bf10cdbd84b4f6be7c3", "size": 38605}
 {"lang": "markdown", "lines": 94, "path": "specs/SPEC-pwr-01-screen-off-idle.md", "sha256": "5212bf9edbd8b29435dac9d516a71eb13406f5caba5ad6e057a49ff412754c0b", "size": 13946}
-{"lang": "markdown", "lines": 303, "path": "specs/SPEC-pwr-03-sleep-and-wake-locks.md", "sha256": "f01ff6415ee807e35f72767e84811e1a6a2e65a08b5b2139ca112ca0e0237482", "size": 35999}
+{"lang": "markdown", "lines": 306, "path": "specs/SPEC-pwr-03-sleep-and-wake-locks.md", "sha256": "727c31aefecb7d5cbdaccc7cab2a61369c6949b196e8b9ee66559c0beca3718a", "size": 37028}
 {"lang": "markdown", "lines": 90, "path": "specs/SPEC-radar-ld2450.md", "sha256": "abff90ce03f6b96dfb93225bd492fbe581d21ebcdd4f7fc7f4f1cd4d2a0367f1", "size": 10808}
 {"lang": "markdown", "lines": 256, "path": "specs/SPEC-ram-02-cardputer-wifi-ram.md", "sha256": "110bf5b5240af13c42d19f8ab282ad8a34af3bd558133819ae0d2506eea95717", "size": 29367}
 {"lang": "markdown", "lines": 237, "path": "specs/SPEC-ram-03-internal-ram-levers.md", "sha256": "85196b2f10cdac4805533aff8d75ecd1a54b2583e2cf0249dda40aaf0860bfe8", "size": 26030}
@@ -1691,7 +1691,7 @@
 {"lang": "yaml", "lines": 13, "path": "tests/board/profile-groups-02-sh-psram.yaml", "sha256": "5d3fab73102ccf7e268b8ac27e0b0102b99c9d386b7a36d10176f4d666dcb4a6", "size": 377}
 {"lang": "yaml", "lines": 48, "path": "tests/board/profile-groups-02.yaml", "sha256": "ae59ac3cbc076b8d7db53b3f7d3fd277e44311d5ff3b2f67103e2092aa736449", "size": 1678}
 {"lang": "yaml", "lines": 44, "path": "tests/board/profile-groups-m5.yaml", "sha256": "7568d3b9646d55bbf05b56ec47eb28433c16ea55b6c1140617cc73fde0f8c738", "size": 1516}
-{"lang": "yaml", "lines": 430, "path": "tests/board/pwr-03-ram.yaml", "sha256": "364c591519958d6961df4c7a23f44548436214d8ed3666618694d5627b8451c2", "size": 9524}
+{"lang": "yaml", "lines": 415, "path": "tests/board/pwr-03-ram.yaml", "sha256": "e152103a7dc6692381d703870624c9b52594feb6f2ddaa72c25e1b581c98612e", "size": 9604}
 {"lang": "yaml", "lines": 65, "path": "tests/board/ram04_baseline.yaml", "sha256": "1135fc4398ea5b821f340650b74000476c3632804b4e44f8fb9243d4a725e021", "size": 1843}
 {"lang": "yaml", "lines": 315, "path": "tests/board/ram05_flash_load.yaml", "sha256": "0c9f671fe77af83ca55fa101623f1d9bd32758d2d3d5137ae76833dcc70c869e", "size": 10933}
 {"lang": "yaml", "lines": 223, "path": "tests/board/ram05_heap_map.yaml", "sha256": "645566d5a827c54422f9da83584336ac4ad7fb437a78f8eeccf76a7ece1938ca", "size": 6881}
