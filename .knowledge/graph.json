@@ -2151,7 +2151,7 @@
    "src": "docs/dev/adding-a-driver.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "duneos_supervisor_stop_pending",
    "src": "docs/dev/adding-a-driver.md"
   },
@@ -5052,6 +5052,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_supervisor_stop_pending",
+   "src": "kernel/duneos_kernel/src/drivers/input/drv_input.c"
+  },
+  {
+   "count": 1,
    "dst": "screen_power_get_timeout",
    "src": "kernel/duneos_kernel/src/drivers/input/drv_input.c"
   },
@@ -5181,6 +5186,11 @@
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
   {
+   "count": 1,
+   "dst": "duneos_supervisor_stop_pending",
+   "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
+  },
+  {
    "count": 4,
    "dst": "LIRC_DUNEOS_TIMEOUT_MAX_US",
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_subghz_rx.c"
@@ -5203,6 +5213,11 @@
   {
    "count": 2,
    "dst": "duneos_hal_rf_tx_release",
+   "src": "kernel/duneos_kernel/src/drivers/ir/drv_subghz_rx.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_stop_pending",
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_subghz_rx.c"
   },
   {
@@ -19457,6 +19472,11 @@
   },
   {
    "count": 2,
+   "dst": "test_a_write_that_waits_for_a_peer_runs_outside_a_section",
+   "src": "tests/host/test_vfs_devfs.c"
+  },
+  {
+   "count": 2,
    "dst": "test_an_isr_notify_wakes_a_select",
    "src": "tests/host/test_vfs_devfs.c"
   },
@@ -28838,11 +28858,6 @@
   {
    "count": 1,
    "dst": "test_rule_c_non_source_include_fires",
-   "src": "tools/dbt/tests/test_no_embedded_assets.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_rule_d_incbin_fires",
    "src": "tools/dbt/tests/test_no_embedded_assets.py"
   },
   {
@@ -40214,6 +40229,7 @@
    "test_a_wipe_that_does_not_zero_through_a_volatile_is_caught",
    "test_a_wrapper_with_no_section_is_found",
    "test_a_write_larger_than_the_fifo_is_queued_in_full_and_in_order",
+   "test_a_write_that_waits_for_a_peer_runs_outside_a_section",
    "test_a_writer_added_to_the_temporary_path_is_found",
    "test_a_wrong_archive_digest_writes_nothing",
    "test_a_wrong_heap_size_psram_is_refused",
@@ -42302,7 +42318,6 @@
    "test_rule_a_long_string_literal_fires",
    "test_rule_b_large_initializer_fires",
    "test_rule_c_non_source_include_fires",
-   "test_rule_d_incbin_fires",
    "test_run_for_one_name_and_an_unknown_one",
    "test_run_lists_lo_and_wlan0_with_no_route_ssid_or_link_line",
    "test_run_loop_completes_on_a_good_run",

@@ -226,7 +226,8 @@ static ssize_t devfs_write(void *ctx, int handle, const void *buf, size_t len)
     (void)ctx;
     duneos_devfd_t *f = handle_get(handle);
     if (!f || !f->drv->write) return -EBADF;
-    bool sec = duneos_vfs_section_begin(&s_devfs_backend, false);
+    bool sec = !f->drv->write_waits &&
+               duneos_vfs_section_begin(&s_devfs_backend, false);
     ssize_t rc = f->drv->write(f, buf, len);
     duneos_vfs_section_end(sec);
     return rc < 0 ? failure(rc) : rc;
@@ -343,7 +344,7 @@ static int devfs_closedir(void *ctx, void *pdir)
 static const duneos_vfs_backend_t s_devfs_backend = {
     .name     = "devfs",
     .waits    = true,
-    .open    = devfs_open,
+    .open     = devfs_open,
     .close    = devfs_close,
     .read     = devfs_read,
     .write    = devfs_write,

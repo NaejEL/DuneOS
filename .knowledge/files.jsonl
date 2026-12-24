@@ -686,7 +686,7 @@
 {"lang": "markdown", "lines": 137, "path": "docs/cli-audit-2026-06.md", "sha256": "2b3e2c048b1f46da45da9dd5ea3585dea19b43b9080dd170617a1d84286d00c6", "size": 7824}
 {"lang": "markdown", "lines": 306, "path": "docs/dev/abi.md", "sha256": "b8e89fa733d3e95a8a11adddd8cd0501015bb815f53dd743653b61e1786318e2", "size": 19396}
 {"lang": "markdown", "lines": 306, "path": "docs/dev/adding-a-board.md", "sha256": "80c9100f0ee8fc7c76d6f0918944c3eaacee14e051a7c7db96270e167c375658", "size": 24297}
-{"lang": "markdown", "lines": 213, "path": "docs/dev/adding-a-driver.md", "sha256": "8870b3f4faa4a8d4db22e0bd0aa0c43fed576e82c9c286c742bb51d2d4120f77", "size": 10887}
+{"lang": "markdown", "lines": 213, "path": "docs/dev/adding-a-driver.md", "sha256": "1a81949abf82fe8786c244ea2ab5b04e9f2829155cb1e13fd33ed7930db45e23", "size": 11305}
 {"lang": "markdown", "lines": 204, "path": "docs/dev/adding-an-architecture.md", "sha256": "12d7e570e91a553a72a27fe8ea5bc8fd220878c0c3422dc122ed59a8bc102595", "size": 11964}
 {"lang": "markdown", "lines": 162, "path": "docs/dev/architecture.md", "sha256": "60b7a501f3c636c586770d48ba74f479e354622e8606c26ff7413568061c1db0", "size": 9571}
 {"lang": "markdown", "lines": 244, "path": "docs/dev/build-and-flash.md", "sha256": "7804e9510de1c9584d18a99887c1a633e906f030608b4d26c676cdae39320041", "size": 12934}
@@ -772,7 +772,7 @@
 {"lang": "cpp", "lines": 172, "path": "kernel/duneos_kernel/include/duneos/child_table.h", "sha256": "3a1ec8d023eafb64fc3254d7991d8a0117fd1a9974ebdbb4a9052f64b0959b7b", "size": 9016}
 {"lang": "cpp", "lines": 85, "path": "kernel/duneos_kernel/include/duneos/chunk_pool.h", "sha256": "a16fd81263a41aa96890cc4fbf11bf0a4e9b5ca423e4fa99ebfa7f845b7aa6eb", "size": 2326}
 {"lang": "cpp", "lines": 170, "path": "kernel/duneos_kernel/include/duneos/companion.h", "sha256": "1cf9ca826d4c2b69e4318eb0a1644617c8c068f747224eec6d4dbc6644f9912e", "size": 7570}
-{"lang": "cpp", "lines": 101, "path": "kernel/duneos_kernel/include/duneos/dev_driver.h", "sha256": "8a3b09c02877ba3c7a85d224cdd8d4d31d269db13492a6084ae46f130a7480b8", "size": 4314}
+{"lang": "cpp", "lines": 106, "path": "kernel/duneos_kernel/include/duneos/dev_driver.h", "sha256": "7708b05ac6bfa602aa89fe73f351ff77b2742682bbea48740d13e6673fc93bb2", "size": 4579}
 {"lang": "cpp", "lines": 41, "path": "kernel/duneos_kernel/include/duneos/disp_ioctl.h", "sha256": "0e9ae0c2a30054b46e06078ba0b80837a77b060d2812c6502438aa595d8938f9", "size": 1397}
 {"lang": "cpp", "lines": 65, "path": "kernel/duneos_kernel/include/duneos/driver_init.h", "sha256": "09c00f014e4d045368a18cce47d05ae452aadd07d79c4981dfce55117d2ac330", "size": 2817}
 {"lang": "cpp", "lines": 41, "path": "kernel/duneos_kernel/include/duneos/eth_ioctl.h", "sha256": "36eb1e285923c68bbd9341a4602f274e7243f3cdaf7db412d483a60cc37a6ab0", "size": 1504}
@@ -916,7 +916,7 @@
 {"lang": "cpp", "lines": 131, "path": "kernel/duneos_kernel/src/drivers/drv_i2c.c", "sha256": "80da7f41972f3ef873109cd850d95a75c21a22a079a23d21c114411ba01c19ed", "size": 3397}
 {"lang": "cpp", "lines": 349, "path": "kernel/duneos_kernel/src/drivers/drv_klog.c", "sha256": "78505af959a614fe124d935105d3c9fa6dd5c46faa9353167f5c6ad828000fcd", "size": 10046}
 {"lang": "cpp", "lines": 41, "path": "kernel/duneos_kernel/src/drivers/drv_null.c", "sha256": "109d4ea47b0337dcfd6798dbe358d7e290abc36e54fbcde9561b2b737f67a0c2", "size": 847}
-{"lang": "cpp", "lines": 128, "path": "kernel/duneos_kernel/src/drivers/drv_shellpipe.c", "sha256": "d6be05a65c61520d8632d1bc29add88e2f566adb59b0d37a4eb7c11b15fb9b94", "size": 4124}
+{"lang": "cpp", "lines": 129, "path": "kernel/duneos_kernel/src/drivers/drv_shellpipe.c", "sha256": "3126906ff91afb426c7301d1633ebee433ba53237a5b6a9bd60483212edcdaa7", "size": 4149}
 {"lang": "cpp", "lines": 327, "path": "kernel/duneos_kernel/src/drivers/drv_spi.c", "sha256": "fa6331a971609617bb14a08ff2b653f894e0fbfb3f2f051456977f00c84f1c6f", "size": 10859}
 {"lang": "cpp", "lines": 206, "path": "kernel/duneos_kernel/src/drivers/drv_uart.c", "sha256": "36cb6149dc436439d6b1ee8f40113b22cea1bff7bbd1b6bbfdc92ac775d90ac4", "size": 5857}
 {"lang": "cpp", "lines": 90, "path": "kernel/duneos_kernel/src/drivers/gpio/drv_gpio.c", "sha256": "05fa4ad511592218323746494f7a60d9008ab74eb157e628cfaf79d23510ed6c", "size": 2743}
@@ -931,7 +931,7 @@
 {"lang": "cpp", "lines": 48, "path": "kernel/duneos_kernel/src/drivers/input/btn_debounce.c", "sha256": "d864ccb8fd27a82cb7babebc3bdeee499a1f73de8a801025ed0484f1b8205048", "size": 1127}
 {"lang": "cpp", "lines": 49, "path": "kernel/duneos_kernel/src/drivers/input/btn_debounce.h", "sha256": "a8a27d74011f541d6a47440d8b2f76587474e6f88e4bcab82b62a2358e0ae4c0", "size": 1531}
 {"lang": "cpp", "lines": 179, "path": "kernel/duneos_kernel/src/drivers/input/btn_irq.c", "sha256": "28225202629eb3c0f60642d0c6817c6bfd0864745214f2258aa42ef5b3c25d84", "size": 5069}
-{"lang": "cpp", "lines": 297, "path": "kernel/duneos_kernel/src/drivers/input/drv_input.c", "sha256": "a5b88c194823cacbdbc6958f7187d3d98d6b9791d1a3d1066432f48cd835579e", "size": 9470}
+{"lang": "cpp", "lines": 302, "path": "kernel/duneos_kernel/src/drivers/input/drv_input.c", "sha256": "676763aab3dd29814d1e87ed459fcac2f163753fdeb87ae046940e1f6642311e", "size": 9753}
 {"lang": "cpp", "lines": 17, "path": "kernel/duneos_kernel/src/drivers/input/drv_input_priv.h", "sha256": "593173c2464ede0143d32d30e82c820c3a918071bf00bcde1ec565fc5e3f4232", "size": 615}
 {"lang": "cpp", "lines": 18, "path": "kernel/duneos_kernel/src/drivers/input/enc_decode.c", "sha256": "7f758ba7e06dee0abecf5705fae89671db4562d6937b76596bdd65bb3ac9f60d", "size": 607}
 {"lang": "cpp", "lines": 26, "path": "kernel/duneos_kernel/src/drivers/input/enc_decode.h", "sha256": "b176aacc40933046077cbc0dbe2144d8e054c258bd20330e700151c67cef2946", "size": 947}
@@ -944,8 +944,8 @@
 {"lang": "cpp", "lines": 32, "path": "kernel/duneos_kernel/src/drivers/input/input_sleep.h", "sha256": "2412e57a222bddb5abae6d24c1c3134f1536e10a44240d7aa55e95aa186dabaf", "size": 1018}
 {"lang": "cpp", "lines": 72, "path": "kernel/duneos_kernel/src/drivers/input/input_sources.c", "sha256": "d49ad8d31dd1ebdec628a31e9ad763c122a6ac9cb5a5f99c75053c2720916510", "size": 1473}
 {"lang": "cpp", "lines": 29, "path": "kernel/duneos_kernel/src/drivers/input/input_sources.h", "sha256": "48ebcfa4ae04b6673ca50f93acb9f38cff74010d78b1e5580198b9fa596681f3", "size": 1171}
-{"lang": "cpp", "lines": 338, "path": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c", "sha256": "8341156d4710dc7e35bdf30faada2941bd1a0c8f043143f888de6f963563a2ea", "size": 9920}
-{"lang": "cpp", "lines": 309, "path": "kernel/duneos_kernel/src/drivers/ir/drv_subghz_rx.c", "sha256": "6a48c43f80fe0d379e159fd6552fb7f1f8d3d259786ab0bcccf1b3b6da7fd107", "size": 9725}
+{"lang": "cpp", "lines": 341, "path": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c", "sha256": "ee6ce4000a608e5607123d5be734557398179517391bf513ca26fe7be4ea02ae", "size": 10106}
+{"lang": "cpp", "lines": 312, "path": "kernel/duneos_kernel/src/drivers/ir/drv_subghz_rx.c", "sha256": "a49f034accd1e57c976b5562ecaac6f2b07529517e250383ec217c3f84b25127", "size": 9911}
 {"lang": "cpp", "lines": 99, "path": "kernel/duneos_kernel/src/drivers/ir/ir_mode2.c", "sha256": "e6e72fa919f5fddea389b70c681ccc573d7cd037f6a975d92bf956e72a9490ef", "size": 2593}
 {"lang": "cpp", "lines": 65, "path": "kernel/duneos_kernel/src/drivers/ir/ir_mode2.h", "sha256": "4acd110c9fde2a11eb59f8c7b342e671ff4d54c86b7630e523e18ec0e268c7bd", "size": 2557}
 {"lang": "cpp", "lines": 62, "path": "kernel/duneos_kernel/src/drivers/ir/rf_tx_pack.c", "sha256": "ebba925273c1d7aa04d0ad4cd8a01efe33a6d7c449733e8e6232d5606c387c08", "size": 1750}
@@ -1051,7 +1051,7 @@
 {"lang": "cpp", "lines": 180, "path": "kernel/duneos_kernel/src/vfs/vfs_sysfs.c", "sha256": "99018ae235268674a244753504f0bcdce03b82b2bb934ac26ab19aaf948fd070", "size": 5575}
 {"lang": "cpp", "lines": 53, "path": "kernel/duneos_kernel/src/vfs/vfs_sysfs.h", "sha256": "95628154d519b28e329aa882004f9bedd96274b77a14aa081fbc54237be4e08d", "size": 2117}
 {"lang": "cpp", "lines": 239, "path": "kernel/duneos_kernel/src/vfs/vfs_wait.c", "sha256": "5c5fbc24e1cfcd7157d8edee73389b8c40bafb5a46fe07826f02bff0bb5d3f3b", "size": 6979}
-{"lang": "cpp", "lines": 503, "path": "kernel/duneos_kernel/src/vfs_dev.c", "sha256": "ce19249bd458ff24c5fce16755440250e5bbcf6fd1d9715f7b512d92ee54fa14", "size": 16166}
+{"lang": "cpp", "lines": 504, "path": "kernel/duneos_kernel/src/vfs_dev.c", "sha256": "5ff4b6d1aed9ab9639ce4c7ed52385d0450356053baac3523ace6539077a1dfe", "size": 16206}
 {"lang": "cpp", "lines": 152, "path": "kernel/duneos_kernel/src/vfs_poll.c", "sha256": "73360711ec0855e84e944ef41771fd0600401df5f6bfaeb3d96cfed5b421dd91", "size": 4497}
 {"lang": "cpp", "lines": 452, "path": "kernel/duneos_kernel/src/vfs_tmp.c", "sha256": "6d3800b87a378420a932e7288a13004b561574f955a286fa0db2f0b9ee6919a0", "size": 11812}
 {"lang": "other", "lines": 30, "path": "kernel/duneos_loader/CMakeLists.txt", "sha256": "c7cdb5a2e0e62e881cd63946516b7d6202a51ab2e35ebab98f29e0acfdb6b09b", "size": 1518}
@@ -2036,7 +2036,7 @@
 {"lang": "cpp", "lines": 146, "path": "tests/host/test_usb_boot_mode.c", "sha256": "a74a7129d18448c796b46b357ad3f6f5496040bb4f81ae43d6d003e48990ba5f", "size": 5150}
 {"lang": "cpp", "lines": 119, "path": "tests/host/test_usb_touch.c", "sha256": "9627b2be392ec94dc204337728d7da2a4c894f4996080b3438fefcab7928d275", "size": 3917}
 {"lang": "cpp", "lines": 73, "path": "tests/host/test_vfs_console.c", "sha256": "10102217da40660a3de3d3bb8ed8cd7852f9d92657f7184ae84523b561645f1c", "size": 2334}
-{"lang": "cpp", "lines": 813, "path": "tests/host/test_vfs_devfs.c", "sha256": "42466e0c001e0252f06263b709df9c081a1f3a9055e8c7aadad51b8c873eba40", "size": 24229}
+{"lang": "cpp", "lines": 841, "path": "tests/host/test_vfs_devfs.c", "sha256": "78b0721270b1d565b214edded33093903c90adac5ec4d54e63c812a0463a3d36", "size": 25142}
 {"lang": "cpp", "lines": 910, "path": "tests/host/test_vfs_dispatch.c", "sha256": "c79981a728dfb3f9e4ccd26baa6b68d55a5e35ecbbfee5dff7f77cc17e016ff0", "size": 29214}
 {"lang": "cpp", "lines": 100, "path": "tests/host/test_vfs_fat_map.c", "sha256": "9adcd94d543bca218fc5e998cfe63f3bdbf50dcf2a3fcb5a4282d6489aa4d9c2", "size": 3734}
 {"lang": "cpp", "lines": 338, "path": "tests/host/test_vfs_fdtable.c", "sha256": "b447dd0701a20a05620d7d20ba44ede67062ea6a9e14b0e556d044908520a984", "size": 10508}

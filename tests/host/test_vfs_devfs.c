@@ -95,6 +95,15 @@ static ssize_t sink_write(duneos_devfd_t *fd, const void *buf, size_t len)
     return (ssize_t)len;
 }
 
+static volatile int g_write_depth = -1;
+
+static ssize_t pipe_write(duneos_devfd_t *fd, const void *buf, size_t len)
+{
+    (void)fd; (void)buf;
+    g_write_depth = g_sec_depth;
+    return (ssize_t)len;
+}
+
 static ssize_t sink_read(duneos_devfd_t *fd, void *buf, size_t len)
 {
     (void)fd; (void)buf; (void)len;
@@ -126,6 +135,8 @@ static const duneos_dev_driver_t drv_evt  = { .name = "evt", .read = evt_read,
                                               .readable = evt_readable };
 static const duneos_dev_driver_t drv_sink = { .name = "sink", .read = sink_read,
                                               .write = sink_write };
+static const duneos_dev_driver_t drv_pipe = { .name = "pipe", .write = pipe_write,
+                                              .write_waits = true };
 static const duneos_dev_driver_t drv_raw  = { .name = "raw", .read = raw_read,
                                               .ioctl = raw_ioctl };
 static const duneos_dev_driver_t drv_busy = { .name = "busy", .open = refuse_open };
@@ -647,6 +658,21 @@ static void test_the_readiness_wait_is_outside_a_section_and_the_read_inside(voi
     duneos_vfs_close(&g_v, fd);
 }
 
+static void test_a_write_that_waits_for_a_peer_runs_outside_a_section(void)
+{
+    duneos_vfs_section_enter_hook = sec_enter;
+    duneos_vfs_section_leave_hook = sec_leave;
+
+    int fd = open_dev("pipe");
+    CHECK_INT(duneos_vfs_write(&g_v, fd, "a", 1), 1);
+    CHECK_INT(g_write_depth, 0);
+    CHECK_INT(g_sec_depth, 0);
+    duneos_vfs_close(&g_v, fd);
+
+    duneos_vfs_section_enter_hook = NULL;
+    duneos_vfs_section_leave_hook = NULL;
+}
+
 static void test_a_readable_device_reads_without_a_waiter(void)
 {
     int fd = open_dev("evt");
@@ -779,6 +805,7 @@ int main(void)
     CHECK_INT(duneos_vfs_mount_dev(), 0);
     CHECK_INT(duneos_dev_register(&drv_evt), 0);
     CHECK_INT(duneos_dev_register(&drv_sink), 0);
+    CHECK_INT(duneos_dev_register(&drv_pipe), 0);
     CHECK_INT(duneos_dev_register(&drv_raw), 0);
     CHECK_INT(duneos_dev_register(&drv_busy), 0);
 
@@ -800,6 +827,7 @@ int main(void)
     test_a_set_mixing_devfs_and_a_passthrough_fd_is_refused();
     test_a_wait_allocates_nothing();
     test_a_blocked_read_returns_data_when_it_arrives();
+    test_a_write_that_waits_for_a_peer_runs_outside_a_section();
     test_a_readable_device_reads_without_a_waiter();
     test_a_stop_wake_ends_a_blocked_read_without_data();
     test_a_stop_pending_before_the_wait_is_seen();
