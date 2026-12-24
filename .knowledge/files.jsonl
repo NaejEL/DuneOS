@@ -204,7 +204,7 @@
 {"lang": "yaml", "lines": 10, "path": "apps/system/uart_shell/duneos.yaml", "sha256": "c1124261a7bca76cfd31a2beab147e0e247ec073b85bde67b6632cb6caec039f", "size": 442}
 {"lang": "cpp", "lines": 18, "path": "apps/system/uart_shell/uart_shell.c", "sha256": "072a98adcf9e35fde294e0769c3ec3804eb31b3a863c179869e389004c0c48df", "size": 490}
 {"lang": "yaml", "lines": 26, "path": "apps/system/usb_shell/duneos.yaml", "sha256": "f4ad002bff81257e1b0894a17ab04a147b8a6894496b445adc18c468cc78fb36", "size": 1425}
-{"lang": "cpp", "lines": 24, "path": "apps/system/usb_shell/usb_shell.c", "sha256": "9d77cec38939947b2b637db33e9b10385d1876e6bf05d18a1fb817884680220d", "size": 622}
+{"lang": "cpp", "lines": 25, "path": "apps/system/usb_shell/usb_shell.c", "sha256": "e2d1c30afc8cff6978ffd3d7780801acdbab0eff05946d820b7b5a3a1a1ecc20", "size": 623}
 {"lang": "yaml", "lines": 11, "path": "apps/system/wifi_daemon/duneos.yaml", "sha256": "f1b673e388de62efbdf688622765a2e3b42ed9bdfcc3ca97d3073ad0855351da", "size": 302}
 {"lang": "cpp", "lines": 550, "path": "apps/system/wifi_daemon/wifi_daemon.c", "sha256": "8ba244ee1780cc839db6f89a746ffc35d90082889d8a0be7ebbc71a23cc59182", "size": 18107}
 {"lang": "cpp", "lines": 121, "path": "apps/system/wifi_daemon/wifi_policy.c", "sha256": "df5e2a5d1b58b704df055a8af1f6e8c3977b2a1971c60b7b11ce6cd926ca59bb", "size": 3028}
@@ -1451,7 +1451,7 @@
 {"lang": "markdown", "lines": 37, "path": "specs/SPEC-sdk-slim-01.md", "sha256": "57921a385d9b31c7d1e0e5e6b9e930992226978121f479d6494432cb6abc5852", "size": 2499}
 {"lang": "markdown", "lines": 167, "path": "specs/SPEC-sdk-slim-02.md", "sha256": "3e881366c3fa1da3cae2d7ef9ba29413da4996eda68a53258914f0938f8150c0", "size": 18105}
 {"lang": "markdown", "lines": 211, "path": "specs/SPEC-sdtool-01-sd-shell-command.md", "sha256": "430c108c8f0d289fa713daf1cdaaf69b928f50de0772c49587c020cbf3044199", "size": 24184}
-{"lang": "markdown", "lines": 103, "path": "specs/SPEC-serial-rx-01.md", "sha256": "e91ed7c558c59a07e29c54679c1429e39a5ddaa5d012a60823a173cdfed7c292", "size": 14838}
+{"lang": "markdown", "lines": 103, "path": "specs/SPEC-serial-rx-01.md", "sha256": "98ca0c89710c95c432ed0b7eb9eae04967d34cf908e63472bc556144ef878fb5", "size": 14762}
 {"lang": "markdown", "lines": 144, "path": "specs/SPEC-settings-01-settings-app.md", "sha256": "31bf8f3f57ee101a31290f1066fca366ae33b7a78eae2936b05c91a57ee88f7b", "size": 12833}
 {"lang": "markdown", "lines": 163, "path": "specs/SPEC-settings-02-persisted-preferences-theme.md", "sha256": "6ef8b0855bf8d45a7b1cf91e417a9f0c23c30b8514ecf2e0fd545f5ac9ca10e7", "size": 19225}
 {"lang": "markdown", "lines": 196, "path": "specs/SPEC-settings-03-board-info.md", "sha256": "3256421dcfee7c6e86fceb178c4c518a0623ca13d45fb26fd5563f54cfd6e1a0", "size": 19765}
