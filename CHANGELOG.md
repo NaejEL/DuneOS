@@ -7,6 +7,10 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Added
+
+- MEASURE-01: a measurement kernel (`dbt flash kernel --measure`, own build directory, never part of a profile or release) that reports the longest interrupt-off section per core with its address, timer and GPIO interrupt to top-task latency, idle and usable CPU, flash write and erase stops, and a census of tasks and interrupts; a 240 MHz variant (`--cpu-trial 240|240dfs`); load scripts `tests/board/measure-*.yaml`; `tools/measure-report.py` and `project/latency-ledger.md`. Docs: the cycles-per-pixel figures of `sdk/led/README.md` were derived at 240 MHz while every board runs 160 MHz; corrected.
+
 ### Changed
 
 - The shell command `run` is removed: an app starts by its name (`NAME`, found on `$PATH`, default `/bin:/sd/bin:/sd/apps`, or given as a path) and `NAME &` is a job of the shell that read the line, with the built-ins `jobs` and `wait [%N|PID]`, `$!`, and at most 3 jobs. `start-stop-daemon -S -b -x PATH [-- ARGS...]` is the detached launch. `dbt screenshot --app` starts the app as a job, `dbt shell` tolerates job text beside its end mark, the board scripts and profiles use the new forms, and guards fail a tree that carries `run` again or a search order that disagrees with `/bin:/sd/bin:/sd/apps`.

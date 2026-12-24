@@ -1,0 +1,22 @@
+# MEASURE-01 idle current, part 1 of 2, on the LilyGo T-Embed CC1101 only (the one board with a fuel gauge
+# that reports current; the CardPuter and the M5Stack Core have no current sensor, so their cells say so).
+# The gauge's current while a USB cable is plugged is the charger's, so the figure has to be taken with
+# the cable OUT:
+#   1. python3 tools/dbt.py shell script tests/board/measure-current-start.yaml --usb <port>
+#      (it starts a logger in the shell and returns; the logger keeps running on battery)
+#   2. a person unplugs the cable and leaves the board alone, screen off, for 12 minutes
+#   3. plugs it back and runs tests/board/measure-current-read.yaml
+# The logger appends one `bqinfo` reading (the gauge's Current and AverageCurrent) to /tmp/current.txt every 30 s, 24 times (12 minutes).
+# Run it on the ordinary kernel and on the --cpu-trial 240 kernel to compare.
+description: Start the 30 s gauge logger that runs while the cable is out.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 20
+  - kind: run
+    command: rm /tmp/current.txt
+    status: any
+  - kind: run
+    command: for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24; do bqinfo >> /tmp/current.txt; sleep 30; done > /dev/null 2>&1 &
+    status: 0
