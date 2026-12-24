@@ -100,6 +100,14 @@ Built on 2026-12-24 with `dbt flash kernel --build-only`, read from `build-guiti
 
 The managed component contributes no object. ESP-IDF's `esp_wifi_remote_weak.c` (the "unsupported" stubs) and `esp_wifi_with_remote.c` are compiled and not linked. Resolved buffers, equal to what bspgen emits: `WIFI_RMT_STATIC_RX_BUFFER_NUM=4`, `WIFI_RMT_DYNAMIC_RX_BUFFER_NUM=8`, `WIFI_RMT_DYNAMIC_TX_BUFFER_NUM=8`, `WIFI_RMT_MGMT_SBUF_NUM=8`; `AMPDU_TX`, `AMPDU_RX`, `IRAM_OPT` and `RX_IRAM_OPT` off.
 
+## Build proofs (2026-12-24)
+
+- `dbt flash kernel --build-only` exits 0 for the ten boards of `boards/`, with no compiler warning. ESP-IDF 6.1.1's own CMake adds one notice kind, about include paths between its `esp_wifi` and `wpa_supplicant` components.
+- `dbt buildall` on the CardPuter, T-Embed, Core and Guition: 140, 147, 138 and 134 app images, every SHA-256 equal to the base commit's on 6.0.1. Going back to 6.0.1 therefore needs only the kernel.
+- `dbt qemu` passes its three payloads on `esp32s3-qemu` and `esp32s3-qemu-psram` with the pinned `esp_develop_9.2.2_20260417`.
+- `dbt release` completes for `cardputer-release` and `t-embed-release`.
+- The `sdkconfig` differences are in `project/idf-6.1.1-kconfig.md`, the RAM figures in `project/net-ram-ledger.md`.
+
 ## Where the tree still says 6.0 (AC18)
 
 `git grep -nE "v?6\.0(\.1|\.x)?\b"`, without the numbers that are not a version (`65536.0`, `2.6.0`, `[0.6.0]`, `pyyaml==6.0.3`) and without `specs/`, dated contracts of their own time.
