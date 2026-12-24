@@ -286,10 +286,18 @@ static void test_the_command_line_is_wpa_supplicants(void)
     CHECK_STR(a.ifname, "wlan0");
     CHECK_STR(a.conf, "");
 
-    char *all[] = { "wpa_supplicant", "-B", "-i", "wlan1", "-c", "/tmp/x.conf" };
-    CHECK_INT(wpa_parse_args(6, all, &a), 0);
+    char *all[] = { "wpa_supplicant", "-i", "wlan1", "-c", "/tmp/x.conf" };
+    CHECK_INT(wpa_parse_args(5, all, &a), 0);
     CHECK_STR(a.ifname, "wlan1");
     CHECK_STR(a.conf, "/tmp/x.conf");
+
+    char *detach[] = { "wpa_supplicant", "-B" };
+    CHECK_INT(wpa_parse_args(2, detach, &a), -EINVAL);
+    CHECK_INT(a.bad, 'B');
+    char *detach_all[] = { "wpa_supplicant", "-B", "-i", "wlan1", "-c", "/tmp/x.conf" };
+    CHECK_INT(wpa_parse_args(6, detach_all, &a), -EINVAL);
+    CHECK_INT(a.bad, 'B');
+    CHECK(strstr(WPA_USAGE, "-B") == NULL);
 
     char *unknown[] = { "wpa_supplicant", "-x" };
     CHECK_INT(wpa_parse_args(2, unknown, &a), -EINVAL);

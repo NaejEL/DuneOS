@@ -44,11 +44,16 @@ static int in_heap(const void *p)
     return 0;
 }
 
+int g_malloc_fail;   /* N > 0: the Nth allocation from now, and every one after it, fails */
+
 void *t_malloc(size_t n)
 {
+    if (g_malloc_fail > 0 && --g_malloc_fail == 0) g_malloc_fail = -1;
+    if (g_malloc_fail < 0) return NULL;
     size_t *h = malloc(n + sizeof(size_t) * 2);
     if (!h) return NULL;
     h[0] = n;
+    h[1] = 0;
     g_live++;
     g_bytes += n;
     if (g_bytes > g_peak) { g_peak = g_bytes; if (getenv("PEAKTRACE")) { fprintf(stderr, "peak %zu +%zu live=%d\n", g_peak, n, g_live); } }
@@ -57,13 +62,30 @@ void *t_malloc(size_t n)
     return h + 2;
 }
 
+/* The variable table is a long-lived block of the shell, not a leak a test can mistake for
+ * one: it counts in g_vars_live and not in g_live. */
+int g_vars_live;
+int g_vars_fail;   /* 1: the variable table cannot be taken, whatever the heap says */
+
+void *t_vars_alloc(size_t n)
+{
+    if (g_vars_fail) return NULL;
+    void *p = t_malloc(n);
+    if (!p) return NULL;
+    ((size_t *)p)[-1] = 1;
+    g_live--;
+    g_vars_live++;
+    return p;
+}
+
 void t_free(void *p)
 {
     if (!p) return;
     for (int i = 0; i < HEAP_TRACK; i++) if (g_blk[i].p == p) g_blk[i].p = NULL;
     g_bytes -= ((size_t *)p)[-2];
+    if (((size_t *)p)[-1]) g_vars_live--;
+    else g_live--;
     free((size_t *)p - 2);
-    g_live--;
 }
 
 /* ----- the filesystem: a sandbox directory -------------------------------- */
@@ -93,6 +115,27 @@ int t_stat(const char *path, struct stat *st)
 {
     char b[512];
     return stat(real(path, b, sizeof(b)), st);
+}
+
+/* The shipped help.txt as the flash image carries it, for the app a host build names. */
+int stub_install_help(const char *app)
+{
+    FILE *in = fopen("../../apps/system/shell_core/help.txt", "r");
+    if (!in) return -1;
+    char p[512], d[320];
+    snprintf(d, sizeof(d), "/share");
+    mkdir(real(d, p, sizeof(p)), 0777);
+    snprintf(d, sizeof(d), "/share/%s", app);
+    mkdir(real(d, p, sizeof(p)), 0777);
+    snprintf(d, sizeof(d), "/share/%s/help.txt", app);
+    FILE *out = fopen(real(d, p, sizeof(p)), "w");
+    if (!out) { fclose(in); return -1; }
+    char buf[512];
+    size_t n;
+    while ((n = fread(buf, 1, sizeof(buf), in)) > 0) fwrite(buf, 1, n, out);
+    fclose(in);
+    fclose(out);
+    return 0;
 }
 
 int t_unlink(const char *path)
@@ -405,6 +448,8 @@ int duneos_child_stop(int pid)
 
 void shell_stubs_reset(void)
 {
+    g_malloc_fail = 0;
+    g_vars_fail = 0;
     g_exited = 0;
     g_exit_code = 0;
     g_efault = 0;

@@ -1,0 +1,142 @@
+# Board run of FIT-01's shell and daemon changes on the CardPuter and the M5Stack Core:
+# `dbt shell script tests/board/fit-01.yaml --usb <path>`. The profile carries a resident shell. `help` is read from
+# the data file of the shell; the variable table exists from the first assignment; `-B` is
+# refused by name; a second wpa_supplicant refuses to run while the first one still answers.
+# The CardPuter's cardputer-net starts wpa_supplicant at boot and the M5 Core's m5stack-core-default does not, so
+# the script starts it (status any: on the CardPuter that start is refused as a second copy). The board holds one
+# saved WPA2 network (id 0): the join reads it from the daemon's own file, so no network name or key
+# is in this script. The `cat /proc/*/status` steps are the record to read: for the shells and
+# wpa_supplicant, VmStk less StkUsed (both in kB) must leave at least 1 kB after the nested
+# functions with a `$(...)` in the inner one (three levels, the most the shell nests) plus a sourced `$(...)`, after the join with save_config, and after the loop with WiFi up.
+description: help reads its file, a variable is set read and unset, wpa_supplicant -B is refused, a second copy refuses, a stopped daemon starts again within 3 s, and the stack peaks of the shells and the daemon are recorded after the heaviest paths.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: help
+    status: 0
+    expect:
+      - '^Built-in commands:$'
+      - 'cmd \[args\] &'
+  - kind: run
+    command: x=fit
+    status: 0
+  - kind: run
+    command: echo $x
+    status: 0
+    expect:
+      - '^fit$'
+  - kind: run
+    command: unset x
+    status: 0
+  - kind: run
+    command: echo "[$x]"
+    status: 0
+    expect:
+      - '^\[\]$'
+  - kind: run
+    command: wpa_supplicant -B
+    status: 1
+    expect:
+      - "^wpa_supplicant: -B is not supported, use 'wpa_supplicant &'$"
+  - kind: run
+    command: wpa_cli ping
+    status: 0
+    expect:
+      - '^PONG$'
+  - kind: run
+    command: wpa_supplicant
+    status: 1
+    expect:
+      - '^wpa_supplicant: already running'
+  - kind: run
+    command: wpa_cli status | grep wpa_state
+    status: 0
+    expect:
+      - '^wpa_state='
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: wpa_supplicant &
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: wpa_cli ping
+    status: 0
+    expect:
+      - '^PONG$'
+  - kind: run
+    command: f1() { f2; }
+    status: 0
+  - kind: run
+    command: f2() { local a=one; local b=$(echo two); echo "$a $b"; }
+    status: 0
+  - kind: run
+    command: f1
+    status: 0
+    expect:
+      - '^one two$'
+  - kind: run
+    command: echo 'y=$(echo hi); echo $y' > /tmp/fit.sh
+    status: 0
+  - kind: run
+    command: source /tmp/fit.sh
+    status: 0
+    expect:
+      - '^hi$'
+  - kind: run
+    command: cat /proc/*/status
+    status: 0
+    expect:
+      - '^StkUsed:'
+  - kind: run
+    command: wpa_cli scan_results > /dev/null
+    status: 0
+    timeout: 30
+  - kind: run
+    command: wpa_cli select_network 0
+    status: 0
+    expect:
+      - '^OK$'
+  - kind: sleep
+    seconds: 15
+  - kind: run
+    command: wpa_cli status | grep wpa_state
+    status: 0
+    expect:
+      - '^wpa_state=COMPLETED$'
+  - kind: run
+    command: wpa_cli save_config
+    status: 0
+    expect:
+      - '^OK$'
+  - kind: run
+    command: for i in 1 2 3; do wpa_cli status | grep wpa_state; done
+    status: 0
+    expect:
+      - '^wpa_state=COMPLETED$'
+  - kind: run
+    command: cat /proc/*/status
+    status: 0
+    expect:
+      - '^StkUsed:'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: fit-01-klog.txt
+  - kind: run
+    command: rm -f /tmp/fit.sh
+    status: 0
+  - kind: run
+    command: killall wpa_supplicant
+    status: any

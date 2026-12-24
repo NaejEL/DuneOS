@@ -157,7 +157,7 @@ static void complete_input(void)
 {
     int tok_start, base_off;
     int cnt = shell_completions(s_inbuf, s_in.len, &tok_start, &base_off);
-    if (cnt <= 0) return;
+    if (cnt <= 0) { shell_comp_release(); return; }
 
     int typed = s_in.len - (tok_start + base_off);   /* base chars already typed */
 
@@ -193,8 +193,10 @@ static void complete_input(void)
             if (col < MAXCOLS) row[col++] = ' ';
         }
         if (col > 0) { row[col] = '\0'; ui_textview_push(&s_tv, row); }
+        shell_comp_release();
         redraw_all();
     } else {
+        shell_comp_release();
         ui_input_draw(s_ui, &s_in);
         ui_flush(s_ui);
     }

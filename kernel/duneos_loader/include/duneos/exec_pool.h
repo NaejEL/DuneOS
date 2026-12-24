@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stddef.h>
+#include <stdint.h>
 
 /*
  * Extent allocator for the loader's executable pool (MEM-01, ADR 008).
@@ -111,6 +112,28 @@ int duneos_exec_pool_spill_first(const duneos_exec_pool_t *p, size_t len, size_t
  * could serve, or -ENOMEM. After opening it, call again; if opening failed, call with
  * keep 0. */
 int duneos_exec_pool_place(duneos_exec_pool_t *p, size_t len, size_t bound, size_t keep, size_t *off);
+
+/* The ESP32-S3's take (EXEC-OVERFLOW-S3), the loader's own decision made pure. The range that
+ * serves a load is the fixed pool's, else one the heap lends, sized to the load: `open` gets the
+ * bytes the range must have and returns 0 once it added it (duneos_exec_pool_add_range), `release`
+ * gives back every range nothing lives in. A range opened for a load that still finds no extent
+ * is released at once, so a refused load holds nothing. 0 with the offset, or the error of the
+ * pool (-ENOMEM) or of `open`. */
+typedef struct {
+    int  (*open)(void *ctx, size_t need);
+    void (*release)(void *ctx);
+    void  *ctx;
+} duneos_exec_overflow_ops_t;
+int duneos_exec_pool_take_lending(duneos_exec_pool_t *p, size_t len, size_t bound,
+                                  const duneos_exec_overflow_ops_t *ops, size_t *off);
+
+/* 0 when the heap, `heap_free` bytes of it free, can lend `need` and still keep `floor`. */
+int duneos_exec_overflow_admit(size_t heap_free, size_t need, size_t floor);
+
+/* 0 when the block [addr, addr+len) lies inside [lo, hi): the one window the 8-bit heap
+ * shares with the instruction bus under a linear alias. -EFAULT otherwise (a block of RTC
+ * fast RAM is executable and has no such alias). */
+int duneos_exec_overflow_block_ok(uintptr_t addr, size_t len, uintptr_t lo, uintptr_t hi);
 #endif
 
 /* `len` is the length passed to alloc. 0, or -EINVAL when the range is outside

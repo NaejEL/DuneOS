@@ -69,7 +69,7 @@ transient of a launch no longer grows with the app's code. If the range is small
 the guard, the loader falls back to a D/IRAM pool and logs one warning, so such a board still loads apps.
 
 A load whose code does not fit the IRAM-only part may take an overflow range from the 8-bit heap, never more
-than 12288 B in all. Each range is opened for the load that needs it and sized to that app, served by the same
+than 12544 B on the M5 Core in all. Each range is opened for the load that needs it and sized to that app, served by the same
 best-fit placement as the IRAM-only part, and goes back to the heap when the last app in it exits, so the heap
 holds nothing for code while no app lives there. A block never straddles two ranges: an app whose single code
 image is larger than the IRAM-only part's largest free extent must fit the overflow bound, and the overflow
@@ -84,11 +84,11 @@ code, and `wpa_supplicant` (7876 B) is the one resident that runs from the overf
 size` places the boot set in launch order with the same rule and fails a scenario in which an app finds
 neither range.
 
-The gate's overflow row adds the exec margin (4096 B, the biggest command that loads later) to what the resident
+The gate's overflow row adds the exec margin (4356 B on the M5 Core: the biggest command that loads later, `wpa_migrate`) to what the resident
 apps hold, so it reads more than the resident apps keep there at rest; the idle free-RAM target counts
 only the resident part.
 
-In a board's `ram_budget.yaml`, `exec_pool` is the IRAM-only capacity, `exec_overflow_max` the 12288 B bound, `exec_keep` the kept extent, and `exec_pool_8bit_released` the 65536 B of 8-bit heap that the former pool took, which `dbt system size` adds back to the free RAM measured before this layout until a run on the new one replaces the figure.
+In a board's `ram_budget.yaml`, `exec_pool` is the IRAM-only capacity, `exec_overflow_max` the 12544 B bound, `exec_keep` the kept extent, and `exec_pool_8bit_released` the 65536 B of 8-bit heap that the former pool took, which `dbt system size` adds back to the free RAM measured before this layout until a run on the new one replaces the figure.
 
 The pool's free-RAM floor and largest-block floor are board figures. `wifi_min_free_internal` and
 `wifi_min_largest_block` in `board.yaml` become `DUNEOS_WIFI_MIN_FREE_INTERNAL` and

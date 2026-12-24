@@ -215,7 +215,9 @@ jobs:
           # STOP-FORCE-01 verifier round 2 added 3 (test_kernel_sections.py: an ignored stop is ended at the outermost section end only, with its two planted cases) and raised it by 3.
           # The merge of the 2026-12-24 train (BENCH-FIX-01, STOP-FORCE-01) into train 2 adds 60: those 54 and the 6 per-file cases of the two new apps (recover, test_input) and of the new scripts: 4786 collected, 4770 ran where the cross compilers are, less the 11 this job skips for want of one.
           # SERIAL-RX-01 added 107 collected tests net (the interruption table, the .part and manifest cases and the earlier ones: the serial target, the sender against the host rb and rx on a pseudo-terminal, the first-transfer script, the per-file cases of the four commands; the four lrzsz cases run here because this job installs lrzsz) and raised it by 107; its host suites (test_xymodem, test_sha256, test_stty_cli, test_shell_tty) are host C suites, which have no CI floor.
-          FLOOR=4899
+          # FIT-01 added 16 (test_relocprune.py 13: every dropped instruction form, the kept cases, the second pass, a RISC-V image, the loader's own arithmetic at two load addresses; test_shell_help_data.py 3) and raised it by 16; test_shell_fit01 and test_wpa_daemon are host C suites, which have no CI floor.
+          # FIT-01 review added 3 (test_stackusage_tables.py), the exec overflow 3 (test_exec_overflow_s3.py); round 3 review added 8 (test_stackusage_tables.py 4: recursion through a followed table, a cut result never stored, a table of another object, a cycle already known; test_exec_overflow_s3.py 4: the daemon stage, the block row, the two floors, the refusal).
+          FLOOR=4929
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

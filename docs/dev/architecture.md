@@ -77,7 +77,12 @@ apps. The loader resolves relocations itself at load time; on Xtensa that means
 and `R_XTENSA_NONE` / `R_XTENSA_ASM_EXPAND` (ignored). Any other type is
 refused: the loader logs its type, section and offset and returns `-ENOTSUP`
 rather than leave a wrong address in the image, and `dbt build` reports the
-same image on the PC first. The pure ELF32 reader is
+same image on the PC first. `dbt build` also drops, on Xtensa, the `SLOT0_OP`
+entries the loader would apply to no effect: those whose target is in the section
+they patch and whose instruction already holds the offset `ld -r` wrote (it never
+changes, the section loads in one piece), each proved against the loader's own
+fix-up arithmetic before it goes; the older `.dap` files, which keep them, still
+load. The pure ELF32 reader is
 shared between the loader and the apps as a single source unit under `lib/elf/`
 ([ADR 043](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/043-shared-pure-units.md)).
 

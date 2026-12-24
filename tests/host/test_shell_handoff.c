@@ -598,6 +598,7 @@ static void test_runner_lines(void)
 static void test_help(void)
 {
     reset();
+    CHECK_INT(stub_install_help("shell"), 0);
     const char *o = run("help");
     CHECK(strstr(o, "$#") != NULL);
     CHECK(strstr(o, "case W in") != NULL);

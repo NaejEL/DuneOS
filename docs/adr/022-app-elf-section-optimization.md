@@ -174,3 +174,50 @@ The exec bound the reader had to meet was +128 B per app. The first version cost
 | T3: only the active theme linked at build time | - | impossible: the theme is a run-time pref |
 
 RISC-V app builds are not measured and their link is unchanged.
+
+## Addendum (FIT-01): relocation entries that change nothing, five more flags, shell tables on demand
+
+The second integration train no longer fit the CardPuter (`cardputer-full` 24 blocks free against a margin of 26) nor the M5Stack Core (`ntpd -q` short by 398 B of internal RAM). Seven reductions were kept and measured, each against the parent (`train/2-services-shell`, same profiles, same sources otherwise).
+
+**1. `SLOT0_OP` entries the loader would write back unchanged are not shipped.** `ld -r` already writes into the instruction the offset to a target in the same section, and a section is loaded in one piece, so that offset never moves. The loader's `reloc_slot0.c` recomputes the same bytes at load time. `relocprune.prune_noop_relocs` now drops, on Xtensa only, a `SLOT0_OP` entry when both hold: the symbol it names is in the section it patches, and `slot0_apply` (a port of `duneos_reloc_slot0_op`) returns the instruction bytes already in the image at two load addresses. Any other entry stays: a wrong offset, a target in another section (every `L32R` to a literal), an instruction form the loader does not handle, an undefined or absolute symbol. RISC-V images are unchanged. The loader and the ABI are untouched, and an older `.dap`, which keeps every entry, still loads. A second pass drops nothing.
+
+Checked on every image the three Xtensa boards build, before the entries are dropped, by running the loader's own `reloc_slot0.c` (compiled for the host) on each dropped entry at three load addresses: **253 images, 152586 `SLOT0_OP` entries, 134872 dropped, 0 bytes changed** (CardPuter 88 images, M5Stack Core 72, T-Embed 93; 88007 entries of the two types the loader already ignored went too). `dbt build` prints the count per image.
+
+**2. Five compiler flags for Xtensa apps and libdune**: `-fno-cse-follow-jumps -fno-move-loop-invariants -fno-tree-tail-merge -fno-tree-dominator-opts -fno-tree-loop-im`, after the three of SDK-SLIM-01. They stop the optimiser trading size for speed under `-Os`. Code over the 83 CardPuter apps this change does not edit: at most 12 B larger, 6420 B smaller in all.
+
+**3. The resident shells' tables are taken when needed.** The Tab-completion names (2 KB) exist only while a Tab press is handled; the variable table (2.5 KB) is taken at the first assignment and given back when the last variable is unset (with no memory: `shell: out of memory`, `$?` is 1); the `help` text (1.3 KB) is `share/<shell>/help.txt`, read when `help` runs. `read_line` and four `icon_svg.c` functions are kept out of line (smaller than the inlined copies under these flags). `wpa_supplicant` builds its reply (2.8 KB) on the heap for one request, wipes and frees it.
+
+| Check | Parent | FIT-01 |
+| --- | --- | --- |
+| `cardputer-full` free blocks (margin 26) | 24, fails | 87 |
+| `cardputer-release` free blocks | 27 | 88 |
+| `cardputer-net`, `cardputer-default` free blocks | 53, 69 | 103, 114 |
+| M5Stack Core profiles free blocks (margin 52) | 212, 175, 205 | 299, 275, 294 |
+| T-Embed profiles free blocks (margin 52, `full`, `release`) | 236, 268 | 314, 338 |
+| Guition free blocks (margin 77, RISC-V: the two help files only) | 373 | 367 |
+| S2a launcher + iconcache, exec pool | short 6892 B | short 5280 B |
+| `cardputer-net`, `ntpd -q`, exec pool | short 608 B | 676 B spare |
+| M5Stack Core, `ntpd -q`, internal RAM | short 398 B | 8222 B spare |
+| `usb_shell` code / rodata / data + bss | 23625 / 3744 / 7404 | 23009 / 2480 / 2740 |
+| `telnetd` code | 24377 | 23641 |
+| `iconcache` code | 18808 | 18096 |
+| `wpa_supplicant` code, computed stack (`stackusage.recommend`) | 7886, 11184 | 8110, 7840 |
+
+**Rejected, with the numbers.**
+
+| Lever | Measured or estimated | Why not |
+| --- | --- | --- |
+| The launcher logs to the kernel ring only | code -752, data -292 (measured) | loses the launcher's log file and its frame times; not needed |
+| One table of built-in names, one pipeline splitter, one "out of memory" helper | code about 0 to -16, data -56 (measured) | too small to pay for the churn |
+| `start-stop-daemon` moved to the SD card | 2 blocks | a board with no card could start nothing that outlives its shell |
+| `wpa_migrate` folded into the daemon | 4 blocks (2 after reduction 1) | adds about 1.5 KB to a resident image and breaks the 8192 B code limit of the M5 Core; it also writes the file `SAVE_CONFIG` needs |
+| Fallback of `help` built with a copy loop instead of `snprintf`, `help` read a byte at a time | code +24, -16 | no gain worth the code |
+
+RISC-V keeps every entry: dropping them there was not measured.
+
+**Review follow-up.**
+
+- The variable table is taken on demand and can now fail. A failed `var_set` (a `for` variable, `local`, `export`, an assignment, the table a subshell hands back) prints `shell: out of memory`, sets status 1 and never runs the body; `local` ends the function. The table stays allocated while a function or subshell frame is open, so restoring a saved variable never needs memory; it goes back when the last variable is unset and no frame is open. A table kept for the life of the shell would hold about 2.5 KB per shell once any variable was set, which is what the on-demand table gave back.
+- `cmd_help` is a function of its own: inlined, it grew `dispatch`, on the recursive path, from 32 to 128 B.
+- `stackusage` follows a const table of function pointers: a function that calls through a pointer may land on any entry of a table that it, or a function above it on the path, names (read from the relocations of the objects). The computed stack changes for `dnsmasq` (+704 B), `mkfs.vfat` and `mount` (+272 B each), `umount` (+112 B) and `wpa_supplicant`; the latter stays at its 8192 B manifest because the daemon's start-up and `auto_connect` frames were moved out of `app_main`.
+

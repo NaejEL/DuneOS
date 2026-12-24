@@ -351,6 +351,11 @@ static int wifi_init_impl(void)
     return rc;
 }
 
+int duneos_wifi_radio_up(void)
+{
+    return s_initialized && !s_tearing;
+}
+
 int duneos_wifi_init(void)
 {
     return DUNEOS_SECTION(wifi_init_impl());

@@ -21,6 +21,10 @@
  */
 int duneos_wifi_init(void);
 
+/* 1 once the driver is up (its start has finished, a stop has not begun), else 0. A plain read:
+ * the exec overflow picks its heap floor from it. */
+int duneos_wifi_radio_up(void);
+
 /*
  * Connect to an AP in STA mode.
  * Blocks until an IP address is assigned, or until timeout_ms milliseconds
