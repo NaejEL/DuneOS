@@ -333,7 +333,7 @@ WATCHDOG_POLICY_PREFIXES = (
 WATCHDOG_POLICY_ALLOWED = frozenset({"CONFIG_ESP_INT_WDT_TIMEOUT_MS"})
 
 # Legacy spellings Kconfig still accepts and maps onto the policy symbols: the
-# esp_system component's sdkconfig.rename (ESP-IDF v6.0.1) and its per-chip
+# esp_system component's sdkconfig.rename (ESP-IDF v6.1.1) and its per-chip
 # sdkconfig.rename.esp32* files (CONFIG_ESP32_PANIC*, CONFIG_ESP32S2_PANIC*, ...).
 KCONFIG_LEGACY_RENAMES = {
     "CONFIG_INT_WDT": "CONFIG_ESP_INT_WDT",

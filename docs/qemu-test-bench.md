@@ -264,7 +264,7 @@ closed.
 
 **`esp32s3-qemu-psram` passes end to end too**, since SPEC-leg-30. It had a fourth blocker,
 independent of the three: `idf.py qemu` hardcodes `-M esp32s3 -m 32M`, and on that machine `-m`
-sizes the emulated `ssi_psram` device. ESP-IDF v6.0.1 has no say in how much of it gets mapped —
+sizes the emulated `ssi_psram` device. ESP-IDF v6.1.1 has no say in how much of it gets mapped —
 `CONFIG_SPIRAM_TYPE_*` is a vestigial Kconfig choice that nothing in `components/esp_psram`
 reads, so the driver auto-detects and maps whatever the model reports. 32 MiB of mapped PSRAM
 fills the ESP32-S3's whole 32 MiB external-memory data vaddr window, and the flash mmap of the

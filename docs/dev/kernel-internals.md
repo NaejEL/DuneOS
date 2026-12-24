@@ -268,7 +268,7 @@ and not overridable per board (bspgen refuses a raw `kconfig:` entry for these
 symbols): `CONFIG_ESP_TASK_WDT_PANIC=y` with a 5 s timeout and both idle-task
 checks, `CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT=y` and `CONFIG_ESP_INT_WDT=y`. A
 battery board whose reset button is under the battery cannot otherwise recover
-from a hang. ESP-IDF v6.0.1 was read for the abort path:
+from a hang. ESP-IDF v6.1.1 was read for the abort path:
 
 - On timeout the TWDT interrupt calls `task_wdt_timeout_abort()`
   (`esp_system/task_wdt/task_wdt.c`), which sets the reset hint

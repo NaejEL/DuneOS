@@ -650,7 +650,7 @@ def parse_flash_args(text: str) -> tuple[dict[str, str], list[tuple[int, str]]]:
 
     Returns ({option: value}, [(offset, relative binary path)]).
 
-    Option keys are normalised to the hyphenated spelling. ESP-IDF v6.0.1
+    Option keys are normalised to the hyphenated spelling. ESP-IDF v6.1.1
     emits `--flash-size` (esptool_py/project_include.cmake, FLASH_SUB_ARGS)
     while older versions emitted `--flash_size`; a lookup that guesses wrong
     silently falls back to a default image size, which is exactly the bug this
