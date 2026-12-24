@@ -90,7 +90,7 @@ In priority order.
 - Acquisition and instruments, owner 2026-12-21: sampled ADC capture, a real multi-channel logic analyser with triggers and protocol decoders, recordings in sigrok's `.sr` format that waves opens, and later the board as a USB instrument: a sigrok logic analyser, or a socketCAN or Cyphal/canard CAN adapter, which matters most on the SAM and STM32 ports ([apps.md](project/roadmap/apps.md)).
 - Phases 30 to 33: audio and multimedia, power, security, research ([platform.md](project/roadmap/platform.md)).
 - Workstreams: SCRIPT, DOC-IN-DEPTH, Phase 25.9 config layering, Phase 25.10 distribution ([workstreams.md](project/roadmap/workstreams.md)).
-- Audit rows NET-STACK-01 and TLSF-ARENA ([legacy-audit.md](project/legacy-audit.md)).
+- Audit row NET-STACK-01 ([legacy-audit.md](project/legacy-audit.md)).
 
 ## Waiting on the owner
 

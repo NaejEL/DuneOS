@@ -53,6 +53,7 @@ set(DUNEOS_KERNEL_SRCS
     "src/drivers/display/drv_shot.c"
     "src/captured_state.c"
     "src/app_heap.c"
+    "src/app_arena.c"
     "src/captured_pool.c"
     "src/child_table.c"
     "src/posix_time.c"
