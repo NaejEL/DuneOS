@@ -2355,7 +2355,7 @@
 {"lang": "python", "lines": 243, "path": "tools/dbt/tests/test_posix_sockets.py", "sha256": "d70608fe6ba13ba1967165e4b2966eb13d040aecf932c086549af0cd33a0121e", "size": 9931}
 {"lang": "python", "lines": 474, "path": "tools/dbt/tests/test_posix_suite.py", "sha256": "9ea2c4865a3ddaa0c414cbe215ede46250243363ad07dae51c6805d737db3feb", "size": 18278}
 {"lang": "python", "lines": 316, "path": "tools/dbt/tests/test_posix_threads_time.py", "sha256": "aeca3ea864c5f3d706aef2a6bc74043bf711f4ba46735cb6f43d7d27eaef5565", "size": 13767}
-{"lang": "python", "lines": 170, "path": "tools/dbt/tests/test_power_wake_locks.py", "sha256": "a11cdd195d098c6d4c05582edf73f6012f9fcbcbe9f67df9f745d9ddb6a66e39", "size": 6967}
+{"lang": "python", "lines": 170, "path": "tools/dbt/tests/test_power_wake_locks.py", "sha256": "a6000c938babd7f11eecbcca369cd2355cd0fa668aeefbcda6c4630c40588326", "size": 6987}
 {"lang": "python", "lines": 102, "path": "tools/dbt/tests/test_pref_writers_need_fs_write.py", "sha256": "0d53965e729414e7b7aba4643acd4b92391751428f969a26aeda552a4f35926d", "size": 3934}
 {"lang": "python", "lines": 119, "path": "tools/dbt/tests/test_process_tools.py", "sha256": "a2533af3623995e65b3598708cf238c00a9e1f548ee9fa240ac75529568885a4", "size": 4438}
 {"lang": "python", "lines": 617, "path": "tools/dbt/tests/test_profile_groups.py", "sha256": "da173b748c2dbc5ba5d81deefc04fdd31b1b9fedc8f17d2521abb1311e54d53a", "size": 25987}

@@ -121,7 +121,7 @@ def _script_text(steps) -> str:
     for step in steps:
         out.append(step.get("command", ""))
         out += [rx.pattern for rx in step.get("expect", [])]
-    return "\n".join(out)
+    return "\n".join(out).replace(r"\b", " ")
 
 
 def test_the_ram_script_starts_every_program_of_the_release_image(tmp_path):
