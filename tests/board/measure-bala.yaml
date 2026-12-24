@@ -1,3 +1,4 @@
+# profile: m5stack-core-default
 # MEASURE-01 load script: bala's sensor loop with the motors off (M5Stack Core).
 #
 # Needs the MEASUREMENT kernel on the board (`python3 tools/dbt.py flash kernel --measure`, then flash

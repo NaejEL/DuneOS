@@ -102,15 +102,12 @@ endif()
 # CONFIG_* symbol is not. Absent, the default build does not even see these components.
 if(NOT "$ENV{DUNEOS_MEASURE}" STREQUAL "" AND NOT "$ENV{DUNEOS_MEASURE}" STREQUAL "0")
     list(APPEND DUNEOS_KERNEL_REQUIRES
-        esp_driver_gptimer  # src/diag/measure.c
-        esp_driver_gpio     # src/diag/measure.c
-        esp_timer           # src/diag/measure.c
-        esp_hw_support      # src/diag/measure.c
-        spi_flash           # src/diag/measure.c
+        esp_driver_gptimer  # src/diag/measure.c:37
+        spi_flash           # src/diag/measure.c:40
     )
 endif()
 if(NOT "$ENV{DUNEOS_CPU_TRIAL}" STREQUAL "" AND NOT "$ENV{DUNEOS_CPU_TRIAL}" STREQUAL "0")
-    list(APPEND DUNEOS_KERNEL_REQUIRES esp_pm) # src/diag/cpu_trial.c
+    list(APPEND DUNEOS_KERNEL_REQUIRES esp_pm) # src/diag/cpu_trial.c:7
 endif()
 
 # The SDK-neutral source list (ADR 065). It comes after the REQUIRES above because

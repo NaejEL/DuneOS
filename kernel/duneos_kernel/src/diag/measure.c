@@ -46,6 +46,7 @@
 #include "duneos/ambient.h"
 #include "duneos/driver_init.h"
 #include "duneos/klog.h"
+#include "duneos/osal.h"
 
 #include "measure_fmt.h"
 #include "measure_hist.h"
@@ -65,9 +66,7 @@
 #define TOP_RANKS       3u
 #define NCORES          SOC_CPU_CORES_NUM
 
-#define TIMER_RES_HZ    10000000u
-#define TIMER_TICK_UNITS_NUM 2u  /* one 100 ns tick is 2/5 of a quarter microsecond */
-#define TIMER_TICK_UNITS_DEN 5u
+#define PROBE_TICKS_PER_US 10u  /* the probe timer counts 100 ns */
 
 #define PRIO_TOP        (configMAX_PRIORITIES - 1)
 #define PRIO_DRAIN      (configMAX_PRIORITIES - 3)
@@ -164,7 +163,21 @@ typedef struct {
 } flash_stats_t;
 
 static flash_stats_t s_flash[FLASH_KINDS];
-static portMUX_TYPE s_flash_lock = portMUX_INITIALIZER_UNLOCKED;
+/* A task pinned to one core, through the OSAL (ADR 078): the fork's pinned create stays in the backend. */
+static void spawn_pinned(const char *name, osal_task_func_t fn, void *arg, uint32_t stack,
+                         unsigned prio, int core, TaskHandle_t *out)
+{
+    osal_task_config_t cfg = {
+        .name = name, .func = fn, .arg = arg, .stack_size = stack,
+        .priority = (uint8_t)prio, .core_id = core,
+    };
+    osal_task_t handle = NULL;
+    if (osal_task_create(&cfg, &handle) != 0)
+        klog_e(TAG, "cannot start %s", name);
+    if (out) *out = (TaskHandle_t)handle;
+}
+
+static osal_spinlock_t s_flash_lock = OSAL_SPINLOCK_INIT;
 
 static inline uint32_t cycles(void)
 {
@@ -210,14 +223,14 @@ void IRAM_ATTR __wrap_spi_flash_enable_interrupts_caches_and_other_cpu(void)
 static void flash_op_done(flash_kind_t kind, uint32_t bytes, int64_t t0_us)
 {
     uint64_t us = (uint64_t)(esp_timer_get_time() - t0_us);
-    portENTER_CRITICAL(&s_flash_lock);
+    osal_critical_enter(&s_flash_lock);
     flash_stats_t *f = &s_flash[kind];
     measure_hist_add(&f->op, us > UINT32_MAX / 4u ? UINT32_MAX : (uint32_t)us * 4u);
     f->count++;
     if (bytes > f->bytes_max) f->bytes_max = bytes;
     f->bytes_total += bytes;
     s_flash_kind = FLASH_OTHER;
-    portEXIT_CRITICAL(&s_flash_lock);
+    osal_critical_exit(&s_flash_lock);
 }
 
 esp_err_t __wrap_esp_flash_write(esp_flash_t *chip, const void *buffer, uint32_t address,
@@ -258,13 +271,13 @@ static void flash_drain(void)
         s_win_tail++;
         if (w.kind >= FLASH_KINDS) continue;
 
-        portENTER_CRITICAL(&s_flash_lock);
+        osal_critical_enter(&s_flash_lock);
         flash_stats_t *f = &s_flash[w.kind];
         measure_hist_add(&f->caller_stop, units_from_cycles(w.caller_cycles));
         measure_hist_add(&f->cache_off, units_from_cycles(w.cache_off_cycles));
         f->stops++;
         f->stop_total_us += (uint64_t)w.caller_cycles / (s_mhz ? s_mhz : 1u);
-        portEXIT_CRITICAL(&s_flash_lock);
+        osal_critical_exit(&s_flash_lock);
     }
 }
 
@@ -306,7 +319,7 @@ static void top_task(void *arg)
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
         uint32_t t1 = cycles();
         uint32_t wake_units = units_from_cycles(t1 - c->t_isr);
-        uint32_t late_units = (c->late_ticks * TIMER_TICK_UNITS_NUM) / TIMER_TICK_UNITS_DEN;
+        uint32_t late_units = (c->late_ticks * MEASURE_UNITS_PER_US) / PROBE_TICKS_PER_US;
         measure_hist_add(&c->timer_isr, late_units);
         measure_hist_add(&c->timer_task, late_units + wake_units);
     }
@@ -369,11 +382,10 @@ static void gpio_setup_task(void *arg)
     for (int core = 0; core < NCORES; core++) {
         char name[12];
         snprintf(name, sizeof(name), "mgpio%d", core);
-        xTaskCreatePinnedToCore(gpio_task, name, 2048, (void *)(intptr_t)core, PRIO_TOP,
-                                &s_gpio_waiter[core], core);
+        spawn_pinned(name, gpio_task, (void *)(intptr_t)core, 2048, PRIO_TOP, core, &s_gpio_waiter[core]);
     }
-    xTaskCreatePinnedToCore(gpio_stimulus_task, "mgpiogen", 2048, NULL, PRIO_APP, NULL,
-                            CONFIG_DUNEOS_MEASURE_GPIO_ISR_CORE);
+    spawn_pinned("mgpiogen", gpio_stimulus_task, NULL, 2048, PRIO_APP,
+                 CONFIG_DUNEOS_MEASURE_GPIO_ISR_CORE, NULL);
     vTaskDelete(NULL);
 }
 
@@ -493,11 +505,11 @@ static void timer_setup_task(void *arg)
     gptimer_config_t cfg = {
         .clk_src = GPTIMER_CLK_SRC_DEFAULT,
         .direction = GPTIMER_COUNT_UP,
-        .resolution_hz = TIMER_RES_HZ,
+        .resolution_hz = (PROBE_TICKS_PER_US * 1000000u),
         .intr_priority = CONFIG_DUNEOS_MEASURE_TIMER_LEVEL,
     };
     gptimer_alarm_config_t alarm = {
-        .alarm_count = (uint64_t)CONFIG_DUNEOS_MEASURE_TIMER_PERIOD_US * (TIMER_RES_HZ / 1000000u),
+        .alarm_count = (uint64_t)CONFIG_DUNEOS_MEASURE_TIMER_PERIOD_US * PROBE_TICKS_PER_US,
         .reload_count = 0,
         .flags.auto_reload_on_alarm = true,
     };
@@ -716,9 +728,9 @@ static void do_reset(void)
         c->idle_base_us = run_time_of(idle_name);
     }
     s_gpio_events = 0;
-    portENTER_CRITICAL(&s_flash_lock);
+    osal_critical_enter(&s_flash_lock);
     memset(s_flash, 0, sizeof(s_flash));
-    portEXIT_CRITICAL(&s_flash_lock);
+    osal_critical_exit(&s_flash_lock);
     klog_i(TAG, "reset, run %u", (unsigned)s_run);
 }
 
@@ -784,17 +796,17 @@ static void measure_start_tasks(void *arg)
         void *id = (void *)(intptr_t)core;
 
         snprintf(name, sizeof(name), "mtop%d", core);
-        xTaskCreatePinnedToCore(top_task, name, 2048, id, PRIO_TOP, &s_core[core].top_task, core);
+        spawn_pinned(name, top_task, id, 2048, PRIO_TOP, core, &s_core[core].top_task);
         snprintf(name, sizeof(name), "mtim%d", core);
-        xTaskCreatePinnedToCore(timer_setup_task, name, 3072, id, PRIO_CTL, NULL, core);
+        spawn_pinned(name, timer_setup_task, id, 3072, PRIO_CTL, core, NULL);
         snprintf(name, sizeof(name), "mdrn%d", core);
-        xTaskCreatePinnedToCore(drain_task, name, 2560, id, PRIO_DRAIN, NULL, core);
+        spawn_pinned(name, drain_task, id, 2560, PRIO_DRAIN, core, NULL);
         snprintf(name, sizeof(name), "mwrk%d", core);
-        xTaskCreatePinnedToCore(work_task, name, 2048, id, PRIO_APP, NULL, core);
+        spawn_pinned(name, work_task, id, 2048, PRIO_APP, core, NULL);
     }
     if (s_gpio_pin >= 0)
-        xTaskCreatePinnedToCore(gpio_setup_task, "mgpiosu", 3072, NULL, PRIO_CTL, NULL,
-                                CONFIG_DUNEOS_MEASURE_GPIO_ISR_CORE);
+        spawn_pinned("mgpiosu", gpio_setup_task, NULL, 3072, PRIO_CTL,
+                     CONFIG_DUNEOS_MEASURE_GPIO_ISR_CORE, NULL);
     else
         klog_w(TAG, "no GPIO pin given (dbt flash kernel --measure-gpio N): GPIO latency not measured");
 
