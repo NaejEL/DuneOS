@@ -134,3 +134,9 @@ steps:
     alerts: none
     alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
     save: fit-01-klog.txt
+  - kind: run
+    command: rm -f /tmp/fit.sh
+    status: 0
+  - kind: run
+    command: killall wpa_supplicant
+    status: any
