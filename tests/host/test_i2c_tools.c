@@ -91,6 +91,26 @@ static void test_get_table(void)
     CHECK_INT(g_seen[1].len, 32);
 }
 
+static void test_numbers_follow_strtol_base_0(void)
+{
+    CHECK_INT(RUN(i2cget_main, "i2cget", "-y", "0", "0x68", "010"), 0);
+    CHECK_INT(g_seen[0].data[0], 8);
+    CHECK_INT(RUN(i2cget_main, "i2cget", "-y", "0", "0x68", "08"), 1);
+    CHECK(strstr(g_err, "Invalid data") != NULL);
+    NOTHING_SENT();
+    CHECK_INT(RUN(i2cget_main, "i2cget", "-y", "0", "0x68", "0"), 0);
+    CHECK_INT(g_seen[0].data[0], 0);
+}
+
+static void test_transfer_empty_messages(void)
+{
+    CHECK_INT(RUN(i2ctransfer_main, "i2ctransfer", "-y", "0", "w0@0x29"), 0);
+    CHECK_INT(g_nm, 1);
+    CHECK_INT(g_seen[0].len, 0);
+    CHECK_INT(RUN(i2ctransfer_main, "i2ctransfer", "-y", "0", "r0@0x29"), 1);
+    NOTHING_SENT();
+}
+
 static void test_get_word_and_flags(void)
 {
     char *argv[] = { "i2cget", "-y", "1", "0x55", "0x08", "w" };
@@ -236,6 +256,8 @@ int main(void)
 {
     test_get_table();
     test_get_word_and_flags();
+    test_numbers_follow_strtol_base_0();
+    test_transfer_empty_messages();
     test_get_failures();
     test_get_refused();
     test_set();

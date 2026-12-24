@@ -8,7 +8,7 @@
  *
  * The syntax and the texts are i2c-tools'. Named deviations: `-y` is required (a bin has no
  * terminal to ask on, as i2cdetect); `-f` is accepted and changes nothing (no kernel driver
- * claims an address here); numbers are decimal or 0x hex; a bus is a number, never a name;
+ * claims an address here); numbers are read as strtol with base 0 (0x hex, leading 0 octal, else decimal); a bus is a number, never a name;
  * SMBus block mode, PEC, `-m`, `-r` and `-v` are refused by name.
  */
 
@@ -20,8 +20,8 @@
 #define I2CT_MAX_MSGS  8
 #define I2CT_BUS_MAX   7
 
-/* Everything the commands do outside their own memory. `xfer` is one combined transfer
- * (repeated START between messages): 0, or -errno. */
+/* Everything the commands do outside their own memory. `xfer` is one transfer: the driver combines only a write then a read at one address (repeated START), any
+ * other sequence gets a STOP between messages. 0, or -errno. */
 typedef struct {
     int  (*open_bus)(void *ctx, int bus);
     int  (*xfer)(void *ctx, struct i2c_msg *msgs, unsigned n);
@@ -36,7 +36,7 @@ int i2cget_main(int argc, char **argv, const i2ct_io_t *io);
 int i2cset_main(int argc, char **argv, const i2ct_io_t *io);
 int i2ctransfer_main(int argc, char **argv, const i2ct_io_t *io);
 
-/* "0x1F" or decimal, the whole string, at most `max`. 0 on success, -EINVAL otherwise. */
+/* "0x1F", decimal, or octal with a leading 0 as strtol does with base 0, the whole string, at most `max`. 0 on success, -EINVAL otherwise. */
 int i2ct_parse_num(const char *s, uint32_t max, uint32_t *out);
 
 /* A register put on the wire: one byte, or two high byte first when `reg16`. Returns the length. */

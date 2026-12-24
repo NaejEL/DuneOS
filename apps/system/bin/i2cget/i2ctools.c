@@ -10,6 +10,7 @@ int i2ct_parse_num(const char *s, uint32_t max, uint32_t *out)
     if (!s || !*s) return -EINVAL;
     uint32_t base = 10, v = 0;
     if (s[0] == '0' && (s[1] == 'x' || s[1] == 'X')) { base = 16; s += 2; }
+    else if (s[0] == '0' && s[1]) { base = 8; s++; }
     if (!*s) return -EINVAL;
     for (; *s; s++) {
         uint32_t d;
@@ -17,7 +18,7 @@ int i2ct_parse_num(const char *s, uint32_t max, uint32_t *out)
         else if (base == 16 && *s >= 'a' && *s <= 'f') d = (uint32_t)(*s - 'a' + 10);
         else if (base == 16 && *s >= 'A' && *s <= 'F') d = (uint32_t)(*s - 'A' + 10);
         else return -EINVAL;
-        if (d > max || v > (max - d) / base) return -EINVAL;
+        if (d >= base || d > max || v > (max - d) / base) return -EINVAL;
         v = v * base + d;
     }
     *out = v;

@@ -9537,11 +9537,6 @@
   },
   {
    "count": 2,
-   "dst": "test_keys_menu_navigation",
-   "src": "tests/host/test_bala_ctrl.c"
-  },
-  {
-   "count": 2,
    "dst": "test_keys_remote_menu_item_is_a_plain_selection",
    "src": "tests/host/test_bala_ctrl.c"
   },
@@ -9658,11 +9653,6 @@
   {
    "count": 2,
    "dst": "test_idle_is_a_dim_steady_accent_or_a_breath",
-   "src": "tests/host/test_bala_led.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_leds_off_never_opens",
    "src": "tests/host/test_bala_led.c"
   },
   {
@@ -10358,11 +10348,6 @@
   {
    "count": 2,
    "dst": "test_foreign_open_cannot_take_fd1",
-   "src": "tests/host/test_captured_stdout.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_leaked_fds_reclaimed",
    "src": "tests/host/test_captured_stdout.c"
   },
   {
@@ -11732,6 +11717,16 @@
   },
   {
    "count": 2,
+   "dst": "test_a_line_named_twice_is_refused",
+   "src": "tests/host/test_gpio_tools.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_names_are_looked_up_in_their_own_table",
+   "src": "tests/host/test_gpio_tools.c"
+  },
+  {
+   "count": 2,
    "dst": "test_options_after_the_lines",
    "src": "tests/host/test_gpio_tools.c"
   },
@@ -12239,6 +12234,16 @@
    "count": 2,
    "dst": "test_memory_body_same_bytes_both_paths",
    "src": "tests/host/test_httpd_sock.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_numbers_follow_strtol_base_0",
+   "src": "tests/host/test_i2c_tools.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_transfer_empty_messages",
+   "src": "tests/host/test_i2c_tools.c"
   },
   {
    "count": 1,
@@ -13594,11 +13599,6 @@
    "count": 2,
    "dst": "test_no_overflow_on_long_runs",
    "src": "tests/host/test_ledstrip_stage.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_latch_and_frame_time",
-   "src": "tests/host/test_ledstrip_timing.c"
   },
   {
    "count": 2,
@@ -37694,6 +37694,7 @@
    "test_a_libinput_reader_without_fs_read_is_caught",
    "test_a_line_longer_than_the_buffer_is_cut_and_never_read_past",
    "test_a_line_longer_than_the_window_keeps_its_terminator_last",
+   "test_a_line_named_twice_is_refused",
    "test_a_line_tail_cannot_pose_as_the_start_of_a_console_line",
    "test_a_link_event_moves_carrier_and_the_dhcp_client_only",
    "test_a_link_lost_while_the_interface_is_down_publishes_down_and_stays_down",
@@ -39464,7 +39465,6 @@
    "test_keyboard_verdict_has_a_single_derivation",
    "test_keys_back_is_the_stop",
    "test_keys_confirm_needs_validate_and_nothing_else",
-   "test_keys_menu_navigation",
    "test_keys_remote_menu_item_is_a_plain_selection",
    "test_keys_trim_only_while_balancing",
    "test_kill_and_pause_are_kernel_exports_and_the_dispatch_is_registered",
@@ -39480,7 +39480,6 @@
    "test_labels_ignore_the_prefs",
    "test_last_bg_crosses_the_hand_off",
    "test_last_close_deinits_once_and_releases_every_pin_idle_pulled",
-   "test_latch_and_frame_time",
    "test_latch_opt_out_on_a_plain_validate_key",
    "test_launch_autoboot_allocates_logs_and_frees",
    "test_launch_policy_keeping_returns_no_silent_enomem",
@@ -39491,7 +39490,6 @@
    "test_launcher_policy_at_start",
    "test_launchers_write_args_first_and_return_before_spawning",
    "test_leading_space_is_dropped",
-   "test_leaked_fds_reclaimed",
    "test_learned_trim_frozen_when_driven",
    "test_learned_trim_rate_and_clamp",
    "test_learning_can_be_switched_off",
@@ -39501,7 +39499,6 @@
    "test_ledbench_prints_every_line_the_board_script_expects",
    "test_ledger_counts_sd_paths_only",
    "test_ledring_is_in_the_host_suite_and_in_ci",
-   "test_leds_off_never_opens",
    "test_leg_18_records_the_board_that_closed_it",
    "test_legacy_value_trimming",
    "test_lend_without_pool_leaves_slot_alone",
@@ -39610,6 +39607,7 @@
    "test_n_gives_allow_n_takes",
    "test_named_malformations_are_rejected",
    "test_names_are_checked_for_the_full_length",
+   "test_names_are_looked_up_in_their_own_table",
    "test_names_are_truncated_not_overflowed",
    "test_native_backend_keeps_credentials_in_ram_and_wipes_them",
    "test_native_usb_classes_are_never_pulsed",
@@ -39811,6 +39809,7 @@
    "test_ntpd_goes_through_the_client_functions",
    "test_ntpd_keeps_its_failure_streak_across_the_respawns_of_q",
    "test_null_arguments_are_refused_quietly",
+   "test_numbers_follow_strtol_base_0",
    "test_o_trunc_keeps_the_first_chunk",
    "test_object_has_no_writable_data_and_only_led_symbols",
    "test_observer_and_uart_refuse_each_other",
@@ -41627,6 +41626,7 @@
    "test_tracked_boards_never_flag_the_game_apps",
    "test_tracked_file_under_pristine_path_fails",
    "test_tracked_tree_is_clean_after_waivers",
+   "test_transfer_empty_messages",
    "test_trick_done_clears_ownership",
    "test_trick_owner_keeps_alive_by_posting",
    "test_trick_request_and_owner",

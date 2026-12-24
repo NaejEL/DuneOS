@@ -11,8 +11,11 @@ $ i2ctransfer -y 0 w2@0x29 0x01 0x0f r2
 0x4a 0x12
 ```
 
-The writes and reads go out in one transfer with a repeated start between them, which most
-devices with 16-bit registers need.
+A write followed by a read at the same address goes out as one combined transfer, with a
+repeated start between them, which most devices with 16-bit registers need. Any other sequence
+(two writes, a read first, two addresses, three messages) is sent message by message, with a stop
+between them: this system's I2C driver combines only that one pair. i2c-tools sends every
+message of the line with repeated starts.
 
 ## Usage
 
@@ -43,5 +46,8 @@ The syntax, the output and the statuses follow i2c-tools 4.4 (`tools/i2ctransfer
 
 - `-y` is required, and a bus is a number, never a name.
 - The data suffixes `+`, `-` and `p`, a `?` length, the options `-b`, `-v`, `-V` and `-h`, and
-  an empty message are refused by name.
+  an empty read (`r0`) are refused by name. An empty write (`w0@ADDR`) is accepted, as in i2c-tools:
+  it probes the address.
+- Only a write followed by a read at one address is a combined transfer; see Usage.
+- A number with a leading `0` is octal, as in i2c-tools (`010` is 8); write `0x` for hexadecimal.
 - A refusal prints one line, without the `faulty argument` line of i2c-tools.

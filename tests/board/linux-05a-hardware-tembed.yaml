@@ -1,7 +1,8 @@
 # LINUX-05A, T-Embed (t-embed-full). Reads only. The fuel gauge answers at 0x55: its voltage register
-# (0x08), read as an SMBus word and as a transfer, must agree within 20 mV. The script format has no
-# capture and no arithmetic, so it checks only the two output forms; the 20 mV agreement of the two
-# lines is read by the person who runs it (the byte order differs: the transfer prints low then high).
+# (0x08), read as an SMBus word and as a transfer, must agree within 20 mV. The shell has capture and
+# integer arithmetic but reads no hexadecimal, so the script checks only the two output forms; the 20 mV
+# agreement of the two lines is read by the person who runs it (the byte order differs: the transfer
+# prints low then high).
 #   python3 tools/dbt.py shell script tests/board/linux-05a-hardware-tembed.yaml --usb <port> --log linux-05a-tembed.log
 description: gpioget -a reads a line, i2cget and i2ctransfer give the gauge voltage, exit keeps the console.
 steps:

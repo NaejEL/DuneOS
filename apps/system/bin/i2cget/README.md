@@ -46,7 +46,7 @@ A device that takes a 16-bit register, such as a touch controller, is read with
 
 The syntax, the output and the statuses follow i2c-tools 4.4 (`tools/i2cget.c`).
 
-- `-y` is required, and a bus is a number, never a name.
+- `-y` is required, and a bus is a number, never a name. A number with a leading `0` is octal, as in i2c-tools: write `0x` for hexadecimal.
 - Mode `s` (SMBus block), the `p` suffix (PEC) and the options `-V` and `-h` are refused by name.
 - A refusal prints one `Error:` line, not the usage block that follows it in i2c-tools.
 - A bus the board does not have says ``Could not open file `/dev/i2c-N'``, without the second name i2c-tools tries.

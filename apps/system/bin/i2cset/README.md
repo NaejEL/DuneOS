@@ -38,6 +38,6 @@ prints the reason and ends with status 1; nothing is sent.
 
 The syntax, the texts and the statuses follow i2c-tools 4.4 (`tools/i2cset.c`).
 
-- `-y` is required, and a bus is a number, never a name.
+- `-y` is required, and a bus is a number, never a name. A number with a leading `0` is octal, as in i2c-tools: write `0x` for hexadecimal.
 - Mode `s`, the `p` suffix and the options `-m`, `-r`, `-V` and `-h` are refused by name.
 - A refusal prints one line, not the usage block that follows it in i2c-tools.

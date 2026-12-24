@@ -1517,13 +1517,13 @@ I2CT_DIR := $(ROOT)/apps/system/bin/i2cget
 I2CW_DIR := $(ROOT)/apps/system/bin/i2c_watch
 GPIOT_DIR := $(ROOT)/apps/system/bin/gpioget
 test_i2c_tools: test_i2c_tools.c $(I2CT_DIR)/i2ctools.c $(I2CT_DIR)/i2ctools.h tassert.h
-	$(CC) $(CFLAGS) -I$(I2CT_DIR) -I$(KINC) test_i2c_tools.c $(I2CT_DIR)/i2ctools.c -o $@
+	$(CC) $(CFLAGS) -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -I$(I2CT_DIR) -I$(KINC) test_i2c_tools.c $(I2CT_DIR)/i2ctools.c -o $@
 
 test_i2c_cli: test_i2c_cli.c $(I2CW_DIR)/i2c_watch_cli.c $(I2CW_DIR)/i2c_watch_cli.h $(I2CT_DIR)/i2ctools.c tassert.h
 	$(CC) $(CFLAGS) -I$(I2CW_DIR) -I$(I2CT_DIR) -I$(KINC) test_i2c_cli.c $(I2CW_DIR)/i2c_watch_cli.c $(I2CT_DIR)/i2ctools.c -o $@
 
 test_gpio_tools: test_gpio_tools.c $(GPIOT_DIR)/gpiotools_impl.h $(GPIOT_DIR)/gpiotools.h tassert.h
-	$(CC) $(CFLAGS) -I$(GPIOT_DIR) -I$(KINC) test_gpio_tools.c -o $@
+	$(CC) $(CFLAGS) -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -I$(GPIOT_DIR) -I$(KINC) test_gpio_tools.c -o $@
 
 # PROC-01: the `kill` bin's pure half (messages, exit status), from the SHIPPED
 # source. -Werror here keeps kill_cli.c free of libdune and any fd.

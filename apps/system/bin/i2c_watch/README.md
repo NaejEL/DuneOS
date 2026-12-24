@@ -29,7 +29,7 @@ last line counts the reads and how many were answered. Ctrl-C stops it earlier.
 | `SECONDS` | How long to run, up to 3600. Default 30 |
 | `-w16` | A 16-bit register, sent high byte first. Needs `REG` |
 
-Numbers are decimal, or hexadecimal with `0x`. The bus is 0 to 7 and the address `0x08` to `0x77`.
+Numbers are decimal, or hexadecimal with `0x`; a leading `0` makes them octal, as in i2c-tools. The bus is 0 to 7 and the address `0x08` to `0x77`.
 
 ```text
 $ i2c_watch -w16 0 0x5a 0xd000 4 20 5

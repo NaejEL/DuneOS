@@ -117,8 +117,8 @@ static int bias_of(const char *s, uint32_t *bias)
 {
     /* In the order of the flag bits: BIAS_PULL_UP, BIAS_PULL_DOWN, BIAS_DISABLED are 8, 9, 10. */
     static const char NAMES[] = "as-is\0pull-up\0pull-down\0disabled";
-    int k = 0;
-    for (const char *p = NAMES; *p; p += strlen(p) + 1, k++)
+    const char *p = NAMES;
+    for (int k = 0; k < 4; k++, p += strlen(p) + 1)
         if (strcmp(s, p) == 0) { *bias = k ? 1u << (7 + k) : 0; return 0; }
     return -EINVAL;
 }
@@ -197,6 +197,17 @@ static int lines_of(const char *tool, int n, char **v, uint32_t *off, const gpio
 }
 #endif
 
+#if defined(GPIOT_GET) || defined(GPIOT_SET)
+/* The kernel refuses a request that names a line twice. */
+static int repeated(const uint32_t *off, int n)
+{
+    for (int i = 1; i < n; i++)
+        for (int j = 0; j < i; j++)
+            if (off[i] == off[j]) return 1;
+    return 0;
+}
+#endif
+
 #ifdef GPIOT_GET
 int gpioget_main(int argc, char **argv, const gpiot_io_t *io)
 {
@@ -207,6 +218,7 @@ int gpioget_main(int argc, char **argv, const gpiot_io_t *io)
     int n = o.npos;
     if (n < 1) return fail(io, "gpioget", M_USAGE_GET, NULL);
     if (lines_of("gpioget", n, argv + o.argi, off, io) != 0) return 1;
+    if (repeated(off, n)) return fail(io, "gpioget", M_REQUEST, strerror(EINVAL));
 
     int chip = open_chip("gpioget", o.chip, io);
     if (chip < 0) return 1;
@@ -248,8 +260,8 @@ int gpioget_main(int argc, char **argv, const gpiot_io_t *io)
 static int value_of(const char *s, int *v)
 {
     static const char NAMES[] = "0\0inactive\0off\0" "1\0active\0on";
-    int k = 0;
-    for (const char *p = NAMES; *p; p += strlen(p) + 1, k++)
+    const char *p = NAMES;
+    for (int k = 0; k < 6; k++, p += strlen(p) + 1)
         if (strcmp(s, p) == 0) { *v = k >= 3; return 0; }
     return -EINVAL;
 }
@@ -277,6 +289,7 @@ int gpioset_main(int argc, char **argv, const gpiot_io_t *io)
         values |= (uint32_t)v << i;
     }
 
+    if (repeated(off, n)) return fail(io, "gpioset", M_REQUEST, strerror(EINVAL));
     int chip = open_chip("gpioset", o.chip, io);
     if (chip < 0) return 1;
     uint32_t flags = (uint32_t)GPIO_V2_LINE_FLAG_OUTPUT | o.bias |

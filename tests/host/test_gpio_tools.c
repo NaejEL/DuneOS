@@ -288,6 +288,41 @@ static void test_gpioset_refusals(void)
     CHECK_INT(g_holds, 0);
 }
 
+static void test_names_are_looked_up_in_their_own_table(void)
+{
+    char *bad[] = { "disabled", "as-is", "pull-up", "pull-down", "high", "", "10", "yes" };
+    for (unsigned i = 0; i < sizeof bad / sizeof bad[0]; i++) {
+        char pair[32];
+        snprintf(pair, sizeof pair, "4=%s", bad[i]);
+        CHECK_INT(RUN(gpioset_main, "gpioset", "-t0", "-c", "gpiochip0", pair), 1);
+        CHECK(strstr(g_err, "invalid line value") != NULL);
+        CHECK_INT(g_requests, 0);
+    }
+    CHECK_INT(RUN(gpioset_main, "gpioset", "-t0", "-c", "gpiochip0", "4=on", "5=off", "6=active", "7=inactive"), 0);
+    CHECK_INT(g_requests, 1);
+    CHECK_INT((int)g_values, 5);
+
+    char *badbias[] = { "high", "pull", "", "as-is2", "pull-upx", "disable" };
+    for (unsigned i = 0; i < sizeof badbias / sizeof badbias[0]; i++) {
+        CHECK_INT(RUN(gpioset_main, "gpioset", "-b", badbias[i], "-t0", "-c", "gpiochip0", "4=1"), 1);
+        CHECK(strstr(g_err, "invalid bias") != NULL);
+        CHECK_INT(RUN(gpioget_main, "gpioget", "-b", badbias[i], "-c", "gpiochip0", "4"), 1);
+        CHECK_INT(g_requests, 0);
+    }
+    char *good[] = { "as-is", "pull-up", "pull-down", "disabled" };
+    for (unsigned i = 0; i < 4; i++)
+        CHECK_INT(RUN(gpioget_main, "gpioget", "-b", good[i], "-c", "gpiochip0", "4"), 0);
+}
+
+static void test_a_line_named_twice_is_refused(void)
+{
+    CHECK_INT(RUN(gpioset_main, "gpioset", "-t0", "-c", "gpiochip0", "4=1", "4=0"), 1);
+    CHECK(strstr(g_err, "unable to request lines") != NULL);
+    CHECK_INT(g_requests, 0);
+    CHECK_INT(RUN(gpioget_main, "gpioget", "-c", "gpiochip0", "4", "5", "4"), 1);
+    CHECK_INT(g_requests, 0);
+}
+
 static void test_gpioinfo(void)
 {
     CHECK_INT(RUN(gpioinfo_main, "gpioinfo", "-c", "gpiochip0"), 0);
@@ -340,6 +375,8 @@ int main(void)
     test_options_after_the_lines();
     test_gpioset();
     test_gpioset_refusals();
+    test_names_are_looked_up_in_their_own_table();
+    test_a_line_named_twice_is_refused();
     test_gpioinfo();
     test_chip_path();
     return t_report("test_gpio_tools");

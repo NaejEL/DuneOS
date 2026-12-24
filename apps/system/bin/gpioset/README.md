@@ -4,16 +4,17 @@ Sets one or more pins high or low.
 
 ## Example
 
-Light an LED wired to pin 4 and leave it lit:
+Light an LED wired to the Grove port of an M5Stack Cardputer (GPIO1 and GPIO2 in its `board.yaml`),
+on pin 1, and leave it lit:
 
 ```text
-$ gpioset -t0 -c gpiochip0 4=1
+$ gpioset -t0 -c gpiochip0 1=1
 ```
 
-Hold pin 4 high until you stop the command, as libgpiod does without `-t0`:
+Hold pin 1 high until you stop the command, as libgpiod does without `-t0`:
 
 ```text
-$ gpioset -c gpiochip0 4=active &
+$ gpioset -c gpiochip0 1=active &
 [1] 31
 $ kill %1
 ```
@@ -32,14 +33,17 @@ gpioset -c CHIP [-b BIAS] [-l] [-t0] LINE=VALUE...
 | `-t0` | Return at once. Without it the command holds the pins until Ctrl-C or `kill` |
 
 `VALUE` is `0`, `1`, `inactive`, `active`, `off` or `on`. Several pins go in one request:
-`gpioset -t0 -c gpiochip0 4=1 5=0`. A refused option, a bad pair or a failed request prints
+`gpioset -t0 -c gpiochip0 1=1 2=0`. A refused option, a bad pair or a failed request prints
 `gpioset: REASON` and ends with status 1.
 
 A command that holds the pins keeps the prompt. End the line with `&` to make it a job.
 
-> **Warning:** the board uses some pins itself, for its screen, its memory card, its flash or
-> its radio, and the kernel does not refuse them. The M5Stack Core's amplifier is on line 25.
-> Never set a pin you have not checked in the pinout of your board.
+> **Warning:** never set a pin the board uses (screen, memory card, flash, radio, power,
+> amplifier): the system does not refuse them, and setting one can switch the board off or
+> damage it. On the LilyGO T-Embed, GPIO15 powers the board; on the M5Stack Core, GPIO25 feeds the
+> speaker amplifier. See which pins are used in the `boards/<name>/board.yaml` of your board, in
+> the DuneOS source tree, and check the pinout before you wire anything.
+A pin named twice is refused (`unable to request lines: Invalid argument`), as the kernel does.
 
 ## Differences from libgpiod
 
