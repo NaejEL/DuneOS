@@ -231,6 +231,39 @@ static size_t ir_encode(const void *data, size_t data_size, size_t written,
     return pack_encode(&s_tx_pack, data, data_size, written, free_syms, symbols, done);
 }
 
+/* Waits for the frame in slices. A frame that is cancelled or stalls is stopped with
+ * rmt_disable(), which silences the interrupt and parks the line at the end-of-transmit
+ * level before it returns; the channel is enabled again for the next frame. */
+static int tx_wait_done(rmt_channel_handle_t chan, uint64_t us, const duneos_hal_tx_wait_t *w)
+{
+    uint64_t total_ms = us / 1000u + 1000u;
+    if (total_ms > INT32_MAX) total_ms = INT32_MAX;
+    if (!w || w->slice_ms == 0) {
+        esp_err_t err = rmt_tx_wait_all_done(chan, (int)total_ms);
+        if (err != ESP_OK) return err == ESP_ERR_TIMEOUT ? -ETIMEDOUT : to_errno(err);
+        return 0;
+    }
+
+    uint64_t waited = 0;
+    for (;;) {
+        uint64_t left = total_ms - waited;
+        uint32_t slice = left < w->slice_ms ? (uint32_t)left : w->slice_ms;
+        esp_err_t err = rmt_tx_wait_all_done(chan, (int)slice);
+        if (err == ESP_OK) return 0;
+        if (err != ESP_ERR_TIMEOUT) return to_errno(err);
+        waited += slice;
+        int rc = -ETIMEDOUT;
+        if (waited < total_ms) {
+            if (w->go_on(w->ctx)) continue;
+            rc = -EINTR;
+        }
+        (void)rmt_disable(chan);
+        (void)rmt_tx_wait_all_done(chan, 0);
+        (void)rmt_enable(chan);
+        return rc;
+    }
+}
+
 int duneos_hal_ir_tx_claim(int pin)
 {
     if (s_tx_chan) return -EBUSY;
@@ -280,7 +313,8 @@ int duneos_hal_ir_tx_release(void)
 }
 
 int duneos_hal_ir_tx_send(uint32_t carrier_hz, uint32_t duty_pct,
-                          const uint32_t *words, size_t n)
+                          const uint32_t *words, size_t n,
+                          const duneos_hal_tx_wait_t *wait)
 {
     if (!s_tx_chan) return -EINVAL;
     if (!words || n == 0) return -EINVAL;
@@ -301,10 +335,7 @@ int duneos_hal_ir_tx_send(uint32_t carrier_hz, uint32_t duty_pct,
     err = rmt_transmit(s_tx_chan, s_tx_enc, words, n * sizeof(uint32_t), &tx);
     if (err != ESP_OK) return to_errno(err);
 
-    uint64_t wait_ms = us / 1000u + 1000u;
-    err = rmt_tx_wait_all_done(s_tx_chan, wait_ms > INT32_MAX ? INT32_MAX : (int)wait_ms);
-    if (err != ESP_OK) return err == ESP_ERR_TIMEOUT ? -ETIMEDOUT : to_errno(err);
-    return 0;
+    return tx_wait_done(s_tx_chan, us, wait);
 }
 
 /* ----- sub-GHz transmit -------------------------------------------------- */
@@ -370,7 +401,7 @@ int duneos_hal_rf_tx_release(void)
     return 0;
 }
 
-int duneos_hal_rf_tx_send(const void *words, size_t n)
+int duneos_hal_rf_tx_send(const void *words, size_t n, const duneos_hal_tx_wait_t *wait)
 {
     if (!s_rf_chan || !words || n == 0) return -EINVAL;
 
@@ -381,13 +412,14 @@ int duneos_hal_rf_tx_send(const void *words, size_t n)
     esp_err_t err = rmt_transmit(s_rf_chan, s_rf_enc, words, n * sizeof(uint32_t), &tx);
     if (err != ESP_OK) return to_errno(err);
 
-    uint64_t wait_ms = us / 1000u + 1000u;
-    err = rmt_tx_wait_all_done(s_rf_chan, wait_ms > INT32_MAX ? INT32_MAX : (int)wait_ms);
-    if (err != ESP_OK) return err == ESP_ERR_TIMEOUT ? -ETIMEDOUT : to_errno(err);
-    return 0;
+    return tx_wait_done(s_rf_chan, us, wait);
 }
 #else
 int duneos_hal_rf_tx_claim(int pin) { (void)pin; return -ENODEV; }
 int duneos_hal_rf_tx_release(void) { return 0; }
-int duneos_hal_rf_tx_send(const void *words, size_t n) { (void)words; (void)n; return -ENODEV; }
+int duneos_hal_rf_tx_send(const void *words, size_t n, const duneos_hal_tx_wait_t *wait)
+{
+    (void)words; (void)n; (void)wait;
+    return -ENODEV;
+}
 #endif

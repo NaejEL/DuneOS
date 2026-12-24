@@ -62,14 +62,27 @@ int duneos_hal_ir_tx_claim(int pin);
 /* Releases the transmitter. Safe to call when not claimed. */
 int duneos_hal_ir_tx_release(void);
 
+/* How a transmit waits for its frame. The whole frame is started once and
+ * the wait is cut in slices of `slice_ms`; after each slice that did not end
+ * it, `go_on(ctx)` runs (the caller marks progress there) and answers false to
+ * cancel. A cancelled frame is stopped at the hardware, the channel is left
+ * ready for the next transmit and no interrupt reads `words` afterwards: the
+ * call returns -EINTR. A NULL wait, or a `slice_ms` of 0, blocks as one wait. */
+typedef struct {
+    uint32_t slice_ms;
+    bool   (*go_on)(void *ctx);
+    void    *ctx;
+} duneos_hal_tx_wait_t;
+
 /* Emits `n` LIRC mode2 words (top byte the pulse/space tag, low 24 bits the
  * microsecond duration — see lirc_ioctl.h) over the claimed channel, the pulse
  * runs modulated at `carrier_hz` with `duty_pct` (1..99) duty. carrier_hz 0
  * drives the line unmodulated. Blocks until the frame is on the wire. -EINVAL
  * if not claimed, on a NULL/empty buffer or a bad duty, -E2BIG when the frame
- * exceeds the hardware symbol budget. */
+ * exceeds the hardware symbol budget, -EINTR when `wait` cancelled it. */
 int duneos_hal_ir_tx_send(uint32_t carrier_hz, uint32_t duty_pct,
-                          const uint32_t *words, size_t n);
+                          const uint32_t *words, size_t n,
+                          const duneos_hal_tx_wait_t *wait);
 
 /* ----- sub-GHz transmit (RMT TX, no carrier, SUBGHZ-04) ------------------- */
 
@@ -88,4 +101,4 @@ int duneos_hal_rf_tx_release(void);
  * until the call returns and need not be word-aligned. Blocks until the
  * frame is on the wire, then leaves the pin low. -EINVAL if not claimed or on
  * an empty frame, -ETIMEDOUT if the hardware stalls. */
-int duneos_hal_rf_tx_send(const void *words, size_t n);
+int duneos_hal_rf_tx_send(const void *words, size_t n, const duneos_hal_tx_wait_t *wait);

@@ -199,3 +199,15 @@ This cycle was cut by a time limit, its work is in the tree. Before anything els
 | m5stack-core | +24 B | 0 | +5836 B | +272 B |
 | guition-jc4880p443c | +32 B | 0 | +5850 B | +264 B |
 | kincony-A16 | +48 B | 0 | +5688 B | +256 B |
+
+## Fix round 5 (builder, 2026-12-24)
+
+- Infrared and sub-GHz transmissions go back to one start of the whole frame, as the base did: no pieces, no word limit. `duneos_hal_ir_tx_send` and `duneos_hal_rf_tx_send` take a `duneos_hal_tx_wait_t` and wait in 100 ms slices; each slice calls `duneos_tx_go_on` (progress, then false once a stop is pending or overdue). A cancelled frame is stopped with `rmt_disable()` (the interrupt is silenced before it returns, so nothing reads the caller's buffer afterwards, and the line is parked at the end-of-transmit level, low), the in-flight transaction is recycled and the channel enabled again; the write returns `EINTR`. A failed transmission returns its error. The carrier is the RMT's, so it stops with the frame; the CC1101's own state is the app's. Checked on the host by `tests/host/test_hal_ir_tx.c`, which compiles the shipped `hal_ir.c` over a model of the RMT driver. NOT run on a board.
+- An app that ignores a delivered stop (SIG_IGN, a handler that returns) while it keeps calling the kernel is ended at the outermost section end when the grace of its stop is over or its watchdog is due: the timer's per-slot step `slot_watch` is shared, so the forced exit it posts is the one the timer would have posted. Static checks in `test_kernel_sections.py`.
+- The console passthrough: its write runs in a section; its read waits through `select` in 50 ms slices outside any section and reads inside one (`duneos_vfs_console_read`, `test_vfs_dispatch.c`). The `whole_path` flag no longer exempts a backend's write from a section.
+- `getaddrinfo` keeps the addresses of the resolver's answer and builds the lwIP result itself (`gai_build`); lwIP is never asked a second time for a name.
+- The accept claim: one accepting thread at a time checks that a connection is queued and takes it, so a second thread on the same listener never calls `lwip_accept` on an empty queue inside the section (`test_two_accepters_never_wait_inside_lwip_for_the_connection_the_other_took`, which fails without the claim).
+
+### Cost of a section on a board (to measure at the board run)
+
+A section is one `osal_critical_enter`/`exit` pair taking the slot lock twice (enter and leave), a scan of the slot list and a depth counter. The board script measures it with a test app that times, with `clock_gettime(CLOCK_MONOTONIC)`, 20000 calls of a section-free export (`getpid`) and 20000 of a cheap sectioned one (`lseek` on `/tmp`, then `stat` of `/`), on a board with the app at its normal priority and no other app running. The report is three numbers: microseconds per call of each, and their difference, which is the cost of one section. No threshold is set here: the owner judges the figure against the call rates of the apps that matter (a display app at 30 frames per second makes tens of calls per frame).

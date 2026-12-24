@@ -23,6 +23,7 @@
 #include "duneos/driver_init.h"
 #include "duneos/hal_ir.h"
 #include "duneos/lirc_ioctl.h"
+#include "duneos/stop_wait.h"
 #include "duneos/supervisor.h"
 #include "duneos/osal.h"
 #include "board_config.h"
@@ -52,6 +53,7 @@
 
 /* One transmission, in words: the app's 16384-sample capture buffer. */
 #define TX_MAX_WORDS 32768u
+#define TX_SLICE_MS  100u
 
 /* The demodulator output idles low and goes high while the carrier is on. */
 #define DEMOD_ACTIVE_LOW false
@@ -210,7 +212,10 @@ static ssize_t sg_write(duneos_devfd_t *fd, const void *buf, size_t len)
     if (words == 0 || len % sizeof(uint32_t) != 0) { errno = EINVAL; return -1; }
     if (words > TX_MAX_WORDS) { errno = E2BIG; return -1; }
 
-    int rc = duneos_hal_rf_tx_send(buf, words);
+    /* The frame is started once and waited for in slices that mark progress; a stop cancels it
+     * at the hardware, which leaves the data line low (carrier off). */
+    static const duneos_hal_tx_wait_t wait = { TX_SLICE_MS, duneos_tx_go_on, NULL };
+    int rc = duneos_hal_rf_tx_send(buf, words, &wait);
     if (rc < 0) { errno = -rc; return -1; }
     return (ssize_t)len;
 }

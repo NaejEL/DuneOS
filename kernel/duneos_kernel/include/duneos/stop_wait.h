@@ -1,6 +1,7 @@
 #pragma once
 
 #include <errno.h>
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "duneos/osal.h"
@@ -36,8 +37,9 @@ static inline int duneos_sem_take_stop(osal_sem_t sem, uint32_t timeout_ms)
  * grace period of a stop that was requested is over, even when a handler ran or SIG_IGN
  * discarded the signal: the supervisor cannot delete a task inside a section, so it
  * waits for the section to end, and a healthy wait of 20 or 30 s must not outlast the
- * liveness bound. The call that ends here returns, the section closes, and the timer
- * deletes the app with nothing half done. Never used outside a section: a handled
+ * liveness bound. The call that ends here returns, the section closes, and the app is
+ * deleted with nothing half done: by the timer at its next tick, or by the end of the
+ * outermost section itself (duneos_supervisor_io_leave), whichever sees depth 0 first. Never used outside a section: a handled
  * signal there ends the call with EINTR at its own safe point.
  */
 static inline int duneos_sem_take_stop_in_section(osal_sem_t sem, uint32_t timeout_ms)
@@ -53,4 +55,16 @@ static inline int duneos_sem_take_stop_in_section(osal_sem_t sem, uint32_t timeo
         left -= slice;
         if (left == 0) return -ETIMEDOUT;
     }
+}
+
+/*
+ * The `go_on` of a transmit wait (duneos_hal_tx_wait_t): a slice of the frame went by with
+ * the transmitter still busy. It marks progress for the section the write runs in and
+ * answers false once a stop is pending or overdue, which cancels the frame.
+ */
+static inline bool duneos_tx_go_on(void *ctx)
+{
+    (void)ctx;
+    duneos_supervisor_io_progress();
+    return !duneos_supervisor_stop_pending() && !duneos_supervisor_stop_overdue();
 }

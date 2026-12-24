@@ -1982,6 +1982,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_supervisor_io_leave_nostop",
+   "src": "docs/adr/060-stop-is-a-request.md"
+  },
+  {
+   "count": 1,
    "dst": "duneos_supervisor_signal_point_cond",
    "src": "docs/adr/060-stop-is-a-request.md"
   },
@@ -3692,16 +3697,26 @@
   },
   {
    "count": 1,
-   "dst": "duneos_supervisor_signal_point",
+   "dst": "duneos_supervisor_io_leave",
    "src": "kernel/duneos_kernel/include/duneos/stop_wait.h"
   },
   {
    "count": 1,
-   "dst": "duneos_supervisor_stop_overdue",
+   "dst": "duneos_supervisor_io_progress",
+   "src": "kernel/duneos_kernel/include/duneos/stop_wait.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_signal_point",
    "src": "kernel/duneos_kernel/include/duneos/stop_wait.h"
   },
   {
    "count": 2,
+   "dst": "duneos_supervisor_stop_overdue",
+   "src": "kernel/duneos_kernel/include/duneos/stop_wait.h"
+  },
+  {
+   "count": 3,
    "dst": "duneos_supervisor_stop_pending",
    "src": "kernel/duneos_kernel/include/duneos/stop_wait.h"
   },
@@ -4043,6 +4058,11 @@
   {
    "count": 1,
    "dst": "duneos_supervisor_force_is_gated",
+   "src": "kernel/duneos_kernel/include/duneos/supervisor_policy.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_io_leave",
    "src": "kernel/duneos_kernel/include/duneos/supervisor_policy.h"
   },
   {
@@ -5257,16 +5277,11 @@
   },
   {
    "count": 1,
-   "dst": "duneos_supervisor_io_progress",
-   "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
-  },
-  {
-   "count": 2,
    "dst": "duneos_supervisor_stop_overdue",
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "duneos_supervisor_stop_pending",
    "src": "kernel/duneos_kernel/src/drivers/ir/drv_ir.c"
   },
@@ -6406,7 +6421,7 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "duneos_stop_state_overdue",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -6531,7 +6546,7 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "duneos_supervisor_io_leave",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -6666,7 +6681,7 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "duneos_supervisor_stop_pending",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -7241,7 +7256,7 @@
    "src": "kernel/duneos_kernel/src/vfs/vfs_dispatch.c"
   },
   {
-   "count": 9,
+   "count": 10,
    "dst": "duneos_vfs_section_begin",
    "src": "kernel/duneos_kernel/src/vfs/vfs_dispatch.c"
   },
@@ -10478,6 +10493,11 @@
   {
    "count": 1,
    "dst": "test_a_write_that_waits_for_a_peer_runs_outside_a_section",
+   "src": "specs/SPEC-stop-force-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_two_accepters_never_wait_inside_lwip_for_the_connection_the_other_took",
    "src": "specs/SPEC-stop-force-01.md"
   },
   {
@@ -14156,6 +14176,36 @@
    "src": "tests/host/test_gpio_v2_abi.c"
   },
   {
+   "count": 1,
+   "dst": "duneos_hal_ir_tx_release",
+   "src": "tests/host/test_hal_ir_tx.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_cancelled_frame_is_stopped_and_the_channel_is_ready_again",
+   "src": "tests/host/test_hal_ir_tx.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_slice_never_waits_longer_than_asked",
+   "src": "tests/host/test_hal_ir_tx.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_stalled_frame_is_stopped_and_reported",
+   "src": "tests/host/test_hal_ir_tx.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_whole_frame_is_started_once_exactly_as_written",
+   "src": "tests/host/test_hal_ir_tx.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_without_a_wait_the_frame_is_one_blocking_wait",
+   "src": "tests/host/test_hal_ir_tx.c"
+  },
+  {
    "count": 2,
    "dst": "test_a_psram_board_gets_none",
    "src": "tests/host/test_heap_map.c"
@@ -14423,11 +14473,6 @@
   {
    "count": 2,
    "dst": "test_an_interface_without_an_address_binds_at_the_first_poll_after_one_appears",
-   "src": "tests/host/test_httpd_sock.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_big_file_both_paths",
    "src": "tests/host/test_httpd_sock.c"
   },
   {
@@ -14718,11 +14763,6 @@
   {
    "count": 2,
    "dst": "test_bias_is_the_mean_of_a_still_series",
-   "src": "tests/host/test_imu_mpu.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_burst_decodes_to_si",
    "src": "tests/host/test_imu_mpu.c"
   },
   {
@@ -15193,11 +15233,6 @@
   {
    "count": 2,
    "dst": "test_active_high_inverts",
-   "src": "tests/host/test_ir_mode2.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_active_low_polarity",
    "src": "tests/host/test_ir_mode2.c"
   },
   {
@@ -16882,11 +16917,6 @@
   },
   {
    "count": 2,
-   "dst": "test_binary_starts_empty",
-   "src": "tests/host/test_osal_sem.c"
-  },
-  {
-   "count": 2,
    "dst": "test_give_saturates_at_max",
    "src": "tests/host/test_osal_sem.c"
   },
@@ -17592,32 +17622,12 @@
   },
   {
    "count": 2,
-   "dst": "test_a_failed_piece_is_an_error_only_when_nothing_went_out",
-   "src": "tests/host/test_rf_tx_pack.c"
-  },
-  {
-   "count": 2,
    "dst": "test_a_full_buffer_resumes_where_it_stopped",
    "src": "tests/host/test_rf_tx_pack.c"
   },
   {
    "count": 2,
-   "dst": "test_a_long_list_is_sent_in_pieces_with_progress_and_a_stop_between",
-   "src": "tests/host/test_rf_tx_pack.c"
-  },
-  {
-   "count": 2,
    "dst": "test_a_long_run_is_split_not_clamped",
-   "src": "tests/host/test_rf_tx_pack.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_a_word_longer_than_the_bound_is_refused",
-   "src": "tests/host/test_rf_tx_pack.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_a_write_is_cut_in_pieces_that_end_on_a_space",
    "src": "tests/host/test_rf_tx_pack.c"
   },
   {
@@ -17844,11 +17854,6 @@
    "count": 2,
    "dst": "test_wallpaper_rows_are_capped",
    "src": "tests/host/test_settings_model.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_argument_validation",
-   "src": "tests/host/test_share_path.c"
   },
   {
    "count": 2,
@@ -18687,11 +18692,6 @@
   },
   {
    "count": 2,
-   "dst": "test_before_any_provider",
-   "src": "tests/host/test_sysattr.c"
-  },
-  {
-   "count": 2,
    "dst": "test_handle_table_is_bounded",
    "src": "tests/host/test_sysattr.c"
   },
@@ -18848,11 +18848,6 @@
   {
    "count": 2,
    "dst": "test_above_reserve_is_unchanged",
-   "src": "tests/host/test_tmpfs_store.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_big_file_odd_pieces",
    "src": "tests/host/test_tmpfs_store.c"
   },
   {
@@ -19627,6 +19622,21 @@
   },
   {
    "count": 2,
+   "dst": "test_a_console_read_waits_outside_a_section_and_reads_inside_one",
+   "src": "tests/host/test_vfs_dispatch.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_console_select_that_cannot_be_used_leaves_the_read_as_it_was",
+   "src": "tests/host/test_vfs_dispatch.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_console_write_runs_in_a_section",
+   "src": "tests/host/test_vfs_dispatch.c"
+  },
+  {
+   "count": 2,
    "dst": "test_a_failing_backend_close_is_returned_and_frees_the_fd",
    "src": "tests/host/test_vfs_dispatch.c"
   },
@@ -19667,12 +19677,12 @@
   },
   {
    "count": 2,
-   "dst": "test_a_stop_wake_ends_a_native_select_with_eintr",
+   "dst": "test_a_stop_ends_a_console_read_between_two_slices",
    "src": "tests/host/test_vfs_dispatch.c"
   },
   {
    "count": 2,
-   "dst": "test_adopt_and_handle_of",
+   "dst": "test_a_stop_wake_ends_a_native_select_with_eintr",
    "src": "tests/host/test_vfs_dispatch.c"
   },
   {
@@ -19836,7 +19846,7 @@
    "src": "tests/host/test_vfs_socket.c"
   },
   {
-   "count": 11,
+   "count": 13,
    "dst": "duneos_sock_freeaddrinfo",
    "src": "tests/host/test_vfs_socket.c"
   },
@@ -19957,12 +19967,17 @@
   },
   {
    "count": 2,
-   "dst": "test_a_lookup_resolves_the_name_and_asks_lwip_for_the_address",
+   "dst": "test_a_lookup_resolves_the_name_and_builds_the_result_from_the_answer",
    "src": "tests/host/test_vfs_socket.c"
   },
   {
    "count": 2,
    "dst": "test_a_name_up_to_255_characters_is_resolved",
+   "src": "tests/host/test_vfs_socket.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_numeric_or_missing_host_goes_to_lwip_with_the_original_arguments",
    "src": "tests/host/test_vfs_socket.c"
   },
   {
@@ -20152,12 +20167,17 @@
   },
   {
    "count": 2,
-   "dst": "test_the_original_name_and_hints_reach_lwip",
+   "dst": "test_the_result_carries_every_address_the_canonical_name_and_the_mapping",
    "src": "tests/host/test_vfs_socket.c"
   },
   {
    "count": 2,
    "dst": "test_the_sockets_timeout_and_the_nonblocking_flags_are_kept",
+   "src": "tests/host/test_vfs_socket.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_two_accepters_never_wait_inside_lwip_for_the_connection_the_other_took",
    "src": "tests/host/test_vfs_socket.c"
   },
   {
@@ -23522,11 +23542,6 @@
   },
   {
    "count": 1,
-   "dst": "test_boolean_is_rejected",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
    "dst": "test_declared_value_is_emitted_verbatim",
    "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
   },
@@ -26611,22 +26626,27 @@
    "src": "tools/dbt/tests/test_kernel_sections.py"
   },
   {
+   "count": 1,
+   "dst": "duneos_stop_state_overdue",
+   "src": "tools/dbt/tests/test_kernel_sections.py"
+  },
+  {
    "count": 3,
    "dst": "duneos_stop_state_posted",
    "src": "tools/dbt/tests/test_kernel_sections.py"
   },
   {
-   "count": 5,
+   "count": 6,
    "dst": "duneos_supervisor_io_enter",
    "src": "tools/dbt/tests/test_kernel_sections.py"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "duneos_supervisor_io_leave",
    "src": "tools/dbt/tests/test_kernel_sections.py"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "duneos_supervisor_io_leave_nostop",
    "src": "tools/dbt/tests/test_kernel_sections.py"
   },
@@ -26641,13 +26661,18 @@
    "src": "tools/dbt/tests/test_kernel_sections.py"
   },
   {
-   "count": 2,
+   "count": 3,
    "dst": "duneos_supervisor_stop_point",
    "src": "tools/dbt/tests/test_kernel_sections.py"
   },
   {
    "count": 3,
    "dst": "duneos_vfs_section_begin",
+   "src": "tools/dbt/tests/test_kernel_sections.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_check_inside_a_section_end_without_a_safe_point_is_found",
    "src": "tools/dbt/tests/test_kernel_sections.py"
   },
   {
@@ -26698,6 +26723,11 @@
   {
    "count": 1,
    "dst": "test_a_section_end_is_a_safe_point_only_at_depth_zero",
+   "src": "tools/dbt/tests/test_kernel_sections.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_section_end_that_checks_nothing_is_found",
    "src": "tools/dbt/tests/test_kernel_sections.py"
   },
   {
@@ -26758,6 +26788,11 @@
   {
    "count": 1,
    "dst": "test_an_export_that_takes_the_supervisor_lock_is_not_classed_pure",
+   "src": "tools/dbt/tests/test_kernel_sections.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_an_ignored_stop_is_ended_at_the_outermost_section_end_only",
    "src": "tools/dbt/tests/test_kernel_sections.py"
   },
   {
@@ -29029,11 +29064,6 @@
    "count": 1,
    "dst": "test_user_page_states_the_pn532_limits",
    "src": "tools/dbt/tests/test_nfc_docs.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_app_has_no_log_call",
-   "src": "tools/dbt/tests/test_nfc_no_secret_log.py"
   },
   {
    "count": 1,
@@ -31553,11 +31583,6 @@
   {
    "count": 1,
    "dst": "test_a_board_declares_only_the_ram04_lines_more_than_the_base",
-   "src": "tools/dbt/tests/test_ram04_bspgen.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_both_keys_are_known",
    "src": "tools/dbt/tests/test_ram04_bspgen.py"
   },
   {
@@ -34836,7 +34861,7 @@
    "src": "tools/dbt/tests/test_socket_abi_freeze.py"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "duneos_child_spawn_piped",
    "src": "tools/dbt/tests/test_spawn_exports.py"
   },
@@ -38324,6 +38349,7 @@
    "tests/host/stubs/lwip/lwip_fake.h",
    "tests/host/stubs/lwip/lwip_sim.c",
    "tests/host/stubs/lwip/lwip_sim.h",
+   "tests/host/stubs/lwip/memp.h",
    "tests/host/stubs/lwip/netdb.h",
    "tests/host/stubs/lwip/netif.h",
    "tests/host/stubs/lwip/netifapi.h",
@@ -38352,6 +38378,13 @@
    "tests/host/stubs_init/strlcpy_compat.h",
    "tests/host/stubs_ip5306/_board.h",
    "tests/host/stubs_pinmux/board_config.h",
+   "tests/host/stubs_rmt/driver/rmt_common.h",
+   "tests/host/stubs_rmt/driver/rmt_encoder.h",
+   "tests/host/stubs_rmt/driver/rmt_rx.h",
+   "tests/host/stubs_rmt/driver/rmt_tx.h",
+   "tests/host/stubs_rmt/esp_err.h",
+   "tests/host/stubs_rmt/freertos/FreeRTOS.h",
+   "tests/host/stubs_rmt/freertos/task.h",
    "tests/host/stubs_uart/board_config.h",
    "tests/host/tassert.h",
    "tests/host/test_abort_report.c",
@@ -38438,6 +38471,7 @@
    "tests/host/test_glob.c",
    "tests/host/test_gpio_v2.c",
    "tests/host/test_gpio_v2_abi.c",
+   "tests/host/test_hal_ir_tx.c",
    "tests/host/test_heap_map.c",
    "tests/host/test_heap_regions.c",
    "tests/host/test_hostapd.c",
@@ -39725,6 +39759,7 @@
    "test_a_calibration_that_never_succeeds_fails_with_a_listed_reason",
    "test_a_call_whose_task_is_reaped_releases_the_group",
    "test_a_calloc_payload_exiting_non_zero_is_seen_as_an_app_failure",
+   "test_a_cancelled_frame_is_stopped_and_the_channel_is_ready_again",
    "test_a_cancelled_run_is_neither_pass_nor_fail",
    "test_a_capacity_file_with_a_two_part_pool_passes_a_need_inside_the_iram_only_part",
    "test_a_capture_group_that_did_not_match_fails_the_step_instead_of_raising",
@@ -39744,6 +39779,7 @@
    "test_a_changed_rtentry_field_is_caught",
    "test_a_changed_value_is_a_conflict",
    "test_a_changelog_without_the_version_heading_is_refused",
+   "test_a_check_inside_a_section_end_without_a_safe_point_is_found",
    "test_a_chip_select_held_by_the_bus_itself_is_refused",
    "test_a_claimed_pin_names_its_owner",
    "test_a_clause_missing_from_the_header_is_seen",
@@ -39768,6 +39804,9 @@
    "test_a_concurrent_receiver_finishes_before_the_removal_proceeds",
    "test_a_configuration_error_does_not_masquerade_as_an_assertion_failure",
    "test_a_connect_failing_with_enetdown_is_a_user_disconnect",
+   "test_a_console_read_waits_outside_a_section_and_reads_inside_one",
+   "test_a_console_select_that_cannot_be_used_leaves_the_read_as_it_was",
+   "test_a_console_write_runs_in_a_section",
    "test_a_constructed_file_outside_the_list_fails",
    "test_a_control_character_in_the_text_does_not_reach_the_ring",
    "test_a_core_that_includes_gfx_or_names_the_carousel_is_caught",
@@ -39980,14 +40019,13 @@
    "test_a_log_line_waits_for_room_then_goes_out_whole",
    "test_a_long_echo_keeps_its_newline_last",
    "test_a_long_interface_name_is_cut_and_terminated",
-   "test_a_long_list_is_sent_in_pieces_with_progress_and_a_stop_between",
    "test_a_long_press_intent_reaches_the_map",
    "test_a_long_press_still_neither_completes_nor_anchors_a_double_click",
    "test_a_long_press_yields_the_long_intent",
    "test_a_long_run_is_split_not_clamped",
    "test_a_long_write_goes_out_in_pieces_each_one_progress",
    "test_a_lookup_ends_when_the_grace_of_a_delivered_stop_is_over",
-   "test_a_lookup_resolves_the_name_and_asks_lwip_for_the_address",
+   "test_a_lookup_resolves_the_name_and_builds_the_result_from_the_answer",
    "test_a_loop_the_bring_up_did_not_create_is_not_deleted",
    "test_a_loss_on_a_stale_capture_fails",
    "test_a_loss_step_fails_past_its_bound_and_passes_within_it",
@@ -40108,6 +40146,7 @@
    "test_a_nul_byte_is_refused_with_its_own_code",
    "test_a_null_stop_point_is_allowed",
    "test_a_null_text_gives_the_cause_pc_and_vaddr",
+   "test_a_numeric_or_missing_host_goes_to_lwip_with_the_original_arguments",
    "test_a_one_bit_card_emits_only_d0",
    "test_a_one_bit_link_emits_only_d0",
    "test_a_one_byte_buffer_holds_only_the_nul",
@@ -40285,6 +40324,7 @@
    "test_a_second_run_is_byte_identical",
    "test_a_second_run_skips_what_the_card_already_has",
    "test_a_section_end_is_a_safe_point_only_at_depth_zero",
+   "test_a_section_end_that_checks_nothing_is_found",
    "test_a_section_entered_after_the_decision_is_not_deleted",
    "test_a_send_goes_on_until_it_all_moved",
    "test_a_serial_carried_by_two_devices_is_ambiguous",
@@ -40313,6 +40353,7 @@
    "test_a_single_bit_names_its_permission",
    "test_a_single_click_does_not_latch",
    "test_a_single_frame_is_not_enough",
+   "test_a_slice_never_waits_longer_than_asked",
    "test_a_slot_task_with_net_admin_is_permitted",
    "test_a_slot_task_without_it_is_refused_with_one_log_line",
    "test_a_small_buffer_is_cut_and_terminated",
@@ -40341,6 +40382,7 @@
    "test_a_stale_sdkconfig_refuses_only_its_own_board",
    "test_a_stale_waiver_reddens",
    "test_a_stalled_frame_cannot_block_the_next_transmit",
+   "test_a_stalled_frame_is_stopped_and_reported",
    "test_a_stalled_transmitter_reports_etimedout",
    "test_a_standard_header_name_includes_the_one_copy",
    "test_a_stanza_through_a_socket_fd_applies_once_and_holds",
@@ -40364,6 +40406,7 @@
    "test_a_stop_ends_a_blocked_connect",
    "test_a_stop_ends_a_blocked_recv",
    "test_a_stop_ends_a_blocked_send",
+   "test_a_stop_ends_a_console_read_between_two_slices",
    "test_a_stop_ends_a_lookup_that_never_answers",
    "test_a_stop_ends_an_idle_wait_at_once",
    "test_a_stop_ends_the_association_wait",
@@ -40456,6 +40499,7 @@
    "test_a_wait_in_a_section_ends_when_the_grace_is_over",
    "test_a_waiver_whose_value_moved_no_longer_applies",
    "test_a_wallpaper_without_a_streamed_path_is_caught",
+   "test_a_whole_frame_is_started_once_exactly_as_written",
    "test_a_whole_path_backend_gets_the_full_path",
    "test_a_whole_step_in_one_event_emits_once",
    "test_a_whole_word_write_does_not_read_first",
@@ -40465,10 +40509,8 @@
    "test_a_wifi_call_with_no_section_is_found",
    "test_a_wifi_stack_that_leaves_no_room_for_the_launcher_fails",
    "test_a_wipe_that_does_not_zero_through_a_volatile_is_caught",
-   "test_a_word_longer_than_the_bound_is_refused",
    "test_a_wrapper_is_compiled_exactly_where_its_export_is",
    "test_a_wrapper_with_no_section_is_found",
-   "test_a_write_is_cut_in_pieces_that_end_on_a_space",
    "test_a_write_larger_than_the_fifo_is_queued_in_full_and_in_order",
    "test_a_write_that_waits_for_a_peer_runs_outside_a_section",
    "test_a_writer_added_to_the_temporary_path_is_found",
@@ -40502,7 +40544,6 @@
    "test_activate_follows_the_running_version",
    "test_active_high_inverts",
    "test_active_low_false_is_emitted_as_zero",
-   "test_active_low_polarity",
    "test_activity_is_counted_per_instance",
    "test_adapter_member_count",
    "test_adapter_version_difference_is_named",
@@ -40513,7 +40554,6 @@
    "test_adjacent_frees_coalesce",
    "test_admin_paths_do_not_free_the_bus",
    "test_administrative_down_goes_through_the_link_drivers_hook",
-   "test_adopt_and_handle_of",
    "test_adr_012_points_at_its_superseding_adr",
    "test_adr_041_supersedes_adr_012_clause_by_clause",
    "test_after_one_pass_no_frame_opens_a_file",
@@ -40610,6 +40650,7 @@
    "test_an_idf_config_symbol_leaves_its_branch_live",
    "test_an_idle_timeout_with_the_interface_up_still_auto_connects_after_the_backoff",
    "test_an_idle_wait_wakes_once",
+   "test_an_ignored_stop_is_ended_at_the_outermost_section_end_only",
    "test_an_image_ending_at_sysbin_fits_and_one_byte_more_does_not",
    "test_an_image_with_nothing_to_drop_is_returned_as_is",
    "test_an_image_without_a_shell_needs_no_sh",
@@ -40703,7 +40744,6 @@
    "test_api_types_skip_what_the_header_defines_itself",
    "test_app_and_kernel_layouts_agree",
    "test_app_failure_does_not_pre_empt_a_complete_run",
-   "test_app_has_no_log_call",
    "test_app_lists_the_write_emulate_and_probe_sources",
    "test_app_main_the_used_helper_and_the_api_pointer_survive",
    "test_app_path_and_long_file_names",
@@ -40719,7 +40759,6 @@
    "test_apps_without_icon_or_svg_are_left_alone",
    "test_arena_outside_every_live_pool_is_orphan",
    "test_args_file_is_per_child",
-   "test_argument_validation",
    "test_arming_fills_with_the_timer",
    "test_assertion_split_across_chunks_still_matches",
    "test_audio_is_a_known_board_key",
@@ -40751,19 +40790,15 @@
    "test_bar_colours_follow_theme",
    "test_bars_and_labels_follow_over_only_where_pixels_can_be_read",
    "test_battery_info_t_is_typedefed_in_exactly_one_header",
-   "test_before_any_provider",
    "test_below_the_floor_is_refused",
    "test_below_the_margin_is_a_failure_though_it_fits",
    "test_bench_boards_get_a_one_packet_cdc_transfer",
    "test_bias_is_the_mean_of_a_still_series",
-   "test_big_file_both_paths",
-   "test_big_file_odd_pieces",
    "test_big_library_streams_without_allocating",
    "test_bin_args_app_declares_fs_read",
    "test_bin_args_diagnostics_write_to_stderr",
    "test_bin_diagnostics_stay_off_stdout",
    "test_bin_input_declares_no_requirement",
-   "test_binary_starts_empty",
    "test_binding_keys_are_unique",
    "test_bins_report_their_status_through_exit",
    "test_blit_alpha_blends_over_the_back_buffer",
@@ -40810,7 +40845,6 @@
    "test_boardgen_output_for_the_core",
    "test_boards_with_a_hardware_path_pass_with_an_empty_init",
    "test_boards_without_audio_get_no_driver",
-   "test_boolean_is_rejected",
    "test_boot_banners_are_counted_once_each_across_chunks",
    "test_boot_label_fat32_and_fat16",
    "test_boot_label_none_and_garbage",
@@ -40821,7 +40855,6 @@
    "test_both_declaration_styles_resolve_to_the_same_host",
    "test_both_failure_conventions_become_minus_errno",
    "test_both_globs_carry_configure_depends",
-   "test_both_keys_are_known",
    "test_both_layers_are_checked_for_the_active_board",
    "test_both_open_paths_serve_the_per_child_args_file",
    "test_both_pins_emit_both_sides",
@@ -40884,7 +40917,6 @@
    "test_buildall_over_mtp_deploys_and_without_a_target_deploys_nothing",
    "test_builtin_and_custom_palettes",
    "test_builtin_server_then_ifup",
-   "test_burst_decodes_to_si",
    "test_bus_bring_up_gate_is_red_when_the_call_is_removed",
    "test_busy_and_nested_differ",
    "test_by_id_alias_is_preferred_and_configured_alias_resolves_to_it",
@@ -43403,7 +43435,6 @@
    "test_the_only_trigger_is_a_v_tag_push",
    "test_the_ops_table_points_at_the_primitives",
    "test_the_opt_out_is_clear_after_zeroing",
-   "test_the_original_name_and_hints_reach_lwip",
    "test_the_other_riscv_cpus_stay_ilp32",
    "test_the_output_is_exactly_the_documented_files",
    "test_the_overflow_never_holds_more_than_its_bound",
@@ -43542,6 +43573,7 @@
    "test_the_response_parser_reads_the_status_line_and_counts_the_body",
    "test_the_rest_of_the_image_is_untouched",
    "test_the_restated_criterion_is_what_stays_after_the_freed_row",
+   "test_the_result_carries_every_address_the_canonical_name_and_the_mapping",
    "test_the_result_type_tells_the_three_outcomes_apart",
    "test_the_retired_snapshot_path_appears_nowhere",
    "test_the_retry_policy_has_a_finite_bound",
@@ -43834,6 +43866,7 @@
    "test_tui_no_longer_imports_the_staging_internals",
    "test_tvbgone_and_infrared_build_on_both_boards",
    "test_twenty_timeouts_with_the_interface_down_attempt_no_scan_and_no_connect",
+   "test_two_accepters_never_wait_inside_lwip_for_the_connection_the_other_took",
    "test_two_back_to_back_frames",
    "test_two_boards_the_one_that_reboots_is_the_one_tracked",
    "test_two_boards_the_other_staying_up_is_not_taken_for_the_reboot",
@@ -43980,6 +44013,7 @@
    "test_without_a_recorded_board_the_page_says_so",
    "test_without_a_registry_eth0_the_old_report_is_unchanged",
    "test_without_a_terminal_the_write_does_not_wait",
+   "test_without_a_wait_the_frame_is_one_blocking_wait",
    "test_without_check_a_missing_record_is_not_an_error",
    "test_without_data_nothing_happens",
    "test_without_libdune_the_same_closure_is_refused",

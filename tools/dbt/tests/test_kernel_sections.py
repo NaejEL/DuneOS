@@ -437,7 +437,7 @@ def test_the_shell_pipe_is_the_only_driver_outside_a_section(tree):
 
 
 def test_a_refused_post_of_the_timer_goes_through_the_policy(tree):
-    body = _strip_c(function_body(tree[SUPERVISOR], "wdt_timer_cb") or "")
+    body = _strip_c(function_body(tree[SUPERVISOR], "slot_watch") or "")
     assert "duneos_stop_state_posted(&st, false)" in body
     assert "duneos_wdt_posted(&s->crashed, false)" in body
     assert "s->stop_forced = false" not in body
@@ -447,4 +447,45 @@ def test_a_timer_that_keeps_its_own_copy_of_the_post_rule_is_found(tree):
     text = tree[SUPERVISOR].replace("duneos_stop_state_posted(&st, false);",
                                     "st.forced = false;", 1)
     assert text != tree[SUPERVISOR]
-    assert "duneos_stop_state_posted(&st, false)" not in _strip_c(function_body(text, "wdt_timer_cb"))
+    assert "duneos_stop_state_posted(&st, false)" not in _strip_c(function_body(text, "slot_watch"))
+
+
+def _ignored_stop_problems(sup: str) -> list[str]:
+    problems = []
+    if "slot_watch(s, now)" not in _strip_c(function_body(sup, "wdt_timer_cb")):
+        problems.append("the timer does not use slot_watch")
+    leave = _strip_c(function_body(sup, "duneos_supervisor_io_leave"))
+    if "slot_watch(" not in leave:
+        return problems + ["the section end does not check its slot"]
+    gate, point = "if (!io_depth_add(-1, &watch)) return;", "duneos_supervisor_stop_point()"
+    if gate not in leave or not leave.index(gate) < leave.index(point) < leave.index("slot_watch("):
+        problems.append("the check is not after the outermost end and its safe point")
+    if "s->task == self" not in leave:
+        problems.append("the check is not limited to the slot's own task")
+    for fn in ("duneos_supervisor_io_leave_nostop", "sv_unlock", "duneos_supervisor_io_enter"):
+        body = _strip_c(function_body(sup, fn))
+        if "slot_watch(" in body or "&watch" in body:
+            problems.append(f"{fn} checks a slot")
+    adder = _strip_c(function_body(sup, "io_depth_add"))
+    for needle in ("duneos_stop_state_overdue(&st, now)", "duneos_supervisor_wdt_fires(",
+                   "outer && delta < 0"):
+        if needle not in adder:
+            problems.append(f"io_depth_add lacks {needle}")
+    return problems
+
+
+def test_an_ignored_stop_is_ended_at_the_outermost_section_end_only(tree):
+    assert _ignored_stop_problems(tree[SUPERVISOR]) == []
+
+
+def test_a_section_end_that_checks_nothing_is_found(tree):
+    text = tree[SUPERVISOR].replace("slot_watch(s, osal_uptime_ms());", "(void)s;", 1)
+    assert text != tree[SUPERVISOR]
+    assert _ignored_stop_problems(text)
+
+
+def test_a_check_inside_a_section_end_without_a_safe_point_is_found(tree):
+    text = tree[SUPERVISOR].replace("    (void)io_depth_add(-1, NULL);\n}",
+                                    "    (void)io_depth_add(-1, NULL);\n    slot_watch(NULL, 0);\n}", 1)
+    assert text != tree[SUPERVISOR]
+    assert _ignored_stop_problems(text)

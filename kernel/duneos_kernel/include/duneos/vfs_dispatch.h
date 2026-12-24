@@ -66,12 +66,17 @@ static inline int duneos_vfs_dup2(duneos_vfs_t *v, int oldfd, int newfd)
     return duneos_vfs_fd_dup2(&v->fds, oldfd, newfd);
 }
 
+/* The read of a whole_path (console) backend: waits for data outside any section, in slices
+ * that end with -EINTR once a stop is requested, then runs the read itself in one. */
+ssize_t duneos_vfs_console_read(const duneos_vfs_target_t *t, void *buf, size_t n);
+
 static inline ssize_t duneos_vfs_read(duneos_vfs_t *v, int fd, void *buf, size_t n)
 {
     duneos_vfs_target_t t;
     int rc = duneos_vfs_fd_get(&v->fds, fd, &t);
     if (rc < 0) return rc;
     if (!t.backend->read) return -ENOSYS;
+    if (__builtin_expect(t.backend->whole_path, 0)) return duneos_vfs_console_read(&t, buf, n);
     bool sec = duneos_vfs_section_begin(t.backend, true);
     __typeof__(t.backend->read(t.ctx, t.handle, buf, n)) r = t.backend->read(t.ctx, t.handle, buf, n);
     duneos_vfs_section_end(sec);

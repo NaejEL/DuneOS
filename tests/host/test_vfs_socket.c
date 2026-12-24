@@ -30,6 +30,7 @@
 
 #include "lwip/api.h"
 #include "lwip/dns.h"
+#include "lwip/memp.h"
 #ifdef __SANITIZE_ADDRESS__
 #include <sanitizer/asan_interface.h>
 
@@ -198,11 +199,18 @@ struct lwip_sock *lwip_socket_dbg_get_socket(int fd)
     return &view[fd - SOCKET_OFFSET];
 }
 
+static unsigned accept_delay_us;                /* a slow accept, so that two can overlap */
+static int      accept_inside, accept_inside_max;
+
 int lwip_accept(int h, struct sockaddr *addr, socklen_t *len)
 {
     (void)addr; (void)len;
     fsock_t *l = sock_of(h);
     if (!l) { errno = EBADF; return -1; }
+    int now = __atomic_add_fetch(&accept_inside, 1, __ATOMIC_SEQ_CST);
+    if (now > accept_inside_max) accept_inside_max = now;
+    if (accept_delay_us) usleep(accept_delay_us);
+    __atomic_sub_fetch(&accept_inside, 1, __ATOMIC_SEQ_CST);
     if (l->pending <= 0) {
         if (!l->nonblock) in_lwip_waits++;
         errno = EAGAIN;
@@ -365,15 +373,31 @@ int lwip_getaddrinfo(const char *n, const char *sv, const struct addrinfo *hi, s
     snprintf(gai_node, sizeof(gai_node), "%s", n ? n : "(null)");
     gai_hint_flags = hi ? hi->ai_flags : -1;
     gai_hint_family = hi ? hi->ai_family : -1;
-    *res = calloc(1, sizeof(struct addrinfo));
-    ai_live++;
+    *res = memp_malloc(MEMP_NETDB);
     return 0;
+}
+
+void *memp_malloc(memp_t type)
+{
+    (void)type;
+    ai_live++;
+    return calloc(1, NETDB_ELEM_SIZE);
+}
+
+void memp_free(memp_t type, void *mem)
+{
+    (void)type;
+    free(mem);
+    ai_live--;
 }
 
 void lwip_freeaddrinfo(struct addrinfo *ai)
 {
-    free(ai);
-    ai_live--;
+    while (ai) {
+        struct addrinfo *next = ai->ai_next;
+        memp_free(MEMP_NETDB, ai);
+        ai = next;
+    }
 }
 
 int lwip_setsockopt(int h, int l, int o, const void *v, socklen_t n) { (void)l; (void)o; (void)v; (void)n; return sock_of(h) ? 0 : -1; }
@@ -479,6 +503,7 @@ static int            dns_mode;
 static unsigned       dns_calls;
 static int            dns_last_type = -1;
 static size_t         dns_last_len;
+static unsigned       dns_answer_count = 1;      /* addresses the fake resolver answers with */
 #define DNS_PENDING_MAX 32
 static struct { dns_found_callback cb; void *arg; } dns_waiting[DNS_PENDING_MAX];
 static int            dns_n_waiting;
@@ -493,7 +518,10 @@ err_t dns_gethostbyname_addrtype(const char *name, ip_addr_t *addr, dns_found_ca
     lwip_sim_note(arg);
     if (dns_mode == DNS_FAILS) return ERR_VAL;
     if (dns_mode == DNS_NOW) {
-        addr->addr = htonl(0x0a000001);
+        for (unsigned i = 0; i < dns_answer_count && i < DNS_MAX_HOST_IP; i++) {
+            memset(&addr[i], 0, sizeof(addr[i]));
+            addr[i].u_addr.ip4.addr = htonl(0x0a000001 + i);
+        }
         return ERR_OK;
     }
     pthread_mutex_lock(&dns_lock);
@@ -508,18 +536,21 @@ err_t dns_gethostbyname_addrtype(const char *name, ip_addr_t *addr, dns_found_ca
 
 char *ipaddr_ntoa_r(const ip_addr_t *addr, char *buf, int buflen)
 {
-    return ip4addr_ntoa_r(addr, buf, buflen);
+    return ip4addr_ntoa_r(ip_2_ip4(addr), buf, buflen);
 }
 
 /* The TCP/IP thread answers every request it still holds, once. */
 static void dns_answer_all(bool ok)
 {
-    ip_addr_t a = { htonl(0x0a000002) };
+    ip_addr_t a[DNS_MAX_HOST_IP];
+    memset(a, 0, sizeof(a));
+    for (unsigned i = 0; i < dns_answer_count && i < DNS_MAX_HOST_IP; i++)
+        a[i].u_addr.ip4.addr = htonl(0x0a000002 + i);
     pthread_mutex_lock(&dns_lock);
     int n = dns_n_waiting;
     dns_n_waiting = 0;
     pthread_mutex_unlock(&dns_lock);
-    for (int i = 0; i < n; i++) dns_waiting[i].cb("x", ok ? &a : NULL, dns_waiting[i].arg);
+    for (int i = 0; i < n; i++) dns_waiting[i].cb("x", ok ? a : NULL, dns_waiting[i].arg);
 }
 
 /* The supervisor and the network driver, as far as the bridge reaches them. */
@@ -614,6 +645,7 @@ static void reset(void)
     lwip_gai_calls = 0;
     msg_log_len = 0;
     dns_mode = DNS_NOW;
+    dns_answer_count = 1;
     dns_calls = 0;
     dns_n_waiting = 0;
     g_stop_pending = false;
@@ -1202,6 +1234,67 @@ static void test_the_accepted_fd_is_recorded_inside_the_section(void)
     CHECK_INT(duneos_vfs_close(&g_v, l), 0);
 }
 
+typedef struct { int fd; int rc; int err; } accepter_t;
+
+static void *accepter(void *arg)
+{
+    accepter_t *a = arg;
+    a->rc = duneos_sock_accept_adopt(a->fd, NULL, NULL, NULL);
+    a->err = errno;
+    return NULL;
+}
+
+/* Two threads on one listener with one connection queued: one takes it, the other is told
+ * it would block, and neither calls lwip_accept on an empty queue (which waits inside the
+ * section) nor overlaps the other in it. */
+static void test_two_accepters_never_wait_inside_lwip_for_the_connection_the_other_took(void)
+{
+    reset();
+    int l = mksock();
+    fs[0].pending = 1;
+    fs[0].nonblock = true;
+    accept_delay_us = 20000;
+    accept_inside = accept_inside_max = 0;
+    in_lwip_waits = 0;
+    accepter_t a = { l, 0, 0 }, b = { l, 0, 0 };
+    pthread_t ta, tb;
+    pthread_create(&ta, NULL, accepter, &a);
+    pthread_create(&tb, NULL, accepter, &b);
+    pthread_join(ta, NULL);
+    pthread_join(tb, NULL);
+    accept_delay_us = 0;
+    CHECK((a.rc >= 0) != (b.rc >= 0));
+    accepter_t *loser = a.rc >= 0 ? &b : &a;
+    CHECK_INT(loser->rc, -1);
+    CHECK_INT(loser->err, EAGAIN);
+    CHECK_INT(in_lwip_waits, 0);
+    CHECK_INT(accept_inside_max, 1);
+    CHECK_INT(g_sections, 0);
+    duneos_vfs_close(&g_v, a.rc >= 0 ? a.rc : b.rc);
+    CHECK_INT(duneos_vfs_close(&g_v, l), 0);
+
+    /* a blocking listener with a connection for each: no overlap, no accept on an empty queue */
+    reset();
+    l = mksock();
+    fs[0].pending = 2;
+    accept_delay_us = 20000;
+    accept_inside = accept_inside_max = 0;
+    in_lwip_waits = 0;
+    a = (accepter_t){ l, 0, 0 };
+    b = (accepter_t){ l, 0, 0 };
+    pthread_create(&ta, NULL, accepter, &a);
+    pthread_create(&tb, NULL, accepter, &b);
+    pthread_join(ta, NULL);
+    pthread_join(tb, NULL);
+    accept_delay_us = 0;
+    CHECK(a.rc >= 0 && b.rc >= 0 && a.rc != b.rc);
+    CHECK_INT(in_lwip_waits, 0);
+    CHECK_INT(accept_inside_max, 1);
+    duneos_vfs_close(&g_v, a.rc);
+    duneos_vfs_close(&g_v, b.rc);
+    CHECK_INT(duneos_vfs_close(&g_v, l), 0);
+}
+
 static void test_a_stop_ends_a_blocked_connect(void)
 {
     reset();
@@ -1608,7 +1701,7 @@ static void *dns_event_thread(void *arg)
     return NULL;
 }
 
-static void test_a_lookup_resolves_the_name_and_asks_lwip_for_the_address(void)
+static void test_a_lookup_resolves_the_name_and_builds_the_result_from_the_answer(void)
 {
     reset();
     ai_live = 0;
@@ -1616,8 +1709,14 @@ static void test_a_lookup_resolves_the_name_and_asks_lwip_for_the_address(void)
     CHECK_INT(duneos_sock_getaddrinfo("example.test", "80", NULL, &res), 0);
     CHECK(res != NULL);
     CHECK_INT(dns_calls, 1);
-    CHECK_INT(lwip_gai_calls, 1);
+    CHECK_INT(lwip_gai_calls, 0);          /* lwIP is never asked again: no second query, ever */
     CHECK_INT(g_sections, 0);
+    CHECK_INT(res->ai_family, AF_INET);
+    struct sockaddr_in *in = (struct sockaddr_in *)res->ai_addr;
+    CHECK_INT(in->sin_addr.s_addr, htonl(0x0a000001));
+    CHECK_INT(in->sin_port, htons(80));
+    CHECK(res->ai_next == NULL);
+    CHECK(res->ai_canonname == NULL);
     duneos_sock_freeaddrinfo(res);
     CHECK_INT(ai_live, 0);
 }
@@ -1808,24 +1907,64 @@ static void test_a_bad_argument_is_reported_before_a_query(void)
     CHECK_INT(g_sections, 0);
 }
 
-/* The result is lwIP's, built from the name the caller gave: every address of the answer,
- * ai_canonname and AI_V4MAPPED are its own. The resolver is only asked first. */
-static void test_the_original_name_and_hints_reach_lwip(void)
+/* The result is built from the addresses the resolver answered with, in lwIP's own shape:
+ * every address in order, the canonical name on the first, V4-mapped when asked. */
+static void test_the_result_carries_every_address_the_canonical_name_and_the_mapping(void)
 {
     reset();
     ai_live = 0;
-    struct addrinfo hints = { .ai_family = AF_INET6, .ai_flags = AI_CANONNAME | AI_V4MAPPED };
+    dns_answer_count = 3;
+    struct addrinfo hints = { .ai_flags = AI_CANONNAME, .ai_socktype = SOCK_STREAM, .ai_protocol = 6 };
     struct addrinfo *res = NULL;
+    CHECK_INT(duneos_sock_getaddrinfo("example.test", "8080", &hints, &res), 0);
+    CHECK_INT(dns_calls, 1);
+    CHECK_INT(lwip_gai_calls, 0);
+    int n = 0;
+    for (struct addrinfo *a = res; a; a = a->ai_next, n++) {
+        struct sockaddr_in *in = (struct sockaddr_in *)a->ai_addr;
+        CHECK_INT(in->sin_addr.s_addr, htonl(0x0a000001 + n));
+        CHECK_INT(in->sin_port, htons(8080));
+        CHECK_INT(a->ai_socktype, SOCK_STREAM);
+        CHECK_INT(a->ai_protocol, 6);
+        CHECK_INT(a->ai_addrlen, sizeof(struct sockaddr_storage));
+        if (n == 0) CHECK_STR(a->ai_canonname, "example.test");
+        else CHECK(a->ai_canonname == NULL);
+    }
+    CHECK_INT(n, 3);
+    CHECK_INT(ai_live, 3);
+    duneos_sock_freeaddrinfo(res);
+    CHECK_INT(ai_live, 0);
+
+    dns_answer_count = 1;
+    hints = (struct addrinfo){ .ai_family = AF_INET6, .ai_flags = AI_V4MAPPED };
     CHECK_INT(duneos_sock_getaddrinfo("example.test", "80", &hints, &res), 0);
-    CHECK_STR(gai_node, "example.test");
-    CHECK_INT(gai_hint_flags, AI_CANONNAME | AI_V4MAPPED);
-    CHECK_INT(gai_hint_family, AF_INET6);
     CHECK_INT(dns_last_type, LWIP_DNS_ADDRTYPE_IPV6_IPV4);
+    CHECK_INT(res->ai_family, AF_INET6);
+    struct sockaddr_in6 *in6 = (struct sockaddr_in6 *)res->ai_addr;
+    CHECK_INT(((uint32_t *)&in6->sin6_addr)[2], htonl(0x0000ffff));
+    CHECK_INT(((uint32_t *)&in6->sin6_addr)[3], htonl(0x0a000001));
     duneos_sock_freeaddrinfo(res);
 
     hints.ai_flags = 0;
     CHECK_INT(duneos_sock_getaddrinfo("example.test", "80", &hints, &res), 0);
     CHECK_INT(dns_last_type, LWIP_DNS_ADDRTYPE_IPV6);
+    duneos_sock_freeaddrinfo(res);
+    CHECK_INT(ai_live, 0);
+}
+
+/* A numeric host, or no host, never asks the resolver: lwIP builds it from the original
+ * arguments. */
+static void test_a_numeric_or_missing_host_goes_to_lwip_with_the_original_arguments(void)
+{
+    reset();
+    ai_live = 0;
+    struct addrinfo hints = { .ai_flags = AI_NUMERICHOST | AI_CANONNAME, .ai_family = AF_INET };
+    struct addrinfo *res = NULL;
+    CHECK_INT(duneos_sock_getaddrinfo("10.1.2.3", "80", &hints, &res), 0);
+    CHECK_STR(gai_node, "10.1.2.3");
+    CHECK_INT(gai_hint_flags, AI_NUMERICHOST | AI_CANONNAME);
+    CHECK_INT(gai_hint_family, AF_INET);
+    CHECK_INT(dns_calls, 0);
     duneos_sock_freeaddrinfo(res);
     CHECK_INT(ai_live, 0);
 }
@@ -1839,9 +1978,10 @@ static void test_a_name_up_to_255_characters_is_resolved(void)
     memset(name, 'a', sizeof(name));
     name[255] = '\0';
     struct addrinfo *res = NULL;
-    CHECK_INT(duneos_sock_getaddrinfo(name, "80", NULL, &res), 0);
+    struct addrinfo hints = { .ai_flags = AI_CANONNAME };
+    CHECK_INT(duneos_sock_getaddrinfo(name, "80", &hints, &res), 0);
     CHECK_INT(dns_last_len, 255);
-    CHECK_INT((int)strlen(gai_node), 255);
+    CHECK_INT((int)strlen(res->ai_canonname), 255);
     duneos_sock_freeaddrinfo(res);
 
     dns_calls = 0;
@@ -2329,6 +2469,7 @@ int main(void)
     test_a_stop_ends_a_blocked_accept();
     test_a_blocked_accept_waits_outside_a_section();
     test_the_accepted_fd_is_recorded_inside_the_section();
+    test_two_accepters_never_wait_inside_lwip_for_the_connection_the_other_took();
     test_a_stop_ends_a_blocked_connect();
     test_a_stop_ends_a_blocked_send();
     test_a_safe_point_is_taken_before_a_wait_not_after_data();
@@ -2346,7 +2487,7 @@ int main(void)
     test_the_sockets_timeout_and_the_nonblocking_flags_are_kept();
     test_socket_before_lwip_is_enetdown();
     test_addrinfo_lists_are_reclaimed_at_reap();
-    test_a_lookup_resolves_the_name_and_asks_lwip_for_the_address();
+    test_a_lookup_resolves_the_name_and_builds_the_result_from_the_answer();
     test_a_failed_lookup_fails_and_a_null_host_asks_no_resolver();
     test_a_stop_ends_a_lookup_that_never_answers();
     test_a_late_answer_touches_nothing_of_the_caller();
@@ -2355,7 +2496,8 @@ int main(void)
     test_an_abandon_between_the_claim_and_the_give_leaves_the_semaphore_alone();
     test_a_lookup_ends_when_the_grace_of_a_delivered_stop_is_over();
     test_a_bad_argument_is_reported_before_a_query();
-    test_the_original_name_and_hints_reach_lwip();
+    test_the_result_carries_every_address_the_canonical_name_and_the_mapping();
+    test_a_numeric_or_missing_host_goes_to_lwip_with_the_original_arguments();
     test_a_name_up_to_255_characters_is_resolved();
     test_a_full_addrinfo_table_fails_the_lookup();
     test_a_raw_icmp_reply_wakes_select_and_recvfrom_keeps_the_ip_header();

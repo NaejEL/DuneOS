@@ -36,7 +36,10 @@
  *
  * `whole_path` is for a backend mounted below "/" that still wants the full path
  * rather than the part after its mount point: the esp_vfs console devices, whose
- * esp_vfs registration is keyed on that full path.
+ * esp_vfs registration is keyed on that full path. Such a backend's write runs in a
+ * kernel section, since the SDK holds its own locks across it; its read waits for data
+ * outside any section, in slices that look at a stop, and runs only the read itself in one
+ * (duneos_vfs_console_read).
  */
 typedef struct duneos_vfs_backend {
     const char *name;
@@ -76,6 +79,11 @@ typedef struct duneos_vfs_backend {
  */
 extern void (*duneos_vfs_section_enter_hook)(void);
 extern void (*duneos_vfs_section_leave_hook)(void);
+
+/* True while a stop is requested for the calling task. The supervisor installs it; NULL until
+ * then and in the host suites that do not link one. The console read looks at it between two
+ * slices of its wait (duneos_vfs_console_read). */
+extern bool (*duneos_vfs_stop_hook)(void);
 
 /* True when a section was opened for a call to `be`; pass it to _end. `wait_op`: the
  * call is a read or a write. */
