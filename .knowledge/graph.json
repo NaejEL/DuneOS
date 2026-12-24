@@ -34284,6 +34284,7 @@
    "apps/system/bin/ps/ps.c",
    "apps/system/bin/ps/ps_fmt.c",
    "apps/system/bin/ps/ps_fmt.h",
+   "apps/system/bin/rb/README.md",
    "apps/system/bin/rb/duneos.yaml",
    "apps/system/bin/rb/rb.c",
    "apps/system/bin/reboot/README.md",

@@ -1,13 +1,14 @@
 /*
  * SERIAL-RX-01 AC5: a serial shell (SHELL_TTY) watches its console for Ctrl-C only while ISIG is
  * set. The shipped shell_core.c runs a stub child against a pipe standing for the console and a
- * fake line (tcgetattr/tcsetattr over one struct).
+ * fake line (the TCGETS/TCSETS ioctls over one struct).
  */
 #define _GNU_SOURCE
 #define SHELL_FULL 1
 #define SHELL_TTY "/dev/uart0"
 #include <fcntl.h>
 #include <ftw.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <sys/stat.h>
 #include <termios.h>
@@ -39,22 +40,18 @@
 static struct termios g_line;
 static int g_read_hook;            /* 1: the first read of the console changes the line, as a killed receiver leaves it */
 
-static int fake_tcgetattr(int fd, struct termios *t)
+int ioctl(int fd, unsigned long req, ...)
 {
     (void)fd;
-    *t = g_line;
+    va_list ap;
+    va_start(ap, req);
+    struct termios *t = va_arg(ap, struct termios *);
+    va_end(ap);
+    if (req == TCGETS) *t = g_line;
+    else if (req == TCSETS) g_line = *t;
+    else return -1;
     return 0;
 }
-
-static int fake_tcsetattr(int fd, int how, const struct termios *t)
-{
-    (void)fd; (void)how;
-    g_line = *t;
-    return 0;
-}
-
-#define tcgetattr(fd, t)        fake_tcgetattr(fd, t)
-#define tcsetattr(fd, how, t)   fake_tcsetattr(fd, how, t)
 
 static ssize_t console_write(int fd, const void *b, size_t n)
 {

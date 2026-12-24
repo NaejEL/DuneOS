@@ -62,34 +62,32 @@ static int s_console_blocks;
 static int            s_tty;
 static struct termios s_tty_saved;
 
-static int sh_tty_get(struct termios *t)
-{
-    return tcgetattr(s_fd_r, t) == 0;
-}
+extern int ioctl(int fd, unsigned long request, ...);
 
+/* The line goes through ioctl, not tcgetattr/tcsetattr: those two wrappers are separate
+ * libdune members that only this code would pull into the image (64 B of exec pool). */
 static void sh_tty_claim(void)
 {
-    struct termios t;
-    s_tty = sh_tty_get(&t);
+    s_tty = ioctl(s_fd_r, TCGETS, &s_tty_saved) == 0;
     if (!s_tty) return;
-    t.c_lflag |= ISIG;
-    tcsetattr(s_fd_r, TCSANOW, &t);
+    s_tty_saved.c_lflag |= ISIG;
+    ioctl(s_fd_r, TCSETS, &s_tty_saved);
 }
 
 static void sh_tty_save(void)
 {
-    if (s_tty) s_tty = sh_tty_get(&s_tty_saved);
+    if (s_tty) s_tty = ioctl(s_fd_r, TCGETS, &s_tty_saved) == 0;
 }
 
 static void sh_tty_restore(void)
 {
-    if (s_tty) tcsetattr(s_fd_r, TCSANOW, &s_tty_saved);
+    if (s_tty) ioctl(s_fd_r, TCSETS, &s_tty_saved);
 }
 
 static int sh_isig(void)
 {
     struct termios t;
-    return !s_tty || !sh_tty_get(&t) || (t.c_lflag & ISIG);
+    return ioctl(s_fd_r, TCGETS, &t) != 0 || (t.c_lflag & ISIG);
 }
 #else
 static inline int sh_isig(void) { return 1; }

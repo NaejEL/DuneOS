@@ -2,6 +2,8 @@
 
 Show or change a serial line, with the operands and text of Linux's `stty`.
 
+## Usage
+
 ```text
 stty [-F DEVICE] [SPEED | raw | sane | -a]
 ```
@@ -13,3 +15,5 @@ stty [-F DEVICE] [SPEED | raw | sane | -a]
 
 Without `-F` it uses the shell's console (`TTY`). A change prints nothing, because its reply
 would travel at a rate the other end may not have yet. Any other option is refused by name.
+
+See also: [rb](../rb/README.md), [rx](../rx/README.md).
