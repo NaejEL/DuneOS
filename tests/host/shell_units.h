@@ -17,6 +17,7 @@ void        runner_set_status(int st);
 const char *runner_var(const char *name);                  /* "" when unset */
 void        runner_set_var(const char *name, const char *val);
 int         runner_nvars(void);
+int         runner_table(void);                            /* 1 while the variable table is allocated */
 int         runner_maxvars(void);
 const char *runner_cwd(void);
 void        runner_set_cwd(const char *cwd);
@@ -30,6 +31,7 @@ void        sh_unit_reset(void);
 void        sh_unit_set_cwd(const char *cwd);
 const char *sh_unit_var(const char *name);
 int         sh_unit_nvars(void);
+int         sh_unit_table(void);
 const char *sh_unit_cwd(void);
 int         sh_unit_status(void);
 

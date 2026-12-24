@@ -3,16 +3,19 @@
 `wpa_supplicant` is the WiFi station daemon. It follows the Linux daemon's name, its flags, its configuration file and its control verbs, as a documented subset. It keeps the list of saved networks, joins the best one in range, reconnects after a loss, and answers `wpa_cli`, `iw`, Settings and the WiFi app.
 
 ```text
-wpa_supplicant [-B] [-i wlan0] [-c FILE]
+wpa_supplicant [-i wlan0] [-c FILE]
 ```
 
 | Flag | Meaning |
 | --- | --- |
 | `-i IF` | The interface. Default `wlan0`, the only one the radio has. |
 | `-c FILE` | The configuration file (under 48 characters). Default: see below. |
-| `-B` | Accepted and ignored: DuneOS daemons always run in the foreground. Start it in the background with `wpa_supplicant &`. |
 
-Any other flag, a flag without its value, or a value that is too long is refused with `usage: wpa_supplicant [-B] [-i wlan0] [-c FILE]` and exit status 1. A refused configuration file ends the daemon with exit status 2 and one error line.
+`-B` is refused by name, before any file or radio is touched: `wpa_supplicant: -B is not supported, use 'wpa_supplicant &'`, exit status 1. DuneOS has no `fork` and no way for a running program to leave its parent, so a daemon is started with `wpa_supplicant &` (a job of the shell that read the line, which ends with that shell) or, to outlive it, with `start-stop-daemon -S -b -x wpa_supplicant`; a telnet session's jobs end with the session, so use `start-stop-daemon` there.
+
+Any other flag, a flag without its value, or a value that is too long is refused with `usage: wpa_supplicant [-i wlan0] [-c FILE]` and exit status 1.
+
+A second copy refuses to run: when another running program of that name exists it prints `wpa_supplicant: already running` on standard error and in the kernel ring, and exits with status 1 before it writes a state file or touches the radio. A stopped service does not count; after `stop wpa_supplicant`, wait about a second before starting it again, because a stopping daemon still counts until it has left. A refused configuration file ends the daemon with exit status 2 and one error line.
 
 It does not bring the radio up at start: WiFi takes about 40 to 50 KiB of internal RAM, which would starve the launch of the home app. The first scan or connect starts it, so with no saved network and no request the radio never comes up.
 
@@ -190,7 +193,7 @@ Earlier versions used `/tmp/state/` and `/tmp/net_status`; nothing reads those n
 | Configuration | the full file: EAP, several protocols, BSSID | the subset above; every other key is refused by name |
 | Interfaces | any | `wlan0` only |
 | `GET_NETWORK ID psk` | `FAIL` | `FAIL`, as on Linux |
-| Daemon | `-B` forks | always the foreground; `-B` accepted |
+| Daemon | `-B` forks | always the foreground; `-B` is refused by name |
 | Clock | not wpa_supplicant's job | the same: `ntpd` does it |
 
 The daemon writes its warnings and errors to the kernel ring (`/dev/kmsg`), where `syslogd` collects them; it opens no log file of its own and its info lines are dropped.

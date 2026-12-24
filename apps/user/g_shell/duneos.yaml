@@ -18,5 +18,7 @@ sources:
   - $SDK/ui/ui.c
   - $SDK/ui/ui_themes.c
   - $SDK/re/glob.c
+data:
+  - { src: $ROOT/apps/system/shell_core/help.txt }
 category: system
 description: "Graphical shell with an on-screen terminal for keyboard boards."

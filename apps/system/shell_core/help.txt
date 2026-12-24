@@ -1,0 +1,28 @@
+Built-in commands:
+  cd [path]     change directory
+  pwd           print working directory
+  echo [-neE] <text>   print text
+  export [N[=V]]  unset N  env   the environment children inherit; PATH, HOME
+  <app> [args]  run an app: a bare name is searched in $PATH, a name with a / is a path
+  cmd [args] &  start it as a job: jobs, wait [%N|PID], kill $!, $!
+  test / [ ]    evaluate a condition (sets $?)
+  set           list shell variables
+  true / false  do nothing, succeed / fail
+  exit          exit the shell
+  help          this message
+Scripting:  NAME=value  $NAME ${NAME} $? $# $1..$9 "$@" $!  '...' "..."
+            $(cmd) $((expr))  ; && ||   \ at line end continues
+            if C; then ..; [elif ..;] [else ..;] fi   case W in P) ..;; esac
+            for V in W..; do ..; done   while C; do ..; done
+            f() { ..; }  local  return  shift  break  continue
+{o}            source FILE [ARGS]   NAME.sh [ARGS]  (a script)
+{t}            source FILE [ARGS]   NAME.sh [ARGS]  (a script)   ( list ) subshell
+{t}            a line with any of these is run by /bin/sh (sh FILE, sh -c TEXT)
+{t}            and keeps no function, no variable a script sets, between lines
+Pipes/redir: cmd1 | cmd2   cmd > file   cmd >> file   cmd < file   cmd 2> file   cmd 2>&1
+Globs:      *  ?  [..]   (expanded against the filesystem)
+External (the apps of $PATH):
+  ls cat cp head tail touch wc du df grep sed find
+  mkdir(-p) rm(-rf) mv  free klog gpio i2c battery
+  services restart reboot input ping
+  i2c: scan | read|write [-w16] bus addr reg .. | watch bus addr [reg] [n] [ms] [s]

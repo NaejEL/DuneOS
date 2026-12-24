@@ -73,6 +73,8 @@ static const char *slurp(const char *path)
 static void reset(void)
 {
     while (s_funcs) func_unlink(s_funcs);
+    free(s_vars);
+    s_vars = NULL;
     s_nvars = 0;
     s_status = 0;
     s_loop_ctl = LOOP_NONE;
@@ -346,13 +348,13 @@ static void test_bounded_functions(void)
     base = g_live;
     run("x=1; for i in a b; do echo $i; done; case $x in 1) echo y;; esac; echo $((1+2))");
     run("if test 1 = 1; then echo t; fi");
-    CHECK_INT(g_live, base);
+    CHECK_INT(g_live, base + (s_vars ? 1 : 0));
 
     /* (b) a script run by name that defines functions leaves none behind */
     put_dir("/bin");
     put_file("/bin/defs.sh", "a() { echo A; }\nb() { echo B; }\na; b\n");
     CHECK_STR(run("defs.sh"), "A\nB\n");
-    CHECK_INT(g_live, base);
+    CHECK_INT(g_live, base + (s_vars ? 1 : 0));
     CHECK(func_find("a") == NULL);
     CHECK_STR(run("a"), "a: command not found\n");
 
@@ -653,7 +655,7 @@ static void test_job_launch(void)
     child_end(103, 0);
     run("wait");
     forget_funcs();
-    CHECK_INT(g_live, base);
+    CHECK_INT(g_live, base + (s_vars ? 1 : 0));
     CHECK_INT(g_efault, 0);
 
     reset();
@@ -967,9 +969,10 @@ static void test_subshell_depth_and_ram(void)
 
     CHECK_STR(run("x=a; (x=b); (x=c; echo $x)"), "c\n");
     forget_funcs();
-    CHECK_INT(g_live, base);
+    CHECK_INT(g_live, base + (s_vars ? 1 : 0));
     reset();
 
+    run("z=0");   /* the variable table is in place: what is measured is the subshell's own cost */
     char *t = malloc(64);
     strcpy(t, "y=7; echo $y");
     g_peak = g_bytes;
@@ -977,6 +980,7 @@ static void test_subshell_depth_and_ram(void)
     size_t plain = g_peak - g_bytes;
     free(t);
     reset();
+    run("z=0");
     t = malloc(64);
     strcpy(t, "(y=7; echo $y)");
     g_peak = g_bytes;

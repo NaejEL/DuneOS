@@ -44,8 +44,12 @@ static int in_heap(const void *p)
     return 0;
 }
 
+int g_malloc_fail;   /* N > 0: the Nth allocation from now, and every one after it, fails */
+
 void *t_malloc(size_t n)
 {
+    if (g_malloc_fail > 0 && --g_malloc_fail == 0) g_malloc_fail = -1;
+    if (g_malloc_fail < 0) return NULL;
     size_t *h = malloc(n + sizeof(size_t) * 2);
     if (!h) return NULL;
     h[0] = n;
@@ -93,6 +97,27 @@ int t_stat(const char *path, struct stat *st)
 {
     char b[512];
     return stat(real(path, b, sizeof(b)), st);
+}
+
+/* The shipped help.txt as the flash image carries it, for the app a host build names. */
+int stub_install_help(const char *app)
+{
+    FILE *in = fopen("../../apps/system/shell_core/help.txt", "r");
+    if (!in) return -1;
+    char p[512], d[320];
+    snprintf(d, sizeof(d), "/share");
+    mkdir(real(d, p, sizeof(p)), 0777);
+    snprintf(d, sizeof(d), "/share/%s", app);
+    mkdir(real(d, p, sizeof(p)), 0777);
+    snprintf(d, sizeof(d), "/share/%s/help.txt", app);
+    FILE *out = fopen(real(d, p, sizeof(p)), "w");
+    if (!out) { fclose(in); return -1; }
+    char buf[512];
+    size_t n;
+    while ((n = fread(buf, 1, sizeof(buf), in)) > 0) fwrite(buf, 1, n, out);
+    fclose(in);
+    fclose(out);
+    return 0;
 }
 
 int t_unlink(const char *path)
@@ -405,6 +430,7 @@ int duneos_child_stop(int pid)
 
 void shell_stubs_reset(void)
 {
+    g_malloc_fail = 0;
     g_exited = 0;
     g_exit_code = 0;
     g_efault = 0;

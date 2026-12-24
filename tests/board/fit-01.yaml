@@ -1,0 +1,66 @@
+# Board run of FIT-01's shell and daemon changes on the CardPuter and the M5Stack Core:
+# `dbt shell script tests/board/fit-01.yaml --usb <path>`. The profile carries a resident shell
+# and wpa_supplicant started at boot (cardputer-net, m5stack-core-default). `help` is read from
+# the data file of the shell; the variable table exists from the first assignment; `-B` is
+# refused by name; a second wpa_supplicant refuses to run while the first one still answers.
+description: help reads its file, a variable is set read and unset, wpa_supplicant -B is refused, a second copy refuses, and a stopped daemon starts again within 3 s.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: help
+    status: 0
+    expect:
+      - '^Built-in commands:$'
+      - 'cmd \[args\] &'
+  - kind: run
+    command: x=fit
+    status: 0
+  - kind: run
+    command: echo $x
+    status: 0
+    expect:
+      - '^fit$'
+  - kind: run
+    command: unset x
+    status: 0
+  - kind: run
+    command: echo "[$x]"
+    status: 0
+    expect:
+      - '^\[\]$'
+  - kind: run
+    command: wpa_supplicant -B
+    status: 1
+    expect:
+      - "^wpa_supplicant: -B is not supported, use 'wpa_supplicant &'$"
+  - kind: run
+    command: wpa_cli ping
+    status: 0
+    expect:
+      - '^PONG$'
+  - kind: run
+    command: wpa_supplicant
+    status: 1
+    expect:
+      - '^wpa_supplicant: already running'
+  - kind: run
+    command: wpa_cli status
+    status: 0
+    expect:
+      - '^wpa_state='
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: wpa_supplicant &
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: wpa_cli ping
+    status: 0
+    expect:
+      - '^PONG$'

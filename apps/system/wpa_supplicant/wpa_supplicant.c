@@ -2,7 +2,10 @@
  * wpa_supplicant — the WiFi station daemon, wpa_supplicant's name, flags and config file
  * (ADR 083):
  *
- *   wpa_supplicant [-B] [-i wlan0] [-c FILE]
+ *   wpa_supplicant [-i wlan0] [-c FILE]
+ *
+ * -B is refused (WPA_NO_DETACH): the daemon starts with `wpa_supplicant &`. A second copy
+ * refuses to run, so the control mailbox and the radio have one owner.
  *
  * The network list is /data/wpa_supplicant/wpa_supplicant.conf (or -c FILE), seeded from the
  * board's /etc/wpa_supplicant/wpa_supplicant.conf and, once, from the old known.yaml
@@ -404,13 +407,22 @@ static int op_save(void *ctx, const wpa_conf_t *conf) {
 static const wpa_ctrl_ops_t OPS = {NULL,         op_scan,       op_survey,    op_status,
                                    op_select,    op_disconnect, op_reconnect, op_save};
 
+/* The reply is built on the heap for one request: 2.8 KB on the stack would be the daemon's
+ * deepest frame for the sake of a rare verb. A reply may name a network, so it is wiped. */
 static void answer(const char *line) {
-  uint8_t blob[1 + WPA_REPLY_MAX + 1];
+  const size_t cap = 1 + WPA_REPLY_MAX + 1;
+  uint8_t *blob = malloc(cap);
+  if (!blob) {
+    uint8_t fail[1 + 4] = {++D.reply_seq, 'F', 'A', 'I', 'L'};
+    publish_file(WPA_REPLY_PATH, fail, sizeof(fail));
+    return;
+  }
   int n = wpa_ctrl_exec(&D.conf, &OPS, line, (char *)blob + 1, WPA_REPLY_MAX + 1);
   if (n < 0) n = 0;
   blob[0] = ++D.reply_seq;
   publish_file(WPA_REPLY_PATH, blob, 1 + (size_t)n);
-  wpa_conf_wipe(blob, sizeof(blob));
+  wpa_conf_wipe(blob, cap);
+  free(blob);
 }
 
 /* A request too long for the mailbox waits in /run/wpa_req. The bytes are overwritten once
@@ -491,6 +503,20 @@ static int load_conf(const wpa_args_t *args) {
   return read_conf();
 }
 
+/* Another running program of this name, looked for before this one writes anything. A
+ * stopped record (active false) is not one; this program's own slot is one of the rows. */
+static bool other_instance_running(void) {
+  int cap = duneos_supervisor_running_count() + 4;
+  duneos_slot_info_t *slots = malloc((size_t)cap * sizeof(*slots));
+  if (!slots) return false;
+  int n = duneos_supervisor_list_slots(slots, cap);
+  int live = 0;
+  for (int i = 0; i < n && i < cap; i++)
+    if (slots[i].active && strcmp(slots[i].name, "wpa_supplicant") == 0) live++;
+  free(slots);
+  return live > 1;
+}
+
 void app_main(void) {
   char ab[DUNEOS_EXEC_ARGS_BUF_SIZE];
   char *argv[8];
@@ -499,8 +525,13 @@ void app_main(void) {
   if (argc == 0) argc = 1;
   wpa_args_t args;
   if (wpa_parse_args(argc, argv, &args) != 0) {
-    duneos_bin_err("wpa_supplicant", WPA_USAGE);
+    duneos_bin_err("wpa_supplicant", args.bad == 'B' ? WPA_NO_DETACH : WPA_USAGE);
     duneos_exit(WPA_EXIT_USAGE);
+  }
+  if (other_instance_running()) {
+    duneos_bin_err("wpa_supplicant", "already running");
+    DLOGE("already running");
+    duneos_exit(1);
   }
 
   memset(&D, 0, sizeof(D));
