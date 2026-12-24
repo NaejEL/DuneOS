@@ -704,7 +704,7 @@
 {"lang": "yaml", "lines": 14, "path": "boards/m5stack-cardputer/etc/splash/config.yaml", "sha256": "c79be3553870407229584190c6abc9b678cf04a1d331074fa2bf10ced7f63548", "size": 776}
 {"lang": "other", "lines": 11, "path": "boards/m5stack-cardputer/etc/wpa_supplicant/wpa_supplicant.conf.example", "sha256": "517343e5c9550ff16534d33741e9e7e26607d3395b91b71f7cf943b0f6097110", "size": 392}
 {"lang": "yaml", "lines": 11, "path": "boards/m5stack-cardputer/init.yaml", "sha256": "a7298799d34776858b2dfc653e8cd8fc8e0ae22f6fba7a07fa6adb473284580c", "size": 303}
-{"lang": "yaml", "lines": 144, "path": "boards/m5stack-cardputer/ram_budget.yaml", "sha256": "de649241b5487e1fec20991716276eb2e8d3901c532ff1eca94161ce195ff2bf", "size": 17168}
+{"lang": "yaml", "lines": 144, "path": "boards/m5stack-cardputer/ram_budget.yaml", "sha256": "d98f401049cf2ec89bad43b1ca70f018e428fde91e30ca684da714f238ba9ce3", "size": 17243}
 {"lang": "yaml", "lines": 170, "path": "boards/m5stack-core/board.yaml", "sha256": "e88cd9e5363367fbf179bcffe69298f9a11a4c4c85f6ad94483e1e4f95aca2c6", "size": 6260}
 {"lang": "yaml", "lines": 9, "path": "boards/m5stack-core/init.yaml", "sha256": "17594c41d5b3b964c1ac5c8bc13ce5fb7823fca6864e9093eb80b03b8e6a0fd3", "size": 255}
 {"lang": "yaml", "lines": 300, "path": "boards/m5stack-core/ram_budget.yaml", "sha256": "2cb1abfeb0cc6afa96cff50d22789c96045032c9be9806b1c559242226017f11", "size": 36328}
@@ -725,7 +725,7 @@
 {"lang": "markdown", "lines": 63, "path": "docs/adr/005-path-conventions.md", "sha256": "af2ee0777766489525365e16a059b2b6ae7845bb2b826594fcea68d510d43351", "size": 4446}
 {"lang": "markdown", "lines": 52, "path": "docs/adr/006-manifest-extensibility.md", "sha256": "d0a87816cb60cfe3b030137311bd14b82bcdfe9e47d58b6177717f136ffb1103", "size": 4055}
 {"lang": "markdown", "lines": 49, "path": "docs/adr/007-multi-arch-smoke-test.md", "sha256": "3a218ebc8c56b19ca2d3793e26ae2ef49789dd936b1b5988a51e8b226def704b", "size": 3765}
-{"lang": "markdown", "lines": 234, "path": "docs/adr/008-memory-fragmentation.md", "sha256": "aa21797578bc45102203b0051cd9cc539647475874f74e27fa17a760f11aed0c", "size": 40042}
+{"lang": "markdown", "lines": 240, "path": "docs/adr/008-memory-fragmentation.md", "sha256": "58a1d837f6bac0edb7f8b751b9c8b146bd89ea6808cec8ed92c6c4487830d0e7", "size": 40838}
 {"lang": "markdown", "lines": 91, "path": "docs/adr/009-driver-boundary.md", "sha256": "875c79b61a4310f0a03a8bb2ee8b10cdf2b88f467bbce62ff2ed578fe5a45d0a", "size": 8693}
 {"lang": "markdown", "lines": 76, "path": "docs/adr/010-arch-accelerators.md", "sha256": "4ed606e900089e8e8c303eb61b18dda6ac0565a7b65b6ab054ec4ec0bb9d5bed", "size": 6508}
 {"lang": "markdown", "lines": 60, "path": "docs/adr/011-threat-model.md", "sha256": "ecb3e1391cbf72d320118416d7962f0768f324eddb162554e6124f660b0e1cb1", "size": 6823}
@@ -1262,7 +1262,7 @@
 {"lang": "markdown", "lines": 75, "path": "project/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
 {"lang": "markdown", "lines": 70, "path": "project/idf-6.1.1-trial.md", "sha256": "0ffe565681159066b395a7b47e0683a55b30785f311d83e8cebd620c176258cb", "size": 5163}
 {"lang": "markdown", "lines": 266, "path": "project/legacy-audit.md", "sha256": "061aa362baf02a2048b89f420627c4ac8f2305aea6bba12ddf016e3010d94739", "size": 33785}
-{"lang": "markdown", "lines": 460, "path": "project/net-ram-ledger.md", "sha256": "a599143c8463f8764f179710b53feda4b4d0203902e6b834472805bd654a63ab", "size": 50785}
+{"lang": "markdown", "lines": 460, "path": "project/net-ram-ledger.md", "sha256": "437d451e1afc710924136b903a88bc0d46917b8b2a107dc39fa12a6c0ba0a548", "size": 50785}
 {"lang": "markdown", "lines": 259, "path": "project/port-inventory.md", "sha256": "edc06df05db05271201aa666efdbeb27a2b2eb00eb19bb8ffe99ad24dc68e248", "size": 25987}
 {"lang": "markdown", "lines": 294, "path": "project/psram-app-exec-study.md", "sha256": "4b87b4dda756d354ad67578a641381130635f5503a2258106a2bb43e99ee1983", "size": 22335}
 {"lang": "markdown", "lines": 559, "path": "project/roadmap-archive.md", "sha256": "e1ed0549e8775df1d214a40970241050fd54d58e98ba2d06295ba8349b7d95fe", "size": 48173}
@@ -1721,7 +1721,7 @@
 {"lang": "yaml", "lines": 226, "path": "tests/board/bench-fix-01.yaml", "sha256": "26686ee60aa9b98362b2fd8bd5efb419479cb690c696a0e7d3c016199ccbc91b", "size": 6556}
 {"lang": "yaml", "lines": 61, "path": "tests/board/cdc-burst.yaml", "sha256": "b7601c20561bff9a8aba634212f72a3426f607cbde145e43b7b57f14dc83dbd6", "size": 3383}
 {"lang": "yaml", "lines": 303, "path": "tests/board/exec-overflow-s3.yaml", "sha256": "1f99bb2e1d147ae294273d187a5cfd257114c46f4909d71f52cc12bcff85528f", "size": 7365}
-{"lang": "yaml", "lines": 142, "path": "tests/board/fit-01.yaml", "sha256": "e6d419fd610f3841ff624da34f65116624b817a352b505a78065704708bcd0a0", "size": 4045}
+{"lang": "yaml", "lines": 144, "path": "tests/board/fit-01.yaml", "sha256": "3dbba27177b6ff2952ee5f8ac8bbaa4a105e4ced3ab53327437fd129efe18401", "size": 4079}
 {"lang": "yaml", "lines": 33, "path": "tests/board/flash-boot-01.yaml", "sha256": "107109255dd16d9abc26dd7c8d91d5543dca685ba2a6b9ee36ee4de28cc6d407", "size": 859}
 {"lang": "yaml", "lines": 43, "path": "tests/board/flash-lookup-01.yaml", "sha256": "dc15222fc892bb8180b1195cf3f9420b7afc3df9c8accc96e411a095caaaf959", "size": 1114}
 {"lang": "yaml", "lines": 17, "path": "tests/board/free-output-arena.yaml", "sha256": "ba6049c23bcc36337cbf790b1bc49dcd29f07d22b30d5c80bfa0c640272179f8", "size": 598}
@@ -2398,7 +2398,7 @@
 {"lang": "python", "lines": 152, "path": "tools/dbt/tests/test_enomem_logged.py", "sha256": "9deb9e04af64fd63d93ac09221af3bd89e811f06b8650a9557ff9d15b02e9ff9", "size": 5859}
 {"lang": "python", "lines": 124, "path": "tools/dbt/tests/test_esp_usb_otg.py", "sha256": "a7a1310d7e21af647b158928c1d986d56a987bc38f4e71bc66a70afe0d53a0be", "size": 4852}
 {"lang": "python", "lines": 100, "path": "tools/dbt/tests/test_esp_vfs_allowlist.py", "sha256": "48af9caedf01cd965d5d9fe7ce1a33023bf06f1d9c9914239209f298198b987a", "size": 4276}
-{"lang": "python", "lines": 104, "path": "tools/dbt/tests/test_exec_overflow_s3.py", "sha256": "ff6a959319062a00a3a018751ab6c14899d1a1ed8f4bbbd7e412214fbcb077d7", "size": 4779}
+{"lang": "python", "lines": 148, "path": "tools/dbt/tests/test_exec_overflow_s3.py", "sha256": "6bb74e8f56c62b6db2aa83980edbbe53c991bd945bfe65fb963279d5ae35d6d1", "size": 6740}
 {"lang": "python", "lines": 114, "path": "tools/dbt/tests/test_firmware_catalogue.py", "sha256": "e4c99065528114d27d6d7b45a7e326c229c8a4142e296933edc01c91147cb345", "size": 3863}
 {"lang": "python", "lines": 136, "path": "tools/dbt/tests/test_flash_boot_writes.py", "sha256": "0d0db457bd7141a724bfde47fe842f72824bafc62bb5d4ebd232a6fd9f522695", "size": 5064}
 {"lang": "python", "lines": 163, "path": "tools/dbt/tests/test_flash_kernel_psram_exec.py", "sha256": "439556e11929d59dc6d3335b932e04a2461a82a787f1cf1c20c5fe8ddfd10f47", "size": 6548}

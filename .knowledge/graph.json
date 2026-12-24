@@ -482,17 +482,7 @@
   },
   {
    "count": 1,
-   "dst": "hal_companion_update_abort",
-   "src": "arch/xtensa_esp32s3/hal/hal_companion_hosted.c"
-  },
-  {
-   "count": 1,
    "dst": "hal_companion_update_activate",
-   "src": "arch/xtensa_esp32s3/hal/hal_companion_hosted.c"
-  },
-  {
-   "count": 1,
-   "dst": "hal_companion_update_begin",
    "src": "arch/xtensa_esp32s3/hal/hal_companion_hosted.c"
   },
   {
@@ -646,7 +636,7 @@
    "src": "docs/adr/008-memory-fragmentation.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "CONFIG_DUNEOS_EXEC_OVERFLOW_FLOOR_NET",
    "src": "docs/adr/008-memory-fragmentation.md"
   },
@@ -1517,17 +1507,7 @@
   },
   {
    "count": 1,
-   "dst": "hal_companion_update_abort",
-   "src": "kernel/duneos_kernel/include/duneos/hal_companion.h"
-  },
-  {
-   "count": 1,
    "dst": "hal_companion_update_activate",
-   "src": "kernel/duneos_kernel/include/duneos/hal_companion.h"
-  },
-  {
-   "count": 1,
-   "dst": "hal_companion_update_begin",
    "src": "kernel/duneos_kernel/include/duneos/hal_companion.h"
   },
   {
@@ -2762,17 +2742,7 @@
   },
   {
    "count": 1,
-   "dst": "hal_companion_update_abort",
-   "src": "kernel/duneos_kernel/src/drivers/companion/companion_core.c"
-  },
-  {
-   "count": 1,
    "dst": "hal_companion_update_activate",
-   "src": "kernel/duneos_kernel/src/drivers/companion/companion_core.c"
-  },
-  {
-   "count": 1,
-   "dst": "hal_companion_update_begin",
    "src": "kernel/duneos_kernel/src/drivers/companion/companion_core.c"
   },
   {
@@ -8782,17 +8752,7 @@
   },
   {
    "count": 1,
-   "dst": "hal_companion_update_abort",
-   "src": "tests/host/test_companion.c"
-  },
-  {
-   "count": 1,
    "dst": "hal_companion_update_activate",
-   "src": "tests/host/test_companion.c"
-  },
-  {
-   "count": 1,
-   "dst": "hal_companion_update_begin",
    "src": "tests/host/test_companion.c"
   },
   {
@@ -21057,12 +21017,27 @@
   },
   {
    "count": 1,
+   "dst": "duneos_exec_overflow_admit",
+   "src": "tools/dbt/tests/test_exec_overflow_s3.py"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_exec_overflow_block_ok",
+   "src": "tools/dbt/tests/test_exec_overflow_s3.py"
+  },
+  {
+   "count": 1,
    "dst": "test_a_daemon_stage_charges_the_overflow_and_says_the_block_is_not_measured_yet",
    "src": "tools/dbt/tests/test_exec_overflow_s3.py"
   },
   {
    "count": 1,
    "dst": "test_a_stage_refuses_an_overflow_the_loader_would_refuse",
+   "src": "tools/dbt/tests/test_exec_overflow_s3.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_removing_any_call_of_the_loader_glue_is_seen",
    "src": "tools/dbt/tests/test_exec_overflow_s3.py"
   },
   {
@@ -21078,6 +21053,11 @@
   {
    "count": 1,
    "dst": "test_the_gate_places_the_app_the_pool_cannot_hold_in_one_overflow_block",
+   "src": "tools/dbt/tests/test_exec_overflow_s3.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_loader_glue_calls_the_floor_the_window_and_the_second_check",
    "src": "tools/dbt/tests/test_exec_overflow_s3.py"
   },
   {
@@ -35636,9 +35616,7 @@
    "esp_wifi_internal_reg_rxcb",
    "esp_wifi_scan_get_ap_records",
    "gpio_v2_line_config_attribute",
-   "hal_companion_update_abort",
    "hal_companion_update_activate",
-   "hal_companion_update_begin",
    "hal_heap_largest_alloc_take",
    "ieee80211_raw_frame_sanity_check",
    "led_hsv16_to_rgb16_spectrum",
@@ -38591,6 +38569,7 @@
    "test_remount_does_not_redo_the_sibling_chip_selects",
    "test_remount_keeps_the_others",
    "test_removal_failure_stays_silent",
+   "test_removing_any_call_of_the_loader_glue_is_seen",
    "test_removing_the_guard_is_caught",
    "test_removing_the_stop_point_is_caught",
    "test_render_is_deterministic_and_the_arena_reusable",
@@ -39524,6 +39503,7 @@
    "test_the_loader_failure_pattern_does_not_fire_on_a_successful_run",
    "test_the_loader_failure_pattern_ignores_the_loader_info_lines",
    "test_the_loader_failure_pattern_matches_a_real_loader_error",
+   "test_the_loader_glue_calls_the_floor_the_window_and_the_second_check",
    "test_the_loader_guards_the_write_path_on_the_symbol",
    "test_the_loader_reader_opens_the_variant",
    "test_the_loader_reports_the_apps_environ_variable",

@@ -102,3 +102,47 @@ def test_a_stage_refuses_an_overflow_the_loader_would_refuse():
     down = _rows(ram._scenario_checks(_s3_cap(), _s3_apps(), radio_up=False))
     assert (down["internal heap kept by the exec overflow"][1]
             - up["internal heap kept by the exec overflow"][1]) == 44144 - 32768
+
+
+def _function(source: str, name: str) -> str:
+    start = source.index(f"{name}(")
+    start = source.rfind("\n", 0, start) + 1
+    depth, i = 0, source.index("{", start)
+    first = i
+    while True:
+        depth += source[i] == "{"
+        depth -= source[i] == "}"
+        i += 1
+        if depth == 0 and i > first:
+            return source[start:i]
+
+
+GLUE = {
+    "the floor comes from the radio state": ("exec_overflow_floor", r"duneos_wifi_radio_up\(\)"),
+    "the heap is asked before the block is taken": ("exec_overflow_open",
+                                                    r"duneos_exec_overflow_admit\(heap\.total_free, need, floor\)"),
+    "the block is checked against the D/IRAM window": ("exec_overflow_open",
+                                                      r"duneos_exec_overflow_block_ok\([^;]*SOC_DIRAM_IRAM_LOW, SOC_DIRAM_IRAM_HIGH"),
+    "the heap is read again once the block is taken": ("exec_overflow_open",
+                                                       r"alloc\(16, need, OSAL_MEM_EXEC\);.*osal_mem_info\(OSAL_MEM_INTERNAL, &heap\);\s+if \(heap\.total_free < floor\)"),
+    "the take is the pure one": ("exec_pool_take", r"duneos_exec_pool_take_lending\("),
+}
+
+
+def _missing(loader: str) -> list[str]:
+    return [what for what, (fn, pattern) in GLUE.items()
+            if not re.search(pattern, _function(loader, fn), re.S)]
+
+
+def test_the_loader_glue_calls_the_floor_the_window_and_the_second_check():
+    loader = (ROOT / "kernel/duneos_loader/src/loader.c").read_text(encoding="utf-8")
+    assert _missing(loader) == []
+
+
+def test_removing_any_call_of_the_loader_glue_is_seen():
+    loader = (ROOT / "kernel/duneos_loader/src/loader.c").read_text(encoding="utf-8")
+    for what, (fn, pattern) in GLUE.items():
+        body = _function(loader, fn)
+        cut = re.sub(pattern, "removed", body, count=1, flags=re.S)
+        assert cut != body
+        assert what in _missing(loader.replace(body, cut)), what
