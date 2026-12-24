@@ -8,8 +8,7 @@
  * Reads block with 100ms timeout; idle reprints prompt after ~5s.
  */
 
-#define SHELL_BANNER "DuneOS usb_shell"
-#define SHELL_FLUSH_ON_START
+#define SHELL_BANNER "DuneOS usb_shell"#define SHELL_FLUSH_ON_START
 #include "../shell_core/shell_core.c"
 
 void app_main(void)
