@@ -344,6 +344,9 @@ typedef struct app_slot {
      * record start_by_name relaunches from, and slot_alloc must not reuse it. */
     bool                    stopped;
     uint32_t                perms;      /* manifest permissions, for PERM-01 */
+    /* Set once this instance asked to open a /dev/fb node: a shell holds the FB
+     * bit to write the backlight attribute and must not count as the app on screen. */
+    bool                    fb_opened;
     /* SUP-02: advanced on every launch into this slot. A relaunch reuses the
      * TCB, so an exit message tells its instance from the next by this alone.
      * One aligned word: the ISR and timer producers read it unlocked. */
@@ -1219,7 +1222,7 @@ static void wdt_timer_cb(void *arg)
     if (s_limbo) {
         bool foreground = false;
         for (const app_slot_t *s = s_slot_head; s; s = s->next)
-            if (duneos_recover_slot_is_foreground(s->active, s->perms)) foreground = true;
+            if (duneos_recover_slot_is_foreground(s->active, s->perms, s->fb_opened)) foreground = true;
         if (foreground) {
             s_limbo_since_ms = now;
             s_limbo          = false;
@@ -2148,6 +2151,7 @@ static int launch_policy_keeping_impl(const char *path, duneos_restart_policy_t 
     strlcpy(slot->restart_path, path, sizeof(slot->restart_path));
     slot->restart_policy = policy;
     slot->perms = m->permissions;
+    slot->fb_opened = false;
     slot->app = app;
 
     if (!same_app_as_before) {
@@ -2673,7 +2677,13 @@ int duneos_supervisor_fs_permit(duneos_fs_op_t op, const char *path, int flags)
     const char *name;
     int owned = duneos_supervisor_current_owner(&perms, &name);
     uint32_t missing = need == DUNEOS_FS_PERM_UNMAPPED ? need : need & ~perms;
-    if (missing == 0) return 0;
+    if (missing == 0) {
+        if (op == DUNEOS_FS_OP_OPEN && (need & DUNEOS_PERM_FB) && strncmp(path, "/dev/fb", 7) == 0) {
+            app_slot_t *slot = slot_by_task(osal_task_current());
+            if (slot) slot->fb_opened = true;
+        }
+        return 0;
+    }
     fs_deny_log(name, owned == 0, op, path, missing);
     return -EACCES;
 }

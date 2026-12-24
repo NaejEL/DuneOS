@@ -128,6 +128,22 @@ static const char *report(int num, char mark, const char *state, const char *tex
     return b;
 }
 
+/* A refused redirection names the target and the reason, as BusyBox does. */
+static void test_redirection_refusal_names_why(void)
+{
+    reset();
+    const char *o = run("echo x > /nodir/f");
+    CHECK(strstr(o, "shell: /nodir/f: No such file or directory") != NULL);
+    CHECK(strstr(o, "cannot open redirection target") == NULL);
+    CHECK_INT(s_status, 1);
+
+    g_out_len = 0;
+    g_out[0]  = '\0';
+    errno     = EACCES;
+    redir_refused("/sys/class/backlight/backlight0/brightness");
+    CHECK_STR(g_out, "shell: /sys/class/backlight/backlight0/brightness: Permission denied\n");
+}
+
 /* ----- AC1: one search path -------------------------------------------------- */
 
 static void test_search_path(void)
@@ -575,6 +591,7 @@ int main(void)
     (void)shell_comp_lcp;
 #endif
     test_search_path();
+    test_redirection_refusal_names_why();
 #ifdef SHELL_THIN
     test_thin_hand_off_without_sh_on_the_path();
 #endif

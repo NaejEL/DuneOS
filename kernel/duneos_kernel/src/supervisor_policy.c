@@ -228,7 +228,7 @@ bool duneos_recover_screen_dismissed(int exit_code)
     return exit_code == 0;
 }
 
-bool duneos_recover_slot_is_foreground(bool active, uint32_t perms)
+bool duneos_recover_slot_is_foreground(bool active, uint32_t perms, bool fb_opened)
 {
-    return active && (perms & DUNEOS_PERM_FB) != 0;
+    return active && (perms & DUNEOS_PERM_FB) != 0 && fb_opened;
 }

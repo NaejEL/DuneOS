@@ -13,6 +13,9 @@
 
 #include <errno.h>
 #include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 #include "duneos/abi.h"
 #include "duneos/fs_perm.h"
@@ -471,6 +474,49 @@ static void test_names(void)
     CHECK_STR(nine, "FS_READ|");
 }
 
+/* The `permissions:` value of a shipped manifest, -1 when it cannot be read. */
+static long manifest_perms(const char *path)
+{
+    FILE *f = fopen(path, "r");
+    if (!f) return -1;
+    char  line[256];
+    long  v = -1;
+    while (fgets(line, sizeof(line), f))
+        if (strncmp(line, "permissions:", 12) == 0) { v = strtol(line + 12, NULL, 0); break; }
+    fclose(f);
+    return v;
+}
+
+/* The owner's decision of 2026-12-24 (ADR 047 addendum): the local shells and sh hold every
+ * bit; telnetd and an app without the FB bit do not. */
+static void test_local_shell_rights(void)
+{
+    static const char *const sysfs = "/sys/class/backlight/backlight0/brightness";
+    static const char *const local[] = {
+        "../../apps/system/usb_shell/duneos.yaml", "../../apps/system/uart_shell/duneos.yaml",
+        "../../apps/system/jtag_shell/duneos.yaml", "../../apps/user/g_shell/duneos.yaml",
+        "../../apps/system/bin/sh/duneos.yaml",
+    };
+    for (size_t i = 0; i < sizeof(local) / sizeof(local[0]); i++) {
+        long perms = manifest_perms(local[i]);
+        CHECK(perms >= 0);
+        CHECK_INT(duneos_fs_perm_check((uint32_t)perms, DUNEOS_FS_OP_OPEN, sysfs, O_WRONLY | O_TRUNC), 0);
+        CHECK_INT(duneos_fs_perm_check((uint32_t)perms, DUNEOS_FS_OP_OPEN, "/dev/gpiochip0", O_RDWR), 0);
+        CHECK_INT(duneos_fs_perm_check((uint32_t)perms, DUNEOS_FS_OP_OPEN, "/dev/dsp", O_WRONLY), 0);
+    }
+
+    long telnet = manifest_perms("../../apps/system/telnetd/duneos.yaml");
+    CHECK(telnet >= 0);
+    CHECK_INT(duneos_fs_perm_check((uint32_t)telnet, DUNEOS_FS_OP_OPEN, sysfs, O_WRONLY | O_TRUNC), -EACCES);
+    CHECK_INT(duneos_fs_perm_check((uint32_t)telnet, DUNEOS_FS_OP_OPEN, "/dev/gpiochip0", O_RDWR), -EACCES);
+    CHECK_INT(duneos_fs_perm_check((uint32_t)telnet, DUNEOS_FS_OP_OPEN, "/tmp/x", O_WRONLY | O_CREAT), 0);
+
+    long plain = manifest_perms("../../apps/system/bin/cat/duneos.yaml");
+    CHECK(plain >= 0);
+    CHECK((plain & DUNEOS_PERM_FB) == 0);
+    CHECK_INT(duneos_fs_perm_check((uint32_t)plain, DUNEOS_FS_OP_OPEN, sysfs, O_WRONLY | O_TRUNC), -EACCES);
+}
+
 int main(void)
 {
     test_path_ops();
@@ -481,5 +527,6 @@ int main(void)
     test_sys_and_proc();
     test_console_paths();
     test_names();
+    test_local_shell_rights();
     return t_report("test_fs_perm");
 }

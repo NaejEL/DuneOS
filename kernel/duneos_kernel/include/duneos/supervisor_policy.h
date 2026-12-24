@@ -325,6 +325,7 @@ bool duneos_recover_limbo_expired(uint32_t since_ms, uint32_t now_ms,
 bool duneos_recover_screen_dismissed(int exit_code);
 
 /* Whether a running slot counts as the app on screen for limbo: one that holds the
- * FB permission. A daemon an app started (wpa_supplicant, hostapd) is RESTART_NO like a
+ * FB permission and has asked to open /dev/fb* (a shell holds the bit for the backlight
+ * attribute of /sys and never opens the panel). A daemon an app started (wpa_supplicant, hostapd) is RESTART_NO like a
  * foreground child, so the restart policy cannot tell them apart. */
-bool duneos_recover_slot_is_foreground(bool active, uint32_t perms);
+bool duneos_recover_slot_is_foreground(bool active, uint32_t perms, bool fb_opened);

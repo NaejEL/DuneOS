@@ -1,12 +1,10 @@
 name: usb_shell
 version: "0.1.0"
 required_abi_version: 7
-# The shell's own calls: /dev/ttyGS0, its console (UART, ADR 047); stat and
-# opendir for cd, PATH lookup and completion; the /tmp scratch files of pipes,
-# $(…) and exec args. The kernel loader reads the .dap itself, ungated. Apps it
-# launches declare their own perms; the shell's mask is NOT transitive.
-#   UART (2) + FS_READ (32) + FS_WRITE (64) = 98
-permissions: 98
+# A local shell is root (ADR 047 addendum): every permission bit, so a redirection
+# can write /sys attributes and device nodes. Apps it launches declare their own
+# perms; the shell's mask is NOT transitive.
+permissions: 32767
 # stack_size OVERRIDE (the interpreter is recursive, so dbt cannot size it): a board
 # without PSRAM keeps the SCRIPT-01 interpreter in this shell, and every command runs as
 # a child in a task of its own (ADR 059), so the stack holds the interpreter —

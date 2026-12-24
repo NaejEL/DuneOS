@@ -752,6 +752,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_recover_slot_is_foreground",
+   "src": "docs/adr/047-fs-read-and-device-bits-at-call-time.md"
+  },
+  {
+   "count": 2,
    "dst": "duneos_supervisor_fs_permit",
    "src": "docs/adr/047-fs-read-and-device-bits-at-call-time.md"
   },
@@ -13857,6 +13862,11 @@
   },
   {
    "count": 2,
+   "dst": "test_a_restricted_sh_keeps_the_old_mask",
+   "src": "tests/host/test_sh_rights.c"
+  },
+  {
+   "count": 2,
    "dst": "test_directory_is_not_a_match",
    "src": "tests/host/test_share_path.c"
   },
@@ -14018,6 +14028,11 @@
   {
    "count": 2,
    "dst": "test_last_bg_crosses_the_hand_off",
+   "src": "tests/host/test_shell_run01.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_redirection_refusal_names_why",
    "src": "tests/host/test_shell_run01.c"
   },
   {
@@ -14476,7 +14491,7 @@
    "src": "tests/host/test_svc_policy.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "duneos_recover_slot_is_foreground",
    "src": "tests/host/test_svc_policy.c"
   },
@@ -20692,11 +20707,6 @@
   },
   {
    "count": 1,
-   "dst": "test_the_five_places_agree",
-   "src": "tools/dbt/tests/test_companion_pins.py"
-  },
-  {
-   "count": 1,
    "dst": "test_a_board_without_a_companion_gets_nothing",
    "src": "tools/dbt/tests/test_companion_staging.py"
   },
@@ -25713,11 +25723,6 @@
   {
    "count": 1,
    "dst": "test_the_committed_page_matches_a_fresh_generation",
-   "src": "tools/dbt/tests/test_posix_inventory.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_the_docs_are_wired_in",
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
   {
@@ -32950,6 +32955,7 @@
    "apps/system/bin/sh/duneos.yaml",
    "apps/system/bin/sh/sh.c",
    "apps/system/bin/sh/sh_diag.h",
+   "apps/system/bin/sh/sh_rights.h",
    "apps/system/bin/shot/README.md",
    "apps/system/bin/shot/duneos.yaml",
    "apps/system/bin/shot/shot.c",
@@ -34904,6 +34910,7 @@
    "tests/host/test_settime.c",
    "tests/host/test_settings_menu.c",
    "tests/host/test_settings_model.c",
+   "tests/host/test_sh_rights.c",
    "tests/host/test_share_path.c",
    "tests/host/test_shell_bg.c",
    "tests/host/test_shell_blocking.c",
@@ -36483,6 +36490,7 @@
    "test_a_reset_during_a_blocking_connect_is_a_refusal",
    "test_a_reset_during_a_nonblocking_connect_reads_as_refused_in_so_error",
    "test_a_reset_of_an_established_connection_stays_a_reset",
+   "test_a_restricted_sh_keeps_the_old_mask",
    "test_a_result_for_changed_sources_is_stale_never_pass",
    "test_a_result_never_upgrades_a_status",
    "test_a_reused_fd_number_is_not_counted_twice",
@@ -38697,6 +38705,7 @@
    "test_redeploy_removes_only_what_the_app_stopped_shipping",
    "test_redirect_close_failure",
    "test_redirect_input_is_stdin",
+   "test_redirection_refusal_names_why",
    "test_ref_overrides_the_pin_and_skips_the_digest",
    "test_refusal_during_another_init_names_the_function_being_initialised",
    "test_refusals_name_the_line_and_never_the_text",
@@ -39437,7 +39446,6 @@
    "test_the_display_facts_are_cited_and_say_what_width_and_height_are",
    "test_the_doc_sits_beside_the_code_and_names_the_board_keys",
    "test_the_doc_snippet_is_the_one_the_host_test_compiles",
-   "test_the_docs_are_wired_in",
    "test_the_docs_deploy_job_is_unchanged",
    "test_the_docs_link_the_page",
    "test_the_docs_record_the_exports_and_the_safe_points",
@@ -39494,7 +39502,6 @@
    "test_the_files_app_opens_text_in_the_edit_bin",
    "test_the_first_loop_runs_thirty_iterations_with_an_80_byte_payload",
    "test_the_five_dbt_files_carry_no_tool_kind",
-   "test_the_five_places_agree",
    "test_the_fixed_import_list_covers_the_source",
    "test_the_fixture_cites_its_source",
    "test_the_fixtures_cover_the_four_shapes_of_the_spec",
