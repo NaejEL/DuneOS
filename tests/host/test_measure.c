@@ -242,7 +242,7 @@ static void test_golden_lines(void)
     measure_hist_add(&t.lengths, 160);
     measure_hist_add(&t.lengths, 160);
     measure_hist_add(&t.lengths, 800);
-    measure_fmt_irq(b, sizeof(b), 1, &t);
+    measure_fmt_irq(b, sizeof(b), 1, &t, 255);
     CHECK_STR(b, GOLDEN_IRQ);
 
     measure_fmt_cpu(b, sizeof(b), 0, 20000000u, 18000000u);

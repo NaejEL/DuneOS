@@ -226,6 +226,7 @@ def metrics(run: dict) -> dict:
                 m[f"irq.{tag}.p99_us.c{c}"] = f["p99_us"]
                 m[f"irq.{tag}.where.c{c}"] = where(run, c, lvl)
                 m[f"irq.{tag}.gap_us.c{c}"] = f["gap_max_us"]
+                m[f"irq.{tag}.waited_us.c{c}"] = f.get("waited_max_us")
         for name in ("timer_task", "timer_isr", "gpio_task", "gpio_isr"):
             h = run["hist"].get((name, str(c)))
             if h:
@@ -263,9 +264,10 @@ def table_of_run(run: dict) -> str:
             return
         lines.append(f"| {label} | {_fmt(v0)} | {_fmt(v1)} |")
 
-    row("interrupts off, level 1 and above, longest (us)", "irq.l1.max_us.c{c}")
+    row("level-1 timer interrupt kept waiting, longest (us), measured directly", "irq.l1.waited_us.c{c}")
+    row("raised-level streak, level 1 and above, longest (us), upper bound", "irq.l1.max_us.c{c}")
     row("  where", "irq.l1.where.c{c}")
-    row("interrupts off, level 3 and above, longest (us)", "irq.l3.max_us.c{c}")
+    row("raised-level streak, level 3 and above, longest (us), upper bound", "irq.l3.max_us.c{c}")
     row("timer to top task p50 (us)", "timer_task.p50_us.c{c}")
     row("timer to top task p99 (us)", "timer_task.p99_us.c{c}")
     row("timer to top task p99.9 (us)", "timer_task.p999_us.c{c}")
@@ -337,12 +339,16 @@ def aggregate(values: list) -> str:
 
 
 TABLES = [
-    ("Interrupts off: the longest section seen (term I of the worst latency)",
-     "Level 1 and above masks the tick and the drivers; level 3 and above masks the whole kernel. "
-     "Microseconds, to within one sampler period; `where` is the first and last sampled address of the longest run.",
-     [("L1 us c0", "irq.l1.max_us.c0"), ("where c0", "irq.l1.where.c0"),
-         ("L1 us c1", "irq.l1.max_us.c1"), ("where c1", "irq.l1.where.c1"),
-         ("L3 us c0", "irq.l3.max_us.c0"), ("L3 us c1", "irq.l3.max_us.c1")]),
+    ("Interrupts kept off (term I of the worst latency)",
+     "`waited` is the longest the level-1 probe timer's interrupt was held up on that core: a direct "
+     "measurement, the figure to quote. `streak` is the longest run of consecutive samples (40 us apart) "
+     "whose interrupted code had interrupts raised to level 1 or 3: an upper bound only, because separate "
+     "short sections less than one period apart join into one streak; `where` is where the streak began "
+     "and ended. Microseconds.",
+     [("waited c0", "irq.l1.waited_us.c0"), ("waited c1", "irq.l1.waited_us.c1"),
+      ("L1 streak c0", "irq.l1.max_us.c0"), ("where c0", "irq.l1.where.c0"),
+      ("L1 streak c1", "irq.l1.max_us.c1"), ("where c1", "irq.l1.where.c1"),
+      ("L3 streak c0", "irq.l3.max_us.c0"), ("L3 streak c1", "irq.l3.max_us.c1")]),
     ("Timer interrupt to the first instruction of the highest-priority task (microseconds)", "",
      [("p50 c0", "timer_task.p50_us.c0"), ("p99 c0", "timer_task.p99_us.c0"),
       ("p99.9 c0", "timer_task.p999_us.c0"), ("max c0", "timer_task.max_us.c0"),
@@ -388,8 +394,9 @@ def render_tables(runs: dict) -> str:
                     got = runs.get((variant, board, role), [])
                     cells = [aggregate([r.get(key) for r in got]) if got else NOT_MEASURED
                              for _, key in cols]
-                    if board == "guition-jc4880p443c" and title.startswith("Interrupts off"):
-                        cells = ["n/a: RISC-V, no level-5 sampler"] * len(cols)
+                    if board == "guition-jc4880p443c" and title.startswith("Interrupts kept off"):
+                        cells = [c if "waited" in label else "n/a: RISC-V, no level-5 sampler"
+                                 for (label, _), c in zip(cols, cells)]
                     out.append(f"| {variant} | {board} | {role} | {len(got)} | " + " | ".join(cells) + " |")
         out.append("")
     notes = sorted({(v, b, r): applicable(v, b, r) for v in VARIANTS for b in BOARDS for r in ROLES

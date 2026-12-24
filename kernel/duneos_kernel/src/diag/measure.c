@@ -116,6 +116,8 @@ typedef struct {
     volatile uint32_t t_isr;
     volatile uint32_t gpio_t_isr;
     volatile uint32_t late_ticks;
+    volatile bool  skip_event;      /* the timer event came during a report: not counted */
+    volatile bool  flush_pending;   /* discard the samples taken while a report ran */
     gptimer_handle_t timer;
     uint64_t       idle_base_us;
     uint64_t       wall_base_us;
@@ -176,6 +178,10 @@ static void spawn_pinned(const char *name, osal_task_func_t fn, void *arg, uint3
         klog_e(TAG, "cannot start %s", name);
     if (out) *out = (TaskHandle_t)handle;
 }
+
+/* The report and the census take locks and print dozens of lines: bursts of short critical sections the
+ * run would otherwise count as the system's own. Samples and timer events inside them are dropped. */
+static volatile bool s_reporting;
 
 static osal_spinlock_t s_flash_lock = OSAL_SPINLOCK_INIT;
 
@@ -290,6 +296,7 @@ static bool IRAM_ATTR on_timer_alarm(gptimer_handle_t timer, const gptimer_alarm
     core_state_t *c = ctx;
     c->t_isr = cycles();
     c->late_ticks = (uint32_t)e->count_value;
+    c->skip_event = s_reporting;
 
     BaseType_t woken = pdFALSE;
     vTaskNotifyGiveFromISR(c->top_task, &woken);
@@ -320,6 +327,7 @@ static void top_task(void *arg)
         uint32_t t1 = cycles();
         uint32_t wake_units = units_from_cycles(t1 - c->t_isr);
         uint32_t late_units = (c->late_ticks * MEASURE_UNITS_PER_US) / PROBE_TICKS_PER_US;
+        if (c->skip_event) continue;
         measure_hist_add(&c->timer_isr, late_units);
         measure_hist_add(&c->timer_task, late_units + wake_units);
     }
@@ -391,7 +399,7 @@ static void gpio_setup_task(void *arg)
 
 /* ---- fixed computation ------------------------------------------------------------------------ */
 
-static uint32_t IRAM_ATTR fixed_work(uint32_t seed)
+static uint32_t IRAM_ATTR __attribute__((noinline)) fixed_work(uint32_t seed)
 {
     uint32_t x = seed | 1u;
     for (uint32_t i = 0; i < WORK_PROBE_ITERATIONS; i++) {
@@ -405,6 +413,8 @@ static uint32_t IRAM_ATTR fixed_work(uint32_t seed)
 /* One computation of about a millisecond every WORK_PROBE_PERIOD_MS, at an app's priority. Its
  * elapsed cycles against the cheapest one seen (the uncontended cost) are the share of a core an
  * app that starts computing gets. It is a probe, not a load: the duty cycle is 1 in 20. */
+static volatile uint32_t s_work_sink; /* the result is observable, so the compiler cannot drop the loop */
+
 static void work_task(void *arg)
 {
     int core = (int)(intptr_t)arg;
@@ -416,6 +426,7 @@ static void work_task(void *arg)
         vTaskDelayUntil(&last, pdMS_TO_TICKS(WORK_PROBE_PERIOD_MS));
         uint32_t t0 = cycles();
         sink = fixed_work(sink);
+        s_work_sink = sink;
         uint32_t d = cycles() - t0;
         if (c->work_min_cycles == 0 || d < c->work_min_cycles) c->work_min_cycles = d;
         c->work_elapsed_cycles += d;
@@ -454,6 +465,13 @@ static void sampler_drain(int core)
     core_state_t *c = &s_core[core];
     uint32_t head = x->head;
 
+    if (s_reporting || c->flush_pending) {
+        c->flush_pending = s_reporting;
+        c->tail = head;
+        measure_irq_discontinuity(&c->irq[0]);
+        measure_irq_discontinuity(&c->irq[1]);
+        return;
+    }
     if (head - c->tail > RING_SLOTS) {
         c->dropped += head - c->tail - RING_SLOTS;
         c->tail = head;
@@ -580,8 +598,16 @@ static int write_file(const char *path, const text_t *t)
     return 0;
 }
 
+static void report_window(bool open)
+{
+    s_reporting = open;
+    if (!open)
+        for (int core = 0; core < NCORES; core++) s_core[core].flush_pending = true;
+}
+
 static void report(void)
 {
+    report_window(true);
     flash_drain();
     s_mhz = (uint32_t)(esp_clk_cpu_freq() / 1000000);
 
@@ -589,6 +615,7 @@ static void report(void)
     t.buf = malloc(t.cap);
     if (!t.buf) {
         klog_e(TAG, "no memory for the report");
+        report_window(false);
         return;
     }
     char line[256];
@@ -613,7 +640,7 @@ static void report(void)
         add_hist(&t, "gpio_isr", core, &c->gpio_isr);
 
         for (int k = 0; k < 2 && HAVE_SAMPLER; k++) {
-            add_line(&t, line, measure_fmt_irq(line, sizeof(line), core, &c->irq[k]));
+            add_line(&t, line, measure_fmt_irq(line, sizeof(line), core, &c->irq[k], c->timer_isr.max));
             for (uint32_t r = 1; r <= TOP_RANKS; r++) {
                 if (c->irq[k].top[r - 1u].len_cycles == 0) break;
                 add_line(&t, line, measure_fmt_irq_top(line, sizeof(line), core, &c->irq[k], r));
@@ -659,13 +686,18 @@ static void report(void)
 
     write_file(REPORT_PATH, &t);
     free(t.buf);
+    report_window(false);
 }
 
 static void census(void)
 {
+    report_window(true);
     text_t t = { .cap = 5120 };
     t.buf = malloc(t.cap);
-    if (!t.buf) return;
+    if (!t.buf) {
+        report_window(false);
+        return;
+    }
     char line[256];
 
     UBaseType_t n = uxTaskGetNumberOfTasks();
@@ -704,6 +736,7 @@ static void census(void)
     }
     write_file(CENSUS_PATH, &t);
     free(t.buf);
+    report_window(false);
 }
 
 static void do_reset(void)

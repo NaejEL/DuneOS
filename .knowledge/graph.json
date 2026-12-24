@@ -21712,7 +21712,7 @@
   },
   {
    "count": 1,
-   "dst": "test_the_shipped_ledger_is_empty_and_up_to_date",
+   "dst": "test_the_shipped_ledger_is_the_render_of_its_run_files",
    "src": "tools/dbt/tests/test_measure_report.py"
   },
   {
@@ -32167,6 +32167,12 @@
    "project/idf-6.1.1-kconfig.md",
    "project/idf-6.1.1-trial.md",
    "project/latency-ledger.md",
+   "project/latency-runs/measure__m5stack-cardputer__display__1.txt",
+   "project/latency-runs/measure__m5stack-cardputer__display__2.txt",
+   "project/latency-runs/measure__m5stack-cardputer__display__3.txt",
+   "project/latency-runs/measure__m5stack-cardputer__idle__1.txt",
+   "project/latency-runs/measure__m5stack-cardputer__idle__2.txt",
+   "project/latency-runs/measure__m5stack-cardputer__idle__3.txt",
    "project/legacy-audit.md",
    "project/net-ram-ledger.md",
    "project/port-inventory.md",
@@ -38178,7 +38184,7 @@
    "test_the_shift_layer_reaches_upper_case",
    "test_the_shipped_entry_is_a_real_hash_of_a_real_size",
    "test_the_shipped_guarded_forms_are_accepted_by_the_tightened_rule",
-   "test_the_shipped_ledger_is_empty_and_up_to_date",
+   "test_the_shipped_ledger_is_the_render_of_its_run_files",
    "test_the_shipped_slot0_patch_on_word_only_memory",
    "test_the_shipped_slot0_refusal_writes_nothing",
    "test_the_six_walkers_test_d_type_before_stat",

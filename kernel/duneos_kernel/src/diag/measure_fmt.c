@@ -57,9 +57,10 @@ static uint32_t cycles_to_units(uint32_t cycles, uint32_t mhz)
     return measure_units_from_cycles(cycles, mhz);
 }
 
-int measure_fmt_irq(char *buf, size_t n, int core, const measure_irq_t *t)
+int measure_fmt_irq(char *buf, size_t n, int core, const measure_irq_t *t, uint32_t waited_units)
 {
-    char p50[16], p99[16], mx[16], gap[16];
+    char p50[16], p99[16], mx[16], gap[16], waited[16];
+    measure_fmt_us(waited, sizeof(waited), waited_units);
     measure_fmt_us(p50, sizeof(p50), measure_hist_percentile(&t->lengths, 500));
     measure_fmt_us(p99, sizeof(p99), measure_hist_percentile(&t->lengths, 990));
     measure_fmt_us(mx, sizeof(mx), cycles_to_units(t->top[0].len_cycles, t->mhz));
@@ -67,8 +68,8 @@ int measure_fmt_irq(char *buf, size_t n, int core, const measure_irq_t *t)
 
     return finish(buf, n, snprintf(buf, n,
         "measure: irqoff core=%d level=%" PRIu32 " runs=%" PRIu32 " p50_us=%s p99_us=%s max_us=%s"
-        " gaps=%" PRIu32 " gap_max_us=%s",
-        core, t->threshold, t->runs, p50, p99, mx, t->gaps, gap));
+        " gaps=%" PRIu32 " gap_max_us=%s waited_max_us=%s",
+        core, t->threshold, t->runs, p50, p99, mx, t->gaps, gap, waited));
 }
 
 int measure_fmt_irq_top(char *buf, size_t n, int core, const measure_irq_t *t, uint32_t rank)

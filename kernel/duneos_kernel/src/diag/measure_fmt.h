@@ -25,7 +25,9 @@ int measure_fmt_end(char *buf, size_t n);
 /* core < 0 prints core=any. */
 int measure_fmt_hist(char *buf, size_t n, const char *name, int core, const measure_hist_t *h);
 
-int measure_fmt_irq(char *buf, size_t n, int core, const measure_irq_t *t);
+/* waited_units: the longest the level-1 probe timer's interrupt was seen waiting on this core (a
+ * direct measurement, unlike a streak of sampled raised levels, which can join separate short sections). */
+int measure_fmt_irq(char *buf, size_t n, int core, const measure_irq_t *t, uint32_t waited_units);
 int measure_fmt_irq_top(char *buf, size_t n, int core, const measure_irq_t *t, uint32_t rank);
 
 int measure_fmt_cpu(char *buf, size_t n, int core, uint64_t wall_us, uint64_t idle_us);

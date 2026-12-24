@@ -44,6 +44,7 @@ def test_golden_lines_parse_into_typed_fields():
     assert run["begin"]["cpu_mhz"] == 160 and run["begin"]["board"] == "m5stack-cardputer"
     assert run["hist"][("timer_task", "0")]["p999_us"] == 39.75
     assert run["irqoff"][(1, 1)]["max_us"] == 200.0 and run["irqoff"][(1, 1)]["gaps"] == 1
+    assert run["irqoff"][(1, 1)]["waited_max_us"] == 63.75
     assert run["irqtop"][(1, 1)][0]["pc_first"] == "0x403a0b12"
     assert run["cpu"][0]["idle_pct"] == 90.0 and run["work"][1]["usable_mhz"] == 151.8
     assert run["flash"]["erase"]["stops"] == 9
@@ -68,6 +69,7 @@ def test_table_and_metrics_name_the_figures_and_the_address():
     run = mr.parse_run(_transcript())
     m = mr.metrics(run)
     assert m["irq.l1.max_us.c1"] == 200.0 and m["timer_task.p99_us.c0"] == 19.75
+    assert m["irq.l1.waited_us.c1"] == 63.75
     run["symbols"]["0x403a0b12"] = {"name": "spi_flash_op", "loc": "x.c:1"}
     assert "spi_flash_op .. 0x403a0b6e" in mr.table_of_run(run)
 
@@ -105,13 +107,14 @@ def test_ledger_cells_are_not_measured_until_a_run_exists_and_median_is_taken(tm
     assert "| measure | m5stack-cardputer | idle | 3 |" in text and "120 [100-150]" in text
     assert "| measure | m5stack-cardputer | wifi-send | 0 | not measured" in text
     assert "n/a: RISC-V, no level-5 sampler" in text
+    assert "| measure | guition-jc4880p443c | idle | 0 | not measured | not measured | n/a" in text
 
 
-def test_the_shipped_ledger_is_empty_and_up_to_date():
+def test_the_shipped_ledger_is_the_render_of_its_run_files():
     text = (REPO_ROOT / "project/latency-ledger.md").read_text()
     head, rest = text.split(mr.TABLES_BEGIN)
     generated = rest.split(mr.TABLES_END)[0]
-    assert generated.strip() == mr.render_tables({}).strip()
+    assert generated.strip() == mr.render_tables(mr.load_runs()).strip()
     assert "not measured" in generated
 
 
