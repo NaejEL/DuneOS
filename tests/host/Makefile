@@ -42,8 +42,8 @@ TESTS += test_chunk_pool test_heap_map
 # WIFI-BLOB-02
 TESTS += test_osal_evgrp test_osal_utimer test_osal_misc
 
-# OSAL-05A
-TESTS += test_osal_conformance
+# OSAL-05A, OSAL-05B
+TESTS += test_osal_conformance test_osal_conformance_runner test_osal_conformance_freertos
 
 # APP-DATA-01
 TESTS += test_share_path
@@ -1406,10 +1406,46 @@ test_osal_misc: test_osal_misc.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
 
 # OSAL-05A: the backend contract (ADR 050) as a suite that sees only duneos/osal.h, run on the
 # host pthread backend, single-core (the runner asserts OSAL_NUM_CORES == 1 at compile time).
-test_osal_conformance: test_osal_conformance.c osal_conformance_suite.c osal_conformance.h \
-                       $(OSAL_SRC) $(OSAL_HDR)
-	$(CC) $(CFLAGS) -pthread -I$(KINC) -I. test_osal_conformance.c osal_conformance_suite.c \
-	    $(OSAL_SRC) -o $@
+test_osal_conformance: test_osal_conformance.c osal_conformance_runner.c osal_conformance_suite.c \
+                       osal_conformance.h $(OSAL_SRC) $(OSAL_HDR)
+	$(CC) $(CFLAGS) -pthread -I$(KINC) -I. test_osal_conformance.c osal_conformance_runner.c \
+	    osal_conformance_suite.c $(OSAL_SRC) -o $@
+
+test_osal_conformance_runner: test_osal_conformance_runner.c osal_conformance_runner.c \
+                              osal_conformance.h $(OSAL_HDR)
+	$(CC) $(CFLAGS) -I$(KINC) -I. test_osal_conformance_runner.c osal_conformance_runner.c -o $@
+
+# OSAL-05B: the same suite, scheduler tests included, on the standard FreeRTOS backend
+# (osal_freertos.c) over upstream FreeRTOS-Kernel's GCC/Posix port, one core. The kernel is
+# the pinned submodule third_party/freertos-kernel, built here and in no target image;
+# freertos_posix/ holds the port's config and its two osal backend headers, which shadow the
+# ones of include/duneos/. A checkout without the submodule fails and names it.
+FRT      := $(ROOT)/third_party/freertos-kernel
+FRT_PORT := $(FRT)/portable/ThirdParty/GCC/Posix
+FRT_SRCS := $(FRT)/tasks.c $(FRT)/queue.c $(FRT)/list.c $(FRT)/timers.c $(FRT)/event_groups.c \
+            $(FRT)/portable/MemMang/heap_3.c $(FRT_PORT)/port.c $(FRT_PORT)/utils/wait_for_event.c
+FRT_OBJS := $(foreach s,$(FRT_SRCS),frt_$(notdir $(basename $(s))).o)
+FRT_INC  := -isystem $(FRT)/include -isystem $(FRT_PORT) -isystem $(FRT_PORT)/utils
+
+$(FRT_SRCS):
+	@echo "ERROR: $@ is missing: the third_party/freertos-kernel submodule is not checked out." >&2
+	@echo "       Run: git submodule update --init third_party/freertos-kernel" >&2
+	@exit 1
+
+define FRT_OBJ_RULE
+frt_$(notdir $(basename $(1))).o: $(1) freertos_posix/FreeRTOSConfig.h
+	$$(CC) -std=gnu17 -O1 -g -w -pthread -Ifreertos_posix $$(FRT_INC) -c $(1) -o $$@
+endef
+$(foreach s,$(FRT_SRCS),$(eval $(call FRT_OBJ_RULE,$(s))))
+
+test_osal_conformance_freertos: test_osal_conformance_freertos.c osal_conformance_runner.c \
+        osal_conformance_suite.c osal_conformance.h $(KSRC)/osal_freertos.c $(OSAL_HDR) \
+        freertos_posix/osal_port_posix.c freertos_posix/malloc_guard.c freertos_posix/FreeRTOSConfig.h \
+        freertos_posix/duneos/osal_backend.h freertos_posix/duneos/osal_freertos_port.h $(FRT_OBJS)
+	$(CC) $(CFLAGS) -pthread -Ifreertos_posix -I$(KINC) -I. $(FRT_INC) \
+	    test_osal_conformance_freertos.c osal_conformance_runner.c osal_conformance_suite.c \
+	    $(KSRC)/osal_freertos.c freertos_posix/osal_port_posix.c freertos_posix/malloc_guard.c $(FRT_OBJS) \
+	    -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=aligned_alloc,--wrap=free,--wrap=pthread_join -o $@
 
 # SPEC-usb-01: the pure download-bit / USB-mode-flag logic, compiled from the
 # SHIPPED kernel source. -Werror here keeps usb_boot_mode.c free of ESP-IDF,
@@ -1787,7 +1823,11 @@ include bala.mk
 test: all
 	@rc=0; \
 	for t in $(TESTS); do \
-		./$$t || rc=1; \
+		if [ "$$t" = test_osal_conformance_freertos ]; then \
+			timeout 300 ./$$t; st=$$?; \
+			[ $$st -eq 0 ] || rc=1; \
+			[ $$st -ne 124 ] || echo "$$t: hung, killed after 300 s"; \
+		else ./$$t || rc=1; fi; \
 	done; \
 	for t in $(PSX_BINS); do \
 		PSX_ROOT=$(CURDIR)/posix_suite/scratch ./$$t || rc=1; \
@@ -1824,7 +1864,7 @@ fuzz-run: fuzz_elf_validate test_elf_validate
 
 clean:
 	rm -rf posix_suite/scratch
-	rm -f $(PSX_BINS) irdb_corpus test_share_path.o lfs_core.o lfs_util.o osal_pthread_nomem.o netdev_for_socket.o netmem_host.o test_netmem.out test_netmem_silent.out test_lwipstats_file.out bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(addprefix bin_,$(BIN_EXIT_NEW)) $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
+	rm -f frt_*.o $(PSX_BINS) irdb_corpus test_share_path.o lfs_core.o lfs_util.o osal_pthread_nomem.o netdev_for_socket.o netmem_host.o test_netmem.out test_netmem_silent.out test_lwipstats_file.out bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(addprefix bin_,$(BIN_EXIT_NEW)) $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
 	      elf_scan_*/* appmeta_*/* \
 	      .fuzzprobe .fuzzprobe.c fuzz_ran.marker
 	rm -rf $(FUZZ_CORPUS) $(FUZZ_ARTIFACTS) elf_scan_* appmeta_*
