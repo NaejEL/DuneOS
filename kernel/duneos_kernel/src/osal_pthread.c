@@ -340,9 +340,9 @@ osal_timer_t osal_timer_create(const char *name, uint32_t period_ms, bool auto_r
 
 /* The host keeps no caller storage: the object is made on the heap, as osal_timer_create's. */
 osal_timer_t osal_timer_create_static(const char *name, uint32_t period_ms, bool auto_reload,
-                                      osal_timer_cb_t cb, void *arg, osal_static_timer_t *storage)
+                                      osal_timer_cb_t cb, osal_static_timer_t *storage)
 {
-    return storage ? osal_timer_create(name, period_ms, auto_reload, cb, arg) : NULL;
+    return storage ? osal_timer_create(name, period_ms, auto_reload, cb, NULL) : NULL;
 }
 
 int osal_timer_start_from_isr(osal_timer_t timer, bool *higher_prio_task_woken)

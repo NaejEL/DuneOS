@@ -34,13 +34,10 @@ typedef portMUX_TYPE osal_spinlock_t;
 typedef StaticTask_t osal_static_tcb_t;
 
 /* Caller-owned storage of osal_sem_create_binary_static and osal_timer_create_static: the
- * RTOS's own static types, so a static object costs what it cost before the OSAL. The
- * two members after the timer are osal_freertos.c's timer record. */
+ * RTOS's own static types, so a static object costs what it cost before the OSAL. */
 typedef StaticSemaphore_t osal_static_sem_t;
 typedef struct {
     StaticTimer_t timer;
-    void        (*cb)(void *arg);
-    void         *arg;
 } osal_static_timer_t;
 #define OSAL_NUM_CORES portNUM_PROCESSORS
 

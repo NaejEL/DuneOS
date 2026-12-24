@@ -1246,12 +1246,20 @@ OSAL_TEST(C11, portable, a_static_binary_semaphore_starts_empty_and_gives_once)
     OSAL_CHECK_INT(osal_sem_take(s, 0), -ETIMEDOUT);
 }
 
+static timer_probe_t *s_static_probe;
+
+static void static_timer_cb(void *arg)
+{
+    timer_cb(arg == NULL ? s_static_probe : arg);
+}
+
 OSAL_TEST(C8, portable, a_static_timer_fires_and_starts_from_the_isr_form)
 {
     static osal_static_timer_t storage;
     timer_probe_t p = { .sem = osal_sem_create_binary() };
-    OSAL_CHECK(osal_timer_create_static("c8static", 20, false, timer_cb, &p, NULL) == NULL);
-    osal_timer_t t = osal_timer_create_static("c8static", 20, false, timer_cb, &p, &storage);
+    s_static_probe = &p;
+    OSAL_CHECK(osal_timer_create_static("c8static", 20, false, static_timer_cb, NULL) == NULL);
+    osal_timer_t t = osal_timer_create_static("c8static", 20, false, static_timer_cb, &storage);
     OSAL_CHECK(t != NULL);
 
     bool woken = true;

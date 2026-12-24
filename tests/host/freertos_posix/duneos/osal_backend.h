@@ -28,8 +28,6 @@ typedef StaticTask_t osal_static_tcb_t;
 typedef StaticSemaphore_t osal_static_sem_t;
 typedef struct {
     StaticTimer_t timer;
-    void        (*cb)(void *arg);
-    void         *arg;
 } osal_static_timer_t;
 
 static inline void osal_task_yield(void) { taskYIELD(); }

@@ -114,11 +114,12 @@ typedef void (*osal_timer_cb_t)(void *arg);
 osal_timer_t osal_timer_create(const char *name, uint32_t period_ms, bool auto_reload,
                                osal_timer_cb_t cb, void *arg);
 int  osal_timer_start(osal_timer_t timer);
-/* The same, in caller-owned storage (osal_static_timer_t), never freed; and a start from
- * an interrupt, in the ISR-safe subset [C7, C8]. *higher_prio_task_woken is written when
- * the pointer is non-NULL. 0, or -ENOSPC when the timer service has no room. */
+/* The same, in caller-owned storage (osal_static_timer_t), never freed; the callback is
+ * called with NULL, so the storage is the RTOS's own timer and nothing more. And a start
+ * from an interrupt, in the ISR-safe subset [C7, C8]. *higher_prio_task_woken is written
+ * when the pointer is non-NULL. 0, or -ENOSPC when the timer service has no room. */
 osal_timer_t osal_timer_create_static(const char *name, uint32_t period_ms, bool auto_reload,
-                                      osal_timer_cb_t cb, void *arg, osal_static_timer_t *storage);
+                                      osal_timer_cb_t cb, osal_static_timer_t *storage);
 int  osal_timer_start_from_isr(osal_timer_t timer, bool *higher_prio_task_woken);
 
 /* --- Memory ----------------------------------------------------------------

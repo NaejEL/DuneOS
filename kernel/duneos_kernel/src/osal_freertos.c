@@ -423,22 +423,23 @@ int osal_timer_start(osal_timer_t timer)
     return (xTimerStart((TimerHandle_t)timer, 0) == pdPASS) ? 0 : -ENOSPC;
 }
 
-/* The two members the public storage ends with are this file's record. */
-_Static_assert(offsetof(osal_static_timer_t, cb) + sizeof(osal_timer_impl_t) ==
-                   sizeof(osal_static_timer_t), "osal_static_timer_t ends with osal_timer_impl_t");
+/* The callback itself is the timer's ID: a static timer has no argument, so its storage is
+ * the RTOS's StaticTimer_t and nothing else. */
+static void static_timer_trampoline(TimerHandle_t t)
+{
+    osal_timer_cb_t cb = (osal_timer_cb_t)pvTimerGetTimerID(t);
+    cb(NULL);
+}
 
 osal_timer_t osal_timer_create_static(const char *name, uint32_t period_ms, bool auto_reload,
-                                      osal_timer_cb_t cb, void *arg, osal_static_timer_t *storage)
+                                      osal_timer_cb_t cb, osal_static_timer_t *storage)
 {
     if (!cb || !storage) {
         return NULL;
     }
-    osal_timer_impl_t *impl = (osal_timer_impl_t *)&storage->cb;
-    impl->cb  = cb;
-    impl->arg = arg;
     return (osal_timer_t)xTimerCreateStatic(name, pdMS_TO_TICKS(period_ms),
-                                            auto_reload ? pdTRUE : pdFALSE, impl,
-                                            timer_trampoline, &storage->timer);
+                                            auto_reload ? pdTRUE : pdFALSE, (void *)cb,
+                                            static_timer_trampoline, &storage->timer);
 }
 
 int osal_timer_start_from_isr(osal_timer_t timer, bool *higher_prio_task_woken)

@@ -126,7 +126,7 @@ static void btn_arm_edge(int i)
 void btn_irq_start(void)
 {
     s_timer = osal_timer_create_static("duneos_btn", BTN_DEBOUNCE_MS, false, btn_timer_cb,
-                                       NULL, &s_timer_buf);
+                                       &s_timer_buf);
     if (!s_timer) {
         klog_e(TAG, "no debounce timer, buttons disabled");
         return;
