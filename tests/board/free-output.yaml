@@ -1,7 +1,7 @@
 # `free` prints complete lines: `dbt shell script tests/board/free-output.yaml --usb <path>` on
-# every board. The "consumed by" block is the longest write `free` makes; a line cut or read past
-# its buffer shows as a NUL or a replacement character after `(apps + WiFi)`.
-description: free prints its services line whole, with no NUL and no replacement character.
+# every board. A line cut or read past its buffer shows as a NUL or a replacement character, or
+# misses its last column. The figures the old report carried are the keys of /proc/meminfo.
+description: free prints its three lines whole and /proc/meminfo its heap keys, with no NUL and no replacement character.
 steps:
   - kind: wait_prompt
     timeout: 60
@@ -9,8 +9,21 @@ steps:
     command: free
     status: 0
     expect:
-      - '^INTERNAL +total +\d+ +used +\d+ +free +\d+'
-      - '^services +\d+ +\(apps \+ WiFi\)'
+      - '^ +total +used +free +shared +buff/cache +available$'
+      - '^Mem: +\d+ +\d+ +\d+ +0 +0 +\d+$'
+      - '^Swap: +0 +0 +0$'
+    expect_not:
+      - '\x00'
+      - '�'
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemTotal: +\d+ kB$'
+      - '^MemLargest: +\d+ kB$'
+      - '^MemMinFree: +\d+ kB$'
+      - '^BootKernelFree: +\d+ kB$'
+      - '^MemFreeBytes: +\d+ B$'
     expect_not:
       - '\x00'
       - '�'

@@ -49,11 +49,13 @@ EXCLUDED = {
     "telnet_shell": "alternative console shell: a network login service of cardputer-net",
     "jtag_shell": "alternative console shell: needs a usb_jtag board",
     "poll_smoke": "board check for poll(), side-loaded with `dbt deploy` and deleted after the run",
+    "btn_gpio": "retired by INPUT-ISR-01: the kernel arms the buttons (ADR 069); delete this row with apps/system/btn_gpio",
     "ap_smoke": "board check for the soft-AP, side-loaded with `dbt deploy` and deleted after the run",
 }
 # Producers of /dev/input/event0 for one board topology: the marker capability
 # `input` has no board key, so dbt cannot tell a keyboard board from a button one.
-INPUT_PRODUCERS = {"kb_iomatrix": "keyboard_matrix", "btn_gpio": "buttons"}
+# The buttons are not here: the kernel arms them from interrupts (ADR 069).
+INPUT_PRODUCERS = {"kb_iomatrix": "keyboard_matrix"}
 
 
 
@@ -99,9 +101,6 @@ def runnable(board: str) -> dict[str, str]:
             continue
         fact = INPUT_PRODUCERS.get(name)
         if fact and not (facts.get(fact) or cfg.get(fact)):
-            continue
-        if name == "battery_pub" and facts.get("battery", {}).get("type") not in (
-                None, "adc_simple"):
             continue
         out[name] = ""
     return out

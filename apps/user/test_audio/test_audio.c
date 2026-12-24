@@ -5,6 +5,7 @@
  *   test_audio regs                    open /dev/dsp at 16000 Hz, dump ES8311 regs 0x00..0x45
  *   test_audio tone <hz> <ms> [rate]   sine at quarter scale, timing, the PA line
  *   test_audio sweep                   300 ms of 1 kHz at each rate the codec table lists
+ *   test_audio silence <ms> [rate]     zero samples only: the device is opened, fed and closed, no sound
  *   test_audio rec <ms> [rate]         capture, statistics of the samples
  *   test_audio modes                   EBUSY / EINVAL / EBADF
  *
@@ -129,13 +130,21 @@ static int cmd_regs(void)
 
 static int pa_level(void)
 {
-    int fd = open(GPIO_DEV, O_RDWR);
-    if (fd < 0) return -errno;
-    gpio_req_t req = { .line = PA_LINE };
-    int rc = ioctl(fd, GPIOCHIP_GET_VALUE, &req);
+    int chip = open(GPIO_DEV, O_RDWR);
+    if (chip < 0) return -errno;
+    /* No direction flag: the request reads the amplifier line without
+     * touching it. */
+    uint32_t offset = PA_LINE;
+    uint64_t flags  = 0;
+    int line = gpio_v2_request(chip, &offset, 1, &flags, 0, "test_audio");
     int saved = errno;
-    close(fd);
-    return rc == 0 ? req.val : -saved;
+    close(chip);
+    if (line < 0) return -saved;
+    uint64_t bits = 0;
+    int rc = gpio_v2_get(line, 0, &bits);
+    saved = errno;
+    close(line);
+    return rc == 0 ? (int)(bits & 1) : -saved;
 }
 
 static void print_pa(const char *when)
@@ -227,6 +236,36 @@ static int cmd_tone(int argc, char **argv)
     int rate = argc >= 5 ? atoi(argv[4]) : 8000;
     if (hz <= 0 || ms <= 0) return 1;
     play(hz, (uint32_t)ms, rate, "tone");
+    return 0;
+}
+
+static int cmd_silence(int argc, char **argv)
+{
+    if (argc < 3) {
+        dprintf(STDOUT_FILENO, "usage: test_audio silence <ms> [rate]\n");
+        return 1;
+    }
+    int ms = atoi(argv[2]);
+    int rate = argc >= 4 ? atoi(argv[3]) : 8000;
+    if (ms <= 0) return 1;
+    int dsp = open(DSP_DEV, O_WRONLY);
+    check(dsp >= 0, "silence: open");
+    if (dsp < 0) return 0;
+    int fmt = AFMT_S16_LE, ch = 1, got = rate;
+    check(ioctl(dsp, SNDCTL_DSP_SETFMT, &fmt) == 0 && ioctl(dsp, SNDCTL_DSP_CHANNELS, &ch) == 0 &&
+          ioctl(dsp, SNDCTL_DSP_SPEED, &got) == 0, "silence: s16 mono, rate");
+    static const int16_t zeros[480];
+    uint32_t total = (uint32_t)got * (uint32_t)ms / 1000u * 2u, sent = 0;
+    while (sent < total) {
+        uint32_t chunk = total - sent;
+        if (chunk > sizeof zeros) chunk = sizeof zeros;
+        ssize_t n = write(dsp, zeros, chunk);
+        if (n <= 0) break;
+        sent += (uint32_t)n;
+    }
+    ioctl(dsp, SNDCTL_DSP_SYNC);
+    check(sent == total, "silence: every byte accepted");
+    check(close(dsp) == 0, "silence: close");
     return 0;
 }
 
@@ -384,6 +423,8 @@ void app_main(void)
         usage = cmd_tone(argc, argv);
     } else if (!strcmp(cmd, "sweep")) {
         cmd_sweep();
+    } else if (!strcmp(cmd, "silence")) {
+        usage = cmd_silence(argc, argv);
     } else if (!strcmp(cmd, "rec")) {
         usage = cmd_rec(argc, argv);
     } else if (!strcmp(cmd, "modes")) {
@@ -393,7 +434,7 @@ void app_main(void)
     }
     if (usage) {
         dprintf(STDOUT_FILENO, "usage: test_audio probe|regs|tone <hz> <ms> [rate]|sweep|"
-                               "rec <ms> [rate]|modes\n");
+                               "silence <ms> [rate]|rec <ms> [rate]|modes\n");
         duneos_exit(2);
     }
     dprintf(STDOUT_FILENO, "test_audio: %d checks, %d failed\n", s_checks, s_failed);

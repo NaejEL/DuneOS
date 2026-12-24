@@ -89,7 +89,9 @@ int hal_lwip_start(void) { return s_lwip_ok ? 0 : -ENOSYS; }
 int duneos_getpid(void) { return 2; }
 
 static int s_io_depth;
+bool duneos_supervisor_signal_point(void) { return false; }
 bool duneos_supervisor_stop_pending(void) { return false; }
+bool duneos_supervisor_stop_overdue(void) { return false; }
 void duneos_supervisor_io_enter(void) { s_io_depth++; }
 void duneos_supervisor_io_leave(void) { s_io_depth--; }
 
@@ -387,7 +389,7 @@ static void test_a_dead_link_gives_an_errno_from_every_call_and_aborts_nothing(v
     CHECK(hal_wifi_survey(out, 4, &n, false) < 0);
     CHECK(hal_wifi_connect_sta("net", "pw") < 0);
     CHECK(hal_wifi_disconnect() < 0);
-    CHECK(hal_wifi_start_ap("net", "pw", 6) < 0);
+    CHECK(hal_wifi_start_ap("net", "pw", 6, NULL) < 0);
     CHECK(hal_wifi_get_rssi(&rssi) < 0);
     CHECK(hal_wifi_get_mac(mac) < 0);
     CHECK(hal_wifi_get_ap_info(out) < 0);
@@ -408,8 +410,8 @@ static void test_every_soft_ap_call_answers_not_supported_and_touches_no_radio_s
     uint8_t macs[2][6];
     uint8_t frame[16] = { 0 };
 
-    CHECK_INT(hal_wifi_start_ap("net", "passphrase1", 6), -ENOTSUP);
-    CHECK_INT(hal_wifi_start_ap("net", NULL, 6), -ENOTSUP);
+    CHECK_INT(hal_wifi_start_ap("net", "passphrase1", 6, NULL), -ENOTSUP);
+    CHECK_INT(hal_wifi_start_ap("net", NULL, 6, NULL), -ENOTSUP);
     CHECK_INT(hal_wifi_set_mode(HAL_WIFI_MODE_APSTA), -ENOTSUP);
     CHECK_INT(hal_wifi_set_mode(HAL_WIFI_MODE_STA), -ENOTSUP);
     CHECK_INT(hal_wifi_stop_ap(), -ENOTSUP);

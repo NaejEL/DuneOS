@@ -1,0 +1,315 @@
+# RAM-05 flash and SD load on the CardPuter, with the 32 KB region serving the heap and the 16 KB cache half in
+# use as /tmp's chunk pool: five rounds of a 200 KB write to /data and a read back, while /tmp files in the pool are
+# written, read and compared, with the soft-AP up and then with the station up:
+#   python3 tools/dbt.py shell script tests/board/ram05_flash_load.yaml --usb 3-2
+# The peer board runs tests/board/net_ram_peer.yaml for the station phase (the open network `net-ram-peer`).
+# In every round the display is redrawn (gfx_demo runs in the background), /dev/dsp is opened and fed ZERO
+# samples only (`test_audio silence`, no sound), and a file is copied to
+# /sd/duneos-test and back, the one directory of the card the script writes. A card must be in the slot,
+# and gfx_demo and test_audio must be on it (`dbt deploy`).
+# The klog step refuses any assert, backtrace, heap corruption, cache-disabled access, guru meditation, watchdog,
+# stack canary or `heap map check failed`.
+description: Five rounds of flash, SD, /tmp pool, display and I2S load with the AP up, then with the station up.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 20
+  - kind: run
+    command: mkdir /sd/duneos-test
+    status: any
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+  - kind: run
+    command: run -b ap_smoke net-ram-test --open
+    status: 0
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: run -b gfx_demo
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: repeat
+    count: 5
+    steps:
+        - kind: run
+          command: echo 0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopq > /data/r05_a
+          status: 0
+        - kind: run
+          command: cat /data/r05_a /data/r05_a > /data/r05_b
+          status: 0
+        - kind: run
+          command: cat /data/r05_b /data/r05_b > /data/r05_c
+          status: 0
+        - kind: run
+          command: cat /data/r05_c /data/r05_c > /data/r05_d
+          status: 0
+        - kind: run
+          command: cat /data/r05_d /data/r05_d > /data/r05_e
+          status: 0
+        - kind: run
+          command: cat /data/r05_e /data/r05_e > /data/r05_f
+          status: 0
+        - kind: run
+          command: cat /data/r05_f /data/r05_f > /data/r05_g
+          status: 0
+        - kind: run
+          command: cat /data/r05_g /data/r05_g > /data/r05_h
+          status: 0
+        - kind: run
+          command: cat /data/r05_h /data/r05_h > /data/r05_i
+          status: 0
+        - kind: run
+          command: cat /data/r05_i /data/r05_i > /data/r05_j
+          status: 0
+        - kind: run
+          command: cat /data/r05_j /data/r05_j > /data/r05_k
+          status: 0
+        - kind: run
+          command: rm -f /data/r05_i /data/r05_j
+          status: 0
+        - kind: run
+          command: cat /data/r05_k /data/r05_k > /data/r05_l
+          status: 0
+        - kind: run
+          command: cat /data/r05_l /data/r05_k /data/r05_h > /data/r05_f200
+          status: 0
+          timeout: 120
+        - kind: run
+          command: wc -c /data/r05_f200
+          status: 0
+          expect:
+            - '204800'
+        - kind: run
+          command: grep -c 0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopq /data/r05_f200
+          status: 0
+          timeout: 120
+          expect:
+            - '^3200$'
+        - kind: run
+          command: grep -v -c 0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopq /data/r05_f200
+          status: any
+          timeout: 120
+          expect:
+            - '^0$'
+        - kind: run
+          command: rm -f /data/r05_a /data/r05_b /data/r05_c /data/r05_d /data/r05_e /data/r05_f /data/r05_g /data/r05_h /data/r05_i /data/r05_j /data/r05_k /data/r05_l
+          status: 0
+        - kind: run
+          command: echo 0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopq > /tmp/r05_t1
+          status: 0
+        - kind: run
+          command: cat /tmp/r05_t1 /tmp/r05_t1 /tmp/r05_t1 /tmp/r05_t1 /tmp/r05_t1 /tmp/r05_t1 /tmp/r05_t1 /tmp/r05_t1 > /tmp/r05_t8
+          status: 0
+        - kind: run
+          command: cat /tmp/r05_t8 /tmp/r05_t8 /tmp/r05_t8 /tmp/r05_t8 /tmp/r05_t8 /tmp/r05_t8 /tmp/r05_t8 /tmp/r05_t8 > /tmp/r05_t64
+          status: 0
+        - kind: run
+          command: wc -c /tmp/r05_t64
+          status: 0
+          expect:
+            - '4096'
+        - kind: run
+          command: grep -c 0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopq /tmp/r05_t64
+          status: 0
+          expect:
+            - '^64$'
+        - kind: run
+          command: grep -v -c 0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopq /tmp/r05_t64
+          status: any
+          expect:
+            - '^0$'
+        - kind: run
+          command: cp /data/r05_f200 /sd/duneos-test/r05_copy
+          status: 0
+          timeout: 120
+        - kind: run
+          command: cp /sd/duneos-test/r05_copy /data/r05_back
+          status: 0
+          timeout: 120
+        - kind: run
+          command: wc -c /data/r05_back
+          status: 0
+          expect:
+            - '204800'
+        - kind: run
+          command: grep -v -c 0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopq /data/r05_back
+          status: any
+          timeout: 120
+          expect:
+            - '^0$'
+        - kind: run
+          command: run test_audio silence 500
+          status: 0
+          timeout: 30
+          expect:
+            - 'test_audio: \d+ checks, 0 failed'
+        - kind: run
+          command: rm -f /data/r05_f200 /data/r05_back /sd/duneos-test/r05_copy /tmp/r05_t1 /tmp/r05_t8 /tmp/r05_t64
+          status: 0
+  - kind: run
+    command: killall gfx_demo
+    status: any
+  - kind: run
+    command: killall ap_smoke
+    status: 0
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+  - kind: run
+    command: run -b wifi_daemon
+    status: 0
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: sleep
+    seconds: 15
+  - kind: run
+    command: run -b gfx_demo
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: repeat
+    count: 5
+    steps:
+        - kind: run
+          command: echo 0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopq > /data/r05_a
+          status: 0
+        - kind: run
+          command: cat /data/r05_a /data/r05_a > /data/r05_b
+          status: 0
+        - kind: run
+          command: cat /data/r05_b /data/r05_b > /data/r05_c
+          status: 0
+        - kind: run
+          command: cat /data/r05_c /data/r05_c > /data/r05_d
+          status: 0
+        - kind: run
+          command: cat /data/r05_d /data/r05_d > /data/r05_e
+          status: 0
+        - kind: run
+          command: cat /data/r05_e /data/r05_e > /data/r05_f
+          status: 0
+        - kind: run
+          command: cat /data/r05_f /data/r05_f > /data/r05_g
+          status: 0
+        - kind: run
+          command: cat /data/r05_g /data/r05_g > /data/r05_h
+          status: 0
+        - kind: run
+          command: cat /data/r05_h /data/r05_h > /data/r05_i
+          status: 0
+        - kind: run
+          command: cat /data/r05_i /data/r05_i > /data/r05_j
+          status: 0
+        - kind: run
+          command: cat /data/r05_j /data/r05_j > /data/r05_k
+          status: 0
+        - kind: run
+          command: rm -f /data/r05_i /data/r05_j
+          status: 0
+        - kind: run
+          command: cat /data/r05_k /data/r05_k > /data/r05_l
+          status: 0
+        - kind: run
+          command: cat /data/r05_l /data/r05_k /data/r05_h > /data/r05_f200
+          status: 0
+          timeout: 120
+        - kind: run
+          command: wc -c /data/r05_f200
+          status: 0
+          expect:
+            - '204800'
+        - kind: run
+          command: grep -c 0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopq /data/r05_f200
+          status: 0
+          timeout: 120
+          expect:
+            - '^3200$'
+        - kind: run
+          command: grep -v -c 0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopq /data/r05_f200
+          status: any
+          timeout: 120
+          expect:
+            - '^0$'
+        - kind: run
+          command: rm -f /data/r05_a /data/r05_b /data/r05_c /data/r05_d /data/r05_e /data/r05_f /data/r05_g /data/r05_h /data/r05_i /data/r05_j /data/r05_k /data/r05_l
+          status: 0
+        - kind: run
+          command: echo 0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopq > /tmp/r05_t1
+          status: 0
+        - kind: run
+          command: cat /tmp/r05_t1 /tmp/r05_t1 /tmp/r05_t1 /tmp/r05_t1 /tmp/r05_t1 /tmp/r05_t1 /tmp/r05_t1 /tmp/r05_t1 > /tmp/r05_t8
+          status: 0
+        - kind: run
+          command: cat /tmp/r05_t8 /tmp/r05_t8 /tmp/r05_t8 /tmp/r05_t8 /tmp/r05_t8 /tmp/r05_t8 /tmp/r05_t8 /tmp/r05_t8 > /tmp/r05_t64
+          status: 0
+        - kind: run
+          command: wc -c /tmp/r05_t64
+          status: 0
+          expect:
+            - '4096'
+        - kind: run
+          command: grep -c 0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopq /tmp/r05_t64
+          status: 0
+          expect:
+            - '^64$'
+        - kind: run
+          command: grep -v -c 0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopq /tmp/r05_t64
+          status: any
+          expect:
+            - '^0$'
+        - kind: run
+          command: cp /data/r05_f200 /sd/duneos-test/r05_copy
+          status: 0
+          timeout: 120
+        - kind: run
+          command: cp /sd/duneos-test/r05_copy /data/r05_back
+          status: 0
+          timeout: 120
+        - kind: run
+          command: wc -c /data/r05_back
+          status: 0
+          expect:
+            - '204800'
+        - kind: run
+          command: grep -v -c 0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopq /data/r05_back
+          status: any
+          timeout: 120
+          expect:
+            - '^0$'
+        - kind: run
+          command: run test_audio silence 500
+          status: 0
+          timeout: 30
+          expect:
+            - 'test_audio: \d+ checks, 0 failed'
+        - kind: run
+          command: rm -f /data/r05_f200 /data/r05_back /sd/duneos-test/r05_copy /tmp/r05_t1 /tmp/r05_t8 /tmp/r05_t64
+          status: 0
+  - kind: run
+    command: killall gfx_demo
+    status: any
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: 0
+  - kind: run
+    command: stop wifi_daemon
+    status: 0
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'assert|backtrace|corrupt heap|cache disabled but cached memory region accessed|guru meditation|watchdog|stack canary|heap map check failed|alloc failed'
+    save: ram05-flash-load-klog.txt

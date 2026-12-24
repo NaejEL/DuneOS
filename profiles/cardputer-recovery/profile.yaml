@@ -12,6 +12,8 @@ name: cardputer-recovery
 board: m5stack-cardputer
 description: "CardPuter recovery — usb_shell, reboot, sd and the process tools, no daemons"
 
+# Minimal on purpose: this image names its few commands by hand and does not use the cli-core
+# group (the recovery path must stay small and must not depend on what the group grows into).
 apps_flash:
   - usb_shell
   - reboot

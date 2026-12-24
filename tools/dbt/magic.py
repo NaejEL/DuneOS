@@ -209,7 +209,7 @@ EXCLUDED_SEGMENTS = {
     "RFSW": _QUALIFIER + "; RFSW_<band>_SW<n> is a 0/1 antenna-switch level",
     "315": _QUALIFIER, "433": _QUALIFIER, "868": _QUALIFIER, "915": _QUALIFIER,
     "IRQ": _QUALIFIER + "; the pin's PIN fires. Promoted, it costs one false "
-           "positive, the GPIOCHIP_SET_IRQ ioctl number",
+           "positive, an ioctl number",
     "RESET": _QUALIFIER + "; the pin's PIN fires. Promoted, it costs one false "
              "positive, the I2C_RESET ioctl number",
     "ARCH": _STRUCTURAL, "BACKEND": _STRUCTURAL, "BOARD": _STRUCTURAL,
@@ -232,8 +232,8 @@ EXCLUDED_SEGMENTS = {
     "LARGEST": _CAPACITY + "; DUNEOS_WIFI_MIN_LARGEST_BLOCK is a RAM floor the WiFi driver tests, not wiring",
     "BLOCK": _CAPACITY + "; only DUNEOS_WIFI_MIN_LARGEST_BLOCK carries it",
     "GPIO": ("the pin's *signal* names it (CS, BL, CHRG, SDA); GPIO alone costs "
-             "five false positives on the tree — the GPIO_PULL_* and GPIO_EDGE_* "
-             "ioctl enumerations and GPIO_EV_RING's capacity"),
+             "false positives on the tree — the GPIO_V2_* uAPI constants "
+             "and GPIO_V2_EV_RING's capacity"),
 }
 
 
@@ -322,7 +322,7 @@ WAIVERS = (
     Waiver(
         "kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc.c",
         "CDC_BOOT_BAUD", "115200",
-        "False positive: the rate tcgetattr reports on /dev/ttyUSB0 before a program "
+        "False positive: the rate tcgetattr reports on /dev/ttyGS0 before a program "
         "sets one. A USB CDC line has no wire rate of its own (the host's line coding "
         "owns it, and nothing here changes it), so it is not a board property and no "
         "board.yaml key could hold it.",
@@ -415,9 +415,17 @@ WAIVERS = (
         "limit, from esp_vfs_fat_get_allocation_unit_size), a property of the "
         "format and not of the board. Same UNIT segment as FAT_MKFS_ALLOC_UNIT.",
     ),
+    Waiver(
+        "kernel/duneos_kernel/include/duneos/gpio_ioctl.h",
+        "GPIO_V2_LINE_NUM_ATTRS_MAX", "10",
+        "False positive (LINUX-04): the Linux gpio uAPI v2 constant, the size of the "
+        "attribute arrays inside gpio_v2_line_request and gpio_v2_line_config, fixed "
+        "by the ABI a ported program is built against. It reaches the lexicon only "
+        "through the NUM segment, which counts attributes here, not a board quantity.",
+    ),
 )
 
-WAIVER_COUNT = 18
+WAIVER_COUNT = 19
 
 
 @dataclass(frozen=True)

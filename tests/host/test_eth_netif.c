@@ -27,6 +27,11 @@
 #define IP4(a, b, c, d) ((uint32_t)(a) | (uint32_t)(b) << 8 | (uint32_t)(c) << 16 | (uint32_t)(d) << 24)
 #define MASK24 IP4(255, 255, 255, 0)
 
+bool duneos_supervisor_stop_pending(void) { return false; }
+bool duneos_supervisor_signal_point(void) { return false; }
+void duneos_supervisor_io_enter(void) {}
+void duneos_supervisor_io_leave(void) {}
+
 void klog_write(char level, const char *tag, const char *fmt, ...)
 {
     (void)level; (void)tag; (void)fmt;
@@ -256,10 +261,9 @@ static void test_a_static_stanza_applies_once_and_holds(void)
         CHECK_INT(read_in(DUNEOS_SIOCGIFNETMASK), MASK24);
         CHECK_INT(read_int(DUNEOS_SIOCGIFMETRIC), 50);
         CHECK_INT(read_int(DUNEOS_SIOCGIFMETHOD), DUNEOS_IF_METHOD_STATIC);
-        struct duneos_ifreq d = named("");
-        CHECK_INT(sioc(DUNEOS_SIOCGDEFROUTE, &d), 0);
-        CHECK_STR(d.ifr_name, "eth0");
-        CHECK_INT(d.u.in.sin_addr, IP4(192, 168, 7, 1));
+        uint32_t gw = 0;
+        CHECK_INT(netdev_default(&gw), H_eth);
+        CHECK_INT(gw, IP4(192, 168, 7, 1));
         CHECK_INT(read_int(DUNEOS_SIOCGIFINDEX), index);
         link_down();
     }
@@ -300,10 +304,9 @@ static void test_a_dhcp_stanza_applies_once_and_holds(void)
         netdev_info_t in = info_of(H_eth);
         CHECK_INT(in.gw_admin, IP4(192, 168, 9, 254));
         CHECK_INT(in.gw, IP4(192, 168, 9, 254));
-        struct duneos_ifreq d = named("");
-        CHECK_INT(sioc(DUNEOS_SIOCGDEFROUTE, &d), 0);
-        CHECK_STR(d.ifr_name, "eth0");
-        CHECK_INT(d.u.in.sin_addr, IP4(192, 168, 9, 254));
+        uint32_t gw = 0;
+        CHECK_INT(netdev_default(&gw), H_eth);
+        CHECK_INT(gw, IP4(192, 168, 9, 254));
     }
 }
 

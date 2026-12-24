@@ -7,8 +7,11 @@
  */
 
 #include <stddef.h>
+#include <stdio.h>
+#include <string.h>
 
 #include "duneos/api.h"
+#include "duneos/slot_row.h"
 #include "tassert.h"
 
 #define SLOT(type, member) (offsetof(type, member) / sizeof(void *))
@@ -113,8 +116,43 @@ static void test_root(void)
     CHECK_INT(offsetof(duneos_api_t, version), 0);
 }
 
+/* The slot row is written into an array the app owns: its 76 B never change. */
+static void test_slot_row(void)
+{
+    CHECK_INT(sizeof(duneos_slot_info_t), 76);
+    CHECK_INT(offsetof(duneos_slot_info_t, name), 0);
+    CHECK_INT(offsetof(duneos_slot_info_t, active), 64);
+    CHECK_INT(offsetof(duneos_slot_info_t, restart_policy), 68);
+    CHECK_INT(offsetof(duneos_slot_info_t, restart_count), 72);
+
+    enum { ROWS = 8, GUARD = 3, OLD_ROW = 76 };
+    /* The layout an app built before any growth sizes its array with: 76 B a row, hard-coded. */
+    static _Alignas(8) unsigned char raw[(GUARD + ROWS + GUARD) * OLD_ROW];
+    memset(raw, 0xA5, sizeof raw);
+    duneos_slot_info_t *rows = (duneos_slot_info_t *)(raw + GUARD * OLD_ROW);
+
+    char name[32];
+    int n = 0;
+    for (int i = 0; i < ROWS + 5; i++) {
+        snprintf(name, sizeof name, "app%d", i);
+        const duneos_slot_src_t src = { name, i % 2 == 0, DUNEOS_RESTART_ALWAYS, (uint32_t)i };
+        n = duneos_slot_row_put(rows, ROWS, n, &src);
+    }
+    CHECK_INT(n, ROWS);
+    for (int i = 0; i < ROWS; i++) {
+        snprintf(name, sizeof name, "app%d", i);
+        CHECK_INT(strcmp(rows[i].name, name), 0);
+        CHECK_INT(rows[i].restart_count, i);
+    }
+    int intact = 1;
+    for (size_t i = 0; i < GUARD * OLD_ROW; i++) intact &= raw[i] == 0xA5;
+    for (size_t i = (GUARD + ROWS) * OLD_ROW; i < sizeof raw; i++) intact &= raw[i] == 0xA5;
+    CHECK_INT(intact, 1);
+}
+
 int main(void)
 {
+    test_slot_row();
     test_fs();
     test_mem();
     test_thread();

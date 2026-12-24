@@ -18,6 +18,9 @@
 #include "board_config.h"
 #include "sdkconfig.h"
 
+#include <errno.h>
+#include <stdbool.h>
+
 #ifdef CONFIG_DUNEOS_ENCODER_TRACE
 #include "enc_decode_trace.h"
 #include "freertos/FreeRTOS.h"
@@ -82,6 +85,8 @@ static void enc_trace_task(void *arg)
 }
 #endif
 
+static duneos_hal_encoder_t *s_enc;
+
 void enc_quadrature_init(void)
 {
     const duneos_hal_encoder_config_t cfg = {
@@ -95,11 +100,33 @@ void enc_quadrature_init(void)
         klog_e(TAG, "encoder open failed");
         return;
     }
+    s_enc = enc;
     klog_i(TAG, "encoder A=%d B=%d ready", DUNEOS_ENCODER_A_PIN, DUNEOS_ENCODER_B_PIN);
 #ifdef CONFIG_DUNEOS_ENCODER_TRACE
     if (xTaskCreate(enc_trace_task, "enc_trace", TRACE_STACK_BYTES, NULL,
                     tskIDLE_PRIORITY + 1, NULL) != pdPASS)
         klog_e(TAG, "encoder trace task not started");
 #endif
-    (void)enc; /* handle is never closed — encoder runs for the lifetime of the kernel */
+}
+
+/* Sleep-ready (INPUT-ISR-01): park the counter and arm A/B as wake lines, then
+ * re-seat the decoder and count again. The handle is never closed. */
+void enc_sleep_enter(void)
+{
+    if (!s_enc)
+        return;
+    int rc = duneos_hal_encoder_park(s_enc);
+    if (rc != 0 && rc != -ENOTSUP)
+        klog_w(TAG, "encoder park failed: %d", rc);
+}
+
+void enc_sleep_leave(void)
+{
+    if (s_enc)
+        duneos_hal_encoder_resume(s_enc);
+}
+
+bool enc_wake_active(void)
+{
+    return s_enc && duneos_hal_encoder_wake_active(s_enc);
 }

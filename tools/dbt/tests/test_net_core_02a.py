@@ -64,7 +64,7 @@ def test_hal_lwip_start_returns_before_tcpip_init_when_a_thread_runs():
 
 def test_the_registry_serialises_its_stack_start():
     src = indexed(f"{KERNEL}/src/drivers/net/netdev.c")
-    start = src[src.index("int netdev_stack_start(void)"):src.index("int netdev_loopback_register")]
+    start = src[src.index("static int netdev_stack_start_impl(void)"):src.index("int netdev_loopback_register")]
     assert "s_starting" in start
     assert start.count("hal_lwip_start()") == 1
 
@@ -260,6 +260,6 @@ def test_the_board_script_has_a_gateway_placeholder_and_no_credential():
     text = indexed("tests/board/net-core-02a.yaml")
     steps = yaml.safe_load(text)["steps"]
     commands = [s.get("command", "") for s in steps]
-    assert "ping GATEWAY 3" in commands
+    assert "ping -c 3 GATEWAY" in commands
     assert any(s.get("kind") == "klog" and s.get("alerts") == "none" for s in steps)
     assert not re.search(r"(?im)^\s*(?!#).*(psk|passphrase|password|ssid\s*[:=])", text)

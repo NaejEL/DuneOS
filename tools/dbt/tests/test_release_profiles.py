@@ -15,12 +15,19 @@ PROFILES = {
     "cardputer-release": ("m5stack-cardputer", "cardputer-full"),
     "t-embed-release": ("lilygo-t-embed-cc1101", "t-embed-gfx"),
 }
-USER_ALLOWED = {"splash", "launcher", "settings", "wifi", "bqinfo", "bqprov"}
+# `recover` is the screen the supervisor shows when the app that should be there cannot be
+# restarted (ADR 031 addendum): it must be in flash, since the SD may be what failed.
+USER_ALLOWED = {"splash", "launcher", "settings", "wifi", "bqinfo", "bqprov", "recover"}
 # A developer tool, not boot-critical: the CardPuter image has 24 free blocks
 # against a 26-block margin with it (flash minimal, assets on SD).
+# `evtest` and `wpa_cli` (diagnostics) leave the CardPuter image for the blocks recover takes in flash.
 # `edit` (EDIT-01) ships on the SD card of the -full profiles; a release image
 # leaves it out until the owner decides to spend flash on it.
-FLASH_EXEMPT = {"cardputer-release": {"shot", "edit", "sh"}, "t-embed-release": {"edit"}}
+# The network commands ship on the SD card of the -full profiles; a release image carries no
+# network service and no configuration file, and keeps its flash margin.
+NET_COMMANDS = {"hostapd_cli", "ifup", "ifdown", "wget"}
+FLASH_EXEMPT = {"cardputer-release": {"shot", "edit", "evtest", "wpa_cli", "sh"} | NET_COMMANDS,
+                "t-embed-release": {"edit"} | NET_COMMANDS}
 REQUIRED = {"launcher", "splash", "settings", "reboot", "usbmode"}
 
 
@@ -88,6 +95,6 @@ def test_every_shell_command_under_apps_system_bin_is_in_the_flash_image(name):
     board = expand_doc(tracked_yaml(f"profiles/{name}/profile.yaml"))["board"]
     cfg = tracked_yaml(f"boards/{board}/board.yaml")
     cfg = cfg.get("board", cfg) or {}
-    no_companion = set() if cfg.get("companions") else {"fwupd"}   # ADR 076
+    no_companion = set() if cfg.get("companions") else {"companion"}   # ADR 076
     missing = commands - apps - FLASH_EXEMPT.get(name, set()) - no_companion
     assert not missing, sorted(missing)

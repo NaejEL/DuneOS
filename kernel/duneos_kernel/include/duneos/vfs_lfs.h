@@ -14,16 +14,19 @@
  *
  * The geometry and the file attribute are exactly what the esp_littlefs component
  * ran with before S4, because the /data partition it wrote must mount unchanged:
- * 4096-byte blocks, 128-byte reads and programs, a 512-byte cache, a 128-byte
- * lookahead, 512 block cycles, name_max/file_max/attr_max left to the superblock
- * (255, 2^31-1, 1022 on every image in the field), and a time_t modification time
- * in attribute 't'. Nothing here sets a disk version: a mount never writes, and the
- * first write leaves the superblock at the core's own version (2.1) whatever it
- * found.
+ * 4096-byte blocks, 128-byte programs, a 512-byte cache, a 128-byte lookahead, 512
+ * block cycles, name_max/file_max/attr_max left to the superblock (255, 2^31-1, 1022
+ * on every image in the field), and a time_t modification time in attribute 't'.
+ * Nothing here sets a disk version: a mount never writes, and the first write leaves
+ * the superblock at the core's own version (2.1) whatever it found.
+ *
+ * The read size is not an on-flash property: the core uses it only to align and size
+ * reads, and it is not in the superblock. It equals the cache (512), so a directory
+ * scan costs a quarter of the flash reads it cost at 128, with the same buffers.
  */
 
 #define DUNEOS_LFS_BLOCK_SIZE   4096u
-#define DUNEOS_LFS_READ_SIZE    128u
+#define DUNEOS_LFS_READ_SIZE    512u
 #define DUNEOS_LFS_PROG_SIZE    128u
 #define DUNEOS_LFS_CACHE_SIZE   512u
 #define DUNEOS_LFS_LOOKAHEAD    128u
@@ -53,3 +56,8 @@ int  duneos_lfs_disk_version(duneos_lfs_t *fs, uint32_t *version);
 
 /* The mount-table entry: `ctx` is the duneos_lfs_t. */
 extern const duneos_vfs_backend_t duneos_lfs_backend;
+
+/* Called after each flash program or erase that completed. The supervisor sets it to its
+ * progress mark, so a task inside a kernel section on this file system is seen to make
+ * progress for the liveness bound. NULL (and nothing happens) until then and on the host. */
+extern void (*duneos_lfs_progress_hook)(void);

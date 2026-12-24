@@ -1,8 +1,7 @@
 #pragma once
 
 /*
- * ifconfig's pure half: one interface, or the default route, as the text ifconfig
- * prints. No libc beyond snprintf and the string functions (strcmp, strncmp) and no kernel call, so the host suite compiles
+ * ifconfig's pure half: one interface as the text ifconfig prints. No libc beyond snprintf and the string functions (strcmp, strncmp) and no kernel call, so the host suite compiles
  * this file as shipped (tests/host/test_netdev_ifconfig.c).
  */
 
@@ -13,6 +12,7 @@
 typedef struct {
     const char *name;
     unsigned    flags;          /* IFF_* */
+    unsigned    mtu;
     bool        has_addr;
     uint32_t    ip, mask;       /* as the kernel stores them: first octet in the low byte */
     bool        has_mac;
@@ -25,9 +25,6 @@ typedef struct {
  * truncated to fit cap (a terminating NUL is always written when cap > 0). */
 size_t ifc_format_iface(char *out, size_t cap, const ifc_view_t *v);
 
-/* "default via <gw> dev <dev>", or "no default route" when dev is NULL. */
-size_t ifc_format_default(char *out, size_t cap, const char *dev, uint32_t gw);
-
 /*
  * The report for a board whose wired link is not in the interface registry (it has /dev/eth0 and
  * no `eth0` in getifaddrs): what ifconfig printed before the registry carried it. Kept for
@@ -35,8 +32,6 @@ size_t ifc_format_default(char *out, size_t cap, const char *dev, uint32_t gw);
  */
 typedef struct {
     bool        up;
-    uint32_t    speed_mbps;
-    bool        full_duplex;
     bool        has_info;       /* the old getter answered: the strings below are valid */
     const char *ip, *netmask, *gw, *mac;
 } ifc_legacy_eth_t;
@@ -44,9 +39,8 @@ typedef struct {
 size_t ifc_format_legacy_eth(char *out, size_t cap, const ifc_legacy_eth_t *l);
 
 /*
- * The whole run, over what the platform provides. Every step that can fail for want
- * of a network layer (no socket, no interface, no route) degrades to "nothing to
- * list": the run still ends with the default-route line and returns 0.
+ * The whole run, over what the platform provides. A missing network layer (no socket, no
+ * interface) lists nothing and returns 0; naming an interface that is not there returns 1.
  */
 typedef struct {
     void *ctx;
@@ -56,13 +50,9 @@ typedef struct {
     void (*sock_close)(void *ctx, int fd);
     /* The idx-th interface (0-based) into *v: 1, or 0 past the last. `sock` may be -1. */
     int  (*iface)(void *ctx, int idx, int sock, ifc_view_t *v);
-    /* Called after an interface's block (the radio's or the wire's extra lines); optional. */
-    void (*iface_extra)(void *ctx, const ifc_view_t *v);
     /* Called when a run over every interface listed no eth*: a wired link that is not in the
      * registry reports itself here; optional. */
     void (*no_eth)(void *ctx);
-    /* 0 with the device name and gateway, or -1 for no default route. */
-    int  (*default_route)(void *ctx, int sock, char *dev, size_t devsz, uint32_t *gw);
     void (*out)(void *ctx, const char *text);
     /* Diagnostics ("no such interface", a refused change): stderr. Optional: `out` when NULL. */
     void (*err)(void *ctx, const char *text);
@@ -70,7 +60,11 @@ typedef struct {
     int  (*set_up)(void *ctx, int sock, const char *name, bool up);
 } ifc_env_t;
 
-/* `only`: one interface by name, or NULL for all. Returns the exit status, 0. */
+#define IFC_EXIT_FAIL  1
+#define IFC_EXIT_USAGE 1   /* ADR 033: a usage error is 1 for every command but grep and test */
+
+/* `only`: one interface by name, or NULL for all. Returns the exit status: 0, or
+ * IFC_EXIT_FAIL when the named interface does not exist. */
 int ifc_run(const ifc_env_t *env, const char *only);
 
 typedef enum { IFC_LIST, IFC_SET_UP, IFC_SET_DOWN } ifc_act_t;
@@ -81,8 +75,8 @@ typedef struct {
 } ifc_cmd_t;
 
 /* argv[0] is "ifconfig": no argument lists everything, `<if>` one interface,
- * `<if> up` and `<if> down` change it. 0, or 2 for anything else (the caller prints
- * IFC_USAGE). */
+ * `<if> up` and `<if> down` change it. 0, or IFC_EXIT_USAGE for anything else (the
+ * caller prints IFC_USAGE). */
 int ifc_parse(int argc, char *const argv[], ifc_cmd_t *out);
 
 #define IFC_USAGE "usage: ifconfig [<if> [up|down]]\r\n"

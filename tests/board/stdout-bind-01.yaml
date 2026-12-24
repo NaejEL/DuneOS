@@ -1,0 +1,25 @@
+# STDOUT-BIND-01 board run, one serial session per board:
+#   python3 tools/dbt.py shell script tests/board/stdout-bind-01.yaml --usb <port> --log stdout-bind-01.log
+# The M5Stack Core, the only board that showed the defect, runs it three times (30 boots).
+# Only ps, klog and reboot: no motor node, no bala.
+# The first commands after a boot race the launcher's first opens against the shell's first
+# fd 1 bind; a lost bind used to answer `ps: cannot start (Not supported)` (status 126).
+description: Ten boots, each followed at once by two ps runs and a klog free of stdout bind errors and of the default alerts.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: repeat
+    count: 10
+    steps:
+      - kind: reboot
+        timeout: 120
+      - kind: run
+        command: ps
+        status: 0
+      - kind: run
+        command: ps
+        status: 0
+      - kind: klog
+        this_boot: true
+        alerts: none
+        alerts_pattern: 'stdout: |backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog'

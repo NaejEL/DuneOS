@@ -36,7 +36,8 @@
  *
  * `whole_path` is for a backend mounted below "/" that still wants the full path
  * rather than the part after its mount point: the esp_vfs console devices, whose
- * esp_vfs registration is keyed on that full path.
+ * esp_vfs registration is keyed on that full path. Such a backend's write runs in a
+ * kernel section; its read does not, as the SDK serves it.
  */
 typedef struct duneos_vfs_backend {
     const char *name;
@@ -63,4 +64,21 @@ typedef struct duneos_vfs_backend {
     void   *(*opendir)(void *ctx, const char *path, int *err);
     struct dirent *(*readdir)(void *ctx, void *dir);
     int     (*closedir)(void *ctx, void *dir);
+    /* read and write of this backend wait for a peer (a device, a pipe, a socket) and
+     * take the supervisor's safe points themselves: the dispatch does not put them in
+     * a kernel section. Every other call of every backend runs in one (ADR 060). */
+    bool    waits;
 } duneos_vfs_backend_t;
+
+/*
+ * The hooks the supervisor installs at boot to make a call a kernel section
+ * (duneos_supervisor_io_enter/leave). NULL, and a no-op, until then and in the host
+ * suites that do not link a supervisor.
+ */
+extern void (*duneos_vfs_section_enter_hook)(void);
+extern void (*duneos_vfs_section_leave_hook)(void);
+
+/* True when a section was opened for a call to `be`; pass it to _end. `wait_op`: the
+ * call is a read or a write. */
+bool duneos_vfs_section_begin(const duneos_vfs_backend_t *be, bool wait_op);
+void duneos_vfs_section_end(bool opened);

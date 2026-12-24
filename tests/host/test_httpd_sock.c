@@ -37,6 +37,30 @@ void *__wrap_realloc(void *p, size_t n)
     return __real_realloc(p, n);
 }
 
+/* A fake interface table behind getifaddrs: "ap0" has the address the test sets (0: none). */
+#include <ifaddrs.h>
+static uint32_t g_ap0_addr;
+
+static struct ifaddrs     g_fake_ifa;
+static struct sockaddr_in g_fake_sin;
+
+int __wrap_getifaddrs(struct ifaddrs **ifap)
+{
+    memset(&g_fake_ifa, 0, sizeof(g_fake_ifa));
+    memset(&g_fake_sin, 0, sizeof(g_fake_sin));
+    g_fake_sin.sin_family = AF_INET;
+    g_fake_sin.sin_addr.s_addr = g_ap0_addr;
+    g_fake_ifa.ifa_name = (char *)"ap0";
+    g_fake_ifa.ifa_addr = g_ap0_addr ? (struct sockaddr *)&g_fake_sin : NULL;
+    *ifap = &g_fake_ifa;
+    return 0;
+}
+
+void __wrap_freeifaddrs(struct ifaddrs *ifa)
+{
+    (void)ifa;
+}
+
 #define BIG 20000
 
 static char g_big_path[64], g_zero_path[64];
@@ -362,6 +386,112 @@ static void test_content_types(void)
     CHECK_STR(httpd_content_type_for("/a.b/noext"), "application/octet-stream");
 }
 
+static uint16_t free_port(void)
+{
+    int fd = socket(AF_INET, SOCK_STREAM, 0);
+    struct sockaddr_in sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sin_family = AF_INET;
+    sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    CHECK_INT(bind(fd, (struct sockaddr *)&sa, sizeof(sa)), 0);
+    socklen_t len = sizeof(sa);
+    CHECK_INT(getsockname(fd, (struct sockaddr *)&sa, &len), 0);
+    close(fd);
+    return ntohs(sa.sin_port);
+}
+
+static bool answers_on(uint16_t port, httpd_t *srv)
+{
+    int fd = socket(AF_INET, SOCK_STREAM, 0);
+    struct sockaddr_in sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sin_family = AF_INET;
+    sa.sin_port = htons(port);
+    sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    if (connect(fd, (struct sockaddr *)&sa, sizeof(sa)) != 0) {
+        close(fd);
+        return false;
+    }
+    const char req[] = "GET /mem HTTP/1.1\r\nHost: x\r\n\r\n";
+    CHECK_INT(write(fd, req, sizeof(req) - 1), (int)sizeof(req) - 1);
+    for (int i = 0; i < 20; i++) httpd_poll(srv, 20);
+    char buf[256];
+    ssize_t n = read(fd, buf, sizeof(buf) - 1);
+    close(fd);
+    if (n <= 0) return false;
+    buf[n] = '\0';
+    return strstr(buf, "200 OK") != NULL;
+}
+
+static void test_listen_on_an_address_an_interface_or_anything(void)
+{
+    httpd_t srv;
+    uint16_t port = free_port();
+
+    httpd_init(&srv);
+    CHECK_INT(httpd_route(&srv, "/mem", h_mem, NULL), 0);
+    CHECK_INT(httpd_listen_on(&srv, NULL, port), 0);
+    CHECK(answers_on(port, &srv));
+    httpd_close(&srv);
+
+    CHECK_INT(httpd_listen_on(&srv, "*", port), 0);
+    CHECK(answers_on(port, &srv));
+    httpd_close(&srv);
+
+    CHECK_INT(httpd_listen_on(&srv, "127.0.0.1", port), 0);
+    CHECK(answers_on(port, &srv));
+    httpd_close(&srv);
+
+    CHECK_INT(httpd_listen_on(&srv, "not an address", port), -EINVAL);
+
+    g_ap0_addr = htonl(INADDR_LOOPBACK);
+    CHECK_INT(httpd_listen_on(&srv, "ap0", port), 0);
+    CHECK(!httpd_pending(&srv));
+    CHECK(answers_on(port, &srv));
+    httpd_close(&srv);
+}
+
+static void test_an_interface_without_an_address_binds_at_the_first_poll_after_one_appears(void)
+{
+    httpd_t srv;
+    uint16_t port = free_port();
+
+    g_ap0_addr = 0;
+    httpd_init(&srv);
+    CHECK_INT(httpd_route(&srv, "/mem", h_mem, NULL), 0);
+    CHECK_INT(httpd_listen_on(&srv, "ap0", port), 0);
+    CHECK(httpd_pending(&srv));
+    CHECK_INT(httpd_poll(&srv, 10), 0);
+    CHECK(httpd_pending(&srv));
+    CHECK(!answers_on(port, &srv));
+
+    g_ap0_addr = htonl(INADDR_LOOPBACK);
+    for (int i = 0; i < 40 && httpd_pending(&srv); i++) httpd_poll(&srv, 20);
+    CHECK(!httpd_pending(&srv));
+    CHECK(answers_on(port, &srv));
+
+    g_ap0_addr = 0;
+    for (int i = 0; i < 80 && !httpd_pending(&srv); i++) httpd_poll(&srv, 20);
+    CHECK(httpd_pending(&srv));
+    CHECK(!answers_on(port, &srv));
+    httpd_close(&srv);
+}
+
+static void test_a_port_in_use_is_eaddrinuse(void)
+{
+    httpd_t a, b;
+    uint16_t port = free_port();
+    httpd_init(&a);
+    httpd_init(&b);
+    CHECK_INT(httpd_listen_on(&a, "*", port), 0);
+    CHECK_INT(httpd_listen_on(&b, "*", port), -EADDRINUSE);
+    CHECK_INT(httpd_listen_on(&b, "127.0.0.1", port), -EADDRINUSE);
+    g_ap0_addr = htonl(INADDR_LOOPBACK);
+    CHECK_INT(httpd_listen_on(&b, "ap0", port), -EADDRINUSE);
+    httpd_close(&a);
+    httpd_close(&b);
+}
+
 int main(void)
 {
     make_file(g_big_path, sizeof(g_big_path), BIG);
@@ -377,6 +507,9 @@ int main(void)
     test_missing_file_is_404();
     test_head_of_a_file_has_no_body();
     test_a_silent_client_is_timed_out();
+    test_listen_on_an_address_an_interface_or_anything();
+    test_an_interface_without_an_address_binds_at_the_first_poll_after_one_appears();
+    test_a_port_in_use_is_eaddrinuse();
 
     httpd_close(&g_srv);
     unlink(g_big_path);

@@ -13,6 +13,8 @@
 #include "duneos/klog.h"
 #include "duneos/net_stack.h"
 #include "duneos/osal.h"
+#include "duneos/section.h"
+#include "duneos/stop_wait.h"
 
 #include "lwip/dhcp.h"
 #include "lwip/etharp.h"
@@ -318,7 +320,13 @@ int duneos_netif_wait_ip(uint32_t timeout_ms)
     if (!s_wait) return -1;
 
     uint32_t to = timeout_ms == 0 ? OSAL_WAIT_FOREVER : timeout_ms;
-    if (osal_sem_take(s_wait, to) != 0) return -1;
+    int taken = duneos_sem_take_stop(s_wait, to);
+    if (taken == -EINTR) {
+        (void)duneos_supervisor_signal_point();
+        errno = EINTR;
+        return -1;
+    }
+    if (taken != 0) return -1;
     if (netdev_default(NULL) >= 0) {
         /* Cascade the wake so every waiter that blocked before the route came up
          * releases; a leftover token is drained when the route goes. */
@@ -559,7 +567,7 @@ static slot_t *slot_at(int h)
     return used ? &s_tab[h] : NULL;
 }
 
-int netdev_stack_start(void)
+static int netdev_stack_start_impl(void)
 {
     /* One caller starts the stack; a concurrent one waits for its outcome and, when it
      * failed, becomes the next starter. */
@@ -589,6 +597,13 @@ int netdev_stack_start(void)
     if (rc == 0) s_up = true;
     osal_critical_exit(&s_mux);
     return rc;
+}
+
+/* A task deleted in the middle would leave s_starting set, and every later start would wait
+ * for it for ever. */
+int netdev_stack_start(void)
+{
+    return DUNEOS_SECTION(netdev_stack_start_impl());
 }
 
 int netdev_loopback_register(void)

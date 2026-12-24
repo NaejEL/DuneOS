@@ -79,6 +79,8 @@ static struct {
     int    default_calls;
     uint32_t add_ip, add_mask, add_gw;
     unsigned dhcps_flags;
+    unsigned ap_caps;
+    hal_wifi_ap_sec_t ap_sec;
 } g;
 
 static void step(int s)
@@ -123,7 +125,9 @@ void osal_mem_info(uint32_t flags, osal_mem_info_t *out)
 int duneos_getpid(void) { return g.pid; }
 
 static int s_io_depth;
+bool duneos_supervisor_signal_point(void) { return false; }
 bool duneos_supervisor_stop_pending(void) { return false; }
+bool duneos_supervisor_stop_overdue(void) { return false; }
 void duneos_supervisor_io_enter(void) { s_io_depth++; }
 void duneos_supervisor_io_leave(void) { s_io_depth--; }
 
@@ -267,9 +271,15 @@ int hal_wifi_set_mode(hal_wifi_mode_t m)
     return 0;
 }
 
-int hal_wifi_start_ap(const char *ssid, const char *psk, uint8_t channel)
+unsigned hal_wifi_ap_caps(void)
+{
+    return g.ap_caps;
+}
+
+int hal_wifi_start_ap(const char *ssid, const char *psk, uint8_t channel, const hal_wifi_ap_sec_t *sec)
 {
     g.ap_hal_calls++;
+    g.ap_sec = *sec;
     step(S_START_AP);
     if (g.reap_pid_in_start) duneos_wifi_ap_reap(g.reap_pid_in_start);
     snprintf(g.ap_ssid, sizeof(g.ap_ssid), "%s", ssid);
@@ -338,9 +348,12 @@ static void stations(int n, const uint8_t macs[][6])
     for (int i = 0; i < n; i++) memcpy(g.stations[i], macs[i], 6);
 }
 
+#define ALL_CAPS (HAL_WIFI_AP_CAP_AP | HAL_WIFI_AP_CAP_SAE | HAL_WIFI_AP_CAP_GCMP)
+
 static void fresh_ap(void)
 {
     roomy();
+    g.ap_caps = ALL_CAPS;
     g.pid = 7;
     g.mode_rc = g.start_rc = g.mac_rc = g.dhcps_rc = 0;
     g.reap_pid_in_start = 0;
@@ -856,13 +869,57 @@ static void test_layout_is_frozen(void)
     CHECK_INT(offsetof(duneos_wifi_ap_status_t, open), 70);
     CHECK_INT(offsetof(duneos_wifi_ap_status_t, channel), 71);
     CHECK_INT(offsetof(duneos_wifi_ap_status_t, stations), 72);
-    CHECK_INT(offsetof(duneos_wifi_ap_status_t, reserved), 73);
+    CHECK_INT(offsetof(duneos_wifi_ap_status_t, key_mgmt), 73);
+    CHECK_INT(offsetof(duneos_wifi_ap_status_t, cipher), 74);
+    CHECK_INT(offsetof(duneos_wifi_ap_status_t, reserved), 75);
 
     CHECK_INT(sizeof(duneos_wifi_ap_client_t), 22);
     CHECK_INT(offsetof(duneos_wifi_ap_client_t, mac), 0);
     CHECK_INT(offsetof(duneos_wifi_ap_client_t, ip), 6);
     CHECK_INT(DUNEOS_WIFI_AP_OPEN, 1);
     CHECK_INT(DUNEOS_WIFI_AP_MAX_STATIONS, 4);
+}
+
+/* ---- NET-SVC-01 ---------------------------------------------------------------------------- */
+
+static void test_ap_security_request_reaches_the_hal_and_the_status(void)
+{
+    fresh_ap();
+    duneos_wifi_ap_status_t st;
+
+    CHECK_INT(start_wpa2(1), 0);
+    CHECK_INT(g.ap_sec.auth, HAL_WIFI_AUTH_WPA2_PSK);
+    CHECK_INT(g.ap_sec.cipher, HAL_WIFI_AP_CIPHER_DEFAULT);
+    CHECK_INT(g.ap_sec.pmf, HAL_WIFI_AP_PMF_DEFAULT);
+    CHECK_INT(duneos_wifi_ap_status(&st), 0);
+    CHECK_INT(st.key_mgmt, 2);
+    CHECK_INT(st.cipher, 3);
+    down();
+
+    CHECK_INT(duneos_wifi_ap_start("lab-ap", NULL, 1, DUNEOS_WIFI_AP_OPEN), 0);
+    CHECK_INT(g.ap_sec.auth, HAL_WIFI_AUTH_OPEN);
+    CHECK_INT(duneos_wifi_ap_status(&st), 0);
+    CHECK_INT(st.key_mgmt, 0);
+    CHECK_INT(st.cipher, 0);
+    down();
+
+    unsigned sae = DUNEOS_WIFI_AP_KM_SAE | DUNEOS_WIFI_AP_CIPHER_CCMP | DUNEOS_WIFI_AP_PMF_REQUIRED;
+    CHECK_INT(duneos_wifi_ap_start("lab-ap", "passphrase1", 1, sae), 0);
+    CHECK_INT(g.ap_sec.auth, HAL_WIFI_AUTH_WPA3_PSK);
+    CHECK_INT(g.ap_sec.pmf, HAL_WIFI_AP_PMF_REQUIRED);
+    CHECK_INT(duneos_wifi_ap_status(&st), 0);
+    CHECK_INT(st.key_mgmt, 4);
+    CHECK_INT(st.cipher, 2);
+    down();
+
+    g.ap_caps = HAL_WIFI_AP_CAP_AP;
+    int calls = g.ap_hal_calls;
+    CHECK_INT(duneos_wifi_ap_start("lab-ap", "passphrase1", 1, sae), -ENOTSUP);
+    CHECK_INT(g.ap_hal_calls, calls);
+    g.ap_caps = 0;
+    CHECK_INT(start_wpa2(1), -ENOTSUP);
+    CHECK_INT(duneos_wifi_ap_start("lab-ap", "passphrase1", 1, 0x8000u), -EINVAL);
+    g.ap_caps = ALL_CAPS;
 }
 
 /* ---- NET-CORE-01 --------------------------------------------------------------------------- */
@@ -952,6 +1009,34 @@ static void test_ap0_persistence(void)
     CHECK(!(in.flags & DUNEOS_IFF_UP));
 
     CHECK_INT(duneos_wifi_ap_start("lab-ap", NULL, 1, DUNEOS_WIFI_AP_OPEN | 0x4u), -EINVAL);
+}
+
+/* The built-in start leaves a DHCP server running, and the kernel refuses an address under it
+ * (-EBUSY); ifupdown stops the server first. The stop then removes only the built-in address. */
+static void test_ap_stop_removes_only_the_builtin_address(void)
+{
+    fresh_ap();
+    CHECK_INT(duneos_wifi_init(), 0);
+    CHECK_INT(duneos_wifi_ap_start("lab-ap", NULL, 1, DUNEOS_WIFI_AP_OPEN), 0);
+    netdev_info_t in = ap_info();
+    CHECK_INT(in.ip, IP4(192, 168, 4, 1));
+    CHECK(in.dhcps);
+    CHECK_INT(netdev_set_addr(netdev_find("ap0"), IP4(192, 168, 5, 1), IP4(255, 255, 255, 0)), -EBUSY);
+
+    CHECK_INT(netdev_dhcps_stop(netdev_find("ap0")), 0);
+    ap_ioctl_addr(IP4(192, 168, 5, 1));
+    CHECK_INT(duneos_wifi_ap_stop(), 0);
+    in = ap_info();
+    CHECK_INT(in.ip, IP4(192, 168, 5, 1));
+    CHECK(!(in.flags & DUNEOS_IFF_UP));
+
+    CHECK_INT(duneos_wifi_ap_start("lab-ap", NULL, 1, DUNEOS_WIFI_AP_OPEN | DUNEOS_WIFI_AP_LINK_ONLY), 0);
+    CHECK_INT(duneos_wifi_ap_stop(), 0);
+
+    CHECK_INT(duneos_wifi_ap_start("lab-ap", NULL, 1, DUNEOS_WIFI_AP_OPEN), 0);
+    CHECK_INT(ap_info().ip, IP4(192, 168, 4, 1));
+    CHECK_INT(duneos_wifi_ap_stop(), 0);
+    CHECK_INT(ap_info().ip, 0);
 }
 
 /* AC21: the station no longer forces itself default; a wired link with a lower metric keeps it. */
@@ -1147,6 +1232,7 @@ static void test_a_radio_that_cannot_be_released_stays_up_and_says_so_once(void)
 
 int main(void)
 {
+    g.ap_caps = ALL_CAPS;
     lwip_sim.on_add     = on_netif_add;
     lwip_sim.on_remove  = on_netif_remove;
     lwip_sim.on_default = on_netif_default;
@@ -1166,8 +1252,10 @@ int main(void)
     test_clients();
     test_preflight();
     test_hosted_refusal();
+    test_ap_security_request_reaches_the_hal_and_the_status();
     test_secrets_never_logged();
     test_ap0_persistence();
+    test_ap_stop_removes_only_the_builtin_address();
     test_ap_paths_hand_lwip_no_caller_memory();
     test_station_not_forced_default();
     test_ifconfig_down_frees_the_radio_and_blocks_connects_until_up();

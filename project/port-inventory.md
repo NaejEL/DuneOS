@@ -38,6 +38,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_kernel/Kconfig` | cfg, isa | none | keep | help text only names ESP32-S3/PCNT |
 | `kernel/duneos_kernel/idf_component.yml` | cfg, isa | none | keep | `esp32p4` already in the target list |
 | `kernel/duneos_kernel/include/duneos/api.h` | api | abi | keep | table members `esp_restart` and `esp_get_free_heap_size`; both exist on the P4 |
+| `kernel/duneos_kernel/include/duneos/heap_map.h` | isa | none | keep | the S3 idle-RAM policy: the chip name in the plan, nothing else; header-only so a host test runs it |
 | `kernel/duneos_kernel/include/duneos/osal.h` | api, cfg, inc, rtos | OSAL | keep | `ESP_PLATFORM` split; FreeRTOS exists on the P4 |
 | `kernel/duneos_kernel/include/duneos/vfs_errno.h` | api, cfg, inc | none | keep | `esp_err_t` codes on target; header-only so a host test runs it |
 | `kernel/duneos_kernel/src/api.c` | api, inc | abi | keep | `esp_err_t` in the loader entry points |
@@ -47,9 +48,9 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c` | api | none | keep | `esp_err_t` from `st7789_hw_init` |
 | `kernel/duneos_kernel/src/drivers/display/st7789_hw.c` | api, inc, rtos | none | keep | `spi_master` and FreeRTOS direct |
 | `kernel/duneos_kernel/src/drivers/display/st7789_hw.h` | api, inc | none | keep | |
-| `kernel/duneos_kernel/src/drivers/gpio/drv_gpio.c` | inc, rtos | none | keep | |
 | `kernel/duneos_kernel/src/drivers/gpio/drv_gpiochip_pcf8574.c` | inc, rtos | none | keep | |
 | `kernel/duneos_kernel/src/drivers/gpio/drv_gpiochip_sx1509.c` | inc, rtos | none | keep | |
+| `kernel/duneos_kernel/src/drivers/input/btn_irq.c` | inc, rtos | HAL | keep | GPIO buttons on interrupts; one FreeRTOS one-shot timer confirms the debounce (`btn_debounce.c` is pure) |
 | `kernel/duneos_kernel/src/drivers/input/drv_input.c` | inc, rtos | none | keep | |
 | `kernel/duneos_kernel/src/drivers/input/enc_quadrature.c` | cfg, inc, rtos | none | keep | picks PCNT or GPIO fallback by Kconfig; PCNT exists on the P4 |
 | `kernel/duneos_kernel/src/drivers/input/hal_encoder_fallback.c` | inc, rtos | HAL | keep | GPIO polling fallback, no ISA code |
@@ -115,6 +116,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/hal_flash.c` | api, inc | HAL | port | `esp_partition` read/write/erase of a named data partition, the LittleFS medium (VFS-NATIVE-01 S4); the P4 has the same API, copy |
 | `arch/xtensa_esp32s3/hal/hal_gpio.c` | api, inc | HAL | port | `driver/gpio` unchanged; copy, pin ranges from board |
 | `arch/xtensa_esp32s3/hal/hal_heap.c` | api, inc | HAL | port | calibration build only: `heap_caps_walk_all` and `soc_memory_regions` give each heap region's size, free and largest block; the P4 has the same API, copy |
+| `arch/xtensa_esp32s3/hal/hal_heap_map.c` | api, cfg, inc, isa | HAL | port | the S3's idle 32 KB bank (back to the allocator, served first) and 16 KB data-cache half (a fixed /tmp chunk pool): `SOC_RESERVE_MEMORY_REGION`, `heap_caps_add_region_with_caps`, ESP-IDF 6.0.1 region rows; empty on every other chip, so the P4 and the plain ESP32 take it unchanged |
 | `arch/xtensa_esp32s3/hal/hal_i2c.c` | api, inc, rtos | HAL | port | `driver/i2c_master` unchanged; copy |
 | `arch/xtensa_esp32s3/hal/hal_i2s.c` | api, inc | HAL | port | `driver/i2s_std` unchanged; copy |
 | `arch/xtensa_esp32s3/hal/hal_ir.c` | api, inc, rtos | HAL | port | RMT API unchanged; copy |
@@ -126,7 +128,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/hal_spi.c` | api, inc | HAL | port | `spi_master` unchanged; copy |
 | `arch/xtensa_esp32s3/hal/hal_time.c` | api, inc | HAL | port | `esp_timer` unchanged; copy |
 | `arch/xtensa_esp32s3/hal/hal_uart.c` | api, inc, rtos | HAL | port | `driver/uart` unchanged; copy |
-| `arch/xtensa_esp32s3/hal/hal_wifi.c` | api, inc | HAL | port | the only WiFi driver backend: NVS, event loop, `esp_wifi_*`, `esp_wifi_internal_*`; no on-chip radio on the P4, so an esp_hosted/companion backend or a stub returning `-ENODEV` replaces this file alone |
+| `arch/xtensa_esp32s3/hal/hal_wifi.c` | api, cfg, inc | HAL | port | the only WiFi driver backend: NVS, event loop, `esp_wifi_*`, `esp_wifi_internal_*`; no on-chip radio on the P4, so an esp_hosted/companion backend or a stub returning `-ENODEV` replaces this file alone |
 | `arch/xtensa_esp32s3/hal/wifi_blob_trace.c` | api, inc, rtos | HAL | keep | tracing build only (a configure-time switch, no shipped profile): link-time wrappers that log the NVS calls and `esp_event_post` ids the WiFi stack makes; leaves with the adapter |
 | `arch/xtensa_esp32s3/hal/hal_wifi_hosted.c` | api, inc | HAL | keep | the backend of a board whose radio is an ESP32-C6 companion on SDIO slot 1: esp_hosted for the transport, esp_wifi_remote for `esp_wifi_*` and the frame hooks; `hal_wifi.h` is unchanged |
 | `arch/xtensa_esp32s3/hal/hal_companion_hosted.c` | api, inc | HAL | keep | the esp_hosted OTA backend of `hal_companion.h` (begin, write, end, activate over the SDIO link the WiFi HAL brings up); a non-esp_hosted companion is another `hal_companion_*.c` |
@@ -217,6 +219,7 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `arch/xtensa_esp32s3/hal/hal_flash.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_gpio.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_heap.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_heap_map.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_i2c.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_i2s.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_ir.c`

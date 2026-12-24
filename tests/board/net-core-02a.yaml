@@ -5,8 +5,8 @@
 # The ping target is GATEWAY: copy the script with an internet address (e.g. 1.1.1.1) in its place and
 # run the copy; it crosses the gateway, and some home routers do not answer ICMP from WiFi clients. There is no `wget` on main yet,
 # so the HTTP fetch is `run tcp_client`; swap it for `wget` once the command exists.
-# wifi_daemon joins the saved network, `ifconfig` shows wlan0 with an address, RUNNING and the
-# default route, `ifconfig wlan0` shows the MAC, `ping` gets replies, an HTTP fetch succeeds, and
+# wifi_daemon joins the saved network, `ifconfig` shows wlan0 with an address and RUNNING,
+# `route -n` the default route, `ifconfig wlan0` the MAC, `ping` gets replies, an HTTP fetch succeeds, and
 # klog has no alert.
 description: the WiFi station comes up, holds the default route, answers ping and fetches a page, then a clean klog.
 steps:
@@ -20,14 +20,18 @@ steps:
     expect:
       - 'wlan0: flags=\d+<[^>]*RUNNING'
       - 'inet \d+\.\d+\.\d+\.\d+'
-      - 'default via \S+ dev wlan0'
+  - kind: run
+    command: route -n
+    status: 0
+    expect:
+      - '^0\.0\.0\.0 .*\bUG?\b.* wlan0$'
   - kind: run
     command: ifconfig wlan0
     status: 0
     expect:
       - 'ether ([0-9a-f]{2}:){5}[0-9a-f]{2}'
   - kind: run
-    command: ping GATEWAY 3
+    command: ping -c 3 GATEWAY
     status: 0
     timeout: 30
     expect:

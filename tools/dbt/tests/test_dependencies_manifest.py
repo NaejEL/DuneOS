@@ -109,7 +109,7 @@ def test_component_pin_mismatch_fails(entries, inputs, tmp_path):
     changed = [dict(e) for e in entries]
     for e in changed:
         if e["name"] == "tinyusb":
-            e["version"] = "0.20.0"
+            e["version"] = "0.77.0"
     problems = deps.check_component_pins(constructed(tmp_path, changed), inputs["yml_texts"])
     assert any("tinyusb" in p for p in problems)
 

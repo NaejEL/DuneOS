@@ -7,6 +7,7 @@ name: cli-core
 description: "Shell commands: files, text, processes, system and network tools"
 
 members:
+  - sh
   - ls
   - cat
   - cp
@@ -14,6 +15,7 @@ members:
   - rm
   - mkdir
   - touch
+  - sleep
   - head
   - tail
   - wc
@@ -22,28 +24,41 @@ members:
   - find
   - df
   - du
-  - logs
+  - logread
   - klog
   - free
   - ps
   - kill
+  - killall
   - stop
   - start
   - restart
   - services
   - reboot
   - sd
+  - mount
+  - umount
+  - mkfs.vfat
   - gpio
   - i2c
+  - i2cdetect
   - battery
-  - input
+  - evtest
   - ifconfig
+  - route
   - iw
+  - wpa_cli
   - ping
   - shot
+  - edit
+  - companion
+  - usbmode
+  - ifup
+  - ifdown
+  - wget
+  - hostapd_cli
 
-excluded:
-  sh: needs PSRAM (ADR 074), so a no-PSRAM board cannot run it
-  edit: needs a display and is 37 KB; release profiles keep it on the SD
-  fwupd: needs a companion board (capability companion)
-  usbmode: only makes sense on a board with USB-Serial/JTAG, which a plain ESP32 lacks
+# What no board should get by default, each with a reason that is not a board capability
+# (a capability is declared in the bin's manifest and the expansion skips the member, with
+# one printed line, on a board that lacks it). Nothing is left out today.
+excluded: {}

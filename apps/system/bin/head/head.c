@@ -1,8 +1,9 @@
 /*
  * head — print the first N lines of each file (default 10).
  *
- *   head [-n N] [FILE...]
+ *   head [-n N | -N] [FILE...]
  *
+ * -N (digits only, first option) is -n N.
  * With no FILE, reads stdin. With several files, each is preceded by a
  * "==> name <==" header (like coreutils head).
  */
@@ -16,7 +17,7 @@
 
 #include <duneos/bin_args.h>
 
-#define USAGE "usage: head [-n N] [FILE...]"
+#define USAGE "usage: head [-n N | -N] [FILE...]"
 
 static int g_n = 10;
 
@@ -54,6 +55,13 @@ static void head_fd(int fd, const char *name)
     }
 }
 
+/* The count of a "-N" option, or -1 when `opt` is not a dash and one to nine digits. */
+static int dash_count(const char *opt)
+{
+    size_t digits = strspn(opt + 1, "0123456789");
+    return opt[0] == '-' && digits >= 1 && digits <= 9 && !opt[1 + digits] ? atoi(opt + 1) : -1;
+}
+
 void app_main(void)
 {
     char ab[DUNEOS_EXEC_ARGS_BUF_SIZE];
@@ -62,7 +70,8 @@ void app_main(void)
 
     const char *files[16]; int nf = 0;
     for (int i = 1; i < argc; i++) {
-        if (!strcmp(argv[i], "-n") && i + 1 < argc) { g_n = atoi(argv[++i]); }
+        if (i == 1 && dash_count(argv[i]) >= 0) { g_n = dash_count(argv[i]); }
+        else if (!strcmp(argv[i], "-n") && i + 1 < argc) { g_n = atoi(argv[++i]); }
         else if (argv[i][0] == '-' && argv[i][1] == 'n' && argv[i][2]) { g_n = atoi(argv[i] + 2); }
         else if (argv[i][0] == '-' && argv[i][1]) { duneos_bin_badopt("head", argv[i][1], USAGE); duneos_exit(1); }
         else if (nf < 16) { files[nf++] = argv[i]; }

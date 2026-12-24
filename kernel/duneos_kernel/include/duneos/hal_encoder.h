@@ -21,6 +21,7 @@
  *   Polling backend: called from task context — no such restriction.
  */
 
+#include <stdbool.h>
 #include <stdint.h>
 
 /*
@@ -41,3 +42,21 @@ typedef struct duneos_hal_encoder_s duneos_hal_encoder_t;
 
 duneos_hal_encoder_t *duneos_hal_encoder_open(const duneos_hal_encoder_config_t *cfg);
 void                  duneos_hal_encoder_close(duneos_hal_encoder_t *enc);
+
+/*
+ * Parking (INPUT-ISR-01): the encoder holds no power lock and counts nothing
+ * while parked, and A and B are armed to wake the chip when either leaves the
+ * level it had at park. Task context only.
+ *
+ *   park:        0, or -errno (-ENOTSUP where the backend has no hardware
+ *                counter to park); parking a parked encoder is a no-op.
+ *   resume:      restarts counting, with the decoder re-seated from the A/B
+ *                levels saved at park and those read now (enc_reconcile.h), so
+ *                the knob counts one event per detent again from the first
+ *                whole detent on. Resuming an encoder that is not parked is a
+ *                no-op.
+ *   wake_active: true while parked and a line differs from its level at park.
+ */
+int  duneos_hal_encoder_park(duneos_hal_encoder_t *enc);
+void duneos_hal_encoder_resume(duneos_hal_encoder_t *enc);
+bool duneos_hal_encoder_wake_active(const duneos_hal_encoder_t *enc);

@@ -1,34 +1,14 @@
 name: cardputer-default
 board: m5stack-cardputer
 description: "CardPuter daily-driver — USB shell, keyboard, basic utilities"
+# The shell's commands come from profiles/groups/cli-core.yaml, so a new bin reaches this image
+# with the group instead of by hand. edit (37 KB) and shot stay off the flash and ride on the SD.
 apps_flash:
-- battery
-- cat
-- free
-- gpio
-- i2c
-- ifconfig
-- input
-- iw
-- klog
-- ls
-- mkdir
-- mv
-- ping
-- reboot
-- usbmode
-- sd
-- restart
-- stop
-- kill
-- ps
-- start
-- rm
-- services
-- tail
+- {group: cli-core, exclude: [edit, shot]}
 - kb_iomatrix
 - usb_shell
 - wifi_daemon
+- networking
 - splash
 init_flash:
 - path: /bin/kb_iomatrix.dap
@@ -37,6 +17,8 @@ init_flash:
   restart: always
 - path: /bin/wifi_daemon.dap
   restart: always
+- path: /bin/networking.dap
+  restart: no
 - path: /bin/splash.dap
   restart: 'no'
 apps_sd:
@@ -44,7 +26,8 @@ apps_sd:
 - gfx_demo
 - tcp_client
 - wifi
-- shot
+# What the flash group left out; the flash copy wins for every other member.
+- {group: cli-core}
 init_sd:
 - path: /sd/apps/g_shell.dap
   restart: always

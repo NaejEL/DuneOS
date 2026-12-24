@@ -678,8 +678,284 @@ static void test_led_ring_panel(void)
     CHECK(strncmp(text, "effect: ", 8) == 0);
 }
 
+#define PSK_SENTINEL "SENTINEL-PSK-not-a-secret"
+
+static void ap_row_of(const char *state, bool installed, char *out, int cap)
+{
+    sm_ap_view_t v;
+    sm_ap_parse(state, installed, true, &v);
+    sm_ap_row(&v, out, cap);
+}
+
+static void test_ap_row(void)
+{
+    char row[96];
+
+    ap_row_of(NULL, false, row, sizeof(row));
+    CHECK_STR(row, "hostapd not installed");
+    ap_row_of(NULL, true, row, sizeof(row));
+    CHECK_STR(row, "off");
+    ap_row_of("state=DISABLED\nerror=none\nssid=\nnum_sta=0\n", true, row, sizeof(row));
+    CHECK_STR(row, "off");
+
+    ap_row_of("state=ENABLED\nerror=none\nssid=duneos\nchannel=1\nwpa=2\nkey_mgmt=WPA-PSK\n"
+              "pairwise=CCMP\nnum_sta=2\naddress=192.168.4.1\nowner=7\n",
+              true, row, sizeof(row));
+    CHECK_STR(row, "on: duneos 192.168.4.1 2 sta WPA-PSK CCMP");
+    ap_row_of("state=ENABLED\nerror=none\nssid=open1\nwpa=0\nnum_sta=0\naddress=192.168.4.1\n",
+              true, row, sizeof(row));
+    CHECK_STR(row, "on: open1 192.168.4.1 0 sta open");
+
+    ap_row_of("state=DISABLED\nerror=EBUSY\nowner=9\n", true, row, sizeof(row));
+    CHECK_STR(row, "error: EBUSY");
+
+    for (int i = 0; i < 4; i++) {
+        ap_row_of("state=ENABLED\nerror=none\nssid=duneos\nwpa=2\nkey_mgmt=WPA-PSK\n"
+                  "pairwise=CCMP\nnum_sta=1\naddress=192.168.4.1\n", true, row, 12 + i);
+        CHECK((int)strlen(row) < 12 + i);
+    }
+}
+
+static void test_ap_checks(void)
+{
+    CHECK_INT(sm_ap_check_psk("1234567"), -EINVAL);
+    CHECK_INT(sm_ap_check_psk("12345678"), 0);
+    char sixty3[64], sixty4[65];
+    memset(sixty3, 'a', 63);
+    sixty3[63] = '\0';
+    memset(sixty4, 'a', 64);
+    sixty4[64] = '\0';
+    CHECK_INT(sm_ap_check_psk(sixty3), 0);
+    CHECK_INT(sm_ap_check_psk(sixty4), -EINVAL);
+    CHECK_INT(sm_ap_check_psk("line\nbreak!"), -EINVAL);
+    CHECK_INT(sm_ap_check_ssid(""), -EINVAL);
+    CHECK_INT(sm_ap_check_ssid("duneos"), 0);
+    CHECK_INT(sm_ap_check_ssid("bad\nssid"), -EINVAL);
+}
+
+static void test_ap_rewrite(void)
+{
+    char out[SM_AP_CONF_CAP];
+
+    const char *old =
+        "# my access point\n"
+        "interface=ap0\n"
+        "ssid=old\n"
+        "channel=6\n"
+        "wpa=1\n"
+        "something_unknown=yes\n"
+        "wpa_passphrase=oldoldold\n"
+        "ssid=duplicate\n";
+    int n = sm_ap_conf_rewrite(old, "new net", PSK_SENTINEL, out, sizeof(out));
+    CHECK(n > 0);
+    CHECK_INT(n, (int)strlen(out));
+    CHECK_STR(out,
+              "# my access point\n"
+              "interface=ap0\n"
+              "ssid=new net\n"
+              "channel=6\n"
+              "wpa=2\n"
+              "something_unknown=yes\n"
+              "wpa_passphrase=" PSK_SENTINEL "\n"
+              "wpa_key_mgmt=WPA-PSK\n"
+              "rsn_pairwise=CCMP\n");
+
+    n = sm_ap_conf_rewrite(NULL, "duneos", "passphrase1", out, sizeof(out));
+    CHECK(n > 0);
+    CHECK_STR(out,
+              "interface=ap0\nhw_mode=g\nchannel=1\n"
+              "ssid=duneos\nwpa=2\nwpa_key_mgmt=WPA-PSK\nrsn_pairwise=CCMP\n"
+              "wpa_passphrase=passphrase1\n");
+
+    CHECK_INT(sm_ap_conf_rewrite("channel=6\n", "x", "short", out, sizeof(out)), -EINVAL);
+    CHECK_INT(sm_ap_conf_rewrite("channel=6\n", "x", "passphrase1", out, 20), -ENOSPC);
+    CHECK_INT(sm_ap_conf_rewrite("channel=6", "x", "passphrase1", out, sizeof(out)) > 0, 1);
+    CHECK(strncmp(out, "channel=6\n", 10) == 0);
+}
+
+static void test_ap_toggle(void)
+{
+    sm_ap_view_t v;
+    sm_ap_parse(NULL, true, true, &v);
+    CHECK_INT(sm_ap_toggle(&v), SM_AP_START);
+    sm_ap_parse("state=DISABLED\nerror=none\n", true, true, &v);
+    CHECK_INT(sm_ap_toggle(&v), SM_AP_ENABLE);
+    sm_ap_parse("state=ENABLED\nerror=none\n", true, true, &v);
+    CHECK_INT(sm_ap_toggle(&v), SM_AP_DISABLE);
+
+    /* a killed hostapd leaves its state file: it is not running, and the row says off */
+    sm_ap_parse("state=ENABLED\nerror=none\nssid=x\n", true, false, &v);
+    CHECK(!v.running);
+    CHECK_INT(sm_ap_toggle(&v), SM_AP_START);
+    char row[96];
+    ap_row_of(NULL, true, row, sizeof(row));
+    CHECK_STR(row, "off");
+    sm_ap_row(&v, row, sizeof(row));
+    CHECK_STR(row, "off");
+}
+
+static void test_ap_off_frees_the_room_and_reads_off(void)
+{
+    sm_ap_view_t v;
+    char row[96];
+    /* after AP: turn off with the daemon stopped, its state file is still on /tmp */
+    sm_ap_parse("state=ENABLED\nerror=none\nssid=bench\n", true, false, &v);
+    CHECK(!v.running);
+    sm_ap_row(&v, row, sizeof(row));
+    CHECK_STR(row, "off");
+    CHECK_INT(sm_ap_toggle(&v), SM_AP_START);
+}
+
+static void test_ap_asks_the_name_first(void)
+{
+    sm_ap_view_t v;
+    sm_ap_parse(NULL, true, false, &v);
+    CHECK_INT(sm_ap_toggle_named(&v, false), SM_AP_ASK_NAME);
+    CHECK_INT(sm_ap_toggle_named(&v, true), SM_AP_START);
+
+    sm_ap_parse("state=ENABLED\nerror=none\n", true, true, &v);
+    CHECK_INT(sm_ap_toggle_named(&v, false), SM_AP_DISABLE);
+
+    CHECK(!sm_ap_has_name(NULL, NULL));
+    CHECK(!sm_ap_has_name("channel=1\n", "interface=ap0\n"));
+    CHECK(!sm_ap_has_name("ssid=\n", NULL));
+    CHECK(sm_ap_has_name("channel=1\nssid=bench\n", NULL));
+    CHECK(sm_ap_has_name(NULL, "ssid=etcnet\nwpa=2\n"));
+    CHECK(sm_ap_has_name("channel=1\n", "ssid=etcnet\n"));
+}
+
+static void test_ap_name_then_passphrase_then_start(void)
+{
+    sm_apf_t f;
+    char ssid[SM_AP_SSID_MAX + 1], psk[64];
+    sm_apf_begin(&f, SM_APF_SSID, true);
+
+    CHECK_INT(sm_apf_submit(&f, "", "", ssid, psk, sizeof(psk)), SM_APF_REJECT);
+    CHECK_INT(f.step, SM_APF_SSID);
+    CHECK_INT(sm_apf_submit(&f, "benchnet", "", ssid, psk, sizeof(psk)), SM_APF_NEXT);
+    CHECK_INT(f.step, SM_APF_PSK);
+    CHECK_INT(sm_apf_submit(&f, "short", "", ssid, psk, sizeof(psk)), SM_APF_REJECT);
+    CHECK_INT(f.step, SM_APF_PSK);
+    CHECK_INT(sm_apf_submit(&f, "correct horse", "", ssid, psk, sizeof(psk)), SM_APF_SAVE);
+    CHECK_STR(ssid, "benchnet");
+    CHECK_STR(psk, "correct horse");
+    CHECK_INT(f.step, SM_APF_IDLE);
+    CHECK(sm_apf_saved(&f, 0));
+    CHECK(!sm_apf_saved(&f, 0));
+}
+
+static void test_ap_saved_passphrase_skips_its_entry(void)
+{
+    sm_apf_t f;
+    char ssid[SM_AP_SSID_MAX + 1], psk[64];
+    sm_apf_begin(&f, SM_APF_SSID, true);
+    CHECK_INT(sm_apf_submit(&f, "benchnet", "kept passphrase", ssid, psk, sizeof(psk)),
+              SM_APF_SAVE);
+    CHECK_STR(psk, "kept passphrase");
+    CHECK(sm_apf_saved(&f, 0));
+}
+
+static void test_ap_failed_write_starts_nothing(void)
+{
+    sm_apf_t f;
+    sm_apf_begin(&f, SM_APF_SSID, true);
+    CHECK(!sm_apf_saved(&f, -5));
+    CHECK(!f.start_after_save);
+}
+
+static void test_ap_cancelling_an_entry_starts_and_writes_nothing(void)
+{
+    char ssid[SM_AP_SSID_MAX + 1] = "untouched", psk[64] = "untouched";
+    sm_apf_t f;
+
+    sm_apf_begin(&f, SM_APF_SSID, true);
+    sm_apf_cancel(&f);
+    CHECK_INT(f.step, SM_APF_IDLE);
+    CHECK(!sm_apf_saved(&f, 0));
+    CHECK_INT(sm_apf_submit(&f, "benchnet", "", ssid, psk, sizeof(psk)), SM_APF_REJECT);
+
+    sm_apf_begin(&f, SM_APF_SSID, true);
+    CHECK_INT(sm_apf_submit(&f, "benchnet", "", ssid, psk, sizeof(psk)), SM_APF_NEXT);
+    sm_apf_cancel(&f);
+    CHECK(!sm_apf_saved(&f, 0));
+    CHECK_INT(sm_apf_submit(&f, "correct horse", "", ssid, psk, sizeof(psk)), SM_APF_REJECT);
+    CHECK_STR(ssid, "untouched");
+    CHECK_STR(psk, "untouched");
+}
+
+static void test_ap_passphrase_alone_needs_a_saved_name(void)
+{
+    sm_apf_t f;
+    char ssid[SM_AP_SSID_MAX + 1], psk[64];
+    sm_apf_begin(&f, SM_APF_PSK, false);
+    CHECK_INT(sm_apf_submit(&f, "correct horse", "", ssid, psk, sizeof(psk)), SM_APF_NO_NAME);
+    sm_apf_begin(&f, SM_APF_PSK, false);
+    CHECK_INT(sm_apf_submit(&f, "correct horse", "etcnet", ssid, psk, sizeof(psk)), SM_APF_SAVE);
+    CHECK_STR(ssid, "etcnet");
+    CHECK(!sm_apf_saved(&f, 0));
+}
+
+static void test_ap_shows_the_reason(void)
+{
+    sm_ap_view_t v;
+    char row[96];
+    sm_ap_parse("state=DISABLED\nerror=ENOENT\ndetail=hostapd: no configuration file\n",
+                true, true, &v);
+    sm_ap_row(&v, row, sizeof(row));
+    CHECK(strstr(row, "hostapd: no configuration file") != NULL);
+
+    sm_ap_parse("state=DISABLED\nerror=ENOENT\ndetail=\n", true, true, &v);
+    sm_ap_row(&v, row, sizeof(row));
+    CHECK_STR(row, "error: ENOENT");
+
+    sm_ap_parse("state=ENABLED\nerror=none\ndetail=old text\nssid=x\naddress=1.2.3.4\n",
+                true, true, &v);
+    sm_ap_row(&v, row, sizeof(row));
+    CHECK(strstr(row, "error") == NULL);
+    CHECK(strstr(row, "old text") == NULL);
+}
+
+static void test_ap_start_status_never_outlives_its_outcome(void)
+{
+    sm_ap_view_t v;
+    char line[64];
+    sm_ap_parse(NULL, true, true, &v);
+    CHECK(sm_ap_start_status(&v, 0, line, sizeof(line)));
+    CHECK_STR(line, "Access point starting");
+    CHECK(sm_ap_start_status(&v, SM_AP_START_WAIT_S - 1, line, sizeof(line)));
+
+    CHECK(!sm_ap_start_status(&v, SM_AP_START_WAIT_S, line, sizeof(line)));
+    CHECK_STR(line, "hostapd did not start the access point");
+
+    sm_ap_parse("state=ENABLED\nerror=none\nssid=x\n", true, true, &v);
+    CHECK(!sm_ap_start_status(&v, 3, line, sizeof(line)));
+    CHECK_STR(line, "");
+
+    sm_ap_parse("state=DISABLED\nerror=ENOENT\ndetail=hostapd: no configuration file\n",
+                true, true, &v);
+    CHECK(!sm_ap_start_status(&v, 3, line, sizeof(line)));
+    CHECK_STR(line, "");
+
+    sm_ap_parse("state=DISABLED\nerror=none\nwpa_passphrase=secret-phrase\n", true, true, &v);
+    sm_ap_start_status(&v, SM_AP_START_WAIT_S, line, sizeof(line));
+    CHECK(strstr(line, "secret") == NULL);
+}
+
 int main(void)
 {
+    test_ap_off_frees_the_room_and_reads_off();
+    test_ap_asks_the_name_first();
+    test_ap_name_then_passphrase_then_start();
+    test_ap_saved_passphrase_skips_its_entry();
+    test_ap_failed_write_starts_nothing();
+    test_ap_cancelling_an_entry_starts_and_writes_nothing();
+    test_ap_passphrase_alone_needs_a_saved_name();
+    test_ap_shows_the_reason();
+    test_ap_start_status_never_outlives_its_outcome();
+    test_ap_row();
+    test_ap_checks();
+    test_ap_rewrite();
+    test_ap_toggle();
     test_led_ring_panel();
     test_info_lookup();
     test_visibility();

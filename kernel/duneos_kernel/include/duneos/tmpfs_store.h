@@ -48,12 +48,25 @@ typedef struct {
  * reserve while the heap keeps this much; every other chunk follows the rule. */
 #define TMPFS_CONTROL_FLOOR (8u * 1024u)
 
+/* The optional pool (RAM-05) is memory that is not heap: its chunks are used first, never
+ * consult the reserve, and go back to the pool when released. pool_release returns nonzero when
+ * the pointer was the pool's. Both stay NULL where there is no pool. */
 typedef struct {
     void  *(*alloc)(size_t size);
     void   (*release)(void *p);
     size_t (*free_bytes)(void);
     size_t reserve;
+    void  *(*pool_alloc)(void);
+    int    (*pool_release)(void *p);
 } tmpfs_store_ops_t;
+
+static inline void tmpfs_chunk_free(const tmpfs_store_ops_t *ops, void *c)
+{
+    if (ops->pool_release && ops->pool_release(c)) {
+        return;
+    }
+    ops->release(c);
+}
 
 /* `.exec_args` or `.exec_args.<decimal digits>` (the name /tmp sees, no slash). */
 static inline int tmpfs_name_is_control(const char *name)
@@ -80,6 +93,13 @@ static inline int tmpfs_name_is_control(const char *name)
 static inline tmpfs_chunk_t *tmpfs_chunk_new(const tmpfs_store_ops_t *ops,
                                              const tmpfs_file_t *f)
 {
+    if (ops->pool_alloc) {
+        tmpfs_chunk_t *p = ops->pool_alloc();
+        if (p) {
+            memset(p, 0, sizeof(*p));
+            return p;
+        }
+    }
     size_t keep = ops->reserve;
     if (f->control && f->nchunks == 0 && keep > TMPFS_CONTROL_FLOOR) {
         keep = TMPFS_CONTROL_FLOOR;
@@ -134,7 +154,7 @@ static inline void tmpfs_file_clear(tmpfs_file_t *f, const tmpfs_store_ops_t *op
     tmpfs_chunk_t *c = f->head;
     while (c) {
         tmpfs_chunk_t *next = c->next;
-        ops->release(c);
+        tmpfs_chunk_free(ops, c);
         c = next;
     }
     int control = f->control;
@@ -154,7 +174,7 @@ static inline void tmpfs_file_reset(tmpfs_file_t *f, const tmpfs_store_ops_t *op
     tmpfs_chunk_t *c = head->next;
     while (c) {
         tmpfs_chunk_t *next = c->next;
-        ops->release(c);
+        tmpfs_chunk_free(ops, c);
         c = next;
     }
     memset(head, 0, sizeof(*head));
@@ -183,7 +203,7 @@ static inline void tmpfs_file_truncate(tmpfs_file_t *f, size_t size,
     tmpfs_chunk_t *c = last->next;
     while (c) {
         tmpfs_chunk_t *next = c->next;
-        ops->release(c);
+        tmpfs_chunk_free(ops, c);
         c = next;
     }
     last->next = NULL;

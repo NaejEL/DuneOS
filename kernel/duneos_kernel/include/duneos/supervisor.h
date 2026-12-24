@@ -7,6 +7,7 @@
 #include <time.h>
 #include <setjmp.h>
 #include "duneos/abi.h"
+#include "duneos/slot_info.h"
 #include "duneos/spawn_core.h"
 #include "duneos/fs_perm.h"
 #include "duneos/supervisor_policy.h"
@@ -365,18 +366,6 @@ int duneos_supervisor_running_count(void);
  * running count as target_count.                                         */
 void duneos_supervisor_wait_for_completion(int target_count);
 
-/*
- * Snapshot of one supervisor slot — safe to read after the call returns.
- * active=false is a service stopped by duneos_supervisor_stop_by_name(): it is
- * not running, and name/policy/restart_count are what it had when stopped.
- */
-typedef struct {
-    char                    name[DUNEOS_APP_NAME_MAX];
-    bool                    active;
-    duneos_restart_policy_t restart_policy;
-    uint32_t                restart_count;
-} duneos_slot_info_t;
-
 /* Fill out[] with up to count slot snapshots; returns number of entries filled.
  * Running services come first, so a short buffer never loses one to a stopped
  * entry. */
@@ -391,6 +380,15 @@ int duneos_supervisor_list_slots(duneos_slot_info_t *out, int count);
  * -EAGAIN when that slot is still loading and has no task yet.
  */
 int duneos_supervisor_stop_by_name(const char *name);
+
+/*
+ * kill(1): deliver `sig` (0, SIGINT, SIGTERM or SIGKILL) to the running app whose pid
+ * is `pid`, whoever started it. The app ends at its next safe point and its restart
+ * policy applies as for any exit; a foreground child's parent sees 128 + sig. Returns 0,
+ * -EINVAL for another signal, -ESRCH when no running app has that pid, -EBUSY when the
+ * target is the caller or one of its ancestors, -EAGAIN while it is still loading.
+ */
+int duneos_supervisor_signal_pid(int pid, int sig);
 
 /*
  * Relaunch the service `name` stopped since boot, with the path and policy it
@@ -418,6 +416,21 @@ typedef struct {
 
 /* Fill out[] with up to count per-app memory snapshots; returns entries filled. */
 int duneos_supervisor_list_mem(duneos_proc_mem_t *out, int count);
+
+/* What /proc/<pid>/status reads. Kernel-only: no app array holds it, so it may grow. */
+typedef struct {
+    char                    name[DUNEOS_APP_NAME_MAX];
+    bool                    active;
+    duneos_restart_policy_t restart_policy;
+    uint32_t                restart_count;
+    int                     pid;
+} duneos_proc_info_t;
+
+/* /proc's walk, with no table to bound: the smallest pid above `after` that a running app
+ * holds, or -1 when there is none; and the snapshot of the app holding `pid` (0, or -ESRCH).
+ * Each call takes the slot lock for its own duration and keeps nothing between calls. */
+int duneos_supervisor_next_pid(int after);
+int duneos_supervisor_pid_info(int pid, duneos_proc_info_t *info, duneos_proc_mem_t *mem);
 
 /*
  * Navigation-stack handoff (ADR 031). The calling app registers child_path as
@@ -510,15 +523,31 @@ void duneos_exit(int code) __attribute__((noreturn));
  * recv wrappers, never from a context holding a driver lock. */
 void duneos_supervisor_stop_point(void);
 
-/* SHOTS-01: a kernel I/O section on /sd. While the calling task is inside one, a
- * stop that reached no safe point is not forced (bounded by
- * DUNEOS_STOP_DEFER_MAX_MS), so the FAT mutex and the SD bus lock are never left
- * to a deleted task. Nestable; a no-op for a task with no slot. The leave is a
- * safe point: a pending stop completes there, after the section's locks are
- * released. The enter and the leave must run in the same task. */
+/* A kernel section: a call that can take a kernel, file system, lwIP, radio or
+ * driver lock, or hand its memory to another task. While the calling task or
+ * thread is inside one, a stop that reached no safe point is never forced: the
+ * delete would leave the lock owned by a task that is gone (ADR 060 addendum).
+ * A section with no progress for DUNEOS_STOP_DEFER_MAX_MS while a stop is
+ * pending reboots the board and names the app. Nestable; a no-op for a task that
+ * is neither an app's task nor one of its threads. The leave is a safe point: a
+ * pending stop completes there, after the section's locks are released. The enter
+ * and the leave must run in the same task. */
 void duneos_supervisor_io_enter(void);
 void duneos_supervisor_io_leave(void);
+
+/* The same end of a section, without the safe point: for a caller that still has
+ * bookkeeping to finish (a slot to commit, a handle to record) and takes the stop
+ * itself once it is done. */
+void duneos_supervisor_io_leave_nostop(void);
+
+/* The calling task's section advanced (an SD command or a flash operation
+ * completed): the bound without progress restarts. */
+void duneos_supervisor_io_progress(void);
 
 /* True when a stop is pending for the calling task: a long kernel loop polls it
  * between units of work and returns early so its caller reaches a safe point. */
 bool duneos_supervisor_stop_pending(void);
+
+/* True once the grace period of a stop request is over, whether or not its signal was
+ * delivered (a handler ran, or SIG_IGN). Waits inside a kernel section end on it. */
+bool duneos_supervisor_stop_overdue(void);

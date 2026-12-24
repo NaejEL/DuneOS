@@ -8,6 +8,7 @@ permissions: 869          # GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB
 heap_size: 20480
 capabilities:
   - display
+  - input_events
 sources:
   - $SDK/input/libinput.c
   - $SDK/input/libinput_fd.c

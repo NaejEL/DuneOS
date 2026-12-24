@@ -1,0 +1,65 @@
+# NET-SVC-01 AC32 points 4 and 5, the CardPuter (3-2) as the client of the T-Embed's access point, then
+# back on its known network. TEMBED_STA_ADDR is the address of the T-Embed's wlan0, substituted by the
+# orchestrator. Open test network only. `wpa_cli reconnect` alone only re-enables auto-connect and
+# leaves the board on the test AP, so the script drops that link first with `iw dev wlan0 disconnect`.
+# The T-Embed serves port 80 on every interface, then only ap0:8080, then port 80 again (net_svc_ac32_tembed.yaml);
+# the 190 s sleep and the 240 s one after `wpa_cli reconnect` step through those phases.
+# Start order: the orchestrator starts this script once the T-Embed script has run its first
+# `run -b web_hello` (phase 1 starts at peer time 0; phases last >= 180, 240 and 280 s). wait_prompt
+# (up to 60 s) and `iw dev wlan0 connect` (up to 60 s) shift the first fetch to peer time 25..150 s; with the
+# wget timeouts the second lands in 215..370 s (phase 2 is 182..422+ s) and the station fetches in
+# 455..660 s (phase 3 starts by 449 s and lasts until at least 704 s).
+#   python3 tools/dbt.py shell script tests/board/net_svc_ac32_peer.yaml --usb 3-2 --log net_svc_ac32_peer.log
+description: join duneos-ap-test, wget both ports of 192.168.5.1, return to the known network, wget the station address.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: run -b wifi_daemon
+  - kind: sleep
+    seconds: 15
+  - kind: run
+    command: iw dev wlan0 connect duneos-ap-test
+    status: 0
+    timeout: 60
+  - kind: sleep
+    seconds: 10
+  - kind: run
+    command: ifconfig wlan0
+    status: 0
+    expect:
+      - '192\.168\.5\.[2-9]'
+  - kind: run
+    command: wget -q -O - http://192.168.5.1/
+    status: 0
+    timeout: 30
+    expect:
+      - 'DuneOS web OK'
+  - kind: sleep
+    seconds: 190
+  - kind: run
+    command: wget -q -O - http://192.168.5.1:8080/
+    status: 0
+    timeout: 30
+    expect:
+      - 'DuneOS web OK'
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: 0
+  - kind: run
+    command: wpa_cli reconnect
+    status: 0
+  - kind: sleep
+    seconds: 240
+  - kind: run
+    command: wget -q -O - http://TEMBED_STA_ADDR/
+    status: 0
+    timeout: 30
+    expect:
+      - 'DuneOS web OK'
+  - kind: run
+    command: wget -O - http://TEMBED_STA_ADDR:8080/
+    status: 1
+    timeout: 30
+    expect:
+      - "wget: can't connect to remote host \\(TEMBED_STA_ADDR\\): Connection refused"

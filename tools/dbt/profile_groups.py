@@ -294,9 +294,11 @@ def report(profile: dict) -> None:
     """One printed line per group member left out for the board and per app a
     flash group entry takes from the SD list: nothing is dropped silently."""
     ex = expand_profile(profile)
-    for member, group, why in ex.skipped:
+    for member, group, why in dict.fromkeys(ex.skipped):
         print(f"  · group '{group}': member '{member}' skipped for profile "
               f"'{profile.get('name', '?')}': {why}")
     for app in ex.overlap:
+        if app in ex.flash.origin and app in ex.sd.origin:
+            continue    # a group in both lists: the SD entry is meant to take what flash leaves out
         print(f"  · '{app}' is in apps_flash and apps_sd of profile "
               f"'{profile.get('name', '?')}': the flash copy wins, not staged on the SD")

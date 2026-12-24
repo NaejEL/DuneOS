@@ -292,6 +292,22 @@ def process_tools_error(profile: dict) -> str | None:
             f"commands: add {', '.join(f'`{c}`' for c in missing)} to apps_flash")
 
 
+def shell_interpreter_error(profile: dict, board_cfg: dict) -> str | None:
+    """Why this image's shell would answer `sh: command not found`, or None.
+
+    On a board with PSRAM the resident shell hands every line that needs more than a
+    simple command (a `for`, a pipe) to /bin/sh (ADR 074), so an image that starts a
+    shell without `sh` in apps_flash cannot run them."""
+    from .capabilities import board_has_psram
+    apps = profile_groups.apps_flash(profile)
+    shell = next((s for s in SYSTEM_SHELLS if s in apps), None)
+    if shell is None or "sh" in apps or not board_has_psram(board_cfg):
+        return None
+    return (f"profile '{profile['name']}' ships the shell '{shell}' on board "
+            f"'{profile['board']}', which has PSRAM, so the shell hands a `for` or a "
+            f"pipe to /bin/sh: add `sh` to apps_flash (the cli-core group carries it)")
+
+
 def _left_out(profile: dict, expansion, app: str) -> str:
     """Why a group member the profile expected is not in its list."""
     for lst in (expansion.flash, expansion.sd):
@@ -402,6 +418,11 @@ def check_profile(profile: dict) -> int:
         errors += 1
 
     why = process_tools_error(profile)
+    if why:
+        print(f"  ✗ {why}")
+        errors += 1
+
+    why = shell_interpreter_error(profile, board_cfg)
     if why:
         print(f"  ✗ {why}")
         errors += 1
@@ -518,6 +539,17 @@ def sweep_stale_data(stage: Path, sd, profile: dict, skip=()) -> list[str]:
                 for p in (stage / "share" / app).rglob("*") if p.is_file()}
         removed += target.sweep_app(app, keep)
     return removed
+
+
+def sweep_stale_programs(stage: Path, sd) -> list[str]:
+    """After a deploy that sent everything: remove the programs an earlier deploy recorded
+    in /sd/bin and /sd/apps that the staged tree no longer carries. The shell searches the
+    card too, so a renamed command would keep answering under its old name. Returns the
+    paths removed."""
+    from .sdtarget import DirTarget, Target
+    target = sd if isinstance(sd, Target) else DirTarget(Path(sd))
+    return target.sweep_programs(
+        {p.relative_to(stage).as_posix() for p in stage.glob("*/*.dap")})
 
 
 def parse_csv_int(text: str) -> int | None:

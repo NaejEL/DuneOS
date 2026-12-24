@@ -1,0 +1,26 @@
+# NET-SVC-01 AC30, the client side, run on the CardPuter (3-2): three cold boots with a clean klog,
+# then a page from the T-Embed's web_hello. The orchestrator substitutes TEMBED_ADDR with the address
+# `ifconfig wlan0` printed on the T-Embed.
+#   python3 tools/dbt.py shell script tests/board/net_svc_ac30_client.yaml --usb 3-2 --log net_svc_ac30_client.log
+description: wget the T-Embed's web_hello page, clean klog.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 15
+  - kind: run
+    command: run -b wifi_daemon
+  - kind: sleep
+    seconds: 20
+  - kind: run
+    command: wget -q -O - http://TEMBED_ADDR/
+    status: 0
+    timeout: 30
+    expect:
+      - 'DuneOS web OK'
+  - kind: run
+    command: klog
+    status: 0
+    timeout: 20
+    expect_not:
+      - '(?i)(stack overflow|watchpoint|guru meditation|task watchdog|panic|assert failed)'

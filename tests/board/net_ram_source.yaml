@@ -35,13 +35,13 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: iw join --temp net-ram-peer
+    command: iw dev wlan0 connect net-ram-peer
     status: 0
     timeout: 60
   - kind: sleep
     seconds: 15
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: run
     command: run /sd/apps/test_netmem.dap --peer 192.168.4.1 source 192.168.4.1 5601 30
@@ -49,11 +49,11 @@ steps:
     timeout: 90
     expect:
       - '^netmem: source bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
-      - '^netmem: source-stats chunk=2880 wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
+      - '^netmem: source-stats chunk=2880 mode=fill wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
     expect_not:
       - 'connect failed'
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: sleep
     seconds: 5
@@ -63,14 +63,14 @@ steps:
     timeout: 90
     expect:
       - '^netmem: source bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
-      - '^netmem: source-stats chunk=1024 wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
+      - '^netmem: source-stats chunk=1024 mode=fill wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
     expect_not:
       - 'connect failed'
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: run
-    command: iw disconnect
+    command: iw dev wlan0 disconnect
     status: 0
   - kind: run
     command: stop wifi_daemon

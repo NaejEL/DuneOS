@@ -60,6 +60,7 @@ static size_t sh_strlcpy(char *dst, const char *src, size_t n)
 
 #include "duneos/glob.h"
 #include "duneos/abi.h"   /* duneos_app_t + duneos_app_manifest_t */
+#include "duneos/slot_info.h"
 
 extern void duneos_exit(int code);
 extern int  usleep(unsigned int useconds);
@@ -69,7 +70,7 @@ typedef void (*duneos_shell_sink_fn)(const char *data, int len, void *ctx);
 extern int  duneos_loader_load(const char *path, duneos_app_t **out);
 extern void duneos_loader_unload(duneos_app_t *app);
 extern int  duneos_supervisor_launch(const char *path);
-extern int  duneos_supervisor_list_slots(void *out, int count);
+extern int  duneos_supervisor_list_slots(duneos_slot_info_t *out, int count);
 extern const duneos_app_manifest_t *duneos_loader_get_manifest(const duneos_app_t *app);
 
 /* Every command is a foreground child in its own task (ADR 059). */
@@ -91,6 +92,13 @@ static void diag_ln(const char *s);
 #define sh_outln(s) diag_ln(s)
 
 /* ----- configuration ----------------------------------------------------- */
+
+/* The backends include <dirent.h> before this file, under -D_POSIX_C_SOURCE alone, which
+ * hides the DT_* values; they are the same ones the kernel's header gives. */
+#ifndef DT_DIR
+#define DT_REG 1
+#define DT_DIR 2
+#endif
 
 #define CWD_MAX       256
 #define BIN_DIR       "/sd/bin"
@@ -694,19 +702,12 @@ static int run_app_path(const char *cmd, const char *path, int argc, char **argv
 
 /* ----- run / run -b / trailing & ----------------------------------------- */
 
-typedef struct {
-    char     name[64];   /* DUNEOS_APP_NAME_MAX */
-    _Bool    active;
-    int      restart_policy;
-    unsigned restart_count;
-} shell_slot_t;
-
 #define BG_SLOTS 8   /* small: this runs on the shell's own stack */
 
 static int bg_name_running(const char *name)
 {
-    shell_slot_t slots[BG_SLOTS];
-    int n = duneos_supervisor_list_slots((void *)slots, BG_SLOTS);
+    duneos_slot_info_t slots[BG_SLOTS];
+    int n = duneos_supervisor_list_slots(slots, BG_SLOTS);
     for (int i = 0; i < n && i < BG_SLOTS; i++)
         if (slots[i].active && strcmp(slots[i].name, name) == 0) return 1;
     return 0;
@@ -862,8 +863,11 @@ static void comp_scan_dir(const char *dir, const char *base, int blen)
         char full[CWD_MAX];
         if (trail) snprintf(full, sizeof(full), "%s%s",  dir, nm);
         else       snprintf(full, sizeof(full), "%s/%s", dir, nm);
-        struct stat st;
-        int isdir = (stat(full, &st) == 0 && S_ISDIR(st.st_mode));
+        int isdir = e->d_type == DT_DIR;
+        if (e->d_type != DT_DIR && e->d_type != DT_REG) {
+            struct stat st;
+            isdir = stat(full, &st) == 0 && S_ISDIR(st.st_mode);
+        }
         comp_add(nm, isdir);
     }
     closedir(d);

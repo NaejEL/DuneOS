@@ -97,8 +97,8 @@ def test_the_four_shell_prototypes_are_unchanged():
 
 def test_the_abi_stays_in_the_series_and_the_history_names_the_spawn_exports():
     abi = blob(ABI_H)
-    assert len(re.findall(r"#define DUNEOS_ABI_VERSION\s+1[0-9]\b", abi)) == 1
-    assert re.search(r'#define DUNEOS_VERSION_STRING\s+"\d+\.1\d\.\d+"', abi)
+    assert len(re.findall(r"#define DUNEOS_ABI_VERSION\s+[12][0-9]\b", abi)) == 1
+    assert re.search(r'#define DUNEOS_VERSION_STRING\s+"\d+\.[12]\d\.\d+"', abi)
     paragraph = abi[abi.index("v10: POSIX-03..06"):abi.index("DUNEOS_VERSION_STRING is")]
     for name in ("POSIX-05", "getpid", "getppid", "waitpid", "duneos_spawn"):
         assert name in paragraph, name
@@ -108,10 +108,11 @@ def test_the_api_table_and_the_slot_info_are_untouched():
     api = blob("kernel/duneos_kernel/include/duneos/api.h")
     for name in ("spawn", "waitpid", "getpid"):
         assert name not in api, name
-    info = blob(SUPERVISOR_H)
-    body = info[info.index("typedef struct {\n    char                    name[DUNEOS_APP_NAME_MAX];"):]
+    info = blob("kernel/duneos_kernel/include/duneos/slot_info.h")
+    body = info[info.index("typedef struct {\n    char"):]
     body = body[:body.index("} duneos_slot_info_t;")]
-    assert "pid" not in body
+    last = body.rstrip().splitlines()[-1].split("/*")[0].split()
+    assert last == ["uint32_t", "restart_count;"]
 
 
 # AC2 -------------------------------------------------------------------------
@@ -183,7 +184,7 @@ def test_every_launch_takes_its_pid_from_the_one_counter():
 
 def test_the_kernel_writes_the_per_pid_argument_file_itself():
     sup = blob("kernel/duneos_kernel/src/supervisor.c")
-    body = sup[sup.index("static int child_args_write"):sup.index("static int child_spawn_common")]
+    body = sup[sup.index("static int child_args_write"):sup.index("static int child_spawn_impl")]
     assert "duneos_child_args_name(pid, name, sizeof(name))" in body
     assert "fs_perm" not in body
     assert "unlink(name)" in body
@@ -191,7 +192,7 @@ def test_the_kernel_writes_the_per_pid_argument_file_itself():
 
 def test_a_spawn_refusal_releases_what_it_took():
     sup = blob("kernel/duneos_kernel/src/supervisor.c")
-    body = sup[sup.index("static int child_spawn_common"):sup.index("int duneos_child_spawn_piped")]
+    body = sup[sup.index("static int child_spawn_impl"):sup.index("static int child_spawn_common")]
     fail = body[body.index("if (rc != 0) {"):]
     for step in ("duneos_child_abort(c)", "unlink(args)", "child_ext_free(x)"):
         assert step in fail, step

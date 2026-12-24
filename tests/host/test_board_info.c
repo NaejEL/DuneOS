@@ -9,7 +9,6 @@
 #include <stdint.h>
 #include <string.h>
 
-#define BOARD_INFO_WITH_DSI 1
 #include "board_info.h"
 #include "duneos/abi.h"
 #include "duneos/appmeta.h"

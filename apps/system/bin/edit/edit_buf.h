@@ -92,9 +92,9 @@ int  edit_next_row(const edit_buf_t *b, int *ls, int *sub, int cols);
 
 /* ----- refusals ------------------------------------------------------------ */
 
-#define EDIT_USAGE        "usage: edit <file>"
+#define EDIT_USAGE        "usage: edit FILE"
 #define EDIT_EXIT_REFUSED 1
-#define EDIT_EXIT_USAGE   2
+#define EDIT_EXIT_USAGE   1
 
 enum { EDIT_REFUSE_LARGE = 1, EDIT_REFUSE_BINARY, EDIT_REFUSE_DIR };
 

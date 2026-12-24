@@ -1,0 +1,12 @@
+# Boards without PSRAM (CardPuter, M5Stack Core): the group skips sh, the resident shell answers.
+#   python3 tools/dbt.py shell script tests/board/profile-groups-02-sh-plain.yaml --usb <port>
+# The step looks at flash: a card may carry an sh of its own in /sd/bin, which the shell would run.
+description: sh is absent from the image of a board without PSRAM.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: ls /bin/sh.dap
+    status: 1
+    expect:
+      - 'No such file or directory'

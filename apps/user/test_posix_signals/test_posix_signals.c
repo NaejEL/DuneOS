@@ -72,7 +72,7 @@ static void relay(const char *data, int len, void *ctx)
 
 static void open_klog(void)
 {
-    s_klog = open("/dev/klog", O_WRONLY);
+    s_klog = open("/dev/kmsg", O_WRONLY);
 }
 
 static void idle_select(void)

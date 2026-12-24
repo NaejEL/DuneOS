@@ -15,52 +15,22 @@ description: "Headless/network — USB-CDC console + telnet shell + coreutils, n
 
 apps_flash:
 - wifi_daemon
-- battery_pub
+- networking
 - usb_shell
 - telnet_shell
 - logd
-# CLI coreutils (shell PATH)
-- ls
-- logs
-- cat
-- cp
-- head
-- tail
-- touch
-- wc
-- du
-- df
-- grep
-- sed
-- find
-- mkdir
-- rm
-- mv
-- free
-- ps
-- klog
-- ifconfig
-- ping
-- gpio
-- i2c
-- battery
-- services
-- restart
-- stop
-- kill
-- start
-- reboot
-- usbmode
-- sd
+# The shell's commands come from profiles/groups/cli-core.yaml. edit and shot need the display
+# and the keyboard this image does not drive.
+- {group: cli-core, exclude: [edit, shot]}
 
 # No splash/launcher: this is a console+network image, not the graphical home.
 init_flash:
 - path: /bin/usb_shell.dap
   restart: always
-- path: /bin/battery_pub.dap
-  restart: always
 - path: /bin/wifi_daemon.dap
   restart: always
+- path: /bin/networking.dap
+  restart: no
 - path: /bin/logd.dap
   restart: always
 - path: /bin/telnet_shell.dap

@@ -31,7 +31,7 @@ ALLOWED_FILES = frozenset({
     "kernel/duneos_kernel/src/osal_freertos.c",
     "kernel/duneos_kernel/include/duneos/osal.h",
     "kernel/duneos_loader/src/loader.c",
-    "kernel/duneos_kernel/src/drivers/gpio/drv_gpio.c",
+    "kernel/duneos_kernel/src/drivers/input/btn_irq.c",
     "kernel/duneos_kernel/src/drivers/input/drv_input.c",
     "kernel/duneos_kernel/src/drivers/ir/drv_ir.c",
     "kernel/duneos_kernel/src/drivers/ir/drv_subghz_rx.c",

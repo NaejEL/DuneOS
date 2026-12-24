@@ -29,6 +29,11 @@ WORST_PEAK = {
 }
 
 
+# The peak is read from /proc/meminfo (BootStackPeak, bytes), the DuneOS key the kernel prints
+# from the mark main_task publishes at the end of boot.
+BOOT_STACK_SCRIPTS = ("tests/board/m5core-01.yaml", "tests/board/linux-02-commands.yaml")
+
+
 def _declared():
     out = {}
     for path in sorted((REPO_ROOT / "boards").glob("*/board.yaml")):
@@ -54,3 +59,21 @@ def test_every_declaring_board_keeps_the_floor():
         assert free >= FLOOR_FREE_BYTES, (
             f"{name}: {kconfig} + {TASK_EXTRA_STACK_SIZE} - {peak} = {free} B free,"
             f" below the {FLOOR_FREE_BYTES} B floor")
+
+
+def test_the_peak_is_read_from_proc_meminfo():
+    for rel in BOOT_STACK_SCRIPTS:
+        script = _git_show(rel)
+        assert "command: cat /proc/meminfo" in script, rel
+        assert "BootStackPeak" in script, rel
+    assert "command: free" not in _git_show("tests/board/m5core-01.yaml")
+
+    procfmt = _git_show("kernel/duneos_kernel/src/vfs/vfs_procfmt.c")
+    assert '"BootStackTotal:"' in procfmt and '"BootStackPeak:"' in procfmt
+
+
+def _git_show(rel):
+    import subprocess
+
+    return subprocess.run(["git", "show", f":{rel}"], cwd=REPO_ROOT, check=True,
+                          capture_output=True, text=True).stdout

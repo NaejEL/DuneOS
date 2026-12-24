@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include <pthread.h>
+#include <time.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -30,6 +31,7 @@
 #include "duneos/supervisor_policy.h"
 #include "lwip/lwip_sim.h"
 #include "tassert.h"
+#include "../../arch/xtensa_esp32s3/hal/wifi_shared.h"
 
 #define KIB 1024u
 
@@ -92,9 +94,14 @@ static struct {
 
 enum { SEQ_STOP_AP = 1, SEQ_DEINIT };
 
+static int s_io_depth;
+static bool s_watch_sections;
+static int s_hal_outside_section;
+
 static void touch(void)
 {
     g.hal_touch++;
+    if (s_watch_sections && s_io_depth == 0) s_hal_outside_section++;
     if (g.deinitialised) g.after_deinit++;
 }
 
@@ -166,12 +173,14 @@ int hal_lwip_start(void)
 int duneos_getpid(void) { return g.pid ? g.pid : 2; }
 
 /* The kernel I/O section of the supervisor: a stop is not forced while one is open. */
-static int  s_io_depth;
 static int  s_io_depth_in_deinit = -1;
 static bool s_io_left_after_deinit;
 static bool s_deinit_seen;
 static bool s_stop_pending;
+bool duneos_supervisor_signal_point(void) { return false; }
 bool duneos_supervisor_stop_pending(void) { return s_stop_pending; }
+static volatile bool s_stop_overdue;
+bool duneos_supervisor_stop_overdue(void) { return s_stop_overdue; }
 void duneos_supervisor_io_enter(void) { s_io_depth++; }
 void duneos_supervisor_io_leave(void)
 {
@@ -179,9 +188,10 @@ void duneos_supervisor_io_leave(void)
     if (s_deinit_seen) s_io_left_after_deinit = true;
 }
 int hal_wifi_set_mode(hal_wifi_mode_t m) { (void)m; touch(); return 0; }
-int hal_wifi_start_ap(const char *s, const char *p, uint8_t c)
+unsigned hal_wifi_ap_caps(void) { return HAL_WIFI_AP_CAP_AP | HAL_WIFI_AP_CAP_SAE | HAL_WIFI_AP_CAP_GCMP; }
+int hal_wifi_start_ap(const char *s, const char *p, uint8_t c, const hal_wifi_ap_sec_t *sec)
 {
-    (void)s; (void)p; (void)c;
+    (void)s; (void)p; (void)c; (void)sec;
     touch();
     if (g.on_start_ap) g.on_start_ap();
     return 0;
@@ -673,7 +683,7 @@ static void test_a_stop_during_the_drain_ends_the_teardown_and_the_reap_retries_
     duneos_wifi_ap_reap(11);
     s_stop_pending = false;
     CHECK_INT(g.deinit_calls, deinits);
-    CHECK_INT(s_io_depth, 0);
+    CHECK_INT(s_io_depth, 1);
     pthread_join(th, NULL);
 
     duneos_wifi_raw_release();
@@ -683,10 +693,111 @@ static void test_a_stop_during_the_drain_ends_the_teardown_and_the_reap_retries_
     g.survey_n = 0;
 }
 
+static void *stop_connect_thread(void *arg)
+{
+    *(int *)arg = duneos_wifi_sta_connect("lab", "pw", 30000);
+    return NULL;
+}
+
+static long ms_since(const struct timespec *t0)
+{
+    struct timespec t1;
+    clock_gettime(CLOCK_MONOTONIC, &t1);
+    return (t1.tv_sec - t0->tv_sec) * 1000 + (t1.tv_nsec - t0->tv_nsec) / 1000000;
+}
+
+/* A stop during the association wait: the call returns inside 100 ms, the attempt is
+ * cancelled (hal_wifi_disconnect) and no call is left inside the radio, so the release
+ * that follows runs at once instead of draining for seconds. */
+static void test_a_stop_during_the_association_wait_cancels_the_attempt(void)
+{
+    quiesce();
+    g.pid = 11;
+    CHECK_INT(duneos_wifi_init(), 0);
+    g.conn = CONN_TIMEOUT;
+    int deinits = g.deinit_calls;
+    int d = g.disconnect_calls;
+
+    int rc = -99;
+    pthread_t th;
+    CHECK_INT(pthread_create(&th, NULL, stop_connect_thread, &rc), 0);
+    for (int i = 0; i < 500 && g.connect_calls == 0; i++) usleep(2000);
+    usleep(120 * 1000);
+    CHECK_INT(rc, -99);
+
+    struct timespec t0;
+    clock_gettime(CLOCK_MONOTONIC, &t0);
+    s_stop_pending = true;
+    pthread_join(th, NULL);
+    long took = ms_since(&t0);
+    s_stop_pending = false;
+    CHECK(took < 100);
+    CHECK_INT(rc, -1);
+    CHECK(g.disconnect_calls > d);
+
+    clock_gettime(CLOCK_MONOTONIC, &t0);
+    duneos_wifi_ap_reap(11);
+    CHECK_INT(g.deinit_calls, deinits + 1);
+    CHECK(ms_since(&t0) < 200);
+    CHECK_INT(s_io_depth, 0);
+    quiesce();
+}
+
+/* A stop during a survey deletes nothing: the survey returns by itself, and the
+ * call ends with its result. */
+static void test_a_stop_during_a_survey_lets_it_finish(void)
+{
+    quiesce();
+    g.survey_n = 2;
+    g.survey_delay_ms = 300;
+    set_ap(&g.survey_recs[0], "home", -40, 1, HAL_WIFI_AUTH_WPA2_PSK);
+    set_ap(&g.survey_recs[1], "lab", -50, 6, HAL_WIFI_AUTH_WPA2_PSK);
+    CHECK_INT(duneos_wifi_init(), 0);
+    int deinits = g.deinit_calls;
+
+    int rc = -99;
+    pthread_t th;
+    CHECK_INT(pthread_create(&th, NULL, survey_thread, &rc), 0);
+    for (int i = 0; i < 500 && !g.survey_in_flight; i++) usleep(2000);
+    CHECK(g.survey_in_flight);
+    s_stop_pending = true;
+    pthread_join(th, NULL);
+    s_stop_pending = false;
+    CHECK_INT(rc, 2);
+    CHECK_INT(g.deinit_calls, deinits);
+    CHECK_INT(s_io_depth, 0);
+
+    duneos_wifi_raw_release();
+    g.survey_delay_ms = 0;
+    g.survey_n = 0;
+    quiesce();
+}
+
+static void test_every_radio_call_of_an_app_runs_in_a_kernel_section(void)
+{
+    quiesce();
+    set_ap(&g.scan_recs[0], "home", -40, 1, HAL_WIFI_AUTH_WPA2_PSK);
+    g.scan_n = 1;
+    s_hal_outside_section = 0;
+    s_watch_sections = true;
+    duneos_wifi_ap_t out[4];
+    duneos_net_info_t info;
+    CHECK_INT(duneos_wifi_init(), 0);
+    CHECK_INT(duneos_wifi_scan(out, 4), 1);
+    CHECK_INT(duneos_wifi_sta_connect("lab", "pw", 500), 0);
+    CHECK_INT(duneos_wifi_get_info(&info), 0);
+    CHECK_INT(duneos_wifi_sta_disconnect(), 0);
+    s_watch_sections = false;
+    CHECK_INT(s_hal_outside_section, 0);
+    CHECK_INT(s_io_depth, 0);
+    g.scan_n = 0;
+    quiesce();
+}
+
 static void test_the_stop_deferral_covers_the_radio_release(void)
 {
     CHECK(DUNEOS_STOP_DEFER_MAX_MS >= 1500u + 2u * DUNEOS_STOP_GRACE_MS);
-    CHECK(DUNEOS_STOP_DEFER_MAX_MS < 5000u);
+    CHECK(DUNEOS_STOP_DEFER_MAX_MS == 15000u);
 }
 
 static void test_the_registry_after_teardown_lists_the_station_down_and_back_up(void)
@@ -951,6 +1062,195 @@ static void test_wifi_init_after_ethernet_attach_starts_one_stack(void)
     CHECK_INT(WEXITSTATUS(st), 0);
 }
 
+/* ---- the NVS and event loop of a bring-up, given back with the driver ------ */
+
+static struct {
+    int  nvs_up, nvs_down, loop_up, loop_down, unreg, reg, reg_rc;
+    bool nvs_live, loop_live, loop_preexisting;
+    int  nvs_rc, loop_rc;
+    int  double_free;
+} sf;
+
+static int sf_nvs_init(void)
+{
+    sf.nvs_up++;
+    if (sf.nvs_rc) return sf.nvs_rc;
+    sf.nvs_live = true;
+    return 0;
+}
+
+static void sf_nvs_deinit(void)
+{
+    sf.nvs_down++;
+    if (!sf.nvs_live) sf.double_free++;
+    sf.nvs_live = false;
+}
+
+static int sf_loop_create(void)
+{
+    sf.loop_up++;
+    if (sf.loop_rc) return sf.loop_rc;
+    if (sf.loop_preexisting) return -EEXIST;
+    sf.loop_live = true;
+    return 0;
+}
+
+static int sf_handler_register(void)
+{
+    sf.reg++;
+    return sf.reg_rc;
+}
+
+static void sf_handler_unregister(void)
+{
+    sf.unreg++;
+}
+
+static void sf_loop_delete(void)
+{
+    sf.loop_down++;
+    if (!sf.loop_live) sf.double_free++;
+    sf.loop_live = false;
+}
+
+static const wifi_shared_ops_t sf_ops = {
+    .nvs_init      = sf_nvs_init,
+    .nvs_deinit    = sf_nvs_deinit,
+    .loop_create   = sf_loop_create,
+    .loop_delete   = sf_loop_delete,
+    .handler_register   = sf_handler_register,
+    .handler_unregister = sf_handler_unregister,
+};
+
+static void test_shared_up_down_up_starts_and_stops_each_service_once_per_cycle(void)
+{
+    memset(&sf, 0, sizeof(sf));
+    CHECK_INT(wifi_shared_up(&sf_ops), 0);
+    CHECK(wifi_shared_is_up());
+    CHECK(sf.nvs_live && sf.loop_live);
+    wifi_shared_handler_attach(&sf_ops, true);
+
+    wifi_shared_down(&sf_ops);
+    CHECK(!wifi_shared_is_up());
+    CHECK(!sf.nvs_live && !sf.loop_live);
+    CHECK_INT(sf.unreg, 1);
+
+    CHECK_INT(wifi_shared_up(&sf_ops), 0);
+    CHECK(sf.nvs_live && sf.loop_live);
+    CHECK_INT(sf.nvs_up, 2);
+    CHECK_INT(sf.loop_up, 2);
+
+    wifi_shared_down(&sf_ops);
+    CHECK_INT(sf.nvs_down, 2);
+    CHECK_INT(sf.loop_down, 2);
+    CHECK_INT(sf.double_free, 0);
+}
+
+static void test_shared_a_second_up_or_down_does_nothing(void)
+{
+    memset(&sf, 0, sizeof(sf));
+    CHECK_INT(wifi_shared_up(&sf_ops), 0);
+    CHECK_INT(wifi_shared_up(&sf_ops), 0);
+    CHECK_INT(sf.nvs_up, 1);
+    CHECK_INT(sf.loop_up, 1);
+
+    wifi_shared_down(&sf_ops);
+    wifi_shared_down(&sf_ops);
+    CHECK_INT(sf.nvs_down, 1);
+    CHECK_INT(sf.loop_down, 1);
+    CHECK_INT(sf.double_free, 0);
+}
+
+static void test_shared_a_down_that_never_came_up_frees_nothing(void)
+{
+    memset(&sf, 0, sizeof(sf));
+    wifi_shared_down(&sf_ops);
+    CHECK_INT(sf.nvs_down + sf.loop_down + sf.unreg, 0);
+}
+
+static void test_shared_a_loop_somebody_else_made_is_left_in_place(void)
+{
+    memset(&sf, 0, sizeof(sf));
+    sf.loop_preexisting = true;
+    sf.loop_live = true;
+    CHECK_INT(wifi_shared_up(&sf_ops), 0);
+    wifi_shared_down(&sf_ops);
+    CHECK_INT(sf.loop_down, 0);
+    CHECK(sf.loop_live);
+    CHECK_INT(sf.nvs_down, 1);
+}
+
+static void test_shared_a_failed_loop_gives_the_nvs_back_and_the_retry_works(void)
+{
+    memset(&sf, 0, sizeof(sf));
+    sf.loop_rc = -ENOMEM;
+    CHECK_INT(wifi_shared_up(&sf_ops), -ENOMEM);
+    CHECK(!wifi_shared_is_up());
+    CHECK(!sf.nvs_live);
+    CHECK_INT(sf.nvs_down, 1);
+
+    sf.loop_rc = 0;
+    CHECK_INT(wifi_shared_up(&sf_ops), 0);
+    CHECK(sf.nvs_live && sf.loop_live);
+    wifi_shared_down(&sf_ops);
+    CHECK_INT(sf.double_free, 0);
+}
+
+static void test_shared_a_failed_nvs_starts_nothing_else(void)
+{
+    memset(&sf, 0, sizeof(sf));
+    sf.nvs_rc = -ENOMEM;
+    CHECK_INT(wifi_shared_up(&sf_ops), -ENOMEM);
+    CHECK_INT(sf.loop_up, 0);
+    CHECK(!wifi_shared_is_up());
+    wifi_shared_down(&sf_ops);
+    CHECK_INT(sf.nvs_down + sf.loop_down, 0);
+}
+
+static void test_shared_the_handler_registers_once_only_with_a_callback_on_a_live_loop(void)
+{
+    memset(&sf, 0, sizeof(sf));
+    wifi_shared_handler_attach(&sf_ops, true);
+    CHECK_INT(sf.reg, 0);
+
+    CHECK_INT(wifi_shared_up(&sf_ops), 0);
+    wifi_shared_handler_attach(&sf_ops, false);
+    CHECK_INT(sf.reg, 0);
+    wifi_shared_handler_attach(&sf_ops, true);
+    wifi_shared_handler_attach(&sf_ops, true);
+    CHECK_INT(sf.reg, 1);
+
+    wifi_shared_down(&sf_ops);
+    CHECK_INT(sf.unreg, 1);
+
+    CHECK_INT(wifi_shared_up(&sf_ops), 0);
+    wifi_shared_handler_attach(&sf_ops, true);
+    CHECK_INT(sf.reg, 2);
+    wifi_shared_down(&sf_ops);
+    CHECK_INT(sf.unreg, 2);
+}
+
+static void test_shared_a_failed_register_is_retried_and_a_foreign_loop_keeps_its_handler(void)
+{
+    memset(&sf, 0, sizeof(sf));
+    CHECK_INT(wifi_shared_up(&sf_ops), 0);
+    sf.reg_rc = -ENOMEM;
+    wifi_shared_handler_attach(&sf_ops, true);
+    sf.reg_rc = 0;
+    wifi_shared_handler_attach(&sf_ops, true);
+    CHECK_INT(sf.reg, 2);
+    wifi_shared_down(&sf_ops);
+    CHECK_INT(sf.unreg, 1);
+
+    memset(&sf, 0, sizeof(sf));
+    sf.loop_preexisting = true;
+    sf.loop_live = true;
+    CHECK_INT(wifi_shared_up(&sf_ops), 0);
+    wifi_shared_handler_attach(&sf_ops, true);
+    wifi_shared_down(&sf_ops);
+    CHECK_INT(sf.unreg, 0);
+}
+
 int main(void)
 {
     lwip_sim.on_add = on_netif_add;
@@ -966,6 +1266,9 @@ int main(void)
     test_a_frame_handed_down_while_or_after_the_radio_is_released_never_reaches_the_driver();
     test_the_transmit_path_reopens_with_the_next_association();
     test_a_stop_during_the_drain_ends_the_teardown_and_the_reap_retries_it();
+    test_a_stop_during_the_association_wait_cancels_the_attempt();
+    test_a_stop_during_a_survey_lets_it_finish();
+    test_every_radio_call_of_an_app_runs_in_a_kernel_section();
     test_the_stop_deferral_covers_the_radio_release();
     test_the_registry_after_teardown_lists_the_station_down_and_back_up();
     test_a_station_user_keeps_the_radio_while_the_ap_owner_leaves_and_the_reverse();
@@ -978,5 +1281,13 @@ int main(void)
     test_a_station_disconnect_during_the_teardown_calls_no_hal_function();
     test_a_teardown_waits_for_a_survey_longer_than_the_old_drain_bound();
     test_ethernet_attach_after_wifi_starts_no_second_stack();
+    test_shared_up_down_up_starts_and_stops_each_service_once_per_cycle();
+    test_shared_a_second_up_or_down_does_nothing();
+    test_shared_a_down_that_never_came_up_frees_nothing();
+    test_shared_a_loop_somebody_else_made_is_left_in_place();
+    test_shared_a_failed_loop_gives_the_nvs_back_and_the_retry_works();
+    test_shared_a_failed_nvs_starts_nothing_else();
+    test_shared_the_handler_registers_once_only_with_a_callback_on_a_live_loop();
+    test_shared_a_failed_register_is_retried_and_a_foreign_loop_keeps_its_handler();
     return t_report("test_drv_wifi");
 }

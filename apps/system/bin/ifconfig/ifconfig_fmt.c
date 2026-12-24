@@ -48,7 +48,8 @@ size_t ifc_format_iface(char *out, size_t cap, const ifc_view_t *v)
         fl += (size_t)snprintf(flags + fl, sizeof(flags) - fl, "%s%s", fl ? "," : "", names[i].name);
     }
 
-    size_t at = put(out, cap, 0, "%s: flags=%u<%s>\r\n", v->name, v->flags, flags);
+    size_t at = put(out, cap, 0, "%s: flags=%u<%s>  mtu %u\r\n", v->name, v->flags, flags,
+                    v->mtu);
     if (v->has_addr) {
         char ip[16], mask[16];
         dotted(ip, v->ip);
@@ -67,22 +68,6 @@ size_t ifc_format_iface(char *out, size_t cap, const ifc_view_t *v)
     return at;
 }
 
-size_t ifc_format_default(char *out, size_t cap, const char *dev, uint32_t gw)
-{
-    if (cap == 0) return 0;
-    out[0] = '\0';
-    if (!dev) return put(out, cap, 0, "no default route\r\n");
-
-    char g[16];
-    dotted(g, gw);
-    return put(out, cap, 0, "default via %s dev %s\r\n", g, dev);
-}
-
-static void ifc_diag(const ifc_env_t *e, const char *text)
-{
-    (e->err ? e->err : e->out)(e->ctx, text);
-}
-
 size_t ifc_format_legacy_eth(char *out, size_t cap, const ifc_legacy_eth_t *l)
 {
     if (cap == 0) return 0;
@@ -96,10 +81,12 @@ size_t ifc_format_legacy_eth(char *out, size_t cap, const ifc_legacy_eth_t *l)
     } else {
         at = put(out, cap, at, "eth0:  no link\r\n");
     }
-    if (l->up)
-        at = put(out, cap, at, "       link: up, %lu Mbps %s-duplex\r\n",
-                 (unsigned long)l->speed_mbps, l->full_duplex ? "full" : "half");
     return at;
+}
+
+static void ifc_diag(const ifc_env_t *e, const char *text)
+{
+    (e->err ? e->err : e->out)(e->ctx, text);
 }
 
 int ifc_run(const ifc_env_t *e, const char *only)
@@ -114,24 +101,21 @@ int ifc_run(const ifc_env_t *e, const char *only)
         if (only && strcmp(only, v.name) != 0) continue;
         ifc_format_iface(buf, sizeof(buf), &v);
         e->out(e->ctx, buf);
-        if (e->iface_extra) e->iface_extra(e->ctx, &v);
         shown = true;
     }
 
+    int status = 0;
     if (only && !shown) {
-        snprintf(buf, sizeof(buf), "ifconfig: %s: no such interface\r\n", only);
+        snprintf(buf, sizeof(buf),
+                 "ifconfig: %s: error fetching interface information: Device not found\r\n", only);
         ifc_diag(e, buf);
-    } else if (!only) {
-        if (!eth_listed && e->no_eth) e->no_eth(e->ctx);
-        char dev[16];
-        uint32_t gw = 0;
-        const bool have = sock >= 0 && e->default_route(e->ctx, sock, dev, sizeof(dev), &gw) == 0;
-        ifc_format_default(buf, sizeof(buf), have ? dev : NULL, gw);
-        e->out(e->ctx, buf);
+        status = IFC_EXIT_FAIL;
+    } else if (!only && !eth_listed && e->no_eth) {
+        e->no_eth(e->ctx);
     }
 
     if (sock >= 0) e->sock_close(e->ctx, sock);
-    return 0;
+    return status;
 }
 
 int ifc_parse(int argc, char *const argv[], ifc_cmd_t *out)
@@ -141,10 +125,10 @@ int ifc_parse(int argc, char *const argv[], ifc_cmd_t *out)
     if (argc <= 1) return 0;
     out->name = argv[1];
     if (argc == 2) return 0;
-    if (argc != 3) return 2;
+    if (argc != 3) return IFC_EXIT_USAGE;
     if (strcmp(argv[2], "up") == 0) out->act = IFC_SET_UP;
     else if (strcmp(argv[2], "down") == 0) out->act = IFC_SET_DOWN;
-    else return 2;
+    else return IFC_EXIT_USAGE;
     return 0;
 }
 
@@ -171,13 +155,13 @@ int ifc_run_set(const ifc_env_t *e, const char *name, bool up)
     if (!found) {
         snprintf(buf, sizeof(buf), "ifconfig: %s: no such interface\r\n", name);
         ifc_diag(e, buf);
-        status = 1;
+        status = IFC_EXIT_FAIL;
     } else {
         int rc = e->set_up ? e->set_up(e->ctx, sock, name, up) : -95;
         if (rc != 0) {
             snprintf(buf, sizeof(buf), "ifconfig: %s: %s\r\n", name, errno_name(-rc));
             ifc_diag(e, buf);
-            status = 1;
+            status = IFC_EXIT_FAIL;
         }
     }
     if (sock >= 0) e->sock_close(e->ctx, sock);

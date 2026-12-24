@@ -1,0 +1,64 @@
+# Peer board for tests/board/stop_force_01.yaml (headless):
+#   python3 tools/dbt.py shell script tests/board/stop_force_01_peer.yaml --usb <port of the OTHER board>
+# It offers the open network `net-ram-peer` (`ap_smoke` runs no DNS server, so a lookup on the other board never
+# answers) for the length of the first board's cycles, then leaves. Start it before the first board's script.
+description: Offer the open peer AP for 40 minutes so a lookup never answers, then leave.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: run -b wifi_daemon
+    status: 0
+  - kind: run
+    command: run -b ap_smoke net-ram-peer --open
+    status: 0
+  - kind: sleep
+    seconds: 120
+  - kind: sleep
+    seconds: 120
+  - kind: sleep
+    seconds: 120
+  - kind: sleep
+    seconds: 120
+  - kind: sleep
+    seconds: 120
+  - kind: sleep
+    seconds: 120
+  - kind: sleep
+    seconds: 120
+  - kind: sleep
+    seconds: 120
+  - kind: sleep
+    seconds: 120
+  - kind: sleep
+    seconds: 120
+  - kind: sleep
+    seconds: 120
+  - kind: sleep
+    seconds: 120
+  - kind: sleep
+    seconds: 120
+  - kind: sleep
+    seconds: 120
+  - kind: sleep
+    seconds: 120
+  - kind: sleep
+    seconds: 120
+  - kind: sleep
+    seconds: 120
+  - kind: sleep
+    seconds: 120
+  - kind: sleep
+    seconds: 120
+  - kind: sleep
+    seconds: 120
+  - kind: run
+    command: killall ap_smoke
+  - kind: run
+    command: stop wifi_daemon
+    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-peer-klog.txt

@@ -7,9 +7,11 @@
 #include <errno.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "sd_cli.h"
+#include "sdfs_cli.h"
 #include "tassert.h"
 
 static int parse(sd_args_t *a, int argc, ...)
@@ -27,6 +29,7 @@ static int parse(sd_args_t *a, int argc, ...)
 static void test_usage_errors(void)
 {
     sd_args_t a;
+    CHECK_INT(SD_EXIT_USAGE, 1);
     CHECK_INT(parse(&a, 1), SD_EXIT_USAGE);
     CHECK_INT(a.cmd, SD_CMD_USAGE);
     CHECK_INT(parse(&a, 2, "frobnicate"), SD_EXIT_USAGE);
@@ -299,8 +302,148 @@ static void test_format_plan(void)
     CHECK(has(b, "add --yes to proceed."));
 }
 
+/* ---- LINUX-04: mount / umount / mkfs.vfat over injected hooks ---- */
+
+static unsigned long g_req[8];
+static char          g_label[SDCTL_LABEL_MAX];
+static int           g_nreq;
+static int           g_fail_req_rc;
+static const char   *g_mounts;
+static char          g_out[512];
+static char          g_err[256];
+
+static void sdfs_reset(const char *mounts)
+{
+    g_nreq = 0;
+    g_fail_req_rc = 0;
+    g_label[0] = '\0';
+    g_out[0] = g_err[0] = '\0';
+    g_mounts = mounts;
+}
+
+static int h_sdctl(unsigned long req, void *arg)
+{
+    if (req == SDCTL_GET_INFO) {
+        memset(arg, 0, sizeof(sdctl_info_t));
+        return 0;
+    }
+    g_req[g_nreq++] = req;
+    if (req == SDCTL_FORMAT && arg) snprintf(g_label, sizeof g_label, "%s", (const char *)arg);
+    return g_fail_req_rc;
+}
+
+static ssize_t h_read_mounts(char *buf, size_t cap)
+{
+    size_t n = strlen(g_mounts);
+    if (n > cap) n = cap;
+    memcpy(buf, g_mounts, n);
+    return (ssize_t)n;
+}
+
+static void h_out(const char *s) { strncat(g_out, s, sizeof g_out - strlen(g_out) - 1); strncat(g_out, "\n", sizeof g_out - strlen(g_out) - 1); }
+static void h_err(const char *s) { snprintf(g_err, sizeof g_err, "%s", s); }
+
+static const sdfs_io_t IO = { h_sdctl, h_read_mounts, h_out, h_err };
+
+static void test_umount_issues_eject(void)
+{
+    char *argv[] = { (char *)"umount", (char *)"/sd" };
+    sdfs_reset("");
+    CHECK_INT(sdfs_umount(&IO, 2, argv), 0);
+    CHECK_INT(g_nreq, 1);
+    CHECK_INT(g_req[0], SDCTL_EJECT);
+
+    char *bad[] = { (char *)"umount", (char *)"/tmp" };
+    sdfs_reset("");
+    CHECK_INT(sdfs_umount(&IO, 2, bad), 1);
+    CHECK_INT(g_nreq, 0);
+
+    g_fail_req_rc = -EBUSY;
+    CHECK_INT(sdfs_umount(&IO, 2, argv), 1);
+    CHECK(strstr(g_err, "busy") != NULL);
+}
+
+static void test_mount_remounts(void)
+{
+    char *argv[] = { (char *)"mount", (char *)"/sd" };
+    sdfs_reset("");
+    CHECK_INT(sdfs_mount(&IO, 2, argv), 0);
+    CHECK_INT(g_nreq, 1);
+    CHECK_INT(g_req[0], SDCTL_REMOUNT);
+
+    char *bad[] = { (char *)"mount", (char *)"/dev/sda1" };
+    sdfs_reset("");
+    CHECK_INT(sdfs_mount(&IO, 2, bad), 1);
+    CHECK_INT(g_nreq, 0);
+}
+
+static void test_mkfs_vfat_label(void)
+{
+    char *argv[] = { (char *)"mkfs.vfat", (char *)"-n", (char *)"DUNE",
+                     (char *)"/dev/mmcblk0p1" };
+    sdfs_reset("");
+    CHECK_INT(sdfs_mkfs_vfat(&IO, 4, argv), 0);
+    CHECK_INT(g_nreq, 1);
+    CHECK_INT(g_req[0], SDCTL_FORMAT);
+    CHECK_STR(g_label, "DUNE");
+
+    char *nolabel[] = { (char *)"mkfs.vfat", (char *)"/dev/mmcblk0p1" };
+    sdfs_reset("");
+    CHECK_INT(sdfs_mkfs_vfat(&IO, 2, nolabel), 0);
+    CHECK_INT(g_req[0], SDCTL_FORMAT);
+    CHECK_STR(g_label, "");
+}
+
+static void test_mkfs_vfat_refuses_other_device(void)
+{
+    char *sda[] = { (char *)"mkfs.vfat", (char *)"/dev/sda1" };
+    sdfs_reset("");
+    CHECK_INT(sdfs_mkfs_vfat(&IO, 2, sda), 1);
+    CHECK_INT(g_nreq, 0);
+    CHECK(g_err[0] != '\0');
+
+    char *none[] = { (char *)"mkfs.vfat" };
+    CHECK_INT(sdfs_mkfs_vfat(&IO, 1, none), 1);
+    char *flag[] = { (char *)"mkfs.vfat", (char *)"-x", (char *)"/dev/mmcblk0p1" };
+    CHECK_INT(sdfs_mkfs_vfat(&IO, 3, flag), 1);
+    CHECK_INT(g_nreq, 0);
+}
+
+static void test_mkfs_vfat_refuses_a_mounted_card(void)
+{
+    char *argv[] = { (char *)"mkfs.vfat", (char *)"/dev/mmcblk0p1" };
+    sdfs_reset("littlefs / littlefs rw 0 0\nvfat /sd vfat rw 0 0\n");
+    CHECK_INT(sdfs_mkfs_vfat(&IO, 2, argv), 1);
+    CHECK_INT(g_nreq, 0);
+    CHECK(strstr(g_err, "umount /sd") != NULL);
+
+    sdfs_reset("littlefs / littlefs rw 0 0\nvfat /sdx vfat rw 0 0\n");
+    CHECK_INT(sdfs_mkfs_vfat(&IO, 2, argv), 0);
+    CHECK_INT(g_nreq, 1);
+}
+
+static void test_mount_lists_vfat(void)
+{
+    char *argv[] = { (char *)"mount" };
+    sdfs_reset("littlefs / littlefs rw 0 0\nvfat /sd vfat rw 0 0\n");
+    CHECK_INT(sdfs_mount(&IO, 1, argv), 0);
+    CHECK(strstr(g_out, "vfat on /sd type vfat (rw)\n") != NULL);
+    CHECK(strstr(g_out, "littlefs on / type littlefs (rw)\n") != NULL);
+    CHECK_INT(g_nreq, 0);
+
+    sdfs_reset("devfs /dev devfs rw 0 0\n");
+    CHECK_INT(sdfs_mount(&IO, 1, argv), 0);
+    CHECK(strstr(g_out, "/sd") == NULL);
+}
+
 int main(void)
 {
+    test_umount_issues_eject();
+    test_mount_remounts();
+    test_mkfs_vfat_label();
+    test_mkfs_vfat_refuses_other_device();
+    test_mkfs_vfat_refuses_a_mounted_card();
+    test_mount_lists_vfat();
     test_usage_errors();
     test_commands();
     test_format_forms();

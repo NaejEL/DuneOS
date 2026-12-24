@@ -1,0 +1,73 @@
+# LINUX-04 board run for a board with neither a battery nor a USB CDC gadget console (Guition):
+#   python3 tools/dbt.py shell script tests/board/linux-04-devices-nobattery.yaml --usb <port> --log linux-04-devices.log
+# Same steps as linux-04-devices-noacm.yaml, except the battery: its board.yaml declares none, so
+# /sys/class/power_supply is an empty directory, as on a Linux machine with no power supply.
+description: Backlight attributes, an empty power_supply class, kmsg, mount, gpio and the route table behave as on Linux.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: ls /sys/class/power_supply
+    status: 0
+    expect_not:
+      - '\S'
+  - kind: run
+    command: cat /sys/class/power_supply/battery/capacity
+    status: 1
+    expect:
+      - 'No such file or directory'
+  - kind: run
+    command: cat /sys/class/backlight/backlight0/max_brightness
+    status: 0
+    expect:
+      - '^(100|1)$'
+  - kind: run
+    command: cat /sys/class/backlight/backlight0/actual_brightness
+    status: 0
+    expect:
+      - '^(100|[1-9]?[0-9])$'
+  - kind: run
+    command: ls /dev
+    status: 0
+    expect:
+      - 'kmsg'
+  - kind: run
+    command: ls /dev
+    status: 0
+    expect_not:
+      - 'klog'
+      - 'ttyUSB0'
+      - 'battery0'
+      - 'backlight0'
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemTotal:'
+      - '^MemFree:'
+  - kind: run
+    command: cat /proc/mounts
+    status: 0
+    expect:
+      - ' / '
+  - kind: run
+    command: mount
+    status: 0
+    expect:
+      - '/sd'
+  - kind: run
+    command: cat /proc/net/route
+    status: 0
+    expect:
+      - '^Iface'
+  - kind: run
+    command: gpio info
+    status: 0
+  - kind: run
+    command: klog
+    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: linux-04-devices-klog.txt

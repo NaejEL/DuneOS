@@ -461,8 +461,8 @@ static void test_refusal_lines(void)
     CHECK_STR(m, "edit: /sd/ebin.bin: binary file");
     CHECK_INT(edit_refusal(m, sizeof(m), "/sd", EDIT_REFUSE_DIR, 0), 1);
     CHECK_STR(m, "edit: /sd: is a directory");
-    CHECK_STR(EDIT_USAGE, "usage: edit <file>");
-    CHECK_INT(EDIT_EXIT_USAGE, 2);
+    CHECK_STR(EDIT_USAGE, "usage: edit FILE");
+    CHECK_INT(EDIT_EXIT_USAGE, 1);
 }
 
 int main(void)

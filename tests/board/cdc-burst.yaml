@@ -8,7 +8,7 @@
 # its own marker either.
 # Console log lines sit inside each burst by construction: the burst is ONE command line, `L01..L15;
 # run /sd/apps/test_netmem.dap logs 20 55; L16..L30`. The shell runs the middle command in the
-# foreground, so for 1.1 s (20 records, 55 ms apart) a second task writes error records to /dev/klog
+# foreground, so for 1.1 s (20 records, 55 ms apart) a second task writes error records to /dev/kmsg
 # (the node admits 20 per second per task) and the kernel prints each as
 # `E (<ms>) test_netmem: burstlog <n>` through the console's log path, the one the WiFi driver's
 # lines take; L16..L30 are printed only after it returns. A background logger would not work: the
@@ -37,7 +37,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: iw join --temp net-ram-peer
+    command: iw dev wlan0 connect net-ram-peer
     status: 0
     timeout: 60
   - kind: run
@@ -54,7 +54,7 @@ steps:
           - '^L30 01234567890123456789012345678901234567890123456789012345678901234567890123456789$'
           - 'test_netmem: burstlog [0-9]+'
   - kind: run
-    command: iw disconnect
+    command: iw dev wlan0 disconnect
     status: 0
   - kind: run
     command: stop wifi_daemon

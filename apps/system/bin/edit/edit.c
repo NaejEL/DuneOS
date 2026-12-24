@@ -1,7 +1,7 @@
 /*
- * edit — a minimalist nano-style text editor.
+ * edit — a minimalist text editor.
  *
- *   edit <file>
+ *   edit FILE
  *
  * One gap buffer (edit_buf.c), written back through a temp file (edit_save.c).
  * A keyboard board types into the buffer; a wheel board edits one line at a
@@ -40,7 +40,7 @@ extern void duneos_exit(int code) __attribute__((noreturn));
 enum { MODE_EDIT, MODE_MENU, MODE_LINE };
 
 enum {
-    ACT_SAVE, ACT_SAVE_QUIT, ACT_QUIT, ACT_CANCEL,
+    ACT_SAVE, ACT_SAVE_QUIT, ACT_QUIT, ACT_CANCEL, ACT_EXIT,
     ACT_EDIT_LINE, ACT_INSERT_LINE, ACT_DELETE_LINE,
 };
 
@@ -221,11 +221,13 @@ static void open_menu(const char *title, const ui_action_t *items, int n)
 
 static void open_quit_menu(void)
 {
+    /* Esc is the only command key of a keyboard board, so Save has no key of its own
+     * there: it is this menu's fourth entry, which saves and stays. */
     const ui_action_t it[] = {
-        { ACT_SAVE, "Save" }, { ACT_SAVE_QUIT, "Save and quit" },
-        { ACT_QUIT, "Quit without saving" }, { ACT_CANCEL, "Cancel" },
+        { ACT_SAVE_QUIT, "Save and quit" }, { ACT_QUIT, "Quit without saving" },
+        { ACT_CANCEL, "Cancel" }, { ACT_SAVE, "Save" },
     };
-    open_menu("Unsaved changes", it, 4);
+    open_menu("Save changes?", it, s_kb ? 4 : 3);
 }
 
 static void open_full_menu(void)
@@ -233,10 +235,9 @@ static void open_full_menu(void)
     const ui_action_t it[] = {
         { ACT_EDIT_LINE, "Edit line" }, { ACT_INSERT_LINE, "Insert line below" },
         { ACT_DELETE_LINE, "Delete line" }, { ACT_SAVE, "Save" },
-        { ACT_SAVE_QUIT, "Save and quit" }, { ACT_QUIT, "Quit without saving" },
-        { ACT_CANCEL, "Cancel" },
+        { ACT_EXIT, "Quit" }, { ACT_CANCEL, "Cancel" },
     };
-    open_menu("Edit", it, 7);
+    open_menu("Edit", it, 6);
 }
 
 static void open_line_entry(void)
@@ -270,6 +271,10 @@ static bool menu_intent(const duneos_intent_t *it)
     case ACT_SAVE:        save(); break;
     case ACT_SAVE_QUIT:   return save() == 0;
     case ACT_QUIT:        return true;
+    case ACT_EXIT:
+        if (!s_buf.dirty) return true;
+        open_quit_menu();
+        break;
     case ACT_EDIT_LINE:   open_line_entry(); break;
     case ACT_INSERT_LINE: report(edit_line_insert_below(&s_buf), "Insert"); break;
     case ACT_DELETE_LINE: report(edit_line_delete(&s_buf), "Delete"); break;

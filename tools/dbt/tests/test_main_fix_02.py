@@ -118,23 +118,36 @@ def test_the_sdmmc_slot_release_hides_only_the_sd_host_tag_and_still_reports_a_f
 # --- E1: the board scripts -------------------------------------------------------------
 
 def test_the_free_scripts_parse_and_forbid_a_nul_and_a_replacement_character():
-    whole = ["services      200004  (apps + WiFi)",
-             "arena     free 150002  largest 150003  (size 700001)"]
-    cut = ["services      200004  (ap\x00arena     free 150002"]
-    garbled = ["services      200004  (ap��arena"]
+    outputs = {
+        "free": ["              total        used        free      shared  buff/cache   available",
+                 "Mem:         900001      599999      300002           0           0      300002",
+                 "Swap:             0           0           0"],
+        "cat /proc/meminfo": ["MemTotal:       900001 kB", "MemLargest:     200003 kB",
+                              "MemMinFree:     100004 kB", "BootKernelFree:  500006 kB",
+                              "ArenaSize:         700 kB", "ArenaFree:         150 kB",
+                              "ArenaLargest:      150 kB", "MemFreeBytes:   307202048 B"],
+    }
 
     def matches(patterns, lines):
         return [rx.pattern for rx in patterns if any(rx.search(ln) for ln in lines)]
 
+    seen = set()
     for name in ("free-output.yaml", "free-output-arena.yaml"):
-        steps = shell.parse_script(REPO_ROOT / "tests" / "board" / name)
-        run = next(s for s in steps if s["kind"] == "run")
-        assert matches(run["expect_not"], whole) == []
-        assert matches(run["expect_not"], cut) == ["\\x00"]
-        assert matches(run["expect_not"], garbled) == ["�"]
-    arena = shell.parse_script(REPO_ROOT / "tests" / "board" / "free-output-arena.yaml")
-    wanted = next(s for s in arena if s["kind"] == "run")["expect"]
-    assert matches(wanted, whole) == [rx.pattern for rx in wanted]
+        for run in shell.parse_script(REPO_ROOT / "tests" / "board" / name):
+            if run["kind"] != "run":
+                continue
+            whole = outputs[run["command"]]
+            seen.add(run["command"])
+            assert matches(run["expect"], whole) == [rx.pattern for rx in run["expect"]]
+            assert matches(run["expect_not"], whole) == []
+            for line in whole:
+                assert matches(run["expect_not"], [line[:-1] + "\x00"]) == ["\\x00"]
+                assert matches(run["expect_not"], [line[:-1] + "\ufffd"]) == ["\ufffd"]
+            # a line that lost its end no longer matches the pattern written for it
+            for rx in run["expect"]:
+                line = next(ln for ln in whole if rx.search(ln))
+                assert not rx.search(line[:-1] + "\x00")
+    assert seen == set(outputs)
 
 
 def test_the_cdc_burst_script_parses_and_its_command_fits_one_shell_line(tmp_path):

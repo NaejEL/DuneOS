@@ -7,6 +7,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 
+#include "duneos/chunk_pool.h"
 #include "duneos/tmpfs_store.h"
 #include "tassert.h"
 
@@ -34,7 +35,7 @@ static size_t fake_free(void) { return g_heap; }
 
 static tmpfs_store_ops_t ops(size_t reserve)
 {
-    tmpfs_store_ops_t o = { fake_alloc, fake_release, fake_free, reserve };
+    tmpfs_store_ops_t o = { fake_alloc, fake_release, fake_free, reserve, NULL, NULL };
     return o;
 }
 
@@ -454,6 +455,166 @@ static void test_above_reserve_is_unchanged(void)
     tmpfs_file_clear(&ctl, &o);
 }
 
+/* RAM-05: a chunk pool in front of the heap. */
+#define POOL_CHUNKS 4
+
+static _Alignas(16) uint8_t g_pool_mem[POOL_CHUNKS * TMPFS_CHUNK_BYTES];
+static chunk_pool_t g_pool;
+
+static void *fake_pool_alloc(void) { return chunk_pool_alloc(&g_pool); }
+
+static int fake_pool_release(void *p)
+{
+    if (!chunk_pool_owns(&g_pool, p)) return 0;
+    chunk_pool_release(&g_pool, p);
+    return 1;
+}
+
+static tmpfs_store_ops_t pool_ops(size_t reserve)
+{
+    tmpfs_store_ops_t o = ops(reserve);
+    o.pool_alloc = fake_pool_alloc;
+    o.pool_release = fake_pool_release;
+    return o;
+}
+
+static void reset_pool(void)
+{
+    CHECK_INT(chunk_pool_init(&g_pool, g_pool_mem, sizeof(g_pool_mem), TMPFS_CHUNK_BYTES), 0);
+}
+
+static size_t pool_free(void)
+{
+    size_t n = 0;
+    for (void **c = g_pool.free_head; c; c = *c) n++;
+    return n;
+}
+
+static void test_pool_chunk_is_granted_below_the_reserve(void)
+{
+    const size_t reserve = 32u * 1024u;
+    uint8_t buf[64] = {0};
+    int err = 0;
+    reset_heap(1000);
+    reset_pool();
+    tmpfs_store_ops_t o = pool_ops(reserve);
+    tmpfs_file_t f = {0};
+    CHECK_INT(tmpfs_file_write(&f, 0, buf, sizeof buf, &o, &err), sizeof buf);
+    CHECK(chunk_pool_owns(&g_pool, f.head));
+    CHECK_INT(g_live, 0);
+    CHECK_INT(pool_free(), POOL_CHUNKS - 1);
+    tmpfs_file_clear(&f, &o);
+    CHECK_INT(pool_free(), POOL_CHUNKS);
+}
+
+static void test_pool_chunks_are_zeroed_when_reused(void)
+{
+    uint8_t buf[TMPFS_CHUNK_DATA];
+    int err = 0;
+    memset(buf, 0xAB, sizeof buf);
+    reset_heap(1u << 20);
+    reset_pool();
+    tmpfs_store_ops_t o = pool_ops(0);
+    tmpfs_file_t f = {0};
+    CHECK_INT(tmpfs_file_write(&f, 0, buf, sizeof buf, &o, &err), sizeof buf);
+    tmpfs_file_clear(&f, &o);
+    tmpfs_file_t g = {0};
+    CHECK_INT(tmpfs_file_write(&g, 10, "x", 1, &o, &err), 1);
+    uint8_t out[11];
+    CHECK_INT(tmpfs_file_read(&g, 0, out, sizeof out), sizeof out);
+    for (int i = 0; i < 10; i++) CHECK_INT(out[i], 0);
+    tmpfs_file_clear(&g, &o);
+}
+
+static void test_a_full_pool_falls_back_to_the_heap_under_the_reserve(void)
+{
+    const size_t reserve = 8u * 1024u;
+    static uint8_t in[(POOL_CHUNKS + 3) * TMPFS_CHUNK_DATA];
+    int err = 0;
+    for (size_t i = 0; i < sizeof in; i++) in[i] = pattern(i);
+    reset_heap(reserve + sizeof(tmpfs_chunk_t));
+    reset_pool();
+    tmpfs_store_ops_t o = pool_ops(reserve);
+    tmpfs_file_t f = {0};
+
+    size_t n = tmpfs_file_write(&f, 0, in, sizeof in, &o, &err);
+    CHECK_INT(n, (POOL_CHUNKS + 1) * TMPFS_CHUNK_DATA);
+    CHECK_INT(f.nchunks, POOL_CHUNKS + 1);
+    CHECK_INT(g_live, 1);
+    CHECK_INT(pool_free(), 0);
+
+    static uint8_t out[sizeof in];
+    CHECK_INT(tmpfs_file_read(&f, 0, out, sizeof out), n);
+    CHECK(memcmp(in, out, n) == 0);
+
+    CHECK_INT(tmpfs_file_write(&f, n, in, 10, &o, &err), 0);
+    CHECK_INT(err, ENOSPC);
+
+    tmpfs_file_clear(&f, &o);
+    CHECK_INT(g_live, 0);
+    CHECK_INT(pool_free(), POOL_CHUNKS);
+}
+
+static void test_the_control_floor_still_serves_the_first_chunk_when_the_pool_is_full(void)
+{
+    uint8_t buf[64] = {0};
+    int err = 0;
+    reset_heap(TMPFS_CONTROL_FLOOR + sizeof(tmpfs_chunk_t));
+    reset_pool();
+    while (chunk_pool_alloc(&g_pool)) {}
+    tmpfs_store_ops_t o = pool_ops(32u * 1024u);
+    tmpfs_file_t ctl = {0};
+    ctl.control = 1;
+    CHECK_INT(tmpfs_file_write(&ctl, 0, buf, sizeof buf, &o, &err), sizeof buf);
+    CHECK_INT(g_live, 1);
+    tmpfs_file_clear(&ctl, &o);
+
+    reset_heap(TMPFS_CONTROL_FLOOR + sizeof(tmpfs_chunk_t) - 1);
+    tmpfs_file_t ctl2 = {0};
+    ctl2.control = 1;
+    CHECK_INT(tmpfs_file_write(&ctl2, 0, buf, sizeof buf, &o, &err), 0);
+    CHECK_INT(err, ENOSPC);
+}
+
+static void test_each_chunk_is_released_to_its_origin(void)
+{
+    static uint8_t in[(POOL_CHUNKS + 2) * TMPFS_CHUNK_DATA];
+    int err = 0;
+    reset_heap(1u << 20);
+    reset_pool();
+    tmpfs_store_ops_t o = pool_ops(0);
+    tmpfs_file_t f = {0};
+    CHECK_INT(tmpfs_file_write(&f, 0, in, sizeof in, &o, &err), sizeof in);
+    CHECK_INT(g_live, 2);
+
+    tmpfs_file_truncate(&f, TMPFS_CHUNK_DATA * 3, &o);
+    CHECK_INT(g_live, 0);
+    CHECK_INT(pool_free(), 1);
+
+    tmpfs_file_reset(&f, &o);
+    CHECK_INT(f.nchunks, 1);
+    CHECK_INT(pool_free(), POOL_CHUNKS - 1);
+
+    tmpfs_file_clear(&f, &o);
+    CHECK_INT(pool_free(), POOL_CHUNKS);
+    CHECK_INT(g_live, 0);
+}
+
+static void test_without_a_pool_the_ops_behave_as_before(void)
+{
+    uint8_t buf[64] = {0};
+    int err = 0;
+    reset_heap(1u << 20);
+    tmpfs_store_ops_t o = ops(0);
+    CHECK(o.pool_alloc == NULL);
+    CHECK(o.pool_release == NULL);
+    tmpfs_file_t f = {0};
+    CHECK_INT(tmpfs_file_write(&f, 0, buf, sizeof buf, &o, &err), sizeof buf);
+    CHECK_INT(g_live, 1);
+    tmpfs_file_clear(&f, &o);
+    CHECK_INT(g_live, 0);
+}
+
 int main(void)
 {
     test_boundary_write();
@@ -473,5 +634,11 @@ int main(void)
     test_control_file_dips_below_reserve();
     test_control_file_keeps_the_floor();
     test_above_reserve_is_unchanged();
+    test_pool_chunk_is_granted_below_the_reserve();
+    test_pool_chunks_are_zeroed_when_reused();
+    test_a_full_pool_falls_back_to_the_heap_under_the_reserve();
+    test_the_control_floor_still_serves_the_first_chunk_when_the_pool_is_full();
+    test_each_chunk_is_released_to_its_origin();
+    test_without_a_pool_the_ops_behave_as_before();
     return t_report("test_tmpfs_store");
 }

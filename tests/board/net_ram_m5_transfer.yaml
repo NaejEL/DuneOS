@@ -17,13 +17,13 @@ steps:
   - kind: sleep
     seconds: 5
   - kind: run
-    command: iw join --temp net-ram-peer
+    command: iw dev wlan0 connect net-ram-peer
     status: 0
     timeout: 60
   - kind: sleep
     seconds: 15
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: run
     command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 30
@@ -34,10 +34,10 @@ steps:
     expect_not:
       - 'connect failed'
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: run
-    command: iw disconnect
+    command: iw dev wlan0 disconnect
     status: 0
   - kind: run
     command: stop wifi_daemon

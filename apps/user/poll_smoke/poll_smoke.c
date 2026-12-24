@@ -1,7 +1,7 @@
 /*
  * Board check for poll() on a /dev node. Three 5 s windows: a key press (or a
  * dial notch) must return 1 with POLLIN, an idle window must return 0. Then one
- * wait with no timeout, so `run -b poll_smoke` followed by `kill poll_smoke`
+ * wait with no timeout, so `run -b poll_smoke` followed by `killall poll_smoke`
  * shows a stop reaching an app that is blocked in poll().
  */
 
@@ -53,7 +53,7 @@ void app_main(void)
         }
     }
 
-    say("poll_smoke: poll(POLLIN, no timeout): input ends it, kill stops it\r\n");
+    say("poll_smoke: poll(POLLIN, no timeout): input ends it, killall stops it\r\n");
     struct pollfd pfd = { .fd = fd, .events = POLLIN, .revents = 0 };
     int r = poll(&pfd, 1, -1);
     say("poll_smoke: r=%d revents=0x%x\r\n", r, (unsigned)pfd.revents);

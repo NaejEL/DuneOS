@@ -1,0 +1,210 @@
+# NET-SEND-01 throughput sweep, source side: `test_netmem source` for 15 s per cell, chunks 256, 512, 1024,
+# 1440 and 2880 in the modes fill, block and one, towards the peer that runs tests/board/net_send_sink.yaml:
+#   python3 tools/dbt.py shell script tests/board/net_send_source.yaml --usb 3-2    # CardPuter, peer = T-Embed
+# Start the peer's script first and wait until its sink is listening. Run this script three times: the 1024 B
+# cells are read as the median of the three transcripts. The kBps= line of each cell is the instrument; the
+# sink's own byte count is on the peer. The probe is found in /bin: build a temporary, untracked flash profile that
+# carries the branch's test_netmem and flash it with `dbt system flash` first, never the SD card (an older copy on
+# /sd/bin or /sd/apps comes after /bin in the scan order). Reverse the direction by running the sink
+# script on this board and this script on the other, with the peer address of the other board's station.
+description: Join the open peer and send 15 s per chunk and mode with the branch's test_netmem.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: stop wifi_daemon
+    status: any
+  - kind: sleep
+    seconds: 10
+  - kind: run
+    command: run -b wifi_daemon
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: sleep
+    seconds: 15
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 256 fill
+    status: 0
+    timeout: 60
+    expect:
+      - '^netmem: source bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+      - '^netmem: source-stats chunk=256 mode=fill wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
+    expect_not:
+      - 'connect failed'
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 256 block
+    status: 0
+    timeout: 60
+    expect:
+      - '^netmem: source bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+      - '^netmem: source-stats chunk=256 mode=block wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
+    expect_not:
+      - 'connect failed'
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 256 one
+    status: 0
+    timeout: 60
+    expect:
+      - '^netmem: source bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+      - '^netmem: source-stats chunk=256 mode=one wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
+    expect_not:
+      - 'connect failed'
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 512 fill
+    status: 0
+    timeout: 60
+    expect:
+      - '^netmem: source bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+      - '^netmem: source-stats chunk=512 mode=fill wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
+    expect_not:
+      - 'connect failed'
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 512 block
+    status: 0
+    timeout: 60
+    expect:
+      - '^netmem: source bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+      - '^netmem: source-stats chunk=512 mode=block wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
+    expect_not:
+      - 'connect failed'
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 512 one
+    status: 0
+    timeout: 60
+    expect:
+      - '^netmem: source bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+      - '^netmem: source-stats chunk=512 mode=one wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
+    expect_not:
+      - 'connect failed'
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 1024 fill
+    status: 0
+    timeout: 60
+    expect:
+      - '^netmem: source bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+      - '^netmem: source-stats chunk=1024 mode=fill wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
+    expect_not:
+      - 'connect failed'
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 1024 block
+    status: 0
+    timeout: 60
+    expect:
+      - '^netmem: source bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+      - '^netmem: source-stats chunk=1024 mode=block wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
+    expect_not:
+      - 'connect failed'
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 1024 one
+    status: 0
+    timeout: 60
+    expect:
+      - '^netmem: source bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+      - '^netmem: source-stats chunk=1024 mode=one wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
+    expect_not:
+      - 'connect failed'
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 1440 fill
+    status: 0
+    timeout: 60
+    expect:
+      - '^netmem: source bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+      - '^netmem: source-stats chunk=1440 mode=fill wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
+    expect_not:
+      - 'connect failed'
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 1440 block
+    status: 0
+    timeout: 60
+    expect:
+      - '^netmem: source bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+      - '^netmem: source-stats chunk=1440 mode=block wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
+    expect_not:
+      - 'connect failed'
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 1440 one
+    status: 0
+    timeout: 60
+    expect:
+      - '^netmem: source bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+      - '^netmem: source-stats chunk=1440 mode=one wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
+    expect_not:
+      - 'connect failed'
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 2880 fill
+    status: 0
+    timeout: 60
+    expect:
+      - '^netmem: source bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+      - '^netmem: source-stats chunk=2880 mode=fill wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
+    expect_not:
+      - 'connect failed'
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 2880 block
+    status: 0
+    timeout: 60
+    expect:
+      - '^netmem: source bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+      - '^netmem: source-stats chunk=2880 mode=block wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
+    expect_not:
+      - 'connect failed'
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: run test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 15 2880 one
+    status: 0
+    timeout: 60
+    expect:
+      - '^netmem: source bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+      - '^netmem: source-stats chunk=2880 mode=one wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
+    expect_not:
+      - 'connect failed'
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: 0
+  - kind: run
+    command: stop wifi_daemon
+    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'

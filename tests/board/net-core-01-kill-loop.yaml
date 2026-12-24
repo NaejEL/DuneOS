@@ -1,7 +1,7 @@
 # NET-CORE-01 kill loop, CardPuter, one serial session (no passphrase anywhere: the AP is open):
 #   python3 tools/dbt.py shell script tests/board/net-core-01-kill-loop.yaml --usb <port> --log net-core-01-kill.log
 # Twenty starts of ap_smoke, each killed at once. Afterwards: no reboot, a clean klog, one more start
-# serves GET /, and `free` is within 1 KiB of the value printed before the loop (compare by eye).
+# serves GET /, and `MemFreeBytes` is within 1 KiB of the value printed before the loop (compare by eye).
 description: Twenty start/kill cycles of the soft AP smoke app, then one more start and a clean klog.
 steps:
   - kind: wait_prompt
@@ -9,88 +9,88 @@ steps:
   - kind: sleep
     seconds: 8
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
     command: start ap_smoke duneos-kill-test --open
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: sleep
     seconds: 3
   - kind: run
@@ -99,9 +99,9 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: kill ap_smoke
+    command: killall ap_smoke
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: klog
     this_boot: true

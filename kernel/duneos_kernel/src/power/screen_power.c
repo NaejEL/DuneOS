@@ -4,6 +4,7 @@
 
 #include "../drivers/input/drv_input_priv.h"
 #include "../drivers/backlight/backlight.h"
+#include "../drivers/input/input_sources.h"
 #include "../drivers/led/ledtrig_input.h"
 #include "duneos/hal_time.h"
 #include "duneos/klog.h"
@@ -60,6 +61,27 @@ static void panel_on(void)
 #endif
 }
 
+/* The held-key backstop (INPUT-ISR-01, ADR 069). While the input sources sleep,
+ * a wake line found active is input even when no interrupt delivered it: this
+ * tick is the one periodic kernel timer there is. The event is not delivered to
+ * anyone; it only lets the policy light the screen and open its grace window,
+ * which swallows the rest of a knob turn. */
+static screen_idle_transition_t wake_from_line(void)
+{
+    input_event_t ev = {
+        .time_ms = now_ms(),
+        .type    = INPUT_EV_REL,
+        .code    = REL_WHEEL,
+        .value   = 0,
+    };
+    bool deliver;
+
+    drv_input_state_lock();
+    screen_idle_transition_t tr = screen_idle_event(&s_idle, &ev, &deliver);
+    drv_input_state_unlock();
+    return tr;
+}
+
 static void screen_power_task(void *arg)
 {
     (void)arg;
@@ -77,6 +99,13 @@ static void screen_power_task(void *arg)
         }
         drv_input_state_unlock();
 
+        bool line_active = false;
+        if (tr == SCREEN_IDLE_NO_CHANGE && input_sources_sleeping() &&
+            input_sources_wake_active()) {
+            tr = wake_from_line();
+            line_active = true;
+        }
+
         if (tr == SCREEN_IDLE_TO_OFF) {
             panel_off();
             ledtrig_input_screen_off();
@@ -86,6 +115,7 @@ static void screen_power_task(void *arg)
             ledtrig_input_screen_on();
             klog_i(TAG, "screen on");
         }
+        input_sources_step(tr, line_active);
     }
 }
 

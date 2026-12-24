@@ -10,11 +10,12 @@ description: "Guition JC4880P443C — jtag_shell on the USB-Serial/JTAG port, th
 # transfer on this board yet, cp from /bin is how a file reaches the card; cp, mkdir, rm and wc
 # are the tools the SD board checks need.
 # WiFi is the ESP32-C6 companion (esp_hosted over SDIO): wifi_daemon starts at boot and owns the
-# radio; iw, ifconfig, ping and wifiscan drive it. fwupd updates the C6's firmware (`fwupd list`);
+# radio; iw, ifconfig, ping and wifiscan drive it. companion updates the C6's firmware (`companion list`);
 # at boot it only reports what the last update did. The `wifi` UI waits for touch.
 apps_flash:
   - jtag_shell
   - wifi_daemon
+  - networking
   - hello_world
   - test_float
   - test_audio
@@ -22,39 +23,22 @@ apps_flash:
   - gfx_demo
   - splash
   - launcher
+  - recover
   - settings
   - snake
   - tetris
   - waves
-  - cat
-  - ls
-  - cp
-  - mkdir
-  - rm
-  - wc
-  - free
-  - klog
-  - ps
-  - df
-  - sd
-  - reboot
-  - usbmode
-  - kill
-  - stop
-  - start
-  - services
-  - gpio
-  - i2c
-  - iw
-  - ifconfig
-  - ping
   - wifiscan
-  - fwupd
+  # The shell's commands, from profiles/groups/cli-core.yaml: `sh` among them, which the shell
+  # hands every `for` or pipe to on a PSRAM board. The group skips what this board cannot run
+  # (battery, evtest, edit: no gauge, no input device yet; usbmode: no TinyUSB CDC port).
+  - {group: cli-core}
 
 init_flash:
   - { path: /bin/jtag_shell.dap, restart: always }
   - { path: /bin/wifi_daemon.dap, restart: always }
-  - { path: /bin/fwupd.dap, restart: "no" }
+  - { path: /bin/companion.dap, restart: "no" }
+  - { path: /bin/networking.dap, restart: no }
 
 apps_sd: []
 init_sd: []

@@ -27,8 +27,8 @@
  * open /dev/raw80211 until it is closed, and an administratively up interface
  * keeps its users' hold meaningful. When none is left (or both interfaces are
  * administratively down), the driver is released through hal_wifi_deinit(); the
- * next call brings it back. lwIP's TCP/IP thread, NVS and the default event loop
- * are shared services that stay.
+ * next call brings it back. hal_wifi_deinit() also gives back the NVS handle and
+ * the default event loop its init started; lwIP's TCP/IP thread stays.
  *
  * OSAL-04: this file reaches the radio only through duneos/hal_wifi.h, memory
  * only through duneos/osal.h and lwIP only through netdev.h and wifi_netif.c,
@@ -43,8 +43,10 @@
 #include "duneos/netdev.h"
 #include "duneos/netmem.h"
 
+#include "duneos/section.h"
 #include "duneos/supervisor.h"
 
+#include "wifi_ap_auth.h"
 #include "wifi_ap_netif.h"
 #include "wifi_netif.h"
 
@@ -71,6 +73,8 @@ static struct {
     int        owner;
     bool       open;
     uint8_t    channel;
+    uint8_t    key_mgmt;
+    uint8_t    cipher;
     char       ssid[33];
     unsigned   reaped;
 } s_ap;
@@ -339,12 +343,17 @@ static int wifi_bring_up(void)
     return 0;
 }
 
-int duneos_wifi_init(void)
+static int wifi_init_impl(void)
 {
     if (sta_admin_is_down()) return -ENETDOWN;
     int rc = wifi_bring_up();
     if (rc == 0) holder_mark(HOLD_STA);
     return rc;
+}
+
+int duneos_wifi_init(void)
+{
+    return DUNEOS_SECTION(wifi_init_impl());
 }
 
 static int sta_connect_inner(const char *ssid, const char *password, uint32_t timeout_ms)
@@ -386,6 +395,12 @@ static int sta_connect_inner(const char *ssid, const char *password, uint32_t ti
         return 0;
     }
 
+    if (result == WIFI_CONNECT_STOPPED) {
+        hal_wifi_disconnect();
+        errno = EINTR;
+        return -1;
+    }
+
     if (result == WIFI_CONNECT_CANCELED) {
         klog_w(TAG, "connect cancelled: the radio is going down");
         errno = ENODEV;
@@ -403,7 +418,7 @@ static int sta_connect_inner(const char *ssid, const char *password, uint32_t ti
     return -1;
 }
 
-int duneos_wifi_sta_connect(const char *ssid, const char *password,
+static int wifi_sta_connect_impl(const char *ssid, const char *password,
                              uint32_t timeout_ms)
 {
     if (!ssid || !password) { errno = EINVAL; return -1; }
@@ -415,6 +430,12 @@ int duneos_wifi_sta_connect(const char *ssid, const char *password,
     int rc = sta_connect_inner(ssid, password, timeout_ms);
     radio_leave(gen);
     return rc;
+}
+
+int duneos_wifi_sta_connect(const char *ssid, const char *password,
+                             uint32_t timeout_ms)
+{
+    return DUNEOS_SECTION(wifi_sta_connect_impl(ssid, password, timeout_ms));
 }
 
 static int scan_inner(duneos_wifi_ap_t *out, int max)
@@ -479,7 +500,7 @@ static duneos_wifi_auth_t map_auth(hal_wifi_auth_t m)
     }
 }
 
-int duneos_wifi_scan(duneos_wifi_ap_t *out, int max)
+static int wifi_scan_impl(duneos_wifi_ap_t *out, int max)
 {
     if (!out || max <= 0) return -EINVAL;
     if (sta_admin_is_down()) return -ENETDOWN;
@@ -490,6 +511,11 @@ int duneos_wifi_scan(duneos_wifi_ap_t *out, int max)
     int rc = scan_inner(out, max);
     radio_leave(gen);
     return rc;
+}
+
+int duneos_wifi_scan(duneos_wifi_ap_t *out, int max)
+{
+    return DUNEOS_SECTION(wifi_scan_impl(out, max));
 }
 
 static int survey_inner(duneos_wifi_bss_t *out, int max, int passive)
@@ -524,7 +550,7 @@ static int survey_inner(duneos_wifi_bss_t *out, int max, int passive)
     return n;
 }
 
-int duneos_wifi_survey(duneos_wifi_bss_t *out, int max, int passive)
+static int wifi_survey_impl(duneos_wifi_bss_t *out, int max, int passive)
 {
     if (!out || max <= 0) return -EINVAL;
     if (sta_admin_is_down()) return -ENETDOWN;
@@ -537,7 +563,12 @@ int duneos_wifi_survey(duneos_wifi_bss_t *out, int max, int passive)
     return rc;
 }
 
-int duneos_wifi_sta_disconnect(void)
+int duneos_wifi_survey(duneos_wifi_bss_t *out, int max, int passive)
+{
+    return DUNEOS_SECTION(wifi_survey_impl(out, max, passive));
+}
+
+static int wifi_sta_disconnect_impl(void)
 {
     unsigned gen;
     if (!radio_enter(&gen)) return 0;
@@ -555,7 +586,12 @@ int duneos_wifi_sta_disconnect(void)
     return 0;
 }
 
-int duneos_wifi_get_info(duneos_net_info_t *info)
+int duneos_wifi_sta_disconnect(void)
+{
+    return DUNEOS_SECTION(wifi_sta_disconnect_impl());
+}
+
+static int wifi_get_info_impl(duneos_net_info_t *info)
 {
     if (!info) { errno = EINVAL; return -1; }
     duneos_net_info_t *cur = wifi_netif_info();
@@ -569,6 +605,11 @@ int duneos_wifi_get_info(duneos_net_info_t *info)
         cur->rssi  = rssi;
     }
     return 0;
+}
+
+int duneos_wifi_get_info(duneos_net_info_t *info)
+{
+    return DUNEOS_SECTION(wifi_get_info_impl(info));
 }
 
 /* ------------------------------------------------------------------ */
@@ -618,9 +659,9 @@ static void ap_start_failed(int me)
     radio_release_if_idle();
 }
 
-int duneos_wifi_ap_start(const char *ssid, const char *psk, int channel, unsigned flags)
+static int wifi_ap_start_impl(const char *ssid, const char *psk, int channel, unsigned flags)
 {
-    if (flags & ~(DUNEOS_WIFI_AP_OPEN | DUNEOS_WIFI_AP_LINK_ONLY)) return -EINVAL;
+    if (flags & ~(DUNEOS_WIFI_AP_OPEN | DUNEOS_WIFI_AP_LINK_ONLY | DUNEOS_WIFI_AP_SEC_MASK)) return -EINVAL;
     bool open = (flags & DUNEOS_WIFI_AP_OPEN) != 0;
     bool link_only = (flags & DUNEOS_WIFI_AP_LINK_ONLY) != 0;
 
@@ -635,6 +676,10 @@ int duneos_wifi_ap_start(const char *ssid, const char *psk, int channel, unsigne
         if (n < AP_PSK_MIN || n > AP_PSK_MAX) return -EINVAL;
     }
     uint8_t ch = channel == 0 ? 1 : (uint8_t)channel;
+
+    hal_wifi_ap_sec_t sec;
+    int arc = wifi_ap_auth_resolve(flags, open, hal_wifi_ap_caps(), &sec);
+    if (arc != 0) return arc;
 
     int me = duneos_getpid();
     osal_critical_enter(&s_mux);
@@ -676,7 +721,7 @@ int duneos_wifi_ap_start(const char *ssid, const char *psk, int channel, unsigne
     netmem_mark_t step = netmem_begin();
     int rc = hal_wifi_set_mode(HAL_WIFI_MODE_APSTA);
     if (rc == 0) {
-        rc = hal_wifi_start_ap(ssid, psk, ch);
+        rc = hal_wifi_start_ap(ssid, psk, ch, &sec);
         if (rc == 0) rc = hal_wifi_get_ap_mac(mac);
         if (rc == 0) netmem_end(NETMEM_STEP_AP_LINK_UP, "ap0", step);
         if (rc == 0) rc = wifi_ap_netif_start(mac, link_only);
@@ -693,6 +738,7 @@ int duneos_wifi_ap_start(const char *ssid, const char *psk, int channel, unsigne
     if (!reaped) {
         s_ap.open    = open;
         s_ap.channel = ch;
+        wifi_ap_auth_report(&sec, &s_ap.key_mgmt, &s_ap.cipher);
         strlcpy(s_ap.ssid, ssid, sizeof(s_ap.ssid));
         s_ap.state   = AP_UP;
     }
@@ -711,11 +757,16 @@ int duneos_wifi_ap_start(const char *ssid, const char *psk, int channel, unsigne
         return -ECANCELED;
     }
 
-    klog_i(TAG, "soft-AP up: channel %d, %s", (int)ch, open ? "open" : "WPA2");
+    klog_i(TAG, "soft-AP up: channel %d, %s", (int)ch, open ? "open" : "secured");
     return 0;
 }
 
-int duneos_wifi_ap_stop(void)
+int duneos_wifi_ap_start(const char *ssid, const char *psk, int channel, unsigned flags)
+{
+    return DUNEOS_SECTION(wifi_ap_start_impl(ssid, psk, channel, flags));
+}
+
+static int wifi_ap_stop_impl(void)
 {
     int me = duneos_getpid();
     osal_critical_enter(&s_mux);
@@ -732,6 +783,11 @@ int duneos_wifi_ap_stop(void)
     ap_state_set(AP_DOWN);
     klog_i(TAG, "soft-AP stopped");
     return 0;
+}
+
+int duneos_wifi_ap_stop(void)
+{
+    return DUNEOS_SECTION(wifi_ap_stop_impl());
 }
 
 /* Stops a live AP owned by pid, or whoever owns it with any_owner. */
@@ -759,7 +815,7 @@ void duneos_wifi_ap_reap(int pid)
     if (held || stopped) radio_release_if_idle();
 }
 
-int duneos_wifi_raw_acquire(void)
+static int wifi_raw_acquire_impl(void)
 {
     osal_critical_enter(&s_mux);
     bool ok = s_initialized && !s_tearing;
@@ -768,12 +824,24 @@ int duneos_wifi_raw_acquire(void)
     return ok ? 0 : -ENODEV;
 }
 
-void duneos_wifi_raw_release(void)
+int duneos_wifi_raw_acquire(void)
+{
+    return DUNEOS_SECTION(wifi_raw_acquire_impl());
+}
+
+static void wifi_raw_release_impl(void)
 {
     osal_critical_enter(&s_mux);
     if (s_raw_open > 0) s_raw_open--;
     osal_critical_exit(&s_mux);
     radio_release_if_idle();
+}
+
+void duneos_wifi_raw_release(void)
+{
+    duneos_supervisor_io_enter();
+    wifi_raw_release_impl();
+    duneos_supervisor_io_leave();
 }
 
 static int sta_admin(void *ctx, bool up)
@@ -821,7 +889,7 @@ static int ap_admin(void *ctx, bool up)
  * so the force waits for it, bounded by DUNEOS_STOP_DEFER_MAX_MS. */
 static bool teardown_gives_way_to_a_stop(void)
 {
-    if (!duneos_supervisor_stop_pending()) return false;
+    if (!duneos_supervisor_stop_pending() && !duneos_supervisor_stop_overdue()) return false;
     osal_critical_enter(&s_mux);
     s_tearing = false;
     osal_critical_exit(&s_mux);
@@ -883,7 +951,7 @@ static void radio_teardown(void)
     duneos_supervisor_io_leave();
 }
 
-int duneos_wifi_ap_status(duneos_wifi_ap_status_t *out)
+static int wifi_ap_status_impl(duneos_wifi_ap_status_t *out)
 {
     if (!out) return -EINVAL;
     memset(out, 0, sizeof(*out));
@@ -894,6 +962,8 @@ int duneos_wifi_ap_status(duneos_wifi_ap_status_t *out)
         out->owner_pid = s_ap.owner;
         out->open      = s_ap.open;
         out->channel   = s_ap.channel;
+        out->key_mgmt  = s_ap.key_mgmt;
+        out->cipher    = s_ap.cipher;
         strlcpy(out->ssid, s_ap.ssid, sizeof(out->ssid));
     }
     osal_critical_exit(&s_mux);
@@ -911,7 +981,12 @@ int duneos_wifi_ap_status(duneos_wifi_ap_status_t *out)
     return 0;
 }
 
-int duneos_wifi_ap_clients(duneos_wifi_ap_client_t *out, int max)
+int duneos_wifi_ap_status(duneos_wifi_ap_status_t *out)
+{
+    return DUNEOS_SECTION(wifi_ap_status_impl(out));
+}
+
+static int wifi_ap_clients_impl(duneos_wifi_ap_client_t *out, int max)
 {
     if (!out || max <= 0) return -EINVAL;
 
@@ -930,4 +1005,9 @@ int duneos_wifi_ap_clients(duneos_wifi_ap_client_t *out, int max)
         wifi_ap_netif_lease(macs[i], out[i].ip);
     }
     return n;
+}
+
+int duneos_wifi_ap_clients(duneos_wifi_ap_client_t *out, int max)
+{
+    return DUNEOS_SECTION(wifi_ap_clients_impl(out, max));
 }

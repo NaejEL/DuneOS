@@ -35,7 +35,7 @@ Future ports raise questions:
 **Reserved prefixes** — apps must not create files or mounts under these:
 
 - `/proc` — reserved for a future kernel-introspection surface (process list, memory map, sched stats).
-- `/sys` — reserved for runtime configuration knobs (Linux-style `sysfs`).
+- `/sys` — Linux-style `sysfs` attributes (battery, backlight) and `/proc` its process and system view ([ADR 084](084-sysfs-and-proc-attribute-tree.md)).
 - `/dev` — kernel-managed devfs; apps can `open()`, never `mkdir()` or `creat()` directly.
 
 Apps that want to be portable across boards **must feature-detect optional mounts**:

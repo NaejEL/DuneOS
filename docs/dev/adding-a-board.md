@@ -190,7 +190,7 @@ on one without.
 
 | `keyboard_matrix` | `type` (`ioMatrix`), `row_select_pins`, `col_pins`, `matrix_rows`, `matrix_cols`. Scanned by the userspace `kb_iomatrix` daemon. |
 | `keyboard` | `i2c_id`, `i2c_addr` — for an I²C keyboard controller. |
-| `buttons` | list of `pin`, `active_low`, `pull_up`, `intent` (the portable meaning, e.g. `VALIDATE`/`BACK`; the key code it injects is derived — see [ADR 042](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/042-input-intents-in-the-sdk.md)), and optionally `intent_long` with `long_ms` (the intent of a long press). `pull_up` (bool, default `true`) says whether the `btn_gpio` daemon enables the pin's internal pull-up; `pull_up: false` is for an input-only pad with an external pull-up (the plain ESP32's GPIO34..39 have no internal one). A non-bool value is refused. |
+| `buttons` | list of `pin`, `active_low`, `pull_up`, `intent` (the portable meaning, e.g. `VALIDATE`/`BACK`; the key code it injects is derived — see [ADR 042](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/042-input-intents-in-the-sdk.md)), and optionally `intent_long` with `long_ms` (the intent of a long press). The kernel arms each pin on an interrupt with a 10 ms debounce; `active_low` (default true) selects the pressed level and the pull follows it. `pull_up` (bool, default `true`) says whether the kernel enables the pin's internal pull; `pull_up: false` is for an input-only pad with an external pull-up (the plain ESP32's GPIO34..39 have no internal one). A non-bool value is refused. |
 | `encoder` | `a_pin`, `b_pin`, `axis`, `reversed`, `counts_per_detent`, `counts_per_step`, `glitch_filter_ns`. Enables `CONFIG_DUNEOS_DRV_INPUT_ENCODER`. |
 | `logic` | bare key, no value — presence enables the `/dev/logic0` bus sniffer (ADR 020). |
 
@@ -198,12 +198,12 @@ Any input section builds `CONFIG_DUNEOS_DRV_INPUT` and feeds
 `/dev/input/event0`.
 
 `display.backlight` ([ADR 056](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/056-backlight-brightness.md))
-needs `bl_pin >= 0` and picks how `/dev/backlight0` drives the line. Omitted it means `mode: switch`,
+needs `bl_pin >= 0` and picks how `/sys/class/backlight/backlight0` drives the line. Omitted it means `mode: switch`,
 active-high: an on/off line.
 
 | Key | Meaning |
 | --- | --- |
-| `mode` | `pwm`: LEDC duty on the pin (the CardPuter). `pulse`: an AW9364-class driver that steps 16 levels by counting pulses on its enable pin (the T-Embed). `switch`: on/off only, `/dev/backlight0` reports `dimmable: 0`. |
+| `mode` | `pwm`: LEDC duty on the pin (the CardPuter). `pulse`: an AW9364-class driver that steps 16 levels by counting pulses on its enable pin (the T-Embed). `switch`: on/off only, `max_brightness` reads 1. |
 | `active_low` | `true` when a low level lights the panel. Default `false`. |
 | `pwm_freq_hz` | `mode: pwm` only, 100-20000, default 1000. Lower it if the screen whines. |
 

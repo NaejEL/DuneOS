@@ -215,7 +215,7 @@ def test_the_abi_paragraph_names_the_new_calls_and_the_version_holds():
     abi = blob(ABI_H)
     for name in ("getsockname", "getpeername", "sendmsg", "recvmsg"):
         assert name in abi
-    assert re.search(r"#define DUNEOS_ABI_VERSION\s+1[0-9]\b", abi)
+    assert re.search(r"#define DUNEOS_ABI_VERSION\s+[12][0-9]\b", abi)
     minor = re.search(r'DUNEOS_VERSION_STRING\s+"0\.(\d+)\.', abi)
     assert minor and int(minor.group(1)) >= 10
 
@@ -237,6 +237,7 @@ def test_blocking_socket_calls_never_wait_inside_lwip():
     assert "block_step" in src and "DUNEOS_STOP_SLICE_MS" in src
     assert "duneos_supervisor_signal_point" in src
     assert "MSG_DONTWAIT" in src
+    src = re.sub(r"#define lwip_\w+\(\.\.\.\)[^\n]*", "", src)
     for call in ("lwip_recv(", "lwip_recvfrom(", "lwip_send(", "lwip_sendto(",
                  "lwip_recvmsg(", "lwip_sendmsg("):
         for m in re.finditer(re.escape(call), src):

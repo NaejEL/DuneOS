@@ -12,7 +12,7 @@ Open any socket and use the interface ioctls from `<duneos/net.h>` (or the Linux
 | `SIOCETHTOOL` with `ETHTOOL_GLINK` | whether the link has carrier (`<linux/ethtool.h>`) | `NET` |
 | `SIOCSIFADDR`, `SIOCSIFNETMASK`, `SIOCSIFMETRIC` | change one interface | `NET_ADMIN` |
 | `SIOCADDRT`, `SIOCDELRT` | set or clear the default route | `NET_ADMIN` |
-| `SIOCDEVPRIVATE + 0..5` | address method (none, DHCP, static), start or stop an interface's DHCP server, read a lease, read the default route | `NET` to read the method and the default route, `NET_ADMIN` for the rest |
+| `SIOCDEVPRIVATE + 0..5` | address method (none, DHCP, static), start or stop an interface's DHCP server, read a lease (the default route is read from `/proc/net/route`, the Linux table, which needs `FS_READ`) | `NET` to read the method, `NET_ADMIN` for the rest |
 
 `SIOCSIFFLAGS` with `IFF_UP` clear takes a WiFi interface administratively down (needs `NET_ADMIN`): the link is dropped, the interface leaves the stack, and once nothing needs the radio the driver is released; with `IFF_UP` set it comes back. While down, scan, survey, connect and access-point start answer `ENETDOWN`. `lo` answers `EPERM`, and a link driver with no administrative state answers `EOPNOTSUPP`. Interfaces are listed with `getifaddrs`. The loopback interface `lo` is listed when the stack has one, read-only.
 
@@ -42,10 +42,141 @@ Switching an interface to DHCP removes its static address at once, whether or no
 
 A frame that arrives while the soft access point is stopping or restarting is dropped and counted in the interface's `rx_dropped`; it never reaches the stack through a half-removed interface.
 
+## Sending on a TCP socket
+
+A TCP socket is writable in `select()` and `poll()` as soon as one byte of its send buffer is free, so a sender that writes small blocks is woken after every acknowledgement and keeps the link busy. A non-blocking `send()` may therefore move fewer bytes than asked: it returns the count it took, and the app sends the rest on its next wake, or when `send()` answers `EAGAIN`. A short send is not an error.
+
+Set `TCP_NODELAY` on a socket that sends small messages and waits for an answer (a request, a command line). Without it the stack holds a small segment back while an earlier one is unacknowledged, and the peer's delayed acknowledgement can add up to 250 ms to each exchange. A socket that streams data needs no such option.
+
 ## One TCP/IP start
 
 Whichever link driver starts first starts lwIP, once: the WiFi and the Ethernet drivers call the same entry in either order, and a second start finds the TCP/IP thread running and returns. The socket calls, the interface ioctls and `getifaddrs` are present on any board with a network link, wired or WiFi.
 
+## One network daemon at a time
+
+A board with no PSRAM (the CardPuter) cannot hold `wifi_daemon` and `hostapd`: they share the
+radio, and their code does not fit the exec pool together with a foreground app. As NetworkManager
+does for a Wi-Fi device, the rule is kept by the programs a person uses, not by the kernel or the
+daemons: Settings (access point) and the `wifi` and `wifiscan` apps (station) start a daemon only
+through `sdk/net/net_exclusive.c`. When the board's `/board.info` reports no PSRAM and the other
+daemon runs, `netx_start()` says what will stop, stops it, waits until its slot is gone (3 s), and
+starts the other; if it does not leave, nothing starts and the app says so. `netx_release_access_point()`
+(Settings' **AP: turn off**) stops `hostapd` instead of leaving it resident. A board with PSRAM stops
+nothing. `netx_*` is pure: a host test fakes the slot list, the stop, the launch and `/board.info`.
+
+The shell stays free, as `ifup`, `hostapd` and `wpa_supplicant` do on Linux. Starting both by hand
+(`run -b wifi_daemon`, `run -b hostapd`) is allowed and at your own risk: on a board without PSRAM an
+app may then fail to load.
+
+The loader places apps of at most `DUNEOS_EXEC_POOL_TOP_MAX` bytes (daemons, services, commands) at
+the high end of the exec pool and the others at the low end, so a daemon started while a foreground
+app is resident does not split the room that app leaves.
+
 ## Boards without a network layer
 
 `ifconfig` runs on every board. Where the kernel has no network layer (no WiFi and no Ethernet), `socket()` fails with `EAFNOSUPPORT`, the interface list is empty and the command prints `no default route`. `lo` is listed whenever the stack runs.
+
+## Services
+
+Addressing, the access point and the DHCP server are three small programs that read plain
+text files, the way their Linux namesakes do. Each documents the subset it accepts, and
+refuses a key outside it by name instead of ignoring it.
+
+| Program | Reads | Does |
+| --- | --- | --- |
+| `networking` | `/etc/network/interfaces` | applies the stanzas with `ifup`, then as each interface first appears; exits when all are applied |
+| `ifup`, `ifdown` | the same file | address, route, metric and method of one interface, or `-a` for every `auto` one |
+| `hostapd` | `/etc/hostapd/hostapd.conf` | runs the soft access point `ap0` from the file |
+| `dnsmasq` | `/etc/dnsmasq.conf` | serves DHCP on an interface that `ifup` addressed |
+| `hostapd_cli` | `/tmp/state/hostapd` | `status`, `all_sta`, `enable`, `disable`, `reload` |
+
+A file in `/data/<name>/` replaces the one in `/etc` as a whole (`/data/network/interfaces`,
+`/data/hostapd/hostapd.conf`, `/data/dnsmasq/dnsmasq.conf`). `/data` is the board's
+internal flash, not the SD card, and is not visible over MTP. Write the files on the device
+with `edit` or `echo ... >`. See the references: [interfaces](reference/interfaces.md),
+[hostapd.conf](reference/hostapd-conf.md), [dnsmasq.conf](reference/dnsmasq-conf.md),
+[hostapd_cli](reference/hostapd-cli.md) and [wget](reference/wget.md).
+
+### Boot flow
+
+No image ships a configuration file, and `hostapd` and `dnsmasq` are never started at boot.
+The full profiles start `networking` with `restart: no`: with no `interfaces` file it exits at
+once and costs nothing. With one, it applies `auto` stanzas at start and each `allow-hotplug`
+stanza (and any `auto` interface not registered yet) when the interface first appears,
+`getifaddrs` polled every 2 s. It exits when every listed interface has been applied; the
+registry keeps the configuration across link loss. An image of your own opts in with
+`path: /bin/networking.dap`, `restart: no`.
+
+`hostapd` and `dnsmasq` are started by hand (`run -b hostapd`) or from your own `init.yaml`.
+`hostapd` uses 192.168.4.1/24 and a built-in pool of .2 to .9 until `ifup` gives `ap0` a
+static address, then restarts the link with that address alone. `dnsmasq` never sets an
+address: it waits for the `inet static` one, and says `EADDRNOTAVAIL` when the interface has
+a built-in or DHCP-client address.
+
+### Examples
+
+Each is a file written on the device. None of them contains a real passphrase.
+
+**Station only.** Nothing to write: `wifi_daemon` keeps the association and the kernel's DHCP
+client addresses `wlan0`. To pin the metric:
+
+```text
+allow-hotplug wlan0
+iface wlan0 inet dhcp
+    metric 600
+```
+
+**Access point only, hostapd alone** (`/data/hostapd/hostapd.conf`), then `run -b hostapd`.
+The address is the built-in 192.168.4.1/24 with a DHCP pool of .2 to .9:
+
+```text
+interface=ap0
+ssid=duneos-ap
+channel=1
+hw_mode=g
+```
+
+**Access point with ifupdown and dnsmasq.** Your own subnet, and DHCP only where `ifup`
+addressed the interface:
+
+```text
+# /data/network/interfaces
+allow-hotplug ap0
+iface ap0 inet static
+    address 192.168.5.1/24
+```
+
+```text
+# /data/dnsmasq/dnsmasq.conf
+interface=ap0
+listen-address=192.168.5.1
+dhcp-range=192.168.5.2,192.168.5.9,255.255.255.0
+port=0
+```
+
+**Station and access point.** Both stanzas in one `interfaces` file, `networking`, `hostapd`
+and `dnsmasq` started. The default route stays on `wlan0` because the access point is
+never the default. The radio has one channel: the access point follows the station's.
+
+**Ethernet.** An `eth0` stanza is accepted now and applied when the interface appears:
+
+```text
+allow-hotplug eth0
+iface eth0 inet static
+    address 192.168.1.20/24
+    gateway 192.168.1.1
+    metric 100
+```
+
+### `ifdown wlan0`
+
+`ifdown wlan0` clears `IFF_UP`: `wifi_daemon` publishes the link down and stops reconnecting.
+`ifup wlan0` sets it up again; reconnecting is `wpa_cli reconnect`.
+
+### Who can read the passphrase
+
+`/data/hostapd/hostapd.conf` holds the passphrase in clear text. It is readable by every app
+whose manifest declares `FS_READ` (`cat`, `grep`, `edit`, the shells, Settings, hostapd) and
+writable by every app with `FS_WRITE`. It is not served over MTP and is never on the SD card.
+`/data/wifi/known.yaml` has the same exposure. A per-path permission for `/data` secrets is
+not there yet.

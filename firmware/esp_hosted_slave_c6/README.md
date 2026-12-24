@@ -21,7 +21,7 @@ The slave this board ships with, 2.3.2 (commit `ddf88781` of `espressif/esp-host
 repository has no tag for it), answers the same ids. Its `OTAEnd` sets the boot partition and
 restarts the chip on a 5 s timer, so on it END is the switch and there is no activate. There
 is no abort RPC: an interrupted update leaves the running image untouched and is repeated from
-BEGIN. A slave before 2.7.x can report a write error as success, which is why `fwupd` hashes
+BEGIN. A slave before 2.7.x can report a write error as success, which is why `companion` hashes
 what it sends and the PC side checks the version the slave reports after the reboot.
 
 The slave partition table of the C6 gives `ota_0` and `ota_1` 1920K (1966080 bytes) each; the

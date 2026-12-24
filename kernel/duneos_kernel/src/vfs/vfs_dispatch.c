@@ -1,7 +1,9 @@
 #include "duneos/vfs_dispatch.h"
 
 #include <errno.h>
+#include <dirent.h>
 #include <fcntl.h>
+#include <stdlib.h>
 #include <string.h>
 
 /* resolve() answers -EINVAL for a relative path; esp_vfs said ENOENT. */
@@ -31,9 +33,11 @@ int duneos_vfs_open(duneos_vfs_t *v, const char *path, int flags, int mode)
     void *ctx = m.mount->ctx;
     if (!be->open) return -ENOSYS;
 
+    bool sec = duneos_vfs_section_begin(be, false);
     int handle = be->open(ctx, m.rest, flags, mode);
-    if (handle < 0) return handle;
-    return duneos_vfs_adopt(v, be, ctx, handle);
+    if (handle >= 0) handle = duneos_vfs_adopt(v, be, ctx, handle);
+    duneos_vfs_section_end(sec);
+    return handle;
 }
 
 int duneos_vfs_adopt(duneos_vfs_t *v, const duneos_vfs_backend_t *backend,
@@ -59,7 +63,10 @@ int duneos_vfs_stat(duneos_vfs_t *v, const char *path, struct stat *st)
     int rc = resolve(v, path, &m);
     if (rc < 0) return rc;
     if (!m.mount->backend->stat) return -ENOSYS;
-    return m.mount->backend->stat(m.mount->ctx, m.rest, st);
+    bool sec = duneos_vfs_section_begin(m.mount->backend, false);
+    rc = m.mount->backend->stat(m.mount->ctx, m.rest, st);
+    duneos_vfs_section_end(sec);
+    return rc;
 }
 
 int duneos_vfs_unlink(duneos_vfs_t *v, const char *path)
@@ -68,7 +75,10 @@ int duneos_vfs_unlink(duneos_vfs_t *v, const char *path)
     int rc = resolve(v, path, &m);
     if (rc < 0) return rc;
     if (!m.mount->backend->unlink) return -ENOSYS;
-    return m.mount->backend->unlink(m.mount->ctx, m.rest);
+    bool sec = duneos_vfs_section_begin(m.mount->backend, false);
+    rc = m.mount->backend->unlink(m.mount->ctx, m.rest);
+    duneos_vfs_section_end(sec);
+    return rc;
 }
 
 int duneos_vfs_rename(duneos_vfs_t *v, const char *from, const char *to)
@@ -80,7 +90,10 @@ int duneos_vfs_rename(duneos_vfs_t *v, const char *from, const char *to)
     if (rc < 0) return rc;
     if (a.mount != b.mount) return -EXDEV;
     if (!a.mount->backend->rename) return -ENOSYS;
-    return a.mount->backend->rename(a.mount->ctx, a.rest, b.rest);
+    bool sec = duneos_vfs_section_begin(a.mount->backend, false);
+    rc = a.mount->backend->rename(a.mount->ctx, a.rest, b.rest);
+    duneos_vfs_section_end(sec);
+    return rc;
 }
 
 int duneos_vfs_mkdir(duneos_vfs_t *v, const char *path, int mode)
@@ -89,7 +102,10 @@ int duneos_vfs_mkdir(duneos_vfs_t *v, const char *path, int mode)
     int rc = resolve(v, path, &m);
     if (rc < 0) return rc;
     if (!m.mount->backend->mkdir) return -ENOSYS;
-    return m.mount->backend->mkdir(m.mount->ctx, m.rest, mode);
+    bool sec = duneos_vfs_section_begin(m.mount->backend, false);
+    rc = m.mount->backend->mkdir(m.mount->ctx, m.rest, mode);
+    duneos_vfs_section_end(sec);
+    return rc;
 }
 
 int duneos_vfs_rmdir(duneos_vfs_t *v, const char *path)
@@ -98,7 +114,10 @@ int duneos_vfs_rmdir(duneos_vfs_t *v, const char *path)
     int rc = resolve(v, path, &m);
     if (rc < 0) return rc;
     if (!m.mount->backend->rmdir) return -ENOSYS;
-    return m.mount->backend->rmdir(m.mount->ctx, m.rest);
+    bool sec = duneos_vfs_section_begin(m.mount->backend, false);
+    rc = m.mount->backend->rmdir(m.mount->ctx, m.rest);
+    duneos_vfs_section_end(sec);
+    return rc;
 }
 
 /* ---- directory streams --------------------------------------------------- */
@@ -132,6 +151,90 @@ static bool dir_add(duneos_vfs_t *v, const duneos_vfs_dirslot_t *s)
     return added;
 }
 
+/* The root listing: what the root file system holds, then every mount point it does not
+ * show, so `ls /` names /proc and /sys as it names /sd. The wrapper is the stream the
+ * caller holds; the backend's own stream lives inside it. */
+typedef struct {
+    const duneos_vfs_backend_t *be;
+    void                       *ctx;
+    void                       *inner;
+    /* The mount points under the root when the directory was opened, by name: a mount
+     * made or removed while the listing is read moves the table's indices. */
+    char                        names[DUNEOS_VFS_MOUNT_MAX][DUNEOS_VFS_MOUNT_PATH_MAX];
+    uint8_t                     count;
+    bool                        seen[DUNEOS_VFS_MOUNT_MAX];   /* the backend listed names[i] */
+    uint8_t                     next;
+    struct dirent               ent;
+} rootdir_t;
+
+/* The name of a mount made directly under the root ("/proc" -> "proc"), else NULL. */
+static const char *root_child(const duneos_vfs_mount_t *m)
+{
+    if (m->path[0] != '/' || m->path[1] == '\0' || strchr(m->path + 1, '/')) return NULL;
+    return m->path + 1;
+}
+
+static struct dirent *rootdir_readdir(void *ctx, void *dir)
+{
+    (void)ctx;
+    rootdir_t *r = dir;
+    if (r->be->readdir) {
+        struct dirent *e = r->be->readdir(r->ctx, r->inner);
+        if (e) {
+            for (int i = 0; i < r->count; i++)
+                if (strcmp(r->names[i], e->d_name) == 0) r->seen[i] = true;
+            return e;
+        }
+    }
+    while (r->next < r->count) {
+        int i = r->next++;
+        if (r->seen[i]) continue;
+        memset(&r->ent, 0, sizeof(r->ent));
+        r->ent.d_type = DT_DIR;
+        memcpy(r->ent.d_name, r->names[i], sizeof(r->names[i]));
+        return &r->ent;
+    }
+    return NULL;
+}
+
+static void rootdir_snapshot(rootdir_t *r, const duneos_vfs_mounts_t *mounts)
+{
+    int count = __atomic_load_n(&mounts->count, __ATOMIC_ACQUIRE);
+    if (count > DUNEOS_VFS_MOUNT_MAX) count = DUNEOS_VFS_MOUNT_MAX;
+    for (int i = 0; i < count; i++) {
+        const char *name = root_child(&mounts->m[i]);
+        if (!name) continue;
+        bool dup = false;
+        for (int j = 0; j < r->count; j++)
+            if (strcmp(r->names[j], name) == 0) dup = true;
+        if (dup) continue;
+        strncpy(r->names[r->count++], name, sizeof(r->names[0]) - 1);
+    }
+}
+
+static int rootdir_closedir(void *ctx, void *dir)
+{
+    (void)ctx;
+    rootdir_t *r = dir;
+    int rc = r->be->closedir ? r->be->closedir(r->ctx, r->inner) : 0;
+    free(r);
+    return rc;
+}
+
+static const duneos_vfs_backend_t s_rootdir_backend = {
+    .name     = "rootdir",
+    .readdir  = rootdir_readdir,
+    .closedir = rootdir_closedir,
+};
+
+static bool is_root_dir(const duneos_vfs_match_t *m)
+{
+    if (strcmp(m->mount->path, "/") != 0) return false;
+    for (const char *p = m->rest; *p; p++)
+        if (*p != '/') return false;
+    return true;
+}
+
 int duneos_vfs_opendir(duneos_vfs_t *v, const char *path, void **out)
 {
     duneos_vfs_match_t m;
@@ -142,15 +245,29 @@ int duneos_vfs_opendir(duneos_vfs_t *v, const char *path, void **out)
     if (!be->opendir) return -ENOSYS;
 
     int err = 0;
+    bool sec = duneos_vfs_section_begin(be, false);
     void *dir = be->opendir(m.mount->ctx, m.rest, &err);
+    duneos_vfs_section_end(sec);
     if (!dir) return err > 0 ? -err : -EIO;
 
     duneos_vfs_dirslot_t s = { .dir = dir, .backend = be, .ctx = m.mount->ctx };
+    if (is_root_dir(&m)) {
+        rootdir_t *r = calloc(1, sizeof(*r));
+        if (!r) {
+            if (be->closedir) (void)be->closedir(s.ctx, dir);
+            return -ENOMEM;
+        }
+        r->be     = be;
+        r->ctx    = s.ctx;
+        r->inner  = dir;
+        rootdir_snapshot(r, &v->mounts);
+        s = (duneos_vfs_dirslot_t){ .dir = r, .backend = &s_rootdir_backend, .ctx = NULL };
+    }
     if (!dir_add(v, &s)) {
-        if (be->closedir) (void)be->closedir(s.ctx, dir);
+        if (s.backend->closedir) (void)s.backend->closedir(s.ctx, s.dir);
         return -EMFILE;
     }
-    *out = dir;
+    *out = s.dir;
     return 0;
 }
 
@@ -161,7 +278,10 @@ struct dirent *duneos_vfs_readdir(duneos_vfs_t *v, void *dir)
         errno = EBADF;
         return NULL;
     }
-    return s.backend->readdir(s.ctx, dir);
+    bool sec = duneos_vfs_section_begin(s.backend, false);
+    struct dirent *e = s.backend->readdir(s.ctx, dir);
+    duneos_vfs_section_end(sec);
+    return e;
 }
 
 int duneos_vfs_closedir(duneos_vfs_t *v, void *dir)
@@ -169,7 +289,10 @@ int duneos_vfs_closedir(duneos_vfs_t *v, void *dir)
     duneos_vfs_dirslot_t s;
     if (!dir || !dir_find(v, dir, &s, true)) return -EBADF;
     if (!s.backend->closedir) return 0;
-    return s.backend->closedir(s.ctx, dir);
+    bool sec = duneos_vfs_section_begin(s.backend, false);
+    int rc = s.backend->closedir(s.ctx, dir);
+    duneos_vfs_section_end(sec);
+    return rc;
 }
 
 /* ---- select -------------------------------------------------------------- */

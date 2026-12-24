@@ -125,6 +125,25 @@ static int devfs_open(void *ctx, const char *path, int flags, int mode)
     return fd;
 }
 
+static const duneos_vfs_backend_t s_devfs_backend;
+
+int duneos_dev_anon_open(const duneos_dev_driver_t *drv, int oflags,
+                         const void *priv, size_t priv_len)
+{
+    if (priv_len > DUNEOS_DEV_PRIV_SIZE) return -EINVAL;
+
+    osal_mutex_lock(s_lock);
+    int handle = fd_alloc(drv, oflags);
+    osal_mutex_unlock(s_lock);
+    if (handle < 0) return -EMFILE;
+    if (priv_len) memcpy(s_fds[handle].priv, priv, priv_len);
+
+    duneos_vfs_target_t t = { .backend = &s_devfs_backend, .ctx = NULL, .handle = handle };
+    int fd = duneos_vfs_fd_alloc(&duneos_vfs_get()->fds, &t);
+    if (fd < 0) s_fds[handle].open = false;
+    return fd;
+}
+
 static int devfs_close(void *ctx, int handle)
 {
     (void)ctx;
@@ -191,7 +210,16 @@ static ssize_t devfs_read(void *ctx, int handle, void *buf, size_t len)
         int w = devfs_wait_readable(f, handle);
         if (w < 0) return w;
     }
+    /* The backend sets .waits, so the dispatcher opened no section. A driver with a
+     * readiness hook has waited above, outside any; every read from here takes a lock
+     * the driver owns or writes into the caller's buffer (uart, i2c, dsp capture, the
+     * data of an event queue), and is bounded, so it runs in a section. Only a driver
+     * that waits for a peer without owning anything, and cannot end the wait at a
+     * stop, sets read_waits and reads outside one. */
+    bool sec = !f->drv->read_waits &&
+               duneos_vfs_section_begin(&s_devfs_backend, false);
     ssize_t rc = f->drv->read(f, buf, len);
+    duneos_vfs_section_end(sec);
     return rc < 0 ? failure(rc) : rc;
 }
 
@@ -200,14 +228,21 @@ static ssize_t devfs_write(void *ctx, int handle, const void *buf, size_t len)
     (void)ctx;
     duneos_devfd_t *f = handle_get(handle);
     if (!f || !f->drv->write) return -EBADF;
+    bool sec = !f->drv->write_waits &&
+               duneos_vfs_section_begin(&s_devfs_backend, false);
     ssize_t rc = f->drv->write(f, buf, len);
+    duneos_vfs_section_end(sec);
     return rc < 0 ? failure(rc) : rc;
 }
 
 static off_t devfs_lseek(void *ctx, int handle, off_t offset, int whence)
 {
-    (void)ctx; (void)handle; (void)offset; (void)whence;
-    return -ESPIPE;
+    (void)ctx;
+    duneos_devfd_t *f = handle_get(handle);
+    if (!f) return -EBADF;
+    if (!f->drv->lseek) return -ESPIPE;
+    off_t rc = f->drv->lseek(f, offset, whence);
+    return rc < 0 ? (off_t)failure((ssize_t)rc) : rc;
 }
 
 static int devfs_ioctl(void *ctx, int handle, int cmd, void *arg)
@@ -310,6 +345,7 @@ static int devfs_closedir(void *ctx, void *pdir)
 
 static const duneos_vfs_backend_t s_devfs_backend = {
     .name     = "devfs",
+    .waits    = true,
     .open     = devfs_open,
     .close    = devfs_close,
     .read     = devfs_read,
@@ -393,6 +429,9 @@ void duneos_drivers_run_init(void)
     }
 }
 
+/* /sys and /proc (vfs/vfs_pseudo.c). */
+extern int duneos_vfs_mount_pseudofs(void);
+
 /* USB stays manually wired — different init phase from the registry above. */
 #ifdef CONFIG_DUNEOS_DRV_USB_MSC
 extern void drv_usb_register(void);
@@ -448,13 +487,16 @@ int duneos_vfs_mount_dev(void)
      * we sort by priority and call each init. */
     duneos_drivers_run_init();
 
+    /* After the drivers: a driver that owns a /sys attribute registers it at init. */
+    (void)duneos_vfs_mount_pseudofs();
+
 #ifdef CONFIG_DUNEOS_DRV_USB_MSC
     /* TinyUSB is already running (drv_usb_preinit in vfs.c); register the SD card
      * as the MSC storage backend now that duneos_vfs_get_sd_card() is valid. */
     drv_usb_register();
 #endif
 #if defined(CONFIG_DUNEOS_DRV_USB_CDC) && !defined(CONFIG_ESP_CONSOLE_USB_CDC)
-    /* Register /dev/ttyUSB0 as a devfs node. Skipped when the ESP console owns
+    /* Register /dev/ttyGS0 as a devfs node. Skipped when the ESP console owns
      * CDC I/O — it registers its own handler. */
     drv_usb_cdc_register();
 #endif

@@ -4,8 +4,7 @@
 
 #include "backlight_level.h"
 #include "board_config.h"
-#include "duneos/backlight_ioctl.h"
-#include "duneos/dev_driver.h"
+#include "../../vfs/vfs_sysfs.h"
 #include "duneos/driver_init.h"
 #include "duneos/hal_gpio.h"
 #include "duneos/klog.h"
@@ -224,55 +223,53 @@ static int backlight_init(void)
 #endif
 }
 
-static int backlight_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
+/* A switch-only backlight reports max_brightness 1, as a Linux driver of one level does. */
+#define BL_MAX_BRIGHTNESS  (BL_DIMMABLE ? BACKLIGHT_PERCENT_MAX : 1u)
+
+static int sys_get(uint32_t *level)
 {
-    (void)fd;
-    switch (cmd) {
-    case BACKLIGHT_GET_INFO: {
-        backlight_info_t *info = arg;
-        info->dimmable = BL_DIMMABLE;
-        info->hw_steps = BL_HW_STEPS();
-        return 0;
-    }
-    case BACKLIGHT_GET: {
-        osal_mutex_lock(s_lock);
-        *(uint32_t *)arg = s_level;
-        osal_mutex_unlock(s_lock);
-        return 0;
-    }
-    case BACKLIGHT_SET: {
-        uint32_t pct = *(const uint32_t *)arg;
-        if (pct > BACKLIGHT_PERCENT_MAX) {
-            errno = EINVAL;
-            return -1;
-        }
-        if (!BL_DIMMABLE && pct != 0)
-            pct = BACKLIGHT_PERCENT_MAX;
-        osal_mutex_lock(s_lock);
-        s_level = pct;
-        refresh_locked();
-        osal_mutex_unlock(s_lock);
-        return 0;
-    }
-    default:
-        errno = ENOTTY;
-        return -1;
-    }
+    osal_mutex_lock(s_lock);
+    *level = BL_DIMMABLE ? s_level : (s_level != 0);
+    osal_mutex_unlock(s_lock);
+    return 0;
 }
 
-static const duneos_dev_driver_t s_drv_backlight = {
-    .name  = "backlight0",
-    .init  = backlight_init,
-    .ioctl = backlight_ioctl,
+static int sys_get_actual(uint32_t *level)
+{
+    osal_mutex_lock(s_lock);
+    uint32_t want = (s_lit && !s_screen_off) ? s_level : 0;
+    *level = BL_DIMMABLE ? want : (want != 0);
+    osal_mutex_unlock(s_lock);
+    return 0;
+}
+
+static int sys_set(uint32_t level)
+{
+    if (level > BL_MAX_BRIGHTNESS)
+        return -EINVAL;
+    uint32_t pct = BL_DIMMABLE ? level : (level ? BACKLIGHT_PERCENT_MAX : 0);
+    osal_mutex_lock(s_lock);
+    s_level = pct;
+    refresh_locked();
+    osal_mutex_unlock(s_lock);
+    return 0;
+}
+
+static const duneos_backlight_ops_t s_sys_ops = {
+    .max        = BL_MAX_BRIGHTNESS,
+    .get        = sys_get,
+    .get_actual = sys_get_actual,
+    .set        = sys_set,
 };
 
 void drv_backlight_register(void)
 {
-    duneos_dev_register(&s_drv_backlight);
+    if (backlight_init() == 0)
+        duneos_sysfs_backlight_register(&s_sys_ops);
 }
 
 /* A MIPI-DSI panel is powered, reset and scanning only once /dev/fb0 is up (priority
- * 5): /dev/backlight0 then appears after the panel, never before it. */
+ * 5): /sys/class/backlight/backlight0 then appears after the panel, never before it. */
 #ifdef DUNEOS_DISPLAY_BUS_MIPI_DSI
 #define BACKLIGHT_DRIVER_PRIO 8
 #else

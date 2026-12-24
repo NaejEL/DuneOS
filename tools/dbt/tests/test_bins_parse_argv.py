@@ -7,7 +7,8 @@ option it does not implement, which it cannot do without looking at argv.
 Detection rule: a bin directory passes when at least one of its tracked `.c`
 files, comments stripped, calls one of ARGV_READERS: the shared
 `duneos_bin_args` family of bin_args.h, or a per-command parser that is itself
-built on it and lives in the same directory (listed here, with the reason).
+built on it and lives in the same directory or in the SDK (listed here, with the
+reason).
 Sources are read from the git index (`git ls-files` + `git show :path`), never
 the working tree, so the gate measures what is committed.
 """
@@ -32,6 +33,7 @@ ARGV_READERS = (
     "kill_cli_run(",
     "ifc_parse(",
     "iw_join_parse(",
+    "ifu_sys_main(",      # sdk/net/ifupdown_sys.c: duneos_bin_args, shared by ifup and ifdown
 )
 
 _COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
@@ -70,7 +72,7 @@ BIN_FILES = _bin_sources()
 
 def test_the_scan_finds_the_bins():
     """Guard against a vacuous suite: the scan must see real bins."""
-    assert {"ps", "free", "klog", "battery", "input", "services", "grep",
+    assert {"ps", "free", "klog", "battery", "evtest", "services", "grep",
             "start"} <= set(BIN_FILES)
 
 

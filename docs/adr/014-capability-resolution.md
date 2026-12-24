@@ -81,6 +81,8 @@ Only `display` is implemented in this ADR. Other capabilities are planned but ex
 - `sensor:battery` — `libbq27220.c` already exists in `sdk/sensor/`; capability resolution will follow once we add a second fuel-gauge chip (no need today on one-chip target).
 - `audio:i2s_out`, `net:wifi_sta` — speculative; defer until concrete drivers exist. *(Since landed in a different shape: `wifi` (WIFISCAN-01) and `audio` (AUDIO-01, [ADR 049](049-audio-pcm-device-interface.md)) are marker capabilities keyed on a board.yaml fact — `audio.speaker.type`, checked by `requires: {audio: i2s}` — and link no SDK source, because the kernel serves `/dev/dsp`.)*
 
+*Addendum (profile groups):* a capability is also how an image profile knows a command does not belong on a board. Marker capabilities keyed on a board.yaml fact (`board_check`, no source linked) name what the shell's commands need: `psram` (`sh`), `i2c`, `power_supply` (`battery`), `input_events` (`evtest`, `edit`), `screen` (`shot`), `sd_card` (`sd`, `umount`, `mkfs.vfat`), beside the existing `wifi`, `net`, `usb_cdc`, `companion` and `display`. A group member the board lacks is skipped with one printed line instead of being excluded by hand in every profile.
+
 ## Consequences
 
 - Apps become genuinely board-portable. Moving `g_shell` from CardPuter to a hypothetical ILI9341 board requires zero edit — the board's yaml declares `display.driver: ili9341`, the SDK ships `sdk/display/libili9341.c`, `dbt build` does the rest.

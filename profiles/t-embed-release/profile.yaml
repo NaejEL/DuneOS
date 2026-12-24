@@ -10,10 +10,9 @@ description: "T-Embed release image — flash-minimal: launcher, settings, wifi,
 # wifi_daemon is staged for the wifi app but not started at boot, as in t-embed-gfx.
 apps_flash:
 - usb_shell
-- sh
 - splash
-- btn_gpio
 - launcher
+- recover
 - iconcache
 - logd
 - battery_daemon
@@ -22,14 +21,13 @@ apps_flash:
 - settings
 - wifi
 - wifi_daemon
-- {group: cli-core}
-- usbmode
+# edit (37 KB) and the network commands stay off the image: they ride on the SD of t-embed-full.
+- {group: cli-core, exclude: [edit, hostapd_cli, ifup, ifdown, wget]}
+- networking
 
 init_flash:
 - path: /bin/splash.dap
   restart: no
-- path: /bin/btn_gpio.dap
-  restart: always
 - path: /bin/logd.dap
   restart: always
 - path: /bin/usb_shell.dap
@@ -40,6 +38,8 @@ init_flash:
 - path: /bin/battery_daemon.dap
   restart: always
   after: splash
+- path: /bin/networking.dap
+  restart: no
 
 apps_sd: []
 init_sd: []

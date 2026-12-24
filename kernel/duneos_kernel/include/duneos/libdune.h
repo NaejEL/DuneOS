@@ -21,6 +21,7 @@
  */
 
 #include <duneos/api.h>
+#include <duneos/slot_info.h>  /* duneos_slot_info_t, 76 B for ever */
 #include <duneos/abi.h>       /* duneos_app_manifest_t, permission bits */
 #include <stdint.h>
 #include <stddef.h>
@@ -132,14 +133,6 @@ typedef enum {
     DUNEOS_RESTART_ON_FAILURE = 2,
 } duneos_restart_policy_t;
 
-/* Slot snapshot — matches supervisor.h's duneos_slot_info_t.              */
-typedef struct {
-    char                    name[64];   /* DUNEOS_APP_NAME_MAX */
-    bool                    active;
-    duneos_restart_policy_t restart_policy;
-    uint32_t                restart_count;
-} duneos_slot_info_t;
-
 /* Per-app memory snapshot — matches supervisor.h's duneos_proc_mem_t.       */
 typedef struct {
     char     name[64];      /* DUNEOS_APP_NAME_MAX */
@@ -177,6 +170,7 @@ void duneos_supervisor_wait_for_completion(int target_count);
 int  duneos_supervisor_list_slots(duneos_slot_info_t *out, int count);
 int  duneos_supervisor_list_mem(duneos_proc_mem_t *out, int count);
 int  duneos_supervisor_restart_by_name(const char *name);
+int  duneos_supervisor_signal_pid(int pid, int sig);
 /* Hand off to child_path and exit; the supervisor relaunches us when it exits
  * (ADR 031). Call then duneos_exit(). Frees our RAM for the child. */
 int  duneos_supervisor_chain(const char *child_path);

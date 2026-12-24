@@ -14,8 +14,12 @@ name: t-embed-recovery
 board: lilygo-t-embed-cc1101
 description: "T-Embed recovery — usb_shell, reboot, sd and the process tools, no daemons"
 
+# Minimal on purpose: this image names its few commands by hand and does not use the cli-core
+# group (the recovery path must stay small and must not depend on what the group grows into).
 apps_flash:
   - usb_shell
+  # usb_shell hands a `for` or a pipe to /bin/sh on this PSRAM board.
+  - sh
   - reboot
   - sd
   - ps

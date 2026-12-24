@@ -1,0 +1,170 @@
+# Board run of the commands that took their Linux names and output:
+# `dbt shell script tests/board/linux-02-commands.yaml --usb <path>`. Needs a profile with the
+# cli-core group (cardputer-full, t-embed-full, m5stack-core-default); `i2cdetect -y 0` needs an I2C bus 0.
+# `ifconfig lo` is in linux-02-commands-net.yaml: the loopback exists once the network stack has started.
+# The shell's pid goes through files: a no-PSRAM shell splits a line at every `|`, also inside `$( )`. The pid file
+# holds one line per shell process listed, so a process `ps` lists twice shows as two lines.
+description: ps, free, df, du, ls, kill, i2cdetect, ifconfig, route, sleep, reboot arguments, and the old names gone.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - '^\s*PID USER\s+TIME COMMAND$'
+  - kind: run
+    command: free
+    status: 0
+    expect:
+      - '^\s+total\s+used\s+free\s+shared\s+buff/cache\s+available$'
+      - '^Mem:\s+\d+\s+\d+\s+\d+'
+      - '^Swap:\s+0\s+0\s+0$'
+  - kind: run
+    command: free -h
+    status: 0
+    expect:
+      - '^Mem:\s+\d+(\.\d)?[KMG]i'
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemTotal:\s+\d+ kB$'
+      - '^MemFree:\s+\d+ kB$'
+      - '^ExecPoolSize:\s+\d+ kB$'
+      - '^BootStackTotal:\s+\d+ B$'
+      - '^BootStackPeak:\s+\d+ B$'
+  - kind: run
+    command: df
+    status: 0
+    expect:
+      - '^Filesystem\s+1K-blocks\s+Used\s+Available\s+Use%\s+Mounted on$'
+  - kind: run
+    command: du -s /bin
+    status: 0
+    expect:
+      - '^\d+\s+/bin$'
+  - kind: run
+    command: ls -l /
+    status: 0
+    expect:
+      - '^d[rwx-]{9}\s+1 root\s+root\s+\d+ \w{3} [ \d]\d \d\d:\d\d bin$'
+  - kind: run
+    command: ls /
+    status: 0
+    expect:
+      - '^proc$'
+      - '^sys$'
+  - kind: run
+    command: ls -p /
+    status: 0
+    expect:
+      - '^bin/$'
+  - kind: run
+    command: kill -l
+    status: 0
+    expect:
+      - 'INT'
+      - 'KILL'
+      - 'TERM'
+  - kind: run
+    command: kill 99999
+    status: 1
+    expect:
+      - 'No such process'
+  - kind: run
+    command: ps | grep _shell | grep -v telnet | sed 's/ root.*//' > /tmp/shpid
+    status: 0
+  - kind: run
+    command: wc -l /tmp/shpid
+    status: 0
+    expect:
+      - '^\s*1\s'
+  - kind: run
+    command: kill $(sed 's/^ *//' /tmp/shpid)
+    status: 1
+    expect:
+      - 'Operation not permitted'
+    expect_not:
+      - 'No such process'
+  - kind: run
+    command: rm /tmp/shpid
+    status: 0
+  - kind: run
+    command: i2cdetect -y 0
+    status: 0
+    expect:
+      - '^\s+0  1  2  3  4  5  6  7  8  9  a  b  c  d  e  f$'
+  - kind: run
+    command: i2cdetect 0
+    status: 1
+    expect:
+      - 'use -y'
+  - kind: run
+    command: ifconfig nosuch
+    status: 1
+    expect:
+      - 'error fetching interface information: Device not found'
+  - kind: run
+    command: route -n
+    status: 0
+    expect:
+      - '^Kernel IP routing table$'
+      - '^Destination\s+Gateway\s+Genmask\s+Flags\s+Metric\s+Ref\s+Use Iface$'
+  - kind: run
+    command: sleep 1
+    status: 0
+  - kind: run
+    command: sleep x
+    status: 1
+  - kind: run
+    command: reboot -x
+    status: 1
+    expect:
+      - 'invalid option'
+  - kind: run
+    command: reboot now
+    status: 1
+    expect:
+      - 'unexpected operand'
+  - kind: run
+    command: tail -n 2 /proc/meminfo
+    status: 0
+  - kind: run
+    command: echo beta | grep beta | head -1
+    status: 0
+    expect:
+      - '^beta$'
+  - kind: run
+    command: klog | tail -5 | wc -l
+    status: 0
+    expect:
+      - '^\s*5\b'
+  # The old names are gone from the image; a card may still carry an old program in /sd/bin,
+  # which the shell would find, so these look at flash.
+  - kind: run
+    command: ls /bin/logs.dap
+    status: 1
+    expect:
+      - 'No such file or directory'
+  - kind: run
+    command: ls /bin/fwupd.dap
+    status: 1
+    expect:
+      - 'No such file or directory'
+  - kind: run
+    command: ls /bin/fwupdmgr.dap
+    status: 1
+    expect:
+      - 'No such file or directory'
+  - kind: run
+    command: ls /bin/nano.dap
+    status: 1
+    expect:
+      - 'No such file or directory'
+  - kind: run
+    command: logread > /dev/null
+    status: 0
+  - kind: klog
+    alerts: none
+    save: linux-02-commands-klog.txt

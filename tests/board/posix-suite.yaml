@@ -6,9 +6,9 @@
 # Every app ends with a POSIXTS-END line; a missing one is recorded as unresolved.
 description: Every conformance-suite app in turn, with the free heap and the klog checked around them.
 # posixts_sockets starts the TCP/IP stack and radio driver (about 40 KB of internal RAM) and nothing
-# stops them again: the last `free` is lower by that much until the next reboot, and it is read after
+# stops them again: the last `MemFreeBytes` is lower by that much until the next reboot, and it is read after
 # a sleep over 2 x CONFIG_LWIP_TCP_MSL (60 s) so sockets in TIME_WAIT have returned.
-# The 1 KiB bound (AC14) is read on the apps outside the network stack: the `free` after the first pass
+# The 1 KiB bound (AC14) is read on the apps outside the network stack: the `MemFreeBytes` after the first pass
 # and the one after a second pass of every one of those apps must differ by at most 1024 B
 # (first-use state, taken once, is in the first pass; a leak at every run shows in the second).
 steps:
@@ -47,7 +47,7 @@ steps:
       - '\bposixts_time\.dap\b'
       - '\bposixts_timeconv\.dap\b'
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: run
     command: run posixts_libc
@@ -200,10 +200,10 @@ steps:
     expect:
       - '^POSIXTS-END posixts_spawn \d+ \d+$'
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
     capture:
-      outside_net_1: '^INTERNAL\s+total\s+\d+\s+used\s+\d+\s+free\s+(\d+)'
+      outside_net_1: '^MemFreeBytes:\s+(\d+) B'
   - kind: run
     command: run posixts_libc
     status: any
@@ -355,10 +355,10 @@ steps:
     expect:
       - '^POSIXTS-END posixts_spawn \d+ \d+$'
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
     capture:
-      outside_net_2: '^INTERNAL\s+total\s+\d+\s+used\s+\d+\s+free\s+(\d+)'
+      outside_net_2: '^MemFreeBytes:\s+(\d+) B'
   - kind: loss
     from: outside_net_1
     to: outside_net_2
@@ -378,7 +378,7 @@ steps:
   - kind: sleep
     seconds: 130
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: run
     command: ls /tmp

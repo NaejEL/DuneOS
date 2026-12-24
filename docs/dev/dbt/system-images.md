@@ -48,6 +48,11 @@ app icon, the procedural mark for the logo — so a card-less boot still works.
 | `/sd/etc/<same relative path as boards/<board>/etc/>` | the board's `etc/` images, PNGs converted to a panel-sized `.dr` | e.g. `/sd/etc/splash/logo.dr`, which `etc/splash/config.yaml` names |
 | `/sd/init.yaml` | `init_sd` | always rewritten |
 
+After a deploy that sent everything, a program in `/sd/bin` or `/sd/apps` that an earlier deploy
+recorded in the card's deploy manifest and the profile no longer puts on the card is removed, with
+one line each, so a renamed command stops answering under its old name. A file the manifest does
+not record is never touched nor listed.
+
 The assets are written even when `apps_sd` is empty. The launcher resolves an icon
 of the slot's exact size in this order: the theme's `icons.pack`,
 `/sd/share/icons/<theme>/<size>/<icon>.dr`, the same path in flash, then the `application` icon the same way, then a
@@ -130,8 +135,8 @@ description: "Shell commands: files, text, processes, system and network tools"
 members:                           # app names, in the order they are spliced in
   - ls
   - cat
-excluded:                          # optional: what is deliberately not a member, and why
-  sh: needs PSRAM, so a no-PSRAM board cannot run it
+excluded:                          # optional: what no board should get by default, and why
+  somebin: a reason that is not a board capability
 ```
 
 A profile names a group with a mapping item in `apps_flash` or `apps_sd`; the item sits where the
@@ -141,8 +146,14 @@ members land, so author order is kept and the list it is in decides the placemen
 apps_flash:
 - usb_shell
 - { group: cli-core, exclude: [shot] }   # every member but shot
-- usbmode
 ```
+
+Name the group; never name one of its members beside it. The members a board cannot run are
+skipped by their capabilities, so the same line fits a PSRAM board and a plain one. An
+`exclude:` carries its reason in a comment (a flash budget, a copy of the same command on the
+SD). A group in `apps_sd` beside the one in `apps_flash` takes exactly what the flash entry
+leaves out. The `*-recovery` profiles stay minimal on purpose, name their few commands and say
+so in a comment.
 
 - **Expansion.** Every `dbt system` verb (`check`, `build`, `flash`, `deploy`, `size`, `diff`),
   `dbt release`, the RAM budget, the CI matrix and the profile editor read the expanded lists.
@@ -167,7 +178,36 @@ apps_flash:
   let it be unstaged, and saves the reference and its `exclude:` unchanged.
 
 `cli-core` holds the shell's command-line bins. A test fails when a directory of
-`apps/system/bin` is neither a member nor listed under `excluded:` with a reason.
+`apps/system/bin` is neither a member nor listed under `excluded:` with a reason, and another
+fails when a tracked profile names a group member by hand or starts a shell without naming a
+group.
+
+Each member declares what it needs in its manifest `capabilities`; a board that lacks it
+skips the member with one printed line:
+
+| Member | Needs | The board must have |
+| --- | --- | --- |
+| `sh` | `psram` | `psram_size_mb` above 0 (the shell hands a `for` or a pipe to it) |
+| `edit` | `display`, `input_events` | a display driver and a keyboard matrix, buttons or an encoder |
+| `companion` | `companion` | a `companions` entry |
+| `usbmode` | `usb_cdc` | `usb.cdc.enabled` |
+| `battery` | `power_supply` | a `battery:` section |
+| `evtest` | `input_events` | a keyboard matrix, buttons or an encoder |
+| `iw`, `wpa_cli` | `wifi` | `wifi:` |
+| `ping` | `net` | a WiFi radio or a `network:` list |
+| `i2c`, `i2cdetect` | `i2c` | an `i2c:` bus |
+| `shot` | `screen` | a `display:` section |
+| `sd`, `umount`, `mkfs.vfat` | `sd_card` | `has_sd` not false |
+
+Every other member (the file, text, process and service tools, `gpio`, `ifconfig`, `route`,
+`mount`) runs on any board.
+
+### The shell finds its interpreter
+
+On a board with PSRAM the resident shell hands every line that needs more than a simple
+command to `/bin/sh`. `dbt system check` refuses a profile that starts a shell
+(`usb_shell`, `uart_shell`, `jtag_shell`, `telnet_shell`) on such a board without `sh` in
+`apps_flash`; the group carries it.
 
 ### The recovery-path rule
 
@@ -335,7 +375,7 @@ the missing apps, when a new app is added and a full profile does not ship it.
 Left out on purpose, each with its reason in that test: the test and QEMU
 fixtures (`test_*`, `qemu_*`), the alternative console shells (`uart_shell`,
 `telnet_shell`, `jtag_shell`: full boots `usb_shell`), `kb_iomatrix` on a board
-with no keyboard matrix and `btn_gpio` on one with no buttons. `t-embed-gfx`
+with no keyboard matrix. `t-embed-gfx`
 stays the narrow portability probe; `t-embed-full` is its superset.
 
 ### Recovery images are profiles too
@@ -454,6 +494,39 @@ largest-block floor and prints `not measured` for that row. A profile that can b
 access point (an AP app, or a declared `ap` or `apsta` mode) fails the largest-block row as
 `cost unknown` while its board has no `internal_largest_after` for that mode, unless the row is
 an acknowledged shortfall.
+
+### One network daemon at a time
+
+On a board with no PSRAM the radio and the exec pool hold one network daemon, so
+`dbt system size` adds a stage per daemon (`NET daemon wifi_daemon (sta)` and
+`NET daemon hostapd (ap)`): the boot services (`logd` included), the daemon with its mode's
+network cost, and the largest of `launcher`, `settings`, `wifi` and `recover` that the profile
+ships. `hostapd` is staged for every profile with a launcher, whether or not the profile ships it,
+because the documentation has a person copy it to the card; a tree that has not built it prints
+that and skips the stage. A PSRAM board has no stage: it keeps both.
+
+The largest-block floor of the access-point stage is gated only where the board's `ram_budget.yaml`
+has an `internal_largest_after` for the mode. Where it has none the row reads `not measured yet`
+and gates nothing until a measurement on the device is recorded (a figure it does have is still gated, short by the exact
+number of bytes); an estimate is never written in its place.
+
+Each stage runs the checks above (the exec sum with its 4 KiB margin, INTERNAL RAM + arena, the
+largest blocks, the network floor) and one more, **exec placement**: it replays the loader's
+placement rule through the profile's boot, then the launcher leaving, the foreground app loading and
+starting the daemon, leaving, the launcher returning and leaving, and the app being asked back. The
+row compares the app's code with the largest free extent that load finds. A sum that fits can still
+fail here, because where an app lands decides whether a bigger one loads later: that is how
+Settings was refused on the CardPuter with 4 KiB of exec to spare. The model is `ExecPool` in
+`tools/dbt/rambudget.py`, line for line the allocator of `kernel/duneos_loader/src/exec_pool.c`; a
+host test replays the same trace (`tests/host/fixtures/exec_replay.txt`) through the C source.
+
+The hostapd stage also replays four sequences, the profile's own boot first (`init_flash` order, the
+services that leave included): launcher, Settings, access point on, launcher, Settings; the wifi
+app starting `wifi_daemon`; Open Wi-Fi after the access point; and the access point after the
+station. One row names the tightest load, and a load that finds no extent is a row of its own. The
+order matters: `splash` and `networking` load and leave, so a service that stays and loads between
+them keeps their holes apart (the CardPuter profiles start `kb_iomatrix`, `usb_shell` and `logd`
+first).
 
 ### Acknowledged shortfalls
 

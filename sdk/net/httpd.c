@@ -226,6 +226,69 @@ void httpd_dispatch(const httpd_routes_t *t, const httpd_request_t *req, httpd_r
     resp->status = 404;
 }
 
+int httpd_listen_parse(const char *spec, httpd_listen_t *out)
+{
+    memset(out, 0, sizeof(*out));
+    if (!spec || spec[0] == '\0' || strcmp(spec, "*") == 0) {
+        out->kind = HTTPD_LISTEN_ANY;
+        return 0;
+    }
+    if (spec[0] >= '0' && spec[0] <= '9') {
+        uint32_t addr = 0;
+        const char *p = spec;
+        for (int octet = 0; octet < 4; octet++) {
+            if (*p < '0' || *p > '9') return -EINVAL;
+            unsigned v = 0;
+            int digits = 0;
+            while (*p >= '0' && *p <= '9') {
+                v = v * 10 + (unsigned)(*p++ - '0');
+                if (++digits > 3 || v > 255) return -EINVAL;
+            }
+            addr |= (uint32_t)v << (8 * octet);
+            if (octet < 3 && *p++ != '.') return -EINVAL;
+        }
+        if (*p != '\0') return -EINVAL;
+        out->kind = HTTPD_LISTEN_ADDR;
+        out->addr = addr;
+        return 0;
+    }
+    size_t n = strlen(spec);
+    if (n >= HTTPD_IFNAME_MAX) return -EINVAL;
+    for (size_t i = 0; i < n; i++) {
+        char c = spec[i];
+        bool letter = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+        bool other = (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-';
+        if (!(letter || (i > 0 && other))) return -EINVAL;
+    }
+    out->kind = HTTPD_LISTEN_IFACE;
+    memcpy(out->ifname, spec, n + 1);
+    return 0;
+}
+
+int httpd_parse_port_arg(const char *arg, char *listen, size_t listensz, uint16_t *port)
+{
+    if (!arg || !arg[0] || !listen || listensz == 0) return -EINVAL;
+    const char *colon = strrchr(arg, ':');
+    const char *digits = colon ? colon + 1 : arg;
+    if (*digits == '\0') return -EINVAL;
+    long v = 0;
+    int count = 0;
+    for (const char *d = digits; *d; d++) {
+        if (*d < '0' || *d > '9' || ++count > 5) return -EINVAL;
+        v = v * 10 + (*d - '0');
+    }
+    if (v < 1 || v > 65535) return -EINVAL;
+    listen[0] = '\0';
+    if (colon) {
+        size_t n = (size_t)(colon - arg);
+        if (n == 0 || n >= listensz) return -EINVAL;
+        memcpy(listen, arg, n);
+        listen[n] = '\0';
+    }
+    *port = (uint16_t)v;
+    return 0;
+}
+
 /* ---- the socket glue ------------------------------------------------------- */
 
 #ifndef HTTPD_PURE_ONLY
@@ -271,7 +334,7 @@ int httpd_route(httpd_t *s, const char *path, httpd_handler_t fn, void *ctx)
     return httpd_routes_add(&s->routes, path, fn, ctx);
 }
 
-int httpd_listen(httpd_t *s, uint16_t port)
+static int listen_bound(httpd_t *s, uint32_t addr, uint16_t port)
 {
     int fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     if (fd < 0) return -last_errno();
@@ -283,7 +346,7 @@ int httpd_listen(httpd_t *s, uint16_t port)
     memset(&sa, 0, sizeof(sa));
     sa.sin_family      = AF_INET;
     sa.sin_port        = htons(port);
-    sa.sin_addr.s_addr = htonl(INADDR_ANY);
+    sa.sin_addr.s_addr = addr;
     if (bind(fd, (struct sockaddr *)&sa, sizeof(sa)) != 0 || listen(fd, HTTPD_BACKLOG) != 0) {
         int e = last_errno();
         close(fd);
@@ -291,6 +354,88 @@ int httpd_listen(httpd_t *s, uint16_t port)
     }
     s->listen_fd = fd;
     return 0;
+}
+
+int httpd_listen(httpd_t *s, uint16_t port)
+{
+    return listen_bound(s, htonl(INADDR_ANY), port);
+}
+
+#include <ifaddrs.h>
+
+/* The first IPv4 address of the named interface, or 0. */
+static uint32_t iface_addr(const char *name)
+{
+    struct ifaddrs *list = NULL;
+    if (getifaddrs(&list) != 0) return 0;
+    uint32_t addr = 0;
+    for (const struct ifaddrs *ifa = list; ifa && !addr; ifa = ifa->ifa_next) {
+        if (strcmp(ifa->ifa_name, name) != 0 || !ifa->ifa_addr) continue;
+        addr = ((const struct sockaddr_in *)ifa->ifa_addr)->sin_addr.s_addr;
+    }
+    freeifaddrs(list);
+    return addr;
+}
+
+static void drop(httpd_conn_t *c);
+
+static void listen_close(httpd_t *s)
+{
+    for (int i = 0; i < HTTPD_MAX_CONNECTIONS; i++) {
+        if (s->conn[i].fd >= 0) drop(&s->conn[i]);
+    }
+    if (s->listen_fd >= 0) {
+        close(s->listen_fd);
+        s->listen_fd = -1;
+    }
+}
+
+#define HTTPD_IF_RECHECK_MS 500
+
+/* Binds an interface-bound server when it has an address and none is bound, and rebinds
+ * when the address moved. -EADDRINUSE from the rebind is left to the next check. */
+static void if_follow(httpd_t *s)
+{
+    uint32_t now = now_ms();
+    if (now - s->if_check_ms < HTTPD_IF_RECHECK_MS) return;
+    s->if_check_ms = now;
+
+    uint32_t addr = iface_addr(s->if_name);
+    if (addr == s->if_addr && (addr == 0 || s->listen_fd >= 0)) return;
+
+    listen_close(s);
+    s->if_addr = 0;
+    if (addr == 0) return;
+    if (listen_bound(s, addr, s->if_port) == 0) s->if_addr = addr;
+}
+
+int httpd_listen_on(httpd_t *s, const char *listen, uint16_t port)
+{
+    httpd_listen_t spec;
+    int rc = httpd_listen_parse(listen, &spec);
+    if (rc != 0) return rc;
+    s->if_name[0] = '\0';
+    if (spec.kind == HTTPD_LISTEN_ANY) return httpd_listen(s, port);
+    if (spec.kind == HTTPD_LISTEN_ADDR) return listen_bound(s, spec.addr, port);
+
+    memcpy(s->if_name, spec.ifname, sizeof(s->if_name));
+    s->if_port = port;
+    s->if_addr = 0;
+    s->if_check_ms = now_ms() - HTTPD_IF_RECHECK_MS;
+    uint32_t addr = iface_addr(s->if_name);
+    if (addr == 0) return 0;
+    rc = listen_bound(s, addr, port);
+    if (rc != 0) {
+        s->if_name[0] = '\0';
+        return rc;
+    }
+    s->if_addr = addr;
+    return 0;
+}
+
+bool httpd_pending(const httpd_t *s)
+{
+    return s->if_name[0] != '\0' && s->listen_fd < 0;
 }
 
 static int send_all(int fd, const char *p, size_t n)
@@ -502,7 +647,14 @@ int httpd_service(httpd_t *s, fd_set *rd, fd_set *wr)
 
 int httpd_poll(httpd_t *s, int timeout_ms)
 {
-    if (s->listen_fd < 0) return -EBADF;
+    if (s->if_name[0] != '\0') if_follow(s);
+    if (s->listen_fd < 0) {
+        if (s->if_name[0] == '\0') return -EBADF;
+        int wait = timeout_ms > HTTPD_IF_RECHECK_MS ? HTTPD_IF_RECHECK_MS : (timeout_ms > 0 ? timeout_ms : 0);
+        struct timeval idle = { .tv_sec = wait / 1000, .tv_usec = (wait % 1000) * 1000 };
+        if (select(0, NULL, NULL, NULL, &idle) < 0) return -last_errno();
+        return 0;
+    }
 
     fd_set rd, wr;
     FD_ZERO(&rd);
@@ -532,13 +684,9 @@ int httpd_poll(httpd_t *s, int timeout_ms)
 
 void httpd_close(httpd_t *s)
 {
-    for (int i = 0; i < HTTPD_MAX_CONNECTIONS; i++) {
-        if (s->conn[i].fd >= 0) drop(&s->conn[i]);
-    }
-    if (s->listen_fd >= 0) {
-        close(s->listen_fd);
-        s->listen_fd = -1;
-    }
+    listen_close(s);
+    s->if_name[0] = '\0';
+    s->if_addr = 0;
 }
 
 #endif /* HTTPD_PURE_ONLY */

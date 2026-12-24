@@ -128,7 +128,7 @@ The order is deliberate: each step reuses a bus the one before it proved.
   frames host↔chip verbatim (HSU↔I2C — strips the I2C status byte, absorbs the HSU wake
   preamble, **no** command whitelist so `InDataExchange`/`InCommunicateThru` pass where
   NFC-01's read library refuses them), host-tested by `tests/host/test_pn532_hsu`; the
-  side-loaded `nfc_bridge` app pumps frames between `/dev/ttyUSB0` and `/dev/i2c-N`
+  side-loaded `nfc_bridge` app pumps frames between `/dev/ttyGS0` and `/dev/i2c-N`
   (`docs/nfc-usb-relay.md`). **Open** (spec R2/Q1): no current board has both a PN532 and a
   CDC node, so hardware AC11/AC12 were deferred until the T-Embed got a `usb:` CDC section.
   USB-04 gave it one (OTG, `console: none`, safe-mode shell `usb_shell`); the hardware run

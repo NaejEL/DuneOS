@@ -1,4 +1,5 @@
 #include "duneos/abi.h"
+#include "duneos/section.h"
 #include "duneos/supervisor.h"
 #include "duneos/idle_guard.h"
 #include "duneos/meminfo.h"
@@ -369,7 +370,7 @@ static int duneos_clock_settime(clockid_t clk, const struct timespec *ts)
     }
     int rc = duneos_timespec_to_timeval(ts, &tv);
     if (rc) { errno = rc; return -1; }
-    return settimeofday(&tv, NULL);
+    return DUNEOS_SECTION(settimeofday(&tv, NULL));
 }
 
 /* ------------------------------------------------------------------------
@@ -741,23 +742,27 @@ static int duneos_open(const char *path, int flags, ...)
     }
     char child_args[sizeof(DUNEOS_EXEC_ARGS_PATH) + 12];
     path = duneos_supervisor_child_args_open(path, flags, child_args, sizeof(child_args));
+    /* One section around the hold, the open and the bookkeeping: the open's own
+     * section ends inside it, so no exit point falls between the open and the
+     * binding of the fd. */
+    duneos_supervisor_io_enter();
     int held = sd_admin_hold(path);
     if (held < 0) {
+        duneos_supervisor_io_leave();
         errno = -held;
         return -1;
     }
-    if (held > 0) duneos_supervisor_io_enter();
     int fd = open(path, flags, mode);
     int oe = errno;
     int rc = sd_admin_fd_bind(held, fd);
     if (rc < 0) {
         close(fd);
-        if (held > 0) duneos_supervisor_io_leave();
+        duneos_supervisor_io_leave();
         errno = -rc;
         return -1;
     }
     if (fd >= 0) duneos_supervisor_track_fd(fd);
-    if (held > 0) duneos_supervisor_io_leave();
+    duneos_supervisor_io_leave();
     errno = oe;
     return fd;
 }
@@ -780,25 +785,35 @@ static DIR *duneos_opendir(const char *path)
         errno = EACCES;
         return NULL;
     }
+    duneos_supervisor_io_enter();
     int held = sd_admin_hold(path);
     if (held < 0) {
+        duneos_supervisor_io_leave();
         errno = -held;
         return NULL;
     }
     DIR *d = opendir(path);
     if (sd_admin_dir_bind(held, d) < 0) {
         closedir(d);
+        duneos_supervisor_io_leave();
         errno = EMFILE;
         return NULL;
     }
+    int oe = errno;
+    duneos_supervisor_io_leave();
+    errno = oe;
     return d;
 }
 
 static int duneos_closedir(DIR *d)
 {
+    duneos_supervisor_io_enter();
     int counted = sd_admin_dir_unbind(d);
     int r = closedir(d);
+    int e = errno;
     sd_admin_release(counted);
+    duneos_supervisor_io_leave();
+    errno = e;
     return r;
 }
 
@@ -854,12 +869,12 @@ static int duneos_close(int fd)
 {
     duneos_idle_guard_point();
     duneos_supervisor_untrack_fd(fd);
+    duneos_supervisor_io_enter();
     int counted = sd_admin_fd_unbind(fd);
-    if (counted) duneos_supervisor_io_enter();
     int r = close(fd);
     int e = errno;
     sd_admin_release(counted);
-    if (counted) duneos_supervisor_io_leave();
+    duneos_supervisor_io_leave();
     errno = e;
     return r;
 }
@@ -870,35 +885,52 @@ static int duneos_close(int fd)
  * not asked; dup2 closes its target, which flushes a file, so it is. */
 static int duneos_dup(int fd)
 {
+    duneos_supervisor_io_enter();
     int nfd = fcntl(fd, F_DUPFD, 0);
+    int e = errno;
     if (nfd >= 0) {
         if (sd_admin_fd_dup(fd, nfd) < 0) {
             close(nfd);
+            duneos_supervisor_io_leave();
             errno = EMFILE;
             return -1;
         }
         duneos_supervisor_track_fd(nfd);
     }
+    duneos_supervisor_io_leave();
+    errno = e;
     return nfd;
 }
 static int duneos_dup2(int fd, int newfd)
 {
     duneos_idle_guard_point();
+    if (fcntl(fd, F_GETFD) < 0) return -1;
+    if (newfd < 0 || newfd >= DUNEOS_VFS_FD_MAX) {
+        errno = EBADF;
+        return -1;
+    }
     if (fd == newfd) return newfd;
+    duneos_supervisor_io_enter();
     duneos_supervisor_untrack_fd(newfd);
     int counted = sd_admin_fd_unbind(newfd);
-    close(newfd);
-    sd_admin_release(counted);
-    int nfd = fcntl(fd, F_DUPFD, newfd);
-    if (nfd >= 0) {
-        if (sd_admin_fd_dup(fd, nfd) < 0) {
-            close(nfd);
-            errno = EMFILE;
-            return -1;
-        }
-        duneos_supervisor_track_fd(nfd);
+    int rc = duneos_vfs_dup2(duneos_vfs_get(), fd, newfd);
+    if (rc < 0) {
+        if (counted) sd_admin_fd_bind(counted, newfd);
+        if (fcntl(newfd, F_GETFD) >= 0) duneos_supervisor_track_fd(newfd);
+        duneos_supervisor_io_leave();
+        errno = -rc;
+        return -1;
     }
-    return nfd;
+    sd_admin_release(counted);
+    if (sd_admin_fd_dup(fd, newfd) < 0) {
+        close(newfd);
+        duneos_supervisor_io_leave();
+        errno = EMFILE;
+        return -1;
+    }
+    duneos_supervisor_track_fd(newfd);
+    duneos_supervisor_io_leave();
+    return newfd;
 }
 
 /* loader.c (duneos_loader component) — forward-declared to avoid circular include */
@@ -912,22 +944,69 @@ int       duneos_loader_get_captured_exit_code(void);
 void      duneos_loader_unload(duneos_app_t *app);
 const duneos_app_manifest_t *duneos_loader_get_manifest(const duneos_app_t *app);
 
+
+/* Calls that take a lock of the kernel, a file system or the loader run in a kernel
+ * section (section.h): a task deleted inside would leave the lock to a task that is
+ * gone. */
+static int sec_loader_load(const char *path, duneos_app_t **out_app)
+{
+    return DUNEOS_SECTION(duneos_loader_load(path, out_app));
+}
+
+static void sec_loader_unload(duneos_app_t *app)
+{
+    duneos_supervisor_io_enter();
+    duneos_loader_unload(app);
+    duneos_supervisor_io_leave();
+}
+
+static int sec_vfs_list_mounts(char (*out)[32], int max)
+{
+    return DUNEOS_SECTION(duneos_vfs_list_mounts(out, max));
+}
+
+static int sec_fs_info(const char *path, uint64_t *total, uint64_t *freeb)
+{
+    return DUNEOS_SECTION(duneos_fs_info(path, total, freeb));
+}
+
+static bool sec_vfs_flash_available(void)
+{
+    return DUNEOS_SECTION(duneos_vfs_flash_available());
+}
+
+static bool sec_vfs_sd_available(void)
+{
+    return DUNEOS_SECTION(duneos_vfs_sd_available());
+}
+
+#ifdef CONFIG_DUNEOS_DRV_USB_CDC
+static void sec_usb_set_boot_mode(int mode)
+{
+    duneos_supervisor_io_enter();
+    duneos_usb_set_boot_mode(mode);
+    duneos_supervisor_io_leave();
+}
+#endif
+
 #ifdef CONFIG_DUNEOS_NET
 /* Socket creators return native fds — track them like open() so the
  * supervisor reclaims sockets a dying app left behind. close() (routed
  * through duneos_close) untracks them. */
 static int duneos_socket(int domain, int type, int protocol)
 {
+    duneos_supervisor_io_enter();
     int fd = duneos_sock_socket(domain, type, protocol);
+    int e = errno;
     if (fd >= 0) duneos_supervisor_track_fd(fd);
+    duneos_supervisor_io_leave();
+    errno = e;
     return fd;
 }
 
 static int duneos_accept(int s, struct sockaddr *addr, socklen_t *addrlen)
 {
-    int fd = duneos_sock_accept(s, addr, addrlen);
-    if (fd >= 0) duneos_supervisor_track_fd(fd);
-    return fd;
+    return duneos_sock_accept_adopt(s, addr, addrlen, duneos_supervisor_track_fd);
 }
 #else
 /* drivers/net/netdev_nosocket.c */
@@ -995,7 +1074,7 @@ static int settime_set(const struct timeval *tv)
 
 static int duneos_settimeofday(const struct timeval *tv, const void *tz)
 {
-    return duneos_settime_apply(tv, tz, settime_ptr_ok, settime_set);
+    return DUNEOS_SECTION(duneos_settime_apply(tv, tz, settime_ptr_ok, settime_set));
 }
 
 static const duneos_symbol_t s_symbol_table[] = {
@@ -1191,7 +1270,7 @@ static const duneos_symbol_t s_symbol_table[] = {
     /* SPEC-usb-01 — native-USB download-mode entry + one-shot USB-mode switch.
      * Absent on USB-Serial-JTAG boards (esptool auto-reset already works). */
     SYM("duneos_reboot_download",   duneos_reboot_download   ),
-    SYM("duneos_usb_set_boot_mode", duneos_usb_set_boot_mode ),
+    SYM("duneos_usb_set_boot_mode", sec_usb_set_boot_mode ),
 #endif
 
     /* ------------------------------------------------------------------ */
@@ -1208,12 +1287,13 @@ static const duneos_symbol_t s_symbol_table[] = {
     SYM("duneos_supervisor_list_slots",        duneos_supervisor_list_slots          ),
     SYM("duneos_supervisor_list_mem",          duneos_supervisor_list_mem            ),
     SYM("duneos_supervisor_chain",             duneos_supervisor_chain               ),
-    SYM("duneos_vfs_list_mounts",              duneos_vfs_list_mounts                ),
-    SYM("duneos_fs_info",                      duneos_fs_info                        ),
-    SYM("duneos_vfs_flash_available",          duneos_vfs_flash_available            ),
-    SYM("duneos_vfs_sd_available",             duneos_vfs_sd_available               ),
+    SYM("duneos_vfs_list_mounts",              sec_vfs_list_mounts                   ),
+    SYM("duneos_fs_info",                      sec_fs_info                           ),
+    SYM("duneos_vfs_flash_available",          sec_vfs_flash_available               ),
+    SYM("duneos_vfs_sd_available",             sec_vfs_sd_available                  ),
     SYM("duneos_supervisor_restart_by_name",   duneos_supervisor_restart_by_name     ),
     SYM("duneos_supervisor_stop_by_name",      duneos_supervisor_stop_by_name        ),
+    SYM("duneos_supervisor_signal_pid",        duneos_supervisor_signal_pid          ),
     SYM("duneos_supervisor_start_by_name",     duneos_supervisor_start_by_name       ),
     SYM("duneos_wdt_reset",                    duneos_supervisor_wdt_reset           ),
     SYM("duneos_child_spawn",                  duneos_child_spawn                    ),
@@ -1233,12 +1313,12 @@ static const duneos_symbol_t s_symbol_table[] = {
     /* ------------------------------------------------------------------ */
     /* DuneOS — loader (for shell's `run` command)                        */
     /* ------------------------------------------------------------------ */
-    SYM("duneos_loader_load",         duneos_loader_load         ),
+    SYM("duneos_loader_load",         sec_loader_load            ),
     SYM("duneos_loader_run",          duneos_loader_run          ),
     SYM("duneos_loader_run_captured", duneos_loader_run_captured ),
     SYM("duneos_loader_run_captured_streamed", duneos_loader_run_captured_streamed),
     SYM("duneos_loader_get_captured_exit_code", duneos_loader_get_captured_exit_code),
-    SYM("duneos_loader_unload",       duneos_loader_unload       ),
+    SYM("duneos_loader_unload",       sec_loader_unload          ),
     SYM("duneos_loader_get_manifest", duneos_loader_get_manifest ),
 
 #ifdef CONFIG_DUNEOS_DRV_WIFI

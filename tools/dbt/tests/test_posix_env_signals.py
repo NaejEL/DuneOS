@@ -185,7 +185,7 @@ def test_the_abi_history_lists_the_environment_and_signal_exports():
     paragraph = abi[abi.index("v10: POSIX-03..06"):abi.index("DUNEOS_VERSION_STRING is")]
     for name in ("kill", "pause", "duneos_signal_register", "POSIX-04"):
         assert name in paragraph, name
-    assert len(re.findall(r"#define DUNEOS_ABI_VERSION\s+1[0-9]\b", abi)) == 1
+    assert len(re.findall(r"#define DUNEOS_ABI_VERSION\s+[12][0-9]\b", abi)) == 1
 
 
 def test_the_api_table_is_untouched_by_the_signal_work():
@@ -223,7 +223,7 @@ def test_a_stop_still_has_a_deadline_whatever_a_handler_does():
     # The delivered flag changes what the safe point does, never stop_pending,
     # the field the WDT timer measures the grace period on.
     assert "stop_pending = false" not in body
-    timer = function_body(text, "wdt_timer_cb")
+    timer = function_body(text, "slot_watch")
     assert "s->stop_pending" in timer and "stop_delivered" not in timer
 
 
@@ -265,7 +265,7 @@ def test_the_spawn_hands_the_environment_over_before_it_launches():
     sup = blob(SUPERVISOR_C)
     assert "child_spawn_common(path, pid, upstream, pipe_out, NULL)" in function_body(
         sup, "duneos_child_spawn_piped")
-    body = function_body(sup, "child_spawn_common")
+    body = function_body(sup, "child_spawn_impl")
     assert body.index("env_snapshot(") < body.index("duneos_child_reserve")
     assert body.index("env_snapshot(") < body.index("launch_policy_keeping")
 

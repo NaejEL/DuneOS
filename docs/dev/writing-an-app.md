@@ -240,31 +240,14 @@ true}`, and includes the standard header names: `<sys/socket.h>`,
   file. A lookup blocks until the servers answer or give up. `gai_strerror()`
   names the `EAI_*` codes. A list the app never frees is released when it ends.
 
-## Access point
+## Serving the network
 
-An app can open a WiFi network of its own and serve pages on it with the SDK's
-`httpd`. Declare the `NET` permission and `requires: {wifi: true}`, include
-`<duneos/wifi.h>`, and use four calls:
-
-- `duneos_wifi_ap_start(ssid, psk, channel, flags)` opens the network,
-  `duneos_wifi_ap_stop()` closes it, `duneos_wifi_ap_status()` reports it and
-  `duneos_wifi_ap_clients()` lists the stations (up to 4).
-- The network is 192.168.4.1/24; a DHCP server leases 192.168.4.2 to .9. It
-  offers no router and no DNS server, and never becomes the default route, so a
-  station connection keeps working beside it.
-- One app owns the access point at a time (`-EBUSY` for the next one), and the
-  kernel stops it when that app ends.
-- A network without a passphrase must be asked for: pass `DUNEOS_WIFI_AP_OPEN`
-  with a `NULL` passphrase. A passphrase of 8 to 63 characters gives WPA2.
-- Never take the passphrase from the command line, which a shell echoes and
-  `ps` prints. Read it from a file with `psk_file_read()` from
-  `$SDK/net/psk_file.c` (list it in `sources:` and declare `FS_READ`).
-- On a board whose WiFi runs on a companion chip (the hosted radio) there is no
-  access point mode: `duneos_wifi_ap_start()` returns `-ENOTSUP`, while stop,
-  status and clients succeed and report no access point.
-
-See [Access point and HTTP server](sdk/http-server.md) for the details and the
-HTTP server.
+A server listens on a port and does not care which link carries the request: `httpd_listen_on()`
+takes any address, one address or an interface name, and the access point, the interface
+addresses and the DHCP server are the [network services'](networking.md) job, set up from
+configuration files. An app can still own the soft access point itself with
+`duneos_wifi_ap_start()`. See [Serving the network from an app](serving-the-network.md) for
+both, the access-point security request, and the SDK HTTP server and client.
 
 ## How the shell runs your app
 
@@ -278,7 +261,7 @@ pool of your own. A pipeline runs its stages together, each reading the previous
 `DUNEOS_STDIN_MARK` plus the path), so read your input as a stream. `duneos_bin_args()` takes
 that argument off `argv`, opens it on a descriptor of its own and returns the shorter `argc`: `bin_args.h` makes
 `STDIN_FILENO` name that descriptor (fd 0 is global to every task and is never replaced), so a bin
-reads `STDIN_FILENO` when it has no file operand and never sees the pipe path. Ctrl-C on a serial console, or `kill <name>` from another shell, stops you. The full rationale is in
+reads `STDIN_FILENO` when it has no file operand and never sees the pipe path. Ctrl-C on a serial console, or `kill <pid>` or `killall <name>` from another shell, stops you. The full rationale is in
 [Kernel / userspace boundary](kernel-userspace-boundary.md#captured-vs-spawned-apps).
 
 ## Build and deploy with `dbt`

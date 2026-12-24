@@ -18,12 +18,12 @@
 #define I2C_CLI_WATCH_SECONDS_MAX         3600
 
 #define I2C_CLI_USAGE \
-    "usage: i2c scan [bus] | read [-w16] <bus> <addr> <reg> [count] |\r\n" \
+    "usage: i2c read [-w16] <bus> <addr> <reg> [count] |\r\n" \
     "       write [-w16] <bus> <addr> <reg> <byte>... |\r\n" \
     "       watch [-w16] <bus> <addr> [reg] [count] [interval_ms] [seconds]\r\n" \
     "       -w16: the register is 16 bits (0..0xFFFF), sent high byte first"
 
-typedef enum { I2C_CMD_SCAN, I2C_CMD_READ, I2C_CMD_WRITE, I2C_CMD_WATCH } i2c_cmd_t;
+typedef enum { I2C_CMD_READ, I2C_CMD_WRITE, I2C_CMD_WATCH } i2c_cmd_t;
 
 typedef struct {
     i2c_cmd_t cmd;

@@ -22,6 +22,7 @@ typedef enum {
     WIFI_CONNECT_OK,         /* the interface got an IPv4 address        */
     WIFI_CONNECT_FAIL,       /* the AP dropped us before an address      */
     WIFI_CONNECT_CANCELED,   /* the radio is being torn down             */
+    WIFI_CONNECT_STOPPED,    /* the waiting task has a stop pending      */
 } wifi_connect_result_t;
 
 /* Register "wlan0" with the registry (lwIP must be started) and hook the hal_wifi
@@ -46,7 +47,8 @@ void                  wifi_netif_connect_abort(void);
 void                  wifi_netif_connect_cancel(void);
 wifi_connect_result_t wifi_netif_connect_wait(uint32_t timeout_ms);
 
-/* Block until the interface has an address. 0 when it has, -1 on timeout. */
+/* Block until the interface has an address. 0 when it has, -1 on timeout or when a stop
+ * ends the wait (errno EINTR; a stop that ends the app does not return). */
 int wifi_netif_wait_ip(uint32_t timeout_ms);
 
 /* Take the carrier down, which drops the lease (duneos_wifi_sta_disconnect). */

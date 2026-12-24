@@ -4,7 +4,7 @@
 # resolves only in /bin and /sd/bin, so every step goes through `run`, which also searches /sd/apps.
 # The patterns pin the shape and the rate bands: frames >= 500 fps, capped 60 +/- 3 fps.
 # Read the log for the two comparisons a pattern cannot make: cap shows est_ma <= max_ma, and
-# the two free lines (before and after twenty runs) differ by at most 256 B. The math lines go
+# the two MemFreeBytes lines (before and after twenty runs) differ by at most 256 B. The math lines go
 # into the benchmark table of docs/dev/sdk/led.md. The owner's visual checks are separate.
 # The math lines are in ns_per_px; the doc table derives cycles per pixel at 240 MHz (ns x 0.24).
 description: The node exists, frame rate and cap, EBUSY, RMT coexistence, the maths benchmark, and no leak or alert.
@@ -17,7 +17,7 @@ steps:
     expect:
       - 'ledstrip0'
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: run
     command: run ledbench frames 200
@@ -203,7 +203,7 @@ steps:
     expect:
       - 'ledstrip frames=10'
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: klog
     alerts: none

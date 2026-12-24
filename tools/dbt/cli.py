@@ -534,7 +534,8 @@ def sd_init_yaml_text(name: str, profile: dict) -> str:
 def cmd_system_deploy(args) -> None:
     """Build (if needed) and deploy the profile.apps_sd onto an SD mount."""
     import tempfile
-    from .system import resolve_profile, _app_map, copy_tree_to_card, sweep_stale_data
+    from .system import (resolve_profile, _app_map, copy_tree_to_card, sweep_stale_data,
+                         sweep_stale_programs)
     from .flashimg import stage_sd_tree
     name, profile = resolve_profile(getattr(args, "profile", None))
     target = open_target(args, auto=True)
@@ -586,6 +587,8 @@ def cmd_system_deploy(args) -> None:
         if not failure:
             try:
                 sweep_stale_data(stage, target, profile, skip=not_deployed)
+                if not (counts["fail"] or target.failed):
+                    sweep_stale_programs(stage, target)
             except DeployError as exc:
                 failure = str(exc)
     if failure:
@@ -1029,7 +1032,7 @@ def main(argv=None) -> None:
         "build", help="Build a catalogue image from its recipe (firmware/catalogue.yaml)")
     p_cbuild.add_argument("id", help="Catalogue image id, e.g. esp_hosted_slave_c6_sdio")
     p_clist = comp_sub.add_parser(
-        "list", help="Show each companion's running and pinned version (through fwupd)")
+        "list", help="Show each companion's running and pinned version (through companion)")
     _add_shell_port_args(p_clist)
     p_cupd = comp_sub.add_parser(
         "update", help="Update a companion on the attached board (typed confirmation)")

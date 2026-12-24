@@ -15,11 +15,12 @@ config DUNEOS_DRV_UART
         Installs the ESP-IDF UART driver and routes stdout through it.
 
 config DUNEOS_DRV_KLOG
-    bool "Kernel log reader (/dev/klog)"
+    bool "Kernel log (/dev/kmsg)"
     default y
     help
-        Enable /dev/klog. Read-only device; each open() starts replaying
-        from the oldest byte still in the kernel ring buffer.
+        Enable /dev/kmsg. Writes are log records ("<N>text"); reads return Linux
+        records ("pri,seq,ts_us,-;text"), each open() starting at the oldest
+        record still in the kernel ring buffer.
 
 config DUNEOS_DRV_GPIO
     bool "GPIO chip (/dev/gpiochip0)"
@@ -109,10 +110,10 @@ config DUNEOS_DRV_I2C
         transactions. Uses the ESP-IDF v5 i2c_master API.
 
 config DUNEOS_DRV_BATTERY_ADC_SIMPLE
-    bool "Battery monitor — ADC voltage divider backend (/dev/battery0)"
+    bool "Battery monitor — ADC voltage divider backend (/sys/class/power_supply/battery)"
     default n
     help
-        Enable /dev/battery0 using a resistor-divided VBAT on an ADC pin.
+        Serve /sys/class/power_supply/battery from a resistor-divided VBAT on an ADC pin.
         Board must define DUNEOS_BATTERY_ADC_UNIT, DUNEOS_BATTERY_ADC_CHANNEL,
         DUNEOS_BATTERY_VDIV_FACTOR, DUNEOS_BATTERY_FULL_MV, DUNEOS_BATTERY_EMPTY_MV
         in board_config.h. Suitable for M5Stack CardPuter (VBAT/2 on GPIO10).
@@ -159,11 +160,11 @@ config DUNEOS_DRV_INPUT
     help
         Enable /dev/input/event0. read() blocks until at least one
         input_event_t is available, then returns one or more events.
-        Polling-based event sources (keyboard matrix scanners, GPIO buttons)
-        live in userspace daemons (apps/system/kb_iomatrix.dap,
-        apps/system/btn_gpio.dap) which inject events via
-        ioctl(INPUT_INJECT_EVENT). Encoder backends with HW counter/ISR stay
-        kernel-side (DUNEOS_DRV_INPUT_ENCODER).
+        The keyboard matrix scanner lives in a userspace daemon
+        (apps/system/kb_iomatrix.dap) which injects events via
+        ioctl(INPUT_INJECT_EVENT): the matrix cannot raise an interrupt.
+        GPIO buttons are interrupt-driven and kernel-side (btn_irq.c), like the
+        encoder backends with a HW counter (DUNEOS_DRV_INPUT_ENCODER).
 
 config DUNEOS_DRV_INPUT_ENCODER
     bool "Input backend — quadrature rotary encoder"
@@ -222,10 +223,10 @@ config DUNEOS_DRV_GPIOCHIP_MCP23017
         Driver stub only — full implementation pending Phase 8 expander support.
 
 config DUNEOS_DRV_BACKLIGHT
-    bool "Backlight device (/dev/backlight0)"
+    bool "Backlight (/sys/class/backlight/backlight0)"
     default n
     help
-        Enable /dev/backlight0, the single owner of the display's BL line
+        Serve /sys/class/backlight/backlight0, the single owner of the display's BL line
         (percent level, ADR 056). Board must define DUNEOS_DISPLAY_BL_PIN and
         one DUNEOS_DISPLAY_BL_MODE_* macro in board_config.h; bspgen emits
         both from display.bl_pin and display.backlight.
@@ -341,7 +342,7 @@ config DUNEOS_DRV_COMPANION
         chip's firmware facts (running and pinned version, update state,
         recovery class) and the transport of an update (begin, write, end,
         activate). Opening needs DUNEOS_PERM_FIRMWARE. The decision to update
-        lives in apps/system/bin/fwupd, not here. bspgen sets it from
+        lives in apps/system/bin/companion, not here. bspgen sets it from
         `companions:`; the backend is hal_companion_hosted.c over the ESP-Hosted
         link of `wifi.transport: esp_hosted_sdio`.
 
@@ -414,13 +415,14 @@ config DUNEOS_DRV_USB_MSC
         is not supported. Set console: uart in board.yaml when using this option.
 
 config DUNEOS_DRV_USB_CDC
-    bool "USB CDC-ACM virtual serial port (/dev/ttyUSB0)"
+    bool "USB CDC-ACM virtual serial port (/dev/ttyGS0)"
     default n
     help
         Enable USB CDC-ACM device using TinyUSB (espressif/esp_tinyusb).
-        Registers /dev/ttyUSB0 as a standard character device backed by the
+        Registers /dev/ttyGS0 (Linux's name for a device-side serial gadget) as a
+        standard character device backed by the
         USB virtual serial port. Frees the physical UART for app use.
-        The shell can use /dev/ttyUSB0 instead of /dev/uart0 for its console.
+        The shell can use /dev/ttyGS0 instead of /dev/uart0 for its console.
         NOTE: same USB-JTAG conflict as DUNEOS_DRV_USB_MSC applies.
 
 endmenu

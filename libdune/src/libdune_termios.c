@@ -1,5 +1,5 @@
 /*
- * termios for /dev/uart* and /dev/ttyUSB0 (POSIX_DEVICE_SPECIFIC), defined
+ * termios for /dev/uart* and /dev/ttyGS0 (POSIX_DEVICE_SPECIFIC), defined
  * inside the app over the TCGETS family of ioctls, as musl does. Nothing here
  * is exported by the kernel: no api table row and no ABI change.
  *

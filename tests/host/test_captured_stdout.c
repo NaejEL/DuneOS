@@ -46,7 +46,6 @@ static int osal_mutex_unlock(osal_mutex_t m) { (void)m; return 0; }
 #define klog_w(tag, ...) do { (void)(tag); s_klog_w++; } while (0)
 static int s_klog_e, s_klog_w;
 static bool s_stdout_bound;
-static bool s_fd1_closable;
 
 /* ----- the fd table ------------------------------------------------------ */
 
@@ -62,8 +61,10 @@ static size_t    s_console_bytes;
 static uint64_t  s_mask;               /* the slot's tracked fds, supervisor.c */
 static int       s_devfs_cap, s_tmpfs_cap;
 static int       s_fail_shellpipe_opens, s_fail_null_opens;
-static bool      s_steal_on_close1;
+static int       s_dup2_closed[K_FOREIGN + 1];
 static int       s_loader_closes;
+static int       s_hook_pos = -1, s_hook_n, s_hook_mode, s_second_rc, s_foreign_fd = -1;
+static bool      s_in_hook;
 static duneos_captured_state_t s_cap;
 
 static duneos_shell_sink_fn s_sink;
@@ -111,10 +112,14 @@ static void boot(void)
     s_devfs_cap = 32;
     s_tmpfs_cap = 16;
     s_fail_shellpipe_opens = s_fail_null_opens = 0;
-    s_steal_on_close1 = false;
+    memset(s_dup2_closed, 0, sizeof(s_dup2_closed));
+    s_hook_pos = -1;
+    s_hook_n = 0;
+    s_hook_mode = 0;
+    s_in_hook = false;
+    s_foreign_fd = -1;
     s_loader_closes = 0;
     s_stdout_bound = false;
-    s_fd1_closable = true;
     s_sink = NULL;
     s_klog_e = s_klog_w = 0;
     s_kind[0] = s_kind[1] = s_kind[2] = K_CONSOLE;
@@ -157,22 +162,22 @@ static int raw_ioctl(int fd, int cmd, ...)
     return -1;
 }
 
-static int raw_fstat(int fd, struct stat *st)
-{
-    (void)st;
-    if (fd < 0 || fd >= NFDS || s_kind[fd] == K_NONE) { errno = EBADF; return -1; }
-    return 0;
-}
-
 static int raw_close(int fd)
 {
     if (fd < 0 || fd >= NFDS || s_kind[fd] == K_NONE) { errno = EBADF; return -1; }
     s_kind[fd] = K_NONE;
-    if (fd == 1 && s_steal_on_close1) {
-        s_steal_on_close1 = false;
-        s_kind[1] = K_FOREIGN;
-    }
     return 0;
+}
+
+static int model_dup2(int oldfd, int newfd)
+{
+    if (oldfd < 0 || oldfd >= NFDS || newfd < 0 || newfd >= NFDS || s_kind[oldfd] == K_NONE)
+        return -EBADF;
+    if (oldfd == newfd) return newfd;
+    if (s_kind[newfd] != K_NONE) s_dup2_closed[s_kind[newfd]]++;
+    s_kind[newfd] = s_kind[oldfd];
+    s_file_of[newfd] = s_file_of[oldfd];
+    return newfd;
 }
 
 static ssize_t stub_write(int fd, const void *buf, size_t len)
@@ -209,15 +214,71 @@ static int loader_close(int fd)
     return raw_close(fd);
 }
 
-#define open  raw_open
-#define close loader_close
-#define ioctl raw_ioctl
-#define fstat raw_fstat
+/* Another task acts before and after each fd call the loader makes. */
+static int stdout_bind(void);
+
+static void hook(void)
+{
+    if (s_in_hook) return;
+    int pos = s_hook_n++;
+    if (pos != s_hook_pos) return;
+    s_in_hook = true;
+    if (s_hook_mode == 0) {
+        int fd = lowest_free();
+        if (fd >= 0) {
+            s_kind[fd] = K_FOREIGN;
+            s_foreign_fd = fd;
+        }
+    } else {
+        s_second_rc = stdout_bind();
+    }
+    s_in_hook = false;
+}
+
+static int loader_open(const char *path, int flags)
+{
+    hook();
+    int fd = raw_open(path, flags);
+    int e = errno;
+    hook();
+    errno = e;
+    return fd;
+}
+
+static int loader_ioctl(int fd, int cmd)
+{
+    hook();
+    int rc = raw_ioctl(fd, cmd);
+    int e = errno;
+    hook();
+    errno = e;
+    return rc;
+}
+
+static int loader_dup2(int oldfd, int newfd)
+{
+    hook();
+    int rc = model_dup2(oldfd, newfd);
+    hook();
+    return rc;
+}
+
+static int hooked_close(int fd)
+{
+    hook();
+    int rc = loader_close(fd);
+    hook();
+    return rc;
+}
+
+#define open  loader_open
+#define close hooked_close
+#define ioctl loader_ioctl
+#define STDOUT_DUP2 loader_dup2
 #include "../../kernel/duneos_loader/src/captured_stdout.c"
 #undef open
 #undef close
 #undef ioctl
-#undef fstat
 
 #define open  app_open
 #define close app_close
@@ -361,12 +422,12 @@ static int shell_exit(void)
 
 /* ----- tests ------------------------------------------------------------- */
 
-/* AC2 (a) and (c): the devfs is full, the tmpfs is shut, 200 runs. */
+/* The devfs has one slot to spare (the bind's temporary fd), the tmpfs is shut, 200 runs. */
 static void test_fd1_never_free(void)
 {
     boot();
-    int con = open_console("/dev/ttyUSB0");
-    s_devfs_cap = devfs_used();
+    int con = open_console("/dev/ttyGS0");
+    s_devfs_cap = devfs_used() + 1;
     s_tmpfs_cap = 0;
     int after_first = 0;
 
@@ -394,43 +455,50 @@ static void test_fd1_never_free(void)
     CHECK_INT(s_klog_e + s_klog_w, 0);
 }
 
-/* AC2 (b): a failed bind, a stolen fd 1, a failing /dev/null. */
-static void test_failure_does_not_stick(void)
+/* A failed open leaves fd 1 on the console and the run refused; the next run succeeds. */
+static void test_failed_open_is_refused_and_retried(void)
 {
     boot();
-    int con = open_console("/dev/ttyUSB0");
+    int con = open_console("/dev/ttyGS0");
+    app_t a = { .out = 50, .exit_code = -1 };
 
     s_fail_shellpipe_opens = 1;
-    app_t a = { .out = 50, .exit_code = -1 };
     CHECK_INT(run_stream(&a, console_sink, &con), ESP_FAIL);
-    CHECK(s_klog_e > 0);
-    CHECK(s_kind[STDOUT_FILENO] == K_NONE);
+    CHECK_INT(s_klog_e, 1);
+    CHECK(s_kind[STDOUT_FILENO] == K_CONSOLE);
     CHECK_INT(run_stream(&a, console_sink, &con), ESP_OK);
     CHECK(s_kind[STDOUT_FILENO] == K_SHELLPIPE);
-    CHECK_INT(s_loader_closes, 1);
+    CHECK_INT(s_klog_e, 1);
+    CHECK_INT(s_dup2_closed[K_CONSOLE], 1);
 
-    /* A foreign task takes fd 1 while it is free: the retry must not close it. */
     boot();
-    con = open_console("/dev/ttyUSB0");
-    s_steal_on_close1 = true;
+    con = open_console("/dev/ttyGS0");
+    int filler[NFDS];
+    int nfill = 0;
+    for (int fd; (fd = lowest_free()) >= 0;) {
+        s_kind[fd] = K_FOREIGN;
+        filler[nfill++] = fd;
+    }
+    CHECK_INT(run_stream(&a, console_sink, &con), ESP_FAIL);
+    CHECK_INT(s_klog_e, 1);
+    CHECK(s_kind[STDOUT_FILENO] == K_CONSOLE);
     char *buf;
     size_t len;
-    CHECK_INT(run_buf(&a, &buf, &len), ESP_ERR_NOT_SUPPORTED);
+    CHECK_INT(run_buf(&a, &buf, &len), ESP_FAIL);
     CHECK(buf == NULL);
-    CHECK_INT(run_buf(&a, &buf, &len), ESP_ERR_INVALID_STATE);
-    CHECK(buf == NULL);
-    CHECK_INT(run_stream(&a, console_sink, &con), ESP_ERR_INVALID_STATE);
-    CHECK(s_kind[STDOUT_FILENO] == K_FOREIGN);
-    CHECK_INT(s_loader_closes, 2);
-    raw_close(STDOUT_FILENO);
+    CHECK_INT(s_klog_e, 2);
+
+    s_kind[filler[nfill - 1]] = K_NONE;
     CHECK_INT(run_buf(&a, &buf, &len), ESP_OK);
     CHECK_INT(len, 50);
     CHECK(pattern_ok(buf, len));
     free(buf);
     CHECK(s_kind[STDOUT_FILENO] == K_SHELLPIPE);
+    CHECK_INT(count_kind(K_SHELLPIPE), 1);
 
+    boot();
+    con = open_console("/dev/ttyGS0");
     s_fail_null_opens = 10;
-    s_fail_shellpipe_opens = 10;
     int y = shell_open_above_stdio("/tmp/y2", O_WRONLY | O_CREAT | O_TRUNC, 0644);
     CHECK(y > STDERR_FILENO);
     app_t b = { .out = 77, .exit_code = -1 };
@@ -438,20 +506,23 @@ static void test_failure_does_not_stick(void)
     CHECK_INT(s_file_bytes[s_file_of[y]], 77);
 }
 
-/* An app that closed or replaced fd 1 gets it back; a healthy fd 1 is never closed. */
+/* An app that closed or replaced fd 1 gets it back; a healthy fd 1 is never touched. */
 static void test_lost_binding_heals(void)
 {
     boot();
-    int con = open_console("/dev/ttyUSB0");
+    int con = open_console("/dev/ttyGS0");
     app_t a = { .out = 20, .exit_code = -1 };
     for (int i = 0; i < 5; i++) CHECK_INT(run_stream(&a, console_sink, &con), ESP_OK);
     CHECK_INT(s_loader_closes, 1);
+    CHECK_INT(s_dup2_closed[K_CONSOLE], 1);
+    CHECK_INT(s_klog_e + s_klog_w, 0);
 
     raw_close(STDOUT_FILENO);
     CHECK_INT(run_stream(&a, console_sink, &con), ESP_OK);
     CHECK(s_kind[STDOUT_FILENO] == K_SHELLPIPE);
-    CHECK_INT(s_loader_closes, 2);
-    CHECK(s_klog_w > 0);
+    CHECK_INT(s_klog_w, 1);
+    CHECK_INT(s_klog_e, 0);
+    CHECK_INT(count_kind(K_SHELLPIPE), 1);
 
     raw_close(STDOUT_FILENO);
     CHECK_INT(raw_open("/tmp/dup7", O_WRONLY), STDOUT_FILENO);
@@ -462,17 +533,92 @@ static void test_lost_binding_heals(void)
     free(buf);
     CHECK(s_kind[STDOUT_FILENO] == K_SHELLPIPE);
     CHECK_INT(count_kind(K_TMP), 0);
-    CHECK_INT(s_loader_closes, 3);
+    CHECK_INT(s_dup2_closed[K_TMP], 1);
+    CHECK_INT(s_klog_w, 2);
+    CHECK_INT(count_kind(K_SHELLPIPE), 1);
 
-    for (int i = 0; i < 5; i++) CHECK_INT(run_stream(&a, console_sink, &con), ESP_OK);
-    CHECK_INT(s_loader_closes, 3);
+    int closes = s_loader_closes;
+    for (int i = 0; i < 200; i++) CHECK_INT(run_stream(&a, console_sink, &con), ESP_OK);
+    CHECK_INT(s_loader_closes, closes);
+    CHECK_INT(s_klog_w, 2);
+}
+
+enum scenario { SC_FIRST, SC_CLOSED, SC_REPLACED };
+
+static void setup_scenario(enum scenario sc, int *con)
+{
+    boot();
+    *con = open_console("/dev/ttyGS0");
+    app_t a = { .out = 3, .exit_code = -1 };
+    if (sc == SC_FIRST) return;
+    CHECK_INT(run_stream(&a, console_sink, con), ESP_OK);
+    raw_close(STDOUT_FILENO);
+    if (sc == SC_REPLACED) CHECK_INT(raw_open("/tmp/dup7", O_WRONLY), STDOUT_FILENO);
+    s_klog_w = 0;
+}
+
+/* One other task acts at every position around the loader's fd calls (mode 0:
+ * it opens a file and keeps it; mode 1: it binds fd 1 as well). */
+static void race_every_position(enum scenario sc, int mode)
+{
+    int con;
+    setup_scenario(sc, &con);
+    app_t a = { .out = 60, .exit_code = -1 };
+    s_hook_mode = mode;
+    s_hook_n = 0;
+    s_hook_pos = -1;
+    CHECK_INT(run_stream(&a, console_sink, &con), ESP_OK);
+    int positions = s_hook_n;
+    CHECK(positions >= 4);
+
+    for (int pos = 0; pos < positions; pos++) {
+        setup_scenario(sc, &con);
+        s_hook_mode = mode;
+        s_hook_n = 0;
+        s_hook_pos = pos;
+        s_second_rc = -1;
+        s_foreign_fd = -1;
+        s_klog_e = 0;
+        CHECK_INT(run_stream(&a, console_sink, &con), ESP_OK);
+        CHECK(s_hook_n > pos);
+        s_hook_pos = -1;
+
+        CHECK(s_kind[STDOUT_FILENO] == K_SHELLPIPE);
+        CHECK_INT(count_kind(K_SHELLPIPE), 1);
+        CHECK_INT(s_klog_e, 0);
+        if (mode == 1) CHECK_INT(s_second_rc, 0);
+        if (mode == 0) {
+            CHECK(s_foreign_fd >= 0);
+            if (sc == SC_FIRST) CHECK(s_foreign_fd != STDOUT_FILENO);
+            if (s_foreign_fd != STDOUT_FILENO) CHECK(s_kind[s_foreign_fd] == K_FOREIGN);
+        }
+        for (int i = 0; i < 50; i++) CHECK_INT(run_stream(&a, console_sink, &con), ESP_OK);
+        CHECK_INT(count_kind(K_SHELLPIPE), 1);
+    }
+}
+
+/* Another task's open() between the loader's fd calls never takes fd 1 nor
+ * leaves the run refused. */
+static void test_foreign_open_cannot_take_fd1(void)
+{
+    race_every_position(SC_FIRST, 0);
+    race_every_position(SC_CLOSED, 0);
+    race_every_position(SC_REPLACED, 0);
+}
+
+/* A second shell binding fd 1 at each position: both runs succeed, one sink. */
+static void test_second_binder_at_every_position(void)
+{
+    race_every_position(SC_FIRST, 1);
+    race_every_position(SC_CLOSED, 1);
+    race_every_position(SC_REPLACED, 1);
 }
 
 /* AC2 (c): a run refused before stdout_run_*() (acquire, stack guard) leaves fd 1 alone. */
 static void test_refused_run_leaves_fd1(void)
 {
     boot();
-    int con = open_console("/dev/ttyUSB0");
+    int con = open_console("/dev/ttyGS0");
     app_t a = { .out = 5, .exit_code = -1 };
     CHECK_INT(run_stream(&a, console_sink, &con), ESP_OK);
     int closes = s_loader_closes, logged = s_klog_e + s_klog_w;
@@ -518,7 +664,7 @@ static void test_sequence_T(void)
 static void test_sequence_M(void)
 {
     boot();
-    int con = open_console("/dev/ttyUSB0");
+    int con = open_console("/dev/ttyGS0");
     for (int i = 1; i <= 9; i++) {
         CHECK_INT(pipe_run("/tmp/p0", 393), 393);
         CHECK_INT(console_run(con, 4), 4);
@@ -529,7 +675,7 @@ static void test_sequence_M(void)
     CHECK_INT(console_run(con, 4), 4);
 
     CHECK_INT(shell_exit(), 0);
-    con = open_console("/dev/ttyUSB0");
+    con = open_console("/dev/ttyGS0");
     CHECK_INT(console_run(con, 200), 200);
     CHECK(s_kind[con] == K_CONSOLE);
     CHECK(s_kind[STDOUT_FILENO] == K_SHELLPIPE);
@@ -540,7 +686,7 @@ static void test_sequence_M(void)
 static void test_leaked_fds_reclaimed(void)
 {
     boot();
-    int con = open_console("/dev/ttyUSB0");
+    int con = open_console("/dev/ttyGS0");
     int y = shell_open_above_stdio("/tmp/y2", O_WRONLY | O_CREAT | O_TRUNC, 0644);
     CHECK(y > STDERR_FILENO);
     uint64_t shell_fds = s_mask;
@@ -565,7 +711,9 @@ static void test_leaked_fds_reclaimed(void)
 int main(void)
 {
     test_fd1_never_free();
-    test_failure_does_not_stick();
+    test_failed_open_is_refused_and_retried();
+    test_foreign_open_cannot_take_fd1();
+    test_second_binder_at_every_position();
     test_lost_binding_heals();
     test_refused_run_leaves_fd1();
     test_sequence_T();

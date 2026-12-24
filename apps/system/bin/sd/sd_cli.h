@@ -14,7 +14,7 @@
 
 #define SD_EXIT_OK     0
 #define SD_EXIT_FAIL   1   /* the operation was refused or failed */
-#define SD_EXIT_USAGE  2   /* bad arguments, or format without --yes */
+#define SD_EXIT_USAGE  1   /* bad arguments, or format without --yes; 1 like every command but grep and test */
 
 typedef enum {
     SD_CMD_USAGE,        /* print the usage, exit 2                       */

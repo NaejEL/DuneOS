@@ -1,6 +1,6 @@
 # The station side of tests/board/net_ram_ap_m5.yaml (headless), on the T-Embed or the CardPuter:
 #   python3 tools/dbt.py shell script tests/board/net_ram_ap_get.yaml --usb 3-4
-# Start it about 30 s after the AP side. The station joins the open `net-ram-m5` with `iw join --temp` and
+# Start it about 30 s after the AP side. The station joins the open `net-ram-m5` with `iw dev wlan0 connect` and
 # fetches `GET /` from the board's soft-AP at 192.168.4.1 through the probe's `get` mode, which prints
 # `netmem: get status=<code> line=<status line> body=<bytes> ms=<ms>`.
 description: Join the open soft-AP net-ram-m5 and fetch GET / from it.
@@ -13,7 +13,7 @@ steps:
   - kind: sleep
     seconds: 5
   - kind: run
-    command: iw join --temp net-ram-m5
+    command: iw dev wlan0 connect net-ram-m5
     status: 0
     timeout: 60
   - kind: sleep
@@ -25,7 +25,7 @@ steps:
     expect:
       - 'netmem: get status=200 '
   - kind: run
-    command: iw disconnect
+    command: iw dev wlan0 disconnect
     status: 0
   - kind: run
     command: stop wifi_daemon

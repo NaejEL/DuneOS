@@ -4,15 +4,15 @@
 # Needs test_idle on the card (it ships in the cardputer-full and t-embed-full profiles) and
 # an otherwise idle board. The shell refuses a second launch of a running name, so the six
 # children are spawned by one test_idle parent (`spawn 6`), never by six `run -b`.
-# Read the log: `free` before and with the six children (the difference is their cost, they
-# are the `test_idle` rows of the first `ps`), and the stack_used column of the `sock` and
-# `select` children in the later `ps` rows (the high-water marks to record).
+# Read the log: `MemFreeBytes` before and with the six children (the difference is their cost, they
+# are the `test_idle` rows of the first `ps`), and the `StkUsed` line of the `sock` and
+# `select` children in /proc/<pid>/status (the high-water marks to record).
 description: Six spawned sleeping children with free and ps, then one child blocked in a socket recv, then one in select.
 steps:
   - kind: wait_prompt
     timeout: 60
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: run
     command: run -b test_idle spawn 6 20000
@@ -20,7 +20,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: run
     command: ps
@@ -44,6 +44,12 @@ steps:
     status: 0
     expect:
       - 'test_idle'
+  - kind: run
+    command: for p in /proc/[0-9]*; do cat $p/status; done
+    status: 0
+    expect:
+      - '^Name:\s+test_idle$'
+      - '^StkUsed:\s+\d+ kB$'
   - kind: sleep
     seconds: 14
   - kind: run
@@ -56,6 +62,12 @@ steps:
     status: 0
     expect:
       - 'test_idle'
+  - kind: run
+    command: for p in /proc/[0-9]*; do cat $p/status; done
+    status: 0
+    expect:
+      - '^Name:\s+test_idle$'
+      - '^StkUsed:\s+\d+ kB$'
   - kind: sleep
     seconds: 14
   - kind: run
@@ -64,7 +76,7 @@ steps:
     expect_not:
       - 'test_idle'
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: klog
     alerts: none

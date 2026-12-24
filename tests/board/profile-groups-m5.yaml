@@ -35,7 +35,6 @@ steps:
     status: 0
     expect:
       - 'uart_shell'
-      - 'btn_gpio'
       - 'battery_daemon'
       - 'launcher'
   - kind: klog

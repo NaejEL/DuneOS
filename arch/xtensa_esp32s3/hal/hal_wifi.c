@@ -10,11 +10,13 @@
  */
 #include "duneos/hal_wifi.h"
 #include "duneos/klog.h"
+#include "wifi_shared.h"
 
 #include "esp_wifi.h"
 #include "esp_event.h"
 #include "esp_private/wifi.h"
 #include "nvs_flash.h"
+#include "soc/soc_caps.h"
 #include "esp_err.h"
 
 #include <errno.h>
@@ -82,30 +84,81 @@ static wifi_mode_t mode_of(hal_wifi_mode_t m)
     }
 }
 
-int hal_wifi_init(const hal_wifi_config_t *cfg)
-{
-    if (!cfg) return -EINVAL;
+static void on_wifi_event(void *arg, esp_event_base_t base, int32_t id, void *data);
 
+static int shared_handler_register(void)
+{
+    esp_err_t a = esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID,
+                                             on_wifi_event, NULL);
+    if (a != ESP_OK) klog_w(TAG, "event handler register failed");
+    return errno_of(a);
+}
+
+static void shared_handler_unregister(void)
+{
+    esp_event_handler_unregister(WIFI_EVENT, ESP_EVENT_ANY_ID, on_wifi_event);
+}
+
+static int shared_nvs_init(void)
+{
     esp_err_t err = nvs_flash_init();
     if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
         nvs_flash_erase();
         err = nvs_flash_init();
     }
-    if (err != ESP_OK) return errno_of(err);
+    return errno_of(err);
+}
 
-    err = esp_event_loop_create_default();
-    if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) return errno_of(err);
+static void shared_nvs_deinit(void)
+{
+    nvs_flash_deinit();
+}
+
+static int shared_loop_create(void)
+{
+    esp_err_t err = esp_event_loop_create_default();
+    if (err == ESP_ERR_INVALID_STATE) return -EEXIST;
+    return errno_of(err);
+}
+
+static void shared_loop_delete(void)
+{
+    esp_event_loop_delete_default();
+}
+
+static const wifi_shared_ops_t s_shared_ops = {
+    .nvs_init      = shared_nvs_init,
+    .nvs_deinit    = shared_nvs_deinit,
+    .loop_create   = shared_loop_create,
+    .loop_delete   = shared_loop_delete,
+    .handler_register   = shared_handler_register,
+    .handler_unregister = shared_handler_unregister,
+};
+
+int hal_wifi_init(const hal_wifi_config_t *cfg)
+{
+    if (!cfg) return -EINVAL;
+
+    const bool started_here = !wifi_shared_is_up();
+    int rc = wifi_shared_up(&s_shared_ops);
+    if (rc != 0) return rc;
+    wifi_shared_handler_attach(&s_shared_ops, s_event_cb != NULL);
 
     wifi_init_config_t ic = WIFI_INIT_CONFIG_DEFAULT();
-    err = esp_wifi_init(&ic);
-    if (err != ESP_OK) return errno_of(err);
+    esp_err_t err = esp_wifi_init(&ic);
+    if (err != ESP_OK) {
+        if (started_here) wifi_shared_down(&s_shared_ops);
+        return errno_of(err);
+    }
 
     /* Before any esp_wifi_set_config: the default is flash, which would write
      * the station and soft-AP passwords to NVS. */
     err = esp_wifi_set_storage(WIFI_STORAGE_RAM);
-    if (err != ESP_OK) return errno_of(err);
-
-    err = esp_wifi_set_mode(mode_of(cfg->mode));
+    if (err == ESP_OK) err = esp_wifi_set_mode(mode_of(cfg->mode));
+    if (err != ESP_OK) {
+        esp_wifi_deinit();
+        if (started_here) wifi_shared_down(&s_shared_ops);
+    }
     return errno_of(err);
 }
 
@@ -194,6 +247,8 @@ int hal_wifi_deinit(void)
 
     err = esp_wifi_deinit();
     if (err != ESP_OK && err != ESP_ERR_WIFI_NOT_INIT) return errno_of(err);
+
+    wifi_shared_down(&s_shared_ops);
     return 0;
 }
 
@@ -259,7 +314,43 @@ int hal_wifi_disconnect(void)
  * than the server serves: one Kconfig value sizes both. */
 #define AP_MAX_CONNECTIONS CONFIG_LWIP_DHCPS_MAX_STATION_NUM
 
-int hal_wifi_start_ap(const char *ssid, const char *psk, uint8_t channel)
+unsigned hal_wifi_ap_caps(void)
+{
+    unsigned caps = HAL_WIFI_AP_CAP_AP;
+#ifdef CONFIG_ESP_WIFI_SOFTAP_SAE_SUPPORT
+    caps |= HAL_WIFI_AP_CAP_SAE;
+#endif
+#ifdef SOC_WIFI_GCMP_SUPPORT
+    caps |= HAL_WIFI_AP_CAP_GCMP;
+#endif
+    return caps;
+}
+
+static wifi_auth_mode_t ap_authmode_of(hal_wifi_auth_t auth)
+{
+    switch (auth) {
+    case HAL_WIFI_AUTH_WPA_PSK:       return WIFI_AUTH_WPA_PSK;
+    case HAL_WIFI_AUTH_WPA_WPA2_PSK:  return WIFI_AUTH_WPA_WPA2_PSK;
+    case HAL_WIFI_AUTH_WPA3_PSK:      return WIFI_AUTH_WPA3_PSK;
+    case HAL_WIFI_AUTH_WPA2_WPA3_PSK: return WIFI_AUTH_WPA2_WPA3_PSK;
+    case HAL_WIFI_AUTH_OPEN:          return WIFI_AUTH_OPEN;
+    default:                          return WIFI_AUTH_WPA2_PSK;
+    }
+}
+
+static wifi_cipher_type_t ap_cipher_of(hal_wifi_ap_cipher_t c)
+{
+    switch (c) {
+    case HAL_WIFI_AP_CIPHER_TKIP:      return WIFI_CIPHER_TYPE_TKIP;
+    case HAL_WIFI_AP_CIPHER_CCMP:      return WIFI_CIPHER_TYPE_CCMP;
+    case HAL_WIFI_AP_CIPHER_TKIP_CCMP: return WIFI_CIPHER_TYPE_TKIP_CCMP;
+    case HAL_WIFI_AP_CIPHER_GCMP:      return WIFI_CIPHER_TYPE_GCMP;
+    case HAL_WIFI_AP_CIPHER_GCMP256:   return WIFI_CIPHER_TYPE_GCMP256;
+    default:                           return WIFI_CIPHER_TYPE_NONE;
+    }
+}
+
+int hal_wifi_start_ap(const char *ssid, const char *psk, uint8_t channel, const hal_wifi_ap_sec_t *sec)
 {
     if (!ssid) return -EINVAL;
     size_t ssid_len = strlen(ssid);
@@ -278,7 +369,12 @@ int hal_wifi_start_ap(const char *ssid, const char *psk, uint8_t channel)
     wc.ap.max_connection = AP_MAX_CONNECTIONS;
     if (secured) {
         memcpy(wc.ap.password, psk, strlen(psk));
-        wc.ap.authmode = WIFI_AUTH_WPA2_PSK;
+        wc.ap.authmode = sec ? ap_authmode_of(sec->auth) : WIFI_AUTH_WPA2_PSK;
+        if (sec) {
+            wc.ap.pairwise_cipher = ap_cipher_of(sec->cipher);
+            wc.ap.pmf_cfg.capable = sec->pmf != HAL_WIFI_AP_PMF_DEFAULT || sec->auth == HAL_WIFI_AUTH_WPA3_PSK;
+            wc.ap.pmf_cfg.required = sec->pmf == HAL_WIFI_AP_PMF_REQUIRED;
+        }
     } else {
         wc.ap.authmode = WIFI_AUTH_OPEN;
     }
@@ -399,20 +495,9 @@ static void on_wifi_event(void *arg, esp_event_base_t base,
 
 void hal_wifi_set_event_cb(hal_wifi_event_cb_t cb, void *ctx)
 {
-    static bool registered;
-
     s_event_cb  = cb;
     s_event_ctx = ctx;
-
-    if (cb && !registered) {
-        esp_err_t a = esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID,
-                                                 on_wifi_event, NULL);
-        if (a != ESP_OK) {
-            klog_w(TAG, "event handler register failed");
-            return;
-        }
-        registered = true;
-    }
+    wifi_shared_handler_attach(&s_shared_ops, cb != NULL);
 }
 
 static esp_err_t rx_shim(void *buffer, uint16_t len, void *eb)

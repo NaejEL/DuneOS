@@ -131,5 +131,5 @@ def test_ls_reports_a_readdir_error_and_exits_nonzero():
     sha = _git("ls-files", "-s", "--", path).split()[1]
     src = _strip(_git("cat-file", "blob", sha))
     loop = src[src.index("while ((ent = readdir(dir)) != NULL)"):src.index("closedir(dir)")]
-    assert "if (errno != 0)" in loop and "g_failed = 1" in loop
-    assert src.count("if (g_failed) duneos_exit(1);") == 2
+    assert "if (errno != 0) err(resolved, errno);" in loop and "g_failed = 1" in src
+    assert src.count("if (g_failed) duneos_exit(LS_EXIT_FAIL);") == 2

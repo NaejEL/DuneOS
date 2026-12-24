@@ -31,9 +31,13 @@ respect).
    - [~] **PWR-01 — screen off on inactivity**: backlight off + ST7789 `SLPIN`, wake on any input.
      DELIVERED (host/pytest gates); board run 2026-12-14: the idle knob works, darkness and wake need a human; board run open ([spec](../../specs/SPEC-pwr-01-screen-off-idle.md),
      [ADR 051](../../docs/adr/051-screen-idle-policy.md)); two-board run (CardPuter, T-Embed, 60 s) pending.
-   - [ ] **PWR-02 — automatic light sleep** (`CONFIG_PM_ENABLE` + tickless idle). Blocked by the
-     polled keyboard/encoder and by USB-Serial-JTAG/CDC dropping in light sleep: needs Phase 31's
-     input ISR first.
+   - [~] **INPUT-ISR-01 — event-driven input, sleep-ready while the screen is off** ([spec](../../specs/SPEC-input-isr-01.md),
+     [ADR 069](../../docs/adr/069-event-driven-input-and-light-sleep.md)). DELIVERED (host and build gates; board run open, §6): buttons are
+     kernel-side on interrupts (`btn_gpio` retired), every source has a sleep-ready state while the screen is off (no PM lock, wake lines
+     armed, PCNT parked), a held key lights the screen, and the CardPuter matrix scan costs 16 gpiochip ioctls, not 80. No ABI bump.
+   - [ ] **PWR-02 — automatic light sleep** (`CONFIG_PM_ENABLE` + tickless idle). Blocked by
+     USB-Serial-JTAG/CDC dropping in light sleep; INPUT-ISR-01 lifts the polled-input blocker
+     (the CardPuter matrix keeps its scan and cannot wake on a key).
    - [ ] **PWR-03 — "sleep" menu entry / button** ([spec](../../specs/SPEC-pwr-03-sleep-and-wake-locks.md), proposed) = deep sleep, wake on an RTC GPIO; wake is a
      reboot. The CardPuter's matrix keyboard cannot wake the chip, a dedicated button can.
    - [ ] **Wake locks** (`PM_LOCK_CPU`, `PM_LOCK_DISPLAY`), moved from Phase 31.

@@ -27,6 +27,7 @@
 #include "duneos/ui_action_menu.h"
 #include "duneos/ambient.h"
 #include "duneos/known_yaml.h"
+#include "duneos/net_exclusive.h"
 #include "duneos/libdune.h"
 #include "duneos/wifi.h"      /* duneos_wifi_ap_t — layout of the scan blob */
 #include "wifi_hint.h"
@@ -118,12 +119,19 @@ static int daemon_running(void)
     return 0;
 }
 
+static void netx_note(const char *msg, void *ctx)
+{
+    (void)ctx;
+    ui_message(ui, "WiFi", msg);
+    ui_flush(ui);
+}
+
 static int ensure_daemon(void)
 {
     if (daemon_running()) return 0;
-    if (duneos_supervisor_launch("/bin/" DAEMON_NAME ".dap") != 0 &&
-        duneos_supervisor_launch("/sd/bin/" DAEMON_NAME ".dap") != 0)
-        return -1;
+    netx_ops_t ops;
+    netx_sys_ops(&ops, netx_note, NULL);
+    if (netx_start(&ops, NETX_STATION) != 0) return -1;
     for (int i = 0; i < 20; i++) {
         if (daemon_running()) return 0;
         usleep(TICK_US);

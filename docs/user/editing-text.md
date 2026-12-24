@@ -14,7 +14,7 @@ $ edit config.yaml
 
 A relative name is looked up from the shell's current directory. A file that does
 not exist yet opens as an empty, new file and is created when you save. With no
-file name, `edit` prints `usage: edit <file>`.
+file name, `edit` prints `usage: edit FILE`.
 
 You can also open a text file from the [file explorer](running-apps.md): open the
 file in `files`, then press the select key (Enter on a keyboard, a press of the
@@ -35,8 +35,10 @@ is in. It does not show up in the launcher, because it always needs a file.
 | Left / Right | Move one character, across line ends |
 | Esc | Quit. If there are unsaved changes a menu asks what to do |
 
-The menu offers **Save**, **Save and quit**, **Quit without saving** and
-**Cancel**. Esc is the only command key: Ctrl combinations are not used.
+The question is **Save changes?** with **Save and quit**, **Quit without saving** and
+**Cancel**, and a fourth entry, **Save**, that saves and keeps editing. Esc is the only command
+key: the keyboard layer of these boards does not deliver Ctrl combinations to an app, so Save is
+reached through this menu.
 
 ## On a board with a knob (T-Embed)
 
@@ -46,7 +48,7 @@ There is no keyboard, so you edit one line at a time with the on-screen keyboard
 | --- | --- |
 | Turn the knob | Move to the previous or next line |
 | Press the knob | Edit the current line: the on-screen keyboard opens with the line's text already in it; pick **OK** to replace the line, or the back key to leave it as it was |
-| Hold the knob | Open the menu: Edit line, Insert line below, Delete line, Save, Save and quit, Quit without saving, Cancel |
+| Hold the knob | Open the menu: Edit line, Insert line below, Delete line, Save, Quit, Cancel. Quit asks the same question when there are unsaved changes |
 | Back key | Quit. If there are unsaved changes a menu asks what to do |
 
 A line longer than 127 characters cannot be edited this way, and `edit` says so.
@@ -65,8 +67,8 @@ turned off in the editor so that two quick presses are two presses.
   there.
 - A file with a zero byte in it is treated as binary and refused:
   `edit: <file>: binary file`. A folder is refused too.
-- A refusal prints one line and the command ends with status 1; no file name is
-  status 2. From the file explorer the reason is shown on the screen instead.
+- A refusal prints one line and the command ends with status 1, and so does a missing
+  file name. From the file explorer the reason is shown on the screen instead.
 - The bytes of the file are kept as they are: line endings (LF or CRLF), tabs and
   non-ASCII bytes are written back unchanged. A tab is drawn as spaces and other
   non-printable bytes as `?`. A new line you type uses the same line ending as

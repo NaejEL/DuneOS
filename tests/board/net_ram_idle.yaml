@@ -3,7 +3,7 @@
 # Build the probe kernel for the region dump (`flash kernel --build-only --net-tune probe`, then flash it) and
 # run the script on it and on the shipped `m5stack-core-default` image. The klog step keeps the
 # `heap <label> region <n> start= size= free= largest= caps=` lines of kernel-ready and of the launched boot set
-# (probe build only); `free` and `ps` give the idle free figure and the stack peaks. Nothing is joined or
+# (probe build only); /proc/meminfo gives the idle free figure and /proc/<pid>/status (StkUsed) the stack peaks. Nothing is joined or
 # started: the numbers are the board's idle, before any WiFi.
 description: Read the idle free, the task stacks and the heap region dump of a cold boot.
 steps:
@@ -12,11 +12,13 @@ steps:
   - kind: sleep
     seconds: 30
   - kind: run
-    command: free
+    command: cat /proc/meminfo
     status: 0
   - kind: run
-    command: ps
+    command: for p in /proc/[0-9]*; do cat $p/status; done
     status: 0
+    expect:
+      - '^StkUsed:\s+\d+ kB$'
   - kind: klog
     this_boot: true
     alerts: none

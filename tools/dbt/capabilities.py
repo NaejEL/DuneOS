@@ -112,7 +112,7 @@ def board_get(board_cfg: dict, keys: list[str]):
 
 
 def board_has_usb_cdc(board_cfg: dict) -> bool:
-    """drv_usb_cdc creates /dev/ttyUSB0 only when the board enables CDC."""
+    """drv_usb_cdc creates /dev/ttyGS0 only when the board enables CDC."""
     return bool(board_get(board_cfg, ["usb", "cdc", "enabled"]))
 
 
@@ -134,7 +134,7 @@ def board_has_ledstrip(board_cfg: dict) -> bool:
 
 
 def board_has_companion(board_cfg: dict) -> bool:
-    """`fwupd` talks to /dev/companion<N>, which exists only for a board that declares one."""
+    """`companion` talks to /dev/companion<N>, which exists only for a board that declares one."""
     from . import board_facts
     return board_facts.has_companions(board_cfg)
 
@@ -180,6 +180,39 @@ def board_declares_uart_console(board_cfg: dict) -> bool:
     return isinstance(explicit, str) and explicit.lower() == "uart"
 
 
+def board_has_psram(board_cfg: dict) -> bool:
+    """`psram_size_mb` above zero: the fact the shell build and `sh` (ADR 074) follow."""
+    return int(board_get(board_cfg, ["psram_size_mb"]) or 0) > 0
+
+
+def board_has_i2c(board_cfg: dict) -> bool:
+    """/dev/i2c-<N> exists only for a board that declares an `i2c:` bus."""
+    return bool(board_get(board_cfg, ["i2c"]))
+
+
+def board_has_power_supply(board_cfg: dict) -> bool:
+    """/sys/class/power_supply/battery is served (by the kernel or by battery_daemon)
+    only for a board with a `battery:` section."""
+    return bool(board_get(board_cfg, ["battery"]))
+
+
+def board_has_input_events(board_cfg: dict) -> bool:
+    """/dev/input/event0 exists only for a board with a keyboard matrix, buttons or an encoder."""
+    return any(board_get(board_cfg, [key])
+               for key in ("keyboard_matrix", "buttons", "encoder"))
+
+
+def board_has_sd_card(board_cfg: dict) -> bool:
+    """The kernel mounts /sd unless the board says `has_sd: false` (default true)."""
+    declared = board_get(board_cfg, ["has_sd"])
+    return True if declared is None else bool(declared)
+
+
+def board_has_screen(board_cfg: dict) -> bool:
+    """A board.yaml `display:` section: there is a panel whose frame `shot` can capture."""
+    return bool(board_get(board_cfg, ["display"]))
+
+
 def board_has_network(board_cfg: dict) -> bool:
     """Some link drives the kernel's network-interface layer: a WiFi radio (`wifi: true`, or the
     section a hosted radio declares) or a wired port (a non-empty `network:` list)."""
@@ -207,15 +240,14 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         "description": "Graphical display via chip-specific userspace backend",
     },
     "input": {
-        # Marker-only: no driver dispatch, no SDK lib to pull. The daemons
-        # (apps/system/kb_iomatrix.dap, apps/system/btn_gpio.dap) ARE the
-        # implementation; this capability exists so boardgen.py can gate
-        # the kb/btn pin defines in <duneos/board.h> to apps that ask
-        # for them. Apps that only READ from /dev/input/event0 (g_shell,
+        # Marker-only: no driver dispatch, no SDK lib to pull. The daemon
+        # (apps/system/kb_iomatrix.dap) IS the implementation; this
+        # capability exists so boardgen.py can gate the kb pin defines in
+        # <duneos/board.h> to apps that ask for them. Apps that only READ from /dev/input/event0 (g_shell,
         # …) get DUNEOS_INPUT_DEV unconditionally — declaring this
         # capability is for the producer side.
         "sources": [],
-        "description": "Hardware input source (keyboard matrix, GPIO buttons) — producer side",
+        "description": "Hardware input source (keyboard matrix) — producer side",
     },
     "battery": {
         "board_key": ["battery", "type"],
@@ -232,7 +264,7 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
             "{sdk}/i2c/smbus.c",
         ],
         # ADC voltage-divider batteries are served by the kernel directly
-        # (/dev/battery0 via drv_battery_adc_simple.c) — there is no
+        # (/sys/class/power_supply via drv_battery_adc_simple.c) — there is no
         # userspace backend to pull in. Apps that declare `capabilities:
         # [battery]` and end up on such a board are skipped gracefully.
         "kernel_served": {"adc_simple"},
@@ -257,11 +289,47 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         "sources": [],
         "description": "A companion chip beside the main one: /dev/companion<N>, firmware update",
     },
+    "psram": {
+        "board_check": board_has_psram,
+        "requires": "board.yaml psram_size_mb above 0",
+        "sources": [],
+        "description": "External PSRAM: the interpreter `sh` and the shell's hand-off to it (ADR 074)",
+    },
+    "i2c": {
+        "board_check": board_has_i2c,
+        "requires": "board.yaml i2c",
+        "sources": [],
+        "description": "An I2C bus node, /dev/i2c-<N>",
+    },
+    "power_supply": {
+        "board_check": board_has_power_supply,
+        "requires": "board.yaml battery",
+        "sources": [],
+        "description": "The /sys/class/power_supply/battery attributes, whoever serves them",
+    },
+    "input_events": {
+        "board_check": board_has_input_events,
+        "requires": "board.yaml keyboard_matrix, buttons or encoder",
+        "sources": [],
+        "description": "The input event node /dev/input/event0",
+    },
+    "sd_card": {
+        "board_check": board_has_sd_card,
+        "requires": "board.yaml has_sd not false",
+        "sources": [],
+        "description": "An SD card slot: /sd and /dev/sdctl",
+    },
+    "screen": {
+        "board_check": board_has_screen,
+        "requires": "board.yaml display",
+        "sources": [],
+        "description": "A display panel whose frame can be captured",
+    },
     "usb_cdc": {
         "board_check": board_has_usb_cdc,
         "requires": "board.yaml usb.cdc.enabled",
         "sources": [],
-        "description": "TinyUSB CDC-ACM serial port, /dev/ttyUSB0",
+        "description": "TinyUSB CDC-ACM serial port, /dev/ttyGS0",
     },
     "usb_serial_jtag": {
         "board_check": board_has_usb_serial_jtag,
@@ -440,7 +508,7 @@ def resolve(capabilities: list[str],
     `#ifdef DUNEOS_CHARGER_DRIVER` and a comment saying a missing charger must
     not cost the samples, yet declaring `charger` made the entire daemon
     disappear from the image on a gauge-only board. Silently: a SKIP line, no
-    /tmp/battery, no indicator, no error.
+    power_supply attributes, no indicator, no error.
 
     Hence `optional`: a capability listed there contributes its sources when
     the board has the hardware and is passed over when it does not, instead of

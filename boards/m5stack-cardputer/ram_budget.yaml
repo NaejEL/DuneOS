@@ -1,6 +1,10 @@
 # Measured RAM capacity of the board, read by `dbt system size` (MEM-01, tools/dbt/rambudget.py).
 # Hand-edited, not bspgen-generated. `null` = not measured: the gate prints "not measured".
 # Fill the nulls from `free` after a boot (board run B3) and put the date and the build in `source`.
+# RAM-05: INTERNAL free and largest in this file were measured before the S3's idle RAM was used. The 32 KB bank
+# at 0x3FCF0000 now serves the heap first (idle largest block 143360 B against 114688 B measured on the branch
+# prototype) and the 16 KB half of the data cache leaves the allocator for /tmp's chunk pool, so INTERNAL free reads
+# up to 16384 B lower. The figures below are not edited without a board run (tests/board/ram05_heap_map.yaml).
 exec_pool:
   value: 65536
   source: "CONFIG_DUNEOS_EXEC_POOL_KB=64 (kernel/duneos_loader/Kconfig); boot log 'exec pool ... (64 KB)'"

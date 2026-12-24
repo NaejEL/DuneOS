@@ -66,7 +66,6 @@ bool netdev_ioctl_claims(int cmd)
     case DUNEOS_SIOCSDHCPSTART:
     case DUNEOS_SIOCSDHCPSTOP:
     case DUNEOS_SIOCGDHCPLEASE:
-    case DUNEOS_SIOCGDEFROUTE:
         return true;
     default:
         return false;
@@ -166,18 +165,6 @@ int netdev_ioctl(int cmd, void *arg)
     if (cmd == DUNEOS_SIOCADDRT || cmd == DUNEOS_SIOCDELRT) return route_ioctl(cmd, arg);
 
     struct duneos_ifreq *r = arg;
-    if (cmd == DUNEOS_SIOCGDEFROUTE) {
-        uint32_t gw = 0;
-        int d = netdev_default(&gw);
-        if (d < 0) return -ENETUNREACH;
-        netdev_info_t in;
-        if (netdev_info(d, &in) != 0) return -ENODEV;
-        memset(r->ifr_name, 0, sizeof(r->ifr_name));
-        memcpy(r->ifr_name, in.name, sizeof(r->ifr_name));
-        put_in(&r->u.in, gw);
-        return 0;
-    }
-
     int h = find_named(r);
     if (h < 0) return -ENODEV;
     netdev_info_t in;

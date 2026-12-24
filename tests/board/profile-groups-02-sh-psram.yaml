@@ -1,0 +1,13 @@
+# PSRAM boards (T-Embed, Guition): sh is in the image and runs.
+#   python3 tools/dbt.py shell script tests/board/profile-groups-02-sh-psram.yaml --usb <port>
+description: sh -c runs on a board with PSRAM.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: sh -c 'echo viash'
+    status: 0
+    expect:
+      - '^viash$'
+    expect_not:
+      - 'not found'

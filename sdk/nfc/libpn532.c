@@ -464,19 +464,21 @@ int pn532_open(pn532_t *dev, const pn532_cfg_t *cfg)
     dev->i2c_fd = fd;
 
     if (cfg->reset_pin >= 0) {
-        dev->gpio_fd = open("/dev/gpiochip0", O_RDWR);
-        if (dev->gpio_fd < 0) {
+        int chip = open("/dev/gpiochip0", O_RDWR);
+        if (chip < 0) {
             int rc = neg_errno();
             pn532_close(dev);
             return rc;
         }
-        /* Level before direction: the output latch is high when the driver
-         * turns on, so RSTPDN never sees a low edge from us (Q3). */
-        gpio_req_t req = { .line = (uint8_t)cfg->reset_pin,
-                           .dir = GPIO_DIR_OUTPUT, .val = 1 };
-        if (ioctl(dev->gpio_fd, GPIOCHIP_SET_VALUE, &req) != 0 ||
-            ioctl(dev->gpio_fd, GPIOCHIP_SET_DIR, &req) != 0) {
-            int rc = neg_errno();
+        /* The request sets the level before the direction: the output latch is
+         * high when the driver turns on, so RSTPDN never sees a low edge from
+         * us (Q3). */
+        uint32_t offset = (uint32_t)cfg->reset_pin;
+        uint64_t flags  = GPIO_V2_LINE_FLAG_OUTPUT;
+        dev->gpio_fd = gpio_v2_request(chip, &offset, 1, &flags, 1, "libpn532");
+        int rc = dev->gpio_fd < 0 ? neg_errno() : 0;
+        close(chip);
+        if (rc) {
             pn532_close(dev);
             return rc;
         }

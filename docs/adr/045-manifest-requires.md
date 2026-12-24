@@ -113,3 +113,23 @@ The head (`board`, `psram`, `heap`) stays first and under 160 bytes: the
 launcher reads only that much. The file stays under 768 bytes, Settings' read
 cap (`test_board_info`). The launcher's `requires` check does not learn the new
 keys.
+
+## Addendum - FLASH-BOOT-01: the file is written when a fact changed
+
+"At every boot" above meant a rewrite of `/` on every boot: 2 to 3 LittleFS programs
+each time and, every fifth or sixth boot, a compaction of the root log (2 more
+erases), which also moved where `stat()` and `readdir()` find the files. The kernel now
+reads `/board.info` and `/sd/board.info` first (`board_info_cmp_emit()` and `board_info_cmp_end()`, `board_info.c`)
+and writes only when the file is missing or unreadable, when any line other than `heap:`
+differs from the text `board_info_format()` would produce, or when `heap:` differs by
+`BOARD_INFO_HEAP_TOLERANCE` (4096 B) or more. A rewrite is still the whole formatter
+output, so the file is always byte-for-byte what a fresh write gives.
+
+Consequence for `min_heap`: `heap:` is the free heap of the boot that last wrote the
+file, accurate to 4 KiB, not of the current boot. No in-tree manifest sets `min_heap`;
+a threshold finer than 4 KiB cannot be told from the noise of what the image runs at
+boot. The check runs on `main_task` before the deepest point of the boot, so
+`write_board_info` is held to a frame at most 64 B above its former size, with no new
+callee frame above 64 B (LEG-37). `tests/host/test_flash_boot.c` runs ten boots over a
+counting flash with the shipped LittleFS and asserts no program and no erase after the
+first.

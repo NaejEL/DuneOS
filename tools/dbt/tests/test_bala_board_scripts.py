@@ -83,7 +83,7 @@ def violation(command: str) -> str | None:
 
 @pytest.mark.parametrize("command", [
     "bala", "bala probe", "bala probe --watch 5", "run -b bala", "run -b bala probe --timing 100",
-    "stop bala", "kill bala", "ps", "run -b bala --remote", "bala --remote --port 8080", "bala_leds demo", "run bala_leds demo --hold 200", "run bala_leds watch 60",
+    "stop bala", "killall bala", "ps", "run -b bala --remote", "bala --remote --port 8080", "bala_leds demo", "run bala_leds demo --hold 200", "run bala_leds watch 60",
     "run bala_leds watch 60 --off", "run bala_leds watch 5 --gauge",
     "run bala_leds demo && run bala_leds watch 5", "bala probe; ps",
 ])
@@ -136,7 +136,7 @@ def test_the_headless_script_parses_and_covers_h1_to_h8(tmp_path):
     assert "bala probe" in commands
     assert "bala probe --timing 1000" in commands
     assert "stop launcher" in commands and "run -b bala" in commands
-    assert "stop bala" in commands and "kill bala" in commands
+    assert "stop bala" in commands and "killall bala" in commands
     assert "start launcher" in commands
     assert [s["kind"] for s in steps].count("reboot") == 4
     klogs = [s for s in steps if s["kind"] == "klog"]
@@ -215,7 +215,7 @@ def test_launcher_is_stopped_before_bala_and_the_telemetry_file_exists_before_it
     cmds = [s["command"] for s in _parse_headless(tmp_path) if s["kind"] == "run"]
     first_bala = next(i for i, c in enumerate(cmds) if c.startswith("bala "))
     assert cmds.index("stop launcher") < first_bala
-    assert cmds.index("free") < cmds.index("stop launcher")
+    assert cmds.index("cat /proc/meminfo") < cmds.index("stop launcher")
     assert cmds.index("echo ready > /tmp/bala.txt") < cmds.index("run -b bala")
 
 

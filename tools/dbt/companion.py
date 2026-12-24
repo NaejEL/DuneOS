@@ -1,7 +1,7 @@
 """`dbt companion`: build a companion-chip image, list what a board runs, update it.
 
-The device side is `fwupd` (apps/system/bin/fwupd); this is the PC half. `build` turns a
-catalogue entry's recipe into an image; `list` and `update` drive `fwupd` through the board's
+The device side is `companion` (apps/system/bin/companion); this is the PC half. `build` turns a
+catalogue entry's recipe into an image; `list` and `update` drive `companion` through the board's
 shell, so the PC never sends bytes to a chip itself and every refusal is the board's own.
 Each side effect (running a build tool, a serial shell, the person's typed answer) is a
 parameter, so the tests drive the whole flow with fakes.
@@ -224,9 +224,9 @@ def parse_list(text: str) -> list:
 
 
 def list_companions(session, out=print) -> int:
-    result = session.run("fwupd list", 30)
+    result = session.run("companion list", 30)
     if result.outcome != "ok" or result.status != 0:
-        out(result.output.strip() or "fwupd list failed")
+        out(result.output.strip() or "companion list failed")
         return result.status or EXIT_FAIL
     lines = parse_list(result.output)
     if not lines:
@@ -253,14 +253,14 @@ def update(session, comp_id: str, *, dry_run=False, force=False, reason=None, co
         return EXIT_USAGE
     force_args = f" --force --reason {_quote_reason(reason)}" if force else ""
 
-    listed = session.run("fwupd list", 30)
+    listed = session.run("companion list", 30)
     lines = parse_list(listed.output) if listed.outcome == "ok" else []
     line = next((ln for ln in lines if ln.id == comp_id), None)
     if line is None:
         out(listed.output.strip() or f"no companion '{comp_id}' reported by the board")
         return EXIT_FAIL
 
-    plan = session.run(f"fwupd apply {comp_id} --dry-run{force_args}", 120)
+    plan = session.run(f"companion update {comp_id} --dry-run{force_args}", 120)
     out(plan.output.strip())
     if plan.outcome != "ok" or plan.status != 0:
         return plan.status or EXIT_FAIL
@@ -272,7 +272,7 @@ def update(session, comp_id: str, *, dry_run=False, force=False, reason=None, co
         out("not confirmed: nothing was sent")
         return EXIT_FAIL
 
-    applied = session.run(f"fwupd apply {comp_id} --yes{force_args}", 300)
+    applied = session.run(f"companion update {comp_id} --yes{force_args}", 300)
     if applied.outcome == "ok" and applied.status not in (None, 0):
         out(applied.output.strip())
         return applied.status
@@ -284,7 +284,7 @@ def update(session, comp_id: str, *, dry_run=False, force=False, reason=None, co
         out(f"ERROR: the board did not come back: {exc}")
         return EXIT_FAIL
 
-    after = session.run("fwupd list", 30)
+    after = session.run("companion list", 30)
     now = next((ln for ln in parse_list(after.output) if ln.id == comp_id), None)
     if now is None:
         out(after.output.strip() or "the board did not report the companion after the restart")

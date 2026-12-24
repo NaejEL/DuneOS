@@ -71,7 +71,7 @@ With `CONFIG_DUNEOS_PSRAM_APP_EXEC=y` (`loader.c`, `exec_psram_place()`):
 - `load_commit_exec()` publishes the code (next section), then `isync`.
 - `unload_locked()` frees the block; there is no LIFO reclaim.
 - `exec_pool_stats` reports size 0 and used = bytes of app code currently live in PSRAM, so
-  `free` prints `exec pool <used> / 0`. `duneos_meminfo_t` and the ABI are unchanged.
+  `/proc/meminfo` reports `ExecPoolSize: 0 kB`. `duneos_meminfo_t` and the ABI are unchanged.
 
 Every successful load logs one line, in either placement, the single source for
 placement and duration:

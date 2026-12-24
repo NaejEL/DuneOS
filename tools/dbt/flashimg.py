@@ -492,7 +492,7 @@ def _stage_safe_init(staging_dir: Path, board_name: str, board_cfg: dict,
 
 def stage_companion_tree(dest_root: Path, board_name: str | None, where: str) -> int:
     """The companion catalogue and images of the board (`<dest>/lib/firmware/`): written to the
-    flash image and to the SD tree alike, so `fwupd` finds them on either. A board with no
+    flash image and to the SD tree alike, so `companion` finds them on either. A board with no
     companion gets nothing; an image that is not the catalogue's stops the build."""
     if not board_name:
         return 0

@@ -26,7 +26,7 @@ TRACKING_LINK = re.compile(r"ROADMAP|\bspecs/")
 
 GENUINE_TERMS = {"UTF-8", "UTF-16", "UTF-32", "SHA-1", "SHA-256", "SHA-512",
                  "ISO-8859", "LGPL-3", "GPL-3", "AES-128", "AES-256", "RS-232",
-                 "RS-485", "IEEE-754"}
+                 "RS-485", "IEEE-754", "GCMP-256", "CCMP-256"}
 
 
 def git(*args):

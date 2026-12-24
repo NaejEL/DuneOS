@@ -1,9 +1,10 @@
 /*
- * tests/host/test_fwupd.c — fwupd's policy from the shipped apps/system/bin/fwupd/fwupd_core.c:
+ * tests/host/test_fwupd.c — fwupd's policy from the shipped apps/system/bin/companion/fwupd_core.c:
  * one refusal per rule, each with its own exit code and a text that names the cause, what
  * --force lifts and what it does not, the catalogue and image-header readers.
  */
 
+#include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -283,8 +284,45 @@ static void test_image_header(void)
     CHECK_INT(fwupd_chip_id("stm32wb"), 0xFFFF);
 }
 
+static fwupd_cmd_t parse(fwupd_args_t *a, int argc, ...)
+{
+    static char *v[8];
+    va_list ap;
+    va_start(ap, argc);
+    for (int i = 0; i < argc; i++) v[i] = va_arg(ap, char *);
+    va_end(ap);
+    return fwupd_parse_command(argc, v, a);
+}
+
+static void test_command_line(void)
+{
+    fwupd_args_t a;
+    CHECK_INT(parse(&a, 0), FWUPD_CMD_CHECK);
+    CHECK_INT(parse(&a, 2, "companion", "list"), FWUPD_CMD_LIST);
+    CHECK_INT(parse(&a, 2, "companion", "check"), FWUPD_CMD_CHECK);
+    CHECK_INT(parse(&a, 2, "companion", "update"), FWUPD_CMD_UPDATE);
+    CHECK_INT(a.id == NULL && !a.dry_run && !a.yes && !a.force, 1);
+
+    CHECK_INT(parse(&a, 6, "companion", "update", "c6", "--dry-run", "--force", "--reason=why"),
+              FWUPD_CMD_UPDATE);
+    CHECK_STR(a.id, "c6");
+    CHECK_INT(a.dry_run && a.force && !a.yes, 1);
+    CHECK_STR(a.reason, "why");
+    CHECK_INT(parse(&a, 5, "companion", "update", "--yes", "--reason", "bisecting"), FWUPD_CMD_UPDATE);
+    CHECK_STR(a.reason, "bisecting");
+    CHECK_INT(a.yes, 1);
+
+    CHECK_INT(parse(&a, 2, "companion", "get-devices"), FWUPD_CMD_BAD);
+    CHECK_INT(parse(&a, 2, "companion", "get-updates"), FWUPD_CMD_BAD);
+    CHECK_INT(parse(&a, 2, "companion", "apply"), FWUPD_CMD_BAD);
+    CHECK_INT(parse(&a, 3, "companion", "list", "c6"), FWUPD_CMD_BAD);
+    CHECK_INT(parse(&a, 3, "companion", "update", "--bogus"), FWUPD_CMD_BAD);
+    CHECK_INT(parse(&a, 4, "companion", "update", "c6", "c7"), FWUPD_CMD_BAD);
+}
+
 int main(void)
 {
+    test_command_line();
     test_happy();
     test_each_refusal_has_its_own_code();
     test_battery();
