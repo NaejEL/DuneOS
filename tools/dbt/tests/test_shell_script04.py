@@ -46,11 +46,9 @@ def test_the_line_editor_carries_no_job_hook():
 
 
 def test_help_names_the_syntax_sh_runs():
-    src = _tracked_text("apps/system/shell_core/shell_cmds.c")
-    m = re.search(r"static void cmd_help\(.*?\n}\n", src, flags=re.S)
-    assert m
+    text = _tracked_text("apps/system/shell_core/help.txt")
     for word in ("jobs", "wait", "&", "$!", "( ", "sh"):
-        assert word in m.group(0), word
+        assert word in text, word
 
 
 def test_usb_shell_stack_is_no_larger_than_before():

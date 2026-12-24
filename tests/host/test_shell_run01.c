@@ -77,6 +77,8 @@ static void reset(void)
     while (s_funcs) func_unlink(s_funcs);
     s_loop_ctl = LOOP_NONE;
 #endif
+    free(s_vars);
+    s_vars = NULL;
     s_nvars = 0;
     s_status = 0;
 #ifdef SHELL_SH
@@ -229,6 +231,7 @@ static void test_run_is_gone(void)
     CHECK_INT(s_status, 127);
     CHECK_INT(g_spawns, 0);
 #ifndef SHELL_SH
+    CHECK_INT(stub_install_help(DUNEOS_APP_NAME), 0);
     run("help");
     CHECK(strstr(g_out, "\n  run ") == NULL);
     CHECK(strstr(g_out, "run [") == NULL);

@@ -121,7 +121,7 @@ date and commit.
 | lilygo-t-embed-cc1101 | ap | 67548 | - | - | - | estimate | 2026-12-20 | sta 51164 B (measured) + the provisional AP increment WIFI_AP_MIN_FREE_INTERNAL 16384 B of drv_wifi.c; no soft-AP run has been recorded on this board |
 | lilygo-t-embed-cc1101 | apsta | 67548 | - | - | - | estimate | 2026-12-20 | sta 51164 B (measured) + the provisional AP increment WIFI_AP_MIN_FREE_INTERNAL 16384 B of drv_wifi.c; no soft-AP run has been recorded on this board |
 | m5stack-cardputer | sta | 41304 | 31744 | 30772 | 10532 | measured | 2026-12-20 | 5937e080 |
-| m5stack-cardputer | ap | 54324 | - | 43792 | 10532 | measured | 2026-12-20 | 5937e080 |
+| m5stack-cardputer | ap | 41136 | 79872 | 30604 | 10532 | measured | 2026-12-24 | 54b86363 |
 | m5stack-cardputer | apsta | 54400 | - | 43868 | 10532 | measured | 2026-12-20 | 5937e080 |
 | m5stack-core | sta | 57544 | 16384 | 46644 | 10900 | measured | 2026-12-21 | 6d6dd330 |
 | m5stack-core | ap | 52704 | 21504 | 41804 | 10900 | measured | 2026-12-21 | 6d6dd330 |

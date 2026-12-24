@@ -62,8 +62,13 @@ static inline int  sh_poll_ctrl_c(void)
 
 extern int    g_live;
 extern size_t g_bytes, g_peak;   /* live heap bytes, and the most since g_peak was cleared */
-extern int    g_efault;          /* reads refused for landing in a heap block (the app-bounds rule) */
+int stub_install_help(const char *app);   /* copy the shipped help.txt into the sandbox's /share/<app>/ */
+extern int    g_malloc_fail;    /* N > 0: the Nth t_malloc from now fails, and all after it */
+extern int    g_efault;         /* reads refused for landing in a heap block (the app-bounds rule) */
 
+extern int    g_vars_fail;       /* 1: t_vars_alloc returns NULL */
+extern int    g_vars_live;       /* 1 while the shell's variable table is allocated; not in g_live */
+void  *t_vars_alloc(size_t n);
 void  *t_malloc(size_t n);
 void   t_free(void *p);
 
@@ -137,6 +142,7 @@ void  shell_stubs_reset(void);
 #ifndef SHELL_STUBS_IMPL
 #define malloc(n)          t_malloc(n)
 #define free(p)            t_free(p)
+#define SH_VARS_ALLOC(n)   t_vars_alloc(n)
 #define open(...)          t_open(__VA_ARGS__)
 #define stat(p, s)         t_stat(p, s)
 #define unlink(p)          t_unlink(p)

@@ -116,7 +116,7 @@ int wpa_migrate(const wpa_mig_paths_t *p, wpa_save_fn save, wpa_log_fn log, void
         if (p->alt) {
             build(c, nets, n, p->seed_conf);
             if (write_back(p->alt, save, c, moved) == 0) {
-                say(log, ctx, "could not write the new file: %d networks kept in a temporary copy", moved);
+                say(log, ctx, "%d networks kept in a temporary copy", moved);
                 rc = 0;
             } else {
                 unlink(p->alt);
@@ -124,14 +124,14 @@ int wpa_migrate(const wpa_mig_paths_t *p, wpa_save_fn save, wpa_log_fn log, void
         }
     }
     if (rc != 0) {
-        say(log, ctx, "could not write the new file (%d networks), the old files are untouched", moved);
+        say(log, ctx, "write failed (%d networks), old files are untouched", moved);
         moved = 0;
         goto out;
     }
     if (skipped < n)
         say(log, ctx, nk ? "migrated %d networks from known.yaml" : "migrated %d networks from config.yaml",
             moved);
-    if (skipped) say(log, ctx, "skipped %d networks whose key is not a valid WPA key", skipped);
+    if (skipped) say(log, ctx, "skipped %d networks: not a WPA key", skipped);
 
 out:
     if (nets) wpa_conf_wipe(nets, sizeof(known_net_t) * KNOWN_YAML_MAX_NETS);

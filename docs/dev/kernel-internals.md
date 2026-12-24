@@ -141,6 +141,19 @@ sequence, so the ops are always in place before the first launch. The
     reports `size` 0 and `used` = live code bytes. See
     [App code in PSRAM](psram-app-exec.md).
 
+!!! note "When the pool has no extent for an app (ESP32-S3 without PSRAM)"
+    The fixed pool stays the first range. A load that none of its free extents serves
+    takes one more range from the internal heap, sized to that app and as large as
+    `CONFIG_DUNEOS_EXEC_OVERFLOW_KB` allows together (32 KB by default, 0 turns it off),
+    and gives it back when its last block is freed. Small apps never go there while the
+    pool has room. The heap is D/IRAM with the pool's own linear alias, so the loader writes
+    it the same way. The range is refused, with a log line, when what would be left of the
+    internal heap falls under the WiFi bring-up watermark (`wifi_min_free_internal`) with the
+    radio down, or under `CONFIG_DUNEOS_EXEC_OVERFLOW_FLOOR_NET` (32 KB: the radio's dynamic
+    buffers plus one TCP connection) with it running. A block outside the D/IRAM window (RTC
+    fast RAM is executable and has no such alias) is refused and freed.
+    `/proc/meminfo` counts the range in the exec pool figures while it is held.
+
 !!! note "The same pattern appears twice more"
     `api.c` and `symbols.c` forward-declare the loader functions they export
     (`duneos_loader_load`, etc.) rather than including `loader.h`, for the same
@@ -600,7 +613,7 @@ before load …`. That pair is the first thing to read when an app answers `ENOM
   from the end of the kernel's code to the D/IRAM alias, reserved from the heap by the HAL
   (`CONFIG_DUNEOS_EXEC_POOL_KB`, 128 by default, caps it; a 512 B guard is left): it has no data alias, so the loader writes it with aligned 32-bit stores (`exec_write.c`) and a
   relocation that patches bytes reads and rewrites the words it touches. A second range, taken from the
-  8-bit heap on demand, holds an overflow of at most 12288 B and is released when empty. `/proc/meminfo` reports the
+  8-bit heap on demand, holds an overflow of at most 12544 B and is released when empty. `/proc/meminfo` reports the
   IRAM-only part apart (`duneos_meminfo_exec_split`). A PSRAM app
   exec board allocates no pool at all.
 - **The exec pool reuses holes** (`duneos_loader/src/exec_pool.c`). It is a sorted list of

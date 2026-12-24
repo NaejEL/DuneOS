@@ -34,6 +34,31 @@ menu "DuneOS Loader"
             rule: the IRAM-only part first, the overflow only when no extent of it
             fits.
 
+    config DUNEOS_EXEC_OVERFLOW_KB
+        int "Exec overflow the ESP32-S3 may take from the heap (KB, 0 = none)"
+        depends on IDF_TARGET_ESP32S3 && !DUNEOS_PSRAM_APP_EXEC
+        range 0 128
+        default 32
+        help
+            A load that no free extent of the fixed exec pool serves takes one range of
+            the internal heap sized to that app (D/IRAM, the same linear alias as the
+            pool) and gives it back with its last block. This is the most the ranges
+            hold together. A range is refused when what is left of the internal heap
+            would fall under the WiFi bring-up watermark (or, with the radio
+            running, under DUNEOS_EXEC_OVERFLOW_FLOOR_NET). 0 keeps the pool alone.
+
+    config DUNEOS_EXEC_OVERFLOW_FLOOR_NET
+        int "Internal heap kept free beside a running radio (bytes)"
+        depends on IDF_TARGET_ESP32S3 && !DUNEOS_PSRAM_APP_EXEC
+        range 0 131072
+        default 32768
+        help
+            With the WiFi driver up its start reserve is spent, and the heap serves
+            the radio's dynamic RX/TX buffers (8 + 8 of 1600 B) and each TCP
+            connection (6144 B) as traffic flows. The overflow is refused when it
+            would leave less than this free: 25600 B of buffers plus one connection,
+            rounded up (project/net-ram-ledger.md, in_flight and tcp_connection).
+
     config DUNEOS_PSRAM_APP_EXEC
         bool "Run app code from PSRAM (PSRAM-EXEC-01)"
         depends on SPIRAM && IDF_TARGET_ESP32S3 && !DUNEOS_TARGET_QEMU

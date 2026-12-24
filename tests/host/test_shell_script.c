@@ -972,16 +972,18 @@ static void test_subshell_depth_and_ram(void)
 
     char *t = malloc(64);
     strcpy(t, "y=7; echo $y");
+    size_t b0 = g_bytes;
     g_peak = g_bytes;
     exec_line(t);
-    size_t plain = g_peak - g_bytes;
+    size_t plain = g_peak - b0;
     free(t);
     reset();
     t = malloc(64);
     strcpy(t, "(y=7; echo $y)");
+    b0 = g_bytes;
     g_peak = g_bytes;
     exec_line(t);
-    size_t sub = g_peak - g_bytes;
+    size_t sub = g_peak - b0;
     free(t);
     CHECK(sub <= plain + 1024);
     if (getenv("DBG")) fprintf(stderr, "plain %zu sub %zu (limit +1024), table %zu\n", plain, sub,

@@ -352,42 +352,53 @@ static int run_path_exists(void *ctx, const char *path)
 }
 
 #ifndef SHELL_SH
-/* One string, a line each: a call per line is code in the exec pool, a NUL is a byte. */
-static void cmd_help(void)
-{
-    static const char k_help[] =
-        "Built-in commands:\0"
-        "  cd [path]     change directory\0"
-        "  pwd           print working directory\0"
-        "  echo [-neE] <text>   print text\0"
-        "  export [N[=V]]  unset N  env   the environment children inherit; PATH, HOME\0"
-        "  <app> [args]  run an app: a bare name is searched in $PATH, a name with a / is a path\0"
-        "  cmd [args] &  start it as a job: jobs, wait [%N|PID], kill $!, $!\0"
-        "  test / [ ]    evaluate a condition (sets $?)\0"
-        "  set           list shell variables\0"
-        "  true / false  do nothing, succeed / fail\0"
-        "  exit          exit the shell\0"
-        "  help          this message\0"
-        "Scripting:  NAME=value  $NAME ${NAME} $? $# $1..$9 \"$@\" $!  '...' \"...\"\0"
-        "            $(cmd) $((expr))  ; && ||   \\ at line end continues\0"
-        "            if C; then ..; [elif ..;] [else ..;] fi   case W in P) ..;; esac\0"
-        "            for V in W..; do ..; done   while C; do ..; done\0"
-        "            f() { ..; }  local  return  shift  break  continue\0"
-#ifdef SHELL_OLD
-        "            source FILE [ARGS]   NAME.sh [ARGS]  (a script)\0"
-#else
-        "            source FILE [ARGS]   NAME.sh [ARGS]  (a script)   ( list ) subshell\0"
-        "            a line with any of these is run by /bin/sh (sh FILE, sh -c TEXT)\0"
-        "            and keeps no function, no variable a script sets, between lines\0"
+static const char *const k_builtins[] = {
+    "cd", "pwd", "echo", "test", "set", "exit", "help", "true", "false",
+    "export", "unset", "env", "jobs", "wait",
+};
+
+#ifndef DUNEOS_APP_NAME
+#define DUNEOS_APP_NAME "shell"
 #endif
-        "Pipes/redir: cmd1 | cmd2   cmd > file   cmd >> file   cmd < file   cmd 2> file   cmd 2>&1\0"
-        "Globs:      *  ?  [..]   (expanded against the filesystem)\0"
-        "External (the apps of $PATH):\0"
-        "  ls cat cp head tail touch wc du df grep sed find\0"
-        "  mkdir(-p) rm(-rf) mv  free klog gpio i2c battery\0"
-        "  services restart reboot input ping\0"
-        "  i2c: scan | read|write [-w16] bus addr reg .. | watch bus addr [reg] [n] [ms] [s]\0";
-    for (const char *p = k_help; *p; p += strlen(p) + 1) sh_emitln(p);
+
+#ifdef SHELL_OLD
+#define HELP_OTHER_BUILD "{t}"
+#else
+#define HELP_OTHER_BUILD "{o}"
+#endif
+
+/* The text is share/<app>/help.txt, the SD copy first, not a string in every resident
+ * shell. Opened by name: libdune's lookup costs about 500 B of code in each shell. A line
+ * that starts {o} or {t} belongs to one build of the shell only. */
+static __attribute__((noinline)) int help_from_file(void)
+{
+    int fd = open("/sd/share/" DUNEOS_APP_NAME "/help.txt", O_RDONLY);
+    if (fd < 0) fd = open("/share/" DUNEOS_APP_NAME "/help.txt", O_RDONLY);
+    if (fd < 0) return -1;
+    char chunk[48], line[112];
+    int ll = 0, n;
+    while ((n = (int)read(fd, chunk, sizeof(chunk))) > 0) {
+        for (int i = 0; i < n; i++) {
+            if (chunk[i] != '\n') { if (ll < (int)sizeof(line) - 1) line[ll++] = chunk[i]; continue; }
+            line[ll] = '\0';
+            ll = 0;
+            if (strncmp(line, HELP_OTHER_BUILD, 3) == 0) continue;
+            sh_emitln(line[0] == '{' && line[2] == '}' ? line + 3 : line);
+        }
+    }
+    close(fd);
+    return 0;
+}
+
+static __attribute__((noinline)) void cmd_help(void)
+{
+    if (help_from_file() == 0) return;
+    char names[96];
+    size_t o = 0;
+    for (size_t i = 0; i < sizeof(k_builtins) / sizeof(k_builtins[0]) && o + 12 < sizeof(names); i++)
+        o += (size_t)snprintf(names + o, sizeof(names) - o, " %s", k_builtins[i]);
+    sh_emitln("Built-in commands:");
+    sh_emitln(names + 1);
 }
 #endif
 
@@ -844,22 +855,29 @@ static int run_script_file(int argc, char **argv);
 #define COMP_MAX   32
 #define COMP_NAME  64
 
-static char s_comp[COMP_MAX][COMP_NAME];
-static char s_comp_isdir[COMP_MAX];
-static int  s_comp_n;
+/* One block, taken for a Tab press and handed back by shell_comp_release(): a shell that
+ * is resident for hours would otherwise keep 2 KB of names it needs for a second. */
+typedef struct { char name[COMP_MAX][COMP_NAME]; char isdir[COMP_MAX]; } comp_tab_t;
 
-static const char *const k_builtins[] = {
-    "cd", "pwd", "echo", "test", "set", "exit", "help", "true", "false",
-    "export", "unset", "env", "jobs", "wait",
-};
+static comp_tab_t *s_comp_tab;
+static int         s_comp_n;
+
+#define s_comp(i) (s_comp_tab->name[i])
+
+static void shell_comp_release(void)
+{
+    free(s_comp_tab);
+    s_comp_tab = NULL;
+    s_comp_n = 0;
+}
 
 static void comp_add(const char *name, int isdir)
 {
     if (s_comp_n >= COMP_MAX) return;
     for (int i = 0; i < s_comp_n; i++)
-        if (strcmp(s_comp[i], name) == 0) return;   /* dedup (e.g. /bin + /sd/bin) */
-    sh_strlcpy(s_comp[s_comp_n], name, COMP_NAME);
-    s_comp_isdir[s_comp_n] = (char)isdir;
+        if (strcmp(s_comp(i), name) == 0) return;   /* dedup (e.g. /bin + /sd/bin) */
+    sh_strlcpy(s_comp(s_comp_n), name, COMP_NAME);
+    s_comp_tab->isdir[s_comp_n] = (char)isdir;
     s_comp_n++;
 }
 
@@ -921,7 +939,8 @@ static void comp_scan_dir(const char *dir, const char *base, int blen)
 }
 
 /*
- * Gather completions for the trailing token of line[0..len). Fills s_comp[].
+ * Gather completions for the trailing token of line[0..len). Fills the table, which the caller
+ * hands back with shell_comp_release(); 0 with no memory.
  *   *tok_start = index in line where the trailing token begins
  *   *base_off  = offset within that token where the completable prefix starts
  *                (past the last '/', for path arguments)
@@ -929,7 +948,9 @@ static void comp_scan_dir(const char *dir, const char *base, int blen)
  */
 static int shell_completions(const char *line, int len, int *tok_start, int *base_off)
 {
-    s_comp_n = 0;
+    shell_comp_release();
+    s_comp_tab = malloc(sizeof(*s_comp_tab));
+    if (!s_comp_tab) return 0;
 
     int ts = len;
     while (ts > 0 && line[ts - 1] != ' ') ts--;
@@ -973,11 +994,11 @@ static int shell_completions(const char *line, int len, int *tok_start, int *bas
 static int shell_comp_lcp(char *out, int outsz)
 {
     if (s_comp_n == 0) { if (outsz) out[0] = '\0'; return 0; }
-    sh_strlcpy(out, s_comp[0], outsz);
+    sh_strlcpy(out, s_comp(0), outsz);
     int l = (int)strlen(out);
     for (int i = 1; i < s_comp_n; i++) {
         int j = 0;
-        while (j < l && s_comp[i][j] && s_comp[i][j] == out[j]) j++;
+        while (j < l && s_comp(i)[j] && s_comp(i)[j] == out[j]) j++;
         l = j; out[l] = '\0';
     }
     return l;
@@ -986,8 +1007,8 @@ static int shell_comp_lcp(char *out, int outsz)
 static const char *shell_comp_name(int i, int *isdir)
 {
     if (i < 0 || i >= s_comp_n) return NULL;
-    if (isdir) *isdir = s_comp_isdir[i];
-    return s_comp[i];
+    if (isdir) *isdir = s_comp_tab->isdir[i];
+    return s_comp(i);
 }
 #endif
 
@@ -1000,8 +1021,14 @@ static const char *shell_comp_name(int i, int *isdir)
 #define SH_VARNAME 24
 #define SH_VARVAL  192
 
-static struct { char name[SH_VARNAME]; char val[SH_VARVAL]; } s_vars[SH_MAXVARS];
+/* Taken when the first variable is set and given back when the last is unset: a resident
+ * shell that never assigns one holds no 2.5 KB table. */
+typedef struct { char name[SH_VARNAME]; char val[SH_VARVAL]; } sh_var_t;
+static sh_var_t *s_vars;
 static int s_nvars;
+#ifndef SH_VARS_ALLOC
+#define SH_VARS_ALLOC(n) malloc(n)
+#endif
 static int s_status;       /* $? — exit status of the last command */
 #ifdef SHELL_FULL
 #ifdef SHELL_SH
@@ -1040,17 +1067,24 @@ static const char *var_get(const char *name)
     return e ? e : "";
 }
 
-static void var_set(const char *name, const char *val)
+static int var_set(const char *name, const char *val)
 {
     SUB_NOTE(name);
     int i = var_find(name);
     if (i < 0) {
-        if (s_nvars >= SH_MAXVARS) return;
+        if (s_nvars >= SH_MAXVARS) return -ENOSPC;
+        if (!s_vars && !(s_vars = SH_VARS_ALLOC(sizeof(sh_var_t) * SH_MAXVARS))) return -ENOMEM;
         i = s_nvars++;
         sh_strlcpy(s_vars[i].name, name, SH_VARNAME);
     }
     sh_strlcpy(s_vars[i].val, val, SH_VARVAL);
     if (getenv(name)) setenv(name, val, 1);   /* an exported variable stays exported */
+    return 0;
+}
+
+static void var_fail(int rc)
+{
+    sh_outln(rc == -ENOSPC ? "shell: too many variables" : "shell: out of memory");
 }
 
 /* PATH and HOME are variables the shell has from the start, exported to its children. */
@@ -1066,6 +1100,16 @@ static __attribute__((unused)) void shell_env_init(void)
     for (unsigned i = 0; i < sizeof(init) / sizeof(init[0]); i++) setenv(init[i][0], init[i][1], 0);
 }
 
+struct sh_frame;
+static struct sh_frame *s_frame;
+
+/* The table goes back when no variable is left, but never while a function or subshell frame
+ * is open: its restore of a saved variable must not need memory, so it cannot fail. */
+static void var_table_trim(void)
+{
+    if (s_nvars == 0 && !s_frame) { free(s_vars); s_vars = NULL; }
+}
+
 static void var_unset(const char *name)
 {
     SUB_NOTE(name);
@@ -1073,6 +1117,7 @@ static void var_unset(const char *name)
     if (i < 0) return;
     s_nvars--;
     memmove(&s_vars[i], &s_vars[i + 1], (size_t)(s_nvars - i) * sizeof(s_vars[0]));
+    var_table_trim();
 }
 
 /* The text of `v`, cut where the expansion buffer ends. */
@@ -1179,6 +1224,7 @@ static __attribute__((noinline)) void frame_pop(void)
     }
     s_frame = f->prev;
     free(f);
+    var_table_trim();
 }
 
 static sh_func_t *func_find(const char *name)
@@ -1745,7 +1791,8 @@ static __attribute__((noinline)) int cmd_export(int argc, char **argv)
         memcpy(name, argv[i], nl);
         name[nl] = '\0';
         const char *val = eq ? eq + 1 : var_get(name);
-        if (eq) var_set(name, val);
+        int vrc = eq ? var_set(name, val) : 0;
+        if (vrc < 0) { var_fail(vrc); return 1; }
         if (setenv(name, val, 1) != 0) { sh_outln("export: out of memory"); return 1; }
     }
     return 0;
@@ -1847,9 +1894,15 @@ static __attribute__((noinline)) int cmd_local(int argc, char **argv)
         v->existed = i >= 0;
         sh_strlcpy(v->name, name, SH_VARNAME);
         sh_strlcpy(v->val, i >= 0 ? s_vars[i].val : "", SH_VARVAL);
+        int vrc = var_set(name, eq ? eq + 1 : "");
+        if (vrc < 0) {
+            free(v);
+            var_fail(vrc);
+            s_loop_ctl = LOOP_RETURN;
+            return 1;
+        }
         v->next = s_frame->saved;
         s_frame->saved = v;
-        var_set(name, eq ? eq + 1 : "");
     }
     return 0;
 }
@@ -2756,9 +2809,10 @@ static __attribute__((noinline)) void run_assign(const char *name, char *val)
     char *v = malloc(SH_VARVAL);
     if (!v) { sh_outln("shell: out of memory"); s_status = 1; return; }
     expand_value(val, v, SH_VARVAL);
-    var_set(name, v);
+    int rc = var_set(name, v);
     free(v);
-    s_status = 0;
+    if (rc < 0) var_fail(rc);
+    s_status = rc < 0 ? 1 : 0;
 }
 
 #ifdef SHELL_OLD
@@ -2974,7 +3028,7 @@ static __attribute__((noinline)) int state_read(const char *path, char *text, in
     int fd = open(path, O_RDONLY);
     if (fd < 0) return -errno;
     char chunk[128], line[SH_VARVAL], name[SH_VARNAME];
-    int  ll = 0, st = 0, nv = 0, got = 0, tl = 0, n;
+    int  ll = 0, st = 0, nv = 0, got = 0, tl = 0, n, rc = 0;
     while ((n = (int)read(fd, chunk, sizeof(chunk))) > 0) {
         for (int i = 0; i < n; i++) {
             char c = chunk[i];
@@ -2987,12 +3041,13 @@ static __attribute__((noinline)) int state_read(const char *path, char *text, in
             else if (st == 1) { sh_strlcpy(s_cwd, line, CWD_MAX); st = 2; }
             else if (st == 2) { nv = atoi(line); s_nvars = 0; st = nv > 0 ? 3 : 5; }
             else if (st == 3) { sh_strlcpy(name, line, sizeof(name)); st = 4; }
-            else { var_set(name, line); st = ++got >= nv ? 5 : 3; }
+            else { int vrc = var_set(name, line); if (vrc < 0 && !rc) rc = vrc; st = ++got >= nv ? 5 : 3; }
         }
     }
     close(fd);
     if (text) text[tl] = '\0';
-    return st == 5 ? 0 : -EIO;
+    var_table_trim();
+    return rc ? rc : st == 5 ? 0 : -EIO;
 }
 
 #ifndef SHELL_SH
@@ -3021,10 +3076,11 @@ static __attribute__((noinline)) void handoff(const char *line)
     }
     char *argv[] = { "sh", "-p", in, out };
     int st = run_app_path("sh", path, 4, argv, stream_sink, NULL);
-    state_read(out, NULL, 0);
+    int rd = state_read(out, NULL, 0);
     unlink(in);
     unlink(out);
     s_status = st;
+    if (rd == -ENOMEM) { sh_outln("shell: out of memory"); s_status = 1; }
 }
 #endif
 #endif
@@ -3129,7 +3185,8 @@ static __attribute__((noinline)) void ctrl_for(stmts_t *S, const char *var, cons
     int    wc = expand_tokenize(words, wbuf, FOR_WORDS_BYTES, wv, FOR_WORDS_MAX);
     if (expand_refused(FOR_WORDS_MAX)) { free(wbuf); s_status = 2; return; }
     for (int w = 0; w < wc; w++) {
-        var_set(var, wv[w]);
+        int vrc = var_set(var, wv[w]);
+        if (vrc < 0) { var_fail(vrc); s_status = 1; break; }
         ctrl_run_range(S, body, end, 1);
         if (loop_stops()) break;
     }

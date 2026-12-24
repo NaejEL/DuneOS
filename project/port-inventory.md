@@ -80,7 +80,7 @@ port needs it (Phase 29, the first target on another SDK).
 
 | File | Kinds | Interface | Phase 28 action | Note |
 | --- | --- | --- | --- | --- |
-| `kernel/duneos_loader/CMakeLists.txt` | cfg | none | keep | `idf_component_register` |
+| `kernel/duneos_loader/CMakeLists.txt` | cfg, isa | none | keep | `idf_component_register` |
 | `kernel/duneos_loader/Kconfig` | cfg, isa | none | retarget | exec-pool options `depends on IDF_TARGET_ARCH_XTENSA`; add the RISC-V arm |
 | `kernel/duneos_loader/include/duneos/loader.h` | api, inc | abi | keep | `esp_err_t` in the public API |
 | `kernel/duneos_loader/src/captured_stdout.c` | api | none | keep | `esp_err_t` mapping |

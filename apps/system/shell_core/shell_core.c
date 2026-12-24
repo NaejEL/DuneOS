@@ -168,6 +168,7 @@ static void build_prompt(char *out, size_t sz)
 static int         shell_completions(const char *line, int len, int *tok_start, int *base_off);
 static int         shell_comp_lcp(char *out, int outsz);
 static const char *shell_comp_name(int i, int *isdir);
+static void        shell_comp_release(void);
 static int         shell_idle(void);
 static void        shell_before_prompt(void);
 static int         shell_input_wait(int fd, int *printed);
@@ -207,7 +208,7 @@ static void complete_line(const char *prompt, char *buf, int *np, int *pp, int m
     int n = *np, pos = *pp;
     int tok_start, base_off;
     int cnt = shell_completions(buf, pos, &tok_start, &base_off);
-    if (cnt <= 0) return;
+    if (cnt <= 0) { shell_comp_release(); return; }
 
     int typed = pos - (tok_start + base_off);
     char lcp[128];
@@ -242,6 +243,7 @@ static void complete_line(const char *prompt, char *buf, int *np, int *pp, int m
         }
         raw_write("\r\n", 2);
     }
+    shell_comp_release();
     refresh_line(prompt, buf, n, pos);
 }
 
@@ -285,7 +287,7 @@ static void buf_cut(char *buf, int *n, int from, int to)
  * Ctrl-K kill to EOL;  Ctrl-U kill to start;  Ctrl-W kill word;
  * Ctrl-L clear screen;  ↑ ↓ history;  Tab completion;  Ctrl-C cancel.
  */
-static int read_line(char *buf, int max, const char *prompt, int *cancel)
+static __attribute__((noinline)) int read_line(char *buf, int max, const char *prompt, int *cancel)
 {
     int n = 0, pos = 0;
     *cancel = 0;

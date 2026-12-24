@@ -1,14 +1,18 @@
 # Measured RAM capacity of the board, read by `dbt system size` (MEM-01, tools/dbt/rambudget.py).
 # Hand-edited, not bspgen-generated. `null` = not measured: the gate prints "not measured".
 # Fill the nulls from `free` after a boot (board run B3) and put the date and the build in `source`.
-# RAM-05: INTERNAL free and largest in this file were measured before the S3's idle RAM was used. The 32 KB bank
-# at 0x3FCF0000 now serves the heap first (idle largest block 143360 B against 114688 B measured on the branch
-# prototype) and the 16 KB half of the data cache leaves the allocator for /tmp's chunk pool, so INTERNAL free reads
-# up to 16384 B lower. The figures below are not edited without a board run (tests/board/ram05_heap_map.yaml).
+# RAM-05: the S3's idle RAM serves the heap (the 32 KB bank at 0x3FCF0000 first, the 16 KB half of the data cache
+# leaves the allocator for /tmp's chunk pool). The INTERNAL free and largest figures, the baseline and the access
+# point's cost are the board runs of 2026-12-24 on 54b86363 (cardputer-full, and tests/board/ram05_heap_map.yaml on
+# cardputer-train), taken after RAM-05. The station's cost and the largest block with a station are older deltas.
 exec_pool:
   value: 65536
   source: "CONFIG_DUNEOS_EXEC_POOL_KB=64 (kernel/duneos_loader/Kconfig); boot log 'exec pool ... (64 KB)'"
   date: 2026-12-15
+exec_overflow_max:
+  value: 32768
+  source: "computed: CONFIG_DUNEOS_EXEC_OVERFLOW_KB=32 (kernel/duneos_loader/Kconfig), the most one or two overflow ranges of the 8-bit heap hold together; a load that no extent of the 64 KB pool serves takes a range sized to that app and gives it back with its last block, and is refused when the internal heap would fall under wifi_min_free_internal. Pending the board run (tests/board/exec-overflow-s3.yaml)"
+  date: 2026-12-24
 arena:
   value: 65536
   source: "CONFIG_DUNEOS_APP_ARENA_KB=64 (sdkconfig.defaults:123); free: 'app arena' size 65536"
@@ -22,13 +26,13 @@ psram:
   source: "board.yaml psram_size_mb: 0 (ESP32-S3FN8)"
   date: 2026-12-15
 internal_free_at_kernel_ready:
-  value: 161692
-  source: "derived: previous value 133492 + idle gain 28200 (idle free 90880 with RAM-02 alone -> 119080, board run 2026-12-16 RAM-03, cardputer-full, build e2ae6b1c)"
-  date: 2026-12-16
+  value: 166776
+  source: "measured: tests/board/ram05_heap_map.yaml, cardputer-train (no launcher), idle MemFreeBytes 166776 (the driver read 169508 just before its init), board run 2026-12-24 on 54b86363"
+  date: 2026-12-24
 internal_largest_at_kernel_ready:
-  value: 75776
-  source: "idle with services + launcher, INTERNAL largest 75776 (board run 2026-12-16 RAM-03, build e2ae6b1c, cardputer-full)"
-  date: 2026-12-16
+  value: 131072
+  source: "measured: cardputer-full idle with the launcher, MemLargest 128 to 132 kB (the low end), board run 2026-12-24 on 54b86363"
+  date: 2026-12-24
 margins:
   internal: 8192
   arena: 8192
@@ -39,11 +43,11 @@ margins:
 # builds the stack, so the floor is compared to this, never to the memory left after WiFi.
 # An app of a profile that is not in `apps` is charged against it; one in `apps` and absent earns no credit.
 wifi_baseline:
-  internal_free: 119080
-  internal_largest: 75776
-  apps: [kb_iomatrix, usb_shell, battery_pub, logd, launcher]
-  source: "board run 2026-12-16 RAM-03 (build e2ae6b1c), cardputer-full, idle with the launcher, no WiFi: INTERNAL free 119080, largest 75776"
-  date: 2026-12-16
+  internal_free: 150348
+  internal_largest: 131072
+  apps: [kb_iomatrix, usb_shell, syslogd, launcher]
+  source: "board run 2026-12-24 on 54b86363, cardputer-full, idle with the launcher, no WiFi: MemFreeBytes 150348, MemLargest 128 to 132 kB (the low end), ArenaFree 4 kB"
+  date: 2026-12-24
 
 # The network ledger (NET-RAM-01, `dbt ram-ledger`, project/net-ram-ledger.md): every figure is
 # `{value, source, date, commit}`, `source` being map | measured | computed | estimate, and an
@@ -101,7 +105,8 @@ network:
       internal_bytes: { value: 41304, source: measured, date: 2026-12-20, commit: "5937e080", note: "cardputer-full, tests/board/net_ram_baseline.yaml point 1 -> 2: INTERNAL free 113420 -> 72116, wifi_daemon resident and associated to the peer's open AP; the permanent part was already taken by an earlier bring-up of this boot" }
       internal_largest_after: { value: 31744, source: measured, date: 2026-12-16, commit: "e2ae6b1c", note: "cardputer-full, WiFi up, also after launcher stop/start" }
     ap:
-      internal_bytes: { value: 54324, source: measured, date: 2026-12-20, commit: "5937e080", note: "cardputer-full, net_ram_baseline.yaml point 1 -> 3: 113420 -> 59096, soft-AP up after `iw disconnect`, wifi_daemon and ap_smoke resident" }
+      internal_bytes: { value: 41136, source: measured, date: 2026-12-24, commit: "54b86363", note: "tests/board/ram05_heap_map.yaml, cardputer-train: driver init 31168 + lwIP 4012 + wlan0 attach 544 + ap0 up 5056 + addressed 356, from the free the driver read before its init" }
+      internal_largest_after: { value: 79872, source: measured, date: 2026-12-24, commit: "54b86363", note: "cardputer-full, the access point on (hostapd, Settings in the exec pool, a phone had just left): MemLargest 78 kB, MemFree 88 kB, MemMinFree 87 kB; tests/board/ram05_heap_map.yaml on cardputer-train: largest 118784 with the access point up and no launcher; the driver init -31168, lwIP -4012, wlan0 attach -544, ap0 up -5056, addressed -356 from an idle 169508" }
     apsta:
       internal_bytes: { value: 54400, source: measured, date: 2026-12-20, commit: "5937e080", note: "cardputer-full, net_ram_baseline.yaml point 1 -> 4: 113420 -> 59020, soft-AP up and the station associated again; ap_smoke started while the station is associated exits with code 1 (the repeat cycles)" }
   per_unit:

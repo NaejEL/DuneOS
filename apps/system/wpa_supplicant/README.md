@@ -40,14 +40,17 @@ It also has the clock set, by [ntpd](../ntpd/README.md), after it joined and the
 ## Usage
 
 ```text
-wpa_supplicant [-B] [-i wlan0] [-c FILE]
+wpa_supplicant [-i wlan0] [-c FILE]
 ```
 
 | Option | What it does |
 | --- | --- |
 | `-c FILE` | Read this configuration file, and save to it |
 | `-i wlan0` | The interface. `wlan0` is the only one |
-| `-B` | Accepted, changes nothing: use `&` to put it in the background |
+
+`-B` is refused by name, before any file or radio is touched: `wpa_supplicant: -B is not supported, use 'wpa_supplicant &'`, exit status 1. DuneOS has no `fork` and no way for a running program to leave its parent, so start the daemon with `wpa_supplicant &` (a job of the shell that read the line, which ends with that shell) or, to outlive it, with `start-stop-daemon -S -b -x wpa_supplicant`. A telnet session's jobs end with the session, so use `start-stop-daemon` there.
+
+A second copy refuses to run: when another running program of that name exists it prints `wpa_supplicant: already running` on standard error and in the kernel ring, and exits with status 1 before it writes a state file or touches the radio. A stopped service does not count; after `stop wpa_supplicant`, wait about a second before starting it again, because a stopping daemon still counts until it has left.
 
 ## The configuration file
 
@@ -98,4 +101,4 @@ the choice of an access point by its address (`bssid`) are not supported.
 - The board has no Unix sockets. `wpa_cli`, `iw` and the apps talk to the service as described in
   [the control interface](control-interface.md).
 - One interface, `wlan0`, and the lines above.
-- It always stays in the foreground, `-B` or not.
+- It always stays in the foreground; `-B` is refused by name.

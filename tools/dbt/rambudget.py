@@ -64,6 +64,32 @@ def wifi_min_free_internal(board: dict | None) -> int:
     return WIFI_MIN_FREE_INTERNAL if declared is None else int(declared)
 
 
+LOADER_KCONFIG = "kernel/duneos_loader/Kconfig"
+
+
+def exec_overflow_floor_net(root: Path | None = None) -> int:
+    """What the loader keeps free beside a running radio when it lends an exec overflow
+    (DUNEOS_EXEC_OVERFLOW_FLOOR_NET), read from its Kconfig so the model cannot drift."""
+    text = (Path(root if root is not None else Path(__file__).resolve().parents[2])
+            / LOADER_KCONFIG).read_text(encoding="utf-8")
+    match = re.search(r"config DUNEOS_EXEC_OVERFLOW_FLOOR_NET\b.*?\n\s+default\s+(\d+)", text, re.S)
+    if match is None:
+        raise ValueError(f"{LOADER_KCONFIG}: no DUNEOS_EXEC_OVERFLOW_FLOOR_NET")
+    return int(match.group(1))
+
+
+def _lends_heap(cap: dict) -> bool:
+    """The ESP32-S3 loader: an overflow range is a block of the internal heap, refused under a
+    floor. The plain ESP32 path (a keep rule, word stores) checks no floor."""
+    return bool(cap.get("exec_overflow_max")) and not cap.get("exec_keep")
+
+
+def overflow_floor(cap: dict, radio_up: bool) -> int:
+    """The floor the loader applies (loader.c exec_overflow_floor): the WiFi start watermark
+    with the radio down, DUNEOS_EXEC_OVERFLOW_FLOOR_NET with it up."""
+    return exec_overflow_floor_net() if radio_up else cap.get("wifi_min_free", WIFI_MIN_FREE_INTERNAL)
+
+
 def pool_external_min(root: Path | None = None) -> int:
     """The size above which a heap pool of a PSRAM board is placed in PSRAM
     (HEAP-PSRAM-01), read from the kernel header so the model cannot drift from it.
@@ -582,7 +608,7 @@ def _ap_is_hostapd_only(profile: dict) -> bool:
 
 def _network_rows(profile: dict, cap: dict, apps: list[AppRam], serving: bool = False,
                   built_apps: dict[str, AppRam] | None = None, modes: list[str] | None = None,
-                  unmeasured_ok: bool = False):
+                  unmeasured_ok: bool = False, handoff: bool = False):
     """The NET scenario: what the declared modes and units hold, against what is left of
     the measured boot, and the largest block each mode leaves. A figure that is only an
     estimate is charged and labelled; a mode or unit with none is `cost unknown`."""
@@ -643,8 +669,8 @@ def _network_rows(profile: dict, cap: dict, apps: list[AppRam], serving: bool = 
     free0 = _boot_free(cap)
     owned: tuple[str, ...] = ()
     handed_off = None
-    if serving:
-        owned = ("wpa_supplicant",) if modes else ()
+    if serving or handoff:
+        owned = ("wpa_supplicant",) if modes and serving else ()
         present = {a.name for a in apps}
         handed_off = {n: built_apps[n] for n in (cap.get("wifi_baseline") or {}).get("apps") or []
                       if n not in present and n in built_apps}
@@ -652,10 +678,16 @@ def _network_rows(profile: dict, cap: dict, apps: list[AppRam], serving: bool = 
     have_free = None if free0 is None else free0 - cost
     need_free = sum(v for _, v in items) + floor_free
     exec_rows: list = []
+    overflowed: list = []
     spill = 0
-    if serving and not cap.get("exec_in_data_pool"):
-        exec_rows, spill, _held = _exec_rows(cap, apps)
+    if not cap.get("exec_in_data_pool"):
+        placed, spill, _held, overflowed = _exec_place(cap, apps)
+        if serving:
+            exec_rows = placed
         need_free += spill
+        if spill and _lends_heap(cap):
+            # The loader refuses an overflow that leaves the heap under the radio-up floor.
+            need_free += max(0, exec_overflow_floor_net() - floor_free)
 
     named = sorted(items, key=lambda kv: -kv[1])
     per_unit = [kv for kv in named if not kv[0].startswith("mode ")]
@@ -681,6 +713,12 @@ def _network_rows(profile: dict, cap: dict, apps: list[AppRam], serving: bool = 
         who_largest = f"modes {'+'.join(modes)}"
     rows.append((f"Network floor: internal largest{tag}", floor_largest, have_largest,
                  who_largest))
+    if overflowed and not cap.get("exec_keep") and have_largest is not None:
+        # One range of the heap is one contiguous block: the biggest app beside the network must
+        # find it in the largest block the stack leaves.
+        block = max(_round4(a.exec) for a in overflowed)
+        rows.append((f"Network floor: exec overflow block{tag}", block, have_largest,
+                     f"{max(overflowed, key=lambda a: a.exec).name} in one block of the internal heap"))
     if serving:
         rows += _remote_target_rows(cap, have_free, items, spill, have_largest, tag)
     return rows
@@ -719,6 +757,11 @@ def exec_in_data_pool(board_yaml: Path) -> bool:
 
 
 def _exec_rows(cap: dict, apps: list[AppRam]):
+    """The three figures of `_exec_place`; see there."""
+    return _exec_place(cap, apps)[:3]
+
+
+def _exec_place(cap: dict, apps: list[AppRam]):
     """(rows, 8-bit bytes the scenario may hold, 8-bit bytes its apps hold resident) of the exec
     pool check. With one pool the apps' code is summed against it less its margin. With the
     plain ESP32's IRAM-only range plus overflow ranges, each app is placed whole, in the order
@@ -735,10 +778,10 @@ def _exec_rows(cap: dict, apps: list[AppRam]):
     top = _top(apps, lambda a: a.exec)
     margin = cap["margins"]["exec"]
     if cap["exec_pool"] is None:
-        return [("exec pool", need, None, top)], 0, 0
+        return [("exec pool", need, None, top)], 0, 0, []
     bound = cap.get("exec_overflow_max") or 0
     if not bound:
-        return [("exec pool", need, cap["exec_pool"] - margin, top)], 0, 0
+        return [("exec pool", need, cap["exec_pool"] - margin, top)], 0, 0, []
 
     keep = cap.get("exec_keep") or 0
     iram_have = cap["exec_pool"] - (0 if keep else margin)
@@ -770,7 +813,7 @@ def _exec_rows(cap: dict, apps: list[AppRam]):
         rows.append((f"exec pool placement of {a.name}", a.exec, max(free1, bound - ov),
                      f"{a.name} fits no range whole (IRAM-only extent {free1} B, overflow bound "
                      f"{bound} B with {ov} B taken)"))
-    return rows, (charge if over or keep else 0), ov
+    return rows, (charge if over or keep else 0), ov, over
 
 
 def _top(apps: list[AppRam], pick) -> str:
@@ -778,7 +821,8 @@ def _top(apps: list[AppRam], pick) -> str:
     return ", ".join(f"{n} {v} B" for v, n in rows)
 
 
-def _scenario_checks(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | None, int | None, str]]:
+def _scenario_checks(cap: dict, apps: list[AppRam],
+                     radio_up: bool = False) -> list[tuple[str, int | None, int | None, str]]:
     """(resource, need, have, contributors); have None when not measured."""
     m = cap["margins"]
     psram = bool(cap.get("psram"))
@@ -811,6 +855,12 @@ def _scenario_checks(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | Non
         rows.append(("internal RAM + arena", need, have,
                      _top(apps, lambda a: a.data + a.heap + a.stack)
                      + (f", load transient of {peak_app.name} {peak} B" if peak_app else "")))
+
+    if spill and _lends_heap(cap):
+        floor = overflow_floor(cap, radio_up)
+        rows.append(("internal heap kept by the exec overflow", floor + spill + peak,
+                     free, f"floor {floor} B ({'radio up' if radio_up else 'WiFi start watermark'}) + "
+                     f"overflow {spill} B + load transient {peak} B"))
 
     # The arena serves the data pool, heap pool and stack of a no-PSRAM board; the
     # load's transient buffers come from the heap. With no arena (PSRAM board) the
@@ -872,8 +922,9 @@ def check_scenarios(profile: dict, cap: dict, built: dict, unbuilt: list[str],
             rows = _network_rows(profile, cap, apps, serving=label.startswith(SERVICE_LABEL),
                                  built_apps=built)
         else:
-            rows = _scenario_checks(_with_wifi_stack(cap) if label in (WIFI_UP_LABEL, NTPD_Q_LABEL) else cap,
-                                    apps)
+            wifi_up = label in (WIFI_UP_LABEL, NTPD_Q_LABEL)
+            rows = _scenario_checks(_with_wifi_stack(cap) if wifi_up else cap, apps,
+                                    radio_up=wifi_up or boots_wifi(profile))
         if label == "S1 boot" and boots_wifi(profile):
             rows += _wifi_rows(cap, apps)
         if label == "S1 boot":
@@ -1124,7 +1175,7 @@ def _daemon_rows(profile: dict, cap: dict, apps: list[AppRam], label: str,
     if daemon == "hostapd" and not cap.get("exec_in_data_pool"):
         rows += sequence_rows(profile, cap, sizes)
     rows += _network_rows(profile, cap, apps, modes=[NETWORK_DAEMONS[daemon]],
-                          unmeasured_ok=True)
+                          unmeasured_ok=True, handoff=True, built_apps=built)
     return rows
 
 
