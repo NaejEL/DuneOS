@@ -293,7 +293,7 @@
 {"lang": "cpp", "lines": 57, "path": "apps/system/ntpd/sntp.h", "sha256": "433100f6854b4271ce1bfbfa811bbf0989d45f70bcb687b7b766dc1558cb3f6a", "size": 2044}
 {"lang": "other", "lines": 28, "path": "apps/system/shell_core/help.txt", "sha256": "0eb20e0f64f4ded4db2bfc6e11843e159b69e0ba1b298b7a408269a32ff743b4", "size": 1591}
 {"lang": "cpp", "lines": 78, "path": "apps/system/shell_core/shell_bg.h", "sha256": "439cd6df3eb85b8f13ef60ffc3aee4f68a043c8ba7557310aeadbaf6e0285859", "size": 2483}
-{"lang": "cpp", "lines": 3763, "path": "apps/system/shell_core/shell_cmds.c", "sha256": "3ace434a10dfb82cabe8556def6cdeffb887cb842c794efaefe2a3d5d1223331", "size": 132005}
+{"lang": "cpp", "lines": 3760, "path": "apps/system/shell_core/shell_cmds.c", "sha256": "0b57f76841fca552ba94bb9f287ee3543564f46dec8da21bdbe929bad0d7559c", "size": 131976}
 {"lang": "cpp", "lines": 492, "path": "apps/system/shell_core/shell_complete.h", "sha256": "4bac5e41038321a4110af3ea4d2e92cc68fd7a553cc48d3c2f963f6d7bc16af1", "size": 18736}
 {"lang": "cpp", "lines": 37, "path": "apps/system/shell_core/shell_config.h", "sha256": "dd5e8fc6abe984aff1a84e8e685f96634122d860da8e4fc1f17d17e1fc60f3c2", "size": 1356}
 {"lang": "cpp", "lines": 482, "path": "apps/system/shell_core/shell_core.c", "sha256": "2ef3a2d48279734efef7823ab684b92326ec218b9bfead5b488dc787546425d2", "size": 17426}
