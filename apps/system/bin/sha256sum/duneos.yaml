@@ -1,0 +1,6 @@
+name: sha256sum
+version: "0.1.0"
+required_abi_version: 1
+permissions: 32           # FS_READ — also reads /tmp/.exec_args
+sources:
+  - $ROOT/lib/sha256/sha256.c

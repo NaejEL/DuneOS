@@ -52,6 +52,15 @@ gvfs-mtp accepts only whole-file pushes and `cp` needs open-for-write and set-at
 
 Target resolution with no argument is board first, then a DuneOS MSC volume, then a mounted volume holding the manifest, then `.duneos_sd`; two matches of one kind are refused.
 
+## Addendum 2026-12-24 (SERIAL-RX-01): a board with no USB device controller
+
+The plain ESP32 behind a CP2104 (M5Stack Core) has neither MTP nor MSC, so its card cannot appear on the PC. This ADR's decision is unchanged for every board with USB file transfer; the Core gets a third target in `dbt`, which writes the card through the serial shell.
+
+- **`rb` and `rx` on the board.** The shell exports `TTY`; the two commands put that device in raw mode, receive YMODEM (`rb`, exact length, folders) or XMODEM (`rx`), write `<name>.part` and rename it after the last block, so a stop leaves no half-written file. A serial shell watches for Ctrl-C only while `ISIG` is set, so a transfer is not read by the shell.
+- **One session per run, at 460800.** XMODEM alone costs about 1.5 s per file; a YMODEM batch about 0.1 s. The line goes back to 115200 in the same typed command. If nothing answers at 460800 the board is cancelled there and the batch is asked again at 115200.
+- **Checked by `sha256sum`.** A mismatch is removed and sent once more, then reported failed; the deploy manifest and removal behave as for MTP. `dbt` names only paths it writes or records and never lists a card folder.
+- **Chosen by the board, never by what is plugged in.** A board with `console: uart` and no `usb.mtp` or `usb.msc` goes to the serial shell, so a CardPuter on the bus is never written with the Core's tree.
+
 ## Addendum 2026-12-24 (PORT-P4-11): the Guition's connector
 
 The Guition JC4880P443C (ESP32-P4) gets the same file transfer and shell on the one connector it is flashed through; its second, high-speed connector is unused by decision. The responder, the class driver and the ABI are unchanged. What differs is the PHY.

@@ -538,7 +538,7 @@ def cmd_system_deploy(args) -> None:
                          sweep_stale_programs)
     from .flashimg import stage_sd_tree
     name, profile = resolve_profile(getattr(args, "profile", None))
-    target = open_target(args, auto=True)
+    target = open_target(args, auto=True, board=profile.get("board") or "")
     app_map = _app_map()
     found = board_record.mismatches(
         [(n, app_map[n]) for n in profile_groups.apps_sd(profile) if n in app_map],

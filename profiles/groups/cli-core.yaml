@@ -63,3 +63,7 @@ members:
 # one printed line, on a board that lacks it).
 excluded:
   start-stop-daemon: only the images with a telnet service and the full ones carry it (a serial shell ends only when told to, so `&` is enough there); elsewhere copy it to the SD card
+  rx: serial deploy tool, carried only by the images of a board with a UART console and no USB file transfer (the plain ESP32 profiles list it by name)
+  rb: serial deploy tool, carried only by the images of a board with a UART console and no USB file transfer (the plain ESP32 profiles list it by name)
+  stty: serial deploy tool, carried only by the images of a board with a UART console and no USB file transfer (the plain ESP32 profiles list it by name)
+  sha256sum: serial deploy tool, carried only by the images of a board with a UART console and no USB file transfer (the plain ESP32 profiles list it by name)

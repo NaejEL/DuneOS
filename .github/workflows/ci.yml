@@ -56,6 +56,9 @@ jobs:
       # and the self-proof step after it.
       - name: Run dbt Python unit tests
         run: |
+          # lrzsz: test_xymodem_pty.py drives the real sx and sb against the host rb and rx.
+          sudo apt-get update
+          sudo apt-get install -y lrzsz
           python -m pip install --upgrade pip
           # pyyaml: duneos-bspgen.py sys.exit()s at import time without it,
           # which would abort collection rather than fail a test.
@@ -210,7 +213,8 @@ jobs:
           # STOP-FORCE-01 verifier round 1 added 9 (test_kernel_sections.py: /dev reads run in a section unless the driver declares read_waits, a launch and a spawn are one section, the timer's refused post goes through the policy, a wrapper is compiled where its export is) and raised it by 9.
           # STOP-FORCE-01 verifier round 2 added 3 (test_kernel_sections.py: an ignored stop is ended at the outermost section end only, with its two planted cases) and raised it by 3.
           # The merge of the 2026-12-24 train (BENCH-FIX-01, STOP-FORCE-01) into train 2 adds 60: those 54 and the 6 per-file cases of the two new apps (recover, test_input) and of the new scripts: 4786 collected, 4770 ran where the cross compilers are, less the 11 this job skips for want of one.
-          FLOOR=4759
+          # SERIAL-RX-01 added 107 collected tests net (the interruption table, the .part and manifest cases and the earlier ones: the serial target, the sender against the host rb and rx on a pseudo-terminal, the first-transfer script, the per-file cases of the four commands; the four lrzsz cases run here because this job installs lrzsz) and raised it by 107; its host suites (test_xymodem, test_sha256, test_stty_cli, test_shell_tty) are host C suites, which have no CI floor.
+          FLOOR=4858
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

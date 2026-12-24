@@ -21,6 +21,14 @@ def _git(*args: str) -> str:
                           capture_output=True, text=True, check=True).stdout
 
 
+SERIAL_DEPLOY_BINS = {"rx", "rb", "stty", "sha256sum"}   # a board with no USB file transfer carries them
+
+
+def usb_transfer(cfg: dict) -> bool:
+    usb = cfg.get("usb") or {}
+    return "mtp" in usb or "msc" in usb
+
+
 def _system_bins() -> set[str]:
     return {Path(p).parts[3] for p in _git("ls-files", "--", "apps/system/bin").splitlines()
             if len(Path(p).parts) > 4 and Path(p).name == "duneos.yaml"}
@@ -46,5 +54,7 @@ def test_full_profile_ships_every_system_bin(profile):
     psram = cfg.get("psram_size_mb", 0)
     wanted = _system_bins() - (set() if psram else {"sh"})   # sh needs PSRAM (ADR 074)
     wanted -= set() if cfg.get("companions") else {"companion"}   # companion needs a companion chip (ADR 076)
+    if usb_transfer(cfg):
+        wanted -= SERIAL_DEPLOY_BINS
     missing = sorted(wanted - shipped)
     assert not missing, f"{profile} does not ship: {missing}"

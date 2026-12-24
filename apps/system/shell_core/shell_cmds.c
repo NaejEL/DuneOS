@@ -87,6 +87,13 @@ extern int  duneos_child_stop(int pid);
 
 #define CHILD_POLL_MS 100   /* the wait's bound: the console is watched between */
 
+/* The console's line settings around a foreground command: kept before it starts,
+ * given back when it was killed. Backends with no terminal define neither. */
+#ifndef SHELL_HAS_TTY
+static inline void sh_tty_save(void) {}
+static inline void sh_tty_restore(void) {}
+#endif
+
 extern char **environ;
 static const char *var_get(const char *name);
 static void sh_write(const char *data, int len);   /* defined by the backend */
@@ -743,6 +750,7 @@ static int run_app_path(const char *cmd, const char *path, int argc, char **argv
     int pid = 0;
     int up  = s_stream ? s_stream->up : 0;
     if (s_stream) s_stream->up = 0;
+    sh_tty_save();
     int rc  = child_start(cmd, path, argc, argv, up, 0, &pid);
     if (rc != 0) return rc;
 
@@ -754,7 +762,10 @@ static int run_app_path(const char *cmd, const char *path, int argc, char **argv
     void *ec = s_emode == ERR_FILE ? &s_efd : NULL;
     for (;;) {
         rc = duneos_child_wait_err(pid, &code, sink, ctx, es, ec, CHILD_POLL_MS);
-        if (rc == 0) return code;
+        if (rc == 0) {
+            if (stopped || code >= 128) sh_tty_restore();
+            return code;
+        }
         if (rc != -ETIMEDOUT) {
             sh_outf("%.48s: wait failed (%s)", cmd, strerror(-rc));
             return 1;
@@ -1005,8 +1016,14 @@ static void var_set(const char *name, const char *val)
 /* PATH and HOME are variables the shell has from the start, exported to its children. */
 static __attribute__((unused)) void shell_env_init(void)
 {
-    setenv("PATH", DEFAULT_PATH, 0);
-    setenv("HOME", "/", 0);
+    static const char *const init[][2] = {
+        { "PATH", DEFAULT_PATH },
+        { "HOME", "/" },
+#ifdef SHELL_TTY
+        { "TTY", SHELL_TTY },
+#endif
+    };
+    for (unsigned i = 0; i < sizeof(init) / sizeof(init[0]); i++) setenv(init[i][0], init[i][1], 0);
 }
 
 static void var_unset(const char *name)

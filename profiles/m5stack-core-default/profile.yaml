@@ -9,6 +9,10 @@ description: "M5Stack Core — uart_shell on the CP2104 port, the 320x240 displa
 apps_flash:
   - uart_shell
   - {group: cli-core}
+  - rx
+  - rb
+  - stty
+  - sha256sum
   - battery_daemon
   - launcher
   - recover

@@ -15,6 +15,10 @@ description: "M5Stack Core with the M5Bala LED bars — m5stack-core-default plu
 apps_flash:
   - uart_shell
   - {group: cli-core}
+  - rx
+  - rb
+  - stty
+  - sha256sum
   - battery_daemon
   - launcher
   - recover

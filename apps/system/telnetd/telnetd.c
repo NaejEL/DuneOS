@@ -13,6 +13,7 @@
 
 #define SHELL_BANNER     "DuneOS telnet"
 #define SHELL_EOF_ON_ZERO            /* socket read()==0 ⇒ peer closed ⇒ end session */
+#include <stdlib.h>
 #include "../shell_core/shell_core.c"
 
 #include "duneos/socket.h"
@@ -41,6 +42,9 @@ void app_main(void)
     const char *why = TELNETD_USAGE;
     telnetd_args_t args;
     if (telnetd_parse_args(argc, argv, &args) != 0) goto fail;
+
+    /* Started by hand from a serial shell it inherits that console's TTY: rx and rb here would take the serial line. */
+    unsetenv("TTY");
 
     while (duneos_netif_wait_ip(3000) != 0) usleep(500000);
 

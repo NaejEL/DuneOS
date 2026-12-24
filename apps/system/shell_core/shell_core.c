@@ -17,6 +17,9 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <stdarg.h>
+#ifdef SHELL_TTY
+#include <termios.h>
+#endif
 
 #ifndef SHELL_BANNER
 #define SHELL_BANNER "DuneOS shell"
@@ -53,9 +56,43 @@ static int sh_read_byte(char *c)
  * (it would stall the child's output behind it): that backend has no Ctrl-C. */
 static int s_console_blocks;
 
+/* A shell that defines SHELL_TTY watches its console for Ctrl-C only while ISIG is set,
+ * as on Linux: a receiver puts the line in raw mode and owns every byte. */
+#ifdef SHELL_TTY
+static struct termios s_tty_saved;
+
+extern int ioctl(int fd, unsigned long request, ...);
+
+/* The line goes through ioctl, not tcgetattr/tcsetattr: those two wrappers are separate
+ * libdune members that only this code would pull into the image. On a console that is no
+ * terminal every call fails and nothing is changed. */
+static __attribute__((noinline)) void sh_tty_line(int set)
+{
+    ioctl(s_fd_r, set ? TCSETS : TCGETS, &s_tty_saved);
+}
+
+static void sh_tty_save(void)    { sh_tty_line(0); }
+static void sh_tty_restore(void) { sh_tty_line(1); }
+
+static void sh_tty_claim(void)
+{
+    sh_tty_line(0);
+    s_tty_saved.c_lflag |= ISIG;
+    sh_tty_line(1);
+}
+
+static int sh_isig(void)
+{
+    struct termios t;
+    return ioctl(s_fd_r, TCGETS, &t) != 0 || (t.c_lflag & ISIG);
+}
+#else
+static inline int sh_isig(void) { return 1; }
+#endif
+
 static int sh_poll_ctrl_c(void)
 {
-    if (s_console_blocks) return 0;
+    if (s_console_blocks || !sh_isig()) return 0;
     char chunk[16];
     int  n = (int)read(s_fd_r, chunk, sizeof(chunk));
     if (n <= 0) return 0;
@@ -384,6 +421,10 @@ static int read_line(char *buf, int max, const char *prompt, int *cancel)
 
 /* ----- include shared command dispatch ----------------------------------- */
 
+#ifdef SHELL_TTY
+#define SHELL_HAS_TTY
+#endif
+
 #include "shell_cmds.c"
 
 /* ----- main loop --------------------------------------------------------- */
@@ -401,6 +442,9 @@ static void shell_run(int fd_r, int fd_w)
     s_console_blocks = 1;
 #endif
     shell_set_console(fd_r, fd_w);
+#ifdef SHELL_TTY
+    sh_tty_claim();
+#endif
 
 #ifdef SHELL_FLUSH_ON_START
     /* Drain stale RX bytes buffered before the shell started.
