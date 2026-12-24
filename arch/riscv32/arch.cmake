@@ -146,7 +146,7 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
 
 # hal_pwm.c is written on hal/ledc_ll.h (esp_hal_ledc); the LEDC driver is only the comparison backend.
 if(_hal_pwm_idf)
-    list(APPEND DUNEOS_KERNEL_REQUIRES esp_driver_ledc)
+    list(APPEND DUNEOS_KERNEL_REQUIRES esp_driver_ledc)  # hal_pwm_idf.c:8
 endif()
 
 if(IDF_TARGET STREQUAL "esp32p4")
