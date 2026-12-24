@@ -37,6 +37,10 @@ typedef struct {
 
 /* Section entries and exits so far of the threads of (slot, gen) alone: another
  * app's busy thread never moves it. */
+/* A completed SD command or flash operation under the thread's section: the same mark as a
+ * section entry or exit, so the reap's bound counts it as progress. False when `task` is
+ * not a registered thread. */
+bool duneos_thread_reg_progress(duneos_thread_reg_t *r, const void *task);
 uint32_t duneos_thread_reg_activity(const duneos_thread_reg_t *r, const void *slot, uint32_t gen);
 
 void duneos_thread_reg_add(duneos_thread_reg_t *r, duneos_thread_reg_node_t *n,

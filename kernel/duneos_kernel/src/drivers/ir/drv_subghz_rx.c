@@ -251,7 +251,7 @@ static ssize_t sg_read(duneos_devfd_t *fd, void *buf, size_t len)
         if (fd->oflags & O_NONBLOCK) { errno = EAGAIN; return -1; }
         /* Inside a kernel section: sliced, so a stop request ends it. */
         xSemaphoreTake(s_sem, pdMS_TO_TICKS(100));
-        if (duneos_supervisor_stop_pending()) { errno = EINTR; return -1; }
+        if (duneos_supervisor_stop_pending() || duneos_supervisor_stop_overdue()) { errno = EINTR; return -1; }
     }
 }
 

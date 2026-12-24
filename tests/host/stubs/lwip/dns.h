@@ -3,7 +3,7 @@
 #include "lwip_fake.h"
 
 #define LWIP_IPV4 1
-#define LWIP_IPV6 0
+#define LWIP_IPV6 1
 
 #ifndef ERR_INPROGRESS
 #define ERR_INPROGRESS (-5)

@@ -45,6 +45,7 @@ bool duneos_supervisor_signal_point(void) { return false; }
 void duneos_supervisor_io_enter(void) {}
 void duneos_supervisor_io_leave(void) {}
 bool duneos_supervisor_stop_pending(void) { return false; }
+bool duneos_supervisor_stop_overdue(void) { return false; }
 
 err_t dns_gethostbyname_addrtype(const char *n, ip_addr_t *a, dns_found_callback f, void *arg,
                                  u8_t t)

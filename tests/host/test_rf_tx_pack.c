@@ -3,6 +3,7 @@
  * kernel/duneos_kernel/src/drivers/ir/rf_tx_pack.c.
  */
 
+#include <errno.h>
 #include "duneos/rf_tx_pack.h"
 #include "duneos/lirc_ioctl.h"
 #include "tassert.h"
@@ -166,8 +167,119 @@ static void test_a_full_buffer_resumes_where_it_stopped(void)
     CHECK(done);
 }
 
+/* A write goes out in pieces, so a stop is seen and progress marked between two: a piece
+ * reaches its budget and ends on a SPACE, never inside a mark. */
+static void test_a_write_is_cut_in_pieces_that_end_on_a_space(void)
+{
+    uint32_t w[] = {
+        LIRC_MODE2_PULSE | 9000, LIRC_MODE2_SPACE | 4500,
+        LIRC_MODE2_PULSE | 560,  LIRC_MODE2_SPACE | 560,
+        LIRC_MODE2_PULSE | 560,  LIRC_MODE2_SPACE | 600000,
+        LIRC_MODE2_PULSE | 560,  LIRC_MODE2_SPACE | 600000,
+        LIRC_MODE2_PULSE | 560,
+    };
+    CHECK_INT(rf_tx_piece_words(w, 9, 1000000), 8);       /* 1.2 s reached on the 8th word, a space */
+    CHECK_INT(rf_tx_piece_words(w + 8, 1, 1000000), 1);   /* the rest is shorter than the budget */
+    CHECK_INT(rf_tx_piece_words(w, 9, 5000), 2);          /* budget reached on a space */
+    CHECK_INT(rf_tx_piece_words(w, 9, 20000000), 9);      /* never reached: the whole list */
+    CHECK_INT(rf_tx_piece_words(w, 1, 1), 1);             /* a lone mark is sent as it is */
+    CHECK_INT(rf_tx_piece_words(w, 0, 1), 0);
+
+    size_t at = 0, pieces = 0;
+    while (at < 9) {
+        at += rf_tx_piece_words(w + at, 9 - at, 1000000);
+        pieces++;
+    }
+    CHECK_INT(at, 9);
+    CHECK_INT(pieces, 2);
+}
+
+static void test_a_word_longer_than_the_bound_is_refused(void)
+{
+    uint32_t ok[]  = { LIRC_MODE2_PULSE | 560, LIRC_MODE2_SPACE | 4000000 };
+    uint32_t bad[] = { LIRC_MODE2_PULSE | 560, LIRC_MODE2_SPACE | 4000001 };
+    uint32_t big[] = { LIRC_MODE2_TIMEOUT | 0xFFFFFF };
+    CHECK(rf_tx_words_within(ok, 2, 4000000));
+    CHECK(!rf_tx_words_within(bad, 2, 4000000));
+    CHECK(rf_tx_words_within(big, 1, 4000000));          /* only pulses and spaces are sent */
+}
+
+typedef struct {
+    unsigned pieces, progress;
+    size_t   words;
+    size_t   biggest;
+    unsigned stop_after;     /* pieces sent before a stop is pending, 0: never */
+    unsigned fail_at;        /* 1-based piece the sender refuses, 0: none */
+} send_log_t;
+
+static int log_send(void *ctx, const void *words, size_t n)
+{
+    send_log_t *l = ctx;
+    (void)words;
+    l->pieces++;
+    if (l->fail_at && l->pieces == l->fail_at) return -EIO;
+    l->words += n;
+    if (n > l->biggest) l->biggest = n;
+    return 0;
+}
+
+static bool log_stopped(void *ctx)
+{
+    send_log_t *l = ctx;
+    return l->stop_after && l->pieces >= l->stop_after;
+}
+
+static void log_progress(void *ctx)
+{
+    ((send_log_t *)ctx)->progress++;
+}
+
+static long send_list(send_log_t *l, size_t pairs)
+{
+    static uint32_t w[2048];
+    for (size_t i = 0; i < pairs; i++) {
+        w[2 * i]     = LIRC_MODE2_PULSE | 560;
+        w[2 * i + 1] = LIRC_MODE2_SPACE | 400000;
+    }
+    rf_tx_ops_t ops = { log_send, log_stopped, log_progress, l };
+    return rf_tx_send_pieces(w, 2 * pairs, 1000000, &ops);
+}
+
+/* A long list goes out in pieces, each one progress, and a stop ends it between two. */
+static void test_a_long_list_is_sent_in_pieces_with_progress_and_a_stop_between(void)
+{
+    send_log_t l = { 0 };
+    CHECK_INT(send_list(&l, 1000), 2000);
+    CHECK_INT(l.words, 2000);
+    CHECK(l.pieces >= 300);
+    CHECK_INT(l.progress, l.pieces);
+    CHECK(l.biggest <= 8);
+
+    send_log_t s = { .stop_after = 4 };
+    CHECK_INT(send_list(&s, 1000), (long)s.words);
+    CHECK_INT(s.pieces, 4);
+    CHECK_INT(s.progress, 4);
+
+    send_log_t st = { .stop_after = 1 };            /* a stop pending from the start: one piece goes out */
+    CHECK(send_list(&st, 1000) > 0);
+    CHECK_INT(st.pieces, 1);
+}
+
+static void test_a_failed_piece_is_an_error_only_when_nothing_went_out(void)
+{
+    send_log_t first = { .fail_at = 1 };
+    CHECK_INT(send_list(&first, 10), -EIO);
+    send_log_t later = { .fail_at = 3 };
+    CHECK_INT(send_list(&later, 10), (long)later.words);
+    CHECK(later.words > 0);
+}
+
 int main(void)
 {
+    test_a_long_list_is_sent_in_pieces_with_progress_and_a_stop_between();
+    test_a_failed_piece_is_an_error_only_when_nothing_went_out();
+    test_a_write_is_cut_in_pieces_that_end_on_a_space();
+    test_a_word_longer_than_the_bound_is_refused();
     test_more_samples_than_one_rmt_buffer_come_out_in_order();
     test_a_long_run_is_split_not_clamped();
     test_a_50000_us_space_is_sent_in_full_as_idle();

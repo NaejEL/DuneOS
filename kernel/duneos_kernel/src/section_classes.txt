@@ -10,8 +10,9 @@
 #            checks it there:
 #              vfs                  the VFS dispatch (vfs_dispatch.h, vfs_fdtable.c, vfs_dispatch.c)
 #              sock                 every lwip_* call of vfs_socket.c, or an explicit section
-#                                   (a /dev driver's write, and its read after the readiness
-#                                   hook, run in one; a blocking read waits outside it)
+#                                   (a /dev driver's read and write run in one, unless the driver
+#                                   sets read_waits or write_waits: a wait for a peer that owns
+#                                   nothing; a blocking read waits for readiness outside it)
 #              svlock               supervisor.c: its lock is taken through sv_lock()
 #              wrap <file>:<fn>     the named function, under kernel/duneos_kernel/src, has one
 #   wait     the call blocks and owns nothing another task will use, or takes the stop at its
@@ -186,8 +187,8 @@ section duneos_supervisor_stop_by_name svlock
 section duneos_supervisor_signal_pid svlock
 section duneos_supervisor_start_by_name wrap supervisor.c:launch_policy_keeping
 pure duneos_wdt_reset
-section duneos_child_spawn wrap supervisor.c:launch_policy_keeping
-section duneos_child_spawn_piped wrap supervisor.c:launch_policy_keeping
+section duneos_child_spawn wrap supervisor.c:child_spawn_common
+section duneos_child_spawn_piped wrap supervisor.c:child_spawn_common
 wait duneos_child_wait
 wait duneos_child_wait_err
 section duneos_child_stop svlock
@@ -197,7 +198,7 @@ pure getpid
 pure getppid
 pure getentropy
 wait waitpid
-section duneos_spawn wrap supervisor.c:launch_policy_keeping
+section duneos_spawn wrap supervisor.c:child_spawn_common
 wait pause
 section duneos_loader_load wrap symbols.c:sec_loader_load
 wait duneos_loader_run

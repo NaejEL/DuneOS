@@ -164,7 +164,7 @@ static ssize_t input_read(duneos_devfd_t *fd, void *buf, size_t len)
     /* Inside a kernel section: a reader that lost the race for the event waits
      * here, so the wait is sliced and ends at a stop request. */
     while (xSemaphoreTake(s_data_sem, pdMS_TO_TICKS(100)) != pdTRUE) {
-        if (duneos_supervisor_stop_pending()) { errno = EINTR; return -1; }
+        if (duneos_supervisor_stop_pending() || duneos_supervisor_stop_overdue()) { errno = EINTR; return -1; }
     }
 
     size_t count = 0;

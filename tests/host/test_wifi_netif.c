@@ -23,6 +23,8 @@
 
 static volatile bool s_stop;
 bool duneos_supervisor_stop_pending(void) { return s_stop; }
+static bool s_overdue;
+bool duneos_supervisor_stop_overdue(void) { return s_overdue; }
 bool duneos_supervisor_signal_point(void) { return false; }
 void duneos_supervisor_io_enter(void) {}
 void duneos_supervisor_io_leave(void) {}
@@ -417,6 +419,34 @@ static void test_a_stop_ends_the_association_wait(void)
     wifi_netif_down();
 }
 
+static void *go_overdue(void *arg)
+{
+    (void)arg;
+    struct timespec nap = { 0, 120 * 1000 * 1000 };
+    nanosleep(&nap, NULL);
+    s_overdue = true;
+    return NULL;
+}
+
+/* The association wait runs inside a kernel section: a stop whose signal a handler took,
+ * or SIG_IGN dropped, still ends it once the grace period is over, before the liveness bound. */
+static void test_the_association_wait_ends_when_the_grace_of_a_delivered_stop_is_over(void)
+{
+    wifi_netif_connect_begin();
+    pthread_t th;
+    CHECK_INT(pthread_create(&th, NULL, go_overdue, NULL), 0);
+    struct timespec t0, t1;
+    clock_gettime(CLOCK_MONOTONIC, &t0);
+    CHECK_INT(wifi_netif_connect_wait(30000), WIFI_CONNECT_STOPPED);
+    clock_gettime(CLOCK_MONOTONIC, &t1);
+    long ms = (t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000;
+    CHECK(ms >= 100 && ms < 1000);
+    pthread_join(th, NULL);
+    s_overdue = false;
+    wifi_netif_connect_abort();
+    wifi_netif_down();
+}
+
 static void *waiter(void *arg)
 {
     *(int *)arg = wifi_netif_wait_ip(5000);
@@ -475,6 +505,7 @@ int main(void)
     test_ip_state();
     test_connect_handshake();
     test_a_stop_ends_the_association_wait();
+    test_the_association_wait_ends_when_the_grace_of_a_delivered_stop_is_over();
     test_wait_ip_wakes_every_waiter();
     test_down();
     return t_report("test_wifi_netif");

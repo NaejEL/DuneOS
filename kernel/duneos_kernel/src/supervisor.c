@@ -32,6 +32,7 @@
  */
 
 #include "duneos/supervisor.h"
+#include "duneos/vfs_lfs.h"
 #include "duneos/slot_row.h"
 #include "duneos/posix_env.h"
 #include "duneos/posix_signal.h"
@@ -1063,9 +1064,15 @@ static void wdt_timer_cb(void *arg)
         osal_critical_exit(&s_gen_mux);
         if (tick == DUNEOS_FORCE_TICK_POST) {
             exit_msg_t msg = { .task = task, .gen = gen, .code = 0, .forced = true };
-            if (osal_queue_send(s_exit_queue, &msg, 0) != 0) {
+            const bool posted = osal_queue_send(s_exit_queue, &msg, 0) == 0;
+            if (!posted) {
                 osal_critical_enter(&s_gen_mux);
-                if (s->gen == gen) s->stop_forced = false;
+                if (s->gen == gen) {
+                    duneos_stop_state_t st = { s->stop_pending, s->stop_forced, s->stop_req_ms,
+                                               s->io_depth, s->io_prog_ms };
+                    duneos_stop_state_posted(&st, false);
+                    s->stop_forced = st.forced;
+                }
                 osal_critical_exit(&s_gen_mux);
             }
             continue;
@@ -1083,7 +1090,13 @@ static void wdt_timer_cb(void *arg)
         osal_panic_print("[KERN] WDT: app '%s' timeout\n", s->name);
         exit_msg_t msg = { .task = task, .gen = gen,
                            .code = DUNEOS_EXIT_WDT, .forced = true };
-        osal_queue_send(s_exit_queue, &msg, 0);
+        if (osal_queue_send(s_exit_queue, &msg, 0) != 0) {
+            /* A refused post is retried at the next tick: a slot left marked crashed
+             * with its code 125 lost would never be killed. */
+            osal_critical_enter(&s_gen_mux);
+            if (s->gen == gen) duneos_wdt_posted(&s->crashed, false);
+            osal_critical_exit(&s_gen_mux);
+        }
     }
 }
 
@@ -1219,14 +1232,21 @@ void duneos_supervisor_io_progress(void)
 {
     osal_task_t self = osal_task_current();
     const uint32_t now = osal_uptime_ms();
+    bool found = false;
     osal_critical_enter(&s_gen_mux);
     for (app_slot_t *s = s_slot_head; s; s = s->next) {
         if (s->task == self) {
             s->io_prog_ms = now;
+            found = true;
             break;
         }
     }
     osal_critical_exit(&s_gen_mux);
+    if (found) return;
+    /* An app's thread: the reap of its app counts the activity of its threads. */
+    osal_critical_enter(&s_thr_mux);
+    (void)duneos_thread_reg_progress(&s_thr_reg, (const void *)self);
+    osal_critical_exit(&s_thr_mux);
 }
 
 bool duneos_supervisor_stop_pending(void)
@@ -1262,6 +1282,50 @@ bool duneos_supervisor_stop_pending(void)
     pending = owner->gen == gen && owner->stop_pending;
     osal_critical_exit(&s_gen_mux);
     return pending;
+}
+
+/* True once the grace period of a stop that was requested has run out, whether its
+ * signal is still undelivered or a handler already ran (or SIG_IGN discarded it). A
+ * wait inside a kernel section ends on this too (ADR 060 addendum): the app is then
+ * outside every section when the supervisor's timer, which is waiting for exactly that,
+ * deletes it, and no healthy wait runs into the liveness bound. */
+bool duneos_supervisor_stop_overdue(void)
+{
+    osal_task_t self = osal_task_current();
+    const uint32_t now = osal_uptime_ms();
+    bool overdue = false;
+    osal_critical_enter(&s_gen_mux);
+    for (app_slot_t *s = s_slot_head; s; s = s->next) {
+        if (s->task != self) continue;
+        duneos_stop_state_t st = { s->stop_pending, s->stop_forced, s->stop_req_ms,
+                                   s->io_depth, s->io_prog_ms };
+        overdue = duneos_stop_state_overdue(&st, now);
+        osal_critical_exit(&s_gen_mux);
+        return overdue;
+    }
+    osal_critical_exit(&s_gen_mux);
+
+    const void *slot = NULL;
+    uint32_t    gen  = 0;
+    osal_critical_enter(&s_thr_mux);
+    for (duneos_thread_reg_node_t *n = s_thr_reg.head; n; n = n->next) {
+        if (n->task != (void *)self) continue;
+        slot = n->slot;
+        gen  = n->gen;
+        break;
+    }
+    osal_critical_exit(&s_thr_mux);
+    if (!slot) return false;
+
+    osal_critical_enter(&s_gen_mux);
+    const app_slot_t *owner = slot;
+    if (owner->gen == gen) {
+        duneos_stop_state_t st = { owner->stop_pending, owner->stop_forced, owner->stop_req_ms,
+                                   owner->io_depth, owner->io_prog_ms };
+        overdue = duneos_stop_state_overdue(&st, now);
+    }
+    osal_critical_exit(&s_gen_mux);
+    return overdue;
 }
 
 /* ----- supervisor task --------------------------------------------------- */
@@ -1706,6 +1770,7 @@ int duneos_supervisor_init(void)
     s_children.pid_in_use = slot_pid_in_use;
     duneos_vfs_section_leave_hook = duneos_supervisor_io_leave;
     duneos_vfs_section_enter_hook = duneos_supervisor_io_enter;
+    duneos_lfs_progress_hook = duneos_supervisor_io_progress;
     if (duneos_idle_guard_start() < 0) klog_w(TAG, "idle guard not started");
     s_child_event = osal_sem_create_binary();
 
@@ -1832,8 +1897,8 @@ log_launch_mem(const app_slot_t *slot, size_t largest_before)
 /* SUP-03: `keep` is the stack of the instance being restarted, held through the
  * relaunch so the new image's data pool cannot take the span it sits in. Only the
  * restart path passes one, so no unrelated launch can take it. */
-static int launch_policy_keeping(const char *path, duneos_restart_policy_t policy,
-                                 duneos_stack_stash_t *keep, duneos_child_t *child)
+static int launch_policy_keeping_impl(const char *path, duneos_restart_policy_t policy,
+                                      duneos_stack_stash_t *keep, duneos_child_t *child)
 {
     if (!path) return -EINVAL;
 
@@ -1875,13 +1940,7 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
 
     duneos_app_t *app = NULL;
     size_t largest_before = duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP);
-    /* The loader holds its own lock for the whole load: a task deleted here would
-     * leave every later launch blocked on it. The end of the section is not a safe
-     * point: the stop completes where this call's caller waits, once the slot
-     * below is committed or released. */
-    duneos_supervisor_io_enter();
     int err = s_loader_ops.load(path, &app);
-    duneos_supervisor_io_leave_nostop();
     if (err != 0) {
         slot->active = false;
         return err;
@@ -1894,9 +1953,7 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
     if (child && child->ext) {
         int srv = child_stdio_open(child->ext, m->permissions);
         if (srv != 0) {
-            duneos_supervisor_io_enter();
             s_loader_ops.unload(app);
-            duneos_supervisor_io_leave_nostop();
             slot->active = false;
             return srv;
         }
@@ -2096,6 +2153,21 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
            (unsigned long)m->heap_size, (unsigned long)m->wdt_timeout_ms,
            (int)policy);
     return 0;
+}
+
+/* The whole launch is one kernel section: the loader holds its own lock for the whole
+ * load, and between the slot being claimed and committed (or released) a task deleted, or
+ * ended at a safe point, would leave the slot active with its image loaded for good. The
+ * section ends without a safe point; the stop completes where the caller next waits.
+ * The load reports progress through the file system sections it opens, so a slow one
+ * does not reach the liveness bound. */
+static int launch_policy_keeping(const char *path, duneos_restart_policy_t policy,
+                                 duneos_stack_stash_t *keep, duneos_child_t *child)
+{
+    duneos_supervisor_io_enter();
+    int rc = launch_policy_keeping_impl(path, policy, keep, child);
+    duneos_supervisor_io_leave_nostop();
+    return rc;
 }
 
 int duneos_supervisor_launch_policy(const char *path,
@@ -3304,8 +3376,8 @@ static int child_args_write(int pid, const char *blk, size_t len)
     return 0;
 }
 
-static int child_spawn_common(const char *path, int *pid, int upstream, int pipe_out,
-                              spawn_job_t *job)
+static int child_spawn_impl(const char *path, int *pid, int upstream, int pipe_out,
+                            spawn_job_t *job)
 {
     if (!path || !pid) return -EINVAL;
     osal_task_t self = osal_task_current();
@@ -3403,6 +3475,19 @@ static int child_spawn_common(const char *path, int *pid, int upstream, int pipe
     }
     *pid = new_pid;
     return 0;
+}
+
+/* One section from the reservation of the child to its commit or abort: the staging of
+ * its arguments, its descriptors and the launch each open and close files, and a stop at
+ * the end of any of them would leave a reserved pid, a staged file and a loaded image
+ * behind. The end is not a safe point; the stop completes where the caller next waits. */
+static int child_spawn_common(const char *path, int *pid, int upstream, int pipe_out,
+                              spawn_job_t *job)
+{
+    duneos_supervisor_io_enter();
+    int rc = child_spawn_impl(path, pid, upstream, pipe_out, job);
+    duneos_supervisor_io_leave_nostop();
+    return rc;
 }
 
 int duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe_out)

@@ -953,6 +953,12 @@ test_termios: test_termios.c $(DRV_DIR)/termios_dev.c $(DRV_DIR)/termios_dev.h \
 	$(CC) $(CFLAGS) -I$(DRV_DIR) -I$(KINC) test_termios.c \
 	    $(DRV_DIR)/termios_dev.c $(ROOT)/libdune/src/libdune_termios.c -o $@
 
+# STOP-FORCE-01: the write of /dev/uart0 in pieces, from the shipped drv_uart.c.
+TESTS += test_drv_uart
+test_drv_uart: test_drv_uart.c $(KSRC)/drivers/drv_uart.c $(DRV_DIR)/termios_dev.c $(DRV_DIR)/termios_dev.h \
+               $(KINC)/duneos/hal_uart.h $(KINC)/duneos/dev_driver.h stubs_uart/board_config.h tassert.h
+	$(CC) $(CFLAGS) -Istubs_uart -I$(KINC) -I$(DRV_DIR) test_drv_uart.c $(DRV_DIR)/termios_dev.c -o $@
+
 # SUBGHZ-02: the pure ".sub" reader/writer. sub_file.c itself touches no fd and
 # no ESP-IDF; AC4 requires its frequency-band check to reach the shipped
 # cc1101_freq_word, so libcc1101.c is linked alongside it (nothing else). The
@@ -1742,7 +1748,7 @@ test_vfs_socket: test_vfs_socket.c $(VFS_DIR)/vfs_socket.c $(VFS_DIR)/vfs_dispat
                  stubs/lwip/sockets.h stubs/lwip/api.h stubs/lwip/netdb.h stubs/lwip/priv/sockets_priv.h \
                  $(KINC)/duneos/net_stack.h $(KINC)/duneos/supervisor_policy.h $(NETDEV_DEPS) \
                  $(KSRC)/drivers/net/netdev_ioctl.c $(NETDEV_SOCK_OBJ) tassert.h
-	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc \
+	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=osal_sem_give,--wrap=osal_sem_destroy \
 	    test_vfs_socket.c $(VFS_DIR)/vfs_socket.c $(VFS_DIR)/vfs_dispatch.c \
 	    $(VFS_DIR)/vfs_mount.c $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c \
 	    $(NETDEV_SOCK_OBJ) $(KSRC)/drivers/net/netdev_ioctl.c $(LWIP_SIM) $(OSAL_SRC) $(NETMEM_OBJ) -o $@
@@ -1755,7 +1761,7 @@ test_vfs_socket_asan: test_vfs_socket.c $(VFS_DIR)/vfs_socket.c $(VFS_DIR)/vfs_d
                  stubs/lwip/sockets.h stubs/lwip/api.h stubs/lwip/netdb.h stubs/lwip/priv/sockets_priv.h \
                  $(KINC)/duneos/net_stack.h $(KINC)/duneos/supervisor_policy.h $(NETDEV_DEPS) \
                  $(KSRC)/drivers/net/netdev_ioctl.c $(NETDEV_SOCK_OBJ) tassert.h
-	$(CC) $(CFLAGS) -fsanitize=address -fno-omit-frame-pointer -pthread -Istubs -I$(KINC) -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc \
+	$(CC) $(CFLAGS) -fsanitize=address -fno-omit-frame-pointer -pthread -Istubs -I$(KINC) -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=osal_sem_give,--wrap=osal_sem_destroy \
 	    test_vfs_socket.c $(VFS_DIR)/vfs_socket.c $(VFS_DIR)/vfs_dispatch.c \
 	    $(VFS_DIR)/vfs_mount.c $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c \
 	    $(NETDEV_SOCK_OBJ) $(KSRC)/drivers/net/netdev_ioctl.c $(LWIP_SIM) $(OSAL_SRC) $(NETMEM_OBJ) -o $@

@@ -210,11 +210,13 @@ static ssize_t devfs_read(void *ctx, int handle, void *buf, size_t len)
         int w = devfs_wait_readable(f, handle);
         if (w < 0) return w;
     }
-    /* The backend sets .waits, so the dispatcher opened no section: a driver
-     * with a readiness hook has waited above, outside any, and its read now takes
-     * data that is there, holding the driver's lock, so it is a section. One
-     * without blocks inside the driver for the peer and owns nothing meanwhile. */
-    bool sec = f->drv->readable &&
+    /* The backend sets .waits, so the dispatcher opened no section. A driver with a
+     * readiness hook has waited above, outside any; every read from here takes a lock
+     * the driver owns or writes into the caller's buffer (uart, i2c, dsp capture, the
+     * data of an event queue), and is bounded, so it runs in a section. Only a driver
+     * that waits for a peer without owning anything, and cannot end the wait at a
+     * stop, sets read_waits and reads outside one. */
+    bool sec = !f->drv->read_waits &&
                duneos_vfs_section_begin(&s_devfs_backend, false);
     ssize_t rc = f->drv->read(f, buf, len);
     duneos_vfs_section_end(sec);

@@ -20,6 +20,7 @@
 #include <fcntl.h>
 #include <pthread.h>
 #include <semaphore.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <netinet/in.h>
@@ -58,6 +59,41 @@ void *__real_realloc(void *p, size_t n);
 void *__wrap_malloc(size_t n)           { heap_calls++; return __real_malloc(n); }
 void *__wrap_calloc(size_t n, size_t m) { heap_calls++; return __real_calloc(n, m); }
 void *__wrap_realloc(void *p, size_t n) { heap_calls++; return __real_realloc(p, n); }
+
+/* The semaphore calls of the lookup request are watched (--wrap in the Makefile): the test
+ * holds the answering side between its claim of the request and its give. */
+int  __real_osal_sem_give(osal_sem_t sem);
+void __real_osal_sem_destroy(osal_sem_t sem);
+static __thread bool t_answering;
+static volatile bool g_in_give;
+static void (*volatile g_before_give)(void);
+#define DESTROYED_MAX 256
+static osal_sem_t  g_destroyed[DESTROYED_MAX];
+static unsigned    g_n_destroyed;
+static bool        g_give_after_destroy;
+
+static bool was_destroyed(osal_sem_t sem)
+{
+    for (unsigned i = 0; i < g_n_destroyed && i < DESTROYED_MAX; i++)
+        if (g_destroyed[i] == sem) return true;
+    return false;
+}
+
+int __wrap_osal_sem_give(osal_sem_t sem)
+{
+    if (t_answering && g_before_give) {
+        g_in_give = true;
+        g_before_give();
+        if (was_destroyed(sem)) g_give_after_destroy = true;
+    }
+    return __real_osal_sem_give(sem);
+}
+
+void __wrap_osal_sem_destroy(osal_sem_t sem)
+{
+    if (g_n_destroyed < DESTROYED_MAX) g_destroyed[g_n_destroyed++] = sem;
+    __real_osal_sem_destroy(sem);
+}
 
 /* ---- the fake lwIP ---------------------------------------------------------- */
 
@@ -318,10 +354,17 @@ int lwip_getpeername(int h, struct sockaddr *a, socklen_t *l)
     return 0;
 }
 
+static char     gai_node[300];
+static int      gai_hint_flags;
+static int      gai_hint_family;
+
 int lwip_getaddrinfo(const char *n, const char *sv, const struct addrinfo *hi, struct addrinfo **res)
 {
-    (void)n; (void)sv; (void)hi;
+    (void)sv;
     lwip_gai_calls++;
+    snprintf(gai_node, sizeof(gai_node), "%s", n ? n : "(null)");
+    gai_hint_flags = hi ? hi->ai_flags : -1;
+    gai_hint_family = hi ? hi->ai_family : -1;
     *res = calloc(1, sizeof(struct addrinfo));
     ai_live++;
     return 0;
@@ -434,6 +477,8 @@ duneos_vfs_t *duneos_vfs_get(void)
 enum { DNS_NOW, DNS_LATER, DNS_FAILS };
 static int            dns_mode;
 static unsigned       dns_calls;
+static int            dns_last_type = -1;
+static size_t         dns_last_len;
 #define DNS_PENDING_MAX 32
 static struct { dns_found_callback cb; void *arg; } dns_waiting[DNS_PENDING_MAX];
 static int            dns_n_waiting;
@@ -442,8 +487,9 @@ static pthread_mutex_t dns_lock = PTHREAD_MUTEX_INITIALIZER;
 err_t dns_gethostbyname_addrtype(const char *name, ip_addr_t *addr, dns_found_callback found,
                                  void *arg, u8_t type)
 {
-    (void)name; (void)type;
     dns_calls++;
+    dns_last_type = type;
+    dns_last_len = strlen(name);
     lwip_sim_note(arg);
     if (dns_mode == DNS_FAILS) return ERR_VAL;
     if (dns_mode == DNS_NOW) {
@@ -499,6 +545,13 @@ void duneos_supervisor_io_leave(void)
 bool duneos_supervisor_stop_pending(void)
 {
     return g_stop_pending;
+}
+
+static volatile bool g_overdue;         /* the grace of a delivered stop is over */
+
+bool duneos_supervisor_stop_overdue(void)
+{
+    return g_overdue;
 }
 
 bool duneos_supervisor_signal_point(void)
@@ -565,6 +618,8 @@ static void reset(void)
     dns_n_waiting = 0;
     g_stop_pending = false;
     g_leave_delivers = false;
+    g_overdue = false;
+    dns_last_type = -1;
 }
 
 static struct sockaddr_in any_addr;
@@ -1089,6 +1144,62 @@ static void test_a_stop_ends_a_blocked_accept(void)
     pthread_join(th, NULL);
     CHECK_INT(in_lwip_waits, 0);
     CHECK_INT(duneos_vfs_wait_active(&g_v.waits), 0);
+}
+
+static volatile int g_sections_while_waiting = -1;
+
+static void *peek_then_stop(void *raw)
+{
+    const stop_t *st = raw;
+    usleep(st->delay);
+    g_sections_while_waiting = (int)g_sections;
+    g_signal = true;
+    if (st->wake) duneos_vfs_wake_task(&g_v, st->owner);
+    return NULL;
+}
+
+/* The wait for a connection is no kernel section: one held across a wait the app may
+ * never end (a peer that never connects, a SIGTERM it ignores) cannot be stopped. */
+static void test_a_blocked_accept_waits_outside_a_section(void)
+{
+    reset();
+    int fd = mksock();
+    g_sections_while_waiting = -1;
+    stop_t st = { 40000, true, osal_task_current() };
+    pthread_t th;
+    pthread_create(&th, NULL, peek_then_stop, &st);
+    CHECK_INT(duneos_sock_accept_adopt(fd, NULL, NULL, NULL), -1);
+    CHECK_INT(errno, EINTR);
+    pthread_join(th, NULL);
+    CHECK_INT(g_sections_while_waiting, 0);
+    CHECK_INT(g_sections, 0);
+}
+
+static int g_adopted_fd = -1;
+static int g_sections_at_adopt = -1;
+
+static void note_adopted(int fd)
+{
+    g_adopted_fd = fd;
+    g_sections_at_adopt = (int)g_sections;
+}
+
+/* What the caller records about the new fd runs inside the section of the accept, so a
+ * stop cannot fall between the adoption and the record. */
+static void test_the_accepted_fd_is_recorded_inside_the_section(void)
+{
+    reset();
+    int l = mksock();
+    fs[0].pending = 1;
+    g_adopted_fd = -1;
+    g_sections_at_adopt = -1;
+    int c = duneos_sock_accept_adopt(l, NULL, NULL, note_adopted);
+    CHECK(c >= 0);
+    CHECK_INT(g_adopted_fd, c);
+    CHECK(g_sections_at_adopt >= 1);
+    CHECK_INT(g_sections, 0);
+    CHECK_INT(duneos_vfs_close(&g_v, c), 0);
+    CHECK_INT(duneos_vfs_close(&g_v, l), 0);
 }
 
 static void test_a_stop_ends_a_blocked_connect(void)
@@ -1616,6 +1727,131 @@ static void test_a_handled_signal_does_not_end_the_lookup(void)
     CHECK_INT(g_sections, 0);
 }
 
+static void hold_the_give(void)
+{
+    g_stop_pending = true;   /* the caller stops at its next slice */
+    usleep(200000);
+}
+
+static void *answer_thread(void *unused)
+{
+    (void)unused;
+    t_answering = true;
+    dns_answer_all(true);
+    t_answering = false;
+    return NULL;
+}
+
+/* The answer has claimed the request and not yet signalled it when the caller stops:
+ * the caller must not free the semaphore the answering side is about to give. */
+static void test_an_abandon_between_the_claim_and_the_give_leaves_the_semaphore_alone(void)
+{
+    reset();
+    dns_mode = DNS_LATER;
+    g_n_destroyed = 0;
+    g_give_after_destroy = false;
+    g_in_give = false;
+    g_before_give = hold_the_give;
+    pthread_t lt, at;
+    int rc = 0;
+    pthread_create(&lt, NULL, lookup_in_a_thread, &rc);
+    while (__atomic_load_n(&dns_n_waiting, __ATOMIC_ACQUIRE) < 1) usleep(1000);
+    pthread_create(&at, NULL, answer_thread, NULL);
+    pthread_join(at, NULL);
+    pthread_join(lt, NULL);
+    g_before_give = NULL;
+    CHECK(g_in_give);
+    CHECK_INT(rc, EAI_AGAIN);
+    CHECK(!g_give_after_destroy);
+}
+
+static void *go_overdue(void *unused)
+{
+    (void)unused;
+    usleep(120000);
+    g_overdue = true;
+    return NULL;
+}
+
+/* A signal the app handled or ignored does not end the lookup, but the grace of the stop
+ * running out does: the app leaves the section before the liveness bound, and the
+ * supervisor can then delete it. */
+static void test_a_lookup_ends_when_the_grace_of_a_delivered_stop_is_over(void)
+{
+    reset();
+    dns_mode = DNS_LATER;
+    pthread_t th;
+    pthread_create(&th, NULL, go_overdue, NULL);
+    struct addrinfo *res = NULL;
+    double t0 = wall_ms();
+    CHECK_INT(duneos_sock_getaddrinfo("silent.test", "80", NULL, &res), EAI_AGAIN);
+    double took = wall_ms() - t0;
+    pthread_join(th, NULL);
+    CHECK(took >= 100.0 && took < 400.0);
+    CHECK(res == NULL);
+    CHECK_INT(g_sections, 0);
+    dns_answer_all(true);
+}
+
+/* A bad argument is reported before any query goes out. */
+static void test_a_bad_argument_is_reported_before_a_query(void)
+{
+    reset();
+    struct addrinfo *res = NULL;
+    CHECK_INT(duneos_sock_getaddrinfo("example.test", "http", NULL, &res), EAI_SERVICE);
+    CHECK_INT(duneos_sock_getaddrinfo("example.test", "70000", NULL, &res), EAI_SERVICE);
+    struct addrinfo bad = { .ai_family = AF_UNIX };
+    CHECK_INT(duneos_sock_getaddrinfo("example.test", "80", &bad, &res), EAI_FAMILY);
+    CHECK_INT(duneos_sock_getaddrinfo(NULL, NULL, NULL, &res), EAI_NONAME);
+    CHECK_INT(dns_calls, 0);
+    CHECK_INT(lwip_gai_calls, 0);
+    CHECK_INT(g_sections, 0);
+}
+
+/* The result is lwIP's, built from the name the caller gave: every address of the answer,
+ * ai_canonname and AI_V4MAPPED are its own. The resolver is only asked first. */
+static void test_the_original_name_and_hints_reach_lwip(void)
+{
+    reset();
+    ai_live = 0;
+    struct addrinfo hints = { .ai_family = AF_INET6, .ai_flags = AI_CANONNAME | AI_V4MAPPED };
+    struct addrinfo *res = NULL;
+    CHECK_INT(duneos_sock_getaddrinfo("example.test", "80", &hints, &res), 0);
+    CHECK_STR(gai_node, "example.test");
+    CHECK_INT(gai_hint_flags, AI_CANONNAME | AI_V4MAPPED);
+    CHECK_INT(gai_hint_family, AF_INET6);
+    CHECK_INT(dns_last_type, LWIP_DNS_ADDRTYPE_IPV6_IPV4);
+    duneos_sock_freeaddrinfo(res);
+
+    hints.ai_flags = 0;
+    CHECK_INT(duneos_sock_getaddrinfo("example.test", "80", &hints, &res), 0);
+    CHECK_INT(dns_last_type, LWIP_DNS_ADDRTYPE_IPV6);
+    duneos_sock_freeaddrinfo(res);
+    CHECK_INT(ai_live, 0);
+}
+
+/* A name of 255 characters is resolved, one of 256 is refused without a query. */
+static void test_a_name_up_to_255_characters_is_resolved(void)
+{
+    reset();
+    ai_live = 0;
+    char name[300];
+    memset(name, 'a', sizeof(name));
+    name[255] = '\0';
+    struct addrinfo *res = NULL;
+    CHECK_INT(duneos_sock_getaddrinfo(name, "80", NULL, &res), 0);
+    CHECK_INT(dns_last_len, 255);
+    CHECK_INT((int)strlen(gai_node), 255);
+    duneos_sock_freeaddrinfo(res);
+
+    dns_calls = 0;
+    name[255] = 'a';
+    name[256] = '\0';
+    CHECK_INT(duneos_sock_getaddrinfo(name, "80", NULL, &res), EAI_FAIL);
+    CHECK_INT(dns_calls, 0);
+    CHECK_INT(ai_live, 0);
+}
+
 /* ---- the raw ICMP path ping reads -------------------------------------------------------------- */
 
 #define ICMP_REPLY_LEN (20 + 8 + 56)
@@ -2091,6 +2327,8 @@ int main(void)
     test_a_bad_buffer_is_efault_without_calling_lwip();
     test_a_stop_ends_a_blocked_recv();
     test_a_stop_ends_a_blocked_accept();
+    test_a_blocked_accept_waits_outside_a_section();
+    test_the_accepted_fd_is_recorded_inside_the_section();
     test_a_stop_ends_a_blocked_connect();
     test_a_stop_ends_a_blocked_send();
     test_a_safe_point_is_taken_before_a_wait_not_after_data();
@@ -2114,6 +2352,11 @@ int main(void)
     test_a_late_answer_touches_nothing_of_the_caller();
     test_abandoned_lookups_return_every_byte_once_answered();
     test_a_handled_signal_does_not_end_the_lookup();
+    test_an_abandon_between_the_claim_and_the_give_leaves_the_semaphore_alone();
+    test_a_lookup_ends_when_the_grace_of_a_delivered_stop_is_over();
+    test_a_bad_argument_is_reported_before_a_query();
+    test_the_original_name_and_hints_reach_lwip();
+    test_a_name_up_to_255_characters_is_resolved();
     test_a_full_addrinfo_table_fails_the_lookup();
     test_a_raw_icmp_reply_wakes_select_and_recvfrom_keeps_the_ip_header();
     test_interface_ioctls_through_a_socket_fd();

@@ -132,6 +132,16 @@ void duneos_stop_state_posted(duneos_stop_state_t *st, bool ok)
     if (!ok) st->forced = false;
 }
 
+void duneos_wdt_posted(bool *crashed, bool ok)
+{
+    if (!ok) *crashed = false;
+}
+
+bool duneos_stop_state_overdue(const duneos_stop_state_t *st, uint32_t now_ms)
+{
+    return st->pending && (uint32_t)(now_ms - st->req_ms) >= DUNEOS_STOP_GRACE_MS;
+}
+
 bool duneos_stop_state_commit(duneos_stop_state_t *st)
 {
     if (st->depth == 0) return true;

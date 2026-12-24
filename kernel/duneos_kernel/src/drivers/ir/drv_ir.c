@@ -19,6 +19,7 @@
 #include "duneos/driver_init.h"
 #include "duneos/hal_ir.h"
 #include "duneos/lirc_ioctl.h"
+#include "duneos/rf_tx_pack.h"
 #include "duneos/supervisor.h"
 #include "board_config.h"
 #include "ir_mode2.h"
@@ -41,6 +42,8 @@ static bool              s_open;
  * The HAL packs them into RMT symbols from the interrupt with unaligned-safe
  * loads, so the app's buffer is handed over as it is. */
 #define IR_TX_MAX_WORDS 1024
+#define IR_TX_PIECE_US     1000000u
+#define IR_TX_WORD_MAX_US  4000000u
 
 #ifdef DUNEOS_IR_RX_PIN
 static uint32_t          s_ring[IR_MODE2_RING_WORDS];
@@ -186,15 +189,42 @@ static int ir_close(duneos_devfd_t *fd)
     return 0;
 }
 
+#ifdef DUNEOS_IR_TX_PIN
+static int tx_send(void *ctx, const void *words, size_t n)
+{
+    (void)ctx;
+    return duneos_hal_ir_tx_send(s_carrier_hz, s_duty_pct, words, n);
+}
+
+static bool tx_stopped(void *ctx)
+{
+    (void)ctx;
+    return duneos_supervisor_stop_pending() || duneos_supervisor_stop_overdue();
+}
+
+static void tx_progress(void *ctx)
+{
+    (void)ctx;
+    duneos_supervisor_io_progress();
+}
+#endif
+
 static ssize_t ir_write(duneos_devfd_t *fd, const void *buf, size_t len)
 {
 #ifdef DUNEOS_IR_TX_PIN
     if (!acc_wants_tx(fd->oflags)) { errno = EBADF; return -1; }
     size_t n = len / sizeof(uint32_t);
     if (n == 0 || n > IR_TX_MAX_WORDS) { errno = EINVAL; return -1; }
-    int rc = duneos_hal_ir_tx_send(s_carrier_hz, s_duty_pct, buf, n);
-    if (rc < 0) { errno = -rc; return -1; }
-    return (ssize_t)(n * sizeof(uint32_t));
+    if (!rf_tx_words_within(buf, n, IR_TX_WORD_MAX_US)) { errno = EINVAL; return -1; }
+
+    /* The frame goes out in pieces of about IR_TX_PIECE_US, each sent inside this call's
+     * kernel section: a whole list can last for minutes, and a section that reports no
+     * progress for 15 s reboots the board. A stop request ends it between two pieces,
+     * and each piece sent is progress. */
+    static const rf_tx_ops_t ops = { tx_send, tx_stopped, tx_progress, NULL };
+    long sent = rf_tx_send_pieces(buf, n, IR_TX_PIECE_US, &ops);
+    if (sent < 0) { errno = (int)-sent; return -1; }
+    return (ssize_t)((size_t)sent * sizeof(uint32_t));
 #else
     (void)fd;
     (void)buf;
@@ -253,7 +283,7 @@ static ssize_t ir_read(duneos_devfd_t *fd, void *buf, size_t len)
         if (fd->oflags & O_NONBLOCK) { errno = EAGAIN; return -1; }
         /* Inside a kernel section: sliced, so a stop request ends it. */
         xSemaphoreTake(s_sem, pdMS_TO_TICKS(100));
-        if (duneos_supervisor_stop_pending()) { errno = EINTR; return -1; }
+        if (duneos_supervisor_stop_pending() || duneos_supervisor_stop_overdue()) { errno = EINTR; return -1; }
     }
 #endif
 }

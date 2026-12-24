@@ -60,3 +60,49 @@ uint64_t rf_tx_total_us(const void *words, size_t n_words)
     }
     return total;
 }
+
+size_t rf_tx_piece_words(const void *words, size_t n_words, uint64_t budget_us)
+{
+    const uint8_t *b = words;
+    uint64_t total = 0;
+    for (size_t i = 0; i < n_words; i++) {
+        uint32_t w;
+        memcpy(&w, b + i * sizeof(w), sizeof(w));
+        uint32_t tag = LIRC_MODE2(w);
+        if (tag == LIRC_MODE2_PULSE || tag == LIRC_MODE2_SPACE) total += LIRC_VALUE(w);
+        if (total >= budget_us && tag == LIRC_MODE2_SPACE) return i + 1;
+    }
+    return n_words;
+}
+
+bool rf_tx_words_within(const void *words, size_t n_words, uint32_t max_us)
+{
+    const uint8_t *b = words;
+    for (size_t i = 0; i < n_words; i++) {
+        uint32_t w;
+        memcpy(&w, b + i * sizeof(w), sizeof(w));
+        uint32_t tag = LIRC_MODE2(w);
+        if ((tag == LIRC_MODE2_PULSE || tag == LIRC_MODE2_SPACE) && LIRC_VALUE(w) > max_us)
+            return false;
+    }
+    return true;
+}
+
+long rf_tx_send_pieces(const void *words, size_t n_words, uint64_t budget_us,
+                       const rf_tx_ops_t *ops)
+{
+    const uint8_t *b = words;
+    size_t sent = 0;
+    while (sent < n_words) {
+        if (sent && ops->stopped(ops->ctx)) break;
+        size_t piece = rf_tx_piece_words(b + sent * sizeof(uint32_t), n_words - sent, budget_us);
+        int rc = ops->send(ops->ctx, b + sent * sizeof(uint32_t), piece);
+        if (rc < 0) {
+            if (!sent) return rc;
+            break;
+        }
+        sent += piece;
+        ops->progress(ops->ctx);
+    }
+    return (long)sent;
+}

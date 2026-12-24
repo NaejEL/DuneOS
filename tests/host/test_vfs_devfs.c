@@ -104,6 +104,23 @@ static ssize_t pipe_write(duneos_devfd_t *fd, const void *buf, size_t len)
     return (ssize_t)len;
 }
 
+static volatile int g_plain_depth = -1;
+static volatile int g_peer_depth = -1;
+
+static ssize_t plain_read(duneos_devfd_t *fd, void *buf, size_t len)
+{
+    (void)fd; (void)buf; (void)len;
+    g_plain_depth = g_sec_depth;
+    return 0;
+}
+
+static ssize_t peer_read(duneos_devfd_t *fd, void *buf, size_t len)
+{
+    (void)fd; (void)buf; (void)len;
+    g_peer_depth = g_sec_depth;
+    return 0;
+}
+
 static ssize_t sink_read(duneos_devfd_t *fd, void *buf, size_t len)
 {
     (void)fd; (void)buf; (void)len;
@@ -137,6 +154,9 @@ static const duneos_dev_driver_t drv_sink = { .name = "sink", .read = sink_read,
                                               .write = sink_write };
 static const duneos_dev_driver_t drv_pipe = { .name = "pipe", .write = pipe_write,
                                               .write_waits = true };
+static const duneos_dev_driver_t drv_plain = { .name = "plain", .read = plain_read };
+static const duneos_dev_driver_t drv_peer  = { .name = "peer", .read = peer_read,
+                                               .read_waits = true };
 static const duneos_dev_driver_t drv_raw  = { .name = "raw", .read = raw_read,
                                               .ioctl = raw_ioctl };
 static const duneos_dev_driver_t drv_busy = { .name = "busy", .open = refuse_open };
@@ -673,6 +693,33 @@ static void test_a_write_that_waits_for_a_peer_runs_outside_a_section(void)
     duneos_vfs_section_leave_hook = NULL;
 }
 
+/* A driver with no readiness hook (uart, i2c, dsp capture) still takes its own lock and
+ * writes into the caller's buffer in read: it runs in a section, and only a driver that
+ * declares read_waits reads outside one. */
+static void test_a_read_runs_in_a_section_unless_the_driver_waits_for_a_peer(void)
+{
+    duneos_vfs_section_enter_hook = sec_enter;
+    duneos_vfs_section_leave_hook = sec_leave;
+    char c;
+
+    int fd = open_dev("plain");
+    g_plain_depth = -1;
+    CHECK_INT(duneos_vfs_read(&g_v, fd, &c, 1), 0);
+    CHECK_INT(g_plain_depth, 1);
+    CHECK_INT(g_sec_depth, 0);
+    duneos_vfs_close(&g_v, fd);
+
+    fd = open_dev("peer");
+    g_peer_depth = -1;
+    CHECK_INT(duneos_vfs_read(&g_v, fd, &c, 1), 0);
+    CHECK_INT(g_peer_depth, 0);
+    CHECK_INT(g_sec_depth, 0);
+    duneos_vfs_close(&g_v, fd);
+
+    duneos_vfs_section_enter_hook = NULL;
+    duneos_vfs_section_leave_hook = NULL;
+}
+
 static void test_a_readable_device_reads_without_a_waiter(void)
 {
     int fd = open_dev("evt");
@@ -807,6 +854,8 @@ int main(void)
     CHECK_INT(duneos_dev_register(&drv_sink), 0);
     CHECK_INT(duneos_dev_register(&drv_pipe), 0);
     CHECK_INT(duneos_dev_register(&drv_raw), 0);
+    CHECK_INT(duneos_dev_register(&drv_plain), 0);
+    CHECK_INT(duneos_dev_register(&drv_peer), 0);
     CHECK_INT(duneos_dev_register(&drv_busy), 0);
 
     test_a_device_opens_reads_and_writes_as_a_native_fd();
@@ -828,6 +877,7 @@ int main(void)
     test_a_wait_allocates_nothing();
     test_a_blocked_read_returns_data_when_it_arrives();
     test_a_write_that_waits_for_a_peer_runs_outside_a_section();
+    test_a_read_runs_in_a_section_unless_the_driver_waits_for_a_peer();
     test_a_readable_device_reads_without_a_waiter();
     test_a_stop_wake_ends_a_blocked_read_without_data();
     test_a_stop_pending_before_the_wait_is_seen();

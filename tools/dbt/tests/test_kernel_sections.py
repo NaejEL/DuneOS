@@ -28,10 +28,16 @@ SYMBOLS = SRC + "symbols.c"
 API_H = INC + "api.h"
 SUPERVISOR = SRC + "supervisor.c"
 VFS_SOCKET = SRC + "vfs/vfs_socket.c"
+VFS_DEV = SRC + "vfs_dev.c"
 VFS_FILES = (INC + "vfs_dispatch.h", SRC + "vfs/vfs_dispatch.c", SRC + "vfs/vfs_fdtable.c")
 
-WATCHED = {CLASSES, SYMBOLS, API_H, SUPERVISOR, VFS_SOCKET, *VFS_FILES,
+WATCHED = {CLASSES, SYMBOLS, API_H, SUPERVISOR, VFS_SOCKET, VFS_DEV, *VFS_FILES,
            SRC + "api.c", SRC + "drivers/net/drv_wifi.c"}
+
+# The /dev drivers whose read or write waits for a peer and owns nothing meanwhile, so /dev
+# opens no kernel section around it. Every other driver's read and write run in one.
+OUTSIDE_A_SECTION = {"read_waits": {SRC + "drivers/drv_shellpipe.c"},
+                     "write_waits": {SRC + "drivers/drv_shellpipe.c"}}
 
 CLASS_NAMES = {"section", "wait", "pure"}
 VIA_KINDS = {"vfs", "sock", "svlock", "wrap"}
@@ -55,7 +61,7 @@ def _show(path: str) -> str:
 @pytest.fixture(scope="module")
 def tree() -> dict[str, str]:
     paths = set(WATCHED)
-    paths.update(line for line in _git("ls-files", SRC + "drivers/net").splitlines()
+    paths.update(line for line in _git("ls-files", SRC + "drivers").splitlines()
                  if line.endswith(".c"))
     return {p: _show(p) for p in sorted(paths)}
 
@@ -127,6 +133,24 @@ def _vfs_problems(files: dict[str, str]) -> list[str]:
     return bad
 
 
+def _devfs_problems(files: dict[str, str]) -> list[str]:
+    bad = []
+    for fn, flag in (("devfs_read", "read_waits"), ("devfs_write", "write_waits")):
+        body = function_body(files[VFS_DEV], fn)
+        if body is None:
+            bad.append(f"devfs: {fn} is not defined in vfs_dev.c")
+        elif f"!f->drv->{flag}" not in body or "duneos_vfs_section_begin(" not in body:
+            bad.append(f"devfs: {fn} does not open a section unless the driver sets {flag}")
+    for flag, allowed in OUTSIDE_A_SECTION.items():
+        users = {p for p, text in files.items()
+                 if p.startswith(SRC + "drivers/") and
+                 re.search(r"\.%s\s*=\s*true" % flag, _strip_c(text))}
+        bad += [f"devfs: {p} sets {flag}, which runs its calls outside every section"
+                for p in sorted(users - allowed)]
+        bad += [f"devfs: {p} no longer sets {flag}" for p in sorted(allowed - users)]
+    return bad
+
+
 def _sock_problems(files: dict[str, str]) -> list[str]:
     text = _strip_c(files[VFS_SOCKET])
     defined = set(re.findall(r"#define\s+lwip_(\w+)\(\.\.\.\)\s+DUNEOS_SECTION\(lwip_\1\(__VA_ARGS__\)\)", text))
@@ -174,6 +198,7 @@ def section_problems(files: dict[str, str]) -> list[str]:
             bad += _wrap_problems(name, via, files)
     if "vfs" in kinds:
         bad += _vfs_problems(files)
+        bad += _devfs_problems(files)
     if "sock" in kinds:
         bad += _sock_problems(files)
     if "svlock" in kinds:
@@ -285,6 +310,7 @@ def test_a_delete_without_the_check_is_found(tree):
 LAUNCHING = ("duneos_run", "duneos_supervisor_launch", "duneos_supervisor_start_by_name",
              "duneos_child_spawn", "duneos_child_spawn_piped", "duneos_spawn",
              "api:supervisor_launch")
+SPAWNING = ("duneos_child_spawn", "duneos_child_spawn_piped", "duneos_spawn")
 TAKES_SV_LOCK = ("duneos_service_ready", "duneos_signal_register", "api:service_ready")
 
 
@@ -293,7 +319,8 @@ def test_an_export_that_loads_an_app_is_classed_by_the_section_around_the_load(t
     table, _ = parse_classes(tree[CLASSES])
     for name in LAUNCHING:
         cls, via = table[name]
-        assert cls == "section" and via == ["wrap", "supervisor.c:launch_policy_keeping"], name
+        fn = "child_spawn_common" if name in SPAWNING else "launch_policy_keeping"
+        assert cls == "section" and via == ["wrap", "supervisor.c:" + fn], name
 
 
 def test_a_launch_without_a_section_around_the_load_is_found(tree):
@@ -319,7 +346,105 @@ def test_a_section_end_is_a_safe_point_only_at_depth_zero(tree):
     assert "io_leave_nostop" in text
 
 
-def test_a_loader_load_in_the_launch_ends_its_section_without_a_safe_point(tree):
-    text = _strip_c(tree[SUPERVISOR])
-    assert re.search(r"io_enter\(\);\s*int err = s_loader_ops\.load\(path, &app\);\s*"
-                     r"duneos_supervisor_io_leave_nostop\(\);", text)
+def _one_section_around(text, outer, inner):
+    """`outer` is `io_enter(); ... inner(...); ... io_leave_nostop();` and `inner` opens or ends no section."""
+    wrapper = _strip_c(function_body(text, outer) or "")
+    body = _strip_c(function_body(text, inner) or "")
+    shape = re.search(r"io_enter\(\);\s*int rc = %s\([^;]*\);\s*duneos_supervisor_io_leave_nostop\(\);"
+                      % re.escape(inner), wrapper)
+    return bool(shape) and "io_leave(" not in wrapper and "io_enter(" not in body \
+        and "io_leave" not in body and "stop_point" not in body
+
+
+def test_a_launch_is_one_section_that_ends_without_a_safe_point(tree):
+    assert _one_section_around(tree[SUPERVISOR], "launch_policy_keeping", "launch_policy_keeping_impl")
+
+
+def test_a_spawn_is_one_section_from_the_reservation_to_the_commit(tree):
+    assert _one_section_around(tree[SUPERVISOR], "child_spawn_common", "child_spawn_impl")
+
+
+def test_a_launch_that_ends_a_section_inside_is_found(tree):
+    text = tree[SUPERVISOR].replace(
+        "    int err = s_loader_ops.load(path, &app);\n",
+        "    duneos_supervisor_io_enter();\n    int err = s_loader_ops.load(path, &app);\n"
+        "    duneos_supervisor_io_leave();\n", 1)
+    assert text != tree[SUPERVISOR]
+    assert not _one_section_around(text, "launch_policy_keeping", "launch_policy_keeping_impl")
+
+
+def test_a_spawn_with_a_safe_point_at_its_end_is_found(tree):
+    text = tree[SUPERVISOR].replace(
+        "int rc = child_spawn_impl(path, pid, upstream, pipe_out, job);\n    duneos_supervisor_io_leave_nostop();",
+        "int rc = child_spawn_impl(path, pid, upstream, pipe_out, job);\n    duneos_supervisor_io_leave();", 1)
+    assert text != tree[SUPERVISOR]
+    assert not _one_section_around(text, "child_spawn_common", "child_spawn_impl")
+
+
+def _guards(text):
+    """Line number -> the preprocessor conditions open on that line."""
+    stack, out = [], []
+    for line in text.splitlines():
+        d = re.match(r"\s*#\s*(ifdef|ifndef|if|else|elif|endif)\b(.*?)(/\*.*)?$", line)
+        if d and d[1] in ("ifdef", "ifndef", "if"):
+            stack.append((d[1], d[2].strip()))
+        elif d and d[1] in ("else", "elif"):
+            stack[-1] = (d[1], stack[-1])
+        elif d:
+            stack.pop()
+        out.append(tuple(stack))
+    return out
+
+
+def _wrappers_outside_their_export_guard(text):
+    """The `sec_*` wrappers whose definition and SYM row are not under the same conditions: such
+    a wrapper is unused, or calls an undeclared function, on the boards without the driver."""
+    lines, guards = text.splitlines(), _guards(text)
+    defined = {m[1]: guards[i] for i, l in enumerate(lines)
+               if (m := re.match(r"static .*\b(sec_\w+)\(", l))}
+    rows = {m[1]: guards[i] for i, l in enumerate(lines)
+            if (m := re.search(r"SYM(?:_P)?\(.*\b(sec_\w+)", l))}
+    assert defined and rows
+    return sorted(n for n, g in rows.items() if n in defined and defined[n] != g)
+
+
+def test_a_wrapper_is_compiled_exactly_where_its_export_is():
+    text = (REPO_ROOT / "kernel/duneos_kernel/src/symbols.c").read_text(encoding="utf-8")
+    assert _wrappers_outside_their_export_guard(text) == []
+    bare = text.replace("#ifdef CONFIG_DUNEOS_DRV_USB_CDC\nstatic void sec_usb_set_boot_mode",
+                        "#if 1\nstatic void sec_usb_set_boot_mode")
+    assert bare != text
+    assert _wrappers_outside_their_export_guard(bare) == ["sec_usb_set_boot_mode"]
+
+
+def test_a_dev_read_outside_a_section_is_found(tree):
+    files = dict(tree)
+    files[VFS_DEV] = tree[VFS_DEV].replace("bool sec = !f->drv->read_waits &&", "bool sec = f->drv->readable &&")
+    assert files[VFS_DEV] != tree[VFS_DEV]
+    assert any("devfs_read" in p for p in section_problems(files))
+
+
+def test_a_driver_that_reads_outside_a_section_must_be_on_the_list(tree):
+    path = SRC + "drivers/drv_uart.c"
+    files = dict(tree)
+    files[path] = tree[path].replace(".read  = uart_read_cb,", ".read  = uart_read_cb, .read_waits = true,", 1)
+    assert files[path] != tree[path]
+    assert any("drv_uart.c sets read_waits" in p for p in section_problems(files))
+
+
+def test_the_shell_pipe_is_the_only_driver_outside_a_section(tree):
+    assert _devfs_problems(tree) == []
+
+
+def test_a_refused_post_of_the_timer_goes_through_the_policy(tree):
+    body = _strip_c(function_body(tree[SUPERVISOR], "wdt_timer_cb") or "")
+    assert "duneos_stop_state_posted(&st, false)" in body
+    assert "duneos_wdt_posted(&s->crashed, false)" in body
+    assert "s->stop_forced = false" not in body
+
+
+def test_a_timer_that_keeps_its_own_copy_of_the_post_rule_is_found(tree):
+    text = tree[SUPERVISOR].replace("duneos_stop_state_posted(&st, false);",
+                                    "st.forced = false;", 1)
+    assert text != tree[SUPERVISOR]
+    assert "duneos_stop_state_posted(&st, false)" not in _strip_c(function_body(text, "wdt_timer_cb"))

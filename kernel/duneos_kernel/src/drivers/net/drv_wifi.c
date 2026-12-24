@@ -889,7 +889,7 @@ static int ap_admin(void *ctx, bool up)
  * so the force waits for it, bounded by DUNEOS_STOP_DEFER_MAX_MS. */
 static bool teardown_gives_way_to_a_stop(void)
 {
-    if (!duneos_supervisor_stop_pending()) return false;
+    if (!duneos_supervisor_stop_pending() && !duneos_supervisor_stop_overdue()) return false;
     osal_critical_enter(&s_mux);
     s_tearing = false;
     osal_critical_exit(&s_mux);
