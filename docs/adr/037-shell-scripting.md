@@ -13,7 +13,7 @@ skipped, inline `then`/`do`/`else` bodies split off), then a small recursive
 interpreter (`ctrl_exec` over a statement array, `find_block_end` for matching
 `fi`/`done` with nesting) executes them; `run_andor` handles `&&`/`||` within a
 statement, below which sit the pipeline/assignment layers. Redirect filenames
-are now variable-expanded too. Self-test: `boards/<board>/etc/selftest.sh`.
+are now variable-expanded too. Self-test: `tests/board/scripts/selftest.sh`.
 
 ### Update (2026-06-14b) — substitution, arithmetic, break/continue
 

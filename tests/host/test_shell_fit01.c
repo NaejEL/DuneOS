@@ -220,7 +220,7 @@ static void test_help_prints_the_file(void)
     CHECK(strstr(g_out, "( list ) subshell") != NULL);
     CHECK(strstr(g_out, "run by /bin/sh") != NULL);
 #endif
-    CHECK(strstr(g_out, "i2c: scan | read|write") != NULL);
+    CHECK(strstr(g_out, "gpioinfo gpioget gpioset") != NULL);
 }
 
 static void test_a_line_longer_than_the_buffer_is_cut_not_overrun(void)

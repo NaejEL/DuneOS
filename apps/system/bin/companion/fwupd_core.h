@@ -133,3 +133,15 @@ typedef struct {
  * FWUPD_STREAM_CHANGED. A companion refusal is FWUPD_FAILED, after an ABORT. */
 int fwupd_stream(const fwupd_io_t *io, void *ctx, uint32_t size, const char *want_sha256,
                  char *msg, size_t msglen);
+
+/* ---- the marker of an update in flight ------------------------------------------------ */
+
+#define FWUPD_PENDING_PATH "/data/companion/pending"
+
+/* "<id> <from> <target>\n": the companion's id, the version that ran, the pinned one. Returns the
+ * length written, or -1 when it does not fit. */
+int fwupd_pending_format(char *out, size_t outlen, const char *id, const char *from,
+                         const char *target);
+
+/* Splits such a line in place (the newline is cut): 0, or -1 when it has not three fields. */
+int fwupd_pending_parse(char *line, const char **id, const char **from, const char **target);

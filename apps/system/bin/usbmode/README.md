@@ -29,3 +29,5 @@ writes nothing.
 
 See [Flash from your PC](../../../../docs/user/flashing.md), and
 [`reboot`](../reboot/README.md) for download mode.
+
+`usbmode` has no Linux counterpart: Linux has no command that chooses what the USB plug is at the next start. See "Names with no Linux counterpart" in [ADR 083](../../../../docs/adr/083-linux-userland-names-and-formats.md).

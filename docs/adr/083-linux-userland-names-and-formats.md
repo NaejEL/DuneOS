@@ -84,6 +84,30 @@ Named deviations from BusyBox ash, listed in `docs/user/shell-scripting.md`: `&`
 
 Named deviations, each with its reason: `passwd -d` is refused (on Linux it empties the password so the account opens with none, which is the state this feature removes); `-l /bin/sh` is refused for the same reason; `login -f -h -p` are refused; only `root` exists. `passwd` reads the terminal its shell lent it through `/tmp/.tty.<shell pid>`, because a child's file descriptor 0 is the ESP-IDF console and not the shell's input (a Linux child inherits its terminal; here the fd table is global and the shell lends the numbers). The telnet shell marks its file remote, and then `passwd` asks the current password first.
 
+## Addendum 2026-12-24: the GPIO, I2C and battery commands, and the names that stay
+
+`gpio` becomes `gpioinfo`, `gpioget` and `gpioset` (libgpiod 2.2.4, the sources of `tools/gpioget.c`, `gpioset.c`, `gpioinfo.c` and `tools-common.c` read), `i2c read` and `i2c write` become `i2cget`, `i2cset` and `i2ctransfer` (i2c-tools 4.4, `tools/i2cget.c`, `i2cset.c`, `i2ctransfer.c` and `i2cbusses.c` read; each command's README names its deviations), and `battery` goes: `cat /sys/class/power_supply/battery/capacity` answers. No alias; the old names answer `not found`. `i2ctransfer` sends the messages of a line one by one except one pair: a write followed by a read at the same address is a combined transfer (repeated start), the only one the I2C driver builds; any other sequence has a stop between messages, where i2c-tools uses a repeated start throughout. A number with a leading `0` is octal, as with i2c-tools. Each command has a `README.md` beside its code, with its named deviations. A Linux name is taken only when the tool keeps its contract: these keep the options, texts and exit statuses of the upstream tools, and refuse any other option by name.
+
+`exit` with no number ends with the status of the last command. A shell started by `init.yaml` has no parent to read it and ends with 0, so a typed `false; exit` never counts as a crash of the console service.
+
+Every image carries `/etc/os-release` (`NAME`, `ID=duneos`, `VERSION_ID`, `PRETTY_NAME`, `VARIANT_ID` = the profile). The file is under 256 bytes, so LittleFS keeps it inline in its directory entry and it costs no block of its own. A board that already stages `/etc` (the CardPuter and the T-Embed, the two release images) packs in no more blocks. A board with no `/etc` tree (the M5Stack Core, the Guition, the others) gains the directory itself: LittleFS gives every directory one metadata pair, which is 2 blocks (measured: the Guition image goes from 415 to 417 blocks of 768). The path is fixed by os-release(5), so the cost is accepted (owner, 2026-12-24) and not avoided.
+
+### Names with no Linux counterpart
+
+| Name | Why it stays |
+| --- | --- |
+| `.dap` | FAT has no execute bit: the suffix is what says "program" on a card and on a PC. It is never typed. |
+| `i2c_watch` | Polls one address every few milliseconds and prints only the changes, with their time, to find a loose wire. The closest on Linux is `watch -n 0.1 i2cget ...`, which starts a program at each poll and keeps no history. |
+| `battery_daemon` | On Linux the kernel reads the gauge; `upower` only publishes what the kernel already knows, the opposite job. |
+| `/board.info` | Describes the hardware (pins, screen), which Linux keeps in the device tree, not in `os-release`. |
+| `/dev/shot0`, `shot` | On Linux you read `/dev/fb0`; here the small boards keep no copy of the screen, so drawing must be recorded (ADR 061). |
+| `/dev/logic0` | Linux has no standard node for a logic analyser; the closest is a debug file of one driver. |
+| `/dev/raw80211` | Linux uses a monitor interface and an `AF_PACKET` socket, which the IP stack here does not have. |
+| `/dev/companion<N>` | Programs a second chip on the board; Linux has one private driver for each such chip (ADR 076). |
+| `usbmode` | Chooses what the USB plug is at the next start; Linux has no command for it. |
+| `reboot download` | The only software way into the flashing mode on a native-USB board. |
+| `KEY_*` values | A key event carries the character itself (`KEY_ENTER` is 13); Linux sends a key number and needs a keyboard layout. Moving to key numbers changes every keyboard app and driver. |
+
 ## Addendum - `wpa_supplicant -B` is refused, a second copy refuses to run (FIT-01)
 
 `-B` was accepted and ignored, which breaks rule 1: a Linux flag that means something else here, or nothing, must not be accepted. DuneOS has no `fork` and no way for a running program to leave its parent, so a daemon cannot detach. `wpa_supplicant -B` now answers `wpa_supplicant: -B is not supported, use 'wpa_supplicant &'` with status 1 before it touches a file or the radio, and the usage line no longer names it. `wpa_supplicant &` is a job of the shell that read the line; `start-stop-daemon -S -b -x wpa_supplicant` is the launch that outlives it (a telnet session's jobs end with the session). A real detach is a kernel call like `daemon(3)` that would also serve `hostapd -B`; it changes the ABI and the supervisor, and it is a roadmap row, not part of this change.

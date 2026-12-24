@@ -124,6 +124,8 @@ extern int  g_last_upstream;      /* the `upstream` argument of the last duneos_
 extern int  g_kills[32], g_kill_sigs[32], g_nkills;   /* kill(pid, sig) calls, in order */
 extern int  g_select_after;       /* select() has input at this call (1 = the next), 0 never */
 extern int  g_select_fail;        /* 1: select() answers -1 */
+extern int  g_ppid;               /* what getppid() answers: 1 is the boot context, no parent */
+int t_getppid(void);
 int t_kill(int pid, int sig);
 int t_select(int n, fd_set *r, fd_set *w, fd_set *e, struct timeval *tv);
 
@@ -149,6 +151,7 @@ void  shell_stubs_reset(void);
 #define opendir(p)         t_opendir(p)
 #define read(f, b, n)      t_read(f, b, n)
 #define kill(p, s)         t_kill(p, s)
+#define getppid()          t_getppid()
 #define select(n, r, w, e, t) t_select(n, r, w, e, t)
 #endif
 

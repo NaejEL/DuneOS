@@ -23,6 +23,6 @@ Pipes/redir: cmd1 | cmd2   cmd > file   cmd >> file   cmd < file   cmd 2> file  
 Globs:      *  ?  [..]   (expanded against the filesystem)
 External (the apps of $PATH):
   ls cat cp head tail touch wc du df grep sed find
-  mkdir(-p) rm(-rf) mv  free klog gpio i2c battery
-  services restart reboot input ping
-  i2c: scan | read|write [-w16] bus addr reg .. | watch bus addr [reg] [n] [ms] [s]
+  mkdir(-p) rm(-rf) mv  free klog
+  gpioinfo gpioget gpioset  i2cdetect i2cget i2cset i2ctransfer
+  services restart reboot ping

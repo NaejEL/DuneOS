@@ -1,0 +1,17 @@
+# LINUX-05A, Guition JC4880P443C. Reads only. The ES8311 answers at 0x18; register 0xFD reads 0x83.
+#   python3 tools/dbt.py shell script tests/board/linux-05a-hardware-guition.yaml --usb <port> --log linux-05a-guition.log
+description: the ES8311 chip id register reads 0x83.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: i2cget -y 0 0x18 0xfd
+    status: 0
+    expect:
+      - '^0x83$'
+  - kind: run
+    command: cat /etc/os-release
+    status: 0
+    expect:
+      - '^VARIANT_ID=guition-jc4880p443c-default$'
+      - '^PRETTY_NAME=.*\(guition-jc4880p443c-default\)'

@@ -320,8 +320,28 @@ static void test_command_line(void)
     CHECK_INT(parse(&a, 4, "companion", "update", "c6", "c7"), FWUPD_CMD_BAD);
 }
 
+static void test_pending_marker(void)
+{
+    char line[96];
+    const char *id, *from, *target;
+
+    CHECK_STR(FWUPD_PENDING_PATH, "/data/companion/pending");
+    CHECK_INT(fwupd_pending_format(line, sizeof line, "c6", "2.3.2", "2.4.0"), 15);
+    CHECK_STR(line, "c6 2.3.2 2.4.0\n");
+    CHECK_INT(fwupd_pending_parse(line, &id, &from, &target), 0);
+    CHECK_STR(id, "c6"); CHECK_STR(from, "2.3.2"); CHECK_STR(target, "2.4.0");
+
+    char two[] = "c6 2.3.2\n";
+    CHECK_INT(fwupd_pending_parse(two, &id, &from, &target), -1);
+    char none[] = "c6";
+    CHECK_INT(fwupd_pending_parse(none, &id, &from, &target), -1);
+    char small[8];
+    CHECK_INT(fwupd_pending_format(small, sizeof small, "c6", "2.3.2", "2.4.0"), -1);
+}
+
 int main(void)
 {
+    test_pending_marker();
     test_command_line();
     test_happy();
     test_each_refusal_has_its_own_code();

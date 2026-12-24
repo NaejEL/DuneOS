@@ -1,0 +1,23 @@
+# LINUX-05A, M5Stack Core (full profile). Reads only: line 39 is a button; never touch line 25
+# (the speaker amplifier).
+#   python3 tools/dbt.py shell script tests/board/linux-05a-hardware-m5core.yaml --usb <port> --log linux-05a-m5core.log
+description: gpioget -a reads a button, the MPU9250 answers WHO_AM_I.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: gpioget -a -c gpiochip0 39
+    status: 0
+    expect:
+      - '^"39"=(active|inactive)$'
+  - kind: run
+    command: i2cget -y 0 0x68 0x75
+    status: 0
+    expect:
+      - '^0x71$'
+  - kind: run
+    command: cat /etc/os-release
+    status: 0
+    expect:
+      - '^VARIANT_ID=m5stack-core-default$'
+      - '^PRETTY_NAME=.*\(m5stack-core-default\)'

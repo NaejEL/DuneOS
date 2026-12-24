@@ -105,7 +105,7 @@ def test_the_published_set_is_the_wiki_and_not_the_records(index):
     assert "docs/index.md" in pages
     assert "docs/user/deploying.md" in pages
     assert "docs/dev/kernel-internals.md" in pages
-    assert "apps/system/bin/i2c/README.md" in pages
+    assert "apps/system/bin/i2cget/README.md" in pages
     assert "sdk/display/README.md" in pages
     assert not [p for p in pages if p.startswith("docs/adr/")]
     assert "docs/testing.md" not in pages

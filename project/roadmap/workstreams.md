@@ -4,7 +4,7 @@ Open workstreams of the former single-file `ROADMAP.md` (SCRIPT, POSIX, DOC-IN-D
 
 ### SCRIPT — scripting on the board 🔵 OPEN (owner, 2026-12-14)
 
-The shell already interprets a useful subset of `sh` ([ADR 037](../../docs/adr/037-shell-scripting.md)), in all three shells (`shell_core`). It has variables, quoting, `;` `&&` `||`, `if`/`elif`/`else`, `for`, `while`, `break`/`continue`, `$(cmd)`, `$((expr))`, `test`/`[ ]`, and `source FILE`; `boards/m5stack-cardputer/etc/selftest.sh` is an example. A full `bash` or `ash` is out of reach: both assume `fork()`, and there is no MMU. What follows makes the existing interpreter a real script language, then adds a light general-purpose language for what `sh` does badly.
+The shell already interprets a useful subset of `sh` ([ADR 037](../../docs/adr/037-shell-scripting.md)), in all three shells (`shell_core`). It has variables, quoting, `;` `&&` `||`, `if`/`elif`/`else`, `for`, `while`, `break`/`continue`, `$(cmd)`, `$((expr))`, `test`/`[ ]`, and `source FILE`; `tests/board/scripts/selftest.sh` is an example. A full `bash` or `ash` is out of reach: both assume `fork()`, and there is no MMU. What follows makes the existing interpreter a real script language, then adds a light general-purpose language for what `sh` does badly.
 
 - [~] **SCRIPT-01 — Finish the `sh` subset** (`specs/SPEC-script-01.md`, [ADR 037](../../docs/adr/037-shell-scripting.md) addendum). Delivered on the host and build gates (`test_shell_complete`, `test_shell_script`, `test_shell_script01.py`):
   - positional parameters (`$1`…`$9`, `$#`, `$@`, `shift`);

@@ -34,3 +34,5 @@ cycle always brings the board back to its normal mode.
 
 Any other argument prints the usage line and returns 1. To choose what the USB
 port does at the next start, see [`usbmode`](../usbmode/README.md).
+
+`reboot download` has no Linux counterpart: it is the only software way into the flashing mode on a native-USB board. See "Names with no Linux counterpart" in [ADR 083](../../../../docs/adr/083-linux-userland-names-and-formats.md).

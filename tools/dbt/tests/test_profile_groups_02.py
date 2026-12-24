@@ -180,9 +180,9 @@ def test_the_psram_boards_carry_sh():
 
 NEEDS = {
     "sh": {"psram"}, "edit": {"display", "input_events"}, "companion": {"companion"},
-    "usbmode": {"usb_cdc"}, "battery": {"power_supply"}, "evtest": {"input_events"},
-    "iw": {"wifi"}, "wpa_cli": {"wifi"}, "ping": {"net"}, "i2c": {"i2c"},
-    "i2cdetect": {"i2c"}, "shot": {"screen"}, "sd": {"sd_card"}, "umount": {"sd_card"},
+    "usbmode": {"usb_cdc"}, "evtest": {"input_events"},
+    "iw": {"wifi"}, "wpa_cli": {"wifi"}, "ping": {"net"}, "i2cget": {"i2c"},
+    "i2cset": {"i2c"}, "i2ctransfer": {"i2c"}, "i2c_watch": {"i2c"}, "i2cdetect": {"i2c"}, "shot": {"screen"}, "sd": {"sd_card"}, "umount": {"sd_card"},
     "mkfs.vfat": {"sd_card"},
 }
 

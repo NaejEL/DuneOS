@@ -6,7 +6,7 @@
 # `cat /proc/meminfo` prints the boot-stack mark, BootStackPeak (it feeds WORST_PEAK in
 # test_main_task_stack_floor.py),
 # and klog holds no alert of this boot and no `alloc failed`.
-# It runs no `gpio` command: `gpio get 25` makes the speaker amplifier input an input and
+# It runs no `gpioget` command: `gpioget -c gpiochip0 25` makes the speaker amplifier input an input and
 # releases the hold that keeps the board silent. Capture the serial output from reset to
 # the prompt separately when it must show no `gpio_pullup_en`, `spi_bus_add_device` or
 # `ESP_ERR_NO_MEM` line.
@@ -30,10 +30,10 @@ steps:
       - '(?m)^60:.* 68( |$)'
       - '(?m)^70:.* 75( |$)'
   - kind: run
-    command: battery
+    command: cat /sys/class/power_supply/battery/capacity
     status: 0
     expect:
-      - 'charge: (0|25|50|75|100)%'
+      - '^(0|25|50|75|100)$'
   - kind: run
     command: cat /proc/meminfo
     status: 0
@@ -63,10 +63,10 @@ steps:
       - '(?m)^60:.* 68( |$)'
       - '(?m)^70:.* 75( |$)'
   - kind: run
-    command: battery
+    command: cat /sys/class/power_supply/battery/capacity
     status: 0
     expect:
-      - 'charge: (0|25|50|75|100)%'
+      - '^(0|25|50|75|100)$'
   - kind: run
     command: cat /proc/meminfo
     status: 0
@@ -96,10 +96,10 @@ steps:
       - '(?m)^60:.* 68( |$)'
       - '(?m)^70:.* 75( |$)'
   - kind: run
-    command: battery
+    command: cat /sys/class/power_supply/battery/capacity
     status: 0
     expect:
-      - 'charge: (0|25|50|75|100)%'
+      - '^(0|25|50|75|100)$'
   - kind: run
     command: cat /proc/meminfo
     status: 0

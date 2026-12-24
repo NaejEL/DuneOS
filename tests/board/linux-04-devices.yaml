@@ -1,20 +1,20 @@
 # LINUX-04 board run, one serial session on a board with a battery and a backlight (CardPuter or T-Embed):
 #   python3 tools/dbt.py shell script tests/board/linux-04-devices.yaml --usb <port> --log linux-04-devices.log
-# Headless part: the attribute tree, the renamed nodes, `mount`, `gpio`, the route table.
+# Headless part: the attribute tree, the renamed nodes, `mount`, `gpioinfo`, the route table.
 # Human checks that no script can do (batch them into one bench session):
 #   - every display app (launcher, settings, waves, drview, radar, snake, tetris, gfx_demo) paints and
 #     dims; gfx_demo's frame time is the one measured before the change;
 #   - CardPuter keyboard: a held modifier latches and releases as before (kb_iomatrix on GPIO v2);
-#   - with a real pin wired to a LED, `gpio set <pin> 1` then `0` toggles it, and a second `gpio mode`
+#   - with a real pin wired to a LED, `gpioset -t0 -c gpiochip0 <pin>=1` then `=0` toggles it, and a second `gpioset`
 #     on a pin another app holds answers EBUSY.
 #   - SPI-display boards: DC/RST/BL are one exclusive GPIO v2 line request, so a second display client
 #     gets EBUSY while one is open. No in-tree path opens two at once (the launcher and files close
 #     the display before they start an app); starting a display app from inside g_shell, which keeps
 #     its own, must now fail cleanly where it used to share the panel.
 # Reading an attribute or a /proc file needs FS_READ only (ADR 047), which `cat` holds.
-# `gpio set` on a free pin needs a pin number that is free on that bench wiring, which no board-neutral
+# `gpioset` on a free pin needs a pin number that is free on that bench wiring, which no board-neutral
 # script can name: it stays in the human session above.
-description: Battery and backlight attributes, kmsg, ttyGS0, mount, gpio and the route table behave as on Linux.
+description: Battery and backlight attributes, kmsg, ttyGS0, mount, gpioinfo and the route table behave as on Linux.
 steps:
   - kind: wait_prompt
     timeout: 60
@@ -121,7 +121,7 @@ steps:
     expect:
       - '^Iface'
   - kind: run
-    command: gpio info
+    command: gpioinfo -c gpiochip0
     status: 0
   - kind: run
     command: klog

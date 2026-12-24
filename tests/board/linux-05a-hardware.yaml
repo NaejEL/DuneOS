@@ -1,0 +1,39 @@
+# LINUX-05A board run, one serial session on each board, with the board's full profile (a stale .dap on
+# the SD card answers instead of the image's: deploy none for a step):
+#   python3 tools/dbt.py shell script tests/board/linux-05a-hardware.yaml --usb <port> --log linux-05a-hardware.log
+# then tests/board/linux-05a-hardware-<board>.yaml for the board. Reads only: `gpioset` is never run.
+# The per-board scripts check VARIANT_ID against the profile that board runs.
+# This is the one script that types the three retired names, to prove they are gone.
+description: gpio, i2c and battery are gone (127), gpioinfo lists the chip, /etc/os-release names the profile.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: gpio info
+    status: 127
+    expect:
+      - 'gpio: command not found'
+  - kind: run
+    command: i2c scan 0
+    status: 127
+    expect:
+      - 'i2c: command not found'
+  - kind: run
+    command: battery
+    status: 127
+    expect:
+      - 'battery: command not found'
+  - kind: run
+    command: gpioinfo -c gpiochip0
+    status: 0
+    expect:
+      - 'gpiochip0'
+  - kind: run
+    command: cat /etc/os-release
+    status: 0
+    expect:
+      - '^NAME='
+      - '^ID=duneos$'
+      - '^VERSION_ID='
+      - '^PRETTY_NAME='
+      - '^VARIANT_ID=[a-z0-9-]+$'

@@ -36,7 +36,7 @@ steps:
     status: any
     expect:
       - '^EBUSY$'
-  # The i2c bin prints the error and still exits 0.
+  # i2cdetect prints the error and still exits 0.
   - kind: run
     command: i2cdetect -y 0
     status: any

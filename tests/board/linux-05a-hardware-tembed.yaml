@@ -1,0 +1,53 @@
+# LINUX-05A, T-Embed (t-embed-full). Reads only. The fuel gauge answers at 0x55: its voltage register
+# (0x08), read as an SMBus word and as a transfer, must agree within 20 mV. The shell has capture and
+# integer arithmetic but reads no hexadecimal, so the script checks only the two output forms; the 20 mV
+# agreement of the two lines is read by the person who runs it (the byte order differs: the transfer
+# prints low then high).
+#   python3 tools/dbt.py shell script tests/board/linux-05a-hardware-tembed.yaml --usb <port> --log linux-05a-tembed.log
+description: gpioget -a reads a line, i2cget and i2ctransfer give the gauge voltage, exit keeps the console.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: gpioget -a -c gpiochip0 0
+    status: 0
+    expect:
+      - '^"0"=(active|inactive)$'
+  - kind: run
+    command: i2cget -y 0 0x55 0x08 w
+    status: 0
+    expect:
+      - '^0x[0-9a-f]{4}$'
+  - kind: run
+    command: i2ctransfer -y 0 w1@0x55 0x08 r2
+    status: 0
+    expect:
+      - '^0x[0-9a-f]{2} 0x[0-9a-f]{2}$'
+  # A shell variable lives only as long as the shell: it is set, seen, and gone after five exits,
+  # so a prompt that came back from a shell that did not end fails the last check. Five rounds of
+  # at most 6 s each stay inside the supervisor's 30 s window.
+  - kind: run
+    command: MARK=alive
+    status: 0
+  - kind: run
+    command: echo mark-$MARK
+    status: 0
+    expect:
+      - '^mark-alive$'
+  - kind: repeat
+    count: 5
+    steps:
+      - kind: exit_shell
+        command: 'false; exit'
+        timeout: 6
+  - kind: run
+    command: echo mark-$MARK
+    status: 0
+    expect:
+      - '^mark-$'
+  - kind: run
+    command: cat /etc/os-release
+    status: 0
+    expect:
+      - '^VARIANT_ID=t-embed-full$'
+      - '^PRETTY_NAME=.*\(t-embed-full\)'

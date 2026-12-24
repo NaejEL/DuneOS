@@ -110,7 +110,7 @@ exception is `wifi`, which is opt-in by value).
 | `console` | string | `none`, `uart`, or `usb_jtag`. `none` disables the ESP-IDF early console (logs still go to USB CDC at runtime). |
 | `pwr_enable_pin` | int | GPIO enabling a switched peripheral 3V3 rail, raised at boot (T-Embed: CC1101, WS2812, IR, speaker amp). |
 | `recovery_pin` | mapping | `pin:` + `active_low:` — hold at power-on to boot `/init.yaml.safe`. |
-| `hold_low_pins` | list of int | GPIOs the kernel drives low, as outputs, right after the early console and before the file systems or any bus comes up. For a pin that feeds an amplifier: undriven, it picks up bus noise as clicks and beeps (the M5Stack Core's GPIO25). Accepted on `cpu: esp32` only. Refused: an empty list, a duplicate, a pin another section claims, a pin outside 0..33, a flash pin (6..11) and a strapping pin (0, 2, 5, 12, 15). A later `gpio get <pin>` makes the pin an input again and releases the hold. |
+| `hold_low_pins` | list of int | GPIOs the kernel drives low, as outputs, right after the early console and before the file systems or any bus comes up. For a pin that feeds an amplifier: undriven, it picks up bus noise as clicks and beeps (the M5Stack Core's GPIO25). Accepted on `cpu: esp32` only. Refused: an empty list, a duplicate, a pin another section claims, a pin outside 0..33, a flash pin (6..11) and a strapping pin (0, 2, 5, 12, 15). A later `gpioget -c gpiochip0 <pin>` makes the pin an input again and releases the hold. |
 
 ### Buses
 

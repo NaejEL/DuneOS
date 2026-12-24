@@ -306,6 +306,6 @@ def test_the_headless_script_is_three_boots_and_never_touches_gpio25(tmp_path):
     assert len(klogs) == 3
     assert all(k["alerts"] == "none" and k["this_boot"] for k in klogs)
     commands = [s["command"] for s in steps if s["kind"] == "run"]
-    for needed in ("ps", "i2cdetect -y 0", "battery", "cat /proc/meminfo"):
+    for needed in ("ps", "i2cdetect -y 0", "cat /sys/class/power_supply/battery/capacity", "cat /proc/meminfo"):
         assert commands.count(needed) == 3, needed
-    assert not [c for c in commands if c.split()[0] == "gpio"]
+    assert not [c for c in commands if c.split()[0].startswith("gpio")]

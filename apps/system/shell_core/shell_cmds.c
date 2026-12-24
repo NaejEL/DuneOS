@@ -1047,6 +1047,16 @@ static int s_loop_ctl = LOOP_NONE;   /* set by break/continue/return/exit, consu
 #define SH_ARGC     0
 #endif
 
+#ifndef SHELL_SH
+/* A shell some program started ends with a status that program can read. One that init started
+ * has no reader, and the supervisor counts a non-zero end as a crash: four of them within 30 s
+ * switch the service off, and that service is the only way in on a board with no other console. */
+static int resident_exit_code(int argc, char **argv)
+{
+    return getppid() == DUNEOS_PID_BOOT ? 0 : argc > 1 ? atoi(argv[1]) & 0xff : s_status;
+}
+#endif
+
 static int var_find(const char *name)
 {
     for (int i = 0; i < s_nvars; i++)
@@ -1926,7 +1936,7 @@ static int cmd_exit(int argc, char **argv)
 /* `exit` inside a script run by name ends that script; everywhere else the shell. */
 static int cmd_exit(int argc, char **argv)
 {
-    if (!s_script_lvl) { jobs_end(); shell_close_console(); duneos_exit(argc > 1 ? atoi(argv[1]) & 0xff : 0); }
+    if (!s_script_lvl) { jobs_end(); shell_close_console(); duneos_exit(resident_exit_code(argc, argv)); }
     s_loop_ctl = LOOP_EXIT;
     return argc > 1 ? atoi(argv[1]) & 0xff : s_status;
 }
@@ -1964,7 +1974,7 @@ static int cmd_exit(int argc, char **argv)
 {
     jobs_end();
     shell_close_console();
-    duneos_exit(argc > 1 ? atoi(argv[1]) & 0xff : 0);
+    duneos_exit(resident_exit_code(argc, argv));
     return 0;
 }
 #endif

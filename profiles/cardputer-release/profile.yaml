@@ -21,7 +21,7 @@ apps_flash:
 - ntpd
 # shot, edit and the commands that only bring a link up or down or fetch (hostapd_cli, ifup, ifdown, wget) stay off
 # the image: the sysbin margin is the limit (they ride on the SD of cardputer-full).
-- {group: cli-core, exclude: [shot, edit, hostapd_cli, ifup, ifdown, wget]}
+- {group: cli-core, exclude: [shot, edit, gpioinfo, i2cget, i2cset, i2c_watch, hostapd_cli, ifup, ifdown, wget]}
 - networking
 
 # The boot services that stay load before splash and networking, which leave: a hole they

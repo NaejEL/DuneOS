@@ -1,4 +1,4 @@
-# DuneOS CLI self-test — run with:  source /etc/selftest.sh
+# DuneOS CLI self-test — run with:  source /sd/bin/selftest.sh  (copy it to /sd/bin first; it is not in the image)
 # Exercises the coreutils + the scripting shell (vars, $?, pipes, redirection,
 # globs, &&/||, if/for/while, test). No arithmetic ($((...))) yet — for loops
 # over explicit word lists are the iteration workhorse.
@@ -56,13 +56,12 @@ echo "--- system tools (smoke: must not crash / show usage) ---"
 free
 ps
 ifconfig
-gpio info
+gpioinfo -c gpiochip0
 services
-battery
 ping 127.0.0.1 1
 
 echo "--- presence: every tool ---"
-for t in ls cat cp head tail touch wc du df grep sed find mkdir rm mv free ps gpio klog battery ifconfig ping services restart reboot input; do
+for t in ls cat cp head tail touch wc du df grep sed find mkdir rm mv free ps gpioinfo klog ifconfig ping services restart reboot evtest; do
   if test -f /bin/$t.dap; then echo "  $t: ok"; else echo "  $t: MISSING"; fi
 done
 

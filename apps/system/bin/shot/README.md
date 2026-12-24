@@ -40,3 +40,5 @@ The T-Embed keeps the whole picture in memory, so it does not need `shot arm`.
 `arm` is accepted and does nothing there.
 
 If the card cannot be written, the error says so.
+
+`shot` has no Linux counterpart: on Linux you read `/dev/fb0`, but the small boards keep no copy of the screen, so drawing must be recorded first (`shot arm`). See "Names with no Linux counterpart" in [ADR 083](../../../../docs/adr/083-linux-userland-names-and-formats.md).

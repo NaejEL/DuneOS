@@ -92,6 +92,7 @@ In priority order.
 - **A real `-B` for daemons** (FIT-01, Q1): a kernel call like `daemon(3)` that lets a running program leave its parent, serving `wpa_supplicant -B` and `hostapd -B`; it changes the ABI and the supervisor. Until then `-B` is refused by name and a daemon starts with `NAME &` or `start-stop-daemon`.
 - **LINUX-03 compatibility removal**, one tagged release after LINUX-03 merges: delete the `known.yaml` migration reads (`/data/wifi/known.yaml`, the `/etc/wifi/known.yaml` seed and the legacy `/etc/wifi_daemon/config.yaml`, with `sdk/net/known_yaml.c` once nothing else uses it). The init name mapping and the dbt `LEGACY_APP_NAMES` check are already gone (no alias).
 
+- **One file for several commands** (idea, LINUX-05A): LittleFS has no links and the loader opens the file it is given, so a family such as the I2C tools or the GPIO tools could share one binary only with a kernel change (BusyBox-style `#!/bin/tool` wrappers). It would save about 5 blocks on the I2C family and 3 on GPIO (estimate) but load the whole family's code for each command, where memory is shortest. For the day flash is really full.
 - The rest of Phase 34: TLS, name services, protocols in the SDK, IPv6 and NAT, network update, Bluetooth, LoRa ([platform.md](project/roadmap/platform.md)).
 - Open items of the Finished Xtensa product milestone: PWR-02, PWR-03 and wake locks, SETTINGS-03..08, the board runs ([milestone-xtensa.md](project/roadmap/milestone-xtensa.md)).
 - The POSIX section, POSIX-04 to POSIX-07 board runs, and the first announced release RELEASE-02 ([milestone-xtensa.md](project/roadmap/milestone-xtensa.md)).
@@ -115,6 +116,7 @@ CardPuter, T-Embed and M5Stack Core:
 - headless: **SHELL-RUN-01** AC14 `tests/board/shell-run-01.yaml`, AC15 lookup time, AC16 RAM per job, AC17 telnet session end and LEG-37 boots ([row](project/roadmap/board-runs-pending.md)).
 
 CardPuter and T-Embed:
+- headless: **LINUX-05A** `tests/board/linux-05a-hardware.yaml` and the per-board `linux-05a-hardware-<board>.yaml` on the CardPuter, the T-Embed and the M5 Core, reads only; the Guition when on the bench ([row](project/roadmap/board-runs-pending.md)).
 - headless: **TELNET-LOGIN-01** AC10 `tests/board/telnet-login-01.yaml`, then `tests/board/telnet_login_01_pc.py BOARD_ADDRESS` from the bench PC, then `telnet-login-01-after.yaml`, on a WiFi board with the `cardputer-net` image ([row](project/roadmap/board-runs-pending.md)).
 - headless: **LINUX-03** `tests/board/linux-03-daemons.yaml` on the CardPuter, T-Embed and M5 Core with 3 cold boots each, the orchestrator's run; owner: the `kb_iomatrix` FN check on the CardPuter ([row](project/roadmap/board-runs-pending.md)).
 
