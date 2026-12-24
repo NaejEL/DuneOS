@@ -7,6 +7,7 @@ the commit that added this key generated.
 
 import importlib.util
 import io
+import re
 import subprocess
 import sys
 import tarfile
@@ -128,6 +129,14 @@ def test_otg_port_needs_the_cdc_shell(cdc, capsys):
     assert "usb.cdc.enabled" in _refusal(board, capsys)
 
 
+def _undated(path: Path) -> list[bytes]:
+    """The file without its generation time: the two generators run a second apart."""
+    lines = path.read_bytes().splitlines()
+    kept = [line for line in lines if not re.search(rb"\d{4}-\d\d-\d\d[ T]\d\d:\d\d", line)]
+    assert len(lines) - len(kept) <= 1, "more than one dated line"
+    return kept
+
+
 def test_every_other_boards_generated_files_are_byte_identical_to_the_base(tmp_path):
     base_bspgen = _base_tools(tmp_path / "base")
     checked = 0
@@ -144,6 +153,6 @@ def test_every_other_boards_generated_files_are_byte_identical_to_the_base(tmp_p
             a, b = now / fname, then / fname
             assert a.exists() == b.exists(), (name, fname)
             if a.exists():
-                assert a.read_bytes() == b.read_bytes(), (name, fname)
+                assert _undated(a) == _undated(b), (name, fname)
         checked += 1
     assert checked >= 8
