@@ -78,9 +78,9 @@ logs one warning naming the app and its size.
 The M5 declares `exec_keep_bytes: 48080` in `board.yaml` (`CONFIG_DUNEOS_EXEC_KEEP_BYTES`). The loader keeps one
 whole IRAM-only extent of that size for the biggest app, `bala` (48072 B), and sends an app of 4096 B or more to
 an overflow range when placing it in the IRAM-only part would leave its largest extent below the figure; a
-smaller app is a command and stays in the pool. On the M5 `uart_shell` (23356 B),
-`battery_daemon` (1376 B) and `bala` (48072 B) fit together in 72804 B, so at idle the heap holds nothing for
-code, and `wpa_supplicant` (5948 B) is the one resident that runs from the overflow while it lives. `dbt system
+smaller app is a command and stays in the pool. On the M5 `uart_shell` (23596 B),
+`battery_daemon` (1028 B) and `bala` (48072 B) fit together in 72696 B, so at idle the heap holds nothing for
+code, and `wpa_supplicant` (7876 B) is the one resident that runs from the overflow while it lives. `dbt system
 size` places the boot set in launch order with the same rule and fails a scenario in which an app finds
 neither range.
 

@@ -10,11 +10,11 @@ exec_pool:
   date: 2026-12-22
 exec_overflow_max:
   value: 12288
-  source: "the loader's bound on the 8-bit heap held for exec, all overflow ranges together (EXEC_OVERFLOW_MAX, loader.c): a range is opened for one load that no IRAM-only extent serves, or for an app of 4096 B or more that would break the kept extent (wifi_daemon, 5948 B), sized to that app, and handed back with its last block, so the heap holds 0 B at idle and only what such an app takes while it runs"
+  source: "the loader's bound on the 8-bit heap held for exec, all overflow ranges together (EXEC_OVERFLOW_MAX, loader.c): a range is opened for one load that no IRAM-only extent serves, or for an app of 4096 B or more that would break the kept extent (wpa_supplicant, 7876 B), sized to that app, and handed back with its last block, so the heap holds 0 B at idle and only what such an app takes while it runs"
   date: 2026-12-21
 exec_keep:
   value: 48080
-  source: "CONFIG_DUNEOS_EXEC_KEEP_BYTES 48080 (board.yaml exec_keep_bytes: 48080, bspgen): the loader keeps one whole IRAM-only extent for the largest app (bala, 48072 B, rounded up to 16 B) and sends an app of 4096 B or more to an overflow range when placing it would leave the extent below this figure. On the 74320 B pool uart_shell 23356 + battery_daemon 1376 + bala 48072 = 72804 B fit together (1516 B spare) and wifi_daemon (5948 B) is the one app that spills; a command under 4096 B is placed in the pool. Computed from the built images; the board run of 2026-12-21 (`bala probe` loads with wifi_daemon resident and the launcher stopped) was made with the smaller images"
+  source: "CONFIG_DUNEOS_EXEC_KEEP_BYTES 48080 (board.yaml exec_keep_bytes: 48080, bspgen): the loader keeps one whole IRAM-only extent for the largest app (bala, 48072 B, rounded up to 16 B) and sends an app of 4096 B or more to an overflow range when placing it would leave the extent below this figure. On the 74320 B pool uart_shell 23596 + battery_daemon 1028 + bala 48072 = 72696 B fit together (1624 B spare) and wpa_supplicant (7876 B) is the one app that spills; a command under 4096 B is placed in the pool. Computed from the built images; the board run of 2026-12-21 (`bala probe` loads with wifi_daemon resident and the launcher stopped) was made with the smaller images"
   date: 2026-12-23
 exec_pool_8bit_released:
   value: 65536
