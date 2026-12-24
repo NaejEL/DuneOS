@@ -134,12 +134,12 @@ def test_the_s3_psram_branch_is_what_it_was():
 
 
 def test_guition_has_gpiochip_and_the_tool_to_drive_it():
-    """A bench needs `gpio set <pin> <0|1>` on this board (the backlight pin among them)."""
+    """A bench needs `gpioset -c gpiochip0 <pin>=<0|1>` on this board (the backlight pin among them)."""
     import yaml
     from dbt.tests.profile_index import expand_doc
     profile = expand_doc(yaml.safe_load(
         (REPO_ROOT / "profiles" / "guition-jc4880p443c-default"
          / "profile.yaml").read_text(encoding="utf-8")))
-    assert "gpio" in profile["apps_flash"]
+    assert {"gpioinfo", "gpioget", "gpioset"} <= set(profile["apps_flash"])
     text = BSPGEN.generate_sdkconfig_board(_board(GUITION))
     assert "CONFIG_DUNEOS_DRV_GPIO=y" in text.splitlines()

@@ -73,6 +73,13 @@ pool and the app arena, and `cat /proc/<pid>/status` has one process's memory (`
 | `iw join SSID PSK`, `iw reconnect` | `wpa_cli set_network` / `select_network`, `wpa_cli reconnect` |
 | `kill NAME` | `killall NAME` (or `kill PID`) |
 | `i2c scan` | `i2cdetect -y BUS` |
+| `i2c read BUS ADDR REG [N]` | `i2cget -y BUS ADDR REG [i N]` |
+| `i2c write BUS ADDR REG BYTE...` | `i2cset -y BUS ADDR REG BYTE...` |
+| `i2c read -w16 ...` | `i2ctransfer -y BUS w2@ADDR HI LO rN` |
+| `i2c watch` | `i2c_watch` |
+| `gpio info`, `gpio get`, `gpio pull` | `gpioinfo -c gpiochip0`, `gpioget -c gpiochip0 PIN`, `gpioget -b pull-up -c gpiochip0 PIN` |
+| `gpio set`, `gpio mode` | `gpioset -t0 -c gpiochip0 PIN=VALUE` |
+| `battery` | `cat /sys/class/power_supply/battery/capacity` (also `status`, `voltage_now`) |
 | `wifi_daemon` (service) | `wpa_supplicant`; the clock moved to `ntpd` |
 | `logd` (service) | `syslogd` |
 | `telnet_shell` (service) | `telnetd` |

@@ -1,6 +1,8 @@
-/* gpioget — read GPIO lines, libgpiod v2's syntax. The logic is in gpiotools.c. */
+/* gpioget — read GPIO lines, libgpiod v2's syntax. The logic is in gpiotools_impl.h. */
 
-#include "gpiotools_sys.h"
+#define GPIOT_GET
+#include "../gpioget/gpiotools_sys.h"
+#include "../gpioget/gpiotools_impl.h"
 
 void app_main(void)
 {

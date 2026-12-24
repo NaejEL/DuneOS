@@ -2,7 +2,7 @@
 # bridge on UART0), so /dev holds no ttyGS0 (the Guition has no battery either: -nobattery):
 #   python3 tools/dbt.py shell script tests/board/linux-04-devices-noacm.yaml --usb <port> --log linux-04-devices.log
 # Same steps as linux-04-devices.yaml otherwise; its header lists the human checks.
-description: Battery and backlight attributes, kmsg, mount, gpio and the route table behave as on Linux.
+description: Battery and backlight attributes, kmsg, mount, gpioinfo and the route table behave as on Linux.
 steps:
   - kind: wait_prompt
     timeout: 60
@@ -61,7 +61,7 @@ steps:
     expect:
       - '^Iface'
   - kind: run
-    command: gpio info
+    command: gpioinfo -c gpiochip0
     status: 0
   - kind: run
     command: klog

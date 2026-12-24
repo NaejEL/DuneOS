@@ -127,11 +127,6 @@
   },
   {
    "count": 1,
-   "dst": "fwupd_parse_image_header",
-   "src": "apps/system/bin/companion/companion.c"
-  },
-  {
-   "count": 1,
    "dst": "COMPANION_RECOVERY_AUTOMATIC",
    "src": "apps/system/bin/companion/fwupd_core.c"
   },
@@ -147,17 +142,7 @@
   },
   {
    "count": 1,
-   "dst": "fwupd_parse_image_header",
-   "src": "apps/system/bin/companion/fwupd_core.c"
-  },
-  {
-   "count": 1,
    "dst": "FWUPD_BATTERY_MIN_PERCENT",
-   "src": "apps/system/bin/companion/fwupd_core.h"
-  },
-  {
-   "count": 1,
-   "dst": "fwupd_parse_image_header",
    "src": "apps/system/bin/companion/fwupd_core.h"
   },
   {
@@ -208,27 +193,27 @@
   {
    "count": 3,
    "dst": "GPIO_V2_LINE_FLAG_ACTIVE_LOW",
-   "src": "apps/system/bin/gpioget/gpiotools.c"
+   "src": "apps/system/bin/gpioget/gpiotools_impl.h"
   },
   {
    "count": 2,
    "dst": "GPIO_V2_LINE_FLAG_BIAS_DISABLED",
-   "src": "apps/system/bin/gpioget/gpiotools.c"
+   "src": "apps/system/bin/gpioget/gpiotools_impl.h"
   },
   {
    "count": 2,
    "dst": "GPIO_V2_LINE_FLAG_BIAS_PULL_DOWN",
-   "src": "apps/system/bin/gpioget/gpiotools.c"
+   "src": "apps/system/bin/gpioget/gpiotools_impl.h"
   },
   {
    "count": 2,
    "dst": "GPIO_V2_LINE_FLAG_BIAS_PULL_UP",
-   "src": "apps/system/bin/gpioget/gpiotools.c"
+   "src": "apps/system/bin/gpioget/gpiotools_impl.h"
   },
   {
    "count": 2,
    "dst": "GPIO_V2_LINE_FLAG_OUTPUT",
-   "src": "apps/system/bin/gpioget/gpiotools.c"
+   "src": "apps/system/bin/gpioget/gpiotools_impl.h"
   },
   {
    "count": 1,
@@ -811,11 +796,6 @@
    "src": "apps/user/ledbench/ledbench.c"
   },
   {
-   "count": 2,
-   "dst": "led_hsv8_to_rgb8_rainbow",
-   "src": "apps/user/ledbench/ledbench.c"
-  },
-  {
    "count": 1,
    "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
    "src": "apps/user/nfc/nfc.c"
@@ -1328,11 +1308,6 @@
   {
    "count": 1,
    "dst": "hal_companion_update_begin",
-   "src": "arch/xtensa_esp32s3/hal/hal_companion_hosted.c"
-  },
-  {
-   "count": 1,
-   "dst": "hal_companion_update_end",
    "src": "arch/xtensa_esp32s3/hal/hal_companion_hosted.c"
   },
   {
@@ -2426,11 +2401,6 @@
    "src": "docs/dev/sdk/led.md"
   },
   {
-   "count": 3,
-   "dst": "led_hsv8_to_rgb8_rainbow",
-   "src": "docs/dev/sdk/led.md"
-  },
-  {
    "count": 2,
    "dst": "led_hsv8_to_rgb8_spectrum",
    "src": "docs/dev/sdk/led.md"
@@ -2888,11 +2858,6 @@
   {
    "count": 1,
    "dst": "hal_companion_update_begin",
-   "src": "kernel/duneos_kernel/include/duneos/hal_companion.h"
-  },
-  {
-   "count": 1,
-   "dst": "hal_companion_update_end",
    "src": "kernel/duneos_kernel/include/duneos/hal_companion.h"
   },
   {
@@ -3364,16 +3329,6 @@
    "count": 1,
    "dst": "MTP_RC_STORE_NOT_AVAILABLE",
    "src": "kernel/duneos_kernel/include/duneos/mtp.h"
-  },
-  {
-   "count": 1,
-   "dst": "netdev_loopback_register",
-   "src": "kernel/duneos_kernel/include/duneos/netdev.h"
-  },
-  {
-   "count": 1,
-   "dst": "osal_sem_create_counting",
-   "src": "kernel/duneos_kernel/include/duneos/osal.h"
   },
   {
    "count": 1,
@@ -4467,11 +4422,6 @@
   },
   {
    "count": 1,
-   "dst": "hal_companion_update_end",
-   "src": "kernel/duneos_kernel/src/drivers/companion/companion_core.c"
-  },
-  {
-   "count": 1,
    "dst": "hal_companion_update_write",
    "src": "kernel/duneos_kernel/src/drivers/companion/companion_core.c"
   },
@@ -5052,22 +5002,12 @@
   },
   {
    "count": 1,
-   "dst": "ledtrig_input_screen_off",
-   "src": "kernel/duneos_kernel/src/drivers/led/ledtrig_input.c"
-  },
-  {
-   "count": 1,
    "dst": "ledtrig_input_set_suspended",
    "src": "kernel/duneos_kernel/src/drivers/led/ledtrig_input.c"
   },
   {
    "count": 2,
    "dst": "ledtrig_input_kick_service",
-   "src": "kernel/duneos_kernel/src/drivers/led/ledtrig_input.h"
-  },
-  {
-   "count": 2,
-   "dst": "ledtrig_input_screen_off",
    "src": "kernel/duneos_kernel/src/drivers/led/ledtrig_input.h"
   },
   {
@@ -5173,11 +5113,6 @@
   {
    "count": 1,
    "dst": "NETIF_DECLARE_EXT_CALLBACK",
-   "src": "kernel/duneos_kernel/src/drivers/net/netdev.c"
-  },
-  {
-   "count": 2,
-   "dst": "netdev_loopback_register",
    "src": "kernel/duneos_kernel/src/drivers/net/netdev.c"
   },
   {
@@ -5647,11 +5582,6 @@
   },
   {
    "count": 1,
-   "dst": "osal_sem_create_counting",
-   "src": "kernel/duneos_kernel/src/osal_freertos.c"
-  },
-  {
-   "count": 1,
    "dst": "osal_set_stack_overflow_handler",
    "src": "kernel/duneos_kernel/src/osal_freertos.c"
   },
@@ -5668,11 +5598,6 @@
   {
    "count": 1,
    "dst": "osal_host_task_sem_released",
-   "src": "kernel/duneos_kernel/src/osal_pthread.c"
-  },
-  {
-   "count": 1,
-   "dst": "osal_sem_create_counting",
    "src": "kernel/duneos_kernel/src/osal_pthread.c"
   },
   {
@@ -5733,11 +5658,6 @@
   {
    "count": 1,
    "dst": "ledtrig_input_kick_service",
-   "src": "kernel/duneos_kernel/src/power/screen_power.c"
-  },
-  {
-   "count": 1,
-   "dst": "ledtrig_input_screen_off",
    "src": "kernel/duneos_kernel/src/power/screen_power.c"
   },
   {
@@ -6208,11 +6128,6 @@
   {
    "count": 1,
    "dst": "duneos_thread_reg_request_exit",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
-   "count": 1,
-   "dst": "osal_sem_create_counting",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -7206,11 +7121,6 @@
    "src": "kernel/duneos_loader/src/loader.c"
   },
   {
-   "count": 3,
-   "dst": "pool_alloc_cache_aligned",
-   "src": "kernel/duneos_loader/src/loader.c"
-  },
-  {
    "count": 1,
    "dst": "duneos_elf_classify_section",
    "src": "lib/elf/elf_parse.c"
@@ -7263,11 +7173,6 @@
   {
    "count": 1,
    "dst": "led_hsv16_to_rgb16_spectrum",
-   "src": "lib/ledfx/led_color.c"
-  },
-  {
-   "count": 1,
-   "dst": "led_hsv8_to_rgb8_rainbow",
    "src": "lib/ledfx/led_color.c"
   },
   {
@@ -7822,11 +7727,6 @@
   },
   {
    "count": 1,
-   "dst": "led_hsv8_to_rgb8_rainbow",
-   "src": "sdk/led/include/duneos/led.h"
-  },
-  {
-   "count": 1,
    "dst": "led_hsv8_to_rgb8_spectrum",
    "src": "sdk/led/include/duneos/led.h"
   },
@@ -7942,11 +7842,6 @@
   },
   {
    "count": 1,
-   "dst": "nfc_trailer_access_valid",
-   "src": "sdk/nfc/include/duneos/nfc_card.h"
-  },
-  {
-   "count": 1,
    "dst": "nfc_trailer_keyb_readable",
    "src": "sdk/nfc/include/duneos/nfc_card.h"
   },
@@ -8042,11 +7937,6 @@
   },
   {
    "count": 1,
-   "dst": "nfc_trailer_access_valid",
-   "src": "sdk/nfc/nfc_card.c"
-  },
-  {
-   "count": 1,
    "dst": "nfc_trailer_keyb_readable",
    "src": "sdk/nfc/nfc_card.c"
   },
@@ -8068,11 +7958,6 @@
   {
    "count": 2,
    "dst": "nfc_classic_trailer_block",
-   "src": "sdk/nfc/nfc_write.c"
-  },
-  {
-   "count": 1,
-   "dst": "nfc_trailer_access_valid",
    "src": "sdk/nfc/nfc_write.c"
   },
   {
@@ -8279,11 +8164,6 @@
    "count": 1,
    "dst": "test_share_macros_are_defined_without_an_ifdef_guard",
    "src": "specs/SPEC-app-data-01-app-data-in-flash-or-sd.md"
-  },
-  {
-   "count": 1,
-   "dst": "generate_sdkconfig_board",
-   "src": "specs/SPEC-audio-01-i2s-audio.md"
   },
   {
    "count": 1,
@@ -8616,11 +8496,6 @@
    "src": "specs/SPEC-launcher-03-core-and-fronts.md"
   },
   {
-   "count": 2,
-   "dst": "led_hsv8_to_rgb8_rainbow",
-   "src": "specs/SPEC-led-01-addressable-leds.md"
-  },
-  {
    "count": 1,
    "dst": "led_hsv8_to_rgb8_spectrum",
    "src": "specs/SPEC-led-01-addressable-leds.md"
@@ -8654,11 +8529,6 @@
    "count": 1,
    "dst": "test_every_installed_package_is_pinned",
    "src": "specs/SPEC-leg-17-18-19-21-tests-that-cover.md"
-  },
-  {
-   "count": 3,
-   "dst": "generate_sdkconfig_board",
-   "src": "specs/SPEC-leg-31-32-33-board-config-correctness.md"
   },
   {
    "count": 1,
@@ -10067,16 +9937,6 @@
   },
   {
    "count": 1,
-   "dst": "led_hsv8_to_rgb8_rainbow",
-   "src": "tests/board/led-m5.yaml"
-  },
-  {
-   "count": 1,
-   "dst": "led_hsv8_to_rgb8_rainbow",
-   "src": "tests/board/ledstrip.yaml"
-  },
-  {
-   "count": 1,
    "dst": "WIFI_INIT_MIN_LARGEST_BLOCK",
    "src": "tests/board/net_ram_baseline.yaml"
   },
@@ -10112,11 +9972,6 @@
   },
   {
    "count": 2,
-   "dst": "mut_nobits_size_past_eof",
-   "src": "tests/host/elf_corpus.c"
-  },
-  {
-   "count": 2,
    "dst": "mut_sh_name_past_shstrtab",
    "src": "tests/host/elf_corpus.c"
   },
@@ -10127,17 +9982,7 @@
   },
   {
    "count": 2,
-   "dst": "mut_shdr_table_truncated",
-   "src": "tests/host/elf_corpus.c"
-  },
-  {
-   "count": 2,
    "dst": "mut_symtab_size_not_multiple",
-   "src": "tests/host/elf_corpus.c"
-  },
-  {
-   "count": 2,
-   "dst": "mut_symtab_strtab_nobits",
    "src": "tests/host/elf_corpus.c"
   },
   {
@@ -10173,11 +10018,6 @@
   {
    "count": 9,
    "dst": "osal_conf_task_sem_released",
-   "src": "tests/host/osal_conformance_suite.c"
-  },
-  {
-   "count": 3,
-   "dst": "osal_sem_create_counting",
    "src": "tests/host/osal_conformance_suite.c"
   },
   {
@@ -12042,11 +11882,6 @@
   },
   {
    "count": 1,
-   "dst": "hal_companion_update_end",
-   "src": "tests/host/test_companion.c"
-  },
-  {
-   "count": 1,
    "dst": "hal_companion_update_write",
    "src": "tests/host/test_companion.c"
   },
@@ -12943,11 +12778,6 @@
   {
    "count": 3,
    "dst": "COMPANION_RECOVERY_PHYSICAL",
-   "src": "tests/host/test_fwupd.c"
-  },
-  {
-   "count": 4,
-   "dst": "fwupd_parse_image_header",
    "src": "tests/host/test_fwupd.c"
   },
   {
@@ -14976,11 +14806,6 @@
    "src": "tests/host/test_led_color.c"
   },
   {
-   "count": 6,
-   "dst": "led_hsv8_to_rgb8_rainbow",
-   "src": "tests/host/test_led_color.c"
-  },
-  {
    "count": 5,
    "dst": "led_hsv8_to_rgb8_spectrum",
    "src": "tests/host/test_led_color.c"
@@ -15637,11 +15462,6 @@
   },
   {
    "count": 2,
-   "dst": "netdev_loopback_register",
-   "src": "tests/host/test_netdev.c"
-  },
-  {
-   "count": 2,
    "dst": "test_a_concurrent_receiver_finishes_before_the_removal_proceeds",
    "src": "tests/host/test_netdev.c"
   },
@@ -15976,11 +15796,6 @@
    "src": "tests/host/test_nfc_card.c"
   },
   {
-   "count": 3,
-   "dst": "nfc_trailer_access_valid",
-   "src": "tests/host/test_nfc_card.c"
-  },
-  {
    "count": 2,
    "dst": "nfc_trailer_keyb_readable",
    "src": "tests/host/test_nfc_card.c"
@@ -16131,11 +15946,6 @@
    "src": "tests/host/test_osal_queue.c"
   },
   {
-   "count": 6,
-   "dst": "osal_sem_create_counting",
-   "src": "tests/host/test_osal_sem.c"
-  },
-  {
    "count": 2,
    "dst": "test_give_saturates_at_max",
    "src": "tests/host/test_osal_sem.c"
@@ -16213,11 +16023,6 @@
   {
    "count": 2,
    "dst": "enter_i2c_as_task_thread",
-   "src": "tests/host/test_pinmux.c"
-  },
-  {
-   "count": 2,
-   "dst": "open_uart_as_task_thread",
    "src": "tests/host/test_pinmux.c"
   },
   {
@@ -20811,11 +20616,6 @@
    "src": "tools/dbt/tests/test_assets_sd.py"
   },
   {
-   "count": 4,
-   "dst": "generate_sdkconfig_board",
-   "src": "tools/dbt/tests/test_audio_bspgen.py"
-  },
-  {
    "count": 1,
    "dst": "test_a_bad_codec_block_is_refused_naming_the_key",
    "src": "tools/dbt/tests/test_audio_bspgen.py"
@@ -21542,11 +21342,6 @@
   },
   {
    "count": 1,
-   "dst": "generate_sdkconfig_board",
-   "src": "tools/dbt/tests/test_board_macros.py"
-  },
-  {
-   "count": 1,
    "dst": "test_a_negated_symbol_gates_the_source_off_a_board_that_enables_it",
    "src": "tools/dbt/tests/test_board_macros.py"
   },
@@ -22077,11 +21872,6 @@
   },
   {
    "count": 1,
-   "dst": "generate_sdkconfig_board",
-   "src": "tools/dbt/tests/test_bspgen_driver_symbols.py"
-  },
-  {
-   "count": 1,
    "dst": "test_both_tracked_boards_enable_ir_and_only_the_t_embed_its_receiver",
    "src": "tools/dbt/tests/test_bspgen_driver_symbols.py"
   },
@@ -22347,11 +22137,6 @@
   },
   {
    "count": 1,
-   "dst": "generate_sdkconfig_board",
-   "src": "tools/dbt/tests/test_bspgen_led_ring.py"
-  },
-  {
-   "count": 1,
    "dst": "test_a_board_without_a_ring_carries_no_ring_line",
    "src": "tools/dbt/tests/test_bspgen_led_ring.py"
   },
@@ -22496,11 +22281,6 @@
    "src": "tools/dbt/tests/test_bspgen_led_ring.py"
   },
   {
-   "count": 2,
-   "dst": "generate_sdkconfig_board",
-   "src": "tools/dbt/tests/test_bspgen_led_segments.py"
-  },
-  {
    "count": 1,
    "dst": "test_a_bad_segment_is_refused_naming_the_key",
    "src": "tools/dbt/tests/test_bspgen_led_segments.py"
@@ -22559,11 +22339,6 @@
    "count": 1,
    "dst": "test_valid_segments_are_accepted",
    "src": "tools/dbt/tests/test_bspgen_led_segments.py"
-  },
-  {
-   "count": 1,
-   "dst": "generate_sdkconfig_board",
-   "src": "tools/dbt/tests/test_bspgen_leds.py"
   },
   {
    "count": 1,
@@ -22643,11 +22418,6 @@
   {
    "count": 3,
    "dst": "_sets_the_symbol_by_hand",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 14,
-   "dst": "generate_sdkconfig_board",
    "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
   },
   {
@@ -22916,11 +22686,6 @@
    "src": "tools/dbt/tests/test_bspgen_psram_fact.py"
   },
   {
-   "count": 10,
-   "dst": "generate_sdkconfig_board",
-   "src": "tools/dbt/tests/test_bspgen_psram_kernel_exec.py"
-  },
-  {
    "count": 1,
    "dst": "test_explicit_psram_is_the_same_as_the_default",
    "src": "tools/dbt/tests/test_bspgen_psram_kernel_exec.py"
@@ -22979,11 +22744,6 @@
    "count": 1,
    "dst": "test_the_t_embed_fragment_runs_from_flash",
    "src": "tools/dbt/tests/test_bspgen_psram_kernel_exec.py"
-  },
-  {
-   "count": 10,
-   "dst": "generate_sdkconfig_board",
-   "src": "tools/dbt/tests/test_bspgen_qemu.py"
   },
   {
    "count": 1,
@@ -23049,11 +22809,6 @@
    "count": 1,
    "dst": "test_the_written_fragment_matches_the_yaml",
    "src": "tools/dbt/tests/test_bspgen_qemu.py"
-  },
-  {
-   "count": 2,
-   "dst": "generate_sdkconfig_board",
-   "src": "tools/dbt/tests/test_bspgen_riscv.py"
   },
   {
    "count": 1,
@@ -23261,11 +23016,6 @@
    "src": "tools/dbt/tests/test_bspgen_stamp.py"
   },
   {
-   "count": 7,
-   "dst": "generate_sdkconfig_board",
-   "src": "tools/dbt/tests/test_bspgen_uart.py"
-  },
-  {
    "count": 1,
    "dst": "test_cardputer_board_yaml_declares_radar_uart",
    "src": "tools/dbt/tests/test_bspgen_uart.py"
@@ -23349,11 +23099,6 @@
    "count": 1,
    "dst": "test_the_rejection_names_the_file_and_lists_the_valid_keys",
    "src": "tools/dbt/tests/test_bspgen_unknown_keys.py"
-  },
-  {
-   "count": 2,
-   "dst": "generate_sdkconfig_board",
-   "src": "tools/dbt/tests/test_bspgen_wifi_hosted.py"
   },
   {
    "count": 1,
@@ -24159,11 +23904,6 @@
    "count": 1,
    "dst": "test_system_deploy_refuses_foreign",
    "src": "tools/dbt/tests/test_deploy_board_match.py"
-  },
-  {
-   "count": 3,
-   "dst": "make_repo_with_submodule",
-   "src": "tools/dbt/tests/test_deps_check.py"
   },
   {
    "count": 1,
@@ -25526,11 +25266,6 @@
    "src": "tools/dbt/tests/test_ir_tx_only.py"
   },
   {
-   "count": 2,
-   "dst": "find_idf_activate_script",
-   "src": "tools/dbt/tests/test_kconfig_defaults_policy.py"
-  },
-  {
    "count": 1,
    "dst": "test_a_policy_exported_in_the_shell_survives_the_bash_fallback",
    "src": "tools/dbt/tests/test_kconfig_defaults_policy.py"
@@ -25844,11 +25579,6 @@
    "count": 1,
    "dst": "test_the_core_is_tracked_and_has_sources",
    "src": "tools/dbt/tests/test_launcher_core_neutral.py"
-  },
-  {
-   "count": 1,
-   "dst": "led_hsv8_to_rgb8_rainbow",
-   "src": "tools/dbt/tests/test_led_apps.py"
   },
   {
    "count": 1,
@@ -26174,6 +25904,41 @@
    "count": 1,
    "dst": "test_the_replacements_exist",
    "src": "tools/dbt/tests/test_linux04_no_old_ioctls.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_companion_keeps_its_pending_marker_under_data_and_makes_the_directory_first",
+   "src": "tools/dbt/tests/test_linux05_names.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_no_old_command_is_typed_in_the_tree",
+   "src": "tools/dbt/tests/test_linux05_names.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_self_proof_each_form_is_caught",
+   "src": "tools/dbt/tests/test_linux05_names.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_self_proof_the_gate_catches_a_command_and_lets_the_sysfs_path_through",
+   "src": "tools/dbt/tests/test_linux05_names.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_exempt_script_is_tracked_and_does_type_the_old_names",
+   "src": "tools/dbt/tests/test_linux05_names.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_scan_sees_profiles_boards_and_board_scripts",
+   "src": "tools/dbt/tests/test_linux05_names.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_three_commands_are_gone_and_the_new_ones_are_there",
+   "src": "tools/dbt/tests/test_linux05_names.py"
   },
   {
    "count": 1,
@@ -27022,11 +26787,6 @@
   },
   {
    "count": 1,
-   "dst": "netdev_loopback_register",
-   "src": "tools/dbt/tests/test_net_core_02a.py"
-  },
-  {
-   "count": 1,
    "dst": "test_a_net_app_passes_the_check_on_a_board_with_ethernet_alone",
    "src": "tools/dbt/tests/test_net_core_02a.py"
   },
@@ -27118,11 +26878,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_EXEC_POOL_SPILL_MIN",
-   "src": "tools/dbt/tests/test_net_ram_04_rules.py"
-  },
-  {
-   "count": 2,
-   "dst": "generate_sdkconfig_board",
    "src": "tools/dbt/tests/test_net_ram_04_rules.py"
   },
   {
@@ -28269,6 +28024,36 @@
    "count": 1,
    "dst": "test_the_unit_reports_errors_as_int_errno",
    "src": "tools/dbt/tests/test_one_st7789_layer.py"
+  },
+  {
+   "count": 3,
+   "dst": "_blocks_with_and_without",
+   "src": "tools/dbt/tests/test_os_release.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_board_with_an_etc_tree_packs_in_no_more_blocks",
+   "src": "tools/dbt/tests/test_os_release.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_board_without_etc_pays_only_the_directory_pair",
+   "src": "tools/dbt/tests/test_os_release.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_stage_writes_it_into_etc",
+   "src": "tools/dbt/tests/test_os_release.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_text_has_the_five_keys_and_the_version_of_abi_h",
+   "src": "tools/dbt/tests/test_os_release.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_version_is_the_one_release_reads",
+   "src": "tools/dbt/tests/test_os_release.py"
   },
   {
    "count": 1,
@@ -29629,11 +29414,6 @@
    "count": 1,
    "dst": "test_the_check_is_not_vacuous",
    "src": "tools/dbt/tests/test_profile_service_cmds.py"
-  },
-  {
-   "count": 3,
-   "dst": "generate_sdkconfig_board",
-   "src": "tools/dbt/tests/test_psram_exec_kconfig.py"
   },
   {
    "count": 1,
@@ -33707,6 +33487,16 @@
   },
   {
    "count": 1,
+   "dst": "test_exit_shell_refuses_a_line_that_does_not_end_the_shell",
+   "src": "tools/dbt/tests/test_shell_script.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_exit_shell_types_the_line_unchained_and_waits_for_the_prompt",
+   "src": "tools/dbt/tests/test_shell_script.py"
+  },
+  {
+   "count": 1,
    "dst": "test_port_not_found_again_after_reboot",
    "src": "tools/dbt/tests/test_shell_script.py"
   },
@@ -34907,11 +34697,6 @@
   },
   {
    "count": 1,
-   "dst": "generate_sdkconfig_board",
-   "src": "tools/dbt/tests/test_usb_cdc_ep_size.py"
-  },
-  {
-   "count": 1,
    "dst": "test_bench_boards_get_a_one_packet_cdc_transfer",
    "src": "tools/dbt/tests/test_usb_cdc_ep_size.py"
   },
@@ -34924,11 +34709,6 @@
    "count": 1,
    "dst": "test_high_speed_chip_keeps_the_default",
    "src": "tools/dbt/tests/test_usb_cdc_ep_size.py"
-  },
-  {
-   "count": 1,
-   "dst": "generate_sdkconfig_board",
-   "src": "tools/dbt/tests/test_usb_mtp_default.py"
   },
   {
    "count": 1,
@@ -35063,11 +34843,6 @@
   {
    "count": 1,
    "dst": "canonical_kconfig_symbol",
-   "src": "tools/dbt/tests/test_watchdog_policy.py"
-  },
-  {
-   "count": 2,
-   "dst": "generate_sdkconfig_board",
    "src": "tools/dbt/tests/test_watchdog_policy.py"
   },
   {
@@ -35471,11 +35246,6 @@
    "src": "tools/dbt/toolchain/__init__.py"
   },
   {
-   "count": 2,
-   "dst": "find_idf_activate_script",
-   "src": "tools/dbt/toolchain/_esp_idf_env.py"
-  },
-  {
    "count": 1,
    "dst": "write_toolchain_path_marker",
    "src": "tools/dbt/toolchain/esp_idf.py"
@@ -35543,11 +35313,6 @@
   {
    "count": 2,
    "dst": "canonical_kconfig_symbol",
-   "src": "tools/duneos-bspgen.py"
-  },
-  {
-   "count": 2,
-   "dst": "generate_sdkconfig_board",
    "src": "tools/duneos-bspgen.py"
   },
   {
@@ -35676,6 +35441,7 @@
    "NOTICE",
    "README.md",
    "ROADMAP.md",
+   "_tmp/dbt-test-1.log",
    "apps/system/bala_safe/bala_safe.c",
    "apps/system/bala_safe/bala_safe_core.c",
    "apps/system/bala_safe/bala_safe_core.h",
@@ -35716,13 +35482,16 @@
    "apps/system/bin/free/free.c",
    "apps/system/bin/free/free_fmt.c",
    "apps/system/bin/free/free_fmt.h",
+   "apps/system/bin/gpioget/README.md",
    "apps/system/bin/gpioget/duneos.yaml",
    "apps/system/bin/gpioget/gpioget.c",
-   "apps/system/bin/gpioget/gpiotools.c",
    "apps/system/bin/gpioget/gpiotools.h",
+   "apps/system/bin/gpioget/gpiotools_impl.h",
    "apps/system/bin/gpioget/gpiotools_sys.h",
+   "apps/system/bin/gpioinfo/README.md",
    "apps/system/bin/gpioinfo/duneos.yaml",
    "apps/system/bin/gpioinfo/gpioinfo.c",
+   "apps/system/bin/gpioset/README.md",
    "apps/system/bin/gpioset/duneos.yaml",
    "apps/system/bin/gpioset/gpioset.c",
    "apps/system/bin/grep/duneos.yaml",
@@ -35733,6 +35502,7 @@
    "apps/system/bin/hostapd_cli/hostapd_cli.c",
    "apps/system/bin/hostapd_cli/hostapd_cli_core.c",
    "apps/system/bin/hostapd_cli/hostapd_cli_core.h",
+   "apps/system/bin/i2c_watch/README.md",
    "apps/system/bin/i2c_watch/duneos.yaml",
    "apps/system/bin/i2c_watch/i2c_watch.c",
    "apps/system/bin/i2c_watch/i2c_watch_cli.c",
@@ -35741,13 +35511,16 @@
    "apps/system/bin/i2cdetect/i2cdetect.c",
    "apps/system/bin/i2cdetect/i2cdetect_cli.c",
    "apps/system/bin/i2cdetect/i2cdetect_cli.h",
+   "apps/system/bin/i2cget/README.md",
    "apps/system/bin/i2cget/duneos.yaml",
    "apps/system/bin/i2cget/i2cget.c",
    "apps/system/bin/i2cget/i2ctools.c",
    "apps/system/bin/i2cget/i2ctools.h",
    "apps/system/bin/i2cget/i2ctools_sys.h",
+   "apps/system/bin/i2cset/README.md",
    "apps/system/bin/i2cset/duneos.yaml",
    "apps/system/bin/i2cset/i2cset.c",
+   "apps/system/bin/i2ctransfer/README.md",
    "apps/system/bin/i2ctransfer/duneos.yaml",
    "apps/system/bin/i2ctransfer/i2ctransfer.c",
    "apps/system/bin/ifconfig/duneos.yaml",
@@ -35801,6 +35574,7 @@
    "apps/system/bin/ps/ps.c",
    "apps/system/bin/ps/ps_fmt.c",
    "apps/system/bin/ps/ps_fmt.h",
+   "apps/system/bin/reboot/README.md",
    "apps/system/bin/reboot/duneos.yaml",
    "apps/system/bin/reboot/reboot.c",
    "apps/system/bin/reboot/reboot_cli.c",
@@ -35824,6 +35598,7 @@
    "apps/system/bin/sh/duneos.yaml",
    "apps/system/bin/sh/sh.c",
    "apps/system/bin/sh/sh_diag.h",
+   "apps/system/bin/shot/README.md",
    "apps/system/bin/shot/duneos.yaml",
    "apps/system/bin/shot/shot.c",
    "apps/system/bin/sleep/duneos.yaml",
@@ -35846,6 +35621,7 @@
    "apps/system/bin/touch/touch.c",
    "apps/system/bin/umount/duneos.yaml",
    "apps/system/bin/umount/umount.c",
+   "apps/system/bin/usbmode/README.md",
    "apps/system/bin/usbmode/duneos.yaml",
    "apps/system/bin/usbmode/usbmode.c",
    "apps/system/bin/wc/duneos.yaml",
@@ -36273,8 +36049,6 @@
    "boards/lilygo-t-embed-cc1101/ram_budget.yaml",
    "boards/m5stack-cardputer/board.yaml",
    "boards/m5stack-cardputer/etc/kb_iomatrix/config.yaml",
-   "boards/m5stack-cardputer/etc/script01.sh",
-   "boards/m5stack-cardputer/etc/selftest.sh",
    "boards/m5stack-cardputer/etc/splash/config.yaml",
    "boards/m5stack-cardputer/etc/wpa_supplicant/wpa_supplicant.conf.example",
    "boards/m5stack-cardputer/init.yaml",
@@ -37304,6 +37078,11 @@
    "tests/board/linux-04-devices-noacm.yaml",
    "tests/board/linux-04-devices-nobattery.yaml",
    "tests/board/linux-04-devices.yaml",
+   "tests/board/linux-05a-hardware-cardputer.yaml",
+   "tests/board/linux-05a-hardware-guition.yaml",
+   "tests/board/linux-05a-hardware-m5core.yaml",
+   "tests/board/linux-05a-hardware-tembed.yaml",
+   "tests/board/linux-05a-hardware.yaml",
    "tests/board/m5core-01.yaml",
    "tests/board/net-core-01-kill-loop.yaml",
    "tests/board/net-core-02a.yaml",
@@ -37359,6 +37138,8 @@
    "tests/board/ram05_flash_load.yaml",
    "tests/board/ram05_heap_map.yaml",
    "tests/board/script04.sh",
+   "tests/board/scripts/script01.sh",
+   "tests/board/scripts/selftest.sh",
    "tests/board/sd-write-01.yaml",
    "tests/board/shell-run-01.yaml",
    "tests/board/smoke.yaml",
@@ -37556,6 +37337,7 @@
    "tests/host/test_httpd_sock.c",
    "tests/host/test_i2c_cli.c",
    "tests/host/test_i2c_decode.c",
+   "tests/host/test_i2c_tools.c",
    "tests/host/test_i2cdetect_cli.c",
    "tests/host/test_icon_pack.c",
    "tests/host/test_iconcache_scan.c",
@@ -37969,6 +37751,7 @@
    "tools/dbt/tests/test_linux03_names.py",
    "tools/dbt/tests/test_linux04_console_naming.py",
    "tools/dbt/tests/test_linux04_no_old_ioctls.py",
+   "tools/dbt/tests/test_linux05_names.py",
    "tools/dbt/tests/test_lwip_confinement.py",
    "tools/dbt/tests/test_lwip_options.py",
    "tools/dbt/tests/test_m5core_board.py",
@@ -38009,6 +37792,7 @@
    "tools/dbt/tests/test_ntpd_out_of_wifi.py",
    "tools/dbt/tests/test_one_elf_reader.py",
    "tools/dbt/tests/test_one_st7789_layer.py",
+   "tools/dbt/tests/test_os_release.py",
    "tools/dbt/tests/test_osal_contract_coverage.py",
    "tools/dbt/tests/test_osal_suite_includes.py",
    "tools/dbt/tests/test_perm_bits_match_abi.py",
@@ -38370,6 +38154,7 @@
    "__retarget_lock_release_recursive",
    "__wrap_esp_vfs_lwip_sockets_register",
    "_assert_every_safe_path_is_staged",
+   "_blocks_with_and_without",
    "_board_file_changed_under_run",
    "_brings_bus_up_before_the_card",
    "_check_taper_agrees_with_charger",
@@ -38634,14 +38419,10 @@
    "esp_wifi_internal_reg_rxcb",
    "esp_wifi_scan_get_ap_records",
    "esp_wifi_sta_get_ap_info",
-   "find_idf_activate_script",
-   "fwupd_parse_image_header",
-   "generate_sdkconfig_board",
    "gpio_v2_line_config_attribute",
    "hal_companion_update_abort",
    "hal_companion_update_activate",
    "hal_companion_update_begin",
-   "hal_companion_update_end",
    "hal_companion_update_write",
    "hal_heap_largest_alloc_take",
    "ieee80211_raw_frame_sanity_check",
@@ -38651,38 +38432,27 @@
    "led_fade_to_black_by_rgb16",
    "led_fade_to_black_by_rgb8",
    "led_hsv16_to_rgb16_spectrum",
-   "led_hsv8_to_rgb8_rainbow",
    "led_hsv8_to_rgb8_spectrum",
    "led_palette_builtin_stops",
    "ledtrig_input_kick_service",
-   "ledtrig_input_screen_off",
    "ledtrig_input_set_suspended",
    "m_manifest_offset_past_eof",
-   "make_repo_with_submodule",
    "missing_for_absent_driver",
    "mut_nobits_offset_past_eof",
-   "mut_nobits_size_past_eof",
    "mut_sh_name_past_shstrtab",
    "mut_sh_offset_size_overflow",
-   "mut_shdr_table_truncated",
    "mut_symtab_size_not_multiple",
-   "mut_symtab_strtab_nobits",
-   "netdev_loopback_register",
    "netif_remove_ext_callback",
    "nfc_classic_from_size_name",
    "nfc_classic_sector_blocks",
    "nfc_classic_trailer_block",
-   "nfc_trailer_access_valid",
    "nfc_trailer_keyb_readable",
-   "open_uart_as_task_thread",
    "osal_conf_overflow_dispatch",
    "osal_conf_task_sem_released",
    "osal_host_stack_overflow_dispatch",
    "osal_host_task_sem_released",
-   "osal_sem_create_counting",
    "osal_set_stack_overflow_handler",
    "osal_task_stack_high_water",
-   "pool_alloc_cache_aligned",
    "posix_spawn_file_actions_addclose",
    "posix_spawn_file_actions_adddup2",
    "posix_spawn_file_actions_destroy",
@@ -38770,6 +38540,7 @@
    "test_a_board_version_change_alone_is_caught",
    "test_a_board_whose_profiles_list_no_app_is_not_packed",
    "test_a_board_with_a_display_stages_the_theme_file",
+   "test_a_board_with_an_etc_tree_packs_in_no_more_blocks",
    "test_a_board_with_ir_gets_the_driver_and_the_pin",
    "test_a_board_with_no_alt_source_never_produces_alt",
    "test_a_board_with_no_display_gets_no_pack",
@@ -38788,6 +38559,7 @@
    "test_a_board_without_axes_emits_no_axes_macro",
    "test_a_board_without_bars_behaves_as_before",
    "test_a_board_without_buttons_emits_no_button_table",
+   "test_a_board_without_etc_pays_only_the_directory_pair",
    "test_a_board_without_groups_emits_none_of_it",
    "test_a_board_without_imu_lacks_the_capability",
    "test_a_board_without_ir_gets_none_of_it",
@@ -40063,6 +39835,7 @@
    "test_comments_and_blank_lines_are_ignored",
    "test_comments_and_strings_of_other_names_do_not_count",
    "test_committed_sysbin_image_is_what_flashimg_packs",
+   "test_companion_keeps_its_pending_marker_under_data_and_makes_the_directory_first",
    "test_comparator_reports_the_macro_that_differs",
    "test_component_pin_mismatch_fails",
    "test_compose_flash_image_places_every_part",
@@ -40489,6 +40262,8 @@
    "test_exit_code_is_per_task",
    "test_exit_codes_are_all_distinct",
    "test_exit_request_marks_only_the_exiting_instance",
+   "test_exit_shell_refuses_a_line_that_does_not_end_the_shell",
+   "test_exit_shell_types_the_line_unchained_and_waits_for_the_prompt",
    "test_expand_doc_of_a_planted_group_skips_a_psram_member_on_a_plain_board",
    "test_expired_section_fires_once_and_names_itself",
    "test_explicit_cdc_port_alone_is_returned_as_the_board_to_recover",
@@ -41061,6 +40836,7 @@
    "test_no_new_gate_was_added_to_testing_py",
    "test_no_notice_without_the_legacy_layout",
    "test_no_oklab_code_is_linked_into_bala",
+   "test_no_old_command_is_typed_in_the_tree",
    "test_no_old_file_is_nothing_to_do",
    "test_no_one_byte_pointer_check_in_the_net_drivers",
    "test_no_other_board_carries_a_dsi_macro_or_symbol",
@@ -41708,9 +41484,11 @@
    "test_self_proof_a_diagnostic_on_stderr_passes",
    "test_self_proof_a_diagnostic_on_stdout_is_caught",
    "test_self_proof_a_listed_success_line_may_use_stdout",
+   "test_self_proof_each_form_is_caught",
    "test_self_proof_header_missing_function_is_caught",
    "test_self_proof_header_writing_to_stderr_passes",
    "test_self_proof_header_writing_to_stdout_is_caught",
+   "test_self_proof_the_gate_catches_a_command_and_lets_the_sysfs_path_through",
    "test_semaphore_and_clocks",
    "test_send_object_enomem_answers_error",
    "test_send_object_writes_are_coalesced",
@@ -41835,6 +41613,7 @@
    "test_stage_puts_no_image_in_flash_but_the_generic_icons",
    "test_stage_rejects_none_profile",
    "test_stage_sd_assets_counts_only_what_it_wrote",
+   "test_stage_writes_it_into_etc",
    "test_staged_count_matches_bin",
    "test_staging_the_sd_tree_writes_one_pack_per_theme_beside_the_images",
    "test_stale_absent_port_is_replaced_by_the_rom_device",
@@ -42245,6 +42024,7 @@
    "test_the_ethernet_seam_header_names_no_sdk_type",
    "test_the_event_callback_gets_only_the_four_link_events",
    "test_the_exclusion_list_carries_reasons",
+   "test_the_exempt_script_is_tracked_and_does_type_the_old_names",
    "test_the_existing_led_lines_are_unchanged",
    "test_the_exit_codes_are_128_plus_the_recorded_signal_numbers",
    "test_the_exit_codes_the_status_maps_are_the_kernel_ones",
@@ -42699,6 +42479,7 @@
    "test_the_scan_reaches_the_core_and_the_guarded_drivers",
    "test_the_scan_sees_a_network_file",
    "test_the_scan_sees_a_passphrase_line",
+   "test_the_scan_sees_profiles_boards_and_board_scripts",
    "test_the_scan_sees_settings_and_tvbgone",
    "test_the_scan_sees_the_boards_and_the_components",
    "test_the_scan_sees_the_four_loops",
@@ -42830,9 +42611,11 @@
    "test_the_temporary_join_reaches_no_saved_network_writer",
    "test_the_test_gate_boots_qemu_from_the_boards_directory",
    "test_the_text_has_a_row_per_pool_the_pbufs_and_the_heap",
+   "test_the_text_has_the_five_keys_and_the_version_of_abi_h",
    "test_the_theme_colours_reach_the_pixels",
    "test_the_theme_floor_drops_dark_colours_and_pads_to_two_stops",
    "test_the_theme_path_never_allocates",
+   "test_the_three_commands_are_gone_and_the_new_ones_are_there",
    "test_the_three_previously_wrong_addresses_are_the_ones_the_table_says",
    "test_the_threshold_resolves_on_repeat_when_one_arrives",
    "test_the_tilt_gauge_fills_from_the_bottom_green_to_red",
@@ -42886,6 +42669,7 @@
    "test_the_venv_dbt_bootstraps_can_run_the_pytest_gate",
    "test_the_verb_reference_lists_posix",
    "test_the_version_guard_and_the_static_assertions_are_present",
+   "test_the_version_is_the_one_release_reads",
    "test_the_view_follows_the_cursor_both_ways",
    "test_the_vkbd_derivation_is_what_makes_text_reachable_without_a_keyboard",
    "test_the_walk_is_sorted_even_when_the_filesystem_is_not",

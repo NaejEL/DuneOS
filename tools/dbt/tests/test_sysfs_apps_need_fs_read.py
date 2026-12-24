@@ -50,7 +50,6 @@ def test_the_scan_finds_real_consumers():
     assert "apps/user/settings" in READING_APPS
     assert "apps/user/test_fb" in READING_APPS
     assert "apps/system/bin/route" in READING_APPS
-    assert "apps/system/bin/battery" in READING_APPS
     assert "apps/user/launcher" in READING_APPS
 
 

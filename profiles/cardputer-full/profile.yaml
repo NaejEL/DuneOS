@@ -26,7 +26,7 @@ apps_flash:
 # grep/sed/find share the ADR 036 regex engine; the rest follow ADR 033.
 # Flash minimal, assets on SD: the diagnostics, the display tools and edit ride on the SD
 # (the group entry of apps_sd below); the sysbin margin is the limit.
-- {group: cli-core, exclude: [iw, wpa_cli, ping, evtest, gpio, i2c, i2cdetect, du, battery, shot, edit]}
+- {group: cli-core, exclude: [iw, wpa_cli, ping, evtest, gpioinfo, gpioget, gpioset, i2cget, i2cset, i2ctransfer, i2c_watch, i2cdetect, du, shot, edit]}
 # A program that must outlive its shell (a `&` job ends with it).
 - start-stop-daemon
 

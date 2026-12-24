@@ -15,6 +15,9 @@
 
 extern int usleep(unsigned int usec);
 
+/* The command defines the one it is (GPIOT_INFO, GPIOT_GET, GPIOT_SET) before including this:
+ * the table below holds only what that command calls, so the others are not linked in. */
+
 static int sys_open_chip(void *ctx, const char *path)
 {
     (void)ctx;
@@ -22,6 +25,7 @@ static int sys_open_chip(void *ctx, const char *path)
     return fd < 0 ? -errno : fd;
 }
 
+#ifdef GPIOT_INFO
 static int sys_chip_info(void *ctx, int chip, struct gpiochip_info *info)
 {
     (void)ctx;
@@ -34,7 +38,9 @@ static int sys_line_info(void *ctx, int chip, unsigned offset, struct gpio_v2_li
     info->offset = offset;
     return ioctl(chip, GPIO_V2_GET_LINEINFO_IOCTL, info);
 }
+#endif
 
+#if defined(GPIOT_GET) || defined(GPIOT_SET)
 static int sys_request(void *ctx, int chip, const uint32_t *offsets, unsigned n, uint64_t flags,
                        uint64_t values)
 {
@@ -42,17 +48,22 @@ static int sys_request(void *ctx, int chip, const uint32_t *offsets, unsigned n,
     return fd < 0 ? -errno : fd;
 }
 
+#ifdef GPIOT_GET
 static int sys_get(void *ctx, int line, uint64_t mask, uint64_t *bits)
 {
     (void)ctx;
     return gpio_v2_get(line, mask, bits);
 }
+#endif
+#endif
 
+#ifdef GPIOT_SET
 static void sys_hold(void *ctx)
 {
     (void)ctx;
     for (;;) usleep(200000);
 }
+#endif
 
 static void sys_close(void *ctx, int handle)
 {
@@ -73,5 +84,13 @@ static void sys_err(void *ctx, const char *text)
 }
 
 #define GPIOT_ARGV_MAX 24
-#define GPIOT_IO(tool) { sys_open_chip, sys_chip_info, sys_line_info, sys_request, sys_get, \
-                         sys_hold, sys_close, sys_out, sys_err, (void *)(tool) }
+#if defined(GPIOT_INFO)
+#define GPIOT_IO(tool) { sys_open_chip, sys_chip_info, sys_line_info, NULL, NULL, NULL, sys_close, \
+                         sys_out, sys_err, (void *)(tool) }
+#elif defined(GPIOT_GET)
+#define GPIOT_IO(tool) { sys_open_chip, NULL, NULL, sys_request, sys_get, NULL, sys_close, \
+                         sys_out, sys_err, (void *)(tool) }
+#else
+#define GPIOT_IO(tool) { sys_open_chip, NULL, NULL, sys_request, NULL, sys_hold, sys_close, \
+                         sys_out, sys_err, (void *)(tool) }
+#endif

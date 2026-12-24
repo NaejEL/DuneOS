@@ -39,10 +39,14 @@ members:
   - mount
   - umount
   - mkfs.vfat
-  - gpio
-  - i2c
+  - gpioinfo
+  - gpioget
+  - gpioset
+  - i2cget
+  - i2cset
+  - i2ctransfer
+  - i2c_watch
   - i2cdetect
-  - battery
   - evtest
   - ifconfig
   - route

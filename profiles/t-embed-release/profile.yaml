@@ -23,7 +23,7 @@ apps_flash:
 - wpa_migrate
 - ntpd
 # edit (37 KB) and the network commands stay off the image: they ride on the SD of t-embed-full.
-- {group: cli-core, exclude: [edit, hostapd_cli, ifup, ifdown, wget]}
+- {group: cli-core, exclude: [edit, gpioinfo, i2cget, i2cset, i2c_watch, hostapd_cli, ifup, ifdown, wget]}
 - networking
 
 init_flash:

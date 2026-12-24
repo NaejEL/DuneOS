@@ -258,6 +258,7 @@ static void test_exit(void)
     CHECK_INT(g_exit_code, 44);
     CHECK(g_exited >= 1);
 #else
+    g_ppid = 7;
     run("exit 3");
     CHECK_INT(g_exit_code, 3);
     CHECK(g_exited >= 1);
@@ -265,9 +266,20 @@ static void test_exit(void)
 #ifdef SHELL_FULL
     s_loop_ctl = LOOP_NONE;   /* the stub's duneos_exit returns; the board's does not */
 #endif
+    g_ppid = 7;
+    run("true");
     run("exit");
     CHECK_INT(g_exit_code, 0);
     CHECK(g_exited >= 1);
+    shell_stubs_reset();
+#ifdef SHELL_FULL
+    s_loop_ctl = LOOP_NONE;
+#endif
+    g_ppid = 1;
+    run("exit 3");
+    CHECK_INT(g_exit_code, 0);
+    CHECK(g_exited >= 1);
+    g_ppid = 1;
 #endif
 }
 

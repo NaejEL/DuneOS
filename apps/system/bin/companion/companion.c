@@ -38,7 +38,7 @@ extern int duneos_supervisor_stop_by_name(const char *name);
 #define COMPANION_NODES  4
 #define CATALOGUE_MAX    4096
 #define LOG_PATH         "/sd/var/log/companion.log"
-#define PENDING_PATH     "/companion.pending"
+#define PENDING_PATH     "/data/companion/pending"
 #define PUBLISH_PATH     "/run/companions"
 #define RESTART_WAIT_S   6
 
@@ -482,6 +482,8 @@ static int cmd_apply(const fwupd_args_t *a)
         return rc;
     }
 
+    mkdir("/data", 0777);
+    mkdir("/data/companion", 0777);
     int pending = open(PENDING_PATH, O_WRONLY | O_CREAT | O_TRUNC);
     if (pending >= 0) {
         char line[96];

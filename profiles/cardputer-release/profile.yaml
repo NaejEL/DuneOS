@@ -20,7 +20,7 @@ apps_flash:
 - ntpd
 # shot, edit and the network commands stay off the image: the sysbin margin is the limit (they ride
 # on the SD of cardputer-full).
-- {group: cli-core, exclude: [shot, edit, hostapd_cli, ifup, ifdown, wget]}
+- {group: cli-core, exclude: [shot, edit, gpioinfo, i2cget, i2cset, i2c_watch, hostapd_cli, ifup, ifdown, wget]}
 - networking
 
 init_flash:

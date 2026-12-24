@@ -24,8 +24,10 @@ USER_ALLOWED = {"splash", "launcher", "settings", "wifi", "bqinfo", "bqprov"}
 # network service and no configuration file, and keeps its flash margin.
 NET_COMMANDS = {"hostapd_cli", "ifup", "ifdown", "wget"}
 # start-stop-daemon: Q3 of SHELL-RUN-01 — release images keep their flash for the shell itself; `&` covers a serial shell.
-FLASH_EXEMPT = {"cardputer-release": {"shot", "edit", "sh", "start-stop-daemon"} | NET_COMMANDS,
-                "t-embed-release": {"edit", "start-stop-daemon"} | NET_COMMANDS}
+# LINUX-05A Q2: the release images carry gpioget, gpioset and i2ctransfer; the rest is for the card.
+SD_ONLY_TOOLS = {"gpioinfo", "i2cget", "i2cset", "i2c_watch"}
+FLASH_EXEMPT = {"cardputer-release": {"shot", "edit", "sh", "start-stop-daemon"} | NET_COMMANDS | SD_ONLY_TOOLS,
+                "t-embed-release": {"edit", "start-stop-daemon"} | NET_COMMANDS | SD_ONLY_TOOLS}
 REQUIRED = {"launcher", "splash", "settings", "reboot", "usbmode"}
 
 

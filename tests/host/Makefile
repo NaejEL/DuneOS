@@ -23,7 +23,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_st7789_seq test_fb_xform test_st7701_init test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
            test_stack_stash test_thread_reg test_lazy_sync test_tmpfs_readdir test_shell_run_path test_liveness test_idle_guard \
-           test_msc_guard test_mtp test_sd_admin test_sd_cli test_i2c_cli test_icon_svg test_icon_render test_iconcache_scan \
+           test_msc_guard test_mtp test_sd_admin test_sd_cli test_i2c_cli test_i2c_tools test_gpio_tools test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref test_backlight_dsi_order \
            test_board_info test_flash_boot test_input_prefs test_shell_bg test_shell_bg_sh test_shellpipe test_kill_cli test_idle_cli test_exec_pool test_exec_pool_single test_exec_write \
@@ -1470,10 +1470,19 @@ test_sd_cli: test_sd_cli.c $(SD_BIN_DIR)/sd_cli.c $(SD_BIN_DIR)/sd_cli.h \
              $(KINC)/duneos/sd_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(SD_BIN_DIR) -I$(SDFS_BIN_DIR) -I$(KINC) test_sd_cli.c $(SD_BIN_DIR)/sd_cli.c $(SDFS_BIN_DIR)/sdfs_cli.c -o $@
 
-# The `i2c` bin's pure half (number and argument parsing), from the SHIPPED source.
-I2C_BIN_DIR := $(ROOT)/apps/system/bin/i2c
-test_i2c_cli: test_i2c_cli.c $(I2C_BIN_DIR)/i2c_cli.c $(I2C_BIN_DIR)/i2c_cli.h tassert.h
-	$(CC) $(CFLAGS) -I$(I2C_BIN_DIR) test_i2c_cli.c $(I2C_BIN_DIR)/i2c_cli.c -o $@
+# The i2c-tools commands' pure half (arguments, messages, output) and `i2c_watch`'s arguments,
+# from the SHIPPED sources.
+I2CT_DIR := $(ROOT)/apps/system/bin/i2cget
+I2CW_DIR := $(ROOT)/apps/system/bin/i2c_watch
+GPIOT_DIR := $(ROOT)/apps/system/bin/gpioget
+test_i2c_tools: test_i2c_tools.c $(I2CT_DIR)/i2ctools.c $(I2CT_DIR)/i2ctools.h tassert.h
+	$(CC) $(CFLAGS) -I$(I2CT_DIR) -I$(KINC) test_i2c_tools.c $(I2CT_DIR)/i2ctools.c -o $@
+
+test_i2c_cli: test_i2c_cli.c $(I2CW_DIR)/i2c_watch_cli.c $(I2CW_DIR)/i2c_watch_cli.h $(I2CT_DIR)/i2ctools.c tassert.h
+	$(CC) $(CFLAGS) -I$(I2CW_DIR) -I$(I2CT_DIR) -I$(KINC) test_i2c_cli.c $(I2CW_DIR)/i2c_watch_cli.c $(I2CT_DIR)/i2ctools.c -o $@
+
+test_gpio_tools: test_gpio_tools.c $(GPIOT_DIR)/gpiotools_impl.h $(GPIOT_DIR)/gpiotools.h tassert.h
+	$(CC) $(CFLAGS) -I$(GPIOT_DIR) -I$(KINC) test_gpio_tools.c -o $@
 
 # PROC-01: the `kill` bin's pure half (messages, exit status), from the SHIPPED
 # source. -Werror here keeps kill_cli.c free of libdune and any fd.

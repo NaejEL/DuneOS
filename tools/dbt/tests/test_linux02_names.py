@@ -20,6 +20,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 
 # The board script that proves the old names are gone from flash has to type them.
 NOT_FOUND_SCRIPT = "tests/board/linux-02-commands.yaml"
+NOT_FOUND_SCRIPTS = {NOT_FOUND_SCRIPT, "tests/board/linux-05a-hardware.yaml"}
 # The user's command reference lists each old name next to its replacement.
 RENAMES_PAGE = "docs/user/commands.md"
 
@@ -61,7 +62,7 @@ def test_new_bins_exist_and_old_ones_do_not():
 
 def test_no_caller_names_an_old_command():
     files = [p for p in _tracked("profiles/*.yaml", "profiles/**/*.yaml", "boards/*/init.yaml",
-                                 "tests/board/*.yaml") if p != NOT_FOUND_SCRIPT]
+                                 "tests/board/*.yaml") if p not in NOT_FOUND_SCRIPTS]
     assert files
     bad = []
     for path in files:

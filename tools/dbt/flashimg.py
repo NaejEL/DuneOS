@@ -515,6 +515,14 @@ def stage_companion_tree(dest_root: Path, board_name: str | None, where: str) ->
     return len(files)
 
 
+def os_release_text(profile_name: str) -> str:
+    """The /etc/os-release of an image: the `os-release(5)` keys, the profile as VARIANT_ID."""
+    from . import release
+    version = release.read_version(release.ABI_HEADER.read_text(encoding="utf-8"))
+    return (f'NAME="DuneOS"\nID=duneos\nVERSION_ID="{version}"\n'
+            f'PRETTY_NAME="DuneOS {version} ({profile_name})"\nVARIANT_ID={profile_name}\n')
+
+
 def _stage(staging_dir: Path, board_name: str, profile: dict,
            no_init: bool = False) -> int:
     """Copy the profile's built .dap files to staging_dir/bin/, render init.yaml.
@@ -615,6 +623,10 @@ def _stage(staging_dir: Path, board_name: str, profile: dict,
         print(f"  staged → /etc/  ({etc_files} file(s) from boards/{board_name}/etc/)")
     else:
         print(f"  [info] no boards/{board_name}/etc/ — /etc/ left empty")
+
+    (staging_dir / "etc").mkdir(exist_ok=True)
+    (staging_dir / "etc" / "os-release").write_text(os_release_text(profile["name"]),
+                                                    encoding="utf-8")
 
     flash_icons = icons.render_flash_icons(staging_dir, board_name, DUNEOS_ROOT)
     if flash_icons:

@@ -229,5 +229,5 @@ Where jobs differ from BusyBox `ash`:
 - `nohup` and `setsid` do not exist: DuneOS has no `exec`, so the pid they would report would be
   that of a program that has already ended.
 
-A runnable example is `boards/m5stack-cardputer/etc/script01.sh`: copy it to
+A runnable example is `tests/board/scripts/script01.sh` in the DuneOS source tree: copy it to
 `/sd/bin` and run `script01.sh a 'b c'`; every line it prints starts with `PASS`.

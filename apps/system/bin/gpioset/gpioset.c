@@ -1,6 +1,8 @@
-/* gpioset — drive GPIO lines, libgpiod v2's syntax. The logic is in gpiotools.c. */
+/* gpioset — drive GPIO lines, libgpiod v2's syntax. The logic is in gpiotools_impl.h. */
 
+#define GPIOT_SET
 #include "../gpioget/gpiotools_sys.h"
+#include "../gpioget/gpiotools_impl.h"
 
 void app_main(void)
 {

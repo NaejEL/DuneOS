@@ -34,14 +34,53 @@ int i2ct_reg_bytes(uint16_t reg, int reg16, uint8_t out[2])
 
 typedef struct { int yes, all, argi; } flags_t;
 
-static void errf(const i2ct_io_t *io, const char *fmt, ...)
+/* The messages, one string, so a call site passes an index and no pointer: no relocation each. */
+enum { M_FLAG, M_USAGE, M_BUS, M_ADDR_NAN, M_ADDR_RANGE, M_DATA, M_YES, M_OPEN, M_PEC, M_MODE_S,
+       M_MODE, M_LEN_I, M_BLOCK, M_NEED_LEN, M_NEED_REG, M_READ, M_MANY_ARGS, M_C_VALUE,
+       M_NEED_VALUE, M_WRITE, M_SUFFIX, M_DESC, M_MANY_MSGS, M_LEN_MAX,
+       M_NO_ADDR, M_MANY_DATA, M_FEW_DATA, M_READ_DATA, M_SEND };
+static const char MSG[] =
+    "%s: option -%c is not supported\n" "\0"
+    "usage: %s\n" "\0"
+    "Error: Invalid bus number!\n" "\0"
+    "Error: Chip address is not a number!\n" "\0"
+    "Error: Chip address out of range (0x%02x-0x%02x)!\n" "\0"
+    "Error: Invalid data '%s' (0-%u)!\n" "\0"
+    "%s: use -y (interactive confirmation not supported)\n" "\0"
+    "Error: Could not open file `/dev/i2c-%d': %s\n" "\0"
+    "%s: the 'p' (PEC) suffix is not supported\n" "\0"
+    "%s: mode 's' (SMBus block) is not supported\n" "\0"
+    "Error: Unsupported mode '%s'!\n" "\0"
+    "i2cget: LENGTH is only for mode i\n" "\0"
+    "Error: Block length invalid (1-%d)!\n" "\0"
+    "i2cget: mode i needs a LENGTH (1-%d)\n" "\0"
+    "i2cget: mode %c needs a DATA-ADDRESS\n" "\0"
+    "Error: Read failed\n" "\0"
+    "Error: Too many arguments!\n" "\0"
+    "i2cset: mode c takes no VALUE\n" "\0"
+    "i2cset: mode %c needs a VALUE\n" "\0"
+    "Error: Write failed\n" "\0"
+    "i2ctransfer: the '%c' suffix is not supported\n" "\0"
+    "Error: Invalid message description '%s'!\n" "\0"
+    "Error: Too many messages (max %d)!\n" "\0"
+    "Error: Invalid length in '%s' (max %d)!\n" "\0"
+    "Error: No chip address given in the first message!\n" "\0"
+    "Error: Too many data bytes for message %d!\n" "\0"
+    "Error: Too few data bytes for message %d!\n" "\0"
+    "Error: A read message takes no data (message %d)!\n" "\0"
+    "Error: Sending messages failed: %s\n" "\0";
+
+static void errm(const i2ct_io_t *io, int m, ...)
 {
-    char m[160];
+    const char *f = MSG;
+    char buf[160];
     va_list ap;
-    va_start(ap, fmt);
-    vsnprintf(m, sizeof m, fmt, ap);
+    int k = m;
+    while (k--) f += strlen(f) + 1;
+    va_start(ap, m);
+    vsnprintf(buf, sizeof buf, f, ap);
     va_end(ap);
-    io->err(io->ctx, m);
+    io->err(io->ctx, buf);
 }
 
 /* -f -y -a, bundled or apart, up to the first word that is not a flag. Any other flag is refused
@@ -58,7 +97,7 @@ static int parse_flags(const char *tool, int argc, char **argv, flags_t *f, cons
             if (*c == 'y') f->yes = 1;
             else if (*c == 'a') f->all = 1;
             else if (*c != 'f') {
-                errf(io, "%s: option -%c is not supported\n", tool, *c);
+                errm(io, M_FLAG, tool, *c);
                 return -1;
             }
         }
@@ -69,7 +108,7 @@ static int parse_flags(const char *tool, int argc, char **argv, flags_t *f, cons
 
 static int usage(const i2ct_io_t *io, const char *text)
 {
-    errf(io, "usage: %s\n", text);
+    errm(io, M_USAGE, text);
     return 1;
 }
 
@@ -77,7 +116,7 @@ static int bus_of(const char *s, int *bus, const i2ct_io_t *io)
 {
     uint32_t v;
     if (i2ct_parse_num(s, I2CT_BUS_MAX, &v) != 0) {
-        errf(io, "Error: Invalid bus number!\n");
+        errm(io, M_BUS);
         return -1;
     }
     *bus = (int)v;
@@ -88,11 +127,11 @@ static int addr_of(const char *s, int all, uint16_t *addr, const i2ct_io_t *io)
 {
     uint32_t v, lo = all ? 0x00 : I2CT_ADDR_MIN, hi = all ? 0x7f : I2CT_ADDR_MAX;
     if (i2ct_parse_num(s, 0xffff, &v) != 0) {
-        errf(io, "Error: Chip address is not a number!\n");
+        errm(io, M_ADDR_NAN);
         return -1;
     }
     if (v < lo || v > hi) {
-        errf(io, "Error: Chip address out of range (0x%02x-0x%02x)!\n", (unsigned)lo, (unsigned)hi);
+        errm(io, M_ADDR_RANGE, (unsigned)lo, (unsigned)hi);
         return -1;
     }
     *addr = (uint16_t)v;
@@ -102,14 +141,14 @@ static int addr_of(const char *s, int all, uint16_t *addr, const i2ct_io_t *io)
 static int byte_of(const char *s, uint32_t max, uint32_t *v, const i2ct_io_t *io)
 {
     if (i2ct_parse_num(s, max, v) == 0) return 0;
-    errf(io, "Error: Invalid data '%s' (0-%u)!\n", s, (unsigned)max);
+    errm(io, M_DATA, s, (unsigned)max);
     return -1;
 }
 
 static int confirm(const char *tool, const flags_t *f, const i2ct_io_t *io)
 {
     if (f->yes) return 0;
-    errf(io, "%s: use -y (interactive confirmation not supported)\n", tool);
+    errm(io, M_YES, tool);
     return -1;
 }
 
@@ -117,7 +156,7 @@ static int open_bus(int bus, const i2ct_io_t *io)
 {
     int rc = io->open_bus(io->ctx, bus);
     if (rc < 0)
-        errf(io, "Error: Could not open file `/dev/i2c-%d': %s\n", bus, strerror(-rc));
+        errm(io, M_OPEN, bus, strerror(-rc));
     return rc < 0 ? -1 : 0;
 }
 
@@ -136,14 +175,14 @@ static void put_bytes(const i2ct_io_t *io, const uint8_t *b, int n)
 static int mode_of(const char *tool, const char *s, const char *ok, char *mode, const i2ct_io_t *io)
 {
     if (s[0] && s[1] == 'p' && !s[2] && strchr(ok, s[0])) {
-        errf(io, "%s: the 'p' (PEC) suffix is not supported\n", tool);
+        errm(io, M_PEC, tool);
         return -1;
     }
     if (s[0] && !s[1] && strchr(ok, s[0])) { *mode = s[0]; return 0; }
     if (s[0] == 's' && !s[1])
-        errf(io, "%s: mode 's' (SMBus block) is not supported\n", tool);
+        errm(io, M_MODE_S, tool);
     else
-        errf(io, "Error: Unsupported mode '%s'!\n", s);
+        errm(io, M_MODE, s);
     return -1;
 }
 
@@ -167,16 +206,16 @@ int i2cget_main(int argc, char **argv, const i2ct_io_t *io)
     if (n >= 4 && mode_of("i2cget", argv[f.argi + 3], "bwci", &mode, io) != 0) return 1;
     if (mode == 'w') len = 2;
     if (n == 5) {
-        if (mode != 'i') { errf(io, "i2cget: LENGTH is only for mode i\n"); return 1; }
+        if (mode != 'i') { errm(io, M_LEN_I); return 1; }
         if (i2ct_parse_num(argv[f.argi + 4], I2CT_MAX_BYTES, &len) != 0 || len == 0) {
-            errf(io, "Error: Block length invalid (1-%d)!\n", I2CT_MAX_BYTES);
+            errm(io, M_BLOCK, I2CT_MAX_BYTES);
             return 1;
         }
     } else if (mode == 'i') {
-        errf(io, "i2cget: mode i needs a LENGTH (1-%d)\n", I2CT_MAX_BYTES);
+        errm(io, M_NEED_LEN, I2CT_MAX_BYTES);
         return 1;
     }
-    if (n < 3 && mode != 'b') { errf(io, "i2cget: mode %c needs a DATA-ADDRESS\n", mode); return 1; }
+    if (n < 3 && mode != 'b') { errm(io, M_NEED_REG, mode); return 1; }
     if (confirm("i2cget", &f, io) != 0 || open_bus(bus, io) != 0) return 1;
 
     uint8_t r = (uint8_t)reg, data[I2CT_MAX_BYTES];
@@ -193,7 +232,7 @@ int i2cget_main(int argc, char **argv, const i2ct_io_t *io)
     } else {
         rc = io->xfer(io->ctx, m, 2);
     }
-    if (rc != 0) { errf(io, "Error: Read failed\n"); return 2; }
+    if (rc != 0) { errm(io, M_READ); return 2; }
 
     if (mode == 'w') {
         char w[16];
@@ -231,12 +270,12 @@ int i2cset_main(int argc, char **argv, const i2ct_io_t *io)
         byte_of(argv[f.argi + 2], 255, &reg, io) != 0)
         return 1;
     if (nvalues > I2CT_MAX_BYTES || (nvalues > 1 && mode != 'i')) {
-        errf(io, "Error: Too many arguments!\n");
+        errm(io, M_MANY_ARGS);
         return 1;
     }
     if ((mode == 'c' && nvalues != 0) || (mode != 'c' && nvalues == 0)) {
-        if (mode == 'c') errf(io, "i2cset: mode c takes no VALUE\n");
-        else errf(io, "i2cset: mode %c needs a VALUE\n", mode);
+        if (mode == 'c') errm(io, M_C_VALUE);
+        else errm(io, M_NEED_VALUE, mode);
         return 1;
     }
     for (int i = 0; i < nvalues; i++)
@@ -253,7 +292,7 @@ int i2cset_main(int argc, char **argv, const i2ct_io_t *io)
         for (int i = 0; i < nvalues; i++) buf[len++] = (uint8_t)v[i];
     }
     struct i2c_msg m = { .addr = addr, .flags = 0, .len = (uint16_t)len, .buf = buf };
-    if (io->xfer(io->ctx, &m, 1) != 0) { errf(io, "Error: Write failed\n"); return 1; }
+    if (io->xfer(io->ctx, &m, 1) != 0) { errm(io, M_WRITE); return 1; }
     return 0;
 }
 
@@ -267,11 +306,11 @@ static int data_byte(const char *s, uint8_t *out, int *fill, const i2ct_io_t *io
     size_t l = strlen(s);
     *fill = 0;
     if (l > 1 && (s[l - 1] == '+' || s[l - 1] == '-' || s[l - 1] == 'p')) {
-        errf(io, "i2ctransfer: the '%c' suffix is not supported\n", s[l - 1]);
+        errm(io, M_SUFFIX, s[l - 1]);
         return -1;
     }
     if (l > 1 && s[l - 1] == '=') { *fill = 1; l--; }
-    if (l >= sizeof t) { errf(io, "Error: Invalid data '%s' (0-255)!\n", s); return -1; }
+    if (l >= sizeof t) { errm(io, M_DATA, s, 255u); return -1; }
     memcpy(t, s, l);
     t[l] = '\0';
     uint32_t v;
@@ -298,26 +337,28 @@ int i2ctransfer_main(int argc, char **argv, const i2ct_io_t *io)
     while (i < argc) {
         const char *d = argv[i++];
         if ((d[0] != 'r' && d[0] != 'w') || d[1] < '0' || d[1] > '9') {
-            errf(io, "Error: Invalid message description '%s'!\n", d);
+            errm(io, M_DESC, d);
             return 1;
         }
-        if (nm == I2CT_MAX_MSGS) { errf(io, "Error: Too many messages (max %d)!\n", I2CT_MAX_MSGS); return 1; }
+        if (nm == I2CT_MAX_MSGS) { errm(io, M_MANY_MSGS, I2CT_MAX_MSGS); return 1; }
 
         char num[8];
         size_t nl = strcspn(d + 1, "@");
-        if (nl >= sizeof num) { errf(io, "Error: Invalid length in '%s'!\n", d); return 1; }
-        memcpy(num, d + 1, nl);
-        num[nl] = '\0';
-        uint32_t len;
-        if (i2ct_parse_num(num, I2CT_MAX_BYTES, &len) != 0 || (d[0] == 'r' && len == 0)) {
-            errf(io, "Error: Invalid length in '%s' (max %d)!\n", d, I2CT_MAX_BYTES);
+        uint32_t len = 0;
+        if (nl < sizeof num) {
+            memcpy(num, d + 1, nl);
+            num[nl] = '\0';
+        }
+        if (nl >= sizeof num || i2ct_parse_num(num, I2CT_MAX_BYTES, &len) != 0 ||
+            (d[0] == 'r' && len == 0)) {
+            errm(io, M_LEN_MAX, d, I2CT_MAX_BYTES);
             return 1;
         }
         if (d[1 + nl] == '@') {
             if (addr_of(d + nl + 2, f.all, &addr, io) != 0) return 1;
             have_addr = 1;
         } else if (!have_addr) {
-            errf(io, "Error: No chip address given in the first message!\n");
+            errm(io, M_NO_ADDR);
             return 1;
         }
 
@@ -329,14 +370,14 @@ int i2ctransfer_main(int argc, char **argv, const i2ct_io_t *io)
             uint32_t got = 0;
             int fill = 0;
             while (i < argc && argv[i][0] >= '0' && argv[i][0] <= '9') {
-                if (got == len) { errf(io, "Error: Too many data bytes for message %d!\n", nm + 1); return 1; }
+                if (got == len) { errm(io, M_MANY_DATA, nm + 1); return 1; }
                 if (data_byte(argv[i++], &at[got], &fill, io) != 0) return 1;
                 got++;
                 if (fill) { for (; got < len; got++) at[got] = at[got - 1]; break; }
             }
-            if (got != len) { errf(io, "Error: Too few data bytes for message %d!\n", nm + 1); return 1; }
+            if (got != len) { errm(io, M_FEW_DATA, nm + 1); return 1; }
         } else if (i < argc && argv[i][0] >= '0' && argv[i][0] <= '9') {
-            errf(io, "Error: A read message takes no data (message %d)!\n", nm + 1);
+            errm(io, M_READ_DATA, nm + 1);
             return 1;
         }
         at += len;
@@ -346,7 +387,7 @@ int i2ctransfer_main(int argc, char **argv, const i2ct_io_t *io)
     if (confirm("i2ctransfer", &f, io) != 0 || open_bus(bus, io) != 0) return 1;
     int rc = io->xfer(io->ctx, m, (unsigned)nm);
     if (rc != 0) {
-        errf(io, "Error: Sending messages failed: %s\n", strerror(-rc));
+        errm(io, M_SEND, strerror(-rc));
         return 1;
     }
     for (int k = 0; k < nm; k++)

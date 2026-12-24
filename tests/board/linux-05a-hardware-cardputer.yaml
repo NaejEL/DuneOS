@@ -1,0 +1,31 @@
+# LINUX-05A, CardPuter (cardputer-full). Reads only; nothing is plugged in the port.
+#   python3 tools/dbt.py shell script tests/board/linux-05a-hardware-cardputer.yaml --usb <port> --log linux-05a-cardputer.log
+# gpioget and the i2c-tools commands ride on the SD card of this image: deploy them first.
+# The last step is A4: `false` then `exit`, five times, ends with status 0 for a shell started by init.yaml,
+# so the supervisor never counts a crash and the prompt comes back each time.
+description: gpioget -a reads a line, an I2C address nobody answers fails with the i2c-tools status, exit keeps the console.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: gpioget -a -c gpiochip0 0
+    status: 0
+    expect:
+      - '^"0"=(active|inactive)$'
+  - kind: run
+    command: i2cget -y 0 0x3c 0x00
+    status: 2
+    expect:
+      - 'Error: Read failed'
+  - kind: repeat
+    count: 5
+    steps:
+      - kind: exit_shell
+        command: 'false; exit'
+        timeout: 6
+  - kind: run
+    command: cat /etc/os-release
+    status: 0
+    expect:
+      - '^VARIANT_ID=cardputer-full$'
+      - '^PRETTY_NAME=.*\(cardputer-full\)'

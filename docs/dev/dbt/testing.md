@@ -156,6 +156,9 @@ steps:
     to: free2
     max: 1024
   - kind: reboot           # plain reboot; waits for the port and the prompt (timeout 120)
+  - kind: exit_shell       # types a line ending in `exit` (nothing chained); passes when the prompt of the restarted shell comes back
+    command: 'false; exit'
+    timeout: 6
   - kind: klog
     this_boot: true        # only the lines after the last previous-boot marker
     save: klog-after.txt   # written next to --log (or the working directory)

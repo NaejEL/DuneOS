@@ -77,3 +77,27 @@ Named deviations, each with its reason. No control socket: `wpa_supplicant`'s re
 `run` has no Linux counterpart and is removed: `NAME` runs an app in the foreground, `NAME &` makes it a job of the shell that read the line (`jobs`, `wait [%N|PID]`, `kill`), and `start-stop-daemon -S -b -x PATH [-- ARGS...]` is the detached launch. `$PATH` defaults to `/bin:/sd/bin:/sd/apps`; a word containing `/` is a path in every shell, with `.dap` added when missing, and an unknown name answers `NAME: not found` (127).
 
 Named deviations from BusyBox ash, listed in `docs/user/shell-scripting.md`: `&` is refused on `a && b`, on built-ins, functions, scripts and groups; a background pipeline is refused on boards without PSRAM; at most 3 jobs (`shell: too many jobs`); the job end report appears at the next prompt, not asynchronously; `dbt shell` reads the status of `cmd &` through its end mark only.
+
+## Addendum 2026-12-24: the GPIO, I2C and battery commands, and the names that stay
+
+`gpio` becomes `gpioinfo`, `gpioget` and `gpioset` (libgpiod v2), `i2c read` and `i2c write` become `i2cget`, `i2cset` and `i2ctransfer` (i2c-tools), and `battery` goes: `cat /sys/class/power_supply/battery/capacity` answers. No alias; the old names answer `not found`. Each command has a `README.md` beside its code, with its named deviations. A Linux name is taken only when the tool keeps its contract: these keep the options, texts and exit statuses of the upstream tools, and refuse any other option by name.
+
+`exit` with no number ends with the status of the last command. A shell started by `init.yaml` has no parent to read it and ends with 0, so a typed `false; exit` never counts as a crash of the console service.
+
+Every image carries `/etc/os-release` (`NAME`, `ID=duneos`, `VERSION_ID`, `PRETTY_NAME`, `VARIANT_ID` = the profile).
+
+### Names with no Linux counterpart
+
+| Name | Why it stays |
+| --- | --- |
+| `.dap` | FAT has no execute bit: the suffix is what says "program" on a card and on a PC. It is never typed. |
+| `i2c_watch` | Polls one address every few milliseconds and prints only the changes, with their time, to find a loose wire. The closest on Linux is `watch -n 0.1 i2cget ...`, which starts a program at each poll and keeps no history. |
+| `battery_daemon` | On Linux the kernel reads the gauge; `upower` only publishes what the kernel already knows, the opposite job. |
+| `/board.info` | Describes the hardware (pins, screen), which Linux keeps in the device tree, not in `os-release`. |
+| `/dev/shot0`, `shot` | On Linux you read `/dev/fb0`; here the small boards keep no copy of the screen, so drawing must be recorded (ADR 061). |
+| `/dev/logic0` | Linux has no standard node for a logic analyser; the closest is a debug file of one driver. |
+| `/dev/raw80211` | Linux uses a monitor interface and an `AF_PACKET` socket, which the IP stack here does not have. |
+| `/dev/companion<N>` | Programs a second chip on the board; Linux has one private driver for each such chip (ADR 076). |
+| `usbmode` | Chooses what the USB plug is at the next start; Linux has no command for it. |
+| `reboot download` | The only software way into the flashing mode on a native-USB board. |
+| `KEY_*` values | A key event carries the character itself (`KEY_ENTER` is 13); Linux sends a key number and needs a keyboard layout. Moving to key numbers changes every keyboard app and driver. |
