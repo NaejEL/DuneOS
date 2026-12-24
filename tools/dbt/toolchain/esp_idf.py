@@ -233,6 +233,8 @@ def _espressif_roots() -> list[Path]:
     env = os.environ.get("IDF_TOOLS_PATH")
     if env:
         roots.append(Path(env))
+    else:
+        roots.append(_env.idf_tools_path(find_toolchain_root()))
     if platform.system() == "Windows":
         roots.append(Path(os.environ.get("USERPROFILE", "C:/Users")) / ".espressif")
         roots.append(Path("C:/Espressif"))
@@ -665,6 +667,9 @@ def find_qemu() -> Path | None:
     it does NOT put it on PATH, because `export.sh` only exports tools marked
     for the current target. Looking only at PATH is why `dbt qemu` used to
     tell people to run the very install command they had just run.
+
+    In a tools tree only the pinned version counts: a PC that also holds an older
+    ESP-IDF has that one's QEMU too, and the bench must not run on it unnoticed.
     """
     override = os.environ.get("DUNEOS_QEMU")
     if override and Path(override).exists():
@@ -672,15 +677,10 @@ def find_qemu() -> Path | None:
 
     exe = ".exe" if platform.system() == "Windows" else ""
     for root in _espressif_roots():
-        base = root / "tools" / QEMU_TOOL
-        if not base.is_dir():
-            continue
-        # Newest version directory first; the pinned one is named after its
-        # release date, so a reverse sort is a chronological sort.
-        for version_dir in sorted(base.glob("*"), reverse=True):
-            candidate = version_dir / "qemu" / "bin" / (QEMU_PROGRAM + exe)
-            if candidate.exists():
-                return candidate
+        candidate = (root / "tools" / QEMU_TOOL / QEMU_TOOL_VERSION
+                     / "qemu" / "bin" / (QEMU_PROGRAM + exe))
+        if candidate.exists():
+            return candidate
 
     found = shutil.which(QEMU_PROGRAM)
     return Path(found) if found else None
@@ -712,6 +712,7 @@ def install_qemu() -> bool:
 
     env = dict(os.environ)
     env.setdefault("IDF_PATH", str(idf_root))
+    env.setdefault("IDF_TOOLS_PATH", str(_env.idf_tools_path(idf_root)))
     print(f"  installing {QEMU_TOOL} (expected {QEMU_TOOL_VERSION}) — "
           f"this downloads ~30 MB, please wait…", flush=True)
     rc = subprocess.run([str(python), str(tools_py), "install", QEMU_TOOL],

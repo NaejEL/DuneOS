@@ -8121,11 +8121,6 @@
    "src": "sdk/led/include/duneos/led.h"
   },
   {
-   "count": 3,
-   "dst": "DRIVE_REMOTE_CLIENT_MAX",
-   "src": "sdk/net/drive_remote.c"
-  },
-  {
    "count": 1,
    "dst": "DRIVE_REMOTE_LOCK_WINDOW_MS",
    "src": "sdk/net/drive_remote.c"
@@ -8194,11 +8189,6 @@
    "count": 1,
    "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
    "src": "sdk/net/ifupdown_sys.c"
-  },
-  {
-   "count": 3,
-   "dst": "DRIVE_REMOTE_CLIENT_MAX",
-   "src": "sdk/net/include/duneos/drive_remote.h"
   },
   {
    "count": 1,
@@ -30552,17 +30542,17 @@
   },
   {
    "count": 1,
-   "dst": "test_find_qemu_prefers_the_newest_version_directory",
-   "src": "tools/dbt/tests/test_qemu.py"
-  },
-  {
-   "count": 1,
    "dst": "test_find_qemu_resolves_from_the_idf_tools_tree",
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
    "count": 1,
    "dst": "test_find_qemu_returns_none_when_nothing_is_installed",
+   "src": "tools/dbt/tests/test_qemu.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_find_qemu_takes_only_the_pinned_version_of_a_tools_tree",
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
@@ -30668,6 +30658,11 @@
   {
    "count": 1,
    "dst": "test_qemu_extra_args_suppress_the_open_eth_nic",
+   "src": "tools/dbt/tests/test_qemu.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_qemu_lives_in_the_tools_directory_of_the_esp_idf_tree",
    "src": "tools/dbt/tests/test_qemu.py"
   },
   {
@@ -38541,7 +38536,6 @@
    "CapabilityNotApplicable",
    "DEFAULT_BACKLIGHT_PWM_FREQ_HZ",
    "DEFAULT_DISPLAY_FREQ_HZ",
-   "DRIVE_REMOTE_CLIENT_MAX",
    "DRIVE_REMOTE_LOCK_WINDOW_MS",
    "DRIVE_REMOTE_TOKEN_BYTES",
    "DUNEOS_APP_DEFAULT_STACK",
@@ -40872,9 +40866,9 @@
    "test_fill_and_rect_cover_all_800_columns_in_every_mode",
    "test_fill_matches_a_bytewise_fill",
    "test_find_qemu_falls_back_to_path",
-   "test_find_qemu_prefers_the_newest_version_directory",
    "test_find_qemu_resolves_from_the_idf_tools_tree",
    "test_find_qemu_returns_none_when_nothing_is_installed",
+   "test_find_qemu_takes_only_the_pinned_version_of_a_tools_tree",
    "test_findings_carry_path_line_macro_value_rule",
    "test_first_sector_transfer_takes_the_medium",
    "test_fit_picks_compact_only_when_needed",
@@ -41728,6 +41722,7 @@
    "test_qemu_failed_payload_is_still_a_build_error",
    "test_qemu_false_emits_no_symbol",
    "test_qemu_is_unavailable_on_a_cardputer_checkout",
+   "test_qemu_lives_in_the_tools_directory_of_the_esp_idf_tree",
    "test_qemu_on_a_riscv_board_is_rejected",
    "test_qemu_skipped_payload_is_a_build_error",
    "test_qemu_startup_failure_recognises_a_busy_gdb_port",
