@@ -59,8 +59,10 @@ static uint32_t now_ms(void)
 }
 
 /* /bin/login on the connection: its input, output and errors are the socket. Its exit status
- * is the verdict; a client that stays silent is killed after AUTH_LOGIN_KILL_MS. -1 when the
- * program could not run (-2) or did not end (-1). */
+ * is the verdict, and only a wait that returned the child's own pid with an exit of 0 is a
+ * success; a client that stays silent is killed after AUTH_LOGIN_KILL_MS. -2 when the program
+ * could not run, -1 for anything that is not a plain exit. The client's own negotiation
+ * answers are read, and dropped, by the login's line reader. */
 static int run_login(int c)
 {
     char *argv[] = { (char *)"login", NULL };
@@ -79,15 +81,16 @@ static int run_login(int c)
 
     uint32_t start = now_ms();
     int st = 0;
-    while (waitpid(pid, &st, WNOHANG) == 0) {
+    for (;;) {
+        int r = waitpid(pid, &st, WNOHANG);
+        if (r != 0) return auth_login_verdict(r, pid, st);
         if (now_ms() - start >= AUTH_LOGIN_KILL_MS) {
             kill(pid, SIGKILL);
-            waitpid(pid, &st, 0);
-            return -1;
+            r = waitpid(pid, &st, 0);
+            return auth_login_verdict(r, pid, st);
         }
         usleep(50000);
     }
-    return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
 }
 
 /* The service keeps no log file and carries none of dlog's code: a failure is one line on
@@ -105,8 +108,8 @@ void app_main(void)
     if (telnetd_parse_args(argc, argv, &args) != 0) goto fail;
 
     if (!password_is_set()) {
-        why = TELNETD_NO_PASSWORD;
-        goto fail;
+        duneos_bin_err("telnetd", TELNETD_NO_PASSWORD);
+        duneos_exit(0);
     }
 
     while (duneos_netif_wait_ip(3000) != 0) usleep(500000);
@@ -135,6 +138,7 @@ void app_main(void)
         int c = accept(srv, (struct sockaddr *)&cli, &cl);
         if (c < 0) { usleep(200000); continue; }
 
+        auth_gate_accept(&gate, now_ms());
         uint32_t hold = auth_gate_wait_ms(&gate, now_ms());
         if (hold > 0) {
             static const char later[] = "Try again later\r\n";
@@ -150,12 +154,6 @@ void app_main(void)
 
         struct timeval tv = { .tv_sec = 0, .tv_usec = 100000 };
         setsockopt(c, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-
-        /* The client answers our negotiation with its own IAC burst; drain it
-         * (SO_RCVTIMEO bounds the wait) so those 0xFF/option bytes don't land in
-         * the shell as garbage at the first prompt. */
-        char drain[64];
-        while (read(c, drain, sizeof(drain)) > 0) { /* discard negotiation */ }
 
         int status = run_login(c);
         if (status == -2) write(c, "login unavailable\r\n", 19);

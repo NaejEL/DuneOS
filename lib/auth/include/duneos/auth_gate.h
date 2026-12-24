@@ -3,7 +3,7 @@
 /*
  * The delay a telnet service puts between failed logins, across connections. Pure: the clock
  * is an argument, so the host suite runs it with a fake one. 32-bit millisecond times wrap
- * (about 49 days): every comparison is a signed difference.
+ * (about 49 days): every comparison is an unsigned difference, right across the wrap.
  */
 
 #include <stdint.h>
@@ -33,3 +33,9 @@ void     auth_gate_init(auth_gate_t *g);
 void     auth_gate_report(auth_gate_t *g, uint32_t now_ms, unsigned wrong, int ok);
 /* Milliseconds a new connection must wait: 0 when it may start now. */
 uint32_t auth_gate_wait_ms(const auth_gate_t *g, uint32_t now_ms);
+/* At each accept: forgets the count once AUTH_FORGET_MS have passed since the last failure. */
+void     auth_gate_accept(auth_gate_t *g, uint32_t now_ms);
+
+/* The status of `login` from what waitpid said: the child's exit status when the wait returned
+ * its own pid and it exited; -1 for a failed wait, another pid, a signal. Never a success then. */
+int      auth_login_verdict(int waited, int pid, int st);

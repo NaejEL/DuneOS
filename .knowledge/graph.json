@@ -7832,6 +7832,11 @@
   },
   {
    "count": 2,
+   "dst": "test_login_verdict_never_fails_open",
+   "src": "tests/host/test_auth.c"
+  },
+  {
+   "count": 2,
    "dst": "test_passwd_old_password_from_a_remote_session",
    "src": "tests/host/test_auth.c"
   },
@@ -32242,11 +32247,6 @@
   },
   {
    "count": 1,
-   "dst": "test_no_direct_socket_call",
-   "src": "tools/dbt/tests/test_web_hello_link_agnostic.py"
-  },
-  {
-   "count": 1,
    "dst": "test_no_link_specific_literal",
    "src": "tools/dbt/tests/test_web_hello_link_agnostic.py"
   },
@@ -38133,6 +38133,7 @@
    "test_login_timeout_on_a_silent_client",
    "test_login_unknown_user_looks_the_same",
    "test_login_user_operand_skips_the_user_prompt",
+   "test_login_verdict_never_fails_open",
    "test_logs_mode_parses_within_the_klog_rate_budget",
    "test_long_command_within_the_line_limit_is_sent",
    "test_long_listing_through_stages",
@@ -38269,7 +38270,6 @@
    "test_no_core_file_reaches_for_a_display_or_a_ui",
    "test_no_credential_reaches_a_log_or_print_call",
    "test_no_definition_of_font8x8_basic_is_static",
-   "test_no_direct_socket_call",
    "test_no_display_emits_no_backlight",
    "test_no_display_resolves_to_none",
    "test_no_document_overstates_the_guard_rule",

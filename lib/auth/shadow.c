@@ -35,10 +35,37 @@ int shadow_lookup(const char *text, size_t len, const char *user, char *hash, si
     return -ENOENT;
 }
 
+static int b64_char(char c)
+{
+    return c == '.' || c == '/' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') ||
+           (c >= 'A' && c <= 'Z');
+}
+
+/* $6$[rounds=N$]salt$ followed by the 86 characters of the digest, nothing after. */
+static int complete_sha512_hash(const char *h)
+{
+    if (strncmp(h, "$6$", 3) != 0) return 0;
+    h += 3;
+    if (strncmp(h, "rounds=", 7) == 0) {
+        const char *d = strchr(h, '$');
+        if (!d) return 0;
+        h = d + 1;
+    }
+    const char *d = strchr(h, '$');
+    if (!d || d == h || d - h > 16) return 0;
+    for (const char *q = h; q < d; q++)
+        if (!b64_char(*q)) return 0;
+    d++;
+    if (strlen(d) != 86) return 0;
+    for (int i = 0; i < 86; i++)
+        if (!b64_char(d[i])) return 0;
+    return 1;
+}
+
 int shadow_has_password(const char *text, size_t len, const char *user)
 {
     char h[SHADOW_HASH_MAX];
-    return shadow_lookup(text, len, user, h, sizeof(h)) == 0;
+    return shadow_lookup(text, len, user, h, sizeof(h)) == 0 && complete_sha512_hash(h);
 }
 
 static int bad_field(const char *s)

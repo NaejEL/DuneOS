@@ -35,6 +35,9 @@ steps:
   - kind: run
     command: rm /data/etc/shadow
     status: 0
+  - kind: run
+    command: mv /data/etc/shadow.owner /data/etc/shadow
+    status: any
   - kind: klog
     alerts: none
     this_boot: true

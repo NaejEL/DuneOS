@@ -2,7 +2,7 @@
 
 Status: APPROVED (owner, 2026-12-24)
 Blocking questions: none
-Files scope: apps/system/telnetd/**, apps/system/bin/login/**, apps/system/bin/passwd/**, apps/system/shell_core/shell_cmds.c, lib/auth/**, profiles/cardputer-net/**, profiles/groups/cli-core.yaml, tests/host/**, tests/board/**, tools/dbt/tests/**, docs/**, apps/system/**/README.md, CHANGELOG.md, ROADMAP.md, project/roadmap/board-runs-pending.md, mkdocs.yml
+Files scope: apps/system/telnetd/**, apps/system/bin/login/**, apps/system/bin/passwd/**, apps/system/shell_core/shell_cmds.c, apps/system/shell_core/shell_core.c, apps/system/shell_core/shell_tty.h, CLAUDE.md, project/legacy-audit.md, lib/auth/**, profiles/cardputer-net/**, profiles/groups/cli-core.yaml, tests/host/**, tests/board/**, tools/dbt/tests/**, docs/**, apps/system/**/README.md, CHANGELOG.md, ROADMAP.md, project/roadmap/board-runs-pending.md, mkdocs.yml
 Depends on: SHELL-RUN-01 (spawn by name). Another branch (factory/shell-rights) gives the local shells every right; `telnetd` keeps its rights (NET, FS_READ, FS_WRITE).
 Delivered when: the verifier approves, CI is green, and `tests/board/telnet-login-01.yaml` plus its PC half have run on the CardPuter. Until then it is a row of `project/roadmap/board-runs-pending.md`.
 

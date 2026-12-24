@@ -167,6 +167,14 @@ static void test_shadow_lookup(void)
     CHECK(shadow_has_password(SHADOW, n, "root"));
     CHECK(!shadow_has_password(SHADOW, n, "locked"));
     CHECK(!shadow_has_password(SHADOW, n, "nobody"));
+    /* only a complete $6$ hash counts */
+    CHECK(!shadow_has_password("root:$6$a$b:1:::\n", 17, "root"));
+    CHECK(!shadow_has_password("root:$1$abc$xyz:1:::\n", 21, "root"));
+    char cut[SHADOW_HASH_MAX + 16];
+    int cn = snprintf(cut, sizeof(cut), "root:%.*s:1:::\n", (int)strlen(H_A) - 1, H_A);
+    CHECK(!shadow_has_password(cut, (size_t)cn, "root"));
+    cn = snprintf(cut, sizeof(cut), "root:%sX:1:::\n", H_A);
+    CHECK(!shadow_has_password(cut, (size_t)cn, "root"));
 }
 
 static void test_shadow_set(void)
@@ -409,6 +417,47 @@ static void test_gate_survives_clock_wrap(void)
     CHECK_INT(auth_gate_wait_ms(&g, t + 2000), 0);
     auth_gate_report(&g, t + 10, 3, 0);
     CHECK_INT(auth_gate_wait_ms(&g, t + 10), 16000);
+}
+
+static void test_gate_after_days(void)
+{
+    auth_gate_t g;
+    auth_gate_init(&g);
+    uint32_t t = 1000;
+    auth_gate_report(&g, t, 3, 0);
+    /* day 30 of uptime, far beyond 2^31 ms: nobody is locked out */
+    uint32_t later = t + 30u * 86400u * 1000u;
+    CHECK_INT(auth_gate_wait_ms(&g, later), 0);
+    auth_gate_accept(&g, later);
+    CHECK_INT(g.fails, 0);
+    /* just past 2^31 ms */
+    auth_gate_report(&g, t, 3, 0);
+    CHECK_INT(auth_gate_wait_ms(&g, t + 0x80000001u), 0);
+    auth_gate_accept(&g, t + 0x80000001u);
+    CHECK_INT(g.fails, 0);
+    /* ten quiet minutes, across the wrap */
+    t = 0xFFFFF000u;
+    auth_gate_report(&g, t, 3, 0);
+    auth_gate_accept(&g, t + AUTH_FORGET_MS - 1);
+    CHECK_INT(g.fails, 3);
+    auth_gate_accept(&g, t + AUTH_FORGET_MS);
+    CHECK_INT(g.fails, 0);
+    /* a fresh failure after a long quiet starts the count again */
+    auth_gate_report(&g, t, 3, 0);
+    auth_gate_report(&g, t + 0x90000000u, 1, 0);
+    CHECK_INT(g.fails, 1);
+}
+
+static void test_login_verdict_never_fails_open(void)
+{
+    CHECK_INT(auth_login_verdict(77, 77, 0), 0);                 /* its pid, exit 0 */
+    CHECK_INT(auth_login_verdict(77, 77, 2 << 8), 2);            /* two wrong passwords */
+    CHECK_INT(auth_login_verdict(-1, 77, 0), -1);                /* waitpid failed, st left at 0 */
+    CHECK_INT(auth_login_verdict(-1, 77, 1 << 8), -1);
+    CHECK_INT(auth_login_verdict(78, 77, 0), -1);                /* another child's pid */
+    CHECK_INT(auth_login_verdict(0, 77, 0), -1);                 /* still running */
+    CHECK_INT(auth_login_verdict(77, 77, 9), -1);                /* killed by a signal */
+    CHECK_INT(auth_exit_wrong(auth_login_verdict(-1, 77, 0)), 0);
 }
 
 static void test_exit_codes(void)
@@ -783,6 +832,11 @@ static void test_files_load_and_store(void)
     CHECK_STR(buf, "root:*:1:0:99999:7:::\n");
     CHECK_INT(len, strlen(buf));
 
+    {
+        static char big[SHADOW_FILE_MAX + 2];
+        memset(big, 'x', sizeof(big) - 1);
+        CHECK_INT(auth_shadow_store(root, big, SHADOW_FILE_MAX + 1), -EFBIG);
+    }
     CHECK_INT(auth_shadow_store(root, "root:$6$a$b:2:0:99999:7:::\n", strlen("root:$6$a$b:2:0:99999:7:::\n")), 0);
     CHECK_INT(auth_shadow_load(root, buf, sizeof(buf), &len), 0);   /* /data wins over /etc */
     CHECK_STR(buf, "root:$6$a$b:2:0:99999:7:::\n");
@@ -870,6 +924,8 @@ int main(void)
     test_gate_delays();
     test_gate_success_and_forgetting();
     test_gate_survives_clock_wrap();
+    test_gate_after_days();
+    test_login_verdict_never_fails_open();
     test_exit_codes();
     test_login_success();
     test_login_never_echoes_the_password();

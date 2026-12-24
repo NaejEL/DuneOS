@@ -11,6 +11,8 @@
 # variable TELNET_LOGIN_BENCH_PASSWORD. Not covered by a script, because a script cannot type:
 # `passwd` on the USB shell (two prompts, nothing shown while typing) is a human check, and so is
 # the first-use case below (no password set, telnetd must refuse).
+# The board's own /data/etc/shadow, if it has one, is copied to /data/etc/shadow.owner first and
+# put back by the -after script; neither script ever prints a hash file.
 description: telnetd refuses without a password, starts with one, passwd and login refuse what they must; the PC half logs in over the network.
 steps:
   - kind: wait_prompt
@@ -19,11 +21,17 @@ steps:
     command: stop telnetd
     status: any
   - kind: run
+    command: mkdir /data/etc
+    status: any
+  - kind: run
+    command: cp /data/etc/shadow /data/etc/shadow.owner
+    status: any
+  - kind: run
     command: rm /data/etc/shadow
     status: any
   - kind: run
     command: telnetd -p 2323
-    status: 1
+    status: 0
     expect:
       - 'telnetd: no password set, run passwd first'
   - kind: run

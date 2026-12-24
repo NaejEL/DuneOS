@@ -43,7 +43,7 @@ init_flash:
 - path: /bin/syslogd.dap
   restart: always
 - path: /bin/telnetd.dap
-  restart: always
+  restart: on-failure
 
 apps_sd: []
 init_sd: []

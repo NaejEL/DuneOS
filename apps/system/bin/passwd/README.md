@@ -13,7 +13,9 @@ Retype new password:
 passwd: password updated
 ```
 
-Nothing you type is shown. From a telnet session it first asks the current password:
+Nothing you type is shown. From a telnet session it first asks the current password. That question guards against
+a mistake (a session left open, a wrong terminal); it is not a barrier, because whoever holds a logged-in session
+already holds the shell and can replace the password file:
 
 ```text
 $ passwd
@@ -34,6 +36,9 @@ passwd [root]
 The only user is `root`. The password must not be empty and must be at most 63 bytes. The two entries must be
 the same, or nothing is changed. `passwd -d` (delete the password) is refused: it would leave the account open
 to anyone, and Linux's `passwd -d` does just that.
+
+If the password file cannot be read (any error other than "not found"), `passwd` stops and changes nothing, so
+the other lines of the file are never dropped. A file larger than 1024 bytes is refused, never cut.
 
 ## Where the password is kept
 

@@ -1,5 +1,7 @@
 #include "duneos/auth_files.h"
 
+#include "duneos/shadow.h"
+
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -71,6 +73,7 @@ static int write_file(const char *path, const char *text, size_t len)
 int auth_shadow_store(const char *root, const char *text, size_t len)
 {
     char dir[96], p[96];
+    if (len > SHADOW_FILE_MAX) return -EFBIG;
     if (path_of(dir, sizeof(dir), root, "/data/etc") != 0) return -ENAMETOOLONG;
     if (mkdir(dir, 0700) != 0 && errno != EEXIST) return -(errno ? errno : EIO);
 

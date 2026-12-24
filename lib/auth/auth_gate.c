@@ -1,5 +1,7 @@
 #include "duneos/auth_gate.h"
 
+#include <sys/wait.h>
+
 int auth_exit_for(unsigned wrong)
 {
     return AUTH_EXIT_BASE + (int)(wrong > AUTH_TRIES ? AUTH_TRIES : wrong);
@@ -34,7 +36,7 @@ void auth_gate_report(auth_gate_t *g, uint32_t now_ms, unsigned wrong, int ok)
         return;
     }
     if (wrong == 0) return;
-    if (g->fails && (int32_t)(now_ms - g->last_ms) > (int32_t)AUTH_FORGET_MS) g->fails = 0;
+    if (g->fails && (uint32_t)(now_ms - g->last_ms) >= AUTH_FORGET_MS) g->fails = 0;
     unsigned f = g->fails + wrong;
     g->fails   = (uint16_t)(f > 1000 ? 1000 : f);
     g->last_ms = now_ms;
@@ -44,7 +46,17 @@ uint32_t auth_gate_wait_ms(const auth_gate_t *g, uint32_t now_ms)
 {
     uint32_t d = delay_ms(g->fails);
     if (d == 0) return 0;
-    int32_t elapsed = (int32_t)(now_ms - g->last_ms);
-    if (elapsed < 0) return d;
-    return (uint32_t)elapsed >= d ? 0 : d - (uint32_t)elapsed;
+    uint32_t elapsed = now_ms - g->last_ms;
+    return elapsed >= d ? 0 : d - elapsed;
+}
+
+void auth_gate_accept(auth_gate_t *g, uint32_t now_ms)
+{
+    if (g->fails && (uint32_t)(now_ms - g->last_ms) >= AUTH_FORGET_MS) g->fails = 0;
+}
+
+int auth_login_verdict(int waited, int pid, int st)
+{
+    if (waited != pid || !WIFEXITED(st)) return -1;
+    return WEXITSTATUS(st);
 }

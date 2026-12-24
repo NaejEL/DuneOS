@@ -29,7 +29,7 @@ extern int getentropy(void *buf, size_t len);
 typedef struct { int in, out, remote; } tty_t;
 
 static char s_text[SHADOW_FILE_MAX + 1];
-static char s_new[SHADOW_FILE_MAX + 128];
+static char s_new[SHADOW_FILE_MAX + 1];
 
 static int io_rd(void *ctx, uint8_t *c)
 {
@@ -110,7 +110,13 @@ void app_main(void)
     }
 
     size_t len = 0;
-    if (auth_shadow_load("", s_text, sizeof(s_text), &len) != 0) len = 0;
+    int lrc = auth_shadow_load("", s_text, sizeof(s_text), &len);
+    if (lrc == -ENOENT) {
+        len = 0;
+    } else if (lrc != 0) {
+        io_wr(&tty, "passwd: cannot read the password file\r\n", 39);
+        duneos_exit(1);
+    }
 
     uint8_t salt[SHA512CRYPT_SALT_MAX];
     if (getentropy(salt, sizeof(salt)) != 0) {
