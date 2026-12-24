@@ -19,6 +19,10 @@ absent.
 
 The rows are read when the panel opens and after each action.
 
+## A card that stopped answering
+
+If the board was reset while it wrote to the card, DuneOS brings the card back by itself at the next start (the first start after the reset can take a fraction of a second longer); no action is needed.
+
 ## Eject
 
 Pick **Eject** from the panel's action menu (VALIDATE, or the menu key on a board with a

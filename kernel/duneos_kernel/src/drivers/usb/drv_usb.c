@@ -327,6 +327,9 @@ static void drv_usb_restart(void)
  * return, so the handlers registered before it (esp_timer's timekeeping sync) are skipped. */
 static void usb_shutdown_cb(void)
 {
+#if DUNEOS_HAS_SD
+    duneos_vfs_sd_quiesce();
+#endif
     usb_restart(!duneos_hal_usb_restart_is_fault() && !duneos_liveness_guard_rebooting());
 }
 

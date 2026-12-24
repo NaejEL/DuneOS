@@ -5,6 +5,7 @@
 #include "duneos/msc_guard.h"
 #include "duneos/sd_admin.h"
 #include "duneos/sd_ioctl.h"
+#include "duneos/sd_wake.h"
 
 #include "duneos/hal_flash.h"
 #include "duneos/osal.h"
@@ -28,6 +29,7 @@
 #include "sdmmc_cmd.h"
 #include "sd_protocol_defs.h"
 #include "esp_log.h"
+#include "esp_system.h"
 
 #include "board_info.h"
 
@@ -291,6 +293,7 @@ int duneos_vfs_provision_flash(void)
 static duneos_fat_t        *s_fat;
 static osal_sem_t           s_sd_bus;
 static volatile osal_task_t s_sd_bus_owner;
+#define DUNEOS_SD_QUIESCE_MS 300u
 static bool               (*s_host_owns_medium)(void);
 static bool                 s_host_busy_logged;
 
@@ -716,10 +719,124 @@ static int sd_fs_mount_errno(int rc)
     return rc == -ENODEV ? -EIO : rc;
 }
 
+/* SD-WAKE-01: a card a reset left inside a data block ignores every command until
+ * it is drained (sd_wake.c). The bytes go through a temporary device at the init
+ * clock with the chip select driven by hand; each step holds the bus so the
+ * display and the radio on a shared SPI2 cannot slip a transaction in while the
+ * card's select is low, and their selects are never touched. */
+#if DUNEOS_SD_SDMMC == 0
+#define DUNEOS_SD_WAKE_HZ        400000
+#define DUNEOS_SD_WAKE_LOCK_MS   1000u
+#define SD_WAKE_CHUNK            64u
+
+typedef struct {
+    spi_device_handle_t dev;
+    uint8_t            *tx;
+    uint8_t            *rx;
+} sd_wake_hw_t;
+
+static int sd_wake_chunks(sd_wake_hw_t *h, const uint8_t *tx, uint8_t *rx, size_t n)
+{
+    for (size_t off = 0; off < n; off += SD_WAKE_CHUNK) {
+        size_t c = n - off < SD_WAKE_CHUNK ? n - off : SD_WAKE_CHUNK;
+        if (tx) memcpy(h->tx, tx + off, c); else memset(h->tx, 0xFF, c);
+        spi_transaction_t t = {
+            .length    = c * 8,
+            .tx_buffer = h->tx,
+            .rx_buffer = rx ? h->rx : NULL,
+        };
+        int live = duneos_liveness_guard_enter("sd/wake", DUNEOS_LIVENESS_SD_XFER_MS);
+        esp_err_t e = spi_device_polling_transmit(h->dev, &t);
+        duneos_liveness_guard_leave(live);
+        if (e != ESP_OK) return -EIO;
+        if (rx) memcpy(rx + off, h->rx, c);
+    }
+    return 0;
+}
+
+static int sd_wake_step(sd_wake_hw_t *h, bool select, const uint8_t *tx, uint8_t *rx, size_t n)
+{
+    if (spi_device_acquire_bus(h->dev, portMAX_DELAY) != ESP_OK) return -EIO;
+    if (select) gpio_set_level((gpio_num_t)DUNEOS_SD_CS_PIN, 0);
+    int rc = sd_wake_chunks(h, tx, rx, n);
+    gpio_set_level((gpio_num_t)DUNEOS_SD_CS_PIN, 1);
+    spi_device_release_bus(h->dev);
+    return rc;
+}
+
+static int sd_wake_io_clocks(void *ctx, size_t n)
+{
+    return sd_wake_step(ctx, false, NULL, NULL, n);
+}
+
+static int sd_wake_io_xfer(void *ctx, const uint8_t *tx, uint8_t *rx, size_t n)
+{
+    return sd_wake_step(ctx, true, tx, rx, n);
+}
+
+static int sd_wake_card(bool force_full)
+{
+    if (duneos_vfs_sd_bus_lock(DUNEOS_SD_WAKE_LOCK_MS) != 0) return -ETIMEDOUT;
+
+    sd_wake_hw_t h = {0};
+    int rc = -ENOMEM;
+    h.tx = osal_mem_alloc(2 * SD_WAKE_CHUNK, OSAL_MEM_DMA);
+    if (h.tx) {
+        h.rx = h.tx + SD_WAKE_CHUNK;
+        spi_device_interface_config_t dc = {
+            .clock_speed_hz = DUNEOS_SD_WAKE_HZ,
+            .mode           = 0,
+            .spics_io_num   = -1,
+            .queue_size     = 1,
+        };
+        rc = -EIO;
+        if (spi_bus_add_device(DUNEOS_SD_SPI_HOST, &dc, &h.dev) == ESP_OK) {
+            gpio_set_direction((gpio_num_t)DUNEOS_SD_CS_PIN, GPIO_MODE_OUTPUT);
+            gpio_set_level((gpio_num_t)DUNEOS_SD_CS_PIN, 1);
+            sd_wake_io_t io = { &h, sd_wake_io_clocks, sd_wake_io_xfer };
+            sd_wake_result_t r;
+            rc = sd_wake_run(&io, force_full, &r);
+            if (r.full && rc == 0)
+                klog_w(TAG, "SD card was left in a transfer; woken (%u bytes at 400 kHz)",
+                       (unsigned)r.bytes);
+            else if (rc == -EIO)
+                klog_w(TAG, "SD card answers but does not go idle (%u bytes)", (unsigned)r.bytes);
+            spi_bus_remove_device(h.dev);
+        }
+        osal_mem_free(h.tx);
+    }
+    duneos_vfs_sd_bus_unlock();
+    return rc;
+}
+#endif
+
+static bool s_quiesce_registered;
+
+void duneos_vfs_sd_quiesce(void)
+{
+    if (!s_sd_bus || duneos_liveness_guard_rebooting()) return;
+    (void)osal_sem_take(s_sd_bus, DUNEOS_SD_QUIESCE_MS);
+}
+
+static void sd_quiesce_handler(void)
+{
+    duneos_vfs_sd_quiesce();
+}
+
 static int sd_mount_card(bool boot)
 {
     sdmmc_card_t *card = NULL;
+#if DUNEOS_SD_SDMMC == 0
+    (void)sd_wake_card(false);
+#endif
     esp_err_t err = sd_card_bring_up(&card);
+#if DUNEOS_SD_SDMMC == 0
+    if (err != ESP_OK && sd_wake_card(true) == 0) {
+        klog_w(TAG, "SD bring-up failed (%s); card woken, trying once more",
+               esp_err_to_name(err));
+        err = sd_card_bring_up(&card);
+    }
+#endif
     if (err != ESP_OK) {
         s_sd_state = sd_admin_state_after_mount(SD_MOUNT_NO_CARD, boot, s_sd_state);
 #if DUNEOS_SD_SDMMC
@@ -754,6 +871,8 @@ static int sd_mount_sequence(bool boot)
         if (s_sd_bus) osal_sem_give(s_sd_bus);
     }
     if (!s_sd_mgmt) s_sd_mgmt = osal_mutex_create();
+    if (!s_quiesce_registered && esp_register_shutdown_handler(sd_quiesce_handler) == ESP_OK)
+        s_quiesce_registered = true;
     if (!s_ledger_mutex) {
         s_ledger_mutex = osal_mutex_create();
         sd_admin_set_lock(ledger_lock, ledger_unlock);
