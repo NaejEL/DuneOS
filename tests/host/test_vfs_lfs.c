@@ -688,8 +688,43 @@ static void test_read_size_is_not_on_flash(void)
     CHECK(read_back(&c, DUNEOS_LFS_READ_SIZE) == read_back(&x, 128));
 }
 
+static unsigned g_progress;
+
+static void count_progress(void)
+{
+    g_progress++;
+}
+
+/* A flash program or erase that completed is progress for a task inside a kernel section
+ * on this file system (the liveness bound counts it); with no hook nothing is called. */
+static void test_flash_operations_count_as_progress(void)
+{
+    medium_t m;
+    CHECK_INT(open_medium(&m, "fixtures/sysbin_flashimg.lfsimg"), 0);
+    uint8_t ff[BLOCK];
+    memset(ff, 0xff, sizeof ff);
+    for (size_t off = 0; off < m.flash.size; off += BLOCK)
+        CHECK_INT(pwrite(m.fd, ff, BLOCK, (off_t)off), BLOCK);
+
+    duneos_lfs_t *fs = NULL;
+    g_progress = 0;
+    CHECK_INT(duneos_lfs_mount(&m.flash, true, &fs), 0);
+    CHECK_INT(g_progress, 0);
+    duneos_lfs_destroy(fs);
+
+    for (size_t off = 0; off < m.flash.size; off += BLOCK)
+        CHECK_INT(pwrite(m.fd, ff, BLOCK, (off_t)off), BLOCK);
+    duneos_lfs_progress_hook = count_progress;
+    CHECK_INT(duneos_lfs_mount(&m.flash, true, &fs), 0);
+    CHECK(g_progress >= 2);
+    duneos_lfs_progress_hook = NULL;
+    duneos_lfs_destroy(fs);
+    close_medium(&m);
+}
+
 int main(void)
 {
+    test_flash_operations_count_as_progress();
     test_images();
     test_blank_medium();
     test_semantics();

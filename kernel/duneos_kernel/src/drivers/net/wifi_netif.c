@@ -14,6 +14,7 @@
 #include "duneos/klog.h"
 #include "duneos/netdev.h"
 #include "duneos/osal.h"
+#include "duneos/stop_wait.h"
 
 #include "lwip/ip4_addr.h"
 #include "lwip/netif.h"
@@ -263,13 +264,13 @@ void wifi_netif_connect_cancel(void)
 wifi_connect_result_t wifi_netif_connect_wait(uint32_t timeout_ms)
 {
     uint32_t to = (timeout_ms == 0) ? OSAL_WAIT_FOREVER : timeout_ms;
-    osal_sem_take(s_connect_sem, to);
+    int taken = duneos_sem_take_stop_in_section(s_connect_sem, to);
 
     osal_critical_enter(&s_mux);
     s_connecting = false;
     wifi_connect_result_t result = s_connect_result;
     osal_critical_exit(&s_mux);
-    return result;
+    return taken == -EINTR ? WIFI_CONNECT_STOPPED : result;
 }
 
 int wifi_netif_wait_ip(uint32_t timeout_ms)
@@ -280,7 +281,13 @@ int wifi_netif_wait_ip(uint32_t timeout_ms)
     if (wifi_netif_has_ip()) return 0;
 
     uint32_t to = (timeout_ms == 0) ? OSAL_WAIT_FOREVER : timeout_ms;
-    if (osal_sem_take(s_netif_sem, to) != 0) return -1;
+    int taken = duneos_sem_take_stop(s_netif_sem, to);
+    if (taken == -EINTR) {
+        (void)duneos_supervisor_signal_point();
+        errno = EINTR;
+        return -1;
+    }
+    if (taken != 0) return -1;
 
     if (wifi_netif_has_ip()) {
         /* Cascade the wake so every waiter that blocked before IP-up releases;

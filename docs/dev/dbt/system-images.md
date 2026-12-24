@@ -495,6 +495,39 @@ access point (an AP app, or a declared `ap` or `apsta` mode) fails the largest-b
 `cost unknown` while its board has no `internal_largest_after` for that mode, unless the row is
 an acknowledged shortfall.
 
+### One network daemon at a time
+
+On a board with no PSRAM the radio and the exec pool hold one network daemon, so
+`dbt system size` adds a stage per daemon (`NET daemon wpa_supplicant (sta)` and
+`NET daemon hostapd (ap)`): the boot services (`syslogd` included), the daemon with its mode's
+network cost, and the largest of `launcher`, `settings`, `wifi` and `recover` that the profile
+ships. `hostapd` is staged for every profile with a launcher, whether or not the profile ships it,
+because the documentation has a person copy it to the card; a tree that has not built it prints
+that and skips the stage. A PSRAM board has no stage: it keeps both.
+
+The largest-block floor of the access-point stage is gated only where the board's `ram_budget.yaml`
+has an `internal_largest_after` for the mode. Where it has none the row reads `not measured yet`
+and gates nothing until a measurement on the device is recorded (a figure it does have is still gated, short by the exact
+number of bytes); an estimate is never written in its place.
+
+Each stage runs the checks above (the exec sum with its 4 KiB margin, INTERNAL RAM + arena, the
+largest blocks, the network floor) and one more, **exec placement**: it replays the loader's
+placement rule through the profile's boot, then the launcher leaving, the foreground app loading and
+starting the daemon, leaving, the launcher returning and leaving, and the app being asked back. The
+row compares the app's code with the largest free extent that load finds. A sum that fits can still
+fail here, because where an app lands decides whether a bigger one loads later: that is how
+Settings was refused on the CardPuter with 4 KiB of exec to spare. The model is `ExecPool` in
+`tools/dbt/rambudget.py`, line for line the allocator of `kernel/duneos_loader/src/exec_pool.c`; a
+host test replays the same trace (`tests/host/fixtures/exec_replay.txt`) through the C source.
+
+The hostapd stage also replays four sequences, the profile's own boot first (`init_flash` order, the
+services that leave included): launcher, Settings, access point on, launcher, Settings; the wifi
+app starting `wpa_supplicant`; Open Wi-Fi after the access point; and the access point after the
+station. One row names the tightest load, and a load that finds no extent is a row of its own. The
+order matters: `splash` and `networking` load and leave, so a service that stays and loads between
+them keeps their holes apart (the CardPuter profiles start `kb_iomatrix`, `usb_shell` and `syslogd`
+first).
+
 ### Acknowledged shortfalls
 
 A row that is short today for a reason a tracked change will fix is acknowledged in the

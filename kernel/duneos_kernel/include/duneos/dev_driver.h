@@ -64,6 +64,17 @@ typedef struct {
 
     /* lseek(). Returns the new offset or -errno. NULL → -ESPIPE (a stream). */
     off_t   (*lseek)(struct duneos_devfd *fd, off_t off, int whence);
+
+    /* true: write() may wait for a peer to make room, and the driver cannot end
+     * that wait at a stop request. /dev then opens no kernel section around the
+     * write, so the stop is not refused for as long as the peer is idle. */
+    bool    write_waits;
+
+    /* true: read() waits for a peer and owns nothing meanwhile (no driver lock, no
+     * caller buffer handed on), and the driver ends that wait itself at a stop. /dev
+     * opens no kernel section around the read. Any other read is bounded and runs
+     * in one. */
+    bool    read_waits;
 } duneos_dev_driver_t;
 
 /* Per open-file-descriptor state managed by vfs_dev.c. */

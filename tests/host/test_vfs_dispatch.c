@@ -753,8 +753,219 @@ static void test_a_native_select_before_the_queues_exist_is_enomem(void)
     CHECK_INT(duneos_vfs_select(&v, fd + 1, &r, NULL, NULL, &tv), -ENOMEM);
 }
 
+static int sec_depth, sec_enters, sec_max;
+
+static void sec_enter(void)
+{
+    sec_depth++;
+    sec_enters++;
+    if (sec_depth > sec_max) sec_max = sec_depth;
+}
+
+static void sec_leave(void)
+{
+    sec_depth--;
+}
+
+static int  sec_inside_open, sec_inside_read, sec_inside_close;
+
+static int sk_open(void *ctx, const char *path, int flags, int mode)
+{
+    (void)ctx; (void)path; (void)flags; (void)mode;
+    sec_inside_open = sec_depth;
+    return 1;
+}
+
+static ssize_t sk_read(void *ctx, int handle, void *buf, size_t n)
+{
+    (void)ctx; (void)handle; (void)buf;
+    sec_inside_read = sec_depth;
+    return (ssize_t)n;
+}
+
+static int sk_close(void *ctx, int handle)
+{
+    (void)ctx; (void)handle;
+    sec_inside_close = sec_depth;
+    return 0;
+}
+
+static void test_every_call_but_a_waiting_read_runs_in_a_kernel_section(void)
+{
+    duneos_vfs_backend_t plain  = { .name = "plain", .open = sk_open, .read = sk_read,
+                                    .write = (ssize_t (*)(void *, int, const void *, size_t))sk_read,
+                                    .close = sk_close, .ioctl = fk_ioctl, .stat = fk_stat };
+    duneos_vfs_backend_t waiter = plain;
+    waiter.name  = "waiter";
+    waiter.waits = true;
+    char buf[4];
+    struct stat st;
+
+    duneos_vfs_section_enter_hook = sec_enter;
+    duneos_vfs_section_leave_hook = sec_leave;
+
+    duneos_vfs_core_init(&v);
+    CHECK_INT(duneos_vfs_mount(&v.mounts, "/", &plain, &a_ctx), 0);
+    CHECK_INT(duneos_vfs_mount(&v.mounts, "/dev", &waiter, &b_ctx), 0);
+
+    int fd = duneos_vfs_open(&v, "/f", O_RDWR, 0);
+    CHECK(fd >= 0);
+    CHECK_INT(sec_inside_open, 1);
+    CHECK_INT(duneos_vfs_read(&v, fd, buf, sizeof(buf)), 4);
+    CHECK_INT(sec_inside_read, 1);
+    CHECK_INT(duneos_vfs_stat(&v, "/f", &st), 0);
+    CHECK_INT(duneos_vfs_close(&v, fd), 0);
+    CHECK_INT(sec_inside_close, 1);
+    CHECK_INT(sec_depth, 0);
+
+    int wd = duneos_vfs_open(&v, "/dev/x", O_RDWR, 0);
+    CHECK(wd >= 0);
+    CHECK_INT(sec_inside_open, 1);
+    int before = sec_enters;
+    CHECK_INT(duneos_vfs_read(&v, wd, buf, sizeof(buf)), 4);
+    CHECK_INT(sec_inside_read, 0);
+    CHECK_INT(duneos_vfs_write(&v, wd, buf, sizeof(buf)), 4);
+    CHECK_INT(sec_enters, before);
+    CHECK_INT(duneos_vfs_ioctl(&v, wd, 1, buf), 0);
+    CHECK_INT(sec_enters, before + 1);
+    CHECK_INT(duneos_vfs_close(&v, wd), 0);
+    CHECK_INT(sec_inside_close, 1);
+    CHECK_INT(sec_depth, 0);
+    CHECK_INT(sec_max, 1);
+
+    duneos_vfs_section_enter_hook = NULL;
+    duneos_vfs_section_leave_hook = NULL;
+    CHECK_INT(duneos_vfs_read(&v, duneos_vfs_open(&v, "/f", O_RDWR, 0), buf, 4), 4);
+    CHECK_INT(sec_depth, 0);
+}
+
+static int open_fds_now(void)
+{
+    int n = 0;
+    for (int fd = 0; fd < DUNEOS_VFS_FD_MAX; fd++) {
+        duneos_vfs_target_t t;
+        if (duneos_vfs_fd_get(&v.fds, fd, &t) == 0) n++;
+    }
+    return n;
+}
+
+static int fds_at_last_leave = -1;
+
+static void sec_leave_probe(void)
+{
+    sec_depth--;
+    fds_at_last_leave = open_fds_now();
+}
+
+/* The end of a section is a safe point: the descriptor of an open must already be
+ * in the table when it comes, or a stop there leaks the backend's handle. */
+static void test_an_open_ends_its_section_after_the_descriptor_is_adopted(void)
+{
+    duneos_vfs_backend_t plain = { .name = "plain", .open = sk_open, .read = sk_read,
+                                   .close = sk_close };
+    duneos_vfs_section_enter_hook = sec_enter;
+    duneos_vfs_section_leave_hook = sec_leave_probe;
+    sec_depth = 0;
+    duneos_vfs_core_init(&v);
+    CHECK_INT(duneos_vfs_mount(&v.mounts, "/", &plain, &a_ctx), 0);
+    CHECK_INT(open_fds_now(), 0);
+
+    int fd = duneos_vfs_open(&v, "/f", O_RDWR, 0);
+    CHECK(fd >= 0);
+    CHECK_INT(fds_at_last_leave, 1);
+    CHECK_INT(sec_depth, 0);
+    CHECK_INT(duneos_vfs_close(&v, fd), 0);
+
+    duneos_vfs_section_enter_hook = NULL;
+    duneos_vfs_section_leave_hook = NULL;
+}
+
+/* The console passthrough (fd 0 on a board with no console driver). Its write is a kernel
+ * section. Its read is the backend's own, exactly once, with no select before it and no
+ * section around it, and the caller's O_NONBLOCK reaches the backend: a program that polls
+ * stdin must not spin on a readiness wait the console cannot answer. */
+static int  cons_selects, cons_reads, cons_writes, cons_fcntl_flags;
+static int  cons_read_depth, cons_write_depth;
+
+static int cons_select(void *ctx, int nfds, fd_set *r, fd_set *w, fd_set *e, struct timeval *tv)
+{
+    (void)ctx; (void)nfds; (void)r; (void)w; (void)e; (void)tv;
+    cons_selects++;
+    return -EINTR;                 /* what the console answers at once, board without a driver */
+}
+
+static ssize_t cons_read(void *ctx, int handle, void *buf, size_t n)
+{
+    (void)ctx; (void)handle; (void)buf;
+    cons_reads++;
+    cons_read_depth = sec_depth;
+    return cons_fcntl_flags & O_NONBLOCK ? -EAGAIN : (ssize_t)n;
+}
+
+static ssize_t cons_write(void *ctx, int handle, const void *buf, size_t n)
+{
+    (void)ctx; (void)handle; (void)buf;
+    cons_writes++;
+    cons_write_depth = sec_depth;
+    return (ssize_t)n;
+}
+
+static int cons_open(void *ctx, const char *path, int flags, int mode)
+{
+    (void)ctx; (void)path; (void)flags; (void)mode;
+    return 3;
+}
+
+static int cons_fcntl(void *ctx, int handle, int cmd, int arg)
+{
+    (void)ctx; (void)handle;
+    if (cmd == F_SETFL) cons_fcntl_flags = arg;
+    return 0;
+}
+
+static void test_a_console_read_reaches_the_backend_once_as_the_caller_set_it(void)
+{
+    duneos_vfs_backend_t be = { .name = "console", .whole_path = true, .open = cons_open,
+                                .read = cons_read, .write = cons_write, .select = cons_select,
+                                .fcntl = cons_fcntl };
+    char buf[8];
+    duneos_vfs_section_enter_hook = sec_enter;
+    duneos_vfs_section_leave_hook = sec_leave;
+    duneos_vfs_core_init(&v);
+    CHECK_INT(duneos_vfs_mount(&v.mounts, "/dev/console", &be, NULL), 0);
+    int fd = duneos_vfs_open(&v, "/dev/console", O_RDWR, 0);
+    CHECK(fd >= 0);
+
+    cons_selects = cons_reads = cons_writes = cons_fcntl_flags = 0;
+    cons_read_depth = cons_write_depth = -1;
+    sec_depth = sec_enters = sec_max = 0;
+    CHECK_INT(duneos_vfs_read(&v, fd, buf, sizeof(buf)), 8);
+    CHECK_INT(cons_reads, 1);
+    CHECK_INT(cons_selects, 0);                 /* nothing is waited for before the read */
+    CHECK_INT(cons_read_depth, 0);              /* and the read is no section */
+    CHECK_INT(sec_enters, 0);
+
+    CHECK_INT(duneos_vfs_fcntl(&v, fd, F_SETFL, O_NONBLOCK), 0);
+    CHECK_INT(cons_fcntl_flags, O_NONBLOCK);    /* the caller's flag reaches the backend */
+    sec_enters = 0;
+    CHECK_INT(duneos_vfs_read(&v, fd, buf, sizeof(buf)), -EAGAIN);
+    CHECK_INT(cons_reads, 2);
+    CHECK_INT(cons_selects, 0);
+
+    CHECK_INT(duneos_vfs_write(&v, fd, buf, sizeof(buf)), 8);
+    CHECK_INT(cons_writes, 1);
+    CHECK_INT(cons_write_depth, 1);             /* the write is in a section */
+    CHECK_INT(sec_depth, 0);
+
+    duneos_vfs_section_enter_hook = NULL;
+    duneos_vfs_section_leave_hook = NULL;
+}
+
 int main(void)
 {
+    test_a_console_read_reaches_the_backend_once_as_the_caller_set_it();
+    test_an_open_ends_its_section_after_the_descriptor_is_adopted();
+    test_every_call_but_a_waiting_read_runs_in_a_kernel_section();
     test_a_native_select_blocks_until_notified();
     test_a_native_select_times_out_and_polls();
     test_a_native_select_reports_each_kind_and_only_the_asked_ones();

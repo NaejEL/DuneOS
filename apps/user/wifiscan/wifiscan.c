@@ -24,6 +24,7 @@
 #include "duneos/gfx.h"
 #include "duneos/input.h"
 #include "duneos/libdune.h"
+#include "duneos/net_exclusive.h"
 #include "duneos/ui.h"
 #include "duneos/ui_action_menu.h"
 #include "duneos/wpa_client.h"
@@ -121,12 +122,22 @@ static int daemon_running(void)
 
 /* Started on demand like the wifi app does, and never stopped here: another
  * app may hold its link (ADR 030 counts its RAM, not this app). */
+static void draw_header(void);
+
+static void netx_note(const char *msg, void *ctx)
+{
+    (void)ctx;
+    snprintf(s_note, sizeof(s_note), "%s", msg);
+    draw_header();
+    ui_flush(ui);
+}
+
 static int ensure_daemon(void)
 {
     if (daemon_running()) return 0;
-    if (duneos_supervisor_launch("/bin/" DAEMON_NAME ".dap") != 0 &&
-        duneos_supervisor_launch("/sd/bin/" DAEMON_NAME ".dap") != 0)
-        return -1;
+    netx_ops_t ops;
+    netx_sys_ops(&ops, netx_note, NULL);
+    if (netx_start(&ops, NETX_STATION) != 0) return -1;
     for (int i = 0; i < 20; i++) {
         if (daemon_running()) return 0;
         usleep(TICK_US);

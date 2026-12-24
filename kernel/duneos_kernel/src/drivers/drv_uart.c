@@ -8,6 +8,7 @@
 #include "board_config.h"
 
 #include <errno.h>
+#include <stdint.h>
 
 /* One instance per board UART. The dev_driver_t is the first member so the
  * shared read/write callbacks can recover the instance from fd->drv without
@@ -39,13 +40,32 @@ static ssize_t uart_read_cb(duneos_devfd_t *fd, void *buf, size_t len)
     return n;
 }
 
+/* The driver's write runs inside a kernel section, and the line empties at its own rate:
+ * 14 KB at 9600 baud take about 15 s, the liveness bound. It goes out in pieces, each one
+ * progress, with a look at the stop between two; a stop ends the write short, as a
+ * signal would. */
+#define UART_WRITE_PIECE 256u
+
 static ssize_t uart_write_cb(duneos_devfd_t *fd, const void *buf, size_t len)
 {
     uart_dev_t *d = (uart_dev_t *)fd->drv;
     if (!uart_enter(d)) { errno = EBADF; return -1; }
-    ssize_t n = duneos_hal_uart_write(d->h, buf, len);
+    size_t done = 0;
+    ssize_t rc = 0;
+    while (done < len) {
+        if (done && (duneos_supervisor_stop_pending() || duneos_supervisor_stop_overdue())) break;
+        size_t piece = len - done < UART_WRITE_PIECE ? len - done : UART_WRITE_PIECE;
+        int n = duneos_hal_uart_write(d->h, (const uint8_t *)buf + done, piece);
+        if (n < 0) {
+            if (!done) rc = -1;
+            break;
+        }
+        done += (size_t)n;
+        duneos_supervisor_io_progress();
+        if ((size_t)n < piece) break;
+    }
     uart_leave(d);
-    return n;
+    return rc < 0 ? rc : (ssize_t)done;
 }
 
 static int uart_apply(void *ctx, const duneos_hal_uart_line_t *line)

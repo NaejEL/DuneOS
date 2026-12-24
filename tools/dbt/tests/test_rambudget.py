@@ -548,7 +548,7 @@ def _s3_short(tmp_path, shortfall, big=90000, largest="9000"):
 
 def test_an_acknowledged_shortfall_warns_with_its_reason_and_passes(tmp_path):
     rc, out = _s3_short(tmp_path, SHORTFALL % ("p", "p"))
-    assert rc == 0
+    assert rc == 0, out
     assert "⚠ short by" in out and "✗ short by" not in out
     assert "SHELL-SPAWN-01" in out and "42012 free, 31744 largest" in out
     assert "no longer applies" not in out
@@ -992,3 +992,133 @@ def test_a_ntpd_q_that_does_not_fit_is_reported_without_failing_the_profile(tmp_
     rc, out = run(tmp_path, prof, elfs)
     assert "cannot load there: the clock stays unset" in out
     assert "S3q" in out
+
+
+# --- BENCH-FIX-01: one stage per network daemon -------------------------------------
+
+DAEMON_CAPACITY = network_capacity(sta=41304, ap=54324, largest=31744) + (
+    "      internal_largest_after: " + _fig(31744, "estimate") + "\n")
+SERVICES = ["kb_iomatrix", "usb_shell", "syslogd", "launcher"]
+
+
+def stage_profile(**kw):
+    prof = profile(SERVICES, apps_flash=["settings", "wifi", "hostapd"], **kw)
+    prof["init_flash"] += [{"path": "/bin/splash.dap", "restart": "no"}]
+    return prof
+
+
+def stage_elfs(**sizes):
+    base = dict(kb_iomatrix=2804, usb_shell=23372, syslogd=1368, launcher=20244, settings=26084,
+                wifi=15708, hostapd=5876, splash=5604)
+    base.update(sizes)
+    return {n: app_elf(text=t) for n, t in base.items()}
+
+
+def stage_run(tmp_path, elfs, capacity=DAEMON_CAPACITY, prof=None):
+    write_board(tmp_path / "root", capacity)
+    return run(tmp_path, prof or stage_profile(), elfs)
+
+
+def stage_section(out, daemon):
+    return out.split(f"NET daemon {daemon}", 1)[1].split("RAM budget — ", 1)[0]
+
+
+def test_the_hostapd_stage_lists_the_boot_services_the_daemon_and_the_largest_app():
+    names = {label: n for label, n, _ in rambudget.daemon_stages(
+        stage_profile(), {"launcher": 20244, "settings": 26084, "wifi": 15708})}
+    assert names["NET daemon hostapd (ap)"] == ["kb_iomatrix", "usb_shell", "syslogd", "hostapd",
+                                                "settings"]
+    assert "NET daemon wpa_supplicant (sta)" not in names
+
+
+def test_the_bench_sizes_make_the_hostapd_stage_red(tmp_path):
+    elfs = stage_elfs(kb_iomatrix=2086, usb_shell=23344, syslogd=2086, settings=26032, hostapd=8244)
+    rc, out = stage_run(tmp_path, elfs)
+    stage = stage_section(out, "hostapd")
+    assert rc >= 1
+    assert "exec pool" in stage and "short by 356 B" in stage
+
+
+def test_the_measured_sizes_leave_the_hostapd_stage_green(tmp_path):
+    rc, out = stage_run(tmp_path, stage_elfs())
+    stage = stage_section(out, "hostapd")
+    assert "✗" not in stage
+    assert "exec placement of settings beside hostapd" in stage
+
+
+def test_a_daemon_that_fits_by_sum_but_not_by_placement_is_red(tmp_path, monkeypatch):
+    monkeypatch.setattr(rambudget, "exec_pool_constant", lambda name, root=None: 0)
+    rc, out = stage_run(tmp_path, stage_elfs())
+    stage = stage_section(out, "hostapd")
+    assert rc >= 1
+    sum_row, placement = stage.split("exec placement", 1)
+    assert "✗" not in sum_row.split("internal RAM")[0]
+    assert "✗" in placement.split("\n")[0]
+
+
+def test_a_measured_access_point_largest_block_below_the_floor_gates(tmp_path):
+    capacity = network_capacity(sta=41304, ap=54324, largest=31744) + (
+        "      internal_largest_after: " + _fig(1000) + "\n")
+    rc, out = stage_run(tmp_path, stage_elfs(), capacity=capacity)
+    stage = stage_section(out, "hostapd")
+    assert rc >= 1
+    assert "Network floor: internal largest" in stage and "short by" in stage
+
+
+def test_an_access_point_with_no_largest_block_figure_is_a_visible_non_gating_row(tmp_path):
+    capacity = network_capacity(sta=41304, ap=54324, largest=31744)
+    rc, out = stage_run(tmp_path, stage_elfs(), capacity=capacity)
+    stage = stage_section(out, "hostapd")
+    assert "not measured yet \u2014 the board run records it" in stage
+    assert "cost unknown" not in stage
+    assert "\u2717" not in stage
+
+
+def test_a_psram_board_has_no_daemon_stage(tmp_path):
+    capacity = DAEMON_CAPACITY.replace("psram: {value: 0", "psram: {value: 8388608")
+    rc, out = stage_run(tmp_path, stage_elfs(), capacity=capacity)
+    assert "NET daemon" not in out
+
+
+def test_hostapd_is_optional_when_the_tree_has_not_built_it(tmp_path):
+    elfs = stage_elfs()
+    del elfs["hostapd"]
+    prof = stage_profile()
+    prof["apps_flash"] = ["settings", "wifi"]
+    rc, out = stage_run(tmp_path, elfs, prof=prof)
+    assert "not built in this tree" in out
+    assert "unbuilt" not in out
+
+
+def test_the_python_replay_gives_the_offsets_of_the_shipped_allocator():
+    """tests/host/test_exec_replay.c replays the same file through exec_pool.c."""
+    text = _index_text("tests/host/fixtures/exec_replay.txt")
+    size, pool, placed, seen = 0, None, {}, 0
+    for line in text.splitlines():
+        words = line.split()
+        if not words or words[0] == "#":
+            continue
+        if words[0] == "pool":
+            size = int(words[1])
+        elif words[0] == "seq":
+            pool, placed = rambudget.ExecPool(size, True, 10240), {}
+        elif words[0] == "load":
+            off = pool.alloc(int(words[2]))
+            assert off == int(words[3]), line
+            placed[words[1]] = off
+            seen += 1
+        elif words[0] == "unload":
+            pool.release(placed.pop(words[1]), int(words[2]))
+        elif words[0] == "refused":
+            assert pool.alloc(int(words[2])) is None
+    assert seen > 40
+
+
+def test_the_sequences_find_room_and_the_old_rule_does_not():
+    sizes = dict(splash=5604, kb_iomatrix=2804, usb_shell=23372, syslogd=1368, networking=6288,
+                 launcher=20244, settings=27636, wifi=16372, wpa_supplicant=6008, hostapd=5876)
+    assert rambudget.exec_placement_refusals(65536, sizes) == \
+        ["sequence bench: settings finds no extent"]
+    old = rambudget.exec_placement_refusals(65536, sizes, zoned=False)
+    assert {line.split(":")[0] for line in old} >= {"sequence b", "sequence c",
+                                                    "sequence d", "sequence bench"}

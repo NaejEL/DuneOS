@@ -23,6 +23,7 @@ description: "T-Embed graphical home — the portability probe: same apps as the
 apps_flash:
 - splash
 - launcher
+- recover
 - iconcache
 - syslogd
 - battery_daemon

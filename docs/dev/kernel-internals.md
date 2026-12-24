@@ -249,7 +249,7 @@ task through its devfs select registration. The exported `select`, `usleep`, `sl
 `supervisor.c`) that call `duneos_supervisor_stop_point()` before and after the wait: a task with
 a stop pending leaves through `duneos_exit(0)` there, holding no driver lock. The exit code
 (143 / 130) is the child record's. If no safe point is reached within `DUNEOS_STOP_GRACE_MS`
-(1000 ms), `wdt_timer_cb()` queues the forced exit as before. `supervisor_task` logs which way
+(1000 ms), `wdt_timer_cb()` queues the forced exit, but never for a task inside a kernel section (a call that owns a driver lock, a socket, a file system or the radio): that task finishes the call and leaves at the next safe point, and a section with no progress for `DUNEOS_STOP_DEFER_MAX_MS` (15 s) reboots the board naming the app. A wait inside a section ends at a stop, and also once the grace period of a stop whose signal a handler took (or `SIG_IGN` dropped) is over, so the app is deleted outside the section and never reaches the reboot. `duneos_recv` is woken by the stop through an empty message posted to the mailbox. `supervisor_task` logs which way
 it ended (`stopped at a safe point after N ms` or a warning `forced after 1000 ms, no safe point`).
 
 A blocking `read()` of a `/dev` node with a `readable` callback (input, gpio, ir) is a safe point
@@ -263,7 +263,7 @@ nothing, so the reap leaves nothing behind. When all 8 are held, a wait that fin
 returns `ENOMEM` and logs `select: no free waiter (8 held)` once per episode. A stop request calls
 `duneos_vfs_task_wake()`, which ends every wait the task is in with `EINTR`.
 
-The task-WDT ISR hook (`esp_task_wdt_isr_user_handler` in `osal_freertos.c`, record in `twdt_report.c`, RTC_NOINIT) saves the starved
+The task-WDT ISR hook (`esp_task_wdt_isr_user_handler` in `osal_freertos_esp.c`, record in `twdt_report.c`, RTC_NOINIT) saves the starved
 tasks and the running task per CPU; after a task-WDT reset the boot core prints
 `previous reset: task watchdog — starved: ...; CPU 0: '<task>' prio <p>; ...`.
 

@@ -64,7 +64,7 @@ def test_hal_lwip_start_returns_before_tcpip_init_when_a_thread_runs():
 
 def test_the_registry_serialises_its_stack_start():
     src = indexed(f"{KERNEL}/src/drivers/net/netdev.c")
-    start = src[src.index("int netdev_stack_start(void)"):src.index("int netdev_loopback_register")]
+    start = src[src.index("static int netdev_stack_start_impl(void)"):src.index("int netdev_loopback_register")]
     assert "s_starting" in start
     assert start.count("hal_lwip_start()") == 1
 

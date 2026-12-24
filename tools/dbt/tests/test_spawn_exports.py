@@ -184,7 +184,7 @@ def test_every_launch_takes_its_pid_from_the_one_counter():
 
 def test_the_kernel_writes_the_per_pid_argument_file_itself():
     sup = blob("kernel/duneos_kernel/src/supervisor.c")
-    body = sup[sup.index("static int child_args_write"):sup.index("static int child_spawn_common")]
+    body = sup[sup.index("static int child_args_write"):sup.index("static int child_spawn_impl")]
     assert "duneos_child_args_name(pid, name, sizeof(name))" in body
     assert "fs_perm" not in body
     assert "unlink(name)" in body
@@ -192,7 +192,7 @@ def test_the_kernel_writes_the_per_pid_argument_file_itself():
 
 def test_a_spawn_refusal_releases_what_it_took():
     sup = blob("kernel/duneos_kernel/src/supervisor.c")
-    body = sup[sup.index("static int child_spawn_common"):sup.index("int duneos_child_spawn_piped")]
+    body = sup[sup.index("static int child_spawn_impl"):sup.index("static int child_spawn_common")]
     fail = body[body.index("if (rc != 0) {"):]
     for step in ("duneos_child_abort(c)", "unlink(args)", "child_ext_free(x)"):
         assert step in fail, step
