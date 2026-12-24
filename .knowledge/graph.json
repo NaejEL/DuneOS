@@ -4042,6 +4042,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_thread_reg_activity",
+   "src": "kernel/duneos_kernel/include/duneos/thread_reg.h"
+  },
+  {
+   "count": 1,
    "dst": "duneos_thread_reg_in_section",
    "src": "kernel/duneos_kernel/include/duneos/thread_reg.h"
   },
@@ -6572,6 +6577,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_thread_reg_activity",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
    "dst": "duneos_thread_reg_in_section",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -6984,6 +6994,11 @@
    "count": 4,
    "dst": "pthread_rwlock_trywrlock",
    "src": "kernel/duneos_kernel/src/symbols.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_thread_reg_activity",
+   "src": "kernel/duneos_kernel/src/thread_reg.c"
   },
   {
    "count": 1,
@@ -10303,6 +10318,11 @@
   {
    "count": 1,
    "dst": "duneos_supervisor_stop_force_allowed",
+   "src": "specs/SPEC-stop-force-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_thread_reg_activity",
    "src": "specs/SPEC-stop-force-01.md"
   },
   {
@@ -15567,11 +15587,6 @@
   },
   {
    "count": 2,
-   "dst": "test_seed_zero_and_range",
-   "src": "tests/host/test_led_noise.c"
-  },
-  {
-   "count": 2,
    "dst": "test_output_matches_stages",
    "src": "tests/host/test_led_output.c"
   },
@@ -18586,6 +18601,11 @@
    "src": "tests/host/test_termios.c"
   },
   {
+   "count": 3,
+   "dst": "duneos_thread_reg_activity",
+   "src": "tests/host/test_thread_reg.c"
+  },
+  {
    "count": 2,
    "dst": "duneos_thread_reg_in_section",
    "src": "tests/host/test_thread_reg.c"
@@ -18601,7 +18621,7 @@
    "src": "tests/host/test_thread_reg.c"
   },
   {
-   "count": 11,
+   "count": 13,
    "dst": "duneos_thread_reg_section",
    "src": "tests/host/test_thread_reg.c"
   },
@@ -18628,6 +18648,11 @@
   {
    "count": 2,
    "dst": "test_a_thread_leaves_by_itself_after_its_section",
+   "src": "tests/host/test_thread_reg.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_activity_is_counted_per_instance",
    "src": "tests/host/test_thread_reg.c"
   },
   {
@@ -19013,11 +19038,6 @@
   {
    "count": 2,
    "dst": "test_nothing_resolves_to_false",
-   "src": "tests/host/test_ui_icon_path.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_sd_icon_beats_flash",
    "src": "tests/host/test_ui_icon_path.c"
   },
   {
@@ -19448,6 +19468,11 @@
   {
    "count": 2,
    "dst": "test_the_mount_root_and_the_nodes_stat_and_list",
+   "src": "tests/host/test_vfs_devfs.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_the_readiness_wait_is_outside_a_section_and_the_read_inside",
    "src": "tests/host/test_vfs_devfs.c"
   },
   {
@@ -19918,11 +19943,6 @@
   {
    "count": 2,
    "dst": "test_poll_reports_each_kind_for_a_socket",
-   "src": "tests/host/test_vfs_socket.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_sendmsg_and_recvmsg",
    "src": "tests/host/test_vfs_socket.c"
   },
   {
@@ -39245,6 +39265,7 @@
    "duneos_termios_code_rate",
    "duneos_termios_from_line",
    "duneos_termios_rate_code",
+   "duneos_thread_reg_activity",
    "duneos_thread_reg_in_section",
    "duneos_thread_reg_remove",
    "duneos_thread_reg_request_exit",
@@ -40225,6 +40246,7 @@
    "test_active_high_inverts",
    "test_active_low_false_is_emitted_as_zero",
    "test_active_low_polarity",
+   "test_activity_is_counted_per_instance",
    "test_adapter_member_count",
    "test_adapter_version_difference_is_named",
    "test_add_sub_screen_multiply",
@@ -42330,7 +42352,6 @@
    "test_sd_cache_holds_the_icons_of_flash_and_sd_apps_only",
    "test_sd_failure_falls_through",
    "test_sd_gets_the_catalogue_and_the_image",
-   "test_sd_icon_beats_flash",
    "test_sd_is_ebusy_while_the_host_owns_the_medium",
    "test_sd_is_normal_when_the_medium_is_not_exposed",
    "test_sd_manifest_is_captured_and_reads_and_writes",
@@ -42351,7 +42372,6 @@
    "test_secrets_never_logged",
    "test_section_table_failure_is_logged",
    "test_section_total_arithmetic",
-   "test_seed_zero_and_range",
    "test_segments_on_a_plain_gpio_led_are_refused",
    "test_select_failure_waits_out_the_timeout",
    "test_select_failure_waits_out_the_timeout_in_slices",
@@ -42370,7 +42390,6 @@
    "test_semaphore_and_clocks",
    "test_send_object_enomem_answers_error",
    "test_send_object_writes_are_coalesced",
-   "test_sendmsg_and_recvmsg",
    "test_sentinel_echo_and_spoof",
    "test_sequence_and_seek_end",
    "test_serial_shell_never_keeps_a_stdio_fd",
@@ -43258,6 +43277,7 @@
    "test_the_reader_is_defined_once",
    "test_the_reader_record_is_the_files",
    "test_the_reader_returns_the_version_written_in_abi_h",
+   "test_the_readiness_wait_is_outside_a_section_and_the_read_inside",
    "test_the_reads_and_writes_of_the_standard_streams_ask_the_route",
    "test_the_real_dbt_shell_lock_is_denied_and_nothing_is_created",
    "test_the_real_panic_wording_is_still_detected",

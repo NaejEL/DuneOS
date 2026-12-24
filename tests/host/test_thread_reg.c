@@ -200,13 +200,31 @@ static void test_the_depth_and_the_activity_mark_follow_sections(void)
     CHECK(duneos_thread_reg_depth(&r, &t) == 1);
     CHECK(duneos_thread_reg_section(&r, &t, -1));
     CHECK(duneos_thread_reg_depth(&r, &t) == 0);
-    CHECK(r.activity == 4);
+    CHECK(n.activity == 4);
+    CHECK(duneos_thread_reg_activity(&r, &s_a, 5) == 4);
     CHECK(duneos_thread_reg_depth(&r, &other) == 0);
+}
+
+static void test_activity_is_counted_per_instance(void)
+{
+    duneos_thread_reg_t r = { 0 };
+    duneos_thread_reg_node_t mine, busy;
+    int t_mine, t_busy;
+
+    duneos_thread_reg_add(&r, &mine, &s_a, 6);
+    duneos_thread_reg_add(&r, &busy, &s_a, 7);
+    mine.task = &t_mine;
+    busy.task = &t_busy;
+    CHECK(duneos_thread_reg_section(&r, &t_busy, 1));
+    CHECK(duneos_thread_reg_section(&r, &t_busy, -1));
+    CHECK(duneos_thread_reg_activity(&r, &s_a, 6) == 0);
+    CHECK(duneos_thread_reg_activity(&r, &s_a, 7) == 2);
 }
 
 int main(void)
 {
     test_the_depth_and_the_activity_mark_follow_sections();
+    test_activity_is_counted_per_instance();
     test_a_thread_inside_a_section_is_never_a_victim();
     test_a_thread_leaves_by_itself_after_its_section();
     test_a_leaving_thread_is_waited_for_not_deleted();

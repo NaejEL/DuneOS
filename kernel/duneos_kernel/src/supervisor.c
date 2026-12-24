@@ -2647,7 +2647,7 @@ static unsigned threads_reap(app_slot_t *slot, uint32_t gen, const char *name)
         if (!pending) break;
         osal_critical_enter(&s_thr_mux);
         const unsigned inside = duneos_thread_reg_in_section(&s_thr_reg, slot, gen);
-        const uint32_t activity = s_thr_reg.activity;
+        const uint32_t activity = duneos_thread_reg_activity(&s_thr_reg, slot, gen);
         osal_critical_exit(&s_thr_mux);
         /* A thread stays in its section until the call returns, and the exit of
          * every other app waits for it: a section that shows no entry or exit for

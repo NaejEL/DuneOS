@@ -175,3 +175,10 @@ This cycle was cut by a time limit, its work is in the tree. Before anything els
 - m5stack-cardputer kernel after round 2: text 984584, data 209349, bss 2118668 (dec 3312601), no new compiler warning. `.data` and `.bss` are unchanged from round 1 (the new code adds no static). `sizeof(app_slot_t)` stays 608 B.
 - `duneos_thread_reg_t` gained one `uint32_t activity` (4 B, one registry in the kernel): within the 64 B static budget.
 - AC1 and AC11 for lilygo-t-embed-cc1101, m5stack-core, guition-jc4880p443c and kincony-A16, the T-Embed `objdump` of AC10, the "before" size of all five boards and the M5 Core per-slot and static bytes are not measured by this cycle: `python3 tools/dbt.py flash kernel` has no board option (it reads `.duneos_board`, which this cycle must not edit), and the base kernel needs a second worktree. They stay with the orchestrator.
+
+## Fix round 3 (builder, 2026-12-24)
+
+- The activity mark moved from the registry to each thread record (`duneos_thread_reg_node_t.activity`, summed per (slot, gen) by `duneos_thread_reg_activity`), so another app's busy thread cannot hold off the no-progress bound. The thread record is now 28 B, 8 B more than the 20 B of the base (`depth` and `activity`), at the 8 B bound; `duneos_thread_reg_t` is back to its base size. This supersedes the 24 B and the registry `activity` figures above.
+- The devfs backend keeps `.waits = true`: a blocking `/dev` read waits outside any section; the driver's read after the readiness hook, and its write, are sections opened by `devfs_read` and `devfs_write`.
+- AC11, CardPuter "before" size: not recorded. The orchestrator measures it, with the "before" sizes of the other boards, by building the base commit before merge.
+- Cost per call (Risks): not measured. A host micro-benchmark would time the host's spinlock and a short list, not the ESP32-S3's, so it would say nothing about the board. The 10000 small `/dev/null` writes, before and after, are left to the board run.

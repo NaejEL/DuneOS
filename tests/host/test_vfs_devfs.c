@@ -64,6 +64,11 @@ int duneos_vfs_mount_pseudofs(void) { return 0; }
 /* ---- fake drivers --------------------------------------------------------- */
 
 static volatile int g_avail;
+static volatile int g_sec_depth;
+static volatile int g_read_depth = -1;
+
+static void sec_enter(void) { __atomic_add_fetch(&g_sec_depth, 1, __ATOMIC_SEQ_CST); }
+static void sec_leave(void) { __atomic_sub_fetch(&g_sec_depth, 1, __ATOMIC_SEQ_CST); }
 
 static bool evt_readable(duneos_devfd_t *fd)
 {
@@ -74,6 +79,7 @@ static bool evt_readable(duneos_devfd_t *fd)
 static ssize_t evt_read(duneos_devfd_t *fd, void *buf, size_t len)
 {
     (void)fd;
+    g_read_depth = g_sec_depth;
     if (g_avail <= 0 || len == 0) {
         errno = EAGAIN;
         return -1;
@@ -612,6 +618,35 @@ static void test_a_blocked_read_returns_data_when_it_arrives(void)
     duneos_vfs_close(&g_v, fd);
 }
 
+/* A pthread blocked in a /dev read at an app's exit must be deletable: the
+ * readiness wait is outside any kernel section, the driver's read inside one. */
+static void test_the_readiness_wait_is_outside_a_section_and_the_read_inside(void)
+{
+    int fd = open_dev("evt");
+    g_avail = 0;
+    g_read_depth = -1;
+    duneos_vfs_section_enter_hook = sec_enter;
+    duneos_vfs_section_leave_hook = sec_leave;
+
+    reader_t r = { .fd = fd };
+    osal_task_t h = start_reader(&r);
+    wait_for_waiters(1);
+    CHECK_INT(g_sec_depth, 0);
+
+    poke_t p = { .avail = 1 };
+    pthread_t th;
+    CHECK_INT(pthread_create(&th, NULL, poke, &p), 0);
+    pthread_join(th, NULL);
+    end_task(h, &r.done);
+    CHECK_INT((int)r.rc, 1);
+    CHECK_INT(g_read_depth, 1);
+    CHECK_INT(g_sec_depth, 0);
+
+    duneos_vfs_section_enter_hook = NULL;
+    duneos_vfs_section_leave_hook = NULL;
+    duneos_vfs_close(&g_v, fd);
+}
+
 static void test_a_readable_device_reads_without_a_waiter(void)
 {
     int fd = open_dev("evt");
@@ -770,6 +805,7 @@ int main(void)
     test_a_stop_pending_before_the_wait_is_seen();
     test_a_stop_for_another_task_does_not_end_a_read();
     test_a_nonblocking_fd_never_waits();
+    test_the_readiness_wait_is_outside_a_section_and_the_read_inside();
     test_a_driver_without_readiness_reads_as_before();
     test_a_full_waiter_table_lets_the_driver_block_as_before();
     test_a_blocked_read_allocates_nothing();

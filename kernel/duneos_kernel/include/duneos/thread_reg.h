@@ -28,12 +28,16 @@ typedef struct duneos_thread_reg_node {
     bool        exit_req; /* the app is ending: the thread leaves at its next safe point */
     bool        leaving;  /* the thread is inside its own exit: _next_victim waits for it */
     uint32_t    depth;    /* kernel sections the thread is inside: never a victim meanwhile */
+    uint32_t    activity; /* its own section entries and exits so far: the reap's progress mark */
 } duneos_thread_reg_node_t;
 
 typedef struct {
     duneos_thread_reg_node_t *head;
-    uint32_t                  activity; /* section entries and exits so far: the reap's progress mark */
 } duneos_thread_reg_t;
+
+/* Section entries and exits so far of the threads of (slot, gen) alone: another
+ * app's busy thread never moves it. */
+uint32_t duneos_thread_reg_activity(const duneos_thread_reg_t *r, const void *slot, uint32_t gen);
 
 void duneos_thread_reg_add(duneos_thread_reg_t *r, duneos_thread_reg_node_t *n,
                            const void *slot, uint32_t gen);
