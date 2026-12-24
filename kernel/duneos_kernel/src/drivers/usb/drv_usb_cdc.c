@@ -33,6 +33,7 @@
 #include <string.h>
 #include <errno.h>
 
+#include "board_config.h"
 #include "drv_usb_cdc_priv.h"
 #include "cdc_tx.h"
 #include "../termios_dev.h"
@@ -124,6 +125,10 @@ void drv_usb_cdc_line_coding_cb(int itf, cdcacm_event_t *event)
 static int cdc_open(duneos_devfd_t *fd, int flags)
 {
     (void)fd; (void)flags;
+#ifdef DUNEOS_USB_OTG_PHY
+    /* Mode B never brings the CDC buffers up: the port exists but has nothing behind it. */
+    if (!s_write_mutex) return -ENODEV;
+#endif
     return 0;
 }
 
@@ -302,6 +307,15 @@ void drv_usb_cdc_preinit(void)
     }
     klog_d(TAG, "CDC RX circular buffer ready (%u B)", CDC_RX_BUF_SIZE);
 }
+
+#ifdef DUNEOS_USB_OTG_PHY
+void drv_usb_cdc_disable(void)
+{
+    SemaphoreHandle_t m = s_write_mutex;
+    s_write_mutex = NULL;
+    if (m) vSemaphoreDelete(m);
+}
+#endif
 
 void drv_usb_cdc_register(void)
 {

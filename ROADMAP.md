@@ -33,7 +33,7 @@ ESP32-P4 and RISC-V:
 
 | Board | Profiles | What runs | Waits on a board |
 | --- | --- | --- | --- |
-| `guition-jc4880p443c` | `guition-jc4880p443c-default` | `jtag_shell`, the 480x800 display apps, SD on the SDMMC slot, WiFi through the ESP32-C6, no input; headless runs of 2026-12-18 and 2026-12-19 | PORT-P4-03 by eye, PORT-P4-09 audio, PORT-P4-10 first C6 update |
+| `guition-jc4880p443c` | `guition-jc4880p443c-default` | `usb_shell` and the SD card over USB (MTP) on the one connector (code delivered, board runs open), the 480x800 display apps, SD on the SDMMC slot, WiFi through the ESP32-C6, no input; headless runs of 2026-12-18 and 2026-12-19 | PORT-P4-03 by eye, PORT-P4-09 audio, PORT-P4-10 first C6 update |
 | `esp32p4-devkitm` | `esp32p4-devkitm-default` | Empty image, no boot service | No run recorded |
 | `esp32c3-devkitc` | `esp32c3-devkitc-default` | Empty image, no boot service | No run recorded |
 
@@ -65,7 +65,7 @@ Test bench: `esp32s3-qemu` and `esp32s3-qemu-psram` have no profile; the QEMU ga
 - [~] **NET-CORE-02a**: one lwIP start for every link, the network layer and sockets on any link (`CONFIG_DUNEOS_NET`), `eth0` on the registry (host only), `SIOCETHTOOL`, `ifconfig` on the Linux faces (**ABI 17**, [spec](specs/SPEC-net-core-02a-one-stack-start-and-eth0-semantics.md)). Code and host gates delivered; board runs on the CardPuter and the T-Embed open (LEG-37, WiFi regression: [row](project/roadmap/board-runs-pending.md)).
 - [ ] **NET-CORE-02b**: `hal_eth` moved onto the registry (the seam of 02a), `eth_netif.c` in the kincony image, the `ifconfig` fallback removed; needs the `kincony-A16` on the bench ([spec](specs/SPEC-net-core-02-ethernet-on-netdev.md)).
 - [ ] **ETH-DEV-REMOVAL**: remove `/dev/eth0`, `ETH_GET_MAC`, `ETH_GET_LINK_STATUS` and the `duneos_eth_get_info` export (deprecated by NET-CORE-02a, no Linux equivalent) in the first release after NET-CORE-02b, with an ABI bump.
-- [ ] **OSAL-05**: approved; the OSAL contract, hermetic header and pthread layer ([spec](specs/SPEC-osal-05-scheduler-swap-readiness.md)).
+- [~] **OSAL-05**: the OSAL contract, hermetic header and pthread layer ([spec](specs/SPEC-osal-05-scheduler-swap-readiness.md)). A merged (PR #271); B delivered on the host and build gates, its boot run open ([row](project/roadmap/board-runs-pending.md)); C, D, E open.
 - [ ] **NET-RAM-04 board-run follow-ups, 2026-12-21 (to spec):** bala's 10 ms loop overruns to 50-63 ms and faults while the remote serves on the M5; a background app's stdout (bala's URL, `test_netmem`'s figures) is no longer dropped once it is a `&` job (SHELL-RUN-01); `stop wifi_daemon` (now `wpa_supplicant`) 3 s after a disconnect or after a scan is forced or misses the 1000 ms grace; `bala --remote` announces nothing on a soft-AP; tetris exits with code 11 beside the station; `dbt shell --port` and `netref --port` get no port record (no EN reset on the Core, no re-resolution after a CardPuter flash); `dbt system flash` with no `--port` flashed another board after a kernel flash re-enumerated; `free` garbles its `services` line on the Core; apply the M5 `wifi_min_largest_block` 10752 B from AC16.
 - [ ] **Board-run follow-ups, 2026-12-21 (to spec):** I2C bus recovery in the HAL (9 clocks and a stop on a held SDA, seen on the M5 base); `bala_safe` logs when the base does not answer; `dbt flash --flash-only` refuses an image older than a refused or failed build; `dbt test` passes on a fresh clone without a prior `buildall`; from the PINMUX-01 runs: a killed radar leaves a thread running and radar and i2cscope leave 5 fds open each when killed, radar writes one klog line a second while the port is busy, and on the CardPuter i2cscope's code does not fit the exec pool beside the launcher.
 
@@ -120,6 +120,7 @@ CardPuter and T-Embed:
 - owner: **RELEASE-02** web flasher from Chromium ([row](project/roadmap/board-runs-pending.md)).
 - headless: **LINUX-01** `tests/board/linux-01-shell.yaml` in four scripts (the base plus `-resident`, `-sh` and `-grep`) on the CardPuter, the T-Embed, the M5Stack Core and the Guition ([spec](specs/SPEC-linux-01-shell-conventions.md)).
 - headless: **LINUX-02** `tests/board/linux-02-commands.yaml` and, on a WiFi profile, `linux-02-commands-net.yaml` on the CardPuter, the T-Embed, the M5Stack Core and, for the commands its profile ships, the Guition, plus 3 cold boots per board (LEG-37); the boot-stack margin check and the network-ledger board scripts read the `BootStack*`, `NetStep` and `NetSockets` keys of `/proc/meminfo` now that `free` prints neither ([spec](specs/SPEC-linux-02-commands.md)).
+- headless: **OSAL-05B** 3 cold boots per board (CardPuter, T-Embed, M5Stack Core, Guition if connected) on the hermetic-header kernel ([row](project/roadmap/board-runs-pending.md)).
 - headless: **POSIX-04** env and signals AC12 ([row](project/roadmap/board-runs-pending.md)).
 - headless: **POSIX-07** conformance suite apps ([row](project/roadmap/board-runs-pending.md)).
 - headless + owner: **TLSF-01** AC12 handoff path, ten boots ([row](project/roadmap/board-runs-pending.md)).
@@ -175,6 +176,7 @@ M5Stack Core:
 Guition:
 
 - headless: **PORT-P4-01** R4 SD, **PORT-P4-02** rest ([row](project/roadmap/board-runs-pending.md)).
+- headless: **PORT-P4-11** B0-B4, R1-R7 on the Guition, then the regression on the CardPuter and the T-Embed; B1 and B2 only with the owner at hand, who may have to press RESET if a guard fails ([row](project/roadmap/board-runs-pending.md)).
 - owner: **PORT-P4-03** AC17 H1-H6 by eye, then LEG-37 on M and T ([row](project/roadmap/board-runs-pending.md)).
 - owner: **PORT-P4-09** audible tone, PA, microphone ([row](project/roadmap/board-runs-pending.md)).
 - owner: **PORT-P4-10** R6-R8 first C6 update ([row](project/roadmap/board-runs-pending.md)).

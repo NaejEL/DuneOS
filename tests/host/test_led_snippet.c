@@ -1,4 +1,4 @@
-/* LED-01 AC24: the "status LED in a few lines" example of docs/dev/sdk/led.md,
+/* LED-01 AC24: the "status LED in a few lines" example of sdk/led/README.md,
  * compiled and run exactly as written (tests/host/led_snippet.inc). */
 #include "tassert.h"
 

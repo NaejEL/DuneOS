@@ -54,35 +54,46 @@ Whichever link driver starts first starts lwIP, once: the WiFi and the Ethernet 
 
 ## Boards without a network layer
 
-`ifconfig` runs on every board. Where the kernel has no network layer (no WiFi and no Ethernet), `socket()` fails with `EAFNOSUPPORT`, the interface list is empty and the command prints `no default route`. `lo` is listed whenever the stack runs.
+`ifconfig` runs on every board. Where the kernel has no network layer (no WiFi and no Ethernet), `socket()` fails with `EAFNOSUPPORT`, the interface list is empty and the command prints nothing for them. `lo` is listed whenever the stack runs.
 
 ## Services
 
-Addressing, the access point and the DHCP server are three small programs that read plain
-text files, the way their Linux namesakes do. Each documents the subset it accepts, and
-refuses a key outside it by name instead of ignoring it.
+Addressing, the access point and the DHCP server are small programs that read plain
+text files, the way their Linux namesakes do. Each has a page that documents the subset it
+accepts, and refuses a key outside it by name instead of ignoring it.
 
 | Program | Reads | Does |
 | --- | --- | --- |
-| `networking` | `/etc/network/interfaces` | applies the stanzas with `ifup`, then as each interface first appears; exits when all are applied |
-| `ifup`, `ifdown` | the same file | address, route, metric and method of one interface, or `-a` for every `auto` one |
-| `hostapd` | `/etc/hostapd/hostapd.conf` | runs the soft access point `ap0` from the file |
-| `dnsmasq` | `/etc/dnsmasq.conf` | serves DHCP on an interface that `ifup` addressed |
-| `hostapd_cli` | `/run/hostapd` | `status`, `all_sta`, `enable`, `disable`, `reload` |
-| `wpa_supplicant` | `/etc/wpa_supplicant/wpa_supplicant.conf` | keeps the station association and the saved networks; `wpa_cli` drives it |
-| `ntpd` | `/etc/ntp.conf` | sets the clock over SNTP whenever an interface has a default route; its failure counters are in `/run/ntpd_streak` |
-| `syslogd` | `/etc/syslog.conf` | writes the kernel log into `/sd/var/log` and rotates the logs |
-| `telnetd` | none | the shell over TCP (`-p PORT`) |
+| [`networking`](../../apps/system/networking/README.md) | `/etc/network/interfaces` | applies each stanza when its interface first appears; exits when all are applied |
+| [`ifup`](../../apps/system/bin/ifup/README.md), [`ifdown`](../../apps/system/bin/ifdown/README.md) | the same file | address, route, metric and method of one interface, or `-a` for every `auto` one |
+| [`hostapd`](../../apps/system/hostapd/README.md) | `/etc/hostapd/hostapd.conf` | runs the soft access point `ap0` from the file; [`hostapd_cli`](../../apps/system/bin/hostapd_cli/README.md) drives it |
+| [`dnsmasq`](../../apps/system/dnsmasq/README.md) | `/etc/dnsmasq.conf` | serves DHCP on an interface that `ifup` addressed |
+| [`wpa_supplicant`](../../apps/system/wpa_supplicant/README.md) | `/etc/wpa_supplicant/wpa_supplicant.conf` | keeps the station association and the saved networks; [`wpa_cli`](../../apps/system/bin/wpa_cli/README.md) drives it |
+| [`ntpd`](../../apps/system/ntpd/README.md) | `/etc/ntp.conf` | sets the clock over SNTP when the board has a default route |
+| [`telnetd`](../../apps/system/telnetd/README.md) | none | the shell over TCP |
 
 A file in `/data/<name>/` replaces the one in `/etc` as a whole (`/data/network/interfaces`,
 `/data/hostapd/hostapd.conf`, `/data/dnsmasq/dnsmasq.conf`). `/data` is the board's
 internal flash, not the SD card, and is not visible over MTP. Write the files on the device
-with `edit` or `echo ... >`. See the references: [interfaces](reference/interfaces.md),
-[hostapd.conf](reference/hostapd-conf.md), [dnsmasq.conf](reference/dnsmasq-conf.md),
-[hostapd_cli](reference/hostapd-cli.md), [wpa_supplicant](reference/wpa-supplicant.md),
-[ntpd](reference/ntpd.md), [syslogd](reference/syslogd.md), [telnetd](reference/telnetd.md) and
-[wget](reference/wget.md). The daemons publish their state as files under `/run`, the same RAM
-store as `/tmp` (see [wpa_supplicant](reference/wpa-supplicant.md#the-run-files)).
+with `edit` or `echo ... >`.
+
+### The files under `/run`
+
+The services and the kernel publish their state as files under `/run`. It is a second mount of
+the same RAM store as `/tmp`, so it costs no extra RAM and is empty after every boot.
+
+| File | Written by | Holds |
+| --- | --- | --- |
+| `/run/wifi` | `wpa_supplicant` | the WiFi state that Settings and the status bars read (binary) |
+| `/run/net_status` | `wpa_supplicant` | text `ip=`, `gw=`, `netmask=`, `ssid=`, `rssi=`, for the WiFi app |
+| `/run/wpa_req`, `/run/wpa_reply` | `wpa_cli` and apps, `wpa_supplicant` | a request and its answer, see [the control interface](../../apps/system/wpa_supplicant/control-interface.md) |
+| `/run/hostapd`, `/run/dnsmasq` | `hostapd`, `dnsmasq` | their state |
+| `/run/network/ifstate` | `ifup`, `ifdown`, `networking` | the configured interfaces |
+| `/run/ntpd_streak` | `ntpd` | two counters of failures in a row, so that a repeated failure is logged only a few times |
+| `/run/kbd` | `kb_iomatrix` | the keyboard modifiers that are on (binary) |
+| `/run/companions` | `companion check` | the companion chips found |
+| `/run/stack` | the kernel | the boot stack record (binary) |
+| `/run/netmem`, `/run/lwipstats` | the kernel | the network memory ledger and, in calibration builds, lwIP's pools |
 
 ### Boot flow
 
@@ -165,5 +176,5 @@ iface eth0 inet static
 `/data/hostapd/hostapd.conf` holds the passphrase in clear text. It is readable by every app
 whose manifest declares `FS_READ` (`cat`, `grep`, `edit`, the shells, Settings, hostapd) and
 writable by every app with `FS_WRITE`. It is not served over MTP and is never on the SD card.
-`/data/wpa_supplicant/wpa_supplicant.conf` has the same exposure, and so has a leftover `/data/wifi/known.yaml` from an earlier version (the daemon never deletes it). A per-path permission for `/data` secrets is
+`/data/wpa_supplicant/wpa_supplicant.conf` has the same exposure. A per-path permission for `/data` secrets is
 not there yet.

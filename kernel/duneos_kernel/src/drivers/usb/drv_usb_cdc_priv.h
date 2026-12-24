@@ -1,9 +1,16 @@
 #pragma once
+#include "board_config.h"
 #include "tinyusb_cdc_acm.h"
 #include "duneos/usb_touch.h"
 
 /* Called by drv_usb.c before tinyusb_driver_install() */
 void drv_usb_cdc_preinit(void);
+
+/* The TinyUSB install failed: the port stays registered but answers ENODEV (P4 only: it is
+ * the open() guard there). */
+#ifdef DUNEOS_USB_OTG_PHY
+void drv_usb_cdc_disable(void);
+#endif
 
 /* Redirect esp_log output to CDC — call after tinyusb_cdcacm_init() */
 void drv_usb_cdc_attach_log(void);

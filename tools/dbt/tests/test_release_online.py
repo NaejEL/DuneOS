@@ -306,10 +306,10 @@ def resolves_to(href):
     return posixpath.normpath(posixpath.join("user/web-flash/", href))
 
 
-def test_the_page_is_in_the_nav_under_the_user_guide():
+def test_the_page_is_in_the_nav_under_install():
     nav = yaml.safe_load(tracked_text("mkdocs.yml").replace("!!python/name:pymdownx.superfences.fence_code_format", "x"))["nav"]
-    user = next(v for e in nav for k, v in e.items() if k == "User guide")
-    assert {"Flash from your browser": "user/web-flash.md"} in user
+    install = next(v for e in nav for k, v in e.items() if k == "Install")
+    assert {"Flash from your browser": "user/web-flash.md"} in install
 
 
 def page_text():

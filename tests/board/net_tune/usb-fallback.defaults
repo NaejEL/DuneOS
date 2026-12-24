@@ -1,0 +1,4 @@
+# Commissioning build of a board whose USB connector is shared with USB-Serial-JTAG (never shipped):
+# a host that has not configured the bus within 30 s sends the board back, and the low-power
+# watchdog backs it up at 60 s. dbt flash kernel --build-only --net-tune usb-fallback
+CONFIG_DUNEOS_USB_COMMISSION=y

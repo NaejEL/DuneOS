@@ -425,6 +425,34 @@ config DUNEOS_DRV_USB_CDC
         The shell can use /dev/ttyGS0 instead of /dev/uart0 for its console.
         NOTE: same USB-JTAG conflict as DUNEOS_DRV_USB_MSC applies.
 
+config DUNEOS_USB_COMMISSION
+    bool "USB commissioning build (ESP32-P4 shared connector, never shipped)"
+    depends on DUNEOS_DRV_USB_CDC
+    default n
+    help
+        For a board whose connector is shared with USB-Serial-JTAG: a host that
+        has not configured the bus within 30 s, whatever the reason, sends the
+        board back into USB-Serial-JTAG (mode B), and the low-power watchdog,
+        set to reset the RTC domain, backs it up at 60 s. Set by the
+        commissioning variants of dbt flash kernel --net-tune only (sdkconfig.usb-fallback).
+
+config DUNEOS_USB_COMMISSION_DETACHED
+    bool "Commissioning: keep the device detached on purpose"
+    depends on DUNEOS_USB_COMMISSION
+    default n
+    help
+        Proves the fallback: the host never sees the device, so the 30 s limit
+        must fire.
+
+config DUNEOS_USB_COMMISSION_NO_TIMER
+    bool "Commissioning: no software timer, the low-power watchdog alone"
+    depends on DUNEOS_USB_COMMISSION_DETACHED
+    default n
+    help
+        Proves the watchdog: nothing but the 60 s low-power watchdog can bring
+        the connector back. Only with the device kept detached: with a host the
+        software timer is what disarms the watchdog.
+
 endmenu
 
 menu "DuneOS kernel memory"

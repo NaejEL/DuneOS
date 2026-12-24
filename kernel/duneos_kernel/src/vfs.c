@@ -1210,6 +1210,10 @@ extern void drv_usb_preinit(void);
 /* SPEC-usb-01: reads and consumes the one-shot RTC USB-mode flag. True = bring
  * up TinyUSB (mode A); false = leave the internal PHY on USB-Serial-JTAG. */
 extern bool drv_usb_boot_wants_tinyusb(void);
+#ifdef DUNEOS_USB_OTG_PHY
+/* Mode B on a chip whose connector is shared with USB-Serial-JTAG: the shell's console. */
+extern void drv_usb_mode_b_console(void);
+#endif
 #endif
 
 int duneos_vfs_init(void)
@@ -1227,6 +1231,10 @@ int duneos_vfs_init(void)
      * on power-on reset, so a cold power cycle always returns to mode A. */
     if (drv_usb_boot_wants_tinyusb())
         drv_usb_preinit();
+#ifdef DUNEOS_USB_OTG_PHY
+    else
+        drv_usb_mode_b_console();
+#endif
 #else
     drv_usb_preinit();
 #endif

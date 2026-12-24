@@ -21,9 +21,6 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 # The board script that proves the old names are gone from flash has to type them.
 NOT_FOUND_SCRIPT = "tests/board/linux-02-commands.yaml"
 NOT_FOUND_SCRIPTS = {NOT_FOUND_SCRIPT, "tests/board/linux-05a-hardware.yaml"}
-# The user's command reference lists each old name next to its replacement.
-RENAMES_PAGE = "docs/user/commands.md"
-
 NEW_BINS = ("killall", "wpa_cli", "companion", "logread", "edit", "evtest", "i2cdetect",
             "route", "sleep")
 OLD_BINS = ("fwupd", "fwupdmgr", "logs", "nano", "input")
@@ -74,7 +71,7 @@ def test_no_caller_names_an_old_command():
 
 
 def test_user_docs_name_no_old_verb():
-    pages = [p for p in _tracked("docs/user/*.md") if p != RENAMES_PAGE]
+    pages = _tracked("docs/user/*.md")
     assert pages
     bad = []
     for path in pages:
@@ -120,10 +117,7 @@ WHOLE_FILES = (
 WHOLE_PREFIXES = ("specs/",)
 ADR_TABLE = re.compile(r"^docs/adr/083-[^/]*\.md$")
 ALLOWED_LINES = (
-    ("docs/user/commands.md", "`nano` is the closest"),
-    ("docs/user/commands.md", "`fwupdmgr` is the closest"),
-    ("docs/user/commands.md", "`nano` is driven by Ctrl chords"),
-    ("docs/user/commands.md", "`fwupdmgr` needs the fwupd service"),
+    ("apps/system/bin/edit/README.md", "If you come from `nano`"),
     ("docs/audit-ram-2026-06.md", "Newlib **nano format**"),
     ("docs/audit-ram-2026-06.md", "P1.5 newlib nano"),
     ("tools/dbt/icons.py", "nano = root"),

@@ -57,7 +57,8 @@ def test_guition_sdkconfig_board(regenerated_root):
     text = (dest / "sdkconfig.board").read_text(encoding="utf-8")
     lines = text.splitlines()
 
-    assert "CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y" in lines
+    assert "CONFIG_ESP_CONSOLE_NONE=y" in lines
+    assert "CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y" not in lines
     assert "CONFIG_SPIRAM=y" in lines
     flash_mb = _board(GUITION)["flash_size_mb"]
     assert f"CONFIG_ESPTOOLPY_FLASHSIZE_{flash_mb}MB=y" in lines

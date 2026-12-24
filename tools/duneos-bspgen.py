@@ -533,6 +533,49 @@ def validate_audio(board: dict, yaml_path: Path) -> None:
                         f"share one pin.")
 
 
+def validate_usb(board: dict, yaml_path: Path) -> None:
+    usb = board.get("usb")
+    if not isinstance(usb, dict):
+        return
+    where = f"'{yaml_path}' usb"
+    cpu = board["cpu"]
+    port = usb.get("otg_port")
+    mode = str(usb.get("mode", "")).lower()
+    if port is None:
+        if cpu in board_facts.USB_OTG_PORT_CPUS and mode in ("otg", "device"):
+            die(f"{where}.mode: otg on cpu {cpu} needs usb.otg_port: the chip has two full-speed "
+                f"PHYs and a high-speed controller, and the connector's PHY is a fact of the "
+                f"board, not a default. Declare usb.otg_port with speed: "
+                f"{board_facts.USB_OTG_PORT_SPEED} and phy: {board_facts.USB_OTG_PORT_PHY}.")
+        return
+    if cpu not in board_facts.USB_OTG_PORT_CPUS:
+        die(f"{where}.otg_port is accepted on cpu {', '.join(board_facts.USB_OTG_PORT_CPUS)} only, "
+            f"not '{cpu}': the other chips have one OTG port.")
+    if mode not in ("otg", "device"):
+        die(f"{where}.otg_port needs usb.mode: otg, got {usb.get('mode')!r}.")
+    cdc = usb.get("cdc")
+    if not (isinstance(cdc, dict) and cdc.get("enabled")):
+        die(f"{where}.otg_port needs usb.cdc.enabled: true: the shell and the way back to the "
+            f"USB-Serial-JTAG console go through it.")
+    if not isinstance(port, dict) or sorted(port) != sorted(board_facts.USB_OTG_PORT_KEYS):
+        die(f"{where}.otg_port must be a mapping with exactly "
+            f"{', '.join(board_facts.USB_OTG_PORT_KEYS)}, got {port!r}.")
+    if port["speed"] != board_facts.USB_OTG_PORT_SPEED:
+        die(f"{where}.otg_port.speed must be {board_facts.USB_OTG_PORT_SPEED!r} (the high-speed "
+            f"controller is not written), got {port['speed']!r}.")
+    phy = port["phy"]
+    if isinstance(phy, bool) or phy != board_facts.USB_OTG_PORT_PHY:
+        die(f"{where}.otg_port.phy must be {board_facts.USB_OTG_PORT_PHY} (GPIO24/25; PHY 1 is "
+            f"GPIO26/27 and is not written), got {phy!r}.")
+    claim = board_facts.USB_OTG_PORT_PHY_PINS[phy]
+    others = list(_declared_pins({k: v for k, v in board.items() if k != "usb"}, ""))
+    for pin in claim:
+        for other_pin, owner in others:
+            if other_pin == pin:
+                die(f"{where}.otg_port: GPIO{pin} (USB PHY {phy}) is also claimed by {owner}; "
+                    f"two sections cannot share one pin.")
+
+
 def validate_wifi(board: dict, yaml_path: Path) -> None:
     wifi = board.get("wifi")
     where = f"'{yaml_path}' wifi"
@@ -1329,6 +1372,7 @@ def validate(board: dict, yaml_path: Path) -> None:
             f"       Valid keys: {', '.join(sorted(KNOWN_BOARD_KEYS))}")
 
     validate_audio(board, yaml_path)
+    validate_usb(board, yaml_path)
     validate_wifi(board, yaml_path)
     validate_wifi_min_free_internal(board, yaml_path)
     validate_wifi_threshold(board, yaml_path, "wifi_min_largest_block", 1, None)
@@ -2141,6 +2185,8 @@ def generate(board: dict) -> str:
                                   f'"{usb["msc"].get("backend", "sd")}"'))
         if usb.get("cdc", {}).get("enabled"):
             lines.append(_define("DUNEOS_USB_CDC_ENABLED", 1))
+        if usb.get("otg_port"):
+            lines.append(_define("DUNEOS_USB_OTG_PHY", usb["otg_port"]["phy"]))
         lines.append("")
     elif _usb_mode == "jtag":
         lines += ["/* ---------- USB JTAG/Serial (built-in) ---------- */",
@@ -2702,7 +2748,7 @@ def generate_sdkconfig_board(board: dict) -> str:
         if usb.get("cdc", {}).get("enabled"):
             lines.append("CONFIG_DUNEOS_DRV_USB_CDC=y")
             lines.append("CONFIG_TINYUSB_CDC_ENABLED=y")
-            if board.get("cpu") in USB_FULL_SPEED_CPUS:
+            if board.get("cpu") in USB_FULL_SPEED_CPUS or usb.get("otg_port"):
                 # One OUT transfer per max-size packet. With esp_tinyusb's 512 B
                 # default a host write of exactly 64 B is a full packet that does
                 # not end the transfer, so the line waits for the next keystroke.

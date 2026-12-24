@@ -115,8 +115,8 @@ def _refused(tmp_path, mutate, needle):
 
 
 def test_bspgen_refuses_dsi_on_a_cpu_without_a_dsi_host(tmp_path):
-    # The companion WiFi is an ESP32-P4 feature and would be refused first on the S3.
-    _refused(tmp_path, lambda b: (b.pop("wifi", None),
+    # The companion WiFi and usb.otg_port are ESP32-P4 features and would be refused first on the S3.
+    _refused(tmp_path, lambda b: (b.pop("wifi", None), b.pop("usb", None),
                                   b.update(cpu="esp32s3", psram_type="opi", arch="xtensa")),
              "mipi_dsi")
 

@@ -64,6 +64,15 @@ assumes pytest in whichever `python` you type.
 Use `dbt`, not raw `idf.py`, outside the IDF container: it resolves the pinned
 toolchain for you.
 
+A change that touches a wiki page, a README under `apps/` or `sdk/`, or a menu entry
+also builds the wiki, which needs `pip install -r docs/requirements.txt`:
+
+```bash
+mkdocs build --strict                           # the wiki builds, links and menu included
+```
+
+CI runs it on every pull request that touches those files.
+
 [`docs/testing.md`](docs/testing.md) is the other half: how to write a test, and
 where it belongs.
 
@@ -78,6 +87,18 @@ where it belongs.
   fail you for it.
 - A change that alters what a physical board links, or how deep it recurses, is
   tested on that board before it reaches `main`.
+
+## Where documentation goes
+
+- How to use an app or a command: its own `README.md`, next to its `duneos.yaml`.
+  Its first sentence is its line in the catalogue, its `category` is its group,
+  and a folder under `apps/system/bin/` is a command.
+- The API of a library: `sdk/<area>/README.md`.
+- A guide: a page in `docs/`, with an entry in the menu of `mkdocs.yml`.
+- How the system works inside: a developer page under `docs/dev/`.
+- Ticket IDs, phases and board runs: `ROADMAP.md`, `specs/`, the ADRs and
+  `CHANGELOG.md`, never the published pages.
+- Documentation never goes into a `.dap` or the flash image.
 
 `CLAUDE.md` carries the long form: conventions, architecture, and the
 hard-won lessons behind these rules.

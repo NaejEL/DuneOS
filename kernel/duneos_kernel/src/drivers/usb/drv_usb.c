@@ -33,6 +33,10 @@
 #include "board_config.h"
 #include "drv_usb_msc_priv.h"
 
+#ifdef DUNEOS_USB_OTG_PHY
+#define DUNEOS_USB_BOOT_REASONS 1
+#endif
+
 #include "tinyusb.h"
 #include "tinyusb_default_config.h"
 
@@ -49,9 +53,18 @@
 #include "drv_usb_cdc_priv.h"
 #include "tinyusb_cdc_acm.h"
 #include "duneos/usb_boot_mode.h"
+#include "esp_rom_sys.h"
+#ifdef DUNEOS_USB_OTG_PHY
+#include "duneos/hal_usb.h"
+#include "driver/usb_serial_jtag.h"
+#include "driver/usb_serial_jtag_vfs.h"
+#include "esp_attr.h"
+#include "esp_system.h"
+#include "esp_timer.h"
+#else
 #include "soc/soc.h"
 #include "soc/rtc_cntl_reg.h"
-#include "esp_rom_sys.h"
+#endif
 #endif
 
 #include "esp_mac.h"
@@ -260,6 +273,149 @@ static void usb_event_cb(tinyusb_event_t *event, void *arg)
 
 #endif /* CONFIG_DUNEOS_DRV_USB_MSC */
 
+#ifdef DUNEOS_USB_OTG_PHY
+
+/* -------------------------------------------------------------------------
+ * ESP32-P4: the connector is on PHY 0, shared with USB-Serial-JTAG.
+ *
+ * The selector survives every software reset, so each restart the driver asks
+ * for goes through drv_usb_restart(): detach, give PHY 0 back, reset. The boot
+ * restores the default mapping first for the resets no code runs before.
+ * ---------------------------------------------------------------------- */
+
+#define DRV_USB_DETACH_US   150000
+
+static bool s_tinyusb_up;
+static int  s_mode_b_reason = DUNEOS_USB_REASON_USER;
+static bool s_install_failed;
+static esp_timer_handle_t s_guard_timer;
+
+#ifdef CONFIG_DUNEOS_USB_COMMISSION
+/* esptool's `--after watchdog-reset` (dbt, after every flash on 303a:1001) gives the same
+ * reset reason as the low-power watchdog fallback. This word tells them apart: set before the
+ * fallback watchdog is armed, cleared once a host configured the bus and by every restart the
+ * code asked for, so only a boot that never got a host finds it set. */
+#define COMMISSION_ARMED_MAGIC 0xC0DE60A7u
+static RTC_NOINIT_ATTR uint32_t s_commission_armed;
+#endif
+
+/* A restart the code asked for clears the crash guard; a fault path (the liveness checker)
+ * keeps it armed, so a reboot loop within the window still reaches mode B. */
+static void usb_restart(bool deliberate)
+{
+    if (deliberate)
+        duneos_hal_usb_retained_write(DUNEOS_HAL_USB_RET_GUARD, duneos_usb_guard_clear());
+#ifdef CONFIG_DUNEOS_USB_COMMISSION
+    s_commission_armed = 0;
+#endif
+    if (s_tinyusb_up) {
+        tud_disconnect();
+        esp_rom_delay_us(DRV_USB_DETACH_US);
+    }
+    duneos_hal_usb_phy_release();
+    duneos_hal_usb_core_reset();
+}
+
+static void drv_usb_restart(void)
+{
+    usb_restart(true);
+}
+
+/* Registered with esp_register_shutdown_handler(): esp_restart() runs it after the handlers
+ * registered later and before its own CPU-only reset, which it never reaches. It does not
+ * return, so the handlers registered before it (esp_timer's timekeeping sync) are skipped. */
+static void usb_shutdown_cb(void)
+{
+    usb_restart(!duneos_hal_usb_restart_is_fault());
+}
+
+static void restart_in_mode_b(int reason)
+{
+    duneos_hal_usb_retained_write(DUNEOS_HAL_USB_RET_MODE,
+                                  duneos_usb_boot_encode_reason(DUNEOS_USB_BOOT_MODE_B, reason));
+    drv_usb_restart();
+}
+
+static void guard_window_cb(void *arg)
+{
+    (void)arg;
+    duneos_hal_usb_retained_write(DUNEOS_HAL_USB_RET_GUARD, duneos_usb_guard_clear());
+}
+
+#if defined(CONFIG_DUNEOS_USB_COMMISSION) && !defined(CONFIG_DUNEOS_USB_COMMISSION_NO_TIMER)
+static esp_timer_handle_t s_commission_timer;
+static int64_t s_commission_start_us;
+
+static void commission_cb(void *arg)
+{
+    (void)arg;
+    uint32_t elapsed_ms = (uint32_t)((esp_timer_get_time() - s_commission_start_us) / 1000);
+    bool configured = tud_mounted();
+    if (configured) {
+        s_commission_armed = 0;
+        duneos_hal_usb_lpwdt_disarm();
+        esp_timer_stop(s_commission_timer);
+        return;
+    }
+    if (duneos_usb_commission_decide(configured, elapsed_ms) == DUNEOS_USB_COMMISSION_FALLBACK)
+        restart_in_mode_b(DUNEOS_USB_REASON_UNCONFIGURED);
+}
+#endif
+
+/* Both guards arm before the PHY changes hands. */
+static void p4_before_tinyusb(void)
+{
+    klog_i(TAG, "eFuse USB_PHY_SEL=%d", duneos_hal_usb_efuse_phy_sel() ? 1 : 0);
+
+    uint32_t reg = duneos_hal_usb_retained_read(DUNEOS_HAL_USB_RET_GUARD);
+    duneos_hal_usb_retained_write(DUNEOS_HAL_USB_RET_GUARD, duneos_usb_guard_arm(reg));
+    /* Positional on purpose: the device-node gate (test_devfs_rows) reads a designated name
+     * initialiser as a /dev registration, and a timer's name is not one. */
+    const esp_timer_create_args_t guard_args = { guard_window_cb, NULL, ESP_TIMER_TASK, "usb_guard", false };
+    if (esp_timer_create(&guard_args, &s_guard_timer) == ESP_OK)
+        esp_timer_start_once(s_guard_timer, (uint64_t)DUNEOS_USB_GUARD_SHORT_MS * 1000u);
+
+#ifdef CONFIG_DUNEOS_USB_COMMISSION
+    s_commission_armed = COMMISSION_ARMED_MAGIC;
+    duneos_hal_usb_lpwdt_arm(DUNEOS_USB_COMMISSION_WDT_MS);
+#ifndef CONFIG_DUNEOS_USB_COMMISSION_NO_TIMER
+    s_commission_start_us = esp_timer_get_time();
+    const esp_timer_create_args_t c_args = { commission_cb, NULL, ESP_TIMER_TASK, "usb_commission", false };
+    if (esp_timer_create(&c_args, &s_commission_timer) == ESP_OK)
+        esp_timer_start_periodic(s_commission_timer, 1000000);
+#endif
+#endif
+
+    duneos_hal_usb_phy_take();
+}
+
+void drv_usb_mode_b_console(void);
+
+/* PHY 0 goes back to USB-Serial-JTAG: /dev/ttyGS0 answers ENODEV from now on (usb_shell idles)
+ * and the secondary console takes over, so jtag_shell is the shell the board comes up with. */
+static void p4_install_failed(void)
+{
+    s_install_failed = true;
+    duneos_hal_usb_phy_release();
+    duneos_hal_usb_retained_write(DUNEOS_HAL_USB_RET_GUARD, duneos_usb_guard_clear());
+#ifdef CONFIG_DUNEOS_DRV_USB_CDC
+    drv_usb_cdc_disable();
+    drv_usb_mode_b_console();
+#endif
+}
+
+static void p4_after_tinyusb(void)
+{
+    s_tinyusb_up = true;
+    klog_i(TAG, "USB-Serial-JTAG pad enabled=%d", duneos_hal_usb_jtag_pad_enabled() ? 1 : 0);
+#ifdef CONFIG_DUNEOS_USB_COMMISSION_DETACHED
+    tud_disconnect();
+    klog_w(TAG, "commissioning: the device is kept detached on purpose");
+#endif
+}
+
+#endif /* DUNEOS_USB_OTG_PHY */
+
 /* -------------------------------------------------------------------------
  * Phase 1: hardware + class init — called BEFORE any klog from vfs.c
  * ---------------------------------------------------------------------- */
@@ -308,11 +464,22 @@ void drv_usb_preinit(void)
     tusb_cfg.task.size = DRV_USB_MTP_TASK_STACK;
 #endif
 
+#ifdef DUNEOS_USB_OTG_PHY
+    tusb_cfg.port = TINYUSB_PORT_FULL_SPEED_0;
+    p4_before_tinyusb();
+#endif
+
     err = tinyusb_driver_install(&tusb_cfg);
     if (err != ESP_OK) {
         klog_e(TAG, "tinyusb_driver_install failed: %s", esp_err_to_name(err));
+#ifdef DUNEOS_USB_OTG_PHY
+        p4_install_failed();
+#endif
         return;
     }
+#ifdef DUNEOS_USB_OTG_PHY
+    p4_after_tinyusb();
+#endif
 #ifdef CONFIG_DUNEOS_DRV_USB_MSC
     s_usb_stack_up = true;
 #endif
@@ -404,6 +571,98 @@ void drv_usb_register(void)
 
 #ifdef CONFIG_DUNEOS_DRV_USB_CDC
 
+#ifdef DUNEOS_USB_OTG_PHY
+
+/* Restart into mode B, where esptool resets the chip into the ROM by itself, as it
+ * does at every flash of this board: nothing persistent can trap it in the ROM. */
+void duneos_reboot_download(void)
+{
+    restart_in_mode_b(DUNEOS_USB_REASON_USER);
+}
+
+void drv_usb_touch_perform(duneos_usb_touch_action_t action)
+{
+    if (action == DUNEOS_USB_TOUCH_DOWNLOAD)
+        duneos_reboot_download();
+    else if (action == DUNEOS_USB_TOUCH_REBOOT)
+        drv_usb_restart();
+}
+
+void duneos_usb_set_boot_mode(int mode)
+{
+    if (mode == DUNEOS_USB_BOOT_MODE_B)
+        restart_in_mode_b(DUNEOS_USB_REASON_USER);
+    else if (mode == DUNEOS_USB_BOOT_MODE_A) {
+        duneos_hal_usb_retained_write(DUNEOS_HAL_USB_RET_MODE, 0);
+        drv_usb_restart();
+    }
+}
+
+static const char *mode_b_reason_text(int reason)
+{
+    if (s_install_failed)
+        return "the TinyUSB install failed";
+    switch (reason) {
+    case DUNEOS_USB_REASON_CRASH_GUARD:
+        return "two boots in a row ended within 10 s of the PHY being taken";
+    case DUNEOS_USB_REASON_UNCONFIGURED:
+        return "commissioning build: no host configured the bus in time";
+    default:
+        return "requested (usbmode jtag, reboot --download)";
+    }
+}
+
+bool drv_usb_boot_wants_tinyusb(void)
+{
+    duneos_hal_usb_phy_release();
+    if (esp_register_shutdown_handler(usb_shutdown_cb) != ESP_OK)
+        klog_w(TAG, "shutdown handler not registered: a software restart will not give PHY 0 back");
+
+    uint32_t reg = duneos_hal_usb_retained_read(DUNEOS_HAL_USB_RET_MODE);
+    uint32_t cleared;
+    int mode = duneos_usb_boot_consume(reg, &cleared);
+    duneos_hal_usb_retained_write(DUNEOS_HAL_USB_RET_MODE, cleared);
+    if (mode == DUNEOS_USB_BOOT_MODE_B)
+        s_mode_b_reason = duneos_usb_boot_reason(reg);
+
+    uint32_t guard_next;
+    int guard_mode = duneos_usb_guard_boot(duneos_hal_usb_retained_read(DUNEOS_HAL_USB_RET_GUARD),
+                                           &guard_next);
+    duneos_hal_usb_retained_write(DUNEOS_HAL_USB_RET_GUARD, guard_next);
+    if (mode == DUNEOS_USB_BOOT_MODE_A && guard_mode == DUNEOS_USB_BOOT_MODE_B) {
+        mode = DUNEOS_USB_BOOT_MODE_B;
+        s_mode_b_reason = DUNEOS_USB_REASON_CRASH_GUARD;
+    }
+
+#ifdef CONFIG_DUNEOS_USB_COMMISSION
+    bool fallback_armed = s_commission_armed == COMMISSION_ARMED_MAGIC;
+    s_commission_armed = 0;
+    if (mode == DUNEOS_USB_BOOT_MODE_A && fallback_armed && esp_reset_reason() == ESP_RST_WDT) {
+        mode = DUNEOS_USB_BOOT_MODE_B;
+        s_mode_b_reason = DUNEOS_USB_REASON_UNCONFIGURED;
+    }
+#endif
+    return mode == DUNEOS_USB_BOOT_MODE_A;
+}
+
+/* Mode B has a shell: USB-Serial-JTAG on PHY 0, its driver behind /dev/secondary
+ * (the secondary console ESP-IDF registers; jtag_shell opens it). */
+void drv_usb_mode_b_console(void)
+{
+    usb_serial_jtag_driver_config_t cfg = USB_SERIAL_JTAG_DRIVER_CONFIG_DEFAULT();
+    esp_err_t err = usb_serial_jtag_driver_install(&cfg);
+    if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
+        klog_e(TAG, "usb_serial_jtag_driver_install: %s", esp_err_to_name(err));
+        return;
+    }
+    usb_serial_jtag_vfs_use_driver();
+    usb_serial_jtag_vfs_set_rx_line_endings(ESP_LINE_ENDINGS_CR);
+    usb_serial_jtag_vfs_set_tx_line_endings(ESP_LINE_ENDINGS_CRLF);
+    klog_w(TAG, "USB mode B (USB-Serial-JTAG): %s", mode_b_reason_text(s_mode_b_reason));
+}
+
+#else /* !DUNEOS_USB_OTG_PHY */
+
 /* The pure helper's bit value must equal the SoC register definition. */
 _Static_assert(DUNEOS_RTC_FORCE_DOWNLOAD_BOOT == RTC_CNTL_FORCE_DOWNLOAD_BOOT,
                "FORCE_DOWNLOAD_BOOT bit mismatch vs soc/rtc_cntl_reg.h");
@@ -438,5 +697,7 @@ bool drv_usb_boot_wants_tinyusb(void)
     REG_WRITE(RTC_CNTL_STORE6_REG, cleared);
     return mode == DUNEOS_USB_BOOT_MODE_A;
 }
+
+#endif /* DUNEOS_USB_OTG_PHY */
 
 #endif /* CONFIG_DUNEOS_DRV_USB_CDC */

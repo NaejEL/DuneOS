@@ -22,7 +22,7 @@ def test_pn532_header_is_no_longer_read_only():
 
 
 def test_user_page_states_the_pn532_limits():
-    page = _text("docs/user/nfc.md")
+    page = _text("apps/user/nfc/README.md")
     assert "ISO15693" in page
     assert "125 kHz" in page
     assert "cannot be emulated" in page
@@ -30,7 +30,7 @@ def test_user_page_states_the_pn532_limits():
 
 
 def test_user_page_covers_write_emulate_and_probe():
-    page = _text("docs/user/nfc.md")
+    page = _text("apps/user/nfc/README.md")
     for heading in ("## Write to a magic card", "## Emulate NDEF"):
         assert heading in page
     assert "nfc probe" in page

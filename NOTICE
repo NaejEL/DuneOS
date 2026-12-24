@@ -48,6 +48,12 @@ third_party/picolibc   PicoLibc     BSD-3-Clause
                        dbt into the libc that apps link (tools/dbt/applibc.py).
                        The kernel's libc is ESP-IDF's own PicoLibc.
 
+third_party/freertos-kernel  FreeRTOS-Kernel  MIT
+                       Copyright (c) Amazon.com, Inc. or its affiliates. Git
+                       submodule, unpatched (V11.3.3); built only by the host
+                       conformance run (tests/host, the GCC/Posix port), never
+                       linked into a target image.
+
 third_party/nanosvg    NanoSVG      zlib
                        Copyright (c) 2013-14 Mikko Mononen. Vendored
                        nanosvg.h and a patched nanosvgrast.h (patch list in

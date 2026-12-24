@@ -26,7 +26,7 @@ Status: Proposed 2026-12-22. Extends [ADR 019](019-linux-device-interface-semant
 
 ## Addendum 2026-12-23: the debts of the first review are closed
 
-The review this ADR asked for was done for the commands, and each rename landed with the command that took it, **with no alias and no compatibility-name file**: a script or a profile that names an old command gets `not found`, and `tools/dbt/tests/test_linux02_names.py` fails a profile, an init file or a board script that still does. [The command reference](../user/commands.md) lists every command with its flags and its named deviations.
+The review this ADR asked for was done for the commands, and each rename landed with the command that took it, **with no alias and no compatibility-name file**: a script or a profile that names an old command gets `not found`, and `tools/dbt/tests/test_linux02_names.py` fails a profile, an init file or a board script that still does. [Each command's page](../../apps/system/bin/) lists its flags and its named deviations.
 
 | Was | Now (Linux counterpart) |
 | --- | --- |
