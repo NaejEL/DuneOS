@@ -868,7 +868,7 @@
 {"lang": "markdown", "lines": 550, "path": "docs/dev/dbt/system-images.md", "sha256": "c439dab87e10a0979819407e70f1e2c85fa267cc74f510a6a7e77794a7413b68", "size": 33089}
 {"lang": "markdown", "lines": 280, "path": "docs/dev/dbt/testing.md", "sha256": "21e9986b33727e1fc542d12aad40efd3db3b1583927ca0538c20b142a55035e8", "size": 13864}
 {"lang": "markdown", "lines": 49, "path": "docs/dev/internal-ram.md", "sha256": "9fb9348d5b9343e6f670f48511f08320367d125b387884cd2c540350d5f991ea", "size": 6723}
-{"lang": "markdown", "lines": 678, "path": "docs/dev/kernel-internals.md", "sha256": "d5c90d656d2304fb1aa6139d34f7375aa58c91786583b2dc1e19074fa514e2f9", "size": 46576}
+{"lang": "markdown", "lines": 678, "path": "docs/dev/kernel-internals.md", "sha256": "92f5dd179ace6611143007e65cefd9e0c961103692c3bb74b1a8c53b0caaa95e", "size": 46694}
 {"lang": "markdown", "lines": 148, "path": "docs/dev/kernel-userspace-boundary.md", "sha256": "8fb2668505aeb872cbca4a45243172b78ab24e5e2ede06f2592e19e573ad1c52", "size": 7959}
 {"lang": "markdown", "lines": 220, "path": "docs/dev/network-memory.md", "sha256": "c098432f0a456bb62f618b997be030cb24e589e0425e91ac32378da5a65f9f8c", "size": 19481}
 {"lang": "markdown", "lines": 201, "path": "docs/dev/networking.md", "sha256": "6ab815aca9f44697e457eac747f51a39267f75f620e0f81842170fff559978ef", "size": 14352}

@@ -527,7 +527,7 @@ close and the MTP responder for a session.
 (`ENOTSUP`) or with a CPU lock held and no `PM_SUSPEND_FORCE` (`EBUSY`, one klog line naming the
 holders); then it waits for the wake pin to read inactive for 50 ms (5 s at most; the pin is
 configured once at boot and only read here, so a wake key that is also a button keeps its
-interrupt when the sleep is refused), ejects `/sd`
+interrupt when the sleep is refused; a stop sent to the caller ends the wait with `EINTR`, and the wait reports progress to the kernel section it runs in), ejects `/sd`
 through the `/dev/sdctl` path (`EAGAIN` when the card is in use), looks at the CPU locks once more
 (a lock taken meanwhile refuses with `EBUSY` and the card is remounted), arms the wake source,
 switches the panel off and enters deep sleep.
