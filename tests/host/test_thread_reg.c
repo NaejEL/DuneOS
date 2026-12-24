@@ -322,8 +322,8 @@ static void test_a_node_left_linked_after_the_delete_is_found_by_its_handle(void
     unsigned pending = 0;
     int t, u;
 
-    duneos_thread_reg_add(&r, &n, &s_a, 5);
     duneos_thread_reg_add(&r, &other, &s_a, 5);
+    duneos_thread_reg_add(&r, &n, &s_a, 5);   /* the head of the list: the first victim */
     n.task = &t;
     other.task = &u;
 
