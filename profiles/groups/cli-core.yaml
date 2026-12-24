@@ -63,3 +63,5 @@ members:
 # one printed line, on a board that lacks it).
 excluded:
   start-stop-daemon: only the images with a telnet service and the full ones carry it (a serial shell ends only when told to, so `&` is enough there); elsewhere copy it to the SD card
+  login: run by telnetd on every connection; only the images that ship telnetd carry it
+  passwd: sets the password telnetd asks for; only the images that ship telnetd carry it, elsewhere copy it to the SD card

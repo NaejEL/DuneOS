@@ -1,12 +1,15 @@
 name: telnetd
-version: "0.2.0"
-required_abi_version: 7
-# NET (16) + FS_READ (32) + FS_WRITE (64) — sockets + the exec args file.
+version: "0.3.0"
+required_abi_version: 10
+# NET (16) + FS_READ (32) + FS_WRITE (64) — sockets, the exec args file, the shadow file check.
 permissions: 112
 sources:
   - $SDK/re/glob.c
+  - $ROOT/lib/auth/shadow.c
+  - $ROOT/lib/auth/auth_gate.c
+  - $ROOT/lib/auth/auth_files.c
 # stack_size OVERRIDE: the shared interpreter is recursive, so dbt cannot size it
 # (ADR 029). As a 4th resident shell on the RAM-tight no-PSRAM board it keeps a
 # leaner 12 KiB; usb_shell's measured value is in ADR 059.
 stack_size: 12288
-description: "Network login service (BusyBox telnetd flags): the built-in shell over a TCP socket."
+description: "Network login service (BusyBox telnetd flags): /bin/login on a TCP socket, then the built-in shell."

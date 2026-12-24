@@ -2279,3 +2279,16 @@ test_wpa_migrate: test_wpa_migrate.c $(MIGRATE_SRC)/wpa_migrate.c $(MIGRATE_SRC)
 KB_SRC := $(ROOT)/apps/system/kb_iomatrix
 test_kb_config: test_kb_config.c $(KB_SRC)/kb_config.c $(KB_SRC)/kb_config.h tassert.h
 	$(CC) $(CFLAGS) -I$(KB_SRC) test_kb_config.c $(KB_SRC)/kb_config.c -o $@
+
+# TELNET-LOGIN-01: sha512crypt, shadow, the telnet line reader, the failure gate, login and passwd.
+# shadow_verify.c is built with sha512crypt renamed, so the suite can count one hash per check.
+AUTH_SRC := $(ROOT)/lib/auth
+AUTH_INC := -I$(AUTH_SRC)/include -I$(ROOT)/apps/system/shell_core
+TESTS += test_auth
+all: test_auth
+
+test_auth: test_auth.c $(wildcard $(AUTH_SRC)/*.c) $(wildcard $(AUTH_SRC)/include/duneos/*.h) \
+           $(ROOT)/apps/system/shell_core/shell_tty.h tassert.h
+	$(CC) $(CFLAGS) $(AUTH_INC) -Dsha512crypt=counted_crypt -c $(AUTH_SRC)/shadow_verify.c -o test_auth_verify.o
+	$(CC) $(CFLAGS) $(AUTH_INC) test_auth.c test_auth_verify.o $(AUTH_SRC)/sha512.c $(AUTH_SRC)/shadow.c \
+	    $(AUTH_SRC)/tn_line.c $(AUTH_SRC)/auth_gate.c $(AUTH_SRC)/auth_cli.c $(AUTH_SRC)/auth_files.c -o $@

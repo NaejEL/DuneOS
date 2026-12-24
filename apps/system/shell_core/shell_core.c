@@ -384,6 +384,7 @@ static int read_line(char *buf, int max, const char *prompt, int *cancel)
 
 /* ----- include shared command dispatch ----------------------------------- */
 
+#define SHELL_HAS_TTY
 #include "shell_cmds.c"
 
 /* ----- main loop --------------------------------------------------------- */

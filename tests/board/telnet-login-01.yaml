@@ -1,0 +1,77 @@
+# Board run of TELNET-LOGIN-01, first half, on a WiFi board that carries telnetd, login and
+# passwd (profile cardputer-net): `dbt shell script tests/board/telnet-login-01.yaml --usb <path>`.
+# It checks the refusals that need no network, gives the board an invented test password (the
+# hash below is of `bench-pass-01`, which protects nothing), leaves telnetd on port 2323 and
+# prints the board's address. Then, from the bench PC:
+#
+#   python3 tests/board/telnet_login_01_pc.py BOARD_ADDRESS
+#
+# and last `dbt shell script tests/board/telnet-login-01-after.yaml --usb <path>`. The Python half
+# holds no secret: the test password is the invented one above, or the one in the environment
+# variable TELNET_LOGIN_BENCH_PASSWORD. Not covered by a script, because a script cannot type:
+# `passwd` on the USB shell (two prompts, nothing shown while typing) is a human check, and so is
+# the first-use case below (no password set, telnetd must refuse).
+description: telnetd refuses without a password, starts with one, passwd and login refuse what they must; the PC half logs in over the network.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: stop telnetd
+    status: any
+  - kind: run
+    command: rm /data/etc/shadow
+    status: any
+  - kind: run
+    command: telnetd -p 2323
+    status: 1
+    expect:
+      - 'telnetd: no password set, run passwd first'
+  - kind: run
+    command: passwd -d
+    status: 1
+    expect:
+      - '-d is not supported'
+  - kind: run
+    command: passwd bob
+    status: 1
+    expect:
+      - 'only the user root exists'
+  - kind: run
+    command: login -f root
+    status: 1
+    expect:
+      - "invalid option -- 'f'"
+  - kind: run
+    command: mkdir /data/etc
+    status: any
+  - kind: run
+    command: echo 'root:$6$benchsalt01$eHYqKgMESBX9cSvSEVSEdKPvCIjFpFbfL71cAHh.tIoxq7WO4Qb0x5N5t6H0h5x3NMH5sYCc9QX6sQDZGiLSp/:20000:0:99999:7:::' > /data/etc/shadow
+    status: 0
+  - kind: run
+    command: ls /data/etc
+    status: 0
+    expect:
+      - 'shadow'
+  - kind: run
+    command: login root
+    status: nonzero
+    expect:
+      - 'Password:'
+  - kind: run
+    command: telnetd -p 2323 > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 4
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - 'telnetd'
+  - kind: run
+    command: ifconfig wlan0
+    status: 0
+    expect:
+      - 'inet '
+  - kind: klog
+    alerts: none
+    this_boot: true

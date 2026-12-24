@@ -1,0 +1,40 @@
+# Board run of TELNET-LOGIN-01, last half: what the PC half (telnet_login_01_pc.py) left behind.
+# The PC half changed the password with `passwd` from a telnet session, so the shadow file must
+# exist, and `login` must no longer accept the invented test password (the script does not type
+# one: it only checks that the file was rewritten whole and that no temporary file stayed).
+description: The password file is whole after a passwd from a telnet session, telnetd still serves, the log shows no alert.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: ls /data/etc
+    status: 0
+    expect:
+      - 'shadow'
+      - 'passwd'
+    expect_not:
+      - 'tmp'
+  - kind: run
+    command: grep -c '^root:' /data/etc/shadow
+    status: 0
+    expect:
+      - '^1$'
+  - kind: run
+    command: grep -c 'benchsalt01' /data/etc/shadow
+    status: 1
+    expect:
+      - '^0$'
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - 'telnetd'
+  - kind: run
+    command: stop telnetd
+    status: 0
+  - kind: run
+    command: rm /data/etc/shadow
+    status: 0
+  - kind: klog
+    alerts: none
+    this_boot: true

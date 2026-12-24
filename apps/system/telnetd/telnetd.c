@@ -1,18 +1,19 @@
 /*
  * telnetd — the DuneOS shell over TCP (telnet), reusing shell_core. BusyBox's name and
- * flags: telnetd [-p PORT] [-l /bin/sh] [-F] (telnetd_args.c).
+ * flags: telnetd [-p PORT] [-b ADDR] [-l /bin/login] [-F] (telnetd_args.c).
  *
- * A network backend like usb_shell / uart_shell: it accepts a TCP connection
- * and hands the socket fd to shell_run(), so the whole shell (editor, pipes,
- * scripting, every tool) works unchanged over the network.
+ * A network backend like usb_shell / uart_shell: it accepts a TCP connection, runs /bin/login
+ * on it (BusyBox's telnetd does the same), and only on a success hands the socket fd to
+ * shell_run(), so the whole shell (editor, pipes, scripting, every tool) works unchanged over
+ * the network. It does not start while no password is set (`passwd`).
  *
- * Listens on INADDR_ANY → answers on whatever interface has an IP (WiFi or
- * Ethernet RMII). Cleartext, LAN-only, opt-in (ADR 011). SSH is the PSRAM-board
- * upgrade (see backlog).
+ * Cleartext: the password crosses the network as typed. Trusted networks only (ADR 011). SSH is
+ * the PSRAM-board upgrade (see backlog).
  */
 
 #define SHELL_BANNER     "DuneOS telnet"
-#define SHELL_EOF_ON_ZERO            /* socket read()==0 ⇒ peer closed ⇒ end session */
+#define SHELL_EOF_ON_ZERO            /* socket read()==0 => peer closed => end session */
+#define SHELL_TTY_REMOTE 1           /* the terminal passwd is lent is a socket */
 #include "../shell_core/shell_core.c"
 
 #include "duneos/socket.h"
@@ -21,12 +22,73 @@
 #include <unistd.h>
 #include <duneos/bin_args.h>
 #include "telnetd_args.h"
+#include "duneos/auth_files.h"
+#include "duneos/auth_gate.h"
+#include "duneos/shadow.h"
+#include "duneos/spawn_core.h"
+#include <signal.h>
+#include <sys/wait.h>
+#include <time.h>
 #include <stdio.h>
 #include <string.h>
 #include <errno.h>
 
 extern int  usleep(unsigned int useconds);
 extern int  duneos_netif_wait_ip(uint32_t timeout_ms);
+extern int  duneos_spawn(int *pid, const char *file, const duneos_spawn_req_t *req);
+
+#define TELNETD_NO_PASSWORD "no password set, run passwd first"
+#define TELNETD_LOGIN_FILE  "/bin/login.dap"
+
+/* On the stack, for the length of the check: nothing of the hash file stays resident. */
+static __attribute__((noinline)) int password_is_set(void)
+{
+    char text[SHADOW_FILE_MAX + 1];
+    size_t len = 0;
+    int ok = auth_shadow_load("", text, sizeof(text), &len) == 0 &&
+             shadow_has_password(text, len, "root");
+    memset(text, 0, sizeof(text));
+    return ok;
+}
+
+static uint32_t now_ms(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint32_t)ts.tv_sec * 1000u + (uint32_t)(ts.tv_nsec / 1000000);
+}
+
+/* /bin/login on the connection: its input, output and errors are the socket. Its exit status
+ * is the verdict; a client that stays silent is killed after AUTH_LOGIN_KILL_MS. -1 when the
+ * program could not run or did not end. */
+static int run_login(int c)
+{
+    char *argv[] = { (char *)"login", NULL };
+    duneos_spawn_action_t act[3];
+    for (int fd = 0; fd < 3; fd++) {
+        act[fd].kind  = DUNEOS_SPAWN_ACT_DUP2;
+        act[fd].fd    = fd;
+        act[fd].src   = c;
+        act[fd].oflag = 0;
+        act[fd].mode  = 0;
+        act[fd].path  = NULL;
+    }
+    duneos_spawn_req_t req = { .argv = argv, .actions = act, .n_actions = 3 };
+    int pid = 0;
+    if (duneos_spawn(&pid, TELNETD_LOGIN_FILE, &req) != 0) return -1;
+
+    uint32_t start = now_ms();
+    int st = 0;
+    while (waitpid(pid, &st, WNOHANG) == 0) {
+        if (now_ms() - start >= AUTH_LOGIN_KILL_MS) {
+            kill(pid, SIGKILL);
+            waitpid(pid, &st, 0);
+            return -1;
+        }
+        usleep(50000);
+    }
+    return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
+}
 
 /* The service keeps no log file and carries none of dlog's code: a failure is one line on
  * stderr and the exit status the supervisor records. */
@@ -42,6 +104,11 @@ void app_main(void)
     telnetd_args_t args;
     if (telnetd_parse_args(argc, argv, &args) != 0) goto fail;
 
+    if (!password_is_set()) {
+        why = TELNETD_NO_PASSWORD;
+        goto fail;
+    }
+
     while (duneos_netif_wait_ip(3000) != 0) usleep(500000);
 
     int srv = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
@@ -53,16 +120,28 @@ void app_main(void)
     a.sin_family      = AF_INET;
     a.sin_port        = htons(args.port);
     a.sin_addr.s_addr = INADDR_ANY;
+    if (args.has_addr) memcpy(&a.sin_addr.s_addr, args.addr, sizeof(args.addr));
 
     why = "cannot listen";
     if (srv < 0 || bind(srv, (struct sockaddr *)&a, sizeof(a)) != 0 || listen(srv, 1) != 0)
         goto fail;
+
+    auth_gate_t gate;
+    auth_gate_init(&gate);
 
     for (;;) {
         struct sockaddr_in cli;
         socklen_t cl = sizeof(cli);
         int c = accept(srv, (struct sockaddr *)&cli, &cl);
         if (c < 0) { usleep(200000); continue; }
+
+        uint32_t hold = auth_gate_wait_ms(&gate, now_ms());
+        if (hold > 0) {
+            static const char later[] = "Try again later\r\n";
+            write(c, later, sizeof(later) - 1);
+            close(c);
+            continue;
+        }
 
         unsigned char neg[] = { 255, 251, 1,   /* IAC WILL ECHO              */
                                 255, 251, 3,   /* IAC WILL SUPPRESS-GO-AHEAD */
@@ -78,7 +157,9 @@ void app_main(void)
         char drain[64];
         while (read(c, drain, sizeof(drain)) > 0) { /* discard negotiation */ }
 
-        shell_run(c, c);
+        int status = run_login(c);
+        auth_gate_report(&gate, now_ms(), auth_exit_wrong(status), status == AUTH_EXIT_OK);
+        if (status == AUTH_EXIT_OK) shell_run(c, c);
         close(c);
     }
 

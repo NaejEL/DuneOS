@@ -44,6 +44,7 @@
 #include "shell_complete.h"
 #include "shell_script.h"
 #include "shell_errline.h"
+#include "shell_tty.h"
 #ifndef SHELL_SH
 #define SHELL_JOBS_ONE_STAGE
 #endif
@@ -737,8 +738,47 @@ static __attribute__((noinline)) int child_start(const char *cmd, const char *pa
     return shell_spawn_status(rc);
 }
 
+#ifdef SHELL_HAS_TTY
+#ifndef SHELL_TTY_REMOTE
+#define SHELL_TTY_REMOTE 0
+#endif
+
+static void tty_publish(void)
+{
+    char name[32], line[24];
+    if (shell_tty_name(name, sizeof(name), getpid()) != 0) return;
+    int n = shell_tty_format(line, sizeof(line), s_fd_r, s_fd_w, SHELL_TTY_REMOTE);
+    int fd = n > 0 ? open(name, O_WRONLY | O_CREAT | O_TRUNC, 0600) : -1;
+    if (fd < 0) return;
+    if (write(fd, line, (size_t)n) != n) unlink(name);
+    close(fd);
+}
+
+static void tty_withdraw(void)
+{
+    char name[32];
+    if (shell_tty_name(name, sizeof(name), getpid()) == 0) unlink(name);
+}
+#else
+static inline void tty_publish(void) {}
+static inline void tty_withdraw(void) {}
+#endif
+
+static int run_app_wait(const char *cmd, const char *path, int argc, char **argv,
+                        duneos_shell_sink_fn sink, void *ctx, int owns_tty);
+
 static int run_app_path(const char *cmd, const char *path, int argc, char **argv,
                         duneos_shell_sink_fn sink, void *ctx)
+{
+    int owns_tty = shell_tty_claims(path);
+    if (owns_tty) tty_publish();
+    int rc = run_app_wait(cmd, path, argc, argv, sink, ctx, owns_tty);
+    if (owns_tty) tty_withdraw();
+    return rc;
+}
+
+static int run_app_wait(const char *cmd, const char *path, int argc, char **argv,
+                        duneos_shell_sink_fn sink, void *ctx, int owns_tty)
 {
     int pid = 0;
     int up  = s_stream ? s_stream->up : 0;
@@ -765,7 +805,7 @@ static int run_app_path(const char *cmd, const char *path, int argc, char **argv
                 int up_code;
                 duneos_child_wait_err(s_stream->pids[i], &up_code, NULL, NULL, errcons_sink, NULL, 0);
             }
-        if (!stopped && sh_poll_ctrl_c()) {
+        if (!stopped && !owns_tty && sh_poll_ctrl_c()) {
             sh_outln("^C");
             duneos_child_stop(pid);
             if (s_stream) stream_stop_all(s_stream);
