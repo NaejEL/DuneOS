@@ -540,7 +540,7 @@
 {"lang": "markdown", "lines": 55, "path": "apps/user/settings/README.md", "sha256": "6ea652fc7b335d5daef89bdc07a46666d3598e6228e8643d581ee5d7a08779e7", "size": 4396}
 {"lang": "yaml", "lines": 44, "path": "apps/user/settings/duneos.yaml", "sha256": "1f9144d163ac14071ba5a5e7fae4610b993b30d4252ff7aa294a15e00f995b0c", "size": 1899}
 {"lang": "other", "lines": 0, "path": "apps/user/settings/icon.svg", "sha256": "34e4df063b07aca16b05d6a59b7c03a9c838e2f1849a353b1936816fe46d1159", "size": 996}
-{"lang": "cpp", "lines": 1550, "path": "apps/user/settings/settings.c", "sha256": "b0c649553e50d8115277639b0b290a12fa024a990bf721cc8fbdd2efab520582", "size": 49801}
+{"lang": "cpp", "lines": 1549, "path": "apps/user/settings/settings.c", "sha256": "c4616b8065edd4733f5277808c1c14840b90f1f1a68e3ef015121130b5489c65", "size": 49251}
 {"lang": "cpp", "lines": 8, "path": "apps/user/settings/settings_menu.c", "sha256": "4bcdd8cb5212498d5359fe957ffbce8990961ba019807d8de8c4fc11f78df65b", "size": 210}
 {"lang": "cpp", "lines": 10, "path": "apps/user/settings/settings_menu.h", "sha256": "9cb880d2349c64e51a27424c244999e16510411bc746f4acfc3242550d6a1d41", "size": 379}
 {"lang": "cpp", "lines": 720, "path": "apps/user/settings/settings_model.c", "sha256": "397c638d584e84c8919f8817a96f8dbf6e9a03f2781d90c42463b22001750e5b", "size": 22940}

@@ -743,12 +743,28 @@ static void draw_panel(app_t *a)
             : a->panel == SM_INPUT && input_editable(a) ? "edit" : NULL, "back");
 }
 
-static void draw_input(app_t *a)
+/* The pick lists (input, theme, wallpaper, brightness) share one frame: cleared body, rows, foot. */
+static __attribute__((noinline)) void pick_clear(app_t *a)
+{
+    gfx_rect(a->g, 0, a->bar_h, a->sw, a->body_h, ui_theme(a->ui)->bg);
+}
+
+static __attribute__((noinline)) void pick_row(app_t *a, int i, const char *line, int sel)
 {
     const ui_theme_t *th = ui_theme(a->ui);
-    int pad = th->pad;
-    gfx_rect(a->g, 0, a->bar_h, a->sw, a->body_h, th->bg);
+    ui_label(a->ui, th->pad, a->bar_h + th->pad + i * a->row_h, a->sw - 2 * th->pad, line,
+             UI_ALIGN_LEFT, sel ? th->accent_fg : th->fg, sel ? th->accent : th->bg);
+}
 
+static __attribute__((noinline)) void pick_foot(app_t *a)
+{
+    if (a->status[0]) ui_statusbar(a->ui, a->status);
+    else              hint(a, "save", "back");
+}
+
+static void draw_input(app_t *a)
+{
+    pick_clear(a);
     int vis = panel_rows(a);
     int cnt = input_rows(a);
     a->itop = sm_window_top(a->isel, a->itop, cnt, vis);
@@ -758,19 +774,14 @@ static void draw_input(app_t *a)
         char line[VAL_LEN];
         sm_in_row(g, c, a->cur[g], board_hold_ms(a), line, sizeof(line));
         int sel = idx == a->isel;
-        ui_label(a->ui, pad, a->bar_h + pad + i * a->row_h, a->sw - 2 * pad, line,
-                 UI_ALIGN_LEFT, sel ? th->accent_fg : th->fg, sel ? th->accent : th->bg);
+        pick_row(a, i, line, sel);
     }
-    if (a->status[0]) ui_statusbar(a->ui, a->status);
-    else              hint(a, "save", "back");
+    pick_foot(a);
 }
 
 static void draw_theme(app_t *a)
 {
-    const ui_theme_t *th = ui_theme(a->ui);
-    int pad = th->pad;
-    gfx_rect(a->g, 0, a->bar_h, a->sw, a->body_h, th->bg);
-
+    pick_clear(a);
     int vis = panel_rows(a);
     int cnt = a->tcnt;
     a->ttop = sm_window_top(a->tsel, a->ttop, cnt, vis);
@@ -780,19 +791,14 @@ static void draw_theme(app_t *a)
         char line[VAL_LEN];
         sm_theme_row(idx, active, line, sizeof(line));
         int sel = idx == a->tsel;
-        ui_label(a->ui, pad, a->bar_h + pad + i * a->row_h, a->sw - 2 * pad, line,
-                 UI_ALIGN_LEFT, sel ? th->accent_fg : th->fg, sel ? th->accent : th->bg);
+        pick_row(a, i, line, sel);
     }
-    if (a->status[0]) ui_statusbar(a->ui, a->status);
-    else              hint(a, "save", "back");
+    pick_foot(a);
 }
 
 static void draw_wall(app_t *a)
 {
-    const ui_theme_t *th = ui_theme(a->ui);
-    int pad = th->pad;
-    gfx_rect(a->g, 0, a->bar_h, a->sw, a->body_h, th->bg);
-
+    pick_clear(a);
     char none[1][SM_WALL_NAME_MAX];
     char (*rows)[SM_WALL_NAME_MAX] = a->wall;
     if (!rows) { sm_wall_init(none); rows = none; }
@@ -805,25 +811,18 @@ static void draw_wall(app_t *a)
         char line[SM_WALL_NAME_MAX + 2];
         sm_wall_row(rows, idx, active, line, sizeof(line));
         int sel = idx == a->wsel;
-        ui_label(a->ui, pad, a->bar_h + pad + i * a->row_h, a->sw - 2 * pad, line,
-                 UI_ALIGN_LEFT, sel ? th->accent_fg : th->fg, sel ? th->accent : th->bg);
+        pick_row(a, i, line, sel);
     }
-    if (a->status[0]) ui_statusbar(a->ui, a->status);
-    else              hint(a, "save", "back");
+    pick_foot(a);
 }
 
 static void draw_brightness(app_t *a)
 {
-    const ui_theme_t *th = ui_theme(a->ui);
-    int pad = th->pad;
-    gfx_rect(a->g, 0, a->bar_h, a->sw, a->body_h, th->bg);
-
+    pick_clear(a);
     char line[VAL_LEN];
     sm_brightness_row(a->bcur, line, sizeof(line));
-    ui_label(a->ui, pad, a->bar_h + pad, a->sw - 2 * pad, line, UI_ALIGN_LEFT,
-             th->accent_fg, th->accent);
-    if (a->status[0]) ui_statusbar(a->ui, a->status);
-    else              hint(a, "save", "back");
+    pick_row(a, 0, line, 1);
+    pick_foot(a);
 }
 
 #ifdef DUNEOS_LEDRING_DEV
