@@ -56,7 +56,7 @@ err_t dns_gethostbyname_addrtype(const char *n, ip_addr_t *a, dns_found_callback
 
 char *ipaddr_ntoa_r(const ip_addr_t *a, char *buf, int len)
 {
-    return ip4addr_ntoa_r(a, buf, len);
+    return ip4addr_ntoa_r(ip_2_ip4(a), buf, len);
 }
 
 bool duneos_supervisor_check_app_writable_ptr(const void *p, size_t len)

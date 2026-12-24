@@ -1924,7 +1924,7 @@
 {"lang": "cpp", "lines": 129, "path": "tests/host/test_manifest_depth.c", "sha256": "064bd8b24afbb77db1f6fdae4a71a91c7509693c52ce4718c012609136ea21d3", "size": 5272}
 {"lang": "cpp", "lines": 172, "path": "tests/host/test_msc_guard.c", "sha256": "ebc90c71b326785541d7b45f10639d0164a911c75ceaf0c48b4dbe7e1197f206", "size": 4946}
 {"lang": "cpp", "lines": 1609, "path": "tests/host/test_mtp.c", "sha256": "8874a02e00b2a4f3ffcbb16f9bf380d575cd706da520ff36d903f9f7b3ad5940", "size": 53483}
-{"lang": "cpp", "lines": 233, "path": "tests/host/test_net_ethonly.c", "sha256": "17b06829e218b61e962408e52c8fa17da4b5a361c64d7bed9deff6f8ec7a244f", "size": 8405}
+{"lang": "cpp", "lines": 233, "path": "tests/host/test_net_ethonly.c", "sha256": "965845309f35dfce9a1a8e67d5941e6b78e43e49f60b5947642ef2033dde959f", "size": 8415}
 {"lang": "cpp", "lines": 1367, "path": "tests/host/test_netdev.c", "sha256": "3bf20a51eb496dbcc34dda89271e79c94f3626e3bb845b6946fffcf6da8b4b4c", "size": 49353}
 {"lang": "cpp", "lines": 331, "path": "tests/host/test_netdev_ifconfig.c", "sha256": "bc07b36ce146e65e56cf3718f52a166950105e076a5506767d0586bf456edbf2", "size": 11984}
 {"lang": "cpp", "lines": 99, "path": "tests/host/test_netdev_layout.c", "sha256": "0b2dba84c67a4bd1adc24862714c5f03702a3b35361b565919464b6e93e5a2d0", "size": 5957}
