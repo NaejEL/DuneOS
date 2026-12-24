@@ -1,8 +1,8 @@
 /*
  * The ESP32-S3's exec pool with an overflow range (EXEC-OVERFLOW-S3): the fixed pool is the first range,
  * one range of the heap sized to the load is the second, compiled from the shipped source with two
- * range slots as the loader's CMakeLists.txt sets them for that chip. The loader's take is mirrored here:
- * alloc_zoned, then a range of overflow_need bytes when only an overflow could serve.
+ * range slots as the loader's CMakeLists.txt sets them for that chip. The loader's take is the function
+ * under test (duneos_exec_pool_take_lending), driven with a fake heap.
  */
 
 #include <errno.h>
@@ -22,15 +22,39 @@
 
 static int blk_a, blk_b;
 
+/* A fake heap behind the loader's own take (duneos_exec_pool_take_lending): the admission, the
+ * block-window check and the release are the shipped functions, the heap is a number. */
+static size_t  g_heap_free = 1000000u, g_floor = 0, g_short = 0;
+static uintptr_t g_lo, g_hi;
+static void   *g_mem;
+static int     g_released, g_opened;
+static duneos_exec_pool_t *g_pool;
+
+static int open_cb(void *ctx, size_t need)
+{
+    (void)ctx;
+    if (duneos_exec_overflow_admit(g_heap_free, need, g_floor) != 0) return -ENOMEM;
+    if (duneos_exec_overflow_block_ok((uintptr_t)g_mem, need, g_lo, g_hi) != 0) return -ENOMEM;
+    size_t base;
+    g_opened++;
+    return duneos_exec_pool_add_range(g_pool, need - g_short, g_mem, &base);
+}
+
+static void release_cb(void *ctx)
+{
+    void *m;
+    (void)ctx;
+    while (duneos_exec_pool_drop_free_range(g_pool, &m) == 0) g_released++;
+}
+
 static int take(duneos_exec_pool_t *p, size_t len, size_t *off, void *mem)
 {
-    int rc = duneos_exec_pool_alloc_zoned(p, len, off);
-    if (rc == -ENOMEM) {
-        size_t need = duneos_exec_pool_overflow_need(p, len, BOUND), base;
-        if (need == 0 || duneos_exec_pool_add_range(p, need, mem, &base) != 0) return -ENOMEM;
-        rc = duneos_exec_pool_alloc_zoned(p, len, off);
-    }
-    return rc;
+    static const duneos_exec_overflow_ops_t ops = { open_cb, release_cb, NULL };
+    g_pool = p;
+    g_mem = mem;
+    g_lo = (uintptr_t)mem;
+    g_hi = (uintptr_t)mem + 4u * 1024u * 1024u;
+    return duneos_exec_pool_take_lending(p, len, BOUND, &ops, off);
 }
 
 static void give(duneos_exec_pool_t *p, size_t off, size_t len)
@@ -128,6 +152,64 @@ static void test_the_second_range_slot_serves_two_loads(void)
     CHECK_INT(p.nover, 1);
 }
 
+static void test_a_refusal_by_the_floor_holds_nothing(void)
+{
+    duneos_exec_pool_t p;
+    size_t off, shell, launcher, wpa;
+    duneos_exec_pool_init(&p, POOL);
+    CHECK_INT(take(&p, USB_SHELL, &shell, &blk_a), 0);
+    CHECK_INT(take(&p, LAUNCHER, &launcher, &blk_a), 0);
+    CHECK_INT(take(&p, WPA, &wpa, &blk_a), 0);
+    g_heap_free = SETTINGS + 44144u - 4u;
+    g_floor = 44144u;
+    CHECK_INT(take(&p, SETTINGS, &off, &blk_b), -ENOMEM);
+    CHECK_INT(p.nover, 0);
+    CHECK_INT(duneos_exec_pool_range_size(&p, 2), 0);
+    g_heap_free = SETTINGS + 44144u;
+    CHECK_INT(take(&p, SETTINGS, &off, &blk_b), 0);
+    g_heap_free = 1000000u;
+    g_floor = 0;
+}
+
+static void test_the_floor_is_exact(void)
+{
+    CHECK_INT(duneos_exec_overflow_admit(10000, 4000, 6000), 0);
+    CHECK_INT(duneos_exec_overflow_admit(9999, 4000, 6000), -ENOMEM);
+    CHECK_INT(duneos_exec_overflow_admit(3999, 4000, 0), -ENOMEM);
+}
+
+static void test_a_block_outside_the_window_is_refused_and_nothing_is_held(void)
+{
+    duneos_exec_pool_t p;
+    size_t off, a;
+    duneos_exec_pool_init(&p, POOL);
+    CHECK_INT(take(&p, POOL, &a, &blk_a), 0);
+    CHECK_INT(duneos_exec_overflow_block_ok(0x600fe000u, 4096, 0x40370000u, 0x403e0000u), -EFAULT);
+    CHECK_INT(duneos_exec_overflow_block_ok(0x403dffffu, 4, 0x40370000u, 0x403e0000u), -EFAULT);
+    CHECK_INT(duneos_exec_overflow_block_ok(0x40370000u, 4096, 0x40370000u, 0x403e0000u), 0);
+    g_lo = 1;
+    g_hi = 2;
+    g_mem = &blk_b;
+    static const duneos_exec_overflow_ops_t ops = { open_cb, release_cb, NULL };
+    g_pool = &p;
+    CHECK_INT(duneos_exec_pool_take_lending(&p, 8000, BOUND, &ops, &off), -ENOMEM);
+    CHECK_INT(p.nover, 0);
+}
+
+static void test_an_open_that_does_not_serve_the_load_is_released(void)
+{
+    duneos_exec_pool_t p;
+    size_t off, a;
+    duneos_exec_pool_init(&p, POOL);
+    CHECK_INT(take(&p, POOL, &a, &blk_a), 0);
+    g_short = 8;
+    g_released = 0;
+    CHECK_INT(take(&p, 8000, &off, &blk_b), -ENOMEM);
+    CHECK_INT(g_released, 1);
+    CHECK_INT(p.nover, 0);
+    g_short = 0;
+}
+
 int main(void)
 {
     test_settings_goes_to_the_overflow_when_the_pool_has_no_extent_for_it();
@@ -136,5 +218,9 @@ int main(void)
     test_twenty_load_unload_cycles_leave_the_pool_as_it_was();
     test_an_app_over_the_bound_is_refused();
     test_the_second_range_slot_serves_two_loads();
+    test_a_refusal_by_the_floor_holds_nothing();
+    test_the_floor_is_exact();
+    test_a_block_outside_the_window_is_refused_and_nothing_is_held();
+    test_an_open_that_does_not_serve_the_load_is_released();
     return t_report("test_exec_pool_s3");
 }

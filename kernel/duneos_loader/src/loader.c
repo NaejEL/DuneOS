@@ -34,6 +34,7 @@
 #include "duneos/hal_time.h"
 #include "duneos/hal_exec_ram.h"
 #include "duneos/exec_psram.h"
+#include "duneos/wifi.h"
 #include "board_config.h"
 
 #ifdef CONFIG_IDF_TARGET_ARCH_RISCV
@@ -231,11 +232,29 @@ static size_t s_exec_overflow_bound = (size_t)CONFIG_DUNEOS_EXEC_OVERFLOW_KB * 1
 #else
 #define EXEC_OVERFLOW_HEAP_FLOOR ((size_t)56320u)
 #endif
+/* With the radio running its start reserve is spent and the heap serves its buffers as traffic
+ * flows: what stays free covers the dynamic RX/TX buffers plus one TCP connection
+ * (project/net-ram-ledger.md). With it down the start's own watermark stays. A start that begins
+ * after this read meets its own pre-flight (-ENOMEM, nothing taken); one that began before it has
+ * not yet set the flag, so the larger floor applies, and the block is checked again once taken. */
+#ifndef CONFIG_DUNEOS_EXEC_OVERFLOW_FLOOR_NET
+#define CONFIG_DUNEOS_EXEC_OVERFLOW_FLOOR_NET 32768
+#endif
 #endif
 #endif
 
 #if defined(EXEC_WORD_ONLY) || defined(EXEC_OVERFLOW_LINEAR)
 #define EXEC_OVERFLOW 1
+#endif
+
+#ifdef EXEC_OVERFLOW_LINEAR
+static size_t exec_overflow_floor(void)
+{
+#ifdef CONFIG_DUNEOS_DRV_WIFI
+    if (duneos_wifi_radio_up()) return (size_t)CONFIG_DUNEOS_EXEC_OVERFLOW_FLOOR_NET;
+#endif
+    return (size_t)EXEC_OVERFLOW_HEAP_FLOOR;
+}
 #endif
 
 /* Where a load-time write to the exec block lands: the block's linear DRAM alias
@@ -594,12 +613,13 @@ static int __attribute__((noinline)) exec_overflow_open(size_t len)
     if (need == 0) return -E2BIG;
 
 #ifdef EXEC_OVERFLOW_LINEAR
+    size_t floor = exec_overflow_floor();
     osal_mem_info_t heap;
     osal_mem_info(OSAL_MEM_INTERNAL, &heap);
-    if (heap.total_free < need || heap.total_free - need < EXEC_OVERFLOW_HEAP_FLOOR) {
+    if (duneos_exec_overflow_admit(heap.total_free, need, floor) != 0) {
         klog_e(TAG, "exec overflow refused: %zu B would leave %zu B of internal RAM, under the %zu B "
-                    "WiFi needs", need, heap.total_free > need ? heap.total_free - need : 0u,
-               (size_t)EXEC_OVERFLOW_HEAP_FLOOR);
+                    "the %s needs", need, heap.total_free > need ? heap.total_free - need : 0u, floor,
+               floor == (size_t)CONFIG_DUNEOS_EXEC_OVERFLOW_FLOOR_NET ? "running radio" : "WiFi start");
         return -ENOMEM;
     }
 #endif
@@ -612,6 +632,20 @@ static int __attribute__((noinline)) exec_overflow_open(size_t len)
         return -ENOMEM;
     }
 
+#ifdef EXEC_OVERFLOW_LINEAR
+    if (duneos_exec_overflow_block_ok((uintptr_t)blk, need, SOC_DIRAM_IRAM_LOW, SOC_DIRAM_IRAM_HIGH) != 0) {
+        klog_e(TAG, "exec overflow refused: block at %p is outside the D/IRAM window", blk);
+        osal_mem_free(blk);
+        return -ENOMEM;
+    }
+    osal_mem_info(OSAL_MEM_INTERNAL, &heap);
+    if (heap.total_free < floor) {
+        klog_e(TAG, "exec overflow refused: a start took the memory meanwhile (%zu B left, %zu B kept)",
+               heap.total_free, floor);
+        osal_mem_free(blk);
+        return -ENOMEM;
+    }
+#endif
     size_t base;
     if (duneos_exec_pool_add_range(&s_exec_extents, need, blk, &base) != 0) {
         osal_mem_free(blk);
@@ -631,16 +665,26 @@ static void exec_overflow_release(void)
 
 #endif
 
+#ifdef EXEC_OVERFLOW_LINEAR
+static int exec_overflow_open_cb(void *ctx, size_t need)
+{
+    (void)ctx;
+    return exec_overflow_open(need);
+}
+
+static void exec_overflow_release_cb(void *ctx)
+{
+    (void)ctx;
+    exec_overflow_release();
+}
+#endif
+
 static int exec_pool_take(const char *who, size_t len, size_t *off)
 {
 #ifdef EXEC_OVERFLOW_LINEAR
-    int rc = duneos_exec_pool_alloc_zoned(&s_exec_extents, len, off);
-    if (rc == -ENOMEM && duneos_exec_pool_overflow_need(&s_exec_extents, len, s_exec_overflow_bound) > 0) {
-        if (exec_overflow_open(len) == 0) {
-            rc = duneos_exec_pool_alloc_zoned(&s_exec_extents, len, off);
-            if (rc != 0) exec_overflow_release();
-        }
-    }
+    static const duneos_exec_overflow_ops_t ops = {
+        .open = exec_overflow_open_cb, .release = exec_overflow_release_cb, .ctx = NULL };
+    int rc = duneos_exec_pool_take_lending(&s_exec_extents, len, s_exec_overflow_bound, &ops, off);
     if (rc == 0 && duneos_exec_pool_in_range2(&s_exec_extents, *off))
         klog_w(TAG, "exec overflow: '%s' takes %zu B of the internal heap (%zu B held)",
                who, len, s_exec_extents.size2);
