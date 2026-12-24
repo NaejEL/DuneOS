@@ -2866,18 +2866,8 @@
    "src": "kernel/duneos_kernel/include/duneos/companion.h"
   },
   {
-   "count": 1,
-   "dst": "COMPANION_STATE_WRITTEN",
-   "src": "kernel/duneos_kernel/include/duneos/companion.h"
-  },
-  {
    "count": 2,
    "dst": "COMPANION_UPDATE_ACTIVATE",
-   "src": "kernel/duneos_kernel/include/duneos/companion.h"
-  },
-  {
-   "count": 3,
-   "dst": "COMPANION_VERDICT_MATCH",
    "src": "kernel/duneos_kernel/include/duneos/companion.h"
   },
   {
@@ -4598,11 +4588,6 @@
   {
    "count": 5,
    "dst": "COMPANION_STATE_WRITING",
-   "src": "kernel/duneos_kernel/src/drivers/companion/companion_core.c"
-  },
-  {
-   "count": 2,
-   "dst": "COMPANION_STATE_WRITTEN",
    "src": "kernel/duneos_kernel/src/drivers/companion/companion_core.c"
   },
   {
@@ -12418,11 +12403,6 @@
   {
    "count": 1,
    "dst": "COMPANION_STATE_WRITING",
-   "src": "tests/host/test_companion.c"
-  },
-  {
-   "count": 2,
-   "dst": "COMPANION_VERDICT_MATCH",
    "src": "tests/host/test_companion.c"
   },
   {
@@ -20503,11 +20483,6 @@
   {
    "count": 2,
    "dst": "CAPTURED_PROGRESS_MARKERS",
-   "src": "tools/dbt/qemu.py"
-  },
-  {
-   "count": 2,
-   "dst": "CONFIG_FAILURE_PATTERNS",
    "src": "tools/dbt/qemu.py"
   },
   {
@@ -30957,7 +30932,17 @@
   },
   {
    "count": 1,
-   "dst": "test_both_keys_are_known",
+   "dst": "test_a_flash_mode_that_could_lose_the_driver_is_refused",
+   "src": "tools/dbt/tests/test_ram04_bspgen.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_quad_flash_drops_the_octal_driver",
+   "src": "tools/dbt/tests/test_ram04_bspgen.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_an_octal_flash_keeps_its_driver",
    "src": "tools/dbt/tests/test_ram04_bspgen.py"
   },
   {
@@ -31013,6 +30998,11 @@
   {
    "count": 1,
    "dst": "test_the_comparison_flags_an_unrelated_change",
+   "src": "tools/dbt/tests/test_ram04_bspgen.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_typed_keys_are_known",
    "src": "tools/dbt/tests/test_ram04_bspgen.py"
   },
   {
@@ -38490,10 +38480,8 @@
    "COMPANION_REQUIRED_KEYS",
    "COMPANION_STATE_ACTIVATED",
    "COMPANION_STATE_WRITING",
-   "COMPANION_STATE_WRITTEN",
    "COMPANION_TRANSPORT_WIFI",
    "COMPANION_UPDATE_ACTIVATE",
-   "COMPANION_VERDICT_MATCH",
    "COMPANION_VERDICT_NEWER_THAN_PINNED",
    "COMPANION_VERDICT_UNREADABLE",
    "COMPANION_VERDICT_UPDATE_AVAILABLE",
@@ -38503,7 +38491,6 @@
    "CONFIG_DUNEOS_EXEC_POOL_KB",
    "CONFIG_DUNEOS_MTP_IDX_OBJECTS",
    "CONFIG_DUNEOS_MTP_WRITE_BUF",
-   "CONFIG_FAILURE_PATTERNS",
    "DEFAULT_BACKLIGHT_PWM_FREQ_HZ",
    "DRIVE_REMOTE_LOCK_WINDOW_MS",
    "DRIVE_REMOTE_TOKEN_BYTES",
@@ -39274,6 +39261,7 @@
    "test_a_fitting_profile_passes_and_prints_each_headroom",
    "test_a_flaky_write_is_retried",
    "test_a_flash_app_puts_its_data_in_the_sysbin_image",
+   "test_a_flash_mode_that_could_lose_the_driver_is_refused",
    "test_a_floor_without_a_radio_is_refused",
    "test_a_force_stopped_instance_is_never_destroyed",
    "test_a_foreign_include_is_caught",
@@ -39576,6 +39564,7 @@
    "test_a_psram_size_the_board_never_declared_is_reported",
    "test_a_pure_function_the_table_lacks_is_linked_in_not_imported",
    "test_a_qemu_config_exit_is_reported_as_unavailable",
+   "test_a_quad_flash_drops_the_octal_driver",
    "test_a_radio_release_clears_if_up_but_auto_connect_resumes",
    "test_a_radio_that_cannot_be_released_stays_up_and_says_so_once",
    "test_a_radio_with_both_data_pins_gets_the_transmit_macro",
@@ -39971,6 +39960,7 @@
    "test_an_ir_block_with_neither_pin_is_refused",
    "test_an_isr_notify_wakes_a_select",
    "test_an_object_initialised_again_keeps_one_record",
+   "test_an_octal_flash_keeps_its_driver",
    "test_an_off_link_administrator_gateway_is_dropped",
    "test_an_open_raw_descriptor_holds_the_radio",
    "test_an_optional_receive_does_not_skip_a_transmit_only_board",
@@ -40173,7 +40163,6 @@
    "test_both_declaration_styles_resolve_to_the_same_host",
    "test_both_failure_conventions_become_minus_errno",
    "test_both_globs_carry_configure_depends",
-   "test_both_keys_are_known",
    "test_both_layers_are_checked_for_the_active_board",
    "test_both_open_paths_serve_the_per_child_args_file",
    "test_both_pins_emit_both_sides",
@@ -43151,6 +43140,7 @@
    "test_the_two_sets_are_disjoint",
    "test_the_two_touch_rates_are_the_kernel_trigger_rates",
    "test_the_typed_key_and_a_raw_kconfig_entry_are_refused_together",
+   "test_the_typed_keys_are_known",
    "test_the_unavailable_cross_check_is_a_warning_not_a_verdict",
    "test_the_unavailable_sentinel_is_not_a_process_exit_code",
    "test_the_unit_has_no_io_and_no_way_to_change_the_motors",

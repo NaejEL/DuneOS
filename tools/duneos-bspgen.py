@@ -33,6 +33,10 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
   psram_app_exec bool    true runs app code from PSRAM through the instruction-bus
                          alias instead of the internal IRAM exec pool (ESP32-S3 with
                          PSRAM only; default false). ADR 057.
+  flash_mode    string   quad | octal  (ESP32-S3 only): how the flash chip is wired.
+                         'quad' leaves ESP-IDF's octal flash driver out of the kernel;
+                         'octal' selects octal flash. Omit it when unsure: the driver
+                         stays, and a chip that needs it still boots.
   flash_driver  string   rom | idf  (ESP32-S3 only, not octal flash). 'rom' runs the SPI
                          flash driver from the chip ROM; omit to keep ESP-IDF's.
   dcache_kb     int      16 | 32 | 64  (ESP32-S3 only): data cache size; omit to keep
@@ -280,7 +284,7 @@ KNOWN_BOARD_KEYS = {
     "flash_size_mb", "sysbin_size_kb", "psram_size_mb", "psram_type", "psram_kernel_exec", "psram_app_exec",
     "main_task_stack", "chip_rev_min", "wifi_min_free_internal",
     "wifi_min_largest_block", "wifi_static_rx_buffers", "exec_keep_bytes",
-    "flash_driver", "dcache_kb",
+    "flash_mode", "flash_driver", "dcache_kb",
     # console and boot
     "console", "recovery_pin", "pwr_enable_pin", "hold_low_pins",
     # buses and peripherals
@@ -868,6 +872,7 @@ OCTAL_FLASH_SYMBOLS = ("CONFIG_ESPTOOLPY_OCT_FLASH", "CONFIG_ESPTOOLPY_FLASHMODE
                        "CONFIG_ESPTOOLPY_FLASHMODE_OCT")
 RAM04_SYMBOLS = ("CONFIG_SPI_FLASH_ROM_IMPL", "CONFIG_ESP32S3_DATA_CACHE_16KB",
                  "CONFIG_ESP32S3_DATA_CACHE_32KB", "CONFIG_ESP32S3_DATA_CACHE_64KB")
+OCTAL_FLASH_DRIVER = "CONFIG_SPI_FLASH_SUPPORT_MXIC_OPI_CHIP"
 
 
 def validate_flash_and_dcache(board: dict, yaml_path: Path) -> None:
@@ -877,6 +882,21 @@ def validate_flash_and_dcache(board: dict, yaml_path: Path) -> None:
         if sym in RAM04_SYMBOLS:
             die(f"'{yaml_path}' sets {sym} through a raw kconfig entry: use the typed "
                 "key (flash_driver, dcache_kb), which is validated against the target.")
+        if sym == OCTAL_FLASH_DRIVER:
+            die(f"'{yaml_path}' sets {sym} through a raw kconfig entry: use the typed "
+                "key flash_mode. An octal flash without this driver never boots.")
+    if "flash_mode" in board:
+        fm = board["flash_mode"]
+        if fm not in ("quad", "octal"):
+            die(f"'{yaml_path}' flash_mode must be 'quad' or 'octal', got {fm!r}.")
+        if cpu != "esp32s3":
+            die(f"'{yaml_path}' sets flash_mode but cpu is {cpu!r}: only the ESP32-S3 "
+                "runs from octal flash.")
+        if fm == "quad" and any(sym in OCTAL_FLASH_SYMBOLS for sym in raw):
+            die(f"'{yaml_path}' sets flash_mode: quad and an octal flash kconfig entry.")
+        if fm == "octal" and board.get("flash_driver") == "rom":
+            die(f"'{yaml_path}' sets flash_driver: rom on an octal flash (flash_mode: "
+                "octal): the ROM driver does not support it.")
     if "flash_driver" in board:
         fd = board["flash_driver"]
         if fd not in ("rom", "idf"):
@@ -2374,6 +2394,10 @@ def generate_sdkconfig_board(board: dict) -> str:
         "",
     ]
 
+    if board.get("flash_mode") == "quad":
+        lines += ["# Quad flash: no octal flash driver", f"# {OCTAL_FLASH_DRIVER} is not set", ""]
+    elif board.get("flash_mode") == "octal":
+        lines += ["# Octal flash", "CONFIG_ESPTOOLPY_OCT_FLASH=y", f"{OCTAL_FLASH_DRIVER}=y", ""]
     if board.get("flash_driver") == "rom":
         lines += ["# Flash driver in ROM", "CONFIG_SPI_FLASH_ROM_IMPL=y", ""]
     if "dcache_kb" in board:
