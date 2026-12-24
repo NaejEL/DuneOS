@@ -9172,6 +9172,11 @@
   },
   {
    "count": 1,
+   "dst": "ieee80211_raw_frame_sanity_check",
+   "src": "specs/SPEC-idf-611-01.md"
+  },
+  {
+   "count": 1,
    "dst": "test_a_repeat_does_not_double_fire_a_long_press_button",
    "src": "specs/SPEC-input-02-wifi-intents.md"
   },
@@ -37839,6 +37844,7 @@
    "specs/SPEC-icons-03-svg-render-prototype.md",
    "specs/SPEC-icons-04-app-glyphs.md",
    "specs/SPEC-icons-pack-01.md",
+   "specs/SPEC-idf-611-01.md",
    "specs/SPEC-input-02-wifi-intents.md",
    "specs/SPEC-input-03a-browsing-apps-intents.md",
    "specs/SPEC-input-03b-i2cscope-wheel.md",
