@@ -28,8 +28,16 @@ def _functions(src: str) -> list[str]:
 
 
 def _unquiesced(src: str) -> list[str]:
-    return [DIRECT.search(f)[0] for f in _functions(src)
-            if DIRECT.search(f) and "sd_quiesce_before_reset(" not in f]
+    """The resets some function makes before it quiesces, or without ever quiescing."""
+    out = []
+    for f in _functions(src):
+        reset = DIRECT.search(f)
+        if not reset:
+            continue
+        quiesce = f.find("sd_quiesce_before_reset(")
+        if quiesce < 0 or quiesce > reset.start():
+            out.append(reset[0])
+    return out
 
 
 def test_every_direct_reset_in_the_usb_driver_quiesces_the_card_first():
@@ -49,3 +57,5 @@ def test_the_scan_sees_a_reset_without_a_quiesce():
     good = "void a(void)\n{\n    sd_quiesce_before_reset();\n    esp_rom_software_reset_system();\n}\n"
     assert _unquiesced(bad + "\nvoid b(void)\n{\n}\n") == ["esp_rom_software_reset_system"]
     assert _unquiesced(good + "\nvoid b(void)\n{\n}\n") == []
+    late = "void a(void)\n{\n    esp_rom_software_reset_system();\n    sd_quiesce_before_reset();\n}\n"
+    assert _unquiesced(late) == ["esp_rom_software_reset_system"]

@@ -13,8 +13,10 @@
  *
  * Limits. The 0xFF filler that completes a cut write block is rejected by the
  * card's CRC16 (the mount sets CMD59 on, sdmmc_card_init), so the old sector stays;
- * with CRC off the card would store the filler. A card that already answered CMD24
- * and waits for its token is given a block it rejects the same way. CMD12 is sent
+ * with CRC off the card would store the filler. As a last resort only (the line
+ * stayed 0xFF and CMD0 got no answer) a card that answered CMD24 and waits for its
+ * token is given a start token and a block it rejects the same way; with CRC off
+ * that block would be written to the sector. CMD12 is sent
  * once, whatever the line says, because a multi-block read over zero sectors looks
  * like busy; a card in programming ignores it.
  */
@@ -41,6 +43,7 @@ typedef struct {
     uint32_t bytes;     /* clocked in all, CS high and low */
     bool     full;      /* the drain/CMD12/stop-token path ran */
     bool     heard;     /* MISO left 0xFF at least once */
+    bool     nonzero;   /* a byte other than 0x00 was read: a held-low line never shows one */
 } sd_wake_result_t;
 
 /* force_full skips the two-CMD0 fast path (used after a failed mount). */

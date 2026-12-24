@@ -782,8 +782,9 @@ static int sd_wake_io_xfer(void *ctx, const uint8_t *tx, size_t tx_len, uint8_t 
     return sd_wake_step(ctx, true, tx, tx_len, rx, n);
 }
 
-static int sd_wake_card(bool force_full)
+static int sd_wake_card(bool force_full, sd_wake_result_t *r)
 {
+    memset(r, 0, sizeof *r);
     if (duneos_vfs_sd_bus_lock(DUNEOS_SD_WAKE_LOCK_MS) != 0) return -ETIMEDOUT;
 
     sd_wake_hw_t h = {0};
@@ -802,16 +803,15 @@ static int sd_wake_card(bool force_full)
             gpio_set_level((gpio_num_t)DUNEOS_SD_CS_PIN, 1);
             gpio_set_direction((gpio_num_t)DUNEOS_SD_CS_PIN, GPIO_MODE_OUTPUT);
             sd_wake_io_t io = { &h, sd_wake_io_clocks, sd_wake_io_xfer };
-            sd_wake_result_t r;
-            rc = sd_wake_run(&io, force_full, &r);
-            if (r.full && rc == 0)
-                klog_w(TAG, "SD card drained and idle (%u bytes at 400 kHz)", (unsigned)r.bytes);
+            rc = sd_wake_run(&io, force_full, r);
+            if (r->full && rc == 0)
+                klog_w(TAG, "SD card drained and idle (%u bytes at 400 kHz)", (unsigned)r->bytes);
             else if (rc == -EIO || rc == -EBUSY)
                 klog_w(TAG, "SD card %s (%u bytes)",
                        rc == -EBUSY ? "stays busy, no command sent" : "answers but does not go idle",
-                       (unsigned)r.bytes);
+                       (unsigned)r->bytes);
             else if (force_full)
-                klog_w(TAG, "SD wake after a failed bring-up: %d (%u bytes)", rc, (unsigned)r.bytes);
+                klog_w(TAG, "SD wake after a failed bring-up: %d (%u bytes)", rc, (unsigned)r->bytes);
             spi_bus_remove_device(h.dev);
         }
         osal_mem_free(h.tx);
@@ -840,11 +840,20 @@ static int sd_mount_card(bool boot)
 {
     sdmmc_card_t *card = NULL;
 #if DUNEOS_SD_SDMMC == 0
-    (void)sd_wake_card(false);
+    sd_wake_result_t wr;
+    int wrc = sd_wake_card(false, &wr);
+    /* A card busy at the first look may be a CMD18 over zero sectors: the full run's CMD12 frees
+     * it. A line that never showed a byte but 0x00 is held low, and nothing frees that. */
+    if (wrc == -EBUSY && wr.nonzero) wrc = sd_wake_card(true, &wr);
+    if (wrc == -EBUSY) {
+        s_sd_state = sd_admin_state_after_mount(SD_MOUNT_NO_CARD, boot, s_sd_state);
+        klog_e(TAG, "SD mount skipped: the card stays busy, no command sent");
+        return -EBUSY;
+    }
 #endif
     esp_err_t err = sd_card_bring_up(&card);
 #if DUNEOS_SD_SDMMC == 0
-    if (err != ESP_OK && sd_wake_card(true) == 0) {
+    if (err != ESP_OK && wrc != -ENODEV && sd_wake_card(true, &wr) == 0) {
         klog_w(TAG, "SD bring-up failed (%s); card woken, trying once more",
                esp_err_to_name(err));
         err = sd_card_bring_up(&card);

@@ -31,6 +31,8 @@ typedef struct {
     uint8_t  buf[514];
     unsigned bufn;
     bool     reset_seen;
+    unsigned lead;       /* S_BUSY: 0xFF bytes before the line goes low (a card late to pull it) */
+    unsigned token_as_data;
     unsigned stored, rejected, cmd0_in_busy, data_bytes_taken, cs_low_bytes, cs_high_bytes;
 } card_t;
 
@@ -117,6 +119,7 @@ static uint8_t card_byte(card_t *c, uint8_t in)
         return 0xFF;
     case S_WDATA:
         c->data_bytes_taken++;
+        if (in == 0xFE) c->token_as_data++;
         if (c->bufn < sizeof c->buf) c->buf[c->bufn++] = in;
         if (--c->rem) return 0xFF;
         if (c->crc_on && crc16(c->buf, 512) != (uint16_t)(c->buf[512] << 8 | c->buf[513])) {
@@ -134,6 +137,7 @@ static uint8_t card_byte(card_t *c, uint8_t in)
         return 0xFF;
     case S_BUSY:
         if (in == 0x40) c->cmd0_in_busy++;
+        if (c->lead) { c->lead--; return 0xFF; }
         if (c->rem == 0) { c->st = c->after; return 0xFF; }
         if (--c->rem == 0) c->st = c->after;
         return 0x00;
@@ -167,6 +171,7 @@ static void expect_woken(card_t c, const char *what)
     CHECK(c.st == S_IDLE);
     CHECK(c.reset_seen);
     CHECK_INT(c.cmd0_in_busy, 0);
+    CHECK_INT(c.token_as_data, 0);
     CHECK(r.bytes <= SD_WAKE_MAX_BYTES);
     CHECK(r.bytes == c.cs_low_bytes + c.cs_high_bytes);
     CHECK(c.sector[0] == OLD && c.stored == 0);
@@ -185,6 +190,31 @@ static void test_each_stuck_state_comes_back(void)
     expect_woken(cs(S_BUSY, 12000, S_IDLE), "busy for 240 ms");
     expect_woken(cs(S_BUSY, 3000, S_MWAIT), "busy, then a multi write wait");
     expect_woken(cs(S_BUSY, 30000, S_IDLE), "busy for 600 ms");
+}
+
+static void test_a_card_late_to_pull_the_line_low_gets_no_cmd0(void)
+{
+    for (unsigned lead = 1; lead <= 3; lead++) {
+        card_t c = cs(S_BUSY, 12000, S_IDLE);
+        c.lead = lead;
+        sd_wake_io_t io = io_of(&c);
+        CHECK_INT(sd_wake_run(&io, false, NULL), 0);
+        CHECK_INT(c.cmd0_in_busy, 0);
+        CHECK(c.st == S_IDLE);
+    }
+}
+
+static void test_the_start_token_is_a_last_resort_that_a_healthy_card_never_sees(void)
+{
+    card_t h = mk(S_IDLE);
+    sd_wake_io_t io = io_of(&h);
+    CHECK_INT(sd_wake_run(&io, true, NULL), 0);
+    CHECK_INT(h.token_as_data, 0);
+    card_t w = cs(S_WTOKEN, 0, S_IDLE);
+    io = io_of(&w);
+    CHECK_INT(sd_wake_run(&io, false, NULL), 0);
+    CHECK_INT(w.rejected, 1);
+    CHECK(w.sector[0] == OLD);
 }
 
 static void test_a_cut_write_block_is_rejected_by_the_crc_and_the_old_sector_stays(void)
@@ -257,7 +287,8 @@ static void test_an_absent_card_is_no_device_and_cheap(void)
     sd_wake_result_t r;
     CHECK_INT(sd_wake_run(&io, false, &r), -ENODEV);
     CHECK(!r.heard);
-    CHECK(r.bytes <= 1700);
+    CHECK(r.nonzero);
+    CHECK(r.bytes <= 2200);
     CHECK_INT(c.data_bytes_taken, 0);
 }
 
@@ -280,6 +311,7 @@ static void test_a_line_held_low_ends_inside_the_budget_with_no_command(void)
     sd_wake_io_t io = io_of(&c);
     sd_wake_result_t r;
     CHECK_INT(sd_wake_run(&io, false, &r), -EBUSY);
+    CHECK(!r.nonzero);
     CHECK(r.bytes <= SD_WAKE_MAX_BYTES);
     CHECK(r.bytes * 20u <= 1100000u);
     io = io_of(&c);
@@ -303,6 +335,8 @@ static void test_a_transport_error_is_returned_as_is(void)
 int main(void)
 {
     test_each_stuck_state_comes_back();
+    test_a_card_late_to_pull_the_line_low_gets_no_cmd0();
+    test_the_start_token_is_a_last_resort_that_a_healthy_card_never_sees();
     test_a_cut_write_block_is_rejected_by_the_crc_and_the_old_sector_stays();
     test_a_card_with_crc_off_stores_the_filler();
     test_a_healthy_card_costs_a_fast_path();

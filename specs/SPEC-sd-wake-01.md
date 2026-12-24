@@ -32,6 +32,8 @@ On 2026-12-24 at 22:40 the CardPuter's SD card stopped answering: `SD mount fail
 4. Kernels of the CardPuter, T-Embed, M5 Core and Guition build with 0 warnings; the RAM table does not move beyond the code (no new BSS beyond one pointer).
 5. `tests/board/sd-wake-01.yaml` (CardPuter): a mount boots, `sd remount` after `sd eject` works, `klog` shows no `sd/wake` liveness report, and a reboot during a copy leaves `/sd` mountable at the next boot. Pending a board.
 
+## Review addendum 2026-12-24 (second round: `-EBUSY` handled at the mount, the gate judges the last four bytes, the start token is a last resort, the empty slot costs one run)
+
 ## Review addendum 2026-12-24 (CHANGES_REQUESTED, all taken)
 
 CMD0 is never sent while the line reads busy (gate, shared 1.02 s busy budget, hard bound 60000 bytes, `-EBUSY`); a first CMD0 that a healthy card misses is not a wake; a CMD24 answered without a token is recovered with a block the CRC rejects; every reset that skips `esp_restart()` quiesces the card and a pytest finds a new one; the quiesce runs once; the select rises with one 0xFF byte before the bus is released; the fake card has CRC16, a stored sector, the 0x0B rejection, CMD0-in-busy counting and a 600 ms and a 1.2 s busy. ADR 055 carries the reasons.

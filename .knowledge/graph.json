@@ -5442,11 +5442,6 @@
   },
   {
    "count": 1,
-   "dst": "test_record_rejects_garbage",
-   "src": "specs/SPEC-twdt-01-kill-watchdog.md"
-  },
-  {
-   "count": 1,
    "dst": "test_stop_at_safe_point_exits",
    "src": "specs/SPEC-twdt-01-kill-watchdog.md"
   },
@@ -11567,6 +11562,11 @@
   },
   {
    "count": 2,
+   "dst": "test_a_card_late_to_pull_the_line_low_gets_no_cmd0",
+   "src": "tests/host/test_sd_wake.c"
+  },
+  {
+   "count": 2,
    "dst": "test_a_card_with_crc_off_stores_the_filler",
    "src": "tests/host/test_sd_wake.c"
   },
@@ -11608,6 +11608,11 @@
   {
    "count": 2,
    "dst": "test_forced_full_on_a_healthy_card_changes_nothing",
+   "src": "tests/host/test_sd_wake.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_the_start_token_is_a_last_resort_that_a_healthy_card_never_sees",
    "src": "tests/host/test_sd_wake.c"
   },
   {
@@ -12427,11 +12432,6 @@
   },
   {
    "count": 2,
-   "dst": "test_recover_caller_returns",
-   "src": "tests/host/test_svc_policy.c"
-  },
-  {
-   "count": 2,
    "dst": "test_recover_enomem_then_success",
    "src": "tests/host/test_svc_policy.c"
   },
@@ -12754,11 +12754,6 @@
    "count": 2,
    "dst": "test_rotary_clockwise_raises",
    "src": "tests/host/test_tone_ui.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_record_rejects_garbage",
-   "src": "tests/host/test_twdt_report.c"
   },
   {
    "count": 2,
@@ -32743,7 +32738,8 @@
    "tests/board/ram05_flash_load.yaml",
    "tests/board/ram05_heap_map.yaml",
    "tests/board/script04.sh",
-   "tests/board/sd-wake-01-reset.yaml",
+   "tests/board/sd-wake-01-reset-after.yaml",
+   "tests/board/sd-wake-01-reset-before.yaml",
    "tests/board/sd-wake-01.yaml",
    "tests/board/sd-write-01.yaml",
    "tests/board/serial-rx-01.yaml",
@@ -34041,6 +34037,7 @@
    "test_a_capture_group_that_did_not_match_fails_the_step_instead_of_raising",
    "test_a_capture_needs_one_group_and_a_loss_names_captures",
    "test_a_card_busy_longer_than_the_budget_gets_no_cmd0",
+   "test_a_card_late_to_pull_the_line_low_gets_no_cmd0",
    "test_a_card_the_host_owns_stops_the_run",
    "test_a_card_with_crc_off_stores_the_filler",
    "test_a_card_without_interface_is_spi",
@@ -36866,7 +36863,6 @@
    "test_receive_only_code_is_inside_the_receiver_guard",
    "test_receiver_tags_and_zero_runs_are_skipped_and_unaligned_is_read",
    "test_reconnect_by_port_survives_the_board_leaving_the_listing",
-   "test_record_rejects_garbage",
    "test_record_roundtrip_every_protocol",
    "test_record_written_with_elf",
    "test_recorded_archive_has_no_tls_member_and_no_errno_object",
@@ -36881,7 +36877,6 @@
    "test_recover_a_stop_still_cancels_the_handoff",
    "test_recover_all_fail_gives_up",
    "test_recover_caller_fails_twice_then_home",
-   "test_recover_caller_returns",
    "test_recover_enomem_then_success",
    "test_recover_home_fails_then_fallback",
    "test_recover_limbo_restarts_after_ten_seconds",
@@ -38233,6 +38228,7 @@
    "test_the_standard_api_part_of_the_backend_names_none_of_them",
    "test_the_standard_names_are_on_the_app_path_and_not_the_kernels",
    "test_the_standard_part_is_not_on_the_allowlist",
+   "test_the_start_token_is_a_last_resort_that_a_healthy_card_never_sees",
    "test_the_state_a_hand_off_brings_back_fails_with_enomem",
    "test_the_static_cost_of_the_unit_is_within_512_bytes",
    "test_the_static_rx_buffer_count_reaches_the_kconfig_fragment_only_when_declared",
