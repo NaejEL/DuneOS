@@ -1858,7 +1858,7 @@
 {"lang": "cpp", "lines": 4, "path": "tests/host/nofb0/_board.h", "sha256": "34d96118f633d8723a5029037fb5cda2af388eae0dc2345576330199542bb25b", "size": 171}
 {"lang": "cpp", "lines": 70, "path": "tests/host/osal_conformance.h", "sha256": "12eeb6a4c9343ac4b93449299b9afb2f4cef3ee804863a3a098b56c08a2f4748", "size": 3278}
 {"lang": "cpp", "lines": 90, "path": "tests/host/osal_conformance_runner.c", "sha256": "63d8bd1e0d7b2153fd4c013235f4d9c21880a236fc89229b8de20fb0fb78fdaf", "size": 2664}
-{"lang": "cpp", "lines": 1287, "path": "tests/host/osal_conformance_suite.c", "sha256": "2b0477c86a559cc012c41285d6ce6f5772e2b7459a1ae0533bb28c8e93c866d6", "size": 37366}
+{"lang": "cpp", "lines": 1319, "path": "tests/host/osal_conformance_suite.c", "sha256": "8e4103c50c218b52cc755bf46145e7d6c45ec9a0ee388eef172e5d01d2ae760f", "size": 38311}
 {"lang": "cpp", "lines": 8, "path": "tests/host/posix_suite/host_main.c", "sha256": "7c6b3bdb629872e698547e6b9bd1121269f63f2ce2456327e71f7d8ff1feaa92", "size": 200}
 {"lang": "cpp", "lines": 126, "path": "tests/host/posix_suite/test_psx_harness.c", "sha256": "4fd380f8fabea334c56ee01c72fd381660aa6acaa2d85332ba8e120fb0645e5f", "size": 4359}
 {"lang": "cpp", "lines": 23, "path": "tests/host/services_slots_kernel.c", "sha256": "e61dd3556daaef6a047f7649f9758d17892d1483f462d088fe0607f499bd12e2", "size": 786}

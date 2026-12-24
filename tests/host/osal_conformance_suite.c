@@ -1084,6 +1084,38 @@ OSAL_TEST(C20, portable, a_stopped_task_runs_nothing_when_suspend_returns)
     osal_task_delete(h);
 }
 
+static void spinning_victim(void *raw)
+{
+    victim_t *v = raw;
+    osal_task_sem();
+    v->started = 1;
+    for (;;) {
+        const uint32_t from = osal_uptime_ms();
+        while (osal_uptime_ms() - from < 15) {
+        }
+        v->counter++;
+        osal_task_yield();
+    }
+}
+
+/* The victim spends 15 ms between two OSAL calls: a stop that returned at once would
+ * leave it running to the end of that stretch, and its counter would still move. */
+OSAL_TEST(C20, portable, a_task_busy_between_os_calls_has_stopped_when_suspend_returns)
+{
+    victim_t v = { 0 };
+    osal_task_t h = spawn_any("c20spin", spinning_victim, &v);
+    OSAL_CHECK(osal_conf_wait_flag(&v.started, 1000));
+    osal_delay_ms(5);
+    osal_task_suspend(h);
+    int at_return = v.counter;
+    osal_delay_ms(60);
+    OSAL_CHECK_INT(v.counter, at_return);
+    osal_task_resume(h);
+    osal_delay_ms(60);
+    OSAL_CHECK(v.counter > at_return);
+    osal_task_delete(h);
+}
+
 OSAL_TEST(C20, portable, a_task_stopped_in_a_delay_is_deleted_at_once)
 {
     victim_t v = { 0 };
