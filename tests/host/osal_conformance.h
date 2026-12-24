@@ -47,8 +47,9 @@ unsigned osal_conf_task_sem_released(void);
 bool osal_conf_overflow_dispatch(osal_task_t task, const char *name);
 
 /* Runs every registered test, prints one line each and a summary, and returns the
- * process exit status: 0 when none failed and no `portable` test was skipped. A
- * backend with no scheduler passes skip_scheduler, which names each `scheduler` test. */
+ * process exit status: 0 when none failed and none was skipped, `portable` or not. A
+ * backend with no scheduler passes skip_scheduler, which names each `scheduler` test
+ * and is the only way to leave one out without failing the run. */
 int osal_conf_run(const char *title, bool skip_scheduler);
 
 #define OSAL_SKIP(why) do { osal_conf_skip(why); return; } while (0)

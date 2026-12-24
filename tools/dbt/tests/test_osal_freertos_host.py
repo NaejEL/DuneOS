@@ -65,3 +65,9 @@ def test_a_build_file_that_names_it_is_caught():
     files = {"kernel/duneos_kernel/sources.cmake": 'list(APPEND S "third_party/freertos-kernel/tasks.c")\n',
              "kernel/duneos_kernel/src/x.c": "freertos-kernel\n"}
     assert references_in_target_builds(files) == ["kernel/duneos_kernel/sources.cmake"]
+
+
+def test_a_skip_in_a_run_that_includes_the_scheduler_fails_the_run():
+    runner = blob("tests/host/osal_conformance_runner.c")
+    assert "t->tag == OSAL_CONF_portable || !skip_scheduler" in runner
+    assert "bad_skips" in runner.split("return (failed", 1)[1].split(";", 1)[0]

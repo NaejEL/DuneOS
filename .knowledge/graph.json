@@ -5296,11 +5296,6 @@
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
   },
   {
-   "count": 1,
-   "dst": "wifi_netif_connect_begin",
-   "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
-  },
-  {
    "count": 2,
    "dst": "wifi_netif_connect_cancel",
    "src": "kernel/duneos_kernel/src/drivers/net/drv_wifi.c"
@@ -5407,11 +5402,6 @@
   },
   {
    "count": 1,
-   "dst": "wifi_netif_connect_begin",
-   "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.c"
-  },
-  {
-   "count": 1,
    "dst": "wifi_netif_connect_cancel",
    "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.c"
   },
@@ -5423,11 +5413,6 @@
   {
    "count": 1,
    "dst": "wifi_netif_connect_abort",
-   "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.h"
-  },
-  {
-   "count": 1,
-   "dst": "wifi_netif_connect_begin",
    "src": "kernel/duneos_kernel/src/drivers/net/wifi_netif.h"
   },
   {
@@ -20006,11 +19991,6 @@
    "src": "tests/host/test_wifi_netif.c"
   },
   {
-   "count": 6,
-   "dst": "wifi_netif_connect_begin",
-   "src": "tests/host/test_wifi_netif.c"
-  },
-  {
    "count": 2,
    "dst": "test_a_connect_failing_with_enetdown_is_a_user_disconnect",
    "src": "tests/host/test_wifi_policy.c"
@@ -28618,6 +28598,11 @@
   {
    "count": 1,
    "dst": "test_a_build_file_that_names_it_is_caught",
+   "src": "tools/dbt/tests/test_osal_freertos_host.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_skip_in_a_run_that_includes_the_scheduler_fails_the_run",
    "src": "tools/dbt/tests/test_osal_freertos_host.py"
   },
   {
@@ -37922,6 +37907,7 @@
    "tests/host/test_nfc_write.c",
    "tests/host/test_osal_conformance.c",
    "tests/host/test_osal_conformance_freertos.c",
+   "tests/host/test_osal_conformance_runner.c",
    "tests/host/test_osal_evgrp.c",
    "tests/host/test_osal_mem.c",
    "tests/host/test_osal_misc.c",
@@ -39691,6 +39677,7 @@
    "test_a_single_bit_names_its_permission",
    "test_a_single_click_does_not_latch",
    "test_a_single_frame_is_not_enough",
+   "test_a_skip_in_a_run_that_includes_the_scheduler_fails_the_run",
    "test_a_slot_task_with_net_admin_is_permitted",
    "test_a_slot_task_without_it_is_refused_with_one_log_line",
    "test_a_small_buffer_is_cut_and_terminated",
@@ -43425,7 +43412,6 @@
    "validate_flash_and_dcache",
    "validate_wifi_min_free_internal",
    "wifi_netif_connect_abort",
-   "wifi_netif_connect_begin",
    "wifi_netif_connect_cancel",
    "wifi_shared_handler_attach",
    "write_toolchain_path_marker"

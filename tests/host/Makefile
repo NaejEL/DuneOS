@@ -43,7 +43,7 @@ TESTS += test_chunk_pool test_heap_map
 TESTS += test_osal_evgrp test_osal_utimer test_osal_misc
 
 # OSAL-05A, OSAL-05B
-TESTS += test_osal_conformance test_osal_conformance_freertos
+TESTS += test_osal_conformance test_osal_conformance_runner test_osal_conformance_freertos
 
 # APP-DATA-01
 TESTS += test_share_path
@@ -1384,6 +1384,10 @@ test_osal_conformance: test_osal_conformance.c osal_conformance_runner.c osal_co
                        osal_conformance.h $(OSAL_SRC) $(OSAL_HDR)
 	$(CC) $(CFLAGS) -pthread -I$(KINC) -I. test_osal_conformance.c osal_conformance_runner.c \
 	    osal_conformance_suite.c $(OSAL_SRC) -o $@
+
+test_osal_conformance_runner: test_osal_conformance_runner.c osal_conformance_runner.c \
+                              osal_conformance.h $(OSAL_HDR)
+	$(CC) $(CFLAGS) -I$(KINC) -I. test_osal_conformance_runner.c osal_conformance_runner.c -o $@
 
 # OSAL-05B: the same suite, scheduler tests included, on the standard FreeRTOS backend
 # (osal_freertos.c) over upstream FreeRTOS-Kernel's GCC/Posix port, one core. The kernel is
