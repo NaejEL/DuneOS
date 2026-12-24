@@ -109,7 +109,7 @@ def test_flash_and_monitor_carry_the_same_target_as_the_build(root, monkeypatch)
     ESP_IDF.monitor("/dev/ttyACM0", build, sdk)
 
     prefix = _target(root, A)
-    assert calls == [prefix + ["build"], prefix + ["-p", "/dev/ttyACM0", "flash"],
+    assert calls == [prefix + ["build"], prefix + ["-p", "/dev/ttyACM0", "flash", "--all"],
                      prefix + ["-p", "/dev/ttyACM0", "monitor"]]
 
 

@@ -92,11 +92,14 @@ def test_the_sdmmc_slot_is_rebuilt_before_a_re_init_and_never_reset_in_place():
     assert len(re.findall(r"s_sdmmc_slot_used\s*=\s*true", vfs)) == 1
 
 
-def test_the_controller_is_initialised_once_across_retries():
+def test_no_flag_remembers_a_controller_the_driver_may_have_deleted():
     vfs = _kernel_sources()["kernel/duneos_kernel/src/vfs.c"]
+    assert "s_sdmmc_host_up" not in vfs
     start = vfs.index("sd_sdmmc_host_ensure(void)")
     body = vfs[start:vfs.index("\n}\n", start)]
-    assert re.search(r"if\s*\(!s_sdmmc_host_up\)\s*\{\s*err = sdmmc_host_init\(\)", body)
+    assert body.startswith("sd_sdmmc_host_ensure(void)\n{\n    if (s_sdmmc_up) return ESP_OK;")
+    assert re.search(r"err = sdmmc_host_init\(\);", body)
+    assert body.index("sdmmc_host_init()") < body.index("sdmmc_host_init_slot(")
 
 
 def test_an_sdmmc_probe_timeout_is_one_info_line_and_real_failures_stay_errors():

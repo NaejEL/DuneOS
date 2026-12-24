@@ -40,3 +40,7 @@ The Guition JC4880P443C's radio is an ESP32-C6 running Espressif's esp_hosted sl
 - **The kernel decides policy.** Refused (ADR 009): downgrade rules, battery thresholds and confirmation change faster than a kernel and must not cost a reflash.
 - **Vendor the slave binary.** Refused: a binary in git cannot be audited against its source. The recipe is committed, the image is rebuilt and its hash is pinned.
 - **One ioctl that takes the whole image.** Refused: no buffer sized from file content (MEM-01), and a hash of what was sent needs the stream.
+
+## Addendum — ESP-IDF 6.1.1 (2026-12)
+
+The companion image stays built with ESP-IDF 6.0.1, the version its `dependencies.lock` and the catalogue hash record. `recipe.yaml` names it (`idf: 6.0.1`) and `dbt companion build` refuses any other tree before it fetches anything. The host side, `esp_hosted` 2.11.7, stays pinned and talks to the 2.3.2 firmware the board ships with.

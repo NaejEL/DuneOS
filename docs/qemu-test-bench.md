@@ -39,7 +39,7 @@ on PATH even after it is installed. So `dbt qemu`:
 3. prepends the resolved directory to the PATH of the `idf.py qemu` child, so ESP-IDF's own
    `qemu` action finds the same binary.
 
-Expected version, as pinned by ESP-IDF v6.0.1: **`esp_develop_9.2.2_20250817`**.
+Expected version, as pinned by ESP-IDF v6.1.1: **`esp_develop_9.2.2_20260417`**.
 
 The resolution happens before bspgen, the kernel build, the app build and the image compose —
 a broken setup costs seconds, not a full build. Exit code **4** if the emulator is still

@@ -42,6 +42,12 @@ def find_toolchain_root() -> Path | None:
     return _env.find_idf_root()
 
 
+def stale_build_problem(build_dir: Path, sdkconfig: Path | None = None) -> str:
+    """The refusal for a build directory configured by another ESP-IDF, or ""."""
+    root = _env.find_idf_root()
+    return _env.stale_build_problem(build_dir, root, sdkconfig) if root else ""
+
+
 def explain_missing() -> str:
     """Why no install was found: the trees of another version that were seen."""
     return _env.explain_missing()
@@ -321,6 +327,9 @@ def build_kernel(board_dir: Path, build_dir: Path, port: str | None,
     idf_root = find_toolchain_root()
     if not idf_root:
         sys.exit("ERROR: ESP-IDF not found. Run 'dbt setup'.")
+    stale = _env.stale_build_problem(build_dir, idf_root, sdkconfig)
+    if stale:
+        sys.exit(f"ERROR: {stale}")
     return _run_idf(idf_root,
                     ["-B", str(build_dir)] + _sdkconfig_args(sdkconfig) + ["build"],
                     stream=stream)
@@ -338,8 +347,15 @@ def flash_kernel(build_dir: Path, port: str, baud: int,
     idf_root = find_toolchain_root()
     if not idf_root:
         sys.exit("ERROR: ESP-IDF not found. Run 'dbt setup'.")
-    return _run_idf(idf_root, _build_target_args(build_dir, sdkconfig)
-                    + ["-p", port, "flash"], stream=stream)
+    return _run_idf(idf_root, flash_args(build_dir, port, sdkconfig), stream=stream)
+
+
+def flash_args(build_dir: Path, port: str, sdkconfig: Path | None = None) -> list[str]:
+    """The idf.py arguments of a kernel flash. `--all` turns off ESP-IDF's fast
+    reflash, which writes only what differs from the last flashed build of this
+    directory: one build directory flashed to several boards would skip regions."""
+    return (_build_target_args(build_dir, sdkconfig)
+            + ["-p", port, "flash", "--all"])
 
 
 def _flash_kernel_esptool(build_dir: Path, port: str, baud: int,
@@ -629,7 +645,7 @@ def _kill_idf(proc) -> None:
 
 QEMU_PROGRAM      = "qemu-system-xtensa"
 QEMU_TOOL         = "qemu-xtensa"
-QEMU_TOOL_VERSION = "esp_develop_9.2.2_20250817"
+QEMU_TOOL_VERSION = "esp_develop_9.2.2_20260417"
 
 
 def qemu_platform_supported() -> bool:
@@ -716,7 +732,7 @@ def qemu_psram_args(psram_mb: int) -> str:
     """QEMU arguments that make the machine model the board's declared PSRAM.
 
     `idf.py qemu` hardcodes `-M esp32s3 -m 32M` for every ESP32-S3, and on that
-    machine `-m` sizes the emulated `ssi_psram` device. ESP-IDF v6.0.1 has no
+    machine `-m` sizes the emulated `ssi_psram` device. ESP-IDF v6.1.1 has no
     say in the matter: `CONFIG_SPIRAM_TYPE_*` is a vestigial Kconfig choice
     that no source in `components/esp_psram` reads, so the driver always
     auto-detects and maps whatever the model reports. Mapping 32 MiB fills the

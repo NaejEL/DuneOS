@@ -197,3 +197,9 @@ The contract block of `libdune.h` gains one line and no rule changes. `pthread_c
 ## Addendum — POSIX-04 (signals)
 
 A handler cannot be installed from a captured run: `duneos_signal_register` returns `EPERM` (ADR 064). A default or ignored disposition is accepted and stores nothing.
+
+## Addendum — ESP-IDF 6.1: stdin, stdout and stderr are fds 0, 1 and 2 (2026-12)
+
+ESP-IDF 6.1 opens its three streams in `esp_libc_init_global_stdio()`: stdin is fd 0, stdout fd 1 and stderr fd 2, each a separate open of `/dev/console` (6.0 gave fd 0 to the device, fd 1 to stdin and fd 2 to stdout and stderr). The bind of this ADR therefore replaces stdout itself: after the first captured run every ESP-IDF log line written through stdout would land in `/dev/shellpipe`, in the output of whatever command is running.
+
+The log no longer goes through stdout. Boot installs a log writer (`platform/esp_idf/duneos_entry/console_log.c`, `esp_log_set_vprintf`) that writes each line to the console through an esp_vfs handle of its own, opened once and in no table an app or the loader can reach. fds 0 to 2 keep the numbers this ADR relies on; what changed is that nothing the kernel logs depends on fd 1. `tests/host/test_console_log.c` models the 6.1 order, the first bind and a log line from another task and from the child's own task. The USB console boards replace the writer with their CDC one, as before.

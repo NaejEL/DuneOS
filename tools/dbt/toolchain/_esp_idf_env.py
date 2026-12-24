@@ -18,8 +18,6 @@ _IDF_FILE   = DUNEOS_ROOT / MARKER_FILE
 
 IDF_REQUIRED = (6, 1)            # major, minor: any 6.1.x, no other line
 IDF_REQUIRED_LABEL = "v6.1.1"     # the release DuneOS is built and tested on
-TOOLS_MARKER_FILE = ".duneos_idf_tools"   # optional per-worktree IDF_TOOLS_PATH (gitignored)
-_TOOLS_FILE = DUNEOS_ROOT / TOOLS_MARKER_FILE
 
 
 def idf_version(idf_root: Path) -> tuple[int, int, int] | None:
@@ -104,6 +102,15 @@ def find_idf_root() -> Path | None:
     return None
 
 
+def find_idf_root_of(needed: str) -> Path | None:
+    """A tree of exactly this version ("6.0.1"), wherever it sits: the companion firmware
+    keeps the ESP-IDF its lock file records, whatever the repository builds with."""
+    for p in _candidate_roots():
+        if _is_idf_tree(p) and idf_version(p) is not None and "%d.%d.%d" % idf_version(p) == needed:
+            return p
+    return None
+
+
 def explain_missing() -> str:
     """Why find_idf_root found nothing: the wrong-version trees that were seen."""
     seen: list[str] = []
@@ -127,16 +134,20 @@ def find_idf_activate_script(idf_root: Path) -> Path | None:
     return candidate if candidate.exists() else None
 
 
-def idf_tools_path() -> Path:
-    """The tools directory of a git-clone install: IDF_TOOLS_PATH, the per-worktree
-    .duneos_idf_tools marker, then ~/.espressif (the installer's default)."""
+def idf_tools_path(idf_root: Path | None = None) -> Path:
+    """The tools directory of a git-clone install: IDF_TOOLS_PATH, then a
+    ~/.espressif-<x.y.z> directory named after the tree's version (a second ESP-IDF
+    next to the first, each with its own tools), then ~/.espressif (the installer's
+    default)."""
     env = os.environ.get("IDF_TOOLS_PATH")
     if env:
         return Path(env)
-    if _TOOLS_FILE.exists():
-        text = _TOOLS_FILE.read_text().strip()
-        if text:
-            return Path(text)
+    if idf_root is not None:
+        found = re.search(r"(\d+\.\d+\.\d+)", idf_root.name)
+        if found:
+            versioned = Path.home() / f".espressif-{found.group(1)}"
+            if versioned.is_dir():
+                return versioned
     return Path.home() / ".espressif"
 
 
@@ -182,7 +193,7 @@ def _activation_env(idf_root: Path) -> dict:
 
     1. The installer's activate_idf_<this version>.sh, when it exists.
     2. A git clone: `idf_tools.py export` against the tools directory (IDF_TOOLS_PATH,
-       .duneos_idf_tools or ~/.espressif). Nothing is written outside the repository.
+       ~/.espressif-<version> or ~/.espressif). Nothing is written outside the repository.
     3. The caller's own environment (export.sh already sourced).
     """
     script = find_idf_activate_script(idf_root)
@@ -207,7 +218,7 @@ def _activation_env(idf_root: Path) -> dict:
             return env
         return os.environ.copy()
 
-    tools = idf_tools_path()
+    tools = idf_tools_path(idf_root)
     idf_tools = idf_root / "tools" / "idf_tools.py"
     if not idf_tools.exists() or not tools.is_dir():
         return os.environ.copy()
@@ -291,3 +302,31 @@ def run_wizard(console=None) -> bool:
 
 def write_marker(idf_root: Path) -> None:
     _IDF_FILE.write_text(str(idf_root) + "\n")
+
+
+_CACHE_IDF_PATH = re.compile(r"^esp-idf_SOURCE_DIR:[A-Z]+=(.*)$", re.MULTILINE)
+_SDKCONFIG_IDF = re.compile(r"\(ESP-IDF\)\s+v?(\d+)\.(\d+)")
+
+
+def stale_build_problem(build_dir: Path, idf_root: Path, sdkconfig: Path | None = None) -> str:
+    """The one message for a build directory configured by another ESP-IDF, or "".
+
+    CMake's cache keeps the ESP-IDF source directory it was configured with (esp-idf_SOURCE_DIR) and the sdkconfig header the
+    version that wrote it; neither survives a change of tree, so the directory is removed
+    by hand rather than rebuilt half-way.
+    """
+    cache = build_dir / "CMakeCache.txt"
+    if cache.exists():
+        m = _CACHE_IDF_PATH.search(cache.read_text(errors="replace"))
+        if m and m[1].strip() and Path(m[1].strip()) != idf_root:
+            return (f"{build_dir} was configured with ESP-IDF at {m[1].strip()}, not {idf_root}. "
+                    f"Remove it and build again: rm -rf {build_dir}")
+    cfg = sdkconfig if sdkconfig is not None else build_dir / "sdkconfig"
+    if cfg.exists():
+        with cfg.open(errors="replace") as f:
+            head = f.read(400)
+        m = _SDKCONFIG_IDF.search(head)
+        if m and (int(m[1]), int(m[2])) != IDF_REQUIRED:
+            return (f"{build_dir} holds a configuration made by ESP-IDF {m[1]}.{m[2]}, "
+                    f"not {IDF_REQUIRED_LABEL}. Remove it and build again: rm -rf {build_dir}")
+    return ""

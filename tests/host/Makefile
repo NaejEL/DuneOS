@@ -39,6 +39,9 @@ TESTS += test_netmem test_netmem_silent test_netmem_probe test_netmem_bringup
 TESTS += test_wifi_policy test_lwipstats test_lwipstats_file test_heap_regions
 TESTS += test_chunk_pool test_heap_map
 
+# IDF-611-01: the log line has a console handle of its own
+TESTS += test_console_log
+
 # WIFI-BLOB-02
 TESTS += test_osal_evgrp test_osal_utimer test_osal_misc
 
@@ -735,6 +738,11 @@ test_tmpfs_store: test_tmpfs_store.c $(KINC)/duneos/tmpfs_store.h \
 # the SHIPPED header.
 test_chunk_pool: test_chunk_pool.c $(KINC)/duneos/chunk_pool.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_chunk_pool.c -o $@
+
+test_console_log: test_console_log.c $(ROOT)/platform/esp_idf/duneos_entry/console_log.c \
+                  $(ROOT)/platform/esp_idf/duneos_entry/console_log.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/platform/esp_idf/duneos_entry test_console_log.c \
+	      $(ROOT)/platform/esp_idf/duneos_entry/console_log.c -o $@
 
 test_heap_map: test_heap_map.c $(KINC)/duneos/heap_map.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_heap_map.c -o $@

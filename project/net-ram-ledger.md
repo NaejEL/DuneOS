@@ -454,3 +454,61 @@ ADR 008, RAM-05 addendum. Static cost, from the objects of the CardPuter build: 
 | m5stack-core, guition-jc4880p443c, kincony-A16 | any | unchanged | neither region exists: no effect expected |
 
 INTERNAL free on the CardPuter drops by up to 16384 B (the 16 KB half of the data cache leaves the allocator) less the `/tmp` chunks that moved into the pool; the WiFi pre-flight (`drv_wifi.c`, 44144 B) stops counting it.
+
+## ESP-IDF 6.1.1 move (IDF-611-01)
+
+Static figures, per board, 6.0.1 on the base commit against 6.1.1 on `factory/idf-611-01`. The
+rule: no unexplained loss; a loss above 1 KB of internal RAM on the CardPuter or the M5Stack Core
+goes to the owner before merge. Every difference of 64 B or more is attributed to an archive or
+object. `python3 tools/dbt.py ram-ledger static --board <board> --check` and `dbt system size`
+are the gates; a budget value changes only with its cause written here.
+
+Read from the 6.1.1 libraries and sources, not measured:
+
+| Source | Effect |
+| --- | --- |
+| `esp_libc` `picolibc_init.c` | `stderr` gets its own 128 B buffer and stream object, about 0.2 KB, every board |
+| WiFi blob static data | +502 B on the S3; on the ESP32 +502 to +1354 B depending on whether an unused WiFi-Aware table is linked |
+| IRAM | small moves both ways; on the S3 IRAM is heap, on the M5Stack Core it is the exec pool (74320 B, 48080 B kept) |
+| `CONFIG_FATFS_ALLOC_PREFER_ALIGNED_WORK_BUFFERS=n`, `CONFIG_ESP_WIFI_ENABLE_WPA3_OWE_SOFTAP=n` | set by DuneOS: keeps 6.0's placement and leaves the OWE soft AP out |
+
+Measured (DRAM, IRAM, flash image, partition fill, the Core's exec pool from `_iram_end`):
+
+| Board | Base 6.0.1 | This branch 6.1.1 | Status |
+| --- | --- | --- | --- |
+| m5stack-cardputer | - | - | the 6.1.1 build is made by the cycle; the 6.0.1 base build and the other three boards need a board selected by `.duneos_board`, which the building cycle may not change |
+| lilygo-t-embed-cc1101 | - | - | pending, as above |
+| m5stack-core | - | - | pending, as above |
+| guition-jc4880p443c | - | - | pending, as above |
+
+What the building cycle measured on the one board it can build (the CardPuter, 6.1.1,
+`build-m5stack-cardputer/duneos.map`):
+
+| Figure | Recorded (6.0.1 budget) | 6.1.1 | Difference |
+| --- | --- | --- | --- |
+| `wifi_blob` DRAM | 17257 B | 18247 B | +990 B |
+| `wifi_blob` IRAM | 6297 B | 6727 B | +430 B |
+| kernel image against its 1536 KB partition slot | - | 1180.2 KB (76 %) | - |
+
+`dbt ram-ledger static --board m5stack-cardputer --check` therefore exits 1: both blob rows exceed
+the 256 B tolerance. `ram_budget.yaml` is left unchanged, because the cause is not yet attributed
+to an archive or object: the per-archive sizes of the 6.0.1 base are needed for that (the
+6.1.1 split is, in bytes of DRAM/IRAM, `libnet80211.a` 9178/0, `libphy.a` 3294/5138, `libpp.a`
+3914/1168, `libesp_phy.a` 52/299, `libesp_coex.a` 0/122, `libesp_wifi.a` 486/305). The read estimate
+above (+502 B of blob data) is below the +990 B seen, so the difference is an open item for the
+owner (Q4: a loss above 1 KB of internal RAM on the CardPuter or the Core goes to the owner;
+this one is under 1 KB for the blob alone, and the other components' differences are still unknown).
+`dbt system size` could not run for lack of built apps (`dbt system build` waits behind the
+shared queue); the 6.0.1 base, the three other boards, `dbt system size` per profile and the Core's
+exec pool from `_iram_end` need a board selected by `.duneos_board` and are left to the
+orchestrator's campaign.
+
+PHY: the plain ESP32 uses the same `esp-phy-lib` submodule as the S3 (`components/esp_phy/lib`,
+commit `20f1db05`, recorded in `DEPENDENCIES.yaml`); the ESP32 library inside it is
+`esp32/libphy.a`. The component itself is ESP-IDF's own `esp_phy`, not a managed one, so
+`dependencies.lock` has nothing to record for it.
+
+Recovery list, in the order AC17 fixes, to price only if a loss shows: options that came with 6.1
+and that DuneOS does not use; the separate `stderr` buffer; the WiFi task stack
+(`wifi_init_config_t`, only with a measured high-water mark); blob tables that are linked but
+unused.

@@ -117,8 +117,21 @@ def build(entry_id: str, root: Path | None = None, runner=None, idf_cmd=None, id
         out(f"ERROR: the recipe builds {recipe['version']}, the catalogue says {entry['version']}")
         return EXIT_FAIL
 
+    needed = str(recipe.get("idf") or "")
+    if not needed:
+        out(f"ERROR: {recipe['dir'] / 'recipe.yaml'} names no ESP-IDF version ('idf:')")
+        return EXIT_FAIL
     if runner is None:
-        runner, idf_cmd, idf_root = _idf_runner()
+        try:
+            runner, idf_cmd, idf_root = _idf_runner(needed)
+        except CompanionError as exc:
+            out(f"ERROR: {exc}")
+            return EXIT_FAIL
+    elif idf_root is not None:
+        problem = idf_problem(needed, idf_root)
+        if problem:
+            out(f"ERROR: {problem}")
+            return EXIT_FAIL
     work = root / firmware.BUILD_REL / entry_id / "work"
     if work.exists():
         shutil.rmtree(work)
@@ -185,13 +198,28 @@ def build(entry_id: str, root: Path | None = None, runner=None, idf_cmd=None, id
     return EXIT_OK
 
 
-def _idf_runner():
+def idf_problem(needed: str, idf_root: Path) -> str:
+    """Why the tree at idf_root is not the ESP-IDF `needed` (a "6.0.1"), or "" when it is."""
+    from .toolchain import _esp_idf_env as env
+
+    found = env.idf_version(Path(idf_root))
+    if found is not None and "%d.%d.%d" % found == needed:
+        return ""
+    seen = "an unreadable version" if found is None else "v%d.%d.%d" % found
+    return (f"this image is built with ESP-IDF v{needed} (recipe.yaml); {idf_root} is {seen}. "
+            f"Point a tree of v{needed} at the build with IDF_PATH.")
+
+
+def _idf_runner(needed: str):
     import subprocess
     from .toolchain import _esp_idf_env as env
 
-    root = env.find_idf_root()
+    root = env.find_idf_root_of(needed)
     if root is None:
-        raise CompanionError("ESP-IDF is not set up: run `dbt setup`")
+        raise CompanionError(
+            f"this image is built with ESP-IDF v{needed} (recipe.yaml) and none was found. "
+            f"Install v{needed} and set IDF_PATH to it; the repository's own ESP-IDF "
+            f"({env.IDF_REQUIRED_LABEL}) is not used for it.")
     python = env.idf_python(root)
     idf_py = root / "tools" / "idf.py"
     if python is None or not idf_py.exists():

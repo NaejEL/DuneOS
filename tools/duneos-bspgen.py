@@ -2527,7 +2527,7 @@ def generate_sdkconfig_board(board: dict) -> str:
 
     # ---- Memory protection (must be off for dynamic code loading) ----
     lines += ["# Dynamic app loading requires no MEMPROT",
-              "CONFIG_ESP_SYSTEM_MEMPROT_FEATURE=n", ""]
+              "CONFIG_ESP_SYSTEM_MEMPROT=n", ""]
 
     # ---- DuneOS drivers ----
     lines += ["# DuneOS kernel drivers", "CONFIG_DUNEOS_DRV_NULL=y",

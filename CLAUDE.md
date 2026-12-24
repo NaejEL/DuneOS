@@ -12,7 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Current dev board:** M5Stack CardPuter (ESP32-S3FN8 — 8 MB embedded flash, **no PSRAM**).
 **Reference board:** ESP32-S3-DevKitC (with PSRAM).
-**Toolchain:** ESP-IDF v6.0.1, CMake, `xtensa-esp32s3-elf-gcc`.
+**Toolchain:** ESP-IDF v6.1.1, CMake, `xtensa-esp32s3-elf-gcc`.
 
 ## Build & Test Commands
 
@@ -327,7 +327,7 @@ phase status, the ones below plus every closed one, lives in [`ROADMAP.md`](ROAD
 - **UART0 (GPIO43/44) on the CardPuter has no physical header** — inaccessible. Never route klog or console to UART0. Since AUDIO-01 the board declares no UART0 at all (no `/dev/uart0`): GPIO43 is the speaker's I2S word select.
 - **`dprintf` through a `va_list`-accepting function pointer is UB in C** — libdune's `dprintf` uses `vsnprintf` + `write()` instead.
 - **`__duneos_api_ptr` must be in `.data`, not `.bss`** — `libdune_ptr.c` initialises it to `(const duneos_api_t *)0` explicitly. A BSS symbol has `SHN_COMMON` and the loader's DEFINED-symbol scan skips it.
-- **cJSON is the `third_party/cjson` submodule, compiled in place by the loader** (`duneos_loader/CMakeLists.txt:10`) — ESP-IDF v6.0.1 no longer ships `json` as a built-in component. Never put `json` or `espressif__cjson` back into the loader's REQUIRES. It is not vendored under `duneos_loader/src/`, which holds only `loader.c` and `manifest_depth.c` since DUP-01 moved the ELF reader to the shared `lib/elf/` (ADR 043, compiled in place the same way); a clone without `--recursive` has no cJSON at all.
+- **cJSON is the `third_party/cjson` submodule, compiled in place by the loader** (`duneos_loader/CMakeLists.txt:10`) — ESP-IDF v6.1.1 no longer ships `json` as a built-in component. Never put `json` or `espressif__cjson` back into the loader's REQUIRES. It is not vendored under `duneos_loader/src/`, which holds only `loader.c` and `manifest_depth.c` since DUP-01 moved the ELF reader to the shared `lib/elf/` (ADR 043, compiled in place the same way); a clone without `--recursive` has no cJSON at all.
 - **`duneos_slot_info_t` in libdune.h must stay in sync with supervisor.h** — both hardcode `64` instead of `DUNEOS_APP_NAME_MAX`. If the kernel struct changes, both must be updated + `DUNEOS_ABI_VERSION` bumped.
 - **Xtensa stack alignment for `xTaskCreateStaticPinnedToCore`** — stack buffer must be 16-byte aligned: `heap_caps_aligned_alloc(16, size, MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)`. `StaticTask_t` TCB must outlive the task.
 - **`RINGBUF_TYPE_BYTEBUF` + counting semaphore is wrong for CDC RX** — `vRingbufferReturnItem` advances by the contiguous block size, not `maxSize`. Bytes after the first in a multi-byte USB packet are silently dropped. Use `xStreamBufferCreate(size, 1)` instead.

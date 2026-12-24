@@ -193,7 +193,8 @@ jobs:
           # NET-SEND-01 added 4 (the TCP_SNDLOWAT row is the record, the lwIP component carries it exactly once, the parser sees a missing or different definition, the send sweep scripts cover every chunk and mode) and raised it by 4; its host suites have no CI floor.
           # FLASH-LOOKUP-01 added 2 (test_readdir_no_stat.py: no listing calls stat() before it reads d_type, with its planted case) and raised it by 2; test_flash_lookup is a host C suite, which has no CI floor.
           # Train 2026-12-24 added 5 (test_app_data_deploy.py: the deploy sweep removes only recorded programs, on a directory and over MTP, never a path outside bin and apps, nothing after a failed deploy) and set the floor to what runs here: 4567 collected, less the 27 this job skips (16 with nothing to check, 11 for want of a cross compiler).
-          FLOOR=4540
+          # IDF-611-01 added 24 (tools/dbt/tests/test_idf_611_toolchain.py: the 6.1.x gate and its refusals, the activation layouts, a stale build directory, the full flash, the CI and QEMU pins, the companion's own ESP-IDF, the board scripts, the DSI callback, no SDMMC wrap, the Kconfig defaults, the lock file, the log writer, the build step refusing a stale directory) and raised it by 24; test_console_log is a host C suite, which has no CI floor.
+          FLOOR=4564
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
@@ -334,7 +335,7 @@ jobs:
   kernel-build:
     needs: discover
     runs-on: ubuntu-latest
-    container: espressif/idf:v6.0.1
+    container: espressif/idf:v6.1.1
     strategy:
       fail-fast: false
       matrix:
@@ -406,7 +407,7 @@ jobs:
   qemu-smoke:
     needs: discover
     runs-on: ubuntu-latest
-    container: espressif/idf:v6.0.1
+    container: espressif/idf:v6.1.1
     strategy:
       fail-fast: false
       matrix:
@@ -470,7 +471,7 @@ jobs:
   profile-check:
     needs: discover
     runs-on: ubuntu-latest
-    container: espressif/idf:v6.0.1
+    container: espressif/idf:v6.1.1
     steps:
       - uses: actions/checkout@v4
       - name: Fetch submodules (retry)
@@ -521,7 +522,7 @@ jobs:
   apps-build:
     needs: discover
     runs-on: ubuntu-latest
-    container: espressif/idf:v6.0.1
+    container: espressif/idf:v6.1.1
     strategy:
       fail-fast: false
       matrix:
@@ -570,7 +571,7 @@ jobs:
   apps-buildall:
     needs: discover
     runs-on: ubuntu-latest
-    container: espressif/idf:v6.0.1
+    container: espressif/idf:v6.1.1
     strategy:
       fail-fast: false
       matrix:
@@ -616,7 +617,7 @@ jobs:
   profile-pack:
     needs: discover
     runs-on: ubuntu-latest
-    container: espressif/idf:v6.0.1
+    container: espressif/idf:v6.1.1
     strategy:
       fail-fast: false
       matrix:

@@ -807,7 +807,7 @@ def _qemu_missing():
     print("  Tried: $DUNEOS_QEMU, the ESP-IDF tools tree "
           "(~/.espressif/tools/qemu-xtensa/<version>/qemu/bin), PATH, then\n"
           "  `idf_tools.py install qemu-xtensa` (expected version "
-          "esp_develop_9.2.2_20250817).", file=sys.stderr)
+          "esp_develop_9.2.2_20260417).", file=sys.stderr)
     print("  See docs/qemu-test-bench.md.", file=sys.stderr)
     sys.exit(EXIT_QEMU_MISSING)
 

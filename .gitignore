@@ -7,7 +7,6 @@ build-*/
 .duneos_board
 .duneos_port
 .duneos_idf
-.duneos_idf_tools
 .duneos_sd
 .duneos_profile
 

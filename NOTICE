@@ -82,7 +82,7 @@ esp_hosted_slave_c6    (image esp_hosted_slave_c6_sdio in firmware/catalogue.yam
                        2.11.7 (commit f8cb41c25a6dbcc34e2c6ce29c0916994c7b7059)
                        from the ESP Component Registry. DuneOS does not vendor
                        the source: `dbt companion build` rebuilds the image with
-                       ESP-IDF v6.0.1 and a committed dependencies.lock, and the
+                       ESP-IDF v6.1.1 and a committed dependencies.lock, and the
                        registry components it pulls (iperf, iperf-cmd, wifi-cmd,
                        ping-cmd, mqtt) keep their own licences. The image links
                        ESP-IDF itself (Apache-2.0) and Espressif's binary

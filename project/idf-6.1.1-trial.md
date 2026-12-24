@@ -68,3 +68,22 @@ Every `CONFIG_*` of `sdkconfig.defaults` plus `sdkconfig.board` was compared to 
 ## Effort estimate
 
 Trivial for "does it build": one version-gate line. Real adoption is hours of work plus board runs: update the gate/docs, regenerate the lock, run the full "Pending board runs" set on both boards watching RAM headroom and the Wi-Fi/USB paths.
+
+## Follow-up (2026-12-24)
+
+The owner decided on 2026-12-24 to move to v6.1.1: `specs/SPEC-idf-611-01.md` carries the work. The
+trial's remark that renaming `CONFIG_ESP_SYSTEM_MEMPROT_FEATURE` would break 6.0.1 was wrong: the
+new name exists in both versions.
+
+## SDMMC controller sequences (AC8)
+
+DuneOS keeps no "controller created" flag since the `sdmmc_host_init` wrap went; `sd_sdmmc_host_ensure()` in `kernel/duneos_kernel/src/vfs.c` asks the driver each time and tracks only its own slot (`s_sdmmc_up`). Read from `esp_driver_sdmmc/legacy/src/sdmmc_host.c` (6.1.1) and the code, not run on a board (AC22 and AC21 run it):
+
+| Step | SD first | WiFi first |
+| --- | --- | --- |
+| 1 | mount: `sdmmc_host_init()` creates the controller, `init_slot(0)` | `esp_hosted` `sdmmc_host_init()` creates the controller, slot 1 |
+| 2 | WiFi up: `sdmmc_host_init()` answers with the controller it holds, slot 1 added | mount: `sdmmc_host_init()` returns the existing controller (`ESP_ERR_INVALID_STATE` is accepted), `init_slot(0)` |
+| 3 | eject: `deinit_slot(0)`; slot 1 still holds the controller, which stays | eject: `deinit_slot(0)`; the controller is kept by slot 1 |
+| 4 | mount: `sdmmc_host_init()` existing controller, `init_slot(0)` | mount: same as step 2 |
+| no WiFi, eject | `deinit_slot(0)` deletes the controller; the driver forgets it | - |
+| no WiFi, mount | `sdmmc_host_init()` creates a new controller (a flag kept for ever would have skipped this and found none) | - |

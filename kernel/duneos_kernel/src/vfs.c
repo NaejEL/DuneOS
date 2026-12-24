@@ -481,16 +481,17 @@ static void sd_host_release(const sdmmc_host_t *host)
 #define DUNEOS_SD_POWER_UP_MS 10u
 #define SD_HOST_DEFAULT() SDMMC_HOST_DEFAULT()
 
-static bool                 s_sdmmc_host_up;
 static bool                 s_sdmmc_up;
 static bool                 s_sdmmc_slot_used;
 static bool                 s_sd_no_card;
 static sd_pwr_ctrl_handle_t s_sd_pwr;
 
-/* Once, and never undone (ADR 055 addendum): the card's VDD is the on-chip LDO
- * channel itself, and the controller's slot 1 belongs to the WiFi companion later,
- * so an eject, a remount or a format leaves the LDO, the controller and the slot
- * alone and only forgets the card. */
+/* The LDO is created once and kept (ADR 055 addendum): the card's VDD is the
+ * on-chip LDO channel itself. The controller is not remembered here: ESP-IDF 6.1
+ * answers a second sdmmc_host_init() with the controller it holds and recreates one
+ * it deleted, so an eject that released the slot (while the WiFi companion's slot
+ * keeps the controller alive, or not) is followed by a mount that asks again. Only
+ * the slot is tracked, through s_sdmmc_up. */
 static esp_err_t sd_sdmmc_host_ensure(void)
 {
     if (s_sdmmc_up) return ESP_OK;
@@ -510,13 +511,12 @@ static esp_err_t sd_sdmmc_host_ensure(void)
     }
 #endif
 
-    if (!s_sdmmc_host_up) {
-        err = sdmmc_host_init();
-        if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
-            klog_e(TAG, "SDMMC host init failed: %s", esp_err_to_name(err));
-            return err;
-        }
-        s_sdmmc_host_up = true;
+    /* ESP-IDF 6.1 answers a second call with the controller it already holds, and
+     * forgets a controller it deleted: the driver is the only one that knows. */
+    err = sdmmc_host_init();
+    if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
+        klog_e(TAG, "SDMMC host init failed: %s", esp_err_to_name(err));
+        return err;
     }
 
     sdmmc_slot_config_t slot = SDMMC_SLOT_CONFIG_DEFAULT();
@@ -595,7 +595,6 @@ static esp_err_t sd_card_bring_up(sdmmc_card_t **out)
         if (err != ESP_OK)
             klog_w(TAG, "SDMMC slot release failed: %s", esp_err_to_name(err));
         s_sdmmc_up = false;
-        s_sdmmc_host_up = false;
     }
     esp_log_level_set("SD_HOST", host_level);
     err = sd_sdmmc_host_ensure();

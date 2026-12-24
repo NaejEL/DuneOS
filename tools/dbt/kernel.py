@@ -187,6 +187,10 @@ def cmd_flash_kernel(args) -> None:
     else:
         enforce_sdkconfig(board, sdkconfig)
 
+    stale = getattr(plugin, "stale_build_problem", lambda *a: "")(build_dir, sdkconfig)
+    if stale:
+        sys.exit(f"ERROR: {stale}")
+
     # 4. Build
     if not flash_only:
         _msg(console, "\n[bold]Building kernel…[/bold]", "\nBuilding kernel…")
