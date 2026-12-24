@@ -768,7 +768,7 @@
 {"lang": "markdown", "lines": 168, "path": "docs/adr/049-audio-pcm-device-interface.md", "sha256": "e4669e20529ff9a4e3b9015479c0bc7a2dfa72420c9e72e45800ecccf02c7147", "size": 9882}
 {"lang": "markdown", "lines": 116, "path": "docs/adr/050-osal-boundary.md", "sha256": "12011e9ecd8a2568a6312879e1faa2815c69df62595444ab0e1c5d5d6e7b85b2", "size": 25088}
 {"lang": "markdown", "lines": 43, "path": "docs/adr/051-screen-idle-policy.md", "sha256": "017c3b389d6d28ec80925c21ec79d8dcd1f63c2fb3fc5271628ea4e4f40c1fc3", "size": 5295}
-{"lang": "markdown", "lines": 63, "path": "docs/adr/052-usb-file-transfer-is-mtp-not-msc.md", "sha256": "6e62fe3e5391191d8ce222c4db6f4eb2dcb9e45822774ac3f38bb9dbd4738089", "size": 10559}
+{"lang": "markdown", "lines": 63, "path": "docs/adr/052-usb-file-transfer-is-mtp-not-msc.md", "sha256": "772e25b2d04da2602a3d4a265711ad115d2d9d8e9387134445e8b51bef22934d", "size": 10773}
 {"lang": "markdown", "lines": 35, "path": "docs/adr/053-wall-clock-sntp-in-userspace.md", "sha256": "31c47f372741ff61f715b5a20d4ed722b37ed7371cf89b822e9b6f1122f7a024", "size": 3967}
 {"lang": "markdown", "lines": 123, "path": "docs/adr/054-persisted-system-preferences.md", "sha256": "e73645b1d1613ce892cc03b3149f4f73ddcd1457dcf4f45f474b5802b795aead", "size": 15034}
 {"lang": "markdown", "lines": 99, "path": "docs/adr/055-sd-card-administration.md", "sha256": "a52c4996fa3ab2467a85224e2de31558c2b863b9de3cd325452b150359a304ed", "size": 10379}
@@ -1260,7 +1260,7 @@
 {"lang": "yaml", "lines": 47, "path": "profiles/t-embed-release/profile.yaml", "sha256": "6878012089ca8c324ef4d4e4b46a006980e07bd382a42bb1e5605f853f007603", "size": 1351}
 {"lang": "markdown", "lines": 75, "path": "project/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
 {"lang": "markdown", "lines": 70, "path": "project/idf-6.1.1-trial.md", "sha256": "0ffe565681159066b395a7b47e0683a55b30785f311d83e8cebd620c176258cb", "size": 5163}
-{"lang": "markdown", "lines": 266, "path": "project/legacy-audit.md", "sha256": "a78f1fdb1ff22a1e52964a37b73e2e4380071fd21cecde5680a3297a49e5e108", "size": 33785}
+{"lang": "markdown", "lines": 266, "path": "project/legacy-audit.md", "sha256": "bdd3d97dcc76c59078e500fb9ec0b2677d95a792d9c8574d565837d1727b55ed", "size": 33785}
 {"lang": "markdown", "lines": 460, "path": "project/net-ram-ledger.md", "sha256": "2c78ab27b80f36e5503cbf68a1d0798d1a74f5e14ffdf662a262b5fb2e28b613", "size": 50781}
 {"lang": "markdown", "lines": 259, "path": "project/port-inventory.md", "sha256": "72aee02863d7c78573eb82564d29fd9ca1419c3f6692a101bf93ae6eb43fa93b", "size": 25982}
 {"lang": "markdown", "lines": 294, "path": "project/psram-app-exec-study.md", "sha256": "4b87b4dda756d354ad67578a641381130635f5503a2258106a2bb43e99ee1983", "size": 22335}
