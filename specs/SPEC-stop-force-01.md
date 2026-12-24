@@ -165,7 +165,7 @@ This cycle was cut by a time limit, its work is in the tree. Before anything els
 
 ## AC11 measurements (m5stack-cardputer kernel, builder, 2026-12-24)
 
-- `xtensa-esp32s3-elf-size` after: text 983896, data 209349, bss 2118668 (dec 3311913). The `before` image was not rebuilt in this cycle (no base build available); the other four boards are built by the orchestrator.
+- CardPuter, base cded498b against 7414b3ea, same ESP-IDF 6.0.1 (`xtensa-esp32s3-elf-size -A duneos.elf`, orchestrator): `.dram0.data` 21845 and 21845; `.dram0.bss` 37832 and 37848 (+16 B); `.iram0.text` 56423 and 56423; `.flash.text` 908922 and 913942 (+5020 B); `.flash.rodata` 187228 and 187516 (+288 B). The static internal RAM grows by 16 B. The other four boards are built by the orchestrator before the board run.
 - `sizeof(app_slot_t)`: 608 B (read from DWARF), unchanged, so the `ram_budget.yaml` rows quoting 608 stay correct.
 - Thread record (`duneos_thread_reg_node_t`): 24 B, 4 B more than the 20 B of the base (one `uint32_t depth`), within the 8 B bound.
 - `dns_req_t`: under 256 B (128 B name + semaphore, state, flag, type, address), kernel heap per lookup in flight, freed when lwIP drops the request; 0 B resident.
