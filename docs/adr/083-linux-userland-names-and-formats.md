@@ -84,7 +84,7 @@ Named deviations from BusyBox ash, listed in `docs/user/shell-scripting.md`: `&`
 
 `exit` with no number ends with the status of the last command. A shell started by `init.yaml` has no parent to read it and ends with 0, so a typed `false; exit` never counts as a crash of the console service.
 
-Every image carries `/etc/os-release` (`NAME`, `ID=duneos`, `VERSION_ID`, `PRETTY_NAME`, `VARIANT_ID` = the profile).
+Every image carries `/etc/os-release` (`NAME`, `ID=duneos`, `VERSION_ID`, `PRETTY_NAME`, `VARIANT_ID` = the profile). The file is under 256 bytes, so LittleFS keeps it inline in its directory entry and it costs no block of its own. A board that already stages `/etc` (the CardPuter and the T-Embed, the two release images) packs in no more blocks. A board with no `/etc` tree (the M5Stack Core, the Guition, the others) gains the directory itself: LittleFS gives every directory one metadata pair, which is 2 blocks (measured: the Guition image goes from 415 to 417 blocks of 768). The path is fixed by os-release(5), so the cost is accepted (owner, 2026-12-24) and not avoided.
 
 ### Names with no Linux counterpart
 

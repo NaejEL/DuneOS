@@ -1,4 +1,4 @@
-{"lang": "markdown", "lines": 680, "path": "CHANGELOG.md", "sha256": "7f3541317936e2062f190dbcffb7c1c73d5203bded3b13867495fcb26b6405d2", "size": 103518}
+{"lang": "markdown", "lines": 682, "path": "CHANGELOG.md", "sha256": "87c8f6ebd0d68f817263605d9726786746b238e917ed8aaba43d416ff1938c7d", "size": 104857}
 {"lang": "markdown", "lines": 366, "path": "CLAUDE.md", "sha256": "8f2a422ae75e2d406d6e471fac851120b998e0d941064e17cca5cbfeca862385", "size": 69781}
 {"lang": "other", "lines": 71, "path": "CMakeLists.txt", "sha256": "03c882dbb6fe5a590f06a6340177daa8ed1d74141dc460da2355d575bd2654d9", "size": 3042}
 {"lang": "markdown", "lines": 104, "path": "CONTRIBUTING.md", "sha256": "259094204f39f5c884e9692f42cda0fbba6f636409bf015944b1739d2116aaee", "size": 4806}
@@ -804,7 +804,7 @@
 {"lang": "markdown", "lines": 87, "path": "docs/adr/080-per-app-data-directories.md", "sha256": "0fa2b8fbbaa69cad7760e593db5bd19cdb60da3a1203249e745222011bf54ae1", "size": 6060}
 {"lang": "markdown", "lines": 30, "path": "docs/adr/081-led-triggers-input-ring.md", "sha256": "f548730db05065f9839ee057fdaf9da2cf386bb3dcfc3335fc315331d584c3d2", "size": 6071}
 {"lang": "markdown", "lines": 32, "path": "docs/adr/082-pin-groups.md", "sha256": "5782dbf91ba2324b470e2356a39c30b957b209cbad7bc8230b51b0efec076599", "size": 5858}
-{"lang": "markdown", "lines": 103, "path": "docs/adr/083-linux-userland-names-and-formats.md", "sha256": "2a937d041bf4c5997f6b0dc3834ff5909666342cbc92c1249fa766d437db0982", "size": 12562}
+{"lang": "markdown", "lines": 103, "path": "docs/adr/083-linux-userland-names-and-formats.md", "sha256": "0aed9951f4e800ad94d5273d37fe56283fe75548f93e20f1680c3896b3c75150", "size": 13123}
 {"lang": "markdown", "lines": 48, "path": "docs/adr/084-sysfs-and-proc-attribute-tree.md", "sha256": "fae176a086ec4d6b7a6284cd8f6c68dad8f752d15d9b54acbb17a0be2c26c73c", "size": 5988}
 {"lang": "markdown", "lines": 113, "path": "docs/adr/README.md", "sha256": "1882a2911d600382e59fc8b76adf79a7caefbb7ed64bd0d964f1f02fe7b05e81", "size": 46830}
 {"lang": "markdown", "lines": 32, "path": "docs/assets/screenshots/README.md", "sha256": "3786be96ee37a8f4e2b760e3ae5da609fff206fcbab54ee0fcc382481f301234", "size": 1267}
