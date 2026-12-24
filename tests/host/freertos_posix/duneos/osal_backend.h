@@ -23,8 +23,9 @@ typedef struct { UBaseType_t _saved; } osal_spinlock_t;
 #define OSAL_SPINLOCK_INIT { 0 }
 
 typedef StaticTask_t osal_static_tcb_t;
+#ifndef OSAL_NUM_CORES
 #define OSAL_NUM_CORES 1
-
+#endif
 typedef StaticSemaphore_t osal_static_sem_t;
 typedef struct {
     StaticTimer_t timer;

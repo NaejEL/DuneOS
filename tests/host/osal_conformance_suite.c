@@ -1084,7 +1084,7 @@ OSAL_TEST(C20, portable, a_stopped_task_runs_nothing_when_suspend_returns)
     osal_task_delete(h);
 }
 
-static void spinning_victim(void *raw)
+static void busy_between_calls_victim(void *raw)
 {
     victim_t *v = raw;
     osal_task_sem();
@@ -1103,7 +1103,7 @@ static void spinning_victim(void *raw)
 OSAL_TEST(C20, portable, a_task_busy_between_os_calls_has_stopped_when_suspend_returns)
 {
     victim_t v = { 0 };
-    osal_task_t h = spawn_any("c20spin", spinning_victim, &v);
+    osal_task_t h = spawn_any("c20spin", busy_between_calls_victim, &v);
     OSAL_CHECK(osal_conf_wait_flag(&v.started, 1000));
     osal_delay_ms(5);
     osal_task_suspend(h);

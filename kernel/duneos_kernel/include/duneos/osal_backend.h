@@ -17,8 +17,9 @@ typedef struct { uint32_t _owner; uint32_t _count; } osal_spinlock_t;
 #define OSAL_SPINLOCK_INIT { 0u, 0u }
 
 typedef struct { _Alignas(max_align_t) uint8_t _opaque[512]; } osal_static_tcb_t;
+#ifndef OSAL_NUM_CORES
 #define OSAL_NUM_CORES 1
-
+#endif
 typedef struct { _Alignas(max_align_t) uint8_t _opaque[160]; } osal_static_sem_t;
 typedef struct { _Alignas(max_align_t) uint8_t _opaque[224]; } osal_static_timer_t;
 

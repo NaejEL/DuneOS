@@ -51,6 +51,14 @@ def thread_stop_is_checked_and_resumed(text):
         r"\(osal_task_t\)victim\);.*?continue;", seg, re.S))
 
 
+def reaper_frees_a_stranded_record(text):
+    start = text.index("osal_task_delete((osal_task_t)victim);")
+    seg = text[start:text.index("pinmux_task_reap(victim);", start)]
+    return ("duneos_thread_reg_stranded(&s_thr_reg, slot, gen, victim)" in seg
+            and "duneos_thread_reg_remove(&s_thr_reg, stranded)" in seg
+            and "thread_owner_free(" in seg)
+
+
 def claimed_thread_waits_before_unlinking(text):
     body = _function(text, "static void thread_owner_free(thread_owner_t *o)\n{")
     wait = body.find("thread_wait_while_claimed(o, false)")
@@ -119,3 +127,19 @@ def test_each_backend_returns_from_a_stop_only_once_the_task_is_off_every_core()
         freertos, port.replace("while (osal_port_task_runs_elsewhere(h)) taskYIELD();", ""))
     assert not host_backend_waits_until_off(
         pthread.replace("while (!__atomic_load_n(&t->off, __ATOMIC_SEQ_CST))", "while (0)"))
+
+
+def test_the_reaper_unlinks_and_frees_a_record_the_delete_left_behind():
+    text = _show(SUPERVISOR)
+    assert reaper_frees_a_stranded_record(text)
+    assert not reaper_frees_a_stranded_record(
+        text.replace("duneos_thread_reg_stranded(&s_thr_reg, slot, gen, victim)", "NULL", 1))
+    assert not reaper_frees_a_stranded_record(text.replace("thread_owner_free(\n", "(void)(\n", 1)
+                                              .replace("thread_owner_free((thread_owner_t *)((char", "(void)((char", 1))
+
+
+def test_the_settle_call_is_not_behind_a_macro_that_a_typo_turns_off():
+    freertos, port = _show(FREERTOS), _show(PORT)
+    suspend = _function(freertos, "void osal_task_suspend(osal_task_t handle)\n{")
+    assert "#if OSAL_PORT_MULTICORE" in suspend and "#ifdef OSAL_PORT_TASK_SETTLE" not in suspend
+    assert "_Static_assert(OSAL_PORT_SETTLE_ROUNDS > 0" in port

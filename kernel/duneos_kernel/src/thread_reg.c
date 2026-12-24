@@ -110,6 +110,14 @@ unsigned duneos_thread_reg_in_section(const duneos_thread_reg_t *r, const void *
     return count;
 }
 
+duneos_thread_reg_node_t *duneos_thread_reg_stranded(duneos_thread_reg_t *r, const void *slot,
+                                                     uint32_t gen, const void *task)
+{
+    for (duneos_thread_reg_node_t *n = r->head; n; n = n->next)
+        if (n->slot == slot && n->gen == gen && n->task == task && n->reaping) return n;
+    return NULL;
+}
+
 bool duneos_thread_reg_commit_victim(duneos_thread_reg_node_t *n)
 {
     if (n->depth == 0 && !n->leaving) return true;

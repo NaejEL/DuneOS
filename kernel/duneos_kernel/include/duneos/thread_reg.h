@@ -107,5 +107,15 @@ duneos_thread_reg_node_t *duneos_thread_reg_next_victim(duneos_thread_reg_t *r,
  *   unlinks itself, and _next_victim counts it as pending until it has.
  */
 bool duneos_thread_reg_commit_victim(duneos_thread_reg_node_t *n);
+/*
+ * After the caller deleted the victim `task` of (slot, gen): the node of that task if it is
+ * still linked and still claimed, NULL when the delete ran the thread's own destructor and
+ * so unlinked it. The thread can be deleted in the instant between ESP-IDF taking its key
+ * off the list and the destructor reaching the registry, which no check made before the
+ * delete can see; the caller unlinks and frees what it finds. Compares the handle, never
+ * dereferences a node the caller no longer owns.
+ */
+duneos_thread_reg_node_t *duneos_thread_reg_stranded(duneos_thread_reg_t *r, const void *slot,
+                                                     uint32_t gen, const void *task);
 bool duneos_thread_reg_begin_leave(duneos_thread_reg_node_t *n);
 bool duneos_thread_reg_may_unlink(duneos_thread_reg_node_t *n);

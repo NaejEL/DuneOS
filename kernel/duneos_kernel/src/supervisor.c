@@ -41,6 +41,7 @@
 #include "duneos/app_heap.h"
 #include "duneos/captured_pool.h"
 #include "duneos/stack_stash.h"
+#include <stddef.h>
 #include "duneos/thread_reg.h"
 #include "duneos/lazy_sync.h"
 #include "duneos/captured_state.h"
@@ -2951,6 +2952,16 @@ static unsigned threads_reap(app_slot_t *slot, uint32_t gen, const char *name)
                 continue;
             }
             osal_task_delete((osal_task_t)victim);
+            /* The delete runs the thread's key destructors, which unlink it. One that
+             * ESP-IDF had already taken off its list before this delete never runs again:
+             * its record is unlinked and freed from here. Matched by handle, never by v. */
+            osal_critical_enter(&s_thr_mux);
+            duneos_thread_reg_node_t *stranded =
+                duneos_thread_reg_stranded(&s_thr_reg, slot, gen, victim);
+            if (stranded) duneos_thread_reg_remove(&s_thr_reg, stranded);
+            osal_critical_exit(&s_thr_mux);
+            if (stranded)
+                thread_owner_free((thread_owner_t *)((char *)stranded - offsetof(thread_owner_t, reg)));
             pinmux_task_reap(victim);
             killed++;
             continue;

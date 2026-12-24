@@ -1451,8 +1451,10 @@ test_osal_misc: test_osal_misc.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
 
 # OSAL-05A: the backend contract (ADR 050) as a suite that sees only duneos/osal.h, run on the
 # host pthread backend, single-core (the runner asserts OSAL_NUM_CORES == 1 at compile time).
+# The suite is also syntax-checked for two cores, so the two-core tests cannot rot unseen.
 test_osal_conformance: test_osal_conformance.c osal_conformance_runner.c osal_conformance_suite.c \
                        osal_conformance.h $(OSAL_SRC) $(OSAL_HDR)
+	$(CC) $(CFLAGS) -fsyntax-only -DOSAL_NUM_CORES=2 -I$(KINC) -I. osal_conformance_suite.c
 	$(CC) $(CFLAGS) -pthread -I$(KINC) -I. test_osal_conformance.c osal_conformance_runner.c \
 	    osal_conformance_suite.c $(OSAL_SRC) -o $@
 

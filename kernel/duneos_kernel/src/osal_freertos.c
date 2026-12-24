@@ -166,7 +166,7 @@ void osal_task_delete(osal_task_t handle)
 void osal_task_suspend(osal_task_t handle)
 {
     vTaskSuspend((TaskHandle_t)handle);
-#ifdef OSAL_PORT_TASK_SETTLE_SUSPENDED
+#if OSAL_PORT_MULTICORE
     /* C20: the RTOS only asks the other core to switch away; the call returns once
      * the task runs on no core and stays suspended. */
     if (handle && (TaskHandle_t)handle != xTaskGetCurrentTaskHandle()) {

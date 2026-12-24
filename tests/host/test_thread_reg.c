@@ -315,8 +315,33 @@ static void test_a_thread_ending_by_itself_under_a_claim_is_never_deleted(void)
     CHECK(duneos_thread_reg_count(&r, &s_a, 4) == 0);
 }
 
+static void test_a_node_left_linked_after_the_delete_is_found_by_its_handle(void)
+{
+    duneos_thread_reg_t r = { 0 };
+    duneos_thread_reg_node_t n, other;
+    unsigned pending = 0;
+    int t, u;
+
+    duneos_thread_reg_add(&r, &n, &s_a, 5);
+    duneos_thread_reg_add(&r, &other, &s_a, 5);
+    n.task = &t;
+    other.task = &u;
+
+    CHECK(duneos_thread_reg_stranded(&r, &s_a, 5, &t) == NULL);   /* not claimed */
+    CHECK(duneos_thread_reg_next_victim(&r, &s_a, 5, &pending) == &n);
+    CHECK(duneos_thread_reg_commit_victim(&n));
+    /* the delete returned and nobody unlinked the node: the thread's key was gone already */
+    CHECK(duneos_thread_reg_stranded(&r, &s_a, 5, &u) == NULL);   /* another task */
+    CHECK(duneos_thread_reg_stranded(&r, &s_a, 6, &t) == NULL);   /* another instance */
+    CHECK(duneos_thread_reg_stranded(&r, &s_b, 5, &t) == NULL);   /* another app */
+    CHECK(duneos_thread_reg_stranded(&r, &s_a, 5, &t) == &n);
+    CHECK(duneos_thread_reg_remove(&r, &n));
+    CHECK(duneos_thread_reg_stranded(&r, &s_a, 5, &t) == NULL);   /* the destructor ran: nothing */
+}
+
 int main(void)
 {
+    test_a_node_left_linked_after_the_delete_is_found_by_its_handle();
     test_a_thread_ending_by_itself_under_a_claim_is_never_deleted();
     test_a_claimed_thread_that_entered_a_section_is_not_committed();
     test_a_claimed_thread_neither_leaves_nor_unlinks_by_itself();

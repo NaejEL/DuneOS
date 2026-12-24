@@ -52,7 +52,7 @@ Delivered when: the verifier approves AC1-AC13 AND, before merge, the orchestrat
 
 1. **One rule.** The kernel deletes an app's task or thread by force only when it is in app code, or in a wait that owns nothing another task will use. This covers stop, restart, kill, Ctrl-C, a dead parent's child, the app watchdog and the thread reap.
 2. **Coverage.** Every exported call that can take a kernel, file system, lwIP, radio or driver lock, or hand its memory to another task, runs in a kernel section, for tasks and threads alike. Each export of `symbols.c` and each field of `duneos_api_t` is declared as `section`, `wait` or `pure`, and a test enforces it.
-3. **Decision at the delete.** The section check happens under the lock that section entry takes, immediately before the delete, which follows in the supervisor task: the task is stopped first (OSAL clause C20, OSAL-05) and checked again once stopped, then resumed or deleted; nothing relies on where it runs (the first delivery did, through the core 0 pinning). The threads' check and delete are one step under the registry lock. A task found inside a section stays pending and is looked at again. A force that could not be posted is retried.
+3. **Decision at the delete.** The section check happens under the lock that section entry takes, immediately before the delete, which follows in the supervisor task: the task is stopped first (OSAL clause C20, OSAL-05) and checked again once stopped, then resumed or deleted; nothing relies on where it runs (the first delivery did, through the core 0 pinning). The threads' claim and commit are one step under the registry lock; the stop and the delete follow outside it (OSAL-05). A task found inside a section stays pending and is looked at again. A force that could not be posted is retried.
 4. **Bound.** A section that outlives a stop is never cut. `DUNEOS_STOP_DEFER_MAX_MS` becomes the time without progress after which the liveness guard reboots the board and names the app (Q1). An SD command or a flash operation that completes counts as progress.
 5. **Waits that see a stop**
    - `duneos_recv` is woken by a stop, with no periodic wake-up of an idle daemon.
@@ -117,7 +117,7 @@ Delivered when: the verifier approves AC1-AC13 AND, before merge, the orchestrat
 - **A reboot replaces a delete.** Where a stuck section was cut after 4 s, the board now reboots by name. A section wrongly placed around a long wait would reboot a healthy board; AC8 and the progress rule guard this.
 - **Sections around waits.** A wait inside a section that ignores the stop holds the stop until the bound. Each `wait` entry needs its host case.
 - **Cost per call.** Section entry takes a spinlock and walks the slot list. Measure 10000 small writes to `/dev/null` before and after, and record the result.
-- **Second core.** App threads may run on core 1. The check and the delete must hold the lock that entry takes, or the race remains.
+- **Second core.** App threads may run on core 1. The check must hold the lock that entry takes, and the task must be stopped before it, or the race remains (OSAL-05).
 - **The supervisor waits for threads.** While an app's thread finishes its section, other exits wait too.
 - **Report in a damaged state.** The handler runs on the faulting task's stack. Keep its frame small and validate every backtrace pointer.
 - **Unproven assert.** If AC14 does not reset and AC15 later does, the new report names the cause. The class fix stands in both cases.

@@ -121,7 +121,8 @@ FREERTOS_NAME = re.compile(
     r"|\b(?:Ringbuf|StreamBuffer|MessageBuffer|eTask)[A-Za-z_]*\b"
     r"|\be(?:Running|Ready|Blocked|Suspended|Deleted|Invalid)\b"
     r"|\b(?:TaskHandle|QueueHandle|SemaphoreHandle|TimerHandle|EventGroupHandle|RingbufHandle"
-    r"|StreamBufferHandle|MessageBufferHandle|TickType|BaseType|UBaseType|StackType)_t\b"
+    r"|StreamBufferHandle|MessageBufferHandle|TickType|BaseType|UBaseType|StackType|TaskFunction"
+    r"|TaskStatus|EventBits)_t\b"
     r"|\bStatic[A-Za-z]+_t\b")
 
 
@@ -253,6 +254,9 @@ FAMILIES = {
     "e states": "if (st == eSuspended) {}",
     "pvTask": "void *p = pvTaskGetThreadLocalStoragePointer(h, 0);",
     "pcTask": "const char *n = pcTaskGetName(h);",
+    "TaskFunction_t": "TaskFunction_t f;",
+    "TaskStatus_t": "TaskStatus_t st;",
+    "EventBits_t": "EventBits_t bits;",
     "xTask": "xTaskCreate(f, \"n\", 1, 0, 1, 0);",
     "queue": "xQueueSend(q, &m, 0);",
     "timers": "xTimerStart(t, 0);",

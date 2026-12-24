@@ -68,6 +68,7 @@ static inline void osal_port_task_settle_suspended(TaskHandle_t h)
     klog_w("duneos/osal", "task '%s' is not suspended after %d rounds", pcTaskGetName(h),
            OSAL_PORT_SETTLE_ROUNDS);
 }
+_Static_assert(OSAL_PORT_SETTLE_ROUNDS > 0, "the settle loop must run at least once");
 #define OSAL_PORT_TASK_SETTLE_SUSPENDED(h) osal_port_task_settle_suspended(h)
 
 /* Create a task pinned to `cfg->core_id` (valid, not OSAL_CORE_ANY). NULL on failure.
