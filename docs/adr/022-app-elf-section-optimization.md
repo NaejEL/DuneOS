@@ -214,3 +214,10 @@ Checked on every image the three Xtensa boards build, before the entries are dro
 | Fallback of `help` built with a copy loop instead of `snprintf`, `help` read a byte at a time | code +24, -16 | no gain worth the code |
 
 RISC-V keeps every entry: dropping them there was not measured.
+
+**Review follow-up.**
+
+- The variable table is taken on demand and can now fail. A failed `var_set` (a `for` variable, `local`, `export`, an assignment, the table a subshell hands back) prints `shell: out of memory`, sets status 1 and never runs the body; `local` ends the function. The table stays allocated while a function or subshell frame is open, so restoring a saved variable never needs memory; it goes back when the last variable is unset and no frame is open. A table kept for the life of the shell would hold about 2.5 KB per shell once any variable was set, which is what the on-demand table gave back.
+- `cmd_help` is a function of its own: inlined, it grew `dispatch`, on the recursive path, from 32 to 128 B.
+- `stackusage` follows a const table of function pointers: a function that calls through a pointer may land on any entry of a table that it, or a function above it on the path, names (read from the relocations of the objects). The computed stack changes for `dnsmasq` (+704 B), `mkfs.vfat` and `mount` (+272 B each), `umount` (+112 B) and `wpa_supplicant`; the latter stays at its 8192 B manifest because the daemon's start-up and `auto_connect` frames were moved out of `app_main`.
+

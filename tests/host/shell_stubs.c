@@ -65,9 +65,11 @@ void *t_malloc(size_t n)
 /* The variable table is a long-lived block of the shell, not a leak a test can mistake for
  * one: it counts in g_vars_live and not in g_live. */
 int g_vars_live;
+int g_vars_fail;   /* 1: the variable table cannot be taken, whatever the heap says */
 
 void *t_vars_alloc(size_t n)
 {
+    if (g_vars_fail) return NULL;
     void *p = t_malloc(n);
     if (!p) return NULL;
     ((size_t *)p)[-1] = 1;
@@ -447,6 +449,7 @@ int duneos_child_stop(int pid)
 void shell_stubs_reset(void)
 {
     g_malloc_fail = 0;
+    g_vars_fail = 0;
     g_exited = 0;
     g_exit_code = 0;
     g_efault = 0;

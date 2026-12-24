@@ -66,6 +66,7 @@ int stub_install_help(const char *app);   /* copy the shipped help.txt into the 
 extern int    g_malloc_fail;    /* N > 0: the Nth t_malloc from now fails, and all after it */
 extern int    g_efault;         /* reads refused for landing in a heap block (the app-bounds rule) */
 
+extern int    g_vars_fail;       /* 1: t_vars_alloc returns NULL */
 extern int    g_vars_live;       /* 1 while the shell's variable table is allocated; not in g_live */
 void  *t_vars_alloc(size_t n);
 void  *t_malloc(size_t n);

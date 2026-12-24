@@ -264,7 +264,7 @@ static void connect_net(int id, bool temp) {
   }
 }
 
-static void auto_connect(void) {
+static __attribute__((noinline)) void auto_connect(void) {
   duneos_wifi_ap_t aps[16];
   int n = duneos_wifi_scan(aps, 16);
   if (n < 0) {
@@ -517,17 +517,22 @@ static int other_instance_running(void) {
   return live > 1;
 }
 
-void app_main(void) {
+/* Its own frame: the argument buffer would otherwise sit under the daemon's whole life. */
+static __attribute__((noinline)) void read_args(wpa_args_t *args) {
   char ab[DUNEOS_EXEC_ARGS_BUF_SIZE];
   char *argv[8];
   int argc = duneos_bin_args_flags(ab, sizeof(ab), argv, 8);
   if (argc < 0) { argc = 2; argv[1] = (char *)"-"; }
   if (argc == 0) argc = 1;
-  wpa_args_t args;
-  if (wpa_parse_args(argc, argv, &args) != 0) {
-    duneos_bin_err("wpa_supplicant", args.bad == 'B' ? WPA_NO_DETACH : WPA_USAGE);
+  if (wpa_parse_args(argc, argv, args) != 0) {
+    duneos_bin_err("wpa_supplicant", args->bad == 'B' ? WPA_NO_DETACH : WPA_USAGE);
     duneos_exit(WPA_EXIT_USAGE);
   }
+}
+
+void app_main(void) {
+  wpa_args_t args;
+  read_args(&args);
   int other = other_instance_running();
   if (other) {
     const char *why = other < 0 ? "out of memory" : "already running";

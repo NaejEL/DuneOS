@@ -382,7 +382,7 @@ static __attribute__((noinline)) int help_from_file(void)
     return 0;
 }
 
-static void cmd_help(void)
+static __attribute__((noinline)) void cmd_help(void)
 {
     if (help_from_file() == 0) return;
     char names[96];
@@ -1038,7 +1038,15 @@ static __attribute__((unused)) void shell_env_init(void)
     setenv("HOME", "/", 0);
 }
 
-static int s_keep_table;   /* a subshell's restore does not hand the table back: the next assignment would take it again */
+struct sh_frame;
+static struct sh_frame *s_frame;
+
+/* The table goes back when no variable is left, but never while a function or subshell frame
+ * is open: its restore of a saved variable must not need memory, so it cannot fail. */
+static void var_table_trim(void)
+{
+    if (s_nvars == 0 && !s_frame) { free(s_vars); s_vars = NULL; }
+}
 
 static void var_unset(const char *name)
 {
@@ -1047,7 +1055,7 @@ static void var_unset(const char *name)
     if (i < 0) return;
     s_nvars--;
     memmove(&s_vars[i], &s_vars[i + 1], (size_t)(s_nvars - i) * sizeof(s_vars[0]));
-    if (s_nvars == 0 && !s_keep_table) { free(s_vars); s_vars = NULL; }
+    var_table_trim();
 }
 
 /* The text of `v`, cut where the expansion buffer ends. */
@@ -1154,6 +1162,7 @@ static __attribute__((noinline)) void frame_pop(void)
     }
     s_frame = f->prev;
     free(f);
+    var_table_trim();
 }
 
 static sh_func_t *func_find(const char *name)
@@ -1233,9 +1242,7 @@ static __attribute__((noinline)) void sub_pop(sh_frame_t *f)
     sh_strlcpy(s_cwd, f->pool, CWD_MAX);
     sh_frame_t *up = f->up;
     s_sub = NULL;           /* the restore below is not a change of the enclosing subshell */
-    s_keep_table = 1;
     frame_pop();
-    s_keep_table = 0;
     s_sub = up;
 }
 
@@ -1824,9 +1831,14 @@ static __attribute__((noinline)) int cmd_local(int argc, char **argv)
         v->existed = i >= 0;
         sh_strlcpy(v->name, name, SH_VARNAME);
         sh_strlcpy(v->val, i >= 0 ? s_vars[i].val : "", SH_VARVAL);
+        if (var_set(name, eq ? eq + 1 : "") < 0) {
+            free(v);
+            sh_outln("shell: out of memory");
+            s_loop_ctl = LOOP_RETURN;
+            return 1;
+        }
         v->next = s_frame->saved;
         s_frame->saved = v;
-        var_set(name, eq ? eq + 1 : "");
     }
     return 0;
 }
@@ -2952,7 +2964,7 @@ static __attribute__((noinline)) int state_read(const char *path, char *text, in
     int fd = open(path, O_RDONLY);
     if (fd < 0) return -errno;
     char chunk[128], line[SH_VARVAL], name[SH_VARNAME];
-    int  ll = 0, st = 0, nv = 0, got = 0, tl = 0, n;
+    int  ll = 0, st = 0, nv = 0, got = 0, tl = 0, n, rc = 0;
     while ((n = (int)read(fd, chunk, sizeof(chunk))) > 0) {
         for (int i = 0; i < n; i++) {
             char c = chunk[i];
@@ -2965,12 +2977,12 @@ static __attribute__((noinline)) int state_read(const char *path, char *text, in
             else if (st == 1) { sh_strlcpy(s_cwd, line, CWD_MAX); st = 2; }
             else if (st == 2) { nv = atoi(line); s_nvars = 0; st = nv > 0 ? 3 : 5; }
             else if (st == 3) { sh_strlcpy(name, line, sizeof(name)); st = 4; }
-            else { var_set(name, line); st = ++got >= nv ? 5 : 3; }
+            else { if (var_set(name, line) < 0) rc = -ENOMEM; st = ++got >= nv ? 5 : 3; }
         }
     }
     close(fd);
     if (text) text[tl] = '\0';
-    return st == 5 ? 0 : -EIO;
+    return rc ? rc : st == 5 ? 0 : -EIO;
 }
 
 #ifndef SHELL_SH
@@ -2999,10 +3011,11 @@ static __attribute__((noinline)) void handoff(const char *line)
     }
     char *argv[] = { "sh", "-p", in, out };
     int st = run_app_path("sh", path, 4, argv, stream_sink, NULL);
-    state_read(out, NULL, 0);
+    int rd = state_read(out, NULL, 0);
     unlink(in);
     unlink(out);
     s_status = st;
+    if (rd == -ENOMEM) { sh_outln("shell: out of memory"); s_status = 1; }
 }
 #endif
 #endif
@@ -3107,7 +3120,7 @@ static __attribute__((noinline)) void ctrl_for(stmts_t *S, const char *var, cons
     int    wc = expand_tokenize(words, wbuf, FOR_WORDS_BYTES, wv, FOR_WORDS_MAX);
     if (expand_refused(FOR_WORDS_MAX)) { free(wbuf); s_status = 2; return; }
     for (int w = 0; w < wc; w++) {
-        var_set(var, wv[w]);
+        if (var_set(var, wv[w]) < 0) { sh_outln("shell: out of memory"); s_status = 1; break; }
         ctrl_run_range(S, body, end, 1);
         if (loop_stops()) break;
     }

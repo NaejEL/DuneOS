@@ -7631,11 +7631,6 @@
    "src": "specs/SPEC-main-fix-01.md"
   },
   {
-   "count": 2,
-   "dst": "test_fd_reclaim_log_level",
-   "src": "specs/SPEC-main-fix-01.md"
-  },
-  {
    "count": 1,
    "dst": "test_no_suite_app_ships_in_an_image",
    "src": "specs/SPEC-main-fix-01.md"
@@ -9993,11 +9988,6 @@
   {
    "count": 3,
    "dst": "BLE_PROBE_NIMBLE_MIN_LARGEST",
-   "src": "tests/host/test_ble_probe_model.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_failure_ends_the_run",
    "src": "tests/host/test_ble_probe_model.c"
   },
   {
@@ -13847,11 +13837,6 @@
   },
   {
    "count": 2,
-   "dst": "test_delete_file_and_tree",
-   "src": "tests/host/test_mtp.c"
-  },
-  {
-   "count": 2,
    "dst": "test_device_info_advertises_mtp_extension",
    "src": "tests/host/test_mtp.c"
   },
@@ -14537,11 +14522,6 @@
   },
   {
    "count": 2,
-   "dst": "test_dispatch_through_int",
-   "src": "tests/host/test_pcm_params.c"
-  },
-  {
-   "count": 2,
    "dst": "test_rate_is_written_back_as_asked",
    "src": "tests/host/test_pcm_params.c"
   },
@@ -14997,11 +14977,6 @@
   },
   {
    "count": 2,
-   "dst": "test_default_action_codes",
-   "src": "tests/host/test_posix_signal.c"
-  },
-  {
-   "count": 2,
    "dst": "test_flags_other_than_resethand_are_refused",
    "src": "tests/host/test_posix_signal.c"
   },
@@ -15267,11 +15242,6 @@
   },
   {
    "count": 2,
-   "dst": "test_boot_label_roundtrip",
-   "src": "tests/host/test_sd_admin.c"
-  },
-  {
-   "count": 2,
    "dst": "test_close_never_underflows",
    "src": "tests/host/test_sd_admin.c"
   },
@@ -15439,6 +15409,36 @@
    "count": 2,
    "dst": "test_variable_table_comes_and_goes",
    "src": "tests/host/test_shell_fit01.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_for_loop_that_cannot_set_its_variable_never_runs_the_body",
+   "src": "tests/host/test_shell_fit01_vars.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_restore_never_needs_memory",
+   "src": "tests/host/test_shell_fit01_vars.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_a_subshell_restore_never_needs_memory",
+   "src": "tests/host/test_shell_fit01_vars.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_export_and_assignment_that_cannot_set_stop",
+   "src": "tests/host/test_shell_fit01_vars.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_local_that_cannot_set_its_variable_ends_the_function",
+   "src": "tests/host/test_shell_fit01_vars.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_the_state_a_hand_off_brings_back_fails_with_enomem",
+   "src": "tests/host/test_shell_fit01_vars.c"
   },
   {
    "count": 2,
@@ -16097,17 +16097,7 @@
   },
   {
    "count": 2,
-   "dst": "test_breaker_user_restart",
-   "src": "tests/host/test_svc_policy.c"
-  },
-  {
-   "count": 2,
    "dst": "test_fault_exits_stay_immediate",
-   "src": "tests/host/test_svc_policy.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_fd_reclaim_log_level",
    "src": "tests/host/test_svc_policy.c"
   },
   {
@@ -16213,11 +16203,6 @@
   {
    "count": 2,
    "dst": "test_dash_l_takes_only_the_builtin_shell",
-   "src": "tests/host/test_telnetd_args.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_dash_p_sets_the_port",
    "src": "tests/host/test_telnetd_args.c"
   },
   {
@@ -32497,11 +32482,6 @@
   },
   {
    "count": 1,
-   "dst": "test_cardputer_app_macros",
-   "src": "tools/dbt/tests/test_spidev_nodes.py"
-  },
-  {
-   "count": 1,
    "dst": "test_cardputer_has_exactly_the_display_node",
    "src": "tools/dbt/tests/test_spidev_nodes.py"
   },
@@ -32544,6 +32524,21 @@
    "count": 1,
    "dst": "test_the_table_has_no_colour_mode_entry",
    "src": "tools/dbt/tests/test_st7701_init_table.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_call_through_a_table_the_caller_names_counts_its_deepest_entry",
+   "src": "tools/dbt/tests/test_stackusage_tables.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_table_no_function_on_the_path_names_adds_nothing",
+   "src": "tools/dbt/tests/test_stackusage_tables.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_old_walk_is_still_available",
+   "src": "tools/dbt/tests/test_stackusage_tables.py"
   },
   {
    "count": 1,
@@ -36288,6 +36283,7 @@
    "tests/host/test_shell_exec_args.c",
    "tests/host/test_shell_fd_guard.c",
    "tests/host/test_shell_fit01.c",
+   "tests/host/test_shell_fit01_vars.c",
    "tests/host/test_shell_handoff.c",
    "tests/host/test_shell_handoff_full.c",
    "tests/host/test_shell_jobs.c",
@@ -36706,6 +36702,7 @@
    "tools/dbt/tests/test_spawn_exports.py",
    "tools/dbt/tests/test_spidev_nodes.py",
    "tools/dbt/tests/test_st7701_init_table.py",
+   "tools/dbt/tests/test_stackusage_tables.py",
    "tools/dbt/tests/test_strip_app_elf.py",
    "tools/dbt/tests/test_subghz_rx_board.py",
    "tools/dbt/tests/test_symcheck.py",
@@ -37386,6 +37383,7 @@
    "test_a_button_pull_up_must_be_a_bool",
    "test_a_button_with_no_long_intent_fires_whatever_the_duration",
    "test_a_calibration_that_never_succeeds_fails_with_a_listed_reason",
+   "test_a_call_through_a_table_the_caller_names_counts_its_deepest_entry",
    "test_a_call_whose_task_is_reaped_releases_the_group",
    "test_a_calloc_payload_exiting_non_zero_is_seen_as_an_app_failure",
    "test_a_cancelled_run_is_neither_pass_nor_fail",
@@ -37538,6 +37536,7 @@
    "test_a_flaky_write_is_retried",
    "test_a_flash_app_puts_its_data_in_the_sysbin_image",
    "test_a_floor_without_a_radio_is_refused",
+   "test_a_for_loop_that_cannot_set_its_variable_never_runs_the_body",
    "test_a_force_stopped_instance_is_never_destroyed",
    "test_a_foreign_include_is_caught",
    "test_a_foreign_pointer_is_refused",
@@ -37916,6 +37915,7 @@
    "test_a_reset_during_a_nonblocking_connect_reads_as_refused_in_so_error",
    "test_a_reset_of_an_established_connection_stays_a_reset",
    "test_a_resolved_slot0_entry_is_dropped_for_every_instruction_form",
+   "test_a_restore_never_needs_memory",
    "test_a_result_for_changed_sources_is_stale_never_pass",
    "test_a_result_never_upgrades_a_status",
    "test_a_reused_fd_number_is_not_counted_twice",
@@ -38060,6 +38060,7 @@
    "test_a_strip_pin_claimed_by_another_block_is_refused",
    "test_a_strip_pin_shared_with_another_led_is_refused",
    "test_a_strip_without_segments_emits_none_and_the_kernel_outputs_do_not_change",
+   "test_a_subshell_restore_never_needs_memory",
    "test_a_successful_update_is_dry_run_then_confirmed_then_applied_then_verified",
    "test_a_suite_directory_without_a_manifest_is_the_harness",
    "test_a_survey_takes_the_same_retry_path",
@@ -38068,6 +38069,7 @@
    "test_a_synthetic_export_of_a_pure_name_is_caught",
    "test_a_sys_or_proc_reader_declares_fs_read",
    "test_a_system_that_idles_within_the_bound_is_never_asked",
+   "test_a_table_no_function_on_the_path_names_adds_nothing",
    "test_a_table_that_differs_gives_none_and_a_reason",
    "test_a_table_with_no_app_row_yields_none",
    "test_a_table_without_userdata_is_refused",
@@ -38475,7 +38477,6 @@
    "test_boot_banners_are_counted_once_each_across_chunks",
    "test_boot_label_fat32_and_fat16",
    "test_boot_label_none_and_garbage",
-   "test_boot_label_roundtrip",
    "test_border_is_two_pixels_of_the_border_colour",
    "test_border_run_is_exactly_two_along_every_straight_edge",
    "test_both_apps_ship_in_the_two_full_profiles",
@@ -38494,7 +38495,6 @@
    "test_branch_types_supported",
    "test_breaker_instant_clean_exit",
    "test_breaker_uncounted_keeps_window",
-   "test_breaker_user_restart",
    "test_bring_up_has_one_caller_per_backend",
    "test_bringing_the_interface_up_alone_does_not_allow_an_auto_connect",
    "test_bspgen_accepts_a_group_and_describes_it",
@@ -38578,7 +38578,6 @@
    "test_capture_respects_app_bounds",
    "test_captured_alloc_is_classified_in_pool",
    "test_captured_pointer_never_reaches_kernel_heap_after_run",
-   "test_cardputer_app_macros",
    "test_cardputer_board_yaml_declares_radar_uart",
    "test_cardputer_default_safe_init_is_unchanged",
    "test_cardputer_drops_uart0_and_keeps_uart1",
@@ -38737,7 +38736,6 @@
    "test_dash_l_takes_only_the_builtin_shell",
    "test_dash_p_overrides_the_file",
    "test_dash_p_repeats_and_dash_q_quits",
-   "test_dash_p_sets_the_port",
    "test_data_is_not_embedded_in_the_binary_manifest",
    "test_data_on_sd_keeps_a_flash_apps_data_out_of_the_sysbin",
    "test_data_on_sd_keeps_the_card_copy",
@@ -38754,7 +38752,6 @@
    "test_declared_psram_size_reaches_the_emulator",
    "test_declared_value_is_emitted",
    "test_declared_value_is_emitted_verbatim",
-   "test_default_action_codes",
    "test_default_alerts_pattern_matches",
    "test_default_build_clears_a_stray_env_var_and_restores_it",
    "test_default_build_uses_the_boards_own_dir_and_no_overlay",
@@ -38769,7 +38766,6 @@
    "test_defined_symbols_reads_what_the_app_provides",
    "test_defined_symbols_skipped",
    "test_delete_deepest_tree_without_recursion",
-   "test_delete_file_and_tree",
    "test_delete_refuses_a_key_the_app_never_made",
    "test_delete_route_names_only_the_administrators_gateway",
    "test_deleted_verb_refused_by_name",
@@ -38809,7 +38805,6 @@
    "test_directory_is_not_a_match",
    "test_dirty_submodule_is_named",
    "test_disable_ok_and_timeout",
-   "test_dispatch_through_int",
    "test_dispatch_unknown_and_errors",
    "test_display_in_legacy_spi_host_form_is_listed",
    "test_display_invert_must_be_a_bool",
@@ -39114,6 +39109,7 @@
    "test_explicit_port_gone_after_a_reenumeration_is_refused_naming_the_ports_to_use",
    "test_explicit_psram_is_the_same_as_the_default",
    "test_explicit_unlisted_port_with_nothing_espressif_attached_is_used_as_given",
+   "test_export_and_assignment_that_cannot_set_stop",
    "test_exported_names_come_from_the_symbols_table",
    "test_exported_names_reads_plain_and_permissioned_rows",
    "test_exported_perms_reads_the_permission_token",
@@ -39132,7 +39128,6 @@
    "test_failed_restore_says_so",
    "test_failed_scratch_stage_cleans_up_once",
    "test_failed_target_outside_tmp_is_only_closed",
-   "test_failure_ends_the_run",
    "test_failure_is_failed_in_red",
    "test_failure_raises_one_error_modal",
    "test_fallen_is_amber_and_blinks_at_one_hertz",
@@ -39145,7 +39140,6 @@
    "test_fd_close_skips_stdio_and_counts",
    "test_fd_mask_names_the_fds_of_one_backend_and_handle",
    "test_fd_out_of_range_is_refused",
-   "test_fd_reclaim_log_level",
    "test_fd_snapshot_and_leaked",
    "test_fds_the_supervisor_closed_are_reclaimed",
    "test_fetch_lays_out_the_upstream_tree_under_infrared_irdb",
@@ -39476,6 +39470,7 @@
    "test_load_profile_refuses_a_bad_network_key_by_name",
    "test_loader_returns_no_silent_enomem",
    "test_local_kernel_version_reads_the_boards_directory",
+   "test_local_that_cannot_set_its_variable_ends_the_function",
    "test_lock_available_runs_the_transfer_once",
    "test_lock_files_are_no_longer_ignored",
    "test_lock_timeout_never_calls_the_transfer",
@@ -41123,6 +41118,7 @@
    "test_the_offset_cache_follows_the_pack_in_use",
    "test_the_old_code_spelling_is_rejected_by_name",
    "test_the_old_main_directory_is_gone",
+   "test_the_old_walk_is_still_available",
    "test_the_one_exemption_is_narrow",
    "test_the_only_trigger_is_a_v_tag_push",
    "test_the_ops_table_points_at_the_primitives",
@@ -41398,6 +41394,7 @@
    "test_the_standard_api_part_of_the_backend_names_none_of_them",
    "test_the_standard_names_are_on_the_app_path_and_not_the_kernels",
    "test_the_standard_part_is_not_on_the_allowlist",
+   "test_the_state_a_hand_off_brings_back_fails_with_enomem",
    "test_the_static_cost_of_the_unit_is_within_512_bytes",
    "test_the_static_rx_buffer_count_reaches_the_kconfig_fragment_only_when_declared",
    "test_the_status_encoding_is_the_one_the_app_libc_decodes",

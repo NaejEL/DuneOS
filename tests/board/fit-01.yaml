@@ -3,10 +3,20 @@
 # and wpa_supplicant started at boot (cardputer-net, m5stack-core-default). `help` is read from
 # the data file of the shell; the variable table exists from the first assignment; `-B` is
 # refused by name; a second wpa_supplicant refuses to run while the first one still answers.
-description: help reads its file, a variable is set read and unset, wpa_supplicant -B is refused, a second copy refuses, and a stopped daemon starts again within 3 s.
+# The M5 Core does not start wpa_supplicant at boot, so the script starts it. The board holds one
+# saved WPA2 network (id 0): the join reads it from the daemon's own file, so no network name or key
+# is in this script. The `cat /proc/*/status` steps are the record to read: for the shells and
+# wpa_supplicant, VmStk less StkUsed (both in kB) must leave at least 1 kB after the nested
+# functions plus a sourced `$(...)`, after the join with save_config, and after the loop with WiFi up.
+description: help reads its file, a variable is set read and unset, wpa_supplicant -B is refused, a second copy refuses, a stopped daemon starts again within 3 s, and the stack peaks of the shells and the daemon are recorded after the heaviest paths.
 steps:
   - kind: wait_prompt
     timeout: 60
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 5
   - kind: run
     command: help
     status: 0
@@ -64,3 +74,66 @@ steps:
     status: 0
     expect:
       - '^PONG$'
+  - kind: run
+    command: f1() { f2; }
+    status: 0
+  - kind: run
+    command: f2() { local a=one; f3; }
+    status: 0
+  - kind: run
+    command: f3() { local b=$(echo two); echo "$a $b"; }
+    status: 0
+  - kind: run
+    command: f1
+    status: 0
+    expect:
+      - '^one two$'
+  - kind: run
+    command: echo 'y=$(echo hi); echo $y' > /tmp/fit.sh
+    status: 0
+  - kind: run
+    command: source /tmp/fit.sh
+    status: 0
+    expect:
+      - '^hi$'
+  - kind: run
+    command: cat /proc/*/status
+    status: 0
+    expect:
+      - '^StkUsed:'
+  - kind: run
+    command: wpa_cli scan_results > /dev/null
+    status: 0
+    timeout: 30
+  - kind: run
+    command: wpa_cli select_network 0
+    status: 0
+    expect:
+      - '^OK$'
+  - kind: sleep
+    seconds: 15
+  - kind: run
+    command: wpa_cli status
+    status: 0
+    expect:
+      - '^wpa_state=COMPLETED$'
+  - kind: run
+    command: wpa_cli save_config
+    status: 0
+    expect:
+      - '^OK$'
+  - kind: run
+    command: for i in 1 2 3; do wpa_cli status | grep wpa_state; done
+    status: 0
+    expect:
+      - '^wpa_state=COMPLETED$'
+  - kind: run
+    command: cat /proc/*/status
+    status: 0
+    expect:
+      - '^StkUsed:'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: fit-01-klog.txt
