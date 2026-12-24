@@ -174,7 +174,7 @@ def cmd_flash_kernel(args) -> None:
     if notice:
         print(notice)
 
-    # 3a. Before the Kconfig comparison: a directory of another ESP-IDF differs in many
+    # 3a. Before the Kconfig comparison: a directory of another SDK version differs in many
     # symbols, and that list would hide the one cause.
     stale = getattr(plugin, "stale_build_problem", lambda *a: "")(build_dir, sdkconfig)
     if stale:
